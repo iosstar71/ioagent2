@@ -356,7 +356,7 @@ var DeckTemplate = {
         size: file.size,
         keyCount: keys.length,
         keys: keys.slice(0, 40),
-        uploadedAt: new Date().toISOString().slice(0, 16).replace("T", " ")
+        uploadedAt: DayUtil.stamp(16)
       };
       if (typeof ExecDeck !== "undefined" && ExecDeck.saveOptions) ExecDeck.saveOptions({ design: "custom" });
       if (typeof persistChanges === "function") persistChanges();

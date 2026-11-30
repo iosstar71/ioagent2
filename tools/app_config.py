@@ -28,7 +28,7 @@ def base_path(c):
 
 def client_config(c):
     return {"brand": c["brand"], "displayName": c["display_name"], "productName": c["display_name"], "edition": c["edition"].upper(), "editionName": c["edition_name"],
-            "version": c["version"], "defaultLang": c["default_lang"], "defaultTheme": c["default_theme"], "basePath": base_path(c),
+            "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(), "defaultTheme": c["default_theme"], "basePath": base_path(c),
             "lock": {"mode": "off", "hours": 4}}
 
 

@@ -22,7 +22,7 @@ var MeetingManager = {
   _draft: null,      // 회의록 편집본 (작성 완료 전까지 meetingsData 에 반영하지 않음)
   _draftBase: "",    // 편집 시작 시점 원본 (변경 여부 판단)
 
-  _now() { return new Date().toISOString().replace("T", " ").substring(0, 19); },
+  _now() { return DayUtil.stamp(); },
   _clone(v) { return JSON.parse(JSON.stringify(v)); },
   _findMeeting(id) { return (meetingsData || []).find(x => x.id === id) || null; },
   _canon(m) {

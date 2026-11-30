@@ -2,23 +2,27 @@
  "css_important": 0,
  "html": {
   "modals": {
-   "inline": 92,
+   "inline": 106,
    "inline_hex": 4
   },
   "shell": {
-   "inline": 15,
-   "inline_hex": 0
+   "inline": 18,
+   "inline_hex": 2
   },
   "tab-config": {
-   "inline": 55,
-   "inline_hex": 0
+   "inline": 93,
+   "inline_hex": 19
   },
   "tab-defects": {
    "inline": 1,
    "inline_hex": 0
   },
+  "tab-deliverables": {
+   "inline": 13,
+   "inline_hex": 0
+  },
   "tab-master": {
-   "inline": 52,
+   "inline": 53,
    "inline_hex": 2
   },
   "tab-matrix": {
@@ -30,8 +34,12 @@
    "inline_hex": 0
   },
   "tab-merge": {
-   "inline": 30,
-   "inline_hex": 0
+   "inline": 51,
+   "inline_hex": 2
+  },
+  "tab-notices": {
+   "inline": 49,
+   "inline_hex": 10
   },
   "tab-wbs": {
    "inline": 5,
@@ -46,7 +54,7 @@
   "js/common": 2,
   "js/core": 1,
   "js/modules/admin": 0,
-  "js/modules/board": 31,
+  "js/modules/board": 44,
   "js/modules/dataio": 0,
   "js/modules/deliverable": 0,
   "js/modules/master": 4,
@@ -57,13 +65,14 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 9,
   "js/modules/weekly": 1,
+  "js/overrides": 4,
   "js/simple": 3
  },
  "js_inline": {
   "js/common": 1,
-  "js/core": 8,
+  "js/core": 12,
   "js/modules/admin": 0,
-  "js/modules/board": 47,
+  "js/modules/board": 53,
   "js/modules/dataio": 4,
   "js/modules/deliverable": 2,
   "js/modules/master": 33,
@@ -74,13 +83,14 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 36,
   "js/modules/weekly": 22,
+  "js/overrides": 8,
   "js/simple": 52
  },
  "total": {
   "css_important": 0,
-  "html_inline": 363,
-  "html_inline_hex": 7,
-  "js_hex": 181,
-  "js_inline": 297
+  "html_inline": 502,
+  "html_inline_hex": 40,
+  "js_hex": 198,
+  "js_inline": 315
  }
 }

@@ -31,7 +31,7 @@
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
   | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함), `modules/wbs/wbs-detail.js` (`WbsDetail`) |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
-  | 날짜 도움 함수(기준일 · 남은 날) | `common/day-util.js` (`DayUtil`) |
+  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 체크할 일 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |

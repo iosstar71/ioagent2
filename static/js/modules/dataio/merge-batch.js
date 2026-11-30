@@ -70,7 +70,7 @@ var MergeBatch = {
         <td>${escapeHtml(r.by || "-")}${r.empNo ? `<div class="mt-desc">${escapeHtml(r.empNo)}</div>` : ""}</td>
         <td><span class="status-badge-chip chip-progress">${escapeHtml(MergeTable._scopeLabel(r.scope))}</span></td>
         <td class="${r.stale ? "mb-stale" : ""}">${escapeHtml(r.based || "-")}</td>
-        <td class="mt-desc">${escapeHtml(String(r.at || "").replace("T", " ").slice(0, 16))}</td>
+        <td class="mt-desc">${escapeHtml(DayUtil.show(r.at))}</td>
         <td class="mt-desc">${r.keys.map(k => `<span>${escapeHtml(label(k))} ${r.counts[k].length}</span>`).join(" · ")}${r.cred ? ` · <span>${escapeHtml(I18N.t("암호 정보"))}</span>` : ""}</td>
         <td class="mt-desc">${r.notes.map(n => `<div>${escapeHtml(n)}</div>`).join("")}</td>
       </tr>`).join("");

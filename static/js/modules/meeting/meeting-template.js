@@ -133,7 +133,7 @@ var MeetingTemplate = {
     const box = document.getElementById("mtplBox");
     if (!box) return;
     const t = this.current(), edit = this.canEdit();
-    const who = t.custom ? I18N.tf("올린 양식: {n} · {a}{b}", { n: t.name, a: String(t.at || "").slice(0, 16).replace("T", " "), b: t.by ? ` · ${t.by}` : "" }) : I18N.tf("기본 양식: {n}", { n: t.name });
+    const who = t.custom ? I18N.tf("올린 양식: {n} · {a}{b}", { n: t.name, a: DayUtil.show(t.at), b: t.by ? ` · ${t.by}` : "" }) : I18N.tf("기본 양식: {n}", { n: t.name });
     box.innerHTML = `<div class="mtpl-now"><b>${escapeHtml(who)}</b></div>
       <div class="mtpl-btns">
         ${edit ? `<button type="button" class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["mtplInput"]'>📤 양식 올리기</button>` : ""}

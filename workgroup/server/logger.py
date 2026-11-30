@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 서버 로그 (날짜별 파일)"""
-import datetime
 import sys
 import threading
 
 from . import settings
-from .common import now_str
+from .common import now_dt, now_str
 
 
 _log_state = {"file": None, "date": None}
@@ -15,7 +14,7 @@ _log_lock = threading.Lock()
 def write_server_log(msg):
     formatted = f"[{now_str()}] {msg.rstrip()}\n"
     if settings.LOG_DATE_MODE and settings.LOG_DIR:
-        today = datetime.datetime.now().strftime("%Y%m%d")
+        today = now_dt().strftime("%Y%m%d")
         try:
             with _log_lock:
                 if _log_state["file"] is None or _log_state["date"] != today:

@@ -369,7 +369,7 @@ Object.assign(MeetingManager, {
         target.host = host;
         target.status = status;
         target.notes = notes;
-        target.updatedAt = new Date().toISOString().replace("T", " ").substring(0, 19);
+        target.updatedAt = DayUtil.stamp();
         this._syncDraftFields(target, ["title", "system", "date", "startTime", "endTime", "location", "host", "status", "notes"]);
       }
       showToast("✅ 회의 일정이 성공적으로 수정되었습니다.");
@@ -400,7 +400,7 @@ Object.assign(MeetingManager, {
         ],
         actionItems: [],
         summary: title,
-        updatedAt: new Date().toISOString().replace("T", " ").substring(0, 19)
+        updatedAt: DayUtil.stamp()
       };
       meetingsData.push(newMtg);
       this.currentMeetingId = newId;

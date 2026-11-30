@@ -463,7 +463,7 @@ const SmartMergeCenter = {
   // 3) 상단 마스터 통합 패키지 다운로드 (JSON / EXCEL)
   // [Local] 종합본 = 여러 사람이 나눠 쓰는 기준 파일: 만들 때마다 버전(시각)을 찍음 → 오래된 종합본 기준 파일을 올리면 경고
   stampPackage() {
-    projectConfig.packageStamp = new Date().toISOString().slice(0, 19).replace("T", " ");
+    projectConfig.packageStamp = DayUtil.stamp();
     projectConfig.packageBy = (AuthManager.getCurrentUser() || {}).name || "";
     if (typeof persistChanges === "function") persistChanges(true);
     // 프로젝트 파일의 판(시각)은 이 PC 에도 바로 기록 — 자동저장이 없으므로 (기록하지 않으면 다음에 열 때 자기 파일을 '새 판'으로 봄)

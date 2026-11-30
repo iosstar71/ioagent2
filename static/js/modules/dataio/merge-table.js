@@ -158,7 +158,7 @@ var MergeTable = {
       { cells: ["범위", scope === "ALL" ? "전체" : scope], styleId: 2, height: 20 },
       { cells: ["보낸 멤버 ID", (AuthManager.getCurrentUser() || {}).empNo || ""], styleId: 2, height: 20 },
       { cells: ["프로젝트", ProjectData.currentName()], styleId: 2, height: 20 },
-      { cells: ["다운로드한 시각", new Date().toLocaleString()], styleId: 2, height: 20 }] });
+      { cells: ["다운로드한 시각", DayUtil.stamp()], styleId: 2, height: 20 }] });
     const name = this.filePrefix() + ExcelSync.stdName("자료", [SubsysList.parse(scope).join("+"), tag], "xlsx");
     ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob(sheets), name);
     showToast(`📥 [자료 ${keys.length}종 · ${this._scopeLabel(scope)}] 엑셀 다운로드: ${name}`);

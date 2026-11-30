@@ -116,7 +116,7 @@ var TodoCenter = {
     todosData.push({
       id: this.newId("TD"), owner: this.me(), kind: "todo", title: title.slice(0, this.MAX_TITLE),
       due: v("todoNewDue"), priority: this.PRI[v("todoNewPri")] ? v("todoNewPri") : "M",
-      link, done: false, doneAt: "", createdAt: new Date().toISOString().slice(0, 19).replace("T", " ")
+      link, done: false, doneAt: "", createdAt: DayUtil.stamp()
     });
     this.save();
   },
@@ -169,13 +169,13 @@ var TodoCenter = {
     todosData.push({
       id: this.newId("TD"), owner: this.me(), kind: "todo", title: item.title.slice(0, this.MAX_TITLE), due: item.due || "",
       priority: key.indexOf("WBS:") === 0 && /^-/.test(item.tag || "") ? "H" : "M", link, autoKey: key,
-      done: false, doneAt: "", createdAt: new Date().toISOString().slice(0, 19).replace("T", " ")
+      done: false, doneAt: "", createdAt: DayUtil.stamp()
     });
     showToast("✅ 내 할 일에 담았습니다.");
     this.save();
   },
   hide(key) {
-    todosData.push({ id: this.newId("TH"), owner: this.me(), kind: "hide", key, until: DayUtil.addDays(this.rep(), 7), createdAt: new Date().toISOString().slice(0, 19).replace("T", " ") });
+    todosData.push({ id: this.newId("TH"), owner: this.me(), kind: "hide", key, until: DayUtil.addDays(this.rep(), 7), createdAt: DayUtil.stamp() });
     this.save();
   },
   unhideAll() {

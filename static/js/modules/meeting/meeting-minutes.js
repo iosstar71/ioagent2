@@ -241,7 +241,7 @@ Object.assign(MeetingManager, {
     const m = (meetingsData || []).find(x => x.id === id);
     if (!m) return;
     m.status = (m.status === "완료") ? "진행중" : "완료";
-    m.updatedAt = new Date().toISOString().replace("T", " ").substring(0, 19);
+    m.updatedAt = DayUtil.stamp();
     this._syncDraftFields(m, ["status"]);
     this._saveNow();
     this.render();

@@ -22,7 +22,7 @@
 """
 import time
 
-from .common import AuthError, now_str
+from .common import AuthError, from_ts, now_str
 from .logger import write_server_log
 from . import audit
 from .permission import can_write, owns_all
@@ -69,7 +69,7 @@ def _log(cur, pid, scope, emp, name, action, by="", memo=""):
 
 def _row(r):
     return {"scope": r[1], "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5],
-            "expiresAt": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(r[6])), "memo": r[7] or ""}
+            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S"), "memo": r[7] or ""}
 
 
 def _same(a, b):

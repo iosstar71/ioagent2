@@ -43,7 +43,7 @@ Object.assign(ProjectTransfer, {
     // 로컬 저장소 방식
     const st = LocalBackend._read(pid) || {};
     const revs = LocalBackend._readRevs(pid);
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     this.keys().forEach(k => {
       if (data[k] === undefined) return;
       st[k] = data[k];

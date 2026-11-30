@@ -6,7 +6,41 @@
 var DayUtil = {
   // 날짜 → "YYYY-MM-DD" (이 PC 의 날짜 그대로 — toISOString 은 세계 표준시라 한국에서는 오전 9시 전에 하루 밀림)
   iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
-  today() { return this.iso(new Date()); },
+  // 프로젝트 시간대 (app.ini 의 timezone: "Asia/Seoul" 또는 "+09:00") — 비우면 이 PC 의 시간대.
+  // 해외 멤버도 같은 '오늘' · 주차 · 지연 판정을 보도록 '지금'은 모두 여기서 얻음 (날짜 더하기 등 계산은 시간대와 무관)
+  tz() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.timezone) || ""; },
+  // 지금(또는 d) → 프로젝트 시간대의 [년, 월, 일, 시, 분, 초]
+  _fields(d) {
+    const tz = this.tz();
+    const off = /^(?:UTC|GMT)?([+-])(\d{1,2}):?(\d{2})?$/.exec(tz);
+    if (off) {
+      const s = new Date(d.getTime() + (off[1] === "-" ? -1 : 1) * (+off[2] * 60 + +(off[3] || 0)) * 60000);
+      return [s.getUTCFullYear(), s.getUTCMonth() + 1, s.getUTCDate(), s.getUTCHours(), s.getUTCMinutes(), s.getUTCSeconds()];
+    }
+    if (tz) {
+      try {
+        if (!this._fmt || this._fmtTz !== tz) {
+          this._fmt = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          this._fmtTz = tz;
+        }
+        const p = {};
+        this._fmt.formatToParts(d).forEach(x => { p[x.type] = +x.value; });
+        return [p.year, p.month, p.day, p.hour % 24, p.minute, p.second];
+      } catch (e) { console.warn("[DayUtil] unknown timezone", tz, e); }
+    }
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()];
+  },
+  today() { const f = this._fields(new Date()), p = n => String(n).padStart(2, "0"); return `${f[0]}-${p(f[1])}-${p(f[2])}`; },
+  // 기록용 시각 "YYYY-MM-DD HH:MM:SS" (프로젝트 시간대) — len 16 이면 분까지
+  stamp(len = 19, d = new Date()) { const f = this._fields(d), p = n => String(n).padStart(2, "0"); return `${f[0]}-${p(f[1])}-${p(f[2])} ${p(f[3])}:${p(f[4])}:${p(f[5])}`.slice(0, len); },
+  // 기록된 시각을 보일 때: 세계 표준시 ISO("…T…Z") 면 프로젝트 시간대로 바꾸고, 이미 "YYYY-MM-DD HH:MM" 꼴이면 그대로
+  show(v, len = 16) {
+    const s = String(v || "");
+    if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) && !isNaN(Date.parse(s))) return this.stamp(len, new Date(s));
+    return s.replace("T", " ").slice(0, len);
+  },
+  // 화면에 잠깐 보이는 시각 "HH:MM:SS"
+  clock() { return this.stamp().slice(11); },
   addDays(iso, n) {
     if (!iso) return "";
     const d = new Date(iso + "T00:00:00");

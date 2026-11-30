@@ -39,7 +39,7 @@ var FileAutoSyncManager = {
       await writable.close();
       const badge = document.getElementById("fileSyncBadge");
       if (badge) {
-        badge.innerText = `파일동기화 (${new Date().toLocaleTimeString()})`;
+        badge.innerText = `파일동기화 (${DayUtil.clock()})`;
         badge.className = "status-badge-chip chip-completed";
       }
       if (showAlert) showToast(`로컬 파일 [${this.fileName}] 에 최신 데이터(게시판·회의·주간보고 포함)가 저장되었습니다.`);

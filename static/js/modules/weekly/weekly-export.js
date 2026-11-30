@@ -105,7 +105,7 @@ var WeeklyExport = {
   },
   takeSnapshot(rep) {
     return {
-      takenAt: new Date().toISOString().replace("T", " ").substring(0, 19),
+      takenAt: DayUtil.stamp(),
       reportDate: projectConfig.reportDate || "",
       projectName: projectConfig.projectName || "",
       projectStartDate: projectConfig.projectStartDate || "",

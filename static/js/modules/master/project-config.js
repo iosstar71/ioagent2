@@ -17,7 +17,7 @@ let projectConfig = {
   projectStartDate: `${new Date().getFullYear()}-01-01`,
   projectEndDate: `${new Date().getFullYear()}-12-31`,
   weekStartDay: 1, // 월요일 시작
-  reportDate: new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10),
+  reportDate: DayUtil.today(),   // 프로젝트 시간대의 오늘
   roleHomeSettings: {
     SYS_ADMIN: "EXECUTIVE",
     PM: "EXECUTIVE",

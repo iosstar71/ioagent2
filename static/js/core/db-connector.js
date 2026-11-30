@@ -56,7 +56,7 @@ const DbConnector = {
   },
   setConnected(ok) {
     this.config.connected = !!ok;
-    if (ok) this.config.lastSyncTime = new Date().toLocaleTimeString();
+    if (ok) this.config.lastSyncTime = DayUtil.clock();
     this.updateHeaderBadge();
   },
   async testConnection() {

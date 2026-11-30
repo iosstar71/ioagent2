@@ -270,7 +270,7 @@ var ProjectTransfer = {
     let seq = 1;
     while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
     const pid = `P${String(seq).padStart(3, "0")}`;
-    list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: new Date().toISOString().slice(0, 19).replace("T", " "), createdBy: AuthManager.getCurrentUser().empNo });
+    list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.stamp(), createdBy: AuthManager.getCurrentUser().empNo });
     LocalBackend.createProjectStore(pid, ProjectManager._template(name, start, end, false));
     ProjectContext.saveLocalList(list);
     return pid;
@@ -328,7 +328,7 @@ var ProjectTransfer = {
     }
     const st = LocalBackend._read(pid) || {};
     const revs = LocalBackend._readRevs(pid);
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     this.keys().forEach(k => {
       if (data[k] === undefined) return;
       st[k] = data[k];
@@ -340,7 +340,7 @@ var ProjectTransfer = {
   },
   // 작업자 목록만 로컬 저장소에 추가 · 갱신 (그 프로젝트의 역할 · 담당만 바꾸고 암호는 건드리지 않음)
   writeUsersLocal(pid, users_) {
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     const item = { users: users_ || [] };
     const dst = LocalBackend._read(ProjectContext.DEFAULT) || {};
     const users = Array.isArray(dst.projectUsers) ? dst.projectUsers : [];

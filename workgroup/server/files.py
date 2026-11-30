@@ -16,7 +16,7 @@ import secrets
 import shutil
 import time
 
-from .common import MANAGER_ROLES, AuthError, now_str
+from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
 from .permission import can_write
 from .settings import (
@@ -177,7 +177,7 @@ class FileStore:
         if cls.summary(pid)["usedBytes"] + length > FILE_PROJECT_QUOTA_BYTES:
             raise AuthError(f"프로젝트 첨부파일 저장 한도({FILE_PROJECT_QUOTA_BYTES // 1024 // 1024}MB)를 넘습니다. 휴지통을 비우거나 필요 없는 파일을 지우세요.", 413, "FILE_QUOTA")
         file_id = secrets.token_hex(16)
-        rel = f"{pid}/{datetime.datetime.now().strftime('%Y%m')}/{file_id}"
+        rel = f"{pid}/{now_dt().strftime('%Y%m')}/{file_id}"
         dst = UPLOAD_DIR / rel
         dst.parent.mkdir(parents=True, exist_ok=True)
         tmp = dst.with_name(file_id + ".part")
@@ -262,7 +262,7 @@ class FileStore:
         if not force and time.time() - cls._last_purge < 3600:
             return 0
         cls._last_purge = time.time()
-        limit = (datetime.datetime.now() - datetime.timedelta(days=FILE_TRASH_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
+        limit = (now_dt() - datetime.timedelta(days=FILE_TRASH_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
         conn = Store.connect()
         try:
             rows = conn.execute(f"SELECT {COLS} FROM TB_ATTACH WHERE DELETED_AT IS NOT NULL AND DELETED_AT <= ?", (limit,)).fetchall()

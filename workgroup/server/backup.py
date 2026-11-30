@@ -24,7 +24,7 @@ import urllib.parse
 import zipfile
 
 from . import settings
-from .common import AuthError, now_str
+from .common import AuthError, from_ts, now_dt, now_str
 from .logger import write_server_log
 from . import audit
 from .settings import APP_CONFIG, DATA_DIR, DB_LOCK, UPLOAD_DIR
@@ -74,7 +74,7 @@ def auto_settings():
 
 def create(kind="manual", with_files=False, who="system"):
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = now_dt().strftime("%Y%m%d_%H%M%S")
     name = f"system_{stamp}_{kind}.zip"
     path = BACKUP_DIR / name
     n = 1
@@ -126,7 +126,7 @@ def list_backups():
                             "createdAt": m.get("createdAt", ""), "createdBy": m.get("createdBy", ""), "size": p.stat().st_size, "valid": bool(m)})
             else:  # 프로젝트 Task 초기화 전 자동 저장 (JSON, 내려받기만)
                 out.append({"name": p.name, "type": "project-tasks", "kind": "before-clear", "withFiles": False, "files": 0,
-                            "createdAt": datetime.datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"), "createdBy": "", "size": p.stat().st_size, "valid": True})
+                            "createdAt": from_ts(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"), "createdBy": "", "size": p.stat().st_size, "valid": True})
     return out
 
 
@@ -206,7 +206,7 @@ def auto_loop():
                     due = True
                     if last:
                         try:
-                            due = (datetime.datetime.now() - datetime.datetime.strptime(last, "%Y-%m-%d %H:%M:%S")).total_seconds() >= float(cfg.get("hours", 24)) * 3600
+                            due = (now_dt() - datetime.datetime.strptime(last, "%Y-%m-%d %H:%M:%S")).total_seconds() >= float(cfg.get("hours", 24)) * 3600
                         except ValueError:
                             due = True
                     if due:
@@ -290,7 +290,7 @@ def upload(h):
         if length <= 0 or length > MAX_UPLOAD:
             raise AuthError("백업 파일 크기가 올바르지 않습니다.", 413)
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
-        name = f"system_{datetime.datetime.now().strftime('%Y%m%d_%H%M%S')}_uploaded.zip"
+        name = f"system_{now_dt().strftime('%Y%m%d_%H%M%S')}_uploaded.zip"
         path = BACKUP_DIR / name
         left = length
         with open(path, "wb") as out:

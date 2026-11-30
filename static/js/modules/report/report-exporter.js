@@ -22,17 +22,8 @@ const BackupHistoryManager = {
   },
 
   _formatTimestamp(dateObj = new Date()) {
-    const pad = (n) => String(n).padStart(2, "0");
-    const yyyy = dateObj.getFullYear();
-    const mm = pad(dateObj.getMonth() + 1);
-    const dd = pad(dateObj.getDate());
-    const hh = pad(dateObj.getHours());
-    const mi = pad(dateObj.getMinutes());
-    const ss = pad(dateObj.getSeconds());
-    return {
-      fileStamp: `${yyyy}${mm}${dd}_${hh}${mi}${ss}`,
-      displayTime: `${yyyy}-${mm}-${dd} ${hh}:${mi}:${ss}`
-    };
+    const t = DayUtil.stamp(19, dateObj);   // 프로젝트 시간대
+    return { fileStamp: t.replace(/[-:]/g, "").replace(" ", "_"), displayTime: t };
   },
 
   // 스냅샷은 프로젝트별 (projectId) — opts.source 를 주면 그 저장 자료로 (다른 프로젝트 Task 초기화 전 등)

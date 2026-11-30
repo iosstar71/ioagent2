@@ -247,7 +247,7 @@ var SyncManager = {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
     }
     const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).length, 0);
-    this.setStatus(`저장됨 (${new Date().toLocaleTimeString()})`, "ok");
+    this.setStatus(`저장됨 (${DayUtil.clock()})`, "ok");
     if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
     if (typeof FileAutoSyncManager !== "undefined") FileAutoSyncManager.syncNow(false);
     this._afterSaveFile(opts);
@@ -394,7 +394,7 @@ var SyncManager = {
       try { if (projectConfig && projectConfig.projectName && ProjectManager.syncLocalName) ProjectManager.syncLocalName(projectConfig.projectName); if (typeof AuthManager !== "undefined" && AuthManager.syncCurrentUserFromStore) AuthManager.syncCurrentUserFromStore(); await ProjectManager.refreshList(); ProjectManager.renderSelector(); ProjectManager.renderList(); }
       catch (e) { console.warn("[SyncManager] project list refresh failed", e); }
     }
-    this.setStatus(`최신 (${new Date().toLocaleTimeString()})`, "ok");
+    this.setStatus(`최신 (${DayUtil.clock()})`, "ok");
     if (!opts.silent) {
       const where = keys ? loadedKeys.map(k => DataRegistry.DEFS[k].label).join(", ") : "전체 데이터";
       showToast(`🔄 새로고침 완료: ${where} — ${this.isLocal() ? "로컬 저장소" : "DB 서버"} 최신 저장본 기준으로 진척률을 재계산했습니다.`);

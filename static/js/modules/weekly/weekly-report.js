@@ -523,7 +523,7 @@ var WeeklyReportManager = {
     if (!this._checkSize()) return false;
     const u = AuthManager.getCurrentUser();
     rep.status = "DONE";
-    rep.updatedAt = new Date().toISOString().replace("T", " ").substring(0, 19);
+    rep.updatedAt = DayUtil.stamp();
     rep.updatedBy = u.empNo || "";
     // 작성자: 직접 고쳐 적지 않았다면 저장한 사람 이름으로 (다른 사람이 고쳐 저장하면 작성자도 바뀜)
     if (!rep.author || rep.author === this._openedAuthor) rep.author = u.name || rep.author || "";

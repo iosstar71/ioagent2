@@ -9,10 +9,9 @@ Task 정보(WBS · 요구사항 · 산출물 · 주간보고 · VOC · 회의 ·
   - 그 Task 에 붙은 첨부파일은 휴지통으로 (보존 기간 동안 되살리기 가능)
   - 권한: 지금 접속한 프로젝트 1개 = 그 프로젝트의 PM · 관리자 / 여러 프로젝트 = 관리자
 """
-import datetime
 import json
 
-from .common import AuthError, dkey, now_str
+from .common import AuthError, dkey, now_dt, now_str
 from .files import FileStore
 from .logger import write_server_log
 from . import audit
@@ -25,7 +24,7 @@ BACKUP_DIR = DATA_DIR / "backups"
 
 
 def clear_tasks(pid, who):
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+    stamp = now_dt().strftime("%Y%m%d_%H%M%S")
     with DB_LOCK:
         conn = Store.connect()
         try:

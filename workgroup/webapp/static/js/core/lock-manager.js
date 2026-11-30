@@ -220,7 +220,7 @@ var LockManager = {
   writeHold(h) { try { if (Object.keys(h).length) localStorage.setItem(this.holdKey(), JSON.stringify(h)); else localStorage.removeItem(this.holdKey()); } catch (e) {} this.renderBadge(); },
   hold(systems) {
     const h = this.readHold();
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     this.KEYS.forEach(k => {
       const cur = Partition.split(k, DataRegistry.get(k));
       const base = SyncManager.baselineVal[k] || new Map();

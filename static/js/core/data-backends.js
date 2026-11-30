@@ -165,7 +165,7 @@ var LocalBackend = {
             const at = st.projectUsers.findIndex(u => String(u.empNo || "").toLowerCase() === "admin") + 1;
             st.projectUsers.splice(at, 0, { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko", projectRoles: {} });
             const rv = this._readRevs(ProjectContext.DEFAULT);
-            if (rv.projectUsers) rv.projectUsers.admin2 = { rev: 1, by: "system", at: new Date().toLocaleString() };
+            if (rv.projectUsers) rv.projectUsers.admin2 = { rev: 1, by: "system", at: DayUtil.stamp() };
             this._write(ProjectContext.DEFAULT, st, rv);
           }
         }
@@ -204,7 +204,7 @@ var LocalBackend = {
     });
     if (conflicts.length && !force) return { ok: false, conflict: true, conflicts };
 
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     const out = {};
     const outRevs = {};
     try {
@@ -234,7 +234,7 @@ var LocalBackend = {
 
   // 전체 덮어쓰기 (초기화/샘플 복원/백업 복원 전용) — 공통 데이터는 기본 프로젝트 위치에 저장
   replaceAll(data) {
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     // 초기화·샘플·백업으로 새로 쓰는 데이터는 이미 프로젝트별 작업자 규칙을 따름 (1회 이관 불필요)
     try { AppStore.setItem(ProjectContext.MIGRATE_KEY, "1"); } catch (e) {}
     const groups = {};
@@ -261,7 +261,7 @@ var LocalBackend = {
 
   // 새 프로젝트 저장 공간 만들기 / 지우기
   createProjectStore(pid, data) {
-    const now = new Date().toLocaleString();
+    const now = DayUtil.stamp();
     const revs = {};
     Object.keys(data).forEach(k => {
       revs[k] = {};

@@ -241,7 +241,7 @@ const DashboardChart = {
     ctx.textAlign = "right";
     const pStartStr = (projectConfig && projectConfig.projectStartDate) || "2027-01-01";
     const pEndStr = (projectConfig && projectConfig.projectEndDate) || "2027-12-31";
-    ctx.fillText(`전 기간 표시: ${pStartStr} ~ ${pEndStr} (총 ${totalWeeks}주)`, pad.left + w, pad.top - 10);
+    ctx.fillText(I18N.t(I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: pStartStr, b: pEndStr, n: totalWeeks })), pad.left + w, pad.top - 10);
 
     // 7. 보고기준일 수직 점선 표시
     let repIndex = weeks.findIndex(wk => wk.end >= repDate);
@@ -259,7 +259,7 @@ const DashboardChart = {
       ctx.fillStyle = C.today||"#ef4444";
       ctx.font = "bold 10px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`기준일(${reportDateStr || projectConfig.reportDate})`, rx, pad.top - 10);
+      ctx.fillText(I18N.t(I18N.tf("기준일({d})", { d: reportDateStr || projectConfig.reportDate })), rx, pad.top - 10);
     }
   }
 };

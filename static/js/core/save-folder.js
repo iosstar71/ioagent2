@@ -170,7 +170,7 @@ var SaveFolder = {
     let old;
     try { old = await (await dir.getFileHandle(name)).getFile(); } catch (e) { return; }   // 처음 쓰는 파일
     const bdir = await dir.getDirectoryHandle("backups", { create: true });
-    const stamp = new Date(old.lastModified || Date.now()).toISOString().slice(0, 19).replace(/[-:T]/g, "");
+    const stamp = DayUtil.stamp(19, new Date(old.lastModified || Date.now())).replace(/[-: ]/g, "");
     const base = name.replace(/\.json$/i, "");
     const w = await (await bdir.getFileHandle(`${base}_${stamp}.json`, { create: true })).createWritable();
     await w.write(await old.text());
@@ -187,7 +187,7 @@ var SaveFolder = {
     const el = document.getElementById("saveFolderInfo");
     if (!el) return;
     el.textContent = this.handle
-      ? I18N.tf("📁 저장 폴더: {n}", { n: this.handle.name }) + (this._lastAt ? ` · ${this._lastAt.toLocaleTimeString()}` : "")
+      ? I18N.tf("📁 저장 폴더: {n}", { n: this.handle.name }) + (this._lastAt ? ` · ${DayUtil.stamp(19, this._lastAt).slice(11)}` : "")
       : (this.supported() ? I18N.t("📁 저장 폴더 없음 — 저장할 때 고릅니다") : I18N.t("📥 저장할 때 JSON 을 내려받습니다"));
   }
 ,// 상단 헤더 [📁 폴더 연결] 버튼 상태 갱신 (PM-Hub-Cost 패턴)
@@ -290,7 +290,7 @@ var SaveFolder = {
       const safe = v => String(v || "").replace(/[\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60);
       const bdir = await this.handle.getDirectoryHandle("backups", { create: true });
       const ddir = await bdir.getDirectoryHandle("deleted", { create: true });
-      const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+      const stamp = DayUtil.stamp().replace(/[-: ]/g, "");
       const outName = `${safe(pid)}_${safe(name)}_${stamp}.json`;
       const stored = (typeof LocalBackend !== "undefined" && LocalBackend._read) ? LocalBackend._read(pid) : null;
       const customBase = stored && stored.projectConfig && stored.projectConfig.customFileName

@@ -290,7 +290,7 @@ var SimpleMode = {
       if (!existing && typeof ProjectContext !== "undefined") {
         list.push({
           id: pid, name, status: "ACTIVE", restricted: false, members: [],
-          createdAt: new Date().toISOString().slice(0, 19).replace("T", " "),
+          createdAt: DayUtil.stamp(),
           createdBy: "folder"
         });
         ProjectContext.projects = list;

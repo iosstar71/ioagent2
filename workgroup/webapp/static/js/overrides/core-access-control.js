@@ -282,7 +282,7 @@ Object.assign(AuthManager, {
       empNo, name, role: "MEMBER", subsystem, dept: dept || "",
       pwdHash: await this.hashPassword(p1), lang,
       projectRoles: { [pid]: { role: "MEMBER", subsystem, dept: dept || "" } },
-      registeredAt: new Date().toISOString().slice(0, 19).replace("T", " ")
+      registeredAt: DayUtil.stamp()
     };
 
     if (SyncManager.isLocal()) {

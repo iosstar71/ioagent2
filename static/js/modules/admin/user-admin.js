@@ -34,7 +34,7 @@ var UserAdmin = {
     const revs = LocalBackend._readRevs(ProjectContext.DEFAULT);
     revs.projectUsers = revs.projectUsers || {};
     const cur = revs.projectUsers[emp];
-    revs.projectUsers[emp] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: new Date().toLocaleString() };
+    revs.projectUsers[emp] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: DayUtil.stamp() };
     LocalBackend._write(ProjectContext.DEFAULT, st, revs);
   },
   _apply(res) {

@@ -379,7 +379,7 @@ var ProjectManager = {
       const u = AuthManager.getCurrentUser();
       project = {
         id: `P${String(seq).padStart(3, "0")}`, name, status: "ACTIVE", restricted,
-        members: restricted ? [u.empNo] : [], createdAt: new Date().toISOString().slice(0, 19).replace("T", " "), createdBy: u.empNo
+        members: restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo
       };
       LocalBackend.createProjectStore(project.id, this._template(name, start, end, copy));
       list.push(project);

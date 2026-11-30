@@ -61,7 +61,7 @@ def load(root=None):
 def client_config(c):
     """화면용 설정 값 (서버의 /js/app-config.js 와 같은 내용)"""
     return {"productName": c["product_name"], "brand": c["product_name"], "displayName": c.get("display_name", ""), "edition": c["edition"], "editionName": c["edition_name"],
-            "version": c["version"], "defaultLang": c["default_lang"],
+            "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(),
             "defaultUi": c["default_ui"], "uiSwitch": c["allow_ui_switch"] == "1", "defaultTheme": c["default_theme"], **features(c)}
 
 

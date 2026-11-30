@@ -198,6 +198,18 @@ function eq(name, got, want) {
 
 // ---- 영어 화면: 문구 틀(tf) · 규칙 ----
 {
+  {
+    // 프로젝트 시간대: 같은 순간이 설정에 따라 그 나라 날짜 · 시각으로 (PC 시간대는 Asia/Seoul 로 둠)
+    const tctx = { console, APP_CONFIG: { timezone: "" } };
+    vm.createContext(tctx); vm.runInContext(JS("common/day-util.js") + ";this.DayUtil = DayUtil;", tctx);
+    const D = tctx.DayUtil, at = new Date("2026-11-30T20:30:00Z"), cases = {};
+    ["", "Asia/Seoul", "+09:00", "Asia/Ho_Chi_Minh", "-05:00", "America/New_York"].forEach(z => { tctx.APP_CONFIG.timezone = z; cases[z || "pc"] = D.stamp(16, at); });
+    eq("project time zone: one instant shown as each zone's local date and time", cases,
+      { pc: "2026-12-01 05:30", "Asia/Seoul": "2026-12-01 05:30", "+09:00": "2026-12-01 05:30", "Asia/Ho_Chi_Minh": "2026-12-01 03:30", "-05:00": "2026-11-30 15:30", "America/New_York": "2026-11-30 15:30" });
+    tctx.APP_CONFIG.timezone = "Asia/Ho_Chi_Minh";
+    eq("project time zone: stored UTC ISO shown in the project zone, plain stamps left as is",
+      [D.show("2026-11-30T20:30:00.000Z"), D.show("2026-11-30 20:30:00"), D.stamp(19, at).slice(11)], ["2026-12-01 03:30", "2026-11-30 20:30", "03:30:00"]);
+  }
   const ctx = { window: {}, console, document: { documentElement: { setAttribute() {} } }, APP_CONFIG: {} };
   vm.createContext(ctx);
   ["common/i18n-en.js", "common/i18n.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
