@@ -28,13 +28,13 @@ var LocalPkg = {
         + `<div class="g-menu-sep"></div><div class="g-menu-title">고급 · 기타</div>`
         + item("UiH.clickEl", '["consolidateInput"]', "📂 외부 프로젝트 파일 적용", "받은 전체 프로젝트 파일로 덮어쓰기")
         + item("SmartMergeCenter.downloadMasterPackage", '["EXCEL"]', "📊 엑셀로 전체 배포", "")
-        + item("LocalPkg._toMerge", "", "🔀 파일 Merge 상세 화면 열기", "");
+        + item("LocalPkg._toMerge", "", "🔀 파일 병합 상세 화면 열기", "");
     } else {
       html += item("UiH.clickEl", '["consolidateInput"]', "📥 PM 최신본 불러오기", `내 담당${own ? `(${escapeHtml(own)})` : ""} 작업은 유지, 나머지 최신화`)
         + item("LocalPkg.sendMine", '["JSON"]', "📤 내 담당 파트 제출하기", `내 담당${own ? `(${escapeHtml(own)})` : ""} 작업 파일(.json) 생성`)
         + `<div class="g-menu-sep"></div><div class="g-menu-title">고급 · 기타</div>`
         + item("LocalPkg.sendMine", '["EXCEL"]', "📊 엑셀로 내 서브시스템 다운로드", "")
-        + item("LocalPkg._toMerge", "", "🔀 파일 Merge 상세 화면 열기", "");
+        + item("LocalPkg._toMerge", "", "🔀 파일 병합 상세 화면 열기", "");
     }
     m.innerHTML = html;
     if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);

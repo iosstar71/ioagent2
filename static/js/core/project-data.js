@@ -77,7 +77,7 @@ var ProjectData = {
     const names = sheets.map(sh => String(sh.name || ""));
     const rows = key => { const sh = sheets.find(x => String(x.name || "").includes(key)); return sh ? Math.max(0, sh.rows.filter(r => r.some(c => String(c || "").trim())).length - 1) : 0; };
     if (!names.some(n => n.includes("WBS")) || !names.some(n => n.includes("프로젝트기준정보") || n.includes("서브시스템"))) {
-      return showToast("⚠️ 프로젝트 백업 엑셀이 아닙니다. ([프로젝트 설정 > 백업·초기화] 또는 파일 Merge [④ 전체 일괄]에서 다운로드한 엑셀을 쓰세요)");
+      return showToast("⚠️ 프로젝트 백업 엑셀이 아닙니다. ([프로젝트 설정 > 백업·초기화] 또는 파일 병합 [④ 전체 일괄]에서 다운로드한 엑셀을 쓰세요)");
     }
     const summary = `WBS ${rows("WBS")} · 요구사항 ${rows("요구사항")} · 산출물 ${rows("산출물")} · VOC ${rows("VOC")} · 주간보고 ${rows("주간보고")} · 회의 ${rows("회의록")} · 공지 ${rows("공지")} · 소통 ${rows("소통")}`;
     openConfirmDialog(`[${this.currentName()}] 프로젝트를 엑셀 백업 [${file.name}] 의 내용으로 바꿉니다.\n` +

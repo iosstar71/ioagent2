@@ -166,7 +166,7 @@
 [data-theme="urban-slate"] .g-header .global-report-date-box .day-of-week-tag { color: #0F172A; background: #E2E8F0; }
 [data-theme="dark"] {
   --hero-bg-from: #181B20; --hero-bg-mid: #23272E; --hero-bg-to: #2E343E;
-  --bg-main: #111317; --bg-card: #181B20; --border-color: #2A2E36;
+  --bg-main: #0F1114; --bg-card: #1A1D23; --border-color: #363C47;   /* 바탕 · 카드 · 선을 눈에 띄게 다른 밝기로 (예전엔 차이가 거의 없어 항목 구분이 어려웠음) */
   --text-main: #E5E7EB; --text-sub: #CBD5E1; --text-muted: #94A3B8;
   --primary: #849CB0; --primary-light: #A3B8C9; --accent: #849CB0;
   --success: #4ADE80; --warning: #EAB308; --danger: #F87171;
@@ -201,7 +201,7 @@
 [data-theme="dark"] .g-side-item:hover { background: #23272E; }
 [data-theme="dark"] .g-side-item.active { background: #23272E; color: #F1F5F9; border-left-color: #849CB0; }
 [data-theme="dark"] .card, [data-theme="dark"] .kpi-card { background: #181B20; border-color: #2A2E36; color: #E5E7EB; }
-[data-theme="dark"] th { background: #1B1F26; color: #E5E7EB; border-color: #2A2E36; }
+[data-theme="dark"] th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }   /* 표 머리는 칸보다 한 단계 밝게 */
 [data-theme="dark"] td { border-color: #242932; color: #CBD5E1; }
 [data-theme="dark"] .g-menu { background: #181B20; border-color: #2E343E; color: #E5E7EB; }
 [data-theme="dark"] .g-menu-item:hover { background: #23272E; }

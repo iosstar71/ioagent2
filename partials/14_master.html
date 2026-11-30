@@ -49,6 +49,10 @@
                 <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</label>
                 <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
               </div>
+              <div>
+                <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트 시간대 (오늘 · 주차 · 지연 판정 기준):</label>
+                <select class="u-w100" id="cfgTimezone" data-change="ProjectTimezone.save"></select>
+              </div>
             </div>
 
             <div class="grid-2 u-gap-8">

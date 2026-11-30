@@ -17,6 +17,7 @@ let projectConfig = {
   projectStartDate: `${new Date().getFullYear()}-01-01`,
   projectEndDate: `${new Date().getFullYear()}-12-31`,
   weekStartDay: 1, // 월요일 시작
+  timezone: "",   // 프로젝트 시간대 (비우면 app.ini · 이 PC) — ProjectTimezone
   reportDate: DayUtil.today(),   // 프로젝트 시간대의 오늘
   roleHomeSettings: {
     SYS_ADMIN: "EXECUTIVE",
@@ -48,7 +49,9 @@ let projectConfig = {
 // 시스템 타이틀: 화면 왼쪽 위 · 브라우저 탭 이름 — 프로젝트와 무관하게 하나 (Admin > 프로젝트 에서 정함)
 var SystemTitle = {
   KEY: "IOSTAR_SYSTEM_TITLE",
-  get() { try { return String(AppStore.getItem(this.KEY) || "").trim(); } catch (e) { return ""; } },
+  // 예전 판 이름(Standalone · PM Hub · AX …)으로 남은 값은 지금 판 이름으로 보임
+  OLD: /Standalone|AX[ _]Project|AX_PMYS|^PM Hub$/i,
+  get() { let v = ""; try { v = String(AppStore.getItem(this.KEY) || "").trim(); } catch (e) {} return this.OLD.test(v) ? "" : v; },
   text() { return this.get() || APP_VERSION.name; },
   _store(v) { try { if (v) AppStore.setItem(this.KEY, v); else AppStore.removeItem(this.KEY); } catch (e) {} },
   fill() { const el = document.getElementById("cfgSystemTitle"); if (el && document.activeElement !== el) el.value = this.get(); },
@@ -63,10 +66,35 @@ var SystemTitle = {
 };
 window.SystemTitle = SystemTitle;
 
+// 프로젝트 시간대 (프로젝트 설정 > 기본정보) — 해외 멤버도 같은 오늘 · 주차 · 지연 판정을 보도록. 비우면 app.ini timezone · 이 PC 시간
+var ProjectTimezone = {
+  LIST: [["", "기본 (이 PC · 서버 설정)"], ["Asia/Seoul", "한국 (UTC+9)"], ["Asia/Tokyo", "일본 (UTC+9)"], ["Asia/Shanghai", "중국 (UTC+8)"],
+    ["Asia/Taipei", "대만 (UTC+8)"], ["Asia/Singapore", "싱가포르 (UTC+8)"], ["Asia/Ho_Chi_Minh", "베트남 (UTC+7)"], ["Asia/Bangkok", "태국 (UTC+7)"],
+    ["Asia/Jakarta", "인도네시아 (UTC+7)"], ["Asia/Kolkata", "인도 (UTC+5:30)"], ["Europe/London", "영국 (UTC+0, 서머타임 +1)"], ["Europe/Berlin", "독일 (UTC+1, 서머타임 +2)"],
+    ["America/New_York", "미국 동부 (UTC-5, 서머타임 -4)"], ["America/Los_Angeles", "미국 서부 (UTC-8, 서머타임 -7)"], ["UTC", "UTC"]],
+  fill() {
+    const el = document.getElementById("cfgTimezone");
+    if (!el) return;
+    const v = projectConfig.timezone || "";
+    const list = this.LIST.some(x => x[0] === v) ? this.LIST : this.LIST.concat([[v, v]]);
+    el.innerHTML = list.map(([k, l]) => `<option value="${escapeHtml(k)}">${escapeHtml(l)}</option>`).join("");
+    el.value = v;
+    I18N.translateTree(el);
+  },
+  save() {
+    const el = document.getElementById("cfgTimezone");
+    if (!el) return;
+    projectConfig.timezone = el.value;
+    rebuildAll();
+    showToast(I18N.tf("🕘 프로젝트 시간대: {z} — 오늘 · 주차 · 지연 판정이 이 시간대를 따릅니다. [💾 저장]하면 기록됩니다.", { z: el.options[el.selectedIndex].text }));
+  }
+};
+window.ProjectTimezone = ProjectTimezone;
+
 function renderProjectTitles() {
   // 저장된 시스템 명칭의 버전 표기는 현재 프로그램 버전으로 표시
   // 시스템 명칭 변경(Project Mgmt): 이전 명칭으로 저장된 시스템 타이틀은 새 명칭으로 교체
-  if (/AX[ _]Project[ _]Management|AX_PMYS/i.test(projectConfig.systemTitle || "")) projectConfig.systemTitle = APP_VERSION.title;
+  if (/AX[ _]Project[ _]Management|AX_PMYS|Standalone|SimpleL|Workgroup/i.test(projectConfig.systemTitle || "")) projectConfig.systemTitle = APP_VERSION.title;
   const sysTitle = APP_VERSION.title;  // 시스템 이름은 고정: Project Mgmt (협업)
   const projName = projectConfig.projectName || "프로젝트";
 

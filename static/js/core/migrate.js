@@ -17,7 +17,7 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 3,
+  VERSION: 4,
 
   DATA_STEPS: [
     {
@@ -46,6 +46,16 @@ var Migrate = {
           v.vocType = j;
           if (v.status === "제외") { v.status = "완료"; if (j === "미판정") v.vocType = "설명 종결"; }
           if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.closedDate && v.targetDate) v.closedDate = v.targetDate;
+        });
+      }
+    },
+    {
+      id: "priority-words",
+      desc: "요구사항 · VOC 우선순위 '높음 · 보통 · 낮음' → '상 · 중 · 하' (지금 목록: 긴급 · 상 · 중 · 하 — 예전 값은 오류 칸으로 보였음)",
+      run(data) {
+        const MAP = { "높음": "상", "보통": "중", "낮음": "하" };
+        ["vocData", "reqMasterData"].forEach(k => {
+          if (Array.isArray(data[k])) data[k].forEach(r => { if (r && MAP[r.priority]) r.priority = MAP[r.priority]; });
         });
       }
     }

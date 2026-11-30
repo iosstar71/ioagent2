@@ -73,10 +73,7 @@ var SimpleMode = {
   },
 
   _patchHeader() {
-    const titleEl = document.getElementById("headerSystemTitleText");
-    if (titleEl) titleEl.textContent = "IOSTAR-PM SimpleL";
-    const verEl = document.getElementById("headerVersionBadge");
-    if (verEl) verEl.textContent = "v" + ((typeof APP_CONFIG !== "undefined" && APP_CONFIG.version) || "1.3.0");
+    renderProjectTitles();   // 머리말 이름 · 버전은 한 곳(renderProjectTitles)에서
 
     if (!document.getElementById("simpleProjectJsonInput")) {
       const fileIn = document.createElement("input");

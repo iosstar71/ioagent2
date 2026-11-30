@@ -183,7 +183,7 @@ var AppBoot = {
     const last = parseInt(AppStore.getItem("PPRJMGMT_LAST_FILE_SAVE") || "0", 10);
     const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
     if (days !== null && days < 7) return;
-    setTimeout(() => showToast(`💾 ${days === null ? "아직 자료를 파일로 받은 적이 없습니다." : `마지막으로 자료 파일을 받은 지 ${days}일 지났습니다.`} 자료는 이 브라우저에만 있으니 [⚙️ 관리 > 🔀 파일 Merge]에서 프로젝트 백업을 내려받아 두세요.`), 2500);
+    setTimeout(() => showToast(`💾 ${days === null ? "아직 자료를 파일로 받은 적이 없습니다." : `마지막으로 자료 파일을 받은 지 ${days}일 지났습니다.`} 자료는 이 브라우저에만 있으니 [⚙️ 관리 > 🔀 파일 병합]에서 프로젝트 백업을 내려받아 두세요.`), 2500);
   },
 
   initUi() {
@@ -192,6 +192,7 @@ var AppBoot = {
     setVal("cfgProjectEndDate", projectConfig.projectEndDate);
     setVal("globalReportDate", projectConfig.reportDate);
     setVal("cfgWeekStartDay", projectConfig.weekStartDay);
+    ProjectTimezone.fill();
     renderProjectPeriodLabels();
     renderProjectTitles();
     renderIdPrefixSettings();

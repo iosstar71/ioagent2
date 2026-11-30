@@ -119,7 +119,7 @@ var AuditLogPane = {
     if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(pane);
     if (typeof I18N !== "undefined") I18N.translateTree(pane);
   },
-  // 화면에서만 알 수 있는 일(파일 Merge 반영)을 서버에 알림 — 사람 · 시각 · IP 는 서버가 정함
+  // 화면에서만 알 수 있는 일(파일 병합 반영)을 서버에 알림 — 사람 · 시각 · IP 는 서버가 정함
   event(kind, target, detail) { ServerBackend.request("/api/audit/event", { kind, target, detail }).catch(() => {}); },
   csv() {
     const q = v => `"${String(v === undefined || v === null ? "" : v).replace(/"/g, '""')}"`;

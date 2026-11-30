@@ -168,6 +168,9 @@ function eq(name, got, want) {
   eq("Migrate.data: VOC 구분 → 판정, 제외 → 완료 (+ 설명 종결 when undecided), closedDate from target",
     v.vocData.map(x => [x.vocType, x.status, x.closedDate || ""]),
     [["미판정", "진행전", ""], ["결함", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["이슈", "완료", ""]]);
+  const pr = { vocData: [{ priority: "높음" }, { priority: "보통" }, { priority: "긴급" }], reqMasterData: [{ priority: "낮음" }, { priority: "상" }] };
+  Migrate.data(pr);
+  eq("Migrate.data: priority 높음 · 보통 · 낮음 → 상 · 중 · 하 (VOC · requirements)", pr.vocData.map(x => x.priority).concat(pr.reqMasterData.map(x => x.priority)), ["상", "중", "긴급", "하", "상"]);
   const ctx = load({ vocData: [{ system: "A", reqDate: "2026-07-01" }, { system: "A", reqDate: "2026-07-01", stage: "안정화" }, { system: "A", reqDate: "2026-07-01", stageManual: true }],
     subsystemsMeta: [{ name: "A", sdlcCode: "X" }],
     projectConfig: { customSdlcTypes: [{ code: "X", phases: [{ name: "테스트", pStart: "2026-06-01", pEnd: "2026-08-01" }] }], activeSdlcCodes: ["X"] } });
@@ -206,6 +209,9 @@ function eq(name, got, want) {
     ["", "Asia/Seoul", "+09:00", "Asia/Ho_Chi_Minh", "-05:00", "America/New_York"].forEach(z => { tctx.APP_CONFIG.timezone = z; cases[z || "pc"] = D.stamp(16, at); });
     eq("project time zone: one instant shown as each zone's local date and time", cases,
       { pc: "2026-12-01 05:30", "Asia/Seoul": "2026-12-01 05:30", "+09:00": "2026-12-01 05:30", "Asia/Ho_Chi_Minh": "2026-12-01 03:30", "-05:00": "2026-11-30 15:30", "America/New_York": "2026-11-30 15:30" });
+    tctx.APP_CONFIG.timezone = "Asia/Seoul"; tctx.projectConfig = { timezone: "America/New_York" };
+    eq("project time zone: the project's own zone (project settings) comes before app.ini", D.stamp(16, at), "2026-11-30 15:30");
+    tctx.projectConfig = { timezone: "" };
     tctx.APP_CONFIG.timezone = "Asia/Ho_Chi_Minh";
     eq("project time zone: stored UTC ISO shown in the project zone, plain stamps left as is",
       [D.show("2026-11-30T20:30:00.000Z"), D.show("2026-11-30 20:30:00"), D.stamp(19, at).slice(11)], ["2026-12-01 03:30", "2026-11-30 20:30", "03:30:00"]);

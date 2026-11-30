@@ -408,7 +408,8 @@ select, input[type="text"], input[type="date"], input[type="number"], input[type
 /* 모든 화면: 화면 이름 줄(저장 · 새로고침 포함) → 서브메뉴 줄까지 함께 고정 (StickyTop 이 --pane-head-h 를 잼) */
 body.ui-neo .tab-pane > .sub-header-bar {
   position: sticky; top: calc(var(--sticky-top, 45px) + var(--pane-gap, 0px)); z-index: 46;   /* 처음 자리에서 그대로 고정 (메뉴 아래 틈만큼) */
-  box-shadow: 0 12px 0 0 var(--bg-main), 0 -16px 0 0 var(--bg-main);   /* 위아래 틈으로 아래 내용이 비치지 않게 */
+  /* 위아래 틈으로 아래 내용이 비치지 않게 — 위쪽은 메뉴 줄 아래 틈(--pane-gap) 전체를 덮음 (왼쪽 메뉴 배치에서는 틈이 16px 보다 큼) */
+  box-shadow: 0 12px 0 0 var(--bg-main), 0 calc(-2px - var(--pane-gap, 16px)) 0 0 var(--bg-main);
 }
 body.ui-neo .master-subtab-bar,
 body.ui-neo .sub-tab-nav {

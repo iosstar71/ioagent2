@@ -12,11 +12,13 @@ var GShell = {
   // 판에 없는 화면(예: SimpleL 의 산출물 · 게시판 · Admin)은 화면 칸이 없거나 EDITION_TABS 로 빠짐 (allowed)
   GROUPS: [
     { key: "mw", label: "내 업무", icon: "🙋", tabs: ["tab-mywork"] },
-    { key: "ov", label: "현황", icon: "📊", tabs: ["tab-progress-v2", "tab-ops-v2", "tab-matrix"] },
+    { key: "ov", label: "현황", icon: "📊", tabs: ["tab-progress-v2", "tab-matrix", "tab-ops-v2"] },
     { key: "sc", label: "일정", icon: "🗓️", tabs: ["tab-wbs", "tab-gantt"] },
     { key: "rq", label: "요구관리", icon: "📌", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
-    { key: "df", label: "테스트", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
-    { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] }
+    { key: "df", label: "테스트·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
+    { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] },
+    // PM · 관리자에게만 보임 (권한은 allowed → AuthManager.TAB_POLICY). SimpleL 은 Admin 이 없어 프로젝트 설정 · 파일 병합만
+    { key: "ad", label: "관리", icon: "⚙️", tabs: ["tab-master", "tab-merge", "tab-config"] }
   ],
   ADMIN_TABS: ["tab-master", "tab-merge", "tab-config"],
   EDITION_TABS: { "tab-config": "WORKGROUP" },   // 화면 칸은 있지만 그 판에서만 메뉴에 보이는 화면

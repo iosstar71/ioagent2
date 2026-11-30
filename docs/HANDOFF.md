@@ -4,7 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.2** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.3** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
 - 시험 기준: 단위 84 · Standalone E2E 80 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 37 (모두 통과)
@@ -61,6 +61,8 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
+- **1.9.x — 디자인 표준화 (2026-11 사용자: '예전 90점 → 지금 50점')**: 글자 크기 단계(화면 제목 · 카드 제목 · 본문 · 보조), 위젯 간격, 카드 배치, 드롭다운 폭, 테마 적용을 화면마다 맞춤. 1.9.3 에서 층(@layer) 밖 규칙 · 다크모드 대비 · 목록 드롭다운 폭만 먼저 고침. **사용자에게 전/후 캡처로 방향을 확인받은 뒤** 화면 하나씩 (CLAUDE.md 1-2)
+- **CSS 층(@layer) 주의 (1.9.3)**: SimpleL CSS 는 `@layer base, layout, theme, grid, state` 순서. 층 밖에 둔 규칙은 모든 층을 이기므로 새 규칙은 반드시 층 안에 (`workgroup.css` 는 state 층)
 - **1.9.x — 인라인 스타일 · 고정 색 줄이기 방안 (사용자 요청: 다음 버전에 알려 줄 것)**: SimpleL 을 옮기며 늘어남 (JS 인라인 195 → 297, JS 고정 색 94 → 181, 기준값을 1.9.0 상태로 다시 잡음). 화면별로 어디서 늘었는지 `check_ui_debt.py --report` 로 보고 방안 제안
 - **1.9.x — E2E 를 SimpleL 화면에 맞춰 다시 쓰기**: 예전 Standalone E2E 는 문구 · 메뉴 · 로그인 규칙이 바뀌어 일부 항목이 맞지 않음 (아래 시험 기준 참고)
 - **1.5** (완료): 선행 Task 지연 경고 · WBS 상태 버튼 묶음 머리 · 샘플 프로젝트 보강(시험 기준) · 다운로드 제한 · 감사 로그(Workgroup, 서버 API 시험만 — Workgroup E2E 는 요청 때) · 체크인 아이콘 색

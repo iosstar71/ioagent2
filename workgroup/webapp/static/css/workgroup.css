@@ -1,3 +1,5 @@
+/* Workgroup 전용 화면 — 공통 CSS 의 층(@layer) 맨 위(state)에 둠: 층 밖이면 모든 공통 규칙을 이겨 테마가 안 먹음 */
+@layer state {
 /* Workgroup 판에만 있는 화면(채팅 · 첨부 · 체크아웃 잠금 등)의 스타일 — 공통 style.css 다음에 불러옴 */
 .chat-offline-disabled { opacity:0.45; pointer-events:none; filter:grayscale(0.6); }
 .chat-room-container {
@@ -145,3 +147,4 @@
 .dl-limit-sel.on { color: var(--danger); font-weight: 700; }
 .audit-table td { white-space: nowrap; font-size: var(--fs-sm, 12px); }
 .audit-table td.audit-detail { white-space: normal; min-width: 240px; }
+} /* end @layer state (workgroup.css) */

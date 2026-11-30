@@ -16,7 +16,7 @@ var RecordPanel = {
       title: r => r.name, fields: [
         { k: "id", l: "ID" }, { k: "origin", l: "구분", opts: ["초기", "추가"] }, { k: "system", l: "서브시스템", type: "system" },
         { k: "name", l: "요구사항", type: "textarea", wide: true },
-        { k: "type", l: "유형", opts: ["기능", "비기능", "화면", "인터페이스", "연계", "보안", "관리"] },
+        { k: "type", l: "유형", opts: Metrics.REQ_TYPES },
         { k: "priority", l: "우선순위", opts: ["긴급", "상", "중", "하"] },
         { k: "accept", l: "수용 여부", opts: ["수용", "불가", "검토중"] },
         { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },

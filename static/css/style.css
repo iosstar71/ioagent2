@@ -19,8 +19,8 @@
   --fs-xl: calc(18px * var(--fs-scale));
   --fs-2xl: calc(24px * var(--fs-scale));
 }
-/* 따로 크기를 정하지 않은 입력 칸 · 단추도 글자 크기 설정을 따름 */
-button, textarea, input, select { font-size: var(--fs-sm, 12px); }
+/* 따로 크기를 정하지 않은 입력 칸 · 단추도 글자 크기 설정을 따름 — 맨 아래 층(base): 층 밖에 두면 모든 화면 규칙을 이겨 단추 크기 · 메뉴 접기가 깨짐 */
+@layer base { button, textarea, input, select { font-size: var(--fs-sm, 12px); } }
 
 /* 기본 글꼴: Pretendard (SIL OFL 1.1, fonts/Pretendard-LICENSE.txt) — 파일이 없으면 맑은 고딕 등 PC 글꼴 */
 /* 용량 절감: 원저작자가 배포한 KS X 1001 서브셋 정적 글꼴 4종(400·600·700·800) — 그 밖의 굵기는 가까운 굵기로, 서브셋에 없는 글자는 PC 글꼴로 표시 */
@@ -667,7 +667,7 @@ input[readonly], select[disabled] { background: rgba(0,0,0,0.06); color: var(--t
   white-space: nowrap;
 }
 .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
-.main-container { padding: 15px 20px; }
+.main-container { padding: 16px 28px; }   /* 모니터 가장자리에서 떨어지게 (좌우 28px) */
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
 .card {
@@ -1303,9 +1303,9 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 .layout-option-card:hover { border-color: var(--primary-light, #3b82f6); }
 .layout-option-card.active { border-color: var(--primary, #1e3a8a); box-shadow: 0 0 0 3px rgba(100,116,139,0.22); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #1e3a8a) 18%, transparent); }
 .layout-preview-wireframe { display: flex; height: 64px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px; overflow: hidden; background: var(--bg-main, #f8fafc); }
-} /* end @layer layout (style.css) */
 
 /* 내 업무 (my-work.js) */
 .mw-sec { margin-bottom: 14px; }
 .mw-row { cursor: pointer; }
 .mw-row:hover td { background: var(--chip-bg); }
+} /* end @layer layout (style.css) */

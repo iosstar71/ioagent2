@@ -8,7 +8,13 @@ var DayUtil = {
   iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
   // 프로젝트 시간대 (app.ini 의 timezone: "Asia/Seoul" 또는 "+09:00") — 비우면 이 PC 의 시간대.
   // 해외 멤버도 같은 '오늘' · 주차 · 지연 판정을 보도록 '지금'은 모두 여기서 얻음 (날짜 더하기 등 계산은 시간대와 무관)
-  tz() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.timezone) || ""; },
+  //  프로젝트마다 고를 수 있음(프로젝트 설정 > 기본정보 — projectConfig.timezone), 비우면 app.ini 값
+  //  (projectConfig 는 let 이라 만들어지는 중(project-config.js 의 기본 기준일)에는 읽으면 오류 → 그때는 app.ini 값)
+  tz() {
+    let own = "";
+    try { own = (projectConfig && projectConfig.timezone) || ""; } catch (e) { own = ""; }
+    return own || (typeof APP_CONFIG !== "undefined" && APP_CONFIG.timezone) || "";
+  },
   // 지금(또는 d) → 프로젝트 시간대의 [년, 월, 일, 시, 분, 초]
   _fields(d) {
     const tz = this.tz();

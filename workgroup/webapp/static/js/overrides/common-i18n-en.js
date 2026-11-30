@@ -48,7 +48,7 @@ Object.assign(I18N_EN.exact, {
   "선택 주차에 작성 완료된 통합·서브시스템 주간보고를 모두 취합하여 표 없이 문장으로 구성된 워드 보고서로 다운로드합니다.": "Merge all completed integrated/subsystem reports of the selected week into one text-only Word report.",
   "선택 주차에 작성 완료된 통합·서브시스템 주간보고를 모두 취합하여 표가 포함된 워드 보고서로 다운로드합니다.": "Merge all completed integrated/subsystem reports of the selected week into one Word report with tables.",
   "선택 주차의 전체 서브시스템 통합 주간보고를 엑셀로 다운로드합니다.": "Download the integrated weekly report of the selected week as Excel.",
-  "초기 암호는 1234이며, 파일 Merge 탭에서도 멤버 목록을 다중선택하여 엑셀/JSON으로 일괄 업·다운로드할 수 있습니다.": "The initial password is 1234. User lists can also be bulk uploaded/downloaded as Excel/JSON in the 파일 Merge tab.",
+  "초기 암호는 1234이며, 파일 병합 탭에서도 멤버 목록을 다중선택하여 엑셀/JSON으로 일괄 업·다운로드할 수 있습니다.": "The initial password is 1234. User lists can also be bulk uploaded/downloaded as Excel/JSON in the 파일 병합 tab.",
   "통합 계획 진척률 (기준일 연산)": "Integrated Plan Progress (base date)",
   "통합 실적 진척률 (가중치 롤업)": "Integrated Actual Progress (weighted roll-up)",
   "통합(전체) / 도메인별 / 서브시스템별 주간보고를 생성·작성합니다. 멤버는 담당 서브시스템, PM은 통합 단위로 작성합니다.": "Create/write weekly reports by Integrated (All) / Domain / Subsystem. Members write for their subsystem; PMs write integrated reports.",

@@ -323,7 +323,7 @@
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-voc"]' title="현장 VOC 및 개선 이슈 등록 통제">📣 VOC·이슈</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-weekly-report"]' title="서브시스템별 금주 실적 및 차주 계획 주간보고 작성·출력">📝 주간보고</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-meeting"]' title="회의일정 캘린더, 회의록 작성 및 ActionItem 통합 관리">📅 회의관리</button>
-    <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 파일 Merge</button>
+    <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 파일 병합</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-master"]' style="color:var(--primary); font-weight:800;" title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-config"]' style="color:var(--accent); font-weight:800;" title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
   </div>
@@ -1516,18 +1516,18 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 8. 파일 Merge (tab-merge)                                   -->
+    <!-- 8. 파일 병합 (tab-merge)                                   -->
     <!-- =================================================================== -->
     <div id="tab-merge" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🔀 파일 Merge</span><span class="neo-ph-desc">여러 사람이 각자 PC에서 고친 자료를 하나로 모으는 곳입니다. 멤버는 내 작업 파일을 파일로 받아 PM에게 보내고, PM은 받은 파일을 업로드해 미리 보기로 확인한 뒤 합칩니다.</span>
+          <span class="sub-title">🔀 파일 병합</span><span class="neo-ph-desc">여러 사람이 각자 PC에서 고친 자료를 하나로 모으는 곳입니다. 멤버는 내 작업 파일을 파일로 받아 PM에게 보내고, PM은 받은 파일을 업로드해 미리 보기로 확인한 뒤 합칩니다.</span>
           <span id="mergeRoleNoticeBadge" class="status-badge-chip chip-progress"></span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
         </div>
       </div>
 
-      <!-- 서브 탭: 파일 Merge(일괄 작업 · 통합) / 백업 · 복원(비상 대응 — 관리자 · PM) -->
+      <!-- 서브 탭: 파일 병합(일괄 작업 · 통합) / 백업 · 복원(비상 대응 — 관리자 · PM) -->
       <div class="master-subtab-bar" data-group="merge">
         <button class="master-subtab-btn active" data-subtab="merge" data-click="SubTabs.show" data-click-args='["merge", "merge"]'>📋 자료 다운로드·업로드</button>
 <template data-edition="workgroup">
@@ -1749,7 +1749,6 @@
   </div>
 
   <!-- [mailReportModal moved to #tab-weekly-report mail subtab in v1.0.0] -->
-</div>
 
   <!-- [Notice modals removed in SimpleL v1.0.0] -->
 <template data-edition="workgroup">
@@ -2070,6 +2069,10 @@
               <div>
                 <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</label>
                 <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
+              </div>
+              <div>
+                <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트 시간대 (오늘 · 주차 · 지연 판정 기준):</label>
+                <select class="u-w100" id="cfgTimezone" data-change="ProjectTimezone.save"></select>
               </div>
             </div>
 
@@ -2514,9 +2517,7 @@
             </table>
           </div>
         </div>
-<!--#sa-->
       </div>
-<!--#/sa-->
 
       <div class="master-subpane active" data-group="config" data-subpane="project">
         <div class="card sys-title-card">
@@ -2891,7 +2892,7 @@
 
       <!-- 🗄️ 데이터 관리 (관리자) — 사용 용량 · 프로젝트 초기화 -->
       <div class="master-subpane" data-group="config" data-subpane="data" id="dataAdminPane">
-        <div class="cfg-scope-note">백업 · 복원은 한 곳에서 합니다 — <button type="button" class="btn btn-xs" data-btn="nav" data-click="ProjectData.goBackup">파일 Merge › 💾 백업 · 복원 →</button></div>
+        <div class="cfg-scope-note">백업 · 복원은 한 곳에서 합니다 — <button type="button" class="btn btn-xs" data-btn="nav" data-click="ProjectData.goBackup">파일 병합 › 💾 백업 · 복원 →</button></div>
         <div class="card" style="border-left:4px solid var(--primary);">
 <!--#sa-->
           <div class="card-title"><span>💽 이 브라우저 저장 용량</span>
@@ -2899,7 +2900,7 @@
           <div id="daUsage" class="pm-hint u-m0"></div>
 <!--#/sa-->
 <template data-edition="workgroup">
-          <div class="card-title"><span>⏱ 자동 백업 설정 (선택)</span><span class="bk-who">시스템 전체 백업(zip)을 정해진 간격으로 서버에 만듭니다 — 목록 · 복원은 파일 Merge &gt; 💾 백업 · 복원</span></div>
+          <div class="card-title"><span>⏱ 자동 백업 설정 (선택)</span><span class="bk-who">시스템 전체 백업(zip)을 정해진 간격으로 서버에 만듭니다 — 목록 · 복원은 파일 병합 &gt; 💾 백업 · 복원</span></div>
           <div id="daAutoServer">
             <div class="bk-auto">
               <label class="bk-check"><input type="checkbox" id="bkAutoOn"> 사용</label>
@@ -2911,7 +2912,7 @@
             </div>
             <div class="bk-hint u-mt-6" id="bkFolder2"></div>
           </div>
-          <div id="daAutoLocal" class="pm-hint u-m0" style="display:none;">로컬 저장소 방식에는 자동 백업이 없습니다. 올리기 · 초기화 전에 만들어지는 <b>스냅샷</b>과, 파일 Merge &gt; 💾 백업 · 복원의 <b>시스템 전체 백업 (JSON)</b>을 쓰세요.</div>
+          <div id="daAutoLocal" class="pm-hint u-m0" style="display:none;">로컬 저장소 방식에는 자동 백업이 없습니다. 올리기 · 초기화 전에 만들어지는 <b>스냅샷</b>과, 파일 병합 &gt; 💾 백업 · 복원의 <b>시스템 전체 백업 (JSON)</b>을 쓰세요.</div>
 </template>
         </div>
 
@@ -3122,7 +3123,7 @@
   </div>
 </template>
 
-  <!-- 업로드 미리 보기 (파일 Merge · 각 화면 📤 공통) -->
+  <!-- 업로드 미리 보기 (파일 병합 · 각 화면 📤 공통) -->
   <div class="modal-overlay" id="mergeBatchModal">
     <div class="modal mb-modal">
       <div class="card-title"><span>📋 멤버 자료 여러 파일 합치기 — 미리 보기</span><button class="btn btn-secondary btn-sm" data-click="MergeBatch.close">닫기</button></div>
@@ -3362,6 +3363,7 @@
   <script src="static/js/modules/report/exec-deck-slides.js"></script>
   <script src="static/js/modules/report/milestone-deck.js"></script>
   <script src="static/js/modules/report/mail-report.js"></script>
+<script src="static/js/modules/report/html-weekly-view.js"></script>
 <script src="static/js/modules/report/html-weekly-report.js"></script>
   <script src="static/js/modules/report/deck-template.js"></script>
   <script src="static/js/common/app-base.js"></script>

@@ -37,6 +37,7 @@
 | `systemTitle` · `projectName` · `fileCode` | 시스템 타이틀 · 프로젝트 이름 · 파일 이름에 쓰는 약칭 |
 | `projectStartDate` · `projectEndDate` | 프로젝트 기간 (YYYY-MM-DD) |
 | `reportDate` · `weekStartDay` | 기준일 · 한 주의 시작 요일 (0=일 … 5=금) |
+| `timezone` | 프로젝트 시간대 (`Asia/Seoul` 같은 이름 또는 `+09:00`) — 오늘 · 주차 · 지연 판정과 화면에서 남기는 시각의 기준. 비우면 app.ini `timezone` · 이 PC (`DayUtil.tz`) |
 | `weekNumbering` | 주차 표시 `{ basis: ANNUAL·PROJECT, multiYear: PREFIX·CONTINUE, format }` |
 | `progressBasis` | 계획 진척률 산정 `CALENDAR` · `BUSINESS` |
 | `delayGap` · `dueDays` | 지연 판정 차이(%p) · 마감 임박 일수 |
@@ -69,8 +70,8 @@
 | `projectUsers` | `empNo` `name` `role`(SYS_ADMIN·PM·LEAD·MEMBER) `subsystem` `dept` `pwdHash` `pwdTemp`(처음 암호 — 바꿔야 함) `pwdAt`(암호를 바꾸거나 초기화한 시각 ISO — 멤버 파일의 암호 정보와 비교, Standalone) `lang` `projectRoles`(`{ 프로젝트ID: { role, subsystem, dept, noDownload } }` — `noDownload` = 다운로드 제한, Workgroup 만). **`subsystem` = `"ALL"` · `"W1"` · `"W1,W2"`(여러 개, 쉼표)** — 읽기는 `SubsysList` (서버 `permission.owns`) |
 | `wbsData` | `id` `level`(1~5) `system` `name` `weight` `reqId` `pStart` `pEnd` `aStart` `aEnd` `pProg` `aProg` `owner` `output` `isLeaf` `status` `pred`(선행 Task WBS ID, 쉼표로 최대 3개 — 경고만, `WBSEngine.predCheck`) `bHist`(Leaf 만, `{ 기준선 번호: [계획 시작, 계획 종료] }`) — `pProg` · `status` · `bStart` · `bEnd`(비교 기준선) 는 계산값 |
 | `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `pDate` `aDate` `status`(작성전·작성중·검토요청·보완완료) `manager` `remarks` |
-| `reqMasterData` | `id` `system` `name` `type` `priority` `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
-| `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority` `title` `requester` `reqDate` `targetDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
+| `reqMasterData` | `id` `system` `name` `type` `priority`(긴급·상·중·하 — 예전 높음·보통·낮음은 열 때 상·중·하로) `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
+| `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority`(긴급·상·중·하) `title` `requester` `reqDate` `targetDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
 | `defectData` | `id` `system` `testStage`(단위·통합·UAT 등) `title` `requester` `regDate` `targetDate` `judge`(미판정·결함(심각)·결함(일반)·개선요청·설명종결·이슈) `status`(진행전·진행·완료·보류·삭제) `closedDate` `cause` `action` — 집계 `Metrics.defectStats` (판정 대기 = 미결 미판정) |
 | `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
