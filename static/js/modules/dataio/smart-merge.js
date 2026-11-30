@@ -835,7 +835,9 @@ const SmartMergeCenter = {
     const uSchema = ExcelSync.TAB_SCHEMAS.users;
     sheets.push({ name: this.SHEET_NAMES.users, colWidths: uSchema.map(c => c.width || 18),
       rows: [{ cells: uSchema.map(c => c.label), styleId: 1, height: 25 }].concat(this._projectUserRows(false).map(r => ({ cells: uSchema.map(c => ExcelSync.formatExportCell("users", c.key, r[c.key])), styleId: 2, height: 20 }))) });
-    ["weekly", "meetings"].filter(k => this.COLLAB_DEFS[k]).forEach(k => sheets.push(this._collabSheet(k, "ALL")));
+    // 공유 자료 시트: 주간보고 · 회의록, 게시판이 있는 판(Workgroup)은 공지 · 게시판도 (엑셀 백업으로 되살릴 때 빠지지 않게)
+    const board = !!document.getElementById("tab-notices");
+    Object.keys(this.COLLAB_DEFS).filter(k => board || ["weekly", "meetings"].includes(k)).forEach(k => sheets.push(this._collabSheet(k, "ALL")));
     return sheets;
   },
 

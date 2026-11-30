@@ -295,7 +295,17 @@ async function meetingTemplateTests() {
   const m = load({ GridPaste: { makeUid: (() => { let n = 0; return () => "u" + (++n); })() },
     DataRegistry: { get: k => ({ noticesData: notices, communicationsData: comms })[k] } });
   const step = m.Migrate.PROJECT_STEPS.find(s => s.id === "row-uids");
-  eq("migrate row-uids: fills missing _uid (also replies), keeps existing, then reports no change", [step.run(), notices.map(x => x._uid), comms[0]._uid, comms[0].replies[0]._uid, step.run()], [true, ["u1", "keep"], "u2", "u3", false]);
+  const sid = (k, sys, id) => m.WBSEngine.stableUid(`${k}|${sys}|${id}`);
+  eq("migrate row-uids: fills missing _uid by list · subsystem · ID (same on every PC; also replies), keeps existing, then reports no change",
+    [step.run(), notices.map(x => x._uid), comms[0]._uid, comms[0].replies[0]._uid, step.run()],
+    [true, [sid("row", "", "NOT-1"), "keep"], sid("row", "", "C-1"), sid("reply|C-1", "", "R-1"), false]);
+  const prevRow = { id: "1.1", system: "A", _uid: m.WBSEngine.stableUid("row|A|1.1") }, ins = { id: "1.1", system: "A" };
+  m.WBSEngine.ensureUids([ins, prevRow]);
+  eq("WBS _uid: a new row inserted with the same ID does not take the existing row's key", [prevRow._uid === m.WBSEngine.stableUid("row|A|1.1"), ins._uid !== prevRow._uid], [true, true]);
+  const w1 = [{ id: "1.1", system: "A" }, { id: "1.1", system: "A" }, { system: "A" }];
+  m.WBSEngine.ensureUids(w1);
+  eq("WBS _uid for old rows: same value from the same subsystem · ID on any PC; duplicates and rows without ID get their own",
+    [w1[0]._uid === m.WBSEngine.stableUid("row|A|1.1"), w1[1]._uid !== w1[0]._uid, !!w1[2]._uid && w1[2]._uid !== w1[0]._uid, m.WBSEngine.stableUid("x") === m.WBSEngine.stableUid("x")], [true, true, true, true]);
 }
 
 meetingTemplateTests().catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {

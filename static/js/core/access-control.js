@@ -203,9 +203,11 @@ var AuthManager = {
     if (!Array.isArray(list) || !list.length) return false;
     const fresh = list.find(u => u && String(u.empNo) === String(this.currentUser.empNo));
     if (!fresh) return false;
-    const changed = (fresh.role !== this.currentUser.role) || (fresh.subsystem !== this.currentUser.subsystem) || (fresh.name !== this.currentUser.name) || (fresh.dept !== this.currentUser.dept);
+    // 역할 · 담당은 이 프로젝트의 참여 정보(projectRoles)로 — 로그인 때와 같은 _buildSessionUser (계정 기본값으로 되돌리지 않음)
+    const eff = this._buildSessionUser(fresh);
+    const changed = (eff.role !== this.currentUser.role) || (eff.subsystem !== this.currentUser.subsystem) || (eff.name !== this.currentUser.name) || (eff.dept !== this.currentUser.dept);
     this.currentUser = Object.assign({}, this.currentUser, {
-      name: fresh.name, role: fresh.role, subsystem: fresh.subsystem, dept: fresh.dept, lang: fresh.lang || this.currentUser.lang
+      name: eff.name, role: eff.role, subsystem: eff.subsystem, dept: eff.dept, lang: this.currentUser.lang || eff.lang
     });
     if (changed) {
       this._saveSession();

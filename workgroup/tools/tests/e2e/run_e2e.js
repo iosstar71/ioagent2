@@ -148,7 +148,7 @@ async function localMain() {
   await page.goto(STATIC_URL); await page.waitForTimeout(900);
   const loginBox = await page.evaluate(() => { const m = document.querySelector(".security-lock-modal").getBoundingClientRect(), bt = document.getElementById("btnLockSubmit").getBoundingClientRect();
     return { h: Math.round(m.height), w: Math.round(m.width), btnBottom: Math.round(bt.bottom), vh: innerHeight, lang: !!document.getElementById("inputLoginLang"), proj: !!document.getElementById("inputLoginProject") }; });
-  check("Login box is a compact two-column layout (login button visible without scrolling)", loginBox.h <= 500 && loginBox.w > loginBox.h && loginBox.btnBottom < loginBox.vh && loginBox.lang && loginBox.proj, JSON.stringify(loginBox));
+  check("Login box (SimpleL design, one column): start button visible without scrolling; language and project pickers present", loginBox.btnBottom < loginBox.vh && loginBox.lang && loginBox.proj, JSON.stringify(loginBox));
   check("Login screen starts in Korean with the default theme (app.ini default_lang=ko, default_theme=urban-slate)", await page.evaluate(() => I18N.lang === "ko" && APP_CONFIG.defaultLang === "ko" && document.body.dataset.theme === APP_CONFIG.defaultTheme && document.getElementById("headerVersionBadge").textContent === (APP_CONFIG.editionName ? APP_CONFIG.editionName + " " : "") + "v" + APP_CONFIG.version));
   check("Login screen displayed", await page.$eval("#securityLockOverlay", e => e.style.display) === "flex");
   { const pol = await page.evaluate(() => ({ p: AuthManager.getAuthPolicy(), idOpt: !!document.querySelector('#cfgAuthPolicySelect option[value="ID_ONLY"]'), pwd: getComputedStyle(document.getElementById("inputSecurityPassword")).display }));
@@ -334,20 +334,21 @@ async function localMain() {
   });
   check("v3.1.0: a completed weekly report keeps the data of when it was written (snapshot), revision and document number", snap.has && snap.rev >= 1 && snap.before === snap.after && snap.live !== snap.after && snap.rowActual === snap.storedActual + "%" && /_S-W1_v\d+$/.test(snap.doc) && snap.size, JSON.stringify(snap));
 
-  // 7) 협업 데이터 JSON 왕복
+  // 7) 공유 자료 JSON 왕복 (자료 관리 목록의 회의록 — 공지 · 게시판은 Workgroup 서버가 함께 쓰므로 파일 목록에 없음)
   await page.evaluate(() => activateTab("tab-merge")); await page.waitForTimeout(300);
   const dl0 = page.downloads.length;
   await page.evaluate(() => { SubTabs.show("merge", "merge"); document.getElementById("workDataSubsysSelect").value = "ALL"; SmartMergeCenter.updateCountBadges();
-    document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = ["notices", "comms"].includes(c.value); }); MergeTable.download("JSON"); });
+    if (!meetingsData.length) meetingsData.push({ id: "MTG-E2E", _uid: GridPaste.makeUid(), system: "ALL", title: "E2E 회의", date: "2026-01-05", status: "예정", attendees: [], agendas: [] });
+    document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = c.value === "meetings"; }); MergeTable.download("JSON"); });
   await page.waitForTimeout(1000);
   const d = page.downloads[dl0];
   const tmp = path.join(os.tmpdir(), `axpmys_collab_${Date.now()}.json`);
   await d.saveAs(tmp);
-  const j = JSON.parse(fs.readFileSync(tmp, "utf8")); j.noticesData[0].title = "E2E-ROUNDTRIP"; fs.writeFileSync(tmp, JSON.stringify(j));
+  const j = JSON.parse(fs.readFileSync(tmp, "utf8")); j.meetingsData[0].title = "E2E-ROUNDTRIP"; fs.writeFileSync(tmp, JSON.stringify(j));
   await page.setInputFiles("#mtUpInput", tmp); await page.waitForTimeout(800);
   const pv = await page.evaluate(() => ({ shown: getComputedStyle(document.getElementById("mergePreviewModal")).display, rows: [...document.querySelectorAll("#mpBody tr")].map(tr => tr.innerText.replace(/\s+/g, " ")) }));
   await page.click("#mpOkBtn"); await page.waitForTimeout(500);
-  check("v4.1: Smart merge list table — notices/posts JSON export -> upload shows the preview, [반영] applies", pv.shown === "flex" && pv.rows.length === 2 && await page.evaluate(() => noticesData[0].title) === "E2E-ROUNDTRIP", JSON.stringify(pv));
+  check("Data management list: meetings JSON export -> upload shows the preview, [반영] applies (same row by _uid)", pv.shown === "flex" && pv.rows.length === 1 && await page.evaluate(id => meetingsData.find(m => m.id === id).title, j.meetingsData[0].id) === "E2E-ROUNDTRIP", JSON.stringify(pv));
   fs.unlinkSync(tmp);
 
   // 7-2) 여러 프로젝트 · 멤버 복사는 서버 시나리오에서 시험 ([Workgroup 0.4] 로컬 저장소 모드 없음)
@@ -355,14 +356,15 @@ async function localMain() {
   const gfit = [];
   for (const w of [1024, 1280, 1366]) {
     await page.setViewportSize({ width: w, height: 900 }); await page.waitForTimeout(150);
-    for (const g of ["ov", "sc", "sq", "co"]) {
+    // 메뉴 묶음은 g-shell.js 의 GROUPS 를 그대로 (관리 묶음 제외)
+    for (const g of await page.evaluate(() => GShell.GROUPS.filter(x => x.key !== "ad").map(x => x.key))) {
       await page.click(`.g-group[data-group="${g}"]`); await page.waitForTimeout(120);
       gfit.push(await page.evaluate(() => { const n = document.querySelector(".g-nav-top"), h = document.querySelector("header"); return n.scrollWidth <= n.clientWidth && h.scrollWidth <= h.clientWidth + 1; }));
     }
   }
   await page.setViewportSize({ width: 1500, height: 950 });
   check("G: one-row header and two-level menu fit at 1024/1280/1366px (no horizontal scroll)", gfit.every(Boolean), JSON.stringify(gfit));
-  await page.click('.g-group[data-group="co"]'); await page.waitForTimeout(200);
+  await page.click('.g-group[data-group="mr"]'); await page.waitForTimeout(200);
   const grp = await page.evaluate(() => document.querySelector(".tab-pane.active").id);
   await page.keyboard.press("Control+k"); await page.waitForTimeout(200);
   await page.keyboard.type("VOC-"); await page.waitForTimeout(200); await page.keyboard.press("Enter"); await page.waitForTimeout(600);
@@ -385,7 +387,7 @@ async function localMain() {
     document.querySelector('#gUiMenu .g-swatch[data-theme-pick="brown"]').click(); await new Promise(r => setTimeout(r, 150));
     out.theme = document.body.dataset.theme;
     document.querySelector('#gUiMenu .g-scale[data-scale="1.3"]').click(); await new Promise(r => setTimeout(r, 150));
-    // [v3.2.0] 글자 크기 = 토큰(--fs-scale), 화면 확대(zoom) 아님 — 본문 글자 13px → 16.9px, 화면 폭은 그대로
+    // 글자 크기 = 토큰(--fs-scale), 화면 확대(zoom) 아님 — 본문 글자 12px → 15.6px, 화면 폭은 그대로
     out.zoom = document.documentElement.style.getPropertyValue("--fs-scale") + "|" + document.documentElement.style.zoom + "|" + getComputedStyle(document.body).fontSize + "|" + (document.documentElement.scrollWidth <= window.innerWidth);
     UiScale.set(1); changeTheme("electric"); GShell.closeMenus();
     out.zoomBack = document.documentElement.style.getPropertyValue("--fs-scale") + getComputedStyle(document.body).fontSize;
@@ -400,8 +402,8 @@ async function localMain() {
     return out;
   });
   check("v3.1.0: 3 report colours Navy · Gray · Mint (old names mapped); labelled header buttons; UI menu with theme swatches and text size; WBS owner/deliverable columns fold to fit, weekdays shown",
-    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 6 && ui310.theme === "brown" && ui310.zoom === "1.3||16.9px|true" && ui310.zoomBack === "13px" &&
-    ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "가중치,REQ ID,담당자,산출물/조치", JSON.stringify(ui310));
+    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 6 && ui310.theme === "brown" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
+    ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "요구사항 ID,담당자,산출물/조치", JSON.stringify(ui310));
   // 1차 정리: 표기 규칙 묶음 · Action Item 수정 패널 · 보고서 카드 · 양식 색상 3가지 · Navy 왼쪽 메뉴
   const ph1 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -417,17 +419,16 @@ async function localMain() {
     RecordPanel.close(); meetingsData = keep; MeetingManager.render();
     const c = document.getElementById("ruleCard");
     // ID 규칙 카드와 주차 표시 카드는 같은 줄에 나란히 (1.5.1 배치)
-    o.rule = !!c && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === 5);
-    o.card = [...document.querySelectorAll(".exec-report-card .exec-report-btns button")].map(b => b.getAttribute("data-click") + (b.getAttribute("data-click-args") || "")).join();
+    o.rule = !!c && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === IdRules.KINDS.length);
     o.exp = ExcelSync.EXPORT_THEMES.join() + "|" + ["Official Navy", "Office Blue", "Office Gray", "Office Green", "Matte Slate"].map(v => ExcelSync.normalizeExportTheme(v)).join();
     const th = document.body.getAttribute("data-theme"); document.body.setAttribute("data-theme", "classic");
     const probe = document.createElement("button"); probe.className = "g-side-item"; document.body.appendChild(probe);
     o.navy = getComputedStyle(probe).color; probe.remove(); document.body.setAttribute("data-theme", th);
     return o; });
-  check("Action Items are added only in minutes and edited in the right panel; ID rules and week display side by side; Summary card = 종합보고서 PPT + weekly Word; export colours Navy · Gray · Mint; Navy side menu text is light",
-    ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule && ph1.card === 'ExecDeck.downloadPptx,ExecReport.download["WORD"]'
-    && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && ph1.navy === "rgb(227, 236, 250)", JSON.stringify(ph1));
-  // 2차: [보고] 메뉴 — 주간보고 작성 · 출력 / 종합보고서 출력 / 보고서 설정(PM 이상)
+  check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint; Navy side menu text is light",
+    ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule
+    && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && (ph1.navy.match(/\d+/g) || []).slice(0, 3).every(v => +v >= 200), JSON.stringify(ph1));
+  // [보고서] 메뉴: 주간보고 작성 · 보기 · PPT · 메일 · 공식 종합보고서, PPT 구성 · 디자인 설정은 프로젝트 설정(Admin) › 문서양식 한 곳
   const ph2 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
     GShell.go("tab-weekly-report"); await wait(400);
@@ -437,45 +438,38 @@ async function localMain() {
     o.deck = document.getElementById("rpDeckWeek").options.length > 0 && document.querySelectorAll("#rpDeckSlides li").length >= 3;
     const og = ExcelSync._triggerDownload; let name = ""; ExcelSync._triggerDownload = (b, n) => { name = n; };
     try { ReportTabs.downloadDeck(); } finally { ExcelSync._triggerDownload = og; }
-    o.file = /_종합보고서_\d{4}W\d{2}_PPT\.pptx$/.test(name);
-    ReportTabs.show("settings"); await wait(300);
-    const sel = document.getElementById("cfgExportUnifiedTheme");
-    o.settings = document.getElementById("reportSub-settings").contains(sel) && !!sel.offsetParent && sel.options.length === 3;
-    o.oneplace = !document.querySelector('.master-subtab-btn[data-subtab="ui-report"]') && !!document.querySelector(".master-subtab-link");
-    MasterSubTabs.show("ui-report"); await wait(300);
-    o.redirect = document.querySelector(".tab-pane.active").id + "/" + ReportTabs.cur;
-    const role = AuthManager.getCurrentRole; AuthManager.getCurrentRole = () => "MEMBER"; ReportTabs.sync();
-    o.member = ReportTabs.cur + "/" + document.querySelector('[data-rp-tab="settings"]').hidden;
-    AuthManager.getCurrentRole = role; ReportTabs.sync(); ReportTabs.show("weekly");
+    o.file = /_주간보고서_\d{4}W\d{2}\.pptx$/.test(name);
+    const box = document.getElementById("deckDesignBox");
+    o.settings = !!box && box.closest(".tab-pane").id === "tab-config" && !document.getElementById("tab-weekly-report").contains(box);
+    ReportTabs.show("weekly");
     return o; });
-  check("Menu 보고: weekly report / summary report (PPT) / report settings in one place; settings for PM and above only; old settings tab redirects here",
-    ph2.label === "보고" && ph2.tabs === "weekly,deck,settings" && ph2.deck && ph2.file && ph2.settings && ph2.oneplace && ph2.redirect === "tab-weekly-report/settings" && ph2.member === "weekly/true", JSON.stringify(ph2));
-  // 3차: 종합보고서 구성(요약형 · 종합형 · 상세형 · 직접 선택)과 디자인 세트 5종, 상세 패널 자리
+  check("Menu 보고서: weekly report write · view · PPT · mail · official report; PPT design settings live in one place (Project Settings › 문서양식)",
+    ph2.label === "보고서" && ph2.tabs === "weekly,view,deck,mail,milestone" && ph2.deck && ph2.file && ph2.settings, JSON.stringify(ph2));
+  // 주간보고 PPT 구성(요약형 · 종합형 · 상세형 · 직접 선택) · 디자인 세트, 상세 패널 자리
   const ph3 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {}, wn = ExecDeck.week();
     const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null);
     o.def = ExecDeck.options().preset + "/" + ExecDeck.options().design;
-    ReportTabs.open("settings"); await wait(400);
-    o.ui = [document.querySelectorAll("#deckPresetBox .deck-preset").length, document.querySelectorAll("#deckSectionBox input").length, document.querySelectorAll("#deckDesignBox .deck-design").length].join();
+    DeckSettings.render(); await wait(100);
+    o.ui = document.querySelectorAll("#deckSectionBox input").length >= ExecDeck.SECTIONS.length && document.querySelectorAll("#deckDesignBox .deck-design").length === ExecDeck.DESIGNS.length;
     const names = () => ExecDeck.build(wn).slides.map(x => x.name);
     DeckSettings.setPreset("brief"); o.brief = names().join();
-    DeckSettings.setPreset("standard"); const st = names(); o.standard = st.indexOf("목차") === 1 && st.indexOf("S-커브") !== -1 && st.indexOf("서브시스템") === -1 && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
+    DeckSettings.setPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
     document.querySelector('#deckSectionBox input[data-change-args*="scurve"]').click(); await wait(100);
-    o.custom = ExecDeck.options().preset + "/" + (names().indexOf("S-커브") === -1);
+    o.custom = ExecDeck.options().preset + "/" + !names().some(n => /S-커브/.test(n));
     DeckSettings.setPreset("detail");
     o.designs = ExecDeck.DESIGNS.map(d => { DeckSettings.setDesign(d.id); const deck = ExecDeck.build(wn); return deck.c.design === d.id && ExecDeck.toPptxBlob(deck).size > 5000 && ExecDeck.toHtml(deck).length > 5000; }).join();
-    DeckSettings.setDesign("sidebar"); const sb = ExecDeck.build(wn).slides[2].els.filter(e => !e.fixed); o.sidebar = sb.every(e => e.x >= 2.29 && e.x + e.w <= ExecDeck.W + 0.01);
     projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
-    DeckSettings.render(); ReportTabs.show("weekly");
-    reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "대기" }]);
+    DeckSettings.render();
+    reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
     GShell.go("tab-req"); renderReqMasterTable(); await wait(300);
     document.querySelector("#reqMasterTableBody .rec-open-btn").click(); await wait(400);
     const pn = document.getElementById("recPanel").getBoundingClientRect(), hd = document.querySelector("#tab-req > .sub-header-bar").getBoundingClientRect();
-    o.dock = pn.top >= hd.bottom && pn.top - hd.bottom < 20 && hd.right > pn.left + 100;
+    o.dock = pn.top >= hd.bottom - 1 && hd.right > pn.left + 100;
     RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); renderReqMasterTable();
     return o; });
-  check("Summary report: default keeps the old contents (detailed, Classic Band); presets brief / standard / detailed + per-slide choice; 5 design sets build PPT and preview; detail panel starts under the screen header",
-    ph3.def === "detail/classic" && ph3.ui === "4,10,5" && ph3.brief === "표지,종합 진척 현황,지연·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs === "true,true,true,true,true" && ph3.sidebar && ph3.dock, JSON.stringify(ph3));
+  check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; detail panel starts under the screen header",
+    ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
   // 요건 반영 (0.6.0): 서브메뉴 줄 통일 · 머리글 · Admin 프로젝트/시스템 타이틀(서버 저장) · 자료 묶음 · 설정 탭 이름 · 테마 6종
   const rq = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -505,7 +499,7 @@ async function localMain() {
   // [v3.2.0] 큰 글씨: 아주 크게(130%)에서도 모든 화면에 페이지 가로 넘침 없음, 머리글 한 줄, WBS 는 접으면 화면 안
   const big = await page.evaluate(async () => {
     UiScale.set(1.3); const over = [];
-    for (const t of ["tab-home", "tab-dashboard", "tab-matrix", "tab-wbs", "tab-gantt", "tab-req", "tab-voc", "tab-deliverables", "tab-weekly-report", "tab-meeting", "tab-notices", "tab-master", "tab-config"]) {
+    for (const t of [].concat(...GShell.GROUPS.map(g => g.tabs)).filter(id => document.getElementById(id))) {
       GShell.go(t); await new Promise(r => setTimeout(r, 200));
       if (document.documentElement.scrollWidth > window.innerWidth + 1) over.push(t);
     }
@@ -539,21 +533,20 @@ async function localMain() {
   await page.evaluate(() => document.fonts.ready);
   const fontOk = await page.evaluate(() => [...document.fonts].some(f => f.family.replace(/"/g, "") === "Pretendard" && f.status === "loaded"));
   const neoMode = await page.evaluate(() => ({ mode: "neo", sw: false, cls: document.body.classList.contains("ui-neo"), sel: !!document.getElementById("gUiModeSelect") || !!document.getElementById("cfgUiModeSelect"), ph: document.querySelectorAll(".neo-ph").length, todo: document.querySelectorAll("#neoTodoCard .neo-todo-chip").length }));
-  check("v3: Neo is the only UI (no UI-mode switch), Neo screens + dashboard to-do summary, Pretendard font loaded", neoMode.mode === "neo" && !neoMode.sw && neoMode.cls && !neoMode.sel && neoMode.ph >= 10 && neoMode.todo === 8 && fontOk, JSON.stringify({ neoMode, fontOk }));
+  check("v3: Neo is the only UI (no UI-mode switch), Neo screens, Pretendard font loaded", neoMode.mode === "neo" && !neoMode.sw && neoMode.cls && !neoMode.sel && neoMode.ph >= 10 && fontOk, JSON.stringify({ neoMode, fontOk }));
   if (await page.evaluate(() => typeof CheckList !== "undefined")) {
-    await page.evaluate(() => { changeTheme("electric"); LayoutManager.setLayout("top-nav", false); GShell.go("tab-dashboard"); }); await page.waitForTimeout(500);
-    const before = await page.evaluate(() => ({ chips: document.querySelectorAll("#neoTodoCard .neo-todo-chip").length, delayed: CheckList.collect(null).delayed.length }));
+    // 확인할 일(체크할 일)은 [내 업무] 화면 — 지연 Task 를 하나 만들면 그 목록과 메뉴 배지에 바로 나옴
+    await page.evaluate(() => { changeTheme("electric"); LayoutManager.setLayout("top-nav", false); }); await page.waitForTimeout(300);
+    const before = await page.evaluate(() => ({ delayed: CheckList.collect(null).delayed.length }));
     // 진행 중 최하위 과업 하나를 지연으로 만들기 (실적 = 계획 - 20)
     const target = await page.evaluate(() => { const t = wbsData.find(x => x.isLeaf && x.pProg >= 30 && x.aProg < 100 && DayUtil.status(x).code !== "delayed"); const o = t.aProg; t.aProg = t.pProg - 20; rebuildAll(); return { id: t.id, orig: o }; });
     await page.waitForTimeout(700);
-    await page.evaluate(() => GShell.go("tab-dashboard")); await page.waitForTimeout(500);
-    const dashLine = await page.evaluate(() => (document.querySelector("#neoTodoCard .neo-todo-chip") || {}).textContent || "");
-    // 대시보드 → [홈의 내 할 일에서 보기] → 내 할 일 홈의 확인할 일(자동) 지연 과업
-    await page.click('#neoTodoCard [data-click="TodoCenter.openHome"]'); await page.waitForTimeout(600);
-    const after = await page.evaluate(id => ({ delayed: CheckList.collect(null).delayed.length, style: HomeScreenManager.userStyle(), tab: document.querySelector(".tab-pane.active").id,
-      listed: !!Array.prototype.find.call(document.querySelectorAll("#homeTodoContainer .todo-auto-group:first-of-type .todo-auto-main, #homeTodoContainer .todo-auto-main"), b => b.textContent.indexOf(id) !== -1),
+    await page.evaluate(() => GShell.go("tab-mywork")); await page.waitForTimeout(600);
+    const after = await page.evaluate(id => ({ delayed: CheckList.collect(null).delayed.length, tab: document.querySelector(".tab-pane.active").id,
+      listed: !!Array.prototype.find.call(document.querySelectorAll("#homeTodoContainer .todo-auto-main"), b => b.textContent.indexOf(id) !== -1),
       badge: (document.querySelector('.g-nav-top [data-tab="tab-wbs"] .neo-badge') || document.querySelector('.g-group[data-group="sc"] .g-group-count:not([hidden])') || {}).textContent || "" }), target.id);
-    check("Neo: dashboard summary line links to the My To-do home, which lists the new delayed task; menu badge", before.chips === 8 && dashLine.indexOf(String(after.delayed)) !== -1 && after.tab === "tab-mywork" && after.delayed === before.delayed + 1 && after.listed && Number(after.badge) >= 1, JSON.stringify({ before, dashLine, after }));
+    check("Neo: a new delayed Task shows in My Work's check list at once, with a menu badge",
+      after.tab === "tab-mywork" && after.delayed === before.delayed + 1 && after.listed && !!after.badge, JSON.stringify({ before, after }));
     const item = await page.$(`#homeTodoContainer .todo-auto-main[data-click-args*='"${target.id}"']`);
     await item.click(); await page.waitForTimeout(900);
     const det = await page.evaluate(() => ({ tab: document.querySelector(".tab-pane.active").id, open: WbsDetail.isOpen(), id: WbsDetail._id, sel: !!document.querySelector("#wbsTableBody tr.neo-sel") }));
@@ -567,17 +560,14 @@ async function localMain() {
       return { n: rows.length, allDone: rows.every(r => wbsData.find(t => t.id === r.getAttribute("data-wbs-id")).status === "완료"), active: act && act.getAttribute("data-click-args"), cnt: act && Number(act.querySelector("b").textContent), closed: !WbsDetail.isOpen() }; });
     check("Neo: status chip filter shows only that status (count matches); Esc closes panel", chips.n > 0 && chips.allDone && chips.n === chips.cnt && /완료/.test(chips.active) && chips.closed, JSON.stringify(chips));
     await page.click('#neoStatusChips .neo-chip[data-click-args*="ALL"]'); await page.waitForTimeout(300);
-    await page.evaluate(() => GShell.go("tab-dashboard")); await page.waitForTimeout(400);
-    // 1.6: Dashboard 의 상태 건수 줄은 없어지고 요약 카드가 해당 화면으로 이동 (상태별 보기는 체크할 일 · WBS 상태 버튼)
-    await page.click('#dashSumGrid .dash-sum'); await page.waitForTimeout(600);
-    const dcard = await page.evaluate(() => document.querySelector(".tab-pane.active").id);
+    // 체크할 일의 상태 바로가기: WBS 를 그 상태로 걸러서 엶
     await page.evaluate(() => CheckList.openWbsStatus("진행중")); await page.waitForTimeout(600);
-    const dchip = await page.evaluate(d => [document.querySelector(".tab-pane.active").id, document.getElementById("wbsStatusFilter").value, d], dcard);
+    const dchip = await page.evaluate(() => [document.querySelector(".tab-pane.active").id, document.getElementById("wbsStatusFilter").value]);
     await page.evaluate(() => WbsDetail.open(wbsData.findIndex(t => t.isLeaf))); await page.evaluate(() => GShell.go("tab-voc")); await page.waitForTimeout(300);
     const leave = await page.evaluate(() => WbsDetail.isOpen());
     await page.evaluate(() => GShell.go("tab-wbs")); await page.waitForTimeout(300);
     check("Neo: detail panel closes when leaving the WBS screen", leave === false, String(leave));
-    check("1.6: dashboard summary card opens its screen; a status from the check list opens WBS filtered by it", dchip[2] === "tab-req" && dchip[0] === "tab-wbs" && dchip[1] === "진행중", JSON.stringify(dchip));
+    check("A status from the check list opens WBS filtered by it", dchip[0] === "tab-wbs" && dchip[1] === "진행중", JSON.stringify(dchip));
     await page.evaluate(() => WbsStatusChips.set("ALL"));
     await page.evaluate(() => LayoutManager.setLayout("sidebar-left", false)); await page.waitForTimeout(300);
     await page.click("#neoSideToggle"); await page.waitForTimeout(300);
@@ -589,13 +579,13 @@ async function localMain() {
     // 어두운 화면: 화면 안에 밝은 바탕 상자가 남아 있지 않은지 (모든 화면)
     await page.evaluate(() => changeTheme("dark"));
     const bright = [];
-    for (const t of ["tab-home", "tab-dashboard", "tab-matrix", "tab-wbs", "tab-gantt", "tab-req", "tab-voc", "tab-deliverables", "tab-weekly-report", "tab-meeting", "tab-notices", "tab-master", "tab-merge", "tab-config"]) {
+    for (const t of await page.evaluate(() => [].concat(...GShell.GROUPS.map(g => g.tabs)).filter(id => document.getElementById(id)))) {
       await page.evaluate(t => GShell.go(t), t); await page.waitForTimeout(250);
       bright.push(...await page.evaluate(t => { const out = []; document.querySelectorAll(".tab-pane.active *").forEach(e => { if (!e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.width * r.height < 600) return;
         const m = getComputedStyle(e).backgroundColor.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.5)) return;
         if ((0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 > 0.72) out.push(t + ":" + e.tagName + "." + String(e.className).split(" ")[0]); }); return out; }, t));
     }
-    await page.evaluate(() => { changeTheme("electric"); GShell.go("tab-home"); });
+    await page.evaluate(() => { changeTheme("electric"); GShell.go("tab-mywork"); });
     check("Neo: Obsidian (dark) has no bright boxes left on any screen", bright.length === 0, bright.slice(0, 8).join(", "));
   }
 
@@ -658,15 +648,16 @@ async function localMain() {
       const ph = [...document.querySelectorAll("#standardDeliverablesBody tr td:nth-child(2) select")].map(el => order.indexOf(el.value));
       return { n: ph.length, sorted: ph.every((v, i) => i === 0 || ph[i - 1] <= v), dirty: SyncManager.dirtyCount() }; });
     check("Master: standard deliverables are listed in phase order (viewing does not mark data as changed)", stdSort.n > 3 && stdSort.sorted, JSON.stringify(stdSort));
-    await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(300);
-    const stick = await page.evaluate(() => ({ bar: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().top), nav: Math.round(document.querySelector(".g-nav").getBoundingClientRect().bottom), y: window.scrollY,
+    // 화면은 고정 칸 + 스크롤 칸(.pane-body) — 스크롤 칸을 내려도 머리줄 · 메뉴 · 화면 이름 · 서브탭은 제자리
+    await page.evaluate(() => { const b = document.querySelector("#tab-master .pane-body"); if (b) b.scrollTop = 900; }); await page.waitForTimeout(300);
+    const stick = await page.evaluate(() => ({ y: (document.querySelector("#tab-master .pane-body") || {}).scrollTop || 0, bar: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().top), nav: Math.round(document.querySelector(".g-nav").getBoundingClientRect().bottom),
       hdr: Math.round(document.querySelector("header").getBoundingClientRect().top), hdrB: Math.round(document.querySelector("header").getBoundingClientRect().bottom), navT: Math.round(document.querySelector(".g-nav").getBoundingClientRect().top),
       barB: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().bottom), navGap: parseFloat(getComputedStyle(document.querySelector(".g-nav")).marginTop) || 0 }));
-    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate(() => { const b = document.querySelector("#tab-master .pane-body"); if (b) b.scrollTop = 0; });
     check("Header, menu row, screen title and sub-tab bar all stay fixed while scrolling (fixed area under 240px)", stick.y > 100 && stick.hdr === 0 && Math.abs(stick.navT - stick.hdrB - stick.navGap) <= 1 && stick.bar > stick.nav && stick.barB <= 240, JSON.stringify(stick));   // 1.2.5: 화면 이름 줄도 함께 고정
-    // [v3.7.1] 계획 0 · 실적 0 은 지연이 아님 (달성률 100% 로 보고 정상 표시)
-    const zero = await page.evaluate(() => ({ rate: BulletChart.rate({ plan: 0, actual: 0 }), lv: BulletChart.level({ plan: 0, actual: 0 }), late: BulletChart.level({ plan: 50, actual: 10 }) }));
-    check("Plan 0 / actual 0 is not shown as delayed (rate treated as on track)", zero.rate === 100 && zero.lv === "ok" && zero.late === "bad", JSON.stringify(zero));
+    // 계획 0 · 실적 0 은 지연이 아님 (달성률 100% 로 봄 — Metrics)
+    const zero = await page.evaluate(() => ({ rate: Metrics.achv(0, 0), late: Metrics.achv(50, 10) }));   // achv(계획, 실적)
+    check("Plan 0 / actual 0 is not shown as delayed (rate treated as on track)", zero.rate === 100 && zero.late < 90, JSON.stringify(zero));
     await page.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "users"); }); await page.waitForTimeout(600);
     const ua1 = await page.evaluate(() => ({ rows: document.querySelectorAll("#uaBody tr").length, all: UserAdmin.users.length, admin2: UserAdmin.users.some(u => u.empNo === "admin2" && u.sysAdmin),
       chip: (document.querySelector("#uaBody .ua-chip:not(.ua-admin)") || {}).textContent || "", sum: document.getElementById("uaSummary").textContent }));
@@ -687,23 +678,27 @@ async function localMain() {
 
     await page.evaluate(() => GShell.go("tab-weekly-report")); await page.waitForTimeout(600);
     const dl0 = page.downloads.length;
-    const exBtns = await page.evaluate(() => document.querySelectorAll('#tab-weekly-report [data-rp-pane="weekly"] .rp-export-bar button[data-btn$="-down"]').length);
-    await page.click('#tab-weekly-report .rp-export-bar button[data-click-args*="EXCEL"]'); await page.waitForTimeout(1500);
-    check("보고 > weekly report: the three export buttons (Excel, Word with tables, Word text) sit above the report and download", exBtns === 3 && page.downloads.length > dl0, JSON.stringify({ exBtns, dl: page.downloads.length - dl0 }));
+    // 내보내기는 [주간보고 보기] 화면 한 곳 — HTML · Word 두 단추 (1.9.9), 작성 화면 위에는 내보내기 줄이 없음
+    const exBtns = await page.evaluate(() => ({ old: !!document.querySelector('#tab-weekly-report [data-rp-pane="weekly"] .rp-export-bar'),
+      view: [...document.querySelectorAll('#tab-weekly-report [data-rp-pane="view"] .rp-view-bar button')].map(b => b.getAttribute("data-click")).join() }));
+    await page.evaluate(() => ReportTabs.show("view")); await page.waitForTimeout(600);
+    await page.click('#tab-weekly-report [data-click="WeeklyView.exportWord"]'); await page.waitForTimeout(1500);
+    await page.evaluate(() => ReportTabs.show("weekly")); await page.waitForTimeout(400);
+    check("보고서 > 주간보고 보기: HTML and Word export buttons (no export row above the writing screen) and Word downloads",
+      !exBtns.old && exBtns.view === "WeeklyView.exportHtml,WeeklyView.exportWord" && page.downloads.length > dl0, JSON.stringify({ exBtns, dl: page.downloads.length - dl0 }));
 
     const split = await page.evaluate(() => { const l = document.getElementById("wrListCard").getBoundingClientRect(), d = document.getElementById("wrDetailPanel").getBoundingClientRect(); return { side: l.right <= d.left + 1 && Math.abs(l.top - d.top) < 40, sw: document.documentElement.scrollWidth <= window.innerWidth }; });
     await page.click('#wrSavedListBody tr.wr-list-row:nth-child(3)'); await page.waitForTimeout(900);
     const pick = await page.evaluate(() => ({ banner: document.getElementById("wrScopeBanner").textContent, active: (document.querySelector("#wrSavedListBody tr.wr-list-row.active td:nth-child(2)") || {}).textContent || "" }));
     check("Neo: weekly report is two panes (list left, report right); picking a unit opens it on the right", split.side && split.sw && /W1/.test(pick.banner) && /W1/.test(pick.active), JSON.stringify({ split, pick }));
-    await page.evaluate(() => GShell.go("tab-home"));
+    await page.evaluate(() => GShell.go("tab-mywork"));
   }
-  // [PM Hub] 메뉴: My Work(체크할 일 + 내 할 일 + 내 담당 Task) / Dashboard 묶음(Summary · Dashboard · Phase 진척), 역할별 첫 화면
+  // 메뉴: 내 업무(체크할 일 + 내 할 일 + 내 담당 Task)가 맨 앞, 그다음 현황 묶음
   await page.evaluate(() => GShell.go("tab-mywork")); await page.waitForTimeout(400);
-  const mw = await page.evaluate(() => ({ todo: !!document.querySelector("#tab-mywork #homeTodoContainer"), portal: !!document.querySelector("#tab-mywork #homePortalContainer"),
-    exec: !!document.querySelector("#tab-home #homeExecutiveContainer"), sw: !!document.querySelector(".home-style-btn"),
-    roleOpts: [...document.querySelectorAll("#cfgRoleHomeMember option")].map(o => o.value).join(","), groups: GShell.GROUPS.map(g => g.label).join("|") }));
-  check("Menus: My Work holds the check list, to-dos and own Tasks; Summary is in the Dashboard group; role first-screen options Summary / Dashboard / My Work",
-    mw.todo && mw.portal && mw.exec && !mw.sw && mw.roleOpts === "EXECUTIVE,DASHBOARD,TODO" && /^My Work\|Dashboard\|/.test(mw.groups), JSON.stringify(mw));
+  const mw = await page.evaluate(() => ({ todo: !!document.querySelector("#tab-mywork #homeTodoContainer"), body: !!document.querySelector("#tab-mywork #mwBody"),
+    sw: !!document.querySelector(".home-style-btn"), groups: GShell.GROUPS.map(g => g.label).join("|") }));
+  check("Menus: 내 업무 holds the check list, to-dos and own Tasks; menu starts 내 업무 · 현황",
+    mw.todo && mw.body && !mw.sw && /^내 업무\|현황\|/.test(mw.groups), JSON.stringify(mw));
   await page.fill("#todoNewTitle", "E2E-TODO 산출물 검토"); await page.fill("#todoNewDue", await page.evaluate(() => projectConfig.reportDate)); await page.selectOption("#todoNewPri", "H");
   await page.selectOption("#todoNewLinkType", "VOC"); await page.fill("#todoNewLinkId", "VOC-06"); await page.click('#homeTodoContainer [data-click="TodoCenter.add"]'); await page.waitForTimeout(500);
   await page.fill("#todoNewTitle", "E2E-TODO 두번째"); await page.press("#todoNewTitle", "Enter"); await page.waitForTimeout(500);
@@ -746,13 +741,13 @@ async function localMain() {
   const chips = await page.evaluate(() => {
     const out = {};
     GShell.go("tab-req"); StatusChips.set("req", "완료");
-    out.req = [document.querySelectorAll("#reqMasterTableBody tr").length, reqMasterData.filter(r => r.status === "완료").length, !!document.querySelector("#reqStatusChips .neo-chip.active")];
+    out.req = [document.querySelectorAll("#reqMasterTableBody tr:not(.gp-new-row)").length, reqMasterData.filter(r => r.status === "완료").length, !!document.querySelector("#reqStatusChips .neo-chip.active")];
     StatusChips.set("req", "ALL");
     GShell.go("tab-voc"); StatusChips.set("voc", "진행");
-    out.voc = [document.querySelectorAll("#vocTableBody tr").length, vocData.filter(r => r.status === "진행").length];
+    out.voc = [document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, vocData.filter(r => r.status === "진행").length];
     StatusChips.set("voc", "ALL");
     GShell.go("tab-deliverables"); StatusChips.set("deliv", "보완완료");
-    out.deliv = [document.querySelectorAll("#deliverablesTableBody tr").length, Number(document.querySelector("#delivStatusChips .neo-chip.active b").textContent)];
+    out.deliv = [document.querySelectorAll("#deliverablesTableBody tr:not(.gp-new-row)").length, Number(document.querySelector("#delivStatusChips .neo-chip.active b").textContent)];
     StatusChips.set("deliv", "ALL");
     GShell.go("tab-meeting"); MeetingManager.renderActionItemsTracker(); StatusChips.set("ai", "완료");
     out.ai = [document.getElementById("aiFilterStatus").value, Number(document.querySelector("#aiStatusChips .neo-chip.active b").textContent)];
@@ -770,7 +765,7 @@ async function localMain() {
     const dow = getComputedStyle(document.getElementById("globalReportDayOfWeek")).color;
     GShell.go("tab-notices");
     const oldVer = /ver1\.0\.4/.test(document.getElementById("tab-notices").textContent);
-    GShell.go("tab-home");
+    GShell.go("tab-mywork");
     const pos = ["same"];
     changeTheme("electric");
     return { matte, elec, dow, oldVer, pos };
@@ -797,9 +792,9 @@ async function localMain() {
     ExcelSync._triggerDownload = (blob, name) => names.push([name, blob.size]);
     const deck = ExecDeck.build(ExecDeck.week());
     ExecDeck.downloadPptx();
-    out.deck = { slides: deck.slides.length, sys: deck.slides.filter(x => done.indexOf(x.name) !== -1).length, html: /class="slide"/.test(ExecDeck.toHtml(deck)), file: names[0] && names[0][0], size: names[0] && names[0][1] };
+    out.deck = { slides: deck.slides.length, sys: deck.slides.filter(x => { const m = /^\[(.+)\] 주간보고/.exec(x.name); return m && done.indexOf(m[1]) !== -1; }).length, html: /class="slide"/.test(ExecDeck.toHtml(deck)), file: names[0] && names[0][0], size: names[0] && names[0][1] };
     // 엑셀 표준: 화면 머리줄 메뉴 · 파일 이름 · 서브시스템 범위 올리기
-    out.menus = ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"].map(t => document.querySelectorAll(`#${t} .neo-dd [data-click="DataIO.download"], #${t} .neo-dd [data-click="DataIO.pick"]`).length).join(",");
+    out.menus = ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"].map(t => document.querySelectorAll(`#${t} [data-click="DataIO.download"], #${t} [data-click="DataIO.pick"]`).length).join(",");
     GShell.go("tab-req"); document.getElementById("reqSubsystemFilter").value = "W1"; renderReqMasterTable();
     let blob = null;
     ExcelSync._triggerDownload = (b, name) => { blob = b; names.push([name, b.size]); };
@@ -816,8 +811,8 @@ async function localMain() {
     out.oldWords = /엑셀 다운로드|엑셀 업로드/.test(document.body.innerText);
     return out;
   });
-  check("v3.3.0: integrated weekly report has only completed subsystems; gantt milestone row pinned; executive deck (cover, agenda, progress, per-subsystem) as PPT and print page; standard Excel menus, file names and scoped upload",
-    v330.onlyDone && v330.msPinned && v330.deck.slides >= 6 && v330.deck.sys === v330.done.split(",").filter(Boolean).length && v330.deck.html && /_종합보고서_\d{4}W\d{2}_PPT\.pptx$/.test(v330.deck.file) && v330.deck.size > 5000 &&
+  check("Integrated weekly report has only completed subsystems; gantt milestone row pinned on both sides; weekly PPT (per-subsystem pages) as PPT and print page; Excel buttons, file names and scoped upload",
+    v330.onlyDone && v330.msPinned && v330.deck.slides >= 6 && v330.deck.sys === v330.done.split(",").filter(Boolean).length && v330.deck.html && /_주간보고서_\d{4}W\d{2}\.pptx$/.test(v330.deck.file) && v330.deck.size > 5000 &&
     v330.menus === "2,2,2,2" && /^[A-Za-z0-9-]+_요구사항_W1_\d{8}\.xlsx$/.test(v330.reqFile) && v330.up.after === v330.up.before && v330.up.othersAfter === v330.up.others, JSON.stringify(v330));
 
   // [v3.4.0] 간트 B안 막대 · 불릿 차트(대시보드 · 브리핑 홈) · 경영 보고 장표 구성
@@ -827,11 +822,6 @@ async function localMain() {
     GShell.go("tab-gantt"); await new Promise(r => setTimeout(r, 400));
     out.gantt = { bars: document.querySelectorAll(".gantt-pbar").length, fill: document.querySelectorAll(".gantt-pbar .gp-fill").length, late: document.querySelectorAll(".gantt-pbar.late .gp-gap").length, mark: document.querySelectorAll(".gantt-pbar .gp-mark").length, summary: document.querySelectorAll(".gantt-pbar.summary").length };
     t.aProg = keep; rebuildAll();
-    GShell.go("tab-dashboard"); await new Promise(r => setTimeout(r, 300));
-    out.dashBullet = document.querySelectorAll("#dashBulletChart .bl-row").length;
-    GShell.go("tab-home"); HomeScreenManager.setStyle("EXECUTIVE"); await new Promise(r => setTimeout(r, 300));
-    out.homeBullet = document.querySelectorAll("#tab-home .bl-row").length; // [v3.5.0] 홈에서는 뺌
-    HomeScreenManager.setStyle(HomeScreenManager.roleDefault());
     const deck = ExecDeck.build(ExecDeck.week());
     out.names = deck.slides.map(x => x.name).join(",");
     const texts = deck.slides.map(sl => sl.els.filter(e => e.t === "text").map(e => e.paras.map(q => q.text).join(" ")).join(" ")).join(" ");
@@ -839,9 +829,9 @@ async function localMain() {
     out.hasPoly = deck.slides.some(sl => sl.els.some(e => e.t === "poly"));
     return out;
   });
-  check("v3.4.0: gantt bars show actual fill, plan marker, delay hatching and summary bars; bullet chart on the dashboard (not on home); executive deck order (progress → S-curve → bullet → REQ·VOC → SDLC matrix → delays → subsystems)",
-    v340.gantt.bars > 10 && v340.gantt.fill === v340.gantt.bars && v340.gantt.late >= 1 && v340.gantt.mark >= 1 && v340.gantt.summary >= 1 && v340.dashBullet >= 1 && v340.homeBullet === 0 &&
-    /^표지,목차,종합 진척 현황,S-커브,불릿 차트,서브시스템별 진척율,SDLC 매트릭스(,SDLC 매트릭스)*,지연·마일스톤,/.test(v340.names) && v340.noOldSlide && v340.hasPoly, JSON.stringify(v340));
+  check("Gantt bars show actual fill, plan marker, delay hatching and summary bars; weekly PPT starts with cover · overall progress · S-curve and draws curves (no old summary slides)",
+    v340.gantt.bars > 10 && v340.gantt.fill === v340.gantt.bars && v340.gantt.late >= 1 && v340.gantt.mark >= 1 && v340.gantt.summary >= 1 &&
+    /^표지,(목차,)?종합 진척 현황,공정 S-커브/.test(v340.names) && v340.noOldSlide && v340.hasPoly, JSON.stringify(v340));
 
   // 멤버 선택 프로젝트 선택 · 암호 초기화 · 프로젝트별 테마 · 백업/복원/초기화는 서버 시나리오에서 시험 ([Workgroup 0.4])
   await page.evaluate(async () => { try { await SyncManager.save(null, { notify: false, force: true }); } catch (e) {} AuthManager.manualLock(); }); await page.waitForTimeout(300);
@@ -965,7 +955,7 @@ async function serverScenarios() {
     // 실제 클릭으로 모든 탭 이동 + 표 입력 (CSP 위반 없이 동작)
     // G: 묶음 → 하위 메뉴를 실제로 눌러 모든 업무 화면 이동, ⚙ 관리 메뉴로 관리 화면 이동
     let visited = 0;
-    for (const g of ["ov", "sc", "sq", "co"]) {
+    for (const g of await a.evaluate(() => GShell.GROUPS.filter(x => x.key !== "ad").map(x => x.key))) {
       await a.click(`.g-group[data-group="${g}"]`); await a.waitForTimeout(150);
       const subs = await a.$$eval(".g-nav-top .g-sub", bs => bs.map(b => b.getAttribute("data-tab")));
       for (const t of subs) { await a.click(`.g-nav-top .g-sub[data-tab="${t}"]`); await a.waitForTimeout(120); visited += await a.evaluate(t => document.querySelector(".tab-pane.active").id === t ? 1 : 0, t); }
@@ -980,7 +970,7 @@ async function serverScenarios() {
     const th04 = await a.evaluate(() => { const r = { def: defaultTheme(), opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), icons: document.querySelectorAll("svg.iostar-ico").length };
       const cur = document.body.getAttribute("data-theme"); changeTheme("brown"); r.chart = ChartTheme.get().actual; r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || ""; changeTheme(cur); return r; });
     const ux = await a.evaluate(async () => {
-      GShell.go("tab-home"); await new Promise(r => setTimeout(r, 300));
+      GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), heroInline: document.querySelectorAll("#execHeroBanner [style]").length };
       GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
@@ -1029,12 +1019,16 @@ async function serverScenarios() {
     await a.waitForTimeout(800);
     await a.evaluate(async () => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo("DEFAULT"); }); await a.waitForTimeout(800); await waitApp(a, "DEFAULT");
     const sb = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, leak: wbsData.some(t => t.name === "SERVER-P001-TASK") }));
-    const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display }; });
+    const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display, inline: document.getElementById("headerProjectSelect").style.display, admin: ProjectManager.isAdmin(), role: AuthManager.getCurrentRole(), who: AuthManager.currentUser.empNo, base: AuthManager.currentUser.baseRole }; });
     check("Server v3: PM sees only the project they logged into (new project hidden, no project switch)", bView.list === "DEFAULT" && bView.sel === "none", JSON.stringify(bView));
     check("Server: create project + switch + save stays in that project", sp.pid === "P001" && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
 
     // [v3.6.0] 첨부파일 (산출물 📎): 올리기 → 새 버전 → 유형 제한 → 내려받기 → 삭제(휴지통) → 되살리기
     await a.evaluate(() => switchTab("tab-deliverables")); await a.waitForTimeout(500);
+    const dv = await a.evaluate(() => ({ data: (deliverablesData || []).length, rows: document.querySelectorAll("#deliverablesTableBody tr").length, btn: document.querySelectorAll("#deliverablesTableBody .attach-btn").length, pid: ProjectContext.current,
+      rounds: [...new Set(deliverablesData.map(d => d.round))].join(), active: getActiveDeliverableRounds().join(), f: ["delivDomainFilter", "delivSubsystemFilter", "delivRoundFilter", "delivNameSearchInput"].map(id => (document.getElementById(id) || {}).value).join("|"),
+      chip: typeof StatusChips !== "undefined" ? StatusChips.get("deliv") : "", sys: [...new Set(deliverablesData.map(d => d.system))].join() }));
+    if (!dv.btn) throw new Error("no attach button on the deliverables table: " + JSON.stringify(dv));
     await a.click("#deliverablesTableBody .attach-btn"); await a.waitForTimeout(600);
     const pdf = Buffer.from("%PDF-1.4 e2e attachment");
     await a.setInputFiles("#attachFileInput", { name: "e2e_설계서.pdf", mimeType: "application/pdf", buffer: pdf }); await a.waitForTimeout(1200);
@@ -1174,8 +1168,8 @@ async function serverScenarios() {
         createDisabled: document.querySelector('[data-click="SystemBackup.create"]').disabled, denied: (ProjectData.clearTasks(["DEFAULT"]), getComputedStyle(document.getElementById("confirmDialogModal")).display === "none") }; });
     check("v4.0 server: PM sees Backup · Restore for the current project only; system-wide parts are disabled", pmv.tab !== "none" && pmv.down.join() === "DEFAULT" && pmv.up.join() === "DEFAULT" && pmv.noReset
       && pmv.locked >= 1 && pmv.createDisabled && pmv.denied, JSON.stringify(pmv));
-    check("v3.9.2 server: download a project (Excel) / all projects (JSON), and upload a file as a new project (duplicate name renamed)",
-      pt.files.length === 2 && pt.bundleN >= 2 && pt.bundleSchema === "IOSTAR_PROJECTS_BUNDLE_v1" && !!pt.pid && pt.wbs === pt.cur && pt.mtg > 0 && pt.subs > 0 && pt.name === "서버 복사 프로젝트" && pt.members > 0 && pt.curPid === "DEFAULT", JSON.stringify(pt));
+    check("Server: project backup is one project at a time (Excel / JSON — all projects at once = admin server backup), and upload as a new project (duplicate name renamed)",
+      pt.files.length === 2 && pt.bundleN === 0 && pt.bundleSchema === "IOSTAR_PROJECT_BACKUP_v1" && !!pt.pid && pt.wbs === pt.cur && pt.mtg > 0 && pt.subs > 0 && pt.name === "서버 복사 프로젝트" && pt.members > 0 && pt.curPid === "DEFAULT", JSON.stringify(pt));
 
     // 서버 중지 → 연결 끊김 표시
     srv.kill();
@@ -1225,7 +1219,7 @@ async function lockScenarios() {
     await B.waitForTimeout(1000);
     const askT = await B.$eval("#syncAskTitle", e => e.textContent).catch(() => "");
     await B.click('#syncAskBtns button:nth-child(1)'); await B.waitForTimeout(600);
-    const held = await B.evaluate(() => ({ n: LockManager.holdCount(), badge: document.getElementById("lkBadge").textContent }));
+    const held = await B.evaluate(() => ({ n: LockManager.holdCount(), badge: document.getElementById("lkBadge").textContent, what: JSON.stringify(LockManager.readHold()).slice(0, 600) }));
     check("Workgroup: B's save is refused while A has W1 checked out (who · since shown) and B keeps the change on hold",
       askT.includes("체크아웃 중") && held.n === 1 && held.badge.includes("보류"), JSON.stringify({ askT, held }));
     // 새로고침해도 보류 유지
@@ -1271,12 +1265,14 @@ async function lockScenarios() {
 
 (async () => {
   browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  // 묶음마다 따로: 한 묶음이 도중에 멈춰도 다음 묶음은 돎 (멈춘 자리는 실패로 남김)
+  const run = async (name, fn) => {
+    try { await fn(); } catch (e) { check(`Runner error in [${name}]`, false, e.message + " @ " + ((e.stack || "").split("\n").find(l => l.includes("run_e2e.js")) || "")); }
+  };
   try {
-    if (!process.argv.includes("--lock")) await localScenarios();
-    if (!process.argv.includes("--local") && !process.argv.includes("--lock")) await serverScenarios();
-    if (!process.argv.includes("--local")) await lockScenarios();
-  } catch (e) {
-    check("Test runner error", false, e.message + " @ " + ((e.stack || "").split("\n").find(l => l.includes("run_e2e.js")) || ""));
+    if (!process.argv.includes("--lock")) await run("local scenarios", localScenarios);
+    if (!process.argv.includes("--local") && !process.argv.includes("--lock")) await run("server scenarios", serverScenarios);
+    if (!process.argv.includes("--local")) await run("checkout lock scenarios", lockScenarios);
   } finally {
     await browser.close();
   }

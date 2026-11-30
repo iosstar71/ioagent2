@@ -54,7 +54,7 @@
   "js/common": 2,
   "js/core": 1,
   "js/modules/admin": 0,
-  "js/modules/board": 44,
+  "js/modules/board": 42,
   "js/modules/dataio": 0,
   "js/modules/deliverable": 0,
   "js/modules/master": 4,
@@ -90,7 +90,7 @@
   "css_important": 0,
   "html_inline": 500,
   "html_inline_hex": 37,
-  "js_hex": 144,
+  "js_hex": 142,
   "js_inline": 287
  }
 }

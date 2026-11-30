@@ -285,7 +285,10 @@ var LockManager = {
       const m = (arr) => { const o = new Map(); (arr || []).forEach(r => o.set(this.rowKey(it.k, r), r)); return o; };
       const B = m(it.base), T = m(it.theirs), M = m(it.mine);
       const keys = [...new Set([...T.keys(), ...M.keys(), ...B.keys()])];
-      const eq = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+      // 같은지: 계산 값(volatile · "_" 로 시작하는 값)과 프로그램이 채우는 행 키(Partition.AUTO_KEYS)는 빼고 비교 — 사람이 고친 것만 다름으로
+      const skip = ((DataRegistry.DEFS[it.k] || {}).volatile || []).concat(Partition.AUTO_KEYS);
+      const str = v => JSON.stringify(v === undefined ? null : v, (key, val) => (key && (key[0] === "_" || skip.includes(key)) ? undefined : val));
+      const eq = (a, b) => str(a) === str(b);
       keys.forEach(key => {
         const b = B.get(key), t = T.get(key), me = M.get(key);
         let state, pick;

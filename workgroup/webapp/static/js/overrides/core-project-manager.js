@@ -2,6 +2,9 @@
 // 공통 쪽을 고칠 때 이 파일의 같은 이름도 함께 확인한다 (docs/EDITIONS.md)
 
 Object.assign(ProjectManager, {
+  // 서버 판: 프로젝트 만들기 · 전환 · 관리와 서버 전체 백업 · 자료 관리(Admin)는 관리자만 (PM 은 로그인한 프로젝트 안에서만)
+  //  — SimpleL(로컬)은 PM 이 그 PC 의 자료 주인이라 공통 코드에서 PM 도 관리자로 봄
+  isAdmin() { return this.baseRole() === "SYS_ADMIN"; },
   async afterLogin() {
     await this.refreshList();
     // [v3.0.0] 관리자가 아닌데 이 프로젝트의 사용자가 아니면 다시 멤버 선택 (프로젝트 선택)

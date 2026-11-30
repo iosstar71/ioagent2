@@ -153,6 +153,8 @@ var RecordPanel = {
     }
   },
   _kind: null, _ref: null,
+  // 지금 패널에 열린 행 (자료 그 자체)
+  row() { return this._ref; },
 
   arr(kind) { const s = this.SCHEMAS[kind]; return s.rows ? s.rows() : UiH._array(s.data); },
   // 행 표시값(data-rec-key 또는 data-rec-idx) → 자료

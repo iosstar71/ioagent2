@@ -45,6 +45,8 @@ var LocalPkg = {
     GShell.closeMenus();
     this._toMerge();
     const own = SubsysList.join(Permission.ownSubsystems());
+    // 범위 목록을 지금 담당으로 다시 채움 ("내 담당 (A, B)" 한 줄 — 화면이 이미 열려 있어 예전 목록이 남아 있을 때도 여러 서브시스템이 한 파일로)
+    onDomainFilterChanged("workDataDomainSelect", "workDataSubsysSelect");
     const sel = document.getElementById("workDataSubsysSelect");
     const first = Permission.firstOwnSubsystem();
     if (sel && !SubsysList.isAll(own)) sel.value = [...sel.options].some(o => o.value === own) ? own : first;

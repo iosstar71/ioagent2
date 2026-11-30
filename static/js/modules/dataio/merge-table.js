@@ -105,7 +105,8 @@ var MergeTable = {
   toggleAll(checked) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = !!checked; }); },
   selectUnit(unit) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = this.item(c.value).unit === unit; }); },
   // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 프로젝트 파일(전체)
-  GROUPS: { work: ["wbs", "req", "deliverables", "voc", "weekly", "meetings"], base: ["config", "subsystems", "users", "notices", "comms"] },
+  // 자료 묶음 단추 — ITEMS 에 있는 것만 (산출물 · 공지 · 게시판은 이 표에 없음)
+  GROUPS: { work: ["wbs", "req", "voc", "defects", "weekly", "meetings"], base: ["config", "subsystems", "users"] },
   selectGroup(g) {
     const keys = this.GROUPS[g];
     document.querySelectorAll("#mtBody .mt-chk").forEach(c => { if (!c.disabled) c.checked = !keys || keys.indexOf(c.value) !== -1; });
@@ -441,3 +442,10 @@ var MergeTable = {
   }
 };
 window.MergeTable = MergeTable;
+// 산출물 화면이 있는 판(Workgroup)은 산출물도 서브시스템 자료로 주고받음 (SimpleL 에는 산출물이 없음) — 모든 화면 코드를 읽은 뒤 한 번
+document.addEventListener("DOMContentLoaded", () => {
+  if (!document.getElementById("tab-deliverables") || MergeTable.item("deliverables")) return;
+  MergeTable.ITEMS.splice(MergeTable.ITEMS.findIndex(i => i.k === "req") + 1, 0, { k: "deliverables", unit: "sys", icon: "📑", label: "산출물", desc: "차수별 산출물 계획/실적 · 검수 상태" });
+  MergeTable.WORK.push("deliverables");
+  MergeTable.GROUPS.work.splice(2, 0, "deliverables");
+});

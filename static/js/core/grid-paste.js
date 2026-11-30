@@ -102,11 +102,18 @@ var GridPaste = (function () {
 
   function ensureUids(list) {
     if (!Array.isArray(list)) return list;
+    // 있는 키를 먼저 지키고(겹치면 뒤의 것만 새 키), 키 없는 행은 서브시스템 · ID 로 정해진 값 (Migrate · WBSEngine 과 같은 규칙) — 이미 쓰였으면 임의 키
     const seen = new Set();
     list.forEach(item => {
-      if (!item || typeof item !== "object") return;
-      if (!item._uid || seen.has(item._uid)) item._uid = makeUid();
+      if (!item || typeof item !== "object" || !item._uid) return;
+      if (seen.has(item._uid)) item._uid = makeUid();
       seen.add(item._uid);
+    });
+    list.forEach(item => {
+      if (!item || typeof item !== "object" || item._uid) return;
+      let u = (item.id !== undefined && item.id !== "" && typeof WBSEngine !== "undefined" && WBSEngine.stableUid) ? WBSEngine.stableUid(`row|${item.system || ""}|${item.id}`) : makeUid();
+      if (seen.has(u)) u = makeUid();
+      item._uid = u; seen.add(u);
     });
     return list;
   }

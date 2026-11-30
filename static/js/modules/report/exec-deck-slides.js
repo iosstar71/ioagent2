@@ -17,7 +17,7 @@ Object.assign(ExecDeck, {
       INK: "111827", BODY: "1F2937", SUB: "4B5563", MUTE: "6B7280",
       LINE: "E5E7EB", LINE_D: "D1D5DB", BG_SUB: "F9FAFB", BG_TH: "F3F4F6",
       RED: "DC2626", ORG: "F47725", ORG_SOFT: "FED7AA", WARN: "B45309",
-      RED_BG: "FEF2F2", ORG_BG: "FFF7ED", OK_BG: "F3F4F6",
+      RED_BG: "FEF2F2", ORG_BG: "FFF7ED", OK_BG: "F3F4F6", OK: "15803D",
       DIV_L: P.divL || "EA002C", DIV_R: P.divR || "F47725", REF: P.refCol || "EA002C"
     };
 
@@ -95,6 +95,8 @@ Object.assign(ExecDeck, {
       ];
     };
 
+    // 본문 표는 모두 이 함수로 — 머리 칸(연회색 · 진한 글자 · 굵게 · TH 크기) · 선(머리 LINE_D, 칸 LINE, 0.75pt) · 맨 위 강조선이 같음.
+    // o.headSize 는 쪽 안의 작은 보조 표에만 (서브시스템 쪽의 단계 표)
     const drawTable = (els, x, y, cols, rows, rh, o = {}) => {
       const totalW = cols.reduce((s, col) => s + col[1], 0);
       let xx = x;
@@ -103,7 +105,7 @@ Object.assign(ExecDeck, {
         els.push(T(xx + 0.02, y, w - 0.04, rh, [p(h, o.headSize || TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
         xx += w;
       });
-      els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
+      if (!o.noRule) els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
       rows.forEach((r, i) => {
         let cx = x;
         const yy = y + rh * (i + 1);
@@ -556,32 +558,43 @@ Object.assign(ExecDeck, {
         els.push(T(sx + 1.40, my, sw - 1.62, 0.50, [p(v, TYPO.SUB, { bold: true, color: col, align: "r" })], { anchor: "ctr" }));
       });
 
-      els.push(T(0.36, 4.72, W - 0.72, 0.24, [p("■ 서브시스템별 누적 공정 및 달성률 추이 (실적 / 계획 · 달성률)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-      const miniList = rows.slice(0, 4);
-      const mw = (W - 0.72 - 0.14 * Math.max(0, miniList.length - 1)) / Math.max(1, miniList.length);
-      miniList.forEach((r, idx) => {
-        const mx = 0.36 + idx * (mw + 0.14), my = 5.00, mh = 2.04;
+      // 서브시스템별 작은 S-커브: 한 줄에 2개씩 — 이 쪽에는 처음 2개, 나머지는 다음 쪽부터 (쪽마다 2개 × 3줄)
+      const miniTitle = "■ 서브시스템별 누적 공정 및 달성률 추이 (실적 / 계획 · 달성률)";
+      const MINI_COLS = 2, MINI_GAP = 0.14, mw = (W - 0.72 - MINI_GAP) / MINI_COLS;
+      const drawMini = (dst, r, mx, my, mh) => {
         const sp = num(r[6]), sa = num(r[7]), sr = Metrics.achv(sp, sa);
-        els.push(R(mx, my, mw, mh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
-        els.push(T(mx + 0.12, my + 0.10, 1.05, 0.24, [p(r[1], TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
-        els.push(T(mx + 1.15, my + 0.10, mw - 1.27, 0.24, [p(`${Math.round(sa)}%/${Math.round(sp)}% (${sr}%)`, TYPO.CAP, { bold: sr < 90, color: rateColor(sr), align: "r" })], { anchor: "ctr" }));
-        const cgx = mx + 0.14, cgy = my + 0.44, cgw = mw - 0.28, cgh = 1.44;
-        [0, 50, 100].forEach(v => els.push(R(cgx, cgy + cgh - cgh * v / 100, cgw, 0.01, CLR.LINE)));
+        dst.push(R(mx, my, mw, mh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
+        dst.push(T(mx + 0.12, my + 0.10, 2.2, 0.24, [p(r[1], TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
+        dst.push(T(mx + 2.3, my + 0.10, mw - 2.42, 0.24, [p(`${Math.round(sa)}%/${Math.round(sp)}% (${sr}%)`, TYPO.CAP, { bold: sr < 90, color: rateColor(sr), align: "r" })], { anchor: "ctr" }));
+        const cgx = mx + 0.14, cgy = my + 0.44, cgw = mw - 0.28, cgh = mh - 0.60;
+        [0, 50, 100].forEach(v => dst.push(R(cgx, cgy + cgh - cgh * v / 100, cgw, 0.01, CLR.LINE)));
         const ratio = sc.planNow > 0 ? (sp / sc.planNow) : 1, aRatio = sc.actNow > 0 ? (sa / sc.actNow) : 1;
         sc.actual.forEach((v, i) => {
           if (v === null) return;
           const pv = Math.min(100, (sc.plan[i] || 0) * ratio), av = Math.min(100, v * aRatio);
           const ar = pv > 0 ? Math.min(150, Math.round((av / pv) * 100)) : 100;
           const bw = Math.max(0.025, cgw / (n + 1) * 0.55), bh = Math.max(0.02, cgh * (ar / 150));
-          els.push(R(cgx + cgw * i / n - bw / 2, cgy + cgh - bh, bw, bh, "FFEDD5"));
+          dst.push(R(cgx + cgw * i / n - bw / 2, cgy + cgh - bh, bw, bh, "FFEDD5"));
         });
         const pPts = sc.plan.map((v, i) => [i / n, 1 - Math.min(100, Math.round(v * ratio)) / 100]);
         const aPts = sc.actual.map((v, i) => v === null ? null : [i / n, 1 - Math.min(100, Math.round(v * aRatio)) / 100]).filter(Boolean);
-        if (pPts.length > 1) els.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: "9CA3AF", width: 1.3, pts: pPts });
-        if (aPts.length > 1) els.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: sr < 90 ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
-        if (sc.repIndex >= 0) els.push(R(cgx + cgw * sc.repIndex / n, cgy, 0.015, cgh, CLR.REF));
-      });
+        if (pPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: "9CA3AF", width: 1.3, pts: pPts });
+        if (aPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: sr < 90 ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
+        if (sc.repIndex >= 0) dst.push(R(cgx + cgw * sc.repIndex / n, cgy, 0.015, cgh, CLR.REF));
+      };
+      els.push(T(0.36, 4.72, W - 0.72, 0.24, [p(miniTitle, TYPO.SUB, { bold: true, color: CLR.INK })]));
+      rows.slice(0, MINI_COLS).forEach((r, idx) => drawMini(els, r, 0.36 + idx * (mw + MINI_GAP), 5.00, 2.04));
+      const restMini = rows.slice(MINI_COLS), PER_PAGE = MINI_COLS * 3;
+      const morePages = Math.ceil(restMini.length / PER_PAGE);
       slides.push({ name: "공정 S-커브", els });
+      for (let pg = 0; pg < morePages; pg++) {
+        const pEls = headA4(`공정 S-커브 — 서브시스템별${morePages > 1 ? ` (${pg + 1}/${morePages})` : ""}`);
+        pEls.push(T(0.36, 0.86, W - 0.72, 0.24, [p(miniTitle, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        const mh = 1.92;
+        restMini.slice(pg * PER_PAGE, (pg + 1) * PER_PAGE).forEach((r, idx) =>
+          drawMini(pEls, r, 0.36 + (idx % MINI_COLS) * (mw + MINI_GAP), 1.16 + Math.floor(idx / MINI_COLS) * (mh + 0.14), mh));
+        slides.push({ name: "공정 S-커브 (서브시스템별)", els: pEls });
+      }
     }
 
     // Slide 4+: 통합 추진 로드맵 (7개까지 단일 1장, 8개 이상 균등 2장 분할 · 우측 진척/상태 열 제거로 큰 Task 시각화 극대화)
@@ -716,7 +729,7 @@ Object.assign(ExecDeck, {
         els.push(R(x, 1.14, w, 0.26, fill, { line: CLR.LINE_D }));
         els.push(T(x, 1.14, w, 0.26, [p(text, TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
       };
-      grp(0.36, 2.38, "구분", "E5E7EB"); grp(2.74, 1.98, "WBS 공정", "F3F4F6"); grp(4.72, 1.92, "요구사항 (REQ)", "E5E7EB"); grp(6.64, 1.92, "VOC 처리", "F3F4F6"); grp(8.56, 1.91, "테스트 결함", "E5E7EB");
+      grp(0.36, 2.38, "구분", CLR.BG_TH); grp(2.74, 1.98, "WBS 공정", CLR.BG_TH); grp(4.72, 1.92, "요구사항 (REQ)", CLR.BG_TH); grp(6.64, 1.92, "VOC 처리", CLR.BG_TH); grp(8.56, 1.91, "테스트 결함", CLR.BG_TH);
       els.push(R(0.36, 1.14, W - 0.72, 0.02, CLR.DIV_L));
       const rh = Math.min(0.34, 2.15 / Math.max(1, tr.length + 1));
       drawTable(els, 0.36, 1.40, [
@@ -725,7 +738,7 @@ Object.assign(ExecDeck, {
         ["전체", 0.64], ["완료", 0.64], ["완료율", 0.64],
         ["접수", 0.64], ["처리", 0.64], ["처리율", 0.64],
         ["전체", 0.64], ["미결", 0.63], ["조치율", 0.64]
-      ], tr, rh);
+      ], tr, rh, { noRule: true });
 
       const groups = on("sdlc") ? (c.data.sdlc && c.data.sdlc.length ? c.data.sdlc : WeeklyExport._sdlc()) : [];
       let sdlcInline = false;
@@ -743,7 +756,7 @@ Object.assign(ExecDeck, {
           const parse = s => { const mm = String(s).match(/(\d+)%\s*\/\s*(\d+)%\s*\((\d+)%\)/); return mm ? { text: `${mm[1]}/${mm[2]} (${mm[3]}%)`, color: rateColor(+mm[3]) } : { text: String(s) }; };
           const gtr = g.rows.map(r => [r[0], { text: r[1], bold: true }].concat(r.slice(2).map(parse)));
           const grh = Math.min(0.32, (6.80 - sy) / Math.max(2, gtr.length + 1));
-          drawTable(els, 0.36, sy, cols, gtr, grh, { headSize: TYPO.CAP, size: TYPO.CAP });
+          drawTable(els, 0.36, sy, cols, gtr, grh, { size: TYPO.CAP });
           sy += grh * (gtr.length + 1) + 0.16;
         });
         sdlcInline = true;
@@ -906,42 +919,24 @@ Object.assign(ExecDeck, {
       const pWk = SimplePatch.forWeek(c.wObj && c.wObj.startDate, c.wObj && c.wObj.endDate);
       toc.push(["패치 실적 및 계획", slides.length + 1]);
       const els = headA4(`패치 실적 및 계획 — 금주 ${pWk.current.length}건 · 이후 계획 ${pWk.planned.length}건`);
+      // 다른 쪽의 표와 같은 drawTable (머리 색 · 선 · 강조선 · 제목 모양 통일)
+      const PCOLS = [["패치일자", 1.15], ["서브시스템", 1.05], ["패치내용", W - 0.72 - 4.80, "l"], ["패치대상", 1.70], ["상태", 0.90]];
+      const tblW = PCOLS.reduce((sum, col) => sum + col[1], 0);
       const drawPatchTbl = (titleTxt, rows, startY) => {
-        els.push(T(0.45, startY, W - 0.9, 0.26, [p(titleTxt, 10, { bold: true, color: P.primary })], { anchor: "ctr" }));
+        els.push(T(0.36, startY, W - 0.72, 0.24, [p(titleTxt, TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
         const ty = startY + 0.28;
-        const cols = [
-          { h: "패치일자", w: 1.15, a: "ctr" },
-          { h: "서브시스템", w: 1.05, a: "ctr" },
-          { h: "패치내용", w: 5.13, a: "l" },
-          { h: "패치대상", w: 1.70, a: "ctr" },
-          { h: "상태", w: 0.90, a: "ctr" }
-        ];
-        let cx = 0.45;
-        cols.forEach(col => {
-          els.push(R(cx, ty, col.w, 0.28, P.headerBg, { line: CLR.LINE_D, lineW: 0.5 }));
-          els.push(T(cx + 0.04, ty, col.w - 0.08, 0.28, [p(col.h, 8.5, { bold: true, color: P.headerTextColor || "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
-          cx += col.w;
-        });
         const shown = rows.slice(0, 7);
         if (!shown.length) {
-          els.push(R(0.45, ty + 0.28, W - 0.9, 0.34, "FFFFFF", { line: CLR.LINE, lineW: 0.5 }));
-          els.push(T(0.5, ty + 0.28, W - 1.0, 0.34, [p("해당 패치 항목 없음", 8.5, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
-          return ty + 0.68;
+          drawTable(els, 0.36, ty, PCOLS, [], 0.30);
+          els.push(R(0.36, ty + 0.30, tblW, 0.34, "FFFFFF", { line: CLR.LINE }));
+          els.push(T(0.40, ty + 0.30, tblW - 0.08, 0.34, [p("해당 패치 항목 없음", TYPO.BODY, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
+          return ty + 0.78;
         }
-        shown.forEach((r, ri) => {
-          const ry = ty + 0.28 + ri * 0.30;
-          const bg = ri % 2 ? CLR.BG_SUB : "FFFFFF";
-          const vals = [r.date || "-", r.system || "-", clip(r.content || "-", 54), SimplePatch.formatTargets(r.targets), r.status || "진행전"];
-          let rx = 0.45;
-          cols.forEach((col, ci) => {
-            els.push(R(rx, ry, col.w, 0.30, bg, { line: CLR.LINE, lineW: 0.5 }));
-            els.push(T(rx + 0.04, ry, col.w - 0.08, 0.30, [p(vals[ci], 8, { bold: ci === 1, color: ci === 4 && r.status === "완료" ? "15803D" : CLR.BODY, align: col.a })], { anchor: "ctr" }));
-            rx += col.w;
-          });
-        });
-        return ty + 0.28 + shown.length * 0.30 + 0.14;
+        drawTable(els, 0.36, ty, PCOLS, shown.map(r => [r.date || "-", { text: r.system || "-", bold: true }, clip(r.content || "-", 54),
+          SimplePatch.formatTargets(r.targets), { text: r.status || "진행전", color: r.status === "완료" ? CLR.OK : CLR.BODY }]), 0.30);
+        return ty + 0.30 * (shown.length + 1) + 0.14;
       };
-      const nextY = drawPatchTbl(`■ 금주 진행 패치 목록 (${pWk.current.length}건)`, pWk.current, 0.88);
+      const nextY = drawPatchTbl(`■ 금주 진행 패치 목록 (${pWk.current.length}건)`, pWk.current, 0.86);
       drawPatchTbl(`■ 이후 패치 계획 목록 (${pWk.planned.length}건)`, pWk.planned, Math.max(nextY + 0.08, 3.85));
       slides.push({ name: "패치 실적 및 계획", els });
     }

@@ -45,11 +45,14 @@ var ScreenRender = {
     "tab-wbs": () => renderWbsTable(),
     "tab-req": () => renderReqMasterTable(),
     "tab-voc": () => renderVocTable(),
+    // 산출물 · 게시판은 Workgroup 에만 있는 화면
+    "tab-deliverables": () => { if (typeof renderDeliverablesTable === "function") renderDeliverablesTable(); },
+    "tab-notices": () => { if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.renderAll) NoticeCommManager.renderAll(); },
     "tab-defects": () => { if (typeof SimpleDefects !== "undefined") SimpleDefects.render(); },
-  "tab-patch": () => { if (typeof SimplePatch !== "undefined") SimplePatch.render(); },
+    "tab-patch": () => { if (typeof SimplePatch !== "undefined") SimplePatch.render(); },
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
-      if (typeof ReportTabs !== "undefined") { ReportTabs.sync(); if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
+      if (typeof ReportTabs !== "undefined") { if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
     },
     "tab-meeting": () => MeetingManager.init(),
     "tab-merge": () => {
@@ -90,8 +93,8 @@ var ScreenRender = {
     }
   },
   // 표가 큰 화면은 자료가 바뀌었을 때만 열 때 다시 그림 (스크롤 위치 유지). 나머지는 열 때마다 그림
-  ONLY_WHEN_STALE: ["tab-wbs", "tab-req", "tab-voc"],
-  _stale: new Set(["tab-wbs", "tab-req", "tab-voc"]),
+  ONLY_WHEN_STALE: ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"],
+  _stale: new Set(["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"]),
   current() { return (document.querySelector(".tab-pane.active") || {}).id; },
   render(tabId) {
     const f = this.MAP[tabId]; if (!f) return;

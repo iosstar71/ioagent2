@@ -127,7 +127,7 @@ var MeetingTemplate = {
     return bytes;
   },
 
-  // ---- 보고서 설정 화면 (보고 > 보고서 설정) ----
+  // ---- 문서양식 설정 화면 (프로젝트 설정 › 문서양식) ----
   canEdit() { return Permission.isManager(); },
   renderSettings() {
     const box = document.getElementById("mtplBox");

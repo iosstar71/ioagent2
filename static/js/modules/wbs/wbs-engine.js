@@ -350,13 +350,33 @@ const WBSEngine = {
     this._uidSeq = (this._uidSeq + 1) % 100000;
     return "w_" + Date.now().toString(36) + "_" + this._uidSeq.toString(36) + "_" + Math.random().toString(36).slice(2, 6);
   },
+  // 예전 행(아직 _uid 없음)의 키: 자료 · 서브시스템 · ID 로 정해진 값 — 여러 PC 가 따로 채워도 같은 값
+  //  (Workgroup 체크아웃 3자 비교에서 서로 다른 임의 키 때문에 "둘 다 바뀜"이 생기지 않게). ID 없는 행 · 겹치면 임의 키
+  stableUid(seed) {
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    const str = String(seed);
+    for (let i = 0; i < str.length; i++) {
+      const c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+      h2 = Math.imul(h2 ^ c, 2246822519) >>> 0;
+    }
+    return "s_" + h1.toString(36) + h2.toString(36);
+  },
   ensureUids(data) {
     if (!Array.isArray(data)) return data;
+    // 이미 있는 키를 먼저 지킴 (겹치는 두 번째부터 새 키) → 그다음 키 없는 행: 비어 있으면 정해진 값, 이미 쓰였으면 임의 키
+    //  (끼워 넣은 새 행이 잠깐 기존 행과 같은 ID 여도 기존 행의 키를 빼앗지 않음 — 선행 Task 연결 유지)
     const seen = new Set();
     data.forEach(it => {
-      if (!it || typeof it !== "object") return;
-      if (!it._uid || seen.has(it._uid)) it._uid = this.makeUid();
+      if (!it || typeof it !== "object" || !it._uid) return;
+      if (seen.has(it._uid)) it._uid = this.makeUid();
       seen.add(it._uid);
+    });
+    data.forEach(it => {
+      if (!it || typeof it !== "object" || it._uid) return;
+      let u = (it.id !== undefined && it.id !== "") ? this.stableUid(`row|${it.system || ""}|${it.id}`) : this.makeUid();
+      if (seen.has(u)) u = this.makeUid();
+      it._uid = u; seen.add(u);
     });
     return data;
   },

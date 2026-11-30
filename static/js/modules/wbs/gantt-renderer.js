@@ -220,6 +220,7 @@ const GanttRenderer = {
       tree.lastChild.classList.add("gantt-ms-row"); // 아래로 스크롤해도 마일스톤 행은 머리글 아래에 고정
       const row = this._chartRow(tl);
       row.classList.add("gantt-ms-row");
+      row.style.position = "";   // 줄 공통의 position: relative 를 빼야 .gantt-ms-row 의 고정(sticky)이 먹음 — 왼쪽 목록과 같이 머리글 아래 고정
       integrated.forEach(m => row.appendChild(this._milestoneMarker(tl, m, true)));
       rows.appendChild(row);
     }

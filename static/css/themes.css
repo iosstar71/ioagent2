@@ -120,7 +120,7 @@
 [data-theme="dark"] .lk-bar[data-state="free"] { background: rgba(16,185,129,0.10); border-color: rgba(16,185,129,0.4); }
 [data-theme="dark"] .lk-bar[data-state="mine"] { background: rgba(59,130,246,0.12); border-color: rgba(59,130,246,0.45); }
 [data-theme="dark"] .lk-bar[data-state="other"] { background: rgba(220,38,38,0.12); border-color: rgba(248,113,113,0.45); }
-[data-theme="dark"] .date-out-of-range, [data-theme="dark"] .holiday-date-highlight,
+[data-theme="dark"] .date-out-of-range, [data-theme="dark"] .holiday-date-highlight, [data-theme="dark"] input.date-out-of-range, [data-theme="dark"] input.holiday-date-highlight,
 [data-theme="dark"] input.weight-warn, [data-theme="dark"] input.date-reversed {
   background: rgba(225,29,72,0.18); border-color: #fb7185; color: #fda4af;
 }

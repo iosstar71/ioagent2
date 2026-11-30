@@ -349,6 +349,8 @@ var SimplePatch = {
         </table>
       </div>
     `;
+    // 화면 전체를 다시 그리므로 공통 머리줄 모양(PageHead)과 고정 칸 + 스크롤 칸(AppShell)을 다시 입힘
+    PageHead.normalize(pane); AppShell.wrap(pane);
     if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 8, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
     if (typeof RecordPanel !== "undefined" && RecordPanel.decorate) RecordPanel.decorate("patch");
     this._bind(pane);

@@ -453,15 +453,6 @@ window.ExecReport = ExecReport;
 // =============================================================================
 var ReportTabs = {
   cur: "weekly",
-  canSettings() {
-    const r = typeof AuthManager !== "undefined" ? AuthManager.getCurrentRole() : "";
-    return r === "SYS_ADMIN" || r === "PM";
-  },
-  sync() {
-    const b = document.querySelector('[data-rp-tab="settings"]');
-    if (b) b.hidden = !this.canSettings();
-    if (this.cur === "settings" && !this.canSettings()) this.show("weekly");
-  },
   _populateOutputWeeks(selectId, targetWeek) {
     const sel = document.getElementById(selectId);
     if (!sel || typeof WeeklyReportManager === "undefined") return targetWeek;
@@ -497,14 +488,6 @@ var ReportTabs = {
     this.syncWeek(parseInt(sel.value, 10));
   },
   show(name) {
-    if (name === "settings") {
-      if (!this.canSettings()) { showToast("⚠️ 문서양식 설정은 PM 이상만 바꿀 수 있습니다.", "warning"); name = "weekly"; }
-      else {
-        if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
-        setTimeout(() => { if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("doc-format"); }, 0);
-        return;
-      }
-    }
     if (["weekly", "view", "deck", "mail", "milestone"].indexOf(name) === -1) name = "weekly";
     if (this.cur === "weekly" && name !== "weekly" && !WeeklyReportManager.confirmLeave(() => this.show(name))) return;
     this.cur = name;
@@ -519,11 +502,6 @@ var ReportTabs = {
     else if (name === "milestone") { if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo(); }
   },
   open(name) {
-    if (name === "settings") {
-      if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
-      setTimeout(() => { if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("doc-format"); }, 0);
-      return;
-    }
     if (typeof GShell !== "undefined") GShell.go("tab-weekly-report"); else switchTab("tab-weekly-report");
     setTimeout(() => this.show(name), 0);
   },

@@ -105,6 +105,7 @@ function renderWbsTable() {
         <div class="wbs-name-cell wbs-ind-${row.level}">
           <span class="lvl-badge lvl-${row.level}">L${row.level}</span>
           ${foldBadge}
+          ${view && view.heads.has(row) ? `<span class="wbs-head-cnt">${escapeHtml(I18N.tf("{st} {n}건", { st: view.label, n: view.heads.get(row) }))}</span>` : ""}
           ${WbsStatusView.predIcon(row, predWarn)}
           <input type="text" class="wbs-in-name" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "name", "$value", "persistChanges")}">
         </div>

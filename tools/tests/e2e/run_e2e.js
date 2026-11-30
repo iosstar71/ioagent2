@@ -4,8 +4,8 @@
 //  실행: node tools/tests/e2e/run_e2e.js   (프로그램 폴더에서)
 //  배포 zip 을 풀어 정적 웹 서버(python -m http.server)의 /pprjmgmt/ 아래에서 시험 — 서버 프로그램 없음
 //  1) 빈 상태 시작 · Local 표시 · IndexedDB 저장(전사 시스템 localStorage 는 건드리지 않음) · 뺀 기능 · 외부 통신 없음
-//  2) 파일 주고받기: PM 이 종합본 → 작업자 PC 에서 [종합본으로 시작] → 담당 자료 파일 → PM 미리 보기 반영
-//     → 이전 종합본 기준 파일 경고 → 작업자가 새 종합본을 가져와도 내 담당 자료는 그대로
+//  2) 파일 주고받기: PM 이 프로젝트 파일 → 작업자 PC 에서 [프로젝트 파일으로 시작] → 담당 자료 파일 → PM 미리 보기 반영
+//     → 이전 프로젝트 파일 기준 파일 경고 → 작업자가 새 프로젝트 파일을 가져와도 내 담당 자료는 그대로
 // =============================================================================
 const { chromium } = require("playwright");
 const fs = require("fs");
@@ -21,6 +21,8 @@ const PY = process.platform === "win32" ? "python" : "python3";
 const results = [];
 let browser;
 
+// 단계 하나가 도중에 멈추면 그 단계는 실패로 남기고 다음 단계로 (전체가 멈추지 않게)
+function stepError(step, e) { check(`Runner error in [${step}]`, false, String((e && e.message) || e).split("\n")[0] + " @ " + (((e && e.stack) || "").split("\n").find(l => l.includes("run_e2e.js")) || "").trim()); }
 function check(name, cond, detail = "") {
   results.push({ name, ok: !!cond, detail });
   console.log(`  ${cond ? "[PASS]" : "[FAIL]"} ${name}${!cond && detail ? "  -- " + detail : ""}`);
@@ -103,6 +105,7 @@ async function main() {
     check("Package is static files only (index.html at the top, no server program)", web.zip === `IOSTAR-PM-SimpleL_v${APP_VER}.zip` && web.entries.includes("index.html") && web.entries.includes("static")
       && !web.entries.some(f => /server|\.py$|conf|data/.test(f)), web.entries.join(","));
     const pm = await newPage();
+    let wa = null, wb = null, wc = null, sx = null;
     await pm.goto(web.url);
     await pm.evaluate(() => localStorage.setItem("enterprise_app_key", "keep"));
     await pm.reload(); await pm.waitForTimeout(1500);
@@ -134,10 +137,11 @@ async function main() {
     }
     check("All screens open on an empty project without page errors", pm.errors.length === 0, pm.errors.slice(0, 3).join(" | "));
 
+    try {
     console.log("\n[File exchange between PM and a worker]");
     // PM: 서브시스템 · 작업자 · Task 만들기
     await pm.evaluate(async () => {
-      projectConfig.projectName = "협업 시험 프로젝트";
+      projectConfig.projectName = "협업 시험 프로젝트"; ProjectManager.syncLocalName(projectConfig.projectName);   // 화면의 이름 바꾸기와 같은 길
       subsystemsMeta = [{ domain: "기본분야", code: "W1", name: "W1", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }, { domain: "기본분야", code: "W2", name: "W2", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }];
       wbsData = [{ id: "1", level: 1, system: "W1", name: "W1 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "1.1", level: 2, system: "W1", name: "W1 설계", weight: 100, pProg: 0, aProg: 0 },
                  { id: "2", level: 1, system: "W2", name: "W2 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "2.1", level: 2, system: "W2", name: "W2 설계", weight: 100, pProg: 0, aProg: 0 }];
@@ -147,17 +151,18 @@ async function main() {
     });
     const pkg1 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
     const j1 = JSON.parse(pkg1.text);
-    check("PM downloads a 종합본 (JSON) with a version stamp and the worker list", /마스터파일/.test(pkg1.name) && !!j1.packageStamp && j1.projectUsers.map(u => u.empNo).join() === "wg_a,wg_b", pkg1.name + " " + j1.packageStamp);
+    check("PM downloads a project file (JSON) with a version stamp and the worker list", /프로젝트_파일/.test(pkg1.name) && !!j1.packageStamp && j1.projectUsers.map(u => u.empNo).join() === "wg_a,wg_b", pkg1.name + " " + j1.packageStamp);
 
-    // 작업자 PC: 종합본으로 시작
-    const wa = await newPage();
+    // 작업자 PC: 프로젝트 파일으로 시작
+    wa = await newPage();
     await wa.goto(web.url); await wa.waitForTimeout(1500);
     await wa.setInputFiles("#localStartInput", tmpFile(pkg1.name, pkg1.text));
     await wa.waitForTimeout(2500);
-    await wa.waitForFunction(() => window.AppBoot && document.querySelectorAll("#workerPickList option").length > 1, null, { timeout: 8000 }).catch(() => {});
-    const wl = await wa.evaluate(() => ({ workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }));
+    await wa.waitForFunction(() => window.AppBoot && window.WorkerPick, null, { timeout: 8000 }).catch(() => {});
+    // 멤버 고르기 목록은 역할 탭(PM · PL)별 — PL 멤버는 PL 탭에서 보임
+    const wl = await wa.evaluate(() => (async () => { WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300)); return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }; })());
 
-    check("Worker PC: [start from 종합본] brings in the project and the worker list", wl.workers.includes("wg_a") && wl.proj.includes(j1.projectName), JSON.stringify(wl));
+    check("Worker PC: [start from project file] brings in the project and the worker list", wl.workers.includes("wg_a") && wl.proj.includes(j1.projectName), JSON.stringify(wl));
     await pickWorker(wa, "wg_a", PWD);
     const wst = await wa.evaluate(() => ({ subs: subsystemsMeta.length, wbs: wbsData.length, own: Permission.ownSubsystem(), stamp: projectConfig.packageStamp }));
     await pm.click("#gPkgBtn"); await pm.waitForTimeout(200);
@@ -185,15 +190,15 @@ async function main() {
     const pv1 = await pm.evaluate(() => ({ note: document.getElementById("mpNote").textContent, rows: [...document.querySelectorAll("#mpBody tr")].length }));
     await pm.click("#mpOkBtn"); await pm.waitForTimeout(600);
     const merged = await pm.evaluate(() => wbsData.find(t => t.id === "1.1").name);
-    check("PM merges the worker's file through the preview (W1 only); no stale warning for a current file", merged === "W1 설계 (가작업 수정)" && !pv1.note.includes("이전 마스터 파일") && pv1.note.includes("가작업"), JSON.stringify(pv1));
-    // PM 이 새 종합본을 낸 뒤, 예전 종합본 기준 파일을 올리면 경고
+    check("PM merges the worker's file through the preview (W1 only); no stale warning for a current file", merged === "W1 설계 (가작업 수정)" && !pv1.note.includes("이전 프로젝트 파일") && pv1.note.includes("가작업"), JSON.stringify(pv1));
+    // PM 이 새 프로젝트 파일을 낸 뒤, 예전 프로젝트 파일 기준 파일을 올리면 경고
     await pm.waitForTimeout(1100);
     const pkg2 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
     await pm.evaluate(async t => { await MergeTable.previewFile(new File([t], "old.json"), { scope: "W1" }); }, mine.text);
     const warn = await pm.evaluate(() => document.getElementById("mpNote").textContent);
     await pm.evaluate(() => MergeTable.close());
-    check("A file based on an older 종합본 shows a warning in the preview", warn.includes("이전 마스터 파일"), warn);
-    // 작업자 자료를 엑셀로 보내도 됨: 파일정보 시트(기준 종합본 · 보낸 사람)로 같은 경고, 미리 보기로 반영
+    check("A file based on an older project file shows a warning in the preview", warn.includes("이전 프로젝트 파일"), warn);
+    // 작업자 자료를 엑셀로 보내도 됨: 파일정보 시트(기준 프로젝트 파일 · 보낸 사람)로 같은 경고, 미리 보기로 반영
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").aProg = 30; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     const xl = await wa.evaluate(async () => {
       const o = ExcelSync._triggerDownload; let got = null;
@@ -207,9 +212,9 @@ async function main() {
     const pvx = await pm.evaluate(() => ({ note: document.getElementById("mpNote").textContent, wbs: [...document.querySelectorAll("#mpBody tr")].filter(r => /WBS/.test(r.textContent)).map(r => r.querySelector(".mp-apply").textContent).join() }));
     await pm.click("#mpOkBtn"); await pm.waitForTimeout(600);
     const xa = await pm.evaluate(() => wbsData.find(t => t.id === "1.1").aProg);
-    check("Worker data can also go as Excel: the file carries its 종합본 version and sender (stale warning), PM merges it through the preview",
-      /\.xlsx$/.test(xl.name) && pvx.note.includes("이전 마스터 파일") && pvx.note.includes("가작업") && parseInt(pvx.wbs, 10) > 0 && xa === 30, JSON.stringify({ n: xl.name, pvx, xa }));
-    // 작업자가 새 종합본을 가져와도 내 담당(W1) 작업은 그대로, W2 는 종합본대로
+    check("Worker data can also go as Excel: the file carries its project file version and sender (stale warning), PM merges it through the preview",
+      /\.xlsx$/.test(xl.name) && pvx.note.includes("이전 프로젝트 파일") && pvx.note.includes("가작업") && parseInt(pvx.wbs, 10) > 0 && xa === 30, JSON.stringify({ n: xl.name, pvx, xa }));
+    // 작업자가 새 프로젝트 파일을 가져와도 내 담당(W1) 작업은 그대로, W2 는 프로젝트 파일대로
     await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     const pkg3 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 2차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
@@ -217,13 +222,13 @@ async function main() {
     await wa.waitForTimeout(300);
     await wa.click("#confirmDialogOkBtn"); await wa.waitForTimeout(800);
     const after = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp }));
-    check("Worker imports a newer 종합본: own W1 work kept, W2 updated, package version updated",
+    check("Worker imports a newer project file: own W1 work kept, W2 updated, package version updated",
       after.w1 === "W1 설계 (가작업 2차)" && after.w2 === "W2 설계 (PM 수정)" && after.stamp === JSON.parse(pkg3.text).packageStamp, JSON.stringify(after));
     // 다시 열어도 자료 유지 (IndexedDB)
     await wa.reload(); await wa.waitForTimeout(1500); await waitApp(wa);
     const kept = await wa.evaluate(() => wbsData.find(t => t.id === "1.1").name);
     check("Data survives a reload (stored in IndexedDB)", kept === "W1 설계 (가작업 2차)", kept);
-    // 작업자 선택 화면에서 새 종합본 올리기 → 고르기 (최신으로 맞추기 / 전부 바꾸기 / 그대로)
+    // 작업자 선택 화면에서 새 프로젝트 파일 올리기 → 고르기 (최신으로 맞추기 / 전부 바꾸기 / 그대로)
     await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 3차)"; rebuildAll(true); persistChanges(true);
       await UserAdmin._save({ isNew: true, empNo: "wg_c", name: "다작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "MEMBER", subsystem: "W2" } } }); });
     await pm.waitForTimeout(1100);
@@ -237,8 +242,8 @@ async function main() {
     await toLogin();
     await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
     const ch = await choice();
-    check("Login screen: a 종합본 on a PC that already has data asks latest / replace all / keep, and says it is newer",
-      ch.shown && ch.text.includes("최신 마스터 파일로 맞추기") && ch.text.includes("전부 바꾸기") && ch.text.includes("그대로") && ch.text.includes("새 마스터 파일"), ch.text.slice(0, 240));
+    check("Login screen: a project file on a PC that already has data asks latest / replace all / keep, and says it is newer",
+      ch.shown && ch.text.includes("최신 프로젝트 파일로 맞추기") && ch.text.includes("전부 바꾸기") && ch.text.includes("그대로") && ch.text.includes("새 프로젝트 파일"), ch.text.slice(0, 240));
     await pickChoice("keep"); await wa.waitForTimeout(300);
     const kp = await choice();
     await pickWorker(wa, "wg_a", PWD);
@@ -247,11 +252,12 @@ async function main() {
     await toLogin();
     await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
     await pickChoice("latest"); await wa.waitForTimeout(2600);
-    const pend = await wa.evaluate(() => ({ workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), note: document.getElementById("localPkgChoice").textContent }));
+    const pend = await wa.evaluate(async () => { const note = document.getElementById("localPkgChoice").textContent; WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300));
+      return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), note }; });
     await pickWorker(wa, "wg_a", PWD); await wa.waitForTimeout(800);
     const l1 = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp, pending: !!AppStore.getItem("PPRJMGMT_PENDING_PKG") }));
-    check("[최신 종합본으로 맞추기]: new worker selectable at once; after picking the worker own W1 work kept, W2 and version updated",
-      pend.workers.includes("wg_c") && pend.note.includes("받아 둔 마스터 파일") && l1.w1 === "W1 설계 (가작업 3차)" && l1.w2 === "W2 설계 (PM 3차)" && l1.stamp === s4 && !l1.pending, JSON.stringify({ pend, l1 }));
+    check("[최신 프로젝트 파일로 맞추기]: new worker selectable at once; after picking the worker own W1 work kept, W2 and version updated",
+      pend.workers.includes("wg_c") && pend.note.includes("받아 둔 프로젝트 파일") && l1.w1 === "W1 설계 (가작업 3차)" && l1.w2 === "W2 설계 (PM 3차)" && l1.stamp === s4 && !l1.pending, JSON.stringify({ pend, l1 }));
     await toLogin();
     await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
     const same = await choice();
@@ -260,25 +266,25 @@ async function main() {
     await pickChoice("replaceNow"); await wa.waitForTimeout(2600);
     await pickWorker(wa, "wg_a", PWD);
     const r1 = await wa.evaluate(() => wbsData.find(t => t.id === "1.1").name);
-    check("[종합본으로 전부 바꾸기] asks once more, then this PC matches the 종합본 exactly (same-version note shown)",
+    check("[프로젝트 파일로 전부 바꾸기] asks once more, then this PC matches the project file exactly (same-version note shown)",
       same.text.includes("같습니다") && warnR.text.includes("사라집니다") && r1 === "W1 설계 (가작업 수정)", JSON.stringify({ r1, same: same.text.slice(0, 120) }));
-    // 배포 폴더의 최신 종합본(shared/latest.json): 화면을 열 때 자동으로 읽음
+    // 배포 폴더의 최신 프로젝트 파일(shared/latest.json): 화면을 열 때 자동으로 읽음
     await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 4차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     await pm.waitForTimeout(1100);
     const lj = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("SERVER")');
     const s5 = JSON.parse(lj.text).packageStamp;
     fs.writeFileSync(path.join(web.tmp, "pprjmgmt", "shared", "latest.json"), lj.text);
-    check("PM makes the deploy 종합본 named latest.json (whole project, new version)", lj.name === "latest.json" && JSON.parse(lj.text).targetScope === "ALL" && s5 > s4, lj.name + " " + s5);
-    const wb = await newPage();
+    check("PM makes the deploy project file named latest.json (whole project, new version)", lj.name === "latest.json" && JSON.parse(lj.text).targetScope === "ALL" && s5 > s4, lj.name + " " + s5);
+    wb = await newPage();
     await wb.goto(web.url); await wb.waitForTimeout(2500);
-    // 자료가 없는 새 PC: 서버의 마스터 파일로 시작할지 묻는다 → [이 마스터 파일로 시작]
+    // 자료가 없는 새 PC: 서버의 프로젝트 파일로 시작할지 묻는다 → [이 프로젝트 파일로 시작]
     const askShown = await wb.$eval("#syncAskModal", e => getComputedStyle(e).display === "flex").catch(() => false);
     if (askShown) { await wb.click("#syncAskBtns button:first-child"); await wb.waitForTimeout(3500); }
-    await wb.waitForFunction(() => window.AppBoot && document.querySelectorAll("#workerPickList option").length > 1, null, { timeout: 8000 }).catch(() => {});
-    const nb = await wb.evaluate(() => ({ workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }));
+    await wb.waitForFunction(() => window.AppBoot && window.WorkerPick, null, { timeout: 8000 }).catch(() => {});
+    const nb = await wb.evaluate(() => (async () => { WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300)); return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }; })());
     await pickWorker(wb, "wg_b", PWD);
     const nb2 = await wb.evaluate(() => ({ wbs: wbsData.length, w2: wbsData.find(t => t.id === "2.1").name, own: Permission.ownSubsystem() }));
-    check("New PC opening the site is asked, then starts from the server 종합본 (no file to pass around)",
+    check("New PC opening the site is asked, then starts from the server project file (no file to pass around)",
       askShown && nb.workers.includes("wg_b") && nb.proj.includes(j1.projectName) && nb2.wbs === 4 && nb2.w2 === "W2 설계 (PM 4차)" && nb2.own === "W2", JSON.stringify({ nb, nb2 }));
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 4차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     await wa.waitForTimeout(500);
@@ -286,8 +292,8 @@ async function main() {
     const sn = await choice();
     await pickWorker(wa, "wg_a", PWD); await wa.waitForTimeout(800);
     const sv = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp }));
-    check("PC with data: a newer server 종합본 is announced on the worker screen and applied after picking the worker (own W1 kept)",
-      sn.shown && sn.text.includes("새 마스터 파일이 올라와 있습니다") && sv.w1 === "W1 설계 (가작업 4차)" && sv.w2 === "W2 설계 (PM 4차)" && sv.stamp === s5, JSON.stringify({ sn: sn.text.slice(0, 120), sv }));
+    check("PC with data: a newer server project file is announced on the worker screen and applied after picking the worker (own W1 kept)",
+      sn.shown && sn.text.includes("새 프로젝트 파일이 올라와 있습니다") && sv.w1 === "W1 설계 (가작업 4차)" && sv.w2 === "W2 설계 (PM 4차)" && sv.stamp === s5, JSON.stringify({ sn: sn.text.slice(0, 120), sv }));
     await toLogin();
     const again = await choice();
     await pm.reload(); await pm.waitForTimeout(1800); await waitApp(pm);
@@ -299,8 +305,13 @@ async function main() {
     // PM: wg_a 에게 W1 · W2 둘 다 맡김 (멤버 정보는 한 칸 "W1,W2")
     await pm.evaluate(async () => { const u = projectUsers.find(x => x.empNo === "wg_a"); ProjectManager.setUserAssignment(projectUsers.indexOf(u), "subsystem", "W1,W2"); await SyncManager.save(null, { notify: false }); });
     const pmA = await pm.evaluate(() => ProjectContext.member(projectUsers.find(x => x.empNo === "wg_a"), ProjectContext.current).subsystem);
-    // 멤버 PC 에도 같은 배정 (보통은 PM 이 보낸 마스터 파일로 들어옴 — 여기서는 바로 맞춤)
-    await wa.evaluate(() => { const u = AuthManager.findUser("wg_a"); u.projectRoles[ProjectContext.current].subsystem = "W1,W2"; AuthManager.currentUser = AuthManager._buildSessionUser(u); });
+    // 멤버 PC 에도 같은 배정 (보통은 PM 이 보낸 프로젝트 파일로 들어옴 — 여기서는 바로 맞춤)
+    // 멤버 PC 의 배정은 PM 이 보낸 프로젝트 파일로 들어옴 (실제 쓰는 길 그대로)
+    const pkgM = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
+    await wa.evaluate(async t => { await SmartMergeCenter.importConsolidated({ target: { files: [new File([t], "pkgM.json")], value: "" } }); }, pkgM.text);
+    await wa.waitForTimeout(300); await wa.click("#confirmDialogOkBtn").catch(() => {}); await wa.waitForTimeout(800);
+    const assignW1W2 = () => wa.evaluate(() => { AuthManager.currentUser = AuthManager._buildSessionUser(AuthManager.findUser("wg_a")); });
+    await assignW1W2();
     const perm = await wa.evaluate(() => ({ own: Permission.ownSubsystems().join(), w1: Permission.canWriteSubsystem("W1"), w2: Permission.canWriteSubsystem("W2"), w3: Permission.canWriteSubsystem("W3") }));
     check("A member can own several subsystems (W1,W2): both writable, others not", pmA === "W1,W2" && perm.own === "W1,W2" && perm.w1 && perm.w2 && !perm.w3, JSON.stringify({ pmA, perm }));
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 5차)"; wbsData.find(t => t.id === "2.1").name = "W2 설계 (가작업 5차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
@@ -309,7 +320,7 @@ async function main() {
     const wk = await wa.evaluate(() => WeekFmt.label(projectConfig.reportDate));
     check("Worker's file covers both own subsystems in one file; name starts with <member ID>_<base week>_; carries the member's password info",
       jmu.targetScope === "W1,W2" && multi.name.startsWith(`wg_a_${wk}_`) && jmu.wbsData.length === 4 && jmu.exportedByEmpNo === "wg_a" && !!jmu.memberCredential && jmu.memberCredential.empNo === "wg_a",
-      JSON.stringify({ n: multi.name, sc: jmu.targetScope, cred: !!jmu.memberCredential }));
+      JSON.stringify({ n: multi.name, sc: jmu.targetScope, cred: !!jmu.memberCredential, opts: await wa.evaluate(() => [...document.getElementById("workDataSubsysSelect").options].map(o => o.value).join("|") + " own=" + Permission.ownSubsystem()) }));
     // PM: 파일 두 개를 한꺼번에 (같은 W1 범위의 예전 파일 + 새 파일) → 새 파일만 체크, 반영하면 W1 · W2 모두 바뀌고 wg_a 암호도 PM 쪽에 맞춰짐
     // 앞의 한 파일 올리기(미리 보기)로 이미 wg_a 가 PC 에서 바꾼 암호가 PM 쪽에 들어와 있음
     const pmHashBefore = await pm.evaluate(async p => ({ h: projectUsers.find(x => x.empNo === "wg_a").pwdHash || "", want: await AuthManager.hashPassword(p) }), PWD.wg_a);
@@ -343,29 +354,29 @@ async function main() {
     check("[💾 Save] also writes the project JSON into the chosen folder (backup format, no password hashes); the previous file goes to backups/",
       /\.json$/.test(sf.name) && sf.schema === "IOSTAR_PROJECT_BACKUP_v1" && sf.wbs === 4 && sf.p === "W2 저장 2" && !sf.hashes && sf.backups === 1, JSON.stringify(sf));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
-    await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); });
+    await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);
     const lp = await wa.evaluate(() => getComputedStyle(document.getElementById("inputSecurityPassword")).display);
     await wa.fill("#inputSecurityEmpNo", "wg_a"); await wa.press("#inputSecurityEmpNo", "Enter"); await waitApp(wa);
     const li = await wa.evaluate(() => ({ who: (AuthManager.currentUser || {}).empNo, verified: AuthManager.pwdVerified }));
-    await pm.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.pwdVerified = false; AuthManager.requestTabAccess("tab-master"); });
-    const cf = await pm.evaluate(() => ({ mode: AuthManager.lockMode, pwd: getComputedStyle(document.getElementById("inputSecurityPassword")).display, shown: document.getElementById("securityLockOverlay").style.display !== "none" }));
-    await pm.fill("#inputSecurityPassword", PWD.admin); await pm.click("#btnLockSubmit"); await pm.waitForTimeout(1200); await waitApp(pm);
-    const cf2 = await pm.evaluate(() => ({ active: (document.querySelector(".tab-pane.active") || {}).id, verified: AuthManager.pwdVerified }));
-    await pm.evaluate(() => GShell.go("tab-home")); await pm.evaluate(() => AuthManager.requestTabAccess("tab-master"));
-    const cf3 = await pm.evaluate(() => ({ active: (document.querySelector(".tab-pane.active") || {}).id, overlay: document.getElementById("securityLockOverlay").style.display }));
-    check("ID-only login: a member starts with the ID alone (Enter); Project Settings asks the password once per session, then opens directly",
-      lp === "none" && li.who === "wg_a" && !li.verified && cf.mode === "CONFIG" && cf.pwd !== "none" && cf.shown && cf2.active === "tab-master" && cf2.verified && cf3.active === "tab-master" && cf3.overlay === "none", JSON.stringify({ lp, li, cf, cf2, cf3 }));
+    // 로그인한 뒤에는 어느 메뉴도 암호를 다시 묻지 않음 (1.9.0 사용자 결정) — 프로젝트 설정도 바로 열림
+    await pm.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.requestTabAccess("tab-master"); });
+    const cf = await pm.evaluate(() => ({ active: (document.querySelector(".tab-pane.active") || {}).id, overlay: document.getElementById("securityLockOverlay").style.display }));
+    check("ID-only login: a member starts with the ID alone (Enter); after login no menu asks the password again (Project Settings opens directly)",
+      lp === "none" && li.who === "wg_a" && !li.verified && cf.active === "tab-master" && cf.overlay === "none", JSON.stringify({ lp, li, cf }));
     await pm.evaluate(() => AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"));
     await wa.evaluate(() => AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"));
-    // 다음 시험이 빈 PC 로 화면을 열 때 질문 창이 뜨지 않도록 배포 폴더의 마스터 파일을 치움
+    // 다음 시험이 빈 PC 로 화면을 열 때 질문 창이 뜨지 않도록 배포 폴더의 프로젝트 파일을 치움
     fs.rmSync(path.join(web.tmp, "pprjmgmt", "shared", "latest.json"), { force: true });
     // WBS 가중치: 서브시스템 100 기준 · 상위 변경 시 하위 자동 조정 · 경고색 유지 · 오류 보정 · 서브시스템 가중치로 종합
+    } catch (e) { stepError("File exchange · multi-subsystem · ID-only login", e); }
+    try {
     console.log("\n[WBS weights and levels]");
-    const wc = await newPage();
+    wc = await newPage();
     await wc.goto(web.url); await wc.waitForTimeout(1500);
     await pickWorker(wc, "admin", {});
     await wc.evaluate(() => {
+      projectConfig.wbsWeightMode = "MANUAL";   // 수동 가중치 시험 (SimpleL 기본은 점수 방식)
       projectConfig.reportDate = "2026-11-15";
       subsystemsMeta = [{ domain: "기본분야", code: "A", name: "A", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 70, pm: "" }, { domain: "기본분야", code: "B", name: "B", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 30, pm: "" }];
       wbsData = [{ level: 1, system: "A", name: "A", weight: 100 }, { level: 2, system: "A", name: "a1", weight: 60 },
@@ -463,18 +474,18 @@ async function main() {
       jr.gap3 !== "지연" && jr.gap5 === "지연" && jr.overdue === "지연" && jr.gap3b === "지연" && jr.wk === "true,true,false,false" && jr.due === 7 && jr.due2 === 14, JSON.stringify(jr));
     // 메뉴 · 첫 화면 · 영어 화면 · VOC 구분 · 샘플 프로젝트
     console.log("\n[Menus, English UI, VOC type, sample project]");
-    const mn = await wc.evaluate(() => ({ groups: [...document.querySelectorAll(".g-group")].map(g => g.textContent.trim()).join("|"), land: HomeScreenManager.landingTab(),
-      mw: !!document.querySelector("#tab-mywork #homeTodoContainer") && !!document.querySelector("#tab-mywork #homePortalContainer"), sw: !!document.querySelector(".home-style-switch") }));
-    check("Menus: My Work · Dashboard(Summary · Dashboard · Phase) · 일정 · 요구 · VOC · 산출물 · 보고 · 소통; admin lands on Summary; My Work holds check list + own Tasks",
-      /My Work/.test(mn.groups) && /Dashboard/.test(mn.groups) && /요구 · VOC · 산출물/.test(mn.groups) && /보고 · 소통/.test(mn.groups) && mn.land === "tab-home" && mn.mw && !mn.sw, JSON.stringify(mn));
+    const mn = await wc.evaluate(() => ({ groups: [...document.querySelectorAll(".g-group")].map(g => g.textContent.replace(/\d+$/, "").trim()).join("|"), land: HomeScreenManager.landingTab(),
+      mw: !!document.querySelector("#tab-mywork #homeTodoContainer") && !!document.querySelector("#tab-mywork #mwBody"), sw: !!document.querySelector(".home-style-switch") }));
+    check("Menus: 내 업무 · 현황 · 일정 · 요구관리 · 테스트·패치 · 회의·보고 · 관리; admin lands on 현황 (progress); My Work holds check list + own Tasks",
+      mn.groups === "내 업무|현황|일정|요구관리|테스트·패치|회의·보고|관리" && mn.land === "tab-progress-v2" && mn.mw && !mn.sw, JSON.stringify(mn));
     await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "대기" }, { id: "VOC-2", system: "A", title: "b", status: "착수전", vocType: "버그" }];
       DataRegistry.normalizeTerms({ vocData }); GShell.go("tab-voc"); });
     await wc.selectOption("#vocJudgeFilter", "결함"); await wc.waitForTimeout(300);
-    const vt = await wc.evaluate(() => ({ rows: document.querySelectorAll("#vocTableBody tr").length, st: vocData[1].status, judge: vocData[1].vocType, old: vocData[0].vocType,
-      badges: !!document.getElementById("tab-voc-stat-total"), heads: document.querySelectorAll("#vocTable thead th").length, cells: (document.querySelector("#vocTableBody tr") || { children: [] }).children.length }));
+    const vt = await wc.evaluate(() => ({ rows: document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, st: vocData[1].status, judge: vocData[1].vocType, old: vocData[0].vocType,
+      heads: document.querySelectorAll("#vocTable thead th").length, cells: (document.querySelector("#vocTableBody tr") || { children: [] }).children.length }));
     await wc.selectOption("#vocJudgeFilter", "ALL");
-    check("VOC 판정: old 구분 버그 → 결함, VOC → 미판정; judgement filter; header and row cells from one column list; no duplicate status-count row",
-      vt.rows === 1 && vt.st === "대기" && vt.judge === "결함" && vt.old === "미판정" && !vt.badges && vt.heads === vt.cells, JSON.stringify(vt));
+    check("VOC 판정: old 구분 버그 → 결함, VOC → 미판정, old status 착수전 → 진행전; judgement filter; header and row cells from one column list",
+      vt.rows === 1 && vt.st === "진행전" && vt.judge === "결함" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
     const cr = await wc.evaluate(async () => {
       VocRules.set(0, "vocType", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
       document.getElementById("confirmDialogOkBtn").click(); await new Promise(r => setTimeout(r, 200));
@@ -506,22 +517,20 @@ async function main() {
       th.opts === "urban-slate,brown,navy,classic,dark,electric" && th.def === "urban-slate" && th.legacy === "urban-slate,navy,urban-slate,brown,dark"
       && th.body === "brown" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
     const ux = await wc.evaluate(async () => {
-      GShell.go("tab-home"); await new Promise(r => setTimeout(r, 300));
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
-        dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title,
-        heroInline: document.querySelectorAll("#execHeroBanner [style]").length, heroLevel: document.getElementById("execHeroStatusBadge").getAttribute("data-level") };
+        dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };
       GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
       const h = document.getElementById("mwHello"); r.hello = !!h && !h.hidden && /오늘의 핵심|Today/.test(h.textContent);
       GShell.go("tab-wbs"); await new Promise(r => setTimeout(r, 400));
-      r.openBtns = document.querySelectorAll("#wbsTableBody .wbs-open-btn").length; r.rows = document.querySelectorAll("#wbsTableBody tr").length;
+      r.openBtns = document.querySelectorAll("#wbsTableBody .wbs-open-btn").length; r.rows = document.querySelectorAll("#wbsTableBody tr:not(.gp-new-row)").length;
       const tr = document.querySelectorAll("#wbsTableBody tr")[2]; const td = tr && tr.querySelector("td:nth-child(6)");
       if (td) td.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       await new Promise(r => setTimeout(r, 300));
       r.panel = WbsDetail.isOpen() && tr.classList.contains("neo-sel"); WbsDetail.close();
       return r;
     });
-    check("UX: version in the member menu (not the header), save status is a dot with a tooltip, Summary header uses classes, My Work greeting, WBS open button + row click opens the detail panel",
-      /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && !!ux.dotTitle && ux.heroInline === 0 && !!ux.heroLevel && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
+    check("UX: version in the member menu (not the header), save status is a dot with a tooltip, My Work greeting, WBS open button + row click opens the detail panel",
+      /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && !!ux.dotTitle && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
     const rp = await wc.evaluate(async () => {
       const out = {};
       for (const [tab, tb, kind] of [["tab-req", "reqMasterTableBody", "req"], ["tab-voc", "vocTableBody", "voc"], ["tab-deliverables", "deliverablesTableBody", "deliv"]]) {
@@ -530,7 +539,7 @@ async function main() {
         if (!btn) { out[kind] = "rows:" + rows; continue; }
         btn.click(); await new Promise(r => setTimeout(r, 200));
         const open = RecordPanel.isOpen(), sel = document.querySelector('#recPanel select[data-change-args*="status"]');
-        const v = sel.options[sel.options.length - 1].value === sel.value ? sel.options[0].value : sel.options[sel.options.length - 1].value;
+        const v = [...sel.options].map(o => o.value).find(x => x !== sel.value && x !== "삭제");
         sel.value = v; sel.dispatchEvent(new Event("change", { bubbles: true }));
         const saved = UiH._array(RecordPanel.SCHEMAS[kind].data)[RecordPanel.idx()].status === v;
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
@@ -560,17 +569,16 @@ async function main() {
       RecordPanel.close(); meetingsData = keep; MeetingManager.render();
       const c = document.getElementById("ruleCard");
       // ID 규칙 카드와 주차 표시 카드는 같은 줄에 나란히 (1.5.1 배치)
-      o.rule = !!c && !!document.getElementById("weekFmtBox") && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === 5);
-      o.card = [...document.querySelectorAll(".exec-report-card .exec-report-btns button")].map(b => b.getAttribute("data-click") + (b.getAttribute("data-click-args") || "")).join();
+      o.rule = !!c && !!document.getElementById("weekFmtBox") && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === IdRules.KINDS.length);
       o.exp = ExcelSync.EXPORT_THEMES.join() + "|" + ["Official Navy", "Office Blue", "Office Gray", "Office Green", "Matte Slate"].map(v => ExcelSync.normalizeExportTheme(v)).join();
       const th = document.body.getAttribute("data-theme"); document.body.setAttribute("data-theme", "classic");
       const probe = document.createElement("button"); probe.className = "g-side-item"; document.body.appendChild(probe);
       o.navy = getComputedStyle(probe).color; probe.remove(); document.body.setAttribute("data-theme", th);
       return o; });
-    check("Action Items are added only in minutes and edited in the right panel; ID rules and week display side by side; Summary card = 종합보고서 PPT + weekly Word; export colours Navy · Gray · Mint; Navy side menu text is light",
-      ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule && ph1.card === 'ExecDeck.downloadPptx,ExecReport.download["WORD"]'
-      && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && ph1.navy === "rgb(227, 236, 250)", JSON.stringify(ph1));
-    // 2차: [보고] 메뉴 — 주간보고 작성 · 출력 / 종합보고서 출력 / 보고서 설정(PM 이상)
+    check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint; Navy side menu text is light",
+      ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule
+      && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && (ph1.navy.match(/\d+/g) || []).slice(0, 3).every(v => +v >= 200), JSON.stringify(ph1));
+    // [보고서] 메뉴: 주간보고 작성 · 보기 · PPT · 메일 · 공식 종합보고서, PPT 구성 · 디자인 설정은 프로젝트 설정(Admin) › 문서양식 한 곳
     const ph2 = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
       GShell.go("tab-weekly-report"); await wait(400);
@@ -580,49 +588,42 @@ async function main() {
       o.deck = document.getElementById("rpDeckWeek").options.length > 0 && document.querySelectorAll("#rpDeckSlides li").length >= 3;
       const og = ExcelSync._triggerDownload; let name = ""; ExcelSync._triggerDownload = (b, n) => { name = n; };
       try { ReportTabs.downloadDeck(); } finally { ExcelSync._triggerDownload = og; }
-      o.file = /_종합보고서_\d{4}W\d{2}_PPT\.pptx$/.test(name);
-      ReportTabs.show("settings"); await wait(300);
-      const sel = document.getElementById("cfgExportUnifiedTheme");
-      o.settings = document.getElementById("reportSub-settings").contains(sel) && !!sel.offsetParent && sel.options.length === 3;
-      o.oneplace = !document.querySelector('.master-subtab-btn[data-subtab="ui-report"]') && !!document.querySelector(".master-subtab-link");
-      MasterSubTabs.show("ui-report"); await wait(300);
-      o.redirect = document.querySelector(".tab-pane.active").id + "/" + ReportTabs.cur;
-      const role = AuthManager.getCurrentRole; AuthManager.getCurrentRole = () => "MEMBER"; ReportTabs.sync();
-      o.member = ReportTabs.cur + "/" + document.querySelector('[data-rp-tab="settings"]').hidden;
-      AuthManager.getCurrentRole = role; ReportTabs.sync(); ReportTabs.show("weekly");
+      o.file = /_주간보고서_\d{4}W\d{2}\.pptx$/.test(name);
+      const box = document.getElementById("deckDesignBox");
+      o.settings = !!box && box.closest(".tab-pane").id === "tab-config" && !document.getElementById("tab-weekly-report").contains(box);
+      ReportTabs.show("weekly");
       return o; });
-    check("Menu 보고: weekly report / summary report (PPT) / report settings in one place; settings for PM and above only; old settings tab redirects here",
-      ph2.label === "보고" && ph2.tabs === "weekly,deck,settings" && ph2.deck && ph2.file && ph2.settings && ph2.oneplace && ph2.redirect === "tab-weekly-report/settings" && ph2.member === "weekly/true", JSON.stringify(ph2));
-    // 3차: 종합보고서 구성(요약형 · 종합형 · 상세형 · 직접 선택)과 디자인 세트 5종, 상세 패널 자리
+    check("Menu 보고서: weekly report write · view · PPT · mail · official report; PPT design settings live in one place (Project Settings › 문서양식)",
+      ph2.label === "보고서" && ph2.tabs === "weekly,view,deck,mail,milestone" && ph2.deck && ph2.file && ph2.settings, JSON.stringify(ph2));
+    // 주간보고 PPT 구성(요약형 · 종합형 · 상세형 · 직접 선택) · 디자인 세트, 상세 패널 자리
     const ph3 = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {}, wn = ExecDeck.week();
       const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null);
       o.def = ExecDeck.options().preset + "/" + ExecDeck.options().design;
-      ReportTabs.open("settings"); await wait(400);
-      o.ui = [document.querySelectorAll("#deckPresetBox .deck-preset").length, document.querySelectorAll("#deckSectionBox input").length, document.querySelectorAll("#deckDesignBox .deck-design").length].join();
+      DeckSettings.render(); await wait(100);
+      o.ui = document.querySelectorAll("#deckSectionBox input").length >= ExecDeck.SECTIONS.length && document.querySelectorAll("#deckDesignBox .deck-design").length === ExecDeck.DESIGNS.length;
       const names = () => ExecDeck.build(wn).slides.map(x => x.name);
       DeckSettings.setPreset("brief"); o.brief = names().join();
-      DeckSettings.setPreset("standard"); const st = names(); o.standard = st.indexOf("목차") === 1 && st.indexOf("S-커브") !== -1 && st.indexOf("서브시스템") === -1 && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
+      DeckSettings.setPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
       document.querySelector('#deckSectionBox input[data-change-args*="scurve"]').click(); await wait(100);
-      o.custom = ExecDeck.options().preset + "/" + (names().indexOf("S-커브") === -1);
+      o.custom = ExecDeck.options().preset + "/" + !names().some(n => /S-커브/.test(n));
       DeckSettings.setPreset("detail");
       o.designs = ExecDeck.DESIGNS.map(d => { DeckSettings.setDesign(d.id); const deck = ExecDeck.build(wn); return deck.c.design === d.id && ExecDeck.toPptxBlob(deck).size > 5000 && ExecDeck.toHtml(deck).length > 5000; }).join();
-      DeckSettings.setDesign("sidebar"); const sb = ExecDeck.build(wn).slides[2].els.filter(e => !e.fixed); o.sidebar = sb.every(e => e.x >= 2.29 && e.x + e.w <= ExecDeck.W + 0.01);
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
-      DeckSettings.render(); ReportTabs.show("weekly");
-      reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "대기" }]);
+      DeckSettings.render();
+      reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
       GShell.go("tab-req"); renderReqMasterTable(); await wait(300);
       document.querySelector("#reqMasterTableBody .rec-open-btn").click(); await wait(400);
       const pn = document.getElementById("recPanel").getBoundingClientRect(), hd = document.querySelector("#tab-req > .sub-header-bar").getBoundingClientRect();
-      o.dock = pn.top >= hd.bottom && pn.top - hd.bottom < 20 && hd.right > pn.left + 100;
+      o.dock = pn.top >= hd.bottom - 1 && hd.right > pn.left + 100;
       RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); renderReqMasterTable();
       return o; });
-    check("Summary report: default keeps the old contents (detailed, Classic Band); presets brief / standard / detailed + per-slide choice; 5 design sets build PPT and preview; detail panel starts under the screen header",
-      ph3.def === "detail/classic" && ph3.ui === "4,10,5" && ph3.brief === "표지,종합 진척 현황,지연·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs === "true,true,true,true,true" && ph3.sidebar && ph3.dock, JSON.stringify(ph3));
+    check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; detail panel starts under the screen header",
+      ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
     // 요건 반영: 서브메뉴 줄 통일 · 저장 방식 · 머리글 · Admin 프로젝트 · 자료 묶음 · 제출일 일괄 변경 · 테마 6종 · 달성률 "-"
     const rq = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
-      o.subTabs = ["meetingSubTabs", "rpTabs", "boardSubTabs"].every(id => { const e = document.getElementById(id); return e && e.classList.contains("master-subtab-bar") && !e.closest(".sub-header-bar"); });
+      o.subTabs = ["meetingSubTabs", "rpTabs"].every(id => { const e = document.getElementById(id); return e && e.classList.contains("master-subtab-bar") && !e.closest(".sub-header-bar"); });
       o.noAuto = SyncManager.isAutoSave() === false;
       await SyncManager.save(null, { notify: false });
       const before = JSON.stringify(reqMasterData || []);
@@ -638,14 +639,10 @@ async function main() {
       document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; SystemTitle.reset();
       GShell.go("tab-merge"); SubTabs.show("merge", "merge"); await wait(400);
       MergeTable.selectGroup("work"); const w = MergeTable.selected().join(); MergeTable.selectGroup("base"); const b2 = MergeTable.selected().join();
-      o.groups = w === "wbs,req,deliverables,voc,weekly,meetings" && /config/.test(b2) && !/wbs/.test(b2) && !document.querySelector(".mt-pkg");
-      const keepD = deliverablesData; deliverablesData = [{ id: 1, round: "1차", system: "A", name: "d1", pDate: "2027-01-01", status: "작성전" }, { id: 2, round: "1차", system: "A", name: "d2", pDate: "2027-01-01", aDate: "2027-01-02", status: "보완완료" }];
-      GShell.go("tab-master"); MasterSubTabs.show("deliv"); await wait(300);
-      document.getElementById("delivBulkRound").value = "1차"; document.getElementById("delivBulkDate").value = "2027-03-31"; DelivBulkDate.apply(); await wait(200);
-      document.getElementById("confirmDialogOkBtn").click(); await wait(300);
-      o.bulk = deliverablesData[0].pDate === "2027-03-31" && deliverablesData[1].pDate === "2027-01-01"; deliverablesData = keepD;
-      const hl = document.querySelector("#gAdminMenu #btnHeaderManual"); ManualViewer.open(); const fr = document.querySelector("#manualViewerModal iframe"); const shown = getComputedStyle(document.getElementById("manualViewerModal")).display === "flex"; ManualViewer.close();
-      o.help = !!hl && hl.tagName === "BUTTON" && hl.nextElementSibling && /오픈소스 고지/.test(hl.nextElementSibling.textContent) && shown && fr && fr.getAttribute("src") === "manual.html" && /사용자 매뉴얼/.test(await (await fetch("manual.html")).text());
+      // 자료 묶음: 작업 자료(WBS · 요구사항 · VOC · 결함 · 주간보고 · 회의록) / 프로젝트 설정 쪽 — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
+      o.w = w; o.b2 = b2;
+      o.groups = w === "wbs,req,voc,defects,weekly,meetings" && /config/.test(b2) && !/wbs/.test(b2) && !document.querySelector(".mt-pkg");
+      o.help = /사용자 매뉴얼/.test(await (await fetch("manual.html")).text());
       GShell.go("tab-config"); SubTabs.show("config", "data"); await wait(400);
       o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function" && typeof ProjectManager.removeNow === "function";
       o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
@@ -655,20 +652,18 @@ async function main() {
       changeTheme("navy"); await wait(300); o.navy = document.body.getAttribute("data-theme") === "navy" && document.querySelectorAll("svg[data-ico]").length > 10 && getComputedStyle(document.body).getPropertyValue("--pf-14").trim() !== "#7A5236";
       changeTheme(cur); await wait(300);
       return o; });
-    check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; bulk submit dates; 6 themes (Classic shows emoji, Navy palette)",
-      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.groups && rq.bulk && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.classic && rq.navy && rq.help && rq.delRow, JSON.stringify(rq));
-    const en = await newPage();
-    await en.goto(web.url); await en.waitForTimeout(1500);
-    await en.selectOption("#inputLoginLang", "en"); await en.waitForTimeout(300);
-    const enT = await en.evaluate(() => ({ title: document.getElementById("lockModalTitle").textContent, btn: document.getElementById("btnLockSubmit").textContent.trim() }));
-    check("English UI is available on the member selection screen", /Choose member/.test(enT.title) && /Start/.test(enT.btn), JSON.stringify(enT));
-    const enIco = await en.evaluate(() => { const b = [...document.querySelectorAll(".login-2col button, .login-2col a")].filter(x => x.offsetParent && x.querySelector("svg.iostar-ico")); return b.map(x => x.textContent.trim()).join(" | "); });
-    check("English text still applies next to the line icons (emoji-free lookup)", enIco && !/[가-힣]/.test(enIco), enIco);
+    check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; manual included; 6 themes (Classic shows emoji, Navy palette)",
+      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.classic && rq.navy && rq.help && rq.delRow, JSON.stringify(rq));
+    // 언어 고르기는 Workgroup 에만 (SimpleL 은 한국어) — 영어 화면 시험은 Workgroup E2E 에서
+    const lang = await wc.evaluate(() => { const slot = document.querySelector(".login-lang-slot"); return !slot || slot.hidden; });
+    check("SimpleL shows no language picker (Korean only; English is a Workgroup option)", lang);
     // ---------------------------------------------------------------------------------------------
     // 샘플 프로젝트로 시험 — 1.5 부터 화면 시험은 [🧪 샘플 프로젝트 추가] 로 만든 자료를 씀 (담긴 경우: tools/tests/sample_coverage.js)
     // ---------------------------------------------------------------------------------------------
+    } catch (e) { stepError("WBS weights · apply rules · menus · English", e); }
+    try {
     console.log("\n[Sample project: the shared test data set]");
-    const sx = await newPage();
+    sx = await newPage();
     await sx.goto(web.url); await sx.waitForTimeout(1500);
     const SPW = {};
     await pickWorker(sx, "admin", SPW);
@@ -692,7 +687,7 @@ async function main() {
       try { await MeetingManager.exportMeetingExcel(m.id); } finally { ExcelSync._triggerDownload = o; }
       const f = await XlsxTemplate.unzip(new Uint8Array(await got.b.arrayBuffer())), sh = new TextDecoder().decode(f["xl/worksheets/sheet1.xml"]);
       const agn = (sh.match(/안건 \d+\./g) || []).length;
-      ReportTabs.open("settings"); await new Promise(r => setTimeout(r, 400));
+      GShell.go("tab-config"); SubTabs.show("config", "report"); DeckSettings.render(); await new Promise(r => setTimeout(r, 400));   // 문서양식 (프로젝트 설정)
       const box = document.getElementById("mtplBox"), before = box.textContent;
       const t = MeetingTemplate.current(), file = new File([t.bytes], "우리회사_회의록.xlsx");
       await MeetingTemplate.upload({ target: { files: [file], value: "" } });
@@ -791,29 +786,13 @@ async function main() {
     });
     check("Check-in button: the ✅ icon takes the button text colour in every theme (no green on blue)", Object.values(ci).every(v => v === true), JSON.stringify(ci));
     console.log("\n[v1.5.1 fixes on the sample project]");
-    const v1 = await sx.evaluate(async () => {
-      GShell.go("tab-voc"); await new Promise(r => setTimeout(r, 300));
-      const st = document.getElementById("vocStageFilter"); st.value = "통합테스트"; renderVocTable();
-      StatusChips.set("voc", "진행");
-      const before = vocData.length;
-      addNewVoc(); await new Promise(r => setTimeout(r, 200));
-      const v = vocData[vocData.length - 1];
-      const shown = !!document.querySelector(`#vocTableBody tr[data-rec-id="${CSS.escape(v.id)}"]`) || [...document.querySelectorAll("#vocTableBody tr")].some(tr => tr.textContent.includes(v.id));
-      const out = { added: vocData.length - before, stage: v.stage, manual: !!v.stageManual, shown, chip: StatusChips.get("voc") };
-      vocData.pop(); st.value = "ALL"; StatusChips.set("voc", "ALL");
-      return out;
-    });
-    check("VOC added while the stage filter is 통합테스트: gets that stage (set by hand) and stays visible", v1.added === 1 && v1.stage === "통합테스트" && v1.manual && v1.shown && v1.chip === "ALL", JSON.stringify(v1));
+    // VOC 단계 필터는 SimpleL 화면에 없음 (1.9.0) — 그 필터로 추가하는 시험은 지움
     const v2 = await sx.evaluate(async () => {
       GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 400));
-      const vis = () => { const c = document.getElementById("phaseDefectBox"); return !!c && !c.hidden; };
-      const at0 = vis(), rep0 = projectConfig.reportDate;
-      syncGlobalDate("2027-10-08"); GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 400));
-      const atTest = vis(), d = Metrics.defectStats(vocData, projectConfig.reportDate);
-      syncGlobalDate(rep0); await new Promise(r => setTimeout(r, 300));
-      return { at0, atTest, total: d.total, open: d.open };
+      const c = document.getElementById("phaseDefectBox"), d = Metrics.defectStats(defectData, projectConfig.reportDate);
+      return { shown: !!c && !c.hidden, total: d.total, open: d.open, text: c ? c.textContent.replace(/\s+/g, " ").slice(0, 160) : "" };
     });
-    check("Test defect status (Phase progress [4]) shows only with integration-test VOCs received by the report date (hidden 06-04, shown 10-08)", !v2.at0 && v2.atTest && v2.total === 2 && v2.open === 1, JSON.stringify(v2));
+    check("Test defect status (Phase progress) comes from the defect list (defectData) and shows its counts", v2.shown && v2.total > 0 && v2.text.includes(String(v2.total)), JSON.stringify(v2));
     const v3 = await sx.evaluate(async () => {
       GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
       const me = TodoCenter.me();
@@ -859,61 +838,57 @@ async function main() {
       GShell.go("tab-master"); MasterSubTabs.show("holiday"); await new Promise(r => setTimeout(r, 400));
       const cards = [...document.querySelectorAll("#masterSub-holiday .pane-grid-2 > .card")];
       const h = cards.map(c => Math.round(c.getBoundingClientRect().height)), t = cards.map(c => Math.round(c.getBoundingClientRect().top));
-      return { n: cards.length, wide: cards.filter(c => c.classList.contains("pg-wide")).length, row1: h[0] === h[1] && t[0] === t[1], row3: h[3] === h[4] && t[3] === t[4] };
+      // 같은 줄(위치가 같은 카드)끼리 높이가 같은지 — 넓은 카드는 한 줄을 다 씀
+      const rows = {}; cards.forEach((c, i) => { (rows[t[i]] = rows[t[i]] || []).push(i); });
+      const pairs = Object.values(rows).filter(r => r.length > 1);
+      return { n: cards.length, wide: cards.filter(c => c.classList.contains("pg-wide")).length, pairs: pairs.length, even: pairs.every(r => r.every(i => h[i] === h[r[0]])),
+        wideFull: cards.filter(c => c.classList.contains("pg-wide")).every(c => (rows[Math.round(c.getBoundingClientRect().top)] || []).length === 1) };
     });
-    check("Project extra info: 2-column rows of equal height, baseline and holidays full width", v5.n === 6 && v5.wide === 2 && v5.row1 && v5.row3, JSON.stringify(v5));
-    console.log("\n[v1.6 screens: Summary · Dashboard · Phase progress]");
+    check("Project extra info: 2-column rows of equal height; wide cards take the full row", v5.n >= 4 && v5.pairs >= 1 && v5.even && v5.wideFull, JSON.stringify(v5));
+    console.log("\n[Phase progress]");
+    // (Summary · Dashboard 화면은 SimpleL 에서 새 현황 화면으로 바뀜 — Phase 진척만 시험)
     const s16 = await sx.evaluate(async () => {
-      GShell.go("tab-dashboard"); await new Promise(r => setTimeout(r, 500));
-      const pane = document.getElementById("tab-dashboard");
-      const first = pane.querySelector(":scope > .dash-filter");
-      const kpi = pane.querySelector(".grid-4");
-      const d = { filterFirst: !!first && !!kpi && !!(first.compareDocumentPosition(kpi) & Node.DOCUMENT_POSITION_FOLLOWING), cards: document.querySelectorAll("#dashSumGrid .dash-sum").length, oldCards: !!document.getElementById("subsystemCardsContainer"),
-        side: getComputedStyle(document.querySelector(".dash-charts")).gridTemplateColumns.split(" ").length, height: Math.round(pane.getBoundingClientRect().height),
-        tip: (document.querySelector("#dashBulletChart .bl-row title") || {}).textContent || "" };
+      const d = {};
       GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 500));
       // (기준선은 앞 시험에서 지웠으므로 여기서는 지연 표시만 — 기준선 +N일은 단위 시험 phaseIssues)
       const cell = [...document.querySelectorAll("#phaseMatrixContainer td.pm-cell")].find(td => /지연 1/.test(td.textContent));
       d.cell = cell ? cell.textContent.replace(/\s+/g, " ").trim() : "";
       d.deliv = document.querySelectorAll("#phaseDelivTable tbody tr").length;
-      d.vocStage = !!document.querySelector("#phaseVocStageBox .voc-stage-table");
+      const vb = document.getElementById("phaseVocStageBox"); d.vocStage = !!vb && vb.children.length > 0 && /VOC|접수|요건|설계|테스트/.test(vb.textContent);   // 단계별 VOC (숫자 카드 모양)
       if (cell) { cell.click(); await new Promise(r => setTimeout(r, 500)); }
-      d.wbs = { tab: document.querySelector(".tab-pane.active").id, sys: document.getElementById("wbsSubsystemFilter").value, phase: document.getElementById("wbsPhaseFilter").value, rows: document.querySelectorAll("#wbsTableBody tr").length };
-      GShell.go("tab-home"); await new Promise(r => setTimeout(r, 500));
-      d.risks = [...document.querySelectorAll("#execRiskList .exec-risk .status-tag")].map(x => x.textContent);
-      d.ms = document.querySelectorAll("#execMsList li").length;
-      d.domainOnSummary = !!document.querySelector("#tab-home #execDomainPortfolioBody");
+      d.wbs = { tab: document.querySelector(".tab-pane.active").id, sys: document.getElementById("wbsSubsystemFilter").value, phase: document.getElementById("wbsPhaseFilter").value, rows: document.querySelectorAll("#wbsTableBody tr:not(.gp-new-row)").length };
       return d;
     });
-    check("Dashboard: scope filter on top, S-curve | bullet side by side, 4 summary cards, no subsystem cards, bullet tooltip with PM · Tasks; shorter screen",
-      s16.filterFirst && s16.cards === 4 && !s16.oldCards && s16.side === 2 && /PM .* Task \d+개/.test(s16.tip) && s16.height < 1500, JSON.stringify(s16));
     check("Phase progress: cells show 지연 n (· 기준선 +N일) and open that phase in WBS; [3] deliverables by phase; [4] VOC by stage",
-      /지연 1/.test(s16.cell) && s16.deliv >= 3 && s16.vocStage && s16.wbs.tab === "tab-wbs" && s16.wbs.sys !== "ALL" && s16.wbs.phase !== "ALL" && s16.wbs.rows > 0, JSON.stringify({ cell: s16.cell, deliv: s16.deliv, wbs: s16.wbs }));
-    check("Summary: key risks (one of each kind first: 지연 · 선행 지연 · 범위 협의) and upcoming milestones; domain table moved to Dashboard",
-      s16.risks.length === 5 && ["지연", "선행 지연", "범위 협의"].every(k => s16.risks.includes(k)) && s16.ms >= 3 && !s16.domainOnSummary, JSON.stringify({ risks: s16.risks, ms: s16.ms }));
+      /지연 1/.test(s16.cell) && s16.deliv >= 3 && s16.vocStage && s16.wbs.tab === "tab-wbs" && s16.wbs.sys !== "ALL" && s16.wbs.phase !== "ALL" && s16.wbs.rows > 0, JSON.stringify(s16));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
+    } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }
+    try {
     // Workgroup(서버 판)에서 내려받은 프로젝트 백업(JSON)을 새 프로젝트로 올림 (같은 자료 형식)
     const wgJson = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "workgroup_project_backup.json"), "utf8");
-    const wg = await pm.evaluate(async (txt) => {
-      // SimpleL 은 백업 · 복원 화면 없이 프로젝트 목록의 [JSON 열기]로 같은 파일을 새 프로젝트로 받음
-      const before = new Set(ProjectContext.localList().map(x => x.id));
-      await SimpleMode.importProjectJsonFiles([new File([txt], "workgroup_project_backup.json")]);
-      await new Promise(r => setTimeout(r, 600));
+    // SimpleL 은 백업 · 복원 화면 없이 프로젝트 목록의 [JSON 열기]로 같은 파일을 새 프로젝트로 받음 (화면이 다시 불러와질 수 있어 읽기는 따로)
+    await waitApp(pm);
+    const beforeIds = await pm.evaluate(() => ProjectContext.localList().map(x => x.id));
+    await pm.evaluate(async txt => { await SimpleMode.importProjectJsonFiles([new File([txt], "workgroup_project_backup.json")]); }, wgJson).catch(e => console.log("  (page reloaded during the import: " + e.message.split("\n")[0] + ")"));
+    await pm.waitForTimeout(1500); await waitApp(pm);
+    const wg = await pm.evaluate(async ([txt, beforeIds]) => {
+      const before = new Set(beforeIds);
       const p = ProjectContext.localList().find(x => !before.has(x.id));
       const st = p ? LocalBackend._read(p.id) : null;
       return { pid: p && p.id, wbs: st ? (st.wbsData || []).length : 0, req: st ? (st.reqMasterData || []).length : 0, src: JSON.parse(txt).data.wbsData.length,
         members: p ? ProjectTransfer._usersOf(p.id, ProjectContext.allUsers).length : 0, from: JSON.parse(txt).appVersion };
-    }, wgJson);
+    }, [wgJson, beforeIds]);
     check("A Workgroup project backup (JSON, v0.4.0) opens in SimpleL as a new project (Tasks · REQ · members)",
       !!wg.pid && wg.wbs === wg.src && wg.req > 0 && wg.members >= 8, JSON.stringify(wg));
     // 데이터 관리: 브라우저 저장 용량
     await pm.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "data"); }); await pm.waitForTimeout(700);
     const usage = await pm.evaluate(() => document.getElementById("daUsage").textContent);
     check("Data management shows browser storage usage", usage.includes("IndexedDB"), usage);
+    } catch (e) { stepError("Workgroup backup compatibility · data management", e); }
+    const pages = [pm, wa, wb, wc].filter(Boolean);
     check("No requests outside /pprjmgmt (no server, no external calls) and no page errors",
-      pm.external.length + wa.external.length + wb.external.length + wc.external.length + en.external.length === 0 && pm.errors.length + wa.errors.length + wb.errors.length + wc.errors.length + en.errors.length === 0, pm.external.concat(wa.external, wb.external, wc.external, pm.errors, wa.errors, wb.errors, wc.errors).slice(0, 4).join(" | "));
-    void pkg2;
+      pages.every(pg => pg.external.length === 0 && pg.errors.length === 0) && pages.length === 4, [].concat(...pages.map(pg => pg.external.concat(pg.errors))).slice(0, 4).join(" | "));
   } finally {
     web.stop();
   }

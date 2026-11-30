@@ -549,7 +549,7 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .g-pkg-hint { display: block; font-size: var(--fs-2xs, 10px); color: var(--text-muted, #64748b); font-weight: normal; margin-top: 1px; }
 .g-pkg-ver { font-size: var(--fs-xs, 11px); }
 /* WBS 오류 (가중치 · 휴일 · 날짜 역전 · 기간 이탈) — 모두 같은 색 */
-.date-out-of-range, .holiday-date-highlight, input.weight-warn, input.date-reversed {
+.date-out-of-range, .holiday-date-highlight, input.date-out-of-range, input.holiday-date-highlight, input.weight-warn, input.date-reversed {
   background: #fff1f2; border: 1.5px solid #e11d48; color: #be123c; font-weight: bold;
 }
 .wbs-err-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 999px; background: #fff1f2; color: #be123c; border: 1px solid #e11d48; font-size: var(--fs-xs, 11px); font-weight: bold; white-space: nowrap; align-self: center; }
