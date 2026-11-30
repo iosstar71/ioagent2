@@ -221,7 +221,8 @@ var WeeklyView = {
   _exportWord() {
     const d = this._col.payload, p = d.project;
     const tbl = (title, cols, rows, empty) => ({ title, headers: cols.map(c => c[0]), widths: cols.map(c => (c[2] === "u-tc" ? 8 : 24)),
-      rows: rows.map(r => cols.map(c => { const v = c[1](r); return v === undefined || v === null ? "" : String(v); })), empty });
+      // 날짜 범위는 Word 칸에서 날짜 중간이 꺾이지 않게 「시작일 / ~ 종료일」 두 줄로
+      rows: rows.map(r => cols.map(c => { const v = c[1](r); return v === undefined || v === null ? "" : String(v).replace(/^(\d{4}-\d{2}-\d{2}) ~ (\d{4}-\d{2}-\d{2})$/, "$1\n~ $2"); })), empty });
     const narr = this._narrRep(d);
     const sections = [
       { title: I18N.t("핵심 숫자"), info: this._kpiData(d).map(k => [k.t, `${k.v}  (${k.sub})`]) },

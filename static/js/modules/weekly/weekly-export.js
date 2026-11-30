@@ -329,16 +329,24 @@ var WeeklyExport = {
     const run = (text, o = {}) => `<w:r><w:rPr>${o.b ? "<w:b/>" : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ""}</w:rPr>${String(text).split(/\r?\n/).map((l, i) => `${i ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(l)}</w:t>`).join("")}</w:r>`;
     // 단락 속성은 OOXML 순서(pStyle → keepNext → shd → spacing → ind → jc)를 지켜야 Word 가 내용을 버리지 않음
     const para = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ""}${o.keep ? "<w:keepNext/>" : ""}${o.shd ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>` : ""}<w:spacing w:before="${o.before === undefined ? 40 : o.before}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ""}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ""}</w:pPr>${inner}</w:p>`;
-    const TW = 14200; // A4 가로 (본문 폭)
+    // A4 세로 + Word 여백 「좁게」(사방 1.27cm = 720 twip) — 본문 폭 TW = 11906 - 720 × 2
+    const PAGE_W = 11906, PAGE_H = 16838, MARGIN = 720, TW = PAGE_W - MARGIN * 2;
     const table = t => {
       // 칸 폭: 짧은 칸(숫자·상태·ID)은 글자가 세로로 쪼개지지 않을 만큼 최소 폭을 주고, 나머지는 긴 글 칸이 나눠 가짐
       const MIN = { "계획": 760, "실적": 760, "달성률": 860, "지연": 760, "Task 수": 820, "전체": 760, "진행": 760, "완료": 760, "보류": 760, "완료율": 860,
-        "상태": 900, "목표 계획": 900, "목표일": 1300, "일자": 1300, "패치일자": 1300, "계획 종료": 1300, "시간": 1150, "WBS ID": 1000, "ID": 1400, "VOC ID": 1400, "서브시스템": 1050, "도메인": 1000, "우선순위": 900, "담당자": 1000, "요청자": 1000, "담당 PM": 1150 };
+        "상태": 900, "목표 계획": 900, "담당": 1000, "주관": 1000, "판정": 1000, "유형": 900, "계획 기간": 1450, "일시": 1300, "패치대상": 1200, "계획 / 실적": 1100, "목표일": 1300, "일자": 1300, "패치일자": 1300, "계획 종료": 1300, "시간": 1150, "WBS ID": 1000, "ID": 1400, "VOC ID": 1400, "서브시스템": 1050, "도메인": 1000, "우선순위": 900, "담당자": 1000, "요청자": 1000, "담당 PM": 1150 };
       const mins = t.headers.map(h => MIN[h] || 0);
       const fixedSum = mins.reduce((a, b) => a + b, 0);
       const flexIdx = t.headers.map((h, i) => (mins[i] ? -1 : i)).filter(i => i >= 0);
       const flexTotal = flexIdx.reduce((a, i) => a + (t.widths[i] || 10), 0) || 1;
-      const ws = t.headers.map((_, i) => mins[i] || Math.max(1200, Math.round((t.widths[i] || 10) / flexTotal * Math.max(1500 * flexIdx.length, TW - fixedSum))));
+      // 긴 글 칸은 남은 폭을 나눠 갖되 칸마다 900 이상, 합이 본문 폭을 넘으면 긴 글 칸만 줄여 맞춤
+      const rest = Math.max(900 * flexIdx.length, TW - fixedSum);
+      const ws = t.headers.map((_, i) => mins[i] || Math.max(900, Math.round((t.widths[i] || 10) / flexTotal * rest)));
+      const over = ws.reduce((a, b) => a + b, 0) - TW;
+      if (over > 0) {
+        const flexSum = flexIdx.reduce((a, i) => a + ws[i], 0) || 1;
+        flexIdx.forEach(i => { ws[i] = Math.max(700, Math.round(ws[i] - over * ws[i] / flexSum)); });
+      }
       const tsz = (pal.fontSize - 1) * 2;
       const cell = (text, w, head) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${head ? `<w:shd w:val="clear" w:color="auto" w:fill="${H}"/>` : ""}<w:tcMar><w:left w:w="60" w:type="dxa"/><w:right w:w="60" w:type="dxa"/></w:tcMar></w:tcPr>${para(run(text, head ? { b: true, color: HT, sz: tsz } : { sz: tsz }), { jc: head ? "center" : "", before: 20, after: 20 })}</w:tc>`;
       const rows = t.rows.length ? t.rows : [[t.empty].concat(t.headers.slice(1).map(() => ""))];
@@ -370,7 +378,7 @@ var WeeklyExport = {
             const a = sec.info[i], b = sec.info[i + 1] || ["", ""];
             rows.push([a[0], a[1], b[0], b[1]]);
           }
-          const ws = [2200, 4900, 2200, 4900];
+          const lab = Math.round(TW * 0.16), ws = [lab, Math.round(TW / 2) - lab, lab, TW - Math.round(TW / 2) - lab];
           const cell = (text, w, label) => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/>${label ? `<w:shd w:val="clear" w:color="auto" w:fill="${SUB}"/>` : ""}</w:tcPr>${para(run(text, label ? { b: true, color: C } : {}), { before: 30, after: 30 })}</w:tc>`;
           const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
           body.push(`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
@@ -382,7 +390,7 @@ var WeeklyExport = {
       (sec.texts || []).forEach(([label, text]) => {
         const lines = String(text || "-").split(/\r?\n/).filter(l => l.trim() !== "");
         {
-          const ws = [2600, TW - 2600];
+          const ws = [2000, TW - 2000];
           const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
           body.push(`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="${ws[0]}"/><w:gridCol w:w="${ws[1]}"/></w:tblGrid><w:tr>` +
             `<w:tc><w:tcPr><w:tcW w:w="${ws[0]}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${SUB}"/></w:tcPr>${para(run(label, { b: true, color: C }), { before: 40, after: 40 })}</w:tc>` +
@@ -397,7 +405,7 @@ var WeeklyExport = {
     });
     const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}
-<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1000" w:right="1300" w:bottom="1000" w:left="1300"/></w:sectPr></w:body></w:document>`;
+<w:sectPr><w:pgSz w:w="${PAGE_W}" w:h="${PAGE_H}"/><w:pgMar w:top="${MARGIN}" w:right="${MARGIN}" w:bottom="${MARGIN}" w:left="${MARGIN}" w:header="${MARGIN}" w:footer="${MARGIN}" w:gutter="0"/></w:sectPr></w:body></w:document>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
 <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="${font}" w:eastAsia="${font}" w:hAnsi="${font}" w:cs="${font}"/><w:sz w:val="${sz}"/><w:color w:val="1F2937"/></w:rPr></w:rPrDefault></w:docDefaults>
