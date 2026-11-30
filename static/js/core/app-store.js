@@ -71,7 +71,24 @@ var AppStore = {
   setItem(k, v) {
     k = String(k); v = String(v);
     this._m.set(k, v);
-    if (this._fallback) { localStorage.setItem(this.PREFIX + k, v); return; }  // 용량 초과는 호출한 쪽에서 처리 (localStorage 와 같음)
+    if (this._fallback) {
+      try {
+        localStorage.setItem(this.PREFIX + k, v);
+      } catch (e) {
+        const isQuota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+        if (isQuota) {
+          const now = Date.now();
+          if (!this._lastQuotaWarn || now - this._lastQuotaWarn > 5000) {
+            this._lastQuotaWarn = now;
+            const msg = "⚠️ 브라우저 저장소(localStorage) 용량이 가득 찼습니다. [데이터 관리 → 프로젝트 파일 저장(JSON)]으로 즉시 백업한 뒤 불필요한 프로젝트를 정리해 주세요.";
+            if (typeof showToast === "function") showToast(msg, "error");
+            else if (typeof alert === "function") alert(msg);
+          }
+        }
+        throw e;
+      }
+      return;
+    }
     this._tx(st => st.put(v, k));
   },
   removeItem(k) {

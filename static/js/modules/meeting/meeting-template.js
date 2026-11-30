@@ -1,7 +1,7 @@
 // =============================================================================
 // 회의록 엑셀 양식 (MeetingTemplate) — 회사 회의록 양식(xlsx)에 회의 내용을 채워 내려받음
 // -----------------------------------------------------------------------------
-//  양식: 프로젝트 설정의 올린 양식(projectConfig.reportTemplates.meeting — [💾 저장]하면 기록, 마스터 파일 JSON · latest.json ·
+//  양식: 프로젝트 설정의 올린 양식(projectConfig.reportTemplates.meeting — [💾 저장]하면 기록, 프로젝트 파일 JSON · latest.json ·
 //        Workgroup 서버로 팀에 함께 감) → 없으면 기본 양식(BUILTIN_REPORT_TEMPLATES.meeting, 회사 회의록 양식 기준)
 //  채우기 규칙은 XlsxTemplate (자리표시 {{이름}} · 반복 {{안건.제목}} …). 자리표시 목록은 KEYS
 //  안건은 최소 MIN_AGENDAS 개, Action Item 은 최소 MIN_ACTIONS 줄 자리를 남김 (손으로 적을 칸)
@@ -26,7 +26,7 @@ var MeetingTemplate = {
     const att = (m.attendees || []).map(a => [a.dept, a.name, a.role].filter(Boolean).join(" ") + (a.attendance && a.attendance !== "참석" ? ` (${a.attendance})` : ""));
     const agendas = (m.agendas || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0))
       .map((a, i) => ({ 번호: i + 1, 제목: a.title || "", 논의: a.discussion || "", 결정: a.decision || "" }));
-    for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: "", 제목: "", 논의: "", 결정: "" });   // 빈 자리는 번호도 비움 ("안건 N." 칸이 빈칸)
+    for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: i + 1, 제목: "", 논의: "", 결정: "" });
     const acts = (m.actionItems || []).filter(a => a.status !== "삭제")
       .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: a.assignee || "", 완료예정일: this.excelDate(a.targetDate), 상태: a.status || "", 비고: a.status && a.status !== "대기" ? a.status : "" }));
     for (let i = acts.length; i < this.MIN_ACTIONS; i++) acts.push({ 번호: i + 1, 내용: "", 담당자: "", 완료예정일: "", 상태: "", 비고: "" });
@@ -81,7 +81,7 @@ var MeetingTemplate = {
         <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MeetingTemplate.downloadCurrent">📥 지금 양식 내려받기</button>
         ${edit && t.custom ? `<button type="button" class="btn btn-sm" data-btn="cancel" data-click="MeetingTemplate.reset">↩️ 기본 양식으로</button>` : ""}
       </div>
-      <div class="lk-hint">${escapeHtml(I18N.t("회사 회의록 양식(xlsx)의 값이 들어갈 칸에 아래 이름을 {{이름}} 으로 적어 올립니다. 올린 양식은 [💾 저장]하면 기록되고 팀에 함께 전달됩니다 (Standalone: 마스터 파일 JSON · 배포용 latest.json, Workgroup: 서버). 올리기 · 되돌리기는 PM · 관리자만."))}</div>
+      <div class="lk-hint">${escapeHtml(I18N.t("회사 회의록 양식(xlsx)의 값이 들어갈 칸에 아래 이름을 {{이름}} 으로 적어 올립니다. 올린 양식은 [💾 저장]하면 기록되고 팀에 함께 전달됩니다 (프로젝트 백업 파일에 함께 저장됩니다). 올리기 · 되돌리기는 PM · 관리자만."))}</div>
       <details class="mtpl-keys"><summary>${escapeHtml(I18N.tf("자리표시 목록 ({n}개)", { n: this.KEYS.length }))}</summary>
         <table class="m-table"><tbody>${this.KEYS.map(([k, d]) => `<tr><td><code>${escapeHtml(k.split(" · ").map(x => `{{${x}}}`).join(" · "))}</code></td><td>${escapeHtml(d)}</td></tr>`).join("")}</tbody></table></details>`;
     I18N.translateTree(box);

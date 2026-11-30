@@ -11,7 +11,7 @@ var ListTable = {
   cell(c, row, idx, change) {
     if (c.when && !c.when(row)) return `<td class="${c.cls || ""} u-tc u-c-muted">-</td>`;
     if (c.td) return `<td class="${c.cls || ""}">${c.td(row, idx)}</td>`;
-    const v = row[c.f] == null ? "" : String(row[c.f]);
+    const v = (c.f === "origin" && !row[c.f]) ? "초기" : (row[c.f] == null ? "" : String(row[c.f]));
     const ch = change(c, idx);
     if (c.type === "select" || c.type === "system") {
       const opts = c.type === "system" ? null : c.opts(row);
@@ -47,7 +47,7 @@ var ListTable = {
   }
 };
 
-const STATUS_TAG = { "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del", "요구 반영": "tag-moved" };
+const STATUS_TAG = { "진행전": "tag-ready", "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del", "요구 반영": "tag-moved" };
 const PRIORITY_OPTS = ["긴급", "상", "중", "하"];
 const filterVal = id => { const el = document.getElementById(id); return el ? el.value : "ALL"; };
 
@@ -57,23 +57,31 @@ const filterVal = id => { const el = document.getElementById(id); return el ? el
 var ReqList = {
   ORIGINS: ["초기", "추가"],
   originOf: r => (r.origin === "추가" ? "추가" : "초기"),
+  setSystem(idx, val) {
+    const r = reqMasterData[idx];
+    if (!r) return;
+    r.system = val;
+    if (typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("req", r, val);
+    ["renderReqMasterTable", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
+    persistChanges();
+  },
   change(c, idx) {
+    if (c.f === "system") return `data-change="ReqList.setSystem" data-change-args="${UiEvents.args(idx, "$value")}"`;
     const redraw = c.redraw ? ["renderReqMasterTable", "renderDashboard", "renderPhaseMatrix"] : ["renderPhaseMatrix"];
     return `data-change="UiH.set" data-change-args="${UiEvents.args("reqMasterData", idx, c.f, "$value", ...redraw, "persistChanges")}"`;
   },
   COLS: [
-    { h: "요구사항 ID", cls: "lt-c-id", f: "id", bold: true },
-    { h: "구분", cls: "lt-c-origin", tip: "초기 = 처음 정한 요구사항 · 추가 = VOC 에서 등록한 추가 요구사항",
-      td: r => r.origin === "추가" ? `<span class="req-origin-add">추가</span>${r.srcVoc ? ` <code class="u-fs-xs">← ${escapeHtml(r.srcVoc)}</code>` : ""}` : `<span class="u-c-muted">초기</span>` },
+    { h: "ID", cls: "lt-c-id", f: "id", bold: true },
+    { h: "구분", cls: "lt-c-origin", f: "origin", type: "select", redraw: true, opts: () => ["초기", "추가"], tip: "초기 / 추가 요구사항 구분 선택" },
     { h: "서브시스템", cls: "lt-c-sys", f: "system", type: "system", redraw: true },
     { h: "요구사항 명칭 / 명세", cls: "lt-c-title", f: "name" },
     { h: "유형", cls: "lt-c-type", f: "type", type: "select", opts: () => ["기능", "비기능", "화면", "인터페이스", "연계", "보안", "관리"] },
-    { h: "중요도", cls: "lt-c-pri", f: "priority", type: "select", opts: () => PRIORITY_OPTS },
+    { h: "우선순위", cls: "lt-c-pri", f: "priority", type: "select", opts: () => PRIORITY_OPTS },
     { h: "수용 여부", cls: "lt-c-accept", f: "accept", type: "select", opts: () => ["수용", "불가", "검토중"] },
+    { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", redraw: true, opts: () => ["진행전", "진행", "완료", "보류", "삭제"], selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready") },
     { h: "연계 Task", cls: "lt-c-num u-tc", td: r => `<b>${ReqList._tasks(r).length}</b>개` },
     { h: "평균 실적(%)", cls: "lt-c-num u-tr", td: r => { const t = ReqList._tasks(r); return `<b>${t.length ? Math.round(t.reduce((a, x) => a + (parseFloat(x.aProg) || 0), 0) / t.length) : 0}%</b>`; } },
-    { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", redraw: true, opts: () => ["대기", "진행", "완료", "보류", "삭제"], selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready") },
-    { h: "삭제", cls: "lt-c-del", td: (r, idx) => `<button class="btn btn-danger btn-sm" data-click="ReqList.remove" data-click-args="${UiEvents.args(idx)}">×</button>` }
+    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="SimplePatch.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="ReqList.remove" data-click-args="${UiEvents.args(idx)}" title="삭제">×</button></div>` }
   ],
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   // VOC 에서 등록한 요구사항을 지우면 그 VOC 를 다시 대기로 (확인 후)
@@ -83,7 +91,7 @@ var ReqList = {
     const voc = r.srcVoc && vocData.find(v => v.id === r.srcVoc && v.reqLink === r.id);
     const go = () => {
       reqMasterData.splice(idx, 1);
-      if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "대기"; delete voc.closedDate; } }
+      if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "진행전"; delete voc.closedDate; } }
       ["renderReqMasterTable", "renderVocTable", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
       persistChanges();
     };
@@ -108,12 +116,13 @@ function renderReqMasterTable() {
   const sum = document.getElementById("reqListSummary");
   if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}%", { a: st.initial, b: st.added, r: st.rate });
   RecordPanel.decorate("req");
+  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqMasterTable", ReqList.COLS.length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
 }
 
 function addNewReq() {
   const sysFilter = filterVal("reqSubsystemFilter");
   const defaultSys = sysFilter !== "ALL" ? sysFilter : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A");
-  reqMasterData.push({ id: buildNextEntityId("REQ", defaultSys), system: defaultSys, name: "신규 요구사항 명세", type: "기능", priority: "중", accept: "수용", status: "대기" });
+  reqMasterData.push({ id: buildNextEntityId("REQ", defaultSys), system: defaultSys, name: "신규 요구사항 명세", type: "기능", priority: "중", accept: "수용", status: "진행전" });
   renderReqMasterTable();
   renderDashboard();
   renderPhaseMatrix();
@@ -134,6 +143,7 @@ var VocRules = {
       return this._after(true);
     }
     v[field] = value;
+    if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
     if (field === "reqDate" || field === "system") {
       if (!v.stageManual) v.stage = WBSEngine.vocStageFor(v.system, v.reqDate) || v.stage || "";
     } else if (field === "stage") {
@@ -159,7 +169,7 @@ var VocRules = {
     openConfirmDialog(I18N.tf("{id} 를 추가 요구사항으로 등록합니다. 이후 일정 · 산출물은 요구사항에서 관리합니다.", { id: v.id }), () => {
       const id = buildNextEntityId("CR", v.system);
       reqMasterData.push({ id, system: v.system, name: v.title || v.id, type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
-        accept: "수용", status: "대기", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
+        accept: "수용", status: "진행전", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
       v.reqLink = id; v.status = "요구 반영"; v.closedDate = projectConfig.reportDate;
       renderReqMasterTable();
       this._after(true);
@@ -172,20 +182,18 @@ var VocRules = {
 var VocList = {
   change(c, idx) { return `data-change="VocRules.set" data-change-args="${UiEvents.args(idx, c.f, "$value")}"`; },
   COLS: [
-    { h: "VOC ID", cls: "lt-c-id", td: r => `<strong>${escapeHtml(r.id)}</strong>` },
-    { h: "단계", cls: "lt-c-stage", f: "stage", type: "select", opts: () => [""].concat(Metrics.VOC_STAGES), tip: "접수일이 들어가는 Phase 로 자동 지정 (고치면 그대로 유지, 비우면 다시 자동)" },
-    { h: "판정", cls: "lt-c-judge", f: "vocType", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "결함 · 개선 요청 · 설명 종결 · 이슈 — 분석 뒤 PL 이 정함" },
+    { h: "ID", cls: "lt-c-id", f: "id", bold: true },
     { h: "서브시스템", cls: "lt-c-sys", f: "system", type: "system" },
     { h: "우선순위", cls: "lt-c-pri", f: "priority", type: "select", opts: () => PRIORITY_OPTS },
-    { h: "심각도", cls: "lt-c-pri", f: "severity", type: "select", opts: () => [""].concat(Metrics.VOC_SEVERITY), when: r => Metrics.judgeOf(r) === "결함" },
     { h: "요청 제목 / 이슈 내용", cls: "lt-c-title", f: "title" },
     { h: "요청자", cls: "lt-c-who", f: "requester" },
-    { h: "접수일자", cls: "lt-c-date", f: "reqDate", type: "date" },
-    { h: "목표완료일", cls: "lt-c-date", f: "targetDate", type: "date" },
-    { h: "처리상태", cls: "lt-c-status", f: "status", type: "select", selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready"),
-      opts: r => Metrics.VOC_STATUS.filter(s => s !== "요구 반영" || r.status === "요구 반영") },
+    { h: "접수일", cls: "lt-c-date", f: "reqDate", type: "date" },
+    { h: "완료목표일", cls: "lt-c-date", f: "targetDate", type: "date" },
+    { h: "판정", cls: "lt-c-judge", f: "vocType", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "결함 · 개선 요청 · 설명 종결 · 이슈 — 분석 뒤 PL 이 정함" },
+    { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready"),
+      opts: () => ["진행전", "진행", "완료", "보류", "삭제"] },
     { h: "처리결과 및 조치계획", cls: "lt-c-action", f: "action" },
-    { h: "삭제", cls: "lt-c-del", td: (r, idx) => `<button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("vocData", idx, ...VocRules.REDRAW, "persistChanges")}">×</button>` }
+    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="SimplePatch.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("vocData", idx, ...VocRules.REDRAW, "persistChanges")}" title="삭제">×</button></div>` }
   ],
   _counts(rows, of) { const c = { ALL: rows.length }; rows.forEach(({ row }) => { const k = of(row); c[k] = (c[k] || 0) + 1; }); return c; }
 };
@@ -207,6 +215,7 @@ function renderVocTable() {
   const sum = document.getElementById("vocListSummary");
   if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}%", { u: st.undecided, r: st.rate });
   RecordPanel.decorate("voc");
+  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("vocTable", VocList.COLS.length, "title", "+ 새 VOC 요청 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
 }
 
 function addNewVoc() {
@@ -226,12 +235,75 @@ function addNewVoc() {
     requester: "요청부서",
     reqDate,
     targetDate: "",
-    status: "대기",
+    status: "진행전",
     action: ""
   });
-  if (!["ALL", "대기"].includes(StatusChips.get("voc"))) StatusChips._v.voc = "ALL";   // 새 행(대기)이 상태 버튼에 가려지지 않게
+  if (!["ALL", "진행전", "대기"].includes(StatusChips.get("voc"))) StatusChips._v.voc = "ALL";   // 새 행(대기)이 상태 버튼에 가려지지 않게
   renderVocTable();
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
 }
+
+// [v1.6.1 Phase 1] 요구사항(REQ) · VOC 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
+(function registerReqVocPaste() {
+  if (typeof GridPaste === "undefined") return;
+  const sysDef = () => (typeof getManagedSubsystems === "function" && getManagedSubsystems()[0]) || (typeof subsystemsMeta !== "undefined" && subsystemsMeta[0] ? subsystemsMeta[0].name : "");
+  GridPaste.register("reqMasterTable", {
+    cols: [
+      { key: "id", label: "ID", aliases: ["ID", "REQ ID"] },
+      { key: "origin", label: "구분", aliases: ["구분(초기/추가)"], type: "enum", options: ["초기", "추가"], defaultVal: "초기" },
+      { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
+      { key: "name", label: "요구사항 명칭", aliases: ["요구사항 명칭 / 명세", "요구사항명", "명칭", "내용", "제목"] },
+      { key: "type", label: "유형", type: "enum", options: ["기능", "비기능", "화면", "인터페이스", "연계", "보안", "관리"], defaultVal: "기능" },
+      { key: "priority", label: "우선순위", aliases: ["중요도"], type: "enum", options: ["긴급", "상", "중", "하"], defaultVal: "중" },
+      { key: "accept", label: "수용여부", aliases: ["수용 여부", "수용"], type: "enum", options: ["수용", "불가", "검토중"], defaultVal: "수용" },
+      { key: "status", label: "진행 상태", aliases: ["진행상태", "상태"], type: "enum", options: ["진행전", "진행", "완료", "보류", "삭제"], defaultVal: "진행전" },
+      { key: "_linked", label: "연계 Task", skip: true },
+      { key: "_avg", label: "평균 실적(%)", skip: true }
+    ],
+    getList: () => reqMasterData,
+    restoreList: snap => { reqMasterData = snap; },
+    nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("REQ", (item && item.system) || sysDef()) : ("REQ-" + String((reqMasterData || []).length + 1).padStart(2, "0"))),
+    newRow: () => {
+      const sys = sysDef();
+      const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("REQ", sys) : ("REQ-" + String((reqMasterData || []).length + 1).padStart(2, "0"));
+      const r = { id: next, origin: "초기", system: sys, name: "", type: "기능", priority: "중", accept: "수용", status: "진행전" };
+      reqMasterData.push(r);
+      return r;
+    },
+    onDone: () => { if (typeof renderReqMasterTable === "function") renderReqMasterTable(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
+  });
+  GridPaste.register("vocTable", {
+    cols: [
+      { key: "id", label: "ID", aliases: ["ID"] },
+      { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
+      { key: "priority", label: "우선순위", aliases: ["중요도"], type: "enum", options: ["긴급", "상", "중", "하"], defaultVal: "중" },
+      { key: "title", label: "요청제목", aliases: ["요청 제목 / 이슈 내용", "요청 제목", "제목", "내용", "이슈"] },
+      { key: "requester", label: "요청자" },
+      { key: "reqDate", label: "접수일", aliases: ["접수일"], type: "date" },
+      { key: "targetDate", label: "완료목표일", aliases: ["목표일"], type: "date" },
+      { key: "vocType", label: "판정", aliases: ["VOC판정", "유형"], type: "enum", options: ["결함", "개선 요청", "설명 종결", "이슈", "미판정"], defaultVal: "미판정" },
+      { key: "status", label: "진행 상태", aliases: ["처리상태", "상태"], type: "enum", options: ["진행전", "진행", "완료", "보류", "삭제", "요구 반영"], defaultVal: "진행전" },
+      { key: "action", label: "처리결과 및 조치계획", aliases: ["조치계획", "조치내용", "비고"] },
+      { key: "closedDate", label: "완료일", aliases: ["완료일"], type: "date" }
+    ],
+    getList: () => vocData,
+    restoreList: snap => { vocData = snap; },
+    nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("VOC", (item && item.system) || sysDef()) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"))),
+    newRow: () => {
+      const sys = sysDef();
+      const reqDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : new Date().toISOString().slice(0, 10);
+      const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("VOC", sys) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"));
+      const r = { id: next, system: sys, priority: "중", title: "", requester: "", reqDate, targetDate: "", vocType: "미판정", status: "진행전", action: "" };
+      vocData.push(r);
+      return r;
+    },
+    afterRow: item => {
+      if (item && !item.stageManual && typeof WBSEngine !== "undefined" && WBSEngine.vocStageFor) {
+        item.stage = WBSEngine.vocStageFor(item.system, item.reqDate) || item.stage || "";
+      }
+    },
+    onDone: () => { if (typeof renderVocTable === "function") renderVocTable(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
+  });
+})();

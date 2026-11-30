@@ -18,6 +18,8 @@ var DataRegistry = {
     deliverablesData:         { part: "system", scope: "subsystem", label: "산출물" },
     reqMasterData:            { part: "system", scope: "subsystem", label: "요구사항" },
     vocData:                  { part: "system", scope: "subsystem", label: "VOC" },
+    defectData:               { part: "system", scope: "subsystem", label: "테스트 결함" },
+    patchData:                { part: "system", scope: "subsystem", label: "패치 목록" },
     noticesData:              { part: "id",     scope: "shared",    label: "공지" },
     communicationsData:       { part: "id",     scope: "shared",    label: "게시판" },
     meetingsData:             { part: "id",     scope: "shared",    label: "회의" },
@@ -41,6 +43,8 @@ var DataRegistry = {
       case "deliverablesData": return deliverablesData;
       case "reqMasterData": return reqMasterData;
       case "vocData": return vocData;
+      case "defectData": return defectData;
+      case "patchData": return typeof patchData !== "undefined" && Array.isArray(patchData) ? patchData : [];
       case "noticesData": return typeof noticesData !== "undefined" ? noticesData : [];
       case "communicationsData": return typeof communicationsData !== "undefined" ? communicationsData : [];
       case "meetingsData": return typeof meetingsData !== "undefined" ? meetingsData : [];
@@ -81,6 +85,8 @@ var DataRegistry = {
       case "deliverablesData": if (Array.isArray(val)) deliverablesData = val; break;
       case "reqMasterData": if (Array.isArray(val)) reqMasterData = val; break;
       case "vocData": if (Array.isArray(val)) vocData = val; break;
+      case "defectData": if (Array.isArray(val)) defectData = val; break;
+      case "patchData": if (Array.isArray(val)) patchData = val; break;
       case "noticesData": if (Array.isArray(val)) noticesData = val; break;
       case "communicationsData": if (Array.isArray(val)) communicationsData = val; break;
       case "meetingsData": if (Array.isArray(val)) meetingsData = val; break;

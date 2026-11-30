@@ -1,21 +1,31 @@
 // =============================================================================
-// 사용자 매뉴얼을 화면 안 창에서 보기 (두 판 같음)
-//  manual.html 을 그대로 iframe 으로 띄움 — 내 PC 파일(file://)로 열어도 보이고, 매뉴얼을 고치면 바로 반영
+// 사용자 매뉴얼을 화면 안 창에서 보기 (폴더판 manual.html & Standalone 내장 매뉴얼 공용)
 // =============================================================================
 var ManualViewer = {
+  _blobUrl: null,
+  _manualUrl() {
+    if (typeof window.INLINE_MANUAL_HTML === "string" && window.INLINE_MANUAL_HTML.length > 0) {
+      if (!this._blobUrl) {
+        this._blobUrl = URL.createObjectURL(new Blob([window.INLINE_MANUAL_HTML], { type: "text/html;charset=utf-8" }));
+      }
+      return this._blobUrl;
+    }
+    return "manual.html";
+  },
   open() {
+    const url = this._manualUrl();
     let m = document.getElementById("manualViewerModal");
     if (!m) {
       m = document.createElement("div");
       m.id = "manualViewerModal";
       m.className = "modal-overlay";
       m.innerHTML = `<div class="manual-viewer-box">
-        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼</b>
+        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼 (v1.0.0)</b>
           <span class="u-flex u-gap-6">
-            <a class="btn btn-sm" data-btn="neutral" href="manual.html" target="_blank" rel="noopener">↗ 새 창</a>
+            <a class="btn btn-sm" data-btn="neutral" href="${url}" target="_blank" rel="noopener">↗ 새 창</a>
             <button type="button" class="btn btn-sm" data-btn="cancel" data-click="ManualViewer.close">닫기</button>
           </span></div>
-        <iframe class="manual-viewer-frame" src="manual.html" title="사용자 매뉴얼"></iframe>
+        <iframe class="manual-viewer-frame" src="${url}" title="사용자 매뉴얼"></iframe>
       </div>`;
       m.addEventListener("click", e => { if (e.target === m) this.close(); });
       document.body.appendChild(m);

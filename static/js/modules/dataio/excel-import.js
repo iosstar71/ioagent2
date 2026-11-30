@@ -50,13 +50,14 @@ Object.assign(ExcelSync, {
     if (joined.includes("3. 산출물 관리 데이터") || joined.includes("Deliverables")) return "deliverables";
     if (joined.includes("4. 요구사항 관리 데이터") || joined.includes("Requirements REQ")) return "req";
     if (joined.includes("5. 추가 VOC 및 이슈") || joined.includes("VOC List")) return "voc";
+    if (joined.includes("6. 테스트 결함 관리 데이터") || joined.includes("Test Defects")) return "defects";
     return null;
   },
 
 
   _matchHeaderToSchema(cells, targetTabKey = null) {
     const normCells = cells.map((c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim());
-    const candidates = targetTabKey ? [targetTabKey] : ["wbs", "subsystems", "deliverables", "req", "voc"];
+    const candidates = targetTabKey ? [targetTabKey] : ["wbs", "subsystems", "deliverables", "req", "voc", "defects"];
 
     let bestTab = null;
     let bestMap = null;
@@ -64,6 +65,7 @@ Object.assign(ExcelSync, {
 
     candidates.forEach((tabKey) => {
       const aliases = this.HEADER_ALIASES[tabKey];
+      if (!aliases) return;
       const colMap = {};
       let matchCount = 0;
 
@@ -282,6 +284,49 @@ Object.assign(ExcelSync, {
       };
       Migrate.data({ vocData: [voc] });   // 예전 구분 · 상태 값 → 판정
       return voc;
+    }
+
+    if (tabKey === "defects") {
+      const id = String(raw.id || "").trim();
+      const title = String(raw.title || "").trim();
+      if (!id && !title) return null;
+      const rawJ = String(raw.defectJudge || raw.severity || "미판정").replace(/\s+/g, "").trim();
+      const defectJudge = ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"].includes(rawJ) ? rawJ
+        : (/설명종렬|설명종결/.test(rawJ) ? "설명종결"
+        : (/개선/.test(rawJ) ? "개선요청"
+        : (/이슈/.test(rawJ) ? "이슈"
+        : (/심각|치명|긴급|crit/i.test(rawJ) ? "결함(심각)"
+        : (/일반|결함|maj|min|높음|보통|중/i.test(rawJ) ? "결함(일반)" : "미판정")))));
+      const rawSt = String(raw.defectStatus || "대기").trim();
+      const defectStatus = ["대기", "진행", "완료", "보류", "삭제"].includes(rawSt) ? rawSt
+        : (/완료|종결|closed|done/i.test(rawSt) ? "완료" : (/보류|hold/i.test(rawSt) ? "보류" : (/삭제|del/i.test(rawSt) ? "삭제" : (/진행|수정|재테스트|검증/i.test(rawSt) ? "진행" : "대기"))));
+      const status = defectStatus;
+      const testStage = String(raw.testStage || "통합테스트").trim() || "통합테스트";
+      const regDate = this.normalizeDate(raw.regDate);
+      const dueDate = this.normalizeDate(raw.dueDate);
+      const reproSteps = String(raw.reproSteps || "").trim();
+      return {
+        id: id || `DEF-${String(index + 1).padStart(3, "0")}`,
+        system: String(raw.system || "공통").trim() || "공통",
+        category: "버그",
+        isDefect: true,
+        vocType: defectJudge,
+        defectJudge,
+        stage: testStage,
+        testStage,
+        defectStatus,
+        status,
+        title: title || id,
+        requester: String(raw.requester || "").trim(),
+        owner: String(raw.owner || "").trim(),
+        regDate,
+        reqDate: regDate,
+        dueDate,
+        targetDate: dueDate,
+        reproSteps,
+        desc: reproSteps,
+        closedDate: this.normalizeDate(raw.closedDate)
+      };
     }
 
     return null;

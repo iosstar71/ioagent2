@@ -4,10 +4,9 @@
 // -------------------------------------------------------------
 let subsystemsMeta = [];
 
-// 프로젝트 및 시스템 접근 인력 관리 (기본 관리자: admin · admin2 / 초기 암호: 1234)
+// 프로젝트 및 시스템 접근 인력 관리 (기본 관리자: admin / 초기 암호: 1234)
 let projectUsers = [
-  { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" },
-  { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
+  { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
 ];
 
 // [요건 2 & 7 신규] 단계별 표준산출물관리 마스터 (1차 / 2차 복수 체크 가능)
@@ -184,7 +183,7 @@ function updateAllSubsystemFilterDropdowns() {
   const domains = getProjectDomains();
   const domainFilterIds = [
     "dashDomainFilter", "scurveDomainFilter", "matrixDomainFilter", "ganttDomainFilter",
-    "wbsDomainFilter", "reqDomainFilter", "vocDomainFilter", "delivDomainFilter",
+    "wbsDomainFilter", "reqDomainFilter", "vocDomainFilter", "defectDomainFilter", "delivDomainFilter",
     "mergeTargetDomainSelect", "workDataDomainSelect", "excelExportDomainSelect", "excelImportDomainSelect"
   ];
   domainFilterIds.forEach(dId => {
@@ -203,6 +202,7 @@ function updateAllSubsystemFilterDropdowns() {
     { id: "wbsSubsystemFilter", allLabel: "전체 서브시스템 보기" },
     { id: "reqSubsystemFilter", allLabel: "전체 서브시스템 보기" },
     { id: "vocSubsystemFilter", allLabel: "전체 서브시스템 보기" },
+    { id: "defectSubsystemFilter", allLabel: "전체 서브시스템 보기" },
     { id: "delivSubsystemFilter", allLabel: "전체 서브시스템" },
     { id: "bulkDelivTargetSystem", allLabel: "전체 서브시스템 일괄 생성" },
     { id: "collabExportSubsystemSelect", allLabel: "전체 서브시스템 통합 JSON 내보내기" }
@@ -289,6 +289,7 @@ function renderSubsystemsMetaTable() {
 
   subsystemsMeta.forEach((sub, idx) => {
     const tr = document.createElement("tr");
+    tr.setAttribute("data-rec-idx", String(idx));
     const rootTask = wbsData.find(d => d.system === sub.name && d.level === 1);
     const linkedTasks = wbsData.filter(d => d.system === sub.name && d.isLeaf);
     const taskCount = linkedTasks.length;
@@ -331,6 +332,7 @@ function renderSubsystemsMetaTable() {
     `;
     tbody.appendChild(tr);
   });
+  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
 }
 
 function addNewSubsystemMeta() {
@@ -505,3 +507,40 @@ function resetStandardDeliverablesMeta() {
     showToast("표준산출물 관리 목록이 초기 기본값으로 복원되었습니다.");
   });
 }
+
+// [v1.6.10 Phase 3] 서브시스템 설정(subsystemsMetaTable) 엑셀 영역 복사/붙여넣기 연동
+(function registerSubsystemsPaste() {
+  if (typeof GridPaste === "undefined") return;
+  GridPaste.register("subsystemsMetaTable", {
+    cols: [
+      { key: "domain", label: "도메인", aliases: ["분야", "도메인상위그룹"] },
+      { key: "code", label: "코드", aliases: ["서브시스템코드", "접두코드"] },
+      { key: "name", label: "서브시스템명", aliases: ["서브시스템", "시스템명"] },
+      { key: "type", label: "유형", aliases: ["프로젝트유형"], type: "enum", options: ["SDLC", "REQ"], defaultVal: "SDLC" },
+      { key: "sdlcCode", label: "SDLC코드", aliases: ["sdlc타입", "sdlc타입코드"] },
+      { key: "weight", label: "가중치", aliases: ["가중치%"], type: "num" },
+      { key: "pm", label: "담당자", aliases: ["담당pm", "pm"] },
+      { key: "desc", label: "과업개요", aliases: ["개요", "설명", "task개요"] }
+    ],
+    getList: () => subsystemsMeta,
+    restoreList: snap => { subsystemsMeta.length = 0; snap.forEach(x => subsystemsMeta.push(x)); },
+    newRow: () => {
+      const domains = typeof getProjectDomains === "function" ? getProjectDomains() : ["공통"];
+      const sdlcList = typeof WBSEngine !== "undefined" && WBSEngine.getActiveSdlcList ? WBSEngine.getActiveSdlcList() : [];
+      const n = subsystemsMeta.length + 1;
+      const r = {
+        domain: domains[0] || "공통",
+        code: `SYS_${String(n).padStart(2, "0")}`,
+        name: "",
+        type: "SDLC",
+        sdlcCode: sdlcList[0] ? sdlcList[0].code : "SDLC_A",
+        weight: 10,
+        pm: "",
+        desc: ""
+      };
+      subsystemsMeta.push(r);
+      return r;
+    },
+    onDone: () => { renderSubsystemsMetaTable(); if (typeof rebuildAll === "function") rebuildAll(); }
+  });
+})();

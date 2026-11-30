@@ -8,7 +8,7 @@
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
           <span class="sub-title">⚙️ Admin</span><span class="neo-ph-desc">프로젝트 목록 · 전체 멤버 · SDLC 유형 · 보안 · 데이터 관리 등 프로그램 전체 설정입니다.</span>
-          <span class="status-badge-chip chip-delayed" style="background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;">👑 관리자(SYS_ADMIN) 전용 메뉴</span>
+          <span class="status-badge-chip chip-delayed" style="background:var(--tint-info); color:var(--tint-info-text); border-color:var(--border-color);">👑 관리자(SYS_ADMIN) 전용 메뉴</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
         </div>
       </div>
@@ -59,7 +59,9 @@
             </table>
           </div>
         </div>
+<!--#sa-->
       </div>
+<!--#/sa-->
 
       <div class="master-subpane active" data-group="config" data-subpane="project">
         <div class="card sys-title-card">
@@ -79,7 +81,7 @@
 
       <div class="master-subpane" data-group="config" data-subpane="screen">
         <div class="u-flex u-col u-gap-16">
-        <div class="card" style="border-left:4px solid #475569;">
+        <div class="card" style="border-left:4px solid var(--primary);">
           <div class="card-title"><span>🎛️ 버튼 · 바로가기 스타일 표준</span></div>
           <div class="btn-legend">
             <button class="btn btn-sm" data-btn="save" type="button">💾 저장 · 완료 · 적용</button>
@@ -96,28 +98,8 @@
             <button class="btn btn-sm" data-btn="json-up" type="button">📤 JSON 업로드</button>
           </div>
         </div>
+        <!-- [역할별 첫 화면 카드 제거 — SimpleL은 공정·WBS 진척 기본 진입] -->
         <div class="card" style=" border-left: 4px solid var(--primary);">
-          <div class="card-title">
-            <div>
-              <span>🚪 역할별 첫 화면 (로그인 후 처음 여는 화면)</span>
-            </div>
-            
-          </div>
-          <div class="u-grid u-gap-14" style="grid-template-columns:repeat(3, 1fr); padding:4px 0;">
-            <div class="home-role-box">
-              <label>👑 관리자 (SYS_ADMIN)</label>
-              <select id="cfgRoleHomeSysAdmin" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["SYS_ADMIN", "$value"]' class="home-role-select"><option value="EXECUTIVE" selected>🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO">🙋 My Work</option></select>
-            </div>
-            <div class="home-role-box">
-              <label>👔 프로젝트 관리자 · PL (PM · LEAD)</label>
-              <select id="cfgRoleHomePM" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["PM", "$value"]' class="home-role-select"><option value="EXECUTIVE" selected>🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO">🙋 My Work</option></select>
-            </div>
-            <div class="home-role-box">
-              <label>👷 멤버 (MEMBER)</label>
-              <select id="cfgRoleHomeMember" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["MEMBER", "$value"]' class="home-role-select"><option value="EXECUTIVE">🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO" selected>🙋 My Work</option></select>
-            </div>
-          </div>
-        </div><div class="card" style=" border-left: 4px solid var(--primary);">
           <div class="card-title">
             <div>
               <span>🎨 메뉴 위치 · 화면 밀도 · 테마</span>
@@ -200,22 +182,22 @@
 
       <div class="master-subpane" data-group="config" data-subpane="report">
         <div class="u-flex u-col u-gap-16">
-        <div class="card" style=" border-left: 4px solid #10b981;">
+        <div class="card" style=" border-left: 4px solid var(--success);">
           <div class="card-title u-flex u-jc-between u-ai-center">
             <div>
-              <span>📊 엑셀(XLSX) · 워드 공통 보고서 스타일 및 폰트 설정</span>
+              <span>📊 엑셀 · 워드 공통 보고서 스타일 및 폰트 설정</span>
             </div>
           </div>
-          <div class="u-r-6 u-p-14" style="background:#f8fafc; border:1px solid #e2e8f0;">
+          <div class="u-r-6 u-p-14" style="background:var(--bg-main); border:1px solid var(--border-color);">
             <div class="u-grid u-gap-14" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">🎨 엑셀 · 워드 양식 색상:</label>
-                                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedTheme" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportTheme", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedTheme" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportTheme", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                 </select>
               </div>
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">🔤 공통 본문 서체(Font):</label>
-                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFont" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFont", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFont" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFont", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                   <option value="맑은 고딕">맑은 고딕 (Malgun Gothic) [표준 권장]</option>
                   <option value="나눔고딕">나눔고딕 (NanumGothic)</option>
                   <option value="본고딕">본고딕 (Noto Sans KR)</option>
@@ -224,7 +206,7 @@
               </div>
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">📏 기본 폰트 크기:</label>
-                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFontSize" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFontSize", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFontSize" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFontSize", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                   <option value="9">9pt (컴팩트 고밀도 보고서)</option>
                   <option value="10" selected>10pt (표준 비즈니스 권장)</option>
                   <option value="11">11pt (가독성 강화형)</option>
@@ -237,23 +219,27 @@
                 <div class="u-c-muted u-mt-4" id="cfgFileNameSample" style="font-size:calc(10.5px * var(--fs-scale, 1));"></div>
               </div>
             </div>
-            <div class="u-mt-12 u-fs-115 u-r-4" style="color:#475569; background:#ffffff; padding:10px 14px; border:1px dashed #cbd5e1; line-height:1.6;">
-              💡 <b>스타일 통합 안내 (ver1.0.4):</b> 엑셀과 Word 문서의 스타일 선택이 완전히 하나로 일원화되었습니다. 선택하신 테마(배경·테두리·글자색) 및 폰트 크기·서체가 <b>주간보고서 워드, 회의록 워드, WBS 공정표 엑셀의 첫 번째 테이블부터 마지막 테이블까지 100% 완전하게 동일 적용</b>됩니다.
+            <div class="u-mt-12 u-fs-115 u-r-4" style="color:var(--text-sub); background:var(--bg-card); padding:10px 14px; border:1px dashed var(--border-color); line-height:1.6;">
+              💡 <b>스타일 통합 안내:</b> 엑셀과 워드 문서의 스타일 선택이 완전히 하나로 일원화되었습니다. 선택하신 테마(배경·테두리·글자색) 및 폰트 크기·서체가 <b>주간보고 워드, 회의록 워드, WBS 공정표 엑셀의 첫 번째 테이블부터 마지막 테이블까지 100% 완전하게 동일 적용</b>됩니다.
             </div>
           </div>
         </div>
         <!-- 종합보고서(PPT): 내용 구성과 디자인을 따로 고름 (ExecDeck.PRESETS · SECTIONS · DESIGNS 에서 그려짐) -->
         <div class="card deck-set-card" id="deckSetCard">
-          <div class="card-title"><span>📽 종합보고서 (PPT) 구성 · 디자인</span>
+          <div class="card-title"><span>📽 주간보고 (파워포인트) 구성 · 디자인</span>
             <button class="btn btn-sm" data-btn="nav" data-click="DeckSettings.preview" title="기준일 주차의 종합보고서를 새 창에서 미리 봅니다">🔍 미리보기</button></div>
+
           <div class="deck-set-sec">
-            <div class="deck-set-label">① 내용 구성 <span class="lk-hint">묶음을 고르거나, 아래에서 장표를 하나씩 켜고 끕니다 (표지는 항상 들어감)</span></div>
-            <div id="deckPresetBox" class="deck-presets"></div>
-            <div id="deckSectionBox" class="deck-sections"></div>
-          </div>
-          <div class="deck-set-sec">
-            <div class="deck-set-label">② 디자인 <span class="lk-hint">표지 · 제목 줄 · 여백 · 색을 한 세트로</span></div>
+            <div class="deck-set-label">① 보고서 테마 (4종 · 커스텀 양식) <span class="lk-hint">기본 4종 테마 또는 커스텀 양식을 선택하세요</span></div>
             <div id="deckDesignBox" class="deck-designs"></div>
+          </div>
+          <div class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);">
+            <div class="deck-set-label">② 🗺️ 로드맵 표시 방식 <span class="lk-hint">마스터 로드맵 및 서브시스템 미니 로드맵 공통 적용</span></div>
+            <div id="deckRoadmapStyleBox" class="deck-presets"></div>
+          </div>
+          <div id="deckCustomSection" class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);display:none;">
+            <div class="deck-set-label">📽 커스텀 파워포인트 양식 설정 <span class="lk-hint">커스텀 양식을 선택하고 파워포인트 파일을 올리면 올린 양식에 자료를 채워 출력합니다</span></div>
+            <div id="deckTemplateBox"></div>
           </div>
         </div>
         <!-- 회의록 엑셀 양식: 회사 양식에 {{자리표시}} (MeetingTemplate) -->
@@ -479,7 +465,7 @@
 </template>
         </div>
 
-        <div class="card" style="border-left:4px solid #dc2626;">
+        <div class="card" style="border-left:4px solid var(--danger);">
           <div class="card-title"><span>🧹 프로젝트 초기화</span><span class="bk-who">관리자 전용 · 대상 이름을 입력해 확인 · 바꾸기 전에 스냅샷을 남깁니다</span></div>
           <div class="da-target">
             <label class="u-bold u-fs-sm">대상 프로젝트:</label>
@@ -493,19 +479,15 @@
           </div>
         </div>
 
-<!--#sa-->
       </div>
-<!--#/sa-->
 <template data-edition="workgroup">
         <div class="card" style="border-left:4px solid #64748b;">
           <div class="card-title"><span>🗑 첨부파일 휴지통</span></div>
           <div id="daTrash" class="proj-box-btns"></div>
         </div>
 </template>
-      </div>
 
-      <div class="master-subpane" data-group="config" data-subpane="backup">
-      </div>
+<template data-edition="workgroup">
       <div class="master-subpane" data-group="config" data-subpane="channel">
         <div class="u-flex u-col u-gap-16">
         <div class="card" style="border: 1.5px solid var(--primary);">
@@ -554,7 +536,6 @@
                   테스트 작성 데이터나 완료된 이전 프로젝트 대화내역을 초기화할 수 있습니다. 삭제된 데이터는 영구 삭제되므로 신중하게 실행하세요.
                 </p>
                 <div class="u-flex u-col u-gap-10">
-<template data-edition="workgroup">
                   <div class="u-flex u-jc-between u-ai-center u-r-6 u-bd" style="background: #ffffff; padding: 10px 14px;">
                     <div>
                       <strong style="font-size: calc(12.5px * var(--fs-scale, 1)); color: #dc2626;">⚡ 채팅 대화내역 전체 삭제</strong>
@@ -564,7 +545,6 @@
                       채팅 비우기
                     </button>
                   </div>
-</template>
                   <div class="u-flex u-jc-between u-ai-center u-r-6 u-bd" style="background: #ffffff; padding: 10px 14px;">
                     <div>
                       <strong style="font-size: calc(12.5px * var(--fs-scale, 1)); color: #d97706;">💬 업무 게시판(게시글) 전체 초기화</strong>
@@ -590,7 +570,9 @@
         </div>
         </div>
       </div>
-
+</template>
+      <div class="master-subpane" data-group="config" data-subpane="backup">
+      </div>
+      <!-- [Admin channel/notice reset subpane removed] -->
     </div>
-
   </div>

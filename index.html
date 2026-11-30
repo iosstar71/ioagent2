@@ -3,144 +3,154 @@
 <head>
   <meta charset="UTF-8">
 <!--#sa-->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; frame-src 'self' blob:">
 <!--#/sa-->
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!--#sa-->
-  <title id="pageBrowserTitle">PM Hub · IOSTAR-PM Standalone</title>
+  <title id="pageBrowserTitle">IOSTAR-PM SimpleL</title>
 <!--#/sa-->
 <template data-edition="workgroup">
-  <title id="pageBrowserTitle">PM Hub · IOSTAR-PM Workgroup</title>
+  <title id="pageBrowserTitle">IOSTAR-PM Workgroup</title>
 </template>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <link rel="stylesheet" href="static/css/style.css">
+  <link rel="stylesheet" href="static/css/components.css">
+  <link rel="stylesheet" href="static/css/themes.css">
+  <link rel="stylesheet" href="static/css/grid-editor.css">
+  <link rel="stylesheet" href="static/css/simple-theme.css">
+  <link rel="stylesheet" href="static/css/login.css">
 <template data-edition="workgroup">
   <link rel="stylesheet" href="static/css/workgroup.css">
 </template>
-  
-  
 </head>
 <body class="ui-neo" data-theme="urban-slate" data-layout="top-nav" data-density="standard">
-  <!-- 멤버 선택 / 신규 멤버 등록 / 권한 메뉴 인증 오버레이 -->
+  <!-- 멤버 선택 / 시스템 대문 / 권한 인증 오버레이 (안 2 · 미니멀 중앙 카드형) -->
   <div id="securityLockOverlay" class="security-lock-overlay" style="display: none;">
-    <div class="security-lock-modal login-2col">
-      <div class="login-side">
-<!--#sa-->
-      <div class="login-brand"><img class="brand-logo-lg" src="data:image/png;base64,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" width="56" height="56" alt="IOSTAR-PM"><div class="login-brand-name">PM Hub <span>IOSTAR-PM · Standalone</span></div><div class="login-brand-full">In-situ Operations &amp; Smart Tasks for Accurate Resources — Project Manager</div></div>
-      <h2 class="u-mb-6 u-c-main" id="lockModalTitle" style="font-size: var(--fs-xl, 18px);">멤버 선택</h2>
-<!--#/sa-->
-<template data-edition="workgroup">
-      <div class="login-brand"><img class="brand-logo-lg" src="data:image/png;base64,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" width="56" height="56" alt="IOSTAR-PM"><div class="login-brand-name">PM Hub <span>IOSTAR-PM · Workgroup</span></div><div class="login-brand-full">In-situ Operations &amp; Smart Tasks for Accurate Resources — Project Manager</div></div>
-      <h2 class="u-mb-6 u-c-main" id="lockModalTitle" style="font-size: var(--fs-xl, 18px);">시스템 멤버 선택</h2>
-</template>
-      <p class="u-fs-sm u-c-sub u-mb-14" id="lockModalDesc"></p>
-      <div class="u-fs-xs u-mb-10 u-r-6" id="lockServerInfo" style="display:none; padding:5px 8px; background:rgba(59,130,246,0.08);"></div>
-
-      <div class="login-side-foot">
-      <div class="login-legal-links">
-<template data-edition="workgroup">
-        <a href="#" data-click="LegalNotice.open" data-click-args='["license"]'>사용권 계약</a> ·
-        <a href="#" data-click="LegalNotice.open" data-click-args='["privacy"]'>개인정보 처리 안내</a> ·
-</template>
-        <a href="#" data-click="LegalNotice.open" data-click-args='["notices"]'>오픈소스 고지</a>
-      </div>
-      <div class="login-credit"></div>
-      </div>
-      </div>
-      <div class="login-main">
-      <!-- 멤버 선택 폼 -->
-      <div class="u-tl" id="loginFormPane">
-<!--#sa-->
-        <div id="loginProjectRow">
-          <label class="login-label" for="inputLoginProject">① 작업할 프로젝트:</label>
-          <select id="inputLoginProject" class="login-input" data-change="WorkerPick.load"></select>
-<!--#/sa-->
-<template data-edition="workgroup">
-        <div class="login-row2">
-          <div id="loginProjectRow">
-            <label class="login-label" for="inputLoginProject">프로젝트:</label>
-            <select id="inputLoginProject" class="login-input"></select>
-          </div>
+    <div class="security-lock-modal login-card">
+      <div class="login-card-head">
+        <div class="login-card-brand">
+          <img class="brand-logo-lg" src="data:image/png;base64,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" width="38" height="38" alt="IOSTAR-PM">
           <div>
-            <label class="login-label" for="inputLoginLang">언어 / Language:</label>
-            <select id="inputLoginLang" class="login-input" data-change="I18N.preview" data-change-args='["$value"]'>
-              <option value="ko">한국어 (Korean)</option>
-              <option value="en">English</option>
-            </select>
+<!--#sa-->
+            <div class="login-card-brand-name">IOSTAR-PM SimpleL</div>
+            <div class="login-card-brand-sub" id="loginBrandSub">로컬 프로젝트 통합 관리</div>
+<!--#/sa-->
+<template data-edition="workgroup">
+            <div class="login-card-brand-name">IOSTAR-PM Workgroup</div>
+            <div class="login-card-brand-sub" id="loginBrandSub">팀 프로젝트 통합 관리</div>
+</template>
           </div>
-</template>
         </div>
+        <!-- 언어 선택: Workgroup 에서만 보임 -->
 <!--#sa-->
-        <div class="login-hint" id="loginProjectHint">관리자는 프로젝트를 고르지 않아도 됩니다.</div>
-        <label class="login-label" for="inputLoginLang">언어 / Language:</label>
-        <select id="inputLoginLang" class="login-input" data-change="I18N.preview" data-change-args='["$value"]'>
-          <option value="ko">한국어 (Korean)</option>
-          <option value="en">English</option>
-        </select>
-        <label class="login-label" for="inputSecurityEmpNo">② 멤버 (목록에서 고르거나 멤버 ID 입력):</label>
-        <input type="text" id="inputSecurityEmpNo" value="" list="workerPickList" placeholder="멤버 선택 (처음: admin)" autocomplete="off" class="login-input"
+        <div class="login-lang-slot" hidden>
 <!--#/sa-->
 <template data-edition="workgroup">
-        <div class="login-hint" id="loginProjectHint">관리자는 프로젝트를 선택하지 않아도 멤버 선택할 수 있습니다.</div>
-        <label class="login-label">멤버 ID (멤버 ID):</label>
-        <input type="text" id="inputSecurityEmpNo" value="" placeholder="멤버 ID 입력 (기본 관리자: admin)" autocomplete="off" class="login-input"
+        <div class="login-lang-slot">
 </template>
-               data-keydown="UiH.loginEmpKeys" data-keydown-args='["$event"]'>
+          <span>🌐</span>
+          <select id="inputLoginLang" aria-label="언어 선택" data-change="I18N.preview" data-change-args='["$value"]'>
+            <option value="ko">한국어</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="login-card-title-row">
+        <h2 id="lockModalTitle">작업 시작</h2>
+        <p id="lockModalDesc"></p>
+        <div id="lockServerInfo" style="display:none;"></div>
+      </div>
+
+      <!-- 멤버 선택 폼 -->
+      <div id="loginFormPane">
+        <div id="loginProjectRow" class="login-field">
+          <label class="login-label" for="inputLoginProject">프로젝트</label>
+          <select id="inputLoginProject" class="login-input" data-change="WorkerPick.load"></select>
+        </div>
+
+        <div class="login-field">
+          <label class="login-label" for="inputSecurityEmpNo">역할 · 멤버</label>
 <!--#sa-->
-        <datalist id="workerPickList"></datalist>
-        <div class="login-hint">이 화면은 프로젝트 관리 안에서 쓰는 멤버를 고르는 곳입니다. 전사 시스템 로그인(SSO) 계정과는 별개입니다.</div>
-        <label class="login-label" id="loginPwdLabel">③ 멤버 암호:</label>
-        <input type="password" id="inputSecurityPassword" placeholder="멤버 암호 (처음: 1234)" autocomplete="off" class="login-input"
+          <div class="login-role-member">
+            <div class="login-role-pills" role="group" aria-label="역할 구분">
+              <button type="button" class="login-role-pill active" data-login-role="PM" data-click="WorkerPick.setRoleFilter" data-click-args='["PM"]'>PM</button>
+              <button type="button" class="login-role-pill" data-login-role="PL" data-click="WorkerPick.setRoleFilter" data-click-args='["PL"]'>PL</button>
+            </div>
+            <input type="text" id="inputSecurityEmpNo" value="" list="workerPickList" placeholder="멤버 선택 (처음: admin)" autocomplete="off" class="login-input"
+                   data-keydown="UiH.loginEmpKeys" data-keydown-args='["$event"]'>
+          </div>
+          <datalist id="workerPickList"></datalist>
 <!--#/sa-->
 <template data-edition="workgroup">
-        <label class="login-label">암호:</label>
-        <input type="password" id="inputSecurityPassword" placeholder="암호 입력 (초기: 1234)" autocomplete="off" class="login-input"
+          <input type="text" id="inputSecurityEmpNo" value="" placeholder="멤버 ID 입력 (기본 관리자: admin)" autocomplete="off" class="login-input"
+                 data-keydown="UiH.loginEmpKeys" data-keydown-args='["$event"]'>
 </template>
-               data-keydown="UiH.loginKeys" data-keydown-args='["$event"]'>
-        <div class="u-fs-xs u-mt-2" id="lockErrorMessage" style="color: #ef4444; display: none;"></div>
-        <div class="u-flex u-gap-8 u-mt-14">
-          <button id="btnLockCancel" class="btn btn-secondary u-flex1 u-p-10 u-fs-base u-jc-center" data-click="AuthManager.cancelUnlock">취소</button>
-          <button id="btnLockSubmit" class="btn btn-primary u-p-10 u-fs-base u-jc-center" style="flex: 1.4;" data-click="AuthManager.unlock">▶ 작업 시작</button>
         </div>
-        <div class="u-tc u-mt-12 u-fs-sm" id="registerLinkRow">
+
+        <div class="login-field">
+          <label class="login-label" id="loginPwdLabel" for="inputSecurityPassword">암호</label>
+          <input type="password" id="inputSecurityPassword" placeholder="멤버 암호 (처음: 1234)" autocomplete="off" class="login-input"
+                 data-keydown="UiH.loginKeys" data-keydown-args='["$event"]'>
+        </div>
+
+        <div class="u-fs-xs u-mt-2" id="lockErrorMessage" style="color:var(--danger); display: none;"></div>
+
+        <div class="login-actions">
+          <button id="btnLockCancel" class="btn btn-secondary u-flex1" data-click="AuthManager.cancelUnlock">취소</button>
+          <button id="btnLockSubmit" class="btn btn-primary" style="flex: 1.5;" data-click="AuthManager.unlock">작업 시작 →</button>
+        </div>
+
 <!--#sa-->
-          <span class="u-c-muted">멤버 등록은 관리자 · PM 이 합니다.</span>
+        <div id="registerLinkRow">
+          <span>멤버 등록은 관리자 · PM 이 합니다.</span>
         </div>
+
         <div class="local-start">
           <input type="file" id="localStartInput" style="display:none;" accept=".json,.xlsx" data-change="WorkerPick.startFromPackage" data-change-args='["$event"]'>
-          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["localStartInput"]'>📥 PM 이 보낸 마스터 파일 업로드 (최신 자료 받기)</button>
+          <div class="login-util-row">
+            <button type="button" class="login-util-btn" data-click="UiH.clickEl" data-click-args='["localStartInput"]'>📥 프로젝트 파일 불러오기</button>
+            <a class="login-util-btn" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
+          </div>
           <div id="localPkgChoice" class="pkg-choice" style="display:none;"></div>
-          <div class="login-hint">처음 쓰는 PC · 목록에 내 이름이 없을 때 · PM 이 새 마스터 파일을 보냈을 때 올리세요. 이 PC 에 자료가 있으면 최신으로 맞출지, 그대로 쓸지 고릅니다.</div>
-          <a class="u-bold u-c-warning" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
+        </div>
 <!--#/sa-->
 <template data-edition="workgroup">
+        <div class="u-tc u-mt-12 u-fs-sm" id="registerLinkRow">
           <span class="u-c-muted">계정이 없으신가요?</span>
           <a class="u-bold u-c-primary" href="#" data-click="AuthManager.showRegister" data-click-args='[true]'>👤 신규 멤버 등록</a>
           <span class="u-c-muted" style="margin:0 6px;">|</span>
           <a class="u-bold u-c-warning" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
           <span class="u-c-muted" style="margin:0 6px;">|</span>
           <a class="u-bold" href="#" id="lnkSelfReset" data-click="AuthManager.selfResetPassword" style="color:#b91c1c;" title="입력한 멤버 ID의 암호를 1234로 초기화 — 사내망에서만 쓰는 임시 기능입니다">🔄 암호 초기화 <small>(사내망용 임시 기능)</small></a>
-</template>
         </div>
+</template>
       </div>
 
       <!-- 멤버 선택 화면 암호 변경 폼 -->
-      <div class="u-tl" id="pwdChangeFormPane" style="display:none;">
-        <label class="login-label">멤버 ID (멤버 선택 ID) *:</label>
-        <input type="text" id="pcEmpNo" class="login-input" autocomplete="off">
-        <label class="login-label">현재 암호 *:</label>
-        <input type="password" id="pcOldPwd" class="login-input" autocomplete="current-password">
-        <label class="login-label">새 암호 * (8자 이상, 영문+숫자):</label>
-        <input type="password" id="pcNewPwd" class="login-input" autocomplete="new-password">
-        <label class="login-label">새 암호 확인 *:</label>
-        <input type="password" id="pcNewPwd2" class="login-input" autocomplete="new-password" data-keydown="AuthManager.changePasswordFromLogin" data-keydown-key="Enter">
-        <div class="u-fs-xs" id="pcErrorMessage" style="color: #ef4444; display: none;"></div>
-        <div class="u-flex u-gap-8 u-mt-12">
-          <button class="btn u-flex1 u-p-10 u-jc-center" data-btn="cancel" data-click="AuthManager.showPwdChange" data-click-args='[false]'>← 멤버 선택으로</button>
-          <button class="btn u-p-10 u-jc-center" data-btn="save" style="flex: 1.4;" data-click="AuthManager.changePasswordFromLogin">🔑 암호 변경</button>
+      <div id="pwdChangeFormPane" style="display:none;">
+        <div class="login-field">
+          <label class="login-label" for="pcEmpNo">멤버 ID *</label>
+          <input type="text" id="pcEmpNo" class="login-input" autocomplete="off">
+        </div>
+        <div class="login-field">
+          <label class="login-label" for="pcOldPwd">현재 암호 *</label>
+          <input type="password" id="pcOldPwd" class="login-input" autocomplete="current-password">
+        </div>
+        <div class="login-field">
+          <label class="login-label" for="pcNewPwd">새 암호 * (8자 이상, 영문+숫자)</label>
+          <input type="password" id="pcNewPwd" class="login-input" autocomplete="new-password">
+        </div>
+        <div class="login-field">
+          <label class="login-label" for="pcNewPwd2">새 암호 확인 *</label>
+          <input type="password" id="pcNewPwd2" class="login-input" autocomplete="new-password" data-keydown="AuthManager.changePasswordFromLogin" data-keydown-key="Enter">
+        </div>
+        <div class="u-fs-xs" id="pcErrorMessage" style="color:var(--danger); display: none;"></div>
+        <div class="login-actions">
+          <button class="btn u-flex1" data-btn="cancel" data-click="AuthManager.showPwdChange" data-click-args='[false]'>← 돌아가기</button>
+          <button class="btn" data-btn="save" style="flex: 1.5;" data-click="AuthManager.changePasswordFromLogin">🔑 암호 변경</button>
         </div>
       </div>
-
 <template data-edition="workgroup">
       <!-- 신규 멤버 등록 폼 (등록 시 기본 권한: 멤버) -->
       <div class="u-tl" id="registerFormPane" style="display:none;">
@@ -175,26 +185,43 @@
         </div>
       </div>
 </template>
+    </div>
+
+    <div class="login-card-foot">
+      <span id="loginFootName">IOSTAR-PM</span>
+      <span>·</span>
+      <div class="login-legal-links">
+<template data-edition="workgroup">
+        <a href="#" data-click="LegalNotice.open" data-click-args='["license"]'>사용권 계약</a> ·
+        <a href="#" data-click="LegalNotice.open" data-click-args='["privacy"]'>개인정보 처리 안내</a> ·
+</template>
+        <a href="#" data-click="LegalNotice.open" data-click-args='["notices"]'>오픈소스 고지</a>
       </div>
+      <div class="login-credit"></div>
     </div>
   </div>
-
-  <!-- [요건 1] 상단 헤더: 상태 표시 영역(Status Zone)과 동작 버튼 영역(Action Zone) 분리 -->
+  <!-- [요구사항 1] 상단 헤더: 상태 표시 영역(Status Zone)과 동작 버튼 영역(Action Zone) 분리 -->
   <!-- [Standard] 한 줄 머리글 (B2): 로고 · 프로젝트 · 기준일 · 검색 · 저장 상태 + 전체 저장 · 공지 · 도움말 · ⚙ 관리 · 멤버 -->
   <header class="g-header">
     <div class="brand-title g-brand">
       <img class="brand-logo" src="data:image/png;base64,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" width="28" height="28" alt="IOSTAR-PM">
 <!--#sa-->
-      <span id="headerSystemTitleText" title="IOSTAR-PM Standalone">PM Hub</span>
+      <span id="headerSystemTitleText" title="IOSTAR-PM SimpleL">IOSTAR-PM SimpleL</span>
 <!--#/sa-->
 <template data-edition="workgroup">
-      <span id="headerSystemTitleText" title="IOSTAR-PM Workgroup">PM Hub</span>
+      <span id="headerSystemTitleText" title="IOSTAR-PM Workgroup">IOSTAR-PM Workgroup</span>
 </template>
       <span id="headerVersionBadge" class="brand-badge g-ver">v3.5.0</span>
       <span id="headerProjectNameBadge" class="brand-badge" style="display:none;">프로젝트</span>
+<!--#sa-->
+      <button type="button" id="btnFolderConnect" class="btn btn-sm" data-click="SaveFolder.onHeaderClick" title="프로젝트 JSON을 자동 저장·스캔할 로컬 폴더를 연결합니다">📁 폴더 연결</button>
+<!--#/sa-->
       <select id="headerProjectSelect" class="header-project-select" title="프로젝트 전환" data-change="ProjectManager.onSelect" data-change-args='["$value"]'></select>
+<!--#sa-->
+      <button type="button" id="btnHeaderImportJson" class="btn btn-sm" data-click="SimpleMode.pickJsonFile" title="프로젝트 가져오기 (PC의 JSON 파일)" style="padding:4px 8px;">📤</button>
+<!--#/sa-->
     </div>
-    <div class="global-report-date-box g-date" title="모든 화면의 진척률·달성률·지연 상태 계산 기준일">
+    <div class="global-report-date-box g-date" title="모든 화면의 진척(%)·달성률·지연 상태 계산 기준일">
       <span class="report-date-label">기준일</span>
       <input type="date" id="globalReportDate" data-change="syncGlobalDate" data-change-args='["$value"]'>
       <span id="globalReportDayOfWeek" class="day-of-week-tag">(수)</span>
@@ -209,9 +236,9 @@
     </span>
     <span hidden><span id="headerDbStatusBadge" class="status-badge-chip chip-hold"></span><span id="fileSyncBadge" class="status-badge-chip chip-ready"></span></span>
 <!--#sa-->
-    <!-- [Local] 마스터 파일(최신 자료 파일) 다운로드 · 가져오기 — 자주 쓰므로 상단에 -->
+    <!-- [Local] 프로젝트 파일(최신 자료 파일) 다운로드 · 가져오기 — 자주 쓰므로 상단에 -->
     <div class="g-menu-wrap">
-      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="마스터 파일(최신 자료 파일) 다운로드 · 가져오기 · 내 작업 파일 보내기">📦 마스터 파일 ▾</button>
+      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="PM: 팀원 배포·PL 취합 / PL: 최신본 받기·내 파트 제출">🤝 팀 공유 ▾</button>
       <div class="g-menu g-menu-right g-pkg-menu" id="gPkgMenu" hidden></div>
     </div>
 <!--#/sa-->
@@ -251,7 +278,7 @@
       </div>
     </div>
     <div class="g-menu-wrap">
-      <button type="button" class="g-icon-btn g-labeled" id="gAdminBtn" data-click="GShell.toggleMenu" data-click-args='["gAdminMenu"]' data-click-stop="1" aria-label="관리" title="관리 (프로젝트 설정 · 시스템 설정 · 프로젝트)">⚙</button>
+      <button type="button" class="g-icon-btn g-labeled" id="gAdminBtn" data-click="GShell.toggleMenu" data-click-args='["gAdminMenu"]' data-click-stop="1" aria-label="관리" title="관리 (프로젝트 설정 · 관리자(Admin) · 프로젝트)">⚙</button>
       <div class="g-menu g-menu-right" id="gAdminMenu" hidden>
         <div class="g-menu-title">관리</div>
         <div id="gAdminItems"></div>
@@ -275,8 +302,8 @@
           </select>
         </label>
         <div class="g-menu-sep"></div>
+        <button type="button" class="g-menu-item" data-click="AuthManager.manualLock">🔄 멤버 전환 / 로그아웃</button>
         <button type="button" class="g-menu-item" data-click="GShell.goPassword">🔑 암호 변경</button>
-        <button type="button" class="g-menu-item" data-click="AuthManager.manualLock">🔒 잠금 / 계정 전환</button>
         <div class="g-menu-sep"></div>
         <div class="g-menu-row g-user-ver" id="gUserVer"></div>
       </div>
@@ -285,25 +312,37 @@
   <nav class="g-nav" id="gNav" aria-label="메뉴"></nav>
   <div id="projectArchivedBar" class="project-archived-bar" style="display:none;">📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
 
-  <!-- [요건 1] 메인 메뉴: 명칭 간략화 및 8개 탭 순서 정리 -->
+  <!-- [요구사항 1] 메인 메뉴: 명칭 간략화 및 8개 탭 순서 정리 -->
   <div class="tab-bar">
-    <button class="tab-btn active" data-click="switchTab" data-click-args='["tab-home"]' title="맞춤형 프로젝트 종합 홈 (이그제큐티브 브리핑 / 스마트 포털)">🏠 홈</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-dashboard"]' title="프로젝트 핵심 KPI 및 종합 진척 현황 대시보드">📊 대시보드</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-matrix"]' title="SDLC 및 개선과제 단계별 공정 매트릭스">📈 Phase 진척</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-gantt"]' title="WBS 일정 공정표 및 주차별 타임라인">🗓️ Gantt</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-wbs"]' title="4레벨 계층형 통합 WBS 공정표 관리">📋 WBS 공정</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-req"]' title="요구사항 추적표(RTM) 및 요건 단위 진행 현황">📌 요구사항</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-req"]' title="요구사항 추적표(RTM) 및 요구사항 단위 진행 현황">📌 요구사항</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-defects"]'>🐞 결함관리</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-patch"]'>🚀 패치 목록</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-voc"]' title="현장 VOC 및 개선 이슈 등록 통제">📣 VOC·이슈</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-deliverables"]' title="차수별 필수 표준 산출물 검수 및 관리">📑 산출물</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-weekly-report"]' title="서브시스템별 금주 실적 및 차주 계획 주간보고서 작성·출력">📝 주간보고</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-weekly-report"]' title="서브시스템별 금주 실적 및 차주 계획 주간보고 작성·출력">📝 주간보고</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-meeting"]' title="회의일정 캘린더, 회의록 작성 및 ActionItem 통합 관리">📅 회의관리</button>
     <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 파일 Merge</button>
-    <button class="tab-btn" data-click="NoticeCommManager.goToNotice" style="color:#059669; font-weight:800;" title="프로젝트 공지 및 업무 소통 광장">📢 공지/소통</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-master"]' style="color:#0f766e; font-weight:800;" title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-config"]' style="color:#7c3aed; font-weight:800;" title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-master"]' style="color:var(--primary); font-weight:800;" title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-config"]' style="color:var(--accent); font-weight:800;" title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
   </div>
 
   <div class="main-container">
+
+    <!-- ======<!-- =================================================================== -->
+    <!-- 8. 파일 Merge (tab-merge)                                   -->
+    <!-- =================================================================== -->
+    <!-- 1. 종합대시보드 (tab-dashboard)                                      -->
+    <!-- =================================================================== -->
+    <!-- =================================================================== -->
+    <!-- 🏠 프로젝트 통합 맞춤형 홈 화면   -->
+    <!-- 🏛️ 2. 이그제큐티브 브리핑 룸 / 🚀 3. 하이브리드 스마트 포털         -->
+    <!-- =================================================================== -->
+    <!-- [tab-mywork removed in SimpleL v1.0.0] -->
+
+    <!-- [tab-home removed in SimpleL v1.0.0] -->
+
 
     <!-- ======<!-- =================================================================== -->
     <!-- 8. 파일 Merge (tab-merge)                                   -->
@@ -413,211 +452,7 @@
         </div>
       </div>
     </div>
-
-    <div id="tab-home" class="tab-pane active">
-      <!-- 상단 모드 전환 및 실시간 상태 툴바 -->
-      <div class="sub-header-bar">
-        <div class="u-flex u-ai-center u-gap-12 u-wrap">
-          <span class="sub-title">🧭 Summary</span><span class="neo-ph-desc">프로젝트 상황을 한 화면으로 요약합니다 — 보고 · 회의용.</span>
-        </div>
-        <div class="u-flex u-ai-center u-gap-8">
-          <button class="btn btn-primary btn-sm" id="btnHomeSettings" data-click="HomeScreenManager.openSettings" title="역할별 기본 홈 스타일 설정 (시스템 설정 > 화면·테마)">
-            ⚙️ 첫 화면 설정
-          </button>
-        </div>
-      </div>
-
-      <!-- [모드 2] 🏛️ 이그제큐티브 브리핑 룸 (Executive Briefing Room) 컨테이너 -->
-      <div id="homeExecutiveContainer" style="display:block;">
-        <!-- 전사 달성률 히어로 배너 (Hero Banner) -->
-        <div class="card hero-banner" id="execHeroBanner" data-click="switchTab" data-click-args='["tab-dashboard"]' title="Dashboard 탭으로 바로 이동">
-          <div class="hero-row">
-            <div class="hero-main">
-              <span id="execHeroStatusBadge" class="hero-status" data-level="ok">🟢 정상 공정 궤도</span>
-              <h2 id="execHeroProjTitle" class="hero-title">프로젝트</h2>
-              <div id="execHeroMeta" class="hero-meta">공정 기준일: <b>-</b> | 보고 대상: <b>-</b> | 총괄 PM: <b>-</b></div>
-            </div>
-            <div class="hero-kpi">
-              <div class="hero-rate-box">
-                <div class="hero-kpi-label" title="종합 계획 · 실적 = 서브시스템별 진척률 × 서브시스템 가중치 (프로젝트 설정 > 기본정보)">계획 대비 달성률 <span class="w-note">(서브시스템 가중치 반영)</span></div>
-                <div id="execHeroAchieveRate" class="hero-rate">-</div>
-                <div id="execHeroGap" class="hero-gap" data-level="ok">공정 GAP: -</div>
-              </div>
-              <div class="hero-pills">
-                <div class="hero-pill">목표 계획: <b id="execHeroPlanRate">-</b></div>
-                <div class="hero-pill">누적 실적: <b id="execHeroActualRate" class="hero-actual">-</b></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5대 핵심 경영 KPI 스트립 -->
-        <div class="grid-4" id="execKpiStrip">
-          <!-- 1. WBS 전체 공정률 -->
-          <div class="kpi-card kpi-link kpi-tone-info" data-click="switchTab" data-click-args='["tab-wbs"]' data-hover-lift="1" title="WBS 종합 공정표 탭으로 바로 이동">
-            <div class="kpi-title">📊 WBS 종합 진척률</div>
-            <div class="kpi-value" id="execKpiWbsActual">38.0%</div>
-            <div class="kpi-sub" id="execKpiWbsSub">계획 42.0% (달성률 90.5%)</div>
-          </div>
-          <!-- 2. 지연 Task수 -->
-          <div class="kpi-card kpi-link kpi-tone-bad" data-click="switchTab" data-click-args='["tab-wbs"]' data-hover-lift="1" title="지연 Task WBS 공정표로 바로 이동">
-            <div class="kpi-title">⚠️ 지연 관리 Task</div>
-            <div class="kpi-value" id="execKpiDelayed">0건</div>
-            <div class="kpi-sub" id="execKpiDelayedSub">지연 리스크 정상 통제</div>
-          </div>
-          <!-- 3. 요구사항(REQ) 완료율 -->
-          <div class="kpi-card kpi-link kpi-tone-ok" data-click="switchTab" data-click-args='["tab-req"]' data-hover-lift="1" title="요구사항(REQ) 진척 관리 탭으로 바로 이동">
-            <div class="kpi-title">🎯 요구사항(REQ) 완료율</div>
-            <div class="kpi-value" id="execKpiReqRate">60.0%</div>
-            <div class="kpi-sub" id="execKpiReqSub">완료 12건 / 전체 20건</div>
-          </div>
-          <!-- 4. 필수 산출물 승인율 & VOC 조치율 -->
-          <div class="kpi-card kpi-link kpi-tone-warn" data-click="switchTab" data-click-args='["tab-deliverables"]' data-hover-lift="1" title="산출물 및 현장 VOC 관리 탭으로 바로 이동">
-            <div class="kpi-title">📑 산출물 승인 / 💬 VOC 조치</div>
-            <div class="kpi-value" id="execKpiDelivVoc">산출물 53% · VOC 50%</div>
-            <div class="kpi-sub" id="execKpiDelivVocSub">산출물 8건 승인 | VOC 5건 조치</div>
-          </div>
-        </div>
-
-        <!-- VOC · 결함 · 범위 변경 한 줄 (있을 때만) -->
-        <div class="sum-voc-line" id="execVocLine" hidden></div>
-
-        <!-- 서브시스템별 신호등(🟢/🟡/🔴) 타일 그리드 -->
-        <div class="card u-mb-14">
-          <div class="card-title">
-            <span class="u-bold">🚦 서브시스템별 공정 달성률 신호등 현황판</span>
-            <span class="u-fs-xs u-c-muted">* 신호등 기준: 🟢 정상(달성률 90% 이상) | 🟡 주의(70%~89%) | 🔴 경고(70% 미만) (카드 클릭 시 WBS 해당 서브시스템으로 즉시 이동)</span>
-          </div>
-          <div class="u-gap-12 exec-sys-grid" id="execSubsystemGrid"></div>
-        </div>
-
-        <!-- 주요 위험 · 마일스톤 & 보고서 -->
-        <div class="grid-2 u-mb-14">
-          <!-- 주요 위험 상위 5 · 다가오는 마일스톤 (경영진이 판단할 것) -->
-          <div class="card u-mb-0 exec-risk-card">
-            <div class="card-title"><span class="u-bold">⚠️ 주요 위험 (상위 5)</span><span class="pm-hint">지연 · 선행 지연 · 치명 결함 · 범위 협의</span></div>
-            <ol class="exec-risk-list" id="execRiskList"></ol>
-            <div class="card-title exec-ms-title"><span class="u-bold">🏁 다가오는 마일스톤</span></div>
-            <ul class="exec-ms-list" id="execMsList"></ul>
-          </div>
-          <!-- 보고서: 종합보고서(PPT) · 주간보고(워드, 표 포함) — 기준일 주차 -->
-          <div class="card exec-report-card">
-            <div>
-              <div class="card-title">
-                <span class="exec-report-title">📑 보고서</span>
-                <button class="btn btn-xs" data-btn="nav" data-click="ExecReport.openWeekly" title="주간보고 화면에서 작성 현황 보기">주간보고 열기 →</button>
-              </div>
-              <div id="execReportInfo" class="exec-report-info"></div>
-              <div class="exec-report-sub">종합보고서</div>
-              <div class="exec-report-btns exec-deck-btns">
-                <button class="btn" data-btn="nav" data-click="ExecDeck.downloadPptx" title="표지 · 목차 · 종합 진척(그래프) · 서브시스템별 주간보고 장표 (PowerPoint)">📽 종합보고서 PPT</button>
-              </div>
-              <div class="exec-report-sub">주간보고</div>
-              <div class="exec-report-btns">
-                <button class="btn" data-btn="word-down" data-click="ExecReport.download" data-click-args='["WORD"]' title="표가 들어간 워드 주간보고">📄 주간보고 워드 (표 포함)</button>
-              </div>
-            </div>
-            <div class="exec-report-note">
-              💡 기준일 주차에 작성 완료된 종합·서브시스템 주간보고를 모아 만듭니다. 색상 · 글꼴 · 파일 약칭은 [보고 &gt; 보고서 설정]에서 정합니다.
-            </div>
-          </div>
-        </div>
-      </div>
-
-
-
-    </div>
-
-    <div id="tab-dashboard" class="tab-pane">
-      <div class="sub-header-bar">
-        <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">📊 Dashboard</span><span class="neo-ph-desc">프로젝트가 계획대로 가고 있는지 숫자와 그래프로 확인합니다.</span>
-          <div class="current-date-badge">수행기간: <b id="dashProjPeriodText">-</b></div>
-          <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
-        </div>
-        <!-- [요건 8] 주간보고/월간보고 엑셀/PPT 생성 및 대시보드 리프레시 버튼 -->
-        <div class="u-flex u-ai-center u-gap-6 u-wrap">
-          <button class="btn btn-success btn-sm" data-click="ReportExporter.exportExcelReport" title="주간보고 탭의 [전체 통합 엑셀]과 동일한 주간보고 엑셀(.xlsx: 종합요약·금주실적·차주계획·VOC·회의일정)을 다운로드합니다.">
-            📥 엑셀 다운로드 (보고서)
-          </button>
-        </div>
-      </div>
-
-      <!-- 조회 범위 (아래 모든 숫자 · 차트에 함께 적용) -->
-      <div class="dash-filter">
-        <span class="dash-filter-title">🔍 조회 범위</span>
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인:</label>
-          <select class="u-bold" id="dashDomainFilter" data-change="UiH.domainFilter" data-change-args='["dashDomainFilter", "dashSubsystemFilter", "renderDashboard"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템:</label>
-          <select class="u-bold" id="dashSubsystemFilter" data-change="renderDashboard">
-            <option value="ALL">전체 서브시스템 (종합)</option>
-          </select>
-        </div>
-        <span class="dash-filter-note">핵심 숫자 · 체크할 일 · S-curve · 불릿 차트 · 요약 카드에 함께 적용</span>
-      </div>
-
-      <!-- 상단 4대 KPI 카드 -->
-      <div class="grid-4 u-mb-12">
-        <div class="kpi-card kpi-b-primary">
-          <div class="kpi-title">종합 계획 진척률 (기준일 연산)</div>
-          <div class="kpi-value" id="kpi-plan">0.0%</div>
-          <div class="kpi-sub">서브시스템 가중치 합산</div>
-        </div>
-        <div class="kpi-card kpi-b-success">
-          <div class="kpi-title">종합 실적 진척률 (가중치 롤업)</div>
-          <div class="kpi-value u-c-success" id="kpi-actual">0.0%</div>
-          <div class="kpi-sub">L5 ➔ L1 자동합산</div>
-        </div>
-        <div class="kpi-card kpi-b-accent">
-          <div class="kpi-title">종합 달성률 (실적 / 계획)</div>
-          <div class="kpi-value" id="kpi-rate">0.0%</div>
-          <div class="kpi-sub">목표 대비 이행 효율</div>
-        </div>
-        <div class="kpi-card kpi-b-danger">
-          <div class="kpi-title">지연 Task / 일정 오류 수</div>
-          <div class="kpi-value u-c-danger" id="kpi-delayed">0 건</div>
-          <div class="kpi-sub">기간 이탈 오류: <b class="u-c-danger" id="kpi-out-of-range-count">0</b>건 포함</div>
-        </div>
-      </div>
-
-      <!-- 체크할 일 -->
-      <div class="card neo-todo" id="neoTodoCard"></div>
-
-      <!-- S-curve | 불릿 차트 (나란히) -->
-      <div class="dash-charts">
-        <div class="card u-mb-0">
-          <div class="card-title">
-            <span>📈 S-Curve 주별 진척률 · 달성률</span>
-            <span class="sc-legend"><i class="sc-plan"></i>누적 계획 <i class="sc-actual"></i>누적 실적 <i class="sc-today"></i>기준일 <i class="sc-rate"></i>달성률</span>
-          </div>
-          <div class="scurve-box"><canvas class="u-w100" id="scurveCanvas"></canvas></div>
-        </div>
-        <div class="card bullet-card u-mb-0">
-          <div class="card-title">
-            <span class="u-bold">🎯 서브시스템별 계획 대비 실적</span>
-            <span class="bl-legend"><i class="lg-bar"></i>실적 <i class="lg-mark"></i>계획(기준일) <i class="lg-bad"></i>위험 <i class="lg-warn"></i>주의 <i class="lg-ok"></i>정상 · 줄을 누르면 WBS 로</span>
-          </div>
-          <div id="dashBulletChart" class="bullet-box"></div>
-        </div>
-      </div>
-
-      <!-- 요약 카드: 요구사항 · VOC · 테스트 결함 · 산출물 (자세한 표는 Phase 진척) -->
-      <div class="dash-sum-grid" id="dashSumGrid"></div>
-
-      <!-- 도메인별 진척 (도메인이 2개 이상일 때) -->
-      <div class="card" id="dashDomainCard" hidden>
-        <div class="card-title"><span>🏛️ 도메인별 진척</span></div>
-        <div class="table-container">
-          <table class="matrix-table" id="execDomainPortfolioTable">
-            <thead><tr><th>도메인</th><th>Task 수</th><th>가중치</th><th>계획</th><th>실적</th><th>달성률</th><th>상태</th></tr></thead>
-            <tbody id="execDomainPortfolioBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <!-- [tab-dashboard removed in SimpleL v1.0.0] -->
 
     <!-- =================================================================== -->
     <!-- 2. Phase 진척 (tab-matrix)                                     -->
@@ -648,7 +483,7 @@
       <!-- [A-2] Section 1 (Top): 서브시스템별 요구사항(REQ) · 산출물 · 추가 VOC 종합 진척 현황표 -->
       <div class="card" id="integratedProgressCard">
         <div class="card-title">
-          <span>📋 [1] 서브시스템별 진척율 (WBS · 요구사항 · VOC · 산출물)</span>
+          <span>📋 서브시스템별 진척율 (WBS · 요구사항 · VOC · 테스트 결함)</span>
         </div>
         <div class="table-container">
           <table class="matrix-table" id="integratedProgressTable">
@@ -677,7 +512,7 @@
       <!-- [A-1] Section 2 (Middle): SDLC 타입 서브시스템 단계별 매트릭스 (매핑된 SDLC 타입만 표출) -->
       <div class="card u-mt-14" id="phaseMatrixCard">
         <div class="card-title">
-          <span>🏛️ [2] SDLC 단계별 종합 공정 매트릭스</span><span class="pm-hint">칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 — 칸을 누르면 그 단계 Task 를 WBS 에서 엽니다</span>
+          <span>🏛️ SDLC 단계별 종합 공정 매트릭스</span><span class="pm-hint">칸 아래: 지연 Task 수 · Baseline 대비 밀린 일수 — 칸을 누르면 그 단계 Task 를 WBS 에서 엽니다</span>
         </div>
         <div id="phaseMatrixContainer">
           <table class="matrix-table" id="phaseMatrixTable">
@@ -706,7 +541,7 @@
       <!-- [3] 개선과제 타입 서브시스템 요건별 진척 매트릭스 -->
       <div class="card u-mt-14" id="enhancementMatrixCard">
         <div class="card-title">
-          <span>🔄 [3] 개선과제형(REQ) 서브시스템 요건 단위 진척 및 달성 현황</span>
+          <span>🔄 개선과제형(REQ) 서브시스템 요구사항 단위 진척 및 달성 현황</span>
         </div>
         <div class="table-container">
           <table id="enhancementMatrixTable">
@@ -715,12 +550,12 @@
                 <th class="pm-w100">도메인</th>
                 <th class="pm-w110">서브시스템</th>
                 <th class="pm-w110">요구사항 ID</th>
-                <th>개선 요건 명칭 및 Task</th>
+                <th>개선 요구사항 명칭 및 Task</th>
                 <th class="pm-w90">연계 Task 수</th>
-                <th class="pm-w90">계획 진척률</th>
-                <th class="pm-w90">실적 진척률</th>
+                <th class="pm-w90">계획 진척(%)</th>
+                <th class="pm-w90">실적 진척(%)</th>
                 <th class="pm-w90">달성률</th>
-                <th class="pm-w100">요건 상태</th>
+                <th class="pm-w100">요구사항 상태</th>
               </tr>
             </thead>
             <tbody id="enhancementMatrixBody"></tbody>
@@ -728,19 +563,19 @@
         </div>
       </div>
 
-      <!-- [4] 단계별 VOC · 테스트 결함 (결함 현황은 기준일까지 통합테스트 접수가 있을 때만) -->
+      <!-- VOC 현황 · 테스트 결함 (결함 현황은 기준일까지 통합테스트 접수가 있을 때만) -->
       <div class="card u-mt-14" id="phaseVocCard">
-        <div class="card-title"><span>💬 [4] 단계별 VOC · 테스트 결함</span></div>
+        <div class="card-title"><span>💬 VOC 현황</span></div>
         <div id="phaseVocStageBox"></div>
         <div id="phaseDefectBox" hidden>
-          <div class="pm-sub-title">🐞 테스트 결함 현황 (통합테스트 · 판정 결함)</div>
+          <div class="pm-sub-title">🐞 테스트 결함 현황</div>
           <div id="phaseDefectBody"></div>
         </div>
       </div>
 
       <!-- [5] 단계별 산출물 제출 (단계 × 차수, 계획 제출일 지남) -->
-      <div class="card u-mt-14" id="phaseDelivCard">
-        <div class="card-title"><span>📑 [5] 단계별 산출물 제출</span><span class="pm-hint">지남 = 계획 제출일이 기준일보다 앞인데 보완완료 · 제출일이 없음</span></div>
+      <div class="card u-mt-14" id="phaseDelivCard" style="display:none !important;">
+        <div class="card-title"><span>📑 단계별 산출물 제출</span><span class="pm-hint">지남 = 계획 제출일이 기준일보다 앞인데 보완완료 · 제출일이 없음</span></div>
         <div class="table-container"><table class="matrix-table" id="phaseDelivTable"></table></div>
       </div>
     </div>
@@ -781,8 +616,8 @@
             </select>
           </div>
           <div class="filter-item">
-            <label class="u-fs-xs" title="계획 막대 아래에 기준선 일정을 연한 막대로, 기준선보다 밀린 기간을 빨간색으로 표시"><input type="checkbox" id="ganttBlShow" checked data-change="renderGantt"> 📐 기준선 보기</label>
-            <label class="u-fs-xs" title="기준선보다 계획 종료가 늦어진 Task 와 그 상위 Task 만"><input type="checkbox" id="ganttBlSlip" data-change="renderGantt"> 밀린 Task만</label>
+            <label class="u-fs-xs" title="계획 막대 아래에 Baseline 일정을 연한 막대로, Baseline보다 밀린 기간을 빨간색으로 표시"><input type="checkbox" id="ganttBlShow" checked data-change="renderGantt"> 📐 Baseline 보기</label>
+            <label class="u-fs-xs" title="Baseline보다 계획 종료가 늦어진 Task 와 그 상위 Task 만"><input type="checkbox" id="ganttBlSlip" data-change="renderGantt"> 밀린 Task만</label>
           </div>
         </div>
       </div>
@@ -799,7 +634,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 4. WBS (tab-wbs) - [요건 5] 전면 개선                      -->
+    <!-- 4. WBS (tab-wbs) - [요구사항 5] 전면 개선                      -->
     <!-- =================================================================== -->
     <div id="tab-wbs" class="tab-pane">
       <div class="sub-header-bar">
@@ -808,9 +643,10 @@
         </div>
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
-          <!-- [요건 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
+          <!-- [요구사항 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
           <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open">📋 서브시스템별 템플릿 추가 · 복사</button>
           
+          <button class="btn btn-sm" data-btn="nav" data-click="WbsSheetEditor.open" title="엑셀에서 복사한 WBS 범위를 붙여넣어 일괄 편집·검증 후 반영합니다">📋 엑셀 복붙 편집 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["wbs"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (WBS)</button>
           <button class="btn btn-primary btn-sm" data-click="addNewRow">+ Task 추가</button>
@@ -818,12 +654,12 @@
         </div>
       </div>
 
-      <!-- [요건 5] WBS 조회 필터(서브시스템별, 레벨단위 접기) 및 일괄 보정 툴바 -->
+      <!-- [요구사항 5] WBS 조회 필터(서브시스템별, 레벨단위 접기) 및 일괄 보정 툴바 -->
       <div class="filter-toolbar">
         <div class="filter-item">
-          <label class="u-bold">📶 단계별 조회:</label>
+          <label class="u-bold">📶 Phase별 조회:</label>
           <select class="u-bold" id="wbsPhaseFilter" data-change="renderWbsTable" title="SDLC · 개선 공정 단계로 걸러 봅니다 (단계에 해당하는 Task 와 그 상위 Task 표시)">
-            <option value="ALL">전체 단계</option>
+            <option value="ALL">전체 Phase</option>
           </select>
         </div>
         <div class="filter-item">
@@ -852,7 +688,7 @@
             <option value="ALL">전체 (계층 표시)</option>
             <option value="지연">🔴 지연 Task만</option>
             <option value="진행중">🔵 진행중 Task만</option>
-            <option value="대기">⚪ 대기 Task만</option>
+            <option value="진행전">⚪ 진행전 Task만</option>
             <option value="완료">🟢 완료 Task만</option>
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
           </select>
@@ -867,17 +703,24 @@
           </span>
         </div>
         <div class="u-flex u-gap-6 u-wrap u-ml-auto">
-          <button type="button" class="btn btn-sm wbs-fold-btn" id="btnWbsFold" data-click="WbsFold.toggle" title="가중치 · REQ ID · 담당자 · 산출물 칸을 접어 표 전체를 한 화면에 봅니다">◀ 가중치·REQ·담당자·산출물 접기</button>
-          <button class="btn btn-secondary btn-sm" data-click="WbsWeight.runFix" title="경고가 난 묶음만 하위 가중치를 계획 기간(일수) 비율로 다시 나눕니다 (서브시스템 100 기준, 소수점 1자리). 지금 조회한 서브시스템만 대상">⚖️ 가중치 맞추기</button>
+          <span class="wbs-fold-group" role="group" aria-label="항목접기">
+            <span class="wbs-fold-lbl">항목펼치기 :</span>
+            <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
+            <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
+          </span>
+          <button class="btn btn-secondary btn-sm" data-btn="refresh" data-click="WbsWeight.openTools" title="빈 가중치 1.00 채우기 · L2 단계 비중 100% 맞추기 · 1.00 초기화">⚖️ 가중치 정리</button>
           <button class="btn btn-secondary btn-sm" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
             🗓️ 휴일 날짜 옮기기
           </button>
-          <button class="btn btn-warning btn-sm" data-click="fillActualFromPlan" title="선택한 서브시스템(또는 전체)에서 계획 진척률이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
+          <button class="btn btn-warning btn-sm" data-click="fillActualFromPlan" title="선택한 서브시스템(또는 전체)에서 계획 진척(%)이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
             ⚡ 계획 → 실적 채우기
           </button>
         </div>
       </div>
 
+      <div id="wbsWeightFormulaBar" class="u-fs-xs u-c-muted" style="padding:6px 12px;margin-bottom:6px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;line-height:1.5;">
+        📐 <b>가중치 산식 안내:</b> <b>가중치</b> = 최하위 Task 점수 직접 입력(기본 <code>1.00</code> · 제외 <code>0.00</code>, 상위 Task는 하위 합계) &nbsp;|&nbsp; <b>보정가중치(%)</b> = <code>서브시스템 비중 × 단계(L2) 비중 × (소요일수 × 가중치 ÷ 같은 단계 내 합계)</code> (전체 프로젝트 합계 <b>100.00%</b>)
+      </div>
       <div class="table-container grid-scroll">
         <table id="wbsTable">
           <thead>
@@ -885,16 +728,18 @@
               <th class="wbs-th-w56">ID</th>
               <th class="wbs-th-w50" title="◀ 상위 레벨로 / ▶ 하위 레벨로">레벨</th>
               <th class="wbs-th-w92">서브시스템</th>
-              <th class="wbs-th-min250">Task명 (Task Name)</th>
+              <th class="wbs-th-min250">Task</th>
               <th class="wbs-th-w54" title="완료 / 지연 / 진행중 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
-              <th class="wbs-th-w50 col-fold">가중치</th>
-              <th class="wbs-th-w80 col-fold">REQ ID</th>
+              <th class="wbs-th-w64 col-w-fold" title="계획시작~종료 기준 소요일수 (진척(%) 산정 기준인 달력일/영업일 연동)">소요일수</th>
+              <th class="wbs-th-w68 col-w-fold" title="최하위 Task는 점수 직접 입력(기본 1 · 제외 0), 상위 Task는 하위 합계 자동 표시">가중치</th>
+              <th class="wbs-th-w88 col-w-fold" title="서브시스템 · 단계 · 소요일수 · 가중치를 통합 반영한 전체 기준 비율 (합계 100.00%)">보정가중치(%)</th>
+              <th class="wbs-th-w104 col-fold">요구사항 ID</th>
               <th class="wbs-th-w112">계획시작</th>
               <th class="wbs-th-w112">계획종료</th>
               <th class="wbs-th-w112">실제 시작</th>
               <th class="wbs-th-w112">실제 종료</th>
-              <th class="wbs-th-w48">계획%</th>
-              <th class="wbs-th-w48">실적%</th>
+              <th class="wbs-th-w48">계획(%)</th>
+              <th class="wbs-th-w48">실적(%)</th>
               <th class="wbs-th-w100 col-fold" title="목록에서 고르거나 직접 입력 (1명). 상위 Task 에 지정하면 하위 Task 에도 자동 지정">담당자</th>
               <th class="wbs-th-w116 col-fold">산출물/조치</th>
               <th class="wbs-th-w136" title="⚡ 계획을 실적에 반영 · ↳ 하위 추가 · ＋ 동위 추가 · ▲▼ 순서 · × 삭제">실적·추가·순서·삭제</th>
@@ -906,7 +751,7 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 5. 요구사항 관리 (tab-req) - [요건 6] 서브시스템 필터 & 리스트 선택  -->
+    <!-- 5. 요구사항 관리 (tab-req) - [요구사항 6] 서브시스템 필터 & 리스트 선택  -->
     <!-- =================================================================== -->
     <div id="tab-req" class="tab-pane">
       <div class="sub-header-bar">
@@ -951,12 +796,12 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 6. 추가 VOC / 이슈관리 (tab-voc) - [요건 6] 서브시스템 필터 & 선택   -->
+    <!-- 6. 추가 VOC / 이슈관리 (tab-voc) - [요구사항 6] 서브시스템 필터 & 선택   -->
     <!-- =================================================================== -->
     <div id="tab-voc" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10">
-          <span class="sub-title">📣 VOC · 결함</span><span class="neo-ph-desc">진행 중에 들어온 요청 · 문제 · 테스트 결함을 접수하고, 판정해서 해결까지 챙깁니다.</span>
+          <span class="sub-title">📣 VOC</span><span class="neo-ph-desc">진행 중에 들어온 현업 요청 · 개선 · 이슈를 접수하고, 판정해서 해결까지 챙깁니다. (테스트 결함은 전용 탭에서 관리)</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center">
@@ -980,10 +825,6 @@
           </select>
         </div>
         <div class="filter-item">
-          <label class="u-bold">📶 단계:</label>
-          <select id="vocStageFilter" data-change="renderVocTable" title="접수일이 들어가는 Phase 로 자동 지정된 단계"><option value="ALL">전체 단계</option></select>
-        </div>
-        <div class="filter-item">
           <label class="u-bold">🏷️ 판정:</label>
           <select id="vocJudgeFilter" data-change="renderVocTable" title="미판정 · 결함 · 개선 요청 · 설명 종결 · 이슈"><option value="ALL">전체 판정</option></select>
         </div>
@@ -998,6 +839,12 @@
         </table>
       </div>
     </div>
+
+    <!-- =================================================================== -->
+    <!-- 7. 산출물관리 (tab-deliverables) - [요구사항 7] 다중필터 & 표준산출물연동-->
+    <!-- =================================================================== -->
+    <!-- [tab-deliverables removed in SimpleL v1.0.0] -->
+<template data-edition="workgroup">
 
     <!-- =================================================================== -->
     <!-- 7. 산출물관리 (tab-deliverables) - [요건 7] 다중필터 & 표준산출물연동-->
@@ -1060,9 +907,7 @@
               <th style="width: 145px;">실제제출일</th>
               <th style="width: 105px;">진행 상태</th>
               <th style="width: 90px;">담당자</th>
-<template data-edition="workgroup">
               <th style="width: 58px;" title="산출물 파일 첨부 (DB 서버 방식)">첨부</th>
-</template>
               <th style="min-width: 180px;">검토 의견 및 보완 조치내역</th>
               <th style="width: 45px;">삭제</th>
             </tr>
@@ -1071,10 +916,116 @@
         </table>
       </div>
     </div>
+</template>
 
 <!-- =================================================================== -->
     <!-- 주간보고 작성 메뉴 (tab-weekly-report)           -->
     <!-- =================================================================== -->
+    
+    <!-- [Simple v0.6.0] 전용 테스트 결함 관리 탭 (VOC 동일 구조) -->
+    <div id="tab-progress-v2" class="tab-pane active">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🆕 공정 · WBS 진척</span><span class="neo-ph-desc">종합 공정률, S-커브, 서브시스템별 계획 대비 실적 및 기준일 WBS 지연 작업을 집중 관리합니다. (비교용 신규 화면)</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+      </div>
+      <div id="progressV2Root"></div>
+    </div>
+
+    <div id="tab-ops-v2" class="tab-pane">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🆕 통합 현황 · 지연 점검</span><span class="neo-ph-desc">요구사항 · VOC · 테스트 결함 · 회의 Action Item의 상태와 기준일 기준 지연 건을 통합 리포트합니다. (비교용 신규 화면)</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+      </div>
+      <div id="opsV2Root"></div>
+    </div>
+
+    <div id="tab-defects" class="tab-pane">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🐞 테스트 결함</span><span class="neo-ph-desc">단위 · 통합 · UAT · 시운전 결함을 심각도 및 조치 상태별로 분리 관리합니다.</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+        <div class="u-flex u-gap-8 u-ai-center u-wrap">
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["defects"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (결함)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["defects"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (결함)</button>
+          <button type="button" class="btn btn-primary btn-sm" data-df-act="add">+ 결함 추가</button>
+        </div>
+      </div>
+
+      <!-- 테스트 결함 필터 및 상태 통계 바 (VOC/요구사항과 동일한 표준 1줄 필터바) -->
+      <div class="filter-toolbar" id="defectFilterToolbar">
+        <div class="filter-item">
+          <label class="u-bold">🗂️ 도메인별 조회:</label>
+          <select class="u-bold" id="defectDomainFilter" data-change="UiH.domainFilter" data-change-args='["defectDomainFilter", "defectSubsystemFilter", "SimpleDefects.render"]'></select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">🏢 서브시스템별 조회:</label>
+          <select id="defectSubsystemFilter" data-df-filter="system">
+            <option value="ALL">전체 서브시스템 보기</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">📶 테스트 구분:</label>
+          <select id="defectStageFilter" data-df-filter="stage">
+            <option value="ALL">전체 구분</option>
+            <option value="단위테스트">단위테스트</option>
+            <option value="통합테스트">통합테스트</option>
+            <option value="UAT(현업)">UAT(현업)</option>
+            <option value="시운전">시운전</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">🏷️ 판정:</label>
+          <select id="defectJudgeFilter" data-df-filter="judge">
+            <option value="ALL">전체 판정</option>
+            <option value="미판정">미판정</option>
+            <option value="결함(심각)">결함(심각)</option>
+            <option value="결함(일반)">결함(일반)</option>
+            <option value="개선요청">개선요청</option>
+            <option value="설명종결">설명종결</option>
+            <option value="이슈">이슈</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <select id="defectSortFilter" data-df-filter="sort" title="정렬 기준">
+            <option value="default">등록순</option>
+            <option value="judge">판정순</option>
+            <option value="due">목표일순</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <input type="text" id="defectSearchInput" data-df-filter="q" placeholder="결함명·요청자 검색" style="width:155px;">
+        </div>
+        <div class="filter-item"><span class="neo-chips" id="defectStatusChips" role="group" aria-label="상태 필터"></span></div>
+        <div class="filter-item u-ml-auto"><span class="list-summary" id="defectListSummary"></span></div>
+      </div>
+
+      <div class="table-container grid-scroll">
+        <table class="list-table" id="defectTable">
+          <thead>
+            <tr>
+              <th class="lt-c-id">결함 ID</th>
+              <th class="lt-c-sys">서브시스템</th>
+              <th class="lt-c-stage">테스트 구분</th>
+              <th class="lt-c-title">결함 제목</th>
+              <th class="lt-c-who">요청자</th>
+              <th class="lt-c-date">접수일</th>
+              <th class="lt-c-date">완료목표일</th>
+              <th class="lt-c-judge">판정</th>
+              <th class="lt-c-status">처리상태</th>
+              <th class="lt-c-action">원인 및 조치 내용</th>
+              <th class="lt-c-del">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="defectTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="tab-patch" class="tab-pane"></div>
     <div id="tab-weekly-report" class="tab-pane">
       <div class="sub-header-bar">
         <div class="rp-head">
@@ -1083,19 +1034,19 @@
         </div>
       </div>
       <div class="master-subtab-bar sub-tabs" id="rpTabs">
-        <button class="master-subtab-btn active" data-rp-tab="weekly" data-click="ReportTabs.show" data-click-args='["weekly"]'>📝 주간보고 작성 · 출력</button>
-        <button class="master-subtab-btn" data-rp-tab="deck" data-click="ReportTabs.show" data-click-args='["deck"]'>📽 종합보고서 출력</button>
-        <button class="master-subtab-btn" data-rp-tab="settings" data-click="ReportTabs.show" data-click-args='["settings"]' title="PM 이상만 바꿀 수 있습니다">⚙️ 보고서 설정</button>
+        <button class="master-subtab-btn active" data-rp-tab="weekly" data-click="ReportTabs.show" data-click-args='["weekly"]'>📝 주간보고 작성</button>
+        <button class="master-subtab-btn" data-rp-tab="deck" data-click="ReportTabs.show" data-click-args='["deck"]'>📽 주간보고 PPT</button>
+        <button class="master-subtab-btn" data-rp-tab="html" data-click="ReportTabs.show" data-click-args='["html"]'>🌐 HTML 주간보고</button>
+        <button class="master-subtab-btn" data-rp-tab="mail" data-click="ReportTabs.show" data-click-args='["mail"]'>✉️ 주간보고 메일</button>
+        <button class="master-subtab-btn" data-rp-tab="milestone" data-click="ReportTabs.show" data-click-args='["milestone"]'>🏛 공식 종합보고서</button>
       </div>
 
       <!-- ① 주간보고 작성 · 출력 -->
       <div class="rp-pane active" data-rp-pane="weekly">
       <!-- 선택 주차 종합 주간보고: 작성 완료된 종합·서브시스템 보고서를 모두 취합하여 생성 -->
       <div class="wr-export-bar rp-export-bar">
-        <span class="neo-dd-label rp-export-label">선택 주차 종합 주간보고</span>
-          <button class="btn btn-sm" data-btn="excel-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["EXCEL"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 1개 엑셀 보고서로 다운로드합니다.">📥 엑셀 주간보고</button>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 표가 포함된 워드 보고서로 다운로드합니다.">📥 워드 주간보고 (표 포함)</button>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD_TEXT"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 표 없이 문장으로 구성된 워드 보고서로 다운로드합니다.">📥 워드 주간보고 (표 제외)</button>
+        <span class="neo-dd-label rp-export-label">선택 주차 문서 출력</span>
+          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD"]' title="선택 주차의 전체 상세 데이터(WBS·VOC·결함·회의)를 표 포함 워드로 다운로드합니다.">📄 워드 상세 보고서</button>
       </div>
 
       <!-- [Neo 2.2] 주간보고 2단 화면: 왼쪽 보고 단위 목록 / 오른쪽 보고서 -->
@@ -1135,7 +1086,7 @@
           </div>
           <div class="wr-toolbar">
             <div class="wr-toolbar-group">
-              <button id="btnWrComplete" class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.completeReport" data-click-args='[true]' title="작성한 주간보고서를 확정하여 저장합니다.">✅ 작성 완료 (저장)</button>
+              <button id="btnWrComplete" class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.completeReport" data-click-args='[true]' title="작성한 주간보고를 확정하여 저장합니다.">✅ 작성 완료 (저장)</button>
               <button class="btn btn-sm" data-btn="cancel" data-click="WeeklyReportManager.discardChanges" title="저장하지 않은 변경 내용을 취소합니다.">↩️ 변경 취소</button>
             </div>
             <div class="wr-toolbar-group">
@@ -1154,24 +1105,24 @@
             </div>
           </div>
           <div class="u-grid u-gap-12 u-mb-12" style="grid-template-columns: 1fr 1fr;">
-            <div class="u-r-6 u-p-10" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 금주 중점 추진 실적 총괄 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid #cbd5e1; resize:vertical;" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
             </div>
-            <div class="u-r-6 u-p-10" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 차주 중점 추진 목표 및 계획 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid #cbd5e1; resize:vertical;" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
             </div>
           </div>
-          <div class="u-r-6 u-p-10" style="background:#fffbeb; border:1px solid #fef3c7;">
-            <label class="u-bold u-fs-sm u-block u-mb-6" style="color:#92400e;">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
-            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" style="border:1px solid #fde68a; resize:vertical;" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
+          <div class="u-r-6 u-p-10" style="background:var(--tint-warn); border:1px solid var(--border-color);">
+            <label class="u-bold u-fs-sm u-block u-mb-6" style="color:var(--warning);">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
+            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" style="border:1px solid var(--warning); resize:vertical;" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
           </div>
         </div>
 
         <div class="card">
           <div class="card-title">
-            <span>✅ 금주 실적 <span id="wrCurCount" class="badge" style="background:#dcfce7; color:#166534;">0</span></span>
+            <span>✅ 금주 실적 <span id="wrCurCount" class="badge" style="background:var(--tint-ok); color:var(--tint-ok-text);">0</span></span>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
               <select class="u-fs-xs" id="wrAddCurWbsSelect" style="max-width:320px;"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["cur"]'>➕ WBS Task 추가</button>
@@ -1201,7 +1152,7 @@
 
         <div class="card">
           <div class="card-title">
-            <span>🎯 차주 계획 <span id="wrNxtCount" class="badge" style="background:#e0f2fe; color:#075985;">0</span></span>
+            <span>🎯 차주 계획 <span id="wrNxtCount" class="badge" style="background:var(--tint-info); color:var(--tint-info-text);">0</span></span>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
               <select class="u-fs-xs" id="wrAddNxtWbsSelect" style="max-width:320px;"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["nxt"]'>➕ WBS Task 추가</button>
@@ -1231,7 +1182,7 @@
         <div class="u-flex u-col u-gap-14 u-mt-14">
         <div class="card u-mb-0">
           <div class="card-title">
-            <span>🤝 [금주 회의 실적] WBS 연계 주간 회의 진행 현황</span>
+            <span>🤝 [금주 회의 실적] 주간 회의 진행 현황</span>
           </div>
           <div class="table-container" style="max-height:220px;">
             <table class="matrix-table" id="wrCurrentMeetingsTable">
@@ -1252,7 +1203,7 @@
 
         <div class="card u-mb-0">
           <div class="card-title">
-            <span>📅 [차주 회의 계획] WBS 연계 차주 예정 회의 계획</span>
+            <span>📅 [차주 회의 계획] 차주 예정 회의 계획</span>
           </div>
           <div class="table-container" style="max-height:220px;">
             <table class="matrix-table" id="wrNextMeetingsTable">
@@ -1270,29 +1221,176 @@
             </table>
           </div>
         </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>📌 [요구사항 · VOC · 결함 현황] 서브시스템별 진행 및 미결 요약</span>
+          </div>
+          <div class="table-container" style="max-height:240px;">
+            <table class="matrix-table" id="wrReqVocDefectTable">
+              <thead>
+                <tr>
+                  <th style="width:100px;">서브시스템</th>
+                  <th>요구사항 (완료/진행/전체)</th>
+                  <th>VOC (완료/미결/전체)</th>
+                  <th>테스트 결함 (완료/미결/전체)</th>
+                  <th>주요 미결 VOC · 결함</th>
+                </tr>
+              </thead>
+              <tbody id="wrReqVocDefectBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>🚀 [금주 진행 패치] 주차별 패치 실적</span>
+          </div>
+          <div class="table-container" style="max-height:220px;">
+            <table class="matrix-table" id="wrCurPatchTable">
+              <thead>
+                <tr>
+                  <th style="width:96px;">패치일자</th>
+                  <th style="width:96px;">서브시스템</th>
+                  <th>패치내용</th>
+                  <th style="width:160px;">패치대상</th>
+                  <th style="width:80px;">상태</th>
+                </tr>
+              </thead>
+              <tbody id="wrCurPatchBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>🗓️ [이후 패치 계획] 향후 예정 패치 목록</span>
+          </div>
+          <div class="table-container" style="max-height:220px;">
+            <table class="matrix-table" id="wrPlanPatchTable">
+              <thead>
+                <tr>
+                  <th style="width:96px;">패치일자</th>
+                  <th style="width:96px;">서브시스템</th>
+                  <th>패치내용</th>
+                  <th style="width:160px;">패치대상</th>
+                  <th style="width:80px;">상태</th>
+                </tr>
+              </thead>
+              <tbody id="wrPlanPatchBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
       </div>
       </div><!-- /neo-wr-split -->
       </div><!-- /rp-pane weekly -->
 
-      <!-- ② 종합보고서 출력 (PPT) -->
+      <!-- ② 주간보고 PPT 출력 (A4) -->
       <div class="rp-pane" data-rp-pane="deck">
-        <div class="card rp-deck-card">
-          <div class="card-title"><span>📽 종합보고서 (PowerPoint)</span></div>
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>📽 주간보고 (파워포인트 · A4)</span></div>
           <div class="rp-deck-row">
             <label class="rp-deck-label" for="rpDeckWeek">보고 주차</label>
-            <select id="rpDeckWeek" data-change="ReportTabs.renderDeck"></select>
-            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 종합보고서 PPT 다운로드</button>
+            <select id="rpDeckWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpDeckWeek"]'></select>
+            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="DeckSettings.preview" title="선택된 주차와 항목으로 주간보고 장표를 새 창에서 미리 봅니다">🔍 장표 미리보기</button>
           </div>
-          <div id="rpDeckInfo" class="exec-report-info"></div>
-          <div class="rp-deck-sub">들어가는 장표</div>
-          <ol id="rpDeckSlides" class="rp-deck-slides"></ol>
-          <div class="exec-report-note">💡 고른 주차에 작성 완료된 종합 · 서브시스템 주간보고와 그 시점의 진척 자료로 만듭니다. 색상 · 글꼴은 [보고서 설정]을 따릅니다.</div>
+          <div class="rp-scroll-body">
+            <div id="rpDeckInfo" class="exec-report-info"></div>
+            <div class="deck-set-sec u-mt-10 u-mb-10">
+              <div class="deck-set-label">📑 포함할 주간보고 항목 선택 <span class="lk-hint">체크한 항목만 주간보고 PPT에 포함됩니다 (표지는 기본 포함)</span></div>
+              <div id="deckSectionBox" class="deck-sections"></div>
+            </div>
+            <div class="rp-deck-sub">생성될 주간보고 장표 목록</div>
+            <ol id="rpDeckSlides" class="rp-deck-slides"></ol>
+            <div class="exec-report-note">💡 고른 주차에 작성 완료된 종합 · 서브시스템 주간보고와 그 시점의 진척 자료로 만듭니다. 테마 · 로드맵 방식은 [관리 &gt; 프로젝트 설정 &gt; 문서양식]을 따릅니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ HTML 주간보고 (인터랙티브 미리보기 · 단일 오프라인 HTML 다운로드) -->
+      <div class="rp-pane" data-rp-pane="html">
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>🌐 인터랙티브 HTML 주간보고</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="rpHtmlWeek">보고 주차</label>
+            <select id="rpHtmlWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpHtmlWeek"]'></select>
+            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadHtml">📥 HTML 주간보고 다운로드</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.openHtmlNewTab">↗ 새 창에서 크게 보기</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.renderHtml">🔄 미리보기 새로고침</button>
+          </div>
+          <div id="rpHtmlInfo" class="exec-report-info rp-fixed-top"></div>
+          <div class="rp-scroll-body rp-scroll-frame u-mt-8">
+            <iframe id="rpHtmlPreviewFrame" title="HTML 주간보고 미리보기" style="border:1px solid var(--border-color); border-radius:10px; background:#fff;"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- ④ 주간보고 메일 (정형 진척 + 서브시스템별 WBS·VOC·결함·회의·패치 설명체) -->
+      <div class="rp-pane" data-rp-pane="mail">
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>✉️ 주간보고 메일 본문 생성 · 복사</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="rpMailWeek">보고 주차</label>
+            <select id="rpMailWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpMailWeek"]'></select>
+            <button type="button" class="btn btn-sm active" data-mr-tone="casual" data-click="MailReport.setTone" data-click-args='["casual"]'>💬 일상 메일체 (~했습니다)</button>
+            <button type="button" class="btn btn-sm" data-mr-tone="formal" data-click="MailReport.setTone" data-click-args='["formal"]'>📋 간결 보고체 (~함/추진)</button>
+            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.refresh">🔄 다시 생성</button>
+          </div>
+          <div class="rp-scroll-body">
+            <div class="u-flex u-gap-12 u-wrap u-mt-6 u-mb-10 u-fs-xs">
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncNext" checked data-change="MailReport.refresh"> 차주 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncReq" checked data-change="MailReport.refresh"> 요구사항</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncVoc" checked data-change="MailReport.refresh"> VOC · 테스트 결함</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncMtg" checked data-change="MailReport.refresh"> 회의 실적 · 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncPatch" checked data-change="MailReport.refresh"> 패치 실적 · 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncIssues" checked data-change="MailReport.refresh"> 지연 · 현안</label>
+            </div>
+            <div class="u-flex u-gap-8 u-ai-center u-mb-8">
+              <label class="u-fs-xs u-bold" for="mrSubject" style="min-width:54px;">메일 제목</label>
+              <input type="text" id="mrSubject" class="u-w100" style="padding:7px 10px; border:1px solid var(--border-color); border-radius:8px;">
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copySubject" style="white-space:nowrap;">📋 제목 복사</button>
+            </div>
+            <div class="u-mb-10">
+              <textarea id="mrBody" rows="16" class="u-w100" style="padding:12px 14px; border:1px solid var(--border-color); border-radius:8px; font-family:inherit; line-height:1.6; resize:vertical;"></textarea>
+            </div>
+            <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8">
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>
+              <div class="u-flex u-gap-8 u-wrap">
+                <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAll">📋 제목+본문 복사</button>
+                <button type="button" class="btn" data-btn="nav" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
+              </div>
+            </div>
+            <div class="exec-report-note u-mt-8">💡 각 서브시스템 설명체 문단에 <b>WBS Task(금주·차주) · VOC · 테스트 결함 · 회의(실적·계획) · 패치(실적·계획)</b>가 금주/차주 2줄로 분리 반영됩니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⑤ 공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT — 주간보고와 별도 탭) -->
+      <div class="rp-pane" data-rp-pane="milestone">
+        <div class="card rp-deck-card rp-fixed-card" id="msDeckCard">
+          <div class="card-title"><span>🏛 공식 종합보고서 — 착수 · 중간 · 완료 (고객사 제출용 16:9 와이드 고밀도 파워포인트)</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="msDeckType">보고 구분</label>
+            <select id="msDeckType" data-change="MilestoneDeck.renderInfo">
+              <option value="kickoff">착수보고서 (Kick-off)</option>
+              <option value="midterm" selected>중간보고서 (Mid-term)</option>
+              <option value="completion">완료보고서 (Completion)</option>
+            </select>
+            <label class="rp-deck-label" for="msDeckTheme">톤 선택</label>
+            <select id="msDeckTheme" data-change="MilestoneDeck.renderInfo">
+              <option value="exec_red" selected>Executive Red (기본)</option>
+              <option value="mono_gray">Minimal Mono (그레이)</option>
+            </select>
+            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 공식 종합보고서 파워포인트 다운로드</button>
+          </div>
+          <div class="rp-scroll-body">
+            <div id="msDeckInfo" class="exec-report-info"></div>
+            <div class="exec-report-note u-mt-10">💡 공통 9장(표지 · 사업개요/거버넌스 · As-Is/To-Be · 종합대시보드 · 마스터 로드맵 · 요구사항/VOC/결함 · 지연/리스크 · 운영/안정화/변화관리 · 향후일정/협조요청) + 서브시스템별 상세 N장으로 구성됩니다. 매출/예산·거버넌스·고객 담당자 등 앱 외부 정보는 <b>[✎ 직접 작성 필요]</b> 템플릿으로 제공됩니다.</div>
+          </div>
         </div>
       </div>
 
       <!-- ③ 보고서 설정 (PM 이상) — 설정 화면 한 벌을 SharedPanes 가 여기로 옮겨 옴 -->
-      <div class="rp-pane" data-rp-pane="settings" id="reportSub-settings"></div>
+      <!-- 문서양식 설정은 [관리 > 프로젝트 정보·설정 > 문서양식]으로 이동 -->
     </div>
 
 <!-- =================================================================== -->
@@ -1349,7 +1447,7 @@
               </div>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
-              <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀(XLSX) 다운로드">📥 엑셀 다운로드 (회의일정)</button>
+              <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
               <span class="u-fs-xs u-c-muted">총 등록 회의:</span>
               <span id="meetingTotalCountBadge" class="brand-badge" style="background:var(--tint-info-text); color:white;">0건</span>
             </div>
@@ -1369,10 +1467,10 @@
                 <option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
               </select>
             </div>
-            <div class="u-flex u-ai-center u-gap-8 u-fs-xs" style="color:#64748b;">
+            <div class="u-flex u-ai-center u-gap-8 u-fs-xs" style="color:var(--text-muted);">
               <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--primary);"></span> 예정</span>
-              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:#15803d;"></span> 완료</span>
-              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:#dc2626;"></span> 휴일</span>
+              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--success);"></span> 완료</span>
+              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--danger);"></span> 휴일</span>
             </div>
           </div>
           <div id="meetingCalendarGrid"></div>
@@ -1406,7 +1504,7 @@
 
       <!-- 서브탭 2: 회의록 작성 및 상세 (Minutes Editor) -->
       <div id="meeting-panel-minutes" class="meeting-sub-panel" style="display:none;">
-        <div class="card u-mb-12" style="padding:10px 14px; background:#f8fafc;">
+        <div class="card u-mb-12" style="padding:10px 14px; background:var(--bg-main);">
           <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10">
             <div class="u-flex u-ai-center u-gap-12 u-flex1 u-wrap">
               <div class="filter-item u-flex u-ai-center u-gap-6">
@@ -1423,7 +1521,7 @@
               </div>
               <div class="u-flex u-ai-center u-gap-8 u-flex1">
                 <label class="u-bold u-fs-sm u-c-primary u-nowrap">📋 회의 선택:</label>
-                <select class="u-bold u-fs-sm u-flex1 u-r-4" id="minutesMeetingSelector" data-change="MeetingManager.openMinutesForMeeting" data-change-args='["$value"]' style="min-width:280px; padding:4px 8px; border:1px solid #93c5fd;"></select>
+                <select class="u-bold u-fs-sm u-flex1 u-r-4" id="minutesMeetingSelector" data-change="MeetingManager.openMinutesForMeeting" data-change-args='["$value"]' style="min-width:280px; padding:4px 8px; border:1px solid var(--primary);"></select>
               </div>
             </div>
             <div class="u-flex u-gap-6">
@@ -1471,7 +1569,7 @@
               <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportActionItemsExcel">📥 엑셀 다운로드 (Action Item)</button>
             </div>
           </div>
-          <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10 u-mb-10 u-r-6" style="background:#f8fafc; padding:8px 12px; border:1px solid #e2e8f0;">
+          <div class="filter-toolbar u-mb-10">
             <div class="u-flex u-ai-center u-gap-10 u-wrap">
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">서브시스템:</label>
@@ -1546,7 +1644,7 @@
         <button class="master-subtab-btn" data-subtab="backup" id="mergeBackupTabBtn" data-click="SubTabs.show" data-click-args='["merge", "backup"]'>💾 백업 · 복원</button>
       </div>
       <div class="master-subpane active" data-group="merge" data-subpane="merge">
-        <!-- 📋 자료 다운로드·업로드 — 목록표 (자료마다 한 줄: 범위 · 건수 · 올리기 권한) -->
+        <!-- 📋 자료 다운로드·업로드 — 목록표 (자료마다 한 줄: 범위 · 건수 · 업로드 권한) -->
         <ol class="mt-guide" aria-label="순서">
           <li><b>1</b> 범위 고르기</li><li><b>2</b> 자료 체크</li><li><b>3</b> 다운로드 · 업로드</li><li><b>4</b> 미리 보기 확인 후 반영</li>
           <li class="mt-guide-side">백업 · 복원은 <button type="button" class="btn btn-xs" data-btn="nav" data-click="SubTabs.show" data-click-args='["merge", "backup"]'>💾 백업 · 복원 →</button></li>
@@ -1559,16 +1657,16 @@
             <span class="mt-presets" role="group" aria-label="자료 묶음 고르기">
               <span class="mt-presets-label">자료 묶음</span>
               <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MergeTable.selectGroup" data-click-args='["work"]' title="WBS · 요구사항 · 산출물 · VOC · 주간보고 · 회의록">작업데이터</button>
-              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MergeTable.selectGroup" data-click-args='["base"]' title="프로젝트 설정 · 서브시스템 · 멤버 · 공지 · 게시판">기준정보 / 공지</button>
-              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MergeTable.selectGroup" data-click-args='["all"]' title="모든 자료 = 마스터 파일">마스터 파일 (전체)</button>
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MergeTable.selectGroup" data-click-args='["base"]' title="프로젝트 설정 · 서브시스템 · 멤버 · 공지 · 게시판">프로젝트 설정 / 공지</button>
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MergeTable.selectGroup" data-click-args='["all"]' title="모든 자료 = 전체 프로젝트 파일">프로젝트 전체 파일</button>
             </span>
-            <label class="mt-auto"><input type="checkbox" id="chkAutoDownloadBackupJson" data-change="BackupHistoryManager.setAutoDownload" data-change-args='["$checked"]'> 💾 올리기 전 백업 파일도 받기</label>
+            <label class="mt-auto"><input type="checkbox" id="chkAutoDownloadBackupJson" data-change="BackupHistoryManager.setAutoDownload" data-change-args='["$checked"]'> 💾 업로드 전 백업 파일도 받기</label>
           </div>
           <div class="table-container" style="max-height:none;">
             <table class="m-table mt-table">
               <thead><tr>
                 <th class="u-tc" style="width:44px;"><input type="checkbox" id="mtAll" title="전체 선택 / 해제" data-change="MergeTable.toggleAll" data-change-args='["$checked"]'></th>
-                <th>자료</th><th style="width:150px;">범위</th><th class="u-tr" style="width:80px;">건수</th><th style="width:300px;">올리기 권한</th>
+                <th>자료</th><th style="width:150px;">범위</th><th class="u-tr" style="width:80px;">건수</th><th style="width:300px;">업로드 권한</th>
               </tr></thead>
               <tbody id="mtBody"></tbody>
             </table>
@@ -1586,10 +1684,10 @@
 
         <!-- 레거시 호환용 히든 요소 -->
         <div style="display:none;">
-          <!-- 머리글 [📦 마스터 파일 ▾ > 가져오기] 가 쓰는 파일 입력 -->
+          <!-- 머리글 [📦 프로젝트 파일 ▾ > 가져오기] 가 쓰는 파일 입력 -->
           <span id="consolidateBox"><input type="file" id="consolidateInput" accept=".xlsx,.xls,.json" data-change="SmartMergeCenter.importConsolidated" data-change-args='["$event"]'></span>
           <input type="file" id="masterPkgJsonInput" accept=".json" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "JSON"]'>
-          <input type="file" id="masterPkgExcelInput" accept=".xlsx,.xls,.csv" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "EXCEL"]'>
+          <input type="file" id="masterPkgExcelInput" accept=".xlsx,.csv" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "EXCEL"]'>
           <select id="masterPkgDomainSelect"></select>
           <select id="masterPkgSubsysSelect"><option value="ALL" selected>ALL</option></select>
           <select id="excelSubsysExportSelect"></select>
@@ -1600,7 +1698,6 @@
 </template>
         </div>
       </div>
-
 <template data-edition="workgroup">
       <!-- [Workgroup 0.1] 🔐 체크아웃 현황 — 서브시스템별 편집 잠금 (DB 서버 방식, 자동 새로고침 없음) -->
       <div class="master-subpane" data-group="merge" data-subpane="locks" id="mergeLocksPane">
@@ -1627,7 +1724,8 @@
         </div>
       </div>
 </template>
-      <!-- 💾 백업 · 복원 (비상 대응) — 관리자 · PM 만, 권한 없는 기능은 비활성 / 3영역 (프로젝트 · 시스템 · 스냅샷), 초기화 · 자동 백업 설정은 시스템 설정 > 데이터 관리 -->
+
+      <!-- 💾 백업 · 복원 (비상 대응) — 관리자 · PM 만, 권한 없는 기능은 비활성 / 3영역 (프로젝트 · 시스템 · 스냅샷), 초기화 · 자동 백업 설정은 관리자(Admin) > 데이터 관리 -->
       <div class="master-subpane" data-group="merge" data-subpane="backup" id="mergeBackupPane">
         <div class="bk-role" id="bkRoleNote"></div>
 
@@ -1655,7 +1753,7 @@
           </div>
         </div>
 
-        <div class="card bk-sec" data-need="admin" style="border-left:4px solid #dc2626;">
+        <div class="card bk-sec" data-need="admin" style="border-left:4px solid var(--danger);">
           <div class="card-title"><span>🖥️ ② 시스템 전체 백업 · 복원</span><span class="bk-who">관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정</span></div>
           <div id="bkServerBox">
 <!--#sa-->
@@ -1686,12 +1784,12 @@
               <button class="btn btn-sm" data-btn="json-down" data-click="SystemBackup.exportLocal">📥 시스템 전체 백업 (JSON)</button>
               <input type="file" id="bkLocalInput" style="display:none;" accept=".json" data-change="SystemBackup.importLocal" data-change-args='["$event"]'>
               <button class="btn btn-sm" data-btn="json-up" data-click="UiH.clickEl" data-click-args='["bkLocalInput"]'>📤 시스템 전체 복원 (JSON)</button>
-              <span id="storageUsageText" class="bk-hint"></span>
+              <span id="storageUsageText" class="bk-hint storage-usage-text"></span>
             </div>
           </div>
         </div>
 
-        <div class="card bk-sec" data-need="manager" style="border-left:4px solid #7c3aed;">
+        <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--accent);">
           <div class="card-title"><span>🕒 ③ 스냅샷 (자동 · 수동 스냅샷)</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="bkSnapWhere"></span>
             <button class="btn btn-secondary btn-sm" data-click="BackupHistoryManager.createBackupSnapshot" data-click-args='["수동백업", "ALL", false]'>+ 지금 복원 지점 만들기</button></span></div>
@@ -1701,6 +1799,16 @@
               <tbody id="backupHistoryTableBody"></tbody>
             </table>
           </div>
+        </div>
+        <div class="card u-mt-12">
+          <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
+            <span>💽 로컬 브라우저 저장소 관리</span>
+            <div class="u-flex u-gap-6">
+              <button type="button" class="btn btn-sm" data-click="StorageManager.updateUsageInfo">🔄 용량 다시 계산</button>
+              <button type="button" class="btn btn-danger btn-sm" data-click="openConfirmDialog" data-click-args='["현재 프로젝트의 모든 업무 데이터를 초기화합니다(초기화 직전 스냅샷 자동 저장). 계속할까요?", "StorageManager._factoryBlank"]'>🧹 현재 프로젝트 초기화</button>
+            </div>
+          </div>
+          <div class="u-fs-sm u-c-sub storage-usage-text" id="storageUsageTextDetail">현재 로컬 저장 데이터 크기를 계산 중...</div>
         </div>
       </div>
 </div>
@@ -1714,6 +1822,45 @@
         <!-- ============================================================
          공지, 업무게시판 통합 센터
          ============================================================ -->
+    <!-- [tab-notices removed in SimpleL v1.0.0] -->
+  <!-- 신규 공지 등록 모달 -->
+  <!-- 신규 · 샘플 프로젝트 통합 추가 모달 (PM 전용) -->
+  <div class="modal-overlay" id="projectCreateModal" style="display: none;">
+    <div class="modal u-p-20" style="width: 90vw; max-width: 560px;">
+      <div class="card-title">
+        <span class="u-c-primary" style="font-size: calc(14.5px * var(--fs-scale, 1)); font-weight: 800;">➕ 신규 · 샘플 프로젝트 추가</span>
+        <button class="btn btn-secondary btn-sm" data-click="ProjectManager.closeCreateWizard">✕</button>
+      </div>
+      <div class="u-flex u-gap-8 u-mt-12">
+        <button type="button" class="btn btn-sm active u-flex1" data-pm-wiz-mode="blank" data-click="ProjectManager.setWizardMode" data-click-args='["blank"]'>📄 빈 프로젝트 (신규)</button>
+        <button type="button" class="btn btn-sm u-flex1" data-pm-wiz-mode="sample" data-click="ProjectManager.setWizardMode" data-click-args='["sample"]'>🧪 샘플 프로젝트 (스마트공장)</button>
+      </div>
+      <div class="u-flex u-col u-gap-10 u-mt-14">
+        <div>
+          <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트명 *</label>
+          <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" style="padding: 8px 10px;" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
+        </div>
+        <div>
+          <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">저장 파일명 (확장자 .json 제외 · 변경 가능)</label>
+          <div class="u-flex u-ai-center u-gap-6">
+            <input class="u-w100 u-fs-base u-bd u-r-4" type="text" id="pmWizFile" placeholder="예: 2027_ERP_고도화" style="padding: 8px 10px;" data-input="ProjectManager.updateWizardPreview">
+            <span class="u-bold u-c-muted" style="white-space:nowrap;">.json</span>
+          </div>
+        </div>
+        <div id="pmWizNotice" class="u-p-10 u-r-4 u-fs-115" style="background: var(--bg-main); border: 1px solid var(--border-color); line-height: 1.55;"></div>
+      </div>
+      <div class="u-flex u-gap-8 u-mt-14" style="justify-content: flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.closeCreateWizard">취소</button>
+        <button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.submitCreateWizard">✅ 프로젝트 생성</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- [mailReportModal moved to #tab-weekly-report mail subtab in v1.0.0] -->
+</div>
+
+  <!-- [Notice modals removed in SimpleL v1.0.0] -->
+<template data-edition="workgroup">
     <div id="tab-notices" class="tab-pane">
       <div class="sub-header-bar">
         <div><span class="sub-title">📢 게시판</span><span class="neo-ph-desc">팀 공지를 올리고 Task에 대한 의견을 주고받습니다.</span>
@@ -1723,9 +1870,7 @@
       <div class="master-subtab-bar sub-tabs" id="boardSubTabs">
         <button id="subtabBtn_NOTICES" class="master-subtab-btn active" data-click="NoticeCommManager.switchSubTab" data-click-args='["NOTICES"]' title="프로젝트 주요 공지 등록 및 조회">📌 공지</button>
         <button id="subtabBtn_FEED" class="master-subtab-btn" data-click="NoticeCommManager.switchSubTab" data-click-args='["FEED"]' title="팀원 간 업무 게시판 및 Task 매핑 안건">💬 게시판</button>
-<template data-edition="workgroup">
         <button id="subtabBtn_CHAT" class="master-subtab-btn" data-click="NoticeCommManager.switchSubTab" data-click-args='["CHAT"]' title="서버 연동형 팀 실시간 채팅 룸">⚡ 채팅 <span id="chatServerStatusDot" class="chat-dot">● 오프라인</span></button>
-</template>
       </div>
 
       <!-- 서브 탭 1: 프로젝트 공지 (NOTICES) -->
@@ -1822,7 +1967,6 @@
           </div>
         </div>
       </div>
-<template data-edition="workgroup">
       <!-- 서브 탭 3: 실시간 팀 채팅 (CHAT - 서버 연결 시에만 활성화) -->
       <div id="subpane_CHAT" style="display: none;">
         <div class="card u-mb-14">
@@ -1902,7 +2046,6 @@
           </div>
         </div>
       </div>
-</template>
 
     </div>
   <!-- 신규 공지 등록 모달 -->
@@ -1984,6 +2127,7 @@
       </div>
     </div>
   </div>
+</template>
 
 
 
@@ -2002,14 +2146,14 @@
         <button class="master-subtab-btn active" data-subtab="basic" data-click="MasterSubTabs.show" data-click-args='["basic"]'>📋 프로젝트 기본정보</button>
         <button class="master-subtab-btn" data-subtab="holiday" data-click="MasterSubTabs.show" data-click-args='["holiday"]'>⚙️ 프로젝트 부가정보</button>
         <button class="master-subtab-btn" data-subtab="phase" data-click="MasterSubTabs.show" data-click-args='["phase"]'>🧩 서브시스템</button>
-        <button class="master-subtab-btn" data-subtab="deliv" data-click="MasterSubTabs.show" data-click-args='["deliv"]'>📑 산출물</button>
+        
         <button class="master-subtab-btn" data-subtab="users" data-click="MasterSubTabs.show" data-click-args='["users"]'>👥 멤버 정보</button>
         <button class="master-subtab-btn" data-subtab="ui-screen" data-click="MasterSubTabs.show" data-click-args='["ui-screen"]'>🖥️ 화면·테마</button>
-        <button class="master-subtab-btn" data-subtab="ui-channel" data-click="MasterSubTabs.show" data-click-args='["ui-channel"]'>💬 게시판 채널</button>
+        <button class="master-subtab-btn" data-subtab="doc-format" data-click="MasterSubTabs.show" data-click-args='["doc-format"]'>📄 문서양식</button>
 <template data-edition="workgroup">
+        <button class="master-subtab-btn" data-subtab="ui-channel" data-click="MasterSubTabs.show" data-click-args='["ui-channel"]'>💬 게시판 채널</button>
         <button class="master-subtab-btn" data-subtab="audit" data-click="MasterSubTabs.show" data-click-args='["audit"]'>🧾 감사 로그</button>
 </template>
-        <button class="master-subtab-btn master-subtab-link" data-click="ReportTabs.open" data-click-args='["settings"]' title="보고서 설정은 [보고] 메뉴로 옮겼습니다">📊 보고서 설정 →</button>
       </div>
 
       <div class="master-subpane" data-group="master" id="masterSub-basic" data-subpane="basic">
@@ -2066,7 +2210,7 @@
         </div>
 
         <!-- 주요 마일스톤 (종합 / 서브시스템별) — Gantt에 ◆ 로 표시 -->
-        <div class="card" style="border-left: 4px solid #7c3aed;">
+        <div class="card" style="border-left: 4px solid var(--accent);">
           <div class="card-title">
             <div>
               <strong>주요 마일스톤</strong>
@@ -2078,7 +2222,7 @@
             </div>
           </div>
           <div class="table-container" style="max-height:300px;">
-            <table class="matrix-table u-w100">
+            <table class="matrix-table u-w100" id="milestoneTable">
               <thead><tr><th style="width:160px;">구분</th><th>마일스톤명</th><th style="width:150px;">일자</th><th>설명</th><th style="width:90px;">상태</th><th style="width:60px;">삭제</th></tr></thead>
               <tbody id="milestoneTableBody"></tbody>
             </table>
@@ -2139,10 +2283,10 @@
         <div class="card" id="ssProcCard">
           <div class="card-title">
             <div>
-              <strong>공정 유형</strong> <span class="lk-hint">유형별 단계 가중치 · 계획 일정 (시스템 설정의 모든 유형)</span>
+              <strong>공정 유형</strong> <span class="lk-hint">유형별 단계 가중치 · 계획 일정 (관리자(Admin)의 모든 유형)</span>
             </div>
             <div class="u-flex u-gap-6">
-              <button class="btn btn-sm" data-btn="nav" data-admin-only="1" data-click="ProcessLib.goAdmin" title="유형 추가 · 단계 수정은 관리자가 [시스템 설정 > SDLC 유형]에서 합니다">⚙ SDLC 유형 관리 (시스템 설정)</button>
+              <button class="btn btn-sm" data-btn="nav" data-admin-only="1" data-click="ProcessLib.goAdmin" title="유형 추가 · 단계 수정은 관리자가 [관리자(Admin) > SDLC 유형]에서 합니다">⚙ SDLC 유형 관리 (관리자(Admin))</button>
             </div>
           </div>
           <div id="customSdlcCardsContainer" class="ss-proc"></div>
@@ -2151,7 +2295,7 @@
         </div>
       </div>
 
-      <div class="master-subpane" data-group="master" id="masterSub-deliv" data-subpane="deliv">
+      <div class="master-subpane" data-group="master" id="masterSub-deliv" data-subpane="deliv" style="display:none !important;">
         <div class="ss-pane">
         <div class="card" id="delivRoundCard">
           <div class="card-title"><div><strong>산출물 제출 차수</strong> <span class="lk-hint">산출물을 몇 차까지 나눠 제출하는지</span></div></div>
@@ -2167,7 +2311,7 @@
         </div>
 
         <!-- [1-5] 단계별 표준산출물 관리 -->
-        <div class="card" style="border-left: 4px solid #10b981;">
+        <div class="card" style="border-left: 4px solid var(--success);">
           <div class="card-title">
             <div>
               <strong>단계별 표준 산출물</strong>
@@ -2193,66 +2337,75 @@
               <tbody id="standardDeliverablesBody"></tbody>
             </table>
           </div>
-          <!-- 차수별 제출 계획일 일괄 변경 (PM · 관리자) -->
-          <div class="deliv-bulk" id="delivBulkBox">
-            <b class="deliv-bulk-title">📅 차수별 제출일 일괄 변경</b>
-            <label>차수 <select id="delivBulkRound"></select></label>
-            <label>서브시스템 <select id="delivBulkSys"></select></label>
-            <label>새 제출 계획일 <input type="date" id="delivBulkDate"></label>
-            <label class="deliv-bulk-chk"><input type="checkbox" id="delivBulkSkipDone" checked> 이미 제출한 산출물은 그대로</label>
-            <button class="btn btn-sm" data-btn="warn" data-click="DelivBulkDate.apply">일괄 변경</button>
-            <span class="lk-hint" id="delivBulkInfo"></span>
-          </div>
-        </div>
+</div>
         </div>
       </div>
 
       <div class="master-subpane" data-group="master" id="masterSub-holiday" data-subpane="holiday">
-        <!-- 2열 배치: 진척률 | 판정 기준 → 기준선(전체 폭) → ID 규칙 | 주차 표시 → 공휴일(전체 폭). 한 줄의 카드는 같은 높이 -->
+        <!-- 2열 배치: 진척(%) | 판정 기준 → Baseline(전체 폭) → ID 규칙 | 주차 표시 → 공휴일(전체 폭). 한 줄의 카드는 같은 높이 -->
         <div class="pane-grid-2 pg-even">
-        <!-- 계획 진척률 산정 기준 (달력일수 / 영업일) -->
-        <div class="card">
+        <!-- 통합 위젯: 진척 산정 기준 (계획 진척 · WBS 가중치 · 판정 기준) -->
+        <div class="card pg-wide" id="progressCriteriaCard">
           <div class="card-title">
             <div>
-              <strong>계획 진척률 산정 기준 (달력 일수 / 영업일)</strong>
-              <div class="u-fs-xs u-c-muted u-mt-3">* 계획 진척률(기준일 대비 계획 공정률)을 주말·공휴일 포함 <b>달력 일수</b> 또는 주말·공휴일을 제외한 <b>영업일</b> 기준으로 계산합니다. 변경 후 [적용]을 누르면 전체 진척률을 다시 계산합니다.</div>
+              <strong>📊 진척 산정 기준</strong>
+              <span class="lk-hint">계획 진척(%) 계산 방식 · WBS 가중치 산정 방식 · 지연/마감 판정 기준을 한 곳에서 설정합니다.</span>
             </div>
           </div>
-          <div class="u-flex u-gap-10 u-ai-center u-wrap">
-            <label class="u-bold u-fs-sm">산정 기준:</label>
-            <select class="u-bold" id="cfgProgressBasisSelect" style="min-width:300px;" data-change="ProgressBasisManager.onSelectChanged">
-              <option value="CALENDAR">📅 달력 일수 기준 (주말·공휴일 포함)</option>
-              <option value="BUSINESS">🏢 영업일 기준 (주말·공휴일 제외)</option>
-            </select>
-            <button class="btn btn-primary btn-sm" data-click="ProgressBasisManager.apply">✅ 적용 (진척률 재계산)</button>
-            <span class="u-fs-xs u-c-muted" id="progressBasisStatus"></span>
+
+          <div class="u-flex u-col u-gap-14">
+            <!-- 1) 계획 진척(%) 산정 기준 -->
+            <div>
+              <div class="u-bold u-fs-sm u-c-main">① 계획 진척(%) 산정 기준 (달력 일수 / 영업일)</div>
+              <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* 계획 진척(%)(기준일 대비 계획 공정률)을 주말·공휴일 포함 <b>달력 일수</b> 또는 주말·공휴일을 제외한 <b>영업일</b> 기준으로 계산합니다. 변경 후 [적용]을 누르면 전체 진척(%)을 다시 계산합니다.</div>
+              <div class="u-flex u-gap-10 u-ai-center u-wrap">
+                <label class="u-bold u-fs-sm">산정 기준:</label>
+                <select class="u-bold" id="cfgProgressBasisSelect" style="min-width:300px;" data-change="ProgressBasisManager.onSelectChanged">
+                  <option value="CALENDAR">📅 달력 일수 기준 (주말·공휴일 포함)</option>
+                  <option value="BUSINESS">🏢 영업일 기준 (주말·공휴일 제외)</option>
+                </select>
+                <button class="btn btn-primary btn-sm" data-click="ProgressBasisManager.apply">✅ 적용 (진척(%) 재계산)</button>
+                <span class="u-fs-xs u-c-muted" id="progressBasisStatus"></span>
+              </div>
+            </div>
+
+            <!-- 2) WBS 가중치 산정 방식 -->
+            <div id="wbsWeightConfigCard" style="padding-top:12px; border-top:1px solid var(--border-color);">
+              <div class="u-bold u-fs-sm u-c-main">② ⚖️ WBS 가중치 산정 방식</div>
+              <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8" id="wbsWeightBasisNote">
+                * 최하위 Task의 <b>가중치</b>와 현재 설정된 진척(%) 기준(달력 일수 / 영업일)의 <b>소요일수</b>, 그리고 서브시스템·단계(L2) 비중을 통합해 <b>보정가중치(%)</b>를 자동 산출합니다.
+              </div>
+              <div class="u-flex u-ai-center u-gap-10 u-wrap">
+                <label class="u-bold u-fs-sm">산정 방식:</label>
+                <select id="cfgWbsWeightMode" style="min-width:300px;" data-change="WeightConfigManager.onModeChange">
+                  <option value="AUTO_SCORE">⚖️ 소요일수 × 가중치 자동 보정 (권장)</option>
+                  <option value="MANUAL">🔢 기존 수동 숫자 가중치 (%)</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm" data-click="WeightConfigManager.apply">✅ 적용 (가중치·진척(%) 재계산)</button>
+              </div>
+            </div>
+
+            <!-- 3) 판정 기준 (지연 · 마감 임박 · 범위 협의) -->
+            <div style="padding-top:12px; border-top:1px solid var(--border-color);">
+              <div class="u-bold u-fs-sm u-c-main">③ 🚦 판정 기준 (지연 · 마감 임박 · 범위 협의)</div>
+              <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* <b>지연</b> = 계획 진척(%)보다 실적이 아래 값 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료인 Task. <b>체크할 일</b>은 아래 일수 안에 마감되는 Task를 보여 줍니다. <b>범위 협의</b> = 한 서브시스템에서 VOC 안에서 처리한 개선 요청이 이 건수 이상이면 알림 (0 = 끔).</div>
+              <div class="u-flex u-gap-10 u-ai-center u-wrap">
+                <label class="u-bold u-fs-sm">지연 판정 차이:</label>
+                <input type="number" class="num-in" id="cfgDelayGap" min="0" max="100" step="0.5"> <span>%p 이상</span>
+                <label class="u-bold u-fs-sm u-ml-12">마감 임박:</label>
+                <input type="number" class="num-in" id="cfgDueDays" min="1" max="90" step="1"> <span>일 안</span>
+                <label class="u-bold u-fs-sm u-ml-12">범위 협의 알림:</label>
+                <input type="number" class="num-in" id="cfgScopeAlert" min="0" max="999" step="1"> <span>건 이상</span>
+                <button class="btn btn-primary btn-sm" data-click="JudgeRules.apply">✅ 적용 (다시 계산)</button>
+              </div>
+            </div>
           </div>
         </div>
 
-
-        <!-- 판정 기준: 지연 · 마감 임박 -->
-        <div class="card">
-          <div class="card-title">
-            <div>
-              <strong>🚦 판정 기준 (지연 · 마감 임박 · 범위 협의)</strong>
-              <div class="u-fs-xs u-c-muted u-mt-3">* <b>지연</b> = 계획 진척률보다 실적이 아래 값 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료인 Task. <b>체크할 일</b>(홈 · 대시보드)은 아래 일수 안에 마감되는 Task · 산출물을 보여 줍니다. <b>범위 협의</b> = 한 서브시스템에서 VOC 안에서 처리한 개선 요청이 이 건수 이상이면 Summary 에 알림 (0 = 끔).</div>
-            </div>
-          </div>
-          <div class="u-flex u-gap-10 u-ai-center u-wrap">
-            <label class="u-bold u-fs-sm">지연 판정 차이:</label>
-            <input type="number" class="num-in" id="cfgDelayGap" min="0" max="100" step="0.5"> <span>%p 이상</span>
-            <label class="u-bold u-fs-sm u-ml-12">마감 임박:</label>
-            <input type="number" class="num-in" id="cfgDueDays" min="1" max="90" step="1"> <span>일 안</span>
-            <label class="u-bold u-fs-sm u-ml-12">범위 협의 알림:</label>
-            <input type="number" class="num-in" id="cfgScopeAlert" min="0" max="999" step="1"> <span>건 이상</span>
-            <button class="btn btn-primary btn-sm" data-click="JudgeRules.apply">✅ 적용 (다시 계산)</button>
-          </div>
-        </div>
-
-        <!-- 기준선: 확정 순간의 계획 일정을 복사해 두고 지금 계획과 비교 (modules/wbs/baseline-ui.js) -->
+        <!-- Baseline: 확정 순간의 계획 일정을 복사해 두고 지금 계획과 비교 (modules/wbs/baseline-ui.js) -->
         <div class="card pg-wide" id="baselineCard">
           <div class="card-title">
-            <div><strong>📐 기준선</strong> <span class="lk-hint">확정한 순간의 Task 계획 일정을 남겨 두고 Gantt · Summary · 보고서에서 "기준선 대비 +N일" 로 비교 (다시 확정할 때는 사유 필수)</span></div>
+            <div><strong>📐 Baseline</strong> <span class="lk-hint">확정한 순간의 Task 계획 일정을 남겨 두고 Gantt · Summary · 보고서에서 "Baseline 대비 +N일" 로 비교 (다시 확정할 때는 사유 필수)</span></div>
           </div>
           <div id="baselineBox"></div>
         </div>
@@ -2320,8 +2473,9 @@
         </div>
       </div>
 
-      <!-- 프로젝트별 설정: 화면·테마 / 게시판 채널 (보고서 설정은 [보고] 메뉴) (SharedPanes 가 화면을 옮겨 옴) -->
+      <!-- 프로젝트별 설정: 화면·테마 / 문서양식 / 게시판 채널 (SharedPanes 가 화면을 옮겨 옴) -->
       <div class="master-subpane" data-group="master" id="masterSub-ui-screen" data-subpane="ui-screen"></div>
+    <div class="master-subpane" data-group="master" id="masterSub-doc-format" data-subpane="doc-format"></div>
       <div class="master-subpane" data-group="master" id="masterSub-ui-channel" data-subpane="ui-channel"></div>
 <template data-edition="workgroup">
       <div class="master-subpane" data-group="master" id="masterSub-audit" data-subpane="audit"></div>
@@ -2335,12 +2489,12 @@
 
       <!-- 권한 등급별 요약 카드 -->
       <div class="u-grid u-gap-12 u-mb-14" style="grid-template-columns:repeat(5, 1fr);">
-        <div class="kpi-card" style="border-left-color: #1e293b;">
+        <div class="kpi-card" style="border-left-color: var(--primary);">
           <div class="kpi-title">전체 등록 멤버</div>
           <div class="kpi-value" id="userStatTotal">9 명</div>
           <div class="kpi-sub">프로젝트 등록 멤버 ID 총계</div>
         </div>
-        <div class="kpi-card" style="border-left-color: #7c3aed;">
+        <div class="kpi-card" style="border-left-color: var(--accent);">
           <div class="kpi-title">👑 관리자 (SYS_ADMIN)</div>
           <div class="kpi-value" id="userStatAdmin">1 명</div>
           <div class="kpi-sub">시스템 환경설정 및 전 메뉴 총괄</div>
@@ -2350,19 +2504,19 @@
           <div class="kpi-value" id="userStatPm">2 명</div>
           <div class="kpi-sub">프로젝트 설정 · 멤버관리 · 전체 데이터 병합</div>
         </div>
-        <div class="kpi-card" style="border-left-color: #f59e0b;">
+        <div class="kpi-card" style="border-left-color: var(--warning);">
           <div class="kpi-title">⭐ PL (LEAD)</div>
           <div class="kpi-value" id="userStatLead">0 명</div>
           <div class="kpi-sub">전체 서브시스템 업무 데이터 수정</div>
         </div>
-        <div class="kpi-card" style="border-left-color: #10b981;">
+        <div class="kpi-card" style="border-left-color: var(--success);">
           <div class="kpi-title">👤 멤버 (MEMBER)</div>
           <div class="kpi-value" id="userStatMember">6 명</div>
           <div class="kpi-sub">담당 서브시스템 데이터만 저장</div>
         </div>
       </div>
 
-      <div class="card" style="border-left: 4px solid #d97706;">
+      <div class="card" style="border-left: 4px solid var(--warning);">
         <div class="card-title">
           <div>
             <span>📋 프로젝트 멤버 계정 및 권한 일람표</span>
@@ -2417,7 +2571,7 @@
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
           <span class="sub-title">⚙️ Admin</span><span class="neo-ph-desc">프로젝트 목록 · 전체 멤버 · SDLC 유형 · 보안 · 데이터 관리 등 프로그램 전체 설정입니다.</span>
-          <span class="status-badge-chip chip-delayed" style="background:#f3e8ff; color:#6b21a8; border-color:#d8b4fe;">👑 관리자(SYS_ADMIN) 전용 메뉴</span>
+          <span class="status-badge-chip chip-delayed" style="background:var(--tint-info); color:var(--tint-info-text); border-color:var(--border-color);">👑 관리자(SYS_ADMIN) 전용 메뉴</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
         </div>
       </div>
@@ -2468,7 +2622,9 @@
             </table>
           </div>
         </div>
+<!--#sa-->
       </div>
+<!--#/sa-->
 
       <div class="master-subpane active" data-group="config" data-subpane="project">
         <div class="card sys-title-card">
@@ -2488,7 +2644,7 @@
 
       <div class="master-subpane" data-group="config" data-subpane="screen">
         <div class="u-flex u-col u-gap-16">
-        <div class="card" style="border-left:4px solid #475569;">
+        <div class="card" style="border-left:4px solid var(--primary);">
           <div class="card-title"><span>🎛️ 버튼 · 바로가기 스타일 표준</span></div>
           <div class="btn-legend">
             <button class="btn btn-sm" data-btn="save" type="button">💾 저장 · 완료 · 적용</button>
@@ -2505,28 +2661,8 @@
             <button class="btn btn-sm" data-btn="json-up" type="button">📤 JSON 업로드</button>
           </div>
         </div>
+        <!-- [역할별 첫 화면 카드 제거 — SimpleL은 공정·WBS 진척 기본 진입] -->
         <div class="card" style=" border-left: 4px solid var(--primary);">
-          <div class="card-title">
-            <div>
-              <span>🚪 역할별 첫 화면 (로그인 후 처음 여는 화면)</span>
-            </div>
-            
-          </div>
-          <div class="u-grid u-gap-14" style="grid-template-columns:repeat(3, 1fr); padding:4px 0;">
-            <div class="home-role-box">
-              <label>👑 관리자 (SYS_ADMIN)</label>
-              <select id="cfgRoleHomeSysAdmin" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["SYS_ADMIN", "$value"]' class="home-role-select"><option value="EXECUTIVE" selected>🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO">🙋 My Work</option></select>
-            </div>
-            <div class="home-role-box">
-              <label>👔 프로젝트 관리자 · PL (PM · LEAD)</label>
-              <select id="cfgRoleHomePM" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["PM", "$value"]' class="home-role-select"><option value="EXECUTIVE" selected>🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO">🙋 My Work</option></select>
-            </div>
-            <div class="home-role-box">
-              <label>👷 멤버 (MEMBER)</label>
-              <select id="cfgRoleHomeMember" data-change="HomeScreenManager.onRoleHomeSettingChange" data-change-args='["MEMBER", "$value"]' class="home-role-select"><option value="EXECUTIVE">🧭 Summary</option><option value="DASHBOARD">📊 Dashboard</option><option value="TODO" selected>🙋 My Work</option></select>
-            </div>
-          </div>
-        </div><div class="card" style=" border-left: 4px solid var(--primary);">
           <div class="card-title">
             <div>
               <span>🎨 메뉴 위치 · 화면 밀도 · 테마</span>
@@ -2609,22 +2745,22 @@
 
       <div class="master-subpane" data-group="config" data-subpane="report">
         <div class="u-flex u-col u-gap-16">
-        <div class="card" style=" border-left: 4px solid #10b981;">
+        <div class="card" style=" border-left: 4px solid var(--success);">
           <div class="card-title u-flex u-jc-between u-ai-center">
             <div>
-              <span>📊 엑셀(XLSX) · 워드 공통 보고서 스타일 및 폰트 설정</span>
+              <span>📊 엑셀 · 워드 공통 보고서 스타일 및 폰트 설정</span>
             </div>
           </div>
-          <div class="u-r-6 u-p-14" style="background:#f8fafc; border:1px solid #e2e8f0;">
+          <div class="u-r-6 u-p-14" style="background:var(--bg-main); border:1px solid var(--border-color);">
             <div class="u-grid u-gap-14" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">🎨 엑셀 · 워드 양식 색상:</label>
-                                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedTheme" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportTheme", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedTheme" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportTheme", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                 </select>
               </div>
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">🔤 공통 본문 서체(Font):</label>
-                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFont" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFont", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFont" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFont", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                   <option value="맑은 고딕">맑은 고딕 (Malgun Gothic) [표준 권장]</option>
                   <option value="나눔고딕">나눔고딕 (NanumGothic)</option>
                   <option value="본고딕">본고딕 (Noto Sans KR)</option>
@@ -2633,7 +2769,7 @@
               </div>
               <div>
                 <label class="u-fs-115 u-bold u-c-info u-block u-mb-5">📏 기본 폰트 크기:</label>
-                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFontSize" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFontSize", "$value"]' style="padding:6px 10px; border:1px solid #cbd5e1; background:#ffffff;">
+                <select class="u-fs-115 u-w100 u-r-4 u-semibold" id="cfgExportUnifiedFontSize" data-change="HomeScreenManager.onExportSettingChange" data-change-args='["exportFontSize", "$value"]' style="padding:6px 10px; border:1px solid var(--border-color); background:var(--bg-card);">
                   <option value="9">9pt (컴팩트 고밀도 보고서)</option>
                   <option value="10" selected>10pt (표준 비즈니스 권장)</option>
                   <option value="11">11pt (가독성 강화형)</option>
@@ -2646,23 +2782,27 @@
                 <div class="u-c-muted u-mt-4" id="cfgFileNameSample" style="font-size:calc(10.5px * var(--fs-scale, 1));"></div>
               </div>
             </div>
-            <div class="u-mt-12 u-fs-115 u-r-4" style="color:#475569; background:#ffffff; padding:10px 14px; border:1px dashed #cbd5e1; line-height:1.6;">
-              💡 <b>스타일 통합 안내 (ver1.0.4):</b> 엑셀과 Word 문서의 스타일 선택이 완전히 하나로 일원화되었습니다. 선택하신 테마(배경·테두리·글자색) 및 폰트 크기·서체가 <b>주간보고서 워드, 회의록 워드, WBS 공정표 엑셀의 첫 번째 테이블부터 마지막 테이블까지 100% 완전하게 동일 적용</b>됩니다.
+            <div class="u-mt-12 u-fs-115 u-r-4" style="color:var(--text-sub); background:var(--bg-card); padding:10px 14px; border:1px dashed var(--border-color); line-height:1.6;">
+              💡 <b>스타일 통합 안내:</b> 엑셀과 워드 문서의 스타일 선택이 완전히 하나로 일원화되었습니다. 선택하신 테마(배경·테두리·글자색) 및 폰트 크기·서체가 <b>주간보고 워드, 회의록 워드, WBS 공정표 엑셀의 첫 번째 테이블부터 마지막 테이블까지 100% 완전하게 동일 적용</b>됩니다.
             </div>
           </div>
         </div>
         <!-- 종합보고서(PPT): 내용 구성과 디자인을 따로 고름 (ExecDeck.PRESETS · SECTIONS · DESIGNS 에서 그려짐) -->
         <div class="card deck-set-card" id="deckSetCard">
-          <div class="card-title"><span>📽 종합보고서 (PPT) 구성 · 디자인</span>
+          <div class="card-title"><span>📽 주간보고 (파워포인트) 구성 · 디자인</span>
             <button class="btn btn-sm" data-btn="nav" data-click="DeckSettings.preview" title="기준일 주차의 종합보고서를 새 창에서 미리 봅니다">🔍 미리보기</button></div>
+
           <div class="deck-set-sec">
-            <div class="deck-set-label">① 내용 구성 <span class="lk-hint">묶음을 고르거나, 아래에서 장표를 하나씩 켜고 끕니다 (표지는 항상 들어감)</span></div>
-            <div id="deckPresetBox" class="deck-presets"></div>
-            <div id="deckSectionBox" class="deck-sections"></div>
-          </div>
-          <div class="deck-set-sec">
-            <div class="deck-set-label">② 디자인 <span class="lk-hint">표지 · 제목 줄 · 여백 · 색을 한 세트로</span></div>
+            <div class="deck-set-label">① 보고서 테마 (4종 · 커스텀 양식) <span class="lk-hint">기본 4종 테마 또는 커스텀 양식을 선택하세요</span></div>
             <div id="deckDesignBox" class="deck-designs"></div>
+          </div>
+          <div class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);">
+            <div class="deck-set-label">② 🗺️ 로드맵 표시 방식 <span class="lk-hint">마스터 로드맵 및 서브시스템 미니 로드맵 공통 적용</span></div>
+            <div id="deckRoadmapStyleBox" class="deck-presets"></div>
+          </div>
+          <div id="deckCustomSection" class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);display:none;">
+            <div class="deck-set-label">📽 커스텀 파워포인트 양식 설정 <span class="lk-hint">커스텀 양식을 선택하고 파워포인트 파일을 올리면 올린 양식에 자료를 채워 출력합니다</span></div>
+            <div id="deckTemplateBox"></div>
           </div>
         </div>
         <!-- 회의록 엑셀 양식: 회사 양식에 {{자리표시}} (MeetingTemplate) -->
@@ -2888,7 +3028,7 @@
 </template>
         </div>
 
-        <div class="card" style="border-left:4px solid #dc2626;">
+        <div class="card" style="border-left:4px solid var(--danger);">
           <div class="card-title"><span>🧹 프로젝트 초기화</span><span class="bk-who">관리자 전용 · 대상 이름을 입력해 확인 · 바꾸기 전에 스냅샷을 남깁니다</span></div>
           <div class="da-target">
             <label class="u-bold u-fs-sm">대상 프로젝트:</label>
@@ -2902,19 +3042,15 @@
           </div>
         </div>
 
-<!--#sa-->
       </div>
-<!--#/sa-->
 <template data-edition="workgroup">
         <div class="card" style="border-left:4px solid #64748b;">
           <div class="card-title"><span>🗑 첨부파일 휴지통</span></div>
           <div id="daTrash" class="proj-box-btns"></div>
         </div>
 </template>
-      </div>
 
-      <div class="master-subpane" data-group="config" data-subpane="backup">
-      </div>
+<template data-edition="workgroup">
       <div class="master-subpane" data-group="config" data-subpane="channel">
         <div class="u-flex u-col u-gap-16">
         <div class="card" style="border: 1.5px solid var(--primary);">
@@ -2963,7 +3099,6 @@
                   테스트 작성 데이터나 완료된 이전 프로젝트 대화내역을 초기화할 수 있습니다. 삭제된 데이터는 영구 삭제되므로 신중하게 실행하세요.
                 </p>
                 <div class="u-flex u-col u-gap-10">
-<template data-edition="workgroup">
                   <div class="u-flex u-jc-between u-ai-center u-r-6 u-bd" style="background: #ffffff; padding: 10px 14px;">
                     <div>
                       <strong style="font-size: calc(12.5px * var(--fs-scale, 1)); color: #dc2626;">⚡ 채팅 대화내역 전체 삭제</strong>
@@ -2973,7 +3108,6 @@
                       채팅 비우기
                     </button>
                   </div>
-</template>
                   <div class="u-flex u-jc-between u-ai-center u-r-6 u-bd" style="background: #ffffff; padding: 10px 14px;">
                     <div>
                       <strong style="font-size: calc(12.5px * var(--fs-scale, 1)); color: #d97706;">💬 업무 게시판(게시글) 전체 초기화</strong>
@@ -2999,9 +3133,11 @@
         </div>
         </div>
       </div>
-
+</template>
+      <div class="master-subpane" data-group="config" data-subpane="backup">
+      </div>
+      <!-- [Admin channel/notice reset subpane removed] -->
     </div>
-
   </div>
 
 
@@ -3030,7 +3166,7 @@
         <label class="tpl-radio"><input type="radio" name="tplMode" value="append" checked data-change="WbsTemplate.renderPreview">
           <span><b>추가 (Append)</b> — 기존 Task는 그대로 두고, 기존 최상위(L1) Task 아래에 템플릿 단계 Task를 덧붙입니다.</span></label>
         <label class="tpl-radio"><input type="radio" name="tplMode" value="replace" data-change="WbsTemplate.renderPreview">
-          <span><b>교체 (Replace)</b> — 기존 Task를 모두 지우고 템플릿으로 새로 만듭니다. 입력한 실적·진척률도 함께 지워집니다.</span></label>
+          <span><b>교체 (Replace)</b> — 기존 Task를 모두 지우고 템플릿으로 새로 만듭니다. 입력한 실적·진척(%)도 함께 지워집니다.</span></label>
       </div>
       <div class="tpl-preview-title">미리 보기 <span id="tplPreviewNote"></span></div>
       <div class="table-container tpl-preview">
@@ -3054,14 +3190,13 @@
       <label class="ua-check"><input type="radio" name="dupAction" value="new" checked> <b>새 이름으로 추가</b></label>
       <input class="u-w100" type="text" id="dupNewName" maxlength="100" style="margin:2px 0 8px;">
       <label class="ua-check"><input type="radio" name="dupAction" value="overwrite"> <b>그 프로젝트에 덮어쓰기</b> — 기존 프로젝트의 자료를 파일 내용으로 바꿈 (이름 유지, 바꾸기 전 Task 정보는 서버 백업 / 스냅샷에 남김)</label>
-      <div class="u-fs-xs" id="dupErr" style="color:#dc2626; min-height:1em;"></div>
+      <div class="u-fs-xs" id="dupErr" style="color:var(--danger); min-height:1em;"></div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-8">
         <button class="btn btn-secondary btn-sm" data-click="ProjectTransfer.dupDone" data-click-args='[false]'>건너뛰기</button>
         <button class="btn btn-primary btn-sm" id="dupOkBtn" data-click="ProjectTransfer.dupDone" data-click-args='[true]'>확인</button>
       </div>
     </div>
   </div>
-
 <template data-edition="workgroup">
   <!-- [Workgroup 0.1] 체크아웃 3자 비교 (받았던 때 · 다른 사람 결과 · 내 것) -->
   <div class="modal-overlay" id="lkCompareModal">
@@ -3099,14 +3234,15 @@
     </div>
   </div>
 </template>
-  <!-- 올리기 미리 보기 (파일 Merge · 각 화면 📤 공통) -->
+
+  <!-- 업로드 미리 보기 (파일 Merge · 각 화면 📤 공통) -->
   <div class="modal-overlay" id="mergeBatchModal">
     <div class="modal mb-modal">
       <div class="card-title"><span>📋 멤버 자료 여러 파일 합치기 — 미리 보기</span><button class="btn btn-secondary btn-sm" data-click="MergeBatch.close">닫기</button></div>
       <div class="pm-hint">파일 안에 적힌 범위(담당 서브시스템)로 반영합니다. 같은 서브시스템 파일이 여럿이면 가장 새 파일만 체크됩니다. 반영 전에 지금 상태를 스냅샷으로 남깁니다.</div>
       <div class="table-container mb-table">
         <table class="m-table">
-          <thead><tr><th class="u-tc">반영</th><th>파일</th><th>보낸 사람</th><th>범위</th><th>기준 마스터 파일</th><th>보낸 시각</th><th>담긴 자료</th><th>확인</th></tr></thead>
+          <thead><tr><th class="u-tc">반영</th><th>파일</th><th>보낸 사람</th><th>범위</th><th>기준 프로젝트 파일</th><th>보낸 시각</th><th>담긴 자료</th><th>확인</th></tr></thead>
           <tbody id="mbBody"></tbody>
         </table>
       </div>
@@ -3154,7 +3290,7 @@
     </div>
   </div>
 
-  <!-- 멤버 추가 · 편집 창 (시스템 설정 > 전체 멤버) -->
+  <!-- 멤버 추가 · 편집 창 (관리자(Admin) > 전체 멤버) -->
   <div class="modal-overlay" id="userAdminModal">
     <div class="modal" style="width: 720px; max-width: 94vw; max-height: 90vh; overflow-y: auto;">
       <div class="card-title">
@@ -3166,7 +3302,7 @@
         <label class="ua-field"><span>이름</span><input class="u-w100" type="text" id="uaName" maxlength="50"></label>
       </div>
       <label class="ua-field u-mb-10"><span>부서 · 직책</span><input class="u-w100" type="text" id="uaDept" maxlength="100"></label>
-      <label class="ua-check"><input type="checkbox" id="uaSysAdmin" data-change="UserAdmin.syncEditRows"> <b>관리자</b> — 모든 프로젝트와 시스템 설정을 관리</label>
+      <label class="ua-check"><input type="checkbox" id="uaSysAdmin" data-change="UserAdmin.syncEditRows"> <b>관리자</b> — 모든 프로젝트와 관리자(Admin)을 관리</label>
       <label class="ua-check" id="uaPwdResetRow"><input type="checkbox" id="uaPwdReset"> 암호를 초기값(1234)으로 되돌림 — 바꾸고 싶으면 멤버가 [🔑 암호 변경]에서 바꿈</label>
       <div class="ua-sub-title">프로젝트별 권한</div>
       <div class="pm-hint" id="uaAdminNote" style="display:none;">관리자는 모든 프로젝트에 자동으로 들어가므로 프로젝트별 권한을 따로 주지 않습니다.</div>
@@ -3213,40 +3349,7 @@
     </div>
   </div>
 
-  <!-- [요건 7] 설정 탭의 표준산출물관리 정보 기반 서브시스템별·차수별 자동생성 모달 -->
-  <div class="modal-overlay" id="bulkDeliverableModal">
-    <div class="modal" style="width: 580px;">
-      <div class="card-title">
-        <span>⚡ 표준 산출물 서브시스템별 · 차수별 자동 생성</span>
-        <button class="btn btn-secondary btn-sm" data-click="closeBulkDeliverableModal">닫기</button>
-      </div>
-      <p class="u-mb-12 u-c-sub u-fs-sm" style="line-height: 1.5;">
-        <b>[⚙️ 설정 ➔ 1-4. 단계별 표준산출물관리]</b>에 등록된 프로젝트 설정(1차·2차 복수 제출 대상 설정)를 바탕으로 서브시스템별·차수별 산출물 목록을 자동 생성합니다.
-      </p>
-      <div class="grid-2 u-gap-12 u-mb-14">
-        <div>
-          <label class="u-block u-bold u-fs-sm u-mb-4">생성 대상 서브시스템 선택:</label>
-          <select class="u-w100" id="bulkDelivTargetSystem">
-            <option value="ALL">전체 서브시스템 일괄 생성</option>
-          </select>
-        </div>
-        <div>
-          <label class="u-block u-bold u-fs-sm u-mb-4">생성 대상 제출 차수 선택:</label>
-          <select class="u-w100" id="bulkDelivTargetRound">
-            <option value="ALL">전체 차수 (1차 + 2차 모두)</option>
-            <option value="1차">1차 제출 대상 산출물만 생성</option>
-            <option value="2차">2차 제출 대상 산출물만 생성</option>
-          </select>
-        </div>
-      </div>
-      <div class="u-flex u-col u-gap-8">
-        <button class="btn btn-primary u-p-10 u-jc-center" data-click="generateStandardDeliverables">
-          ⚡ 산출물 자동생성
-        </button>
-      </div>
-    </div>
-  </div>
-
+  <!-- [bulkDeliverableModal removed in SimpleL v1.0.0] -->
   <!-- SDLC 단계 임의 커스터마이징 편집 모달 -->
   <div class="modal-overlay" id="customSdlcModal">
     <div class="modal" style="width: 980px; max-width: 95vw; max-height: 88vh; overflow-y: auto;">
@@ -3362,13 +3465,18 @@
   <script src="static/js/modules/meeting/meeting-minutes.js"></script>
   <script src="static/js/modules/meeting/meeting-actions.js"></script>
   <script src="static/js/modules/dataio/xlsx-template.js"></script>
+  <script src="static/js/modules/dataio/pptx-template.js"></script>
   <script src="static/js/modules/meeting/report-templates-default.js"></script>
   <script src="static/js/modules/meeting/meeting-template.js"></script>
   <script src="static/js/modules/meeting/meeting-export.js"></script>
   <script src="static/js/common/charts.js"></script>
   <script src="static/js/modules/weekly/weekly-export.js"></script>
-  <script src="static/js/modules/report/roadmap-chart.js"></script>
   <script src="static/js/modules/report/exec-deck.js"></script>
+  <script src="static/js/modules/report/exec-deck-slides.js"></script>
+  <script src="static/js/modules/report/milestone-deck.js"></script>
+  <script src="static/js/modules/report/mail-report.js"></script>
+<script src="static/js/modules/report/html-weekly-report.js"></script>
+  <script src="static/js/modules/report/deck-template.js"></script>
   <script src="static/js/common/app-base.js"></script>
   <script src="static/js/common/icons.js"></script>
   <script src="static/js/modules/master/master-subsystem.js"></script>
@@ -3376,24 +3484,19 @@
   <script src="static/js/modules/master/users.js"></script>
   <script src="static/js/modules/master/holidays.js"></script>
   <script src="static/js/core/app-boot.js"></script>
+  <script src="static/js/core/legacy-stubs.js"></script>
+  <script src="static/js/core/grid-paste.js"></script>
+  <script src="static/js/core/grid-paste-selection.js"></script>
+  <script src="static/js/core/grid-paste-view.js"></script>
   <script src="static/js/modules/master/sdlc.js"></script>
   <script src="static/js/modules/master/process-lib.js"></script>
   <script src="static/js/core/app-refresh.js"></script>
   <script src="static/js/modules/wbs/wbs-table.js"></script>
   <script src="static/js/modules/progress/phase-matrix.js"></script>
-  <script src="static/js/modules/deliverable/deliverables.js"></script>
-<template data-edition="workgroup">
-  <script src="static/js/modules/deliverable/attach.js"></script>
-</template>
   <script src="static/js/modules/requirement/req-voc.js"></script>
   <script src="static/js/modules/progress/voc-board.js"></script>
-  <script src="static/js/modules/progress/dashboard.js"></script>
   <script src="static/js/modules/wbs/wbs-template.js"></script>
   <script src="static/js/common/tabs-theme.js"></script>
-  <script src="static/js/modules/board/notice-comm.js"></script>
-<template data-edition="workgroup">
-  <script src="static/js/modules/board/chat.js"></script>
-</template>
   <script src="static/js/common/layout.js"></script>
   <script src="static/js/modules/requirement/req-phase.js"></script>
   <script src="static/js/modules/dataio/smart-merge.js"></script>
@@ -3405,7 +3508,6 @@
   <script src="static/js/core/storage.js"></script>
   <script src="static/js/modules/weekly/weekly-report.js"></script>
   <script src="static/js/modules/weekly/weekly-report-ui.js"></script>
-  <script src="static/js/modules/home/home.js"></script>
   <script src="static/js/core/data-registry.js"></script>
   <script src="static/js/core/data-backends.js"></script>
   <script src="static/js/core/data-store.js"></script>
@@ -3433,35 +3535,42 @@
   <script src="static/js/common/page-layout.js"></script>
   <script src="static/js/modules/todo/check-list.js"></script>
   <script src="static/js/modules/wbs/wbs-detail.js"></script>
+  <script src="static/js/modules/wbs/wbs-sheet-editor.js"></script>
   <script src="static/js/common/record-panel.js"></script>
   <script src="static/js/modules/todo/todo-center.js"></script>
+<template data-edition="workgroup">
+  <script src="static/js/modules/deliverable/deliverables.js"></script>
+  <script src="static/js/modules/deliverable/attach.js"></script>
+  <script src="static/js/modules/board/notice-comm.js"></script>
+  <script src="static/js/modules/board/chat.js"></script>
+</template>
   <script src="static/js/core/access-control.js"></script>
   <script src="static/js/core/access-ui.js"></script>
   <script src="static/js/common/ui-standards.js"></script>
 
-<!-- 주간보고서 이전 이력 조회 및 복사 모달 -->
+<!-- 주간보고 이전 이력 조회 및 복사 모달 -->
   <div id="wrHistoryModal" class="modal-overlay u-ai-center u-jc-center" style="display:none; background:rgba(15,23,42,0.65); z-index:9999;">
     <div class="modal-content u-flex u-col u-r-10" style="max-width:920px; width:94%; max-height:88vh; box-shadow:0 20px 40px rgba(0,0,0,0.25);">
       <div class="modal-header u-flex u-jc-between u-ai-center" style="background:var(--tint-info-text); color:#fff; padding:12px 18px; border-radius:10px 10px 0 0;">
         <div class="u-flex u-ai-center u-gap-8">
           <span style="font-size:var(--fs-lg, 16px);">📋</span>
-          <h3 class="u-m0 u-bold" style="font-size:calc(15px * var(--fs-scale, 1)); color:#fff;">이전 주간보고서 이력 조회 및 복사</h3>
+          <h3 class="u-m0 u-bold" style="font-size:calc(15px * var(--fs-scale, 1)); color:#fff;">이전 주간보고 이력 조회 및 복사</h3>
           <span class="badge" style="background:var(--primary); color:#fff; font-size:calc(10.5px * var(--fs-scale, 1));">원클릭 복사</span>
         </div>
         <button class="btn btn-outline btn-xs" style="color:#fff; border-color:rgba(255,255,255,0.4);" data-click="WeeklyReportManager.closeHistoryModal">✕</button>
       </div>
-      <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1" style="grid-template-columns: 320px 1fr; overflow:hidden; background:#f8fafc;">
-        <div class="u-r-8 u-p-12" style="background:#fff; border:1px solid #e2e8f0; overflow-y:auto; max-height:65vh;">
-          <div class="u-bold u-fs-sm u-c-info u-mb-8 u-flex u-jc-between u-ai-center" style="padding-bottom:6px; border-bottom:1px solid #e2e8f0;">
+      <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1" style="grid-template-columns: 320px 1fr; overflow:hidden; background:var(--bg-main);">
+        <div class="u-r-8 u-p-12" style="background:var(--bg-card); border:1px solid var(--border-color); overflow-y:auto; max-height:65vh;">
+          <div class="u-bold u-fs-sm u-c-info u-mb-8 u-flex u-jc-between u-ai-center" style="padding-bottom:6px; border-bottom:1px solid var(--border-color);">
             <span>📑 작성된 보고서 목록</span>
-            <span style="font-size:calc(10.5px * var(--fs-scale, 1)); color:#64748b;">(클릭하여 미리보기)</span>
+            <span style="font-size:calc(10.5px * var(--fs-scale, 1)); color:var(--text-muted);">(클릭하여 미리보기)</span>
           </div>
           <div id="wrHistoryList"></div>
         </div>
-        <div class="u-r-8 u-p-14" style="background:#fff; border:1px solid #e2e8f0; overflow-y:auto; max-height:65vh;" id="wrHistoryPreview"></div>
+        <div class="u-r-8 u-p-14" style="background:var(--bg-card); border:1px solid var(--border-color); overflow-y:auto; max-height:65vh;" id="wrHistoryPreview"></div>
       </div>
-      <div class="modal-footer u-flex u-jc-between u-ai-center" style="padding:10px 18px; border-top:1px solid #e2e8f0; background:#f1f5f9; border-radius:0 0 10px 10px;">
-        <span class="u-fs-115" style="color:#64748b;">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
+      <div class="modal-footer u-flex u-jc-between u-ai-center" style="padding:10px 18px; border-top:1px solid var(--border-color); background:var(--bg-main); border-radius:0 0 10px 10px;">
+        <span class="u-fs-115" style="color:var(--text-muted);">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
         <div class="u-flex u-gap-8">
           <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 선택 보고서 내용 복사</button>
           <button class="btn btn-secondary btn-sm" data-click="WeeklyReportManager.closeHistoryModal">닫기</button>
@@ -3475,24 +3584,24 @@
 
   <!-- 회의 일정 등록 및 수정 모달 -->
   <div id="meetingScheduleModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">
-    <div class="modal-content u-r-8" style="max-width:580px; width:92%; background:var(--bg-card, #ffffff); border:1px solid var(--border-color, #cbd5e1); box-shadow:0 25px 50px -12px rgba(0,0,0,0.45); overflow:hidden;">
+    <div class="modal-content u-r-8" style="max-width:580px; width:92%; background:var(--bg-card); border:1px solid var(--border-color); box-shadow:0 25px 50px -12px rgba(0,0,0,0.45); overflow:hidden;">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info" id="meetingModalTitle" style="font-size:calc(15px * var(--fs-scale, 1));">📅 회의 일정 등록</h3>
         <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeMeetingModal">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <div>
-          <label class="u-bold u-fs-sm" style="color:#334155;">회의 제목 *</label>
-          <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgTitle" placeholder="회의 명칭을 입력하세요" style="padding:5px 8px; border:1px solid #cbd5e1;">
+          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 제목 *</label>
+          <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgTitle" placeholder="회의 명칭을 입력하세요" style="padding:5px 8px; border:1px solid var(--border-color);">
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">서브시스템 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgSystem" style="padding:5px 8px; border:1px solid #cbd5e1;"></select>
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">서브시스템 *</label>
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgSystem" style="padding:5px 8px; border:1px solid var(--border-color);"></select>
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">회의 상태 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgStatus" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 상태 *</label>
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgStatus" style="padding:5px 8px; border:1px solid var(--border-color);">
               <option value="예정">예정</option>
               <option value="진행중">진행중</option>
               <option value="완료">완료</option>
@@ -3502,34 +3611,34 @@
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">회의 날짜 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="date" id="modalMtgDate" style="padding:4px 6px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 날짜 *</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="date" id="modalMtgDate" style="padding:4px 6px; border:1px solid var(--border-color);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">시작 시간 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="time" id="modalMtgStartTime" value="10:00" style="padding:4px 6px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">시작 시간 *</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="time" id="modalMtgStartTime" value="10:00" style="padding:4px 6px; border:1px solid var(--border-color);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">종료 시간 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="time" id="modalMtgEndTime" value="11:30" style="padding:4px 6px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">종료 시간 *</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="time" id="modalMtgEndTime" value="11:30" style="padding:4px 6px; border:1px solid var(--border-color);">
           </div>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">회의 장소</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgLocation" placeholder="대회의실 / 온라인 등" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 장소</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgLocation" placeholder="대회의실 / 온라인 등" style="padding:5px 8px; border:1px solid var(--border-color);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">주관자 / 발표자</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgHost" placeholder="성명 및 직책" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">주관자 / 발표자</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalMtgHost" placeholder="성명 및 직책" style="padding:5px 8px; border:1px solid var(--border-color);">
           </div>
         </div>
         <div>
-          <label class="u-bold u-fs-sm" style="color:#334155;">회의 개요 및 사전 준비사항</label>
-          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgNotes" rows="2" style="padding:5px 8px; border:1px solid #cbd5e1; resize:vertical;"></textarea>
+          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 개요 및 사전 준비사항</label>
+          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgNotes" rows="2" style="padding:5px 8px; border:1px solid var(--border-color); resize:vertical;"></textarea>
         </div>
       </div>
-      <div class="modal-footer u-flex u-jc-end u-gap-8" style="padding:10px 14px; border-top:1px solid #e2e8f0; background:#f8fafc;">
+      <div class="modal-footer u-flex u-jc-end u-gap-8" style="padding:10px 14px; border-top:1px solid var(--border-color); background:var(--bg-main);">
         <button class="btn btn-primary btn-sm" data-click="MeetingManager.saveMeetingModal">💾 저장</button>
         <button class="btn btn-secondary btn-sm" data-click="MeetingManager.closeMeetingModal">취소</button>
       </div>
@@ -3546,31 +3655,31 @@
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <input type="hidden" id="modalAiMeetingId">
         <div>
-          <label class="u-bold u-fs-sm" style="color:#334155;">Action Item 명칭 *</label>
-          <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭" style="padding:5px 8px; border:1px solid #cbd5e1;">
+          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">Action Item 명칭 *</label>
+          <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭" style="padding:5px 8px; border:1px solid var(--border-color);">
         </div>
         <div>
-          <label class="u-bold u-fs-sm" style="color:#334155;">세부 Task 내용 및 조치 기준</label>
-          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalAiContent" rows="3" placeholder="구체적인 작업 지침, 테스트 요건, 산출물 연계 기준" style="padding:5px 8px; border:1px solid #cbd5e1; resize:vertical;"></textarea>
+          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">세부 Task 내용 및 조치 기준</label>
+          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalAiContent" rows="3" placeholder="구체적인 작업 지침, 테스트 요건, 산출물 연계 기준" style="padding:5px 8px; border:1px solid var(--border-color); resize:vertical;"></textarea>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">요청자</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiRequester" placeholder="요청자 성명" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">요청자</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiRequester" placeholder="요청자 성명" style="padding:5px 8px; border:1px solid var(--border-color);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">담당자 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiAssignee" placeholder="이행 담당자 성명" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">담당자 *</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="text" id="modalAiAssignee" placeholder="이행 담당자 성명" style="padding:5px 8px; border:1px solid var(--border-color);">
           </div>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">완료 목표일 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="date" id="modalAiTargetDate" style="padding:4px 6px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">완료 목표일 *</label>
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="date" id="modalAiTargetDate" style="padding:4px 6px; border:1px solid var(--border-color);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:#334155;">이행 상태 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalAiStatus" style="padding:5px 8px; border:1px solid #cbd5e1;">
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">이행 상태 *</label>
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalAiStatus" style="padding:5px 8px; border:1px solid var(--border-color);">
               <option value="진행중">진행중</option>
               <option value="완료">완료</option>
               <option value="삭제">삭제</option>
@@ -3578,13 +3687,12 @@
           </div>
         </div>
       </div>
-      <div class="modal-footer u-flex u-jc-end u-gap-8" style="padding:10px 14px; border-top:1px solid #e2e8f0; background:#f8fafc;">
+      <div class="modal-footer u-flex u-jc-end u-gap-8" style="padding:10px 14px; border-top:1px solid var(--border-color); background:var(--bg-main);">
         <button class="btn btn-primary btn-sm" data-click="MeetingManager.saveActionItemModal">💾 저장</button>
         <button class="btn btn-secondary btn-sm" data-click="MeetingManager.closeActionItemModal">취소</button>
       </div>
     </div>
   </div>
-
 <template data-edition="workgroup">
   <!-- Workgroup 판: 공통 화면 코드의 다른 부분을 덮어씀 (workgroup/webapp/static/js/overrides — docs/EDITIONS.md) -->
   <script src="static/js/overrides/common-i18n-en.js"></script>
@@ -3606,5 +3714,11 @@
   <script src="static/js/overrides/modules-master-users.js"></script>
   <script src="static/js/overrides/modules-report-report-exporter.js"></script>
 </template>
+
+  <script src="static/js/simple/simple-defects.js"></script>
+  <script src="static/js/simple/simple-patch.js"></script>
+  <script src="static/js/simple/simple-enhancements.js"></script>
+  <script src="static/js/simple/simple-dashboard-v2.js"></script>
+  <script src="static/js/simple/simple-mode.js"></script>
 </body>
 </html>

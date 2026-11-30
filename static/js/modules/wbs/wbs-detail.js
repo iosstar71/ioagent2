@@ -8,15 +8,14 @@
 // -----------------------------------------------------------------------------
 var WbsDetail = {
   _id: null,
-
-  // 과업은 ID 로 찾음 (다시 계산하면 행 객체가 새로 만들어질 수 있음)
-  // 행 객체로 따라감 (레벨 이동 · 추가로 WBS ID 가 다시 매겨져도 같은 과업 유지)
+  _uid: null,
   _ref: null,
   idx() {
-    if (this._ref) { const i = wbsData.indexOf(this._ref); if (i !== -1) { this._id = String(this._ref.id); return i; } }
-    // 저장 뒤 자료가 새 객체로 바뀐 경우: ID 로 다시 찾아 이어 감
+    if (this._ref) { const i = wbsData.indexOf(this._ref); if (i !== -1) { this._id = String(this._ref.id); this._uid = this._ref._uid || this._uid; return i; } }
+    if (this._uid) { const iu = wbsData.findIndex(t => t && t._uid === this._uid); if (iu !== -1) { this._ref = wbsData[iu]; this._id = String(this._ref.id); return iu; } }
     const i = this._id === null ? -1 : wbsData.findIndex(t => String(t.id) === this._id);
     this._ref = i === -1 ? null : wbsData[i];
+    if (this._ref && this._ref._uid) this._uid = this._ref._uid;
     return i;
   },
   row() { const i = this.idx(); return i === -1 ? null : wbsData[i]; },
@@ -35,11 +34,13 @@ var WbsDetail = {
     const row = wbsData[idx];
     if (!row) return;
     this._id = String(row.id);
+    this._uid = row._uid || null;
     this._ref = row;
     this.render();
   },
   close() {
     this._id = null;
+    this._uid = null;
     this._ref = null;
     const p = document.getElementById("neoDetail");
     if (p) p.hidden = true;
@@ -64,6 +65,7 @@ var WbsDetail = {
     if (idx === -1) return this.close();
     if (field === "owner") return WbsOwner.set(idx, value);
     if (field === "weight") { WbsWeight.set(idx, value); return this.render(); }
+    if (field === "weightScore") { WbsWeight.setScore(idx, value); return this.render(); }
     const after = {
       name: ["persistChanges"], output: ["persistChanges"],
       reqId: ["renderPhaseMatrix", "renderReqMasterTable", "persistChanges"],
@@ -89,8 +91,10 @@ var WbsDetail = {
       if (WBSEngine.predCycle(wbsData, row, v)) { showToast(I18N.tf("⚠️ [{id}] 는 이미 이 Task 뒤에 오도록 연결되어 있어 선행으로 지정할 수 없습니다 (순환).", { id: v })); return this.render(); }
     }
     ids[i] = v;
-    const next = ids.filter(Boolean).filter((x, k, a) => a.indexOf(x) === k).slice(0, WBSEngine.PRED_MAX).join(", ");
+    const uniq = ids.filter(Boolean).filter((x, k, a) => a.indexOf(x) === k).slice(0, WBSEngine.PRED_MAX);
+    const next = uniq.join(", ");
     if (!UiH.set("wbsData", idx, "pred", next, "persistChanges")) return this.render();
+    row.predUids = uniq.map(pid => { const t = wbsData.find(x => x && String(x.id) === pid); return t && t._uid ? t._uid : null; }).filter(Boolean);
     renderWbsTable();
     this.render();
   },
@@ -183,7 +187,20 @@ var WbsDetail = {
           ${field("실제 시작", "aStart", "date", ro)}
           ${field("실제 종료", "aEnd", "date", ro)}
           ${field("실적 진척률(%)", "aProg", "number", `min="0" max="100" ${ro}`)}
-          ${field("가중치", "weight", "number", `min="0" step="0.1"${WbsWeight.warnMap().has(row) ? ` class="weight-warn" title="${escapeAttr(WbsWeight.warnMap().get(row))}"` : ""}`)}
+          ${(() => {
+          const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
+          const basisLbl = (typeof projectConfig !== "undefined" && projectConfig.progressBasis === "BUSINESS") ? "영업일" : "달력일";
+          const daysTxt = `${typeof row._effDays === "number" ? row._effDays : 1}`;
+          const adjTxt = `${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%`;
+          const scoreBlock = !isAuto
+            ? field("수동 가중치(%)", "weight", "number", `min="0" step="0.1"${WbsWeight.warnMap().has(row) ? ` class="weight-warn"` : ""}`)
+            : (row.isLeaf
+              ? `<div class="dp-field"><label>가중치 (기본 1.00 · 0.25 단위 / 제외 0.00)</label><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(row).toFixed(2)}" data-change="WbsDetail.set" data-change-args="${UiEvents.args("weightScore", "$value")}"></div>`
+              : `<div class="dp-field"><label>가중치 (하위 합계)</label><input type="text" value="${(typeof row._sumWeight === "number" ? row._sumWeight : 0).toFixed(2)}" readonly></div>`);
+          return `<div class="dp-field"><label>소요일수 (${basisLbl})</label><input type="text" value="${daysTxt}" readonly></div>`
+            + scoreBlock
+            + `<div class="dp-field"><label>보정가중치(%) · 전체 합 100%</label><input type="text" value="${adjTxt}" readonly title="서브시스템 × 단계 × (소요일수 × 가중치) 통합 반영 비율"></div>`;
+        })()}
           ${field("REQ ID", "reqId", "text")}
           ${field("담당자", "owner", "text", `list="wbsOwnerList" maxlength="40" title="목록에서 고르거나 직접 입력 (1명)${leaf ? "" : " — 하위 Task 에도 자동 지정"}"`)}
           ${field("산출물", "output", "text")}

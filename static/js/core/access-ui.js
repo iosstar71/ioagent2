@@ -21,7 +21,7 @@ Object.assign(AuthManager, {
 
 
   // ---------------------------------------------------------------------------
-  // 작업자 선택 화면
+  // 멤버 선택 화면
   // ---------------------------------------------------------------------------
   _overlay(show) {
     const o = document.getElementById("securityLockOverlay");
@@ -47,6 +47,9 @@ Object.assign(AuthManager, {
   // 암호 칸 보이기 · 숨기기 (ID_ONLY 의 멤버 선택에서는 숨김)
   _showPwdField(show) {
     ["loginPwdLabel", "inputSecurityPassword"].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = show ? "" : "none"; });
+    const pwdInp = document.getElementById("inputSecurityPassword");
+    const pwdField = pwdInp && pwdInp.closest ? pwdInp.closest(".login-field") : null;
+    if (pwdField) pwdField.style.display = show ? "" : "none";
   },
   openLogin(title, desc) {
     this.lockMode = "LOGIN";
@@ -57,7 +60,7 @@ Object.assign(AuthManager, {
     this._showPwdField(!idOnly);
     this._setText("lockModalTitle", title || "🔐 멤버 선택");
     this._setText("lockModalDesc", idOnly
-      ? (desc || "멤버 ID을 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* 프로젝트 설정 · Admin 메뉴에 들어갈 때만 암호를 확인합니다 (초기 암호 1234).</span>`
+      ? (desc || "멤버 ID을 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* 프로젝트 설정은 PM 권한으로 바로 이동하며, Admin 메뉴 진입 시에만 암호를 확인합니다 (초기 암호 1234).</span>`
       : (desc || "멤버 ID과 암호를 입력하여 멤버를 선택하세요.") + `<br><span class="u-fs-xs u-c-muted">* 초기 암호: <b>1234</b></span>`, true);
     const info = document.getElementById("lockServerInfo");
     if (info) {
@@ -65,7 +68,7 @@ Object.assign(AuthManager, {
       const notice = typeof ModeGuard !== "undefined" && ModeGuard.loginNotice ? `<div class="u-mt-4">${ModeGuard.loginNotice}</div>` : "";
       info.innerHTML = (server
         ? `🗄️ 서버 (${escapeHtml(DbConnector.getApiBase())}) — 멤버를 고른 뒤 [💾 저장]으로 저장합니다.`
-        : "💻 Standalone — 자료는 이 PC 브라우저에만 저장됩니다. PM 과는 마스터 파일 · 내 작업 파일로 주고받습니다.") + notice;
+        : "💻 IOSTAR-PM SimpleL — 자료는 이 PC 브라우저에만 저장됩니다. 프로젝트 파일(.json) 백업·공유 및 엑셀 복사·붙여넣기로 자료를 관리합니다.") + notice;
       info.style.textAlign = "left";
     }
     const cancel = document.getElementById("btnLockCancel");
@@ -92,9 +95,9 @@ Object.assign(AuthManager, {
 
 
   // ---------------------------------------------------------------------------
-  // 작업자 선택 처리
+  // 멤버 선택 처리
   // ---------------------------------------------------------------------------
-  // 작업자 선택 화면 프로젝트 목록 (보관된 프로젝트 제외) — 마지막에 선택한 프로젝트를 미리 선택
+  // 멤버 선택 화면 프로젝트 목록 (보관된 프로젝트 제외) — 마지막에 선택한 프로젝트를 미리 선택
   LOGIN_PROJECT_KEY: "PPRJMGMT_LOGIN_PROJECT",
 
   async fillLoginProjects(lockCurrent) {
@@ -117,7 +120,7 @@ Object.assign(AuthManager, {
     }
     let last = "";
     try { last = AppStore.getItem(this.LOGIN_PROJECT_KEY) || ""; } catch (e) {}
-    const pick = list.some(p => p.id === last) ? last : (list.some(p => p.id === ProjectContext.current) ? ProjectContext.current : "");
+    const pick = list.some(p => p.id === last) ? last : (list.some(p => p.id === ProjectContext.current) ? ProjectContext.current : (list[0] ? list[0].id : ""));
     sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(p.name || p.id)}</option>`).join("");
     if (typeof I18N !== "undefined") I18N.translateTree(sel.parentNode);
   },
@@ -129,7 +132,7 @@ Object.assign(AuthManager, {
 
 
   // ---------------------------------------------------------------------------
-  // 신규 작업자 등록 (기본 권한: 일반 작업자)
+  // 신규 멤버 등록 (기본 권한: 일반 멤버)
   // ---------------------------------------------------------------------------
   _showPane(name) {
     ["loginFormPane", "registerFormPane", "pwdChangeFormPane"].forEach(id => {
@@ -139,7 +142,7 @@ Object.assign(AuthManager, {
   },
 
 
-  // 작업자 선택 화면 암호 변경
+  // 멤버 선택 화면 암호 변경
   showPwdChange(show, forced = false) {
     if (!show) {
       if (this._forced && !SyncManager.isLocal()) ServerBackend.setToken("");
@@ -169,9 +172,15 @@ Object.assign(AuthManager, {
 });
 
 // =============================================================================
-// 멤버 선택 목록 — 고른 프로젝트의 작업자(이름 · 멤버 ID)를 보여 줌 (전사 SSO 계정과 별개)
+// 멤버 선택 목록 — 고른 프로젝트의 멤버(이름 · 멤버 ID)를 보여 줌 (전사 SSO 계정과 별개)
 // =============================================================================
 var WorkerPick = {
+  _roleFilter: "PM",
+  setRoleFilter(rf) {
+    this._roleFilter = (rf === "PL") ? "PL" : "PM";
+    document.querySelectorAll(".login-role-pill").forEach(b => b.classList.toggle("active", b.getAttribute("data-login-role") === this._roleFilter));
+    this.load();
+  },
   async load() {
     const list = document.getElementById("workerPickList");
     if (!list) return;
@@ -179,21 +188,31 @@ var WorkerPick = {
     let workers = [];
     if (SyncManager.isLocal()) {
       const users = (ProjectContext.allUsers && ProjectContext.allUsers.length ? ProjectContext.allUsers : (DataRegistry.get("projectUsers") || []));
-      workers = users.filter(u => ProjectContext.isAdminUser(u) || (pid && ProjectContext.member(u, pid))).map(u => ({ empNo: u.empNo, name: u.name }));
+      workers = users.filter(u => ProjectContext.isAdminUser(u) || (pid && ProjectContext.member(u, pid))).map(u => {
+        const eff = ProjectContext.effective(u, pid);
+        const r = AuthManager.normalizeRole(eff.role);
+        const isPm = (r === "SYS_ADMIN" || r === "PM");
+        return { empNo: u.empNo, name: u.name, role: r, isPm, subsystem: eff.subsystem || "ALL" };
+      });
+      if (this._roleFilter === "PM") workers = workers.filter(w => w.isPm);
+      else if (this._roleFilter === "PL") workers = workers.filter(w => !w.isPm);
     } else {
       const res = await ServerBackend.request("/api/projects/workers", { projectId: pid });
       if (res.ok && Array.isArray(res.workers)) workers = res.workers;
     }
-    list.innerHTML = workers.map(w => `<option value="${escapeAttr(w.empNo)}">${escapeHtml(w.name || w.empNo)}</option>`).join("");
+    list.innerHTML = workers.map(w => {
+      const tag = w.role ? ` (${AuthManager.roleLabel(w.role)}${!w.isPm && w.subsystem ? " · " + w.subsystem : ""})` : "";
+      return `<option value="${escapeAttr(w.empNo)}">${escapeHtml((w.name || w.empNo) + tag)}</option>`;
+    }).join("");
     if (SyncManager.isLocal()) this.showPending();
   },
 
-  // [Local] 작업자 선택 화면에서 PM 이 보낸 종합본 올리기
+  // [Local] 멤버 선택 화면에서 PM 이 보낸 종합본 업로드
   //   - 이 PC 에 그 프로젝트 자료가 없으면: 종합본으로 바로 시작
-  //   - 있으면 고르기: ① 최신 종합본으로 맞추기(내 담당 작업 유지, 작업자를 고른 뒤 반영) ② 전부 바꾸기 ③ 이 PC 자료 그대로
+  //   - 있으면 고르기: ① 최신 종합본으로 맞추기(내 담당 작업 유지, 멤버를 고른 뒤 반영) ② 전부 바꾸기 ③ 이 PC 자료 그대로
   PENDING_KEY: "PPRJMGMT_PENDING_PKG",
-  SERVER_PKG_URL: "shared/latest.json",     // 배포 폴더(pprjmgmt/shared/)에 PM 이 넣어 올린 최신 마스터 파일
-  SKIP_KEY: "PPRJMGMT_SERVER_SKIP",          // 이번 서버 마스터 파일은 반영하지 않기로 한 버전
+  SERVER_PKG_URL: "shared/latest.json",     // 배포 폴더(pprjmgmt/shared/)에 PM 이 넣어 올린 최신 프로젝트 파일
+  SKIP_KEY: "PPRJMGMT_SERVER_SKIP",          // 이번 서버 프로젝트 파일은 반영하지 않기로 한 버전
   _pkg: null,
   _norm(s) { return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); },
   _stampOf(d) { return String(((d || {}).projectConfig || {}).packageStamp || ""); },
@@ -204,7 +223,7 @@ var WorkerPick = {
     let items;
     try { items = await ProjectTransfer.parse(file); } catch (err) { return AuthManager._err("lockErrorMessage", "파일을 읽지 못했습니다: " + err.message); }
     const it = items && items[0];
-    if (!it || !it.users || !it.users.length) return AuthManager._err("lockErrorMessage", "PM 이 보낸 마스터 파일(멤버 목록 포함) 파일이 아닙니다.");
+    if (!it || !it.users || !it.users.length) return AuthManager._err("lockErrorMessage", "PM 이 보낸 프로젝트 파일(멤버 목록 포함) 파일이 아닙니다.");
     AuthManager._err("lockErrorMessage", "");
     const pid = (ProjectContext.localList().find(p => this._norm(p.name) === this._norm(it.name)) || {}).id;
     const st = pid ? (LocalBackend._read(pid) || {}) : null;
@@ -218,13 +237,13 @@ var WorkerPick = {
     const box = this._box(), p = this._pkg;
     if (!box || !p) return;
     const fs = this._stampOf(p.it.data), ms = p.mine;
-    const cmp = fs && ms ? (fs > ms ? "🆕 이 PC 가 가진 것보다 새 마스터 파일입니다." : fs === ms ? "ℹ️ 이 PC 가 이미 반영한 마스터 파일과 같습니다." : "⚠️ 이 PC 가 가진 것보다 오래된 마스터 파일입니다.") : "";
+    const cmp = fs && ms ? (fs > ms ? "🆕 이 PC 가 가진 것보다 새 프로젝트 파일입니다." : fs === ms ? "ℹ️ 이 PC 가 이미 반영한 프로젝트 파일과 같습니다." : "⚠️ 이 PC 가 가진 것보다 오래된 프로젝트 파일입니다.") : "";
     const b = (kind, label, btn) => `<button type="button" class="btn btn-sm${btn === "primary" ? " btn-primary" : ""}" data-btn="${btn}" data-click="WorkerPick.choose" data-click-args='["${kind}"]'>${label}</button>`;
-    box.innerHTML = `<div class="pkg-info"><b>📥 ${escapeHtml(p.file)}</b> — 프로젝트 [${escapeHtml(p.it.name)}]<br>마스터 파일 버전: ${escapeHtml(fs || "표시 없음")} · 이 PC: ${escapeHtml(ms || "표시 없음")}${cmp ? "<br>" + cmp : ""}<br>이 PC 에 이 프로젝트 자료가 있습니다. 어떻게 할까요?</div>` +
+    box.innerHTML = `<div class="pkg-info"><b>📥 ${escapeHtml(p.file)}</b> — 프로젝트 [${escapeHtml(p.it.name)}]<br>프로젝트 파일 버전: ${escapeHtml(fs || "표시 없음")} · 이 PC: ${escapeHtml(ms || "표시 없음")}${cmp ? "<br>" + cmp : ""}<br>이 PC 에 이 프로젝트 자료가 있습니다. 어떻게 할까요?</div>` +
       (confirmReplace
-        ? `<div class="pkg-warn">⚠️ 이 PC 의 [${escapeHtml(p.it.name)}] 자료를 모두 지우고 마스터 파일로 바꿉니다. 아직 PM 에게 보내지 않은 내 작업은 사라집니다.</div><div class="pkg-btns">${b("replaceNow", "⚠️ 네, 전부 바꿉니다", "danger")}${b("back", "돌아가기", "")}</div>`
-        : `<div class="pkg-btns">${b("latest", "🔄 최신 마스터 파일로 맞추기 (내 담당 작업 유지, 권장)", "primary")}${b("keep", "이 PC 자료 그대로 쓰기", "")}${b("replace", "♻️ 마스터 파일로 전부 바꾸기 (이 PC 자료 버림)", "")}</div>` +
-          `<div class="login-hint">최신으로 맞추기: 멤버를 고르고 [▶ 작업 시작]을 누르면 반영됩니다. 내 담당 서브시스템은 이 PC 작업을 그대로 두고 나머지만 마스터 파일로 바뀝니다 (PM · 관리자는 전부 마스터 파일로).</div>`);
+        ? `<div class="pkg-warn">⚠️ 이 PC 의 [${escapeHtml(p.it.name)}] 자료를 모두 지우고 프로젝트 파일로 바꿉니다. 아직 PM 에게 보내지 않은 내 작업은 사라집니다.</div><div class="pkg-btns">${b("replaceNow", "⚠️ 네, 전부 바꿉니다", "danger")}${b("back", "돌아가기", "")}</div>`
+        : `<div class="pkg-btns">${b("latest", "🔄 최신 프로젝트 파일로 맞추기 (내 담당 작업 유지, 권장)", "primary")}${b("keep", "이 PC 자료 그대로 쓰기", "")}${b("replace", "♻️ 프로젝트 파일로 전부 바꾸기 (이 PC 자료 버림)", "")}</div>` +
+          `<div class="login-hint">최신으로 맞추기: 멤버를 고르고 [▶ 작업 시작]을 누르면 반영됩니다. 내 담당 서브시스템은 이 PC 작업을 그대로 두고 나머지만 프로젝트 파일로 바뀝니다 (PM · 관리자는 전부 프로젝트 파일로).</div>`);
     box.style.display = "block";
   },
   choose(kind) {
@@ -238,7 +257,7 @@ var WorkerPick = {
       ProjectTransfer.writeUsersLocal(p.pid, p.it.users);   // 새로 들어온 멤버도 바로 고를 수 있게
       AppStore.setItem(this.PENDING_KEY, JSON.stringify({ pid: p.pid, name: p.it.name, file: p.file, stamp: this._stampOf(p.it.data), item: p.it }));
       try { AppStore.setItem(AuthManager.LOGIN_PROJECT_KEY, p.pid); } catch (err) {}
-      showToast(`📥 [${p.it.name}] 최신 마스터 파일을 받아 두었습니다. 멤버를 고르고 [▶ 작업 시작]을 누르면 반영됩니다.`);
+      showToast(`📥 [${p.it.name}] 최신 프로젝트 파일을 받아 두었습니다. 멤버를 고르고 [▶ 작업 시작]을 누르면 반영됩니다.`);
       setTimeout(() => AppStore.reload(), 900);
     }
   },
@@ -249,11 +268,11 @@ var WorkerPick = {
   },
   // [Local] 화면을 처음 불러올 때 배포 폴더의 최신 종합본(shared/latest.json)을 읽음 (app-boot start)
   //   - 이 PC 에 그 프로젝트 자료가 없으면: 그 종합본으로 바로 시작
-  //   - 이 PC 보다 새 버전이면: 받아 두고 작업자를 고르면 반영 (내 담당 서브시스템은 이 PC 작업 유지)
+  //   - 이 PC 보다 새 버전이면: 받아 두고 멤버를 고르면 반영 (내 담당 서브시스템은 이 PC 작업 유지)
   //   - 같거나 오래된 버전 · 파일 없음: 아무것도 안 함
   //   반환 true = 화면을 다시 불러오는 중
   async checkServerPackage() {
-    if (location.protocol === "file:") return false;   // 폴더의 index.html 을 바로 열었을 때는 배포 폴더가 없음
+    if (location.protocol === "file:" || location.protocol === "content:") return false;   // 폴더의 index.html 을 바로 열었을 때는 배포 폴더가 없음
     let text;
     try {
       const r = await fetch(this.SERVER_PKG_URL + "?t=" + Date.now(), { cache: "no-store" });
@@ -268,19 +287,19 @@ var WorkerPick = {
     const pid = (ProjectContext.localList().find(p => this._norm(p.name) === this._norm(it.name)) || {}).id;
     const st = pid ? (LocalBackend._read(pid) || {}) : null;
     const has = !!st && ((st.subsystemsMeta || []).length > 0 || (st.wbsData || []).length > 0);
-    // 이 브라우저의 어느 프로젝트든 같은 마스터 파일(같은 판)을 이미 가지고 있으면 아무것도 하지 않음 (이 파일을 만든 PM 의 PC 등)
+    // 이 브라우저의 어느 프로젝트든 같은 프로젝트 파일(같은 판)을 이미 가지고 있으면 아무것도 하지 않음 (이 파일을 만든 PM 의 PC 등)
     if (fs && ProjectContext.localList().some(x => this._stampOf(LocalBackend._read(x.id) || {}) === fs)) return false;
     if (!has) {
       // 이 주소(브라우저)에 자료가 없을 때: 바로 넣지 않고 묻는다 — 내 PC 파일로 쓰던 것과 별개의 시스템으로 빈 상태에서 시작할 수도 있게
       try { if (AppStore.getItem(this.SKIP_KEY) === (fs || "nostamp")) return false; } catch (e) {}
       document.body.classList.add("theme-ready");   // 아직 화면을 숨겨 둔 상태라 질문 창이 보이도록
-      const pick = await SyncUI.ask("🌐 서버에 마스터 파일이 있습니다",
-        `이 주소의 배포 폴더에 [${it.name}] 마스터 파일(멤버 ${it.users.length}명)이 올라와 있습니다.\n이 자료로 시작할까요?\n\n` +
+      const pick = await SyncUI.ask("🌐 서버에 프로젝트 파일이 있습니다",
+        `이 주소의 배포 폴더에 [${it.name}] 프로젝트 파일(멤버 ${it.users.length}명)이 올라와 있습니다.\n이 자료로 시작할까요?\n\n` +
         "· 시작하면 이 주소에서 쓰는 자료가 됩니다. 내 PC 의 index.html 로 열어 쓰던 자료와는 따로 저장됩니다.\n" +
-        "· [빈 상태로 시작]을 고르면 이 파일은 다시 묻지 않습니다 (새 마스터 파일이 올라오면 다시 묻습니다). 나중에 [📦 마스터 파일 ▾ > 가져오기]로 넣을 수 있습니다.",
-        [{ id: "use", label: "📥 이 마스터 파일로 시작", cls: "btn-primary" }, { id: "empty", label: "빈 상태로 시작", cls: "btn-secondary" }]);
+        "· [빈 상태로 시작]을 고르면 이 파일은 다시 묻지 않습니다 (새 프로젝트 파일이 올라오면 다시 묻습니다). 나중에 [📦 프로젝트 파일 ▾ > 가져오기]로 넣을 수 있습니다.",
+        [{ id: "use", label: "📥 이 프로젝트 파일로 시작", cls: "btn-primary" }, { id: "empty", label: "빈 상태로 시작", cls: "btn-secondary" }]);
       if (pick !== "use") { try { AppStore.setItem(this.SKIP_KEY, fs || "nostamp"); } catch (e) {} return false; }
-      this._replaceAll(it, pid, "🌐 서버의 최신 마스터 파일");
+      this._replaceAll(it, pid, "🌐 서버의 최신 프로젝트 파일");
       return true;
     }
     const ms = this._stampOf(st);
@@ -290,7 +309,7 @@ var WorkerPick = {
     if (p && p.stamp === fs) return false;
     this._suspend();
     ProjectTransfer.writeUsersLocal(pid, it.users);
-    AppStore.setItem(this.PENDING_KEY, JSON.stringify({ pid, name: it.name, file: "🌐 서버의 최신 마스터 파일", stamp: fs, item: it, server: true }));
+    AppStore.setItem(this.PENDING_KEY, JSON.stringify({ pid, name: it.name, file: "🌐 서버의 최신 프로젝트 파일", stamp: fs, item: it, server: true }));
     try { AppStore.setItem(AuthManager.LOGIN_PROJECT_KEY, pid); } catch (err) {}
     await AppStore.reload();
     return true;
@@ -308,21 +327,21 @@ var WorkerPick = {
     if (row) { row.name = it.name; ProjectContext.saveLocalList(l2); }
     try { AppStore.setItem(AuthManager.LOGIN_PROJECT_KEY, pid); } catch (err) {}
     try { AppStore.removeItem(this.PENDING_KEY); } catch (err) {}
-    try { AppStore.setItem("PPRJMGMT_START_MSG", `${label || "📥 마스터 파일"} [${it.name}]으로 시작합니다 — 멤버 ${it.users.length}명. 내 이름을 골라 시작하세요 (처음 암호: 1234).`); } catch (err) {}
-    showToast(`📥 [${it.name}] 마스터 파일을 이 브라우저에 넣었습니다 — 멤버 ${it.users.length}명. 내 이름을 골라 시작하세요 (처음 암호: 1234).`);
+    try { AppStore.setItem("PPRJMGMT_START_MSG", `${label || "📥 프로젝트 파일"} [${it.name}]으로 시작합니다 — 멤버 ${it.users.length}명. 내 이름을 골라 시작하세요 (처음 암호: 1234).`); } catch (err) {}
+    showToast(`📥 [${it.name}] 프로젝트 파일을 이 브라우저에 넣었습니다 — 멤버 ${it.users.length}명. 내 이름을 골라 시작하세요 (처음 암호: 1234).`);
     setTimeout(() => AppStore.reload(), 900);
   },
   _pending() { try { return JSON.parse(AppStore.getItem(this.PENDING_KEY) || "null"); } catch (e) { return null; } },
-  // 작업자 선택 화면: 받아 둔 종합본이 있으면 알림
+  // 멤버 선택 화면: 받아 둔 종합본이 있으면 알림
   showPending() {
     const box = this._box(), p = this._pending();
     if (!box || this._pkg) return;
     if (!p) { box.style.display = "none"; box.innerHTML = ""; return; }
-    box.innerHTML = `<div class="pkg-info">📥 ${p.server ? "새 마스터 파일이 올라와 있습니다" : "받아 둔 마스터 파일"}: <b>${escapeHtml(p.file)}</b> [${escapeHtml(p.name)}] (${escapeHtml(p.stamp || "버전 표시 없음")})<br>이 프로젝트로 멤버를 고르면 반영됩니다 (내 담당 서브시스템은 이 PC 작업 유지).</div><div class="pkg-btns"><button type="button" class="btn btn-sm" data-click="WorkerPick.cancelPending">이번 마스터 파일은 반영하지 않기</button></div>`;
+    box.innerHTML = `<div class="pkg-info">📥 ${p.server ? "새 프로젝트 파일이 올라와 있습니다" : "받아 둔 프로젝트 파일"}: <b>${escapeHtml(p.file)}</b> [${escapeHtml(p.name)}] (${escapeHtml(p.stamp || "버전 표시 없음")})<br>이 프로젝트로 멤버를 고르면 반영됩니다 (내 담당 서브시스템은 이 PC 작업 유지).</div><div class="pkg-btns"><button type="button" class="btn btn-sm" data-click="WorkerPick.cancelPending">이번 프로젝트 파일은 반영하지 않기</button></div>`;
     box.style.display = "block";
   },
-  cancelPending() { const p = this._pending(); try { if (p && p.server) AppStore.setItem(this.SKIP_KEY, p.stamp); AppStore.removeItem(this.PENDING_KEY); } catch (e) {} this.showPending(); showToast("받아 둔 마스터 파일을 취소했습니다. 이 PC 자료를 그대로 씁니다."); },
-  // 작업자 선택 뒤 (app-boot afterLogin): 받아 둔 종합본을 지금 프로젝트에 반영
+  cancelPending() { const p = this._pending(); try { if (p && p.server) AppStore.setItem(this.SKIP_KEY, p.stamp); AppStore.removeItem(this.PENDING_KEY); } catch (e) {} this.showPending(); showToast("받아 둔 프로젝트 파일을 취소했습니다. 이 PC 자료를 그대로 씁니다."); },
+  // 멤버 선택 뒤 (app-boot afterLogin): 받아 둔 종합본을 지금 프로젝트에 반영
   applyPending() {
     const p = this._pending();
     if (!p || !p.item || p.pid !== ProjectContext.current) return;
@@ -330,7 +349,7 @@ var WorkerPick = {
     // PM · 관리자는 전부 바뀌므로 서버 종합본은 한 번 묻고 반영 (아니오 = 이번 버전은 반영 안 함)
     if (p.server && Permission.canEditAllSubsystems()) {
       try { AppStore.setItem(this.SKIP_KEY, p.stamp); } catch (e) {}
-      return openConfirmDialog(`🌐 서버에 이 PC 보다 새 마스터 파일(${p.stamp})이 있습니다.\nPM · 관리자는 프로젝트 자료 전체가 마스터 파일로 바뀝니다 (바꾸기 전에 스냅샷을 만듦). 반영할까요?\n(취소하면 이번 마스터 파일은 다시 묻지 않습니다.)`, () => SmartMergeCenter.applyConsolidated(p.item, p.file));
+      return openConfirmDialog(`🌐 서버에 이 PC 보다 새 프로젝트 파일(${p.stamp})이 있습니다.\nPM · 관리자는 프로젝트 자료 전체가 프로젝트 파일로 바뀝니다 (바꾸기 전에 스냅샷을 만듦). 반영할까요?\n(취소하면 이번 프로젝트 파일은 다시 묻지 않습니다.)`, () => SmartMergeCenter.applyConsolidated(p.item, p.file));
     }
     SmartMergeCenter.applyConsolidated(p.item, p.file);
   },

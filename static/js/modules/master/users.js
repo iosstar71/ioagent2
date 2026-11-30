@@ -1,8 +1,8 @@
-// [Project Mgmt] 기준정보: 작업자 · 하위 탭 · 마일스톤 · 진척 기준
+// [Project Mgmt] 기준정보: 멤버 · 하위 탭 · 마일스톤 · 진척 기준
 // =============================================================================
-// [기준정보 > 작업자 정보] 투입인력 계정 · 권한(4단계) · 담당 서브시스템 · 언어
+// [기준정보 > 멤버 정보] 투입인력 계정 · 권한(4단계) · 담당 서브시스템 · 언어
 // =============================================================================
-// 작업자 정보는 프로젝트별 — 이 프로젝트의 작업자(관리자 + 참여자)만 표시
+// 멤버 정보는 프로젝트별 — 이 프로젝트의 멤버(관리자 + 참여자)만 표시
 //  역할·담당 서브시스템·부서는 이 프로젝트에만 적용, 멤버 ID·이름·암호는 계정 공통
 function renderProjectUsersTable() {
   const tbody = document.getElementById("projectUsersBody");
@@ -26,6 +26,7 @@ function renderProjectUsersTable() {
       const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || amAdmin || asg.admin);
       const roleOpts = roles.map(r => `<option value="${r}" ${role === r ? "selected" : ""}>${AuthManager.ROLE_DESCS[r]}</option>`).join("");
       const tr = document.createElement("tr");
+      tr.setAttribute("data-rec-idx", String(idx));
       tr.innerHTML = `
         <td><input class="u-bold" type="text" value="${escapeHtml(u.empNo)}" style="width:105px;" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} data-change="setProjectUserEmpNo" data-change-args="${UiEvents.args(idx, "$trim")}"></td>
         <td><input type="text" value="${escapeHtml(u.name || "")}" style="width:100px;" data-change="UiH.set" data-change-args="${UiEvents.args("projectUsers", idx, "name", "$trim", "persistChanges")}"></td>
@@ -45,7 +46,7 @@ function renderProjectUsersTable() {
         </td>
         <td>
           <div class="u-flex u-gap-4 u-ai-center">
-            <input class="u-fs-xs" type="password" id="userNewPwd_${idx}" placeholder="새 비번 입력" autocomplete="off" style="width:105px;">
+            <input class="u-fs-xs" type="password" id="userNewPwd_${idx}" placeholder="새 암호 입력" autocomplete="off" style="width:105px;">
             <button class="btn btn-sm" data-btn="save" data-click="updateProjectUserPassword" data-click-args="${UiEvents.args(idx)}">변경</button>
             <button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 초기화</button>
           </div>
@@ -55,6 +56,7 @@ function renderProjectUsersTable() {
       `;
       tbody.appendChild(tr);
     });
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("projectUsersTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
   }
   // 권한 등급별 인원 통계 (이 프로젝트 기준)
   const list = rows.map(x => x.u);
@@ -90,15 +92,15 @@ function setProjectUserEmpNo(idx, value) {
   persistChanges();
 }
 
-// 언어 일괄 설정 (전체 작업자)
+// 언어 일괄 설정 (전체 멤버)
 function applyBulkUserLanguage() {
   const sel = document.getElementById("bulkUserLangSelect");
   const lang = sel && sel.value === "en" ? "en" : "ko";
-  openConfirmDialog(`모든 멤버(${projectUsers.length}명)의 언어를 [${lang === "en" ? "English" : "한국어"}]로 설정하시겠습니까? (다음 작업자 선택부터 적용)`, () => {
+  openConfirmDialog(`모든 멤버(${projectUsers.length}명)의 언어를 [${lang === "en" ? "English" : "한국어"}]로 설정하시겠습니까? (다음 멤버 선택부터 적용)`, () => {
     projectUsers.forEach(u => { u.lang = lang; });
     renderProjectUsersTable();
     persistChanges();
-    showToast(`🌐 전체 멤버 언어가 [${lang === "en" ? "English" : "한국어"}]로 설정되었습니다. 저장 후 다음 작업자 선택부터 적용됩니다.`);
+    showToast(`🌐 전체 멤버 언어가 [${lang === "en" ? "English" : "한국어"}]로 설정되었습니다. 저장 후 다음 멤버 선택부터 적용됩니다.`);
   });
 }
 
@@ -106,10 +108,12 @@ function applyBulkUserLanguage() {
 var SubTabs = {
   KEY: "AX_PMYS_SUBTAB_",
   show(group, name) {
-    // 화면·테마 · 보고서 템플릿 · 게시판 채널은 프로젝트 설정에만 있음 (Admin 에서 예전 탭을 열면 프로젝트 탭으로)
-    if ((group === "config" && name === "report") || (group === "master" && name === "ui-report")) {   // 보고서 설정은 [보고] 메뉴 한 곳
-      if (typeof ReportTabs !== "undefined") return ReportTabs.open("settings");
-      name = group === "config" ? "project" : "basic";
+    // v1.3.2: 문서양식(구 보고서 설정)은 프로젝트 설정 > 문서양식(doc-format) 탭으로 통합, 산출물(deliv) 탭 제거
+    if (group === "master" && name === "deliv") name = "basic";
+    if (group === "master" && (name === "ui-report" || name === "report")) name = "doc-format";
+    if (group === "config" && name === "report") {
+      if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
+      return this.show("master", "doc-format");
     }
     if (group === "config" && ["screen", "channel"].indexOf(name) !== -1) name = "project";
     if (typeof SharedPanes !== "undefined") SharedPanes.place(group, name);  // 프로젝트별 설정 화면 (시스템 설정 ↔ 기준정보)
@@ -117,7 +121,7 @@ var SubTabs = {
     document.querySelectorAll(`.master-subpane[data-group="${group}"]`).forEach(p => p.classList.toggle("active", p.dataset.subpane === name));
     try { sessionStorage.setItem(this.KEY + group, name); } catch (e) {}
     if (group === "master") {
-      if (name === "holiday") { ProgressBasisManager.render(); JudgeRules.render(); if (typeof WeekFmt !== "undefined") WeekFmt.renderSettings(); }
+      if (name === "holiday") { ProgressBasisManager.render(); if (typeof WeightConfigManager !== "undefined") WeightConfigManager.render(); JudgeRules.render(); if (typeof WeekFmt !== "undefined") WeekFmt.renderSettings(); }
       if (name === "deliv" && typeof DelivBulkDate !== "undefined") DelivBulkDate.render();
       if (name === "phase") { renderDomainChips(); renderSubsystemsMetaTable(); }
       if (name === "users") renderProjectUsersTable();
@@ -148,7 +152,7 @@ var SubTabs = {
   }
 };
 
-// 기준정보 서브탭 (프로젝트 기본정보 / 공정단계정보 / 휴일정보 / 작업자 정보)
+// 기준정보 서브탭 (프로젝트 기본정보 / 공정단계정보 / 휴일정보 / 멤버 정보)
 var MasterSubTabs = {
   show(name) { SubTabs.show("master", name); },
   restore() { SubTabs.restore("master", "basic"); }
@@ -177,7 +181,7 @@ var MilestoneManager = {
         const opts = [`<option value="ALL" ${!m.scope || m.scope === "ALL" ? "selected" : ""}>🏁 종합 (프로젝트 전체)</option>`]
           .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""}>🔧 ${escapeHtml(s)}</option>`)).join("");
         const passed = m.date && m.date <= rep;
-        return `<tr>
+        return `<tr data-rec-idx="${idx}">
           <td><select style="width:150px;" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "scope", "$value")}">${opts}</select></td>
           <td><input class="u-w100 u-bold" type="text" value="${escapeHtml(m.name || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "name", "$value")}"></td>
           <td><input type="date" value="${escapeHtml(m.date || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "date", "$value")}"></td>
@@ -186,6 +190,7 @@ var MilestoneManager = {
           <td class="u-tc"><button class="btn btn-sm" data-btn="danger" data-click="MilestoneManager.remove" data-click-args="${UiEvents.args(idx)}">×</button></td>
         </tr>`;
       }).join("");
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
   },
   add(kind) {
     const subs = getAllSubsystemNames();
@@ -263,9 +268,35 @@ var ProgressBasisManager = {
     projectConfig.progressBasis = sel.value === "BUSINESS" ? "BUSINESS" : "CALENDAR";
     rebuildAll();
     this.onSelectChanged();
+    if (typeof WeightConfigManager !== "undefined") WeightConfigManager.render();
     showToast(`📐 계획 진척률 산정 기준이 [${this.LABELS[projectConfig.progressBasis]}]으로 적용되어 전체 진척률을 다시 계산했습니다.`);
   }
 };
+
+
+// [v1.5.2] WBS 가중치 산정 방식 설정 (소요일수 × 가중치 점수 자동 보정 / 수동)
+var WeightConfigManager = {
+  render() {
+    const sel = document.getElementById("cfgWbsWeightMode");
+    const note = document.getElementById("wbsWeightBasisNote");
+    if (!sel || typeof WBSEngine === "undefined") return;
+    sel.value = WBSEngine.weightMode();
+    if (note) {
+      const bLbl = (typeof ProgressBasisManager !== "undefined") ? ProgressBasisManager.LABELS[ProgressBasisManager.current()] : "달력 일수 기준";
+      note.innerHTML = `* 최하위 Task의 <b>가중치 점수</b>와 현재 설정된 <b>[${escapeHtml(bLbl)}]</b>의 <b>소요일수</b>, 그리고 서브시스템·단계(L2) 비중을 통합해 <b>보정가중치(%)</b>(소수점 2자리)를 자동 산출합니다.`;
+    }
+  },
+  onModeChange() {},
+  apply() {
+    const sel = document.getElementById("cfgWbsWeightMode");
+    if (!sel || typeof WBSEngine === "undefined") return;
+    projectConfig.wbsWeightMode = sel.value === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
+    rebuildAll();
+    this.render();
+    showToast(`⚖️ WBS 가중치 방식이 [${projectConfig.wbsWeightMode === "MANUAL" ? "기존 수동 가중치" : "소요일수 × 가중치 점수 자동 보정"}]으로 적용되어 진척률·S-커브를 재계산했습니다.`);
+  }
+};
+window.WeightConfigManager = WeightConfigManager;
 
 function addNewProjectUser() {
   const pid = ProjectContext.current;
@@ -306,7 +337,7 @@ async function updateProjectUserPassword(idx) {
   showToast(`[${u.name}(${u.empNo})] 인력의 암호가 변경되었습니다.${SyncManager.isLocal() ? "" : " (저장 버튼을 눌러 서버에 반영하세요)"}`);
 }
 
-// 작업자별 암호 초기화 (초기 암호: 1234)
+// 멤버별 암호 초기화 (초기 암호: 1234)
 function resetProjectUserPassword(idx) {
   const u = projectUsers[idx];
   if (!u) return;
@@ -321,7 +352,7 @@ function resetProjectUserPassword(idx) {
   });
 }
 
-// 작업자 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정도 삭제)
+// 멤버 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정도 삭제)
 function deleteProjectUser(idx) {
   const u = projectUsers[idx];
   if (!u || (u.empNo || "").toLowerCase() === "admin") {
@@ -348,3 +379,60 @@ function deleteProjectUser(idx) {
     persistChanges();
   });
 }
+
+// [v1.6.10 Phase 3] 멤버 정보(projectUsersTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
+(function registerUsersAndMilestonesPaste() {
+  if (typeof GridPaste === "undefined") return;
+  GridPaste.register("projectUsersTable", {
+    cols: [
+      { key: "empNo", label: "멤버 ID", aliases: ["id", "사번", "멤버id"] },
+      { key: "name", label: "성명", aliases: ["이름", "멤버명"] },
+      { key: "role", label: "권한 등급", aliases: ["권한", "역할"], type: "enum", options: ["SYS_ADMIN", "PM", "LEAD", "MEMBER"], defaultVal: "MEMBER" },
+      { key: "subsystem", label: "담당서브시스템", aliases: ["서브시스템", "담당파트"] },
+      { key: "dept", label: "소속부서/담당역할", aliases: ["소속부서", "부서", "담당역할"] },
+      { key: "lang", label: "언어", aliases: ["language"], type: "enum", options: ["ko", "en"], defaultVal: "ko" }
+    ],
+    getList: () => projectUsers,
+    restoreList: snap => { projectUsers.length = 0; snap.forEach(x => projectUsers.push(x)); },
+    getCell: (u, key) => {
+      if (key === "role" || key === "subsystem" || key === "dept") {
+        const asg = typeof ProjectManager !== "undefined" ? ProjectManager.userAssignment(u) : u;
+        return (asg && asg[key]) || "";
+      }
+      return u[key] || "";
+    },
+    setCell: (u, key, val) => {
+      const idx = projectUsers.indexOf(u);
+      if ((key === "role" || key === "subsystem" || key === "dept") && idx >= 0 && typeof ProjectManager !== "undefined") {
+        ProjectManager.setUserAssignment(idx, key, val);
+      } else {
+        u[key] = val;
+      }
+    },
+    newRow: () => {
+      const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT";
+      const u = { empNo: `user${projectUsers.length + 1}`, name: "", role: "MEMBER", subsystem: "ALL", dept: "", lang: "ko", _new: true, projects: {} };
+      u.projects[pid] = { role: "MEMBER", subsystem: "ALL", dept: "" };
+      projectUsers.push(u);
+      return u;
+    },
+    onDone: () => { renderProjectUsersTable(); if (typeof persistChanges === "function") persistChanges(); }
+  });
+
+  GridPaste.register("milestoneTable", {
+    cols: [
+      { key: "scope", label: "구분", aliases: ["범위", "서브시스템"] },
+      { key: "name", label: "마일스톤명", aliases: ["명칭", "제목"] },
+      { key: "date", label: "일자", aliases: ["날짜", "목표일"], type: "date" },
+      { key: "desc", label: "설명", aliases: ["비고", "내용"] }
+    ],
+    getList: () => MilestoneManager.list(),
+    restoreList: snap => { projectConfig.milestones = snap; },
+    newRow: () => {
+      const r = { id: `MS-${Date.now().toString(36)}`, scope: "ALL", name: "", date: projectConfig.reportDate || "", desc: "" };
+      MilestoneManager.list().push(r);
+      return r;
+    },
+    onDone: () => { MilestoneManager.changed(); }
+  });
+})();

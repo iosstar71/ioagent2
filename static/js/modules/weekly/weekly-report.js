@@ -368,9 +368,13 @@ var WeeklyReportManager = {
   onListWeekChanged() {
     const sel = document.getElementById("wrWeekSelect");
     this.listWeek = sel ? parseInt(sel.value, 10) : this.listWeek;
+    this.selectedWeek = this.listWeek;
     const all = document.getElementById("wrListShowAll");
     if (all) all.checked = false;
     this.renderSavedList();
+    if (typeof ReportTabs !== "undefined" && typeof ReportTabs.syncWeek === "function") {
+      ReportTabs.syncWeek(this.listWeek, { fromWeekly: true });
+    }
   },
   shiftWeek(delta) {
     const weeks = this.getAllWeeks();

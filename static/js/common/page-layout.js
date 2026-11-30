@@ -56,10 +56,10 @@ document.addEventListener("keydown", e => {
 })();
 
 // -----------------------------------------------------------------------------
-// 6. [Neo 2.2] 화면 머리줄 통일 · 내려받기/올리기 메뉴
-//  - 모든 화면 맨 위: 왼쪽 [제목 + 한 줄 설명], 오른쪽 [화면 버튼 · ⬇ 내려받기 ▾ · ⬆ 올리기 ▾ · 저장 상태/저장/새로고침]
+// 6. [Neo 2.2] 화면 머리줄 통일 · 다운로드/업로드 메뉴
+//  - 모든 화면 맨 위: 왼쪽 [제목 + 한 줄 설명], 오른쪽 [화면 버튼 · ⬇ 다운로드 ▾ · ⬆ 업로드 ▾ · 저장 상태/저장/새로고침]
 //  - 화면마다 따로 있던 저장 줄(.sync-toolbar)은 머리줄 오른쪽 끝으로 옮김
-//  - 머리줄의 내려받기(엑셀·워드·JSON·PPT) 버튼은 [⬇ 내려받기] 메뉴로, 올리기 버튼은 [⬆ 올리기] 메뉴로 묶음
+//  - 머리줄의 다운로드(엑셀·워드·JSON·PPT) 버튼은 [⬇ 다운로드] 메뉴로, 업로드 버튼은 [⬆ 업로드] 메뉴로 묶음
 // -----------------------------------------------------------------------------
 var PageHead = {
   init() {
@@ -114,13 +114,13 @@ var PageHead = {
     I18N.translateTree(head);
   },
 
-  // 내려받기(-down, 📥) · 올리기(-up, 📤) 버튼을 메뉴로 묶음
+  // 다운로드(-down, 📥) · 업로드(-up, 📤) 버튼을 메뉴로 묶음
   groupIO(actions) {
     const btns = Array.prototype.slice.call(actions.querySelectorAll("button"));
     const isDown = b => /-down$/.test(b.getAttribute("data-btn") || "") || /^\s*📥/.test(b.textContent);
     const isUp = b => /-up$/.test(b.getAttribute("data-btn") || "") || /^\s*📤/.test(b.textContent);
     const make = (list, key, label) => {
-      if (!list.length) return;
+      if (list.length < 2) return;
       const wrap = document.createElement("div");
       wrap.className = "neo-dd";
       wrap.setAttribute("data-dd", key);

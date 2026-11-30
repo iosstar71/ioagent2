@@ -10,29 +10,30 @@
 // =============================================================================
 var GShell = {
   GROUPS: [
-    { key: "mw", label: "My Work", icon: "🙋", tabs: ["tab-mywork"] },
-    { key: "ov", label: "Dashboard", icon: "📊", tabs: ["tab-home", "tab-dashboard", "tab-matrix"] },
+    { key: "ov", label: "대시보드", icon: "📊", tabs: ["tab-progress-v2", "tab-ops-v2", "tab-matrix"] },
     { key: "sc", label: "일정", icon: "🗓️", tabs: ["tab-wbs", "tab-gantt"] },
-    { key: "sq", label: "요구 · VOC · 산출물", icon: "🎯", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
-    { key: "co", label: "보고 · 소통", icon: "🤝", tabs: ["tab-weekly-report", "tab-meeting", "tab-notices"] }
+    { key: "rq", label: "요구사항·VOC", icon: "📌", tabs: ["tab-req", "tab-voc"] },
+    { key: "df", label: "결함·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
+    { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report"] },
+    { key: "adm", label: "관리", icon: "⚙️", tabs: ["tab-master", "tab-merge"] }
   ],
-  ADMIN_TABS: ["tab-master", "tab-merge", "tab-config"],
+  ADMIN_TABS: ["tab-master", "tab-merge"],
   LABELS: {
-    "tab-mywork": "My Work", "tab-home": "Summary", "tab-dashboard": "Dashboard", "tab-matrix": "Phase 진척",
+    "tab-progress-v2": "공정·WBS 진척", "tab-ops-v2": "통합현황·지연", "tab-matrix": "Phase 진척",
     "tab-wbs": "WBS", "tab-gantt": "Gantt",
-    "tab-req": "요구사항", "tab-voc": "VOC · 결함", "tab-deliverables": "산출물",
-    "tab-weekly-report": "보고", "tab-meeting": "회의", "tab-notices": "게시판",
-    "tab-master": "프로젝트 설정", "tab-merge": "파일 Merge", "tab-config": "Admin"
+    "tab-req": "요구사항", "tab-voc": "VOC 목록", "tab-defects": "결함 목록", "tab-patch": "패치 목록",
+    "tab-meeting": "회의 · Action Item", "tab-weekly-report": "주간 · 종합보고",
+    "tab-master": "프로젝트 설정", "tab-config": "Admin (프로젝트 · 보안)", "tab-merge": "파일 Merge"
   },
   ICONS: {
-    "tab-mywork": "🙋", "tab-home": "🧭", "tab-dashboard": "📊", "tab-matrix": "📈", "tab-wbs": "📋", "tab-gantt": "🗓️",
-    "tab-req": "📌", "tab-voc": "📣", "tab-deliverables": "📑", "tab-weekly-report": "📝", "tab-meeting": "📅",
-    "tab-notices": "📢", "tab-master": "🗂️", "tab-merge": "🔀", "tab-config": "⚙️"
+    "tab-home": "🧭", "tab-dashboard": "📊", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-gantt": "🗓️",
+    "tab-req": "📌", "tab-voc": "💬", "tab-defects": "🐞", "tab-patch": "🚀", "tab-weekly-report": "📝", "tab-meeting": "📅",
+    "tab-master": "🗂️", "tab-merge": "🔀", "tab-config": "⚙️"
   },
   KEY_LAST: "IOSTAR_G_LAST_TAB_",
   KEY_FAV: "IOSTAR_G_FAVORITES",
   MAX_FAV: 3,
-  current: "tab-home",
+  current: "tab-progress-v2",
 
   init() {
     if (this._ready) return;
@@ -61,7 +62,7 @@ var GShell = {
     });
     document.addEventListener("keydown", e => this.onKey(e));
     const a = document.querySelector(".tab-pane.active");
-    this.sync(a ? a.id : "tab-home");
+    this.sync(a && a.id !== "tab-home" && a.id !== "tab-dashboard" ? a.id : "tab-progress-v2");
   },
 
   // ---- 권한: 기존 탭 버튼이 보이는 화면만 메뉴에 표시 ----
@@ -118,7 +119,7 @@ var GShell = {
       <div class="g-favs">${favs.length ? `<span class="g-fav-label">★ 즐겨찾기</span>` + favs.map(t => btn(t, "g-fav")).join("") : ""}</div>`;
     const side = `
       ${groups.map(g => `<div class="g-side-group${curGroup && curGroup.key === g.key ? " cur" : ""}"><div class="g-side-title"><span>${g.icon || ""}</span>${escapeHtml(g.label)}</div>${g.tabs.filter(t => this.allowed(t)).map(t => btn(t, "g-side-item")).join("")}</div>`).join("")}
-      ${this.ADMIN_TABS.some(t => this.allowed(t)) ? `<div class="g-side-group${this.ADMIN_TABS.indexOf(cur) !== -1 ? " cur" : ""}"><div class="g-side-title"><span>⚙️</span>관리</div>${this.ADMIN_TABS.filter(t => this.allowed(t)).map(t => btn(t, "g-side-item")).join("")}</div>` : ""}`;
+`;
     nav.innerHTML = `<div class="g-nav-top">${top}</div><div class="g-nav-side">${side}</div>`;
     if (typeof MenuBadges !== "undefined") MenuBadges.apply(nav); // [Neo 2.1] 메뉴 건수 배지 · 왼쪽 메뉴 접기
     if (typeof I18N !== "undefined") I18N.translateTree(nav);
@@ -127,8 +128,9 @@ var GShell = {
   renderAdmin() {
     const box = document.getElementById("gAdminItems");
     if (!box) return;
-    box.innerHTML = this.ADMIN_TABS.filter(t => this.allowed(t)).map(t =>
-      `<button type="button" class="g-menu-item" data-click="GShell.go" data-click-args="${UiEvents.args(t)}">${this.ICONS[t]} ${escapeHtml(this.label(t))}</button>`).join("");
+    const items = this.ADMIN_TABS.filter(t => this.allowed(t)).map(t =>
+      `<button type="button" class="g-menu-item" data-click="GShell.go" data-click-args="${UiEvents.args(t)}">${this.ICONS[t]} ${escapeHtml(this.label(t))}</button>`);
+    box.innerHTML = items.join("");
     if (typeof I18N !== "undefined") I18N.translateTree(box);
   },
 
@@ -202,12 +204,18 @@ var GShell = {
 
   goPassword() {
     this.closeMenus();
-    switchTab("tab-config");
-    setTimeout(() => {
-      if (typeof SubTabs !== "undefined") { try { SubTabs.show("config", "security"); } catch (e) {} }
-      const el = document.getElementById("cfgCurrentPassword");
-      if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); }
-    }, 150);
+    if (typeof AuthManager !== "undefined" && typeof AuthManager.showPwdChange === "function") {
+      const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
+      const loginEmp = document.getElementById("inputSecurityEmpNo");
+      if (loginEmp && u && u.empNo) loginEmp.value = u.empNo;
+      AuthManager.showPwdChange(true, false);
+      if (typeof AuthManager._overlay === "function") AuthManager._overlay(true);
+      const backBtn = document.querySelector('#pwdChangeFormPane [data-btn="cancel"]');
+      if (backBtn && AuthManager.sessionAuthenticated) {
+        backBtn.textContent = "닫기";
+        backBtn.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); AuthManager._overlay(false); };
+      }
+    }
   },
 
   // ---- 키보드 ----
@@ -258,13 +266,16 @@ var GShell = {
 
   _items() {
     const items = [];
-    const screens = this.GROUPS.reduce((a, g) => a.concat(g.tabs), []).concat(this.ADMIN_TABS);
+    const screens = Array.from(new Set(this.GROUPS.reduce((a, g) => a.concat(g.tabs), [])));
     screens.filter(t => this.allowed(t)).forEach(t => items.push({ kind: "화면", text: this.label(t), sub: "", act: () => this.go(t) }));
-    items.push({ kind: "관리", text: "프로젝트 관리", sub: "", act: () => ProjectManager.open() });
-    if (typeof ProjectManager !== "undefined" && ProjectManager.canCreate()) items.push({ kind: "관리", text: "새 프로젝트 등록", sub: "", act: () => ProjectManager.openNew() });
+    if (typeof SaveFolder !== "undefined") items.push({ kind: "관리", text: "프로젝트 폴더 연결 · JSON 스캔", sub: "", act: () => SaveFolder.onHeaderClick() });
+    if (typeof ProjectManager !== "undefined" && ProjectManager.canCreate()) items.push({ kind: "관리", text: "신규 · 샘플 프로젝트 추가", sub: "", act: () => ProjectManager.openCreateWizard() });
+    if (typeof MailReport !== "undefined") items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
+    if (typeof MilestoneDeck !== "undefined") items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) {} }, 120); } });
     items.push({ kind: "관리", text: "법적 고지", sub: "", act: () => LegalNotice.open() });
     (typeof wbsData !== "undefined" ? wbsData : []).forEach(t => items.push({ kind: "WBS", text: `${t.id} ${t.name || ""}`, sub: t.system || "", act: () => this.reveal("tab-wbs", t.name || t.id) }));
     (typeof reqMasterData !== "undefined" ? reqMasterData : []).forEach(r => items.push({ kind: "요구사항", text: `${r.id} ${r.name || ""}`, sub: r.system || "", act: () => this.reveal("tab-req", r.id) }));
+    (typeof defectData !== "undefined" ? defectData : []).forEach(d => items.push({ kind: "결함", text: `${d.id} ${d.title || ""}`, sub: d.system || "", act: () => this.reveal("tab-defects", d.id) }));
     (typeof vocData !== "undefined" ? vocData : []).forEach(v => items.push({ kind: "VOC", text: `${v.id} ${v.title || ""}`, sub: v.system || "", act: () => this.reveal("tab-voc", v.id) }));
     (typeof projectUsers !== "undefined" ? projectUsers : []).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) {} this.reveal(null, u.empNo); }, 200); } }));
     return items;

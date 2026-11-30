@@ -32,7 +32,7 @@ var AuthManager = {
   },
   // 여기에 없는 탭은 모든 작업자 접근 가능
   TAB_POLICY: {
-    "tab-config": ["SYS_ADMIN"],
+    "tab-config": ["SYS_ADMIN", "PM"],
     "tab-master": ["SYS_ADMIN", "PM"]
   },
 
@@ -145,10 +145,13 @@ var AuthManager = {
   // 기본: Standalone = ID_ONLY (멤버는 ID 만으로 시작, 프로젝트 설정 · Admin 메뉴는 암호 확인 — 세션에 한 번)
   //       Workgroup = STARTUP_ONLY (서버 로그인 — 예전과 같음, ID_ONLY 는 쓰지 않음)
   getAuthPolicy() {
-    const local = SyncManager.isLocal(), def = local ? "ID_ONLY" : "STARTUP_ONLY";
-    let v;
-    try { v = AppStore.getItem(this.STORAGE_POLICY_KEY) || def; } catch (e) { v = def; }
-    return v === "ID_ONLY" && !local ? "STARTUP_ONLY" : v;
+    try {
+      const saved = AppStore.getItem(this.STORAGE_POLICY_KEY);
+      if (saved && ["ID_ONLY", "STARTUP_ONLY", "STARTUP_AND_CONFIG", "CONFIG_ONLY", "OFF"].includes(saved)) {
+        return (!SyncManager.isLocal() && saved === "ID_ONLY") ? "STARTUP_ONLY" : saved;
+      }
+    } catch (e) {}
+    return SyncManager.isLocal() ? "ID_ONLY" : "STARTUP_ONLY";
   },
   idOnlyLogin() { return SyncManager.isLocal() && this.getAuthPolicy() === "ID_ONLY"; },
   // 이번 세션에서 암호로 확인한 멤버인지 (ID_ONLY 에서 권한 메뉴에 들어갈 때)
@@ -165,24 +168,15 @@ var AuthManager = {
     showToast(`보안 인증 정책이 [${labels[policy] || policy}] 로 변경되었습니다.`);
   },
   getAutoLockMinutes() {
-    try {
-      const v = AppStore.getItem(this.STORAGE_AUTOLOCK_KEY);
-      return v !== null ? parseInt(v, 10) : 15;
-    } catch (e) { return 15; }
+    return 0; // 자동 잠금 비활성화
   },
-  setAutoLockMinutes(mins) {
-    const m = parseInt(mins, 10) || 0;
-    try { AppStore.setItem(this.STORAGE_AUTOLOCK_KEY, String(m)); } catch (e) {}
-    this.resetIdleTimer();
-    showToast(m > 0 ? `${m}분간 미사용 시 자동 잠금이 작동하도록 설정되었습니다.` : "미사용 자동 잠금이 해제되었습니다.");
+  setAutoLockMinutes() {
+    if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; }
+    try { AppStore.setItem(this.STORAGE_AUTOLOCK_KEY, "0"); } catch (e) {}
+    showToast("미사용 자동 잠금 기능이 비활성화되어 있습니다.");
   },
   resetIdleTimer() {
-    if (this.idleTimer) clearTimeout(this.idleTimer);
-    const mins = this.getAutoLockMinutes();
-    if (!mins || mins <= 0) return;
-    this.idleTimer = setTimeout(() => {
-      if (this.sessionAuthenticated && this.getAuthPolicy() !== "OFF") this.manualLock(true);
-    }, mins * 60 * 1000);
+    if (this.idleTimer) { clearTimeout(this.idleTimer); this.idleTimer = null; }
   },
 
   // ---------------------------------------------------------------------------
@@ -199,6 +193,24 @@ var AuthManager = {
 
   _guestUser() { return { empNo: "", name: "멤버 미선택", role: "MEMBER", subsystem: "", dept: "", lang: "ko" }; },
   getCurrentUser() { return this.currentUser || this._guestUser(); },
+  syncCurrentUserFromStore() {
+    if (!this.currentUser || !this.currentUser.empNo) return false;
+    const list = (typeof DataRegistry !== "undefined" && DataRegistry.get) ? DataRegistry.get("projectUsers") : (typeof projectUsers !== "undefined" ? projectUsers : []);
+    if (!Array.isArray(list) || !list.length) return false;
+    const fresh = list.find(u => u && String(u.empNo) === String(this.currentUser.empNo));
+    if (!fresh) return false;
+    const changed = (fresh.role !== this.currentUser.role) || (fresh.subsystem !== this.currentUser.subsystem) || (fresh.name !== this.currentUser.name) || (fresh.dept !== this.currentUser.dept);
+    this.currentUser = Object.assign({}, this.currentUser, {
+      name: fresh.name, role: fresh.role, subsystem: fresh.subsystem, dept: fresh.dept, lang: fresh.lang || this.currentUser.lang
+    });
+    if (changed) {
+      this._saveSession();
+      this.updateUserBadge();
+      if (typeof GShell !== "undefined" && typeof GShell.renderNav === "function") GShell.renderNav();
+      if (typeof this.applyTabPermissions === "function") this.applyTabPermissions();
+    }
+    return changed;
+  },
   getCurrentRole() { return this.normalizeRole(this.getCurrentUser().role); },
 
   findUser(empNo) {
@@ -229,7 +241,7 @@ var AuthManager = {
 
   getTabMeta(tabId) {
     const metas = {
-      "tab-config": { name: "⚙️ Admin", reqRoleLabel: "관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
+      "tab-config": { name: "⚙️ Admin", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
       "tab-master": { name: "🗂️ 프로젝트 설정", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" }
     };
     return metas[tabId] || { name: "관리 메뉴", reqRoleLabel: "관리자", defaultEmpNo: "admin" };
@@ -260,7 +272,6 @@ var AuthManager = {
     const lockSel = document.getElementById("cfgAutoLockMinutesSelect");
     if (polSel) polSel.value = this.getAuthPolicy();
     if (lockSel) lockSel.value = String(this.getAutoLockMinutes());
-    ["mousemove", "keydown", "click"].forEach(evt => window.addEventListener(evt, () => this.resetIdleTimer(), { passive: true }));
     this.installTabGuards();
 
     const server = !SyncManager.isLocal();
@@ -289,7 +300,7 @@ var AuthManager = {
       return;
     }
     if (policy === "OFF" || policy === "CONFIG_ONLY") {
-      await this._completeLogin(this.findUser("admin") || projectUsers[0], { silent: true, authenticated: policy === "OFF" });
+      await this._completeLogin(this.findUser("admin") || (typeof projectUsers !== "undefined" && projectUsers[0]) || { empNo: "admin", name: "PM (Admin)", role: "SYS_ADMIN", subsystem: "ALL", dept: "PMO", lang: "ko" }, { silent: true, authenticated: true });
       return;
     }
     this.openLogin();
@@ -299,6 +310,10 @@ var AuthManager = {
   requestTabAccess(tabId) {
     const hasPerm = this.canAccessTab(this.getCurrentRole(), tabId);
     const policy = this.getAuthPolicy();
+    // [v1.6.16] 프로젝트 설정(tab-master)은 PM · 관리자 권한이면 암호 확인 없이 바로 진입
+    if (tabId === "tab-master" && hasPerm) {
+      return this._guardedActivate(tabId);
+    }
     // ID_ONLY: 권한 메뉴는 이번 세션에서 암호를 확인한 멤버만 (한 번 확인하면 다시 묻지 않음)
     if (this.idOnlyLogin()) {
       if (hasPerm && this.pwdVerified) return this._guardedActivate(tabId);
@@ -349,7 +364,7 @@ var AuthManager = {
 
   manualLock(isIdle = false) {
     const active = document.querySelector(".tab-pane.active");
-    if (active && this.TAB_POLICY[active.id]) this._innerActivate("tab-home");
+    if (active && this.TAB_POLICY[active.id]) this._innerActivate("tab-progress-v2");
     this.sessionAuthenticated = false;
     this.pwdVerified = false;
     this._saveSession();
@@ -477,7 +492,7 @@ var AuthManager = {
       this.sessionAuthenticated = true;
       this._saveSession();
       ProjectContext.set(opts.project);
-      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-home")); } catch (e) {}
+      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-progress-v2")); } catch (e) {}
       showToast("🗂️ 선택한 프로젝트로 들어갑니다...");
       setTimeout(() => AppStore.reload(), 200);
       return;
@@ -490,7 +505,7 @@ var AuthManager = {
       this.currentUser = next;
       this.sessionAuthenticated = true;
       this._saveSession();
-      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-home")); } catch (e) {}
+      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-progress-v2")); } catch (e) {}
       showToast(`👤 계정 전환: ${next.name}(${next.empNo}) — 권한을 다시 적용합니다...`);
       setTimeout(() => AppStore.reload(), 300);
       return;
@@ -520,7 +535,7 @@ var AuthManager = {
       sessionStorage.removeItem("AX_PMYS_LANDING_TAB");
     } catch (e) {}
     const active = document.querySelector(".tab-pane.active");
-    this._guardedActivate(landing || (active ? active.id : "tab-home"));
+    this._guardedActivate(landing || (active ? active.id : "tab-progress-v2"));
     if (!opts.silent) {
       showToast(`✅ ${next.name}(${next.empNo} · ${this.roleLabel(next.role)}) 님으로 작업을 시작했습니다.`);
     }
@@ -649,7 +664,7 @@ var AuthManager = {
     if (!this.canAccessTab(this.getCurrentRole(), tabId)) {
       const meta = this.getTabMeta(tabId);
       showToast(`⛔ [${meta.name}] 메뉴는 ${meta.reqRoleLabel} 권한이 필요합니다.`);
-      if (tabId !== "tab-home") this._innerActivate("tab-home");
+      if (tabId !== "tab-progress-v2") this._innerActivate("tab-progress-v2");
       return false;
     }
     this._innerActivate(tabId);
@@ -676,7 +691,7 @@ var AuthManager = {
       }
     });
     const active = document.querySelector(".tab-pane.active");
-    if (active && !this.canAccessTab(role, active.id)) this._innerActivate("tab-home");
+    if (active && !this.canAccessTab(role, active.id)) this._innerActivate("tab-progress-v2");
     if (typeof SmartMergeCenter !== "undefined") SmartMergeCenter.refreshMergeUiPermissions();
   }
 };

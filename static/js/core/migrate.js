@@ -4,7 +4,7 @@
 //  기능을 바꿔 자료의 모양 · 값이 달라지면, 예전 자료를 새 모양으로 바꾸는 단계를 여기에 추가한다.
 //  (화면 코드 곳곳에 "예전 값이면 …" 을 흩어 두지 않는다. 자료 정의: docs/DATA_MODEL.md)
 //
-//  data(data)  — 자료 묶음을 불러올 때 (저장소 · 백업 · 마스터 파일). 값 이름만 바뀐 것
+//  data(data)  — 자료 묶음을 불러올 때 (저장소 · 백업 · 프로젝트 파일). 값 이름만 바뀐 것
 //  project()   — 프로젝트를 열거나 다시 계산할 때. 자료 형식 변환. 바뀌었으면 true (부르는 쪽이 조용히 저장)
 //
 //  다른 곳에 두는 변환 (화면 설정 값이라 그 자리에서 읽을 때 바꿈) — 목록만 여기에 적어 둔다
@@ -96,3 +96,16 @@ var Migrate = {
   }
 };
 window.Migrate = Migrate;
+
+// [SimpleL v0.9.0] 레거시 상태값('대기'·'착수전') → 통일 명칭('진행전') 자동 정규화
+(function normalizeLegacyWaitStatus() {
+  const norm = s => (s === "대기" || s === "착수전") ? "진행전" : s;
+  const run = () => {
+    try {
+      if (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) reqMasterData.forEach(r => { if (r) r.status = norm(r.status); });
+      if (typeof vocData !== "undefined" && Array.isArray(vocData)) vocData.forEach(v => { if (v) v.status = norm(v.status); });
+      if (typeof defectData !== "undefined" && Array.isArray(defectData)) defectData.forEach(d => { if (d) { if (d.defectStatus) d.defectStatus = norm(d.defectStatus); if (d.status) d.status = norm(d.status); } });
+    } catch (e) {}
+  };
+  if (typeof window !== "undefined") window.addEventListener("DOMContentLoaded", () => setTimeout(run, 150));
+})();

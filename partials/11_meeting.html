@@ -53,7 +53,7 @@
               </div>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
-              <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀(XLSX) 다운로드">📥 엑셀 다운로드 (회의일정)</button>
+              <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
               <span class="u-fs-xs u-c-muted">총 등록 회의:</span>
               <span id="meetingTotalCountBadge" class="brand-badge" style="background:var(--tint-info-text); color:white;">0건</span>
             </div>
@@ -73,10 +73,10 @@
                 <option value="9">9월</option><option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
               </select>
             </div>
-            <div class="u-flex u-ai-center u-gap-8 u-fs-xs" style="color:#64748b;">
+            <div class="u-flex u-ai-center u-gap-8 u-fs-xs" style="color:var(--text-muted);">
               <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--primary);"></span> 예정</span>
-              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:#15803d;"></span> 완료</span>
-              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:#dc2626;"></span> 휴일</span>
+              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--success);"></span> 완료</span>
+              <span class="u-iflex u-ai-center u-gap-4"><span class="u-r-2 u-iblock" style="width:10px; height:10px; background:var(--danger);"></span> 휴일</span>
             </div>
           </div>
           <div id="meetingCalendarGrid"></div>
@@ -110,7 +110,7 @@
 
       <!-- 서브탭 2: 회의록 작성 및 상세 (Minutes Editor) -->
       <div id="meeting-panel-minutes" class="meeting-sub-panel" style="display:none;">
-        <div class="card u-mb-12" style="padding:10px 14px; background:#f8fafc;">
+        <div class="card u-mb-12" style="padding:10px 14px; background:var(--bg-main);">
           <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10">
             <div class="u-flex u-ai-center u-gap-12 u-flex1 u-wrap">
               <div class="filter-item u-flex u-ai-center u-gap-6">
@@ -127,7 +127,7 @@
               </div>
               <div class="u-flex u-ai-center u-gap-8 u-flex1">
                 <label class="u-bold u-fs-sm u-c-primary u-nowrap">📋 회의 선택:</label>
-                <select class="u-bold u-fs-sm u-flex1 u-r-4" id="minutesMeetingSelector" data-change="MeetingManager.openMinutesForMeeting" data-change-args='["$value"]' style="min-width:280px; padding:4px 8px; border:1px solid #93c5fd;"></select>
+                <select class="u-bold u-fs-sm u-flex1 u-r-4" id="minutesMeetingSelector" data-change="MeetingManager.openMinutesForMeeting" data-change-args='["$value"]' style="min-width:280px; padding:4px 8px; border:1px solid var(--primary);"></select>
               </div>
             </div>
             <div class="u-flex u-gap-6">
@@ -175,7 +175,7 @@
               <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportActionItemsExcel">📥 엑셀 다운로드 (Action Item)</button>
             </div>
           </div>
-          <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10 u-mb-10 u-r-6" style="background:#f8fafc; padding:8px 12px; border:1px solid #e2e8f0;">
+          <div class="filter-toolbar u-mb-10">
             <div class="u-flex u-ai-center u-gap-10 u-wrap">
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">서브시스템:</label>

@@ -344,6 +344,22 @@ const WBSEngine = {
   },
 
   lastIdMap: null, // 직전 재채번에서 바뀐 ID (이전 → 신규)
+  _uidSeq: 0,
+  makeUid() {
+    if (typeof GridPaste !== "undefined" && GridPaste.makeUid) return GridPaste.makeUid();
+    this._uidSeq = (this._uidSeq + 1) % 100000;
+    return "w_" + Date.now().toString(36) + "_" + this._uidSeq.toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+  },
+  ensureUids(data) {
+    if (!Array.isArray(data)) return data;
+    const seen = new Set();
+    data.forEach(it => {
+      if (!it || typeof it !== "object") return;
+      if (!it._uid || seen.has(it._uid)) it._uid = this.makeUid();
+      seen.add(it._uid);
+    });
+    return data;
+  },
 
   sortAndAutoNumber(data) {
     const prevIds = new Map(data.map(it => [it, it.id]));
@@ -443,13 +459,59 @@ const WBSEngine = {
       if (old && old !== it.id) idMap.set(old, it.id);
     });
     this.lastIdMap = idMap.size ? idMap : null;
-    // 선행 Task 는 같은 자료 안의 ID 를 가리키므로 다시 매긴 번호를 따라감 (모르는 ID 는 그대로)
+    // [v1.6.8] 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
+    this.ensureUids(data);
     const byOld = new Map();
+    const byUid = new Map();
     prevIds.forEach((old, it) => { if (old) byOld.set(String(old), it); });
+    data.forEach(it => { if (it && it._uid) byUid.set(it._uid, it); });
+
+    // 요구사항 _uid 연동 현행화 (REQ ID 변경 시 WBS reqId 자동 추적)
+    const reqByUid = new Map();
+    const reqById = new Map();
+    if (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) {
+      reqMasterData.forEach(r => {
+        if (!r) return;
+        if (r._uid) reqByUid.set(r._uid, r);
+        if (r.id) reqById.set(String(r.id), r);
+      });
+    }
+
     data.forEach(it => {
-      if (!it.pred) return;
-      const ids = this.predIds(it).map(p => (byOld.has(p) ? String(byOld.get(p).id) : p)).filter(p => p && p !== String(it.id));
-      it.pred = ids.join(", ");
+      if (!it) return;
+      // 1) 요구사항 ID 현행화
+      if (it.reqUid && reqByUid.has(it.reqUid)) {
+        it.reqId = reqByUid.get(it.reqUid).id;
+      } else if (it.reqId && reqById.has(String(it.reqId))) {
+        const hit = reqById.get(String(it.reqId));
+        if (hit && hit._uid) it.reqUid = hit._uid;
+      }
+      // 2) 선행 Task: predUids 우선 해석 → 없으면 기존 pred(이전 ID)로 보완 후 predUids 저장
+      if (Array.isArray(it.predUids) && it.predUids.length) {
+        const aliveUids = [];
+        const resolvedIds = [];
+        it.predUids.forEach(uid => {
+          const target = byUid.get(uid);
+          if (target && target !== it && target.id && !aliveUids.includes(uid)) {
+            aliveUids.push(uid);
+            resolvedIds.push(String(target.id));
+          }
+        });
+        it.predUids = aliveUids;
+        it.pred = resolvedIds.join(", ");
+      } else if (it.pred) {
+        const nextUids = [];
+        const ids = this.predIds(it).map(p => {
+          const target = byOld.get(p);
+          if (target && target !== it) {
+            if (target._uid && !nextUids.includes(target._uid)) nextUids.push(target._uid);
+            return String(target.id);
+          }
+          return p;
+        }).filter(p => p && p !== String(it.id));
+        if (nextUids.length) it.predUids = nextUids;
+        it.pred = ids.join(", ");
+      }
     });
   },
 
@@ -566,9 +628,70 @@ const WBSEngine = {
     });
   },
 
+  // ---- 가중치 산정 방식 (v1.5.2: 소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
+  weightMode() {
+    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    return cfg.wbsWeightMode === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
+  },
+  taskDays(task, basis, holidaySet) {
+    if (!task || !task.pStart || !task.pEnd) return 1;
+    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    const b = basis || cfg.progressBasis || "CALENDAR";
+    if (b === "BUSINESS") {
+      const hSet = holidaySet || new Set((cfg.holidays || []).map(h => h.date));
+      return Math.max(1, this.countBusinessDays(task.pStart, task.pEnd, hSet));
+    }
+    const s = new Date(task.pStart), e = new Date(task.pEnd);
+    if (isNaN(s.getTime()) || isNaN(e.getTime())) return 1;
+    return Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
+  },
+  // 최하위 Task 숫자 가중치 점수 (미입력 시 기본 1, 0은 제외)
+  scoreOf(t) {
+    if (!t) return 1;
+    if (t.weightScore !== undefined && t.weightScore !== null && t.weightScore !== "") {
+      const v = parseFloat(t.weightScore);
+      return isNaN(v) ? 1 : Math.max(0, v);
+    }
+    return 1;
+  },
+  manualWOf(t) {
+    const v = parseFloat(t && t.weight);
+    return isNaN(v) ? 1 : Math.max(0, v);
+  },
+  // 과업 실효 가중치:
+  //  - MANUAL 모드 또는 L1·L2(서브시스템/단계): manualWOf(t)
+  //  - AUTO_SCORE 모드의 L3~L5: rollup에서 산출된 _effRawW (= 소요일수 × 가중치 점수, 상위 요약행은 하위 합)
+  wOf(t) {
+    if (!t) return 1;
+    if (this.weightMode() === "MANUAL" || (parseInt(t.level, 10) || 1) <= 2) {
+      return this.manualWOf(t);
+    }
+    if (typeof t._effRawW === "number" && !isNaN(t._effRawW)) return Math.max(0, t._effRawW);
+    return Math.max(0, this.taskDays(t) * this.scoreOf(t));
+  },
+
   rollup(data) {
     this.markLeafNodes(data);
+    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    const basis = cfg.progressBasis || "CALENDAR";
+    const holidaySet = new Set((cfg.holidays || []).map(h => h.date));
+    const isAuto = this.weightMode() !== "MANUAL";
 
+    // 1) 최하위(Leaf) 소요일수 · 점수 · 원점수(소요일수 × 점수) 선계산
+    data.forEach(item => {
+      const lvl = parseInt(item.level, 10) || 1;
+      item._effDays = this.taskDays(item, basis, holidaySet);
+      if (item.isLeaf) {
+        const sc = isAuto ? this.scoreOf(item) : this.manualWOf(item);
+        item._sumWeight = Math.round(sc * 100) / 100;
+        item._effRawW = isAuto ? (lvl <= 2 ? this.manualWOf(item) : Math.round(item._effDays * sc * 100) / 100) : this.manualWOf(item);
+      } else {
+        item._sumWeight = 0;
+        item._effRawW = isAuto && lvl <= 2 ? this.manualWOf(item) : 0;
+      }
+    });
+
+    // 2) 하위 → 상위 롤업 (일정 · 소요일수 · 가중치 점수 합계 · 실효 원점수 · 계획/실적 진척률)
     for (let lvl = 5; lvl >= 1; lvl--) {
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
@@ -590,24 +713,51 @@ const WBSEngine = {
             if (allCompleted && aEnds.length > 0) item.aEnd = aEnds[aEnds.length - 1];
             else item.aEnd = "";
 
-            // 하위 가중치 비율로 합산 (모두 0 이면 같은 비율)
+            item._effDays = this.taskDays(item, basis, holidaySet);
+            item._sumWeight = Math.round(children.reduce((a, c) => a + (parseFloat(c._sumWeight) || 0), 0) * 100) / 100;
+
             const ws = children.map(c => this.wOf(c));
             const totalW = ws.reduce((a, b) => a + b, 0);
-            const wf = (i) => totalW > 0 ? ws[i] / totalW : 1 / children.length;
-            item.pProg = Math.round(children.reduce((acc, c, i) => acc + (parseFloat(c.pProg) || 0) * wf(i), 0));
-            item.aProg = Math.round(children.reduce((acc, c, i) => acc + (parseFloat(c.aProg) || 0) * wf(i), 0));
+            if (isAuto && lvl >= 3) {
+              item._effRawW = Math.round(totalW * 100) / 100;
+            }
+            const wf = (idx) => totalW > 0 ? ws[idx] / totalW : (isAuto ? 0 : 1 / children.length);
+            item.pProg = Math.round(children.reduce((acc, c, idx) => acc + (parseFloat(c.pProg) || 0) * wf(idx), 0));
+            item.aProg = Math.round(children.reduce((acc, c, idx) => acc + (parseFloat(c.aProg) || 0) * wf(idx), 0));
           }
         }
       }
     }
+
+    // 3) 상위 → 하위 프로젝트 전체 기준 보정가중치(_adjPct, 소수점 2자리, 전체 프로젝트 합 = 100.00%)
+    const roots = data.filter(d => (parseInt(d.level, 10) || 1) === 1);
+    const rShares = this.rootShares(roots);
+    data.forEach(item => { item._adjPct = 0; });
+    roots.forEach(r => { r._adjPct = (rShares.get(r) || 0) * 100; });
+
+    for (let lvl = 1; lvl <= 4; lvl++) {
+      data.forEach(parent => {
+        if ((parseInt(parent.level, 10) || 1) !== lvl || parent.isLeaf) return;
+        let kids = data.filter(d => d.id.startsWith(parent.id + ".") && (parseInt(d.level, 10) || 1) === lvl + 1);
+        if (!kids.length) kids = data.filter(d => d.id.startsWith(parent.id + ".") && d.isLeaf);
+        if (!kids.length) return;
+        const kws = kids.map(c => this.wOf(c));
+        const kTot = kws.reduce((a, b) => a + b, 0);
+        const pPct = parent._adjPct || 0;
+        kids.forEach((c, idx) => {
+          c._adjPct = kTot > 0 ? pPct * (kws[idx] / kTot) : (isAuto ? 0 : pPct / kids.length);
+        });
+      });
+    }
+    data.forEach(item => {
+      item._adjPct = Math.round((item._adjPct || 0) * 100) / 100;
+    });
+
     if (typeof projectConfig !== "undefined" && projectConfig.reportDate) this.applyStatus(data, projectConfig.reportDate);
-    if (typeof projectConfig !== "undefined" && projectConfig) Baseline.annotate(data, projectConfig);   // 기준선 일정 (modules/wbs/baseline.js)
+    if (typeof projectConfig !== "undefined" && projectConfig) Baseline.annotate(data, projectConfig);
     return data;
   },
 
-  // ---- 가중치 ----
-  // 과업 가중치 (비어 있으면 1 — 예전 자료 호환, 0 은 0)
-  wOf(t) { const v = parseFloat(t && t.weight); return isNaN(v) ? 1 : Math.max(0, v); },
   // 기준정보의 서브시스템 가중치 (없으면 0)
   sysWeight(sys) {
     const m = (typeof subsystemsMeta !== "undefined" ? subsystemsMeta : []).find(s => s.name === sys || s.code === sys);
@@ -615,7 +765,6 @@ const WBSEngine = {
     return isNaN(v) ? 0 : Math.max(0, v);
   },
   // L1 행마다 전체 안의 비중 (합 1) = 서브시스템 가중치 비율 × 그 서브시스템 안의 L1 가중치 비율
-  //  (서브시스템 가중치가 모두 0 이면 서브시스템끼리 같은 비율)
   rootShares(roots) {
     const bySys = new Map();
     (roots || []).forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
@@ -630,7 +779,6 @@ const WBSEngine = {
     });
     return out;
   },
-  // 프로젝트(또는 고른 범위) 종합 계획 · 실적 = 서브시스템별 진척률 × 서브시스템 가중치
   weightedProgress(roots) {
     let p = 0, a = 0;
     this.rootShares(roots).forEach((f, r) => { p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
@@ -654,7 +802,7 @@ const WBSEngine = {
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
     if (pProg - aProg >= this.delayGap() || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
     if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행중", cssClass: "tag-progress" };
-    return { code: "ready", label: "대기", cssClass: "tag-ready" };
+    return { code: "ready", label: "진행전", cssClass: "tag-ready" };
   },
 
   // 판정한 상태를 데이터(task.status)에 저장 — 엑셀/DB/주간보고에서 동일 상태 사용

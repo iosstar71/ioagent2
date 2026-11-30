@@ -58,8 +58,13 @@ var Baseline = {
   //  (기준선은 PM 이 확정하는 것이라 지금 자료에 있는 기준선이 우선)
   carry(oldRows, newRows) {
     const key = t => `${t.system}\u0001${t.id}`;
-    const m = new Map((oldRows || []).filter(t => t && t.bHist).map(t => [key(t), t.bHist]));
-    (newRows || []).forEach(t => { if (t && m.has(key(t))) t.bHist = Object.assign({}, t.bHist || {}, m.get(key(t))); });
+    const byUid = new Map((oldRows || []).filter(t => t && t._uid && t.bHist).map(t => [t._uid, t.bHist]));
+    const byKey = new Map((oldRows || []).filter(t => t && t.bHist).map(t => [key(t), t.bHist]));
+    (newRows || []).forEach(t => {
+      if (!t) return;
+      const hist = (t._uid && byUid.has(t._uid)) ? byUid.get(t._uid) : byKey.get(key(t));
+      if (hist) t.bHist = Object.assign({}, t.bHist || {}, hist);
+    });
   },
   // 프로젝트 설정을 파일에서 가져올 때: 기준선 이력이 더 짧은 쪽으로 되돌아가지 않게
   keepConfig(cur, incoming) {

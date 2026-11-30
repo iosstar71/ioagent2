@@ -8,9 +8,9 @@ const APP_VERSION = (function () {
   // 사내 표시 이름: PM Hub · 브랜드 · 판: IOSTAR-PM Standalone
   const name = c.displayName || c.productName || "PM Hub";
   const brand = c.brand || "IOSTAR-PM";
-  const edName = c.editionName || "Standalone";
+  const edName = c.editionName || "Simple";
   return { version: c.version, variant: edName, name, brand, product: `${brand} ${edName}`,
-    title: `${name} · ${brand} ${edName} v${c.version}`, edition: c.edition || "STANDALONE", editionName: edName };
+    title: `${brand} ${edName} v${c.version}`, edition: c.edition || "STANDALONE", editionName: edName };
 })();
 
 // 인페이지 토스트 알림 및 비차단 확인 모달 헬퍼

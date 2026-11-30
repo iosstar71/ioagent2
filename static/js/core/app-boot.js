@@ -8,6 +8,9 @@ let reqMasterData = [];
 
 let vocData = [];
 
+var defectData = [];
+var patchData = [];
+
 // 프로젝트 인력을 위한 공지사항(Notices) 및 팀원 소통(Communications) 데이터
 let noticesData = [];
 
@@ -38,6 +41,8 @@ var InitialDataLoader = {
       if (Array.isArray(clone.deliverablesData)) deliverablesData = clone.deliverablesData;
       if (Array.isArray(clone.reqMasterData)) reqMasterData = clone.reqMasterData;
       if (Array.isArray(clone.vocData)) vocData = clone.vocData;
+      if (Array.isArray(clone.defectData)) defectData = clone.defectData;
+      if (Array.isArray(clone.patchData)) patchData = clone.patchData;
       if (Array.isArray(clone.noticesData)) noticesData = clone.noticesData;
       if (Array.isArray(clone.communicationsData)) communicationsData = clone.communicationsData;
       if (Array.isArray(clone.meetingsData)) meetingsData = clone.meetingsData;
@@ -119,6 +124,20 @@ var AppBoot = {
       // 배포 폴더의 최신 종합본(shared/latest.json) 확인 — 새것이면 받아 두거나 그것으로 시작
       if (typeof WorkerPick !== "undefined" && await WorkerPick.checkServerPackage()) return;
     }
+
+    if (Array.isArray(vocData) && vocData.length) {
+      const isBug = v => v && (v.category === "버그" || v.vocType === "결함" || v.type === "결함" || v.isDefect);
+      const bugs = vocData.filter(isBug);
+      if (bugs.length) {
+        if (!Array.isArray(defectData)) defectData = [];
+        bugs.forEach(b => {
+          if (!defectData.some(d => d && d.id === b.id)) {
+            defectData.push(Object.assign({}, b, { category: "버그", isDefect: true, testStage: b.testStage || b.stage || "통합테스트" }));
+          }
+        });
+        vocData = vocData.filter(v => !isBug(v));
+      }
+    }
     this.initUi();
     AuthManager.init();
     if (typeof WorkerPick !== "undefined") WorkerPick.startMessage();
@@ -146,6 +165,7 @@ var AppBoot = {
       HomeScreenManager.render();
     }
     if (typeof GShell !== "undefined") { GShell.refresh(); GShell.syncSettings(); }
+    if (typeof SimpleMode !== "undefined" && SimpleMode.onAppReady) SimpleMode.onAppReady();
     if (SyncManager.isLocal() && typeof WorkerPick !== "undefined") WorkerPick.applyPending();
     this.backupReminder();
   },
@@ -163,7 +183,7 @@ var AppBoot = {
     const last = parseInt(AppStore.getItem("PPRJMGMT_LAST_FILE_SAVE") || "0", 10);
     const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
     if (days !== null && days < 7) return;
-    setTimeout(() => showToast(`💾 ${days === null ? "아직 자료를 파일로 받은 적이 없습니다." : `마지막으로 자료 파일을 받은 지 ${days}일 지났습니다.`} 자료는 이 브라우저에만 있으니 [🔀 스마트 병합 > 💾 백업 · 복원]에서 프로젝트 백업을 내려받아 두세요.`), 2500);
+    setTimeout(() => showToast(`💾 ${days === null ? "아직 자료를 파일로 받은 적이 없습니다." : `마지막으로 자료 파일을 받은 지 ${days}일 지났습니다.`} 자료는 이 브라우저에만 있으니 [⚙️ 관리 > 🔀 파일 Merge]에서 프로젝트 백업을 내려받아 두세요.`), 2500);
   },
 
   initUi() {

@@ -249,6 +249,14 @@ var ProjectTransfer = {
     await this.render();
   },
 
+  // 새 프로젝트 생성 + 데이터·멤버 일괄 기록 (신규/샘플 프로젝트 마법사 전용)
+  async importAsNew(name, data, users) {
+    const cfg = (data && data.projectConfig) ? data.projectConfig : {};
+    const pid = await this.create(name, cfg);
+    await this.write(pid, { name, data, users: users || [] }, false);
+    return { id: pid, name };
+  },
+
   async create(name, cfg) {
     const y = new Date().getFullYear();
     const start = /^\d{4}-\d{2}-\d{2}$/.test(cfg.projectStartDate || "") ? cfg.projectStartDate : `${y}-01-01`;

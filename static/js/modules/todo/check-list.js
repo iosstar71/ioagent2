@@ -67,7 +67,8 @@ var CheckList = {
     // 선행 지연 영향: 내(조회 범위) Task 의 선행 Task 가 늦거나 일정이 겹침
     const pw = WBSEngine.predWarnings(wbsData || [], rep);
     const predHit = [...pw.entries()].filter(([t]) => this._inScope(systems, t.system, t.owner)).map(([t, r]) => ({ t, r }));
-    return { delayed, dueSoon, vocs, undecided, delivs, actions, predHit };
+    const defects = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => d && d.status !== "삭제" && d.defectStatus !== "완료" && d.status !== "완료" && this._inScope(systems, d.system, d.owner));
+    return { delayed, dueSoon, vocs, undecided, delivs, defects, actions, predHit };
   },
 
   // 메뉴 배지용 건수 (대시보드 필터와 무관하게 전체 기준)
@@ -76,7 +77,7 @@ var CheckList = {
     return {
       "tab-wbs": c.delayed.length,
       "tab-voc": c.vocs.length,
-      "tab-deliverables": c.delivs.length,
+      "tab-defects": (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제" && d.defectStatus !== "완료" && d.status !== "완료").length : 0,
       "tab-meeting": c.actions.length,
       // 홈: 내가 등록한 할 일 중 기한 지남 + 오늘 마감
       "tab-mywork": TodoCenter.urgent()
@@ -89,7 +90,7 @@ var CheckList = {
     const box = document.getElementById("neoTodoCard");
     if (!box) return;
     const c = this.collect(this._systems);
-    const parts = [["🔴", "지연 Task", c.delayed.length], ["⏰", `${this.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["📣", "미조치 VOC", c.vocs.length], ["🏷️", "판정 대기 VOC", c.undecided.length], ["⛓", "선행 지연 영향", c.predHit.length], ["📑", "확인할 산출물", c.delivs.length], ["⚡", "미완료 Action Item", c.actions.length]];
+    const parts = [["🔴", "지연 Task", c.delayed.length], ["⏰", `${this.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["📣", "미조치 VOC", c.vocs.length], ["🐞", "미결 결함", c.defects.length], ["🏷️", "판정 대기 VOC", c.undecided.length], ["⛓", "선행 지연 영향", c.predHit.length], ["⚡", "미완료 Action Item", c.actions.length]];
     const total = parts.reduce((a, p) => a + p[2], 0);
     const mineOpen = TodoCenter.stats().open;
     box.innerHTML = `
@@ -131,7 +132,7 @@ var CheckList = {
 // 3. 메뉴 건수 배지
 // -----------------------------------------------------------------------------
 var MenuBadges = {
-  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-deliverables": "확인할 산출물 (7일 이내)", "tab-meeting": "미완료 Action Item", "tab-home": "내 할 일 (기한 지남·오늘 마감)" },
+  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-defects": "미결 테스트 결함", "tab-meeting": "미완료 Action Item", "tab-home": "내 할 일 (기한 지남·오늘 마감)" },
   _counts: {},
   _sig: "",
 
@@ -186,13 +187,13 @@ var MyWorkHello = {
     if (!box) return;
     const c = CheckList.collect(null);
     const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
-    const parts = [["지연 Task", c.delayed.length], [`${CheckList.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["미조치 VOC", c.vocs.length], ["확인할 산출물", c.delivs.length], ["미완료 Action Item", c.actions.length]].filter(p => p[1] > 0);
+    const parts = [["지연 Task", c.delayed.length], [`${CheckList.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["미조치 VOC", c.vocs.length], ["미결 결함", c.defects.length], ["미완료 Action Item", c.actions.length]].filter(p => p[1] > 0);
     const line = parts.length ? parts.map(p => `<span>${p[0]}</span> <b>${p[1]}</b>`).join(" · ") : "<span>체크할 일이 없습니다</span>";
     box.innerHTML = `<div class="mw-hello-ico">🏠</div>
       <div class="mw-hello-text"><h3><span>오늘의 핵심</span>${u && u.name ? ` <small class="mw-who" data-i18n-skip>${escapeHtml(u.name)}</small>` : ""}</h3><p>${line}</p></div>
       <div class="mw-hello-go">
         ${c.delayed.length ? `<button type="button" class="btn btn-sm" data-btn="nav" data-click="CheckList.openWbsStatus" data-click-args='["지연"]'>지연 Task 보기 →</button>` : ""}
-        <button type="button" class="btn btn-sm" data-btn="nav" data-click="GShell.go" data-click-args='["tab-dashboard"]'>Dashboard 열기 →</button>
+        <button type="button" class="btn btn-sm" data-btn="nav" data-click="GShell.go" data-click-args='["tab-progress-v2"]'>Dashboard 열기 →</button>
       </div>`;
     box.hidden = false;
     ButtonStandard.apply(box);

@@ -8,7 +8,7 @@
 // 4. WBS 상태 칩 필터
 // -----------------------------------------------------------------------------
 var WbsStatusChips = {
-  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["대기", "대기", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"]],
+  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["진행전", "진행전", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"]],
   set(v) {
     const sel = document.getElementById("wbsStatusFilter");
     if (!sel) return;
@@ -40,11 +40,11 @@ var StatusChips = {
   _late(date, done) { const rep = (projectConfig.reportDate) || ""; return !!(date && rep && date < rep && !done); },
   DEFS: {
     req: { box: "reqStatusChips", run: "renderReqMasterTable",
-      list: [["ALL", "전체", ""], ["대기", "대기", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
-      of: r => [r.status || "대기"] },
+      list: [["ALL", "전체", ""], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
+      of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status] },
     voc: { box: "vocStatusChips", run: "renderVocTable",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["대기", "대기", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["요구 반영", "요구 반영", "chip-moved"], ["삭제", "삭제", "chip-del"]],
-      of: r => [r.status || "대기", Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""] },
+      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["요구 반영", "요구 반영", "chip-moved"], ["삭제", "삭제", "chip-del"]],
+      of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""] },
     deliv: { box: "delivStatusChips", run: "renderDeliverablesTable",
       list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["작성전", "작성전", "chip-ready"], ["작성중", "작성중", "chip-progress"], ["검토요청", "검토요청", "chip-hold"], ["보완완료", "보완완료", "chip-completed"]],
       of: r => [r.status || "작성전", StatusChips._late(r.pDate, r.status === "보완완료" || !!r.aDate) ? "지연" : ""] },

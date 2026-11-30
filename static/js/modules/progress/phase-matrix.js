@@ -36,14 +36,14 @@ function renderPhaseMatrix() {
           <th rowspan="2" class="pm-w-wt" title="종합 진척률 = 서브시스템별 진척률 × 서브시스템 가중치">가중치</th>
           <th colspan="3" class="col-phase">WBS 공정 진척</th>
           <th colspan="5" class="col-req">🎯 요구사항(REQ) 진척</th>
-          <th colspan="6" class="col-voc">💬 VOC · 결함 처리</th>
-          <th colspan="${activeRounds.length + 2}" class="col-deliv">📑 산출물 제출 진척 (${activeRounds.length}차 운영)</th>
+          <th colspan="5" class="col-voc">💬 VOC 현황</th>
+          <th colspan="5" class="col-deliv">🐞 테스트 결함 현황</th>
         </tr>
         <tr>
           <th>계획</th><th>실적</th><th>달성률</th>
-          <th>전체</th><th title="VOC 에서 등록한 추가 요구사항">추가</th><th>진행</th><th>완료</th><th>완료율</th>
-          <th>접수</th><th>판정 대기</th><th>미결</th><th title="완료 + 요구 반영">처리</th><th title="통합테스트 단계 · 판정 결함 중 미결">테스트 결함 미결</th><th>처리율</th>
-          ${roundThs}<th>검토/작성중</th><th>완료율</th>
+          <th>전체</th><th>추가</th><th>진행</th><th>완료</th><th>완료율</th>
+          <th>접수</th><th>미판정</th><th>미결</th><th>완료</th><th>처리율</th>
+          <th>전체</th><th>미결</th><th>심각 미결</th><th>완료</th><th>조치율</th>
         </tr>
       `;
     }
@@ -54,7 +54,7 @@ function renderPhaseMatrix() {
   const sumRoundStats = {};
   activeRounds.forEach(r => { sumRoundStats[r] = { tot: 0, cmp: 0 }; });
   let sumDIng = 0, sumDAllTot = 0, sumDAllCmp = 0;
-  let sumVocTot = 0, sumVocUnd = 0, sumVocOpen = 0, sumVocDone = 0, sumDefOpen = 0, sumDefTot = 0;
+  let sumVocTot = 0, sumVocUnd = 0, sumVocOpen = 0, sumVocDone = 0, sumDefTot = 0, sumDefOpen = 0, sumDefSev = 0, sumDefDone = 0;
   let sumWP = 0, sumWA = 0, sumWCount = 0;
 
   allSystems.forEach(sys => {
@@ -85,11 +85,22 @@ function renderPhaseMatrix() {
     const dRate = Metrics.pct(sysDCmp, sysDTot);
     sumDIng += dIng; sumDAllTot += sysDTot; sumDAllCmp += sysDCmp;
 
-    // VOC · 결함 (Metrics: 처리 = 완료 + 요구 반영, 테스트 결함 = 통합테스트 · 결함)
-    const sysVocs = vocData.filter(v => v.system === sys);
-    const vs = Metrics.vocStats(sysVocs), ds = Metrics.defectStats(sysVocs, projectConfig.reportDate);
-    const vOpen = Metrics.vocOpen(sysVocs).length;
-    sumVocTot += vs.total; sumVocUnd += vs.undecided; sumVocOpen += vOpen; sumVocDone += vs.done; sumDefOpen += ds.open; sumDefTot += ds.total;
+    // VOC와 테스트 결함 분리 집계
+    const sysVocs = vocData.filter(v => v && v.system === sys && v.category !== "버그");
+    const vs = Metrics.vocStats(sysVocs);
+    const vOpen = vs.total - vs.done;
+    const sysDefs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
+      if (!d || d.system !== sys) return false;
+      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
+      return st !== "삭제";
+    });
+    const dTot = sysDefs.length;
+    const dDone = sysDefs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status)) === "완료").length;
+    const dOpen = dTot - dDone;
+    const dSev = sysDefs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status)) !== "완료" && Metrics.defectJudgeOf(d) === "결함(심각)").length;
+    const dDefRate = Metrics.pct(dDone, dTot);
+    sumVocTot += vs.total; sumVocUnd += vs.undecided; sumVocOpen += vOpen; sumVocDone += vs.done;
+    sumDefTot += dTot; sumDefOpen += dOpen; sumDefSev += dSev; sumDefDone += dDone;
 
     const curSpec = WBSEngine.getSubsystemSdlcSpec(sys);
     const typeBadge = meta.type === "REQ"
@@ -114,11 +125,12 @@ function renderPhaseMatrix() {
       <td class="${vs.undecided ? "u-c-warning u-bold" : ""}">${vs.undecided}건</td>
       <td>${vOpen}건</td>
       <td><strong>${vs.done}건</strong></td>
-      <td>${ds.total ? `<b class="${ds.open ? "u-c-danger" : ""}">${ds.open}</b> / ${ds.total}건` : "-"}</td>
       <td class="u-bold">${vs.rate}%</td>
-      ${roundTds}
-      <td>${dIng}건</td>
-      <td class="u-bold u-c-info">${dRate}%</td>
+      <td>${dTot}건</td>
+      <td class="${dOpen ? "u-c-danger u-bold" : ""}">${dOpen}건</td>
+      <td class="${dSev ? "u-c-danger u-bold" : ""}">${dSev}건</td>
+      <td><strong>${dDone}건</strong></td>
+      <td class="u-bold u-c-info">${dDefRate}%</td>
     `;
     intTbody.appendChild(tr);
   });
@@ -150,11 +162,12 @@ function renderPhaseMatrix() {
     <td class="u-c-warning"><b>${sumVocUnd}건</b></td>
     <td><b>${sumVocOpen}건</b></td>
     <td><b>${sumVocDone}건</b></td>
-    <td>${sumDefTot ? `<b>${sumDefOpen} / ${sumDefTot}건</b>` : "-"}</td>
     <td><b>${totVRate}%</b></td>
-    ${sumRoundTds}
-    <td><b>${sumDIng}건</b></td>
-    <td class="u-c-info"><b>${totDRate}%</b></td>
+    <td><b>${sumDefTot}건</b></td>
+    <td class="${sumDefOpen ? "u-c-danger" : ""}"><b>${sumDefOpen}건</b></td>
+    <td class="${sumDefSev ? "u-c-danger" : ""}"><b>${sumDefSev}건</b></td>
+    <td><b>${sumDefDone}건</b></td>
+    <td class="u-c-info"><b>${Metrics.pct(sumDefDone, sumDefTot)}%</b></td>
   `;
   intTbody.appendChild(sumRow);
 
@@ -171,14 +184,12 @@ function renderPhaseMatrix() {
     }
   });
 
+  const sdlcCard = document.getElementById("phaseMatrixCard");
   let sdlcTablesHtml = "";
   if (mappedSdlcSpecs.length === 0) {
-    sdlcTablesHtml = `
-      <div class="u-tc u-c-muted u-p-20 u-bg-main u-r-6 pm-empty">
-        ℹ️ 현재 조회 조건에 매핑된 SDLC 폭포수형 서브시스템이 없습니다. (개선과제형 REQ 또는 다른 서브시스템을 조회하세요)
-      </div>
-    `;
+    if (sdlcCard) sdlcCard.style.display = "none";
   } else {
+    if (sdlcCard) sdlcCard.style.display = "";
     mappedSdlcSpecs.forEach((spec, sIdx) => {
       const groupSystems = allSystems.filter(sys => {
         const meta = subsystemsMeta.find(m => m.name === sys);
@@ -316,9 +327,11 @@ function renderPhaseMatrix() {
     return meta && meta.type === "REQ";
   });
 
+  const enhCard = enhTbody ? enhTbody.closest(".card") : null;
   if (reqSystems.length === 0) {
-    enhTbody.innerHTML = `<tr><td class="u-tc u-c-muted u-p-15" colspan="9">조회 조건에 해당하는 개선타입(REQ) 서브시스템이 없습니다.</td></tr>`;
+    if (enhCard) enhCard.style.display = "none";
   } else {
+    if (enhCard) enhCard.style.display = "";
     reqSystems.forEach(sys => {
       const domain = WBSEngine.getSubsystemDomain(sys);
       const sysReqs = reqMasterData.filter(r => r.system === sys);

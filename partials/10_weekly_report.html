@@ -2,6 +2,111 @@
 <!-- =================================================================== -->
     <!-- 주간보고 작성 메뉴 (tab-weekly-report)           -->
     <!-- =================================================================== -->
+    
+    <!-- [Simple v0.6.0] 전용 테스트 결함 관리 탭 (VOC 동일 구조) -->
+    <div id="tab-progress-v2" class="tab-pane active">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🆕 공정 · WBS 진척</span><span class="neo-ph-desc">종합 공정률, S-커브, 서브시스템별 계획 대비 실적 및 기준일 WBS 지연 작업을 집중 관리합니다. (비교용 신규 화면)</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+      </div>
+      <div id="progressV2Root"></div>
+    </div>
+
+    <div id="tab-ops-v2" class="tab-pane">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🆕 통합 현황 · 지연 점검</span><span class="neo-ph-desc">요구사항 · VOC · 테스트 결함 · 회의 Action Item의 상태와 기준일 기준 지연 건을 통합 리포트합니다. (비교용 신규 화면)</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+      </div>
+      <div id="opsV2Root"></div>
+    </div>
+
+    <div id="tab-defects" class="tab-pane">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">🐞 테스트 결함</span><span class="neo-ph-desc">단위 · 통합 · UAT · 시운전 결함을 심각도 및 조치 상태별로 분리 관리합니다.</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
+        </div>
+        <div class="u-flex u-gap-8 u-ai-center u-wrap">
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["defects"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (결함)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["defects"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (결함)</button>
+          <button type="button" class="btn btn-primary btn-sm" data-df-act="add">+ 결함 추가</button>
+        </div>
+      </div>
+
+      <!-- 테스트 결함 필터 및 상태 통계 바 (VOC/요구사항과 동일한 표준 1줄 필터바) -->
+      <div class="filter-toolbar" id="defectFilterToolbar">
+        <div class="filter-item">
+          <label class="u-bold">🗂️ 도메인별 조회:</label>
+          <select class="u-bold" id="defectDomainFilter" data-change="UiH.domainFilter" data-change-args='["defectDomainFilter", "defectSubsystemFilter", "SimpleDefects.render"]'></select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">🏢 서브시스템별 조회:</label>
+          <select id="defectSubsystemFilter" data-df-filter="system">
+            <option value="ALL">전체 서브시스템 보기</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">📶 테스트 구분:</label>
+          <select id="defectStageFilter" data-df-filter="stage">
+            <option value="ALL">전체 구분</option>
+            <option value="단위테스트">단위테스트</option>
+            <option value="통합테스트">통합테스트</option>
+            <option value="UAT(현업)">UAT(현업)</option>
+            <option value="시운전">시운전</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label class="u-bold">🏷️ 판정:</label>
+          <select id="defectJudgeFilter" data-df-filter="judge">
+            <option value="ALL">전체 판정</option>
+            <option value="미판정">미판정</option>
+            <option value="결함(심각)">결함(심각)</option>
+            <option value="결함(일반)">결함(일반)</option>
+            <option value="개선요청">개선요청</option>
+            <option value="설명종결">설명종결</option>
+            <option value="이슈">이슈</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <select id="defectSortFilter" data-df-filter="sort" title="정렬 기준">
+            <option value="default">등록순</option>
+            <option value="judge">판정순</option>
+            <option value="due">목표일순</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <input type="text" id="defectSearchInput" data-df-filter="q" placeholder="결함명·요청자 검색" style="width:155px;">
+        </div>
+        <div class="filter-item"><span class="neo-chips" id="defectStatusChips" role="group" aria-label="상태 필터"></span></div>
+        <div class="filter-item u-ml-auto"><span class="list-summary" id="defectListSummary"></span></div>
+      </div>
+
+      <div class="table-container grid-scroll">
+        <table class="list-table" id="defectTable">
+          <thead>
+            <tr>
+              <th class="lt-c-id">결함 ID</th>
+              <th class="lt-c-sys">서브시스템</th>
+              <th class="lt-c-stage">테스트 구분</th>
+              <th class="lt-c-title">결함 제목</th>
+              <th class="lt-c-who">요청자</th>
+              <th class="lt-c-date">접수일</th>
+              <th class="lt-c-date">완료목표일</th>
+              <th class="lt-c-judge">판정</th>
+              <th class="lt-c-status">처리상태</th>
+              <th class="lt-c-action">원인 및 조치 내용</th>
+              <th class="lt-c-del">삭제</th>
+            </tr>
+          </thead>
+          <tbody id="defectTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="tab-patch" class="tab-pane"></div>
     <div id="tab-weekly-report" class="tab-pane">
       <div class="sub-header-bar">
         <div class="rp-head">
@@ -10,19 +115,19 @@
         </div>
       </div>
       <div class="master-subtab-bar sub-tabs" id="rpTabs">
-        <button class="master-subtab-btn active" data-rp-tab="weekly" data-click="ReportTabs.show" data-click-args='["weekly"]'>📝 주간보고 작성 · 출력</button>
-        <button class="master-subtab-btn" data-rp-tab="deck" data-click="ReportTabs.show" data-click-args='["deck"]'>📽 종합보고서 출력</button>
-        <button class="master-subtab-btn" data-rp-tab="settings" data-click="ReportTabs.show" data-click-args='["settings"]' title="PM 이상만 바꿀 수 있습니다">⚙️ 보고서 설정</button>
+        <button class="master-subtab-btn active" data-rp-tab="weekly" data-click="ReportTabs.show" data-click-args='["weekly"]'>📝 주간보고 작성</button>
+        <button class="master-subtab-btn" data-rp-tab="deck" data-click="ReportTabs.show" data-click-args='["deck"]'>📽 주간보고 PPT</button>
+        <button class="master-subtab-btn" data-rp-tab="html" data-click="ReportTabs.show" data-click-args='["html"]'>🌐 HTML 주간보고</button>
+        <button class="master-subtab-btn" data-rp-tab="mail" data-click="ReportTabs.show" data-click-args='["mail"]'>✉️ 주간보고 메일</button>
+        <button class="master-subtab-btn" data-rp-tab="milestone" data-click="ReportTabs.show" data-click-args='["milestone"]'>🏛 공식 종합보고서</button>
       </div>
 
       <!-- ① 주간보고 작성 · 출력 -->
       <div class="rp-pane active" data-rp-pane="weekly">
       <!-- 선택 주차 종합 주간보고: 작성 완료된 종합·서브시스템 보고서를 모두 취합하여 생성 -->
       <div class="wr-export-bar rp-export-bar">
-        <span class="neo-dd-label rp-export-label">선택 주차 종합 주간보고</span>
-          <button class="btn btn-sm" data-btn="excel-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["EXCEL"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 1개 엑셀 보고서로 다운로드합니다.">📥 엑셀 주간보고</button>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 표가 포함된 워드 보고서로 다운로드합니다.">📥 워드 주간보고 (표 포함)</button>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD_TEXT"]' title="선택 주차에 작성 완료된 종합·서브시스템 주간보고를 모두 취합하여 표 없이 문장으로 구성된 워드 보고서로 다운로드합니다.">📥 워드 주간보고 (표 제외)</button>
+        <span class="neo-dd-label rp-export-label">선택 주차 문서 출력</span>
+          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD"]' title="선택 주차의 전체 상세 데이터(WBS·VOC·결함·회의)를 표 포함 워드로 다운로드합니다.">📄 워드 상세 보고서</button>
       </div>
 
       <!-- [Neo 2.2] 주간보고 2단 화면: 왼쪽 보고 단위 목록 / 오른쪽 보고서 -->
@@ -62,7 +167,7 @@
           </div>
           <div class="wr-toolbar">
             <div class="wr-toolbar-group">
-              <button id="btnWrComplete" class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.completeReport" data-click-args='[true]' title="작성한 주간보고서를 확정하여 저장합니다.">✅ 작성 완료 (저장)</button>
+              <button id="btnWrComplete" class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.completeReport" data-click-args='[true]' title="작성한 주간보고를 확정하여 저장합니다.">✅ 작성 완료 (저장)</button>
               <button class="btn btn-sm" data-btn="cancel" data-click="WeeklyReportManager.discardChanges" title="저장하지 않은 변경 내용을 취소합니다.">↩️ 변경 취소</button>
             </div>
             <div class="wr-toolbar-group">
@@ -81,24 +186,24 @@
             </div>
           </div>
           <div class="u-grid u-gap-12 u-mb-12" style="grid-template-columns: 1fr 1fr;">
-            <div class="u-r-6 u-p-10" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 금주 중점 추진 실적 총괄 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid #cbd5e1; resize:vertical;" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
             </div>
-            <div class="u-r-6 u-p-10" style="background:#f8fafc; border:1px solid #e2e8f0;">
+            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 차주 중점 추진 목표 및 계획 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid #cbd5e1; resize:vertical;" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
             </div>
           </div>
-          <div class="u-r-6 u-p-10" style="background:#fffbeb; border:1px solid #fef3c7;">
-            <label class="u-bold u-fs-sm u-block u-mb-6" style="color:#92400e;">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
-            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" style="border:1px solid #fde68a; resize:vertical;" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
+          <div class="u-r-6 u-p-10" style="background:var(--tint-warn); border:1px solid var(--border-color);">
+            <label class="u-bold u-fs-sm u-block u-mb-6" style="color:var(--warning);">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
+            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" style="border:1px solid var(--warning); resize:vertical;" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
           </div>
         </div>
 
         <div class="card">
           <div class="card-title">
-            <span>✅ 금주 실적 <span id="wrCurCount" class="badge" style="background:#dcfce7; color:#166534;">0</span></span>
+            <span>✅ 금주 실적 <span id="wrCurCount" class="badge" style="background:var(--tint-ok); color:var(--tint-ok-text);">0</span></span>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
               <select class="u-fs-xs" id="wrAddCurWbsSelect" style="max-width:320px;"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["cur"]'>➕ WBS Task 추가</button>
@@ -128,7 +233,7 @@
 
         <div class="card">
           <div class="card-title">
-            <span>🎯 차주 계획 <span id="wrNxtCount" class="badge" style="background:#e0f2fe; color:#075985;">0</span></span>
+            <span>🎯 차주 계획 <span id="wrNxtCount" class="badge" style="background:var(--tint-info); color:var(--tint-info-text);">0</span></span>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
               <select class="u-fs-xs" id="wrAddNxtWbsSelect" style="max-width:320px;"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["nxt"]'>➕ WBS Task 추가</button>
@@ -158,7 +263,7 @@
         <div class="u-flex u-col u-gap-14 u-mt-14">
         <div class="card u-mb-0">
           <div class="card-title">
-            <span>🤝 [금주 회의 실적] WBS 연계 주간 회의 진행 현황</span>
+            <span>🤝 [금주 회의 실적] 주간 회의 진행 현황</span>
           </div>
           <div class="table-container" style="max-height:220px;">
             <table class="matrix-table" id="wrCurrentMeetingsTable">
@@ -179,7 +284,7 @@
 
         <div class="card u-mb-0">
           <div class="card-title">
-            <span>📅 [차주 회의 계획] WBS 연계 차주 예정 회의 계획</span>
+            <span>📅 [차주 회의 계획] 차주 예정 회의 계획</span>
           </div>
           <div class="table-container" style="max-height:220px;">
             <table class="matrix-table" id="wrNextMeetingsTable">
@@ -197,27 +302,174 @@
             </table>
           </div>
         </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>📌 [요구사항 · VOC · 결함 현황] 서브시스템별 진행 및 미결 요약</span>
+          </div>
+          <div class="table-container" style="max-height:240px;">
+            <table class="matrix-table" id="wrReqVocDefectTable">
+              <thead>
+                <tr>
+                  <th style="width:100px;">서브시스템</th>
+                  <th>요구사항 (완료/진행/전체)</th>
+                  <th>VOC (완료/미결/전체)</th>
+                  <th>테스트 결함 (완료/미결/전체)</th>
+                  <th>주요 미결 VOC · 결함</th>
+                </tr>
+              </thead>
+              <tbody id="wrReqVocDefectBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>🚀 [금주 진행 패치] 주차별 패치 실적</span>
+          </div>
+          <div class="table-container" style="max-height:220px;">
+            <table class="matrix-table" id="wrCurPatchTable">
+              <thead>
+                <tr>
+                  <th style="width:96px;">패치일자</th>
+                  <th style="width:96px;">서브시스템</th>
+                  <th>패치내용</th>
+                  <th style="width:160px;">패치대상</th>
+                  <th style="width:80px;">상태</th>
+                </tr>
+              </thead>
+              <tbody id="wrCurPatchBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card u-mb-0">
+          <div class="card-title">
+            <span>🗓️ [이후 패치 계획] 향후 예정 패치 목록</span>
+          </div>
+          <div class="table-container" style="max-height:220px;">
+            <table class="matrix-table" id="wrPlanPatchTable">
+              <thead>
+                <tr>
+                  <th style="width:96px;">패치일자</th>
+                  <th style="width:96px;">서브시스템</th>
+                  <th>패치내용</th>
+                  <th style="width:160px;">패치대상</th>
+                  <th style="width:80px;">상태</th>
+                </tr>
+              </thead>
+              <tbody id="wrPlanPatchBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
       </div>
       </div><!-- /neo-wr-split -->
       </div><!-- /rp-pane weekly -->
 
-      <!-- ② 종합보고서 출력 (PPT) -->
+      <!-- ② 주간보고 PPT 출력 (A4) -->
       <div class="rp-pane" data-rp-pane="deck">
-        <div class="card rp-deck-card">
-          <div class="card-title"><span>📽 종합보고서 (PowerPoint)</span></div>
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>📽 주간보고 (파워포인트 · A4)</span></div>
           <div class="rp-deck-row">
             <label class="rp-deck-label" for="rpDeckWeek">보고 주차</label>
-            <select id="rpDeckWeek" data-change="ReportTabs.renderDeck"></select>
-            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 종합보고서 PPT 다운로드</button>
+            <select id="rpDeckWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpDeckWeek"]'></select>
+            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="DeckSettings.preview" title="선택된 주차와 항목으로 주간보고 장표를 새 창에서 미리 봅니다">🔍 장표 미리보기</button>
           </div>
-          <div id="rpDeckInfo" class="exec-report-info"></div>
-          <div class="rp-deck-sub">들어가는 장표</div>
-          <ol id="rpDeckSlides" class="rp-deck-slides"></ol>
-          <div class="exec-report-note">💡 고른 주차에 작성 완료된 종합 · 서브시스템 주간보고와 그 시점의 진척 자료로 만듭니다. 색상 · 글꼴은 [보고서 설정]을 따릅니다.</div>
+          <div class="rp-scroll-body">
+            <div id="rpDeckInfo" class="exec-report-info"></div>
+            <div class="deck-set-sec u-mt-10 u-mb-10">
+              <div class="deck-set-label">📑 포함할 주간보고 항목 선택 <span class="lk-hint">체크한 항목만 주간보고 PPT에 포함됩니다 (표지는 기본 포함)</span></div>
+              <div id="deckSectionBox" class="deck-sections"></div>
+            </div>
+            <div class="rp-deck-sub">생성될 주간보고 장표 목록</div>
+            <ol id="rpDeckSlides" class="rp-deck-slides"></ol>
+            <div class="exec-report-note">💡 고른 주차에 작성 완료된 종합 · 서브시스템 주간보고와 그 시점의 진척 자료로 만듭니다. 테마 · 로드맵 방식은 [관리 &gt; 프로젝트 설정 &gt; 문서양식]을 따릅니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ HTML 주간보고 (인터랙티브 미리보기 · 단일 오프라인 HTML 다운로드) -->
+      <div class="rp-pane" data-rp-pane="html">
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>🌐 인터랙티브 HTML 주간보고</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="rpHtmlWeek">보고 주차</label>
+            <select id="rpHtmlWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpHtmlWeek"]'></select>
+            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadHtml">📥 HTML 주간보고 다운로드</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.openHtmlNewTab">↗ 새 창에서 크게 보기</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.renderHtml">🔄 미리보기 새로고침</button>
+          </div>
+          <div id="rpHtmlInfo" class="exec-report-info rp-fixed-top"></div>
+          <div class="rp-scroll-body rp-scroll-frame u-mt-8">
+            <iframe id="rpHtmlPreviewFrame" title="HTML 주간보고 미리보기" style="border:1px solid var(--border-color); border-radius:10px; background:#fff;"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- ④ 주간보고 메일 (정형 진척 + 서브시스템별 WBS·VOC·결함·회의·패치 설명체) -->
+      <div class="rp-pane" data-rp-pane="mail">
+        <div class="card rp-deck-card rp-fixed-card">
+          <div class="card-title"><span>✉️ 주간보고 메일 본문 생성 · 복사</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="rpMailWeek">보고 주차</label>
+            <select id="rpMailWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpMailWeek"]'></select>
+            <button type="button" class="btn btn-sm active" data-mr-tone="casual" data-click="MailReport.setTone" data-click-args='["casual"]'>💬 일상 메일체 (~했습니다)</button>
+            <button type="button" class="btn btn-sm" data-mr-tone="formal" data-click="MailReport.setTone" data-click-args='["formal"]'>📋 간결 보고체 (~함/추진)</button>
+            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.refresh">🔄 다시 생성</button>
+          </div>
+          <div class="rp-scroll-body">
+            <div class="u-flex u-gap-12 u-wrap u-mt-6 u-mb-10 u-fs-xs">
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncNext" checked data-change="MailReport.refresh"> 차주 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncReq" checked data-change="MailReport.refresh"> 요구사항</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncVoc" checked data-change="MailReport.refresh"> VOC · 테스트 결함</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncMtg" checked data-change="MailReport.refresh"> 회의 실적 · 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncPatch" checked data-change="MailReport.refresh"> 패치 실적 · 계획</label>
+              <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncIssues" checked data-change="MailReport.refresh"> 지연 · 현안</label>
+            </div>
+            <div class="u-flex u-gap-8 u-ai-center u-mb-8">
+              <label class="u-fs-xs u-bold" for="mrSubject" style="min-width:54px;">메일 제목</label>
+              <input type="text" id="mrSubject" class="u-w100" style="padding:7px 10px; border:1px solid var(--border-color); border-radius:8px;">
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copySubject" style="white-space:nowrap;">📋 제목 복사</button>
+            </div>
+            <div class="u-mb-10">
+              <textarea id="mrBody" rows="16" class="u-w100" style="padding:12px 14px; border:1px solid var(--border-color); border-radius:8px; font-family:inherit; line-height:1.6; resize:vertical;"></textarea>
+            </div>
+            <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8">
+              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>
+              <div class="u-flex u-gap-8 u-wrap">
+                <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAll">📋 제목+본문 복사</button>
+                <button type="button" class="btn" data-btn="nav" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
+              </div>
+            </div>
+            <div class="exec-report-note u-mt-8">💡 각 서브시스템 설명체 문단에 <b>WBS Task(금주·차주) · VOC · 테스트 결함 · 회의(실적·계획) · 패치(실적·계획)</b>가 금주/차주 2줄로 분리 반영됩니다.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ⑤ 공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT — 주간보고와 별도 탭) -->
+      <div class="rp-pane" data-rp-pane="milestone">
+        <div class="card rp-deck-card rp-fixed-card" id="msDeckCard">
+          <div class="card-title"><span>🏛 공식 종합보고서 — 착수 · 중간 · 완료 (고객사 제출용 16:9 와이드 고밀도 파워포인트)</span></div>
+          <div class="rp-deck-row">
+            <label class="rp-deck-label" for="msDeckType">보고 구분</label>
+            <select id="msDeckType" data-change="MilestoneDeck.renderInfo">
+              <option value="kickoff">착수보고서 (Kick-off)</option>
+              <option value="midterm" selected>중간보고서 (Mid-term)</option>
+              <option value="completion">완료보고서 (Completion)</option>
+            </select>
+            <label class="rp-deck-label" for="msDeckTheme">톤 선택</label>
+            <select id="msDeckTheme" data-change="MilestoneDeck.renderInfo">
+              <option value="exec_red" selected>Executive Red (기본)</option>
+              <option value="mono_gray">Minimal Mono (그레이)</option>
+            </select>
+            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 공식 종합보고서 파워포인트 다운로드</button>
+          </div>
+          <div class="rp-scroll-body">
+            <div id="msDeckInfo" class="exec-report-info"></div>
+            <div class="exec-report-note u-mt-10">💡 공통 9장(표지 · 사업개요/거버넌스 · As-Is/To-Be · 종합대시보드 · 마스터 로드맵 · 요구사항/VOC/결함 · 지연/리스크 · 운영/안정화/변화관리 · 향후일정/협조요청) + 서브시스템별 상세 N장으로 구성됩니다. 매출/예산·거버넌스·고객 담당자 등 앱 외부 정보는 <b>[✎ 직접 작성 필요]</b> 템플릿으로 제공됩니다.</div>
+          </div>
         </div>
       </div>
 
       <!-- ③ 보고서 설정 (PM 이상) — 설정 화면 한 벌을 SharedPanes 가 여기로 옮겨 옴 -->
-      <div class="rp-pane" data-rp-pane="settings" id="reportSub-settings"></div>
+      <!-- 문서양식 설정은 [관리 > 프로젝트 정보·설정 > 문서양식]으로 이동 -->
     </div>

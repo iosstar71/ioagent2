@@ -27,16 +27,18 @@ var SyncManager = {
   TAB_KEYS: {
     "tab-mywork": null,
     "tab-home": null,
-    "tab-dashboard": ["wbsData", "deliverablesData", "reqMasterData", "vocData"],
-    "tab-matrix": ["wbsData", "deliverablesData", "reqMasterData", "vocData"],   // Phase 진척에 산출물 · VOC 구역도 있음
+    "tab-dashboard": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData"],
+    "tab-matrix": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData"],   // Phase 진척에 산출물 · VOC 구역도 있음
     "tab-gantt": ["wbsData"],
     "tab-wbs": ["wbsData"],
     "tab-req": ["reqMasterData"],
     "tab-voc": ["vocData"],
+    "tab-defects": ["defectData"],
     "tab-deliverables": ["deliverablesData"],
+    "tab-patch": ["patchData"],
     "tab-weekly-report": ["weeklyReportsData"],
     "tab-meeting": ["meetingsData"],
-    "tab-merge": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "subsystemsMeta", "projectConfig", "projectUsers"],
+    "tab-merge": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData", "subsystemsMeta", "projectConfig", "projectUsers"],
     "tab-notices": ["noticesData", "communicationsData"],
     "tab-master": ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "projectUsers"],
     "tab-config": ["projectConfig", "theme", "processTypes"]
@@ -202,6 +204,7 @@ var SyncManager = {
     if (!Object.keys(changes).length) {
       if (blockedList.length) this.afterDataApplied(Object.keys(d), true);
       if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
+      if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
       this._afterSaveFile(opts);
       this.updateIndicators();
       return { ok: true, nothing: true };
@@ -246,6 +249,7 @@ var SyncManager = {
     }
     const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).length, 0);
     this.setStatus(`저장됨 (${new Date().toLocaleTimeString()})`, "ok");
+    if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
     if (typeof FileAutoSyncManager !== "undefined") FileAutoSyncManager.syncNow(false);
     this._afterSaveFile(opts);
     if (opts.notify) {
@@ -388,7 +392,7 @@ var SyncManager = {
     this._restoreUiState(uiState);
     // [전체 새로고침]은 프로젝트 목록(머리줄 선택 상자 · 프로젝트 관리 표)도 다시 받음 — 다른 사람이 추가 · 삭제한 프로젝트
     if (!keys) {
-      try { await ProjectManager.refreshList(); ProjectManager.renderSelector(); ProjectManager.renderList(); }
+      try { if (projectConfig && projectConfig.projectName && ProjectManager.syncLocalName) ProjectManager.syncLocalName(projectConfig.projectName); if (typeof AuthManager !== "undefined" && AuthManager.syncCurrentUserFromStore) AuthManager.syncCurrentUserFromStore(); await ProjectManager.refreshList(); ProjectManager.renderSelector(); ProjectManager.renderList(); }
       catch (e) { console.warn("[SyncManager] project list refresh failed", e); }
     }
     this.setStatus(`최신 (${new Date().toLocaleTimeString()})`, "ok");
@@ -424,6 +428,7 @@ var SyncManager = {
     } finally {
       this._suspendAuto = false;
     }
+    if (!keepBaseline && typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
     this.updateIndicators();
   },
 

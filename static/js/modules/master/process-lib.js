@@ -90,7 +90,7 @@ var ProcessLib = {
     if (!this.applySdlcToProject(code)) return;
     renderCustomSdlcCards();
     rebuildAll(true);
-    showToast(`🔄 [${(this.findSdlc(code) || {}).name || code}] 시스템 설정의 최신 단계 구성을 이 프로젝트에 반영했습니다. (계획 일정은 단계 이름이 같으면 유지)`);
+    showToast(`🔄 [${(this.findSdlc(code) || {}).name || code}] 공정 템플릿의 최신 단계 구성을 이 프로젝트에 반영했습니다. (계획 일정은 단계 이름이 같으면 유지)`);
   },
 
 

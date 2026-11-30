@@ -11,26 +11,24 @@
 var MergeTable = {
   ITEMS: [
     { k: "wbs", unit: "sys", icon: "📋", label: "WBS 공정표", desc: "계층 공정 · 가중치 · 계획/실적 일정 · 진척률" },
-    { k: "req", unit: "sys", icon: "📌", label: "요구사항(REQ)", desc: "과제 · 추가 요구사항, 유형 · 상태" },
-    { k: "deliverables", unit: "sys", icon: "📑", label: "산출물", desc: "차수별 산출물 계획/실적 · 검수 상태" },
-    { k: "voc", unit: "sys", icon: "📣", label: "VOC · 결함", desc: "현업 요청 · 결함 · 판정 · 목표일 · 조치" },
-    { k: "weekly", unit: "sys", icon: "📝", label: "주간보고", desc: "서브시스템 주간보고 (전체 범위면 종합 보고서 포함)" },
+    { k: "req", unit: "sys", icon: "📌", label: "요구사항(REQ)", desc: "초기 · 추가 요구사항, 유형 · 중요도 · 상태" },
+    { k: "voc", unit: "sys", icon: "📣", label: "VOC", desc: "현업 요청 · 판정 · 목표일 · 처리상태 · 조치" },
+    { k: "defects", unit: "sys", icon: "🐞", label: "테스트 결함", desc: "단위 · 통합 · UAT · 시운전 결함 · 6종 판정 · 처리상태" },
+    { k: "weekly", unit: "sys", icon: "📝", label: "보고 (주간보고)", desc: "서브시스템 주간보고 (전체 범위면 종합 보고서 포함)" },
     { k: "meetings", unit: "sys", icon: "📅", label: "회의록 · Action Item", desc: "서브시스템 회의 (+ 종합 회의)" },
-    { k: "notices", unit: "prj", icon: "📢", label: "공지", desc: "프로젝트 공지" },
-    { k: "comms", unit: "prj", icon: "💬", label: "게시판", desc: "채널별 게시글" },
-    { k: "config", unit: "prj", icon: "🗂️", label: "프로젝트 설정", desc: "기본정보 · 도메인 · SDLC · 공휴일 · 표준 산출물" },
-    { k: "subsystems", unit: "prj", icon: "🏢", label: "서브시스템 프로젝트 설정", desc: "도메인 · 코드/명 · SDLC 모델 · 가중치 · 담당" },
-    { k: "users", unit: "prj", icon: "👥", label: "멤버(참여자)", desc: "멤버 ID · 이름 · 이 프로젝트의 역할 · 담당 · 부서" }
+    { k: "config", unit: "prj", icon: "🗂️", label: "프로젝트 설정", desc: "기본정보 · 도메인 · SDLC · 공휴일 · ID 채번 · 보고서 양식" },
+    { k: "subsystems", unit: "prj", icon: "🏢", label: "서브시스템 설정", desc: "도메인 · 코드/명 · SDLC 모델 · 가중치 · 담당" },
+    { k: "users", unit: "prj", icon: "👥", label: "멤버(참여자)", desc: "멤버 ID · 이름 · 역할(PM/PL) · 복수 담당 서브시스템" }
   ],
-  DATA_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData", voc: "vocData", weekly: "weeklyReportsData", meetings: "meetingsData",
+  DATA_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData", voc: "vocData", defects: "defectData", weekly: "weeklyReportsData", meetings: "meetingsData",
     notices: "noticesData", comms: "communicationsData", config: "projectConfig", subsystems: "subsystemsMeta", users: "projectUsers" },
-  WORK: ["wbs", "req", "deliverables", "voc"],
-  COLLAB: ["weekly", "meetings", "notices", "comms"],
+  WORK: ["wbs", "req", "voc", "defects"],
+  COLLAB: ["weekly", "meetings"],
   // 시트 이름으로 자료 찾기 (먼저 맞는 것)
   SHEET_RX: [
     ["config", /프로젝트\s*기준|기본\s*정보|config/i], ["subsystems", /서브시스템/], ["users", /작업자|사용자|멤버|인력|user/i],
     ["weekly", /주간\s*보고/], ["meetings", /회의/], ["notices", /공지/], ["comms", /소통/],
-    ["wbs", /wbs|공정표/i], ["deliverables", /산출물/], ["req", /요구|req/i], ["voc", /voc|이슈/i]
+    ["wbs", /wbs|공정표/i], ["deliverables", /산출물/], ["req", /요구|req/i], ["defects", /결함|defect/i], ["voc", /voc|이슈/i]
   ],
   _plan: null,
   INFO_SHEET: "파일정보",
@@ -106,7 +104,7 @@ var MergeTable = {
   selected() { return [...document.querySelectorAll("#mtBody .mt-chk")].filter(c => c.checked).map(c => c.value); },
   toggleAll(checked) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = !!checked; }); },
   selectUnit(unit) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = this.item(c.value).unit === unit; }); },
-  // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 마스터 파일(전체)
+  // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 프로젝트 파일(전체)
   GROUPS: { work: ["wbs", "req", "deliverables", "voc", "weekly", "meetings"], base: ["config", "subsystems", "users", "notices", "comms"] },
   selectGroup(g) {
     const keys = this.GROUPS[g];
@@ -155,7 +153,7 @@ var MergeTable = {
     // 파일 정보 시트: 어느 종합본을 받아 작업했는지 · 보낸 사람 (PM 이 올릴 때 이전 종합본이면 경고)
     sheets.push({ name: this.INFO_SHEET, colWidths: [18, 40], rows: [
       { cells: ["항목", "값"], styleId: 1, height: 22 },
-      { cells: ["기준 마스터 파일", projectConfig.packageStamp || ""], styleId: 2, height: 20 },
+      { cells: ["기준 프로젝트 파일", projectConfig.packageStamp || ""], styleId: 2, height: 20 },
       { cells: ["보낸 사람", (AuthManager.getCurrentUser() || {}).name || ""], styleId: 2, height: 20 },
       { cells: ["범위", scope === "ALL" ? "전체" : scope], styleId: 2, height: 20 },
       { cells: ["보낸 멤버 ID", (AuthManager.getCurrentUser() || {}).empNo || ""], styleId: 2, height: 20 },
@@ -191,7 +189,7 @@ var MergeTable = {
     const meta = {};
     if (info) (info.rows || []).forEach(r => {
       const k = String((r && r[0]) || "").trim(), v = String((r && r[1]) || "").trim();
-      if (k === "기준 종합본" || k === "기준 마스터 파일") meta.basedOn = v;
+      if (k === "기준 종합본" || k === "기준 프로젝트 파일") meta.basedOn = v;
       else if (k === "보낸 사람") meta.exportedBy = v;
       else if (k === "범위") meta.targetScope = v === "전체" ? "ALL" : v;
       else if (k === "보낸 멤버 ID") meta.exportedByEmpNo = v;
@@ -291,9 +289,9 @@ var MergeTable = {
     });
     if (!plan.length) { showToast(`⚠️ [${file.name}] 에서 올릴 자료를 찾지 못했습니다. 이 화면에서 다운로드한 양식(엑셀 / JSON)을 쓰세요.`); return false; }
     this._plan = { file: file.name, scope, items: plan, json: !!parsed.json, onDone: opts.onDone, cred: src.memberCredential || null, src };
-    // [Local] 오래된 마스터 파일을 받아 작업한 파일이면 알림 (그 사이 다른 사람 자료가 바뀌었을 수 있음)
+    // [Local] 오래된 프로젝트 파일을 받아 작업한 파일이면 알림 (그 사이 다른 사람 자료가 바뀌었을 수 있음)
     const based = src.basedOn, cur = projectConfig.packageStamp;
-    const stale = based && cur && based < cur ? `⚠️ 이 파일은 이전 마스터 파일(${based})을 받아 작업한 것입니다. 지금 마스터 파일은 ${cur} 입니다 — 반영할 행을 꼭 확인하세요. ` : "";
+    const stale = based && cur && based < cur ? `⚠️ 이 파일은 이전 프로젝트 파일(${based})을 받아 작업한 것입니다. 지금 프로젝트 파일은 ${cur} 입니다 — 반영할 행을 꼭 확인하세요. ` : "";
     const who = src.exportedBy ? `보낸 사람: ${src.exportedBy} · ` : "";
     const checked = opts.checked && opts.checked.length ? opts.checked : keys;
     const hasSys = plan.some(p => this.item(p.k).unit === "sys");

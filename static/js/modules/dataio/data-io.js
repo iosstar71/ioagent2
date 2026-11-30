@@ -15,9 +15,10 @@ var DataIO = {
     wbs: { label: "WBS", sys: "wbsSubsystemFilter" },
     req: { label: "요구사항", sys: "reqSubsystemFilter" },
     voc: { label: "VOC", sys: "vocSubsystemFilter" },
+    defects: { label: "테스트 결함", sys: "defectSubsystemFilter" },
     deliverables: { label: "산출물", sys: "delivSubsystemFilter" }
   },
-  ACCEPT: ".xlsx,.xls,.csv",
+  ACCEPT: ".xlsx,.csv",
 
   scope(kind) {
     const d = this.KINDS[kind];

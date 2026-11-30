@@ -230,12 +230,31 @@ Object.assign(ExcelSync, {
       const rowNum = rIdx + 1;
       const cells = rowObj.cells || [];
       const styleId = rowObj.styleId || 0;
-      const ht = rowObj.height ? ` ht="${rowObj.height}" customHeight="1"` : "";
+      let maxLines = 1;
+      if (styleId === 2) {
+        cells.forEach(cv => {
+          if (typeof cv === "string" && cv.indexOf("\n") !== -1) {
+            maxLines = Math.max(maxLines, cv.split("\n").length);
+          }
+        });
+      }
+      const effHeight = maxLines > 1 ? Math.max(rowObj.height || 20, Math.min(110, Math.min(5, maxLines) * 16 + 6)) : rowObj.height;
+      const ht = effHeight ? ` ht="${effHeight}" customHeight="1"` : "";
       sheetDataXml += `<row r="${rowNum}"${ht}>`;
       cells.forEach((cellVal, cIdx) => {
         const ref = `${this._colIndexToLetter(cIdx)}${rowNum}`;
-        const sAttr = styleId ? ` s="${styleId}"` : "";
-        if (typeof cellVal === "number" && !isNaN(cellVal)) {
+        let cellStyle = styleId;
+        if (styleId === 2 && rowObj.indentCol === cIdx && rowObj.indentLevel > 0) {
+          cellStyle = 5 + Math.min(4, rowObj.indentLevel);
+        } else if (styleId === 2 && typeof cellVal === "string" && cellVal.indexOf("\n") !== -1) {
+          cellStyle = 5;
+        }
+        const sAttr = cellStyle ? ` s="${cellStyle}"` : "";
+        const isoMatch = (typeof cellVal === "string" && styleId === 2) ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(cellVal.trim()) : null;
+        if (isoMatch) {
+          const serial = Math.round((Date.UTC(+isoMatch[1], +isoMatch[2] - 1, +isoMatch[3]) - Date.UTC(1899, 11, 30)) / 86400000);
+          sheetDataXml += `<c r="${ref}" s="4"><v>${serial}</v></c>`;
+        } else if (typeof cellVal === "number" && !isNaN(cellVal)) {
           sheetDataXml += `<c r="${ref}"${sAttr}><v>${cellVal}</v></c>`;
         } else {
           const text = cellVal !== undefined && cellVal !== null ? String(cellVal) : "";
@@ -326,6 +345,7 @@ Object.assign(ExcelSync, {
       name: "xl/styles.xml",
       content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy-mm-dd"/></numFmts>
   <fonts count="4">
     <font><sz val="${pal.fontSize}"/><color rgb="FF1E293B"/><name val="${pal.fontName}"/></font>
     <font><b/><sz val="${pal.fontSize + 0.5}"/><color rgb="FF${pal.headerTextColor}"/><name val="${pal.fontName}"/></font>
@@ -350,7 +370,7 @@ Object.assign(ExcelSync, {
     </border>
   </borders>
   <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="4">
+  <cellXfs count="10">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
       <alignment horizontal="center" vertical="center"/>
@@ -360,6 +380,24 @@ Object.assign(ExcelSync, {
     </xf>
     <xf numFmtId="49" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">
       <alignment horizontal="left" vertical="center"/>
+    </xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="center" vertical="center"/>
+    </xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment vertical="center" wrapText="1"/>
+    </xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="1"/>
+    </xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="2"/>
+    </xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="3"/>
+    </xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1">
+      <alignment horizontal="left" vertical="center" indent="4"/>
     </xf>
   </cellXfs>
   <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>

@@ -1,0 +1,285 @@
+/* ============================================================================
+ * IOSTAR-PM SimpleL — 로그인 대문 전용 스타일 (login.css)
+ * ----------------------------------------------------------------------------
+ *  - 미니멀 중앙 카드형 시스템 게이트웨이 (6개 테마 변수 100% 연동)
+ *  - 향후 서버 확장 시 우측 상단 .login-lang-slot 의 hidden 해제만으로 다국어 활성화
+ * ============================================================================ */
+@layer theme {
+  .security-lock-overlay {
+    background-color: var(--bg-main);
+    background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+    background-size: 22px 22px;
+    padding: 28px 16px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .security-lock-modal.login-card {
+    width: 430px;
+    max-width: 94vw;
+    margin: 0;
+    padding: 28px 30px 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    box-shadow: 0 22px 54px -14px rgba(15, 23, 42, 0.18);
+    text-align: left;
+  }
+  [data-theme="dark"] .security-lock-modal.login-card {
+    box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.55);
+  }
+
+  /* 카드 상단 브랜드 바 + 서버 확장용 다국어 예약 슬롯 */
+  .login-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border-color);
+  }
+  .login-card-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+  }
+  .login-card-brand img {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: var(--tint-info);
+    padding: 4px;
+    border: 1px solid var(--border-color);
+    flex-shrink: 0;
+  }
+  .login-card-brand-name {
+    font-size: var(--fs-md, 15px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    line-height: 1.25;
+  }
+  .login-card-brand-sub {
+    font-size: var(--fs-xs, 11.5px);
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* 서버 버전 확장용 다국어 선택 슬롯 (SimpleL에서는 hidden으로 숨김) */
+  .login-lang-slot {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: var(--fs-xs, 11.5px);
+    color: var(--text-sub);
+    flex-shrink: 0;
+  }
+  .login-lang-slot[hidden] {
+    display: none;
+  }
+  .login-lang-slot select {
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-size: var(--fs-xs, 11.5px);
+    font-weight: 600;
+    padding: 0;
+    width: auto;
+    margin: 0;
+    cursor: pointer;
+    outline: none;
+  }
+
+  /* 제목 · 설명 */
+  .login-card-title-row {
+    margin-bottom: 18px;
+  }
+  .login-card #lockModalTitle {
+    font-size: calc(19px * var(--fs-scale, 1));
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text-main);
+    margin: 0 0 4px;
+  }
+  .login-card #lockModalDesc {
+    font-size: var(--fs-sm, 12.5px);
+    color: var(--text-muted);
+    margin: 0;
+    line-height: 1.45;
+  }
+  .login-card #lockModalDesc:empty {
+    display: none;
+  }
+  .login-card #lockServerInfo {
+    margin: 10px 0 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: var(--tint-info);
+    color: var(--tint-info-text);
+    font-size: var(--fs-xs, 11.5px);
+  }
+
+  /* 폼 입력 필드 */
+  .login-field {
+    margin-bottom: 14px;
+  }
+  .login-card .login-label {
+    display: block;
+    font-size: var(--fs-sm, 12px);
+    font-weight: 700;
+    color: var(--text-sub);
+    margin: 0 0 6px;
+  }
+  .login-card .login-input {
+    width: 100%;
+    height: 39px;
+    padding: 0 11px;
+    margin: 0;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-card);
+    color: var(--text-main);
+    font-size: var(--fs-base, 13px);
+    box-sizing: border-box;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  [data-theme="dark"] .login-card .login-input {
+    background: var(--bg-main);
+  }
+  .login-card .login-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+  }
+
+  /* 역할(PM/PL) 세그먼트 + 멤버 한 줄 배치 */
+  .login-role-member {
+    display: grid;
+    grid-template-columns: 112px 1fr;
+    gap: 8px;
+    align-items: center;
+  }
+  .login-card .login-role-pills {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    margin: 0;
+    padding: 3px;
+    height: 39px;
+    box-sizing: border-box;
+    background: var(--bg-main);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+  }
+  .login-card .login-role-pill {
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: var(--fs-sm, 12px);
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .login-card .login-role-pill.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+  [data-theme="dark"] .login-card .login-role-pill.active {
+    color: #0b1120;
+  }
+
+  /* 주요 액션 버튼 */
+  .login-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .login-actions .btn {
+    height: 42px;
+    border-radius: 9px;
+    font-size: calc(13.5px * var(--fs-scale, 1));
+    font-weight: 700;
+    justify-content: center;
+  }
+
+  /* 하단 1줄 유틸리티 영역 (파일 불러오기 · 암호 변경) */
+  .login-card .local-start {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-color);
+  }
+  .login-util-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .login-util-btn {
+    background: none;
+    border: none;
+    padding: 4px 2px;
+    color: var(--text-sub);
+    font-size: var(--fs-sm, 12px);
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .login-util-btn:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+
+  .login-card #registerLinkRow {
+    margin-top: 10px;
+    text-align: center;
+    font-size: var(--fs-xs, 11.5px);
+    color: var(--text-muted);
+  }
+
+  /* 카드 하단 푸터 */
+  .login-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    font-size: var(--fs-xs, 11.5px);
+    color: var(--text-muted);
+  }
+  .login-card-foot .login-legal-links {
+    margin: 0;
+  }
+  .login-card-foot .login-legal-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+  }
+  .login-card-foot .login-legal-links a:hover {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  .login-card-foot .login-credit:empty {
+    display: none;
+  }
+
+  @media (max-width: 480px) {
+    .security-lock-modal.login-card {
+      padding: 22px 20px 18px;
+    }
+    .login-role-member {
+      grid-template-columns: 1fr;
+    }
+  }
+}

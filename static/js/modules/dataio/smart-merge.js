@@ -11,7 +11,7 @@ const SmartMergeCenter = {
   },
 
   // 업무·협업 데이터 전체(ALL) 업로드: 관리자·PM·총괄리더
-  ITEM_LABEL: { wbs: "WBS", req: "요구사항", voc: "VOC", deliverables: "산출물", config: "프로젝트 설정", subsystems: "서브시스템" },
+  ITEM_LABEL: { wbs: "WBS", req: "요구사항", voc: "VOC", defects: "테스트결함", config: "프로젝트 설정", subsystems: "서브시스템" },
   canBulkWork() {
     return Permission.canEditAllSubsystems();
   },
@@ -113,7 +113,7 @@ const SmartMergeCenter = {
     rows.push({ category: "BASIC", key: "projectEndDate", value: projectConfig.projectEndDate || "", extra1: "", extra2: "종료일", extra3: "" });
     rows.push({ category: "BASIC", key: "reportDate", value: projectConfig.reportDate || "", extra1: "", extra2: "보고기준일", extra3: "" });
     rows.push({ category: "BASIC", key: "weekStartDay", value: String(projectConfig.weekStartDay ?? 5), extra1: "금요일=5, 월요일=1", extra2: "주차시작요일", extra3: "" });
-    if (projectConfig.packageStamp) rows.push({ category: "BASIC", key: "packageStamp", value: projectConfig.packageStamp, extra1: projectConfig.packageBy || "", extra2: "마스터 파일버전", extra3: "" });
+    if (projectConfig.packageStamp) rows.push({ category: "BASIC", key: "packageStamp", value: projectConfig.packageStamp, extra1: projectConfig.packageBy || "", extra2: "프로젝트 파일버전", extra3: "" });
     if (projectConfig.weekNumbering) { const w = projectConfig.weekNumbering; rows.push({ category: "BASIC", key: "weekNumbering", value: `${w.basis}|${w.multiYear}|${w.format}`, extra1: "ANNUAL·PROJECT | PREFIX·CONTINUE | 형식", extra2: "주차표시", extra3: "" }); }
     rows.push({ category: "BASIC", key: "maxDeliverableRounds", value: String(projectConfig.maxDeliverableRounds ?? 2), extra1: "최대 4차", extra2: "산출물운영차수", extra3: "" });
 
@@ -318,6 +318,9 @@ const SmartMergeCenter = {
         payload.reqMasterData = isAll ? reqMasterData : reqMasterData.filter(r => r.system === scope);
       } else if (itemType === "voc") {
         payload.vocData = isAll ? vocData : vocData.filter(v => v.system === scope);
+        payload.defectData = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
+      } else if (itemType === "defects") {
+        payload.defectData = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
       } else if (itemType === "deliverables") {
         payload.deliverablesData = isAll ? deliverablesData : deliverablesData.filter(d => d.system === scope);
       }
@@ -338,6 +341,7 @@ const SmartMergeCenter = {
     else if (itemType === "wbs") records = isAll ? wbsData : wbsData.filter(d => d.system === scope);
     else if (itemType === "req") records = isAll ? reqMasterData : reqMasterData.filter(r => r.system === scope);
     else if (itemType === "voc") records = isAll ? vocData : vocData.filter(v => v.system === scope);
+    else if (itemType === "defects") records = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
     else if (itemType === "deliverables") records = isAll ? deliverablesData : deliverablesData.filter(d => d.system === scope);
 
     const rows = [
@@ -417,7 +421,7 @@ const SmartMergeCenter = {
     let arr = [];
     if (Array.isArray(rawSource)) arr = rawSource;
     else if (rawSource && typeof rawSource === "object") {
-      const keyMap = { wbs: "wbsData", req: "reqMasterData", voc: "vocData", deliverables: "deliverablesData" };
+      const keyMap = { wbs: "wbsData", req: "reqMasterData", voc: "vocData", defects: "defectData", deliverables: "deliverablesData" };
       arr = Array.isArray(rawSource[keyMap[itemType]]) ? rawSource[keyMap[itemType]] : [];
     }
     if (arr.length === 0) throw new Error("반영할 데이터가 비어 있습니다.");
@@ -427,6 +431,7 @@ const SmartMergeCenter = {
       if (itemType === "wbs") wbsData = arr;
       else if (itemType === "req") reqMasterData = arr;
       else if (itemType === "voc") vocData = arr;
+      else if (itemType === "defects") defectData = arr;
       else if (itemType === "deliverables") deliverablesData = arr;
       return;
     }
@@ -461,7 +466,7 @@ const SmartMergeCenter = {
     projectConfig.packageStamp = new Date().toISOString().slice(0, 19).replace("T", " ");
     projectConfig.packageBy = (AuthManager.getCurrentUser() || {}).name || "";
     if (typeof persistChanges === "function") persistChanges(true);
-    // 마스터 파일의 판(시각)은 이 PC 에도 바로 기록 — 자동저장이 없으므로 (기록하지 않으면 다음에 열 때 자기 파일을 '새 판'으로 봄)
+    // 프로젝트 파일의 판(시각)은 이 PC 에도 바로 기록 — 자동저장이 없으므로 (기록하지 않으면 다음에 열 때 자기 파일을 '새 판'으로 봄)
     if (typeof SyncManager !== "undefined") SyncManager.saveSettingsQuiet();
     return projectConfig.packageStamp;
   },
@@ -469,7 +474,7 @@ const SmartMergeCenter = {
     // SERVER = 배포 폴더(shared/latest.json)에 넣을 최신 종합본 — 프로젝트 전체, 이름 latest.json
     const server = format === "SERVER";
     if (server) {
-      if (!Permission.canEditAllSubsystems()) return showToast("⛔ 배포용 마스터 파일은 PM · 관리자만 만들 수 있습니다.");
+      if (!Permission.canEditAllSubsystems()) return showToast("⛔ 전체 프로젝트 파일은 PM · 관리자만 만들 수 있습니다.");
       format = "JSON";
     }
     this.stampPackage();
@@ -490,6 +495,7 @@ const SmartMergeCenter = {
         deliverablesData: isAll ? deliverablesData : deliverablesData.filter(d => d.system === scope),
         reqMasterData: isAll ? reqMasterData : reqMasterData.filter(r => r.system === scope),
         vocData: isAll ? vocData : vocData.filter(v => v.system === scope),
+        defectData: isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope),
         projectName: ProjectData.currentName(),
         packageStamp: projectConfig.packageStamp,
         projectUsers: this._projectUserRows(false)
@@ -499,7 +505,7 @@ const SmartMergeCenter = {
         payload[def.dataKey] = this._collabRecords(k, scope);
       });
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-      const filename = server ? "latest.json" : ExcelSync.stdName("마스터파일", [scope], "json");
+      const filename = server ? "latest.json" : ExcelSync.stdName("프로젝트 파일", [scope], "json");
       ExcelSync._triggerDownload(blob, filename);
       showToast(server ? `🌐 latest.json (버전 ${projectConfig.packageStamp}) 을 받았습니다. 배포 폴더 pprjmgmt/shared/ 에 넣어 전체를 올리면, 멤버가 화면을 열 때 자동으로 받습니다.` : `[통합 JSON 다운로드 완료] ${filename}`);
       return;
@@ -511,7 +517,7 @@ const SmartMergeCenter = {
       return;
     }
     const blob = ExcelSync._buildXlsxBlob(this.buildPackageSheets());
-    const filename = ExcelSync.stdName("마스터파일", [], "xlsx");
+    const filename = ExcelSync.stdName("프로젝트 파일", [], "xlsx");
     ExcelSync._triggerDownload(blob, filename);
     showToast(`[전체 통합 엑셀 다운로드 완료] ${filename}`);
   },
@@ -546,11 +552,12 @@ const SmartMergeCenter = {
           if (Array.isArray(data.deliverablesData)) deliverablesData = data.deliverablesData;
           if (Array.isArray(data.reqMasterData)) reqMasterData = data.reqMasterData;
           if (Array.isArray(data.vocData)) vocData = data.vocData;
+          if (Array.isArray(data.defectData)) defectData = data.defectData;
         } else {
           if (Array.isArray(data.wbsData)) this._mergeWorkArrayData("wbs", data.wbsData, targetScope);
           if (Array.isArray(data.reqMasterData)) this._mergeWorkArrayData("req", data.reqMasterData, targetScope);
           if (Array.isArray(data.vocData)) this._mergeWorkArrayData("voc", data.vocData, targetScope);
-          if (Array.isArray(data.deliverablesData)) this._mergeWorkArrayData("deliverables", data.deliverablesData, targetScope);
+          if (Array.isArray(data.defectData)) this._mergeWorkArrayData("defects", data.defectData, targetScope);
         }
         normalizeAndDeduplicateSubsystems();
       if (typeof NoticeCommManager !== "undefined" && typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
@@ -567,7 +574,7 @@ const SmartMergeCenter = {
         if (targetScope === "ALL" && !isPrivileged) {
           // 총괄리더: 기준정보를 제외한 업무 데이터만 서브시스템 단위로 병합
           const sheets = await ExcelSync._parseUploadedFile(file);
-          ["wbs", "req", "deliverables", "voc"].forEach(k => {
+          ["wbs", "req", "voc", "defects"].forEach(k => {
             const rows = this._extractRowsFromSheets(sheets, k);
             if (rows.length) this._mergeWorkArrayData(k, rows, "ALL");
           });
@@ -716,7 +723,7 @@ const SmartMergeCenter = {
   // ---- 다중선택(Multi-select) 기준정보 & Task데이터 입출력 ----
   MASTER_KEYS: ["config", "subsystems", "users"],
   // 서브시스템별 내려받기 · 올리기에 주간보고 · 회의록 포함 (공지 · 소통 · 기준정보는 프로젝트 전체 단위, 올리기는 PM 이상)
-  WORK_KEYS: ["wbs", "req", "deliverables", "voc", "weekly", "meetings"],
+  WORK_KEYS: ["wbs", "req", "voc", "defects", "weekly", "meetings"],
   WORK_COLLAB: ["weekly", "meetings"],
 
   SHEET_NAMES: {
@@ -756,15 +763,15 @@ const SmartMergeCenter = {
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
     if (e && e.target) e.target.value = "";
     if (!file) return;
-    if (!SyncManager.isLocal()) return showToast("ℹ️ DB 서버 방식은 모두 같은 저장소를 쓰므로 마스터 파일 적용가 필요 없습니다.");
+    if (!SyncManager.isLocal()) return showToast("ℹ️ DB 서버 방식은 모두 같은 저장소를 쓰므로 외부 프로젝트 파일 적용이 필요 없습니다.");
     let items;
     try { items = await ProjectTransfer.parse(file); } catch (err) { return showToast("⚠️ 파일을 읽지 못했습니다: " + err.message); }
-    if (!items.length) return showToast("⚠️ 마스터 파일(④ 전체 다운로드) 파일이 아닙니다.");
+    if (!items.length) return showToast("⚠️ 전체 프로젝트 파일이 아닙니다.");
     const own = SubsysList.label(Permission.ownSubsystem());
     const keep = Permission.canEditAllSubsystems() ? [] : Permission.ownSubsystems();
-    openConfirmDialog(`📥 [마스터 파일 적용] ${file.name}\n이 브라우저의 [${ProjectData.currentName()}] 자료를 마스터 파일로 맞춥니다.\n` +
-      (keep.length ? `· 내 담당 서브시스템(${own}) 자료는 지금 내 작업 파일을 그대로 둡니다.\n` : "· 모든 서브시스템을 마스터 파일 내용으로 바꿉니다.\n") +
-      `· 마스터 파일의 멤버 목록을 추가 · 갱신합니다 (내 암호는 그대로). 바꾸기 전에 스냅샷을 만듭니다. 계속할까요?`, () => this.applyConsolidated(items[0]));
+    openConfirmDialog(`📥 [프로젝트 파일 적용] ${file.name}\n이 브라우저의 [${ProjectData.currentName()}] 자료를 불러온 프로젝트 파일로 맞춥니다.\n` +
+      (keep.length ? `· 내 담당 서브시스템(${own}) 자료는 지금 내 작업 파일을 그대로 둡니다.\n` : "· 모든 서브시스템을 불러온 프로젝트 파일 내용으로 바꿉니다.\n") +
+      `· 불러온 파일의 멤버 목록을 추가 · 갱신합니다 (내 암호는 그대로). 바꾸기 전에 스냅샷을 만듭니다. 계속할까요?`, () => this.applyConsolidated(items[0]));
   },
 
   // 종합본 반영 (확인 없이) — [종합본 가져오기]와 작업자 선택 화면의 [최신 종합본으로 맞추기]가 같이 씀
@@ -775,10 +782,10 @@ const SmartMergeCenter = {
     const keep = Permission.canEditAllSubsystems() ? [] : Permission.ownSubsystems();
     const mine = sys => keep.includes(String(sys || ""));
     {
-      BackupHistoryManager.createBackupSnapshot("마스터 파일가져오기직전백업", "ALL", false);
+      BackupHistoryManager.createBackupSnapshot("프로젝트 파일가져오기직전백업", "ALL", false);
       const cur = ProjectData.collect();
       const by = (k, f) => (src[k] || []).filter(r => !f(r)).concat((cur[k] || []).filter(f));
-      ["wbsData", "reqMasterData", "deliverablesData", "vocData"].forEach(k => DataRegistry.set(k, by(k, r => mine(r.system))));
+      ["wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData"].forEach(k => DataRegistry.set(k, by(k, r => mine(r.system))));
       DataRegistry.set("weeklyReportsData", by("weeklyReportsData", r => r.scope === "SYS" && mine(r.scopeValue)));
       DataRegistry.set("meetingsData", by("meetingsData", r => mine(r.system)));
       ["noticesData", "communicationsData"].forEach(k => DataRegistry.set(k, src[k] || []));
@@ -787,7 +794,7 @@ const SmartMergeCenter = {
       if (Array.isArray(src.subsystemsMeta) && src.subsystemsMeta.length) subsystemsMeta = src.subsystemsMeta;
       if (Array.isArray(src.standardDeliverablesMeta)) standardDeliverablesMeta = src.standardDeliverablesMeta;
       if (Array.isArray(item.users) && item.users.length) this._mergeUsersList(item.users);
-      StorageManager._afterBulkReplace(`✅ ${label ? label + " " : ""}마스터 파일을 반영했습니다.${keep.length ? ` (내 담당 ${own} 자료는 이 PC 것 그대로)` : ""} (${ProjectData.countText(ProjectData.collect())})`);
+      StorageManager._afterBulkReplace(`✅ ${label ? label + " " : ""}프로젝트 파일을 반영했습니다.${keep.length ? ` (내 담당 ${own} 자료는 이 PC 것 그대로)` : ""} (${ProjectData.countText(ProjectData.collect())})`);
     }
   },
 
@@ -826,7 +833,7 @@ const SmartMergeCenter = {
     const uSchema = ExcelSync.TAB_SCHEMAS.users;
     sheets.push({ name: this.SHEET_NAMES.users, colWidths: uSchema.map(c => c.width || 18),
       rows: [{ cells: uSchema.map(c => c.label), styleId: 1, height: 25 }].concat(this._projectUserRows(false).map(r => ({ cells: uSchema.map(c => ExcelSync.formatExportCell("users", c.key, r[c.key])), styleId: 2, height: 20 }))) });
-    Object.keys(this.COLLAB_DEFS).forEach(k => sheets.push(this._collabSheet(k, "ALL")));
+    ["weekly", "meetings"].filter(k => this.COLLAB_DEFS[k]).forEach(k => sheets.push(this._collabSheet(k, "ALL")));
     return sheets;
   },
 

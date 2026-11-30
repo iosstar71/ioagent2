@@ -18,7 +18,7 @@ var ProjectManager = {
   },
   // 프로젝트 만들기·전환·관리는 관리자만 (그 밖의 작업자는 선택한 프로젝트만 사용)
   canCreate() { return this.isAdmin(); },
-  isAdmin() { return this.baseRole() === "SYS_ADMIN"; },
+  isAdmin() { const r = this.baseRole(); return r === "SYS_ADMIN" || r === "PM"; },
   canManage(p) { return this.isAdmin(); },
   // 프로젝트 작업자 수 (관리자 제외)
   memberCount(p) {
@@ -76,6 +76,9 @@ var ProjectManager = {
     }
     const btn = document.getElementById("btnProjectManager");
     if (btn) btn.style.display = this.canCreate() || this.canManage(ProjectContext.info()) ? "" : "none";
+    const addBtn = document.getElementById("btnHeaderAddProject");
+    if (addBtn) addBtn.style.display = this.canCreate() ? "" : "none";
+    if (typeof SaveFolder !== "undefined" && SaveFolder.renderHeaderBtn) SaveFolder.renderHeaderBtn();
     const cur = ProjectContext.info();
     const arch = document.getElementById("projectArchivedBar");
     if (arch) arch.style.display = cur && cur.status === "ARCHIVED" ? "block" : "none";
@@ -118,7 +121,7 @@ var ProjectManager = {
     SyncManager._suspendAuto = true;
     try {
       const active = document.querySelector(".tab-pane.active");
-      sessionStorage.setItem("AX_PMYS_LANDING_TAB", active ? active.id : "tab-home");
+      sessionStorage.setItem("AX_PMYS_LANDING_TAB", active ? active.id : "tab-progress-v2");
     } catch (e) {}
     ProjectContext.set(pid);
     showToast("🗂️ 프로젝트를 전환합니다...");
@@ -128,8 +131,9 @@ var ProjectManager = {
   // ---- 관리 창 ----
   // 프로젝트 관리는 Admin > 프로젝트 탭 안에서 (예전 팝업 창 대신)
   async open() {
-    if (!this.isAdmin()) return showToast("⚠️ 프로젝트 관리는 관리자만 할 수 있습니다.");
+    if (!this.isAdmin()) return showToast("⚠️ 프로젝트 관리는 PM · 관리자만 할 수 있습니다.");
     if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");
+    if (typeof AuthManager !== "undefined" && AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
     if (typeof SubTabs !== "undefined") SubTabs.show("config", "project");
     await this.renderPanels();
   },
@@ -152,12 +156,12 @@ var ProjectManager = {
     const mode = this.isServer() ? "DB 서버 (모든 멤버 공유)" : "이 PC 브라우저 저장소";
     boxes.forEach(box => {
       const compact = box.getAttribute("data-project-panel") === "compact";
-      const rows = compact ? "" : `
-        <div class="pm-hint">프로젝트마다 WBS · 요구사항 · VOC · 산출물 · 회의 · 주간보고 · 공지 · 프로젝트 설정을 따로 관리합니다.</div>
+      const rows = `
+        <div class="pm-hint">프로젝트마다 WBS · 요구사항 · VOC · 결함 · 회의 · 주간보고 · 프로젝트 설정을 따로 관리합니다.</div>
         <div class="table-container pm-list-wrap">
           <table class="matrix-table pm-table">
             <thead><tr><th class="pm-c-id">ID</th><th>프로젝트</th><th class="pm-c-st">상태</th><th class="pm-c-mem">멤버</th><th class="pm-c-date">만든 날</th><th class="pm-c-act">관리</th></tr></thead>
-            <tbody id="pmListBody"></tbody>
+            <tbody class="pm-list-body"></tbody>
           </table>
         </div>
         <div id="pmMembersPanel" class="pm-panel" hidden></div>
@@ -169,7 +173,7 @@ var ProjectManager = {
             <label>종료일 <input type="date" id="pmNewEnd" value="${escapeAttr(projectConfig.projectEndDate || "")}"></label>
           </div>
           <div class="pm-form">
-            <label class="pm-check"><input type="checkbox" id="pmNewCopy" checked> 현재 프로젝트의 프로젝트 설정 복사 (도메인·서브시스템·SDLC·ID 규칙·휴일·표준 산출물)</label>
+            <label class="pm-check"><input type="checkbox" id="pmNewCopy" checked> 현재 프로젝트의 프로젝트 설정 복사 (도메인·서브시스템·SDLC·ID 규칙·휴일)</label>
             <span class="pm-check">👥 멤버는 프로젝트별로 관리합니다. 만든 뒤 [프로젝트 설정 &gt; 멤버 정보]에서 추가하거나 다른 프로젝트에서 복사하세요.</span>
           </div>
           <div class="pm-create-foot"><button class="btn btn-sm" data-btn="add" data-click="ProjectManager.create">➕ 프로젝트 만들기</button></div>
@@ -180,8 +184,9 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>프로젝트 수</span><b>${list.length}개</b><small><span>사용 중 ${active}</span> · <span>사용 중지 ${list.length - active}</span></small></div>
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
-            ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="ProjectManager.open">🗂️ 프로젝트 관리 →</button>' : ""}
-            ${canCreate && typeof SampleProject !== "undefined" ? '<button class="btn btn-sm" data-click="SampleProject.add" title="교육 · 시연용 샘플 프로젝트를 새 프로젝트로 추가 (지금 프로젝트는 그대로)">🧪 샘플 프로젝트 추가</button>' : ""}
+            ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 신규 · 샘플 프로젝트 추가</button>' : ""}
+            ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="SaveFolder.onHeaderClick" title="프로젝트 JSON 폴더 연결 · 재스캔">📁 폴더 연결 · 스캔</button>' : ""}
+            ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
           </div>
         </div>${rows}`;
@@ -193,10 +198,124 @@ var ProjectManager = {
 
   close() {},
 
+  // [v1.6.1] 신규(빈) / 샘플 프로젝트 통합 추가 마법사 (PM 전용)
+  _wizMode: "blank",
+  openCreateWizard(mode) {
+    if (!this.canCreate()) return showToast("⚠️ 프로젝트 추가는 관리자(PM)만 할 수 있습니다.");
+    this._wizMode = mode === "sample" ? "sample" : "blank";
+    const modal = document.getElementById("projectCreateModal");
+    if (!modal) return;
+    modal.style.display = "flex";
+    this.setWizardMode(this._wizMode);
+  },
+  closeCreateWizard() {
+    const modal = document.getElementById("projectCreateModal");
+    if (modal) modal.style.display = "none";
+  },
+  _safeFileBase(v) {
+    return String(v || "").replace(/\.json$/i, "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+  },
+  setWizardMode(mode) {
+    this._wizMode = mode === "sample" ? "sample" : "blank";
+    document.querySelectorAll("[data-pm-wiz-mode]").forEach(b => {
+      b.classList.toggle("active", b.getAttribute("data-pm-wiz-mode") === this._wizMode);
+    });
+    const nameEl = document.getElementById("pmWizName");
+    const fileEl = document.getElementById("pmWizFile");
+    if (this._wizMode === "sample") {
+      if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
+      if (fileEl) fileEl.value = "SAMPLE_스마트공장_제조혁신";
+    } else {
+      if (nameEl) nameEl.value = "";
+      if (fileEl) fileEl.value = "";
+    }
+    this.updateWizardPreview();
+  },
+  onWizardNameInput(val) {
+    const fileEl = document.getElementById("pmWizFile");
+    if (fileEl && !fileEl._userEdited) fileEl.value = this._safeFileBase(val);
+    this.updateWizardPreview();
+  },
+  updateWizardPreview() {
+    const fileEl = document.getElementById("pmWizFile");
+    const noteEl = document.getElementById("pmWizNotice");
+    if (!noteEl) return;
+    const base = this._safeFileBase(fileEl ? fileEl.value : "") || "신규프로젝트";
+    const folder = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? `연결된 폴더(${SaveFolder.handle.name})` : "설정된 저장 폴더";
+    if (this._wizMode === "blank") {
+      noteEl.innerHTML =
+        `• 신규 빈 프로젝트는 초기 데이터가 비어 있으며, <b>admin 계정 1개만</b> 생성됩니다.<br>` +
+        `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`;
+    } else {
+      noteEl.innerHTML =
+        `• 스마트공장 샘플 데이터(WBS · 요구사항 · VOC · 결함 · 회의 · 주간보고)가 채워진 프로젝트가 생성됩니다.<br>` +
+        `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`;
+    }
+  },
+  async submitCreateWizard() {
+    if (!this.canCreate()) return;
+    const nameEl = document.getElementById("pmWizName");
+    const fileEl = document.getElementById("pmWizFile");
+    const name = String(nameEl ? nameEl.value : "").trim();
+    if (!name) return showToast("⚠️ 프로젝트명을 입력해 주세요.");
+    const fileBase = this._safeFileBase(fileEl ? fileEl.value : "") || this._safeFileBase(name) || "project";
+    const isSample = this._wizMode === "sample";
+    try {
+      let pid = "";
+      if (isSample) {
+        if (typeof WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT === "undefined") return showToast("⚠️ 샘플 데이터가 없습니다.");
+        const snap = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT));
+        const users = (snap.projectUsers || []).filter(u => String(u.empNo || "").toLowerCase() !== "admin2");
+        delete snap.projectUsers;
+        snap.projectConfig = Object.assign({}, snap.projectConfig, { projectName: name, customFileName: fileBase });
+        const made = await ProjectTransfer.importAsNew(name, snap, users);
+        pid = made && made.id ? made.id : "";
+        if (typeof SaveFolder !== "undefined" && SaveFolder.handle) {
+          await SaveFolder.writeCustomPayload(fileBase, {
+            schemaVersion: ProjectData.SCHEMA, appVersion: (typeof APP_VERSION !== "undefined" ? APP_VERSION.version : "1.0.0"),
+            projectId: pid, projectName: name, exportedAt: new Date().toISOString(), data: snap, users
+          });
+        }
+      } else {
+        const today = new Date().toISOString().slice(0, 10);
+        const yr = today.slice(0, 4);
+        const blankData = {
+          projectConfig: {
+            systemTitle: "IOSTAR-PM SimpleL", projectName: name, customFileName: fileBase,
+            projectStartDate: `${yr}-01-01`, projectEndDate: `${yr}-12-31`, reportDate: today,
+            domains: ["관리공통"], channels: ["전체", "PMO"], milestones: []
+          },
+          subsystemsMeta: [{ domain: "관리공통", code: "PMO", name: "PMO", type: "SDLC", sdlcCode: "SDLC_PMO", weight: 100, pm: "관리자", desc: "프로젝트 총괄 관리" }],
+          wbsData: [], reqMasterData: [], vocData: [], defectData: [], patchData: [], meetingsData: [], weeklyReportsData: [], deliverablesData: []
+        };
+        const onlyAdmin = [{ empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "PMO", pwdHash: "", lang: "ko" }];
+        const made = await ProjectTransfer.importAsNew(name, blankData, onlyAdmin);
+        pid = made && made.id ? made.id : "";
+        if (typeof SaveFolder !== "undefined" && SaveFolder.handle) {
+          await SaveFolder.writeCustomPayload(fileBase, {
+            schemaVersion: ProjectData.SCHEMA, appVersion: (typeof APP_VERSION !== "undefined" ? APP_VERSION.version : "1.0.0"),
+            projectId: pid, projectName: name, exportedAt: new Date().toISOString(), data: blankData, users: onlyAdmin
+          });
+        }
+      }
+      await this.refreshList();
+      this.renderList();
+      this.renderSelector();
+      this.renderPanels();
+      this.closeCreateWizard();
+      const folderMsg = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? ` (${SaveFolder.handle.name}/${fileBase}.json 저장 완료)` : ` (저장 파일명: ${fileBase}.json)`;
+      showToast(`✅ [${name}] 프로젝트를 생성했습니다.${folderMsg}`);
+    } catch (e) {
+      showToast("⚠️ 프로젝트 생성 실패: " + e.message);
+    }
+  },
+
+
   renderList() {
-    const body = document.getElementById("pmListBody");
-    if (!body) return;
-    body.innerHTML = ProjectContext.projects.map(p => {
+    const bodies = document.querySelectorAll(".pm-list-body, #pmListBody");
+    if (!bodies.length) return;
+    const list = (ProjectContext.projects && ProjectContext.projects.length) ? ProjectContext.projects : ProjectContext.localList();
+    const html = list.map(p => {
       const cur = p.id === ProjectContext.current;
       const manage = this.canManage(p);
       const btn = (label, fn, type, args, extra = "") => `<button class="btn btn-xs" data-btn="${type}" data-click="ProjectManager.${fn}" data-click-args="${UiEvents.args(...args)}" ${extra}>${label}</button>`;
@@ -209,14 +328,17 @@ var ProjectManager = {
         <td class="u-flex u-gap-4 u-wrap">
           ${cur ? "" : btn("열기", "switchTo", "nav", [p.id])}
           ${manage ? btn("이름 변경", "rename", "neutral", [p.id]) : ""}
-          ${this.isAdmin() && p.id !== ProjectContext.DEFAULT ? btn(p.status === "ARCHIVED" ? "다시 사용" : "사용 중지", "toggleArchive", "warn", [p.id]) : ""}
-          ${this.isAdmin() && p.id !== ProjectContext.DEFAULT ? btn("삭제", "remove", "danger", [p.id]) : ""}
+          ${manage && p.id !== ProjectContext.DEFAULT ? btn(p.status === "ARCHIVED" ? "다시 사용" : "사용 중지", "toggleArchive", "warn", [p.id]) : ""}
+          ${manage && p.id !== ProjectContext.DEFAULT ? btn("삭제", "remove", "danger", [p.id]) : ""}
           ${this.isAdmin() && p.id === ProjectContext.DEFAULT && cur ? btn("데이터 초기화", "resetDefault", "danger", []) : ""}
         </td>
       </tr>`;
     }).join("");
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(body);
-    if (typeof I18N !== "undefined") I18N.translateTree(body);
+    bodies.forEach(b => {
+      b.innerHTML = html;
+      if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(b);
+      if (typeof I18N !== "undefined") I18N.translateTree(b);
+    });
   },
 
   // ---- 만들기 ----
@@ -340,14 +462,14 @@ var ProjectManager = {
 
   // 프로젝트 삭제: 프로젝트와 그 안의 자료를 모두 지움 (지금 열려 있는 프로젝트면 지운 뒤 기본 프로젝트로 이동)
   remove(pid) {
-    const p = ProjectContext.info(pid);
+    const p = ProjectContext.info(pid) || ProjectContext.localList().find(x => x.id === pid);
     if (!p || pid === ProjectContext.DEFAULT || !this.isAdmin()) return;
     const isCur = pid === ProjectContext.current;
-    openConfirmDialog(`[${p.name}] 프로젝트와 그 안의 모든 데이터(WBS·요구사항·VOC·산출물·회의·주간보고·공지·채팅)를 삭제합니다. 되돌릴 수 없습니다.${isCur ? "\n지금 열려 있는 프로젝트입니다 — 삭제한 뒤 기본 프로젝트로 이동합니다." : ""}\n계속하시겠습니까?`, () => this.removeNow(pid));
+    openConfirmDialog(`[${p.name}] 프로젝트와 그 안의 모든 데이터(WBS·요구사항·VOC·결함·회의·주간보고)를 삭제합니다. 되돌릴 수 없습니다.${isCur ? "\n지금 열려 있는 프로젝트입니다 — 삭제한 뒤 기본 프로젝트로 이동합니다." : ""}\n계속하시겠습니까?`, () => this.removeNow(pid));
   },
   // 확인을 마친 뒤 실제 삭제 (Admin > 프로젝트 목록 · 데이터 관리에서 함께 씀)
   async removeNow(pid) {
-    const p = ProjectContext.info(pid);
+    const p = ProjectContext.info(pid) || ProjectContext.localList().find(x => x.id === pid);
     if (!p || pid === ProjectContext.DEFAULT || !this.isAdmin()) return;
     const isCur = pid === ProjectContext.current;
     {
@@ -356,6 +478,7 @@ var ProjectManager = {
         if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
+      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid, p.name); } catch (e) {} }
       if (this.isServer()) {
         const res = await ServerBackend.request("/api/projects/delete", { id: pid });
         if (!res.ok) { this._switching = false; SyncManager._suspendAuto = false; return showToast("❌ 삭제 실패: " + (res.message || "")); }

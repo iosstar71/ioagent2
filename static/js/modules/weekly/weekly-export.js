@@ -80,11 +80,11 @@ var WeeklyExport = {
       decisions: (m.agendas || []).map(a => `${a.title}: ${a.decision || "합의"}`).join(" / ") || m.summary || ""
     }));
   },
-  // 주차별 누적 계획 진척률 (L1 과업 가중 평균, 대시보드 S-커브와 같은 계산). sys 를 주면 그 서브시스템만
-  _planCurve(sys) {
+  // 주차별 누적 계획 진척률 (L1 과업 가중 평균, 대시보드 S-커브와 같은 계산)
+  _planCurve() {
     const weeks = WeeklyReportManager.getAllWeeks();
-    const tasks = (wbsData || []).filter(d => d.level === 1 && (!sys || d.system === sys));
-    const shares = sys ? new Map(tasks.map(t => [t, 1 / tasks.length])) : WBSEngine.rootShares(tasks);   // 서브시스템 가중치 × L1 비율 (한 서브시스템이면 L1 고르게)
+    const tasks = (wbsData || []).filter(d => d.level === 1);
+    const shares = WBSEngine.rootShares(tasks);   // 서브시스템 가중치 × L1 비율
     const day = 86400000;
     return weeks.map(w => {
       const end = new Date(w.endDate);
@@ -242,9 +242,25 @@ var WeeklyExport = {
           r => `${r[0]} ${r[2]} — 담당 ${r[3] || "-"}, 목표 ${r[4] || "-"}, ${r[5]}`, "해당 Action Item 없음")
       ]
     };
-    // 6. 작성 현황
+    // 6. 패치 실적 및 계획
+    const patchWk = typeof SimplePatch !== "undefined"
+      ? SimplePatch.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope])
+      : { current: [], planned: [] };
+    const fmtTgt = x => typeof SimplePatch !== "undefined" ? SimplePatch.formatTargets(x) : (Array.isArray(x) ? x.join(", ") : (x || "-"));
     const s6 = {
-      title: "6. 작성 현황",
+      title: "6. 패치 실적 및 계획",
+      tables: [
+        T("금주 진행 패치 목록", ["패치일자", "서브시스템", "패치내용", "패치대상", "상태"], [12, 12, 42, 18, 10],
+          patchWk.current.map(p => [p.date || "-", p.system || "-", p.content || "-", fmtTgt(p.targets), p.status || "진행전"]),
+          r => `${r[0]} [${r[1]}] ${r[2]} (대상: ${r[3]}, 상태: ${r[4]})`, "금주 진행 패치 없음"),
+        T("이후 패치 계획 목록", ["패치일자", "서브시스템", "패치내용", "패치대상", "상태"], [12, 12, 42, 18, 10],
+          patchWk.planned.map(p => [p.date || "-", p.system || "-", p.content || "-", fmtTgt(p.targets), p.status || "진행전"]),
+          r => `${r[0]} [${r[1]}] ${r[2]} (대상: ${r[3]}, 상태: ${r[4]})`, "이후 패치 계획 없음")
+      ]
+    };
+    // 7. 작성 현황
+    const s7 = {
+      title: "7. 작성 현황",
       info: [
         ["문서 번호", this.docNo(rep)], ["작성자", rep.author || "-"],
         ["작성 완료", rep.updatedAt || "작성 완료 전"], ["자료 기준", basis]
@@ -254,7 +270,7 @@ var WeeklyExport = {
     return {
       projName, weekLabel: rep.weekLabel || "", scopeLabel, docNo: this.docNo(rep), basis, live: d.live,
       author: rep.author || "", reportDate: d.reportDate || "", updatedAt: rep.updatedAt || "",
-      sections: [s1, s2, s3, s4, s5, s6]
+      sections: [s1, s2, s3, s4, s5, s6, s7]
     };
   },
 
@@ -262,7 +278,7 @@ var WeeklyExport = {
   // 엑셀 (시트 = 목차)
   // ---------------------------------------------------------------------------
   toXlsxBlob(model) {
-    const sheetNames = ["1_개요_지표", "2_금주_실적", "3_차주_계획", "4_이슈_요구사항_VOC", "5_회의_ActionItem", "6_작성현황"];
+    const sheetNames = ["1_개요_지표", "2_금주_실적", "3_차주_계획", "4_이슈_요구사항_VOC", "5_회의_ActionItem", "6_패치_실적계획", "7_작성현황"];
     const sheets = model.sections.map((sec, si) => {
       const rows = [], merges = [];
       const width = Math.max(4, ...(sec.tables || []).map(t => t.headers.length));
@@ -452,42 +468,89 @@ var ReportTabs = {
     const r = typeof AuthManager !== "undefined" ? AuthManager.getCurrentRole() : "";
     return r === "SYS_ADMIN" || r === "PM";
   },
-  // 권한에 맞춰 [보고서 설정] 탭 보이기 (화면을 열 때마다)
   sync() {
     const b = document.querySelector('[data-rp-tab="settings"]');
     if (b) b.hidden = !this.canSettings();
     if (this.cur === "settings" && !this.canSettings()) this.show("weekly");
   },
+  _populateOutputWeeks(selectId, targetWeek) {
+    const sel = document.getElementById(selectId);
+    if (!sel || typeof WeeklyReportManager === "undefined") return targetWeek;
+    const weeks = WeeklyReportManager.getAllWeeks() || [];
+    sel.innerHTML = weeks.map(w => `<option value="${w.weekNum}">${escapeHtml(w.fullLabel)}</option>`).join("");
+    const wn = parseInt(targetWeek || WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek || (typeof ExecReport !== "undefined" ? ExecReport.week() : 1), 10);
+    if (wn && sel.querySelector(`option[value="${wn}"]`)) sel.value = String(wn);
+    return parseInt(sel.value, 10) || wn;
+  },
+  syncWeek(weekNum, opts = {}) {
+    const wn = parseInt(weekNum, 10);
+    if (!wn) return;
+    if (typeof WeeklyReportManager !== "undefined") {
+      WeeklyReportManager.listWeek = wn;
+      WeeklyReportManager.selectedWeek = wn;
+      if (!opts.fromWeekly) {
+        const wSel = document.getElementById("wrWeekSelect");
+        if (wSel && wSel.querySelector(`option[value="${wn}"]`)) wSel.value = String(wn);
+        if (typeof WeeklyReportManager.renderSavedList === "function") WeeklyReportManager.renderSavedList();
+      }
+    }
+    ["rpDeckWeek", "rpHtmlWeek", "rpMailWeek"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el.querySelector(`option[value="${wn}"]`)) el.value = String(wn);
+    });
+    if (this.cur === "deck") this.renderDeck(wn);
+    else if (this.cur === "html") this.renderHtml(wn);
+    else if (this.cur === "mail") this.renderMail(wn);
+  },
+  onOutputWeekChanged(selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel || !sel.value) return;
+    this.syncWeek(parseInt(sel.value, 10));
+  },
   show(name) {
-    if (["weekly", "deck", "settings"].indexOf(name) === -1) name = "weekly";
-    if (name === "settings" && !this.canSettings()) { showToast("⚠️ 보고서 설정은 PM 이상만 바꿀 수 있습니다.", "warning"); name = "weekly"; }
+    if (name === "settings") {
+      if (!this.canSettings()) { showToast("⚠️ 문서양식 설정은 PM 이상만 바꿀 수 있습니다.", "warning"); name = "weekly"; }
+      else {
+        if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
+        setTimeout(() => { if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("doc-format"); }, 0);
+        return;
+      }
+    }
+    if (["weekly", "deck", "html", "mail", "milestone"].indexOf(name) === -1) name = "weekly";
     if (this.cur === "weekly" && name !== "weekly" && !WeeklyReportManager.confirmLeave(() => this.show(name))) return;
     this.cur = name;
     document.querySelectorAll("#rpTabs [data-rp-tab]").forEach(b => b.classList.toggle("active", b.getAttribute("data-rp-tab") === name));
     document.querySelectorAll("#tab-weekly-report [data-rp-pane]").forEach(p => p.classList.toggle("active", p.getAttribute("data-rp-pane") === name));
-    if (name === "deck") this.renderDeck();
-    if (name === "settings") {
-      if (typeof SharedPanes !== "undefined") SharedPanes.place("report", "report");
-      if (typeof DeckSettings !== "undefined") DeckSettings.render();
-    }
+    try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, 0); }
+    if (typeof StickyTop !== "undefined" && StickyTop.apply) setTimeout(() => StickyTop.apply(), 0);
+    const wn = (typeof WeeklyReportManager !== "undefined" && (WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek)) || ExecReport.week();
+    if (name === "deck") this.renderDeck(wn);
+    else if (name === "html") this.renderHtml(wn);
+    else if (name === "mail") this.renderMail(wn);
+    else if (name === "milestone") { if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo(); }
   },
-  // 다른 화면에서 바로 열기 (프로젝트 설정의 [보고서 설정 →] 등)
   open(name) {
+    if (name === "settings") {
+      if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
+      setTimeout(() => { if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("doc-format"); }, 0);
+      return;
+    }
     if (typeof GShell !== "undefined") GShell.go("tab-weekly-report"); else switchTab("tab-weekly-report");
     setTimeout(() => this.show(name), 0);
   },
   deckWeek() {
     const sel = document.getElementById("rpDeckWeek");
-    return sel && sel.value ? parseInt(sel.value, 10) : (WeeklyReportManager.listWeek || ExecReport.week());
+    return (sel && sel.value ? parseInt(sel.value, 10) : 0) || WeeklyReportManager.listWeek || ExecReport.week();
   },
-  renderDeck() {
-    const sel = document.getElementById("rpDeckWeek");
-    if (!sel) return;
-    const keep = sel.value || String(WeeklyReportManager.listWeek || ExecReport.week() || "");
-    sel.innerHTML = WeeklyReportManager.getAllWeeks().map(w => `<option value="${w.weekNum}">${escapeHtml(w.fullLabel)}</option>`).join("");
-    if (keep && sel.querySelector(`option[value="${keep}"]`)) sel.value = keep;
+  htmlWeek() {
+    const sel = document.getElementById("rpHtmlWeek");
+    return (sel && sel.value ? parseInt(sel.value, 10) : 0) || WeeklyReportManager.listWeek || ExecReport.week();
+  },
+  renderDeck(forceWeek) {
+    if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
+    const wn = this._populateOutputWeeks("rpDeckWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
+    if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo();
     const info = document.getElementById("rpDeckInfo"), list = document.getElementById("rpDeckSlides");
-    const wn = this.deckWeek();
     let deck = null;
     try { deck = wn ? ExecDeck.build(wn) : null; } catch (e) { deck = null; }
     if (!deck) {
@@ -499,12 +562,22 @@ var ReportTabs = {
     const total = (f.done || []).length + (f.missing || []).length;
     if (info) info.innerHTML = `
       <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel || "")}</b> · 장표 ${deck.slides.length}장</div>
-      <div class="exec-report-line">구성: <b>${escapeHtml((ExecDeck.preset(deck.opt.preset) || { name: "직접 선택" }).name)}</b> · 디자인: <b>${escapeHtml(ExecDeck.design(deck.opt.design).name)}</b></div>
+      <div class="exec-report-line">테마: <b>${(typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
       <div class="exec-report-line">주간보고: 서브시스템 ${(f.done || []).length} / ${total} 작성 완료</div>
-      <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.docNo)}_PPT.pptx</code></div>`;
+      <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.docNo)}.pptx</code></div>`;
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
     if (typeof I18N !== "undefined" && I18N.translateTree) { if (info) I18N.translateTree(info); }
   },
-  downloadDeck() { return ExecDeck.downloadPptx(this.deckWeek()); }
+  renderHtml(forceWeek) {
+    const wn = this._populateOutputWeeks("rpHtmlWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
+    if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.renderPreview(wn);
+  },
+  downloadHtml() { if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.download(this.htmlWeek()); },
+  openHtmlNewTab() { if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.openNewTab(this.htmlWeek()); },
+  renderMail(forceWeek) {
+    const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
+    if (typeof MailReport !== "undefined") MailReport.refresh(wn);
+  },
+  downloadDeck() { if (typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) return DeckTemplate.fillAndDownload(this.deckWeek()); return ExecDeck.downloadPptx(this.deckWeek()); }
 };
 window.ReportTabs = ReportTabs;

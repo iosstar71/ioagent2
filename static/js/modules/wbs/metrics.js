@@ -23,12 +23,12 @@ var Metrics = {
 
   REQ_DONE: ["완료"],
   VOC_DONE: ["완료", "요구 반영"],
-  VOC_WAIT: ["대기", "보류", ""],
+  VOC_WAIT: ["진행전", "대기", "보류", ""],
   DELIV_DONE: ["보완완료"],
   DELIV_ING: ["작성중", "검토요청"],
 
   // ---- VOC 판정 · 단계 · 심각도 (화면 · 엑셀 · 상세 패널이 이 목록을 읽어 씀) ----
-  VOC_STATUS: ["대기", "진행", "완료", "보류", "요구 반영", "삭제"],
+  VOC_STATUS: ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"],
   VOC_JUDGE: ["미판정", "결함", "개선 요청", "설명 종결", "이슈"],
   VOC_STAGES: ["요건분석/설계", "구현/단위테스트", "통합테스트", "안정화"],
   VOC_SEVERITY: ["치명", "높음", "보통", "낮음"],
@@ -111,20 +111,38 @@ var Metrics = {
   },
   // 테스트 결함 = 단계 통합테스트 + 판정 결함 (안정화는 VOC 현황에만)
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
-  _byRef(v, refDate) { return !refDate || (!!v.reqDate && v.reqDate <= refDate); },
-  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함" && this._byRef(v, refDate); },
+  _byRef(v, refDate) { const d = v && (v.reqDate || v.regDate); return !refDate || (!!d && d <= refDate); },
+  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && (v.isDefect || v.category === "버그" || (v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함")) && this._byRef(v, refDate); },
   // 결함 현황을 보여 줄지: 기준일까지 통합테스트 단계로 접수된 VOC 가 있을 때만
-  hasTestStage(list, refDate) { return (list || []).some(v => v && v.status !== "삭제" && v.stage === this.TEST_STAGE && this._byRef(v, refDate)); },
+  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => v && v.status !== "삭제" && (v.isDefect || v.category === "버그" || v.stage === this.TEST_STAGE) && this._byRef(v, refDate)); },
   // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(closedDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
+  DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"],
+  defectJudgeOf(v) {
+    if (!v) return "미판정";
+    if (v.defectJudge && this.DEFECT_JUDGES.indexOf(v.defectJudge) !== -1) return v.defectJudge;
+    const j = String(v.defectJudge || v.vocType || "").replace(/\s+/g, "");
+    if (j === "결함(심각)") return "결함(심각)";
+    if (j === "결함(일반)") return "결함(일반)";
+    if (j === "개선요청") return "개선요청";
+    if (j === "설명종결" || j === "설명종렬") return "설명종결";
+    if (j === "이슈") return "이슈";
+    if (j === "미판정") return "미판정";
+    if (v.severity === "Critical" || v.severity === "치명" || v.severity === "상" || v.severity === "긴급") return "결함(심각)";
+    if (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "낮음" || v.severity === "중") return "결함(일반)";
+    return "미판정";
+  },
   defectStats(list, refDate) {
-    const d = (list || []).filter(v => this.isTestDefect(v, refDate));
-    const isDone = v => this.VOC_DONE.indexOf(v.status) !== -1;
+    const combined = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? (list || []).concat(defectData.filter(x => (list || []).indexOf(x) === -1)) : (list || []);
+    const d = combined.filter(v => this.isTestDefect(v, refDate));
+    const isDone = v => this.VOC_DONE.indexOf(v.status) !== -1 || v.defectStatus === "완료";
     const open = d.filter(v => !isDone(v));
-    const bySev = {}, openBySev = {};
-    this.VOC_SEVERITY.concat([""]).forEach(s => { bySev[s] = 0; openBySev[s] = 0; });
-    d.forEach(v => { const s = this.VOC_SEVERITY.indexOf(v.severity) !== -1 ? v.severity : ""; bySev[s]++; if (!isDone(v)) openBySev[s]++; });
-    const undecided = (list || []).filter(v => v && v.status !== "삭제" && v.stage === this.TEST_STAGE && this.judgeOf(v) === "미판정" && this._byRef(v, refDate)).length;
-    const dates = d.map(v => v.reqDate).filter(Boolean).sort();
+    const byJudge = {}, openByJudge = {};
+    this.DEFECT_JUDGES.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
+    d.forEach(v => { const j = this.defectJudgeOf(v); byJudge[j]++; if (!isDone(v)) openByJudge[j]++; });
+    const severeOpen = openByJudge["결함(심각)"] || 0;
+    const normalOpen = openByJudge["결함(일반)"] || 0;
+    const undecided = openByJudge["미판정"] || 0;
+    const dates = d.map(v => v.reqDate || v.regDate).filter(Boolean).sort();
     const series = [];
     let noDate = 0;
     d.forEach(v => { if (isDone(v) && !v.closedDate) noDate++; });
@@ -132,13 +150,13 @@ var Metrics = {
       const t = s => new Date(s + "T00:00:00"), f = x => x.toISOString().slice(0, 10);
       for (let x = t(dates[0]); f(x) <= refDate && series.length < 1000; x.setDate(x.getDate() + 1)) {
         const day = f(x);
-        const opened = d.filter(v => v.reqDate && v.reqDate <= day).length;
+        const opened = d.filter(v => (v.reqDate || v.regDate) && (v.reqDate || v.regDate) <= day).length;
         const closed = d.filter(v => isDone(v) && v.closedDate && v.closedDate <= day).length;
         series.push({ date: day, opened, closed, remain: opened - closed });
       }
     }
     return { list: d, total: d.length, open: open.length, closed: d.length - open.length, rate: this.pct(d.length - open.length, d.length),
-      bySev, openBySev, critOpen: openBySev["치명"] + openBySev["높음"], undecided, series, noDate };
+      byJudge, openByJudge, severeOpen, normalOpen, critOpen: severeOpen, undecided, series, noDate };
   },
   // 단계별 산출물 제출 (Phase 진척): 단계 순서는 order(표준 산출물 단계 순서)를 따르고 그 밖은 뒤에
   //  지연 = 계획 제출일이 기준일보다 앞인데 보완완료 · 실제 제출일이 없음

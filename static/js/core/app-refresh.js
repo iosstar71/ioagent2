@@ -80,6 +80,9 @@ function rebuildAll(forceImmediateSave = false) {
   if (migrated) forceImmediateSave = true;
   MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);
   if (typeof HomeScreenManager !== "undefined") HomeScreenManager.render();
+  if (typeof SimpleDefects !== "undefined" && document.getElementById("tab-defects")?.classList.contains("active")) SimpleDefects.render();
+  if (typeof SimplePatch !== "undefined" && document.getElementById("tab-patch")?.classList.contains("active")) SimplePatch.render();
+  if (typeof SimpleEnhancements !== "undefined" && document.getElementById("tab-meeting")?.classList.contains("active")) SimpleEnhancements.updateActionBadge();
   // 프로그램이 자료 형식을 바꾼 경우(사용자가 고친 것이 아님)는 묻지 않고 바로 기록
   if (migrated && typeof SyncManager !== "undefined" && SyncManager.isLocal()) setTimeout(() => SyncManager.save(null, { notify: false }), 0);
 }

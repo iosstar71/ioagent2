@@ -16,43 +16,47 @@ const DocxBuilder = {
       ? ExcelSync.getExportThemePalette()
       : { fontSize: 10, fontName: "맑은 고딕", primary: "1E3A8A", secondary: "2563EB", accent: "0284C7" };
 
-    const docxFont = pal.fontName;
-    const docxFontSize = pal.fontSize;
-    const colorPrimary = pal.primary;
-    const colorSecondary = pal.secondary;
-    const colorAccent = pal.accent;
-    // 회의록 DOCX 생성 시 미정의 변수(tableBorder/headerBg 등) 참조로 인한 ReferenceError 해결
-    const headerBg = pal.headerBg || pal.primary || "1E3A8A";
+    const docxFont = pal.fontName || "맑은 고딕";
+    const docxFontSize = pal.fontSize || 10;
+    const colorPrimary = pal.primary || "1E3A8A";
+    const colorSecondary = pal.secondary || colorPrimary;
+    const headerBg = pal.headerBg || colorPrimary;
     const headerTextColor = pal.headerTextColor || "FFFFFF";
     const subHeaderBg = pal.subHeaderBg || "EFF6FF";
     const tableBorder = pal.border || "CBD5E1";
 
     const szBase = docxFontSize * 2;
     const szH1 = (docxFontSize + 4) * 2;
-    const szH2 = (docxFontSize + 2) * 2;
-    const szTitle = (docxFontSize + 11) * 2;
+    const szH2 = (docxFontSize + 1) * 2;
+    const szTitle = (docxFontSize + 10) * 2;
 
-    // Header Title
+    const fullTitle = m.system ? `[${m.system}] ${m.title || ""}` : (m.title || "");
+    const timeRange = [m.startTime, m.endTime].filter(Boolean).join("~");
+    const scheduleStr = [m.date, timeRange].filter(Boolean).join(" ") || "-";
+    const thinBorders = `<w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>`;
+    const thickBottom = `<w:tcBorders><w:bottom w:val="single" w:sz="18" w:space="0" w:color="${headerBg}"/></w:tcBorders>`;
+
+    // 문서 제목 (엑셀 회의록 양식 기준: 회의록)
     bodyParts.push(`
       <w:p>
         <w:pPr>
           <w:jc w:val="center"/>
-          <w:spacing w:before="120" w:after="60"/>
+          <w:spacing w:before="80" w:after="60"/>
         </w:pPr>
         <w:r>
           <w:rPr>
             <w:rFonts w:ascii="${docxFont}" w:eastAsia="${docxFont}"/>
             <w:b/>
             <w:sz w:val="${szTitle}"/>
-            <w:color w:val="0F172A"/>
+            <w:color w:val="${colorPrimary}"/>
           </w:rPr>
-          <w:t>[회의록] ${esc(m.title)}</w:t>
+          <w:t>회의록</w:t>
         </w:r>
       </w:p>
       <w:p>
         <w:pPr>
           <w:jc w:val="center"/>
-          <w:spacing w:before="0" w:after="220"/>
+          <w:spacing w:before="0" w:after="180"/>
         </w:pPr>
         <w:r>
           <w:rPr>
@@ -61,167 +65,145 @@ const DocxBuilder = {
             <w:sz w:val="22"/>
             <w:color w:val="${colorSecondary}"/>
           </w:rPr>
-          <w:t>프로젝트: ${esc(projName)}  |  서브시스템: [${esc(m.system)}]  |  회의일자: ${esc(m.date)} (${esc(m.startTime)} ~ ${esc(m.endTime)})</w:t>
+          <w:t>${esc(projName)}  |  ${esc(fullTitle)}</w:t>
         </w:r>
       </w:p>
     `);
 
-    // 1. 회의 기본 정보
-    bodyParts.push(`
-      <w:p>
-        <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="200" w:after="100"/></w:pPr>
-        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>1. 회의 기본 정보</w:t></w:r>
-      </w:p>
-      <w:tbl>
-        <w:tblPr>
-          <w:tblW w:w="9400" w:type="dxa"/>
-          <w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/></w:tblBorders>
-        </w:tblPr>
-        <w:tblGrid>
-          <w:gridCol w:w="1800"/>
-          <w:gridCol w:w="2900"/>
-          <w:gridCol w:w="1800"/>
-          <w:gridCol w:w="2900"/>
-        </w:tblGrid>
-        <w:tr>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>회의 명칭</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(m.title)}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>관련 서브시스템</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(m.system)}</w:t></w:r></w:p></w:tc>
-        </w:tr>
-        <w:tr>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>회의 일시</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.date)} (${esc(m.startTime)} ~ ${esc(m.endTime)})</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>회의 장소</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.location || "-")}</w:t></w:r></w:p></w:tc>
-        </w:tr>
-        <w:tr>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>주관자 / 발표</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.host || "-")}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>진행 상태</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2900" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${m.status === "완료" ? "15803D" : "2563EB"}"/></w:rPr><w:t>${esc(m.status)}</w:t></w:r></w:p></w:tc>
-        </w:tr>
-      </w:tbl>
-      <w:p>
-        <w:pPr>
-          <w:shd w:val="clear" w:color="auto" w:fill="F8FAFC"/>
-          <w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="${colorSecondary}"/></w:pBdr>
-          <w:ind w:left="200" w:right="200"/>
-          <w:spacing w:before="120" w:after="100"/>
-        </w:pPr>
-        <w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>【회의 목적 및 총괄 요약】: </w:t></w:r>
-        <w:r><w:t>${esc(m.summary || m.title)}</w:t></w:r>
-      </w:p>
-    `);
-
-    // 2. 참석자 명단
+    // 1. 회의 기본 정보 (엑셀 회의록 순서: 제목 → 회의일정 → 회의장소 → 참석자 [+ 주관/상태/요약])
     const attList = m.attendees || [];
-    let attTrs = `
-      <w:tr>
-        <w:tc><w:tcPr><w:tcW w:w="800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>No</w:t></w:r></w:p></w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>성명</w:t></w:r></w:p></w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>소속 부서 / 팀</w:t></w:r></w:p></w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>역할 및 직책</w:t></w:r></w:p></w:tc>
-        <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>참석 여부</w:t></w:r></w:p></w:tc>
-      </w:tr>
-    `;
-    attList.forEach((a, i) => {
-      attTrs += `
-        <w:tr>
-          <w:tc><w:tcPr><w:tcW w:w="800" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${i + 1}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${esc(a.name)}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${esc(a.dept || "-")}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${esc(a.role || "참석")}</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${a.attendance === "불참" ? "DC2626" : "15803D"}"/></w:rPr><w:t>${esc(a.attendance || "참석")}</w:t></w:r></w:p></w:tc>
-        </w:tr>
-      `;
-    });
+    const attText = attList.length
+      ? attList.map(a => [a.dept, a.name, a.role].filter(Boolean).join(" ") + (a.attendance && a.attendance !== "참석" ? ` (${a.attendance})` : "")).join(", ")
+      : "-";
+
     bodyParts.push(`
-      <w:p>
-        <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="200" w:after="100"/></w:pPr>
-        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>2. 회의 참석자 명단</w:t></w:r>
-      </w:p>
       <w:tbl>
         <w:tblPr>
           <w:tblW w:w="9400" w:type="dxa"/>
-          <w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/></w:tblBorders>
+          <w:tblBorders>
+            <w:top w:val="single" w:sz="12" w:space="0" w:color="${headerBg}"/>
+            <w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+            <w:bottom w:val="single" w:sz="12" w:space="0" w:color="${headerBg}"/>
+            <w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+            <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+            <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+          </w:tblBorders>
         </w:tblPr>
         <w:tblGrid>
-          <w:gridCol w:w="800"/>
-          <w:gridCol w:w="2400"/>
+          <w:gridCol w:w="1700"/>
           <w:gridCol w:w="3000"/>
-          <w:gridCol w:w="1800"/>
-          <w:gridCol w:w="1400"/>
+          <w:gridCol w:w="1700"/>
+          <w:gridCol w:w="3000"/>
         </w:tblGrid>
-        ${attTrs}
+        <w:tr>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>제목</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="7700" w:type="dxa"/><w:gridSpan w:val="3"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(fullTitle)}</w:t></w:r></w:p></w:tc>
+        </w:tr>
+        <w:tr>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>회의일정</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(scheduleStr)}</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>회의장소</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.location || "-")}</w:t></w:r></w:p></w:tc>
+        </w:tr>
+        <w:tr>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>주관</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.host || "-")}</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>진행 상태</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(m.status || "-")}</w:t></w:r></w:p></w:tc>
+        </w:tr>
+        <w:tr>
+          <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>참석자</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="7700" w:type="dxa"/><w:gridSpan w:val="3"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(attText)}</w:t></w:r></w:p></w:tc>
+        </w:tr>
       </w:tbl>
     `);
 
-    // 3. 안건별 상세 논의 및 결정사항
-    const agdList = m.agendas || [];
-    bodyParts.push(`
-      <w:p>
-        <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="240" w:after="100"/></w:pPr>
-        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>3. 회의 안건별 상세 논의 및 결정 사항</w:t></w:r>
-      </w:p>
-    `);
-    agdList.forEach((a, i) => {
+    if (m.summary) {
       bodyParts.push(`
         <w:p>
-          <w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="140" w:after="60"/></w:pPr>
-          <w:r><w:rPr><w:b/><w:sz w:val="${szH2}"/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>■ 안건 #${i + 1}: ${esc(a.title)}</w:t></w:r>
+          <w:pPr>
+            <w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/>
+            <w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="${headerBg}"/></w:pBdr>
+            <w:ind w:left="200" w:right="200"/>
+            <w:spacing w:before="120" w:after="100"/>
+          </w:pPr>
+          <w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t xml:space="preserve">회의 요약: </w:t></w:r>
+          <w:r><w:t>${esc(m.summary)}</w:t></w:r>
         </w:p>
-        <w:tbl>
-          <w:tblPr>
-            <w:tblW w:w="9400" w:type="dxa"/>
-            <w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/></w:tblBorders>
-          </w:tblPr>
-          <w:tblGrid>
-            <w:gridCol w:w="2200"/>
-            <w:gridCol w:w="7200"/>
-          </w:tblGrid>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="2200" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${pal.subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>💬 논의 내용 및 발언 요지</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="7200" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(a.discussion || "(상세 논의 내용 기록)")}</w:t></w:r></w:p></w:tc>
-          </w:tr>
-          <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="2200" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="F0FDF4"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="166534"/></w:rPr><w:t>✅ 결정 사항 및 실행 합의</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="7200" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${esc(a.decision || "(결정 사항 기록)")}</w:t></w:r></w:p></w:tc>
-          </w:tr>
-        </w:tbl>
       `);
-    });
+    }
 
-    // 4. 회의 결과 도출 Action Item
-    const actList = m.actionItems || [];
+    // 2. 회의 내용 (엑셀 회의록 순서/명칭: 회의 내용 → 안건 N. 제목 / 논의 / ▶ 결정)
+    const agdList = (m.agendas || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    bodyParts.push(`
+      <w:p>
+        <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="220" w:after="100"/></w:pPr>
+        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>1. 회의 내용</w:t></w:r>
+      </w:p>
+    `);
+    if (agdList.length === 0) {
+      bodyParts.push(`<w:p><w:pPr><w:ind w:left="200"/><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:color w:val="64748B"/></w:rPr><w:t>(등록된 회의 안건 없음)</w:t></w:r></w:p>`);
+    } else {
+      agdList.forEach((a, i) => {
+        bodyParts.push(`
+          <w:p>
+            <w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="120" w:after="60"/></w:pPr>
+            <w:r><w:rPr><w:b/><w:sz w:val="${szH2}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>안건 ${i + 1}. ${esc(a.title || "-")}</w:t></w:r>
+          </w:p>
+          <w:tbl>
+            <w:tblPr>
+              <w:tblW w:w="9400" w:type="dxa"/>
+              <w:tblBorders>${thinBorders}</w:tblBorders>
+            </w:tblPr>
+            <w:tblGrid>
+              <w:gridCol w:w="1800"/>
+              <w:gridCol w:w="7600"/>
+            </w:tblGrid>
+            <w:tr>
+              <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>논의 내용</w:t></w:r></w:p></w:tc>
+              <w:tc><w:tcPr><w:tcW w:w="7600" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(a.discussion || "-")}</w:t></w:r></w:p></w:tc>
+            </w:tr>
+            <w:tr>
+              <w:tc><w:tcPr><w:tcW w:w="1800" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>▶ 결정 사항</w:t></w:r></w:p></w:tc>
+              <w:tc><w:tcPr><w:tcW w:w="7600" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${esc(a.decision || "-")}</w:t></w:r></w:p></w:tc>
+            </w:tr>
+          </w:tbl>
+        `);
+      });
+    }
+
+    // 3. Action item (엑셀 회의록 컬럼 순서/명칭: NO | 내용 | 담당자 | 완료예정일 | 비고 + 마지막 행 굵은 하단 선)
+    const actList = (m.actionItems || []).filter(a => a.status !== "삭제");
     bodyParts.push(`
       <w:p>
         <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="240" w:after="100"/></w:pPr>
-        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>4. 회의 결과 도출 Action Item</w:t></w:r>
+        <w:r><w:rPr><w:b/><w:sz w:val="${szH1}"/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>2. Action item</w:t></w:r>
       </w:p>
     `);
     if (actList.length === 0) {
-      bodyParts.push(`<w:p><w:pPr><w:ind w:left="200"/><w:spacing w:after="80"/></w:pPr><w:r><w:t style="color:#64748b;">(도출된 후속 Action Item 없음)</w:t></w:r></w:p>`);
+      bodyParts.push(`<w:p><w:pPr><w:ind w:left="200"/><w:spacing w:after="80"/></w:pPr><w:r><w:rPr><w:color w:val="64748B"/></w:rPr><w:t>(도출된 Action item 없음)</w:t></w:r></w:p>`);
     } else {
       let actTrs = `
         <w:tr>
-          <w:tc><w:tcPr><w:tcW w:w="1000" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>ID</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2600" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>Action Item 명칭</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="2600" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>세부 Task 내용</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1100" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>요청자</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1100" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>담당자</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="1000" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="FFFFFF"/></w:rPr><w:t>목표일</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>NO</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>내용</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>담당자</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>완료예정일</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="1300" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${headerBg}"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${headerTextColor}"/></w:rPr><w:t>비고</w:t></w:r></w:p></w:tc>
         </w:tr>
       `;
-      actList.forEach(act => {
+      actList.forEach((act, idx) => {
+        const isLast = idx === actList.length - 1;
+        const bdr = isLast ? thickBottom : "";
+        const contentStr = [act.title, act.content].filter(Boolean).join(" — ") || "-";
+        const noteStr = [act.status && act.status !== "대기" ? act.status : "", act.requester ? `요청: ${act.requester}` : ""].filter(Boolean).join(" / ") || "-";
         actTrs += `
           <w:tr>
-            <w:tc><w:tcPr><w:tcW w:w="1000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${esc(act.id)}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="2600" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:b/></w:rPr><w:t>${esc(act.title)}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="2600" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${esc(act.content || "-")}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1100" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:t>${esc(act.requester || "-")}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1100" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(act.assignee || "-")}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="40" w:after="40"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${act.status === "완료" ? "15803D" : "2563EB"}"/></w:rPr><w:t>${esc(act.targetDate || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="700" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${idx + 1}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(contentStr)}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(act.assignee || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(act.targetDate || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1300" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(noteStr)}</w:t></w:r></w:p></w:tc>
           </w:tr>
         `;
       });
@@ -229,15 +211,21 @@ const DocxBuilder = {
         <w:tbl>
           <w:tblPr>
             <w:tblW w:w="9400" w:type="dxa"/>
-            <w:tblBorders><w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/></w:tblBorders>
+            <w:tblBorders>
+              <w:top w:val="single" w:sz="12" w:space="0" w:color="${headerBg}"/>
+              <w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+              <w:bottom w:val="single" w:sz="18" w:space="0" w:color="${headerBg}"/>
+              <w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+              <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+              <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>
+            </w:tblBorders>
           </w:tblPr>
           <w:tblGrid>
-            <w:gridCol w:w="1000"/>
-            <w:gridCol w:w="2600"/>
-            <w:gridCol w:w="2600"/>
-            <w:gridCol w:w="1100"/>
-            <w:gridCol w:w="1100"/>
-            <w:gridCol w:w="1000"/>
+            <w:gridCol w:w="700"/>
+            <w:gridCol w:w="4500"/>
+            <w:gridCol w:w="1400"/>
+            <w:gridCol w:w="1500"/>
+            <w:gridCol w:w="1300"/>
           </w:tblGrid>
           ${actTrs}
         </w:tbl>

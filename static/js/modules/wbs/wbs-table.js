@@ -105,13 +105,25 @@ function renderWbsTable() {
         <div class="wbs-name-cell wbs-ind-${row.level}">
           <span class="lvl-badge lvl-${row.level}">L${row.level}</span>
           ${foldBadge}
-          ${view && view.heads.has(row) ? `<span class="wbs-head-cnt">${escapeHtml(I18N.tf("{st} {n}건", { st: view.label, n: view.heads.get(row) }))}</span>` : ""}
           ${WbsStatusView.predIcon(row, predWarn)}
           <input type="text" class="wbs-in-name" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "name", "$value", "persistChanges")}">
         </div>
       </td>
       <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}</td>
-      <td class="col-fold"><input type="number" min="0" step="0.1" value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="가중치 (서브시스템 100 기준, 상위 = 하위 합, 소수점 1자리)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}"></td>
+      <td class="col-w-fold u-tr wbs-num-cell">${typeof row._effDays === "number" ? row._effDays : 1}</td>
+      <td class="col-w-fold u-tr wbs-num-cell">${(() => {
+        const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
+        if (!isAuto) {
+          return `<input type="number" min="0" step="0.1" value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
+        }
+        if (isLeaf) {
+          const sc = WBSEngine.scoreOf(row);
+          return `<input type="number" min="0" step="0.25" value="${sc.toFixed(2)}" class="wbs-in-w wbs-in-score" title="최하위 Task 가중치 (기본 1.00 · 0.25 단위 · 제외 0.00)" data-change="WbsWeight.setScore" data-change-args="${UiEvents.args(idx, "$value")}">`;
+        }
+        const sumW = typeof row._sumWeight === "number" ? row._sumWeight : 0;
+        return `<span class="wbs-sum-w" title="하위 Task 가중치 합계">${sumW.toFixed(2)}</span>`;
+      })()}</td>
+      <td class="col-w-fold u-tr wbs-num-cell"><span class="wbs-adj-pct${row.level <= 2 ? " is-top" : ""}" title="서브시스템 · 단계 · 소요일수 · 가중치 통합 반영 비율 (전체 합 100.00%)">${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%</span></td>
       <td class="col-fold"><input type="text" class="wbs-in-req" value="${escapeHtml(row.reqId || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "reqId", "$value", "renderPhaseMatrix", "renderReqMasterTable", "persistChanges")}"></td>
 
       <td>
@@ -493,8 +505,11 @@ function deleteWbsRow(idx) {
   if (!row) return;
   wbsData.splice(idx, 1);
   // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
-  const gone = String(row.id);
-  wbsData.forEach(t => { if (t.pred) t.pred = WBSEngine.predIds(t).filter(p => p !== gone).join(", "); });
+  const gone = String(row.id), goneUid = row._uid || "";
+  wbsData.forEach(t => {
+    if (t.pred) t.pred = WBSEngine.predIds(t).filter(p => p !== gone).join(", ");
+    if (goneUid && Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => u !== goneUid);
+  });
   rebuildAll();
 }
 
@@ -605,28 +620,62 @@ function fillActualFromPlan() {
 //  작업자별 기억, 처음에는 화면 폭이 1600px 보다 좁으면 접힌 상태
 // -----------------------------------------------------------------------------
 var WbsFold = {
-  KEY: "IOSTAR_WBS_FOLD_",
+  KEY: "IOSTAR_WBS_EXPAND_V2_",
   _key() { const u = (AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
-  isFolded() {
+  // 기본값: 접힘(false). 클릭하면 펼침(true)
+  isExpanded() {
     let v = null;
     try { v = AppStore.getItem(this._key()); } catch (e) {}
-    return v === null ? window.innerWidth < 1600 : v === "1";
+    return v === "1";
   },
+  isFolded() { return !this.isExpanded(); },
   toggle() {
-    const next = !this.isFolded();
+    const next = !this.isExpanded();
     try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}
     this.apply();
   },
   apply() {
     const t = document.getElementById("wbsTable");
-    const on = this.isFolded();
-    if (t) t.classList.toggle("wbs-fold", on);
+    const expanded = this.isExpanded();
+    if (t) t.classList.toggle("wbs-fold", !expanded);
     const b = document.getElementById("btnWbsFold");
+    if (typeof WbsWeightFold !== "undefined") WbsWeightFold.apply();
     if (b) {
-      b.textContent = on ? "▶ 가중치·REQ·담당자·산출물 펼치기" : "◀ 가중치·REQ·담당자·산출물 접기";
-      b.title = on ? "접어 둔 가중치 · REQ ID · 담당자 · 산출물 칸을 다시 보여 줍니다 (표가 넓어지면 가로 스크롤)" : "가중치 · REQ ID · 담당자 · 산출물 칸을 접어 표 전체를 한 화면에 봅니다";
-      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = expanded ? "✓ REQ/담당자/산출물" : "REQ/담당자/산출물";
+      b.classList.toggle("active", expanded);
+      b.title = expanded ? "REQ ID · 담당자 · 산출물 칸을 다시 접습니다" : "REQ ID · 담당자 · 산출물 칸을 펼쳐 봅니다";
+      b.setAttribute("aria-pressed", expanded ? "true" : "false");
       I18N.translateTree(b.parentNode);
     }
   }
 };
+
+// [v1.6.13] 가중치 3열(소요일수 · 가중치 · 보정가중치%) 항목펼치기 (기본값: 접힘)
+var WbsWeightFold = {
+  KEY: "IOSTAR_WBS_WEXPAND_V2_",
+  _key() { const u = (typeof AuthManager !== "undefined" && AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
+  isExpanded() {
+    let v = null;
+    try { v = AppStore.getItem(this._key()); } catch (e) {}
+    return v === "1";
+  },
+  isFolded() { return !this.isExpanded(); },
+  toggle() {
+    const next = !this.isExpanded();
+    try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}
+    this.apply();
+  },
+  apply() {
+    const t = document.getElementById("wbsTable");
+    const expanded = this.isExpanded();
+    if (t) t.classList.toggle("wbs-w-fold", !expanded);
+    const b = document.getElementById("btnWbsWeightFold");
+    if (b) {
+      b.textContent = expanded ? "✓ 가중치" : "가중치";
+      b.classList.toggle("active", expanded);
+      b.title = expanded ? "소요일수 · 가중치 · 보정가중치(%) 3개 열을 다시 접습니다" : "소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다";
+      b.setAttribute("aria-pressed", expanded ? "true" : "false");
+    }
+  }
+};
+window.WbsWeightFold = WbsWeightFold;

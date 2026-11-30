@@ -80,6 +80,7 @@ function renderProjectTitles() {
   // 버전은 머리말에서 빼고 사용자 메뉴에 표시
   const uVer = document.getElementById("gUserVer");
   if (uVer) uVer.textContent = `${APP_VERSION.brand || "IOSTAR-PM"} ${APP_VERSION.editionName || APP_VERSION.variant || ""} v${APP_VERSION.version}`;
+  if (typeof document !== "undefined") document.title = `${APP_VERSION.product || "IOSTAR-PM SimpleL"} v${APP_VERSION.version}`;
   if (hProj) hProj.textContent = projName;
   if (bTitle) bTitle.textContent = `${SystemTitle.get() || sysTitle} (${projName})`;
 
@@ -114,6 +115,9 @@ function updateMaxDeliverableRounds(newMax) {
 function updateProjectTitles() {
   const inProj = document.getElementById("cfgProjectName");
   if (inProj && inProj.value.trim()) projectConfig.projectName = inProj.value.trim();
+  if (typeof ProjectManager !== "undefined" && typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) {
+    ProjectManager.syncLocalName(projectConfig.projectName);
+  }
   renderProjectTitles();
   persistChanges();
   showToast(`시스템 타이틀 및 프로젝트명([${projectConfig.projectName}])이 반영되었습니다.`);
@@ -127,6 +131,8 @@ var IdRules = {
     { k: "req", label: "REQ ID 접두사", def: "REQ", sub: true },
     { k: "cr", label: "추가 요구사항 ID 접두사", def: "CR", sub: true, hint: "VOC 에서 등록한 추가 요구사항" },
     { k: "voc", label: "VOC ID 접두사", def: "VOC", sub: true },
+    { k: "def", label: "결함관리 ID 접두사", def: "DEF", sub: true },
+    { k: "pat", label: "패치 목록 ID 접두사", def: "PAT", sub: false },
     { k: "act", label: "Action Item 접두사", def: "ACT", sub: true }
   ],
   _c() { if (!projectConfig.idPrefixConfig) projectConfig.idPrefixConfig = {}; return projectConfig.idPrefixConfig; },
@@ -193,6 +199,11 @@ var IdRules = {
     const reqMap = Object.assign(run("req", reqMasterData.filter(r => r.origin !== "추가"), r => r.system),
       run("cr", reqMasterData.filter(r => r.origin === "추가"), r => r.system));
     const vocMap = run("voc", vocData, v => v.system);
+    if (typeof defectData !== "undefined" && Array.isArray(defectData)) run("def", defectData, d => d.system);
+    if (typeof patchData !== "undefined" && Array.isArray(patchData)) {
+      run("pat", patchData, r => r.system);
+      if (typeof SimplePatch !== "undefined" && SimplePatch.render) SimplePatch.render();
+    }
     wbsData.forEach(t => { if (t.reqId && reqMap[t.reqId]) t.reqId = reqMap[t.reqId]; });
     vocData.forEach(v => { if (v.reqLink && reqMap[v.reqLink]) v.reqLink = reqMap[v.reqLink]; });
     reqMasterData.forEach(r => { if (r.srcVoc && vocMap[r.srcVoc]) r.srcVoc = vocMap[r.srcVoc]; });
@@ -215,7 +226,7 @@ function applyIdPrefixSettings(reNumberAll = false) {
   if (reNumberAll) IdRules.renumberAll();
   IdRules.render();
   rebuildAll();
-  showToast(reNumberAll ? "WBS · 요구사항 · 추가 요구사항 · VOC · Action Item 전체 ID에 접두사 및 서브시스템 코드 규칙이 일괄 적용되었습니다."
+  showToast(reNumberAll ? "WBS · 요구사항 · 추가 요구사항 · VOC · 결함관리 · 패치 목록 · Action Item 전체 ID에 접두사 및 서브시스템 코드 규칙이 일괄 적용되었습니다."
     : "ID 규칙이 변경되었습니다. (새로 만드는 것부터 적용)");
 }
 
@@ -224,11 +235,40 @@ function updateIdPrefixConfig() {
 }
 
 // 새 ID: "REQ" · "CR"(추가 요구사항) · "VOC" · "ACT"
+
+// [v1.6.6] 서브시스템 변경 시 채번규칙에 서브시스템 코드가 포함돼 있으면 새 서브시스템 규칙으로 자동 재채번
+IdRules.renumberOnSystemChange = function(entityType, row, newSys) {
+  if (!row || !newSys) return false;
+  const k = String(entityType || "").toLowerCase();
+  const cfgKey = (k === "req" && row.origin === "추가") ? "cr" : (k === "defect" ? "def" : (k === "patch" ? "pat" : k));
+  const c = this._c();
+  // 채번규칙에 서브시스템 코드가 포함되지 않은 경우 재채번하지 않음
+  const useSub = c[cfgKey + "UseSubCode"] !== undefined
+    ? !!c[cfgKey + "UseSubCode"]
+    : (cfgKey === "req" || cfgKey === "cr" || cfgKey === "voc" || cfgKey === "act");
+  if (!useSub) return false;
+  if (typeof buildNextEntityId !== "function") return false;
+  const nextId = buildNextEntityId(cfgKey, newSys);
+  if (nextId && nextId !== row.id) {
+    row.id = nextId;
+    return true;
+  }
+  return false;
+};
+
 function buildNextEntityId(entityType, sysName) {
   const k = String(entityType || "").toLowerCase();
   if (k === "act") {
     const all = typeof MeetingManager !== "undefined" ? MeetingManager.getAllActionItems() : [];
     return IdRules.next("act", WBSEngine.getSubsystemCode(sysName), all.map(a => a.id));
+  }
+  if (k === "def" || k === "defect") {
+    const all = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
+    return IdRules.next("def", WBSEngine.getSubsystemCode(sysName), all.map(d => d.id));
+  }
+  if (k === "pat" || k === "patch") {
+    const all = (typeof patchData !== "undefined" && Array.isArray(patchData)) ? patchData : [];
+    return IdRules.next("pat", WBSEngine.getSubsystemCode(sysName), all.map(r => r.id));
   }
   const list = k === "voc" ? vocData : reqMasterData;
   return IdRules.next(k === "cr" || k === "req" ? k : "voc", WBSEngine.getSubsystemCode(sysName), list.map(r => r.id));

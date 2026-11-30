@@ -5,18 +5,45 @@
 // =============================================================================
 var VocBoard = {
 
-  // 단계 × 판정 (행: 4단계 + 미지정(있을 때) + 합계)
+  // VOC 현황 (테스트 결함 현황과 동일한 KPI + 서브시스템별 현황 + 판정별 현황 레이아웃, 단계 제외)
   stageTable(list) {
-    const st = Metrics.vocStats(list);
-    const stages = Metrics.VOC_STAGES.concat(st.byStage[""] ? [""] : []);
-    const cell = (row, j) => row && row[j] ? `<b>${row[j]}</b>` : `<span class="u-c-muted">0</span>`;
-    const body = stages.map(s => {
-      const r = st.byStage[s];
-      return `<tr><td class="u-tl"><b>${escapeHtml(s || "미지정")}</b></td><td>${r ? `<b>${r.total}</b>` : "0"}</td>${Metrics.VOC_JUDGE.map(j => `<td>${cell(r, j)}</td>`).join("")}</tr>`;
-    }).join("");
-    const total = `<tr class="col-total"><td class="u-tl"><b>합계</b></td><td><b>${st.total}</b></td>${Metrics.VOC_JUDGE.map(j => `<td><b>${st.byJudge[j]}</b></td>`).join("")}</tr>`;
-    return `<table class="matrix-table voc-stage-table"><thead><tr><th>단계</th><th>접수</th>${Metrics.VOC_JUDGE.map(j => `<th>${j === "미판정" ? "판정 대기" : j}</th>`).join("")}</tr></thead>
-      <tbody>${body}${total}</tbody></table>`;
+    const valid = (list || []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
+    const st = Metrics.vocStats(valid);
+    const open = st.total - st.done;
+    const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
+    const bar = (done, tot) => {
+      const pct = tot ? Math.round((done / tot) * 100) : 0;
+      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--border-color,#e2e6ec);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
+    };
+    const sysNames = Array.from(new Set(valid.map(v => v.system || "공통")));
+    const sysRows = sysNames.length
+      ? sysNames.map(sys => {
+          const sub = valid.filter(v => (v.system || "공통") === sys);
+          const done = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) !== -1).length;
+          const op = sub.length - done;
+          return `<tr><td class="u-tl"><b>${escapeHtml(sys)}</b></td><td>${sub.length}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${done}</td><td>${bar(done, sub.length)}</td></tr>`;
+        }).join("")
+      : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">등록된 VOC가 없습니다.</td></tr>`;
+
+    return `<div class="df-kpis">
+        ${kpi("전체 VOC", st.total)}${kpi("미결", open, open ? "df-warn" : "")}${kpi("미판정", st.undecided, st.undecided ? "df-bad" : "")}
+        ${kpi("처리율", st.rate + "%")}${kpi("완료", st.done)}
+      </div>
+      <div class="df-body" style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;">
+        <table class="matrix-table">
+          <thead><tr><th>서브시스템</th><th>전체</th><th>미결</th><th>완료</th><th style="width:160px;">처리율</th></tr></thead>
+          <tbody>${sysRows}</tbody>
+        </table>
+        <table class="matrix-table df-sev">
+          <thead><tr><th>판정</th><th>전체</th><th>미결</th><th>처리율</th></tr></thead>
+          <tbody>${Metrics.VOC_JUDGE.map(j => {
+            const sub = valid.filter(v => Metrics.judgeOf(v) === j);
+            const tot = sub.length;
+            const op = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) === -1).length;
+            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${tot ? Math.round(((tot - op) / tot) * 100) + "%" : "-"}</td></tr>`;
+          }).join("")}</tbody>
+        </table>
+      </div>`;
   },
 
   // 결함 소진 차트: 누적 발생 · 누적 해결 선 + 잔여 막대 (색은 테마 --chart-*)
@@ -40,16 +67,37 @@ var VocBoard = {
 
   defectHtml(list, refDate) {
     const d = Metrics.defectStats(list, refDate);
-    const sev = Metrics.VOC_SEVERITY.concat([""]).filter(s => s || d.bySev[""]);
+    const allDef = d.list || [];
+    const stages = ["단위테스트", "통합테스트", "UAT(현업)", "시운전"];
+    const judges = Metrics.DEFECT_JUDGES;
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
+    const bar = (done, tot) => {
+      const pct = tot ? Math.round((done / tot) * 100) : 0;
+      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--border-color,#e2e6ec);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
+    };
+    const stageRows = stages.map(st => {
+      const sub = allDef.filter(x => (x.testStage || x.stage || "통합테스트") === st);
+      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || x.defectStatus === "완료").length;
+      const open = sub.length - done;
+      return `<tr><td class="u-tl"><b>${escapeHtml(st)}</b></td><td>${sub.length}</td><td>${open ? `<b class="u-c-danger">${open}</b>` : 0}</td><td>${done}</td><td>${bar(done, sub.length)}</td></tr>`;
+    }).join("");
+
     return `<div class="df-kpis">
-        ${kpi("결함", d.total)}${kpi("미결", d.open, d.open ? "df-warn" : "")}${kpi("치명 · 높음 미결", d.critOpen, d.critOpen ? "df-bad" : "")}
-        ${kpi("해결률", d.rate + "%")}${kpi("판정 대기", d.undecided, d.undecided ? "df-warn" : "")}
+        ${kpi("전체 결함", d.total)}${kpi("미결", d.open, d.open ? "df-warn" : "")}${kpi("결함(심각) 미결", d.severeOpen, d.severeOpen ? "df-bad" : "")}
+        ${kpi("해결률", d.rate + "%")}${kpi("미판정", d.undecided, d.undecided ? "df-warn" : "")}
       </div>
-      <div class="df-body">
-        <div class="df-chart">${this.burnSvg(d.series)}${d.noDate ? `<div class="u-fs-xs u-c-muted">${I18N.tf("해결일이 없는 완료 {n}건은 추이에서 뺐습니다.", { n: d.noDate })}</div>` : ""}</div>
-        <table class="matrix-table df-sev"><thead><tr><th>심각도</th><th>전체</th><th>미결</th></tr></thead>
-          <tbody>${sev.map(s => `<tr><td class="u-tl">${escapeHtml(s || "미지정")}</td><td>${d.bySev[s]}</td><td>${d.openBySev[s] ? `<b class="u-c-danger">${d.openBySev[s]}</b>` : 0}</td></tr>`).join("")}</tbody></table>
+      <div class="df-body" style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;">
+        <table class="matrix-table">
+          <thead><tr><th>테스트 구분</th><th>전체</th><th>미결</th><th>완료</th><th style="width:160px;">조치율</th></tr></thead>
+          <tbody>${stageRows}</tbody>
+        </table>
+        <table class="matrix-table df-sev">
+          <thead><tr><th>판정</th><th>전체</th><th>미결</th><th>조치율</th></tr></thead>
+          <tbody>${judges.map(j => {
+            const tot = (d.byJudge && d.byJudge[j]) || 0, op = (d.openByJudge && d.openByJudge[j]) || 0;
+            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${tot ? Math.round(((tot - op) / tot) * 100) + "%" : "-"}</td></tr>`;
+          }).join("")}</tbody>
+        </table>
       </div>`;
   }
 };

@@ -407,6 +407,7 @@ Object.assign(MeetingManager, {
       showToast("✅ 신규 회의 일정이 성공적으로 등록되었습니다.");
     }
 
+    if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
     this.closeMeetingModal();
     this._saveNow();
     this.render();
@@ -424,6 +425,7 @@ Object.assign(MeetingManager, {
         this._saveNow();
         this.render();
         showToast("🗑️ 회의 일정이 삭제되었습니다.");
+        if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
       }
     });
   },

@@ -261,6 +261,58 @@ Object.assign(WeeklyReportManager, {
       }
     }
     }
+
+    // [v1.4.2] 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
+    const rvdBody = document.getElementById("wrReqVocDefectBody");
+    if (rvdBody) {
+      const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [])
+        .filter(s => inScope(s));
+      const reqs = typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData) ? reqMasterData : [];
+      const vocs = typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : [];
+      const defs = typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [];
+      if (!sysList.length) {
+        rvdBody.innerHTML = `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">조회할 서브시스템이 없습니다.</td></tr>`;
+      } else {
+        rvdBody.innerHTML = sysList.map(sys => {
+          const rS = reqs.filter(x => x.system === sys);
+          const rDone = rS.filter(x => x.status === "완료").length;
+          const rProg = rS.filter(x => x.status === "진행").length;
+          const vS = vocs.filter(x => x.system === sys && x.status !== "삭제");
+          const vDone = vS.filter(x => x.status === "완료" || x.status === "반영완료").length;
+          const vOpen = vS.filter(x => x.status !== "완료" && x.status !== "반영완료");
+          const dS = defs.filter(x => x.system === sys && x.status !== "삭제");
+          const dDone = dS.filter(x => x.status === "완료" || x.status === "종결").length;
+          const dOpen = dS.filter(x => x.status !== "완료" && x.status !== "종결");
+          const openList = vOpen.slice(0, 2).map(x => `[VOC] ${x.title || x.id}`)
+            .concat(dOpen.slice(0, 2).map(x => `[결함] ${x.title || x.id}`));
+          return `<tr>
+            <td class="u-tc"><b>${escapeHtml(sys)}</b></td>
+            <td class="u-tc">${rDone} / ${rProg} / ${rS.length}건</td>
+            <td class="u-tc">${vDone} / <b class="${vOpen.length ? "u-c-danger" : ""}">${vOpen.length}</b> / ${vS.length}건</td>
+            <td class="u-tc">${dDone} / <b class="${dOpen.length ? "u-c-danger" : ""}">${dOpen.length}</b> / ${dS.length}건</td>
+            <td class="u-tl u-fs-xs">${openList.length ? escapeHtml(openList.join(" · ")) : '<span class="u-c-muted">미결 항목 없음</span>'}</td>
+          </tr>`;
+        }).join("");
+      }
+    }
+
+    const curPatchBody = document.getElementById("wrCurPatchBody");
+    const planPatchBody = document.getElementById("wrPlanPatchBody");
+    if ((curPatchBody || planPatchBody) && typeof SimplePatch !== "undefined") {
+      const scopeArr = (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope];
+      const pWk = SimplePatch.forWeek(rep.startDate, rep.endDate, scopeArr);
+      const mkRows = (arr, emptyMsg) => arr.length
+        ? arr.map(p => `<tr>
+            <td class="u-tc">${escapeHtml(p.date || "-")}</td>
+            <td class="u-tc"><b>${escapeHtml(p.system || "-")}</b></td>
+            <td class="u-tl">${escapeHtml(p.content || "-")}</td>
+            <td class="u-tc">${escapeHtml(SimplePatch.formatTargets(p.targets))}</td>
+            <td class="u-tc">${escapeHtml(p.status || "진행전")}</td>
+          </tr>`).join("")
+        : `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">${emptyMsg}</td></tr>`;
+      if (curPatchBody) curPatchBody.innerHTML = mkRows(pWk.current, "ℹ️ 금주 진행 패치가 없습니다.");
+      if (planPatchBody) planPatchBody.innerHTML = mkRows(pWk.planned, "ℹ️ 예정된 이후 패치 계획이 없습니다.");
+    }
   },
 
 

@@ -1,0 +1,715 @@
+@layer grid {
+/* =============================================================================
+   IOSTAR-PM SimpleL — 그리드 복붙 · 배지 · WBS 서브 UI 전용 스타일 (grid-editor.css)
+   - style.css에서 분리하여 6개 테마 CSS 변수 기반으로 통합 관리
+   ============================================================================= */
+/* [v1.6.0] WBS 항목접기 시안 1 (토글 칩형) */
+.wbs-fold-group { display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--border-color, #ddd6cc); }
+.wbs-fold-lbl { font-size: 12px; font-weight: 700; color: var(--text-sub, #4a3b30); white-space: nowrap; }
+.wbs-fold-chip { cursor: pointer; font-size: 12px; padding: 3px 10px; }
+
+/* [v1.6.2] 엑셀 그리드 표시 방식 — 앱 내장 6종 테마(Slate·Walnut·Navy·Classic·Obsidian·Pop) 기본 스타일 100% 존중 */
+#reqMasterTable, #vocTable, #defectTable, #patchTable {
+  border-collapse: collapse;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+/* th 배경·글자색은 각 테마(Classic 네이비, Obsidian 다크, Slate/Walnut/Navy/Pop)의 기본 규칙을 덮어쓰지 않고 그대로 유지 */
+#reqMasterTable th, #vocTable th, #defectTable th, #patchTable th {
+  border: 1px solid var(--border-color);
+  padding: 7px 8px;
+  font-size: var(--fs-sm, 12px);
+  font-weight: 700;
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+#reqMasterTable td, #vocTable td, #defectTable td, #patchTable td {
+  border: 1px solid var(--border-color);
+  padding: 0;
+  height: 34px;
+  vertical-align: middle;
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+#reqMasterTable tbody tr:hover td,
+#vocTable tbody tr:hover td,
+#defectTable tbody tr:hover td,
+#patchTable tbody tr:hover td {
+  background: var(--bg-main);
+}
+#reqMasterTable td input[type="text"],
+#reqMasterTable td input[type="date"],
+#reqMasterTable td select,
+#vocTable td input[type="text"],
+#vocTable td input[type="date"],
+#vocTable td select,
+#defectTable td input[type="text"],
+#defectTable td input[type="date"],
+#defectTable td select,
+#patchTable td input[type="text"],
+#patchTable td input[type="date"],
+#patchTable td select {
+  width: 100%;
+  height: 34px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 8px;
+  margin: 0;
+  outline: none;
+  box-shadow: none;
+  box-sizing: border-box;
+  font-size: var(--fs-sm, 12.5px);
+  line-height: 34px;
+}
+#reqMasterTable td input[type="text"],
+#reqMasterTable td input[type="date"],
+#reqMasterTable td select:not(.status-tag),
+#vocTable td input[type="text"],
+#vocTable td input[type="date"],
+#vocTable td select:not(.status-tag),
+#defectTable td input[type="text"],
+#defectTable td input[type="date"],
+#defectTable td select:not(.status-tag),
+#patchTable td input[type="text"],
+#patchTable td input[type="date"],
+#patchTable td select:not(.patch-st-done):not(.patch-st-hold):not(.patch-st-cancel) {
+  color: var(--text-main);
+}
+#reqMasterTable td input:focus,
+#reqMasterTable td select:focus,
+#vocTable td input:focus,
+#vocTable td select:focus,
+#defectTable td input:focus,
+#defectTable td select:focus,
+#patchTable td input:focus,
+#patchTable td select:focus {
+  outline: none;
+  box-shadow: none;
+}
+/* 드롭다운 옵션 가독성 보장 (Obsidian 포함) */
+#reqMasterTable td select option,
+#vocTable td select option,
+#defectTable td select option,
+#patchTable td select option {
+  background: var(--bg-card);
+  color: var(--text-main);
+}
+/* 선택 셀 단일 포커스 테두리 (이중 테두리 제거) */
+#reqMasterTable td:focus-within,
+#vocTable td:focus-within,
+#defectTable td:focus-within,
+#patchTable td:focus-within {
+  box-shadow: inset 0 0 0 2px var(--primary);
+  background: var(--tint-info);
+  position: relative;
+  z-index: 2;
+}
+/* 날짜 입력 래퍼 정렬 */
+#vocTable td .date-input-wrap,
+#defectTable td .date-input-wrap {
+  width: 100%;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  box-sizing: border-box;
+}
+#vocTable td .date-input-wrap input[type="date"],
+#defectTable td .date-input-wrap input[type="date"] {
+  flex: 1;
+  min-width: 0;
+}
+/* 머리글·본문 정렬 통일 */
+#reqMasterTable th.lt-c-status, #reqMasterTable td.lt-c-status,
+#vocTable th.lt-c-status, #vocTable td.lt-c-status,
+#defectTable th.lt-c-status, #defectTable td.lt-c-status,
+#reqMasterTable th.lt-c-del, #reqMasterTable td.lt-c-del,
+#vocTable th.lt-c-del, #vocTable td.lt-c-del,
+#defectTable th.lt-c-del, #defectTable td.lt-c-del,
+#reqMasterTable th.rec-act-th, #reqMasterTable td.rec-act-td,
+#vocTable th.rec-act-th, #vocTable td.rec-act-td,
+#defectTable th.rec-act-th, #defectTable td.rec-act-td,
+#reqMasterTable th.u-tc, #reqMasterTable td.u-tc,
+#patchTable th:nth-child(5), #patchTable td:nth-child(5),
+#patchTable th:nth-child(6), #patchTable td:nth-child(6),
+#patchTable th:nth-child(7), #patchTable td:nth-child(7),
+#patchTable th:nth-child(8), #patchTable td:nth-child(8) {
+  text-align: center;
+}
+#reqMasterTable th.u-tr, #reqMasterTable td.u-tr {
+  text-align: right;
+}
+#reqMasterTable td.lt-c-status select,
+#vocTable td.lt-c-status select,
+#defectTable td.lt-c-status select,
+#patchTable td:nth-child(6) select {
+  text-align: center;
+  text-align-last: center;
+  font-weight: 700;
+}
+#reqMasterTable td.rec-act-td, #vocTable td.rec-act-td, #defectTable td.rec-act-td,
+#reqMasterTable td.lt-c-del, #vocTable td.lt-c-del, #defectTable td.lt-c-del,
+#reqMasterTable td.lt-c-num, #patchTable td:nth-child(5), #patchTable td:nth-child(7), #patchTable td:last-child {
+  padding: 0 8px;
+}
+/* 요구사항 열 최소 폭 확보 (유형·구분·중요도 글자 잘림 방지) */
+#reqMasterTable .lt-c-id { width: 112px; min-width: 108px; }
+#reqMasterTable .lt-c-origin { width: 82px; min-width: 78px; max-width: 90px; }
+#reqMasterTable .lt-c-origin select { width: 100%; min-width: 0; }
+#reqMasterTable .lt-c-sys { width: 106px; min-width: 96px; }
+#reqMasterTable .lt-c-sys select { width: 100%; }
+#reqMasterTable .lt-c-title { min-width: 260px; }
+#reqMasterTable .lt-c-type { width: 116px; min-width: 110px; }
+#reqMasterTable .lt-c-pri { width: 78px; min-width: 74px; }
+#reqMasterTable .lt-c-accept { width: 92px; min-width: 88px; }
+#reqMasterTable .lt-c-status { width: 96px; min-width: 92px; }
+#reqMasterTable .lt-c-num { width: 84px; min-width: 78px; }
+
+/* 하단 새 항목 입력 · 엑셀 붙여넣기(Ctrl+V) 전용 줄 (전체 테마 연동) */
+#reqMasterTable tr.gp-new-row td.gp-new-cell,
+#vocTable tr.gp-new-row td.gp-new-cell,
+#defectTable tr.gp-new-row td.gp-new-cell,
+#patchTable tr.gp-new-row td.gp-new-cell {
+  background: var(--bg-main);
+  padding: 0;
+}
+#reqMasterTable tr.gp-new-row input.gp-new-input,
+#vocTable tr.gp-new-row input.gp-new-input,
+#defectTable tr.gp-new-row input.gp-new-input,
+#patchTable tr.gp-new-row input.gp-new-input {
+  width: 100%;
+  height: 36px;
+  line-height: 36px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-main);
+  padding: 0 12px;
+  outline: none;
+  box-shadow: none;
+}
+#reqMasterTable tr.gp-new-row input.gp-new-input::placeholder,
+#vocTable tr.gp-new-row input.gp-new-input::placeholder,
+#defectTable tr.gp-new-row input.gp-new-input::placeholder,
+#patchTable tr.gp-new-row input.gp-new-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* [v1.6.3] 그리드 마우스 드래그 영역 선택 (.gp-sel) */
+table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell; }
+#reqMasterTable td.gp-sel,
+#vocTable td.gp-sel,
+#defectTable td.gp-sel,
+#patchTable td.gp-sel {
+  background: var(--tint-info);
+  position: relative;
+}
+#reqMasterTable td.gp-sel-t, #vocTable td.gp-sel-t, #defectTable td.gp-sel-t, #patchTable td.gp-sel-t { border-top: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-b, #vocTable td.gp-sel-b, #defectTable td.gp-sel-b, #patchTable td.gp-sel-b { border-bottom: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-l, #vocTable td.gp-sel-l, #defectTable td.gp-sel-l, #patchTable td.gp-sel-l { border-left: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-r, #vocTable td.gp-sel-r, #defectTable td.gp-sel-r, #patchTable td.gp-sel-r { border-right: 2px solid var(--primary); }
+
+/* [v1.6.3] 중복 ID 실시간 붉은색 경고 표시 */
+#reqMasterTable tr.gp-dup-row td.gp-dup-id,
+#vocTable tr.gp-dup-row td.gp-dup-id,
+#defectTable tr.gp-dup-row td.gp-dup-id,
+#patchTable tr.gp-dup-row td.gp-dup-id {
+  background: rgba(220, 38, 38, 0.14);
+  box-shadow: inset 3px 0 0 var(--danger, #dc2626);
+}
+#reqMasterTable tr.gp-dup-row td.gp-dup-id input,
+#vocTable tr.gp-dup-row td.gp-dup-id input,
+#defectTable tr.gp-dup-row td.gp-dup-id input,
+#patchTable tr.gp-dup-row td.gp-dup-id input {
+  color: var(--danger, #dc2626);
+  font-weight: 800;
+}
+.gp-dup-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  margin-right: 8px;
+  border-radius: 999px;
+  font-size: var(--fs-xs, 11.5px);
+  font-weight: 700;
+  background: rgba(220, 38, 38, 0.14);
+  color: var(--danger, #dc2626);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  white-space: nowrap;
+}
+
+/* [v1.6.4] 중복 ID 처리 방식 선택 모달 (6종 테마 100% 연동) */
+.gp-dup-backdrop {
+  position: fixed; inset: 0; z-index: 9999;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.gp-dup-dialog {
+  width: 100%; max-width: 500px;
+  background: var(--bg-card); color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+}
+.gp-dup-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border-color);
+  font-weight: 800; font-size: var(--fs-md, 14px);
+  color: var(--text-main);
+}
+.gp-dup-x {
+  background: transparent; border: none; color: var(--text-muted);
+  font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px;
+}
+.gp-dup-x:hover { color: var(--text-main); }
+.gp-dup-body { padding: 16px 18px 18px; }
+.gp-dup-lead { margin: 0 0 10px; font-size: var(--fs-sm, 13px); color: var(--text-sub); }
+.gp-dup-list {
+  padding: 8px 12px; margin-bottom: 14px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.10);
+  border: 1px solid rgba(220, 38, 38, 0.28);
+  color: var(--danger, #dc2626);
+  font-size: var(--fs-xs, 12px); font-weight: 700;
+  word-break: break-all;
+}
+.gp-dup-opts { display: flex; flex-direction: column; gap: 8px; }
+.gp-dup-opt {
+  text-align: left; width: 100%;
+  padding: 11px 14px; border-radius: 9px; cursor: pointer;
+  background: var(--bg-main); color: var(--text-main);
+  border: 1px solid var(--border-color);
+  transition: border-color 0.15s, background 0.15s;
+}
+.gp-dup-opt:hover { border-color: var(--primary); background: var(--tint-info); }
+.gp-dup-opt.is-primary { border: 2px solid var(--primary); background: var(--tint-info); }
+.gp-dup-opt.is-cancel { background: transparent; }
+.gp-dup-opt-title { font-size: var(--fs-sm, 13px); font-weight: 800; color: var(--text-main); margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+.gp-dup-opt-desc { font-size: var(--fs-xs, 12px); color: var(--text-sub); line-height: 1.45; }
+.gp-dup-rec {
+  font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  background: var(--primary); color: #ffffff;
+}
+.gp-dup-foot { margin: 12px 0 0; font-size: var(--fs-xs, 11.5px); color: var(--text-muted); }
+
+/* [v1.6.4] ID 칸 영문 상태 태그 (NEW/EDIT는 채우기 없는 연한 아웃라인, DUP만 붉은 채우기) */
+#reqMasterTable td.gp-has-tag,
+#vocTable td.gp-has-tag,
+#defectTable td.gp-has-tag,
+#patchTable td.gp-has-tag {
+  position: relative;
+}
+#reqMasterTable td.gp-has-tag input[type="text"],
+#vocTable td.gp-has-tag input[type="text"],
+#defectTable td.gp-has-tag input[type="text"],
+#patchTable td.gp-has-tag input[type="text"] {
+  padding-right: 38px;
+}
+.gp-id-tag {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.80);
+  transform-origin: right center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  padding: 1px 4px;
+  border-radius: 3px;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+/* NEW / EDIT: 채우기 없이 연한 테두리 · 은은한 글자 (다수 행에도 시각적 피로 최소화) */
+.gp-id-tag.is-new {
+  background: transparent;
+  color: var(--success, #2E6F5E);
+  border: 1px solid var(--success, #2E6F5E);
+  opacity: 0.72;
+}
+.gp-id-tag.is-edit {
+  background: transparent;
+  color: var(--primary, #335C81);
+  border: 1px solid var(--primary, #335C81);
+  opacity: 0.72;
+}
+/* DUP: 정리가 필요한 경고이므로 붉은 채우기 유지 */
+.gp-id-tag.is-dup {
+  background: rgba(220, 38, 38, 0.16);
+  color: var(--danger, #dc2626);
+  border: 1px solid rgba(220, 38, 38, 0.45);
+}
+/* 수정된 행의 실제 변경 칸 은은한 음영 */
+#reqMasterTable td.gp-cell-changed,
+#vocTable td.gp-cell-changed,
+#defectTable td.gp-cell-changed,
+#patchTable td.gp-cell-changed {
+  background: var(--tint-info);
+}
+/* 상단 NEW / EDIT 모아보기 배지 */
+.gp-dirty-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  margin-right: 8px;
+  border-radius: 999px;
+  font-size: var(--fs-xs, 11.5px);
+  font-weight: 700;
+  background: transparent;
+  color: var(--text-sub);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.gp-dirty-badge:hover,
+.gp-dirty-badge.is-active {
+  background: var(--tint-info);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+tr.gp-filter-hidden {
+  display: none !important;
+}
+/* ID 칸 최소 폭 여유 확보 (NEW/EDIT/DUP 태그 표시 시에도 ID 가독성 유지) */
+#reqMasterTable .lt-c-id, #vocTable .lt-c-id, #defectTable .lt-c-id { width: 152px; min-width: 146px; }
+#patchTable th:first-child, #patchTable td:first-child { width: 126px; min-width: 120px; }
+
+/* [v1.6.5] 드롭다운 허용 목록 불일치 오류 셀 강조 */
+#reqMasterTable td.gp-cell-invalid,
+#vocTable td.gp-cell-invalid,
+#defectTable td.gp-cell-invalid,
+#patchTable td.gp-cell-invalid {
+  background: rgba(220, 38, 38, 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--danger, #dc2626);
+}
+#reqMasterTable td.gp-cell-invalid select,
+#vocTable td.gp-cell-invalid select,
+#defectTable td.gp-cell-invalid select,
+#patchTable td.gp-cell-invalid select {
+  color: var(--danger, #dc2626);
+  font-weight: 700;
+}
+
+/* [v1.6.5] 드래그 선택 영역 우클릭 복사 메뉴 */
+.gp-ctx-menu {
+  position: fixed;
+  z-index: 10000;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 4px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+.gp-ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-size: var(--fs-sm, 12.5px);
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.gp-ctx-item:hover {
+  background: var(--tint-info);
+  color: var(--primary);
+}
+.gp-ctx-item kbd {
+  font-size: 11px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--bg-main);
+  border: 1px solid var(--border-color);
+  color: var(--text-muted);
+}
+
+/* [v1.6.9] 여러 줄(
+) 텍스트 셀 표시 및 상세 패널 바로가기 배지 (6개 테마 자동 대응) */
+#reqMasterTable td.gp-has-multiline,
+#vocTable td.gp-has-multiline,
+#defectTable td.gp-has-multiline,
+#patchTable td.gp-has-multiline {
+  position: relative;
+}
+#reqMasterTable td.gp-has-multiline input,
+#vocTable td.gp-has-multiline input,
+#defectTable td.gp-has-multiline input,
+#patchTable td.gp-has-multiline input {
+  padding-right: 26px;
+}
+
+
+/* [v1.6.9 Phase 2] WBS 전용 엑셀 복붙 서브 UI — 6개 테마 CSS 변수 100% 연동 */
+body.wbs-sheet-open {
+  overflow: hidden;
+}
+.wbs-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.wbs-sheet-overlay[hidden] {
+  display: none !important;
+}
+.wbs-sheet-dialog {
+  width: min(1680px, 98vw);
+  height: min(92vh, 960px);
+  background: var(--bg-card);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.wbs-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--bg-main);
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.wse-scope-sel {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: var(--fs-sm, 12.5px);
+  font-weight: 700;
+}
+.wbs-sheet-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-color);
+  flex-wrap: wrap;
+}
+.wbs-sheet-hint {
+  font-size: var(--fs-xs, 11.5px);
+  color: var(--text-muted);
+}
+.wse-err-chip {
+  color: var(--danger, #dc2626);
+  border-color: rgba(220, 38, 38, 0.45);
+}
+.wbs-sheet-body {
+  flex: 1;
+  overflow: auto;
+  background: var(--bg-card);
+}
+#wbsSheetTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm, 12.5px);
+}
+#wbsSheetTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  background: var(--bg-main);
+  color: var(--text-main);
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 7px 6px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#wbsSheetTable tbody td {
+  padding: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-main);
+  height: 32px;
+  vertical-align: middle;
+}
+#wbsSheetTable tbody tr.wse-lv-1 td {
+  background: var(--tint-info);
+  font-weight: 700;
+}
+#wbsSheetTable tbody tr.wse-lv-2 td {
+  background: var(--bg-main);
+  font-weight: 700;
+}
+#wbsSheetTable tbody tr.wse-lv-3.wse-parent td {
+  font-weight: 600;
+}
+#wbsSheetTable td input,
+#wbsSheetTable td select {
+  width: 100%;
+  height: 31px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0 6px;
+  font-size: inherit;
+  font-weight: inherit;
+  outline: none;
+  box-sizing: border-box;
+}
+#wbsSheetTable td:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+#wbsSheetTable td.gp-has-tag {
+  position: relative;
+}
+#wbsSheetTable td.gp-has-tag input {
+  padding-right: 38px;
+}
+#wbsSheetTable td.gp-cell-changed {
+  background: var(--tint-info);
+}
+#wbsSheetTable td.gp-cell-invalid {
+  background: rgba(220, 38, 38, 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--danger, #dc2626);
+}
+#wbsSheetTable td.gp-cell-invalid input,
+#wbsSheetTable td.gp-cell-invalid select {
+  color: var(--danger, #dc2626);
+  font-weight: 700;
+}
+.wse-auto-lbl {
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-muted);
+  user-select: none;
+}
+.wse-act-td {
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.wse-act-btn {
+  border: 1px solid var(--border-color);
+  background: var(--bg-main);
+  color: var(--text-sub);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-size: 11px;
+  cursor: pointer;
+  margin: 0 1px;
+}
+.wse-act-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.wse-act-btn.is-del:hover {
+  border-color: var(--danger, #dc2626);
+  color: var(--danger, #dc2626);
+}
+
+/* 통합 컴팩트 여러 줄(...) 배지 (중복 제거 단일 규칙) */
+#reqMasterTable td.gp-has-multiline input[readonly],
+#vocTable td.gp-has-multiline input[readonly],
+#defectTable td.gp-has-multiline input[readonly],
+#patchTable td.gp-has-multiline input[readonly] {
+  cursor: pointer;
+  opacity: 1;
+}
+.gp-ml-badge {
+  position: absolute;
+  right: 3px;
+  top: 50%;
+  transform: translateY(-50%) scale(0.88);
+  transform-origin: right center;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+  background: var(--bg-main);
+  color: var(--text-sub);
+  border: 1px solid var(--border-color);
+  cursor: pointer;
+  white-space: nowrap;
+  z-index: 2;
+}
+.gp-ml-badge:hover {
+  background: var(--tint-info);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+}
+
+@layer state {
+  /* 선택 칩 단일 테두리 강조 (이중선 제거) */
+  .neo-chip.active {
+    outline: none;
+    outline-offset: 0;
+    border-color: var(--primary, #1e3a8a);
+    box-shadow: inset 0 0 0 1px var(--primary, #1e3a8a);
+  }
+  .neo-chip.wbs-fold-chip.active {
+    outline: none;
+    outline-offset: 0;
+    background: var(--tint-info);
+    color: var(--primary);
+    border-color: var(--primary);
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+  /* Phase 1 · Phase 3 변경 셀 & 값 오류 셀 최우선 강조 */
+  #reqMasterTable td.gp-cell-changed,
+  #vocTable td.gp-cell-changed,
+  #defectTable td.gp-cell-changed,
+  #patchTable td.gp-cell-changed,
+  #subsystemsMetaTable td.gp-cell-changed,
+  #projectUsersTable td.gp-cell-changed,
+  #milestoneTable td.gp-cell-changed,
+  #aiTrackerTable td.gp-cell-changed,
+  #wbsSheetTable td.gp-cell-changed {
+    background: var(--tint-info);
+  }
+  #reqMasterTable td.gp-cell-invalid,
+  #vocTable td.gp-cell-invalid,
+  #defectTable td.gp-cell-invalid,
+  #patchTable td.gp-cell-invalid,
+  #subsystemsMetaTable td.gp-cell-invalid,
+  #projectUsersTable td.gp-cell-invalid,
+  #milestoneTable td.gp-cell-invalid,
+  #aiTrackerTable td.gp-cell-invalid,
+  #wbsSheetTable td.gp-cell-invalid {
+    background: rgba(220, 38, 38, 0.14);
+    box-shadow: inset 0 0 0 1.5px var(--danger, #dc2626);
+  }
+  #reqMasterTable td.gp-cell-invalid select,
+  #vocTable td.gp-cell-invalid select,
+  #defectTable td.gp-cell-invalid select,
+  #patchTable td.gp-cell-invalid select,
+  #wbsSheetTable td.gp-cell-invalid input,
+  #wbsSheetTable td.gp-cell-invalid select {
+    color: var(--danger, #dc2626);
+    font-weight: 700;
+  }
+}

@@ -16,6 +16,7 @@ function activateTab(tabId) {
   });
   const pane = document.getElementById(tabId);
   if (pane) pane.classList.add("active");
+  if (typeof GShell !== "undefined" && GShell.sync && GShell.current !== tabId) GShell.sync(tabId);
 
   ScreenRender.onShow(tabId);
   if (typeof LayoutManager !== "undefined") LayoutManager.adjustSidebar();
@@ -38,18 +39,20 @@ var ScreenRender = {
         DashboardChart.renderSCurve("scurveCanvas", wbsData, projectConfig.reportDate, projectConfig.weekStartDay, f ? f.value : "ALL");
       }, 60);
     },
+    "tab-progress-v2": () => { if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderProgress(); },
+    "tab-ops-v2": () => { if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); },
     "tab-matrix": () => renderPhaseMatrix(),
     "tab-gantt": () => renderGantt(),
     "tab-wbs": () => renderWbsTable(),
     "tab-req": () => renderReqMasterTable(),
     "tab-voc": () => renderVocTable(),
-    "tab-deliverables": () => renderDeliverablesTable(),
+    "tab-defects": () => { if (typeof SimpleDefects !== "undefined") SimpleDefects.render(); },
+  "tab-patch": () => { if (typeof SimplePatch !== "undefined") SimplePatch.render(); },
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
       if (typeof ReportTabs !== "undefined") { ReportTabs.sync(); if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
     },
     "tab-meeting": () => MeetingManager.init(),
-    "tab-notices": () => NoticeCommManager.renderAll(),
     "tab-merge": () => {
       if (typeof BackupHistoryManager !== "undefined" && BackupHistoryManager.syncAutoDownloadBox) BackupHistoryManager.syncAutoDownloadBox();
       if (typeof BackupPane !== "undefined") BackupPane.syncTab();
@@ -60,6 +63,7 @@ var ScreenRender = {
       onDomainFilterChanged("mergeSourceDomainSelect", "mergeSourceSubsysSelect");
       onDomainFilterChanged("mergeTargetDomainSelect", "mergeTargetSubsysSelect");
       if (typeof BackupHistoryManager !== "undefined") BackupHistoryManager.renderBackupHistoryTable();
+      if (typeof StorageManager !== "undefined" && StorageManager.updateUsageInfo) StorageManager.updateUsageInfo();
     },
     "tab-master": () => {
       renderProjectTitles();
@@ -72,6 +76,7 @@ var ScreenRender = {
       renderStandardDeliverablesMetaTable();
       renderHolidays();
       renderProjectUsersTable();
+      if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
     },
     "tab-config": () => {
@@ -79,14 +84,15 @@ var ScreenRender = {
       DbConnector.renderConfigForm();
       HomeScreenManager.syncConfigUi();
       NoticeCommManager.renderSettingsChannelTable();
-      SubTabs.restore("config", "screen");
+      SubTabs.restore("config", "project");
+      if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof ProjectData !== "undefined") ProjectData.renderConfigTarget();
       document.querySelectorAll(".lbl-current-project-name").forEach(el => { el.textContent = (ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current; });
     }
   },
   // 표가 큰 화면은 자료가 바뀌었을 때만 열 때 다시 그림 (스크롤 위치 유지). 나머지는 열 때마다 그림
-  ONLY_WHEN_STALE: ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"],
-  _stale: new Set(["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"]),
+  ONLY_WHEN_STALE: ["tab-wbs", "tab-req", "tab-voc"],
+  _stale: new Set(["tab-wbs", "tab-req", "tab-voc"]),
   current() { return (document.querySelector(".tab-pane.active") || {}).id; },
   render(tabId) {
     const f = this.MAP[tabId]; if (!f) return;

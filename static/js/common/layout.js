@@ -35,6 +35,8 @@ var LayoutManager = {
   setLayout(layoutType, notify = false) {
     const valid = this.LAYOUT_LABELS[layoutType] ? layoutType : "top-nav";
     document.body.setAttribute("data-layout", valid);
+    document.body.classList.add("g-edition");
+    if (typeof GShell !== "undefined" && GShell.renderNav) GShell.renderNav();
     if (projectConfig) projectConfig.layoutType = valid;
     try { AppStore.setItem("WBS_LAYOUT_TYPE", valid); } catch (e) {}
 

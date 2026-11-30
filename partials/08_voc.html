@@ -1,11 +1,11 @@
 
     <!-- =================================================================== -->
-    <!-- 6. 추가 VOC / 이슈관리 (tab-voc) - [요건 6] 서브시스템 필터 & 선택   -->
+    <!-- 6. 추가 VOC / 이슈관리 (tab-voc) - [요구사항 6] 서브시스템 필터 & 선택   -->
     <!-- =================================================================== -->
     <div id="tab-voc" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10">
-          <span class="sub-title">📣 VOC · 결함</span><span class="neo-ph-desc">진행 중에 들어온 요청 · 문제 · 테스트 결함을 접수하고, 판정해서 해결까지 챙깁니다.</span>
+          <span class="sub-title">📣 VOC</span><span class="neo-ph-desc">진행 중에 들어온 현업 요청 · 개선 · 이슈를 접수하고, 판정해서 해결까지 챙깁니다. (테스트 결함은 전용 탭에서 관리)</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center">
@@ -27,10 +27,6 @@
           <select id="vocSubsystemFilter" data-change="renderVocTable">
             <option value="ALL">전체 서브시스템 보기</option>
           </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">📶 단계:</label>
-          <select id="vocStageFilter" data-change="renderVocTable" title="접수일이 들어가는 Phase 로 자동 지정된 단계"><option value="ALL">전체 단계</option></select>
         </div>
         <div class="filter-item">
           <label class="u-bold">🏷️ 판정:</label>

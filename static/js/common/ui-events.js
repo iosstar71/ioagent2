@@ -220,7 +220,7 @@ var UiH = {
     else if (e.key === "Escape") AuthManager.cancelUnlock();
   },
   goNotice(sub) {
-    switchTab("tab-notices");
+    if (document.getElementById("tab-notices")) switchTab("tab-notices");
     if (typeof NoticeCommManager !== "undefined") NoticeCommManager.switchSubTab(sub);
   },
   domainFilter(domainId, subsysId, renderFn) {

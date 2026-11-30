@@ -29,15 +29,6 @@ window.AX_INITIAL_DATA = {
    "dept": "시스템 총괄관리자",
    "pwdHash": "",
    "lang": "ko"
-  },
-  {
-   "empNo": "admin2",
-   "name": "관리자2",
-   "role": "SYS_ADMIN",
-   "subsystem": "ALL",
-   "dept": "시스템 총괄관리자",
-   "pwdHash": "",
-   "lang": "ko"
   }
  ],
  "wbsData": [],

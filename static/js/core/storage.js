@@ -9,16 +9,18 @@ var StorageManager = {
   },
 
   updateUsageInfo() {
-    const el = document.getElementById("storageUsageText");
+    const els = document.querySelectorAll("#storageUsageText, .storage-usage-text");
+    const el = els[0];
     if (!el) return;
     const kb = (LocalBackend.usageBytes() / 1024).toFixed(2);
-    el.innerText = `현재 로컬 저장 데이터 크기: ${kb} KB (브라우저 허용 최대 ~5MB)`;
+    const storeDesc = (typeof AppStore !== "undefined" && !AppStore._fallback) ? "IndexedDB 전용 저장소 사용 중" : "브라우저 localStorage 허용 최대 ~5MB";
+    el.innerText = `현재 로컬 저장 데이터 크기: ${kb} KB (${storeDesc})`;
   },
 
 
   _resetFilters() {
     ["matrixSubsystemFilter", "matrixDomainFilter", "wbsSubsystemFilter", "ganttSubsystemFilter", "delivSubsystemFilter",
-     "deliverablesSubsystemFilter", "reqSubsysFilter", "reqSubsystemFilter", "vocSubsysFilter", "vocSubsystemFilter"].forEach(id => {
+     "deliverablesSubsystemFilter", "reqSubsysFilter", "reqSubsystemFilter", "vocSubsysFilter", "vocSubsystemFilter", "defectDomainFilter", "defectSubsystemFilter"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = "ALL";
     });
@@ -57,7 +59,7 @@ var StorageManager = {
           weekStartDay: 1,
           reportDate: `${curYear}-01-01`,
           progressBasis: "CALENDAR",
-          idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true },
+          idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true, defPrefix: "DEF", defUseSubCode: true },
           holidays: []
         };
         subsystemsMeta = [];
@@ -66,14 +68,15 @@ var StorageManager = {
         deliverablesData = [];
         reqMasterData = [];
         vocData = [];
+        defectData = [];
+  patchData = [];
         noticesData = [];
         communicationsData = [];
         meetingsData = [];
         weeklyReportsData = [];
         NoticeCommManager.activeChannel = "전체";
         DataRegistry.set("projectUsers", [
-          { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" },
-    { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
+          { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
         ]);
         try {
           AppStore.removeItem(AuthManager.STORAGE_POLICY_KEY);
@@ -140,6 +143,7 @@ function normalizeAndDeduplicateSubsystems() {
   };
   if (Array.isArray(wbsData)) wbsData.forEach(d => { d.system = normSys(d.system); });
   if (Array.isArray(deliverablesData)) deliverablesData.forEach(d => { d.system = normSys(d.system); });
+  if (Array.isArray(patchData)) patchData.forEach(d => { d.system = normSys(d.system); });
   if (Array.isArray(reqMasterData)) reqMasterData.forEach(r => { r.system = normSys(r.system); });
   if (Array.isArray(vocData)) vocData.forEach(v => { v.system = normSys(v.system); });
 }
@@ -158,6 +162,24 @@ function populateConfigInputsFromState() {
   const inReport = document.getElementById("reportDateInput");
   const inMaxR = document.getElementById("cfgMaxDeliverableRounds");
 
+  const _isIso = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim());
+  if (!_isIso(projectConfig.projectStartDate) || !_isIso(projectConfig.projectEndDate)) {
+    let mn = "", mx = "";
+    (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []).forEach(t => {
+      if (!t) return;
+      if (_isIso(t.pStart) && (!mn || t.pStart < mn)) mn = t.pStart;
+      if (_isIso(t.pEnd) && (!mx || t.pEnd > mx)) mx = t.pEnd;
+    });
+    const y = new Date().getFullYear();
+    if (!_isIso(projectConfig.projectStartDate)) projectConfig.projectStartDate = mn || `${y}-01-01`;
+    if (!_isIso(projectConfig.projectEndDate)) projectConfig.projectEndDate = mx || `${y}-12-31`;
+  }
+  if (!_isIso(projectConfig.reportDate)) {
+    const today = new Date().toISOString().slice(0, 10);
+    projectConfig.reportDate = (today >= projectConfig.projectStartDate && today <= projectConfig.projectEndDate) ? today : projectConfig.projectStartDate;
+  }
+  const gRep = document.getElementById("globalReportDate");
+  if (gRep && !gRep.value && projectConfig.reportDate) gRep.value = projectConfig.reportDate;
   if (inProj && projectConfig.projectName) inProj.value = projectConfig.projectName;
   if (inStart && projectConfig.projectStartDate) inStart.value = projectConfig.projectStartDate;
   if (inEnd && projectConfig.projectEndDate) inEnd.value = projectConfig.projectEndDate;
@@ -197,6 +219,8 @@ var MasterSyncEngine = {
 
       // 4. 머리말 · 공통 표시
       renderReportDateLabels();
+      if (typeof ProjectManager !== "undefined" && typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) ProjectManager.syncLocalName(projectConfig.projectName);
+      if (typeof AuthManager !== "undefined" && typeof AuthManager.syncCurrentUserFromStore === "function") AuthManager.syncCurrentUserFromStore();
       if (typeof renderProjectTitles === "function") renderProjectTitles();
       if (typeof NoticeCommManager !== "undefined") NoticeCommManager.updateHeaderBadge();
       if (typeof RealtimeChatManager !== "undefined" && typeof RealtimeChatManager.renderChannels === "function") RealtimeChatManager.renderChannels();
@@ -217,7 +241,7 @@ var MasterSyncEngine = {
 
       // 11. Toast notification
       if (notify && typeof showToast === "function") {
-        showToast("⚡ [실시간 적용 완료] 변경된 프로젝트 설정 및 시스템 설정이 모든 탭(WBS, 간트, 대시보드, 매트릭스, REQ, VOC, 산출물, 파일 Merge, 소통광장)에 즉시 반영되었습니다.", "success");
+        showToast("⚡ [실시간 적용 완료] 변경된 프로젝트 설정이 모든 탭(대시보드, WBS, 간트, 요구사항, VOC, 결함관리, 회의, 보고, 파일 Merge)에 즉시 반영되었습니다.", "success");
       }
     } finally {
       this._isSyncing = false;
@@ -265,6 +289,7 @@ var MasterSyncEngine = {
       "reqSubsystemFilter",
       "vocSubsysFilter",
       "vocSubsystemFilter",
+      "defectSubsystemFilter",
       "chatChannelSelect",
       "newNoticeChannel",
       "editNoticeChannel",

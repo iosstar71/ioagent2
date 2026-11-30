@@ -28,7 +28,7 @@
       <!-- [A-2] Section 1 (Top): 서브시스템별 요구사항(REQ) · 산출물 · 추가 VOC 종합 진척 현황표 -->
       <div class="card" id="integratedProgressCard">
         <div class="card-title">
-          <span>📋 [1] 서브시스템별 진척율 (WBS · 요구사항 · VOC · 산출물)</span>
+          <span>📋 서브시스템별 진척율 (WBS · 요구사항 · VOC · 테스트 결함)</span>
         </div>
         <div class="table-container">
           <table class="matrix-table" id="integratedProgressTable">
@@ -57,7 +57,7 @@
       <!-- [A-1] Section 2 (Middle): SDLC 타입 서브시스템 단계별 매트릭스 (매핑된 SDLC 타입만 표출) -->
       <div class="card u-mt-14" id="phaseMatrixCard">
         <div class="card-title">
-          <span>🏛️ [2] SDLC 단계별 종합 공정 매트릭스</span><span class="pm-hint">칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 — 칸을 누르면 그 단계 Task 를 WBS 에서 엽니다</span>
+          <span>🏛️ SDLC 단계별 종합 공정 매트릭스</span><span class="pm-hint">칸 아래: 지연 Task 수 · Baseline 대비 밀린 일수 — 칸을 누르면 그 단계 Task 를 WBS 에서 엽니다</span>
         </div>
         <div id="phaseMatrixContainer">
           <table class="matrix-table" id="phaseMatrixTable">
@@ -86,7 +86,7 @@
       <!-- [3] 개선과제 타입 서브시스템 요건별 진척 매트릭스 -->
       <div class="card u-mt-14" id="enhancementMatrixCard">
         <div class="card-title">
-          <span>🔄 [3] 개선과제형(REQ) 서브시스템 요건 단위 진척 및 달성 현황</span>
+          <span>🔄 개선과제형(REQ) 서브시스템 요구사항 단위 진척 및 달성 현황</span>
         </div>
         <div class="table-container">
           <table id="enhancementMatrixTable">
@@ -95,12 +95,12 @@
                 <th class="pm-w100">도메인</th>
                 <th class="pm-w110">서브시스템</th>
                 <th class="pm-w110">요구사항 ID</th>
-                <th>개선 요건 명칭 및 Task</th>
+                <th>개선 요구사항 명칭 및 Task</th>
                 <th class="pm-w90">연계 Task 수</th>
-                <th class="pm-w90">계획 진척률</th>
-                <th class="pm-w90">실적 진척률</th>
+                <th class="pm-w90">계획 진척(%)</th>
+                <th class="pm-w90">실적 진척(%)</th>
                 <th class="pm-w90">달성률</th>
-                <th class="pm-w100">요건 상태</th>
+                <th class="pm-w100">요구사항 상태</th>
               </tr>
             </thead>
             <tbody id="enhancementMatrixBody"></tbody>
@@ -108,19 +108,19 @@
         </div>
       </div>
 
-      <!-- [4] 단계별 VOC · 테스트 결함 (결함 현황은 기준일까지 통합테스트 접수가 있을 때만) -->
+      <!-- VOC 현황 · 테스트 결함 (결함 현황은 기준일까지 통합테스트 접수가 있을 때만) -->
       <div class="card u-mt-14" id="phaseVocCard">
-        <div class="card-title"><span>💬 [4] 단계별 VOC · 테스트 결함</span></div>
+        <div class="card-title"><span>💬 VOC 현황</span></div>
         <div id="phaseVocStageBox"></div>
         <div id="phaseDefectBox" hidden>
-          <div class="pm-sub-title">🐞 테스트 결함 현황 (통합테스트 · 판정 결함)</div>
+          <div class="pm-sub-title">🐞 테스트 결함 현황</div>
           <div id="phaseDefectBody"></div>
         </div>
       </div>
 
       <!-- [5] 단계별 산출물 제출 (단계 × 차수, 계획 제출일 지남) -->
-      <div class="card u-mt-14" id="phaseDelivCard">
-        <div class="card-title"><span>📑 [5] 단계별 산출물 제출</span><span class="pm-hint">지남 = 계획 제출일이 기준일보다 앞인데 보완완료 · 제출일이 없음</span></div>
+      <div class="card u-mt-14" id="phaseDelivCard" style="display:none !important;">
+        <div class="card-title"><span>📑 단계별 산출물 제출</span><span class="pm-hint">지남 = 계획 제출일이 기준일보다 앞인데 보완완료 · 제출일이 없음</span></div>
         <div class="table-container"><table class="matrix-table" id="phaseDelivTable"></table></div>
       </div>
     </div>

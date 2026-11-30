@@ -58,7 +58,7 @@ const ExcelSync = {
     users: [
       { key: "empNo", label: "멤버 ID(ID)", width: 16 },
       { key: "name", label: "성명", width: 16 },
-      { key: "role", label: "권한등급(SYS_ADMIN/PM/LEAD/MEMBER)", width: 30 },
+      { key: "role", label: "권한 등급(SYS_ADMIN/PM/LEAD/MEMBER)", width: 30 },
       { key: "subsystem", label: "담당서브시스템", width: 18 },
       { key: "dept", label: "소속부서/담당역할", width: 38 },
       { key: "lang", label: "언어(ko/en)", width: 12 }
@@ -70,15 +70,17 @@ const ExcelSync = {
       { key: "type", label: "프로젝트유형(SDLC/REQ)", width: 22 },
       { key: "sdlcCode", label: "SDLC타입코드", width: 16 },
       { key: "weight", label: "가중치(%)", width: 12 },
+      { key: "importance", label: "중요도", width: 12 },
       { key: "pm", label: "담당자", width: 14 },
       { key: "desc", label: "Task개요", width: 42 }
     ],
     wbs: [
-      { key: "id", label: "WBS ID", width: 12 },
+      { key: "id", label: "ID", width: 12 },
       { key: "level", label: "레벨", width: 8 },
       { key: "system", label: "서브시스템", width: 16 },
-      { key: "name", label: "작업명", width: 34 },
+      { key: "name", label: "Task", width: 34 },
       { key: "weight", label: "가중치(%)", width: 12 },
+      { key: "importance", label: "중요도", width: 12 },
       { key: "reqId", label: "요구사항 ID", width: 16 },
       { key: "pStart", label: "계획시작일", width: 16 },
       { key: "pEnd", label: "계획종료일", width: 16 },
@@ -89,8 +91,8 @@ const ExcelSync = {
       { key: "owner", label: "담당자", width: 14 },
       { key: "output", label: "산출물 / 조치계획", width: 24 },
       { key: "pred", label: "선행 Task", width: 16 },
-      { key: "bStart", label: "기준선 시작일", width: 16 },
-      { key: "bEnd", label: "기준선 종료일", width: 16 }
+      { key: "bStart", label: "Baseline 시작일", width: 16 },
+      { key: "bEnd", label: "Baseline 종료일", width: 16 }
     ],
     deliverables: [
       { key: "round", label: "제출 차수", width: 12 },
@@ -99,46 +101,54 @@ const ExcelSync = {
       { key: "name", label: "산출물명", width: 32 },
       { key: "pDate", label: "계획제출일", width: 16 },
       { key: "aDate", label: "실제제출일", width: 16 },
-      { key: "status", label: "진행상태", width: 14 },
+      { key: "status", label: "진행 상태", width: 14 },
       { key: "manager", label: "담당자", width: 14 },
       { key: "remarks", label: "검토의견 및 조치내역", width: 36 }
     ],
     req: [
-      { key: "id", label: "요구사항 ID", width: 16 },
+      { key: "id", label: "ID", width: 16 },
+      { key: "origin", label: "구분(초기/추가)", width: 14 },
       { key: "system", label: "서브시스템", width: 16 },
       { key: "name", label: "요구사항 명칭", width: 36 },
       { key: "type", label: "유형", width: 14 },
-      { key: "priority", label: "중요도", width: 12 },
+      { key: "priority", label: "우선순위", width: 12 },
       { key: "accept", label: "수용여부", width: 12 },
-      { key: "status", label: "진행상태", width: 14 },
-      { key: "origin", label: "구분(초기/추가)", width: 12 },
-      { key: "srcVoc", label: "출처 VOC", width: 14 },
-      { key: "addedDate", label: "추가 등록일", width: 14 }
+      { key: "status", label: "진행 상태", width: 14 }
     ],
     voc: [
-      { key: "id", label: "VOC ID", width: 14 },
-      { key: "stage", label: "단계", width: 16 },
-      { key: "vocType", label: "판정", width: 12 },
-      { key: "severity", label: "심각도", width: 10 },
+      { key: "id", label: "ID", width: 14 },
       { key: "system", label: "서브시스템", width: 16 },
       { key: "priority", label: "우선순위", width: 12 },
       { key: "title", label: "요청제목", width: 36 },
       { key: "requester", label: "요청자", width: 14 },
-      { key: "reqDate", label: "접수일자", width: 16 },
-      { key: "targetDate", label: "목표완료일", width: 16 },
-      { key: "status", label: "처리상태", width: 14 },
+      { key: "reqDate", label: "접수일", width: 16 },
+      { key: "targetDate", label: "완료목표일", width: 16 },
+      { key: "vocType", label: "판정", width: 12 },
+      { key: "status", label: "진행 상태", width: 14 },
       { key: "action", label: "처리결과 및 조치계획", width: 36 },
-      { key: "closedDate", label: "종료일", width: 14 },
-      { key: "reqLink", label: "연결 요구사항", width: 14 }
+      { key: "closedDate", label: "완료일", width: 14 }
+    ],
+    defects: [
+      { key: "id", label: "ID", width: 14 },
+      { key: "system", label: "서브시스템", width: 16 },
+      { key: "testStage", label: "테스트 구분", width: 16 },
+      { key: "title", label: "결함 제목", width: 36 },
+      { key: "requester", label: "요청자", width: 14 },
+      { key: "regDate", label: "접수일자", width: 14 },
+      { key: "dueDate", label: "완료목표일", width: 14 },
+      { key: "defectJudge", label: "판정", width: 14 },
+      { key: "defectStatus", label: "진행 상태", width: 12 },
+      { key: "reproSteps", label: "원인 및 조치 내용", width: 38 },
+      { key: "closedDate", label: "완료일", width: 14 }
     ]
   },
 
   SECTION_META: [
     { key: "wbs", sheetName: "1_WBS공정표", title: "1. WBS 공정표 데이터 (WBS Master)" },
     { key: "subsystems", sheetName: "2_서브시스템기준정보", title: "2. 서브시스템 기준정보 (Subsystems Meta)" },
-    { key: "deliverables", sheetName: "3_산출물관리", title: "3. 산출물 관리 데이터 (Deliverables 1~4차)" },
-    { key: "req", sheetName: "4_요구사항REQ", title: "4. 요구사항 관리 데이터 (Requirements REQ)" },
-    { key: "voc", sheetName: "5_VOC이슈관리", title: "5. 추가 VOC 및 이슈 관리 데이터 (VOC List)" }
+    { key: "req", sheetName: "3_요구사항REQ", title: "3. 요구사항 관리 데이터 (Requirements REQ)" },
+    { key: "voc", sheetName: "4_VOC이슈관리", title: "4. 추가 VOC 및 이슈 관리 데이터 (VOC List)" },
+    { key: "defects", sheetName: "5_테스트결함관리", title: "5. 테스트 결함 관리 데이터 (Test Defects)" }
   ],
 
   // 헤더 별칭 매핑 (화면 테이블 복사본이나 변형된 헤더도 자동 인식)
@@ -146,7 +156,7 @@ const ExcelSync = {
     users: {
       empNo: ["멤버 ID(id)", "멤버 ID", "멤버 ID (멤버 선택 id)", "작업자 ID(id)", "작업자 ID", "작업자 ID (작업자 선택 id)", "id", "empno"],
       name: ["성명", "이름", "작업자명", "사용자명", "name"],
-      role: ["권한등급(sys_admin/pm/lead/member)", "권한등급(sys_admin/pm/member)", "권한등급", "권한", "시스템 권한 등급", "role"],
+      role: ["권한 등급(sys_admin/pm/lead/member)", "권한 등급(sys_admin/pm/member)", "권한 등급", "권한", "시스템 권한 등급", "role"],
       subsystem: ["담당서브시스템", "담당 서브시스템", "서브시스템", "subsystem"],
       dept: ["소속부서/담당역할", "소속 부서 / 담당 역할", "부서", "역할", "dept"],
       lang: ["언어(ko/en)", "언어", "language", "lang"]
@@ -224,12 +234,26 @@ const ExcelSync = {
       targetDate: ["목표완료일", "목표일자", "완료목표일", "targetdate"],
       status: ["처리상태", "처리 상태", "상태", "status"],
       action: ["처리결과 및 조치계획", "조치계획", "처리결과", "비고", "action"]
+    },
+    defects: {
+      id: ["결함 id", "결함id", "defect id", "id"],
+      system: ["서브시스템", "파트", "시스템", "system"],
+      testStage: ["테스트 구분", "테스트구분", "테스트단계", "단계", "teststage", "stage"],
+      title: ["결함 제목", "결함제목", "결함명", "결함 내용", "제목", "title"],
+      requester: ["요청자", "제기자", "보고자", "requester"],
+      regDate: ["접수일자", "접수일", "등록일", "발생일", "regdate", "reqdate"],
+      owner: ["담당자", "조치담당자", "관리자", "owner", "assignee"],
+      dueDate: ["목표완료일", "목표일", "완료목표일", "duedate", "targetdate"],
+      defectJudge: ["판정", "결함판정", "심각도", "중요도", "defectjudge", "judge", "severity"],
+      defectStatus: ["처리상태", "처리 상태", "상태", "조치상태", "결함상태", "defectstatus", "status"],
+      reproSteps: ["원인 및 조치 내용", "원인/재현절차", "재현 절차", "조치내용", "비고", "reprosteps", "desc"],
+      closedDate: ["조치완료일", "완료일", "종료일", "closeddate"]
     }
   },
 
   // 무시할 UI 전용 계산 컬럼 (화면 표 복사 시 자동 스킵)
   IGNORED_HEADERS: new Set([
-    "삭제", "하위·동위 추가 / 순서 / 삭제", "연계 Task 수", "실적 진척률", "평균 실적(%)", "기준선 시작일", "기준선 종료일"
+    "삭제", "하위·동위 추가 / 순서 / 삭제", "연계 Task 수", "실적 진척률", "평균 실적(%)", "Baseline 시작일", "Baseline 종료일"
   ]),
 
 
@@ -273,9 +297,8 @@ const ExcelSync = {
         colKey === "bEnd") &&
       val
     ) {
-      const cleanDate = this.normalizeDate(val);
-      const day = typeof WBSEngine !== "undefined" ? WBSEngine.getDayOfWeekText(cleanDate) : "";
-      val = day ? `${cleanDate} (${day})` : cleanDate;
+      // 엑셀에서 진짜 날짜(Date) 셀로 인식되도록 요일 제거 후 YYYY-MM-DD 순수 날짜 반환
+      val = this.normalizeDate(val);
     }
     return this.sanitizeFormulaInjection(val);
   },
@@ -285,6 +308,7 @@ const ExcelSync = {
     if (tabKey === "deliverables") return deliverablesData;
     if (tabKey === "req") return reqMasterData;
     if (tabKey === "voc") return vocData;
+    if (tabKey === "defects") return (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
     if (tabKey === "subsystems") return subsystemsMeta;
     return [];
   },

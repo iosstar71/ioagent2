@@ -154,8 +154,19 @@ const GanttRenderer = {
     const maxLvl = parseInt(val("ganttMaxLevelFilter", "5"), 10) || 5;
     const scaleMode = val("ganttScaleFilter", "WEEK");
 
-    const startDate = this._date(projectConfig.projectStartDate || "2026-10-01");
-    const endDate = this._date(projectConfig.projectEndDate || "2026-12-31");
+    const isIso = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim());
+    let minIso = isIso(projectConfig.projectStartDate) ? projectConfig.projectStartDate.trim() : "";
+    let maxIso = isIso(projectConfig.projectEndDate) ? projectConfig.projectEndDate.trim() : "";
+    (wbsData || []).forEach(t => {
+      if (!t) return;
+      if (isIso(t.pStart) && (!minIso || t.pStart < minIso)) minIso = t.pStart;
+      if (isIso(t.pEnd) && (!maxIso || t.pEnd > maxIso)) maxIso = t.pEnd;
+      if (isIso(t.aStart) && (!minIso || t.aStart < minIso)) minIso = t.aStart;
+      if (isIso(t.aEnd) && (!maxIso || t.aEnd > maxIso)) maxIso = t.aEnd;
+    });
+    const yr = new Date().getFullYear();
+    const startDate = this._date(minIso || `${yr}-01-01`);
+    const endDate = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
     const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays);
 
     header.style.width = `${tl.totalWidth}px`;
