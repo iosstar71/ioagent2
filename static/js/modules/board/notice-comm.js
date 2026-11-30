@@ -728,7 +728,7 @@ var NoticeCommManager = {
     }
 
     const curUser = (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser()) || { name: "관리자", empNo: "admin" };
-    const today = (projectConfig && projectConfig.reportDate) || new Date().toISOString().slice(0, 10);
+    const today = (projectConfig && projectConfig.reportDate) || DayUtil.today();
 
     const newNotice = {
       id: "NOT-" + Date.now().toString().slice(-4),
@@ -786,7 +786,7 @@ var NoticeCommManager = {
     const titleInput = document.getElementById("commPostTitleInput");
     const titleVal = (titleInput?.value || "").trim();
     const curUser = (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser()) || { name: "팀원", empNo: "user", role: "MEMBER", subsystem: "PORTAL" };
-    const nowStr = ((projectConfig && projectConfig.reportDate) || new Date().toISOString().slice(0, 10)) + " " + new Date().toTimeString().slice(0, 5);
+    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
 
     const newPost = {
       id: "COMM-" + Date.now().toString().slice(-4),
@@ -824,7 +824,7 @@ var NoticeCommManager = {
     if (!target) return;
 
     const curUser = (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser()) || { name: "팀원", empNo: "user", role: "MEMBER", subsystem: "CORE" };
-    const nowStr = ((projectConfig && projectConfig.reportDate) || new Date().toISOString().slice(0, 10)) + " " + new Date().toTimeString().slice(0, 5);
+    const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
 
     if (!Array.isArray(target.replies)) target.replies = [];
     target.replies.push({

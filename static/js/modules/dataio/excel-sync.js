@@ -19,7 +19,7 @@ const ExcelSync = {
     const safe = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
     const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "";
     const code = safe((typeof projectConfig !== "undefined" && projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
-    const day = safe(stamp || String((typeof projectConfig !== "undefined" && projectConfig.reportDate) || new Date().toISOString().slice(0, 10)).replace(/-/g, ""));
+    const day = safe(stamp || String((typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
     const mid = (parts || []).map(safe).filter(x => x && x !== "ALL" ? true : x === "ALL").filter(Boolean);
     return [code, safe(kind)].concat(mid).concat(day ? [day] : []).join("_") + "." + (ext || "xlsx");
   },

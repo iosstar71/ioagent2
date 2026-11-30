@@ -3,6 +3,7 @@
 // 계산(달성률 · 비율 · 가중치 합산 · 계획 진척률 · 예전 자료 변환)을 고칠 때 E2E 대신 먼저 돌린다.
 // 화면 코드가 아니라 엔진 파일만 읽어 시험한다 (Metrics · WBSEngine · Migrate).
 "use strict";
+process.env.TZ = "Asia/Seoul";   // 한국 PC 기준으로 날짜 계산 시험 (세계 표준시와 하루 차이 나는 실수를 잡음)
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const ROOT = path.join(__dirname, "..", "..", "..");
 const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace(/^(const|let) /mg, "var ");
@@ -76,7 +77,14 @@ function eq(name, got, want) {
     { stage: "안정화", vocType: "결함", status: "진행", reqDate: "2026-07-02" },
     { stage: "통합테스트", vocType: "결함", status: "삭제", reqDate: "2026-07-02" }];
   const df = M.defectStats(dv, "2026-07-04");
-  eq("defectStats: 통합테스트 + 결함 only (안정화 · 삭제 out)", [df.total, df.open, df.closed, df.critOpen, df.undecided, df.noDate], [3, 1, 2, 1, 1, 1]);
+  // 판정 대기(undecided) 는 결함 목록의 미판정만 — 통합테스트 단계의 미판정 VOC 는 아직 결함이 아님
+  eq("defectStats: 통합테스트 + 결함 only (안정화 · 삭제 out)", [df.total, df.open, df.closed, df.critOpen, df.undecided, df.noDate], [3, 1, 2, 1, 0, 1]);
+  // 결함 목록(defectData) 의 행: judge · testStage · regDate 로 집계 (삭제 제외, 미판정 미결 = 판정 대기)
+  const rows = [{ judge: "결함(심각)", testStage: "통합테스트", status: "진행", regDate: "2026-07-01" }, { judge: "미판정", testStage: "단위테스트", status: "진행전", regDate: "2026-07-02" },
+    { judge: "결함(일반)", testStage: "통합테스트", status: "완료", regDate: "2026-07-01", closedDate: "2026-07-03" }, { judge: "결함(일반)", status: "삭제", regDate: "2026-07-01" },
+    { judge: "결함(일반)", status: "진행", regDate: "2026-07-09" }];
+  const dr = M.defectStats(rows, "2026-07-04");
+  eq("defectStats: defect list rows (judge · regDate), deleted and later ones out", [dr.total, dr.open, dr.closed, dr.severeOpen, dr.undecided, dr.series.length], [3, 2, 1, 1, 1, 4]);
   eq("defectStats: daily burn-down", df.series.map(x => [x.opened, x.closed, x.remain]), [[2, 0, 2], [3, 0, 3], [3, 1, 2], [3, 1, 2]]);
   eq("hasTestStage", [M.hasTestStage(dv), M.hasTestStage([{ stage: "안정화" }])], [true, false]);
   const vs = M.vocStats(dv);
@@ -154,12 +162,12 @@ function eq(name, got, want) {
   const { Migrate } = load();
   const d = { reqMasterData: [{ status: "착수전" }], deliverablesData: [{ round: "2회차", status: "착수전" }] };
   Migrate.data(d);
-  eq("Migrate.data: old status and round names", [d.reqMasterData[0].status, d.deliverablesData[0].round, d.deliverablesData[0].status], ["대기", "2차", "대기"]);
+  eq("Migrate.data: old status and round names", [d.reqMasterData[0].status, d.deliverablesData[0].round, d.deliverablesData[0].status], ["진행전", "2차", "대기"]);
   const v = { vocData: [{ vocType: "VOC", status: "대기" }, { vocType: "버그", status: "완료", targetDate: "2026-03-01" }, { vocType: "VOC", status: "제외" }, { vocType: "이슈", status: "제외" }] };
   Migrate.data(v);
   eq("Migrate.data: VOC 구분 → 판정, 제외 → 완료 (+ 설명 종결 when undecided), closedDate from target",
     v.vocData.map(x => [x.vocType, x.status, x.closedDate || ""]),
-    [["미판정", "대기", ""], ["결함", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["이슈", "완료", ""]]);
+    [["미판정", "진행전", ""], ["결함", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["이슈", "완료", ""]]);
   const ctx = load({ vocData: [{ system: "A", reqDate: "2026-07-01" }, { system: "A", reqDate: "2026-07-01", stage: "안정화" }, { system: "A", reqDate: "2026-07-01", stageManual: true }],
     subsystemsMeta: [{ name: "A", sdlcCode: "X" }],
     projectConfig: { customSdlcTypes: [{ code: "X", phases: [{ name: "테스트", pStart: "2026-06-01", pEnd: "2026-08-01" }] }], activeSdlcCodes: ["X"] } });
@@ -225,7 +233,7 @@ async function meetingTemplateTests() {
   const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {},
     I18N: { t: x => x, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]) } };
   vm.createContext(ctx);
-  ["modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   const MT = ctx.MeetingTemplate, XT = ctx.XlsxTemplate;
   const m = { title: "연계 협의", system: "MES", date: "2027-05-28", startTime: "10:00", endTime: "11:30", attendees: [{ dept: "IT", name: "김", role: "수석" }, { name: "이", attendance: "불참" }],
     agendas: [{ order: 2, title: "B", discussion: "둘째", decision: "" }, { order: 1, title: "A", discussion: "첫째\n둘째 줄", decision: "결정" }],

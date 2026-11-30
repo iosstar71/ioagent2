@@ -112,7 +112,9 @@ var Metrics = {
   // 테스트 결함 = 단계 통합테스트 + 판정 결함 (안정화는 VOC 현황에만)
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
   _byRef(v, refDate) { const d = v && (v.reqDate || v.regDate); return !refDate || (!!d && d <= refDate); },
-  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && (v.isDefect || v.category === "버그" || (v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함")) && this._byRef(v, refDate); },
+  // 결함 목록(defectData) 의 행: 판정 judge · 시험 구분 testStage 를 가짐 — 삭제만 빼고 모두 결함 집계 대상
+  isDefectRow(v) { return !!v && ("judge" in v || "testStage" in v || "defectStatus" in v); },
+  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그" || (v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함")) && this._byRef(v, refDate); },
   // 결함 현황을 보여 줄지: 기준일까지 통합테스트 단계로 접수된 VOC 가 있을 때만
   hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => v && v.status !== "삭제" && (v.isDefect || v.category === "버그" || v.stage === this.TEST_STAGE) && this._byRef(v, refDate)); },
   // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(closedDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
@@ -120,7 +122,8 @@ var Metrics = {
   defectJudgeOf(v) {
     if (!v) return "미판정";
     if (v.defectJudge && this.DEFECT_JUDGES.indexOf(v.defectJudge) !== -1) return v.defectJudge;
-    const j = String(v.defectJudge || v.vocType || "").replace(/\s+/g, "");
+    if (v.judge && this.DEFECT_JUDGES.indexOf(v.judge) !== -1) return v.judge;
+    const j = String(v.defectJudge || v.judge || v.vocType || "").replace(/\s+/g, "");
     if (j === "결함(심각)") return "결함(심각)";
     if (j === "결함(일반)") return "결함(일반)";
     if (j === "개선요청") return "개선요청";
@@ -147,7 +150,7 @@ var Metrics = {
     let noDate = 0;
     d.forEach(v => { if (isDone(v) && !v.closedDate) noDate++; });
     if (dates.length && refDate && dates[0] <= refDate) {
-      const t = s => new Date(s + "T00:00:00"), f = x => x.toISOString().slice(0, 10);
+      const t = s => new Date(s + "T00:00:00"), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;   // 이 PC 날짜 (toISOString 은 하루 밀림)
       for (let x = t(dates[0]); f(x) <= refDate && series.length < 1000; x.setDate(x.getDate() + 1)) {
         const day = f(x);
         const opened = d.filter(v => (v.reqDate || v.regDate) && (v.reqDate || v.regDate) <= day).length;

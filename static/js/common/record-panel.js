@@ -293,7 +293,7 @@ var RecordPanel = {
     const s = this.SCHEMAS[kind];
     const tb = s && document.getElementById(s.tbody);
     if (!tb) return;
-    // [v1.4.1] 상세 패널 아이콘이 붙는 모든 표의 마지막 헤더에 '상세' 타이틀 자동 표시 및 정렬
+    // 상세 패널 아이콘이 붙는 모든 표의 마지막 헤더에 '상세' 타이틀 자동 표시 및 정렬
     const tbl = tb.closest ? tb.closest("table") : null;
     if (tbl) {
       const ths = tbl.querySelectorAll("thead tr:last-child th");

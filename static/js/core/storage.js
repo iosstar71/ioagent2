@@ -175,7 +175,7 @@ function populateConfigInputsFromState() {
     if (!_isIso(projectConfig.projectEndDate)) projectConfig.projectEndDate = mx || `${y}-12-31`;
   }
   if (!_isIso(projectConfig.reportDate)) {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = DayUtil.today();
     projectConfig.reportDate = (today >= projectConfig.projectStartDate && today <= projectConfig.projectEndDate) ? today : projectConfig.projectStartDate;
   }
   const gRep = document.getElementById("globalReportDate");

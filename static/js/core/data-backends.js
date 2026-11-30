@@ -9,7 +9,7 @@
 // 현재 프로젝트 (여러 프로젝트 관리)
 //  - 작업자 계정(projectUsers)·화면 테마(theme)는 한 곳에 저장, 그 밖의 데이터는 프로젝트별 저장
 //  - 작업자 정보(역할·담당·부서)는 프로젝트별 참여 정보로 관리, 화면에는 그 프로젝트 작업자만
-//  - 기본 프로젝트(DEFAULT)는 v1.0.9 이하 저장 위치를 그대로 사용 (기존 데이터 이관 불필요)
+//  - 기본 프로젝트(DEFAULT)는 이하 저장 위치를 그대로 사용 (기존 데이터 이관 불필요)
 // -----------------------------------------------------------------------------
 var ProjectContext = {
   DEFAULT: "DEFAULT",
@@ -125,7 +125,7 @@ var ProjectContext = {
 };
 
 var LocalBackend = {
-  STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // v1.0.5 이하 저장 데이터와 호환 (기본 프로젝트)
+  STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // 이하 저장 데이터와 호환 (기본 프로젝트)
   REVS_KEY: "AX_PMYS_LOCAL_PART_REVS",
   name: "LOCAL",
 

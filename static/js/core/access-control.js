@@ -1,17 +1,17 @@
 // =============================================================================
 // 인증·권한(RBAC) 관리자 (AuthManager 단일 정의)
 // -----------------------------------------------------------------------------
-//  - v1.0.5 까지 app.js / access-control.js 여러 곳에서 canAccessTab·switchTab·activateTab 이
+//  - 까지 app.js / access-control.js 여러 곳에서 canAccessTab·switchTab·activateTab 이
 //    서로 다른 규칙으로 재정의되어 권한 검사가 무력화되던 문제를 이 파일 하나로 일원화
 //  - 역할: SYS_ADMIN(관리자) / PM(프로젝트관리자) / LEAD(총괄리더) / MEMBER(일반작업자)
-//      · LEAD  : 담당 서브시스템 업무 데이터 수정·저장 (담당이 ALL 이면 전체, 기준정보/시스템설정 제외) — v4.0.0
+//      · LEAD  : 담당 서브시스템 업무 데이터 수정·저장 (담당이 ALL 이면 전체, 기준정보/시스템설정 제외)
 //      · MEMBER: 담당 서브시스템 데이터만 저장 (다른 서브시스템 변경은 저장 시 원복)
 //  - 작업자 선택: 최초 접속 시 작업자 선택 + 신규 작업자 등록(기본 권한 MEMBER) + 작업자별 언어 선택
 //  - DB 서버 모드: 서버 작업자 선택(토큰) 인증 — wbs_db_server.py /api/auth/*
 // =============================================================================
 var AuthManager = {
   SALT: "WBS_OFFLINE_SECURITY_SALT_2026",
-  LEGACY_ADMIN_HASH_KEY: "WBS_SECURITY_PASSWORD_HASH", // v1.0.5 이하 admin 암호 보관 위치 (이관용)
+  LEGACY_ADMIN_HASH_KEY: "WBS_SECURITY_PASSWORD_HASH", // 이하 admin 암호 보관 위치 (이관용)
   STORAGE_POLICY_KEY: "WBS_SECURITY_AUTH_POLICY_2026",
   STORAGE_AUTOLOCK_KEY: "WBS_SECURITY_AUTOLOCK_MIN_2026",
   SESSION_USER_KEY: "AX_PMYS_SESSION_USER",
@@ -310,7 +310,7 @@ var AuthManager = {
   requestTabAccess(tabId) {
     const hasPerm = this.canAccessTab(this.getCurrentRole(), tabId);
     const policy = this.getAuthPolicy();
-    // [v1.6.16] 프로젝트 설정(tab-master)은 PM · 관리자 권한이면 암호 확인 없이 바로 진입
+    // 프로젝트 설정(tab-master)은 PM · 관리자 권한이면 암호 확인 없이 바로 진입
     if (tabId === "tab-master" && hasPerm) {
       return this._guardedActivate(tabId);
     }

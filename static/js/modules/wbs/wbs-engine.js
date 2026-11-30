@@ -459,7 +459,7 @@ const WBSEngine = {
       if (old && old !== it.id) idMap.set(old, it.id);
     });
     this.lastIdMap = idMap.size ? idMap : null;
-    // [v1.6.8] 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
+    // 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
     this.ensureUids(data);
     const byOld = new Map();
     const byUid = new Map();
@@ -628,7 +628,7 @@ const WBSEngine = {
     });
   },
 
-  // ---- 가중치 산정 방식 (v1.5.2: 소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
+  // ---- 가중치 산정 방식 (소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
   weightMode() {
     const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
     return cfg.wbsWeightMode === "MANUAL" ? "MANUAL" : "AUTO_SCORE";

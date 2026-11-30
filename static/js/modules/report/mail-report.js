@@ -40,7 +40,7 @@ var MailReport = {
     const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
     const defDirect = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제") : [];
     const mtgs = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
-    const refDate = cfg.reportDate || new Date().toISOString().slice(0, 10);
+    const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
     const projName = cfg.projectName || "프로젝트";
@@ -73,7 +73,7 @@ var MailReport = {
 
     // 최근 2주 회의 실적 기준일
     const refMs = new Date(wkEnd || refDate).getTime();
-    const recentStart = isFinite(refMs) ? new Date(refMs - 14 * 86400000).toISOString().slice(0, 10) : "";
+    const recentStart = isFinite(refMs) ? DayUtil.addDays(String(wkEnd || refDate).slice(0, 10), -14) : "";
 
     // 테스트 결함 통합 (defectData + 구형 vocData 내 결함, ID 중복 제거)
     const defMap = new Map();

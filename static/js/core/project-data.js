@@ -185,7 +185,7 @@ window.ProjectData = ProjectData;
 //  - 설정 값은 모두 프로젝트별로 저장 (projectConfig): 테마 · 메뉴 위치 · 밀도 · 역할별 홈 · 보고서 테마 · 파일 이름 · 소통 채널
 // =============================================================================
 var SharedPanes = {
-  MAP: { screen: "ui-screen", report: "doc-format", channel: "ui-channel" }, // 프로젝트 설정에서 여는 화면 (v1.3.2: 문서양식 포함)
+  MAP: { screen: "ui-screen", report: "doc-format", channel: "ui-channel" }, // 프로젝트 설정에서 여는 화면 (문서양식 포함)
   HOSTS: {},
   _wrap(name) {
     let w = document.getElementById("shared-" + name);

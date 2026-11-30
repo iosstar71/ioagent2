@@ -108,7 +108,7 @@ function applyBulkUserLanguage() {
 var SubTabs = {
   KEY: "AX_PMYS_SUBTAB_",
   show(group, name) {
-    // v1.3.2: 문서양식(구 보고서 설정)은 프로젝트 설정 > 문서양식(doc-format) 탭으로 통합, 산출물(deliv) 탭 제거
+    // 문서양식(구 보고서 설정)은 프로젝트 설정 > 문서양식(doc-format) 탭으로 통합, 산출물(deliv) 탭 제거
     if (group === "master" && name === "deliv") name = "basic";
     if (group === "master" && (name === "ui-report" || name === "report")) name = "doc-format";
     if (group === "config" && name === "report") {
@@ -274,7 +274,7 @@ var ProgressBasisManager = {
 };
 
 
-// [v1.5.2] WBS 가중치 산정 방식 설정 (소요일수 × 가중치 점수 자동 보정 / 수동)
+// WBS 가중치 산정 방식 설정 (소요일수 × 가중치 점수 자동 보정 / 수동)
 var WeightConfigManager = {
   render() {
     const sel = document.getElementById("cfgWbsWeightMode");
@@ -380,7 +380,7 @@ function deleteProjectUser(idx) {
   });
 }
 
-// [v1.6.10 Phase 3] 멤버 정보(projectUsersTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
+// 멤버 정보(projectUsersTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
 (function registerUsersAndMilestonesPaste() {
   if (typeof GridPaste === "undefined") return;
   GridPaste.register("projectUsersTable", {

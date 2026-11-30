@@ -245,7 +245,7 @@ function addNewVoc() {
   persistChanges();
 }
 
-// [v1.6.1 Phase 1] 요구사항(REQ) · VOC 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
+// 요구사항(REQ) · VOC 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
 (function registerReqVocPaste() {
   if (typeof GridPaste === "undefined") return;
   const sysDef = () => (typeof getManagedSubsystems === "function" && getManagedSubsystems()[0]) || (typeof subsystemsMeta !== "undefined" && subsystemsMeta[0] ? subsystemsMeta[0].name : "");
@@ -293,7 +293,7 @@ function addNewVoc() {
     nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("VOC", (item && item.system) || sysDef()) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"))),
     newRow: () => {
       const sys = sysDef();
-      const reqDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : new Date().toISOString().slice(0, 10);
+      const reqDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("VOC", sys) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"));
       const r = { id: next, system: sys, priority: "중", title: "", requester: "", reqDate, targetDate: "", vocType: "미판정", status: "진행전", action: "" };
       vocData.push(r);

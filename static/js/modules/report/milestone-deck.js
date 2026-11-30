@@ -53,7 +53,7 @@ var MilestoneDeck = {
     const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
     const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
     const mtgs = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
-    const refDate = cfg.reportDate || new Date().toISOString().slice(0, 10);
+    const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
     const projName = cfg.projectName || "프로젝트";
@@ -734,14 +734,7 @@ var MilestoneDeck = {
     try {
       const deck = this.build(typeId, themeId);
       const blob = ExecDeck.toPptxBlob(deck);
-      if (typeof saveAsBlob === "function") saveAsBlob(blob, deck.meta.fileName);
-      else {
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = deck.meta.fileName;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
-      }
+      ExcelSync._triggerDownload(blob, deck.meta.fileName);   // 공통 내려받기 (Workgroup: 다운로드 제한 · 감사 로그)
       if (typeof showToast === "function") showToast(`📥 ${deck.meta.typeName} (${deck.meta.themeName}, ${deck.slides.length}장) 다운로드 완료`);
       return deck;
     } catch (e) {

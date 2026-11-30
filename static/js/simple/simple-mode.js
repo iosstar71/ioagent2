@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-PM SimpleL v0.9.4 — 경량화 통합 컨트롤러 (SimpleMode, CSP 100% 준수)
+// IOSTAR-PM SimpleL — 경량화 통합 컨트롤러 (SimpleMode, CSP 100% 준수)
 // -----------------------------------------------------------------------------
 //  1) 로그인 화면(ID_ONLY): PM이 등록한 멤버(PM / PL) 선택 시 암호 없이 즉시 시작,
 //     프로젝트 정보·설정(tab-master) 및 Admin(tab-config) 진입 시에만 PW 확인
@@ -199,7 +199,7 @@ var SimpleMode = {
   },
 
 
-  // [v1.3.2] 프로젝트 가져오기 시 동일 프로젝트명 충돌 선택 모달 (이름 수정 후 추가 / 기존 덮어쓰기 / 취소)
+  // 프로젝트 가져오기 시 동일 프로젝트명 충돌 선택 모달 (이름 수정 후 추가 / 기존 덮어쓰기 / 취소)
   _askDuplicateImport(importName, existingName, fileName) {
     return new Promise(resolve => {
       const old = document.getElementById("simpleDupImportModal");
@@ -370,7 +370,7 @@ var SimpleMode = {
           const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
           const ex = list.find(p => p.id === pid);
           if (!ex) {
-            list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: new Date().toISOString().slice(0, 10), createdBy: "simple" });
+            list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: "simple" });
           } else {
             ex.name = name;
             ex.status = "ACTIVE";
@@ -458,7 +458,7 @@ var SimpleMode = {
         projectStartDate: `${curYear}-01-01`,
         projectEndDate: `${curYear}-12-31`,
         weekStartDay: 1,
-        reportDate: new Date().toISOString().slice(0, 10),
+        reportDate: DayUtil.today(),
         progressBasis: "CALENDAR",
         idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true, defPrefix: "DEF", defUseSubCode: true },
         holidays: []
@@ -469,7 +469,7 @@ var SimpleMode = {
     if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") LocalBackend._write(pid, blank, {});
     if (typeof ProjectContext !== "undefined") {
       const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
-      list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: new Date().toISOString().slice(0, 10), createdBy: (AuthManager.getCurrentUser() || {}).empNo || "admin" });
+      list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: (AuthManager.getCurrentUser() || {}).empNo || "admin" });
       ProjectContext.projects = list;
       if (typeof ProjectContext.saveLocalList === "function") ProjectContext.saveLocalList(list);
       if (typeof SyncManager !== "undefined") {

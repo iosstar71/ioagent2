@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-PM Simple v0.9.2 — 신규 대시보드 비교용 2종 (SimpleDashboardV2)
+// IOSTAR-PM Simple — 신규 대시보드 비교용 2종 (SimpleDashboardV2)
 //  1) tab-progress-v2 : 공정 · WBS 진척 (대표 히어로 배너 + S-커브 + 서브시스템별 공정 + WBS 기준일 지연 목록)
 //  2) tab-ops-v2      : 통합 현황 · 지연 점검 (요구사항 · VOC · 결함 · Action Item 통합 KPI + 기준일 지연 트래커 + 서브시스템별 요약)
 //  ※ 기존 Summary(tab-home) / Dashboard(tab-dashboard)와 비교할 수 있도록 별도 탭으로 병행 제공
@@ -18,7 +18,7 @@ var SimpleDashboardV2 = {
   _refDate() {
     return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : null)
       || (typeof projectConfig !== "undefined" && projectConfig.reportDate)
-      || new Date().toISOString().slice(0, 10);
+      || DayUtil.today();
   },
 
   _diffDays(targetDate, refDate) {

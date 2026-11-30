@@ -50,7 +50,7 @@ Object.assign(ExecDeck, {
       return { label: "정상", fg: CLR.INK, bg: CLR.OK_BG };
     };
 
-    const refDate = c.data.reportDate || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || new Date().toISOString().slice(0, 10);
+    const refDate = c.data.reportDate || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today();
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const weekRight = `${wkShort} (${rangeFull})`;

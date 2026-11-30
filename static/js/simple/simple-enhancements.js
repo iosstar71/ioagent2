@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-PM Simple v0.7.0 — 고도화 모듈 (SimpleEnhancements)
+// IOSTAR-PM Simple — 고도화 모듈 (SimpleEnhancements)
 //  1) 회의 탭 표준 서브탭([⚡ Action Item 현황])에 미결 건수 배지 연동 (중복 바 제거)
 //  2) 주간보고 1-클릭 자동 수집: WBS 지연 Task + 회의 Action Item + VOC + 테스트 결함 (PL 범위 자동 반영)
 //  3) UI별 단건 장표 내보내기(PPTX 1장): 대시보드·WBS·Gantt·회의·VOC·결함 화면별 특화 장표
@@ -21,7 +21,7 @@ var SimpleEnhancements = {
   },
 
   _today() {
-    return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : new Date().toISOString().slice(0, 10));
+    return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
   },
 
   _dday(dueStr) {

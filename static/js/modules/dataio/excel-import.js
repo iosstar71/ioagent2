@@ -239,8 +239,8 @@ Object.assign(ExcelSync, {
       const id = String(raw.id || "").trim();
       const name = String(raw.name || "").trim();
       if (!id && !name) return null;
-      let status = String(raw.status || "대기").trim();
-      if (status === "착수전") status = "대기";
+      let status = String(raw.status || "진행전").trim();
+      if (status === "착수전" || status === "대기") status = "진행전";
       if (status === "진행중") status = "진행";
 
       return {
@@ -261,10 +261,10 @@ Object.assign(ExcelSync, {
       const id = String(raw.id || "").trim();
       const title = String(raw.title || "").trim();
       if (!id && !title) return null;
-      let status = String(raw.status || "대기").trim();
-      if (status === "착수전") status = "대기";
+      let status = String(raw.status || "진행전").trim();
+      if (status === "착수전" || status === "대기") status = "진행전";
       if (status === "진행중") status = "진행";
-      if (status === "접수" || status === "대기(접수)" || status === "착수전" || status === "착수전(접수)") status = "대기";
+      if (status === "접수" || status === "대기(접수)" || status === "착수전" || status === "착수전(접수)") status = "진행전";
 
       const voc = {
         id: id || `VOC-${String(index + 1).padStart(2, "0")}`,
@@ -297,9 +297,9 @@ Object.assign(ExcelSync, {
         : (/이슈/.test(rawJ) ? "이슈"
         : (/심각|치명|긴급|crit/i.test(rawJ) ? "결함(심각)"
         : (/일반|결함|maj|min|높음|보통|중/i.test(rawJ) ? "결함(일반)" : "미판정")))));
-      const rawSt = String(raw.defectStatus || "대기").trim();
-      const defectStatus = ["대기", "진행", "완료", "보류", "삭제"].includes(rawSt) ? rawSt
-        : (/완료|종결|closed|done/i.test(rawSt) ? "완료" : (/보류|hold/i.test(rawSt) ? "보류" : (/삭제|del/i.test(rawSt) ? "삭제" : (/진행|수정|재테스트|검증/i.test(rawSt) ? "진행" : "대기"))));
+      const rawSt = String(raw.defectStatus || "진행전").trim().replace(/^(대기|착수전)$/, "진행전");
+      const defectStatus = ["진행전", "진행", "완료", "보류", "삭제"].includes(rawSt) ? rawSt
+        : (/완료|종결|closed|done/i.test(rawSt) ? "완료" : (/보류|hold/i.test(rawSt) ? "보류" : (/삭제|del/i.test(rawSt) ? "삭제" : (/진행|수정|재테스트|검증/i.test(rawSt) ? "진행" : "진행전"))));
       const status = defectStatus;
       const testStage = String(raw.testStage || "통합테스트").trim() || "통합테스트";
       const regDate = this.normalizeDate(raw.regDate);

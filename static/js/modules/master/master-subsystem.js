@@ -508,7 +508,7 @@ function resetStandardDeliverablesMeta() {
   });
 }
 
-// [v1.6.10 Phase 3] 서브시스템 설정(subsystemsMetaTable) 엑셀 영역 복사/붙여넣기 연동
+// 서브시스템 설정(subsystemsMetaTable) 엑셀 영역 복사/붙여넣기 연동
 (function registerSubsystemsPaste() {
   if (typeof GridPaste === "undefined") return;
   GridPaste.register("subsystemsMetaTable", {

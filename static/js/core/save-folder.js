@@ -190,7 +190,7 @@ var SaveFolder = {
       ? I18N.tf("📁 저장 폴더: {n}", { n: this.handle.name }) + (this._lastAt ? ` · ${this._lastAt.toLocaleTimeString()}` : "")
       : (this.supported() ? I18N.t("📁 저장 폴더 없음 — 저장할 때 고릅니다") : I18N.t("📥 저장할 때 JSON 을 내려받습니다"));
   }
-,// [v1.3.0] 상단 헤더 [📁 폴더 연결] 버튼 상태 갱신 (PM-Hub-Cost 패턴)
+,// 상단 헤더 [📁 폴더 연결] 버튼 상태 갱신 (PM-Hub-Cost 패턴)
   async renderHeaderBtn() {
     const btn = document.getElementById("btnFolderConnect");
     if (!btn) return;

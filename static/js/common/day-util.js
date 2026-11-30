@@ -4,13 +4,16 @@
 // =============================================================================
 
 var DayUtil = {
+  // 날짜 → "YYYY-MM-DD" (이 PC 의 날짜 그대로 — toISOString 은 세계 표준시라 한국에서는 오전 9시 전에 하루 밀림)
+  iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
+  today() { return this.iso(new Date()); },
   addDays(iso, n) {
     if (!iso) return "";
     const d = new Date(iso + "T00:00:00");
     d.setDate(d.getDate() + n);
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return this.iso(d);
   },
-  rep() { return (projectConfig.reportDate) || new Date().toISOString().slice(0, 10); },
+  rep() { return (projectConfig.reportDate) || this.today(); },
   status(t) { return WBSEngine.getTaskStatus(t, this.rep()); },
   store(key, val) {
     try {

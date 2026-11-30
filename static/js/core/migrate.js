@@ -22,10 +22,13 @@ var Migrate = {
   DATA_STEPS: [
     {
       id: "terms",
-      desc: "상태 '착수전' → '대기', 산출물 차수 'N회차' → 'N차'",
+      desc: "상태 '착수전' · '대기' → '진행전' (요구사항 · VOC · 결함), 산출물 상태 '착수전' → '대기', 산출물 차수 'N회차' → 'N차'",
       run(data) {
+        const WAIT = ["착수전", "대기"];
+        const ready = r => { if (r && WAIT.indexOf(r.status) !== -1) r.status = "진행전"; };
+        ["reqMasterData", "vocData", "wbsData"].forEach(k => { if (Array.isArray(data[k])) data[k].forEach(ready); });
+        if (Array.isArray(data.defectData)) data.defectData.forEach(d => { ready(d); if (d && WAIT.indexOf(d.defectStatus) !== -1) d.defectStatus = "진행전"; });
         const st = r => { if (r && r.status === "착수전") r.status = "대기"; };
-        ["reqMasterData", "vocData", "wbsData"].forEach(k => { if (Array.isArray(data[k])) data[k].forEach(st); });
         if (Array.isArray(data.deliverablesData)) data.deliverablesData.forEach(d => {
           st(d);
           if (d && typeof d.round === "string") d.round = d.round.replace(/^(\d)회차$/, "$1차");
@@ -97,15 +100,3 @@ var Migrate = {
 };
 window.Migrate = Migrate;
 
-// [SimpleL v0.9.0] 레거시 상태값('대기'·'착수전') → 통일 명칭('진행전') 자동 정규화
-(function normalizeLegacyWaitStatus() {
-  const norm = s => (s === "대기" || s === "착수전") ? "진행전" : s;
-  const run = () => {
-    try {
-      if (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) reqMasterData.forEach(r => { if (r) r.status = norm(r.status); });
-      if (typeof vocData !== "undefined" && Array.isArray(vocData)) vocData.forEach(v => { if (v) v.status = norm(v.status); });
-      if (typeof defectData !== "undefined" && Array.isArray(defectData)) defectData.forEach(d => { if (d) { if (d.defectStatus) d.defectStatus = norm(d.defectStatus); if (d.status) d.status = norm(d.status); } });
-    } catch (e) {}
-  };
-  if (typeof window !== "undefined") window.addEventListener("DOMContentLoaded", () => setTimeout(run, 150));
-})();

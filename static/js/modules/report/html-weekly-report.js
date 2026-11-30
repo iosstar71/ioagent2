@@ -102,7 +102,7 @@ var HtmlWeeklyReport = {
           name: cfg.projectName || "프로젝트",
           start: cfg.projectStartDate || `${yr}-01-01`,
           end: cfg.projectEndDate || `${yr}-12-31`,
-          refDate: cfg.reportDate || wObj.startDate || new Date().toISOString().slice(0, 10),
+          refDate: cfg.reportDate || wObj.startDate || DayUtil.today(),
           weekLabel: (integ && integ.weekLabel) || wObj.fullLabel || `${yr}년 ${wObj.weekNum}주차`,
           weekNo: wObj.weekNum || wn,
           startDate: wObj.startDate || "",
@@ -749,15 +749,7 @@ init();
 
   download(weekNum) {
     const built = this.buildHtml(weekNum);
-    const blob = new Blob([built.html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = built.fileName;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 10000);
+    ExcelSync._triggerDownload(new Blob([built.html], { type: "text/html;charset=utf-8" }), built.fileName);   // 공통 내려받기
     if (typeof showToast === "function") showToast(`🌐 [HTML 주간보고] ${built.fileName} 다운로드 완료`);
   }
 };

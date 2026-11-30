@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-PM Simple v0.8.2 — 테스트 결함 관리 (SimpleDefects)
+// IOSTAR-PM Simple — 테스트 결함 관리 (SimpleDefects)
 //  - 독립 데이터셋 defectData 기반
 //  - VOC와 동일한 고정 .filter-toolbar + 처리상태(대기/진행/완료/보류/삭제) + 표준 DataIO 엑셀 다운/업로드
 //  - 항목: 결함ID · 서브시스템 · 테스트구분 · 제목 · 요청자 · 접수일자 · 목표완료일 · 판정(6종) · 처리상태 · 조치내용
@@ -105,7 +105,7 @@ var SimpleDefects = {
     if (field === "defectStatus") {
       item.status = val;
       if (val === "완료" && !item.closedDate) {
-        item.closedDate = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : new Date().toISOString().slice(0, 10));
+        item.closedDate = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
       } else if (val !== "완료") {
         item.closedDate = "";
       }
@@ -127,7 +127,7 @@ var SimpleDefects = {
     const ownSys = (typeof Permission !== "undefined" && Permission.firstOwnSubsystem && !Permission.canEditAllSubsystems()) ? Permission.firstOwnSubsystem() : (selSys || systems[0]);
     const defSys = (systems.indexOf(ownSys) !== -1) ? ownSys : systems[0];
     if (SimpleDefects._filter.chip !== "ALL" && SimpleDefects._filter.chip !== "진행전") SimpleDefects._filter.chip = "ALL";
-    const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : new Date().toISOString().slice(0, 10));
+    const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
     let newId = "";
     if (typeof buildNextEntityId === "function") {
       try { newId = buildNextEntityId("DEF", defSys); } catch (e) {}
@@ -333,7 +333,7 @@ var SimpleDefects = {
       return;
     }
     const rows = SimpleDefects.list();
-    const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : new Date().toISOString().slice(0, 10)).replace(/-/g, "");
+    const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today()).replace(/-/g, "");
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
     const header = ["결함ID", "서브시스템", "테스트구분", "결함제목", "요청자", "접수일자", "목표완료일", "판정", "처리상태", "원인/조치내용"];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
@@ -352,7 +352,7 @@ var SimpleDefects = {
 window.SimpleDefects = SimpleDefects;
 SimpleDefects._bindEvents();
 
-// [v1.6.1 Phase 1] 테스트 결함(defectTable) 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
+// 테스트 결함(defectTable) 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
 (function registerDefectPaste() {
   if (typeof GridPaste === "undefined") return;
   const sysDef = () => (typeof getManagedSubsystems === "function" && getManagedSubsystems()[0]) || (typeof subsystemsMeta !== "undefined" && subsystemsMeta[0] ? subsystemsMeta[0].name : "공통");
@@ -388,7 +388,7 @@ SimpleDefects._bindEvents();
     nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("DEF", (item && item.system) || sysDef()) : ("DEF-" + String(SimpleDefects.list().length + 1).padStart(3, "0"))),
     newRow: () => {
       const sys = sysDef();
-      const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : new Date().toISOString().slice(0, 10);
+      const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("DEF", sys) : ("DEF-" + String(SimpleDefects.list().length + 1).padStart(3, "0"));
       const r = { id: next, system: sys, testStage: "통합테스트", title: "", requester: "", regDate: today, dueDate: "", defectJudge: "결함(일반)", defectStatus: "진행전", reproSteps: "", closedDate: "" };
       SimpleDefects.list().push(r);

@@ -198,7 +198,7 @@ var ProjectManager = {
 
   close() {},
 
-  // [v1.6.1] 신규(빈) / 샘플 프로젝트 통합 추가 마법사 (PM 전용)
+  // 신규(빈) / 샘플 프로젝트 통합 추가 마법사 (PM 전용)
   _wizMode: "blank",
   openCreateWizard(mode) {
     if (!this.canCreate()) return showToast("⚠️ 프로젝트 추가는 관리자(PM)만 할 수 있습니다.");
@@ -277,7 +277,7 @@ var ProjectManager = {
           });
         }
       } else {
-        const today = new Date().toISOString().slice(0, 10);
+        const today = DayUtil.today();
         const yr = today.slice(0, 4);
         const blankData = {
           projectConfig: {

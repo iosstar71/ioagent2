@@ -57,7 +57,7 @@ var DeckTemplate = {
   // 선택 주차 기준 치환 값 생성
   values(weekNum) {
     const c = (typeof ExecDeck !== "undefined" && ExecDeck.collect) ? ExecDeck.collect(weekNum) : null;
-    const refDate = (c && c.data && c.data.reportDate) || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || new Date().toISOString().slice(0, 10);
+    const refDate = (c && c.data && c.data.reportDate) || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today();
     const m = (c && c.m) || {};
     const pVal = parseFloat(m.totalPlan) || 0;
     const aVal = parseFloat(m.totalActual) || 0;

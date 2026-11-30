@@ -117,7 +117,7 @@ var WbsWeight = {
     return n;
   },
 
-  // [v1.5.2] 최하위 Task 숫자 가중치 점수 입력 (상위 Task는 자동 합계, 보정가중치 0.00% 자동 재계산)
+  // 최하위 Task 숫자 가중치 점수 입력 (상위 Task는 자동 합계, 보정가중치 0.00% 자동 재계산)
   setScore(idx, val) {
     const row = wbsData[idx];
     if (!row) return;
@@ -271,7 +271,7 @@ var WbsWeight = {
     el.style.display = c ? "inline-flex" : "none";
     el.textContent = `가중치 ${c}건`;
   },
-  // [v1.5.3] 가중치 일괄 정리 도구 (자동 보정 모드 전용 — 수동 모드에서는 기존 runFix 실행)
+  // 가중치 일괄 정리 도구 (자동 보정 모드 전용 — 수동 모드에서는 기존 runFix 실행)
   openTools(minDays) {
     if (typeof WBSEngine !== "undefined" && WBSEngine.weightMode && WBSEngine.weightMode() === "MANUAL") {
       return this.runFix();

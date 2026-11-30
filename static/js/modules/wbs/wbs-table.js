@@ -650,7 +650,7 @@ var WbsFold = {
   }
 };
 
-// [v1.6.13] 가중치 3열(소요일수 · 가중치 · 보정가중치%) 항목펼치기 (기본값: 접힘)
+// 가중치 3열(소요일수 · 가중치 · 보정가중치%) 항목펼치기 (기본값: 접힘)
 var WbsWeightFold = {
   KEY: "IOSTAR_WBS_WEXPAND_V2_",
   _key() { const u = (typeof AuthManager !== "undefined" && AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },

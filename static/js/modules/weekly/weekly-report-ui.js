@@ -13,7 +13,7 @@ Object.assign(WeeklyReportManager, {
   },
 
 
-  // 작성 단위 선택: 종합 / 서브시스템별 (v1.0.9: 분야별 보고서 제외)
+  // 작성 단위 선택: 종합 / 서브시스템별 (분야별 보고서 제외)
   populateSubsystemDropdown() {
     const sel = document.getElementById("wrSubsystemSelect");
     if (!sel) return;
@@ -262,7 +262,7 @@ Object.assign(WeeklyReportManager, {
     }
     }
 
-    // [v1.4.2] 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
+    // 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
     const rvdBody = document.getElementById("wrReqVocDefectBody");
     if (rvdBody) {
       const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [])

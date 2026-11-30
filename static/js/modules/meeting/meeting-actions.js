@@ -334,7 +334,7 @@ Object.assign(MeetingManager, {
   },
 });
 
-// [v1.6.10 Phase 3] 회의 Action Item(aiTrackerTable) 엑셀 복붙 연동 (완료된 회의록 불변 원칙 준수)
+// 회의 Action Item(aiTrackerTable) 엑셀 복붙 연동 (완료된 회의록 불변 원칙 준수)
 (function registerActionTrackerPaste() {
   if (typeof GridPaste === "undefined") return;
   const flatEditable = () => {

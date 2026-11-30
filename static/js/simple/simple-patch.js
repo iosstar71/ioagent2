@@ -1,5 +1,5 @@
 // =============================================================================
-// 패치 목록 관리 (SimplePatch) — v1.4.0
+// 패치 목록 관리 (SimplePatch)
 // -----------------------------------------------------------------------------
 //  - 필드: 패치일자(date), 서브시스템(system), 패치내용(content),
 //          패치대상(targets: ["BATCH", "UI", "데이터집계"] 복수 선택),
@@ -19,7 +19,7 @@ var SimplePatch = {
 
   _today() {
     if (typeof projectConfig !== "undefined" && projectConfig.reportDate) return String(projectConfig.reportDate).slice(0, 10);
-    return new Date().toISOString().slice(0, 10);
+    return DayUtil.today();
   },
 
   _nextId(sys) {
@@ -50,15 +50,10 @@ var SimplePatch = {
   },
 
   _weekRange(refDate) {
+    // 금주 = 주간보고와 같은 보고 주차 (프로젝트 주 시작 요일 기준)
     const base = String(refDate || this._today()).slice(0, 10);
-    const d = new Date(base + "T00:00:00");
-    if (isNaN(d.getTime())) return { start: base, end: base };
-    const day = d.getDay(); // 0=Sun..6=Sat
-    const diffMon = day === 0 ? -6 : 1 - day;
-    const mon = new Date(d); mon.setDate(d.getDate() + diffMon);
-    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-    const fmt = dt => dt.toISOString().slice(0, 10);
-    return { start: fmt(mon), end: fmt(sun) };
+    const w = WeeklyReportManager.findWeekForDate(base);
+    return w ? { start: w.startDate, end: w.endDate } : { start: base, end: base };
   },
 
   // 기준 주차(start~end)에 따른 금주 진행 패치 / 이후 패치 계획 분리
@@ -442,7 +437,7 @@ var SimplePatch = {
 };
 window.SimplePatch = SimplePatch;
 
-// [v1.6.0 Phase 1] 패치 목록(patchTable) 엑셀 영역 복사/붙여넣기 연동
+// 패치 목록(patchTable) 엑셀 영역 복사/붙여넣기 연동
 (function registerPatchPaste() {
   if (typeof GridPaste === "undefined") return;
   GridPaste.register("patchTable", {

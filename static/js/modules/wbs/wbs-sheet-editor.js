@@ -1,5 +1,5 @@
 // =============================================================================
-// Phase 2: WBS 전용 엑셀 복붙 서브 UI (WbsSheetEditor) — v1.6.9
+// Phase 2: WBS 전용 엑셀 복붙 서브 UI (WbsSheetEditor)
 // -----------------------------------------------------------------------------
 //  - 14개 표준 열: WBS ID | 레벨 | 서브시스템 | 작업명 | 가중치 점수 | 요구사항 ID |
 //                  계획시작일 | 계획종료일 | 실제시작일 | 실제종료일 | 실적(%) | 담당자 | 산출물 | 선행 Task
@@ -485,7 +485,7 @@ var WbsSheetEditor = (function () {
       const scopeTag = this._scope && this._scope !== "ALL" ? [this._scope] : [];
       const fname = typeof ExcelSync.stdName === "function"
         ? ExcelSync.stdName("WBS_입력양식", scopeTag, "xlsx")
-        : `WBS_입력양식_${new Date().toISOString().slice(0, 10).replace(/-/g, "")}.xlsx`;
+        : `WBS_입력양식_${DayUtil.today().replace(/-/g, "")}.xlsx`;
       ExcelSync._triggerDownload(blob, fname);
       if (typeof showToast === "function") showToast(`📥 WBS 입력양식(${fname})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.`);
     },
@@ -495,11 +495,7 @@ var WbsSheetEditor = (function () {
       const v = this._validateAll();
       if (v.errorCells > 0) {
         const go = () => this._commitApply();
-        if (typeof openConfirmDialog === "function") {
-          openConfirmDialog(`⚠️ 확인이 필요한 오류 칸이 ${v.errorCells}칸 있습니다. 그대로 WBS에 반영하시겠습니까?`, go);
-        } else if (confirm(`오류 칸이 ${v.errorCells}칸 있습니다. 그대로 반영하시겠습니까?`)) {
-          go();
-        }
+        openConfirmDialog(`⚠️ 확인이 필요한 오류 칸이 ${v.errorCells}칸 있습니다. 그대로 WBS에 반영하시겠습니까?`, go);
         return;
       }
       this._commitApply();

@@ -236,7 +236,7 @@ function updateIdPrefixConfig() {
 
 // 새 ID: "REQ" · "CR"(추가 요구사항) · "VOC" · "ACT"
 
-// [v1.6.6] 서브시스템 변경 시 채번규칙에 서브시스템 코드가 포함돼 있으면 새 서브시스템 규칙으로 자동 재채번
+// 서브시스템 변경 시 채번규칙에 서브시스템 코드가 포함돼 있으면 새 서브시스템 규칙으로 자동 재채번
 IdRules.renumberOnSystemChange = function(entityType, row, newSys) {
   if (!row || !newSys) return false;
   const k = String(entityType || "").toLowerCase();
