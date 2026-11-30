@@ -839,10 +839,10 @@ tr.wbs-row-lvl-5 > td:first-child { box-shadow: inset 4px 0 0 var(--lvl-5-border
   to { opacity: 1; transform: scale(1); }
 }
 /* 알림 (Notice — app-base.js): 한 번에 하나, 제목 줄 아래 가운데, 글 길이만큼 · 색은 아이콘과 글자에만 (오류만 연한 빨강 바탕) */
-.notice-host { position: fixed; top: var(--nt-top, 16px); left: var(--nt-mid, 50%); transform: translateX(-50%); z-index: 100001; width: max-content; max-width: min(60vw, 760px); pointer-events: none; }
+.notice-host { position: fixed; top: var(--nt-top, 16px); left: var(--nt-left, 16px); z-index: 100001; width: max-content; max-width: min(var(--nt-maxw, 60vw), 760px); pointer-events: none; }
 .notice-box {
   display: inline-flex; align-items: flex-start; gap: 8px; padding: 7px 8px 7px 12px; pointer-events: auto;
-  background: var(--bg-card); color: var(--nt-c); border: 1px solid var(--border-color); border-radius: 8px;
+  background: var(--notice-bg, var(--bg-card)); color: var(--nt-c); border: 1px solid var(--notice-line, var(--border-color)); border-radius: 8px;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12); font-size: var(--fs-sm, 12px); font-weight: 700; line-height: 1.55;
   white-space: pre-line; animation: noticeIn 0.2s ease-out;
 }
