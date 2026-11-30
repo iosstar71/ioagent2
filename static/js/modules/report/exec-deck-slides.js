@@ -126,13 +126,20 @@ Object.assign(ExecDeck, {
     // -------------------------------------------------------------------------
     // 공용 로드맵 레인 렌더러 (3종 방식: trapezoid / round / gantt)
     // -------------------------------------------------------------------------
+    // 세부 작업 상자 배치: 한 줄에 다 넣되 상자가 너무 좁아지면(0.45in 미만) 줄을 늘림 — 빼는 작업은 없음 (글자는 줄이고, 그래도 길면 넘쳐도 둠)
+    const subGrid = (n, w, h) => {
+      let rowsN = 1;
+      while (rowsN < n && (w - 0.03 * (Math.ceil(n / rowsN) - 1)) / Math.ceil(n / rowsN) < 0.45) rowsN++;
+      const cols = Math.ceil(n / rowsN);
+      return { cols, w: (w - 0.03 * (cols - 1)) / cols, h: Math.max(0.12, (h - 0.03 * (rowsN - 1)) / rowsN) };
+    };
     const drawRoadmapLane = (els, gx, ly, gw, laneH, sys, compact) => {
       const phases = wbsAll.filter(t => t && t.system === sys && t.level === 2 && t.pStart && t.pEnd);
       if (!phases.length) return;
 
       // [방식 3] Gantt 막대 방식 (선명한 상태 색상 + 연한 계획 바탕 + 우측 실적/계획%)
       if (rmStyle === "gantt") {
-        const showPh = phases.slice(0, 5);
+        const showPh = phases;   // 단계는 모두 (줄 높이를 줄임)
         const rh = Math.min(compact ? 0.25 : 0.21, (laneH - 0.08) / Math.max(1, showPh.length));
         const labelW = compact ? 1.10 : 1.18;
         const pctW = 0.68;
@@ -195,20 +202,20 @@ Object.assign(ExecDeck, {
             const innerL = x1 + 0.05, innerW = Math.max(0.26, bw - 0.10);
             const overlapSub = subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd;
             if (overlapSub) {
-              const sh = (innerH - 0.03) / 2;
-              subs.slice(0, 2).forEach((sb, si) => {
+              const sh = (innerH - 0.03 * (subs.length - 1)) / subs.length;
+              subs.forEach((sb, si) => {
                 els.push(R(innerL, innerY + si * (sh + 0.03), innerW, sh, st.subBg, { shape: "round", line: st.subBd }));
                 els.push(T(innerL + 0.03, innerY + si * (sh + 0.03), innerW - 0.06, sh, [
-                  p(sb.name, fitBoxFont(sb.name, innerW - 0.06, sh, 7.0, 5.0), { color: st.subFg, align: "ctr" })
+                  p(sb.name, fitBoxFont(sb.name, innerW - 0.06, sh, 7.0, 4.5), { color: st.subFg, align: "ctr" })
                 ], { anchor: "ctr", tight: true }));
               });
             } else {
-              const cntS = Math.min(3, subs.length), sw = (innerW - 0.03 * (cntS - 1)) / cntS;
-              subs.slice(0, cntS).forEach((sb, si) => {
-                const sx = innerL + si * (sw + 0.03);
-                els.push(R(sx, innerY, sw, innerH, st.subBg, { shape: "round", line: st.subBd }));
-                els.push(T(sx + 0.02, innerY, Math.max(0.18, sw - 0.04), innerH, [
-                  p(sb.name, fitBoxFont(sb.name, sw - 0.04, innerH, 6.8, 4.8), { color: st.subFg, align: "ctr" })
+              const lay = subGrid(subs.length, innerW, innerH);
+              subs.forEach((sb, si) => {
+                const sx = innerL + (si % lay.cols) * (lay.w + 0.03), sy = innerY + Math.floor(si / lay.cols) * (lay.h + 0.03);
+                els.push(R(sx, sy, lay.w, lay.h, st.subBg, { shape: "round", line: st.subBd }));
+                els.push(T(sx + 0.02, sy, Math.max(0.18, lay.w - 0.04), lay.h, [
+                  p(sb.name, fitBoxFont(sb.name, lay.w - 0.04, lay.h, 6.8, 4.5), { color: st.subFg, align: "ctr" })
                 ], { anchor: "ctr", tight: true }));
               });
             }
@@ -252,20 +259,20 @@ Object.assign(ExecDeck, {
           const innerPad = Math.min(0.11, bw * 0.08), innerLeft = x1 + innerPad, innerW = Math.max(0.28, bw - innerPad * 2);
           const overlapSub = subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd;
           if (overlapSub) {
-            const sh = (innerH - 0.03) / Math.min(2, subs.length);
-            subs.slice(0, 2).forEach((sb, si) => {
+            const sh = (innerH - 0.03 * (subs.length - 1)) / subs.length;
+            subs.forEach((sb, si) => {
               els.push(R(innerLeft, innerY + si * (sh + 0.03), innerW, sh, st.subBg, { shape: "round", line: st.subBd }));
               els.push(T(innerLeft + 0.02, innerY + si * (sh + 0.03), innerW - 0.04, sh, [
-                p(sb.name, fitBoxFont(sb.name, innerW - 0.04, sh, 7.0, 5.0), { color: st.subFg, align: "ctr" })
+                p(sb.name, fitBoxFont(sb.name, innerW - 0.04, sh, 7.0, 4.5), { color: st.subFg, align: "ctr" })
               ], { anchor: "ctr", tight: true }));
             });
           } else {
-            const cntS = Math.min(3, subs.length), sw = (innerW - 0.03 * (cntS - 1)) / cntS;
-            subs.slice(0, cntS).forEach((sb, si) => {
-              const sx = innerLeft + si * (sw + 0.03);
-              els.push(R(sx, innerY, sw, innerH, st.subBg, { shape: "trapezoid", adj: 7000, flipV: below, line: st.subBd }));
-              els.push(T(sx + 0.02, innerY, Math.max(0.18, sw - 0.04), innerH, [
-                p(sb.name, fitBoxFont(sb.name, sw - 0.04, innerH - 0.02, 6.8, 4.8), { color: st.subFg, align: "ctr" })
+            const lay = subGrid(subs.length, innerW, innerH);
+            subs.forEach((sb, si) => {
+              const sx = innerLeft + (si % lay.cols) * (lay.w + 0.03), sy = innerY + Math.floor(si / lay.cols) * (lay.h + 0.03);
+              els.push(R(sx, sy, lay.w, lay.h, st.subBg, { shape: "trapezoid", adj: 7000, flipV: below, line: st.subBd }));
+              els.push(T(sx + 0.02, sy, Math.max(0.18, lay.w - 0.04), lay.h, [
+                p(sb.name, fitBoxFont(sb.name, lay.w - 0.04, lay.h - 0.02, 6.8, 4.5), { color: st.subFg, align: "ctr" })
               ], { anchor: "ctr", tight: true }));
             });
           }
@@ -600,37 +607,44 @@ Object.assign(ExecDeck, {
 
         ["Q1", "Q2", "Q3", "Q4"].forEach((q, i) => {
           const qx = tlX + (tlW / 4) * i;
-          els.push(R(qx, 0.84, tlW / 4 - 0.03, 0.24, CLR.BG_TH, { shape: "round", pill: true, line: CLR.LINE_D }));
+          els.push(R(qx, 0.84, tlW / 4 - 0.03, 0.24, CLR.BG_TH, { line: CLR.LINE_D }));
           els.push(T(qx, 0.84, tlW / 4 - 0.03, 0.24, [p(`${yrLabel} ${q}`, TYPO.CAP, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
         });
         for (let m = 0; m < 12; m++) els.push(T(tlX + (tlW / 12) * m, 1.10, tlW / 12, 0.22, [p(`${m + 1}월`, TYPO.CAP, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr" }));
         els.push(R(tlX, 1.32, tlW, 0.012, CLR.LINE_D));
 
-        els.push(R(lx, 1.38, W - 0.72, 0.42, CLR.BG_SUB, { shape: "round", line: CLR.LINE }));
-        els.push(R(lx, 1.38, 0.045, 0.42, CLR.DIV_L));
-        els.push(T(lx + 0.08, 1.38, lw - 0.10, 0.42, [p("주요 마일스톤", TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
-        let lastMsEnd = -1, msRow = 0;
-        milestones.slice(0, 6).forEach(ms => {
+        // 주요 마일스톤: 모두 표시, 글자가 겹치면 아랫줄 (줄 수만큼 띠가 높아짐)
+        const msUsed = [], msPos = milestones.map(ms => {
           const mx = tlX + tlW * xOf(ms.date), past = ms.date && ms.date <= refDate;
           const lbl = `${String(ms.date || "").slice(5)} ${ms.name}`;
-          const lblW = Math.min(1.65, Math.max(0.95, lbl.length * 0.088));
+          const lblW = Math.min(1.9, Math.max(0.95, lbl.length * 0.088));
           const placeLeft = (mx + 0.08 + lblW) > (tlX + tlW);
-          let lxMs = placeLeft ? Math.max(tlX + 0.02, mx - 0.08 - lblW) : (mx + 0.08);
-          const spanStart = Math.min(mx - 0.05, lxMs), spanEnd = Math.max(mx + 0.05, lxMs + lblW);
-          if (spanStart < lastMsEnd) msRow = msRow === 0 ? 1 : 0; else msRow = 0;
-          lastMsEnd = spanEnd + 0.06;
-          els.push(R(mx - 0.045, msRow === 0 ? 1.43 : 1.62, 0.09, 0.09, past ? "94A3B8" : CLR.DIV_L, { shape: "diamond" }));
-          els.push(T(lxMs, msRow === 0 ? 1.39 : 1.58, lblW, 0.19, [p(lbl, fitBoxFont(lbl, lblW, 0.19, 6.8, 5.4), { bold: !past, color: CLR.INK, align: placeLeft ? "r" : "l" })], { anchor: "ctr", tight: true }));
+          const lxMs = placeLeft ? Math.max(tlX + 0.02, mx - 0.08 - lblW) : (mx + 0.08);
+          const a0 = Math.min(mx - 0.05, lxMs), a1 = Math.max(mx + 0.05, lxMs + lblW) + 0.06;
+          let row = 0;
+          while ((msUsed[row] || []).some(([u0, u1]) => a0 < u1 && a1 > u0)) row++;
+          (msUsed[row] = msUsed[row] || []).push([a0, a1]);
+          return { mx, past, lbl, lblW, placeLeft, lxMs, row };
         });
+        const msRows = Math.max(1, msUsed.length), msBandH = Math.max(0.42, 0.06 + msRows * 0.19);
+        els.push(R(lx, 1.38, W - 0.72, msBandH, CLR.BG_SUB, { line: CLR.LINE }));
+        els.push(R(lx, 1.38, 0.045, msBandH, CLR.DIV_L));
+        els.push(T(lx + 0.08, 1.38, lw - 0.10, msBandH, [p("주요 마일스톤", TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
+        msPos.forEach(q => {
+          const y0 = 1.41 + q.row * 0.19;
+          els.push(R(q.mx - 0.045, y0 + 0.05, 0.09, 0.09, q.past ? "94A3B8" : CLR.DIV_L, { shape: "diamond" }));
+          els.push(T(q.lxMs, y0, q.lblW, 0.19, [p(q.lbl, fitBoxFont(q.lbl, q.lblW, 0.19, 6.8, 5.4), { bold: !q.past, color: CLR.INK, align: q.placeLeft ? "r" : "l" })], { anchor: "ctr", tight: true }));
+        });
+        const laneTop = 1.38 + msBandH + 0.08, laneArea = Hh - 0.64 - laneTop;
 
         const nLane = Math.max(1, laneList.length);
         const laneGap = nLane >= 6 ? 0.045 : 0.065;
-        const laneH = Math.min(1.42, (4.98 - laneGap * (nLane - 1)) / nLane);
+        const laneH = Math.min(1.42, (laneArea - laneGap * (nLane - 1)) / nLane);
         const denseLane = nLane >= 6;
         laneList.forEach((r, idx) => {
-          const ly = 1.88 + idx * (laneH + laneGap);
+          const ly = laneTop + idx * (laneH + laneGap);
           const sys = r[1];
-          els.push(R(lx, ly, W - 0.72, laneH, "FFFFFF", { shape: "round", line: CLR.LINE }));
+          els.push(R(lx, ly, W - 0.72, laneH, "FFFFFF", { line: CLR.LINE }));
           els.push(R(lx, ly, 0.045, laneH, CLR.DIV_R));
           const titleTop = denseLane ? (ly + 0.08) : (ly + Math.max(0.12, laneH * 0.22));
           const domTop = denseLane ? (ly + 0.34) : (titleTop + 0.28);
@@ -641,10 +655,11 @@ Object.assign(ExecDeck, {
         });
 
         const refX = tlX + tlW * xOf(refDate);
-        const totalLaneH = nLane * laneH + (nLane - 1) * laneGap + 0.50;
-        els.push(R(refX, 1.38, 0.02, totalLaneH, CLR.REF));
-        els.push(R(refX - 0.46, 1.38 + totalLaneH + 0.02, 0.92, 0.22, CLR.REF, { shape: "round", pill: true }));
-        els.push(T(refX - 0.46, 1.38 + totalLaneH + 0.02, 0.92, 0.22, [p(`기준일 ${refDate.slice(5)}`, TYPO.CAP, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
+        // 기준일: 월 줄의 빨간 꼬리표 + 아래 끝까지 세로선 (범례를 가리지 않음)
+        const lanesEnd = laneTop + nLane * laneH + (nLane - 1) * laneGap;
+        els.push(R(refX, 1.10, 0.02, lanesEnd - 1.10, CLR.REF));
+        els.push(R(refX - 0.46, 1.10, 0.92, 0.2, CLR.REF));
+        els.push(T(refX - 0.46, 1.10, 0.92, 0.2, [p(`기준일 ${refDate.slice(5)}`, TYPO.CAP, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
 
         if (rmStyle === "gantt") {
           const gLegs = [
@@ -670,24 +685,6 @@ Object.assign(ExecDeck, {
         }
         slides.push({ name: pageTitle("추진 로드맵", pageIdx, rmChunks.length), els });
       });
-    }
-
-    // 불릿 차트
-    if (on("bullet")) {
-      mark("서브시스템별 계획 대비 실적");
-      const els = headA4("서브시스템별 계획 대비 실적 (불릿 차트)");
-      const gx = 1.65, gw = 6.95, top = 1.24, rowH = Math.min(0.56, 5.2 / Math.max(1, rows.length));
-      [0, 25, 50, 75, 100].forEach(v => els.push(T(gx + gw * v / 100 - 0.25, 0.92, 0.5, 0.24, [p(`${v}%`, TYPO.CAP, { color: CLR.MUTE, align: "ctr" })])));
-      rows.slice(0, 10).forEach((r, i) => {
-        const y = top + i * rowH, h = rowH - 0.10, pl = num(r[6]), ac = num(r[7]), rr = Metrics.achv(pl, ac);
-        const col = rr >= 90 ? CLR.DIV_L : rr >= 75 ? CLR.ORG : CLR.RED;
-        els.push(T(0.36, y, 1.20, h, [p(r[1], TYPO.TH, { bold: true, color: CLR.INK, align: "r" })], { anchor: "ctr" }));
-        els.push(R(gx, y, gw, h, CLR.BG_TH, { shape: "round" }));
-        if (ac > 0) els.push(R(gx, y + h * 0.28, gw * Math.min(100, ac) / 100, h * 0.44, col, { shape: "round" }));
-        els.push(R(gx + gw * pl / 100 - 0.02, y + 0.02, 0.04, h - 0.04, CLR.INK));
-        els.push(T(gx + gw + 0.12, y, 1.80, h, [p(`${Math.round(ac)}% / ${Math.round(pl)}% (${rr}%)`, TYPO.BODY, { bold: rr < 90, color: rateColor(rr) })], { anchor: "ctr" }));
-      });
-      slides.push({ name: "계획 대비 실적", els });
     }
 
     // Slide 5: 단계별 공정 · 요구사항 · VOC · 결함 매트릭스

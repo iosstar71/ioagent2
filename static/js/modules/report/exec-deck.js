@@ -17,7 +17,6 @@ var ExecDeck = {
     { k: "summary", l: "종합 진척 현황 (Executive Summary)" },
     { k: "scurve", l: "종합 공정 추이 (S-커브 · 주별 달성률)" },
     { k: "roadmap", l: "통합 추진 로드맵 (마스터 일정)" },
-    { k: "bullet", l: "서브시스템별 계획 대비 실적 (불릿 차트)" },
     { k: "reqvoc", l: "단계별 공정 · 요구사항 · VOC · 결함 매트릭스" },
     { k: "sdlc", l: "단계별 종합 공정 매트릭스 (SDLC)" },
     { k: "defect", l: "테스트 결함 현황 (판정별 · 조치율)" },
