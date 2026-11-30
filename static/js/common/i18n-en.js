@@ -13,6 +13,8 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "📄 Word 내보내기": "📄 Export Word",
+    "핵심 숫자": "Key figures",
     "🗄️ 자료 관리": "🗄️ Data management",
     "자료 관리": "Data management",
     "🔄 PM · PL 주고받기": "🔄 PM · PL exchange",
@@ -4423,6 +4425,8 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "보고 기간 {a} ~ {b} · 기준일 {r}": "Report period {a} ~ {b} · reference date {r}",
+    "📄 [Word 내보내기] {f} — 주간보고 보기와 같은 내용입니다.": "📄 [Export Word] {f} — same content as the weekly view.",
     "{name} 추가 {a} · 수정 {c} · 삭제 {d}": "{name}: added {a} · changed {c} · deleted {d}",
     "추가 {a} · 수정 {c}": "added {a} · changed {c}",
     "삭제 {d}": "deleted {d}",

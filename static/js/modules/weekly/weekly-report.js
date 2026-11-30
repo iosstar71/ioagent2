@@ -354,13 +354,12 @@ var WeeklyReportManager = {
     return rep;
   },
 
-  // 상단 [엑셀 주간보고] [워드 주간보고 (표 포함)] [워드 주간보고 (표 제외)] : 선택 주차 종합 주간보고 생성
-  exportWeek(format, weekNum) {
+  // 선택 주차 종합 주간보고 엑셀 (Dashboard [엑셀 보고서]). Word 는 [보고 > 주간보고 보기]의 [Word 내보내기] (WeeklyView)
+  exportWeek(weekNum) {
     const wNum = weekNum || this.listWeek || this.selectedWeek || (this.findWeekForDate(projectConfig.reportDate) || {}).weekNum;
     const rep = this.buildWeekIntegrated(wNum);
     if (!rep) { showToast("⚠️ 보고 주차를 찾을 수 없습니다."); return; }
-    if (format === "EXCEL") this.exportExcel(false, rep);
-    else this.exportDocx(format !== "WORD_TEXT", rep);
+    this.exportExcel(false, rep);
     const f = rep.integratedFrom || {};
     if (f.auto) showToast(`ℹ️ ${rep.weekLabel}: 작성 완료된 주간보고가 없어 WBS 기준 자동 생성본으로 다운로드했습니다.`);
   },
@@ -630,15 +629,9 @@ var WeeklyReportManager = {
     if (!repOverride) this.readInputsIntoCurrentReport();
     let rep = repOverride || this.currentWeekReport;
     if (!repOverride && forceIntegrated && rep.scope !== "ALL") rep = this.buildWeekIntegrated(rep.weekNo) || rep;
-    return WeeklyExport.download(rep, "EXCEL");
+    return WeeklyExport.download(rep);
   },
 
-  exportDocx(useTables = true, repOverride = null) {
-    if (!repOverride && !this.currentWeekReport) this.init();
-    if (!repOverride) this.readInputsIntoCurrentReport();
-    const rep = repOverride || this.currentWeekReport;
-    return WeeklyExport.download(rep, useTables ? "WORD" : "WORD_TEXT");
-  },
 
 };
 

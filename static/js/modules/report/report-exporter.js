@@ -362,7 +362,7 @@ const ReportExporter = {
   exportExcelReport() {
     try {
       const w = WeeklyReportManager.findWeekForDate(projectConfig.reportDate);
-      WeeklyReportManager.exportWeek("EXCEL", w ? w.weekNum : null);
+      WeeklyReportManager.exportWeek(w ? w.weekNum : null);
     } catch (e) {
       console.error("주간보고 엑셀 생성 실패:", e);
       showToast("⚠️ 엑셀 보고서 생성 중 오류가 발생했습니다: " + e.message, "error");

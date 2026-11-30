@@ -124,12 +124,6 @@
 
       <!-- ① 주간보고 작성 · 출력 -->
       <div class="rp-pane active" data-rp-pane="weekly">
-      <!-- 선택 주차 종합 주간보고: 작성 완료된 종합·서브시스템 보고서를 모두 취합하여 생성 -->
-      <div class="wr-export-bar rp-export-bar">
-        <span class="neo-dd-label rp-export-label">선택 주차 문서 출력</span>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyReportManager.exportWeek" data-click-args='["WORD"]' title="선택 주차의 전체 상세 데이터(WBS·VOC·결함·회의)를 표 포함 워드로 다운로드합니다.">📄 워드 상세 보고서</button>
-      </div>
-
       <!-- [Neo 2.2] 주간보고 2단 화면: 왼쪽 보고 단위 목록 / 오른쪽 보고서 -->
       <div class="neo-wr-split">
       <!-- ① 보고 주차별 보고서 작성 현황 목록 -->
@@ -387,14 +381,15 @@
         </div>
       </div>
 
-      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 내보내기] = 이 화면을 파일 하나로 -->
+      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 내보내기] = 이 화면을 파일 하나로, [Word 내보내기] = 같은 내용을 Word 문서 양식으로 -->
       <div class="rp-pane" data-rp-pane="view">
         <div class="rp-view-bar">
           <label class="rp-deck-label" for="rpViewWeek">보고 주차</label>
           <select id="rpViewWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpViewWeek"]'></select>
           <span id="rpViewInfo" class="rp-view-info"></span>
           <span class="u-flex1"></span>
-          <button class="btn btn-sm" data-btn="nav" data-click="ReportTabs.exportHtml">🌐 HTML 내보내기</button>
+          <button class="btn btn-sm" data-btn="nav" data-click="WeeklyView.exportHtml">🌐 HTML 내보내기</button>
+          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyView.exportWord">📄 Word 내보내기</button>
         </div>
         <div id="rpViewBody" class="wv-root"></div>
       </div>

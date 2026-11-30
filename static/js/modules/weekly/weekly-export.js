@@ -3,11 +3,11 @@
 // -----------------------------------------------------------------------------
 //  - 파일 이름 규칙: {파일약칭}_주간보고_{yyyy}W{주차}_{범위}_{양식}_{판}.{확장자}
 //      예) P001_주간보고_2027W22_ALL_DOC-T_v2.docx
-//      범위: ALL(종합) / S-서브시스템 / D-분야,  양식: XLSX / DOC-T(표 포함) / DOC-N(서술형)
+//      범위: ALL(종합) / S-서브시스템 / D-분야,  양식: XLSX (엑셀 주간보고)
 //      판: 작성 완료 횟수(v1, v2 …), 작성 완료 전 = DRAFT, 작성 완료본 없이 자동 생성 = AUTO
 //  - 작성 시점 자료: [작성 완료] 할 때 지표·요구사항·VOC·회의·Action Item 을 보고서에 함께 저장(snapshot)
 //      → 지난 주간보고는 나중에 내려받아도 작성 당시 숫자로 나옴
-//  - 엑셀과 워드는 같은 보고서 모델(model)에서 만들어 목차·표 구성이 같음
+//  - 엑셀은 보고서 모델(model)로 만듦. toDocxBlob 은 Word 문서 양식 틀 — [주간보고 보기]의 Word 내보내기(WeeklyView)가 씀
 //      1. 개요 및 핵심 지표  2. 금주 추진 실적  3. 차주 추진 계획
 //      4. 이슈 · 요구사항 · VOC  5. 회의 · Action Item  6. 작성 현황
 // =============================================================================
@@ -320,7 +320,8 @@ var WeeklyExport = {
   // ---------------------------------------------------------------------------
   // 워드 (표 포함 / 서술형)
   // ---------------------------------------------------------------------------
-  toDocxBlob(model, useTables) {
+  // model = { projName, weekLabel, scopeLabel, docNo, author, basis, sections: [{ title, info: [[이름, 값]], image: { data, w, h }, texts: [[제목, 글]], tables: [{ title, headers, widths, rows, empty }] }] }
+  toDocxBlob(model) {
     const esc = s => ExcelSync.escapeXml(String(s === undefined || s === null ? "" : s));
     const pal = ExcelSync.getExportThemePalette();
     const font = pal.fontName, sz = pal.fontSize * 2;
@@ -332,7 +333,7 @@ var WeeklyExport = {
     const table = t => {
       // 칸 폭: 짧은 칸(숫자·상태·ID)은 글자가 세로로 쪼개지지 않을 만큼 최소 폭을 주고, 나머지는 긴 글 칸이 나눠 가짐
       const MIN = { "계획": 760, "실적": 760, "달성률": 860, "지연": 760, "Task 수": 820, "전체": 760, "진행": 760, "완료": 760, "보류": 760, "완료율": 860,
-        "상태": 900, "목표 계획": 900, "목표일": 1150, "일자": 1150, "시간": 1150, "WBS ID": 1000, "ID": 1000, "VOC ID": 1000, "서브시스템": 1050, "도메인": 1000, "우선순위": 900, "담당자": 1000, "요청자": 1000, "담당 PM": 1150 };
+        "상태": 900, "목표 계획": 900, "목표일": 1300, "일자": 1300, "패치일자": 1300, "계획 종료": 1300, "시간": 1150, "WBS ID": 1000, "ID": 1400, "VOC ID": 1400, "서브시스템": 1050, "도메인": 1000, "우선순위": 900, "담당자": 1000, "요청자": 1000, "담당 PM": 1150 };
       const mins = t.headers.map(h => MIN[h] || 0);
       const fixedSum = mins.reduce((a, b) => a + b, 0);
       const flexIdx = t.headers.map((h, i) => (mins[i] ? -1 : i)).filter(i => i >= 0);
@@ -346,14 +347,24 @@ var WeeklyExport = {
         `<w:tr><w:trPr><w:tblHeader/></w:trPr>${t.headers.map((h, i) => cell(h, ws[i], true)).join("")}</w:tr>` +
         rows.map(r => `<w:tr>${t.headers.map((_, i) => cell(r[i] === undefined ? "" : r[i], ws[i], false)).join("")}</w:tr>`).join("") + `</w:tbl>`;
     };
-    const body = [];
+    const body = [], images = [];
+    // 그림(PNG data URL) — 본문 폭에 맞춰 줄임. 1px = 9525 EMU, 본문 폭 TW(twip) = TW * 635 EMU
+    const picture = img => {
+      const n = images.length + 1, id = `rIdImg${n}`;
+      images.push({ id, name: `media/image${n}.png`, bytes: Uint8Array.from(atob(String(img.data).split(",")[1] || ""), c => c.charCodeAt(0)) });
+      const maxW = TW * 635, cx = Math.min(maxW, img.w * 9525), cy = Math.round(cx * img.h / Math.max(1, img.w));
+      return `<w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="image${n}"/>` +
+        `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">` +
+        `<pic:nvPicPr><pic:cNvPr id="${n}" name="image${n}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>` +
+        `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+    };
     body.push(para(run(`[주간보고] ${model.projName}`, { b: true, sz: (pal.fontSize + 10) * 2, color: "0F172A" }), { jc: "center", before: 120, after: 40 }));
     body.push(para(run(`${model.weekLabel} · ${model.scopeLabel}`, { b: true, sz: (pal.fontSize + 3) * 2, color: C }), { jc: "center", before: 0, after: 40 }));
     body.push(para(run(`문서 번호 ${model.docNo}  |  작성자 ${model.author || "-"}  |  ${model.basis}`, { color: "475569" }), { jc: "center", before: 0, after: 200 }));
     model.sections.forEach(sec => {
       body.push(para(run(sec.title, { b: true, sz: (pal.fontSize + 4) * 2, color: C }), { style: "Heading1", before: 240, after: 100 }));
       if (sec.info) {
-        if (useTables) {
+        {
           const rows = [];
           for (let i = 0; i < sec.info.length; i += 2) {
             const a = sec.info[i], b = sec.info[i + 1] || ["", ""];
@@ -364,34 +375,28 @@ var WeeklyExport = {
           const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
           body.push(`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join("")}</w:tblGrid>` +
             rows.map(r => `<w:tr>${r.map((v, i) => cell(v, ws[i], i % 2 === 0)).join("")}</w:tr>`).join("") + `</w:tbl>`);
-        } else {
-          sec.info.forEach(([k, v]) => body.push(para(run(`■ ${k}: `, { b: true, color: C }) + run(v), { ind: 200, before: 20, after: 20 })));
         }
       }
-      // 요약 · 현안: 표 포함 양식은 [제목 | 내용] 상자(엑셀과 같은 모양), 서술형은 제목 줄 + 내용 단락
+      if (sec.image && sec.image.data) body.push(picture(sec.image));
+      // 요약 · 현안: [제목 | 내용] 상자
       (sec.texts || []).forEach(([label, text]) => {
         const lines = String(text || "-").split(/\r?\n/).filter(l => l.trim() !== "");
-        if (useTables) {
+        {
           const ws = [2600, TW - 2600];
           const border = `<w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="${B}"/>`).join("")}</w:tblBorders>`;
           body.push(`<w:tbl><w:tblPr><w:tblW w:w="${TW}" w:type="dxa"/>${border}<w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="${ws[0]}"/><w:gridCol w:w="${ws[1]}"/></w:tblGrid><w:tr>` +
             `<w:tc><w:tcPr><w:tcW w:w="${ws[0]}" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${SUB}"/></w:tcPr>${para(run(label, { b: true, color: C }), { before: 40, after: 40 })}</w:tc>` +
             `<w:tc><w:tcPr><w:tcW w:w="${ws[1]}" w:type="dxa"/></w:tcPr>${(lines.length ? lines : ["-"]).map(l => para(run(l), { before: 20, after: 20 })).join("")}</w:tc></w:tr></w:tbl>`);
           body.push(para("", { before: 0, after: 60 }));
-        } else {
-          body.push(para(run(`■ ${label}`, { b: true, color: C }), { before: 100, after: 30, keep: true }));
-          (lines.length ? lines : ["-"]).forEach(l => body.push(para(run(l), { ind: 240, before: 10, after: 20 })));
         }
       });
       (sec.tables || []).forEach(t => {
         body.push(para(run(`□ ${t.title}`, { b: true, sz: (pal.fontSize + 1) * 2, color: C }), { before: 140, after: 60 }));
-        if (useTables) body.push(table(t));
-        else if (!t.rows.length) body.push(para(run(`· ${t.empty}`), { ind: 240 }));
-        else t.rows.forEach(r => body.push(para(run(`· ${t.line(r)}`), { ind: 240, before: 10, after: 20 })));
+        body.push(table(t));
       });
     });
     const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body.join("")}
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${body.join("")}
 <w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1000" w:right="1300" w:bottom="1000" w:left="1300"/></w:sectPr></w:body></w:document>`;
     const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -400,23 +405,22 @@ var WeeklyExport = {
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="${C}"/></w:rPr></w:style>
 </w:styles>`;
     const files = [
-      { name: "[Content_Types].xml", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>` },
+      { name: "[Content_Types].xml", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>` },
       { name: "_rels/.rels", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>` },
-      { name: "word/_rels/document.xml.rels", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>` },
+      { name: "word/_rels/document.xml.rels", content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${images.map(im => `<Relationship Id="${im.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="${im.name}"/>`).join("")}</Relationships>` },
       { name: "word/styles.xml", content: styles },
       { name: "word/document.xml", content: docXml }
-    ];
+    ].concat(images.map(im => ({ name: "word/" + im.name, content: im.bytes })));
     return ExcelSync._createZipBlob(files, "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
   },
 
   // ---------------------------------------------------------------------------
   // 내려받기
   // ---------------------------------------------------------------------------
-  download(rep, format) {
-    const fmt = format === "EXCEL" ? "XLSX" : (format === "WORD_TEXT" ? "DOC-N" : "DOC-T");
+  download(rep) {
     const model = this.model(rep);
-    const blob = fmt === "XLSX" ? this.toXlsxBlob(model) : this.toDocxBlob(model, fmt === "DOC-T");
-    const name = this.fileName(rep, fmt);
+    const blob = this.toXlsxBlob(model);
+    const name = this.fileName(rep, "XLSX");
     ExcelSync._triggerDownload(blob, name);
     showToast(`📥 [주간보고] ${name} 다운로드 완료${model.live ? " (현재 자료 기준)" : " (작성 완료 시점 자료)"}`);
     return name;
@@ -425,36 +429,13 @@ var WeeklyExport = {
 window.WeeklyExport = WeeklyExport;
 
 // =============================================================================
-// 홈 [📊 브리핑] 경영 보고 카드 — 기준일 주차의 종합 주간보고 (주간보고 화면 위쪽 내려받기와 같은 결과)
+// 보고 기준 주차
 // =============================================================================
 var ExecReport = {
+  // 보고 기준일이 들어 있는 주차 (보고 화면들의 처음 주차)
   week() {
     const w = WeeklyReportManager.findWeekForDate(projectConfig.reportDate);
     return w ? w.weekNum : null;
-  },
-  render() {
-    const el = document.getElementById("execReportInfo");
-    if (!el) return;
-    const wn = this.week();
-    const rep = wn ? WeeklyReportManager.buildWeekIntegrated(wn) : null;
-    if (!rep) { el.innerHTML = `<div class="exec-report-line">⚠️ 기준일(${escapeHtml(projectConfig.reportDate || "-")})이 들어 있는 보고 주차가 없습니다.</div>`; return; }
-    const f = rep.integratedFrom || {};
-    const total = (f.done || []).length + (f.missing || []).length;
-    el.innerHTML = `
-      <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel)}</b></div>
-      <div class="exec-report-line">종합 보고서: ${f.allDone ? '<span class="status-tag tag-completed">작성 완료</span>' : '<span class="status-tag tag-ready">미작성</span>'}
-        · 서브시스템 ${(f.done || []).length} / ${total} 작성 완료</div>
-      <div class="exec-report-line">${rep.snapshot ? `📌 작성 완료 시점 자료 (${escapeHtml(rep.snapshot.takenAt)})` : (f.auto ? "⏱ 작성 완료본이 없어 현재 자료로 자동 생성" : "⏱ 작성 시점 자료가 없는 이전 버전 보고서 — 현재 자료 기준")}</div>
-      <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(WeeklyExport.fileName(rep, "DOC-T"))}</code></div>`;
-    if (typeof I18N !== "undefined") I18N.translateTree(el);
-  },
-  download(format) {
-    WeeklyReportManager.exportWeek(format, this.week());
-  },
-  openWeekly() {
-    if (typeof GShell !== "undefined") GShell.go("tab-weekly-report"); else switchTab("tab-weekly-report");
-    const wn = this.week();
-    if (wn) setTimeout(() => { try { WeeklyReportManager.listWeek = wn; WeeklyReportManager.renderSavedList(); } catch (e) {} }, 200);
   }
 };
 window.ExecReport = ExecReport;
@@ -573,7 +554,6 @@ var ReportTabs = {
     const wn = this._populateOutputWeeks("rpViewWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     WeeklyView.render(wn);
   },
-  exportHtml() { WeeklyView.exportHtml(); },
   renderMail(forceWeek) {
     const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     if (typeof MailReport !== "undefined") MailReport.refresh(wn);

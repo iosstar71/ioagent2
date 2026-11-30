@@ -287,9 +287,15 @@ async function localMain() {
     return { done: r.integratedFrom.done, manual: r.currentWeekTasks.some(t => t.manual && t.name === "E2E 직접 입력"), note: !!r.coverageNote };
   });
   check("Integrated weekly report merges completed subsystem reports", integ.done.includes("W1") && integ.manual && integ.note, JSON.stringify(integ));
-  await page.evaluate(() => { WeeklyReportManager.exportWeek("EXCEL"); WeeklyReportManager.exportWeek("WORD"); WeeklyReportManager.exportWeek("WORD_TEXT"); });
+  // 엑셀 주간보고(Dashboard) + [보고 > 주간보고 보기]의 Word 내보내기 (보기 화면과 같은 내용)
+  await page.evaluate(async () => {
+    WeeklyReportManager.exportWeek();
+    ReportTabs.show("view"); await new Promise(r => setTimeout(r, 400));
+    WeeklyView.render(ReportTabs.viewWeek()); await new Promise(r => setTimeout(r, 200));
+    WeeklyView.exportWord();
+  });
   await page.waitForTimeout(1500);
-  check("Top Excel / Word (tables) / Word (text) weekly downloads", page.downloads.length - before === 3);
+  check("Weekly downloads: Excel report + Word from the weekly view", page.downloads.length - before === 2);
   const docx = page.downloads[before + 1];
   const docxPath = path.join(os.tmpdir(), `axpmys_weekly_${Date.now()}.docx`);
   await docx.saveAs(docxPath);
@@ -300,15 +306,18 @@ async function localMain() {
     return [...t.matchAll(/<w:tr>[\s\S]*?<\/w:tr>/g)].some(r => (r[0].match(/<w:tc>/g) || []).length !== grid);
   }).length;
   check("Word weekly report tables: header/data/grid columns consistent", tables.length > 0 && badTables === 0, `tables=${tables.length}, bad=${badTables}`);
-  // [v3.1.0] 파일 이름 규칙 · 엑셀/워드 같은 목차 · 작성 시점 자료(snapshot)
+  // 파일 이름 규칙 · Word 목차 = 주간보고 보기와 같은 순서 · S-커브 그림
   const names = await page.evaluate(() => {
     const out = [], orig = ExcelSync._triggerDownload;
     ExcelSync._triggerDownload = (blob, name) => out.push(name);
-    try { WeeklyReportManager.exportWeek("EXCEL"); WeeklyReportManager.exportWeek("WORD"); WeeklyReportManager.exportWeek("WORD_TEXT"); } finally { ExcelSync._triggerDownload = orig; }
+    try { WeeklyReportManager.exportWeek(); WeeklyView.exportWord(); } finally { ExcelSync._triggerDownload = orig; }
     return out;
   });
-  const sections = (xml.match(/[1-6]\. (개요 및 핵심 지표|금주 추진 실적|차주 추진 계획|이슈 · 요구사항 · VOC|회의 · Action Item|작성 현황)/g) || []).length;
-  check("v3.1.0: weekly file names follow the rule (code_주간보고_yyyyWnn_scope_format_rev) and Word has the 6 unified sections", names.length === 3 && /^[A-Za-z0-9_-]+_주간보고_\d{4}W\d{2}_ALL_XLSX_(v\d+|AUTO)\.xlsx$/.test(names[0]) && /_DOC-T_/.test(names[1]) && /_DOC-N_/.test(names[2]) && sections >= 6, JSON.stringify({ names, sections }));
+  // 제목마다 앞 제목 뒤에서 찾음 (같은 낱말이 앞 표 안에도 있으므로)
+  const order = []; ["핵심 숫자", "PM 총괄 요약", "공정 S-커브", "서브시스템별 보고", "회의", "패치", "상세 (지연"].forEach(k => order.push(xml.indexOf(k, order.length ? order[order.length - 1] + 1 : 0)));
+  check("Weekly file names follow the rule; Word follows the weekly view (same sections in the same order, S-curve picture)",
+    names.length === 2 && /^[A-Za-z0-9_-]+_주간보고_\d{4}W\d{2}_ALL_XLSX_(v\d+|AUTO)\.xlsx$/.test(names[0]) && /_주간보고서_\d{4}W\d+\.docx$/.test(names[1])
+    && order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /<wp:inline/.test(xml), JSON.stringify({ names, order }));
   const snap = await page.evaluate(() => {
     const W = WeeklyReportManager;
     const saved = weeklyReportsData.find(r => r.scope === "SYS" && r.scopeValue === "W1");

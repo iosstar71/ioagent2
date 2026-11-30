@@ -807,8 +807,6 @@ body.rec-panel-open #tab-meeting.active { margin-right: 396px; }
 .rp-pane.active { display: block; padding-top: 4px; }
 #rpTabs.master-subtab-bar { margin-top: 0; padding-top: 8px; padding-bottom: 8px; margin-bottom: 10px; }
 #tab-weekly-report .rp-deck-card { margin-top: 0; }
-.rp-export-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-.rp-export-label { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 .rp-deck-card { max-width: 760px; }
 .rp-deck-card.rp-wide-card { max-width: 100%; }
 .rp-deck-card.rp-fixed-card {
