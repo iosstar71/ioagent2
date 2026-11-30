@@ -17,7 +17,10 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 4,
+  VERSION: 5,
+
+  // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
+  UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
 
   DATA_STEPS: [
     {
@@ -81,6 +84,21 @@ var Migrate = {
       id: "voc-stage",
       desc: "단계가 빈 VOC 에 접수일 · 서브시스템 Phase 일정으로 단계 채움 (접수 때 정한 단계는 바꾸지 않음)",
       run: () => typeof vocData !== "undefined" && WBSEngine.fillVocStages(vocData) > 0
+    },
+    {
+      id: "row-uids",
+      desc: "목록 자료의 모든 행에 바뀌지 않는 고유 키 _uid (ID 를 고쳐도 같은 행으로 알아봄 — 산출물 · 공지 · 게시판 · 댓글 포함)",
+      run: () => {
+        let n = 0;
+        const fill = list => (list || []).forEach(r => { if (r && typeof r === "object" && !r._uid) { r._uid = GridPaste.makeUid(); n++; } });
+        Migrate.UID_KEYS.forEach(k => {
+          const list = DataRegistry.get(k);
+          if (!Array.isArray(list)) return;
+          fill(list);
+          if (k === "communicationsData") list.forEach(c => c && fill(c.replies));
+        });
+        return n > 0;
+      }
     },
     {
       id: "schema-version",

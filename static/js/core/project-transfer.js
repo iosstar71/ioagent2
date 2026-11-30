@@ -1,17 +1,16 @@
 // =============================================================================
-// 시스템 설정 > 🗂️ 프로젝트 — 프로젝트 파일 내려받기 · 올리기 (ProjectTransfer, 관리자)
+// 자료 관리 > 💾 프로젝트 백업 · 복원 (ProjectTransfer — 화면은 Workgroup, 읽기 · 쓰기 함수는 두 판 공통)
 // -----------------------------------------------------------------------------
-//  - 내려받기: 모든 프로젝트 또는 특정 프로젝트를 엑셀 / JSON 으로
-//      엑셀 = 스마트병합 [④ 전체 일괄] · [기준정보 > 백업] 과 같은 양식 (프로젝트마다 파일 1개)
-//      JSON = 프로젝트 백업 형식 (모든 프로젝트는 묶음 파일 1개)
-//  - 올리기: 엑셀 / JSON 파일로 새 프로젝트를 추가하거나, 고른 프로젝트를 파일 내용으로 바꿈
+//  - 내려받기: 프로젝트 하나를 엑셀 / JSON 으로 (여러 프로젝트를 한 번에 = Workgroup 관리자 서버 전체 백업)
+//  - 올리기: 엑셀 / JSON 파일로 새 프로젝트를 추가하거나, 고른 프로젝트를 파일 내용으로 바꿈 (바꾸기 전 차이 건수를 보여 줌)
+//      예전 "모든 프로젝트" 묶음 JSON 도 받음 (새 프로젝트로 추가)
 //      같은 이름의 프로젝트가 이미 있으면 새 이름을 받아서 추가
-//      파일의 작업자(작업자 ID)는 그 프로젝트 참여자로 추가 · 갱신 (계정이 없으면 새로 만들고 초기 암호: 1234)
+//      파일의 멤버는 그 프로젝트 참여자로 추가 · 갱신 (계정이 없으면 새로 만들고 초기 암호: 1234)
+//  - SimpleL 은 이 화면 없이 [PM · PL 주고받기]의 프로젝트 파일 + 프로젝트 목록의 [JSON 열기]로 같은 일을 함
 // =============================================================================
 var ProjectTransfer = {
   BUNDLE: "IOSTAR_PROJECTS_BUNDLE_v1",
   NEW: "__NEW__",
-  ALL: "__ALL__",
   keys() { return ProjectData.BASE_KEYS.concat(ProjectData.TASK_KEYS); },
   isServer() { return ProjectData.isServer(); },
   _c(v) { return JSON.parse(JSON.stringify(v === undefined ? null : v)); },
@@ -34,7 +33,7 @@ var ProjectTransfer = {
     const down = document.getElementById("ptDownTarget"), up = document.getElementById("ptUpTarget");
     if (down) {
       const keep = down.value;
-      down.innerHTML = (admin ? `<option value="${this.ALL}">모든 프로젝트 (${list.length}개)</option>` : "") + list.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}${p.id === ProjectContext.current ? " (지금 프로젝트)" : ""}</option>`).join("");
+      down.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}${p.id === ProjectContext.current ? " (지금 프로젝트)" : ""}</option>`).join("");
       if ([...down.options].some(o => o.value === keep)) down.value = keep;
       else down.value = ProjectContext.current;
     }
@@ -98,7 +97,7 @@ var ProjectTransfer = {
     let target = (document.getElementById("ptDownTarget") || {}).value || ProjectContext.current;
     if (!ProjectData.isAdmin()) target = ProjectContext.current;  // PM 은 지금 프로젝트만
     const list = ProjectData.projects();
-    const ids = target === this.ALL ? list.map(p => p.id) : [target];
+    const ids = [target];
     const stamp = ProjectData._stamp();
     try {
       const items = [];
@@ -110,17 +109,16 @@ var ProjectTransfer = {
       if (format === "JSON") {
         const one = it => ({ schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: it.pid, projectName: it.name,
           exportedAt: new Date().toISOString(), exportedBy: AuthManager.getCurrentUser().empNo, data: it.data, users: it.users });
-        const payload = target === this.ALL ? { schemaVersion: this.BUNDLE, appVersion: APP_VERSION.version, exportedAt: new Date().toISOString(), projects: items.map(one) } : one(items[0]);
-        const fname = target === this.ALL ? ExcelSync.stdName("전체프로젝트", [], "json", stamp) : this.withProject(items[0].pid, items[0].data, items[0].users, () => ExcelSync.stdName("프로젝트백업", [], "json", stamp));
+        const payload = one(items[0]);
+        const fname = this.withProject(items[0].pid, items[0].data, items[0].users, () => ExcelSync.stdName("프로젝트백업", [], "json", stamp));
         ExcelSync._triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }), fname);
       } else {
         for (const it of items) {
           const out = this.withProject(it.pid, it.data, it.users, () => ({ blob: ExcelSync._buildXlsxBlob(SmartMergeCenter.buildPackageSheets()), name: ExcelSync.stdName("프로젝트백업", [], "xlsx", stamp) }));
           ExcelSync._triggerDownload(out.blob, out.name);
-          if (items.length > 1) await new Promise(r => setTimeout(r, 400));
         }
       }
-      showToast(`📥 ${target === this.ALL ? `모든 프로젝트 ${items.length}개` : `[${items[0].name}] 프로젝트`}를 ${format === "JSON" ? "JSON" : "엑셀"}으로 내려받았습니다.${format !== "JSON" && items.length > 1 ? " (프로젝트마다 파일 1개)" : ""}`);
+      showToast(`📥 [${items[0].name}] 프로젝트를 ${format === "JSON" ? "JSON" : "엑셀"}으로 내려받았습니다.${format !== "JSON" && items.length > 1 ? " (프로젝트마다 파일 1개)" : ""}`);
     } catch (err) {
       showToast("❌ 다운로드 실패: " + err.message);
     }
@@ -203,7 +201,9 @@ var ProjectTransfer = {
       if (target === ProjectContext.current) return ProjectData.importProject({ target: { files: [file], value: "" } });
       const p = ProjectData.projects().find(x => x.id === target) || { name: target };
       const it = items[0];
-      return openConfirmDialog(`[${p.name}] 프로젝트를 파일 [${file.name}] 의 내용으로 바꿉니다.\n· 프로젝트 설정 + ${ProjectData.countText(it.data)}\n· 프로젝트 이름은 그대로 · 멤버는 참여자로 추가 · 갱신\n계속할까요?`, async () => {
+      let diff = ProjectData.countText(it.data);
+      try { diff = "\n" + DataCheck.diffText((await this.load(target, this.allUsers())).data, it.data); } catch (err) { console.warn("[ProjectTransfer] diff", err); }
+      return openConfirmDialog(`[${p.name}] 프로젝트를 파일 [${file.name}] 의 내용으로 바꿉니다.\n· 프로젝트 설정 + ${diff}\n· 프로젝트 이름은 그대로 · 멤버는 참여자로 추가 · 갱신\n계속할까요?`, async () => {
         try {
           await this.write(target, it, true);
           showToast(`✅ [${p.name}] 프로젝트를 [${file.name}] 내용으로 바꿨습니다.`);

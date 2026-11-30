@@ -323,7 +323,7 @@
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-voc"]' title="현장 VOC 및 개선 이슈 등록 통제">📣 VOC·이슈</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-weekly-report"]' title="서브시스템별 금주 실적 및 차주 계획 주간보고 작성·출력">📝 주간보고</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-meeting"]' title="회의일정 캘린더, 회의록 작성 및 ActionItem 통합 관리">📅 회의관리</button>
-    <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 파일 병합</button>
+    <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 자료 관리</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-master"]' style="color:var(--primary); font-weight:800;" title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-config"]' style="color:var(--accent); font-weight:800;" title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
   </div>
@@ -1510,30 +1510,31 @@
     </div>
 
     <!-- =================================================================== -->
-    <!-- 8. 파일 병합 (tab-merge)                                   -->
+    <!-- 8. 자료 관리 (tab-merge)                                   -->
     <!-- =================================================================== -->
     <div id="tab-merge" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🔀 파일 병합</span><span class="neo-ph-desc">여러 사람이 각자 PC에서 고친 자료를 하나로 모으는 곳입니다. 멤버는 내 작업 파일을 파일로 받아 PM에게 보내고, PM은 받은 파일을 업로드해 미리 보기로 확인한 뒤 합칩니다.</span>
+          <span class="sub-title">🗄️ 자료 관리</span><span class="neo-ph-desc">PM · PL 이 프로젝트 파일을 주고받아 합치고, 복원 지점으로 되돌리고, 자료를 점검합니다.</span>
           <span id="mergeRoleNoticeBadge" class="status-badge-chip chip-progress"></span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
         </div>
       </div>
 
-      <!-- 서브 탭: 파일 병합(일괄 작업 · 통합) / 백업 · 복원(비상 대응 — 관리자 · PM) -->
+      <!-- 서브 탭: PM · PL 주고받기 / [Workgroup] 체크아웃 현황 · 백업 · 복원 / 복원 지점 · 점검 -->
       <div class="master-subtab-bar" data-group="merge">
-        <button class="master-subtab-btn active" data-subtab="merge" data-click="SubTabs.show" data-click-args='["merge", "merge"]'>📋 자료 다운로드·업로드</button>
+        <button class="master-subtab-btn active" data-subtab="merge" data-click="SubTabs.show" data-click-args='["merge", "merge"]'>🔄 PM · PL 주고받기</button>
 <template data-edition="workgroup">
         <button class="master-subtab-btn" data-subtab="locks" data-click="SubTabs.show" data-click-args='["merge", "locks"]'>🔐 체크아웃 현황</button>
-</template>
         <button class="master-subtab-btn" data-subtab="backup" id="mergeBackupTabBtn" data-click="SubTabs.show" data-click-args='["merge", "backup"]'>💾 백업 · 복원</button>
+</template>
+        <button class="master-subtab-btn" data-subtab="points" id="mergePointsTabBtn" data-click="SubTabs.show" data-click-args='["merge", "points"]'>🕒 복원 지점 · 점검</button>
       </div>
       <div class="master-subpane active" data-group="merge" data-subpane="merge">
         <!-- 📋 자료 다운로드·업로드 — 목록표 (자료마다 한 줄: 범위 · 건수 · 업로드 권한) -->
         <ol class="mt-guide" aria-label="순서">
           <li><b>1</b> 범위 고르기</li><li><b>2</b> 자료 체크</li><li><b>3</b> 다운로드 · 업로드</li><li><b>4</b> 미리 보기 확인 후 반영</li>
-          <li class="mt-guide-side">백업 · 복원은 <button type="button" class="btn btn-xs" data-btn="nav" data-click="SubTabs.show" data-click-args='["merge", "backup"]'>💾 백업 · 복원 →</button></li>
+          <li class="mt-guide-side">되돌리기는 <button type="button" class="btn btn-xs" data-btn="nav" data-click="SubTabs.show" data-click-args='["merge", "points"]'>🕒 복원 지점 →</button></li>
         </ol>
         <div class="card mt-card">
           <div class="mt-scope">
@@ -1611,12 +1612,13 @@
       </div>
 </template>
 
-      <!-- 💾 백업 · 복원 (비상 대응) — 관리자 · PM 만, 권한 없는 기능은 비활성 / 3영역 (프로젝트 · 시스템 · 스냅샷), 초기화 · 자동 백업 설정은 관리자(Admin) > 데이터 관리 -->
+<template data-edition="workgroup">
+      <!-- 💾 백업 · 복원 (Workgroup) — PM: 지금 프로젝트 백업 · 복원 / 관리자: 서버 전체 백업. 초기화 · 자동 백업 설정은 Admin > 데이터 관리 -->
       <div class="master-subpane" data-group="merge" data-subpane="backup" id="mergeBackupPane">
         <div class="bk-role" id="bkRoleNote"></div>
 
         <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--primary);">
-          <div class="card-title"><span>🗂️ ① 프로젝트 백업 · 복원 (엑셀 / JSON)</span><span class="bk-who">관리자: 모든 프로젝트 · PM: 지금 프로젝트</span></div>
+          <div class="card-title"><span>🗂️ 프로젝트 백업 · 복원 (엑셀 / JSON)</span><span class="bk-who">프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트</span></div>
           <div class="grid-2 u-gap-14">
             <div class="proj-box proj-box-blue">
               <div class="proj-box-title">📥 백업 다운로드</div>
@@ -1640,15 +1642,8 @@
         </div>
 
         <div class="card bk-sec" data-need="admin" style="border-left:4px solid var(--danger);">
-          <div class="card-title"><span>🖥️ ② 시스템 전체 백업 · 복원</span><span class="bk-who">관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정</span></div>
+          <div class="card-title"><span>🖥️ 서버 전체 백업 · 복원</span><span class="bk-who">관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정 (서버 이전 · 장애 복구용)</span></div>
           <div id="bkServerBox">
-<!--#sa-->
-            <div class="proj-box-btns">
-              <button class="btn btn-sm" data-btn="save" data-click="SystemBackup.download">📥 시스템 백업 다운로드 (.db)</button>
-              <input type="file" id="bkUploadInput" style="display:none;" accept=".db" data-change="SystemBackup.upload" data-change-args='["$event"]'>
-              <button class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["bkUploadInput"]'>📤 백업 파일로 복원</button>
-<!--#/sa-->
-<template data-edition="workgroup">
             <div class="proj-box-btns u-mb-10">
               <label class="bk-check"><input type="checkbox" id="bkWithFiles"> 첨부파일 포함</label>
               <button class="btn btn-sm" data-btn="save" data-click="SystemBackup.create">💾 지금 시스템 백업 만들기</button>
@@ -1662,7 +1657,6 @@
                 <thead><tr><th style="width:150px;">만든 때</th><th style="width:110px;">구분</th><th style="width:80px;">첨부</th><th style="width:90px;">크기</th><th>파일 이름</th><th class="u-tc" style="width:220px;">관리</th></tr></thead>
                 <tbody id="bkServerList"></tbody>
               </table>
-</template>
             </div>
           </div>
           <div id="bkLocalBox" style="display:none;">
@@ -1674,9 +1668,13 @@
             </div>
           </div>
         </div>
+      </div>
+</template>
 
+      <!-- 🕒 복원 지점 · 점검 (두 판) — 스냅샷 · 자료 점검 · 브라우저 저장 공간 -->
+      <div class="master-subpane" data-group="merge" data-subpane="points" id="mergePointsPane">
         <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--accent);">
-          <div class="card-title"><span>🕒 ③ 스냅샷 (자동 · 수동 스냅샷)</span>
+          <div class="card-title"><span>🕒 복원 지점 (자동 · 수동 스냅샷)</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="bkSnapWhere"></span>
             <button class="btn btn-secondary btn-sm" data-click="BackupHistoryManager.createBackupSnapshot" data-click-args='["수동백업", "ALL", false]'>+ 지금 복원 지점 만들기</button></span></div>
           <div class="table-container" style="max-height: 280px;">
@@ -1685,6 +1683,14 @@
               <tbody id="backupHistoryTableBody"></tbody>
             </table>
           </div>
+        </div>
+        <div class="card u-mt-12">
+          <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
+            <span>🩺 자료 점검</span>
+            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="DataCheck.render">🔍 지금 점검</button>
+          </div>
+          <div class="u-fs-sm u-c-sub">ID 중복 · 서브시스템 목록에 없는 행 · 없는 Task 를 가리키는 선행 Task 를 찾습니다. 고치지는 않습니다.</div>
+          <div id="dcResult" class="dc-result"></div>
         </div>
         <div class="card u-mt-12">
           <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
@@ -2888,7 +2894,7 @@
 
       <!-- 🗄️ 데이터 관리 (관리자) — 사용 용량 · 프로젝트 초기화 -->
       <div class="master-subpane" data-group="config" data-subpane="data" id="dataAdminPane">
-        <div class="cfg-scope-note">백업 · 복원은 한 곳에서 합니다 — <button type="button" class="btn btn-xs" data-btn="nav" data-click="ProjectData.goBackup">파일 병합 › 💾 백업 · 복원 →</button></div>
+        <div class="cfg-scope-note">백업 · 복원은 한 곳에서 합니다 — <button type="button" class="btn btn-xs" data-btn="nav" data-click="ProjectData.goBackup">자료 관리 › 백업 · 복원 →</button></div>
         <div class="card" style="border-left:4px solid var(--primary);">
 <!--#sa-->
           <div class="card-title"><span>💽 이 브라우저 저장 용량</span>
@@ -2896,7 +2902,7 @@
           <div id="daUsage" class="pm-hint u-m0"></div>
 <!--#/sa-->
 <template data-edition="workgroup">
-          <div class="card-title"><span>⏱ 자동 백업 설정 (선택)</span><span class="bk-who">시스템 전체 백업(zip)을 정해진 간격으로 서버에 만듭니다 — 목록 · 복원은 파일 병합 &gt; 💾 백업 · 복원</span></div>
+          <div class="card-title"><span>⏱ 자동 백업 설정 (선택)</span><span class="bk-who">시스템 전체 백업(zip)을 정해진 간격으로 서버에 만듭니다 — 목록 · 복원은 자료 관리 &gt; 💾 백업 · 복원</span></div>
           <div id="daAutoServer">
             <div class="bk-auto">
               <label class="bk-check"><input type="checkbox" id="bkAutoOn"> 사용</label>
@@ -2908,7 +2914,7 @@
             </div>
             <div class="bk-hint u-mt-6" id="bkFolder2"></div>
           </div>
-          <div id="daAutoLocal" class="pm-hint u-m0" style="display:none;">로컬 저장소 방식에는 자동 백업이 없습니다. 올리기 · 초기화 전에 만들어지는 <b>스냅샷</b>과, 파일 병합 &gt; 💾 백업 · 복원의 <b>시스템 전체 백업 (JSON)</b>을 쓰세요.</div>
+          <div id="daAutoLocal" class="pm-hint u-m0" style="display:none;">로컬 저장소 방식에는 자동 백업이 없습니다. 올리기 · 초기화 전에 만들어지는 <b>스냅샷</b>과, 자료 관리 &gt; 💾 백업 · 복원의 <b>시스템 전체 백업 (JSON)</b>을 쓰세요.</div>
 </template>
         </div>
 
@@ -3018,8 +3024,6 @@
         </div>
       </div>
 </template>
-      <div class="master-subpane" data-group="config" data-subpane="backup">
-      </div>
       <!-- [Admin channel/notice reset subpane removed] -->
     </div>
   </div>
@@ -3119,7 +3123,7 @@
   </div>
 </template>
 
-  <!-- 업로드 미리 보기 (파일 병합 · 각 화면 📤 공통) -->
+  <!-- 업로드 미리 보기 (자료 관리 · 각 화면 📤 공통) -->
   <div class="modal-overlay" id="mergeBatchModal">
     <div class="modal mb-modal">
       <div class="card-title"><span>📋 멤버 자료 여러 파일 합치기 — 미리 보기</span><button class="btn btn-secondary btn-sm" data-click="MergeBatch.close">닫기</button></div>
@@ -3403,6 +3407,7 @@
   <script src="static/js/modules/dataio/data-io.js"></script>
   <script src="static/js/core/project-manager.js"></script>
   <script src="static/js/core/project-data.js"></script>
+  <script src="static/js/core/data-check.js"></script>
   <script src="static/js/core/project-transfer.js"></script>
   <script src="static/js/core/sample-snapshot.js"></script>
   <script src="static/js/core/sample-project.js"></script>

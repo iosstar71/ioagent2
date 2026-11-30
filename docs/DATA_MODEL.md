@@ -63,6 +63,8 @@
 
 ## 3. 목록 자료의 필드
 
+모든 목록 자료의 행에는 바뀌지 않는 고유 키 `_uid` 가 있다 (WBS · 요구사항 · VOC · 결함 · 패치 · 산출물 · 회의 · 공지 · 게시판 글과 댓글). ID 를 고쳐도 같은 행으로 알아보는 데 쓴다 — 파일 합치기 · 복원 비교(`DataCheck.diff`)는 `_uid` 가 같으면 같은 행, 없으면 ID. 예전 자료는 `Migrate` 의 `row-uids` 단계(VERSION 5)가 채우고, WBS 는 `WBSEngine.ensureUids`. Workgroup 서버는 자료 묶음을 JSON 문서로 저장하므로 `_uid` 도 그대로 저장된다 (따로 칸 없음). 산출물 `id` 는 화면 순번이라 합치기 때 다시 매긴다.
+
 | 묶음 | 필드 |
 |---|---|
 | `subsystemsMeta` | `domain` `code`(ID 접두) `name` `type`(SDLC·REQ) `sdlcCode` `weight`(서브시스템 가중치) `pm` `desc` |

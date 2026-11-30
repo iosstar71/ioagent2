@@ -282,6 +282,22 @@ async function meetingTemplateTests() {
   eq("minutes file: long or multi-line text raises the row height", Number((/<row r="9"[^>]*\bht="([\d.]+)"/.exec(sh) || [])[1]) >= 30, true);
 }
 
+// ---- 자료 비교 (DataCheck.diff — 같은 행 = _uid, 없으면 ID) · 행 고유 키 채우기 (Migrate "row-uids") ----
+{
+  const ctx = { window: {}, console, I18N: { t: x => x, tf: (x, v) => x.replace(/\{(\w+)\}/g, (m, k) => v[k]) } };
+  vm.createContext(ctx); vm.runInContext(JS("core/data-check.js"), ctx);
+  const D = ctx.DataCheck;
+  const old = [{ _uid: "a", id: "R-1", t: 1 }, { _uid: "b", id: "R-2", t: 1 }, { id: "R-3", t: 1 }];
+  eq("diff: renamed ID with same _uid = change, not add+delete", D.diff(old, [{ _uid: "a", id: "R-9", t: 1 }, { _uid: "b", id: "R-2", t: 1 }, { id: "R-3", t: 1 }]), { add: 0, change: 1, del: 0 });
+  eq("diff: no _uid falls back to ID; missing row = delete; new = add", D.diff(old, [{ id: "R-3", t: 2 }, { id: "R-4" }]), { add: 1, change: 1, del: 2 });
+  eq("diff: text lists only changed datasets", D.diffText({ vocData: old }, { vocData: old, wbsData: [{ id: 1 }] }, ["vocData", "wbsData"]), "wbsData 추가 1 · 수정 0 · 삭제 0");
+  const notices = [{ id: "NOT-1" }, { id: "NOT-2", _uid: "keep" }], comms = [{ id: "C-1", replies: [{ id: "R-1" }] }];
+  const m = load({ GridPaste: { makeUid: (() => { let n = 0; return () => "u" + (++n); })() },
+    DataRegistry: { get: k => ({ noticesData: notices, communicationsData: comms })[k] } });
+  const step = m.Migrate.PROJECT_STEPS.find(s => s.id === "row-uids");
+  eq("migrate row-uids: fills missing _uid (also replies), keeps existing, then reports no change", [step.run(), notices.map(x => x._uid), comms[0]._uid, comms[0].replies[0]._uid, step.run()], [true, ["u1", "keep"], "u2", "u3", false]);
+}
+
 meetingTemplateTests().catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

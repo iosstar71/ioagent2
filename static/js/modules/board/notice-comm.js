@@ -731,7 +731,7 @@ var NoticeCommManager = {
     const today = (projectConfig && projectConfig.reportDate) || DayUtil.today();
 
     const newNotice = {
-      id: "NOT-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: "NOT-" + Date.now().toString().slice(-4),
       title: title,
       content: content,
       author: curUser.name || "관리자",
@@ -789,7 +789,7 @@ var NoticeCommManager = {
     const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
 
     const newPost = {
-      id: "COMM-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: "COMM-" + Date.now().toString().slice(-4),
       title: titleVal || (content.length > 25 ? content.slice(0, 25) + "..." : content),
       channel: channel,
       taskId: taskId,
@@ -828,7 +828,7 @@ var NoticeCommManager = {
 
     if (!Array.isArray(target.replies)) target.replies = [];
     target.replies.push({
-      id: "REP-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: "REP-" + Date.now().toString().slice(-4),
       author: curUser.name || "팀원",
       authorEmpNo: curUser.empNo || "user",
       role: curUser.subsystem || curUser.role || "MEMBER",

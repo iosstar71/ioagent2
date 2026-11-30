@@ -242,7 +242,7 @@ var MasterSyncEngine = {
 
       // 11. Toast notification
       if (notify && typeof showToast === "function") {
-        showToast("⚡ [실시간 적용 완료] 변경된 프로젝트 설정이 모든 탭(대시보드, WBS, 간트, 요구사항, VOC, 결함관리, 회의, 보고, 파일 병합)에 즉시 반영되었습니다.", "success");
+        showToast("⚡ [실시간 적용 완료] 변경된 프로젝트 설정이 모든 탭(대시보드, WBS, 간트, 요구사항, VOC, 결함관리, 회의, 보고, 자료 관리)에 즉시 반영되었습니다.", "success");
       }
     } finally {
       this._isSyncing = false;

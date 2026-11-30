@@ -17,7 +17,7 @@ var GShell = {
     { key: "rq", label: "요구관리", icon: "📌", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
     { key: "df", label: "테스트·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
     { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] },
-    // PM · 관리자에게만 보임 (권한은 allowed → AuthManager.TAB_POLICY). SimpleL 은 Admin 이 없어 프로젝트 설정 · 파일 병합만
+    // PM · 관리자에게만 보임 (권한은 allowed → AuthManager.TAB_POLICY). SimpleL 은 Admin 이 없어 프로젝트 설정 · 자료 관리만
     { key: "ad", label: "관리", icon: "⚙️", tabs: ["tab-master", "tab-merge", "tab-config"] }
   ],
   ADMIN_TABS: ["tab-master", "tab-merge", "tab-config"],
@@ -28,12 +28,12 @@ var GShell = {
     "tab-wbs": "WBS", "tab-gantt": "간트",
     "tab-req": "요구사항", "tab-voc": "VOC", "tab-deliverables": "산출물", "tab-defects": "결함", "tab-patch": "패치",
     "tab-meeting": "회의", "tab-weekly-report": "보고서", "tab-notices": "게시판",
-    "tab-master": "프로젝트 설정", "tab-config": "Admin", "tab-merge": "파일 병합"
+    "tab-master": "프로젝트 설정", "tab-config": "Admin", "tab-merge": "자료 관리"
   },
   ICONS: {
     "tab-mywork": "🙋", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-gantt": "🗓️",
     "tab-req": "📌", "tab-voc": "💬", "tab-deliverables": "📦", "tab-defects": "🐞", "tab-patch": "🚀", "tab-weekly-report": "📝", "tab-meeting": "📅", "tab-notices": "📢",
-    "tab-master": "🗂️", "tab-merge": "🔀", "tab-config": "⚙️"
+    "tab-master": "🗂️", "tab-merge": "🗄️", "tab-config": "⚙️"
   },
   KEY_LAST: "IOSTAR_G_LAST_TAB_",
   KEY_FAV: "IOSTAR_G_FAVORITES",

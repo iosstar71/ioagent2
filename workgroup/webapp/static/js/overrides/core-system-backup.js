@@ -1,10 +1,8 @@
 // Workgroup 판: core/system-backup.js 의 다른 부분 (서버 DB · 멤버 선택 · 체크아웃 잠금 등). 공통 파일 다음에 불러와 같은 이름을 덮어씀
 // 공통 쪽을 고칠 때 이 파일의 같은 이름도 함께 확인한다 (docs/EDITIONS.md)
 
-Object.assign(BackupPane, {
-});
-
-Object.assign(SystemBackup, {
+// 서버 전체 백업 · 복원은 Workgroup 에만 있음 (공통 쪽에는 이 객체가 없음)
+var SystemBackup = {
   KINDS: { manual: "수동", auto: "자동", "before-restore": "복원 직전", uploaded: "PC 에서 올림", "before-clear": "Task 초기화 전" },
   size(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; },
   _apply(res) {
@@ -94,13 +92,31 @@ Object.assign(SystemBackup, {
   },
 
   // ---- 로컬 저장소 방식 ----
+  LOCAL_SCHEMA: "IOSTAR_LOCAL_SYSTEM_v1",
+  _localKeys() {
+    const keys = [];
+    for (let i = 0; i < AppStore.length; i++) {
+      const k = AppStore.key(i);
+      if (k && k !== BackupHistoryManager.STORAGE_KEY) keys.push(k);
+    }
+    return keys;
+  },
+  exportLocal() {
+    if (!ProjectData.isAdmin()) return showToast("🚫 관리자만 할 수 있습니다.");
+    const items = {};
+    this._localKeys().forEach(k => { items[k] = AppStore.getItem(k); });
+    const payload = { schemaVersion: this.LOCAL_SCHEMA, appVersion: APP_VERSION.version, exportedAt: new Date().toISOString(), exportedBy: AuthManager.getCurrentUser().empNo,
+      projects: ProjectContext.localList().map(p => p.name), items };
+    ExcelSync._triggerDownload(new Blob([JSON.stringify(payload)], { type: "application/json;charset=utf-8" }), ExcelSync.stdName("시스템전체백업", [], "json", ProjectData._stamp()));
+    showToast(`💾 이 브라우저의 시스템 전체(프로젝트 ${payload.projects.length}개 · 멤버 · 설정)를 백업했습니다.`);
+  },
   async importLocal(e) {
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
     if (e && e.target) e.target.value = "";
     if (!file || !ProjectData.isAdmin()) return;
     let j;
     try { j = JSON.parse(await file.text()); } catch (err) { return showToast("⚠️ JSON 파일을 읽지 못했습니다."); }
-    if (!j || j.schemaVersion !== this.LOCAL_SCHEMA || !j.items) return showToast("⚠️ 시스템 전체 백업(JSON) 파일이 아닙니다. 프로젝트 하나는 [① 프로젝트 백업 · 복원]에서 올리세요.");
+    if (!j || j.schemaVersion !== this.LOCAL_SCHEMA || !j.items) return showToast("⚠️ 시스템 전체 백업(JSON) 파일이 아닙니다. 프로젝트 하나는 [프로젝트 백업 · 복원]에서 올리세요.");
     openConfirmDialog(`⚠️ [시스템 전체 복원] ${file.name}\n이 브라우저의 모든 프로젝트(${(j.projects || []).join(", ")}) · 멤버 · 설정을 백업 시점으로 바꿉니다. 지금 상태는 스냅샷에 남깁니다. 계속할까요?`, () => {
       BackupHistoryManager.createBackupSnapshot("시스템복원직전백업", "ALL", false);
       this._localKeys().forEach(k => localStorage.removeItem(k));
@@ -109,4 +125,5 @@ Object.assign(SystemBackup, {
       setTimeout(() => window.location.reload(), 1200);
     });
   }
-});
+};
+window.SystemBackup = SystemBackup;

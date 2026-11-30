@@ -126,12 +126,12 @@ var SubTabs = {
       if (name === "phase") { renderDomainChips(); renderSubsystemsMetaTable(); }
       if (name === "users") renderProjectUsersTable();
       if (name === "basic") { MilestoneManager.render(); if (typeof ProjectManager !== "undefined") ProjectManager.renderPanels(); }
-      if (name === "backup" && typeof ProjectData !== "undefined") ProjectData.renderMasterPane();
     }
     if (group === "config" && name === "db") DbConnector.renderConfigForm();
     if (group === "master" && name === "audit" && typeof AuditLogPane !== "undefined") AuditLogPane.load();
     if (group === "config" && name === "project" && typeof ProjectManager !== "undefined") ProjectManager.renderPanels();
     if (group === "merge" && name === "backup" && typeof BackupPane !== "undefined") BackupPane.render();
+    if (group === "merge" && name === "points") BackupPane.renderPoints();
     if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
     if (group === "config" && name === "users" && typeof UserAdmin !== "undefined") UserAdmin.load();
     if (group === "config" && name === "process" && typeof ProcessLib !== "undefined") ProcessLib.renderAdmin();

@@ -655,7 +655,7 @@ const SmartMergeCenter = {
     return { name: def.sheet, colWidths: def.cols.map(() => 18).concat(40), rows };
   },
 
-  // 같은 ID 는 갱신, 새 ID 는 추가 (범위 밖 항목은 제외)
+  // 같은 행(_uid · ID)은 갱신, 새 행은 추가 (범위 밖 항목은 제외)
   _upsertCollab(k, records, scope) {
     const def = this.COLLAB_DEFS[k];
     const list = DataRegistry.get(def.dataKey) || [];
@@ -664,7 +664,9 @@ const SmartMergeCenter = {
       if (!r || typeof r !== "object") return;
       if (scope && scope !== "ALL" && !def.inScope(r, scope)) return;
       if (!r.id) r.id = `${k.toUpperCase()}-${Date.now().toString(36)}-${added + updated}`;
-      const idx = list.findIndex(x => x.id === r.id);
+      // 같은 행 찾기: 바뀌지 않는 _uid 먼저, 없으면 ID (ID 를 고친 행도 같은 행으로)
+      let idx = r._uid ? list.findIndex(x => x && x._uid === r._uid) : -1;
+      if (idx < 0) idx = list.findIndex(x => x && x.id === r.id);
       if (idx >= 0) { list[idx] = Object.assign({}, list[idx], r); updated++; }
       else { list.push(r); added++; }
     });

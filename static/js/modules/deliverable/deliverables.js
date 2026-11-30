@@ -81,7 +81,7 @@ function addNewDeliverable() {
   const defaultRound = roundFilter !== "ALL" ? roundFilter : "1차";
 
   deliverablesData.push({
-    id: deliverablesData.length + 1,
+    _uid: GridPaste.makeUid(), id: deliverablesData.length + 1,
     round: defaultRound,
     system: defaultSys,
     phase: defaultRound === "2차" ? "구현단계" : "분석설계단계",
@@ -137,7 +137,7 @@ function generateStandardDeliverables() {
             projectConfig.projectEndDate
           );
           deliverablesData.push({
-            id: deliverablesData.length + 1,
+            _uid: GridPaste.makeUid(), id: deliverablesData.length + 1,
             round: rnd,
             system: sys,
             phase: std.phase || (rnd === "2차" ? "구현단계" : "분석설계단계"),

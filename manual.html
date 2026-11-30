@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOSTAR-PM SimpleL v1.9.7 — 사용자 매뉴얼</title>
+  <title>IOSTAR-PM SimpleL v1.9.8 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -36,7 +36,7 @@
   <header>
     <div>
       <h1>IOSTAR-PM SimpleL 사용자 매뉴얼</h1>
-      <p>IOSTAR-PM SimpleL v1.9.7 · 100% 오프라인 로컬 PC · 태블릿 프로젝트 통합 관리 (L = 로컬, 예전 Standalone)</p>
+      <p>IOSTAR-PM SimpleL v1.9.8 · 100% 오프라인 로컬 PC · 태블릿 프로젝트 통합 관리 (L = 로컬, 예전 Standalone)</p>
     </div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
   </header>
@@ -144,6 +144,13 @@
     </section>
 
     <section id="release">
+      <h2>릴리즈 노트 — v1.9.8</h2>
+      <ul>
+        <li><b>자료 관리</b>: [관리 > 파일 병합]이 [자료 관리]로 바뀌었습니다. 🔄 PM · PL 주고받기(프로젝트 파일 배포 · 제출 · 합치기)와 🕒 복원 지점 · 점검(스냅샷 · 자료 점검 · 저장 공간) 두 가지입니다. 백업은 PM 이 배포하는 프로젝트 파일과 저장할 때 생기는 JSON 으로 충분하고, 되살릴 때는 프로젝트 목록의 [JSON 열기]를 씁니다.</li>
+        <li><b>바꾸기 전 비교</b>: 파일을 합치거나 복원하기 전에 자료마다 추가 · 수정 · 삭제 건수를 보여 줍니다.</li>
+        <li><b>자료 점검</b>: ID 중복, 서브시스템 목록에 없는 행, 없는 Task 를 가리키는 선행 Task 를 찾아 줍니다.</li>
+        <li><b>알림</b>: 화면 제목이 시작하는 자리에서 뜹니다. Obsidian 테마는 연한 회색 바탕입니다.</li>
+      </ul>
       <h2>릴리즈 노트 — v1.9.7</h2>
       <ul>
         <li><b>알림</b>: 메시지는 한 번에 하나, 화면 제목 줄 바로 아래 가운데에 뜹니다. 완료 · 안내는 파랑, 주의는 주황으로 잠깐 보이고, 오류는 빨강으로 ✕ 를 누를 때까지 남습니다.</li>

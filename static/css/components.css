@@ -475,6 +475,12 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .bk-sec { margin-bottom: 16px; }
 .bk-who { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: normal; }
 .bk-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
+/* 자료 점검 결과 */
+.dc-result { margin-top: 8px; font-size: var(--fs-sm, 12px); }
+.dc-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.dc-kind { color: var(--warning); font-weight: 700; }
+.dc-ids { margin-left: 8px; color: var(--text-muted); font-size: var(--fs-xs, 11px); }
+.dc-ok { color: var(--success); font-weight: 700; }
 .bk-check { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm, 12px); cursor: pointer; }
 .bk-auto { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; border: 1px dashed var(--border-color, #cbd5e1); border-radius: 8px; font-size: var(--fs-sm, 12px); }
 .bk-locked { position: relative; opacity: 0.55; }

@@ -564,7 +564,7 @@ body[data-theme="electric"] { background: #FFFDF7; }
 [data-theme="dark"] #btnSaveFolder { background: #23272E; border-color: #353B45; color: #E5E7EB; }
 /* 알림 색: Classic 은 일상을 청록(주 색 남색 · 파랑과 겹침), Obsidian 은 채도를 낮춘 밝은 색 */
 [data-theme="classic"] { --notice-info: #0F766E; }
-/* 어두운 화면에서는 알림 상자만 연한 회색 바탕 — 어두운 바탕 위에서 눈에 띄게. 글자 색은 밝은 테마와 같은 진한 색 */
-[data-theme="dark"] { --notice-bg: #E3E6EB; --notice-line: #AEB5C0; --notice-error-bg: #FBE3E3; --notice-error-line: #E8A9A9; }
+/* 어두운 화면에서는 알림 상자를 연한 회색 바탕 하나로 — 종류(일상 · 주의 · 오류)는 글자 색으로만 구분 */
+[data-theme="dark"] { --notice-bg: #E3E6EB; --notice-line: #AEB5C0; --notice-error-bg: var(--notice-bg); --notice-error-line: var(--notice-line); }
 
 }

@@ -41,10 +41,10 @@ var SaveFolder = {
   label() { return this.handle ? this.handle.name : ""; },
 
   async _showFallbackGuide(reason) {
-    const msg = reason || "현재 실행 환경(모바일·태블릿 브라우저 또는 미리보기 창)에서는 브라우저 보안 정책상 로컬 폴더 자동 연결을 사용할 수 없습니다.\n\nPC의 Chrome · Edge에서 파일을 직접 열어 사용하거나, [⚙️ 관리 > 🔀 파일 병합]에서 JSON 파일로 백업·불러오기를 이용해 주세요.";
+    const msg = reason || "현재 실행 환경(모바일·태블릿 브라우저 또는 미리보기 창)에서는 브라우저 보안 정책상 로컬 폴더 자동 연결을 사용할 수 없습니다.\n\nPC의 Chrome · Edge에서 파일을 직접 열어 사용하거나, [⚙️ 관리 > 🔀 자료 관리]에서 JSON 파일로 백업·불러오기를 이용해 주세요.";
     if (typeof SyncUI !== "undefined" && typeof SyncUI.ask === "function") {
       const c = await SyncUI.ask("📁 폴더 자동 연결 안내", msg, [
-        { id: "merge", label: "🔀 파일 병합로 이동", cls: "btn-primary" },
+        { id: "merge", label: "🔀 자료 관리로 이동", cls: "btn-primary" },
         { id: "cancel", label: "닫기", cls: "btn-secondary" }
       ]);
       if (c === "merge") {
@@ -196,7 +196,7 @@ var SaveFolder = {
     if (!btn) return;
     if (!this.supported()) {
       btn.textContent = "📥 JSON 저장";
-      btn.title = "모바일·태블릿 브라우저에서는 [관리 > 파일 병합]의 JSON 백업·불러오기를 사용하세요";
+      btn.title = "모바일·태블릿 브라우저에서는 [관리 > 자료 관리]의 JSON 백업·불러오기를 사용하세요";
       btn.classList.remove("is-connected", "is-needs-click");
       return;
     }

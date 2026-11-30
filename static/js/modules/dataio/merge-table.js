@@ -251,7 +251,12 @@ var MergeTable = {
     }
     const cur = this.count(k, sc);
     if (this.WORK.includes(k)) how = sc === "ALL" ? (lockedOut.length ? `서브시스템별 바꾸기 (${lockedOut.join(", ")} 제외)` : `전체 바꾸기 (지금 ${cur}건 → ${apply.length}건)`) : `${this._scopeLabel(sc)} 자료 바꾸기 (지금 ${cur}건 → ${apply.length}건, 다른 서브시스템은 그대로)`;
-    else if (this.COLLAB.includes(k)) how = "같은 ID 는 고치고 새 ID 는 추가";
+    else if (this.COLLAB.includes(k)) how = "같은 행은 고치고 새 행은 추가";
+    // 바뀌는 행 수 (같은 행 = _uid, 없으면 ID) — 전체 바꾸기는 삭제도, 고치고 추가하는 자료는 추가 · 수정만
+    if ((this.WORK.includes(k) || this.COLLAB.includes(k)) && apply.length) {
+      const d = DataCheck.diff(this.records(k, sc), apply);
+      how += " — " + I18N.tf("추가 {a} · 수정 {c}", { a: d.add, c: d.change }) + (this.WORK.includes(k) ? " · " + I18N.tf("삭제 {d}", { d: d.del }) : "");
+    }
     else if (k === "config") how = "프로젝트 설정을 파일 내용으로 바꾸기";
     else if (k === "subsystems") how = `서브시스템 목록 바꾸기 (지금 ${cur}개 → ${apply.length}개)`;
     else if (k === "users") how = "이 프로젝트의 역할 · 담당 · 부서를 추가 · 갱신 (목록에 없는 멤버는 그대로)";

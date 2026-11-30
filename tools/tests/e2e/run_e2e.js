@@ -166,8 +166,8 @@ async function main() {
     const waMenu = await wa.evaluate(() => [...document.querySelectorAll("#gPkgMenu .g-menu-item")].map(b => b.getAttribute("data-click") + (b.getAttribute("data-click-args") || "")).join());
     await wa.click("#gPkgBtn");
     const viaMenu = await grab(wa, 'LocalPkg.sendMine("JSON")');
-    check("Top [📦 종합본] menu: PM gets package / latest.json / merge / save folder; a worker gets import + send-my-data, and it downloads only the own subsystem",
-      pmMenu.open && pmMenu.items.length === 6 && /latest\.json/.test(pmMenu.items.join()) && /consolidateInput/.test(waMenu) && /sendMine\["EXCEL"\]/.test(waMenu) && !/SERVER/.test(waMenu)
+    check("Top [팀 공유] menu: PM gets distribute / collect + Data management; a worker gets import + send-my-data, and it downloads only the own subsystem",
+      pmMenu.open && pmMenu.items.length === 3 && /consolidateInput/.test(waMenu) && /sendMine\["JSON"\]/.test(waMenu) && /LocalPkg\._toMerge/.test(waMenu) && !/SERVER/.test(waMenu)
       && !!viaMenu && JSON.parse(viaMenu.text).targetScope === "W1", JSON.stringify({ pmMenu, waMenu, n: viaMenu && viaMenu.name }));
     check("Worker sees the same project data (own subsystem W1) and the package version", wst.subs === 2 && wst.wbs === 4 && wst.own === "W1" && wst.stamp === j1.packageStamp, JSON.stringify(wst));
     // 작업자: 담당 자료 고치고 파일로 내려받기
@@ -896,17 +896,16 @@ async function main() {
     // Workgroup(서버 판)에서 내려받은 프로젝트 백업(JSON)을 새 프로젝트로 올림 (같은 자료 형식)
     const wgJson = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "workgroup_project_backup.json"), "utf8");
     const wg = await pm.evaluate(async (txt) => {
-      GShell.go("tab-merge"); if (typeof SubTabs !== "undefined") SubTabs.show("merge", "backup"); await new Promise(r => setTimeout(r, 600));
-      if (typeof ProjectTransfer.render === "function") await ProjectTransfer.render();
-      document.getElementById("ptUpTarget").value = "__NEW__";
-      await ProjectTransfer.upload({ target: { files: [new File([txt], "workgroup_project_backup.json")], value: "" } });
+      // SimpleL 은 백업 · 복원 화면 없이 프로젝트 목록의 [JSON 열기]로 같은 파일을 새 프로젝트로 받음
+      const before = new Set(ProjectContext.localList().map(x => x.id));
+      await SimpleMode.importProjectJsonFiles([new File([txt], "workgroup_project_backup.json")]);
       await new Promise(r => setTimeout(r, 600));
-      const p = ProjectContext.localList().find(x => x.name === "Workgroup 서버 프로젝트 (호환 시험)");
+      const p = ProjectContext.localList().find(x => !before.has(x.id));
       const st = p ? LocalBackend._read(p.id) : null;
       return { pid: p && p.id, wbs: st ? (st.wbsData || []).length : 0, req: st ? (st.reqMasterData || []).length : 0, src: JSON.parse(txt).data.wbsData.length,
         members: p ? ProjectTransfer._usersOf(p.id, ProjectContext.allUsers).length : 0, from: JSON.parse(txt).appVersion };
     }, wgJson);
-    check("A Workgroup project backup (JSON, v0.4.0) uploads into Standalone as a new project (Tasks · REQ · members)",
+    check("A Workgroup project backup (JSON, v0.4.0) opens in SimpleL as a new project (Tasks · REQ · members)",
       !!wg.pid && wg.wbs === wg.src && wg.req > 0 && wg.members >= 8, JSON.stringify(wg));
     // 데이터 관리: 브라우저 저장 용량
     await pm.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "data"); }); await pm.waitForTimeout(700);
