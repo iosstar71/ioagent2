@@ -1198,7 +1198,7 @@
         </div>
       </div>
 
-      <!-- 주간보고 보기 — 작성한 주간보고를 보고서 모양 그대로 (HtmlWeeklyView). [HTML 내보내기] = 같은 화면을 파일 하나로 -->
+      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 내보내기] = 이 화면을 파일 하나로 -->
       <div class="rp-pane" data-rp-pane="view">
         <div class="rp-view-bar">
           <label class="rp-deck-label" for="rpViewWeek">보고 주차</label>
@@ -1207,7 +1207,7 @@
           <span class="u-flex1"></span>
           <button class="btn btn-sm" data-btn="nav" data-click="ReportTabs.exportHtml">🌐 HTML 내보내기</button>
         </div>
-        <iframe id="rpViewFrame" class="rp-view-frame" title="주간보고 보기"></iframe>
+        <div id="rpViewBody" class="wv-root"></div>
       </div>
 
       <!-- ④ 주간보고 메일 (정형 진척 + 서브시스템별 WBS·VOC·결함·회의·패치 설명체) -->
@@ -1725,6 +1725,11 @@
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트명 *</label>
           <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" style="padding: 8px 10px;" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
+        </div>
+        <div class="pm-wiz-blank pm-wiz-grid">
+          <label>시작일 *<input type="date" id="pmWizStart"></label>
+          <label>종료일 *<input type="date" id="pmWizEnd"></label>
+          <label class="pm-wiz-check"><input type="checkbox" id="pmWizCopy" checked><span>지금 프로젝트의 설정 복사 (도메인 · 서브시스템 · SDLC · ID 규칙 · 휴일)</span></label>
         </div>
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">저장 파일명 (확장자 .json 제외 · 변경 가능)</label>
@@ -2372,9 +2377,6 @@
       <div class="master-subpane" data-group="master" id="masterSub-users" data-subpane="users">
       
 
-      <div class="config-group-banner" style="background: linear-gradient(90deg, #b45309, #d97706);">
-        <span>👥 멤버 정보</span>
-      </div>
 
       <!-- 권한 등급별 요약 카드 -->
       <div class="u-grid u-gap-12 u-mb-14" style="grid-template-columns:repeat(5, 1fr);">
@@ -3286,7 +3288,7 @@
   </div>
 
   <!-- 인페이지 토스트 컨테이너 및 확인 모달 -->
-  <div id="toastContainer" class="toast-container"></div>
+  <div id="toastContainer" class="notice-center"></div>
   <div class="modal-overlay" id="confirmDialogModal">
     <div class="modal" style="width: 420px;">
       <div class="card-title">
@@ -3357,8 +3359,8 @@
   <script src="static/js/modules/report/exec-deck-slides.js"></script>
   <script src="static/js/modules/report/milestone-deck.js"></script>
   <script src="static/js/modules/report/mail-report.js"></script>
-<script src="static/js/modules/report/html-weekly-view.js"></script>
 <script src="static/js/modules/report/html-weekly-report.js"></script>
+<script src="static/js/modules/weekly/weekly-view.js"></script>
   <script src="static/js/modules/report/deck-template.js"></script>
   <script src="static/js/common/app-base.js"></script>
   <script src="static/js/common/icons.js"></script>

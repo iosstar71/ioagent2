@@ -15,22 +15,73 @@ const APP_VERSION = (function () {
 
 // 인페이지 토스트 알림 및 비차단 확인 모달 헬퍼
 let _confirmCallback = null;
-function showToast(message) {
-  let container = document.getElementById("toastContainer");
-  if (!container) {
-    container = document.createElement("div");
-    container.id = "toastContainer";
-    container.className = "toast-container";
-    document.body.appendChild(container);
+// 알림 — 종류마다 자리가 다름 (2026-11 사용자와 정함)
+//  일상(완료 · 안내, 짧은 글): 지금 화면 제목 줄의 저장 상태 자리에 쨍한 색 글상자로 몇 초
+//  주의 · 긴 안내: 화면 가운데, 몇 초 뒤 사라짐 · 오류: 화면 가운데, ✕ 를 누를 때까지 — 가운데 상자는 늘 ✕ 가 있음
+//  종류: showToast(글, "warning" | "error") 또는 글 맨 앞 기호(⚠️ = 주의, ⛔ ❌ 🚫 = 오류)
+var Notice = {
+  LINE_MAX: 60,   // 이보다 긴 일상 메시지는 제목 줄에 다 안 들어가므로 가운데 상자로
+  kindOf(msg, kind) {
+    if (kind === "error" || /^\s*(⛔|❌|🚫)/.test(msg)) return "error";
+    if (kind === "warning" || kind === "warn" || /^\s*⚠/.test(msg)) return "warn";
+    return "info";
+  },
+  // 대화 상자가 열려 있으면 제목 줄이 가려지므로 가운데 상자로
+  _modalOpen() {
+    return Array.prototype.some.call(document.querySelectorAll(".modal-overlay"), m => m.offsetParent !== null && getComputedStyle(m).display !== "none");
+  },
+  _titleSlot() {
+    if (this._modalOpen()) return null;
+    const pane = document.querySelector(".tab-pane.active");
+    return pane ? Array.prototype.find.call(pane.querySelectorAll(".sync-toolbar"), e => e.offsetParent !== null) || null : null;
+  },
+  show(message, kind) {
+    const msg = String(message == null ? "" : message), k = this.kindOf(msg, kind);
+    const slot = k === "info" && msg.length <= this.LINE_MAX ? this._titleSlot() : null;
+    return slot ? this._line(slot, msg) : this._box(msg, k);
+  },
+  _line(slot, msg) {
+    slot.querySelectorAll(".notice-line").forEach(e => e.remove());
+    const el = document.createElement("span");
+    el.className = "notice-line";
+    el.setAttribute("role", "status");
+    // 앞의 종 아이콘: 원래 있던 「저장됨」 같은 글과 한눈에 구분되도록 (글자 없이 아이콘만 — 짧게)
+    const tag = document.createElement("span");
+    tag.className = "notice-tag";
+    tag.setAttribute("aria-hidden", "true");
+    tag.textContent = "🔔";
+    const t = document.createElement("span");
+    t.className = "notice-msg";
+    t.textContent = msg;
+    el.append(tag, t);
+    el.title = msg;
+    slot.insertBefore(el, slot.firstChild);
+    slot.classList.add("has-notice");
+    setTimeout(() => { el.remove(); if (!slot.querySelector(".notice-line")) slot.classList.remove("has-notice"); }, 3500);
+  },
+  _box(msg, k) {
+    let c = document.getElementById("toastContainer");
+    if (!c) { c = document.createElement("div"); c.id = "toastContainer"; document.body.appendChild(c); }
+    c.className = "notice-center";
+    const el = document.createElement("div");
+    el.className = `notice-box notice-${k}`;
+    el.setAttribute("role", k === "error" ? "alert" : "status");
+    const t = document.createElement("div");
+    t.className = "notice-text";
+    t.textContent = msg;
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "notice-x";
+    x.title = "닫기";
+    x.textContent = "✕";
+    x.addEventListener("click", () => el.remove());
+    el.append(t, x);
+    c.appendChild(el);
+    if (k !== "error") setTimeout(() => el.remove(), 5000);
   }
-  const item = document.createElement("div");
-  item.className = "toast-item";
-  item.textContent = message;
-  container.appendChild(item);
-  setTimeout(() => {
-    if (item.parentNode) item.parentNode.removeChild(item);
-  }, 3800);
-}
+};
+window.Notice = Notice;
+function showToast(message, kind) { Notice.show(message, kind); }
 window.alert = showToast;
 
 function openConfirmDialog(message, onConfirm) {

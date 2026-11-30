@@ -16,6 +16,11 @@
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트명 *</label>
           <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" style="padding: 8px 10px;" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
         </div>
+        <div class="pm-wiz-blank pm-wiz-grid">
+          <label>시작일 *<input type="date" id="pmWizStart"></label>
+          <label>종료일 *<input type="date" id="pmWizEnd"></label>
+          <label class="pm-wiz-check"><input type="checkbox" id="pmWizCopy" checked><span>지금 프로젝트의 설정 복사 (도메인 · 서브시스템 · SDLC · ID 규칙 · 휴일)</span></label>
+        </div>
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">저장 파일명 (확장자 .json 제외 · 변경 가능)</label>
           <div class="u-flex u-ai-center u-gap-6">

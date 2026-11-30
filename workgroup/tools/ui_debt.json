@@ -22,8 +22,8 @@
    "inline_hex": 0
   },
   "tab-master": {
-   "inline": 53,
-   "inline_hex": 2
+   "inline": 52,
+   "inline_hex": 0
   },
   "tab-matrix": {
    "inline": 1,
@@ -60,7 +60,7 @@
   "js/modules/master": 4,
   "js/modules/meeting": 41,
   "js/modules/progress": 22,
-  "js/modules/report": 67,
+  "js/modules/report": 13,
   "js/modules/requirement": 0,
   "js/modules/todo": 0,
   "js/modules/wbs": 9,
@@ -78,7 +78,7 @@
   "js/modules/master": 33,
   "js/modules/meeting": 44,
   "js/modules/progress": 12,
-  "js/modules/report": 36,
+  "js/modules/report": 8,
   "js/modules/requirement": 0,
   "js/modules/todo": 0,
   "js/modules/wbs": 36,
@@ -88,9 +88,9 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 501,
-  "html_inline_hex": 39,
-  "js_hex": 198,
-  "js_inline": 315
+  "html_inline": 500,
+  "html_inline_hex": 37,
+  "js_hex": 144,
+  "js_inline": 287
  }
 }

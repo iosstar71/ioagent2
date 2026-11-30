@@ -521,7 +521,7 @@ var ReportTabs = {
     this.cur = name;
     document.querySelectorAll("#rpTabs [data-rp-tab]").forEach(b => b.classList.toggle("active", b.getAttribute("data-rp-tab") === name));
     document.querySelectorAll("#tab-weekly-report [data-rp-pane]").forEach(p => p.classList.toggle("active", p.getAttribute("data-rp-pane") === name));
-    try { window.scrollTo({ top: 0, behavior: "instant" }); } catch (e) { window.scrollTo(0, 0); }
+    AppShell.toTop();
     if (typeof StickyTop !== "undefined" && StickyTop.apply) setTimeout(() => StickyTop.apply(), 0);
     const wn = (typeof WeeklyReportManager !== "undefined" && (WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek)) || ExecReport.week();
     if (name === "deck") this.renderDeck(wn);
@@ -568,12 +568,12 @@ var ReportTabs = {
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
     if (typeof I18N !== "undefined" && I18N.translateTree) { if (info) I18N.translateTree(info); }
   },
-  // 주간보고 보기: 보고서 모양 그대로 이 화면에 (같은 내용을 [HTML 내보내기] 로 파일 하나)
+  // 주간보고 보기: 작성한 주간보고를 앱 화면으로 (WeeklyView), [HTML 내보내기] 는 그 화면을 파일 하나로
   renderView(forceWeek) {
     const wn = this._populateOutputWeeks("rpViewWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
-    HtmlWeeklyReport.renderInto(wn);
+    WeeklyView.render(wn);
   },
-  exportHtml() { HtmlWeeklyReport.download(this.viewWeek()); },
+  exportHtml() { WeeklyView.exportHtml(); },
   renderMail(forceWeek) {
     const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     if (typeof MailReport !== "undefined") MailReport.refresh(wn);

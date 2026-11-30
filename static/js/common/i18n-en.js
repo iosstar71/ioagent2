@@ -4074,7 +4074,30 @@ var I18N_EN = (function () {
     // 1.9.4 weekly report view
     "📖 주간보고 보기": "📖 View weekly report",
     "주간보고 보기": "View weekly report",
-    "🌐 HTML 내보내기": "🌐 Export HTML"
+    "🌐 HTML 내보내기": "🌐 Export HTML",
+    // 1.9.6 weekly view
+    "공정 S-커브 (계획 대비 실적)": "Progress S-curve (plan vs actual)",
+    "공정 진척률 (실적)": "Progress (actual)",
+    "요구사항 이행": "Requirements done",
+    "관리 리스크": "Risks",
+    "금주 패치": "Patches this week",
+    "PM 총괄 요약": "PM summary",
+    "금주 실적": "This week",
+    "차주 계획": "Next week",
+    "현안 · 리스크 · 지원 요청": "Issues · risks · support",
+    "작성된 내용이 없습니다.": "Nothing written.",
+    "특이사항 없음": "No issues",
+    "서브시스템별 보고": "Reports by subsystem",
+    "금주 Task 가 없습니다.": "No Tasks this week.",
+    "차주 Task 가 없습니다.": "No Tasks next week.",
+    "결정 · 요약": "Decisions · summary",
+    "금주 회의가 없습니다.": "No meetings this week.",
+    "예정된 회의가 없습니다.": "No planned meetings.",
+    "패치 내용": "Patch content",
+    "금주 패치가 없습니다.": "No patches this week.",
+    "예정된 패치가 없습니다.": "No planned patches.",
+    "상세 (지연 · 요구사항 · 결함 · VOC)": "Details (delays · requirements · defects · VOC)",
+    "해당 항목이 없습니다.": "Nothing to show."
   };
 
   const D = w => DAYS[w] || w;
@@ -4499,7 +4522,22 @@ var I18N_EN = (function () {
     // 1.9.4 weekly report view
     "서브시스템 {d} / {t} 작성 완료": "Subsystems {d} / {t} written",
     // 1.9.4 export toast
-    "🌐 [HTML 내보내기] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.": "🌐 [Export HTML] {f} — open this one file in a browser to see the same view."
+    "🌐 [HTML 내보내기] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.": "🌐 [Export HTML] {f} — open this one file in a browser to see the same view.",
+    // 1.9.6 weekly view
+    "보고 기간 {a} ~ {b} · 기준일 {r} · 작성 {w}": "Period {a} ~ {b} · as of {r} · by {w}",
+    "계획 {p}% · 달성률 {a}%": "Plan {p}% · achievement {a}%",
+    "진행 {n}건 · 완료율 {r}%": "{n} in progress · done {r}%",
+    "지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}": "Delayed Tasks {a} · open defects {b} · open VOC {c}",
+    "이후 계획 {n}건": "{n} upcoming",
+    "[{s}] 서브시스템 요약": "[{s}] subsystem summary",
+    "작성 {a}": "by {a}",
+    "금주 Task {n}": "Tasks this week {n}",
+    "차주 Task {n}": "Tasks next week {n}",
+    "금주 회의 {n}": "Meetings this week {n}",
+    "이후 회의 계획 {n}": "Upcoming meetings {n}",
+    "금주 패치 {n}": "Patches this week {n}",
+    "이후 패치 계획 {n}": "Upcoming patches {n}",
+    "내보낸 때 {t} · {p}": "Exported {t} · {p}"
   };
   return { exact, patterns, phrases, templates };
 })();

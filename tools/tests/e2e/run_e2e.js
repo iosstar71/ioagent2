@@ -634,7 +634,7 @@ async function main() {
       o.header = !!document.getElementById("btnHeaderRefreshAll") && document.getElementById("btnHeaderRefreshAll").tagName === "BUTTON" && !document.getElementById("gStatusMenu") && !document.getElementById("btnProjectManager");
       o.who = document.getElementById("gUserWho").textContent.includes("—") && !/admin\)/.test(document.getElementById("headerCurrentUserBadge").textContent);
       await ProjectManager.open(); await wait(500);
-      o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
+      o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
       document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; SystemTitle.reset();
       GShell.go("tab-merge"); SubTabs.show("merge", "merge"); await wait(400);
       MergeTable.selectGroup("work"); const w = MergeTable.selected().join(); MergeTable.selectGroup("base"); const b2 = MergeTable.selected().join();

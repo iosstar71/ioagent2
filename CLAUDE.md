@@ -15,12 +15,12 @@
   |---|---|
   | 테마 목록(한 곳) · 예전 값 변환 | `static/js/common/tabs-theme.js` (`THEMES`, `THEME_ALIASES`) — 견본 버튼 · 선택 상자는 여기서 그려짐 |
   | 목록 오른쪽 상세 패널(REQ · VOC · 산출물 · Action Item) | `static/js/common/record-panel.js` (`RecordPanel.SCHEMAS` 에 정의 추가 + 표 끝에서 `decorate`) |
-  | 입력 대화상자 · 오류 표시 · 작업 중 버튼 | `common/app-base.js` (`openPromptDialog`, `UiForm`), `common/ui-events.js` (`_busy`, `_validate`) |
+  | 입력 대화상자 · 오류 표시 · 작업 중 버튼 · 알림 | `common/app-base.js` (`openPromptDialog`, `UiForm`, 알림 `Notice` — `showToast(글, "warning"|"error")`), `common/ui-events.js` (`_busy`, `_validate`) |
   | 엑셀 · 워드 양식 색상(Navy · Gray · Mint) | `modules/dataio/excel-sync.js` (`EXPORT_THEME_DEFS`, `normalizeExportTheme`) |
   | 엑셀 파일 형식 · 업로드 · 회의록 워드 | `modules/dataio/excel-format.js` · `excel-import.js` · `docx-builder.js` (모두 `ExcelSync` 에 붙음) |
   | 회의(일정 · 회의록 · Action Item · 다운로드) | `modules/meeting/meeting-manager.js`(상태 · 편집본) + `meeting-schedule` · `meeting-minutes` · `meeting-actions` · `meeting-export.js` |
   | 종합보고서(PPT) 구성 · 디자인 | `modules/report/exec-deck.js` (`SECTIONS` · `PRESETS` · `DESIGNS`, `_head` · `_cover`, 설정 화면 `DeckSettings`) |
-  | 오른쪽 상세 패널이 시작하는 자리 · 화면 틀(왼쪽 메뉴 접기 · 머리줄 · 글자 크기 · 고정 머리글) | `common/page-layout.js` (`PanelDock` — 화면 머리글 아래 `--panel-top`, `SideMenu` `PageHead` `UiScale` `StickyTop`) |
+  | 오른쪽 상세 패널이 시작하는 자리 · 화면 틀(왼쪽 메뉴 접기 · 머리줄 · 글자 크기 · 고정 머리글) | `common/page-layout.js` (`AppShell` — 고정 칸 + 스크롤 칸 `.pane-body`, `PanelDock` — 화면 머리글 아래 `--panel-top`, `SideMenu` `PageHead` `UiScale` `StickyTop`) |
   | [보고] 메뉴 서브탭 | `modules/weekly/weekly-export.js` (`ReportTabs`) |
   | 화면이 그대로인지 확인 | `node tools/tests/css_safety_net.js --save <f.json>` → 고친 뒤 `--check <f.json>` (6개 테마 × 모든 화면 · 대화상자의 실제 스타일 비교). CSS 만 바꿨으면 `--compare <예전 css>` |
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
@@ -52,7 +52,7 @@
 | 내 업무 (이번 주 내 Task · 주간보고 상태 · 체크할 일) | `modules/todo/my-work.js` (`MyWork`), 체크할 일 `check-list.js` · 내 할 일 `todo-center.js` |
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
-| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `html-weekly-report.js` · `mail-report.js` |
+| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView`, 자료 `HtmlWeeklyReport.collect`) |
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |

@@ -21,6 +21,8 @@
   --fs-lg: calc(16px * var(--fs-scale));
   --fs-xl: calc(18px * var(--fs-scale));
   --fs-2xl: calc(24px * var(--fs-scale));
+  /* 일상 알림 색 (쨍한 파랑 — 테마 주 색과 겹치는 Classic 은 themes.css 에서 청록) */
+  --notice-bg: #2563EB; --notice-text: #FFFFFF; --notice-ring: rgba(37, 99, 235, 0.25);
 }
 /* 따로 크기를 정하지 않은 입력 칸 · 단추도 글자 크기 설정을 따름 — 맨 아래 층(base): 층 밖에 두면 모든 화면 규칙을 이겨 단추 크기 · 메뉴 접기가 깨짐 */
 @layer base { button, textarea, input, select { font-size: var(--fs-sm, 12px); } }
@@ -836,30 +838,33 @@ tr.wbs-row-lvl-5 > td:first-child { box-shadow: inset 4px 0 0 var(--lvl-5-border
   from { opacity: 0; transform: scale(0.95); }
   to { opacity: 1; transform: scale(1); }
 }
-.toast-container {
-  position: fixed;
-  top: 16px;
-  right: 20px;
-  z-index: 100000;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-width: 420px;
-  pointer-events: none;
+/* 알림 (Notice — app-base.js): 일상 = 제목 줄 글상자, 주의 · 오류 = 화면 가운데 상자 (늘 ✕) */
+.notice-line {
+  display: inline-flex; align-items: center; gap: 6px; margin-right: 6px; padding: 4px 12px; border-radius: 14px; white-space: nowrap;
+  max-width: 460px; overflow: hidden; text-overflow: ellipsis;
+  background: var(--notice-bg); color: var(--notice-text); font-size: var(--fs-sm, 12px); font-weight: 800;
+  box-shadow: 0 0 0 3px var(--notice-ring); animation: noticeIn 0.25s ease-out;
 }
-.toast-item {
-  background: #0f172a;
-  color: #f8fafc;
-  border-left: 4px solid #10b981;
-  padding: 12px 16px;
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.35);
-  font-size: var(--fs-sm, 12px);
-  line-height: 1.5;
-  pointer-events: auto;
-  white-space: pre-line;
-  animation: modalFadeIn 0.2s ease-out;
+.notice-tag { flex: 0 0 auto; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--notice-text); color: var(--notice-bg); font-size: var(--fs-xs, 11px); }
+.notice-tag svg { width: 13px; height: 13px; }
+.notice-msg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sync-toolbar.has-notice .sync-toolbar-state { display: none; }   /* 같은 뜻의 「저장됨」을 잠시 숨김 */
+@keyframes noticeIn { from { transform: scale(0.92); opacity: 0.3; } to { transform: scale(1); opacity: 1; } }
+.notice-center {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 100001;
+  display: flex; flex-direction: column; gap: 10px; width: min(640px, calc(100vw - 32px)); pointer-events: none;
 }
+.notice-box {
+  display: flex; align-items: flex-start; gap: 10px; padding: 12px 10px 12px 14px; pointer-events: auto;
+  background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color); border-left: 5px solid var(--notice-bg);
+  border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28); font-size: var(--fs-sm, 12px); line-height: 1.55;
+  white-space: pre-line; animation: noticeIn 0.2s ease-out;
+}
+.notice-box.notice-warn { border-left-color: var(--warning); }
+.notice-box.notice-error { border-left-color: var(--danger); }
+.notice-text { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.notice-x { flex: 0 0 auto; border: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-sm, 12px); cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.notice-x:hover { background: var(--chip-bg); color: var(--text-main); }
 .wbs-lvl-ctrl {
   display: inline-flex;
   align-items: center;
@@ -905,18 +910,6 @@ header {
 .manual-save-dirty {
   box-shadow: 0 0 0 2px #fde047;
   font-weight: 800;
-}
-.config-group-banner {
-  background: var(--header-bg);
-  color: #ffffff;
-  padding: 9px 14px;
-  border-radius: 6px;
-  font-size: var(--fs-base, 13px);
-  font-weight: 700;
-  margin: 14px 0 10px 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 #wbsTable th, #wbsTable td {
   font-size: var(--fs-xs, 11px);
@@ -1291,7 +1284,12 @@ body.g-edition #tab-gantt .sub-header-bar { border-top: 3px solid var(--header-b
 .pm-summary-item small, .pm-summary-item code { font-size: var(--fs-xs, 11px); color: var(--text-muted, #64748b); }
 .pm-summary-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: auto; }
 .pm-shortcut-card { border-left: 4px solid #0ea5e9; }
-.pm-shortcut-card .pm-summary { margin-bottom: 0; }
+.pm-wiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+.pm-wiz-grid > label { display: grid; gap: 4px; font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub); }
+.pm-wiz-grid input[type="date"] { width: 100%; padding: 7px 8px; }
+.pm-wiz-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.pm-wiz-check > input { margin: 0; }
+.pm-wiz-blank[hidden] { display: none; }
 /* 어두운 화면(Graphite): 화면 곳곳에 고정된 밝은 배경·어두운 글자 보정 */
 /* 머리글: 판 이름 배지(Standard v1.0.1)가 길어져 1366 폭에서 프로젝트 선택 상자와 겹치던 문제 수정 */
 header.g-header > .g-brand { flex: 0 0 auto; }

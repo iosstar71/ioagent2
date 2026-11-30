@@ -215,6 +215,13 @@ UiScale.apply();
 var StickyTop = {
   apply() {
     const root = document.documentElement.style;
+    if (document.body.classList.contains("app-shell")) {
+      // 고정 칸 + 스크롤 칸 (AppShell): 내용 안에서 붙는 줄은 스크롤 칸 맨 위(0)에, 높이 계산은 스크롤 칸 높이로
+      ["--sticky-top", "--pane-gap", "--pane-head-h", "--pane-sticky-h"].forEach(k => root.setProperty(k, "0px"));
+      const body = document.querySelector(".tab-pane.active > .pane-body");
+      root.setProperty("--view-h", (body ? body.clientHeight : window.innerHeight) + "px");
+      return;
+    }
     // 반올림하지 않음: 브라우저 확대(90% · 110% 등)에서 높이가 소수일 때 반올림하면 스크롤 중 1px 씩 흔들림
     const px = v => (Math.round(v * 100) / 100) + "px";
     const sticky = el => !!el && getComputedStyle(el).position === "sticky" && el.getBoundingClientRect().width > window.innerWidth * 0.6;
@@ -236,6 +243,7 @@ var StickyTop = {
     root.setProperty("--pane-gap", px(gap));
     root.setProperty("--pane-head-h", px(headH));
     root.setProperty("--pane-sticky-h", px(gap + headH + (tabs ? tabs.offsetHeight : 0)));
+    root.setProperty("--view-h", px(window.innerHeight - top - gap - headH - (tabs ? tabs.offsetHeight : 0)));
   },
   init() {
     this.apply();
@@ -251,6 +259,54 @@ var StickyTop = {
   }
 };
 window.StickyTop = StickyTop;
+
+// -----------------------------------------------------------------------------
+// 화면 틀 (2026-11 사용자와 정함): 머리줄 · 메뉴 줄 · 화면 제목 · 서브탭은 고정 칸, 화면 내용만 스크롤 칸(.pane-body)
+//  내용이 고정 줄 뒤로 지나가지 않으므로 테마 · 틈 · 둥근 모서리와 상관없이 비치지 않음 (색으로 덮지 않음)
+//  고정 칸 높이는 브라우저 배치가 정함(제목 줄 · 서브탭 유무 · 줄바꿈). 창 높이가 낮으면(MIN_H 미만) 예전처럼 페이지 전체 스크롤
+// -----------------------------------------------------------------------------
+var AppShell = {
+  MIN_H: 600,
+  HEAD: ".sub-header-bar, .master-subtab-bar, .sub-tab-nav",
+  // 화면 맨 앞에 이어진 제목 줄 · 서브탭 줄은 고정 칸에 남기고, 그 뒤 모두를 스크롤 칸으로
+  wrap(pane) {
+    if (!pane || pane.querySelector(":scope > .pane-body")) return;
+    const kids = Array.prototype.slice.call(pane.children);
+    let i = 0;
+    while (i < kids.length && kids[i].matches(this.HEAD)) i++;
+    const body = document.createElement("div");
+    body.className = "pane-body";
+    body.tabIndex = -1;   // 화면을 열면 키보드(PageDown · Home · End)가 바로 내용에 먹도록
+    kids.slice(i).forEach(k => body.appendChild(k));
+    pane.appendChild(body);
+  },
+  sync() {
+    const on = window.innerHeight >= this.MIN_H;
+    if (document.body.classList.contains("app-shell") !== on) document.body.classList.toggle("app-shell", on);
+    StickyTop.apply();
+  },
+  // 지금 화면을 맨 위로 (스크롤 칸이 있으면 그것, 낮은 창이면 페이지)
+  toTop() {
+    const b = document.querySelector(".tab-pane.active > .pane-body");
+    if (b && document.body.classList.contains("app-shell")) b.scrollTop = 0;
+    else window.scrollTo(0, 0);
+  },
+  _focus(pane) {
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.closest(".g-nav, .g-header")) return;   // 입력 중인 칸이 있으면 그대로
+    const b = pane && pane.querySelector(":scope > .pane-body");
+    if (b && document.body.classList.contains("app-shell")) b.focus({ preventScroll: true });
+  },
+  init() {
+    document.querySelectorAll(".main-container > .tab-pane").forEach(p => this.wrap(p));
+    this.sync();
+    window.addEventListener("resize", () => this.sync());
+    const mo = new MutationObserver(ms => ms.forEach(m => { if (m.target.classList.contains("active")) { this.wrap(m.target); this._focus(m.target); } }));
+    document.querySelectorAll(".main-container > .tab-pane").forEach(p => mo.observe(p, { attributes: true, attributeFilter: ["class"] }));
+  }
+};
+window.AppShell = AppShell;
+window.addEventListener("DOMContentLoaded", () => AppShell.init());
 window.addEventListener("DOMContentLoaded", () => StickyTop.init());
 
 // WBS 표: 행의 빈 곳(입력칸 · 버튼 밖)을 누르면 오른쪽 상세 패널

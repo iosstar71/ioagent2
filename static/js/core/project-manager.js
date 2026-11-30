@@ -137,11 +137,8 @@ var ProjectManager = {
     if (typeof SubTabs !== "undefined") SubTabs.show("config", "project");
     await this.renderPanels();
   },
-  async openNew() {
-    await this.open();
-    const name = document.getElementById("pmNewName");
-    if (name) { name.scrollIntoView({ block: "center" }); name.focus(); }
-  },
+  // 새 프로젝트는 한 곳([신규 · 샘플 프로젝트 추가] 창)에서만 — 이름 · 기간 · 설정 복사
+  openNew() { this.openCreateWizard("blank"); },
 
   // 시스템 설정 > 🗂️ 프로젝트, 기준정보 > 기본정보의 프로젝트 요약 카드
   async renderPanels() {
@@ -165,19 +162,7 @@ var ProjectManager = {
           </table>
         </div>
         <div id="pmMembersPanel" class="pm-panel" hidden></div>
-        ${canCreate ? `<div id="pmCreatePanel" class="pm-panel">
-          <div class="pm-panel-title">➕ 새 프로젝트</div>
-          <div class="pm-form">
-            <label>프로젝트 이름 <input type="text" id="pmNewName" maxlength="100" placeholder="예: 28년 설비 예지보전 구축"></label>
-            <label>시작일 <input type="date" id="pmNewStart" value="${escapeAttr(projectConfig.projectStartDate || "")}"></label>
-            <label>종료일 <input type="date" id="pmNewEnd" value="${escapeAttr(projectConfig.projectEndDate || "")}"></label>
-          </div>
-          <div class="pm-form">
-            <label class="pm-check"><input type="checkbox" id="pmNewCopy" checked> 현재 프로젝트의 프로젝트 설정 복사 (도메인·서브시스템·SDLC·ID 규칙·휴일)</label>
-            <span class="pm-check">👥 멤버는 프로젝트별로 관리합니다. 만든 뒤 [프로젝트 설정 &gt; 멤버 정보]에서 추가하거나 다른 프로젝트에서 복사하세요.</span>
-          </div>
-          <div class="pm-create-foot"><button class="btn btn-sm" data-btn="add" data-click="ProjectManager.create">➕ 프로젝트 만들기</button></div>
-        </div>` : ""}`;
+        `;
       box.innerHTML = `
         <div class="pm-summary">
           <div class="pm-summary-item"><span>현재 프로젝트</span><b>${escapeHtml(cur ? (cur.name || cur.id) : "-")}</b><code>${escapeHtml(cur ? cur.id : "")}</code></div>
@@ -222,6 +207,10 @@ var ProjectManager = {
     });
     const nameEl = document.getElementById("pmWizName");
     const fileEl = document.getElementById("pmWizFile");
+    document.querySelectorAll(".pm-wiz-blank").forEach(el => { el.hidden = this._wizMode !== "blank"; });
+    const st = document.getElementById("pmWizStart"), en = document.getElementById("pmWizEnd");
+    if (st && !st.value) st.value = projectConfig.projectStartDate || "";
+    if (en && !en.value) en.value = projectConfig.projectEndDate || "";
     if (this._wizMode === "sample") {
       if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
       if (fileEl) fileEl.value = "SAMPLE_스마트공장_제조혁신";
@@ -277,26 +266,12 @@ var ProjectManager = {
           });
         }
       } else {
-        const today = DayUtil.today();
-        const yr = today.slice(0, 4);
-        const blankData = {
-          projectConfig: {
-            systemTitle: "IOSTAR-PM SimpleL", projectName: name, customFileName: fileBase,
-            projectStartDate: `${yr}-01-01`, projectEndDate: `${yr}-12-31`, reportDate: today,
-            domains: ["관리공통"], channels: ["전체", "PMO"], milestones: []
-          },
-          subsystemsMeta: [{ domain: "관리공통", code: "PMO", name: "PMO", type: "SDLC", sdlcCode: "SDLC_PMO", weight: 100, pm: "관리자", desc: "프로젝트 총괄 관리" }],
-          wbsData: [], reqMasterData: [], vocData: [], defectData: [], patchData: [], meetingsData: [], weeklyReportsData: [], deliverablesData: []
-        };
-        const onlyAdmin = [{ empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "PMO", pwdHash: "", lang: "ko" }];
-        const made = await ProjectTransfer.importAsNew(name, blankData, onlyAdmin);
-        pid = made && made.id ? made.id : "";
-        if (typeof SaveFolder !== "undefined" && SaveFolder.handle) {
-          await SaveFolder.writeCustomPayload(fileBase, {
-            schemaVersion: ProjectData.SCHEMA, appVersion: (typeof APP_VERSION !== "undefined" ? APP_VERSION.version : "1.0.0"),
-            projectId: pid, projectName: name, exportedAt: new Date().toISOString(), data: blankData, users: onlyAdmin
-          });
-        }
+        // 빈 프로젝트: 이름 · 기간 · 설정 복사로 만듦 (서버판은 서버에서) — create
+        const v = id => (document.getElementById(id) ? document.getElementById(id).value : "");
+        const made = await this.create({ name, start: v("pmWizStart"), end: v("pmWizEnd"), copy: !!(document.getElementById("pmWizCopy") || {}).checked, fileBase });
+        if (!made) return;
+        this.closeCreateWizard();
+        return;
       }
       await this.refreshList();
       this.renderList();
@@ -360,17 +335,16 @@ var ProjectManager = {
     return data;
   },
 
-  async create() {
-    const v = id => (document.getElementById(id) ? document.getElementById(id).value.trim() : "");
-    const name = v("pmNewName"), start = v("pmNewStart"), end = v("pmNewEnd");
-    const copy = document.getElementById("pmNewCopy").checked;
+  // opts: { name, start, end, copy, fileBase } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
+  async create(opts) {
+    const { name, start, end, copy, fileBase } = opts || {};
     const restricted = false;
-    if (!name) return showToast("프로젝트 이름을 입력하세요.");
-    if (!start || !end || start > end) return showToast("프로젝트 시작일과 종료일을 확인하세요.");
+    if (!name) { showToast("⚠️ 프로젝트명을 입력해 주세요."); return null; }
+    if (!start || !end || start > end) { showToast("⚠️ 프로젝트 시작일과 종료일을 확인하세요."); return null; }
     let project;
     if (this.isServer()) {
       const res = await ServerBackend.request("/api/projects/create", { name, startDate: start, endDate: end, copyFrom: copy ? ProjectContext.current : "", copySubsystems: copy, restricted });
-      if (!res.ok) return showToast("❌ 프로젝트 만들기 실패: " + (res.message || ""));
+      if (!res.ok) { showToast("❌ 프로젝트 만들기 실패: " + (res.message || "")); return null; }
       project = res.project;
     } else {
       const list = ProjectContext.localList();
@@ -381,7 +355,9 @@ var ProjectManager = {
         id: `P${String(seq).padStart(3, "0")}`, name, status: "ACTIVE", restricted,
         members: restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo
       };
-      LocalBackend.createProjectStore(project.id, this._template(name, start, end, copy));
+      const tpl = this._template(name, start, end, copy);
+      if (fileBase) tpl.projectConfig.customFileName = fileBase;   // 폴더 저장 때 쓸 파일 이름 (SimpleL)
+      LocalBackend.createProjectStore(project.id, tpl);
       list.push(project);
       ProjectContext.saveLocalList(list);
       if (this.baseRole() !== "SYS_ADMIN") {
@@ -392,12 +368,12 @@ var ProjectManager = {
         }
       }
     }
-    ["pmNewName"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
     showToast(`✅ 새 프로젝트 [${project.name}] (${project.id})를 만들었습니다.`);
     await this.refreshList();
     this.renderList();
     this.renderSelector();
     this.renderPanels();
+    return project;
   },
 
   async _update(pid, patch) {

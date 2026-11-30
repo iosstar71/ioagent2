@@ -476,7 +476,7 @@ async function localMain() {
     o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function";
     o.who = document.getElementById("gUserWho").textContent.includes("—");
     await ProjectManager.open(); await wait(600);
-    o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
+    o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
     document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; await SystemTitle.save();
     o.title = document.getElementById("headerSystemTitleText").textContent;
     o.served = /E2E 타이틀/.test(await (await fetch("static/js/config/app-config.js", { cache: "no-store" })).text());
@@ -1011,8 +1011,9 @@ async function serverScenarios() {
     // 여러 프로젝트 (서버): 만들기 → 전환 → 데이터 분리
     const defW = await a.evaluate(() => wbsData.length);
     await a.evaluate(() => ProjectManager.open()); await a.waitForTimeout(500);
-    await a.fill("#pmNewName", "서버 신규 프로젝트"); await a.fill("#pmNewStart", "2028-01-01"); await a.fill("#pmNewEnd", "2028-12-31");
-    await a.click('#cfgProjectPanel [data-click="ProjectManager.create"]'); await a.waitForTimeout(800);
+    await a.evaluate(() => ProjectManager.openCreateWizard("blank")); await a.waitForTimeout(300);
+    await a.fill("#pmWizName", "서버 신규 프로젝트"); await a.fill("#pmWizStart", "2028-01-01"); await a.fill("#pmWizEnd", "2028-12-31");
+    await a.click('#projectCreateModal [data-click="ProjectManager.submitCreateWizard"]'); await a.waitForTimeout(800);
     await a.evaluate(async () => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo("P001"); }); await a.waitForTimeout(800); await waitApp(a, "P001");
     const sp = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, name: projectConfig.projectName, opts: document.querySelectorAll("#headerProjectSelect option").length }));
     await a.evaluate(() => { wbsData.push({ id: "1", level: 1, system: subsystemsMeta[0].name, name: "SERVER-P001-TASK", isLeaf: true, pStart: "2028-01-03", pEnd: "2028-02-01", weight: 1, aProg: 0 }); return SyncManager.save(["wbsData"]); });

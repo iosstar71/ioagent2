@@ -387,7 +387,7 @@
         </div>
       </div>
 
-      <!-- 주간보고 보기 — 작성한 주간보고를 보고서 모양 그대로 (HtmlWeeklyView). [HTML 내보내기] = 같은 화면을 파일 하나로 -->
+      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 내보내기] = 이 화면을 파일 하나로 -->
       <div class="rp-pane" data-rp-pane="view">
         <div class="rp-view-bar">
           <label class="rp-deck-label" for="rpViewWeek">보고 주차</label>
@@ -396,7 +396,7 @@
           <span class="u-flex1"></span>
           <button class="btn btn-sm" data-btn="nav" data-click="ReportTabs.exportHtml">🌐 HTML 내보내기</button>
         </div>
-        <iframe id="rpViewFrame" class="rp-view-frame" title="주간보고 보기"></iframe>
+        <div id="rpViewBody" class="wv-root"></div>
       </div>
 
       <!-- ④ 주간보고 메일 (정형 진척 + 서브시스템별 WBS·VOC·결함·회의·패치 설명체) -->

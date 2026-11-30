@@ -336,8 +336,6 @@ body:not(.ui-neo) .neo-ph-desc { font-size: var(--fs-xs, 11px); }
 .wbs-fold-btn[aria-pressed="true"] { background: var(--primary); color: #fff; border-color: var(--primary); }
 .g-hidden-field { display: none; }
 /* 알림(토스트)은 머리글 아래에 — 머리글 오른쪽 단추(도움말 · 화면 · 관리 · 사용자)를 가리지 않게 */
-.toast-container { top: 64px; pointer-events: none; }
-.toast-container .toast-item { pointer-events: auto; }
 /* 큰 글씨 1단계: 공통 요소(머리글 · 메뉴 · 단추 · 입력 칸)가 글자 크기에 맞춰 높이를 늘림 */
 .g-icon-btn, .g-header .g-icon-btn.g-labeled { height: auto; min-height: calc(30px * var(--fs-scale)); }
 .g-nav-top { height: calc(44px * var(--fs-scale)); }
@@ -408,8 +406,6 @@ select, input[type="text"], input[type="date"], input[type="number"], input[type
 /* 모든 화면: 화면 이름 줄(저장 · 새로고침 포함) → 서브메뉴 줄까지 함께 고정 (StickyTop 이 --pane-head-h 를 잼) */
 body.ui-neo .tab-pane > .sub-header-bar {
   position: sticky; top: calc(var(--sticky-top, 45px) + var(--pane-gap, 0px)); z-index: 46;   /* 처음 자리에서 그대로 고정 (메뉴 아래 틈만큼) */
-  /* 위아래 틈으로 아래 내용이 비치지 않게 — 위쪽은 메뉴 줄 아래 틈(--pane-gap) 전체를 덮음 (왼쪽 메뉴 배치에서는 틈이 16px 보다 큼) */
-  box-shadow: 0 12px 0 0 var(--bg-main), 0 calc(-2px - var(--pane-gap, 16px)) 0 0 var(--bg-main);
 }
 body.ui-neo .master-subtab-bar,
 body.ui-neo .sub-tab-nav {
@@ -453,7 +449,7 @@ body.ui-neo .sub-tab-nav {
 body.ui-neo header.g-header { position: sticky; top: 0; }
 body.ui-neo:not([data-layout="sidebar-left"]) .g-nav { top: var(--hdr-h, 52px); }
 body.ui-neo .master-subtab-bar, body.ui-neo .sub-tab-nav { padding-top: 5px; padding-bottom: 4px; margin-bottom: 8px; }
-body.ui-neo .neo-wr-split > #wrListCard { top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0px) + 12px); max-height: calc(100vh - var(--sticky-top, 97px) - var(--pane-sticky-h, 0px) - 40px); }
+body.ui-neo .neo-wr-split > #wrListCard { top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0px) + 12px); max-height: calc(var(--view-h, 100vh) - 40px); }
 html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0px) + 12px); }
 /* ---------- 프로젝트 단위 백업 · 초기화 / 프로젝트별 설정 안내 ---------- */
 .proj-box { padding: 12px; border-radius: 8px; border: 1px solid var(--border-color, #e2e8f0); }
@@ -811,7 +807,7 @@ body.rec-panel-open #tab-meeting.active { margin-right: 396px; }
 .rp-deck-card.rp-wide-card { max-width: 100%; }
 .rp-deck-card.rp-fixed-card {
   max-width: 100%;
-  height: calc(100vh - var(--sticky-top, 97px) - var(--pane-sticky-h, 88px) - 26px);
+  height: calc(var(--view-h, 100vh) - 26px);
   min-height: 460px;
   display: flex;
   flex-direction: column;
@@ -1355,5 +1351,44 @@ td.rec-act-td .lt-act-pair .rec-open-btn { margin-right: 0; }
 /* 보고 > 주간보고 보기: 위 한 줄(주차 · 내보내기) + 보고서 창 — 창 높이는 화면 높이에 맞춤(보고서 안 상세 서랍이 창 안에서 열리도록) */
 .rp-view-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; }
 .rp-view-info { font-size: var(--fs-sm, 12px); color: var(--text-muted); }
-.rp-view-frame { display: block; width: 100%; height: calc(100vh - var(--sticky-top, 97px) - var(--pane-sticky-h, 88px) - 90px); min-height: 520px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); }
+/* 주간보고 보기 (WeeklyView) — 앱 카드 · 표 · 글자 4단계 그대로 */
+.wv-root { display: grid; gap: 12px; }
+.wv-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.wv-title { font-size: var(--fs-lg, 16px); font-weight: 800; color: var(--text-main); }
+.wv-meta, .wv-muted { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: 400; }
+.wv-filter { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub); }
+.wv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.wv-kpi-sub { font-size: var(--fs-xs, 11px); color: var(--text-muted); margin-top: 2px; }
+.wv-sec { margin: 0; }
+.wv-narr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.wv-narr.wv-narr-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0; }
+.wv-narr-box { border: 1px solid var(--border-color); border-left: 4px solid var(--primary); border-radius: 8px; padding: 10px 12px; background: var(--bg-card); }
+.wv-narr-box.wv-ok { border-left-color: var(--success); }
+.wv-narr-box.wv-issue { border-left-color: var(--warning); }
+.wv-narr-label { font-size: var(--fs-xs, 11px); font-weight: 800; color: var(--text-sub); margin-bottom: 4px; }
+.wv-narr-text { font-size: var(--fs-sm, 12px); color: var(--text-main); line-height: 1.6; white-space: pre-line; }
+.wv-scurve { display: block; width: 100%; height: 260px; }
+.wv-sys { border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; margin-top: 8px; background: var(--bg-card); }
+.wv-sys > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: var(--fs-base, 13px); padding: 4px 0; }
+.wv-sys-prog { margin-left: auto; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
+.wv-count { margin-left: 4px; padding: 0 8px; border-radius: 10px; background: var(--chip-bg); font-size: var(--fs-xs, 11px); }
+.wv-sub { margin: 10px 0 4px; font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub); }
+.wv-table td { white-space: normal; }
+.wv-empty { padding: 8px 10px; font-size: var(--fs-sm, 12px); color: var(--text-muted); border: 1px dashed var(--border-color); border-radius: 6px; }
+@media (max-width: 1100px) { .wv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .wv-narr { grid-template-columns: 1fr; } }
+/* 화면 틀 (AppShell — page-layout.js): 고정 칸(머리줄 · 메뉴 · 화면 제목 · 서브탭) + 스크롤 칸(.pane-body) */
+body.app-shell { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.app-shell.ui-neo > header.g-header { position: relative; top: 0; flex: 0 0 auto; }
+body.app-shell.ui-neo:not([data-layout="sidebar-left"]) > .g-nav { position: relative; top: 0; flex: 0 0 auto; }
+body.app-shell > .project-archived-bar { flex: 0 0 auto; }
+body.app-shell > .main-container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+body.app-shell .main-container > .tab-pane.active { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+body.app-shell.ui-neo .tab-pane > .sub-header-bar, body.app-shell.ui-neo .master-subtab-bar, body.app-shell.ui-neo .sub-tab-nav { position: relative; top: 0; flex: 0 0 auto; }
+body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 16px; outline: none; }
+@media print {
+  body.app-shell { height: auto; overflow: visible; display: block; }
+  body.app-shell > .main-container, body.app-shell .tab-pane > .pane-body { overflow: visible; display: block; }
+}
+/* 표 머리 고정: 칸 선을 합쳐 그리는 표(border-collapse)는 맨 위 선이 표 몫이라 머리 칸 위에 1~2px 틈이 남음 → 그만큼 위로 붙임 */
+.table-container th { top: -2px; }
 }
