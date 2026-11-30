@@ -1,6 +1,6 @@
 // =============================================================================
 // HTML 주간보고 보기 화면 (HtmlWeeklyView) — 내려받는 HTML 에는 이 함수가 그대로 들어가 파일 하나로 열림 (HtmlWeeklyReport.buildHtml)
-//  미리보기는 이 파일을 <script src> 로 불러 씀: 미리보기 창(blob)은 프로그램의 보안 규칙(script-src self)을 물려받아
+//  앱 안 [주간보고 보기] 탭은 이 파일을 <script src> 로 불러 씀: 그 창(blob)은 프로그램의 보안 규칙(script-src self)을 물려받아
 //  보고서 안에 직접 쓴 스크립트와 onclick 이 막히기 때문. 그래서 클릭도 onclick 대신 data-on 을 한 곳(runOn)에서 받음
 // =============================================================================
 function HtmlWeeklyView(REPORT_DATA) {

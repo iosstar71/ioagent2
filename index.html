@@ -927,8 +927,8 @@
       </div>
       <div class="master-subtab-bar sub-tabs" id="rpTabs">
         <button class="master-subtab-btn active" data-rp-tab="weekly" data-click="ReportTabs.show" data-click-args='["weekly"]'>📝 주간보고 작성</button>
+        <button class="master-subtab-btn" data-rp-tab="view" data-click="ReportTabs.show" data-click-args='["view"]'>📖 주간보고 보기</button>
         <button class="master-subtab-btn" data-rp-tab="deck" data-click="ReportTabs.show" data-click-args='["deck"]'>📽 주간보고 PPT</button>
-        <button class="master-subtab-btn" data-rp-tab="html" data-click="ReportTabs.show" data-click-args='["html"]'>🌐 HTML 주간보고</button>
         <button class="master-subtab-btn" data-rp-tab="mail" data-click="ReportTabs.show" data-click-args='["mail"]'>✉️ 주간보고 메일</button>
         <button class="master-subtab-btn" data-rp-tab="milestone" data-click="ReportTabs.show" data-click-args='["milestone"]'>🏛 공식 종합보고서</button>
       </div>
@@ -1198,22 +1198,16 @@
         </div>
       </div>
 
-      <!-- ③ HTML 주간보고 (인터랙티브 미리보기 · 단일 오프라인 HTML 다운로드) -->
-      <div class="rp-pane" data-rp-pane="html">
-        <div class="card rp-deck-card rp-fixed-card">
-          <div class="card-title"><span>🌐 인터랙티브 HTML 주간보고</span></div>
-          <div class="rp-deck-row">
-            <label class="rp-deck-label" for="rpHtmlWeek">보고 주차</label>
-            <select id="rpHtmlWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpHtmlWeek"]'></select>
-            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadHtml">📥 HTML 주간보고 다운로드</button>
-            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.openHtmlNewTab">↗ 새 창에서 크게 보기</button>
-            <button class="btn btn-sm" data-btn="neutral" data-click="ReportTabs.renderHtml">🔄 미리보기 새로고침</button>
-          </div>
-          <div id="rpHtmlInfo" class="exec-report-info rp-fixed-top"></div>
-          <div class="rp-scroll-body rp-scroll-frame u-mt-8">
-            <iframe id="rpHtmlPreviewFrame" title="HTML 주간보고 미리보기" style="border:1px solid var(--border-color); border-radius:10px; background:#fff;"></iframe>
-          </div>
+      <!-- 주간보고 보기 — 작성한 주간보고를 보고서 모양 그대로 (HtmlWeeklyView). [HTML 내보내기] = 같은 화면을 파일 하나로 -->
+      <div class="rp-pane" data-rp-pane="view">
+        <div class="rp-view-bar">
+          <label class="rp-deck-label" for="rpViewWeek">보고 주차</label>
+          <select id="rpViewWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpViewWeek"]'></select>
+          <span id="rpViewInfo" class="rp-view-info"></span>
+          <span class="u-flex1"></span>
+          <button class="btn btn-sm" data-btn="nav" data-click="ReportTabs.exportHtml">🌐 HTML 내보내기</button>
         </div>
+        <iframe id="rpViewFrame" class="rp-view-frame" title="주간보고 보기"></iframe>
       </div>
 
       <!-- ④ 주간보고 메일 (정형 진척 + 서브시스템별 WBS·VOC·결함·회의·패치 설명체) -->

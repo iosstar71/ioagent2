@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM SimpleL] 배포 zip 만들기 (+ 태블릿용 단일 HTML — tools/make_single_html.py) — 전사 시스템 하위 폴더(pprjmgmt)에 그대로 올리는 정적 파일(HTML · CSS · JS)만
+"""[IOSTAR-PM SimpleL] 배포 zip 만들기 (--tablet: 태블릿용 단일 HTML 도 — tools/make_single_html.py, 요청할 때만) — 전사 시스템 하위 폴더(pprjmgmt)에 그대로 올리는 정적 파일(HTML · CSS · JS)만
 
     python tools/make_release.py [출력폴더]          → IOSTAR-PM-SimpleL_v1.9.0.zip (안에 배포 폴더 pprjmgmt/ 하나 — 웹 주소 /pprjmgmt)
     python tools/make_release.py [출력폴더] --root   → IOSTAR-PM-SimpleL_v1.9.0_root.zip (zip 맨 위에 index.html — 배포 플랫폼이 루트의 index 로 여는 경우)
@@ -65,6 +65,6 @@ if __name__ == "__main__":
     target = Path(args[0]) if args else ROOT.parent
     target.mkdir(parents=True, exist_ok=True)
     make(target, root="--root" in sys.argv)
-    if "--root" not in sys.argv and "--no-single" not in sys.argv:   # 태블릿 · 휴대용 단일 HTML 도 함께
+    if "--tablet" in sys.argv:   # 태블릿 · 휴대용 단일 HTML (시험용 — 사용자가 요청할 때만)
         import make_single_html
         make_single_html.build(target)

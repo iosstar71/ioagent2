@@ -1352,4 +1352,8 @@ td.rec-act-td .lt-act-pair .rec-open-btn { margin-right: 0; }
   color: var(--text-muted, #475569);
   box-sizing: border-box;
 }
+/* 보고 > 주간보고 보기: 위 한 줄(주차 · 내보내기) + 보고서 창 — 창 높이는 화면 높이에 맞춤(보고서 안 상세 서랍이 창 안에서 열리도록) */
+.rp-view-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 10px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; }
+.rp-view-info { font-size: var(--fs-sm, 12px); color: var(--text-muted); }
+.rp-view-frame { display: block; width: 100%; height: calc(100vh - var(--sticky-top, 97px) - var(--pane-sticky-h, 88px) - 90px); min-height: 520px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-card); }
 }

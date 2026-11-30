@@ -4070,7 +4070,11 @@ var I18N_EN = (function () {
     "독일 (UTC+1, 서머타임 +2)": "Germany (UTC+1, DST +2)",
     "미국 동부 (UTC-5, 서머타임 -4)": "US East (UTC-5, DST -4)",
     "미국 서부 (UTC-8, 서머타임 -7)": "US West (UTC-8, DST -7)",
-    "테스트·패치": "Test · Patch"
+    "테스트·패치": "Test · Patch",
+    // 1.9.4 weekly report view
+    "📖 주간보고 보기": "📖 View weekly report",
+    "주간보고 보기": "View weekly report",
+    "🌐 HTML 내보내기": "🌐 Export HTML"
   };
 
   const D = w => DAYS[w] || w;
@@ -4491,7 +4495,11 @@ var I18N_EN = (function () {
     "전체 도메인 ({n}개)": "All domains ({n})",
     "전체 도메인 (5개중 {n}개 운영)": "All domains ({n} of 5 in use)",
     // 1.9.3 project time zone · menus
-    "🕘 프로젝트 시간대: {z} — 오늘 · 주차 · 지연 판정이 이 시간대를 따릅니다. [💾 저장]하면 기록됩니다.": "🕘 Project time zone: {z} — today, weeks and delays follow this zone. Press [💾 Save] to keep it."
+    "🕘 프로젝트 시간대: {z} — 오늘 · 주차 · 지연 판정이 이 시간대를 따릅니다. [💾 저장]하면 기록됩니다.": "🕘 Project time zone: {z} — today, weeks and delays follow this zone. Press [💾 Save] to keep it.",
+    // 1.9.4 weekly report view
+    "서브시스템 {d} / {t} 작성 완료": "Subsystems {d} / {t} written",
+    // 1.9.4 export toast
+    "🌐 [HTML 내보내기] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.": "🌐 [Export HTML] {f} — open this one file in a browser to see the same view."
   };
   return { exact, patterns, phrases, templates };
 })();

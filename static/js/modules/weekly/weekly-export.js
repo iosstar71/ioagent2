@@ -494,12 +494,12 @@ var ReportTabs = {
         if (typeof WeeklyReportManager.renderSavedList === "function") WeeklyReportManager.renderSavedList();
       }
     }
-    ["rpDeckWeek", "rpHtmlWeek", "rpMailWeek"].forEach(id => {
+    ["rpDeckWeek", "rpViewWeek", "rpMailWeek"].forEach(id => {
       const el = document.getElementById(id);
       if (el && el.querySelector(`option[value="${wn}"]`)) el.value = String(wn);
     });
     if (this.cur === "deck") this.renderDeck(wn);
-    else if (this.cur === "html") this.renderHtml(wn);
+    else if (this.cur === "view") this.renderView(wn);
     else if (this.cur === "mail") this.renderMail(wn);
   },
   onOutputWeekChanged(selectId) {
@@ -516,7 +516,7 @@ var ReportTabs = {
         return;
       }
     }
-    if (["weekly", "deck", "html", "mail", "milestone"].indexOf(name) === -1) name = "weekly";
+    if (["weekly", "view", "deck", "mail", "milestone"].indexOf(name) === -1) name = "weekly";
     if (this.cur === "weekly" && name !== "weekly" && !WeeklyReportManager.confirmLeave(() => this.show(name))) return;
     this.cur = name;
     document.querySelectorAll("#rpTabs [data-rp-tab]").forEach(b => b.classList.toggle("active", b.getAttribute("data-rp-tab") === name));
@@ -525,7 +525,7 @@ var ReportTabs = {
     if (typeof StickyTop !== "undefined" && StickyTop.apply) setTimeout(() => StickyTop.apply(), 0);
     const wn = (typeof WeeklyReportManager !== "undefined" && (WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek)) || ExecReport.week();
     if (name === "deck") this.renderDeck(wn);
-    else if (name === "html") this.renderHtml(wn);
+    else if (name === "view") this.renderView(wn);
     else if (name === "mail") this.renderMail(wn);
     else if (name === "milestone") { if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo(); }
   },
@@ -542,8 +542,8 @@ var ReportTabs = {
     const sel = document.getElementById("rpDeckWeek");
     return (sel && sel.value ? parseInt(sel.value, 10) : 0) || WeeklyReportManager.listWeek || ExecReport.week();
   },
-  htmlWeek() {
-    const sel = document.getElementById("rpHtmlWeek");
+  viewWeek() {
+    const sel = document.getElementById("rpViewWeek");
     return (sel && sel.value ? parseInt(sel.value, 10) : 0) || WeeklyReportManager.listWeek || ExecReport.week();
   },
   renderDeck(forceWeek) {
@@ -568,12 +568,12 @@ var ReportTabs = {
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
     if (typeof I18N !== "undefined" && I18N.translateTree) { if (info) I18N.translateTree(info); }
   },
-  renderHtml(forceWeek) {
-    const wn = this._populateOutputWeeks("rpHtmlWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
-    if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.renderPreview(wn);
+  // 주간보고 보기: 보고서 모양 그대로 이 화면에 (같은 내용을 [HTML 내보내기] 로 파일 하나)
+  renderView(forceWeek) {
+    const wn = this._populateOutputWeeks("rpViewWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
+    HtmlWeeklyReport.renderInto(wn);
   },
-  downloadHtml() { if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.download(this.htmlWeek()); },
-  openHtmlNewTab() { if (typeof HtmlWeeklyReport !== "undefined") HtmlWeeklyReport.openNewTab(this.htmlWeek()); },
+  exportHtml() { HtmlWeeklyReport.download(this.viewWeek()); },
   renderMail(forceWeek) {
     const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     if (typeof MailReport !== "undefined") MailReport.refresh(wn);

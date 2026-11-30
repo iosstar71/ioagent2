@@ -1,5 +1,5 @@
 // =============================================================================
-// 인터랙티브 HTML 주간보고 생성 · 미리보기 · 단일 파일 다운로드 (HtmlWeeklyReport)
+// 주간보고 보기 · HTML 내보내기 (HtmlWeeklyReport) — 자료 모으기 · 보고서 HTML 만들기, 보기 화면 코드는 html-weekly-view.js
 // - 100% 오프라인 단일 HTML (외부 CDN 없음, file:// 환경 완벽 동작)
 // - PM 총괄 문구 · 서브시스템 담당자 문구 · S-커브 · 로드맵 · 회의(실적/계획) ·
 //   패치 일정 · 요구사항/결함/VOC 통합 검색 + 클릭 상세 드로어(연계 항목 교차 이동)
@@ -146,8 +146,8 @@ var HtmlWeeklyReport = {
     };
   },
 
-  // preview: 미리보기 창용 (보기 화면을 html-weekly-view.js 파일로 불러옴 — HtmlWeeklyView 머리 주석)
-  buildHtml(weekNum, preview) {
+  // inApp: 앱 안 [주간보고 보기] 탭용 (보기 화면을 html-weekly-view.js 파일로 불러옴 — HtmlWeeklyView 머리 주석)
+  buildHtml(weekNum, inApp) {
     const col = this.collect(weekNum);
     const logoSrc = this._getLogoSrc();
     const isDarkApp = (typeof document !== "undefined" && document.body && document.body.getAttribute("data-theme") === "dark");
@@ -418,53 +418,42 @@ var HtmlWeeklyReport = {
   <div class="drawer-head"><div><div id="drawerBadges"></div><div class="drawer-title" id="drawerTitle">상세 정보</div></div><button class="drawer-close" id="drawerClose" title="닫기 (Esc)">✕</button></div>
   <div class="drawer-body" id="drawerBody"></div>
 </aside>
-${HtmlWeeklyReport._viewScript(jsonStr, preview)}
+${HtmlWeeklyReport._viewScript(jsonStr, inApp)}
 </body>
 </html>`;
     return { html, fileName: col.fileName, docNo: col.docNo, col };
   },
 
-  // 보기 화면 스크립트: 내려받는 파일은 HtmlWeeklyView 를 그대로 넣고, 미리보기는 같은 폴더의 파일을 불러옴
+  // 보기 화면 스크립트: 내보내는 파일은 HtmlWeeklyView 를 그대로 넣고, 앱 안 보기는 같은 폴더의 파일을 불러옴
   //  (태블릿용 한 파일판은 파일이 따로 없지만 보안 규칙이 inline 을 허용하므로 넣는 방식으로)
-  _viewScript(json, preview) {
+  _viewScript(json, inApp) {
     const csp = (document.querySelector('meta[http-equiv="Content-Security-Policy"]') || {}).content || "";
     const inlineOk = !/script-src[^;]*/.test(csp) || /script-src[^;]*'unsafe-inline'/.test(csp);
-    if (preview && !inlineOk) {
+    if (inApp && !inlineOk) {
       const base = location.href.replace(/[?#].*$/, "").replace(/[^/]*$/, "");
       return `<script type="application/json" id="REPORT_DATA_JSON">${json}</script>\n<script src="${base}static/js/modules/report/html-weekly-view.js"></script>`;
     }
     return `<script>\n(${HtmlWeeklyView.toString()})(${json});\n</script>`;
   },
 
-  renderPreview(weekNum) {
+  // [보고 > 주간보고 보기] 탭에 그림 — 화면 틀 안의 창(iframe)에 넣어 보고서 꾸밈이 앱 화면과 섞이지 않게
+  renderInto(weekNum) {
     const built = this.buildHtml(weekNum, true);
-    const info = document.getElementById("rpHtmlInfo");
+    const info = document.getElementById("rpViewInfo");
     if (info) {
-      info.innerHTML = `
-        <div class="exec-report-line"><b>${escapeHtml(built.col.payload.project.weekLabel)}</b> · 서브시스템 ${built.col.doneCnt} / ${built.col.totalSys} 작성 완료</div>
-        <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(built.fileName)}</code> (외부 연결 없는 단일 오프라인 HTML)</div>`;
+      info.textContent = I18N.tf("서브시스템 {d} / {t} 작성 완료", { d: built.col.doneCnt, t: built.col.totalSys });
     }
-    const frame = document.getElementById("rpHtmlPreviewFrame");
-    if (frame) {
-      if (this._lastBlobUrl) { try { URL.revokeObjectURL(this._lastBlobUrl); } catch (e) {} }
-      const blob = new Blob([built.html], { type: "text/html;charset=utf-8" });
-      this._lastBlobUrl = URL.createObjectURL(blob);
-      frame.src = this._lastBlobUrl;
-    }
-  },
-
-  openNewTab(weekNum) {
-    const built = this.buildHtml(weekNum);
-    const blob = new Blob([built.html], { type: "text/html;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    window.open(url, "_blank");
-    setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 60000);
+    const frame = document.getElementById("rpViewFrame");
+    if (!frame) return;
+    if (this._lastBlobUrl) { try { URL.revokeObjectURL(this._lastBlobUrl); } catch (e) {} }
+    this._lastBlobUrl = URL.createObjectURL(new Blob([built.html], { type: "text/html;charset=utf-8" }));
+    frame.src = this._lastBlobUrl;
   },
 
   download(weekNum) {
     const built = this.buildHtml(weekNum);
     ExcelSync._triggerDownload(new Blob([built.html], { type: "text/html;charset=utf-8" }), built.fileName);   // 공통 내려받기
-    if (typeof showToast === "function") showToast(`🌐 [HTML 주간보고] ${built.fileName} 다운로드 완료`);
+    showToast(I18N.tf("🌐 [HTML 내보내기] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.", { f: built.fileName }));
   }
 };
 window.HtmlWeeklyReport = HtmlWeeklyReport;
