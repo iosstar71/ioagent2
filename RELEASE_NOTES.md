@@ -2,6 +2,10 @@
 
 릴리즈 노트는 이 버전부터 기록합니다.
 
+## v1.9.1
+
+- **회의록 엑셀**: Action Item 표 마지막 줄 밑 굵은 선을 늘 붙임 — 직접 올린 양식에 그 선이 없어도 Action 줄 다음 줄에 굵은 윗선을 넣어 채움 (기본 양식은 원래대로). 원본 양식 파일(`static/templates/회의록_기본양식.xlsx`)이 SimpleL 을 옮길 때 예전 것으로 돌아가 있던 것도 바로잡음
+
 ## v1.9.0
 
 **Standalone → SimpleL** (L = 로컬). 다른 AI 로 만든 SimpleL 1.0.0 을 원본 소스로 옮겨, SimpleL 을 Standalone 대신 쓰는 로컬판으로 하고 Workgroup 도 같은 코드 위에 둠.

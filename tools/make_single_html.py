@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM SimpleL] 태블릿 · 휴대용 단일 HTML 만들기 — 파일 하나만 기기에 복사해 브라우저로 엽니다
 
-    python tools/make_single_html.py [출력폴더]   → IOSTAR-PM-SimpleL_v1.9.0_tablet.html
+    python tools/make_single_html.py [출력폴더]   → IOSTAR-PM-SimpleL_v{버전}_tablet.html
     (tools/make_release.py 가 zip 과 함께 만듦)
 
 - SimpleL 판 index.html 에 CSS · JS · 글꼴 · 그림 · 사용자 매뉴얼을 모두 넣음 (외부 파일 · 외부 주소 없음)

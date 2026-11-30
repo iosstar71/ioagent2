@@ -60,12 +60,71 @@ var MeetingTemplate = {
     if (!m) return;
     const tpl = this.current();
     let r;
-    try { r = await XlsxTemplate.fill(tpl.bytes, this.values(m)); }
+    let bytes = tpl.bytes;
+    try { bytes = await this.withActionLine(tpl.bytes); } catch (e) { console.warn("[MeetingTemplate] action line", e); }
+    try { r = await XlsxTemplate.fill(bytes, this.values(m)); }
     catch (e) { console.error("[MeetingTemplate] fill", e); return showToast(I18N.tf("⚠️ 회의록 양식을 채우지 못했습니다: {m}", { m: e.message })); }
     const filename = ExcelSync.stdName("회의록", [m.system, m.title], "xlsx", String(m.date || "").replace(/-/g, ""));
     ExcelSync._triggerDownload(r.blob, filename);
     const warn = r.unknown.length ? I18N.tf(" · 모르는 자리표시 {k} — 빈칸으로 둠", { k: r.unknown.map(k => `{{${k}}}`).join(", ") }) : "";
     showToast(I18N.tf("📄 [회의록 엑셀] {f} ({t}){w}", { f: filename, t: tpl.custom ? I18N.t("올린 양식") : I18N.t("기본 양식"), w: warn }));
+  },
+
+  // Action Item 표 아래 굵은 선 — 올린 양식에 없어도 붙임: Action 줄 다음 줄의 칸에 굵은 윗선을 줌
+  // (Action 줄이 건수만큼 늘면 그 다음 줄도 함께 내려가므로 늘 마지막 줄 밑). 양식에 이미 굵은 선이 있으면 그대로
+  async withActionLine(bytes) {
+    const files = await XlsxTemplate.unzip(bytes), dec = new TextDecoder(), enc = new TextEncoder();
+    if (!files["xl/styles.xml"]) return bytes;
+    const ss = files["xl/sharedStrings.xml"] ? dec.decode(files["xl/sharedStrings.xml"]) : "";
+    const strIds = (ss.match(/<si>[\s\S]*?<\/si>/g) || []).map((x, i) => x.indexOf("{{액션.") !== -1 ? i : -1).filter(i => i >= 0);
+    let st = dec.decode(files["xl/styles.xml"]);
+    const xfBlock = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(st), bdBlock = /<borders\b[^>]*>([\s\S]*?)<\/borders>/.exec(st);
+    if (!xfBlock || !bdBlock) return bytes;
+    const xfs = xfBlock[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [];
+    const bds = bdBlock[1].match(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g) || [];
+    const bdOf = s => bds[+((/borderId="(\d+)"/.exec(xfs[s] || "") || [])[1] || 0)] || "";
+    const strong = (b, side) => new RegExp(`<${side} style=.(?:medium|thick|double)`).test(b);
+    const rowNo = r => +((/<row\b[^>]*?\br="(\d+)"/.exec(r) || [])[1] || 0);
+    const cellsOf = r => { const out = {}, re = /<c r="([A-Z]+)\d+"([^>]*?)(\/>|>[\s\S]*?<\/c>)/g; let m;
+      while ((m = re.exec(r))) out[m[1]] = { attrs: m[2], body: m[3], s: +((/\bs="(\d+)"/.exec(m[2]) || [])[1] || 0) };
+      return out; };
+    const made = {}, TOP = "<top " + 'style=' + '"medium"><color indexed="64"/></top>';   // XML 테두리 (화면 인라인 스타일 아님)
+    const lineStyle = s => {
+      if (made[s] != null) return made[s];
+      let b = bdOf(s);
+      if (!b || /^<border\b[^>]*\/>$/.test(b)) b = "<border><left/><right/><top/><bottom/><diagonal/></border>";
+      b = /<top\b/.test(b) ? b.replace(/<top\b[^>]*?(?:\/>|>[\s\S]*?<\/top>)/, TOP) : b.replace(/(<bottom\b|<diagonal\b|<\/border>)/, TOP + "$1");
+      bds.push(b);
+      let xf = (xfs[s] || '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>').replace(/borderId="\d+"/, `borderId="${bds.length - 1}"`);
+      xf = /applyBorder="/.test(xf) ? xf.replace(/applyBorder="\w+"/, 'applyBorder="1"') : xf.replace(/^<xf\b/, '<xf applyBorder="1"');
+      xfs.push(xf);
+      return (made[s] = xfs.length - 1);
+    };
+    const byCol = (a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0);
+    for (const name of Object.keys(files).filter(n => /^xl\/worksheets\/sheet\d+\.xml$/.test(n))) {
+      let sh = dec.decode(files[name]);
+      const rows = sh.match(/<row\b[^>]*\/>|<row\b[^>]*>[\s\S]*?<\/row>/g) || [];
+      const act = rows.find(r => r.indexOf("{{액션.") !== -1 || strIds.some(i => new RegExp(`t="s"[^>]*><v>${i}</v>`).test(r)));
+      if (!act) continue;
+      const R = rowNo(act), ac = cellsOf(act), cols = Object.keys(ac);
+      if (cols.every(c => strong(bdOf(ac[c].s), "bottom"))) return bytes;
+      const next = rows.find(r => rowNo(r) === R + 1), nc = next ? cellsOf(next) : {};
+      if (cols.every(c => nc[c] && strong(bdOf(nc[c].s), "top"))) return bytes;
+      cols.forEach(c => {
+        const old = nc[c], s = lineStyle(old ? old.s : 0);
+        nc[c] = old ? { ...old, attrs: /\bs="\d+"/.test(old.attrs) ? old.attrs.replace(/\bs="\d+"/, `s="${s}"`) : `${old.attrs} s="${s}"` } : { attrs: ` s="${s}"`, body: "/>" };
+      });
+      const body = Object.keys(nc).sort(byCol).map(c => `<c r="${c}${R + 1}"${nc[c].attrs}${nc[c].body}`).join("");
+      sh = next ? sh.replace(next, () => next.replace(/\/>$/, "></row>").replace(/>[\s\S]*<\/row>$/, `>${body}</row>`))
+        : sh.replace(act, () => `${act}<row r="${R + 1}" ht="6" customHeight="1">${body}</row>`);
+      files[name] = enc.encode(sh);
+      st = st.replace(/<cellXfs\b([^>]*?)>[\s\S]*?<\/cellXfs>/, (m0, at) => `<cellXfs${at.replace(/count="\d+"/, `count="${xfs.length}"`)}>${xfs.join("")}</cellXfs>`)
+        .replace(/<borders\b([^>]*?)>[\s\S]*?<\/borders>/, (m0, at) => `<borders${at.replace(/count="\d+"/, `count="${bds.length}"`)}>${bds.join("")}</borders>`);
+      files["xl/styles.xml"] = enc.encode(st);
+      const blob = XlsxTemplate.zip(Object.keys(files).map(n => ({ name: n, data: files[n] })));
+      return new Uint8Array(await blob.arrayBuffer());
+    }
+    return bytes;
   },
 
   // ---- 보고서 설정 화면 (보고 > 보고서 설정) ----

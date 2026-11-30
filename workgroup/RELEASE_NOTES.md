@@ -1,5 +1,9 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v1.9.1
+
+- **회의록 엑셀**: Action Item 표 마지막 줄 밑 굵은 선을 늘 붙임 — 직접 올린 양식에 그 선이 없어도 Action 줄 다음 줄에 굵은 윗선을 넣어 채움 (기본 양식은 원래대로). 원본 양식 파일(`static/templates/회의록_기본양식.xlsx`)이 SimpleL 을 옮길 때 예전 것으로 돌아가 있던 것도 바로잡음
+
 ## v1.9.0
 
 SimpleL(로컬판, 예전 Standalone) 과 같은 코드 위에 Workgroup 을 둠 — 화면 · 보고서는 SimpleL 과 같고, Workgroup 만의 것(서버 로그인 · 산출물 · 게시판 · 체크아웃 잠금 · 첨부 · Admin · 감사 로그)은 그대로.

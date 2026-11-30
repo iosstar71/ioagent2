@@ -250,6 +250,17 @@ async function meetingTemplateTests() {
     [txt("C8"), txt("C10"), txt("C11"), txt("C13"), txt("C14"), txt("C20"), sh.includes("<c r=\"B26\""), txt("C27"), txt("G27"), txt("B30"), /ref="C20:H20"/.test(sh), /ref="C27:E27"/.test(sh) && /ref="C30:E30"/.test(sh), r.unknown.length],
     ["안건 1. A", "▶ 결정", "안건 2. B", "", "", "", true, "할 일 — 상세", "46542", "4", true, true, 0]);
   eq("minutes file: thick line under the action table (top border of the row after it)", /<row r="31"[^>]*>/.test(sh) && /<c r="H31" s="\d+"/.test(sh), true);
+  // 올린 양식에 굵은 선 줄이 없을 때: 붙여서 채움 (기본 양식은 그대로)
+  const builtin = MT.current().bytes;
+  eq("minutes template: built-in template already has the line, left as is", (await MT.withActionLine(builtin)) === builtin, true);
+  const bf = await XT.unzip(MT.current().bytes), enc = new TextEncoder();
+  bf["xl/worksheets/sheet1.xml"] = enc.encode(new TextDecoder().decode(bf["xl/worksheets/sheet1.xml"]).replace(/<row r="16"[\s\S]*?<\/row>/, ""));
+  const plain = new Uint8Array(await XT.zip(Object.keys(bf).map(n => ({ name: n, data: bf[n] }))).arrayBuffer());
+  const r2 = await XT.fill(await MT.withActionLine(plain), v), f2 = await XT.unzip(new Uint8Array(await r2.blob.arrayBuffer()));
+  const sh2 = new TextDecoder().decode(f2["xl/worksheets/sheet1.xml"]), st2 = new TextDecoder().decode(f2["xl/styles.xml"]);
+  const s31 = +((/<c r="H31" s="(\d+)"/.exec(sh2) || [])[1] || -1), xf31 = (/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(st2)[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [])[s31] || "";
+  const bd31 = (/<borders[^>]*>([\s\S]*?)<\/borders>/.exec(st2)[1].match(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g) || [])[+((/borderId="(\d+)"/.exec(xf31) || [])[1])] || "";
+  eq("minutes template without the line row: thick top line added under the last action row", [/<c r="B31"/.test(sh2), /<top style="medium"/.test(bd31), r2.unknown.length], [true, true, 0]);
   eq("minutes file: long or multi-line text raises the row height", Number((/<row r="9"[^>]*\bht="([\d.]+)"/.exec(sh) || [])[1]) >= 30, true);
 }
 

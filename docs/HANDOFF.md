@@ -4,7 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.0** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.1** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
 - 시험 기준: 단위 84 · Standalone E2E 80 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 37 (모두 통과)
