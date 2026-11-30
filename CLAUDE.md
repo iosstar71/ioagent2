@@ -1,6 +1,6 @@
 # PM Hub (IOSTAR-PM) — 작업 규칙
 
-브랜드 IOSTAR-PM · 사내 표시 PM Hub · 판: **Standalone**(DB · 서버 없음) / **Workgroup**(서버 DB) / Enterprise(계획).
+브랜드 IOSTAR-PM · 판: **SimpleL**(로컬 — DB · 서버 없음, 예전 Standalone) / **Workgroup**(서버 DB) / Enterprise(계획).
 **두 판이 이 브랜치(`iostar-pm-standalone`) 한 코드에 있다** — 화면은 맨 위 `index.html` · `static/` 한 벌, Workgroup 만의 것은 `workgroup/` (구조: `docs/EDITIONS.md`).
 사용자와는 **한국어**로 답한다. 커밋 메시지 · 도구 콘솔 출력은 영어.
 **새 대화를 시작하면 `docs/HANDOFF.md` 를 먼저 읽는다** (사용자가 정한 것 · 지금 버전 · 다음 할 일). 결정이 생기면 그 파일도 고친다.
@@ -49,6 +49,12 @@
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js`, 담긴 경우 `tools/tests/sample_coverage.js` |
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
 | 담당 서브시스템 여러 개("W1,W2") · 고르기 창 | 규칙 `core/data-registry.js` (`SubsysList`, `Permission.ownSubsystems`) · 서버 `permission.py` (`owns`), 고르기 `master-subsystem.js` (`SubsysPicker`) |
+| 내 업무 (이번 주 내 Task · 주간보고 상태 · 체크할 일) | `modules/todo/my-work.js` (`MyWork`), 체크할 일 `check-list.js` · 내 할 일 `todo-center.js` |
+| 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
+| WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
+| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `html-weekly-report.js` · `mail-report.js` |
+| 태블릿용 단일 HTML | `tools/make_single_html.py` (make_release 가 함께 만듦) |
+| 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
 | 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |
 | 로그인 방식(아이디만 · 암호) | `core/access-control.js` (`getAuthPolicy` — 기본 Standalone `ID_ONLY` · Workgroup `STARTUP_ONLY`, `idOnlyLogin`, `pwdVerified`) |
@@ -108,7 +114,7 @@
 
 ## 4. 용어 · 이름
 Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업 파일 · 프로젝트 설정 · 도메인 · 스냅샷 · Phase · 실제 시작/종료 ·
-대기(예전 착수전) · N차(예전 N회차) · 보고 · 게시판 · 체크할 일 · Admin · Dashboard · Gantt.
+진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 체크할 일 · Admin · Dashboard · Gantt.
 엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
 
 ## 5. 두 판 운영 (한 코드)

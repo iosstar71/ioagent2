@@ -20,6 +20,8 @@
 | `deliverablesData` | 산출물 | `system` | 서브시스템 |
 | `reqMasterData` | 요구사항 | `system` | 서브시스템 |
 | `vocData` | VOC · 결함 (판정 · 단계) | `system` | 서브시스템 |
+| `defectData` | 테스트 결함 목록 | `system` | 서브시스템 |
+| `patchData` | 패치 목록 | `system` | 서브시스템 |
 | `noticesData` | 공지 | `id` | 프로젝트 공유 |
 | `communicationsData` | 게시판 글 | `id` | 프로젝트 공유 |
 | `meetingsData` | 회의 · 회의록 · Action Item | `id` | 프로젝트 공유 |
@@ -68,7 +70,9 @@
 | `wbsData` | `id` `level`(1~5) `system` `name` `weight` `reqId` `pStart` `pEnd` `aStart` `aEnd` `pProg` `aProg` `owner` `output` `isLeaf` `status` `pred`(선행 Task WBS ID, 쉼표로 최대 3개 — 경고만, `WBSEngine.predCheck`) `bHist`(Leaf 만, `{ 기준선 번호: [계획 시작, 계획 종료] }`) — `pProg` · `status` · `bStart` · `bEnd`(비교 기준선) 는 계산값 |
 | `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `pDate` `aDate` `status`(작성전·작성중·검토요청·보완완료) `manager` `remarks` |
 | `reqMasterData` | `id` `system` `name` `type` `priority` `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
-| `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority` `title` `requester` `reqDate` `targetDate` `status`(대기·진행·완료·보류·요구 반영·삭제) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
+| `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority` `title` `requester` `reqDate` `targetDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
+| `defectData` | `id` `system` `testStage`(단위·통합·UAT 등) `title` `requester` `regDate` `targetDate` `judge`(미판정·결함(심각)·결함(일반)·개선요청·설명종결·이슈) `status`(진행전·진행·완료·보류·삭제) `closedDate` `cause` `action` — 집계 `Metrics.defectStats` (판정 대기 = 미결 미판정) |
+| `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
 | `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |

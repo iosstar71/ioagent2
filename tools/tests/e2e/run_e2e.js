@@ -52,7 +52,7 @@ async function pickWorker(page, emp, store, project) {
   await usePasswordLogin(page);
   if (project) await page.selectOption("#inputLoginProject", project).catch(() => {});
   await page.fill("#inputSecurityEmpNo", emp);
-  await page.fill("#inputSecurityPassword", store[emp] || "1234");
+  if (await page.isVisible("#inputSecurityPassword")) await page.fill("#inputSecurityPassword", store[emp] || "1234");   // PL 은 아이디만 (암호 칸 없음)
   await page.click("#btnLockSubmit");
   await page.waitForTimeout(1300);
   const forced = await page.$eval("#pwdChangeFormPane", e => getComputedStyle(e).display !== "none").catch(() => false);
@@ -100,18 +100,22 @@ async function main() {
     { let out = "", ok = true; try { out = execFileSync("node", [path.join(ROOT, "tools", "tests", "unit", "run_unit.js")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Calculation unit tests pass (Metrics · WBSEngine · Migrate · templates)", ok, out.trim().split("\n").slice(-3).join(" | ")); }
     console.log("\n[Static package under /pprjmgmt]");
-    check("Package is static files only (index.html at the top, no server program)", web.zip === `IOSTAR-PM-Standalone_v${APP_VER}.zip` && web.entries.includes("index.html") && web.entries.includes("static")
+    check("Package is static files only (index.html at the top, no server program)", web.zip === `IOSTAR-PM-SimpleL_v${APP_VER}.zip` && web.entries.includes("index.html") && web.entries.includes("static")
       && !web.entries.some(f => /server|\.py$|conf|data/.test(f)), web.entries.join(","));
     const pm = await newPage();
     await pm.goto(web.url);
     await pm.evaluate(() => localStorage.setItem("enterprise_app_key", "keep"));
     await pm.reload(); await pm.waitForTimeout(1500);
     const login = await pm.evaluate(() => ({ workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), start: !!document.getElementById("localStartInput"),
-      brand: document.querySelector(".login-brand-name").textContent }));
-    check("Worker selection: admin · admin2 only, [start from 종합본] button, Local shown", login.workers === "admin,admin2" && login.start && login.brand.includes("Standalone"), JSON.stringify(login));
-    const idOnly = await pm.evaluate(() => ({ policy: AuthManager.getAuthPolicy(), pwdShown: getComputedStyle(document.getElementById("inputSecurityPassword")).display !== "none",
-      desc: document.getElementById("lockModalDesc").textContent, opt: !!document.querySelector('#cfgAuthPolicySelect option[value="ID_ONLY"]') }));
-    check("Login level 'ID only' is the default: no password field when picking a member (Project Settings · Admin still ask)", idOnly.policy === "ID_ONLY" && !idOnly.pwdShown && idOnly.desc.includes("Admin") && idOnly.opt, JSON.stringify(idOnly));
+      brand: document.querySelector(".login-card-brand-name").textContent }));
+    check("Worker selection: admin · admin2 only, [project file] start button, SimpleL shown", login.workers === "admin,admin2" && login.start && login.brand.includes("SimpleL"), JSON.stringify(login));
+    const idOnly = await pm.evaluate(() => { const shown = () => getComputedStyle(document.getElementById("inputSecurityPassword")).display !== "none";
+      const o = { policy: AuthManager.getAuthPolicy(), pmPwd: shown(), desc: document.getElementById("lockModalDesc").textContent, opt: !!document.querySelector('#cfgAuthPolicySelect option[value="ID_ONLY"]') };
+      WorkerPick.setRoleFilter("PL"); o.plPwd = shown(); WorkerPick.setRoleFilter("PM"); return o; });
+    check("Login level default: PL by member ID only, PM · admin with password (password field only for the PM choice)", idOnly.policy === "ID_ONLY" && idOnly.pmPwd && !idOnly.plPwd && idOnly.desc.includes("PM") && idOnly.opt, JSON.stringify(idOnly));
+    { await pm.fill("#inputSecurityEmpNo", "admin"); await pm.fill("#inputSecurityPassword", ""); await pm.click("#btnLockSubmit"); await pm.waitForTimeout(600);
+      const e = await pm.evaluate(() => document.getElementById("lockErrorMessage").textContent);
+      check("Admin cannot start without a password", /암호를 입력/.test(e), e); }
     await usePasswordLogin(pm);
     await pm.fill("#inputSecurityEmpNo", "admin"); await pm.fill("#inputSecurityPassword", "admin123!");
     await pm.click("#btnLockSubmit"); await pm.waitForTimeout(900);
@@ -124,8 +128,8 @@ async function main() {
       users: (ProjectContext.allUsers || projectUsers).map(u => u.empNo).join(), ls: Object.keys(localStorage).join(), idb: AppStore.length > 0 && !AppStore._fallback,
       gone: [typeof RealtimeChatManager, typeof AttachManager, typeof Features, typeof ServerHeartbeat].every(t => t === "undefined") && !document.getElementById("subtabBtn_CHAT") && !document.querySelector('[data-subtab="locks"]') }));
     check("Starts empty in Local mode; data in IndexedDB only (the enterprise system's localStorage untouched); chat / attachments / samples / server features gone",
-      st.ver === `Standalone v${APP_VER}` && st.title.includes("PM Hub") && st.title.includes("IOSTAR-PM Standalone") && st.mode === "LOCAL" && st.wbs === 0 && st.subs === 0 && st.users === "admin,admin2" && st.ls === "enterprise_app_key" && st.idb && st.gone, JSON.stringify(st));
-    for (const t of ["tab-home", "tab-dashboard", "tab-gantt", "tab-wbs", "tab-req", "tab-voc", "tab-deliverables", "tab-weekly-report", "tab-meeting", "tab-notices", "tab-master", "tab-merge", "tab-config"]) {
+      st.ver.includes(APP_VER) && st.title.includes("IOSTAR-PM SimpleL") && st.mode === "LOCAL" && st.wbs === 0 && st.subs === 0 && st.users === "admin,admin2" && st.ls === "enterprise_app_key" && st.idb && st.gone, JSON.stringify(st));
+    for (const t of ["tab-mywork", "tab-progress-v2", "tab-ops-v2", "tab-matrix", "tab-gantt", "tab-wbs", "tab-req", "tab-voc", "tab-defects", "tab-patch", "tab-weekly-report", "tab-meeting", "tab-master", "tab-merge"]) {
       await pm.evaluate(t => GShell.go(t), t); await pm.waitForTimeout(150);
     }
     check("All screens open on an empty project without page errors", pm.errors.length === 0, pm.errors.slice(0, 3).join(" | "));

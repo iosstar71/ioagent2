@@ -142,6 +142,8 @@ DATASETS = {
     "deliverablesData":         {"part": "system", "scope": "subsystem"},
     "reqMasterData":            {"part": "system", "scope": "subsystem"},
     "vocData":                  {"part": "system", "scope": "subsystem"},
+    "defectData":               {"part": "system", "scope": "subsystem"},   # 테스트 결함 목록
+    "patchData":                {"part": "system", "scope": "subsystem"},   # 패치 목록
     "noticesData":              {"part": "id",     "scope": "shared"},
     "communicationsData":       {"part": "id",     "scope": "shared"},
     "meetingsData":             {"part": "id",     "scope": "shared"},

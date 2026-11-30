@@ -1,53 +1,45 @@
 {
- "css_important": 359,
+ "css_important": 0,
  "html": {
   "modals": {
-   "inline": 94,
-   "inline_hex": 51
+   "inline": 92,
+   "inline_hex": 4
   },
   "shell": {
-   "inline": 16,
-   "inline_hex": 5
-  },
-  "tab-config": {
-   "inline": 78,
-   "inline_hex": 32
-  },
-  "tab-deliverables": {
-   "inline": 12,
+   "inline": 15,
    "inline_hex": 0
   },
-  "tab-home": {
+  "tab-config": {
+   "inline": 55,
+   "inline_hex": 0
+  },
+  "tab-defects": {
    "inline": 1,
    "inline_hex": 0
   },
   "tab-master": {
-   "inline": 48,
-   "inline_hex": 9
-  },
-  "tab-meeting": {
-   "inline": 42,
-   "inline_hex": 7
-  },
-  "tab-merge": {
-   "inline": 22,
+   "inline": 52,
    "inline_hex": 2
   },
-  "tab-mywork": {
-   "inline": 31,
-   "inline_hex": 17
+  "tab-matrix": {
+   "inline": 1,
+   "inline_hex": 0
   },
-  "tab-notices": {
-   "inline": 33,
-   "inline_hex": 1
+  "tab-meeting": {
+   "inline": 41,
+   "inline_hex": 0
+  },
+  "tab-merge": {
+   "inline": 30,
+   "inline_hex": 0
   },
   "tab-wbs": {
-   "inline": 4,
+   "inline": 5,
    "inline_hex": 0
   },
   "tab-weekly-report": {
-   "inline": 54,
-   "inline_hex": 14
+   "inline": 71,
+   "inline_hex": 1
   }
  },
  "js_hex": {
@@ -55,40 +47,40 @@
   "js/core": 1,
   "js/modules/admin": 0,
   "js/modules/board": 31,
-  "js/modules/dataio": 1,
+  "js/modules/dataio": 0,
   "js/modules/deliverable": 0,
-  "js/modules/home": 0,
   "js/modules/master": 4,
   "js/modules/meeting": 41,
-  "js/modules/progress": 14,
-  "js/modules/report": 5,
+  "js/modules/progress": 22,
+  "js/modules/report": 67,
   "js/modules/requirement": 0,
   "js/modules/todo": 0,
-  "js/modules/wbs": 0,
-  "js/modules/weekly": 1
+  "js/modules/wbs": 9,
+  "js/modules/weekly": 1,
+  "js/simple": 3
  },
  "js_inline": {
   "js/common": 1,
   "js/core": 8,
   "js/modules/admin": 0,
   "js/modules/board": 47,
-  "js/modules/dataio": 5,
+  "js/modules/dataio": 4,
   "js/modules/deliverable": 2,
-  "js/modules/home": 19,
   "js/modules/master": 33,
   "js/modules/meeting": 44,
-  "js/modules/progress": 1,
-  "js/modules/report": 5,
+  "js/modules/progress": 12,
+  "js/modules/report": 36,
   "js/modules/requirement": 0,
   "js/modules/todo": 0,
-  "js/modules/wbs": 8,
-  "js/modules/weekly": 22
+  "js/modules/wbs": 36,
+  "js/modules/weekly": 22,
+  "js/simple": 52
  },
  "total": {
-  "css_important": 359,
-  "html_inline": 435,
-  "html_inline_hex": 138,
-  "js_hex": 100,
-  "js_inline": 195
+  "css_important": 0,
+  "html_inline": 363,
+  "html_inline_hex": 7,
+  "js_hex": 181,
+  "js_inline": 297
  }
 }

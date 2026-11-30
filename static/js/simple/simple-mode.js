@@ -32,6 +32,7 @@ var SimpleMode = {
   init() {
     if (this._inited) return;
     this._inited = true;
+    if (typeof SyncManager !== "undefined" && !SyncManager.isLocal()) return;   // 로컬(SimpleL) 전용: 폴더 · 파일 기능 (Workgroup 은 서버)
 
     this._patchHeader();
     this._bindGlobalEvents();

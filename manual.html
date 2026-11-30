@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOSTAR-PM SimpleL v1.0.0 — 사용자 매뉴얼</title>
+  <title>IOSTAR-PM SimpleL v1.9.0 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -36,7 +36,7 @@
   <header>
     <div>
       <h1>IOSTAR-PM SimpleL 사용자 매뉴얼</h1>
-      <p>IOSTAR-PM SimpleL v1.0.0 · 100% 오프라인 로컬 PC · 태블릿(Standalone) 프로젝트 통합 관리</p>
+      <p>IOSTAR-PM SimpleL v1.9.0 · 100% 오프라인 로컬 PC · 태블릿 프로젝트 통합 관리 (L = 로컬, 예전 Standalone)</p>
     </div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
   </header>
@@ -58,8 +58,9 @@
       <p><b>IOSTAR-PM SimpleL</b>은 별도 서버나 인터넷 연결 없이 브라우저(Chrome · Edge)만으로 프로젝트를 관리하는 100% 오프라인 로컬 관리 도구입니다.</p>
       <ol>
         <li><b>PC 폴더판 실행</b>: 압축을 푼 <code>pprjmgmt/index.html</code> 파일을 Chrome 또는 Edge로 엽니다.</li>
-        <li><b>단일 파일판 실행 (휴대 · 태블릿/폴드용)</b>: <code>IOSTAR-PM-SimpleL_v1.0.0_Standalone.html</code> 파일 1개만 브라우저로 열면 동일하게 실행됩니다.</li>
-        <li><b>프로젝트 및 멤버 선택</b>: 로그인 카드에서 프로젝트를 고르고 <b>PM / PL</b> 구분에 맞춰 멤버 ID를 선택해 <code>[▶ 작업 시작]</code>을 누릅니다. (기본 로컬 모드는 암호 입력 없이 즉시 시작하며, 관리자 권한 메뉴 진입 시에만 초기 암호 <code>1234</code>를 확인합니다.)</li>
+        <li><b>단일 파일판 실행 (휴대 · 태블릿/폴드용)</b>: <code>IOSTAR-PM-SimpleL_v1.9.0_tablet.html</code> 파일 1개만 브라우저로 열면 동일하게 실행됩니다.</li>
+        <li><b>프로젝트 및 멤버 선택</b>: 로그인 카드에서 프로젝트를 고르고 <b>PM / PL</b> 구분에 맞춰 멤버 ID를 선택해 <code>[작업 시작]</code>을 누릅니다. <b>PL 이하는 멤버 ID 만</b>으로 시작하고, <b>PM · 관리자는 암호</b>를 입력합니다 (처음 1234 로 들어오면 바로 새 암호로 바꿉니다). 로그인한 뒤에는 프로젝트 설정 등 어느 메뉴도 다시 묻지 않습니다.</li>
+        <li><b>첫 화면</b>: PL 은 <b>🙋 내 업무</b>(이번 주 내 Task · 주간보고 작성 상태 · 체크할 일 · 내 할 일), PM · 관리자는 <b>📊 현황 &gt; 진척 현황</b>으로 시작합니다.</li>
         <li><b>샘플 프로젝트로 체험하기</b>: 상단 프로젝트 드롭다운 또는 <code>[관리 &gt; 프로젝트 설정]</code>에서 <b>샘플 프로젝트 추가</b>를 누르면 2027 스마트공장 제조혁신 샘플 데이터(WBS 128건 · 요구사항 · VOC · 결함 · 패치 · 회의록 · 주간보고)가 즉시 생성됩니다.</li>
       </ol>
     </section>
@@ -70,7 +71,7 @@
       <ul>
         <li><b>전체 저장 / 화면 저장</b>: 수정한 내용은 상단 <code>[💾 전체 저장]</code> 또는 각 화면의 <code>[저장]</code> 버튼을 누르면 이 PC 브라우저 저장소(IndexedDB)에 기록됩니다.</li>
         <li><b>PC 폴더 연결 (Chrome · Edge)</b>: 상단 <code>[📁 폴더 연결]</code> 버튼으로 작업 폴더를 지정하면 저장 시 자동 백업(최근 20개)이 쌓이고, 폴더 안의 프로젝트 <code>.json</code> 파일을 바로 스캔해 불러올 수 있습니다.</li>
-        <li><b>프로젝트 파일 주고받기 (파일 Merge)</b>: <code>[관리 &gt; 파일 Merge]</code>에서 전체 프로젝트 <code>.json</code> 백업을 내려받거나, 팀원(PL)이 보낸 엑셀/JSON 작업 파일을 미리보기 검증 후 병합할 수 있습니다.</li>
+        <li><b>프로젝트 파일 주고받기 (파일 병합)</b>: <code>[관리 &gt; 파일 병합]</code>에서 전체 프로젝트 <code>.json</code> 백업을 내려받거나, 팀원(PL)이 보낸 엑셀/JSON 작업 파일을 미리보기 검증 후 병합할 수 있습니다.</li>
       </ul>
       <h3>② 실시간 행 상태 태그 (NEW · EDIT · DUP)</h3>
       <p>WBS · 요구사항 · VOC · 테스트 결함 그리드에서는 <b>엑셀 복사·붙여넣기</b>, <b>셀 직접 수정</b>, <b>우측 상세 패널 수정</b>, <b>+ 추가 버튼</b> 모두 동일한 기준으로 행 상태가 표시됩니다.</p>
@@ -86,12 +87,13 @@
       <table>
         <thead><tr><th style="width:140px;">상단 묶음</th><th style="width:170px;">하위 메뉴</th><th>주요 기능</th></tr></thead>
         <tbody>
-          <tr><td><b>📊 대시보드</b></td><td>공정·WBS 진척<br>통합현황·지연<br>Phase 진척</td><td>종합 공정률 · S-커브 · 지연/임박 Task 집계, 서브시스템별 요구사항·VOC·결함 통합 매트릭스, 단계(Phase)별 진척률 확인</td></tr>
-          <tr><td><b>🗓️ 일정</b></td><td>WBS · Gantt</td><td>레벨 1~5 WBS 편집(엑셀 복붙·자동 가중치·기준선 비교), 우측 상세 패널, 간트 차트 타임라인 조회</td></tr>
-          <tr><td><b>📌 요구사항·VOC</b></td><td>요구사항 · VOC 목록</td><td>초기/추가 요구사항(REQ)과 연계 WBS 평균 실적 추적, VOC 접수·유형 판정·요구사항 승격 관리</td></tr>
-          <tr><td><b>🐞 결함·패치</b></td><td>결함 목록 · 패치 목록</td><td>테스트 단계별 결함 원인·조치·심각도 추적, 결함·VOC·요구사항과 연계된 패치 일정(UI·BATCH·데이터집계) 관리</td></tr>
-          <tr><td><b>📝 회의·보고</b></td><td>회의 · Action Item<br>주간 · 종합보고</td><td>회의 일정·회의록(안건/결정사항)·후속조치(Action Item) 관리, 주간보고 작성 및 PPT·HTML·메일·공식 종합보고서 출력</td></tr>
-          <tr><td><b>⚙️ 관리</b></td><td>프로젝트 설정<br>파일 Merge</td><td>프로젝트 기간·서브시스템·멤버·공휴일·<b>진척 산정 기준(계획진척·WBS가중치·판정기준 통합 위젯)</b>·문서양식 설정, 프로젝트 백업/복원/병합</td></tr>
+          <tr><td><b>🙋 내 업무</b></td><td>내 업무</td><td>이번 주 내 Task(담당자가 나인 금주 · 차주 · 지연 Task — 누르면 WBS 상세에서 진척 입력), PM 은 서브시스템별 미처리 건수 표, 이번 주 주간보고 작성 상태, 체크할 일 · 내 할 일</td></tr>
+          <tr><td><b>📊 현황</b></td><td>진척 현황<br>지연·이슈<br>단계별 진척</td><td>종합 공정률 · S-커브 · 지연/임박 Task 집계, 서브시스템별 요구사항·VOC·결함 통합 매트릭스, 단계(Phase)별 진척률 확인</td></tr>
+          <tr><td><b>🗓️ 일정</b></td><td>WBS · 간트</td><td>레벨 1~5 WBS 편집(엑셀 복붙·자동 가중치·기준선 비교), 우측 상세 패널, 간트 차트 타임라인 조회</td></tr>
+          <tr><td><b>📌 요구관리</b></td><td>요구사항 · VOC</td><td>초기/추가 요구사항(REQ)과 연계 WBS 평균 실적 추적, VOC 접수·유형 판정·요구사항 승격 관리. 상태는 <b>진행전 · 진행 · 완료 · 보류</b> (예전 '대기'는 진행전으로 바뀜)</td></tr>
+          <tr><td><b>🐞 테스트</b></td><td>결함 · 패치</td><td>테스트 단계별 결함 원인·조치·심각도 추적, 결함·VOC·요구사항과 연계된 패치 일정(UI·BATCH·데이터집계) 관리. 금주 패치 = 주간보고 주차</td></tr>
+          <tr><td><b>📝 회의·보고</b></td><td>회의<br>보고서</td><td>회의 일정·회의록(안건/결정사항)·후속조치(Action Item) 관리, 주간보고 작성 및 PPT·HTML·메일·공식 종합보고서 출력</td></tr>
+          <tr><td><b>⚙️ 관리</b></td><td>프로젝트 설정<br>파일 병합</td><td>프로젝트 기간·서브시스템·멤버·공휴일·<b>진척 산정 기준(계획진척·WBS가중치·판정기준 통합 위젯)</b>·문서양식 설정, 프로젝트 백업/복원/병합</td></tr>
         </tbody>
       </table>
       <div class="tip">💡 <b>빠른 검색 (Ctrl+K)</b>: 어느 화면에서나 <code>Ctrl+K</code>를 누르면 메뉴, WBS, 요구사항, 결함, VOC, 멤버, 보고서 출력 화면으로 바로 이동할 수 있습니다.</div>
@@ -113,11 +115,11 @@
     </section>
 
     <section id="tablet">
-      <h2>5. 태블릿 · 갤럭시 Z 폴드 활용법 (Standalone 단일 HTML)</h2>
-      <p>함께 제공되는 <b><code>IOSTAR-PM-SimpleL_v1.0.0_Standalone.html</code></b>은 모든 CSS·JS가 1개 파일에 내장되어 있어 태블릿이나 갤럭시 Z 폴드의 넓은 화면에서 PC와 동일하게 조회·편집할 수 있습니다.</p>
+      <h2>5. 태블릿 · 갤럭시 Z 폴드 활용법 (단일 HTML 파일)</h2>
+      <p>함께 제공되는 <b><code>IOSTAR-PM-SimpleL_v1.9.0_tablet.html</code></b>은 모든 CSS·JS·글꼴·그림·이 매뉴얼이 1개 파일에 내장되어 있어 태블릿이나 갤럭시 Z 폴드의 넓은 화면에서 PC와 동일하게 조회·편집할 수 있습니다.</p>
       <ol>
         <li><b>열기</b>: 기기에 저장한 뒤 카톡/메일 내장 뷰어가 아니라 <b>Chrome 또는 삼성 인터넷</b>으로 직접 엽니다.</li>
-        <li><b>PC 자료 불러오기</b>: PC에서 백업한 <code>.json</code> 프로젝트 파일을 <code>[관리 &gt; 파일 Merge]</code>에서 불러옵니다.</li>
+        <li><b>PC 자료 불러오기</b>: PC에서 백업한 <code>.json</code> 프로젝트 파일을 <code>[관리 &gt; 파일 병합]</code>에서 불러옵니다.</li>
         <li><b>편집 및 PC 반영</b>: 태블릿/폴드에서 수정 후 <code>[💾 전체 저장]</code>으로 브라우저에 임시 저장하고, 작업이 끝나면 JSON 백업을 내려받아 PC로 옮겨 병합합니다.</li>
       </ol>
       <div class="warn">⚠️ 모바일·태블릿 브라우저에서는 PC용 <code>폴더 연결</code> 자동 저장이 지원되지 않으므로, 반드시 <b>JSON 파일 내보내기/불러오기</b> 방식으로 백업을 유지해 주세요. 아이폰(iOS)은 '파일' 앱 기본 미리보기에서 JS가 차단되므로 사내 웹 링크(Safari) 열람을 권장합니다.</div>
@@ -135,14 +137,23 @@
     <section id="faq">
       <h2>7. 자주 묻는 질문 (FAQ)</h2>
       <ul>
-        <li><b>Q. 저장한 자료가 사라지지 않게 안전하게 보관하려면?</b><br>A. 브라우저 캐시를 삭제하면 IndexedDB 자료가 지워질 수 있습니다. PC에서는 상단 <code>[📁 폴더 연결]</code>을 켜 두거나 주기적으로 <code>[관리 &gt; 파일 Merge]</code>에서 JSON 백업을 내려받아 두세요.</li>
+        <li><b>Q. 저장한 자료가 사라지지 않게 안전하게 보관하려면?</b><br>A. 브라우저 캐시를 삭제하면 IndexedDB 자료가 지워질 수 있습니다. PC에서는 상단 <code>[📁 폴더 연결]</code>을 켜 두거나 주기적으로 <code>[관리 &gt; 파일 병합]</code>에서 JSON 백업을 내려받아 두세요.</li>
         <li><b>Q. 완료(DONE) 처리한 주간보고나 회의록을 수정할 수 없나요?</b><br>A. 확정된 주간보고(<code>DONE</code>)와 완료된 회의록(<code>완료</code>)은 이력 무결성을 위해 잠금 처리됩니다. 필요 시 새 주차/새 버전으로 작성하거나 백업본에서 관리해 주세요.</li>
         <li><b>Q. 주간보고 PPT에서 특정 서브시스템 장표가 안 나올 때는?</b><br>A. <code>[주간보고 PPT]</code> 탭의 포함 항목에서 <b>서브시스템별 주간보고</b>가 체크되어 있는지 확인하세요. 미작성 서브시스템도 WBS 기준 자동 생성본으로 함께 출력됩니다.</li>
       </ul>
     </section>
 
     <section id="release">
-      <h2>릴리즈 노트 — v1.0.0 (정식 릴리즈)</h2>
+      <h2>릴리즈 노트 — v1.9.0</h2>
+      <ul>
+        <li><b>이름</b>: Standalone 대신 <b>SimpleL</b>(L = 로컬). 예전 Standalone · SimpleL 1.0.0 프로젝트 파일(.json)은 그대로 읽힙니다.</li>
+        <li><b>로그인</b>: PL 이하 멤버 ID 만 · PM · 관리자 암호, 로그인한 뒤에는 다시 묻지 않음</li>
+        <li><b>메뉴</b>: 내 업무 · 현황 · 일정 · 요구관리 · 테스트 · 회의·보고 · 관리 (Summary 화면 없앰)</li>
+        <li><b>상태 이름</b>: 대기 → <b>진행전</b></li>
+        <li><b>주간보고 PPT 로드맵</b>: 세부 작업 · 마일스톤을 빠짐없이 표시, 기준일 표시는 월 줄로. 불릿 차트 장표 빼기</li>
+        <li><b>고친 것</b>: 한국 시간 오전 9시 전 날짜가 하루 밀리던 것, 금주 패치 기간, 결함 목록 집계, 회의록 빈 안건 번호, 단일 HTML 의 글꼴 · 로고</li>
+      </ul>
+      <h2>릴리즈 노트 — v1.0.0</h2>
       <ul>
         <li><b>주간 · 종합보고 5탭 개편</b>: <code>주간보고 작성</code> · <code>주간보고 PPT</code> · <code>HTML 주간보고</code> · <code>주간보고 메일</code> · <code>공식 종합보고서</code> 분리 및 작성↔출력 주차 자동 동기화, 엑셀 주간보고 제거(워드 유지), 출력 탭 고정 헤더·내부 스크롤 통일</li>
         <li><b>인터랙티브 HTML 주간보고 정식 탑재</b>: PM/PL 작성 문구, S-커브 툴팁, 회의 실적/계획, 패치 일정, 지연·요구사항·결함·VOC 검색 및 클릭 상세 드로어(연계 항목 교차 이동), 다크모드·인쇄 지원</li>
