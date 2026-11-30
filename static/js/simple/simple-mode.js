@@ -208,7 +208,7 @@ var SimpleMode = {
       modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
       modal.innerHTML = `
         <div style="background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-color);border-radius:12px;max-width:460px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.22);">
-          <div style="font-weight:700;font-size:15px;margin-bottom:8px;">⚠️ 동일한 이름의 프로젝트가 이미 있습니다</div>
+          <div style="font-weight:700;font-size:16px;margin-bottom:8px;">⚠️ 동일한 이름의 프로젝트가 이미 있습니다</div>
           <div style="font-size:13px;color:var(--text-muted,#475569);line-height:1.55;margin-bottom:14px;">
             가져온 파일(<b>${esc(fileName)}</b>)의 프로젝트명 <b>「${esc(importName)}」</b>이(가) 기존 프로젝트 <b>「${esc(existingName)}」</b>와(과) 같습니다.<br>
             새 이름으로 추가하거나 기존 프로젝트를 덮어쓸 수 있습니다.

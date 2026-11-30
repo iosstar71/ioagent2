@@ -10,7 +10,7 @@
   display: none !important;
 }
 .login-role-pills { display: flex; gap: 6px; margin: 4px 0 10px 0; }
-.login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-main, #f8fafc); color: var(--text-sub, #475569); font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
+.login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-main, #f8fafc); color: var(--text-sub, #475569); font-size: var(--fs-sm, 12px); font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
 .login-role-pill.active { background: var(--primary, #335c81); color: #fff; border-color: var(--primary, #335c81); }
 
 /* 헤더: 프로젝트 열기 버튼 (앱 테마 변수 100% 연동) */

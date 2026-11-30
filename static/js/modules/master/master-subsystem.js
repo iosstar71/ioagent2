@@ -405,10 +405,10 @@ function renderStandardDeliverablesMetaTable() {
           <th class="u-tc" style="width: 45px;">No</th>
           <th style="width: 140px;">표준 Phase</th>
           <th>필수 표준 산출물 명칭</th>
-          <th class="u-tc" style="width: 75px;">1차${maxR < 1 ? '<br><span class="u-c-muted" style="font-size:calc(9px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">2차${maxR < 2 ? '<br><span class="u-c-muted" style="font-size:calc(9px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">3차${maxR < 3 ? '<br><span class="u-c-muted" style="font-size:calc(9px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">4차${maxR < 4 ? '<br><span class="u-c-muted" style="font-size:calc(9px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
+          <th class="u-tc" style="width: 75px;">1차${maxR < 1 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
+          <th class="u-tc" style="width: 75px;">2차${maxR < 2 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
+          <th class="u-tc" style="width: 75px;">3차${maxR < 3 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
+          <th class="u-tc" style="width: 75px;">4차${maxR < 4 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
           <th style="width: 125px;">기준일자</th>
           <th style="width: 140px;">비고</th>
           <th class="u-tc" style="width: 50px;">삭제</th>

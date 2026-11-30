@@ -18,8 +18,8 @@ function renderHolidays() {
 
     const dayName = WBSEngine.getDayOfWeekText(h.date);
     const typeBadge = h.type === "CUSTOM"
-      ? `<span class="status-tag tag-progress" style="font-size:calc(9px * var(--fs-scale, 1));">지정 휴일</span>`
-      : `<span class="status-tag tag-completed" style="font-size:calc(9px * var(--fs-scale, 1));">법정공휴일</span>`;
+      ? `<span class="status-tag tag-progress" style="font-size:calc(10px * var(--fs-scale, 1));">지정 휴일</span>`
+      : `<span class="status-tag tag-completed" style="font-size:calc(10px * var(--fs-scale, 1));">법정공휴일</span>`;
 
     tbody.innerHTML += `
       <tr>

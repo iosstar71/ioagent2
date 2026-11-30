@@ -57,14 +57,14 @@
     flex-shrink: 0;
   }
   .login-card-brand-name {
-    font-size: var(--fs-md, 15px);
+    font-size: var(--fs-md, 13px);
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--text-main);
     line-height: 1.25;
   }
   .login-card-brand-sub {
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
     color: var(--text-muted);
     margin-top: 2px;
   }
@@ -78,7 +78,7 @@
     border: 1px solid var(--border-color);
     border-radius: 999px;
     padding: 3px 9px;
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
     color: var(--text-sub);
     flex-shrink: 0;
   }
@@ -89,7 +89,7 @@
     background: transparent;
     border: none;
     color: var(--text-main);
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
     font-weight: 600;
     padding: 0;
     width: auto;
@@ -110,7 +110,7 @@
     margin: 0 0 4px;
   }
   .login-card #lockModalDesc {
-    font-size: var(--fs-sm, 12.5px);
+    font-size: var(--fs-sm, 12px);
     color: var(--text-muted);
     margin: 0;
     line-height: 1.45;
@@ -124,7 +124,7 @@
     border-radius: 6px;
     background: var(--tint-info);
     color: var(--tint-info-text);
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
   }
 
   /* 폼 입력 필드 */
@@ -207,7 +207,7 @@
   .login-actions .btn {
     height: 42px;
     border-radius: 9px;
-    font-size: calc(13.5px * var(--fs-scale, 1));
+    font-size: var(--fs-base, 13px);
     font-weight: 700;
     justify-content: center;
   }
@@ -246,7 +246,7 @@
   .login-card #registerLinkRow {
     margin-top: 10px;
     text-align: center;
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
     color: var(--text-muted);
   }
 
@@ -256,7 +256,7 @@
     align-items: center;
     justify-content: center;
     gap: 10px;
-    font-size: var(--fs-xs, 11.5px);
+    font-size: var(--fs-xs, 11px);
     color: var(--text-muted);
   }
   .login-card-foot .login-legal-links {

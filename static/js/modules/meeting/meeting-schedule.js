@@ -157,8 +157,8 @@ Object.assign(MeetingManager, {
                style="display:flex; align-items:center; gap:4px; padding:3px 6px; margin-bottom:4px; border-radius:4px; border:1px solid ${pillBorder}; border-left:3.5px solid ${statusBorder} !important; background:${pillBg}; cursor:pointer;"
                data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1" 
                title="[${mtg.system}] ${escapeHtml(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
-            <span class="cal-sys-tag" style="background:${sysColor}; color:#ffffff !important; padding:1px 4px; border-radius:3px; font-size:calc(8.5px * var(--fs-scale, 1)); font-weight:800; flex-shrink:0;">${escapeHtml(mtg.system)}</span>
-            <span class="cal-time u-bold u-noshrink" style="font-size:calc(9.5px * var(--fs-scale, 1)); color:var(--text-sub, var(--text-sub)) !important;">${escapeHtml(mtg.startTime || "")}</span>
+            <span class="cal-sys-tag" style="background:${sysColor}; color:#ffffff !important; padding:1px 4px; border-radius:3px; font-size:calc(10px * var(--fs-scale, 1)); font-weight:800; flex-shrink:0;">${escapeHtml(mtg.system)}</span>
+            <span class="cal-time u-bold u-noshrink" style="font-size:calc(10px * var(--fs-scale, 1)); color:var(--text-sub, var(--text-sub)) !important;">${escapeHtml(mtg.startTime || "")}</span>
             <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1" style="color:var(--text-main, var(--text-main)) !important; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(mtg.title)}</span>
           </div>
         `;
@@ -166,7 +166,7 @@ Object.assign(MeetingManager, {
 
       cell.innerHTML = `
         <div class="cal-date-header">
-          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12.5px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "#ffffff !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text-main, var(--text-main)) !important"))};">${day}</span>
+          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "#ffffff !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text-main, var(--text-main)) !important"))};">${day}</span>
           ${isHoliday ? `<span class="cal-holiday-tag" title="${escapeHtml(holidayName)}" style="background:${isCustomHoliday ? "var(--tint-warn)" : "#fee2e2"}; color:${isCustomHoliday ? "var(--chart-warn-text)" : "var(--chart-bad-text)"}; font-size:var(--fs-2xs, 10px); padding:1px 5px; border-radius:4px; font-weight:bold; margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:68px; display:inline-block;">${escapeHtml(holidayName)}</span>` : ""}
           <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(String(dateStr))}" title="이 날짜에 회의 등록">＋</button>
         </div>

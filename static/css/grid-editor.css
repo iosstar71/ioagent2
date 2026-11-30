@@ -5,8 +5,8 @@
    ============================================================================= */
 /* [v1.6.0] WBS 항목접기 시안 1 (토글 칩형) */
 .wbs-fold-group { display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--border-color, #ddd6cc); }
-.wbs-fold-lbl { font-size: 12px; font-weight: 700; color: var(--text-sub, #4a3b30); white-space: nowrap; }
-.wbs-fold-chip { cursor: pointer; font-size: 12px; padding: 3px 10px; }
+.wbs-fold-lbl { font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub, #4a3b30); white-space: nowrap; }
+.wbs-fold-chip { cursor: pointer; font-size: var(--fs-sm, 12px); padding: 3px 10px; }
 
 /* [v1.6.2] 엑셀 그리드 표시 방식 — 앱 내장 6종 테마(Slate·Walnut·Navy·Classic·Obsidian·Pop) 기본 스타일 100% 존중 */
 #reqMasterTable, #vocTable, #defectTable, #patchTable {
@@ -19,7 +19,7 @@
 #reqMasterTable th, #vocTable th, #defectTable th, #patchTable th {
   border: 1px solid var(--border-color);
   padding: 7px 8px;
-  font-size: var(--fs-sm, 12px);
+  font-size: var(--fs-base, 13px);
   font-weight: 700;
   text-align: left;
   vertical-align: middle;
@@ -61,7 +61,7 @@
   outline: none;
   box-shadow: none;
   box-sizing: border-box;
-  font-size: var(--fs-sm, 12.5px);
+  font-size: var(--fs-sm, 12px);
   line-height: 34px;
 }
 #reqMasterTable td input[type="text"],
@@ -240,7 +240,7 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
   padding: 2px 9px;
   margin-right: 8px;
   border-radius: 999px;
-  font-size: var(--fs-xs, 11.5px);
+  font-size: var(--fs-xs, 11px);
   font-weight: 700;
   background: rgba(220, 38, 38, 0.14);
   color: var(--danger, #dc2626);
@@ -268,7 +268,7 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
   padding: 14px 18px;
   background: var(--bg-main);
   border-bottom: 1px solid var(--border-color);
-  font-weight: 800; font-size: var(--fs-md, 14px);
+  font-weight: 800; font-size: var(--fs-md, 13px);
   color: var(--text-main);
 }
 .gp-dup-x {
@@ -277,14 +277,14 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
 }
 .gp-dup-x:hover { color: var(--text-main); }
 .gp-dup-body { padding: 16px 18px 18px; }
-.gp-dup-lead { margin: 0 0 10px; font-size: var(--fs-sm, 13px); color: var(--text-sub); }
+.gp-dup-lead { margin: 0 0 10px; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 .gp-dup-list {
   padding: 8px 12px; margin-bottom: 14px;
   border-radius: 8px;
   background: rgba(220, 38, 38, 0.10);
   border: 1px solid rgba(220, 38, 38, 0.28);
   color: var(--danger, #dc2626);
-  font-size: var(--fs-xs, 12px); font-weight: 700;
+  font-size: var(--fs-xs, 11px); font-weight: 700;
   word-break: break-all;
 }
 .gp-dup-opts { display: flex; flex-direction: column; gap: 8px; }
@@ -298,13 +298,13 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
 .gp-dup-opt:hover { border-color: var(--primary); background: var(--tint-info); }
 .gp-dup-opt.is-primary { border: 2px solid var(--primary); background: var(--tint-info); }
 .gp-dup-opt.is-cancel { background: transparent; }
-.gp-dup-opt-title { font-size: var(--fs-sm, 13px); font-weight: 800; color: var(--text-main); margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
-.gp-dup-opt-desc { font-size: var(--fs-xs, 12px); color: var(--text-sub); line-height: 1.45; }
+.gp-dup-opt-title { font-size: var(--fs-sm, 12px); font-weight: 800; color: var(--text-main); margin-bottom: 3px; display: flex; align-items: center; gap: 6px; }
+.gp-dup-opt-desc { font-size: var(--fs-xs, 11px); color: var(--text-sub); line-height: 1.45; }
 .gp-dup-rec {
-  font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+  font-size: var(--fs-xs, 11px); font-weight: 700; padding: 1px 7px; border-radius: 999px;
   background: var(--primary); color: #ffffff;
 }
-.gp-dup-foot { margin: 12px 0 0; font-size: var(--fs-xs, 11.5px); color: var(--text-muted); }
+.gp-dup-foot { margin: 12px 0 0; font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 
 /* [v1.6.4] ID 칸 영문 상태 태그 (NEW/EDIT는 채우기 없는 연한 아웃라인, DUP만 붉은 채우기) */
 #reqMasterTable td.gp-has-tag,
@@ -325,7 +325,7 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
   top: 50%;
   transform: translateY(-50%) scale(0.80);
   transform-origin: right center;
-  font-size: 10px;
+  font-size: var(--fs-2xs, 10px);
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
@@ -369,7 +369,7 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
   padding: 2px 9px;
   margin-right: 8px;
   border-radius: 999px;
-  font-size: var(--fs-xs, 11.5px);
+  font-size: var(--fs-xs, 11px);
   font-weight: 700;
   background: transparent;
   color: var(--text-sub);
@@ -425,7 +425,7 @@ tr.gp-filter-hidden {
   border: none;
   background: transparent;
   color: var(--text-main);
-  font-size: var(--fs-sm, 12.5px);
+  font-size: var(--fs-sm, 12px);
   font-weight: 600;
   padding: 7px 12px;
   border-radius: 6px;
@@ -437,7 +437,7 @@ tr.gp-filter-hidden {
   color: var(--primary);
 }
 .gp-ctx-item kbd {
-  font-size: 11px;
+  font-size: var(--fs-xs, 11px);
   padding: 1px 5px;
   border-radius: 4px;
   background: var(--bg-main);
@@ -507,7 +507,7 @@ body.wbs-sheet-open {
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-main);
-  font-size: var(--fs-sm, 12.5px);
+  font-size: var(--fs-sm, 12px);
   font-weight: 700;
 }
 .wbs-sheet-bar {
@@ -521,7 +521,7 @@ body.wbs-sheet-open {
   flex-wrap: wrap;
 }
 .wbs-sheet-hint {
-  font-size: var(--fs-xs, 11.5px);
+  font-size: var(--fs-xs, 11px);
   color: var(--text-muted);
 }
 .wse-err-chip {
@@ -536,7 +536,7 @@ body.wbs-sheet-open {
 #wbsSheetTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--fs-sm, 12.5px);
+  font-size: var(--fs-sm, 12px);
 }
 #wbsSheetTable thead th {
   position: sticky;
@@ -607,7 +607,7 @@ body.wbs-sheet-open {
 .wse-auto-lbl {
   display: block;
   text-align: center;
-  font-size: 11px;
+  font-size: var(--fs-xs, 11px);
   color: var(--text-muted);
   user-select: none;
 }
@@ -621,7 +621,7 @@ body.wbs-sheet-open {
   color: var(--text-sub);
   border-radius: 4px;
   padding: 1px 5px;
-  font-size: 11px;
+  font-size: var(--fs-xs, 11px);
   cursor: pointer;
   margin: 0 1px;
 }
@@ -651,7 +651,7 @@ body.wbs-sheet-open {
   padding: 0 4px;
   border-radius: 3px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 10px;
+  font-size: var(--fs-2xs, 10px);
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0;

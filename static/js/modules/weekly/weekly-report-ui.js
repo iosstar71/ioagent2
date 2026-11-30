@@ -373,7 +373,7 @@ Object.assign(WeeklyReportManager, {
       item.style.transition = "all 0.15s ease";
       item.innerHTML = `
         <div class="u-flex u-jc-between u-ai-center u-mb-4">
-          <strong style="font-size:calc(12.5px * var(--fs-scale, 1)); color:${isSel ? "var(--tint-info-text)" : "var(--text-main)"};">📅 ${escapeHtml(r.weekLabel)}</strong>
+          <strong style="font-size:calc(12px * var(--fs-scale, 1)); color:${isSel ? "var(--tint-info-text)" : "var(--text-main)"};">📅 ${escapeHtml(r.weekLabel)}</strong>
           <span class="badge u-c-info" style="background:var(--tint-info); font-size:var(--fs-2xs, 10px);">${escapeHtml(r.reportDate || "")}</span>
         </div>
         <div class="u-fs-xs u-c-muted u-mb-4">
@@ -383,7 +383,7 @@ Object.assign(WeeklyReportManager, {
           ${escapeHtml(r.currentWeekSummary || "(요약 없음)")}
         </div>
         <div class="u-mt-6 u-flex u-jc-end">
-          <button class="btn btn-outline btn-xs u-c-primary u-bg-card" style="border-color:var(--border-color); font-size:calc(10.5px * var(--fs-scale, 1));" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(idx)}" data-click-stop="1" title="이 보고서 내용을 즉시 이번주로 복사">
+          <button class="btn btn-outline btn-xs u-c-primary u-bg-card" style="border-color:var(--border-color); font-size:calc(11px * var(--fs-scale, 1));" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(idx)}" data-click-stop="1" title="이 보고서 내용을 즉시 이번주로 복사">
             📋 바로 복사
           </button>
         </div>

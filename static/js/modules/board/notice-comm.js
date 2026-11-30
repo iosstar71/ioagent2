@@ -270,7 +270,7 @@ var NoticeCommManager = {
           : "background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;";
         const label = isActive ? `✓ #${escapeHtml(c)} (${count})` : `#${escapeHtml(c)} (${count})`;
         return `
-          <button class="${btnClass}" style="${activeStyle} font-size:calc(11.5px * var(--fs-scale, 1)); padding:4px 9px; border-radius:4px; transition:all 0.15s ease;" data-channel="${escapeHtml(c)}" data-click="NoticeCommManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
+          <button class="${btnClass}" style="${activeStyle} font-size:calc(11px * var(--fs-scale, 1)); padding:4px 9px; border-radius:4px; transition:all 0.15s ease;" data-channel="${escapeHtml(c)}" data-click="NoticeCommManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
             ${label}
           </button>
         `;
@@ -413,8 +413,8 @@ var NoticeCommManager = {
       card.style.boxShadow = item.isPinned ? "0 2px 8px rgba(245, 158, 11, 0.15)" : "0 1px 3px rgba(0,0,0,0.04)";
 
       const priorityBadge = item.priority === "긴급"
-        ? '<span class="badge" style="background:var(--chart-bad-text); color:#fff; font-size:calc(10.5px * var(--fs-scale, 1));">🚨 긴급</span>'
-        : (item.priority === "중요" ? '<span class="badge" style="background:var(--chart-warn-text); color:#fff; font-size:calc(10.5px * var(--fs-scale, 1));">⚠️ 중요</span>' : '<span class="badge" style="background:var(--primary); color:#fff; font-size:calc(10.5px * var(--fs-scale, 1));">일반</span>');
+        ? '<span class="badge" style="background:var(--chart-bad-text); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">🚨 긴급</span>'
+        : (item.priority === "중요" ? '<span class="badge" style="background:var(--chart-warn-text); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">⚠️ 중요</span>' : '<span class="badge" style="background:var(--primary); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">일반</span>');
 
       const canManage = this.hasNoticePermission(item);
       const actionButtons = canManage ? `
@@ -423,12 +423,12 @@ var NoticeCommManager = {
         </button>
         <button class="btn btn-secondary btn-sm u-fs-xs" style="padding:3px 8px;" data-click="NoticeCommManager.openEditNoticeModal" data-click-args="${UiEvents.args(String(item.id))}">✏️ 수정</button>
         <button class="btn btn-danger btn-sm u-fs-xs" style="padding:3px 8px;" data-click="NoticeCommManager.deleteNotice" data-click-args="${UiEvents.args(String(item.id))}">🗑️ 삭제</button>
-      ` : '<span class="u-c-muted u-bg-main u-r-4" style="font-size:calc(10.5px * var(--fs-scale, 1)); padding:2px 6px;">🔒 조회전용</span>';
+      ` : '<span class="u-c-muted u-bg-main u-r-4" style="font-size:calc(11px * var(--fs-scale, 1)); padding:2px 6px;">🔒 조회전용</span>';
 
       card.innerHTML = `
         <div class="u-flex u-jc-between u-ai-start u-mb-8">
           <div class="u-flex u-ai-center u-gap-8 u-wrap">
-            ${item.isPinned ? '<span style="font-size:calc(15px * var(--fs-scale, 1));" title="상단 고정 공지">📌</span>' : ''}
+            ${item.isPinned ? '<span style="font-size:calc(16px * var(--fs-scale, 1));" title="상단 고정 공지">📌</span>' : ''}
             ${priorityBadge}
             <strong class="u-c-main" style="font-size:var(--fs-md, 14px);">${escapeHtml(item.title)}</strong>
           </div>
@@ -506,7 +506,7 @@ var NoticeCommManager = {
             <div class="u-r-6 u-fs-sm" style="background:var(--tint-info); padding:10px 12px; border:1px solid var(--tint-info);">
               <div class="u-flex u-jc-between u-mb-4">
                 <span class="u-bold u-c-info">💬 ${escapeHtml(rep.author)} (${escapeHtml(rep.role || "")})</span>
-                <span class="u-c-muted" style="font-size:calc(10.5px * var(--fs-scale, 1));">${escapeHtml(rep.date || "")}</span>
+                <span class="u-c-muted" style="font-size:calc(11px * var(--fs-scale, 1));">${escapeHtml(rep.date || "")}</span>
               </div>
               <div class="u-c-sub" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(rep.content)}</div>
             </div>
@@ -517,8 +517,8 @@ var NoticeCommManager = {
 
       const canManagePost = this.hasCommPermission(post);
       const postActionButtons = canManagePost ? `
-        <button class="btn btn-secondary btn-sm" style="padding:2px 7px; font-size:calc(10.5px * var(--fs-scale, 1));" data-click="NoticeCommManager.openEditCommPost" data-click-args="${UiEvents.args(String(post.id))}">✏️ 수정</button>
-        <button class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:calc(10.5px * var(--fs-scale, 1));" data-click="NoticeCommManager.deleteCommPost" data-click-args="${UiEvents.args(String(post.id))}">🗑️ 삭제</button>
+        <button class="btn btn-secondary btn-sm" style="padding:2px 7px; font-size:calc(11px * var(--fs-scale, 1));" data-click="NoticeCommManager.openEditCommPost" data-click-args="${UiEvents.args(String(post.id))}">✏️ 수정</button>
+        <button class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:calc(11px * var(--fs-scale, 1));" data-click="NoticeCommManager.deleteCommPost" data-click-args="${UiEvents.args(String(post.id))}">🗑️ 삭제</button>
       ` : "";
 
       const displayTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${post.content.slice(0, 30)}...` : (post.content.length > 30 ? post.content.slice(0, 30) + "..." : post.content));
@@ -527,7 +527,7 @@ var NoticeCommManager = {
           <div class="u-flex u-ai-center u-gap-8">
             <span class="badge" style="background:var(--primary); color:#fff; font-size:var(--fs-2xs, 10px);">#${escapeHtml(post.channel || "전체")}</span>
             ${post.taskId ? `<span class="badge" style="background:#7c3aed; color:#fff; font-size:var(--fs-2xs, 10px);">Task #WBS-${escapeHtml(post.taskId)}</span>` : ""}
-            <strong class="u-c-main" style="font-size:calc(13.5px * var(--fs-scale, 1));">${escapeHtml(post.author)}</strong>
+            <strong class="u-c-main" style="font-size:calc(13px * var(--fs-scale, 1));">${escapeHtml(post.author)}</strong>
             <span class="u-fs-xs u-c-muted">(${escapeHtml(post.role || "")})</span>
           </div>
           <div class="u-flex u-ai-center u-gap-6">
@@ -584,7 +584,7 @@ var NoticeCommManager = {
 
       colDiv.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid ${col.border};">
-          <strong class="u-c-main" style="font-size:calc(13.5px * var(--fs-scale, 1));">${col.title}</strong>
+          <strong class="u-c-main" style="font-size:calc(13px * var(--fs-scale, 1));">${col.title}</strong>
           <span class="badge" style="background:${col.badge}; color:#fff; font-size:var(--fs-2xs, 10px);">${colPosts.length}건</span>
         </div>
         <div class="u-col u-gap-10" id="kanbanCol_${col.id}" style="display:flex;"></div>
@@ -603,12 +603,12 @@ var NoticeCommManager = {
           <div class="u-mb-8" style="border-bottom:1px solid var(--bg-main); padding-bottom:6px;">
             <div class="u-flex u-jc-between u-ai-center u-mb-4">
               <div class="u-flex u-ai-center u-gap-4 u-wrap">
-                <span class="badge" style="background:var(--primary); color:#fff; font-size:calc(9.5px * var(--fs-scale, 1)); padding:2px 6px;">#${escapeHtml(post.channel || "전체")}</span>
-                ${post.taskId ? `<span class="badge" style="background:#7c3aed; color:#fff; font-size:calc(9px * var(--fs-scale, 1)); padding:2px 6px;">Task #${escapeHtml(post.taskId)}</span>` : ""}
+                <span class="badge" style="background:var(--primary); color:#fff; font-size:calc(10px * var(--fs-scale, 1)); padding:2px 6px;">#${escapeHtml(post.channel || "전체")}</span>
+                ${post.taskId ? `<span class="badge" style="background:#7c3aed; color:#fff; font-size:calc(10px * var(--fs-scale, 1)); padding:2px 6px;">Task #${escapeHtml(post.taskId)}</span>` : ""}
               </div>
-              <span class="u-c-muted" style="font-size:calc(10.5px * var(--fs-scale, 1));">${escapeHtml((post.date || "").split(" ")[0])}</span>
+              <span class="u-c-muted" style="font-size:calc(11px * var(--fs-scale, 1));">${escapeHtml((post.date || "").split(" ")[0])}</span>
             </div>
-            <div class="kanban-card-title" style="font-size:calc(13.5px * var(--fs-scale, 1)); font-weight:800; color:var(--primary, var(--tint-info-text)); line-height:1.45; word-break:keep-all;">
+            <div class="kanban-card-title" style="font-size:calc(13px * var(--fs-scale, 1)); font-weight:800; color:var(--primary, var(--tint-info-text)); line-height:1.45; word-break:keep-all;">
               📌 ${escapeHtml(cardTitle)}
             </div>
           </div>
@@ -674,11 +674,11 @@ var NoticeCommManager = {
             <div>
               <strong class="u-c-primary u-fs-base">${escapeHtml(post.author)}</strong>
               <span class="u-fs-xs u-c-muted u-ml-4">(${escapeHtml(post.role || "")})</span>
-              ${post.taskId ? `<span class="badge u-ml-6" style="background:#7c3aed; color:#fff; font-size:calc(9.5px * var(--fs-scale, 1));">#WBS-${escapeHtml(post.taskId)}</span>` : ""}
+              ${post.taskId ? `<span class="badge u-ml-6" style="background:#7c3aed; color:#fff; font-size:calc(10px * var(--fs-scale, 1));">#WBS-${escapeHtml(post.taskId)}</span>` : ""}
             </div>
             <span class="u-fs-xs u-c-muted">${escapeHtml(post.date)}</span>
           </div>
-          <div class="u-c-sub" style="font-size:calc(12.5px * var(--fs-scale, 1)); line-height:1.6;">${escapeHtml(post.content)}</div>
+          <div class="u-c-sub" style="font-size:calc(12px * var(--fs-scale, 1)); line-height:1.6;">${escapeHtml(post.content)}</div>
         </div>
       `;
       standupWrap.appendChild(item);

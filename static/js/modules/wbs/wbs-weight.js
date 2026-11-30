@@ -310,21 +310,21 @@ var WbsWeight = {
     modal.innerHTML = `
       <div style="background:var(--bg-card);color:var(--text-main,#0f172a);border:1px solid var(--border-color,#cbd5e1);border-radius:12px;max-width:720px;width:100%;max-height:86vh;overflow:auto;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.22);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <b style="font-size:15px;">⚖️ 가중치 정리 및 장기 Task 점검 (${esc(scopeLabel)})</b>
+          <b style="font-size:16px;">⚖️ 가중치 정리 및 장기 Task 점검 (${esc(scopeLabel)})</b>
           <button type="button" class="btn btn-sm" data-btn="cancel" id="wwtClose">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border-color,#e2e8f0);border-radius:8px;">
-            <div><b>1. 빈 가중치 1.00으로 채우기</b><div style="font-size:11.5px;color:var(--text-muted,#64748b);">미입력 최하위 Task ${missingCnt}건을 기본값 1.00으로 채웁니다.</div></div>
+            <div><b>1. 빈 가중치 1.00으로 채우기</b><div style="font-size:11px;color:var(--text-muted,#64748b);">미입력 최하위 Task ${missingCnt}건을 기본값 1.00으로 채웁니다.</div></div>
             <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtFillMissing">적용</button>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--border-color,#e2e8f0);border-radius:8px;">
-            <div><b>2. 가중치 전체 1.00 초기화</b><div style="font-size:11.5px;color:var(--text-muted,#64748b);">${esc(scopeLabel)} 최하위 Task ${leaves.length}건의 가중치를 모두 1.00으로 되돌립니다.</div></div>
+            <div><b>2. 가중치 전체 1.00 초기화</b><div style="font-size:11px;color:var(--text-muted,#64748b);">${esc(scopeLabel)} 최하위 Task ${leaves.length}건의 가중치를 모두 1.00으로 되돌립니다.</div></div>
             <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtResetAll">적용</button>
           </div>
           <div style="padding:10px 12px;border:1px solid var(--border-color,#e2e8f0);border-radius:8px;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <div><b>3. 장기 Task 점검 목록 (${longTasks.length}건)</b><div style="font-size:11.5px;color:var(--text-muted,#64748b);">소요일수가 긴 Task를 확인하고 개별 수정하거나, 체크한 항목에 원하는 가중치를 일괄 적용하세요.</div></div>
+              <div><b>3. 장기 Task 점검 목록 (${longTasks.length}건)</b><div style="font-size:11px;color:var(--text-muted,#64748b);">소요일수가 긴 Task를 확인하고 개별 수정하거나, 체크한 항목에 원하는 가중치를 일괄 적용하세요.</div></div>
               <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;">
                 <label>기준:</label>
                 <input type="number" id="wwtDaysThreshold" min="1" step="5" value="${threshold}" style="width:54px;text-align:right;">

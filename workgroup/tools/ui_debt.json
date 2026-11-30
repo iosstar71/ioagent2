@@ -46,8 +46,8 @@
    "inline_hex": 0
   },
   "tab-weekly-report": {
-   "inline": 71,
-   "inline_hex": 1
+   "inline": 70,
+   "inline_hex": 0
   }
  },
  "js_hex": {
@@ -88,8 +88,8 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 502,
-  "html_inline_hex": 40,
+  "html_inline": 501,
+  "html_inline_hex": 39,
   "js_hex": 198,
   "js_inline": 315
  }
