@@ -15,69 +15,79 @@ const APP_VERSION = (function () {
 
 // 인페이지 토스트 알림 및 비차단 확인 모달 헬퍼
 let _confirmCallback = null;
-// 알림 — 종류마다 자리가 다름 (2026-11 사용자와 정함)
-//  일상(완료 · 안내, 짧은 글): 지금 화면 제목 줄의 저장 상태 자리에 쨍한 색 글상자로 몇 초
-//  주의 · 긴 안내: 화면 가운데, 몇 초 뒤 사라짐 · 오류: 화면 가운데, ✕ 를 누를 때까지 — 가운데 상자는 늘 ✕ 가 있음
+// 알림 (2026-11 사용자와 정함): 한 번에 하나만, 지금 화면 제목 줄 바로 아래 가운데에 글 길이만큼의 상자
+//  일상(완료 · 안내) 3초 · 주의 6초 뒤 사라짐, 오류는 ✕ 를 누를 때까지 — 오류가 떠 있는 동안 다른 메시지는 오류를 덮지 않고 닫은 뒤에 보임
+//  색은 아이콘 · 글자에만 (오류만 연한 빨강 바탕), 앞 표시는 테마와 상관없이 선 아이콘
 //  종류: showToast(글, "warning" | "error") 또는 글 맨 앞 기호(⚠️ = 주의, ⛔ ❌ 🚫 = 오류)
 var Notice = {
-  LINE_MAX: 60,   // 이보다 긴 일상 메시지는 제목 줄에 다 안 들어가므로 가운데 상자로
+  TIME: { info: 3000, warn: 6000 },
+  ICON: { info: "🔔", warn: "⚠", error: "⛔" },
+  _cur: null,       // { el, kind }
+  _pending: null,   // 오류가 떠 있는 동안 들어온 마지막 일상 · 주의 메시지
   kindOf(msg, kind) {
     if (kind === "error" || /^\s*(⛔|❌|🚫)/.test(msg)) return "error";
     if (kind === "warning" || kind === "warn" || /^\s*⚠/.test(msg)) return "warn";
     return "info";
   },
-  // 대화 상자가 열려 있으면 제목 줄이 가려지므로 가운데 상자로
-  _modalOpen() {
-    return Array.prototype.some.call(document.querySelectorAll(".modal-overlay"), m => m.offsetParent !== null && getComputedStyle(m).display !== "none");
-  },
-  _titleSlot() {
-    if (this._modalOpen()) return null;
-    const pane = document.querySelector(".tab-pane.active");
-    return pane ? Array.prototype.find.call(pane.querySelectorAll(".sync-toolbar"), e => e.offsetParent !== null) || null : null;
-  },
+  // 글 맨 앞 이모지는 앞 표시 아이콘과 겹치므로 뺌
+  _text(msg) { return msg.replace(/^\s*(?:[\u2190-\u2BFF\u2600-\u27BF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDFFF])[\uFE0F\u200D]*\s*/, ""); },
   show(message, kind) {
     const msg = String(message == null ? "" : message), k = this.kindOf(msg, kind);
-    const slot = k === "info" && msg.length <= this.LINE_MAX ? this._titleSlot() : null;
-    return slot ? this._line(slot, msg) : this._box(msg, k);
+    if (this._cur && this._cur.kind === "error" && k !== "error") { this._pending = { msg, k, at: Date.now() }; return; }
+    this._render(msg, k);
   },
-  _line(slot, msg) {
-    slot.querySelectorAll(".notice-line").forEach(e => e.remove());
-    const el = document.createElement("span");
-    el.className = "notice-line";
-    el.setAttribute("role", "status");
-    // 앞의 종 아이콘: 원래 있던 「저장됨」 같은 글과 한눈에 구분되도록 (글자 없이 아이콘만 — 짧게)
-    const tag = document.createElement("span");
-    tag.className = "notice-tag";
-    tag.setAttribute("aria-hidden", "true");
-    tag.textContent = "🔔";
-    const t = document.createElement("span");
-    t.className = "notice-msg";
-    t.textContent = msg;
-    el.append(tag, t);
-    el.title = msg;
-    slot.insertBefore(el, slot.firstChild);
-    slot.classList.add("has-notice");
-    setTimeout(() => { el.remove(); if (!slot.querySelector(".notice-line")) slot.classList.remove("has-notice"); }, 3500);
-  },
-  _box(msg, k) {
+  _host() {
     let c = document.getElementById("toastContainer");
     if (!c) { c = document.createElement("div"); c.id = "toastContainer"; document.body.appendChild(c); }
-    c.className = "notice-center";
+    c.className = "notice-host";
+    c.setAttribute("data-icons-skip", "");
+    return c;
+  },
+  // 자리: 지금 화면의 고정 칸(제목 줄 · 서브탭) 바로 아래 가운데. 대화 상자 · 로그인 화면처럼 제목 줄이 안 보이면 화면 위 가운데
+  _place(c) {
+    const pane = document.querySelector(".tab-pane.active");
+    const heads = pane ? Array.prototype.filter.call(pane.querySelectorAll(":scope > .sub-header-bar, :scope > .master-subtab-bar, :scope > .sub-tab-nav"), e => e.offsetParent !== null) : [];
+    const modal = Array.prototype.some.call(document.querySelectorAll(".modal-overlay, .security-lock-overlay"), m => getComputedStyle(m).display !== "none" && m.offsetParent !== null);
+    const last = heads.length && !modal ? heads[heads.length - 1].getBoundingClientRect() : null;
+    const box = pane && !modal ? pane.getBoundingClientRect() : null;
+    c.style.setProperty("--nt-top", (last && last.bottom > 0 ? Math.round(last.bottom + 6) : 16) + "px");
+    c.style.setProperty("--nt-mid", (box ? Math.round(box.left + box.width / 2) : Math.round(window.innerWidth / 2)) + "px");
+  },
+  _render(msg, k) {
+    const c = this._host();
+    this._place(c);
+    if (this._cur) { clearTimeout(this._cur.timer); this._cur.el.remove(); }
     const el = document.createElement("div");
     el.className = `notice-box notice-${k}`;
     el.setAttribute("role", k === "error" ? "alert" : "status");
-    const t = document.createElement("div");
+    const ico = document.createElement("span");
+    ico.className = "notice-ico";
+    ico.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${Icons.MAP[this.ICON[k]] || ""}</svg>`;
+    const t = document.createElement("span");
     t.className = "notice-text";
-    t.textContent = msg;
+    t.textContent = this._text(msg);
     const x = document.createElement("button");
     x.type = "button";
     x.className = "notice-x";
-    x.title = "닫기";
+    x.title = I18N.t("닫기");
     x.textContent = "✕";
-    x.addEventListener("click", () => el.remove());
-    el.append(t, x);
+    x.addEventListener("click", () => this._close(el));
+    el.append(ico, t, x);
     c.appendChild(el);
-    if (k !== "error") setTimeout(() => el.remove(), 5000);
+    const cur = { el, kind: k, timer: 0 };
+    if (k !== "error") cur.timer = setTimeout(() => this._close(el), this.TIME[k]);
+    this._cur = cur;
+  },
+  _close(el) {
+    if (!this._cur || this._cur.el !== el) { el.remove(); return; }
+    clearTimeout(this._cur.timer);
+    el.remove();
+    const wasError = this._cur.kind === "error";
+    this._cur = null;
+    // 오류를 닫으면, 그동안 들어온 메시지(10초 안 것)를 이어서 보여 줌
+    const p = this._pending;
+    this._pending = null;
+    if (wasError && p && Date.now() - p.at < 10000) this._render(p.msg, p.k);
   }
 };
 window.Notice = Notice;

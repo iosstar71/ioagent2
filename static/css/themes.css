@@ -562,7 +562,7 @@ body[data-theme="electric"] { background: #FFFDF7; }
 [data-theme="dark"] .master-subtab-btn.active { background: #3B82F6; border-color: #60A5FA; color: #FFFFFF; }
 [data-theme="dark"] .save-folder-btn,
 [data-theme="dark"] #btnSaveFolder { background: #23272E; border-color: #353B45; color: #E5E7EB; }
-/* 일상 알림 색: Classic 은 주 색(남색 · 파랑)과 겹치므로 청록, Obsidian 은 어두운 바탕에서 밝은 파랑 */
-[data-theme="classic"] { --notice-bg: #0D9488; --notice-ring: rgba(13, 148, 136, 0.28); }
-[data-theme="dark"] { --notice-bg: #3B82F6; --notice-ring: rgba(59, 130, 246, 0.30); }
+/* 알림 색: Classic 은 일상을 청록(주 색 남색 · 파랑과 겹침), Obsidian 은 채도를 낮춘 밝은 색 */
+[data-theme="classic"] { --notice-info: #0F766E; }
+[data-theme="dark"] { --notice-info: #93B4E6; --notice-warn: #E3A774; --notice-error: #F0A0A0; --notice-error-bg: #2A1E21; --notice-error-line: #5A3036; }
 }
