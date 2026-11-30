@@ -314,8 +314,8 @@ async function localMain() {
     return out;
   });
   // 제목마다 앞 제목 뒤에서 찾음 (같은 낱말이 앞 표 안에도 있으므로)
-  const order = []; ["핵심 숫자", "PM 총괄 요약", "공정 S-커브", "서브시스템별 보고", "회의", "패치", "상세 (지연"].forEach(k => order.push(xml.indexOf(k, order.length ? order[order.length - 1] + 1 : 0)));
-  check("Weekly file names follow the rule; Word follows the weekly view (same sections in the same order, S-curve picture)",
+  const order = []; ["핵심 숫자", "공정 S-커브", "PM 총괄 요약", "서브시스템별 보고", "회의", "패치", "상세 (지연"].forEach(k => order.push(xml.indexOf(k, order.length ? order[order.length - 1] + 1 : 0)));
+  check("Weekly file names follow the rule; Word = weekly view content (S-curve picture under key figures, then the view order), always all subsystems",
     names.length === 2 && /^[A-Za-z0-9_-]+_주간보고_\d{4}W\d{2}_ALL_XLSX_(v\d+|AUTO)\.xlsx$/.test(names[0]) && /_주간보고서_\d{4}W\d+\.docx$/.test(names[1])
     && order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /<wp:inline/.test(xml), JSON.stringify({ names, order }));
   const snap = await page.evaluate(() => {

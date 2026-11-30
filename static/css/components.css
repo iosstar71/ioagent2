@@ -481,6 +481,8 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .dc-kind { color: var(--warning); font-weight: 700; }
 .dc-ids { margin-left: 8px; color: var(--text-muted); font-size: var(--fs-xs, 11px); }
 .dc-ok { color: var(--success); font-weight: 700; }
+/* Word 내보내기용 S-커브를 그리는 화면 밖 자리 (보이지 않음, 크기는 Word 그림 크기) */
+.wv-offscreen { position: fixed; left: -10000px; top: 0; width: 1100px; height: 300px; }
 .bk-check { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm, 12px); cursor: pointer; }
 .bk-auto { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 12px; border: 1px dashed var(--border-color, #cbd5e1); border-radius: 8px; font-size: var(--fs-sm, 12px); }
 .bk-locked { position: relative; opacity: 0.55; }

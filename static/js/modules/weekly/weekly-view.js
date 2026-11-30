@@ -2,7 +2,9 @@
 // 주간보고 보기 (WeeklyView) — [보고 > 주간보고 보기] 탭: 작성한 주간보고를 앱 화면 그대로 (진척 현황처럼)
 //  - 앱 테마 · 글자 크기 4단계 · 앱 표 · 앱 S-커브를 그대로 씀 (별도 창 · 별도 꾸밈 없음)
 //  - [HTML 내보내기] = 지금 보이는 이 화면을 파일 하나로 (꾸밈 CSS 를 파일 안에 넣음, 접기/펴기는 그대로 동작)
-//  - [Word 내보내기] = 이 화면과 같은 내용 · 같은 순서를 Word 문서 양식으로 (WeeklyExport.toDocxBlob — 표 · 제목 · S-커브 그림)
+//  - [Word 내보내기] = 이 화면과 같은 내용을 Word 문서 양식으로 (WeeklyExport.toDocxBlob — 표 · 제목 · S-커브 그림)
+//    화면의 서브시스템 고르기와 상관없이 늘 전체. 그림은 쪽을 넘겨 나뉘지 않아 남은 자리가 모자라면 앞 쪽이 비므로,
+//    S-커브는 핵심 숫자 바로 아래(첫 쪽 위 — 늘 들어감)에 두고 나머지 순서는 화면과 같음
 //    화면과 Word 가 같은 열 정의(_taskCols 등 — [머리글, 행 → 글, class, 상태 표시])와 같은 행 고르기를 씀
 //  - 자료는 HtmlWeeklyReport.collect (주간보고 · WBS · 요구사항 · VOC · 결함 · 회의 · 패치), 건수 기준은 Metrics
 // =============================================================================
@@ -195,21 +197,37 @@ var WeeklyView = {
     </div>`;
   },
 
-  // ---- [Word 내보내기]: 이 화면과 같은 내용 · 순서를 Word 문서 양식으로 (A4 가로 · 엑셀/워드 양식 색) ----
+  // 전체 S-커브를 화면 밖 캔버스에 그려 그림으로 (화면에서 서브시스템을 골라 두었어도 Word 는 전체)
+  _scurvePng(refDate) {
+    const host = document.createElement("div");
+    host.className = "wv-offscreen";
+    host.innerHTML = `<canvas id="wvScurveDoc"></canvas>`;
+    document.body.appendChild(host);
+    try {
+      DashboardChart.renderSCurve("wvScurveDoc", wbsData, refDate, projectConfig.weekStartDay || 1, "ALL");
+      const c = document.getElementById("wvScurveDoc");
+      return { data: c.toDataURL("image/png"), w: c.width, h: c.height };
+    } catch (e) { console.warn("[WeeklyView] S-curve image", e); return null; }
+    finally { host.remove(); }
+  },
+
+  // ---- [Word 내보내기]: 이 화면과 같은 내용을 Word 문서 양식으로 (A4 가로 · 엑셀/워드 양식 색) — 늘 전체 서브시스템 ----
   exportWord() {
     if (!this._col) return;
+    const keepSys = this.sys;
+    this.sys = "ALL";
+    try { this._exportWord(); } finally { this.sys = keepSys; }
+  },
+  _exportWord() {
     const d = this._col.payload, p = d.project;
     const tbl = (title, cols, rows, empty) => ({ title, headers: cols.map(c => c[0]), widths: cols.map(c => (c[2] === "u-tc" ? 8 : 24)),
       rows: rows.map(r => cols.map(c => { const v = c[1](r); return v === undefined || v === null ? "" : String(v); })), empty });
-    const canvas = document.getElementById("wvScurve");
-    let png = null;
-    try { if (canvas && canvas.width) png = { data: canvas.toDataURL("image/png"), w: canvas.width, h: canvas.height }; } catch (e) { console.warn("[WeeklyView] S-curve image", e); }
     const narr = this._narrRep(d);
     const sections = [
       { title: I18N.t("핵심 숫자"), info: this._kpiData(d).map(k => [k.t, `${k.v}  (${k.sub})`]) },
+      { title: I18N.t("공정 S-커브 (계획 대비 실적)"), image: this._scurvePng(p.refDate) },
       { title: this._narrTitle(), texts: [[I18N.t("금주 실적"), narr.currentWeekSummary || I18N.t("작성된 내용이 없습니다.")],
-        [I18N.t("차주 계획"), narr.nextWeekSummary || I18N.t("작성된 내용이 없습니다.")], [I18N.t("현안 · 리스크 · 지원 요청"), narr.issuesNotes || I18N.t("특이사항 없음")]] },
-      { title: I18N.t("공정 S-커브 (계획 대비 실적)"), image: png }
+        [I18N.t("차주 계획"), narr.nextWeekSummary || I18N.t("작성된 내용이 없습니다.")], [I18N.t("현안 · 리스크 · 지원 요청"), narr.issuesNotes || I18N.t("특이사항 없음")]] }
     ];
     this._sysReps(d).forEach(r => sections.push({
       title: `${I18N.t("서브시스템별 보고")} — ${r.system}`,
@@ -225,7 +243,7 @@ var WeeklyView = {
       tbl(I18N.tf("이후 패치 계획 {n}", { n: pt.next.length }), this._patchCols(), pt.next, I18N.t("예정된 패치가 없습니다."))] });
     sections.push({ title: I18N.t("상세 (지연 · 요구사항 · 결함 · VOC)"),
       tables: this._detailDefs(d).map(([title, cols, rows]) => tbl(`${title} ${rows.length}`, cols, rows, I18N.t("해당 항목이 없습니다."))) });
-    const model = { projName: p.name, weekLabel: p.weekLabel, scopeLabel: this.sys === "ALL" ? I18N.t("전체 서브시스템") : this.sys, docNo: this._col.docNo, author: p.author,
+    const model = { projName: p.name, weekLabel: p.weekLabel, scopeLabel: I18N.t("전체 서브시스템"), docNo: this._col.docNo, author: p.author,
       basis: I18N.tf("보고 기간 {a} ~ {b} · 기준일 {r}", { a: p.startDate, b: p.endDate, r: p.refDate }), sections };
     const name = this._col.fileName.replace(/\.html?$/i, "") + ".docx";
     ExcelSync._triggerDownload(WeeklyExport.toDocxBlob(model, true), name);
