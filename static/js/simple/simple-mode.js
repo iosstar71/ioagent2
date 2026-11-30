@@ -39,7 +39,7 @@ var SimpleMode = {
     setTimeout(() => {
       if (typeof GShell !== "undefined") {
         const active = document.querySelector(".tab-pane.active");
-        if (!active || active.id === "tab-mywork" || active.id === "tab-home" || active.id === "tab-dashboard") GShell.go("tab-progress-v2");
+        if (!active || active.id === "tab-home" || active.id === "tab-dashboard") GShell.go(HomeScreenManager.landingTab());
       }
       if (typeof SimpleEnhancements !== "undefined") SimpleEnhancements.init();
     }, 200);

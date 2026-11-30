@@ -142,28 +142,32 @@ var AuthManager = {
   // ---------------------------------------------------------------------------
   // 보안 정책
   // ---------------------------------------------------------------------------
-  // 기본: Standalone = ID_ONLY (멤버는 ID 만으로 시작, 프로젝트 설정 · Admin 메뉴는 암호 확인 — 세션에 한 번)
-  //       Workgroup = STARTUP_ONLY (서버 로그인 — 예전과 같음, ID_ONLY 는 쓰지 않음)
+  // 기본: SimpleL = ID_ONLY (PL 이하는 ID 만, PM · 관리자는 암호로 시작)
+  //       Workgroup = STARTUP_ONLY (서버 로그인 — 모두 암호, ID_ONLY 는 쓰지 않음)
+  //  로그인한 뒤에는 어느 메뉴도 다시 묻지 않음 (requestTabAccess)
   getAuthPolicy() {
     try {
       const saved = AppStore.getItem(this.STORAGE_POLICY_KEY);
-      if (saved && ["ID_ONLY", "STARTUP_ONLY", "STARTUP_AND_CONFIG", "CONFIG_ONLY", "OFF"].includes(saved)) {
+      if (saved && ["ID_ONLY", "STARTUP_ONLY"].includes(saved)) {
         return (!SyncManager.isLocal() && saved === "ID_ONLY") ? "STARTUP_ONLY" : saved;
       }
     } catch (e) {}
     return SyncManager.isLocal() ? "ID_ONLY" : "STARTUP_ONLY";
   },
   idOnlyLogin() { return SyncManager.isLocal() && this.getAuthPolicy() === "ID_ONLY"; },
-  // 이번 세션에서 암호로 확인한 멤버인지 (ID_ONLY 에서 권한 메뉴에 들어갈 때)
+  // 이번 세션에서 암호로 확인한 멤버인지
   pwdVerified: false,
+  // ID_ONLY 에서 암호가 필요한 멤버: 관리자 · 그 프로젝트의 PM
+  needsPwd(u, project) {
+    if (!u) return false;
+    if (ProjectContext.isAdminUser(u)) return true;
+    return this.normalizeRole(ProjectContext.effective(u, project).role) === "PM";
+  },
   setAuthPolicy(policy) {
     try { AppStore.setItem(this.STORAGE_POLICY_KEY, policy); } catch (e) {}
     const labels = {
-      ID_ONLY: "아이디만 확인 — 프로젝트 설정 · Admin 은 암호 (기본)",
-      STARTUP_ONLY: "최초 접속(멤버 선택) 시 1회 인증 (권장)",
-      STARTUP_AND_CONFIG: "최초 접속 시 + 권한 메뉴 진입 시 재인증",
-      CONFIG_ONLY: "권한 메뉴 진입 시에만 인증 (로컬 모드 전용)",
-      OFF: "인증 사용 안 함 (로컬 모드 전용 · 관리자로 동작)"
+      ID_ONLY: "PL 이하는 아이디만 · PM · 관리자는 암호 (기본)",
+      STARTUP_ONLY: "모든 멤버 암호로 로그인"
     };
     showToast(`보안 인증 정책이 [${labels[policy] || policy}] 로 변경되었습니다.`);
   },
@@ -295,64 +299,18 @@ var AuthManager = {
 
     // 로컬 저장소 모드
     const policy = this.getAuthPolicy();
-    if (sess && sess.authenticated && this.findUser(sess.empNo) && !(this.mustChangeLocal(this.findUser(sess.empNo)) && !["OFF", "CONFIG_ONLY", "ID_ONLY"].includes(policy) && !sess.pwdVerified)) {
+    if (sess && sess.authenticated && this.findUser(sess.empNo) && !(this.mustChangeLocal(this.findUser(sess.empNo)) && policy !== "ID_ONLY" && !sess.pwdVerified)) {
       await this._completeLogin(this.findUser(sess.empNo), { silent: true, pwdVerified: !!sess.pwdVerified });
-      return;
-    }
-    if (policy === "OFF" || policy === "CONFIG_ONLY") {
-      await this._completeLogin(this.findUser("admin") || (typeof projectUsers !== "undefined" && projectUsers[0]) || { empNo: "admin", name: "PM (Admin)", role: "SYS_ADMIN", subsystem: "ALL", dept: "PMO", lang: "ko" }, { silent: true, authenticated: true });
       return;
     }
     this.openLogin();
   },
 
-  // 권한 메뉴(기준정보/시스템설정) 진입 시 권한 계정 인증
+  // 권한 메뉴(프로젝트 설정 · Admin): 로그인한 뒤에는 다시 묻지 않음 — 권한이 있으면 바로 열고, 없으면 알림
   requestTabAccess(tabId) {
-    const hasPerm = this.canAccessTab(this.getCurrentRole(), tabId);
-    const policy = this.getAuthPolicy();
-    // 프로젝트 설정(tab-master)은 PM · 관리자 권한이면 암호 확인 없이 바로 진입
-    if (tabId === "tab-master" && hasPerm) {
-      return this._guardedActivate(tabId);
-    }
-    // ID_ONLY: 권한 메뉴는 이번 세션에서 암호를 확인한 멤버만 (한 번 확인하면 다시 묻지 않음)
-    if (this.idOnlyLogin()) {
-      if (hasPerm && this.pwdVerified) return this._guardedActivate(tabId);
-    } else if (hasPerm && policy !== "STARTUP_AND_CONFIG" && policy !== "CONFIG_ONLY") {
-      this._guardedActivate(tabId);
-      return;
-    }
-    if (hasPerm && policy === "CONFIG_ONLY" && this.sessionAuthenticated) {
-      this._guardedActivate(tabId);
-      return;
-    }
+    if (this.canAccessTab(this.getCurrentRole(), tabId)) return this._guardedActivate(tabId);
     const meta = this.getTabMeta(tabId);
-    this.lockMode = "CONFIG";
-    this.pendingTabId = tabId;
-    this._showPane("loginFormPane");
-    this._setText("lockModalTitle", `${meta.name} 권한 인증`);
-    this._setText("lockModalDesc",
-      `<b>[${meta.name}]</b> 메뉴는 <b>${meta.reqRoleLabel}</b> 권한이 필요합니다.<br>` +
-      `<span class="u-fs-xs u-c-muted">권한이 있는 계정으로 인증하면 해당 계정으로 전환됩니다.</span>`, true);
-    const info = document.getElementById("lockServerInfo");
-    if (info) info.style.display = "none";
-    // 권한 인증은 지금 프로젝트에서 — 프로젝트 줄은 보이되 바꿀 수 없음
-    const projRow = document.getElementById("loginProjectRow");
-    if (projRow) projRow.style.display = "";
-    this.fillLoginProjects(true);
-    this._showPwdField(true);
-    const emp = document.getElementById("inputSecurityEmpNo");
-    if (emp) emp.value = hasPerm ? this.getCurrentUser().empNo : meta.defaultEmpNo;
-    const cancel = document.getElementById("btnLockCancel");
-    if (cancel) cancel.style.display = "inline-flex";
-    const reg = document.getElementById("registerLinkRow");
-    if (reg) reg.style.display = "none";
-    this._setText("btnLockSubmit", `🔓 인증 후 이동`);
-    this._err("lockErrorMessage", "");
-    const pwd = document.getElementById("inputSecurityPassword");
-    if (pwd) pwd.value = "";
-    this._overlay(true);
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
-    setTimeout(() => { if (pwd) pwd.focus(); }, 80);
+    showToast(I18N.tf("⛔ [{name}] 은 {role} 만 쓸 수 있습니다.", { name: meta.name, role: meta.reqRoleLabel }));
   },
 
   cancelUnlock() {
@@ -405,15 +363,24 @@ var AuthManager = {
     const pwd = pwdEl.value;
     const langSel = document.getElementById("inputLoginLang");
     const lang = langSel ? langSel.value : "ko";
-    // ID_ONLY: 멤버 선택은 ID 만 (권한 메뉴 인증 창에서는 암호)
-    const idOnly = this.lockMode === "LOGIN" && this.idOnlyLogin();
+    // ID_ONLY: PL 이하는 ID 만, PM · 관리자는 암호 (needsPwd)
+    let idOnly = this.lockMode === "LOGIN" && this.idOnlyLogin();
+    if (idOnly && this.needsPwd(ProjectContext.findAny(empNo) || this.findUser(empNo), this.loginProject())) {
+      idOnly = false;
+      if (!pwd) {
+        this._showPwdField(true);
+        this._err("lockErrorMessage", "PM · 관리자는 암호를 입력하세요.");
+        pwdEl.focus();
+        return;
+      }
+    }
     if (!empNo || (!pwd && !idOnly)) {
       this._err("lockErrorMessage", idOnly ? "멤버 ID을 입력하세요." : "멤버 ID과 암호를 입력하세요.");
       return;
     }
 
     // 작업할 프로젝트: 관리자 외에는 필수 (권한 인증 창에서는 지금 프로젝트)
-    const project = this.lockMode === "CONFIG" ? ProjectContext.current : this.loginProject();
+    const project = this.loginProject();
     let result;
     if (idOnly) {
       const u = ProjectContext.findAny(empNo) || this.findUser(empNo);
@@ -428,7 +395,7 @@ var AuthManager = {
         if (!project) result = { ok: false, message: "작업할 프로젝트를 선택하세요.", noCount: true };
         else if (!ProjectContext.member(result.user, project)) result = { ok: false, message: "선택한 프로젝트의 멤버가 아닙니다. 프로젝트를 확인하세요.", noCount: true };
       }
-      if (result.ok && this.mustChangeLocal(result.user) && this.getAuthPolicy() !== "OFF") result.mustChange = true;
+      if (result.ok && this.mustChangeLocal(result.user)) result.mustChange = true;
     } else {
       const res = await ServerBackend.request("/api/auth/login", { empNo, pwdHash: await this.hashPassword(pwd), lang, loginProject: project });
       if (res.ok) {
@@ -458,15 +425,10 @@ var AuthManager = {
       return;
     }
 
-    if (this.lockMode === "CONFIG" && this.pendingTabId && !this.canAccessTab(result.user.role, this.pendingTabId)) {
-      const meta = this.getTabMeta(this.pendingTabId);
-      this._err("lockErrorMessage", `⛔ 권한 부족: [${result.user.name}(${result.user.empNo})] 계정은 [${meta.name}] 접근 권한이 없습니다.`);
-      return;
-    }
-
     this.failedAttempts = 0;
     pwdEl.value = "";
-    const landing = this.lockMode === "CONFIG" ? this.pendingTabId : null;
+    this._err("lockErrorMessage", "");
+    const landing = null;
     if (project) { try { AppStore.setItem(this.LOGIN_PROJECT_KEY, project); } catch (e) {} }
     const pwdVerified = !idOnly;
     if (result.mustChange) {

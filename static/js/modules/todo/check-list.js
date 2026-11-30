@@ -98,7 +98,7 @@ var CheckList = {
         <span class="neo-todo-line-title"><span>✅ 체크할 일</span> <b class="neo-todo-total">${total}</b></span>
         ${parts.map(p => `<span class="neo-todo-chip${p[2] ? "" : " zero"}">${p[0]} <span>${p[1]}</span> <b>${p[2]}</b></span>`).join("")}
         <span class="neo-todo-chip mine"><span>📝 내 할 일</span> <b>${mineOpen}</b></span>
-        <button type="button" class="btn btn-sm neo-todo-go" data-btn="nav" data-click="TodoCenter.openHome">홈의 내 할 일에서 보기 →</button>
+        <button type="button" class="btn btn-sm neo-todo-go" data-btn="nav" data-click="TodoCenter.openHome">내 업무에서 보기 →</button>
       </div>`;
     ButtonStandard.apply(box);
     I18N.translateTree(box);
@@ -193,7 +193,7 @@ var MyWorkHello = {
       <div class="mw-hello-text"><h3><span>오늘의 핵심</span>${u && u.name ? ` <small class="mw-who" data-i18n-skip>${escapeHtml(u.name)}</small>` : ""}</h3><p>${line}</p></div>
       <div class="mw-hello-go">
         ${c.delayed.length ? `<button type="button" class="btn btn-sm" data-btn="nav" data-click="CheckList.openWbsStatus" data-click-args='["지연"]'>지연 Task 보기 →</button>` : ""}
-        <button type="button" class="btn btn-sm" data-btn="nav" data-click="GShell.go" data-click-args='["tab-progress-v2"]'>Dashboard 열기 →</button>
+        <button type="button" class="btn btn-sm" data-btn="nav" data-click="GShell.go" data-click-args='["tab-progress-v2"]'>진척 현황 열기 →</button>
       </div>`;
     box.hidden = false;
     ButtonStandard.apply(box);

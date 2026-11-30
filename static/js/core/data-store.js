@@ -26,7 +26,6 @@ var SyncManager = {
   // 화면(탭)별 저장/새로고침 대상 데이터셋
   TAB_KEYS: {
     "tab-mywork": null,
-    "tab-home": null,
     "tab-dashboard": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData"],
     "tab-matrix": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData"],   // Phase 진척에 산출물 · VOC 구역도 있음
     "tab-gantt": ["wbsData"],

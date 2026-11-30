@@ -1304,3 +1304,8 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 .layout-option-card.active { border-color: var(--primary, #1e3a8a); box-shadow: 0 0 0 3px rgba(100,116,139,0.22); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary, #1e3a8a) 18%, transparent); }
 .layout-preview-wireframe { display: flex; height: 64px; border: 1px solid var(--border-color, #e2e8f0); border-radius: 6px; overflow: hidden; background: var(--bg-main, #f8fafc); }
 } /* end @layer layout (style.css) */
+
+/* 내 업무 (my-work.js) */
+.mw-sec { margin-bottom: 14px; }
+.mw-row { cursor: pointer; }
+.mw-row:hover td { background: var(--chip-bg); }

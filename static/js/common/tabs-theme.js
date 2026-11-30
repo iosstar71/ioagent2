@@ -29,8 +29,7 @@ function activateTab(tabId) {
 // =============================================================================
 var ScreenRender = {
   MAP: {
-    "tab-home": () => HomeScreenManager.render(),
-    "tab-mywork": () => HomeScreenManager.render(),
+    "tab-mywork": () => MyWork.render(),
     "tab-dashboard": () => {
       updateAllSubsystemFilterDropdowns();
       renderDashboard();

@@ -11,7 +11,8 @@ if (typeof window.HomeScreenManager === "undefined") {
     init() { this.ensureConfig(); },
     render() {},
     applyRoleMode() {},
-    landingTab() { return "tab-progress-v2"; },
+    // 첫 화면: PM · 관리자 = 진척 현황, PL 이하 = 내 업무
+    landingTab() { const r = AuthManager.getCurrentRole(); return r === "SYS_ADMIN" || r === "PM" ? "tab-progress-v2" : "tab-mywork"; },
     ensureConfig() {
       if (typeof projectConfig === "undefined" || !projectConfig) return;
       if (!projectConfig.roleHomeSettings) {

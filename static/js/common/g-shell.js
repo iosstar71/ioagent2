@@ -9,25 +9,28 @@
 //  ※ 기존 탭 버튼(.tab-bar)은 권한 판정·호환을 위해 숨긴 채 유지하고, 화면 전환은 기존 switchTab 을 사용
 // =============================================================================
 var GShell = {
+  // 판에 없는 화면(예: SimpleL 의 산출물 · 게시판 · Admin)은 화면 칸이 없거나 EDITION_TABS 로 빠짐 (allowed)
   GROUPS: [
-    { key: "ov", label: "대시보드", icon: "📊", tabs: ["tab-progress-v2", "tab-ops-v2", "tab-matrix"] },
+    { key: "mw", label: "내 업무", icon: "🙋", tabs: ["tab-mywork"] },
+    { key: "ov", label: "현황", icon: "📊", tabs: ["tab-progress-v2", "tab-ops-v2", "tab-matrix"] },
     { key: "sc", label: "일정", icon: "🗓️", tabs: ["tab-wbs", "tab-gantt"] },
-    { key: "rq", label: "요구사항·VOC", icon: "📌", tabs: ["tab-req", "tab-voc"] },
-    { key: "df", label: "결함·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
-    { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report"] },
-    { key: "adm", label: "관리", icon: "⚙️", tabs: ["tab-master", "tab-merge"] }
+    { key: "rq", label: "요구관리", icon: "📌", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
+    { key: "df", label: "테스트", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
+    { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] }
   ],
-  ADMIN_TABS: ["tab-master", "tab-merge"],
+  ADMIN_TABS: ["tab-master", "tab-merge", "tab-config"],
+  EDITION_TABS: { "tab-config": "WORKGROUP" },   // 화면 칸은 있지만 그 판에서만 메뉴에 보이는 화면
   LABELS: {
-    "tab-progress-v2": "공정·WBS 진척", "tab-ops-v2": "통합현황·지연", "tab-matrix": "Phase 진척",
-    "tab-wbs": "WBS", "tab-gantt": "Gantt",
-    "tab-req": "요구사항", "tab-voc": "VOC 목록", "tab-defects": "결함 목록", "tab-patch": "패치 목록",
-    "tab-meeting": "회의 · Action Item", "tab-weekly-report": "주간 · 종합보고",
-    "tab-master": "프로젝트 설정", "tab-config": "Admin (프로젝트 · 보안)", "tab-merge": "파일 Merge"
+    "tab-mywork": "내 업무",
+    "tab-progress-v2": "진척 현황", "tab-ops-v2": "지연·이슈", "tab-matrix": "단계별 진척",
+    "tab-wbs": "WBS", "tab-gantt": "간트",
+    "tab-req": "요구사항", "tab-voc": "VOC", "tab-deliverables": "산출물", "tab-defects": "결함", "tab-patch": "패치",
+    "tab-meeting": "회의", "tab-weekly-report": "보고서", "tab-notices": "게시판",
+    "tab-master": "프로젝트 설정", "tab-config": "Admin", "tab-merge": "파일 병합"
   },
   ICONS: {
-    "tab-home": "🧭", "tab-dashboard": "📊", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-gantt": "🗓️",
-    "tab-req": "📌", "tab-voc": "💬", "tab-defects": "🐞", "tab-patch": "🚀", "tab-weekly-report": "📝", "tab-meeting": "📅",
+    "tab-mywork": "🙋", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-gantt": "🗓️",
+    "tab-req": "📌", "tab-voc": "💬", "tab-deliverables": "📦", "tab-defects": "🐞", "tab-patch": "🚀", "tab-weekly-report": "📝", "tab-meeting": "📅", "tab-notices": "📢",
     "tab-master": "🗂️", "tab-merge": "🔀", "tab-config": "⚙️"
   },
   KEY_LAST: "IOSTAR_G_LAST_TAB_",
@@ -72,6 +75,9 @@ var GShell = {
   },
   // 권한 없는 관리 화면(기준정보·시스템 설정)은 메뉴에서 숨김 (B2) — 다른 계정이 필요하면 [잠금 / 계정 전환]
   allowed(tabId) {
+    if (!document.getElementById(tabId)) return false;
+    const ed = this.EDITION_TABS[tabId];
+    if (ed && (typeof APP_CONFIG === "undefined" || String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
     if (typeof AuthManager !== "undefined" && AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;
     const b = this._btn(tabId);
     return !b || b.style.display !== "none";

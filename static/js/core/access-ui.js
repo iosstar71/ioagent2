@@ -57,10 +57,10 @@ Object.assign(AuthManager, {
     this._showPane("loginFormPane");
     const server = !SyncManager.isLocal();
     const idOnly = this.idOnlyLogin();
-    this._showPwdField(!idOnly);
+    this._showPwdField(!idOnly || (typeof WorkerPick === "undefined" || WorkerPick._roleFilter !== "PL"));
     this._setText("lockModalTitle", title || "🔐 멤버 선택");
     this._setText("lockModalDesc", idOnly
-      ? (desc || "멤버 ID을 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* 프로젝트 설정은 PM 권한으로 바로 이동하며, Admin 메뉴 진입 시에만 암호를 확인합니다 (초기 암호 1234).</span>`
+      ? (desc || "PL 은 멤버 ID 만 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* PM · 관리자는 암호도 입력합니다 (초기 암호 1234 — 처음 들어오면 바꿉니다). 로그인한 뒤에는 다시 묻지 않습니다.</span>`
       : (desc || "멤버 ID과 암호를 입력하여 멤버를 선택하세요.") + `<br><span class="u-fs-xs u-c-muted">* 초기 암호: <b>1234</b></span>`, true);
     const info = document.getElementById("lockServerInfo");
     if (info) {
@@ -179,6 +179,7 @@ var WorkerPick = {
   setRoleFilter(rf) {
     this._roleFilter = (rf === "PL") ? "PL" : "PM";
     document.querySelectorAll(".login-role-pill").forEach(b => b.classList.toggle("active", b.getAttribute("data-login-role") === this._roleFilter));
+    if (AuthManager.idOnlyLogin()) AuthManager._showPwdField(this._roleFilter === "PM");   // PM · 관리자는 암호, PL 은 아이디만
     this.load();
   },
   async load() {
