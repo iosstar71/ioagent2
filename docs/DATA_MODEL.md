@@ -57,7 +57,7 @@
 | `channels` | 게시판 채널 |
 | `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
-| `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」 (입력 화면은 다음 단계) |
+| `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
 | `roleHomeSettings` | 역할별 첫 화면 |
 | `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마) |
 | `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |
