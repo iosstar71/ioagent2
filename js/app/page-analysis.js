@@ -79,7 +79,7 @@ Object.assign(LensPage, {
         case "num": ctl = '<select data-f="num">' + opt(c.num) + "</select>"; break;
         case "numX": ctl = '<select data-f="numX">' + opt(c.num) + "</select>"; break;
         case "numY": ctl = '<select data-f="numY">' + opt(c.num, null, (c.num[1] || c.num[0] || {}).name) + "</select>"; break;
-        case "topN": ctl = '<input type="number" data-f="topN" min="1" max="7" value="7" class="w60"> <span class="muted small">(나머지는 기타, 최대 7)</span>'; break;
+        case "topN": ctl = '<span class="inline"><input type="number" data-f="topN" min="1" max="7" value="7" class="w60"><span class="muted small">나머지는 기타 (최대 7)</span></span>'; break;
         case "bins": ctl = '<input type="number" data-f="bins" min="5" max="200" value="30" class="w60">'; break;
         case "percent": ctl = '<label class="chk"><input type="checkbox" data-f="percent"> 100% 누적</label>'; break;
       }

@@ -178,7 +178,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .tbl tr.is-header td { background: var(--tint-info); color: var(--tint-info-text); font-weight: 700; }
 .tbl tr.is-skip td { color: var(--text-muted); }
 .tbl td select, .tbl td input[type="text"] { min-height: 22px; padding: 1px 4px; font-size: var(--fs-sm); width: 100%; }
-.tbl td input.w60 { width: 70px; }
+.w60, .tbl td input.w60 { width: 70px; }
 .tbl td.cell-bad { color: var(--danger); }
 
 /* ---------- 진행 막대 ---------- */

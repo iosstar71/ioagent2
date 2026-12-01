@@ -23,6 +23,15 @@ function LensXlsxModule(Zip) {
     return s.indexOf("_x") < 0 ? s : s.replace(/_x([0-9A-Fa-f]{4})_/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
   }
   function textOf(xml) {
+    // 빠른 길: <t>글자</t> 하나뿐인 경우 (대부분)
+    if (xml.charCodeAt(0) === 60 && xml.charCodeAt(1) === 116) {
+      const gt = xml.indexOf(">");
+      const end = xml.length - 4;
+      if (gt > 0 && xml.charCodeAt(gt - 1) !== 47 && xml.lastIndexOf("</t>") === end && xml.indexOf("<", gt) === end) {
+        const raw = xml.slice(gt + 1, end);
+        return raw.indexOf("&") < 0 && raw.indexOf("_x") < 0 ? raw : unescapeOoxml(unescapeXml(raw));
+      }
+    }
     // 발음 표시(rPh)는 빼고 <t> 내용만 이음
     const clean = xml.indexOf("<rPh") >= 0 ? xml.replace(/<rPh[\s\S]*?<\/rPh>/g, "") : xml;
     let out = "";
@@ -36,6 +45,13 @@ function LensXlsxModule(Zip) {
     const re = new RegExp("\\s" + name + "\\s*=\\s*\"([^\"]*)\"");
     const m = re.exec(tag);
     return m ? m[1] : null;
+  }
+
+  // 따옴표 속성 빠르게 찾기 (key 는 ' r="' 처럼 앞 공백 포함) — 못 찾으면 정규식으로 한 번 더
+  function attrQ(tag, key, name) {
+    const i = tag.indexOf(key);
+    if (i >= 0) { const st = i + key.length; return tag.slice(st, tag.indexOf('"', st)); }
+    return tag.indexOf(name + "=") >= 0 ? attr(tag, name) : null;
   }
 
   function colIndex(ref) {
@@ -92,10 +108,9 @@ function LensXlsxModule(Zip) {
         for (;;) {
           const s = buf.indexOf("<si", from);
           if (s < 0) { from = buf.length; break; }
-          const selfEnd = buf.indexOf("/>", s);
           const gt = buf.indexOf(">", s);
           if (gt < 0) { from = s; break; }
-          if (selfEnd >= 0 && selfEnd + 1 === gt) { out.push(""); from = gt + 1; continue; }
+          if (buf.charCodeAt(gt - 1) === 47) { out.push(""); from = gt + 1; continue; }
           const e = buf.indexOf("</si>", gt);
           if (e < 0) { from = s; break; }
           out.push(textOf(buf.slice(gt + 1, e)));
@@ -118,32 +133,43 @@ function LensXlsxModule(Zip) {
     if (!entry) throw Zip.Unreadable("no sheet");
     const dec = new TextDecoder("utf-8");
     let buf = "", lastRow = 0, read = 0, rows = 0;
-    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
     function parseRow(rowTag, inner) {
-      const rAttr = attr(rowTag, "r");
+      const rAttr = attrQ(rowTag, ' r="', "r");
       const rowNo = rAttr ? parseInt(rAttr, 10) : lastRow + 1;
       lastRow = rowNo;
       const cells = [];
-      let m, seq = 0;
-      cellRe.lastIndex = 0;
-      while ((m = cellRe.exec(inner))) {
-        const a = m[1], body = m[2];
-        const ref = attr(a, "r");
+      let p = 0, seq = 0;
+      const n = inner.length;
+      while (p < n) {
+        const s = inner.indexOf("<c", p);
+        if (s < 0) break;
+        const ch = inner.charCodeAt(s + 2);
+        if (ch !== 32 && ch !== 62 && ch !== 47 && ch !== 9 && ch !== 10 && ch !== 13) { p = s + 2; continue; }
+        const gt = inner.indexOf(">", s);
+        if (gt < 0) break;
+        const selfClose = inner.charCodeAt(gt - 1) === 47;
+        const a = inner.slice(s + 2, selfClose ? gt - 1 : gt);
+        const ref = attrQ(a, ' r="', "r");
         const ci = ref ? colIndex(ref) : seq;
         seq = ci + 1;
-        if (body == null) continue;
-        const t = attr(a, "t");
+        if (selfClose) { p = gt + 1; continue; }
+        const e = inner.indexOf("</c>", gt);
+        if (e < 0) break;
+        p = e + 4;
+        const t = attrQ(a, ' t="', "t");
         let val;
-        if (t === "inlineStr") val = textOf(body);
+        if (t === "inlineStr") val = textOf(inner.slice(gt + 1, e).replace(/^\s*<is>|<\/is>\s*$/g, ""));
         else {
-          const vm = /<v(?:\s[^>]*)?>([\s\S]*?)<\/v>/.exec(body);
-          if (!vm) continue;
-          const v = vm[1];
-          if (t === "s") val = ss[+v];
+          const vs = inner.indexOf("<v", gt);
+          if (vs < 0 || vs > e) continue;
+          const vgt = inner.indexOf(">", vs);
+          if (inner.charCodeAt(vgt - 1) === 47) continue;
+          const v = inner.slice(vgt + 1, inner.indexOf("</v>", vgt));
+          if (t === null || t === "n") { const num = +v; val = v !== "" && num === num ? num : unescapeXml(v); }
+          else if (t === "s") val = ss[+v];
           else if (t === "str") val = unescapeOoxml(unescapeXml(v));
           else if (t === "b") val = v === "1";
-          else if (t === "e") val = unescapeXml(v);
-          else { const n = +v; val = isFinite(n) ? n : unescapeXml(v); }
+          else val = unescapeXml(v);
         }
         cells[ci] = val;
       }
