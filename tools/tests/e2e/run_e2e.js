@@ -495,7 +495,7 @@ async function main() {
     });
     check("VOC 개선 요청 → [추가 요구사항으로 등록]: CR ID in requirements, VOC 요구 반영 (counted as handled, not open)",
       cr.st === "요구 반영" && cr.req && /^CR-/.test(cr.req[0]) && cr.req[1] === "추가" && cr.link === cr.req[0] && cr.open.indexOf("VOC-1") === -1 && cr.done === 1, JSON.stringify(cr));
-    await wc.evaluate(() => SampleProject.add()); await wc.waitForTimeout(300); await wc.click("#confirmDialogOkBtn"); await wc.waitForTimeout(1200);
+    await wc.evaluate(() => SampleProject.add()); await wc.waitForTimeout(300); await wc.evaluate(() => closePromptDialog(true)); await wc.waitForTimeout(1200);
     const sp = await wc.evaluate(() => { const p = ProjectContext.localList().find(x => /샘플/.test(x.name)); const st = p ? LocalBackend._read(p.id) : null;
       return { has: !!p, wbs: st ? (st.wbsData || []).length : 0, members: p ? ProjectTransfer._usersOf(p.id, ProjectContext.allUsers).length : 0 }; });
     check("[🧪 샘플 프로젝트 추가] adds a separate sample project with its members (no reload needed)", sp.has && sp.wbs > 20 && sp.members >= 8, JSON.stringify(sp));
@@ -667,7 +667,7 @@ async function main() {
     await sx.goto(web.url); await sx.waitForTimeout(1500);
     const SPW = {};
     await pickWorker(sx, "admin", SPW);
-    await sx.evaluate(() => SampleProject.add()); await sx.waitForTimeout(300); await sx.click("#confirmDialogOkBtn"); await sx.waitForTimeout(1200);
+    await sx.evaluate(() => SampleProject.add()); await sx.waitForTimeout(300); await sx.evaluate(() => closePromptDialog(true)); await sx.waitForTimeout(1200);
     const spid = await sx.evaluate(() => { const p = ProjectContext.localList().find(x => /샘플/.test(x.name)); return p && p.id; });
     await sx.evaluate(pid => ProjectManager.switchTo(pid), spid);
     await sx.waitForTimeout(2500);

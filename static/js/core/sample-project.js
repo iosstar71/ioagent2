@@ -7,28 +7,44 @@
 // =============================================================================
 var SampleProject = {
   NAME: "🧪 샘플 프로젝트 (스마트공장)",
-  async add() {
+  // 시점(착수 · 중간 · 완료)마다 다른 프로젝트 — 중간 시점이 예전과 같은 이름
+  nameOf(id) { return id === "midterm" ? this.NAME : `${this.NAME} · ${SampleTimeline.point(id).name}`; },
+  // 그 시점의 샘플 자료 (SampleTimeline 이 1년치 샘플을 자름)
+  data(id) { return SampleTimeline.at(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT, id || "midterm"); },
+  // ids 없이 부르면 시점 고르기 창 (여러 개 고르면 시점마다 프로젝트 하나씩)
+  async add(ids) {
     if (typeof WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT === "undefined") return showToast("⚠️ 샘플 자료가 없습니다.");
     if (!ProjectManager.canCreate()) return showToast("⛔ 프로젝트 추가는 관리자 · PM 만 할 수 있습니다.");
+    if (!ids) {
+      return openPromptDialog(I18N.t("🧪 샘플 프로젝트 추가 — 시점 고르기"), "", picked => this.add(picked), {
+        checks: SampleTimeline.POINTS.map(p => ({ v: p.id, t: `${I18N.t(p.name)} (${p.date || WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT.projectConfig.reportDate}) — ${I18N.t(p.note)}`, checked: p.id === "midterm" })),
+        hint: I18N.t("같은 사업(2027 스마트공장)을 고른 시점의 모습으로 만듭니다 · 지금 프로젝트는 그대로")
+      });
+    }
     const norm = s => String(s || "").replace(/\s+/g, " ").trim();
-    if (ProjectData.projects().some(p => norm(p.name) === norm(this.NAME))) return showToast("ℹ️ 샘플 프로젝트가 이미 있습니다. 머리말의 프로젝트 목록에서 고르세요.");
-    openConfirmDialog(`🧪 샘플 프로젝트를 새 프로젝트로 추가합니다.\n지금 프로젝트는 그대로이고, 머리말 프로젝트 목록에서 "${this.NAME}" 를 골라 볼 수 있습니다. 계속할까요?`, async () => {
+    const made = [];
+    for (const id of ids) {
+      const name = this.nameOf(id);
+      if (ProjectData.projects().some(p => norm(p.name) === norm(name))) { showToast(I18N.tf("ℹ️ [{name}] 은(는) 이미 있습니다. 머리말의 프로젝트 목록에서 고르세요.", { name })); continue; }
       try {
-        const snap = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT));
+        const snap = this.data(id);
         const users = (snap.projectUsers || []).filter(u => u && u.empNo && !ProjectContext.isAdminUser(u))
           .map(u => ({ empNo: u.empNo, name: u.name, role: u.role, subsystem: u.subsystem, dept: u.dept, lang: u.lang || "ko" }));
         delete snap.projectUsers;
-        snap.projectConfig = Object.assign({}, snap.projectConfig || {}, { projectName: this.NAME });
+        snap.projectConfig = Object.assign({}, snap.projectConfig || {}, { projectName: name });
         delete snap.projectConfig.weightModel;   // 처음 열 때 서브시스템 100 기준으로 바뀜
-        const pid = await ProjectTransfer.create(this.NAME, snap.projectConfig);
-        await ProjectTransfer.write(pid, { name: this.NAME, data: snap, users }, false);
-        if (typeof ProjectManager.refreshList === "function") await ProjectManager.refreshList();
-        showToast(`✅ 샘플 프로젝트를 추가했습니다 (멤버 ${users.length}명, 처음 암호: 1234). 머리말 프로젝트 목록에서 고르세요.`);
-        if (typeof ProjectManager.renderSummary === "function") ProjectManager.renderSummary();
+        const pid = await ProjectTransfer.create(name, snap.projectConfig);
+        await ProjectTransfer.write(pid, { name, data: snap, users }, false);
+        made.push(name);
       } catch (e) {
-        showToast("⚠️ 샘플 프로젝트를 추가하지 못했습니다: " + e.message);
+        console.error(e);
+        showToast("⚠️ 샘플 프로젝트를 추가하지 못했습니다: " + e.message, "error");
       }
-    });
+    }
+    if (!made.length) return;
+    if (typeof ProjectManager.refreshList === "function") await ProjectManager.refreshList();
+    showToast(I18N.tf("✅ 샘플 프로젝트 {n}개를 추가했습니다 (처음 암호: 1234). 머리말 프로젝트 목록에서 고르세요.", { n: made.length }));
+    if (typeof ProjectManager.renderSummary === "function") ProjectManager.renderSummary();
   }
 };
 window.SampleProject = SampleProject;

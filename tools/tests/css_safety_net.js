@@ -110,7 +110,7 @@ async function openApp() {
     await page.click('#pwdChangeFormPane [data-click="AuthManager.changePasswordFromLogin"]'); await page.waitForTimeout(1500);
   }
   if (await page.evaluate(() => typeof SampleProject !== "undefined")) {
-    await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300); await page.click("#confirmDialogOkBtn"); await page.waitForTimeout(1200);
+    await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300); await page.evaluate(() => closePromptDialog(true)); await page.waitForTimeout(1200);
     await page.evaluate(async () => { const x = ProjectContext.localList().find(x => /샘플/.test(x.name)); if (x) await ProjectManager.switchTo(x.id); }); await page.waitForTimeout(2000);
   }
   // 시험용 스타일시트로 바꿔 끼울 자리 (원래 link 는 끔)

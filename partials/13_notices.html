@@ -16,6 +16,14 @@
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트명 *</label>
           <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" style="padding: 8px 10px;" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
         </div>
+        <div class="pm-wiz-sample" hidden>
+          <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4" for="pmWizPoint">샘플 시점</label>
+          <select id="pmWizPoint" class="u-w100">
+            <option value="kickoff">착수 시점 (2027-02-05) — 계획 위주, 실적 거의 없음</option>
+            <option value="midterm" selected>중간 시점 (2027-06-04) — 지연 · 결함 · 기준선 등 모든 경우</option>
+            <option value="completion">완료 시점 (2027-12-17) — 테스트 · 이관 · 검수까지</option>
+          </select>
+        </div>
         <div class="pm-wiz-blank pm-wiz-grid">
           <label>시작일 *<input type="date" id="pmWizStart"></label>
           <label>종료일 *<input type="date" id="pmWizEnd"></label>

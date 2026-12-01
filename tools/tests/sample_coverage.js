@@ -7,10 +7,12 @@
 "use strict";
 const path = require("path");
 const Sample = require(path.join(__dirname, "..", "build_sample.js"));
+const Timeline = require(path.join(__dirname, "..", "..", "static", "js", "core", "sample-timeline.js"));
 
 // 앱이 프로젝트를 열 때와 같은 순서로 계산 (load = run_unit.js 의 엔진 불러오기)
-function open(load) {
-  const S = JSON.parse(JSON.stringify(Sample.load()));
+//  point: 샘플 시점 (kickoff · midterm(기본) · completion) — 앱의 [🧪 샘플 프로젝트 추가] 와 같이 SampleTimeline 으로 자름
+function open(load, point) {
+  const S = Timeline.at(Sample.load(), point || "midterm");
   const ctx = load({ projectConfig: S.projectConfig, subsystemsMeta: S.subsystemsMeta, vocData: S.vocData, wbsData: S.wbsData });
   ctx.Migrate.data(S);
   ctx.Migrate.PROJECT_STEPS.find(s => s.id === "voc-stage").run();
@@ -68,6 +70,22 @@ const CASES = [
   ["milestones: whole project and one subsystem", ({ S }) => (S.projectConfig.milestones || []).some(m => m.scope === "ALL") && (S.projectConfig.milestones || []).some(m => m.scope && m.scope !== "ALL")]
 ];
 
+// 착수 · 완료 시점 — 같은 사업의 앞 · 뒤 모습
+const POINT_CASES = [
+  ["kickoff: reference date, little actual, no VOC · defect · weekly report yet, kick-off meeting", "kickoff", ({ S, rep }) => {
+    const L = S.wbsData.filter(t => t.isLeaf);
+    return rep === "2027-02-05" && L.filter(t => t.aEnd).length < 10 && L.every(t => !t.aStart || t.aStart <= rep) && !S.vocData.length && !S.defectData.length && !S.weeklyReportsData.length
+      && S.meetingsData.some(m => /착수/.test(m.title)) && S.reqMasterData.every(r => r.status !== "완료") && S.staffingData.every(r => Object.keys(r.actual).every(m => m <= "2027-02"));
+  }],
+  ["completion: nearly all Tasks done, stabilization Tasks still running, one open defect / VOC left, deliverables and staffing actual to December", "completion", ({ S, rep, M }) => {
+    const L = S.wbsData.filter(t => t.isLeaf), d = M.defectStats(S.vocData.concat(S.defectData), rep);
+    return rep === "2027-12-17" && L.filter(t => t.aEnd).length >= L.length - 5 && L.some(t => !t.aEnd && t.aStart) && L.every(t => !t.aEnd || t.aEnd <= rep)
+      && d.open >= 1 && d.rate >= 75 && S.deliverablesData.filter(x => x.aDate).length >= 14 && S.staffingData.some(r => r.actual["2027-12"] !== undefined)
+      && S.meetingsData.some(m => /완료보고/.test(m.title) && m.status === "완료") && S.reqMasterData.filter(r => r.status === "완료").length >= 15;
+  }],
+  ["no timeline marks (_act · _fut · _from) left after cutting", "completion", ({ S }) => !/"_(act|fut|from)"/.test(JSON.stringify(S))]
+];
+
 // eq(name, got, want) 로 결과를 알림
 function run(load, eq) {
   const built = Sample.build(Sample.load());
@@ -76,6 +94,11 @@ function run(load, eq) {
   CASES.forEach(([name, fn]) => {
     let ok = false;
     try { ok = !!fn(env); } catch (e) { ok = "error: " + e.message; }
+    eq("sample covers " + name, ok, true);
+  });
+  POINT_CASES.forEach(([name, point, fn]) => {
+    let ok = false;
+    try { ok = !!fn(open(load, point)); } catch (e) { ok = "error: " + e.message; }
     eq("sample covers " + name, ok, true);
   });
 }

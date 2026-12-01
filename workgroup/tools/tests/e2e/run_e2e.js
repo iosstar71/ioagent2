@@ -1086,7 +1086,7 @@ async function serverScenarios() {
     const da41s = await a.evaluate(async () => {
       const before = ProjectData.projects().length;
       SampleProject.add(); await new Promise(r => setTimeout(r, 300));
-      document.getElementById("confirmDialogOkBtn").click();
+      closePromptDialog(true);
       for (let i = 0; i < 60 && ProjectData.projects().length === before; i++) await new Promise(r => setTimeout(r, 250));
       const sp = ProjectData.projects().find(p => /샘플/.test(p.name)) || {};
       const load = async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData", "subsystemsMeta", "projectConfig"], projectId: sp.id }); return { wbs: (r.data.wbsData || []).length, subs: (r.data.subsystemsMeta || []).length, name: (r.data.projectConfig || {}).projectName }; };

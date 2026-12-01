@@ -208,6 +208,7 @@ var ProjectManager = {
     const nameEl = document.getElementById("pmWizName");
     const fileEl = document.getElementById("pmWizFile");
     document.querySelectorAll(".pm-wiz-blank").forEach(el => { el.hidden = this._wizMode !== "blank"; });
+    document.querySelectorAll(".pm-wiz-sample").forEach(el => { el.hidden = this._wizMode !== "sample"; });
     const st = document.getElementById("pmWizStart"), en = document.getElementById("pmWizEnd");
     if (st && !st.value) st.value = projectConfig.projectStartDate || "";
     if (en && !en.value) en.value = projectConfig.projectEndDate || "";
@@ -253,7 +254,8 @@ var ProjectManager = {
       let pid = "";
       if (isSample) {
         if (typeof WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT === "undefined") return showToast("⚠️ 샘플 데이터가 없습니다.");
-        const snap = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT));
+        const pt = document.getElementById("pmWizPoint");
+        const snap = SampleProject.data(pt ? pt.value : "midterm");
         const users = (snap.projectUsers || []).filter(u => String(u.empNo || "").toLowerCase() !== "admin2");
         delete snap.projectUsers;
         snap.projectConfig = Object.assign({}, snap.projectConfig, { projectName: name, customFileName: fileBase });

@@ -13,6 +13,18 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "🧪 샘플 프로젝트 추가 — 시점 고르기": "🧪 Add sample project — pick time points",
+    "착수 시점": "Kick-off point",
+    "중간 시점": "Mid-term point",
+    "완료 시점": "Completion point",
+    "착수보고 직후 — 계획 위주, 실적 거의 없음": "Right after kick-off — mostly plans, little actual",
+    "분석 · 설계 마무리 — 지연 · 결함 · 기준선 등 모든 경우 (기본)": "End of analysis / design — every case (delays, defects, baseline) (default)",
+    "오픈 · 안정화 — 테스트 · 이관 · 검수까지": "Go-live and stabilization — tests, handover, acceptance",
+    "같은 사업(2027 스마트공장)을 고른 시점의 모습으로 만듭니다 · 지금 프로젝트는 그대로": "Creates the same project (2027 smart factory) as it looks at each chosen point · current project unchanged",
+    "샘플 시점": "Sample point",
+    "착수 시점 (2027-02-05) — 계획 위주, 실적 거의 없음": "Kick-off (2027-02-05) — mostly plans",
+    "중간 시점 (2027-06-04) — 지연 · 결함 · 기준선 등 모든 경우": "Mid-term (2027-06-04) — every case",
+    "완료 시점 (2027-12-17) — 테스트 · 이관 · 검수까지": "Completion (2027-12-17) — tests, handover, acceptance",
     "사업 개요 · 추진 체계": "Overview · governance",
     "사업 범위": "Project scope",
     "기대효과 · 목표 KPI": "Expected benefits · target KPIs",
@@ -4538,6 +4550,8 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "ℹ️ [{name}] 은(는) 이미 있습니다. 머리말의 프로젝트 목록에서 고르세요.": "ℹ️ [{name}] already exists. Pick it from the project list in the header.",
+    "✅ 샘플 프로젝트 {n}개를 추가했습니다 (처음 암호: 1234). 머리말 프로젝트 목록에서 고르세요.": "✅ Added {n} sample project(s) (initial password: 1234). Pick one from the project list in the header.",
     "총 {n}장 · 장 {c}개 · 직접 작성할 절 {m}개 · 기준일 {d}": "{n} slides · {c} chapters · {m} manual sections · reference date {d}",
     "TBD {n}명": "TBD {n}",
     "실적 {v}": "Actual {v}",
