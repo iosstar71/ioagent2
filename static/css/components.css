@@ -1438,8 +1438,12 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 .stf-kind { font-size: var(--fs-xs); color: var(--text-sub); }
 .stf-act-row td { border-bottom-width: 2px; }
 .stf-table th.stf-ref, .stf-table td.stf-ref { background: var(--tint-info); }
+.stf-table th.stf-ref { color: var(--tint-info-text); }
 .stf-table td.stf-manual .stf-mm { font-weight: 700; color: var(--primary); }
-.stf-table td.stf-future { background: var(--bg-main); }
+/* 지난 달: 머리는 흐리게, 실적 줄은 실적 색을 옅게 깔아 계획 줄과 구분 */
+.stf-table th.stf-past { color: var(--text-sub); background: var(--bg-main); }
+.stf-act-row td.stf-past, .stf-sum-act td.stf-past { background: color-mix(in srgb, var(--chart-actual) 22%, var(--bg-card)); }
+.stf-act-row td.stf-past .stf-mm { font-weight: 600; }
 .stf-table td.stf-future .stf-mm { color: var(--text-muted); }
 .stf-table td.stf-short .stf-mm { color: var(--warning); font-weight: 700; }
 .stf-table td.stf-over .stf-mm { color: var(--danger); font-weight: 700; }
@@ -1451,6 +1455,8 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 .stf-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: var(--fs-xs); margin-top: 8px; }
 .stf-key::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--border-color); }
 .stf-key-manual::before { background: var(--primary); }
+.stf-key-past::before { background: color-mix(in srgb, var(--chart-actual) 22%, var(--bg-card)); }
+.stf-key-ref::before { background: var(--tint-info); }
 .stf-key-short::before { background: var(--warning); }
 .stf-key-over::before { background: var(--danger); }
-.stf-key-future::before { background: var(--bg-main); }
+.stf-key-future::before { background: var(--bg-card); }

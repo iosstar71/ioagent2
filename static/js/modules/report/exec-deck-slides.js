@@ -953,7 +953,6 @@ Object.assign(ExecDeck, {
         els.push(R(x, y, w, h, o.fill || "FFFFFF", { line: o.line || CLR.LINE }));
         els.push(T(x + 0.02, y, w - 0.04, h, [p(text, o.size || FS, { bold: !!o.bold, color: o.color || CLR.BODY, align: o.align || "ctr" })], { anchor: "ctr" }));
       };
-      const refFill = k => (k === ref ? CLR.ORG_BG : undefined);
       // 사람 칸: 1.00 초과 빨강 · 계획보다 적은 실적 주황 (합계 줄은 색 없이)
       const val = (v, k, f, planV, total) => {
         if (f === "actual" && k > ref) return { text: "" };
@@ -962,14 +961,15 @@ Object.assign(ExecDeck, {
         if (total) return { text: n.toFixed(2) };
         return { text: n.toFixed(2), color: n > 1 ? CLR.RED : (f === "actual" && n < Metrics.mm(planV) ? CLR.WARN : undefined) };
       };
-      // 한 사람 = 두 줄 (위 계획 · 아래 실적), 맨 왼쪽 서브시스템은 같은 서브시스템끼리 병합
-      const order = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
-      const rank = sname => { const i = order.indexOf(sname); return i < 0 ? order.length + (sname ? 0 : 1) : i; };
-      const people = stfRows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r.subsystem) - rank(b.r.subsystem) || String(a.r.subsystem || "").localeCompare(String(b.r.subsystem || "")) || a.i - b.i).map(x => x.r);
+      // 한 사람 = 두 줄 (위 계획 · 아래 실적), 맨 왼쪽 서브시스템은 같은 서브시스템끼리 병합 — 순서는 화면과 같음
+      const people = Staffing.ordered(stfRows);
+      // 지난 달: 머리 칸 회색 글자, 실적 줄은 옅은 파랑 바탕 (계획 줄과 구분) · 기준 월은 옅은 주황
+      const PAST_ACT = "EAF1FB";
+      const monFill = (k, f) => (k === ref ? CLR.ORG_BG : (k < ref && f === "actual" ? PAST_ACT : undefined));
       const drawHead = (els, y) => {
         let x = X0;
-        FIX.concat(mon.map(k => [k.slice(2).replace("-", "."), mw])).concat([[mon.length < allM.length ? "전체 합계" : "합계", TOTW]]).forEach(([h, w]) => {
-          cell(els, x, y, w, HH, h, { fill: CLR.BG_TH, line: CLR.LINE_D, bold: true, color: CLR.INK, size: FS + 0.5 }); x += w;
+        FIX.concat(mon.map(k => [k.slice(2).replace("-", "."), mw, k])).concat([[mon.length < allM.length ? "전체 합계" : "합계", TOTW]]).forEach(([h, w, k]) => {
+          cell(els, x, y, w, HH, h, { fill: k === ref ? CLR.ORG_SOFT : CLR.BG_TH, line: CLR.LINE_D, bold: true, color: k && k < ref ? CLR.MUTE : CLR.INK, size: FS + 0.5 }); x += w;
         });
         els.push(R(X0, y, W - 0.72, 0.02, CLR.DIV_L));
         return y + HH;
@@ -980,7 +980,7 @@ Object.assign(ExecDeck, {
           const yy = y + RH * j, src = f === "plan" ? plan : actual;
           let x = X0 + fixW;
           cell(els, x, yy, FIX[3][1], RH, f === "plan" ? "계획" : "실적", { fill: o.fill, bold: !!o.bold, color: CLR.SUB }); x += FIX[3][1];
-          mon.forEach(k => { const v = val(src[k], k, f, plan[k], !!o.bold); cell(els, x, yy, mw, RH, v.text, { fill: o.fill || refFill(k), color: v.color, bold: !!o.bold || k === ref }); x += mw; });
+          mon.forEach(k => { const v = val(src[k], k, f, plan[k], !!o.bold); cell(els, x, yy, mw, RH, v.text, { fill: o.fill && !(k < ref && f === "actual") ? o.fill : (monFill(k, f) || o.fill), color: v.color, bold: !!o.bold || k === ref }); x += mw; });
           const tot = Object.keys(src).reduce((a, k) => a + Metrics.mm(src[k]), 0);
           cell(els, x, yy, TOTW, RH, f2(tot), { fill: o.fill || CLR.BG_SUB, bold: true });
         });
@@ -993,7 +993,7 @@ Object.assign(ExecDeck, {
       const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
       pages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(title, pIdx, pages.length));
-        els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적${m0 || mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적 · 파란 바탕 = 지난 달 실적${m0 || mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
         let y = drawHead(els, 1.16);
         // 맨 위: 전체 합계
         cell(els, X0, y, fixW, RH * 2, `합계 (${sums.people}명)`, { fill: CLR.BG_TH, bold: true, color: CLR.INK });

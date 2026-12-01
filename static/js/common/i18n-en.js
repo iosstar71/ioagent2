@@ -13,6 +13,9 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "소속": "Affiliation",
+    "지난 달 실적": "Past months (actual)",
+    "기준 월": "Reference month",
     "투입 인력": "Staffing",
     "👥 투입 인력": "👥 Staffing",
     "사람별 투입 기간과 월별 계획 · 실적 공수(MM)를 관리합니다. 월 중간 투입은 근무일 비율로 계산하고, 직접 고친 값은 그대로 둡니다.": "Manage each person's assignment period and monthly planned / actual effort (MM). Mid-month starts are prorated by working days; values you edit by hand are kept.",
