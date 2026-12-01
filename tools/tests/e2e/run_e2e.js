@@ -302,6 +302,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.click('[data-act="ivToOlap"]');
     await page.waitForSelector("#pane-olap.active");
     assert(await page.inputValue("#olapSrcSel") === "ivtable", "source switched");
+    await page.evaluate(() => { LensPage.olapCube = null; });
     await page.click('#olapViews .an-item >> nth=0');
     await page.waitForFunction(() => LensPage.olapCube && LensPage.olapCube.colDim === "상태코드.분류");
     const hours = await page.evaluate(() => LensOlap.measureValue(LensPage.olapComp.measures[0], LensPage.olapCube.root.total));
