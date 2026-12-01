@@ -6,8 +6,17 @@
 //  - models   : 자료 모델 (표 · 관계 · 계층 · 계산 측정값 · 상태 구간 설정 · 저장한 보기)
 //  표 하나 = 메타정보 하나: 자료 id 는 "ds_<메타정보 id>" — 같은 메타정보로 다시 저장하면 바뀜
 //  공유 · 백업은 앱이 만든 JSON 파일 (LensBackup)
+//
+//  저장소 어댑터 (SimpleL · Workgroup 의 LocalBackend / ServerBackend 와 같은 방식, docs/SERVER_API.md 1)
+//   - 화면은 LensStore(창구)만 부르고, 창구가 지금 저장소(local | server)로 넘김
+//   - LensLocalBackend : 이 PC 의 IndexedDB (로컬판 — 지금 쓰는 것)
+//   - LensServerBackend: Lens 서버판의 /api/lens/* (틀만 — 로컬판에서는 쓰지 않음)
+//   - 새 저장소 = 같은 함수(METHODS)를 가진 객체 하나를 backends 에 더함
 // =============================================================================
-var LensStore = {
+var LensLocalBackend = {
+  name: "local",
+  label: "이 PC (IndexedDB)",
+  available() { return typeof indexedDB !== "undefined"; },
   DB: "iostar-lens",
   VERSION: 2,
   _db: null,
@@ -163,5 +172,81 @@ var LensBackup = {
     };
   }
 };
-window.LensStore = LensStore;
-window.LensBackup = LensBackup;
+// -----------------------------------------------------------------------------
+// 서버 저장소 (틀) — API 약속은 docs/SERVER_API.md. 서버 주소가 정해지기 전에는 어떤 요청도 보내지 않음
+// -----------------------------------------------------------------------------
+var LensServerBackend = {
+  name: "server",
+  label: "서버 (Lens 서버판)",
+  baseUrl: "",
+  fetchFn: null,  // 시험에서 바꿔 끼움 (기본은 브라우저 fetch)
+  available() {
+    return !!this.baseUrl && (typeof location === "undefined" || /^https?:$/.test(location.protocol));
+  },
+  configure(opts) { this.baseUrl = String((opts && opts.baseUrl) || "").replace(/\/+$/, ""); },
+  async request(method, path, body) {
+    if (!this.baseUrl) throw new Error("서버 저장소가 설정되지 않았습니다 (로컬판은 이 PC 에만 저장합니다).");
+    const f = this.fetchFn || fetch;
+    const res = await f(this.baseUrl + path, {
+      method, credentials: "same-origin",
+      headers: body !== undefined ? { "Content-Type": "application/json" } : {},
+      body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+    if (!res.ok) { const e = new Error("서버 저장소 오류 (" + res.status + ")"); e.status = res.status; throw e; }
+    return res.status === 204 ? null : res.json();
+  },
+  id(x) { return encodeURIComponent(x); },
+  open() { return this.request("GET", "/api/lens/ping"); },
+  listMetas() { return this.request("GET", "/api/lens/metas"); },
+  saveMeta(m) { return this.request("PUT", "/api/lens/metas/" + this.id(m.id), m); },
+  deleteMeta(id) { return this.request("DELETE", "/api/lens/metas/" + this.id(id)); },
+  listModels() { return this.request("GET", "/api/lens/models"); },
+  saveModel(m) { return this.request("PUT", "/api/lens/models/" + this.id(m.id), m); },
+  deleteModel(id) { return this.request("DELETE", "/api/lens/models/" + this.id(id)); },
+  listDatasets() { return this.request("GET", "/api/lens/datasets"); },
+  // 열 자료는 백업 JSON 과 같은 모양(base64)으로 — 서버는 그대로 보관만 함
+  saveDataset(info, exported) {
+    return this.request("PUT", "/api/lens/datasets/" + this.id(info.id), {
+      info, rowCount: exported.rowCount, rowNos: LensBackup.b64(exported.rowNos), meta: exported.meta,
+      columns: exported.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, dict: c.dict, data: LensBackup.b64(c.buffer) }))
+    });
+  },
+  async loadDataset(id) {
+    const d = await this.request("GET", "/api/lens/datasets/" + this.id(id));
+    return {
+      info: d.info,
+      table: { rowCount: d.rowCount, rowNos: LensBackup.unb64(d.rowNos), columns: d.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, dict: c.dict, buffer: LensBackup.unb64(c.data) })) }
+    };
+  },
+  deleteDataset(id) { return this.request("DELETE", "/api/lens/datasets/" + this.id(id)); },
+  usage() { return this.request("GET", "/api/lens/usage").catch(() => null); }
+};
+
+// -----------------------------------------------------------------------------
+// 창구 — 화면은 이것만 부름
+// -----------------------------------------------------------------------------
+var LensStore = {
+  METHODS: ["open", "listMetas", "saveMeta", "deleteMeta", "listDatasets", "saveDataset", "loadDataset", "deleteDataset", "listModels", "saveModel", "deleteModel", "usage"],
+  backends: { local: LensLocalBackend, server: LensServerBackend },
+  mode: "local",
+  current() { return this.backends[this.mode]; },
+  // 저장소 바꾸기 (서버판에서 서버 주소로 열었을 때 등). 쓸 수 없으면 바꾸지 않고 오류
+  use(mode, opts) {
+    const b = this.backends[mode];
+    if (!b) throw new Error("알 수 없는 저장소: " + mode);
+    if (opts && b.configure) b.configure(opts);
+    if (b.available && !b.available()) throw new Error(b.label + " 을(를) 지금 쓸 수 없습니다.");
+    this.mode = mode;
+    return this.info();
+  },
+  info() { const b = this.current(); return { mode: this.mode, label: b.label, list: Object.keys(this.backends).map(k => ({ mode: k, label: this.backends[k].label, available: !this.backends[k].available || this.backends[k].available() })) }; }
+};
+LensStore.METHODS.forEach(m => {
+  LensStore[m] = function () { const b = LensStore.current(); return b[m].apply(b, arguments); };
+});
+
+if (typeof window !== "undefined") {
+  window.LensStore = LensStore;
+  window.LensBackup = LensBackup;
+}
+if (typeof module !== "undefined") module.exports = { LensStore, LensLocalBackend, LensServerBackend, LensBackup };

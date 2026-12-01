@@ -382,6 +382,27 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.evaluate(() => { LensLimits.reset(); return LensPage.pushLimits(); });
   });
 
+  await step("backends: local storage in use, server stub shown; remote source works against a fake server", async () => {
+    await page.click('[data-tab="save"]');
+    await page.waitForFunction(() => /사용 중/.test(document.getElementById("backendTable").textContent));
+    const t = await page.locator("#backendTable").innerText();
+    assert(/이 PC \(IndexedDB\)\s+사용 중/.test(t) && /서버 \(Lens 서버판\)\s+서버판에서/.test(t) && /DB 조회/.test(t), "backend table " + t);
+    assert(await page.evaluate(() => LensStore.mode) === "local", "local mode");
+    // 가짜 서버: 등록된 조회 q1 → CSV (머리 X-Lens-Truncated)
+    await ctx.route("http://lens.test/**", route => route.fulfill({ status: 200, contentType: "text/csv; charset=utf-8", headers: { "X-Lens-Truncated": "1", "Access-Control-Expose-Headers": "X-Lens-Truncated" }, body: "설비,상태,값\r\nEQ-1,가동,1.5\r\nEQ-2,고장,2\r\n" }));
+    const r = await page.evaluate(async () => {
+      const source = { type: "remote", url: "http://lens.test/api/lens/sources/q1/run", queryId: "q1", params: { from: "2026-01-01" }, name: "q1" };
+      const pr = await LensEngine.call("probe", { source, opts: {} });
+      const meta = LensCols.newMeta("원격");
+      meta.columns = pr.suggest;
+      const ld = await LensEngine.call("load", { source, meta, datasetId: "remote_test", mode: "replace" });
+      await LensEngine.call("drop", { id: "remote_test" });
+      return { header: pr.header, rows: ld.rowCount, src: ld.source, limit: ld.report.rowLimit };
+    });
+    assert(r.header.join() === "설비,상태,값" && r.rows === 2 && r.src.type === "remote" && r.limit && r.limit.server, JSON.stringify(r));
+    await ctx.unroute("http://lens.test/**");
+  });
+
   await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {
     await page.click('[data-tab="source"]');
     const csv = "설비,상태,타임키\r\nEQ-1,가동,20261201112023412\r\nEQ-1,정지,20261201113000001\r\n";

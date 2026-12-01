@@ -35,6 +35,46 @@ function LensWorkerMain() {
   // 행 읽기를 도중에 멈출 때 씀
   const STOP = { stop: true };
 
+  // ---------------------------------------------------------------------------
+  // 원천 어댑터 — 어디서 행을 가져오는가 (docs/SERVER_API.md 2)
+  //  open(인자) → { type, kind: "csv"|"xlsx"|"ole", blob, name, size }
+  //  · file   : 사용자가 고른 파일 (로컬판 — 지금 쓰는 것)
+  //  · remote : 서버에 등록된 조회를 실행해 CSV 로 받음 (서버판에서만 — 로컬판 화면에는 나오지 않음)
+  //             브라우저는 SQL 도 DB 계정도 보내지 않음: 조회 id 와 조건(params)만
+  //  새 원천 = 여기에 항목 하나. 행을 읽은 뒤(메타정보 · 검증 · 열 저장)는 원천과 상관없이 같음
+  // ---------------------------------------------------------------------------
+  const SOURCES = {
+    file: {
+      async open(f) {
+        const sig = await Zip.signature(f);
+        return { type: "file", kind: fileKind(f, sig), blob: f, name: f.name, size: f.size };
+      }
+    },
+    remote: {
+      async open(src) {
+        // Blob 으로 띄운 Worker 는 상대 주소를 풀 수 없으므로 화면이 절대 주소(src.url)를 넘김
+        if (!src.url || !/^https?:/.test(src.url)) throw new Error("서버 원천은 서버판(http/https)에서만 쓸 수 있습니다.");
+        const res = await fetch(src.url, {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ queryId: src.queryId, params: src.params || {}, maxRows: Limits.get("readRows") })
+        });
+        if (!res.ok) throw new Error("원천 조회가 실패했습니다 (" + res.status + ").");
+        const blob = await res.blob();
+        return { type: "remote", kind: "csv", blob, name: src.name || src.queryId, size: blob.size, truncated: res.headers.get("X-Lens-Truncated") === "1" };
+      }
+    }
+  };
+  function sourceTypeOf(arg) {
+    if (typeof Blob !== "undefined" && arg instanceof Blob) return "file";
+    return arg && arg.type;
+  }
+  async function openSource(arg) {
+    const s = SOURCES[sourceTypeOf(arg)];
+    if (!s) throw new Error("알 수 없는 원천입니다.");
+    return s.open(arg);
+  }
+
   async function eachRow(file, kind, opts, onRow, onProgress) {
     if (kind === "ole") throw Zip.Unreadable("ole/encrypted or xls");
     if (kind === "xlsx") {
@@ -50,10 +90,9 @@ function LensWorkerMain() {
 
   // 미리 보기: 앞쪽 행 + (xlsx) 시트 목록 + 열 제안
   async function probe(args) {
-    const { file } = args;
+    const src = await openSource(args.source || args.file);
+    const file = src.blob, kind = src.kind;
     const opts = args.opts || {};
-    const sig = await Zip.signature(file);
-    const kind = fileKind(file, sig);
     const head = [];
     const maxRows = opts.maxRows || 300;
     let info;
@@ -123,11 +162,11 @@ function LensWorkerMain() {
   }
 
   async function load(args, progress) {
-    const { file, meta, datasetId } = args;
+    const { meta, datasetId } = args;
     const mode = args.mode || meta.reload || "replace";
     const T = { start: now() };
-    const sig = await Zip.signature(file);
-    const kind = fileKind(file, sig);
+    const src = await openSource(args.source || args.file);
+    const file = src.blob, kind = src.kind;
     const opts = { sheet: meta.source && meta.source.sheet, encoding: meta.source && meta.source.encoding, delimiter: meta.source && meta.source.delimiter };
     let builder = null, header = null, headerInfo = null, date1904 = false;
     let rowsSeen = 0, lastPost = 0, dataRows = 0, stoppedAt = 0;
@@ -170,6 +209,7 @@ function LensWorkerMain() {
     T.parsed = now();
     const built = builder.finish();
     if (stoppedAt) built.report.rowLimit = { limit: maxRows, stoppedAt };
+    else if (src.truncated) built.report.rowLimit = { limit: maxRows, stoppedAt: rowsSeen + 1, server: true };
     T.built = now();
     let table = built.table;
     const prev = datasets.get(datasetId);
@@ -185,7 +225,7 @@ function LensWorkerMain() {
       rowCount: table.rowCount, appended,
       columns: table.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, distinct: c.dict ? c.dict.length : null })),
       timing: { total: T.end - T.start, open: T.opened - T.start, parse: T.parsed - T.opened, build: T.built - T.parsed, merge: T.end - T.built },
-      fileSize: file.size, rowsSeen, bytes
+      fileSize: file.size, rowsSeen, bytes, source: { type: src.type, name: src.name }
     };
   }
 
@@ -370,6 +410,7 @@ function LensWorkerMain() {
       const blob = await fn(a.kind, a.rows, { withErrors: a.withErrors, seed: a.seed }, async (n, total) => progress({ phase: "sample", done: n, total }));
       return { blob, ms: now() - t0 };
     },
+    sources: () => Object.keys(SOURCES),
     env: () => ({ nativeInflate: Zip.hasNativeInflate(), xlsxSample: Samples.canMakeXlsx(), memory: !!(self.performance && performance.memory) })
   };
 

@@ -13,6 +13,7 @@ const IV = require(path.join(root, "intervals.js"))();
 const Olap = require(path.join(root, "olap.js"))();
 const Model = require(path.join(root, "model.js"))();
 const Limits = require(path.join(root, "limits.js"))();
+const StoreMod = require(path.join(root, "..", "app", "store.js"));
 const { makeXlsx } = require(path.join(__dirname, "..", "..", "xlsx_writer.js"));
 
 let pass = 0, fail = 0;
@@ -260,6 +261,41 @@ const tests = [
     const l = IV.lanes(r.intervals, { maxItems: 2 });
     eq([l.items.length, l.totalItems], [2, 3]);
     eq(IV.itemTotals(r.intervals, new Set([0, 2])).map(x => x[0]), [0, 2]);
+  }),
+  t("store: facade routes to local by default; server needs configuration", () => {
+    const { LensStore } = StoreMod;
+    eq(LensStore.mode, "local");
+    ok(StoreMod.LensStore.METHODS.every(m => typeof LensStore[m] === "function" && typeof StoreMod.LensLocalBackend[m] === "function" && typeof StoreMod.LensServerBackend[m] === "function"), "same methods in every backend");
+    let err = null;
+    try { LensStore.use("server"); } catch (e) { err = e.message; }
+    ok(/쓸 수 없습니다/.test(err), err);
+    eq(LensStore.mode, "local");
+  }),
+  t("store: server backend speaks the /api/lens contract (fake server round trip)", async () => {
+    const { LensStore, LensServerBackend } = StoreMod;
+    const db = new Map(), calls = [];
+    LensServerBackend.fetchFn = async (url, o) => {
+      calls.push(o.method + " " + url.replace("http://srv/lens", ""));
+      const key = url.replace("http://srv/lens", "");
+      if (o.method === "PUT") { db.set(key, JSON.parse(o.body)); return { ok: true, status: 204 }; }
+      if (o.method === "GET") return { ok: db.has(key), status: db.has(key) ? 200 : 404, json: async () => db.get(key) };
+      return { ok: true, status: 204 };
+    };
+    LensStore.use("server", { baseUrl: "http://srv/lens/" });
+    const ex = { rowCount: 2, rowNos: Int32Array.from([2, 3]).buffer, meta: { id: "m1" },
+      columns: [{ name: "a", role: "dim", type: "text", kind: "dict", dict: ["x", "y"], buffer: Int32Array.from([1, 0]).buffer },
+                { name: "v", role: "measure", type: "number", kind: "num", buffer: Float64Array.from([1.5, NaN]).buffer }] };
+    await LensStore.saveDataset({ id: "ds_m1", name: "t" }, ex);
+    const back = await LensStore.loadDataset("ds_m1");
+    eq(Array.from(new Int32Array(back.table.columns[0].buffer)), [1, 0]);
+    const v = new Float64Array(back.table.columns[1].buffer);
+    ok(v[0] === 1.5 && isNaN(v[1]), "numbers incl. NaN survive");
+    eq(Array.from(new Int32Array(back.table.rowNos)), [2, 3]);
+    await LensStore.saveMeta({ id: "m 1", name: "x" });
+    eq(calls, ["PUT /api/lens/datasets/ds_m1", "GET /api/lens/datasets/ds_m1", "PUT /api/lens/metas/m%201"]);
+    LensStore.mode = "local"; // node 에는 IndexedDB 가 없어 use("local") 은 거절됨 — 그대로 되돌림
+    LensServerBackend.configure({ baseUrl: "" });
+    LensServerBackend.fetchFn = null;
   }),
   t("limits: defaults, clamping, reset", () => {
     eq(Limits.get("laneItems"), 60);

@@ -23,5 +23,6 @@
 - 표 조합 = `js/core/model.js` (관계 · 가상 열 · 한도), OLAP 계산 = `js/core/olap.js` (계산식 · 큐브) — 화면은 `page-model.js` · `page-olap.js`
 - **한도는 한 곳** `js/core/limits.js` (8번 탭에서 보고 바꿈) — 화면 · 엔진에 숫자 한도를 새로 쓰지 말고 여기에 더하고, 걸리면 `LensPage.limitHit(key, 내용)`
 - 상태 구간: 하루 시작 시각(`intervals.dayStart`) · 거르기(항목에 딸린 열 값) — 사용자 요청 2026-12
+- **서버판 자리 (구조만, 2026-12)**: 저장은 늘 `LensStore`(창구)로 — IndexedDB 를 직접 부르지 않음. 새 원천은 엔진 `SOURCES` 에 항목 하나. API 약속 `docs/SERVER_API.md`
 - 저장된 표 id = `ds_<메타정보 id>` (같은 메타정보로 다시 저장하면 바뀜, 자료 모델은 메타정보 id 로 표를 찾음)
 - 시험: 작은 수정 → 단위 시험, 화면 동작 → `node tools/tests/e2e/run_e2e.js` (약 30초, 실패 0 이 기준), 속도 → `--perf`

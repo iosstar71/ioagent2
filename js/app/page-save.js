@@ -34,8 +34,22 @@ Object.assign(LensPage, {
     } catch (e) { this.fail(e, "저장"); }
   },
 
+  // 저장소 · 원천 현황 (서버판 자리 표시)
+  async renderBackends() {
+    const info = LensStore.info();
+    let sources = ["file"];
+    try { sources = await LensEngine.call("sources"); } catch (e) { console.warn("sources", e); }
+    const srcLabel = { file: "파일 (CSV · 엑셀) — 사용자가 고른 파일을 이 PC 에서 읽음", remote: "DB 조회 — 서버에 등록된 조회를 실행해 받음 (조회 id · 조건만 보냄, SQL · 계정은 서버에만)" };
+    const row = (kind, label, state, cls) => "<tr><td>" + kind + "</td><td>" + LensUi.esc(label) + '</td><td><span class="badge ' + cls + '">' + state + "</span></td></tr>";
+    document.getElementById("backendTable").innerHTML = "<thead><tr><th>구분</th><th>종류</th><th>상태</th></tr></thead><tbody>" +
+      info.list.map(b => row("저장소", b.label, b.mode === info.mode ? "사용 중" : b.available ? "쓸 수 있음" : "서버판에서", b.mode === info.mode ? "ok" : "")).join("") +
+      sources.map(k => row("원천", srcLabel[k] || k, k === "file" ? "사용 중" : "서버판에서", k === "file" ? "ok" : "")).join("") +
+      row("계산", "이 PC 의 엔진(Web Worker) — 서버판에서 자료가 DB 에 있으면 집계를 서버로 보낼 자리 있음", LensEngine.remote ? "서버" : "이 PC", "ok") + "</tbody>";
+  },
+
   async listDatasets() {
     const box = document.getElementById("dsList");
+    this.renderBackends();
     try {
       const list = await LensStore.listDatasets();
       const est = await LensStore.usage();

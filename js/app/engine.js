@@ -36,7 +36,12 @@ var LensEngine = {
     };
   },
 
+  // 계산 위치 선택 자리 (docs/SERVER_API.md 3): 서버판에서 자료가 DB 에 있으면 집계를 서버(DB)에서 하도록
+  //  remote = { handles(cmd, args) → true/false, call(cmd, args, onProgress) → Promise } 를 끼움. 로컬판은 비어 있음
+  remote: null,
+
   call(cmd, args, onProgress, transfer) {
+    if (this.remote && this.remote.handles(cmd, args)) return this.remote.call(cmd, args, onProgress);
     this.start();
     const id = ++this.seq;
     return new Promise((resolve, reject) => {
