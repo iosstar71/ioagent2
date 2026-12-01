@@ -4,7 +4,7 @@
 //  대상: 지금 자료(파일 또는 자료 모델 조합) / 구간 표(6번 탭에서 만든 상태 구간)
 //  소계 · 총계는 core/olap.js 큐브가 가장 아래 묶음에서 위로 합쳐 만듦
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensAggregate, LensOlap */
+/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensAggregate, LensOlap, LensLimits */
 Object.assign(LensPage, {
   olap: null,
   olapCube: null,
@@ -176,11 +176,13 @@ Object.assign(LensPage, {
     let res;
     try { res = await LensEngine.call("olap", { id: this.olapEngineId(), query: { dims, measures: LensOlap.engineMeasures(comp.cols), filters } }); } catch (e) { this.fail(e, "OLAP"); return; }
     if (res.tooMany) {
-      LensDialog.alert("묶음이 " + LensUi.fmtInt(res.groupCount) + "개로 너무 많아 표를 만들지 않았습니다 (한도 100,000).\n\n값 종류가 많은 차원(키 · 주문번호 등)을 빼거나, 거르기를 더하거나, 날짜 단위를 크게(일 → 월) 바꿔 주세요.", "OLAP 크기 경고");
+      this.limitHit("olapGroups", "묶음 " + LensUi.fmtInt(res.groupCount) + "개 — 표를 만들지 않음");
+      LensDialog.alert("묶음이 " + LensUi.fmtInt(res.groupCount) + "개로 너무 많아 표를 만들지 않았습니다 (한도 " + LensUi.fmtInt(LensLimits.get("olapGroups")) + " — 8번 탭에서 바꿈).\n\n값 종류가 많은 차원(키 · 주문번호 등)을 빼거나, 거르기를 더하거나, 날짜 단위를 크게(일 → 월) 바꿔 주세요.", "OLAP 크기 경고");
       return;
     }
     const t1 = performance.now();
-    this.olapCube = LensOlap.buildCube(res, rows.length, !!o.col, comp.cols, { sort: o.sort, colLimit: 30 });
+    this.olapCube = LensOlap.buildCube(res, rows.length, !!o.col, comp.cols, { sort: o.sort, colLimit: LensLimits.get("olapCols") });
+    if (o.col && this.olapCube.colLabels[this.olapCube.colLabels.length - 1] === "기타") this.limitHit("olapCols", "열 '" + o.col.col + "' 값이 많아 큰 순 " + LensLimits.get("olapCols") + "개 + 기타");
     this.olapComp = comp;
     this.openToLevel(1);
     this.renderOlapTable();
@@ -224,13 +226,15 @@ Object.assign(LensPage, {
       return s;
     };
     const vis = this.olapRowsVisible();
-    vis.slice(0, 3000).forEach(n => {
+    const maxRows = LensLimits.get("olapScreenRows");
+    if (vis.length > maxRows) this.limitHit("olapScreenRows", "OLAP 화면 " + LensUi.fmtInt(vis.length) + "줄 중 " + LensUi.fmtInt(maxRows) + "줄만 표시");
+    vis.slice(0, maxRows).forEach(n => {
       const leaf = !n.list.length;
       const tg = leaf ? '<span class="tg leaf">·</span>' : '<button type="button" class="tg" data-act="olapToggle" data-key="' + esc(n.key) + '">' + (this.olapOpen.has(n.key) ? "▾" : "▸") + "</button>";
       h += '<tr class="lv' + n.depth + '"><td class="lbl ind' + Math.min(6, n.depth) + '">' + tg + esc(n.label) + "</td>" + cells(n) + "</tr>";
     });
     h += '<tr class="total"><td class="lbl">전체</td>' + cells(cube.root) + "</tr></tbody></table>";
-    if (vis.length > 3000) h += '<div class="muted small mt-6">화면에는 3,000줄까지 — 전체는 CSV 로</div>';
+    if (vis.length > maxRows) h += '<div class="muted small mt-6">화면에는 ' + LensUi.fmtInt(maxRows) + "줄까지 — 전체는 CSV 로 (한도: 8번 탭)</div>";
     box.innerHTML = h;
   },
 

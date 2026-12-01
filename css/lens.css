@@ -245,3 +245,6 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .check-ok { color: var(--tint-ok-text); font-weight: 700; }
 .check-warn { color: var(--tint-warn-text); font-weight: 700; }
 .check-bad { color: var(--danger); font-weight: 700; }
+.w100 { width: 110px; }
+.tbl td.wrap { white-space: normal; max-width: 520px; }
+.tbl td.nowrap { white-space: nowrap; }

@@ -9,7 +9,8 @@ Object.assign(LensPage, {
   ivDrawn: false,
   _patterns: {},
 
-  ivItems: [],            // 고른 항목 이름 (비면 자동: 긴 순 40)
+  ivItems: [],            // 고른 항목 이름 (비면 자동: 긴 순 — 한도 laneItems)
+  ivAttr: null,           // 거르기 { col, values } — 항목에 딸린 열(공장 · 라인 · 설비유형 …)
   ivBusyDay: "",          // 동시 발생이 가장 많았던 날
   ivLastDay: "",          // 자료 마지막 날
 
@@ -34,6 +35,8 @@ Object.assign(LensPage, {
     });
     on("ivSavePreset", () => this.savePreset());
     on("ivPickItems", () => this.pickItems());
+    on("ivPickAttr", () => this.pickAttr());
+    on("ivDayStart", () => { this.computeDays(); this.drawIntervals(); });
     on("ivHeat", () => this.drawIntervals());
     on("ivToOlap", btn => LensUi.busy(btn, () => this.intervalsToOlap()));
     on("ivShape", el => this.applyShape(el.getAttribute("data-shape")));
@@ -122,6 +125,11 @@ Object.assign(LensPage, {
     document.getElementById("ivIncEst").checked = p.incEst !== false;
     document.getElementById("ivOrder").value = p.order || "duration";
     this.ivItems = (p.items || []).slice();
+    if (p.dayStart) document.getElementById("ivDayStart").value = p.dayStart;
+    this.ivAttr = p.attr && p.attr.col ? JSON.parse(JSON.stringify(p.attr)) : (p.id ? this.ivAttr : null);
+    if (p.dayStart) this.computeDays();
+    const day2 = p.day === "busiest" ? this.ivBusyDay : p.day === "last" ? this.ivLastDay : p.day || this.ivBusyDay;
+    document.getElementById("ivDay").value = day2;
     this.syncItemsBtn();
     LensUi.$$("#ivPresets .an-item").forEach(b => b.classList.toggle("active", b.textContent.replace("✕", "") === p.name));
     return this.drawIntervals();
@@ -140,7 +148,9 @@ Object.assign(LensPage, {
       state: st >= 0 ? this.ivRes.states[st] : "",
       incEst: document.getElementById("ivIncEst").checked,
       order: document.getElementById("ivOrder").value,
-      items: this.ivItems.slice()
+      items: this.ivItems.slice(),
+      dayStart: document.getElementById("ivDayStart").value || "00:00",
+      attr: this.ivAttr ? JSON.parse(JSON.stringify(this.ivAttr)) : null
     };
     const list = this.userPresets().filter(x => x.name !== p.name).concat([p]);
     await this.storePresets(list);
@@ -189,21 +199,30 @@ Object.assign(LensPage, {
 
   // ---------------- 항목 고르기 ----------------
   syncItemsBtn() {
-    const n = this.ivItems.length, label = (this.loaded && this.loaded.meta.intervals && this.loaded.meta.intervals.item) || "항목";
-    document.getElementById("ivItemsBtn").textContent = n ? label + ": " + n + "개 고름" : label + ": 자동 (긴 순 40)";
+    const n = this.ivItems.length, label = ((this.loaded && this.loaded.meta.intervals && this.loaded.meta.intervals.item) || "항목").replace(/^[^.]+\./, "");
+    document.getElementById("ivItemsBtn").textContent = n ? label + ": " + n + "개 고름" : label + ": 자동 (긴 순 " + LensLimits.get("laneItems") + ")";
+    const a = this.ivAttr;
+    document.getElementById("ivAttrBtn").textContent = a && a.values.length ? "거르기: " + a.col.replace(/^[^.]+\./, "") + " = " + a.values[0] + (a.values.length > 1 ? " 외 " + (a.values.length - 1) : "") : "거르기: 없음";
   },
 
   async pickItems() {
     if (!this.ivRes) return;
-    const list = await LensEngine.call("ivQuery", { id: this.DS, what: "items", opts: {} });
+    const all = await LensEngine.call("ivQuery", { id: this.DS, what: "items", opts: { attr: this.ivAttr } });
+    const shown = LensLimits.get("pickList");
+    // 목록이 한도보다 길면: 고른 것 + 긴 순으로 한도까지 (나머지는 찾기로)
+    const chosenFirst = all.filter(x => this.ivItems.indexOf(x.name) >= 0);
+    const list = chosenFirst.concat(all.filter(x => this.ivItems.indexOf(x.name) < 0)).slice(0, shown);
+    if (all.length > shown) this.limitHit("pickList", "항목 " + LensUi.fmtInt(all.length) + "개 중 " + LensUi.fmtInt(shown) + "개만 목록에 표시");
     const chosen = new Set(this.ivItems);
     const label = this.loaded.meta.intervals.item || "항목";
-    const html = '<input type="text" class="dlg-search" placeholder="' + LensUi.esc(label) + ' 이름으로 찾기">' +
+    const html = (this.ivAttr ? '<div class="muted small">거르기 적용: ' + LensUi.esc(this.ivAttr.col) + " = " + LensUi.esc(this.ivAttr.values.join(", ")) + " (" + LensUi.fmtInt(all.length) + "개)</div>" : "") +
+      (all.length > shown ? '<div class="small check-warn">' + LensUi.fmtInt(all.length) + "개 중 긴 순 " + LensUi.fmtInt(shown) + "개만 목록에 있습니다 — 거르기로 좁히세요 (한도: 8번 탭)</div>" : "") +
+      '<input type="text" class="dlg-search" placeholder="' + LensUi.esc(label) + ' 이름으로 찾기">' +
       '<div class="toolbar"><button type="button" class="btn" data-pick="all">보이는 것 모두 고름</button><button type="button" class="btn" data-pick="none">모두 해제</button><span class="muted small" data-count></span></div>' +
       '<div class="pick-list">' + list.map(x => '<label data-name="' + LensUi.esc(x.name.toLowerCase()) + '"><input type="checkbox" value="' + LensUi.esc(x.name) + '"' + (chosen.has(x.name) ? " checked" : "") + "> " + LensUi.esc(x.name) +
         '<span class="muted small">' + LensUi.fmtInt(x.count) + "건 · " + LensUi.fmtInt(x.ms / 3600000) + "시간</span></label>").join("") + "</div>";
     const p = LensDialog.form(label + " 고르기", html, wrap => LensUi.$$(".pick-list input:checked", wrap).map(c => c.value), "적용",
-      [{ label: "자동으로 (긴 순 40)", value: "auto", kind: "nav" }]);
+      [{ label: "자동으로 (긴 순 " + LensLimits.get("laneItems") + ")", value: "auto", kind: "nav" }]);
     // 창 안의 찾기 · 모두 고름 (창은 이 함수가 만든 것이라 여기서 바로 연결)
     const wrap = document.querySelector(".dlg-overlay:last-child");
     const count = () => { wrap.querySelector("[data-count]").textContent = LensUi.$$(".pick-list input:checked", wrap).length + "개 고름"; };
@@ -221,8 +240,9 @@ Object.assign(LensPage, {
     count();
     const res = await p;
     if (res === null) return;
-    this.ivItems = res === "auto" ? [] : res.slice(0, 200);
-    if (res !== "auto" && res.length > 200) LensNotice.show("한 번에 200개까지 그립니다.", "warning");
+    const pmax = LensLimits.get("pickMax");
+    this.ivItems = res === "auto" ? [] : res.slice(0, pmax);
+    if (res !== "auto" && res.length > pmax) { LensNotice.show("한 번에 " + pmax + "개까지 고를 수 있습니다 (한도: 8번 탭).", "warning"); this.limitHit("pickMax", res.length + "개를 골라 " + pmax + "개만 씀"); }
     this.syncItemsBtn();
     this.drawIntervals();
   },
@@ -280,8 +300,11 @@ Object.assign(LensPage, {
     // 처음 보는 날: 동시 발생이 가장 많았던 날 (자료 끝 날은 이벤트가 적을 수 있음)
     let pick = r.dataEnd;
     try { const all = await LensEngine.call("ivQuery", { id: this.DS, what: "concurrency", opts: { bins: 2000 } }); if (all.peakAt != null) pick = all.peakAt; } catch (e) { console.warn("peak day", e); }
-    this.ivBusyDay = isFinite(pick) ? new Date(pick).toISOString().slice(0, 10) : "";
-    this.ivLastDay = isFinite(r.dataEnd) ? new Date(r.dataEnd - 1).toISOString().slice(0, 10) : this.ivBusyDay;
+    this.ivPeakAt = pick;
+    this.ivAttr = null;
+    this.ivItems = [];
+    document.getElementById("ivDayStart").value = (this.loaded.meta.intervals && this.loaded.meta.intervals.dayStart) || "00:00";
+    this.computeDays();
     this.renderGuide();
     this.renderIssues();
     this.renderPresets();
@@ -303,11 +326,71 @@ Object.assign(LensPage, {
     LensUi.download(new Blob([this.csvOf(["행", "종류", "항목", "상태", "시각"], this.ivRes.issues.map(x => [x.row > 0 ? x.row : "", x.label, x.item, x.state, LensUi.fmtTime(x.time, true)]))], { type: "text/csv" }), "Lens_확인필요_" + this.loaded.fileName.replace(/\.[^.]+$/, "") + ".csv");
   },
 
+  // 하루 시작 시각 (예: 05:00 → 그날 05:00 ~ 다음날 05:00 이 하루)
+  dayStartMs() {
+    const v = (document.getElementById("ivDayStart").value || "00:00").split(":");
+    return (((+v[0] || 0) * 60) + (+v[1] || 0)) * 60000;
+  },
+  dayOf(ms) { const DAY = 86400000; return isFinite(ms) ? new Date(Math.floor((ms - this.dayStartMs()) / DAY) * DAY).toISOString().slice(0, 10) : ""; },
+  computeDays() {
+    if (!this.ivRes) return;
+    const prevBusy = this.ivBusyDay, prevLast = this.ivLastDay, cur = document.getElementById("ivDay").value;
+    this.ivBusyDay = this.dayOf(this.ivPeakAt);
+    this.ivLastDay = this.dayOf(this.ivRes.dataEnd - 1) || this.ivBusyDay;
+    if (cur === prevBusy) document.getElementById("ivDay").value = this.ivBusyDay;
+    else if (cur === prevLast) document.getElementById("ivDay").value = this.ivLastDay;
+  },
+
   ivWindow() {
     const day = document.getElementById("ivDay").value, range = +document.getElementById("ivRange").value;
     if (!range || !day) return { from: null, to: null };
-    const end = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + 86400000;
-    return { from: end - range * 86400000, to: end };
+    const from = Date.UTC(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8, 10)) + this.dayStartMs();
+    return { from, to: from + range * 86400000 };
+  },
+
+  // 거르기: 항목에 딸린 열(자료 모델이면 기준 표 열 — 공장 · 라인 · 설비유형 등)의 값으로 항목을 좁힘
+  async pickAttr() {
+    if (!this.ivRes) return;
+    const cfg = this.loaded.meta.intervals || {};
+    const skip = new Set([cfg.item, cfg.state, cfg.kind, cfg.time]);
+    const cols = this.loaded.columns.filter(c => c.kind === "dict" && !skip.has(c.name));
+    if (!cols.length) { LensNotice.show("거를 수 있는 문자 열이 없습니다.", "warning"); return; }
+    // 기준 표(가상) 열을 먼저 — 공장 · 라인처럼 값 종류가 적은 것부터
+    cols.sort((a, b) => (b.virtual ? 1 : 0) - (a.virtual ? 1 : 0) || (a.distinct || 0) - (b.distinct || 0));
+    const cur = this.ivAttr || { col: cols[0].name, values: [] };
+    const html = '<div class="olap-line"><span class="small">열</span><select class="attr-col">' + cols.map(c => '<option value="' + LensUi.esc(c.name) + '"' + (c.name === cur.col ? " selected" : "") + ">" + LensUi.esc(c.name) + " (" + LensUi.fmtInt(c.distinct || 0) + ")</option>").join("") + "</select></div>" +
+      '<input type="text" class="dlg-search mt-6" placeholder="값 찾기">' +
+      '<div class="toolbar"><button type="button" class="btn" data-pick="all">보이는 것 모두 고름</button><button type="button" class="btn" data-pick="none">모두 해제</button><span class="muted small" data-count></span></div>' +
+      '<div class="pick-list"></div>';
+    const p = LensDialog.form("거르기 — 이 값을 가진 " + (cfg.item || "항목") + "만", html, wrap => ({ col: wrap.querySelector(".attr-col").value, values: LensUi.$$(".pick-list input:checked", wrap).map(c => c.value) }), "적용",
+      [{ label: "거르기 없음", value: "none", kind: "nav" }]);
+    const wrap = document.querySelector(".dlg-overlay:last-child");
+    const count = () => { wrap.querySelector("[data-count]").textContent = LensUi.$$(".pick-list input:checked", wrap).length + "개 고름"; };
+    const fill = async col => {
+      const vals = await LensEngine.call("dictOf", { id: this.DS, col, limit: LensLimits.get("pickList") });
+      const sel = new Set(col === cur.col ? cur.values : []);
+      wrap.querySelector(".pick-list").innerHTML = vals.map(v => '<label data-name="' + LensUi.esc(String(v).toLowerCase()) + '"><input type="checkbox" value="' + LensUi.esc(v) + '"' + (sel.has(v) ? " checked" : "") + "> " + LensUi.esc(v) + "</label>").join("");
+      count();
+    };
+    wrap.querySelector(".attr-col").addEventListener("change", e => fill(e.target.value));
+    wrap.querySelector(".dlg-search").addEventListener("input", e => {
+      const q = e.target.value.trim().toLowerCase();
+      LensUi.$$(".pick-list label", wrap).forEach(l => l.classList.toggle("hidden", q && l.getAttribute("data-name").indexOf(q) < 0));
+    });
+    wrap.addEventListener("click", e => {
+      const b = e.target.closest("[data-pick]");
+      if (!b) return;
+      LensUi.$$(".pick-list label:not(.hidden) input", wrap).forEach(c => { c.checked = b.getAttribute("data-pick") === "all"; });
+      count();
+    });
+    wrap.addEventListener("change", e => { if (e.target.type === "checkbox") count(); });
+    await fill(cur.col);
+    const res = await p;
+    if (res === null) return;
+    this.ivAttr = res === "none" || !res.values.length ? null : res;
+    this.ivItems = [];
+    this.syncItemsBtn();
+    await this.drawIntervals();
   },
 
   // 추정 구간 빗금 무늬
@@ -338,12 +421,13 @@ Object.assign(LensPage, {
     const order = document.getElementById("ivOrder").value;
     let lanes, conc, occI, occW;
     try {
-      lanes = await LensEngine.call("ivQuery", { id: this.DS, what: "lanes", opts: { from: w.from, to: w.to, includeEstimated: true, maxItems: 40, maxBars: 30000, itemNames, order } });
+      const attr = this.ivAttr, dayStart = this.dayStartMs();
+      lanes = await LensEngine.call("ivQuery", { id: this.DS, what: "lanes", opts: { from: w.from, to: w.to, includeEstimated: true, maxItems: LensLimits.get("laneItems"), maxBars: LensLimits.get("laneBars"), itemNames, order, attr } });
       // 동시 발생 · 요일 히트맵은 고른 항목 기준, 항목 히트맵은 스윔레인과 같은 줄 순서
       [conc, occI, occW] = await Promise.all([
-        LensEngine.call("ivQuery", { id: this.DS, what: "concurrency", opts: { from: w.from, to: w.to, includeEstimated, state, bins, itemNames } }),
-        LensEngine.call("ivQuery", { id: this.DS, what: "occupancy", opts: { rows: "item", from: w.from, to: w.to, includeEstimated, state: heatState, maxItems: 40, itemNames: lanes.items.length ? lanes.items : itemNames, keepOrder: lanes.items.length > 0 } }),
-        LensEngine.call("ivQuery", { id: this.DS, what: "occupancy", opts: { rows: "weekday", includeEstimated, state: heatState, itemNames } })
+        LensEngine.call("ivQuery", { id: this.DS, what: "concurrency", opts: { from: w.from, to: w.to, includeEstimated, state, bins, itemNames, attr } }),
+        LensEngine.call("ivQuery", { id: this.DS, what: "occupancy", opts: { rows: "item", from: w.from, to: w.to, includeEstimated, state: heatState, maxItems: LensLimits.get("heatItems"), itemNames: lanes.items.length ? lanes.items.slice(0, LensLimits.get("heatItems")) : itemNames, keepOrder: lanes.items.length > 0, dayStart } }),
+        LensEngine.call("ivQuery", { id: this.DS, what: "occupancy", opts: { rows: "weekday", includeEstimated, state: heatState, itemNames, attr, dayStart } })
       ]);
     } catch (e) { this.fail(e, "상태 그래프"); return; }
     const t1 = performance.now();
@@ -404,7 +488,9 @@ Object.assign(LensPage, {
     ch.resize();
     ch.setOption(b, true);
     // 히트맵 두 개
-    const hours = Array.from({ length: 24 }, (_, i) => (i < 10 ? "0" : "") + i + "시");
+    // 시간 칸은 하루 시작 시각부터 (예: 05시 … 다음날 04시)
+    const startHour = Math.floor(this.dayStartMs() / 3600000);
+    const hours = Array.from({ length: 24 }, (_, i) => { const hh = (startHour + i) % 24; return (hh < 10 ? "0" : "") + hh + "시"; });
     const heat = (id, rows, cells, title) => {
       const hb = LensAnalyses.base();
       let hi = 0;
@@ -428,6 +514,8 @@ Object.assign(LensPage, {
     heat("ivHeatWeek", occW.rows, occW.cells, "점유(분)");
     const t2 = performance.now();
     this.ivDrawn = true;
-    document.getElementById("ivMeta").innerHTML = "<span>기간 " + (w.from != null ? LensUi.fmtTime(w.from) + " ~ " + LensUi.fmtTime(w.to) : "전체") + "</span><span>" + LensUi.esc(this.loaded.meta.intervals.item || "항목") + " " + lanes.items.length + "개 표시 (" + (itemNames ? "고른 것" : "긴 순 최대 40") + (order === "name" ? " · 이름순" : "") + ")</span><span>막대 " + LensUi.fmtInt(lanes.bars.length) + (lanes.skipped ? " (생략 " + LensUi.fmtInt(lanes.skipped) + ")" : "") + "</span><span>최대 동시 " + conc.peak + "건" + (conc.peakAt != null ? " (" + LensUi.fmtTime(conc.peakAt) + ")" : "") + "</span><span>요일×시간대는 전체 기간 (" + occW.days + "일)</span><span>집계 " + LensUi.fmtMs(t1 - t0) + " · 그리기 " + LensUi.fmtMs(t2 - t1) + "</span>" + (includeEstimated ? "" : '<span class="badge warn">추정 구간 빼고 집계</span>');
+    if (lanes.totalItems > lanes.items.length) this.limitHit("laneItems", "스윔레인: 항목 " + LensUi.fmtInt(lanes.totalItems) + "개 중 " + lanes.items.length + "개만 그림 — 거르기 · 항목 고르기로 좁히세요");
+    if (lanes.skipped) this.limitHit("laneBars", "스윔레인: 막대 " + LensUi.fmtInt(lanes.skipped) + "개 생략");
+    document.getElementById("ivMeta").innerHTML = "<span>기간 " + (w.from != null ? LensUi.fmtTime(w.from) + " ~ " + LensUi.fmtTime(w.to) : "전체") + "</span><span>" + LensUi.esc(this.loaded.meta.intervals.item || "항목") + " " + lanes.totalItems + "개 중 " + lanes.items.length + "개 표시 (" + (itemNames ? "고른 것" : "긴 순") + (order === "name" ? " · 이름순" : "") + ")</span>" + (this.ivAttr ? '<span class="badge info">거르기 ' + LensUi.esc(this.ivAttr.col) + " " + this.ivAttr.values.length + "개 값</span>" : "") + "<span>하루 시작 " + LensUi.esc(document.getElementById("ivDayStart").value || "00:00") + "</span><span>막대 " + LensUi.fmtInt(lanes.bars.length) + (lanes.skipped ? " (생략 " + LensUi.fmtInt(lanes.skipped) + ")" : "") + "</span><span>최대 동시 " + conc.peak + "건" + (conc.peakAt != null ? " (" + LensUi.fmtTime(conc.peakAt) + ")" : "") + "</span><span>요일×시간대는 전체 기간 (" + occW.days + "일)</span><span>집계 " + LensUi.fmtMs(t1 - t0) + " · 그리기 " + LensUi.fmtMs(t2 - t1) + "</span>" + (includeEstimated ? "" : '<span class="badge warn">추정 구간 빼고 집계</span>');
   }
 });

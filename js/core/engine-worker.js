@@ -7,7 +7,7 @@
 // =============================================================================
 function LensWorkerMain() {
   "use strict";
-  /* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensModelModule */
+  /* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensModelModule, LensLimitsModule */
   const Zip = LensZipModule();
   const Csv = LensCsvModule();
   const Xlsx = LensXlsxModule(Zip);
@@ -16,7 +16,7 @@ function LensWorkerMain() {
   const IV = LensIntervalsModule();
   const Samples = LensSamplesModule();
   const Model = LensModelModule();
-  let limits = {};
+  const Limits = LensLimitsModule();
 
   const datasets = new Map(); // id → { meta, table, report, iv }
   const now = () => (self.performance ? performance.now() : Date.now());
@@ -130,7 +130,8 @@ function LensWorkerMain() {
     const kind = fileKind(file, sig);
     const opts = { sheet: meta.source && meta.source.sheet, encoding: meta.source && meta.source.encoding, delimiter: meta.source && meta.source.delimiter };
     let builder = null, header = null, headerInfo = null, date1904 = false;
-    let rowsSeen = 0, lastPost = 0;
+    let rowsSeen = 0, lastPost = 0, dataRows = 0, stoppedAt = 0;
+    const maxRows = Limits.get("readRows");
     const headerRow = meta.headerRow || 1, dataStart = meta.dataStartRow || headerRow + 1;
     const fatal = [];
     // xlsx 는 1904 체계를 먼저 알아야 날짜를 바꿀 수 있음
@@ -149,10 +150,13 @@ function LensWorkerMain() {
             headerInfo.missing.forEach(n => fatal.push("등록된 열 '" + n + "' 이(가) 파일의 " + headerRow + "행 머리줄에 없습니다."));
             throw STOP;
           }
-          builder = Cols.createBuilder(meta, headerInfo.map, { date1904 });
+          builder = Cols.createBuilder(meta, headerInfo.map, { date1904, maxErrors: Limits.get("errorList") });
           return;
         }
         if (no < dataStart || !builder) return;
+        // 한도: 파일 하나 최대 행 — 넘으면 여기까지만 읽음
+        if (dataRows >= maxRows) { stoppedAt = no; throw STOP; }
+        dataRows++;
         builder.addRow(cells, no);
       }, async (done, total, rows) => {
         const t = now();
@@ -165,6 +169,7 @@ function LensWorkerMain() {
     if (fatal.length) return { fatal, header };
     T.parsed = now();
     const built = builder.finish();
+    if (stoppedAt) built.report.rowLimit = { limit: maxRows, stoppedAt };
     T.built = now();
     let table = built.table;
     const prev = datasets.get(datasetId);
@@ -225,15 +230,30 @@ function LensWorkerMain() {
     if (!d.iv) throw new Error("구간 변환을 먼저 실행해 주세요.");
     const iv = d.iv.res.intervals;
     const o = Object.assign({}, args.opts || {});
+    // 거르기: 항목에 딸린 열(기준 표의 공장 · 라인 · 설비유형 등)의 값 → 그 값을 가진 항목들
+    let attrSet = null;
+    if (o.attr && o.attr.col && o.attr.values && o.attr.values.length) {
+      const key = o.attr.col + "\u0001" + o.attr.values.join("\u0002");
+      if (!d.iv.attrCache || d.iv.attrCache.key !== key) {
+        const c = d.table.columns.find(x => x.name === o.attr.col);
+        const itemCol = d.table.columns.find(x => x.name === d.iv.cfg.item);
+        if (!c || c.kind !== "dict") throw new Error("거르기 열을 찾을 수 없습니다: " + o.attr.col);
+        const ok = new Uint8Array(c.dict.length + 1);
+        o.attr.values.forEach(v => { if (v === "(빈 값)") ok[0] = 1; else { const i = c.dict.indexOf(v); if (i >= 0) ok[i + 1] = 1; } });
+        const set = new Set(), cd = c.data, id = itemCol.data;
+        for (let i = 0; i < d.table.rowCount; i++) if (ok[cd[i] + 1] && id[i] >= 0) set.add(id[i]);
+        d.iv.attrCache = { key, set };
+      }
+      attrSet = d.iv.attrCache.set;
+    }
     // 화면은 항목 이름으로 고름 → 코드 묶음으로
     if (o.itemNames && o.itemNames.length) {
       const pos = new Map(d.iv.items.map((n, k) => [n, k]));
-      o.itemSet = new Set(o.itemNames.map(n => pos.get(n)).filter(k => k !== undefined));
-      o.maxItems = Math.max(o.maxItems || 0, o.itemSet.size);
-    }
+      o.itemSet = new Set(o.itemNames.map(n => pos.get(n)).filter(k => k !== undefined && (!attrSet || attrSet.has(k))));
+    } else if (attrSet) o.itemSet = attrSet;
     o.names = d.iv.items;
-    if (args.what === "items") return IV.itemTotals(iv).map(x => ({ name: d.iv.items[x[0]], count: x[1], ms: x[2] }));
-    if (args.what === "lanes") { const l = IV.lanes(iv, o); return { items: l.items.map(k => d.iv.items[k]), bars: l.bars, skipped: l.skipped, states: d.iv.states }; }
+    if (args.what === "items") return IV.itemTotals(iv, attrSet).map(x => ({ name: d.iv.items[x[0]], count: x[1], ms: x[2] }));
+    if (args.what === "lanes") { const l = IV.lanes(iv, o); return { items: l.items.map(k => d.iv.items[k]), bars: l.bars, skipped: l.skipped, totalItems: l.totalItems, states: d.iv.states }; }
     if (args.what === "concurrency") return IV.concurrency(iv, o);
     if (args.what === "occupancy") {
       const r = IV.occupancy(iv, o);
@@ -279,7 +299,7 @@ function LensWorkerMain() {
     const missing = [];
     model.tables.forEach(t => { const d = datasets.get("ds_" + t.meta); if (d) tables[t.alias] = d.table; else missing.push(t.alias); });
     if (missing.length) throw new Error("엔진에 올라오지 않은 표: " + missing.join(", "));
-    const r = Model.apply(model, tables, limits);
+    const r = Model.apply(model, tables, { baseRows: Limits.get("modelBaseRows"), masterRows: Limits.get("modelMasterRows"), extraBytes: Limits.get("modelExtraMB") * 1048576 });
     const checks = r.checks.map(c => ({ i: c.i, ok: c.ok, errors: c.errors, matched: c.matched, total: c.total, blank: c.blank, missing: c.missing, missingKinds: c.missingKinds || 0, dupKeys: c.dupKeys, unusedTarget: c.unusedTarget }));
     if (r.tooBig) return { tooBig: true, reasons: r.reasons, estimate: r.estimate, checks, ms: now() - t0 };
     const meta = { id: model.id, modelId: model.id, name: "모델: " + model.name, intervals: model.intervals || null, viewPresets: model.viewPresets || [], olapViews: model.olapViews || [], hierarchies: model.hierarchies || [], measures: model.measures || [] };
@@ -325,8 +345,8 @@ function LensWorkerMain() {
     pivot: a => Agg.pivot(ds(a.id).table, a.query),
     applyModel,
     intervalTable,
-    olap: a => Agg.pivot(ds(a.id).table, Object.assign({ maxGroups: 100000 }, a.query)),
-    setLimits: a => { limits = a.limits || {}; return Model.LIMITS; },
+    olap: a => Agg.pivot(ds(a.id).table, Object.assign({ maxGroups: Limits.get("olapGroups") }, a.query)),
+    setLimits: a => (a.reset ? Limits.reset() : Limits.set(a.limits || {})),
     modelSample: a => Samples.modelSample(a.rows || 20000, a.seed),
     boxplot: a => Agg.boxplot(ds(a.id).table, a.query),
     scatter: a => Agg.scatter(ds(a.id).table, a.query),

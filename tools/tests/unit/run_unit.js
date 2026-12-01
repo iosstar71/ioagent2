@@ -12,6 +12,7 @@ const Agg = require(path.join(root, "aggregate.js"))();
 const IV = require(path.join(root, "intervals.js"))();
 const Olap = require(path.join(root, "olap.js"))();
 const Model = require(path.join(root, "model.js"))();
+const Limits = require(path.join(root, "limits.js"))();
 const { makeXlsx } = require(path.join(__dirname, "..", "..", "xlsx_writer.js"));
 
 let pass = 0, fail = 0;
@@ -245,6 +246,37 @@ const tests = [
     const ok = { rowCount: 2, columns: [d("k", ["a", "b"])] };
     const big = Model.apply({ base: "e", relations: [{ from: { table: "e", cols: ["k"] }, to: { table: "m", cols: ["k"] } }] }, { e: ev, m: ok }, { extraBytes: 10 });
     eq([big.tooBig, big.view, /메모리/.test(big.reasons[0])], [true, null, true]);
+  }),
+  t("interval: day start 05:00 shifts hour columns and weekday", () => {
+    // 월요일 04:30~05:30 → 하루 시작 05:00 이면 04시 30분은 '일요일' 하루의 마지막 칸(23), 05시는 월요일 첫 칸(0)
+    const r = IV.build(ev([[0, 0, 4 * 60 + 30, S], [0, 0, 5 * 60 + 30, E]]));
+    const ds = 5 * H;
+    eq(IV.occupancy(r.intervals, { rows: "weekday", dayStart: ds }).cells, [[6, 23, 30], [0, 0, 30]]);
+    eq(IV.occupancy(r.intervals, { rows: "item", dayStart: ds }).cells, [[0, 23, 30], [0, 0, 30]]);
+    eq(IV.occupancy(r.intervals, { rows: "weekday" }).cells, [[0, 4, 30], [0, 5, 30]]);
+  }),
+  t("interval: lanes report total items; totals respect item filter", () => {
+    const r = IV.build(ev([[0, 0, 0, S], [0, 0, 10, E], [1, 0, 0, S], [1, 0, 50, E], [2, 0, 0, S], [2, 0, 5, E]]));
+    const l = IV.lanes(r.intervals, { maxItems: 2 });
+    eq([l.items.length, l.totalItems], [2, 3]);
+    eq(IV.itemTotals(r.intervals, new Set([0, 2])).map(x => x[0]), [0, 2]);
+  }),
+  t("limits: defaults, clamping, reset", () => {
+    eq(Limits.get("laneItems"), 60);
+    Limits.set({ laneItems: 5, readRows: 123456.7, unknown: 1 });
+    eq([Limits.get("laneItems"), Limits.get("readRows")], [10, 123457]);
+    eq(Object.keys(Limits.changed()).sort(), ["laneItems", "readRows"]);
+    Limits.reset();
+    eq(Limits.changed(), {});
+    ok(Limits.DEFS.every(d => d.min <= d.value && d.value <= d.max && d.note && d.label));
+  }),
+  t("builder: error list size follows the limit", () => {
+    const meta = Cols.newMeta("t");
+    meta.columns = [{ name: "v", role: "measure", type: "number", rules: {} }];
+    const b = Cols.createBuilder(meta, [0], { maxErrors: 2 });
+    for (let i = 0; i < 5; i++) b.addRow(["x"], i + 2);
+    const r = b.finish().report;
+    eq([r.errorTotal, r.errors.length, r.truncated], [5, 2, true]);
   }),
   t("interval: source index of the start event is kept", () => {
     const r = IV.build(ev([[0, 0, 5, S], [0, 0, 9, E], [1, 1, 0, S], [1, 1, 3, E]]));

@@ -30,7 +30,7 @@
     <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="tab-no">5</span>분석 · 그래프</button>
     <button type="button" class="tab" data-act="tab" data-tab="state"><span class="tab-no">6</span>상태 구간 · 24시간</button>
     <button type="button" class="tab" data-act="tab" data-tab="save"><span class="tab-no">7</span>저장 · 공유</button>
-    <button type="button" class="tab" data-act="tab" data-tab="perf"><span class="tab-no">8</span>측정 기록 · 환경</button>
+    <button type="button" class="tab" data-act="tab" data-tab="perf"><span class="tab-no">8</span>한도 · 측정 · 환경 <span class="badge" id="badgeLimit"></span></button>
   </nav>
 
   <!-- 1 파일 · 메타정보 -->
@@ -106,6 +106,7 @@
           <span class="inline"><label class="chk"><input type="radio" name="ivMode" value="single" checked> 한 항목 한 상태</label><label class="chk"><input type="radio" name="ivMode" value="multi"> 동시 여러 상태</label></span>
           <label>종료 추정</label><label class="chk"><input type="checkbox" id="ivInfer" checked> 종료 없이 다른 상태로 바뀌면 다음 이벤트 시각에 종료(추정)</label>
           <label>최대 길이</label><span class="inline"><input type="number" id="ivMax" min="0" class="w60" value="0"> 분 (0 = 제한 없음, 넘으면 잘라서 추정 표시)</span>
+          <label>하루 시작 시각</label><span class="inline"><input type="time" id="ivDayStartMeta" value="00:00"> <span class="muted small">24시간 보기 · 시간대 히트맵의 하루 (예: 05:00 → 05시 ~ 다음날 05시)</span></span>
           <label>진행 중 끝 시각</label><span class="inline"><input type="text" id="ivEnd" placeholder="비우면 자료의 마지막 시각 (예: 2026-12-31 23:59)"></span>
         </div>
       </div>
@@ -180,6 +181,7 @@
           <label>상태 방식</label><span class="inline"><label class="chk"><input type="radio" name="mdIvMode" value="single" checked> 한 항목 한 상태</label><label class="chk"><input type="radio" name="mdIvMode" value="multi"> 동시 여러 상태</label></span>
           <label>종료 추정</label><label class="chk"><input type="checkbox" id="mdIvInfer" checked> 종료 없이 다른 상태로 바뀌면 다음 이벤트 시각에 종료(추정)</label>
           <label>최대 길이</label><span class="inline"><input type="number" id="mdIvMax" min="0" value="0" class="w60"> 분 (0 = 제한 없음)</span>
+          <label>하루 시작 시각</label><span class="inline"><input type="time" id="mdIvDayStart" value="00:00"> <span class="muted small">예: 05:00 → 05시 ~ 다음날 05시가 하루</span></span>
         </div>
       </div>
       <div class="card">
@@ -198,7 +200,7 @@
         <div class="mt-10 olap-sec"><b>행</b> <span class="muted small">위에서 아래로 내려가 보기 (드릴다운)</span></div>
         <div id="olapRows"></div>
         <div class="toolbar mt-6"><button type="button" class="btn" data-btn="add" data-act="olapAddRow">+ 행 차원</button><select id="olapHierPick" data-change="olapAddHier"></select></div>
-        <div class="mt-10 olap-sec"><b>열</b> <span class="muted small">(선택) 값이 많으면 큰 순 30개 + 기타</span></div>
+        <div class="mt-10 olap-sec"><b>열</b> <span class="muted small">(선택) 값이 많으면 큰 순 + 기타 (한도: 8번 탭)</span></div>
         <div id="olapCol"></div>
         <div class="mt-10 olap-sec"><b>측정값</b></div>
         <div id="olapMeas"></div>
@@ -267,10 +269,12 @@
         <button type="button" class="btn" data-btn="add" data-act="ivSavePreset">지금 조건을 프리셋으로 저장</button>
       </div>
       <div class="toolbar">
+        <label class="inline small" title="하루의 시작 (예: 05:00 → 그날 05:00 ~ 다음날 05:00)">하루 시작 <input type="time" id="ivDayStart" value="00:00" data-change="ivDayStart"></label>
         <label class="inline small">기준일 <input type="date" id="ivDay"></label>
         <label class="inline small">범위 <select id="ivRange"><option value="1">24시간</option><option value="7">7일</option><option value="30">30일</option><option value="0">전체</option></select></label>
         <label class="inline small">상태 <select id="ivStateSel"><option value="-1">모든 상태</option></select></label>
-        <button type="button" class="btn" data-btn="nav" data-act="ivPickItems" id="ivItemsBtn">항목: 자동 (긴 순 40)</button>
+        <button type="button" class="btn" data-btn="nav" data-act="ivPickAttr" id="ivAttrBtn" title="공장 · 라인 · 설비유형 등 항목에 딸린 값으로 좁히기">거르기: 없음</button>
+        <button type="button" class="btn" data-btn="nav" data-act="ivPickItems" id="ivItemsBtn">항목: 자동</button>
         <label class="inline small">줄 순서 <select id="ivOrder"><option value="duration">길이 긴 순</option><option value="name">이름순</option></select></label>
         <label class="chk"><input type="checkbox" id="ivIncEst" checked> 추정 구간 포함해 집계</label>
         <button type="button" class="btn" data-btn="run" data-act="drawIntervals">그리기</button>
@@ -318,6 +322,16 @@
   <!-- 6 측정 기록 · 환경 -->
   <section class="pane" id="pane-perf">
     <div class="card">
+      <div class="card-title">한도 <span class="help">정상 동작이 예상되는 크기 (개발 PC 측정에 여유를 둔 값). 넘으면 잘라서 보여 주거나 하지 않고 알림 — 이 PC 에 기억됨</span><span class="gap"></span>
+        <button type="button" class="btn" data-btn="save" data-act="saveLimits">한도 저장</button>
+        <button type="button" class="btn" data-btn="cancel" data-act="resetLimits">기본값으로</button></div>
+      <div class="tbl-wrap tall"><table class="tbl" id="limitsTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-title">제한된 작업 <span class="help">한도에 걸려 잘리거나 하지 않은 작업 (최근 200건, 이 창을 닫으면 지워짐)</span><span class="gap"></span><button type="button" class="btn" data-btn="danger" data-act="clearLimitHits">지우기</button></div>
+      <div class="tbl-wrap" id="limitHits"><div class="empty">아직 없습니다.</div></div>
+    </div>
+    <div class="card">
       <div class="card-title">이 PC · 브라우저 <span class="help">폐쇄망 PC 에서 확인할 항목</span></div>
       <div class="tbl-wrap"><table class="tbl" id="envTable"></table></div>
     </div>
@@ -341,6 +355,7 @@
 <script src="js/core/samples.js"></script>
 <script src="js/core/olap.js"></script>
 <script src="js/core/model.js"></script>
+<script src="js/core/limits.js"></script>
 <script src="js/core/engine-worker.js"></script>
 <script src="js/app/ui.js"></script>
 <script src="js/app/engine.js"></script>

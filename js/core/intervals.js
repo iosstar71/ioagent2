@@ -194,7 +194,9 @@ function LensIntervalsModule() {
     const rows = opts.rows || "item";
     const lo = opts.from != null ? opts.from : -Infinity, hi = opts.to != null ? opts.to : Infinity;
     const stateSel = opts.state != null && opts.state >= 0 ? opts.state : -1;
-    const cells = new Map(); // key = row*24 + hour
+    // dayStart(ms): 하루의 시작 (예: 05:00 → 05시 ~ 다음날 05시가 하루). 열 0 = 하루 시작 시각, 요일도 이 하루 기준
+    const ds = opts.dayStart || 0;
+    const cells = new Map(); // key = row*24 + 시간 칸(하루 시작부터)
     const days = new Set();
     for (let i = 0; i < iv.n; i++) {
       if (!include(iv, i, opts.includeEstimated !== false)) continue;
@@ -203,8 +205,9 @@ function LensIntervalsModule() {
       const s = Math.max(iv.start[i], lo), e = Math.min(iv.end[i], hi);
       if (!(e > s)) continue;
       eachHour(s, e, (h, ms) => {
-        const d = Math.floor(h / DAY);
-        const hourOfDay = Math.floor((h - d * DAY) / HOUR);
+        const sh = h - ds;
+        const d = Math.floor(sh / DAY);
+        const hourOfDay = Math.floor((sh - d * DAY) / HOUR);
         const r = rows === "weekday" ? ((d + 3) % 7 + 7) % 7 : iv.item[i];
         days.add(d);
         const key = r * 24 + hourOfDay;
@@ -291,14 +294,15 @@ function LensIntervalsModule() {
       if (bars.length >= limit) { skipped++; continue; }
       bars.push([pos.get(iv.item[i]), s, e, iv.state[i], iv.flags[i], iv.start[i], iv.end[i]]);
     }
-    return { items, bars, skipped };
+    return { items, bars, skipped, totalItems: tot.size };
   }
 
   // 항목별 합계 (고르기 창용): [항목, 구간 수, 총 길이 ms]
-  function itemTotals(iv) {
+  function itemTotals(iv, itemSet) {
     const m = new Map();
     for (let i = 0; i < iv.n; i++) {
       const k = iv.item[i];
+      if (itemSet && !itemSet.has(k)) continue;
       const x = m.get(k) || [k, 0, 0];
       x[1]++; x[2] += iv.end[i] - iv.start[i];
       m.set(k, x);

@@ -315,7 +315,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("combining over the size limit warns and does not combine", async () => {
-    await page.evaluate(() => LensEngine.call("setLimits", { limits: { extraBytes: 1000 } }));
+    await page.evaluate(() => LensEngine.call("setLimits", { limits: { modelExtraMB: 1 } }));
     const before = await page.evaluate(() => LensPage.loaded.fileName);
     await page.click('[data-tab="model"]');
     await page.click('[data-act="applyModel"]');
@@ -324,7 +324,61 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.click(".dlg-foot .btn");
     assert(/조합하지 않았습니다/.test(await page.locator("#mdChecks").innerText()), "check box message");
     assert(await page.evaluate(() => LensPage.loaded.fileName) === before, "data unchanged");
-    await page.evaluate(() => LensEngine.call("setLimits", { limits: {} }));
+    await page.evaluate(() => LensEngine.call("setLimits", { reset: true }));
+    assert(await page.evaluate(() => LensPage.limitHits.some(h => h.key === "modelExtraMB")), "limit hit recorded");
+  });
+
+  await step("state view: day start 05:00, filter by master attribute (공장), lane limit from limits screen", async () => {
+    await page.click('[data-tab="state"]');
+    assert(await page.inputValue("#ivDayStart") === "05:00", "day start from model");
+    await page.click('#ivPresets [data-id="busy"]');
+    await page.waitForFunction(() => /05:00 ~ .* 05:00/.test(document.getElementById("ivMeta").textContent));
+    const firstHour = await page.evaluate(() => LensPage.charts.ivHeatWeek.getOption().xAxis[0].data[0]);
+    assert(firstHour === "05시", "heat starts at day start " + firstHour);
+    await page.click('[data-act="ivPickAttr"]');
+    await page.waitForSelector(".dlg .attr-col");
+    await page.selectOption(".dlg .attr-col", "라인.공장");
+    await page.waitForFunction(() => [...document.querySelectorAll(".dlg .pick-list input")].some(i => i.value === "본사공장"));
+    await page.check('.dlg .pick-list input[value="본사공장"]');
+    await page.click(".dlg-foot .btn:last-child");
+    await page.waitForFunction(() => /거르기 라인\.공장 1개 값/.test(document.getElementById("ivMeta").textContent));
+    const lanesOk = await page.evaluate(async () => {
+      const r = await LensEngine.call("ivQuery", { id: "current", what: "items", opts: { attr: LensPage.ivAttr } });
+      return r.length;
+    });
+    assert(lanesOk > 10 && lanesOk < 40, "items in 본사공장 " + lanesOk);
+    assert(/거르기: 공장 = 본사공장/.test(await page.locator("#ivAttrBtn").innerText()), "button label");
+    // 한도 화면: 스윔레인 줄 10 → 그리면 '제한된 작업'에 남음
+    await page.click('[data-tab="perf"]');
+    await page.fill('#limitsTable [data-limit="laneItems"]', "10");
+    await page.click('[data-act="saveLimits"]');
+    await page.click('[data-tab="state"]');
+    await page.click('[data-act="drawIntervals"]');
+    await page.waitForFunction(() => /중 10개 표시/.test(document.getElementById("ivMeta").textContent));
+    assert(await page.evaluate(() => LensPage.limitHits.some(h => h.key === "laneItems")), "lane limit hit");
+    await page.click('[data-act="ivSavePreset"]');
+    await page.fill(".dlg-input", "본사공장 05시");
+    await page.click(".dlg-foot .btn:last-child");
+    await page.waitForSelector('#ivPresets .an-item.user');
+    const saved = await page.evaluate(() => LensPage.models.find(m => m.id === "smp_model").viewPresets.find(p => p.name === "본사공장 05시"));
+    assert(saved && saved.dayStart === "05:00" && saved.attr.values[0] === "본사공장", "preset keeps day start + filter");
+    await shot("state_filter");
+    await page.click('[data-tab="perf"]');
+    await shot("limits");
+    await page.click('[data-act="resetLimits"]');
+    await page.click(".dlg-foot .btn:last-child");
+  });
+
+  await step("file larger than the row limit is read up to the limit with a warning", async () => {
+    await page.evaluate(() => { LensLimits.set({ readRows: 10000 }); return LensPage.pushLimits(); });
+    await page.click('[data-tab="source"]');
+    await makeSample("events", 12000, "csv");
+    await page.check('input[name="mReload"][value="replace"]');
+    await readNow();
+    await page.waitForSelector("#pane-result.active");
+    assert(await page.evaluate(() => LensPage.loaded.rowCount) === 10000, "rows capped");
+    assert(/10,000행\)보다 커서/.test(await page.locator("#resultBox").innerText()), "warning shown");
+    await page.evaluate(() => { LensLimits.reset(); return LensPage.pushLimits(); });
   });
 
   await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {

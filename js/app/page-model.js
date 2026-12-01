@@ -140,6 +140,7 @@ Object.assign(LensPage, {
     LensUi.$$('input[name="mdIvMode"]').forEach(r => { r.checked = r.value === (iv.mode || "single"); });
     document.getElementById("mdIvInfer").checked = iv.inferEnd !== false;
     document.getElementById("mdIvMax").value = iv.maxMinutes || 0;
+    document.getElementById("mdIvDayStart").value = iv.dayStart || "00:00";
     void all;
   },
 
@@ -188,7 +189,8 @@ Object.assign(LensPage, {
       startValues: split("mdIvStart"), endValues: split("mdIvEnd"),
       mode: (LensUi.$('input[name="mdIvMode"]:checked') || {}).value || "single",
       inferEnd: document.getElementById("mdIvInfer").checked,
-      maxMinutes: Math.max(0, +document.getElementById("mdIvMax").value || 0)
+      maxMinutes: Math.max(0, +document.getElementById("mdIvMax").value || 0),
+      dayStart: document.getElementById("mdIvDayStart").value || "00:00"
     };
     return m;
   },
@@ -312,6 +314,7 @@ Object.assign(LensPage, {
     if (r.tooBig) {
       box.innerHTML = '<div class="notice is-open notice-warning"><span class="notice-icon">⚠</span><span class="notice-text">조합하지 않았습니다 — ' + LensUi.esc(r.reasons.join(" ")) + "</span></div>";
       LensDialog.alert("자료가 너무 커서 조합하지 않았습니다.\n\n- " + r.reasons.join("\n- ") + "\n\n기준 실적 표를 기간으로 나누어 읽거나, 관계 · 기준 표 수를 줄여 주세요. 지금 자료는 그대로입니다.", "조합 크기 경고");
+      this.limitHit(/메모리/.test(r.reasons.join("")) ? "modelExtraMB" : /기준 표/.test(r.reasons.join("")) ? "modelMasterRows" : "modelBaseRows", m.name + ": 조합하지 않음 — " + r.reasons.join(" "));
       this.log({ what: "자료 모델 조합 (한도 초과 — 안 함)", target: m.name, rows: r.estimate.rows, ms: performance.now() - t0, engine: r.estimate.extraBytes });
       return;
     }
@@ -373,7 +376,7 @@ Object.assign(LensPage, {
         ],
         hierarchies: [{ name: "설비 계층", levels: ["라인.공장", "라인.라인명", "설비.설비코드"] }, { name: "상태 계층", levels: ["상태코드.분류", "상태코드.상태명"] }],
         measures: [{ name: "이벤트 수", expr: "count()", fmt: "num" }],
-        intervals: { enabled: true, item: "이벤트.설비코드", time: "이벤트.발생시각", state: "상태코드.상태명", kind: "상태코드.구분", startValues: ["시작"], endValues: ["종료"], mode: "single", inferEnd: true, maxMinutes: 0 },
+        intervals: { enabled: true, item: "이벤트.설비코드", time: "이벤트.발생시각", state: "상태코드.상태명", kind: "상태코드.구분", startValues: ["시작"], endValues: ["종료"], mode: "single", inferEnd: true, maxMinutes: 0, dayStart: "05:00" },
         viewPresets: [],
         olapViews: [
           { name: "공장 › 라인 × 상태 분류 — 시간", src: "ivtable", rows: [{ col: "라인.공장" }, { col: "라인.라인명" }], col: { col: "상태코드.분류" }, meas: ["expr|시간(시간)"], filters: [], sort: "label" },

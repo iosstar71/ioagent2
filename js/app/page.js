@@ -6,6 +6,7 @@
 /* global LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensColumnsModule, LensAggregateModule, echarts */
 var LensCols = LensColumnsModule();
 var LensAggregate = LensAggregateModule();
+var LensLimits = LensLimitsModule();
 
 var LensPage = {
   DS: "current",          // 엔진 안의 자료 이름 (시험 페이지는 하나)
@@ -15,6 +16,7 @@ var LensPage = {
   metas: [],              // 등록된 메타정보
   loaded: null,           // 읽기 결과 (엔진 요약)
   perf: [],               // 측정 기록
+  limitHits: [],          // 한도에 걸린 작업
   charts: {},
 
   heap() {
@@ -29,12 +31,62 @@ var LensPage = {
     this.renderPerf();
   },
 
+  // ---------------- 한도 ----------------
+  limitHit(key, detail) {
+    const d = LensLimits.DEFS.find(x => x.key === key);
+    const last = this.limitHits[0];
+    if (last && last.key === key && last.detail === detail) { last.n++; last.at = new Date().toLocaleTimeString("ko-KR"); }
+    else this.limitHits.unshift({ at: new Date().toLocaleTimeString("ko-KR"), key, label: d ? d.group + " · " + d.label : key, value: d ? LensLimits.get(key) : "", unit: d ? d.unit : "", detail, n: 1 });
+    this.limitHits = this.limitHits.slice(0, 200);
+    const b = document.getElementById("badgeLimit");
+    b.textContent = String(this.limitHits.length);
+    b.className = "badge warn";
+    this.renderLimitHits();
+  },
+  renderLimitHits() {
+    const box = document.getElementById("limitHits");
+    if (!this.limitHits.length) { box.innerHTML = '<div class="empty">아직 없습니다.</div>'; return; }
+    box.innerHTML = '<table class="tbl"><thead><tr><th>시각</th><th>한도</th><th>값</th><th>내용</th><th>횟수</th></tr></thead><tbody>' +
+      this.limitHits.map(h => "<tr><td>" + h.at + "</td><td>" + LensUi.esc(h.label) + '</td><td class="num">' + LensUi.fmtInt(h.value) + " " + LensUi.esc(h.unit) + "</td><td>" + LensUi.esc(h.detail) + '</td><td class="num">' + h.n + "</td></tr>").join("") + "</tbody></table>";
+  },
+  renderLimits() {
+    const cur = LensLimits.all();
+    let group = "";
+    document.getElementById("limitsTable").innerHTML = '<thead><tr><th>묶음</th><th>한도</th><th>값</th><th>기본값</th><th>범위</th><th>근거 · 넘으면</th></tr></thead><tbody>' +
+      LensLimits.DEFS.map(d => {
+        const g = d.group !== group ? d.group : "";
+        group = d.group;
+        return "<tr><td>" + LensUi.esc(g) + "</td><td>" + LensUi.esc(d.label) + '</td><td class="nowrap"><input type="number" class="w100" data-limit="' + d.key + '" min="' + d.min + '" max="' + d.max + '" value="' + cur[d.key] + '"> ' + d.unit +
+          '</td><td class="num' + (cur[d.key] !== d.value ? " cell-bad" : "") + '">' + LensUi.fmtInt(d.value) + '</td><td class="muted small">' + LensUi.fmtInt(d.min) + " ~ " + LensUi.fmtInt(d.max) + '</td><td class="small wrap">' + LensUi.esc(d.note) + "</td></tr>";
+      }).join("") + "</tbody>";
+  },
+  async pushLimits() {
+    try { await LensEngine.call("setLimits", { limits: LensLimits.all() }); } catch (e) { console.warn("limits", e); }
+  },
+  async saveLimits() {
+    const o = {};
+    LensUi.$$("#limitsTable [data-limit]").forEach(i => { o[i.getAttribute("data-limit")] = i.value; });
+    LensLimits.set(o);
+    LensUi.pref("limits", LensLimits.changed());
+    await this.pushLimits();
+    this.renderLimits();
+    this.syncItemsBtn && this.ivRes && this.syncItemsBtn();
+    LensNotice.show("한도를 저장했습니다 (이 PC). 바뀐 한도는 다음 작업부터 적용됩니다.");
+  },
+  async resetLimits() {
+    if (!(await LensDialog.confirm("모든 한도를 기본값으로 되돌릴까요?", "한도", "기본값으로"))) return;
+    LensLimits.reset();
+    LensUi.pref("limits", {});
+    await this.pushLimits();
+    this.renderLimits();
+  },
+
   tab(name) {
     LensUi.$$(".tab").forEach(t => t.classList.toggle("active", t.getAttribute("data-tab") === name));
     LensUi.$$(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
     setTimeout(() => Object.values(this.charts).forEach(c => c && c.resize()), 30);
     if (name === "save") this.listDatasets();
-    if (name === "perf") this.renderEnv();
+    if (name === "perf") { this.renderEnv(); this.renderLimits(); }
     if (name === "model") this.refreshModels();
   },
 
@@ -141,6 +193,11 @@ var LensPage = {
     window.addEventListener("resize", () => Object.values(this.charts).forEach(c => c && c.resize()));
     document.addEventListener("lens-theme", () => this.onTheme && this.onTheme());
     try { LensEngine.start(); } catch (e) { LensNotice.show("엔진(Web Worker)을 시작하지 못했습니다: " + e.message, "error"); }
+    LensLimits.set(LensUi.pref("limits") || {});
+    this.pushLimits();
+    LensUi.on("saveLimits", btn => LensUi.busy(btn, () => this.saveLimits()));
+    LensUi.on("resetLimits", () => this.resetLimits());
+    LensUi.on("clearLimitHits", () => { this.limitHits = []; document.getElementById("badgeLimit").textContent = ""; document.getElementById("badgeLimit").className = "badge"; this.renderLimitHits(); });
     this.renderPerf();
     this.initSource();
     this.initAnalysis();

@@ -175,13 +175,14 @@ function LensColumnsModule() {
     const errorCount = {};
     let rows = 0, dropped = 0, empty = 0;
     const dropOnError = meta.onError === "drop";
+    const maxErrors = opts.maxErrors || MAX_ERROR_DETAIL;
     const pending = new Array(state.length);
 
     function err(st, rowNo, srcIdx, value, kind, msg) {
       st.errors++;
       const key = st.def.name + "\u0001" + kind;
       errorCount[key] = (errorCount[key] || 0) + 1;
-      if (errorList.length < MAX_ERROR_DETAIL) {
+      if (errorList.length < maxErrors) {
         errorList.push({ row: rowNo, col: colLetter(srcIdx), name: st.def.name, value: cellText(value).slice(0, 80), kind, msg });
       }
     }
@@ -253,7 +254,7 @@ function LensColumnsModule() {
       }));
       return {
         table: { rowCount: rows, rowNos: rowNos.done(), columns },
-        report: { rows, dropped, empty, errorTotal: summary.reduce((a, b) => a + b.count, 0), errors: errorList, errorSummary: summary, truncated: errorList.length >= MAX_ERROR_DETAIL, warnings }
+        report: { rows, dropped, empty, errorTotal: summary.reduce((a, b) => a + b.count, 0), errors: errorList, errorSummary: summary, truncated: errorList.length >= maxErrors, warnings }
       };
     }
 

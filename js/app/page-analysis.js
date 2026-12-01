@@ -2,7 +2,7 @@
 // IOSTAR-Lens 시험 페이지 — 3번 탭 분석 · 그래프
 //  입력 칸은 분석 등록부(LensAnalyses.LIST)의 fields 와 열 의미로 만든다 → 어떤 자료든 같은 화면
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensEngine, LensAnalyses, LensAggregate */
+/* global LensPage, LensUi, LensNotice, LensEngine, LensAnalyses, LensAggregate, LensLimits */
 Object.assign(LensPage, {
   anId: "trend",
   anLast: null,
@@ -190,6 +190,7 @@ Object.assign(LensPage, {
       (res.rows != null ? "<span>대상 " + LensUi.fmtInt(res.rows) + "행</span>" : "") + (filters.length ? '<span class="badge info">거르기 ' + filters.length + "</span>" : "");
     document.getElementById("anNote").textContent = res.note || "";
     this.renderAnTable(res.table);
+    if (res.note && /상위|개만/.test(res.note)) this.limitHit("chartCats", a.label + ": " + res.note);
     if (!redraw) this.log({ what: "분석 · " + a.label, target: this.loaded.fileName, rows: res.rows, ms: t1 - t0 + drawMs, detail: "집계 " + LensUi.fmtMs(res.ms) + " · 그리기 " + LensUi.fmtMs(drawMs) });
   },
 
@@ -198,7 +199,9 @@ Object.assign(LensPage, {
     if (!t) { box.innerHTML = '<div class="empty">이 그래프는 표 보기가 없습니다.</div>'; return; }
     const cell = v => (typeof v === "number" ? '<td class="num">' + LensUi.fmtNum(v) + "</td>" : "<td>" + LensUi.esc(v) + "</td>");
     box.innerHTML = '<table class="tbl"><thead><tr>' + t.head.map(x => "<th>" + LensUi.esc(x) + "</th>").join("") + "</tr></thead><tbody>" +
-      t.rows.slice(0, 500).map(r => "<tr>" + r.map(cell).join("") + "</tr>").join("") + "</tbody></table>";
+      t.rows.slice(0, LensLimits.get("tableRows")).map(r => "<tr>" + r.map(cell).join("") + "</tr>").join("") + "</tbody></table>" +
+      (t.rows.length > LensLimits.get("tableRows") ? '<div class="muted small mt-6">' + LensUi.fmtInt(t.rows.length) + "줄 중 " + LensUi.fmtInt(LensLimits.get("tableRows")) + "줄만 — 전체는 CSV 로</div>" : "");
+    if (t.rows.length > LensLimits.get("tableRows")) this.limitHit("tableRows", "표 보기 " + LensUi.fmtInt(t.rows.length) + "줄 중 " + LensLimits.get("tableRows") + "줄만 표시");
   },
 
   downloadAnTable() {

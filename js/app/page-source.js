@@ -234,6 +234,7 @@ Object.assign(LensPage, {
     document.getElementById("ivInfer").checked = iv.inferEnd !== false;
     document.getElementById("ivMax").value = iv.maxMinutes || 0;
     document.getElementById("ivEnd").value = iv.dataEnd || "";
+    document.getElementById("ivDayStartMeta").value = iv.dayStart || "00:00";
   },
 
   // 이벤트 로그처럼 보이면 구간 변환 칸을 미리 채움 (이름 · 값으로 짐작 — 사용자가 고침)
@@ -297,7 +298,8 @@ Object.assign(LensPage, {
       mode: (LensUi.$('input[name="ivMode"]:checked') || {}).value || "single",
       inferEnd: document.getElementById("ivInfer").checked,
       maxMinutes: Math.max(0, +document.getElementById("ivMax").value || 0),
-      dataEnd: document.getElementById("ivEnd").value.trim()
+      dataEnd: document.getElementById("ivEnd").value.trim(),
+      dayStart: document.getElementById("ivDayStartMeta").value || "00:00"
     };
     m.updated = new Date().toISOString();
     return m;
@@ -389,6 +391,7 @@ Object.assign(LensPage, {
       detail: "열기 " + LensUi.fmtMs(t.open) + " · 읽기+변환 " + LensUi.fmtMs(t.parse) + " · 열 정리 " + LensUi.fmtMs(t.build) + (t.merge > 5 ? " · 합치기 " + LensUi.fmtMs(t.merge) : ""),
       engine: r.bytes.total, heap: this.heap() != null ? this.heap() : heap0
     });
+    if (r.report.rowLimit) this.limitHit("readRows", this.file.name + ": " + LensUi.fmtInt(r.report.rowLimit.limit) + "행까지만 읽음");
     this.renderResult();
     this.onDataLoaded();
     this.tab("result");

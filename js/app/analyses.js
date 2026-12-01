@@ -5,6 +5,7 @@
 //      fields: 화면이 그릴 입력 칸 — "dim"(차원 또는 날짜+단위) · "date"(날짜 열) · "measure"(측정값+계산) · "num"(숫자 열) · "topN" · "bins" · "percent"
 //      run(ctx, p): ctx.call(엔진 명령, 인자) 로 집계하고 { option(ECharts), table:{head,rows}, note } 를 돌려줌
 // =============================================================================
+/* global LensLimits, LensUi */
 var LensAnalyses = (function () {
   "use strict";
   const FN_LABEL = { count: "건수", sum: "합계", avg: "평균", min: "최소", max: "최대", countValue: "값 있는 건수" };
@@ -133,7 +134,7 @@ var LensAnalyses = (function () {
       help: "가로축 차원(또는 날짜)별 막대를 쌓음 차원으로 나눠 쌓음. 비율(100%) 보기 가능.",
       fields: ["dim", "split", "measure", "topN", "percent"],
       async run(ctx, p) {
-        const m = await matrix(ctx, p, p.dim, p.split, { rowLimit: 40, colLimit: p.topN || 7 });
+        const m = await matrix(ctx, p, p.dim, p.split, { rowLimit: LensLimits.get("chartCats"), colLimit: p.topN || 7 });
         const b = base();
         let grid = m.grid;
         if (p.percent) grid = m.grid.map(r => { const s = r.reduce((a, v) => a + (v || 0), 0); return r.map(v => (s ? Math.round((v || 0) / s * 1000) / 10 : null)); });
@@ -149,7 +150,7 @@ var LensAnalyses = (function () {
       help: "두 차원의 교차 칸에 값. 날짜 단위(요일 · 시간대)도 차원으로 쓸 수 있음.",
       fields: ["dim", "dim2", "measure"],
       async run(ctx, p) {
-        const m = await matrix(ctx, p, p.dim, p.dim2, { rowLimit: 40, colLimit: 40 });
+        const m = await matrix(ctx, p, p.dim, p.dim2, { rowLimit: LensLimits.get("chartCats"), colLimit: LensLimits.get("chartCats") });
         const b = base();
         const data = [];
         let lo = Infinity, hi = -Infinity;
@@ -231,7 +232,7 @@ var LensAnalyses = (function () {
       fields: ["dim", "num"],
       async run(ctx, p) {
         const r = await ctx.call("boxplot", { id: ctx.id, query: { dim: dimQ(p.dim), col: p.num, filters: ctx.filters } });
-        const g = r.groups.slice().sort((a, c) => c.n - a.n).slice(0, 40);
+        const g = r.groups.slice().sort((a, c) => c.n - a.n).slice(0, LensLimits.get("chartCats"));
         if (p.dim.bucket) g.sort((a, c) => (a.label < c.label ? -1 : 1));
         const b = base();
         b.tooltip = Object.assign(b.tooltip, { trigger: "item", formatter: x => { const v = g[x.dataIndex]; return LensUi.esc(v.label) + " (" + LensUi.fmtInt(v.n) + "건)<br>최소 " + LensUi.fmtNum(v.box[0]) + " · Q1 " + LensUi.fmtNum(v.box[1]) + "<br>중앙 " + LensUi.fmtNum(v.box[2]) + " · Q3 " + LensUi.fmtNum(v.box[3]) + "<br>최대 " + LensUi.fmtNum(v.box[4]) + " · 바깥값 " + LensUi.fmtInt(v.outliers); } });
@@ -239,7 +240,7 @@ var LensAnalyses = (function () {
         b.yAxis = axis(b, { type: "value", name: p.num, scale: true });
         b.series = [{ name: p.num, type: "boxplot", data: g.map(x => x.box), itemStyle: { color: css("--tint-info", "#E8EEF5"), borderColor: css("--chart-1", "#335C81") } }];
         delete b.legend;
-        return { option: clean(b), table: { head: [p.dim.col, "건수", "최소", "Q1", "중앙값", "Q3", "최대", "바깥값"], rows: g.map(x => [x.label, x.n].concat(x.box, [x.outliers])) }, note: r.groups.length > 40 ? "건수 많은 40개만 표시" : "", ms: r.ms, rows: null };
+        return { option: clean(b), table: { head: [p.dim.col, "건수", "최소", "Q1", "중앙값", "Q3", "최대", "바깥값"], rows: g.map(x => [x.label, x.n].concat(x.box, [x.outliers])) }, note: r.groups.length > g.length ? "건수 많은 " + g.length + "개만 표시" : "", ms: r.ms, rows: null };
       }
     },
     {
@@ -289,7 +290,7 @@ var LensAnalyses = (function () {
       help: "행 차원 × 열 차원 표 (그래프 없이 숫자만).",
       fields: ["dim", "dim2opt", "measure"],
       async run(ctx, p) {
-        const m = await matrix(ctx, p, p.dim, p.dim2, { rowLimit: 500, colLimit: 40 });
+        const m = await matrix(ctx, p, p.dim, p.dim2, { rowLimit: LensLimits.get("tableRows"), colLimit: LensLimits.get("chartCats") });
         return { option: null, table: tableOf(m, dimName(p.dim), mLabel(p)), note: cutNote(m), ms: m.ms, rows: m.rowsUsed };
       }
     }
