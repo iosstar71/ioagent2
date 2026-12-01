@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IOSTAR-Lens 시험 페이지</title>
+<link rel="stylesheet" href="css/lens.css">
+</head>
+<body data-theme="light">
+
+<header class="app-head">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">로컬판 · 시험 페이지</span></div>
+  <div class="head-gap"></div>
+  <label class="head-ctl">테마 <select id="selTheme" data-change="theme"></select></label>
+  <label class="head-ctl">글자 크기 <select id="selScale" data-change="scale"></select></label>
+</header>
+
+<main class="page">
+  <div class="page-title">
+    <h1>시험 페이지</h1>
+    <span class="purpose">파일 읽기 · 메타정보 · 피벗 · 그래프 · 상태 구간 · 읽기 속도와 메모리 측정 — 이 PC 안에서만 동작 (서버 · 인터넷 없음)</span>
+  </div>
+  <div id="lensNotice" class="notice" role="status"></div>
+
+  <nav class="tabs" id="tabs">
+    <button type="button" class="tab active" data-act="tab" data-tab="source"><span class="tab-no">1</span>파일 · 메타정보</button>
+    <button type="button" class="tab" data-act="tab" data-tab="result"><span class="tab-no">2</span>읽기 결과 <span class="badge" id="badgeErr"></span></button>
+    <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="tab-no">3</span>분석 · 그래프</button>
+    <button type="button" class="tab" data-act="tab" data-tab="state"><span class="tab-no">4</span>상태 구간 · 24시간</button>
+    <button type="button" class="tab" data-act="tab" data-tab="save"><span class="tab-no">5</span>저장 · 공유</button>
+    <button type="button" class="tab" data-act="tab" data-tab="perf"><span class="tab-no">6</span>측정 기록 · 환경</button>
+  </nav>
+
+  <!-- <span class="tab-no">1</span>파일 · 메타정보 -->
+  <section class="pane active" id="pane-source">
+    <div class="row">
+      <div class="card col">
+        <div class="card-title">원천 파일 <span class="help">CSV · 엑셀(xlsx) — 파일은 이 PC 안에서만 읽습니다 (어디로도 보내지 않음)</span></div>
+        <div class="toolbar">
+          <span class="btn file-btn" data-btn="refresh">파일 고르기<input type="file" id="fileInput" accept=".csv,.txt,.tsv,.xlsx,.xlsm" data-change="pickFile"></span>
+          <span id="fileInfo" class="sub">고른 파일 없음</span>
+        </div>
+        <div class="toolbar">
+          <label class="inline small">시트 <select id="selSheet" data-change="sheet" disabled></select></label>
+          <label class="inline small">글자 코드 <select id="selEnc" data-change="srcOpt"><option value="auto">자동</option><option value="utf-8">UTF-8</option><option value="euc-kr">EUC-KR(CP949)</option></select></label>
+          <label class="inline small">구분자 <select id="selDelim" data-change="srcOpt"><option value="auto">자동</option><option value=",">쉼표</option><option value="&#9;">탭</option><option value=";">세미콜론</option><option value="|">세로줄</option></select></label>
+          <label class="inline small">머리줄 <input type="number" id="inHeaderRow" min="1" value="1" class="w60" data-change="srcOpt"> 행</label>
+          <label class="inline small">자료 시작 <input type="number" id="inDataRow" min="2" value="2" class="w60" data-change="srcOpt"> 행</label>
+        </div>
+      </div>
+      <div class="card col">
+        <div class="card-title">시험 자료 만들기 <span class="help">폐쇄망 PC 에서 속도 · 메모리를 재기 위한 자료 (만든 뒤 바로 원천 파일로 선택)</span></div>
+        <div class="toolbar">
+          <select id="smpKind"><option value="prod">생산 실적 (20열)</option><option value="events">설비 상태 이벤트 (5열 · 이상 사례 포함)</option></select>
+          <select id="smpRows"><option value="10000">1만 행</option><option value="100000">10만 행</option><option value="500000" selected>50만 행</option><option value="1000000">100만 행</option></select>
+          <select id="smpFmt"><option value="csv">CSV</option><option value="xlsx">엑셀(xlsx)</option></select>
+          <label class="chk"><input type="checkbox" id="smpErr"> 내용 오류 섞기</label>
+          <button type="button" class="btn" data-btn="add" data-act="makeSample">만들기</button>
+          <button type="button" class="btn" data-btn="file-down" data-act="downloadSample" id="btnSmpDown" disabled>만든 파일 내려받기</button>
+        </div>
+        <div class="progress" id="smpProg"><div class="bar"><div class="fill"></div></div><div class="txt"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">메타정보 <span class="help">열 의미 · 자료형 · 검증 규칙을 등록해 두면, 같은 모양의 파일은 이 규칙으로 읽습니다</span></div>
+      <div class="toolbar">
+        <label class="inline">등록된 메타정보 <select id="selMeta" data-change="selectMeta"></select></label>
+        <button type="button" class="btn" data-btn="add" data-act="metaFromFile">파일 머리줄로 새로 만들기</button>
+        <span class="gap"></span>
+        <button type="button" class="btn" data-btn="save" data-act="saveMeta">메타정보 저장</button>
+        <button type="button" class="btn" data-btn="json-down" data-act="exportMeta">JSON 내보내기</button>
+        <span class="btn file-btn" data-btn="json-down">JSON 가져오기<input type="file" accept=".json" data-change="importMeta"></span>
+        <button type="button" class="btn" data-btn="danger" data-act="deleteMeta">삭제</button>
+      </div>
+      <div id="metaEditor" class="hidden">
+        <div class="mt-10 form">
+          <label>이름</label><input type="text" id="mName">
+          <label>파일 이름 힌트</label><input type="text" id="mHint" placeholder="예: 설비이벤트_ (파일을 고르면 이 글자가 들어간 메타정보를 먼저 고름)">
+          <label>다시 넣을 때</label>
+          <span class="inline"><label class="chk"><input type="radio" name="mReload" value="replace" checked> 바꿈 (전체 교체)</label><label class="chk"><input type="radio" name="mReload" value="append"> 더함 (뒤에 이어 붙임)</label></span>
+          <label>오류가 있는 행</label>
+          <span class="inline"><label class="chk"><input type="radio" name="mOnErr" value="blank" checked> 그 칸만 빈 값으로 두고 읽음</label><label class="chk"><input type="radio" name="mOnErr" value="drop"> 행을 빼고 읽음</label></span>
+        </div>
+        <div class="mt-10 tbl-wrap"><table class="tbl" id="metaCols"></table></div>
+        <div class="mt-12 card-title">상태 구간 변환 (선택) <label class="chk"><input type="checkbox" id="ivOn" data-change="ivToggle"> 이 자료는 이벤트 로그 — 구간으로 바꿔 분석</label></div>
+        <div id="ivForm" class="form hidden">
+          <label>항목 열</label><select id="ivItem"></select>
+          <label>상태 열</label><select id="ivState"></select>
+          <label>시각 열</label><select id="ivTime"></select>
+          <label>시작/종료 구분 열</label><select id="ivKind"></select>
+          <label>시작 값</label><input type="text" id="ivStartVals" placeholder="쉼표로 구분 (예: 시작, ON)">
+          <label>종료 값</label><input type="text" id="ivEndVals" placeholder="쉼표로 구분 (예: 종료, OFF)">
+          <label>상태 방식</label>
+          <span class="inline"><label class="chk"><input type="radio" name="ivMode" value="single" checked> 한 항목 한 상태</label><label class="chk"><input type="radio" name="ivMode" value="multi"> 동시 여러 상태</label></span>
+          <label>종료 추정</label><label class="chk"><input type="checkbox" id="ivInfer" checked> 종료 없이 다른 상태로 바뀌면 다음 이벤트 시각에 종료(추정)</label>
+          <label>최대 길이</label><span class="inline"><input type="number" id="ivMax" min="0" class="w60" value="0"> 분 (0 = 제한 없음, 넘으면 잘라서 추정 표시)</span>
+          <label>진행 중 끝 시각</label><span class="inline"><input type="text" id="ivEnd" placeholder="비우면 자료의 마지막 시각 (예: 2026-12-31 23:59)"></span>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" class="btn" data-btn="run" data-act="readFile" id="btnRead" disabled>이 규칙으로 읽기</button>
+        <span id="readHint" class="muted small"></span>
+      </div>
+      <div class="progress" id="readProg"><div class="bar"><div class="fill"></div></div><div class="txt"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">파일 앞부분 <span class="help">머리줄은 파란 행 — 머리줄 · 자료 시작 위치를 여기서 확인</span></div>
+      <div class="tbl-wrap" id="headPreview"><div class="empty">파일을 고르면 앞부분이 보입니다.</div></div>
+    </div>
+  </section>
+
+  <!-- <span class="tab-no">2</span>읽기 결과 -->
+  <section class="pane" id="pane-result">
+    <div id="resultBox"><div class="card empty">아직 읽은 자료가 없습니다. <span class="tab-no">1</span>에서 파일을 고르고 [이 규칙으로 읽기]를 누르세요.</div></div>
+  </section>
+
+  <!-- <span class="tab-no">3</span>분석 · 그래프 -->
+  <section class="pane" id="pane-analysis">
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">분석 고르기</div>
+        <div class="an-list" id="anList"></div>
+        <div class="my-8 muted small" id="anHelp"></div>
+        <div class="form" id="anForm"></div>
+        <div class="mt-12 card-title">거르기</div>
+        <div class="form" id="anFilter"></div>
+        <div class="toolbar"><button type="button" class="btn" data-btn="run" data-act="runAnalysis">그리기</button></div>
+      </div>
+      <div class="card">
+        <div class="chart-meta" id="anMeta"></div>
+        <div id="anChart" class="chart"></div>
+        <div class="toolbar"><span class="m-0 card-title">표 보기</span><span class="muted small" id="anNote"></span><span class="gap"></span><button type="button" class="btn" data-btn="file-down" data-act="downloadAnTable">표 CSV 내려받기</button></div>
+        <div class="tbl-wrap" id="anTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- <span class="tab-no">4</span>상태 구간 -->
+  <section class="pane" id="pane-state">
+    <div class="card">
+      <div class="card-title">이벤트 → 구간 변환 <span class="help">규칙: 메타정보의 [상태 구간 변환]. 추정 구간은 빗금 · 점선 테두리로 표시</span></div>
+      <div class="toolbar">
+        <button type="button" class="btn" data-btn="run" data-act="runIntervals">구간 만들기</button>
+        <span class="muted small" id="ivInfo"></span>
+      </div>
+      <div class="mt-10 kpis" id="ivKpis"></div>
+    </div>
+    <div class="card" id="ivViewCard">
+      <div class="mt-0 toolbar">
+        <label class="inline small">기준일 <input type="date" id="ivDay"></label>
+        <label class="inline small">범위 <select id="ivRange"><option value="1">24시간</option><option value="7">7일</option><option value="30">30일</option><option value="0">전체</option></select></label>
+        <label class="inline small">상태 <select id="ivStateSel"><option value="-1">모든 상태</option></select></label>
+        <label class="chk"><input type="checkbox" id="ivIncEst" checked> 추정 구간 포함해 집계</label>
+        <button type="button" class="btn" data-btn="refresh" data-act="drawIntervals">다시 그리기</button>
+        <span class="gap"></span>
+        <span class="legend-est"><b></b> 확정 <i></i> 추정(종료 추정 · 진행 중 · 길이 자름)</span>
+      </div>
+      <div class="mt-6 chart-meta" id="ivMeta"></div>
+      <div id="ivTimeline" class="chart tall"></div>
+      <div class="row">
+        <div class="col"><div class="card-title">항목 × 시간대 (점유 분)</div><div id="ivHeatItem" class="chart"></div></div>
+        <div class="col"><div class="card-title">요일 × 시간대 (점유 분)</div><div id="ivHeatWeek" class="chart"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">확인 필요 목록 <span class="help">중복 시작 · 시작 없는 종료 · 종료 없음 · 알 수 없는 구분 값 (원본 행 번호)</span><span class="gap"></span><button type="button" class="btn" data-btn="file-down" data-act="downloadIssues">CSV 내려받기</button></div>
+      <div class="tbl-wrap" id="ivIssues"><div class="empty">구간을 만들면 보입니다.</div></div>
+    </div>
+  </section>
+
+  <!-- <span class="tab-no">5</span>저장 · 공유 -->
+  <section class="pane" id="pane-save">
+    <div class="row">
+      <div class="card col">
+        <div class="card-title">이 PC 에 저장 (IndexedDB) <span class="help">열 단위 · 코드 그대로 저장 — 다시 열 때 파일을 읽지 않아도 됨</span></div>
+        <div class="toolbar">
+          <button type="button" class="btn" data-btn="save" data-act="saveDataset">지금 자료 저장</button>
+          <button type="button" class="btn" data-btn="refresh" data-act="listDatasets">목록 새로고침</button>
+          <span class="muted small" id="storeUsage"></span>
+        </div>
+        <div class="mt-8 tbl-wrap" id="dsList"></div>
+      </div>
+      <div class="card col">
+        <div class="card-title">공유 · 백업 (앱이 만든 JSON) <span class="help">다른 PC 로 옮길 때 — 이 앱이 만든 JSON 만 다시 읽습니다</span></div>
+        <div class="toolbar">
+          <button type="button" class="btn" data-btn="json-down" data-act="backupMetas">메타정보만 JSON</button>
+          <button type="button" class="btn" data-btn="json-down" data-act="backupAll">메타정보 + 지금 자료 JSON</button>
+          <span class="btn file-btn" data-btn="json-down">JSON 읽기<input type="file" accept=".json" data-change="restoreBackup"></span>
+        </div>
+        <div class="mt-8 muted small" id="backupInfo"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- <span class="tab-no">6</span>측정 기록 · 환경 -->
+  <section class="pane" id="pane-perf">
+    <div class="card">
+      <div class="card-title">이 PC · 브라우저 <span class="help">폐쇄망 PC 에서 확인할 항목</span></div>
+      <div class="tbl-wrap"><table class="tbl" id="envTable"></table></div>
+    </div>
+    <div class="card">
+      <div class="card-title">측정 기록 <span class="help">읽기 · 저장 · 불러오기 · 집계마다 한 줄 — 결과를 CSV 로 내려받아 공유</span><span class="gap"></span>
+        <button type="button" class="btn" data-btn="file-down" data-act="downloadPerf">CSV 내려받기</button>
+        <button type="button" class="btn" data-btn="danger" data-act="clearPerf">지우기</button>
+      </div>
+      <div class="tbl-wrap tall" id="perfTable"></div>
+    </div>
+  </section>
+</main>
+
+<script src="vendor/echarts/echarts.min.js"></script>
+<script src="js/core/zip.js"></script>
+<script src="js/core/csv.js"></script>
+<script src="js/core/xlsx.js"></script>
+<script src="js/core/columns.js"></script>
+<script src="js/core/aggregate.js"></script>
+<script src="js/core/intervals.js"></script>
+<script src="js/core/samples.js"></script>
+<script src="js/core/engine-worker.js"></script>
+<script src="js/app/ui.js"></script>
+<script src="js/app/engine.js"></script>
+<script src="js/app/store.js"></script>
+<script src="js/app/analyses.js"></script>
+<script src="js/app/page.js"></script>
+<script src="js/app/page-source.js"></script>
+<script src="js/app/page-result.js"></script>
+<script src="js/app/page-analysis.js"></script>
+<script src="js/app/page-state.js"></script>
+<script src="js/app/page-save.js"></script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+// IOSTAR-Lens E2E (opens index.html over file://, like the closed-network PC)
+//   node tools/tests/e2e/run_e2e.js            -> functional run (small samples)
+//   node tools/tests/e2e/run_e2e.js --perf     -> also 500k-row CSV and XLSX timing
+//   node tools/tests/e2e/run_e2e.js --shots <dir>  -> save screenshots
+"use strict";
+const path = require("path");
+const fs = require("fs");
+const { chromium } = require("playwright");
+
+const ROOT = path.join(__dirname, "..", "..", "..");
+const URL = "file://" + path.join(ROOT, "index.html");
+const args = process.argv.slice(2);
+const PERF = args.includes("--perf");
+const shotDir = args.includes("--shots") ? args[args.indexOf("--shots") + 1] : null;
+
+let pass = 0, fail = 0;
+const fails = [];
+async function step(name, fn) {
+  const t0 = Date.now();
+  try { await fn(); pass++; console.log("  ok   " + name + " (" + (Date.now() - t0) + " ms)"); }
+  catch (e) { fail++; fails.push(name); console.log("  FAIL " + name + ": " + (e && e.message || e).split("\n")[0]); }
+}
+function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
+  page.on("dialog", d => { errors.push("native dialog used: " + d.message()); d.dismiss(); });
+  const shot = async name => { if (shotDir) { await page.waitForTimeout(600); fs.mkdirSync(shotDir, { recursive: true }); await page.screenshot({ path: path.join(shotDir, name + ".png"), fullPage: false }); } };
+  const notice = () => page.locator("#lensNotice .notice-text").textContent().catch(() => "");
+  const waitIdle = async sel => page.waitForFunction(s => { const b = document.querySelector(s); return b && !b.disabled; }, sel, { timeout: process.env.LENS_T ? +process.env.LENS_T : 600000 });
+
+  async function makeSample(kind, rows, fmt, withErrors) {
+    await page.selectOption("#smpKind", kind);
+    await page.evaluate(([r]) => { const s = document.getElementById("smpRows"); if (![...s.options].some(o => o.value === r)) s.add(new Option(r, r)); s.value = r; }, [String(rows)]);
+    await page.selectOption("#smpFmt", fmt);
+    await page.setChecked("#smpErr", !!withErrors);
+    await page.click('[data-act="makeSample"]');
+    await waitIdle('[data-act="makeSample"]');
+    await page.waitForFunction(() => !document.getElementById("btnRead").disabled);
+  }
+  async function readNow() {
+    await page.click("#btnRead");
+    await waitIdle("#btnRead");
+  }
+
+  console.log("IOSTAR-Lens E2E: " + URL);
+  await page.goto(URL);
+
+  await step("page opens without login, engine starts", async () => {
+    await page.waitForSelector("#pane-source.active");
+    assert(await page.locator("#selTheme option").count() === 2, "two themes");
+    await page.click('[data-tab="perf"]');
+    await page.waitForFunction(() => /실행 중/.test(document.getElementById("envTable").textContent));
+    await page.click('[data-tab="source"]');
+  });
+
+  await step("unreadable file shows the single message only", async () => {
+    await page.setInputFiles("#fileInput", { name: "보호됨.xlsx", mimeType: "application/octet-stream", buffer: Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(2000)]) });
+    await page.waitForSelector(".dlg");
+    const body = await page.locator(".dlg-body").textContent();
+    assert(body === "읽을 수 없는 파일입니다. 원본 파일을 확인해 주세요.", "message: " + body);
+    await page.click(".dlg-foot .btn");
+  });
+
+  await step("events sample (CSV, 20k rows) -> meta suggestion with interval config", async () => {
+    await makeSample("events", 20000, "csv");
+    const roles = await page.$$eval('#metaCols tr[data-i] [data-f="role"]', s => s.map(x => x.value));
+    assert(roles.join(",") === "dim,event,event,date,dim", "roles " + roles);
+    assert(await page.isChecked("#ivOn"), "interval toggle on");
+    assert(await page.inputValue("#ivKind") === "구분", "kind col");
+    assert(/시작/.test(await page.inputValue("#ivStartVals")) && /종료/.test(await page.inputValue("#ivEndVals")), "start/end values");
+  });
+
+  await step("save meta to IndexedDB", async () => {
+    await page.fill("#mName", "설비 이벤트 (시험)");
+    await page.fill("#mHint", "설비이벤트");
+    await page.click('[data-act="saveMeta"]');
+    await page.waitForFunction(() => document.getElementById("selMeta").options.length > 1);
+  });
+
+  await step("read events -> result + intervals with quality metrics", async () => {
+    await readNow();
+    await page.waitForSelector("#pane-result.active");
+    const kpi = await page.locator("#resultBox .kpi").first().textContent();
+    assert(/20,000/.test(kpi), "rows kpi " + kpi);
+    await page.waitForFunction(() => document.querySelectorAll("#ivKpis .kpi").length >= 10, null, { timeout: 30000 });
+    const k = await page.locator("#ivKpis").textContent();
+    assert(/중복 시작/.test(k) && /시작 없는 종료/.test(k), "quality kpis");
+    const dup = await page.evaluate(() => LensPage.ivRes.quality);
+    assert(dup.dupStart > 0 && dup.orphanEnd > 0 && dup.inferred > 0 && dup.unsorted > 0, "anomalies detected " + JSON.stringify(dup));
+    await page.click('[data-tab="state"]');
+    await page.waitForFunction(() => LensPage.ivDrawn);
+    const issues = await page.locator("#ivIssues tbody tr").count();
+    assert(issues > 0, "issue list");
+    await shot("04_state");
+  });
+
+  await step("state view: exclude estimated, 7-day range", async () => {
+    await page.setChecked("#ivIncEst", false);
+    await page.selectOption("#ivRange", "7");
+    await page.click('[data-act="drawIntervals"]');
+    await waitIdle('[data-act="drawIntervals"]');
+    assert(/추정 구간 빼고/.test(await page.locator("#ivMeta").textContent()), "meta shows excluded");
+    await page.setChecked("#ivIncEst", true);
+    await page.selectOption("#ivRange", "1");
+  });
+
+  await step("production sample (XLSX, 20k, with errors) -> column/row errors", async () => {
+    await page.click('[data-tab="source"]');
+    await makeSample("prod", 20000, "xlsx", true);
+    const roles = await page.$$eval('#metaCols tr[data-i] [data-f="role"]', s => s.map(x => x.value));
+    assert(roles[0] === "date" && roles[9] === "key" && roles[11] === "measure", "roles " + roles);
+    // add a rule: 공장 allowed values
+    await page.fill('#metaCols tr[data-i="2"] [data-f="allowed"]', "본사공장, 제2공장");
+    await readNow();
+    await page.waitForSelector("#pane-result.active");
+    const txt = await page.locator("#resultBox").textContent();
+    assert(/내용 오류 — 열별/.test(txt) && /허용 값 아님/.test(txt) && /자료형/.test(txt), "error summary");
+    const firstErr = await page.locator("#resultBox table").nth(1).locator("tbody tr").first().textContent();
+    assert(/\d/.test(firstErr), "row error " + firstErr);
+    await shot("02_result");
+  });
+
+  const kinds = ["trend", "stacked", "heatmap", "treemap", "sunburst", "pareto", "scatter", "boxplot", "histogram", "calendar", "table"];
+  for (const k of kinds) {
+    await step("analysis: " + k, async () => {
+      await page.click('[data-tab="analysis"]');
+      await page.click('.an-item[data-id="' + k + '"]');
+      if (k === "heatmap") { await page.selectOption('#anForm [data-f="dim"]', "라인"); await page.selectOption('#anForm [data-f="dim2"]', "작업시각"); }
+      if (k === "trend") { await page.selectOption('#anForm [data-f="date"]', "일자"); await page.selectOption('#anForm [data-f="date-bucket"]', "month"); await page.selectOption('#anForm [data-f="split"]', "공장"); await page.selectOption('#anForm [data-f="fn"]', "sum"); await page.selectOption('#anForm [data-f="mcol"]', "생산수량"); }
+      if (k === "pareto") { await page.selectOption('#anForm [data-f="dim"]', "비고"); }
+      await page.click('[data-act="runAnalysis"]');
+      await waitIdle('[data-act="runAnalysis"]');
+      const meta = await page.locator("#anMeta").textContent();
+      assert(/집계/.test(meta), "meta " + meta);
+      if (k !== "table") assert(await page.locator("#anChart canvas").count() > 0, "canvas");
+      if (k === "trend" || k === "heatmap" || k === "pareto") await shot("03_" + k);
+    });
+  }
+
+  await step("filter by dimension value + date range", async () => {
+    await page.click('.an-item[data-id="stacked"]');
+    await page.selectOption("#fCol", "공장");
+    await page.waitForFunction(() => document.getElementById("fVals").options.length > 1);
+    await page.selectOption("#fVals", ["본사공장"]);
+    await page.selectOption("#fDate", "일자");
+    await page.fill("#fFrom", "2026-03-01"); await page.fill("#fTo", "2026-03-31");
+    await page.click('[data-act="runAnalysis"]');
+    await waitIdle('[data-act="runAnalysis"]');
+    const meta = await page.locator("#anMeta").textContent();
+    assert(/거르기 2/.test(meta), meta);
+    const rows = await page.evaluate(() => LensPage.anLast.res.rows);
+    assert(rows > 0 && rows < 3000, "filtered rows " + rows);
+  });
+
+  await step("theme switch redraws (dark)", async () => {
+    await page.selectOption("#selTheme", "dark");
+    await page.waitForTimeout(300);
+    assert(await page.evaluate(() => document.body.getAttribute("data-theme")) === "dark");
+    await shot("03_dark");
+    await page.selectOption("#selTheme", "light");
+    await page.selectOption("#selScale", "1.15");
+    assert(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--fs-scale").trim()) === "1.15");
+    await page.selectOption("#selScale", "1");
+  });
+
+  await step("IndexedDB save + load without re-reading the file", async () => {
+    await page.click('[data-tab="save"]');
+    await page.click('[data-act="saveDataset"]');
+    await waitIdle('[data-act="saveDataset"]');
+    await page.waitForSelector('#dsList [data-act="loadDataset"]');
+    await page.click('#dsList [data-act="loadDataset"]');
+    await page.waitForSelector("#pane-result.active");
+    assert(/IndexedDB 불러오기/.test(await page.locator("#perfTable").textContent()), "perf log");
+  });
+
+  await step("backup JSON round trip", async () => {
+    await page.click('[data-tab="save"]');
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="backupAll"]')]);
+    const p = await dl.path();
+    await page.setInputFiles('#pane-save input[type="file"]', p);
+    await page.waitForSelector("#pane-result.active");
+    assert(/20,000/.test(await page.locator("#resultBox .kpi").first().textContent()), "rows after restore");
+  });
+
+  await step("append mode adds rows", async () => {
+    await page.click('[data-tab="source"]');
+    await makeSample("prod", 5000, "csv");
+    await page.check('input[name="mReload"][value="append"]');
+    // the previous dataset was the 20k production table (restored) -> confirm append
+    await page.click("#btnRead");
+    await page.waitForSelector(".dlg");
+    await page.click(".dlg-foot .btn:last-child");
+    await waitIdle("#btnRead");
+    const rows = await page.evaluate(() => LensPage.loaded.rowCount);
+    assert(rows === 25000, "rows " + rows);
+  });
+
+  await step("no native alert/confirm and no page errors", async () => {
+    assert(!errors.length, errors.join(" | "));
+  });
+
+  if (PERF) {
+    for (const fmt of ["csv", "xlsx"]) {
+      await step("PERF 500k rows x 20 cols " + fmt, async () => {
+        await page.click('[data-tab="source"]');
+        await makeSample("prod", 500000, fmt);
+        await page.check('input[name="mReload"][value="replace"]');
+        await readNow();
+        await page.waitForSelector("#pane-result.active", { timeout: process.env.LENS_T ? +process.env.LENS_T : 600000 });
+        const p = await page.evaluate(() => LensPage.perf.slice(0, 2));
+        console.log("       " + JSON.stringify(p.map(x => ({ what: x.what, size: x.size, rows: x.rows, ms: Math.round(x.ms), detail: x.detail, engine: x.engine, heap: x.heap }))));
+        await page.click('[data-tab="analysis"]');
+        for (const k of ["trend", "heatmap", "boxplot", "pareto"]) {
+          await page.click('.an-item[data-id="' + k + '"]');
+          await page.click('[data-act="runAnalysis"]');
+          await waitIdle('[data-act="runAnalysis"]');
+        }
+        const a = await page.evaluate(() => LensPage.perf.slice(0, 4).map(x => x.what + " " + Math.round(x.ms) + "ms (" + x.detail + ")"));
+        console.log("       " + a.join(" | "));
+      });
+    }
+    await step("PERF 500k events -> intervals", async () => {
+      await page.click('[data-tab="source"]');
+      await makeSample("events", 500000, "csv");
+      await readNow();
+      await page.waitForFunction(() => LensPage.ivDrawn && LensPage.ivRes && LensPage.ivRes.quality.events === 500000, null, { timeout: process.env.LENS_T ? +process.env.LENS_T : 600000 });
+      const p = await page.evaluate(() => LensPage.perf.slice(0, 3).map(x => x.what + " " + Math.round(x.ms) + "ms " + (x.detail || "")));
+      console.log("       " + p.join(" | "));
+      await shot("perf_state");
+    });
+  }
+
+  await browser.close();
+  console.log("E2E: " + pass + " passed, " + fail + " failed" + (fails.length ? " -> " + fails.join(", ") : ""));
+  process.exit(fail ? 1 : 0);
+})();

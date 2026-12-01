@@ -348,6 +348,14 @@ const tests = [
     await Xlsx.readSheet(book, book.sheets[0].path, (c, no) => rows.push([no, c.length, c[0], c[1], c[2]]));
     eq(rows, [[1, 3, "설비", "값", "시각"], [2, 3, "A&B", 1.5, 46082.25], [3, 3, undefined, 2, "텍스트"], [5, 3, "C", undefined, 46083]]);
   }),
+  t("xlsx: stopping inside a row callback is not reported as unreadable", async () => {
+    const rows = [["h"]]; for (let i = 0; i < 3000; i++) rows.push(["v" + i, i]);
+    const book = await Xlsx.openWorkbook(new Blob([makeXlsx([{ name: "S", rows }])]));
+    const STOP = { stop: true };
+    let seen = 0, caught = null;
+    try { await Xlsx.readSheet(book, book.sheets[0].path, () => { if (++seen >= 10) throw STOP; }); } catch (e) { caught = e; }
+    ok(caught === STOP, "stop signal passed through");
+  }),
   t("xlsx: non-zip / corrupt files are unreadable", async () => {
     for (const bytes of [new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1].concat(new Array(600).fill(0))), Buffer.from("PK\u0003\u0004 broken zip content................")]) {
       let code = null;

@@ -1,0 +1,21 @@
+IOSTAR-Lens — 오픈소스 고지 (Third-Party Notices)
+==========================================================================
+
+1. 프로그램 본체 (index.html, js/, css/)
+   CSV · ZIP · 엑셀(xlsx) 읽기, 압축 풀기(inflate), 열 저장, 집계, 이벤트 → 구간 변환은 자체 작성 코드입니다.
+   엑셀 파일 형식은 공개 국제표준 Office Open XML(ECMA-376 / ISO/IEC 29500)을 따릅니다.
+   "Excel" 은 Microsoft Corporation 의 상표이며, 본 소프트웨어는 Microsoft 와 관련이 없습니다.
+
+2. Apache ECharts 5.6.0 (vendor/echarts/echarts.min.js)
+   Copyright The Apache Software Foundation — Apache License 2.0
+   원문: vendor/echarts/LICENSE, 고지: vendor/echarts/NOTICE
+   (ECharts 에 포함된 ZRender · d3 일부 코드의 BSD-3-Clause 고지도 위 LICENSE 에 있음)
+   배포자가 공개한 npm 패키지의 dist/echarts.min.js 를 수정 없이 포함합니다.
+
+3. Pretendard 글꼴 1.3.9 (fonts/Pretendard-*.subset.woff2)
+   Copyright (c) 2021, Kil Hyung-jin, with Reserved Font Name Pretendard.
+   SIL Open Font License, Version 1.1 — 원문: fonts/Pretendard-LICENSE.txt
+   저작자가 배포한 KS X 1001 서브셋 웹 글꼴을 수정 없이 포함합니다.
+
+4. 개발 · 시험 도구 (배포 파일에 포함되지 않음)
+   Playwright (Apache License 2.0): tools/tests/e2e 화면 시험

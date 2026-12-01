@@ -250,6 +250,48 @@ function LensAggregateModule() {
     return { points: pts, total: valid, sampled: pts.length, groups: g ? [EMPTY].concat(g.dict) : null, groupOffset: g ? 1 : 0 };
   }
 
-  return { pivot, boxplot, scatter, buildMask, dimIndex, bucketKey, bucketLabel, BUCKETS, WEEKDAYS, EMPTY };
+  // 히스토그램: 숫자 열 하나를 같은 폭 bins 칸으로 (선택: 차원별 나눔)
+  function histogram(table, query) {
+    const n = table.rowCount;
+    const mask = buildMask(table, query.filters);
+    const v = colByName(table, query.col).data;
+    let lo = Infinity, hi = -Infinity, cnt = 0;
+    for (let i = 0; i < n; i++) { if (mask && !mask[i]) continue; const x = v[i]; if (x === x) { cnt++; if (x < lo) lo = x; if (x > hi) hi = x; } }
+    const bins = Math.max(1, Math.min(query.bins || 30, 500));
+    if (!cnt) return { edges: [], counts: [], total: 0 };
+    if (hi === lo) hi = lo + 1;
+    const w = (hi - lo) / bins;
+    const counts = new Array(bins).fill(0);
+    for (let i = 0; i < n; i++) {
+      if (mask && !mask[i]) continue;
+      const x = v[i];
+      if (x !== x) continue;
+      counts[Math.min(bins - 1, Math.floor((x - lo) / w))]++;
+    }
+    const edges = [];
+    for (let b = 0; b <= bins; b++) edges.push(lo + b * w);
+    return { edges, counts, total: cnt };
+  }
+
+  // 열 요약(어떤 자료든 처음 볼 때): 빈 값 · 서로 다른 값 · 최소 · 최대 · 평균 · 많이 나온 값
+  function profile(table) {
+    const n = table.rowCount;
+    return table.columns.map(c => {
+      const d = c.data;
+      if (c.kind === "dict") {
+        const cnt = new Int32Array(c.dict.length);
+        let blank = 0;
+        for (let i = 0; i < n; i++) { const k = d[i]; if (k < 0) blank++; else cnt[k]++; }
+        const order = Array.from(cnt.keys()).sort((a, b) => cnt[b] - cnt[a]).slice(0, 5);
+        return { name: c.name, role: c.role, type: c.type, rows: n, blank, distinct: c.dict.length, top: order.map(k => [c.dict[k], cnt[k]]) };
+      }
+      let blank = 0, lo = Infinity, hi = -Infinity, sum = 0;
+      for (let i = 0; i < n; i++) { const x = d[i]; if (x !== x) { blank++; continue; } if (x < lo) lo = x; if (x > hi) hi = x; sum += x; }
+      const k = n - blank;
+      return { name: c.name, role: c.role, type: c.type, rows: n, blank, min: k ? lo : null, max: k ? hi : null, mean: k ? sum / k : null };
+    });
+  }
+
+  return { pivot, boxplot, scatter, histogram, profile, buildMask, dimIndex, bucketKey, bucketLabel, BUCKETS, WEEKDAYS, EMPTY };
 }
 if (typeof module !== "undefined") module.exports = LensAggregateModule;

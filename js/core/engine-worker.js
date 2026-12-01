@@ -1,0 +1,305 @@
+// =============================================================================
+// IOSTAR-Lens — 엔진 Web Worker 본체
+//  - 파일 읽기 · 열 만들기 · 집계 · 구간 변환을 화면과 다른 스레드에서 함
+//  - file:// 에서는 new Worker("파일") 가 막히므로, 화면이 이 함수와 core 모듈의 소스를 Blob 으로 묶어 띄움
+//    (js/app/engine.js 의 LensEngine.start)
+//  - 메시지: { id, cmd, args } → { id, ok, result | error }, 진행 상황은 { id, progress }
+// =============================================================================
+function LensWorkerMain() {
+  "use strict";
+  /* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule */
+  const Zip = LensZipModule();
+  const Csv = LensCsvModule();
+  const Xlsx = LensXlsxModule(Zip);
+  const Cols = LensColumnsModule();
+  const Agg = LensAggregateModule();
+  const IV = LensIntervalsModule();
+  const Samples = LensSamplesModule();
+
+  const datasets = new Map(); // id → { meta, table, report, iv }
+  const now = () => (self.performance ? performance.now() : Date.now());
+
+  function unreadable(e) {
+    return e && (e.code === "UNREADABLE" || /decod|inflate|zip|Unexpected end|corrupt/i.test(String(e.message || "")));
+  }
+
+  function fileKind(file, sig) {
+    if (sig.startsWith("504b0304")) return "xlsx";
+    if (sig.startsWith("d0cf11e0")) return "ole";
+    if (/\.(xlsx|xlsm)$/i.test(file.name)) return "xlsx";
+    return "csv";
+  }
+
+  // 행 읽기를 도중에 멈출 때 씀
+  const STOP = { stop: true };
+
+  async function eachRow(file, kind, opts, onRow, onProgress) {
+    if (kind === "ole") throw Zip.Unreadable("ole/encrypted or xls");
+    if (kind === "xlsx") {
+      const book = await Xlsx.openWorkbook(file);
+      const sheet = book.sheets.find(s => s.name === opts.sheet) || book.sheets[0];
+      if (!sheet) throw Zip.Unreadable("no sheets");
+      const r = await Xlsx.readSheet(book, sheet.path, onRow, onProgress);
+      return { kind, sheet: sheet.name, sheets: book.sheets.map(s => ({ name: s.name, hidden: s.hidden })), date1904: book.date1904, uncompressed: r.uncompressed };
+    }
+    const r = await Csv.readBlob(file, { encoding: opts.encoding, delimiter: opts.delimiter }, onRow, onProgress);
+    return { kind, encoding: r.encoding, delimiter: r.delimiter };
+  }
+
+  // 미리 보기: 앞쪽 행 + (xlsx) 시트 목록 + 열 제안
+  async function probe(args) {
+    const { file } = args;
+    const opts = args.opts || {};
+    const sig = await Zip.signature(file);
+    const kind = fileKind(file, sig);
+    const head = [];
+    const maxRows = opts.maxRows || 300;
+    let info;
+    try {
+      info = await eachRow(file, kind, opts, (cells, no) => {
+        head.push({ no, cells: Array.from(cells, v => (v === undefined ? null : v)) });
+        if (head.length >= maxRows) throw STOP;
+      });
+    } catch (e) {
+      if (e !== STOP) throw e;
+      info = info || {};
+    }
+    // STOP 으로 끝나면 info 가 없으므로 다시 채움 (시트 목록 · 글자 코드)
+    if (kind === "xlsx" && !info.sheets) {
+      const book = await Xlsx.openWorkbook(file);
+      const sh = book.sheets.find(s => s.name === opts.sheet) || book.sheets[0];
+      info = { kind, sheet: sh && sh.name, sheets: book.sheets.map(s => ({ name: s.name, hidden: s.hidden })), date1904: book.date1904 };
+    } else if (kind === "csv" && !info.encoding) {
+      const b = new Uint8Array(await file.slice(0, 65536).arrayBuffer());
+      const enc = opts.encoding && opts.encoding !== "auto" ? opts.encoding : Csv.detectEncoding(b);
+      info = { kind, encoding: enc, delimiter: opts.delimiter && opts.delimiter !== "auto" ? opts.delimiter : Csv.detectDelimiter(new TextDecoder(enc).decode(b)) };
+    }
+    const headerRow = opts.headerRow || 1;
+    const hdr = head.find(r => r.no === headerRow);
+    const header = hdr ? Cols.headerNames(hdr.cells) : [];
+    const dataStart = opts.dataStartRow || headerRow + 1;
+    const sample = head.filter(r => r.no >= dataStart).map(r => r.cells);
+    return {
+      info, header, head: head.slice(0, 30),
+      suggest: Cols.suggestColumns(header, sample, info.date1904)
+    };
+  }
+
+  function tableBytes(table) {
+    let b = table.rowNos ? table.rowNos.byteLength : 0, dictChars = 0, dictEntries = 0;
+    table.columns.forEach(c => {
+      b += c.data.byteLength;
+      if (c.dict) { dictEntries += c.dict.length; for (const s of c.dict) dictChars += s.length; }
+    });
+    // 문자열 하나당 대략 (머리 + 2바이트/글자) + 찾기표(Map) 몫
+    const dictBytes = dictChars * 2 + dictEntries * 56;
+    return { columns: b, dict: dictBytes, total: b + dictBytes };
+  }
+
+  // 덧붙이기: 사전을 합치고 코드를 새 사전 기준으로 바꿈
+  function appendTable(base, add) {
+    const cols = base.columns.map(bc => {
+      const ac = add.columns.find(c => c.name === bc.name);
+      const n = base.rowCount + add.rowCount;
+      if (bc.kind === "dict") {
+        const dict = bc.dict.slice();
+        const pos = new Map(dict.map((s, i) => [s, i]));
+        const remap = ac ? ac.dict.map(s => { let k = pos.get(s); if (k === undefined) { k = dict.length; dict.push(s); pos.set(s, k); } return k; }) : [];
+        const data = new Int32Array(n);
+        data.set(bc.data);
+        for (let i = 0; i < add.rowCount; i++) { const k = ac ? ac.data[i] : -1; data[base.rowCount + i] = k < 0 ? -1 : remap[k]; }
+        return Object.assign({}, bc, { data, dict });
+      }
+      const data = new Float64Array(n);
+      data.set(bc.data);
+      if (ac) data.set(ac.data, base.rowCount); else data.fill(NaN, base.rowCount);
+      return Object.assign({}, bc, { data });
+    });
+    const rowNos = new Int32Array(base.rowCount + add.rowCount);
+    rowNos.set(base.rowNos); rowNos.set(add.rowNos, base.rowCount);
+    return { rowCount: base.rowCount + add.rowCount, rowNos, columns: cols };
+  }
+
+  async function load(args, progress) {
+    const { file, meta, datasetId } = args;
+    const mode = args.mode || meta.reload || "replace";
+    const T = { start: now() };
+    const sig = await Zip.signature(file);
+    const kind = fileKind(file, sig);
+    const opts = { sheet: meta.source && meta.source.sheet, encoding: meta.source && meta.source.encoding, delimiter: meta.source && meta.source.delimiter };
+    let builder = null, header = null, headerInfo = null, date1904 = false;
+    let rowsSeen = 0, lastPost = 0;
+    const headerRow = meta.headerRow || 1, dataStart = meta.dataStartRow || headerRow + 1;
+    const fatal = [];
+    // xlsx 는 1904 체계를 먼저 알아야 날짜를 바꿀 수 있음
+    if (kind === "xlsx") {
+      try { date1904 = (await Xlsx.openWorkbook(file)).date1904; } catch (e) { throw Zip.Unreadable("open"); }
+    }
+    T.opened = now();
+    let info;
+    try {
+      info = await eachRow(file, kind, opts, (cells, no) => {
+        rowsSeen++;
+        if (no === headerRow) {
+          header = Cols.headerNames(cells);
+          headerInfo = Cols.mapHeader(meta, header);
+          if (headerInfo.missing.length) {
+            headerInfo.missing.forEach(n => fatal.push("등록된 열 '" + n + "' 이(가) 파일의 " + headerRow + "행 머리줄에 없습니다."));
+            throw STOP;
+          }
+          builder = Cols.createBuilder(meta, headerInfo.map, { date1904 });
+          return;
+        }
+        if (no < dataStart || !builder) return;
+        builder.addRow(cells, no);
+      }, async (done, total, rows) => {
+        const t = now();
+        if (t - lastPost > 250) { lastPost = t; progress({ phase: "read", done, total, rows }); }
+      });
+    } catch (e) {
+      if (e !== STOP) throw e;
+    }
+    if (!fatal.length && !builder) fatal.push("머리줄(" + headerRow + "행)을 찾지 못했습니다. 메타정보의 머리줄 위치와 원본 파일을 확인해 주세요.");
+    if (fatal.length) return { fatal, header };
+    T.parsed = now();
+    const built = builder.finish();
+    T.built = now();
+    let table = built.table;
+    const prev = datasets.get(datasetId);
+    let appended = false;
+    if (mode === "append" && prev && prev.table) { table = appendTable(prev.table, table); appended = true; }
+    datasets.set(datasetId, { meta, table, report: built.report, iv: null });
+    T.end = now();
+    const bytes = tableBytes(table);
+    return {
+      info: Object.assign({}, info || {}, { kind }),
+      header, extra: headerInfo ? headerInfo.extra : [],
+      report: built.report,
+      rowCount: table.rowCount, appended,
+      columns: table.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, distinct: c.dict ? c.dict.length : null })),
+      timing: { total: T.end - T.start, open: T.opened - T.start, parse: T.parsed - T.opened, build: T.built - T.parsed, merge: T.end - T.built },
+      fileSize: file.size, rowsSeen, bytes
+    };
+  }
+
+  function ds(id) {
+    const d = datasets.get(id);
+    if (!d) throw new Error("자료가 엔진에 없습니다. 파일을 다시 읽어 주세요.");
+    return d;
+  }
+
+  // 구간 변환 실행
+  function buildIntervals(args) {
+    const d = ds(args.id);
+    const cfg = args.cfg || d.meta.intervals;
+    const t0 = now();
+    const col = n => d.table.columns.find(c => c.name === n);
+    const itemC = col(cfg.item), stateC = col(cfg.state), timeC = col(cfg.time), kindC = cfg.kind ? col(cfg.kind) : null;
+    if (!itemC || !stateC || !timeC) throw new Error("구간 변환에 쓸 열(항목 · 상태 · 시각)을 찾을 수 없습니다.");
+    const n = d.table.rowCount;
+    let kind = null;
+    if (kindC) {
+      const res = IV.kindResolver(cfg.startValues, cfg.endValues);
+      const map = kindC.dict.map(res);
+      kind = new Int8Array(n);
+      for (let i = 0; i < n; i++) { const k = kindC.data[i]; kind[i] = k < 0 ? -1 : map[k]; }
+    }
+    let state = stateC.data;
+    const r = IV.build({ n, item: itemC.data, state, time: timeC.data, kind, row: d.table.rowNos }, {
+      mode: cfg.mode, inferEnd: cfg.inferEnd !== false, maxMs: (+cfg.maxMinutes || 0) * 60000,
+      dataEnd: cfg.dataEnd ? Cols.parseDate(cfg.dataEnd) : undefined
+    });
+    d.iv = { cfg, res: r, items: itemC.dict, states: stateC.dict };
+    const label = (dict, k) => (k >= 0 ? dict[k] : "");
+    return {
+      quality: r.quality, dataEnd: r.dataEnd, ms: now() - t0,
+      items: itemC.dict.length, states: stateC.dict,
+      issues: r.issues.slice(0, 2000).map(x => ({ type: x.type, label: IV.ISSUE_LABEL[x.type], item: label(itemC.dict, x.item), state: label(stateC.dict, x.state), time: x.time, row: x.row }))
+    };
+  }
+
+  function ivQuery(args) {
+    const d = ds(args.id);
+    if (!d.iv) throw new Error("구간 변환을 먼저 실행해 주세요.");
+    const iv = d.iv.res.intervals;
+    const o = args.opts || {};
+    if (args.what === "lanes") { const l = IV.lanes(iv, o); return { items: l.items.map(k => d.iv.items[k]), bars: l.bars, skipped: l.skipped, states: d.iv.states }; }
+    if (args.what === "concurrency") return IV.concurrency(iv, o);
+    if (args.what === "occupancy") {
+      const r = IV.occupancy(iv, o);
+      if (o.rows === "item") {
+        // 점유가 많은 항목 순으로 최대 maxItems 행
+        const tot = new Map();
+        r.cells.forEach(c => tot.set(c[0], (tot.get(c[0]) || 0) + c[2]));
+        const items = Array.from(tot.entries()).sort((a, b) => b[1] - a[1]).slice(0, o.maxItems || 40).map(x => x[0]);
+        const pos = new Map(items.map((k, j) => [k, j]));
+        return { rows: items.map(k => d.iv.items[k]), cells: r.cells.filter(c => pos.has(c[0])).map(c => [pos.get(c[0]), c[1], c[2]]), days: r.days };
+      }
+      return { rows: Agg.WEEKDAYS, cells: r.cells, days: r.days };
+    }
+    throw new Error("알 수 없는 요청");
+  }
+
+  // 저장 · 공유용으로 자료를 꺼냄 (복사본을 넘김 — 엔진 쪽 자료는 그대로)
+  function exportTable(args) {
+    const d = ds(args.id);
+    const t = d.table;
+    const columns = t.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, dict: c.dict, buffer: c.data.slice().buffer }));
+    return { result: { rowCount: t.rowCount, rowNos: t.rowNos.slice().buffer, columns, meta: d.meta }, transfer: columns.map(c => c.buffer) };
+  }
+
+  function importTable(args) {
+    const t = args.table;
+    const table = {
+      rowCount: t.rowCount,
+      rowNos: new Int32Array(t.rowNos),
+      columns: t.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, dict: c.dict, data: c.kind === "dict" ? new Int32Array(c.buffer) : new Float64Array(c.buffer) }))
+    };
+    datasets.set(args.id, { meta: args.meta, table, report: null, iv: null });
+    return { rowCount: table.rowCount, bytes: tableBytes(table), columns: table.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, distinct: c.dict ? c.dict.length : null })) };
+  }
+
+  const handlers = {
+    probe,
+    load,
+    pivot: a => Agg.pivot(ds(a.id).table, a.query),
+    boxplot: a => Agg.boxplot(ds(a.id).table, a.query),
+    scatter: a => Agg.scatter(ds(a.id).table, a.query),
+    histogram: a => Agg.histogram(ds(a.id).table, a.query),
+    profile: a => Agg.profile(ds(a.id).table),
+    dictOf: a => { const c = ds(a.id).table.columns.find(x => x.name === a.col); return c && c.dict ? c.dict.slice(0, a.limit || 5000) : []; },
+    rows: a => {
+      // 원본 행 보기(표 아래 미리보기): 앞에서 limit 행
+      const t = ds(a.id).table, out = [], lim = Math.min(t.rowCount, a.limit || 100);
+      for (let i = 0; i < lim; i++) out.push([t.rowNos[i]].concat(t.columns.map(c => (c.kind === "dict" ? (c.data[i] < 0 ? "" : c.dict[c.data[i]]) : c.type === "date" ? Cols.fmtDate(c.data[i]) : c.type === "datetime" ? Cols.fmtDate(c.data[i], true) : (c.data[i] === c.data[i] ? c.data[i] : "")))));
+      return { columns: t.columns.map(c => c.name), rows: out };
+    },
+    intervals: buildIntervals,
+    ivQuery,
+    exportTable,
+    importTable,
+    drop: a => { datasets.delete(a.id); return true; },
+    sample: async (a, progress) => {
+      const fn = a.format === "xlsx" ? Samples.makeXlsx : Samples.makeCsv;
+      const t0 = now();
+      const blob = await fn(a.kind, a.rows, { withErrors: a.withErrors, seed: a.seed }, async (n, total) => progress({ phase: "sample", done: n, total }));
+      return { blob, ms: now() - t0 };
+    },
+    env: () => ({ nativeInflate: Zip.hasNativeInflate(), xlsxSample: Samples.canMakeXlsx(), memory: !!(self.performance && performance.memory) })
+  };
+
+  self.onmessage = async ev => {
+    const { id, cmd, args } = ev.data;
+    const progress = p => self.postMessage({ id, progress: p });
+    try {
+      const h = handlers[cmd];
+      if (!h) throw new Error("unknown command " + cmd);
+      const out = await h(args || {}, progress);
+      if (out && out.transfer) self.postMessage({ id, ok: true, result: out.result }, out.transfer);
+      else self.postMessage({ id, ok: true, result: out });
+    } catch (e) {
+      self.postMessage({ id, ok: false, error: { unreadable: unreadable(e), message: String((e && e.message) || e), detail: e && e.detail } });
+    }
+  };
+}
+if (typeof module !== "undefined") module.exports = LensWorkerMain;

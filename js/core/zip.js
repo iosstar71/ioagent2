@@ -192,14 +192,15 @@ function LensZipModule() {
     }
     if (entry.method !== 8) throw Unreadable("method " + entry.method);
     if (hasNativeInflate()) {
-      try {
-        const reader = part.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-        for (;;) { const r = await reader.read(); if (r.done) break; await onChunk(r.value); }
-        return;
-      } catch (err) {
-        if (err && err.code) throw err;
-        throw Unreadable("inflate failed");
+      // 압축 풀기 오류만 "읽을 수 없음"으로 — onChunk 가 던진 것(읽기 멈춤 등)은 그대로 넘김
+      const reader = part.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+      for (;;) {
+        let r;
+        try { r = await reader.read(); } catch (err) { throw Unreadable("inflate failed"); }
+        if (r.done) break;
+        try { await onChunk(r.value); } catch (err) { reader.cancel().catch(() => {}); throw err; }
       }
+      return;
     }
     const raw = new Uint8Array(await part.arrayBuffer());
     const out = inflateRawSync(raw);

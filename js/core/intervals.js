@@ -56,7 +56,7 @@ function LensIntervalsModule() {
 
     const q = {
       events: n, invalid: 0, unsorted: 0, unknownKind: 0, dupStart: 0, orphanEnd: 0, noEnd: 0,
-      inferred: 0, ongoing: 0, capped: 0, midnight: 0, zeroLength: 0, intervals: 0,
+      inferred: 0, ongoing: 0, capped: 0, estimated: 0, midnight: 0, zeroLength: 0, intervals: 0,
       totalMs: 0, estimatedMs: 0
     };
     const issues = [];
@@ -105,7 +105,7 @@ function LensIntervalsModule() {
       out.item.push(o.item); out.state.push(o.state); out.start.push(o.start); out.end.push(e);
       out.flags.push(f); out.rowStart.push(o.row); out.rowEnd.push(endRow);
       q.totalMs += e - o.start;
-      if (f & ESTIMATED) q.estimatedMs += e - o.start;
+      if (f & ESTIMATED) { q.estimated++; q.estimatedMs += e - o.start; }
     }
 
     let p = 0;
