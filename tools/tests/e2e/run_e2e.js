@@ -885,6 +885,31 @@ async function main() {
     });
     check("Staffing (PM and admin only): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
       stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
+    // 공식 종합보고서: 보고 구분마다 국내 IT 보고서 순서의 목차 · 절 고르기 · 제목 직접 입력 · 장 · 절 · 쪽 번호 자동
+    const msd = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      const keep = JSON.stringify((projectConfig.exportSettings || {}).milestone || null);
+      ReportTabs.open ? ReportTabs.open("milestone") : null; await wait(300); ReportTabs.show("milestone"); await wait(400);
+      o.ui = document.querySelectorAll("#msDeckOutline input[type=checkbox]").length >= 20 && document.querySelectorAll("#msDeckSlides li").length > 10;
+      const texts = d => d.slides.map(sl => sl.els.map(e => (e.paras || []).map(x => x.text).join(" ")).join(" "));
+      const mid = MilestoneDeck.build("midterm", "exec_red"), tx = texts(mid);
+      o.toc = mid.slides[1].name === "목차" && /1\. 사업 개요/.test(tx[1]) && /2\.1/.test(tx[1]);
+      o.pages = !tx.some(t => t.indexOf("%%PG%%") !== -1) && tx[2].indexOf(`3 / ${mid.slides.length}`) !== -1 && /1\.1 /.test(tx[2]);
+      o.noAction = !MilestoneDeck.outlinePlan("completion", ["toc"].concat(Object.keys(MilestoneDeck.CATALOG))).chapters.some(ch => ch.items.some(i => i.key === "action"));
+      const n0 = mid.slides.length;
+      document.querySelector('#msDeckOutline input[data-change-args*="dashboard"]').click(); await wait(200);
+      o.toggle = MilestoneDeck.build("midterm", "exec_red").slides.length === n0 - 1;
+      const ti = document.getElementById("msTitle"); ti.value = "2027 MES 구축 중간보고"; ti.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
+      const d2 = MilestoneDeck.build("midterm", "exec_red");
+      o.title = texts(d2)[0].indexOf("2027 MES 구축 중간보고") !== -1 && /^2027_MES_구축_중간보고_\d{8}\.pptx$/.test(d2.meta.fileName);
+      MilestoneDeck.resetSections(); await wait(100);
+      o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
+      o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
+      projectConfig.exportSettings.milestone = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.milestone) delete projectConfig.exportSettings.milestone;
+      return o;
+    });
+    check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion)",
+      msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.reset && msd.types === "true,true", JSON.stringify(msd));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

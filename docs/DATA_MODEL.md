@@ -55,7 +55,8 @@
 | `scopeAlert` | 범위 협의 알림 건수 (서브시스템별 VOC 안에서 처리한 개선 요청, 기본 10, 0 = 끔) |
 | `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
 | `channels` | 게시판 채널 |
-| `exportSettings` | 보고서 설정 (색 · 글꼴 · 종합보고서 구성) |
+| `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
+| `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」 (입력 화면은 다음 단계) |
 | `roleHomeSettings` | 역할별 첫 화면 |
 | `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마) |
 | `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |

@@ -1245,27 +1245,49 @@
         </div>
       </div>
 
-      <!-- ⑤ 공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT — 주간보고와 별도 탭) -->
+      <!-- ⑤ 종합보고서 (착수 · 중간 · 완료 16:9 PPT) — 목차 구성 · 제목은 MilestoneDeck (milestone-outline.js) -->
       <div class="rp-pane" data-rp-pane="milestone">
         <div class="card rp-deck-card rp-fixed-card" id="msDeckCard">
-          <div class="card-title"><span>🏛 공식 종합보고서 — 착수 · 중간 · 완료 (고객사 제출용 16:9 와이드 고밀도 파워포인트)</span></div>
+          <div class="card-title"><span>🏛 공식 종합보고서 (착수 · 중간 · 완료 · 파워포인트 16:9)</span></div>
           <div class="rp-deck-row">
             <label class="rp-deck-label" for="msDeckType">보고 구분</label>
-            <select id="msDeckType" data-change="MilestoneDeck.renderInfo">
-              <option value="kickoff">착수보고서 (Kick-off)</option>
-              <option value="midterm" selected>중간보고서 (Mid-term)</option>
-              <option value="completion">완료보고서 (Completion)</option>
+            <select id="msDeckType" data-change="MilestoneDeck.onType">
+              <option value="kickoff">착수보고서</option>
+              <option value="midterm" selected>중간보고서</option>
+              <option value="completion">완료보고서</option>
             </select>
-            <label class="rp-deck-label" for="msDeckTheme">톤 선택</label>
-            <select id="msDeckTheme" data-change="MilestoneDeck.renderInfo">
+            <label class="rp-deck-label" for="msDeckTheme">디자인</label>
+            <select id="msDeckTheme" data-change="MilestoneDeck.onTheme">
               <option value="exec_red" selected>Executive Red (기본)</option>
               <option value="mono_gray">Minimal Mono (그레이)</option>
             </select>
-            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 공식 종합보고서 파워포인트 다운로드</button>
+            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
           </div>
           <div class="rp-scroll-body">
             <div id="msDeckInfo" class="exec-report-info"></div>
-            <div class="exec-report-note u-mt-10">💡 공통 9장(표지 · 사업개요/거버넌스 · As-Is/To-Be · 종합대시보드 · 마스터 로드맵 · 요구사항/VOC/결함 · 지연/리스크 · 운영/안정화/변화관리 · 향후일정/협조요청) + 서브시스템별 상세 N장으로 구성됩니다. 매출/예산·거버넌스·고객 담당자 등 앱 외부 정보는 <b>[✎ 직접 작성 필요]</b> 템플릿으로 제공됩니다.</div>
+            <div class="ms-layout">
+              <div class="ms-main">
+                <div class="deck-set-sec">
+                  <div class="deck-set-label">📝 보고서 제목 <span class="lk-hint">비워 두면 「프로젝트명 + 보고 구분」 · 보고 구분마다 따로 저장</span></div>
+                  <div class="ms-title-grid">
+                    <label class="rp-deck-label" for="msTitle">제목</label>
+                    <input type="text" id="msTitle" class="ms-input" data-f="title" data-change="MilestoneDeck.onTitle" data-change-args='["$this"]'>
+                    <label class="rp-deck-label" for="msSubtitle">부제</label>
+                    <input type="text" id="msSubtitle" class="ms-input" data-f="subtitle" data-change="MilestoneDeck.onTitle" data-change-args='["$this"]'>
+                  </div>
+                </div>
+                <div class="deck-set-sec u-mt-12">
+                  <div class="deck-set-label u-flex u-ai-center u-gap-8">📑 목차 구성 <span class="lk-hint">체크한 절만 들어가며 장 · 절 번호와 쪽 번호는 자동으로 붙습니다 (표지는 늘 포함)</span>
+                    <button type="button" class="btn btn-sm u-ml-auto" data-btn="neutral" data-click="MilestoneDeck.resetSections">↺ 기본 구성</button></div>
+                  <div id="msDeckOutline" class="ms-outline"></div>
+                </div>
+              </div>
+              <div class="ms-side">
+                <div class="rp-deck-sub">생성될 장표 (쪽)</div>
+                <ol id="msDeckSlides" class="ms-slides"></ol>
+              </div>
+            </div>
+            <div class="exec-report-note">💡 <b>자동</b> = 앱 자료(WBS · 요구사항 · VOC · 결함 · 회의 · 산출물 · 투입 인력)로 채움 · <b>일부 작성 / 직접 작성</b> = 고객사 · 예산 · KPI 같은 앱 밖 정보는 노란 <b>[✎ 직접 작성 필요]</b> 자리에 작성 예와 함께 표시 — 다운로드한 파일에서 고쳐 쓰세요.</div>
           </div>
         </div>
       </div>
@@ -3397,6 +3419,8 @@
   <script src="static/js/modules/report/exec-deck.js"></script>
   <script src="static/js/modules/report/exec-deck-slides.js"></script>
   <script src="static/js/modules/report/milestone-deck.js"></script>
+  <script src="static/js/modules/report/milestone-outline.js"></script>
+  <script src="static/js/modules/report/milestone-sections.js"></script>
   <script src="static/js/modules/report/mail-report.js"></script>
 <script src="static/js/modules/report/html-weekly-report.js"></script>
 <script src="static/js/modules/weekly/weekly-view.js"></script>

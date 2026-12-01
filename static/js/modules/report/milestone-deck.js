@@ -103,14 +103,14 @@ var MilestoneDeck = {
     };
   },
 
-  build(typeId = "midterm", themeId = "exec_red") {
+  build(typeId = "midterm", themeId = "exec_red", opts) {
     const c = this.collect();
     const T_INFO = this.typeInfo(typeId);
+    const O = opts || this.options(typeId);
     const TH = this.themeInfo(themeId);
     const P = TH.pal;
     const lv2Pal = TH.lv2Pal;
     const W = 13.333, Hh = 7.5;
-    const totalPages = 9 + c.subStats.length;
     const docNo = `${c.fileCode}_${T_INFO.name}_${c.refDate.replace(/-/g, "")}`;
 
     const CLR = {
@@ -137,7 +137,12 @@ var MilestoneDeck = {
       if (o.manual) manualTag(els, x + w - 1.12, y + 0.025);
       else if (o.badge) badge(els, x + w - 1.15, y + 0.025, 1.15, 0.20, o.badge, CLR.BG_TH, CLR.SUB, 6.8, CLR.LINE_D);
     };
-    const head16 = (title, keyMsg, pageNo) => {
+    // 장 번호(목차의 장.절)는 고른 구성에 따라 붙임 — 제목 앞의 예전 고정 번호는 지움. 쪽 번호는 다 만든 뒤 채움
+    const cur = { prefix: "", multi: false, n: 0 };
+    const head16 = (title, keyMsg) => {
+      cur.n++;
+      const num = cur.prefix ? (cur.multi ? `${cur.prefix}-${cur.n}` : cur.prefix) + " " : "";
+      title = num + String(title).replace(/^\d+(-\d+)?\.\s*/, "");
       const els = [
         R(0, 0, W, Hh, CLR.WHITE),
         R(0.35, 0.14, 0.055, 0.20, CLR.DIV_L),
@@ -151,8 +156,8 @@ var MilestoneDeck = {
         T(0.48, 0.68, W - 0.90, 0.34, [p(keyMsg, 8.6, { bold: true, color: CLR.INK })], { anchor: "ctr", tight: true }),
         R(0, Hh - 0.30, W * 0.68, 0.015, CLR.DIV_L),
         R(W * 0.68, Hh - 0.30, W * 0.32, 0.015, CLR.DIV_R),
-        T(0.35, Hh - 0.27, 7.5, 0.24, [p(`${c.projName}  |  ${T_INFO.name} (고객사 제출용)`, 7.4, { color: CLR.MUTE })], { anchor: "ctr", tight: true }),
-        T(W - 3.20, Hh - 0.27, 2.85, 0.24, [p(`${docNo}   |   ${pageNo} / ${totalPages}`, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true })
+        T(0.35, Hh - 0.27, 7.5, 0.24, [p(`${O.title}  |  고객사 제출용`, 7.4, { color: CLR.MUTE })], { anchor: "ctr", tight: true }),
+        T(W - 3.20, Hh - 0.27, 2.85, 0.24, [p(`${docNo}   |   %%PG%%`, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true })
       ];
       badge(els, W - 2.38, 0.18, 0.82, 0.24, T_INFO.tag, themeId === "exec_red" ? CLR.RED_BG : CLR.BG_TH, CLR.DIV_L, 7.4, CLR.DIV_L);
       return els;
@@ -260,8 +265,8 @@ var MilestoneDeck = {
         R(W - 0.38, Hh * 0.68, 0.38, Hh * 0.32, CLR.DIV_R),
         T(0.85, 0.55, 7.0, 0.30, [p("PROJECT MILESTONE REPORT  ·  CONFIDENTIAL", 9.0, { bold: true, color: CLR.MUTE })]),
         R(0.85, 0.90, 1.40, 0.045, CLR.DIV_L),
-        T(0.85, 2.30, 11.0, 0.85, [p(c.projName, 30.0, { bold: true, color: CLR.INK })]),
-        T(0.85, 3.16, 10.6, 0.45, [p(T_INFO.sub, 13.5, { color: CLR.SUB })]),
+        T(0.85, 2.30, 11.6, 0.85, [p(O.title, O.title.length > 30 ? 24.0 : 30.0, { bold: true, color: CLR.INK })], { anchor: "ctr" }),
+        T(0.85, 3.16, 10.6, 0.45, [p(O.subtitle, 13.5, { color: CLR.SUB })]),
         R(0.85, 4.30, 11.2, 1.98, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.8 }),
         R(0.85, 4.30, 11.2, 0.04, CLR.INK)
       ];
@@ -284,14 +289,17 @@ var MilestoneDeck = {
       slides.push({ name: "표지", els });
     }
 
+    // 장 만들기: 아래 B.* (기존 장) + MilestoneDeck.EXTRA (milestone-sections.js) — 고른 구성 · 순서는 OUTLINE
+    const B = {};
+
     // -------------------------------------------------------------------------
     // SLIDE 2: 사업 개요 · 거버넌스 · 추진체계
     // -------------------------------------------------------------------------
-    {
+    B.overview = () => {
       const km = typeId === "kickoff" ? `${c.projName} 공식 착수 — ${c.order.length}개 서브시스템별 고객-수행 전담 R&R 및 거버넌스 체계 수립`
         : typeId === "completion" ? `${c.projName} 최종 사업 성과 총괄 및 운영 조직 전환·거버넌스 종결 매핑`
         : `${c.projName} 12개월 통합 추진 — ${c.order.length}개 서브시스템별 고객-수행 전담 R&R 및 보고 체계 운영 중`;
-      const els = head16("1. 사업 개요 · 거버넌스 및 추진체계", km, 2);
+      const els = head16("1. 사업 개요 · 거버넌스 및 추진체계", km);
       secHead(els, 0.35, 1.12, 6.15, "사업 개요 및 계약·매출·예산 현황", { manual: true });
       drawTable(els, 0.35, 1.40, 6.15, 2.45, ["구분", "주요 내용"], [
         ["사업명", c.projName],
@@ -322,17 +330,17 @@ var MilestoneDeck = {
         "• [직접 작성 필요] 투입 인력·조직 변경 사항 및 고객사 현업 전담자(Key-User) 확정 요청\n" +
         "• [직접 작성 필요] 차기 마일스톤 관문 통과 기준 및 의사결정 일정 합의 사항", 7.8, { color: CLR.MAN_FG }), { tight: true }));
       slides.push({ name: "사업개요·거버넌스", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 3: As-Is vs To-Be 핵심 변화 비교 (착수/중간/완료 전 단계 유지)
     // -------------------------------------------------------------------------
-    {
+    B.asis = () => {
       const stageCol = typeId === "kickoff" ? "착수 목표 검증 기준" : typeId === "completion" ? "최종 개선 성과 (검증 결과)" : "중간 반영 현황 (설계·구현)";
       const km = typeId === "kickoff" ? "전사 영역별 현행 문제점(As-Is)을 진단하고 목표 모델(To-Be) 및 핵심 개선 KPI 기준을 정의함"
         : typeId === "completion" ? "As-Is 대비 To-Be 목표 모델 최종 구현 및 정량·정성 개선 성과 검증 완료"
         : "전사 영역별 목표 모델(To-Be) 설계·구현 반영 현황 및 현장 협의 Gap을 중간 점검함";
-      const els = head16(`2. As-Is vs To-Be 핵심 변화 비교 (${T_INFO.tag})`, km, 3);
+      const els = head16(`2. As-Is vs To-Be 핵심 변화 비교 (${T_INFO.tag})`, km);
       secHead(els, 0.35, 1.12, W - 0.70, "서브시스템별 As-Is(현행) vs To-Be(목표) 비교 매트릭스", { manual: true });
       const rows3 = c.subStats.slice(0, 5).map(s => [
         `${s.code}\n(${s.domain})`,
@@ -354,14 +362,14 @@ var MilestoneDeck = {
         els.push(T(kx + 0.12, 6.34, 3.88, 0.62, [p(`현재 진척 ${s.aProg}% / 계획 ${s.pProg}% · 요건 ${s.reqs.length}건 관리 중`, 7.4, { color: CLR.SUB })], { tight: true }));
       });
       slides.push({ name: "As-Is vs To-Be", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 4: 종합 현황 대시보드 (Executive Summary)
     // -------------------------------------------------------------------------
-    {
+    B.dashboard = () => {
       const km = `기준일(${c.refDate}) 전체 공정 실적 ${c.totalAct}%(계획 ${c.totalPlan}%, 달성률 ${c.totalRate}%) · 지연 과업 ${c.allDelayed.length}건 · 미결 결함 ${c.allDefsOpen.length}건`;
-      const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km, 4);
+      const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km);
       const kpis = [
         ["전체 계획 진척률", `${c.totalPlan}%`, `기준일 ${c.refDate}`, CLR.INK],
         ["전체 실적 진척률", `${c.totalAct}%`, `완료 ${c.doneTasks} / 진행 ${c.progTasks} / 총 ${c.totalTasks}`, CLR.BLUE],
@@ -421,14 +429,14 @@ var MilestoneDeck = {
         `• [집중 관리] 지연/주의 서브시스템: ${c.subStats.filter(s => s.status !== "정상").map(s => `${s.code}(${s.rate}%, 지연 ${s.delayed.length}건)`).join(" · ") || "없음(전 파트 정상)"}.\n` +
         "• [직접 작성 필요] 경영진 핵심 보고 코멘트 및 의사결정 요청 요약 기재", 7.7, { color: CLR.BODY }), { tight: true }));
       slides.push({ name: "종합 대시보드", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 5: 마스터 로드맵 및 주요 마일스톤
     // -------------------------------------------------------------------------
-    {
+    B.roadmap = () => {
       const els = head16("4. 마스터 로드맵 및 주요 마일스톤",
-        `전체 ${c.subStats.length}개 서브시스템 WBS 마스터 일정 — 기준일(${c.refDate}) 진행 단계 맑은 강조 및 병행 트랙 반전 사다리꼴 적용`, 5);
+        `전체 ${c.subStats.length}개 서브시스템 WBS 마스터 일정 — 기준일(${c.refDate}) 진행 단계 맑은 강조 및 병행 트랙 반전 사다리꼴 적용`);
       const lx = 0.35, lw = 1.30, gx = lx + lw + 0.08, gw = 9.75, rx = gx + gw + 0.10, rw = W - rx - 0.35;
       const yr = c.startDate.slice(0, 4);
       ["Q1", "Q2", "Q3", "Q4"].forEach((q, i) => badge(els, gx + (gw / 4) * i, 1.12, gw / 4 - 0.04, 0.24, `${yr} ${q}`, CLR.BG_TH, CLR.INK, 7.6, CLR.LINE_D));
@@ -492,14 +500,14 @@ var MilestoneDeck = {
       });
       els.push(T(5.90, 6.79, 5.2, 0.18, [p("※ 기준일 진행 단계는 맑은 채도 1톤 강조 + 1.6pt 테두리 적용", 7.0, { color: CLR.MUTE })], { anchor: "ctr", tight: true }));
       slides.push({ name: "마스터 로드맵", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 6: 전사 요구사항 · VOC · 품질(결함) 현황
     // -------------------------------------------------------------------------
-    {
+    B.reqvoc = () => {
       const km = `요구사항 ${c.reqs.length}건(완료 ${c.reqs.filter(r => r.status === "완료").length}, 진행 ${c.reqs.filter(r => r.status === "진행").length}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
-      const els = head16("5. 전사 요구사항 · 현업 VOC · 품질(결함) 현황", km, 6);
+      const els = head16("5. 전사 요구사항 · 현업 VOC · 품질(결함) 현황", km);
       secHead(els, 0.35, 1.12, 6.15, "서브시스템별 요구사항 및 변경(CR) 현황", { badge: "요구사항 자동" });
       const rRows = c.subStats.slice(0, 6).map(s => [
         s.code, String(s.reqs.length), String(s.reqsDone), String(s.reqsProg),
@@ -542,15 +550,15 @@ var MilestoneDeck = {
         "• 통합테스트 및 사용자 인수테스트(UAT) 전 치명/높음 등급 결함 조치율 100% 달성 기준 적용\n" +
         "• [직접 작성 필요] 성능·보안·데이터 정합성 검증 목표치 및 고객사 품질팀 검수 기준 기재", 7.6, { color: CLR.BODY }), { tight: true }));
       slides.push({ name: "요구사항·VOC·결함", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 7: 지연 · 핵심 이슈 · 리스크 및 만회 대책
     // -------------------------------------------------------------------------
-    {
+    B.risk = () => {
       const km = c.allDelayed.length ? `핵심 지연 과업 ${c.allDelayed.length}건 식별 — 원인 분석 및 단기 만회 대책 수립 완료, 경영진 의사결정 안건 병행 보고`
         : "현재 기준일 대비 지연 과업 0건 — 하반기 주요 리스크 사전 예방 및 경영진 의사결정 안건 중심 관리";
-      const els = head16("6. 지연 과업 · 핵심 리스크 및 만회 대책", km, 7);
+      const els = head16("6. 지연 과업 · 핵심 리스크 및 만회 대책", km);
       secHead(els, 0.35, 1.12, W - 0.70, "핵심 지연 과업 상세 및 만회 대책 (WBS 자동 집계)", { badge: "지연 과업 자동" });
       const dRows = c.allDelayed.length ? c.allDelayed.slice(0, 6).map(t => [
         t.id || "-", t.system || "-", t.name || "-", `${Math.round(parseFloat(t.pProg) || 0)}% / ${Math.round(parseFloat(t.aProg) || 0)}%`,
@@ -577,19 +585,19 @@ var MilestoneDeck = {
         els.push(T(7.06, ay + 0.28, 5.70, 0.46, [p("[직접 작성 필요: 구체적 요청 내용, 의사결정 희망 기한 및 미결정 시 영향도 기재]", 7.4, { color: CLR.MAN_FG })], { tight: true }));
       });
       slides.push({ name: "지연·리스크·의사결정", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDE 8: 운영 · 안정화 · 변화관리(CM) 계획 (단계별 맞춤)
     // -------------------------------------------------------------------------
-    {
+    B.ops = () => {
       const cmTitle = typeId === "kickoff" ? "7. 운영 · 안정화 · 변화관리(CM) 사전 계획"
         : typeId === "completion" ? "7. 운영 이관 · 안정화 및 변화관리(CM) 실행 현황"
         : "7. 운영 · 안정화 · 변화관리(CM) 중간 준비 현황";
       const cmKm = typeId === "kickoff" ? "초기부터 현업 참여(Key-User)·교육·운영 이관 체계를 사전 설계해 오픈 후 현장 정착 리스크를 최소화함"
         : typeId === "completion" ? "전사 시스템 오픈 완료에 따른 합동 안정화 상황실 가동, SLA 장애 대응 및 현업 교육·운영 이관을 체계적으로 수행함"
         : "단순 오픈을 넘어 현장 정착을 목표로, 하반기 변화관리(교육·소통)·Cut-over·안정화(SLA) 체계를 조기 수립함";
-      const els = head16(cmTitle, cmKm, 8);
+      const els = head16(cmTitle, cmKm);
       const colsCm = [
         ["① 변화관리(CM) · 현업 교육", CLR.DIV_L, [
           ["현업 참여 (Key-User)", "[직접 작성 필요: 파트별 현업 Key-User 명단 및 참여 일정]\n프로토타입 선체험 및 현장 요구(VOC) 조기 반영으로 수용도 제고"],
@@ -621,15 +629,14 @@ var MilestoneDeck = {
         });
       });
       slides.push({ name: "운영·안정화·변화관리", els });
-    }
+    };
 
     // -------------------------------------------------------------------------
     // SLIDES 9 .. 9+N-1: 서브시스템별 상세 현황 (담당자별 1장)
     // -------------------------------------------------------------------------
-    c.subStats.forEach((s, sIdx) => {
-      const pageNo = 9 + sIdx;
+    B.subsys = () => c.subStats.forEach((s, sIdx) => {
       const km = `계획 ${s.pProg}% 대비 실적 ${s.aProg}%(달성률 ${s.rate}%, ${s.status}) · 지연 ${s.delayed.length}건 · 요건 ${s.reqsDone}/${s.reqs.length}건 · 미결 결함 ${s.defsOpen}건`;
-      const els = head16(`8-${sIdx + 1}. 서브시스템 상세 현황 — ${s.code} (${s.domain})`, km, pageNo);
+      const els = head16(`8-${sIdx + 1}. 서브시스템 상세 현황 — ${s.code} (${s.domain})`, km);
 
       // Top owner strip + 4 KPIs
       els.push(R(0.35, 1.10, 5.45, 0.62, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
@@ -691,10 +698,10 @@ var MilestoneDeck = {
     // -------------------------------------------------------------------------
     // LAST SLIDE: 향후 추진 일정 및 고객사 협조 요청사항
     // -------------------------------------------------------------------------
-    {
+    B.next = () => {
       const km = typeId === "completion" ? "시스템 오픈 후 집중 안정화(1~3개월) 및 운영팀 완전 이관, 향후 고도화(Phase 2) 과제 제언"
         : `잔여 마일스톤(${c.milestones.filter(m => m.date >= c.refDate).length}건) 준수를 위한 단계별 집중 일정 및 고객사 협조 요청사항`;
-      const els = head16("9. 향후 추진 일정 및 고객사 협조 요청사항", km, totalPages);
+      const els = head16("9. 향후 추진 일정 및 고객사 협조 요청사항", km);
 
       secHead(els, 0.35, 1.12, 6.35, "주요 마일스톤 및 단계별 향후 추진 일정", { badge: "마일스톤 자동" });
       const msRows = c.milestones.length ? c.milestones.slice(0, 7).map(m => [
@@ -720,13 +727,28 @@ var MilestoneDeck = {
         "• WBS 진척률, S-Curve, 마스터/서브시스템 로드맵, 요구사항·VOC·결함·지연 표는 현재 프로젝트 데이터에서 자동 생성되었습니다.\n" +
         `• 현재 적용 양식: 16:9 와이드 고밀도 · ${T_INFO.name} · ${TH.name}`, 7.5, { color: CLR.BODY }), { tight: true }));
       slides.push({ name: "향후일정·협조요청", els });
-    }
+    };
+
+    const man = (key, example) => {
+      const v = String(((typeof projectConfig !== "undefined" && projectConfig.reportInputs) || {})[key] || "").trim();
+      return v || `[직접 작성 필요] 예: ${example}`;
+    };
+    const K = { c, O, CLR, R, T, p, linesP, badge, secHead, drawTable, head16, slides, typeId, T_INFO, TH, W, Hh, man, manualTag, fitPt, docNo };
+    const plan = this.outlinePlan(typeId, O.sections);
+    plan.chapters.forEach(ch => ch.items.forEach(it => {
+      cur.prefix = it.num; cur.multi = it.key === "subsys"; cur.n = 0;
+      it.page = slides.length + 1 + (plan.toc ? 1 : 0);
+      if (B[it.key]) B[it.key](); else if (this.EXTRA[it.key]) this.EXTRA[it.key](K);
+    }));
+    cur.prefix = ""; cur.multi = false;
+    if (plan.toc) slides.splice(1, 0, this.EXTRA.toc(K, plan));
+    slides.forEach((sl, i) => sl.els.forEach(e => (e.paras || []).forEach(pp => { if (pp.text && pp.text.indexOf("%%PG%%") !== -1) pp.text = pp.text.replace("%%PG%%", `${i + 1} / ${slides.length}`); })));
 
     return {
       wide16x9: true,
       c: { projName: c.projName, docNo, pal: Object.assign({ fontName: "맑은 고딕" }, P) },
       slides,
-      meta: { typeId, themeId, typeName: T_INFO.name, themeName: TH.name, fileName: `${docNo}.pptx` }
+      meta: { typeId, themeId, typeName: T_INFO.name, themeName: TH.name, title: O.title, plan, fileName: `${this.safeName(O.title)}_${c.refDate.replace(/-/g, "")}.pptx` }
     };
   },
 
@@ -741,24 +763,5 @@ var MilestoneDeck = {
       if (typeof showToast === "function") showToast(`⚠️ 종합보고서 생성 오류: ${e.message}`);
       throw e;
     }
-  },
-
-  downloadFromUI() {
-    const tEl = document.getElementById("msDeckType");
-    const thEl = document.getElementById("msDeckTheme");
-    return this.download(tEl ? tEl.value : "midterm", thEl ? thEl.value : "exec_red");
-  },
-
-  renderInfo() {
-    const info = document.getElementById("msDeckInfo");
-    if (!info) return;
-    const c = this.collect();
-    const tEl = document.getElementById("msDeckType");
-    const thEl = document.getElementById("msDeckTheme");
-    const ti = this.typeInfo(tEl ? tEl.value : "midterm");
-    const thi = this.themeInfo(thEl ? thEl.value : "exec_red");
-    const total = 9 + c.subStats.length;
-    info.innerHTML = `<div class="exec-report-line"><b>${ti.name} (${ti.eng})</b> · 16:9 와이드 고밀도 · 총 <b>${total}장</b> (공통 9장 + 서브시스템 상세 ${c.subStats.length}장)</div>` +
-      `<div class="exec-report-line">톤: <b>${thi.name}</b> · 기준일: <b>${c.refDate}</b> · 수기 항목은 <b>[✎ 직접 작성 필요]</b>로 자동 표시</div>`;
   }
 };
