@@ -39,12 +39,15 @@ function LensColumnsModule() {
   }
 
   const DATE_RE = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})\.?(?:[ T]+(?:(오전|오후|AM|PM|am|pm)\s*)?(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?\s*(오전|오후|AM|PM|am|pm)?)?(?:Z|[+-]\d{2}:?\d{2})?$/;
-  const COMPACT_RE = /^(\d{4})(\d{2})(\d{2})(?:[ T]?(\d{2})(\d{2})(\d{2})?)?$/;
+  // 숫자만 붙여 쓴 날짜 · 타임키: YYYYMMDD · YYYYMMDDHHMM · YYYYMMDDHHMMSS · 그 뒤 초 아래 자리(1~6자리, 예 17자리 = 밀리초)
+  const COMPACT_RE = /^(\d{4})(\d{2})(\d{2})(?:[ T]?(\d{2})(\d{2})(?:(\d{2})(\d{1,6})?)?)?$/;
 
   // 반환: 밀리초(시간대 없는 값) 또는 NaN
   function parseDate(v, date1904) {
     if (typeof v === "number") {
       if (v > 0 && v < 2958466) return serialToMs(v, date1904);
+      // 엑셀에 숫자로 저장된 타임키 (예: 20261201112023) — 자리 글자로 바꿔 해석
+      if (v >= 1e7 && v < 1e21 && Math.floor(v) === v) return parseDate(v.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 0 }), date1904);
       return NaN;
     }
     const s = cellText(v);
@@ -65,7 +68,7 @@ function LensColumnsModule() {
       }
     } else if ((m = COMPACT_RE.exec(s))) {
       y = +m[1]; mo = +m[2]; d = +m[3];
-      if (m[4]) { h = +m[4]; mi = +m[5]; se = m[6] ? +m[6] : 0; }
+      if (m[4]) { h = +m[4]; mi = +m[5]; se = m[6] ? +m[6] : 0; ms = m[7] ? +(m[7] + "00").slice(0, 3) : 0; }
     } else return NaN;
     if (mo < 1 || mo > 12 || d < 1 || d > 31 || h > 24 || mi > 59 || se > 59) return NaN;
     const t = Date.UTC(y, mo - 1, d, h, mi, se, ms);
@@ -161,7 +164,7 @@ function LensColumnsModule() {
         seen: def.rules && def.rules.unique ? new Map() : null,
         min: def.rules && def.rules.min !== "" && def.rules.min != null ? (def.type === "date" || def.type === "datetime" ? parseDate(def.rules.min) : +def.rules.min) : NaN,
         max: def.rules && def.rules.max !== "" && def.rules.max != null ? (def.type === "date" || def.type === "datetime" ? parseDate(def.rules.max) : +def.rules.max) : NaN,
-        errors: 0
+        errors: 0, lossy: 0
       };
       return st;
     });
@@ -202,6 +205,8 @@ function LensColumnsModule() {
           if (code === undefined) { code = st.dict.length; st.dict.push(s); st.lookup.set(s, code); }
           val = code;
         } else if (def.type === "date" || def.type === "datetime") {
+          // 엑셀은 숫자를 15자리까지만 보관 → 16자리 이상 숫자 타임키는 끝자리가 이미 0 으로 잘려 있음
+          if (typeof txt === "number" && txt >= 1e15) st.lossy++;
           val = parseDate(txt, date1904);
           if (!isFinite(val)) { err(st, rowNo, src, txt, "type", def.type === "date" ? "날짜로 읽을 수 없습니다" : "날짜시각으로 읽을 수 없습니다"); bad = true; val = NaN; }
           else if (def.type === "date") val = Math.floor(val / DAY) * DAY;
@@ -240,9 +245,13 @@ function LensColumnsModule() {
         const [name, kind] = key.split("\u0001");
         summary.push({ name, kind, count: errorCount[key] });
       }
+      const warnings = state.filter(st => st.lossy).map(st => ({
+        name: st.def.name, count: st.lossy,
+        msg: "엑셀에 숫자로 저장된 긴 타임키(16자리 이상)는 엑셀이 15자리까지만 보관해 끝자리(밀리초)가 0 으로 바뀌어 있습니다. 밀리초까지 필요하면 원본 CSV 를 쓰거나, 엑셀에서 이 열을 텍스트 형식으로 저장해 주세요."
+      }));
       return {
         table: { rowCount: rows, rowNos: rowNos.done(), columns },
-        report: { rows, dropped, empty, errorTotal: summary.reduce((a, b) => a + b.count, 0), errors: errorList, errorSummary: summary, truncated: errorList.length >= MAX_ERROR_DETAIL }
+        report: { rows, dropped, empty, errorTotal: summary.reduce((a, b) => a + b.count, 0), errors: errorList, errorSummary: summary, truncated: errorList.length >= MAX_ERROR_DETAIL, warnings }
       };
     }
 
@@ -254,6 +263,7 @@ function LensColumnsModule() {
   // ---------------------------------------------------------------------------
   function suggestColumns(header, sampleRows, date1904) {
     return header.map((name, i) => {
+      const hintDateName = /일자|날짜|일시|시각|시간|date|time|dt$|_at$|타임/i.test(name);
       let n = 0, nums = 0, ints = 0, dates = 0, dateTimes = 0, serialLike = 0;
       const distinct = new Set();
       for (const r of sampleRows) {
@@ -262,6 +272,12 @@ function LensColumnsModule() {
         if (t === undefined || t === null || t === "") continue;
         n++;
         if (distinct.size < 5000) distinct.add(cellText(t));
+        // 12자리 이상 숫자 = 붙여 쓴 날짜시각(타임키)일 가능성 — 날짜로 해석되면 날짜로 셈 (8자리는 이름이 날짜일 때만)
+        const digits = typeof t === "number" ? (Number.isInteger(t) ? String(t) : "") : /^\d+$/.test(t) ? t : "";
+        if (digits.length >= 12 || (digits.length === 8 && hintDateName)) {
+          const d = parseDate(digits, date1904);
+          if (isFinite(d)) { dates++; if (d % DAY !== 0 || digits.length >= 12) dateTimes++; continue; }
+        }
         const num = parseNumber(t);
         if (isFinite(num)) {
           nums++;
@@ -272,7 +288,7 @@ function LensColumnsModule() {
         const d = parseDate(t, date1904);
         if (isFinite(d)) { dates++; if (d % DAY !== 0) dateTimes++; }
       }
-      const hintDate = /일자|날짜|일시|시각|시간|date|time|dt$|_at$/i.test(name);
+      const hintDate = hintDateName;
       const hintKey = /^id$|코드|번호|key|_id$|^no$|^no\./i.test(name);
       const hintEvent = /상태|이벤트|구분|event|status|state|시작.?종료|발생/i.test(name);
       let role = "dim", type = "text";

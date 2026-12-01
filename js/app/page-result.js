@@ -22,6 +22,10 @@ Object.assign(LensPage, {
       kpi("엔진 자료 크기", LensUi.fmtBytes(r.bytes.total), "열 " + LensUi.fmtBytes(r.bytes.columns) + " · 사전 " + LensUi.fmtBytes(r.bytes.dict)) +
       kpi("내용 오류", LensUi.fmtInt(rep.errorTotal), rep.dropped ? "뺀 행 " + LensUi.fmtInt(rep.dropped) : rep.errorTotal ? "그 칸은 빈 값으로 읽음" : "없음", rep.errorTotal ? "bad" : "ok") +
       "</div></div>";
+    if (rep.warnings && rep.warnings.length) {
+      h += '<div class="card"><div class="card-title">주의 <span class="help">오류는 아니지만 값이 원본과 다를 수 있는 열</span></div>' +
+        rep.warnings.map(w => '<div class="notice is-open notice-warning"><span class="notice-icon">⚠</span><span class="notice-text">' + LensUi.esc(w.name) + " (" + LensUi.fmtInt(w.count) + "행): " + LensUi.esc(w.msg) + "</span></div>").join("") + "</div>";
+    }
     if (rep.errorTotal) {
       const byCol = {};
       rep.errorSummary.forEach(s => { (byCol[s.name] = byCol[s.name] || []).push(s); });

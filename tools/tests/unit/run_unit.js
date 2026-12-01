@@ -217,6 +217,26 @@ const tests = [
     eq(Cols.parseDate("2026-03-01T08:00:00.250"), Date.UTC(2026, 2, 1, 8, 0, 0, 250));
     ok(isNaN(Cols.parseDate("2026-02-30")) && isNaN(Cols.parseDate("2026-13-01")) && isNaN(Cols.parseDate("어제")));
   }),
+  t("value: compact time keys (12/14/17 digits, text and number)", () => {
+    eq(Cols.parseDate("202612011120"), Date.UTC(2026, 11, 1, 11, 20));
+    eq(Cols.parseDate("20261201112023"), Date.UTC(2026, 11, 1, 11, 20, 23));
+    eq(Cols.parseDate("20261201112023412"), Date.UTC(2026, 11, 1, 11, 20, 23, 412));
+    eq(Cols.parseDate("20261201112023412567"), Date.UTC(2026, 11, 1, 11, 20, 23, 412));
+    eq(Cols.parseDate(20261201112023), Date.UTC(2026, 11, 1, 11, 20, 23));
+    eq(Cols.parseDate(20261201112023400), Date.UTC(2026, 11, 1, 11, 20, 23, 400));
+    ok(isNaN(Cols.parseDate("20261301112023412")) && isNaN(Cols.parseDate("20261201250000")) && isNaN(Cols.parseDate(123456789)));
+  }),
+  t("meta: 17-digit time key suggested as datetime, warning for Excel-truncated numbers", () => {
+    const s = Cols.suggestColumns(["타임키", "코드"], [["20261201112023412", "1001"], ["20261201112024001", "1002"]]);
+    eq(s.map(c => c.role + ":" + c.type), ["date:datetime", "key:text"]);
+    const meta = Cols.newMeta("t");
+    meta.columns = [{ name: "타임키", role: "date", type: "datetime", rules: {} }];
+    const b = Cols.createBuilder(meta, [0]);
+    b.addRow(["20261201112023412"], 2); b.addRow([20261201112023400], 3);
+    const r = b.finish();
+    eq(Array.from(r.table.columns[0].data), [Date.UTC(2026, 11, 1, 11, 20, 23, 412), Date.UTC(2026, 11, 1, 11, 20, 23, 400)]);
+    eq(r.report.warnings.map(w => [w.name, w.count]), [["타임키", 1]]);
+  }),
   t("value: excel serial dates (1900 / 1904)", () => {
     eq(Cols.parseDate(46082), Date.UTC(2026, 2, 1));
     eq(Cols.parseDate(46082.5), Date.UTC(2026, 2, 1, 12));

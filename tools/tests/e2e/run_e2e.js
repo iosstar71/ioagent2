@@ -6,6 +6,7 @@
 const path = require("path");
 const fs = require("fs");
 const { chromium } = require("playwright");
+const { makeXlsx } = require(path.join(__dirname, "..", "..", "xlsx_writer.js"));
 
 const ROOT = path.join(__dirname, "..", "..", "..");
 const URL = "file://" + path.join(ROOT, "index.html");
@@ -199,6 +200,27 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await waitIdle("#btnRead");
     const rows = await page.evaluate(() => LensPage.loaded.rowCount);
     assert(rows === 25000, "rows " + rows);
+  });
+
+  await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {
+    await page.click('[data-tab="source"]');
+    const csv = "설비,상태,타임키\r\nEQ-1,가동,20261201112023412\r\nEQ-1,정지,20261201113000001\r\n";
+    await page.setInputFiles("#fileInput", { name: "타임키.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
+    await page.waitForFunction(() => document.querySelectorAll('#metaCols tr[data-i]').length === 3);
+    const t = await page.$$eval('#metaCols tr[data-i="2"] select', s => s.map(x => x.value));
+    assert(t.join(",") === "date,datetime", "suggest " + t);
+    await page.check('input[name="mReload"][value="replace"]');
+    await readNow();
+    await page.waitForSelector("#pane-result.active");
+    const max = await page.evaluate(() => LensEngine.call("profile", { id: "current" }).then(p => p.find(x => x.name === "타임키")));
+    assert(max.min === Date.UTC(2026, 11, 1, 11, 20, 23, 412) && max.blank === 0, "parsed " + JSON.stringify(max));
+    await page.click('[data-tab="source"]');
+    const xbuf = makeXlsx([{ name: "S", rows: [["설비", "타임키"], ["EQ-1", 20261201112023400], ["EQ-2", 20261201113000000]] }]);
+    await page.setInputFiles("#fileInput", { name: "타임키숫자.xlsx", mimeType: "application/octet-stream", buffer: xbuf });
+    await page.waitForFunction(() => document.querySelectorAll('#metaCols tr[data-i]').length === 2);
+    await readNow();
+    await page.waitForSelector("#pane-result.active");
+    assert(/15자리까지만/.test(await page.locator("#resultBox").textContent()), "precision warning shown");
   });
 
   await step("no native alert/confirm and no page errors", async () => {
