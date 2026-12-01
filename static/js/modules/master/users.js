@@ -328,8 +328,7 @@ async function updateProjectUserPassword(idx) {
     showToast(rule);
     return;
   }
-  const hash = await AuthManager.hashPassword(input.value);
-  u.pwdHash = hash;
+  u.pwdHash = await AuthManager.storedHash(await AuthManager.hashPassword(input.value));
   u.pwdTemp = true; // 관리자가 지정한 임시 암호 → 멤버가 첫 멤버 선택 때 변경
   u.pwdAt = AuthManager.pwdStamp();
   input.value = "";

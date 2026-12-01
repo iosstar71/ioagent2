@@ -27,7 +27,7 @@ var AppStore = {
             const k = localStorage.key(i);
             if (k && k.startsWith(this.PREFIX)) this._m.set(k.slice(this.PREFIX.length), localStorage.getItem(k));
           }
-        } catch (e) {}
+        } catch (e) { console.warn("[AppStore] localStorage fallback read failed", e); }
         resolve();
       };
       let req;
@@ -94,7 +94,7 @@ var AppStore = {
   removeItem(k) {
     k = String(k);
     this._m.delete(k);
-    if (this._fallback) { try { localStorage.removeItem(this.PREFIX + k); } catch (e) {} return; }
+    if (this._fallback) { try { localStorage.removeItem(this.PREFIX + k); } catch (e) { console.warn("[AppStore] remove failed", e); } return; }
     this._tx(st => st.delete(k));
   },
   key(i) { return [...this._m.keys()][i] ?? null; },
@@ -103,7 +103,7 @@ var AppStore = {
   clear() {
     const keys = [...this._m.keys()];
     this._m.clear();
-    if (this._fallback) { keys.forEach(k => { try { localStorage.removeItem(this.PREFIX + k); } catch (e) {} }); return; }
+    if (this._fallback) { keys.forEach(k => { try { localStorage.removeItem(this.PREFIX + k); } catch (e) { console.warn("[AppStore] remove failed", e); } }); return; }
     this._tx(st => st.clear());
   },
   // 쓰기가 모두 끝날 때까지 기다림

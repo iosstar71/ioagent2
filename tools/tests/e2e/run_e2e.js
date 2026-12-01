@@ -323,14 +323,15 @@ async function main() {
       JSON.stringify({ n: multi.name, sc: jmu.targetScope, cred: !!jmu.memberCredential, opts: await wa.evaluate(() => [...document.getElementById("workDataSubsysSelect").options].map(o => o.value).join("|") + " own=" + Permission.ownSubsystem()) }));
     // PM: 파일 두 개를 한꺼번에 (같은 W1 범위의 예전 파일 + 새 파일) → 새 파일만 체크, 반영하면 W1 · W2 모두 바뀌고 wg_a 암호도 PM 쪽에 맞춰짐
     // 앞의 한 파일 올리기(미리 보기)로 이미 wg_a 가 PC 에서 바꾼 암호가 PM 쪽에 들어와 있음
-    const pmHashBefore = await pm.evaluate(async p => ({ h: projectUsers.find(x => x.empNo === "wg_a").pwdHash || "", want: await AuthManager.hashPassword(p) }), PWD.wg_a);
+    // 저장값은 PBKDF2 형식이라 같은 문자열 비교가 아니라 그 암호로 맞는지 확인
+    const pmHashBefore = await pm.evaluate(async p => { const h = projectUsers.find(x => x.empNo === "wg_a").pwdHash || "", want = await AuthManager.hashPassword(p); return { h, ok: await PwdHash.match(want, h) }; }, PWD.wg_a);
     await pm.evaluate(async ([a, b]) => { await MergeBatch.open([new File([a], "old_W1.json", { lastModified: 1 }), new File([b], "new_W1W2.json")]); }, [mine.text, multi.text]);
     const bl = await pm.evaluate(() => ({ rows: [...document.querySelectorAll("#mbBody tr")].map(r => ({ on: r.querySelector(".mb-chk").checked, t: r.textContent.replace(/\s+/g, " ") })), shown: getComputedStyle(document.getElementById("mergeBatchModal")).display }));
     await pm.evaluate(() => MergeBatch.confirm()); await pm.waitForTimeout(800);
     const bm = await pm.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, hash: projectUsers.find(x => x.empNo === "wg_a").pwdHash, temp: !!projectUsers.find(x => x.empNo === "wg_a").pwdTemp }));
     check("PM merges several member files at once: each file goes to its own scope, the newer file for an overlapping subsystem wins (older unchecked), the member's PC password is on the PM side (single-file and batch merge)",
       bl.shown === "flex" && bl.rows.length === 2 && !bl.rows[0].on && bl.rows[1].on && /더 새 파일/.test(bl.rows[0].t) && /W1, W2/.test(bl.rows[1].t) && /이전 기준/.test(bl.rows[0].t)
-      && bm.w1 === "W1 설계 (가작업 5차)" && bm.w2 === "W2 설계 (가작업 5차)" && bm.hash === jmu.memberCredential.pwdHash && bm.hash === pmHashBefore.want && pmHashBefore.h === pmHashBefore.want && !bm.temp, JSON.stringify({ bl, bm, pmHashBefore }));
+      && bm.w1 === "W1 설계 (가작업 5차)" && bm.w2 === "W2 설계 (가작업 5차)" && bm.hash === jmu.memberCredential.pwdHash && bm.hash === pmHashBefore.h && pmHashBefore.ok && !bm.temp, JSON.stringify({ bl, bm, pmHashBefore }));
     // 같은 암호 정보를 다시 올려도 바뀌지 않음 · PM 이 나중에 초기화하면 예전 파일의 암호는 들어오지 않음
     const credRule = await pm.evaluate(c => { const a = MemberCred.check(c, { exportedByEmpNo: "wg_a", targetScope: "W1,W2" }); const u = projectUsers.find(x => x.empNo === "wg_a");
       const keep = { h: u.pwdHash, t: u.pwdAt }; u.pwdHash = ""; u.pwdAt = AuthManager.pwdStamp(); const b = MemberCred.check(c, { exportedByEmpNo: "wg_a", targetScope: "W1,W2" }); u.pwdHash = keep.h; u.pwdAt = keep.t;
@@ -927,6 +928,21 @@ async function main() {
     });
     check("Meeting form escapes subsystem names; [new project] in the project list opens the new / sample project window",
       esc.opt && esc.noTag && esc.wizard === true, JSON.stringify(esc));
+    // 암호 저장 형식: 새로 정한 암호는 PBKDF2 형식, 예전 형식(1차 해시 그대로)은 맞게 들어오면 그 자리에서 PBKDF2 로 바뀜
+    const pw = await sx.evaluate(async () => {
+      const o = {}, admin = ProjectContext.findAny("admin") || AuthManager.findUser("admin");
+      o.adminNew = /^pbkdf2\$/.test(String(admin && admin.pwdHash));
+      const u = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
+      u.pwdHash = await AuthManager.hashPassword("Legacy2026x!");
+      o.legacyOk = (await AuthManager._verifyLocal("pmo_kim", "Legacy2026x!")).ok;
+      const after = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
+      o.upgraded = /^pbkdf2\$100000\$/.test(String(after.pwdHash));
+      o.againOk = (await AuthManager._verifyLocal("pmo_kim", "Legacy2026x!")).ok;
+      o.wrongNo = !(await AuthManager._verifyLocal("pmo_kim", "Wrong2026x!")).ok;
+      return o;
+    });
+    check("Passwords: new ones stored as PBKDF2; an old-format password still logs in and is upgraded on the spot",
+      pw.adminNew && pw.legacyOk && pw.upgraded && pw.againOk && pw.wrongNo, JSON.stringify(pw));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

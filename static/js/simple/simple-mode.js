@@ -246,7 +246,7 @@ var SimpleMode = {
       let payload = raw.snapshot || raw.data || raw.datasets || raw;
       if (raw.items && typeof raw.items === "object" && !payload.wbsData) {
         const bkKey = Object.keys(raw.items).find(k => k.indexOf("WBS_ENTERPRISE_SYSTEM_DATA") === 0 && raw.items[k]);
-        if (bkKey) { try { payload = JSON.parse(raw.items[bkKey]); } catch (e) {} }
+        if (bkKey) { try { payload = JSON.parse(raw.items[bkKey]); } catch (e) { console.warn("[SimpleMode] backup JSON unreadable", e); } }
       }
       if (!payload || typeof payload !== "object") return false;
       if (!payload.projectConfig && !Array.isArray(payload.wbsData) && !Array.isArray(payload.subsystemsMeta)) return false;
@@ -315,7 +315,7 @@ var SimpleMode = {
         if (raw && raw.items && typeof raw.items === "object" && !payload.wbsData) {
           const bkKey = Object.keys(raw.items).find(k => k.indexOf("WBS_ENTERPRISE_SYSTEM_DATA") === 0 && raw.items[k]);
           if (bkKey) {
-            try { payload = JSON.parse(raw.items[bkKey]); } catch (e) {}
+            try { payload = JSON.parse(raw.items[bkKey]); } catch (e) { console.warn("[SimpleMode] backup JSON unreadable", e); }
           }
         }
         if (!payload || typeof payload !== "object") continue;
@@ -425,7 +425,7 @@ var SimpleMode = {
       ProjectContext.projects = list;
       if (typeof ProjectContext.saveLocalList === "function") ProjectContext.saveLocalList(list);
       if (typeof AppStore !== "undefined" && typeof LocalBackend !== "undefined" && LocalBackend._skey) {
-        try { AppStore.removeItem(LocalBackend._skey(pid)); } catch (e) {}
+        try { AppStore.removeItem(LocalBackend._skey(pid)); } catch (e) { console.warn("[SimpleMode] project data not removed", e); }
       }
       if (ProjectContext.current === pid) {
         ProjectContext.set(ProjectContext.DEFAULT);

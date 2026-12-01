@@ -207,7 +207,7 @@ var SaveFolder = {
       return;
     }
     let granted = false;
-    try { granted = (await this.handle.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) {}
+    try { granted = (await this.handle.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { console.warn("[SaveFolder] folder permission check failed", e); }
     if (granted) {
       btn.textContent = `📁 ${this.handle.name}`;
       btn.title = `연결된 폴더: ${this.handle.name} (클릭하여 폴더 변경 · JSON 재스캔 · 연결 해제)`;
@@ -226,7 +226,7 @@ var SaveFolder = {
     if (!this.supported()) return this.connect();
     if (!this.handle) return this.connect();
     let granted = false;
-    try { granted = (await this.handle.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) {}
+    try { granted = (await this.handle.queryPermission({ mode: "readwrite" })) === "granted"; } catch (e) { console.warn("[SaveFolder] folder permission check failed", e); }
     if (!granted) {
       if (await this._permitted(true)) {
         await this.renderHeaderBtn();

@@ -322,7 +322,18 @@ async function meetingTemplateTests() {
   eq("staff: totals, to the reference month and rate", [sums.plan, sums.planToRef, sums.actualToRef, sums.rate, sums.byMonth["2027-02"].plan], [2.5, 1, 0.8, 80, 1.5]);
 }
 
-meetingTemplateTests().catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {
+// ---- 암호 저장 형식 (PwdHash — SimpleL: 1차 해시를 PBKDF2 로 감쌈) ----
+async function pwdHashTests() {
+  const P = require(path.join(ROOT, "static/js/core/pwd-hash.js")), nodeCrypto = require("crypto");
+  const client = "5e884898da28047151d0e56f8dc6292773603d0d6aabbdd62a11ef721d1542d8", salt = Buffer.from("00112233445566778899aabbccddeeff", "hex");
+  eq("pwd: pure JS PBKDF2 = Node PBKDF2 (1 · 2 · 1000 rounds)", [1, 2, 1000].map(n => P._hex(P.pbkdf2Js(new TextEncoder().encode(client), new Uint8Array(salt), n)) === nodeCrypto.pbkdf2Sync(client, salt, n, 32, "sha256").toString("hex")), [true, true, true]);
+  eq("pwd: browser path (crypto.subtle) = pure JS", P._hex(await P.pbkdf2(client, new Uint8Array(salt), 500)), P._hex(P.pbkdf2Js(new TextEncoder().encode(client), new Uint8Array(salt), 500)));
+  const stored = await P.make(client, 1000), stored2 = await P.make(client, 1000);
+  eq("pwd: stored format, own salt each time, right / wrong password", [P.RX.test(stored), stored !== stored2, await P.match(client, stored), await P.match(client.replace(/^5/, "6"), stored)], [true, true, true, false]);
+  eq("pwd: old format (plain first hash) still matches · valid formats", [await P.match(client, client), await P.match("x", client), P.isValid(client), P.isValid(stored), P.isValid("abc")], [true, false, true, true, false]);
+}
+
+pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);
 });

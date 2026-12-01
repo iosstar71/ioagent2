@@ -104,7 +104,7 @@ var ProjectData = {
         const pid = ids[i];
         if (pid === ProjectContext.current) BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false);
         else {
-          try { const cur = await ProjectTransfer.load(pid); BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false, { projectId: pid, projectName: names[i], source: cur.data }); } catch (e) {}
+          try { const cur = await ProjectTransfer.load(pid); BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false, { projectId: pid, projectName: names[i], source: cur.data }); } catch (e) { console.warn("[ProjectData] backup before reset failed", e); }
         }
       }
       const res = await ServerBackend.request("/api/projects/clear-tasks", { ids }, "POST", 60000);

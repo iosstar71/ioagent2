@@ -18,7 +18,7 @@ var MemberCred = {
   },
   // 파일의 암호 정보를 반영할 수 있는지 → { ok, why, user }
   check(cred, src) {
-    if (!cred || !cred.empNo || !/^[0-9a-f]{64}$/.test(String(cred.pwdHash || ""))) return { ok: false, why: "암호 정보 형식이 맞지 않음" };
+    if (!cred || !cred.empNo || !PwdHash.isValid(cred.pwdHash)) return { ok: false, why: "암호 정보 형식이 맞지 않음" };
     if (src && src.exportedByEmpNo && String(src.exportedByEmpNo).toLowerCase() !== String(cred.empNo).toLowerCase()) return { ok: false, why: "보낸 멤버와 암호 정보의 멤버가 다름" };
     const u = (projectUsers || []).find(x => String(x.empNo || "").toLowerCase() === String(cred.empNo).toLowerCase());
     if (!u) return { ok: false, why: `이 프로젝트에 없는 멤버(${cred.empNo})` };

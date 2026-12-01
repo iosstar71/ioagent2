@@ -348,12 +348,28 @@ var AuthManager = {
     const u = ProjectContext.findAny(empNo) || this.findUser(empNo);
     if (!u) return { ok: false, message: `등록되지 않은 멤버 ID(${empNo})입니다. 관리자 · PM 에게 등록을 요청하세요.` };
     const inputHash = await this.hashPassword(pwd);
-    let target = u.pwdHash;
+    let target = u.pwdHash, fromLegacyKey = false;
     if (!target && String(u.empNo).toLowerCase() === "admin") {
-      try { target = AppStore.getItem(this.LEGACY_ADMIN_HASH_KEY) || ""; } catch (e) {}
+      try { target = AppStore.getItem(this.LEGACY_ADMIN_HASH_KEY) || ""; fromLegacyKey = !!target; } catch (e) {}
     }
-    if (!target) target = await this.hashPassword(this.initialPassword(u.empNo));
-    return inputHash === target ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };
+    if (!target) return inputHash === await this.hashPassword(this.initialPassword(u.empNo)) ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };
+    if (!(await PwdHash.match(inputHash, target))) return { ok: false, message: "암호가 일치하지 않습니다." };
+    // 예전 저장 형식(1차 해시 그대로)이면 맞은 김에 PBKDF2 형식으로 바꿔 저장
+    if (PwdHash.isLegacy(target)) await this._upgradeLocalHash(u, inputHash, fromLegacyKey);
+    return { ok: true, user: u };
+  },
+  // 저장할 암호 값 (SimpleL: 1차 해시를 PBKDF2 로 감쌈 — PwdHash)
+  async storedHash(clientHash) { return PwdHash.make(clientHash); },
+  async _upgradeLocalHash(u, clientHash, fromLegacyKey) {
+    try {
+      const row = Object.assign({}, u, { pwdHash: await PwdHash.make(clientHash) });
+      const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password-upgrade(${row.empNo})`);
+      if (!res.ok) { console.warn("[Auth] password format upgrade not saved:", res.error); return; }
+      u.pwdHash = row.pwdHash;
+      if (res.data && res.data.projectUsers) DataRegistry.set("projectUsers", res.data.projectUsers);
+      if (res.revs) SyncManager.setBaseline(["projectUsers"], res.revs);
+      if (fromLegacyKey) { try { AppStore.removeItem(this.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
+    } catch (e) { console.warn("[Auth] password format upgrade failed:", e); }
   },
 
   async unlock() {
@@ -549,7 +565,7 @@ var AuthManager = {
     if (SyncManager.isLocal()) {
       const chk = await this._verifyLocal(empNo, oldPwd);
       if (!chk.ok) return this._err("pcErrorMessage", chk.message);
-      const row = Object.assign({}, chk.user, { pwdHash: newHash, pwdTemp: false, pwdAt: this.pwdStamp() });
+      const row = Object.assign({}, chk.user, { pwdHash: await this.storedHash(newHash), pwdTemp: false, pwdAt: this.pwdStamp() });
       delete row.pwdReset;
       const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password(${row.empNo})`);
       if (!res.ok) return this._err("pcErrorMessage", res.error || "변경 실패");
@@ -591,7 +607,7 @@ var AuthManager = {
       const check = await this._verifyLocal(me.empNo, cur);
       if (!check.ok) return showToast("현재 암호가 일치하지 않습니다.");
       const u = this.findUser(me.empNo);
-      u.pwdHash = newHash;
+      u.pwdHash = await this.storedHash(newHash);
       u.pwdTemp = false;
       u.pwdAt = this.pwdStamp();
       await SyncManager.save(["projectUsers"], { notify: false });

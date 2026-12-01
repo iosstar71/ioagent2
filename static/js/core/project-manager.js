@@ -144,7 +144,7 @@ var ProjectManager = {
   async renderPanels() {
     const boxes = Array.prototype.slice.call(document.querySelectorAll("[data-project-panel]"));
     if (!boxes.length) return;
-    try { await this.refreshList(); } catch (e) {}
+    try { await this.refreshList(); } catch (e) { console.warn("[ProjectManager] project list refresh failed", e); }
     const list = ProjectContext.projects.length ? ProjectContext.projects : [{ id: ProjectContext.current, name: projectConfig.projectName || ProjectContext.current, status: "ACTIVE" }];
     const cur = ProjectContext.info() || list.find(p => p.id === ProjectContext.current) || list[0];
     const active = list.filter(p => p.status !== "ARCHIVED").length;
@@ -451,7 +451,7 @@ var ProjectManager = {
         if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
-      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid, p.name); } catch (e) {} }
+      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid, p.name); } catch (e) { console.warn("[ProjectManager] move to deleted folder failed", e); } }
       if (this.isServer()) {
         const res = await ServerBackend.request("/api/projects/delete", { id: pid });
         if (!res.ok) { this._switching = false; SyncManager._suspendAuto = false; return showToast("❌ 삭제 실패: " + (res.message || "")); }

@@ -30,7 +30,7 @@ var DataAdmin = {
 
   async render() {
     if (!this.isAdmin()) return;
-    if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) {} }
+    if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) { console.warn("[DataAdmin] project list refresh failed", e); } }
     ProjectData.renderConfigTarget();
     this.renderActions();
     await this.usage(true);

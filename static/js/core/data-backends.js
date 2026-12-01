@@ -43,7 +43,7 @@ var ProjectContext = {
     return list;
   },
   saveLocalList(list) {
-    try { AppStore.setItem(this.REG_KEY, JSON.stringify(list)); } catch (e) {}
+    try { AppStore.setItem(this.REG_KEY, JSON.stringify(list)); } catch (e) { console.warn("[Storage] project list not saved", e); }
   },
 
   // ---- 작업자 정보는 프로젝트별 (서버 wbs_db_server.py 와 같은 규칙) ----
@@ -271,7 +271,7 @@ var LocalBackend = {
   },
   removeProjectStore(pid) {
     if (pid === ProjectContext.DEFAULT) return;
-    try { AppStore.removeItem(this._skey(pid)); AppStore.removeItem(this._rkey(pid)); } catch (e) {}
+    try { AppStore.removeItem(this._skey(pid)); AppStore.removeItem(this._rkey(pid)); } catch (e) { console.warn("[Storage] project data not removed", e); }
   },
 
   usageBytes() {
