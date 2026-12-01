@@ -941,48 +941,78 @@ Object.assign(ExecDeck, {
     if (on("staffing") && stfRows.length) {
       mark("투입 인력 현황");
       const ref = Metrics.monthKey(refDate), sums = Metrics.staffSums(stfRows, ref), f2 = v => Metrics.mm(v).toFixed(2);
-      // 월 열은 12개까지: 기준 월 앞 5개월 ~ 뒤 6개월 (프로젝트 기간 안)
+      // 표 하나: 서브시스템(병합) · 이름 · 역할 · 구분(위 계획 / 아래 실적) · 달 열 · 합계 — 맨 위 두 줄은 전체 합계 (소속 · 투입 기간은 넣지 않음)
+      //  달 열은 프로젝트 기간 전부 (18개월이 넘으면 기준 월 둘레 18개월), 글자를 줄여 가로로 모두 보임
       const allM = Metrics.months(projectConfig.projectStartDate || ref + "-01", projectConfig.projectEndDate || ref + "-01");
-      const ri = Math.max(0, allM.indexOf(ref) >= 0 ? allM.indexOf(ref) : allM.filter(k => k < ref).length - 1);
-      const m0 = Math.max(0, Math.min(ri - 5, allM.length - 12)), mon = allM.slice(m0, m0 + 12);
-      const mw = Math.min(0.72, (W - 0.72 - 1.30 - 0.80) / Math.max(1, mon.length));
-      const MCOLS = [["구분", 1.30, "l"]].concat(mon.map(k => [k.slice(2).replace("-", "."), mw])).concat([["합계", 0.80]]);
-      const cum = f => { let a = 0; return mon.map(k => { a += (sums.byMonth[k] || {})[f] || 0; return a; }); };
-      const pre = f => allM.slice(0, m0).reduce((a, k) => a + ((sums.byMonth[k] || {})[f] || 0), 0);
-      const cP = cum("plan").map(v => v + pre("plan")), cA = cum("actual").map(v => v + pre("actual"));
-      const refFill = k => (k === ref ? CLR.BG_TH : undefined);
-      const mrow = (label, vals, tot, o = {}) => [{ text: label, bold: true, align: "l" }].concat(vals.map((v, i) => ({ text: v, fill: refFill(mon[i]), color: o.color && o.color(i), bold: mon[i] === ref }))).concat([{ text: tot, bold: true }]);
-      const monthRows = [
-        mrow("계획 MM", mon.map(k => f2((sums.byMonth[k] || {}).plan || 0)), f2(sums.plan)),
-        mrow("실적 MM", mon.map(k => k > ref ? "" : f2((sums.byMonth[k] || {}).actual || 0)), f2(sums.actual),
-          { color: i => mon[i] <= ref && Metrics.mm((sums.byMonth[mon[i]] || {}).actual) < Metrics.mm((sums.byMonth[mon[i]] || {}).plan) ? CLR.WARN : undefined }),
-        mrow("누계 계획", cP.map(f2), ""),
-        mrow("누계 실적", cA.map((v, i) => mon[i] > ref ? "" : f2(v)), "")
-      ];
-      // 사람별: 기준 월까지 계획 · 실적 · 집행률, 이번 달
-      // 사람별: MM 계획 · 실적만 (투입 기간 · 비율은 PPT 에 넣지 않음 — 사용자 결정)
-      const low = (a, p) => (Metrics.mm(a) < Metrics.mm(p) ? CLR.WARN : undefined);
-      const per = stfRows.map(r => {
-        const s1 = Metrics.staffSums([r], ref), cur = s1.byMonth[ref] || { plan: 0, actual: 0 };
-        return [{ text: r.name || "TBD", bold: true, align: "l", color: (!r.empNo || String(r.empNo).toUpperCase() === "TBD") ? CLR.WARN : undefined },
-          r.company || "-", r.role || "-", r.subsystem || "-",
-          f2(s1.plan), f2(s1.planToRef), { text: f2(s1.actualToRef), color: low(s1.actualToRef, s1.planToRef) },
-          f2(cur.plan), { text: f2(cur.actual), color: low(cur.actual, cur.plan) }];
-      });
-      const PCOL = [["이름", 1.40, "l"], ["회사", 1.60, "l"], ["역할", 1.05], ["서브시스템", 1.05], ["총 계획", 0.95], ["누계 계획", 1.00], ["누계 실적", 1.00], ["당월 계획", 1.00], ["당월 실적", 1.00]];
-      const P1 = 11, PN = 17, pages = [per.slice(0, P1)];
-      for (let i = P1; i < per.length; i += PN) pages.push(per.slice(i, i + PN));
+      const MAXM = 18, ri = Math.max(0, allM.filter(k => k < ref).length);
+      const m0 = allM.length <= MAXM ? 0 : Math.max(0, Math.min(ri - 8, allM.length - MAXM)), mon = allM.slice(m0, m0 + MAXM);
+      const X0 = 0.36, FIX = [["서브시스템", 0.85], ["이름", 1.05], ["역할", 0.75], ["구분", 0.45]], TOTW = 0.62;
+      const mw = (W - 0.72 - FIX.reduce((a, c) => a + c[1], 0) - TOTW) / Math.max(1, mon.length);
+      const FS = mon.length > 14 ? 5.5 : 6.5, RH = 0.21, HH = 0.26;
+      const cell = (els, x, y, w, h, text, o = {}) => {
+        els.push(R(x, y, w, h, o.fill || "FFFFFF", { line: o.line || CLR.LINE }));
+        els.push(T(x + 0.02, y, w - 0.04, h, [p(text, o.size || FS, { bold: !!o.bold, color: o.color || CLR.BODY, align: o.align || "ctr" })], { anchor: "ctr" }));
+      };
+      const refFill = k => (k === ref ? CLR.ORG_BG : undefined);
+      // 사람 칸: 1.00 초과 빨강 · 계획보다 적은 실적 주황 (합계 줄은 색 없이)
+      const val = (v, k, f, planV, total) => {
+        if (f === "actual" && k > ref) return { text: "" };
+        if (v === undefined || v === null || v === "") return { text: "" };
+        const n = Metrics.mm(v);
+        if (total) return { text: n.toFixed(2) };
+        return { text: n.toFixed(2), color: n > 1 ? CLR.RED : (f === "actual" && n < Metrics.mm(planV) ? CLR.WARN : undefined) };
+      };
+      // 한 사람 = 두 줄 (위 계획 · 아래 실적), 맨 왼쪽 서브시스템은 같은 서브시스템끼리 병합
+      const order = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+      const rank = sname => { const i = order.indexOf(sname); return i < 0 ? order.length + (sname ? 0 : 1) : i; };
+      const people = stfRows.map((r, i) => ({ r, i })).sort((a, b) => rank(a.r.subsystem) - rank(b.r.subsystem) || String(a.r.subsystem || "").localeCompare(String(b.r.subsystem || "")) || a.i - b.i).map(x => x.r);
+      const drawHead = (els, y) => {
+        let x = X0;
+        FIX.concat(mon.map(k => [k.slice(2).replace("-", "."), mw])).concat([[mon.length < allM.length ? "전체 합계" : "합계", TOTW]]).forEach(([h, w]) => {
+          cell(els, x, y, w, HH, h, { fill: CLR.BG_TH, line: CLR.LINE_D, bold: true, color: CLR.INK, size: FS + 0.5 }); x += w;
+        });
+        els.push(R(X0, y, W - 0.72, 0.02, CLR.DIV_L));
+        return y + HH;
+      };
+      const fixW = FIX[0][1] + FIX[1][1] + FIX[2][1];
+      const drawPair = (els, y, plan, actual, o = {}) => {
+        ["plan", "actual"].forEach((f, j) => {
+          const yy = y + RH * j, src = f === "plan" ? plan : actual;
+          let x = X0 + fixW;
+          cell(els, x, yy, FIX[3][1], RH, f === "plan" ? "계획" : "실적", { fill: o.fill, bold: !!o.bold, color: CLR.SUB }); x += FIX[3][1];
+          mon.forEach(k => { const v = val(src[k], k, f, plan[k], !!o.bold); cell(els, x, yy, mw, RH, v.text, { fill: o.fill || refFill(k), color: v.color, bold: !!o.bold || k === ref }); x += mw; });
+          const tot = Object.keys(src).reduce((a, k) => a + Metrics.mm(src[k]), 0);
+          cell(els, x, yy, TOTW, RH, f2(tot), { fill: o.fill || CLR.BG_SUB, bold: true });
+        });
+      };
+      const totPlan = {}, totAct = {};
+      Object.keys(sums.byMonth).forEach(k => { totPlan[k] = sums.byMonth[k].plan; if (k <= ref) totAct[k] = sums.byMonth[k].actual; });
+      const PER_PAGE = Math.max(4, Math.floor((6.92 - 1.16 - HH - RH * 2) / (RH * 2)));
+      const pages = [];
+      for (let i = 0; i < people.length; i += PER_PAGE) pages.push(people.slice(i, i + PER_PAGE));
       const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
       pages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(title, pIdx, pages.length));
-        let y = 0.86;
-        if (pIdx === 0) {
-          els.push(T(0.36, y, W - 0.72, 0.24, [p("■ 월별 투입 공수 (MM)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          drawTable(els, 0.36, y + 0.30, MCOLS, monthRows, 0.30, { size: TYPO.CAP });
-          y += 0.30 + 0.30 * 5 + 0.22;
+        els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적${m0 || mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        let y = drawHead(els, 1.16);
+        // 맨 위: 전체 합계
+        cell(els, X0, y, fixW, RH * 2, `합계 (${sums.people}명)`, { fill: CLR.BG_TH, bold: true, color: CLR.INK });
+        drawPair(els, y, totPlan, totAct, { fill: CLR.BG_TH, bold: true });
+        y += RH * 2;
+        // 서브시스템 묶음 (이 장 안에서 병합)
+        for (let i = 0; i < chunk.length;) {
+          const sname = chunk[i].subsystem || "";
+          let j = i; while (j < chunk.length && (chunk[j].subsystem || "") === sname) j++;
+          cell(els, X0, y, FIX[0][1], RH * 2 * (j - i), sname || "-", { bold: true, color: CLR.INK, fill: CLR.BG_SUB });
+          for (let k = i; k < j; k++) {
+            const r = chunk[k], yy = y + RH * 2 * (k - i);
+            const tbd = !r.empNo || String(r.empNo).toUpperCase() === "TBD";
+            cell(els, X0 + FIX[0][1], yy, FIX[1][1], RH * 2, r.name || "TBD", { bold: true, align: "l", color: tbd ? CLR.WARN : CLR.INK });
+            cell(els, X0 + FIX[0][1] + FIX[1][1], yy, FIX[2][1], RH * 2, r.role || "-");
+            drawPair(els, yy, r.plan || {}, r.actual || {});
+          }
+          y += RH * 2 * (j - i); i = j;
         }
-        els.push(T(0.36, y, W - 0.72, 0.24, [p(`■ 사람별 투입 현황 (${per.length}명 · 누계 = ${ref} 까지)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
-        drawTable(els, 0.36, y + 0.30, PCOL, chunk, 0.30, { size: TYPO.CAP });
         slides.push({ name: pageTitle("투입 인력 현황", pIdx, pages.length), els });
       });
     }
