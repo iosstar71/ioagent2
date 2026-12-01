@@ -508,7 +508,7 @@ Object.assign(LensPage, {
       hc.setOption(LensAnalyses.clean(hb), true);
     };
     const hsName = heatState >= 0 ? this.ivRes.states[heatState] : "모든 상태";
-    document.getElementById("ivHeatItemTitle").textContent = (this.loaded.meta.intervals.item || "항목") + " × 시간대 — " + hsName + " (분)";
+    document.getElementById("ivHeatItemTitle").textContent = (this.loaded.meta.intervals.item || "항목").replace(/^[^.]+\./, "") + " × 시간대 — " + hsName + " (분)";
     document.getElementById("ivHeatWeekTitle").textContent = "요일 × 시간대 — " + hsName + " (분, 전체 기간)";
     heat("ivHeatItem", occI.rows, occI.cells, "점유(분)");
     heat("ivHeatWeek", occW.rows, occW.cells, "점유(분)");
@@ -516,6 +516,6 @@ Object.assign(LensPage, {
     this.ivDrawn = true;
     if (lanes.totalItems > lanes.items.length) this.limitHit("laneItems", "스윔레인: 항목 " + LensUi.fmtInt(lanes.totalItems) + "개 중 " + lanes.items.length + "개만 그림 — 거르기 · 항목 고르기로 좁히세요");
     if (lanes.skipped) this.limitHit("laneBars", "스윔레인: 막대 " + LensUi.fmtInt(lanes.skipped) + "개 생략");
-    document.getElementById("ivMeta").innerHTML = "<span>기간 " + (w.from != null ? LensUi.fmtTime(w.from) + " ~ " + LensUi.fmtTime(w.to) : "전체") + "</span><span>" + LensUi.esc(this.loaded.meta.intervals.item || "항목") + " " + lanes.totalItems + "개 중 " + lanes.items.length + "개 표시 (" + (itemNames ? "고른 것" : "긴 순") + (order === "name" ? " · 이름순" : "") + ")</span>" + (this.ivAttr ? '<span class="badge info">거르기 ' + LensUi.esc(this.ivAttr.col) + " " + this.ivAttr.values.length + "개 값</span>" : "") + "<span>하루 시작 " + LensUi.esc(document.getElementById("ivDayStart").value || "00:00") + "</span><span>막대 " + LensUi.fmtInt(lanes.bars.length) + (lanes.skipped ? " (생략 " + LensUi.fmtInt(lanes.skipped) + ")" : "") + "</span><span>최대 동시 " + conc.peak + "건" + (conc.peakAt != null ? " (" + LensUi.fmtTime(conc.peakAt) + ")" : "") + "</span><span>요일×시간대는 전체 기간 (" + occW.days + "일)</span><span>집계 " + LensUi.fmtMs(t1 - t0) + " · 그리기 " + LensUi.fmtMs(t2 - t1) + "</span>" + (includeEstimated ? "" : '<span class="badge warn">추정 구간 빼고 집계</span>');
+    document.getElementById("ivMeta").innerHTML = "<span>기간 " + (w.from != null ? LensUi.fmtTime(w.from) + " ~ " + LensUi.fmtTime(w.to) : "전체") + "</span><span>" + LensUi.esc((this.loaded.meta.intervals.item || "항목").replace(/^[^.]+\./, "")) + " " + lanes.totalItems + "개 중 " + lanes.items.length + "개 표시 (" + (itemNames ? "고른 것" : "긴 순") + (order === "name" ? " · 이름순" : "") + ")</span>" + (this.ivAttr ? '<span class="badge info">거르기 ' + LensUi.esc(this.ivAttr.col) + " " + this.ivAttr.values.length + "개 값</span>" : "") + "<span>하루 시작 " + LensUi.esc(document.getElementById("ivDayStart").value || "00:00") + "</span><span>막대 " + LensUi.fmtInt(lanes.bars.length) + (lanes.skipped ? " (생략 " + LensUi.fmtInt(lanes.skipped) + ")" : "") + "</span><span>최대 동시 " + conc.peak + "건" + (conc.peakAt != null ? " (" + LensUi.fmtTime(conc.peakAt) + ")" : "") + "</span><span>요일×시간대는 전체 기간 (" + occW.days + "일)</span><span>집계 " + LensUi.fmtMs(t1 - t0) + " · 그리기 " + LensUi.fmtMs(t2 - t1) + "</span>" + (includeEstimated ? "" : '<span class="badge warn">추정 구간 빼고 집계</span>');
   }
 });
