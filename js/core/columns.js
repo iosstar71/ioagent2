@@ -82,7 +82,9 @@ function LensColumnsModule() {
     const d = new Date(ms);
     const p = n => (n < 10 ? "0" : "") + n;
     const s = d.getUTCFullYear() + "-" + p(d.getUTCMonth() + 1) + "-" + p(d.getUTCDate());
-    return withTime ? s + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) : s;
+    if (!withTime) return s;
+    const msPart = d.getUTCMilliseconds() ? "." + String(d.getUTCMilliseconds()).padStart(3, "0") : "";
+    return s + " " + p(d.getUTCHours()) + ":" + p(d.getUTCMinutes()) + ":" + p(d.getUTCSeconds()) + msPart;
   }
 
   function colLetter(i) {

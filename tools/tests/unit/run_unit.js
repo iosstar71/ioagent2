@@ -242,6 +242,10 @@ const tests = [
     eq(Cols.parseDate(46082.5), Date.UTC(2026, 2, 1, 12));
     eq(Cols.parseDate(44620, true), Date.UTC(2026, 2, 1));
   }),
+  t("value: date display keeps milliseconds when present", () => {
+    eq(Cols.fmtDate(Date.UTC(2026, 11, 1, 11, 20, 23, 412), true), "2026-12-01 11:20:23.412");
+    eq(Cols.fmtDate(Date.UTC(2026, 11, 1, 11, 20, 23), true), "2026-12-01 11:20:23");
+  }),
   t("value: column letters", () => { eq([Cols.colLetter(0), Cols.colLetter(25), Cols.colLetter(26), Cols.colLetter(701)], ["A", "Z", "AA", "ZZ"]); }),
 
   // ---------------- column builder ----------------
