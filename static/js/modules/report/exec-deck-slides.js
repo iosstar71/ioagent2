@@ -960,18 +960,19 @@ Object.assign(ExecDeck, {
         mrow("누계 실적", cA.map((v, i) => mon[i] > ref ? "" : f2(v)), "")
       ];
       // 사람별: 기준 월까지 계획 · 실적 · 집행률, 이번 달
+      // 사람별: MM 계획 · 실적만 (투입 기간 · 비율은 PPT 에 넣지 않음 — 사용자 결정)
+      const low = (a, p) => (Metrics.mm(a) < Metrics.mm(p) ? CLR.WARN : undefined);
       const per = stfRows.map(r => {
         const s1 = Metrics.staffSums([r], ref), cur = s1.byMonth[ref] || { plan: 0, actual: 0 };
         return [{ text: r.name || "TBD", bold: true, align: "l", color: (!r.empNo || String(r.empNo).toUpperCase() === "TBD") ? CLR.WARN : undefined },
-          r.company || "-", r.role || "-", r.subsystem || "-", `${(r.inDate || "").slice(2)} ~ ${(r.outDate || "").slice(2)}`,
-          f2(s1.plan), f2(s1.planToRef), f2(s1.actualToRef),
-          { text: s1.planToRef ? `${s1.rate}%` : "-", bold: true, color: s1.planToRef ? rateColor(s1.rate) : CLR.MUTE },
-          `${f2(cur.plan)} / ${f2(cur.actual)}`];
+          r.company || "-", r.role || "-", r.subsystem || "-",
+          f2(s1.plan), f2(s1.planToRef), { text: f2(s1.actualToRef), color: low(s1.actualToRef, s1.planToRef) },
+          f2(cur.plan), { text: f2(cur.actual), color: low(cur.actual, cur.plan) }];
       });
-      const PCOL = [["이름", 1.15, "l"], ["회사", 1.35, "l"], ["역할", 0.95], ["서브시스템", 0.95], ["투입 기간", 1.40], ["총 계획", 0.75], ["누계 계획", 0.90], ["누계 실적", 0.90], ["집행률", 0.65], ["당월 계획/실적", 1.05]];
+      const PCOL = [["이름", 1.40, "l"], ["회사", 1.60, "l"], ["역할", 1.05], ["서브시스템", 1.05], ["총 계획", 0.95], ["누계 계획", 1.00], ["누계 실적", 1.00], ["당월 계획", 1.00], ["당월 실적", 1.00]];
       const P1 = 11, PN = 17, pages = [per.slice(0, P1)];
       for (let i = P1; i < per.length; i += PN) pages.push(per.slice(i, i + PN));
-      const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 집행률 ${sums.planToRef ? sums.rate : 0}%`;
+      const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
       pages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(title, pIdx, pages.length));
         let y = 0.86;
