@@ -21,6 +21,12 @@ function load() {
   const src = fs.readFileSync(FILE, "utf8");
   return new Function(src + ";return " + VAR)();
 }
+// 앱과 같은 계산 엔진 (Metrics)
+function metrics() {
+  const ctx = {};
+  require("vm").runInNewContext(fs.readFileSync(path.join(__dirname, "..", "static/js/modules/wbs/metrics.js"), "utf8") + ";this.Metrics = Metrics;", ctx);
+  return ctx.Metrics;
+}
 const byId = (list, id) => list.find(x => String(x.id) === String(id));
 // 없으면 넣고 있으면 고침 (after: 이 id 뒤에 넣음)
 function upsert(list, row, after) {
@@ -91,6 +97,32 @@ function build(S) {
   m.actionItems = m.actionItems || [];
   upsert(m.actionItems, { id: "ACT-602-01-2", meetingId: m.id, title: "OEE 결함 재현 데이터 공유", content: "센서 누락 구간 로그 전달", requester: "최설비 책임", assignee: "강센서 선임", system: "OEE", meetingDate: m.date, targetDate: "2027-06-01", status: "진행" });
 
+  // ---- 투입 인력: 멤버 8명 + TBD 1 — 월 중간 투입 · 철수(근무일 비율), 직접 고친 계획, 계획보다 적은 실적, 1.00 초과(경고만), 기준 월(6월)까지 실적
+  //  계획은 앱과 같은 계산(Metrics.staffPlan) — 직접 고친 칸(manual)만 여기서 정함
+  const Mx = metrics(), hol = (cfg.holidays || []).map(h => h.date);
+  const M = (from, to, v) => { const o = {}; for (let i = from; i <= to; i++) o[`2027-${String(i).padStart(2, "0")}`] = v; return o; };
+  const staff = (o, manualPlan, actual) => {
+    const r = Object.assign({ _uid: "stf-" + (o.uid || o.empNo.toLowerCase()), company: "", role: "", subsystem: "", inDate: cfg.projectStartDate, outDate: cfg.projectEndDate,
+      plan: Object.assign({}, manualPlan), actual, manual: {} }, o);
+    delete r.uid;
+    Object.keys(manualPlan).forEach(k => { r.manual[k] = true; });
+    r.plan = Mx.staffPlan(r, cfg.projectStartDate, cfg.projectEndDate, hol);
+    return r;
+  };
+  S.staffingData = [
+    staff({ empNo: "pmo_kim", name: "김총괄 수석PM", company: "PMO사업단", role: "PM", subsystem: "PMO" }, {}, M(1, 6, 1)),
+    staff({ empNo: "pmo_yoon", name: "윤품질 선임", company: "PMO사업단", role: "품질 · 감리", subsystem: "PMO" }, Object.assign(M(1, 5, 0.5), M(7, 11, 0.5)), Object.assign(M(1, 5, 0.5), { "2027-06": 1 })),
+    staff({ empNo: "mes_lee", name: "이생산 책임", company: "생산혁신팀", role: "PL", subsystem: "MES" }, {}, Object.assign(M(1, 6, 1), { "2027-05": 1.2 })),
+    staff({ empNo: "mes_jung", name: "정개발 선임", company: "생산혁신팀", role: "개발", subsystem: "MES", inDate: "2027-02-15" }, {}, Object.assign(M(3, 6, 1), { "2027-02": 0.55, "2027-06": 0.8 })),
+    staff({ empNo: "qms_park", name: "박품질 책임", company: "품질보증팀", role: "PL", subsystem: "QMS" }, {}, M(1, 6, 1)),
+    staff({ empNo: "qms_han", name: "한검사 선임", company: "품질보증팀", role: "개발", subsystem: "QMS", inDate: "2027-03-02", outDate: "2027-10-29" }, {}, M(3, 6, 1)),
+    staff({ empNo: "oee_choi", name: "최설비 책임", company: "설비기술팀", role: "PL", subsystem: "OEE" }, {}, Object.assign(M(1, 6, 1), { "2027-04": 0.9 })),
+    staff({ empNo: "oee_kang", name: "강센서 선임", company: "설비기술팀", role: "PLC · 센서", subsystem: "OEE", inDate: "2027-04-01", outDate: "2027-09-30" }, {}, M(4, 6, 1)),
+    staff({ empNo: "TBD", uid: "tbd-test", name: "TBD", company: "협력사 (선정 중)", role: "테스트", subsystem: "MES", inDate: "2027-08-16", outDate: "2027-11-30" }, {}, {})
+  ];
+  // 실적은 계획이 있는 달만 (철수 뒤 · 투입 전 실적 없음)
+  S.staffingData.forEach(r => Object.keys(r.actual).forEach(k => { if (r.plan[k] === undefined) delete r.actual[k]; }));
+
   // ---- 게시판: 글 상태 3종
   ["OPEN", "PROGRESS", "RESOLVED"].forEach((st, i) => { if (S.communicationsData[i]) S.communicationsData[i].status = st; });
   return S;
@@ -104,6 +136,6 @@ function write(S) {
 if (require.main === module) {
   const S = build(load());
   write(S);
-  console.log(`[OK] sample written: WBS ${S.wbsData.length} · REQ ${S.reqMasterData.length} · VOC ${S.vocData.length} · meetings ${S.meetingsData.length}`);
+  console.log(`[OK] sample written: staffing ${S.staffingData.length} · WBS ${S.wbsData.length} · REQ ${S.reqMasterData.length} · VOC ${S.vocData.length} · meetings ${S.meetingsData.length}`);
 }
 module.exports = { load, build };

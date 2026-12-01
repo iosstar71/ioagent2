@@ -49,6 +49,7 @@
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js`, 담긴 경우 `tools/tests/sample_coverage.js` |
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
 | 담당 서브시스템 여러 개("W1,W2") · 고르기 창 | 규칙 `core/data-registry.js` (`SubsysList`, `Permission.ownSubsystems`) · 서버 `permission.py` (`owns`), 고르기 `master-subsystem.js` (`SubsysPicker`) |
+| 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`Staffing`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `exec-deck-slides.js` (`staffing` — 고를 때만) |
 | 내 업무 (이번 주 내 Task · 주간보고 상태 · 체크할 일) | `modules/todo/my-work.js` (`MyWork`), 체크할 일 `check-list.js` · 내 할 일 `todo-center.js` |
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |

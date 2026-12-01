@@ -33,7 +33,8 @@ var AuthManager = {
   // 여기에 없는 탭은 모든 작업자 접근 가능
   TAB_POLICY: {
     "tab-config": ["SYS_ADMIN", "PM"],
-    "tab-master": ["SYS_ADMIN", "PM"]
+    "tab-master": ["SYS_ADMIN", "PM"],
+    "tab-staffing": ["SYS_ADMIN", "PM"]
   },
 
   currentUser: null,
@@ -248,7 +249,8 @@ var AuthManager = {
   getTabMeta(tabId) {
     const metas = {
       "tab-config": { name: "⚙️ Admin", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
-      "tab-master": { name: "🗂️ 프로젝트 설정", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" }
+      "tab-master": { name: "🗂️ 프로젝트 설정", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" },
+      "tab-staffing": { name: "👥 투입 인력", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" }
     };
     return metas[tabId] || { name: "관리 메뉴", reqRoleLabel: "관리자", defaultEmpNo: "admin" };
   },

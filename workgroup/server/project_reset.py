@@ -19,7 +19,7 @@ from .settings import DATA_DIR, DB_LOCK
 from .store import Store
 
 TASK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData",
-             "meetingsData", "noticesData", "communicationsData")
+             "meetingsData", "noticesData", "communicationsData", "staffingData")
 BACKUP_DIR = DATA_DIR / "backups"
 
 

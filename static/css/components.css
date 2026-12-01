@@ -1102,6 +1102,7 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 :is(.u-col, #u_) { flex-direction: column; }
 :is(.u-flex, #u_) { display: flex; }
 :is(.u-flex1, #u_) { flex: 1; }
+:is(.u-hidden, #u_) { display: none; }
 :is(.u-fs-115, #u_) { font-size: var(--fs-xs, 11px); }
 :is(.u-fs-base, #u_) { font-size: var(--fs-base, 13px); }
 :is(.u-fs-sm, #u_) { font-size: var(--fs-sm, 12px); }
@@ -1398,3 +1399,58 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 /* 표 머리 고정: 칸 선을 합쳐 그리는 표(border-collapse)는 맨 위 선이 표 몫이라 머리 칸 위에 1~2px 틈이 남음 → 그만큼 위로 붙임 */
 .table-container th { top: -2px; }
 }
+
+/* ---- 투입 인력 (tab-staffing) ---- */
+.stf-summary { display: flex; gap: 16px; align-items: stretch; flex-wrap: wrap; }
+.stf-kpis { display: grid; grid-template-columns: repeat(5, minmax(110px, 1fr)); gap: 8px; flex: 1 1 520px; }
+.stf-kpi { border: 1px solid var(--border-color); border-radius: 6px; padding: 8px 10px; background: var(--bg-main); }
+.stf-kpi-label { font-size: var(--fs-xs); color: var(--text-sub); }
+.stf-kpi-val { font-size: 18px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+.stf-kpi-sub { font-size: var(--fs-xs); color: var(--text-muted); }
+.stf-kpi.is-ok .stf-kpi-val { color: var(--success); }
+.stf-kpi.is-warn .stf-kpi-val { color: var(--warning); }
+.stf-kpi.is-bad .stf-kpi-val { color: var(--danger); }
+.stf-chart { flex: 1 1 360px; min-width: 0; overflow-x: auto; }
+.stf-ch-legend { display: flex; gap: 12px; align-items: center; font-size: var(--fs-xs); margin-bottom: 4px; }
+.stf-ch-k::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.stf-ch-k-plan::before { background: var(--chart-plan); opacity: .45; }
+.stf-ch-k-act::before { background: var(--chart-actual); }
+.stf-ch-svg { display: block; }
+.stf-ch-plan { fill: var(--chart-plan); opacity: .45; }
+.stf-ch-act { fill: var(--chart-actual); }
+.stf-ch-ref { fill: var(--tint-info); }
+.stf-ch-x { font-size: 9px; fill: var(--chart-label); }
+.stf-ch-x.is-ref { font-weight: 700; fill: var(--primary); }
+.stf-wrap { overflow-x: auto; }
+.stf-table { border-collapse: collapse; width: max-content; min-width: 100%; }
+.stf-table th, .stf-table td { padding: 2px 4px; border: 1px solid var(--border-color); font-size: var(--fs-sm); white-space: nowrap; text-align: center; }
+.stf-table td.stf-info { text-align: left; vertical-align: top; background: var(--bg-card); }
+.stf-table .stf-txt { width: 92px; }
+.stf-table [data-f="company"].stf-txt { width: 124px; }
+.stf-table .stf-date { width: 122px; }
+.stf-table .stf-sel { max-width: 110px; }
+.stf-table .stf-txt, .stf-table .stf-date, .stf-table .stf-sel, .stf-table .stf-mm { font-size: var(--fs-sm); border: 1px solid transparent; background: transparent; color: var(--text-main); padding: 2px 3px; }
+.stf-table .stf-txt:hover, .stf-table .stf-date:hover, .stf-table .stf-sel:hover, .stf-table .stf-mm:hover { border-color: var(--border-color); }
+.stf-table .stf-txt:focus, .stf-table .stf-date:focus, .stf-table .stf-sel:focus, .stf-table .stf-mm:focus { border-color: var(--primary); background: var(--bg-card); outline: none; }
+.stf-table .stf-mm { width: 44px; text-align: right; }
+.stf-emp { font-size: var(--fs-xs); color: var(--text-muted); padding-left: 4px; }
+.stf-emp.is-tbd { color: var(--warning); font-weight: 700; }
+.stf-kind { font-size: var(--fs-xs); color: var(--text-sub); }
+.stf-act-row td { border-bottom-width: 2px; }
+.stf-table th.stf-ref, .stf-table td.stf-ref { background: var(--tint-info); }
+.stf-table td.stf-manual .stf-mm { font-weight: 700; color: var(--primary); }
+.stf-table td.stf-future { background: var(--bg-main); }
+.stf-table td.stf-future .stf-mm { color: var(--text-muted); }
+.stf-table td.stf-short .stf-mm { color: var(--warning); font-weight: 700; }
+.stf-table td.stf-over .stf-mm { color: var(--danger); font-weight: 700; }
+.stf-table td.col-total { font-weight: 700; text-align: right; }
+.stf-sum-row td { font-weight: 700; text-align: right; }
+.stf-sum-row td.stf-sum-label, .stf-sum-row td.stf-kind { text-align: center; }
+.stf-empty { padding: 24px; color: var(--text-muted); }
+.stf-del .btn { padding: 1px 6px; }
+.stf-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: var(--fs-xs); margin-top: 8px; }
+.stf-key::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--border-color); }
+.stf-key-manual::before { background: var(--primary); }
+.stf-key-short::before { background: var(--warning); }
+.stf-key-over::before { background: var(--danger); }
+.stf-key-future::before { background: var(--bg-main); }

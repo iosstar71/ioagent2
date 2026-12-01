@@ -1,0 +1,37 @@
+    <!-- =================================================================== -->
+    <!-- 투입 인력 (tab-staffing) — PM · 관리자만. 사람별 투입 기간과 월별 계획 · 실적 MM (Staffing) -->
+    <!-- =================================================================== -->
+    <div id="tab-staffing" class="tab-pane">
+      <div class="sub-header-bar">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">👥 투입 인력</span><span class="neo-ph-desc">사람별 투입 기간과 월별 계획 · 실적 공수(MM)를 관리합니다. 월 중간 투입은 근무일 비율로 계산하고, 직접 고친 값은 그대로 둡니다.</span>
+          <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
+        </div>
+        <div class="u-flex u-gap-8 u-ai-center u-wrap">
+          <button type="button" class="btn btn-sm" data-btn="add" data-click="Staffing.openAddMembers">👥 멤버에서 일괄 등록</button>
+          <button type="button" class="btn btn-sm" data-btn="add" data-click="Staffing.addTbd">+ TBD 한 줄</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" data-click="Staffing.fillPlan" title="투입일 · 철수일로 월별 계획을 다시 계산합니다 (직접 고친 칸은 그대로)">📅 기간으로 계획 채우기</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" data-click="Staffing.actualFromPlan" title="기준일이 속한 달까지, 비어 있는 실적 칸만 계획 값으로 채웁니다">✅ 실적 = 계획 (기준일 월까지)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="Staffing.download">📥 엑셀 다운로드</button>
+          <input type="file" id="stfUpInput" class="u-hidden" accept=".xlsx" data-change="Staffing.upload" data-change-args='["$event"]'>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["stfUpInput"]'>📤 엑셀 업로드</button>
+        </div>
+      </div>
+      <div class="card stf-summary">
+        <div id="stfKpis" class="stf-kpis"></div>
+        <div id="stfChart" class="stf-chart"></div>
+      </div>
+      <div class="card stf-card">
+        <div class="table-container stf-wrap">
+          <table class="m-table stf-table" id="stfTable"></table>
+        </div>
+        <div class="stf-legend">
+          <span class="stf-key stf-key-manual">직접 고친 계획</span>
+          <span class="stf-key stf-key-short">계획보다 적은 실적</span>
+          <span class="stf-key stf-key-over">한 달 1.00 MM 초과</span>
+          <span class="stf-key stf-key-future">기준일 이후 달 (실적 입력 전)</span>
+          <span class="u-c-muted">MM 은 소수 둘째 자리까지 · 칸을 비우면 계획은 기간으로 다시 계산</span>
+        </div>
+      </div>
+    </div>
+

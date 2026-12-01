@@ -21,6 +21,8 @@ var ExecDeck = {
     { k: "sdlc", l: "단계별 종합 공정 매트릭스 (SDLC)" },
     { k: "defect", l: "테스트 결함 현황 (판정별 · 조치율)" },
     { k: "patch", l: "패치 실적 및 계획 (금주 진행 · 이후 계획)" },
+    // 투입 인력: 묶음(PRESETS)에 넣지 않음 — PM 이상이 골라서만 넣음
+    { k: "staffing", l: "투입 인력 현황 (월별 계획 · 실적 MM)", pm: true },
     { k: "delay", l: "지연 Task · 주요 현안 · 마일스톤" },
     { k: "sys", l: "서브시스템별 주간보고 (미니 로드맵 포함)" }
   ],
@@ -434,7 +436,7 @@ var DeckSettings = {
     const o = ExecDeck.options();
     if (sb) {
       sb.innerHTML = `<label class="deck-section is-fixed"><input type="checkbox" checked disabled> 표지</label>`
-        + ExecDeck.SECTIONS.map(x => `<label class="deck-section"><input type="checkbox"${o.sections.indexOf(x.k) !== -1 ? " checked" : ""} data-change="DeckSettings.toggleSection" data-change-args="${UiEvents.args(x.k, "$checked")}"> ${escapeHtml(x.l)}</label>`).join("");
+        + ExecDeck.SECTIONS.filter(x => !x.pm || AuthManager.canAccessTab(AuthManager.getCurrentRole(), "tab-staffing")).map(x => `<label class="deck-section"><input type="checkbox"${o.sections.indexOf(x.k) !== -1 ? " checked" : ""} data-change="DeckSettings.toggleSection" data-change-args="${UiEvents.args(x.k, "$checked")}"> ${escapeHtml(x.l)}</label>`).join("");
       if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(sb);
     }
     if (db) {

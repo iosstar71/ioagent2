@@ -1,0 +1,320 @@
+// =============================================================================
+// 투입 인력 (tab-staffing) — PM · 관리자만
+// -----------------------------------------------------------------------------
+//  한 사람 = 한 행 (staffingData), 표에는 사람마다 [계획] · [실적] 두 줄 × 프로젝트 기간의 달
+//  계획: 투입일 · 철수일로 근무일 비율 계산 (Metrics.staffPlan) — 사람이 고친 칸은 manual 로 표시해 다시 계산해도 그대로
+//  실적: 사람이 넣음, 또는 [실적 = 계획] 으로 비어 있는 칸만 채움
+//  계산 · 합계는 Metrics (mm · months · staffPlan · staffSums) 에만
+// =============================================================================
+var Staffing = {
+  SHEET: "투입인력",
+  TBD: "TBD",
+
+  rows() { if (!Array.isArray(staffingData)) staffingData = []; return staffingData; },
+  holidays() { return (projectConfig.holidays || []).map(h => h && h.date).filter(Boolean); },
+  // 프로젝트 기간 (없으면 등록된 사람들의 투입 기간)
+  range() {
+    let s = projectConfig.projectStartDate || "", e = projectConfig.projectEndDate || "";
+    if (!s || !e) {
+      const ins = this.rows().map(r => r.inDate).filter(Boolean).sort(), outs = this.rows().map(r => r.outDate).filter(Boolean).sort();
+      s = s || ins[0] || DayUtil.rep(); e = e || outs[outs.length - 1] || s;
+    }
+    return { s, e };
+  },
+  months() { const r = this.range(); return Metrics.months(r.s, r.e); },
+  refMonth() { return Metrics.monthKey(DayUtil.rep()); },
+  find(uid) { return this.rows().find(r => r._uid === uid); },
+  recalc(r) { const g = this.range(); r.plan = Metrics.staffPlan(r, g.s, g.e, this.holidays()); },
+  isTbd(r) { return !r.empNo || String(r.empNo).toUpperCase() === this.TBD; },
+  fmt(v) { return v === undefined || v === null || v === "" ? "" : Metrics.mm(v).toFixed(2); },
+
+  newRow(o) {
+    const g = this.range();
+    const r = Object.assign({ _uid: WBSEngine.makeUid(), empNo: this.TBD, name: this.TBD, company: "", role: "", subsystem: "",
+      inDate: g.s, outDate: g.e, plan: {}, actual: {}, manual: {} }, o || {});
+    this.recalc(r);
+    return r;
+  },
+  changed() { persistChanges(); this.render(); },
+
+  // ---- 그리기 ----
+  render() {
+    if (!document.getElementById("stfTable")) return;
+    const rows = this.rows(), months = this.months(), ref = this.refMonth();
+    const sums = Metrics.staffSums(rows, ref);
+    this.renderKpis(sums, ref);
+    this.renderChart(sums, months, ref);
+    this.renderTable(rows, months, ref, sums);
+  },
+
+  renderKpis(s, ref) {
+    const cur = s.byMonth[ref] || { plan: 0, actual: 0 };
+    const tbd = this.rows().filter(r => this.isTbd(r)).length;
+    const card = (label, val, sub, cls) => `<div class="stf-kpi${cls ? " " + cls : ""}"><div class="stf-kpi-label">${escapeHtml(I18N.t(label))}</div>`
+      + `<div class="stf-kpi-val">${val}</div><div class="stf-kpi-sub">${sub}</div></div>`;
+    const rateCls = !s.planToRef ? "" : s.rate >= 95 ? "is-ok" : s.rate >= 85 ? "is-warn" : "is-bad";
+    document.getElementById("stfKpis").innerHTML = [
+      card("인원", `${s.people}`, tbd ? escapeHtml(I18N.tf("TBD {n}명", { n: tbd })) : "&nbsp;"),
+      card("총 계획 MM", this.fmt(s.plan), escapeHtml(I18N.tf("실적 {v}", { v: this.fmt(s.actual) }))),
+      card("기준 월까지 계획 · 실적", `${this.fmt(s.planToRef)} · ${this.fmt(s.actualToRef)}`, escapeHtml(I18N.tf("~ {m}", { m: ref }))),
+      card("집행률 (기준 월까지)", s.planToRef ? `${s.rate}%` : "-", escapeHtml(I18N.t("실적 ÷ 계획")), rateCls),
+      card("이번 달 계획 · 실적", `${this.fmt(cur.plan)} · ${this.fmt(cur.actual)}`, escapeHtml(ref))
+    ].join("");
+  },
+
+  // 월별 막대 (계획 = 옅은 막대, 실적 = 진한 막대) — SVG
+  renderChart(s, months, ref) {
+    const box = document.getElementById("stfChart");
+    if (!months.length) { box.innerHTML = ""; return; }
+    const W = 26, H = 96, top = 14, bot = 18;
+    const max = Math.max(1, ...months.map(k => Math.max((s.byMonth[k] || {}).plan || 0, (s.byMonth[k] || {}).actual || 0)));
+    const y = v => top + (H - top - bot) * (1 - v / max), h = v => (H - top - bot) * v / max;
+    const bars = months.map((k, i) => {
+      const m = s.byMonth[k] || { plan: 0, actual: 0 }, x = i * W + 4;
+      const lbl = (i === 0 || k.endsWith("-01") || k === ref) ? `<text class="stf-ch-x${k === ref ? " is-ref" : ""}" x="${x + 9}" y="${H - 4}">${k === ref || i === 0 || k.endsWith("-01") ? escapeHtml(k.slice(2).replace("-", ".")) : ""}</text>` : "";
+      return `${k === ref ? `<rect class="stf-ch-ref" x="${x - 3}" y="2" width="${W - 2}" height="${H - bot}"></rect>` : ""}`
+        + `<rect class="stf-ch-plan" x="${x}" y="${y(m.plan)}" width="18" height="${h(m.plan)}"><title>${escapeHtml(`${k} ${I18N.t("계획")} ${this.fmt(m.plan)}`)}</title></rect>`
+        + (k <= ref ? `<rect class="stf-ch-act" x="${x + 5}" y="${y(m.actual)}" width="8" height="${h(m.actual)}"><title>${escapeHtml(`${k} ${I18N.t("실적")} ${this.fmt(m.actual)}`)}</title></rect>` : "")
+        + lbl;
+    }).join("");
+    const w = months.length * W + 8;
+    box.innerHTML = `<div class="stf-ch-legend"><span class="stf-ch-k stf-ch-k-plan">${escapeHtml(I18N.t("계획"))}</span><span class="stf-ch-k stf-ch-k-act">${escapeHtml(I18N.t("실적"))}</span>`
+      + `<span class="u-c-muted">${escapeHtml(I18N.tf("월 최대 {v} MM", { v: this.fmt(max) }))}</span></div>`
+      + `<svg class="stf-ch-svg" viewBox="0 0 ${w} ${H}" width="${w}" height="${H}" role="img">${bars}</svg>`;
+  },
+
+  // 열 정의 한 곳 (머리글 · 칸)
+  INFO_COLS: [
+    { k: "name", t: "이름" }, { k: "company", t: "회사" }, { k: "role", t: "역할" }, { k: "subsystem", t: "서브시스템" },
+    { k: "inDate", t: "투입일" }, { k: "outDate", t: "철수일" }
+  ],
+
+  renderTable(rows, months, ref, sums) {
+    const subs = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+    const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info">${escapeHtml(I18N.t(c.t))}</th>`).join("")}`
+      + `<th>${escapeHtml(I18N.t("구분"))}</th>${months.map(k => `<th class="stf-m${k === ref ? " stf-ref" : ""}">${escapeHtml(k.slice(2).replace("-", "."))}</th>`).join("")}`
+      + `<th class="col-total">${escapeHtml(I18N.t("합계"))}</th><th></th></tr></thead>`;
+    const info = r => this.INFO_COLS.map(c => {
+      const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="Staffing.onInfo" data-change-args='["$this"]'`;
+      if (c.k === "subsystem") {
+        const opts = [""].concat(subs.includes(r.subsystem) || !r.subsystem ? [] : [r.subsystem]).concat(subs);
+        return `<td rowspan="2" class="stf-info"><select class="stf-sel" ${a}>${opts.map(o => `<option value="${escapeAttr(o)}"${o === (r.subsystem || "") ? " selected" : ""}>${escapeHtml(o || "-")}</option>`).join("")}</select></td>`;
+      }
+      if (c.k === "inDate" || c.k === "outDate") return `<td rowspan="2" class="stf-info"><input type="date" class="stf-date" value="${escapeAttr(r[c.k] || "")}" ${a}></td>`;
+      const extra = c.k === "name" ? `<div class="stf-emp${this.isTbd(r) ? " is-tbd" : ""}">${escapeHtml(this.isTbd(r) ? this.TBD : r.empNo)}</div>` : "";
+      return `<td rowspan="2" class="stf-info"><input type="text" class="stf-txt" value="${escapeAttr(r[c.k] || "")}" ${a}>${extra}</td>`;
+    }).join("");
+    const cells = (r, f) => months.map(k => {
+      const v = (r[f] || {})[k], cls = ["stf-m"];
+      if (k === ref) cls.push("stf-ref");
+      if (f === "plan" && (r.manual || {})[k]) cls.push("stf-manual");
+      if (f === "actual" && k > ref) cls.push("stf-future");
+      if (f === "actual" && k <= ref && v !== undefined && Metrics.mm(v) < Metrics.mm((r.plan || {})[k])) cls.push("stf-short");
+      if (Metrics.mm(v) > 1) cls.push("stf-over");
+      return `<td class="${cls.join(" ")}"><input type="text" inputmode="decimal" class="stf-mm" value="${escapeAttr(this.fmt(v))}"`
+        + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="Staffing.onCell" data-change-args='["$this"]' data-keydown="Staffing.onKey" data-keydown-args='["$event"]'></td>`;
+    }).join("");
+    const total = (r, f) => this.fmt(Object.values(r[f] || {}).reduce((a, v) => a + Metrics.mm(v), 0));
+    const body = rows.length ? rows.map(r => `<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${cells(r, "plan")}`
+      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del"><button type="button" class="btn btn-sm" data-btn="delete" data-click="Staffing.remove" data-click-args='${UiEvents.args(r._uid)}' title="${escapeAttr(I18N.t("삭제"))}">🗑️</button></td></tr>`
+      + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${cells(r, "actual")}<td class="col-total">${total(r, "actual")}</td></tr>`).join("")
+      : `<tr><td class="stf-empty" colspan="${this.INFO_COLS.length + months.length + 3}">${escapeHtml(I18N.t("등록된 인력이 없습니다. [멤버에서 일괄 등록] 또는 [+ TBD 한 줄] 로 시작하세요."))}</td></tr>`;
+    const sumRow = (f, label) => `<tr class="stf-sum-row">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td>`
+      + months.map(k => `<td class="stf-m${k === ref ? " stf-ref" : ""}${f === "actual" && k > ref ? " stf-future" : ""}">${f === "actual" && k > ref ? "" : this.fmt((sums.byMonth[k] || {})[f] || 0)}</td>`).join("")
+      + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
+    document.getElementById("stfTable").innerHTML = head + `<tbody>${body}</tbody>`
+      + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
+  },
+
+  // 칸을 고친 뒤 표를 다시 그려도 다음 칸으로 옮긴 입력 위치를 지킴
+  _refresh() {
+    setTimeout(() => {
+      const a = document.activeElement, key = a && a.dataset && a.dataset.u ? [a.dataset.u, a.dataset.f, a.dataset.m || ""] : null;
+      this.render();
+      if (!key) return;
+      const sel = `#stfTable [data-u="${CSS.escape(key[0])}"][data-f="${key[1]}"]` + (key[2] ? `[data-m="${key[2]}"]` : "");
+      const el = document.querySelector(sel);
+      if (el) { el.focus(); if (el.select) el.select(); }
+    }, 0);
+  },
+
+  // ---- 고치기 ----
+  onCell(el) {
+    const r = this.find(el.dataset.u), f = el.dataset.f, k = el.dataset.m;
+    if (!r || !k) return;
+    const raw = String(el.value || "").trim();
+    r[f] = r[f] || {}; r.manual = r.manual || {};
+    if (raw === "") {
+      delete r[f][k];
+      if (f === "plan") { delete r.manual[k]; this.recalc(r); }
+    } else {
+      const n = parseFloat(raw.replace(",", "."));
+      if (isNaN(n) || n < 0) { showToast(I18N.t("⚠️ MM 은 0 이상의 숫자로 넣으세요 (예: 0.50)."), "warning"); el.value = this.fmt(r[f][k]); return; }
+      r[f][k] = Metrics.mm(n);
+      if (f === "plan") r.manual[k] = true;
+      if (n > 1) showToast(I18N.tf("⚠️ {name} · {m}: 한 달 1.00 MM 을 넘습니다 ({v}). 저장은 됩니다.", { name: r.name || "", m: k, v: this.fmt(n) }), "warning");
+    }
+    persistChanges();
+    this._refresh();
+  },
+  onInfo(el) {
+    const r = this.find(el.dataset.u), f = el.dataset.f;
+    if (!r) return;
+    const v = String(el.value || "").trim();
+    if ((f === "inDate" || f === "outDate") && v) {
+      const inD = f === "inDate" ? v : r.inDate, outD = f === "outDate" ? v : r.outDate;
+      if (inD && outD && inD > outD) { showToast(I18N.t("⚠️ 투입일이 철수일보다 늦습니다."), "warning"); el.value = r[f] || ""; return; }
+    }
+    r[f] = v;
+    if (f === "inDate" || f === "outDate") {
+      this.recalc(r);
+      const out = this._outside(r);
+      if (out.length) {
+        persistChanges(); this._refresh();
+        return openConfirmDialog(I18N.tf("투입 기간 밖의 달 {n}칸에 실적 · 직접 고친 계획이 있습니다. 지울까요?\n({list})", { n: out.length, list: out.join(", ") }), () => {
+          out.forEach(k => { delete r.actual[k]; delete r.manual[k]; });
+          this.recalc(r);
+          this.changed();
+        });
+      }
+    }
+    persistChanges();
+    this._refresh();
+  },
+  // 투입 기간 밖에 남은 실적 · 직접 고친 계획의 달
+  _outside(r) {
+    const a = Metrics.monthKey(r.inDate), b = Metrics.monthKey(r.outDate);
+    const ks = new Set(Object.keys(r.actual || {}).concat(Object.keys(r.manual || {}).filter(k => r.manual[k])));
+    return [...ks].filter(k => (a && k < a) || (b && k > b)).sort();
+  },
+  // Enter = 아래 칸, 화살표 위 · 아래 = 위 · 아래 칸
+  onKey(e) {
+    const el = e.target;
+    if (!["Enter", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+    const list = [...document.querySelectorAll(`#stfTable input.stf-mm[data-m="${el.dataset.m}"]`)];
+    const i = list.indexOf(el), next = list[i + (e.key === "ArrowUp" ? -1 : 1)];
+    e.preventDefault();
+    if (next) { el.blur(); next.focus(); next.select(); }
+    else el.blur();
+  },
+  remove(uid) {
+    const r = this.find(uid);
+    if (!r) return;
+    openConfirmDialog(I18N.tf("[{name}] 의 투입 인력 행을 지울까요? (계획 · 실적 모두)", { name: r.name || this.TBD }), () => {
+      const i = this.rows().indexOf(r);
+      if (i >= 0) this.rows().splice(i, 1);
+      this.changed();
+    });
+  },
+
+  // ---- 편의 기능 ----
+  addTbd() { this.rows().push(this.newRow()); this.changed(); },
+  openAddMembers() {
+    const have = new Set(this.rows().filter(r => !this.isTbd(r)).map(r => String(r.empNo).toLowerCase()));
+    // 이 프로젝트에서의 권한 · 담당 · 소속 (ProjectManager.userAssignment)
+    const list = (projectUsers || []).filter(u => u && u.empNo && !ProjectManager.userAssignment(u).admin && !have.has(String(u.empNo).toLowerCase()))
+      .map(u => Object.assign({}, u, ProjectManager.userAssignment(u)));
+    if (!list.length) return showToast(I18N.t("더 등록할 멤버가 없습니다 (모두 등록됨)."), "warning");
+    openPromptDialog(I18N.t("멤버에서 일괄 등록"), "", picked => {
+      const pick = new Set(picked);
+      list.filter(u => pick.has(u.empNo)).forEach(u => this.rows().push(this.newRow({
+        empNo: u.empNo, name: u.name || u.empNo, company: u.dept || "", role: AuthManager.roleLabel(u.role) || "", subsystem: u.subsystem || ""
+      })));
+      this.changed();
+      showToast(I18N.tf("👥 {n}명을 등록했습니다. 투입일 · 철수일을 고치면 월 계획이 다시 계산됩니다.", { n: pick.size }));
+    }, { checks: list.map(u => ({ v: u.empNo, t: `${u.name || ""} (${u.empNo}) · ${u.subsystem || "-"}`, checked: true })), hint: I18N.t("투입 기간은 프로젝트 기간으로 넣습니다 (나중에 고침)") });
+  },
+  fillPlan() {
+    if (!this.rows().length) return showToast(I18N.t("등록된 인력이 없습니다."), "warning");
+    this.rows().forEach(r => this.recalc(r));
+    this.changed();
+    showToast(I18N.t("📅 투입 기간으로 월 계획을 다시 계산했습니다 (직접 고친 칸은 그대로)."));
+  },
+  actualFromPlan() {
+    if (!this.rows().length) return showToast(I18N.t("등록된 인력이 없습니다."), "warning");
+    const ref = this.refMonth();
+    openPromptDialog(I18N.t("실적 = 계획"), "", v => {
+      const onlyCur = !v.includes("all");
+      let n = 0;
+      this.rows().forEach(r => {
+        r.actual = r.actual || {};
+        Object.keys(r.plan || {}).forEach(k => {
+          if (k > ref || (onlyCur && k !== ref) || r.actual[k] !== undefined) return;
+          r.actual[k] = Metrics.mm(r.plan[k]); n++;
+        });
+      });
+      this.changed();
+      showToast(I18N.tf("✅ 비어 있던 실적 {n}칸을 계획 값으로 채웠습니다.", { n }));
+    }, { checks: [{ v: "all", t: I18N.tf("기준일 월({m})까지 모든 달", { m: ref }), checked: true }, { v: "cur", t: I18N.tf("이번 달({m})만", { m: ref }) }],
+      hint: I18N.t("이미 넣은 실적은 그대로 둡니다 · 둘 다 고르면 모든 달") });
+  },
+
+  // ---- 엑셀 ----
+  KIND: { plan: "계획", actual: "실적" },
+  download() {
+    const months = this.months();
+    const head = ["멤버 ID", "이름", "회사", "역할", "서브시스템", "투입일", "철수일", "구분"].concat(months).concat(["합계"]);
+    const rows = [{ cells: head, styleId: 1, height: 22 }];
+    this.rows().forEach(r => ["plan", "actual"].forEach(f => {
+      const vals = months.map(k => this.fmt((r[f] || {})[k]));
+      rows.push({ cells: [r.empNo || this.TBD, r.name || "", r.company || "", r.role || "", r.subsystem || "", r.inDate || "", r.outDate || "", this.KIND[f]]
+        .concat(vals).concat([this.fmt(vals.reduce((a, v) => a + Metrics.mm(v), 0))]), styleId: 2, height: 20 });
+    }));
+    const name = ExcelSync.stdName("투입인력", [], "xlsx");
+    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: this.SHEET, colWidths: [12, 12, 14, 10, 12, 12, 12, 7].concat(months.map(() => 8)).concat([9]), rows }]), name);
+    showToast(I18N.tf("📥 투입 인력 엑셀 다운로드: {name}", { name }));
+  },
+  // 파일 → 행 목록 (멤버 ID · 이름이 같은 두 줄 = 한 사람)
+  parse(sheets) {
+    const sh = sheets.find(s => /투입\s*인력|staff/i.test(String(s.name || ""))) || sheets[0];
+    const all = (sh && sh.rows) || [];
+    const hi = all.findIndex(c => (c || []).map(x => String(x || "").trim()).includes("구분"));
+    if (hi < 0) throw new Error(I18N.t("머리줄([구분] 열)을 찾지 못했습니다."));
+    const H = all[hi].map(x => String(x || "").trim()), col = n => H.indexOf(n);
+    const mcols = H.map((h, i) => [h, i]).filter(([h]) => /^\d{4}-\d{2}$/.test(h));
+    const date = v => (v === undefined || v === "" ? "" : ExcelSync.normalizeDate(v) || "");
+    const out = [], byKey = new Map();
+    all.slice(hi + 1).forEach(c => {
+      c = c || [];
+      const get = n => col(n) >= 0 ? String(c[col(n)] === undefined || c[col(n)] === null ? "" : c[col(n)]).trim() : "";
+      const kind = get("구분"), f = kind === "실적" ? "actual" : kind === "계획" ? "plan" : "";
+      const emp = get("멤버 ID") || this.TBD, name = get("이름");
+      if (!f || (!name && emp === this.TBD)) return;
+      const key = `${emp.toLowerCase()}|${name}`;
+      let r = byKey.get(key);
+      if (!r || r[f + "_seen"]) {
+        r = { empNo: emp, name, company: get("회사"), role: get("역할"), subsystem: get("서브시스템"), inDate: date(c[col("투입일")]), outDate: date(c[col("철수일")]), plan: {}, actual: {}, manual: {} };
+        byKey.set(key, r); out.push(r);
+      }
+      r[f + "_seen"] = true;
+      mcols.forEach(([k, i]) => { const v = String(c[i] === undefined || c[i] === null ? "" : c[i]).trim(); if (v !== "" && !isNaN(parseFloat(v))) r[f][k] = Metrics.mm(v); });
+    });
+    // 기간으로 계산한 값과 다른 계획 칸 = 사람이 고친 칸
+    const g = this.range(), hol = this.holidays();
+    out.forEach(r => {
+      delete r.plan_seen; delete r.actual_seen;
+      const calc = Metrics.staffPlan({ inDate: r.inDate, outDate: r.outDate }, g.s, g.e, hol);
+      Object.keys(r.plan).forEach(k => { if (Metrics.mm(calc[k]) !== r.plan[k]) r.manual[k] = true; });
+      const old = this.rows().find(o => (!this.isTbd(o) && !this.isTbd(r) && String(o.empNo).toLowerCase() === r.empNo.toLowerCase()) || (this.isTbd(o) && this.isTbd(r) && o.name === r.name));
+      r._uid = old ? old._uid : WBSEngine.makeUid();
+    });
+    return out;
+  },
+  async upload(e) {
+    const file = e && e.target && e.target.files && e.target.files[0];
+    if (e && e.target) e.target.value = "";
+    if (!file) return;
+    let rows;
+    try { rows = this.parse(await ExcelSync._parseUploadedFile(file)); }
+    catch (err) { console.error(err); return showToast(I18N.tf("⚠️ 투입 인력 파일을 읽지 못했습니다: {msg}", { msg: err.message || err }), "error"); }
+    if (!rows.length) return showToast(I18N.t("⚠️ 파일에 투입 인력 행이 없습니다."), "warning");
+    const d = DataCheck.diff(this.rows(), rows);
+    openConfirmDialog(I18N.tf("투입 인력을 파일 내용으로 바꿉니다.\n추가 {a} · 수정 {c} · 삭제 {d} (파일에 없는 사람은 지워짐)\n계속할까요?", { a: d.add, c: d.change, d: d.del }), () => {
+      staffingData.length = 0;
+      rows.forEach(r => staffingData.push(r));
+      this.changed();
+      showToast(I18N.tf("📤 투입 인력 {n}명을 반영했습니다. [저장] 을 눌러 기록하세요.", { n: rows.length }));
+    });
+  }
+};
+window.Staffing = Staffing;

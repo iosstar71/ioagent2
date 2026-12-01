@@ -308,6 +308,20 @@ async function meetingTemplateTests() {
     [w1[0]._uid === m.WBSEngine.stableUid("row|A|1.1"), w1[1]._uid !== w1[0]._uid, !!w1[2]._uid && w1[2]._uid !== w1[0]._uid, m.WBSEngine.stableUid("x") === m.WBSEngine.stableUid("x")], [true, true, true, true]);
 }
 
+// ---- 투입 인력 (Metrics.months · monthRatio · staffPlan · staffSums) ----
+{
+  const { Metrics: M } = load();
+  eq("staff: months across a year end", M.months("2026-11-20", "2027-02-03"), ["2026-11", "2026-12", "2027-01", "2027-02"]);
+  eq("staff: full month = 1.00, mid-month start = workday ratio (2027-03-15 → 13/23 = 0.57)", [M.monthRatio("2027-03", "2027-01-01", "2027-12-31", []), M.monthRatio("2027-03", "2027-03-15", "2027-12-31", [])], [1, 0.57]);
+  eq("staff: holidays are not workdays (03-01 holiday → 13/22 = 0.59)", M.monthRatio("2027-03", "2027-03-15", "2027-12-31", ["2027-03-01"]), 0.59);
+  const row = { inDate: "2027-03-15", outDate: "2027-05-14", plan: { "2027-04": 0.5 }, manual: { "2027-04": true } };
+  const p = M.staffPlan(row, "2027-01-01", "2027-06-30", []);
+  eq("staff: plan from period keeps a hand-edited month and leaves months outside the period empty", p, { "2027-03": 0.57, "2027-04": 0.5, "2027-05": 0.48 });
+  eq("staff: MM keeps two decimals", [M.mm("1.234"), M.mm("0.005"), M.mm(""), M.mm(-1)], [1.23, 0.01, 0, 0]);
+  const sums = M.staffSums([{ plan: { "2027-01": 1, "2027-02": 1 }, actual: { "2027-01": 0.8 } }, { plan: { "2027-02": 0.5 }, actual: { "2027-02": 0.5 } }], "2027-01");
+  eq("staff: totals, to the reference month and rate", [sums.plan, sums.planToRef, sums.actualToRef, sums.rate, sums.byMonth["2027-02"].plan], [2.5, 1, 0.8, 80, 1.5]);
+}
+
 meetingTemplateTests().catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

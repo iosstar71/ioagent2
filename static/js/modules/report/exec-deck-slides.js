@@ -869,25 +869,20 @@ Object.assign(ExecDeck, {
         : Metrics.defectStats(allVocs, refDate);
       const openDefs = allDefs.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.defectStatus) !== "완료");
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
-      const defPages = [openDefs.slice(0, 8)];
-      for (let i = 8; i < openDefs.length; i += 14) defPages.push(openDefs.slice(i, i + 14));
+      // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
+      const DEF_ROWS = 14, defPages = [];
+      for (let i = 0; i < Math.max(1, openDefs.length); i += DEF_ROWS) defPages.push(openDefs.slice(i, i + DEF_ROWS));
 
       defPages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(baseDefTitle, pIdx, defPages.length));
         if (pIdx === 0) {
-          [["전체 결함", `${d.total}건`, CLR.INK], ["미결 결함", `${d.open}건`, d.open > 0 ? CLR.RED : CLR.INK], ["결함(심각) 미결", `${d.severeOpen}건`, d.severeOpen > 0 ? CLR.RED : CLR.INK], ["조치 완료율", `${d.rate}%`, rateColor(d.rate)]].forEach(([k, v, col], i) => {
-            const x = 0.36 + i * 2.58;
-            els.push(R(x, 0.88, 2.44, 0.98, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
-            els.push(T(x + 0.14, 0.98, 2.16, 0.24, [p(k, TYPO.TH, { bold: true, color: CLR.SUB })]));
-            els.push(T(x + 0.14, 1.26, 2.16, 0.48, [p(v, TYPO.KPI, { bold: true, color: col })], { anchor: "ctr" }));
-          });
           const judges = Metrics.DEFECT_JUDGES || ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"];
-          els.push(T(0.36, 2.06, 4.0, 0.24, [p("■ 판정별 결함 집계", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          drawTable(els, 0.36, 2.36, [["판정 구분", 1.80, "l"], ["전체", 1.10], ["미결", 1.10]],
+          els.push(T(0.36, 0.86, 4.0, 0.24, [p("■ 판정별 결함 집계", TYPO.SUB, { bold: true, color: CLR.INK })]));
+          drawTable(els, 0.36, 1.16, [["판정 구분", 1.80, "l"], ["전체", 1.10], ["미결", 1.10]],
             judges.map(j => [{ text: j, bold: true }, `${(d.byJudge && d.byJudge[j]) || 0}`, { text: `${(d.openByJudge && d.openByJudge[j]) || 0}`, bold: !!(d.openByJudge && d.openByJudge[j]), color: (d.openByJudge && d.openByJudge[j]) ? CLR.RED : CLR.MUTE }]), 0.40);
-          els.push(T(4.62, 2.06, 5.85, 0.24, [p(`■ 주요 미결 결함 목록 (${openDefs.length}건)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+          els.push(T(4.62, 0.86, 5.85, 0.24, [p(`■ 주요 미결 결함 목록 (${openDefs.length}건)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
           if (chunk.length) {
-            drawTable(els, 4.62, 2.36, [["ID", 0.90], ["파트", 0.70], ["결함 제목", 2.50, "l"], ["판정", 0.95], ["처리상태", 0.80]],
+            drawTable(els, 4.62, 1.16, [["ID", 0.90], ["파트", 0.70], ["결함 제목", 2.50, "l"], ["판정", 0.95], ["처리상태", 0.80]],
               chunk.map(x => {
                 const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.defectJudge || "미판정");
                 return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
@@ -895,11 +890,11 @@ Object.assign(ExecDeck, {
                   typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.defectStatus || "대기")];
               }), 0.38);
           } else {
-            els.push(R(4.62, 2.36, 5.85, 2.8, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
-            els.push(T(4.62, 2.36, 5.85, 2.8, [p("미결 테스트 결함이 없습니다.", TYPO.BODY, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
+            els.push(R(4.62, 1.16, 5.85, 2.8, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
+            els.push(T(4.62, 1.16, 5.85, 2.8, [p("미결 테스트 결함이 없습니다.", TYPO.BODY, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
           }
         } else {
-          els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 미결 결함 상세 목록 (${pIdx * 14 - 5}~${pIdx * 14 - 6 + chunk.length}번)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+          els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 미결 결함 상세 목록 (${pIdx * DEF_ROWS + 1}~${pIdx * DEF_ROWS + chunk.length}번)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
           drawTable(els, 0.36, 1.16, [["ID", 1.10], ["파트", 0.90], ["결함 제목", 5.61, "l"], ["판정", 1.30], ["처리상태", 1.20]],
             chunk.map(x => {
               const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.defectJudge || "미판정");
@@ -939,6 +934,56 @@ Object.assign(ExecDeck, {
       const nextY = drawPatchTbl(`■ 금주 진행 패치 목록 (${pWk.current.length}건)`, pWk.current, 0.86);
       drawPatchTbl(`■ 이후 패치 계획 목록 (${pWk.planned.length}건)`, pWk.planned, Math.max(nextY + 0.08, 3.85));
       slides.push({ name: "패치 실적 및 계획", els });
+    }
+
+    // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
+    const stfRows = typeof staffingData !== "undefined" && Array.isArray(staffingData) ? staffingData : [];
+    if (on("staffing") && stfRows.length) {
+      mark("투입 인력 현황");
+      const ref = Metrics.monthKey(refDate), sums = Metrics.staffSums(stfRows, ref), f2 = v => Metrics.mm(v).toFixed(2);
+      // 월 열은 12개까지: 기준 월 앞 5개월 ~ 뒤 6개월 (프로젝트 기간 안)
+      const allM = Metrics.months(projectConfig.projectStartDate || ref + "-01", projectConfig.projectEndDate || ref + "-01");
+      const ri = Math.max(0, allM.indexOf(ref) >= 0 ? allM.indexOf(ref) : allM.filter(k => k < ref).length - 1);
+      const m0 = Math.max(0, Math.min(ri - 5, allM.length - 12)), mon = allM.slice(m0, m0 + 12);
+      const mw = Math.min(0.72, (W - 0.72 - 1.30 - 0.80) / Math.max(1, mon.length));
+      const MCOLS = [["구분", 1.30, "l"]].concat(mon.map(k => [k.slice(2).replace("-", "."), mw])).concat([["합계", 0.80]]);
+      const cum = f => { let a = 0; return mon.map(k => { a += (sums.byMonth[k] || {})[f] || 0; return a; }); };
+      const pre = f => allM.slice(0, m0).reduce((a, k) => a + ((sums.byMonth[k] || {})[f] || 0), 0);
+      const cP = cum("plan").map(v => v + pre("plan")), cA = cum("actual").map(v => v + pre("actual"));
+      const refFill = k => (k === ref ? CLR.BG_TH : undefined);
+      const mrow = (label, vals, tot, o = {}) => [{ text: label, bold: true, align: "l" }].concat(vals.map((v, i) => ({ text: v, fill: refFill(mon[i]), color: o.color && o.color(i), bold: mon[i] === ref }))).concat([{ text: tot, bold: true }]);
+      const monthRows = [
+        mrow("계획 MM", mon.map(k => f2((sums.byMonth[k] || {}).plan || 0)), f2(sums.plan)),
+        mrow("실적 MM", mon.map(k => k > ref ? "" : f2((sums.byMonth[k] || {}).actual || 0)), f2(sums.actual),
+          { color: i => mon[i] <= ref && Metrics.mm((sums.byMonth[mon[i]] || {}).actual) < Metrics.mm((sums.byMonth[mon[i]] || {}).plan) ? CLR.WARN : undefined }),
+        mrow("누계 계획", cP.map(f2), ""),
+        mrow("누계 실적", cA.map((v, i) => mon[i] > ref ? "" : f2(v)), "")
+      ];
+      // 사람별: 기준 월까지 계획 · 실적 · 집행률, 이번 달
+      const per = stfRows.map(r => {
+        const s1 = Metrics.staffSums([r], ref), cur = s1.byMonth[ref] || { plan: 0, actual: 0 };
+        return [{ text: r.name || "TBD", bold: true, align: "l", color: (!r.empNo || String(r.empNo).toUpperCase() === "TBD") ? CLR.WARN : undefined },
+          r.company || "-", r.role || "-", r.subsystem || "-", `${(r.inDate || "").slice(2)} ~ ${(r.outDate || "").slice(2)}`,
+          f2(s1.plan), f2(s1.planToRef), f2(s1.actualToRef),
+          { text: s1.planToRef ? `${s1.rate}%` : "-", bold: true, color: s1.planToRef ? rateColor(s1.rate) : CLR.MUTE },
+          `${f2(cur.plan)} / ${f2(cur.actual)}`];
+      });
+      const PCOL = [["이름", 1.15, "l"], ["회사", 1.35, "l"], ["역할", 0.95], ["서브시스템", 0.95], ["투입 기간", 1.40], ["총 계획", 0.75], ["누계 계획", 0.90], ["누계 실적", 0.90], ["집행률", 0.65], ["당월 계획/실적", 1.05]];
+      const P1 = 11, PN = 17, pages = [per.slice(0, P1)];
+      for (let i = P1; i < per.length; i += PN) pages.push(per.slice(i, i + PN));
+      const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 집행률 ${sums.planToRef ? sums.rate : 0}%`;
+      pages.forEach((chunk, pIdx) => {
+        const els = headA4(pageTitle(title, pIdx, pages.length));
+        let y = 0.86;
+        if (pIdx === 0) {
+          els.push(T(0.36, y, W - 0.72, 0.24, [p("■ 월별 투입 공수 (MM)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+          drawTable(els, 0.36, y + 0.30, MCOLS, monthRows, 0.30, { size: TYPO.CAP });
+          y += 0.30 + 0.30 * 5 + 0.22;
+        }
+        els.push(T(0.36, y, W - 0.72, 0.24, [p(`■ 사람별 투입 현황 (${per.length}명 · 누계 = ${ref} 까지)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        drawTable(els, 0.36, y + 0.30, PCOL, chunk, 0.30, { size: TYPO.CAP });
+        slides.push({ name: pageTitle("투입 인력 현황", pIdx, pages.length), els });
+      });
     }
 
     const sysStart = slides.length + 1;

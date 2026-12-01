@@ -11,8 +11,8 @@
 var ProjectData = {
   SCHEMA: "IOSTAR_PROJECT_BACKUP_v1",
   BASE_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta"],
-  TASK_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData", "meetingsData", "noticesData", "communicationsData"],
-  LABELS: { wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", weeklyReportsData: "주간보고", vocData: "VOC", defectData: "테스트 결함", patchData: "패치 목록",
+  TASK_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData", "meetingsData", "noticesData", "communicationsData", "staffingData"],
+  LABELS: { wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", weeklyReportsData: "주간보고", vocData: "VOC", defectData: "테스트 결함", patchData: "패치 목록", staffingData: "투입 인력",
     meetingsData: "회의", noticesData: "공지", communicationsData: "업무 소통" },
 
   isServer() { return typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },

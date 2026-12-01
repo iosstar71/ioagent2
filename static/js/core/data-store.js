@@ -35,6 +35,7 @@ var SyncManager = {
     "tab-defects": ["defectData"],
     "tab-deliverables": ["deliverablesData"],
     "tab-patch": ["patchData"],
+    "tab-staffing": ["staffingData", "projectUsers"],
     "tab-weekly-report": ["weeklyReportsData"],
     "tab-meeting": ["meetingsData"],
     "tab-merge": ["wbsData", "deliverablesData", "reqMasterData", "vocData", "defectData", "subsystemsMeta", "projectConfig", "projectUsers"],

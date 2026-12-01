@@ -191,6 +191,9 @@ def can_write(user, key, part, row):
 def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
     """[v2.4.0] 개인 데이터(todosData)는 본인 항목과 그 버전 정보만 돌려줌
     [v3.0.0] 사용자 목록은 이 프로젝트의 사용자(관리자 + 참여자)만"""
+    # 투입 인력은 PM · 관리자만 봄
+    if key == "staffingData" and user and user.get("role") not in MANAGER_ROLES:
+        return [], {}
     if key == "projectUsers" and value is not None:
         rows = project_users_view(value, pid)
         ids = {str(u.get("empNo", "")) for u in rows}

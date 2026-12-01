@@ -861,6 +861,30 @@ async function main() {
     });
     check("Phase progress: cells show 지연 n (· 기준선 +N일) and open that phase in WBS; [3] deliverables by phase; [4] VOC by stage",
       /지연 1/.test(s16.cell) && s16.deliv >= 3 && s16.vocStage && s16.wbs.tab === "tab-wbs" && s16.wbs.sys !== "ALL" && s16.wbs.phase !== "ALL" && s16.wbs.rows > 0, JSON.stringify(s16));
+    // 투입 인력 (PM 이상): 샘플 9명 · 직접 고친 계획은 [기간으로 계획 채우기] 에도 그대로 · 실적 = 계획은 빈 칸만 · PPT 는 골랐을 때만
+    const stf = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      GShell.go("tab-staffing"); await wait(400);
+      o.rows = document.querySelectorAll("#stfTable tbody tr.stf-plan-row").length;
+      o.kpi = document.querySelectorAll("#stfKpis .stf-kpi").length;
+      const r = staffingData.find(x => x.empNo === "mes_jung"), k = "2027-09", inp = document.querySelector(`#stfTable [data-u="${r._uid}"][data-f="plan"][data-m="${k}"]`);
+      inp.value = "0.3"; inp.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
+      Staffing.fillPlan(); await wait(100);
+      o.manual = r.plan[k] === 0.3 && r.manual[k] === true && r.plan["2027-02"] > 0 && r.plan["2027-02"] < 1;
+      const before = r.actual["2027-06"]; delete r.actual["2027-05"];
+      Staffing.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
+      o.fill = r.actual["2027-05"] === r.plan["2027-05"] && r.actual["2027-06"] === before && r.actual["2027-07"] === undefined;
+      o.tbd = staffingData.some(x => x.empNo === "TBD");
+      o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && !AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing");
+      const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null), wn = ExecDeck.week();
+      DeckSettings.setPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
+      ExecDeck.saveOptions({ preset: "custom", sections: ExecDeck.options().sections.concat(["staffing"]) });
+      o.slide = ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
+      projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
+      return o;
+    });
+    check("Staffing (PM and admin only): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
+      stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

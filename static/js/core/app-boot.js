@@ -10,6 +10,7 @@ let vocData = [];
 
 var defectData = [];
 var patchData = [];
+var staffingData = [];   // 투입 인력 (modules/staffing/staffing.js)
 
 // 프로젝트 인력을 위한 공지사항(Notices) 및 팀원 소통(Communications) 데이터
 let noticesData = [];
@@ -43,6 +44,7 @@ var InitialDataLoader = {
       if (Array.isArray(clone.vocData)) vocData = clone.vocData;
       if (Array.isArray(clone.defectData)) defectData = clone.defectData;
       if (Array.isArray(clone.patchData)) patchData = clone.patchData;
+      if (Array.isArray(clone.staffingData)) staffingData = clone.staffingData;
       if (Array.isArray(clone.noticesData)) noticesData = clone.noticesData;
       if (Array.isArray(clone.communicationsData)) communicationsData = clone.communicationsData;
       if (Array.isArray(clone.meetingsData)) meetingsData = clone.meetingsData;

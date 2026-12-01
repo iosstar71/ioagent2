@@ -55,6 +55,7 @@ var ScreenRender = {
       if (typeof ReportTabs !== "undefined") { if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
     },
     "tab-meeting": () => MeetingManager.init(),
+    "tab-staffing": () => Staffing.render(),
     "tab-merge": () => {
       if (typeof BackupHistoryManager !== "undefined" && BackupHistoryManager.syncAutoDownloadBox) BackupHistoryManager.syncAutoDownloadBox();
       if (typeof BackupPane !== "undefined") BackupPane.syncTab();

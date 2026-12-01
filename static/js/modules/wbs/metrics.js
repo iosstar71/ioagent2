@@ -178,6 +178,64 @@ var Metrics = {
       return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), byRound };
     });
   },
+  // ---- 투입 인력 (MM: 월 단위, 소수 둘째 자리) ----
+  //  행: { _uid, empNo, name, company, role, subsystem, inDate, outDate, plan: { "YYYY-MM": mm }, actual: {..}, manual: { "YYYY-MM": true } }
+  //  manual = 사람이 고친 계획 칸 → 투입 기간으로 다시 계산해도 그대로 둠
+  mm(v) { const n = parseFloat(v); return isNaN(n) || n < 0 ? 0 : Math.round(n * 100) / 100; },
+  monthKey(d) { return String(d || "").slice(0, 7); },
+  // 시작 ~ 끝 날짜가 걸친 달 목록 (둘 다 포함)
+  months(start, end) {
+    const out = [], s = this.monthKey(start), e = this.monthKey(end);
+    if (!/^\d{4}-\d{2}$/.test(s) || !/^\d{4}-\d{2}$/.test(e) || s > e) return out;
+    let [y, m] = s.split("-").map(Number);
+    for (let k = `${y}-${String(m).padStart(2, "0")}`; k <= e; k = `${y}-${String(m).padStart(2, "0")}`) {
+      out.push(k); m++; if (m > 12) { m = 1; y++; }
+    }
+    return out;
+  },
+  // [from, to] (둘 다 포함) 평일 수 — 주말 · 공휴일(holidays: "YYYY-MM-DD" 목록) 제외
+  _workdays(from, to, holidays) {
+    const hs = new Set(holidays || []);
+    let d = new Date(from + "T00:00:00Z"), n = 0;
+    const end = new Date(to + "T00:00:00Z");
+    if (isNaN(d) || isNaN(end)) return 0;
+    for (; d <= end; d = new Date(d.getTime() + 86400000)) {
+      const w = d.getUTCDay(), iso = d.toISOString().slice(0, 10);
+      if (w !== 0 && w !== 6 && !hs.has(iso)) n++;
+    }
+    return n;
+  },
+  // 그 달 중 투입 기간에 든 근무일 비율 (꽉 찬 달 = 1.00)
+  monthRatio(month, inDate, outDate, holidays) {
+    const [y, m] = month.split("-").map(Number);
+    const first = `${month}-01`, last = `${month}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
+    const a = inDate && inDate > first ? inDate : first, b = outDate && outDate < last ? outDate : last;
+    if (a > b) return 0;
+    const all = this._workdays(first, last, holidays);
+    return all ? this.mm(this._workdays(a, b, holidays) / all) : 0;
+  },
+  // 투입 기간 → 월별 계획 (프로젝트 기간 안만, 사람이 고친 달은 그대로)
+  staffPlan(row, projStart, projEnd, holidays) {
+    const plan = {}, manual = (row && row.manual) || {}, old = (row && row.plan) || {};
+    const from = row.inDate || projStart, to = row.outDate || projEnd;
+    this.months(projStart, projEnd).forEach(k => {
+      if (manual[k]) { if (old[k] !== undefined) plan[k] = this.mm(old[k]); return; }
+      const r = from && to ? this.monthRatio(k, from, to, holidays) : 0;
+      if (r > 0) plan[k] = r;
+    });
+    return plan;
+  },
+  // 합계: 월별 · 전체 · 기준 월까지 (refMonth 포함), 집행률 = 기준 월까지 실적 / 계획
+  staffSums(rows, refMonth) {
+    const byMonth = {}, add = (k, f, v) => { byMonth[k] = byMonth[k] || { plan: 0, actual: 0 }; byMonth[k][f] = this.mm(byMonth[k][f] + this.mm(v)); };
+    let plan = 0, actual = 0, planToRef = 0, actualToRef = 0;
+    (rows || []).forEach(r => {
+      Object.keys(r.plan || {}).forEach(k => { const v = this.mm(r.plan[k]); add(k, "plan", v); plan += v; if (!refMonth || k <= refMonth) planToRef += v; });
+      Object.keys(r.actual || {}).forEach(k => { const v = this.mm(r.actual[k]); add(k, "actual", v); actual += v; if (!refMonth || k <= refMonth) actualToRef += v; });
+    });
+    plan = this.mm(plan); actual = this.mm(actual); planToRef = this.mm(planToRef); actualToRef = this.mm(actualToRef);
+    return { byMonth, plan, actual, planToRef, actualToRef, rate: planToRef > 0 ? this.achv(planToRef, actualToRef, 1) : 0, people: (rows || []).length };
+  },
   delivStats(list, rounds) {
     const v = (list || []).filter(d => d && (!rounds || rounds.indexOf(d.round) !== -1));
     const done = v.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;

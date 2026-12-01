@@ -52,6 +52,12 @@ const CASES = [
   ["VOC: stages filled automatically and one set by hand", ({ S }) => S.vocData.some(v => v.stage && !v.stageManual) && S.vocData.some(v => v.stageManual)],
   ["defects: none before the integration test (hidden at the report date), shown when the report date is in the test period", ({ S, M, rep }) => !M.hasTestStage(S.vocData, rep) && M.hasTestStage(S.vocData, TEST_DATE)],
   ["defects at the test date: defect list + test-stage VOC, severe, open + closed (burn-down)", ({ S, M }) => { const d = M.defectStats(S.vocData.concat(S.defectData || []), TEST_DATE); return d.total >= 2 && d.open >= 1 && d.closed >= 1 && d.byJudge["결함(심각)"] >= 1 && d.series.length >= 2; }],
+  ["staffing: TBD row, mid-month in/out, hand-edited plan, actual below plan and above 1.00 up to the reference month", ({ S, M, rep }) => {
+    const L = S.staffingData || [], ref = M.monthKey(rep), all = r => Object.keys(r.actual || {});
+    return L.length >= 8 && L.some(r => r.empNo === "TBD") && L.some(r => !/-01$/.test(r.inDate || "") || !/-(28|29|30|31)$/.test(r.outDate || ""))
+      && L.some(r => Object.values(r.manual || {}).some(Boolean)) && L.some(r => all(r).some(k => k <= ref && r.actual[k] < r.plan[k]))
+      && L.some(r => all(r).some(k => r.actual[k] > 1)) && L.every(r => all(r).every(k => k <= ref)) && M.staffSums(L, ref).planToRef > 0;
+  }],
   ["patches: this week and later, several targets", ({ S }) => (S.patchData || []).length >= 4 && (S.patchData || []).some(p => (p.targets || []).length > 1)],
   ["VOC: scope alert (improvement requests handled in VOC)", ({ S, M }) => M.scopeAlerts(S.vocData, S.projectConfig).length >= 1],
   // 산출물 · 회의 · 보고 · 게시판

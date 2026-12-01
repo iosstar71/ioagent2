@@ -182,6 +182,21 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200)
         self.assertIn("projectConfig[*]", r["blocked"])
 
+    def test_14_staffing_pm_only(self):
+        """투입 인력: PM · 관리자만 읽고 씀 — 다른 역할에는 빈 목록, 저장은 막힘"""
+        data, revs = self.load(["staffingData"])
+        rows = [{"_uid": "stf-t1", "empNo": "TBD", "name": "TBD", "plan": {"2026-01": 0.5}, "actual": {}, "manual": {}}]
+        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": rows}, "base": {"*": (revs["staffingData"].get("*") or {}).get("rev", 0)}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        self.assertNotIn("staffingData[*]", r.get("blocked") or [])
+        self.assertEqual(len(self.load(["staffingData"])[0]["staffingData"]), 1)
+        token = self.ready("lead_park")
+        d2, rv2 = self.load(["staffingData"], token)
+        self.assertEqual(d2["staffingData"], [])
+        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": []}, "base": {"*": (revs["staffingData"].get("*") or {}).get("rev", 0) + 1}}}}, token)
+        self.assertIn("staffingData[*]", r.get("blocked") or [])
+        self.assertEqual(len(self.load(["staffingData"])[0]["staffingData"]), 1)
+
     def test_12_conflict_and_force(self):
         data, revs = self.load(["vocData"])
         v = data["vocData"]

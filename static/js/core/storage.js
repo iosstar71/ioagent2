@@ -70,6 +70,7 @@ var StorageManager = {
         vocData = [];
         defectData = [];
   patchData = [];
+  staffingData = [];
         noticesData = [];
         communicationsData = [];
         meetingsData = [];

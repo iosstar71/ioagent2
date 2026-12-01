@@ -144,6 +144,7 @@ DATASETS = {
     "vocData":                  {"part": "system", "scope": "subsystem"},
     "defectData":               {"part": "system", "scope": "subsystem"},   # 테스트 결함 목록
     "patchData":                {"part": "system", "scope": "subsystem"},   # 패치 목록
+    "staffingData":             {"part": None,     "scope": "master"},      # 투입 인력 (PM · 관리자만 보고 고침)
     "noticesData":              {"part": "id",     "scope": "shared"},
     "communicationsData":       {"part": "id",     "scope": "shared"},
     "meetingsData":             {"part": "id",     "scope": "shared"},
