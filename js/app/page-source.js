@@ -178,6 +178,7 @@ Object.assign(LensPage, {
     document.getElementById("mHint").value = m.source.fileHint || "";
     LensUi.$$('input[name="mReload"]').forEach(r => { r.checked = r.value === (m.reload || "replace"); });
     LensUi.$$('input[name="mOnErr"]').forEach(r => { r.checked = r.value === (m.onError || "blank"); });
+    LensUi.$$('input[name="mKind"]').forEach(r => { r.checked = r.value === (m.kind || "fact"); });
     const header = this.probe ? this.probe.header : [];
     const opt = (list, labels, v) => list.map(x => '<option value="' + x + '"' + (x === v ? " selected" : "") + ">" + labels[x] + "</option>").join("");
     let h = '<thead><tr><th>열 이름</th><th>예시 값</th><th>의미</th><th>자료형</th><th>필수</th><th>최소</th><th>최대</th><th>허용 값 (쉼표)</th><th>중복 금지</th></tr></thead><tbody>';
@@ -276,6 +277,7 @@ Object.assign(LensPage, {
     m.headerRow = o.headerRow; m.dataStartRow = o.dataStartRow;
     m.reload = (LensUi.$('input[name="mReload"]:checked') || {}).value || "replace";
     m.onError = (LensUi.$('input[name="mOnErr"]:checked') || {}).value || "blank";
+    m.kind = (LensUi.$('input[name="mKind"]:checked') || {}).value || "fact";
     LensUi.$$("#metaCols tr[data-i]").forEach(tr => {
       const c = m.columns[+tr.getAttribute("data-i")];
       const f = k => tr.querySelector('[data-f="' + k + '"]');

@@ -219,8 +219,8 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 
   await step("IndexedDB save + load without re-reading the file", async () => {
     await page.click('[data-tab="save"]');
-    await page.click('[data-act="saveDataset"]');
-    await waitIdle('[data-act="saveDataset"]');
+    await page.click('#pane-save [data-act="saveDataset"]');
+    await waitIdle('#pane-save [data-act="saveDataset"]');
     await page.waitForSelector('#dsList [data-act="loadDataset"]');
     await page.click('#dsList [data-act="loadDataset"]');
     await page.waitForSelector("#pane-result.active");
@@ -247,6 +247,84 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await waitIdle("#btnRead");
     const rows = await page.evaluate(() => LensPage.loaded.rowCount);
     assert(rows === 25000, "rows " + rows);
+  });
+
+  await step("data model: demo bundle (masters + code table + event history) combines with match checks", async () => {
+    await page.click('[data-tab="model"]');
+    await page.click('[data-act="demoModel"]');
+    await page.waitForFunction(() => LensPage.loaded && LensPage.loaded.meta.modelId && LensPage.ivDrawn, null, { timeout: 60000 });
+    const rels = await page.locator("#mdRels").innerText();
+    assert(/일치 99\.\d%/.test(rels) && /EQ-099/.test(rels) && /9999/.test(rels) && /일치 100%/.test(rels), "relation checks " + rels.slice(0, 200));
+    const cols = await page.evaluate(() => LensPage.loaded.columns.map(c => c.name));
+    assert(cols.includes("라인.공장") && cols.includes("상태코드.상태명"), "virtual columns");
+    const q = await page.evaluate(() => LensPage.ivRes.quality);
+    assert(q.intervals > 9000 && q.unknownKind > 0, "intervals via code table " + JSON.stringify(q));
+    await shot("model");
+  });
+
+  await step("OLAP: hierarchy rows x column, measures, drill-down, filter, CSV", async () => {
+    await page.click('[data-tab="olap"]');
+    await page.evaluate(() => { LensPage.olap.rows = []; LensPage.renderOlap(); });
+    const hv = await page.$$eval("#olapHierPick option", o => o.map(x => x.textContent));
+    assert(hv.some(t => /설비 계층/.test(t)), "hierarchy option");
+    await page.selectOption("#olapHierPick", { label: "계층: 설비 계층" });
+    await page.waitForFunction(() => document.querySelectorAll('#olapRows select[data-f="row"]').length === 3);
+    await page.selectOption('#olapCol select[data-f="col"]', "상태코드.분류");
+    await page.click('[data-act="olapAddMeas"]');
+    await page.selectOption('#olapMeas select[data-f="meas"] >> nth=1', "expr|이벤트 수");
+    await page.click('[data-act="runOlap"]');
+    await page.waitForFunction(() => LensPage.olapCube && document.querySelectorAll("#olapTable tbody tr").length > 1);
+    const lv1 = await page.locator("#olapTable tbody tr").count();
+    assert(lv1 === 5, "level 1 rows (3 plants + 기준 없음 + total) " + lv1);
+    const last = await page.locator("#olapTable tbody tr").nth(lv1 - 2).innerText();
+    assert(/기준 없음/.test(last), "missing group last " + last);
+    await page.click('#olapTable button.tg >> nth=0');
+    assert(await page.locator("#olapTable tbody tr").count() === 9, "drill down one plant (4 lines)");
+    await page.click('[data-act="olapLevel"][data-level="99"]');
+    assert(await page.locator("#olapTable tbody tr").count() > 80, "all levels");
+    const tot = await page.evaluate(() => LensOlap.measureValue(LensPage.olapComp.measures[0], LensPage.olapCube.root.total));
+    assert(tot === 20000, "grand total " + tot);
+    await page.click('[data-act="olapAddFilter"]');
+    await page.selectOption('#olapFilters select[data-f="fcol"]', "상태코드.분류");
+    await page.waitForFunction(() => document.querySelector('#olapFilters select[data-f="fval"]').options.length > 2);
+    await page.selectOption('#olapFilters select[data-f="fval"]', ["고장"]);
+    await page.click('[data-act="runOlap"]');
+    await page.waitForFunction(() => /거르기 1/.test(document.getElementById("olapMeta").textContent));
+    const ft = await page.evaluate(() => LensPage.olapCube.root.total.count);
+    assert(ft > 0 && ft < 3000, "filtered " + ft);
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="olapCsv"]')]);
+    assert(/OLAP/.test(dl.suggestedFilename()), "csv");
+    await shot("olap");
+  });
+
+  await step("OLAP on interval table: saved model views (hours by plant/line x state class)", async () => {
+    await page.click('[data-tab="state"]');
+    await page.click('[data-act="ivToOlap"]');
+    await page.waitForSelector("#pane-olap.active");
+    assert(await page.inputValue("#olapSrcSel") === "ivtable", "source switched");
+    await page.click('#olapViews .an-item >> nth=0');
+    await page.waitForFunction(() => LensPage.olapCube && LensPage.olapCube.colDim === "상태코드.분류");
+    const hours = await page.evaluate(() => LensOlap.measureValue(LensPage.olapComp.measures[0], LensPage.olapCube.root.total));
+    const q = await page.evaluate(() => LensPage.ivRes ? LensPage.ivRes.quality.totalMs / 3600000 : null);
+    assert(Math.abs(hours - q) < 0.01, "hours " + hours + " vs " + q);
+    await page.click('[data-act="olapSaveView"]');
+    await page.fill(".dlg-input", "내 보기");
+    await page.click(".dlg-foot .btn:last-child");
+    await page.waitForFunction(() => LensPage.models.find(m => m.id === "smp_model").olapViews.some(v => v.name === "내 보기"));
+    await shot("olap_iv");
+  });
+
+  await step("combining over the size limit warns and does not combine", async () => {
+    await page.evaluate(() => LensEngine.call("setLimits", { limits: { extraBytes: 1000 } }));
+    const before = await page.evaluate(() => LensPage.loaded.fileName);
+    await page.click('[data-tab="model"]');
+    await page.click('[data-act="applyModel"]');
+    await page.waitForSelector(".dlg");
+    assert(/조합 크기 경고/.test(await page.locator(".dlg-head").innerText()) && /메모리/.test(await page.locator(".dlg-body").innerText()), "warning dialog");
+    await page.click(".dlg-foot .btn");
+    assert(/조합하지 않았습니다/.test(await page.locator("#mdChecks").innerText()), "check box message");
+    assert(await page.evaluate(() => LensPage.loaded.fileName) === before, "data unchanged");
+    await page.evaluate(() => LensEngine.call("setLimits", { limits: {} }));
   });
 
   await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {

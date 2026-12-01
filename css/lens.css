@@ -225,3 +225,23 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .pick-list .muted { margin-left: auto; }
 .dlg-search { width: 100%; }
 .row > .full { flex: 1 1 100%; margin-top: 0; }
+
+/* ---------- 자료 모델 · OLAP ---------- */
+.olap-sec { font-size: var(--fs-sm); }
+.olap-line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+.olap-line select { max-width: 220px; }
+.olap-line .btn { padding: 2px 7px; }
+.olap-tbl td.lbl { white-space: nowrap; }
+.olap-tbl tr.lv1 td.lbl { font-weight: 700; }
+.olap-tbl .ind1 { padding-left: 6px; } .olap-tbl .ind2 { padding-left: 24px; } .olap-tbl .ind3 { padding-left: 42px; } .olap-tbl .ind4 { padding-left: 60px; } .olap-tbl .ind5 { padding-left: 78px; } .olap-tbl .ind6 { padding-left: 96px; }
+.olap-tbl tr.total td { font-weight: 700; background: var(--th-bg); }
+.olap-tbl th.grp { text-align: center; }
+.olap-tbl td.sub-col { background: var(--tint-info); }
+.tg { display: inline-block; width: 18px; border: 0; background: transparent; cursor: pointer; color: var(--text-muted); padding: 0; }
+.tg.leaf { cursor: default; }
+.hier-line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px dashed var(--border-color); }
+.hier-line input[type="text"] { width: 140px; }
+.meas-line { display: grid; grid-template-columns: 130px minmax(0, 1fr) 90px auto; gap: 6px; align-items: center; padding: 4px 0; }
+.check-ok { color: var(--tint-ok-text); font-weight: 700; }
+.check-warn { color: var(--tint-warn-text); font-weight: 700; }
+.check-bad { color: var(--danger); font-weight: 700; }

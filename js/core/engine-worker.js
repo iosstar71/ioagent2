@@ -7,7 +7,7 @@
 // =============================================================================
 function LensWorkerMain() {
   "use strict";
-  /* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule */
+  /* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensModelModule */
   const Zip = LensZipModule();
   const Csv = LensCsvModule();
   const Xlsx = LensXlsxModule(Zip);
@@ -15,6 +15,8 @@ function LensWorkerMain() {
   const Agg = LensAggregateModule();
   const IV = LensIntervalsModule();
   const Samples = LensSamplesModule();
+  const Model = LensModelModule();
+  let limits = {};
 
   const datasets = new Map(); // id → { meta, table, report, iv }
   const now = () => (self.performance ? performance.now() : Date.now());
@@ -269,10 +271,63 @@ function LensWorkerMain() {
     return { rowCount: table.rowCount, bytes: tableBytes(table), columns: table.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, distinct: c.dict ? c.dict.length : null })) };
   }
 
+  // 자료 모델 적용: 표마다 "ds_<메타정보 id>" 로 엔진에 올라와 있어야 함 → 조합한 보기를 "current" 로
+  function applyModel(args) {
+    const model = args.model;
+    const t0 = now();
+    const tables = {};
+    const missing = [];
+    model.tables.forEach(t => { const d = datasets.get("ds_" + t.meta); if (d) tables[t.alias] = d.table; else missing.push(t.alias); });
+    if (missing.length) throw new Error("엔진에 올라오지 않은 표: " + missing.join(", "));
+    const r = Model.apply(model, tables, limits);
+    const checks = r.checks.map(c => ({ i: c.i, ok: c.ok, errors: c.errors, matched: c.matched, total: c.total, blank: c.blank, missing: c.missing, missingKinds: c.missingKinds || 0, dupKeys: c.dupKeys, unusedTarget: c.unusedTarget }));
+    if (r.tooBig) return { tooBig: true, reasons: r.reasons, estimate: r.estimate, checks, ms: now() - t0 };
+    const meta = { id: model.id, modelId: model.id, name: "모델: " + model.name, intervals: model.intervals || null, viewPresets: model.viewPresets || [], olapViews: model.olapViews || [], hierarchies: model.hierarchies || [], measures: model.measures || [] };
+    datasets.set("current", { meta, table: r.view, report: null, iv: null });
+    return {
+      checks, estimate: r.estimate, ms: now() - t0, rowCount: r.view.rowCount,
+      bytes: { total: r.estimate.extraBytes, columns: r.estimate.extraBytes, dict: 0 },
+      columns: r.view.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, table: c.table, distinct: c.dict ? c.dict.length : null, virtual: !!c.virtual }))
+    };
+  }
+
+  // 구간 → 표 (OLAP · 그래프용): 항목 · 상태 · 시작 · 종료 · 길이(분) · 구분(확정/추정) + 시작 이벤트 행의 문자 열들(기준 표 열 포함)
+  function intervalTable(args) {
+    const d = ds(args.id);
+    if (!d.iv) throw new Error("구간 변환을 먼저 실행해 주세요.");
+    const iv = d.iv.res.intervals, cfg = d.iv.cfg, n = iv.n;
+    const dictCol = (name, dict, data) => ({ name, role: "dim", type: "text", kind: "dict", dict, data });
+    const est = new Int32Array(n), len = new Float64Array(n);
+    for (let i = 0; i < n; i++) { est[i] = iv.flags[i] & IV.ESTIMATED ? 1 : 0; len[i] = (iv.end[i] - iv.start[i]) / 60000; }
+    const columns = [
+      dictCol("구간.항목", d.iv.items, iv.item), dictCol("구간.상태", d.iv.states, iv.state),
+      { name: "구간.시작", role: "date", type: "datetime", kind: "num", data: iv.start },
+      { name: "구간.종료", role: "date", type: "datetime", kind: "num", data: iv.end },
+      { name: "구간.길이(분)", role: "measure", type: "number", kind: "num", data: len },
+      dictCol("구간.구분", ["확정", "추정"], est)
+    ];
+    const skip = new Set([cfg.item, cfg.state, cfg.kind, cfg.time]);
+    d.table.columns.forEach(c => {
+      if (c.kind !== "dict" || skip.has(c.name)) return;
+      const src = c.data, out = new Int32Array(n);
+      for (let i = 0; i < n; i++) out[i] = src[iv.src[i]];
+      columns.push({ name: c.name, role: c.role, type: c.type, kind: "dict", dict: c.dict, data: out });
+    });
+    const table = { rowCount: n, rowNos: iv.rowStart, columns };
+    const meta = { id: (d.meta.id || "x") + "_iv", name: "구간 표: " + (d.meta.name || ""), intervals: null, hierarchies: d.meta.hierarchies || [], measures: [{ name: "시간(시간)", expr: "sum([구간.길이(분)]) / 60", fmt: "num" }].concat(d.meta.measures || []), olapViews: d.meta.olapViews || [], viewPresets: [], fromIntervals: true, modelId: d.meta.modelId };
+    datasets.set("ivtable", { meta, table, report: null, iv: null });
+    return { rowCount: n, bytes: tableBytes(table), meta, columns: columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, distinct: c.dict ? c.dict.length : null })) };
+  }
+
   const handlers = {
     probe,
     load,
     pivot: a => Agg.pivot(ds(a.id).table, a.query),
+    applyModel,
+    intervalTable,
+    olap: a => Agg.pivot(ds(a.id).table, Object.assign({ maxGroups: 100000 }, a.query)),
+    setLimits: a => { limits = a.limits || {}; return Model.LIMITS; },
+    modelSample: a => Samples.modelSample(a.rows || 20000, a.seed),
     boxplot: a => Agg.boxplot(ds(a.id).table, a.query),
     scatter: a => Agg.scatter(ds(a.id).table, a.query),
     histogram: a => Agg.histogram(ds(a.id).table, a.query),

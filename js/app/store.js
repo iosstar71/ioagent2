@@ -3,11 +3,13 @@
 //  - metas    : 메타정보 (id → 규칙)
 //  - datasets : 자료 정보 (id → 이름 · 행 수 · 열 정보 · 사전(dict) · 읽은 파일 · 시각)
 //  - columns  : 열 자료 ([자료 id, 열 번호] → ArrayBuffer — 코드 · 숫자 그대로, 행 번호 열은 -1)
+//  - models   : 자료 모델 (표 · 관계 · 계층 · 계산 측정값 · 상태 구간 설정 · 저장한 보기)
+//  표 하나 = 메타정보 하나: 자료 id 는 "ds_<메타정보 id>" — 같은 메타정보로 다시 저장하면 바뀜
 //  공유 · 백업은 앱이 만든 JSON 파일 (LensBackup)
 // =============================================================================
 var LensStore = {
   DB: "iostar-lens",
-  VERSION: 1,
+  VERSION: 2,
   _db: null,
 
   open() {
@@ -20,6 +22,7 @@ var LensStore = {
         if (!db.objectStoreNames.contains("metas")) db.createObjectStore("metas", { keyPath: "id" });
         if (!db.objectStoreNames.contains("datasets")) db.createObjectStore("datasets", { keyPath: "id" });
         if (!db.objectStoreNames.contains("columns")) db.createObjectStore("columns");
+        if (!db.objectStoreNames.contains("models")) db.createObjectStore("models", { keyPath: "id" });
       };
       req.onsuccess = () => { this._db = req.result; resolve(this._db); };
       req.onerror = () => reject(req.error);
@@ -50,6 +53,9 @@ var LensStore = {
   saveMeta(meta) { return this._tx(["metas"], "readwrite", tx => { tx.objectStore("metas").put(meta); }); },
   deleteMeta(id) { return this._tx(["metas"], "readwrite", tx => { tx.objectStore("metas").delete(id); }); },
   listDatasets() { return this._all("datasets"); },
+  listModels() { return this._all("models"); },
+  saveModel(model) { return this._tx(["models"], "readwrite", tx => { tx.objectStore("models").put(model); }); },
+  deleteModel(id) { return this._tx(["models"], "readwrite", tx => { tx.objectStore("models").delete(id); }); },
 
   // exported = LensEngine exportTable 결과
   saveDataset(info, exported) {
@@ -126,8 +132,8 @@ var LensBackup = {
   },
 
   // datasets: [{ info, table(exportTable 결과) }]
-  make(metas, datasets) {
-    const parts = ['{"format":"' + this.FORMAT + '","version":' + this.VERSION + ',"created":"' + new Date().toISOString() + '","metas":' + JSON.stringify(metas || []) + ',"datasets":['];
+  make(metas, datasets, models) {
+    const parts = ['{"format":"' + this.FORMAT + '","version":' + this.VERSION + ',"created":"' + new Date().toISOString() + '","metas":' + JSON.stringify(metas || []) + ',"models":' + JSON.stringify(models || []) + ',"datasets":['];
     (datasets || []).forEach((d, k) => {
       if (k) parts.push(",");
       parts.push('{"info":' + JSON.stringify({ id: d.info.id, name: d.info.name, metaId: d.info.metaId, file: d.info.file }) + ',"rowCount":' + d.table.rowCount + ',"rowNos":"' + this.b64(d.table.rowNos) + '","columns":[');
@@ -149,6 +155,7 @@ var LensBackup = {
     }
     return {
       metas: obj.metas || [],
+      models: obj.models || [],
       datasets: (obj.datasets || []).map(d => ({
         info: d.info,
         table: { rowCount: d.rowCount, rowNos: this.unb64(d.rowNos), meta: d.meta, columns: d.columns.map(c => ({ name: c.name, role: c.role, type: c.type, kind: c.kind, dict: c.dict, buffer: this.unb64(c.data) })) }

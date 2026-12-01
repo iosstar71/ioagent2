@@ -35,6 +35,7 @@ var LensPage = {
     setTimeout(() => Object.values(this.charts).forEach(c => c && c.resize()), 30);
     if (name === "save") this.listDatasets();
     if (name === "perf") this.renderEnv();
+    if (name === "model") this.refreshModels();
   },
 
   chart(id) {
@@ -145,6 +146,8 @@ var LensPage = {
     this.initAnalysis();
     this.initState();
     this.initSave();
+    this.initModel();
+    this.initOlap();
   }
 };
 window.LensPage = LensPage;

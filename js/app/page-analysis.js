@@ -28,6 +28,7 @@ Object.assign(LensPage, {
     document.getElementById("anMeta").textContent = "";
     this.anLast = null;
     this.resetState();
+    this.onOlapData();
   },
 
   renderAnList() {

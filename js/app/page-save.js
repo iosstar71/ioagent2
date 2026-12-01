@@ -21,8 +21,12 @@ Object.assign(LensPage, {
       const ex = await LensEngine.call("exportTable", { id: this.DS });
       const t1 = performance.now();
       const base = this.loaded.fileName.replace(/\.[^.]+$/, "");
-      const info = { id: "d" + Date.now().toString(36), name: base, metaId: this.loaded.meta.id, file: this.loaded.fileName };
+      // 표 하나 = 메타정보 하나 (같은 메타정보로 다시 저장하면 바뀜) — 자료 모델이 메타정보 id 로 표를 찾음
+      if (this.loaded.meta.modelId || this.loaded.meta.fromIntervals) { LensNotice.show("조합한 보기 · 구간 표는 저장하지 않습니다. 원본 표와 자료 모델이 저장되어 있으면 언제든 다시 만들 수 있습니다.", "warning"); return; }
+      const info = { id: "ds_" + this.loaded.meta.id, name: this.loaded.meta.name || base, metaId: this.loaded.meta.id, file: this.loaded.fileName };
       await LensStore.saveDataset(info, ex);
+      this.engineLoaded.delete(info.id);
+      this.dsList = await LensStore.listDatasets();
       const t2 = performance.now();
       this.log({ what: "IndexedDB 저장", target: info.name, rows: ex.rowCount, cols: ex.columns.length, ms: t2 - t0, detail: "엔진에서 꺼내기 " + LensUi.fmtMs(t1 - t0) + " · 기록 " + LensUi.fmtMs(t2 - t1), engine: this.loaded.bytes.total });
       LensNotice.show("'" + info.name + "' 을(를) 이 PC 에 저장했습니다 (" + LensUi.fmtMs(t2 - t0) + ").");
@@ -82,17 +86,19 @@ Object.assign(LensPage, {
     const t0 = performance.now();
     try {
       const metas = await LensStore.listMetas();
+      const models = await LensStore.listModels();
       const ds = [];
       if (withData) {
         if (!this.requireData()) return;
+        if (this.loaded.meta.modelId || this.loaded.meta.fromIntervals) { LensNotice.show("조합한 보기는 백업하지 않습니다. 원본 표는 [이 PC 에 저장]한 뒤 각각 백업하세요.", "warning"); return; }
         const ex = await LensEngine.call("exportTable", { id: this.DS });
         ds.push({ info: { id: "d" + Date.now().toString(36), name: this.loaded.fileName.replace(/\.[^.]+$/, ""), metaId: this.loaded.meta.id, file: this.loaded.fileName }, table: ex });
       }
-      const blob = LensBackup.make(metas, ds);
+      const blob = LensBackup.make(metas, ds, models);
       const name = "Lens_백업_" + new Date().toISOString().slice(0, 10) + (withData ? "_자료포함" : "_메타정보") + ".json";
       LensUi.download(blob, name);
       this.log({ what: "백업 JSON 만들기", target: name, size: blob.size, rows: withData ? this.loaded.rowCount : null, ms: performance.now() - t0 });
-      document.getElementById("backupInfo").textContent = name + " · " + LensUi.fmtBytes(blob.size) + " · 메타정보 " + metas.length + "개" + (withData ? " · 자료 1개" : "");
+      document.getElementById("backupInfo").textContent = name + " · " + LensUi.fmtBytes(blob.size) + " · 메타정보 " + metas.length + "개 · 자료 모델 " + models.length + "개" + (withData ? " · 자료 1개" : "");
     } catch (e) { this.fail(e, "백업"); }
   },
 
@@ -101,6 +107,8 @@ Object.assign(LensPage, {
     let b;
     try { b = await LensBackup.read(file); } catch (e) { LensDialog.alert(UNREADABLE_MSG, "JSON 읽기"); return; }
     for (const m of b.metas) await LensStore.saveMeta(m);
+    for (const m of b.models) await LensStore.saveModel(m);
+    if (this.refreshModels) await this.refreshModels();
     this.metas = await LensStore.listMetas();
     this.renderMetaSelect();
     if (b.datasets.length) {

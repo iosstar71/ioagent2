@@ -7,7 +7,7 @@ function LensAggregateModule() {
   "use strict";
   const DAY = 86400000, HOUR = 3600000;
   const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
-  const BUCKETS = { year: "연", month: "월", week: "주", day: "일", hour: "시각(일시)", weekday: "요일", hourOfDay: "시간대(0~23시)" };
+  const BUCKETS = { year: "연", quarter: "분기", month: "월", week: "주", day: "일", hour: "시각(일시)", weekday: "요일", hourOfDay: "시간대(0~23시)" };
   const EMPTY = "(빈 값)";
 
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -18,6 +18,7 @@ function LensAggregateModule() {
     switch (bucket) {
       case "year": return new Date(ms).getUTCFullYear();
       case "month": { const t = new Date(ms); return t.getUTCFullYear() * 12 + t.getUTCMonth(); }
+      case "quarter": { const t = new Date(ms); return t.getUTCFullYear() * 4 + Math.floor(t.getUTCMonth() / 3); }
       case "week": return Math.floor((d + 3) / 7);
       case "hour": return Math.floor(ms / HOUR);
       case "weekday": return ((d + 3) % 7 + 7) % 7;
@@ -29,6 +30,7 @@ function LensAggregateModule() {
     switch (bucket) {
       case "year": return String(k);
       case "month": return Math.floor(k / 12) + "-" + pad(k % 12 + 1);
+      case "quarter": return Math.floor(k / 4) + " Q" + (k % 4 + 1);
       case "week": return dayLabel(k * 7 - 3) + " 주";
       case "hour": { const t = new Date(k * HOUR); return dayLabel(Math.floor(k / 24)) + " " + pad(t.getUTCHours()) + "시"; }
       case "weekday": return WEEKDAYS[k];
@@ -97,7 +99,7 @@ function LensAggregateModule() {
     if (lo === Infinity) { idx.fill(0); return { name: c.name, idx, labels, bucket }; }
     if (bucket && hi - lo < 2000000) {
       // 이어지는 범위: 비는 칸까지 포함(추이 · 달력이 자연스럽게)
-      const dense = bucket === "day" || bucket === "month" || bucket === "year" || bucket === "week" || fullRange(bucket) || hi - lo < 20000;
+      const dense = bucket === "day" || bucket === "month" || bucket === "quarter" || bucket === "year" || bucket === "week" || fullRange(bucket) || hi - lo < 20000;
       if (dense) {
         for (let k = lo; k <= hi; k++) labels.push(bucketLabel(k, bucket));
         for (let i = 0; i < n; i++) { const k = keys[i]; idx[i] = k === k ? k - lo + 1 : 0; }
@@ -172,6 +174,11 @@ function LensAggregateModule() {
     }
     const groups = [];
     const total = dense ? nSlots : next;
+    if (query.maxGroups) {
+      let nz = 0;
+      for (let s = 0; s < total; s++) if (cnt[s]) nz++;
+      if (nz > query.maxGroups) return { tooMany: true, groupCount: nz, rowsUsed: used, ms: Date.now() - t0 };
+    }
     for (let s = 0; s < total; s++) {
       if (!cnt[s]) continue;
       const key = dense ? s : slotKeys[s];

@@ -3,7 +3,7 @@
 //  file:// 에서는 Worker 스크립트 파일을 직접 열 수 없어서, 이미 읽힌 core 모듈 함수의 소스를
 //  하나로 이어 Blob 주소로 띄운다. 외부 주소 · 서버 · 포트를 쓰지 않음.
 // =============================================================================
-/* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensWorkerMain */
+/* global LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensModelModule, LensWorkerMain */
 var LensEngine = {
   worker: null,
   seq: 0,
@@ -11,7 +11,7 @@ var LensEngine = {
 
   start() {
     if (this.worker) return;
-    const mods = [LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule];
+    const mods = [LensZipModule, LensCsvModule, LensXlsxModule, LensColumnsModule, LensAggregateModule, LensIntervalsModule, LensSamplesModule, LensModelModule];
     const src = mods.map(f => f.toString()).join("\n\n") + "\n\n(" + LensWorkerMain.toString() + ")();\n";
     const url = URL.createObjectURL(new Blob([src], { type: "text/javascript" }));
     this.worker = new Worker(url);

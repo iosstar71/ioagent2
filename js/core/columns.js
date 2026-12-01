@@ -313,6 +313,7 @@ function LensColumnsModule() {
       name: name || "새 메타정보",
       source: { kind: "csv", fileHint: "", sheet: "", encoding: "auto", delimiter: "auto" },
       headerRow: 1, dataStartRow: 2,
+      kind: "fact",
       reload: "replace",
       onError: "blank",
       columns: [],
@@ -343,6 +344,7 @@ function LensColumnsModule() {
         if (isFinite(a) && isFinite(b) && a > b) out.push(c.name + ": 최소값이 최대값보다 큽니다.");
       }
     });
+    if (meta.kind === "master" && !meta.columns.some(c => c.role === "key")) out.push("기준 표는 의미가 '키'인 열이 하나 이상 있어야 합니다 (예: 설비코드).");
     const iv = meta.intervals;
     if (iv && iv.enabled) {
       const by = n => meta.columns.find(c => c.name === n && c.role !== "skip");

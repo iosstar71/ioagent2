@@ -13,7 +13,8 @@ Object.assign(LensPage, {
     badge.textContent = rep.errorTotal ? LensUi.fmtInt(rep.errorTotal) : "";
     badge.className = "badge" + (rep.errorTotal ? " bad" : "");
     const kpi = (k, v, d, cls) => '<div class="kpi ' + (cls || "") + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="d">' + (d || "") + "</div></div>";
-    let h = '<div class="card"><div class="card-title">요약 <span class="help">' + LensUi.esc(r.fileName) + (r.info.sheet ? " · 시트 " + LensUi.esc(r.info.sheet) : "") + " · 메타정보 '" + LensUi.esc(r.meta.name) + "'" + (r.appended ? " · 더함" : "") + "</span></div>";
+    const canSave = !(r.meta.modelId || r.meta.fromIntervals);
+    let h = '<div class="card"><div class="card-title">요약 ' + (canSave ? '<button type="button" class="btn" data-btn="save" data-act="saveDataset" title="자료 모델에서 쓰려면 표로 저장">이 PC 에 표로 저장</button> ' : "") + '<span class="help">' + LensUi.esc(r.fileName) + (r.info.sheet ? " · 시트 " + LensUi.esc(r.info.sheet) : "") + " · 메타정보 '" + LensUi.esc(r.meta.name) + "'" + (r.appended ? " · 더함" : "") + "</span></div>";
     h += '<div class="kpis">' +
       kpi("자료 행", LensUi.fmtInt(r.rowCount), "이번 파일 " + LensUi.fmtInt(rep.rows) + "행" + (rep.empty ? " · 빈 행 " + LensUi.fmtInt(rep.empty) : "")) +
       kpi("열", LensUi.fmtInt(r.columns.length), r.extra.length ? "파일에만 있는 열 " + r.extra.length + "개 (읽지 않음)" : "") +

@@ -35,6 +35,7 @@ Object.assign(LensPage, {
     on("ivSavePreset", () => this.savePreset());
     on("ivPickItems", () => this.pickItems());
     on("ivHeat", () => this.drawIntervals());
+    on("ivToOlap", btn => LensUi.busy(btn, () => this.intervalsToOlap()));
     on("ivShape", el => this.applyShape(el.getAttribute("data-shape")));
     on("ivGoMeta", () => { this.tab("source"); const c = document.getElementById("ivOn"); if (c) c.scrollIntoView({ block: "center" }); });
     on("ivDemo", btn => LensUi.busy(btn, () => this.demoIntervals()));
@@ -152,11 +153,31 @@ Object.assign(LensPage, {
     await this.storePresets(this.userPresets().filter((x, k) => k !== i));
   },
 
-  isRegisteredMeta() { return this.loaded && this.metas.some(m => m.id === this.loaded.meta.id); },
+  async intervalsToOlap() {
+    if (!this.ivRes) return;
+    const t0 = performance.now();
+    let r;
+    try { r = await LensEngine.call("intervalTable", { id: this.DS }); } catch (e) { this.fail(e, "구간 표"); return; }
+    this.ivTableInfo = r;
+    this.olap = this.defaultOlap("ivtable");
+    this.log({ what: "구간 → OLAP 표", target: this.loaded.fileName, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
+    this.renderOlap();
+    this.tab("olap");
+    LensNotice.show("구간 " + LensUi.fmtInt(r.rowCount) + "개를 표로 만들었습니다. 대상이 '구간 표'로 바뀌었고, 측정값 '시간(시간)' = 길이 합계 ÷ 60 입니다.");
+  },
+
+  isRegisteredMeta() { return this.loaded && (this.loaded.meta.modelId ? this.models.some(m => m.id === this.loaded.meta.modelId) : this.metas.some(m => m.id === this.loaded.meta.id)); },
 
   // 프리셋은 메타정보에 붙여 둠 → 같은 규칙의 자료에서 다시 쓰고, 메타정보 JSON 으로 공유됨
   async storePresets(list) {
     this.loaded.meta.viewPresets = list;
+    if (this.loaded.meta.modelId) {
+      const m = this.models.find(x => x.id === this.loaded.meta.modelId);
+      if (m) { m.viewPresets = list; try { await LensStore.saveModel(JSON.parse(JSON.stringify(m))); } catch (e) { this.fail(e, "프리셋 저장"); } }
+      if (this.model && this.model.id === this.loaded.meta.modelId) this.model.viewPresets = list;
+      this.renderPresets();
+      return;
+    }
     if (this.meta && this.meta.id === this.loaded.meta.id) this.meta.viewPresets = list;
     if (this.isRegisteredMeta()) {
       const m = this.metas.find(x => x.id === this.loaded.meta.id);

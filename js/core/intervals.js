@@ -93,7 +93,7 @@ function LensIntervalsModule() {
     });
 
     // 결과 (열 단위)
-    const out = { item: [], state: [], start: [], end: [], flags: [], rowStart: [], rowEnd: [] };
+    const out = { item: [], state: [], start: [], end: [], flags: [], rowStart: [], rowEnd: [], src: [] };
     function close(o, endT, flag, endRow) {
       let e = endT, f = flag;
       if (e < o.start) e = o.start;
@@ -103,7 +103,7 @@ function LensIntervalsModule() {
       if (e === o.start) q.zeroLength++;
       if (e > o.start && Math.floor(o.start / DAY) !== Math.floor((e - 1) / DAY)) q.midnight++;
       out.item.push(o.item); out.state.push(o.state); out.start.push(o.start); out.end.push(e);
-      out.flags.push(f); out.rowStart.push(o.row); out.rowEnd.push(endRow);
+      out.flags.push(f); out.rowStart.push(o.row); out.rowEnd.push(endRow); out.src.push(o.src);
       q.totalMs += e - o.start;
       if (f & ESTIMATED) { q.estimated++; q.estimatedMs += e - o.start; }
     }
@@ -134,7 +134,7 @@ function LensIntervalsModule() {
             if (inferEnd) close(open, t, FLAG.INFERRED, r);
             else { q.noEnd++; if (issues.length < MAX_ISSUES) issues.push({ type: "noEnd", item: it, state: open.state, time: open.start, row: open.row }); }
           }
-          open = { item: it, state: s, start: t, row: r };
+          open = { item: it, state: s, start: t, row: r, src: i };
         } else {
           if (k === KIND.END) {
             let o = s >= 0 ? openMap.get(s) : null;
@@ -144,7 +144,7 @@ function LensIntervalsModule() {
             continue;
           }
           if (openMap.has(s)) { if (k === KIND.START) issue("dupStart", i); continue; }
-          openMap.set(s, { item: it, state: s, start: t, row: r });
+          openMap.set(s, { item: it, state: s, start: t, row: r, src: i });
         }
       }
       const endT = Math.max(dataEnd, lastEvT);
@@ -157,7 +157,8 @@ function LensIntervalsModule() {
         n: out.item.length,
         item: Int32Array.from(out.item), state: Int32Array.from(out.state),
         start: Float64Array.from(out.start), end: Float64Array.from(out.end),
-        flags: Uint8Array.from(out.flags), rowStart: Int32Array.from(out.rowStart), rowEnd: Int32Array.from(out.rowEnd)
+        flags: Uint8Array.from(out.flags), rowStart: Int32Array.from(out.rowStart), rowEnd: Int32Array.from(out.rowEnd),
+        src: Int32Array.from(out.src)   // 시작 이벤트의 자료 안 위치 → 구간 표에 그 행의 다른 열(기준 표 열 포함)을 붙일 때
       },
       issues, quality: q, dataEnd
     };

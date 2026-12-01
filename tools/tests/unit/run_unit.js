@@ -10,6 +10,8 @@ const Xlsx = require(path.join(root, "xlsx.js"))(Zip);
 const Cols = require(path.join(root, "columns.js"))();
 const Agg = require(path.join(root, "aggregate.js"))();
 const IV = require(path.join(root, "intervals.js"))();
+const Olap = require(path.join(root, "olap.js"))();
+const Model = require(path.join(root, "model.js"))();
 const { makeXlsx } = require(path.join(__dirname, "..", "..", "xlsx_writer.js"));
 
 let pass = 0, fail = 0;
@@ -172,6 +174,90 @@ const tests = [
     eq(l.bars.length, 2);
   }),
 
+  // ---------------- OLAP ----------------
+  t("olap: expression parse + evaluate", () => {
+    const { ast, needs } = Olap.parseExpr("sum([불량수량]) / sum([생산수량]) * 100");
+    eq(needs, [{ fn: "sum", col: "불량수량" }, { fn: "sum", col: "생산수량" }]);
+    const raw = { count: 4, cols: { 불량수량: { sum: 5, n: 4, min: 0, max: 3 }, 생산수량: { sum: 200, n: 4, min: 10, max: 90 } } };
+    eq(Olap.evalExpr(ast, raw), 2.5);
+    eq(Olap.evalExpr(Olap.parseExpr("avg(생산수량) - min([생산수량]) + count()").ast, raw), 44);
+    eq(Olap.evalExpr(Olap.parseExpr("sum(a)/sum(b)").ast, { count: 1, cols: { a: { sum: 1, n: 1 }, b: { sum: 0, n: 1 } } }), null);
+    eq(Olap.evalExpr(Olap.parseExpr("-(2 + 3) * 2").ast, raw), -10);
+    for (const bad of ["", "sum(", "foo(a)", "sum()", "1 +", "sum([a)", "2 3"]) {
+      let code = null; try { Olap.parseExpr(bad); } catch (e) { code = e.code; }
+      eq(code, "EXPR", "bad expr " + bad);
+    }
+  }),
+  t("olap: cube subtotals/totals are exact for avg/min/max and expressions", () => {
+    // 공장(2) > 라인 x 월(2), 측정 열 q
+    const table = {
+      rowCount: 6,
+      columns: [
+        { name: "공장", kind: "dict", type: "text", dict: ["A", "B"], data: Int32Array.from([0, 0, 0, 1, 1, 1]) },
+        { name: "라인", kind: "dict", type: "text", dict: ["L1", "L2", "L3"], data: Int32Array.from([0, 1, 1, 2, 2, 2]) },
+        { name: "일", kind: "num", type: "date", data: Float64Array.from([0, 0, 40, 0, 40, 40].map(d => Date.UTC(2026, 0, 1) + d * DAY)) },
+        { name: "q", kind: "num", type: "number", data: Float64Array.from([10, 20, 30, 1, 2, NaN]) }
+      ]
+    };
+    const comp = Olap.compile([{ label: "건수", fn: "count" }, { label: "평균", fn: "avg", col: "q" }, { label: "최대", fn: "max", col: "q" }, { label: "q당 건수", expr: "count()/sum(q)" }]);
+    const res = Agg.pivot(table, { dims: [{ col: "공장" }, { col: "라인" }, { col: "일", bucket: "month" }], measures: Olap.engineMeasures(comp.cols) });
+    const cube = Olap.buildCube(res, 2, true, comp.cols, {});
+    eq(cube.colLabels, ["2026-01", "2026-02"]);
+    const val = (node, ci, mi) => Olap.measureValue(comp.measures[mi], ci < 0 ? node.total : node.raw[ci]);
+    const A = cube.root.list[0], B = cube.root.list[1];
+    eq([A.label, B.label], ["A", "B"]);
+    eq([val(cube.root, -1, 0), val(cube.root, -1, 1), val(cube.root, -1, 2)], [6, 63 / 5, 30]);
+    eq([val(A, 0, 1), val(A, 1, 1), val(A, -1, 1)], [15, 30, 20]);
+    eq(val(B, -1, 1), 1.5);
+    eq(val(B, 1, 0), 2);
+    eq(val(A, -1, 3), 0.05);
+    eq(A.list.map(n => n.label), ["L2", "L1"]);
+    eq(Olap.visibleRows(cube, new Set(), 1).length, 2);
+    eq(Olap.visibleRows(cube, new Set([A.key]), null).map(n => n.label), ["A", "L2", "L1", "B"]);
+    eq(Olap.visibleRows(cube, null, 9).length, 5);
+  }),
+  t("model: relation map, match options, missing codes, chained masters, virtual columns", () => {
+    const dict = (name, vals) => { const d = []; const pos = new Map(); const data = Int32Array.from(vals.map(v => { if (v === "") return -1; if (!pos.has(v)) { pos.set(v, d.length); d.push(v); } return pos.get(v); })); return { name, kind: "dict", type: "text", role: "dim", dict: d, data }; };
+    const ev = { rowCount: 6, rowNos: Int32Array.from([2, 3, 4, 5, 6, 7]), columns: [dict("설비코드", ["eq-1", "EQ-2", "EQ-1", "EQ-9", "", "EQ-2"]), dict("코드", ["001", "2", "1", "2", "1", "3"]), { name: "q", kind: "num", type: "number", data: Float64Array.from([1, 2, 3, 4, 5, 6]) }] };
+    const eqm = { rowCount: 2, columns: [dict("설비코드", ["EQ-1", "EQ-2"]), dict("라인", ["L1", "L2"])] };
+    const line = { rowCount: 2, columns: [dict("라인", ["L1", "L2"]), dict("공장", ["본사", "제2"])] };
+    const st = { rowCount: 2, columns: [dict("코드", ["1", "2"]), dict("상태명", ["가동", "고장"])] };
+    const model = { base: "이벤트", relations: [
+      { from: { table: "이벤트", cols: ["설비코드"] }, to: { table: "설비", cols: ["설비코드"] }, match: { ignoreCase: true } },
+      { from: { table: "설비", cols: ["라인"] }, to: { table: "라인", cols: ["라인"] } },
+      { from: { table: "이벤트", cols: ["코드"] }, to: { table: "상태", cols: ["코드"] }, match: { zeroPad: true } }] };
+    const r = Model.apply(model, { 이벤트: ev, 설비: eqm, 라인: line, 상태: st });
+    eq(r.tooBig, false);
+    eq(r.checks.map(c => [c.ok, c.matched, c.blank, c.missing.map(m => m.key + ":" + m.count + "@" + m.firstRow)]), [[true, 4, 1, ["EQ-9:1@5"]], [true, 2, 0, []], [true, 5, 0, ["3:1@7"]]]);
+    const col = n => { const c = r.view.columns.find(x => x.name === n); return Array.from(c.data).map(k => (k < 0 ? "" : c.dict[k])); };
+    eq(col("설비.라인"), ["L1", "L2", "L1", "(기준 없음)", "(기준 없음)", "L2"]);
+    eq(col("라인.공장"), ["본사", "제2", "본사", "(기준 없음)", "(기준 없음)", "제2"]);
+    eq(col("상태.상태명"), ["가동", "고장", "가동", "고장", "가동", "(기준 없음)"]);
+    const p = Agg.pivot(r.view, { dims: [{ col: "라인.공장" }], measures: [{ col: "이벤트.q", fn: "sum" }] });
+    eq(p.groups.map(g => [p.dims[0].labels[g.k[0]], g.v[0]]), [["본사", 4], ["제2", 8], ["(기준 없음)", 9]]);
+  }),
+  t("model: duplicate master keys block the relation; size limit blocks combining", () => {
+    const d = (name, vals) => ({ name, kind: "dict", type: "text", dict: Array.from(new Set(vals)), data: Int32Array.from(vals.map(v => Array.from(new Set(vals)).indexOf(v))) });
+    const ev = { rowCount: 3, columns: [d("k", ["a", "b", "a"])] };
+    const dup = { rowCount: 3, columns: [d("k", ["a", "a", "b"]), d("v", ["1", "2", "3"])] };
+    const r = Model.apply({ base: "e", relations: [{ from: { table: "e", cols: ["k"] }, to: { table: "m", cols: ["k"] } }] }, { e: ev, m: dup });
+    eq([r.checks[0].ok, r.checks[0].dupKeys[0].key, r.view.columns.length], [false, "a", 1]);
+    const ok = { rowCount: 2, columns: [d("k", ["a", "b"])] };
+    const big = Model.apply({ base: "e", relations: [{ from: { table: "e", cols: ["k"] }, to: { table: "m", cols: ["k"] } }] }, { e: ev, m: ok }, { extraBytes: 10 });
+    eq([big.tooBig, big.view, /메모리/.test(big.reasons[0])], [true, null, true]);
+  }),
+  t("interval: source index of the start event is kept", () => {
+    const r = IV.build(ev([[0, 0, 5, S], [0, 0, 9, E], [1, 1, 0, S], [1, 1, 3, E]]));
+    eq(Array.from(r.intervals.src), [0, 2]);
+  }),
+  t("aggregate: quarter bucket + maxGroups guard", () => {
+    const table = { rowCount: 3, columns: [{ name: "d", kind: "num", type: "date", data: Float64Array.from([Date.UTC(2026, 0, 5), Date.UTC(2026, 4, 1), Date.UTC(2026, 11, 31)]) }] };
+    const r = Agg.pivot(table, { dims: [{ col: "d", bucket: "quarter" }], measures: [{ fn: "count" }] });
+    eq(r.dims[0].labels.slice(1), ["2026 Q1", "2026 Q2", "2026 Q3", "2026 Q4"]);
+    const g = Agg.pivot(table, { dims: [{ col: "d", bucket: "day" }], measures: [{ fn: "count" }], maxGroups: 2 });
+    eq([g.tooMany, g.groupCount], [true, 3]);
+  }),
+
   // ---------------- CSV ----------------
   t("csv: quotes, escaped quotes, newline in field, CRLF", () => {
     const rows = [];
@@ -309,6 +395,14 @@ const tests = [
       ["A", "2026-01-01 10:00", "1.5", "가동", "1"], ["B", "2026-01-01 11:00", "2", "정지", "2"], ["A", "2026-01-02 09:30", "3", "가동", "3"]
     ]);
     eq(s.map(c => c.role + ":" + c.type), ["dim:text", "date:datetime", "measure:number", "event:text", "key:text"]);
+  }),
+  t("meta: master table needs a key column", () => {
+    const m = Cols.newMeta("x");
+    m.kind = "master";
+    m.columns = [{ name: "a", role: "dim", type: "text", rules: {} }];
+    ok(Cols.checkMeta(m).some(e => /키/.test(e)));
+    m.columns[0].role = "key";
+    eq(Cols.checkMeta(m), []);
   }),
   t("meta: check rules", () => {
     const m = Cols.newMeta("x");

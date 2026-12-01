@@ -219,8 +219,45 @@ function LensSamplesModule() {
     return zipBlob(zfiles);
   }
 
+  // 자료 모델 시험 묶음: 기준 표 3개 + 코드로 기록된 이벤트 이력 (일부러 기준에 없는 설비 · 코드를 섞음)
+  function modelSample(rows, seed) {
+    const r = rng(seed || 31);
+    const pad3 = n => String(n).padStart(3, "0");
+    const types = ["가공기", "조립기", "검사기", "포장기"];
+    const plants = ["본사공장", "제2공장", "해외공장"];
+    const eq = [["설비코드", "설비명", "라인코드", "설비유형", "도입연도"]];
+    for (let i = 1; i <= 80; i++) eq.push(["EQ-" + pad3(i), "설비 " + pad3(i), "L" + String((i - 1) % 12 + 1).padStart(2, "0"), types[i % 4], String(2015 + (i % 10))]);
+    const line = [["라인코드", "라인명", "공장"]];
+    for (let i = 1; i <= 12; i++) line.push(["L" + String(i).padStart(2, "0"), i + "라인", plants[(i - 1) % 3]]);
+    const codes = [["코드", "상태명", "분류", "구분", "표시순서"],
+      ["1100", "가동", "가동", "시작", "1"], ["1101", "가동", "가동", "종료", "1"],
+      ["1200", "정지", "비가동", "시작", "2"], ["1201", "정지", "비가동", "종료", "2"],
+      ["1300", "고장", "고장", "시작", "3"], ["1301", "고장", "고장", "종료", "3"],
+      ["1400", "점검", "계획정지", "시작", "4"], ["1401", "점검", "계획정지", "종료", "4"]];
+    const base = { 가동: 1100, 정지: 1200, 고장: 1300, 점검: 1400 };
+    const next = eventRows(rows, seed || 11);
+    const ev = [["설비코드", "이벤트코드", "발생시각", "작업자"]];
+    const p2 = n => (n < 10 ? "0" : "") + n;
+    const key = ms => { const d = new Date(ms + Math.floor(r() * 1000)); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + p2(d.getUTCSeconds()) + String(d.getUTCMilliseconds()).padStart(3, "0"); };
+    let x;
+    while ((x = next())) {
+      let eqc = x[0], code = String(base[x[1]] + (x[2] === "종료" ? 1 : 0));
+      const y = r();
+      if (y < 0.004) eqc = "EQ-099";          // 설비 마스터에 없는 설비
+      else if (y < 0.006) code = "9999";      // 상태코드에 없는 코드
+      ev.push([eqc, code, key(x[3]), x[4]]);
+    }
+    const csv = t => "\ufeff" + t.map(rw => rw.join(",")).join("\r\n") + "\r\n";
+    return [
+      { name: "설비마스터.csv", alias: "설비", kind: "master", keys: ["설비코드"], text: csv(eq) },
+      { name: "라인.csv", alias: "라인", kind: "master", keys: ["라인코드"], text: csv(line) },
+      { name: "상태코드.csv", alias: "상태코드", kind: "master", keys: ["코드"], text: csv(codes) },
+      { name: "설비이벤트이력.csv", alias: "이벤트", kind: "fact", keys: [], text: csv(ev) }
+    ];
+  }
+
   function canMakeXlsx() { try { new CompressionStream("deflate-raw"); return true; } catch (e) { return false; } }
 
-  return { makeCsv, makeXlsx, canMakeXlsx, PROD_COLS, EVENT_COLS, prodRows, eventRows };
+  return { makeCsv, makeXlsx, canMakeXlsx, modelSample, PROD_COLS, EVENT_COLS, prodRows, eventRows };
 }
 if (typeof module !== "undefined") module.exports = LensSamplesModule;
