@@ -222,7 +222,15 @@ function LensWorkerMain() {
     const d = ds(args.id);
     if (!d.iv) throw new Error("구간 변환을 먼저 실행해 주세요.");
     const iv = d.iv.res.intervals;
-    const o = args.opts || {};
+    const o = Object.assign({}, args.opts || {});
+    // 화면은 항목 이름으로 고름 → 코드 묶음으로
+    if (o.itemNames && o.itemNames.length) {
+      const pos = new Map(d.iv.items.map((n, k) => [n, k]));
+      o.itemSet = new Set(o.itemNames.map(n => pos.get(n)).filter(k => k !== undefined));
+      o.maxItems = Math.max(o.maxItems || 0, o.itemSet.size);
+    }
+    o.names = d.iv.items;
+    if (args.what === "items") return IV.itemTotals(iv).map(x => ({ name: d.iv.items[x[0]], count: x[1], ms: x[2] }));
     if (args.what === "lanes") { const l = IV.lanes(iv, o); return { items: l.items.map(k => d.iv.items[k]), bars: l.bars, skipped: l.skipped, states: d.iv.states }; }
     if (args.what === "concurrency") return IV.concurrency(iv, o);
     if (args.what === "occupancy") {
@@ -231,7 +239,9 @@ function LensWorkerMain() {
         // 점유가 많은 항목 순으로 최대 maxItems 행
         const tot = new Map();
         r.cells.forEach(c => tot.set(c[0], (tot.get(c[0]) || 0) + c[2]));
-        const items = Array.from(tot.entries()).sort((a, b) => b[1] - a[1]).slice(0, o.maxItems || 40).map(x => x[0]);
+        // keepOrder: 스윔레인과 같은 줄 순서(화면이 준 이름 순서) 그대로
+        const items = o.keepOrder && o.itemSet ? o.itemNames.map(n => d.iv.items.indexOf(n)).filter(k => k >= 0)
+          : Array.from(tot.entries()).sort((a, b) => b[1] - a[1]).slice(0, o.maxItems || 40).map(x => x[0]);
         const pos = new Map(items.map((k, j) => [k, j]));
         return { rows: items.map(k => d.iv.items[k]), cells: r.cells.filter(c => pos.has(c[0])).map(c => [pos.get(c[0]), c[1], c[2]]), days: r.days };
       }

@@ -60,6 +60,53 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.click('[data-tab="source"]');
   });
 
+  await step("state tab: guide when empty, one-click demo draws", async () => {
+    await page.click('[data-tab="state"]');
+    assert(await page.isVisible("#ivGuide") && !(await page.isVisible("#ivViewCard")), "guide shown");
+    await page.click('[data-act="ivDemo"]');
+    await page.waitForFunction(() => LensPage.ivDrawn, null, { timeout: 60000 });
+    await page.click('[data-tab="state"]');
+    assert(await page.isVisible("#ivViewCard") && !(await page.isVisible("#ivGuide")), "view shown");
+    assert(await page.locator('#ivPresets .an-item').count() >= 5, "built-in presets");
+    await shot("guide_after_demo");
+  });
+
+  await step("state presets: built-in, item picker, name order, user preset round trip", async () => {
+    await page.click('#ivPresets [data-id="week"]');
+    await page.waitForFunction(() => document.getElementById("ivRange").value === "7");
+    await page.click('#ivPresets [data-id="problem"]');
+    assert(/고장/.test(await page.$eval("#ivStateSel", s => s.selectedOptions[0].textContent)), "problem state picked");
+    await page.click('#ivPresets [data-id="busy"]');
+    await page.click('[data-act="ivPickItems"]');
+    await page.waitForSelector(".dlg .pick-list");
+    await page.fill(".dlg-search", "eq-00");
+    await page.click('.dlg [data-pick="all"]');
+    const n = await page.locator(".dlg .pick-list input:checked").count();
+    assert(n === 9, "picked " + n);
+    await page.click(".dlg-foot .btn:last-child");
+    await page.selectOption("#ivOrder", "name");
+    await page.click('[data-act="drawIntervals"]');
+    await page.waitForFunction(() => /9개 표시 \(고른 것 · 이름순\)/.test(document.getElementById("ivMeta").textContent));
+    await page.click('[data-act="ivSavePreset"]');
+    await page.fill(".dlg-input", "EQ-00x 이름순");
+    await page.click(".dlg-foot .btn:last-child");
+    await page.waitForSelector('#ivPresets .an-item.user');
+    await page.click('#ivPresets [data-id="all"]');
+    await page.waitForFunction(() => LensPage.ivItems.length === 0 && document.getElementById("ivRange").value === "0");
+    await page.click('#ivPresets .an-item.user');
+    await page.waitForFunction(() => LensPage.ivItems.length === 9 && document.getElementById("ivOrder").value === "name");
+  });
+
+  await step("meta: data-shape presets fill interval fields", async () => {
+    await page.click('[data-tab="source"]');
+    await page.click('#ivShapes [data-shape="change"]');
+    assert(await page.inputValue("#ivKind") === "" && await page.isChecked('input[name="ivMode"][value="single"]'), "change shape");
+    await page.click('#ivShapes [data-shape="multi"]');
+    assert(await page.inputValue("#ivKind") === "구분" && await page.isChecked('input[name="ivMode"][value="multi"]'), "multi shape");
+    await page.click('#ivShapes [data-shape="pair"]');
+    assert(await page.inputValue("#ivKind") === "구분" && await page.isChecked('input[name="ivMode"][value="single"]'), "pair shape");
+  });
+
   await step("unreadable file shows the single message only", async () => {
     await page.setInputFiles("#fileInput", { name: "보호됨.xlsx", mimeType: "application/octet-stream", buffer: Buffer.concat([Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]), Buffer.alloc(2000)]) });
     await page.waitForSelector(".dlg");

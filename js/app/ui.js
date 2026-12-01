@@ -140,7 +140,8 @@ var LensDialog = {
         btn.className = "btn";
         btn.setAttribute("data-btn", b.kind || "neutral");
         btn.textContent = b.label;
-        btn.addEventListener("click", () => close(b.value === "input" ? (input ? input.value : "") : b.value));
+        // value "collect": 창을 닫기 전에 opts.collect(창) 결과를 돌려줌 (체크 상자 목록 등)
+        btn.addEventListener("click", () => close(b.value === "input" ? (input ? input.value : "") : b.value === "collect" ? opts.collect(wrap) : b.value));
         foot.appendChild(btn);
       });
       const key = e => {
@@ -151,6 +152,9 @@ var LensDialog = {
       document.body.appendChild(wrap);
       (input || foot.querySelector("button:last-child")).focus();
     });
+  },
+  form(title, html, collect, okLabel, extra) {
+    return this._open({ title, html, collect, cancelValue: null, buttons: (extra || []).concat([{ label: "취소", value: null, kind: "cancel" }, { label: okLabel || "적용", value: "collect", kind: "save" }]) });
   },
   alert(message, title) { return this._open({ title: title || "알림", message }); },
   alertHtml(html, title) { return this._open({ title: title || "알림", html }); },

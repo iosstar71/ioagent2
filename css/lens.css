@@ -212,3 +212,16 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 
 /* ---------- 꾸밈 도움 클래스 (인라인 style 대신) ---------- */
 .mt-0 { margin-top: 0; } .mt-6 { margin-top: 6px; } .mt-8 { margin-top: 8px; } .mt-10 { margin-top: 10px; } .mt-12 { margin-top: 12px; } .my-8 { margin: 8px 0; } .m-0 { margin: 0; }
+
+/* ---------- 프리셋 · 안내 ---------- */
+.preset-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--radius); background: var(--tint-info); }
+.preset-label { font-size: var(--fs-xs); font-weight: 700; color: var(--tint-info-text); }
+.an-item.user { border-style: dashed; }
+.an-item .x { margin-left: 6px; color: var(--text-muted); }
+.guide-steps { margin: 6px 0 0; padding-left: 20px; line-height: 1.9; }
+.guide-steps b { color: var(--primary); }
+.pick-list { max-height: 360px; overflow: auto; border: 1px solid var(--border-color); border-radius: 4px; padding: 4px 8px; margin-top: 6px; white-space: normal; }
+.pick-list label { display: flex; gap: 6px; align-items: center; padding: 2px 0; }
+.pick-list .muted { margin-left: auto; }
+.dlg-search { width: 100%; }
+.row > .full { flex: 1 1 100%; margin-top: 0; }

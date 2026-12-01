@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — ⑤ 저장 · 공유 (IndexedDB 열 단위 저장 · 앱 JSON 백업)
+// IOSTAR-Lens 시험 페이지 — 5번 탭 저장 · 공유 (IndexedDB 열 단위 저장 · 앱 JSON 백업)
 // =============================================================================
 /* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensBackup, UNREADABLE_MSG */
 Object.assign(LensPage, {

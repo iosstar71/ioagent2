@@ -198,6 +198,7 @@ function LensIntervalsModule() {
     for (let i = 0; i < iv.n; i++) {
       if (!include(iv, i, opts.includeEstimated !== false)) continue;
       if (stateSel >= 0 && iv.state[i] !== stateSel) continue;
+      if (opts.itemSet && !opts.itemSet.has(iv.item[i])) continue;
       const s = Math.max(iv.start[i], lo), e = Math.min(iv.end[i], hi);
       if (!(e > s)) continue;
       eachHour(s, e, (h, ms) => {
@@ -223,6 +224,7 @@ function LensIntervalsModule() {
     for (let i = 0; i < iv.n; i++) {
       if (!include(iv, i, opts.includeEstimated !== false)) continue;
       if (stateSel >= 0 && iv.state[i] !== stateSel) continue;
+      if (opts.itemSet && !opts.itemSet.has(iv.item[i])) continue;
       const s = iv.start[i], e = iv.end[i];
       if (!(e > s)) continue;
       pts.push(s, 1, e, -1);
@@ -261,18 +263,22 @@ function LensIntervalsModule() {
     return { from: lo, to: hi, step, max: Array.from(max), avg, peak, peakAt };
   }
 
-  // 스윔레인용: 기간 안의 구간, 항목은 총 길이 순 최대 maxItems 개
+  // 스윔레인용: 기간 안의 구간, 항목은 총 길이 순(또는 이름순 order:"name" + names) 최대 maxItems 개
+  //  itemSet 을 주면 그 항목만 (고른 순서와 상관없이 정렬 규칙을 따름)
   function lanes(iv, opts) {
     opts = opts || {};
     const lo = opts.from != null ? opts.from : -Infinity, hi = opts.to != null ? opts.to : Infinity;
     const tot = new Map();
     for (let i = 0; i < iv.n; i++) {
+      if (opts.itemSet && !opts.itemSet.has(iv.item[i])) continue;
       if (!include(iv, i, opts.includeEstimated !== false)) continue;
       const s = Math.max(iv.start[i], lo), e = Math.min(iv.end[i], hi);
       if (e < s) continue;
       tot.set(iv.item[i], (tot.get(iv.item[i]) || 0) + (e - s));
     }
-    const items = Array.from(tot.entries()).sort((a, b) => b[1] - a[1]).slice(0, opts.maxItems || 40).map(x => x[0]);
+    let ranked = Array.from(tot.entries()).sort((a, b) => b[1] - a[1]).slice(0, opts.maxItems || 40);
+    if (opts.order === "name" && opts.names) ranked = ranked.sort((a, b) => String(opts.names[a[0]]).localeCompare(String(opts.names[b[0]]), "ko", { numeric: true }));
+    const items = ranked.map(x => x[0]);
     const pos = new Map(items.map((it, j) => [it, j]));
     const bars = [];
     const limit = opts.maxBars || 20000;
@@ -287,6 +293,18 @@ function LensIntervalsModule() {
     return { items, bars, skipped };
   }
 
-  return { KIND, FLAG, ESTIMATED, ISSUE_LABEL, kindResolver, build, splitByDay, eachHour, occupancy, concurrency, lanes };
+  // 항목별 합계 (고르기 창용): [항목, 구간 수, 총 길이 ms]
+  function itemTotals(iv) {
+    const m = new Map();
+    for (let i = 0; i < iv.n; i++) {
+      const k = iv.item[i];
+      const x = m.get(k) || [k, 0, 0];
+      x[1]++; x[2] += iv.end[i] - iv.start[i];
+      m.set(k, x);
+    }
+    return Array.from(m.values()).sort((a, b) => b[2] - a[2]);
+  }
+
+  return { KIND, FLAG, ESTIMATED, ISSUE_LABEL, kindResolver, build, splitByDay, eachHour, occupancy, concurrency, lanes, itemTotals };
 }
 if (typeof module !== "undefined") module.exports = LensIntervalsModule;

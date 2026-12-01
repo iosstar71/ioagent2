@@ -47,7 +47,7 @@ var LensPage = {
   },
 
   requireData() {
-    if (!this.loaded) { LensNotice.show("먼저 ① 에서 파일을 읽어 주세요.", "warning"); return false; }
+    if (!this.loaded) { LensNotice.show("먼저 1번 탭에서 파일을 읽어 주세요.", "warning"); return false; }
     return true;
   },
 

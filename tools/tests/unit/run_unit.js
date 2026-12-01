@@ -155,6 +155,16 @@ const tests = [
     eq((c.peakAt - T0) / M, 45);
     eq(c.max, [1, 1, 1, 2, 3, 2, 1, 1, 1]);
   }),
+  t("interval: item filter, name order and totals", () => {
+    const r = IV.build(ev([[0, 0, 0, S], [0, 0, 10, E], [1, 0, 0, S], [1, 0, 50, E], [2, 1, 0, S], [2, 1, 30, E]]));
+    const names = ["EQ-10", "EQ-2", "EQ-1"];
+    eq(IV.lanes(r.intervals, { order: "name", names }).items, [2, 1, 0]);
+    const only = IV.lanes(r.intervals, { itemSet: new Set([0, 2]) });
+    eq([only.items, only.bars.length], [[2, 0], 2]);
+    eq(IV.concurrency(r.intervals, { itemSet: new Set([1]), bins: 5 }).peak, 1);
+    eq(IV.occupancy(r.intervals, { rows: "item", itemSet: new Set([2]) }).cells, [[2, 0, 30]]);
+    eq(IV.itemTotals(r.intervals).map(x => [x[0], x[1], x[2] / 60000]), [[1, 1, 50], [2, 1, 30], [0, 1, 10]]);
+  }),
   t("interval: lanes ordered by total duration", () => {
     const r = IV.build(ev([[0, 0, 0, S], [0, 0, 10, E], [1, 0, 0, S], [1, 0, 50, E]]));
     const l = IV.lanes(r.intervals, {});
