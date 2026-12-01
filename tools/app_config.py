@@ -2,6 +2,7 @@
 """[IOSTAR-PM Standalone] conf/app.ini → static/js/config/app-config.js · 배포 파일 이름"""
 import configparser
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,5 +50,32 @@ def build(root=None):
     print(f"[OK] {out.relative_to(Path(root or ROOT))} built ({out.stat().st_size:,} bytes)")
 
 
+# 안내서 · 매뉴얼 머리의 버전 표기를 app.ini 버전으로 (버전을 올릴 때 이 스크립트를 돌림 — 손으로 고치다 빠뜨리지 않게)
+#  머리 줄의 정해진 꼴만 바꿈 (릴리즈 노트의 예전 버전은 그대로)
+DOC_STAMPS = [
+    ("conf/app.ini", "README.txt", [r"(IOSTAR-PM SimpleL v)\d+\.\d+\.\d+", r"(IOSTAR-PM-SimpleL_v)\d+\.\d+\.\d+"]),
+    ("conf/app.ini", "manual.html", [r"(<title>IOSTAR-PM SimpleL v)\d+\.\d+\.\d+", r"(<p>IOSTAR-PM SimpleL v)\d+\.\d+\.\d+"]),
+    ("workgroup/conf/app.ini", "workgroup/README.txt", [r"(PM Hub — IOSTAR-PM Workgroup v)\d+\.\d+\.\d+"]),
+    ("workgroup/conf/app.ini", "workgroup/webapp/manual.html", [r"(<title>PM Hub \(IOSTAR-PM Workgroup\) v)\d+\.\d+\.\d+", r"(<p>IOSTAR-PM Workgroup v)\d+\.\d+\.\d+"]),
+]
+
+
+def stamp_docs(root=None):
+    base = Path(root or ROOT)
+    for ini, doc, pats in DOC_STAMPS:
+        ini_p, doc_p = base / ini, base / doc
+        if not ini_p.exists() or not doc_p.exists():
+            continue
+        ver = load(ini_p.parent.parent)["version"]
+        text = doc_p.read_text(encoding="utf-8")
+        new = text
+        for pat in pats:
+            new = re.sub(pat, lambda m: m.group(1) + ver, new)
+        if new != text:
+            doc_p.write_text(new, encoding="utf-8")
+            print(f"[OK] {doc} version -> {ver}")
+
+
 if __name__ == "__main__":
     build()
+    stamp_docs()

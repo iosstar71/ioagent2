@@ -8,6 +8,7 @@
 - 넣는 것: index.html · static/ · legal/ · README.txt (서버 프로그램 없음, 자료는 각 사용자 브라우저에 저장)
 - 풀었을 때 크기가 5MB 를 넘으면 실패 (한도 10MB)
 """
+import re
 import sys
 import zipfile
 import edition
@@ -28,12 +29,23 @@ LIMIT = 10 * 1024 * 1024
 PACKAGE_MAX = LIMIT // 2
 
 
+def workgroup_only():
+    """index.html 에서 Workgroup 판 표시(<template data-edition="workgroup">) 안에서만 불러오는 파일 — SimpleL 배포본에서 뺌"""
+    html = (ROOT / "index.html").read_text(encoding="utf-8")
+    blocks = re.findall(r'<template data-edition="workgroup">(.*?)</template>', html, flags=re.S)
+    ref = lambda t: set(re.findall(r'(?:src|href)="([^"?#]+\.(?:js|css))', t))
+    inside = set().union(*[ref(b) for b in blocks]) if blocks else set()
+    outside = ref(re.sub(r'<template data-edition="workgroup">.*?</template>', "", html, flags=re.S))
+    return inside - outside
+
+
 def iter_files():
+    skip = workgroup_only()
     for item in INCLUDE:
         p = ROOT / item
         paths = [p] if p.is_file() else sorted(x for x in p.rglob("*") if x.is_file())
         for f in paths:
-            if "__pycache__" in f.parts or f.suffix in EXCLUDE_SUFFIX:
+            if "__pycache__" in f.parts or f.suffix in EXCLUDE_SUFFIX or f.relative_to(ROOT).as_posix() in skip:
                 continue
             yield f, f.relative_to(ROOT)
 
@@ -42,6 +54,7 @@ def make(out_dir: Path, root: bool = False) -> Path:
     edition._require_built_index()
     build_initial_data.build()
     app_config.build()
+    app_config.stamp_docs()
     files = list(iter_files())
     total = sum(f.stat().st_size for f, _ in files)
     if total > PACKAGE_MAX:

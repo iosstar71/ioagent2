@@ -48,7 +48,7 @@ Object.assign(MeetingManager, {
     if (selectorEl) {
       selectorEl.innerHTML = filteredMtgs.map(m => `
         <option value="${m.id}" ${m.id === this.currentMeetingId ? "selected" : ""}>
-          [${m.date}] [${m.system}] ${escapeHtml(m.title)} (${m.status})
+          [${escapeHtml(m.date || "")}] [${escapeHtml(m.system || "")}] ${escapeHtml(m.title)} (${escapeHtml(m.status || "")})
         </option>
       `).join("");
       selectorEl.value = this.currentMeetingId;

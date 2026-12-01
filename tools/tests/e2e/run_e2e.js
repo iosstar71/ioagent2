@@ -910,6 +910,23 @@ async function main() {
     });
     check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion)",
       msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.reset && msd.types === "true,true", JSON.stringify(msd));
+    // 회의 화면: 서브시스템 이름에 따옴표 · 꺾쇠가 있어도 선택 목록이 깨지지 않음 / 프로젝트 목록의 [새 프로젝트] = 신규 · 샘플 추가 창
+    const esc = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), keep = subsystemsMeta[0].name;
+      subsystemsMeta[0].name = 'A"<b>x</b>';
+      MeetingManager.openNewMeetingModal(); await wait(200);
+      const sel = document.getElementById("modalMtgSystem");
+      const o = { opt: [...sel.options].some(x => x.value === 'A"<b>x</b>' && x.textContent === 'A"<b>x</b>'), noTag: !sel.querySelector("b") };
+      MeetingManager.closeMeetingModal(); subsystemsMeta[0].name = keep;
+      if (typeof SimpleMode !== "undefined" && SimpleMode.toggleProjectPopover) {
+        SimpleMode.toggleProjectPopover(); await wait(150);
+        const b = document.querySelector('#simpleProjPopover [data-sm-act="new-proj"]');
+        if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none"; ProjectManager.closeCreateWizard(); }
+      }
+      return o;
+    });
+    check("Meeting form escapes subsystem names; [new project] in the project list opens the new / sample project window",
+      esc.opt && esc.noTag && esc.wizard === true, JSON.stringify(esc));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

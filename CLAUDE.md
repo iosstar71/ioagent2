@@ -133,7 +133,7 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
 - Workgroup 만의 것: 서버, 로그인 · 계정 등록, 체크아웃 잠금, 채팅, 첨부, 도움말 내장(manual-viewer). Standalone 만의 것: 📦 마스터 파일 메뉴, 샘플 프로젝트, IndexedDB 저장(Workgroup 은 같은 이름의 localStorage `AppStore`).
 - 저장: 두 판 모두 자동저장 없음 — [저장]을 눌러야 기록. 화면 설정(기준일 · 테마)과 프로그램이 한 자료 변환만 조용히 기록(`SyncManager.saveSettingsQuiet`).
 - 초기 암호는 두 판 모두 `1234`, 처음 들어올 때 변경 필수. 설치본은 샘플 없이 빈 상태(Workgroup 시험은 `workgroup/tools/tests/fixtures/initial_sample.json`).
-- 버전: 두 판 같은 번호 (`conf/app.ini` · `workgroup/conf/app.ini` 의 version). 릴리즈 노트: `RELEASE_NOTES.md` · `workgroup/RELEASE_NOTES.md`.
+- 버전: 두 판 같은 번호 (`conf/app.ini` · `workgroup/conf/app.ini` 의 version) — 올린 뒤 `python tools/app_config.py` (화면 설정 + README · 매뉴얼 머리의 버전 표기를 함께 맞춤). 릴리즈 노트: `RELEASE_NOTES.md` · `workgroup/RELEASE_NOTES.md`.
 
 ## 6. 시험 · 배포
 - **E2E 는 실패 0 이 기준** (2026-11 사용자): 화면을 바꾸면 그 시험도 같은 커밋에서 고친다 (문구 → 시험 고침, 지운 기능 → 시험 지움, 실제 오류 → 코드 고침). "전과 같은 실패"로 넘기지 않는다

@@ -197,7 +197,7 @@ var MeetingManager = {
     if (fSel) {
       const curVal = fSel.value || "ALL";
       fSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) fSel.value = curVal;
       else fSel.value = "ALL";
     }
@@ -206,7 +206,7 @@ var MeetingManager = {
     if (mSel) {
       const curVal = mSel.value || "ALL";
       mSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` +
-        subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) mSel.value = curVal;
       else mSel.value = "ALL";
     }
@@ -215,7 +215,7 @@ var MeetingManager = {
     if (aSel) {
       const curVal = aSel.value || "ALL";
       aSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) aSel.value = curVal;
       else aSel.value = "ALL";
     }
@@ -224,7 +224,7 @@ var MeetingManager = {
     if (minSel) {
       const curVal = minSel.value || "ALL";
       minSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) minSel.value = curVal;
       else minSel.value = "ALL";
     }
@@ -233,7 +233,7 @@ var MeetingManager = {
     if (actSysSel) {
       const curVal = actSysSel.value || "ALL";
       actSysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` +
-        subs.map(s => `<option value="${s}">${s}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) actSysSel.value = curVal;
       else actSysSel.value = "ALL";
     }
@@ -299,7 +299,7 @@ var MeetingManager = {
     }
     sel.innerHTML = filteredMtgs.map(m => `
       <option value="${m.id}" ${m.id === this.currentMeetingId ? "selected" : ""}>
-        [${m.system}] ${m.date} ${escapeHtml(m.title)} (${m.status})
+        [${escapeHtml(m.system || "")}] ${escapeHtml(m.date || "")} ${escapeHtml(m.title)} (${escapeHtml(m.status || "")})
       </option>
     `).join("");
     if (!filteredMtgs.some(m => m.id === this.currentMeetingId)) {

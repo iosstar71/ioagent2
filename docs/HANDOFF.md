@@ -4,7 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.18** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.19** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
 - 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 109 · SimpleL E2E 79 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 38. 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎

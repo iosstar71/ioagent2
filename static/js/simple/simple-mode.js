@@ -60,7 +60,7 @@ var SimpleMode = {
         }
         else if (act === "pick-folder") this.openProjectFolder();
         else if (act === "save-json") this.saveCurrentProjectJson();
-        else if (act === "new-proj") this.createBlankProject();
+        else if (act === "new-proj") { document.getElementById("simpleProjPopover")?.remove(); ProjectManager.openNew(); }   // 새 프로젝트는 [신규 · 샘플 프로젝트 추가] 창 한 곳
         else if (act === "remove-proj") this.removeProjectFromList(btn.getAttribute("data-sm-pid"));
         return;
       }
@@ -439,47 +439,6 @@ var SimpleMode = {
     if (typeof showToast === "function") showToast("프로젝트를 목록에서 닫았습니다.");
   },
 
-  async createBlankProject() {
-    document.getElementById("simpleProjPopover")?.remove();
-    const name = (window.prompt("새 프로젝트 이름을 입력하세요:", "신규 프로젝트") || "").trim();
-    if (!name) return;
-    const pid = "PRJ_" + Date.now().toString(36).toUpperCase().slice(-8);
-    const curYear = new Date().getFullYear();
-    const blank = {
-      projectConfig: {
-        systemTitle: (typeof APP_VERSION !== "undefined" && APP_VERSION.title) || "IOSTAR-PM SimpleL",
-        projectName: name,
-        domains: ["기본분야"],
-        customSdlcTypes: (typeof WBSEngine !== "undefined" && WBSEngine.DEFAULT_SDLC_PRESETS && typeof DataRegistry !== "undefined")
-          ? [DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT), DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.DETAILED)] : [],
-        maxDeliverableRounds: 2,
-        projectStartDate: `${curYear}-01-01`,
-        projectEndDate: `${curYear}-12-31`,
-        weekStartDay: 1,
-        reportDate: DayUtil.today(),
-        progressBasis: "CALENDAR",
-        idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true, defPrefix: "DEF", defUseSubCode: true },
-        holidays: []
-      },
-      subsystemsMeta: [], standardDeliverablesMeta: [], wbsData: [], deliverablesData: [],
-      reqMasterData: [], vocData: [], defectData: [], noticesData: [], communicationsData: [], meetingsData: [], weeklyReportsData: []
-    };
-    if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") LocalBackend._write(pid, blank, {});
-    if (typeof ProjectContext !== "undefined") {
-      const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
-      list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: (AuthManager.getCurrentUser() || {}).empNo || "admin" });
-      ProjectContext.projects = list;
-      if (typeof ProjectContext.saveLocalList === "function") ProjectContext.saveLocalList(list);
-      if (typeof SyncManager !== "undefined") {
-        if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
-        SyncManager._suspendAuto = true;
-      }
-      ProjectContext.set(pid);
-    }
-    if (typeof showToast === "function") showToast(`✅ [${name}] 새 프로젝트를 생성했습니다.`);
-    if (typeof AppStore !== "undefined" && typeof AppStore.reload === "function") await AppStore.reload();
-    else window.location.reload();
-  },
 
   saveCurrentProjectJson() {
     document.getElementById("simpleProjPopover")?.remove();

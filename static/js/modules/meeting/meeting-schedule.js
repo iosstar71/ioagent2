@@ -261,13 +261,13 @@ Object.assign(MeetingManager, {
             ${escapeHtml(m.title)}
           </a>
         </td>
-        <td class="u-tc u-bold">${m.date}</td>
-        <td class="u-tc">${m.startTime} ~ ${m.endTime}</td>
+        <td class="u-tc u-bold">${escapeHtml(m.date || "")}</td>
+        <td class="u-tc">${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}</td>
         <td>${escapeHtml(m.location || "-")}</td>
         <td class="u-tc">${escapeHtml(m.host || "-")}</td>
         <td class="u-tc">
           <span style="font-size:var(--fs-xs, 11px); font-weight:bold; color:${stColor}; background:${m.status === "완료" ? "var(--tint-ok)" : "var(--tint-info)"}; padding:2px 8px; border-radius:12px; border:1px solid ${stColor};">
-            ${m.status}
+            ${escapeHtml(m.status || "")}
           </span>
         </td>
         <td class="u-tc u-nowrap">
@@ -299,7 +299,7 @@ Object.assign(MeetingManager, {
     const sysSel = document.getElementById("modalMtgSystem");
     if (sysSel) {
       const subs = getAllSubsystemNames();
-      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${s}">${s}</option>`).join("");
+      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       sysSel.value = "ALL";
     }
 
@@ -327,7 +327,7 @@ Object.assign(MeetingManager, {
     const sysSel = document.getElementById("modalMtgSystem");
     if (sysSel) {
       const subs = getAllSubsystemNames();
-      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${s}">${s}</option>`).join("");
+      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       sysSel.value = m.system || "ALL";
     }
 

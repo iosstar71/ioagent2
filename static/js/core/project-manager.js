@@ -423,11 +423,6 @@ var ProjectManager = {
     }
   },
 
-  rename(pid) {
-    const p = ProjectContext.info(pid);
-    const name = window.prompt("새 프로젝트 이름", p ? p.name : "");
-    if (name && name.trim()) this._update(pid, { name: name.trim().slice(0, 100) }).then(ok => { if (ok) showToast("✏️ 프로젝트 이름을 변경했습니다."); });
-  },
 
   toggleArchive(pid) {
     const p = ProjectContext.info(pid);

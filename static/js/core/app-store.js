@@ -82,7 +82,7 @@ var AppStore = {
             this._lastQuotaWarn = now;
             const msg = "⚠️ 브라우저 저장소(localStorage) 용량이 가득 찼습니다. [데이터 관리 → 프로젝트 파일 저장(JSON)]으로 즉시 백업한 뒤 불필요한 프로젝트를 정리해 주세요.";
             if (typeof showToast === "function") showToast(msg, "error");
-            else if (typeof alert === "function") alert(msg);
+            else console.error(msg);   // 화면이 아직 없을 때 (브라우저 alert 는 쓰지 않음)
           }
         }
         throw e;
