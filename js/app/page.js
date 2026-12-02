@@ -92,7 +92,7 @@ var LensPage = {
   go(id) { LensNav.go(id); },
   onScreen(id, s) {
     setTimeout(() => Object.values(this.charts).forEach(c => c && c.resize()), 30);
-    if (s.show && this[s.show]) this[s.show]();
+    if (s.show && this[s.show]) Promise.resolve().then(() => this[s.show]()).catch(e => this.fail(e, s.label));
   },
   renderPerfScreen() { this.renderEnv(); this.renderLimits(); },
   kickOlapOnShow() { if (this.loaded && this.olap && !this.olapCube) this.kickOlap(); },

@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IOSTAR-Lens 매뉴얼 v0.7.0</title>
+<title>IOSTAR-Lens 매뉴얼 v0.7.1</title>
 <link rel="stylesheet" href="css/lens.css">
 <link rel="stylesheet" href="css/manual.css">
 </head>
 <body data-theme="light">
 <header class="app-head">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">매뉴얼 · 로컬판 <span class="m-ver">v0.7.0</span></span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">매뉴얼 · 로컬판 <span class="m-ver">v0.7.1</span></span></div>
 </header>
 
 <main class="m-page">
@@ -192,6 +192,9 @@
       <dl class="m-faq">
         <dt>타임키(17자리)의 밀리초가 0 으로 보여요</dt>
         <dd>엑셀은 숫자를 15자리까지만 보관합니다. 엑셀에 숫자로 저장된 타임키는 끝자리가 이미 잘려 있습니다(읽기 결과에 "주의" 표시). 원본 CSV 를 그대로 읽거나, 엑셀에서 그 열을 <b>텍스트</b>로 저장하세요.</dd>
+        <dt>내 자료가 "불러오는 중…"에서 넘어가지 않거나 "저장소를 열 수 없습니다"가 나와요</dt>
+        <dd>다른 창(탭)에 예전 버전 IOSTAR-Lens 가 열려 있으면 저장소를 새 버전 모양으로 바꾸지 못합니다. <b>Lens 창을 모두 닫고</b> 새 버전 index.html 만 연 뒤 <b>새로 고침(F5)</b> 하세요.
+          그래도 안 되면 ⚙ 환경설정 › 한도 · 측정 · PC 정보의 "IndexedDB 저장"을 확인하세요 (회사 정책으로 막힌 경우 — 파일 읽기 · 분석은 되지만 저장은 안 됨).</dd>
         <dt>느려요</dt>
         <dd>⚙ 환경설정 › 한도 · 측정 · PC 정보 [측정 기록]에서 어느 작업이 오래 걸리는지 보고 CSV 로 보내 주세요. 큰 파일은 기간으로 나눠 읽고 "더함"으로 이어 붙일 수 있습니다.</dd>
         <dt>자료가 어디에 저장되나요?</dt>

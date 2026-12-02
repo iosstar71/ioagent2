@@ -615,6 +615,24 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await shot("home");
   });
 
+  await step("storage held by an old-version window: home says so (no endless loading), retry works after it closes", async () => {
+    const ctx2 = await browser.newContext();
+    const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "lens-old-"));
+    const oldHtml = path.join(dir, "old.html");
+    fs.writeFileSync(oldHtml, '<!doctype html><script>const r=indexedDB.open("iostar-lens",1);r.onupgradeneeded=()=>r.result.createObjectStore("metas",{keyPath:"id"});r.onsuccess=()=>{window.db=r.result;document.title="held";};</script>');
+    const old = await ctx2.newPage();
+    await old.goto("file://" + oldHtml);
+    await old.waitForFunction(() => document.title === "held");
+    const p2 = await ctx2.newPage();
+    await p2.goto(URL);
+    await p2.waitForSelector("#homeList .check-bad", { timeout: 10000 });
+    assert(/다른 Lens 창을 모두 닫은 뒤/.test(await p2.locator("#homeList").innerText()), "blocked reason shown");
+    await old.evaluate(() => window.db.close());
+    await p2.click('[data-act="homeRetry"]');
+    await p2.waitForFunction(() => !document.querySelector("#homeList .check-bad") && !/불러오는 중/.test(document.getElementById("homeList").textContent), null, { timeout: 10000 });
+    await ctx2.close();
+  });
+
   await step("no native alert/confirm and no page errors", async () => {
     assert(!errors.length, errors.join(" | "));
   });

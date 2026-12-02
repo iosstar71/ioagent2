@@ -21,11 +21,21 @@ var LensLocalBackend = {
   VERSION: 2,
   _db: null,
 
+  // 저장소 열기 — 한 번만 (동시에 여러 번 열지 않음)
+  //  blocked : 예전 버전 Lens 창이 저장소를 잡고 있어 새 모양으로 못 바꿈 → 기다리지 않고 바로 알림 (그 창을 닫고 새로 고침)
+  //  시간 초과: 브라우저가 답하지 않음 → 알림 (영원히 "불러오는 중"으로 두지 않음)
+  //  versionchange: 다음 버전이 열리면 이 창이 저장소를 놓아 줌 (다음 버전이 막히지 않게)
+  OPEN_TIMEOUT_MS: 8000,
+  BLOCKED_MSG: "다른 창(또는 탭)에 열려 있는 IOSTAR-Lens 가 저장소를 쓰고 있어 열 수 없습니다. 다른 Lens 창을 모두 닫은 뒤 이 화면을 새로 고침(F5) 하세요.",
+  _opening: null,
   open() {
     if (this._db) return Promise.resolve(this._db);
-    return new Promise((resolve, reject) => {
-      let req;
-      try { req = indexedDB.open(this.DB, this.VERSION); } catch (e) { reject(e); return; }
+    if (this._opening) return this._opening;
+    this._opening = new Promise((resolve, reject) => {
+      let req, done = false;
+      const fail = e => { if (done) return; done = true; this._opening = null; reject(e); };
+      const timer = setTimeout(() => fail(new Error("저장소(IndexedDB)가 응답하지 않습니다. 다른 Lens 창을 닫고 새로 고침(F5) 하세요.")), this.OPEN_TIMEOUT_MS);
+      try { req = indexedDB.open(this.DB, this.VERSION); } catch (e) { clearTimeout(timer); fail(e); return; }
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains("metas")) db.createObjectStore("metas", { keyPath: "id" });
@@ -33,9 +43,20 @@ var LensLocalBackend = {
         if (!db.objectStoreNames.contains("columns")) db.createObjectStore("columns");
         if (!db.objectStoreNames.contains("models")) db.createObjectStore("models", { keyPath: "id" });
       };
-      req.onsuccess = () => { this._db = req.result; resolve(this._db); };
-      req.onerror = () => reject(req.error);
+      req.onblocked = () => { clearTimeout(timer); fail(Object.assign(new Error(this.BLOCKED_MSG), { blocked: true })); };
+      req.onsuccess = () => {
+        clearTimeout(timer);
+        const db = req.result;
+        if (done) { db.close(); return; } // 이미 알린 뒤에 열림 → 다음 시도에서 다시 엶
+        done = true;
+        db.onversionchange = () => { db.close(); this._db = null; };
+        this._db = db;
+        this._opening = null;
+        resolve(db);
+      };
+      req.onerror = () => { clearTimeout(timer); fail(req.error || new Error("저장소(IndexedDB)를 열 수 없습니다.")); };
     });
+    return this._opening;
   },
 
   async _tx(stores, mode, fn) {

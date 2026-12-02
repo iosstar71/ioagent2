@@ -16,6 +16,7 @@ Object.assign(LensPage, {
     on("homeMeta", el => { this.home.pick = +el.value; this.renderHomeRead(); });
     on("homeRead", btn => LensUi.busy(btn, () => this.homeRead()));
     on("homeToSetup", () => this.homeToSetup());
+    on("homeRetry", () => this.renderHome());
     on("homeSave", btn => LensUi.busy(btn, () => this.homeSave(btn.getAttribute("data-model"))));
     on("homeOpenModel", btn => LensUi.busy(btn, () => this.openModel(btn.getAttribute("data-id"))));
     on("homeOpenTable", btn => LensUi.busy(btn, () => this.loadDataset(btn.getAttribute("data-id"), "olap")));
@@ -32,7 +33,12 @@ Object.assign(LensPage, {
   async renderHome() {
     const box = document.getElementById("homeList"), esc = LensUi.esc;
     let models = [], ds = [];
-    try { models = await LensStore.listModels(); ds = await LensStore.listDatasets(); } catch (e) { box.innerHTML = '<div class="empty">저장소를 열 수 없습니다: ' + esc(e.message) + "</div>"; return; }
+    try { models = await LensStore.listModels(); ds = await LensStore.listDatasets(); } catch (e) {
+      box.innerHTML = '<div class="home-empty"><p class="check-bad">이 PC 의 저장소를 열 수 없습니다.</p><p class="small">' + esc(e.message || String(e)) + "</p>" +
+        '<p class="muted small">파일 읽기 · 분석은 그대로 쓸 수 있습니다 (저장만 안 됨). 확인: ' + esc(LensScreens.ref("perf")) + ' 의 "IndexedDB 저장"</p>' +
+        '<div class="toolbar"><button type="button" class="btn" data-btn="refresh" data-act="homeRetry">다시 시도</button></div></div>';
+      return;
+    }
     this.models = models; this.dsList = ds;
     const cur = this.loaded && this.loaded.meta;
     const curBadge = on => (on ? ' <span class="badge info">지금 자료</span>' : "");
@@ -48,7 +54,7 @@ Object.assign(LensPage, {
     let h = "";
     if (models.length) {
       h += '<div class="home-sec">자료 모델 <span class="muted small">여러 표를 이어 하나처럼 분석</span></div>';
-      h += models.map(m => {
+      h += models.map(m => this.safeItem(m.name, () => {
         const tables = m.tables.map(t => ({ t, d: ds.find(x => x.id === "ds_" + t.meta) }));
         const lack = tables.filter(x => !x.d).map(x => x.t.alias);
         const base = tables.find(x => x.t.alias === m.base);
@@ -58,19 +64,27 @@ Object.assign(LensPage, {
           (lack.length ? '<div class="hi-sub check-bad">저장된 표 없음: ' + esc(lack.join(", ")) + " — 파일을 읽어 저장하세요</div>" : "") + "</div>" +
           '<div class="hi-act"><button type="button" class="btn" data-btn="run" data-act="homeOpenModel" data-id="' + esc(m.id) + '"' + (lack.length ? " disabled" : "") + ">분석 열기</button>" +
           '<button type="button" class="btn" data-act="homeEditModel" data-id="' + esc(m.id) + '" title="' + esc(LensScreens.path("model")) + '">설정</button></div></div>';
-      }).join("");
+      })).join("");
     }
     if (ds.length) {
       h += '<div class="home-sec">표 <span class="muted small">파일을 읽어 저장한 것 — 하나만 분석할 때</span></div>';
-      h += ds.slice().sort((a, b) => (a.saved < b.saved ? 1 : -1)).map(d => {
+      h += ds.slice().sort((a, b) => (a.saved < b.saved ? 1 : -1)).map(d => this.safeItem(d.name, () => {
         const kind = d.meta && d.meta.kind === "master" ? "기준" : "실적 · 이력";
         const used = models.filter(m => m.tables.some(t => "ds_" + t.meta === d.id)).map(m => m.name);
         const sub = kind + " · " + LensUi.fmtInt(d.rowCount) + "행 · 열 " + d.columns.length + " · 갱신 " + when(d.saved) + (d.file ? " · " + d.file : "") + (used.length ? " · 모델: " + used.join(", ") : "");
         return '<div class="home-item"><div class="hi-main"><div class="hi-name">' + esc(d.name) + curBadge(cur && !cur.modelId && cur.id === d.metaId) + '</div><div class="hi-sub">' + esc(sub) + "</div></div>" +
           '<div class="hi-act"><button type="button" class="btn" data-act="homeOpenTable" data-id="' + esc(d.id) + '">분석 열기</button></div></div>';
-      }).join("");
+      })).join("");
     }
     box.innerHTML = h;
+  },
+
+  // 목록 한 줄 그리기 — 예전 버전이 남긴 모양이 달라도 그 줄만 알리고 나머지는 보여 줌
+  safeItem(name, fn) {
+    try { return fn(); } catch (e) {
+      console.warn("home item", name, e);
+      return '<div class="home-item"><div class="hi-main"><div class="hi-name">' + LensUi.esc(name || "(이름 없음)") + '</div><div class="hi-sub check-bad">읽을 수 없는 항목입니다 — ' + LensUi.esc(LensScreens.ref("save")) + "에서 지우고 다시 저장하세요</div></div></div>";
+    }
   },
 
   // 자료 모델 → 조합 → 다차원 분석
