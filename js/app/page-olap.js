@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 4번 탭 다차원 분석 (끌어 놓기 피벗, 코드 이름 olap)
+// IOSTAR-Lens — 다차원 분석 (끌어 놓기 피벗, 코드 이름 olap)
 //  화면 방식은 다차원 분석 파일럿(브랜치 claude/vibrant-euler-g6wez3)과 같음:
 //   필드 목록 → 필터 · 열 · 행 · 값 영역으로 끌어 놓기, 칩 끌어 순서 바꾸기, 칩 ▾ 값 고르기 · × 빼기,
 //   행 ▸ 내려가 보기, 열 여러 단계(묶음마다 소계), 셀 두 번 = 원본 행
@@ -7,7 +7,7 @@
 //  자동 집계: 자료가 한도(olapAutoRows)보다 크면 자동으로 돌지 않고 [집계]를 누르라고 표시
 //  계산은 이 PC 엔진 → core/olap.js 큐브가 행 · 열 모든 단계 소계 · 총계
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensAggregate, LensOlap, LensLimits */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensAggregate, LensOlap, LensLimits */
 Object.assign(LensPage, {
   // olap = { src, rows:[D], cols:[D], filterZone:[D], filters:{ id:[값] }, meas:["fn|열" | "count|" | "expr|이름"], sort, sortBy:{ colKey, mi, dir } | null, colKeep:{ id, labels } | null }
   olap: null,
@@ -146,7 +146,7 @@ Object.assign(LensPage, {
     const lab = document.getElementById("olapAutoLabel");
     document.getElementById("olapAuto").disabled = blocked;
     lab.classList.toggle("off", blocked);
-    lab.title = blocked ? "자료가 " + LensUi.fmtInt(this.olapRowCount()) + "행으로 자동 집계 한도(" + LensUi.fmtInt(LensLimits.get("olapAutoRows")) + "행)를 넘습니다 — [집계]를 누르세요 (한도: 8번 탭)" : "배치를 바꾸면 바로 집계";
+    lab.title = blocked ? "자료가 " + LensUi.fmtInt(this.olapRowCount()) + "행으로 자동 집계 한도(" + LensUi.fmtInt(LensLimits.get("olapAutoRows")) + "행)를 넘습니다 — [집계]를 누르세요 (한도: " + LensScreens.ref("perf") + ")" : "배치를 바꾸면 바로 집계";
     document.getElementById("olapRunBtn").classList.toggle("attn", !!this.loaded && this._olapDirty && !this.autoOn());
     document.getElementById("olapUndoBtn").disabled = !this._olapHist.length;
   },
@@ -182,7 +182,7 @@ Object.assign(LensPage, {
     if (!this.loaded) {
       target.textContent = "(자료 없음)";
       ["olapMeasList", "olapZoneFilters", "olapZoneCols", "olapZoneRows", "olapZoneValues"].forEach(id => { document.getElementById(id).innerHTML = ""; });
-      document.getElementById("olapDimList").innerHTML = '<li class="muted small">1번 탭에서 파일을 읽거나 3번 탭에서 자료 모델을 조합하면 나옵니다.</li>';
+      document.getElementById("olapDimList").innerHTML = '<li class="muted small">' + LensUi.esc(LensScreens.ref("home")) + '에서 자료를 고르거나 파일을 읽으면 나옵니다.</li>';
       document.getElementById("olapViews").innerHTML = "";
       this.updateAutoUi();
       return;
@@ -754,14 +754,14 @@ Object.assign(LensPage, {
       const n = this.normView(v);
       const srcOk = n.src !== "ivtable" || this.ivTableInfo;
       const ok = srcOk && n.rows.concat(n.cols, n.filterZone).every(d => names.has(d.col));
-      return '<button type="button" class="an-item user" data-act="olapView" data-i="' + i + '"' + (ok ? "" : ' disabled title="' + (srcOk ? "이 자료에 없는 열" : "6번 탭에서 [구간 → 다차원 분석]을 먼저") + '"') + ">" + LensUi.esc(v.name) + '<span class="x" title="삭제">✕</span></button>';
+      return '<button type="button" class="an-item user" data-act="olapView" data-i="' + i + '"' + (ok ? "" : ' disabled title="' + (srcOk ? "이 자료에 없는 열" : "상태 구간에서 [구간 → 다차원 분석]을 먼저") + '"') + ">" + LensUi.esc(v.name) + '<span class="x" title="삭제">✕</span></button>';
     }).join("") || '<span class="muted small">없음</span>';
   },
 
   async applyOlapView(v) {
     if (!v) return;
     const n = this.normView(v);
-    if (n.src === "ivtable" && !this.ivTableInfo) { LensNotice.show("이 보기는 구간 표용입니다. 6번 탭에서 [구간 → 다차원 분석]을 먼저 누르세요.", "warning"); return; }
+    if (n.src === "ivtable" && !this.ivTableInfo) { LensNotice.show("이 보기는 구간 표용입니다. 상태 구간에서 [구간 → 다차원 분석]을 먼저 누르세요.", "warning"); return; }
     this.pushHist();
     this.olap = JSON.parse(JSON.stringify(n));
     this.olapCube = null;

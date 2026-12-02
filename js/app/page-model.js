@@ -1,10 +1,10 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 3번 탭 자료 모델 (여러 표를 관계로 조합, docs/DESIGN.md 9)
-//  표 = 1번 탭에서 읽고 [이 PC 에 표로 저장]한 것 (자료 id "ds_<메타정보 id>")
+// IOSTAR-Lens — 자료 설정 › 자료 모델 (여러 표를 관계로 조합, docs/DESIGN.md 9)
+//  표 = 파일 · 메타정보(또는 내 자료 [파일 읽기])에서 읽고 [이 PC 에 표로 저장]한 것 (자료 id "ds_<메타정보 id>")
 //  조합 적용 → 엔진의 "current" 가 조합한 보기로 바뀜 → 읽기 결과 · OLAP · 분석 · 상태 구간이 그대로 씀
 //  조합 결과가 한도를 넘으면 경고만 하고 조합하지 않음 (js/core/model.js LIMITS)
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensCols, LensOlapModule, UNREADABLE_MSG */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensCols, LensOlapModule, UNREADABLE_MSG */
 var LensOlap = LensOlapModule();
 
 Object.assign(LensPage, {
@@ -87,7 +87,7 @@ Object.assign(LensPage, {
         return '<tr data-i="' + i + '"><td><input type="text" data-f="alias" value="' + esc(t.alias) + '" data-change="mdChange"></td><td><select data-f="meta" data-change="mdChange">' + opt(dsOpts, t.meta, "(고르세요)") + "</select></td>" +
           "<td>" + (d ? (d.meta && d.meta.kind === "master" ? '<span class="badge info">기준</span>' : '<span class="badge">실적 · 이력</span>') : "") + "</td><td>" + esc(d ? d.columns.filter(c => c.role === "key").map(c => c.name).join(", ") : "") + '</td><td class="num">' + (d ? LensUi.fmtInt(d.rowCount) : "") +
           '</td><td><button type="button" class="btn" data-btn="danger" data-act="mdDel" data-list="tables" data-i="' + i + '">✕</button></td></tr>';
-      }).join("") : '<tr><td colspan="6" class="muted">[+ 표 추가]로 저장된 표를 넣으세요. 저장된 표가 없으면 1번 탭에서 파일을 읽고 2번 탭의 [이 PC 에 표로 저장]을 누르세요.</td></tr>') + "</tbody>";
+      }).join("") : '<tr><td colspan="6" class="muted">[+ 표 추가]로 저장된 표를 넣으세요. 저장된 표가 없으면 ' + LensUi.esc(LensScreens.ref("home")) + '에서 파일을 읽고 [이 PC 에 저장]을 누르세요.</td></tr>') + "</tbody>";
     const aliases = m.tables.map(t => t.alias).filter(Boolean);
     const facts = aliases.filter(a => this.kindOfAlias(a) !== "master");
     if (!m.base || aliases.indexOf(m.base) < 0) m.base = facts[0] || aliases[0] || "";
@@ -228,7 +228,7 @@ Object.assign(LensPage, {
     if (!m.base) out.push("기준 실적 표를 고르세요.");
     m.relations.forEach((r, i) => {
       if (!r.from.table || !r.to.table) out.push("관계 " + (i + 1) + ": 표를 고르세요.");
-      else if (!r.to.cols.length) out.push("관계 " + (i + 1) + ": 기준 표 '" + r.to.table + "' 에 키 열이 없습니다 (1번 탭 메타정보에서 의미 = 키).");
+      else if (!r.to.cols.length) out.push("관계 " + (i + 1) + ": 기준 표 '" + r.to.table + "' 에 키 열이 없습니다 (" + LensScreens.ref("source") + "에서 의미 = 키).");
       else if (r.from.cols.some(c => !c)) out.push("관계 " + (i + 1) + ": 연결할 열을 고르세요.");
     });
     m.measures.forEach(x => {
@@ -270,7 +270,7 @@ Object.assign(LensPage, {
     this.renderMetaSelect();
     await this.refreshModels(obj.models[0].id);
     this.selectModel(obj.models[0].id);
-    LensNotice.show("자료 모델 " + obj.models.length + "개(메타정보 " + (obj.metas || []).length + "개)를 가져왔습니다. 표 자료는 각 파일을 1번 탭에서 읽어 저장하세요.");
+    LensNotice.show("자료 모델 " + obj.models.length + "개(메타정보 " + (obj.metas || []).length + "개)를 가져왔습니다. 표 자료는 각 파일을 " + LensScreens.ref("home") + "에서 읽어 저장하세요.");
   },
 
   async deleteModel() {
@@ -330,7 +330,7 @@ Object.assign(LensPage, {
     this.log({ what: "자료 모델 조합", target: m.name, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, detail: "관계 " + r.checks.length + " · 가상 열 " + r.estimate.virtualColumns, engine: r.estimate.extraBytes });
     this.renderResult();
     this.onDataLoaded();
-    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 4번 다차원 분석 · 5번 그래프" + (meta.intervals ? " · 6번 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
+    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 다차원 분석 · 그래프" + (meta.intervals ? " · 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
     if (meta.intervals) await this.runIntervals(true);
   },
 

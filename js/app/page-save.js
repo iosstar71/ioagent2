@@ -1,5 +1,5 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 5번 탭 저장 · 공유 (IndexedDB 열 단위 저장 · 앱 JSON 백업)
+// IOSTAR-Lens — 환경설정 › 저장 · 공유 (IndexedDB 열 단위 저장 · 앱 JSON 백업)
 // =============================================================================
 /* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensBackup, UNREADABLE_MSG */
 Object.assign(LensPage, {
@@ -31,7 +31,8 @@ Object.assign(LensPage, {
       this.log({ what: "IndexedDB 저장", target: info.name, rows: ex.rowCount, cols: ex.columns.length, ms: t2 - t0, detail: "엔진에서 꺼내기 " + LensUi.fmtMs(t1 - t0) + " · 기록 " + LensUi.fmtMs(t2 - t1), engine: this.loaded.bytes.total });
       LensNotice.show("'" + info.name + "' 을(를) 이 PC 에 저장했습니다 (" + LensUi.fmtMs(t2 - t0) + ").");
       this.listDatasets();
-    } catch (e) { this.fail(e, "저장"); }
+      return true;
+    } catch (e) { this.fail(e, "저장"); return false; }
   },
 
   // 저장소 · 원천 현황 (서버판 자리 표시)
@@ -77,7 +78,9 @@ Object.assign(LensPage, {
     return r;
   },
 
-  async loadDataset(id) {
+  // next: 불러온 뒤 갈 화면 (없으면 그대로)
+  async loadDataset(id, next) {
+    if (next === undefined) next = "result";
     const t0 = performance.now();
     try {
       const { info, table } = await LensStore.loadDataset(id);
@@ -86,8 +89,9 @@ Object.assign(LensPage, {
       const t2 = performance.now();
       this.log({ what: "IndexedDB 불러오기", target: info.name, rows: r.rowCount, cols: r.columns.length, ms: t2 - t0, detail: "읽기 " + LensUi.fmtMs(t1 - t0) + " · 엔진에 넣기 " + LensUi.fmtMs(t2 - t1), engine: r.bytes.total });
       LensNotice.show("'" + info.name + "' 을(를) 불러왔습니다 (" + LensUi.fmtMs(t2 - t0) + " — 파일을 다시 읽지 않음).");
-      this.tab("result");
-    } catch (e) { this.fail(e, "불러오기"); }
+      if (next) this.go(next);
+      return true;
+    } catch (e) { this.fail(e, "불러오기"); return false; }
   },
 
   async deleteDataset(id) {
@@ -130,7 +134,7 @@ Object.assign(LensPage, {
       const r = await this.adopt(d.info, d.table, d.table.meta, "JSON");
       this.log({ what: "백업 JSON 읽기", target: file.name, size: file.size, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
       LensNotice.show("메타정보 " + b.metas.length + "개와 자료 '" + d.info.name + "' 을(를) 읽었습니다. 이 PC 에 두려면 [지금 자료 저장]을 누르세요.");
-      this.tab("result");
+      this.go("result");
     } else LensNotice.show("메타정보 " + b.metas.length + "개를 읽었습니다.");
   }
 });

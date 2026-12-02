@@ -1,8 +1,8 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 5번 탭 그래프
+// IOSTAR-Lens — 그래프
 //  입력 칸은 분석 등록부(LensAnalyses.LIST)의 fields 와 열 의미로 만든다 → 어떤 자료든 같은 화면
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensEngine, LensAnalyses, LensAggregate, LensLimits */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensEngine, LensAnalyses, LensAggregate, LensLimits */
 Object.assign(LensPage, {
   anId: "trend",
   anLast: null,
@@ -19,7 +19,8 @@ Object.assign(LensPage, {
     this.renderAnForm();
   },
 
-  onDataLoaded() {
+  // 지금 자료가 바뀜 (page.js onDataLoaded 가 부름)
+  resetAnalysis() {
     this.renderAnForm();
     this.renderFilter();
     document.getElementById("anChart").innerHTML = "";
@@ -27,8 +28,6 @@ Object.assign(LensPage, {
     document.getElementById("anTable").innerHTML = "";
     document.getElementById("anMeta").textContent = "";
     this.anLast = null;
-    this.resetState();
-    this.onOlapData();
   },
 
   renderAnList() {

@@ -46,6 +46,22 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await waitIdle('[data-act="makeSample"]');
     await page.waitForFunction(() => !document.getElementById("btnRead").disabled);
   }
+  // 화면 이동: 분석 화면은 탭, 자료 설정 · 환경설정은 내림 메뉴 (js/app/screens.js)
+  async function go(id) {
+    const tab = page.locator('#nav .nav-tabs [data-screen="' + id + '"]');
+    if (await tab.count()) await tab.click();
+    else {
+      const g = await page.evaluate(i => LensScreens.get(i).group, id);
+      await page.click('[data-act="navMenu"][data-group="' + g + '"]');
+      await page.click('#nav .nav-drop [data-screen="' + id + '"]');
+    }
+    await page.waitForSelector("#pane-" + id + ".active");
+  }
+  // 끌어 놓기: 위쪽 고정 줄에 가리지 않게 페이지를 맨 위로 올린 뒤 (영역 · 필드 목록이 화면 위쪽에 있음)
+  async function dnd(src, dst, opts) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.dragAndDrop(src, dst, opts);
+  }
   async function readNow() {
     await page.click("#btnRead");
     await waitIdle("#btnRead");
@@ -55,11 +71,11 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   await page.goto(URL);
 
   await step("page opens without login, engine starts", async () => {
-    await page.waitForSelector("#pane-source.active");
+    await page.waitForSelector("#pane-home.active");
     assert(await page.locator("#selTheme option").count() === 2, "two themes");
-    await page.click('[data-tab="perf"]');
+    await go("perf");
     await page.waitForFunction(() => /실행 중/.test(document.getElementById("envTable").textContent));
-    await page.click('[data-tab="source"]');
+    await go("source");
   });
 
   await step("version from conf/app.ini shown in header and title; manual opens with images", async () => {
@@ -74,11 +90,11 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("state tab: guide when empty, one-click demo draws", async () => {
-    await page.click('[data-tab="state"]');
+    await go("state");
     assert(await page.isVisible("#ivGuide") && !(await page.isVisible("#ivViewCard")), "guide shown");
     await page.click('[data-act="ivDemo"]');
     await page.waitForFunction(() => LensPage.ivDrawn, null, { timeout: 60000 });
-    await page.click('[data-tab="state"]');
+    await go("state");
     assert(await page.isVisible("#ivViewCard") && !(await page.isVisible("#ivGuide")), "view shown");
     assert(await page.locator('#ivPresets .an-item').count() >= 5, "built-in presets");
     await shot("guide_after_demo");
@@ -111,7 +127,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("meta: data-shape presets fill interval fields", async () => {
-    await page.click('[data-tab="source"]');
+    await go("source");
     await page.click('#ivShapes [data-shape="change"]');
     assert(await page.inputValue("#ivKind") === "" && await page.isChecked('input[name="ivMode"][value="single"]'), "change shape");
     await page.click('#ivShapes [data-shape="multi"]');
@@ -154,7 +170,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(/중복 시작/.test(k) && /시작 없는 종료/.test(k), "quality kpis");
     const dup = await page.evaluate(() => LensPage.ivRes.quality);
     assert(dup.dupStart > 0 && dup.orphanEnd > 0 && dup.inferred > 0 && dup.unsorted > 0, "anomalies detected " + JSON.stringify(dup));
-    await page.click('[data-tab="state"]');
+    await go("state");
     await page.waitForFunction(() => LensPage.ivDrawn);
     const issues = await page.locator("#ivIssues tbody tr").count();
     assert(issues > 0, "issue list");
@@ -172,7 +188,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("production sample (XLSX, 20k, with errors) -> column/row errors", async () => {
-    await page.click('[data-tab="source"]');
+    await go("source");
     await makeSample("prod", 20000, "xlsx", true);
     const roles = await page.$$eval('#metaCols tr[data-i] [data-f="role"]', s => s.map(x => x.value));
     assert(roles[0] === "date" && roles[9] === "key" && roles[11] === "measure", "roles " + roles);
@@ -190,7 +206,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   const kinds = ["trend", "stacked", "heatmap", "treemap", "sunburst", "pareto", "scatter", "boxplot", "histogram", "calendar", "table"];
   for (const k of kinds) {
     await step("analysis: " + k, async () => {
-      await page.click('[data-tab="analysis"]');
+      await go("analysis");
       await page.click('.an-item[data-id="' + k + '"]');
       if (k === "heatmap") { await page.selectOption('#anForm [data-f="dim"]', "라인"); await page.selectOption('#anForm [data-f="dim2"]', "작업시각"); }
       if (k === "trend") { await page.selectOption('#anForm [data-f="date"]', "일자"); await page.selectOption('#anForm [data-f="date-bucket"]', "month"); await page.selectOption('#anForm [data-f="split"]', "공장"); await page.selectOption('#anForm [data-f="fn"]', "sum"); await page.selectOption('#anForm [data-f="mcol"]', "생산수량"); }
@@ -231,7 +247,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("IndexedDB save + load without re-reading the file", async () => {
-    await page.click('[data-tab="save"]');
+    await go("save");
     await page.click('#pane-save [data-act="saveDataset"]');
     await waitIdle('#pane-save [data-act="saveDataset"]');
     await page.waitForSelector('#dsList [data-act="loadDataset"]');
@@ -241,7 +257,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("backup JSON round trip", async () => {
-    await page.click('[data-tab="save"]');
+    await go("save");
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="backupAll"]')]);
     const p = await dl.path();
     await page.setInputFiles('#pane-save input[type="file"]', p);
@@ -250,7 +266,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("append mode adds rows", async () => {
-    await page.click('[data-tab="source"]');
+    await go("source");
     await makeSample("prod", 5000, "csv");
     await page.check('input[name="mReload"][value="append"]');
     // the previous dataset was the 20k production table (restored) -> confirm append
@@ -263,7 +279,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("data model: demo bundle (masters + code table + event history) combines with match checks", async () => {
-    await page.click('[data-tab="model"]');
+    await go("model");
     await page.click('[data-act="demoModel"]');
     await page.waitForFunction(() => LensPage.loaded && LensPage.loaded.meta.modelId && LensPage.ivDrawn, null, { timeout: 60000 });
     const rels = await page.locator("#mdRels").innerText();
@@ -276,28 +292,28 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("OLAP drag & drop: hierarchy to rows, two column levels, reorder, chip filter, drill-down, detail, CSV", async () => {
-    await page.click('[data-tab="olap"]');
+    await go("olap");
     await page.waitForFunction(() => LensPage.olapCube);
     await page.evaluate(() => { LensPage.olap.rows = []; LensPage.olap.cols = []; LensPage.olap.filters = {}; LensPage.renderOlap(); });
     // 계층을 행으로 끌어 놓기 → 3단계
-    await page.dragAndDrop('#olapDimList li.hier:has-text("설비 계층")', "#olapZoneRows");
+    await dnd('#olapDimList li.hier:has-text("설비 계층")', "#olapZoneRows");
     await page.waitForFunction(() => LensPage.olap.rows.length === 3);
     // 열 2단계: 발생시각(주) › 상태 분류
     const nm = n => '#olapDimList li[data-dim="' + n + '"] > span:first-of-type';
     await page.selectOption('#olapDimList select[data-bucket-for="이벤트.발생시각"]', "week");
-    await page.dragAndDrop(nm("이벤트.발생시각"), "#olapZoneCols");
-    await page.dragAndDrop(nm("상태코드.분류"), "#olapZoneCols");
+    await dnd(nm("이벤트.발생시각"), "#olapZoneCols");
+    await dnd(nm("상태코드.분류"), "#olapZoneCols");
     await page.waitForFunction(() => LensPage.olapCube && LensPage.olapColDims.length === 2);
     const cube = await page.evaluate(() => ({ cols: LensPage.olapCube.columns.map(c => c.kind), lv1: LensPage.olapCube.rowRoot.list.length }));
     assert(cube.cols.filter(k => k === "sub").length >= 3 && cube.cols[cube.cols.length - 1] === "grand", "nested columns with subtotals " + cube.cols.join());
     assert(cube.lv1 === 4, "plants + 기준 없음");
     // 측정값을 값 영역으로 끌어 놓기 (계산 · 이벤트 수)
-    await page.dragAndDrop('#olapMeasList li[data-meas="expr|이벤트 수"] > span', "#olapZoneValues");
+    await dnd('#olapMeasList li[data-meas="expr|이벤트 수"] > span', "#olapZoneValues");
     await page.waitForFunction(() => LensPage.olapComp && LensPage.olapComp.measures.length === 2);
     const tot = await page.evaluate(() => LensOlap.measureValue(LensPage.olapComp.measures[0], LensPage.olapCube.value(LensPage.olapCube.rowRoot, LensPage.olapCube.colRoot)));
     assert(tot === 20000, "grand total " + tot);
     // 칩 끌어 순서 바꾸기: 분류를 열 맨 앞으로
-    await page.dragAndDrop('#olapZoneCols .chip[data-dimid="상태코드.분류"] > span:first-child', '#olapZoneCols .chip[data-dimid="이벤트.발생시각|week"]', { targetPosition: { x: 3, y: 10 } });
+    await dnd('#olapZoneCols .chip[data-dimid="상태코드.분류"] > span:first-child', '#olapZoneCols .chip[data-dimid="이벤트.발생시각|week"]', { targetPosition: { x: 3, y: 10 } });
     await page.waitForFunction(() => LensPage.olap.cols[0].col === "상태코드.분류");
     // 칩 ▾ 값 고르기
     await page.click('#olapZoneCols .chip[data-dimid="상태코드.분류"] [data-act="olapChipFilter"]');
@@ -317,8 +333,9 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.dblclick("#olapTable td[data-c] >> nth=0");
     await page.waitForSelector("#olapDetail:not(.hidden)");
     assert(/상세 내역: .*분류=고장/.test(await page.locator("#olapDetailTitle").innerText()), "detail title");
+    await page.click('[data-act="olapDetailClose"]');
     // 목록으로 끌어 놓아 빼기
-    await page.dragAndDrop('#olapZoneCols .chip[data-dimid="이벤트.발생시각|week"] > span:first-child', "#olapFields");
+    await dnd('#olapZoneCols .chip[data-dimid="이벤트.발생시각|week"] > span:first-child', "#olapFind");
     await page.waitForFunction(() => LensPage.olap.cols.length === 1);
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="olapCsv"]')]);
     assert(/다차원분석/.test(dl.suggestedFilename()), "csv name " + dl.suggestedFilename());
@@ -402,7 +419,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("OLAP on interval table: saved model views (hours by plant/line x state class)", async () => {
-    await page.click('[data-tab="state"]');
+    await go("state");
     await page.click('[data-act="ivToOlap"]');
     await page.waitForSelector("#pane-olap.active");
     assert(await page.inputValue("#olapSrcSel") === "ivtable", "source switched");
@@ -434,7 +451,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   await step("combining over the size limit warns and does not combine", async () => {
     await page.evaluate(() => LensEngine.call("setLimits", { limits: { modelExtraMB: 1 } }));
     const before = await page.evaluate(() => LensPage.loaded.fileName);
-    await page.click('[data-tab="model"]');
+    await go("model");
     await page.click('[data-act="applyModel"]');
     await page.waitForSelector(".dlg");
     assert(/조합 크기 경고/.test(await page.locator(".dlg-head").innerText()) && /메모리/.test(await page.locator(".dlg-body").innerText()), "warning dialog");
@@ -446,7 +463,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("state view: day start 05:00, filter by master attribute (공장), lane limit from limits screen", async () => {
-    await page.click('[data-tab="state"]');
+    await go("state");
     assert(await page.inputValue("#ivDayStart") === "05:00", "day start from model");
     await page.click('#ivPresets [data-id="busy"]');
     await page.waitForFunction(() => /05:00 ~ .* 05:00/.test(document.getElementById("ivMeta").textContent));
@@ -466,10 +483,10 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     assert(lanesOk > 10 && lanesOk < 40, "items in 본사공장 " + lanesOk);
     assert(/거르기: 공장 = 본사공장/.test(await page.locator("#ivAttrBtn").innerText()), "button label");
     // 한도 화면: 스윔레인 줄 10 → 그리면 '제한된 작업'에 남음
-    await page.click('[data-tab="perf"]');
+    await go("perf");
     await page.fill('#limitsTable [data-limit="laneItems"]', "10");
     await page.click('[data-act="saveLimits"]');
-    await page.click('[data-tab="state"]');
+    await go("state");
     await page.click('[data-act="drawIntervals"]');
     await page.waitForFunction(() => /중 10개 표시/.test(document.getElementById("ivMeta").textContent));
     assert(await page.evaluate(() => LensPage.limitHits.some(h => h.key === "laneItems")), "lane limit hit");
@@ -480,7 +497,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const saved = await page.evaluate(() => LensPage.models.find(m => m.id === "smp_model").viewPresets.find(p => p.name === "본사공장 05시"));
     assert(saved && saved.dayStart === "05:00" && saved.attr.values[0] === "본사공장", "preset keeps day start + filter");
     await shot("state_filter");
-    await page.click('[data-tab="perf"]');
+    await go("perf");
     await shot("limits");
     await page.click('[data-act="resetLimits"]');
     await page.click(".dlg-foot .btn:last-child");
@@ -488,7 +505,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 
   await step("file larger than the row limit is read up to the limit with a warning", async () => {
     await page.evaluate(() => { LensLimits.set({ readRows: 10000 }); return LensPage.pushLimits(); });
-    await page.click('[data-tab="source"]');
+    await go("source");
     await makeSample("events", 12000, "csv");
     await page.check('input[name="mReload"][value="replace"]');
     await readNow();
@@ -499,7 +516,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("backends: local storage in use, server stub shown; remote source works against a fake server", async () => {
-    await page.click('[data-tab="save"]');
+    await go("save");
     await page.waitForFunction(() => /사용 중/.test(document.getElementById("backendTable").textContent));
     const t = await page.locator("#backendTable").innerText();
     assert(/이 PC \(IndexedDB\)\s+사용 중/.test(t) && /서버 \(Lens 서버판\)\s+서버판에서/.test(t) && /DB 조회/.test(t), "backend table " + t);
@@ -520,12 +537,12 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("downloaded CSV neutralizes formulas from the data (CSV injection)", async () => {
-    await page.click('[data-tab="source"]');
+    await go("source");
     await page.setInputFiles("#fileInput", { name: "수식.csv", mimeType: "text/csv", buffer: Buffer.from("구분,값\r\n=1+1,3\r\n@SUM(A1),-2\r\n정상,5\r\n", "utf-8") });
     await page.waitForFunction(() => document.querySelectorAll("#metaCols tr[data-i]").length === 2);
     await page.check('input[name="mReload"][value="replace"]');
     await readNow();
-    await page.click('[data-tab="analysis"]');
+    await go("analysis");
     await page.click('.an-item[data-id="table"]');
     await page.selectOption('#anForm [data-f="dim"]', "구분");
     await page.click('[data-act="runAnalysis"]');
@@ -536,7 +553,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   });
 
   await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {
-    await page.click('[data-tab="source"]');
+    await go("source");
     const csv = "설비,상태,타임키\r\nEQ-1,가동,20261201112023412\r\nEQ-1,정지,20261201113000001\r\n";
     await page.setInputFiles("#fileInput", { name: "타임키.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
     await page.waitForFunction(() => document.querySelectorAll('#metaCols tr[data-i]').length === 3);
@@ -547,13 +564,55 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.waitForSelector("#pane-result.active");
     const max = await page.evaluate(() => LensEngine.call("profile", { id: "current" }).then(p => p.find(x => x.name === "타임키")));
     assert(max.min === Date.UTC(2026, 11, 1, 11, 20, 23, 412) && max.blank === 0, "parsed " + JSON.stringify(max));
-    await page.click('[data-tab="source"]');
+    await go("source");
     const xbuf = makeXlsx([{ name: "S", rows: [["설비", "타임키"], ["EQ-1", 20261201112023400], ["EQ-2", 20261201113000000]] }]);
     await page.setInputFiles("#fileInput", { name: "타임키숫자.xlsx", mimeType: "application/octet-stream", buffer: xbuf });
     await page.waitForFunction(() => document.querySelectorAll('#metaCols tr[data-i]').length === 2);
     await readNow();
     await page.waitForSelector("#pane-result.active");
     assert(/15자리까지만/.test(await page.locator("#resultBox").textContent()), "precision warning shown");
+  });
+
+  await step("menu: fixed at top while scrolling, names from one registry", async () => {
+    await go("olap");
+    await page.evaluate(() => window.scrollTo(0, 3000));
+    const navTop = await page.evaluate(() => document.getElementById("nav").getBoundingClientRect().top);
+    assert(navTop >= 0 && navTop < 80, "nav stays at top " + navTop);
+    const tabs = await page.$$eval("#nav .nav-tabs [data-screen]", b => b.map(x => x.textContent));
+    assert(tabs.join("|") === "내 자료|다차원 분석|그래프|상태 구간", "work tabs " + tabs.join("|"));
+    assert(await page.evaluate(() => !/[0-9]번 탭/.test(document.body.innerText)), "no '번 탭' wording on screen");
+    await go("model");
+    assert(/자료 설정 · 자료 모델/.test(await page.locator('.nav-grp[data-group="setup"]').innerText()), "group shows current screen");
+  });
+
+  await step("home: my data list, file read with meta auto-match (append), save and open the model", async () => {
+    await page.click("#navCur");
+    await page.waitForSelector("#pane-home.active");
+    await page.waitForSelector('#homeList [data-act="homeOpenModel"][data-id="smp_model"]');
+    // 처음 보는 모양 → 메타정보 화면으로
+    await page.setInputFiles("#homeFile", { name: "모르는파일.csv", mimeType: "text/csv", buffer: Buffer.from("가,나\r\n1,2\r\n", "utf-8") });
+    await page.waitForSelector("#homeReadBox .hr-step.bad");
+    await page.click('#homeReadBox [data-act="homeToSetup"]');
+    await page.waitForSelector("#pane-source.active");
+    await page.waitForFunction(() => /모르는파일/.test(document.getElementById("fileInfo").textContent));
+    // 이벤트 메타정보를 '더함'으로 → 같은 모양 파일은 저장된 표 뒤에 이어 붙임
+    await page.evaluate(async () => { const m = (await LensStore.listMetas()).find(x => x.id === "smp_이벤트"); m.reload = "append"; await LensStore.saveMeta(m); });
+    await page.click("#navCur");
+    const before = await page.evaluate(async () => (await LensStore.listDatasets()).find(d => d.id === "ds_smp_이벤트").rowCount);
+    const csv = "설비코드,이벤트코드,발생시각,작업자,비고\r\nEQ-001,1100,2026-02-01 06:00:00,W001,x\r\nEQ-001,1101,2026-02-01 07:00:00,W001,y\r\n";
+    await page.setInputFiles("#homeFile", { name: "설비이벤트이력_2월.csv", mimeType: "text/csv", buffer: Buffer.from(csv, "utf-8") });
+    await page.waitForSelector("#homeReadBox .hr-step.ok");
+    const txt = await page.locator("#homeReadBox").innerText();
+    assert(/이벤트/.test(txt) && /더합니다/.test(txt) && /파일에만 있는 열 1개/.test(txt), "match + append plan: " + txt);
+    await page.click('#homeReadBox [data-act="homeRead"]');
+    await page.waitForFunction(n => LensPage.loaded && LensPage.loaded.rowCount === n + 2, before);
+    await page.click('#homeReadBox [data-act="homeSave"][data-model="smp_model"]');
+    await page.waitForSelector("#pane-olap.active");
+    await page.waitForFunction(n => LensPage.loaded.meta.modelId === "smp_model" && LensPage.loaded.rowCount === n + 2, before);
+    assert(await page.evaluate(n => LensStore.listDatasets().then(l => l.find(d => d.id === "ds_smp_이벤트").rowCount === n + 2), before), "saved table grew");
+    assert(/설비 이벤트/.test(await page.locator("#navCur").innerText()), "current data shown in menu");
+    await go("home");
+    await shot("home");
   });
 
   await step("no native alert/confirm and no page errors", async () => {
@@ -563,14 +622,14 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   if (PERF) {
     for (const fmt of ["csv", "xlsx"]) {
       await step("PERF 500k rows x 20 cols " + fmt, async () => {
-        await page.click('[data-tab="source"]');
+        await go("source");
         await makeSample("prod", 500000, fmt);
         await page.check('input[name="mReload"][value="replace"]');
         await readNow();
         await page.waitForSelector("#pane-result.active", { timeout: process.env.LENS_T ? +process.env.LENS_T : 600000 });
         const p = await page.evaluate(() => LensPage.perf.slice(0, 2));
         console.log("       " + JSON.stringify(p.map(x => ({ what: x.what, size: x.size, rows: x.rows, ms: Math.round(x.ms), detail: x.detail, engine: x.engine, heap: x.heap }))));
-        await page.click('[data-tab="analysis"]');
+        await go("analysis");
         for (const k of ["trend", "heatmap", "boxplot", "pareto"]) {
           await page.click('.an-item[data-id="' + k + '"]');
           await page.click('[data-act="runAnalysis"]');
@@ -581,7 +640,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
       });
     }
     await step("PERF 500k events -> intervals", async () => {
-      await page.click('[data-tab="source"]');
+      await go("source");
       await makeSample("events", 500000, "csv");
       await readNow();
       await page.waitForFunction(() => LensPage.ivDrawn && LensPage.ivRes && LensPage.ivRes.quality.events === 500000, null, { timeout: process.env.LENS_T ? +process.env.LENS_T : 600000 });

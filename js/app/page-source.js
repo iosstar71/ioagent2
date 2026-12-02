@@ -1,8 +1,8 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 1번 탭 파일 · 메타정보
+// IOSTAR-Lens — 자료 설정 › 파일 · 메타정보
 //  파일 고르기(또는 시험 자료 만들기) → 앞부분 미리 보기 → 메타정보(열 의미 · 자료형 · 규칙) → 이 규칙으로 읽기
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensCols, UNREADABLE_MSG */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensCols, UNREADABLE_MSG */
 Object.assign(LensPage, {
   sampleBlob: null,
 
@@ -361,6 +361,7 @@ Object.assign(LensPage, {
   },
 
   // ---------------- 읽기 ----------------
+  // 파일 · 메타정보 화면의 [이 규칙으로 읽기]: 편집 중인 메타정보로 읽고 읽기 결과로
   async readFile() {
     if (!this.file) { LensNotice.show("먼저 파일을 고르세요.", "warning"); return; }
     const m = this.collectMeta();
@@ -370,33 +371,39 @@ Object.assign(LensPage, {
     let mode = m.reload || "replace";
     if (mode === "append" && this.loaded && !(await LensDialog.confirm("지금 자료 " + LensUi.fmtInt(this.loaded.rowCount) + "행 뒤에 이 파일을 더합니다. 계속할까요?", "더하기", "더하기"))) return;
     if (mode === "append" && !this.loaded) mode = "replace";
+    const r = await this.readWith(this.file, m, mode, "readProg");
+    if (r) this.go("result");
+  },
+
+  // 읽기 공통 (파일 · 메타정보 화면 · 내 자료 화면): 엔진에 읽고 → 지금 자료로. 실패하면 null
+  async readWith(file, meta, mode, progId) {
+    const m = JSON.parse(JSON.stringify(meta));
     const heap0 = this.heap();
     let r;
     try {
-      r = await LensEngine.call("load", { file: this.file, meta: JSON.parse(JSON.stringify(m)), datasetId: this.DS, mode }, p => this.progress("readProg", p, "읽는 중"));
+      r = await LensEngine.call("load", { file, meta: m, datasetId: this.DS, mode }, p => this.progress(progId, p, "읽는 중"));
     } catch (e) {
-      this.progress("readProg", null);
       this.fail(e, "파일 읽기");
-      return;
-    } finally { this.progress("readProg", null); }
+      return null;
+    } finally { this.progress(progId, null); }
     if (r.fatal) {
       LensDialog.alert("이 메타정보로 파일을 읽을 수 없습니다.\n\n- " + r.fatal.join("\n- ") + (r.header && r.header.length ? "\n\n파일 머리줄: " + r.header.join(", ") : ""), "내용 확인");
-      return;
+      return null;
     }
-    this.loaded = Object.assign(r, { meta: JSON.parse(JSON.stringify(m)), fileName: this.file.name, mode });
+    this.loaded = Object.assign(r, { meta: m, fileName: file.name, mode });
     const t = r.timing;
     this.log({
-      what: mode === "append" ? "파일 읽기 (더함)" : "파일 읽기", target: this.file.name + (r.info.sheet ? " [" + r.info.sheet + "]" : ""), size: r.fileSize,
+      what: mode === "append" ? "파일 읽기 (더함)" : "파일 읽기", target: file.name + (r.info.sheet ? " [" + r.info.sheet + "]" : ""), size: r.fileSize,
       rows: r.rowCount, cols: r.columns.length, ms: t.total, rate: r.report.rows / (t.total / 1000),
       detail: "열기 " + LensUi.fmtMs(t.open) + " · 읽기+변환 " + LensUi.fmtMs(t.parse) + " · 열 정리 " + LensUi.fmtMs(t.build) + (t.merge > 5 ? " · 합치기 " + LensUi.fmtMs(t.merge) : ""),
       engine: r.bytes.total, heap: this.heap() != null ? this.heap() : heap0
     });
-    if (r.report.rowLimit) this.limitHit("readRows", this.file.name + ": " + LensUi.fmtInt(r.report.rowLimit.limit) + "행까지만 읽음");
+    if (r.report.rowLimit) this.limitHit("readRows", file.name + ": " + LensUi.fmtInt(r.report.rowLimit.limit) + "행까지만 읽음");
     this.renderResult();
     this.onDataLoaded();
-    this.tab("result");
     const errN = r.report.errorTotal;
-    LensNotice.show(LensUi.fmtInt(r.rowCount) + "행을 " + LensUi.fmtMs(t.total) + "에 읽었습니다." + (errN ? " 내용 오류 " + LensUi.fmtInt(errN) + "건 — 아래 목록을 확인하세요." : ""), errN ? "warning" : "info");
+    LensNotice.show(LensUi.fmtInt(r.rowCount) + "행을 " + LensUi.fmtMs(t.total) + "에 읽었습니다." + (errN ? " 내용 오류 " + LensUi.fmtInt(errN) + "건 — " + LensScreens.ref("result") + "에서 확인하세요." : ""), errN ? "warning" : "info");
     if (m.intervals && m.intervals.enabled) this.runIntervals(true);
+    return r;
   }
 });

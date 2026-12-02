@@ -1,9 +1,9 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 4번 탭 상태 구간 · 24시간
+// IOSTAR-Lens — 상태 구간 · 24시간
 //  이벤트 → 구간(엔진: js/core/intervals.js) → 스윔레인 + 같은 시간축 동시 발생 건수 + 항목×시간대 · 요일×시간대 히트맵
 //  추정 구간(종료 추정 · 진행 중 · 길이 자름)은 빗금 + 점선 테두리, 집계에서 넣고 뺄 수 있음
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensCols, echarts */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensAnalyses, LensCols, echarts */
 Object.assign(LensPage, {
   ivRes: null,
   ivDrawn: false,
@@ -40,7 +40,7 @@ Object.assign(LensPage, {
     on("ivHeat", () => this.drawIntervals());
     on("ivToOlap", btn => LensUi.busy(btn, () => this.intervalsToOlap()));
     on("ivShape", el => this.applyShape(el.getAttribute("data-shape")));
-    on("ivGoMeta", () => { this.tab("source"); const c = document.getElementById("ivOn"); if (c) c.scrollIntoView({ block: "center" }); });
+    on("ivGoMeta", () => { this.go("source"); const c = document.getElementById("ivOn"); if (c) c.scrollIntoView({ block: "center" }); });
     on("ivDemo", btn => LensUi.busy(btn, () => this.demoIntervals()));
     this.renderGuide();
   },
@@ -56,10 +56,10 @@ Object.assign(LensPage, {
     g.innerHTML = '<div class="card-title">상태 구간 보기 — 아직 그릴 자료가 없습니다</div>' +
       (off ? '<div class="sub">지금 읽은 자료(' + LensUi.esc(this.loaded.fileName) + ')는 [상태 구간 변환]이 꺼져 있습니다.</div>' : "") +
       '<ol class="guide-steps">' +
-      "<li><b>1번 탭</b>에서 이벤트 파일을 고릅니다 (항목 · 상태 · 시각, 가능하면 시작/종료 구분 열이 있는 자료)</li>" +
+      "<li><b>" + LensUi.esc(LensScreens.ref("source")) + "</b>에서 이벤트 파일을 고릅니다 (항목 · 상태 · 시각, 가능하면 시작/종료 구분 열이 있는 자료)</li>" +
       "<li>메타정보 아래 <b>[상태 구간 변환]</b>을 켜고 <b>자료 형태</b>(시작·종료 기록 / 상태 바뀜 기록 / 발생·해제)를 고릅니다</li>" +
       "<li><b>[이 규칙으로 읽기]</b> → 이 화면에서 <b>빠른 보기</b>를 누르면 그려집니다</li></ol>" +
-      '<div class="toolbar"><button type="button" class="btn" data-btn="nav" data-act="ivGoMeta">1번 탭(메타정보)으로 가기</button>' +
+      '<div class="toolbar"><button type="button" class="btn" data-btn="nav" data-act="ivGoMeta">' + LensUi.esc(LensScreens.path("source")) + '으로 가기</button>' +
       '<button type="button" class="btn" data-btn="add" data-act="ivDemo">시험 자료로 바로 보기 (설비 이벤트 2만 행)</button></div>';
   },
 
@@ -73,10 +73,10 @@ Object.assign(LensPage, {
     document.getElementById("smpErr").checked = false;
     await this.makeSample();
     await this.readFile();
-    this.tab("state");
+    this.go("state");
   },
 
-  // ---------------- 1번 탭 자료 형태 프리셋 ----------------
+  // ---------------- 메타정보 화면의 자료 형태 프리셋 ----------------
   applyShape(shape) {
     if (!this.meta) { LensNotice.show("먼저 파일을 고르세요.", "warning"); return; }
     this.guessIntervals(false);
@@ -173,7 +173,7 @@ Object.assign(LensPage, {
     this.log({ what: "구간 → 다차원 분석 표", target: this.loaded.fileName, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
     this.renderOlap();
     this.olapCube = null;
-    this.tab("olap");
+    this.go("olap");
     LensNotice.show("구간 " + LensUi.fmtInt(r.rowCount) + "개를 표로 만들었습니다. 대상이 '구간 표'로 바뀌었고, 측정값 '시간(시간)' = 길이 합계 ÷ 60 입니다.");
   },
 
@@ -217,7 +217,7 @@ Object.assign(LensPage, {
     const chosen = new Set(this.ivItems);
     const label = this.loaded.meta.intervals.item || "항목";
     const html = (this.ivAttr ? '<div class="muted small">거르기 적용: ' + LensUi.esc(this.ivAttr.col) + " = " + LensUi.esc(this.ivAttr.values.join(", ")) + " (" + LensUi.fmtInt(all.length) + "개)</div>" : "") +
-      (all.length > shown ? '<div class="small check-warn">' + LensUi.fmtInt(all.length) + "개 중 긴 순 " + LensUi.fmtInt(shown) + "개만 목록에 있습니다 — 거르기로 좁히세요 (한도: 8번 탭)</div>" : "") +
+      (all.length > shown ? '<div class="small check-warn">' + LensUi.fmtInt(all.length) + "개 중 긴 순 " + LensUi.fmtInt(shown) + "개만 목록에 있습니다 — 거르기로 좁히세요 (한도: " + LensUi.esc(LensScreens.ref("perf")) + ")</div>" : "") +
       '<input type="text" class="dlg-search" placeholder="' + LensUi.esc(label) + ' 이름으로 찾기">' +
       '<div class="toolbar"><button type="button" class="btn" data-pick="all">보이는 것 모두 고름</button><button type="button" class="btn" data-pick="none">모두 해제</button><span class="muted small" data-count></span></div>' +
       '<div class="pick-list">' + list.map(x => '<label data-name="' + LensUi.esc(x.name.toLowerCase()) + '"><input type="checkbox" value="' + LensUi.esc(x.name) + '"' + (chosen.has(x.name) ? " checked" : "") + "> " + LensUi.esc(x.name) +
@@ -243,7 +243,7 @@ Object.assign(LensPage, {
     if (res === null) return;
     const pmax = LensLimits.get("pickMax");
     this.ivItems = res === "auto" ? [] : res.slice(0, pmax);
-    if (res !== "auto" && res.length > pmax) { LensNotice.show("한 번에 " + pmax + "개까지 고를 수 있습니다 (한도: 8번 탭).", "warning"); this.limitHit("pickMax", res.length + "개를 골라 " + pmax + "개만 씀"); }
+    if (res !== "auto" && res.length > pmax) { LensNotice.show("한 번에 " + pmax + "개까지 고를 수 있습니다 (한도: " + LensScreens.ref("perf") + ").", "warning"); this.limitHit("pickMax", res.length + "개를 골라 " + pmax + "개만 씀"); }
     this.syncItemsBtn();
     this.drawIntervals();
   },
@@ -266,7 +266,7 @@ Object.assign(LensPage, {
     if (!this.requireData()) return;
     const cfg = this.loaded.meta.intervals;
     if (!cfg || !cfg.enabled) {
-      if (!auto) LensNotice.show("1번 탭 메타정보의 [상태 구간 변환]을 켜고 항목 · 상태 · 시각 열을 고른 뒤 다시 읽어 주세요.", "warning");
+      if (!auto) LensNotice.show(LensScreens.ref("source") + " 메타정보의 [상태 구간 변환]을 켜고 항목 · 상태 · 시각 열을 고른 뒤 다시 읽어 주세요.", "warning");
       this.renderGuide();
       return;
     }
@@ -310,7 +310,7 @@ Object.assign(LensPage, {
     this.renderIssues();
     this.renderPresets();
     this.syncItemsBtn();
-    if (!auto) this.tab("state");
+    if (!auto) this.go("state");
     await this.applyPreset(this.IV_PRESETS[0]);
   },
 

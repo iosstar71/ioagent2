@@ -1,9 +1,11 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 공통 상태 · 탭 · 환경 · 측정 기록
-//  화면별 코드: page-source(파일 · 메타정보) · page-result(읽기 결과) · page-analysis(분석)
-//               page-state(상태 구간) · page-save(저장 · 공유) — 모두 LensPage 에 붙음
+// IOSTAR-Lens — 공통 상태 · 화면 이동 · 환경 · 측정 기록
+//  화면 목록 · 이름 · 위쪽 메뉴 = screens.js (LensScreens · LensNav)
+//  화면별 코드: page-home(내 자료 · 파일 읽기) · page-olap(다차원 분석) · page-analysis(그래프) · page-state(상태 구간)
+//               page-source(파일 · 메타정보) · page-result(읽기 결과) · page-model(자료 모델) · page-save(저장 · 공유)
+//               — 모두 LensPage 에 붙음
 // =============================================================================
-/* global LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensColumnsModule, LensAggregateModule, echarts */
+/* global LensScreens, LensNav, LensUi, LensNotice, LensDialog, LensEngine, LensStore, LensColumnsModule, LensAggregateModule, echarts */
 var LensCols = LensColumnsModule();
 var LensAggregate = LensAggregateModule();
 var LensLimits = LensLimitsModule();
@@ -16,7 +18,7 @@ var LensApp = (function () {
 })();
 
 var LensPage = {
-  DS: "current",          // 엔진 안의 자료 이름 (시험 페이지는 하나)
+  DS: "current",          // 엔진 안의 지금 자료 이름 (분석 화면이 모두 이것을 봄)
   file: null,             // 고른 File (또는 만든 시험 자료)
   probe: null,            // 미리 보기 결과
   meta: null,             // 편집 중인 메타정보
@@ -45,9 +47,7 @@ var LensPage = {
     if (last && last.key === key && last.detail === detail) { last.n++; last.at = new Date().toLocaleTimeString("ko-KR"); }
     else this.limitHits.unshift({ at: new Date().toLocaleTimeString("ko-KR"), key, label: d ? d.group + " · " + d.label : key, value: d ? LensLimits.get(key) : "", unit: d ? d.unit : "", detail, n: 1 });
     this.limitHits = this.limitHits.slice(0, 200);
-    const b = document.getElementById("badgeLimit");
-    b.textContent = String(this.limitHits.length);
-    b.className = "badge warn";
+    LensNav.badge("perf", String(this.limitHits.length), "warn");
     this.renderLimitHits();
   },
   renderLimitHits() {
@@ -88,15 +88,24 @@ var LensPage = {
     this.renderLimits();
   },
 
-  tab(name) {
-    LensUi.$$(".tab").forEach(t => t.classList.toggle("active", t.getAttribute("data-tab") === name));
-    LensUi.$$(".pane").forEach(p => p.classList.toggle("active", p.id === "pane-" + name));
+  // 화면 이동 — 이름 · 묶음은 screens.js, 화면을 열 때 할 일은 LensScreens.LIST 의 show
+  go(id) { LensNav.go(id); },
+  onScreen(id, s) {
     setTimeout(() => Object.values(this.charts).forEach(c => c && c.resize()), 30);
-    if (name === "save") this.listDatasets();
-    if (name === "perf") { this.renderEnv(); this.renderLimits(); }
-    if (name === "model") this.refreshModels();
-    if (name === "olap" && this.loaded && this.olap && !this.olapCube) this.kickOlap();
+    if (s.show && this[s.show]) this[s.show]();
   },
+  renderPerfScreen() { this.renderEnv(); this.renderLimits(); },
+  kickOlapOnShow() { if (this.loaded && this.olap && !this.olapCube) this.kickOlap(); },
+  // 지금 자료가 바뀜 → 위쪽 "지금 자료" 표시
+  // 지금 자료가 바뀜 (파일 읽기 · 불러오기 · 조합) → 화면마다 초기화
+  onDataLoaded() {
+    this.renderCurrent();
+    this.resetAnalysis();
+    this.resetState();
+    this.onOlapData();
+    if (LensNav.current === "home") this.renderHome();
+  },
+  renderCurrent() { LensNav.setCurrent(this.loaded ? this.loaded.meta.name || this.loaded.fileName : ""); },
 
   chart(id) {
     const el = document.getElementById(id);
@@ -108,7 +117,7 @@ var LensPage = {
   },
 
   requireData() {
-    if (!this.loaded) { LensNotice.show("먼저 1번 탭에서 파일을 읽어 주세요.", "warning"); return false; }
+    if (!this.loaded) { LensNotice.show("먼저 " + LensScreens.ref("home") + "에서 자료를 고르거나 파일을 읽어 주세요.", "warning"); return false; }
     return true;
   },
 
@@ -184,10 +193,12 @@ var LensPage = {
   },
 
   boot() {
-    document.title = LensApp.brand + " " + LensApp.edition + " v" + LensApp.version + " · 시험 페이지";
+    document.title = LensApp.brand + " " + LensApp.edition + " v" + LensApp.version;
     document.getElementById("appBrand").textContent = LensApp.brand;
-    document.getElementById("appEdition").textContent = LensApp.edition + " v" + LensApp.version + " · 시험 페이지";
+    document.getElementById("appEdition").textContent = LensApp.edition + " v" + LensApp.version;
     LensUi.bind();
+    LensNav.render();
+    LensNav.onShow = (id, s) => this.onScreen(id, s);
     const th = document.getElementById("selTheme"), sc = document.getElementById("selScale");
     th.innerHTML = LensUi.THEMES.map(t => '<option value="' + t.id + '">' + t.name + " (" + t.note + ")</option>").join("");
     sc.innerHTML = LensUi.SCALES.map(s => '<option value="' + s.v + '">' + s.name + "</option>").join("");
@@ -196,7 +207,8 @@ var LensPage = {
     th.value = document.body.getAttribute("data-theme"); sc.value = String(LensUi.pref("scale") || 1);
     LensUi.on("theme", el => LensUi.applyTheme(el.value));
     LensUi.on("scale", el => LensUi.applyScale(el.value));
-    LensUi.on("tab", el => this.tab(el.getAttribute("data-tab")));
+    LensUi.on("go", el => this.go(el.getAttribute("data-screen")));
+    LensUi.on("navMenu", el => LensNav.toggleMenu(el.getAttribute("data-group")));
     LensUi.on("noticeClose", () => LensNotice.hide());
     LensUi.on("downloadPerf", () => this.downloadPerf());
     LensUi.on("clearPerf", async () => { if (await LensDialog.confirm("측정 기록을 모두 지울까요?", "측정 기록", "지우기")) { this.perf = []; this.renderPerf(); } });
@@ -207,7 +219,7 @@ var LensPage = {
     this.pushLimits();
     LensUi.on("saveLimits", btn => LensUi.busy(btn, () => this.saveLimits()));
     LensUi.on("resetLimits", () => this.resetLimits());
-    LensUi.on("clearLimitHits", () => { this.limitHits = []; document.getElementById("badgeLimit").textContent = ""; document.getElementById("badgeLimit").className = "badge"; this.renderLimitHits(); });
+    LensUi.on("clearLimitHits", () => { this.limitHits = []; LensNav.badge("perf", ""); this.renderLimitHits(); });
     this.renderPerf();
     this.initSource();
     this.initAnalysis();
@@ -215,6 +227,9 @@ var LensPage = {
     this.initSave();
     this.initModel();
     this.initOlap();
+    this.initHome();
+    this.renderCurrent();
+    this.go("home");
   }
 };
 window.LensPage = LensPage;

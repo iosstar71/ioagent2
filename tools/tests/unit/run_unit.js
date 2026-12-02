@@ -500,6 +500,14 @@ const tests = [
     const hm = Cols.mapHeader(meta, ["가", "다"]);
     eq([hm.missing, hm.extra], [["나"], ["다"]]);
   }),
+  t("meta: rank metas for a picked file (full match first, then file-name hint, then more columns)", () => {
+    const mk = (id, cols, hint, hr) => { const m = Cols.newMeta(id); m.id = id; m.columns = cols.map(n => ({ name: n, role: "dim", type: "text", rules: {} })); m.source.fileHint = hint || ""; m.headerRow = hr || 1; return m; };
+    const heads = { 1: ["설비", "시각", "상태", "비고"], 2: ["제목", "", ""] };
+    const metas = [mk("a", ["설비", "시각"]), mk("b", ["설비", "시각", "상태"]), mk("c", ["설비", "없는열"]), mk("d", ["설비", "시각"], "이벤트_"), mk("e", ["x"]), mk("f", ["설비"], "", 2)];
+    const r = Cols.rankMetas(metas, m => Cols.headerNames(heads[m.headerRow] || []), "이벤트_12월.csv");
+    eq(r.map(x => x.meta.id + (x.full ? "+" : "-")), ["d+", "b+", "a+", "c-"]);
+    eq(r[3].missing, ["없는열"]);
+  }),
   t("meta: suggestions", () => {
     const s = Cols.suggestColumns(["설비", "발생시각", "가동시간", "상태", "ID"], [
       ["A", "2026-01-01 10:00", "1.5", "가동", "1"], ["B", "2026-01-01 11:00", "2", "정지", "2"], ["A", "2026-01-02 09:30", "3", "가동", "3"]

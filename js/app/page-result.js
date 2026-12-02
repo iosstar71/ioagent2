@@ -1,7 +1,7 @@
 // =============================================================================
-// IOSTAR-Lens 시험 페이지 — 2번 탭 읽기 결과 (요약 · 내용 오류(열 · 행) · 열 요약 · 앞부분 행)
+// IOSTAR-Lens — 자료 설정 › 읽기 결과 (요약 · 내용 오류(열 · 행) · 열 요약 · 앞부분 행)
 // =============================================================================
-/* global LensPage, LensUi, LensNotice, LensEngine, LensCols */
+/* global LensScreens, LensPage, LensUi, LensNotice, LensEngine, LensCols */
 Object.assign(LensPage, {
   KIND_LABEL: { required: "빈 값 (필수)", type: "자료형", min: "최소값 미만", max: "최대값 초과", allowed: "허용 값 아님", unique: "중복" },
 
@@ -9,9 +9,7 @@ Object.assign(LensPage, {
     const r = this.loaded, box = document.getElementById("resultBox");
     if (!r) return;
     const rep = r.report, t = r.timing;
-    const badge = document.getElementById("badgeErr");
-    badge.textContent = rep.errorTotal ? LensUi.fmtInt(rep.errorTotal) : "";
-    badge.className = "badge" + (rep.errorTotal ? " bad" : "");
+    LensNav.badge("result", rep.errorTotal ? LensUi.fmtInt(rep.errorTotal) : "", "bad");
     const kpi = (k, v, d, cls) => '<div class="kpi ' + (cls || "") + '"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="d">' + (d || "") + "</div></div>";
     const canSave = !(r.meta.modelId || r.meta.fromIntervals);
     let h = '<div class="card"><div class="card-title">요약 ' + (canSave ? '<button type="button" class="btn" data-btn="save" data-act="saveDataset" title="자료 모델에서 쓰려면 표로 저장">이 PC 에 표로 저장</button> ' : "") + '<span class="help">' + LensUi.esc(r.fileName) + (r.info.sheet ? " · 시트 " + LensUi.esc(r.info.sheet) : "") + " · 메타정보 '" + LensUi.esc(r.meta.name) + "'" + (r.appended ? " · 더함" : "") + "</span></div>";
@@ -24,7 +22,7 @@ Object.assign(LensPage, {
       kpi("내용 오류", LensUi.fmtInt(rep.errorTotal), rep.dropped ? "뺀 행 " + LensUi.fmtInt(rep.dropped) : rep.errorTotal ? "그 칸은 빈 값으로 읽음" : "없음", rep.errorTotal ? "bad" : "ok") +
       "</div></div>";
     if (rep.rowLimit) {
-      h += '<div class="card"><div class="notice is-open notice-warning"><span class="notice-icon">⚠</span><span class="notice-text">파일이 한도(' + LensUi.fmtInt(rep.rowLimit.limit) + "행)보다 커서 원본 " + LensUi.fmtInt(rep.rowLimit.stoppedAt - 1) + "행까지만 읽었습니다. 기간으로 나눈 파일을 쓰거나 8번 탭에서 한도를 바꾸세요.</span></div></div>";
+      h += '<div class="card"><div class="notice is-open notice-warning"><span class="notice-icon">⚠</span><span class="notice-text">파일이 한도(' + LensUi.fmtInt(rep.rowLimit.limit) + "행)보다 커서 원본 " + LensUi.fmtInt(rep.rowLimit.stoppedAt - 1) + "행까지만 읽었습니다. 기간으로 나눈 파일을 쓰거나 " + LensScreens.ref("perf") + "에서 한도를 바꾸세요.</span></div></div>";
     }
     if (rep.warnings && rep.warnings.length) {
       h += '<div class="card"><div class="card-title">주의 <span class="help">오류는 아니지만 값이 원본과 다를 수 있는 열</span></div>' +

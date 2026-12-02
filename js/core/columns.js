@@ -307,6 +307,25 @@ function LensColumnsModule() {
     });
   }
 
+  // 파일에 맞는 메타정보 찾기 (내 자료 화면 [파일 읽기])
+  //  headerOf(meta) → 그 메타정보의 머리줄 위치에서 읽은 열 이름 (headerNames 결과)
+  //  맞음 = 메타정보의 열이 모두 파일에 있음. 순서: 맞음 → 파일 이름 힌트 → 맞는 열 많음 → 파일에만 있는 열 적음
+  //  돌려줌: [{ meta, full, missing:[열], extra:[열], hint }] (열이 하나도 안 맞는 메타정보는 뺌)
+  function rankMetas(metas, headerOf, fileName) {
+    const out = [];
+    metas.forEach(meta => {
+      if (!meta.columns || !meta.columns.length) return;
+      const header = headerOf(meta);
+      if (!header) return;
+      const m = mapHeader(meta, header);
+      const matched = meta.columns.length - m.missing.length;
+      if (!matched) return;
+      const hint = !!(meta.source && meta.source.fileHint && fileName && fileName.indexOf(meta.source.fileHint) >= 0);
+      out.push({ meta, full: !m.missing.length, missing: m.missing, extra: m.extra, matched, hint });
+    });
+    return out.sort((a, b) => (b.full - a.full) || (b.hint - a.hint) || (b.matched - a.matched) || (a.extra.length - b.extra.length));
+  }
+
   // 메타정보 기본 모양
   function newMeta(name) {
     return {
@@ -360,7 +379,7 @@ function LensColumnsModule() {
   return {
     ROLES, TYPES, ROLE_LABEL, TYPE_LABEL, DAY,
     cellText, parseNumber, parseDate, serialToMs, fmtDate, colLetter,
-    headerNames, mapHeader, createBuilder, suggestColumns, newMeta, checkMeta, Grow
+    headerNames, mapHeader, rankMetas, createBuilder, suggestColumns, newMeta, checkMeta, Grow
   };
 }
 if (typeof module !== "undefined") module.exports = LensColumnsModule;
