@@ -330,7 +330,7 @@ Object.assign(LensPage, {
     this.log({ what: "자료 모델 조합", target: m.name, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, detail: "관계 " + r.checks.length + " · 가상 열 " + r.estimate.virtualColumns, engine: r.estimate.extraBytes });
     this.renderResult();
     this.onDataLoaded();
-    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 4번 다차원 분석 · 5번 분석" + (meta.intervals ? " · 6번 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
+    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 4번 다차원 분석 · 5번 그래프" + (meta.intervals ? " · 6번 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
     if (meta.intervals) await this.runIntervals(true);
   },
 

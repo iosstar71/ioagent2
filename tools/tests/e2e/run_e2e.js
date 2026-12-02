@@ -29,7 +29,8 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors = [];
-  page.on("pageerror", e => errors.push("pageerror: " + e.message));
+  if (process.env.LENS_DBG) page.on("console", m => console.log("PAGE", m.text()));
+  page.on("pageerror", e => { errors.push("pageerror: " + e.message); if (process.env.LENS_DBG) console.log(e.stack); });
   page.on("console", m => { if (m.type() === "error") errors.push("console: " + m.text()); });
   page.on("dialog", d => { errors.push("native dialog used: " + d.message()); d.dismiss(); });
   const shot = async name => { if (shotDir) { await page.waitForTimeout(600); fs.mkdirSync(shotDir, { recursive: true }); await page.screenshot({ path: path.join(shotDir, name + ".png"), fullPage: false }); } };
@@ -290,8 +291,8 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     const cube = await page.evaluate(() => ({ cols: LensPage.olapCube.columns.map(c => c.kind), lv1: LensPage.olapCube.rowRoot.list.length }));
     assert(cube.cols.filter(k => k === "sub").length >= 3 && cube.cols[cube.cols.length - 1] === "grand", "nested columns with subtotals " + cube.cols.join());
     assert(cube.lv1 === 4, "plants + 기준 없음");
-    // 측정값 체크 (계산 · 이벤트 수)
-    await page.check('#olapMeasList input[data-meas="expr|이벤트 수"]');
+    // 측정값을 값 영역으로 끌어 놓기 (계산 · 이벤트 수)
+    await page.dragAndDrop('#olapMeasList li[data-meas="expr|이벤트 수"] > span', "#olapZoneValues");
     await page.waitForFunction(() => LensPage.olapComp && LensPage.olapComp.measures.length === 2);
     const tot = await page.evaluate(() => LensOlap.measureValue(LensPage.olapComp.measures[0], LensPage.olapCube.value(LensPage.olapCube.rowRoot, LensPage.olapCube.colRoot)));
     assert(tot === 20000, "grand total " + tot);
@@ -324,6 +325,82 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await shot("olap");
   });
 
+  await step("다차원 분석 UX: search, click menu, value chips, sticky header, header sort, undo, column overflow, auto threshold", async () => {
+    const menu = async (sel, item) => { await page.click(sel); await page.waitForSelector("#olapMenu:not(.hidden)"); await page.click('#olapMenu button:has-text("' + item + '")'); };
+    // 필드 찾기
+    await page.fill("#olapFind", "분류");
+    const shown = await page.$$eval("#olapDimList li.dim:not(.hidden):not(.hier)", ls => ls.map(l => l.getAttribute("data-dim")));
+    assert(shown.length >= 1 && shown.every(n => /분류/.test(n)), "find " + shown.join());
+    await page.fill("#olapFind", "");
+    // 누르기 메뉴: 상태명 → 열, 앞으로
+    await menu('#olapDimList li[data-dim="상태코드.상태명"] > span:first-of-type', "열에 넣기");
+    await page.waitForFunction(() => LensPage.olap.cols.length === 2 && LensPage.olap.cols[1].col === "상태코드.상태명");
+    await menu('#olapZoneCols .chip[data-dimid="상태코드.상태명"] > span:first-child', "앞으로");
+    await page.waitForFunction(() => LensPage.olap.cols[0].col === "상태코드.상태명" && LensPage.olapColDims && LensPage.olapColDims[0].col === "상태코드.상태명");
+    // 값 칩: 숫자 열이 있으면 같은 열을 두 번 → 합계 · 평균
+    const numCol = await page.evaluate(() => (LensPage.loaded.columns.find(c => c.kind === "num" && c.type !== "date" && c.type !== "datetime") || {}).name);
+    if (numCol) {
+      const li = '#olapMeasList li[data-meas-col="' + numCol + '"] > span';
+      await menu(li, "값에 넣기");
+      await menu(li, "값에 넣기");
+      await page.waitForFunction(c => LensPage.olap.meas.includes("sum|" + c) && LensPage.olap.meas.includes("avg|" + c), numCol);
+      await page.click('#olapZoneValues .chip[data-meas="avg|' + numCol + '"] [data-act="olapChipRemove"]');
+      await page.click('#olapZoneValues .chip[data-meas="sum|' + numCol + '"] [data-act="olapChipRemove"]');
+    }
+    await page.waitForFunction(() => LensPage.olap.meas.length === 2 && LensPage.olapComp.measures.length === 2);
+    // 여러 줄 머리글: 줄마다 고정 위치가 내려감
+    const tops = await page.$$eval("#olapTable thead tr", trs => trs.map(tr => { const th = Array.from(tr.querySelectorAll("th")).find(t => !t.classList.contains("corner")); return th ? parseFloat(th.style.top) : -1; }));
+    assert(tops.length === 3 && tops[0] === 0 && tops[1] > tops[0] && tops[2] > tops[1], "sticky tops " + tops.join());
+    // 머리글 눌러 값 순 정렬 (총계 · 건수)
+    await page.click('#olapTable th.grand[data-sort-m="0"].sortable');
+    const vals = () => page.evaluate(() => { const c = LensPage.olapCube, m = LensPage.olapComp.measures[0]; return c.rowRoot.list.filter(n => n.label !== "(기준 없음)").map(n => LensOlap.measureValue(m, c.value(n, c.colRoot))); });
+    let v = await vals();
+    assert(v.every((x, i) => i === 0 || v[i - 1] >= x), "desc " + v);
+    assert(await page.locator("#olapTable th.sorted").innerText().then(t => /▼/.test(t)), "sorted mark");
+    await page.click('#olapTable th.grand[data-sort-m="0"].sortable');
+    v = await vals();
+    assert(v.every((x, i) => i === 0 || v[i - 1] <= x), "asc " + v);
+    // 되돌리기 (Ctrl+Z)
+    const before = await page.evaluate(() => JSON.stringify(LensPage.olap.cols));
+    await menu('#olapZoneCols .chip[data-dimid="상태코드.상태명"] > span:first-child', "빼기");
+    await page.waitForFunction(() => LensPage.olap.cols.length === 1);
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press("Control+z");
+    await page.waitForFunction(b => JSON.stringify(LensPage.olap.cols) === b, before);
+    await page.waitForFunction(() => LensPage.olapColDims.length === 2);
+    // 열이 넘칠 때 → [큰 순 일부 + 기타로 보기]
+    const lim = await page.evaluate(async () => {
+      LensPage.olap.filters = {};
+      LensPage.olap.cols = [{ col: "이벤트.발생시각", bucket: "day" }, { col: "상태코드.분류" }];
+      LensPage.renderZones();
+      await LensPage.runOlap();
+      const n = LensPage.olapCube.columns.length * LensPage.olapComp.measures.length, l = Math.max(50, Math.floor(n * 0.6));
+      if (n <= l) throw new Error("not enough columns " + n);
+      LensLimits.set({ olapCols: l });
+      await LensPage.runOlap();
+      return l;
+    });
+    await page.waitForSelector("#olapKeepBtn");
+    await page.click("#olapKeepBtn");
+    await page.waitForFunction(l => LensPage.olap.colKeep && LensPage.olapCube && LensPage.olapCube.columns.length * LensPage.olapComp.measures.length <= l && document.querySelector("#olapTable table"), lim);
+    assert(await page.evaluate(() => LensPage.olapCube.colRoot.list.some(n => n.label === "기타")), "기타 column");
+    await page.evaluate(() => { LensLimits.reset(); });
+    // 자동 집계 한도: 자료가 한도보다 크면 자동으로 돌지 않고 [집계] 안내
+    await page.evaluate(() => { LensLimits.set({ olapAutoRows: 1000 }); LensPage.updateAutoUi(); });
+    const seq = await page.evaluate(() => LensPage._olapSeq);
+    await menu('#olapZoneCols .chip[data-dimid="이벤트.발생시각|day"] > span:first-child', "빼기");
+    await page.waitForSelector("#olapNeedRun");
+    await page.waitForTimeout(400);
+    assert(await page.evaluate(s => LensPage._olapSeq === s, seq), "no auto run over threshold");
+    assert(await page.isDisabled("#olapAuto"), "auto disabled");
+    assert(await page.evaluate(() => document.getElementById("olapRunBtn").classList.contains("attn")), "run button highlighted");
+    await shot("olap_manual");
+    await page.click("#olapRunBtn");
+    await page.waitForFunction(() => LensPage.olapColDims.length === 1 && !document.getElementById("olapRunBtn").classList.contains("attn"));
+    await page.evaluate(() => { LensLimits.reset(); LensPage.updateAutoUi(); });
+    assert(!(await page.isDisabled("#olapAuto")), "auto back");
+  });
+
   await step("OLAP on interval table: saved model views (hours by plant/line x state class)", async () => {
     await page.click('[data-tab="state"]');
     await page.click('[data-act="ivToOlap"]');
@@ -341,6 +418,16 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.fill(".dlg-input", "내 보기");
     await page.click(".dlg-foot .btn:last-child");
     await page.waitForFunction(() => LensPage.models.find(m => m.id === "smp_model").olapViews.some(v => v.name === "내 보기" && v.cols.length === 2));
+    // 값 칩: 같은 숫자 열을 두 번 넣으면 합계 · 평균, 칩에서 계산 바꾸기
+    const numCol = await page.evaluate(() => (LensPage.olapColumns().find(c => c.kind === "num" && c.type !== "date" && c.type !== "datetime") || {}).name);
+    assert(numCol, "interval table has a numeric column");
+    const li = '#olapMeasList li[data-meas-col="' + numCol + '"] > span';
+    for (let k = 0; k < 2; k++) { await page.click(li); await page.waitForSelector("#olapMenu:not(.hidden)"); await page.click('#olapMenu button:has-text("값에 넣기")'); }
+    await page.waitForFunction(c => LensPage.olapComp && LensPage.olapComp.measures.some(m => m.label === "합계 · " + c.split(".").pop()) && LensPage.olapComp.measures.some(m => m.label === "평균 · " + c.split(".").pop()), numCol);
+    await page.selectOption('#olapZoneValues .chip[data-meas="avg|' + numCol + '"] select', "max");
+    await page.waitForFunction(c => LensPage.olap.meas.includes("max|" + c) && LensPage.olapComp.measures.some(m => /^최대/.test(m.label)), numCol);
+    const mm = await page.evaluate(c => { const cu = LensPage.olapCube, ms = LensPage.olapComp.measures; const i = ms.findIndex(m => /^최대/.test(m.label)), j = ms.findIndex(m => /^합계/.test(m.label)); return [LensOlap.measureValue(ms[i], cu.value(cu.rowRoot, cu.colRoot)), LensOlap.measureValue(ms[j], cu.value(cu.rowRoot, cu.colRoot))]; }, numCol);
+    assert(mm[0] > 0 && mm[1] >= mm[0], "max <= sum " + mm);
     await shot("olap_iv");
   });
 

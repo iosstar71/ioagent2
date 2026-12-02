@@ -293,3 +293,22 @@ a.btn { text-decoration: none; }
 .chip select, .field-list li select { width: auto; max-width: 96px; }
 .field-list li select { margin-left: auto; }
 .olap-tbl td, .olap-tbl tbody th { user-select: none; }
+
+/* 다차원 분석 — 메뉴 · 값 칩 · 찾기 · 고정 머리글 */
+.olap-find { width: 100%; }
+.olap-menu { position: fixed; z-index: 95; min-width: 150px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,0.22); padding: 4px; display: flex; flex-direction: column; }
+.olap-menu button { text-align: left; border: 0; background: transparent; padding: 6px 10px; border-radius: 5px; font-size: var(--fs-sm); color: var(--text-main); cursor: pointer; }
+.olap-menu button:hover, .olap-menu button:focus { background: var(--tint-info); color: var(--tint-info-text); outline: none; }
+.olap-menu .sep { height: 1px; background: var(--border-color); margin: 3px 0; }
+.chip.value { background: var(--tint-ok); border-color: var(--tint-ok-text); }
+.chip:focus, .field-list li:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.field-list li.meas { cursor: grab; }
+.field-list li.meas:hover { background: var(--chip-bg); }
+.field-list li .warn-many { color: var(--tint-warn-text); font-size: var(--fs-2xs); }
+.olap-tbl thead th { z-index: 2; }
+.olap-tbl thead th.corner { left: 0; z-index: 3; }
+.olap-tbl thead th.sortable { cursor: pointer; }
+.olap-tbl thead th.sorted { color: var(--primary); }
+.btn.attn { animation: none; box-shadow: 0 0 0 3px var(--tint-warn); }
+.olap-note { display: inline-flex; gap: 8px; align-items: center; }
+#olapAutoLabel.off { opacity: 0.55; text-decoration: line-through; cursor: help; }

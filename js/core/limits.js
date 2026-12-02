@@ -24,6 +24,8 @@ function LensLimitsModule() {
       note: "넘는 줄은 CSV 로 (브라우저 표 그리기 한계)" },
     { key: "olapCols", group: "다차원 분석", label: "열 칸 수 (열 값 · 소계 × 측정값)", value: 600, min: 50, max: 5000, unit: "칸",
       note: "넘으면 표를 그리지 않고 열 차원을 줄이거나 행으로 옮기라고 알림 (파일럿과 같은 기준)" },
+    { key: "olapAutoRows", group: "다차원 분석", label: "자동 집계 최대 행", value: 200000, min: 1000, max: 5000000, unit: "행",
+      note: "이보다 큰 자료는 배치를 바꿔도 바로 집계하지 않고 [집계]를 누를 때 집계 (끌어 놓는 동안 화면이 멈추지 않게, 50만 행 집계 0.1~0.5초 측정)" },
     { key: "olapDetail", group: "다차원 분석", label: "상세 내역(셀 더블클릭) 행", value: 500, min: 50, max: 10000, unit: "행",
       note: "그 셀에 해당하는 원본 행 앞부분" },
     { key: "laneItems", group: "상태 구간", label: "스윔레인 항목(줄) 수", value: 60, min: 10, max: 300, unit: "개",

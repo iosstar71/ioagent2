@@ -172,8 +172,8 @@ Object.assign(LensPage, {
     this.olap = this.defaultOlap("ivtable");
     this.log({ what: "구간 → 다차원 분석 표", target: this.loaded.fileName, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
     this.renderOlap();
+    this.olapCube = null;
     this.tab("olap");
-    this.queueOlap();
     LensNotice.show("구간 " + LensUi.fmtInt(r.rowCount) + "개를 표로 만들었습니다. 대상이 '구간 표'로 바뀌었고, 측정값 '시간(시간)' = 길이 합계 ÷ 60 입니다.");
   },
 

@@ -180,7 +180,7 @@ function LensOlapModule() {
       for (let i = 0; i < rn.length; i++) for (let j = 0; j < cn.length; j++) addRaw(cell(rn[i].key, cn[j].key), raw);
     });
     const value = (r, c) => vals.get(r.key + SEP + c.key) || null;
-    const tail = n => (n.k === 0 || n.label === "(기준 없음)" ? 1 : 0);
+    const tail = n => (n.k === 0 || n.label === "(기준 없음)" || n.label === "기타" ? 1 : 0);
     const cmpLabel = (a, b) => String(a.label).localeCompare(String(b.label), "ko", { numeric: true });
     function finish(node, dimOffset, levels, byValue) {
       const list = Array.from(node.children.values());

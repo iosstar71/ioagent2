@@ -28,7 +28,7 @@
     <button type="button" class="tab" data-act="tab" data-tab="result"><span class="tab-no">2</span>읽기 결과 <span class="badge" id="badgeErr"></span></button>
     <button type="button" class="tab" data-act="tab" data-tab="model"><span class="tab-no">3</span>자료 모델</button>
     <button type="button" class="tab" data-act="tab" data-tab="olap"><span class="tab-no">4</span>다차원 분석</button>
-    <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="tab-no">5</span>분석 · 그래프</button>
+    <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="tab-no">5</span>그래프</button>
     <button type="button" class="tab" data-act="tab" data-tab="state"><span class="tab-no">6</span>상태 구간 · 24시간</button>
     <button type="button" class="tab" data-act="tab" data-tab="save"><span class="tab-no">7</span>저장 · 공유</button>
     <button type="button" class="tab" data-act="tab" data-tab="perf"><span class="tab-no">8</span>한도 · 측정 · 환경 <span class="badge" id="badgeLimit"></span></button>
@@ -186,7 +186,7 @@
         </div>
       </div>
       <div class="card">
-        <div class="toolbar mt-0"><button type="button" class="btn" data-btn="run" data-act="applyModel">조합 적용</button><span class="muted small" id="mdApplyInfo">조합하면 2번 탭(읽기 결과) · 4번 다차원 분석 · 5번 분석 · 6번 상태 구간이 이 모델로 바뀝니다</span></div>
+        <div class="toolbar mt-0"><button type="button" class="btn" data-btn="run" data-act="applyModel">조합 적용</button><span class="muted small" id="mdApplyInfo">조합하면 2번 탭(읽기 결과) · 4번 다차원 분석 · 5번 그래프 · 6번 상태 구간이 이 모델로 바뀝니다</span></div>
         <div class="mt-8 tbl-wrap" id="mdChecks"></div>
       </div>
     </div>
@@ -199,6 +199,9 @@
         <span class="card-title m-0">다차원 분석</span>
         <label class="inline small">대상 <span id="olapTarget"></span></label>
         <span class="gap"></span>
+        <label class="chk" id="olapAutoLabel" title="배치를 바꾸면 바로 집계"><input type="checkbox" id="olapAuto" data-change="olapAutoChange" checked> 자동 집계</label>
+        <button type="button" class="btn" data-btn="run" data-act="olapRunNow" id="olapRunBtn">집계</button>
+        <button type="button" class="btn" data-act="olapUndo" id="olapUndoBtn" title="배치 되돌리기 (Ctrl+Z)" disabled>되돌리기</button>
         <button type="button" class="btn" data-act="olapExpand" data-level="99">모두 펼치기</button>
         <button type="button" class="btn" data-act="olapExpand" data-level="1">모두 접기</button>
         <button type="button" class="btn" data-btn="nav" data-act="olapSwap" title="행과 열 차원을 맞바꿈">행 ↔ 열</button>
@@ -209,20 +212,22 @@
     </div>
     <div class="olap-layout">
       <aside class="card olap-fields" id="olapFields" data-zone="none">
-        <div class="olap-sec"><b>차원</b> <span class="muted small">끌어서 필터 · 열 · 행에 (체크 = 행 끝에)</span></div>
+        <input type="text" class="olap-find" id="olapFind" placeholder="차원 · 측정값 찾기">
+        <div class="olap-sec mt-6"><b>차원</b> <span class="muted small">끌어 놓기 · 눌러서 메뉴 · 체크 = 행 끝에</span></div>
         <ul class="field-list" id="olapDimList"></ul>
-        <div class="olap-sec mt-10"><b>측정값</b></div>
+        <div class="olap-sec mt-10"><b>측정값</b> <span class="muted small">끌거나 눌러서 값에 넣기</span></div>
         <ul class="field-list" id="olapMeasList"></ul>
-        <p class="muted small mt-10">놓인 칩을 끌어 순서를 바꾸면 그 순서로 다시 집계합니다. 칩의 ▾ = 값 고르기, × = 빼기 (목록으로 끌어 놓아도 됨). 셀을 두 번 누르면 원본 행이 나옵니다.</p>
+        <p class="muted small mt-10">칩을 끌어 순서를 바꾸면 그 순서로 다시 집계합니다. 칩을 누르면 메뉴(행으로 · 열로 · 필터로 · 앞으로 · 뒤로 · 빼기), ▾ = 값 고르기, × = 빼기. 셀 두 번 = 원본 행, 측정값 머리글 누르기 = 값 순 정렬.</p>
       </aside>
       <div class="olap-work">
         <div class="card olap-zones">
           <div class="zone-row"><span class="zone-name">필터</span><div class="zone" id="olapZoneFilters" data-zone="filters"></div></div>
           <div class="zone-row"><span class="zone-name">열</span><div class="zone" id="olapZoneCols" data-zone="cols"></div></div>
           <div class="zone-row"><span class="zone-name">행</span><div class="zone" id="olapZoneRows" data-zone="rows"></div></div>
+          <div class="zone-row"><span class="zone-name">값</span><div class="zone zone-values" id="olapZoneValues" data-zone="values"></div></div>
         </div>
         <div class="chart-meta" id="olapMeta"></div>
-        <div class="tbl-wrap tall" id="olapTable"><div class="empty">차원을 행 · 열에 놓고 측정값을 고르면 바로 집계합니다.</div></div>
+        <div class="tbl-wrap tall" id="olapTable"><div class="empty">차원을 행 · 열에 놓고 측정값을 값에 넣으면 집계합니다.</div></div>
         <div class="card mt-10 hidden" id="olapDetail">
           <div class="toolbar mt-0"><b id="olapDetailTitle"></b><span class="gap"></span><button type="button" class="btn" data-btn="cancel" data-act="olapDetailClose">닫기</button></div>
           <div class="tbl-wrap" id="olapDetailTable"></div>
@@ -238,9 +243,10 @@
       <div class="pick-list" id="olapPopList"></div>
       <div class="olap-pop-foot"><button type="button" class="btn" data-btn="cancel" data-act="olapPopCancel">취소</button><button type="button" class="btn" data-btn="save" data-act="olapPopApply">적용</button></div>
     </div>
+    <div class="olap-menu hidden" id="olapMenu" role="menu"></div>
   </section>
 
-  <!-- 3 분석 · 그래프 -->
+  <!-- 5 그래프 -->
   <section class="pane" id="pane-analysis">
     <div class="grid2">
       <div class="card">

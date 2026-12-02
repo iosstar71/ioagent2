@@ -76,7 +76,25 @@ function LensAggregateModule() {
   }
 
   // 차원 하나 → 행별 묶음 번호 + 이름표
+  // keep: 이 값(이름표)들만 남기고 나머지는 "기타" 하나로 — 열이 너무 많을 때 큰 순 N 개 + 기타
+  const OTHERS = "기타";
   function dimIndex(table, dim) {
+    const r = dimIndexBase(table, dim);
+    if (!dim.keep || !dim.keep.length) return r;
+    const keep = new Set(dim.keep);
+    const labels = [EMPTY];
+    const map = new Int32Array(r.labels.length);
+    for (let i = 1; i < r.labels.length; i++) if (keep.has(r.labels[i])) { map[i] = labels.length; labels.push(r.labels[i]); }
+    const other = labels.length;
+    labels.push(OTHERS);
+    for (let i = 1; i < r.labels.length; i++) if (!keep.has(r.labels[i])) map[i] = other;
+    map[0] = keep.has(EMPTY) ? 0 : other;
+    const idx = new Int32Array(r.idx.length);
+    for (let i = 0; i < idx.length; i++) idx[i] = map[r.idx[i]];
+    return Object.assign({}, r, { idx, labels });
+  }
+
+  function dimIndexBase(table, dim) {
     const c = colByName(table, dim.col);
     const n = table.rowCount;
     const idx = new Int32Array(n);
@@ -306,6 +324,6 @@ function LensAggregateModule() {
     });
   }
 
-  return { pivot, boxplot, scatter, histogram, profile, buildMask, dimIndex, bucketKey, bucketLabel, BUCKETS, WEEKDAYS, EMPTY };
+  return { OTHERS, pivot, boxplot, scatter, histogram, profile, buildMask, dimIndex, bucketKey, bucketLabel, BUCKETS, WEEKDAYS, EMPTY };
 }
 if (typeof module !== "undefined") module.exports = LensAggregateModule;

@@ -345,6 +345,13 @@ const tests = [
     eq(cube.columns.map(c => v(P2, c)), [4, null, 4, 5, 6, 11, 15]);
     eq(cube.columns.map(c => v(cube.rowRoot, c)), [5, 2, 7, 8, 6, 14, 21]);
   }),
+  t("aggregate: keep top values, rest folded into 기타", () => {
+    const d = { name: "c", kind: "dict", type: "text", dict: ["a", "b", "c", "d"], data: Int32Array.from([0, 1, 2, 3, -1, 0]) };
+    const table = { rowCount: 6, columns: [d] };
+    const r = Agg.pivot(table, { dims: [{ col: "c", keep: ["a", "c"] }], measures: [{ fn: "count" }] });
+    eq(r.dims[0].labels, ["(빈 값)", "a", "c", "기타"]);
+    eq(r.groups.map(g => [r.dims[0].labels[g.k[0]], g.v[0]]), [["a", 2], ["c", 1], ["기타", 3]]);
+  }),
   t("aggregate: quarter bucket + maxGroups guard", () => {
     const table = { rowCount: 3, columns: [{ name: "d", kind: "num", type: "date", data: Float64Array.from([Date.UTC(2026, 0, 5), Date.UTC(2026, 4, 1), Date.UTC(2026, 11, 31)]) }] };
     const r = Agg.pivot(table, { dims: [{ col: "d", bucket: "quarter" }], measures: [{ fn: "count" }] });

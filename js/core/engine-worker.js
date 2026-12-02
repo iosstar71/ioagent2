@@ -397,7 +397,7 @@ function LensWorkerMain() {
     detail: a => {
       const t = ds(a.id).table;
       const mask = Agg.buildMask(t, a.filters);
-      const conds = (a.coords || []).map(c => { const di = Agg.dimIndex(t, { col: c.col, bucket: c.bucket || undefined }); return { idx: di.idx, target: di.labels.indexOf(c.label) }; });
+      const conds = (a.coords || []).map(c => { const di = Agg.dimIndex(t, { col: c.col, bucket: c.bucket || undefined, keep: c.keep }); return { idx: di.idx, target: di.labels.indexOf(c.label) }; });
       const lim = a.limit || 500, out = [];
       let total = 0;
       const fmt = (c, i) => (c.kind === "dict" ? (c.data[i] < 0 ? "" : c.dict[c.data[i]]) : c.type === "date" ? Cols.fmtDate(c.data[i]) : c.type === "datetime" ? Cols.fmtDate(c.data[i], true) : (c.data[i] === c.data[i] ? c.data[i] : ""));
