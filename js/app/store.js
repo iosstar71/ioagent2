@@ -142,7 +142,8 @@ var LensBackup = {
 
   // datasets: [{ info, table(exportTable 결과) }]
   make(metas, datasets, models) {
-    const parts = ['{"format":"' + this.FORMAT + '","version":' + this.VERSION + ',"created":"' + new Date().toISOString() + '","metas":' + JSON.stringify(metas || []) + ',"models":' + JSON.stringify(models || []) + ',"datasets":['];
+    const appVer = typeof LensApp !== "undefined" ? LensApp.version : "";
+    const parts = ['{"format":"' + this.FORMAT + '","version":' + this.VERSION + ',"app":"' + appVer + '","created":"' + new Date().toISOString() + '","metas":' + JSON.stringify(metas || []) + ',"models":' + JSON.stringify(models || []) + ',"datasets":['];
     (datasets || []).forEach((d, k) => {
       if (k) parts.push(",");
       parts.push('{"info":' + JSON.stringify({ id: d.info.id, name: d.info.name, metaId: d.info.metaId, file: d.info.file }) + ',"rowCount":' + d.table.rowCount + ',"rowNos":"' + this.b64(d.table.rowNos) + '","columns":[');

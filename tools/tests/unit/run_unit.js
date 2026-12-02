@@ -297,6 +297,17 @@ const tests = [
     LensServerBackend.configure({ baseUrl: "" });
     LensServerBackend.fetchFn = null;
   }),
+  t("version: conf/app.ini is the single source (config + README + manual + release notes in sync)", () => {
+    const fs = require("fs");
+    const base = path.join(__dirname, "..", "..", "..");
+    const ini = fs.readFileSync(path.join(base, "conf", "app.ini"), "utf-8");
+    const ver = /^version=(\d+\.\d+\.\d+)\s*$/m.exec(ini)[1];
+    const cfg = fs.readFileSync(path.join(base, "js", "config", "app-config.js"), "utf-8");
+    ok(cfg.indexOf('"version": "' + ver + '"') > 0, "app-config.js has " + ver + " (run python tools/app_config.py)");
+    ok(fs.readFileSync(path.join(base, "README.txt"), "utf-8").indexOf("로컬판 v" + ver) > 0, "README");
+    ok(fs.readFileSync(path.join(base, "manual.html"), "utf-8").indexOf("매뉴얼 v" + ver) > 0, "manual");
+    ok(fs.readFileSync(path.join(base, "RELEASE_NOTES.md"), "utf-8").indexOf("지금 버전: v" + ver) > 0, "release notes");
+  }),
   t("limits: defaults, clamping, reset", () => {
     eq(Limits.get("laneItems"), 60);
     Limits.set({ laneItems: 5, readRows: 123456.7, unknown: 1 });

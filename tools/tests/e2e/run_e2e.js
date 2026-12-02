@@ -60,6 +60,17 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.click('[data-tab="source"]');
   });
 
+  await step("version from conf/app.ini shown in header and title; manual opens with images", async () => {
+    const ver = await page.evaluate(() => APP_CONFIG.version);
+    assert(/^\d+\.\d+\.\d+$/.test(ver), "version " + ver);
+    assert((await page.locator("#appEdition").innerText()).indexOf("v" + ver) >= 0 && (await page.title()).indexOf("v" + ver) >= 0, "header/title");
+    const [man] = await Promise.all([ctx.waitForEvent("page"), page.click('a[href="manual.html"]')]);
+    await man.waitForLoadState();
+    assert((await man.title()).indexOf("v" + ver) >= 0, "manual title");
+    assert(await man.evaluate(() => document.images.length > 5 && [...document.images].every(i => i.complete && i.naturalWidth > 0)), "manual images");
+    await man.close();
+  });
+
   await step("state tab: guide when empty, one-click demo draws", async () => {
     await page.click('[data-tab="state"]');
     assert(await page.isVisible("#ivGuide") && !(await page.isVisible("#ivViewCard")), "guide shown");

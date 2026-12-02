@@ -3,14 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IOSTAR-Lens 시험 페이지</title>
+<title>IOSTAR-Lens</title>
 <link rel="stylesheet" href="css/lens.css">
 </head>
 <body data-theme="light">
 
 <header class="app-head">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">로컬판 · 시험 페이지</span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span id="appBrand">IOSTAR-Lens</span> <span class="brand-ed" id="appEdition"></span></div>
   <div class="head-gap"></div>
+  <a class="btn" data-btn="nav" href="manual.html" target="_blank" rel="noopener" title="매뉴얼 (새 창)">매뉴얼</a>
   <label class="head-ctl">테마 <select id="selTheme" data-change="theme"></select></label>
   <label class="head-ctl">글자 크기 <select id="selScale" data-change="scale"></select></label>
 </header>
@@ -349,6 +350,7 @@
   </section>
 </main>
 
+<script src="js/config/app-config.js"></script>
 <script src="vendor/echarts/echarts.min.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/csv.js"></script>

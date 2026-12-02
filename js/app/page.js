@@ -7,6 +7,12 @@
 var LensCols = LensColumnsModule();
 var LensAggregate = LensAggregateModule();
 var LensLimits = LensLimitsModule();
+/* global APP_CONFIG */
+// 제품 이름 · 판 · 버전 — conf/app.ini 한 곳 (python tools/app_config.py 가 js/config/app-config.js 로 만듦)
+var LensApp = (function () {
+  const c = typeof APP_CONFIG !== "undefined" ? APP_CONFIG : { brand: "IOSTAR-Lens", editionName: "로컬판", version: "0.0.0" };
+  return { brand: c.brand, edition: c.editionName, version: c.version, label: c.brand + " " + c.editionName + " v" + c.version };
+})();
 
 var LensPage = {
   DS: "current",          // 엔진 안의 자료 이름 (시험 페이지는 하나)
@@ -131,6 +137,7 @@ var LensPage = {
     let idb = false;
     try { await LensStore.open(); idb = true; } catch (e) { idb = false; }
     const rows = [
+      ["버전", LensApp.label],
       ["열린 방식", location.protocol === "file:" ? "파일로 열기 (file://) — 서버 · 포트 없음" : location.protocol + "//" + location.host],
       ["브라우저", navigator.userAgent],
       ["CPU 코어 (논리)", navigator.hardwareConcurrency || "-"],
@@ -171,12 +178,15 @@ var LensPage = {
   },
   downloadPerf() {
     if (!this.perf.length) { LensNotice.show("내려받을 기록이 없습니다.", "warning"); return; }
-    const head = this.PERF_COLS.map(c => c[1]).concat(["브라우저"]);
-    const rows = this.perf.map(r => this.PERF_COLS.map(c => (c[0] === "ms" || c[0] === "size" || c[0] === "engine" || c[0] === "heap" ? (r[c[0]] == null ? "" : Math.round(r[c[0]])) : r[c[0]])).concat([navigator.userAgent]));
+    const head = this.PERF_COLS.map(c => c[1]).concat(["버전", "브라우저"]);
+    const rows = this.perf.map(r => this.PERF_COLS.map(c => (c[0] === "ms" || c[0] === "size" || c[0] === "engine" || c[0] === "heap" ? (r[c[0]] == null ? "" : Math.round(r[c[0]])) : r[c[0]])).concat([LensApp.version, navigator.userAgent]));
     LensUi.download(new Blob([this.csvOf(head, rows)], { type: "text/csv" }), "Lens_측정기록_" + new Date().toISOString().slice(0, 10) + ".csv");
   },
 
   boot() {
+    document.title = LensApp.brand + " " + LensApp.edition + " v" + LensApp.version + " · 시험 페이지";
+    document.getElementById("appBrand").textContent = LensApp.brand;
+    document.getElementById("appEdition").textContent = LensApp.edition + " v" + LensApp.version + " · 시험 페이지";
     LensUi.bind();
     const th = document.getElementById("selTheme"), sc = document.getElementById("selScale");
     th.innerHTML = LensUi.THEMES.map(t => '<option value="' + t.id + '">' + t.name + " (" + t.note + ")</option>").join("");

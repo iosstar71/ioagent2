@@ -248,3 +248,4 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .w100 { width: 110px; }
 .tbl td.wrap { white-space: normal; max-width: 520px; }
 .tbl td.nowrap { white-space: nowrap; }
+a.btn { text-decoration: none; }

@@ -257,7 +257,7 @@ Object.assign(LensPage, {
     const m = this.collectModel();
     if (!m) return;
     const metas = this.metas.filter(x => m.tables.some(t => t.meta === x.id));
-    LensUi.download(new Blob([JSON.stringify({ format: "iostar-lens-model", version: 1, models: [m], metas }, null, 2)], { type: "application/json" }), "Lens_자료모델_" + m.name + ".json");
+    LensUi.download(new Blob([JSON.stringify({ format: "iostar-lens-model", version: 1, app: LensApp.version, models: [m], metas }, null, 2)], { type: "application/json" }), "Lens_자료모델_" + m.name + ".json");
   },
 
   async importModel(file) {

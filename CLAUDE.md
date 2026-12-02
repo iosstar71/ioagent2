@@ -16,6 +16,12 @@
 - **테마는 분석용 2가지 (2026-12)**: 밝음(기본) · 어두움. 화면 틀은 무채색, 색은 자료에만. 분류 색 8개 순서 고정(색각 이상 검증), 9번째부터 "기타" 회색, 축은 하나
 - 화면 규칙은 SimpleL 과 같게: alert/confirm 대신 앱 안 창 · 알림 한 번에 하나 · 글자 크기 4단계(16 · 13 · 12 · 11, 단추 11) + 배율 · 인라인 style/onclick 금지(`data-act`) · 한국어 UI
 
+## 버전 · 배포
+- 버전 · 이름은 `conf/app.ini` 한 곳 → `python tools/app_config.py` (화면 설정 `js/config/app-config.js` + README · manual.html · RELEASE_NOTES.md 머리). 어긋나면 단위 시험 실패
+- 올리는 규칙(SimpleL 과 같음): 양식 · 작은 수정 Z, 큰 기능 묶음 Y. 바뀐 점은 `RELEASE_NOTES.md`
+- 배포 zip: `python tools/make_release.py <폴더>` → `IOSTAR-Lens-Local_v<버전>.zip` (안쪽 이름 영문만 — 한글 이름은 Windows 기본 압축 풀기가 깨짐)
+- 매뉴얼 `manual.html` (그림 `img/manual/`) — 화면을 바꾸면 해당 절도 고침
+
 ## 코드 규칙
 - `js/core/*` 는 공장 함수 모양 — 화면 · Worker · node 시험 공용. DOM 을 쓰지 않는다
 - 계산(집계 · 구간 규칙)은 core 에만, 고치면 `node tools/tests/unit/run_unit.js` + 시험 항목 추가

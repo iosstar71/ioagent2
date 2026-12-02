@@ -329,7 +329,7 @@ Object.assign(LensPage, {
   exportMeta() {
     const m = this.collectMeta();
     if (!m) { LensNotice.show("내보낼 메타정보가 없습니다.", "warning"); return; }
-    const blob = new Blob([JSON.stringify({ format: "iostar-lens-meta", version: 1, metas: [m] }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ format: "iostar-lens-meta", version: 1, app: LensApp.version, metas: [m] }, null, 2)], { type: "application/json" });
     LensUi.download(blob, "Lens_메타정보_" + m.name + ".json");
   },
 

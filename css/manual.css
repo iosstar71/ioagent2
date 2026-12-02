@@ -1,0 +1,18 @@
+/* IOSTAR-Lens 매뉴얼 — 앱과 같은 테마 변수 · 글자 크기 */
+.m-page { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .m-page { grid-template-columns: 1fr; } }
+.m-toc { position: sticky; top: 60px; }
+.m-toc ol { margin: 0; padding-left: 20px; line-height: 2; font-size: var(--fs-sm); }
+.m-toc a { color: var(--text-sub); text-decoration: none; }
+.m-toc a:hover { color: var(--primary); }
+.m-body h2 { font-size: var(--fs-lg); margin: 0 0 10px; }
+.m-body p, .m-body li, .m-body dd { font-size: var(--fs-sm); line-height: 1.8; color: var(--text-main); }
+.m-body ol, .m-body ul { padding-left: 22px; }
+.m-body figure { margin: 12px 0; }
+.m-body img { max-width: 100%; border: 1px solid var(--border-color); border-radius: 6px; }
+.m-body figcaption { font-size: var(--fs-xs); color: var(--text-muted); margin-top: 4px; }
+.m-note { margin-top: 10px; padding: 10px 12px; border-radius: 6px; background: var(--tint-info); color: var(--tint-info-text); font-size: var(--fs-sm); line-height: 1.7; }
+.m-faq dt { font-weight: 700; font-size: var(--fs-base); margin-top: 10px; }
+.m-faq dd { margin: 4px 0 0 0; }
+.m-body code { background: var(--chip-bg); padding: 1px 5px; border-radius: 4px; }
+.m-body section { scroll-margin-top: 60px; }
