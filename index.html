@@ -27,7 +27,7 @@
     <button type="button" class="tab active" data-act="tab" data-tab="source"><span class="tab-no">1</span>파일 · 메타정보</button>
     <button type="button" class="tab" data-act="tab" data-tab="result"><span class="tab-no">2</span>읽기 결과 <span class="badge" id="badgeErr"></span></button>
     <button type="button" class="tab" data-act="tab" data-tab="model"><span class="tab-no">3</span>자료 모델</button>
-    <button type="button" class="tab" data-act="tab" data-tab="olap"><span class="tab-no">4</span>OLAP</button>
+    <button type="button" class="tab" data-act="tab" data-tab="olap"><span class="tab-no">4</span>다차원 분석</button>
     <button type="button" class="tab" data-act="tab" data-tab="analysis"><span class="tab-no">5</span>분석 · 그래프</button>
     <button type="button" class="tab" data-act="tab" data-tab="state"><span class="tab-no">6</span>상태 구간 · 24시간</button>
     <button type="button" class="tab" data-act="tab" data-tab="save"><span class="tab-no">7</span>저장 · 공유</button>
@@ -151,7 +151,7 @@
         <div class="form"><label>모델 이름</label><input type="text" id="mdName"></div>
         <div class="mt-8 tbl-wrap"><table class="tbl" id="mdTables"></table></div>
         <div class="toolbar"><button type="button" class="btn" data-btn="add" data-act="mdAddTable">+ 표 추가</button>
-          <label class="inline small">기준 실적 표 <select id="mdBase"></select></label><span class="muted small">분석 · OLAP 의 한 행 = 이 표의 한 행</span></div>
+          <label class="inline small">기준 실적 표 <select id="mdBase"></select></label><span class="muted small">그래프 · 다차원 분석의 한 행 = 이 표의 한 행</span></div>
       </div>
       <div class="card">
         <div class="card-title">관계 <span class="help">실적 표(또는 기준 표)의 열 → 기준 표의 키. 기준 → 기준으로 여러 단계 이어도 됨 (설비 → 라인)</span></div>
@@ -160,7 +160,7 @@
       </div>
       <div class="row">
         <div class="card col">
-          <div class="card-title">계층 <span class="help">OLAP 에서 한 번에 넣는 차원 묶음 (위 → 아래)</span></div>
+          <div class="card-title">계층 <span class="help">다차원 분석에서 한 번에 넣는 차원 묶음 (위 → 아래)</span></div>
           <div id="mdHier"></div>
           <div class="toolbar"><button type="button" class="btn" data-btn="add" data-act="mdAddHier">+ 계층 추가</button></div>
         </div>
@@ -186,17 +186,17 @@
         </div>
       </div>
       <div class="card">
-        <div class="toolbar mt-0"><button type="button" class="btn" data-btn="run" data-act="applyModel">조합 적용</button><span class="muted small" id="mdApplyInfo">조합하면 2번 탭(읽기 결과) · 4번 OLAP · 5번 분석 · 6번 상태 구간이 이 모델로 바뀝니다</span></div>
+        <div class="toolbar mt-0"><button type="button" class="btn" data-btn="run" data-act="applyModel">조합 적용</button><span class="muted small" id="mdApplyInfo">조합하면 2번 탭(읽기 결과) · 4번 다차원 분석 · 5번 분석 · 6번 상태 구간이 이 모델로 바뀝니다</span></div>
         <div class="mt-8 tbl-wrap" id="mdChecks"></div>
       </div>
     </div>
   </section>
 
-  <!-- 4 OLAP -->
+  <!-- 4 다차원 분석 (OLAP) -->
   <section class="pane" id="pane-olap">
     <div class="card olap-top">
       <div class="toolbar mt-0">
-        <span class="card-title m-0">OLAP</span>
+        <span class="card-title m-0">다차원 분석</span>
         <label class="inline small">대상 <span id="olapTarget"></span></label>
         <span class="gap"></span>
         <button type="button" class="btn" data-act="olapExpand" data-level="99">모두 펼치기</button>
@@ -268,7 +268,7 @@
       <div class="card-title">이벤트 → 구간 변환 <span class="help">규칙: 1번 탭 메타정보의 [상태 구간 변환]. 추정 구간은 빗금 · 점선 테두리로 표시</span></div>
       <div class="toolbar">
         <button type="button" class="btn" data-btn="refresh" data-act="runIntervals">구간 다시 만들기</button>
-        <button type="button" class="btn" data-btn="nav" data-act="ivToOlap" title="구간 하나 = 한 행 (항목 · 상태 · 시작 · 종료 · 길이 + 기준 표 열) → 4번 OLAP 에서 시간 합계로 분석">구간을 OLAP 표로</button>
+        <button type="button" class="btn" data-btn="nav" data-act="ivToOlap" title="구간 하나 = 한 행 (항목 · 상태 · 시작 · 종료 · 길이 + 기준 표 열) → 4번 다차원 분석에서 시간 합계로 분석">구간 → 다차원 분석</button>
         <span class="muted small" id="ivInfo"></span>
       </div>
       <div class="mt-10 kpis" id="ivKpis"></div>

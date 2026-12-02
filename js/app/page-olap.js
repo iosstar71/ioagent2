@@ -333,7 +333,7 @@ Object.assign(LensPage, {
     const meta = document.getElementById("olapMeta"), box = document.getElementById("olapTable");
     if (!o.meas.length) { this.olapCube = null; box.innerHTML = '<div class="empty">측정값을 하나 이상 고르세요.</div>'; meta.textContent = ""; return; }
     let comp;
-    try { comp = this.compileMeasures(); } catch (e) { LensDialog.alert("계산 측정값을 해석할 수 없습니다: " + e.message, "OLAP"); return; }
+    try { comp = this.compileMeasures(); } catch (e) { LensDialog.alert("계산 측정값을 해석할 수 없습니다: " + e.message, "다차원 분석"); return; }
     const cols = this.olapColumns();
     const missing = comp.cols.filter(c => !cols.some(x => x.name === c));
     if (missing.length) { box.innerHTML = '<div class="empty">이 자료에 없는 열을 쓰는 측정값: ' + LensUi.esc(missing.join(", ")) + "</div>"; return; }
@@ -342,7 +342,7 @@ Object.assign(LensPage, {
     meta.textContent = "집계 중…";
     const t0 = performance.now();
     let res;
-    try { res = await LensEngine.call("olap", { id: this.olapEngineId(), query: { dims, measures: LensOlap.engineMeasures(comp.cols), filters } }); } catch (e) { this.fail(e, "OLAP"); return; }
+    try { res = await LensEngine.call("olap", { id: this.olapEngineId(), query: { dims, measures: LensOlap.engineMeasures(comp.cols), filters } }); } catch (e) { this.fail(e, "다차원 분석"); return; }
     if (seq !== this._olapSeq) return;  // 더 새 요청이 있으면 버림
     if (res.tooMany) {
       this.limitHit("olapGroups", "묶음 " + LensUi.fmtInt(res.groupCount) + "개 — 표를 만들지 않음");
@@ -360,7 +360,7 @@ Object.assign(LensPage, {
     this.drawOlapChart();
     const t2 = performance.now();
     meta.innerHTML = "<span>집계 " + LensUi.fmtMs(res.ms) + "</span><span>표 · 그래프 " + LensUi.fmtMs(t2 - t1) + "</span><span>대상 " + LensUi.fmtInt(res.rowsUsed) + "행</span><span>가장 아래 묶음 " + LensUi.fmtInt(res.groups.length) + "개</span><span>열 " + LensUi.fmtInt(this.olapCube.columns.length) + "칸 × 측정값 " + comp.measures.length + "</span>" + (filters.length ? '<span class="badge info">필터 ' + filters.length + "</span>" : "");
-    this.log({ what: "OLAP", target: (o.rows.map(d => this.dimLabel(d)).join(" › ") || "전체") + (o.cols.length ? " × " + o.cols.map(d => this.dimLabel(d)).join(" › ") : ""), rows: res.rowsUsed, ms: t2 - t0, detail: "집계 " + LensUi.fmtMs(res.ms) + " · 묶음 " + LensUi.fmtInt(res.groups.length) });
+    this.log({ what: "다차원 분석", target: (o.rows.map(d => this.dimLabel(d)).join(" › ") || "전체") + (o.cols.length ? " × " + o.cols.map(d => this.dimLabel(d)).join(" › ") : ""), rows: res.rowsUsed, ms: t2 - t0, detail: "집계 " + LensUi.fmtMs(res.ms) + " · 묶음 " + LensUi.fmtInt(res.groups.length) });
   },
 
   countRows(node) { let n = 0; node.list.forEach(c => { n += 1 + this.countRows(c); }); return n; },
@@ -411,7 +411,7 @@ Object.assign(LensPage, {
     let vis = this.olapRowsVisible();
     const maxRows = LensLimits.get("olapScreenRows");
     const clipped = vis.length > maxRows;
-    if (clipped) { this.limitHit("olapScreenRows", "OLAP 화면 " + LensUi.fmtInt(vis.length) + "줄 중 " + LensUi.fmtInt(maxRows) + "줄만 표시"); vis = vis.slice(0, maxRows); }
+    if (clipped) { this.limitHit("olapScreenRows", "다차원 분석 화면 " + LensUi.fmtInt(vis.length) + "줄 중 " + LensUi.fmtInt(maxRows) + "줄만 표시"); vis = vis.slice(0, maxRows); }
     this._olapVisible = vis;
     vis.forEach((n, r) => {
       const parent = n.depth < nR;
@@ -457,7 +457,7 @@ Object.assign(LensPage, {
     cube.columns.forEach(c => ms.forEach(m => head.push((this.olapColDims.length ? colName(c) + " · " : "") + m.label)));
     const line = (label, node) => [label].concat([].concat(...cube.columns.map(c => ms.map(m => { const v = LensOlap.measureValue(m, cube.value(node, c.node)); return typeof v === "number" ? Math.round(v * 10000) / 10000 : ""; }))));
     const rows = this.olapRowsVisible().map(n => line("  ".repeat(n.depth - 1) + n.label, n)).concat([line("총계", cube.rowRoot)]);
-    LensUi.download(new Blob([this.csvOf(head, rows)], { type: "text/csv" }), "Lens_OLAP.csv");
+    LensUi.download(new Blob([this.csvOf(head, rows)], { type: "text/csv" }), "Lens_다차원분석.csv");
   },
 
   // ---------------- 그래프: 맨 위 단계 행 × 맨 위 단계 열, 첫 측정값 ----------------
@@ -508,14 +508,14 @@ Object.assign(LensPage, {
       const n = this.normView(v);
       const srcOk = n.src !== "ivtable" || this.ivTableInfo;
       const ok = srcOk && n.rows.concat(n.cols, n.filterZone).every(d => names.has(d.col));
-      return '<button type="button" class="an-item user" data-act="olapView" data-i="' + i + '"' + (ok ? "" : ' disabled title="' + (srcOk ? "이 자료에 없는 열" : "6번 탭에서 [구간을 OLAP 표로]를 먼저") + '"') + ">" + LensUi.esc(v.name) + '<span class="x" title="삭제">✕</span></button>';
+      return '<button type="button" class="an-item user" data-act="olapView" data-i="' + i + '"' + (ok ? "" : ' disabled title="' + (srcOk ? "이 자료에 없는 열" : "6번 탭에서 [구간 → 다차원 분석]를 먼저") + '"') + ">" + LensUi.esc(v.name) + '<span class="x" title="삭제">✕</span></button>';
     }).join("") || '<span class="muted small">없음</span>';
   },
 
   async applyOlapView(v) {
     if (!v) return;
     const n = this.normView(v);
-    if (n.src === "ivtable" && !this.ivTableInfo) { LensNotice.show("이 보기는 구간 표용입니다. 6번 탭에서 [구간을 OLAP 표로]를 먼저 누르세요.", "warning"); return; }
+    if (n.src === "ivtable" && !this.ivTableInfo) { LensNotice.show("이 보기는 구간 표용입니다. 6번 탭에서 [구간 → 다차원 분석]를 먼저 누르세요.", "warning"); return; }
     this.olap = JSON.parse(JSON.stringify(n));
     this.renderOlap();
     await this.runOlap();
@@ -523,7 +523,7 @@ Object.assign(LensPage, {
 
   async saveOlapView() {
     if (!this.loaded || !this.olap) return;
-    const name = await LensDialog.prompt("보기 이름 (예: 라인 × 월 불량률)", "", "OLAP 보기 저장");
+    const name = await LensDialog.prompt("보기 이름 (예: 라인 × 월 불량률)", "", "다차원 분석 보기 저장");
     if (!name || !name.trim()) return;
     const v = Object.assign(JSON.parse(JSON.stringify(this.olap)), { name: name.trim() });
     await this.storeOlapViews(this.olapViews().filter(x => x.name !== v.name).concat([v]));

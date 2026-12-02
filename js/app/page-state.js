@@ -170,7 +170,7 @@ Object.assign(LensPage, {
     try { r = await LensEngine.call("intervalTable", { id: this.DS }); } catch (e) { this.fail(e, "구간 표"); return; }
     this.ivTableInfo = r;
     this.olap = this.defaultOlap("ivtable");
-    this.log({ what: "구간 → OLAP 표", target: this.loaded.fileName, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
+    this.log({ what: "구간 → 다차원 분석 표", target: this.loaded.fileName, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, engine: r.bytes.total });
     this.renderOlap();
     this.tab("olap");
     this.queueOlap();

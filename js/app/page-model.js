@@ -124,7 +124,7 @@ Object.assign(LensPage, {
       h.levels.map((lv, j) => (j ? "<span>›</span>" : "") + '<select data-f="lv" data-j="' + j + '">' + opt(qn, lv, "(열)") + '</select><button type="button" class="btn" data-act="mdHierDel" data-i="' + i + '" data-j="' + j + '" title="이 단계 빼기">−</button>').join("") +
       '<button type="button" class="btn" data-act="mdHierAdd" data-i="' + i + '">+ 단계</button><button type="button" class="btn" data-btn="danger" data-act="mdDel" data-list="hierarchies" data-i="' + i + '">✕</button></div>').join("") || '<div class="muted small">예: 공장 › 라인 › 설비, 상태 분류 › 상태명</div>';
     document.getElementById("mdMeas").innerHTML = m.measures.map((x, i) => '<div class="meas-line" data-i="' + i + '"><input type="text" data-f="name" placeholder="이름" value="' + esc(x.name) + '"><input type="text" data-f="expr" placeholder="sum([열]) / count()" value="' + esc(x.expr) + '">' +
-      '<select data-f="fmt"><option value="num"' + (x.fmt !== "pct" ? " selected" : "") + '>숫자</option><option value="pct"' + (x.fmt === "pct" ? " selected" : "") + '>%</option></select><button type="button" class="btn" data-btn="danger" data-act="mdDel" data-list="measures" data-i="' + i + '">✕</button></div>').join("") || '<div class="muted small">없어도 됩니다 — OLAP 에서 건수 · 합계 · 평균 · 최소 · 최대는 바로 고를 수 있음</div>';
+      '<select data-f="fmt"><option value="num"' + (x.fmt !== "pct" ? " selected" : "") + '>숫자</option><option value="pct"' + (x.fmt === "pct" ? " selected" : "") + '>%</option></select><button type="button" class="btn" data-btn="danger" data-act="mdDel" data-list="measures" data-i="' + i + '">✕</button></div>').join("") || '<div class="muted small">없어도 됩니다 — 다차원 분석에서 건수 · 합계 · 평균 · 최소 · 최대는 바로 고를 수 있음</div>';
     // 상태 구간
     const iv = m.intervals || {};
     document.getElementById("mdIvOn").checked = !!iv.enabled;
@@ -330,7 +330,7 @@ Object.assign(LensPage, {
     this.log({ what: "자료 모델 조합", target: m.name, rows: r.rowCount, cols: r.columns.length, ms: performance.now() - t0, detail: "관계 " + r.checks.length + " · 가상 열 " + r.estimate.virtualColumns, engine: r.estimate.extraBytes });
     this.renderResult();
     this.onDataLoaded();
-    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 4번 OLAP · 5번 분석" + (meta.intervals ? " · 6번 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
+    LensNotice.show("'" + m.name + "' 을(를) 조합했습니다 (" + LensUi.fmtInt(r.rowCount) + "행). 4번 다차원 분석 · 5번 분석" + (meta.intervals ? " · 6번 상태 구간" : "") + "에서 기준 표 열까지 쓸 수 있습니다." + (bad ? " 쓰지 않은 관계가 있습니다 — 확인 칸을 보세요." : ""), bad ? "warning" : "info");
     if (meta.intervals) await this.runIntervals(true);
   },
 

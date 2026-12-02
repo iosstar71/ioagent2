@@ -24,7 +24,8 @@ async function step(name, fn) {
 function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
 
 (async () => {
-  const browser = await chromium.launch();
+  // 실제 PC 처럼 UTF-8 지역 설정으로 (설정이 없으면 Linux Chromium 이 한글 내려받기 이름을 "download" 로 바꿈)
+  const browser = await chromium.launch({ env: Object.assign({}, process.env, { LANG: "C.UTF-8", LC_ALL: "C.UTF-8" }) });
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
   const page = await ctx.newPage();
   const errors = [];
@@ -319,7 +320,7 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await page.dragAndDrop('#olapZoneCols .chip[data-dimid="이벤트.발생시각|week"] > span:first-child', "#olapFields");
     await page.waitForFunction(() => LensPage.olap.cols.length === 1);
     const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="olapCsv"]')]);
-    assert(/OLAP/.test(dl.suggestedFilename()), "csv");
+    assert(/다차원분석/.test(dl.suggestedFilename()), "csv name " + dl.suggestedFilename());
     await shot("olap");
   });
 
