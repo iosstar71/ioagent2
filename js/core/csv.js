@@ -121,6 +121,19 @@ function LensCsvModule() {
     return { encoding, delimiter, rows };
   }
 
-  return { detectEncoding, detectDelimiter, createParser, readBlob, looksBinary };
+  // 내려받는 CSV 만들기 — 엑셀에서 열 때 수식으로 실행되지 않게 (CSV 수식 주입 막기)
+  //  글자 값이 = + - @ 탭 · 줄바꿈 문자로 시작하면 앞에 ' 를 붙임. 숫자(number)와 "-3" 같은 숫자 글자는 그대로
+  function safeCell(v) {
+    if (v == null) return "";
+    if (typeof v === "number") return isFinite(v) ? String(v) : "";
+    let s = String(v);
+    if (/^[=+\-@\t\r]/.test(s) && !/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) s = "'" + s;
+    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+  function toCsv(head, rows) {
+    return "\ufeff" + [head].concat(rows).map(r => r.map(safeCell).join(",")).join("\r\n");
+  }
+
+  return { detectEncoding, detectDelimiter, createParser, readBlob, looksBinary, safeCell, toCsv };
 }
 if (typeof module !== "undefined") module.exports = LensCsvModule;

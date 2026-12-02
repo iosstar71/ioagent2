@@ -7,6 +7,7 @@
 var LensCols = LensColumnsModule();
 var LensAggregate = LensAggregateModule();
 var LensLimits = LensLimitsModule();
+var LensCsvOut = LensCsvModule();
 /* global APP_CONFIG */
 // 제품 이름 · 판 · 버전 — conf/app.ini 한 곳 (python tools/app_config.py 가 js/config/app-config.js 로 만듦)
 var LensApp = (function () {
@@ -172,10 +173,8 @@ var LensPage = {
     box.innerHTML = '<table class="tbl"><thead><tr>' + this.PERF_COLS.map(c => "<th>" + c[1] + "</th>").join("") + "</tr></thead><tbody>" +
       this.perf.map(r => "<tr>" + this.PERF_COLS.map(c => '<td class="' + (["size", "rows", "cols", "ms", "rate", "engine", "heap"].indexOf(c[0]) >= 0 ? "num" : "") + '">' + LensUi.esc(this.perfCell(r, c[0])) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
   },
-  csvOf(head, rows) {
-    const q = v => { const s = v == null ? "" : String(v); return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
-    return "﻿" + [head].concat(rows).map(r => r.map(q).join(",")).join("\r\n");
-  },
+  // 내려받는 CSV 는 모두 여기 하나로 (수식 주입 막기 — js/core/csv.js toCsv)
+  csvOf(head, rows) { return LensCsvOut.toCsv(head, rows); },
   downloadPerf() {
     if (!this.perf.length) { LensNotice.show("내려받을 기록이 없습니다.", "warning"); return; }
     const head = this.PERF_COLS.map(c => c[1]).concat(["버전", "브라우저"]);

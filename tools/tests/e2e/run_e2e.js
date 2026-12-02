@@ -414,6 +414,22 @@ function assert(c, m) { if (!c) throw new Error(m || "assertion failed"); }
     await ctx.unroute("http://lens.test/**");
   });
 
+  await step("downloaded CSV neutralizes formulas from the data (CSV injection)", async () => {
+    await page.click('[data-tab="source"]');
+    await page.setInputFiles("#fileInput", { name: "수식.csv", mimeType: "text/csv", buffer: Buffer.from("구분,값\r\n=1+1,3\r\n@SUM(A1),-2\r\n정상,5\r\n", "utf-8") });
+    await page.waitForFunction(() => document.querySelectorAll("#metaCols tr[data-i]").length === 2);
+    await page.check('input[name="mReload"][value="replace"]');
+    await readNow();
+    await page.click('[data-tab="analysis"]');
+    await page.click('.an-item[data-id="table"]');
+    await page.selectOption('#anForm [data-f="dim"]', "구분");
+    await page.click('[data-act="runAnalysis"]');
+    await waitIdle('[data-act="runAnalysis"]');
+    const [dl] = await Promise.all([page.waitForEvent("download"), page.click('[data-act="downloadAnTable"]')]);
+    const text = fs.readFileSync(await dl.path(), "utf-8");
+    assert(text.indexOf("'=1+1") >= 0 && text.indexOf("'@SUM(A1)") >= 0 && !/(^|\n)=1\+1/.test(text), "csv " + JSON.stringify(text));
+  });
+
   await step("17-digit time key: CSV text read as datetime, Excel number warns", async () => {
     await page.click('[data-tab="source"]');
     const csv = "설비,상태,타임키\r\nEQ-1,가동,20261201112023412\r\nEQ-1,정지,20261201113000001\r\n";

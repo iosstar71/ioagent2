@@ -22,6 +22,10 @@
 - 배포 zip: `python tools/make_release.py <폴더>` → `IOSTAR-Lens-Local_v<버전>.zip` (안쪽 이름 영문만 — 한글 이름은 Windows 기본 압축 풀기가 깨짐)
 - 매뉴얼 `manual.html` (그림 `img/manual/`) — 화면을 바꾸면 해당 절도 고침
 
+## 보안 · 라이선스 (`docs/SECURITY.md`)
+- 화면에 자료를 넣을 때는 반드시 `LensUi.esc`, 내려받는 CSV 는 `this.csvOf`(수식 주입 막기)로만. 외부 통신 · eval 금지
+- 라이브러리를 올리면 LICENSE · NOTICE · THIRD_PARTY_NOTICES · SECURITY.md 지문을 함께 고침
+
 ## 코드 규칙
 - `js/core/*` 는 공장 함수 모양 — 화면 · Worker · node 시험 공용. DOM 을 쓰지 않는다
 - 계산(집계 · 구간 규칙)은 core 에만, 고치면 `node tools/tests/unit/run_unit.js` + 시험 항목 추가

@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import app_config  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-INCLUDE = ["index.html", "manual.html", "README.txt", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.txt", "css", "js", "vendor", "fonts", "docs", "img"]
+INCLUDE = ["index.html", "manual.html", "README.txt", "RELEASE_NOTES.md", "THIRD_PARTY_NOTICES.txt", "legal", "css", "js", "vendor", "fonts", "docs", "img"]
 
 
 def main():

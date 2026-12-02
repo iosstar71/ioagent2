@@ -354,6 +354,12 @@ const tests = [
     p.end();
     eq(rows, [["k", 'ab"cd', "z"]]);
   }),
+  t("csv out: formula injection is neutralized, numbers stay numbers", () => {
+    eq([Csv.safeCell("=1+1"), Csv.safeCell("+SUM(A1)"), Csv.safeCell("@cmd"), Csv.safeCell("-2+3"), Csv.safeCell("=HYPERLINK(\"x\")")],
+      ["'=1+1", "'+SUM(A1)", "'@cmd", "'-2+3", "\"'=HYPERLINK(\"\"x\"\")\""]);
+    eq([Csv.safeCell(-3), Csv.safeCell("-3"), Csv.safeCell("+1.5e3"), Csv.safeCell("가,나"), Csv.safeCell(null), Csv.safeCell(NaN)], ["-3", "-3", "+1.5e3", "\"가,나\"", "", ""]);
+    eq(Csv.toCsv(["a"], [["=x"], [1]]), "\ufeffa\r\n'=x\r\n1");
+  }),
   t("csv: delimiter detection", () => {
     eq(Csv.detectDelimiter("a\tb\tc\n1\t2\t3"), "\t");
     eq(Csv.detectDelimiter("a;b;c\n1;2;3"), ";");

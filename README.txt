@@ -1,5 +1,5 @@
 ================================================================================
- IOSTAR-Lens 로컬판 v0.5.0 — 시험 페이지  (매뉴얼: manual.html, 바뀐 점: RELEASE_NOTES.md)
+ IOSTAR-Lens 로컬판 v0.5.1 — 시험 페이지  (매뉴얼: manual.html, 바뀐 점: RELEASE_NOTES.md)
 ================================================================================
 
 ■ 무엇인가
@@ -40,8 +40,10 @@
   css/lens.css          화면 스타일 (테마 2가지: 밝음 · 어두움, 글자 크기 4단계)
   js/core/              엔진 (CSV · ZIP · xlsx 읽기, 열 저장, 집계, 이벤트→구간, 자료 모델, OLAP, 시험 자료) — 화면 · Worker · 시험 공용
   js/app/               화면 (엔진 연결, IndexedDB, 분석 등록부, 시험 페이지)
-  vendor/echarts/       Apache ECharts 5.6.0 (그래프) + 라이선스
+  vendor/echarts/       Apache ECharts 6.1.0 (그래프) + 라이선스
+  legal/                사용 고지 초안 (법무 검토 후 확정)
   fonts/                Pretendard 글꼴 (SIL OFL 1.1)
+  docs/SECURITY.md      보안 · 라이선스 점검 (회사 PC 사용 기준, 파일 지문)
   docs/DESIGN.md        설계 (메타정보 · 저장 · 분석 등록부 · 구간 규칙 · 다음 단계)
   tools/                시험 (개발용 — 배포 PC 에 없어도 됨)
 
