@@ -393,6 +393,24 @@ function LensWorkerMain() {
     histogram: a => Agg.histogram(ds(a.id).table, a.query),
     profile: a => Agg.profile(ds(a.id).table),
     dictOf: a => { const c = ds(a.id).table.columns.find(x => x.name === a.col); return c && c.dict ? c.dict.slice(0, a.limit || 5000) : []; },
+    // 상세 내역(드릴스루): 거르기 + 셀 좌표(차원 · 단위 · 값 이름)에 맞는 원본 행 앞부분
+    detail: a => {
+      const t = ds(a.id).table;
+      const mask = Agg.buildMask(t, a.filters);
+      const conds = (a.coords || []).map(c => { const di = Agg.dimIndex(t, { col: c.col, bucket: c.bucket || undefined }); return { idx: di.idx, target: di.labels.indexOf(c.label) }; });
+      const lim = a.limit || 500, out = [];
+      let total = 0;
+      const fmt = (c, i) => (c.kind === "dict" ? (c.data[i] < 0 ? "" : c.dict[c.data[i]]) : c.type === "date" ? Cols.fmtDate(c.data[i]) : c.type === "datetime" ? Cols.fmtDate(c.data[i], true) : (c.data[i] === c.data[i] ? c.data[i] : ""));
+      for (let i = 0; i < t.rowCount; i++) {
+        if (mask && !mask[i]) continue;
+        let ok = true;
+        for (let j = 0; j < conds.length; j++) if (conds[j].idx[i] !== conds[j].target) { ok = false; break; }
+        if (!ok) continue;
+        total++;
+        if (out.length < lim) out.push([t.rowNos ? t.rowNos[i] : i + 1].concat(t.columns.map(c => fmt(c, i))));
+      }
+      return { columns: t.columns.map(c => c.name), rows: out, total };
+    },
     rows: a => {
       // 원본 행 보기(표 아래 미리보기): 앞에서 limit 행
       const t = ds(a.id).table, out = [], lim = Math.min(t.rowCount, a.limit || 100);

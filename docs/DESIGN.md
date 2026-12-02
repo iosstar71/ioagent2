@@ -211,3 +211,12 @@ model: {
 
 저장소 어댑터(`LensStore` → Local / Server) · 원천 어댑터(엔진 `SOURCES`: file / remote) · 계산 위치(`LensEngine.remote`).
 API 약속과 보안 규칙(브라우저는 SQL · DB 계정을 다루지 않음)은 `docs/SERVER_API.md`. Workgroup 서버 코드는 서버판을 만들 때 필요한 모듈만 가져옴.
+
+## 12. OLAP 화면 — 끌어 놓기 다차원 (v0.6.0, 2026-12 사용자 요청)
+
+- 화면 방식은 OLAP 파일럿(브랜치 `claude/vibrant-euler-g6wez3`, Java + DuckDB 서버)의 것을 따르되 계산은 이 PC 엔진에서:
+  파일럿의 `GROUP BY GROUPING SETS` = Lens 는 가장 아래 묶음 한 번 집계 → `js/core/olap.js` `buildCube(res, 행 수, 열 수, …)` 가
+  (행 앞부분) × (열 앞부분) 모든 칸에 원재료(건수 · 합 · 값 개수 · 최소 · 최대)를 더해 소계 · 총계를 만듦
+- 배치 = `{ rows:[D], cols:[D], filterZone:[D], filters:{ id:[값] }, meas, sort }`, D = `{ col, bucket }` (같은 날짜 열도 단위가 다르면 다른 차원)
+- 셀 상세 = 엔진 `detail` (거르기 + 셀 좌표 → 원본 행 앞부분). 날짜 단위 거르기 = `buildMask` 의 `{ col, bucket, labels }`
+- 한도: OLAP 묶음 10만 · 열 칸 600 · 화면 줄 3,000 · 상세 500행 (8번 탭)

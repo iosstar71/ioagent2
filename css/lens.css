@@ -233,7 +233,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .olap-line .btn { padding: 2px 7px; }
 .olap-tbl td.lbl { white-space: nowrap; }
 .olap-tbl tr.lv1 td.lbl { font-weight: 700; }
-.olap-tbl .ind1 { padding-left: 6px; } .olap-tbl .ind2 { padding-left: 24px; } .olap-tbl .ind3 { padding-left: 42px; } .olap-tbl .ind4 { padding-left: 60px; } .olap-tbl .ind5 { padding-left: 78px; } .olap-tbl .ind6 { padding-left: 96px; }
+.olap-tbl .ind0 { padding-left: 6px; } .olap-tbl .ind1 { padding-left: 6px; } .olap-tbl .ind2 { padding-left: 24px; } .olap-tbl .ind3 { padding-left: 42px; } .olap-tbl .ind4 { padding-left: 60px; } .olap-tbl .ind5 { padding-left: 78px; } .olap-tbl .ind6 { padding-left: 96px; }
 .olap-tbl tr.total td { font-weight: 700; background: var(--th-bg); }
 .olap-tbl th.grp { text-align: center; }
 .olap-tbl td.sub-col { background: var(--tint-info); }
@@ -249,3 +249,47 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); }
 .tbl td.wrap { white-space: normal; max-width: 520px; }
 .tbl td.nowrap { white-space: nowrap; }
 a.btn { text-decoration: none; }
+
+/* ---------- OLAP (끌어 놓기 피벗) ---------- */
+.olap-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 12px; align-items: start; }
+@media (max-width: 960px) { .olap-layout { grid-template-columns: 1fr; } }
+.olap-fields { position: sticky; top: 52px; max-height: calc(100vh - 70px); overflow: auto; }
+.olap-fields.drop-target { outline: 2px dashed var(--primary); }
+.field-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.field-list li { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 4px; font-size: var(--fs-sm); }
+.field-list li.dim { cursor: grab; }
+.field-list li.dim:hover { background: var(--chip-bg); }
+.field-list li .grp { font-size: var(--fs-2xs); color: var(--text-muted); }
+.field-list li.hier { color: var(--tint-info-text); }
+.field-list li select { min-height: 20px; padding: 0 2px; font-size: var(--fs-xs); }
+.field-list .fl-group { font-size: var(--fs-2xs); color: var(--text-muted); margin-top: 6px; padding: 0 4px; }
+.olap-zones { padding: 4px 10px; margin-bottom: 8px; }
+.zone-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border-color); }
+.zone-row:last-child { border-bottom: 0; }
+.zone-name { width: 34px; font-size: var(--fs-xs); color: var(--text-muted); }
+.zone { flex: 1; min-height: 30px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border-radius: 6px; padding: 2px 4px; }
+.zone:empty::after { content: "여기에 차원을 끌어 놓으세요"; color: var(--text-muted); font-size: var(--fs-xs); }
+.zone.drop-target { background: var(--tint-info); outline: 2px dashed var(--primary); }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-card); font-size: var(--fs-sm); cursor: grab; }
+.chip.filtered { border-color: var(--primary); color: var(--primary); }
+.chip .count { font-size: var(--fs-2xs); }
+.chip button { border: 0; background: transparent; cursor: pointer; color: var(--text-muted); padding: 0 3px; font-size: var(--fs-xs); }
+.chip select { min-height: 20px; padding: 0 2px; font-size: var(--fs-xs); }
+.chip.dragging { opacity: 0.4; }
+.chip.insert-before { box-shadow: -3px 0 0 var(--primary); }
+.chip.insert-after { box-shadow: 3px 0 0 var(--primary); }
+.olap-tbl th.corner { vertical-align: bottom; color: var(--text-muted); }
+.olap-tbl th.grp, .olap-tbl th.sub, .olap-tbl th.grand { text-align: center; }
+.olap-tbl th.sub, .olap-tbl td.sub { background: var(--tint-info); }
+.olap-tbl th.grand, .olap-tbl td.grand { background: var(--chip-bg); font-weight: 700; }
+.olap-tbl tbody th { position: sticky; left: 0; z-index: 1; background: var(--bg-card); text-align: left; font-weight: 400; font-size: var(--fs-sm); white-space: nowrap; }
+.olap-tbl tbody tr.parent th { font-weight: 700; }
+.olap-tbl td { cursor: cell; }
+.olap-tbl td.picked { outline: 2px solid var(--primary); outline-offset: -2px; }
+.olap-pop { position: fixed; z-index: 90; width: 300px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 28px rgba(0,0,0,0.22); padding: 0 10px 0; }
+.olap-pop-head { font-size: var(--fs-base); font-weight: 700; padding: 10px 0 4px; }
+.olap-pop-search { width: 100%; margin: 4px 0 6px; }
+.olap-pop-foot { display: flex; justify-content: flex-end; gap: 6px; padding: 8px 0 10px; }
+.chip select, .field-list li select { width: auto; max-width: 96px; }
+.field-list li select { margin-left: auto; }
+.olap-tbl td, .olap-tbl tbody th { user-select: none; }

@@ -53,6 +53,13 @@ function LensAggregateModule() {
     const n = table.rowCount;
     const mask = new Uint8Array(n).fill(1);
     for (const f of filters) {
+      // 날짜 단위 값으로 거르기 (예: 일자 · 월 = 2026-03) — 단위 이름표로 맞춤
+      if (f.bucket && f.labels) {
+        const di = dimIndex(table, { col: f.col, bucket: f.bucket });
+        const ok = new Set(f.labels.map(l => di.labels.indexOf(l)).filter(x => x >= 0));
+        for (let i = 0; i < n; i++) if (mask[i] && !ok.has(di.idx[i])) mask[i] = 0;
+        continue;
+      }
       const c = colByName(table, f.col);
       if (c.kind === "dict" && f.values) {
         const ok = new Uint8Array(c.dict.length + 1);

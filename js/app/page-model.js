@@ -379,9 +379,9 @@ Object.assign(LensPage, {
         intervals: { enabled: true, item: "이벤트.설비코드", time: "이벤트.발생시각", state: "상태코드.상태명", kind: "상태코드.구분", startValues: ["시작"], endValues: ["종료"], mode: "single", inferEnd: true, maxMinutes: 0, dayStart: "05:00" },
         viewPresets: [],
         olapViews: [
-          { name: "공장 › 라인 × 상태 분류 — 시간", src: "ivtable", rows: [{ col: "라인.공장" }, { col: "라인.라인명" }], col: { col: "상태코드.분류" }, meas: ["expr|시간(시간)"], filters: [], sort: "label" },
-          { name: "설비유형 × 월 — 고장 시간", src: "ivtable", rows: [{ col: "설비.설비유형" }], col: { col: "구간.시작", bucket: "month" }, meas: ["expr|시간(시간)"], filters: [{ col: "상태코드.분류", values: ["고장"] }], sort: "value" },
-          { name: "상태 분류 › 상태명 — 이벤트 수", src: "current", rows: [{ col: "상태코드.분류" }, { col: "상태코드.상태명" }], col: null, meas: ["count|"], filters: [], sort: "value" }
+          { name: "공장 › 라인 × 상태 분류 — 시간", src: "ivtable", rows: [{ col: "라인.공장" }, { col: "라인.라인명" }], cols: [{ col: "상태코드.분류" }], filterZone: [], filters: {}, meas: ["expr|시간(시간)"], sort: "label" },
+          { name: "설비유형 × 월 › 상태 — 고장 · 정지 시간", src: "ivtable", rows: [{ col: "설비.설비유형" }], cols: [{ col: "구간.시작", bucket: "month" }, { col: "상태코드.분류" }], filterZone: [], filters: { "상태코드.분류": ["고장", "비가동"] }, meas: ["expr|시간(시간)"], sort: "value" },
+          { name: "상태 분류 › 상태명 — 이벤트 수", src: "current", rows: [{ col: "상태코드.분류" }, { col: "상태코드.상태명" }], cols: [], filterZone: [], filters: {}, meas: ["count|"], sort: "value" }
         ]
       };
       await LensStore.saveModel(m);

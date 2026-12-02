@@ -203,12 +203,12 @@ const tests = [
     };
     const comp = Olap.compile([{ label: "건수", fn: "count" }, { label: "평균", fn: "avg", col: "q" }, { label: "최대", fn: "max", col: "q" }, { label: "q당 건수", expr: "count()/sum(q)" }]);
     const res = Agg.pivot(table, { dims: [{ col: "공장" }, { col: "라인" }, { col: "일", bucket: "month" }], measures: Olap.engineMeasures(comp.cols) });
-    const cube = Olap.buildCube(res, 2, true, comp.cols, {});
-    eq(cube.colLabels, ["2026-01", "2026-02"]);
-    const val = (node, ci, mi) => Olap.measureValue(comp.measures[mi], ci < 0 ? node.total : node.raw[ci]);
-    const A = cube.root.list[0], B = cube.root.list[1];
+    const cube = Olap.buildCube(res, 2, 1, comp.cols, {});
+    eq(cube.columns.map(c => c.kind + ":" + c.node.label), ["leaf:2026-01", "leaf:2026-02", "grand:전체"]);
+    const val = (node, ci, mi) => Olap.measureValue(comp.measures[mi], cube.value(node, ci < 0 ? cube.colRoot : cube.columns[ci].node));
+    const A = cube.rowRoot.list[0], B = cube.rowRoot.list[1];
     eq([A.label, B.label], ["A", "B"]);
-    eq([val(cube.root, -1, 0), val(cube.root, -1, 1), val(cube.root, -1, 2)], [6, 63 / 5, 30]);
+    eq([val(cube.rowRoot, -1, 0), val(cube.rowRoot, -1, 1), val(cube.rowRoot, -1, 2)], [6, 63 / 5, 30]);
     eq([val(A, 0, 1), val(A, 1, 1), val(A, -1, 1)], [15, 30, 20]);
     eq(val(B, -1, 1), 1.5);
     eq(val(B, 1, 0), 2);
@@ -329,10 +329,28 @@ const tests = [
     const r = IV.build(ev([[0, 0, 5, S], [0, 0, 9, E], [1, 1, 0, S], [1, 1, 3, E]]));
     eq(Array.from(r.intervals.src), [0, 2]);
   }),
+  t("olap: two column levels -> nested columns with group subtotals, exact at every crossing", () => {
+    // 공장(행) × [월, 제품군](열)
+    const d = (name, dict, vals) => ({ name, kind: "dict", type: "text", dict, data: Int32Array.from(vals) });
+    const table = { rowCount: 6, columns: [
+      d("공장", ["P1", "P2"], [0, 0, 0, 1, 1, 1]), d("월", ["M1", "M2"], [0, 0, 1, 0, 1, 1]), d("군", ["A", "B"], [0, 1, 0, 0, 0, 1]),
+      { name: "q", kind: "num", type: "number", data: Float64Array.from([1, 2, 3, 4, 5, 6]) }] };
+    const comp = Olap.compile([{ fn: "sum", col: "q" }]);
+    const res = Agg.pivot(table, { dims: [{ col: "공장" }, { col: "월" }, { col: "군" }], measures: Olap.engineMeasures(comp.cols) });
+    const cube = Olap.buildCube(res, 1, 2, comp.cols, { sort: "label" });
+    eq(cube.columns.map(c => c.kind + ":" + c.node.path.join("/")), ["leaf:M1/A", "leaf:M1/B", "sub:M1", "leaf:M2/A", "leaf:M2/B", "sub:M2", "grand:"]);
+    const v = (r, c) => Olap.measureValue(comp.measures[0], cube.value(r, c.node));
+    const P1 = cube.rowRoot.list[0], P2 = cube.rowRoot.list[1];
+    eq(cube.columns.map(c => v(P1, c)), [1, 2, 3, 3, null, 3, 6]);
+    eq(cube.columns.map(c => v(P2, c)), [4, null, 4, 5, 6, 11, 15]);
+    eq(cube.columns.map(c => v(cube.rowRoot, c)), [5, 2, 7, 8, 6, 14, 21]);
+  }),
   t("aggregate: quarter bucket + maxGroups guard", () => {
     const table = { rowCount: 3, columns: [{ name: "d", kind: "num", type: "date", data: Float64Array.from([Date.UTC(2026, 0, 5), Date.UTC(2026, 4, 1), Date.UTC(2026, 11, 31)]) }] };
     const r = Agg.pivot(table, { dims: [{ col: "d", bucket: "quarter" }], measures: [{ fn: "count" }] });
     eq(r.dims[0].labels.slice(1), ["2026 Q1", "2026 Q2", "2026 Q3", "2026 Q4"]);
+    const f = Agg.pivot(table, { dims: [{ col: "d", bucket: "quarter" }], measures: [{ fn: "count" }], filters: [{ col: "d", bucket: "month", labels: ["2026-05", "2026-12"] }] });
+    eq(f.rowsUsed, 2);
     const g = Agg.pivot(table, { dims: [{ col: "d", bucket: "day" }], measures: [{ fn: "count" }], maxGroups: 2 });
     eq([g.tooMany, g.groupCount], [true, 3]);
   }),

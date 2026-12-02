@@ -95,6 +95,7 @@ var LensPage = {
     if (name === "save") this.listDatasets();
     if (name === "perf") { this.renderEnv(); this.renderLimits(); }
     if (name === "model") this.refreshModels();
+    if (name === "olap" && this.loaded && this.olap && !this.olapCube) this.queueOlap();
   },
 
   chart(id) {

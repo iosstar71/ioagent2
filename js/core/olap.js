@@ -148,65 +148,68 @@ function LensOlapModule() {
     return m.ast ? evalExpr(m.ast, raw) : aggValue(raw, m.fn, m.col);
   }
 
-  // 큐브 만들기
-  //  res: 엔진 피벗 결과 (dims = 행 차원들 + (열 차원)), rowCount: 행 차원 수, hasCol: 열 차원 있음
-  //  opts.colLimit: 열 값이 많으면 큰 순 N 개 + "기타", opts.sort: "label" | "value" (단계별 정렬)
-  function buildCube(res, rowCount, hasCol, cols, opts) {
+  // 큐브 만들기 — 행 · 열 모두 여러 단계 (파일럿의 GROUP BY GROUPING SETS 와 같은 결과를 이 PC 에서)
+  //  res: 엔진 피벗 결과 (dims = 행 차원들 + 열 차원들, 가장 아래 묶음만), R · C: 행 · 열 차원 수
+  //  가장 아래 묶음마다 (행 앞부분 0..R) × (열 앞부분 0..C) 칸에 원재료를 더함 → 소계 · 총계가 모든 단계에서 정확
+  //  opts.sort: "value"(건수 큰 순, 기본) | "label" — 날짜 단위 차원은 늘 시간 순, 빈 값 · (기준 없음)은 늘 끝
+  //  columns: 열 순서 = 하위 열들 → 그 묶음의 소계 … → 맨 끝 총계 ({ node, kind: "leaf" | "sub" | "grand" })
+  function buildCube(res, R, C, cols, opts) {
     opts = opts || {};
     const dims = res.dims;
-    const colDim = hasCol ? dims[rowCount] : null;
-    // 열 값 고르기
-    let colKeys = [0], colLabels = ["값"];
-    if (colDim) {
-      const tot = new Map();
-      res.groups.forEach(g => tot.set(g.k[rowCount], (tot.get(g.k[rowCount]) || 0) + g.v[0]));
-      let keys = Array.from(tot.keys());
-      const timeLike = !!colDim.bucket;
-      keys.sort(timeLike ? (a, b) => a - b : (a, b) => tot.get(b) - tot.get(a));
-      const lim = opts.colLimit || 30;
-      const keep = keys.slice(0, lim), rest = keys.slice(lim);
-      if (timeLike) keep.sort((a, b) => a - b);
-      colKeys = keep.concat(rest.length ? [-1] : []);
-      colLabels = keep.map(k => colDim.labels[k]).concat(rest.length ? ["기타"] : []);
-    }
-    const colPos = new Map(colKeys.map((k, i) => [k, i]));
-    const C = colKeys.length;
-    const root = { label: "전체", key: "", depth: 0, children: new Map(), raw: [], total: newRaw() };
-    for (let i = 0; i < C; i++) root.raw.push(newRaw());
-    res.groups.forEach(g => {
-      const r = rawOfGroup(g, cols);
-      let ci = 0;
-      if (colDim) { const k = g.k[rowCount]; ci = colPos.has(k) ? colPos.get(k) : C - 1; }
-      let node = root;
-      addRaw(node.raw[ci], r); addRaw(node.total, r);
-      for (let d = 0; d < rowCount; d++) {
-        const k = g.k[d];
-        let ch = node.children.get(k);
-        if (!ch) {
-          ch = { label: dims[d].labels[k], key: node.key + "\u0001" + k, k, depth: d + 1, children: new Map(), raw: [], total: newRaw() };
-          for (let i = 0; i < C; i++) ch.raw.push(newRaw());
-          node.children.set(k, ch);
-        }
-        node = ch;
-        addRaw(node.raw[ci], r); addRaw(node.total, r);
+    const SEP = "\u0002";
+    const root = () => ({ label: "전체", k: -1, key: "", depth: 0, path: [], children: new Map(), list: [] });
+    const rowRoot = root(), colRoot = root();
+    const vals = new Map();
+    const cell = (rk, ck) => { const key = rk + SEP + ck; let r = vals.get(key); if (!r) { r = newRaw(); vals.set(key, r); } return r; };
+    const child = (node, dimIdx, k) => {
+      let ch = node.children.get(k);
+      if (!ch) {
+        const label = dims[dimIdx].labels[k];
+        ch = { label, k, key: node.key + "\u0001" + k, depth: node.depth + 1, path: node.path.concat([label]), children: new Map(), list: [] };
+        node.children.set(k, ch);
       }
+      return ch;
+    };
+    res.groups.forEach(g => {
+      const raw = rawOfGroup(g, cols);
+      const rn = [rowRoot], cn = [colRoot];
+      let n = rowRoot;
+      for (let d = 0; d < R; d++) { n = child(n, d, g.k[d]); rn.push(n); }
+      n = colRoot;
+      for (let d = 0; d < C; d++) { n = child(n, R + d, g.k[R + d]); cn.push(n); }
+      for (let i = 0; i < rn.length; i++) for (let j = 0; j < cn.length; j++) addRaw(cell(rn[i].key, cn[j].key), raw);
     });
-    // 정렬: 날짜 단위 차원은 시간 순, 그 밖에는 opts.sort (기본 = 건수 큰 순), 빈 값은 맨 끝
-    // 빈 값 · (기준 없음) 묶음은 늘 맨 끝
+    const value = (r, c) => vals.get(r.key + SEP + c.key) || null;
     const tail = n => (n.k === 0 || n.label === "(기준 없음)" ? 1 : 0);
-    function finish(node) {
+    const cmpLabel = (a, b) => String(a.label).localeCompare(String(b.label), "ko", { numeric: true });
+    function finish(node, dimOffset, levels, byValue) {
       const list = Array.from(node.children.values());
-      const d = node.depth;
-      if (d < rowCount) {
-        const dim = dims[d];
-        if (dim.bucket || opts.sort === "label") list.sort((a, b) => tail(a) - tail(b) || (dim.bucket ? a.k - b.k : String(a.label).localeCompare(String(b.label), "ko", { numeric: true })));
-        else list.sort((a, b) => tail(a) - tail(b) || b.total.count - a.total.count);
+      if (node.depth < levels) {
+        const dim = dims[dimOffset + node.depth];
+        list.sort((a, b) => tail(a) - tail(b) || (dim.bucket ? a.k - b.k : byValue ? value(b, colRoot).count - value(a, colRoot).count : cmpLabel(a, b)));
       }
       node.list = list;
-      list.forEach(finish);
+      list.forEach(ch => finish(ch, dimOffset, levels, byValue));
     }
-    finish(root);
-    return { root, colLabels, colCount: C, rowDims: dims.slice(0, rowCount).map(d => d.name), colDim: colDim ? colDim.name : null, colBucket: colDim ? colDim.bucket : null };
+    finish(rowRoot, 0, R, opts.sort !== "label");
+    // 열은 값 순서가 바뀌면 읽기 어려우므로 이름(날짜는 시간) 순
+    (function fin(node) {
+      const list = Array.from(node.children.values());
+      if (node.depth < C) { const dim = dims[R + node.depth]; list.sort((a, b) => tail(a) - tail(b) || (dim.bucket ? a.k - b.k : cmpLabel(a, b))); }
+      node.list = list;
+      list.forEach(fin);
+    })(colRoot);
+    const columns = [];
+    (function walk(node) {
+      if (node.depth === C) { columns.push({ node, kind: node.depth === 0 ? "grand" : "leaf" }); return; }
+      node.list.forEach(walk);
+      columns.push({ node, kind: node.depth === 0 ? "grand" : "sub" });
+    })(colRoot);
+    return {
+      rowRoot, root: rowRoot, colRoot, columns, value,
+      rowDims: dims.slice(0, R).map(d => d.name), colDims: dims.slice(R, R + C).map(d => d.name),
+      colBuckets: dims.slice(R, R + C).map(d => d.bucket || null), cells: vals.size
+    };
   }
 
   // 펼친 상태대로 줄 목록 (expanded: Set(key) 또는 단계 숫자)
@@ -219,7 +222,7 @@ function LensOlapModule() {
         if (open && ch.list.length) walk(ch);
       });
     }
-    walk(cube.root);
+    walk(cube.rowRoot);
     return out;
   }
 

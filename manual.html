@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IOSTAR-Lens 매뉴얼 v0.5.1</title>
+<title>IOSTAR-Lens 매뉴얼 v0.6.0</title>
 <link rel="stylesheet" href="css/lens.css">
 <link rel="stylesheet" href="css/manual.css">
 </head>
 <body data-theme="light">
 <header class="app-head">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">매뉴얼 · 로컬판 <span class="m-ver">v0.5.1</span></span></div>
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>IOSTAR-Lens <span class="brand-ed">매뉴얼 · 로컬판 <span class="m-ver">v0.6.0</span></span></div>
 </header>
 
 <main class="m-page">
@@ -125,14 +125,20 @@
     </section>
 
     <section id="olap" class="card">
-      <h2>7. OLAP (4번 탭)</h2>
+      <h2>7. OLAP — 끌어 놓기 다차원 분석 (4번 탭)</h2>
       <ol>
-        <li>대상: 지금 자료(파일 또는 자료 모델) 또는 구간 표.</li>
-        <li><b>행</b>: [+ 행 차원] 또는 "계층 · 날짜 단계 한 번에 넣기". <b>열</b>(선택), <b>측정값</b>(건수 · 합계 · 평균 · 최소 · 최대 · 계산), <b>거르기</b>.</li>
-        <li>[실행] → ▸ 를 눌러 한 단계씩 내려가 봅니다 ([1단계] · [2단계] · [모두 펼치기]). 맨 아래 줄 = 전체, 오른쪽 = 합계.</li>
+        <li><b>대상</b>: 지금 자료(파일 또는 자료 모델) 또는 구간 표(6번 탭 [구간을 OLAP 표로]).</li>
+        <li>왼쪽 <b>차원</b>을 끌어 <b>행 · 열 · 필터</b> 영역에 놓습니다. 행과 열 모두 <b>여러 단계</b>를 놓을 수 있습니다 (예: 행 공장 › 라인, 열 분류 › 상태).
+          체크하면 행 끝에 들어갑니다. <b>계층</b>(▤)을 끌면 여러 단계가 한 번에 들어갑니다.</li>
+        <li>날짜 열은 목록의 단위(연 · 분기 · 월 · 주 · 일 · 시간대 · 요일)를 고른 뒤 끌어 놓습니다. 놓인 칩에서도 단위를 바꿀 수 있습니다.</li>
+        <li><b>측정값</b>을 체크합니다 (건수, 숫자 열의 합계 · 평균 · 최소 · 최대, 자료 모델의 계산 측정값). 바뀔 때마다 바로 다시 집계합니다.</li>
+        <li>놓인 칩을 <b>끌어 순서를 바꾸면</b> 그 순서로 다시 집계합니다. 칩의 <b>▾</b> = 값 고르기, <b>×</b> = 빼기 (왼쪽 목록으로 끌어 놓아도 됨).</li>
+        <li>행 머리글 <b>▸ / ▾</b> 로 내려가 보기, [모두 펼치기] · [모두 접기]. 열은 묶음마다 <b>소계</b>, 오른쪽 끝 <b>총계</b>, 맨 아래 줄 <b>총계</b>.</li>
+        <li>셀을 <b>두 번 누르면</b> 그 칸에 해당하는 <b>원본 행</b>(상세 내역)이 아래에 나옵니다.</li>
         <li>[행 ↔ 열], [CSV 내려받기], [지금 보기 저장](자료 모델 · 메타정보에 함께 저장).</li>
       </ol>
-      <figure><img src="img/manual/5_olap.png" alt="OLAP"><figcaption>공장 › 라인 × 상태 분류 — 시간 합계</figcaption></figure>
+      <figure><img src="img/manual/5_olap.png" alt="OLAP"><figcaption>필터 설비유형, 열 분류 › 상태(묶음마다 소계), 행 공장 › 라인 — 시간 합계</figcaption></figure>
+      <div class="m-note">평균 · 비율 같은 측정값도 소계 · 총계 칸마다 원자료로 다시 계산하므로 정확합니다. 열 칸이 너무 많거나 묶음이 너무 많으면 표를 그리지 않고 알립니다 (한도 8번 탭).</div>
     </section>
 
     <section id="save" class="card">

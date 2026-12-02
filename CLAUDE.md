@@ -30,7 +30,8 @@
 - `js/core/*` 는 공장 함수 모양 — 화면 · Worker · node 시험 공용. DOM 을 쓰지 않는다
 - 계산(집계 · 구간 규칙)은 core 에만, 고치면 `node tools/tests/unit/run_unit.js` + 시험 항목 추가
 - 새 그래프 · 분석 = `js/app/analyses.js` 의 `LIST` 에 항목 하나 (화면 코드 고치지 않음)
-- 표 조합 = `js/core/model.js` (관계 · 가상 열 · 한도), OLAP 계산 = `js/core/olap.js` (계산식 · 큐브) — 화면은 `page-model.js` · `page-olap.js`
+- 표 조합 = `js/core/model.js` (관계 · 가상 열 · 한도), OLAP 계산 = `js/core/olap.js` (계산식 · 행 · 열 다단계 큐브) — 화면은 `page-model.js` · `page-olap.js`
+- **OLAP 화면은 끌어 놓기 (2026-12 사용자, 파일럿 방식)**: 필터 · 열 · 행 영역, 열도 여러 단계, 셀 두 번 = 상세. 끌기 외에 체크로도 넣을 수 있게 유지
 - **한도는 한 곳** `js/core/limits.js` (8번 탭에서 보고 바꿈) — 화면 · 엔진에 숫자 한도를 새로 쓰지 말고 여기에 더하고, 걸리면 `LensPage.limitHit(key, 내용)`
 - 상태 구간: 하루 시작 시각(`intervals.dayStart`) · 거르기(항목에 딸린 열 값) — 사용자 요청 2026-12
 - **서버판 자리 (구조만, 2026-12)**: 저장은 늘 `LensStore`(창구)로 — IndexedDB 를 직접 부르지 않음. 새 원천은 엔진 `SOURCES` 에 항목 하나. API 약속 `docs/SERVER_API.md`

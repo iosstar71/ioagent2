@@ -194,37 +194,49 @@
 
   <!-- 4 OLAP -->
   <section class="pane" id="pane-olap">
-    <div class="grid2">
-      <div class="card">
-        <div class="card-title">OLAP 설정 <span class="help" id="olapTarget"></span></div>
-        <div class="preset-row" id="olapViewsRow"><span class="preset-label">저장한 보기</span><span class="an-list" id="olapViews"></span><span class="gap"></span><button type="button" class="btn" data-btn="add" data-act="olapSaveView">지금 보기 저장</button></div>
-        <div class="mt-10 olap-sec"><b>행</b> <span class="muted small">위에서 아래로 내려가 보기 (드릴다운)</span></div>
-        <div id="olapRows"></div>
-        <div class="toolbar mt-6"><button type="button" class="btn" data-btn="add" data-act="olapAddRow">+ 행 차원</button><select id="olapHierPick" data-change="olapAddHier"></select></div>
-        <div class="mt-10 olap-sec"><b>열</b> <span class="muted small">(선택) 값이 많으면 큰 순 + 기타 (한도: 8번 탭)</span></div>
-        <div id="olapCol"></div>
-        <div class="mt-10 olap-sec"><b>측정값</b></div>
-        <div id="olapMeas"></div>
-        <div class="toolbar mt-6"><button type="button" class="btn" data-btn="add" data-act="olapAddMeas">+ 측정값</button></div>
-        <div class="mt-10 olap-sec"><b>거르기</b> <span class="muted small">(자르기 · 쪼개기)</span></div>
-        <div id="olapFilters"></div>
-        <div class="toolbar mt-6"><button type="button" class="btn" data-btn="add" data-act="olapAddFilter">+ 거르기</button></div>
-        <div class="toolbar"><label class="inline small">정렬 <select id="olapSort"><option value="value">건수 큰 순</option><option value="label">이름순</option></select></label>
-          <button type="button" class="btn" data-btn="nav" data-act="olapSwap">행 ↔ 열</button>
-          <span class="gap"></span><button type="button" class="btn" data-btn="run" data-act="runOlap">실행</button></div>
+    <div class="card olap-top">
+      <div class="toolbar mt-0">
+        <span class="card-title m-0">OLAP</span>
+        <label class="inline small">대상 <span id="olapTarget"></span></label>
+        <span class="gap"></span>
+        <button type="button" class="btn" data-act="olapExpand" data-level="99">모두 펼치기</button>
+        <button type="button" class="btn" data-act="olapExpand" data-level="1">모두 접기</button>
+        <button type="button" class="btn" data-btn="nav" data-act="olapSwap" title="행과 열 차원을 맞바꿈">행 ↔ 열</button>
+        <label class="inline small">정렬 <select id="olapSort" data-change="olapSortChange"><option value="value">건수 큰 순</option><option value="label">이름순</option></select></label>
+        <button type="button" class="btn" data-btn="file-down" data-act="olapCsv">CSV 내려받기</button>
       </div>
-      <div class="card">
+      <div class="preset-row mt-8" id="olapViewsRow"><span class="preset-label">저장한 보기</span><span class="an-list" id="olapViews"></span><span class="gap"></span><button type="button" class="btn" data-btn="add" data-act="olapSaveView">지금 보기 저장</button></div>
+    </div>
+    <div class="olap-layout">
+      <aside class="card olap-fields" id="olapFields" data-zone="none">
+        <div class="olap-sec"><b>차원</b> <span class="muted small">끌어서 필터 · 열 · 행에 (체크 = 행 끝에)</span></div>
+        <ul class="field-list" id="olapDimList"></ul>
+        <div class="olap-sec mt-10"><b>측정값</b></div>
+        <ul class="field-list" id="olapMeasList"></ul>
+        <p class="muted small mt-10">놓인 칩을 끌어 순서를 바꾸면 그 순서로 다시 집계합니다. 칩의 ▾ = 값 고르기, × = 빼기 (목록으로 끌어 놓아도 됨). 셀을 두 번 누르면 원본 행이 나옵니다.</p>
+      </aside>
+      <div class="olap-work">
+        <div class="card olap-zones">
+          <div class="zone-row"><span class="zone-name">필터</span><div class="zone" id="olapZoneFilters" data-zone="filters"></div></div>
+          <div class="zone-row"><span class="zone-name">열</span><div class="zone" id="olapZoneCols" data-zone="cols"></div></div>
+          <div class="zone-row"><span class="zone-name">행</span><div class="zone" id="olapZoneRows" data-zone="rows"></div></div>
+        </div>
         <div class="chart-meta" id="olapMeta"></div>
-        <div class="toolbar mt-0"><span class="small sub">펼치기</span>
-          <button type="button" class="btn" data-act="olapLevel" data-level="1">1단계</button>
-          <button type="button" class="btn" data-act="olapLevel" data-level="2">2단계</button>
-          <button type="button" class="btn" data-act="olapLevel" data-level="99">모두 펼치기</button>
-          <span class="gap"></span>
-          <button type="button" class="btn" data-btn="file-down" data-act="olapCsv">CSV 내려받기</button></div>
-        <div class="mt-8 tbl-wrap tall" id="olapTable"><div class="empty">왼쪽에서 행 · 측정값을 고르고 [실행]을 누르세요.</div></div>
-        <div class="mt-12 card-title">그래프 <span class="help" id="olapChartNote">맨 위 단계 행 × 열, 첫 측정값</span></div>
+        <div class="tbl-wrap tall" id="olapTable"><div class="empty">차원을 행 · 열에 놓고 측정값을 고르면 바로 집계합니다.</div></div>
+        <div class="card mt-10 hidden" id="olapDetail">
+          <div class="toolbar mt-0"><b id="olapDetailTitle"></b><span class="gap"></span><button type="button" class="btn" data-btn="cancel" data-act="olapDetailClose">닫기</button></div>
+          <div class="tbl-wrap" id="olapDetailTable"></div>
+        </div>
+        <div class="mt-12 card-title">그래프 <span class="help" id="olapChartNote"></span></div>
         <div id="olapChart" class="chart"></div>
       </div>
+    </div>
+    <div class="olap-pop hidden" id="olapPop">
+      <div class="olap-pop-head" id="olapPopTitle"></div>
+      <input type="text" class="olap-pop-search" id="olapPopSearch" placeholder="값 찾기">
+      <label class="chk"><input type="checkbox" id="olapPopAll"> (보이는 것 모두)</label>
+      <div class="pick-list" id="olapPopList"></div>
+      <div class="olap-pop-foot"><button type="button" class="btn" data-btn="cancel" data-act="olapPopCancel">취소</button><button type="button" class="btn" data-btn="save" data-act="olapPopApply">적용</button></div>
     </div>
   </section>
 
