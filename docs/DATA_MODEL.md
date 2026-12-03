@@ -1,0 +1,125 @@
+# PM Hub (IOSTAR-PM) 자료 정의
+
+프로젝트 하나의 자료는 아래 열두 묶음(`DataRegistry.DEFS`, `core/data-store.js`)으로 저장된다.
+자료 모양 번호는 `projectConfig.schemaVersion` (지금 **2**, `core/migrate.js` 의 `Migrate.VERSION`).
+
+**자료 모양을 바꿀 때 규칙**
+1. 이 문서의 표를 먼저 고친다.
+2. 예전 자료를 새 모양으로 바꾸는 단계를 `core/migrate.js` 에 추가하고 `Migrate.VERSION` 을 1 올린다.
+3. 더 쓰지 않는 필드 · 함수 · 화면 문구는 같은 커밋에서 지운다.
+
+## 1. 묶음 목록
+
+| 키 | 내용 | 나눠 저장하는 기준 | 범위 |
+|---|---|---|---|
+| `projectConfig` | 프로젝트 설정 (아래 2장) | 없음 | 프로젝트 |
+| `subsystemsMeta` | 서브시스템 목록 | 없음 | 프로젝트 |
+| `standardDeliverablesMeta` | 단계별 표준 산출물 | 없음 | 프로젝트 |
+| `projectUsers` | 멤버 | `empNo` | 프로젝트 |
+| `wbsData` | WBS Task | `system` | 서브시스템 |
+| `deliverablesData` | 산출물 | `system` | 서브시스템 |
+| `reqMasterData` | 요구사항 | `system` | 서브시스템 |
+| `vocData` | VOC · 결함 (판정 · 단계) | `system` | 서브시스템 |
+| `defectData` | 테스트 결함 목록 | `system` | 서브시스템 |
+| `patchData` | 패치 목록 | `system` | 서브시스템 |
+| `staffingData` | 투입 인력 (PM · 관리자만 — Workgroup 서버는 다른 역할에 빈 목록) | 없음 | 프로젝트 |
+| `noticesData` | 공지 | `id` | 프로젝트 공유 |
+| `communicationsData` | 게시판 글 | `id` | 프로젝트 공유 |
+| `meetingsData` | 회의 · 회의록 · Action Item | `id` | 프로젝트 공유 |
+| `weeklyReportsData` | 주간보고 | `id` | 주간보고 |
+| `todosData` | 내 할 일 (본인만) | `id` | 개인 |
+| `theme` | 화면 테마 | 없음 | 개인 설정 |
+| `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) | 없음 | 시스템 공통 |
+
+## 2. projectConfig
+
+| 필드 | 뜻 |
+|---|---|
+| `systemTitle` · `projectName` · `fileCode` | 시스템 타이틀 · 프로젝트 이름 · 파일 이름에 쓰는 약칭 |
+| `projectStartDate` · `projectEndDate` | 프로젝트 기간 (YYYY-MM-DD) |
+| `reportDate` · `weekStartDay` | 기준일 · 한 주의 시작 요일 (0=일 … 5=금) |
+| `timezone` | 프로젝트 시간대 (`Asia/Seoul` 같은 이름 또는 `+09:00`) — 오늘 · 주차 · 지연 판정과 화면에서 남기는 시각의 기준. 비우면 app.ini `timezone` · 이 PC (`DayUtil.tz`) |
+| `weekNumbering` | 주차 표시 `{ basis: ANNUAL·PROJECT, multiYear: PREFIX·CONTINUE, format }` |
+| `progressBasis` | 계획 진척률 산정 `CALENDAR` · `BUSINESS` |
+| `delayGap` · `dueDays` | 지연 판정 차이(%p) · 마감 임박 일수 |
+| `holidays` | 공휴일 · 비작업일 목록 |
+| `domains` | 도메인 이름 목록 (최대 5) |
+| `maxDeliverableRounds` | 산출물 제출 차수 (1~4) |
+| `customSdlcTypes` | 이 프로젝트의 SDLC 유형 사본 (단계 가중치 · 계획 일정 포함). 기본 정의는 `WBSEngine.DEFAULT_SDLC_PRESETS` |
+| `activeSdlcCodes` | 서브시스템들이 쓰는 SDLC 유형 코드 (자동으로 맞춤, 최대 4개). 미리 고르지 않음 |
+| `activeReqPreset` · `reqSdlcPhases` | 적용한 개선과제 유형 코드 · 그 단계(가중치 · 계획 일정) |
+| `reqTypeCopies` | 적용하지 않은 개선과제 유형별 가중치 · 계획 일정 `{ 코드: phases }` |
+| `customReqPresets` | 예전 사용자 정의 개선과제 유형 (읽기만) |
+| `idPrefixConfig` | WBS · REQ · 추가 요구사항(CR) · VOC · Action Item ID 접두사 (`<k>Prefix` · `<k>UseSubCode`, k = wbs·req·cr·voc·act) |
+| `baselines` · `baselineCompare` | 기준선 이력 `[{ no, date, by, reason }]` · 비교 기준 `first`(기본) · `last` |
+| `scopeAlert` | 범위 협의 알림 건수 (서브시스템별 VOC 안에서 처리한 개선 요청, 기본 10, 0 = 끔) |
+| `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
+| `channels` | 게시판 채널 |
+| `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
+| (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
+| `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
+| `roleHomeSettings` | 역할별 첫 화면 |
+| `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마) |
+| `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |
+| `weightModel` | WBS 가중치 방식 표시 (예전 자료 변환용) |
+| `schemaVersion` | 자료 모양 번호 |
+
+## 3. 목록 자료의 필드
+
+모든 목록 자료의 행에는 바뀌지 않는 고유 키 `_uid` 가 있다 (WBS · 요구사항 · VOC · 결함 · 패치 · 산출물 · 회의 · 공지 · 게시판 글과 댓글). ID 를 고쳐도 같은 행으로 알아보는 데 쓴다 — 파일 합치기 · 복원 비교(`DataCheck.diff`)는 `_uid` 가 같으면 같은 행, 없으면 ID. 예전 자료는 `Migrate` 의 `row-uids` 단계(VERSION 5)가 채우고, WBS 는 `WBSEngine.ensureUids`. Workgroup 서버는 자료 묶음을 JSON 문서로 저장하므로 `_uid` 도 그대로 저장된다 (따로 칸 없음). 산출물 `id` 는 화면 순번이라 합치기 때 다시 매긴다.
+
+| 묶음 | 필드 |
+|---|---|
+| `subsystemsMeta` | `domain` `code`(ID 접두) `name` `type`(SDLC·REQ) `sdlcCode` `weight`(서브시스템 가중치) `pm` `desc` |
+| `standardDeliverablesMeta` | `phase` `name` `round1~4`(차수별 필수) `defaultDate` `remarks` |
+| `projectUsers` | `empNo` `name` `role`(SYS_ADMIN·PM·LEAD·MEMBER) `subsystem` `dept` `pwdHash`(SimpleL: `pbkdf2$반복$salt$값` — 화면의 1차 해시를 PBKDF2 로 감싼 값, 예전 64자 1차 해시는 로그인 때 자동 전환 · `PwdHash` / Workgroup: 서버가 따로 보관) `pwdTemp`(처음 암호 — 바꿔야 함) `pwdAt`(암호를 바꾸거나 초기화한 시각 ISO — 멤버 파일의 암호 정보와 비교, Standalone) `lang` `projectRoles`(`{ 프로젝트ID: { role, subsystem, dept, noDownload } }` — `noDownload` = 다운로드 제한, Workgroup 만). **`subsystem` = `"ALL"` · `"W1"` · `"W1,W2"`(여러 개, 쉼표)** — 읽기는 `SubsysList` (서버 `permission.owns`) |
+| `wbsData` | `id` `level`(1~5) `system` `name` `weight` `reqId` `pStart` `pEnd` `aStart` `aEnd` `pProg` `aProg` `owner` `output` `isLeaf` `status` `pred`(선행 Task WBS ID, 쉼표로 최대 3개 — 경고만, `WBSEngine.predCheck`) `bHist`(Leaf 만, `{ 기준선 번호: [계획 시작, 계획 종료] }`) — `pProg` · `status` · `bStart` · `bEnd`(비교 기준선) 는 계산값 |
+| `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `pDate` `aDate` `status`(작성전·작성중·검토요청·보완완료) `manager` `remarks` |
+| `reqMasterData` | `id` `system` `name` `type` `priority`(긴급·상·중·하 — 예전 높음·보통·낮음은 열 때 상·중·하로) `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
+| `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority`(긴급·상·중·하) `title` `requester` `reqDate` `targetDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
+| `defectData` | `id` `system` `testStage`(단위·통합·UAT 등) `title` `requester` `regDate` `targetDate` `judge`(미판정·결함(심각)·결함(일반)·개선요청·설명종결·이슈) `status`(진행전·진행·완료·보류·삭제) `closedDate` `cause` `action` — 집계 `Metrics.defectStats` (판정 대기 = 미결 미판정) |
+| `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
+| `staffingData` | `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
+| `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
+| `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
+| `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |
+| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료) |
+
+## 4. 예전 자료 변환 목록
+
+모두 `core/migrate.js` 에 있거나, 그 파일 머리말에 위치가 적혀 있다.
+
+| 변환 | 위치 |
+|---|---|
+| 상태 '착수전' → '대기', 산출물 'N회차' → 'N차' | `Migrate.DATA_STEPS` terms |
+| VOC 구분 → 판정 (VOC→미판정, 버그→결함), 상태 '제외' → 완료(+설명 종결), 끝난 VOC 종료일 | `Migrate.DATA_STEPS` voc-judge |
+| 단계가 빈 VOC 에 접수일 · Phase 일정으로 단계 채움 | `Migrate.PROJECT_STEPS` voc-stage |
+| WBS 가중치 방식 (서브시스템 안 형제 합계 100) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
+| SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |
+| 테마 예전 값 | `common/tabs-theme.js` THEME_ALIASES |
+| 메뉴 위치 · 첫 화면 예전 값 | `common/layout.js`, `modules/home/home.js` |
+| 엑셀 · 워드 색 예전 이름, 엑셀 시트 · 열 예전 이름 | `modules/dataio/excel-sync.js` |
+| 참여 정보 없는 예전 멤버 행 | `core/data-store.js` ProjectContext.migrateLocalUsers |
+
+## 5. 서버 기록 (Workgroup)
+
+| 파일 · 표 | 내용 |
+|---|---|
+| `data/audit_log.db` · `TB_AUDIT_LOG` | 감사 로그 `LOGGED_AT` `EMP_NO` `IP` `PROJECT_ID` `KIND`(DELETE · RESET · RESTORE · MERGE · LOCK · DOWNLOAD · DOWNLOAD_BLOCKED · LOGIN_FAIL · PASSWORD · PERMISSION · MEMBER · BASELINE) `TARGET` `DETAIL` — 자료 DB 와 따로 둠, 보관 `app.ini [audit] keep_days` (`server/audit.py`) |
+
+## 보고서 양식 (`projectConfig.reportTemplates`)
+| 필드 | 뜻 |
+|---|---|
+| `meeting` | 회의록 엑셀 양식 `{ name, b64(xlsx), at, by }` — 없으면 기본 양식 (`BUILTIN_REPORT_TEMPLATES.meeting`, 원본 `static/templates/회의록_기본양식.xlsx`). 자리표시는 `MeetingTemplate.KEYS` |
+
+## 내 작업 파일 (자료 다운로드 JSON — `MergeTable.download`)
+| 필드 | 뜻 |
+|---|---|
+| `targetScope` | 범위: `"ALL"` · `"W1"` · `"W1,W2"` — PM 이 올릴 때 이 값으로 반영할 서브시스템을 정함 |
+| `basedOn` | 받아서 작업한 마스터 파일 판(`packageStamp`) — 지금보다 오래되면 "이전 기준" |
+| `exportedBy` · `exportedByEmpNo` · `exportedAt` · `weekLabel` | 보낸 멤버 이름 · ID · 시각 · 기준주차 |
+| `memberCredential` | (Standalone) `{ empNo, pwdHash, pwdAt }` — 멤버 PC 에서 바꾼 암호. 마스터 파일 · latest.json 에는 없음 |
+| `wbsData` … | 자료 묶음 (범위 안의 행) |
+
+## 저장할 때 JSON (Standalone `SaveFolder`)
+`<폴더>/<프로젝트ID>_<프로젝트명>.json` = 프로젝트 백업 형식(`IOSTAR_PROJECT_BACKUP_v1`: `data` · `users` — 암호 해시 없음), 이전 파일은 `<폴더>/backups/` (최근 10개). 폴더 핸들은 IndexedDB `pprjmgmt-files`.

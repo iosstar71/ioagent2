@@ -1,0 +1,310 @@
+@layer theme {
+/* ============================================================================
+ * IOSTAR-PM Simple v0.5.0 — 앱 내장 5종 테마(Slate·Walnut·Navy·Obsidian·Pop) 100% 연동 CSS
+ * ============================================================================ */
+
+/* 제거된 레거시 버튼 숨김 (로그인 오버레이는 ID_ONLY 정책으로 정상 표시) */
+#gNoticeBtn,
+#gLangBtn,
+#headerNoticeCountBadge {
+  display: none !important;
+}
+.login-role-pills { display: flex; gap: 6px; margin: 4px 0 10px 0; }
+.login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-main, #f8fafc); color: var(--text-sub, #475569); font-size: var(--fs-sm, 12px); font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
+.login-role-pill.active { background: var(--primary, #335c81); color: #fff; border-color: var(--primary, #335c81); }
+
+/* 헤더: 프로젝트 열기 버튼 (앱 테마 변수 100% 연동) */
+.simple-proj-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  margin-left: 4px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color, #d4d4d8);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: var(--fs-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.simple-proj-btn:hover {
+  border-color: var(--primary, #335c81);
+  color: var(--primary, #335c81);
+}
+
+/* 헤더: PM(Admin) ↔ PL 역할 전환 토글 (앱 테마 변수 100% 연동) */
+.simple-role-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: var(--bg-main, #f3f5f8);
+  border: 1px solid var(--border-color, #e2e6ec);
+  margin-right: 4px;
+}
+.simple-role-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-sub, #475569);
+  font-size: var(--fs-xs, 11px);
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.simple-role-btn.active-pm {
+  background: var(--primary, #335c81);
+  color: #ffffff;
+}
+.simple-role-btn.active-pl {
+  background: var(--warning, #d97706);
+  color: #ffffff;
+}
+.simple-pl-select {
+  border: 1px solid var(--warning, #d97706);
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-size: var(--fs-xs, 11px);
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 3px 6px;
+  cursor: pointer;
+}
+
+.simple-merge-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--primary, #335c81);
+  background: var(--primary, #335c81);
+  color: #ffffff;
+  font-size: var(--fs-sm, 12px);
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.simple-merge-quick:hover {
+  opacity: 0.9;
+}
+.simple-merge-quick.pl-mode {
+  border-color: var(--warning, #d97706);
+  background: var(--warning, #d97706);
+}
+
+/* 전용 테스트 결함 관리 탭 — 앱 내장 테마 변수(--bg-card, --border-color, --primary, --text-main 등) 100% 연동 */
+.defect-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.defect-kpi-card {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e6ec);
+  border-top: 3px solid var(--primary, #335c81);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.defect-kpi-card.kpi-red { border-top-color: var(--danger, #dc2626); }
+.defect-kpi-card.kpi-orange { border-top-color: var(--warning, #d97706); }
+.defect-kpi-card.kpi-green { border-top-color: var(--success, #15803d); }
+.defect-kpi-label {
+  font-size: var(--fs-sm, 12px);
+  color: var(--text-muted, #64748b);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.defect-kpi-val {
+  font-size: var(--fs-2xl, 24px);
+  font-weight: 800;
+  color: var(--text-main, #0f172a);
+  line-height: 1.2;
+}
+.defect-kpi-sub {
+  font-size: var(--fs-xs, 11px);
+  color: var(--text-sub, #475569);
+  margin-top: 4px;
+}
+.defect-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e6ec);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+}
+.defect-toolbar select,
+.defect-toolbar input {
+  padding: 6px 9px;
+  border: 1px solid var(--border-color, #d4d4d8);
+  border-radius: 6px;
+  font-size: var(--fs-sm, 12px);
+  background: var(--bg-main, #ffffff);
+  color: var(--text-main, #0f172a);
+}
+.defect-table-wrap {
+  background: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e2e6ec);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.defect-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm, 12px);
+  color: var(--text-main, #0f172a);
+}
+.defect-table th {
+  background: var(--header-bg, #1e293b);
+  color: #ffffff;
+  font-weight: 700;
+  padding: 9px 10px;
+  text-align: center;
+  white-space: nowrap;
+}
+.defect-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color, #e2e6ec);
+  vertical-align: middle;
+}
+.defect-table tr:hover td {
+  background: var(--bg-main, #f8fafc);
+}
+.sev-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: var(--fs-xs, 11px);
+  font-weight: 700;
+}
+.sev-Critical { background: rgba(220, 38, 38, 0.14); color: var(--danger, #dc2626); }
+.sev-Major    { background: rgba(217, 119, 6, 0.15); color: var(--warning, #b45309); }
+.sev-Minor    { background: var(--bg-main, #f1f5f9); color: var(--text-sub, #475569); }
+
+/* 프로젝트 열기 팝오버 */
+.simple-popover {
+  position: fixed;
+  top: 52px;
+  left: 160px;
+  z-index: 9999;
+  width: 310px;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-color, #d4d4d8);
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
+  padding: 12px;
+}
+.simple-popover h4 {
+  margin: 0 0 8px 0;
+  font-size: var(--fs-base, 13px);
+  color: var(--text-main, #0f172a);
+}
+.simple-pop-btn {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color, #e2e6ec);
+  background: var(--bg-main, #f8fafc);
+  color: var(--text-main, #0f172a);
+  font-size: var(--fs-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.simple-pop-btn:hover {
+  border-color: var(--primary, #335c81);
+  color: var(--primary, #335c81);
+}
+.simple-pop-hint {
+  font-size: var(--fs-xs, 11px);
+  color: var(--text-muted, #64748b);
+  line-height: 1.45;
+  margin-top: 4px;
+}
+
+/* 결함 등록/수정 모달 (테마 변수 연동) */
+.simple-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.5);
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.simple-modal {
+  width: 520px;
+  max-width: 94vw;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-main, #0f172a);
+  border: 1px solid var(--border-color, #e2e6ec);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+}
+.simple-modal h3 {
+  margin: 0 0 12px 0;
+  font-size: var(--fs-lg, 16px);
+  color: var(--text-main, #0f172a);
+}
+.simple-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.simple-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.simple-form-field.full {
+  grid-column: 1 / -1;
+}
+.simple-form-field label {
+  font-size: var(--fs-xs, 11px);
+  font-weight: 700;
+  color: var(--text-sub, #475569);
+}
+.simple-form-field input,
+.simple-form-field select,
+.simple-form-field textarea {
+  padding: 7px 9px;
+  border: 1px solid var(--border-color, #d4d4d8);
+  border-radius: 6px;
+  font-size: var(--fs-sm, 12px);
+  background: var(--bg-main, #ffffff);
+  color: var(--text-main, #0f172a);
+  font-family: inherit;
+}
+.simple-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+/* 레거시 14개 탭 바 완전 숨김 (GShell 6대 메뉴만 표시) */
+.tab-bar {
+  display: none !important;
+}
+
+/* 상단 메뉴 그룹의 혼동을 주는 숫자 배지 숨김 */
+.g-group-count,
+.g-nav .g-cnt,
+.g-nav .g-badge,
+.g-nav-group .g-cnt,
+.g-nav-group .menu-badge {
+  display: none !important;
+}
+}
