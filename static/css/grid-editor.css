@@ -8,14 +8,14 @@
 .wbs-fold-lbl { font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub, #4a3b30); white-space: nowrap; }
 .wbs-fold-chip { cursor: pointer; font-size: var(--fs-sm, 12px); padding: 3px 10px; }
 
-/* [v1.6.2] 엑셀 그리드 표시 방식 — 앱 내장 6종 테마(Slate·Walnut·Navy·Classic·Obsidian·Pop) 기본 스타일 100% 존중 */
+/* [v1.6.2] 엑셀 그리드 표시 방식 — 앱 테마 3종(Light · Dark · Pop) 기본 스타일 100% 존중 */
 #reqMasterTable, #vocTable, #defectTable, #patchTable {
   border-collapse: collapse;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-main);
 }
-/* th 배경·글자색은 각 테마(Classic 네이비, Obsidian 다크, Slate/Walnut/Navy/Pop)의 기본 규칙을 덮어쓰지 않고 그대로 유지 */
+/* th 배경·글자색은 각 테마(Light · Dark · Pop)의 기본 규칙을 덮어쓰지 않고 그대로 유지 */
 #reqMasterTable th, #vocTable th, #defectTable th, #patchTable th {
   border: 1px solid var(--border-color);
   padding: 7px 8px;
@@ -91,11 +91,11 @@
 }
 /* 드롭다운은 고른 값이 다 보이는 폭으로 (칸 폭에 맞춰 잘리던 문제 — 값이 길면 칸이 넓어짐) */
 #reqMasterTable td select, #vocTable td select, #defectTable td select, #patchTable td select { width: auto; min-width: 100%; }
-/* Obsidian: 머리 · 칸 · 선을 세 단계 밝기로 — 칸 안 입력이 테두리 없이 그려져 표 전체가 한 색으로 보이던 문제 */
+/* Dark: 머리 · 칸 · 선을 세 단계 밝기로 — 칸 안 입력이 테두리 없이 그려져 표 전체가 한 색으로 보이던 문제 */
 [data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }
 [data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) td { border-color: #333945; }
 [data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) tbody tr:hover td { background: #222731; }
-/* 드롭다운 옵션 가독성 보장 (Obsidian 포함) */
+/* 드롭다운 옵션 가독성 보장 (Dark 포함) */
 #reqMasterTable td select option,
 #vocTable td select option,
 #defectTable td select option,
@@ -459,7 +459,6 @@ tr.gp-filter-hidden {
 #patchTable td.gp-has-multiline input {
   padding-right: 26px;
 }
-
 
 /* [v1.6.9 Phase 2] WBS 전용 엑셀 복붙 서브 UI — 6개 테마 CSS 변수 100% 연동 */
 body.wbs-sheet-open {

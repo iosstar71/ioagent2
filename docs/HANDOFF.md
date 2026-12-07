@@ -4,13 +4,14 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.20** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.21** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
 - 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 109 · SimpleL E2E 79 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 38. 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
 - 설계 문서: `docs/design/DESIGN_v1.4.md`(적용), `docs/design/PLAN_v1.5.md`(적용)
 
 ## 사용자가 정한 것 (다시 묻지 않기)
+- **테마 3가지 (2026-12 사용자, 1.9.21)**: Light(기본, 내부 값 urban-slate) · Dark(dark) · Pop(electric). Walnut · Navy · Classic 은 지움 (관리 부담 · 사용량). **Light · Dark 는 PM Hub Cost 와 같은 색 · 단추 · 선**(시인성) — Cost 의 색을 바꾸면 SimpleL `themes.css` 끝 블록도 같은 값으로
 - **제품의 성격 (2026-12 사용자)**: SimpleL · Workgroup · PM Hub Cost 는 **사내 표준 도구** (외부 판매 아님). 평가 · 우선순위는 판매 · 수익이 아니라 사내 보급 조건(현장 적합성 · 표준화 효과 · 보급 준비 · 도입 용이성)으로 본다. 기본 표준 = SimpleL + PM Hub Cost, Workgroup 은 서버 운영 담당이 있는 PMO 부서
 - **SimpleL 이 Standalone 을 대신함 (2026-11 사용자)**: L = 로컬. Workgroup 은 SimpleL 기반 + 산출물 · 게시판 · 서버 로그인. 기존 사용자는 프로젝트 JSON 만 다시 읽히면 됨
 - **상태 이름 「진행전」 (사용자가 정함)**: 예전 「대기 · 착수전」 — Migrate 가 바꿈

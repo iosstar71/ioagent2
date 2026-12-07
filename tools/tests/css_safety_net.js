@@ -25,7 +25,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const WEB = fs.existsSync(path.join(ROOT, "webapp", "index.html")) ? path.join(ROOT, "webapp") : ROOT;
 const CSS_FILE = path.join(WEB, "static", "css", "style.css");
 const PY = process.platform === "win32" ? "python" : "python3";
-const THEMES = ["urban-slate", "brown", "navy", "classic", "dark", "electric"];
+const THEMES = ["urban-slate", "dark", "electric"];
 
 function freePort() { return new Promise(r => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); }); }
 

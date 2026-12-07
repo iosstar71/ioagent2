@@ -374,7 +374,7 @@ async function localMain() {
   const side = await page.evaluate(() => { const s = document.querySelector(".g-nav-side"); return getComputedStyle(s).display !== "none" && s.querySelectorAll(".g-side-item").length >= 14; });
   await page.evaluate(() => LayoutManager.setLayout("top-nav", false));
   const themes = await page.$$eval("#themeSelector option", o => o.map(x => x.value).join(","));
-  check("Themes: 6 — Slate (default) · Walnut · Navy · Classic · Obsidian · Pop; left menu option", side && themes === "urban-slate,brown,navy,classic,dark,electric", themes);
+  check("Themes: 3 — Light (default) · Dark · Pop; left menu option", side && themes === "urban-slate,dark,electric", themes);
   // [v3.1.0] 보고서 테마 5가지 · 머리글 [🎨 화면] 메뉴(테마 견본 · 글자 크기) · WBS 담당자·산출물 접기
   const ui310 = await page.evaluate(async () => {
     const out = {};
@@ -384,7 +384,7 @@ async function localMain() {
     out.btnWide = btns.every(w => w >= 30);   // [화면] · [관리]는 아이콘만 (1.2.5)
     document.getElementById("gUiBtn").click(); await new Promise(r => setTimeout(r, 150));
     out.swatches = document.querySelectorAll("#gUiMenu .g-swatch").length;
-    document.querySelector('#gUiMenu .g-swatch[data-theme-pick="brown"]').click(); await new Promise(r => setTimeout(r, 150));
+    document.querySelector('#gUiMenu .g-swatch[data-theme-pick="dark"]').click(); await new Promise(r => setTimeout(r, 150));
     out.theme = document.body.dataset.theme;
     document.querySelector('#gUiMenu .g-scale[data-scale="1.3"]').click(); await new Promise(r => setTimeout(r, 150));
     // 글자 크기 = 토큰(--fs-scale), 화면 확대(zoom) 아님 — 본문 글자 12px → 15.6px, 화면 폭은 그대로
@@ -402,7 +402,7 @@ async function localMain() {
     return out;
   });
   check("v3.1.0: 3 report colours Navy · Gray · Mint (old names mapped); labelled header buttons; UI menu with theme swatches and text size; WBS owner/deliverable columns fold to fit, weekdays shown",
-    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 6 && ui310.theme === "brown" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
+    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 3 && ui310.theme === "dark" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
     ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "요구사항 ID,담당자,산출물/조치", JSON.stringify(ui310));
   // 1차 정리: 표기 규칙 묶음 · Action Item 수정 패널 · 보고서 카드 · 양식 색상 3가지 · Navy 왼쪽 메뉴
   const ph1 = await page.evaluate(async () => {
@@ -421,13 +421,10 @@ async function localMain() {
     // ID 규칙 카드와 주차 표시 카드는 같은 줄에 나란히 (1.5.1 배치)
     o.rule = !!c && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === IdRules.KINDS.length);
     o.exp = ExcelSync.EXPORT_THEMES.join() + "|" + ["Official Navy", "Office Blue", "Office Gray", "Office Green", "Matte Slate"].map(v => ExcelSync.normalizeExportTheme(v)).join();
-    const th = document.body.getAttribute("data-theme"); document.body.setAttribute("data-theme", "classic");
-    const probe = document.createElement("button"); probe.className = "g-side-item"; document.body.appendChild(probe);
-    o.navy = getComputedStyle(probe).color; probe.remove(); document.body.setAttribute("data-theme", th);
     return o; });
-  check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint; Navy side menu text is light",
+  check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint",
     ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule
-    && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && (ph1.navy.match(/\d+/g) || []).slice(0, 3).every(v => +v >= 200), JSON.stringify(ph1));
+    && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray", JSON.stringify(ph1));
   // [보고서] 메뉴: 주간보고 작성 · 보기 · PPT · 메일 · 공식 종합보고서, PPT 구성 · 디자인 설정은 프로젝트 설정(Admin) › 문서양식 한 곳
   const ph2 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -490,12 +487,11 @@ async function localMain() {
     o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
     ManualViewer.open(); o.manual = getComputedStyle(document.getElementById("manualViewerModal")).display === "flex" && document.querySelector("#manualViewerModal iframe").getAttribute("src") === "manual.html"; ManualViewer.close();
     const cur = document.body.getAttribute("data-theme");
-    changeTheme("classic"); await wait(300); o.classic = document.querySelectorAll("svg[data-ico]").length === 0;
-    changeTheme("navy"); await wait(300); o.navy = document.body.getAttribute("data-theme") === "navy" && document.querySelectorAll("svg[data-ico]").length > 10;
+    changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "urban-slate" && document.querySelectorAll("svg[data-ico]").length > 10;
     changeTheme(cur); await wait(300);
     return o; });
-  check("0.6.0 requests: sub menus in one row; header refresh button, help in the admin menu, member name - role; project management and system title (stored on the server) in Admin; data set presets; settings tab names; user manual with release notes (no Word file); Classic emoji / Navy",
-    rq.subTabs && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.served && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.manual && rq.classic && rq.navy && rq.delRow, JSON.stringify(rq));
+  check("0.6.0 requests: sub menus in one row; header refresh button, help in the admin menu, member name - role; project management and system title (stored on the server) in Admin; data set presets; settings tab names; user manual with release notes (no Word file); old theme value (navy) opens as Light",
+    rq.subTabs && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.served && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.manual && rq.oldTheme && rq.delRow, JSON.stringify(rq));
   // [v3.2.0] 큰 글씨: 아주 크게(130%)에서도 모든 화면에 페이지 가로 넘침 없음, 머리글 한 줄, WBS 는 접으면 화면 안
   const big = await page.evaluate(async () => {
     UiScale.set(1.3); const over = [];
@@ -526,7 +522,7 @@ async function localMain() {
   const cfgOpts = await page.evaluate(() => { changeTheme("ocean"); const t = document.body.dataset.theme; LayoutManager.setLayout("focused-card", false); const l = document.body.dataset.layout;
     return { themes: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), layouts: [...document.querySelectorAll("#cfgLayoutTypeSelect option")].map(o => o.value).join(","), cards: document.querySelectorAll(".layout-option-card").length, t, l, badge: document.getElementById("headerVersionBadge").textContent, ed: (APP_CONFIG.editionName ? APP_CONFIG.editionName + " " : "") + "v" + APP_CONFIG.version }; });
   await page.evaluate(() => { changeTheme("electric"); LayoutManager.setLayout("top-nav", false); });
-  check("Standard: settings offer 3 themes / 2 menu positions; old values mapped; badge shows edition name", cfgOpts.themes === "urban-slate,brown,navy,classic,dark,electric" && cfgOpts.layouts === "top-nav,sidebar-left" && cfgOpts.cards === 2 && cfgOpts.t === "classic" && cfgOpts.l === "top-nav" && cfgOpts.badge === cfgOpts.ed, JSON.stringify(cfgOpts));
+  check("Standard: settings offer 3 themes / 2 menu positions; old values mapped; badge shows edition name", cfgOpts.themes === "urban-slate,dark,electric" && cfgOpts.layouts === "top-nav,sidebar-left" && cfgOpts.cards === 2 && cfgOpts.t === "urban-slate" && cfgOpts.l === "top-nav" && cfgOpts.badge === cfgOpts.ed, JSON.stringify(cfgOpts));
 
   // [Neo 2.1] 확인할 일 · WBS 상세 패널 · 메뉴 건수 배지 · 상태 칩 필터 · 왼쪽 메뉴 접기 · 어두운 화면
   // [v3.0.0] 화면은 Neo 하나 — 화면 방식 선택 없음
@@ -968,7 +964,7 @@ async function serverScenarios() {
     await nameInput.fill("CSP-UI-EDIT"); await nameInput.press("Tab"); await a.waitForTimeout(300);
     const edited = await a.evaluate(() => wbsData.some(t => t.name === "CSP-UI-EDIT"));
     const th04 = await a.evaluate(() => { const r = { def: defaultTheme(), opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), icons: document.querySelectorAll("svg.iostar-ico").length };
-      const cur = document.body.getAttribute("data-theme"); changeTheme("brown"); r.chart = ChartTheme.get().actual; r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || ""; changeTheme(cur); return r; });
+      const cur = document.body.getAttribute("data-theme"); changeTheme("urban-slate"); r.chart = ChartTheme.get().actual; r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || ""; changeTheme(cur); return r; });
     const ux = await a.evaluate(async () => {
       GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
@@ -984,7 +980,7 @@ async function serverScenarios() {
     check("UX: version in the member menu, save status dot, class-based Summary header, My Work greeting, WBS open button + row click",
       /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && ux.heroInline === 0 && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
     check("0.4.0: 5 themes (Slate default), line icons, theme logo and chart colours on the server screens",
-      th04.def === "urban-slate" && th04.opts === "urban-slate,brown,navy,classic,dark,electric" && th04.icons > 20 && !!th04.chart && /iostar_mono/.test(th04.logo), JSON.stringify(th04));
+      th04.def === "urban-slate" && th04.opts === "urban-slate,dark,electric" && th04.icons > 20 && !!th04.chart && /iostar_mono/.test(th04.logo), JSON.stringify(th04));
     check("Real clicks/inputs work under CSP (all tabs + table edit)", tabOk && edited && a.csp.length === 0, a.csp.slice(0, 2).join(" | "));
     await a.waitForTimeout(300);
     const dirty = await a.evaluate(() => SyncManager.dirtyCount());

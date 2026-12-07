@@ -153,21 +153,7 @@ var Icons = {
     return el;
   },
   // 텍스트 하나: 들어 있는 이모지를 모두 같은 선 아이콘으로 (뒤 공백 하나는 아이콘 간격으로 대신)
-  // 예전 스타일 테마(THEMES 의 emoji: true — Classic)는 색 이모지를 그대로 보여 줌
-  emojiMode() {
-    const cur = document.body.getAttribute("data-theme");
-    return typeof THEMES !== "undefined" && THEMES.some(t => t.id === cur && t.emoji);
-  },
-  // 테마가 바뀔 때: 선 아이콘 ↔ 이모지
-  syncMode() {
-    const on = this.emojiMode();
-    if (on === this._emoji) return;
-    this._emoji = on;
-    if (on) document.querySelectorAll("svg[data-ico]").forEach(el => { if (!el.closest("[data-icons-keep]")) el.replaceWith(document.createTextNode(el.getAttribute("data-ico") + " ")); });
-    else this.apply(document.body);
-  },
   _text(node) {
-    if (this._emoji) return;
     const t = node.nodeValue;
     if (!t || t.length > 600) return;
     const re = this.regex();
@@ -211,9 +197,7 @@ var Icons = {
   },
   init() {
     if (this._obs) return;
-    this._emoji = this.emojiMode();
     this.apply(document.body);
-    new MutationObserver(() => this.syncMode()).observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
     // 화면을 그리기 전에(같은 마이크로태스크 안에서) 바로 바꿈 — 이모지가 잠깐 보였다가 아이콘으로 바뀌며 흔들리지 않도록
     this._obs = new MutationObserver(muts => {
       const q = new Set();

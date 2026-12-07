@@ -21,7 +21,7 @@
   --fs-lg: calc(16px * var(--fs-scale));
   --fs-xl: calc(18px * var(--fs-scale));
   --fs-2xl: calc(24px * var(--fs-scale));
-  /* 알림 글자 · 아이콘 색 (일상 = 쨍한 파랑, 주의 = 진한 주황, 오류 = 빨강 + 연한 빨강 바탕) — Classic · Obsidian 은 themes.css */
+  /* 알림 글자 · 아이콘 색 (일상 = 쨍한 파랑, 주의 = 진한 주황, 오류 = 빨강 + 연한 빨강 바탕) — Dark 는 themes.css */
   --notice-info: #1D4ED8; --notice-warn: #C2410C; --notice-error: #B91C1C; --notice-error-bg: #FEF2F2; --notice-error-line: #FECACA;
 }
 /* 따로 크기를 정하지 않은 입력 칸 · 단추도 글자 크기 설정을 따름 — 맨 아래 층(base): 층 밖에 두면 모든 화면 규칙을 이겨 단추 크기 · 메뉴 접기가 깨짐 */
@@ -652,7 +652,7 @@ header {
 .btn-secondary:hover { background: var(--border-color); }
 select, input[type="text"], input[type="date"], input[type="number"] {
   padding: 4px 6px;
-  border: 1px solid var(--border-color);
+  border: 1px solid var(--input-border, var(--border-color));
   border-radius: 4px;
   background: var(--bg-card);
   color: var(--text-main);

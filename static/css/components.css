@@ -240,7 +240,7 @@ body:not(.ui-neo) .neo-ph-desc { font-size: var(--fs-xs, 11px); }
 .matrix-table .col-voc { background: var(--tint-warn); color: var(--tint-warn-text); }
 .matrix-table .col-deliv { background: var(--tint-info); color: var(--tint-info-text); }
 .matrix-table td.sdlc-sum { background: var(--bg-main); }
-/* 머리글 기준일 옆 요일: 어두운 머리글(Electric · Navy · Graphite)에서도 보이게 */
+/* 머리글 기준일 옆 요일: 어두운 머리글(Pop)에서도 보이게 */
 .g-header .global-report-date-box .day-of-week-tag { color: #F1F5F9; background: rgba(255,255,255,0.16); font-weight: 700; }
 .g-header .global-report-date-box .day-of-week-tag.day-sat { color: #93C5FD; }
 .g-header .global-report-date-box .day-of-week-tag.day-sun { color: #FCA5A5; }
@@ -578,11 +578,6 @@ body.neo-side-collapsed .g-side-item.active { box-shadow: inset 2px 0 0 var(--pr
 .master-subtab-btn, .meeting-sub-tab, .subtab-btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 7px; }
 .card { border-radius: 10px; box-shadow: none; }
 .g-side-item { display: flex; align-items: center; gap: 8px; }
-/* ==========================================================================
-   테마 5종: Urban Slate(기본) · Electric · Navy · Nordic Sage · Obsidian(내부 값 dark)
-   ========================================================================== */
-/* 1) Urban Slate — 쿨 톤 도시적 미니멀 라이트 */
-/* 3) Obsidian (내부 값 dark) — 무광 딥 차콜. 위의 dark 규칙(대비 보정) 위에 색만 덮어씀 */
 @supports (color: color-mix(in srgb, red 50%, blue)) { .gantt-pbar { --gp-sum: color-mix(in srgb, var(--primary) 78%, #000); } }
 /* 아이콘 색: 상태 의미가 있는 아이콘만 색, 나머지는 글자색 */
 svg.iostar-ico.ico-ok, svg.iostar-dot.ico-ok { color: var(--success, #2E6F5E); }
@@ -603,8 +598,6 @@ svg.iostar-ico.ico-solo, svg.iostar-dot.ico-solo,
 /* 머리말 상태 · 버튼 안 아이콘 정렬 */
 .g-icon-btn { display: inline-flex; align-items: center; justify-content: center; }
 .g-icon-btn svg.iostar-ico { width: 1.15em; height: 1.15em; vertical-align: 0; }
-/* 로고: 밝은 머리말 테마(Urban Slate · Nordic Sage)는 무채색 매트 아이콘, 나머지는 원래 색 로고 */
-/* Obsidian 대비 보정: 흐린 글자 · 흰 상자 정리 */
 /* 차트 색 (S-curve · 불릿 · 대시보드 표 색): 테마마다 같은 이름의 값만 바꿈 — ChartTheme.get() 이 읽음 */
 :root {
   --chart-grid: #E2E8F0; --chart-axis: #64748B; --chart-label: #334155; --chart-sub: #94A3B8;
@@ -617,13 +610,10 @@ svg.iostar-ico.ico-solo, svg.iostar-dot.ico-solo,
   --chip-bg: #F1F5F9; --chip-text: #334155; --track: #E2E8F0;
 }
 /* WBS 레벨 배지: 테마 색 단계 */
-/* Obsidian: 무광 톤에 맞춰 초록 · 노랑을 낮춤 */
 .g-pin svg.iostar-ico { color: inherit; }
 /* 시작할 때 저장된 테마를 적용한 뒤 보여 줌 (스크립트가 멈춰도 2초 뒤에는 보임) */
 body:not(.theme-ready) { visibility: hidden; animation: themeReveal 0s linear 2s forwards; }
 @keyframes themeReveal { to { visibility: visible; } }
-/* Brown — 따뜻한 무광 브라운 (Urban Slate 와 같은 구조, 색만 다름) */
-/* 밝은 무광 테마(Urban Slate · Nordic Sage · Brown): 고정 파랑 · 보라 버튼 · 칩을 테마 색으로 */
 /* =============================================================================
    UX 1단계 — 머리말 정리 · 메뉴 위계 · Summary 글자 헤더 · My Work 인사 · WBS 상세 열기
    (새 규칙: !important · 고정 색 없이 테마 변수만. 예외는 이유를 적음)
@@ -648,9 +638,8 @@ body:not(.theme-ready) { visibility: hidden; animation: themeReveal 0s linear 2s
 [data-theme] .g-side-item:hover { background: var(--side-hover, var(--bg-main)); }
 [data-theme] .g-side-item.active { background: var(--side-active-bg, var(--tint-info)); color: var(--side-active-text, var(--tint-info-text)); font-weight: 700; box-shadow: inset 3px 0 0 var(--side-active-bar, var(--primary)); }
 [data-theme] .g-side-item.active svg.iostar-ico { color: var(--side-active-text, var(--primary)); opacity: 1; }
-/* Navy: 왼쪽 메뉴 바탕이 짙은 남색 → 밝은 글자, 지금 메뉴는 흰 필 */
 body.neo-side-collapsed .g-side-title { font-size: 0; padding: 4px 0; }
-/* Summary: 글자 중심 헤더 (기본). Navy · Pop 은 아래에서 배너로 */
+/* Summary: 글자 중심 헤더 (기본). Pop 은 아래에서 배너로 */
 .hero-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
 .hero-status { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 4px; font-size: var(--fs-xs, 11px); font-weight: 700; color: var(--success); }
 .hero-status[data-level="warn"] { color: var(--warning); }
@@ -699,10 +688,6 @@ body.neo-side-collapsed .g-side-title { font-size: 0; padding: 4px 0; }
 .wbs-fill-btn { background: var(--tint-warn); color: var(--tint-warn-text); border-color: var(--border-color); }
 .wbs-del-btn { padding: 2px 5px; }
 /* ---------- 테마별 성격 ---------- */
-/* Slate (기본): 흰 바탕 그대로, 고른 메뉴 묶음만 회청 필 + 머리말 위 얇은 선 */
-/* Walnut: 따뜻한 종이색 바탕 · 머리말, 갈색 메뉴 필, Summary 베이지 띠 */
-/* Navy: 네이비 배너를 얇게 유지 (전통적인 업무 시스템 느낌) */
-/* Obsidian: 글자 헤더(기본 규칙) 그대로 — 어두운 카드 위 숫자만 은은하게 */
 /* ==========================================================================
    Pop — 팝아트: 흰 바탕 · 먹색 머리말 + 원색 4색 띠 · 노란 배너 · 굵은 먹선은 배너 · 고른 메뉴 · 주 버튼에만
    ========================================================================== */
@@ -762,9 +747,6 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 .rec-panel .neo-grid2 .neo-field-wide { grid-column: 1 / -1; }
 /* 테마 견본 색 (테마 등록부 THEMES 와 짝) */
 .g-swatch[data-theme-pick="urban-slate"] i { background: linear-gradient(135deg, #FFFFFF 50%, #335C81 50%); }
-.g-swatch[data-theme-pick="brown"] i { background: linear-gradient(135deg, #F1E9DF 50%, #7A5236 50%); }
-.g-swatch[data-theme-pick="navy"] i { background: linear-gradient(135deg, #E6EEFA 50%, #2B4E8C 50%); }
-.g-swatch[data-theme-pick="classic"] i { background: linear-gradient(135deg, #0B1F44 50%, #2F6BD8 50%); }
 .g-swatch[data-theme-pick="dark"] i { background: linear-gradient(135deg, #181B20 50%, #849CB0 50%); }
 .g-swatch[data-theme-pick="electric"] i { background: linear-gradient(135deg, #FFD60A 50%, #FF3D8B 50%); }
 /* ── 1차 정리: 표기 규칙 카드 · Action Item 목록 ───────────────────────────── */
@@ -929,8 +911,6 @@ body.neo-detail-open #tab-wbs.active > .sub-header-bar, body.rec-panel-open .tab
 .deliv-bulk[hidden] { display: none; }
 .deliv-bulk-title { color: var(--text-main); }
 .deliv-bulk label { display: inline-flex; align-items: center; gap: 5px; }
-/* ── Walnut · Navy 는 같은 틀(종이색 바탕 · 메뉴 필 · 띠)에 색만 다름: 색은 --pf-N 한 벌로 ── */
-/* ── Classic: 예전 IT 시스템 스타일 — 색이 채워진 버튼, 각진 모서리, 진한 표 머리, 색 이모지 아이콘(icons.js 가 이 테마에서는 바꾸지 않음) ── */
 /* SDLC 유형: 설명 줄은 위에 한 줄 전체, 유형 카드는 그 아래 2열 */
 #customSdlcCardsContainer > .phase-summary-box { grid-column: 1 / -1; }
 .rate-na { color: var(--text-muted); text-align: center; }
@@ -1262,7 +1242,7 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--surface, #ffffff);
+  background: var(--bg-card);
   border: 1.5px dashed var(--border-strong, #94a3b8);
 }
 .deck-design[data-design="custom"].active .deck-thumb-custom {
@@ -1280,10 +1260,10 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 }
 /* [v1.4.0] 패치 목록 & 요구사항/VOC/결함 패치 복사 버튼 스타일 */
 .lt-act-pair { display: inline-flex; align-items: center; gap: 4px; justify-content: center; }
-.patch-copy-btn { padding: 2px 6px; font-size: var(--fs-sm, 12px); line-height: 1.2; background: var(--surface, #fff); border: 1px solid var(--border-color, #cbd5e1); }
+.patch-copy-btn { padding: 2px 6px; font-size: var(--fs-sm, 12px); line-height: 1.2; background: var(--bg-card); border: 1px solid var(--border-color, #cbd5e1); }
 .patch-copy-btn:hover { background: var(--tint-info, #eff6ff); border-color: var(--primary, #2563eb); }
 .patch-tgt-wrap { display: inline-flex; gap: 4px; flex-wrap: nowrap; justify-content: center; }
-.patch-tgt-chip { padding: 3px 7px; font-size: var(--fs-xs, 11px); font-weight: 600; border-radius: 999px; border: 1px solid var(--border-color, #cbd5e1); background: var(--surface, #fff); color: var(--text-muted, #64748b); cursor: pointer; transition: all .12s ease; }
+.patch-tgt-chip { padding: 3px 7px; font-size: var(--fs-xs, 11px); font-weight: 600; border-radius: 999px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-card); color: var(--text-muted, #64748b); cursor: pointer; transition: all .12s ease; }
 .patch-tgt-chip.is-on { background: var(--primary, #2563eb); color: #fff; border-color: var(--primary, #2563eb); }
 .patch-date-inp { width: 126px; font-size: var(--fs-sm, 12px); }
 .patch-sys-sel { width: 106px; font-size: var(--fs-sm, 12px); }
@@ -1291,7 +1271,7 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 .patch-st-sel.patch-st-done { color: #15803d; }
 .patch-st-sel.patch-st-hold { color: #b45309; }
 .patch-st-sel.patch-st-cancel { color: #b91c1c; }
-.patch-src-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: var(--fs-xs, 11px); background: var(--surface-alt, #f1f5f9); color: var(--text-muted, #475569); white-space: nowrap; }
+.patch-src-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: var(--fs-xs, 11px); background: var(--chip-bg); color: var(--text-muted, #475569); white-space: nowrap; }
 /* [v1.4.1] 상세 패널 아이콘 헤더('상세 · ...') 및 버튼 정렬 */
 th.rec-act-th { text-align: center; white-space: nowrap; min-width: 98px; }
 td.rec-act-td { text-align: center; white-space: nowrap; }
@@ -1302,14 +1282,14 @@ td.rec-act-td .lt-act-pair .rec-open-btn { margin-right: 0; }
 .patch-dash-tbl td, .patch-dash-tbl th { white-space: normal; word-break: break-word; overflow-wrap: anywhere; }
 /* [v1.5.0] WBS 6단계 중요도 배수 드롭다운 및 실효 비중 뱃지 */
 .wbs-imp-wrap { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.wbs-imp-sel { font-size: var(--fs-xs, 11px); padding: 2px 4px; border-radius: 5px; border: 1px solid var(--border-color, #cbd5e1); background: var(--surface, #fff); font-weight: 600; width: 78px; }
+.wbs-imp-sel { font-size: var(--fs-xs, 11px); padding: 2px 4px; border-radius: 5px; border: 1px solid var(--border-color, #cbd5e1); background: var(--bg-card); font-weight: 600; width: 78px; }
 .wbs-imp-sel.imp-critical { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
 .wbs-imp-sel.imp-high { color: #1d4ed8; border-color: #93c5fd; background: #eff6ff; }
 .wbs-imp-sel.imp-low, .wbs-imp-sel.imp-minimal { color: #64748b; }
 .wbs-imp-sel.imp-none { color: #94a3b8; text-decoration: line-through; background: #f8fafc; }
 .wbs-eff-pct { font-size: var(--fs-xs, 11px); font-weight: 600; color: var(--text-muted, #475569); font-variant-numeric: tabular-nums; min-width: 34px; text-align: right; display: inline-block; }
 .wbs-eff-pct.is-parent { color: var(--primary, #1d4ed8); width: 100%; text-align: center; }
-.wbs-mult-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; background: var(--surface, #fff); font-size: var(--fs-sm, 12px); font-weight: 600; }
+.wbs-mult-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--border-color, #cbd5e1); border-radius: 8px; background: var(--bg-card); font-size: var(--fs-sm, 12px); font-weight: 600; }
 .wbs-th-w104 { width: 104px; min-width: 100px; }
 #wbsTable .wbs-in-req { width: 96px; min-width: 92px; }
 /* [v1.5.2] WBS 소요일수 · 가중치 · 보정가중치(%) 3열 표준 스타일 및 전용 접기 */

@@ -70,7 +70,7 @@ class Store:
                     CREATE TABLE IF NOT EXISTS TB_WBS_CONFIG (
                       PROJECT_ID TEXT PRIMARY KEY DEFAULT 'DEFAULT_PROJ',
                       PROJECT_START_DATE TEXT, PROJECT_END_DATE TEXT, REPORT_DATE TEXT,
-                      WEEK_START_DAY INTEGER DEFAULT 5, THEME TEXT DEFAULT 'navy',
+                      WEEK_START_DAY INTEGER DEFAULT 5, THEME TEXT DEFAULT 'urban-slate',
                       HOLIDAYS_JSON TEXT, STD_DELIV_JSON TEXT, FULL_CONFIG_JSON TEXT, USERS_JSON TEXT,
                       UPDATED_AT TEXT
                     );
@@ -175,7 +175,7 @@ class Store:
                 """
                 CREATE TABLE TB_WBS_CONFIG (
                   PROJECT_ID TEXT PRIMARY KEY, PROJECT_START_DATE TEXT, PROJECT_END_DATE TEXT, REPORT_DATE TEXT,
-                  WEEK_START_DAY INTEGER DEFAULT 5, THEME TEXT DEFAULT 'navy',
+                  WEEK_START_DAY INTEGER DEFAULT 5, THEME TEXT DEFAULT 'urban-slate',
                   HOLIDAYS_JSON TEXT, STD_DELIV_JSON TEXT, FULL_CONFIG_JSON TEXT, USERS_JSON TEXT, UPDATED_AT TEXT
                 );
                 CREATE TABLE TB_WBS_SUBSYSTEM (
@@ -577,7 +577,7 @@ class Store:
         num = lambda v: float(v or 0) if str(v or "0").replace(".", "", 1).replace("-", "", 1).isdigit() else 0.0  # noqa: E731
         if keys & {"projectConfig", "standardDeliverablesMeta"}:
             cfg = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
-            theme = cls._read_dataset(cur, "theme")[0] or "navy"
+            theme = cls._read_dataset(cur, "theme")[0] or "urban-slate"
             cur.execute("DELETE FROM TB_WBS_CONFIG WHERE PROJECT_ID = ?", (pid,))
             cur.execute(
                 "INSERT INTO TB_WBS_CONFIG VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

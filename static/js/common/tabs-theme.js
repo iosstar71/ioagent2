@@ -121,23 +121,20 @@ function switchTab(tabId) {
 
 // =============================================================================
 // 테마 등록부 — 테마 목록은 여기 한 곳에만 둔다 (머리말 견본 버튼 · 설정 화면 선택 상자는 이 목록으로 그림)
-//  테마를 더하려면: ① 아래 THEMES 에 한 줄 ② style.css 에 [data-theme="값"] 색 블록과 견본 색(.g-swatch[data-theme-pick="값"] i)
+//  테마를 더하려면: ① 아래 THEMES 에 한 줄 ② themes.css 에 [data-theme="값"] 색 블록과 components.css 에 견본 색(.g-swatch[data-theme-pick="값"] i)
 //  id 는 저장된 프로젝트 값이라 바꾸지 않는다 (화면 이름만 바꿈). lightHeader = 밝은 머리말 → 무채색 로고
 // =============================================================================
 var THEMES = [
-  { id: "urban-slate", name: "Slate", note: "기본", lightHeader: true },
-  { id: "brown", name: "Walnut", note: "따뜻한 원목", lightHeader: true },
-  { id: "navy", name: "Navy", note: "블루", lightHeader: true },
-  { id: "classic", name: "Classic", note: "예전 스타일", emoji: true },
-  { id: "dark", name: "Obsidian", note: "다크" },
+  { id: "urban-slate", name: "Light", note: "기본", lightHeader: true },
+  { id: "dark", name: "Dark", note: "어두운 화면" },
   { id: "electric", name: "Pop", note: "팝아트" }
 ];
 // 예전 버전에서 쓰던 값 → 지금 테마
 var THEME_ALIASES = {
   obsidian: "dark", graphite: "dark", "cyber-neon": "dark", charcoal: "dark",
-  ocean: "classic", purple: "classic",
+  brown: "urban-slate", navy: "urban-slate", classic: "urban-slate", ocean: "urban-slate", purple: "urban-slate",
   "nordic-sage": "urban-slate", green: "urban-slate", emerald: "urban-slate", forest: "urban-slate", sage: "urban-slate", matte: "urban-slate", slate: "urban-slate",
-  sepia: "brown", mocha: "brown"
+  sepia: "urban-slate", mocha: "urban-slate"
 };
 const STANDARD_THEMES = THEMES.map(t => t.id);
 function defaultTheme() {

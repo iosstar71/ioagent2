@@ -502,8 +502,8 @@ async function main() {
     check("[🧪 샘플 프로젝트 추가] adds a separate sample project with its members (no reload needed)", sp.has && sp.wbs > 20 && sp.members >= 8, JSON.stringify(sp));
     const th = await wc.evaluate(() => {
       const r = { opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), def: defaultTheme(),
-        legacy: ["green", "navy", "matte", "mocha", "graphite"].map(normalizeTheme).join(",") };
-      changeTheme("brown");
+        legacy: ["green", "navy", "classic", "brown", "mocha", "graphite"].map(normalizeTheme).join(",") };
+      changeTheme("navy");
       r.body = document.body.getAttribute("data-theme");
       r.chart = ChartTheme.get().actual;
       r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || "";
@@ -514,9 +514,9 @@ async function main() {
       r.btnEmoji = btn ? /[\u{1F300}-\u{1FAFF}]/u.test(btn.textContent) : true;
       return r;
     });
-    check("Themes: 5 (Slate default · Walnut · Navy · Obsidian · Pop); old values map over; logo · chart colours follow the theme; emoji drawn as line icons",
-      th.opts === "urban-slate,brown,navy,classic,dark,electric" && th.def === "urban-slate" && th.legacy === "urban-slate,navy,urban-slate,brown,dark"
-      && th.body === "brown" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
+    check("Themes: 3 (Light default · Dark · Pop); old values (Walnut · Navy · Classic …) map to Light; logo · chart colours follow the theme; emoji drawn as line icons",
+      th.opts === "urban-slate,dark,electric" && th.def === "urban-slate" && th.legacy === "urban-slate,urban-slate,urban-slate,urban-slate,urban-slate,dark"
+      && th.body === "urban-slate" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };
@@ -572,13 +572,10 @@ async function main() {
       // ID 규칙 카드와 주차 표시 카드는 같은 줄에 나란히 (1.5.1 배치)
       o.rule = !!c && !!document.getElementById("weekFmtBox") && c.nextElementSibling && c.nextElementSibling.contains(document.getElementById("weekFmtBox")) && (IdRules.render(), c.querySelectorAll(".rule-id-box").length === IdRules.KINDS.length);
       o.exp = ExcelSync.EXPORT_THEMES.join() + "|" + ["Official Navy", "Office Blue", "Office Gray", "Office Green", "Matte Slate"].map(v => ExcelSync.normalizeExportTheme(v)).join();
-      const th = document.body.getAttribute("data-theme"); document.body.setAttribute("data-theme", "classic");
-      const probe = document.createElement("button"); probe.className = "g-side-item"; document.body.appendChild(probe);
-      o.navy = getComputedStyle(probe).color; probe.remove(); document.body.setAttribute("data-theme", th);
       return o; });
-    check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint; Navy side menu text is light",
+    check("Action Items are added only in minutes and edited in the right panel (edits saved); ID rules and week display side by side; export colours Navy · Gray · Mint",
       ph1.noAdd && ph1.open && ph1.saved === "b/완료/true" && ph1.rule
-      && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray" && (ph1.navy.match(/\d+/g) || []).slice(0, 3).every(v => +v >= 200), JSON.stringify(ph1));
+      && ph1.exp === "Navy,Gray,Mint|Navy,Navy,Gray,Mint,Gray", JSON.stringify(ph1));
     // [보고서] 메뉴: 주간보고 작성 · 보기 · PPT · 메일 · 공식 종합보고서, PPT 구성 · 디자인 설정은 프로젝트 설정(Admin) › 문서양식 한 곳
     const ph2 = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -649,12 +646,11 @@ async function main() {
       o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
       await SyncManager.refresh(null, { skipConfirm: true, silent: true });
       const cur = document.body.getAttribute("data-theme");
-      changeTheme("classic"); await wait(300); o.classic = document.querySelectorAll("svg[data-ico]").length === 0;
-      changeTheme("navy"); await wait(300); o.navy = document.body.getAttribute("data-theme") === "navy" && document.querySelectorAll("svg[data-ico]").length > 10 && getComputedStyle(document.body).getPropertyValue("--pf-14").trim() !== "#7A5236";
+      changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "urban-slate" && document.querySelectorAll("svg[data-ico]").length > 10;
       changeTheme(cur); await wait(300);
       return o; });
-    check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; manual included; 6 themes (Classic shows emoji, Navy palette)",
-      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.classic && rq.navy && rq.help && rq.delRow, JSON.stringify(rq));
+    check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; manual included; old theme value (navy) opens as Light with line icons",
+      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.oldTheme && rq.help && rq.delRow, JSON.stringify(rq));
     // 언어 고르기는 Workgroup 에만 (SimpleL 은 한국어) — 영어 화면 시험은 Workgroup E2E 에서
     const lang = await wc.evaluate(() => { const slot = document.querySelector(".login-lang-slot"); return !slot || slot.hidden; });
     check("SimpleL shows no language picker (Korean only; English is a Workgroup option)", lang);
@@ -777,7 +773,7 @@ async function main() {
     const ci = await sx.evaluate(() => {
       const out = {};
       const box = document.createElement("div"); box.innerHTML = '<button class="btn btn-sm" data-btn="save">✅ 체크인</button>'; document.body.appendChild(box);
-      for (const th of ["urban-slate", "brown", "navy", "dark", "electric"]) {
+      for (const th of ["urban-slate", "dark", "electric"]) {
         changeTheme(th); Icons.apply(box);
         const b = box.querySelector("button"), svg = b.querySelector("svg");
         out[th] = svg ? getComputedStyle(svg).color === getComputedStyle(b).color : "no-svg";

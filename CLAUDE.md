@@ -22,11 +22,11 @@
   | 종합보고서(PPT) 구성 · 디자인 | `modules/report/exec-deck.js` (`SECTIONS` · `PRESETS` · `DESIGNS`, `_head` · `_cover`, 설정 화면 `DeckSettings`) |
   | 오른쪽 상세 패널이 시작하는 자리 · 화면 틀(왼쪽 메뉴 접기 · 머리줄 · 글자 크기 · 고정 머리글) | `common/page-layout.js` (`AppShell` — 고정 칸 + 스크롤 칸 `.pane-body`, `PanelDock` — 화면 머리글 아래 `--panel-top`, `SideMenu` `PageHead` `UiScale` `StickyTop`) |
   | [보고] 메뉴 서브탭 | `modules/weekly/weekly-export.js` (`ReportTabs`) |
-  | 화면이 그대로인지 확인 | `node tools/tests/css_safety_net.js --save <f.json>` → 고친 뒤 `--check <f.json>` (6개 테마 × 모든 화면 · 대화상자의 실제 스타일 비교). CSS 만 바꿨으면 `--compare <예전 css>` |
+  | 화면이 그대로인지 확인 | `node tools/tests/css_safety_net.js --save <f.json>` → 고친 뒤 `--check <f.json>` (3개 테마 × 모든 화면 · 대화상자의 실제 스타일 비교). CSS 만 바꿨으면 `--compare <예전 css>` |
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
   | 다시 적용될 일 없는 CSS 선언 지우기 | `python tools/css_dedupe.py` (같은 선택자가 뒤에서 같은 속성을 다시 정하면 앞의 것을 지움 — 화면 그대로) |
   | 화면 그리기 표(탭을 열 때 · 자료가 바뀔 때) | `common/tabs-theme.js` (`ScreenRender.MAP`) — 자료가 바뀌면 보이는 화면만 다시 그림(`MasterSyncEngine.syncAll`) |
-  | 테마 색 · 차트 색 토큰 | `style.css` 끝부분: `[data-theme="..."]` 블록, `--chart-*`, `--tint-*` |
+  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` `--tint-*` 포함), Pop 은 `[data-theme="electric"]` 블록 |
   | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
   | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함), `modules/wbs/wbs-detail.js` (`WbsDetail`) |
@@ -105,17 +105,15 @@
 - 이모지는 화면에 그대로 써도 `icons.js` 가 같은 모양의 선 아이콘으로 바꾼다. 새 이모지를 쓰면 `Icons.MAP` 에 아이콘을 추가.
 - 새 한국어 화면 문구는 `i18n-en.js` 의 `exact` 에 영어를 함께 넣는다.
 
-## 3. 테마 (6가지, 확정)
+## 3. 테마 (3가지, 확정 — 2026-12 사용자: 관리 부담 · 사용량으로 6 → 3)
 | 화면 이름 | 내부 값 | 성격 |
 |---|---|---|
-| Slate (기본) | `urban-slate` | 흰 바탕 · 회청, 납작한 글자 헤더 |
-| Walnut | `brown` | 따뜻한 종이색 바탕 · 갈색 메뉴 필 · 띠 |
-| Navy | `navy` | Walnut 과 같은 틀의 블루 계열 (규칙을 함께 씀: `:is([data-theme="brown"], [data-theme="navy"])`, 색은 `--pf-N`) |
-| Classic | `classic` | 예전 IT 시스템 스타일: 남색 머리말 · 색 버튼 · 색 이모지(선 아이콘으로 바꾸지 않음, `THEMES` 의 `emoji: true`) |
-| Obsidian | `dark` | 어두운 화면 · 납작한 헤더 |
+| Light (기본) | `urban-slate` | PM Hub Cost 의 Light 와 같은 색 · 선 두 단계 · 그라데이션 단추 |
+| Dark | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
 | Pop | `electric` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) |
-- 내부 값은 바꾸지 않는다(저장된 프로젝트 호환). 예전 값: matte·green·nordic-sage→urban-slate, graphite·obsidian→dark, ocean·purple→classic.
-- 새 화면 요소를 만들면 **6개 테마 모두**에서 확인(특히 Obsidian 의 밝은 상자, Pop 의 테두리, Classic 의 진한 표 머리).
+- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 (`--border-strong` 진한 선, `--input-border`, `--btn-*`, `--th-bg` 포함). Cost(`prjcost/static/css/themes.css`)의 값을 바꾸면 여기도 같은 값으로
+- 내부 값은 바꾸지 않는다(저장된 프로젝트 호환). 예전 값: brown·navy·classic·matte·green·nordic-sage·ocean·purple→urban-slate, graphite·obsidian→dark.
+- 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).
 - 표 제목 행에 진한 고정 색을 쓰지 않는다: 묶음 제목은 `--tint-*` 클래스(`.col-phase` `.col-req` `.col-voc` `.col-deliv`), 합계는 `.col-total`.
 
 ## 4. 용어 · 이름
