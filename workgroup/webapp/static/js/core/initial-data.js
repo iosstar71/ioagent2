@@ -49,7 +49,7 @@ window.AX_INITIAL_DATA = {
  "meetingsData": [],
  "weeklyReportsData": [],
  "todosData": [],
- "theme": "urban-slate",
+ "theme": "light",
  "_meta": {
   "note": "empty start (no sample data)"
  }

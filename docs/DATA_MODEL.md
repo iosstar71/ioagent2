@@ -28,7 +28,7 @@
 | `meetingsData` | 회의 · 회의록 · Action Item | `id` | 프로젝트 공유 |
 | `weeklyReportsData` | 주간보고 | `id` | 주간보고 |
 | `todosData` | 내 할 일 (본인만) | `id` | 개인 |
-| `theme` | 화면 테마 | 없음 | 개인 설정 |
+| `theme` | 화면 테마 (`light` · `dark` · `pop`) | 없음 | 개인 설정 |
 | `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) | 없음 | 시스템 공통 |
 
 ## 2. projectConfig
@@ -59,7 +59,7 @@
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
 | `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
 | `roleHomeSettings` | 역할별 첫 화면 |
-| `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마) |
+| `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마 `light` · `dark` · `pop` — 예전 `urban-slate` · `electric` 은 열 때 새 이름으로) |
 | `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |
 | `weightModel` | WBS 가중치 방식 표시 (예전 자료 변환용) |
 | `schemaVersion` | 자료 모양 번호 |
@@ -96,7 +96,7 @@
 | 단계가 빈 VOC 에 접수일 · Phase 일정으로 단계 채움 | `Migrate.PROJECT_STEPS` voc-stage |
 | WBS 가중치 방식 (서브시스템 안 형제 합계 100) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
 | SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |
-| 테마 예전 값 | `common/tabs-theme.js` THEME_ALIASES |
+| 테마 예전 값 (urban-slate → light, electric → pop, 그 밖의 예전 · 모르는 값) | `common/tabs-theme.js` THEME_ALIASES |
 | 메뉴 위치 · 첫 화면 예전 값 | `common/layout.js`, `modules/home/home.js` |
 | 엑셀 · 워드 색 예전 이름, 엑셀 시트 · 열 예전 이름 | `modules/dataio/excel-sync.js` |
 | 참여 정보 없는 예전 멤버 행 | `core/data-store.js` ProjectContext.migrateLocalUsers |

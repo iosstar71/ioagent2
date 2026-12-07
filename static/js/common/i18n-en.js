@@ -873,7 +873,6 @@ var I18N_EN = (function () {
     "DB 서버 모드": "DB Server Mode",
     "DELETE (기본 단일모드)": "DELETE (default single mode)",
     "Developed & Designed by Iostar": "Developed & Designed by Iostar",
-    "Urban Slate (기본)": "Urban Slate (default)",
     "Slate (기본)": "Slate (default)",
     "Walnut (따뜻한 원목)": "Walnut (warm wood)",
     "Navy (클래식)": "Navy (classic)",

@@ -56,10 +56,10 @@ var DataRegistry = {
       case "processTypes": return typeof ProcessLib !== "undefined" ? ProcessLib.raw : null;
       case "theme":  // 시스템 기본 테마 (프로젝트 테마는 projectConfig.uiTheme)
         if (typeof ThemeScope !== "undefined") {
-          if (ThemeScope.global === undefined) ThemeScope.global = typeof defaultTheme === "function" ? defaultTheme() : "urban-slate";
+          if (ThemeScope.global === undefined) ThemeScope.global = typeof defaultTheme === "function" ? defaultTheme() : "light";
           return ThemeScope.global;
         }
-        return document.body.getAttribute("data-theme") || (typeof defaultTheme === "function" ? defaultTheme() : "urban-slate");
+        return document.body.getAttribute("data-theme") || (typeof defaultTheme === "function" ? defaultTheme() : "light");
     }
     return undefined;
   },

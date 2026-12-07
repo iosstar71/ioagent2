@@ -348,7 +348,9 @@ class ServerApiTest(unittest.TestCase):
         if cp.has_section("ui"):
             self.assertIn('"defaultUi": "%s"' % cp["ui"].get("default_ui", "standard"), js)
             self.assertIn('"uiSwitch": %s' % ("false" if cp["ui"].get("allow_ui_switch", "1") == "0" else "true"), js)
-            self.assertIn('"defaultTheme": "%s"' % cp["ui"].get("default_theme", "electric"), js)
+            th = cp["ui"].get("default_theme", "light").strip().lower()
+            th = {"urban-slate": "light", "electric": "pop"}.get(th, th)
+            self.assertIn('"defaultTheme": "%s"' % (th if th in ("light", "dark", "pop") else "light"), js)
         # Pretendard 글꼴 파일은 화면에서 받을 수 있어야 함 (CSP font-src 'self')
         with urllib.request.urlopen(self.base + "/static/fonts/Pretendard-Regular.subset.woff2") as r:
             self.assertEqual(r.status, 200)

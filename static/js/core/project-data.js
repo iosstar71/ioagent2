@@ -226,7 +226,7 @@ var ThemeScope = {
   global: undefined,
   effective() {
     const pc = typeof projectConfig !== "undefined" ? projectConfig : null;
-    return normalizeTheme((pc && pc.uiTheme) || this.global || (typeof defaultTheme === "function" ? defaultTheme() : "urban-slate"));
+    return normalizeTheme((pc && pc.uiTheme) || this.global || (typeof defaultTheme === "function" ? defaultTheme() : "light"));
   },
   apply() {
     if (typeof normalizeTheme !== "function") return;

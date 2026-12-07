@@ -11,13 +11,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = {
     "product_name": "IOSTAR-PM", "display_name": "", "edition": "KR", "version": "0.0.0", "default_lang": "ko",
-    "default_ui": "standard", "allow_ui_switch": "1", "default_theme": "urban-slate",
+    "default_ui": "standard", "allow_ui_switch": "1", "default_theme": "light",
     "host": "0.0.0.0", "port": "8080", "db_file": "wbs_enterprise.db", "log_dir": "logs",
     "cert_file": "certs/server.crt", "key_file": "certs/server.key",
 }
 # 판 코드 → 표시 이름 (app.ini 의 edition_name 으로 바꿀 수 있음, 국내판은 표시하지 않음)
 EDITION_NAMES = {"KR": "", "MAIN": "", "STANDARD": "Standard", "NEO": "Neo", "WORKGROUP": "Workgroup", "ENTERPRISE": "Enterprise"}
 FEATURE_KEYS = ("chat", "server_heartbeat", "db_oracle", "local_file_sync")
+
+
+# 테마 값은 light · dark · pop (제품군 표준). 예전 값 urban-slate · electric 도 받아 새 이름으로, 모르는 값은 light
+THEME_OLD = {"urban-slate": "light", "electric": "pop"}
+
+
+def theme_name(v):
+    v = str(v or "").strip().lower()
+    v = THEME_OLD.get(v, v)
+    return v if v in ("light", "dark", "pop") else "light"
 
 
 def _on(v, default="0"):
@@ -54,7 +64,7 @@ def load(root=None):
         cfg["edition_name"] = EDITION_NAMES.get(cfg["edition"], cfg["edition"])
     cfg["default_ui"] = "neo" if str(cfg.get("default_ui", "")).lower() == "neo" else "standard"
     cfg["allow_ui_switch"] = "0" if str(cfg.get("allow_ui_switch", "1")).strip() in ("0", "false", "no") else "1"
-    cfg["default_theme"] = cfg.get("default_theme", "").lower() if cfg.get("default_theme", "").lower() in ("urban-slate", "dark", "electric") else "urban-slate"
+    cfg["default_theme"] = theme_name(cfg.get("default_theme", ""))
     return cfg
 
 

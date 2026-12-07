@@ -746,9 +746,9 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 #reqMasterTableBody tr.neo-sel td:first-child, #vocTableBody tr.neo-sel td:first-child, #deliverablesTableBody tr.neo-sel td:first-child, #defectTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 .rec-panel .neo-grid2 .neo-field-wide { grid-column: 1 / -1; }
 /* 테마 견본 색 (테마 등록부 THEMES 와 짝) */
-.g-swatch[data-theme-pick="urban-slate"] i { background: linear-gradient(135deg, #FFFFFF 50%, #335C81 50%); }
+.g-swatch[data-theme-pick="light"] i { background: linear-gradient(135deg, #FFFFFF 50%, #335C81 50%); }
 .g-swatch[data-theme-pick="dark"] i { background: linear-gradient(135deg, #181B20 50%, #849CB0 50%); }
-.g-swatch[data-theme-pick="electric"] i { background: linear-gradient(135deg, #FFD60A 50%, #FF3D8B 50%); }
+.g-swatch[data-theme-pick="pop"] i { background: linear-gradient(135deg, #FFD60A 50%, #FF3D8B 50%); }
 /* ── 1차 정리: 표기 규칙 카드 · Action Item 목록 ───────────────────────────── */
 .rule-id-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .rule-id-box { display: grid; gap: 4px; padding: 8px; border: 1px solid var(--border-color); border-radius: 6px; background: var(--bg-main); }

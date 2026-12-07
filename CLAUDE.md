@@ -26,7 +26,7 @@
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
   | 다시 적용될 일 없는 CSS 선언 지우기 | `python tools/css_dedupe.py` (같은 선택자가 뒤에서 같은 속성을 다시 정하면 앞의 것을 지움 — 화면 그대로) |
   | 화면 그리기 표(탭을 열 때 · 자료가 바뀔 때) | `common/tabs-theme.js` (`ScreenRender.MAP`) — 자료가 바뀌면 보이는 화면만 다시 그림(`MasterSyncEngine.syncAll`) |
-  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` `--tint-*` 포함), Pop 은 `[data-theme="electric"]` 블록 |
+  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록 |
   | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
   | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함), `modules/wbs/wbs-detail.js` (`WbsDetail`) |
@@ -96,7 +96,8 @@
 ## 2. 화면 스타일 규칙 (UI 부채 줄이기)
 - 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
 - **새 코드에 `!important` · 인라인 `style=""` · 고정 색(#hex)을 쓰지 않는다.** 색은 테마 변수만:
-  `--primary --bg-main --bg-card --border-color --text-main/sub/muted --success --warning --danger --tint-info(-text) --chip-bg --chart-*`.
+  **새 코드는 제품군 표준 이름** (PM Hub Cost 와 같음, 2026-12 사용자): `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5` + SimpleL 만의 `--chart-* --lvl-* --tint-info-text --btn-*`.
+  예전 이름(`--bg-main --bg-card --border-color --text-main --text-muted --tint-* --chip-bg` …)은 `themes.css` 의 별명 — 쓰는 곳(약 760곳)은 그 화면을 고칠 때 표준 이름으로 바꿈 (한꺼번에 바꾸지 않음). `--success --warning --danger` 는 별명이 아님(값이 다름 — HANDOFF 「색 변수 표준」).
   - 예외: 이미 있는 `!important` 규칙을 덮어야 할 때만 (그 자리에 이유 주석).
 - **화면을 고치면 그 화면의 인라인 스타일 · `!important` · 고정 색을 함께 줄인다**(같은 모양의 CSS 클래스로 옮김).
 - `python tools/check_ui_debt.py` — 화면별 개수가 **늘면 실패**, 줄면 기준(`tools/ui_debt.json`)이 자동으로 낮아진다. 커밋 전에 실행. `--report` 로 화면별 현황.
@@ -106,13 +107,14 @@
 - 새 한국어 화면 문구는 `i18n-en.js` 의 `exact` 에 영어를 함께 넣는다.
 
 ## 3. 테마 (3가지, 확정 — 2026-12 사용자: 관리 부담 · 사용량으로 6 → 3)
-| 화면 이름 | 내부 값 | 성격 |
+| 화면 이름 | 저장 값 | 성격 |
 |---|---|---|
-| Light (기본) | `urban-slate` | PM Hub Cost 의 Light 와 같은 색 · 선 두 단계 · 그라데이션 단추 |
+| Light (기본) | `light` | PM Hub Cost 의 Light 와 같은 색 · 선 두 단계 · 그라데이션 단추 |
 | Dark | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
-| Pop | `electric` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) |
-- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 (`--border-strong` 진한 선, `--input-border`, `--btn-*`, `--th-bg` 포함). Cost(`prjcost/static/css/themes.css`)의 값을 바꾸면 여기도 같은 값으로
-- 내부 값은 바꾸지 않는다(저장된 프로젝트 호환). 예전 값: brown·navy·classic·matte·green·nordic-sage·ocean·purple→urban-slate, graphite·obsidian→dark.
+| Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
+- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름 · 값) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). Cost(`prjcost/static/css/themes.css`)의 값을 바꾸면 여기도 같은 값으로. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
+- 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
+- 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
 - 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).
 - 표 제목 행에 진한 고정 색을 쓰지 않는다: 묶음 제목은 `--tint-*` 클래스(`.col-phase` `.col-req` `.col-voc` `.col-deliv`), 합계는 `.col-total`.
 

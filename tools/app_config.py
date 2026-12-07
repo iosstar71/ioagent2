@@ -7,7 +7,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULTS = {"brand": "IOSTAR-PM", "display_name": "PM Hub", "edition": "STANDALONE", "edition_name": "Standalone",
-            "version": "1.0.0", "default_lang": "ko", "default_theme": "urban-slate", "base_path": "/pprjmgmt"}
+            "version": "1.0.0", "default_lang": "ko", "default_theme": "light", "base_path": "/pprjmgmt"}
+
+
+# 테마 값은 light · dark · pop (제품군 표준). 예전 값 urban-slate · electric 도 받아 새 이름으로, 모르는 값은 light
+THEME_OLD = {"urban-slate": "light", "electric": "pop"}
+
+
+def theme_name(v):
+    v = str(v or "").strip().lower()
+    v = THEME_OLD.get(v, v)
+    return v if v in ("light", "dark", "pop") else "light"
 
 
 def load(root=None):
@@ -29,7 +39,7 @@ def base_path(c):
 
 def client_config(c):
     return {"brand": c["brand"], "displayName": c["display_name"], "productName": c["display_name"], "edition": c["edition"].upper(), "editionName": c["edition_name"],
-            "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(), "defaultTheme": c["default_theme"], "basePath": base_path(c),
+            "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(), "defaultTheme": theme_name(c.get("default_theme")), "basePath": base_path(c),
             "lock": {"mode": "off", "hours": 4}}
 
 

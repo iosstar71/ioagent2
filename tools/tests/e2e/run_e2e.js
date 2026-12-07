@@ -502,21 +502,21 @@ async function main() {
     check("[🧪 샘플 프로젝트 추가] adds a separate sample project with its members (no reload needed)", sp.has && sp.wbs > 20 && sp.members >= 8, JSON.stringify(sp));
     const th = await wc.evaluate(() => {
       const r = { opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), def: defaultTheme(),
-        legacy: ["green", "navy", "classic", "brown", "mocha", "graphite"].map(normalizeTheme).join(",") };
+        legacy: ["green", "navy", "classic", "brown", "mocha", "graphite", "urban-slate", "electric", "no-such-theme"].map(normalizeTheme).join(",") };
       changeTheme("navy");
       r.body = document.body.getAttribute("data-theme");
       r.chart = ChartTheme.get().actual;
       r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || "";
       changeTheme("dark"); r.chartDark = ChartTheme.get().actual; r.logoDark = getComputedStyle(document.querySelector(".brand-logo")).content || "";
-      changeTheme("urban-slate");
+      changeTheme("light");
       const btn = [...document.querySelectorAll("button")].find(b => b.offsetParent && b.querySelector("svg.iostar-ico"));
       r.icons = document.querySelectorAll("svg.iostar-ico").length;
       r.btnEmoji = btn ? /[\u{1F300}-\u{1FAFF}]/u.test(btn.textContent) : true;
       return r;
     });
-    check("Themes: 3 (Light default · Dark · Pop); old values (Walnut · Navy · Classic …) map to Light; logo · chart colours follow the theme; emoji drawn as line icons",
-      th.opts === "urban-slate,dark,electric" && th.def === "urban-slate" && th.legacy === "urban-slate,urban-slate,urban-slate,urban-slate,urban-slate,dark"
-      && th.body === "urban-slate" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
+    check("Themes: 3 (Light default · Dark · Pop); saved values light · dark · pop; old values (Urban Slate · Walnut · Navy · Classic · unknown) map to Light, Electric to Pop; logo · chart colours follow the theme; emoji drawn as line icons",
+      th.opts === "light,dark,pop" && th.def === "light" && th.legacy === "light,light,light,light,light,dark,light,pop,light"
+      && th.body === "light" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };
@@ -646,7 +646,7 @@ async function main() {
       o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
       await SyncManager.refresh(null, { skipConfirm: true, silent: true });
       const cur = document.body.getAttribute("data-theme");
-      changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "urban-slate" && document.querySelectorAll("svg[data-ico]").length > 10;
+      changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "light" && document.querySelectorAll("svg[data-ico]").length > 10;
       changeTheme(cur); await wait(300);
       return o; });
     check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; manual included; old theme value (navy) opens as Light with line icons",
@@ -773,12 +773,12 @@ async function main() {
     const ci = await sx.evaluate(() => {
       const out = {};
       const box = document.createElement("div"); box.innerHTML = '<button class="btn btn-sm" data-btn="save">✅ 체크인</button>'; document.body.appendChild(box);
-      for (const th of ["urban-slate", "dark", "electric"]) {
+      for (const th of ["light", "dark", "pop"]) {
         changeTheme(th); Icons.apply(box);
         const b = box.querySelector("button"), svg = b.querySelector("svg");
         out[th] = svg ? getComputedStyle(svg).color === getComputedStyle(b).color : "no-svg";
       }
-      changeTheme("urban-slate"); box.remove();
+      changeTheme("light"); box.remove();
       return out;
     });
     check("Check-in button: the ✅ icon takes the button text colour in every theme (no green on blue)", Object.values(ci).every(v => v === true), JSON.stringify(ci));

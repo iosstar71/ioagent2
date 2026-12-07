@@ -122,24 +122,26 @@ function switchTab(tabId) {
 // =============================================================================
 // 테마 등록부 — 테마 목록은 여기 한 곳에만 둔다 (머리말 견본 버튼 · 설정 화면 선택 상자는 이 목록으로 그림)
 //  테마를 더하려면: ① 아래 THEMES 에 한 줄 ② themes.css 에 [data-theme="값"] 색 블록과 components.css 에 견본 색(.g-swatch[data-theme-pick="값"] i)
-//  id 는 저장된 프로젝트 값이라 바꾸지 않는다 (화면 이름만 바꿈). lightHeader = 밝은 머리말 → 무채색 로고
+//  id 는 저장 값 — 제품군 표준 light · dark · pop (Cost 와 같은 이름, Pop 은 SimpleL 계열만). lightHeader = 밝은 머리말 → 무채색 로고
 // =============================================================================
 var THEMES = [
-  { id: "urban-slate", name: "Light", note: "기본", lightHeader: true },
+  { id: "light", name: "Light", note: "기본", lightHeader: true },
   { id: "dark", name: "Dark", note: "어두운 화면" },
-  { id: "electric", name: "Pop", note: "팝아트" }
+  { id: "pop", name: "Pop", note: "팝아트" }
 ];
-// 예전 버전에서 쓰던 값 → 지금 테마
+// 예전 버전에서 쓰던 값 → 지금 테마 (목록에 없는 모르는 값은 기본 테마)
 var THEME_ALIASES = {
+  "urban-slate": "light", electric: "pop",
   obsidian: "dark", graphite: "dark", "cyber-neon": "dark", charcoal: "dark",
-  brown: "urban-slate", navy: "urban-slate", classic: "urban-slate", ocean: "urban-slate", purple: "urban-slate",
-  "nordic-sage": "urban-slate", green: "urban-slate", emerald: "urban-slate", forest: "urban-slate", sage: "urban-slate", matte: "urban-slate", slate: "urban-slate",
-  sepia: "urban-slate", mocha: "urban-slate"
+  brown: "light", navy: "light", classic: "light", ocean: "light", purple: "light",
+  "nordic-sage": "light", green: "light", emerald: "light", forest: "light", sage: "light", matte: "light", slate: "light",
+  sepia: "light", mocha: "light"
 };
 const STANDARD_THEMES = THEMES.map(t => t.id);
 function defaultTheme() {
   const t = typeof APP_CONFIG !== "undefined" ? APP_CONFIG.defaultTheme : "";
-  return STANDARD_THEMES.indexOf(t) !== -1 ? t : STANDARD_THEMES[0];
+  if (STANDARD_THEMES.indexOf(t) !== -1) return t;
+  return THEME_ALIASES[t] || STANDARD_THEMES[0];
 }
 function normalizeTheme(theme) {
   if (STANDARD_THEMES.indexOf(theme) !== -1) return theme;

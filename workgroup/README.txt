@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v1.9.21 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v1.9.22 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -47,10 +47,10 @@ PM Hub — IOSTAR-PM Workgroup v1.9.21 (사내망 서버 판 · SQLite DB · 서
 ■ [화면 · 테마]
   - 테마 3가지 (머리말 [화면] 또는 [프로젝트 설정]의 테마, 프로젝트마다 기억)
     Light(기본) · Dark · Pop(팝아트) — Light · Dark 는 PM Hub Cost 와 같은 색
-    예전 테마(Slate · Walnut · Navy · Classic 등)는 Light 로, Obsidian · Graphite 는 Dark 로 열림
+    예전 테마(Urban Slate · Slate · Walnut · Navy · Classic 등)는 Light 로, Electric 은 Pop 으로, Obsidian · Graphite 는 Dark 로 열림
   - 로고: 밝은 머리말 테마(Light)는 무채색 로고, 나머지는 색 로고 (탭 아이콘도 같이)
   - 아이콘: 화면의 그림 문자는 모두 같은 모양의 선 아이콘으로 그림. 차트(S-curve · 불릿)도 테마 색을 따름
-  - 기본 테마: conf/app.ini [ui] default_theme (urban-slate)
+  - 기본 테마: conf/app.ini [ui] default_theme (light — 예전 값 urban-slate · electric 도 받음)
 
 ■ [Standalone 판과의 관계]
   - 같은 화면 · 같은 자료 형식. Standalone 의 프로젝트 백업(JSON)을 [Admin > 프로젝트]에서 올리면 새 프로젝트로,

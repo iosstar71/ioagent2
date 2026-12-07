@@ -264,7 +264,7 @@ var WeeklyView = {
     Array.prototype.forEach.call(document.styleSheets, sh => {
       try { Array.prototype.forEach.call(sh.cssRules, r => { if (!/^@font-face/.test(r.cssText)) css += r.cssText + "\n"; }); } catch (e) { console.warn("[WeeklyView] css", e); }
     });
-    const theme = document.body.getAttribute("data-theme") || "urban-slate";
+    const theme = document.body.getAttribute("data-theme") || "light";
     const cls = document.body.className.split(/\s+/).filter(c => c && c !== "app-shell" && c !== "neo-detail-open" && c !== "rec-panel-open").join(" ");
     const html = `<!DOCTYPE html>
 <html lang="${I18N.lang === "en" ? "en" : "ko"}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">

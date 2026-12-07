@@ -2,7 +2,7 @@
 // CSS safety net — "the screens look exactly the same" check, and !important pruning
 // -----------------------------------------------------------------------------
 //  Captures the computed style of every visible element on every screen
-//  (6 themes x all tabs / sub tabs / open menus / detail panel / left menu / large text)
+//  (3 themes x all tabs / sub tabs / open menus / detail panel / left menu / large text)
 //  with the sample project, and compares two style sheets.
 //
 //  node tools/tests/css_safety_net.js --compare <old.css>   current style.css vs old.css (exit 1 if any screen differs)
@@ -25,7 +25,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const WEB = fs.existsSync(path.join(ROOT, "webapp", "index.html")) ? path.join(ROOT, "webapp") : ROOT;
 const CSS_FILE = path.join(WEB, "static", "css", "style.css");
 const PY = process.platform === "win32" ? "python" : "python3";
-const THEMES = ["urban-slate", "dark", "electric"];
+const THEMES = ["light", "dark", "pop"];
 
 function freePort() { return new Promise(r => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); }); }
 
@@ -324,7 +324,7 @@ async function dump(name, file) {
   const { page, close } = await openApp();
   await setCss(page, fs.readFileSync(CSS_FILE, "utf8"));
   const lines = await page.evaluate(async name => {
-    for (const st of window.__STATES) { st.run(); await new Promise(r => setTimeout(r, 250)); if (st.name === name) { window.__DUMP = []; window.__snap("urban-slate"); const d = window.__DUMP; window.__DUMP = null; return d; } if (st.after) st.after(); }
+    for (const st of window.__STATES) { st.run(); await new Promise(r => setTimeout(r, 250)); if (st.name === name) { window.__DUMP = []; window.__snap("light"); const d = window.__DUMP; window.__DUMP = null; return d; } if (st.after) st.after(); }
     return [];
   }, name);
   await close(); fs.writeFileSync(file, lines.join("\n")); console.log(`[OK] ${lines.length} elements -> ${file}`); return 0;
@@ -445,7 +445,7 @@ async function explain(name) {
   const rem = cand.filter(c => pg.harmful.indexOf(c.id) === -1);
   const { page, close } = await openApp();
   const grab = async c => { await setCss(page, c); return page.evaluate(async name => {
-    for (const st of window.__STATES) { st.run(); await new Promise(r => setTimeout(r, 250)); if (st.name === name) { window.__DUMP = []; window.__snap("urban-slate"); const d = window.__DUMP; window.__DUMP = null; return d; } if (st.after) st.after(); }
+    for (const st of window.__STATES) { st.run(); await new Promise(r => setTimeout(r, 250)); if (st.name === name) { window.__DUMP = []; window.__snap("light"); const d = window.__DUMP; window.__DUMP = null; return d; } if (st.after) st.after(); }
     return []; }, name); };
   const A = await grab(css), B = await grab(withRemoved(css, rem));
   let n = 0;

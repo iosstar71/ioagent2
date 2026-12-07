@@ -149,7 +149,7 @@ async function localMain() {
   const loginBox = await page.evaluate(() => { const m = document.querySelector(".security-lock-modal").getBoundingClientRect(), bt = document.getElementById("btnLockSubmit").getBoundingClientRect();
     return { h: Math.round(m.height), w: Math.round(m.width), btnBottom: Math.round(bt.bottom), vh: innerHeight, lang: !!document.getElementById("inputLoginLang"), proj: !!document.getElementById("inputLoginProject") }; });
   check("Login box (SimpleL design, one column): start button visible without scrolling; language and project pickers present", loginBox.btnBottom < loginBox.vh && loginBox.lang && loginBox.proj, JSON.stringify(loginBox));
-  check("Login screen starts in Korean with the default theme (app.ini default_lang=ko, default_theme=urban-slate)", await page.evaluate(() => I18N.lang === "ko" && APP_CONFIG.defaultLang === "ko" && document.body.dataset.theme === APP_CONFIG.defaultTheme && document.getElementById("headerVersionBadge").textContent === (APP_CONFIG.editionName ? APP_CONFIG.editionName + " " : "") + "v" + APP_CONFIG.version));
+  check("Login screen starts in Korean with the default theme (app.ini default_lang=ko, default_theme=light)", await page.evaluate(() => I18N.lang === "ko" && APP_CONFIG.defaultLang === "ko" && document.body.dataset.theme === APP_CONFIG.defaultTheme && document.getElementById("headerVersionBadge").textContent === (APP_CONFIG.editionName ? APP_CONFIG.editionName + " " : "") + "v" + APP_CONFIG.version));
   check("Login screen displayed", await page.$eval("#securityLockOverlay", e => e.style.display) === "flex");
   { const pol = await page.evaluate(() => ({ p: AuthManager.getAuthPolicy(), idOpt: !!document.querySelector('#cfgAuthPolicySelect option[value="ID_ONLY"]'), pwd: getComputedStyle(document.getElementById("inputSecurityPassword")).display }));
     check("Workgroup keeps password login by default (ID-only login is Standalone only)", pol.p === "STARTUP_ONLY" && !pol.idOpt && pol.pwd !== "none", JSON.stringify(pol)); }
@@ -374,7 +374,7 @@ async function localMain() {
   const side = await page.evaluate(() => { const s = document.querySelector(".g-nav-side"); return getComputedStyle(s).display !== "none" && s.querySelectorAll(".g-side-item").length >= 14; });
   await page.evaluate(() => LayoutManager.setLayout("top-nav", false));
   const themes = await page.$$eval("#themeSelector option", o => o.map(x => x.value).join(","));
-  check("Themes: 3 — Light (default) · Dark · Pop; left menu option", side && themes === "urban-slate,dark,electric", themes);
+  check("Themes: 3 — Light (default) · Dark · Pop; left menu option", side && themes === "light,dark,pop", themes);
   // [v3.1.0] 보고서 테마 5가지 · 머리글 [🎨 화면] 메뉴(테마 견본 · 글자 크기) · WBS 담당자·산출물 접기
   const ui310 = await page.evaluate(async () => {
     const out = {};
@@ -389,7 +389,7 @@ async function localMain() {
     document.querySelector('#gUiMenu .g-scale[data-scale="1.3"]').click(); await new Promise(r => setTimeout(r, 150));
     // 글자 크기 = 토큰(--fs-scale), 화면 확대(zoom) 아님 — 본문 글자 12px → 15.6px, 화면 폭은 그대로
     out.zoom = document.documentElement.style.getPropertyValue("--fs-scale") + "|" + document.documentElement.style.zoom + "|" + getComputedStyle(document.body).fontSize + "|" + (document.documentElement.scrollWidth <= window.innerWidth);
-    UiScale.set(1); changeTheme("electric"); GShell.closeMenus();
+    UiScale.set(1); changeTheme("pop"); GShell.closeMenus();
     out.zoomBack = document.documentElement.style.getPropertyValue("--fs-scale") + getComputedStyle(document.body).fontSize;
     GShell.go("tab-wbs"); await new Promise(r => setTimeout(r, 300));
     const t = document.getElementById("wbsTable");
@@ -487,7 +487,7 @@ async function localMain() {
     o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
     ManualViewer.open(); o.manual = getComputedStyle(document.getElementById("manualViewerModal")).display === "flex" && document.querySelector("#manualViewerModal iframe").getAttribute("src") === "manual.html"; ManualViewer.close();
     const cur = document.body.getAttribute("data-theme");
-    changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "urban-slate" && document.querySelectorAll("svg[data-ico]").length > 10;
+    changeTheme("navy"); await wait(300); o.oldTheme = document.body.getAttribute("data-theme") === "light" && document.querySelectorAll("svg[data-ico]").length > 10;
     changeTheme(cur); await wait(300);
     return o; });
   check("0.6.0 requests: sub menus in one row; header refresh button, help in the admin menu, member name - role; project management and system title (stored on the server) in Admin; data set presets; settings tab names; user manual with release notes (no Word file); old theme value (navy) opens as Light",
@@ -521,8 +521,8 @@ async function localMain() {
   check("Standard: gantt header row uses the theme header color", look.head === look.hb && look.tree === look.hb, JSON.stringify(look));
   const cfgOpts = await page.evaluate(() => { changeTheme("ocean"); const t = document.body.dataset.theme; LayoutManager.setLayout("focused-card", false); const l = document.body.dataset.layout;
     return { themes: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), layouts: [...document.querySelectorAll("#cfgLayoutTypeSelect option")].map(o => o.value).join(","), cards: document.querySelectorAll(".layout-option-card").length, t, l, badge: document.getElementById("headerVersionBadge").textContent, ed: (APP_CONFIG.editionName ? APP_CONFIG.editionName + " " : "") + "v" + APP_CONFIG.version }; });
-  await page.evaluate(() => { changeTheme("electric"); LayoutManager.setLayout("top-nav", false); });
-  check("Standard: settings offer 3 themes / 2 menu positions; old values mapped; badge shows edition name", cfgOpts.themes === "urban-slate,dark,electric" && cfgOpts.layouts === "top-nav,sidebar-left" && cfgOpts.cards === 2 && cfgOpts.t === "urban-slate" && cfgOpts.l === "top-nav" && cfgOpts.badge === cfgOpts.ed, JSON.stringify(cfgOpts));
+  await page.evaluate(() => { changeTheme("pop"); LayoutManager.setLayout("top-nav", false); });
+  check("Standard: settings offer 3 themes / 2 menu positions; old values mapped; badge shows edition name", cfgOpts.themes === "light,dark,pop" && cfgOpts.layouts === "top-nav,sidebar-left" && cfgOpts.cards === 2 && cfgOpts.t === "light" && cfgOpts.l === "top-nav" && cfgOpts.badge === cfgOpts.ed, JSON.stringify(cfgOpts));
 
   // [Neo 2.1] 확인할 일 · WBS 상세 패널 · 메뉴 건수 배지 · 상태 칩 필터 · 왼쪽 메뉴 접기 · 어두운 화면
   // [v3.0.0] 화면은 Neo 하나 — 화면 방식 선택 없음
@@ -532,7 +532,7 @@ async function localMain() {
   check("v3: Neo is the only UI (no UI-mode switch), Neo screens, Pretendard font loaded", neoMode.mode === "neo" && !neoMode.sw && neoMode.cls && !neoMode.sel && neoMode.ph >= 10 && fontOk, JSON.stringify({ neoMode, fontOk }));
   if (await page.evaluate(() => typeof CheckList !== "undefined")) {
     // 확인할 일(체크할 일)은 [내 업무] 화면 — 지연 Task 를 하나 만들면 그 목록과 메뉴 배지에 바로 나옴
-    await page.evaluate(() => { changeTheme("electric"); LayoutManager.setLayout("top-nav", false); }); await page.waitForTimeout(300);
+    await page.evaluate(() => { changeTheme("pop"); LayoutManager.setLayout("top-nav", false); }); await page.waitForTimeout(300);
     const before = await page.evaluate(() => ({ delayed: CheckList.collect(null).delayed.length }));
     // 진행 중 최하위 과업 하나를 지연으로 만들기 (실적 = 계획 - 20)
     const target = await page.evaluate(() => { const t = wbsData.find(x => x.isLeaf && x.pProg >= 30 && x.aProg < 100 && DayUtil.status(x).code !== "delayed"); const o = t.aProg; t.aProg = t.pProg - 20; rebuildAll(); return { id: t.id, orig: o }; });
@@ -581,7 +581,7 @@ async function localMain() {
         const m = getComputedStyle(e).backgroundColor.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.5)) return;
         if ((0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 > 0.72) out.push(t + ":" + e.tagName + "." + String(e.className).split(" ")[0]); }); return out; }, t));
     }
-    await page.evaluate(() => { changeTheme("electric"); GShell.go("tab-mywork"); });
+    await page.evaluate(() => { changeTheme("pop"); GShell.go("tab-mywork"); });
     check("Neo: Obsidian (dark) has no bright boxes left on any screen", bright.length === 0, bright.slice(0, 8).join(", "));
   }
 
@@ -756,14 +756,14 @@ async function localMain() {
     const bg = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).backgroundColor : ""; };
     changeTheme("matte"); GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 300));
     const matte = bg("#phaseMatrixContainer th.sdlc-ph");
-    changeTheme("electric"); await new Promise(r => setTimeout(r, 100));
+    changeTheme("pop"); await new Promise(r => setTimeout(r, 100));
     const elec = bg("#phaseMatrixContainer th.sdlc-ph");
     const dow = getComputedStyle(document.getElementById("globalReportDayOfWeek")).color;
     GShell.go("tab-notices");
     const oldVer = /ver1\.0\.4/.test(document.getElementById("tab-notices").textContent);
     GShell.go("tab-mywork");
     const pos = ["same"];
-    changeTheme("electric");
+    changeTheme("pop");
     return { matte, elec, dow, oldVer, pos };
   });
   check("v3.0.2: SDLC phase headers follow the theme; no old version badge on notices; header weekday readable; (home style buttons removed)", look302.matte !== look302.elec && look302.matte !== "rgb(30, 58, 138)" && look302.dow === "rgb(241, 245, 249)" && !look302.oldVer && new Set(look302.pos).size === 1, JSON.stringify(look302));
@@ -964,7 +964,7 @@ async function serverScenarios() {
     await nameInput.fill("CSP-UI-EDIT"); await nameInput.press("Tab"); await a.waitForTimeout(300);
     const edited = await a.evaluate(() => wbsData.some(t => t.name === "CSP-UI-EDIT"));
     const th04 = await a.evaluate(() => { const r = { def: defaultTheme(), opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), icons: document.querySelectorAll("svg.iostar-ico").length };
-      const cur = document.body.getAttribute("data-theme"); changeTheme("urban-slate"); r.chart = ChartTheme.get().actual; r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || ""; changeTheme(cur); return r; });
+      const cur = document.body.getAttribute("data-theme"); changeTheme("light"); r.chart = ChartTheme.get().actual; r.logo = getComputedStyle(document.querySelector(".brand-logo")).content || ""; changeTheme(cur); return r; });
     const ux = await a.evaluate(async () => {
       GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 300));
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
@@ -980,7 +980,7 @@ async function serverScenarios() {
     check("UX: version in the member menu, save status dot, class-based Summary header, My Work greeting, WBS open button + row click",
       /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && ux.heroInline === 0 && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
     check("0.4.0: 5 themes (Slate default), line icons, theme logo and chart colours on the server screens",
-      th04.def === "urban-slate" && th04.opts === "urban-slate,dark,electric" && th04.icons > 20 && !!th04.chart && /iostar_mono/.test(th04.logo), JSON.stringify(th04));
+      th04.def === "light" && th04.opts === "light,dark,pop" && th04.icons > 20 && !!th04.chart && /iostar_mono/.test(th04.logo), JSON.stringify(th04));
     check("Real clicks/inputs work under CSP (all tabs + table edit)", tabOk && edited && a.csp.length === 0, a.csp.slice(0, 2).join(" | "));
     await a.waitForTimeout(300);
     const dirty = await a.evaluate(() => SyncManager.dirtyCount());

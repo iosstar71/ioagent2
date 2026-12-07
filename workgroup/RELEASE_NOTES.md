@@ -1,5 +1,19 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v1.9.22
+
+- **제품군 표준 맞추기 — 테마 저장 값 (사용자 결정 2026-12)**: 테마 저장 값을 PM Hub Cost 와 같은 `light` · `dark` · `pop` 으로 (예전 `urban-slate` → `light`, `electric` → `pop`, `dark` 그대로). 화면 이름(Light · Dark · Pop)은 같음
+  - 예전 값으로 저장된 프로젝트 · 화면 설정은 **열 때 새 이름으로 바꿔 읽음** (1.9.21 의 Walnut · Navy · Classic → Light 와 같은 방식). 그 밖의 모르는 값은 Light. 따로 할 일 없음
+  - `conf/app.ini` 의 `default_theme` 도 `light` (예전 값 `urban-slate` · `electric` 을 써도 새 이름으로 받음 — 화면 설정 · Workgroup 서버 모두)
+  - Pop 은 SimpleL 계열만의 테마로 그대로 둠
+- **제품군 표준 — 색 변수 이름 (Cost 이름이 표준)**: `themes.css` 의 세 테마(Light · Dark · Pop) 모두에 표준 이름 `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5` 를 정의 (Light · Dark 는 Cost 와 같은 값)
+  - SimpleL 의 예전 이름은 표준 이름의 별명으로 남김: `--bg-main` `--bg-card` `--border-color` `--text-main` `--text-muted` `--tint-info` `--tint-ok(-text)` `--tint-warn(-text)` `--chip-bg` (세 테마), `--bg-sub` `--border-strong` (Light · Dark)
+  - 뜻 · 값이 달라 묶지 않은 것: `--success` `--warning` `--danger`(막대 · 점 채우기 겸용 — Dark · Pop 에서 `--ok` `--warn` `--bad` 와 값이 다름), `--primary-light`(Light 에서 `--primary-hover` 와 반대 — 더 밝은 색), `--tint-info-text`(Dark 에서 `--primary` 와 다름), `--chart-*`(역할별 색 — 계열 색 `--c1`… 과 다름), `--input-border` `--th-bg`(표준 목록에 없음)
+  - 쓰는 곳(약 760곳)은 이번에 바꾸지 않음 — 새 코드부터 표준 이름, 기존 화면은 고칠 때
+- **화면 그대로 확인**: 바꾸기 전후 모든 화면 · 대화상자 153개 상태 × 3개 테마의 실제 스타일이 같음 (`css_safety_net.js`), 내 업무 · 진척 현황 · 단계별 진척 · WBS · Gantt · VOC 화면을 테마마다 찍어 비교 (차이는 같은 코드를 두 번 찍을 때와 같은 글자 가장자리 몇 점뿐)
+- Workgroup: `conf/app.ini` 의 `default_theme` 를 `light` 로, 서버 · 설정 도구가 예전 값(`urban-slate` · `electric`)을 새 이름으로 받음 (`settings.theme_name`). 새 DB 의 테마 기본값도 `light` (이미 있는 DB 의 예전 값은 화면이 열 때 바꿔 읽음)
+- 시험: 단위 116 · SimpleL E2E 82 · Workgroup E2E 117 · 서버 API 38 모두 통과 (E2E 테마 항목에 예전 값 urban-slate · electric · 모르는 값 변환을 더함, 서버 API 의 기본 테마 확인을 새 이름 규칙으로)
+
 ## v1.9.21
 
 - **테마를 3가지로 정리 (사용자 요청 — 관리 부담 · 사용량)**: Light(기본) · Dark · Pop. Walnut · Navy · Classic 을 지움 (테마 전용 규칙 약 110개 · Classic 의 색 이모지 예외 삭제). 예전 테마로 저장된 프로젝트는 Light 로 열림

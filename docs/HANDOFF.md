@@ -4,14 +4,14 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.21** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.22** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
-- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 109 · SimpleL E2E 79 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 38. 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
+- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 116 · SimpleL E2E 82 · Workgroup E2E 117 (조립 폴더에서) · 서버 API 38 (1.9.22 기준). 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
 - 설계 문서: `docs/design/DESIGN_v1.4.md`(적용), `docs/design/PLAN_v1.5.md`(적용)
 
 ## 사용자가 정한 것 (다시 묻지 않기)
-- **테마 3가지 (2026-12 사용자, 1.9.21)**: Light(기본, 내부 값 urban-slate) · Dark(dark) · Pop(electric). Walnut · Navy · Classic 은 지움 (관리 부담 · 사용량). **Light · Dark 는 PM Hub Cost 와 같은 색 · 단추 · 선**(시인성) — Cost 의 색을 바꾸면 SimpleL `themes.css` 끝 블록도 같은 값으로
+- **테마 3가지 (2026-12 사용자, 1.9.21)**: Light(기본) · Dark · Pop — 저장 값은 1.9.22 부터 제품군 표준 `light` · `dark` · `pop` (아래 「제품군 표준」). Walnut · Navy · Classic 은 지움 (관리 부담 · 사용량). **Light · Dark 는 PM Hub Cost 와 같은 색 · 단추 · 선**(시인성) — Cost 의 색을 바꾸면 SimpleL `themes.css` 끝 블록도 같은 값으로
 - **제품의 성격 (2026-12 사용자)**: SimpleL · Workgroup · PM Hub Cost 는 **사내 표준 도구** (외부 판매 아님). 평가 · 우선순위는 판매 · 수익이 아니라 사내 보급 조건(현장 적합성 · 표준화 효과 · 보급 준비 · 도입 용이성)으로 본다. 기본 표준 = SimpleL + PM Hub Cost, Workgroup 은 서버 운영 담당이 있는 PMO 부서
 - **SimpleL 이 Standalone 을 대신함 (2026-11 사용자)**: L = 로컬. Workgroup 은 SimpleL 기반 + 산출물 · 게시판 · 서버 로그인. 기존 사용자는 프로젝트 JSON 만 다시 읽히면 됨
 - **상태 이름 「진행전」 (사용자가 정함)**: 예전 「대기 · 착수전」 — Migrate 가 바꿈
@@ -71,6 +71,27 @@
   - (1.8) 회의록 엑셀 = 회사 회의록 양식(사용자가 준 xlsx)에 채움. 안건 최소 5개 · Action 최소 4줄 자리. 양식은 [보고 > 보고서 설정]에서 올림(projectConfig, PM · 관리자). 주간보고 PPT 양식은 사용자가 양식을 주면 진행
   - 멤버가 PC 에서 바꾼 암호는 내 작업 파일로 PM 쪽에 반영 (더 새 것만, 관리자 · PM 계정 제외). 마스터 파일 · latest.json 에는 암호를 넣지 않음
 
+## 제품군 표준 (2026-12 사용자 결정, 1.9.22) — SimpleL · Workgroup · PM Hub Cost
+기준 문서: `prjcost` 저장소 `v5-serverless` 브랜치의 `docs/LINKED_APP_STANDARD.md`(연계 프로그램 공통 규칙) · `docs/PRISM_STANDARD.md` §7(색 변수 이름 · 값). Cost 의 코드가 기준이고 문서가 다르면 문서를 고침
+- **테마 저장 값 `light` · `dark` · `pop`** (Cost 는 `light` · `dark` 두 가지, **Pop 은 SimpleL 계열만의 테마**로 유지). 예전 값 `urban-slate` → light, `electric` → pop, 그 밖의 예전 · 모르는 값 → light 를 **열 때** 바꿔 읽음 (`tabs-theme.js` `THEME_ALIASES`, 서버 · 설정 도구 `theme_name`). 자료를 따로 바꿔 쓰지 않음 — 다음 [저장] 때 새 값으로
+- **색 변수 이름은 Cost 이름이 표준**: `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5`. `themes.css` 의 Light · Dark · Pop 세 블록 모두 정의 (Light · Dark 는 Cost 와 같은 값). **새 코드는 표준 이름만**, 새 색이 필요하면 세 테마 모두에 같은 이름으로
+- **예전 SimpleL 이름 = 별명** (`themes.css` 별명 블록 한 곳, 쓰는 곳 약 760곳은 그 화면을 고칠 때 표준 이름으로 — 한꺼번에 바꾸지 않음):
+
+  | 예전 이름 | 표준 이름 | 테마 |
+  |---|---|---|
+  | `--bg-main` · `--bg-card` · `--border-color` · `--text-main` · `--text-muted` | `--bg` · `--card` · `--line` · `--text` · `--muted` | 세 테마 |
+  | `--tint-info` · `--tint-ok` · `--tint-ok-text` · `--tint-warn` · `--tint-warn-text` · `--chip-bg` | `--primary-tint` · `--ok-bg` · `--ok` · `--warn-bg` · `--warn` · `--chip` | 세 테마 |
+  | `--bg-sub` · `--border-strong` | `--sub` · `--line-strong` | Light · Dark (Pop 은 예전 이름을 정한 적이 없어 별명을 두면 화면이 바뀜) |
+  | `--text-sub` · `--primary` · `--on-primary` | 이름이 같음 | — |
+- **뜻 · 값이 달라 묶지 않은 것** (억지로 묶으면 화면이 바뀜 — 바꿀지는 사용자가 정할 일):
+  - `--success` · `--warning` · `--danger` ↔ `--ok` · `--warn` · `--bad`: Light 는 같은 값. SimpleL 은 막대 · 점 **채우기**에도 써서 Dark(#6FBF9A · #D9AE3F · #F08A8A)와 Pop 이 Cost 의 **글자색**(Dark #8FD3B3 · #E3C35A · #FCA5A5)보다 차분함. 상태 글자는 `--ok` …, 채우기는 당분간 `--success` …
+  - `--primary-light` ↔ `--primary-hover`: Light 에서 반대 (SimpleL #255D96 더 밝음, Cost #173E68 더 어두움)
+  - `--tint-info-text` ↔ `--primary`: Dark 에서 다름 (#9CC3EA · #5899D6)
+  - `--chart-*`(계획 · 실적 · 오늘 등 역할) ↔ `--c1` … `--c5`(계열 순서): 역할이 다름
+  - `--chart-band-bad` ↔ `--bad-bg`: Dark 에서 다름 (반투명 · 불투명)
+  - `--input-border` · `--th-bg` · `--btn-*` · `--lvl-*` · `--header-bg` · `--accent`: 표준 목록에 없음 (Cost 는 `--inp-border` · `--btn-*` 를 따로 둠)
+- 확인 방법: 바꾸기 전 `css_safety_net.js --save`, 바꾼 뒤 `--check` (1.9.22: 153 상태 × 3 테마 같음, 테마 값이 바뀐 경우 저장 파일의 키 `|urban-slate` · `|electric` 을 새 이름으로 바꿔 비교)
+
 ## 구조 정리 — 화면을 고칠 때 그 화면만 (CLAUDE.md 1-2)
 - **버전 마무리 절차 (2026-11 사용자 지적 후)**: 버전을 끝내기 전에 이번에 고친 화면 · 파일마다 1-2 항목을 확인한다 — ① 인라인 스타일 · 고정 색 → 클래스 ② 늘 있는 모듈의 `typeof` 확인 지우기 ③ 800줄 넘는 파일 나누기 ④ 자료형 검사 켜기(오류 0) ⑤ 계산은 엔진 + 단위 시험 ⑥ 저장 쪽 조용한 catch → 콘솔. 시작 전에 `css_safety_net.js --save`, 끝나고 `--check` (화면 그대로인지). 보고할 때 한 것 · 못 한 것을 함께 알림
 - 1.6 에서 한 것: `neo.js` 기능별 분리 · 이름 변경(UiMode 삭제), WBS · Gantt · Dashboard · Phase 진척 · Summary 인라인 스타일 정리(501 → 437), WBS 표 · 상세 패널 · 기준선 · 날짜 도움 자료형 검사, 고친 파일의 `typeof` 정리
@@ -79,6 +100,7 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
+- **색 변수 표준 이름으로 옮기기 (1.9.22 부터, 화면을 고칠 때 하나씩)**: 예전 이름(약 760곳) → 표준 이름. `--success` 등 묶지 않은 것은 사용자가 Cost 값으로 맞출지 정하면 진행. Pop 에 `--bg-sub` · `--border-strong` 이 없어 그 이름을 쓰는 곳(components.css 의 점선 테두리 등)이 대체 값으로 보이는 것도 그때 확인
 - **1.9.x — 디자인 표준화 (2026-11 사용자: '예전 90점 → 지금 50점')**: 글자 크기 단계(화면 제목 · 카드 제목 · 본문 · 보조), 위젯 간격, 카드 배치, 드롭다운 폭, 테마 적용을 화면마다 맞춤. 1.9.3 에서 층(@layer) 밖 규칙 · 다크모드 대비 · 목록 드롭다운 폭만 먼저 고침. **사용자에게 전/후 캡처로 방향을 확인받은 뒤** 화면 하나씩 (CLAUDE.md 1-2)
 - **CSS 층(@layer) 주의 (1.9.3)**: SimpleL CSS 는 `@layer base, layout, theme, grid, state` 순서. 층 밖에 둔 규칙은 모든 층을 이기므로 새 규칙은 반드시 층 안에 (`workgroup.css` 는 state 층)
 - **1.9.x — 인라인 스타일 · 고정 색 줄이기 방안 (사용자 요청: 다음 버전에 알려 줄 것)**: SimpleL 을 옮기며 늘어남 (JS 인라인 195 → 297, JS 고정 색 94 → 181, 기준값을 1.9.0 상태로 다시 잡음). 화면별로 어디서 늘었는지 `check_ui_debt.py --report` 로 보고 방안 제안
