@@ -185,13 +185,12 @@
   --bg: #FFFDF7; --card: #FFFFFF; --sub: #FAFAFA; --line: #2A2A2A; --line-strong: #121212;
   --text: #121212; --text-sub: #2B2B2B; --muted: #5C5C5C;
   --primary: #D61F6B; --primary-hover: #B0154F; --primary-tint: #FFE3EF; --on-primary: #FFFFFF;
-  --ok: #0E6B44; --ok-bg: #E3F6EC; --warn: #7A5200; --warn-bg: #FFF3B0; --bad: #C1121F; --bad-bg: #FFD3E4;
+  --ok: #0E7A4E; --ok-bg: #E3F6EC; --warn: #B26B00; --warn-bg: #FFF3B0; --bad: #D62828; --bad-bg: #FFD3E4;
   --chip: #FFF4C2; --focus: rgba(214, 31, 107, 0.34);
   --c1: #D61F6B; --c2: #2EC4F1; --c3: #E08A00; --c5: #9A9A9A;
   /* SimpleL 만의 이름 */
   --primary-light: #FF6FA8; --accent: #2EC4F1; --header-bg: #121212;
-  --success: #0E7A4E; --warning: #B26B00; --danger: #D62828;
-  --tint-info-text: #B0154F;
+  --tint-info-text: #B0154F; --tint-ok-text: #0E6B44; --tint-warn-text: #7A5200;
   --chip-text: #121212; --track: #EDEDED;
   --chart-grid: #EDEDED; --chart-axis: #5C5C5C; --chart-label: #2B2B2B; --chart-sub: #9A9A9A;
   --chart-plan: #121212; --chart-actual: #FF3D8B; --chart-today: #D62828;
@@ -245,7 +244,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="dark"] { --btn-add-bg: #4F6475; --btn-add-fg: #F8FAFC; }
 [data-theme="dark"] { --st-ok-bg: rgba(111,191,154,0.14); --st-ok-fg: #8FD3B3; --st-bad-bg: rgba(248,113,113,0.15); --st-bad-fg: #FCA5A5;
   --st-warn-bg: rgba(217,174,63,0.15); --st-warn-fg: #E3C35A; --st-neutral-bg: rgba(148,163,184,0.14); }
-[data-theme="dark"] .btn[data-btn="excel-down"] svg, [data-theme="dark"] .btn[data-btn="excel-up"] svg { color: #6FBF9A; }
+[data-theme="dark"] .btn[data-btn="excel-down"] svg, [data-theme="dark"] .btn[data-btn="excel-up"] svg { color: var(--ok); }
 [data-theme="dark"] .btn[data-btn="word-down"] svg, [data-theme="dark"] .btn[data-btn="word-up"] svg { color: #93B4E0; }
 [data-theme="pop"] .g-header .g-pkg-btn::before { display: none; }
 [data-theme="pop"] header.g-header .g-notice { color: #FF7FB0; border: 1.5px solid #FF3D8B; }
@@ -330,7 +329,6 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --input-border: #858A95;
   --primary-light: #255D96; --accent: #1F5185; --header-bg: #1F5185;
   --hero-bg-from: #1F5185; --hero-bg-mid: #255D96; --hero-bg-to: #4E79A7;
-  --success: #1E6B52; --warning: #8A5A1C; --danger: #B83A3A;
   --tint-info-text: #1F5185;
   --chip-text: #363A45; --track: #DCDDE2; --th-bg: #E8EAEE;
   --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #F6F7F9 100%); --btn-border: #9CA0AB; --btn-hover-bg: #F0F2F6;
@@ -361,7 +359,6 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --input-border: #66738A;
   --primary-light: #70ACE3; --accent: #5899D6; --header-bg: #161A22;
   --hero-bg-from: #161A22; --hero-bg-mid: #1F2530; --hero-bg-to: #252C38;
-  --success: #6FBF9A; --warning: #D9AE3F; --danger: #F08A8A;   /* 막대 · 점 채우기에도 쓰여 Cost 의 글자색보다 한 단계 차분하게 (글자색은 --tint-*-text 가 Cost 값) */
   --tint-info-text: #9CC3EA;
   --chip-text: #BCC5D3; --track: #2F3644; --th-bg: #1F2530;
   --btn-bg: linear-gradient(180deg, #272F3D 0%, #202632 100%); --btn-border: #475266; --btn-hover-bg: #2D3647;
@@ -382,14 +379,16 @@ body[data-theme="pop"] { background: #FFFDF7; }
 }
 /* -----------------------------------------------------------------------------
    예전 SimpleL 이름 → 표준 이름의 별명 (세 테마 공통). 새 코드는 표준 이름(--bg --card --line --text --ok …)을 쓴다.
-   뜻이 같은 것만 묶음 — 성공 · 주의 · 위험(--success --warning --danger)은 SimpleL 이 막대 · 점 채우기에도 써서
-   Dark · Pop 에서 --ok --warn --bad(글자색)와 값이 다르므로 묶지 않음 (docs/HANDOFF.md 「색 변수 표준」)
+   뜻이 같은 것만 묶음 (docs/HANDOFF.md 「색 변수 표준」). 성공 · 주의 · 위험은 Cost 값 --ok --warn --bad 로 (Dark 막대 · 점도 같은 색)
    ----------------------------------------------------------------------------- */
 :is([data-theme="light"], [data-theme="dark"], [data-theme="pop"]) {
   --bg-main: var(--bg); --bg-card: var(--card); --border-color: var(--line); --text-main: var(--text); --text-muted: var(--muted);
-  --tint-info: var(--primary-tint); --tint-ok: var(--ok-bg); --tint-ok-text: var(--ok); --tint-warn: var(--warn-bg); --tint-warn-text: var(--warn);
+  --success: var(--ok); --warning: var(--warn); --danger: var(--bad);
+  --tint-info: var(--primary-tint); --tint-ok: var(--ok-bg); --tint-warn: var(--warn-bg);
   --chip-bg: var(--chip);
 }
+/* Pop 의 옅은 칸 글자색은 성공 · 주의 색보다 진한 Pop 만의 값 — Light · Dark 에서만 --ok · --warn 과 같음 */
+:is([data-theme="light"], [data-theme="dark"]) { --tint-ok-text: var(--ok); --tint-warn-text: var(--warn); }
 /* Pop 은 이 두 예전 이름을 정한 적이 없음 (쓰는 곳의 대체 값이 보임) — Pop 화면이 바뀌지 않게 Light · Dark 에만. 새 코드는 --sub · --line-strong (Pop 도 정의됨) */
 :is([data-theme="light"], [data-theme="dark"]) { --bg-sub: var(--sub); --border-strong: var(--line-strong); }
 /* 단추 · 표 머리 (Light · Dark 공통 꾸밈 — 색은 위 변수만). 입력칸 테두리는 style.css 기본 규칙이 --input-border 를 읽음 (오류 칸 색이 이기도록 같은 층에)

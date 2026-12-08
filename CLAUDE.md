@@ -97,7 +97,7 @@
 - 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
 - **새 코드에 `!important` · 인라인 `style=""` · 고정 색(#hex)을 쓰지 않는다.** 색은 테마 변수만:
   **새 코드는 제품군 표준 이름** (PM Hub Cost 와 같음, 2026-12 사용자): `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5` + SimpleL 만의 `--chart-* --lvl-* --tint-info-text --btn-*`.
-  예전 이름(`--bg-main --bg-card --border-color --text-main --text-muted --tint-* --chip-bg` …)은 `themes.css` 의 별명 — 쓰는 곳(약 760곳)은 그 화면을 고칠 때 표준 이름으로 바꿈 (한꺼번에 바꾸지 않음). `--success --warning --danger` 는 별명이 아님(값이 다름 — HANDOFF 「색 변수 표준」).
+  예전 이름(`--bg-main --bg-card --border-color --text-main --text-muted --tint-* --chip-bg` …)은 `themes.css` 의 별명 — 쓰는 곳(약 760곳)은 그 화면을 고칠 때 표준 이름으로 바꿈 (한꺼번에 바꾸지 않음). `--success --warning --danger` 도 `--ok --warn --bad` 의 별명 (Cost 값, 2026-12 사용자).
   - 예외: 이미 있는 `!important` 규칙을 덮어야 할 때만 (그 자리에 이유 주석).
 - **화면을 고치면 그 화면의 인라인 스타일 · `!important` · 고정 색을 함께 줄인다**(같은 모양의 CSS 클래스로 옮김).
 - `python tools/check_ui_debt.py` — 화면별 개수가 **늘면 실패**, 줄면 기준(`tools/ui_debt.json`)이 자동으로 낮아진다. 커밋 전에 실행. `--report` 로 화면별 현황.

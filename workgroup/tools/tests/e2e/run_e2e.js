@@ -577,7 +577,12 @@ async function localMain() {
     const bright = [];
     for (const t of await page.evaluate(() => [].concat(...GShell.GROUPS.map(g => g.tabs)).filter(id => document.getElementById(id)))) {
       await page.evaluate(t => GShell.go(t), t); await page.waitForTimeout(250);
-      bright.push(...await page.evaluate(t => { const out = []; document.querySelectorAll(".tab-pane.active *").forEach(e => { if (!e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.width * r.height < 600) return;
+      bright.push(...await page.evaluate(t => { const out = [];
+        // 상태 색(--ok --warn --bad, Cost 값) 막대 채우기는 뜻이 있는 색이라 제외 — 찾는 것은 테마 색이 빠진 흰 상자
+        const probe = document.createElement("i"); document.body.appendChild(probe);
+        const status = ["--ok", "--warn", "--bad"].map(v => { probe.style.background = "var(" + v + ")"; return getComputedStyle(probe).backgroundColor; }); probe.remove();
+        document.querySelectorAll(".tab-pane.active *").forEach(e => { if (!e.offsetParent) return; const r = e.getBoundingClientRect(); if (r.width * r.height < 600) return;
+        if (status.indexOf(getComputedStyle(e).backgroundColor) !== -1) return;
         const m = getComputedStyle(e).backgroundColor.match(/rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?/); if (!m || (m[4] !== undefined && +m[4] < 0.5)) return;
         if ((0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 > 0.72) out.push(t + ":" + e.tagName + "." + String(e.className).split(" ")[0]); }); return out; }, t));
     }

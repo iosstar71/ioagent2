@@ -80,17 +80,19 @@
   | 예전 이름 | 표준 이름 | 테마 |
   |---|---|---|
   | `--bg-main` · `--bg-card` · `--border-color` · `--text-main` · `--text-muted` | `--bg` · `--card` · `--line` · `--text` · `--muted` | 세 테마 |
-  | `--tint-info` · `--tint-ok` · `--tint-ok-text` · `--tint-warn` · `--tint-warn-text` · `--chip-bg` | `--primary-tint` · `--ok-bg` · `--ok` · `--warn-bg` · `--warn` · `--chip` | 세 테마 |
+  | `--success` · `--warning` · `--danger` | `--ok` · `--warn` · `--bad` | 세 테마 (2026-12 사용자: Cost 값에 맞춤 — Dark 의 막대 · 점이 Cost 글자색과 같은 색으로 조금 밝아짐) |
+  | `--tint-info` · `--tint-ok` · `--tint-warn` · `--chip-bg` | `--primary-tint` · `--ok-bg` · `--warn-bg` · `--chip` | 세 테마 |
+  | `--tint-ok-text` · `--tint-warn-text` | `--ok` · `--warn` | Light · Dark (Pop 은 옅은 칸 글자를 더 진한 Pop 만의 값으로) |
   | `--bg-sub` · `--border-strong` | `--sub` · `--line-strong` | Light · Dark (Pop 은 예전 이름을 정한 적이 없어 별명을 두면 화면이 바뀜) |
   | `--text-sub` · `--primary` · `--on-primary` | 이름이 같음 | — |
+- Pop 의 `--ok` · `--warn` · `--bad` 는 Pop 의 성공 · 주의 · 위험 색(#0E7A4E · #B26B00 · #D62828) — Pop 은 Cost 에 없는 테마라 화면 그대로
 - **뜻 · 값이 달라 묶지 않은 것** (억지로 묶으면 화면이 바뀜 — 바꿀지는 사용자가 정할 일):
-  - `--success` · `--warning` · `--danger` ↔ `--ok` · `--warn` · `--bad`: Light 는 같은 값. SimpleL 은 막대 · 점 **채우기**에도 써서 Dark(#6FBF9A · #D9AE3F · #F08A8A)와 Pop 이 Cost 의 **글자색**(Dark #8FD3B3 · #E3C35A · #FCA5A5)보다 차분함. 상태 글자는 `--ok` …, 채우기는 당분간 `--success` …
   - `--primary-light` ↔ `--primary-hover`: Light 에서 반대 (SimpleL #255D96 더 밝음, Cost #173E68 더 어두움)
   - `--tint-info-text` ↔ `--primary`: Dark 에서 다름 (#9CC3EA · #5899D6)
   - `--chart-*`(계획 · 실적 · 오늘 등 역할) ↔ `--c1` … `--c5`(계열 순서): 역할이 다름
   - `--chart-band-bad` ↔ `--bad-bg`: Dark 에서 다름 (반투명 · 불투명)
   - `--input-border` · `--th-bg` · `--btn-*` · `--lvl-*` · `--header-bg` · `--accent`: 표준 목록에 없음 (Cost 는 `--inp-border` · `--btn-*` 를 따로 둠)
-- 확인 방법: 바꾸기 전 `css_safety_net.js --save`, 바꾼 뒤 `--check` (1.9.22: 153 상태 × 3 테마 같음, 테마 값이 바뀐 경우 저장 파일의 키 `|urban-slate` · `|electric` 을 새 이름으로 바꿔 비교)
+- 확인 방법: 바꾸기 전 `css_safety_net.js --save`, 바꾼 뒤 `--check` (1.9.22: 153 상태 × 3 테마 같음 — 성공 · 주의 · 위험을 Cost 값으로 맞춘 뒤에는 Dark 51 상태만 달라짐(의도), 테마 값이 바뀐 경우 저장 파일의 키 `|urban-slate` · `|electric` 을 새 이름으로 바꿔 비교)
 
 ## 구조 정리 — 화면을 고칠 때 그 화면만 (CLAUDE.md 1-2)
 - **버전 마무리 절차 (2026-11 사용자 지적 후)**: 버전을 끝내기 전에 이번에 고친 화면 · 파일마다 1-2 항목을 확인한다 — ① 인라인 스타일 · 고정 색 → 클래스 ② 늘 있는 모듈의 `typeof` 확인 지우기 ③ 800줄 넘는 파일 나누기 ④ 자료형 검사 켜기(오류 0) ⑤ 계산은 엔진 + 단위 시험 ⑥ 저장 쪽 조용한 catch → 콘솔. 시작 전에 `css_safety_net.js --save`, 끝나고 `--check` (화면 그대로인지). 보고할 때 한 것 · 못 한 것을 함께 알림
@@ -100,7 +102,7 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
-- **색 변수 표준 이름으로 옮기기 (1.9.22 부터, 화면을 고칠 때 하나씩)**: 예전 이름(약 760곳) → 표준 이름. `--success` 등 묶지 않은 것은 사용자가 Cost 값으로 맞출지 정하면 진행. Pop 에 `--bg-sub` · `--border-strong` 이 없어 그 이름을 쓰는 곳(components.css 의 점선 테두리 등)이 대체 값으로 보이는 것도 그때 확인
+- **색 변수 표준 이름으로 옮기기 (1.9.22 부터, 화면을 고칠 때 하나씩)**: 예전 이름(약 760곳) → 표준 이름. Pop 에 `--bg-sub` · `--border-strong` 이 없어 그 이름을 쓰는 곳(components.css 의 점선 테두리 등)이 대체 값으로 보이는 것도 그때 확인
 - **1.9.x — 디자인 표준화 (2026-11 사용자: '예전 90점 → 지금 50점')**: 글자 크기 단계(화면 제목 · 카드 제목 · 본문 · 보조), 위젯 간격, 카드 배치, 드롭다운 폭, 테마 적용을 화면마다 맞춤. 1.9.3 에서 층(@layer) 밖 규칙 · 다크모드 대비 · 목록 드롭다운 폭만 먼저 고침. **사용자에게 전/후 캡처로 방향을 확인받은 뒤** 화면 하나씩 (CLAUDE.md 1-2)
 - **CSS 층(@layer) 주의 (1.9.3)**: SimpleL CSS 는 `@layer base, layout, theme, grid, state` 순서. 층 밖에 둔 규칙은 모든 층을 이기므로 새 규칙은 반드시 층 안에 (`workgroup.css` 는 state 층)
 - **1.9.x — 인라인 스타일 · 고정 색 줄이기 방안 (사용자 요청: 다음 버전에 알려 줄 것)**: SimpleL 을 옮기며 늘어남 (JS 인라인 195 → 297, JS 고정 색 94 → 181, 기준값을 1.9.0 상태로 다시 잡음). 화면별로 어디서 늘었는지 `check_ui_debt.py --report` 로 보고 방안 제안
