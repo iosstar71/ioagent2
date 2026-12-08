@@ -98,6 +98,7 @@
 - **선택된 메뉴 표준**: 1단 메뉴 = Light 주색 채움 · Dark 한 단계 밝은 칸 + 밑줄 · Pop 노랑 / 2단 서브메뉴 · 옆 메뉴 = Light · Dark 옅은 주색 바탕(`--primary-tint`) + 주색 글자 · Pop 분홍 밑줄. **검은 바탕 금지**
 - 색은 `themes.css` 의 `/* @menu-standard */` 블록 한 곳 — `check_ui_debt.py` 가 다른 곳의 배경 · 글자색 규칙을 막고, E2E 가 세 테마의 실제 색을 봄. (되풀이된 원인: 세 파일 · 두 레이어에 규칙이 나뉘어 이기는 규칙이 패치마다 바뀜, 화면 비교 시험은 "지금 그대로"만 봐서 잘못된 모양도 통과)
 - **화면 전환 경로(탭 열기 · 테마 · 저장 표시)에서 지킬 것**: ⓪ `document.querySelectorAll` 로 문서 전체를 훑지 않음 — 숨은 WBS · Gantt 까지 훑어 가벼운 화면도 느려짐(1.9.25). 정해진 요소는 한 번 찾아 두기(`TabDom`), 범위를 좁혀 찾기 ① `innerText` · `offsetHeight` · `getBoundingClientRect` 같은 배치 읽기를 하지 않음(읽는 순간 전체 화면을 다시 계산 — 큰 WBS 에서 1초) ② 숨은 화면을 그리지 않음(열 때 그림 — `ScreenRender`) ③ 같은 비교 · 계산을 화면 조각마다 반복하지 않음
+- **정리 문서 `docs/PERF_GUIDE.md`** — 원인 · 기법 · 재는 법 · Cost 에 옮길 곳 (2026-12-09 사용자 요청)
 - 속도 재는 법: Playwright + CDP `Emulation.setCPUThrottlingRate 4` 로 `GShell.go("tab-wbs")` · `changeTheme()` 시간과 Tracing 의 `UpdateLayoutTree` · `Layout` (강제 계산이면 호출 위치가 찍힘)
 - **실제 현장 규모 (2026-12 사용자)**: 소규모도 인원 약 20 · WBS 약 1,000줄(상위 Task 포함) · 요구사항 50 · 서브시스템 5개 이상. 이 규모(느린 PC 기준)에서 WBS 열기 12초 · Gantt 11초 · WBS 에서 테마 7.6초 → **쓸 수 없음**. 보이는 60줄만 그리게 흉내 내 재면 WBS 1.0초 · Gantt 0.6초 · 테마 0.4초
 - **1.9.26 에서 한 것 (사용자: 「1~4 를 한 묶음으로」)**: ① WBS 보이는 줄만(`WbsVirtual`, 200줄 넘을 때) + 편집할 때만 입력칸(`WbsLazyEdit`, 큰 표만) ② Gantt 칸 경계선 배경 무늬 + 보이는 줄만(`GanttRenderer._v`) ④ 1,000줄 E2E(구조 · 속도 기준). 결과는 Cost 수준 (RELEASE_NOTES 1.9.26). ③ 「떠난 큰 화면 비우기」 · 「전환 때 하는 일을 바뀐 것만」은 ①②로 큰 화면의 요소가 1천 개 안팎이 되어 효과가 작아 하지 않음 — 재 보니 가벼운 화면 전환 0.08~0.18초(느린 PC). 미저장 비교는 전환마다 약 60ms(느린 PC)로 남음
