@@ -1,0 +1,144 @@
+# PM Hub (IOSTAR-PM) — 작업 규칙
+
+브랜드 IOSTAR-PM · 판: **SimpleL**(로컬 — DB · 서버 없음, 예전 Standalone) / **Workgroup**(서버 DB) / Enterprise(계획).
+**두 판이 이 브랜치(`iostar-pm-standalone`) 한 코드에 있다** — 화면은 맨 위 `index.html` · `static/` 한 벌, Workgroup 만의 것은 `workgroup/` (구조: `docs/EDITIONS.md`).
+사용자와는 **한국어**로 답한다. 커밋 메시지 · 도구 콘솔 출력은 영어.
+**새 대화를 시작하면 `docs/HANDOFF.md` 를 먼저 읽는다** (사용자가 정한 것 · 지금 버전 · 다음 할 일). 결정이 생기면 그 파일도 고친다.
+
+## 1. 사용량을 아끼는 작업 방식 (먼저 읽기)
+- **큰 파일은 통째로 읽지 않는다.** `grep -n` 으로 줄을 찾고 `sed -n 'a,bp'` 또는 Read(offset/limit)로 그 부분만.
+  - **화면 마크업은 `partials/NN_화면.html` 에서 고친다** (`index.html` 은 그것을 합친 결과물 — 고친 뒤 `python tools/build_index.py`. 어긋나면 부채 검사 · 배포 도구가 멈춤)
+  - `static/css/style.css` 2.9천 줄 · `static/js/common/i18n-en.js` 3천 줄(번역 사전, 거의 읽을 일 없음)
+  - `static/js/core/sample-snapshot.js` · `initial-data.js` 는 데이터 파일 — 읽지 않는다.
+- **위치 지도** (찾기 전에 여기부터)
+  | 무엇 | 어디 |
+  |---|---|
+  | 테마 목록(한 곳) · 예전 값 변환 | `static/js/common/tabs-theme.js` (`THEMES`, `THEME_ALIASES`) — 견본 버튼 · 선택 상자는 여기서 그려짐 |
+  | 목록 오른쪽 상세 패널(REQ · VOC · 산출물 · Action Item) | `static/js/common/record-panel.js` (`RecordPanel.SCHEMAS` 에 정의 추가 + 표 끝에서 `decorate`) |
+  | 입력 대화상자 · 오류 표시 · 작업 중 버튼 · 알림 | `common/app-base.js` (`openPromptDialog`, `UiForm`, 알림 `Notice` — `showToast(글, "warning"|"error")`), `common/ui-events.js` (`_busy`, `_validate`) |
+  | 엑셀 · 워드 양식 색상(Navy · Gray · Mint) | `modules/dataio/excel-sync.js` (`EXPORT_THEME_DEFS`, `normalizeExportTheme`) |
+  | 엑셀 파일 형식 · 업로드 · 회의록 워드 | `modules/dataio/excel-format.js` · `excel-import.js` · `docx-builder.js` (모두 `ExcelSync` 에 붙음) |
+  | 회의(일정 · 회의록 · Action Item · 다운로드) | `modules/meeting/meeting-manager.js`(상태 · 편집본) + `meeting-schedule` · `meeting-minutes` · `meeting-actions` · `meeting-export.js` |
+  | 종합보고서(PPT) 구성 · 디자인 | `modules/report/exec-deck.js` (`SECTIONS` · `PRESETS` · `DESIGNS`, `_head` · `_cover`, 설정 화면 `DeckSettings`) |
+  | 오른쪽 상세 패널이 시작하는 자리 · 화면 틀(왼쪽 메뉴 접기 · 머리줄 · 글자 크기 · 고정 머리글) | `common/page-layout.js` (`AppShell` — 고정 칸 + 스크롤 칸 `.pane-body`, `PanelDock` — 화면 머리글 아래 `--panel-top`, `SideMenu` `PageHead` `UiScale` `StickyTop`) |
+  | [보고] 메뉴 서브탭 | `modules/weekly/weekly-export.js` (`ReportTabs`) |
+  | 화면이 그대로인지 확인 | `node tools/tests/css_safety_net.js --save <f.json>` → 고친 뒤 `--check <f.json>` (3개 테마 × 모든 화면 · 대화상자의 실제 스타일 비교). CSS 만 바꿨으면 `--compare <예전 css>` |
+  | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
+  | 다시 적용될 일 없는 CSS 선언 지우기 | `python tools/css_dedupe.py` (같은 선택자가 뒤에서 같은 속성을 다시 정하면 앞의 것을 지움 — 화면 그대로) |
+  | 화면 그리기 표(탭을 열 때 · 자료가 바뀔 때) | `common/tabs-theme.js` (`ScreenRender.MAP`) — 자료가 바뀌면 보이는 화면만 다시 그림(`MasterSyncEngine.syncAll`) |
+  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록 |
+  | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
+  | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
+  | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함), `modules/wbs/wbs-detail.js` (`WbsDetail`) |
+  | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
+  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
+  | 체크할 일 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
+  | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
+  | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
+  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` · `SyncUI`) — 자료 묶음 · 파티션 · 권한은 `core/data-registry.js`, 프로젝트 · 저장소(Local · Server)는 `core/data-backends.js` |
+  | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
+  | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |
+  | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 계산 엔진을 고치면 `npx -p typescript@5.6.3 tsc -p jsconfig.json` (개발 때만, 배포본에 안 들어감) |
+  | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
+  | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
+  | 달성률 · 비율 · 건수 기준 | `modules/wbs/metrics.js` (`Metrics`), 시험 `tools/tests/unit/run_unit.js` |
+| VOC 판정 · 단계 · 결함 집계 · 범위 알림 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
+| 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline`), 화면 `baseline-ui.js` (`BaselineUI`) |
+| ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
+| 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |
+| 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js` (중간 시점 자료 + 1년 시나리오 `_act` · `_fut` · `_from`), 시점 자르기 `core/sample-timeline.js` (`SampleTimeline.at` — 착수 · 중간 · 완료), 담긴 경우 `tools/tests/sample_coverage.js` |
+| [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
+| 담당 서브시스템 여러 개("W1,W2") · 고르기 창 | 규칙 `core/data-registry.js` (`SubsysList`, `Permission.ownSubsystems`) · 서버 `permission.py` (`owns`), 고르기 `master-subsystem.js` (`SubsysPicker`) |
+| 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`Staffing`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `exec-deck-slides.js` (`staffing` — 고를 때만) |
+| 내 업무 (이번 주 내 Task · 주간보고 상태 · 체크할 일) | `modules/todo/my-work.js` (`MyWork`), 체크할 일 `check-list.js` · 내 할 일 `todo-center.js` |
+| 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
+| WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
+| 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
+| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
+| 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
+| 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
+| [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js` |
+| 바꾸기 전 비교 (추가 · 수정 · 삭제 건수) · 자료 점검 | `core/data-check.js` (`DataCheck.diff` — 같은 행 = `_uid`, 없으면 ID) |
+| [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
+| 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |
+| 암호 저장 형식 (SimpleL: 1차 해시 → PBKDF2, 예전 형식 자동 전환) | `core/pwd-hash.js` (`PwdHash.make` · `match`), 저장 `AuthManager.storedHash` · 전환 `_upgradeLocalHash` — Workgroup 은 서버(`security.py`) |
+| 로그인 방식(아이디만 · 암호) | `core/access-control.js` (`getAuthPolicy` — 기본 Standalone `ID_ONLY` · Workgroup `STARTUP_ONLY`, `idOnlyLogin`, `pwdVerified`) |
+- **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
+- **시험은 필요한 만큼만**: 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.
+  E2E 는 끝에 한 번 돌린다(Standalone ~3분, Workgroup ~4분 — 2026-11 실측 249초, 그중 25초는 "주기 통신 없음" 확인용 대기).
+- **화면 확인 캡처**는 deviceScaleFactor 1, 필요한 영역만 clip. 사용자에게 보낼 것만 2배/합성.
+- 미리보기용 정적 서버: 배포 폴더 이름이 `/pprjmgmt` 이어야 한다(심볼릭 링크 폴더를 쓸 때 기존 폴더가 있으면 그 안에 링크가 생기니 새 폴더로).
+- 사용자가 설명만 원하면 코드를 고치지 않는다. 큰 디자인 변경은 **실제 화면에 임시 CSS 를 입힌 전/후 캡처**로 먼저 확인받는다.
+
+## 1-1. 유지보수 규칙 (기능을 바꿀 때마다)
+- **옛 개념 삭제 확인**: 기능을 바꾸면 더 쓰지 않게 된 필드 · 함수 · 화면 문구 · 창(modal)을 같은 커밋에서 지운다.
+  예전 자료를 새 모양으로 바꾸는 코드는 `static/js/core/migrate.js` 에 단계로 넣고 `Migrate.VERSION` 을 올린다 (화면 코드에 "예전 값이면 …" 을 흩지 않는다).
+- **자료 정의**: 자료 묶음 · 필드를 바꾸면 `docs/DATA_MODEL.md` 를 함께 고친다.
+- **같은 정의는 한 곳**: 기본 SDLC · 개선과제 유형은 `WBSEngine.DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS` 만. 상태 · 우선순위 목록도 복사하지 않고 읽어 쓴다.
+- **계산은 엔진에**: 진척률 · 가중치 · 지연 판정은 `wbs-engine.js` · `wbs-weight.js`, 달성률 · 비율 · 요구사항/VOC/산출물 건수 기준은 `modules/wbs/metrics.js`(`Metrics`). 화면 코드에서 비율 · 완료 기준을 새로 만들지 않는다. 계산을 고치면 `node tools/tests/unit/run_unit.js`(1초) 를 먼저 돌리고 시험 항목도 더한다.
+- **버전 주석 금지**: `[v3.9.0]` 같은 이력은 코드에 쓰지 않는다(커밋 · `RELEASE_NOTES.md` 에). 주석은 "왜 이렇게 하는지"만.
+- **문구**: 숫자 · 이름이 들어가는 화면 문장은 `I18N.tf("가중치 {n}%", { n })` 로 만들고 `i18n-en.js` 의 `templates` 에 같은 틀의 영어를 넣는다. 여러 조각을 이을 때는 조각마다 `<span>`.
+- **안 쓰는 코드 찾기**: 큰 정리 뒤에는 아무 데서도 부르지 않는 함수 · 메서드가 없는지 확인한다.
+
+## 1-2. 화면을 고칠 때 함께 할 구조 정리 (사용자와 합의 — 그 화면을 고칠 일이 생기면 하나씩)
+한꺼번에 하지 않는다. 고치는 화면 · 모듈에 해당하는 것만 같은 커밋에서 정리하고, 화면 비교(`css_safety_net.js --save/--check`)로 확인한다.
+- **"있으면 부른다" 확인 줄이기**: `typeof X !== "undefined"` (약 400곳) — 반드시 있는 공통 모듈은 바로 부르고, 판 전용(Workgroup) 객체만 확인을 남긴다
+- **화면 문자열 조립 정리**: `innerHTML` 로 HTML 을 이어 붙이는 곳(약 230곳) — 같은 꼴이 반복되면 작은 그리기 함수로 묶고, 표의 머리글 칸 수 = 행 칸 수를 한 곳(열 정의 배열)에서 만든다
+- **CSS 부채**: 그 화면의 `!important` · 인라인 스타일(HTML · JS) · 고정 색을 공통 꾸밈 클래스 · 테마 변수로. 같은 내용이 여러 벌인 규칙(예: 회의 달력 3벌)은 한 벌로 합친다
+- **Workgroup 덮어쓰기 줄이기**: 그 화면의 덮어쓰기 메서드가 공통과 거의 같으면 공통 코드에 연결 줄(`typeof AttachManager …`)로 넣고 덮어쓰기를 지운다
+- **단위 시험 더하기**: 그 화면의 계산 · 판정 로직을 엔진(`Metrics` 등)으로 옮기며 `tools/tests/unit/run_unit.js` 에 항목을 더한다
+- **조용히 넘기는 오류**: 자료 저장 · 불러오기 쪽 `catch (e) {}` 는 콘솔에 남긴다 (화면 설정값 읽기 · 쓰기는 그대로)
+- **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `npx -p typescript@5.6.3 tsc -p jsconfig.json` 오류 0
+- **큰 파일 나누기**: 800줄이 넘는 파일(파일 Merge `smart-merge.js` · 게시판 `notice-comm.js` 등)은 그 화면을 고칠 때 기능별 파일로(같은 객체에 `Object.assign` 으로 붙임)
+- **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
+- **보류 — 사용자가 요청할 때만**: Workgroup 덮어쓰기(`overrides/`)를 어댑터(저장 · 로그인 · 백업 인터페이스)로 옮기는 일
+
+## 2. 화면 스타일 규칙 (UI 부채 줄이기)
+- 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
+- **새 코드에 `!important` · 인라인 `style=""` · 고정 색(#hex)을 쓰지 않는다.** 색은 테마 변수만:
+  **새 코드는 제품군 표준 이름** (PM Hub Cost 와 같음, 2026-12 사용자): `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5` + SimpleL 만의 `--chart-* --lvl-* --tint-info-text --btn-*`.
+  예전 이름(`--bg-main --bg-card --border-color --text-main --text-muted --tint-* --chip-bg` …)은 `themes.css` 의 별명 — 쓰는 곳(약 760곳)은 그 화면을 고칠 때 표준 이름으로 바꿈 (한꺼번에 바꾸지 않음). `--success --warning --danger` 는 별명이 아님(값이 다름 — HANDOFF 「색 변수 표준」).
+  - 예외: 이미 있는 `!important` 규칙을 덮어야 할 때만 (그 자리에 이유 주석).
+- **화면을 고치면 그 화면의 인라인 스타일 · `!important` · 고정 색을 함께 줄인다**(같은 모양의 CSS 클래스로 옮김).
+- `python tools/check_ui_debt.py` — 화면별 개수가 **늘면 실패**, 줄면 기준(`tools/ui_debt.json`)이 자동으로 낮아진다. 커밋 전에 실행. `--report` 로 화면별 현황.
+- **글자 크기 4단계 (2026-11 사용자와 정함)**: ① 화면 제목 16 `--fs-lg` · ② 표 머리 · 구역(카드) 제목 13 `--fs-base` · ③ 본문 · 엑셀 칸 · 필터 · 상태 단추 12 `--fs-sm` · ④ 보조 글 · **모든 단추** 11 `--fs-xs`. 예외: 작은 숫자 배지 · 달력 칸 표시 10 `--fs-2xs`, 큰 숫자(KPI) 18 · 24. 그 밖의 크기(12.5 · 11.5 …)를 새로 만들지 않는다 (보고서 · 엑셀 · PPT 파일 양식은 따로)
+- 상태 색은 뜻이 있다: 정상 = success(초록), 주의 = warning(주황/노랑), 지연 · 위험 = danger(빨강). 장식에 쓰지 않는다.
+- 이모지는 화면에 그대로 써도 `icons.js` 가 같은 모양의 선 아이콘으로 바꾼다. 새 이모지를 쓰면 `Icons.MAP` 에 아이콘을 추가.
+- 새 한국어 화면 문구는 `i18n-en.js` 의 `exact` 에 영어를 함께 넣는다.
+
+## 3. 테마 (3가지, 확정 — 2026-12 사용자: 관리 부담 · 사용량으로 6 → 3)
+| 화면 이름 | 저장 값 | 성격 |
+|---|---|---|
+| Light (기본) | `light` | PM Hub Cost 의 Light 와 같은 색 · 선 두 단계 · 그라데이션 단추 |
+| Dark | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
+| Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
+- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름 · 값) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). Cost(`prjcost/static/css/themes.css`)의 값을 바꾸면 여기도 같은 값으로. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
+- 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
+- 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
+- 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).
+- 표 제목 행에 진한 고정 색을 쓰지 않는다: 묶음 제목은 `--tint-*` 클래스(`.col-phase` `.col-req` `.col-voc` `.col-deliv`), 합계는 `.col-total`.
+
+## 4. 용어 · 이름
+Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업 파일 · 프로젝트 설정 · 도메인 · 스냅샷 · Phase · 실제 시작/종료 ·
+진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 체크할 일 · Admin · Dashboard · Gantt.
+엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
+
+## 5. 두 판 운영 (한 코드)
+- 화면 코드는 한 벌. 판마다 다른 것:
+  - `index.html` 의 `<!--#sa--> … <!--#/sa-->`(Standalone 에만) · `<template data-edition="workgroup"> … </template>`(Workgroup 에만) — `tools/edition.py` 가 배포할 때 판에 맞게 남김
+  - `workgroup/` — 서버(`server/`, `wbs_db_server.py`), 설정(`conf/app.ini`), Workgroup 도구 · 시험, 그리고 `workgroup/webapp/`(Workgroup 전용 화면 파일 · 생성 파일 · 덮어쓰기)
+  - `workgroup/webapp/static/js/overrides/*.js` — 공통 화면 코드 중 Workgroup 에서 다르게 동작하는 메서드(로그인 · 서버 저장 · 체크아웃 잠금 등)를 같은 이름으로 덮어씀.
+    **공통 파일의 메서드를 고칠 때 `grep -rn "<메서드 이름>" workgroup/webapp/static/js/overrides` 로 같은 이름이 있는지 확인**하고 있으면 함께 고친다.
+- 시험 (2026-11 결정): 버전을 마칠 때 **Standalone E2E + Workgroup 서버 API 시험(9초)은 항상**, **Workgroup E2E(약 4분)는 화면 · 저장 쪽을 고친 버전에서 함께**. **Workgroup 배포본은 사용자가 요청할 때만** (소스는 함께 고침):
+  `python tools/edition.py assemble workgroup <폴더>` → 그 폴더에서 Workgroup 시험(아래 6).
+- Workgroup 만의 것: 서버, 로그인 · 계정 등록, 체크아웃 잠금, 채팅, 첨부, 도움말 내장(manual-viewer). Standalone 만의 것: 📦 마스터 파일 메뉴, 샘플 프로젝트, IndexedDB 저장(Workgroup 은 같은 이름의 localStorage `AppStore`).
+- 저장: 두 판 모두 자동저장 없음 — [저장]을 눌러야 기록. 화면 설정(기준일 · 테마)과 프로그램이 한 자료 변환만 조용히 기록(`SyncManager.saveSettingsQuiet`).
+- 초기 암호는 두 판 모두 `1234`, 처음 들어올 때 변경 필수. 설치본은 샘플 없이 빈 상태(Workgroup 시험은 `workgroup/tools/tests/fixtures/initial_sample.json`).
+- 버전: 두 판 같은 번호 (`conf/app.ini` · `workgroup/conf/app.ini` 의 version) — 올린 뒤 `python tools/app_config.py` (화면 설정 + README · 매뉴얼 머리의 버전 표기를 함께 맞춤). 릴리즈 노트: `RELEASE_NOTES.md` · `workgroup/RELEASE_NOTES.md`.
+
+## 6. 시험 · 배포
+- **E2E 는 실패 0 이 기준** (2026-11 사용자): 화면을 바꾸면 그 시험도 같은 커밋에서 고친다 (문구 → 시험 고침, 지운 기능 → 시험 지움, 실제 오류 → 코드 고침). "전과 같은 실패"로 넘기지 않는다
+- Standalone: `node tools/tests/e2e/run_e2e.js` (배포 zip 을 만들어 `/pprjmgmt` 에서 시험) · `python tools/make_release.py <폴더>` (pprjmgmt 폴더판). **작업 후 이 zip 을 만들어 사용자에게 보낸다** (`--root` 판은 요청할 때만)
+- Workgroup: `python tools/edition.py assemble workgroup <폴더>` 다음 그 폴더에서 `node tools/tests/e2e/run_e2e.js`(실제 서버, ~4분) · `python tools/tests/test_server_api.py`(10초) · `python tools/make_release.py <출력 폴더>`
+  (조립한 폴더에서 화면 부채 기준을 바꾸면 `tools/ui_debt.json` 을 `workgroup/tools/` 로 다시 복사)
+- 호환 시험 자료: `tools/tests/fixtures/` (상대 판에서 만든 프로젝트 백업 JSON)
