@@ -29,7 +29,7 @@
   | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록 |
   | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
-  | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 200줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
+  | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 60줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
   | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 체크할 일 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |

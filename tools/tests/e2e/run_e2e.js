@@ -786,10 +786,12 @@ async function main() {
     console.log("\n[Predecessor warnings (v1.5)]");
     await sx.evaluate(() => { GShell.go("tab-wbs"); WbsStatusChips.set("ALL"); document.getElementById("wbsMaxLevelFilter").value = "5"; renderWbsTable(); }); await sx.waitForTimeout(300);
     const pwv = await sx.evaluate(() => {
-      const icons = [...document.querySelectorAll("#wbsTableBody .wbs-pred")];
+      // 표 전체 줄 (큰 표는 보이는 줄만 그리므로 보일 줄 목록을 같은 함수로 그려서 셈)
+      const all = document.createElement("tbody"); all.innerHTML = WbsVirtual.items.map(it => wbsRowHtml(it.row, it.idx, WbsVirtual.ctx)).join("");
+      const icons = [...all.querySelectorAll(".wbs-pred")];
       const chip = [...document.querySelectorAll("#neoStatusChips .neo-chip")].find(b => /선행/.test(b.textContent));
-      const tip = (document.querySelector('#wbsTableBody tr[data-wbs-id="2.3.2.1"] .wbs-pred') || {}).title || "";
-      return { icons: icons.length, warn: icons.filter(i => i.classList.contains("warn")).length, tags: document.querySelectorAll("#wbsTableBody .status-tag.tag-pred").length, chip: chip ? chip.textContent.replace(/\s+/g, " ").trim() : "", tip };
+      const tip = (all.querySelector('tr[data-wbs-id="2.3.2.1"] .wbs-pred') || {}).title || "";
+      return { icons: icons.length, warn: icons.filter(i => i.classList.contains("warn")).length, tags: all.querySelectorAll(".status-tag.tag-pred").length, chip: chip ? chip.textContent.replace(/\s+/g, " ").trim() : "", tip };
     });
     check("WBS table: ⛓ before Tasks with predecessors (orange when warned, tooltip names the predecessor), '⛓ 선행 지연' tag in the status column; status button '선행 지연 4'",
       pwv.icons === 6 && pwv.warn === 4 && pwv.tags === 4 && /선행 지연 4/.test(pwv.chip) && /선행 2\.2\.2\.2 선행 지연 \(계획 종료 04\/30\)/.test(pwv.tip), JSON.stringify(pwv));
