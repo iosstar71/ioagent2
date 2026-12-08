@@ -534,6 +534,21 @@ async function main() {
     });
     check("Selected sub-menu: Light · Dark light primary tint, Pop transparent (never the dark fill); save indicators compare data once per refresh",
       menu.light.bg === menu.light.tint && menu.dark.bg === menu.dark.tint && menu.pop.bg === "rgba(0, 0, 0, 0)" && menu.diffCalls === 1, JSON.stringify(menu));
+    // 전체 데이터 엑셀: 내보낸 파일을 그대로 다시 올릴 수 있어야 함 (결함 시트가 있으면 읽기가 멈추던 것)
+    const xl = await wc.evaluate(async () => {
+      const keepDef = DataRegistry.get("defectData") || [];
+      DataRegistry.set("defectData", keepDef.concat([{ id: "DEF-E2E-001", title: "엑셀 왕복 시험 결함", system: (wbsData[0] || {}).system || "" }]));
+      const before = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
+      let blob = null; const td = ExcelSync._triggerDownload; ExcelSync._triggerDownload = b => { blob = b; };
+      try { ExcelSync.exportMasterWorkbook(); } finally { ExcelSync._triggerDownload = td; }
+      const toasts = []; const st = window.showToast; window.showToast = m => { toasts.push(String(m)); };
+      try { await ExcelSync.importMasterWorkbook(new File([blob], "all.xlsx"), { silent: true }); } finally { window.showToast = st; }
+      const after = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
+      DataRegistry.set("defectData", keepDef);
+      return { before, after, err: toasts.filter(t => /오류|찾지 못/.test(t)) };
+    });
+    check("Whole-data Excel: the exported workbook (with the test-defects sheet) uploads again with the same row counts",
+      !xl.err.length && JSON.stringify(xl.before) === JSON.stringify(xl.after) && xl.before.wbs > 0 && xl.before.def > 0, JSON.stringify(xl));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };

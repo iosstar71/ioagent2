@@ -400,7 +400,7 @@ Object.assign(ExcelSync, {
         else if (sName.includes("voc") || sName.includes("이슈")) currentSection = "voc";
         if (currentSection) currentColMap = this._buildDefaultColMap(currentSection);
 
-        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [] };
+        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
 
         sheet.rows.forEach((cells) => {
           const secTitle = this._detectSectionTitle(cells);
@@ -527,13 +527,8 @@ Object.assign(ExcelSync, {
 
     try {
       const sheets = opts.sheets || await this._parseUploadedFile(file);
-      const bucket = {
-        wbs: [],
-        subsystems: [],
-        deliverables: [],
-        req: [],
-        voc: []
-      };
+      // 묶음 이름은 내보내기 섹션(ExcelSync.SECTION_META)과 같게 — 하나라도 빠지면 그 시트에서 읽기가 멈춤
+      const bucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
 
       // 전체 일괄 파일의 프로젝트 기준정보 · 작업자 시트 (서브시스템 시트로 잘못 읽지 않게 따로 처리)
       const configRows = [], userRows = [];
@@ -570,7 +565,7 @@ Object.assign(ExcelSync, {
         else if (sName.includes("요구사항") || sName.includes("req")) currentSection = "req";
         else if (sName.includes("voc") || sName.includes("이슈")) currentSection = "voc";
 
-        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [] };
+        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
 
         sheet.rows.forEach((cells) => {
           const secTitle = this._detectSectionTitle(cells);
@@ -613,7 +608,8 @@ Object.assign(ExcelSync, {
         bucket.subsystems.length +
         bucket.deliverables.length +
         bucket.req.length +
-        bucket.voc.length;
+        bucket.voc.length +
+        bucket.defects.length;
 
       if (totalLoaded === 0) {
         showToast("업로드한 파일에서 유효한 데이터를 찾지 못했습니다. 엑셀 양식을 확인해주세요.");
@@ -632,6 +628,7 @@ Object.assign(ExcelSync, {
       if (bucket.deliverables.length > 0) deliverablesData = bucket.deliverables;
       if (bucket.req.length > 0) reqMasterData = bucket.req;
       if (bucket.voc.length > 0) vocData = bucket.voc;
+      if (bucket.defects.length > 0) DataRegistry.set("defectData", bucket.defects);
 
       this._ensureWbsAndSubsystemsIntegrity();
       if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
