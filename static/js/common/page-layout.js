@@ -213,13 +213,24 @@ UiScale.apply();
 //  (서브 탭 줄이 그 바로 아래에 붙어 고정되도록 — 글자 크기 · 메뉴 위치가 바뀌어도 다시 계산)
 // =============================================================================
 var StickyTop = {
+  VIEW_H_USERS: ".rp-fixed-card",   // 높이를 화면 높이에 맞추는 요소 (components.css 의 var(--view-h))
   apply() {
     const root = document.documentElement.style;
     if (document.body.classList.contains("app-shell")) {
-      // 고정 칸 + 스크롤 칸 (AppShell): 내용 안에서 붙는 줄은 스크롤 칸 맨 위(0)에, 높이 계산은 스크롤 칸 높이로
-      ["--sticky-top", "--pane-gap", "--pane-head-h", "--pane-sticky-h"].forEach(k => root.setProperty(k, "0px"));
-      const body = document.querySelector(".tab-pane.active > .pane-body");
-      root.setProperty("--view-h", (body ? body.clientHeight : window.innerHeight) + "px");
+      // 고정 칸 + 스크롤 칸 (AppShell): 내용 안에서 붙는 줄은 스크롤 칸 맨 위(0)에, 높이 계산은 스크롤 칸 높이로.
+      //  화면을 옮길 때 여기서 높이를 읽지 않음 — 읽는 순간 새 화면 전체를 배치하고, 맨 위 변수를 쓰면 전체 스타일을 또 계산함
+      //  (큰 WBS 에서 화면 전환이 1초 넘게 멈추던 원인). 높이(--view-h)는 그것을 쓰는 화면(VIEW_H_USERS)의 스크롤 칸에만,
+      //  ResizeObserver 가 배치가 끝난 뒤 알려 줌 — 맨 위(html)에 쓰면 모든 화면의 스타일을 다시 계산함
+      ["--sticky-top", "--pane-gap", "--pane-head-h", "--pane-sticky-h"].forEach(k => { if (root.getPropertyValue(k) !== "0px") root.setProperty(k, "0px"); });
+      if (!this._bodyRO && typeof ResizeObserver !== "undefined") {
+        this._bodyRO = new ResizeObserver(entries => entries.forEach(e => {
+          if (!e.target.parentElement || !e.target.parentElement.classList.contains("active")) return;
+          const v = e.target.clientHeight + "px";   // 배치가 끝난 뒤라 읽어도 다시 계산하지 않음
+          if (e.target.style.getPropertyValue("--view-h") !== v) e.target.style.setProperty("--view-h", v);
+        }));
+      }
+      const cur = document.querySelector(".tab-pane.active > .pane-body");
+      if (cur && this._bodyRO && !cur._viewObserved && cur.querySelector(this.VIEW_H_USERS)) { cur._viewObserved = true; this._bodyRO.observe(cur); }
       return;
     }
     // 반올림하지 않음: 브라우저 확대(90% · 110% 등)에서 높이가 소수일 때 반올림하면 스크롤 중 1px 씩 흔들림
@@ -301,7 +312,7 @@ var AppShell = {
     document.querySelectorAll(".main-container > .tab-pane").forEach(p => this.wrap(p));
     this.sync();
     window.addEventListener("resize", () => this.sync());
-    const mo = new MutationObserver(ms => ms.forEach(m => { if (m.target.classList.contains("active")) { this.wrap(m.target); this._focus(m.target); } }));
+    const mo = new MutationObserver(ms => ms.forEach(m => { if (m.target.classList.contains("active")) { this.wrap(m.target); requestAnimationFrame(() => this._focus(m.target)); } }));   // 포커스는 그 틀의 배치가 끝난 뒤 (먼저 하면 배치를 한 번 더 함)
     document.querySelectorAll(".main-container > .tab-pane").forEach(p => mo.observe(p, { attributes: true, attributeFilter: ["class"] }));
   }
 };

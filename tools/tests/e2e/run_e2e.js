@@ -517,6 +517,23 @@ async function main() {
     check("Themes: 3 (Light default · Dark · Pop); saved values light · dark · pop; old values (Urban Slate · Walnut · Navy · Classic · unknown) map to Light, Electric to Pop; logo · chart colours follow the theme; emoji drawn as line icons",
       th.opts === "light,dark,pop" && th.def === "light" && th.legacy === "light,light,light,light,light,dark,light,pop,light"
       && th.body === "light" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
+    // 선택된 서브메뉴 색 (표준: Light · Dark 옅은 주색 바탕, Pop 투명 + 분홍 밑줄) — 예전에 패치 때마다 검은 바탕으로 되돌아가던 것
+    //  + 화면 옮길 때 미저장 건수 비교는 한 번 · 화면 배치를 강제로 다시 계산하지 않음 (큰 WBS 에서 1초 가까이 멈추던 것)
+    const menu = await wc.evaluate(async () => {
+      const out = {};
+      GShell.go("tab-wbs");
+      for (const t of ["light", "dark", "pop"]) {
+        changeTheme(t); await new Promise(r => setTimeout(r, 60));
+        const a = document.querySelector(".g-sub.active"); const probe = document.createElement("i"); probe.style.background = "var(--primary-tint)"; document.body.appendChild(probe);
+        out[t] = { bg: a ? getComputedStyle(a).backgroundColor : "none", tint: getComputedStyle(probe).backgroundColor }; probe.remove();
+      }
+      changeTheme("light");
+      let n = 0; const d = SyncManager.diff; SyncManager.diff = function (...x) { n++; return d.apply(this, x); };
+      SyncUI.refreshIndicators(); SyncManager.diff = d; out.diffCalls = n;
+      return out;
+    });
+    check("Selected sub-menu: Light · Dark light primary tint, Pop transparent (never the dark fill); save indicators compare data once per refresh",
+      menu.light.bg === menu.light.tint && menu.dark.bg === menu.dark.tint && menu.pop.bg === "rgba(0, 0, 0, 0)" && menu.diffCalls === 1, JSON.stringify(menu));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };

@@ -89,6 +89,28 @@ def js_inline_counts():
     return out
 
 
+# 선택된 메뉴(1단 · 2단 서브메뉴 · 옆 메뉴)의 배경 · 글자색은 themes.css 「선택된 메뉴」 한 곳에만.
+#  여러 파일(@layer 가 다름)에 나뉘어 있으면 패치 때마다 이기는 규칙이 바뀌어 색이 되돌아감 (Light 서브메뉴 검은 바탕 반복)
+MENU_TARGET = re.compile(r"(\.g-sub\.active|\.g-group\.active(:hover)?|\.g-side-item\.active|\.g-side-group\.cur \.g-side-title)\s*$")
+MENU_COLOUR = re.compile(r"(^|;)\s*(background(-color)?|color)\s*:")
+
+
+def menu_colour_rules():
+    bad = []
+    for f in sorted((WEB / "static" / "css").glob("*.css")):
+        s = f.read_text(encoding="utf-8")
+        if f.name == "themes.css" and "/* @menu-standard */" in s:
+            a, b = s.index("/* @menu-standard */"), s.index("/* @end-menu-standard */")
+            s = s[:a] + " " * (b - a) + s[b:]
+        s = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), s, flags=re.S)
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", s):
+            parts = [" ".join(x.split()) for x in m.group(1).split(",")]
+            if any(MENU_TARGET.search(x) for x in parts) and MENU_COLOUR.search(m.group(2)):
+                line = s.count("\n", 0, m.start(1) + len(m.group(1)) - len(m.group(1).lstrip())) + 1
+                bad.append(f"{f.name}:{line} {' '.join(m.group(1).split())[:90]}")
+    return bad
+
+
 def current():
     cur = {"css_important": css_counts()["important"], "html": html_counts(), "js_hex": js_counts(), "js_inline": js_inline_counts()}
     cur["total"] = {
@@ -130,6 +152,12 @@ def main():
         if not build_index.in_sync():
             print("[FAIL] index.html differs from partials/*.html - edit partials/ and run: python tools/build_index.py")
             return 1
+    menu = menu_colour_rules()
+    if menu:
+        print("[FAIL] selected-menu colours must live only in themes.css /* @menu-standard */ block:")
+        for x in menu:
+            print("   - " + x)
+        return 1
     cur = current()
     if "--report" in sys.argv:
         report(cur)

@@ -95,6 +95,8 @@ var ScreenRender = {
   },
   // 표가 큰 화면은 자료가 바뀌었을 때만 열 때 다시 그림 (스크롤 위치 유지). 나머지는 열 때마다 그림
   ONLY_WHEN_STALE: ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"],
+  // 테마를 바꾸면 다시 그리는 화면 (캔버스 차트 · Gantt 처럼 색을 JS 로 칠함) — 보일 때만
+  THEME_REDRAW: ["tab-dashboard", "tab-gantt", "tab-progress-v2", "tab-ops-v2"],
   _stale: new Set(["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"]),
   current() { return (document.querySelector(".tab-pane.active") || {}).id; },
   render(tabId) {
@@ -171,9 +173,12 @@ function changeTheme(theme) {
   const sel2 = document.getElementById("cfgThemeSelect");
   if (sel2 && sel2.value !== theme) sel2.value = theme;
   if (typeof LayoutManager !== "undefined") LayoutManager.syncThemeSelect();
-  renderDashboard();
-  renderGantt();
-  MeetingManager.renderCalendar();
+  // 색을 JS 로 칠하는 화면(차트 · Gantt · 달력)은 보이는 것만 다시 그림 — 숨은 화면은 열 때 그려짐.
+  //  숨은 Gantt 까지 그리면 큰 프로젝트에서 테마 단추가 몇 초 멈춤
+  const cur = ScreenRender.current();
+  if (cur === "tab-meeting") MeetingManager.renderCalendar();
+  else if (ScreenRender.THEME_REDRAW.indexOf(cur) !== -1) ScreenRender.render(cur);
   persistChanges();
-  if (typeof SyncManager !== "undefined") SyncManager.saveSettingsQuiet();
+  // 저장(프로젝트 자료 전체를 다시 씀)은 바뀐 화면을 먼저 보여 준 뒤
+  if (typeof SyncManager !== "undefined") requestAnimationFrame(() => setTimeout(() => SyncManager.saveSettingsQuiet({ noRender: true }), 0));
 }

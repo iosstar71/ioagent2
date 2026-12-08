@@ -109,9 +109,6 @@
 [data-theme="light"] .g-group:hover { background: var(--bg-sub); color: var(--text-main); box-shadow: none; }
 [data-theme="light"] .g-subs { background: transparent; gap: 4px; }
 [data-theme="light"] .g-sub { border-radius: 6px; color: var(--text-sub); }
-[data-theme="light"] .g-sub.active { background: var(--text-main); color: var(--on-primary); border-bottom: 0; }
-[data-theme="light"] .g-side-group.cur .g-side-title { background: var(--text-main); color: var(--on-primary); }
-[data-theme="light"] .g-side-item.active { background: var(--tint-info); color: var(--text-main); border-left-color: var(--primary); }
 [data-theme="light"] .card, [data-theme="light"] .kpi-card { background: var(--bg-card); border-color: var(--border-color); }
 [data-theme="light"] .btn-primary, [data-theme="light"] .btn[data-btn="save"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 [data-theme="light"] .g-header .global-report-date-box .day-of-week-tag { color: var(--text-main); background: var(--chip-bg); }
@@ -128,16 +125,12 @@
 [data-theme="dark"] .g-groups { background: var(--bg-main); border-color: var(--border-color); }
 [data-theme="dark"] .g-group { color: var(--text-muted); }
 [data-theme="dark"] .g-group:hover { background: var(--bg-sub); color: #F1F5F9; box-shadow: none; }
-[data-theme="dark"] .g-group.active, [data-theme="dark"] .g-group.active:hover { background: var(--bg-sub); color: #F1F5F9; box-shadow: inset 0 -2px 0 #849CB0; }
 [data-theme="dark"] .g-subs { background: transparent; gap: 4px; }
 [data-theme="dark"] .g-sub { color: var(--text-muted); }
 [data-theme="dark"] .g-sub:hover { color: #F1F5F9; }
-[data-theme="dark"] .g-sub.active { background: var(--bg-sub); color: #F1F5F9; border-bottom-color: #849CB0; }
 [data-theme="dark"] .g-side-title { background: #1F242D; color: var(--text-sub); border-left-color: #849CB0; }
-[data-theme="dark"] .g-side-group.cur .g-side-title { background: var(--bg-sub); color: #F1F5F9; }
 [data-theme="dark"] .g-side-item { color: var(--text-sub); }
 [data-theme="dark"] .g-side-item:hover { background: var(--bg-sub); }
-[data-theme="dark"] .g-side-item.active { background: var(--bg-sub); color: #F1F5F9; border-left-color: #849CB0; }
 [data-theme="dark"] .card, [data-theme="dark"] .kpi-card { background: var(--bg-card); border-color: var(--border-color); color: var(--text-main); }
 [data-theme="dark"] th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }   /* 표 머리는 칸보다 한 단계 밝게 */
 [data-theme="dark"] td { border-color: #242932; color: var(--text-sub); }
@@ -178,7 +171,6 @@
 [data-theme="light"] .wbs-id-link { color: var(--primary); }
 [data-theme="dark"] .mw-hello { background-image: none; }
 [data-theme="light"] header.g-header { box-shadow: inset 0 3px 0 var(--primary); }
-[data-theme="light"] .g-group.active, [data-theme="light"] .g-group.active:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 [data-theme="light"] .g-group.active svg.iostar-ico { color: var(--on-primary); opacity: 1; }
 [data-theme="pop"] {
   /* 제품군 표준 이름 (Cost 와 같은 이름 — Pop 은 SimpleL 계열만의 테마라 값은 Pop 색) */
@@ -216,10 +208,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="pop"] .g-header .g-notice { background: transparent; color: #FF7FB0; border: 1.5px solid #FF3D8B; }
 [data-theme="pop"] .g-groups { background: transparent; border: 0; }
 [data-theme="pop"] .g-group { color: #121212; font-weight: 700; }
-[data-theme="pop"] .g-group.active, [data-theme="pop"] .g-group.active:hover { background: #FFD60A; color: #121212; border: 1.5px solid #121212; box-shadow: 2px 2px 0 #121212; }
 [data-theme="pop"] .g-group.active svg.iostar-ico { color: #121212; opacity: 1; }
-[data-theme="pop"] .g-sub.active { background: transparent; color: #121212; box-shadow: inset 0 -3px 0 #FF3D8B; font-weight: 800; }
-[data-theme="pop"] .g-side-item.active { background: #FFF4C2; color: #121212; box-shadow: inset 3px 0 0 #FF3D8B; }
 [data-theme="pop"] .card, [data-theme="pop"] .kpi-card, [data-theme="pop"] .sub-header-bar { border: 1px solid #1F1F1F; border-radius: 10px; box-shadow: none; }
 [data-theme="pop"] .hero-banner { background: #FFD60A; color: #121212; border: 2px solid #121212; box-shadow: 2px 2px 0 #121212; padding: 14px 22px; }
 [data-theme="pop"] .hero-meta, [data-theme="pop"] .hero-kpi-label, [data-theme="pop"] .hero-meta b, [data-theme="pop"] .hero-rate,
@@ -377,6 +366,26 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --lvl-4-bg: #1A1F28; --lvl-4-border: #3A4252; --lvl-4-text: #BCC5D3;
   --lvl-5-bg: #161A22; --lvl-5-border: #2F3644; --lvl-5-text: #8692A6;
 }
+/* =============================================================================
+   선택된 메뉴 — 색은 여기 한 곳에만 (tools/check_ui_debt.py 가 다른 곳의 배경 · 글자색 규칙을 막음)
+   예전에 같은 요소의 색이 style.css · components.css(@layer layout) · themes.css(@layer theme) 세 곳에 있어
+   패치 때마다 이기는 규칙이 바뀌어 Light 의 선택된 서브메뉴가 검은 바탕으로 되돌아가곤 했음
+   - 1단 메뉴(.g-group): Light 주색 채움 · Dark 한 단계 밝은 칸 + 밑줄 · Pop 노랑
+   - 2단 서브메뉴(.g-sub) · 옆 메뉴(.g-side-item): Light · Dark 옅은 주색 바탕 + 주색 글자 · Pop 분홍 밑줄 / 노랑
+   - 옆 메뉴 묶음 제목: 바탕 없이 작은 제목 (선택된 묶음도 같음)
+   ============================================================================= */
+/* @menu-standard */
+[data-theme="light"] .g-group.active, [data-theme="light"] .g-group.active:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+[data-theme="dark"] .g-group.active, [data-theme="dark"] .g-group.active:hover { background: var(--sub); color: #F1F5F9; box-shadow: inset 0 -2px 0 #849CB0; }
+[data-theme="pop"] .g-group.active, [data-theme="pop"] .g-group.active:hover { background: #FFD60A; color: #121212; border: 1.5px solid #121212; box-shadow: 2px 2px 0 #121212; }
+[data-theme="light"] .g-sub.active { background: var(--primary-tint); color: var(--tint-info-text); border-bottom: 0; }
+[data-theme="dark"] .g-sub.active { background: var(--primary-tint); color: var(--tint-info-text); border-bottom-color: transparent; }
+[data-theme="pop"] .g-sub.active { background: transparent; color: #121212; box-shadow: inset 0 -3px 0 #FF3D8B; font-weight: 800; }
+[data-theme="light"] .g-side-item.active { background: var(--primary-tint); color: var(--text); border-left-color: var(--primary); }
+[data-theme="dark"] .g-side-item.active { background: var(--sub); color: #F1F5F9; border-left-color: #849CB0; }
+[data-theme="pop"] .g-side-item.active { background: #FFF4C2; color: #121212; box-shadow: inset 3px 0 0 #FF3D8B; }
+[data-theme] .g-side-group.cur .g-side-title { background: transparent; color: var(--side-caption, var(--text-muted)); }
+/* @end-menu-standard */
 /* -----------------------------------------------------------------------------
    예전 SimpleL 이름 → 표준 이름의 별명 (세 테마 공통). 새 코드는 표준 이름(--bg --card --line --text --ok …)을 쓴다.
    뜻이 같은 것만 묶음 (docs/HANDOFF.md 「색 변수 표준」). 성공 · 주의 · 위험은 Cost 값 --ok --warn --bad 로 (Dark 막대 · 점도 같은 색)

@@ -116,6 +116,8 @@
 - 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
 - 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
 - 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).
+- **선택된 메뉴(1단 · 서브메뉴 · 옆 메뉴)의 배경 · 글자색은 `themes.css` 의 `/* @menu-standard */` 블록에만** (다른 파일에 쓰면 `check_ui_debt.py` 실패 — 레이어가 달라 패치 때마다 색이 뒤집히던 원인). 서브메뉴는 옅은 주색 바탕, 검은 바탕 금지
+- **화면 전환 경로(탭 열기 · 테마 · 저장 표시)에서 배치 읽기(`innerText` · `offsetHeight` · `getBoundingClientRect`) · 숨은 화면 그리기 금지** — 큰 WBS 에서 1초 이상 멈춤 (HANDOFF 「화면 전환 속도」)
 - 표 제목 행에 진한 고정 색을 쓰지 않는다: 묶음 제목은 `--tint-*` 클래스(`.col-phase` `.col-req` `.col-voc` `.col-deliv`), 합계는 `.col-total`.
 
 ## 4. 용어 · 이름

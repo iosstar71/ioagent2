@@ -628,15 +628,16 @@ body:not(.theme-ready) { visibility: hidden; animation: themeReveal 0s linear 2s
 .g-header .storage-status-box[data-dirty]::before { background: var(--warning); }
 .g-header .storage-status-box[data-kind="err"]::before { background: var(--danger); }
 /* 2단 메뉴: 고른 하위 메뉴만 옅은 필 */
-[data-theme] .g-sub.active { background: var(--tint-info); color: var(--tint-info-text); border-bottom-color: transparent; font-weight: 700; }
+[data-theme] .g-sub.active { border-bottom-color: transparent; font-weight: 700; }   /* 색은 themes.css 「선택된 메뉴」 */
 [data-theme] .g-sub.active svg.iostar-ico { color: var(--primary); opacity: 1; }
 /* 왼쪽 메뉴: 그룹 이름은 작은 캡션, 지금 메뉴만 필 + 왼쪽 색 막대 */
-[data-theme] .g-side-title, [data-theme] .g-side-group.cur .g-side-title { background: transparent; color: var(--side-caption, var(--text-muted)); border-left: 0;
+[data-theme] .g-side-title { background: transparent; color: var(--side-caption, var(--text-muted)); }
+[data-theme] .g-side-title, [data-theme] .g-side-group.cur .g-side-title { border-left: 0;
   font-size: var(--fs-2xs, 10px); font-weight: 700; letter-spacing: 0.06em; padding: 12px 10px 4px; }
 [data-theme] .g-side-title svg.iostar-ico { display: none; }
 [data-theme] .g-side-item { margin-left: 0; border-left: 0; border-radius: 8px; color: var(--side-text, var(--text-sub)); }
 [data-theme] .g-side-item:hover { background: var(--side-hover, var(--bg-main)); }
-[data-theme] .g-side-item.active { background: var(--side-active-bg, var(--tint-info)); color: var(--side-active-text, var(--tint-info-text)); font-weight: 700; box-shadow: inset 3px 0 0 var(--side-active-bar, var(--primary)); }
+[data-theme] .g-side-item.active { font-weight: 700; box-shadow: inset 3px 0 0 var(--side-active-bar, var(--primary)); }
 [data-theme] .g-side-item.active svg.iostar-ico { color: var(--side-active-text, var(--primary)); opacity: 1; }
 body.neo-side-collapsed .g-side-title { font-size: 0; padding: 4px 0; }
 /* Summary: 글자 중심 헤더 (기본). Pop 은 아래에서 배너로 */

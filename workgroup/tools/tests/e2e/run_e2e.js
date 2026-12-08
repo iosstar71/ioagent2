@@ -588,6 +588,17 @@ async function localMain() {
     }
     await page.evaluate(() => { changeTheme("pop"); GShell.go("tab-mywork"); });
     check("Neo: Obsidian (dark) has no bright boxes left on any screen", bright.length === 0, bright.slice(0, 8).join(", "));
+    // 선택된 서브메뉴 색 — Light · Dark 옅은 주색 바탕, Pop 투명 (검은 바탕으로 되돌아가지 않게)
+    const menu = await page.evaluate(async () => {
+      const out = {}; GShell.go("tab-wbs");
+      for (const t of ["light", "dark", "pop"]) {
+        changeTheme(t); await new Promise(r => setTimeout(r, 60));
+        const a = document.querySelector(".g-sub.active"); const probe = document.createElement("i"); probe.style.background = "var(--primary-tint)"; document.body.appendChild(probe);
+        out[t] = [a ? getComputedStyle(a).backgroundColor : "none", getComputedStyle(probe).backgroundColor]; probe.remove();
+      }
+      changeTheme("pop"); GShell.go("tab-mywork"); return out;
+    });
+    check("Selected sub-menu: Light · Dark light primary tint, Pop transparent", menu.light[0] === menu.light[1] && menu.dark[0] === menu.dark[1] && menu.pop[0] === "rgba(0, 0, 0, 0)", JSON.stringify(menu));
   }
 
   // [Neo 2.2] WBS 템플릿 (등록된 서브시스템만 · 추가/교체) · 화면 머리줄 · 내려받기 메뉴 · 주간보고 2단 화면

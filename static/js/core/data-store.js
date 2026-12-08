@@ -242,7 +242,8 @@ var SyncManager = {
     }
     const savedKeys = Object.keys(res.data || {});
     DataRegistry.apply(res.data, savedKeys);
-    this.afterDataApplied(savedKeys, false, res.revs);
+    if (opts.noRender) { this.setBaseline(savedKeys, res.revs); this.updateIndicators(); }
+    else this.afterDataApplied(savedKeys, false, res.revs);
     if (typeof LockManager === "object" && LockManager.active()) LockManager.afterSave();
     if (res.blocked && res.blocked.length) {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
@@ -323,10 +324,11 @@ var SyncManager = {
 
   // ---- 새로고침 ----
   // 화면 설정(기준일 · 테마)과 처음 열 때의 기본값 정리는 묻지 않고 바로 기록 (Standalone — 작업 자료는 [저장]을 눌러야 기록)
-  async saveSettingsQuiet() {
+  // opts.noRender: 화면이 이미 그 값으로 그려져 있을 때(테마) — 저장 뒤 화면을 다시 그리지 않음 (큰 WBS 에서 1초 넘게 걸림)
+  async saveSettingsQuiet(opts = {}) {
     if (!this.isLocal() || this._busy || this._suspendAuto) return;
     if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return;
-    if (this.isDirty(["projectConfig"])) await this.save(["projectConfig"], { notify: false });
+    if (this.isDirty(["projectConfig"])) await this.save(["projectConfig"], { notify: false, noRender: !!opts.noRender });
   },
   // [저장]을 누르면 작성 중인 주간보고 · 회의록 초안도 저장 (그대로 두면 화면을 옮길 때마다 "미저장"을 물음)
   async _saveDrafts(scopeKeys) {
@@ -563,28 +565,33 @@ var SyncUI = {
     });
   },
 
+  // 화면을 옮길 때마다 불림 — 빨라야 함:
+  //  ① 미저장 건수는 비교(diff) 한 번으로 모든 화면 툴바의 건수를 셈 (툴바마다 비교하면 화면 수만큼 전체 자료를 다시 봄)
+  //  ② 화면 글자는 읽을 때 innerText 를 쓰지 않음 — innerText 는 읽는 순간 전체 화면 배치를 다시 계산함(큰 WBS 에서 1초 가까이)
+  //  ③ 바뀐 것이 없으면 쓰지 않음 (쓰면 스타일을 다시 계산함)
   refreshIndicators() {
     const local = SyncManager.isAutoSave();
+    const d = SyncManager.diff();
+    const count = keys => (keys || Object.keys(d)).reduce((n, k) => n + (d[k] ? Object.keys(d[k].parts).length : 0), 0);
+    const put = (el, cls, text) => { if (el.className !== cls) el.className = cls; if (el.textContent !== text) el.textContent = text; };
     document.querySelectorAll(".sync-toolbar-state").forEach(el => {
       const ks = el.getAttribute("data-keys");
-      const keys = ks ? ks.split(",") : null;
-      const n = SyncManager.dirtyCount(keys);
-      el.className = "sync-toolbar-state " + (n > 0 ? "dirty" : "clean");
-      el.textContent = n > 0
+      const n = count(ks ? ks.split(",") : null);
+      put(el, "sync-toolbar-state " + (n > 0 ? "dirty" : "clean"), n > 0
         ? `● 미저장 변경 ${n}건${local ? " (자동저장 대기)" : ""}`
-        : (local ? "✓ 실시간 자동저장" : "✓ 저장됨");
+        : (local ? "✓ 실시간 자동저장" : "✓ 저장됨"));
     });
-    const all = SyncManager.dirtyCount();
+    const all = count(null);
     const btn = document.getElementById("btnHeaderSaveAll");
-    if (btn) {
-      btn.innerText = all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장";
-      btn.className = all > 0 ? "btn btn-warning btn-sm manual-save-dirty" : "btn btn-primary btn-sm";
-    }
+    if (btn) put(btn, all > 0 ? "btn btn-warning btn-sm manual-save-dirty" : "btn btn-primary btn-sm", all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장");
     const mode = document.getElementById("storageStatusText");
-    if (mode && all > 0 && !SyncManager._busy) mode.innerText = local ? "자동저장 대기" : `미저장 ${all}건`;
+    if (mode && all > 0 && !SyncManager._busy) { const t = local ? "자동저장 대기" : `미저장 ${all}건`; if (mode.textContent !== t) mode.textContent = t; }
     // 머리말 저장 상태는 점 하나 (변경 대기 = 주의 색), 글자는 마우스를 올리면 보임
     const sbox = document.getElementById("storageStatusBox");
-    if (sbox) { sbox.toggleAttribute("data-dirty", all > 0); if (mode) sbox.title = mode.innerText; }
+    if (sbox) {
+      if (sbox.hasAttribute("data-dirty") !== (all > 0)) sbox.toggleAttribute("data-dirty", all > 0);
+      if (mode && sbox.title !== mode.textContent) sbox.title = mode.textContent;
+    }
     // [Workgroup] 메뉴 배지는 자료가 바뀔 때만 갱신 (예전 2초 주기 갱신 없앰)
     if (document.getElementById("gNav")) MenuBadges.refresh();
     if (typeof LockManager === "object") LockManager.renderBadge();   // Workgroup 체크아웃 (브라우저에도 LockManager 함수가 있어 object 로 확인)
