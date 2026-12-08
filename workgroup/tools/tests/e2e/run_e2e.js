@@ -68,6 +68,14 @@ function readZipEntry(file, name) {
 }
 
 // 화면 준비 완료(멤버 선택 완료·잠금 화면 닫힘)까지 대기 — 계정 전환·프로젝트 전환은 화면을 다시 불러오므로 고정 대기 대신 사용
+// 프로젝트 전환은 페이지를 다시 읽음 — 고정 시간을 기다리면 다시 읽기가 늦을 때 옛 페이지에서 "준비됨"으로 보고 다음 단계가 깨짐
+async function switchProject(page, pid) {
+  const nav = page.waitForNavigation({ timeout: 20000 }).catch(() => {});
+  await page.evaluate(async pid => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo(pid); }, pid).catch(() => {});
+  await nav;
+  await waitApp(page, pid);
+}
+
 async function waitApp(page, extra) {
   await page.waitForFunction(extra => {
     try {
@@ -892,7 +900,7 @@ async function localMain() {
   check("v4.1: upload preview — rows outside the chosen subsystem are listed as excluded, [취소] changes nothing",
     mp41.file === mp41.before && mp41.apply === mp41.w1 && mp41.ign === mp41.file - mp41.w1 && mp41.after === mp41.before && mp41.closed === "none" && mp41.lockPrj, JSON.stringify(mp41));
   // [v3.9.0] 2027 제조 샘플 엑셀(전체 일괄)을 빈 프로젝트에 올리기
-  await page.evaluate(async () => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo("P001"); }); await page.waitForTimeout(1200); await waitApp(page, "P001");
+  await switchProject(page, "P001");
   const xb64 = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "sample_manufacturing_2027.xlsx")).toString("base64");
   const up39 = await page.evaluate(async (b64) => {
     GShell.go("tab-merge"); SmartMergeCenter.refreshMergeUiPermissions();
@@ -1025,11 +1033,11 @@ async function serverScenarios() {
     await a.evaluate(() => ProjectManager.openCreateWizard("blank")); await a.waitForTimeout(300);
     await a.fill("#pmWizName", "서버 신규 프로젝트"); await a.fill("#pmWizStart", "2028-01-01"); await a.fill("#pmWizEnd", "2028-12-31");
     await a.click('#projectCreateModal [data-click="ProjectManager.submitCreateWizard"]'); await a.waitForTimeout(800);
-    await a.evaluate(async () => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo("P001"); }); await a.waitForTimeout(800); await waitApp(a, "P001");
+    await switchProject(a, "P001");
     const sp = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, name: projectConfig.projectName, opts: document.querySelectorAll("#headerProjectSelect option").length }));
     await a.evaluate(() => { wbsData.push({ id: "1", level: 1, system: subsystemsMeta[0].name, name: "SERVER-P001-TASK", isLeaf: true, pStart: "2028-01-03", pEnd: "2028-02-01", weight: 1, aProg: 0 }); return SyncManager.save(["wbsData"]); });
     await a.waitForTimeout(800);
-    await a.evaluate(async () => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo("DEFAULT"); }); await a.waitForTimeout(800); await waitApp(a, "DEFAULT");
+    await switchProject(a, "DEFAULT");
     const sb = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, leak: wbsData.some(t => t.name === "SERVER-P001-TASK") }));
     const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display, inline: document.getElementById("headerProjectSelect").style.display, admin: ProjectManager.isAdmin(), role: AuthManager.getCurrentRole(), who: AuthManager.currentUser.empNo, base: AuthManager.currentUser.baseRole }; });
     check("Server v3: PM sees only the project they logged into (new project hidden, no project switch)", bView.list === "DEFAULT" && bView.sel === "none", JSON.stringify(bView));

@@ -1,6 +1,13 @@
 // [Project Mgmt] 탭 이동 · 화면 테마
 // 탭 화면 활성화 (권한 검사는 AuthManager.installTabGuards 에서 단일 래핑)
 // ※ 탭 이동 시 화면의 미저장 변경 데이터는 메모리에 그대로 유지됩니다.
+// 화면 틀(탭 화면 · 탭 단추)은 처음 한 번만 찾아 둠 — 문서 전체를 훑으면 큰 WBS · Gantt 가 있을 때 화면 전환마다 느려짐
+var TabDom = {
+  _get(k, find) { const l = this[k]; if (l && l.length && l[0].isConnected) return l; return (this[k] = Array.prototype.slice.call(find())); },
+  panes() { return this._get("_panes", () => document.querySelectorAll(".tab-pane")); },
+  btns() { return this._get("_btns", () => { const bar = document.querySelector(".tab-bar"); return bar ? bar.getElementsByClassName("tab-btn") : []; }); }
+};
+
 function activateTab(tabId) {
   // 회의록·주간보고 화면에서 다른 탭으로 나갈 때만 미저장 확인 (다른 탭 사이 이동은 확인하지 않음)
   const leaving = (document.querySelector(".tab-pane.active") || {}).id;
@@ -9,8 +16,8 @@ function activateTab(tabId) {
     if (leaving === "tab-weekly-report" && !WeeklyReportManager.confirmLeave(() => activateTab(tabId))) return;
   }
 
-  document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll(".tab-btn").forEach(b => {
+  TabDom.panes().forEach(p => p.classList.remove("active"));
+  TabDom.btns().forEach(b => {
     const oc = UiEvents.describe(b);
     b.classList.toggle("active", oc.includes(`'${tabId}'`) || oc.includes(`"${tabId}"`));
   });

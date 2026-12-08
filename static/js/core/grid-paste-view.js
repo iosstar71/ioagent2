@@ -273,13 +273,7 @@
                     attachEllipsis(true);
                   } else if (inpMl) {
                     // 한 줄이어도 셀 표시 폭보다 길어 잘리는 경우 '...' 표시 (편집은 그대로 가능)
-                    const checkOverflow = () => {
-                      if (inpMl.clientWidth > 0 && inpMl.scrollWidth > inpMl.clientWidth + 2) {
-                        attachEllipsis(false);
-                      }
-                    };
-                    if (typeof requestAnimationFrame === "function") requestAnimationFrame(checkOverflow);
-                    else checkOverflow();
+                    OverflowCheck.add(inpMl, () => attachEllipsis(false));
                   }
                 }
               });
@@ -399,3 +393,18 @@
 
   });
 })();
+
+// 칸 글자가 잘렸는지 확인은 모아서 한 번에: 모두 읽은 뒤 모두 씀
+//  (칸마다 읽고 쓰면 칸 수만큼 화면 배치를 다시 계산함 — 요구사항 · VOC 화면을 열 때 수백 ms)
+var OverflowCheck = {
+  _q: [],
+  add(inp, onCut) {
+    this._q.push([inp, onCut]);
+    if (this._q.length === 1) requestAnimationFrame(() => this._run());
+  },
+  _run() {
+    const q = this._q; this._q = [];
+    q.filter(([i]) => i.isConnected && i.clientWidth > 0 && i.scrollWidth > i.clientWidth + 2).forEach(([, f]) => f());
+  }
+};
+window.OverflowCheck = OverflowCheck;

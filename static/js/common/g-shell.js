@@ -71,8 +71,14 @@ var GShell = {
   },
 
   // ---- 권한: 기존 탭 버튼이 보이는 화면만 메뉴에 표시 ----
+  //  탭 단추는 처음 한 번만 찾아 둠 — 메뉴를 그릴 때마다 화면 탭 수만큼 불리는데, 문서 전체를 훑으면
+  //  WBS · Gantt 가 큰 프로젝트(요소 십만 개 이상)에서 가벼운 화면으로 옮길 때도 1초 가까이 걸림
   _btn(tabId) {
-    return Array.prototype.find.call(document.querySelectorAll(".tab-bar .tab-btn"), b =>
+    if (!this._tabBtns || !this._tabBtns.length || !this._tabBtns[0].isConnected) {
+      const bar = document.querySelector(".tab-bar");
+      this._tabBtns = bar ? Array.prototype.slice.call(bar.getElementsByClassName("tab-btn")) : [];
+    }
+    return this._tabBtns.find(b =>
       tabId === "tab-notices" ? b.getAttribute("data-click") === "NoticeCommManager.goToNotice" : (b.getAttribute("data-click-args") || "").indexOf(`"${tabId}"`) !== -1);
   },
   // 권한 없는 관리 화면(기준정보·시스템 설정)은 메뉴에서 숨김 (B2) — 다른 계정이 필요하면 [잠금 / 계정 전환]
