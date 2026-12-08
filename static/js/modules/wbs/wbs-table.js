@@ -211,7 +211,8 @@ function wbsRowHtml(row, idx, ctx) {
 // -----------------------------------------------------------------------------
 var WbsVirtual = {
   THRESHOLD: 200,
-  BUFFER: 8,
+  BUFFER: 20,   // 보이는 줄 위아래로 더 그려 두는 줄
+  MARGIN: 4,    // 보이는 줄이 그린 범위 가장자리에서 이만큼 안쪽에 있으면 다시 그리지 않음
   items: [],
   ctx: null,
   on: false,
@@ -223,6 +224,7 @@ var WbsVirtual = {
     const t = document.getElementById("wbsTable");
     this.on = items.length > this.THRESHOLD && !!this.box;
     if (t) t.classList.toggle("wbs-virtual", this.on);
+    if (this.box) this.box.classList.toggle("wbs-vbox", this.on);
     this._range = [-1, -1];
     if (!this.on) {
       tbody.innerHTML = items.map(it => wbsRowHtml(it.row, it.idx, ctx)).join("");
@@ -239,16 +241,29 @@ var WbsVirtual = {
     this.cols = (t && t.tHead && t.tHead.rows[0]) ? t.tHead.rows[0].cells.length : 20;
     this.draw(true);
   },
-  // 지금 표 상자 스크롤 위치에서 보일 줄만 그림 (같은 범위면 그대로)
+  // 지금 표 상자 스크롤 위치에서 보일 줄만 그림
+  //  - 보이는 줄이 이미 그린 범위 안(가장자리 여유 MARGIN 줄 안쪽)이면 다시 그리지 않음 — 휠 한 칸마다 다시 그리면 느린 PC 에서 스크롤이 끊김
+  //  - 다시 그릴 때 표 안의 입력칸에서 입력 중이면 먼저 확정(blur → change)해서 입력한 값을 잃지 않음
   draw(force) {
     if (!this.on) return;
     const box = this.box, n = this.items.length;
     const head = box.querySelector("thead");
     const rowH = this.rowH || 34;
     const top = Math.max(0, box.scrollTop - (head ? head.offsetHeight : 0));
-    const first = Math.max(0, Math.floor(top / rowH) - this.BUFFER);
-    const last = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / rowH) + this.BUFFER);   // 숨은 상태에서 그리면 높이가 0
-    if (!force && first === this._range[0] && last === this._range[1]) return;
+    const vFirst = Math.floor(top / rowH), vLast = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / rowH));   // 숨은 상태에서 그리면 높이가 0
+    const [f0, l0] = this._range;
+    if (!force && f0 >= 0 && vFirst >= Math.min(f0 + this.MARGIN, f0 === 0 ? 0 : n) && vLast <= Math.max(l0 - this.MARGIN, l0 === n ? n : 0)) return;
+    const first = Math.max(0, vFirst - this.BUFFER), last = Math.min(n, vLast + this.BUFFER);
+    if (!force && first === f0 && last === l0) return;
+    // 표 안에 포커스가 있으면: 입력 중인 값은 확정(blur → change)하고, 다시 그린 뒤 같은 칸으로 포커스를 돌려줌 (Tab 으로 이동 중에도 이어짐)
+    const a = document.activeElement;
+    let back = null;
+    if (a && a !== document.body && this.tbody.contains(a)) {
+      const tr = a.closest("tr[data-wbs-id]");
+      back = tr ? { id: tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(a) } : null;
+      if (typeof a.blur === "function") a.blur();
+      if (!this.on || this.items.length !== n) return;
+    }
     this._range = [first, last];
     const pad = () => `<tr class="wbs-vpad" aria-hidden="true"><td colspan="${this.cols}"></td></tr>`;
     this.tbody.innerHTML = pad() + this.items.slice(first, last).map(it => WbsLazyEdit.wrap(wbsRowHtml(it.row, it.idx, this.ctx))).join("") + pad();
@@ -261,6 +276,11 @@ var WbsVirtual = {
       if (r && r.offsetHeight) { this.rowH = r.offsetHeight; return this.draw(true); }
     }
     if (typeof WbsDetail !== "undefined") WbsDetail.markRow(true);
+    if (back && back.key) {
+      const tr = this.tbody.querySelector(`tr[data-wbs-id="${CSS.escape(back.id)}"]`);
+      const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args], .wbs-ed[data-ed]"), x => WbsLazyEdit.keyOf(x) === back.key);
+      if (cell) { if (cell.classList.contains("wbs-ed")) WbsLazyEdit.open(cell, false); else cell.focus({ preventScroll: true }); }
+    }
   },
   // 보이는 순서의 Task ID (상세 패널 이전 · 다음)
   ids() { return this.items.map(it => it.row.id); },
@@ -300,15 +320,27 @@ var WbsLazyEdit = {
     const cls = attr("class"), title = attr("title"), dow = attr("data-dow");
     return `<span class="wbs-ed wbs-ed-${kind}${cls ? " " + cls : ""}"${dow ? ` data-dow="${dow}"` : ""}${title ? ` title="${title}"` : ""}${ro ? "" : ` tabindex="0" data-ed="${escapeAttr(tag)}"`}>${shown}</span>`;
   },
-  // 글자 칸 → 원래 입력칸 (누르면 날짜는 달력도 바로)
-  open(span, byPointer) {
+  // 글자 칸 → 원래 입력칸 (누르면 날짜는 달력도 바로). noFocus: 입력칸으로만 바꿈
+  open(span, byPointer, noFocus) {
     const tpl = document.createElement("template");
     tpl.innerHTML = span.getAttribute("data-ed") || "";
     const el = /** @type {HTMLInputElement} */ (tpl.content.firstElementChild);
     if (!el) return;
     span.replaceWith(el);
-    el.focus();
+    if (noFocus) return el;
+    el.focus({ preventScroll: true });   // 글자 칸은 이미 보이는 자리 (누름 · Tab 으로 들어올 때 브라우저가 스크롤해 둠)
     if (byPointer && el.type === "date" && el.showPicker) { try { el.showPicker(); } catch (e) { /* 사용자 동작이 아닐 때 */ } }
+    return el;
+  },
+  // 칸을 가리키는 열쇠 (입력칸의 data-change-args — 글자 칸은 담아 둔 입력칸에서)
+  keyOf(el) {
+    if (!el || !el.getAttribute) return "";
+    if (el.hasAttribute("data-change-args")) return el.getAttribute("data-change-args");
+    const ed = el.getAttribute("data-ed");
+    if (!ed) return "";
+    const tpl = document.createElement("template"); tpl.innerHTML = ed;
+    const x = tpl.content.firstElementChild;
+    return x ? (x.getAttribute("data-change-args") || "") : "";
   },
   bind(tbody) {
     tbody.addEventListener("mousedown", e => {

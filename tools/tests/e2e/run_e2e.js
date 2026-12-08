@@ -569,6 +569,14 @@ async function main() {
     speed.wbs = await timeTo("tab-wbs"); speed.gantt = await timeTo("tab-gantt"); speed.req = await timeTo("tab-req");
     speed.wbs2 = await timeTo("tab-wbs"); speed.theme = await timeTo("dark"); speed.mywork = await timeTo("tab-mywork"); speed.gantt2 = await timeTo("tab-gantt");
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    // 입력하던 칸이 스크롤로 화면 밖에 나가도 입력한 값은 저장 (다시 그리기 전에 확정)
+    await wc.evaluate(async () => { GShell.go("tab-wbs"); changeTheme("light"); await new Promise(x => setTimeout(x, 300)); const box = document.getElementById("wbsTable").closest(".table-container"); box.scrollTop = box.scrollHeight / 2; await new Promise(x => setTimeout(x, 300)); });   // 가운데 = 늘린 복사본 줄 (원래 자료는 건드리지 않음)
+    // 화면 가운데 보이는 줄의 Task 이름 칸 (그려 둔 여유 줄은 화면 밖이라 누르면 스크롤이 움직임)
+    const typeId = await wc.evaluate(() => { const b = document.getElementById("wbsTable").closest(".table-container").getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const tr = el && el.closest("tr[data-wbs-id]"); return tr ? tr.dataset.wbsId : ""; });
+    const typeCell = wc.locator(`#wbsTableBody tr[data-wbs-id="${typeId}"] .wbs-ed.wbs-in-name[data-ed]`);
+    await typeCell.click(); await wc.keyboard.press("Control+A"); await wc.keyboard.type("TYPED-THEN-SCROLLED");
+    const typed = await wc.evaluate(async id => { const box = document.getElementById("wbsTable").closest(".table-container"); box.scrollTop += 3000; await new Promise(x => setTimeout(x, 400)); return (wbsData.find(t => t.id === id) || {}).name; }, typeId);
+    check("Large WBS: text typed in a cell is kept when the row scrolls out of view", typed === "TYPED-THEN-SCROLLED", String(typed));
     const vs = await wc.evaluate(async () => {
       const r = { n: wbsData.length };
       GShell.go("tab-wbs"); changeTheme("light"); await new Promise(x => setTimeout(x, 300));

@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v1.9.26 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v1.9.27 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)

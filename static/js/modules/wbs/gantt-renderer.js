@@ -135,7 +135,7 @@ const GanttRenderer = {
   },
 
   V_THRESHOLD: 200,
-  V_BUFFER: 15,
+  V_BUFFER: 20,
   // Task 한 줄: [왼쪽 목록 줄, 차트 줄] — 마우스를 올리면 두 줄을 함께 강조
   _taskRows(task, ctx) {
     const { tl, predWarn, blShow, bySystem } = ctx;
@@ -208,9 +208,12 @@ const GanttRenderer = {
     const headH = v.tree.firstElementChild ? v.tree.firstElementChild.offsetHeight : 36;
     const top = Math.max(0, v.wrap.scrollTop - headH);
     const n = v.list.length;
-    const first = Math.max(0, Math.floor(top / rowH) - this.V_BUFFER);
-    const last = Math.min(n, Math.ceil((top + (v.wrap.clientHeight || window.innerHeight)) / rowH) + this.V_BUFFER);
-    if (!force && first === v.range[0] && last === v.range[1]) return;
+    const vFirst = Math.floor(top / rowH), vLast = Math.min(n, Math.ceil((top + (v.wrap.clientHeight || window.innerHeight)) / rowH));
+    const [f0, l0] = v.range;
+    // 보이는 줄이 이미 그린 범위 안쪽이면 다시 그리지 않음 (휠 한 칸마다 다시 그리면 스크롤이 끊김)
+    if (!force && f0 >= 0 && vFirst >= (f0 === 0 ? 0 : f0 + 4) && vLast <= (l0 === n ? n : l0 - 4)) return;
+    const first = Math.max(0, vFirst - this.V_BUFFER), last = Math.min(n, vLast + this.V_BUFFER);
+    if (!force && first === f0 && last === l0) return;
     v.range = [first, last];
     [v.tree, v.rows].forEach((box, k) => {
       let el = v.padT[k].nextSibling;
@@ -335,6 +338,7 @@ const GanttRenderer = {
       }
       this._vdraw(true);
     }
+    if (tree.parentElement) tree.parentElement.classList.toggle("wbs-vbox", v.on);
 
     // 기준일 세로선 (머리글 + 전체 행)
     const rep = projectConfig.reportDate;

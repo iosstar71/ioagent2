@@ -1480,3 +1480,6 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 #wbsTable .wbs-ed.wbs-owner { width: 92px; }
 #wbsTable .wbs-ed.date-out-of-range, #wbsTable .wbs-ed.date-reversed, #wbsTable .wbs-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
 #wbsTable .wbs-ed.holiday-date-highlight { background: var(--warn-bg); }
+/* 보이는 줄만 그리는 상자(WBS 표 · Gantt): 글자 칸 ↔ 입력칸이 바뀌며 줄 높이가 조금 달라져도 브라우저가 스크롤을 옮기지 않게
+   (옮기면 줄을 다시 그리며 열어 둔 입력칸이 닫힘) */
+.wbs-vbox { overflow-anchor: none; }

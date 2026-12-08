@@ -78,7 +78,7 @@ async function switchProject(page, pid) {
 
 // 큰 WBS 표(보이는 줄만 그릴 때)는 칸이 글자로 그려지고 누르면 입력칸이 됨 — 지금 그려진 칸을 모두 입력칸으로
 async function openLazyInputs(page) {
-  await page.evaluate(() => document.querySelectorAll("#wbsTableBody .wbs-ed[data-ed]").forEach(sp => WbsLazyEdit.open(sp, false)));
+  await page.evaluate(() => document.querySelectorAll("#wbsTableBody .wbs-ed[data-ed]").forEach(sp => WbsLazyEdit.open(sp, false, true)));   // 포커스는 옮기지 않음 (옮기면 스크롤이 움직여 줄을 다시 그림)
 }
 
 async function waitApp(page, extra) {
