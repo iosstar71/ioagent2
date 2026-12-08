@@ -112,7 +112,7 @@ var CheckList = {
       if (idx === -1) return;
       const st = document.getElementById("wbsStatusFilter");
       // 접혀서(레벨 필터) 안 보이는 과업이면 전체 표시로 바꾼 뒤 상세 패널 열기
-      if (!document.querySelector(`#wbsTableBody [data-wbs-id="${CSS.escape(id)}"]`)) {
+      if (!WbsVirtual.has(id)) {
         if (st) st.value = "ALL";
         const lv = document.getElementById("wbsMaxLevelFilter");
         if (lv) lv.value = "5";

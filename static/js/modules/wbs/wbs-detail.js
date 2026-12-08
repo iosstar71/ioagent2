@@ -51,7 +51,7 @@ var WbsDetail = {
 
   // 표에서 현재 보이는 과업 순서대로 이전/다음
   step(dir) {
-    const ids = Array.prototype.map.call(document.querySelectorAll("#wbsTableBody tr[data-wbs-id]"), r => r.getAttribute("data-wbs-id"));
+    const ids = WbsVirtual.ids();   // 보이는 줄만 그릴 때도 필터로 고른 전체 순서
     const cur = this._id === null ? -1 : ids.indexOf(this._id);
     const next = ids[cur + dir];
     if (!next) return;
@@ -236,10 +236,13 @@ var WbsDetail = {
     }
     this.markRow();
   },
-  markRow() {
+  // fromDraw: 보이는 줄을 다시 그린 직후 표시만 다시 (스크롤은 건드리지 않음)
+  markRow(fromDraw) {
     document.querySelectorAll("#wbsTableBody tr.neo-sel").forEach(r => r.classList.remove("neo-sel"));
     if (this._id === null) return;
     const tr = /** @type {HTMLElement} */ (document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(this._id)}"]`));
+    if (!tr && !fromDraw) { WbsVirtual.reveal(this._id); return; }   // 화면 밖 줄 — 그 줄로 스크롤하면 다시 그려지며 표시됨
+    if (tr && fromDraw) { tr.classList.add("neo-sel"); return; }
     if (tr) {
       tr.classList.add("neo-sel");
       const box = tr.closest(".table-container");

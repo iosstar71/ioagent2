@@ -46,16 +46,14 @@ function renderWbsTable() {
   const grp = document.getElementById("wbsErrGroup");
   if (grp) grp.style.display = Array.from(grp.querySelectorAll(".wbs-err-chip")).some(c => /** @type {HTMLElement} */ (c).style.display !== "none") ? "inline-flex" : "none";
 
+  // 보일 줄 목록 (필터는 자료에서 고름) → 줄이 많으면 보이는 줄만 그림 (WbsVirtual)
+  const ctx = { view, predWarn, wWarn, maxLvl };
+  const items = [];
   wbsData.forEach((row, idx) => {
-    const pStartOutOfRange = WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
-    const pEndOutOfRange = WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
-    const aStartOutOfRange = WBSEngine.isDateOutOfRange(row.aStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
-    const aEndOutOfRange = WBSEngine.isDateOutOfRange(row.aEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
-
-    if (pStartOutOfRange || pEndOutOfRange || aStartOutOfRange || aEndOutOfRange) {
-      outOfRangeCount++;
-    }
-
+    if (WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
+      || WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate)
+      || WBSEngine.isDateOutOfRange(row.aStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
+      || WBSEngine.isDateOutOfRange(row.aEnd, projectConfig.projectStartDate, projectConfig.projectEndDate)) outOfRangeCount++;
     // 서브시스템 필터 및 레벨 접기 필터 적용 (해당 레벨 이하는 표시 안 함)
     if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(row.system) !== dFilter) return;
     if (sysFilter !== "ALL" && row.system !== sysFilter) return;
@@ -64,14 +62,36 @@ function renderWbsTable() {
     if (view) {
       if (!view.match.has(row) && !view.heads.has(row)) return;
     } else if ((row.level || 1) > maxLvl) return;
+    items.push({ row, idx });
+  });
+  WbsVirtual.setup(tbody, items, ctx);
 
-    const tr = document.createElement("tr");
-    tr.className = `wbs-row-lvl-${row.level}`;
-    if (view && view.heads.has(row)) tr.classList.add("wbs-group-head");
-    tr.setAttribute("data-wbs-id", row.id);
+  // [Neo 2.1] 상태 칩 필터 건수 · 상세 패널 선택 행 표시
+  WbsStatusChips.render(); WbsDetail.afterTable();
 
+  const errChip = document.getElementById("stat-chip-error");
+  const errCount = document.getElementById("stat-count-error");
+  const kpiErr = document.getElementById("kpi-out-of-range-count");
+  if (kpiErr) kpiErr.innerText = String(outOfRangeCount);
+  if (errChip && errCount) {
+    if (outOfRangeCount > 0) {
+      errChip.style.display = "inline-flex";
+      errCount.innerText = String(outOfRangeCount);
+    } else {
+      errChip.style.display = "none";
+    }
+  }
+}
+
+// WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
+function wbsRowHtml(row, idx, ctx) {
+    const { view, predWarn, wWarn, maxLvl } = ctx;
+    const pStartOutOfRange = WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
+    const pEndOutOfRange = WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
+    const aStartOutOfRange = WBSEngine.isDateOutOfRange(row.aStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
+    const aEndOutOfRange = WBSEngine.isDateOutOfRange(row.aEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
     const status = WBSEngine.getTaskStatus(row, projectConfig.reportDate);
-    tr.classList.add(`task-state-${status.code}`);
+    const cls = [`wbs-row-lvl-${row.level}`, view && view.heads.has(row) ? "wbs-group-head" : "", `task-state-${status.code}`].filter(Boolean).join(" ");
 
     const pRev = isDateReversed(row.pStart, row.pEnd), aRev = isDateReversed(row.aStart, row.aEnd);
     const isLeaf = row.isLeaf;
@@ -88,7 +108,7 @@ function renderWbsTable() {
     const hasHiddenChildren = !view && !isLeaf && row.level === maxLvl;
     const foldBadge = hasHiddenChildren ? `<span class="u-bold u-mr-3 wbs-fold-badge" title="하위 레벨이 접혀 있습니다.">[+하위접힘]</span>` : "";
 
-    tr.innerHTML = `
+    return `<tr class="${cls}" data-wbs-id="${escapeAttr(row.id)}">
       <td><button type="button" class="wbs-id-link" title="상세 보기 (오른쪽 패널)" data-click="WbsDetail.open" data-click-args="${UiEvents.args(idx)}">${escapeHtml(row.id)}</button></td>
       <td>
         <div class="wbs-lvl-ctrl">
@@ -180,26 +200,128 @@ function renderWbsTable() {
           <button class="btn btn-danger btn-sm wbs-del-btn" title="Task 삭제" data-click="deleteWbsRow" data-click-args="${UiEvents.args(idx)}">×</button>
         </div>
       </td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  // [Neo 2.1] 상태 칩 필터 건수 · 상세 패널 선택 행 표시
-  WbsStatusChips.render(); WbsDetail.afterTable();
-
-  const errChip = document.getElementById("stat-chip-error");
-  const errCount = document.getElementById("stat-count-error");
-  const kpiErr = document.getElementById("kpi-out-of-range-count");
-  if (kpiErr) kpiErr.innerText = String(outOfRangeCount);
-  if (errChip && errCount) {
-    if (outOfRangeCount > 0) {
-      errChip.style.display = "inline-flex";
-      errCount.innerText = String(outOfRangeCount);
-    } else {
-      errChip.style.display = "none";
-    }
-  }
+    </tr>`;
 }
+
+// -----------------------------------------------------------------------------
+// WBS 표: 줄이 많으면 보이는 줄만 그림 (가상 스크롤)
+//  - 필터로 고른 줄 목록(items)은 자료에서 만들고, 표 상자(.table-container)에 보이는 줄 + 위아래 여유만 화면 요소로 둠
+//  - 위 · 아래 빈 줄(.wbs-vpad)의 높이로 스크롤 막대 길이를 전체 줄 수에 맞춤 — 끝까지 내려도 화면의 줄은 늘 수십 줄
+//  - 줄이 THRESHOLD 이하면 예전처럼 모두 그림 (작은 프로젝트 · 시험 자료는 그대로)
+// -----------------------------------------------------------------------------
+var WbsVirtual = {
+  THRESHOLD: 200,
+  BUFFER: 8,
+  items: [],
+  ctx: null,
+  on: false,
+  rowH: 0,
+  _range: [-1, -1],
+  setup(tbody, items, ctx) {
+    this.items = items; this.ctx = ctx; this.tbody = tbody;
+    this.box = tbody.closest(".table-container");
+    const t = document.getElementById("wbsTable");
+    this.on = items.length > this.THRESHOLD && !!this.box;
+    if (t) t.classList.toggle("wbs-virtual", this.on);
+    this._range = [-1, -1];
+    if (!this.on) {
+      tbody.innerHTML = items.map(it => wbsRowHtml(it.row, it.idx, ctx)).join("");
+      return;
+    }
+    if (!this._bound) {
+      this._bound = true;
+      WbsLazyEdit.bind(tbody);
+      this.box.addEventListener("scroll", () => {
+        if (this._raf) return;
+        this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); });
+      }, { passive: true });
+    }
+    this.cols = (t && t.tHead && t.tHead.rows[0]) ? t.tHead.rows[0].cells.length : 20;
+    this.draw(true);
+  },
+  // 지금 표 상자 스크롤 위치에서 보일 줄만 그림 (같은 범위면 그대로)
+  draw(force) {
+    if (!this.on) return;
+    const box = this.box, n = this.items.length;
+    const head = box.querySelector("thead");
+    const rowH = this.rowH || 34;
+    const top = Math.max(0, box.scrollTop - (head ? head.offsetHeight : 0));
+    const first = Math.max(0, Math.floor(top / rowH) - this.BUFFER);
+    const last = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / rowH) + this.BUFFER);   // 숨은 상태에서 그리면 높이가 0
+    if (!force && first === this._range[0] && last === this._range[1]) return;
+    this._range = [first, last];
+    const pad = () => `<tr class="wbs-vpad" aria-hidden="true"><td colspan="${this.cols}"></td></tr>`;
+    this.tbody.innerHTML = pad() + this.items.slice(first, last).map(it => WbsLazyEdit.wrap(wbsRowHtml(it.row, it.idx, this.ctx))).join("") + pad();
+    const pads = this.tbody.querySelectorAll(":scope > .wbs-vpad > td");
+    pads[0].style.height = (first * rowH) + "px";
+    pads[1].style.height = ((n - last) * rowH) + "px";
+    if (!this.rowH) {
+      // 첫 그리기에서 실제 줄 높이를 한 번 재고 다시 맞춤 (줄 높이는 CSS 로 고정 — .wbs-virtual)
+      const r = this.tbody.querySelector("tr[data-wbs-id]");
+      if (r && r.offsetHeight) { this.rowH = r.offsetHeight; return this.draw(true); }
+    }
+    if (typeof WbsDetail !== "undefined") WbsDetail.markRow(true);
+  },
+  // 보이는 순서의 Task ID (상세 패널 이전 · 다음)
+  ids() { return this.items.map(it => it.row.id); },
+  has(id) { return this.items.some(it => it.row.id === id); },
+  // 그 줄이 그려지도록 스크롤 (그려져 있으면 그대로)
+  reveal(id) {
+    if (!this.on) return false;
+    const i = this.items.findIndex(it => it.row.id === id);
+    if (i === -1) return false;
+    if (i >= this._range[0] + 2 && i < this._range[1] - 2 && this.tbody.querySelector(`tr[data-wbs-id="${CSS.escape(id)}"]`)) return true;
+    const head = this.box.querySelector("thead");
+    this.box.scrollTop = Math.max(0, i * (this.rowH || 34) + (head ? head.offsetHeight : 0) - this.box.clientHeight / 3);
+    this.draw();
+    return true;
+  }
+};
+window.WbsVirtual = WbsVirtual;
+
+// -----------------------------------------------------------------------------
+// 편집할 때만 입력칸 (보이는 줄만 그릴 때): 평소에는 글자로 보이고, 누르거나 Tab 으로 들어오면 그 자리에 원래 입력칸
+//  입력칸(특히 날짜)은 화면 요소가 많아 줄마다 11개씩 두면 표를 열 때마다 계산이 커짐. 입력칸은 data-ed 에 그대로 담아 두고
+//  바꿔 끼우므로 값 저장 · 다시 계산은 예전과 같은 처리(data-change → UiEvents)
+// -----------------------------------------------------------------------------
+var WbsLazyEdit = {
+  wrap(html) {
+    return html
+      .replace(/<select\b[\s\S]*?<\/select>/g, m => this._span(m, true))
+      .replace(/<input\b[^>]*>/g, m => this._span(m, false));
+  },
+  _span(tag, isSelect) {
+    const open = isSelect ? tag.slice(0, tag.indexOf(">") + 1) : tag;
+    const attr = n => { const r = new RegExp("\\s" + n + "=\"([^\"]*)\"").exec(open); return r ? r[1] : ""; };
+    const kind = isSelect ? "select" : (attr("type") || "text");
+    let shown = attr("value");
+    if (isSelect) { const o = /<option[^>]*\sselected[^>]*>([\s\S]*?)<\/option>/.exec(tag); shown = o ? o[1] : ""; }
+    const ro = /\s(readonly|disabled)(\s|>|=)/.test(open);
+    const cls = attr("class"), title = attr("title"), dow = attr("data-dow");
+    return `<span class="wbs-ed wbs-ed-${kind}${cls ? " " + cls : ""}"${dow ? ` data-dow="${dow}"` : ""}${title ? ` title="${title}"` : ""}${ro ? "" : ` tabindex="0" data-ed="${escapeAttr(tag)}"`}>${shown}</span>`;
+  },
+  // 글자 칸 → 원래 입력칸 (누르면 날짜는 달력도 바로)
+  open(span, byPointer) {
+    const tpl = document.createElement("template");
+    tpl.innerHTML = span.getAttribute("data-ed") || "";
+    const el = /** @type {HTMLInputElement} */ (tpl.content.firstElementChild);
+    if (!el) return;
+    span.replaceWith(el);
+    el.focus();
+    if (byPointer && el.type === "date" && el.showPicker) { try { el.showPicker(); } catch (e) { /* 사용자 동작이 아닐 때 */ } }
+  },
+  bind(tbody) {
+    tbody.addEventListener("mousedown", e => {
+      const sp = e.target && e.target.closest ? e.target.closest(".wbs-ed[data-ed]") : null;
+      if (sp) { e.preventDefault(); this.open(sp, true); }
+    });
+    tbody.addEventListener("focusin", e => {
+      const sp = e.target && e.target.closest ? e.target.closest(".wbs-ed[data-ed]") : null;
+      if (sp) this.open(sp, false);
+    });
+  }
+};
+window.WbsLazyEdit = WbsLazyEdit;
 
 // 상태 조회 · 선행 Task 표시
 var WbsStatusView = {

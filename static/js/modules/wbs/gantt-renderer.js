@@ -112,18 +112,13 @@ const GanttRenderer = {
     return wrap;
   },
 
+  // 칸 경계선은 줄 배경 무늬 하나로 (.gantt-crow — 칸 폭은 --gantt-col-w). 예전에는 칸마다 선 요소를 줄마다 만들어
+  //  주 단위 · 1,000줄이면 선만 6만 개 — 화면을 열 때 몇 초씩 걸림
   _chartRow(tl) {
     const row = document.createElement("div");
-    row.className = "gantt-row";
+    row.className = "gantt-row gantt-crow";
     row.style.width = `${tl.totalWidth}px`;
     row.style.position = "relative";
-    let x = 0;
-    tl.cols.forEach(c => {
-      x += c.width;
-      const g = document.createElement("div");
-      g.style.cssText = `position:absolute; left:${x - 1}px; top:0; bottom:0; width:1px; background:rgba(148,163,184,0.22);`;
-      row.appendChild(g);
-    });
     return row;
   },
 
@@ -137,6 +132,99 @@ const GanttRenderer = {
     el.title = `[${isIntegrated ? "종합" : ms.scope} 마일스톤] ${ms.name} (${ms.date})${ms.desc ? "\n" + ms.desc : ""}`;
     el.innerHTML = `<span class="gantt-pm-diamond${done ? " passed" : ""}">◆</span><span class="gantt-pm-label">${escapeHtml(ms.name)}</span>`;
     return el;
+  },
+
+  V_THRESHOLD: 200,
+  V_BUFFER: 15,
+  // Task 한 줄: [왼쪽 목록 줄, 차트 줄] — 마우스를 올리면 두 줄을 함께 강조
+  _taskRows(task, ctx) {
+    const { tl, predWarn, blShow, bySystem } = ctx;
+      const trow = this._treeRow(`
+        <span class="lvl-badge lvl-${task.level}">L${task.level}</span>
+        <span class="u-fs-xs u-c-muted u-mr-4">[${escapeHtml(task.id)}]</span>
+        <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</span>`, task.level);
+
+      const row = this._chartRow(tl);
+      if (task.pStart) {
+        const pEnd = task.pEnd || task.pStart;
+        const left = Math.max(0, this._x(tl, task.pStart));
+        const width = Math.max(18, this._x(tl, pEnd) + Math.round(tl.pxPerDay) - left - 2);
+        const st = WBSEngine.getTaskStatus(task, projectConfig.reportDate);
+        const color = st.code === "completed" ? "var(--success)" : st.code === "delayed" ? "var(--danger)" : st.code === "progress" ? "var(--accent)" : "var(--primary)";
+        const isPoint = task.isLeaf && task.pStart === pEnd;
+        if (isPoint || (task.name || "").includes("마일스톤")) {
+          const ms = document.createElement("div");
+          ms.className = "gantt-milestone";
+          ms.style.left = `${left + 3}px`;
+          ms.title = `[마일스톤 Task] ${task.name} (${task.pStart})`;
+          row.appendChild(ms);
+        } else {
+          row.appendChild(this._progressBar(task, left, width, st));
+        }
+        if (predWarn.has(task)) {
+          const dot = document.createElement("div");
+          dot.className = "gantt-pred-dot";
+          dot.style.left = `${Math.max(0, left - 5)}px`;
+          dot.title = "⛓ " + WbsStatusView.tip(predWarn.get(task));
+          row.appendChild(dot);
+        }
+        // 기준선: 계획 막대 아래 얇은 선 (기준선 확정 뒤에만 — modules/wbs/baseline.js)
+        //  기준선 일정은 연한 막대, 기준선 종료 뒤로 밀린 기간은 빨간 막대 + "+N일"
+        if (blShow && task.bStart && task.bEnd) {
+          const bl = document.createElement("div"), bx = Math.max(0, this._x(tl, task.bStart));
+          const v = Baseline.varOf(task, projectConfig);
+          const tip = I18N.tf("기준선 {s} ~ {e}", { s: task.bStart, e: task.bEnd }) + (v ? ` (${v > 0 ? "+" : ""}${v}${I18N.t("일")})` : "");
+          bl.className = "gantt-bline";
+          bl.style.left = `${bx}px`;
+          const bEndX = this._x(tl, task.bEnd) + Math.round(tl.pxPerDay);
+          bl.style.width = `${Math.max(4, bEndX - bx - 2)}px`;
+          bl.title = tip;
+          row.appendChild(bl);
+          if (v > 0 && task.pEnd) {
+            const sl = document.createElement("div");
+            sl.className = "gantt-bslip";
+            sl.style.left = `${bEndX - 2}px`;
+            sl.style.width = `${Math.max(3, this._x(tl, task.pEnd) + Math.round(tl.pxPerDay) - bEndX)}px`;
+            sl.title = tip;
+            sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
+            row.appendChild(sl);
+          }
+        }
+      }
+      // 서브시스템 마일스톤은 해당 서브시스템 L1 행에 표시
+      if (task.level === 1 && bySystem.has(task.system)) {
+        bySystem.get(task.system).forEach(m => row.appendChild(this._milestoneMarker(tl, m, false)));
+      }
+      const on = () => { trow.classList.add("gantt-row-hover"); row.classList.add("gantt-row-hover"); };
+      const off = () => { trow.classList.remove("gantt-row-hover"); row.classList.remove("gantt-row-hover"); };
+      [trow, row].forEach(el => { el.addEventListener("mouseenter", on); el.addEventListener("mouseleave", off); });
+      return [trow, row];
+  },
+  // 보이는 줄만 다시 그림 (스크롤 · 처음 그릴 때)
+  _vdraw(force) {
+    const v = this._v;
+    if (!v || !v.on || !v.wrap.isConnected) return;
+    const rowH = v.rowH || 30;
+    const headH = v.tree.firstElementChild ? v.tree.firstElementChild.offsetHeight : 36;
+    const top = Math.max(0, v.wrap.scrollTop - headH);
+    const n = v.list.length;
+    const first = Math.max(0, Math.floor(top / rowH) - this.V_BUFFER);
+    const last = Math.min(n, Math.ceil((top + (v.wrap.clientHeight || window.innerHeight)) / rowH) + this.V_BUFFER);
+    if (!force && first === v.range[0] && last === v.range[1]) return;
+    v.range = [first, last];
+    [v.tree, v.rows].forEach((box, k) => {
+      let el = v.padT[k].nextSibling;
+      while (el && el !== v.padB[k]) { const nx = el.nextSibling; el.remove(); el = nx; }
+    });
+    const ft = document.createDocumentFragment(), fc = document.createDocumentFragment();
+    v.list.slice(first, last).forEach(task => { const [t, c] = this._taskRows(task, v.ctx); ft.appendChild(t); fc.appendChild(c); });
+    v.tree.insertBefore(ft, v.padB[0]); v.rows.insertBefore(fc, v.padB[1]);
+    v.padT.forEach(p => { p.style.height = (first * rowH) + "px"; });
+    v.padB.forEach(p => { p.style.height = ((n - last) * rowH) + "px"; });
+    if (!v.rowH) {
+      const r = v.padT[0].nextElementSibling;
+      if (r && r.offsetHeight) { v.rowH = r.offsetHeight; this._vdraw(true); }
+    }
   },
 
   render(wbsData, holidays) {
@@ -170,6 +258,7 @@ const GanttRenderer = {
     const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays);
 
     header.style.width = `${tl.totalWidth}px`;
+    rows.style.setProperty("--gantt-col-w", `${(tl.cols[0] || { width: 72 }).width}px`);
     // 목록 머리글 (차트 머리글과 높이를 맞춰 행 위치 정렬)
     const head = document.createElement("div");
     head.className = "gantt-tree-head";
@@ -227,76 +316,25 @@ const GanttRenderer = {
 
     // 선행 Task 경고: 막대 왼쪽 끝에 주황 점 (연결선은 그리지 않음)
     const predWarn = WBSEngine.predWarnings(wbsData, projectConfig.reportDate);
-    filtered.forEach(task => {
-      tree.appendChild(this._treeRow(`
-        <span class="lvl-badge lvl-${task.level}">L${task.level}</span>
-        <span class="u-fs-xs u-c-muted u-mr-4">[${escapeHtml(task.id)}]</span>
-        <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</span>`, task.level));
-
-      const row = this._chartRow(tl);
-      if (task.pStart) {
-        const pEnd = task.pEnd || task.pStart;
-        const left = Math.max(0, this._x(tl, task.pStart));
-        const width = Math.max(18, this._x(tl, pEnd) + Math.round(tl.pxPerDay) - left - 2);
-        const st = WBSEngine.getTaskStatus(task, projectConfig.reportDate);
-        const color = st.code === "completed" ? "var(--success)" : st.code === "delayed" ? "var(--danger)" : st.code === "progress" ? "var(--accent)" : "var(--primary)";
-        const isPoint = task.isLeaf && task.pStart === pEnd;
-        if (isPoint || (task.name || "").includes("마일스톤")) {
-          const ms = document.createElement("div");
-          ms.className = "gantt-milestone";
-          ms.style.left = `${left + 3}px`;
-          ms.title = `[마일스톤 Task] ${task.name} (${task.pStart})`;
-          row.appendChild(ms);
-        } else {
-          row.appendChild(this._progressBar(task, left, width, st));
-        }
-        if (predWarn.has(task)) {
-          const dot = document.createElement("div");
-          dot.className = "gantt-pred-dot";
-          dot.style.left = `${Math.max(0, left - 5)}px`;
-          dot.title = "⛓ " + WbsStatusView.tip(predWarn.get(task));
-          row.appendChild(dot);
-        }
-        // 기준선: 계획 막대 아래 얇은 선 (기준선 확정 뒤에만 — modules/wbs/baseline.js)
-        //  기준선 일정은 연한 막대, 기준선 종료 뒤로 밀린 기간은 빨간 막대 + "+N일"
-        if (blShow && task.bStart && task.bEnd) {
-          const bl = document.createElement("div"), bx = Math.max(0, this._x(tl, task.bStart));
-          const v = Baseline.varOf(task, projectConfig);
-          const tip = I18N.tf("기준선 {s} ~ {e}", { s: task.bStart, e: task.bEnd }) + (v ? ` (${v > 0 ? "+" : ""}${v}${I18N.t("일")})` : "");
-          bl.className = "gantt-bline";
-          bl.style.left = `${bx}px`;
-          const bEndX = this._x(tl, task.bEnd) + Math.round(tl.pxPerDay);
-          bl.style.width = `${Math.max(4, bEndX - bx - 2)}px`;
-          bl.title = tip;
-          row.appendChild(bl);
-          if (v > 0 && task.pEnd) {
-            const sl = document.createElement("div");
-            sl.className = "gantt-bslip";
-            sl.style.left = `${bEndX - 2}px`;
-            sl.style.width = `${Math.max(3, this._x(tl, task.pEnd) + Math.round(tl.pxPerDay) - bEndX)}px`;
-            sl.title = tip;
-            sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
-            row.appendChild(sl);
-          }
-        }
+    const ctx = { tl, predWarn, blShow, bySystem };
+    // 줄이 많으면 보이는 줄만 그림 (WBS 표와 같은 방식) — 위 · 아래 빈 칸 높이로 스크롤 막대를 전체 줄 수에 맞춤
+    const v = this._v = { list: filtered, ctx, tree, rows, wrap: tree.parentElement, range: [-1, -1], on: filtered.length > this.V_THRESHOLD && !!tree.parentElement };
+    if (!v.on) {
+      filtered.forEach(task => { const [t, c] = this._taskRows(task, ctx); tree.appendChild(t); rows.appendChild(c); });
+    } else {
+      const sp = () => { const d = document.createElement("div"); d.className = "gantt-vpad"; return d; };
+      v.padT = [sp(), sp()]; v.padB = [sp(), sp()];
+      tree.appendChild(v.padT[0]); tree.appendChild(v.padB[0]);
+      rows.appendChild(v.padT[1]); rows.appendChild(v.padB[1]);
+      if (!v.wrap.dataset.vBound) {
+        v.wrap.dataset.vBound = "1";
+        v.wrap.addEventListener("scroll", () => {
+          if (this._raf) return;
+          this._raf = requestAnimationFrame(() => { this._raf = 0; this._vdraw(); });
+        }, { passive: true });
       }
-      // 서브시스템 마일스톤은 해당 서브시스템 L1 행에 표시
-      if (task.level === 1 && bySystem.has(task.system)) {
-        bySystem.get(task.system).forEach(m => row.appendChild(this._milestoneMarker(tl, m, false)));
-      }
-      rows.appendChild(row);
-    });
-
-    // 같은 행 강조 (목록 ↔ 차트)
-    const treeRows = [...tree.querySelectorAll(".gantt-row")];
-    const chartRows = [...rows.querySelectorAll(".gantt-row")];
-    treeRows.forEach((tr, i) => {
-      const cr = chartRows[i];
-      if (!cr) return;
-      const on = () => { tr.classList.add("gantt-row-hover"); cr.classList.add("gantt-row-hover"); };
-      const off = () => { tr.classList.remove("gantt-row-hover"); cr.classList.remove("gantt-row-hover"); };
-      [tr, cr].forEach(el => { el.addEventListener("mouseenter", on); el.addEventListener("mouseleave", off); });
-    });
+      this._vdraw(true);
+    }
 
     // 기준일 세로선 (머리글 + 전체 행)
     const rep = projectConfig.reportDate;

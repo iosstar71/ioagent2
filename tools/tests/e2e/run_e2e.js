@@ -549,6 +549,54 @@ async function main() {
     });
     check("Whole-data Excel: the exported workbook (with the test-defects sheet) uploads again with the same row counts",
       !xl.err.length && JSON.stringify(xl.before) === JSON.stringify(xl.after) && xl.before.wbs > 0 && xl.before.def > 0, JSON.stringify(xl));
+    // 큰 프로젝트 (WBS 약 1,000줄 — 현장 소규모 규모): 보이는 줄만 그리기 · 편집할 때만 입력칸 · 화면 전환 속도
+    //  자료는 이 화면에서만 늘렸다가 되돌림 (저장하지 않음)
+    const bigSet = await wc.evaluate(async () => {
+      const S = x => JSON.parse(JSON.stringify(x));
+      window.__keepWbs = wbsData; window.__dirty0 = SyncManager.dirtyCount();
+      const grown = wbsData.slice(); let k = 0;
+      while (grown.length < 1000) window.__keepWbs.forEach(r => { const c = S(r); c._uid = (r._uid || "u") + "_big" + (++k); grown.push(c); });
+      DataRegistry.set("wbsData", grown);
+      WBSEngine.sortAndAutoNumber(wbsData); WBSEngine.markLeafNodes(wbsData); WBSEngine.rollup(wbsData);
+      ScreenRender._stale.add("tab-wbs"); changeTheme("light");
+      return wbsData.length;
+    });
+    const cdp = await wc.context().newCDPSession(wc);
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });   // 사무용 노트북 수준
+    // 배포본은 eval 이 막혀 있으므로 동작을 이름으로 (화면 이동 · 테마)
+    const timeTo = async what => wc.evaluate(async what => { const t0 = performance.now(); if (what.startsWith("tab-")) GShell.go(what); else changeTheme(what); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); const ms = performance.now() - t0; await new Promise(r => setTimeout(r, 900)); return Math.round(ms); }, what);
+    const speed = {};
+    speed.wbs = await timeTo("tab-wbs"); speed.gantt = await timeTo("tab-gantt"); speed.req = await timeTo("tab-req");
+    speed.wbs2 = await timeTo("tab-wbs"); speed.theme = await timeTo("dark"); speed.mywork = await timeTo("tab-mywork"); speed.gantt2 = await timeTo("tab-gantt");
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 1 });
+    const vs = await wc.evaluate(async () => {
+      const r = { n: wbsData.length };
+      GShell.go("tab-wbs"); changeTheme("light"); await new Promise(x => setTimeout(x, 300));
+      const box = document.getElementById("wbsTable").closest(".table-container"), rows = () => document.querySelectorAll("#wbsTableBody tr[data-wbs-id]").length;
+      r.on = WbsVirtual.on; r.top = rows(); box.scrollTop = box.scrollHeight; await new Promise(x => setTimeout(x, 300)); r.bottom = rows();
+      const last = [...document.querySelectorAll("#wbsTableBody tr[data-wbs-id]")].pop(); r.lastOk = !!last && last.dataset.wbsId === WbsVirtual.items[WbsVirtual.items.length - 1].row.id;
+      r.inputs = document.querySelectorAll("#wbsTableBody input").length;
+      const sp = document.querySelector("#wbsTableBody .wbs-ed.wbs-in-name[data-ed]"); const id = sp.closest("tr").dataset.wbsId;
+      sp.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+      const inp = document.activeElement; r.swap = inp.tagName === "INPUT"; inp.value = "BIG-EDIT"; inp.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise(x => setTimeout(x, 300)); r.saved = (wbsData.find(t => t.id === id) || {}).name === "BIG-EDIT";
+      const far = WbsVirtual.items[600]; box.scrollTop = 0; await new Promise(x => setTimeout(x, 200)); WbsDetail.open(far.idx); await new Promise(x => setTimeout(x, 300));
+      r.reveal = ((document.querySelector("#wbsTableBody tr.neo-sel") || {}).dataset || {}).wbsId === far.row.id; WbsDetail.close();
+      GShell.go("tab-gantt"); await new Promise(x => setTimeout(x, 300));
+      const g = GanttRenderer._v; g.wrap.scrollTop = g.wrap.scrollHeight; await new Promise(x => setTimeout(x, 300));
+      r.ganttOn = g.on; r.ganttRows = document.querySelectorAll("#ganttRowsContainer .gantt-row").length; r.ganttGrid = document.querySelectorAll("#ganttRowsContainer .gantt-row > div:not([class])").length;
+      r.dom = document.getElementsByTagName("*").length;
+      // 되돌림
+      DataRegistry.set("wbsData", window.__keepWbs); window.__keepWbs = null;
+      WBSEngine.sortAndAutoNumber(wbsData); WBSEngine.markLeafNodes(wbsData); WBSEngine.rollup(wbsData); ScreenRender._stale.add("tab-wbs"); GShell.go("tab-mywork");
+      r.restored = SyncManager.dirtyCount() === window.__dirty0;
+      return r;
+    });
+    check("Large project (WBS ~1,000 rows): only the visible rows are drawn (stays under 100 rows after scrolling to the end), text until clicked then the real input, Gantt the same, off-screen task opens in place",
+      vs.on && vs.top <= 100 && vs.bottom <= 100 && vs.lastOk && vs.inputs <= 2 && vs.swap && vs.saved && vs.reveal && vs.ganttOn && vs.ganttRows <= 100 && vs.ganttGrid === 0 && vs.dom < 30000 && vs.restored, JSON.stringify(vs));
+    // 속도 기준 (CPU 4배 느리게): 예전 WBS 12초 · Gantt 11초 · 테마 7.6초. 측정 흔들림을 감안해 기준은 처음 열기 1초 · 그 밖 0.6초
+    check("Large project speed (CPU x4): WBS / Gantt first open under 1s, switching back, theme and light screens under 0.6s",
+      speed.wbs < 1000 && speed.gantt < 1000 && speed.req < 600 && speed.wbs2 < 600 && speed.theme < 600 && speed.mywork < 600 && speed.gantt2 < 600, JSON.stringify(speed) + " rows " + bigSet);
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };

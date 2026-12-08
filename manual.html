@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOSTAR-PM SimpleL v1.9.25 — 사용자 매뉴얼</title>
+  <title>IOSTAR-PM SimpleL v1.9.26 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -36,7 +36,7 @@
   <header>
     <div>
       <h1>IOSTAR-PM SimpleL 사용자 매뉴얼</h1>
-      <p>IOSTAR-PM SimpleL v1.9.25 · 100% 오프라인 로컬 PC · 태블릿 프로젝트 통합 관리 (L = 로컬, 예전 Standalone)</p>
+      <p>IOSTAR-PM SimpleL v1.9.26 · 100% 오프라인 로컬 PC · 태블릿 프로젝트 통합 관리 (L = 로컬, 예전 Standalone)</p>
     </div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
   </header>
@@ -89,7 +89,7 @@
         <tbody>
           <tr><td><b>🙋 내 업무</b></td><td>내 업무</td><td>이번 주 내 Task(담당자가 나인 금주 · 차주 · 지연 Task — 누르면 WBS 상세에서 진척 입력), PM 은 서브시스템별 미처리 건수 표, 이번 주 주간보고 작성 상태, 체크할 일 · 내 할 일</td></tr>
           <tr><td><b>📊 현황</b></td><td>진척 현황<br>지연·이슈<br>단계별 진척</td><td>종합 공정률 · S-커브 · 지연/임박 Task 집계, 서브시스템별 요구사항·VOC·결함 통합 매트릭스, 단계(Phase)별 진척률 확인</td></tr>
-          <tr><td><b>🗓️ 일정</b></td><td>WBS · 간트</td><td>레벨 1~5 WBS 편집(엑셀 복붙·자동 가중치·기준선 비교), 우측 상세 패널, 간트 차트 타임라인 조회</td></tr>
+          <tr><td><b>🗓️ 일정</b></td><td>WBS · 간트</td><td>레벨 1~5 WBS 편집(엑셀 복붙·자동 가중치·기준선 비교), 우측 상세 패널, 간트 차트 타임라인 조회. 줄이 200줄을 넘는 큰 표는 보이는 줄만 그려 빠르게 열리고, 칸은 글자로 보이다가 누르거나 Tab 으로 들어가면 입력칸이 됩니다 (날짜 칸은 달력이 바로 열림)</td></tr>
           <tr><td><b>📌 요구관리</b></td><td>요구사항 · VOC</td><td>초기/추가 요구사항(REQ)과 연계 WBS 평균 실적 추적, VOC 접수·유형 판정·요구사항 승격 관리. 상태는 <b>진행전 · 진행 · 완료 · 보류</b> (예전 '대기'는 진행전으로 바뀜)</td></tr>
           <tr><td><b>🐞 테스트</b></td><td>결함 · 패치</td><td>테스트 단계별 결함 원인·조치·심각도 추적, 결함·VOC·요구사항과 연계된 패치 일정(UI·BATCH·데이터집계) 관리. 금주 패치 = 주간보고 주차</td></tr>
           <tr><td><b>📝 회의·보고</b></td><td>회의<br>보고서</td><td>회의 일정·회의록(안건/결정사항)·후속조치(Action Item) 관리, 주간보고 작성 및 PPT·HTML·메일·공식 종합보고서 출력</td></tr>

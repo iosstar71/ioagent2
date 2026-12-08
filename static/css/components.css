@@ -1462,3 +1462,21 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 .ms-slides li { display: flex; gap: 8px; padding: 2px 0; }
 .ms-slides li.ms-li-ch { font-weight: 700; color: var(--text-main); margin-top: 6px; }
 .ms-pg { width: 22px; text-align: right; color: var(--text-muted); flex: none; }
+
+/* WBS 표 — 보이는 줄만 그릴 때(WbsVirtual): 줄 높이가 같아야 스크롤 위치가 맞으므로 칸 글이 줄바꿈되지 않게 */
+#wbsTable.wbs-virtual tbody td { white-space: nowrap; }
+#wbsTable .wbs-vpad td { padding: 0; border: 0; background: transparent; }
+/* Gantt 칸 경계선: 줄마다 선 요소 대신 배경 무늬 (칸 폭 --gantt-col-w 는 gantt-renderer.js 가 정함, 표시 단위마다 칸 폭이 같음) */
+.gantt-row.gantt-crow { background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--gantt-col-w, 72px) - 1px), rgba(148,163,184,0.22) calc(var(--gantt-col-w, 72px) - 1px), rgba(148,163,184,0.22) var(--gantt-col-w, 72px)); }
+/* 편집할 때만 입력칸 (WbsLazyEdit — 큰 WBS 표): 평소에는 입력칸과 같은 자리 · 폭의 글자, 누르면 입력칸으로 바뀜 */
+#wbsTable .wbs-ed { display: inline-block; box-sizing: border-box; min-height: 24px; padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; font-size: var(--fs-sm, 12px); color: var(--text); }
+#wbsTable .wbs-ed[data-ed] { cursor: text; border-color: var(--line); background: var(--card); }
+#wbsTable .wbs-ed[data-ed]:hover { border-color: var(--line-strong); }
+#wbsTable .wbs-ed:not([data-ed]) { color: var(--muted); }
+#wbsTable .wbs-ed-date { width: 94px; font-size: var(--fs-xs, 11px); }
+#wbsTable .wbs-ed-number { text-align: right; }
+#wbsTable .wbs-ed-date[data-dow="토"] { color: var(--c1); }
+#wbsTable .wbs-ed-date[data-dow="일"] { color: var(--bad); }
+#wbsTable .wbs-ed.wbs-owner { width: 92px; }
+#wbsTable .wbs-ed.date-out-of-range, #wbsTable .wbs-ed.date-reversed, #wbsTable .wbs-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
+#wbsTable .wbs-ed.holiday-date-highlight { background: var(--warn-bg); }
