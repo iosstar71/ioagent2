@@ -267,28 +267,125 @@ var ExecDeck = {
     return paras.map(q => Object.assign({}, q, { size: Math.max(7.2, Math.round(q.size * scale * 2) / 2) }));
   },
 
+  // ---- 표 글자 재기 — PowerPoint(맑은 고딕)가 행을 키우지 않도록 넉넉하게 셈 ----
+  //  줄 높이 = 글자 크기 × LINE_EM, 줄 바꿈은 낱말 단위로 셈 (글자 단위로 바꾸는 설정이어도 줄 수가 더 적게 나옴)
+  LINE_EM: 1.38,
+  _chW(ch) {
+    if (ch.charCodeAt(0) > 0x2E80) return 1;
+    if (/[A-Z]/.test(ch)) return 0.68;
+    if (/[0-9%#@&]/.test(ch)) return 0.6;
+    if (/[ .,:;'|!il()[\]\-]/.test(ch)) return 0.36;
+    return 0.56;
+  },
+  textW(s, size, bold) { let u = 0; for (const ch of String(s)) u += this._chW(ch); return u * size / 72 * (bold ? 1.06 : 1); },
+  textLines(s, size, wIn, bold) {
+    const avail = Math.max(0.05, wIn);
+    return String(s).split("\n").reduce((n, seg) => {
+      let lines = 1, cur = 0;
+      seg.split(/(?<= )/).forEach(word => {
+        const w = this.textW(word, size, bold);
+        if (cur + this.textW(word.trimEnd(), size, bold) <= avail) { cur += w; return; }
+        if (cur > 0) { lines++; cur = 0; }
+        if (w <= avail) { cur = w; return; }
+        for (const ch of word) { const cw = this.textW(ch, size, bold); if (cur + cw > avail) { lines++; cur = 0; } cur += cw; }
+      });
+      return n + lines;
+    }, 0);
+  },
+  lineH(size) { return size * this.LINE_EM / 72; },
+  _cellPad(o = {}) { return { x: (o.pad || 0.04) + (o.tight ? 8000 : 32000) / 914400, y: (o.tight ? 6000 : 20000) / 914400 }; },
+  // 한 줄 글자가 들어가는 가장 낮은 행 높이 (in)
+  rowMin(size, o = {}) { return Math.ceil((this.lineH(size) + 2 * this._cellPad(o).y + 0.008) * 100) / 100; },
+  parasH(paras, wIn) { return paras.reduce((a, q) => a + this.textLines(q.text, q.size, wIn - (q.bullet ? 0.16 : 0), q.bold) * this.lineH(q.size), 0); },
+  // 칸 글자를 칸 높이에 맞춤: 글자를 1.5pt 까지 줄이고, 그래도 넘치면 뒤를 「…」로 줄임 → 행 높이가 늘지 않음
+  fitCell(paras, wIn, hIn) {
+    if (!paras.length || this.parasH(paras, wIn) <= hIn) return paras;
+    const sized = d => paras.map(q => Object.assign({}, q, { size: Math.max(5.5, q.size - d) }));
+    for (const d of [0.5, 1, 1.5]) { const ps = sized(d); if (this.parasH(ps, wIn) <= hIn) return ps; }
+    const out = [];
+    let used = 0;
+    for (const q of sized(1.5)) {
+      const lh = this.lineH(q.size), w = wIn - (q.bullet ? 0.16 : 0);
+      const room = Math.max(out.length ? 0 : 1, Math.floor((hIn - used + 1e-6) / lh));
+      if (room < 1) break;
+      const n = this.textLines(q.text, q.size, w, q.bold);
+      if (n <= room) { out.push(q); used += n * lh; continue; }
+      const chars = [...q.text];
+      let lo = 0, hi = chars.length;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        if (this.textLines(chars.slice(0, mid).join("").trimEnd() + "…", q.size, w, q.bold) <= room) lo = mid; else hi = mid - 1;
+      }
+      out.push(Object.assign({}, q, { text: chars.slice(0, lo).join("").trimEnd() + "…" }));
+      break;
+    }
+    return out;
+  },
+
   // 장표의 표 하나 — PPTX 에서는 PowerPoint 표(고쳐 쓸 수 있음), 미리보기(HTML)에서는 같은 모양의 상자
-  //   cols: 열 너비(in) 목록, rows: [{ h, cells: [{ paras, fill, line, lineW }] }], pad: 칸 안 좌우 여백(in), tight: 글자 여백 좁게
-  table(x, y, cols, rows, o = {}) { return Object.assign({ t: "table", x, y, cols, rows }, o); },
+  //   cols: 열 너비(in) 목록, rows: [{ h, cells: [{ paras, fill, line, lineW, rowSpan }] }], pad: 칸 안 좌우 여백(in), tight: 글자 여백 좁게
+  //   rowSpan · gridSpan: 아래 행 · 오른쪽 칸과 합친 칸 — 합쳐진 자리에는 { vMerge: true } · { hMerge: true } 를 둠 (둘 다면 둘 다)
+  //   행 높이는 고정: 칸 글자를 그 높이에 맞춰 둠(fitCell) — PowerPoint 가 행을 키워 표가 아래로 밀려나지 않게
+  table(x, y, cols, rows, o = {}) {
+    const pd = this._cellPad(o);
+    const fitted = rows.map((r, ri) => Object.assign({}, r, { cells: r.cells.map((c, ci) => {
+      if (c.vMerge || c.hMerge) return c;
+      const h = rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
+      const w = cols.slice(ci, ci + (c.gridSpan || 1)).reduce((a, b) => a + b, 0);
+      return Object.assign({}, c, { paras: this.fitCell(c.paras, w - pd.x * 2, h - pd.y * 2) });
+    }) }));
+    return Object.assign({ t: "table", x, y, cols, rows: fitted }, o);
+  },
+  // 들어가는 본문 행 수 (머리 행 + 본문 행이 maxY 를 넘지 않게)
+  fitRows(y, headH, bodyRows, maxY) {
+    let used = y + headH, n = 0;
+    while (n < bodyRows.length && used + bodyRows[n].h <= maxY + 1e-6) { used += bodyRows[n].h; n++; }
+    return n;
+  },
   tableBoxes(e) {
     const out = [];
     let yy = e.y;
     const pad = e.pad || 0.04;
-    e.rows.forEach(r => {
+    e.rows.forEach((r, ri) => {
       let xx = e.x;
       r.cells.forEach((c, j) => {
-        const w = e.cols[j];
-        out.push({ t: "rect", x: xx, y: yy, w, h: r.h, fill: c.fill, line: c.line, lineW: c.lineW });
-        out.push({ t: "text", x: xx + pad, y: yy, w: w - pad * 2, h: r.h, paras: c.paras, anchor: "ctr", tight: e.tight });
-        xx += w;
+        if (!c.vMerge && !c.hMerge) {
+          const w = e.cols.slice(j, j + (c.gridSpan || 1)).reduce((a, b) => a + b, 0);
+          const h = e.rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
+          out.push({ t: "rect", x: xx, y: yy, w, h, fill: c.fill, line: c.line, lineW: c.lineW });
+          out.push({ t: "text", x: xx + pad, y: yy, w: w - pad * 2, h, paras: c.paras, anchor: "ctr", tight: e.tight });
+        }
+        xx += e.cols[j];
       });
       yy += r.h;
     });
     return out;
   },
+  // 장표 배치 점검 (시험용): 표 칸 글자가 행 높이를 넘음 · 표가 아래 선을 넘음 · 표가 아래 글자와 겹침
+  layoutIssues(deck) {
+    const H = deck.wide16x9 ? 7.5 : this.AH, out = [];
+    deck.slides.forEach((sl, si) => sl.els.forEach(e => {
+      if (e.t !== "table") return;
+      const pd = this._cellPad(e), bottom = e.y + e.rows.reduce((a, r) => a + r.h, 0);
+      const where = `#${si + 1} ${sl.name}`;
+      if (bottom > H - 0.33) out.push(`${where}: table bottom ${bottom.toFixed(2)}`);
+      e.rows.forEach((r, ri) => r.cells.forEach((c, ci) => {
+        if (c.vMerge || c.hMerge) return;
+        const h = e.rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
+        const need = this.parasH(c.paras, e.cols.slice(ci, ci + (c.gridSpan || 1)).reduce((a, b) => a + b, 0) - pd.x * 2) + pd.y * 2;
+        if (need > h + 0.005) out.push(`${where}: cell r${ri}c${ci} needs ${need.toFixed(3)} > ${h.toFixed(3)}`);
+      }));
+      const x1 = e.x + e.cols.reduce((a, b) => a + b, 0);
+      sl.els.forEach(o => {
+        if (o.t !== "text" || !(o.paras || []).some(q => q.text.trim())) return;
+        if (o.y > e.y + 0.02 && o.y < bottom - 0.02 && o.x < x1 - 0.02 && o.x + o.w > e.x + 0.02) out.push(`${where}: text "${(o.paras[0].text || "").slice(0, 20)}" overlaps table`);
+      });
+    }));
+    return out;
+  },
   // 장표 요소의 글자 (표 칸 포함) — 시험 · 쪽 번호 채우기용
   elText(e) {
-    if (e.t === "table") return e.rows.map(r => r.cells.map(c => c.paras.map(q => q.text).join(" ")).join(" ")).join(" ");
+    if (e.t === "table") return e.rows.map(r => r.cells.map(c => (c.paras || []).map(q => q.text).join(" ")).join(" ")).join(" ");
     return (e.paras || []).map(q => q.text).join(" ");
   },
 
@@ -317,8 +414,10 @@ var ExecDeck = {
       const ln = (tag, color, w) => color ? `<a:${tag} w="${w}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:prstDash val="solid"/></a:${tag}>` : `<a:${tag} w="0"><a:noFill/></a:${tag}>`;
       const cell = c => {
         const w = Math.round((c.lineW || 0.75) * 12700);
+        const span = `${c.rowSpan > 1 ? ` rowSpan="${c.rowSpan}"` : ""}${c.gridSpan > 1 ? ` gridSpan="${c.gridSpan}"` : ""}`;
+        if (c.vMerge || c.hMerge) return `<a:tc${span}${c.hMerge ? ' hMerge="1"' : ""}${c.vMerge ? ' vMerge="1"' : ""}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ko-KR"/></a:p></a:txBody><a:tcPr/></a:tc>`;
         const fillXml = c.fill ? `<a:solidFill><a:srgbClr val="${c.fill}"/></a:solidFill>` : "<a:noFill/>";
-        return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${c.paras.map(q => para(q, 0)).join("")}</a:txBody>` +
+        return `<a:tc${span}><a:txBody><a:bodyPr/><a:lstStyle/>${c.paras.map(q => para(q, 0)).join("")}</a:txBody>` +
           `<a:tcPr marL="${padX}" marR="${padX}" marT="${padY}" marB="${padY}" anchor="ctr">${ln("lnL", c.line, w)}${ln("lnR", c.line, w)}${ln("lnT", c.line, w)}${ln("lnB", c.line, w)}${fillXml}</a:tcPr></a:tc>`;
       };
       return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${nid}" name="Table ${nid}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +

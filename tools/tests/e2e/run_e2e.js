@@ -700,6 +700,8 @@ async function main() {
       o.custom = ExecDeck.options().preset + "/" + !names().some(n => /S-커브/.test(n));
       DeckSettings.setPreset("detail");
       o.designs = ExecDeck.DESIGNS.map(d => { DeckSettings.setDesign(d.id); const deck = ExecDeck.build(wn); return deck.c.design === d.id && ExecDeck.toPptxBlob(deck).size > 5000 && ExecDeck.toHtml(deck).length > 5000; }).join();
+      // 표 배치: 칸 글자가 행 높이 안 · 표가 아래 선 위 · 표 아래 글자와 겹치지 않음 (넘는 행은 (계속) 장)
+      o.layout = ExecDeck.layoutIssues(ExecDeck.build(wn)).join(" / ") || "ok";
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       DeckSettings.render();
       reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
@@ -709,8 +711,8 @@ async function main() {
       o.dock = pn.top >= hd.bottom - 1 && hd.right > pn.left + 100;
       RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); renderReqMasterTable();
       return o; });
-    check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; detail panel starts under the screen header",
-      ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
+    check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; tables stay inside the page; detail panel starts under the screen header",
+      ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.layout === "ok" && ph3.dock, JSON.stringify(ph3));
     // 요건 반영: 서브메뉴 줄 통일 · 저장 방식 · 머리글 · Admin 프로젝트 · 자료 묶음 · 제출일 일괄 변경 · 테마 6종 · 달성률 "-"
     const rq = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -997,11 +999,12 @@ async function main() {
       MilestoneDeck.resetSections(); await wait(100);
       o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
       o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
+      o.layout = ["kickoff", "midterm", "completion"].map(t => ExecDeck.layoutIssues(MilestoneDeck.build(t, "exec_red")).join(" / ")).join("") || "ok";
       projectConfig.exportSettings.milestone = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.milestone) delete projectConfig.exportSettings.milestone;
       return o;
     });
-    check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion)",
-      msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.reset && msd.types === "true,true", JSON.stringify(msd));
+    check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion); tables stay inside the page",
+      msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.reset && msd.types === "true,true" && msd.layout === "ok", JSON.stringify(msd));
     // 회의 화면: 서브시스템 이름에 따옴표 · 꺾쇠가 있어도 선택 목록이 깨지지 않음 / 프로젝트 목록의 [새 프로젝트] = 신규 · 샘플 추가 창
     const esc = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), keep = subsystemsMeta[0].name;

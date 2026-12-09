@@ -386,6 +386,22 @@ async function zipPackTests() {
   eq("zip: an already compressed or non-zip file is returned unchanged", [again === out, (await ZP.compress(notZip)) === notZip], [true, true]);
 }
 
+// ---- PPT 표 (ExecDeck): 글자 줄 수 · 칸 맞춤 · 넘김 행 수 ----
+{
+  const ctx = load({});
+  vm.runInContext(JS("modules/report/exec-deck.js") + ";this.ExecDeck = ExecDeck;", ctx, { filename: "exec-deck.js" });
+  const X = ctx.ExecDeck, P = (text, size = 8.5) => ({ text, size, bold: false });
+  eq("ppt table: line count (short = 1, long Korean wraps, newline adds a line)",
+    [X.textLines("계획", 8.5, 1), X.textLines("가나다라마바사 아자차카 타파하 가나다라마바사 아자차카 타파하", 8.5, 1) >= 3, X.textLines("a\nb", 8.5, 1)], [1, true, 2]);
+  const h = X.rowMin(8.5);
+  const fitted = X.fitCell([P("가나다라마바사아자차카타파하 ".repeat(6))], 2, h - 0.044);
+  eq("ppt table: long text in a one-line row ends with … and fits the row height",
+    [fitted.length, /…$/.test(fitted[0].text), X.parasH(fitted, 2) <= h - 0.044 + 1e-9], [1, true, true]);
+  const t = X.table(0, 0, [1, 1], [{ h, cells: [{ paras: [P("짧음")] }, { paras: [P("긴 글자 ".repeat(20))] }] }]);
+  eq("ppt table: short cell kept as is, long cell clipped", [t.rows[0].cells[0].paras[0].text, /…$/.test(t.rows[0].cells[1].paras[0].text)], ["짧음", true]);
+  eq("ppt table: rows that fit under maxY", [X.fitRows(1, 0.3, [{ h: 0.3 }, { h: 0.3 }, { h: 0.3 }], 2.0), X.fitRows(1, 0.3, [{ h: 0.3 }], 1.2)], [2, 0]);
+}
+
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

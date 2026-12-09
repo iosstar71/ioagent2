@@ -12,12 +12,10 @@ MilestoneDeck.EXTRA = {
     fill(els);
     K.slides.push({ name: title, els });
   },
-  // 줄 수에 맞춘 높이의 표 (maxH 를 넘지 않게)
+  // 줄 수에 맞춘 높이의 표 (maxH 를 넘는 행은 다음 장 (계속) 으로) — 그린 표의 아래 y 를 돌려줌
   _tbl(K, els, x, y, w, headers, rows, ratios, o = {}, maxH = 5.6) {
     const list = rows.length ? rows : [["-"].concat(headers.slice(1).map((h, i) => (i === 0 ? "등록된 자료가 없습니다" : "")))];
-    const h = Math.min(maxH, 0.32 + list.length * (o.rh || 0.30));
-    K.drawTable(els, x, y, w, h, headers, list, ratios, o);
-    return y + h;
+    return K.drawTable(els, x, y, w, Math.min(maxH, 0.32 + list.length * (o.rh || 0.30)), headers, list, ratios, o);
   },
   _note(K, els, x, y, w, h, text) {
     els.push(K.R(x, y, w, h, K.CLR.MAN_BG, { line: K.CLR.MAN_BD, lineW: 0.8 }));
@@ -186,7 +184,7 @@ MilestoneDeck.EXTRA = {
       const ph = c.wbs.filter(t => t.level === 2);
       K.secHead(els, 6.72, 1.12, 6.26, "단계(Phase)별 진척", { badge: "WBS 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["서브시스템", "단계", "기간", "계획", "실적"],
-        ph.slice(0, 16).map(t => [t.system, t.name, `${String(t.pStart || "").slice(5)} ~ ${String(t.pEnd || "").slice(5)}`, `${Math.round(parseFloat(t.pProg) || 0)}%`, `${Math.round(parseFloat(t.aProg) || 0)}%`]),
+        ph.map(t => [t.system, t.name, `${String(t.pStart || "").slice(5)} ~ ${String(t.pEnd || "").slice(5)}`, `${Math.round(parseFloat(t.pProg) || 0)}%`, `${Math.round(parseFloat(t.aProg) || 0)}%`]),
         [0.9, 1.9, 1.3, 0.7, 0.7], { aligns: ["ctr", "l", "ctr", "ctr", "ctr"], size: 7.0, rh: 0.27 }, 5.5);
       K.secHead(els, 0.35, 4.85, 6.15, "기준선 대비 늦어진 Task", { badge: "기준선 자동" });
       this._tbl(K, els, 0.35, 5.13, 6.15, ["WBS ID", "Task", "기준선 종료", "현재 계획 종료"],

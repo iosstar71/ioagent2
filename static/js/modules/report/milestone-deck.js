@@ -139,10 +139,12 @@ var MilestoneDeck = {
     };
     // 장 번호(목차의 장.절)는 고른 구성에 따라 붙임 — 제목 앞의 예전 고정 번호는 지움. 쪽 번호는 다 만든 뒤 채움
     const cur = { prefix: "", multi: false, n: 0 };
-    const head16 = (title, keyMsg) => {
-      cur.n++;
-      const num = cur.prefix ? (cur.multi ? `${cur.prefix}-${cur.n}` : cur.prefix) + " " : "";
-      title = num + String(title).replace(/^\d+(-\d+)?\.\s*/, "");
+    const head16 = (title, keyMsg, cont) => {
+      if (!cont) {
+        cur.n++;
+        const num = cur.prefix ? (cur.multi ? `${cur.prefix}-${cur.n}` : cur.prefix) + " " : "";
+        title = num + String(title).replace(/^\d+(-\d+)?\.\s*/, "");
+      }
       const els = [
         R(0, 0, W, Hh, CLR.WHITE),
         R(0.35, 0.14, 0.055, 0.20, CLR.DIV_L),
@@ -160,20 +162,25 @@ var MilestoneDeck = {
         T(W - 3.20, Hh - 0.27, 2.85, 0.24, [p(`${docNo}   |   %%PG%%`, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true })
       ];
       badge(els, W - 2.38, 0.18, 0.82, 0.24, T_INFO.tag, themeId === "exec_red" ? CLR.RED_BG : CLR.BG_TH, CLR.DIV_L, 7.4, CLR.DIV_L);
-      return els;
+      return Object.assign(els, { title, keyMsg });
     };
 
+    // 표: 자리(h) 안에서 행을 나눔. 한 줄 글자가 들어가는 높이보다 낮아지면 그 높이로 두고, 자리를 넘는 행은 다음 장 (계속) 으로 (같은 행 높이)
+    //  칸 글자는 행 높이에 맞춰 둠(ExecDeck.table) — PowerPoint 가 행을 키워 아래 소제목 · 아래 선을 넘지 않게
+    const TBL = { pad: 0.03, tight: true };
     const drawTable = (els, x, y, w, h, headers, rows, ratios, o = {}) => {
       const fz = o.size || 7.6, hsz = o.headSize || 8.0;
       const totR = ratios.reduce((a, b) => a + b, 0);
       const colW = ratios.map(r => w * r / totR);
-      const hh = Math.min(0.30, h / Math.max(2, rows.length + 1) * 1.15);
-      const rh = (h - hh) / Math.max(1, rows.length);
+      const hh = o.fixHh || Math.max(ExecDeck.rowMin(hsz, TBL), Math.min(0.30, h / Math.max(2, rows.length + 1) * 1.15));
+      const minRh = ExecDeck.rowMin(fz, TBL), pd = ExecDeck._cellPad(TBL);
+      const rh = o.fixRh || Math.max(minRh, (h - hh) / Math.max(1, rows.length));
       const head = { h: hh, cells: headers.map(ht => ({ fill: CLR.INK, line: CLR.LINE_D, lineW: 0.4, paras: [p(ht, hsz, { bold: true, color: CLR.WHITE, align: "ctr" })] })) };
-      const body = rows.map((r, ri) => {
+      // 행 높이: 나눈 높이, 글자가 더 필요하면 그만큼 (네 줄까지 — 그보다 길면 칸에 맞춰 줄임)
+      const all = rows.map((r, ri) => {
         const isTot = (ri === rows.length - 1 && String(r[0] || "").startsWith("합계"));
         const rowBg = isTot ? CLR.BG_TH : (ri % 2 === 1 ? CLR.BG_SUB : CLR.WHITE);
-        return { h: rh, cells: r.map((val, ci) => {
+        const cells = r.map((val, ci) => {
           const txt = String(val == null ? "" : val);
           const isMan = txt.includes("[직접 작성");
           const al = (o.aligns && o.aligns[ci]) || "ctr";
@@ -184,11 +191,28 @@ var MilestoneDeck = {
           else if (txt.length <= 18 && /주의|보완/.test(txt)) { fg = CLR.ORG; bd = true; }
           else if (txt.length <= 18 && (txt === "정상" || txt === "완료" || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }
           return { fill: isMan ? CLR.MAN_BG : rowBg, line: CLR.LINE, lineW: 0.4, paras: linesP(txt, fz, { bold: bd, color: fg, align: al }) };
-        }) };
+        });
+        const need = Math.max(...cells.map((cl, ci) => ExecDeck.parasH(cl.paras, colW[ci] - pd.x * 2))) + pd.y * 2 + 0.008;
+        return { h: Math.max(rh, Math.min(need, ExecDeck.lineH(fz) * 4 + pd.y * 2 + 0.008)), cells };
       });
-      els.push(ExecDeck.table(x, y, colW, [head].concat(body), { pad: 0.03, tight: true }));
+      const fit = Math.max(1, ExecDeck.fitRows(y, hh, all, y + h));
+      if (fit < rows.length) (els.cont || (els.cont = [])).push({ x, w, headers, rows: rows.slice(fit), ratios, o: Object.assign({}, o, { fixRh: rh, fixHh: hh }) });
+      const body = all.slice(0, fit);
+      els.push(ExecDeck.table(x, y, colW, [head].concat(body), TBL));
+      return y + hh + body.reduce((a, r) => a + r.h, 0);
     };
-
+    // 넘긴 표 행 → 그 장 바로 뒤에 (계속) 장 (같은 제목 · 같은 x 자리, 위에서부터)
+    const expandCont = from => {
+      for (let i = from; i < slides.length; i++) {
+        const src = slides[i].els;
+        if (!src.cont || !src.cont.length) continue;
+        const list = src.cont;
+        src.cont = null;
+        const els = head16(`${String(src.title).replace(/ \(계속\)$/, "")} (계속)`, src.keyMsg, true), yAt = {};
+        list.forEach(t => { yAt[t.x] = drawTable(els, t.x, yAt[t.x] || 1.12, t.w, 7.0 - (yAt[t.x] || 1.12), t.headers, t.rows, t.ratios, t.o) + 0.14; });
+        slides.splice(i + 1, 0, { name: `${slides[i].name} (계속)`, els });
+      }
+    };
     const t0 = new Date(c.startDate).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(c.endDate).getTime());
     const xOf = dt => {
       if (!dt) return 0;
@@ -729,7 +753,9 @@ var MilestoneDeck = {
     plan.chapters.forEach(ch => ch.items.forEach(it => {
       cur.prefix = it.num; cur.multi = it.key === "subsys"; cur.n = 0;
       it.page = slides.length + 1 + (plan.toc ? 1 : 0);
+      const from = slides.length;
       if (B[it.key]) B[it.key](); else if (this.EXTRA[it.key]) this.EXTRA[it.key](K);
+      expandCont(from);
     }));
     cur.prefix = ""; cur.multi = false;
     if (plan.toc) slides.splice(1, 0, this.EXTRA.toc(K, plan));
