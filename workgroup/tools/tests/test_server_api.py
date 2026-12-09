@@ -1062,7 +1062,12 @@ class AiMaskerTest(unittest.TestCase):
 
     def test_masker_rules(self):
         sys.path.insert(0, str(ROOT))
-        from server.ai import Masker
+        try:
+            from server.ai import Masker
+        finally:   # 다른 시험(TlsAndUpgradeTest)이 자기 임시 폴더의 server 를 불러오도록 지움
+            sys.path.remove(str(ROOT))
+            for k in [k for k in sys.modules if k == "server" or k.startswith("server.")]:
+                del sys.modules[k]
         m = Masker([{"empNo": "qa", "name": "한품질 선임"}, {"empNo": "lead_lee", "name": "이가공 책임"}], "가동률 개선", mask_project=True)
         out = m.text("qa님 · aqua · lead_lee · 이가공에게 · 한품질 선임 · 가동률 개선 · 02-123-4567 · a.b@c.kr")
         self.assertEqual(out, "M02님 · aqua · M01 · M01에게 · M02 · 프로젝트 · [가림] · [가림]")
