@@ -1318,14 +1318,28 @@ async function aiScenarios() {
       vPlan.rows === Math.min(5, vPlan.undecided) && /수정 [1-9]/.test(vPlan.sum) && vPlan.dup && vAfter.undecided === vPlan.undecided - vPlan.rows && vAfter.defect >= vPlan.rows && vAfter.dirty,
       JSON.stringify({ vPlan, vAfter }));
     await a.evaluate(() => SyncManager.save(null, { notify: false }));
+    // 관리 > 감사 로그: AI 설정 카드(Admin 은 켜기 · 1시간 횟수) · AI 필터 · 사용량 합계
+    await a.evaluate(() => { GShell.go("tab-master"); MasterSubTabs.show("audit"); });
+    await a.waitForFunction(() => document.getElementById("aiSetEnabled"), null, { timeout: 8000 }).catch(() => {});
+    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = false; });
+    await a.click('#aiAdminCard [data-click="AuditLogPane.saveAi"]'); await a.waitForTimeout(800);
+    const offUi = await a.evaluate(() => [...document.querySelectorAll(".ai-entry")].every(x => x.hidden));
+    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = true; });
+    await a.click('#aiAdminCard [data-click="AuditLogPane.saveAi"]'); await a.waitForTimeout(800);
+    const onUi = await a.evaluate(() => [...document.querySelectorAll(".ai-entry")].some(x => !x.hidden));
+    await a.selectOption("#auditKind", "AI"); await a.evaluate(() => AuditLogPane.load()); await a.waitForTimeout(800);
+    const use = await a.evaluate(() => { const u = document.getElementById("auditAiUsage"); return { shown: !!u && !u.hidden, text: u ? u.textContent : "", kinds: [...new Set(AuditLogPane.rows.map(r => r.kind))] }; });
+    check("AI: admin turns AI off/on in the audit-log card (buttons follow at once); AI filter shows usage totals",
+      offUi && onUi && use.shown && /AI 질의 [1-9]/.test(use.text) && use.kinds.includes("AI_SETTINGS") && use.kinds.every(k => k.startsWith("AI_")), JSON.stringify({ offUi, onUi, use }));
     check("AI: no page errors", a.errors.length === 0, a.errors.join(" | "));
-    // 끄면 단추가 보이지 않음 (화면 설정은 페이지를 열 때 받음)
+    // 끄면 단추가 보이지 않음 (화면 설정은 페이지를 열 때 받음) — 관리 화면 값이 app.ini 보다 앞서므로 관리 화면에서 끔
     setIni({ ai_enabled: 0 });
+    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = false; return AuditLogPane.saveAi(); });
     const b = await newPage();
     await b.goto(url); await b.waitForTimeout(1000);
     await login(b, "admin", PWD);
     const off = await b.evaluate(() => [...document.querySelectorAll(".ai-entry")].every(x => x.hidden) && document.querySelectorAll(".ai-entry").length >= 2);
-    check("AI: app.ini [ai] off → no AI buttons", off);
+    check("AI: turned off → no AI buttons on a newly opened page", off);
   } finally {
     try { srv.kill(); } catch (e) {}
     setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true }), 500);

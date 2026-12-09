@@ -27,9 +27,9 @@ import threading
 import time
 
 from . import audit
-from .common import AuthError
+from .common import AuthError, MANAGER_ROLES
 from .logger import write_server_log
-from .settings import BASE_DIR, load_app_config
+from .settings import BASE_DIR, DB_LOCK, load_app_config
 from .store import Store
 
 SCHEMA_PATH = BASE_DIR / "conf" / "ai_schemas.json"
@@ -72,7 +72,7 @@ def config():
         budget = float(str(c.get("ai_max_budget_usd", "")).strip() or 0)
     except ValueError:
         budget = 0
-    return {
+    out = {
         "enabled": _on(c.get("ai_enabled")),
         "engine": engine if engine in ("cli", "mock") else "cli",
         "cli_cmd": str(c.get("ai_cli_cmd", "claude")).strip() or "claude",
@@ -86,6 +86,46 @@ def config():
         "log_text": _on(c.get("ai_log_text")),
         "budget": budget if budget > 0 else 0,
     }
+    # 관리 화면에서 바꾼 값(DB)이 app.ini 보다 앞섬 — 켜기 · 시간당 횟수 · 끈 프로젝트
+    adm = admin_settings()
+    out["base"] = {"enabled": out["enabled"], "perHour": out["per_hour"]}
+    if adm["enabled"] is not None:
+        out["enabled"] = adm["enabled"]
+    if adm["perHour"]:
+        out["per_hour"] = adm["perHour"]
+    out["off_projects"] = set(adm["offProjects"])
+    return out
+
+
+META_KEY = "ai_admin"
+
+
+def admin_settings():
+    """관리 화면에서 정한 AI 설정 (TB_META) — 없으면 app.ini 그대로"""
+    try:
+        conn = Store.connect()
+        try:
+            row = conn.execute("SELECT META_VALUE FROM TB_META WHERE META_KEY = ?", (META_KEY,)).fetchone()
+        finally:
+            conn.close()
+        v = json.loads(row[0]) if row else {}
+    except Exception as e:
+        write_server_log(f"[AI] admin settings unreadable: {e}")
+        v = {}
+    ph = v.get("perHour")
+    return {"enabled": v["enabled"] if isinstance(v.get("enabled"), bool) else None,
+            "perHour": max(1, min(1000, int(ph))) if isinstance(ph, int) and ph > 0 else None,
+            "offProjects": sorted({str(p) for p in (v.get("offProjects") or []) if p})}
+
+
+def _save_admin(v):
+    with DB_LOCK:
+        conn = Store.connect()
+        try:
+            conn.execute("INSERT OR REPLACE INTO TB_META VALUES (?, ?)", (META_KEY, json.dumps(v, ensure_ascii=False)))
+            conn.commit()
+        finally:
+            conn.close()
 
 
 _schema_cache = {"mtime": None, "data": None}
@@ -455,9 +495,11 @@ def _masker(info, cfg):
 def _check(h, info, cfg):
     """쓸 수 있는 사람인지 → 아니면 AuthError (다운로드 제한은 감사 로그에도)"""
     if not cfg["enabled"]:
-        raise AuthError("AI 도우미가 꺼져 있습니다 (app.ini [ai] ai_enabled).", 403, "AI_DISABLED")
+        raise AuthError("AI 도우미가 꺼져 있습니다 (관리 > 감사 로그의 AI 설정 또는 app.ini [ai] ai_enabled).", 403, "AI_DISABLED")
     if cfg["roles"] and info.get("role") not in cfg["roles"]:
         raise AuthError("AI 도우미를 쓸 수 있는 역할이 아닙니다.", 403, "AI_ROLE")
+    if info.get("projectId") in cfg["off_projects"]:
+        raise AuthError("이 프로젝트에서는 AI 도우미를 꺼 두었습니다 — Admin · PM 에게 요청하세요.", 403, "AI_PROJECT_OFF")
     if audit.no_download(info):
         audit.by(h, info, "AI_BLOCKED", "AI 도우미", "다운로드 제한 멤버")
         raise AuthError("다운로드가 제한된 계정은 AI 도우미를 쓸 수 없습니다 — PM 에게 요청하세요.", 403, "DOWNLOAD_BLOCKED")
@@ -468,6 +510,8 @@ def _blocked_reason(info, cfg):
         return "AI_DISABLED"
     if cfg["roles"] and info.get("role") not in cfg["roles"]:
         return "AI_ROLE"
+    if info.get("projectId") in cfg["off_projects"]:
+        return "AI_PROJECT_OFF"
     if audit.no_download(info):
         return "DOWNLOAD_BLOCKED"
     return ""
@@ -551,7 +595,45 @@ def api_cancel(h, req):
     h._send_json(200, {"ok": True, "cancelled": ok})
 
 
+def _is_admin(info):
+    return info.get("baseRole") == "SYS_ADMIN" or info.get("role") == "SYS_ADMIN"
+
+
+def api_settings(h, req):
+    """관리 화면: Admin 은 켜기 · 시간당 횟수, Admin · PM 은 지금 프로젝트에서 끄기 (save 가 없으면 읽기만)"""
+    info = h._require_user(req=req)
+    if info.get("role") not in MANAGER_ROLES and not _is_admin(info):
+        raise AuthError("AI 설정은 Admin · PM 만 바꿀 수 있습니다.", 403)
+    admin, pid = _is_admin(info), info["projectId"]
+    if req.get("save"):
+        cur = admin_settings()
+        changes = []
+        if admin and "enabled" in req:
+            cur["enabled"] = bool(req["enabled"])
+            changes.append("사용 " + ("켬" if cur["enabled"] else "끔"))
+        if admin and "perHour" in req:
+            try:
+                cur["perHour"] = max(1, min(1000, int(req["perHour"])))
+            except (TypeError, ValueError):
+                raise AuthError("1시간 요청 수는 1 ~ 1000 사이 숫자로 넣어 주세요.", 400)
+            changes.append(f"1시간 {cur['perHour']}번")
+        if "projectOff" in req:
+            offs = set(cur["offProjects"])
+            (offs.add if req["projectOff"] else offs.discard)(pid)
+            cur["offProjects"] = sorted(offs)
+            changes.append(f"프로젝트 {pid} " + ("끔" if req["projectOff"] else "켬"))
+        _save_admin(cur)
+        audit.by(h, info, "AI_SETTINGS", "AI 도우미", " · ".join(changes))
+    cfg = config()
+    out = {"ok": True, "admin": admin, "enabled": cfg["enabled"], "perHour": cfg["per_hour"], "base": cfg["base"],
+           "projectOff": pid in cfg["off_projects"]}
+    if admin:
+        out["offProjects"] = sorted(cfg["off_projects"])
+    h._send_json(200, out)
+
+
 ROUTES = {
+    "/api/ai/settings": api_settings,
     "/api/ai/status": api_status,
     "/api/ai/ask": api_ask,
     "/api/ai/cancel": api_cancel,

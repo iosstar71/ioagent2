@@ -10,6 +10,7 @@
                                                        다운로드가 제한된 멤버는 403 DOWNLOAD_BLOCKED
   POST /api/audit/event      {kind: MERGE, target, detail} → 화면에서만 알 수 있는 일(파일 Merge 반영) 기록
 """
+import re
 import sqlite3
 import threading
 import time
@@ -33,6 +34,7 @@ KINDS = {
     "BASELINE": "기준선 확정",
     "AI_ASK": "AI 질의",
     "AI_BLOCKED": "AI 질의 거부",
+    "AI_SETTINGS": "AI 설정 변경",
 }
 _LOCK = threading.Lock()
 _last_purge = [0.0]
@@ -106,7 +108,9 @@ def query(pid=None, date_from="", date_to="", emp="", kind=""):
     if emp:
         sql += " AND lower(EMP_NO) = lower(?)"
         args.append(str(emp)[:60])
-    if kind:
+    if kind == "AI":
+        sql += " AND substr(KIND, 1, 3) = 'AI_'"
+    elif kind:
         sql += " AND KIND = ?"
         args.append(str(kind)[:30])
     sql += " ORDER BY LOG_ID DESC LIMIT ?"
@@ -200,8 +204,37 @@ def api_list(h, req):
     if info["role"] not in MANAGER_ROLES:
         raise AuthError("감사 로그는 Admin · PM 만 볼 수 있습니다.", 403)
     pid = None if (info.get("baseRole") == "SYS_ADMIN" and req.get("allProjects")) else info["projectId"]
-    rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", req.get("kind") or "")
-    h._send_json(200, {"ok": True, "rows": rows, "kinds": KINDS, "keepDays": keep_days(), "max": MAX_ROWS})
+    kind = req.get("kind") or ""
+    rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", kind)
+    out = {"ok": True, "rows": rows, "kinds": KINDS, "keepDays": keep_days(), "max": MAX_ROWS}
+    if kind == "AI" or kind == "AI_ASK":
+        out["aiUsage"] = ai_usage(rows)
+    h._send_json(200, out)
+
+
+RE_SENT = re.compile(r"보냄 ([\d,]+)자")
+RE_COST = re.compile(r"\$([\d.]+)")
+
+
+def ai_usage(rows):
+    """AI 기록 합계: 질의(성공 · 오류) · 거부 · 보낸 글자 · 비용 · 멤버별 질의 수"""
+    u = {"asks": 0, "ok": 0, "errors": 0, "blocked": 0, "chars": 0, "cost": 0.0, "byMember": {}}
+    for r in rows:
+        if r["kind"] == "AI_BLOCKED":
+            u["blocked"] += 1
+        if r["kind"] != "AI_ASK":
+            continue
+        d = r.get("detail") or ""
+        u["asks"] += 1
+        u["ok" if d.startswith("성공") else "errors"] += 1
+        m = RE_SENT.search(d)
+        u["chars"] += int(m.group(1).replace(",", "")) if m else 0
+        m = RE_COST.search(d)
+        u["cost"] += float(m.group(1)) if m else 0
+        u["byMember"][r["emp"]] = u["byMember"].get(r["emp"], 0) + 1
+    u["cost"] = round(u["cost"], 4)
+    u["byMember"] = sorted(([e, n] for e, n in u["byMember"].items()), key=lambda x: (-x[1], x[0]))
+    return u
 
 
 DOWNLOAD_NAMES = {"excel": "엑셀", "word": "워드", "ppt": "PPT", "json": "JSON 백업", "merge": "파일 Merge", "csv": "감사 로그 CSV", "file": "파일"}

@@ -74,6 +74,7 @@ var AiAssist = {
     if (!s.ok) return s.message;
     if (s.blocked === "DOWNLOAD_BLOCKED") return I18N.t("다운로드가 제한된 계정은 AI 도우미를 쓸 수 없습니다 — PM 에게 요청하세요.");
     if (s.blocked === "AI_ROLE") return I18N.t("AI 도우미를 쓸 수 있는 역할이 아닙니다.");
+    if (s.blocked === "AI_PROJECT_OFF") return I18N.t("이 프로젝트에서는 AI 도우미를 꺼 두었습니다 — Admin · PM 에게 요청하세요.");
     if (!s.enabled) return I18N.t("AI 도우미가 꺼져 있습니다.");
     if (!s.ready) return I18N.t("서버에서 AI 프로그램(claude CLI)을 찾을 수 없습니다. 관리자에게 알려 주세요.");
     return "";

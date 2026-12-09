@@ -1077,6 +1077,36 @@ class AiApiTest(AiBase):
         s, d = self.ask(self.admin, "요약해 주세요")          # 제안 꼴이 없는 쓰임새는 proposal 없음
         self.assertNotIn("proposal", d)
 
+    def test_08_admin_settings_and_usage(self):
+        """관리 화면: Admin 켜기 · 1시간 횟수(app.ini 보다 앞섬), Admin · PM 프로젝트 끄기, 감사 로그 AI 필터 · 사용량 합계"""
+        lead, pm = self.ready("lead_lee"), self.ready("pmo_kim")
+        self.assertEqual(self.call("/api/ai/settings", {}, lead)[0], 403)
+        s, d = self.call("/api/ai/settings", {"save": True, "enabled": False}, pm)          # PM 은 켜기 · 끄기를 못 바꿈
+        self.assertEqual((s, d["enabled"], d["admin"]), (200, True, False))
+        try:
+            s, d = self.call("/api/ai/settings", {"save": True, "enabled": False, "perHour": 2}, self.admin)
+            self.assertEqual((d["enabled"], d["perHour"], d["base"]), (False, 2, {"enabled": True, "perHour": 30}))
+            self.assertEqual(self.ask(self.admin)[1].get("code"), "AI_DISABLED")
+            self.call("/api/ai/settings", {"save": True, "enabled": True}, self.admin)
+            self.assertEqual(self.call("/api/ai/status", {}, self.admin)[1]["limits"]["perHour"], 2)
+            s, d = self.call("/api/ai/settings", {"save": True, "projectOff": True}, pm)
+            self.assertTrue(d["projectOff"])
+            self.assertEqual(self.call("/api/ai/status", {}, self.admin)[1]["blocked"], "AI_PROJECT_OFF")
+            self.assertEqual(self.ask(self.admin, dryRun=True)[1].get("code"), "AI_PROJECT_OFF")
+            self.assertEqual(self.call("/api/ai/settings", {}, self.admin)[1]["offProjects"], ["DEFAULT"])
+        finally:
+            self.call("/api/ai/settings", {"save": True, "enabled": True, "perHour": 30, "projectOff": False}, self.admin)
+        self.assertEqual(self.ask(self.admin)[0], 200)
+        s, a = self.call("/api/audit/list", {"kind": "AI"}, self.admin)
+        kinds = {r["kind"] for r in a["rows"]}
+        self.assertTrue({"AI_ASK", "AI_SETTINGS"} <= kinds and kinds <= {"AI_ASK", "AI_SETTINGS", "AI_BLOCKED"}, kinds)
+        u = a["aiUsage"]
+        self.assertEqual(u["asks"], sum(1 for r in a["rows"] if r["kind"] == "AI_ASK"))
+        self.assertEqual(u["ok"] + u["errors"], u["asks"])
+        self.assertGreater(u["chars"], 0)
+        self.assertEqual(u["byMember"][0][0], "admin")
+        self.assertNotIn("aiUsage", self.call("/api/audit/list", {}, self.admin)[1])
+
 
 class AiProposalTest(unittest.TestCase):
     """답에서 제안 JSON 떼기 (서버 프로그램을 직접 불러 확인)"""

@@ -60,6 +60,16 @@ def _on(v, default="0"):
     return str(v if v is not None else default).strip().lower() in ("1", "true", "yes", "on")
 
 
+def _ai_on(c):
+    """AI 켜짐 — 관리 화면에서 정한 값(DB)이 app.ini 보다 앞섬"""
+    try:
+        from . import ai
+        a = ai.admin_settings()["enabled"]
+        return a if a is not None else _on(c.get("ai_enabled"))
+    except Exception:
+        return _on(c.get("ai_enabled"))
+
+
 def app_features(c):
     """[Workgroup] 기능 켜고 끄기 + 잠금 설정 (화면 · 서버 공용)"""
     mode = str(c.get("lock_mode", "required")).strip().lower()
@@ -67,7 +77,7 @@ def app_features(c):
         hours = max(0.05, min(72.0, float(c.get("lock_hours", "4"))))
     except ValueError:
         hours = 4.0
-    return {"features": dict({k: _on(c.get(k)) for k in FEATURE_KEYS}, ai=_on(c.get("ai_enabled"))),
+    return {"features": dict({k: _on(c.get(k)) for k in FEATURE_KEYS}, ai=_ai_on(c)),
             "lock": {"mode": mode if mode in ("required", "advisory", "off") else "required", "hours": hours}}
 
 
