@@ -327,6 +327,15 @@ const ExcelSync = {
     const safeName = String(filename || "download").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim() || "download";
     // [Local] 자료 파일을 PC 에 받은 때를 기억 (백업 알림용)
     if (/백업|종합본|마스터|자료|내변경|작업|프로젝트|latest/.test(safeName) && typeof AppStore !== "undefined") { try { AppStore.setItem("PPRJMGMT_LAST_FILE_SAVE", String(Date.now())); } catch (e) {} }
+    // 엑셀 · 워드 · PPT 는 압축 없이 만들어지므로 내려 주기 직전에 압축 (ZipPack — 모르는 형식이면 그대로)
+    if (/\.(xlsx|docx|pptx)$/i.test(safeName) && ZipPack.supported()) {
+      ZipPack.compress(blob).then(b => this._saveBlob(b, safeName));
+      return;
+    }
+    this._saveBlob(blob, safeName);
+  },
+
+  _saveBlob(blob, safeName) {
     if (typeof window !== "undefined" && window.navigator && typeof window.navigator.msSaveOrOpenBlob === "function") {
       window.navigator.msSaveOrOpenBlob(blob, safeName);
       return;

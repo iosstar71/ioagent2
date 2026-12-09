@@ -541,14 +541,15 @@ async function main() {
       const before = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
       let blob = null; const td = ExcelSync._triggerDownload; ExcelSync._triggerDownload = b => { blob = b; };
       try { ExcelSync.exportMasterWorkbook(); } finally { ExcelSync._triggerDownload = td; }
+      const raw = blob.size; blob = await ZipPack.compress(blob);   // 내려받을 때와 같은 압축 파일로 다시 올림
       const toasts = []; const st = window.showToast; window.showToast = m => { toasts.push(String(m)); };
       try { await ExcelSync.importMasterWorkbook(new File([blob], "all.xlsx"), { silent: true }); } finally { window.showToast = st; }
       const after = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
       DataRegistry.set("defectData", keepDef);
-      return { before, after, err: toasts.filter(t => /오류|찾지 못/.test(t)) };
+      return { before, after, err: toasts.filter(t => /오류|찾지 못/.test(t)), raw, packed: blob.size };
     });
-    check("Whole-data Excel: the exported workbook (with the test-defects sheet) uploads again with the same row counts",
-      !xl.err.length && JSON.stringify(xl.before) === JSON.stringify(xl.after) && xl.before.wbs > 0 && xl.before.def > 0, JSON.stringify(xl));
+    check("Whole-data Excel: the exported workbook (with the test-defects sheet, compressed as downloaded) uploads again with the same row counts",
+      !xl.err.length && JSON.stringify(xl.before) === JSON.stringify(xl.after) && xl.before.wbs > 0 && xl.before.def > 0 && xl.packed < xl.raw / 3, JSON.stringify(xl));
     // 큰 프로젝트 (WBS 약 1,000줄 — 현장 소규모 규모): 보이는 줄만 그리기 · 편집할 때만 입력칸 · 화면 전환 속도
     //  자료는 이 화면에서만 늘렸다가 되돌림 (저장하지 않음)
     const bigSet = await wc.evaluate(async () => {

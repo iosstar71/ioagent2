@@ -333,7 +333,25 @@ async function pwdHashTests() {
   eq("pwd: old format (plain first hash) still matches · valid formats", [await P.match(client, client), await P.match("x", client), P.isValid(client), P.isValid(stored), P.isValid("abc")], [true, false, true, true, false]);
 }
 
-pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => {
+// ---- 엑셀 · 워드 · PPT 압축 저장 (ZipPack — 내려받기 직전에 Store zip → DEFLATE) ----
+async function zipPackTests() {
+  const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, CompressionStream };
+  vm.createContext(ctx);
+  ["modules/dataio/xlsx-template.js", "modules/dataio/zip-pack.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  const XT = ctx.XlsxTemplate, ZP = ctx.ZipPack;
+  const big = "<row>" + "<c r=\"A1\" t=\"s\"><v>12</v></c>".repeat(4000) + "</row>", small = "<x/>";
+  const img = new Uint8Array(5000); for (let i = 0; i < img.length; i++) img[i] = (i * 2654435761) >>> 24;   // 거의 안 줄어드는 바이트
+  const src = XT.zip([{ name: "xl/worksheets/sheet1.xml", data: big }, { name: "a.xml", data: small }, { name: "media/p.bin", data: img }]);
+  const out = await ZP.compress(src), files = await XT.unzip(new Uint8Array(await out.arrayBuffer()));
+  const dec = n => new TextDecoder().decode(files[n]);
+  eq("zip: compressed file is much smaller, same content, small and incompressible parts kept as is, type kept",
+    [out.size < src.size / 10, dec("xl/worksheets/sheet1.xml") === big, dec("a.xml") === small, files["media/p.bin"].length === img.length && files["media/p.bin"].every((b, i) => b === img[i]), out.type === src.type],
+    [true, true, true, true, true]);
+  const again = await ZP.compress(out), notZip = new Blob(["hello"]);
+  eq("zip: an already compressed or non-zip file is returned unchanged", [again === out, (await ZP.compress(notZip)) === notZip], [true, true]);
+}
+
+pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);
 });
