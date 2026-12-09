@@ -386,20 +386,26 @@ async function zipPackTests() {
   eq("zip: an already compressed or non-zip file is returned unchanged", [again === out, (await ZP.compress(notZip)) === notZip], [true, true]);
 }
 
-// ---- 주간보고 VOC 순서 (Metrics.vocWeekly): 신규 먼저 · 심각 먼저 · 건수 ----
+// ---- 주간보고 VOC (Metrics.vocWeekly): 신규 모두 · 진행중은 심각도 → 지연 순 3건 + 생략 수 · 차주 = 미결 3건 ----
 {
   const { Metrics: M } = load();
   const V = [
-    { id: "old", reqDate: "2027-05-01", status: "진행전" },
-    { id: "oldSev", reqDate: "2027-05-02", status: "진행", priority: "긴급" },
-    { id: "new", reqDate: "2027-06-05", status: "진행전" },
-    { id: "newSev", reqDate: "2027-06-06", status: "진행", vocType: "결함", severity: "치명" },
+    { id: "p1", reqDate: "2027-05-01", status: "진행" },
+    { id: "p2late", reqDate: "2027-05-02", status: "진행", targetDate: "2027-06-01" },
+    { id: "p3sev", reqDate: "2027-05-03", status: "진행", priority: "긴급" },
+    { id: "p4", reqDate: "2027-05-04", status: "진행" },
+    { id: "wait", reqDate: "2027-05-05", status: "진행전" },
+    { id: "new1", reqDate: "2027-06-05", status: "진행전" },
+    { id: "new2sev", reqDate: "2027-06-06", status: "진행", vocType: "결함", severity: "치명" },
     { id: "done", reqDate: "2027-05-03", status: "완료" },
     { id: "del", reqDate: "2027-06-05", status: "삭제" }
   ];
-  const w = M.vocWeekly(V, "2027-06-04", "2027-06-10");
-  eq("voc weekly: new + severe first, done/deleted out, counts new · in progress · remaining",
-    [w.items.map(v => v.id).join(","), w.newN, w.progN, w.restN], ["newSev,new,oldSev,old", 2, 2, 2]);
+  const w = M.vocWeekly(V, "2027-06-04", "2027-06-10", "2027-06-08");
+  const ids = l => l.map(v => v.id).join(",");
+  eq("voc weekly: all new (severe first), in progress top 3 by severity then delay, rest counted as omitted; next = open top 3",
+    [ids(w.fresh), ids(w.prog), w.progMore, ids(w.next), w.nextMore, w.newN, w.progN, w.restN],
+    ["new2sev,new1", "p3sev,p2late,p1", 1, "p3sev,new2sev,p2late", 4, 2, 5, 2]);
+  eq("voc weekly: nothing to report when there is no VOC", M.vocWeekly([{ status: "완료", reqDate: "2027-01-01" }], "2027-06-04", "2027-06-10", "2027-06-08").total, 0);
 }
 
 // ---- PPT 표 (ExecDeck): 글자 줄 수 · 칸 맞춤 · 넘김 행 수 ----

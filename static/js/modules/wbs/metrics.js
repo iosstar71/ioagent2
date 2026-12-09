@@ -102,17 +102,23 @@ var Metrics = {
   vocOpen(list) { return (list || []).filter(v => v && v.status !== "삭제" && this.VOC_DONE.indexOf(v.status) === -1); },
   // 심각한 VOC: 결함(심각) 판정 또는 우선순위 긴급 · 상
   vocSevere(v) { return !!v && (this.defectJudgeOf(v) === "결함(심각)" || v.priority === "긴급" || v.priority === "상"); },
-  // 주간보고에 넣을 VOC: 그 주 신규 + 미결 — 신규 먼저, 그다음 심각한 것, 그 안에서는 접수일 순.
-  //  건수: 신규(그 주 접수) · 진행중(상태 진행) · 잔여(미결 중 진행이 아닌 것)
-  vocWeekly(list, start, end) {
+  // 심각도 순위 (작을수록 먼저): 결함 심각도 · 우선순위 중 높은 쪽
+  vocSevRank(v) {
+    const sev = { "치명": 0, "Critical": 0, "높음": 1, "Major": 1, "보통": 2, "Minor": 2, "낮음": 3 }, pri = { "긴급": 0, "상": 1, "중": 2, "하": 3 };
+    return Math.min(v && v.severity in sev ? sev[v.severity] : 4, v && v.priority in pri ? pri[v.priority] : 4);
+  },
+  // 주간보고에 넣을 VOC
+  //  신규(그 주 접수)는 모두, 진행중(상태 진행 · 신규 아님)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
+  //  건수: 신규 · 진행중(상태 진행) · 잔여(미결 중 진행이 아닌 것), total 0 이면 VOC 줄을 적지 않음
+  vocWeekly(list, start, end, refDate, max = 3) {
     const live = (list || []).filter(v => v && v.status !== "삭제");
     const isNew = v => !!(v.reqDate && v.reqDate >= start && v.reqDate <= end);
-    const open = this.vocOpen(live), fresh = live.filter(isNew);
-    const items = fresh.concat(open.filter(v => !isNew(v)));
-    const rank = v => (isNew(v) ? 0 : 2) + (this.vocSevere(v) ? 0 : 1);
-    items.sort((a, b) => rank(a) - rank(b) || String(a.reqDate || "").localeCompare(String(b.reqDate || "")));
-    const prog = open.filter(v => v.status === "진행").length;
-    return { items, isNew, newN: fresh.length, progN: prog, restN: open.length - prog };
+    const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.reqDate || "").localeCompare(String(b.reqDate || ""));
+    const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
+    const progAll = open.filter(v => v.status === "진행" && !isNew(v));
+    const progN = open.filter(v => v.status === "진행").length;
+    return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
+      newN: fresh.length, progN, restN: open.length - progN, openN: open.length, total: fresh.length + open.length };
   },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
   vocLate(v, refDate) { return !!(v && v.targetDate && refDate && v.targetDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
