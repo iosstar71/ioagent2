@@ -252,7 +252,7 @@ var SimpleMode = {
       if (!payload.projectConfig && !Array.isArray(payload.wbsData) && !Array.isArray(payload.subsystemsMeta)) return false;
 
       if (Array.isArray(payload.vocData) && !Array.isArray(payload.defectData)) {
-        const isBug = v => v && (v.category === "버그" || v.vocType === "결함" || v.type === "결함" || v.isDefect);
+        const isBug = v => v && (v.category === "버그" || v.type === "결함" || v.isDefect);
         payload.defectData = payload.vocData.filter(isBug).map(b => Object.assign({}, b, { category: "버그", isDefect: true, testStage: b.testStage || b.stage || "통합테스트" }));
         payload.vocData = payload.vocData.filter(v => !isBug(v));
       }
@@ -322,7 +322,7 @@ var SimpleMode = {
 
         // vocData 내 결함 자동 분리
         if (Array.isArray(payload.vocData) && !Array.isArray(payload.defectData)) {
-          const isBug = v => v && (v.category === "버그" || v.vocType === "결함" || v.type === "결함" || v.isDefect);
+          const isBug = v => v && (v.category === "버그" || v.type === "결함" || v.isDefect);
           payload.defectData = payload.vocData.filter(isBug).map(b => Object.assign({}, b, { category: "버그", isDefect: true, testStage: b.testStage || b.stage || "통합테스트" }));
           payload.vocData = payload.vocData.filter(v => !isBug(v));
         }

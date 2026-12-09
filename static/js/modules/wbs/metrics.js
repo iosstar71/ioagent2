@@ -138,7 +138,7 @@ var Metrics = {
   isDefectRow(v) { return !!v && ("judge" in v || "testStage" in v || "defectStatus" in v); },
   isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그" || (v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함")) && this._byRef(v, refDate); },
   // 결함 현황을 보여 줄지: 기준일까지 통합테스트 단계로 접수된 VOC 가 있을 때만
-  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => v && v.status !== "삭제" && (v.isDefect || v.category === "버그" || v.stage === this.TEST_STAGE) && this._byRef(v, refDate)); },
+  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => v && v.status !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그" || v.stage === this.TEST_STAGE) && this._byRef(v, refDate)); },
   // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(closedDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
   DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"],
   defectJudgeOf(v) {

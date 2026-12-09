@@ -296,7 +296,11 @@ async function main() {
       sn.shown && sn.text.includes("새 프로젝트 파일이 올라와 있습니다") && sv.w1 === "W1 설계 (가작업 4차)" && sv.w2 === "W2 설계 (PM 4차)" && sv.stamp === s5, JSON.stringify({ sn: sn.text.slice(0, 120), sv }));
     await toLogin();
     const again = await choice();
+    await pm.evaluate(async () => { vocData.push({ id: "VOC-E2E-BUG", system: "W1", vocType: "결함", severity: "보통", priority: "중", title: "e2e judged defect", reqDate: "2026-11-02", status: "진행" }); await SyncManager.save(["vocData"], { notify: false }); });
     await pm.reload(); await pm.waitForTimeout(1800); await waitApp(pm);
+    const vocKept = await pm.evaluate(() => { const r = { voc: vocData.some(v => v.id === "VOC-E2E-BUG"), def: defectData.some(d => d.id === "VOC-E2E-BUG") }; vocData = vocData.filter(v => v.id !== "VOC-E2E-BUG"); return r; });
+    await pm.evaluate(() => SyncManager.save(["vocData"], { notify: false }));
+    check("A VOC judged 결함 stays in the VOC list after reopening (not moved to the test defect list)", vocKept.voc && !vocKept.def, JSON.stringify(vocKept));
     const pmSame = await pm.evaluate(() => ({ w2: wbsData.find(t => t.id === "2.1").name, pending: !!AppStore.getItem("PPRJMGMT_PENDING_PKG"), dlg: getComputedStyle(document.getElementById("confirmDialogModal")).display }));
     check("Same version is not applied again (worker PC and the PM's own PC are left alone)", !again.shown && pmSame.w2 === "W2 설계 (PM 4차)" && !pmSame.pending && pmSame.dlg === "none", JSON.stringify({ again, pmSame }));
     // ---- 1.7: 여러 서브시스템 담당 · 내 작업 파일 이름 · 여러 파일 한꺼번에 합치기 · 멤버 암호 반영 · 저장 JSON · 아이디만 로그인 ----

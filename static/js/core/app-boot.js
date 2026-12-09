@@ -127,19 +127,6 @@ var AppBoot = {
       if (typeof WorkerPick !== "undefined" && await WorkerPick.checkServerPackage()) return;
     }
 
-    if (Array.isArray(vocData) && vocData.length) {
-      const isBug = v => v && (v.category === "버그" || v.vocType === "결함" || v.type === "결함" || v.isDefect);
-      const bugs = vocData.filter(isBug);
-      if (bugs.length) {
-        if (!Array.isArray(defectData)) defectData = [];
-        bugs.forEach(b => {
-          if (!defectData.some(d => d && d.id === b.id)) {
-            defectData.push(Object.assign({}, b, { category: "버그", isDefect: true, testStage: b.testStage || b.stage || "통합테스트" }));
-          }
-        });
-        vocData = vocData.filter(v => !isBug(v));
-      }
-    }
     this.initUi();
     AuthManager.init();
     if (typeof WorkerPick !== "undefined") WorkerPick.startMessage();

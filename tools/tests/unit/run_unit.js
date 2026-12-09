@@ -85,6 +85,7 @@ function eq(name, got, want) {
     { judge: "결함(일반)", status: "진행", regDate: "2026-07-09" }];
   const dr = M.defectStats(rows, "2026-07-04");
   eq("defectStats: defect list rows (judge · regDate), deleted and later ones out", [dr.total, dr.open, dr.closed, dr.severeOpen, dr.undecided, dr.series.length], [3, 2, 1, 1, 1, 4]);
+  eq("hasTestStage: defect list rows count (no isDefect flag needed), deleted and later ones out", [M.hasTestStage(rows.slice(0, 1), "2026-07-04"), M.hasTestStage(rows.slice(3), "2026-07-04")], [true, false]);
   eq("defectStats: daily burn-down", df.series.map(x => [x.opened, x.closed, x.remain]), [[2, 0, 2], [3, 0, 3], [3, 1, 2], [3, 1, 2]]);
   eq("hasTestStage", [M.hasTestStage(dv), M.hasTestStage([{ stage: "안정화" }])], [true, false]);
   const vs = M.vocStats(dv);

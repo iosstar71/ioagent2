@@ -4,10 +4,10 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.37** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.38** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
-- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 135 · SimpleL E2E 87 · Workgroup E2E 127 (조립 폴더에서) · 서버 API 50 (1.9.37 기준). 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
+- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 136 · SimpleL E2E 88 · Workgroup E2E 127 (조립 폴더에서) · 서버 API 50 (1.9.38 기준). 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
 - 설계 문서: `docs/design/DESIGN_v1.4.md`(적용), `docs/design/PLAN_v1.5.md`(적용)
 
 ## 사용자가 정한 것 (다시 묻지 않기)
@@ -108,6 +108,7 @@
 - **1.9.28 사용자 결정**: WBS 보이는 줄만 · 편집할 때만 입력칸 기준 60줄 (예전 200 — 257줄을 전부 그리면 3.3초로 1,000줄보다 느렸음). Gantt 는 200줄 그대로(입력칸이 없어 128줄 0.17~0.3초)
 - **물어 둔 것 (답 기다림)**: WBS 「편집 모드」(평소 실적만, [편집]을 누르면 나머지 칸 · 단추) — 속도 효과는 10~40%, 실수 방지 쪽 이점이 큼, 화면이 바뀌므로 캡처로 확인받고
 - 가상 스크롤 규칙: 다시 그리기 전 표 안 포커스는 확정(blur) 뒤 같은 칸으로 돌려줌, 큰 표 상자는 `overflow-anchor: none`(.wbs-vbox), 글자 칸 → 입력칸은 `focus({preventScroll})`
+- **1.9.38 (2026-12 사용자 요청: 제조 샘플 자료를 파일로 — 앱 안 샘플은 그대로)**: `tools/make_mfg_sample.js` 가 프로젝트 JSON(앱의 [프로젝트 JSON 열기] 형식) 을 만듦. 주간보고 작성 시점 자료(snapshot)는 앱에서 만들어야 해서, 배포본을 열어 가져온 뒤 주간보고(W39~41 완료 · W42 작성 중)를 만들고 `SaveFolder.payload()` 로 내보낸 파일을 사용자에게 줌. 만들다 찾은 오류: 앱 시작 코드(`app-boot.js`)가 판정 「결함」 VOC 를 결함 목록으로 옮겨 VOC 가 사라지던 것 — 지움 (E2E 항목 추가). 그 변환이 붙이던 `isDefect` 에 기대던 `Metrics.hasTestStage` 도 결함 목록 행을 세게 고침 (단위 시험 추가)
 - **1.9.37 (2026-12 사용자 신고: 샘플로 3월까지 실적을 채웠는데 단계별 진척 0%)**: 원인 = 단계(L2) 가중치가 모두 0 → 자동 가중치 모드에서 L1 진척 0. 그 묶음만 계획 기간 비율로(`WBSEngine.childWeights`), 일부만 0 이면 제외 그대로
 - **1.9.36 (2026-12 사용자: 「진행 계속」 → 로드맵 첫 항목)**: Workgroup AI 도우미 2단계 — 쓰임새 `meeting_actions`(회의록 → Action Item 초안) · `voc_triage`(VOC 판정 · 심각도 · 우선순위 · 중복 제안). AI 가 답 끝에 JSON(`ai_schemas.json` 의 `output` 꼴)을 붙이면 서버가 걸러 `proposal` 로, 화면이 `AiContext.planActions` · `planVoc`(허용 값 · 바뀌는 필드 · 담당 서브시스템만)로 목록을 만들고 `DataCheck.diff` 건수를 보여 줌 → 고른 것만 반영: Action Item 은 등록 창과 같이 바로 저장, VOC 는 목록 수정과 같이 [저장]을 눌러야 기록 (자동저장 없음 규칙)
 - **1.9.30 (2026-12 사용자: 「지금 버전 Workgroup 배포본 만들고 이후 AI 1단계」)**: Workgroup AI 도우미 1단계 — 서버 `server/ai.py`(status · ask · cancel, mock · cli), 쓰임새 · 허용 필드 `workgroup/conf/ai_schemas.json`, 요약 `static/js/common/ai-context.js`(두 판 공통, SimpleL 메일 프롬프트도 이것), 창 `workgroup/webapp/static/js/core/ai-assist.js`. 「정할 것」은 답을 받기 전이라 설계안의 권장값으로: 모든 멤버(`ai_roles` 비움) · 다운로드 제한 멤버는 모두 막음 · 프로젝트 이름은 가리지 않음(`ai_mask_project=0`) · 질문 · 답 글은 감사 로그에 남기지 않음 · 인증은 서버 계정의 환경 변수 · 쓰임새 3개 — **사용자 확인 필요**
