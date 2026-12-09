@@ -983,7 +983,7 @@ async function main() {
       const keep = JSON.stringify((projectConfig.exportSettings || {}).milestone || null);
       ReportTabs.open ? ReportTabs.open("milestone") : null; await wait(300); ReportTabs.show("milestone"); await wait(400);
       o.ui = document.querySelectorAll("#msDeckOutline input[type=checkbox]").length >= 20 && document.querySelectorAll("#msDeckSlides li").length > 10;
-      const texts = d => d.slides.map(sl => sl.els.map(e => (e.paras || []).map(x => x.text).join(" ")).join(" "));
+      const texts = d => d.slides.map(sl => sl.els.map(e => ExecDeck.elText(e)).join(" "));   // 표 칸 글자 포함
       const mid = MilestoneDeck.build("midterm", "exec_red"), tx = texts(mid);
       o.toc = mid.slides[1].name === "목차" && /1\. 사업 개요/.test(tx[1]) && /2\.1/.test(tx[1]);
       o.pages = !tx.some(t => t.indexOf("%%PG%%") !== -1) && tx[2].indexOf(`3 / ${mid.slides.length}`) !== -1 && /1\.1 /.test(tx[2]);

@@ -853,7 +853,7 @@ async function localMain() {
     t.aProg = keep; rebuildAll();
     const deck = ExecDeck.build(ExecDeck.week());
     out.names = deck.slides.map(x => x.name).join(",");
-    const texts = deck.slides.map(sl => sl.els.filter(e => e.t === "text").map(e => e.paras.map(q => q.text).join(" ")).join(" ")).join(" ");
+    const texts = deck.slides.map(sl => sl.els.map(e => ExecDeck.elText(e)).join(" ")).join(" ");   // 표 칸 글자 포함
     out.noOldSlide = !/요구사항 · 산출물 · VOC 현황/.test(texts) && !/진행 요약|계획 요약|등록 요약/.test(texts);
     out.hasPoly = deck.slides.some(sl => sl.els.some(e => e.t === "poly"));
     return out;

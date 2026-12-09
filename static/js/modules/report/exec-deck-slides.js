@@ -99,30 +99,15 @@ Object.assign(ExecDeck, {
     // o.headSize 는 쪽 안의 작은 보조 표에만 (서브시스템 쪽의 단계 표)
     const drawTable = (els, x, y, cols, rows, rh, o = {}) => {
       const totalW = cols.reduce((s, col) => s + col[1], 0);
-      let xx = x;
-      cols.forEach(([h, w]) => {
-        els.push(R(xx, y, w, rh, CLR.BG_TH, { line: CLR.LINE_D }));
-        els.push(T(xx + 0.02, y, w - 0.04, rh, [p(h, o.headSize || TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
-        xx += w;
-      });
+      const head = { h: rh, cells: cols.map(([h]) => ({ fill: CLR.BG_TH, line: CLR.LINE_D, paras: [p(h, o.headSize || TYPO.TH, { bold: true, color: CLR.INK, align: "ctr" })] })) };
+      // PowerPoint 표 칸에는 둥근 상태 표시를 넣을 수 없어 상태 칸은 칸 바탕색 + 굵은 색 글자 (표에 맞는 네모 모양)
+      const body = rows.map((r, i) => ({ h: rh, cells: cols.map(([, , al], j) => {
+        const cell = r[j], v = (typeof cell === "object" && cell !== null) ? cell : { text: cell };
+        if (v.pill) return { fill: v.pillBg || CLR.BG_TH, line: CLR.LINE, paras: [p(v.text, o.size || TYPO.CAP, { bold: true, color: v.color || CLR.INK, align: "ctr" })] };
+        return { fill: v.fill || (i % 2 ? CLR.BG_SUB : "FFFFFF"), line: CLR.LINE, paras: [p(v.text, o.size || TYPO.BODY, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY })] };
+      }) }));
+      els.push(ExecDeck.table(x, y, cols.map(c => c[1]), [head].concat(body), { pad: 0.04 }));
       if (!o.noRule) els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
-      rows.forEach((r, i) => {
-        let cx = x;
-        const yy = y + rh * (i + 1);
-        cols.forEach(([, w, al], j) => {
-          const cell = r[j], v = (typeof cell === "object" && cell !== null) ? cell : { text: cell };
-          const fill = v.fill || (i % 2 ? CLR.BG_SUB : "FFFFFF");
-          els.push(R(cx, yy, w, rh, fill, { line: CLR.LINE }));
-          if (v.pill) {
-            const pw = Math.min(w - 0.08, v.pillW || 0.66), ph = Math.min(rh - 0.06, 0.22);
-            els.push(R(cx + (w - pw) / 2, yy + (rh - ph) / 2, pw, ph, v.pillBg || CLR.BG_TH, { shape: "round", pill: true }));
-            els.push(T(cx + (w - pw) / 2, yy + (rh - ph) / 2, pw, ph, [p(v.text, o.size || TYPO.CAP, { bold: true, color: v.color || CLR.INK, align: "ctr" })], { anchor: "ctr" }));
-          } else {
-            els.push(T(cx + 0.04, yy, w - 0.08, rh, [p(v.text, o.size || TYPO.BODY, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY })], { anchor: "ctr" }));
-          }
-          cx += w;
-        });
-      });
     };
 
     // -------------------------------------------------------------------------

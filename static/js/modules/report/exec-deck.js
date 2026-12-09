@@ -267,6 +267,31 @@ var ExecDeck = {
     return paras.map(q => Object.assign({}, q, { size: Math.max(7.2, Math.round(q.size * scale * 2) / 2) }));
   },
 
+  // 장표의 표 하나 — PPTX 에서는 PowerPoint 표(고쳐 쓸 수 있음), 미리보기(HTML)에서는 같은 모양의 상자
+  //   cols: 열 너비(in) 목록, rows: [{ h, cells: [{ paras, fill, line, lineW }] }], pad: 칸 안 좌우 여백(in), tight: 글자 여백 좁게
+  table(x, y, cols, rows, o = {}) { return Object.assign({ t: "table", x, y, cols, rows }, o); },
+  tableBoxes(e) {
+    const out = [];
+    let yy = e.y;
+    const pad = e.pad || 0.04;
+    e.rows.forEach(r => {
+      let xx = e.x;
+      r.cells.forEach((c, j) => {
+        const w = e.cols[j];
+        out.push({ t: "rect", x: xx, y: yy, w, h: r.h, fill: c.fill, line: c.line, lineW: c.lineW });
+        out.push({ t: "text", x: xx + pad, y: yy, w: w - pad * 2, h: r.h, paras: c.paras, anchor: "ctr", tight: e.tight });
+        xx += w;
+      });
+      yy += r.h;
+    });
+    return out;
+  },
+  // 장표 요소의 글자 (표 칸 포함) — 시험 · 쪽 번호 채우기용
+  elText(e) {
+    if (e.t === "table") return e.rows.map(r => r.cells.map(c => c.paras.map(q => q.text).join(" ")).join(" ")).join(" ");
+    return (e.paras || []).map(q => q.text).join(" ");
+  },
+
   // PPTX (OOXML)
   toPptxBlob(deck) {
     const isWide = !!deck.wide16x9;
@@ -277,7 +302,34 @@ var ExecDeck = {
     const esc = s => ExcelSync.escapeXml(String(s));
     const font = (deck.c && deck.c.pal && deck.c.pal.fontName) || "맑은 고딕";
     let id = 2;
+    const fScale = (isA4 && !deck.nativeA4) ? 90 : 100;
+    const para = (q, spc) => {
+      const algn = q.align === "ctr" ? "ctr" : q.align === "r" ? "r" : "l";
+      const bu = q.bullet ? `<a:pPr marL="140000" indent="-140000" algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>` : `<a:pPr algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buNone/></a:pPr>`;
+      const rpr = `<a:rPr lang="ko-KR" altLang="en-US" sz="${Math.round(q.size * fScale)}" b="${q.bold ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${q.color}"/></a:solidFill><a:latin typeface="${esc(font)}"/><a:ea typeface="${esc(font)}"/></a:rPr>`;
+      return `<a:p>${bu}<a:r>${rpr}<a:t>${esc(q.text)}</a:t></a:r></a:p>`;
+    };
+    // 표 요소 → PowerPoint 표 (a:tbl) — 칸마다 바탕 · 선 · 글자를 정해 두므로 표 스타일은 「스타일 없음」
+    const table = el => {
+      const nid = id++;
+      const tw = el.cols.reduce((a, b) => a + b, 0), th = el.rows.reduce((a, r) => a + r.h, 0);
+      const padX = Math.round((el.pad || 0.04) * 914400) + (el.tight ? 8000 : 32000), padY = el.tight ? 6000 : 20000;
+      const ln = (tag, color, w) => color ? `<a:${tag} w="${w}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${color}"/></a:solidFill><a:prstDash val="solid"/></a:${tag}>` : `<a:${tag} w="0"><a:noFill/></a:${tag}>`;
+      const cell = c => {
+        const w = Math.round((c.lineW || 0.75) * 12700);
+        const fillXml = c.fill ? `<a:solidFill><a:srgbClr val="${c.fill}"/></a:solidFill>` : "<a:noFill/>";
+        return `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/>${c.paras.map(q => para(q, 0)).join("")}</a:txBody>` +
+          `<a:tcPr marL="${padX}" marR="${padX}" marT="${padY}" marB="${padY}" anchor="ctr">${ln("lnL", c.line, w)}${ln("lnR", c.line, w)}${ln("lnT", c.line, w)}${ln("lnB", c.line, w)}${fillXml}</a:tcPr></a:tc>`;
+      };
+      return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${nid}" name="Table ${nid}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
+        `<p:xfrm><a:off x="${EX(el.x)}" y="${E(el.y)}"/><a:ext cx="${EX(tw)}" cy="${E(th)}"/></p:xfrm>` +
+        `<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr><a:tableStyleId>{2D5ABB26-0587-4C30-8999-92F81FD0307C}</a:tableStyleId></a:tblPr>` +
+        `<a:tblGrid>${el.cols.map(w => `<a:gridCol w="${EX(w)}"/>`).join("")}</a:tblGrid>` +
+        el.rows.map(r => `<a:tr h="${E(r.h)}">${r.cells.map(cell).join("")}</a:tr>`).join("") +
+        `</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
+    };
     const shape = el => {
+      if (el.t === "table") return table(el);
       const nid = id++;
       const fill = el.fill ? `<a:solidFill><a:srgbClr val="${el.fill}"/></a:solidFill>` : "<a:noFill/>";
       const lnW = Math.round((el.lineW || 0.75) * 12700);
@@ -297,14 +349,8 @@ var ExecDeck = {
           `<a:ln w="${Math.round((el.width || 2) * 12700)}" cap="rnd"><a:solidFill><a:srgbClr val="${el.color}"/></a:solidFill><a:round/></a:ln></p:spPr></p:sp>`;
       }
       if (el.t === "rect") return `<p:sp><p:nvSpPr><p:cNvPr id="${nid}" name="Shape ${nid}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${geo}${fill}${line}</p:spPr></p:sp>`;
-      const fScale = (isA4 && !deck.nativeA4) ? 90 : 100;
       const insX = el.tight ? 8000 : 32000, insY = el.tight ? 6000 : 20000, spc = el.tight ? 0 : 140;
-      const paras = el.paras.map(q => {
-        const algn = q.align === "ctr" ? "ctr" : q.align === "r" ? "r" : "l";
-        const bu = q.bullet ? `<a:pPr marL="140000" indent="-140000" algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>` : `<a:pPr algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buNone/></a:pPr>`;
-        const rpr = `<a:rPr lang="ko-KR" altLang="en-US" sz="${Math.round(q.size * fScale)}" b="${q.bold ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${q.color}"/></a:solidFill><a:latin typeface="${esc(font)}"/><a:ea typeface="${esc(font)}"/></a:rPr>`;
-        return `<a:p>${bu}<a:r>${rpr}<a:t>${esc(q.text)}</a:t></a:r></a:p>`;
-      }).join("");
+      const paras = el.paras.map(q => para(q, spc)).join("");
       return `<p:sp><p:nvSpPr><p:cNvPr id="${nid}" name="Text ${nid}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr>${geo}${fill}${line}</p:spPr>` +
         `<p:txBody><a:bodyPr wrap="square" lIns="${insX}" tIns="${insY}" rIns="${insX}" bIns="${insY}" anchor="${el.anchor === "ctr" ? "ctr" : "t"}"><a:noAutofit/></a:bodyPr><a:lstStyle/>${paras}</p:txBody></p:sp>`;
     };
@@ -371,6 +417,7 @@ var ExecDeck = {
     const pxX = v => (v * xSc * 96).toFixed(1) + "px";
     const font = (deck.c && deck.c.pal && deck.c.pal.fontName) || "맑은 고딕";
     const el = e => {
+      if (e.t === "table") return ExecDeck.tableBoxes(e).map(el).join("");
       const bw = e.lineW ? `${e.lineW}pt` : "1px";
       const box = `left:${pxX(e.x)};top:${px(e.y)};width:${pxX(e.w)};height:${px(e.h)};${e.fill ? `background:#${e.fill};` : ""}${e.line ? `border:${bw} solid #${e.line};` : ""}`;
       if (e.t === "poly") return `<svg class="r" style="left:${pxX(e.x)};top:${px(e.y)};width:${pxX(e.w)};height:${px(e.h)};overflow:visible" viewBox="0 0 1000 1000" preserveAspectRatio="none"><polyline points="${e.pts.map(([a, b]) => `${(a * 1000).toFixed(1)},${(b * 1000).toFixed(1)}`).join(" ")}" fill="none" stroke="#${e.color}" stroke-width="${(e.width || 2) * 1.33}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>`;

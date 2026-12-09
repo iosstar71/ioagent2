@@ -169,21 +169,13 @@ var MilestoneDeck = {
       const colW = ratios.map(r => w * r / totR);
       const hh = Math.min(0.30, h / Math.max(2, rows.length + 1) * 1.15);
       const rh = (h - hh) / Math.max(1, rows.length);
-      let cx = x;
-      headers.forEach((ht, ci) => {
-        els.push(R(cx, y, colW[ci], hh, CLR.INK, { line: CLR.LINE_D, lineW: 0.4 }));
-        els.push(T(cx + 0.03, y, colW[ci] - 0.06, hh, [p(ht, hsz, { bold: true, color: CLR.WHITE, align: "ctr" })], { anchor: "ctr", tight: true }));
-        cx += colW[ci];
-      });
-      rows.forEach((r, ri) => {
-        const yy = y + hh + ri * rh;
+      const head = { h: hh, cells: headers.map(ht => ({ fill: CLR.INK, line: CLR.LINE_D, lineW: 0.4, paras: [p(ht, hsz, { bold: true, color: CLR.WHITE, align: "ctr" })] })) };
+      const body = rows.map((r, ri) => {
         const isTot = (ri === rows.length - 1 && String(r[0] || "").startsWith("합계"));
         const rowBg = isTot ? CLR.BG_TH : (ri % 2 === 1 ? CLR.BG_SUB : CLR.WHITE);
-        let xx = x;
-        r.forEach((val, ci) => {
+        return { h: rh, cells: r.map((val, ci) => {
           const txt = String(val == null ? "" : val);
           const isMan = txt.includes("[직접 작성");
-          const cellBg = isMan ? CLR.MAN_BG : rowBg;
           const al = (o.aligns && o.aligns[ci]) || "ctr";
           let fg = (isTot || ci === 0) ? CLR.INK : CLR.BODY;
           let bd = isTot || ci === 0 || isMan || (o.highlightCol === ci);
@@ -191,11 +183,10 @@ var MilestoneDeck = {
           else if (txt.length <= 18 && /지연|높음|치명|긴급/.test(txt)) { fg = CLR.RED; bd = true; }
           else if (txt.length <= 18 && /주의|보완/.test(txt)) { fg = CLR.ORG; bd = true; }
           else if (txt.length <= 18 && (txt === "정상" || txt === "완료" || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }
-          els.push(R(xx, yy, colW[ci], rh, cellBg, { line: CLR.LINE, lineW: 0.4 }));
-          els.push(T(xx + 0.04, yy + 0.01, colW[ci] - 0.08, rh - 0.02, linesP(txt, fz, { bold: bd, color: fg, align: al }), { anchor: "ctr", tight: true }));
-          xx += colW[ci];
-        });
+          return { fill: isMan ? CLR.MAN_BG : rowBg, line: CLR.LINE, lineW: 0.4, paras: linesP(txt, fz, { bold: bd, color: fg, align: al }) };
+        }) };
       });
+      els.push(ExecDeck.table(x, y, colW, [head].concat(body), { pad: 0.03, tight: true }));
     };
 
     const t0 = new Date(c.startDate).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(c.endDate).getTime());

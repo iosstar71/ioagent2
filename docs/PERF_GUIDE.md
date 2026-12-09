@@ -140,7 +140,21 @@ bind(tbody) {   // 표에 한 번만
   rgba(148,163,184,.22) calc(var(--gantt-col-w, 72px) - 1px), rgba(148,163,184,.22) var(--gantt-col-w, 72px)); }
 ```
 
+### 4-9. 1.9.29 에서 더한 것 (Cost 문서 `PERF_COST.md` 에서 가져온 것 + 새로 찾은 것)
+
+| 기법 | 어디 | 결과 (느린 PC, WBS 1,024줄) |
+|---|---|---|
+| **내려받기 직전 압축** — 엑셀 · 워드 · PPT 는 지금처럼 압축 없이(Store) 만들고, `ExcelSync._triggerDownload` 에서 `ZipPack.compress` 가 브라우저 내장 `CompressionStream("deflate-raw")` 로 다시 묶음. 만드는 코드(동기)는 그대로 | `modules/dataio/zip-pack.js` | 샘플: 전체 자료 엑셀 369KB → 41KB, 주간보고 PPT 984KB → 77KB, 주간보고 Word 288KB → 69KB |
+| **화면 밖 구역 건너뛰기** `content-visibility: auto; contain-intrinsic-size: auto 480px` (인쇄 때 `visible`) | 주간보고 보기의 구역 `.wv-sec` (`components.css`) | 주간보고 보기 197ms → 46ms. Phase 진척에는 효과가 작아(JS 가 대부분) 넣지 않음 |
+| **고르기 상자 목록은 쓸 때 채우기** — 선택지 수백~1,000개 상자는 화면을 열 때마다 만들고 폭을 재느라 느림. 안내 한 줄만 두고 처음 누르거나 Tab 으로 들어올 때 채움 | 주간보고 [WBS Task 추가] (`WeeklyReportManager._fillAddSelects`) | 주간보고 열기 409 → 257ms, 작성 서브탭 236 → 130ms |
+| **행마다 전체를 훑는 계산 없애기 (n²)** — "ID 가 `x.` 로 시작하는 행" 을 행마다 전체에서 찾던 것을 한 번 훑어 묶음(`WBSEngine.descendants`)으로 | `markLeafNodes` · `rollup` · `Baseline.annotate` | WBS 진척 · 날짜 칸 고치기 540ms → 250~280ms (rollup 한 번 68ms → 8ms, 보통 PC). 결과는 예전과 같음(단위 시험 · 1,024줄 비교) |
+
+> 원인 찾는 순서 (1.9.29 에서 효과가 컸던 것): `node tools/measure_speed.js --rows 1000 --trace --profile <동작>` → trace 의 Layout 이 크면 화면 요소(특히 선택지 · 입력칸) 수, JS 가 크면 profile 의 상위 함수. **같은 계산이 줄 수의 제곱으로 느는지** 먼저 의심.
+
 ## 5. 재는 법 (Playwright)
+
+**도구 (1.9.29)**: `node tools/measure_speed.js [--rows 1000] [--rate 4] [--runs 3] [--trace] [--profile] [동작 ...]` — 배포본을 /pprjmgmt 에서 열고 샘플 프로젝트를 더한 뒤(필요하면 WBS 를 1,000줄까지 늘림) 동작마다 가운데 값을 보임. 동작: `tab-<화면>` · `sub:<보고 서브탭>` · `theme:<이름>` · `edit:<WBS 칸>`(name · aProg · pStart) · `call:<객체.함수>`. `--save-big <파일.json>` 은 늘린 프로젝트를 JSON 으로 저장 ([JSON 열기] 로 열 수 있는 시험 자료 — 자동 번호로 ID 가 겹치지 않음)
+
 
 "느린 PC" 기준으로 잰다. 개발 PC 는 너무 빨라 차이가 안 보인다.
 ```js
