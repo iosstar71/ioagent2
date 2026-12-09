@@ -119,6 +119,13 @@ function eq(name, got, want) {
   E.rollup(data);
   eq("rollup: weighted by child weight", [data[0].pProg, data[0].aProg], [65, 44]);
   eq("rollup: parent dates from children", [data[0].pStart, data[0].pEnd, data[0].aEnd], ["2027-01-01", "2027-02-28", ""]);
+  // 단계(L2) 가중치가 모두 0 (빈 칸을 0 으로 올린 자료) → 상위가 0% 로 굳지 않고 계획 기간(일수) 비율로 (31일 : 28일)
+  data[1].weight = 0; data[2].weight = 0;
+  E.rollup(data);
+  eq("rollup: all phase weights 0 -> by planned days, not 0%", [data[0].pProg, data[0].aProg, data[1]._adjPct > 0], [76, 62, true]);
+  data[1].weight = 0; data[2].weight = 70;
+  E.rollup(data);
+  eq("rollup: one phase weight 0 still means excluded", [data[0].pProg, data[0].aProg], [50, 20]);
 }
 
 // ---- WBSEngine: 하위 행 묶음 (descendants) · Leaf 표시 — 행마다 전체를 훑던 방법과 같은 결과 ----

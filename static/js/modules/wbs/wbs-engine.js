@@ -703,6 +703,16 @@ const WBSEngine = {
     return Math.max(0, this.taskDays(t) * this.scoreOf(t));
   },
 
+  // 형제 묶음의 가중치. 자동 모드에서 L1 · L2 는 입력한 가중치인데, 묶음이 모두 0(빈 칸을 0 으로 올린 엑셀 ·
+  // 템플릿)이면 상위 진척이 늘 0 이 되므로 그 묶음만 계획 기간(일수) 비율로 셈 — 일부만 0 이면 0 은 "제외" 그대로
+  childWeights(children) {
+    const ws = children.map(c => this.wOf(c));
+    if (this.weightMode() !== "MANUAL" && ws.length && ws.every(w => w === 0) && children.every(c => (parseInt(c.level, 10) || 1) <= 2)) {
+      return children.map(c => Math.max(1, c._effDays || this.taskDays(c)));
+    }
+    return ws;
+  },
+
   rollup(data) {
     const desc = this.descendants(data);
     const under = item => desc.get(String(item.id)) || [];
@@ -751,7 +761,7 @@ const WBSEngine = {
             item._effDays = this.taskDays(item, basis, holidaySet);
             item._sumWeight = Math.round(children.reduce((a, c) => a + (parseFloat(c._sumWeight) || 0), 0) * 100) / 100;
 
-            const ws = children.map(c => this.wOf(c));
+            const ws = this.childWeights(children);
             const totalW = ws.reduce((a, b) => a + b, 0);
             if (isAuto && lvl >= 3) {
               item._effRawW = Math.round(totalW * 100) / 100;
@@ -776,7 +786,7 @@ const WBSEngine = {
         let kids = under(parent).filter(d => (parseInt(d.level, 10) || 1) === lvl + 1);
         if (!kids.length) kids = under(parent).filter(d => d.isLeaf);
         if (!kids.length) return;
-        const kws = kids.map(c => this.wOf(c));
+        const kws = this.childWeights(kids);
         const kTot = kws.reduce((a, b) => a + b, 0);
         const pPct = parent._adjPct || 0;
         kids.forEach((c, idx) => {
