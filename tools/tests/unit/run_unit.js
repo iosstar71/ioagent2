@@ -121,6 +121,18 @@ function eq(name, got, want) {
   eq("rollup: parent dates from children", [data[0].pStart, data[0].pEnd, data[0].aEnd], ["2027-01-01", "2027-02-28", ""]);
 }
 
+// ---- WBSEngine: 하위 행 묶음 (descendants) · Leaf 표시 — 행마다 전체를 훑던 방법과 같은 결과 ----
+{
+  const { WBSEngine: E } = load();
+  const ids = ["1", "1.1", "1.1.1", "1.1.2", "1.2", "1.10", "1.10.1", "2", "2.1", "1..2", "1.", "10", "10.1", "2.1"];
+  const data = ids.map((id, i) => ({ id, n: i }));
+  const brute = data.map(item => data.filter(d => d !== item && d.id.startsWith(item.id + ".")).map(d => d.n));
+  const idx = E.descendants(data);
+  eq("descendants: same rows in data order as a full scan (1 vs 10, '1..2', trailing dot, duplicate ID)", data.map(item => (idx.get(item.id) || []).map(d => d.n)), brute);
+  E.markLeafNodes(data);
+  eq("markLeafNodes: leaf = no row under it", data.map(d => d.isLeaf), brute.map(b => !b.length));
+}
+
 // ---- WBSEngine: 계획 진척률 (달력 일수) ----
 {
   const { WBSEngine: E } = load();

@@ -187,7 +187,6 @@ var TodoCenter = {
   openLink(type, id) {
     if (type === "WBS") {
       return CheckList.openTask(id);
-      return GShell.reveal("tab-wbs", id);
     }
     if (type === "VOC") return GShell.reveal("tab-voc", id);
     if (type === "REQ") return GShell.reveal("tab-req", id);

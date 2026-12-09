@@ -590,12 +590,25 @@ const WBSEngine = {
   },
   PRED_REASON: { delayed: "선행 지연", overlap: "일정 겹침", started: "선행 미완료 상태에서 시작" },
 
-  markLeafNodes(data) {
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i];
-      const hasChildren = data.some(d => d !== item && d.id.startsWith(item.id + "."));
-      item.isLeaf = !hasChildren;
-    }
+  // 하위 행 묶음: WBS ID "1.2" 의 하위 = ID 가 "1.2." 로 시작하는 행 (자료 순서 그대로).
+  //  행마다 전체를 훑으면 1,000줄에서 계산 한 번에 백만 번 비교 — 한 번 훑어 묶어 두고 꺼내 씀
+  descendants(data) {
+    const map = new Map();
+    data.forEach(d => {
+      const id = String(d.id);
+      for (let k = id.indexOf("."); k !== -1; k = id.indexOf(".", k + 1)) {
+        const pre = id.slice(0, k);
+        let a = map.get(pre);
+        if (!a) map.set(pre, a = []);
+        a.push(d);
+      }
+    });
+    return map;
+  },
+
+  markLeafNodes(data, desc) {
+    const idx = desc || this.descendants(data);
+    data.forEach(item => { item.isLeaf = !idx.has(String(item.id)); });
   },
 
   // 영업일 수 계산: [startStr, endStr) 구간의 평일(주말·공휴일 제외) 일수
@@ -691,7 +704,9 @@ const WBSEngine = {
   },
 
   rollup(data) {
-    this.markLeafNodes(data);
+    const desc = this.descendants(data);
+    const under = item => desc.get(String(item.id)) || [];
+    this.markLeafNodes(data, desc);
     const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
     const basis = cfg.progressBasis || "CALENDAR";
     const holidaySet = new Set((cfg.holidays || []).map(h => h.date));
@@ -716,9 +731,9 @@ const WBSEngine = {
       for (let i = 0; i < data.length; i++) {
         const item = data[i];
         if (item.level === lvl && !item.isLeaf) {
-          let children = data.filter(d => d.id.startsWith(item.id + ".") && d.level === lvl + 1);
+          let children = under(item).filter(d => d.level === lvl + 1);
           if (children.length === 0) {
-            children = data.filter(d => d.id.startsWith(item.id + ".") && d.isLeaf);
+            children = under(item).filter(d => d.isLeaf);
           }
           if (children.length > 0) {
             const pStarts = children.map(c => c.pStart).filter(Boolean).sort();
@@ -758,8 +773,8 @@ const WBSEngine = {
     for (let lvl = 1; lvl <= 4; lvl++) {
       data.forEach(parent => {
         if ((parseInt(parent.level, 10) || 1) !== lvl || parent.isLeaf) return;
-        let kids = data.filter(d => d.id.startsWith(parent.id + ".") && (parseInt(d.level, 10) || 1) === lvl + 1);
-        if (!kids.length) kids = data.filter(d => d.id.startsWith(parent.id + ".") && d.isLeaf);
+        let kids = under(parent).filter(d => (parseInt(d.level, 10) || 1) === lvl + 1);
+        if (!kids.length) kids = under(parent).filter(d => d.isLeaf);
         if (!kids.length) return;
         const kws = kids.map(c => this.wOf(c));
         const kTot = kws.reduce((a, b) => a + b, 0);
@@ -774,7 +789,7 @@ const WBSEngine = {
     });
 
     if (typeof projectConfig !== "undefined" && projectConfig.reportDate) this.applyStatus(data, projectConfig.reportDate);
-    if (typeof projectConfig !== "undefined" && projectConfig) Baseline.annotate(data, projectConfig);
+    if (typeof projectConfig !== "undefined" && projectConfig) Baseline.annotate(data, projectConfig, desc);
     return data;
   },
 

@@ -84,13 +84,25 @@ Object.assign(WeeklyReportManager, {
     this.renderSizeMeter();
   },
 
+  // [WBS Task 추가] 고르기 상자: 화면을 열 때는 안내 한 줄만, 목록은 처음 누르거나 Tab 으로 들어올 때 채움
+  //  (WBS 1,000줄이면 선택지가 상자마다 수백~1,000개 — 화면을 열 때마다 만들고 폭을 재면 느려짐)
   _fillAddSelects() {
     [["cur", "wrAddCurWbsSelect"], ["nxt", "wrAddNxtWbsSelect"]].forEach(([kind, id]) => {
       const sel = document.getElementById(id);
       if (!sel || !this.currentWeekReport) return;
       const cands = this._candidateTasks(kind);
-      sel.innerHTML = `<option value="">-- 추가할 WBS Task 선택 (${cands.length}건) --</option>` +
-        cands.map(t => `<option value="${escapeHtml(t.id)}">[${escapeHtml(t.system)}] ${escapeHtml(t.id)} ${escapeHtml(t.name)}</option>`).join("");
+      sel.innerHTML = `<option value="">-- 추가할 WBS Task 선택 (${cands.length}건) --</option>`;
+      sel._cands = cands;
+      if (!sel._lazyBound) {
+        sel._lazyBound = true;
+        const fill = () => {
+          if (!sel._cands) return;
+          sel.insertAdjacentHTML("beforeend", sel._cands.map(t => `<option value="${escapeHtml(t.id)}">[${escapeHtml(t.system)}] ${escapeHtml(t.id)} ${escapeHtml(t.name)}</option>`).join(""));
+          sel._cands = null;
+        };
+        sel.addEventListener("mousedown", fill);
+        sel.addEventListener("focus", fill);
+      }
     });
   },
 

@@ -1348,6 +1348,9 @@ td.rec-act-td .lt-act-pair .rec-open-btn { margin-right: 0; }
 .wv-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .wv-kpi-sub { font-size: var(--fs-xs, 11px); color: var(--text-muted); margin-top: 2px; }
 .wv-sec { margin: 0; }
+/* 긴 문서형 화면: 화면 밖 구역은 배치 · 그리기를 건너뜀 (크기는 한 번 그린 값을 기억) — 인쇄 · PDF 때는 모두 그림 */
+.wv-sec { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+@media print { .wv-sec { content-visibility: visible; } }
 .wv-narr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .wv-narr.wv-narr-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 0; }
 .wv-narr-box { border: 1px solid var(--border-color); border-left: 4px solid var(--primary); border-radius: 8px; padding: 10px 12px; background: var(--bg-card); }

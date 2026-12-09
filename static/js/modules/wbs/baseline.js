@@ -29,7 +29,7 @@ var Baseline = {
   },
 
   // bStart · bEnd 채우기 (Leaf = bHist, 상위 = 하위의 가장 이른 시작 · 가장 늦은 종료). rollup 끝에서 부름
-  annotate(data, cfg) {
+  annotate(data, cfg, desc) {
     const b = this.current(cfg);
     (data || []).forEach(t => {
       if (!t) return;
@@ -37,10 +37,11 @@ var Baseline = {
       if (h) { t.bStart = h[0]; t.bEnd = h[1]; } else { delete t.bStart; delete t.bEnd; }
     });
     if (!b) return;
+    const idx = desc || WBSEngine.descendants((data || []).filter(Boolean));
     for (let lvl = 4; lvl >= 1; lvl--) {
       (data || []).forEach(t => {
         if (!t || t.isLeaf || t.level !== lvl) return;
-        const kids = data.filter(d => d.level > lvl && d.isLeaf && String(d.id).startsWith(t.id + ".") && d.bStart);
+        const kids = (idx.get(String(t.id)) || []).filter(d => d.level > lvl && d.isLeaf && d.bStart);
         if (!kids.length) return;
         t.bStart = kids.map(k => k.bStart).sort()[0];
         t.bEnd = kids.map(k => k.bEnd).sort().pop();

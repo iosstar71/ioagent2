@@ -591,6 +591,10 @@ async function main() {
       await new Promise(x => setTimeout(x, 300)); r.saved = (wbsData.find(t => t.id === id) || {}).name === "BIG-EDIT";
       const far = WbsVirtual.items[600]; box.scrollTop = 0; await new Promise(x => setTimeout(x, 200)); WbsDetail.open(far.idx); await new Promise(x => setTimeout(x, 300));
       r.reveal = ((document.querySelector("#wbsTableBody tr.neo-sel") || {}).dataset || {}).wbsId === far.row.id; WbsDetail.close();
+      // 검색(Ctrl+K)에서 고른 화면 밖 Task: 그 자리로 스크롤해 그린 뒤 표시
+      const far2 = WbsVirtual.items[800].row.id; box.scrollTop = 0; await new Promise(x => setTimeout(x, 200));
+      GShell.revealWbs(far2); await new Promise(x => setTimeout(x, 600));
+      r.search = !!document.querySelector(`#wbsTableBody tr.g-flash[data-wbs-id="${CSS.escape(far2)}"]`);
       GShell.go("tab-gantt"); await new Promise(x => setTimeout(x, 300));
       const g = GanttRenderer._v; g.wrap.scrollTop = g.wrap.scrollHeight; await new Promise(x => setTimeout(x, 300));
       r.ganttOn = g.on; r.ganttRows = document.querySelectorAll("#ganttRowsContainer .gantt-row").length; r.ganttGrid = document.querySelectorAll("#ganttRowsContainer .gantt-row > div:not([class])").length;
@@ -601,8 +605,8 @@ async function main() {
       r.restored = SyncManager.dirtyCount() === window.__dirty0;
       return r;
     });
-    check("Large project (WBS ~1,000 rows): only the visible rows are drawn (stays under 100 rows after scrolling to the end), text until clicked then the real input, Gantt the same, off-screen task opens in place",
-      vs.on && vs.top <= 100 && vs.bottom <= 100 && vs.lastOk && vs.inputs <= 2 && vs.swap && vs.saved && vs.reveal && vs.ganttOn && vs.ganttRows <= 100 && vs.ganttGrid === 0 && vs.dom < 30000 && vs.restored, JSON.stringify(vs));
+    check("Large project (WBS ~1,000 rows): only the visible rows are drawn (stays under 100 rows after scrolling to the end), text until clicked then the real input, Gantt the same, off-screen task opens in place (detail panel and search)",
+      vs.on && vs.top <= 100 && vs.bottom <= 100 && vs.lastOk && vs.inputs <= 2 && vs.swap && vs.saved && vs.reveal && vs.search && vs.ganttOn && vs.ganttRows <= 100 && vs.ganttGrid === 0 && vs.dom < 30000 && vs.restored, JSON.stringify(vs));
     // 속도 기준 (CPU 4배 느리게): 예전 WBS 12초 · Gantt 11초 · 테마 7.6초. 측정 흔들림을 감안해 기준은 처음 열기 1초 · 그 밖 0.6초
     check("Large project speed (CPU x4): WBS / Gantt first open under 1s, switching back, theme and light screens under 0.6s",
       speed.wbs < 1000 && speed.gantt < 1000 && speed.req < 600 && speed.wbs2 < 600 && speed.theme < 600 && speed.mywork < 600 && speed.gantt2 < 600, JSON.stringify(speed) + " rows " + bigSet);

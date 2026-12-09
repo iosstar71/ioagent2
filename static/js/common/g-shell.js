@@ -287,7 +287,7 @@ var GShell = {
     if (typeof MailReport !== "undefined") items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
     if (typeof MilestoneDeck !== "undefined") items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) {} }, 120); } });
     items.push({ kind: "관리", text: "법적 고지", sub: "", act: () => LegalNotice.open() });
-    (typeof wbsData !== "undefined" ? wbsData : []).forEach(t => items.push({ kind: "WBS", text: `${t.id} ${t.name || ""}`, sub: t.system || "", act: () => this.reveal("tab-wbs", t.name || t.id) }));
+    (typeof wbsData !== "undefined" ? wbsData : []).forEach(t => items.push({ kind: "WBS", text: `${t.id} ${t.name || ""}`, sub: t.system || "", act: () => this.revealWbs(t.id) }));
     (typeof reqMasterData !== "undefined" ? reqMasterData : []).forEach(r => items.push({ kind: "요구사항", text: `${r.id} ${r.name || ""}`, sub: r.system || "", act: () => this.reveal("tab-req", r.id) }));
     (typeof defectData !== "undefined" ? defectData : []).forEach(d => items.push({ kind: "결함", text: `${d.id} ${d.title || ""}`, sub: d.system || "", act: () => this.reveal("tab-defects", d.id) }));
     (typeof vocData !== "undefined" ? vocData : []).forEach(v => items.push({ kind: "VOC", text: `${v.id} ${v.title || ""}`, sub: v.system || "", act: () => this.reveal("tab-voc", v.id) }));
@@ -326,6 +326,20 @@ var GShell = {
     if (it) it.act();
   },
   // 해당 화면으로 이동한 뒤 글자가 들어 있는 행을 찾아 강조
+  // WBS Task 로 가기 — 줄이 많아 보이는 줄만 그릴 때(WbsVirtual)는 그려지지 않은 줄이라 표에서 찾을 수 없으므로 자료 순서로 그 자리까지 스크롤해 그린 뒤 표시
+  revealWbs(id) {
+    this.go("tab-wbs");
+    setTimeout(() => {
+      const virt = WbsVirtual.reveal(id);
+      requestAnimationFrame(() => {
+        const row = document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(String(id))}"]`);
+        if (!row) return;
+        if (!virt) row.scrollIntoView({ behavior: "smooth", block: "center" });
+        row.classList.add("g-flash");
+        setTimeout(() => row.classList.remove("g-flash"), 2200);
+      });
+    }, 350);
+  },
   reveal(tabId, text) {
     if (tabId) this.go(tabId);
     setTimeout(() => {
