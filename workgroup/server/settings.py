@@ -67,7 +67,7 @@ def app_features(c):
         hours = max(0.05, min(72.0, float(c.get("lock_hours", "4"))))
     except ValueError:
         hours = 4.0
-    return {"features": {k: _on(c.get(k)) for k in FEATURE_KEYS},
+    return {"features": dict({k: _on(c.get(k)) for k in FEATURE_KEYS}, ai=_on(c.get("ai_enabled"))),
             "lock": {"mode": mode if mode in ("required", "advisory", "off") else "required", "hours": hours}}
 
 

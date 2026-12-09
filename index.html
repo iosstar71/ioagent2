@@ -244,6 +244,10 @@
 <!--#/sa-->
     <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
     <button type="button" id="btnHeaderRefreshAll" class="btn btn-sm g-refresh-btn" data-btn="refresh" data-click="SyncManager.refresh" data-click-args='[null]' title="저장된 자료를 다시 읽어 모든 화면을 새로 그립니다 (고른 조건은 그대로)">🔄 전체 새로고침</button>
+<template data-edition="workgroup">
+    <!-- AI 도우미 (app.ini [ai] 를 켰을 때만 보임 — core/ai-assist.js) -->
+    <button type="button" class="g-icon-btn g-labeled ai-entry" id="btnAiAssist" data-click="AiAssist.open" hidden aria-label="AI 도우미" title="AI 도우미 (프로젝트 질문 · 지연 요약 · 주간보고 다듬기)">✨</button>
+</template>
     <!-- 화면 설정: 테마 · 글자 크기 · 메뉴 위치 · 밀도 -->
     <div class="g-menu-wrap">
       <button type="button" class="g-icon-btn g-labeled g-ui-btn" id="gUiBtn" data-click="GShell.toggleMenu" data-click-args='["gUiMenu"]' data-click-stop="1" aria-label="화면 설정" title="화면 설정 (테마 · 글자 크기 · 메뉴 위치)">🎨</button>
@@ -338,6 +342,9 @@
         <div class="u-flex u-ai-center u-gap-12 u-wrap">
           <span class="sub-title">🙋 내 업무</span><span class="neo-ph-desc">이번 주 내 Task · 주간보고 · 체크할 일을 한곳에 모았습니다.</span>
           <span class="home-style-count" id="homeTodoCount" hidden></span>
+<template data-edition="workgroup">
+          <button type="button" class="btn btn-sm ai-entry" data-btn="neutral" data-click="AiAssist.open" data-click-args='["delay_summary"]' hidden title="지연 · 선행 경고 Task 를 AI 가 원인별로 묶어 요약">✨ 지연 요약 (AI)</button>
+</template>
         </div>
       </div>
       <div class="mw-hello" id="mwHello" hidden></div>
@@ -1235,6 +1242,9 @@
             </div>
             <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8">
               <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>
+<template data-edition="workgroup">
+              <button type="button" class="btn btn-sm ai-entry" data-btn="neutral" data-click="AiAssist.open" data-click-args='["weekly_polish"]' hidden title="AI 도우미로 바로 다듬기 — 다듬은 글은 [메일 본문에 넣기]로 넣습니다">✨ AI 도우미로 다듬기</button>
+</template>
               <div class="u-flex u-gap-8 u-wrap">
                 <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAll">📋 제목+본문 복사</button>
                 <button type="button" class="btn" data-btn="nav" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
@@ -3430,6 +3440,7 @@
   <script src="static/js/modules/report/milestone-deck.js"></script>
   <script src="static/js/modules/report/milestone-outline.js"></script>
   <script src="static/js/modules/report/milestone-sections.js"></script>
+  <script src="static/js/common/ai-context.js"></script>
   <script src="static/js/modules/report/mail-report.js"></script>
 <script src="static/js/modules/report/html-weekly-report.js"></script>
 <script src="static/js/modules/weekly/weekly-view.js"></script>
@@ -3503,6 +3514,7 @@
   <script src="static/js/modules/deliverable/attach.js"></script>
   <script src="static/js/modules/board/notice-comm.js"></script>
   <script src="static/js/modules/board/chat.js"></script>
+  <script src="static/js/core/ai-assist.js"></script>
 </template>
   <script src="static/js/core/pwd-hash.js"></script>
   <script src="static/js/core/access-control.js"></script>
@@ -3654,6 +3666,9 @@
       </div>
     </div>
   </div>
+<template data-edition="workgroup">
+  <aside id="aiDrawer" class="ai-drawer" aria-label="AI 도우미" hidden></aside>
+</template>
 <template data-edition="workgroup">
   <!-- Workgroup 판: 공통 화면 코드의 다른 부분을 덮어씀 (workgroup/webapp/static/js/overrides — docs/EDITIONS.md) -->
   <script src="static/js/overrides/common-i18n-en.js"></script>

@@ -244,6 +244,10 @@
 <!--#/sa-->
     <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
     <button type="button" id="btnHeaderRefreshAll" class="btn btn-sm g-refresh-btn" data-btn="refresh" data-click="SyncManager.refresh" data-click-args='[null]' title="저장된 자료를 다시 읽어 모든 화면을 새로 그립니다 (고른 조건은 그대로)">🔄 전체 새로고침</button>
+<template data-edition="workgroup">
+    <!-- AI 도우미 (app.ini [ai] 를 켰을 때만 보임 — core/ai-assist.js) -->
+    <button type="button" class="g-icon-btn g-labeled ai-entry" id="btnAiAssist" data-click="AiAssist.open" hidden aria-label="AI 도우미" title="AI 도우미 (프로젝트 질문 · 지연 요약 · 주간보고 다듬기)">✨</button>
+</template>
     <!-- 화면 설정: 테마 · 글자 크기 · 메뉴 위치 · 밀도 -->
     <div class="g-menu-wrap">
       <button type="button" class="g-icon-btn g-labeled g-ui-btn" id="gUiBtn" data-click="GShell.toggleMenu" data-click-args='["gUiMenu"]' data-click-stop="1" aria-label="화면 설정" title="화면 설정 (테마 · 글자 크기 · 메뉴 위치)">🎨</button>

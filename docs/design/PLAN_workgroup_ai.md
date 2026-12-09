@@ -1,7 +1,8 @@
 # 설계 — Workgroup 서버에 AI 도우미 (Claude CLI)
 
-상태: **설계안 — 사용자 확인 대기** (2026-12). 참고: CostAI 데모(Cost v1.8.4-ai4)를 검토한 결과를 반영함.
-맨 끝 「정할 것」을 사용자가 정하면 1단계부터 진행.
+상태: **1단계 끝 (1.9.30)** — 「정할 것」은 답을 받기 전이라 권장값으로 만듦(맨 끝 표시), 사용자 확인 필요. 다음 2단계. 참고: CostAI 데모(Cost v1.8.4-ai4)를 검토한 결과를 반영함.
+
+**만든 것과 설계의 차이**: app.ini 열쇠는 다른 절과 이름이 겹치지 않게 `ai_` 를 붙임(`ai_enabled` …, 설정은 한 dict 로 읽힘). 지시문은 `--system-prompt` 대신 `--system-prompt-file`(Windows `.cmd` 인자의 줄바꿈 · 따옴표 문제를 피함). 화면 시작점은 머리줄 · 주간보고 메일 · 내 업무 (현황 · VOC 목록은 2단계와 함께)
 
 ## 0. 한눈에
 - 화면의 [AI 도우미] 창에서 쓰임새(주간보고 다듬기 · 지연 요약 …)를 고르고 질문 → **Workgroup 서버**가 권한 · 가림 · 제한을 거쳐 서버 PC 의 `claude` CLI 를 한 번 실행 → 답을 화면에 보여 줌
@@ -91,25 +92,25 @@ claude -p --bare --restricted --tools "" --strict-mcp-config --no-session-persis
 ```ini
 [ai]
 ; AI 도우미 (서버 PC 의 claude CLI) — 1=사용 / 0=끔 (기본 끔)
-enabled=0
+ai_enabled=0
 ; cli = claude CLI 실행 / mock = 시험용 (CLI 를 부르지 않음)
-engine=cli
-cli_cmd=claude
+ai_engine=cli
+ai_cli_cmd=claude
 ; 비우면 CLI 기본 모델
-model=
-timeout_sec=120
-max_concurrent=2
-per_user_per_hour=30
+ai_model=
+ai_timeout_sec=120
+ai_max_concurrent=2
+ai_per_user_per_hour=30
 ; 쓸 수 있는 역할 (비우면 모든 멤버)
-roles=
+ai_roles=
 ; 보내는 요약 최대 크기(KB, 가린 뒤)
-max_context_kb=64
+ai_max_context_kb=64
 ; 프로젝트 · 고객사 이름도 가림
-mask_project=0
+ai_mask_project=0
 ; 감사 로그에 질문 · 답 앞 2,000자 남김 (기본 끔 — 건수 · 크기만)
-log_text=0
+ai_log_text=0
 ; 요청 하나의 비용 한도(USD, 비우면 없음)
-max_budget_usd=
+ai_max_budget_usd=
 ```
 - `app_features` 에 `ai` 를 더해 화면이 켜짐 여부를 앎 (`APP_CONFIG.features.ai`) — 꺼져 있으면 단추가 나오지 않음
 
@@ -162,7 +163,7 @@ max_budget_usd=
 - **응답 시간**: 질문 하나에 수 초 ~ 수십 초. 서버는 스레드 방식이라 다른 요청은 막히지 않지만, `max_concurrent` 를 서버 사양에 맞게
 - **답의 정확성**: AI 답은 제안일 뿐 — 수치는 화면 엔진의 값이 기준. 답 아래 「AI 제안 — 수치는 화면에서 확인」 한 줄
 
-## 정할 것 (사용자)
+## 정할 것 (사용자) — 1.9.30 은 각 항목의 (권장)으로 만듦: 1 모든 멤버 · 2 모두 막기 · 3 멤버 이름 · 연락처만 가림 · 4 안 남김 · 5 환경 변수(키 · 게이트웨이 주소 모두 받음) · 6 세 가지
 1. **켜는 범위**: 모든 멤버 / PM · PL 만 (`roles`)
 2. **다운로드 제한 멤버**: 모두 막기(권장) / 자유 질문만 허용
 3. **가림 기본값**: 멤버 이름 · 연락처는 늘 가림(권장) — 프로젝트 · 고객사 이름도 가릴지 (`mask_project`)

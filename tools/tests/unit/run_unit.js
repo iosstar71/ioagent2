@@ -345,6 +345,29 @@ async function pwdHashTests() {
   eq("pwd: old format (plain first hash) still matches · valid formats", [await P.match(client, client), await P.match("x", client), P.isValid(client), P.isValid(stored), P.isValid("abc")], [true, false, true, true, false]);
 }
 
+// ---- AI 로 보낼 요약 (AiContext — Workgroup AI 도우미 · SimpleL 프롬프트 복사) ----
+{
+  const wbs = [
+    { id: "1", system: "A", level: 1, isLeaf: false, name: "A 묶음", pProg: 60, aProg: 40, weight: 1 },
+    { id: "1.1", system: "A", level: 2, isLeaf: true, name: "설계", owner: "김설계", pStart: "2027-01-04", pEnd: "2027-01-29", aStart: "2027-01-04", pProg: 100, aProg: 50 },
+    { id: "1.2", system: "A", level: 2, isLeaf: true, name: "개발", pred: "1.1", pStart: "2027-01-25", pEnd: "2027-03-31", aStart: "2027-02-01", pProg: 20, aProg: 20 },
+    { id: "1.3", system: "A", level: 2, isLeaf: true, name: "준비", pStart: "2027-01-04", pEnd: "2027-01-08", pProg: 100, aProg: 100 }
+  ];
+  const ctx = load({ wbsData: wbs, projectConfig: { reportDate: "2027-02-05", projectName: "P", milestones: [{ name: "착수", date: "2027-01-08", desc: "x" }] }, reqMasterData: [{ status: "완료" }, { status: "진행" }], vocData: [] });
+  ["common/day-util.js", "common/ai-context.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  const A = ctx.AiContext;
+  const d = A.build("delay_summary");
+  eq("ai: delay summary = delayed + predecessor-warning leaves, latest overdue first, reasons in words",
+    [d.baseDate, d.counts.leaves, d.counts.delayed, d.counts.predWarn, d.tasks.map(t => t.id).join(), d.tasks[0].overdueDays, d.tasks[0].owner, d.tasks[1].pred[0].reasons.join()],
+    ["2027-02-05", 3, 1, 1, "1.1,1.2", 7, "김설계", "선행 지연,일정 겹침,선행 미완료 상태에서 시작"]);
+  const q = A.build("project_qa");
+  eq("ai: project summary uses the engines (weighted progress, req rate) and keeps only name/date of milestones",
+    [q.progress.plan, q.progress.actual, q.systems[0].leaves, q.systems[0].done, q.systems[0].delayed, q.req.rate, JSON.stringify(q.milestones[0]), q.topDelayed.map(t => t.id).join()],
+    [60, 40, 3, 1, 1, 50, '{"name":"착수","date":"2027-01-08"}', "1.1"]);
+  eq("ai: prompt text wraps data in <project_data> and ends with the question",
+    [A.promptText("delay_summary", "왜?").split("\n")[0], A.promptText("delay_summary", "왜?").split("\n").pop()], ['<project_data kind="delay_summary">', "왜?"]);
+}
+
 // ---- 엑셀 · 워드 · PPT 압축 저장 (ZipPack — 내려받기 직전에 Store zip → DEFLATE) ----
 async function zipPackTests() {
   const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, CompressionStream };

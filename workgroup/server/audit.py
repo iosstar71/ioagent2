@@ -31,6 +31,8 @@ KINDS = {
     "PERMISSION": "권한 · 다운로드 제한 변경",
     "MEMBER": "멤버 추가 · 삭제",
     "BASELINE": "기준선 확정",
+    "AI_ASK": "AI 질의",
+    "AI_BLOCKED": "AI 질의 거부",
 }
 _LOCK = threading.Lock()
 _last_purge = [0.0]

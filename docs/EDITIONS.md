@@ -7,7 +7,7 @@
 | `index.html` 의 `<template data-edition="workgroup"> … </template>` | 로그인 · 계정 등록, 채팅, 첨부, 잠금 표시, Workgroup 전용 스크립트 | Workgroup 에만 |
 | `conf/app.ini` · `tools/` · `tools/tests/` | Standalone 설정 · 도구 · 시험 | Standalone |
 | `workgroup/` | 서버(`server/`, `wbs_db_server.py`), 설정(`conf/app.ini`), 도구 · 시험(`tools/`), 배포 문서 | Workgroup |
-| `workgroup/webapp/` | Workgroup 전용 화면 파일(채팅 · 잠금 · 첨부 · 도움말 보기 · 기능 켜고 끄기), 생성 파일(법적 고지 · 처음 자료), `workgroup.css`, localStorage `AppStore` | Workgroup |
+| `workgroup/webapp/` | Workgroup 전용 화면 파일(채팅 · 잠금 · 첨부 · 도움말 보기 · 기능 켜고 끄기 · AI 도우미 창), 생성 파일(법적 고지 · 처음 자료), `workgroup.css`, localStorage `AppStore` | Workgroup |
 | `workgroup/webapp/static/js/overrides/` | 공통 화면 코드 중 Workgroup 에서 다른 메서드(서버 저장 · 로그인 · 계정 · 잠금 · 백업 등) — 공통 파일 다음에 불러와 같은 이름을 덮어씀 | Workgroup |
 
 ## 배포 · 시험

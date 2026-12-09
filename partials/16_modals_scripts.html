@@ -337,6 +337,7 @@
   <script src="static/js/modules/report/milestone-deck.js"></script>
   <script src="static/js/modules/report/milestone-outline.js"></script>
   <script src="static/js/modules/report/milestone-sections.js"></script>
+  <script src="static/js/common/ai-context.js"></script>
   <script src="static/js/modules/report/mail-report.js"></script>
 <script src="static/js/modules/report/html-weekly-report.js"></script>
 <script src="static/js/modules/weekly/weekly-view.js"></script>
@@ -410,6 +411,7 @@
   <script src="static/js/modules/deliverable/attach.js"></script>
   <script src="static/js/modules/board/notice-comm.js"></script>
   <script src="static/js/modules/board/chat.js"></script>
+  <script src="static/js/core/ai-assist.js"></script>
 </template>
   <script src="static/js/core/pwd-hash.js"></script>
   <script src="static/js/core/access-control.js"></script>
@@ -561,6 +563,9 @@
       </div>
     </div>
   </div>
+<template data-edition="workgroup">
+  <aside id="aiDrawer" class="ai-drawer" aria-label="AI 도우미" hidden></aside>
+</template>
 <template data-edition="workgroup">
   <!-- Workgroup 판: 공통 화면 코드의 다른 부분을 덮어씀 (workgroup/webapp/static/js/overrides — docs/EDITIONS.md) -->
   <script src="static/js/overrides/common-i18n-en.js"></script>

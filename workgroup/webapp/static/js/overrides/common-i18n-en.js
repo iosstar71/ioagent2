@@ -57,3 +57,44 @@ Object.assign(I18N_EN.exact, {
   "서브시스템 주간보고 (전체 범위면 통합 보고서 포함)": "Subsystem weekly reports (integrated report when scope is All)",
   "서브시스템 회의 (+ 통합 회의)": "Subsystem meetings (+ integrated)"
 });
+
+// AI 도우미 (core/ai-assist.js)
+Object.assign(I18N_EN.exact, {
+  "AI 도우미": "AI assistant",
+  "AI 도우미 (프로젝트 질문 · 지연 요약 · 주간보고 다듬기)": "AI assistant (project questions · delay summary · weekly report polish)",
+  "AI 도우미 상태를 확인하지 못했습니다.": "Could not check the AI assistant status.",
+  "AI 도우미 상태를 확인하는 중…": "Checking the AI assistant…",
+  "다운로드가 제한된 계정은 AI 도우미를 쓸 수 없습니다 — PM 에게 요청하세요.": "Accounts with download limits cannot use the AI assistant — ask your PM.",
+  "AI 도우미를 쓸 수 있는 역할이 아닙니다.": "Your role cannot use the AI assistant.",
+  "AI 도우미가 꺼져 있습니다.": "The AI assistant is turned off.",
+  "서버에서 AI 프로그램(claude CLI)을 찾을 수 없습니다. 관리자에게 알려 주세요.": "The server cannot find the AI program (claude CLI). Please tell your administrator.",
+  "시험 응답": "Test reply",
+  "주간보고 문장 다듬기": "Polish weekly report",
+  "지연 · 이슈 요약": "Delays & issues summary",
+  "프로젝트 질문": "Project question",
+  "보낼 내용 미리보기 (이름 · 연락처를 가린 뒤)": "Preview what will be sent (after hiding names · contacts)",
+  "열면 서버에서 가린 결과를 받아 보여 줍니다.": "Open to see the server's masked version.",
+  "쓰임새를 고르고 질문을 확인한 뒤 [보내기]를 누르세요. AI 는 자료를 읽기만 하고 바꾸지 않습니다.": "Pick a use, check the question, then press [Send]. The AI only reads the data and never changes it.",
+  "AI 가 답을 쓰는 중…": "The AI is writing…",
+  "질문 (Enter 보내기 · Shift+Enter 줄바꿈)": "Question (Enter to send · Shift+Enter for a new line)",
+  "보내기": "Send",
+  "AI 답은 제안입니다 — 수치는 화면에서 확인하세요. 보낸 기록(누가 · 언제 · 크기)은 감사 로그에 남습니다.": "AI answers are suggestions — check figures on screen. Who sent what size and when is kept in the audit log.",
+  "메일 본문에 넣기": "Put into mail body",
+  "화면의 메일 본문만 바꿉니다 (저장 · 발송은 하지 않음)": "Only replaces the mail body on screen (nothing is saved or sent)",
+  "가린 결과를 받는 중…": "Getting the masked version…",
+  "미리보기를 받지 못했습니다.": "Could not get the preview.",
+  "질문을 입력하세요.": "Enter a question.",
+  "AI 요청이 실패했습니다.": "The AI request failed.",
+  "메일 본문을 AI 가 다듬은 글로 바꿨습니다. 수치를 확인한 뒤 복사하세요.": "Mail body replaced with the AI's version. Check the figures before copying.",
+  "✨ AI 도우미로 다듬기": "✨ Polish with AI assistant",
+  "AI 도우미로 바로 다듬기 — 다듬은 글은 [메일 본문에 넣기]로 넣습니다": "Polish with the AI assistant — use [Put into mail body] to apply",
+  "✨ 지연 요약 (AI)": "✨ Delay summary (AI)",
+  "지연 · 선행 경고 Task 를 AI 가 원인별로 묶어 요약": "AI groups delayed and predecessor-warning tasks by cause",
+  "AI 질의": "AI request",
+  "AI 질의 거부": "AI request refused"
+});
+Object.assign(I18N_EN.templates, {
+  "이번 1시간 {used}/{max}회": "This hour {used}/{max}",
+  "가린 이름 {m}곳 · 연락처 {c}곳 · {n}자": "Names hidden {m} · contacts hidden {c} · {n} chars",
+  "{s}초 · 가린 이름 {m}곳": "{s}s · names hidden {m}"
+});
