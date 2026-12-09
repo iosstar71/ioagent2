@@ -41,8 +41,16 @@ ENV_KEEP = {"PATH", "PATHEXT", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
             "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
             "http_proxy", "https_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"}
 ENV_KEEP_PREFIX = ("ANTHROPIC_", "CLAUDE_CODE_")
-# 도구 없음 · 사용자/프로젝트 설정 · 훅 · CLAUDE.md · MCP 무시 · 세션 저장 안 함 (서버 PC 의 Claude 설정이 어떻든 같은 동작)
-CLI_FIXED_ARGS = ["-p", "--bare", "--restricted", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json"]
+# 도구 없음 · MCP 무시 · 세션 저장 안 함
+CLI_FIXED_ARGS = ["-p", "--restricted", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json"]
+# --bare: 사용자/프로젝트 설정 · 훅 · CLAUDE.md 도 무시 (서버 PC 의 Claude 설정이 어떻든 같은 동작). 단 이때 인증은 API 키만 받고
+# `claude /login` 로그인은 읽지 않으므로, 키가 없는 서버(로그인으로 시험하는 경우)에서는 붙이지 않음
+CLI_BARE_ARG = "--bare"
+API_KEY_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
+# CLI 의 인증 오류 → 화면 안내
+AUTH_ERROR_HINTS = ("not logged in", "/login", "invalid api key", "authentication_error", "oauth token")
+AUTH_ERROR_MESSAGE = ("서버 PC 의 AI 인증이 되어 있지 않습니다. 관리자: 서버를 실행하는 Windows 계정에 환경 변수 ANTHROPIC_API_KEY 를 넣거나 "
+                      "(시험용) 그 계정으로 claude 를 실행해 /login 한 뒤 서버를 다시 시작하세요.")
 
 RE_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 RE_RRN = re.compile(r"(?<!\d)\d{6}-?[1-4]\d{6}(?!\d)")
@@ -349,7 +357,8 @@ def run_cli(cfg, system, prompt, req_id, emp):
         sys_file = os.path.join(work, "system.txt")
         with open(sys_file, "w", encoding="utf-8") as f:
             f.write(system)
-        args = [exe] + rest + CLI_FIXED_ARGS + ["--system-prompt-file", sys_file]
+        bare = [CLI_BARE_ARG] if any(os.environ.get(k) for k in API_KEY_ENV) else []
+        args = [exe] + rest + CLI_FIXED_ARGS[:1] + bare + CLI_FIXED_ARGS[1:] + ["--system-prompt-file", sys_file]
         if cfg["model"]:
             args += ["--model", cfg["model"]]
         if cfg["budget"]:
@@ -391,7 +400,9 @@ def run_cli(cfg, system, prompt, req_id, emp):
 
 
 def _clean_err(msg, work):
-    """오류 글에서 서버 폴더 경로 · 키 꼴을 지우고 400자까지"""
+    """오류 글에서 서버 폴더 경로 · 키 꼴을 지우고 400자까지 (인증 오류는 관리자 안내로)"""
+    if any(h in str(msg).lower() for h in AUTH_ERROR_HINTS):
+        return AUTH_ERROR_MESSAGE
     msg = str(msg).replace(work, "<tmp>").replace(str(BASE_DIR), "<server>")
     msg = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "sk-…", msg)
     return msg[:400]

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Fake `claude` CLI for the AI server tests: writes what it was given (args, cwd, env, stdin) to $ANTHROPIC_FAKE_PIDFILE.json.
-   stdin containing FAIL -> exit 1, SLEEP -> start a child process, write both pids to $ANTHROPIC_FAKE_PIDFILE, wait."""
+   stdin containing NOLOGIN -> CLI auth error, FAIL -> exit 1, SLEEP -> start a child process, write both pids to $ANTHROPIC_FAKE_PIDFILE, wait."""
 import json
 import os
 import subprocess
@@ -11,6 +11,9 @@ if "--version" in sys.argv:
     print("9.9.9 (Fake Claude)")
     sys.exit(0)
 stdin = sys.stdin.read()
+if "NOLOGIN" in stdin:
+    print(json.dumps({"type": "result", "is_error": True, "result": "Not logged in · Please run /login"}))
+    sys.exit(1)
 if "FAIL" in stdin:
     sys.stderr.write("fake failure for test\n")
     sys.exit(1)

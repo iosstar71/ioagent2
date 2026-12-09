@@ -1150,7 +1150,7 @@ class AiCliTest(AiBase):
     FAKE = ROOT / "tools" / "tests" / "fixtures" / "fake_claude.py"
     PIDFILE = Path(tempfile.gettempdir()) / f"pmhub_fake_claude_{__import__('os').getpid()}.pid"
     INI = {"ai_engine": "cli", "ai_cli_cmd": f'"{sys.executable}" "{ROOT / "tools" / "tests" / "fixtures" / "fake_claude.py"}"', "ai_model": "test-model"}
-    ENV = {"PMHUB_TEST_SECRET": "x", "ANTHROPIC_FAKE_PIDFILE": str(PIDFILE)}
+    ENV = {"PMHUB_TEST_SECRET": "x", "ANTHROPIC_FAKE_PIDFILE": str(PIDFILE), "ANTHROPIC_API_KEY": "sk-ant-test"}
 
     def test_01_cli_args_cwd_env(self):
         s, d = self.call("/api/ai/status", {}, self.admin)
@@ -1180,6 +1180,28 @@ class AiCliTest(AiBase):
         s, d = self.ask(self.admin, "FAIL")
         self.assertEqual((s, d.get("code")), (502, "AI_CLI_ERROR"))
         self.assertIn("fake failure", d["message"])
+
+    def test_02b_without_api_key_uses_cli_login(self):
+        """키가 없으면 --bare 를 빼서 `claude /login` 로그인을 쓰고, 로그인도 안 되어 있으면 관리자 안내 문구"""
+        import os
+        sys.path.insert(0, str(ROOT))
+        saved = {k: os.environ.pop(k, None) for k in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+        os.environ["ANTHROPIC_FAKE_PIDFILE"] = str(self.PIDFILE)
+        try:
+            from server import ai
+            cfg = {"cli_cmd": self.INI["ai_cli_cmd"], "model": "", "budget": "", "timeout": 30}
+            ok, text, err, _ = ai.run_cli(cfg, "sys", "hello", "t1", "admin")
+            self.assertTrue(ok, err)
+            self.assertNotIn("--bare", json.loads(Path(str(self.PIDFILE) + ".json").read_text(encoding="utf-8"))["args"])
+            ok, text, err, _ = ai.run_cli(cfg, "sys", "NOLOGIN", "t2", "admin")
+            self.assertFalse(ok)
+            self.assertEqual(err, ai.AUTH_ERROR_MESSAGE)
+        finally:
+            sys.path.remove(str(ROOT))
+            for k in [k for k in sys.modules if k == "server" or k.startswith("server.")]:
+                del sys.modules[k]
+            os.environ.pop("ANTHROPIC_FAKE_PIDFILE", None)
+            os.environ.update({k: v for k, v in saved.items() if v is not None})
 
     def test_03_cancel_kills_process_tree(self):
         import os
