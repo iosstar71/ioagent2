@@ -165,18 +165,17 @@ var MilestoneDeck = {
       return Object.assign(els, { title, keyMsg });
     };
 
-    // 표: 자리(h) 안에서 행을 나눔. 한 줄 글자가 들어가는 높이보다 낮아지면 그 높이로 두고, 자리를 넘는 행은 다음 장 (계속) 으로 (같은 행 높이)
-    //  칸 글자는 행 높이에 맞춰 둠(ExecDeck.table) — PowerPoint 가 행을 키워 아래 소제목 · 아래 선을 넘지 않게
+    // 표: 예전처럼 자리(h)를 다 채움 — 행마다 글자가 다 들어가는 높이를 재고, 남는 높이는 낮은 행부터 고르게 나눠 줌 (글자는 줄이거나 자르지 않음)
+    //  글자가 많아 자리를 넘으면 넘는 행은 다음 장 (계속) 으로 — PowerPoint 가 행을 키워 아래 소제목 · 아래 선을 넘지 않게
     const TBL = { pad: 0.03, tight: true };
     const drawTable = (els, x, y, w, h, headers, rows, ratios, o = {}) => {
       const fz = o.size || 7.6, hsz = o.headSize || 8.0;
       const totR = ratios.reduce((a, b) => a + b, 0);
       const colW = ratios.map(r => w * r / totR);
-      const hh = o.fixHh || Math.max(ExecDeck.rowMin(hsz, TBL), Math.min(0.30, h / Math.max(2, rows.length + 1) * 1.15));
-      const minRh = ExecDeck.rowMin(fz, TBL), pd = ExecDeck._cellPad(TBL);
-      const rh = o.fixRh || Math.max(minRh, (h - hh) / Math.max(1, rows.length));
-      const head = { h: hh, cells: headers.map(ht => ({ fill: CLR.INK, line: CLR.LINE_D, lineW: 0.4, paras: [p(ht, hsz, { bold: true, color: CLR.WHITE, align: "ctr" })] })) };
-      // 행 높이: 나눈 높이, 글자가 더 필요하면 그만큼 (네 줄까지 — 그보다 길면 칸에 맞춰 줄임)
+      const head = { cells: headers.map(ht => ({ fill: CLR.INK, line: CLR.LINE_D, lineW: 0.4, paras: [p(ht, hsz, { bold: true, color: CLR.WHITE, align: "ctr" })] })) };
+      const hh = o.fixHh || Math.max(ExecDeck.rowMin(hsz, TBL), Math.min(0.30, h / Math.max(2, rows.length + 1) * 1.15), ...head.cells.map((cl, ci) => ExecDeck.cellNeed(cl.paras, colW[ci], TBL)));
+      head.h = hh;
+      const minRh = ExecDeck.rowMin(fz, TBL);
       const all = rows.map((r, ri) => {
         const isTot = (ri === rows.length - 1 && String(r[0] || "").startsWith("합계"));
         const rowBg = isTot ? CLR.BG_TH : (ri % 2 === 1 ? CLR.BG_SUB : CLR.WHITE);
@@ -192,11 +191,22 @@ var MilestoneDeck = {
           else if (txt.length <= 18 && (txt === "정상" || txt === "완료" || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }
           return { fill: isMan ? CLR.MAN_BG : rowBg, line: CLR.LINE, lineW: 0.4, paras: linesP(txt, fz, { bold: bd, color: fg, align: al }) };
         });
-        const need = Math.max(...cells.map((cl, ci) => ExecDeck.parasH(cl.paras, colW[ci] - pd.x * 2))) + pd.y * 2 + 0.008;
-        return { h: Math.max(rh, Math.min(need, ExecDeck.lineH(fz) * 4 + pd.y * 2 + 0.008)), cells };
+        return { h: Math.max(o.fixRh || minRh, ...cells.map((cl, ci) => ExecDeck.cellNeed(cl.paras, colW[ci], TBL))), cells };
       });
+      // 남는 높이 나누기: 모든 행을 T 이상으로 (T 보다 높은 행은 그대로) — 합이 자리 높이가 되는 T
+      const avail = h - hh, need = all.reduce((a, r) => a + r.h, 0);
+      if (!o.fixRh && need < avail) {
+        const hs = all.map(r => r.h).sort((a, b) => b - a);
+        let T = avail / hs.length;
+        for (let k = 0, rest = avail; k < hs.length; k++) {
+          T = rest / (hs.length - k);
+          if (hs[k] <= T) break;
+          rest -= hs[k];
+        }
+        all.forEach(r => { r.h = Math.max(r.h, T); });
+      }
       const fit = Math.max(1, ExecDeck.fitRows(y, hh, all, y + h));
-      if (fit < rows.length) (els.cont || (els.cont = [])).push({ x, w, headers, rows: rows.slice(fit), ratios, o: Object.assign({}, o, { fixRh: rh, fixHh: hh }) });
+      if (fit < rows.length) (els.cont || (els.cont = [])).push({ x, w, headers, rows: rows.slice(fit), ratios, o: Object.assign({}, o, { fixRh: minRh, fixHh: hh }) });
       const body = all.slice(0, fit);
       els.push(ExecDeck.table(x, y, colW, [head].concat(body), TBL));
       return y + hh + body.reduce((a, r) => a + r.h, 0);
@@ -527,7 +537,7 @@ var MilestoneDeck = {
       const rRows = c.subStats.slice(0, 6).map(s => [
         s.code, String(s.reqs.length), String(s.reqsDone), String(s.reqsProg),
         String(Math.max(0, s.reqs.length - s.reqsDone - s.reqsProg)), String(s.crCnt),
-        s.reqs.slice(0, 2).map(r => r.name).join(" / ").slice(0, 34) || "-"
+        s.reqs.slice(0, 2).map(r => r.name).join(" / ") || "-"
       ]);
       rRows.push(["합계", String(c.reqs.length), String(c.reqs.filter(r => r.status === "완료").length), String(c.reqs.filter(r => r.status === "진행").length),
         String(c.reqs.filter(r => r.status !== "완료" && r.status !== "진행").length), String(c.subStats.reduce((a, b) => a + b.crCnt, 0)), "삭제·중복 항목 제외 기준"]);
@@ -554,7 +564,7 @@ var MilestoneDeck = {
       const topVocs = c.vocs.slice().sort((a, b) => ((a.status === "완료") - (b.status === "완료")) || ((b.vocType === "결함") - (a.vocType === "결함"))).slice(0, 8);
       const vRows = topVocs.length ? topVocs.map(v => [
         v.id || "-", v.system || "-", v.vocType === "결함" ? `결함(${v.severity || "보통"})` : (v.vocType || "개선"),
-        String(v.title || "").slice(0, 26), v.status || "-", String(v.targetDate || "-").slice(5), String(v.action || "-").slice(0, 22)
+        String(v.title || ""), v.status || "-", String(v.targetDate || "-").slice(5), String(v.action || "-")
       ]) : [["-", "-", "-", "등록된 VOC/결함 항목 없음", "정상", "-", "-"]];
       drawTable(els, 6.72, 1.40, 6.26, 4.30, ["ID", "파트", "유형", "요청 · 결함 내용", "상태", "목표", "조치 현황"],
         vRows, [0.85, 0.50, 0.78, 1.68, 0.50, 0.55, 1.40], { aligns: ["ctr", "ctr", "ctr", "l", "ctr", "ctr", "l"], size: 7.1, highlightCol: 4 });

@@ -267,7 +267,7 @@ var ExecDeck = {
     return paras.map(q => Object.assign({}, q, { size: Math.max(7.2, Math.round(q.size * scale * 2) / 2) }));
   },
 
-  // ---- 표 글자 재기 — PowerPoint(맑은 고딕)가 행을 키우지 않도록 넉넉하게 셈 ----
+  // ---- 표 글자 재기 — PowerPoint(맑은 고딕)가 행을 더 키우지 않도록 넉넉하게 셈 ----
   //  줄 높이 = 글자 크기 × LINE_EM, 줄 바꿈은 낱말 단위로 셈 (글자 단위로 바꾸는 설정이어도 줄 수가 더 적게 나옴)
   LINE_EM: 1.38,
   _chW(ch) {
@@ -297,45 +297,37 @@ var ExecDeck = {
   // 한 줄 글자가 들어가는 가장 낮은 행 높이 (in)
   rowMin(size, o = {}) { return Math.ceil((this.lineH(size) + 2 * this._cellPad(o).y + 0.008) * 100) / 100; },
   parasH(paras, wIn) { return paras.reduce((a, q) => a + this.textLines(q.text, q.size, wIn - (q.bullet ? 0.16 : 0), q.bold) * this.lineH(q.size), 0); },
-  // 칸 글자를 칸 높이에 맞춤: 글자를 1.5pt 까지 줄이고, 그래도 넘치면 뒤를 「…」로 줄임 → 행 높이가 늘지 않음
-  fitCell(paras, wIn, hIn) {
-    if (!paras.length || this.parasH(paras, wIn) <= hIn) return paras;
-    const sized = d => paras.map(q => Object.assign({}, q, { size: Math.max(5.5, q.size - d) }));
-    for (const d of [0.5, 1, 1.5]) { const ps = sized(d); if (this.parasH(ps, wIn) <= hIn) return ps; }
-    const out = [];
+  // 칸 글자가 다 들어가는 행 높이 (in) — 글자는 줄이거나 자르지 않으므로 행 높이를 글자에 맞춤
+  cellNeed(paras, wIn, o = {}) { const pd = this._cellPad(o); return this.parasH(paras, wIn - pd.x * 2) + pd.y * 2 + 0.008; },
+  // 여러 줄 글(문단 목록)을 높이 hIn 에서 나눔: 들어가는 문단은 head, 나머지는 rest (긴 문단은 줄 경계에서 둘로 — 글자는 자르지 않음)
+  splitParas(paras, wIn, hIn) {
+    const head = [];
     let used = 0;
-    for (const q of sized(1.5)) {
-      const lh = this.lineH(q.size), w = wIn - (q.bullet ? 0.16 : 0);
-      const room = Math.max(out.length ? 0 : 1, Math.floor((hIn - used + 1e-6) / lh));
-      if (room < 1) break;
+    for (let i = 0; i < paras.length; i++) {
+      const q = paras[i], w = wIn - (q.bullet ? 0.16 : 0), lh = this.lineH(q.size);
       const n = this.textLines(q.text, q.size, w, q.bold);
-      if (n <= room) { out.push(q); used += n * lh; continue; }
-      const chars = [...q.text];
-      let lo = 0, hi = chars.length;
-      while (lo < hi) {
-        const mid = (lo + hi + 1) >> 1;
-        if (this.textLines(chars.slice(0, mid).join("").trimEnd() + "…", q.size, w, q.bold) <= room) lo = mid; else hi = mid - 1;
+      if (used + n * lh <= hIn + 1e-6) { head.push(q); used += n * lh; continue; }
+      const room = Math.floor((hIn - used + 1e-6) / lh);
+      if (room >= 1 && n > 1) {
+        const words = q.text.split(/(?<= )/);
+        let k = 0;
+        while (k < words.length && this.textLines(words.slice(0, k + 1).join("").trimEnd(), q.size, w, q.bold) <= room) k++;
+        if (k > 0) {
+          head.push(Object.assign({}, q, { text: words.slice(0, k).join("").trimEnd() }));
+          return { head, rest: [Object.assign({}, q, { text: words.slice(k).join(""), bullet: false, cont: true })].concat(paras.slice(i + 1)) };
+        }
       }
-      out.push(Object.assign({}, q, { text: chars.slice(0, lo).join("").trimEnd() + "…" }));
-      break;
+      return { head, rest: paras.slice(i) };
     }
-    return out;
+    return { head, rest: [] };
   },
 
   // 장표의 표 하나 — PPTX 에서는 PowerPoint 표(고쳐 쓸 수 있음), 미리보기(HTML)에서는 같은 모양의 상자
   //   cols: 열 너비(in) 목록, rows: [{ h, cells: [{ paras, fill, line, lineW, rowSpan }] }], pad: 칸 안 좌우 여백(in), tight: 글자 여백 좁게
+  //   anchor: "t" 면 칸 글자를 위에 붙임 (여러 줄 글 칸), 기본은 가운데
   //   rowSpan · gridSpan: 아래 행 · 오른쪽 칸과 합친 칸 — 합쳐진 자리에는 { vMerge: true } · { hMerge: true } 를 둠 (둘 다면 둘 다)
-  //   행 높이는 고정: 칸 글자를 그 높이에 맞춰 둠(fitCell) — PowerPoint 가 행을 키워 표가 아래로 밀려나지 않게
-  table(x, y, cols, rows, o = {}) {
-    const pd = this._cellPad(o);
-    const fitted = rows.map((r, ri) => Object.assign({}, r, { cells: r.cells.map((c, ci) => {
-      if (c.vMerge || c.hMerge) return c;
-      const h = rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
-      const w = cols.slice(ci, ci + (c.gridSpan || 1)).reduce((a, b) => a + b, 0);
-      return Object.assign({}, c, { paras: this.fitCell(c.paras, w - pd.x * 2, h - pd.y * 2) });
-    }) }));
-    return Object.assign({ t: "table", x, y, cols, rows: fitted }, o);
-  },
+  //   행 높이는 부르는 쪽이 글자에 맞춰 정함(cellNeed) — PowerPoint 가 행을 더 키워 표가 아래로 밀려나지 않게. 글자는 줄이거나 자르지 않음
+  table(x, y, cols, rows, o = {}) { return Object.assign({ t: "table", x, y, cols, rows }, o); },
   // 들어가는 본문 행 수 (머리 행 + 본문 행이 maxY 를 넘지 않게)
   fitRows(y, headH, bodyRows, maxY) {
     let used = y + headH, n = 0;
@@ -353,7 +345,7 @@ var ExecDeck = {
           const w = e.cols.slice(j, j + (c.gridSpan || 1)).reduce((a, b) => a + b, 0);
           const h = e.rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
           out.push({ t: "rect", x: xx, y: yy, w, h, fill: c.fill, line: c.line, lineW: c.lineW });
-          out.push({ t: "text", x: xx + pad, y: yy, w: w - pad * 2, h, paras: c.paras, anchor: "ctr", tight: e.tight });
+          out.push({ t: "text", x: xx + pad, y: yy, w: w - pad * 2, h, paras: c.paras, anchor: c.anchor || "ctr", tight: e.tight });
         }
         xx += e.cols[j];
       });
@@ -418,7 +410,7 @@ var ExecDeck = {
         if (c.vMerge || c.hMerge) return `<a:tc${span}${c.hMerge ? ' hMerge="1"' : ""}${c.vMerge ? ' vMerge="1"' : ""}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ko-KR"/></a:p></a:txBody><a:tcPr/></a:tc>`;
         const fillXml = c.fill ? `<a:solidFill><a:srgbClr val="${c.fill}"/></a:solidFill>` : "<a:noFill/>";
         return `<a:tc${span}><a:txBody><a:bodyPr/><a:lstStyle/>${c.paras.map(q => para(q, 0)).join("")}</a:txBody>` +
-          `<a:tcPr marL="${padX}" marR="${padX}" marT="${padY}" marB="${padY}" anchor="ctr">${ln("lnL", c.line, w)}${ln("lnR", c.line, w)}${ln("lnT", c.line, w)}${ln("lnB", c.line, w)}${fillXml}</a:tcPr></a:tc>`;
+          `<a:tcPr marL="${padX}" marR="${padX}" marT="${padY}" marB="${padY}" anchor="${c.anchor === "t" ? "t" : "ctr"}">${ln("lnL", c.line, w)}${ln("lnR", c.line, w)}${ln("lnT", c.line, w)}${ln("lnB", c.line, w)}${fillXml}</a:tcPr></a:tc>`;
       };
       return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${nid}" name="Table ${nid}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr>` +
         `<p:xfrm><a:off x="${EX(el.x)}" y="${E(el.y)}"/><a:ext cx="${EX(tw)}" cy="${E(th)}"/></p:xfrm>` +

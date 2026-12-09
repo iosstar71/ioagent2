@@ -96,7 +96,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "추진 전략 · 방법론", `${phases.length}개 단계 폭포수 · 개선과제 병행 — 단계별 산출물로 관문 관리`, els => {
       K.secHead(els, 0.35, 1.12, 8.3, "단계(Phase) · 기간 · 주요 산출물", { badge: "WBS · 산출물 자동" });
       this._tbl(K, els, 0.35, 1.40, 8.3, ["단계", "기간", "서브시스템", "주요 산출물"],
-        phases.slice(0, 12).map(ph => [ph.name, `${ph.s.slice(5)} ~ ${ph.e.slice(5)}`, [...ph.sys].join(" · "),
+        phases.map(ph => [ph.name, `${ph.s.slice(5)} ~ ${ph.e.slice(5)}`, [...ph.sys].join(" · "),
           std.filter(d => d.phase === ph.name || String(d.phase || "").indexOf(ph.name.replace(/단계$/, "")) === 0).map(d => d.name).slice(0, 3).join(", ") || "-"]),
         [1.6, 1.3, 1.6, 3.8], { aligns: ["l", "ctr", "ctr", "l"], size: 7.3 }, 5.5);
       K.secHead(els, 8.9, 1.12, 4.08, "추진 전략", { manual: true });
@@ -112,7 +112,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "추진 조직 · 역할과 책임(R&R)", `수행 조직 ${users.length}명 — PM · 서브시스템 PL 중심의 책임 체계`, els => {
       K.secHead(els, 0.35, 1.12, 7.6, "수행 조직 · 역할", { badge: "멤버 자동" });
       this._tbl(K, els, 0.35, 1.40, 7.6, ["역할", "이름", "담당 서브시스템", "소속", "책임 범위"],
-        users.slice(0, 16).map(u => [AuthManager.roleLabel(u.role), u.name || u.empNo, u.subsystem || "-", u.dept || "-",
+        users.map(u => [AuthManager.roleLabel(u.role), u.name || u.empNo, u.subsystem || "-", u.dept || "-",
           u.role === "PM" ? "사업 총괄 · 일정 · 품질 · 위험 관리" : u.role === "LEAD" ? `${u.subsystem} 설계 · 개발 총괄` : `${u.subsystem} 개발 · 테스트`]),
         [0.7, 1.2, 1.2, 1.9, 2.6], { aligns: ["ctr", "ctr", "ctr", "l", "l"], size: 7.3 }, 5.5);
       K.secHead(els, 8.2, 1.12, 4.78, "고객사 조직 · 의사결정 체계", { manual: true });
@@ -218,7 +218,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "변경 관리 (추가 요구사항)", `추가 요구사항 ${cr.length}건 — 완료 ${cr.filter(r => r.status === "완료").length}건 · 진행 ${cr.filter(r => r.status === "진행").length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "추가 요구사항(CR) 목록", { badge: "요구사항 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "출처 VOC", "등록일", "수용", "상태"],
-        cr.slice(0, 14).map(r => [r.id, r.system, r.name, r.srcVoc || "-", r.addedDate || "-", r.accept || "-", r.status || "-"]),
+        cr.map(r => [r.id, r.system, r.name, r.srcVoc || "-", r.addedDate || "-", r.accept || "-", r.status || "-"]),
         [1.1, 1, 5.0, 1.1, 1.0, 0.8, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr", "ctr"], size: 7.4 }, 4.2);
       K.secHead(els, 0.35, 5.75, 12.63, "변경 영향 · 승인 사항", { manual: true });
       this._note(K, els, 0.35, 6.03, 12.63, 0.95, "• " + K.man("change.impact", "CR 3건 반영으로 MES 개발 1주 연장 — 일정 · 비용 영향 없음 (버퍼 내 흡수)"));
@@ -238,7 +238,7 @@ MilestoneDeck.EXTRA = {
       this._tbl(K, els, 0.35, 1.40, 6.15, ["단계", "표준", "등록", "완료", "작성 · 검토", "상태"], rows, [1.9, 0.7, 0.7, 0.7, 0.9, 0.9], { aligns: ["l"], size: 7.3 }, 5.5);
       K.secHead(els, 6.72, 1.12, 6.26, "미완료 산출물", { badge: "산출물 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["서브시스템", "산출물", "계획일", "상태"],
-        list.filter(d => !isDone(d)).sort((a, b) => String(a.pDate).localeCompare(String(b.pDate))).slice(0, 14).map(d => [d.system || "-", d.name || "-", d.pDate || "-", d.status || "-"]),
+        list.filter(d => !isDone(d)).sort((a, b) => String(a.pDate).localeCompare(String(b.pDate))).map(d => [d.system || "-", d.name || "-", d.pDate || "-", d.status || "-"]),
         [0.9, 3.4, 0.9, 0.9], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.2 }, 5.5);
     });
   },
@@ -251,7 +251,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.targetDate && a.targetDate < ref).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "미완료 Action Item", { badge: "회의 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "담당", "기한", "상태"],
-        open.slice(0, 16).map(a => [a.id, a.system || "-", a.title || "-", a.assignee || "-", a.targetDate || "-", a.targetDate && a.targetDate < ref ? "지연" : (a.status || "진행")]),
+        open.map(a => [a.id, a.system || "-", a.title || "-", a.assignee || "-", a.targetDate || "-", a.targetDate && a.targetDate < ref ? "지연" : (a.status || "진행")]),
         [1.3, 1, 5.6, 1.3, 1.0, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.4 }, 5.5);
     });
   },

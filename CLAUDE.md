@@ -57,7 +57,7 @@
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
 | 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
-| PPT 표 (행 높이 고정 · 글자 맞춤 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `fitCell` · `rowMin` · `fitRows` · 점검 `layoutIssues`), 주간보고 `exec-deck-slides.js` (`drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
+| PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows` · 점검 `layoutIssues`), 주간보고 `exec-deck-slides.js` (`drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
 | 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |

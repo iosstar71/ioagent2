@@ -393,12 +393,11 @@ async function zipPackTests() {
   const X = ctx.ExecDeck, P = (text, size = 8.5) => ({ text, size, bold: false });
   eq("ppt table: line count (short = 1, long Korean wraps, newline adds a line)",
     [X.textLines("계획", 8.5, 1), X.textLines("가나다라마바사 아자차카 타파하 가나다라마바사 아자차카 타파하", 8.5, 1) >= 3, X.textLines("a\nb", 8.5, 1)], [1, true, 2]);
-  const h = X.rowMin(8.5);
-  const fitted = X.fitCell([P("가나다라마바사아자차카타파하 ".repeat(6))], 2, h - 0.044);
-  eq("ppt table: long text in a one-line row ends with … and fits the row height",
-    [fitted.length, /…$/.test(fitted[0].text), X.parasH(fitted, 2) <= h - 0.044 + 1e-9], [1, true, true]);
-  const t = X.table(0, 0, [1, 1], [{ h, cells: [{ paras: [P("짧음")] }, { paras: [P("긴 글자 ".repeat(20))] }] }]);
-  eq("ppt table: short cell kept as is, long cell clipped", [t.rows[0].cells[0].paras[0].text, /…$/.test(t.rows[0].cells[1].paras[0].text)], ["짧음", true]);
+  const long = P("가나다라마바사아자차카타파하 ".repeat(6));
+  eq("ppt table: cell height grows with the text (nothing is cut)", [X.cellNeed([long], 2) > X.cellNeed([P("짧음")], 2) * 3, X.cellNeed([P("짧음")], 2) <= X.rowMin(8.5) + 0.01], [true, true]);
+  const sp = X.splitParas([P("머리"), long, P("끝")], 2, X.lineH(8.5) * 3 + 0.001);
+  eq("ppt table: text box split at a line boundary — all words kept, rest continues",
+    [sp.head.length, sp.rest.length, (sp.head[1].text + sp.rest[0].text).replace(/\s+/g, "") === long.text.replace(/\s+/g, ""), sp.rest[1].text], [2, 2, true, "끝"]);
   eq("ppt table: rows that fit under maxY", [X.fitRows(1, 0.3, [{ h: 0.3 }, { h: 0.3 }, { h: 0.3 }], 2.0), X.fitRows(1, 0.3, [{ h: 0.3 }], 1.2)], [2, 0]);
 }
 
