@@ -77,6 +77,19 @@ class ServerTest(unittest.TestCase):
             other.login("admin2", "1234")   # 초기 암호 계정은 웹에서 먼저 바꾸게
         self.assertIn("암호", caught.exception.message)
 
+    def test_2b_ignores_pc_proxy_setting(self):
+        import os
+        saved = {k: os.environ.get(k) for k in ("HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy")}
+        os.environ.update({"HTTP_PROXY": "http://127.0.0.1:9", "http_proxy": "http://127.0.0.1:9", "NO_PROXY": "", "no_proxy": ""})
+        try:
+            self.assertTrue(ServerApi().ping(), "requests to this PC must not go through the PC proxy")
+        finally:
+            for key, value in saved.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+
     def test_3_users(self):
         projects = self.api.list_users()["projects"]
         roles = {projects[0]["id"]: {"role": "LEAD"}} if projects else {}
@@ -140,6 +153,13 @@ class ServerTest(unittest.TestCase):
                 app.run()
                 self.assertFalse(app.exception, f"{view}: {[e.value for e in app.exception]}")
                 self.assertFalse(app.error, f"{view}: {[e.value for e in app.error]}")
+        # 서버가 답하지 않으면 로그인 칸 대신 안내 + [서버 시작]
+        app = AppTest.from_string(f"import sys; sys.path.insert(0, {str(CONSOLE_DIR)!r})\nfrom views import ai_view\nai_view.render()\n", default_timeout=30)
+        app.session_state["server_api"] = ServerApi("http://127.0.0.1:9")
+        app.run()
+        self.assertFalse(app.exception)
+        self.assertTrue(app.warning and "서버" in app.warning[0].value)
+        self.assertIn("서버 시작", [b.label for b in app.button])
 
 
 if __name__ == "__main__":

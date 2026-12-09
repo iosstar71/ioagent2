@@ -18,6 +18,9 @@ def require_login(api: ServerApi) -> bool:
     """로그인이 안 되어 있으면 로그인 칸을 그리고 False. 서버 자료를 다루는 화면 맨 위에서 부름"""
     if api.is_logged_in:
         return True
+    if not api.ping():
+        _server_off_notice(api)
+        return False
     st.info("이 화면은 서버 자료를 다루므로 관리자(Admin) 로그인이 필요합니다.")
     with st.form("login_form"):
         emp_no = st.text_input("멤버 ID", value="admin")
@@ -30,6 +33,18 @@ def require_login(api: ServerApi) -> bool:
         except ServerApiError as error:
             st.error(error.message)
     return False
+
+
+def _server_off_notice(api: ServerApi):
+    """서버가 답하지 않으면 로그인 칸 대신 안내 + [서버 시작]"""
+    from services import server_process   # 화면 공통 모듈이 서버 시작 모듈에 늘 묶이지 않게 여기서 가져옴
+    st.warning(f"서버가 답하지 않습니다 ({api.base_url}). 서버를 먼저 시작하세요.")
+    st.caption("run_server.bat 으로 이미 켰다면: 그 창이 열려 있는지, conf/app.ini 의 [server] port 가 같은지 확인하세요. "
+               "다른 폴더의 서버를 켰다면 이 관리 프로그램은 자기 폴더의 app.ini 만 읽습니다.")
+    if st.button("서버 시작", type="primary"):
+        with st.spinner("서버를 시작하는 중…"):
+            st.toast(server_process.start_server(api))
+        st.rerun()
 
 
 def run_server_action(action, success_message: str = ""):

@@ -53,7 +53,10 @@ class ServerApi:
         self.login_user = {}   # 로그인한 관리자 정보 (empNo · name …)
         # 서버의 자체 서명 인증서는 이름이 서버 IP 로 되어 있어 127.0.0.1 접속에서는 확인이 실패함.
         # 같은 PC 안(127.0.0.1)으로만 접속하므로 그때만 인증서 확인을 생략 (다른 PC 로는 접속하지 않음)
-        self.ssl_context = ssl._create_unverified_context() if self.base_url.startswith("https://127.0.0.1") else None
+        ssl_context = ssl._create_unverified_context() if self.base_url.startswith("https://127.0.0.1") else None
+        # 회사 PC 의 프록시 설정(인터넷 옵션)을 따르면 127.0.0.1 요청까지 프록시로 가서 연결이 실패할 수 있음
+        # → 이 PC 의 서버에만 접속하므로 프록시를 쓰지 않음
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl_context))
 
     # ── 기본 통신 ─────────────────────────────────────────────────
     @property
@@ -69,12 +72,13 @@ class ServerApi:
             data = json.dumps(body).encode("utf-8")
         request = urllib.request.Request(self.base_url + path, data=data, headers=headers, method="POST" if body is not None else "GET")
         try:
-            with urllib.request.urlopen(request, timeout=timeout, context=self.ssl_context) as response:
+            with self.opener.open(request, timeout=timeout) as response:
                 return response.status, response.read()
         except urllib.error.HTTPError as error:   # 4xx · 5xx 도 서버가 보낸 설명(JSON)을 읽음
             return error.code, error.read()
         except (urllib.error.URLError, OSError) as error:
-            raise ServerApiError(f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지 확인하세요. [{error.__class__.__name__}]")
+            reason = getattr(error, "reason", error)
+            raise ServerApiError(f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지, app.ini 의 포트가 맞는지 확인하세요. [{reason}]")
 
     def ping(self):
         """서버가 켜져 있으면 {"version": …}, 꺼져 있으면 None"""
