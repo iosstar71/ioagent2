@@ -4,6 +4,7 @@
   POST /api/ai/status  {}                                         → 켜짐 · 준비 · 쓰임새 · 이번 시간 사용 횟수
   POST /api/ai/ask     {kind, question, context, history, reqId, dryRun}
                        → {reply} (dryRun 이면 실제로 보내지 않고 가린 뒤 보낼 내용 {preview})
+                         제안 꼴(output)이 있는 쓰임새는 {proposal} 도 — 답 끝의 ```json 을 같은 규칙으로 거른 것 (자료에 넣는 일은 화면이)
   POST /api/ai/cancel  {reqId}                                    → 본인 요청 취소 (CLI 프로세스 묶음 종료)
 
   AI 는 자료를 읽기만 함 (저장 API 를 부르지 않음). 화면이 만든 요약(context)은 서버가 다시 거름:
@@ -13,6 +14,7 @@
   설계 · 이유: docs/design/PLAN_workgroup_ai.md
 """
 import collections
+import datetime
 import json
 import os
 import re
@@ -189,6 +191,15 @@ class Masker:
     def unmask(self, s):
         return ALIAS_RE.sub(lambda m: self.back.get(m.group(0), m.group(0)), str(s or ""))
 
+    def unmask_value(self, v):
+        if isinstance(v, str):
+            return self.unmask(v)
+        if isinstance(v, list):
+            return [self.unmask_value(x) for x in v]
+        if isinstance(v, dict):
+            return {k: self.unmask_value(x) for k, x in v.items()}
+        return v
+
 
 # ---------------------------------------------------------------- 사용량 제한
 class Limiter:
@@ -356,12 +367,63 @@ def cancel(req_id, emp):
     return True
 
 
-def run_mock(kind_label, prompt, masker):
-    """시험용 — CLI 를 부르지 않고 받은 내용의 모양을 돌려줌 (가림 결과 · 크기 확인)"""
+def run_mock(kind_label, prompt, masker, kind="", ctx=None):
+    """시험용 — CLI 를 부르지 않고 받은 내용의 모양을 돌려줌 (가림 결과 · 크기 확인). 제안 꼴이 있는 쓰임새는 정해진 제안 JSON 도"""
     q = prompt.rsplit("[질문]\n", 1)[-1]
-    return (f"[시험 응답 — AI 를 부르지 않음] 쓰임새: {kind_label}\n"
+    text = (f"[시험 응답 — AI 를 부르지 않음] 쓰임새: {kind_label}\n"
             f"- 보낸 글자: {len(prompt):,}자 · 가린 이름 {masker.counts['members']}곳 · 연락처 {masker.counts['contacts']}곳\n"
             f"- 받은 질문: {q.strip()[:300]}")
+    prop = _mock_proposal(kind, ctx or {})
+    if prop is not None:
+        text += "\n\n```json\n" + json.dumps(prop, ensure_ascii=False) + "\n```"
+    return text
+
+
+def _mock_proposal(kind, ctx):
+    """meeting_actions: 결정이 적힌 안건마다 한 건(담당 = 첫 참석자, 목표일 = 회의 7일 뒤) · voc_triage: 미판정 VOC 를 결함 · 보통 · 중으로"""
+    if kind == "meeting_actions":
+        m = ctx.get("meeting") or {}
+        who = (m.get("attendees") or [""])[0]
+        try:
+            due = (datetime.date.fromisoformat(m.get("date") or "") + datetime.timedelta(days=7)).isoformat()
+        except ValueError:
+            due = ""
+        return {"actions": [{"title": f"{a.get('title', '')} 후속 조치", "content": a.get("decision", "")[:300], "assignee": who, "targetDate": due}
+                            for a in (m.get("agendas") or []) if str(a.get("decision") or "").strip()][:5]}
+    if kind == "voc_triage":
+        vs = [v for v in (ctx.get("vocs") or []) if (v.get("vocType") or "미판정") == "미판정"][:5]
+        dup = [v.get("id") for v in (ctx.get("vocs") or [])][:2]
+        return {"changes": [{"id": v.get("id"), "vocType": "결함", "severity": "보통", "priority": "중", "reason": "시험 응답"} for v in vs],
+                "duplicates": [{"ids": dup, "reason": "시험 응답"}] if len(dup) == 2 else []}
+    return None
+
+
+# ---------------------------------------------------------------- 제안 JSON (output 이 있는 쓰임새)
+RE_JSON_BLOCK = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.S)
+
+
+def output_rule(spec):
+    if not spec.get("output"):
+        return ""
+    ex = json.dumps(spec.get("output_example") or {}, ensure_ascii=False)
+    return (" 설명은 짧게 쓰고, 답 끝에 제안을 ```json 블록 하나로 붙이세요. 꼴(키 이름 그대로): " + ex +
+            " — 제안할 것이 없으면 빈 목록으로.")
+
+
+def split_proposal(reply, spec):
+    """답에서 마지막 ```json 블록을 떼어 output 규칙으로 거름 → (나머지 글, 제안 | None)"""
+    if not spec.get("output"):
+        return reply, None
+    blocks = list(RE_JSON_BLOCK.finditer(reply or ""))
+    if not blocks:
+        return reply, None
+    b = blocks[-1]
+    try:
+        raw = json.loads(b.group(1))
+    except ValueError:
+        return reply, None
+    prop = clean({"type": "obj", "of": spec["output"]}, raw)
+    return (reply[:b.start()] + reply[b.end():]).strip(), prop
 
 
 # ---------------------------------------------------------------- 프롬프트
@@ -446,7 +508,7 @@ def api_ask(h, req):
     size = len(prompt.encode("utf-8"))
     if size > cfg["max_context"]:
         raise AuthError(f"보낼 내용이 너무 큽니다 ({size // 1024}KB, 한도 {cfg['max_context'] // 1024}KB). 범위를 줄여 주세요.", 413, "AI_TOO_LARGE")
-    system = (sch.get("common_system", "") + " " + spec.get("system", "")).strip()
+    system = (sch.get("common_system", "") + " " + spec.get("system", "") + output_rule(spec)).strip()
     if req.get("dryRun"):
         h._send_json(200, {"ok": True, "preview": prompt, "system": system, "promptChars": len(prompt), "masked": masker.counts})
         return
@@ -455,7 +517,7 @@ def api_ask(h, req):
     started = time.time()
     try:
         if cfg["engine"] == "mock":
-            ok, reply, err, cost = True, run_mock(spec.get("label", kind), prompt, masker), "", None
+            ok, reply, err, cost = True, run_mock(spec.get("label", kind), prompt, masker, kind, ctx), "", None
         else:
             ok, reply, err, cost = run_cli(cfg, system, prompt, req_id, info["empNo"])
     finally:
@@ -475,8 +537,12 @@ def api_ask(h, req):
         code = "AI_TIMEOUT" if "시간이 지났" in err else ("AI_CANCELLED" if err == "취소했습니다." else "AI_CLI_ERROR")
         h._send_json(502, {"ok": False, "message": err, "code": code, "reqId": req_id, "elapsedMs": ms})
         return
-    h._send_json(200, {"ok": True, "reply": masker.unmask(reply), "reqId": req_id, "elapsedMs": ms,
-                       "promptChars": len(prompt), "masked": masker.counts, "engine": cfg["engine"]})
+    text, prop = split_proposal(reply, spec)
+    out = {"ok": True, "reply": masker.unmask(text), "reqId": req_id, "elapsedMs": ms,
+           "promptChars": len(prompt), "masked": masker.counts, "engine": cfg["engine"]}
+    if spec.get("output"):
+        out["proposal"] = masker.unmask_value(prop) if prop is not None else None
+    h._send_json(200, out)
 
 
 def api_cancel(h, req):

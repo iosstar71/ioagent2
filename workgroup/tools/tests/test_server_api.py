@@ -976,7 +976,7 @@ class AiApiTest(AiBase):
         self.assertEqual(s, 200, d)
         self.assertTrue(d["enabled"] and d["ready"])
         self.assertEqual(d["engine"], "mock")
-        self.assertEqual({k["kind"] for k in d["kinds"]}, {"weekly_polish", "delay_summary", "project_qa"})
+        self.assertEqual({k["kind"] for k in d["kinds"]}, {"weekly_polish", "delay_summary", "project_qa", "meeting_actions", "voc_triage"})
         s, _ = self.call("/api/ai/ask", {"kind": "project_qa", "question": "x"})
         self.assertEqual(s, 401)
 
@@ -1055,6 +1055,46 @@ class AiApiTest(AiBase):
             self.assertEqual(self.ask(token, dryRun=True)[0], 200)   # 미리보기는 횟수에 들지 않음
         finally:
             set_ini(self.tmp, ai_per_user_per_hour=30)
+
+
+    def test_07_proposals(self):
+        """제안 꼴이 있는 쓰임새: 답 끝 JSON → 허용 필드만 거른 proposal, 별칭은 실명으로 (서버는 자료를 바꾸지 않음)"""
+        mtg = {"meeting": {"title": "점검", "date": "2027-06-01", "attendees": ["이가공 책임"], "secret": "x",
+                           "agendas": [{"title": "인터페이스", "decision": "필드 3개 추가"}, {"title": "기타", "decision": ""}]}}
+        s, d = self.ask(self.admin, "초안", kind="meeting_actions", context=mtg)
+        self.assertEqual(s, 200, d)
+        self.assertEqual(d["proposal"], {"actions": [{"title": "인터페이스 후속 조치", "content": "필드 3개 추가", "assignee": "이가공 책임", "targetDate": "2027-06-08"}]})
+        self.assertNotIn("```", d["reply"])
+        s, d = self.ask(self.admin, "초안", kind="meeting_actions", context=mtg, dryRun=True)
+        self.assertIn("```json 블록 하나로", d["system"])
+        self.assertNotIn("이가공", d["preview"])
+        self.assertNotIn("secret", d["preview"])
+        vocs = {"vocs": [{"id": "V1", "title": "로그인 오류", "vocType": "미판정"}, {"id": "V2", "title": "느림", "vocType": "결함"}]}
+        s, d = self.ask(self.admin, "분류", kind="voc_triage", context=vocs)
+        self.assertEqual(s, 200, d)
+        self.assertEqual([c["id"] for c in d["proposal"]["changes"]], ["V1"])
+        self.assertEqual(d["proposal"]["duplicates"][0]["ids"], ["V1", "V2"])
+        s, d = self.ask(self.admin, "요약해 주세요")          # 제안 꼴이 없는 쓰임새는 proposal 없음
+        self.assertNotIn("proposal", d)
+
+
+class AiProposalTest(unittest.TestCase):
+    """답에서 제안 JSON 떼기 (서버 프로그램을 직접 불러 확인)"""
+
+    def test_split(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from server.ai import split_proposal
+        finally:
+            sys.path.remove(str(ROOT))
+            for k in [k for k in sys.modules if k == "server" or k.startswith("server.")]:
+                del sys.modules[k]
+        spec = {"output": {"actions": {"type": "list", "max": 2, "of": {"type": "obj", "of": {"title": {"type": "text", "max": 5}}}}}}
+        text, prop = split_proposal('설명\n```json\n{"actions":[{"title":"가나다라마바","x":1},{"title":"b"},{"title":"c"}]}\n```', spec)
+        self.assertEqual((text, prop), ("설명", {"actions": [{"title": "가나다라마"}, {"title": "b"}]}))
+        self.assertEqual(split_proposal("JSON 없음", spec), ("JSON 없음", None))
+        self.assertEqual(split_proposal("```json\n{깨짐}\n```", spec)[1], None)
+        self.assertEqual(split_proposal("글 ```json\n{}\n```", {}), ("글 ```json\n{}\n```", None))
 
 
 class AiMaskerTest(unittest.TestCase):

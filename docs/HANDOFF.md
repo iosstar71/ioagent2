@@ -4,10 +4,10 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 지금 상태
-- 버전 **1.9.30** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
+- 버전 **1.9.36** (두 판 같은 번호) — 브랜치 `iostar-pm-standalone`
 - 두 판: **SimpleL**(로컬판, 예전 Standalone — 정적 · IndexedDB, 태블릿용 단일 HTML 도) / Workgroup(Python 서버 + SQLite). 한 코드, 판 차이는 `tools/edition.py` 표시와 `workgroup/`
   - 1.9.0 에서 다른 AI 로 만든 SimpleL 1.0.0(1.8.1 배포본을 고친 것)을 소스로 옮김 — 화면 · 보고서는 SimpleL 기준, Workgroup 만의 것은 판 표시로 남김
-- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 116 · SimpleL E2E 87 · Workgroup E2E 118 (조립 폴더에서) · 서버 API 38 (1.9.28 기준). 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
+- 시험 기준 (1.9.13, 2026-11 사용자: 예전 시험을 남겨 두지 말 것): **실패 0** — 단위 133 · SimpleL E2E 87 · Workgroup E2E 127 (조립 폴더에서) · 서버 API 50 (1.9.36 기준). 실패가 나면 "전과 같은 실패"로 넘기지 않고, 문구만 바뀐 것은 시험을 고치고 · 지운 기능은 시험을 지우고 · 실제 오류는 고친다. E2E 는 단계마다 따로 돌아 한 단계가 멈춰도 나머지는 돎
 - 설계 문서: `docs/design/DESIGN_v1.4.md`(적용), `docs/design/PLAN_v1.5.md`(적용)
 
 ## 사용자가 정한 것 (다시 묻지 않기)
@@ -108,6 +108,7 @@
 - **1.9.28 사용자 결정**: WBS 보이는 줄만 · 편집할 때만 입력칸 기준 60줄 (예전 200 — 257줄을 전부 그리면 3.3초로 1,000줄보다 느렸음). Gantt 는 200줄 그대로(입력칸이 없어 128줄 0.17~0.3초)
 - **물어 둔 것 (답 기다림)**: WBS 「편집 모드」(평소 실적만, [편집]을 누르면 나머지 칸 · 단추) — 속도 효과는 10~40%, 실수 방지 쪽 이점이 큼, 화면이 바뀌므로 캡처로 확인받고
 - 가상 스크롤 규칙: 다시 그리기 전 표 안 포커스는 확정(blur) 뒤 같은 칸으로 돌려줌, 큰 표 상자는 `overflow-anchor: none`(.wbs-vbox), 글자 칸 → 입력칸은 `focus({preventScroll})`
+- **1.9.36 (2026-12 사용자: 「진행 계속」 → 로드맵 첫 항목)**: Workgroup AI 도우미 2단계 — 쓰임새 `meeting_actions`(회의록 → Action Item 초안) · `voc_triage`(VOC 판정 · 심각도 · 우선순위 · 중복 제안). AI 가 답 끝에 JSON(`ai_schemas.json` 의 `output` 꼴)을 붙이면 서버가 걸러 `proposal` 로, 화면이 `AiContext.planActions` · `planVoc`(허용 값 · 바뀌는 필드 · 담당 서브시스템만)로 목록을 만들고 `DataCheck.diff` 건수를 보여 줌 → 고른 것만 반영: Action Item 은 등록 창과 같이 바로 저장, VOC 는 목록 수정과 같이 [저장]을 눌러야 기록 (자동저장 없음 규칙)
 - **1.9.30 (2026-12 사용자: 「지금 버전 Workgroup 배포본 만들고 이후 AI 1단계」)**: Workgroup AI 도우미 1단계 — 서버 `server/ai.py`(status · ask · cancel, mock · cli), 쓰임새 · 허용 필드 `workgroup/conf/ai_schemas.json`, 요약 `static/js/common/ai-context.js`(두 판 공통, SimpleL 메일 프롬프트도 이것), 창 `workgroup/webapp/static/js/core/ai-assist.js`. 「정할 것」은 답을 받기 전이라 설계안의 권장값으로: 모든 멤버(`ai_roles` 비움) · 다운로드 제한 멤버는 모두 막음 · 프로젝트 이름은 가리지 않음(`ai_mask_project=0`) · 질문 · 답 글은 감사 로그에 남기지 않음 · 인증은 서버 계정의 환경 변수 · 쓰임새 3개 — **사용자 확인 필요**
 - **1.9.29 (2026-12 사용자: Cost 성능 문서에서 쓸 만한 것을 순서대로 + 주간보고 PPT 표를 실제 PPT 표로)**: ① 엑셀 · 워드 · PPT 내려받을 때 압축(`ZipPack`) ② 주간보고 화면 — 원인은 배치가 아니라 [WBS Task 추가] 고르기 상자의 선택지 1,000개 → 쓸 때 채우기, 주간보고 보기 구역 `content-visibility` ③ 속도 재기 도구 `tools/measure_speed.js` (1,000줄 시험 자료 `--save-big`), WBS 진척 · 날짜 고치기 540 → 250~280ms (`WBSEngine.descendants` — n² 계산 제거) → 0.3초 아래라 「바뀐 부분만 다시 그리기(morph)」는 하지 않음 ④ 검색(Ctrl+K)에서 화면 밖 WBS Task 를 고르면 아무 일도 없던 것 고침(`GShell.revealWbs`) ⑤ 주간보고 PPT · 공식 종합보고서의 표 = PowerPoint 표(`ExecDeck.table`) — 둥근 상태 표시가 있던 칸은 칸 바탕색 + 굵은 색 글자
 - 남은 것: 줄 단추 10개 정리(… 메뉴)는 화면이 바뀌어 사용자 확인 필요 — 지금은 큰 표에서도 충분히 빠름
@@ -124,7 +125,7 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
-- **Workgroup AI 도우미**: 1단계 끝(1.9.30, 권장값으로 — 「정할 것」 6개 사용자 확인 필요). 다음은 2단계 — 회의록 → Action Item 초안 · VOC 분류 + [반영](`DataCheck.diff` 로 고른 것만 기존 저장 경로로). 설계 `docs/design/PLAN_workgroup_ai.md`. 실제 Claude 호출은 자동 시험에 없음 — 배포 전 사람이 한 번 (키가 있는 서버에서 `ai_engine=cli`)
+- **Workgroup AI 도우미**: 1단계(1.9.30) · 2단계(1.9.36, 회의록 → Action Item 초안 · VOC 분류 + [선택한 것 반영]) 끝 — 「정할 것」 6개는 권장값으로 만듦, 사용자 확인 필요. 다음은 3단계(관리 화면에서 켜기 · 시간당 횟수 · 프로젝트별 끄기, 감사 화면 AI 필터 · 사용량 합계). 설계 `docs/design/PLAN_workgroup_ai.md`. 실제 Claude 호출은 자동 시험에 없음 — 배포 전 사람이 한 번 (키가 있는 서버에서 `ai_engine=cli`)
 - **색 변수 표준 이름으로 옮기기 (1.9.22 부터, 화면을 고칠 때 하나씩)**: 예전 이름(약 760곳) → 표준 이름. Pop 에 `--bg-sub` · `--border-strong` 이 없어 그 이름을 쓰는 곳(components.css 의 점선 테두리 등)이 대체 값으로 보이는 것도 그때 확인
 - **1.9.x — 디자인 표준화 (2026-11 사용자: '예전 90점 → 지금 50점')**: 글자 크기 단계(화면 제목 · 카드 제목 · 본문 · 보조), 위젯 간격, 카드 배치, 드롭다운 폭, 테마 적용을 화면마다 맞춤. 1.9.3 에서 층(@layer) 밖 규칙 · 다크모드 대비 · 목록 드롭다운 폭만 먼저 고침. **사용자에게 전/후 캡처로 방향을 확인받은 뒤** 화면 하나씩 (CLAUDE.md 1-2)
 - **CSS 층(@layer) 주의 (1.9.3)**: SimpleL CSS 는 `@layer base, layout, theme, grid, state` 순서. 층 밖에 둔 규칙은 모든 층을 이기므로 새 규칙은 반드시 층 안에 (`workgroup.css` 는 state 층)

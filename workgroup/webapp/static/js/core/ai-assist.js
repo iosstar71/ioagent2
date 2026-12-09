@@ -3,7 +3,9 @@
 //  - 머리줄 [✨] · 주간보고 메일 · 내 업무에서 엶. 쓰임새를 고르고 [보내기]를 눌러야 보냄 (자동으로 보내지 않음)
 //  - 보낼 요약은 AiContext(공통), 이름 · 연락처 가림 · 허용 필드 · 횟수 제한 · 감사 로그는 서버가 함
 //  - AI 답은 글자 그대로 보여 줌 (HTML 로 만들지 않음 — 답이 자료 속 글을 되풀이할 수 있음)
-//  - 대화는 창을 켜 둔 동안만 (저장하지 않음). 자료를 바꾸는 일은 하지 않음 — 메일 본문에 넣기만 화면 글을 바꿈
+//  - 대화는 창을 켜 둔 동안만 (저장하지 않음). AI 는 자료를 바꾸지 않음 — 메일 본문에 넣기는 화면 글만,
+//    회의록 Action Item 초안 · VOC 분류 제안은 사용자가 고른 것만 [선택한 것 반영] → 기존 저장 경로
+//    (Action Item = 회의 Action Item 등록과 같이 바로 저장, VOC = 목록에서 고친 것과 같이 [저장]을 눌러야 기록)
 // =============================================================================
 var AiAssist = {
   st: { kind: "project_qa", status: null, busy: false, reqId: "", messages: [], draft: {} },
@@ -143,6 +145,7 @@ var AiAssist = {
   _msgEl(m) {
     const box = this._el("div", "ai-msg " + (m.role === "user" ? "ai-msg-user" : (m.error ? "ai-msg-err" : "ai-msg-ai")));
     box.append(this._el("div", "ai-msg-text", m.text));
+    if (m.role === "ai" && !m.error && m.plan) box.append(this._planEl(m));
     if (m.meta) box.append(this._el("div", "ai-hint", m.meta));
     if (m.role === "ai" && !m.error && m.kind === "weekly_polish" && document.getElementById("mrBody")) {
       box.append(this._btn("btn btn-sm", I18N.t("메일 본문에 넣기"), () => this.applyMailBody(m.text),
@@ -183,7 +186,9 @@ var AiAssist = {
     this.st.reqId = "";
     if (res.ok) {
       const meta = (res.engine === "mock" ? I18N.t("시험 응답") + " · " : "") + I18N.tf("{s}초 · 가린 이름 {m}곳", { s: (res.elapsedMs / 1000).toFixed(1), m: res.masked.members });
-      this.st.messages.push({ role: "ai", kind, text: res.reply, meta });
+      const msg = { role: "ai", kind, text: res.reply, meta };
+      if ("proposal" in res) this._makePlan(msg, res.proposal);
+      this.st.messages.push(msg);
       if (this.st.status && this.st.status.limits) this.st.status.limits.used++;
     } else {
       this.st.messages.push({ role: "ai", kind, error: true, text: res.message || I18N.t("AI 요청이 실패했습니다.") });
@@ -194,6 +199,99 @@ var AiAssist = {
   async cancel() {
     if (!this.st.reqId) return;
     await ServerBackend.request("/api/ai/cancel", { reqId: this.st.reqId });
+  },
+
+  // ---- 제안 → [선택한 것 반영] ----
+  // 보낼 때의 회의 · VOC 목록을 기준으로 항목을 만듦 (다른 회의로 옮겨도 그 회의에 넣음)
+  _makePlan(msg, proposal) {
+    if (msg.kind === "meeting_actions") {
+      const m = AiContext._meeting();
+      msg.target = m ? m.id : "";
+      msg.plan = m ? AiContext.planActions(MeetingManager._findMeeting(m.id), proposal) : [];
+    } else if (msg.kind === "voc_triage") {
+      msg.plan = AiContext.planVoc(vocData, proposal, r => Permission.canWriteSubsystem(r.system));
+      msg.dups = ((proposal && proposal.duplicates) || []).filter(d => (d.ids || []).length > 1);
+    } else return;
+    msg.picked = msg.plan.map(() => true);
+    if (!proposal) msg.planNote = I18N.t("AI 답에서 제안 목록(JSON)을 읽지 못했습니다 — 다시 물어보세요.");
+  },
+  _planRows(m) {
+    if (m.kind === "meeting_actions") {
+      const mtg = MeetingManager._findMeeting(m.target);
+      return { key: "actionItems", old: (mtg && mtg.actionItems) || [] };
+    }
+    return { key: "vocData", old: vocData };
+  },
+  _planLine(m, it) {
+    if (m.kind === "meeting_actions") {
+      return [it.title, [it.assignee, it.targetDate].filter(Boolean).join(" · "), it.content];
+    }
+    const lbl = { vocType: I18N.t("판정"), severity: I18N.t("심각도"), priority: I18N.t("우선순위") };
+    const cur = { vocType: Metrics.judgeOf(it.row), severity: it.row.severity || "-", priority: it.row.priority || "-" };
+    return [`${it.id} ${it.row.title || ""}`, Object.keys(it.patch).map(f => `${lbl[f]} ${cur[f]} → ${it.patch[f]}`).join(" · "), it.reason];
+  },
+  _planEl(m) {
+    const box = this._el("div", "ai-plan");
+    if (m.planNote) { box.append(this._el("div", "ai-note ai-note-warn", m.planNote)); return box; }
+    if (!m.plan.length) {
+      box.append(this._el("div", "ai-hint", m.kind === "voc_triage" ? I18N.t("바꿀 VOC 가 없습니다 (이미 같은 값 · 없는 ID · 담당 아닌 서브시스템은 뺌).") : I18N.t("새로 넣을 Action Item 이 없습니다 (이미 있는 제목은 뺌).")));
+    }
+    m.plan.forEach((it, i) => {
+      const row = this._el("label", "ai-plan-row");
+      const cb = this._el("input");
+      cb.type = "checkbox";
+      cb.checked = !!m.picked[i];
+      cb.disabled = !!m.applied;
+      cb.addEventListener("change", () => { m.picked[i] = cb.checked; this._planSum(m, sum, go); });
+      const txt = this._el("div", "ai-plan-text");
+      const [head, sub, note] = this._planLine(m, it);
+      txt.append(this._el("b", "", head));
+      if (sub) txt.append(this._el("div", "ai-plan-sub", sub));
+      if (note) txt.append(this._el("div", "ai-hint", note));
+      row.append(cb, txt);
+      box.append(row);
+    });
+    (m.dups || []).forEach(d => box.append(this._el("div", "ai-hint", I18N.tf("중복 후보: {ids} — {why}", { ids: d.ids.join(", "), why: d.reason || "" }))));
+    const sum = this._el("span", "ai-hint");
+    const go = this._btn("btn btn-primary btn-sm", I18N.t("선택한 것 반영"), () => this.applyPlan(m));
+    if (m.plan.length) {
+      const foot = this._el("div", "ai-plan-foot");
+      foot.append(sum, go);
+      box.append(foot);
+      this._planSum(m, sum, go);
+    }
+    return box;
+  },
+  _picked(m) { return m.plan.filter((_, i) => m.picked[i]); },
+  // 반영하면 바뀌는 건수 (DataCheck.diff — 복원 · 합치기 확인과 같은 기준)
+  _planSum(m, sum, go) {
+    if (m.applied) { sum.textContent = m.applied; go.disabled = true; return; }
+    const { key, old } = this._planRows(m), items = this._picked(m);
+    const d = DataCheck.diff(old, AiContext.afterRows(m.kind, old, items));
+    sum.textContent = key === "vocData" ? I18N.tf("VOC 수정 {n}건", { n: d.change }) : I18N.tf("Action Item 추가 {n}건", { n: d.add });
+    go.disabled = !items.length;
+  },
+  async applyPlan(m) {
+    const items = this._picked(m);
+    if (!items.length || m.applied) return;
+    if (m.kind === "meeting_actions") {
+      const mtg = MeetingManager._findMeeting(m.target);
+      if (!mtg) { showToast(I18N.t("회의를 찾을 수 없습니다."), "error"); return; }
+      if (!Array.isArray(mtg.actionItems)) mtg.actionItems = [];
+      items.forEach(it => mtg.actionItems.push({ id: MeetingManager.generateActionItemId(mtg), meetingId: mtg.id, title: it.title, content: it.content,
+        requester: mtg.host || "", assignee: it.assignee, system: mtg.system, meetingDate: mtg.date, targetDate: it.targetDate, status: "진행중" }));
+      const res = await MeetingManager._saveNow();
+      MeetingManager.render();
+      m.applied = I18N.tf("Action Item {n}건을 넣었습니다.", { n: items.length });
+      showToast(res && res.ok === false ? I18N.t("Action Item 을 넣었지만 저장하지 못했습니다 — [저장]을 다시 누르세요.") : m.applied, res && res.ok === false ? "warning" : undefined);
+    } else {
+      items.forEach(it => Object.assign(it.row, it.patch));
+      VocRules.REDRAW.forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
+      persistChanges();
+      m.applied = I18N.tf("VOC {n}건을 고쳤습니다 — [저장]을 눌러야 기록됩니다.", { n: items.length });
+      showToast(m.applied);
+    }
+    this.render();
   },
 
   applyMailBody(text) {

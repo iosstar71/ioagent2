@@ -180,6 +180,7 @@ var VocRules = {
 };
 
 var VocList = {
+  _shown: null,
   change(c, idx) { return `data-change="VocRules.set" data-change-args="${UiEvents.args(idx, c.f, "$value")}"`; },
   COLS: [
     { h: "ID", cls: "lt-c-id", f: "id", bold: true },
@@ -209,6 +210,7 @@ function renderVocTable() {
   const byJudge = byStage.filter(({ row }) => jF === "ALL" || Metrics.judgeOf(row) === jF);
   StatusChips.render("voc", byJudge.map(x => x.row));
   const rows = byJudge.filter(({ row }) => StatusChips.match("voc", row));
+  VocList._shown = rows.map(x => x.row);   // AI 분류 제안이 보는 행 (AiContext.voc_triage)
   ListTable.render("vocTable", VocList.COLS, rows, (c, idx) => VocList.change(c, idx),
     r => Metrics.judgeOf(r) === "미판정" && r.status !== "삭제" ? ' class="voc-undecided"' : "");
   const st = Metrics.vocStats(byStage.map(x => x.row));

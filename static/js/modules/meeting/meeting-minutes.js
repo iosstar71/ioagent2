@@ -188,7 +188,8 @@ Object.assign(MeetingManager, {
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>⚡ 회의 결과 도출 Action Item (${(mtg.actionItems || []).length}건)</span>
-          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openAddActionItemModal" data-click-args="${UiEvents.args(String(mtg.id))}">➕ Action Item 도출 등록</button>
+          <span class="u-flex u-gap-6">${typeof AiAssist !== "undefined" && AiAssist.enabled() ? `<button type="button" class="btn btn-xs" data-btn="neutral" data-click="AiAssist.open" data-click-args='["meeting_actions"]' title="회의록의 논의 · 결정에서 Action Item 초안을 AI 가 뽑음 — 고른 것만 반영">✨ 초안 (AI)</button>` : ""}
+          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openAddActionItemModal" data-click-args="${UiEvents.args(String(mtg.id))}">➕ Action Item 도출 등록</button></span>
         </div>
         <div class="table-container u-mt-8" style="max-height:260px;">
           <table class="matrix-table" id="meetingMinutesActionTable">

@@ -1237,10 +1237,10 @@ async function aiScenarios() {
     await login(a, "admin", PWD);
     const btnShown = await a.evaluate(() => { const b = document.getElementById("btnAiAssist"); return !!b && !b.hidden; });
     await a.click("#btnAiAssist");
-    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-kind").length === 3 && AiAssist.st.status, null, { timeout: 8000 }).catch(() => {});
+    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-kind").length === 5 && AiAssist.st.status, null, { timeout: 8000 }).catch(() => {});
     const opened = await a.evaluate(() => ({ visible: !document.getElementById("aiDrawer").hidden, kinds: document.querySelectorAll("#aiDrawer .ai-kind").length,
       mock: !!document.querySelector("#aiDrawer .ai-badge"), active: (document.querySelector("#aiDrawer .ai-kind.active") || {}).textContent, note: !!document.querySelector("#aiDrawer .ai-note") }));
-    check("AI: [✨] shows when app.ini [ai] is on; window opens with 3 uses (test-reply badge, project question first)", btnShown && opened.visible && opened.kinds === 3 && opened.mock && opened.active === "프로젝트 질문" && !opened.note, JSON.stringify(opened));
+    check("AI: [✨] shows when app.ini [ai] is on; window opens with 5 uses (test-reply badge, project question first)", btnShown && opened.visible && opened.kinds === 5 && opened.mock && opened.active === "프로젝트 질문" && !opened.note, JSON.stringify(opened));
     // 지연 요약: 미리보기 = 서버가 가린 뒤 모양
     await a.click("#aiDrawer .ai-kind:nth-child(2)");
     await a.evaluate(() => { const q = document.getElementById("aiInput"); q.value = "이가공 책임 · hong@corp.co.kr 확인"; q.dispatchEvent(new Event("input")); });
@@ -1277,6 +1277,47 @@ async function aiScenarios() {
       mailBtnShown && mail.reply.length > 0 && mail.body === mail.reply && mail.prompt === "아래 프로젝트 주간보고 메일 초안을 다듬어 주세요.", JSON.stringify({ mailBtnShown, prompt: mail.prompt, same: mail.body === mail.reply }));
     const aud = await a.evaluate(async () => (await ServerBackend.request("/api/audit/list", { kind: "AI_ASK" })).rows || []);
     check("AI: every request is in the audit log (AI 질의, no question text by default)", aud.length === 2 && aud.every(r => r.emp === "admin" && !/이가공/.test(r.detail)), JSON.stringify(aud.map(r => r.target)));
+    // 회의록 → Action Item 초안: 회의록 화면의 [✨ 초안 (AI)] → 제안 → 하나만 골라 반영 → 바로 저장
+    const mPick = await a.evaluate(() => {
+      AiAssist.close();
+      const m = meetingsData.find(x => (x.agendas || []).filter(g => String(g.decision || "").trim()).length >= 2);
+      switchTab("tab-meeting"); MeetingManager.currentMeetingId = m.id; MeetingManager.switchSubTab("minutes");
+      return { id: m.id, before: (m.actionItems || []).length };
+    });
+    await a.click('#minutesEditorContainer [data-click-args=\'["meeting_actions"]\']');
+    await a.waitForFunction(() => AiAssist.st.kind === "meeting_actions" && !document.getElementById("aiInput").disabled, null, { timeout: 8000 }).catch(() => {});
+    await a.click("#aiDrawer .ai-foot .btn-primary");
+    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-plan-row").length >= 2, null, { timeout: 10000 }).catch(() => {});
+    const planTxt = await a.evaluate(() => (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "");
+    await a.evaluate(() => { const cbs = [...document.querySelectorAll("#aiDrawer .ai-plan-row input")]; cbs.slice(1).forEach(c => c.click()); });
+    const planOne = await a.evaluate(() => (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "");
+    await a.click("#aiDrawer .ai-plan-foot .btn-primary");
+    await a.waitForFunction(id => !SyncManager.isDirty() && MeetingManager._findMeeting(id).actionItems.some(x => /후속 조치$/.test(x.title)), mPick.id, { timeout: 8000 }).catch(() => {});
+    const mAfter = await a.evaluate(async id => {
+      const m = MeetingManager._findMeeting(id), got = m.actionItems.filter(x => /후속 조치$/.test(x.title));
+      const srv = ((await ServerBackend.request("/api/db/load", { keys: ["meetingsData"] })).data || {}).meetingsData || [];
+      const sm = srv.find(x => x.id === id) || {};
+      return { n: m.actionItems.length, got: got.map(x => [x.id, x.status, !!x.assignee, x.targetDate].join("/")), saved: (sm.actionItems || []).some(x => /후속 조치$/.test(x.title)),
+        applied: !!document.querySelector("#aiDrawer .ai-plan-foot .btn-primary:disabled"), table: document.querySelectorAll("#meetingMinutesActionTable tbody tr").length };
+    }, mPick.id);
+    check("AI: minutes → Action Item drafts → only the picked one is added (ID, 진행중, assignee, due) and saved",
+      /추가 [2-9]/.test(planTxt) && /추가 1/.test(planOne) && mAfter.n === mPick.before + 1 && mAfter.got.length === 1 && /^ACT.*\/진행중\/true\/\d{4}-/.test(mAfter.got[0]) && mAfter.saved && mAfter.applied && mAfter.table === mAfter.n,
+      JSON.stringify({ planTxt, planOne, mPick, mAfter }));
+    // VOC 분류 제안: 목록에 보이는 VOC → 제안 → 반영하면 화면 자료만 바뀌고 [저장]을 눌러야 기록
+    await a.evaluate(() => { AiAssist.close(); switchTab("tab-voc"); });
+    await a.click('#tab-voc [data-click-args=\'["voc_triage"]\']');
+    await a.waitForFunction(() => AiAssist.st.kind === "voc_triage" && !document.getElementById("aiInput").disabled, null, { timeout: 8000 }).catch(() => {});
+    await a.click("#aiDrawer .ai-foot .btn-primary");
+    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-plan-row").length, null, { timeout: 10000 }).catch(() => {});
+    const vPlan = await a.evaluate(() => ({ rows: document.querySelectorAll("#aiDrawer .ai-plan-row").length, sum: (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "",
+      dup: [...document.querySelectorAll("#aiDrawer .ai-plan .ai-hint")].some(e => /중복 후보/.test(e.textContent)), undecided: vocData.filter(v => Metrics.judgeOf(v) === "미판정").length }));
+    await a.click("#aiDrawer .ai-plan-foot .btn-primary");
+    const vAfter = await a.evaluate(() => ({ undecided: vocData.filter(v => Metrics.judgeOf(v) === "미판정").length, dirty: SyncManager.isDirty(),
+      defect: vocData.filter(v => v.vocType === "결함" && v.severity === "보통").length }));
+    check("AI: VOC triage → changes listed with counts and duplicate hint → applied to screen data, recorded only on [저장]",
+      vPlan.rows === Math.min(5, vPlan.undecided) && /수정 [1-9]/.test(vPlan.sum) && vPlan.dup && vAfter.undecided === vPlan.undecided - vPlan.rows && vAfter.defect >= vPlan.rows && vAfter.dirty,
+      JSON.stringify({ vPlan, vAfter }));
+    await a.evaluate(() => SyncManager.save(null, { notify: false }));
     check("AI: no page errors", a.errors.length === 0, a.errors.join(" | "));
     // 끄면 단추가 보이지 않음 (화면 설정은 페이지를 열 때 받음)
     setIni({ ai_enabled: 0 });

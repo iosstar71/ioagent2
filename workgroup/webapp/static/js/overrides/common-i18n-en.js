@@ -91,10 +91,29 @@ Object.assign(I18N_EN.exact, {
   "✨ 지연 요약 (AI)": "✨ Delay summary (AI)",
   "지연 · 선행 경고 Task 를 AI 가 원인별로 묶어 요약": "AI groups delayed and predecessor-warning tasks by cause",
   "AI 질의": "AI request",
-  "AI 질의 거부": "AI request refused"
+  "AI 질의 거부": "AI request refused",
+  "회의록 → Action Item 초안": "Minutes → Action Item drafts",
+  "VOC 분류 제안": "VOC triage suggestions",
+  "이 회의록에서 회의 뒤에 해야 할 일을 Action Item 초안으로 뽑아 주세요.": "From these minutes, draft Action Items for the work to do after the meeting.",
+  "VOC 의 판정 · 심각도 · 우선순위가 맞지 않아 보이는 것과 중복으로 보이는 것을 알려 주세요.": "Point out VOCs whose verdict · severity · priority look wrong, and likely duplicates.",
+  "✨ 분류 제안 (AI)": "✨ Triage (AI)",
+  "목록에 보이는 VOC 의 판정 · 심각도 · 우선순위와 중복을 AI 가 제안 — 고른 것만 반영": "AI suggests verdict · severity · priority and duplicates for the VOCs shown — only the ones you pick are applied",
+  "✨ 초안 (AI)": "✨ Drafts (AI)",
+  "회의록의 논의 · 결정에서 Action Item 초안을 AI 가 뽑음 — 고른 것만 반영": "AI drafts Action Items from the discussion · decisions — only the ones you pick are added",
+  "AI 답에서 제안 목록(JSON)을 읽지 못했습니다 — 다시 물어보세요.": "Could not read the suggestion list (JSON) in the AI answer — ask again.",
+  "바꿀 VOC 가 없습니다 (이미 같은 값 · 없는 ID · 담당 아닌 서브시스템은 뺌).": "No VOC to change (same values, unknown IDs and subsystems you don't own are left out).",
+  "새로 넣을 Action Item 이 없습니다 (이미 있는 제목은 뺌).": "No new Action Items (titles that already exist are left out).",
+  "선택한 것 반영": "Apply selected",
+  "회의를 찾을 수 없습니다.": "Meeting not found.",
+  "Action Item 을 넣었지만 저장하지 못했습니다 — [저장]을 다시 누르세요.": "Action Items added but not saved — press [Save] again."
 });
 Object.assign(I18N_EN.templates, {
   "이번 1시간 {used}/{max}회": "This hour {used}/{max}",
   "가린 이름 {m}곳 · 연락처 {c}곳 · {n}자": "Names hidden {m} · contacts hidden {c} · {n} chars",
-  "{s}초 · 가린 이름 {m}곳": "{s}s · names hidden {m}"
+  "{s}초 · 가린 이름 {m}곳": "{s}s · names hidden {m}",
+  "중복 후보: {ids} — {why}": "Possible duplicates: {ids} — {why}",
+  "VOC 수정 {n}건": "VOC changes {n}",
+  "Action Item 추가 {n}건": "Action Items to add {n}",
+  "Action Item {n}건을 넣었습니다.": "Added {n} Action Items.",
+  "VOC {n}건을 고쳤습니다 — [저장]을 눌러야 기록됩니다.": "Changed {n} VOCs — press [Save] to record."
 });

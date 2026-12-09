@@ -34,11 +34,17 @@
 |---|---|---|---|
 | `weekly_polish` | [보고 > 주간보고 메일] | 메일 초안 본문 (지금 `MailReport.buildAiPrompt` 의 지시 · 본문) | 다듬은 문장 — [본문에 넣기] (화면 글만 바꿈, 저장은 사용자가) |
 | `delay_summary` | [현황] · [내 업무] | 지연 · 선행 경고 Task (ID · 이름 · 담당 · 계획/실적 · 지연일, `WBSEngine.predWarnings`) 최대 100건, Phase 진척 요약 | 원인 묶음 · 조치 제안 (읽기만) |
-| `meeting_actions` | 회의록 상세 | 회의록 본문 · 참석자 · 기존 Action Item | Action Item 초안 목록 — 2단계에서 [반영] |
-| `voc_triage` | VOC · 결함 목록 | 고른 행(최대 200건)의 ID · 제목 · 내용 앞 300자 · 상태 · 판정 | 분류 · 중복 후보 · 우선순위 제안 (읽기만) |
+| `meeting_actions` | 회의록 상세 (Action Item 카드의 [✨ 초안 (AI)]) | 회의록 본문(편집 중이면 편집본) · 참석자(불참 빼고) · 기존 Action Item | Action Item 초안 목록 — [선택한 것 반영] (1.9.36) |
+| `voc_triage` | VOC 목록 ([✨ 분류 제안 (AI)]) | 목록에 보이는 행(조회 범위 그대로, 최대 200건)의 ID · 제목 · 조치 앞 300자 · 상태 · 판정 · 심각도 · 우선순위 + 허용 값 | 판정 · 심각도 · 우선순위 변경 + 중복 후보 — [선택한 것 반영] (1.9.36) |
 | `project_qa` | AI 창의 기본 | 프로젝트 요약(진척 · 건수 · 지연 · 이번 주 범위, `Metrics`) | 자유 질문에 대한 답 |
 - 계산은 지금처럼 화면 엔진(`Metrics` · `WBSEngine`)에서 — 서버에 같은 계산을 다시 만들지 않음 (CLAUDE.md 「같은 정의는 한 곳」)
 - `AiContext` 는 공통 코드(`static/js/common/ai-context.js`) — SimpleL 의 「프롬프트 복사」도 같은 요약을 씀 (두 판 같은 결과)
+
+## 2-1. 제안과 반영 (2단계)
+- `ai_schemas.json` 의 쓰임새에 `output`(허용 필드 · 건수 — `context` 와 같은 규칙) · `output_example` 이 있으면, 서버가 지시문 끝에 「답 끝에 이 꼴의 ```json 블록 하나」를 더하고, 답의 마지막 ```json 블록을 떼어 같은 규칙으로 거른 뒤 별칭(M01 …)을 실명으로 되돌려 `proposal` 로 돌려줌 (못 읽으면 `proposal: null` — 화면이 「다시 물어보세요」). 서버는 자료를 바꾸지 않음
+- 화면: `AiContext.planActions`(제목 없음 · 이미 있는 제목 · 겹치는 제목 빼기, 날짜 꼴 아니면 빈 값) · `planVoc`(있는 VOC · 허용 값 · 바뀌는 필드만, 심각도는 결과 판정이 결함일 때만, `Permission.canWriteSubsystem` 아니면 뺌) → 체크 상자 목록 + `DataCheck.diff` 건수 → [선택한 것 반영]
+- 저장: Action Item 은 등록 창과 같은 경로(`MeetingManager._saveNow` — 바로 저장), VOC 는 목록 수정과 같은 경로(`persistChanges` — [저장]을 눌러야 기록)
+- mock 엔진: 결정이 적힌 안건마다 「… 후속 조치」(담당 = 첫 참석자, 목표일 = 회의 7일 뒤), 미판정 VOC 최대 5건을 결함 · 보통 · 중 + 앞 두 건 중복 후보 — 시험이 이 값을 씀
 
 ## 3. 서버 API (계약 — Java 로 옮길 때 이 표와 시험이 기준)
 모두 POST · JSON, 세션 토큰 + `X-Project-Id` 필요 (기존 `_require_user`).
@@ -46,7 +52,7 @@
 | 경로 | 요청 | 응답 |
 |---|---|---|
 | `/api/ai/status` | `{}` | `{ok, enabled, engine:"cli"\|"mock", ready, kinds:[…], limits:{perHour, used, maxContextKb}, blocked:"" \| "DOWNLOAD_BLOCKED" \| "ROLE"}` |
-| `/api/ai/ask` | `{kind, question, context, history:[{role,text}] (최대 6), reqId}` | `{ok, reply, reqId, elapsedMs, promptChars, masked:{members:n, contacts:n}}` |
+| `/api/ai/ask` | `{kind, question, context, history:[{role,text}] (최대 6), reqId}` | `{ok, reply, reqId, elapsedMs, promptChars, masked:{members:n, contacts:n}}` + 제안 꼴이 있는 쓰임새는 `proposal` |
 | `/api/ai/cancel` | `{reqId}` | `{ok, cancelled}` — 본인 요청만 |
 
 오류 (`{ok:false, message, code}`):
@@ -153,7 +159,7 @@ ai_max_budget_usd=
 | 단계 | 내용 | 크기 |
 |---|---|---|
 | 1 | 서버 `ai.py`(mock · cli) · 권한 · 가림 · 제한 · 감사 · AI 창 · 쓰임새 `weekly_polish` · `delay_summary` · `project_qa` · 시험 | 버전 하나 |
-| 2 | `meeting_actions` · `voc_triage` + **[반영]**: AI 가 정해진 JSON 꼴로 제안 → `DataCheck.diff` 로 추가 · 수정 건수를 보여 주고 사용자가 고른 것만 → 기존 저장 경로 | 버전 하나 |
+| 2 (1.9.36 끝) | `meeting_actions` · `voc_triage` + **[반영]**: AI 가 정해진 JSON 꼴로 제안 → `DataCheck.diff` 로 추가 · 수정 건수를 보여 주고 사용자가 고른 것만 → 기존 저장 경로 | 버전 하나 |
 | 3 | 관리 화면에서 켜기 · 시간당 횟수 · 프로젝트별 끄기 (지금은 app.ini), 감사 화면에 AI 필터 · 사용량 합계 | 작음 |
 
 ## 13. 운영 주의
