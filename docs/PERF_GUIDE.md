@@ -3,6 +3,7 @@
 SimpleL 에서 실제 현장 규모(인원 20 · WBS 1,000줄 · 요구사항 50 · 서브시스템 5+)로 재 보니 쓸 수 없을 만큼 느렸다.
 원인과 고친 방법을 정리해 PM Hub Cost 등 같은 제품군 프로그램에 그대로 옮겨 쓸 수 있게 한다.
 코드는 모두 SimpleL 저장소(`iosstar71/ioagent2`, 브랜치 `iostar-pm-standalone`)에 있다.
+Cost 에 옮긴 결과와 Cost 에서 더한 방법(바뀐 부분만 다시 그리기 · 엑셀 압축 저장 · 화면 밖 영역 건너뛰기 · 많은 줄 접기)은 `docs/PERF_COST.md`.
 
 ## 1. 결과 (느린 PC = CPU 4배 느리게, WBS 1,025줄)
 
