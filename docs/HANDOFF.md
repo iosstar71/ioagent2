@@ -121,6 +121,7 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
+- **Workgroup AI 도우미 (2026-12 설계안, 사용자 확인 대기)**: 서버 PC 의 claude CLI 를 Workgroup 서버(`server/ai.py`)에서 실행 — 권한 · 가림 · 제한 · 감사, AI 는 읽기만. 설계 `docs/design/PLAN_workgroup_ai.md` (끝의 「정할 것」 6개를 사용자가 정하면 1단계부터)
 - **색 변수 표준 이름으로 옮기기 (1.9.22 부터, 화면을 고칠 때 하나씩)**: 예전 이름(약 760곳) → 표준 이름. Pop 에 `--bg-sub` · `--border-strong` 이 없어 그 이름을 쓰는 곳(components.css 의 점선 테두리 등)이 대체 값으로 보이는 것도 그때 확인
 - **1.9.x — 디자인 표준화 (2026-11 사용자: '예전 90점 → 지금 50점')**: 글자 크기 단계(화면 제목 · 카드 제목 · 본문 · 보조), 위젯 간격, 카드 배치, 드롭다운 폭, 테마 적용을 화면마다 맞춤. 1.9.3 에서 층(@layer) 밖 규칙 · 다크모드 대비 · 목록 드롭다운 폭만 먼저 고침. **사용자에게 전/후 캡처로 방향을 확인받은 뒤** 화면 하나씩 (CLAUDE.md 1-2)
 - **CSS 층(@layer) 주의 (1.9.3)**: SimpleL CSS 는 `@layer base, layout, theme, grid, state` 순서. 층 밖에 둔 규칙은 모든 층을 이기므로 새 규칙은 반드시 층 안에 (`workgroup.css` 는 state 층)
