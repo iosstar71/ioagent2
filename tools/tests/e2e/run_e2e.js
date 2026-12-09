@@ -483,6 +483,12 @@ async function main() {
       mw: !!document.querySelector("#tab-mywork #homeTodoContainer") && !!document.querySelector("#tab-mywork #mwBody"), sw: !!document.querySelector(".home-style-switch") }));
     check("Menus: 내 업무 · 현황 · 일정 · 요구관리 · 테스트·패치 · 회의·보고 · 관리; admin lands on 현황 (progress); My Work holds check list + own Tasks",
       mn.groups === "내 업무|현황|일정|요구관리|테스트·패치|회의·보고|관리" && mn.land === "tab-progress-v2" && mn.mw && !mn.sw, JSON.stringify(mn));
+    const mwt = await wc.evaluate(async () => { GShell.go("tab-mywork"); await new Promise(r => setTimeout(r, 400));
+      const b = document.getElementById("mwBody"); return { week: !!b.querySelector(".mw-week"), first: (b.querySelector(".mw-week-item b") || {}).textContent || "", links: b.querySelectorAll("a[data-click='GShell.go']").length }; });
+    check("My Work (admin): one-line weekly report status starting with the overall report, no count-only link table", mwt.week && mwt.first === "종합" && mwt.links === 0, JSON.stringify(mwt));
+    const thm = await wc.evaluate(() => { const keep = projectConfig.uiTheme; DataRegistry.set("theme", "pop"); delete projectConfig.uiTheme; ThemeScope.apply();
+      const r = { noOwn: document.body.dataset.theme, saved: DataRegistry.get("theme") }; if (keep) projectConfig.uiTheme = keep; ThemeScope.apply(); return r; });
+    check("A project without its own theme uses the default theme (an old saved Pop is not applied to new or uploaded projects)", thm.noOwn === "light" && thm.saved === "light", JSON.stringify(thm));
     await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "대기" }, { id: "VOC-2", system: "A", title: "b", status: "착수전", vocType: "버그" }];
       DataRegistry.normalizeTerms({ vocData }); GShell.go("tab-voc"); });
     await wc.selectOption("#vocJudgeFilter", "결함"); await wc.waitForTimeout(300);

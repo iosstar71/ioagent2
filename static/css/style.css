@@ -1294,6 +1294,10 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 
 /* 내 업무 (my-work.js) */
 .mw-sec { margin-bottom: 14px; }
+.mw-week { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 16px; }
+.mw-week-title { font-size: var(--fs-base); font-weight: 700; color: var(--text); margin-right: 6px; }
+.mw-week-item { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); }
+.mw-week-go { margin-left: auto; }
 .mw-row { cursor: pointer; }
 .mw-row:hover td { background: var(--chip-bg); }
 } /* end @layer layout (style.css) */

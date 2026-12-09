@@ -220,13 +220,12 @@ var SharedPanes = {
 window.SharedPanes = SharedPanes;
 
 // =============================================================================
-// 화면 테마는 프로젝트별 (projectConfig.uiTheme) — 정하지 않은 프로젝트는 시스템 기본 테마
+// 화면 테마는 프로젝트별 (projectConfig.uiTheme) — 정하지 않은 프로젝트는 설정의 기본 테마(defaultTheme)
 // =============================================================================
 var ThemeScope = {
-  global: undefined,
   effective() {
     const pc = typeof projectConfig !== "undefined" ? projectConfig : null;
-    return normalizeTheme((pc && pc.uiTheme) || this.global || (typeof defaultTheme === "function" ? defaultTheme() : "light"));
+    return normalizeTheme((pc && pc.uiTheme) || defaultTheme());
   },
   apply() {
     if (typeof normalizeTheme !== "function") return;

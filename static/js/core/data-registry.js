@@ -54,12 +54,9 @@ var DataRegistry = {
       case "weeklyReportsData": return typeof weeklyReportsData !== "undefined" ? weeklyReportsData : [];
       case "todosData": return typeof todosData !== "undefined" && Array.isArray(todosData) ? todosData : [];
       case "processTypes": return typeof ProcessLib !== "undefined" ? ProcessLib.raw : null;
-      case "theme":  // 시스템 기본 테마 (프로젝트 테마는 projectConfig.uiTheme)
-        if (typeof ThemeScope !== "undefined") {
-          if (ThemeScope.global === undefined) ThemeScope.global = typeof defaultTheme === "function" ? defaultTheme() : "light";
-          return ThemeScope.global;
-        }
-        return document.body.getAttribute("data-theme") || (typeof defaultTheme === "function" ? defaultTheme() : "light");
+      // 테마는 프로젝트마다(projectConfig.uiTheme), 정하지 않은 프로젝트는 설정(app.ini default_theme)의 기본 테마.
+      //  저장소에 남은 예전 전체 테마 값은 쓰지 않음 — 예전에 고른 Pop 이 새 · 가져온 프로젝트에 붙던 원인
+      case "theme": return defaultTheme();
     }
     return undefined;
   },
@@ -97,15 +94,7 @@ var DataRegistry = {
       case "weeklyReportsData": if (Array.isArray(val)) weeklyReportsData = val; break;
       case "todosData": if (Array.isArray(val)) todosData = val; break;
       case "processTypes": if (typeof ProcessLib !== "undefined" && typeof val === "object") ProcessLib.raw = val; break;
-      case "theme":
-        if (typeof val === "string" && val) {
-          if (typeof normalizeTheme === "function") val = normalizeTheme(val);
-          if (typeof ThemeScope !== "undefined") { ThemeScope.global = val; ThemeScope.apply(); break; }
-          document.body.setAttribute("data-theme", val);
-          const sel = document.getElementById("themeSelector");
-          if (sel) sel.value = val;
-        }
-        break;
+      case "theme": ThemeScope.apply(); break;
     }
   },
 
