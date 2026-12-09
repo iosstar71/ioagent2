@@ -1095,8 +1095,8 @@ Object.assign(ExecDeck, {
 
       // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)
       //  칸 높이는 고정, 글이 넘치면 넘친 줄부터 다음 장의 같은 칸으로 (글자는 줄이거나 자르지 않음)
-      // VOC (Metrics.vocWeekly): 건수 줄은 늘 적고(VOC 가 하나도 없으면 VOC 줄 자체를 적지 않음), 신규는 모두,
-      //  진행중은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
+      // VOC (Metrics.vocWeekly): 건수 줄은 늘 적고(VOC 가 하나도 없으면 VOC 줄 자체를 적지 않음), 신규(진행 상태 제외)는 모두,
+      //  진행중(그 주 접수여도)은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
       const vw = Metrics.vocWeekly(vocs, rep.startDate, rep.endDate, refDate);
       const vocTag = v => `${Metrics.vocSevere(v) ? "[심각] " : ""}${Metrics.vocLate(v, refDate) ? "[지연] " : ""}`;
       const vocColor = v => (Metrics.vocSevere(v) || Metrics.vocLate(v, refDate) ? CLR.RED : CLR.BODY);
@@ -1105,7 +1105,7 @@ Object.assign(ExecDeck, {
       const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
         .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행중")} · 지연 ${cnt(curAll, "지연")}`)])
         .concat(curAll.map(t => { const d = this.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
-        .concat(vw.total ? [head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건`)]
+        .concat(vw.total ? [head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
           .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(more(vw.progMore)) : []);

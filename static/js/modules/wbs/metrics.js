@@ -108,17 +108,17 @@ var Metrics = {
     return Math.min(v && v.severity in sev ? sev[v.severity] : 4, v && v.priority in pri ? pri[v.priority] : 4);
   },
   // 주간보고에 넣을 VOC
-  //  신규(그 주 접수)는 모두, 진행중(상태 진행 · 신규 아님)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
-  //  건수: 신규 · 진행중(상태 진행) · 잔여(미결 중 진행이 아닌 것), total 0 이면 VOC 줄을 적지 않음
+  //  신규(그 주 접수 · 진행 상태가 아닌 것)는 모두, 진행중(상태 진행 — 그 주 접수여도)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
+  //  건수: 신규 · 진행중 · 잔여(미결 중 진행이 아닌 것 — 진행전 · 보류) · 완료(그 주 종료), total 0 이면 VOC 줄을 적지 않음
   vocWeekly(list, start, end, refDate, max = 3) {
     const live = (list || []).filter(v => v && v.status !== "삭제");
-    const isNew = v => !!(v.reqDate && v.reqDate >= start && v.reqDate <= end);
+    const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.reqDate) && v.status !== "진행";
     const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.reqDate || "").localeCompare(String(b.reqDate || ""));
     const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
-    const progAll = open.filter(v => v.status === "진행" && !isNew(v));
-    const progN = open.filter(v => v.status === "진행").length;
+    const progAll = open.filter(v => v.status === "진행");
     return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
-      newN: fresh.length, progN, restN: open.length - progN, openN: open.length, total: fresh.length + open.length };
+      newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.VOC_DONE.indexOf(v.status) !== -1 && inWeek(v.closedDate)).length,
+      openN: open.length, total: fresh.length + open.length };
   },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
   vocLate(v, refDate) { return !!(v && v.targetDate && refDate && v.targetDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },

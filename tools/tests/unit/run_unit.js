@@ -386,7 +386,7 @@ async function zipPackTests() {
   eq("zip: an already compressed or non-zip file is returned unchanged", [again === out, (await ZP.compress(notZip)) === notZip], [true, true]);
 }
 
-// ---- 주간보고 VOC (Metrics.vocWeekly): 신규 모두 · 진행중은 심각도 → 지연 순 3건 + 생략 수 · 차주 = 미결 3건 ----
+// ---- 주간보고 VOC (Metrics.vocWeekly): 신규(진행 제외) 모두 · 진행중은 심각도 → 지연 순 3건 + 생략 수 · 차주 = 미결 3건 ----
 {
   const { Metrics: M } = load();
   const V = [
@@ -397,14 +397,14 @@ async function zipPackTests() {
     { id: "wait", reqDate: "2027-05-05", status: "진행전" },
     { id: "new1", reqDate: "2027-06-05", status: "진행전" },
     { id: "new2sev", reqDate: "2027-06-06", status: "진행", vocType: "결함", severity: "치명" },
-    { id: "done", reqDate: "2027-05-03", status: "완료" },
+    { id: "done", reqDate: "2027-05-03", status: "완료", closedDate: "2027-06-07" },
     { id: "del", reqDate: "2027-06-05", status: "삭제" }
   ];
   const w = M.vocWeekly(V, "2027-06-04", "2027-06-10", "2027-06-08");
   const ids = l => l.map(v => v.id).join(",");
-  eq("voc weekly: all new (severe first), in progress top 3 by severity then delay, rest counted as omitted; next = open top 3",
-    [ids(w.fresh), ids(w.prog), w.progMore, ids(w.next), w.nextMore, w.newN, w.progN, w.restN],
-    ["new2sev,new1", "p3sev,p2late,p1", 1, "p3sev,new2sev,p2late", 4, 2, 5, 2]);
+  eq("voc weekly: new = this week and not in progress; in progress (new ones too) top 3 by severity then delay, rest omitted; next = open top 3; done this week",
+    [ids(w.fresh), ids(w.prog), w.progMore, ids(w.next), w.nextMore, w.newN, w.progN, w.restN, w.doneN],
+    ["new1", "p3sev,new2sev,p2late", 2, "p3sev,new2sev,p2late", 4, 1, 5, 2, 1]);
   eq("voc weekly: nothing to report when there is no VOC", M.vocWeekly([{ status: "완료", reqDate: "2027-01-01" }], "2027-06-04", "2027-06-10", "2027-06-08").total, 0);
 }
 
