@@ -1,0 +1,24 @@
+{
+  // VS Code 에서 F5 → 관리 프로그램을 디버그 모드로 실행 (중단점 사용 가능)
+  // 이 파일은 admin_console 폴더를 VS Code 로 열었을 때 쓰임
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "서버 관리 프로그램 (Streamlit)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "streamlit",
+      "args": ["run", "app.py"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true
+    },
+    {
+      "name": "관리 프로그램 시험 (조립한 시험 폴더에서)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "unittest",
+      "args": ["tests.test_admin_console", "-v"],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

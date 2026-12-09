@@ -1,0 +1,12 @@
+# Streamlit 실행 설정 — admin_console 폴더에서 실행할 때 읽힘
+[server]
+# 서버 PC 에서만 열리게 (다른 PC 에서 관리 화면에 들어오지 못하게)
+address = "127.0.0.1"
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

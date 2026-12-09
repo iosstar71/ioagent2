@@ -1,0 +1,6 @@
+{
+  // 파이썬이 config · services · views 를 찾게 (빨간 밑줄 방지)
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "files.encoding": "utf8",
+  "files.exclude": { "**/__pycache__": true }
+}

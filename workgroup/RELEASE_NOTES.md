@@ -1,5 +1,14 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v1.9.41
+
+- **[Workgroup] 서버 관리 프로그램 (`admin_console/`)** — 서버 PC 에서 `admin_console\run_admin.bat` 을 실행해 세 가지 중 고름: ① 서버만 실행 (예전 `run_server.bat` 과 같음) ② **관리 화면** (Streamlit, 서버 PC 브라우저에서만 열림) ③ **cmd 관리 명령** (`python admin_cli.py status` 등, 따로 설치할 것 없음)
+  - 할 수 있는 것: 서버 상태 · 시작 · 중지 · 다시 시작, app.ini 보기 · 고치기(설명 줄 유지, 칸마다 app.ini 설명을 도움말로), 서버 로그(문제 줄만 · 글자 거르기), 계정(추가 · 고치기 · 암호 1234 초기화 · 삭제), 백업(만들기 · 내려받기 · 복원 · 삭제 · 자동 백업), 감사 로그(모든 프로젝트, AI 사용량 합계, CSV), AI 도우미 켜기 · 1시간 요청 수
+  - 서버 자료는 DB 를 직접 열지 않고 서버 API 로만 다룸 (권한 · 감사 로그 · 잠금 그대로). 자료 기능은 관리자 로그인 필요
+  - 사람이 고치기 쉬운 구조: 화면 = `views/` (메뉴 하나 = 파일 하나), cmd = `admin_cli.py` (명령 하나 = 함수 하나), 화면과 cmd 가 함께 쓰는 일 = `services/`, 경로 · 기본값 = `config.py`. VS Code 실행 · 디버그 설정(`.vscode/`), 설명 `admin_console/README.md`
+  - 서버 프로그램은 바뀌지 않음 — 관리 프로그램 없이도 예전처럼 실행
+- 시험: 관리 프로그램 시험 9개(실제 서버 · 모든 화면 · cmd 명령) 통과
+
 ## v1.9.40
 
 - **[Workgroup] AI 도우미 3단계 — 관리 화면에서 설정 · 사용량** (설계 `docs/design/PLAN_workgroup_ai.md` §12)

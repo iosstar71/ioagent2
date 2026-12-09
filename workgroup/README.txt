@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v1.9.40 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v1.9.41 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -15,6 +15,7 @@ PM Hub — IOSTAR-PM Workgroup v1.9.40 (사내망 서버 판 · SQLite DB · 서
             · 순수 바이트스트림 산출물 생성(DOCX 보고서, 다중 시트 XLSX)
 
 ■ [빠른 시작] — 서버에서만 실행 (0.4.0 부터 브라우저 단독 · 로컬 저장소 모드 없음)
+  (서버 관리 프로그램: admin_console\run_admin.bat — 서버만 실행 · 관리 화면(Streamlit) · cmd 관리 명령 중 고름, admin_console/README.md)
   1) 서버 PC 에서 run_server.bat 실행 (설정: conf/app.ini [server] — 기본 포트 8080, DB data/wbs_enterprise.db)
   2) 각 PC 브라우저로 http://<서버IP>:8080 접속 (index.html 파일을 직접 열면 "서버 주소로 접속하세요" 안내)
   3) 처음 관리자: admin / 1234 → 로그인 후 암호 변경. 멤버는 로그인 화면에서 프로젝트를 골라 들어감
