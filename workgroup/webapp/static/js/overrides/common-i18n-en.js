@@ -122,12 +122,38 @@ Object.assign(I18N_EN.exact, {
   "회의를 찾을 수 없습니다.": "Meeting not found.",
   "Action Item 을 넣었지만 저장하지 못했습니다 — [저장]을 다시 누르세요.": "Action Items added but not saved — press [Save] again."
 });
+Object.assign(I18N_EN.exact, {
+  "연결 확인 중…": "Checking connection…",
+  "서버 연결 끊김 — 잠시 뒤 다시 열어 보세요": "Server disconnected — reopen in a moment",
+  "AI 꺼짐": "AI off",
+  "AI 프로그램 없음 (서버)": "AI program missing (server)",
+  "연결됨": "Connected",
+  "CLI 기본 (첫 답 뒤 표시)": "CLI default (shown after the first answer)",
+  "인증 API 키": "auth: API key",
+  "인증 claude 로그인": "auth: claude login",
+  "AI 에 보내는 것 · 가리는 것": "What is sent to AI · what is hidden",
+  "이 쓰임새가 보내는 자료": "Data this use sends",
+  "쓰임새마다 정해진 요약만 보냅니다 — 프로젝트 전체 자료 · 다른 프로젝트 · 파일은 보내지 않습니다.": "Only a fixed summary per use is sent — never the whole project, other projects or files.",
+  "멤버 이름 · 멤버 ID 는 M01 같은 별칭으로 바꿔 보내고, 답에서 다시 실명으로 보여 줍니다.": "Member names and IDs are sent as aliases like M01 and shown with real names in the answer.",
+  "전화번호 · 이메일 · 주민등록번호 꼴은 [가림] 으로 지워서 보냅니다.": "Phone numbers, e-mails and resident numbers are replaced with [hidden].",
+  "프로젝트 이름도 「프로젝트」로 가립니다 (서버 설정).": "The project name is hidden as well (server setting).",
+  "보내지 않은 자료(멤버 명단 · 인원수 · 투입 인력 · 금액 · 게시판 등)에 대한 질문에는 답하지 못합니다 — 화면에서 확인하세요.": "Questions about data that is not sent (member list, headcount, staffing, costs, board …) cannot be answered — check the screens.",
+  "감사 로그에는 누가 · 언제 · 보낸 크기만 남고, 질문 · 답 글은 남기지 않습니다 (서버 설정에 따라 다름).": "The audit log keeps who, when and size only — not the question or answer text (depends on server settings).",
+  "요청을 보내지 못했습니다": "Could not send the request",
+  "화면의 메일 제목 · 본문과 말투 · 규칙만 (다른 프로젝트 자료는 보내지 않음)": "Only the mail subject and body on screen, tone and rules (no other project data)",
+  "기준일 · 계획/실적 진척률 · 상태별 건수 · 지연 · 선행 경고 Task 목록(ID · 서브시스템 · 이름 · 담당 · 일정 · 차이)": "Base date, plan/actual progress, counts by status, delayed and predecessor-warning Tasks (ID, subsystem, name, owner, dates, gap)",
+  "기준일 · 프로젝트 기간 · 진척률 · 서브시스템별 진척 · Task 수 · 지연 수 · 요구사항/VOC/결함 건수 · 마일스톤 · 지연 큰 Task 20개. 멤버 명단 · 인원수 · 투입 인력(MM) · 금액 · 게시판 · 회의록 · 첨부파일은 보내지 않으므로 그런 질문에는 답하지 못함": "Base date, project period, progress, progress by subsystem, Task and delay counts, requirement/VOC/defect counts, milestones, top 20 delayed Tasks. Member list, headcount, staffing (MM), costs, board, minutes and attachments are not sent, so such questions cannot be answered",
+  "지금 연 회의록 하나의 제목 · 날짜 · 참석자 · 안건 · 논의 · 결정": "Title, date, attendees, agenda, discussion and decisions of the open minutes only",
+  "기준일 · 고를 수 있는 판정/심각도/우선순위 목록 · 미결 VOC(ID · 제목 · 내용 앞부분 · 서브시스템 · 상태 · 날짜)": "Base date, allowed judgement/severity/priority values, open VOCs (ID, title, start of content, subsystem, status, date)",
+});
+
 Object.assign(I18N_EN.templates, {
   "app.ini 기본: {e} · 1시간 {n}번": "app.ini default: {e} · {n} per hour",
   "꺼 둔 프로젝트 {n}개": "{n} projects turned off",
   "AI 질의 {a}건 (성공 {ok} · 오류 {er}) · 거부 {b}건 · 보낸 글자 {c} · 비용 ${cost}": "AI requests {a} (ok {ok} · errors {er}) · blocked {b} · characters sent {c} · cost ${cost}",
   "많이 쓴 멤버: {t}": "Top members: {t}",
   "이번 1시간 {used}/{max}회": "This hour {used}/{max}",
+  "모델 {m}": "model {m}",
   "가린 이름 {m}곳 · 연락처 {c}곳 · {n}자": "Names hidden {m} · contacts hidden {c} · {n} chars",
   "{s}초 · 가린 이름 {m}곳": "{s}s · names hidden {m}",
   "중복 후보: {ids} — {why}": "Possible duplicates: {ids} — {why}",

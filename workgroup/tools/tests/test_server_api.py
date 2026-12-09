@@ -1156,6 +1156,8 @@ class AiCliTest(AiBase):
         s, d = self.call("/api/ai/status", {}, self.admin)
         self.assertTrue(d["ready"], d)
         self.assertIn("Fake Claude", d["cli"])
+        self.assertEqual((d["auth"], d["model"]), ("api_key", "test-model"))   # 키가 있으면 API 키 인증 · 설정한 모델
+        self.assertTrue(all(k.get("sends") for k in d["kinds"]), d["kinds"])     # 쓰임새마다 「AI 에 보내는 것」 안내
         s, d = self.ask(self.admin, "이가공 책임 확인", context={"tasks": [{"id": "1.1", "owner": "박가공 수석"}]})
         self.assertEqual(s, 200, d)
         self.assertEqual(d["reply"], "fake answer for 시스템관리자")    # 별칭 → 실명
@@ -1193,6 +1195,8 @@ class AiCliTest(AiBase):
             ok, text, err, _ = ai.run_cli(cfg, "sys", "hello", "t1", "admin")
             self.assertTrue(ok, err)
             self.assertNotIn("--bare", json.loads(Path(str(self.PIDFILE) + ".json").read_text(encoding="utf-8"))["args"])
+            self.assertEqual(ai.auth_mode(), "login")
+            self.assertEqual(ai.model_name({"engine": "cli", "model": ""}), "claude-fake-model")   # CLI 기본 모델 = 마지막 답의 모델 (보조 haiku 말고)
             ok, text, err, _ = ai.run_cli(cfg, "sys", "NOLOGIN", "t2", "admin")
             self.assertFalse(ok)
             self.assertEqual(err, ai.AUTH_ERROR_MESSAGE)

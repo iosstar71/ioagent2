@@ -30,4 +30,5 @@ info = {"args": sys.argv[1:], "cwd": os.getcwd(), "files": sorted(os.listdir("."
 # written to a file: the server turns aliases (M01 …) in the reply back into names, so the reply cannot show what was sent
 with open(os.environ["ANTHROPIC_FAKE_PIDFILE"] + ".json", "w", encoding="utf-8") as f:
     json.dump(info, f, ensure_ascii=False)
-print(json.dumps({"type": "result", "is_error": False, "result": "fake answer for M01", "total_cost_usd": 0.0012}, ensure_ascii=False))
+print(json.dumps({"type": "result", "is_error": False, "result": "fake answer for M01", "total_cost_usd": 0.0012,
+                  "modelUsage": {"claude-haiku-fake": {}, "claude-fake-model": {}}}, ensure_ascii=False))

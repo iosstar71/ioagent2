@@ -1253,6 +1253,15 @@ async function aiScenarios() {
     const rep = await a.evaluate(() => ({ text: (document.querySelector("#aiDrawer .ai-msg-ai .ai-msg-text") || {}).textContent || "", user: document.querySelectorAll("#aiDrawer .ai-msg-user").length,
       hint: (document.querySelector("#aiDrawer .ai-foot-row .ai-hint") || {}).textContent || "" }));
     check("AI: send → reply shown as text, names back in real form; hourly count goes up", /시험 응답/.test(rep.text) && /이가공 책임/.test(rep.text) && rep.user === 1 && /1\/30/.test(rep.hint), JSON.stringify(rep));
+    // 한글 조합 중 Enter (keydown isComposing → compositionend, keydown 은 다시 오지 않음) 로도 보내짐 · 연결 줄 · 보내는 것 안내
+    const imeBefore = await a.evaluate(() => AiAssist.st.messages.length);
+    await a.evaluate(() => { const q = document.getElementById("aiInput"); q.value = "테스트 기간은";
+      q.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, keyCode: 229, bubbles: true, cancelable: true }));
+      q.dispatchEvent(new CompositionEvent("compositionend", { data: "은", bubbles: true })); });
+    await a.waitForFunction(n => AiAssist.st.messages.length >= n + 2 && !AiAssist.st.busy, imeBefore, { timeout: 10000 }).catch(() => {});
+    const ime = await a.evaluate(n => ({ sent: AiAssist.st.messages.length - n, conn: (document.querySelector("#aiDrawer .ai-conn") || {}).textContent || "",
+      ok: !!document.querySelector("#aiDrawer .ai-conn-ok"), info: document.querySelectorAll("#aiDrawer .ai-info li").length }), imeBefore);
+    check("AI: Enter while Korean input is composing still sends; connection line shows model; 'what is sent' note", ime.sent === 2 && ime.ok && /모델 mock/.test(ime.conn) && ime.info >= 5, JSON.stringify(ime));
     if (process.env.AI_SHOTS) {
       fs.mkdirSync(process.env.AI_SHOTS, { recursive: true });
       for (const th of ["light", "dark", "pop"]) {
@@ -1276,7 +1285,7 @@ async function aiScenarios() {
     check("AI: weekly mail [AI 도우미로 다듬기] → reply → [메일 본문에 넣기] replaces only the on-screen body; copy prompt unchanged",
       mailBtnShown && mail.reply.length > 0 && mail.body === mail.reply && mail.prompt === "아래 프로젝트 주간보고 메일 초안을 다듬어 주세요.", JSON.stringify({ mailBtnShown, prompt: mail.prompt, same: mail.body === mail.reply }));
     const aud = await a.evaluate(async () => (await ServerBackend.request("/api/audit/list", { kind: "AI_ASK" })).rows || []);
-    check("AI: every request is in the audit log (AI 질의, no question text by default)", aud.length === 2 && aud.every(r => r.emp === "admin" && !/이가공/.test(r.detail)), JSON.stringify(aud.map(r => r.target)));
+    check("AI: every request is in the audit log (AI 질의, no question text by default)", aud.length === 3 && aud.every(r => r.emp === "admin" && !/이가공/.test(r.detail)), JSON.stringify(aud.map(r => r.target)));
     // 회의록 → Action Item 초안: 회의록 화면의 [✨ 초안 (AI)] → 제안 → 하나만 골라 반영 → 바로 저장
     const mPick = await a.evaluate(() => {
       AiAssist.close();

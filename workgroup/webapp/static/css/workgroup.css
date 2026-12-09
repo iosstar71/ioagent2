@@ -160,8 +160,8 @@ body.g-edition[data-layout="sidebar-left"] .ai-drawer { top: 52px; }
 .ai-kind:disabled { cursor: default; opacity: 0.6; }
 .ai-note { padding: 6px 8px; border-radius: 6px; font-size: var(--fs-xs, 11px); }
 .ai-note-warn { background: var(--warn-bg); color: var(--warn); }
-.ai-preview { font-size: var(--fs-xs, 11px); color: var(--text-sub); }
-.ai-preview summary { cursor: pointer; }
+.ai-preview, .ai-info { font-size: var(--fs-xs, 11px); color: var(--text-sub); }
+.ai-preview summary, .ai-info summary { cursor: pointer; }
 .ai-preview-text { max-height: 180px; overflow: auto; margin: 6px 0 0; padding: 6px 8px; border-radius: 6px; background: var(--sub); color: var(--text); white-space: pre-wrap; word-break: break-all; font-size: var(--fs-xs, 11px); }
 .ai-log { flex: 1; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0; }
 .ai-empty { color: var(--muted); font-size: var(--fs-sm, 12px); line-height: 1.6; }
@@ -175,6 +175,12 @@ body.g-edition[data-layout="sidebar-left"] .ai-drawer { top: 52px; }
 .ai-input { width: 100%; box-sizing: border-box; resize: vertical; padding: 6px 8px; font: inherit; font-size: var(--fs-sm, 12px); border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--text); }
 .ai-foot-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .ai-hint { font-size: var(--fs-xs, 11px); color: var(--muted); }
+.ai-conn { display: flex; align-items: center; gap: 6px; font-size: var(--fs-xs, 11px); color: var(--text-sub); }
+.ai-conn-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--muted); }
+.ai-conn-ok { background: var(--ok); }
+.ai-conn-bad { background: var(--bad); }
+.ai-info-list { margin: 6px 0 0; padding-left: 18px; color: var(--text); }
+.ai-info-list li { margin: 2px 0; }
 .ai-plan { align-self: stretch; display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--line); padding-top: 6px; }
 .ai-plan-row { display: flex; gap: 6px; align-items: flex-start; padding: 4px 6px; border-radius: 6px; background: var(--card); border: 1px solid var(--line); cursor: pointer; }
 .ai-plan-row input { margin-top: 3px; }

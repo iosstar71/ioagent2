@@ -283,6 +283,7 @@ class Limiter:
 
 # ---------------------------------------------------------------- CLI 실행
 RUNNING = {}            # reqId → (empNo, Popen)
+LAST_MODEL = {"name": ""}   # CLI 가 마지막으로 답한 모델 (CLI 기본 모델을 쓸 때 화면에 보여 주려고)
 _RUN_LOCK = threading.Lock()
 _ready_cache = {"key": None, "at": 0.0, "value": (False, "")}
 
@@ -324,6 +325,18 @@ def _kill_tree(proc):
         proc.kill()
     except OSError:
         pass
+
+
+def auth_mode():
+    """api_key = 환경 변수의 키로 --bare 실행 / login = 서버 계정의 claude /login 로그인"""
+    return "api_key" if any(os.environ.get(k) for k in API_KEY_ENV) else "login"
+
+
+def model_name(cfg):
+    """설정한 모델 → 없으면 CLI 가 마지막으로 쓴 모델 → 없으면 "" (화면은 「CLI 기본」)"""
+    if cfg["engine"] == "mock":
+        return "mock"
+    return cfg["model"] or LAST_MODEL["name"]
 
 
 def cli_ready(cfg):
@@ -386,6 +399,9 @@ def run_cli(cfg, system, prompt, req_id, emp):
             data = None
         if isinstance(data, dict):
             cost = data.get("total_cost_usd")
+            used = [m for m in (data.get("modelUsage") or {}) if "haiku" not in m] or list(data.get("modelUsage") or {})
+            if used:   # 보조로 쓰는 작은 모델(haiku)보다 답을 쓴 모델을 보여 줌
+                LAST_MODEL["name"] = str(used[0])[:80]
             text = str(data.get("result") or "").strip()
             if data.get("is_error") or proc.returncode != 0:
                 return False, "", _clean_err(text or err or f"종료 코드 {proc.returncode}", work), cost
@@ -534,9 +550,10 @@ def api_status(h, req):
     cfg = config()
     kinds = schemas().get("kinds", {})
     ready, ver = cli_ready(cfg) if cfg["enabled"] else (False, "")
-    allowed = [{"kind": k, "label": v.get("label", k)} for k, v in kinds.items()
+    allowed = [{"kind": k, "label": v.get("label", k), "sends": v.get("sends", "")} for k, v in kinds.items()
                if not v.get("roles") or info.get("role") in v["roles"]]
     h._send_json(200, {"ok": True, "enabled": cfg["enabled"], "engine": cfg["engine"], "ready": bool(ready), "cli": ver,
+                       "model": model_name(cfg), "auth": auth_mode(), "maskProject": bool(cfg.get("mask_project")),
                        "blocked": _blocked_reason(info, cfg), "kinds": allowed,
                        "limits": {"perHour": cfg["per_hour"], "used": Limiter.used(info["empNo"]), "maxContextKb": cfg["max_context"] // 1024,
                                   "timeoutSec": cfg["timeout"]}})
@@ -594,7 +611,7 @@ def api_ask(h, req):
         return
     text, prop = split_proposal(reply, spec)
     out = {"ok": True, "reply": masker.unmask(text), "reqId": req_id, "elapsedMs": ms,
-           "promptChars": len(prompt), "masked": masker.counts, "engine": cfg["engine"]}
+           "promptChars": len(prompt), "masked": masker.counts, "engine": cfg["engine"], "model": model_name(cfg)}
     if spec.get("output"):
         out["proposal"] = masker.unmask_value(prop) if prop is not None else None
     h._send_json(200, out)
