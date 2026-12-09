@@ -1098,19 +1098,22 @@ Object.assign(ExecDeck, {
       // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)
       //  칸 높이는 고정, 글이 넘치면 넘친 줄부터 다음 장의 같은 칸으로 (글자는 줄이거나 자르지 않음)
       const closedV = vocs.filter(v => v.closedDate && v.closedDate >= rep.startDate && v.closedDate <= rep.endDate);
-      const curVocShow = (newV.length ? newV : (closedV.length ? closedV : openV)).slice(0, 3);
-      const nxtVocShow = openV.slice(0, 3);
+      // VOC: 그 주 신규 + 미결 모두 — 신규 · 심각한 것 먼저 (Metrics.vocWeekly). 3건 이상이면 머리 줄에 신규 · 진행중 · 잔여 건수를 먼저
+      const vw = Metrics.vocWeekly(vocs, rep.startDate, rep.endDate);
+      const vocTag = v => `${vw.isNew(v) ? "[신규] " : ""}${Metrics.vocSevere(v) ? "[심각] " : ""}`;
+      const vocCount = `금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건`;
+      const nxtVoc = vw.items.filter(v => Metrics.VOC_DONE.indexOf(v.status) === -1);
       const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
       const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
         .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행중")} · 지연 ${cnt(curAll, "지연")}`)])
         .concat(curAll.map(t => { const d = this.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
-        .concat([head(`[VOC 현황] 신규 ${newV.length}건 · 완료 ${closedV.length}건 · 미결 ${openV.length}건`)])
-        .concat(curVocShow.length ? curVocShow.map(v => item(`${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`)) : [item("금주 특이 VOC 없음", { color: CLR.MUTE })]);
+        .concat([head(vw.items.length >= 3 ? `[VOC 현황] ${vocCount}` : `[VOC 현황] 신규 ${newV.length}건 · 완료 ${closedV.length}건 · 미결 ${openV.length}건`)])
+        .concat(vw.items.length ? vw.items.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: Metrics.vocSevere(v) ? CLR.RED : CLR.BODY })) : [item("금주 특이 VOC 없음", { color: CLR.MUTE })]);
       const nxtLines = (rep.nextWeekSummary && rep.nextWeekSummary.trim() ? [p(`[담당자 요약] ${rep.nextWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
         .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
         .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
-        .concat([head(`[VOC 조치 계획] 미결 ${openV.length}건`)])
-        .concat(nxtVocShow.length ? nxtVocShow.map(v => item(`${v.title}${v.targetDate ? ` (목표 ${String(v.targetDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`)) : [item("예정된 미결 VOC 조치 없음", { color: CLR.MUTE })]);
+        .concat([head(nxtVoc.length >= 3 ? `[VOC 조치 계획] ${vocCount}` : `[VOC 조치 계획] 미결 ${openV.length}건`)])
+        .concat(nxtVoc.length ? nxtVoc.map(v => item(`${vocTag(v)}${v.title}${v.targetDate ? ` (목표 ${String(v.targetDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`)) : [item("예정된 미결 VOC 조치 없음", { color: CLR.MUTE })]);
       const mtgLines = [head(`금주 회의 ${mtgCur.length}건`)]
         .concat(mtgCur.length ? mtgCur.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.status ? ` (${x.status})` : ""}`)) : [item("금주 진행 회의 없음", { color: CLR.MUTE })]);
       const mtgNLines = [head(`차주 예정 회의 ${mtgNxt.length}건`)]

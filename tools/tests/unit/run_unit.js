@@ -386,6 +386,22 @@ async function zipPackTests() {
   eq("zip: an already compressed or non-zip file is returned unchanged", [again === out, (await ZP.compress(notZip)) === notZip], [true, true]);
 }
 
+// ---- 주간보고 VOC 순서 (Metrics.vocWeekly): 신규 먼저 · 심각 먼저 · 건수 ----
+{
+  const { Metrics: M } = load();
+  const V = [
+    { id: "old", reqDate: "2027-05-01", status: "진행전" },
+    { id: "oldSev", reqDate: "2027-05-02", status: "진행", priority: "긴급" },
+    { id: "new", reqDate: "2027-06-05", status: "진행전" },
+    { id: "newSev", reqDate: "2027-06-06", status: "진행", vocType: "결함", severity: "치명" },
+    { id: "done", reqDate: "2027-05-03", status: "완료" },
+    { id: "del", reqDate: "2027-06-05", status: "삭제" }
+  ];
+  const w = M.vocWeekly(V, "2027-06-04", "2027-06-10");
+  eq("voc weekly: new + severe first, done/deleted out, counts new · in progress · remaining",
+    [w.items.map(v => v.id).join(","), w.newN, w.progN, w.restN], ["newSev,new,oldSev,old", 2, 2, 2]);
+}
+
 // ---- PPT 표 (ExecDeck): 글자 줄 수 · 칸 맞춤 · 넘김 행 수 ----
 {
   const ctx = load({});

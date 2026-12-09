@@ -100,6 +100,20 @@ var Metrics = {
   },
   // 아직 조치가 끝나지 않은 VOC (삭제 · 완료 · 요구 반영이 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
   vocOpen(list) { return (list || []).filter(v => v && v.status !== "삭제" && this.VOC_DONE.indexOf(v.status) === -1); },
+  // 심각한 VOC: 결함(심각) 판정 또는 우선순위 긴급 · 상
+  vocSevere(v) { return !!v && (this.defectJudgeOf(v) === "결함(심각)" || v.priority === "긴급" || v.priority === "상"); },
+  // 주간보고에 넣을 VOC: 그 주 신규 + 미결 — 신규 먼저, 그다음 심각한 것, 그 안에서는 접수일 순.
+  //  건수: 신규(그 주 접수) · 진행중(상태 진행) · 잔여(미결 중 진행이 아닌 것)
+  vocWeekly(list, start, end) {
+    const live = (list || []).filter(v => v && v.status !== "삭제");
+    const isNew = v => !!(v.reqDate && v.reqDate >= start && v.reqDate <= end);
+    const open = this.vocOpen(live), fresh = live.filter(isNew);
+    const items = fresh.concat(open.filter(v => !isNew(v)));
+    const rank = v => (isNew(v) ? 0 : 2) + (this.vocSevere(v) ? 0 : 1);
+    items.sort((a, b) => rank(a) - rank(b) || String(a.reqDate || "").localeCompare(String(b.reqDate || "")));
+    const prog = open.filter(v => v.status === "진행").length;
+    return { items, isNew, newN: fresh.length, progN: prog, restN: open.length - prog };
+  },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
   vocLate(v, refDate) { return !!(v && v.targetDate && refDate && v.targetDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
   // 범위 협의 알림: 서브시스템별 VOC 안에서 처리한 개선 요청 건수가 기준 이상 (0 = 끔)
