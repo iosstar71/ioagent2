@@ -1,5 +1,13 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v2.0.0
+
+- **두 판(SimpleL · Workgroup) 정식판 2.0.0** (2026-12 사용자) — 1.9.x 동안 고친 것을 묶은 첫 정식 번호. 두 판 같은 번호 그대로
+  - SimpleL: 1.9.45 와 기능 같음 (번호만 2.0.0)
+  - Workgroup: 1.9.45 와 기능 같음 — AI 도우미(1~3단계 · 연결 상태 · 보내는 것 안내 · 예전 CLI 대응), 서버 관리 프로그램 `admin_console`(서버만 실행 · 관리 화면 · cmd 관리 명령 · AI 점검)
+- 버전 규칙: 큰 기능 묶음은 가운데 자리(2.1.0), 고침 · 양식 수정은 끝자리(2.0.1)
+- 시험: 단위 136 · SimpleL E2E 90 · Workgroup E2E 129 · 서버 API 52 · 관리 프로그램 10
+
 ## v1.9.45
 
 - **[Workgroup] AI: 「error: unknown option '--restricted'」 고침 (사용자 신고)** — 서버 PC 의 claude CLI 가 예전 버전이면 모르는 옵션이 있음. 이제 서버가 `claude --help` 를 읽어 **그 CLI 가 아는 옵션만** 씀 (도구 끄기는 `--tools ""`, 없으면 `--disallowedTools` 로 하나씩 · 지시문 옵션이 없으면 질문 앞에 붙임). 그래도 모르는 옵션 오류가 나면 「claude update 로 CLI 를 새로 받으세요」 안내
