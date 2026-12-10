@@ -1,5 +1,17 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v1.9.45
+
+- **[Workgroup] AI: 「error: unknown option '--restricted'」 고침 (사용자 신고)** — 서버 PC 의 claude CLI 가 예전 버전이면 모르는 옵션이 있음. 이제 서버가 `claude --help` 를 읽어 **그 CLI 가 아는 옵션만** 씀 (도구 끄기는 `--tools ""`, 없으면 `--disallowedTools` 로 하나씩 · 지시문 옵션이 없으면 질문 앞에 붙임). 그래도 모르는 옵션 오류가 나면 「claude update 로 CLI 를 새로 받으세요」 안내
+- **AI 설정 · 점검을 cmd 에서도** (`admin_console`):
+  - `python admin_cli.py ai` — 켜짐/꺼짐 · 1시간 횟수 + 서버 PC 의 claude 점검(CLI 위치 · 버전 · 인증 방식 · 모델 · 쓸 옵션)
+  - `ai --test` — claude 에 짧은 질문을 한 번 보내 **연결 · 인증 시험** (AI 를 꺼 둔 상태에서도, 결과는 감사 로그 「AI 설정 변경 · AI 점검」)
+  - `ai --on / --off / --per-hour N` — 서버가 꺼져 있으면 app.ini 에 적음
+  - `ai --engine · --model · --cli-cmd · --timeout · --max-concurrent · --roles · --max-context-kb · --mask-project · --log-text · --max-budget-usd` — app.ini [ai] 값 바꾸기 (restart 로 적용)
+  - `run_admin.bat` 메뉴에 **4. AI 점검 · 설정**, 관리 화면 [AI 도우미] 에 [점검] · [연결 시험] 단추
+- 서버 API 새 경로 `/api/ai/check` (Admin)
+- 시험: 서버 API 52 · 관리 프로그램 10 · SimpleL E2E 90 모두 통과
+
 ## v1.9.44
 
 - **[Workgroup] AI 창: 한글을 치다가 Enter 를 누르면 질문이 안 넘어가던 것 고침 (사용자 신고)** — 한글 조합 중 Enter 는 글자 확정에 쓰이고 브라우저가 Enter 를 다시 보내지 않는데, 화면이 그 Enter 를 버리고 있었음. 이제 글자가 확정되는 순간 보냄. 보내기가 막힌 상태면 이유를 알림으로, 보내다 난 오류는 대화 안에 빨간 글로 (말없이 멈추지 않음)

@@ -41,11 +41,14 @@ ENV_KEEP = {"PATH", "PATHEXT", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
             "TEMP", "TMP", "TMPDIR", "LANG", "LC_ALL", "LC_CTYPE", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY",
             "http_proxy", "https_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE"}
 ENV_KEEP_PREFIX = ("ANTHROPIC_", "CLAUDE_CODE_")
-# 도구 없음 · MCP 무시 · 세션 저장 안 함
-CLI_FIXED_ARGS = ["-p", "--restricted", "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--output-format", "json"]
-# --bare: 사용자/프로젝트 설정 · 훅 · CLAUDE.md 도 무시 (서버 PC 의 Claude 설정이 어떻든 같은 동작). 단 이때 인증은 API 키만 받고
-# `claude /login` 로그인은 읽지 않으므로, 키가 없는 서버(로그인으로 시험하는 경우)에서는 붙이지 않음
+# CLI 옵션 — 서버 PC 의 claude 버전마다 아는 옵션이 달라서(예전 버전은 --restricted 를 모름), `claude --help` 에 있는 것만 씀
+#  --tools "" : 도구 없음 (없는 버전은 --disallowedTools 로 도구를 하나씩 막음)
+#  --restricted · --strict-mcp-config · --no-session-persistence : 내장 도구 줄이기 · MCP 무시 · 세션 저장 안 함 (있을 때만)
+#  --bare : 사용자/프로젝트 설정 · 훅 · CLAUDE.md 도 무시. 단 이때 인증은 API 키만 받고 `claude /login` 로그인은 읽지 않으므로,
+#           키가 없는 서버(로그인으로 시험하는 경우)에서는 붙이지 않음
+CLI_OPTIONAL_FLAGS = ["--restricted", "--strict-mcp-config", "--no-session-persistence"]
 CLI_BARE_ARG = "--bare"
+NO_TOOLS_FALLBACK = "Bash,Edit,Write,MultiEdit,NotebookEdit,Read,Glob,Grep,LS,WebFetch,WebSearch,Task,TodoWrite"
 API_KEY_ENV = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")
 # CLI 의 인증 오류 → 화면 안내
 AUTH_ERROR_HINTS = ("not logged in", "/login", "invalid api key", "authentication_error", "oauth token")
@@ -360,6 +363,51 @@ def cli_ready(cfg):
     return value
 
 
+_options_cache = {"key": None, "at": 0.0, "value": set()}
+
+
+def cli_options(exe, rest):
+    """`claude --help` 에 나오는 옵션 이름 모음 (10분 동안 기억). 읽지 못하면 빈 모음 → 꼭 필요한 옵션만 씀"""
+    key = (exe, tuple(rest))
+    if _options_cache["key"] == key and time.time() - _options_cache["at"] < 600:
+        return _options_cache["value"]
+    value = set()
+    try:
+        p = subprocess.run([exe] + rest + ["--help"], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=20, env=_env(), cwd=tempfile.gettempdir())
+        value = set(re.findall(r"(?<![\w-])--[A-Za-z][A-Za-z-]*", (p.stdout or "") + (p.stderr or "")))
+    except (OSError, subprocess.SubprocessError):
+        pass
+    _options_cache.update(key=key, at=time.time(), value=value)
+    return value
+
+
+def build_cli_args(cfg, exe, rest, sys_file, system):
+    """→ (명령 목록, 표준입력 앞에 붙일 글). 이 CLI 가 아는 옵션만 넣음"""
+    has = cli_options(exe, rest).__contains__
+    args = [exe] + rest + ["-p"]
+    if auth_mode() == "api_key" and has(CLI_BARE_ARG):
+        args.append(CLI_BARE_ARG)
+    args += [flag for flag in CLI_OPTIONAL_FLAGS if has(flag)]
+    if has("--tools"):
+        args += ["--tools", ""]
+    elif has("--disallowedTools"):
+        args += ["--disallowedTools", NO_TOOLS_FALLBACK]
+    args += ["--output-format", "json"]
+    stdin_prefix = ""
+    if has("--system-prompt-file"):
+        args += ["--system-prompt-file", sys_file]
+    elif has("--system-prompt"):
+        args += ["--system-prompt", system]
+    else:   # 지시문 옵션이 없는 버전: 질문 앞에 붙여 보냄
+        stdin_prefix = system + "\n\n"
+    if cfg["model"]:
+        args += ["--model", cfg["model"]]
+    if cfg["budget"] and has("--max-budget-usd"):
+        args += ["--max-budget-usd", str(cfg["budget"])]
+    return args, stdin_prefix
+
+
 def run_cli(cfg, system, prompt, req_id, emp):
     """→ (ok, 답, 오류 메시지, 비용 USD 또는 None)"""
     exe, rest = _resolve(cfg["cli_cmd"])
@@ -370,12 +418,8 @@ def run_cli(cfg, system, prompt, req_id, emp):
         sys_file = os.path.join(work, "system.txt")
         with open(sys_file, "w", encoding="utf-8") as f:
             f.write(system)
-        bare = [CLI_BARE_ARG] if any(os.environ.get(k) for k in API_KEY_ENV) else []
-        args = [exe] + rest + CLI_FIXED_ARGS[:1] + bare + CLI_FIXED_ARGS[1:] + ["--system-prompt-file", sys_file]
-        if cfg["model"]:
-            args += ["--model", cfg["model"]]
-        if cfg["budget"]:
-            args += ["--max-budget-usd", str(cfg["budget"])]
+        args, stdin_prefix = build_cli_args(cfg, exe, rest, sys_file, system)
+        prompt = stdin_prefix + prompt
         proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 cwd=work, env=_env(), **_popen_kw())
         with _RUN_LOCK:
@@ -419,6 +463,8 @@ def _clean_err(msg, work):
     """오류 글에서 서버 폴더 경로 · 키 꼴을 지우고 400자까지 (인증 오류는 관리자 안내로)"""
     if any(h in str(msg).lower() for h in AUTH_ERROR_HINTS):
         return AUTH_ERROR_MESSAGE
+    if "unknown option" in str(msg).lower():
+        return "서버 PC 의 claude CLI 가 모르는 옵션입니다 (" + str(msg)[:120] + "). 관리자: 서버 PC 에서 claude update 로 CLI 를 새로 받으세요."
     msg = str(msg).replace(work, "<tmp>").replace(str(BASE_DIR), "<server>")
     msg = re.sub(r"sk-[A-Za-z0-9_-]{8,}", "sk-…", msg)
     return msg[:400]
@@ -660,7 +706,47 @@ def api_settings(h, req):
     h._send_json(200, out)
 
 
+def check(cfg, test=False):
+    """관리자 점검: CLI 위치 · 버전 · 인증 방식 · 쓸 옵션, test 면 짧은 질문을 실제로 한 번 보냄 (AI 를 꺼 둔 상태에서도)"""
+    exe, rest = _resolve(cfg["cli_cmd"])
+    out = {"engine": cfg["engine"], "cliCmd": cfg["cli_cmd"], "cliPath": exe or "", "auth": auth_mode(),
+           "model": model_name(cfg), "enabled": cfg["enabled"]}
+    if cfg["engine"] == "mock":
+        out.update(ready=True, version="mock", options=[], test=None)
+        return out
+    _ready_cache["key"] = None   # 점검은 늘 새로 확인 (CLI 를 바꾼 뒤 바로 볼 수 있게)
+    _options_cache["key"] = None
+    ready, version = cli_ready(cfg)
+    out.update(ready=bool(ready), version=version)
+    if not exe:
+        out.update(options=[], test=None)
+        return out
+    args, prefix = build_cli_args(cfg, exe, rest, "<system.txt>", "<system>")
+    out["options"] = [a for a in args[1 + len(rest):] if a.startswith("--")]
+    out["systemInPrompt"] = bool(prefix)
+    if test:
+        started = time.time()
+        ok, reply, err, cost = run_cli(cfg, "짧게 답하세요.", "연결 점검입니다. OK 라고만 답하세요.", f"check{int(started)}", "admin-check")
+        out["test"] = {"ok": ok, "reply": reply[:200], "error": err, "cost": cost, "model": model_name(cfg),
+                       "elapsedMs": int((time.time() - started) * 1000)}
+    else:
+        out["test"] = None
+    return out
+
+
+def api_check(h, req):
+    info = h._require_user(req=req)
+    if not _is_admin(info):
+        raise AuthError("AI 점검은 Admin 만 할 수 있습니다.", 403)
+    out = check(config(), bool(req.get("test")))
+    if out.get("test"):
+        audit.by(h, info, "AI_SETTINGS", "AI 점검", ("성공" if out["test"]["ok"] else "오류") + f" · {out['test']['elapsedMs']}ms")
+    out["ok"] = True
+    h._send_json(200, out)
+
+
 ROUTES = {
+    "/api/ai/check": api_check,
     "/api/ai/settings": api_settings,
     "/api/ai/status": api_status,
     "/api/ai/ask": api_ask,

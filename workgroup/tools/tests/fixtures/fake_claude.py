@@ -7,9 +7,22 @@ import subprocess
 import sys
 import time
 
+# ANTHROPIC_FAKE_OLD=1: 예전 버전처럼 --restricted · --tools · --system-prompt-file · --bare 를 모름 (주면 unknown option 오류)
+OLD = os.environ.get("ANTHROPIC_FAKE_OLD") == "1"
+NEW_ONLY = ["--restricted", "--tools", "--system-prompt-file", "--bare", "--strict-mcp-config", "--no-session-persistence", "--max-budget-usd"]
 if "--version" in sys.argv:
-    print("9.9.9 (Fake Claude)")
+    print("1.0.0 (Fake Claude old)" if OLD else "9.9.9 (Fake Claude)")
     sys.exit(0)
+if "--help" in sys.argv:
+    print("Options:\n  -p, --print\n  --output-format <format>\n  --model <model>\n  --system-prompt <prompt>\n  --disallowedTools <tools...>")
+    if not OLD:
+        print("\n".join("  " + o for o in NEW_ONLY))
+    sys.exit(0)
+if OLD:
+    for o in NEW_ONLY:
+        if o in sys.argv:
+            sys.stderr.write(f"error: unknown option '{o}'\n")
+            sys.exit(1)
 stdin = sys.stdin.read()
 if "NOLOGIN" in stdin:
     print(json.dumps({"type": "result", "is_error": True, "result": "Not logged in · Please run /login"}))

@@ -89,6 +89,7 @@ claude -p --bare --restricted --tools "" --strict-mcp-config --no-session-persis
 - **도구 없음 · 설정 무시**: `--tools ""` · `--restricted` · `--bare`(훅 · CLAUDE.md · 플러그인 건너뜀) · `--strict-mcp-config` — 서버 PC 의 Claude 설정이 어떻든 AI 는 파일 · 명령 · 외부 도구를 쓰지 못함. 실행 폴더는 요청마다 만드는 **빈 임시 폴더**
 - **인증**: `--bare` 는 `ANTHROPIC_API_KEY`(또는 `--settings` 의 apiKeyHelper)만 씀 → 서버 서비스 계정의 환경 변수로 (app.ini 에 키를 쓰지 않음). 사내 게이트웨이면 `ANTHROPIC_BASE_URL` 도 환경 변수로
   - 키가 없는 서버(시험: 서버 계정으로 `claude` → `/login`)에서는 `--bare` 를 빼고 실행해 CLI 로그인을 씀 (1.9.43, 사용자 시험 중 「Not logged in」). 이때는 서버 계정의 사용자 설정 · CLAUDE.md 가 읽힐 수 있으나 도구는 여전히 없음. 운영은 API 키. CLI 의 인증 오류는 관리자 안내 문구로 바꿔 보여 줌
+  - CLI 버전마다 아는 옵션이 다름(예전 버전은 `--restricted` 를 모름, 1.9.45 사용자 신고) → `claude --help` 를 읽어 아는 옵션만 씀 (`build_cli_args`). 도구 끄기는 `--tools ""` → 없으면 `--disallowedTools`, 지시문은 `--system-prompt-file` → `--system-prompt` → 질문 앞. 관리자 점검 `/api/ai/check` (cmd `admin_cli.py ai --test`)
 - **환경 변수**: CLI 에 넘기는 것은 허용 목록만 (`PATH` · `HOME`/`USERPROFILE` · `TEMP` · `ANTHROPIC_*` · 프록시) — 서버의 다른 비밀이 넘어가지 않게
 - **끝내기**: 시간 초과(`timeout_sec`, 기본 120) · [취소] 때 프로세스 **묶음째** 종료 — POSIX `start_new_session` + `killpg`, Windows `CREATE_NEW_PROCESS_GROUP` + `taskkill /T /F` (`.cmd` 안의 node 가 남던 문제)
 - **결과**: `--output-format json` 의 `result` · `is_error` 를 읽음 (사용량 · 비용 필드가 있으면 감사 로그에). 빈 답 · JSON 아님 → `AI_CLI_ERROR`

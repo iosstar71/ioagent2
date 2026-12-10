@@ -1158,6 +1158,9 @@ class AiCliTest(AiBase):
         self.assertIn("Fake Claude", d["cli"])
         self.assertEqual((d["auth"], d["model"]), ("api_key", "test-model"))   # 키가 있으면 API 키 인증 · 설정한 모델
         self.assertTrue(all(k.get("sends") for k in d["kinds"]), d["kinds"])     # 쓰임새마다 「AI 에 보내는 것」 안내
+        s, c = self.call("/api/ai/check", {"test": True}, self.admin)                # 관리자 점검: 실제로 한 번 물어봄
+        self.assertEqual(s, 200, c)
+        self.assertTrue(c["ready"] and c["test"]["ok"] and "--restricted" in c["options"], c)
         s, d = self.ask(self.admin, "이가공 책임 확인", context={"tasks": [{"id": "1.1", "owner": "박가공 수석"}]})
         self.assertEqual(s, 200, d)
         self.assertEqual(d["reply"], "fake answer for 시스템관리자")    # 별칭 → 실명
@@ -1200,11 +1203,25 @@ class AiCliTest(AiBase):
             ok, text, err, _ = ai.run_cli(cfg, "sys", "NOLOGIN", "t2", "admin")
             self.assertFalse(ok)
             self.assertEqual(err, ai.AUTH_ERROR_MESSAGE)
+            # 예전 CLI (--restricted · --tools · --system-prompt-file 을 모름): 아는 옵션만 써서 성공, 지시문은 질문 앞에
+            os.environ["ANTHROPIC_FAKE_OLD"] = "1"
+            ai._options_cache["key"] = None
+            ok, text, err, _ = ai.run_cli(cfg, "SYS-TEXT", "hello", "t3", "admin")
+            self.assertTrue(ok, err)
+            info = json.loads(Path(str(self.PIDFILE) + ".json").read_text(encoding="utf-8"))
+            self.assertFalse({"--restricted", "--tools", "--system-prompt-file"} & set(info["args"]), info["args"])
+            self.assertIn("--disallowedTools", info["args"])
+            self.assertIn("--system-prompt", info["args"])
+            chk = ai.check(dict(cfg, engine="cli", enabled=False), test=True)
+            self.assertTrue(chk["ready"] and chk["test"]["ok"], chk)
+            self.assertIn("old", chk["version"])
+            self.assertNotIn("--restricted", chk["options"])
         finally:
             sys.path.remove(str(ROOT))
             for k in [k for k in sys.modules if k == "server" or k.startswith("server.")]:
                 del sys.modules[k]
             os.environ.pop("ANTHROPIC_FAKE_PIDFILE", None)
+            os.environ.pop("ANTHROPIC_FAKE_OLD", None)
             os.environ.update({k: v for k, v in saved.items() if v is not None})
 
     def test_03_cancel_kills_process_tree(self):

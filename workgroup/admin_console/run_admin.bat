@@ -20,7 +20,7 @@ echo  1. Server only (same as run_server.bat, console window)
 echo  2. Admin screen (Streamlit, opens http://localhost:8501)
 echo  3. Command-line admin (status / start / stop / users / backup ...)
 echo ============================================================
-set /p "CHOICE=Select 1-3: "
+set /p "CHOICE=Select 1-4: "
 
 :RUN
 if "%CHOICE%"=="1" (
@@ -39,6 +39,14 @@ if "%CHOICE%"=="3" (
     python admin_cli.py --help
     echo.
     echo Type commands like:  python admin_cli.py status
+    cmd /k
+    goto END
+)
+if "%CHOICE%"=="4" (
+    python admin_cli.py ai --test
+    echo.
+    echo AI commands:  python admin_cli.py ai --help
+    echo   e.g.  python admin_cli.py ai --on        /  python admin_cli.py ai --model claude-sonnet-5-5
     cmd /k
     goto END
 )

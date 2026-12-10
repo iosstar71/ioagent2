@@ -11,6 +11,7 @@
 | 1 | 서버만 실행 (`run_server.bat` 과 같음, 검은 창) | 파이썬 |
 | 2 | 관리 화면 (Streamlit, 브라우저 http://localhost:8501) | 파이썬 + `python -m pip install -r requirements.txt` (한 번만) |
 | 3 | cmd 관리 명령 (`python admin_cli.py status` 등) | 파이썬 (따로 설치할 것 없음) |
+| 4 | AI 점검 · 설정 (`python admin_cli.py ai --test` 를 실행하고 cmd 를 열어 둠) | 파이썬 |
 
 - `run_admin.bat 2` 처럼 번호를 주면 메뉴 없이 바로 실행합니다. `run_admin.bat cli status` 는 cmd 명령 하나를 실행합니다 (작업 스케줄러에서 쓰기 좋음).
 - 관리 화면은 **서버 PC 에서만** 열립니다 (`.streamlit/config.toml` 의 `address = "127.0.0.1"`).
@@ -27,7 +28,10 @@ python admin_cli.py settings server.port=8081   app.ini 바꾸기
 python admin_cli.py users                       계정 목록          (관리자 암호를 물어봄)
 python admin_cli.py backup [--create] [--with-files] [--restore 파일]
 python admin_cli.py audit --from 2026-12-01 --kind AI
-python admin_cli.py ai --on --per-hour 20
+python admin_cli.py ai                          AI 상태 + 서버 PC 의 claude 점검 (버전 · 인증 · 모델)
+python admin_cli.py ai --test                   claude 연결 · 인증 시험 (짧은 질문 한 번)
+python admin_cli.py ai --on --per-hour 20       켜기 · 1시간 횟수 (서버가 꺼져 있으면 app.ini 에)
+python admin_cli.py ai --model claude-sonnet-5-5 --timeout 180   app.ini [ai] 값 (restart 로 적용)
 python admin_cli.py <명령> --help               명령마다 자세한 설명
 ```
 

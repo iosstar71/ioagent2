@@ -137,6 +137,11 @@ class ServerTest(unittest.TestCase):
         self.assertIn("admin2", run("users", "--password", TEST_PASSWORD))
         self.assertIn("백업했습니다", run("backup", "--create", "--password", TEST_PASSWORD))
         self.assertIn("1시간 9번", run("ai", "--off", "--per-hour", "9", "--password", TEST_PASSWORD))
+        self.assertIn("CLI 버전", run("ai", "--password", TEST_PASSWORD))                     # 서버 PC 의 claude 점검
+        before = read_ini_values(config.APP_INI_PATH)[("ai", "ai_timeout_sec")]
+        self.assertIn("ai_timeout_sec", run("ai", "--timeout", "77", "--password", TEST_PASSWORD))   # app.ini [ai] 값 바꾸기
+        self.assertEqual(read_ini_values(config.APP_INI_PATH)[("ai", "ai_timeout_sec")], "77")
+        write_ini_values(config.APP_INI_PATH, {("ai", "ai_timeout_sec"): before})
         self.assertIn("AI 사용량", run("audit", "--kind", "AI", "--password", TEST_PASSWORD))
         self.assertTrue(run("logs", "--lines", "5"))
 

@@ -175,6 +175,10 @@ class ServerApi:
         """{"enabled", "perHour", "base": {app.ini 값}, "offProjects": [...]}"""
         return self.call("/api/ai/settings")
 
+    def check_ai(self, run_test: bool = False) -> dict:
+        """서버 PC 의 claude CLI 점검: 위치 · 버전 · 인증 방식 · 쓸 옵션. run_test 면 짧은 질문을 실제로 한 번 보냄"""
+        return self.call("/api/ai/check", {"test": run_test})
+
     def save_ai_settings(self, enabled: bool, per_hour: int) -> dict:
         return self.call("/api/ai/settings", {"save": True, "enabled": enabled, "perHour": per_hour})
 
