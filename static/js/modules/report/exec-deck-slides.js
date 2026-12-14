@@ -979,7 +979,8 @@ Object.assign(ExecDeck, {
       const X0 = 0.36, FIX = [["서브시스템", 0.85], ["이름", 1.05], ["역할", 0.75], ["구분", 0.45]], TOTW = 0.62;
       const mw = (W - 0.72 - FIX.reduce((a, c) => a + c[1], 0) - TOTW) / Math.max(1, mon.length);
       const FS = mon.length > 14 ? 5.5 : 6.5, TO = { pad: 0.02, tight: true };
-      const RH = Math.max(0.21, ExecDeck.rowMin(FS, TO)), HH = 0.26;
+      // 행 높이는 보는 프로그램(PowerPoint · 한컴 · LibreOffice)이 실제로 그리는 높이에 맞춤 — 작게 적으면 프로그램이 늘려 그려 표가 장 아래로 넘침
+      const RH = Math.max(0.25, ExecDeck.rowMin(FS, TO) + 0.05), HH = 0.28;
       const widths = FIX.map(col => col[1]).concat(mon.map(() => mw), [TOTW]);
       // PowerPoint 표 한 칸 (rowSpan · gridSpan 으로 합침 — 합쳐진 자리는 V · VH · H)
       const C = (text, o = {}) => ({ fill: o.fill || "FFFFFF", line: o.line || CLR.LINE, rowSpan: o.rowSpan, gridSpan: o.gridSpan,
@@ -1015,13 +1016,13 @@ Object.assign(ExecDeck, {
       });
       const totPlan = {}, totAct = {};
       Object.keys(sums.byMonth).forEach(k => { totPlan[k] = sums.byMonth[k].plan; if (k <= ref) totAct[k] = sums.byMonth[k].actual; });
-      // 한 장에 들어가는 사람 수 — 보는 프로그램마다 행 높이를 조금 올려 그리는 것을 감안해 1할 여유
-      const PER_PAGE = Math.max(4, Math.floor((BOT - 1.16 - HH - RH * 2) / (RH * 2 * 1.1)));
+      // 한 장의 사람 수: 합친 칸(서브시스템 · 이름 · 역할)이 있는 행을 프로그램에 따라 2할쯤 더 높게 그림 (LibreOffice 실측) — 넘치지 않게 그만큼 덜 넣음
+      const PER_PAGE = Math.max(4, Math.floor((BOT - 0.05 - 1.16 - HH - RH * 2) / (RH * 2 * 1.2)));
       const pages = [];
       for (let i = 0; i < people.length; i += PER_PAGE) pages.push(people.slice(i, i + PER_PAGE));
       const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
       pages.forEach((chunk, pIdx) => {
-        const els = headA4(pageTitle(title, pIdx, pages.length));
+        const els = headA4(pageTitle(pIdx ? "투입 인력 현황" : title, pIdx, pages.length));   // 이어지는 장은 짧은 제목 (긴 제목 + (계속)이 두 줄로 넘침)
         els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적 · 파란 바탕 = 지난 달 실적${m0 || mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
         // 맨 위: 전체 합계
         const tRows = [headRow].concat(pairRows([C(`합계 (${sums.people}명)`, { fill: CLR.BG_TH, bold: true, color: CLR.INK, rowSpan: 2, gridSpan: 3 }), H, H],
@@ -1153,17 +1154,29 @@ Object.assign(ExecDeck, {
       const pages = [];
       if (done(f1)) pages.push({ f1, issue: hasIssue });
       else {
-        f1 = first(false);
-        pages.push({ f1, issue: false });
-        const more = (rest, mtg, label) => rest.concat(mtg.length ? [head(`${label} (계속)`)].concat(mtg) : []);
-        let rc = more(f1.c.rest, f1.mc.rest, "회의 일정 (금주 실적)"), rn = more(f1.n.rest, f1.mn.rest, "회의 일정 (차주 계획)");
-        while (rc.length || rn.length) {
-          const hL = hasIssue ? 5.42 : 5.90, a1 = split(rc, CW1, hL), b1 = split(rn, CW2, hL);
-          if (!a1.rest.length && !b1.rest.length) { pages.push({ c: a1.head, n: b1.head, h: hL, issue: hasIssue }); break; }
-          const a2 = split(rc, CW1, 5.90), b2 = split(rn, CW2, 5.90);
-          if (!a2.head.length && !b2.head.length) { pages.push({ c: rc, n: rn, h: 5.90, issue: hasIssue }); break; }
-          pages.push({ c: a2.head, n: b2.head, h: 5.90, issue: false });
-          rc = a2.rest; rn = b2.rest;
+        // 한 장에 안 들어가면: 첫 장은 Task · VOC 칸만 (회의 칸 없이 높이를 다 씀), 회의 일정 · 현안은 다음 장(넘친 글 아래)에 (사용자 요청)
+        const fullH = 4.62, gap = 0.10, TOPY = 1.14, BOTY = 7.04, issH = hasIssue ? 0.48 : 0;
+        const need = (lines, w) => (lines.length ? HEADH + ExecDeck.parasH(lines, inner(w)) + cpd.y * 2 + 0.02 : 0);
+        const fA = { topH: fullH, c: split(curLines, colW, fullH), n: split(nxtLines, colW, fullH) };
+        pages.push({ f1: fA, issue: false, noMtg: true });
+        let rc = fA.c.rest, rn = fA.n.rest;
+        const mH = Math.max(need(mtgLines, CW1), need(mtgNLines, CW2));
+        const avail = BOTY - TOPY - issH;
+        if (mH > avail) {
+          // 회의가 한 장보다 길면 예전처럼 넘친 글 뒤에 이어 씀
+          rc = rc.concat([head("회의 일정 (금주 실적)")], mtgLines); rn = rn.concat([head("회의 일정 (차주 계획)")], mtgNLines);
+        }
+        for (let guard = 0; guard < 30 && (rc.length || rn.length || mH <= avail); guard++) {
+          const tH = Math.max(need(rc, CW1), need(rn, CW2));
+          if (mH <= avail && tH + (tH ? gap : 0) + mH <= avail) {
+            pages.push({ c: rc, n: rn, h: tH, mtg: { y: TOPY + tH + (tH ? gap : 0), h: avail - tH - (tH ? gap : 0) }, issue: hasIssue });
+            break;
+          }
+          if (!rc.length && !rn.length) { pages.push({ c: [], n: [], h: 0, issue: hasIssue }); break; }
+          const fullC = BOTY - TOPY - (mH > avail ? issH : 0), a = split(rc, CW1, fullC), b = split(rn, CW2, fullC);
+          if (!a.rest.length && !b.rest.length && mH > avail) { pages.push({ c: a.head, n: b.head, h: fullC, issue: hasIssue }); break; }
+          pages.push({ c: a.head, n: b.head, h: fullC, issue: false });
+          rc = a.rest; rn = b.rest;
         }
       }
       pages.forEach((pg, pIdx) => {
@@ -1174,14 +1187,22 @@ Object.assign(ExecDeck, {
           els.push(T(0.36, 2.16, colW, 0.22, [p("■ 금주 실적 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
           els.push(T(rxCol, 2.16, colW, 0.22, [p("■ 차주 계획 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
           cardTbl(els, 0.36, midTop, colW, f.topH, `Task 진행 및 VOC 현황${cont}`, f.c.head);
-          cardTbl(els, 0.36, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (금주 실적)${f.mc.rest.length ? " (계속)" : ""}`, f.mc.head);
           cardTbl(els, rxCol, midTop, colW, f.topH, `Task 계획 및 VOC 조치 계획${cont}`, f.n.head);
-          cardTbl(els, rxCol, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (차주 계획)${f.mn.rest.length ? " (계속)" : ""}`, f.mn.head);
+          if (!pg.noMtg) {
+            cardTbl(els, 0.36, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (금주 실적)${f.mc.rest.length ? " (계속)" : ""}`, f.mc.head);
+            cardTbl(els, rxCol, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (차주 계획)${f.mn.rest.length ? " (계속)" : ""}`, f.mn.head);
+          }
         } else {
           els.push(T(0.36, 0.86, CW1, 0.24, [p("■ 금주 실적 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
           els.push(T(5.60, 0.86, CW2, 0.24, [p("■ 차주 계획 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          cardTbl(els, 0.36, 1.14, CW1, pg.h, `Task 진행 및 VOC 현황${cont}`, pg.c);
-          cardTbl(els, 5.60, 1.14, CW2, pg.h, `Task 계획 및 VOC 조치 계획${cont}`, pg.n);
+          if (pg.h > 0) {
+            cardTbl(els, 0.36, 1.14, CW1, pg.h, `Task 진행 및 VOC 현황${cont || " (계속)"}`, pg.c);
+            cardTbl(els, 5.60, 1.14, CW2, pg.h, `Task 계획 및 VOC 조치 계획${cont || " (계속)"}`, pg.n);
+          }
+          if (pg.mtg) {
+            cardTbl(els, 0.36, pg.mtg.y, CW1, pg.mtg.h, "회의 일정 (금주 실적)", mtgLines);
+            cardTbl(els, 5.60, pg.mtg.y, CW2, pg.mtg.h, "회의 일정 (차주 계획)", mtgNLines);
+          }
         }
         if (pg.issue) issueBar(els);
         addSlide({ name: pageTitle(`[${sys}] 주간보고`, pIdx, pages.length), els });

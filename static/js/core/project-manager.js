@@ -370,13 +370,13 @@ var ProjectManager = {
         <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
         <td>${I18N.tf("멤버 {n}명", { n: this.memberCount(p) })}</td>
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
-        <td class="u-flex u-gap-4 u-wrap">
+        <td><div class="u-flex u-gap-4 u-wrap">
           ${cur ? "" : btn("열기", "switchTo", "nav", [p.id])}
           ${manage ? btn("이름 변경", "rename", "neutral", [p.id]) : ""}
           ${manage && p.id !== ProjectContext.DEFAULT ? btn(p.status === "ARCHIVED" ? "다시 사용" : "사용 중지", "toggleArchive", "warn", [p.id]) : ""}
           ${manage && p.id !== ProjectContext.DEFAULT ? btn("삭제", "remove", "danger", [p.id]) : ""}
           ${this.isAdmin() && p.id === ProjectContext.DEFAULT && cur ? btn("데이터 초기화", "resetDefault", "danger", []) : ""}
-        </td>
+        </div></td>
       </tr>`;
     }).join("");
     bodies.forEach(b => {

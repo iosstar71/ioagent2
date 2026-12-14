@@ -35,7 +35,14 @@ var MergeTable = {
 
   item(k) { return this.ITEMS.find(i => i.k === k); },
   _lockOn() { return false; },  // Local 판: 체크아웃 잠금 없음 (담당 서브시스템 배정으로 대신)
-  scope() { const el = document.getElementById("workDataSubsysSelect"); return el && el.value ? el.value : "ALL"; },
+  // [SimpleL] 항목 표 없이 단위만 고름: "sys" = 고른 서브시스템의 작업 자료 전부 · "prj" = 프로젝트 전체 (모든 자료)
+  _unit: "sys",
+  _simple() { return !document.getElementById("mtBody"); },
+  setUnit(u) { this._unit = u === "prj" ? "prj" : "sys"; this.render(); },
+  scope() {
+    if (this._simple() && this._unit === "prj") return "ALL";
+    const el = document.getElementById("workDataSubsysSelect"); return el && el.value ? el.value : "ALL";
+  },
   _sysOf(r) { return String((r && r.system) || "").trim(); },
   // scope: "A" 또는 "A,B" (여러 서브시스템 — 멤버 한 명이 여러 개 담당)
   _inSys(r, scope) { const s = this._sysOf(r), code = WBSEngine.getSubsystemCode(s); return SubsysList.parse(scope).some(x => s === x || code === x); },
@@ -78,7 +85,7 @@ var MergeTable = {
   // ---- 목록표 ----
   render() {
     const body = document.getElementById("mtBody");
-    if (!body) return;
+    if (!body) return this._renderSimple();
     const scope = this.scope();
     const keep = {};
     body.querySelectorAll(".mt-chk").forEach(c => { keep[c.value] = c.checked; });
@@ -101,7 +108,22 @@ var MergeTable = {
     if (all) all.checked = this.selected().length === this.ITEMS.length;
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(body);
   },
-  selected() { return [...document.querySelectorAll("#mtBody .mt-chk")].filter(c => c.checked).map(c => c.value); },
+  selected() {
+    if (this._simple()) return this._unit === "prj" ? this.ITEMS.map(i => i.k) : this.GROUPS.work.slice();
+    return [...document.querySelectorAll("#mtBody .mt-chk")].filter(c => c.checked).map(c => c.value);
+  },
+  // [SimpleL] 담기는 자료 한 줄 요약 (건수 · 올리기 권한)
+  _renderSimple() {
+    const box = document.getElementById("mtSummary");
+    if (!box) return;
+    const sel = document.getElementById("workDataSubsysSelect");
+    if (sel) sel.disabled = this._unit === "prj";
+    const scope = this.scope();
+    const parts = this.selected().map(k => { const it = this.item(k); return `${it.label} ${k === "config" ? "" : this.count(k, scope)}`.trim(); });
+    const no = this.selected().map(k => this.canUpload(k, scope)).find(x => !x.ok);
+    box.innerHTML = `<b>${escapeHtml(this._unit === "prj" ? I18N.t("프로젝트 전체") : I18N.tf("서브시스템 {s}", { s: this._scopeLabel(scope) }))}</b> — ${escapeHtml(parts.join(" · "))}`
+      + (no ? `<div class="mt-lock">🔒 ${escapeHtml(I18N.tf("업로드 제한: {w}", { w: no.why }))}</div>` : "");
+  },
   toggleAll(checked) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = !!checked; }); },
   selectUnit(unit) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = this.item(c.value).unit === unit; }); },
   // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 프로젝트 파일(전체)

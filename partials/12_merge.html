@@ -21,6 +21,32 @@
         <button class="master-subtab-btn" data-subtab="points" id="mergePointsTabBtn" data-click="SubTabs.show" data-click-args='["merge", "points"]'>🕒 복원 지점 · 점검</button>
       </div>
       <div class="master-subpane active" data-group="merge" data-subpane="merge">
+<!--#sa-->
+        <!-- [SimpleL] 자료 주고받기 — 항목 고르기 없이 서브시스템별 · 프로젝트 전체 단위로 엑셀 / JSON 다운로드 · 업로드 (MergeTable) -->
+        <ol class="mt-guide" aria-label="순서">
+          <li><b>1</b> 범위 고르기</li><li><b>2</b> 다운로드 · 업로드</li><li><b>3</b> 미리 보기 확인 후 반영</li>
+          <li class="mt-guide-side">되돌리기는 <button type="button" class="btn btn-xs" data-btn="nav" data-click="SubTabs.show" data-click-args='["merge", "points"]'>🕒 복원 지점 →</button></li>
+        </ol>
+        <div class="card mt-card">
+          <div class="mt-units" role="radiogroup" aria-label="범위">
+            <label class="mt-unit"><input type="radio" name="mtUnit" value="sys" checked data-change="MergeTable.setUnit" data-change-args='["sys"]'> <b>🏢 서브시스템별</b></label>
+            <select id="workDataDomainSelect" data-change="onDomainFilterChanged" data-change-args='["workDataDomainSelect", "workDataSubsysSelect"]'></select>
+            <select id="workDataSubsysSelect" class="merge-scope-select mt-scope-sys" data-change="MergeTable.render"></select>
+            <label class="mt-unit"><input type="radio" name="mtUnit" value="prj" data-change="MergeTable.setUnit" data-change-args='["prj"]'> <b>🗂️ 프로젝트 전체</b></label>
+          </div>
+          <div class="mt-sum" id="mtSummary"></div>
+          <div class="mt-actions">
+            <div class="mt-btns">
+              <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MergeTable.download" data-click-args='["EXCEL"]'>📥 엑셀 다운로드</button>
+              <button type="button" class="btn btn-sm" data-btn="json-down" data-click="MergeTable.download" data-click-args='["JSON"]'>📥 JSON 다운로드</button>
+              <input type="file" id="mtUpInput" hidden multiple accept=".xlsx,.xls,.csv,.json" data-change="MergeTable.upload" data-change-args='["$event"]'>
+              <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="MergeTable.pick" title="엑셀 · JSON 파일을 올리면 미리 보기에서 확인한 뒤 반영합니다">📤 업로드 (엑셀 · JSON)</button>
+              <label class="mt-auto"><input type="checkbox" id="chkAutoDownloadBackupJson" data-change="BackupHistoryManager.setAutoDownload" data-change-args='["$checked"]'> 💾 업로드 전 백업 파일도 받기</label>
+            </div>
+          </div>
+        </div>
+<!--#/sa-->
+<template data-edition="workgroup">
         <!-- 📋 자료 다운로드·업로드 — 목록표 (자료마다 한 줄: 범위 · 건수 · 업로드 권한) -->
         <ol class="mt-guide" aria-label="순서">
           <li><b>1</b> 범위 고르기</li><li><b>2</b> 자료 체크</li><li><b>3</b> 다운로드 · 업로드</li><li><b>4</b> 미리 보기 확인 후 반영</li>
@@ -52,15 +78,14 @@
             <div class="mt-btns">
               <span class="mt-step">2 체크한 자료</span>
               <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MergeTable.download" data-click-args='["EXCEL"]'>📥 엑셀 다운로드</button>
-<template data-edition="workgroup">
               <button type="button" class="btn btn-sm" data-btn="json-down" data-click="MergeTable.download" data-click-args='["JSON"]'>📥 JSON 다운로드</button>
-</template>
               <input type="file" id="mtUpInput" style="display:none;" multiple accept=".xlsx,.xls,.csv,.json" data-change="MergeTable.upload" data-change-args='["$event"]'>
               <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="MergeTable.pick" title="엑셀 · JSON 파일을 올리면 미리 보기에서 확인한 뒤 반영합니다">📤 파일 업로드</button>
             </div>
           </div>
         </div>
 
+</template>
         <!-- 레거시 호환용 히든 요소 -->
         <div style="display:none;">
           <!-- 머리글 [📦 프로젝트 파일 ▾ > 가져오기] 가 쓰는 파일 입력 -->
@@ -168,6 +193,7 @@
         <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--accent);">
           <div class="card-title"><span>🕒 복원 지점 (자동 · 수동 스냅샷)</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="bkSnapWhere"></span>
+            <select id="bkSnapProject" hidden title="프로젝트 고르기 (관리자)" data-change="BackupHistoryManager.pickProject" data-change-args='["$value"]'></select>
             <button class="btn btn-secondary btn-sm" data-click="BackupHistoryManager.createBackupSnapshot" data-click-args='["수동백업", "ALL", false]'>+ 지금 복원 지점 만들기</button></span></div>
           <div class="table-container" style="max-height: 280px;">
             <table id="backupHistoryTable">

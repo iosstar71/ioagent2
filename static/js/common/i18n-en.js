@@ -4324,6 +4324,11 @@ var I18N_EN = (function () {
     "✅ 적용": "✅ Apply",
     "📽 주간보고 PPT로": "📽 To weekly report PPT",
     "이 주차의 주간보고 PPT 화면으로 이동합니다 (작성 완료한 내용으로 만듦)": "Go to the weekly report PPT for this week (made from the completed report)",
+    "🗑️ 복원 지점을 지웠습니다.": "🗑️ Restore point deleted.",
+    "프로젝트 고르기 (관리자)": "Choose a project (admin)",
+    "🏢 서브시스템별": "🏢 By subsystem",
+    "🗂️ 프로젝트 전체": "🗂️ Whole project",
+    "📤 업로드 (엑셀 · JSON)": "📤 Upload (Excel · JSON)",
   };
 
   const D = w => DAYS[w] || w;
@@ -4807,6 +4812,10 @@ var I18N_EN = (function () {
     "마스터 전체 사본 — {n}": "Whole master copy — {n}",
     "파일을 읽지 못했습니다: {m}": "Could not read the file: {m}",
     "이 PC 에 [{p}] 프로젝트가 이미 있습니다. 멤버를 골라 들어간 뒤 [🤝 주고받기 > 📥 받은 파일 적용]으로 이 파일({f})을 현행화하세요.": "This PC already has project [{p}]. Sign in as a member, then update with this file ({f}) via [🤝 Exchange > 📥 Apply a received file].",
+    "복원 지점 [{w}] 을 지웁니다. 지운 복원 지점으로는 되돌릴 수 없습니다. 계속할까요?": "Delete restore point [{w}]? You cannot go back to a deleted restore point. Continue?",
+    "⚠️ 복원 지점을 지우지 못했습니다: {m}": "⚠️ Could not delete the restore point: {m}",
+    "서브시스템 {s}": "Subsystem {s}",
+    "업로드 제한: {w}": "Upload limit: {w}",
   };
   return { exact, patterns, phrases, templates };
 })();

@@ -196,6 +196,19 @@ const BackupHistoryManager = {
       rows = (this.snapshots || []).map((s, idx) => ({ s, idx })).filter(({ s }) => admin || (s.projectId || "DEFAULT") === cur);
       if (where) where.textContent = `이 브라우저에 최근 12개${admin ? " · 모든 프로젝트" : " · 지금 프로젝트"}`;
     }
+    // 관리자: 프로젝트를 골라 볼 수 있음 (처음에는 지금 프로젝트)
+    const pick = document.getElementById("bkSnapProject");
+    if (pick) {
+      pick.hidden = !admin;
+      if (admin) {
+        const ids = [...new Set(rows.map(({ s }) => s.projectId || "DEFAULT"))];
+        const label = id => { const r = rows.find(({ s }) => (s.projectId || "DEFAULT") === id); return (r && r.s.projectName) || id; };
+        if (this._pickPid === undefined) this._pickPid = cur;
+        pick.innerHTML = `<option value="__ALL__">${escapeHtml(I18N.t("모든 프로젝트"))}</option>` + ids.map(id => `<option value="${escapeAttr(id)}">${escapeHtml(label(id))}</option>`).join("");
+        pick.value = ids.includes(this._pickPid) || this._pickPid === "__ALL__" ? this._pickPid : "__ALL__";
+        if (pick.value !== "__ALL__") rows = rows.filter(({ s }) => (s.projectId || "DEFAULT") === pick.value);
+      }
+    }
     if (!rows.length) {
       tbody.innerHTML = `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">아직 만든 스냅샷이 없습니다. (올리기 · 복원 · 초기화 직전에 자동으로 만들어지고, [+ 지금 스냅샷 만들기]로 직접 만들 수 있습니다)</td></tr>`;
       return;
@@ -217,11 +230,32 @@ const BackupHistoryManager = {
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" ${dl}>📥 JSON 다운로드</button>
           <button class="btn btn-warning btn-sm" ${other ? "disabled title=\"다른 프로젝트의 스냅샷입니다. 그 프로젝트로 들어가서 복원하세요.\"" : ""} ${rs}>⏪ 이 시점으로 복원</button>
+          <button class="btn btn-danger btn-sm" data-click="BackupHistoryManager.remove" data-click-args="${server ? UiEvents.args(-1, s.projectId, s.id) : UiEvents.args(idx)}">🗑️ 삭제</button>
         </td>
       </tr>`;
     }).join("");
   }
 };
+
+// 복원 지점 지우기 · 프로젝트 고르기 (관리자)
+Object.assign(BackupHistoryManager, {
+  pickProject(v) { this._pickPid = v; this.renderBackupHistoryTable(); },
+  remove(idx, pid, id) {
+    const s = idx >= 0 ? this.snapshots[idx] : null;
+    const what = s ? `${s.createdAt || ""} · ${s.actionType || ""}` : id;
+    openConfirmDialog(I18N.tf("복원 지점 [{w}] 을 지웁니다. 지운 복원 지점으로는 되돌릴 수 없습니다. 계속할까요?", { w: what }), async () => {
+      if (idx >= 0) {
+        this.snapshots.splice(idx, 1);
+        try { AppStore.setItem(this.STORAGE_KEY, JSON.stringify(this.snapshots)); } catch (e) { console.error("[BackupHistory] remove", e); }
+      } else {
+        const res = await ServerBackend.request("/api/snapshots/delete", { projectId: pid, id });
+        if (!res.ok) return showToast(I18N.tf("⚠️ 복원 지점을 지우지 못했습니다: {m}", { m: res.message || "" }), "error");
+      }
+      showToast(I18N.t("🗑️ 복원 지점을 지웠습니다."));
+      this.renderBackupHistoryTable();
+    });
+  }
+});
 
 const ReportExporter = {
   _collectMetrics() {

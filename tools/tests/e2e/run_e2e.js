@@ -668,10 +668,10 @@ async function main() {
       o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
       document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; SystemTitle.reset();
       GShell.go("tab-merge"); SubTabs.show("merge", "merge"); await wait(400);
-      MergeTable.selectGroup("work"); const w = MergeTable.selected().join(); MergeTable.selectGroup("base"); const b2 = MergeTable.selected().join();
-      // 자료 묶음: 작업 자료(WBS · 요구사항 · VOC · 결함 · 주간보고 · 회의록) / 프로젝트 설정 쪽 — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
+      // SimpleL 자료 관리: 항목 고르기 없이 서브시스템별(작업 자료 전부) · 프로젝트 전체(모든 자료) — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
+      MergeTable.setUnit("sys"); const w = MergeTable.selected().join(); MergeTable.setUnit("prj"); const b2 = MergeTable.selected().join(), sc = MergeTable.scope(), sum = document.getElementById("mtSummary").textContent; MergeTable.setUnit("sys");
       o.w = w; o.b2 = b2;
-      o.groups = w === "wbs,req,voc,defects,weekly,meetings" && /config/.test(b2) && !/wbs/.test(b2) && !document.querySelector(".mt-pkg");
+      o.groups = w === "wbs,req,voc,defects,weekly,meetings" && /config/.test(b2) && /wbs/.test(b2) && sc === "ALL" && /프로젝트 전체/.test(sum) && !document.getElementById("mtBody") && !document.querySelector(".mt-pkg");
       o.help = /사용자 매뉴얼/.test(await (await fetch("manual.html")).text());
       GShell.go("tab-config"); SubTabs.show("config", "data"); await wait(400);
       o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function" && typeof ProjectManager.removeNow === "function";
@@ -972,6 +972,19 @@ async function main() {
     });
     check("Passwords: new ones stored as PBKDF2; an old-format password still logs in and is upgraded on the spot",
       pw.adminNew && pw.legacyOk && pw.upgraded && pw.againOk && pw.wrongNo, JSON.stringify(pw));
+    // 복원 지점: 지우기 단추 · 관리자는 프로젝트를 골라 봄
+    const bk = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      GShell.go("tab-merge"); SubTabs.show("merge", "points"); BackupHistoryManager.createBackupSnapshot("시험1", "ALL", false); BackupHistoryManager.createBackupSnapshot("시험2", "ALL", false);
+      await BackupHistoryManager.renderBackupHistoryTable(); await wait(200);
+      const pick = document.getElementById("bkSnapProject"), n0 = BackupHistoryManager.snapshots.length;
+      const o = { pick: !!pick && !pick.hidden && pick.value === ProjectContext.current, opts: pick ? pick.options.length : 0, del: document.querySelectorAll('#backupHistoryTableBody [data-click="BackupHistoryManager.remove"]').length };
+      document.querySelector('#backupHistoryTableBody [data-click="BackupHistoryManager.remove"]').click(); await wait(200);
+      document.getElementById("confirmDialogOkBtn").click(); await wait(300);
+      o.after = BackupHistoryManager.snapshots.length === n0 - 1;
+      return o;
+    });
+    check("Restore points: each row has a delete button (asks first); the admin can pick the project to list", bk.pick && bk.opts >= 2 && bk.del >= 2 && bk.after, JSON.stringify(bk));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }
