@@ -68,7 +68,8 @@ var UserAdmin = {
       let row = list.find(u => String(u.empNo || "").toLowerCase() === key);
       if (req.isNew && row) return `이미 등록된 멤버 ID입니다: ${req.empNo}`;
       const me = String(AuthManager.getCurrentUser().empNo).toLowerCase();
-      const admin = key === "admin" ? true : req.sysAdmin;
+      // 시스템 관리자 권한은 시스템 관리자만 바꿈 — 그 밖의 사람이 저장하면 예전 값 그대로
+      const admin = key === "admin" ? true : (ProjectManager.isSysAdmin() ? req.sysAdmin : !!(row && ProjectContext.isAdminUser(row)));
       if (key === me && !admin) return "자기 자신의 관리자 권한은 해제할 수 없습니다.";
       if (!row) { row = { empNo: req.empNo, pwdHash: "", lang: "ko" }; list.push(row); }
       const first = Object.values(req.projectRoles)[0];
@@ -156,7 +157,7 @@ var UserAdmin = {
     document.getElementById("uaEmpNo").disabled = !isNew;
     const adm = document.getElementById("uaSysAdmin");
     adm.checked = !!u.sysAdmin;
-    adm.disabled = String(u.empNo).toLowerCase() === "admin";
+    adm.disabled = String(u.empNo).toLowerCase() === "admin" || !ProjectManager.isSysAdmin();
     document.getElementById("uaPwdReset").checked = false;
     document.getElementById("uaPwdResetRow").style.display = isNew ? "none" : "";
     document.getElementById("uaEditTitle").textContent = isNew ? "👤 멤버 추가" : `👤 멤버 편집 — ${u.name || ""} (${u.empNo})`;

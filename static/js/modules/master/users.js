@@ -23,7 +23,8 @@ function renderProjectUsersTable() {
       const isAdminAccount = (u.empNo || "").toLowerCase() === "admin";
       const asg = ProjectManager.userAssignment(u);
       const role = asg.role;
-      const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || amAdmin || asg.admin);
+      const sysAdm = ProjectManager.isSysAdmin();
+      const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || sysAdm || asg.admin);   // 시스템 관리자 역할은 시스템 관리자만 줌
       const roleOpts = roles.map(r => `<option value="${r}" ${role === r ? "selected" : ""}>${AuthManager.ROLE_DESCS[r]}</option>`).join("");
       const tr = document.createElement("tr");
       tr.setAttribute("data-rec-idx", String(idx));
@@ -31,7 +32,7 @@ function renderProjectUsersTable() {
         <td><input class="u-bold" type="text" value="${escapeHtml(u.empNo)}" style="width:105px;" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} data-change="setProjectUserEmpNo" data-change-args="${UiEvents.args(idx, "$trim")}"></td>
         <td><input type="text" value="${escapeHtml(u.name || "")}" style="width:100px;" data-change="UiH.set" data-change-args="${UiEvents.args("projectUsers", idx, "name", "$trim", "persistChanges")}"></td>
         <td>
-          <select class="u-bold" style="width:250px;" data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "role", "$value")}" ${isAdminAccount || (asg.admin && !amAdmin) ? "disabled title='관리자 계정은 모든 프로젝트에서 관리자 권한을 유지합니다.'" : ""}>${roleOpts}</select>
+          <select class="u-bold" style="width:250px;" data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "role", "$value")}" ${isAdminAccount || (asg.admin && !sysAdm) || !Permission.isManager() ? "disabled title='시스템 관리자 권한은 시스템 관리자만 바꿀 수 있습니다 (admin 계정은 늘 시스템 관리자)'" : ""}>${roleOpts}</select>
           ${asg.admin ? `<div class="pm-role-tag own">모든 프로젝트 공통</div>` : ""}
         </td>
         <td>

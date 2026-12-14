@@ -4329,6 +4329,10 @@ var I18N_EN = (function () {
     "🏢 서브시스템별": "🏢 By subsystem",
     "🗂️ 프로젝트 전체": "🗂️ Whole project",
     "📤 업로드 (엑셀 · JSON)": "📤 Upload (Excel · JSON)",
+    "⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다.": "⚠️ Only system admins and PMs can set roles and assignments.",
+    "⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다.": "⚠️ Only a system admin can remove system admin rights.",
+    "⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다.": "⚠️ Only a system admin can grant system admin rights.",
+    "시스템 관리자 권한은 시스템 관리자만 바꿀 수 있습니다 (admin 계정은 늘 시스템 관리자)": "Only a system admin can change system admin rights (the admin account is always a system admin)",
   };
 
   const D = w => DAYS[w] || w;

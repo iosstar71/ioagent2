@@ -19,6 +19,8 @@ var ProjectManager = {
   // 프로젝트 만들기·전환·관리는 관리자만 (그 밖의 작업자는 선택한 프로젝트만 사용)
   canCreate() { return this.isAdmin(); },
   isAdmin() { const r = this.baseRole(); return r === "SYS_ADMIN" || r === "PM"; },
+  // 시스템 관리자 역할을 주거나 빼는 것은 시스템 관리자만 (PM · PL · 멤버 역할은 시스템 관리자 · PM)
+  isSysAdmin() { return this.baseRole() === "SYS_ADMIN"; },
   canManage(p) { return this.isAdmin(); },
   // 프로젝트 작업자 수 (관리자 제외)
   memberCount(p) {
@@ -571,15 +573,17 @@ var ProjectManager = {
     const u = projectUsers[idx];
     if (!u) return;
     const pid = ProjectContext.current;
+    if (!Permission.isManager()) { showToast(I18N.t("⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다."), "warning"); return renderProjectUsersTable(); }   // 이 프로젝트의 PM 포함
     if (ProjectContext.isAdminUser(u)) {
       if (field === "dept") u.dept = value;
-      else if (field === "role" && value !== "SYS_ADMIN" && this.isAdmin() && String(u.empNo).toLowerCase() !== "admin") {
+      else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다."), "warning"); return renderProjectUsersTable(); }
+      else if (field === "role" && value !== "SYS_ADMIN" && String(u.empNo).toLowerCase() !== "admin") {
         // 관리자 해제 → 이 프로젝트의 작업자로
         u.role = value;
         u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: { role: value, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
       }
     } else if (field === "role" && value === "SYS_ADMIN") {
-      if (!this.isAdmin()) { showToast("관리자 권한은 관리자만 줄 수 있습니다."); return renderProjectUsersTable(); }
+      if (!this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다."), "warning"); return renderProjectUsersTable(); }
       u.role = "SYS_ADMIN";
     } else {
       const cur = this.userAssignment(u);

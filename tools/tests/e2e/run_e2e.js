@@ -972,6 +972,20 @@ async function main() {
     });
     check("Passwords: new ones stored as PBKDF2; an old-format password still logs in and is upgraded on the spot",
       pw.adminNew && pw.legacyOk && pw.upgraded && pw.againOk && pw.wrongNo, JSON.stringify(pw));
+    // 시스템 관리자 권한은 시스템 관리자만 줌 · PM 은 PM · PL · 멤버 역할만
+    const ra = await sx.evaluate(() => {
+      const keep = AuthManager.currentUser, pm = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
+      const tgt = projectUsers.findIndex(u => !ProjectContext.isAdminUser(u) && u.empNo !== "pmo_kim" && ProjectContext.member(u, ProjectContext.current));
+      AuthManager.currentUser = AuthManager._buildSessionUser(pm);
+      renderProjectUsersTable();
+      const opts = [...document.querySelectorAll("#projectUsersBody select")].some(s => [...s.options].some(o => o.value === "SYS_ADMIN" && !s.disabled));
+      ProjectManager.setUserAssignment(tgt, "role", "SYS_ADMIN");
+      const o = { pmOpt: opts, pmGrant: ProjectContext.isAdminUser(projectUsers[tgt]) };
+      ProjectManager.setUserAssignment(tgt, "role", "LEAD"); o.pmLead = ProjectContext.member(projectUsers[tgt], ProjectContext.current).role === "LEAD";
+      AuthManager.currentUser = keep; renderProjectUsersTable();
+      return o;
+    });
+    check("System admin rights: only a system admin can grant them; a PM sees no admin option and cannot grant it, but can set PM · PL · member roles", !ra.pmOpt && !ra.pmGrant && ra.pmLead, JSON.stringify(ra));
     // 복원 지점: 지우기 단추 · 관리자는 프로젝트를 골라 봄
     const bk = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
