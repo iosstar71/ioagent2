@@ -94,6 +94,21 @@
   </div>
 </template>
 
+<!--#sa-->
+  <!-- [SimpleL] 받은 파일 적용 (modules/dataio/exchange.js) -->
+  <input type="file" id="xchInput" hidden accept=".json" data-change="Exchange.onFile" data-change-args='["$event"]'>
+  <div class="modal-overlay" id="xchModal">
+    <div class="modal xch-modal">
+      <div class="card-title"><span>📥 받은 파일 적용</span><button class="btn btn-secondary btn-sm" data-click="Exchange.close">닫기</button></div>
+      <div id="xchBody"></div>
+      <div class="pm-hint">적용하기 전에 지금 상태를 복원 지점으로 남깁니다. 고른 서브시스템만 내 마스터에 현행화하고, 받은 파일로 통째로 바꾸지 않습니다.</div>
+      <div class="u-flex u-jc-end u-gap-6 u-mt-10">
+        <button class="btn btn-secondary btn-sm" data-click="Exchange.close">취소</button>
+        <button class="btn btn-primary btn-sm" data-click="Exchange.apply">✅ 적용</button>
+      </div>
+    </div>
+  </div>
+<!--#/sa-->
   <!-- 업로드 미리 보기 (자료 관리 · 각 화면 📤 공통) -->
   <div class="modal-overlay" id="mergeBatchModal">
     <div class="modal mb-modal">
@@ -372,6 +387,7 @@
   <script src="static/js/core/save-folder.js"></script>
   <script src="static/js/core/work-file.js"></script>
   <script src="static/js/modules/dataio/member-cred.js"></script>
+  <script src="static/js/modules/dataio/exchange.js"></script>
 <!--#/sa-->
   <script src="static/js/core/storage.js"></script>
   <script src="static/js/modules/weekly/weekly-report.js"></script>

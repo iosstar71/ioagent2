@@ -4299,6 +4299,31 @@ var I18N_EN = (function () {
     "이번에는 파일에 쓰지 않음": "Don't write the file this time",
     "📁 작업 폴더 바꾸기": "📁 Change work folder",
     "작업 폴더 연결 · 바꾸기": "Connect · change work folder",
+    // [SimpleL] 주고받기 (modules/dataio/exchange.js · local-pkg.js)
+    "📤 보낼 파일 만들기": "📤 Make a file to send",
+    "📥 받은 파일 적용": "📥 Apply a received file",
+    "💾 저장하고 만들기": "💾 Save and make",
+    "알 수 없음": "Unknown",
+    "위에서 온 파일 — 내 담당 빼고 최신화": "File from above — update everything except my own part",
+    "아래에서 온 파일 — 보낸 사람 담당만 취합": "File from below — collect only the sender's part",
+    "반영할 서브시스템": "Subsystems to apply",
+    "프로젝트 설정 · 멤버 · 공지 · 투입 인력": "Project settings · members · notices · staffing",
+    "바뀌는 것": "What changes",
+    "내 것 유지(더 새로움)": "Mine kept (newer)",
+    "삭제 후보": "Deletion candidates",
+    "고른 서브시스템에서 바뀌는 행이 없습니다.": "No rows change in the chosen subsystems.",
+    "삭제 후보 — 받은 파일에 없는 내 행 (체크한 것만 지움)": "Deletion candidates — my rows not in the received file (only ticked ones are removed)",
+    "⚠️ 반영할 서브시스템이나 프로젝트 설정을 고르세요.": "⚠️ Choose subsystems or project settings to apply.",
+    "🤝 주고받기": "🤝 Exchange",
+    "고른 서브시스템만 내 마스터에 현행화 (적용 전 비교)": "Update my master with the chosen subsystems only (compare first)",
+    "🤝 주고받기 ▾": "🤝 Exchange ▾",
+    "보낼 파일 만들기 · 받은 파일 적용": "Make a file to send · apply a received file",
+    "받은 프로젝트 파일(멤버 목록 포함)이 아닙니다.": "Not a received project file (with the member list).",
+    "📥 받은 파일 적용 ": "📥 Apply a received file ",
+    "적용하기 전에 지금 상태를 복원 지점으로 남깁니다. 고른 서브시스템만 내 마스터에 현행화하고, 받은 파일로 통째로 바꾸지 않습니다.": "Before applying, the current state is kept as a restore point. Only the chosen subsystems update my master; it is not replaced by the received file.",
+    "✅ 적용": "✅ Apply",
+    "📽 주간보고 PPT로": "📽 To weekly report PPT",
+    "이 주차의 주간보고 PPT 화면으로 이동합니다 (작성 완료한 내용으로 만듦)": "Go to the weekly report PPT for this week (made from the completed report)",
   };
 
   const D = w => DAYS[w] || w;
@@ -4772,6 +4797,16 @@ var I18N_EN = (function () {
     "{n} 파일이 이 브라우저가 마지막으로 읽거나 쓴 뒤에 바뀌었습니다 ({t}).\n다른 사람이 같은 파일을 고쳤거나 파일을 바꿔 넣었을 수 있습니다.": "{n} changed after this browser last read or wrote it ({t}).\nSomeone may have edited the same file or replaced it.",
     "⚠️ 폴더의 프로젝트 파일에 쓰지 못했습니다: {m}": "⚠️ Could not write the project file in the folder: {m}",
     "📂 폴더의 원본 파일({n})이 더 새로워 그 내용으로 열었습니다.": "📂 The original file in the folder ({n}) was newer, so it was opened.",
+    "저장하지 않은 변경 {n}건이 있습니다. 보낼 파일에는 저장한 자료가 들어갑니다.": "There are {n} unsaved changes. The file to send contains saved data only.",
+    "📤 {n} 을 만들었습니다 — 메일 · 메신저로 보내세요.": "📤 Made {n} — send it by mail or messenger.",
+    "⚠️ 파일을 읽지 못했습니다: {m}": "⚠️ Could not read the file: {m}",
+    "보낸 사람 {w} · {r} · 담당 {o} · {t}": "Sender {w} · {r} · owns {o} · {t}",
+    "다른 이름의 프로젝트 파일입니다 ({p}). 같은 프로젝트인지 확인하세요.": "This file is for a project with another name ({p}). Check it is the same project.",
+    "📥 받은 파일을 적용했습니다 — 추가 · 수정 {n}건, 삭제 {d}건": "📥 Applied the received file — {n} added · updated, {d} removed",
+    "{id} 암호 초기화": "{id} password reset",
+    "마스터 전체 사본 — {n}": "Whole master copy — {n}",
+    "파일을 읽지 못했습니다: {m}": "Could not read the file: {m}",
+    "이 PC 에 [{p}] 프로젝트가 이미 있습니다. 멤버를 골라 들어간 뒤 [🤝 주고받기 > 📥 받은 파일 적용]으로 이 파일({f})을 현행화하세요.": "This PC already has project [{p}]. Sign in as a member, then update with this file ({f}) via [🤝 Exchange > 📥 Apply a received file].",
   };
   return { exact, patterns, phrases, templates };
 })();

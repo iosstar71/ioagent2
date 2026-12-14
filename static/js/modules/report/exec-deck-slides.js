@@ -1015,7 +1015,8 @@ Object.assign(ExecDeck, {
       });
       const totPlan = {}, totAct = {};
       Object.keys(sums.byMonth).forEach(k => { totPlan[k] = sums.byMonth[k].plan; if (k <= ref) totAct[k] = sums.byMonth[k].actual; });
-      const PER_PAGE = Math.max(4, Math.floor((BOT - 1.16 - HH - RH * 2) / (RH * 2)));
+      // 한 장에 들어가는 사람 수 — 보는 프로그램마다 행 높이를 조금 올려 그리는 것을 감안해 1할 여유
+      const PER_PAGE = Math.max(4, Math.floor((BOT - 1.16 - HH - RH * 2) / (RH * 2 * 1.1)));
       const pages = [];
       for (let i = 0; i < people.length; i += PER_PAGE) pages.push(people.slice(i, i + PER_PAGE));
       const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
@@ -1109,17 +1110,18 @@ Object.assign(ExecDeck, {
       const vocColor = v => (Metrics.vocSevere(v) || Metrics.vocLate(v, refDate) ? CLR.RED : CLR.BODY);
       const more = n => (n > 0 ? [p(`외 ${n}건 생략`, TYPO.BODY, { color: CLR.MUTE })] : []);
       const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
+      const gap = () => p(" ", B);   // Task 묶음과 VOC 묶음 사이 빈 줄 (사용자 요청)
       const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
         .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행중")} · 지연 ${cnt(curAll, "지연")}`)])
         .concat(curAll.map(t => { const d = this.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
-        .concat(vw.total ? [head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
+        .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
           .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(more(vw.progMore)) : []);
       const nxtLines = (rep.nextWeekSummary && rep.nextWeekSummary.trim() ? [p(`[담당자 요약] ${rep.nextWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
         .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
         .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
-        .concat(vw.openN ? [head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
+        .concat(vw.openN ? [gap(), head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
           .concat(vw.next.map(v => item(`${vocTag(v)}${v.title}${v.targetDate ? ` (목표 ${String(v.targetDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`, { color: vocColor(v) })))
           .concat(more(vw.nextMore)) : []);
       const mtgLines = [head(`금주 회의 ${mtgCur.length}건`)]

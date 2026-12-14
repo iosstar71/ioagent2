@@ -123,8 +123,6 @@ var AppBoot = {
     SyncUI.init();
     if (SyncManager.isLocal()) {
       await SyncManager.initialLoad();
-      // 배포 폴더의 최신 종합본(shared/latest.json) 확인 — 새것이면 받아 두거나 그것으로 시작
-      if (typeof WorkerPick !== "undefined" && await WorkerPick.checkServerPackage()) return;
     }
 
     this.initUi();
@@ -155,7 +153,6 @@ var AppBoot = {
     }
     if (typeof GShell !== "undefined") { GShell.refresh(); GShell.syncSettings(); }
     if (typeof SimpleMode !== "undefined" && SimpleMode.onAppReady) SimpleMode.onAppReady();
-    if (SyncManager.isLocal() && typeof WorkerPick !== "undefined") WorkerPick.applyPending();
     this.backupReminder();
   },
 

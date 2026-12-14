@@ -182,6 +182,7 @@ var SyncManager = {
     if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return { ok: false, notPicked: true };
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
+    this._stampRows(scopeKeys);
     const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
     const changes = {};
@@ -210,6 +211,22 @@ var SyncManager = {
       return { ok: true, nothing: true };
     }
     return this._commit(changes, !!opts.force, opts);
+  },
+
+  // [SimpleL] 저장할 때 바뀐 행에 수정 시각(_upd) — 받은 파일을 적용할 때 더 새 행을 고르는 기준 (Exchange)
+  _stampRows(keys) {
+    if (typeof Exchange === "undefined") return;
+    const now = DayUtil.stamp();
+    keys.forEach(k => {
+      const cur = Exchange.SYS_KEYS[k] ? DataRegistry.get(k) : null;
+      if (!Array.isArray(cur)) return;
+      const base = new Map();
+      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { const id = Exchange._rowKey(r); if (id) base.set(id, Partition.canon(k, r)); }));
+      cur.forEach(r => {
+        const id = Exchange._rowKey(r);
+        if (id && base.get(id) !== Partition.canon(k, r)) r._upd = now;
+      });
+    });
   },
 
   // [Standalone] 사람이 누른 저장이면 JSON 파일도 남김 (SaveFolder — Standalone 에만 있음)

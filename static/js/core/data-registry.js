@@ -166,7 +166,7 @@ var Partition = {
   // 비교용 정규화 문자열 (계산 필드 제외)
   // 바뀜 비교용 문자열 — 계산 값(volatile)과 프로그램이 채우는 행 키는 빼고 비교
   //  (_uid · reqUid · predUids: 예전 행은 열 때 서브시스템 · ID 로 정해진 값을 채움 — 사용자가 고친 것이 아님. 저장하면 함께 기록됨)
-  AUTO_KEYS: ["_uid", "reqUid", "predUids"],
+  AUTO_KEYS: ["_uid", "reqUid", "predUids", "_upd"],   // _upd: 저장할 때 붙이는 행 수정 시각 (SyncManager._stampRows)
   canon(key, partVal) {
     const def = DataRegistry.DEFS[key] || {};
     const vol = (def.volatile || []).concat(this.AUTO_KEYS);

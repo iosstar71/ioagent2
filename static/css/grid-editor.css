@@ -168,8 +168,6 @@
 #reqMasterTable .lt-c-origin select { width: 100%; min-width: 0; }
 #reqMasterTable .lt-c-sys { width: 106px; min-width: 96px; }
 #reqMasterTable .lt-c-sys select { width: 100%; }
-#reqMasterTable .lt-c-title { min-width: 230px; }
-#reqMasterTable .lt-c-detail { min-width: 230px; }
 #patchTable .lt-c-detail { min-width: 240px; }
 #reqMasterTable .lt-c-type { width: 116px; min-width: 110px; }
 #reqMasterTable .lt-c-pri { width: 78px; min-width: 74px; }
@@ -790,7 +788,6 @@ body.wbs-sheet-open {
   table.rz-fixed tbody td[class*="lt-c-"],
   #reqMasterTable.rz-fixed tbody td,
   #reqMasterTable.rz-fixed tbody td[class*="lt-c-"],
-  #reqMasterTable.rz-fixed.detail-collapsed tbody td.lt-c-title,
   #vocTable.rz-fixed tbody td,
   #vocTable.rz-fixed tbody td[class*="lt-c-"],
   #defectTable.rz-fixed tbody td,

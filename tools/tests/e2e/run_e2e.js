@@ -113,7 +113,7 @@ async function main() {
     check("Package is static files only (index.html at the top, no server program)", web.zip === `IOSTAR-PM-SimpleL_v${APP_VER}.zip` && web.entries.includes("index.html") && web.entries.includes("static")
       && !web.entries.some(f => /server|\.py$|conf|data/.test(f)), web.entries.join(","));
     const pm = await newPage();
-    let wa = null, wb = null, wc = null, sx = null;
+    let wa = null, wc = null, sx = null;
     await pm.goto(web.url);
     await pm.evaluate(() => localStorage.setItem("enterprise_app_key", "keep"));
     await pm.reload(); await pm.waitForTimeout(1500);
@@ -161,11 +161,15 @@ async function main() {
       await new Promise(r => setTimeout(r, 300));
       for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await UserAdmin._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "MEMBER", subsystem: sys } } });
     });
-    const pkg1 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
+    // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
+    await pm.evaluate(() => SyncManager.save(null, { notify: false }));
+    const today = await pm.evaluate(() => DayUtil.today().replace(/-/g, ""));
+    const pkg1 = await grab(pm, 'Exchange.send()');
     const j1 = JSON.parse(pkg1.text);
-    check("PM downloads a project file (JSON) with a version stamp and the worker list", /프로젝트_파일/.test(pkg1.name) && !!j1.packageStamp && j1.projectUsers.map(u => u.empNo).join() === "wg_a,wg_b", pkg1.name + " " + j1.packageStamp);
+    check("[📤 Send file]: whole master copy named <master>_<ID>_<date>.json with the sender and the member list, no password hashes",
+      pkg1.name.endsWith(`_admin_${today}.json`) && j1.exchange.by === "admin" && j1.exchange.own === "ALL" && j1.data.wbsData.length === 4 && j1.users.map(u => u.empNo).sort().join() === "wg_a,wg_b" && !/pwdHash/.test(JSON.stringify(j1.users)), pkg1.name);
 
-    // 작업자 PC: 프로젝트 파일으로 시작
+    // 멤버 PC: 받은 파일로 시작 (새 PC)
     wa = await newPage();
     await wa.goto(web.url); await wa.waitForTimeout(1500);
     await wa.setInputFiles("#localStartInput", tmpFile(pkg1.name, pkg1.text));
@@ -173,181 +177,69 @@ async function main() {
     await wa.waitForFunction(() => window.AppBoot && window.WorkerPick, null, { timeout: 8000 }).catch(() => {});
     // 멤버 고르기 목록은 역할 탭(PM · PL)별 — PL 멤버는 PL 탭에서 보임
     const wl = await wa.evaluate(() => (async () => { WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300)); return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }; })());
-
-    check("Worker PC: [start from project file] brings in the project and the worker list", wl.workers.includes("wg_a") && wl.proj.includes(j1.projectName), JSON.stringify(wl));
+    check("Member PC: [start from a received file] brings in the project and the member list", wl.workers.includes("wg_a") && wl.proj.includes(j1.projectName), JSON.stringify(wl));
     await pickWorker(wa, "wg_a", PWD);
-    const wst = await wa.evaluate(() => ({ subs: subsystemsMeta.length, wbs: wbsData.length, own: Permission.ownSubsystem(), stamp: projectConfig.packageStamp }));
-    await pm.click("#gPkgBtn"); await pm.waitForTimeout(200);
-    const pmMenu = await pm.evaluate(() => ({ open: !document.getElementById("gPkgMenu").hidden, items: [...document.querySelectorAll("#gPkgMenu .g-menu-item")].map(b => b.textContent.split(/\s{2,}|작업자에게|배포 폴더|받은 엑셀|PM ·|내 담당|어느/)[0].trim()) }));
-    await pm.click("#gPkgBtn"); await wa.click("#gPkgBtn"); await wa.waitForTimeout(200);
-    const waMenu = await wa.evaluate(() => [...document.querySelectorAll("#gPkgMenu .g-menu-item")].map(b => b.getAttribute("data-click") + (b.getAttribute("data-click-args") || "")).join());
-    await wa.click("#gPkgBtn");
-    const viaMenu = await grab(wa, 'LocalPkg.sendMine("JSON")');
-    check("Top [팀 공유] menu: PM gets distribute / collect + Data management; a worker gets import + send-my-data, and it downloads only the own subsystem",
-      pmMenu.open && pmMenu.items.length === 3 && /consolidateInput/.test(waMenu) && /sendMine\["JSON"\]/.test(waMenu) && /LocalPkg\._toMerge/.test(waMenu) && !/SERVER/.test(waMenu)
-      && !!viaMenu && JSON.parse(viaMenu.text).targetScope === "W1", JSON.stringify({ pmMenu, waMenu, n: viaMenu && viaMenu.name }));
-    check("Worker sees the same project data (own subsystem W1) and the package version", wst.subs === 2 && wst.wbs === 4 && wst.own === "W1" && wst.stamp === j1.packageStamp, JSON.stringify(wst));
-    // 작업자: 담당 자료 고치고 파일로 내려받기
+    const wst = await wa.evaluate(() => ({ subs: subsystemsMeta.length, wbs: wbsData.length, own: Permission.ownSubsystem() }));
+    check("Member sees the same project data (own subsystem W1)", wst.subs === 2 && wst.wbs === 4 && wst.own === "W1", JSON.stringify(wst));
+    const menuOf = async pg => { await pg.click("#gPkgBtn"); await pg.waitForTimeout(200); const m = await pg.evaluate(() => [...document.querySelectorAll("#gPkgMenu .g-menu-item")].map(b => b.getAttribute("data-click")).join()); await pg.click("#gPkgBtn"); return m; };
+    const pmMenu = await menuOf(pm), waMenu = await menuOf(wa);
+    check("[🤝 주고받기] menu is the same for PM and member: send file · apply received file · data management", pmMenu === "Exchange.send,Exchange.pick,LocalPkg.toMerge" && waMenu === pmMenu, JSON.stringify({ pmMenu, waMenu }));
+    // 멤버: 담당 W1 을 고쳐 보낼 파일
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 수정)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    const mine = await grab(wa, '(async () => { GShell.go("tab-merge"); SubTabs.show("merge", "merge"); const s = document.getElementById("workDataSubsysSelect"); s.value = "W1"; SmartMergeCenter.updateCountBadges(); MergeTable.selectUnit("sys"); MergeTable.download("JSON"); })()');
+    const mine = await grab(wa, 'Exchange.send()');
     const jm = JSON.parse(mine.text);
-    check("Worker downloads own-subsystem data (JSON) marked with the package it was based on", jm.targetScope === "W1" && jm.basedOn === j1.packageStamp && jm.wbsData.every(t => t.system === "W1"), mine.name);
-    // PM: 미리 보기로 반영
-    // PM 이 범위를 '전체'로 둔 채 올려도 창에서 파일의 범위(W1)가 골라지고, 바뀌는 서브시스템을 강조
-    await pm.evaluate(async t => { await MergeTable.previewFile(new File([t], "wg_a.json"), { scope: "ALL", title: "📋 자료 올리기" }); }, mine.text);
-    const pv0 = await pm.evaluate(() => { const r = { scope: document.getElementById("mpScope").value, head: document.querySelector("#mpImpact .mp-impact-head").textContent };
-      MergeTable.changeScope("ALL"); r.allCls = document.getElementById("mpImpact").className; r.allHead = document.querySelector("#mpImpact .mp-impact-head").textContent;
-      MergeTable.changeScope("W1"); return r; });
-    check("Merge preview: subsystem can be chosen in the popup (file scope picked first) and the changed subsystem is highlighted", pv0.scope === "W1" && pv0.head.includes("[W1]") && /\ball\b/.test(pv0.allCls) && pv0.allHead.includes("지워집니다"), JSON.stringify(pv0));
-    const pv1 = await pm.evaluate(() => ({ note: document.getElementById("mpNote").textContent, rows: [...document.querySelectorAll("#mpBody tr")].length }));
-    await pm.click("#mpOkBtn"); await pm.waitForTimeout(600);
-    const merged = await pm.evaluate(() => wbsData.find(t => t.id === "1.1").name);
-    check("PM merges the worker's file through the preview (W1 only); no stale warning for a current file", merged === "W1 설계 (가작업 수정)" && !pv1.note.includes("이전 프로젝트 파일") && pv1.note.includes("가작업"), JSON.stringify(pv1));
-    // PM 이 새 프로젝트 파일을 낸 뒤, 예전 프로젝트 파일 기준 파일을 올리면 경고
+    check("Member's file: master copy from MEMBER · own W1 with the member's own password info; the edited row carries a newer change time",
+      mine.name.endsWith(`_wg_a_${today}.json`) && jm.exchange.role === "MEMBER" && jm.exchange.own === "W1" && !!jm.memberCredential && jm.memberCredential.empNo === "wg_a"
+      && String(jm.data.wbsData.find(x => x.id === "1.1")._upd || "") > String(j1.data.wbsData.find(x => x.id === "1.1")._upd || ""), JSON.stringify({ n: mine.name, x: jm.exchange }));
+    // PM: 받은 파일 적용 — 보낸 사람 담당(W1)만 미리 체크, 프로젝트 설정은 안 받음
+    const ap = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const c = Exchange._ctx, pl = Exchange.plan();
+      return { picks: [...c.picks].join(), settings: c.settings, down: c.down, upd: pl.wbsData.upd, add: pl.wbsData.add, dels: pl.wbsData.dels.length, shown: getComputedStyle(document.getElementById("xchModal")).display }; }, mine.text);
+    await pm.evaluate(() => Exchange.apply()); await pm.waitForTimeout(900);
+    const pa = await pm.evaluate(async p => { const u = projectUsers.find(x => x.empNo === "wg_a"); return { w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, pwd: await PwdHash.match(await AuthManager.hashPassword(p), u.pwdHash || "") }; }, PWD.wg_a);
+    check("PM applies the member's file: only the sender's W1 pre-checked, no settings; W1 updated, W2 untouched; the member's PC password reaches the PM side",
+      ap.shown === "flex" && ap.picks === "W1" && !ap.settings && !ap.down && ap.upd === 1 && ap.add === 0 && ap.dels === 0 && pa.w1 === "W1 설계 (가작업 수정)" && pa.w2 === "W2 설계" && pa.pwd, JSON.stringify({ ap, pa }));
+    // PM 이 나중에 W1 을 고치고 행을 더함 → 예전 멤버 파일을 다시 적용: 내 것이 더 새로운 행은 유지, 내 쪽에만 있는 행은 삭제 후보 (체크해야 지움)
     await pm.waitForTimeout(1100);
-    const pkg2 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
-    await pm.evaluate(async t => { await MergeTable.previewFile(new File([t], "old.json"), { scope: "W1" }); }, mine.text);
-    const warn = await pm.evaluate(() => document.getElementById("mpNote").textContent);
-    await pm.evaluate(() => MergeTable.close());
-    check("A file based on an older project file shows a warning in the preview", warn.includes("이전 프로젝트 파일"), warn);
-    // 작업자 자료를 엑셀로 보내도 됨: 파일정보 시트(기준 프로젝트 파일 · 보낸 사람)로 같은 경고, 미리 보기로 반영
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").aProg = 30; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    const xl = await wa.evaluate(async () => {
-      const o = ExcelSync._triggerDownload; let got = null;
-      ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
-      try { GShell.go("tab-merge"); SubTabs.show("merge", "merge"); const s = document.getElementById("workDataSubsysSelect"); s.value = "W1"; MergeTable.selectUnit("sys"); MergeTable.download("EXCEL"); } finally { ExcelSync._triggerDownload = o; }
-      const buf = new Uint8Array(await got.b.arrayBuffer()); let bin = ""; buf.forEach(x => { bin += String.fromCharCode(x); });
-      return { name: got.n, b64: btoa(bin) };
-    });
-    await pm.evaluate(async x => { const bin = atob(x.b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      await MergeTable.previewFile(new File([u], "wg_a.xlsx"), { scope: "W1", title: "📋 자료 올리기" }); }, xl);
-    const pvx = await pm.evaluate(() => ({ note: document.getElementById("mpNote").textContent, wbs: [...document.querySelectorAll("#mpBody tr")].filter(r => /WBS/.test(r.textContent)).map(r => r.querySelector(".mp-apply").textContent).join() }));
-    await pm.click("#mpOkBtn"); await pm.waitForTimeout(600);
-    const xa = await pm.evaluate(() => wbsData.find(t => t.id === "1.1").aProg);
-    check("Worker data can also go as Excel: the file carries its project file version and sender (stale warning), PM merges it through the preview",
-      /\.xlsx$/.test(xl.name) && pvx.note.includes("이전 프로젝트 파일") && pvx.note.includes("가작업") && parseInt(pvx.wbs, 10) > 0 && xa === 30, JSON.stringify({ n: xl.name, pvx, xa }));
-    // 작업자가 새 프로젝트 파일을 가져와도 내 담당(W1) 작업은 그대로, W2 는 프로젝트 파일대로
-    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    const pkg3 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
+    await pm.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (PM 나중 수정)"; wbsData.push({ id: "1.2", level: 2, system: "W1", name: "W1 PM 추가", weight: 0, pProg: 0, aProg: 0 }); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    const kp = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const pl = Exchange.plan(); const r = { keep: pl.wbsData.keep, upd: pl.wbsData.upd, dels: pl.wbsData.dels.map(d => d.label).join() };
+      await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.w1 = wbsData.find(t => t.id === "1.1").name; r.kept = !!wbsData.find(t => t.id === "1.2");
+      await Exchange.open(new File([t], "wg_a.json")); Exchange.toggleDel(Exchange.plan().wbsData.dels[0].id, true); await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.gone = !wbsData.find(t => t.id === "1.2"); return r; }, mine.text);
+    check("Applying an older file keeps my newer rows; my extra rows are deletion candidates, kept unless ticked (ticked = removed)",
+      kp.keep >= 1 && kp.upd === 0 && /1\.2/.test(kp.dels) && kp.w1 === "W1 설계 (PM 나중 수정)" && kp.kept && kp.gone, JSON.stringify(kp));
+    // PM → 멤버: W2 · 프로젝트 설정을 고치고 wg_b 암호를 초기화한 파일 → 멤버 PC 는 내 담당 W1 만 빼고 받음, 초기화 표시도 받음
+    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; projectConfig.xchTest = "PM 설정"; const b = projectUsers.find(x => x.empNo === "wg_b"); b.pwdHash = ""; b.pwdTemp = false; b.pwdReset = true; b.pwdAt = AuthManager.pwdStamp(); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    const pkgDown = await grab(pm, 'Exchange.send()');
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 2차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    await wa.evaluate(async t => { await SmartMergeCenter.importConsolidated({ target: { files: [new File([t], "pkg3.json")], value: "" } }); }, pkg3.text);
-    await wa.waitForTimeout(300);
-    await wa.click("#confirmDialogOkBtn"); await wa.waitForTimeout(800);
-    const after = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp }));
-    check("Worker imports a newer project file: own W1 work kept, W2 updated, package version updated",
-      after.w1 === "W1 설계 (가작업 2차)" && after.w2 === "W2 설계 (PM 수정)" && after.stamp === JSON.parse(pkg3.text).packageStamp, JSON.stringify(after));
-    // 다시 열어도 자료 유지 (IndexedDB)
-    await wa.reload(); await wa.waitForTimeout(1500); await waitApp(wa);
-    const kept = await wa.evaluate(() => wbsData.find(t => t.id === "1.1").name);
-    check("Data survives a reload (stored in IndexedDB)", kept === "W1 설계 (가작업 2차)", kept);
-    // 작업자 선택 화면에서 새 프로젝트 파일 올리기 → 고르기 (최신으로 맞추기 / 전부 바꾸기 / 그대로)
-    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 3차)"; rebuildAll(true); persistChanges(true);
-      await UserAdmin._save({ isNew: true, empNo: "wg_c", name: "다작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "MEMBER", subsystem: "W2" } } }); });
-    await pm.waitForTimeout(1100);
-    const pkg4 = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
-    const s4 = JSON.parse(pkg4.text).packageStamp;
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 3차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    await wa.waitForTimeout(500);
-    const toLogin = async () => { await wa.evaluate(() => { AuthManager._clearSession(); return AppStore.reload(); }); await wa.waitForTimeout(1800); };
-    const choice = () => wa.evaluate(() => { const b = document.getElementById("localPkgChoice"); return { shown: getComputedStyle(b).display !== "none", text: b.textContent }; });
-    const pickChoice = k => wa.evaluate(k => document.querySelector(`#localPkgChoice button[data-click-args*='"${k}"']`).click(), k);
-    await toLogin();
-    await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
-    const ch = await choice();
-    check("Login screen: a project file on a PC that already has data asks latest / replace all / keep, and says it is newer",
-      ch.shown && ch.text.includes("최신 프로젝트 파일로 맞추기") && ch.text.includes("전부 바꾸기") && ch.text.includes("그대로") && ch.text.includes("새 프로젝트 파일"), ch.text.slice(0, 240));
-    await pickChoice("keep"); await wa.waitForTimeout(300);
-    const kp = await choice();
+    const wd = await wa.evaluate(async t => { await Exchange.open(new File([t], "pm.json")); const c = Exchange._ctx, r = { picks: [...c.picks].join(), settings: c.settings, down: c.down };
+      await Exchange.apply(); await new Promise(x => setTimeout(x, 900)); const b = projectUsers.find(x => x.empNo === "wg_b");
+      return Object.assign(r, { w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, cfg: projectConfig.xchTest, resetB: !!(b && b.pwdReset) }); }, pkgDown.text);
+    check("Member applies the PM's file: all but own W1 plus project settings pre-checked; own W1 work kept, W2 and settings updated; the PM's password reset reaches the member PC (no hashes sent down)",
+      wd.down && wd.picks === "W2" && wd.settings && wd.w1 === "W1 설계 (가작업 2차)" && wd.w2 === "W2 설계 (PM 수정)" && wd.cfg === "PM 설정" && wd.resetB && !/pwdHash/.test(JSON.stringify(JSON.parse(pkgDown.text).users)), JSON.stringify(wd));
+    // 이미 이 프로젝트가 있는 PC 에서 로그인 화면에 받은 파일을 넣으면 바꾸지 않고 [받은 파일 적용]을 안내
+    await wa.evaluate(() => { AuthManager._clearSession(); return AppStore.reload(); }); await wa.waitForTimeout(1800);
+    await wa.setInputFiles("#localStartInput", tmpFile(pkgDown.name, pkgDown.text)); await wa.waitForTimeout(1200);
+    const lg = await wa.evaluate(() => document.getElementById("localPkgChoice").textContent);
+    check("Login screen on a PC that already has the project: points to [받은 파일 적용] instead of replacing", /이미 있습니다/.test(lg) && /받은 파일 적용/.test(lg), lg.slice(0, 160));
+
+    console.log("\n[Multi-subsystem members, password sync, save JSON, ID-only login (v1.7)]");
     await pickWorker(wa, "wg_a", PWD);
-    const k1 = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name }));
-    check("[이 PC 자료 그대로] changes nothing", !kp.shown && k1.w1 === "W1 설계 (가작업 3차)" && k1.w2 === "W2 설계 (PM 수정)", JSON.stringify(k1));
-    await toLogin();
-    await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
-    await pickChoice("latest"); await wa.waitForTimeout(2600);
-    const pend = await wa.evaluate(async () => { const note = document.getElementById("localPkgChoice").textContent; WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300));
-      return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), note }; });
-    await pickWorker(wa, "wg_a", PWD); await wa.waitForTimeout(800);
-    const l1 = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp, pending: !!AppStore.getItem("PPRJMGMT_PENDING_PKG") }));
-    check("[최신 프로젝트 파일로 맞추기]: new worker selectable at once; after picking the worker own W1 work kept, W2 and version updated",
-      pend.workers.includes("wg_c") && pend.note.includes("받아 둔 프로젝트 파일") && l1.w1 === "W1 설계 (가작업 3차)" && l1.w2 === "W2 설계 (PM 3차)" && l1.stamp === s4 && !l1.pending, JSON.stringify({ pend, l1 }));
-    await toLogin();
-    await wa.setInputFiles("#localStartInput", tmpFile(pkg4.name, pkg4.text)); await wa.waitForTimeout(1200);
-    const same = await choice();
-    await pickChoice("replace"); await wa.waitForTimeout(300);
-    const warnR = await choice();
-    await pickChoice("replaceNow"); await wa.waitForTimeout(2600);
-    await pickWorker(wa, "wg_a", PWD);
-    const r1 = await wa.evaluate(() => wbsData.find(t => t.id === "1.1").name);
-    check("[프로젝트 파일로 전부 바꾸기] asks once more, then this PC matches the project file exactly (same-version note shown)",
-      same.text.includes("같습니다") && warnR.text.includes("사라집니다") && r1 === "W1 설계 (가작업 수정)", JSON.stringify({ r1, same: same.text.slice(0, 120) }));
-    // 배포 폴더의 최신 프로젝트 파일(shared/latest.json): 화면을 열 때 자동으로 읽음
-    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 4차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    await pm.waitForTimeout(1100);
-    const lj = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("SERVER")');
-    const s5 = JSON.parse(lj.text).packageStamp;
-    fs.writeFileSync(path.join(web.tmp, "pprjmgmt", "shared", "latest.json"), lj.text);
-    check("PM makes the deploy project file named latest.json (whole project, new version)", lj.name === "latest.json" && JSON.parse(lj.text).targetScope === "ALL" && s5 > s4, lj.name + " " + s5);
-    wb = await newPage();
-    await wb.goto(web.url); await wb.waitForTimeout(2500);
-    // 자료가 없는 새 PC: 서버의 프로젝트 파일로 시작할지 묻는다 → [이 프로젝트 파일로 시작]
-    const askShown = await wb.$eval("#syncAskModal", e => getComputedStyle(e).display === "flex").catch(() => false);
-    if (askShown) { await wb.click("#syncAskBtns button:first-child"); await wb.waitForTimeout(3500); }
-    await wb.waitForFunction(() => window.AppBoot && window.WorkerPick, null, { timeout: 8000 }).catch(() => {});
-    const nb = await wb.evaluate(() => (async () => { WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300)); return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }; })());
-    await pickWorker(wb, "wg_b", PWD);
-    const nb2 = await wb.evaluate(() => ({ wbs: wbsData.length, w2: wbsData.find(t => t.id === "2.1").name, own: Permission.ownSubsystem() }));
-    check("New PC opening the site is asked, then starts from the server project file (no file to pass around)",
-      askShown && nb.workers.includes("wg_b") && nb.proj.includes(j1.projectName) && nb2.wbs === 4 && nb2.w2 === "W2 설계 (PM 4차)" && nb2.own === "W2", JSON.stringify({ nb, nb2 }));
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 4차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    await wa.waitForTimeout(500);
-    await toLogin(); await wa.waitForTimeout(1500);
-    const sn = await choice();
-    await pickWorker(wa, "wg_a", PWD); await wa.waitForTimeout(800);
-    const sv = await wa.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, stamp: projectConfig.packageStamp }));
-    check("PC with data: a newer server project file is announced on the worker screen and applied after picking the worker (own W1 kept)",
-      sn.shown && sn.text.includes("새 프로젝트 파일이 올라와 있습니다") && sv.w1 === "W1 설계 (가작업 4차)" && sv.w2 === "W2 설계 (PM 4차)" && sv.stamp === s5, JSON.stringify({ sn: sn.text.slice(0, 120), sv }));
-    await toLogin();
-    const again = await choice();
-    await pm.evaluate(async () => { vocData.push({ id: "VOC-E2E-BUG", system: "W1", vocType: "결함", severity: "보통", priority: "중", title: "e2e judged defect", reqDate: "2026-11-02", status: "진행" }); await SyncManager.save(["vocData"], { notify: false }); });
-    await pm.reload(); await pm.waitForTimeout(1800); await waitApp(pm);
-    const vocKept = await pm.evaluate(() => { const r = { voc: vocData.some(v => v.id === "VOC-E2E-BUG"), def: defectData.some(d => d.id === "VOC-E2E-BUG") }; vocData = vocData.filter(v => v.id !== "VOC-E2E-BUG"); return r; });
-    await pm.evaluate(() => SyncManager.save(["vocData"], { notify: false }));
-    check("A VOC judged 결함 stays in the VOC list after reopening (not moved to the test defect list)", vocKept.voc && !vocKept.def, JSON.stringify(vocKept));
-    const pmSame = await pm.evaluate(() => ({ w2: wbsData.find(t => t.id === "2.1").name, pending: !!AppStore.getItem("PPRJMGMT_PENDING_PKG"), dlg: getComputedStyle(document.getElementById("confirmDialogModal")).display }));
-    check("Same version is not applied again (worker PC and the PM's own PC are left alone)", !again.shown && pmSame.w2 === "W2 설계 (PM 4차)" && !pmSame.pending && pmSame.dlg === "none", JSON.stringify({ again, pmSame }));
-    // ---- 1.7: 여러 서브시스템 담당 · 내 작업 파일 이름 · 여러 파일 한꺼번에 합치기 · 멤버 암호 반영 · 저장 JSON · 아이디만 로그인 ----
-    console.log("\n[Multi-subsystem members, batch merge, password sync, save JSON, ID-only login (v1.7)]");
-    await pickWorker(wa, "wg_a", PWD);
-    // PM: wg_a 에게 W1 · W2 둘 다 맡김 (멤버 정보는 한 칸 "W1,W2")
+    // PM: wg_a 에게 W1 · W2 둘 다 맡김 (멤버 정보는 한 칸 "W1,W2") → 보낸 파일을 멤버가 적용하면 멤버 PC 에도 같은 배정
     await pm.evaluate(async () => { const u = projectUsers.find(x => x.empNo === "wg_a"); ProjectManager.setUserAssignment(projectUsers.indexOf(u), "subsystem", "W1,W2"); await SyncManager.save(null, { notify: false }); });
     const pmA = await pm.evaluate(() => ProjectContext.member(projectUsers.find(x => x.empNo === "wg_a"), ProjectContext.current).subsystem);
-    // 멤버 PC 에도 같은 배정 (보통은 PM 이 보낸 프로젝트 파일로 들어옴 — 여기서는 바로 맞춤)
-    // 멤버 PC 의 배정은 PM 이 보낸 프로젝트 파일로 들어옴 (실제 쓰는 길 그대로)
-    const pkgM = await grab(pm, 'SmartMergeCenter.downloadMasterPackage("JSON")');
-    await wa.evaluate(async t => { await SmartMergeCenter.importConsolidated({ target: { files: [new File([t], "pkgM.json")], value: "" } }); }, pkgM.text);
-    await wa.waitForTimeout(300); await wa.click("#confirmDialogOkBtn").catch(() => {}); await wa.waitForTimeout(800);
+    const pkgM = await grab(pm, 'Exchange.send()');
+    await wa.evaluate(async t => { await Exchange.open(new File([t], "pkgM.json")); await Exchange.apply(); }, pkgM.text);
+    await wa.waitForTimeout(900);
     const assignW1W2 = () => wa.evaluate(() => { AuthManager.currentUser = AuthManager._buildSessionUser(AuthManager.findUser("wg_a")); });
     await assignW1W2();
     const perm = await wa.evaluate(() => ({ own: Permission.ownSubsystems().join(), w1: Permission.canWriteSubsystem("W1"), w2: Permission.canWriteSubsystem("W2"), w3: Permission.canWriteSubsystem("W3") }));
     check("A member can own several subsystems (W1,W2): both writable, others not", pmA === "W1,W2" && perm.own === "W1,W2" && perm.w1 && perm.w2 && !perm.w3, JSON.stringify({ pmA, perm }));
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 5차)"; wbsData.find(t => t.id === "2.1").name = "W2 설계 (가작업 5차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
-    const multi = await grab(wa, '(async () => { GShell.go("tab-merge"); SubTabs.show("merge", "merge"); SmartMergeCenter.refreshMergeUiPermissions(); LocalPkg.sendMine("JSON"); })()');
+    const multi = await grab(wa, 'Exchange.send()');
     const jmu = JSON.parse(multi.text);
-    const wk = await wa.evaluate(() => WeekFmt.label(projectConfig.reportDate));
-    check("Worker's file covers both own subsystems in one file; name starts with <member ID>_<base week>_; carries the member's password info",
-      jmu.targetScope === "W1,W2" && multi.name.startsWith(`wg_a_${wk}_`) && jmu.wbsData.length === 4 && jmu.exportedByEmpNo === "wg_a" && !!jmu.memberCredential && jmu.memberCredential.empNo === "wg_a",
-      JSON.stringify({ n: multi.name, sc: jmu.targetScope, cred: !!jmu.memberCredential, opts: await wa.evaluate(() => [...document.getElementById("workDataSubsysSelect").options].map(o => o.value).join("|") + " own=" + Permission.ownSubsystem()) }));
-    // PM: 파일 두 개를 한꺼번에 (같은 W1 범위의 예전 파일 + 새 파일) → 새 파일만 체크, 반영하면 W1 · W2 모두 바뀌고 wg_a 암호도 PM 쪽에 맞춰짐
-    // 앞의 한 파일 올리기(미리 보기)로 이미 wg_a 가 PC 에서 바꾼 암호가 PM 쪽에 들어와 있음
-    // 저장값은 PBKDF2 형식이라 같은 문자열 비교가 아니라 그 암호로 맞는지 확인
-    const pmHashBefore = await pm.evaluate(async p => { const h = projectUsers.find(x => x.empNo === "wg_a").pwdHash || "", want = await AuthManager.hashPassword(p); return { h, ok: await PwdHash.match(want, h) }; }, PWD.wg_a);
-    await pm.evaluate(async ([a, b]) => { await MergeBatch.open([new File([a], "old_W1.json", { lastModified: 1 }), new File([b], "new_W1W2.json")]); }, [mine.text, multi.text]);
-    const bl = await pm.evaluate(() => ({ rows: [...document.querySelectorAll("#mbBody tr")].map(r => ({ on: r.querySelector(".mb-chk").checked, t: r.textContent.replace(/\s+/g, " ") })), shown: getComputedStyle(document.getElementById("mergeBatchModal")).display }));
-    await pm.evaluate(() => MergeBatch.confirm()); await pm.waitForTimeout(800);
-    const bm = await pm.evaluate(() => ({ w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, hash: projectUsers.find(x => x.empNo === "wg_a").pwdHash, temp: !!projectUsers.find(x => x.empNo === "wg_a").pwdTemp }));
-    check("PM merges several member files at once: each file goes to its own scope, the newer file for an overlapping subsystem wins (older unchecked), the member's PC password is on the PM side (single-file and batch merge)",
-      bl.shown === "flex" && bl.rows.length === 2 && !bl.rows[0].on && bl.rows[1].on && /더 새 파일/.test(bl.rows[0].t) && /W1, W2/.test(bl.rows[1].t) && /이전 기준/.test(bl.rows[0].t)
-      && bm.w1 === "W1 설계 (가작업 5차)" && bm.w2 === "W2 설계 (가작업 5차)" && bm.hash === jmu.memberCredential.pwdHash && bm.hash === pmHashBefore.h && pmHashBefore.ok && !bm.temp, JSON.stringify({ bl, bm, pmHashBefore }));
+    const mu = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a_W1W2.json")); const r = { picks: [...Exchange._ctx.picks].sort().join() }; await Exchange.apply(); await new Promise(x => setTimeout(x, 900));
+      return Object.assign(r, { w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name }); }, multi.text);
+    check("Member owning W1,W2: one file covers both; the PM applies it with both pre-checked; the file carries the member's password info",
+      jmu.exchange.own === "W1,W2" && !!jmu.memberCredential && jmu.memberCredential.empNo === "wg_a" && mu.picks === "W1,W2" && mu.w1 === "W1 설계 (가작업 5차)" && mu.w2 === "W2 설계 (가작업 5차)", JSON.stringify({ own: jmu.exchange.own, mu }));
     // 같은 암호 정보를 다시 올려도 바뀌지 않음 · PM 이 나중에 초기화하면 예전 파일의 암호는 들어오지 않음
     const credRule = await pm.evaluate(c => { const a = MemberCred.check(c, { exportedByEmpNo: "wg_a", targetScope: "W1,W2" }); const u = projectUsers.find(x => x.empNo === "wg_a");
       const keep = { h: u.pwdHash, t: u.pwdAt }; u.pwdHash = ""; u.pwdAt = AuthManager.pwdStamp(); const b = MemberCred.check(c, { exportedByEmpNo: "wg_a", targetScope: "W1,W2" }); u.pwdHash = keep.h; u.pwdAt = keep.t;
@@ -406,8 +298,6 @@ async function main() {
       lp === "none" && li.who === "wg_a" && !li.verified && cf.active === "tab-master" && cf.overlay === "none", JSON.stringify({ lp, li, cf }));
     await pm.evaluate(() => AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"));
     await wa.evaluate(() => AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"));
-    // 다음 시험이 빈 PC 로 화면을 열 때 질문 창이 뜨지 않도록 배포 폴더의 프로젝트 파일을 치움
-    fs.rmSync(path.join(web.tmp, "pprjmgmt", "shared", "latest.json"), { force: true });
     // WBS 가중치: 서브시스템 100 기준 · 상위 변경 시 하위 자동 조정 · 경고색 유지 · 오류 보정 · 서브시스템 가중치로 종합
     } catch (e) { stepError("File exchange · multi-subsystem · ID-only login", e); }
     try {
@@ -1108,9 +998,9 @@ async function main() {
     const usage = await pm.evaluate(() => document.getElementById("daUsage").textContent);
     check("Data management shows browser storage usage", usage.includes("IndexedDB"), usage);
     } catch (e) { stepError("Workgroup backup compatibility · data management", e); }
-    const pages = [pm, wa, wb, wc].filter(Boolean);
+    const pages = [pm, wa, wc].filter(Boolean);
     check("No requests outside /pprjmgmt (no server, no external calls) and no page errors",
-      pages.every(pg => pg.external.length === 0 && pg.errors.length === 0) && pages.length === 4, [].concat(...pages.map(pg => pg.external.concat(pg.errors))).slice(0, 4).join(" | "));
+      pages.every(pg => pg.external.length === 0 && pg.errors.length === 0) && pages.length === 3, [].concat(...pages.map(pg => pg.external.concat(pg.errors))).slice(0, 4).join(" | "));
   } finally {
     web.stop();
   }

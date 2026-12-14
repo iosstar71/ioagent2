@@ -1,7 +1,7 @@
 // =============================================================================
 // 회의록 엑셀 양식 (MeetingTemplate) — 회사 회의록 양식(xlsx)에 회의 내용을 채워 내려받음
 // -----------------------------------------------------------------------------
-//  양식: 프로젝트 설정의 올린 양식(projectConfig.reportTemplates.meeting — [💾 저장]하면 기록, 프로젝트 파일 JSON · latest.json ·
+//  양식: 프로젝트 설정의 올린 양식(projectConfig.reportTemplates.meeting — [💾 저장]하면 기록, 보낼 파일 · 
 //        Workgroup 서버로 팀에 함께 감) → 없으면 기본 양식(BUILTIN_REPORT_TEMPLATES.meeting, 회사 회의록 양식 기준)
 //  채우기 규칙은 XlsxTemplate (자리표시 {{이름}} · 반복 {{안건.제목}} …). 자리표시 목록은 KEYS
 //  안건은 최소 MIN_AGENDAS 개, Action Item 은 최소 MIN_ACTIONS 줄 자리를 남김 (손으로 적을 칸)

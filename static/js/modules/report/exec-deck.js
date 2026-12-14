@@ -408,7 +408,8 @@ var ExecDeck = {
       const cell = c => {
         const w = Math.round((c.lineW || 0.75) * 12700);
         const span = `${c.rowSpan > 1 ? ` rowSpan="${c.rowSpan}"` : ""}${c.gridSpan > 1 ? ` gridSpan="${c.gridSpan}"` : ""}`;
-        if (c.vMerge || c.hMerge) return `<a:tc${span}${c.hMerge ? ' hMerge="1"' : ""}${c.vMerge ? ' vMerge="1"' : ""}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ko-KR"/></a:p></a:txBody><a:tcPr/></a:tc>`;
+        // 합쳐진 자리의 빈 문단에도 글자 크기를 줌 — 크기가 없으면 PowerPoint 기본 18pt 줄 높이로 그 행이 커져 표가 장 아래로 넘침
+        if (c.vMerge || c.hMerge) return `<a:tc${span}${c.hMerge ? ' hMerge="1"' : ""}${c.vMerge ? ' vMerge="1"' : ""}><a:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="ko-KR" sz="100"/></a:p></a:txBody><a:tcPr marT="0" marB="0"/></a:tc>`;
         const fillXml = c.fill ? `<a:solidFill><a:srgbClr val="${c.fill}"/></a:solidFill>` : "<a:noFill/>";
         return `<a:tc${span}><a:txBody><a:bodyPr/><a:lstStyle/>${c.paras.map(q => para(q, 0)).join("")}</a:txBody>` +
           `<a:tcPr marL="${padX}" marR="${padX}" marT="${padY}" marB="${padY}" anchor="${c.anchor === "t" ? "t" : "ctr"}">${ln("lnL", c.line, w)}${ln("lnR", c.line, w)}${ln("lnT", c.line, w)}${ln("lnB", c.line, w)}${fillXml}</a:tcPr></a:tc>`;

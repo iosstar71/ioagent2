@@ -576,6 +576,18 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 /* 조치가 필요할 때만 보이는 안내 한 줄 (머리줄 아래) */
 .wf-notice { display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); }
 .wf-notice[hidden] { display: none; }
+/* [SimpleL] 받은 파일 적용 창 (modules/dataio/exchange.js) */
+.xch-modal { width: 640px; max-width: 96vw; max-height: 90vh; overflow-y: auto; }
+.xch-info { margin-bottom: 8px; padding: 8px 10px; border-radius: 6px; background: var(--sub); font-size: var(--fs-sm); line-height: 1.6; }
+.xch-dir { color: var(--primary); font-weight: 700; }
+.xch-warn { margin-top: 4px; color: var(--warn); font-weight: 700; }
+.xch-picks { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 4px 10px; font-size: var(--fs-sm); }
+.xch-pick { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+.xch-set { flex-basis: 100%; }
+.xch-table { width: 100%; margin-bottom: 10px; }
+.xch-empty { margin: 4px 4px 10px; color: var(--muted); font-size: var(--fs-sm); }
+.xch-dels { display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow-y: auto; margin: 4px 4px 8px; font-size: var(--fs-sm); }
+.xch-del { display: flex; align-items: center; gap: 6px; cursor: pointer; }
 .g-pkg-menu .g-menu-item { display: block; text-align: left; }
 .g-pkg-hint { display: block; font-size: var(--fs-2xs, 10px); color: var(--text-muted, #64748b); font-weight: normal; margin-top: 1px; }
 .g-pkg-ver { font-size: var(--fs-xs, 11px); }
@@ -1275,9 +1287,6 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 #reqMasterTable .lt-c-origin select { width: 78px; min-width: 76px; padding-left: 6px; padding-right: 20px; }
 #reqMasterTable .lt-c-sys { width: 108px; min-width: 100px; }
 #reqMasterTable .lt-c-sys select { width: 98px; }
-#reqMasterTable .lt-c-title { min-width: 240px; width: 22%; }
-#reqMasterTable .lt-c-detail { min-width: 240px; width: 24%; }
-#reqMasterTable.detail-collapsed .lt-c-title { min-width: 340px; width: 36%; }
 /* [v1.3.3] 주간보고서(PPT) 커스텀 양식 빈칸 카드 스타일 */
 .deck-design[data-design="custom"] .deck-thumb-custom {
   display: flex;

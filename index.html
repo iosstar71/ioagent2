@@ -244,7 +244,7 @@
 <!--#sa-->
     <!-- [Local] 프로젝트 파일(최신 자료 파일) 다운로드 · 가져오기 — 자주 쓰므로 상단에 -->
     <div class="g-menu-wrap">
-      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="PM: 팀원 배포·PL 취합 / PL: 최신본 받기·내 파트 제출">🤝 팀 공유 ▾</button>
+      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="보낼 파일 만들기 · 받은 파일 적용">🤝 주고받기 ▾</button>
       <div class="g-menu g-menu-right g-pkg-menu" id="gPkgMenu" hidden></div>
     </div>
 <!--#/sa-->
@@ -1036,6 +1036,7 @@
               <button class="btn btn-sm" data-btn="neutral" data-click="WeeklyReportManager.openHistoryModal" title="이전 주차 보고서의 요약·현안 내용을 복사합니다.">📋 이전 보고서 내용 복사</button>
             </div>
             <div class="wr-toolbar-group wr-toolbar-view">
+              <button type="button" class="btn btn-sm" data-btn="nav" data-click="ReportTabs.show" data-click-args='["deck"]' title="이 주차의 주간보고 PPT 화면으로 이동합니다 (작성 완료한 내용으로 만듦)">📽 주간보고 PPT로</button>
               <button id="btnWrSecAllToggle" type="button" class="btn btn-sm" data-btn="neutral" data-click="WeeklyReportManager.toggleAllSections" title="8개 작성 영역을 모두 펼치거나 핵심 3개만 펼친 상태로 전환합니다">▾ 전체 펼침</button>
             </div>
           </div>
@@ -1690,7 +1691,9 @@
             <div class="mt-btns">
               <span class="mt-step">2 체크한 자료</span>
               <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MergeTable.download" data-click-args='["EXCEL"]'>📥 엑셀 다운로드</button>
+<template data-edition="workgroup">
               <button type="button" class="btn btn-sm" data-btn="json-down" data-click="MergeTable.download" data-click-args='["JSON"]'>📥 JSON 다운로드</button>
+</template>
               <input type="file" id="mtUpInput" style="display:none;" multiple accept=".xlsx,.xls,.csv,.json" data-change="MergeTable.upload" data-change-args='["$event"]'>
               <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="MergeTable.pick" title="엑셀 · JSON 파일을 올리면 미리 보기에서 확인한 뒤 반영합니다">📤 파일 업로드</button>
             </div>
@@ -3367,6 +3370,21 @@
   </div>
 </template>
 
+<!--#sa-->
+  <!-- [SimpleL] 받은 파일 적용 (modules/dataio/exchange.js) -->
+  <input type="file" id="xchInput" hidden accept=".json" data-change="Exchange.onFile" data-change-args='["$event"]'>
+  <div class="modal-overlay" id="xchModal">
+    <div class="modal xch-modal">
+      <div class="card-title"><span>📥 받은 파일 적용</span><button class="btn btn-secondary btn-sm" data-click="Exchange.close">닫기</button></div>
+      <div id="xchBody"></div>
+      <div class="pm-hint">적용하기 전에 지금 상태를 복원 지점으로 남깁니다. 고른 서브시스템만 내 마스터에 현행화하고, 받은 파일로 통째로 바꾸지 않습니다.</div>
+      <div class="u-flex u-jc-end u-gap-6 u-mt-10">
+        <button class="btn btn-secondary btn-sm" data-click="Exchange.close">취소</button>
+        <button class="btn btn-primary btn-sm" data-click="Exchange.apply">✅ 적용</button>
+      </div>
+    </div>
+  </div>
+<!--#/sa-->
   <!-- 업로드 미리 보기 (자료 관리 · 각 화면 📤 공통) -->
   <div class="modal-overlay" id="mergeBatchModal">
     <div class="modal mb-modal">
@@ -3645,6 +3663,7 @@
   <script src="static/js/core/save-folder.js"></script>
   <script src="static/js/core/work-file.js"></script>
   <script src="static/js/modules/dataio/member-cred.js"></script>
+  <script src="static/js/modules/dataio/exchange.js"></script>
 <!--#/sa-->
   <script src="static/js/core/storage.js"></script>
   <script src="static/js/modules/weekly/weekly-report.js"></script>

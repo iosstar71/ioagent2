@@ -1,0 +1,212 @@
+// =============================================================================
+// [SimpleL] 팀과 주고받기 (Exchange) — [📤 보낼 파일 만들기] · [📥 받은 파일 적용] 두 단추
+// -----------------------------------------------------------------------------
+//  모두(PM · PL · 멤버) 같은 이름의 마스터 파일을 자기 폴더에 둠 (SaveFolder). 주고받는 것은 늘 마스터 전체 사본
+//   - 보낼 파일: <마스터 이름>_<아이디>_<YYYYMMDD>.json — 보낸 사람 · 역할 · 담당 서브시스템을 파일 안(exchange)에 적음
+//       암호: 보낸 사람 본인 암호 해시(memberCredential — 위로 갈 때 쓰임) + 초기화 표시(pwdResets — 아래로 갈 때 쓰임, 해시 없음)
+//   - 받은 파일 적용: 내 마스터에 현행화 (받은 파일로 바꾸지 않음). 고른 서브시스템만
+//       미리 체크: 보낸 사람이 위(PM→PL · PL→멤버)면 「내 담당 빼고 전부 + 프로젝트 설정」, 아래면 「보낸 사람 담당」만
+//       행 규칙: 받은 파일에만 있는 행 = 추가 · 다른 행 = 받은 쪽(내 행의 수정 시각 _upd 가 더 새로우면 내 것 유지) ·
+//               내 쪽에만 있는 행 = 「삭제 후보」(체크해야 지움). 적용 직전 복원 지점
+//  같은 행 = 바뀌지 않는 키 _uid (없으면 ID)
+// =============================================================================
+var Exchange = {
+  RANK: { SYS_ADMIN: 3, PM: 3, LEAD: 2, MEMBER: 1 },
+  // 서브시스템마다 나뉘는 자료 (행의 서브시스템 칸)
+  SYS_KEYS: { wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
+  // 프로젝트 설정 묶음 (위에서 온 파일에서만 기본으로 받음)
+  SETTING_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "staffingData", "noticesData", "communicationsData"],
+  LABELS: { wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", meetingsData: "회의", weeklyReportsData: "주간보고" },
+  _ctx: null,
+
+  _rank(role) { return this.RANK[AuthManager.normalizeRole(role)] || 1; },
+  _rowKey(r) { return String((r && (r._uid || r.id)) || ""); },
+  _canon(k, r) { return Partition.canon(k, r); },
+  // 서브시스템에 속한 행인지 (주간보고는 서브시스템 보고만, 회의는 서브시스템 회의만 — 종합 · ALL 은 프로젝트 설정 묶음)
+  _sysOf(k, r) {
+    if (!r) return "";
+    if (k === "weeklyReportsData") return r.scope === "SYS" ? String(r.scopeValue || "") : "";
+    const s = String(r[this.SYS_KEYS[k]] || "");
+    return SubsysList.isAll(s) ? "" : s;
+  },
+
+  // ---- 보낼 파일 ----
+  fileName(empNo) {
+    const base = SaveFolder.fileName().replace(/\.json$/i, "");
+    const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
+    return `${base}_${safe(empNo)}_${DayUtil.today().replace(/-/g, "")}.json`;
+  },
+  payload() {
+    const u = AuthManager.getCurrentUser() || {};
+    const p = SaveFolder.payload();
+    p.exchange = {
+      kind: "IOSTAR_EXCHANGE_v1", by: u.empNo || "", byName: u.name || "", role: Permission.role(),
+      own: Permission.canEditAllSubsystems() ? "ALL" : Permission.ownSubsystem(), at: DayUtil.stamp()
+    };
+    const cred = MemberCred.mine();
+    if (cred) p.memberCredential = cred;
+    p.pwdResets = (projectUsers || []).filter(x => x && x.pwdReset && x.pwdAt && !ProjectContext.isAdminUser(x)).map(x => ({ empNo: x.empNo, at: x.pwdAt }));
+    return p;
+  },
+  async send() {
+    GShell.closeMenus();
+    if (SyncManager.isDirty()) {
+      const c = await SyncUI.ask(I18N.t("📤 보낼 파일 만들기"), I18N.tf("저장하지 않은 변경 {n}건이 있습니다. 보낼 파일에는 저장한 자료가 들어갑니다.", { n: SyncManager.dirtyCount() }), [
+        { id: "save", label: I18N.t("💾 저장하고 만들기"), cls: "btn-primary" },
+        { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }
+      ]);
+      if (c !== "save") return;
+      const r = await SyncManager.save(null, { notify: true });
+      if (!r.ok && !r.nothing) return;
+    }
+    const u = AuthManager.getCurrentUser() || {};
+    const name = this.fileName(u.empNo);
+    ExcelSync._triggerDownload(new Blob([JSON.stringify(this.payload(), null, 2)], { type: "application/json;charset=utf-8" }), name);
+    showToast(I18N.tf("📤 {n} 을 만들었습니다 — 메일 · 메신저로 보내세요.", { n: name }));
+  },
+
+  // ---- 받은 파일 적용 ----
+  pick() {
+    GShell.closeMenus();
+    const inp = document.getElementById("xchInput");
+    if (inp) { inp.value = ""; inp.click(); }
+  },
+  async onFile(e) {
+    const file = e && e.target && e.target.files ? e.target.files[0] : null;
+    if (e && e.target) e.target.value = "";
+    if (file) await this.open(file);
+  },
+  async open(file) {
+    let json;
+    try { json = JSON.parse(await file.text()); } catch (err) { return showToast(I18N.tf("⚠️ 파일을 읽지 못했습니다: {m}", { m: err.message }), "error"); }
+    const data = ProjectData._pick(json);
+    if (!data) return showToast(I18N.t("⚠️ IOSTAR-PM 프로젝트 파일이 아닙니다."), "warning");
+    const x = json.exchange || {};
+    const sender = (projectUsers || []).find(u => String(u.empNo).toLowerCase() === String(x.by || json.exportedBy || "").toLowerCase());
+    const senderRole = x.role || (sender ? (ProjectContext.member(sender, ProjectContext.current) || {}).role || sender.role : "PM");
+    const down = this._rank(senderRole) > this._rank(Permission.role());
+    const subs = [...new Set((data.subsystemsMeta || []).concat(subsystemsMeta || []).map(s => String(s.name || "")).filter(Boolean))];
+    const mineAll = Permission.canEditAllSubsystems(), own = Permission.ownSubsystems();
+    const from = String(x.own || "ALL");
+    const checked = s => down ? (mineAll ? true : !own.includes(s)) : (SubsysList.isAll(from) || SubsysList.has(from, s));
+    this._ctx = { file: file.name, json, data, x, down, subs, picks: new Set(subs.filter(checked)), settings: down, dels: new Set() };
+    this.render();
+    document.getElementById("xchModal").style.display = "flex";
+  },
+  close() { const m = document.getElementById("xchModal"); if (m) m.style.display = "none"; this._ctx = null; },
+
+  togglePick(s, on) { if (!this._ctx) return; if (on) this._ctx.picks.add(s); else this._ctx.picks.delete(s); this.render(); },
+  toggleSettings(on) { if (!this._ctx) return; this._ctx.settings = !!on; this.render(); },
+  toggleDel(id, on) { if (!this._ctx) return; if (on) this._ctx.dels.add(id); else this._ctx.dels.delete(id); },
+
+  // 자료마다 { rows(적용 뒤), add, upd, keep, dels:[{ id, k, label }] }
+  plan() {
+    const c = this._ctx, out = {};
+    Object.keys(this.SYS_KEYS).forEach(k => {
+      const mine = DataRegistry.get(k) || [], theirs = c.data[k] || [];
+      const r = { add: 0, upd: 0, keep: 0, dels: [] };
+      const inPick = row => c.picks.has(this._sysOf(k, row));
+      const mineBy = new Map(mine.filter(inPick).map(m => [this._rowKey(m), m]));
+      const block = [];
+      const seen = new Set();
+      theirs.filter(inPick).forEach(f => {
+        const id = this._rowKey(f), m = mineBy.get(id);
+        seen.add(id);
+        if (!m) { r.add++; block.push(DataRegistry.clone(f)); return; }
+        if (this._canon(k, f) === this._canon(k, m)) { block.push(m); return; }
+        if (String(m._upd || "") > String(f._upd || "")) { r.keep++; block.push(m); return; }
+        r.upd++; block.push(DataRegistry.clone(f));
+      });
+      // 내 쪽에만 있는 행: 「삭제 후보」 — 지우기로 고르지 않으면 내 순서의 바로 앞 행 뒤에 남김
+      let prev = null;
+      mine.filter(inPick).forEach(m => {
+        const id = this._rowKey(m);
+        if (seen.has(id)) { prev = id; return; }
+        const delId = `${k}::${id}`;
+        r.dels.push({ id: delId, k, label: `${this.LABELS[k]} · ${this._sysOf(k, m)} · ${m.id || ""} ${m.name || m.title || m.reqName || m.weekLabel || ""}`.trim() });
+        if (c.dels.has(delId)) return;
+        const at = prev ? block.findIndex(b => this._rowKey(b) === prev) : -1;
+        block.splice(at + 1, 0, m);
+        prev = id;
+      });
+      // 고른 서브시스템의 행은 내 배열의 그 자리(처음 나온 곳)에 묶음으로, 나머지는 그대로
+      const rows = [];
+      let placed = false;
+      mine.forEach(m => {
+        if (!inPick(m)) { rows.push(m); return; }
+        if (!placed) { rows.push(...block); placed = true; }
+      });
+      if (!placed) rows.push(...block);
+      r.rows = rows;
+      out[k] = r;
+    });
+    return out;
+  },
+
+  render() {
+    const c = this._ctx, box = document.getElementById("xchBody");
+    if (!c || !box) return;
+    const x = c.x, pl = this.plan();
+    const who = x.byName ? `${x.byName}(${x.by})` : (x.by || c.json.exportedBy || I18N.t("알 수 없음"));
+    const dir = c.down ? I18N.t("위에서 온 파일 — 내 담당 빼고 최신화") : I18N.t("아래에서 온 파일 — 보낸 사람 담당만 취합");
+    const otherName = c.json.projectName && c.json.projectName !== ProjectData.currentName();
+    let html = `<div class="xch-info"><b>${escapeHtml(c.file)}</b><br>${escapeHtml(I18N.tf("보낸 사람 {w} · {r} · 담당 {o} · {t}", { w: who, r: AuthManager.normalizeRole(x.role || "PM"), o: SubsysList.label(x.own || "ALL"), t: x.at || c.json.exportedAt || "" }))}<br><span class="xch-dir">${escapeHtml(dir)}</span>`
+      + (otherName ? `<div class="xch-warn">⚠️ ${escapeHtml(I18N.tf("다른 이름의 프로젝트 파일입니다 ({p}). 같은 프로젝트인지 확인하세요.", { p: c.json.projectName }))}</div>` : "") + `</div>`;
+    html += `<div class="g-menu-title">${I18N.t("반영할 서브시스템")}</div><div class="xch-picks">`
+      + c.subs.map(s => `<label class="xch-pick"><input type="checkbox" ${c.picks.has(s) ? "checked" : ""} data-change="Exchange.togglePick" data-change-args='${escapeAttr(JSON.stringify([s, "$checked"]))}'> ${escapeHtml(s)}</label>`).join("")
+      + `<label class="xch-pick xch-set"><input type="checkbox" ${c.settings ? "checked" : ""} data-change="Exchange.toggleSettings" data-change-args='["$checked"]'> ${I18N.t("프로젝트 설정 · 멤버 · 공지 · 투입 인력")}</label></div>`;
+    const rows = Object.keys(pl).filter(k => pl[k].add || pl[k].upd || pl[k].keep || pl[k].dels.length);
+    html += `<div class="g-menu-title">${I18N.t("바뀌는 것")}</div>` + (rows.length
+      ? `<table class="m-table xch-table"><thead><tr><th>${I18N.t("자료")}</th><th class="u-tr">${I18N.t("추가")}</th><th class="u-tr">${I18N.t("수정")}</th><th class="u-tr">${I18N.t("내 것 유지(더 새로움)")}</th><th class="u-tr">${I18N.t("삭제 후보")}</th></tr></thead><tbody>`
+        + rows.map(k => `<tr><td>${escapeHtml(this.LABELS[k])}</td><td class="u-tr">${pl[k].add}</td><td class="u-tr">${pl[k].upd}</td><td class="u-tr">${pl[k].keep}</td><td class="u-tr">${pl[k].dels.length}</td></tr>`).join("") + `</tbody></table>`
+      : `<div class="xch-empty">${I18N.t("고른 서브시스템에서 바뀌는 행이 없습니다.")}</div>`);
+    const dels = [].concat(...Object.keys(pl).map(k => pl[k].dels));
+    if (dels.length) html += `<div class="g-menu-title">${I18N.t("삭제 후보 — 받은 파일에 없는 내 행 (체크한 것만 지움)")}</div><div class="xch-dels">`
+      + dels.map(d => `<label class="xch-del"><input type="checkbox" ${c.dels.has(d.id) ? "checked" : ""} data-change="Exchange.toggleDel" data-change-args='${escapeAttr(JSON.stringify([d.id, "$checked"]))}'> ${escapeHtml(d.label)}</label>`).join("") + `</div>`;
+    box.innerHTML = html;
+    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(box);
+  },
+
+  async apply() {
+    const c = this._ctx;
+    if (!c) return;
+    if (!c.picks.size && !c.settings) return showToast(I18N.t("⚠️ 반영할 서브시스템이나 프로젝트 설정을 고르세요."), "warning");
+    const pl = this.plan();
+    BackupHistoryManager.createBackupSnapshot("받은파일적용직전", "ALL", false);
+    Object.keys(pl).forEach(k => DataRegistry.set(k, pl[k].rows));
+    const notes = [];
+    if (c.settings) {
+      const keepName = projectConfig.projectName;
+      if (c.data.projectConfig) projectConfig = Object.assign({}, projectConfig, c.data.projectConfig, { projectName: keepName });
+      if (Array.isArray(c.data.subsystemsMeta) && c.data.subsystemsMeta.length) subsystemsMeta = c.data.subsystemsMeta;
+      ["standardDeliverablesMeta", "staffingData", "noticesData", "communicationsData"].forEach(k => { if (Array.isArray(c.data[k])) DataRegistry.set(k, c.data[k]); });
+      // 종합 주간보고 · 전체 회의 (서브시스템에 속하지 않는 행)
+      ["weeklyReportsData", "meetingsData"].forEach(k => {
+        const common = (c.data[k] || []).filter(r => !this._sysOf(k, r));
+        DataRegistry.set(k, (DataRegistry.get(k) || []).filter(r => this._sysOf(k, r)).concat(common));
+      });
+      // 멤버 · 역할 · 담당 (암호는 건드리지 않음) — 화면의 목록을 고쳐야 아래의 일괄 저장이 예전 목록으로 덮어쓰지 않음
+      if (Array.isArray(c.json.users) && c.json.users.length) SmartMergeCenter._mergeUsersList(c.json.users);
+    }
+    // 암호: 아래에서 온 파일 = 보낸 사람 본인 암호 (더 새 것만), 위에서 온 파일 = 초기화 표시
+    if (!c.down && c.json.memberCredential) { const t = MemberCred.apply(c.json.memberCredential, { exportedByEmpNo: c.x.by, targetScope: c.x.own }); if (t) notes.push(t); }
+    if (c.down) (c.json.pwdResets || []).forEach(m => { const t = this.applyReset(m); if (t) notes.push(t); });
+    const n = Object.keys(pl).reduce((a, k) => a + pl[k].add + pl[k].upd, 0), del = c.dels.size;
+    this.close();
+    StorageManager._afterBulkReplace(I18N.tf("📥 받은 파일을 적용했습니다 — 추가 · 수정 {n}건, 삭제 {d}건", { n, d: del }) + (notes.length ? ` · ${notes.join(" · ")}` : ""));
+    SaveFolder.afterSave().catch(e => console.error("[SaveFolder]", e));
+  },
+
+  // 위에서 온 초기화 표시: 내 PC 의 암호를 바꾼 시각보다 새로우면 초기 암호로 (관리자 · PM 은 파일로 바꾸지 않음)
+  applyReset(mark) {
+    if (!mark || !mark.empNo || !mark.at) return "";
+    const u = (projectUsers || []).find(x => String(x.empNo).toLowerCase() === String(mark.empNo).toLowerCase());
+    if (!u || ProjectContext.isAdminUser(u)) return "";
+    const a = ProjectContext.member(u, ProjectContext.current), role = AuthManager.normalizeRole(a && a.role);
+    if (!["MEMBER", "LEAD"].includes(role)) return "";
+    if (String(u.pwdAt || "") >= String(mark.at)) return "";
+    Object.assign(u, { pwdHash: "", pwdTemp: false, pwdReset: true, pwdAt: mark.at });
+    return I18N.tf("{id} 암호 초기화", { id: u.empNo });
+  }
+};
+window.Exchange = Exchange;
