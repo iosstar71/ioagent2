@@ -26,13 +26,6 @@ if (typeof window.HomeScreenManager === "undefined") {
         };
       }
     },
-    _updateFileNameSample() {
-      const sampleEl = document.getElementById("cfgFileNameSample");
-      if (!sampleEl) return;
-      if (typeof ExcelSync !== "undefined" && ExcelSync.stdName) {
-        sampleEl.textContent = "예시: " + ExcelSync.stdName("WBS", [], "xlsx");
-      }
-    },
     syncConfigUi() {
       this.ensureConfig();
       if (typeof projectConfig === "undefined" || !projectConfig) return;
@@ -49,9 +42,6 @@ if (typeof window.HomeScreenManager === "undefined") {
       if (selFont) selFont.value = exp.exportFont || exp.docxFont || exp.xlsxFont || "맑은 고딕";
       const selSize = document.getElementById("cfgExportUnifiedFontSize");
       if (selSize) selSize.value = String(exp.exportFontSize || exp.docxFontSize || exp.xlsxFontSize || 10);
-      const inpCode = document.getElementById("cfgFileCode");
-      if (inpCode && document.activeElement !== inpCode) inpCode.value = projectConfig.fileCode || "";
-      this._updateFileNameSample();
 
       const rh = projectConfig.roleHomeSettings || {};
       const map = { cfgRoleHomeSysAdmin: rh.SYS_ADMIN, cfgRoleHomePM: rh.PM, cfgRoleHomeMember: rh.MEMBER };
@@ -77,18 +67,6 @@ if (typeof window.HomeScreenManager === "undefined") {
       if (typeof saveDataToStorage === "function") saveDataToStorage();
       if (typeof showToast === "function") {
         showToast(`📊 문서 내보내기 스타일(${theme} · ${font} ${size}pt)이 저장되었습니다.`);
-      }
-    },
-    onFileCodeChange() {
-      this.ensureConfig();
-      if (typeof projectConfig === "undefined" || !projectConfig) return;
-      const inp = document.getElementById("cfgFileCode");
-      const val = inp ? inp.value.trim().slice(0, 20) : "";
-      projectConfig.fileCode = val;
-      this._updateFileNameSample();
-      if (typeof saveDataToStorage === "function") saveDataToStorage();
-      if (typeof showToast === "function") {
-        showToast(val ? `🏷️ 파일 이름 약칭이 [${val}] 로 저장되었습니다.` : "🏷️ 파일 이름 약칭을 기본값으로 되돌렸습니다.");
       }
     },
     onRoleHomeSettingChange(role, val) {

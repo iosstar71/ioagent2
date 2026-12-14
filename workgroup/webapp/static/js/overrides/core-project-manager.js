@@ -29,7 +29,7 @@ Object.assign(ProjectManager, {
     const sel = document.getElementById("headerProjectSelect");
     if (!sel) return;
     const list = ProjectContext.projects.length ? ProjectContext.projects : [{ id: ProjectContext.current, name: projectConfig.projectName || ProjectContext.current, status: "ACTIVE" }];
-    sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}>${escapeHtml(p.name || p.id)}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
+    sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}>${escapeHtml(ProjectCode.label(p))}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
     // [v3.0.0] 프로젝트 전환은 관리자만 — 그 밖의 사용자는 프로젝트 이름만 표시
     const badge = document.getElementById("headerProjectNameBadge");
     const admin = this.isAdmin();

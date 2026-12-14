@@ -576,6 +576,11 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 /* 조치가 필요할 때만 보이는 안내 한 줄 (머리줄 아래) */
 .wf-notice { display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); }
 .wf-notice[hidden] { display: none; }
+/* 프로젝트 기본정보: 약칭 + 프로젝트명 한 칸 (ProjectCode) */
+.pc-name-row { display: flex; gap: 8px; align-items: flex-end; }
+.pc-name-row .pc-code { flex: 0 0 140px; }
+.pc-name-row .pc-name { flex: 1 1 auto; min-width: 0; }
+.pm-wiz-code { padding: 8px 10px; }
 /* [SimpleL] 자료 관리 — 서브시스템별 · 프로젝트 전체 단위 고르기 (MergeTable) */
 .mt-units { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 4px 0 10px; }
 .mt-unit { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-size: var(--fs-sm); }

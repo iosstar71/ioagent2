@@ -1903,11 +1903,8 @@
           <label class="pm-wiz-check"><input type="checkbox" id="pmWizCopy" checked><span>지금 프로젝트의 설정 복사 (도메인 · 서브시스템 · SDLC · ID 규칙 · 휴일)</span></label>
         </div>
         <div>
-          <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">저장 파일명 (확장자 .json 제외 · 변경 가능)</label>
-          <div class="u-flex u-ai-center u-gap-6">
-            <input class="u-w100 u-fs-base u-bd u-r-4" type="text" id="pmWizFile" placeholder="예: 2027_ERP_고도화" style="padding: 8px 10px;" data-input="ProjectManager.updateWizardPreview">
-            <span class="u-bold u-c-muted" style="white-space:nowrap;">.json</span>
-          </div>
+          <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트 약칭 * (목록 · 파일 · 보고서 이름에 씀, 영문 · 숫자 · 한글 2~20자)</label>
+          <input class="u-w100 u-fs-base u-bd u-r-4 pm-wiz-code" type="text" id="pmWizCode" maxlength="20" placeholder="예: MES27" data-input="ProjectManager.onWizardCodeInput">
         </div>
         <div id="pmWizNotice" class="u-p-10 u-r-4 u-fs-115" style="background: var(--bg-main); border: 1px solid var(--border-color); line-height: 1.55;"></div>
       </div>
@@ -2248,9 +2245,15 @@
           <div class="wr-sec-body">
             <div class="u-flex u-col u-gap-10">
               <div class="grid-2 u-gap-8">
-                <div>
-                  <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</label>
-                  <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
+                <div class="pc-name-row">
+                  <label class="pc-code">
+                    <span class="u-block u-bold u-fs-xs u-mb-3">프로젝트 약칭 *</span>
+                    <input class="u-w100 u-bold" type="text" id="cfgProjectCode" maxlength="20" placeholder="예: MES27" title="목록 · 파일 · 보고서 이름에 쓰는 짧은 이름 (영문 · 숫자 · 한글 2~20자). 내부 ID 는 바뀌지 않습니다" data-change="ProjectCode.save" data-change-args='["$value"]'>
+                  </label>
+                  <label class="pc-name">
+                    <span class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</span>
+                    <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
+                  </label>
                 </div>
                 <div>
                   <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트 시간대 (오늘 · 주차 · 지연 판정 기준):</label>
@@ -2943,11 +2946,6 @@
                   <option value="11">11pt (가독성 강화형)</option>
                   <option value="12">12pt (대형 인쇄·발표용)</option>
                 </select>
-              </div>
-              <div>
-                <label class="u-fs-115 u-bold u-c-primary u-block u-mb-5">🏷️ 파일 이름 약칭 (프로젝트 코드):</label>
-                <input class="u-fs-115 u-w100" type="text" id="cfgFileCode" maxlength="20" placeholder="비우면 프로젝트 ID" style="padding:6px 10px;" data-change="HomeScreenManager.onFileCodeChange" data-change-args='["$value"]'>
-                <div class="u-c-muted u-mt-4" id="cfgFileNameSample" style="font-size:calc(11px * var(--fs-scale, 1));"></div>
               </div>
             </div>
             <div class="u-mt-12 u-fs-115 u-r-4" style="color:var(--text-sub); background:var(--bg-card); padding:10px 14px; border:1px dashed var(--border-color); line-height:1.6;">

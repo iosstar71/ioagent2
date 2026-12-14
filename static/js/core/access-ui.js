@@ -114,7 +114,7 @@ Object.assign(AuthManager, {
     let list = [];
     let serverLast = "";
     if (SyncManager.isLocal()) {
-      list = ProjectContext.localList().filter(p => p.status !== "ARCHIVED").map(p => ({ id: p.id, name: p.id === ProjectContext.DEFAULT && ProjectContext.isDefault() ? (projectConfig.projectName || p.name) : p.name }));
+      list = ProjectContext.localList().filter(p => p.status !== "ARCHIVED").map(p => ({ id: p.id, code: p.code, name: p.id === ProjectContext.DEFAULT && ProjectContext.isDefault() ? (projectConfig.projectName || p.name) : p.name }));
     } else {
       const res = await ServerBackend.request("/api/projects/public", {});
       if (res.ok) {
@@ -131,7 +131,7 @@ Object.assign(AuthManager, {
       sel.innerHTML = `<option value="" selected>— 새 작업 공간 (관리자 로그인 후 첫 프로젝트 생성) —</option>`;
     } else {
       const pick = visible.some(p => p.id === prefLast) ? prefLast : visible[0].id;
-      sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + visible.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(p.name || p.id)}</option>`).join("");
+      sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + visible.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(ProjectCode.label(p))}</option>`).join("");
     }
     if (typeof I18N !== "undefined") I18N.translateTree(sel.parentNode);
   },

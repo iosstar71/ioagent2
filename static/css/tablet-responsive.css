@@ -3,7 +3,7 @@
  * -----------------------------------------------------------------------------
  *  - @layer state 소속: !important / 하드코딩 색상 없이 안전하게 우선순위 적용
  *  - PC 데스크톱(1280px+, 마우스 pointer: fine)에는 전혀 영향을 주지 않도록
- *    @media (max-width: 1024px) 및 @media (pointer: coarse), (hover: none) 으로 격리
+ *    @media (max-width: 1024px) 및 @media (pointer: coarse | hover: none) and (max-width: 1279px) 로 격리
  *  - 모든 dvh 선언은 구형 폐쇄망 PC WebView2/Edge(< 108)를 위해 vh 폴백을 앞줄에 병기
  * ============================================================================= */
 @layer state {
@@ -160,7 +160,8 @@
 /* ---------------------------------------------------------------------------
  * 3. 터치 기기 전용 조작성 보강 (마우스 PC pointer: fine 에서는 완전 미적용)
  * --------------------------------------------------------------------------- */
-@media (pointer: coarse), (hover: none) {
+/* 너비 1280px 이상(PC 화면)에서는 쓰지 않음 — 터치를 지원하는 노트북이 coarse 로 알려 PC 화면의 머리줄 · 단추가 커지던 것 */
+@media (pointer: coarse) and (max-width: 1279px), (hover: none) and (max-width: 1279px) {
   .g-header .btn,
   .g-header .g-icon-btn,
   .g-header .g-user,

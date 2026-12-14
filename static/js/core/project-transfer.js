@@ -270,7 +270,7 @@ var ProjectTransfer = {
     let seq = 1;
     while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
     const pid = `P${String(seq).padStart(3, "0")}`;
-    list.push({ id: pid, name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.stamp(), createdBy: AuthManager.getCurrentUser().empNo });
+    list.push({ id: pid, name, code: String((cfg && cfg.fileCode) || ""), status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.stamp(), createdBy: AuthManager.getCurrentUser().empNo });
     LocalBackend.createProjectStore(pid, ProjectManager._template(name, start, end, false));
     ProjectContext.saveLocalList(list);
     return pid;

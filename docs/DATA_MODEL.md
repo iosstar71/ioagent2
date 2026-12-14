@@ -35,7 +35,7 @@
 
 | 필드 | 뜻 |
 |---|---|
-| `systemTitle` · `projectName` · `fileCode` | 시스템 타이틀 · 프로젝트 이름 · 파일 이름에 쓰는 약칭 |
+| `systemTitle` · `projectName` · `fileCode` | 시스템 타이틀 · 프로젝트 이름 · **프로젝트 약칭**(눈에 보이는 ID — 목록 「[약칭] 이름」, 원본 파일 `<약칭>_<이름>.json`, 보낼 파일 `<약칭>_<아이디>_<날짜>.json`, 보고서 · 엑셀 이름 앞머리. 로컬 프로젝트 목록 항목에도 `code` 로 둠) |
 | `projectStartDate` · `projectEndDate` | 프로젝트 기간 (YYYY-MM-DD) |
 | `reportDate` · `weekStartDay` | 기준일 · 한 주의 시작 요일 (0=일 … 5=금) |
 | `timezone` | 프로젝트 시간대 (`Asia/Seoul` 같은 이름 또는 `+09:00`) — 오늘 · 주차 · 지연 판정과 화면에서 남기는 시각의 기준. 비우면 app.ini `timezone` · 이 PC (`DayUtil.tz`) |

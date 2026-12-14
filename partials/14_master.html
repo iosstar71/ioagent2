@@ -57,9 +57,15 @@
           <div class="wr-sec-body">
             <div class="u-flex u-col u-gap-10">
               <div class="grid-2 u-gap-8">
-                <div>
-                  <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</label>
-                  <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
+                <div class="pc-name-row">
+                  <label class="pc-code">
+                    <span class="u-block u-bold u-fs-xs u-mb-3">프로젝트 약칭 *</span>
+                    <input class="u-w100 u-bold" type="text" id="cfgProjectCode" maxlength="20" placeholder="예: MES27" title="목록 · 파일 · 보고서 이름에 쓰는 짧은 이름 (영문 · 숫자 · 한글 2~20자). 내부 ID 는 바뀌지 않습니다" data-change="ProjectCode.save" data-change-args='["$value"]'>
+                  </label>
+                  <label class="pc-name">
+                    <span class="u-block u-bold u-fs-xs u-mb-3">프로젝트명 정의 (배지 및 보고서 표기):</span>
+                    <input class="u-w100 u-bold" type="text" id="cfgProjectName" value="프로젝트" data-change="updateProjectTitles">
+                  </label>
                 </div>
                 <div>
                   <label class="u-block u-bold u-fs-xs u-mb-3">프로젝트 시간대 (오늘 · 주차 · 지연 판정 기준):</label>

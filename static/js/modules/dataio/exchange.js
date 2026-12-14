@@ -31,9 +31,10 @@ var Exchange = {
   },
 
   // ---- 보낼 파일 ----
+  // 보낼 파일 이름: <약칭>_<아이디>_<날짜>.json (약칭이 없으면 원본 파일 이름 앞부분)
   fileName(empNo) {
-    const base = SaveFolder.fileName().replace(/\.json$/i, "");
     const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
+    const base = ProjectCode.cur() ? safe(ProjectCode.cur()) : SaveFolder.fileName().replace(/\.json$/i, "");
     return `${base}_${safe(empNo)}_${DayUtil.today().replace(/-/g, "")}.json`;
   },
   payload() {

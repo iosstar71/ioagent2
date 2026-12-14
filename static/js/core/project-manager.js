@@ -115,7 +115,7 @@ var ProjectManager = {
     if (!list.length) {
       sel.innerHTML = `<option value="" selected>첫 프로젝트 생성 필요</option>`;
     } else {
-      sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}>${escapeHtml(p.name || p.id)}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
+      sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}>${escapeHtml(ProjectCode.label(p))}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
     }
     // 프로젝트 전환은 관리자만 — 그 밖의 작업자는 프로젝트 이름만 표시
     const badge = document.getElementById("headerProjectNameBadge");
@@ -214,7 +214,7 @@ var ProjectManager = {
         <div class="pm-hint">프로젝트마다 WBS · 요구사항 · VOC · 결함 · 회의 · 주간보고 · 프로젝트 설정을 따로 관리합니다.</div>
         <div class="table-container pm-list-wrap">
           <table class="matrix-table pm-table">
-            <thead><tr><th class="pm-c-id">ID</th><th>프로젝트</th><th class="pm-c-st">상태</th><th class="pm-c-mem">멤버</th><th class="pm-c-date">만든 날</th><th class="pm-c-act">관리</th></tr></thead>
+            <thead><tr><th class="pm-c-id" title="프로그램이 쓰는 내부 ID — 바뀌지 않습니다. 눈에 보이는 이름은 [프로젝트 약칭]">내부 ID</th><th>프로젝트</th><th class="pm-c-st">상태</th><th class="pm-c-mem">멤버</th><th class="pm-c-date">만든 날</th><th class="pm-c-act">관리</th></tr></thead>
             <tbody class="pm-list-body"></tbody>
           </table>
         </div>
@@ -263,31 +263,39 @@ var ProjectManager = {
       b.classList.toggle("active", b.getAttribute("data-pm-wiz-mode") === this._wizMode);
     });
     const nameEl = document.getElementById("pmWizName");
-    const fileEl = document.getElementById("pmWizFile");
+    const codeEl = document.getElementById("pmWizCode");
     document.querySelectorAll(".pm-wiz-blank").forEach(el => { el.hidden = this._wizMode !== "blank"; });
     document.querySelectorAll(".pm-wiz-sample").forEach(el => { el.hidden = this._wizMode !== "sample"; });
     const st = document.getElementById("pmWizStart"), en = document.getElementById("pmWizEnd");
     if (st && !st.value) st.value = projectConfig.projectStartDate || "";
     if (en && !en.value) en.value = projectConfig.projectEndDate || "";
+    if (codeEl) codeEl._userEdited = false;
     if (this._wizMode === "sample") {
       if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
-      if (fileEl) fileEl.value = "SAMPLE_스마트공장_제조혁신";
+      if (codeEl) codeEl.value = "SAMPLE";
     } else {
       if (nameEl) nameEl.value = "";
-      if (fileEl) fileEl.value = "";
+      if (codeEl) codeEl.value = "";
     }
     this.updateWizardPreview();
   },
+  // 프로젝트명을 쓰면 약칭을 미리 채움 (사용자가 약칭을 직접 고치면 그대로 둠)
   onWizardNameInput(val) {
-    const fileEl = document.getElementById("pmWizFile");
-    if (fileEl && !fileEl._userEdited) fileEl.value = this._safeFileBase(val);
+    const codeEl = document.getElementById("pmWizCode");
+    if (codeEl && !codeEl._userEdited) codeEl.value = ProjectCode.suggest(val);
     this.updateWizardPreview();
   },
+  onWizardCodeInput() {
+    const codeEl = document.getElementById("pmWizCode");
+    if (codeEl) codeEl._userEdited = true;
+    this.updateWizardPreview();
+  },
+  _wizFileBase(code, name) { return this._safeFileBase(`${code}_${name}`); },
   updateWizardPreview() {
-    const fileEl = document.getElementById("pmWizFile");
+    const codeEl = document.getElementById("pmWizCode"), nameEl = document.getElementById("pmWizName");
     const noteEl = document.getElementById("pmWizNotice");
     if (!noteEl) return;
-    const base = this._safeFileBase(fileEl ? fileEl.value : "") || "신규프로젝트";
+    const base = this._wizFileBase(codeEl ? codeEl.value.trim() : "", nameEl ? nameEl.value.trim() : "") || "신규프로젝트";
     const folder = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? `연결된 폴더(${SaveFolder.handle.name})` : "설정된 저장 폴더";
     const saveNote = this.isServer()
       ? "• 생성 완료 시 현재 연결된 <b>마스터 DB</b>에 바로 저장됩니다."
@@ -303,10 +311,14 @@ var ProjectManager = {
   async submitCreateWizard() {
     if (!this.canCreate()) return;
     const nameEl = document.getElementById("pmWizName");
-    const fileEl = document.getElementById("pmWizFile");
+    const codeEl = document.getElementById("pmWizCode");
     const name = String(nameEl ? nameEl.value : "").trim();
     if (!name) return showToast("⚠️ 프로젝트명을 입력해 주세요.");
-    const fileBase = this._safeFileBase(fileEl ? fileEl.value : "") || this._safeFileBase(name) || "project";
+    const code = String(codeEl ? codeEl.value : "").trim();
+    if (!ProjectCode.valid(code)) { if (codeEl) codeEl.focus(); return showToast(I18N.t("⚠️ 프로젝트 약칭은 영문 · 숫자 · 한글 · _ - 로 2~20자입니다."), "warning"); }
+    const dup = ProjectCode.dupOf(code, "");
+    if (dup) return showToast(I18N.tf("⚠️ 약칭 [{c}] 은 이미 [{p}] 프로젝트가 쓰고 있습니다. 다른 약칭을 정하세요.", { c: code, p: dup.name || dup.id }), "warning");
+    const fileBase = this._wizFileBase(code, name) || "project";
     const isSample = this._wizMode === "sample";
     try {
       let pid = "";
@@ -316,7 +328,8 @@ var ProjectManager = {
         const snap = SampleProject.data(pt ? pt.value : "midterm");
         const users = (snap.projectUsers || []).filter(u => String(u.empNo || "").toLowerCase() !== "admin2");
         delete snap.projectUsers;
-        snap.projectConfig = Object.assign({}, snap.projectConfig, { projectName: name, customFileName: fileBase });
+        snap.projectConfig = Object.assign({}, snap.projectConfig, { projectName: name, fileCode: code });
+        delete snap.projectConfig.customFileName;
         const made = await ProjectTransfer.importAsNew(name, snap, users);
         pid = made && made.id ? made.id : "";
         if (typeof SaveFolder !== "undefined" && SaveFolder.handle) {
@@ -328,7 +341,7 @@ var ProjectManager = {
       } else {
         // 빈 프로젝트: 이름 · 기간 · 설정 복사로 만듦 (서버판은 서버에서) — create
         const v = id => (document.getElementById(id) ? document.getElementById(id).value : "");
-        const made = await this.create({ name, start: v("pmWizStart"), end: v("pmWizEnd"), copy: !!(document.getElementById("pmWizCopy") || {}).checked, fileBase });
+        const made = await this.create({ name, start: v("pmWizStart"), end: v("pmWizEnd"), copy: !!(document.getElementById("pmWizCopy") || {}).checked, code });
         if (!made) return;
         this.closeCreateWizard();
         return;
@@ -368,7 +381,7 @@ var ProjectManager = {
       const btn = (label, fn, type, args, extra = "") => `<button class="btn btn-xs" data-btn="${type}" data-click="ProjectManager.${fn}" data-click-args="${UiEvents.args(...args)}" ${extra}>${label}</button>`;
       return `<tr class="${cur ? "pm-current" : ""}">
         <td><code>${escapeHtml(p.id)}</code></td>
-        <td><b>${escapeHtml(p.name || p.id)}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
+        <td><b>${escapeHtml(ProjectCode.label(p))}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
         <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
         <td>${I18N.tf("멤버 {n}명", { n: this.memberCount(p) })}</td>
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
@@ -407,9 +420,9 @@ var ProjectManager = {
     return data;
   },
 
-  // opts: { name, start, end, copy, fileBase } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
+  // opts: { name, start, end, copy, code(약칭) } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
   async create(opts) {
-    const { name, start, end, copy, fileBase } = opts || {};
+    const { name, start, end, copy, code } = opts || {};
     const restricted = false;
     if (!name) { showToast("⚠️ 프로젝트명을 입력해 주세요."); return null; }
     if (!start || !end || start > end) { showToast("⚠️ 프로젝트 시작일과 종료일을 확인하세요."); return null; }
@@ -428,7 +441,8 @@ var ProjectManager = {
         members: restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo
       };
       const tpl = this._template(name, start, end, copy);
-      if (fileBase) tpl.projectConfig.customFileName = fileBase;   // 폴더 저장 때 쓸 파일 이름 (SimpleL)
+      delete tpl.projectConfig.customFileName;   // 파일 이름은 약칭 + 프로젝트명 (SaveFolder.fileName)
+      if (code) { tpl.projectConfig.fileCode = code; project.code = code; }
       LocalBackend.createProjectStore(project.id, tpl);
       list.push(project);
       ProjectContext.saveLocalList(list);

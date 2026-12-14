@@ -4334,6 +4334,13 @@ var I18N_EN = (function () {
     "⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다.": "⚠️ Only a system admin can grant system admin rights.",
     "시스템 관리자 권한은 시스템 관리자만 바꿀 수 있습니다 (admin 계정은 늘 시스템 관리자)": "Only a system admin can change system admin rights (the admin account is always a system admin)",
     "✏️ 프로젝트 이름 변경": "✏️ Rename project",
+    "⚠️ 프로젝트 약칭은 영문 · 숫자 · 한글 · _ - 로 2~20자입니다.": "⚠️ The project code must be 2–20 letters, digits, Korean, _ or -.",
+    "🏷️ 프로젝트 약칭을 지웠습니다 (파일 이름에 내부 ID 를 씀).": "🏷️ Project code cleared (file names use the internal ID).",
+    "프로젝트 약칭 *": "Project code *",
+    "내부 ID": "Internal ID",
+    "목록 · 파일 · 보고서 이름에 쓰는 짧은 이름 (영문 · 숫자 · 한글 2~20자). 내부 ID 는 바뀌지 않습니다": "Short name used in lists, files and report names (2–20 letters, digits or Korean). The internal ID does not change",
+    "프로그램이 쓰는 내부 ID — 바뀌지 않습니다. 눈에 보이는 이름은 [프로젝트 약칭]": "Internal ID used by the program — it never changes. The visible name is the [project code]",
+    "프로젝트 약칭 * (목록 · 파일 · 보고서 이름에 씀, 영문 · 숫자 · 한글 2~20자)": "Project code * (used in lists, files and report names; 2–20 letters, digits or Korean)",
   };
 
   const D = w => DAYS[w] || w;
@@ -4822,6 +4829,9 @@ var I18N_EN = (function () {
     "서브시스템 {s}": "Subsystem {s}",
     "업로드 제한: {w}": "Upload limit: {w}",
     "✅ 프로젝트 이름을 [{n}] 으로 바꿨습니다.": "✅ Project renamed to [{n}].",
+    "⚠️ 약칭 [{c}] 을 다른 프로젝트([{p}])도 쓰고 있습니다. 파일 이름이 헷갈릴 수 있어 바꾸기를 권합니다.": "⚠️ Code [{c}] is also used by project [{p}]. File names may get confusing; consider changing it.",
+    "🏷️ 프로젝트 약칭을 [{c}] 로 정했습니다. 다음 [저장]부터 파일 이름에 쓰입니다.": "🏷️ Project code set to [{c}]. File names use it from the next [Save].",
+    "⚠️ 약칭 [{c}] 은 이미 [{p}] 프로젝트가 쓰고 있습니다. 다른 약칭을 정하세요.": "⚠️ Code [{c}] is already used by project [{p}]. Choose another code.",
   };
   return { exact, patterns, phrases, templates };
 })();

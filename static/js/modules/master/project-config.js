@@ -115,6 +115,8 @@ function renderProjectTitles() {
   SystemTitle.fill();
   const inProj = document.getElementById("cfgProjectName");
   if (inProj) inProj.value = projName;
+  ProjectCode.fill();
+  ProjectCode.syncList();
 
   // SDLC는 1-2-B 커스텀 SDLC 카드로 관리됨
 
@@ -150,6 +152,53 @@ function updateProjectTitles() {
   persistChanges();
   showToast(`시스템 타이틀 및 프로젝트명([${projectConfig.projectName}])이 반영되었습니다.`);
 }
+
+// =============================================================================
+// 프로젝트 약칭 (ProjectCode) — 눈에 보이는 ID. 내부 ID(P001 · PRJ_…)는 저장 열쇠라 바꾸지 않고 숨김
+//  projectConfig.fileCode 에 둠 (예전 「파일 이름 약칭」과 같은 값). 쓰는 곳:
+//   원본 파일 <약칭>_<프로젝트명>.json (SaveFolder) · 보낼 파일 <약칭>_<아이디>_<날짜>.json (Exchange) ·
+//   보고서 · 엑셀 파일 이름 앞머리 (ExcelSync.stdName · WeeklyExport.fileCode) · 목록 표시 「[약칭] 프로젝트명」
+//  로컬 프로젝트 목록의 항목에도 code 로 함께 둠 (다른 프로젝트를 열지 않고 목록에 표시)
+// =============================================================================
+var ProjectCode = {
+  RX: /^[A-Za-z0-9가-힣_-]{2,20}$/,
+  cur() { return String((typeof projectConfig !== "undefined" && projectConfig && projectConfig.fileCode) || "").trim(); },
+  of(p) { if (!p) return ""; return p.id === ProjectContext.current ? this.cur() : String(p.code || "").trim(); },
+  label(p) { const c = this.of(p), n = (p && (p.name || p.id)) || ""; return c ? `[${c}] ${n}` : n; },
+  valid(v) { return this.RX.test(String(v || "")); },
+  // 프로젝트명에서 약칭 제안: 영문 낱말(2자 이상) 앞 두 개 + 연도 끝 두 자리 (예: 2027 스마트팩토리 MES → MES27), 영문이 없으면 한글 앞 네 자
+  suggest(name) {
+    const s = String(name || "");
+    const yr = (s.match(/(?:19|20)(\d{2})/) || [])[1] || "";
+    const latin = (s.match(/[A-Za-z][A-Za-z0-9]*/g) || []).filter(w => w.length >= 2).map(w => w.toUpperCase());
+    const head = (latin.length ? latin.slice(0, 2).join("").slice(0, 10) : s.replace(/[^가-힣]/g, "").slice(0, 4)) || "PRJ";
+    return (head + yr).slice(0, 20);
+  },
+  // 같은 PC 의 다른 프로젝트가 같은 약칭을 쓰는지 (경고만)
+  dupOf(code, pid) {
+    if (!SyncManager.isLocal()) return null;
+    return ProjectContext.localList().find(p => p.id !== pid && p.id !== ProjectContext.DEFAULT && String(p.code || "").toLowerCase() === String(code).toLowerCase()) || null;
+  },
+  // 로컬 목록 항목의 code 를 맞춤 (지금 프로젝트)
+  syncList() {
+    if (typeof SyncManager === "undefined" || !SyncManager.isLocal()) return;
+    const list = ProjectContext.localList(), p = list.find(x => x.id === ProjectContext.current);
+    if (p && String(p.code || "") !== this.cur()) { p.code = this.cur(); ProjectContext.saveLocalList(list); }
+  },
+  fill() { const el = document.getElementById("cfgProjectCode"); if (el && document.activeElement !== el) el.value = this.cur(); },
+  save(v) {
+    const code = String(v || "").trim();
+    if (code && !this.valid(code)) { this.fill(); return showToast(I18N.t("⚠️ 프로젝트 약칭은 영문 · 숫자 · 한글 · _ - 로 2~20자입니다."), "warning"); }
+    const dup = code ? this.dupOf(code, ProjectContext.current) : null;
+    projectConfig.fileCode = code;
+    this.syncList();
+    renderProjectTitles();
+    persistChanges();
+    if (typeof WorkFile !== "undefined") WorkFile.render();
+    showToast(dup ? I18N.tf("⚠️ 약칭 [{c}] 을 다른 프로젝트([{p}])도 쓰고 있습니다. 파일 이름이 헷갈릴 수 있어 바꾸기를 권합니다.", { c: code, p: dup.name || dup.id }) : (code ? I18N.tf("🏷️ 프로젝트 약칭을 [{c}] 로 정했습니다. 다음 [저장]부터 파일 이름에 쓰입니다.", { c: code }) : I18N.t("🏷️ 프로젝트 약칭을 지웠습니다 (파일 이름에 내부 ID 를 씀).")), dup ? "warning" : undefined);
+  }
+};
+window.ProjectCode = ProjectCode;
 
 // ID 규칙 (WBS · REQ · 추가 요구사항 · VOC · Action Item) — 종류마다 접두사 + 서브시스템 코드 결합 여부, 한 표로
 //  projectConfig.idPrefixConfig 의 <k>Prefix · <k>UseSubCode 에 저장 (WBS ID 는 wbs-engine.js 가 같은 값을 읽음)

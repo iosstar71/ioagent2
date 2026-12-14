@@ -39,6 +39,7 @@ function renderProjectTitles() {
   SystemTitle.fill();
   const inProj = document.getElementById("cfgProjectName");
   if (inProj) inProj.value = projName;
+  ProjectCode.fill();
 
   // SDLC는 1-2-B 커스텀 SDLC 카드로 관리됨
 

@@ -165,7 +165,7 @@ var SimpleMode = {
 
       if (!existing && typeof ProjectContext !== "undefined") {
         list.push({
-          id: pid, name, status: "ACTIVE", restricted: false, members: [],
+          id: pid, name, code: String(payload.projectConfig.fileCode || ""), status: "ACTIVE", restricted: false, members: [],
           createdAt: DayUtil.stamp(),
           createdBy: "folder"
         });

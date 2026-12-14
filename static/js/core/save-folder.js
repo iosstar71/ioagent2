@@ -98,8 +98,11 @@ var SaveFolder = {
       data: ProjectData.collect(), users: ProjectTransfer._usersOf(pid)
     };
   },
+  // 원본 파일 이름: <약칭>_<프로젝트명>.json (ProjectCode) — 약칭이 없으면 예전 이름(가져온 파일 이름 · <내부 ID>_<프로젝트명>)
   fileName() {
     const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60);
+    const code = typeof ProjectCode !== "undefined" ? ProjectCode.cur() : "";
+    if (code) return `${safe(code)}_${safe(ProjectData.currentName())}.json`;
     const custom = (typeof projectConfig !== "undefined" && projectConfig && projectConfig.customFileName) ? String(projectConfig.customFileName).replace(/\.json$/i, "").trim() : "";
     if (custom) return `${safe(custom)}.json`;
     return `${safe(ProjectContext.current)}_${safe(ProjectData.currentName())}.json`;
@@ -153,6 +156,11 @@ var SaveFolder = {
         if (c !== "write") return false;
       }
       await this._backupOld(dir, name);
+      // 약칭 · 이름을 바꿔 파일 이름이 바뀌었으면 예전 이름 파일은 backups/ 로 옮김 (같은 프로젝트 파일이 둘이 되지 않게)
+      if (seen && seen.name && seen.name !== name && (await this._fileOf(dir, seen.name))) {
+        await this._backupOld(dir, seen.name);
+        try { await dir.removeEntry(seen.name); } catch (e) { console.warn("[SaveFolder] old file", e); }
+      }
       const fh = await dir.getFileHandle(name, { create: true });
       const w = await fh.createWritable();
       await w.write(JSON.stringify(this.payload(), null, 2));

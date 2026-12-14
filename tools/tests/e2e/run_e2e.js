@@ -285,6 +285,17 @@ async function main() {
     });
     check("Work-file chip shows folder › file; a file changed outside is read on [Refresh all]; saving after reading does not ask; a file changed again before saving asks, and [overwrite] writes my data",
       /wf-ok/.test(wf.chip) && wf.text && wf.read === "밖에서 고침 1" && !wf.askedAfterRead && wf.file === "W2 저장 3" && wf.asked && wf.after === "W2 저장 4", JSON.stringify(wf));
+    // 프로젝트 약칭: 원본 파일 <약칭>_<이름>.json (예전 이름 파일은 backups/ 로) · 보낼 파일 <약칭>_<아이디>_<날짜> · 목록 「[약칭] 이름」
+    const pc = await pm.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, old = SaveFolder.fileName();
+      ProjectCode.save("XCH01"); await wait(200); await SyncManager.save(null, { notify: true }); await wait(700);
+      const names = []; for await (const [n, h] of root.entries()) if (h.kind === "file") names.push(n);
+      const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) bk.push(n);
+      return { now: SaveFolder.fileName(), names: names.join(), oldGone: !names.includes(old), oldBacked: bk.some(n => n.startsWith(old.replace(/\.json$/, "") + "_")), send: Exchange.fileName("admin"),
+        label: ProjectCode.label(ProjectContext.info()), bad: (ProjectCode.save("x"), ProjectCode.cur()) };
+    });
+    check("Project code: the original file becomes <code>_<name>.json and the old-named file moves to backups/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
+      pc.now === "XCH01_협업_시험_프로젝트.json" && pc.names.includes(pc.now) && pc.oldGone && pc.oldBacked && pc.send.startsWith("XCH01_admin_") && pc.label === "[XCH01] 협업 시험 프로젝트" && pc.bad === "XCH01", JSON.stringify(pc));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);
@@ -952,11 +963,13 @@ async function main() {
       MeetingManager.closeMeetingModal(); subsystemsMeta[0].name = keep;
       await WorkFile.toggle(); await wait(200);
       const b = document.querySelector('#wfPop [data-click="WorkFile.newProject"]');
-      if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none"; ProjectManager.closeCreateWizard(); }
+      if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none";
+        const nm = document.getElementById("pmWizName"); nm.value = "2027 차세대 ERP 고도화"; ProjectManager.onWizardNameInput(nm.value); o.code = document.getElementById("pmWizCode").value;
+        ProjectManager.closeCreateWizard(); }
       return o;
     });
     check("Meeting form escapes subsystem names; [new project] in the work-file chip menu opens the new / sample project window",
-      esc.opt && esc.noTag && esc.wizard === true, JSON.stringify(esc));
+      esc.opt && esc.noTag && esc.wizard === true && esc.code === "ERP27", JSON.stringify(esc));
     // 암호 저장 형식: 새로 정한 암호는 PBKDF2 형식, 예전 형식(1차 해시 그대로)은 맞게 들어오면 그 자리에서 PBKDF2 로 바뀜
     const pw = await sx.evaluate(async () => {
       const o = {}, admin = ProjectContext.findAny("admin") || AuthManager.findUser("admin");

@@ -36,7 +36,7 @@ var WorkFile = {
         I18N.t("브라우저 보안 규칙상 다시 열 때 한 번 눌러 폴더 권한을 다시 허용해야 합니다")],
       none: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.t("폴더 연결"))}</span>`,
         I18N.t("프로젝트 파일을 저장할 폴더를 고릅니다 — 고르기 전에는 이 브라우저에만 저장됩니다")],
-      browser: ["wf-off", "🌐", `<span class="wf-file">${escapeHtml(I18N.tf("브라우저 저장 · {p}", { p: proj }))}</span>`,
+      browser: ["wf-off", "🌐", `<span class="wf-file">${escapeHtml(I18N.tf("브라우저 저장 · {p}", { p: ProjectCode.label({ id: ProjectContext.current, name: proj }) }))}</span>`,
         I18N.t("이 브라우저는 폴더 저장을 지원하지 않습니다 — 마스터 파일은 칩 메뉴에서 내려받습니다")]
     }[st];
     chip.className = `wf-chip ${parts[0]}`;
@@ -124,7 +124,7 @@ var WorkFile = {
       const cur = p.id === ProjectContext.current;
       const sub = f ? DayUtil.stamp(16, new Date(f.mtime)).slice(5) : (st === "folder" ? I18N.t("파일 없음 — [저장]하면 만듦") : "");
       return item(cur ? " is-cur" : "", `data-click="WorkFile.openProject" data-click-args='${escapeAttr(JSON.stringify([p.id]))}'${!admin && !cur ? " disabled" : ""}`,
-        escapeHtml(f ? f.name : (p.name || p.id)), escapeHtml(sub));
+        escapeHtml(f ? f.name : ProjectCode.label(p)), escapeHtml(sub));
     });
     files.filter(f => f.pid && !local.some(p => p.id === f.pid)).forEach(f => {
       rows.push(item("", `data-click="WorkFile.openFile" data-click-args='${escapeAttr(JSON.stringify([f.name]))}'`,
