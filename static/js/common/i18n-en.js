@@ -4267,7 +4267,38 @@ var I18N_EN = (function () {
     "금주 패치가 없습니다.": "No patches this week.",
     "예정된 패치가 없습니다.": "No planned patches.",
     "상세 (지연 · 요구사항 · 결함 · VOC)": "Details (delays · requirements · defects · VOC)",
-    "해당 항목이 없습니다.": "Nothing to show."
+    "해당 항목이 없습니다.": "Nothing to show.",
+    // [SimpleL] 작업 파일 칩 · 폴더 원본 (core/work-file.js · save-folder.js)
+    "브라우저 보안 규칙상 다시 열 때 한 번 눌러 폴더 권한을 다시 허용해야 합니다": "Browser security asks you to allow the folder again once after reopening — click once",
+    "프로젝트 파일을 저장할 폴더를 고릅니다 — 고르기 전에는 이 브라우저에만 저장됩니다": "Choose the folder for project files — until then, data is saved in this browser only",
+    "이 브라우저는 폴더 저장을 지원하지 않습니다 — 마스터 파일은 칩 메뉴에서 내려받습니다": "This browser cannot save to a folder — download the master file from the chip menu",
+    "폴더 다시 연결": "Reconnect folder",
+    "프로젝트 파일을 저장할 폴더를 연결하세요. 연결하면 [저장]할 때 그 폴더의 파일이 원본이 됩니다.": "Connect a folder for project files. Once connected, [Save] writes to the file in that folder, which becomes the original.",
+    "나중에": "Later",
+    "⚠️ 폴더 사용을 허락하지 않았습니다.": "⚠️ Folder access was not allowed.",
+    "작업 폴더": "Work folder",
+    "[저장]하면 이 폴더의 파일에 씀": "[Save] writes to the file in this folder",
+    "이 브라우저에만 저장 — 마스터 파일은 아래에서 내려받기": "Saved in this browser only — download the master file below",
+    "폴더 없음 — 이 브라우저에만 저장": "No folder — saved in this browser only",
+    "파일 없음 — [저장]하면 만듦": "No file yet — created on [Save]",
+    "폴더에만 있음 — 눌러서 열기": "Only in the folder — click to open",
+    "이 폴더의 프로젝트": "Projects in this folder",
+    "프로젝트가 없습니다 — 새 프로젝트를 만드세요": "No projects — create a new project",
+    "다른 프로젝트는 멤버 선택 화면에서 골라 들어갑니다": "Other projects are chosen on the member sign-in screen",
+    "폴더 바꾸기": "Change folder",
+    "다른 파일 열기": "Open another file",
+    "새 프로젝트": "New project",
+    "마스터 파일 내려받기": "Download master file",
+    "⚠️ IOSTAR-PM 프로젝트 파일이 아닙니다.": "⚠️ Not an IOSTAR-PM project file.",
+    "ℹ️ 이 브라우저는 폴더 저장을 지원하지 않습니다. PC 의 Chrome · Edge 를 쓰세요.": "ℹ️ This browser cannot save to a folder. Use Chrome or Edge on a PC.",
+    "📁 폴더 연결을 끊었습니다. 이제 이 브라우저에만 저장됩니다.": "📁 Folder disconnected. Data is now saved in this browser only.",
+    "⚠️ 폴더 권한이 없어 이 브라우저에만 저장했습니다. 머리줄의 노란 칩을 눌러 다시 연결하세요.": "⚠️ No folder permission — saved in this browser only. Click the yellow chip in the header to reconnect.",
+    "📁 원본 파일이 밖에서 바뀌었습니다": "📁 The original file was changed outside this app",
+    "💾 내 자료로 덮어쓰기 (예전 파일은 backups/)": "💾 Overwrite with my data (old file goes to backups/)",
+    "📂 파일 내용으로 바꾸기 (내 자료는 복원 지점에)": "📂 Use the file's content (my data kept as a restore point)",
+    "이번에는 파일에 쓰지 않음": "Don't write the file this time",
+    "📁 작업 폴더 바꾸기": "📁 Change work folder",
+    "작업 폴더 연결 · 바꾸기": "Connect · change work folder",
   };
 
   const D = w => DAYS[w] || w;
@@ -4730,7 +4761,17 @@ var I18N_EN = (function () {
     "이후 회의 계획 {n}": "Upcoming meetings {n}",
     "금주 패치 {n}": "Patches this week {n}",
     "이후 패치 계획 {n}": "Upcoming patches {n}",
-    "내보낸 때 {t} · {p}": "Exported {t} · {p}"
+    "내보낸 때 {t} · {p}": "Exported {t} · {p}",
+    "[저장]하면 {f} 폴더의 이 파일에 씁니다 (눌러서 폴더 · 프로젝트 바꾸기)": "[Save] writes to this file in folder {f} (click to change folder · project)",
+    "다시 연결 필요 · {f}": "Reconnect needed · {f}",
+    "브라우저 저장 · {p}": "Browser storage · {p}",
+    "지난번 폴더 {f} 에 다시 연결해야 [저장] 내용이 파일에 남습니다.": "Reconnect the last folder {f} so that [Save] is written to the file.",
+    "📁 폴더 다시 연결: {f}": "📁 Folder reconnected: {f}",
+    "⚠️ 폴더를 열지 못했습니다: {m}": "⚠️ Could not open the folder: {m}",
+    "📁 폴더 연결: {f} — 이제 [저장]하면 이 폴더의 프로젝트 파일에 씁니다.": "📁 Folder connected: {f} — [Save] now writes to the project file in this folder.",
+    "{n} 파일이 이 브라우저가 마지막으로 읽거나 쓴 뒤에 바뀌었습니다 ({t}).\n다른 사람이 같은 파일을 고쳤거나 파일을 바꿔 넣었을 수 있습니다.": "{n} changed after this browser last read or wrote it ({t}).\nSomeone may have edited the same file or replaced it.",
+    "⚠️ 폴더의 프로젝트 파일에 쓰지 못했습니다: {m}": "⚠️ Could not write the project file in the folder: {m}",
+    "📂 폴더의 원본 파일({n})이 더 새로워 그 내용으로 열었습니다.": "📂 The original file in the folder ({n}) was newer, so it was opened.",
   };
   return { exact, patterns, phrases, templates };
 })();

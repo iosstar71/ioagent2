@@ -114,12 +114,11 @@ Object.assign(AuthManager, {
     let list = [];
     let serverLast = "";
     if (SyncManager.isLocal()) {
-      ProjectContext.syncMeta({ defaultHasData: ProjectContext.localDefaultHasData() });
       list = ProjectContext.localList().filter(p => p.status !== "ARCHIVED").map(p => ({ id: p.id, name: p.id === ProjectContext.DEFAULT && ProjectContext.isDefault() ? (projectConfig.projectName || p.name) : p.name }));
     } else {
       const res = await ServerBackend.request("/api/projects/public", {});
       if (res.ok) {
-        ProjectContext.syncMeta({ defaultHasData: typeof res.defaultHasData === "boolean" ? res.defaultHasData : true, lastProjectId: res.lastProjectId });   // 서버가 알려 주지 않으면 DEFAULT 를 보임 (DEFAULT 에만 속한 멤버도 들어오게)
+        ProjectContext.syncMeta({ lastProjectId: res.lastProjectId });
         if (res.lastProjectId) serverLast = res.lastProjectId;
         if (Array.isArray(res.projects)) list = res.projects;
       }
@@ -328,11 +327,8 @@ var WorkerPick = {
     return true;
   },
   async _replaceAll(it, pid, label) {
-    if (!pid) {
-      const def = LocalBackend._read(ProjectContext.DEFAULT) || {};
-      const empty = !(def.subsystemsMeta || []).length && !(def.wbsData || []).length;
-      pid = empty ? ProjectContext.DEFAULT : await ProjectTransfer.create(it.name, it.data.projectConfig || {});
-    }
+    // 기본 프로젝트(DEFAULT)는 관리자 계정 · 공통 설정 자리라 쓰지 않음 — 받은 프로젝트는 늘 새 프로젝트로
+    if (!pid) pid = await ProjectTransfer.create(it.name, it.data.projectConfig || {});
     this._suspend();
     ProjectTransfer.writeLocal(pid, it);
     const l2 = ProjectContext.localList();

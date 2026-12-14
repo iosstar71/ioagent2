@@ -248,7 +248,6 @@ var MilestoneDeck = {
       }
       const hasPar = phases.some((a, i) => phases.some((b, j) => j > i && a.pStart < b.pEnd && b.pStart < a.pEnd));
       const axisY = hasPar ? (ly + lh * 0.54) : (ly + lh - 0.09);
-      els.push(R(gx + 0.04, axisY - 0.008, gw - 0.08, 0.016, CLR.LINE_D));
       let lastTopEnd = -1;
       phases.forEach((ph, idx) => {
         const x1 = gx + gw * xOf(ph.pStart), x2 = gx + gw * xOf(ph.pEnd);
@@ -276,6 +275,7 @@ var MilestoneDeck = {
           }
         }
       });
+      els.push(R(gx + 0.04, axisY - 0.008, gw - 0.08, 0.016, CLR.LINE_D));   // 기간선은 단계 도형 위에 (도형이 선을 가리지 않게)
     };
 
     const slides = [];

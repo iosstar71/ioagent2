@@ -67,6 +67,14 @@ async function pickWorker(page, emp, store, project) {
   }
   await waitApp(page);
 }
+// 기본 프로젝트(DEFAULT)는 사용자에게 보이지 않음 — 새 PC 의 관리자는 먼저 프로젝트를 만들고 그 안에서 일함
+async function enterNewProject(page, emp, store, name) {
+  const pid = await page.evaluate(async n => { const id = await ProjectTransfer.create(n, {}); await ProjectManager.refreshList(); return id; }, name);
+  await page.evaluate(id => ProjectManager.switchTo(id), pid); await page.waitForTimeout(2500);
+  if (await page.evaluate(() => document.getElementById("securityLockOverlay").style.display !== "none").catch(() => false)) await pickWorker(page, emp, store, pid);
+  await waitApp(page);
+  return pid;
+}
 // 화면이 내려받는 파일을 가로채 { name, text } 로 돌려줌
 async function grab(page, js) {
   return page.evaluate(async js => {
@@ -136,6 +144,10 @@ async function main() {
       await pm.evaluate(t => GShell.go(t), t); await pm.waitForTimeout(150);
     }
     check("All screens open on an empty project without page errors", pm.errors.length === 0, pm.errors.slice(0, 3).join(" | "));
+    // 기본 프로젝트(DEFAULT)는 관리자 계정 · 공통 설정 자리 — 사용자에게는 보이지 않으므로 PM 은 먼저 프로젝트를 만들고 그 안에서 일함
+    const firstPid = await enterNewProject(pm, "admin", PWD, "협업 시험 프로젝트");
+    const hid = await pm.evaluate(() => ({ cur: ProjectContext.current, listed: ProjectContext.visibleList(ProjectContext.projects || []).map(p => p.id).join(), login: [...document.querySelectorAll("#inputLoginProject option")].map(o => o.value).join() }));
+    check("Default project is internal only: never listed (project list · login list); the PM works in a project of their own", hid.cur === firstPid && !/DEFAULT/.test(hid.listed) && !/DEFAULT/.test(hid.login), JSON.stringify(hid));
 
     try {
     console.log("\n[File exchange between PM and a worker]");
@@ -358,6 +370,29 @@ async function main() {
     });
     check("[💾 Save] also writes the project JSON into the chosen folder (backup format, no password hashes); the previous file goes to backups/",
       /\.json$/.test(sf.name) && sf.schema === "IOSTAR_PROJECT_BACKUP_v1" && sf.wbs === 4 && sf.p === "W2 저장 2" && !sf.hashes && sf.backups === 1, JSON.stringify(sf));
+    // 폴더 파일이 원본: 칩은 파랑(폴더 › 파일) · 밖에서 바뀐 파일은 [전체 새로고침] 때 읽음 · 읽은 뒤 저장은 묻지 않음 · 저장 전에 또 바뀌었으면 물음
+    const wf = await pm.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, name = SaveFolder.fileName();
+      await WorkFile.render();
+      const chip = document.getElementById("wfChip"), o = { chip: chip.className, text: chip.textContent.includes(name) };
+      const edit = async v => { const fh = await root.getFileHandle(name), j = JSON.parse(await (await fh.getFile()).text()); j.data.wbsData.find(x => x.id === "2.1").name = v; j.exportedAt = new Date().toISOString(); await wait(20); const w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
+      await edit("밖에서 고침 1"); await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);
+      o.read = wbsData.find(x => x.id === "2.1").name;
+      wbsData.find(x => x.id === "2.1").name = "W2 저장 3"; rebuildAll(true); persistChanges(true);
+      await SyncManager.save(null, { notify: true }); await wait(600);
+      const shown = () => { const m = document.getElementById("syncAskModal"); return !!m && getComputedStyle(m).display === "flex"; };
+      o.askedAfterRead = shown();
+      o.file = JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name;
+      await edit("밖에서 고침 2");
+      wbsData.find(x => x.id === "2.1").name = "W2 저장 4"; rebuildAll(true); persistChanges(true);
+      await SyncManager.save(null, { notify: true }); await wait(600);
+      o.asked = shown() && /밖에서 바뀌었/.test(document.getElementById("syncAskModal").textContent);
+      const keep = [...document.querySelectorAll("#syncAskBtns button")].find(b => /덮어쓰기/.test(b.textContent)); if (keep) keep.click(); await wait(600);
+      o.after = JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name;
+      return o;
+    });
+    check("Work-file chip shows folder › file; a file changed outside is read on [Refresh all]; saving after reading does not ask; a file changed again before saving asks, and [overwrite] writes my data",
+      /wf-ok/.test(wf.chip) && wf.text && wf.read === "밖에서 고침 1" && !wf.askedAfterRead && wf.file === "W2 저장 3" && wf.asked && wf.after === "W2 저장 4", JSON.stringify(wf));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);
@@ -379,7 +414,9 @@ async function main() {
     console.log("\n[WBS weights and levels]");
     wc = await newPage();
     await wc.goto(web.url); await wc.waitForTimeout(1500);
-    await pickWorker(wc, "admin", {});
+    const WPW = {};
+    await pickWorker(wc, "admin", WPW);
+    await enterNewProject(wc, "admin", WPW, "가중치 시험 프로젝트");
     await wc.evaluate(() => {
       projectConfig.wbsWeightMode = "MANUAL";   // 수동 가중치 시험 (SimpleL 기본은 점수 방식)
       projectConfig.reportDate = "2026-11-15";
@@ -1023,14 +1060,12 @@ async function main() {
       const sel = document.getElementById("modalMtgSystem");
       const o = { opt: [...sel.options].some(x => x.value === 'A"<b>x</b>' && x.textContent === 'A"<b>x</b>'), noTag: !sel.querySelector("b") };
       MeetingManager.closeMeetingModal(); subsystemsMeta[0].name = keep;
-      if (typeof SimpleMode !== "undefined" && SimpleMode.toggleProjectPopover) {
-        SimpleMode.toggleProjectPopover(); await wait(150);
-        const b = document.querySelector('#simpleProjPopover [data-sm-act="new-proj"]');
-        if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none"; ProjectManager.closeCreateWizard(); }
-      }
+      await WorkFile.toggle(); await wait(200);
+      const b = document.querySelector('#wfPop [data-click="WorkFile.newProject"]');
+      if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none"; ProjectManager.closeCreateWizard(); }
       return o;
     });
-    check("Meeting form escapes subsystem names; [new project] in the project list opens the new / sample project window",
+    check("Meeting form escapes subsystem names; [new project] in the work-file chip menu opens the new / sample project window",
       esc.opt && esc.noTag && esc.wizard === true, JSON.stringify(esc));
     // 암호 저장 형식: 새로 정한 암호는 PBKDF2 형식, 예전 형식(1차 해시 그대로)은 맞게 들어오면 그 자리에서 PBKDF2 로 바뀜
     const pw = await sx.evaluate(async () => {
@@ -1052,7 +1087,8 @@ async function main() {
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }
     try {
     // Workgroup(서버 판)에서 내려받은 프로젝트 백업(JSON)을 새 프로젝트로 올림 (같은 자료 형식)
-    const wgJson = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "workgroup_project_backup.json"), "utf8");
+    // 이 PC 의 시험 프로젝트도 P001 이라 같은 ID 로 겹치지 않게 ID 만 바꿈 (자료 형식 호환 시험)
+    const wgJson = JSON.stringify(Object.assign(JSON.parse(fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "workgroup_project_backup.json"), "utf8")), { projectId: "WGBACKUP" }));
     // SimpleL 은 백업 · 복원 화면 없이 프로젝트 목록의 [JSON 열기]로 같은 파일을 새 프로젝트로 받음 (화면이 다시 불러와질 수 있어 읽기는 따로)
     await waitApp(pm);
     const beforeIds = await pm.evaluate(() => ProjectContext.localList().map(x => x.id));

@@ -215,13 +215,16 @@
       <span id="headerSystemTitleText" title="IOSTAR-PM Workgroup">IOSTAR-PM Workgroup</span>
 </template>
       <span id="headerVersionBadge" class="brand-badge g-ver">v3.5.0</span>
+<template data-edition="workgroup">
       <span id="headerProjectNameBadge" class="brand-badge" style="display:none;">프로젝트</span>
-<!--#sa-->
-      <button type="button" id="btnFolderConnect" class="btn btn-sm" data-click="SaveFolder.onHeaderClick" title="프로젝트 JSON을 자동 저장·스캔할 로컬 폴더를 연결합니다">📁 폴더 연결</button>
-<!--#/sa-->
       <select id="headerProjectSelect" class="header-project-select" title="프로젝트 전환" data-change="ProjectManager.onSelect" data-change-args='["$value"]'></select>
+</template>
 <!--#sa-->
-      <button type="button" id="btnHeaderImportJson" class="btn btn-sm" data-click="SimpleMode.pickJsonFile" title="프로젝트 가져오기 (PC의 JSON 파일)" style="padding:4px 8px;">📤</button>
+      <!-- 작업 파일 칩: 폴더 › 원본 파일 (누르면 폴더 · 프로젝트 메뉴) — core/work-file.js -->
+      <div class="g-menu-wrap wf-wrap">
+        <button type="button" id="wfChip" class="wf-chip wf-warn" data-click="WorkFile.toggle" data-click-stop="1">📁 폴더 연결</button>
+        <div id="wfPop" class="g-menu wf-pop" hidden></div>
+      </div>
 <!--#/sa-->
     </div>
     <div class="global-report-date-box g-date" title="모든 화면의 진척(%)·달성률·지연 상태 계산 기준일">
@@ -317,6 +320,9 @@
     </div>
   </header>
   <nav class="g-nav" id="gNav" aria-label="메뉴"></nav>
+<!--#sa-->
+  <div id="wfNotice" class="wf-notice" role="status" aria-live="polite" hidden></div>
+<!--#/sa-->
   <div id="projectArchivedBar" class="project-archived-bar" style="display:none;">📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
   <div id="wglEmptyProjectBar" class="wgl-empty-project-bar wgl-hidden" role="status" aria-live="polite"></div>
 

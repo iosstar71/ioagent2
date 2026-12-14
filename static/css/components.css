@@ -550,6 +550,32 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .g-pkg-btn { background: transparent; color: inherit; border: 1.5px solid #E0A800; font-weight: 800; white-space: nowrap; }
 .g-pkg-btn:hover { background: rgba(224,168,0,0.12); }
 .g-pkg-menu { min-width: 320px; }
+/* [SimpleL] 머리줄 작업 파일 칩 (core/work-file.js) — 연결 = 파랑 · 연결 필요 = 노랑 · 브라우저 저장 = 회색 */
+.wf-wrap { position: relative; display: inline-flex; margin-left: 10px; min-width: 0; }
+.wf-chip { display: inline-flex; align-items: center; gap: 6px; height: 30px; max-width: 380px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--primary-tint); color: var(--primary); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; cursor: pointer; min-width: 0; }
+.wf-chip:hover { border-color: var(--primary); }
+.wf-chip .wf-folder { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
+.wf-chip .wf-sep { opacity: .55; font-weight: 500; }
+.wf-chip .wf-file { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+.wf-chip .wf-car { opacity: .6; }
+.wf-chip.wf-warn { background: var(--warn-bg); color: var(--warn); border-color: transparent; }
+.wf-chip.wf-warn .wf-file { color: var(--warn); }
+.wf-chip.wf-off { background: var(--chip); color: var(--text-sub); border-color: transparent; }
+.wf-chip.wf-off .wf-file { color: var(--text-sub); }
+.wf-pop { left: 0; right: auto; top: calc(100% + 6px); width: 400px; padding: 8px; }
+.wf-path { margin: 0 4px 8px; padding: 6px 8px; border-radius: 4px; background: var(--sub); color: var(--text-sub); font-size: var(--fs-xs); }
+.wf-list { display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; }
+.wf-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 6px 8px; border: 0; border-radius: 5px; background: transparent; color: var(--text); font-size: var(--fs-sm); text-align: left; cursor: pointer; }
+.wf-item:hover:not(:disabled) { background: var(--sub); }
+.wf-item:disabled { cursor: default; opacity: .7; }
+.wf-item.is-cur { background: var(--primary-tint); color: var(--primary); font-weight: 700; }
+.wf-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wf-item-sub { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
+.wf-empty, .wf-hint { margin: 4px 8px; color: var(--muted); font-size: var(--fs-xs); }
+.wf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+/* 조치가 필요할 때만 보이는 안내 한 줄 (머리줄 아래) */
+.wf-notice { display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); }
+.wf-notice[hidden] { display: none; }
 .g-pkg-menu .g-menu-item { display: block; text-align: left; }
 .g-pkg-hint { display: block; font-size: var(--fs-2xs, 10px); color: var(--text-muted, #64748b); font-weight: normal; margin-top: 1px; }
 .g-pkg-ver { font-size: var(--fs-xs, 11px); }
@@ -1514,15 +1540,6 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
   .wgl-muted {
     color: var(--text-muted, var(--text-sub));
     font-size: var(--fs-xs, 11px);
-  }
-  .wgl-check-label {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    font-size: var(--fs-xs, 11px);
-    color: var(--text-sub);
-    cursor: pointer;
-    user-select: none;
   }
   .wgl-empty-cell {
     text-align: center;

@@ -49,24 +49,6 @@ var SimpleMode = {
   _bindGlobalEvents() {
     if (this._eventsBound) return;
     this._eventsBound = true;
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("[data-sm-act]");
-      if (btn) {
-        const act = btn.getAttribute("data-sm-act");
-        if (act === "open-pop") { e.stopPropagation(); this.toggleProjectPopover(); }
-        else if (act === "pick-files") {
-          document.getElementById("simpleProjPopover")?.remove();
-          document.getElementById("simpleProjectJsonInput")?.click();
-        }
-        else if (act === "pick-folder") this.openProjectFolder();
-        else if (act === "save-json") this.saveCurrentProjectJson();
-        else if (act === "new-proj") { document.getElementById("simpleProjPopover")?.remove(); ProjectManager.openNew(); }   // 새 프로젝트는 [신규 · 샘플 프로젝트 추가] 창 한 곳
-        else if (act === "remove-proj") this.removeProjectFromList(btn.getAttribute("data-sm-pid"));
-        return;
-      }
-      const pop = document.getElementById("simpleProjPopover");
-      if (pop && !pop.contains(e.target) && e.target.id !== "simpleProjOpenBtn") pop.remove();
-    });
     document.addEventListener("change", (e) => {
       if (e.target.id === "simpleProjectJsonInput") this.importProjectJsonFiles(e.target.files);
     });
@@ -84,7 +66,7 @@ var SimpleMode = {
       fileIn.style.display = "none";
       document.body.appendChild(fileIn);
     }
-    if (typeof SaveFolder !== "undefined" && SaveFolder.load && !SaveFolder._loaded) SaveFolder.load();
+    WorkFile.init().catch(e => console.error("[WorkFile]", e));
 
     const oldQuick = document.getElementById("simpleMergeQuickBtn");
     if (oldQuick) oldQuick.remove();
@@ -95,109 +77,6 @@ var SimpleMode = {
     if (inp) { inp.value = ""; inp.click(); }
   },
 
-  _isPmOrAdmin() {
-    if (typeof AuthManager === "undefined") return true;
-    const r = AuthManager.getCurrentRole();
-    return r === "SYS_ADMIN" || r === "PM";
-  },
-
-  _refreshQuickMergeUI() {
-    const qBtn = document.getElementById("simpleMergeQuickBtn");
-    if (!qBtn) return;
-    if (this._isPmOrAdmin()) {
-      qBtn.className = "simple-merge-quick";
-      qBtn.textContent = "📥 파일 취합";
-      qBtn.title = "PL들이 제출한 JSON 파일을 일괄 취합하거나 프로젝트 파일을 배포합니다";
-    } else {
-      const own = (typeof Permission !== "undefined" && typeof Permission.ownSubsystem === "function") ? Permission.ownSubsystem() : "";
-      const label = (own && own !== "ALL") ? own : "담당 파트";
-      qBtn.className = "simple-merge-quick pl-mode";
-      qBtn.textContent = `📤 ${label} 제출`;
-      qBtn.title = `담당 서브시스템(${label}) 자료만 JSON으로 내려받아 PM에게 전달합니다`;
-    }
-  },
-
-  onQuickMerge() {
-    if (!this._isPmOrAdmin() && typeof LocalPkg !== "undefined" && typeof LocalPkg.sendMine === "function") {
-      LocalPkg.sendMine("JSON");
-      return;
-    }
-    if (typeof GShell !== "undefined") GShell.go("tab-merge");
-  },
-
-  toggleProjectPopover() {
-    const old = document.getElementById("simpleProjPopover");
-    if (old) { old.remove(); return; }
-    const btn = document.getElementById("simpleProjOpenBtn");
-    const rect = btn ? btn.getBoundingClientRect() : { left: 160, bottom: 48 };
-    const pop = document.createElement("div");
-    pop.id = "simpleProjPopover";
-    pop.className = "simple-popover";
-    pop.style.left = Math.max(12, Math.min(rect.left, Math.max(12, window.innerWidth - 320))) + "px";
-    pop.style.top = (rect.bottom + 6) + "px";
-    const canDir = typeof window.showDirectoryPicker === "function";
-    pop.innerHTML = `
-      <h4>📂 프로젝트 JSON 열기 · 폴더 연결</h4>
-      <button type="button" class="simple-pop-btn" data-sm-act="pick-files">
-        📥 프로젝트 가져오기 (JSON · 복수 선택 가능)
-      </button>
-      ${canDir ? `<button type="button" class="simple-pop-btn" data-sm-act="pick-folder">
-        📁 프로젝트 폴더 연결 &amp; JSON 자동 스캔
-      </button>` : ""}
-      <button type="button" class="simple-pop-btn" data-sm-act="save-json">
-        💾 현재 프로젝트 JSON 파일로 저장
-      </button>
-      <button type="button" class="simple-pop-btn" data-sm-act="new-proj">
-        ➕ 새 빈 프로젝트 만들기
-      </button>
-      ${(() => {
-        const list = (typeof ProjectContext !== "undefined" && ProjectContext.projects) ? ProjectContext.projects.filter(p => p && p.id !== ProjectContext.DEFAULT) : [];
-        if (!list.length) return "";
-        return `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border-color,#e2e6ec);">
-          <div style="font-size:11px;font-weight:700;color:var(--text-sub);margin-bottom:4px;">열린 프로젝트 목록 (${list.length})</div>
-          ${list.map(p => `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;font-size:12px;">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name || p.id)}</span>
-            <button type="button" class="btn btn-xs" data-sm-act="remove-proj" data-sm-pid="${escapeAttr(p.id)}" title="목록에서 닫기">×</button>
-          </div>`).join("")}
-        </div>`;
-      })()}
-      <div class="simple-pop-hint">
-        복수 프로젝트를 별도 등록 화면 없이 JSON 파일로 열어 최상단 목록에서 바로 전환할 수 있습니다.
-      </div>
-    `;
-    document.body.appendChild(pop);
-  },
-
-  async openProjectFolder() {
-    document.getElementById("simpleProjPopover")?.remove();
-    if (typeof window.showDirectoryPicker !== "function") return;
-    try {
-      const dirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
-      if (typeof SaveFolder !== "undefined") {
-        SaveFolder.handle = dirHandle;
-        const pb = document.getElementById("simpleProjOpenBtn");
-        if (pb) pb.textContent = `📁 ${dirHandle.name}`;
-        SaveFolder._mode = "folder";
-        if (typeof SaveFolder._put === "function") await SaveFolder._put(dirHandle);
-      }
-      const files = [];
-      for await (const entry of dirHandle.values()) {
-        if (entry.kind === "file" && entry.name.toLowerCase().endsWith(".json")) {
-          files.push(await entry.getFile());
-        }
-      }
-      if (files.length === 0) {
-        if (typeof showToast === "function") showToast("선택한 폴더에 .json 프로젝트 파일이 없습니다.", "warning");
-        return;
-      }
-      await this.importProjectJsonFiles(files);
-    } catch (e) {
-      if (e && e.name !== "AbortError") console.error("폴더 열기 오류:", e);
-    }
-  },
-
-
-  // 프로젝트 가져오기 시 동일 프로젝트명 충돌 선택 모달 (이름 수정 후 추가 / 기존 덮어쓰기 / 취소)
   _askDuplicateImport(importName, existingName, fileName) {
     return new Promise(resolve => {
       const old = document.getElementById("simpleDupImportModal");
@@ -420,42 +299,6 @@ var SimpleMode = {
       if (typeof showToast === "function") showToast("유효한 프로젝트 JSON 파일을 찾지 못했습니다.", "error");
     }
   },
-
-  async removeProjectFromList(pid) {
-    if (!pid || (typeof ProjectContext !== "undefined" && pid === ProjectContext.DEFAULT)) return;
-    if (typeof ProjectContext !== "undefined") {
-      const list = (typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || [])).filter(p => p.id !== pid);
-      ProjectContext.projects = list;
-      if (typeof ProjectContext.saveLocalList === "function") ProjectContext.saveLocalList(list);
-      if (typeof AppStore !== "undefined" && typeof LocalBackend !== "undefined" && LocalBackend._skey) {
-        try { AppStore.removeItem(LocalBackend._skey(pid)); } catch (e) { console.warn("[SimpleMode] project data not removed", e); }
-      }
-      if (ProjectContext.current === pid) {
-        const rem = typeof ProjectContext.visibleList === "function" ? ProjectContext.visibleList(list) : list.filter(x => x && x.id !== ProjectContext.DEFAULT);
-        const nextPid = rem.length ? rem[0].id : ProjectContext.DEFAULT;
-        if (rem.length && typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(nextPid);
-        ProjectContext.set(nextPid);
-        if (typeof AppStore !== "undefined" && AppStore.reload) await AppStore.reload();
-        return;
-      }
-    }
-    if (typeof ProjectManager !== "undefined" && ProjectManager.renderSelector) ProjectManager.renderSelector();
-    document.getElementById("simpleProjPopover")?.remove();
-    this.toggleProjectPopover();
-    if (typeof showToast === "function") showToast("프로젝트를 목록에서 닫았습니다.");
-  },
-
-
-  saveCurrentProjectJson() {
-    document.getElementById("simpleProjPopover")?.remove();
-    if (typeof SmartMergeCenter !== "undefined" && typeof SmartMergeCenter.downloadMasterPackage === "function") {
-      SmartMergeCenter.downloadMasterPackage("JSON");
-      return;
-    }
-    if (typeof SyncManager !== "undefined" && typeof SyncManager.save === "function") {
-      SyncManager.save(null, { notify: true, forceFile: true });
-    }
-  }
 };
 window.SimpleMode = SimpleMode;
 

@@ -381,6 +381,10 @@ var SyncManager = {
       }
     }
     this.setStatus("불러오는 중...", "busy");
+    // [SimpleL] 전체 새로고침 = 폴더의 원본 파일이 더 새로우면 그것부터 읽음 (SaveFolder)
+    if (!keys && this.isLocal() && typeof SaveFolder !== "undefined") {
+      try { await SaveFolder.loadOriginal(); } catch (e) { console.error("[SaveFolder] original", e); }
+    }
     const res = await this.backend().load(scopeKeys);
     if (!res.ok) {
       this.setStatus("조회 실패", "error");

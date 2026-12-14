@@ -31,11 +31,10 @@ var ProjectManager = {
     if (this.isServer()) {
       const res = await ServerBackend.request("/api/projects/list", {});
       if (res.ok) {
-        ProjectContext.syncMeta({ defaultHasData: typeof res.defaultHasData === "boolean" ? res.defaultHasData : true, lastProjectId: res.lastProjectId });   // 서버가 알려 주지 않으면 DEFAULT 를 보임 (DEFAULT 에만 속한 멤버도 들어오게)
+        ProjectContext.syncMeta({ lastProjectId: res.lastProjectId });
         if (Array.isArray(res.projects)) ProjectContext.projects = res.projects;
       }
     } else {
-      ProjectContext.syncMeta({ defaultHasData: ProjectContext.localDefaultHasData() });
       const u = AuthManager.getCurrentUser();
       const list = ProjectContext.localList();
       ProjectContext.projects = this.isAdmin() ? list : list.filter(p => p.id === ProjectContext.current && ProjectContext.canAccess(Object.assign({}, u, { role: u.baseRole || u.role }), p));
@@ -45,7 +44,7 @@ var ProjectManager = {
 
   syncEmptyProjectUi() {
     const visible = ProjectContext.visibleList ? ProjectContext.visibleList(ProjectContext.projects || []) : (ProjectContext.projects || []);
-    const isEmpty = visible.length === 0 && ProjectContext.isDefault() && !ProjectContext.shouldShowDefault();
+    const isEmpty = visible.length === 0 && (ProjectContext.isDefault() && ProjectContext.hidesDefault());
     if (document.body) document.body.classList.toggle("wgl-no-project", isEmpty);
     const bar = document.getElementById("wglEmptyProjectBar");
     if (!bar) return;
@@ -66,19 +65,12 @@ var ProjectManager = {
         : `<span class="wgl-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
   },
 
-  toggleShowDefault(checked) {
-    ProjectContext.setShowDefault(!!checked);
-    this.renderSelector();
-    this.renderPanels();
-    this.syncEmptyProjectUi();
-  },
-
   // 작업자 선택 직후: 현재 프로젝트 접근 확인 + 머리글 표시
   async afterLogin() {
     await this.refreshList();
     const visible = ProjectContext.visibleList ? ProjectContext.visibleList(ProjectContext.projects || []) : (ProjectContext.projects || []);
     // 관리자가 숨김 DEFAULT 상태로 진입했는데 실제 프로젝트가 있으면 최근 접근 프로젝트로 자동 진입
-    if (this.isAdmin() && ProjectContext.isDefault() && !ProjectContext.shouldShowDefault() && visible.length > 0) {
+    if (this.isAdmin() && (ProjectContext.isDefault() && ProjectContext.hidesDefault()) && visible.length > 0) {
       const targetId = visible[0].id;
       await ProjectContext.rememberProject(targetId);
       ProjectContext.set(targetId);
@@ -138,7 +130,7 @@ var ProjectManager = {
     if (btn) btn.style.display = this.canCreate() || this.canManage(ProjectContext.info()) ? "" : "none";
     const addBtn = document.getElementById("btnHeaderAddProject");
     if (addBtn) addBtn.style.display = this.canCreate() ? "" : "none";
-    if (typeof SaveFolder !== "undefined" && SaveFolder.renderHeaderBtn) SaveFolder.renderHeaderBtn();
+    if (typeof WorkFile !== "undefined") WorkFile.render();
     const cur = ProjectContext.info();
     const arch = document.getElementById("projectArchivedBar");
     if (arch) arch.style.display = cur && cur.status === "ARCHIVED" ? "block" : "none";
@@ -233,8 +225,7 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
             ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 신규 · 샘플 프로젝트 추가</button>' : ""}
-            ${this.isAdmin() ? `<label class="wgl-check-label" title="관리자 설정·계정이 보관된 시스템 기본 영역(DEFAULT)을 목록에 표시합니다"><input type="checkbox" data-change="ProjectManager.toggleShowDefault" data-change-args='["$checked"]' ${ProjectContext.showDefaultOverride ? "checked" : ""}><span>시스템 기본 영역(DEFAULT) 표시</span></label>` : ""}
-            ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="SaveFolder.onHeaderClick" title="프로젝트 JSON 폴더 연결 · 재스캔">📁 폴더 연결 · 스캔</button>' : ""}
+            ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 바꾸기</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
           </div>
@@ -343,7 +334,7 @@ var ProjectManager = {
       this.closeCreateWizard();
       if (pid) {
         await ProjectContext.rememberProject(pid);
-        if (ProjectContext.isDefault() && !ProjectContext.shouldShowDefault()) {
+        if ((ProjectContext.isDefault() && ProjectContext.hidesDefault())) {
           showToast(`✅ [${name}] 프로젝트를 생성했습니다. 새 프로젝트로 이동합니다.`);
           ProjectContext.set(pid);
           AppStore.reload();
@@ -449,7 +440,7 @@ var ProjectManager = {
     }
     showToast(`✅ 새 프로젝트 [${project.name}] (${project.id})를 만들었습니다.`);
     await ProjectContext.rememberProject(project.id);
-    if (ProjectContext.isDefault() && !ProjectContext.shouldShowDefault()) {
+    if ((ProjectContext.isDefault() && ProjectContext.hidesDefault())) {
       ProjectContext.set(project.id);
       AppStore.reload();
       return project;

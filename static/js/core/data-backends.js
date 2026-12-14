@@ -18,17 +18,11 @@ var ProjectContext = {
   GLOBAL_KEYS: ["projectUsers", "theme", "processTypes"],
   current: "DEFAULT",
   projects: [],
-  defaultHasData: false,
   lastProjectId: "",
-  SHOW_DEFAULT_KEY: "IOSTAR_SHOW_DEFAULT_PROJECT",
-  showDefaultOverride: false,
 
   init() {
     let pid = "";
-    try {
-      pid = sessionStorage.getItem(this.KEY) || AppStore.getItem(this.KEY) || "";
-      this.showDefaultOverride = AppStore.getItem(this.SHOW_DEFAULT_KEY) === "1";
-    } catch (e) {}
+    try { pid = sessionStorage.getItem(this.KEY) || AppStore.getItem(this.KEY) || ""; } catch (e) {}
     this.current = /^[A-Za-z0-9_-]{1,32}$/.test(pid) ? pid : this.DEFAULT;
     return this.current;
   },
@@ -36,26 +30,13 @@ var ProjectContext = {
     this.current = pid || this.DEFAULT;
     try { sessionStorage.setItem(this.KEY, this.current); AppStore.setItem(this.KEY, this.current); } catch (e) {}
   },
-  setShowDefault(flag) {
-    this.showDefaultOverride = !!flag;
-    try { AppStore.setItem(this.SHOW_DEFAULT_KEY, this.showDefaultOverride ? "1" : "0"); } catch (e) {}
-  },
   syncMeta(meta) {
     if (!meta || typeof meta !== "object") return;
-    if (typeof meta.defaultHasData === "boolean") this.defaultHasData = meta.defaultHasData;
     if (typeof meta.lastProjectId === "string" && meta.lastProjectId) this.lastProjectId = meta.lastProjectId;
   },
-  localDefaultHasData() {
-    try {
-      if (typeof LocalBackend === "undefined" || !LocalBackend._read) return false;
-      const st = LocalBackend._read(this.DEFAULT) || {};
-      const keys = ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData"];
-      return keys.some(k => Array.isArray(st[k]) && st[k].length > 0);
-    } catch (e) { return false; }
-  },
-  shouldShowDefault() {
-    return !!(this.defaultHasData || this.showDefaultOverride);
-  },
+  // 기본 프로젝트(DEFAULT)는 관리자 계정 · 공통 설정 보관 자리 — SimpleL 은 사용자에게 보이지 않음
+  // (Workgroup 은 서버 자료 · 시험 자료가 아직 DEFAULT 에 있어 예전처럼 보임 — HANDOFF 다음 할 일)
+  hidesDefault() { return typeof SyncManager === "undefined" || SyncManager.isLocal(); },
   isGlobal(key) { return this.GLOBAL_KEYS.indexOf(key) !== -1; },
   isDefault() { return this.current === this.DEFAULT; },
   info(pid) { return (this.projects || []).find(p => p.id === (pid || this.current)) || null; },
@@ -79,7 +60,7 @@ var ProjectContext = {
   // 업무용 표시 프로젝트 목록: 실데이터·예외가 없는 DEFAULT 는 숨기고 최근 접근 프로젝트를 1순위로 정렬
   visibleList(list, opts) {
     const arr = Array.isArray(list) ? list.slice() : [];
-    const includeDef = (opts && opts.includeDefault) || this.shouldShowDefault();
+    const includeDef = !!(opts && opts.includeDefault) || !this.hidesDefault();
     const filtered = includeDef ? arr : arr.filter(p => p && p.id !== this.DEFAULT);
     return this.orderList(filtered, opts && opts.lastId);
   },
@@ -311,14 +292,13 @@ var LocalBackend = {
         g.revs[k][p] = { rev: (g.revs[k][p] ? g.revs[k][p].rev : 0) + 1, by: "reset", at: now };
       });
     });
-    const all = {};
     Object.keys(groups).forEach(pid => {
       groups[pid].stored.savedAt = new Date().toISOString();
       this._write(pid, groups[pid].stored, groups[pid].revs);
-      Object.assign(all, groups[pid].revs);
     });
+    // 자료마다 자기가 저장된 곳(공통 = 기본 프로젝트, 나머지 = 지금 프로젝트)의 리비전 — 두 곳을 섞으면 기본 프로젝트의 예전 값이 덮어써 거짓 「저장 충돌」이 남
     const out = {};
-    DataRegistry.KEYS.forEach(k => { out[k] = all[k] || {}; });
+    DataRegistry.KEYS.forEach(k => { out[k] = groups[this._pidFor(k)].revs[k] || {}; });
     return out;
   },
 

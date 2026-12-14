@@ -190,48 +190,6 @@
 .sev-Major    { background: rgba(217, 119, 6, 0.15); color: var(--warning, #b45309); }
 .sev-Minor    { background: var(--bg-main, #f1f5f9); color: var(--text-sub, #475569); }
 
-/* 프로젝트 열기 팝오버 */
-.simple-popover {
-  position: fixed;
-  top: 52px;
-  left: 160px;
-  z-index: 9999;
-  width: 310px;
-  background: var(--bg-card, #ffffff);
-  color: var(--text-main, #0f172a);
-  border: 1px solid var(--border-color, #d4d4d8);
-  border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18);
-  padding: 12px;
-}
-.simple-popover h4 {
-  margin: 0 0 8px 0;
-  font-size: var(--fs-base, 13px);
-  color: var(--text-main, #0f172a);
-}
-.simple-pop-btn {
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  margin-bottom: 6px;
-  border-radius: 7px;
-  border: 1px solid var(--border-color, #e2e6ec);
-  background: var(--bg-main, #f8fafc);
-  color: var(--text-main, #0f172a);
-  font-size: var(--fs-sm, 12px);
-  font-weight: 600;
-  cursor: pointer;
-}
-.simple-pop-btn:hover {
-  border-color: var(--primary, #335c81);
-  color: var(--primary, #335c81);
-}
-.simple-pop-hint {
-  font-size: var(--fs-xs, 11px);
-  color: var(--text-muted, #64748b);
-  line-height: 1.45;
-  margin-top: 4px;
-}
 
 /* 결함 등록/수정 모달 (테마 변수 연동) */
 .simple-modal-backdrop {

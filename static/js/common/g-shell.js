@@ -294,7 +294,7 @@ var GShell = {
     const items = [];
     const screens = Array.from(new Set(this.GROUPS.reduce((a, g) => a.concat(g.tabs), [])));
     screens.filter(t => this.allowed(t)).forEach(t => items.push({ kind: "화면", text: this.label(t), sub: "", act: () => this.go(t) }));
-    if (typeof SaveFolder !== "undefined") items.push({ kind: "관리", text: "프로젝트 폴더 연결 · JSON 스캔", sub: "", act: () => SaveFolder.onHeaderClick() });
+    if (typeof WorkFile !== "undefined") items.push({ kind: "관리", text: "작업 폴더 연결 · 바꾸기", sub: "", act: () => WorkFile.connect() });
     if (typeof ProjectManager !== "undefined" && ProjectManager.canCreate()) items.push({ kind: "관리", text: "신규 · 샘플 프로젝트 추가", sub: "", act: () => ProjectManager.openCreateWizard() });
     if (typeof MailReport !== "undefined") items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
     if (typeof MilestoneDeck !== "undefined") items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) {} }, 120); } });

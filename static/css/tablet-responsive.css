@@ -109,7 +109,7 @@
   .simple-form-grid {
     grid-template-columns: 1fr;
   }
-  .simple-popover {
+  .wf-pop {
     max-width: calc(100vw - 24px);
     max-height: 75vh;
     max-height: 75dvh;
@@ -169,7 +169,8 @@
   .g-nav button,
   .tab-bar .tab-btn,
   .modal-footer .btn,
-  .simple-pop-btn,
+  .wf-chip,
+  .wf-item,
   .simple-modal-actions .btn,
   .wgl-empty-proj-actions .btn {
     min-height: 40px;
@@ -179,11 +180,6 @@
     min-height: 42px;
     padding-top: 9px;
     padding-bottom: 9px;
-  }
-
-  .wgl-check-label,
-  .wgl-check-label input[type="checkbox"] {
-    min-height: 36px;
   }
 
   /* 터치 기기에서는 호버 의존 삭제/편집 버튼이 숨겨지지 않도록 상시 노출 */

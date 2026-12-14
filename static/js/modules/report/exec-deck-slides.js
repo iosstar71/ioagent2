@@ -269,8 +269,8 @@ Object.assign(ExecDeck, {
       const topH = axisY - (ly + 0.04), botH = Math.max(0.28, (ly + laneH - 0.04) - axisY);
       const minX = gx + gw * Math.min(...phases.map(ph => xOf(ph.pStart)));
       const maxX = gx + gw * Math.max(...phases.map(ph => xOf(ph.pEnd)));
-      els.push(R(minX, axisY - 0.01, Math.max(0.2, maxX - minX), 0.02, "94A3B8"));
-
+      // 그리는 순서: Task 도형 → 기간선 → 시작 · 종료 동그라미 (도형이 선 · 동그라미를 가리지 않게)
+      const dots = [];
       let lastTopEnd = -1;
       phases.forEach((ph, pIdx) => {
         const x1 = gx + gw * xOf(ph.pStart), x2 = gx + gw * xOf(ph.pEnd);
@@ -320,9 +320,11 @@ Object.assign(ExecDeck, {
             });
           }
         }
-        els.push(R(x1 - 0.03, axisY - 0.035, 0.07, 0.07, st.dot, { shape: "ellipse", line: "FFFFFF" }));
-        els.push(R(x1 + bw - 0.03, axisY - 0.035, 0.07, 0.07, st.dot, { shape: "ellipse", line: "FFFFFF" }));
+        dots.push(R(x1 - 0.03, axisY - 0.035, 0.07, 0.07, st.dot, { shape: "ellipse", line: "FFFFFF" }));
+        dots.push(R(x1 + bw - 0.03, axisY - 0.035, 0.07, 0.07, st.dot, { shape: "ellipse", line: "FFFFFF" }));
       });
+      els.push(R(minX, axisY - 0.01, Math.max(0.2, maxX - minX), 0.02, "94A3B8"));
+      els.push(...dots);
     };
 
     const slides = [];
