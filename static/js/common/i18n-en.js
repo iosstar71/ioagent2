@@ -4333,6 +4333,7 @@ var I18N_EN = (function () {
     "⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다.": "⚠️ Only a system admin can remove system admin rights.",
     "⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다.": "⚠️ Only a system admin can grant system admin rights.",
     "시스템 관리자 권한은 시스템 관리자만 바꿀 수 있습니다 (admin 계정은 늘 시스템 관리자)": "Only a system admin can change system admin rights (the admin account is always a system admin)",
+    "✏️ 프로젝트 이름 변경": "✏️ Rename project",
   };
 
   const D = w => DAYS[w] || w;
@@ -4820,6 +4821,7 @@ var I18N_EN = (function () {
     "⚠️ 복원 지점을 지우지 못했습니다: {m}": "⚠️ Could not delete the restore point: {m}",
     "서브시스템 {s}": "Subsystem {s}",
     "업로드 제한: {w}": "Upload limit: {w}",
+    "✅ 프로젝트 이름을 [{n}] 으로 바꿨습니다.": "✅ Project renamed to [{n}].",
   };
   return { exact, patterns, phrases, templates };
 })();

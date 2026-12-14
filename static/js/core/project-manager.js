@@ -500,6 +500,21 @@ var ProjectManager = {
   },
 
 
+  // [이름 변경] — 목록 · 프로젝트 설정 · (Workgroup) 서버 이름을 함께 바꿈 (_update)
+  rename(pid) {
+    const p = ProjectContext.info(pid) || ProjectContext.localList().find(x => x.id === pid);
+    if (!p || !this.canManage(p)) return;
+    openPromptDialog(I18N.t("✏️ 프로젝트 이름 변경"), p.name || "", async v => {
+      const name = String(v || "").trim().slice(0, 100);
+      if (!name || name === p.name) return;
+      if ((await this._update(pid, { name })) === false) return;
+      showToast(I18N.tf("✅ 프로젝트 이름을 [{n}] 으로 바꿨습니다.", { n: name }));
+      await this.refreshList();
+      this.renderList();
+      this.renderSelector();
+    });
+  },
+
   toggleArchive(pid) {
     const p = ProjectContext.info(pid);
     if (!p) return;

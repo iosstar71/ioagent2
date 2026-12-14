@@ -972,6 +972,17 @@ async function main() {
     });
     check("Passwords: new ones stored as PBKDF2; an old-format password still logs in and is upgraded on the spot",
       pw.adminNew && pw.legacyOk && pw.upgraded && pw.againOk && pw.wrongNo, JSON.stringify(pw));
+    // [관리 > 프로젝트] 목록의 [이름 변경]
+    const pren = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), pid = ProjectContext.current, keep = ProjectData.currentName();
+      ProjectManager.rename(pid); await wait(200);
+      const shown = getComputedStyle(document.getElementById("promptDialogModal")).display === "flex";
+      document.getElementById("promptDialogField").value = "이름 바꾼 샘플"; closePromptDialog(true); await wait(500);
+      const o = { shown, list: (ProjectContext.localList().find(x => x.id === pid) || {}).name, cfg: projectConfig.projectName };
+      ProjectManager.rename(pid); await wait(200); document.getElementById("promptDialogField").value = keep; closePromptDialog(true); await wait(500);
+      return o;
+    });
+    check("Project list [Rename] asks for the new name and changes it in the list and the project settings", pren.shown && pren.list === "이름 바꾼 샘플" && pren.cfg === "이름 바꾼 샘플", JSON.stringify(pren));
     // 시스템 관리자 권한은 시스템 관리자만 줌 · PM 은 PM · PL · 멤버 역할만
     const ra = await sx.evaluate(() => {
       const keep = AuthManager.currentUser, pm = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
