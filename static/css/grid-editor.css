@@ -5,6 +5,7 @@
    ============================================================================= */
 /* [v1.6.0] WBS 항목접기 시안 1 (토글 칩형) */
 .wbs-fold-group { display: inline-flex; align-items: center; gap: 6px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--border-color, #ddd6cc); }
+.wbs-fold-group.lt-fold-group { padding-right: 0; margin-right: 0; border-right: none; padding-left: 10px; border-left: 1px solid var(--border-color, #ddd6cc); }
 .wbs-fold-lbl { font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub, #4a3b30); white-space: nowrap; }
 .wbs-fold-chip { cursor: pointer; font-size: var(--fs-sm, 12px); padding: 3px 10px; }
 
@@ -139,10 +140,10 @@
 #vocTable th.rec-act-th, #vocTable td.rec-act-td,
 #defectTable th.rec-act-th, #defectTable td.rec-act-td,
 #reqMasterTable th.u-tc, #reqMasterTable td.u-tc,
-#patchTable th:nth-child(5), #patchTable td:nth-child(5),
 #patchTable th:nth-child(6), #patchTable td:nth-child(6),
 #patchTable th:nth-child(7), #patchTable td:nth-child(7),
-#patchTable th:nth-child(8), #patchTable td:nth-child(8) {
+#patchTable th:nth-child(8), #patchTable td:nth-child(8),
+#patchTable th:nth-child(9), #patchTable td:nth-child(9) {
   text-align: center;
 }
 #reqMasterTable th.u-tr, #reqMasterTable td.u-tr {
@@ -151,14 +152,14 @@
 #reqMasterTable td.lt-c-status select,
 #vocTable td.lt-c-status select,
 #defectTable td.lt-c-status select,
-#patchTable td:nth-child(6) select {
+#patchTable td:nth-child(7) select {
   text-align: center;
   text-align-last: center;
   font-weight: 700;
 }
 #reqMasterTable td.rec-act-td, #vocTable td.rec-act-td, #defectTable td.rec-act-td,
 #reqMasterTable td.lt-c-del, #vocTable td.lt-c-del, #defectTable td.lt-c-del,
-#reqMasterTable td.lt-c-num, #patchTable td:nth-child(5), #patchTable td:nth-child(7), #patchTable td:last-child {
+#reqMasterTable td.lt-c-num, #patchTable td:nth-child(6), #patchTable td:nth-child(8), #patchTable td:last-child {
   padding: 0 8px;
 }
 /* 요구사항 열 최소 폭 확보 (유형·구분·중요도 글자 잘림 방지) */
@@ -167,7 +168,9 @@
 #reqMasterTable .lt-c-origin select { width: 100%; min-width: 0; }
 #reqMasterTable .lt-c-sys { width: 106px; min-width: 96px; }
 #reqMasterTable .lt-c-sys select { width: 100%; }
-#reqMasterTable .lt-c-title { min-width: 260px; }
+#reqMasterTable .lt-c-title { min-width: 230px; }
+#reqMasterTable .lt-c-detail { min-width: 230px; }
+#patchTable .lt-c-detail { min-width: 240px; }
 #reqMasterTable .lt-c-type { width: 116px; min-width: 110px; }
 #reqMasterTable .lt-c-pri { width: 78px; min-width: 74px; }
 #reqMasterTable .lt-c-accept { width: 92px; min-width: 88px; }
@@ -716,5 +719,153 @@ body.wbs-sheet-open {
   #wbsSheetTable td.gp-cell-invalid select {
     color: var(--danger, #dc2626);
     font-weight: 700;
+  }
+
+  /* 그리드 열 너비 마우스 드래그 조절 (ColResize — Cost 와 같은 방식) */
+  th.rz-rel {
+    position: relative;
+  }
+  table.rz thead th {
+    padding-right: 12px;
+  }
+  .col-rz {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7px;
+    height: 100%;
+    cursor: col-resize;
+    z-index: 5;
+    touch-action: none;
+  }
+  .col-rz::after {
+    content: "";
+    position: absolute;
+    top: 22%;
+    bottom: 22%;
+    right: 2px;
+    width: 2px;
+    border-radius: 1px;
+    background: transparent;
+    transition: background-color 0.12s ease;
+  }
+  .col-rz:hover::after,
+  .col-rz.is-dragging::after {
+    background: var(--primary);
+  }
+  .col-rz:hover,
+  .col-rz.is-dragging {
+    background: rgba(37, 99, 235, 0.18);
+    background: color-mix(in srgb, var(--primary) 24%, transparent);
+  }
+  .gantt-tree-rz {
+    right: 0;
+    width: 8px;
+  }
+  body.col-resizing,
+  body.col-resizing * {
+    cursor: col-resize;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 드래그 잠금 모드: table-layout: fixed + 합계 폭으로 헤더(th)·데이터(td) 1:1 동시 이동 보장 */
+  table.rz-fixed {
+    table-layout: fixed;
+    width: auto;
+    min-width: 0;
+    max-width: none;
+  }
+  table.rz-fixed th,
+  table.rz-fixed td {
+    box-sizing: border-box;
+  }
+  table.rz-fixed thead th {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  table.rz-fixed thead th::after {
+    bottom: 0;
+  }
+  table.rz-fixed tbody td,
+  table.rz-fixed tbody td[class*="lt-c-"],
+  #reqMasterTable.rz-fixed tbody td,
+  #reqMasterTable.rz-fixed tbody td[class*="lt-c-"],
+  #reqMasterTable.rz-fixed.detail-collapsed tbody td.lt-c-title,
+  #vocTable.rz-fixed tbody td,
+  #vocTable.rz-fixed tbody td[class*="lt-c-"],
+  #defectTable.rz-fixed tbody td,
+  #defectTable.rz-fixed tbody td[class*="lt-c-"],
+  body.rec-panel-open #defectTable.rz-fixed tbody td[class*="lt-c-"],
+  #patchTable.rz-fixed tbody td,
+  #patchTable.rz-fixed tbody td[class*="lt-c-"],
+  #wbsTable.rz-fixed tbody td,
+  #wbsSheetTable.rz-fixed tbody td {
+    width: auto;
+    min-width: 0;
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  table.rz-fixed tbody td input[type="text"],
+  table.rz-fixed tbody td input[type="date"],
+  table.rz-fixed tbody td input[type="number"],
+  table.rz-fixed tbody td select,
+  #reqMasterTable.rz-fixed tbody td select,
+  #reqMasterTable.rz-fixed tbody td.lt-c-origin select,
+  #reqMasterTable.rz-fixed tbody td.lt-c-sys select,
+  #vocTable.rz-fixed tbody td select,
+  #defectTable.rz-fixed tbody td select,
+  #patchTable.rz-fixed tbody td select,
+  #wbsTable.rz-fixed tbody td .wbs-in-sys,
+  #wbsTable.rz-fixed tbody td .wbs-in-req,
+  #wbsTable.rz-fixed tbody td .wbs-in-w,
+  #wbsTable.rz-fixed tbody td .wbs-in-pct,
+  #wbsTable.rz-fixed tbody td .wbs-owner,
+  #wbsTable.rz-fixed tbody td .wbs-in-out,
+  #wbsTable.rz-fixed tbody td .wbs-ed-date,
+  #wbsTable.rz-fixed tbody td .wbs-ed.wbs-owner {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  table.rz-fixed tbody td select {
+    text-overflow: ellipsis;
+  }
+  #wbsTable.rz-fixed .wbs-name-cell {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #wbsTable.rz-fixed .wbs-in-name {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: none;
+  }
+  #wbsTable.rz-fixed .date-input-wrap,
+  #vocTable.rz-fixed .date-input-wrap,
+  #defectTable.rz-fixed .date-input-wrap {
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+  #wbsTable.rz-fixed .date-input-wrap input[type="date"],
+  #vocTable.rz-fixed .date-input-wrap input[type="date"],
+  #defectTable.rz-fixed .date-input-wrap input[type="date"] {
+    flex: 1 1 0;
+    width: 0;
+    min-width: 0;
+    max-width: none;
+  }
+  #wbsTable.rz-fixed .wbs-action-group,
+  #patchTable.rz-fixed .patch-tgt-wrap {
+    overflow: hidden;
+    flex-wrap: nowrap;
+  }
+  @media print {
+    .col-rz {
+      display: none;
+    }
   }
 }

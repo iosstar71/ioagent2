@@ -5,7 +5,7 @@
 //   - 4개 테마 일원화 (Executive Red / Classic Navy / Minimal Mono / Modern Teal)
 //     → 모든 테마가 동일한 최신 A4 콘텐츠(5단계 폰트 · 주별 달성률 S-커브 · 4대 영역 매트릭스 · 자동 페이지 분할)를 사용하며
 //       색상 팔레트, 표지 디자인, 테마별 전용 Lv2 5색 로드맵 팔레트만 전환
-//   - 로드맵 그리기 방식 3종 선택 (사다리꼴 / 라운드 박스 / Gantt 막대) — 마스터 로드맵 · 서브시스템 미니 로드맵 공통 적용
+//   - 로드맵 그리기 방식 4종 선택 (사다리꼴 / 라운드 박스 / Gantt 막대 / 대괄호 아치) — 마스터 로드맵 · 서브시스템 미니 로드맵 공통 적용
 //   - PPTX는 외부 라이브러리 없이 OpenXML(OOXML)로 직접 생성 (100% 오프라인)
 // =============================================================================
 var ExecDeck = {
@@ -34,7 +34,8 @@ var ExecDeck = {
   ROADMAP_STYLES: [
     { id: "trapezoid", name: "사다리꼴 방식", note: "L2/L3 사다리꼴 + 병행 트랙 축 아래 반전 (기본)" },
     { id: "round", name: "라운드 박스 방식", note: "L2 둥근 외곽 프레임 + L3 둥근 작업 블록" },
-    { id: "gantt", name: "Gantt 막대 방식", note: "단계별 일정 바탕 + 선명한 실적 채움 막대" }
+    { id: "gantt", name: "Gantt 막대 방식", note: "단계별 일정 바탕 + 선명한 실적 채움 막대" },
+    { id: "bracket", name: "대괄호 아치 방식", note: "L2/L3 대괄호 아치 + 병행 트랙 축 아래 반전" }
   ],
   DESIGNS: [
     {
@@ -204,7 +205,7 @@ var ExecDeck = {
   },
 
   // ===========================================================================
-  // 통합 Executive A4 빌더 (4개 테마 × 3종 로드맵 스타일 공통)
+  // 통합 Executive A4 빌더 (4개 테마 × 4종 로드맵 스타일 공통)
   // ===========================================================================
   // _buildExecA4(c, opt, D) — static/js/modules/report/exec-deck-slides.js 에 분리 정의
 
@@ -425,12 +426,23 @@ var ExecDeck = {
       const fill = el.fill ? `<a:solidFill><a:srgbClr val="${el.fill}"/></a:solidFill>` : "<a:noFill/>";
       const lnW = Math.round((el.lineW || 0.75) * 12700);
       const line = el.line ? `<a:ln w="${lnW}"><a:solidFill><a:srgbClr val="${el.line}"/></a:solidFill></a:ln>` : "<a:ln><a:noFill/></a:ln>";
-      const prst = el.shape === "ellipse" ? "ellipse" : el.shape === "diamond" ? "diamond" : el.shape === "trapezoid" ? "trapezoid" : el.shape === "round" ? "roundRect" : "rect";
+      const prst = el.shape === "ellipse" ? "ellipse" : el.shape === "diamond" ? "diamond" : el.shape === "trapezoid" ? "trapezoid" : el.shape === "rightBracket" ? "rightBracket" : el.shape === "round" ? "roundRect" : "rect";
       let avLst = "<a:avLst/>";
       if (el.shape === "round") avLst = `<a:avLst><a:gd name="adj" fmla="val ${el.pill ? 50000 : 6000}"/></a:avLst>`;
       else if (el.shape === "trapezoid") avLst = `<a:avLst><a:gd name="adj" fmla="val ${el.adj || 10000}"/></a:avLst>`;
-      const xfrmAttr = el.flipV ? ' flipV="1"' : "";
-      const geo = `<a:xfrm${xfrmAttr}><a:off x="${EX(el.x)}" y="${E(el.y)}"/><a:ext cx="${EX(Math.max(0.01, el.w))}" cy="${E(Math.max(0.01, el.h))}"/></a:xfrm><a:prstGeom prst="${prst}">${avLst}</a:prstGeom>`;
+      else if (el.shape === "rightBracket") avLst = `<a:avLst><a:gd name="adj" fmla="val ${el.adj || 22382}"/></a:avLst>`;
+      let geo;
+      if (el.shape === "rightBracket") {
+        const vx = EX(el.x), vy = E(el.y);
+        const vw = EX(Math.max(0.01, el.w)), vh = E(Math.max(0.01, el.h));
+        const rot = el.flipV ? 5400000 : 16200000;
+        const offX = Math.round(vx + (vw - vh) / 2);
+        const offY = Math.round(vy + (vh - vw) / 2);
+        geo = `<a:xfrm rot="${rot}"><a:off x="${offX}" y="${offY}"/><a:ext cx="${vh}" cy="${vw}"/></a:xfrm><a:prstGeom prst="${prst}">${avLst}</a:prstGeom>`;
+      } else {
+        const xfrmAttr = el.flipV ? ' flipV="1"' : "";
+        geo = `<a:xfrm${xfrmAttr}><a:off x="${EX(el.x)}" y="${E(el.y)}"/><a:ext cx="${EX(Math.max(0.01, el.w))}" cy="${E(Math.max(0.01, el.h))}"/></a:xfrm><a:prstGeom prst="${prst}">${avLst}</a:prstGeom>`;
+      }
       if (el.t === "poly") {
         const PW = 100000, PH = 100000;
         const pts = el.pts.map(([px, py]) => `<a:pt x="${Math.round(px * PW)}" y="${Math.round(py * PH)}"/>`);
@@ -517,6 +529,7 @@ var ExecDeck = {
         if (e.shape === "ellipse") extra = "border-radius:50%;";
         else if (e.shape === "diamond") extra = "transform:rotate(45deg);";
         else if (e.shape === "trapezoid") extra = e.flipV ? "clip-path:polygon(0% 0%,100% 0%,92% 100%,8% 100%);" : "clip-path:polygon(8% 0%,92% 0%,100% 100%,0% 100%);";
+        else if (e.shape === "rightBracket") extra = e.flipV ? "border-radius:0 0 32% 32% / 0 0 68% 68%;border-top:none;" : "border-radius:32% 32% 0 0 / 68% 68% 0 0;border-bottom:none;";
         else if (e.shape === "round") extra = e.pill ? "border-radius:999px;" : "border-radius:5px;";
         return `<div class="r" style="${box}${extra}"></div>`;
       }
@@ -564,7 +577,7 @@ html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}",
 window.ExecDeck = ExecDeck;
 
 // =============================================================================
-// 보고 > 보고서 설정 & 종합보고서 출력: 4개 테마 · 3종 로드맵 스타일 · 항목 선택
+// 보고 > 보고서 설정 & 종합보고서 출력: 4개 테마 · 4종 로드맵 스타일 · 항목 선택
 // =============================================================================
 var DeckSettings = {
   render() {

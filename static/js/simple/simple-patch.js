@@ -87,6 +87,7 @@ var SimplePatch = {
       date: p.date || this._today(),
       system: sys,
       content: p.content || "",
+      detail: p.detail || "",
       targets: Array.isArray(p.targets) ? p.targets.slice() : ["UI"],
       status: p.status || "",
       sourceType: p.sourceType || "",
@@ -121,12 +122,14 @@ var SimplePatch = {
 
   copyFrom(sourceType, system, sourceId, title, detail, sourceUid) {
     const prefix = sourceId ? `[${sourceId}] ` : "";
-    const body = [title, detail && detail !== title ? detail : ""].filter(Boolean).join(" — ");
-    const content = (prefix + body).trim() || `${sourceType} 패치 항목`;
+    const mainTitle = (title || "").trim() || (detail || "").trim();
+    const content = (prefix + mainTitle).trim() || `${sourceType} 패치 항목`;
+    const detailText = (detail && detail !== title) ? String(detail) : "";
     const item = this.add({
       date: this._today(),
       system: system || "",
       content,
+      detail: detailText,
       targets: ["UI"],
       status: "",
       sourceType: sourceType || "",
@@ -143,14 +146,14 @@ var SimplePatch = {
     const r = (typeof reqMasterData !== "undefined" && reqMasterData[idx]) || null;
     if (!r) return;
     if (typeof GridPaste !== "undefined" && !r._uid) r._uid = GridPaste.makeUid();
-    this.copyFrom("요구사항", r.system, r.id, r.title || r.name || "", r.spec || r.desc || "", r._uid || "");
+    this.copyFrom("요구사항", r.system, r.id, r.title || r.name || "", r.detail || r.spec || r.desc || "", r._uid || "");
   },
 
   copyFromVoc(idx) {
     const v = (typeof vocData !== "undefined" && vocData[idx]) || null;
     if (!v) return;
     if (typeof GridPaste !== "undefined" && !v._uid) v._uid = GridPaste.makeUid();
-    this.copyFrom("VOC", v.system, v.id, v.title || "", v.action || v.content || "", v._uid || "");
+    this.copyFrom("VOC", v.system, v.id, v.title || "", v.detail || v.action || v.content || "", v._uid || "");
   },
 
   copyFromDefect(id) {
@@ -158,7 +161,7 @@ var SimplePatch = {
     const d = list.find(x => x && x._uid && x._uid === id) || list.find(x => String(x.id) === String(id));
     if (!d) return;
     if (typeof GridPaste !== "undefined" && !d._uid) d._uid = GridPaste.makeUid();
-    this.copyFrom("결함", d.system, d.id, d.title || "", d.action || d.cause || "", d._uid || "");
+    this.copyFrom("결함", d.system, d.id, d.title || "", d.detail || d.action || d.cause || "", d._uid || "");
   },
 
   _find(key) {
@@ -231,7 +234,7 @@ var SimplePatch = {
       else if (f.status !== "ALL" && f.status !== "PENDING" && r.status !== f.status) return false;
       if (f.q) {
         const q = f.q.toLowerCase();
-        const hay = `${r.id || ""} ${r.date || ""} ${r.system || ""} ${r.content || ""} ${r.sourceId || ""}`.toLowerCase();
+        const hay = `${r.id || ""} ${r.date || ""} ${r.system || ""} ${r.content || ""} ${r.detail || ""} ${r.sourceId || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -277,6 +280,7 @@ var SimplePatch = {
         <td><input type="date" class="patch-date-inp" value="${esc(r.date || "")}" data-patch-field="date" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
         <td><select class="patch-sys-sel" data-patch-field="system" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">${sysOpts(r.system)}</select></td>
         <td><input type="text" class="u-w100 patch-content-inp" value="${esc(r.content || "")}" placeholder="패치 내용을 입력하세요..." data-patch-field="content" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
+        <td class="lt-c-detail"><input type="text" class="u-w100 patch-detail-inp" value="${esc(r.detail || "")}" placeholder="상세 내역 입력..." data-patch-field="detail" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
         <td class="u-tc"><div class="patch-tgt-wrap">${targetBtns}</div></td>
         <td class="u-tc">
           <select class="patch-st-sel ${stCls}" data-patch-field="status" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">
@@ -290,6 +294,7 @@ var SimplePatch = {
     }).join("");
 
     const refDateStr = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : this._today();
+    const detailOpen = (typeof RecordPanel !== "undefined" && RecordPanel.isDetailOpen) ? RecordPanel.isDetailOpen("patchTable") : false;
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
@@ -324,19 +329,21 @@ var SimplePatch = {
             <button type="button" class="neo-chip${f.status === "취소" ? " active" : ""}" data-patch-st="취소">취소 ${cntCancel}</button>
           </span>
         </div>
+        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="patchTable" aria-pressed="${detailOpen ? "true" : "false"}" title="${detailOpen ? "제목 옆 상세 내역 열을 다시 접습니다" : "제목 옆 상세 내역 열을 펼쳐 봅니다"}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
         <div class="filter-item u-ml-auto">
           <span class="list-summary">금주(${esc(wk.range.start)}~${esc(wk.range.end)}) <b>${wk.current.length}건</b> · 이후 계획 <b>${wk.planned.length}건</b></span>
         </div>
       </div>
 
       <div class="table-container grid-scroll">
-        <table id="patchTable" class="list-table">
+        <table id="patchTable" class="list-table${detailOpen ? "" : " detail-collapsed"}">
           <thead>
             <tr>
               <th style="width:82px;">ID</th>
               <th style="width:136px;">패치일자</th>
               <th style="width:118px;">서브시스템</th>
-              <th style="min-width:280px;">패치내용</th>
+              <th class="lt-c-title" style="min-width:280px;">패치내용</th>
+              <th class="lt-c-detail">상세 내역</th>
               <th style="width:205px;">패치대상 (복수 선택)</th>
               <th style="width:110px;">진행 상태</th>
               <th style="width:128px;">출처</th>
@@ -344,15 +351,16 @@ var SimplePatch = {
             </tr>
           </thead>
           <tbody id="patchTableBody">
-            ${rowsHtml || `<tr><td colspan="8" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`}
+            ${rowsHtml || `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`}
           </tbody>
         </table>
       </div>
     `;
     // 화면 전체를 다시 그리므로 공통 머리줄 모양(PageHead)과 고정 칸 + 스크롤 칸(AppShell)을 다시 입힘
     PageHead.normalize(pane); AppShell.wrap(pane);
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 8, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
     if (typeof RecordPanel !== "undefined" && RecordPanel.decorate) RecordPanel.decorate("patch");
+    if (typeof ColResize !== "undefined") ColResize.apply(pane);
     this._bind(pane);
   },
 
@@ -364,15 +372,15 @@ var SimplePatch = {
     const rows = this._list();
     const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate ? projectConfig.reportDate : this._today()).replace(/-/g, "");
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
-    const header = ["ID", "패치일자", "서브시스템", "패치내용", "패치대상", "상태"];
+    const header = ["ID", "패치일자", "서브시스템", "패치내용", "상세 내역", "패치대상", "상태"];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     rows.forEach(r => {
       sheetRows.push({
-        cells: [san(r.id || ""), san(r.date || ""), san(r.system || ""), san(r.content || ""), san(Array.isArray(r.targets) ? r.targets.join(", ") : ""), san(r.status || "")],
+        cells: [san(r.id || ""), san(r.date || ""), san(r.system || ""), san(r.content || ""), san(r.detail || ""), san(Array.isArray(r.targets) ? r.targets.join(", ") : ""), san(r.status || "")],
         styleId: 2, height: 20
       });
     });
-    const blob = ExcelSync._buildXlsxBlob([{ name: "패치목록", colWidths: [14, 14, 16, 44, 22, 12], rows: sheetRows }]);
+    const blob = ExcelSync._buildXlsxBlob([{ name: "패치목록", colWidths: [14, 14, 16, 44, 34, 22, 12], rows: sheetRows }]);
     const fname = typeof ExcelSync.stdName === "function" ? ExcelSync.stdName("패치목록", [], "xlsx", today) : `패치목록_${today}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
     if (typeof showToast === "function") showToast(`패치 목록 엑셀(${fname})을 다운로드했습니다. 편집 후 표에 Ctrl+V로 바로 붙여넣을 수 있습니다.`);
@@ -448,6 +456,7 @@ window.SimplePatch = SimplePatch;
       { key: "date", label: "패치일자", aliases: ["일자", "날짜"], type: "date" },
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
       { key: "content", label: "패치내용", aliases: ["내용", "제목"] },
+      { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "targets", label: "패치대상", aliases: ["대상", "패치대상(복수선택)"], type: "targets" },
       { key: "status", label: "진행 상태", aliases: ["상태", "처리상태"], type: "enum", options: ["", "완료", "보류", "취소"], defaultVal: "" }
     ],
@@ -455,7 +464,7 @@ window.SimplePatch = SimplePatch;
     restoreList: snap => { patchData = snap; },
     nextId: item => SimplePatch._nextId(item && item.system),
     newRow: () => {
-      const r = { id: SimplePatch._nextId(), date: SimplePatch._today(), system: (SimplePatch._systems()[0] || ""), content: "", targets: ["UI"], status: "", sourceType: "", sourceId: "" };
+      const r = { id: SimplePatch._nextId(), date: SimplePatch._today(), system: (SimplePatch._systems()[0] || ""), content: "", detail: "", targets: ["UI"], status: "", sourceType: "", sourceId: "" };
       SimplePatch._list().push(r);
       return r;
     },

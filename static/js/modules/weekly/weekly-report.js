@@ -508,6 +508,7 @@ var WeeklyReportManager = {
       return;
     }
     this.renderSizeMeter();
+    if (typeof this.updateSectionBriefs === "function") this.updateSectionBriefs();
   },
 
   // [✅ 작성 완료 (저장)] 편집본을 확정하여 저장

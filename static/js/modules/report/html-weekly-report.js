@@ -39,11 +39,19 @@ var HtmlWeeklyReport = {
       ? Wm.buildWeekIntegrated(wObj.weekNum) : {};
     const pmSaved = (typeof Wm !== "undefined" && typeof Wm._findSaved === "function")
       ? (Wm._findSaved(wObj, "ALL", "") || null) : null;
+    const curLive = (typeof Wm !== "undefined" && Wm.currentWeekReport && Wm.currentWeekReport.weekNo === wObj.weekNum)
+      ? Wm.currentWeekReport : null;
+    const liveAll = (curLive && (curLive.scope || "ALL") === "ALL") ? curLive : null;
+    let pmAuto = null;
+    if (!pmSaved && typeof Wm !== "undefined" && typeof Wm.buildReport === "function") {
+      try { pmAuto = Wm.buildReport(wObj, "ALL", ""); } catch (e) {}
+    }
     const order = (typeof getAllSubsystemNames === "function")
       ? getAllSubsystemNames() : subs.map(s => s.name || s.code);
 
     const sysReports = order.map(sy => {
       let rep = (typeof Wm !== "undefined" && typeof Wm._findSaved === "function") ? Wm._findSaved(wObj, "SYS", sy) : null;
+      if (!rep && curLive && curLive.scope === "SYS" && curLive.scopeValue === sy) rep = curLive;
       if (!rep && typeof Wm !== "undefined" && typeof Wm.buildReport === "function") {
         try { rep = Wm.buildReport(wObj, "SYS", sy); } catch (e) {}
       }
@@ -77,7 +85,20 @@ var HtmlWeeklyReport = {
     const wk = String(wObj.weekNum || wn).padStart(2, "0");
     const docNo = `${codeRaw}_주간보고서_${yr}W${wk}`;
 
-    const pmSrc = pmSaved || integ || {};
+    const pmSrc = pmSaved || (integ && (integ.currentWeekSummary || integ.nextWeekSummary || integ.issuesNotes) ? integ : null) || liveAll || pmAuto || integ || {};
+    const pickPmField = field => {
+      const cands = [
+        pmSaved && pmSaved[field],
+        integ && integ[field],
+        liveAll && liveAll[field],
+        pmAuto && pmAuto[field]
+      ];
+      for (let i = 0; i < cands.length; i++) {
+        const s = String(cands[i] || "").trim();
+        if (s) return s;
+      }
+      return "";
+    };
     const doneCnt = sysReports.filter(r => r.status === "DONE").length;
 
     return {
@@ -113,9 +134,9 @@ var HtmlWeeklyReport = {
           id: pmSrc.id || `WR-${yr}-W${wk}-ALL`,
           author: pmSrc.author || "PM",
           status: pmSaved ? (pmSaved.status || "DONE") : (doneCnt ? "INTEGRATED" : "AUTO"),
-          currentWeekSummary: pmSrc.currentWeekSummary || "",
-          nextWeekSummary: pmSrc.nextWeekSummary || "",
-          issuesNotes: pmSrc.issuesNotes || ""
+          currentWeekSummary: pickPmField("currentWeekSummary"),
+          nextWeekSummary: pickPmField("nextWeekSummary"),
+          issuesNotes: pickPmField("issuesNotes")
         },
         sysReports,
         wbs: wbs.map(t => ({
@@ -132,8 +153,6 @@ var HtmlWeeklyReport = {
         patches
       }
     };
-  },
-
-
+  }
 };
 window.HtmlWeeklyReport = HtmlWeeklyReport;

@@ -357,7 +357,7 @@ var XlsxTemplate = (function () {
 
   // ---------------- 양식 채우기 ----------------
   const PH = /\{\{\s*([^{}]+?)\s*\}\}/g;
-  const asText = v => (typeof v === "number" ? v.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : String(v === undefined || v === null ? "" : v));
+  const asText = v => (v && typeof v === "object" && v.__xlsxRich ? String(v.text || "") : typeof v === "number" ? v.toLocaleString("ko-KR", { maximumFractionDigits: 2 }) : String(v === undefined || v === null ? "" : v));
   const cellText = (cXml, type, shared) => {
     if (type === "s") { const m = /<v>(\d+)<\/v>/.exec(cXml); return m ? shared[Number(m[1])] : null; }
     if (type === "inlineStr") return xmlUnesc((cXml.match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/^<t\b[^>]*>|<\/t>$/g, "")).join(""));
@@ -438,11 +438,15 @@ var XlsxTemplate = (function () {
   };
   const CHECK_SHEET = "검증";
   const near = (a, b) => Math.abs(a - b) <= Math.max(1e-6, Math.abs(b) * 1e-9);
-  // 글 길이 → 칸 너비(엑셀 글자 단위) 안에서 필요한 줄 수 (한글 · 한자는 1.8 칸)
-  const textLines = (text, width) => String(text).split("\n").reduce((a, line) => {
-    const w = [...line].reduce((s, ch) => s + (/[ᄀ-ᇿ㄰-㆏가-힣一-鿿＀-￯]/.test(ch) ? 1.8 : 1), 0);
-    return a + Math.max(1, Math.ceil(w / Math.max(1, width - 1)));
-  }, 0);
+  // 글 길이 → 칸 너비(엑셀 글자 단위) 안에서 필요한 줄 수 (한글 · 한자 · 전각/특수기호 1.65 칸)
+  const textLines = (text, width) => {
+    const effW = Math.max(1, width - 2);
+    return String(text).replace(/\r\n?/g, "\n").split("\n").reduce((a, line) => {
+      if (!line.length) return a + 1;
+      const w = [...line].reduce((s, ch) => s + (/[\u1100-\u11FF\u2010-\u27BF\u3000-\u30FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF\uFF00-\uFFEF]/.test(ch) ? 1.65 : 1), 0);
+      return a + Math.max(1, Math.ceil(w / effW));
+    }, 0);
+  };
 
   // 양식(xlsx)을 채워 새 파일(Blob)로. → { blob, used, unknown, empty, check }
   //  {{이름}} 값 하나 · {{묶음.이름}} 묶음 값 · {{목록.이름}} 반복 — 같은 목록을 쓰는 이웃 줄들은 한 묶음으로 항목마다 복사
@@ -456,6 +460,31 @@ var XlsxTemplate = (function () {
     const find = n => names.find(x => x.toLowerCase() === n.toLowerCase());
     const ssName = find("xl/sharedStrings.xml");
     const shared = ssName ? (text(ssName).match(/<si\b[\s\S]*?<\/si>/g) || []).map(si => xmlUnesc((si.match(/<t\b[^>]*>([\s\S]*?)<\/t>/g) || []).map(t => t.replace(/^<t\b[^>]*>|<\/t>$/g, "")).join(""))) : [];
+    const styleName = find("xl/styles.xml");
+    const cellFonts = [];
+    if (styleName) {
+      const stXml = text(styleName);
+      const fontsXml = ((/<fonts\b[^>]*>([\s\S]*?)<\/fonts>/.exec(stXml) || [])[1] || "").match(/<font\b[^>]*>[\s\S]*?<\/font>/g) || [];
+      const xfsXml = ((/<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(stXml) || [])[1] || "").match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [];
+      xfsXml.forEach(xf => {
+        const fid = Number((/\bfontId="(\d+)"/.exec(xf) || [])[1] || 0);
+        cellFonts.push(fontsXml[fid] || "");
+      });
+    }
+    const buildRunRPr = (sIdx, run) => {
+      const fXml = cellFonts[sIdx] || "";
+      const pick = re => (re.exec(fXml) || [])[0] || "";
+      const nameTag = pick(/<name\b[^>]*\/>/);
+      const rFont = run.font ? `<rFont val="${xmlEsc(run.font)}"/>` : (nameTag ? nameTag.replace(/^<name\b/, "<rFont") : `<rFont val="맑은 고딕"/>`);
+      const charset = pick(/<charset\b[^>]*\/>/);
+      const family = pick(/<family\b[^>]*\/>/);
+      const bold = run.bold === true ? "<b/>" : (run.bold === false ? "" : pick(/<b(?:\s[^>]*)?\/>/));
+      const italic = run.italic === true ? "<i/>" : (run.italic === false ? "" : pick(/<i(?:\s[^>]*)?\/>/));
+      const color = pick(/<color\b[^>]*\/>/);
+      const sz = run.sz ? `<sz val="${run.sz}"/>` : (pick(/<sz\b[^>]*\/>/) || `<sz val="9"/>`);
+      const scheme = pick(/<scheme\b[^>]*\/>/);
+      return `<rPr>${rFont}${charset}${family}${bold}${italic}${color}${sz}${scheme}</rPr>`;
+    };
     const used = new Set(), unknown = new Set(), empty = new Set();
     const has = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k);
     let quiet = false;
@@ -471,7 +500,8 @@ var XlsxTemplate = (function () {
       } else if (has(vals, key)) v = vals[key];
       else known = false;
       if (!known) { unknown.add(key); return ""; }
-      if (!quiet && (v === "" || v === null || v === undefined) && !(list && key.startsWith(list + "."))) empty.add(key);
+      const isEmpty = v === "" || v === null || v === undefined || (typeof v === "object" && v.__xlsxRich && !v.text);
+      if (!quiet && isEmpty && !(list && key.startsWith(list + "."))) empty.add(key);
       return v === null || v === undefined ? "" : v;
     };
     let filled = [];   // 이번 줄에서 글로 채운 칸 [열, 글] — 줄 높이 맞춤
@@ -487,12 +517,22 @@ var XlsxTemplate = (function () {
       if (only) v = resolve(only[1], list, item);
       else {
         let any = false;
-        v = t.replace(PH, (m, k) => { const x = resolve(k, list, item); if (x !== "" && x !== null && x !== undefined) any = true; return asText(x); });
+        v = t.replace(PH, (m, k) => { const x = resolve(k, list, item); const sx = asText(x); if (x !== "" && x !== null && x !== undefined && sx !== "") any = true; return sx; });
         if (!any) v = "";
       }
       if (v === "" || v === null || v === undefined) return `${head}/>`;
+      if (typeof v === "object" && v.__xlsxRich && Array.isArray(v.runs)) {
+        const plain = String(v.text || "");
+        if (!plain) return `${head}/>`;
+        const sIdx = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
+        const runsXml = v.runs.filter(r => r && r.text !== "" && r.text !== undefined && r.text !== null)
+          .map(r => `<r>${buildRunRPr(sIdx, r)}<t xml:space="preserve">${xmlEsc(r.text)}</t></r>`).join("");
+        filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], plain, sIdx]);
+        return `${head} t="inlineStr"><is>${runsXml}</is></c>`;
+      }
       if (typeof v === "number" && Number.isFinite(v)) return `${head}><v>${v}</v></c>`;
-      filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], String(v)]);
+      const sIdx2 = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
+      filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], String(v), sIdx2]);
       return `${head} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
     };
     const repeatList = rowXml => {
@@ -544,12 +584,29 @@ var XlsxTemplate = (function () {
         }
         return widths[c] || 9;
       };
+      const MAX_ROW_HT = 409;   // Excel 단일 행 최대 높이 한도 (409.5pt)
+      const fontSzOf = sIdx => {
+        const m = /<sz\b[^>]*\bval="([\d.]+)"/.exec(cellFonts[sIdx] || "");
+        return m ? Number(m[1]) : 11;
+      };
       const fitHeight = (rowXml, r) => {
-        const need = filled.reduce((mx, [col, t]) => Math.max(mx, textLines(t, mergeWidth(col, r))), 1);
+        let need = 1, maxSz = 11;
+        let estPt = 0;
+        for (const [col, t, sIdx] of filled) {
+          const sz = fontSzOf(sIdx);
+          // Excel 열 너비는 기본 11pt 기준이므로 9pt 등 작은 폰트는 보수적 비율(최대 1.18배)로 유효 폭 보정
+          const scale = sz > 0 && sz < 11 ? Math.min(1.18, 11 / sz * 0.96) : (sz > 11 ? 11 / sz : 1);
+          const lines = textLines(t, mergeWidth(col, r) * scale);
+          if (lines > need) { need = lines; maxSz = sz; }
+          const linePt = sz <= 9 ? 13.5 : (sz <= 10 ? 14.2 : 15);
+          estPt = Math.max(estPt, lines * linePt + 8);
+        }
         filled = [];
         if (need <= 1) return rowXml;
         const cur = Number((/^<row\b[^>]*\bht="([\d.]+)"/.exec(rowXml) || [])[1] || 15);
-        const ht = Math.max(cur, need * 15);
+        const est = estPt > cur * 0.92 ? estPt + (cur >= 60 ? 12 : 4) : estPt;
+        const ht = Math.min(MAX_ROW_HT, Math.max(cur, Math.ceil(est * 4) / 4));
+        if (ht <= cur) return rowXml;
         return rowXml.replace(/^<row\b[^>]*>/, tag => tag.replace(/\s+(ht|customHeight)="[^"]*"/g, "").replace(/>$/, ` ht="${ht}" customHeight="1">`));
       };
       xml = xml.replace(/<sheetData>([\s\S]*?)<\/sheetData>/, (m, body) => {

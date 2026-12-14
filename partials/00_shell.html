@@ -5,7 +5,9 @@
 <!--#sa-->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; worker-src 'self' blob:; frame-src 'self' blob:">
 <!--#/sa-->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 <!--#sa-->
   <title id="pageBrowserTitle">IOSTAR-PM SimpleL</title>
 <!--#/sa-->
@@ -19,6 +21,7 @@
   <link rel="stylesheet" href="static/css/grid-editor.css">
   <link rel="stylesheet" href="static/css/simple-theme.css">
   <link rel="stylesheet" href="static/css/login.css">
+  <link rel="stylesheet" href="static/css/tablet-responsive.css">
 <template data-edition="workgroup">
   <link rel="stylesheet" href="static/css/workgroup.css">
 </template>
@@ -315,6 +318,7 @@
   </header>
   <nav class="g-nav" id="gNav" aria-label="메뉴"></nav>
   <div id="projectArchivedBar" class="project-archived-bar" style="display:none;">📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
+  <div id="wglEmptyProjectBar" class="wgl-empty-project-bar wgl-hidden" role="status" aria-live="polite"></div>
 
   <!-- [요구사항 1] 메인 메뉴: 명칭 간략화 및 8개 탭 순서 정리 -->
   <div class="tab-bar">

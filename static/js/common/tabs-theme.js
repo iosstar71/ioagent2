@@ -88,6 +88,7 @@ var ScreenRender = {
       renderProjectUsersTable();
       if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
+      if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs();
     },
     "tab-config": () => {
       StorageManager.updateUsageInfo();
@@ -189,3 +190,137 @@ function changeTheme(theme) {
   // 저장(프로젝트 자료 전체를 다시 씀)은 바뀐 화면을 먼저 보여 준 뒤
   if (typeof SyncManager !== "undefined") requestAnimationFrame(() => setTimeout(() => SyncManager.saveSettingsQuiet({ noRender: true }), 0));
 }
+
+// =============================================================================
+// 공통 섹션 접기/펼치기 + 인라인 요약 (SecFold)
+//  - 주간보고(.wr-sec-card)와 동일한 접기 UX를 단계별 진척 · 내 업무 · 프로젝트 설정에 공용 적용
+// =============================================================================
+var SecFold = {
+  _state: {},
+  _defaults: {
+    // 단계별 진척 (#tab-matrix): 핵심 2개 펼침, 보조 2개 접힘
+    "pm:integrated": true,
+    "pm:sdlc": true,
+    "pm:enh": false,
+    "pm:voc": false,
+    // 프로젝트 설정 (#tab-master)
+    "ms:proj": true,
+    "ms:basic": true,
+    "ms:mile": false,
+    "ms:domain": false,
+    "ms:subsys": true,
+    "ms:proc": false,
+    "ms:criteria": true,
+    "ms:baseline": false,
+    "ms:idrule": false,
+    "ms:weekfmt": false,
+    "ms:holiday": false,
+    // 내 업무 (#tab-mywork)
+    "mw:tasks": true,
+    "mw:todo": true,
+    "mw:auto": true
+  },
+  isOpen(key, fallback) {
+    if (Object.prototype.hasOwnProperty.call(this._state, key)) return !!this._state[key];
+    if (Object.prototype.hasOwnProperty.call(this._defaults, key)) return !!this._defaults[key];
+    return fallback !== false;
+  },
+  _syncCard(card, open) {
+    if (!card) return;
+    card.classList.toggle("is-collapsed", !open);
+    const btn = card.querySelector(".wr-sec-toggle");
+    if (btn) btn.setAttribute("aria-expanded", open ? "true" : "false");
+  },
+  setOpen(key, open) {
+    this._state[key] = !!open;
+    const card = document.querySelector(`.wr-sec-card[data-fold-key="${key}"]`);
+    if (card) this._syncCard(card, !!open);
+    const grp = card ? card.getAttribute("data-fold-group") : "";
+    if (grp) this.syncGroupBtn(grp);
+  },
+  toggle(key) {
+    this.setOpen(key, !this.isOpen(key));
+  },
+  _groupCards(group) {
+    return Array.from(document.querySelectorAll(`.wr-sec-card[data-fold-group="${group}"]`))
+      .filter(c => c.style.display !== "none" && !c.hidden);
+  },
+  applyGroup(group) {
+    document.querySelectorAll(`.wr-sec-card[data-fold-group="${group}"]`).forEach(card => {
+      const key = card.getAttribute("data-fold-key");
+      if (key) this._syncCard(card, this.isOpen(key));
+    });
+    this.syncGroupBtn(group);
+  },
+  toggleGroup(group) {
+    const cards = this._groupCards(group);
+    if (!cards.length) return;
+    const allOpen = cards.every(c => this.isOpen(c.getAttribute("data-fold-key")));
+    cards.forEach(c => {
+      const k = c.getAttribute("data-fold-key");
+      if (!k) return;
+      const next = allOpen ? !!this._defaults[k] : true;
+      this._state[k] = next;
+      this._syncCard(c, next);
+    });
+    this.syncGroupBtn(group);
+  },
+  syncGroupBtn(group) {
+    const btn = document.querySelector(`[data-fold-all="${group}"]`);
+    if (!btn) return;
+    const cards = this._groupCards(group);
+    const allOpen = cards.length > 0 && cards.every(c => this.isOpen(c.getAttribute("data-fold-key")));
+    btn.textContent = allOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침";
+    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(btn);
+  },
+  setBrief(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html || "";
+  },
+  refreshMasterBriefs() {
+    const esc = s => (typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s));
+    const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
+    // 1) 프로젝트 기본정보 탭
+    const projCnt = (typeof ProjectManager !== "undefined" && typeof ProjectManager.list === "function") ? ProjectManager.list().length : 0;
+    const curProj = cfg.projectName || "";
+    this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || "현재")} · 총 ${projCnt}개` : esc(curProj));
+    const pStart = cfg.projectStartDate || "", pEnd = cfg.projectEndDate || "";
+    const tz = cfg.timezone || "";
+    this.setBrief("msBrief_basic", [pStart && pEnd ? `${esc(pStart)} ~ ${esc(pEnd)}` : "", tz ? esc(tz) : ""].filter(Boolean).join(" · "));
+    const miles = Array.isArray(cfg.milestones) ? cfg.milestones : [];
+    const mileDone = miles.filter(m => m && m.status === "완료").length;
+    this.setBrief("msBrief_mile", miles.length ? `${miles.length}건${mileDone ? ` · 완료 ${mileDone}` : ""}` : "등록 0건");
+    // 2) 서브시스템 탭
+    const doms = Array.isArray(cfg.domains) ? cfg.domains : [];
+    this.setBrief("msBrief_domain", `${doms.length}개${doms.length ? ` (${esc(doms.slice(0, 3).join(", "))}${doms.length > 3 ? "…" : ""})` : ""}`);
+    const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
+    const wSum = Math.round(subs.reduce((a, s) => a + (parseFloat(s && s.weight) || 0), 0) * 10) / 10;
+    this.setBrief("msBrief_subsys", `${subs.length}개 · 가중치 합계 ${wSum === 100 ? `${wSum}%` : `<span class="wr-brief-warn">${wSum}%</span>`}`);
+    const procs = (typeof WBSEngine !== "undefined" && typeof WBSEngine.getActiveSdlcList === "function")
+      ? WBSEngine.getActiveSdlcList()
+      : (Array.isArray(cfg.customSdlcTypes) ? cfg.customSdlcTypes : []);
+    this.setBrief("msBrief_proc", `활성 ${procs.length}개 유형`);
+    // 3) 프로젝트 부가정보 탭
+    const basis = cfg.progressBasis === "BUSINESS" ? "영업일" : "달력일";
+    const wMode = cfg.wbsWeightMode === "MANUAL" ? "수동 가중치" : "자동 보정";
+    const dGap = (typeof WBSEngine !== "undefined" && typeof WBSEngine.delayGap === "function") ? WBSEngine.delayGap() : (cfg.delayGap || 0);
+    const dueD = (typeof WBSEngine !== "undefined" && typeof WBSEngine.dueDays === "function") ? WBSEngine.dueDays() : (cfg.dueDays || 7);
+    this.setBrief("msBrief_criteria", `${basis} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
+    const blList = (typeof Baseline !== "undefined" && typeof Baseline.list === "function") ? Baseline.list(cfg) : [];
+    const blCur = (typeof Baseline !== "undefined" && typeof Baseline.current === "function") ? Baseline.current(cfg) : null;
+    this.setBrief("msBrief_baseline", blCur ? `확정 ${blList.length}회 (최근 ${esc(String(blCur.at || blCur.date || "").slice(0, 10))})` : "미확정");
+    const pfTxt = (typeof IdPrefix !== "undefined" && typeof IdPrefix.sample === "function")
+      ? [IdPrefix.sample("req"), IdPrefix.sample("voc"), IdPrefix.sample("ai")].filter(Boolean).join(" · ")
+      : "기본 규칙";
+    this.setBrief("msBrief_idrule", esc(pfTxt));
+    const wkSample = (typeof WeekFmt !== "undefined" && typeof WeekFmt.short === "function")
+      ? WeekFmt.short(typeof DayUtil !== "undefined" ? DayUtil.rep() : (cfg.reportDate || ""))
+      : "";
+    this.setBrief("msBrief_weekfmt", wkSample ? `예: ${esc(wkSample)}` : "");
+    const hols = Array.isArray(cfg.holidays) ? cfg.holidays : [];
+    const customHols = hols.filter(h => h && h.type === "CUSTOM").length;
+    this.setBrief("msBrief_holiday", `총 ${hols.length}일${customHols ? ` · 사용자 ${customHols}일` : ""}`);
+    ["ms-basic", "ms-phase", "ms-holiday"].forEach(g => this.applyGroup(g));
+  }
+};
+window.SecFold = SecFold;

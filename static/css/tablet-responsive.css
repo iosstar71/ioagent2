@@ -1,0 +1,212 @@
+/* =============================================================================
+ * 공용 태블릿 반응형 · 터치 · 구형 웹뷰 안전 보강 CSS
+ * -----------------------------------------------------------------------------
+ *  - @layer state 소속: !important / 하드코딩 색상 없이 안전하게 우선순위 적용
+ *  - PC 데스크톱(1280px+, 마우스 pointer: fine)에는 전혀 영향을 주지 않도록
+ *    @media (max-width: 1024px) 및 @media (pointer: coarse), (hover: none) 으로 격리
+ *  - 모든 dvh 선언은 구형 폐쇄망 PC WebView2/Edge(< 108)를 위해 vh 폴백을 앞줄에 병기
+ * ============================================================================= */
+@layer state {
+
+/* ---------------------------------------------------------------------------
+ * 1. 모달 · 다이얼로그 가상 키보드 안전 높이 (vh 폴백 + dvh 병기)
+ * --------------------------------------------------------------------------- */
+.modal-content,
+.simple-modal,
+.manual-viewer-box {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+.modal-body {
+  max-height: 70vh;
+  max-height: 70dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ---------------------------------------------------------------------------
+ * 2. 태블릿 및 좁은 창 (<= 1024px) 레이아웃 보강 — PC 1280px+ 미적용
+ * --------------------------------------------------------------------------- */
+@media (max-width: 1024px) {
+  /* 상단 헤더: 줄바꿈 허용 및 컴팩트 여백으로 겹침 방지 */
+  .g-header {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 46px;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .g-header .g-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .g-header .g-grow {
+    display: none;
+  }
+  .g-header .g-ver {
+    display: none;
+  }
+  .header-project-select {
+    max-width: 190px;
+  }
+  .g-header .g-date {
+    order: 3;
+    flex: 0 1 auto;
+  }
+
+  /* 상단 네비게이션 · 탭 바: 부드러운 가로 터치 스크롤 */
+  .g-nav,
+  .tab-bar {
+    overflow-x: auto;
+    overflow-y: hidden;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .g-nav > *,
+  .tab-bar > .tab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* 넓은 표 · 간트 · 그리드 컨테이너: 관성 가로 스크롤 */
+  .table-container,
+  .wbs-vbox,
+  .gantt-scroll-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* WBS 우측 상세 패널: 좁은 화면에서 표를 압박하지 않고 오버레이 드로어로 전환 */
+  body.neo-detail-open .neo-detail,
+  .neo-detail {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(92vw, 500px);
+    max-width: 92vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 950;
+    box-shadow: -8px 0 28px rgba(15, 23, 42, 0.22);
+  }
+
+  /* 로그인 2단 카드: 세로 태블릿에서 1단 스택 */
+  .login-2col {
+    grid-template-columns: 1fr;
+    max-width: 480px;
+  }
+  .login-2col .login-side {
+    border-right: none;
+    border-bottom: 1px solid var(--border-color);
+    padding: 18px 16px 14px;
+  }
+
+  /* SimpleL 폼 · 대시보드 · 팝오버 폭 안전 제한 */
+  .simple-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .simple-popover {
+    max-width: calc(100vw - 24px);
+    max-height: 75vh;
+    max-height: 75dvh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .simple-modal {
+    width: min(94vw, 560px);
+    max-width: 94vw;
+  }
+
+  /* 주간보고 분할 화면: 세로 태블릿에서 상하 스택 */
+  body.ui-neo .neo-wr-split {
+    grid-template-columns: 1fr;
+  }
+
+  /* 빈 프로젝트 안내 배너 */
+  .wgl-empty-project-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .wgl-empty-proj-actions {
+    width: 100%;
+  }
+}
+
+/* 세로 소형 태블릿 / 폴더블 접힘·펼침 (<= 768px) */
+@media (max-width: 768px) {
+  .g-header .g-date {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .g-header .storage-text {
+    display: none;
+  }
+  .modal-content {
+    width: 95vw;
+    max-width: 95vw;
+    margin: 8px;
+  }
+  .manual-viewer-box {
+    width: 96vw;
+    height: 90vh;
+    height: 90dvh;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. 터치 기기 전용 조작성 보강 (마우스 PC pointer: fine 에서는 완전 미적용)
+ * --------------------------------------------------------------------------- */
+@media (pointer: coarse), (hover: none) {
+  .g-header .btn,
+  .g-header .g-icon-btn,
+  .g-header .g-user,
+  .g-header .g-search,
+  .g-header select,
+  .g-nav button,
+  .tab-bar .tab-btn,
+  .modal-footer .btn,
+  .simple-pop-btn,
+  .simple-modal-actions .btn,
+  .wgl-empty-proj-actions .btn {
+    min-height: 40px;
+  }
+
+  .g-menu-item {
+    min-height: 42px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+
+  .wgl-check-label,
+  .wgl-check-label input[type="checkbox"] {
+    min-height: 36px;
+  }
+
+  /* 터치 기기에서는 호버 의존 삭제/편집 버튼이 숨겨지지 않도록 상시 노출 */
+  tr .row-hover-actions,
+  .wbs-row-actions,
+  .hover-show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* 테이블 · 스크롤 영역 터치 반응성 향상 */
+  .table-container,
+  .wbs-vbox,
+  .modal-body,
+  .neo-detail-body {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}
+
+/* 태블릿 단일 HTML 실행 시 PC 전용 폴더 자동 연결 버튼은 깔끔히 숨김 */
+html.is-tablet-standalone #btnFolderConnect {
+  display: none;
+}
+
+} /* end @layer state (tablet-responsive.css) */

@@ -262,48 +262,68 @@ var TodoCenter = {
           ${tile("체크할 일 (자동)", autoTotal, autoTotal ? "auto" : "")}
         </div>
         <div class="todo-grid">
-          <section class="card todo-panel">
-            <div class="todo-head">
-              <h3>📝 내가 등록한 할 일</h3>
+          ${(() => {
+            const openTodo = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:todo", true);
+            const openAuto = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:auto", true);
+            const openCnt = all.filter(t => !t.done).length, doneCnt = all.filter(t => t.done).length;
+            const todoBrief = `진행 ${openCnt} · 완료 ${doneCnt}${s.late ? ` · <span class="wr-brief-warn">지남 ${s.late}</span>` : ""}`;
+            const autoBrief = autoTotal ? `<span class="wr-brief-warn">확인 필요 ${autoTotal}건</span>` : "없음";
+            return `
+          <section class="card todo-panel wr-sec-card${openTodo ? "" : " is-collapsed"}" data-fold-group="mw" data-fold-key="mw:todo">
+            <div class="todo-head wr-sec-head">
+              <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["mw:todo"]' aria-expanded="${openTodo ? "true" : "false"}">
+                <span class="wr-sec-chev">▾</span>
+                <span class="wr-sec-title">📝 내가 등록한 할 일</span>
+                <span class="wr-sec-brief">${todoBrief}</span>
+              </button>
               <div class="todo-filters" role="group" aria-label="보기">
-                ${[["open", "진행 중", all.filter(t => !t.done).length], ["done", "완료", all.filter(t => t.done).length], ["all", "전체", all.length]].map(([k, l, n]) =>
+                ${[["open", "진행 중", openCnt], ["done", "완료", doneCnt], ["all", "전체", all.length]].map(([k, l, n]) =>
                   `<button type="button" class="todo-filter${this.filter === k ? " active" : ""}" data-click="TodoCenter.setFilter" data-click-args="${A(k)}" aria-pressed="${this.filter === k}">${l} <b>${n}</b></button>`).join("")}
               </div>
             </div>
-            <div class="todo-form">
-              <textarea id="todoNewTitle" class="todo-new-title" rows="2" maxlength="1000" placeholder="할 일을 입력하고 Enter (줄바꿈은 Shift+Enter, 예: 2차 산출물 검토 의견 회신)" aria-label="할 일 내용" data-keydown="TodoCenter.enterAdd" data-keydown-key="Enter" data-keydown-args='["$event"]'></textarea>
-              <input type="date" id="todoNewDue" aria-label="마감일" title="마감일">
-              <select id="todoNewPri" aria-label="중요도" title="중요도">${priOpts("M")}</select>
-              <select id="todoNewLinkType" aria-label="연결할 항목 종류" title="연결할 항목 (선택)">
-                <option value="">연결 없음</option>${Object.keys(this.LINKS).map(k => `<option value="${k}">${this.LINKS[k]}</option>`).join("")}
-              </select>
-              <input type="text" id="todoNewLinkId" placeholder="ID (예: 1.2.1.1, VOC-06)" aria-label="연결할 항목 ID">
-              <button type="button" class="btn btn-sm" data-btn="add" data-click="TodoCenter.add">➕ 추가</button>
+            <div class="wr-sec-body">
+              <div class="todo-form">
+                <textarea id="todoNewTitle" class="todo-new-title" rows="2" maxlength="1000" placeholder="할 일을 입력하고 Enter (줄바꿈은 Shift+Enter, 예: 2차 산출물 검토 의견 회신)" aria-label="할 일 내용" data-keydown="TodoCenter.enterAdd" data-keydown-key="Enter" data-keydown-args='["$event"]'></textarea>
+                <input type="date" id="todoNewDue" aria-label="마감일" title="마감일">
+                <select id="todoNewPri" aria-label="중요도" title="중요도">${priOpts("M")}</select>
+                <select id="todoNewLinkType" aria-label="연결할 항목 종류" title="연결할 항목 (선택)">
+                  <option value="">연결 없음</option>${Object.keys(this.LINKS).map(k => `<option value="${k}">${this.LINKS[k]}</option>`).join("")}
+                </select>
+                <input type="text" id="todoNewLinkId" placeholder="ID (예: 1.2.1.1, VOC-06)" aria-label="연결할 항목 ID">
+                <button type="button" class="btn btn-sm" data-btn="add" data-click="TodoCenter.add">➕ 추가</button>
+              </div>
+              ${list.length ? `<ul class="todo-list">${list.map(row).join("")}</ul>`
+                : `<div class="todo-empty">${this.filter === "done" ? "완료한 할 일이 없습니다." : "등록한 할 일이 없습니다. 위에 입력하거나, 오른쪽 확인할 일에서 [할 일로 담기]를 누르세요."}</div>`}
+              ${all.some(t => t.done) ? `<div class="todo-foot"><button type="button" class="btn btn-xs" data-btn="neutral" data-click="TodoCenter.clearDone">완료 항목 지우기</button><span>내 할 일은 본인만 볼 수 있습니다.</span></div>` : `<div class="todo-foot"><span>내 할 일은 본인만 볼 수 있습니다.</span></div>`}
             </div>
-            ${list.length ? `<ul class="todo-list">${list.map(row).join("")}</ul>`
-              : `<div class="todo-empty">${this.filter === "done" ? "완료한 할 일이 없습니다." : "등록한 할 일이 없습니다. 위에 입력하거나, 오른쪽 확인할 일에서 [할 일로 담기]를 누르세요."}</div>`}
-            ${all.some(t => t.done) ? `<div class="todo-foot"><button type="button" class="btn btn-xs" data-btn="neutral" data-click="TodoCenter.clearDone">완료 항목 지우기</button><span>내 할 일은 본인만 볼 수 있습니다.</span></div>` : `<div class="todo-foot"><span>내 할 일은 본인만 볼 수 있습니다.</span></div>`}
           </section>
-          <section class="card todo-panel">
-            <div class="todo-head">
-              <h3>🔔 체크할 일 <small>(자동)</small></h3>
+          <section class="card todo-panel wr-sec-card${openAuto ? "" : " is-collapsed"}" data-fold-group="mw" data-fold-key="mw:auto">
+            <div class="todo-head wr-sec-head">
+              <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["mw:auto"]' aria-expanded="${openAuto ? "true" : "false"}">
+                <span class="wr-sec-chev">▾</span>
+                <span class="wr-sec-title">🔔 체크할 일 <small>(자동)</small></span>
+                <span class="wr-sec-brief">${autoBrief}</span>
+              </button>
               <label class="todo-mine"><input type="checkbox" data-change="TodoCenter.toggleMine" ${this.mine() ? "checked" : ""}> 내 담당만${own ? ` (${escapeHtml(own)})` : ""}</label>
             </div>
-            <div class="todo-auto-hint">기준일 ${escapeHtml(this.rep())} · 마감 ${CheckList.DUE_DAYS}일 이내 · 원본 데이터가 처리되면 자동으로 사라집니다.
-              ${auto.hidden ? `<span> · 숨긴 항목 ${auto.hidden}건</span> <button type="button" class="todo-linkbtn" data-click="TodoCenter.unhideAll">다시 보기</button>` : ""}</div>
-            ${auto.groups.map(g => `
-              <div class="todo-auto-group">
-                <div class="todo-auto-title"><span>${g.icon} <span>${g.title}</span></span><b>${g.items.length}</b></div>
-                ${g.items.length ? `<ul class="todo-auto-list">${g.items.slice(0, 6).map(i => `
-                  <li>
-                    <button type="button" class="todo-auto-main" data-click="TodoCenter.openLink" data-click-args="${A(i.type, String(i.id))}">
-                      <span class="todo-auto-name">${escapeHtml(i.title)}</span><span class="todo-auto-sub">${escapeHtml(i.sub)}</span></button>
-                    ${i.tag ? `<span class="todo-gap">${escapeHtml(i.tag)}</span>` : this.due(i.due)}
-                    <button type="button" class="todo-icon" data-click="TodoCenter.fromAuto" data-click-args="${A(i.k)}" title="내 할 일로 담기" aria-label="내 할 일로 담기">＋</button>
-                    <button type="button" class="todo-icon" data-click="TodoCenter.hide" data-click-args="${A(i.k)}" title="7일 동안 숨기기" aria-label="7일 동안 숨기기">⤫</button>
-                  </li>`).join("")}</ul>${g.items.length > 6 ? `<div class="todo-more">외 ${g.items.length - 6}건</div>` : ""}` : `<div class="todo-auto-empty">✓ 없음</div>`}
-              </div>`).join("")}
-          </section>
+            <div class="wr-sec-body">
+              <div class="todo-auto-hint">기준일 ${escapeHtml(this.rep())} · 마감 ${CheckList.DUE_DAYS}일 이내 · 원본 데이터가 처리되면 자동으로 사라집니다.
+                ${auto.hidden ? `<span> · 숨긴 항목 ${auto.hidden}건</span> <button type="button" class="todo-linkbtn" data-click="TodoCenter.unhideAll">다시 보기</button>` : ""}</div>
+              ${auto.groups.map(g => `
+                <div class="todo-auto-group">
+                  <div class="todo-auto-title"><span>${g.icon} <span>${g.title}</span></span><b>${g.items.length}</b></div>
+                  ${g.items.length ? `<ul class="todo-auto-list">${g.items.slice(0, 6).map(i => `
+                    <li>
+                      <button type="button" class="todo-auto-main" data-click="TodoCenter.openLink" data-click-args="${A(i.type, String(i.id))}">
+                        <span class="todo-auto-name">${escapeHtml(i.title)}</span><span class="todo-auto-sub">${escapeHtml(i.sub)}</span></button>
+                      ${i.tag ? `<span class="todo-gap">${escapeHtml(i.tag)}</span>` : this.due(i.due)}
+                      <button type="button" class="todo-icon" data-click="TodoCenter.fromAuto" data-click-args="${A(i.k)}" title="내 할 일로 담기" aria-label="내 할 일로 담기">＋</button>
+                      <button type="button" class="todo-icon" data-click="TodoCenter.hide" data-click-args="${A(i.k)}" title="7일 동안 숨기기" aria-label="7일 동안 숨기기">⤫</button>
+                    </li>`).join("")}</ul>${g.items.length > 6 ? `<div class="todo-more">외 ${g.items.length - 6}건</div>` : ""}` : `<div class="todo-auto-empty">✓ 없음</div>`}
+                </div>`).join("")}
+            </div>
+          </section>`;
+          })()}
         </div>
       </div>`;
     ButtonStandard.apply(box);

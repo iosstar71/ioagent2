@@ -233,7 +233,7 @@
                   inpMl.readOnly = false;
                   delete inpMl.dataset.gpMultiline;
                 }
-                const mlColsMap = { reqMasterTable: ["name"], vocTable: ["title", "action"], defectTable: ["title", "reproSteps"], patchTable: ["content"] };
+                const mlColsMap = { reqMasterTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "reproSteps"], patchTable: ["content", "detail"] };
                 const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
                 const isMlCol = !!(mlColsMap[tableId] && mlColsMap[tableId].includes(col.key));
                 if (isMlCol && typeof rawCell === "string" && rawCell.length > 0) {
@@ -385,7 +385,8 @@
         const tr = document.createElement("tr");
         tr.className = "gp-new-row";
         const ph = placeholder || "+ 새 항목 입력 (값을 치면 한 줄 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 바로 붙여넣기)";
-        tr.innerHTML = `<td colspan="${colSpan}" class="gp-new-cell"><input type="text" class="gp-new-input" data-gp-new="1" data-gp-new-key="${newKey || "title"}" placeholder="${ph}"></td>`;
+        const effSpan = (tbl && tbl.classList.contains("detail-collapsed") && colSpan > 1) ? (colSpan - 1) : colSpan;
+        tr.innerHTML = `<td colspan="${effSpan}" data-base-colspan="${colSpan}" class="gp-new-cell"><input type="text" class="gp-new-input" data-gp-new="1" data-gp-new-key="${newKey || "title"}" placeholder="${ph}"></td>`;
         tbody.appendChild(tr);
       }
       this.checkDuplicates(tableId);

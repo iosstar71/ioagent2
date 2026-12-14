@@ -679,7 +679,8 @@ async function localMain() {
       return { n: ph.length, sorted: ph.every((v, i) => i === 0 || ph[i - 1] <= v), dirty: SyncManager.dirtyCount() }; });
     check("Master: standard deliverables are listed in phase order (viewing does not mark data as changed)", stdSort.n > 3 && stdSort.sorted, JSON.stringify(stdSort));
     // 화면은 고정 칸 + 스크롤 칸(.pane-body) — 스크롤 칸을 내려도 머리줄 · 메뉴 · 화면 이름 · 서브탭은 제자리
-    await page.evaluate(() => { const b = document.querySelector("#tab-master .pane-body"); if (b) b.scrollTop = 900; }); await page.waitForTimeout(300);
+    // 구역을 접어 두면 스크롤할 만큼 길지 않으므로 모두 펼친 뒤 내려 봄
+    await page.evaluate(() => { document.querySelectorAll("#tab-master .wr-sec-card.is-collapsed").forEach(c => c.classList.remove("is-collapsed")); const b = document.querySelector("#tab-master .pane-body"); if (b) b.scrollTop = 900; }); await page.waitForTimeout(300);
     const stick = await page.evaluate(() => ({ y: (document.querySelector("#tab-master .pane-body") || {}).scrollTop || 0, bar: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().top), nav: Math.round(document.querySelector(".g-nav").getBoundingClientRect().bottom),
       hdr: Math.round(document.querySelector("header").getBoundingClientRect().top), hdrB: Math.round(document.querySelector("header").getBoundingClientRect().bottom), navT: Math.round(document.querySelector(".g-nav").getBoundingClientRect().top),
       barB: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().bottom), navGap: parseFloat(getComputedStyle(document.querySelector(".g-nav")).marginTop) || 0 }));
@@ -715,7 +716,7 @@ async function localMain() {
     await page.click('#tab-weekly-report [data-click="WeeklyView.exportWord"]'); await page.waitForTimeout(1500);
     await page.evaluate(() => ReportTabs.show("weekly")); await page.waitForTimeout(400);
     check("보고서 > 주간보고 보기: HTML and Word export buttons (no export row above the writing screen) and Word downloads",
-      !exBtns.old && exBtns.view === "WeeklyView.exportHtml,WeeklyView.exportWord" && page.downloads.length > dl0, JSON.stringify({ exBtns, dl: page.downloads.length - dl0 }));
+      !exBtns.old && /WeeklyView\.exportHtml,WeeklyView\.exportWord$/.test(exBtns.view) && page.downloads.length > dl0, JSON.stringify({ exBtns, dl: page.downloads.length - dl0 }));
 
     const split = await page.evaluate(() => { const l = document.getElementById("wrListCard").getBoundingClientRect(), d = document.getElementById("wrDetailPanel").getBoundingClientRect(); return { side: l.right <= d.left + 1 && Math.abs(l.top - d.top) < 40, sw: document.documentElement.scrollWidth <= window.innerWidth }; });
     await page.click('#wrSavedListBody tr.wr-list-row:nth-child(3)'); await page.waitForTimeout(900);

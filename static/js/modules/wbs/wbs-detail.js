@@ -138,7 +138,7 @@ var WbsDetail = {
     setTimeout(() => this.render(), 80);
   },
 
-  render() {
+  render(keepScroll) {
     const p = this._panel();
     const row = this.row();
     if (!row) return this.close();
@@ -256,6 +256,6 @@ var WbsDetail = {
   afterTable() {
     if (!this.isOpen()) return;
     if (!this.row()) return this.close();
-    this.render();
+    this.render(true);
   }
 };

@@ -183,10 +183,10 @@ var GridPaste = (function () {
         const found = td ? this._findCfg(td) : null;
         if (!found) return;
         const mlCols = {
-          reqMasterTable: ["name"],
-          vocTable: ["title", "action"],
-          defectTable: ["title", "reproSteps"],
-          patchTable: ["content"]
+          reqMasterTable: ["name", "detail"],
+          vocTable: ["title", "detail", "action"],
+          defectTable: ["title", "detail", "reproSteps"],
+          patchTable: ["content", "detail"]
         };
         const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
         const allowedKeys = mlCols[found.tbl.id];
@@ -461,9 +461,13 @@ var GridPaste = (function () {
           }
         }
 
+        const tblEl = typeof document !== "undefined" ? document.getElementById(tableId) : null;
+        const hideDetail = !colMap && !!(tblEl && tblEl.classList.contains("detail-collapsed"));
+        const visIdx = hideDetail ? cols.map((_, idx) => idx).filter(idx => cols[idx] && cols[idx].key !== "detail") : null;
+        const visStart = visIdx ? visIdx.indexOf(startColIdx) : -1;
         const changedFields = {};
         line.forEach((raw, j) => {
-          const ci = colMap ? colMap[j] : (startColIdx + j);
+          const ci = colMap ? colMap[j] : ((visIdx && visStart >= 0) ? visIdx[visStart + j] : (startColIdx + j));
           const col = cols[ci];
           if (ci === undefined || ci < 0 || !col || col.skip) return;
           if (col.key === "id" && forceNewId) return;

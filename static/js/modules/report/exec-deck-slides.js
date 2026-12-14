@@ -162,7 +162,7 @@ Object.assign(ExecDeck, {
     };
 
     // -------------------------------------------------------------------------
-    // 공용 로드맵 레인 렌더러 (3종 방식: trapezoid / round / gantt)
+    // 공용 로드맵 레인 렌더러 (4종 방식: trapezoid / round / gantt / bracket)
     // -------------------------------------------------------------------------
     // 세부 작업 상자 배치: 한 줄에 다 넣되 상자가 너무 좁아지면(0.45in 미만) 줄을 늘림 — 빼는 작업은 없음 (글자는 줄이고, 그래도 길면 넘쳐도 둠)
     const subGrid = (n, w, h) => {
@@ -262,7 +262,8 @@ Object.assign(ExecDeck, {
         return;
       }
 
-      // [방식 1] 사다리꼴 방식 (기본 · Lv2 5색 균일 명도/채도 + 병행 트랙 축 아래 반전)
+      // [방식 1 / 4] 사다리꼴 방식 또는 대괄호 아치 방식 (Lv2 5색 균일 명도/채도 + 병행 트랙 축 아래 반전)
+      const isBracket = rmStyle === "bracket";
       const hasParallel = phases.some((a, ai) => phases.some((b, bi) => bi > ai && a.pStart < b.pEnd && b.pStart < a.pEnd));
       const axisY = hasParallel ? (ly + laneH * 0.65) : (ly + laneH - 0.12);
       const topH = axisY - (ly + 0.04), botH = Math.max(0.28, (ly + laneH - 0.04) - axisY);
@@ -280,37 +281,41 @@ Object.assign(ExecDeck, {
         const stBase = lv2Pal[pIdx % lv2Pal.length];
         const st = isActive ? Object.assign({}, stBase, { bg: stBase.actBg || stBase.bg, bd: stBase.actBd || stBase.bd, fg: stBase.actFg || stBase.fg, subBd: stBase.bd }) : stBase;
         const ty = below ? axisY : (ly + 0.04), th = below ? botH : topH;
-        const adjVal = bw < 0.75 ? 11000 : 8500;
-        els.push(R(x1 + 0.01, ty, bw, th, st.bg, { shape: "trapezoid", adj: adjVal, flipV: below, line: st.bd, lineW: isActive ? 1.6 : 1.0 }));
+        const adjVal = isBracket ? 32000 : (bw < 0.75 ? 11000 : 8500);
+        els.push(R(x1 + 0.01, ty, bw, th, st.bg, { shape: isBracket ? "rightBracket" : "trapezoid", adj: adjVal, flipV: below, line: st.bd, lineW: isActive ? 1.6 : 1.0 }));
 
         const titleH = th < 0.52 ? 0.16 : (compact ? 0.22 : 0.24);
         const titleY = below ? (ty + th - titleH - 0.01) : (ty + 0.01);
-        const padX = Math.min(0.14, bw * 0.10), titleW = Math.max(0.26, bw - padX * 2);
+        const padX = isBracket ? Math.min(0.26, bw * 0.17) : Math.min(0.14, bw * 0.10), titleW = Math.max(0.26, bw - padX * 2);
         els.push(T(x1 + padX, titleY, titleW, titleH, [
           p(ph.name, fitBoxFont(ph.name, titleW, titleH, TYPO.CAP, 5.2), { bold: true, color: st.fg, align: "ctr" })
         ], { anchor: "ctr", tight: true }));
 
         const subs = wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
         if (subs.length && th >= 0.38 && bw >= 0.50) {
-          const innerY = below ? (ty + 0.02) : (ty + titleH + 0.02);
-          const innerH = Math.max(0.18, th - titleH - 0.04);
-          const innerPad = Math.min(0.11, bw * 0.08), innerLeft = x1 + innerPad, innerW = Math.max(0.28, bw - innerPad * 2);
+          const innerY = below ? (ty + (isBracket ? 0.01 : 0.02)) : (ty + titleH + 0.02);
+          const innerH = Math.max(0.18, th - titleH - (isBracket ? 0.03 : 0.04));
+          const innerPad = isBracket ? Math.min(0.13, bw * 0.095) : Math.min(0.11, bw * 0.08), innerLeft = x1 + innerPad, innerW = Math.max(0.28, bw - innerPad * 2);
+          const subAdj = 26000;
           const overlapSub = subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd;
           if (overlapSub) {
             const sh = (innerH - 0.03 * (subs.length - 1)) / subs.length;
             subs.forEach((sb, si) => {
-              els.push(R(innerLeft, innerY + si * (sh + 0.03), innerW, sh, st.subBg, { shape: "round", line: st.subBd }));
-              els.push(T(innerLeft + 0.02, innerY + si * (sh + 0.03), innerW - 0.04, sh, [
-                p(sb.name, fitBoxFont(sb.name, innerW - 0.04, sh, 7.0, 4.5), { color: st.subFg, align: "ctr" })
+              const sy = innerY + si * (sh + 0.03);
+              els.push(R(innerLeft, sy, innerW, sh, st.subBg, { shape: isBracket ? "rightBracket" : "round", adj: subAdj, flipV: below, line: st.subBd }));
+              const sPad = isBracket ? Math.min(0.05, innerW * 0.04) : 0.02;
+              els.push(T(innerLeft + sPad, sy, Math.max(0.20, innerW - sPad * 2), sh, [
+                p(sb.name, fitBoxFont(sb.name, Math.max(0.20, innerW - sPad * 2), sh, 7.0, 4.5), { color: st.subFg, align: "ctr" })
               ], { anchor: "ctr", tight: true }));
             });
           } else {
             const lay = subGrid(subs.length, innerW, innerH);
             subs.forEach((sb, si) => {
               const sx = innerLeft + (si % lay.cols) * (lay.w + 0.03), sy = innerY + Math.floor(si / lay.cols) * (lay.h + 0.03);
-              els.push(R(sx, sy, lay.w, lay.h, st.subBg, { shape: "trapezoid", adj: 7000, flipV: below, line: st.subBd }));
-              els.push(T(sx + 0.02, sy, Math.max(0.18, lay.w - 0.04), lay.h, [
-                p(sb.name, fitBoxFont(sb.name, lay.w - 0.04, lay.h - 0.02, 6.8, 4.5), { color: st.subFg, align: "ctr" })
+              els.push(R(sx, sy, lay.w, lay.h, st.subBg, { shape: isBracket ? "rightBracket" : "trapezoid", adj: isBracket ? subAdj : 7000, flipV: below, line: st.subBd }));
+              const sPad = isBracket ? Math.min(0.035, lay.w * 0.045) : 0.02;
+              els.push(T(sx + sPad, sy, Math.max(0.18, lay.w - sPad * 2), lay.h, [
+                p(sb.name, fitBoxFont(sb.name, Math.max(0.18, lay.w - sPad * 2), lay.h - 0.02, 6.8, 4.5), { color: st.subFg, align: "ctr" })
               ], { anchor: "ctr", tight: true }));
             });
           }

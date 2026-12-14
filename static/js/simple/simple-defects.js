@@ -149,6 +149,7 @@ var SimpleDefects = {
       defectStatus: "진행전",
       status: "진행전",
       title: "",
+      detail: "",
       requester: "",
       reproSteps: "",
       desc: "",
@@ -205,7 +206,7 @@ var SimpleDefects = {
       if (fStage !== "ALL" && (v.testStage || v.stage || "통합테스트") !== fStage) return false;
       if (fJudge !== "ALL" && SimpleDefects._getJudge(v) !== fJudge) return false;
       if (fQ) {
-        const hay = `${v.id || ""} ${v.title || ""} ${v.requester || ""} ${v.reproSteps || ""} ${v.desc || ""}`.toLowerCase();
+        const hay = `${v.id || ""} ${v.title || ""} ${v.detail || ""} ${v.requester || ""} ${v.reproSteps || ""} ${v.desc || ""}`.toLowerCase();
         if (hay.indexOf(fQ) === -1) return false;
       }
       return true;
@@ -255,7 +256,7 @@ var SimpleDefects = {
     const stTagMap = { "진행전": "tag-ready", "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del" };
 
     tbody.innerHTML = filtered.length === 0
-      ? `<tr><td colspan="11" class="u-tc u-c-muted" style="padding:28px;">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`
+      ? `<tr><td colspan="12" class="u-tc u-c-muted" style="padding:28px;">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`
       : filtered.map((v) => {
           const judge = SimpleDefects._getJudge(v);
           const dst = SimpleDefects._getDefectStatus(v);
@@ -282,6 +283,9 @@ var SimpleDefects = {
             </td>
             <td class="lt-c-title">
               <input type="text" class="u-w100" ${dis} data-df-inline="title" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" value="${esc(v.title || "")}" placeholder="결함 제목 입력">
+            </td>
+            <td class="lt-c-detail">
+              <input type="text" class="u-w100" ${dis} data-df-inline="detail" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" value="${esc(v.detail || "")}" placeholder="상세 내역 입력">
             </td>
             <td class="lt-c-who">
               <input type="text" class="u-w100" ${dis} data-df-inline="requester" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" value="${esc(v.requester || "")}" placeholder="요청자">
@@ -319,7 +323,8 @@ var SimpleDefects = {
         }).join("");
 
     if (typeof RecordPanel !== "undefined" && RecordPanel.decorate) RecordPanel.decorate("defect");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("defectTable", 11, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("defectTable", 12, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    if (typeof ColResize !== "undefined") { const dt = document.getElementById("defectTable"); if (dt) ColResize.apply(dt); }
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(tbody);
   },
 
@@ -335,15 +340,15 @@ var SimpleDefects = {
     const rows = SimpleDefects.list();
     const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today()).replace(/-/g, "");
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
-    const header = ["결함ID", "서브시스템", "테스트구분", "결함제목", "요청자", "접수일자", "목표완료일", "판정", "처리상태", "원인/조치내용"];
+    const header = ["결함ID", "서브시스템", "테스트구분", "결함제목", "상세 내역", "요청자", "접수일자", "목표완료일", "판정", "처리상태", "원인/조치내용"];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     rows.forEach(v => {
       sheetRows.push({
-        cells: [san(v.id || ""), san(v.system || ""), san(v.testStage || "통합테스트"), san(v.title || ""), san(v.requester || ""), san(v.regDate || v.reqDate || ""), san(v.dueDate || v.targetDate || ""), san(SimpleDefects._getJudge(v)), san(SimpleDefects._getDefectStatus(v)), san(v.reproSteps || v.desc || "")],
+        cells: [san(v.id || ""), san(v.system || ""), san(v.testStage || "통합테스트"), san(v.title || ""), san(v.detail || ""), san(v.requester || ""), san(v.regDate || v.reqDate || ""), san(v.dueDate || v.targetDate || ""), san(SimpleDefects._getJudge(v)), san(SimpleDefects._getDefectStatus(v)), san(v.reproSteps || v.desc || "")],
         styleId: 2, height: 20
       });
     });
-    const blob = ExcelSync._buildXlsxBlob([{ name: "테스트결함현황", colWidths: [14, 14, 14, 34, 12, 14, 14, 14, 12, 36], rows: sheetRows }]);
+    const blob = ExcelSync._buildXlsxBlob([{ name: "테스트결함현황", colWidths: [14, 14, 14, 34, 34, 12, 14, 14, 14, 12, 36], rows: sheetRows }]);
     const fname = typeof ExcelSync.stdName === "function" ? ExcelSync.stdName("테스트결함", [], "xlsx", today) : `테스트결함현황_${today}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
     if (typeof showToast === "function") showToast(`테스트 결함 현황 엑셀(${fname})을 다운로드했습니다.`);
@@ -362,6 +367,7 @@ SimpleDefects._bindEvents();
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
       { key: "testStage", label: "테스트 구분", aliases: ["테스트구분", "단계", "구분"], type: "enum", options: SimpleDefects.STAGES, defaultVal: "통합테스트" },
       { key: "title", label: "결함 제목", aliases: ["결함제목", "제목", "내용"] },
+      { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "requester", label: "요청자" },
       { key: "regDate", label: "접수일", aliases: ["접수일"], type: "date" },
       { key: "dueDate", label: "완료목표일", aliases: ["목표일"], type: "date" },
@@ -390,7 +396,7 @@ SimpleDefects._bindEvents();
       const sys = sysDef();
       const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("DEF", sys) : ("DEF-" + String(SimpleDefects.list().length + 1).padStart(3, "0"));
-      const r = { id: next, system: sys, testStage: "통합테스트", title: "", requester: "", regDate: today, dueDate: "", defectJudge: "결함(일반)", defectStatus: "진행전", reproSteps: "", closedDate: "" };
+      const r = { id: next, system: sys, testStage: "통합테스트", title: "", detail: "", requester: "", regDate: today, dueDate: "", defectJudge: "결함(일반)", defectStatus: "진행전", reproSteps: "", closedDate: "" };
       SimpleDefects.list().push(r);
       return r;
     },

@@ -368,6 +368,19 @@ function renderPhaseMatrix() {
   }
   PhaseView.renderDeliv(allSystems, activeRounds);
   PhaseView.renderVoc(allSystems, selDomain === "ALL" && selSubsys === "ALL");
+  if (typeof SecFold !== "undefined") {
+    const sdlcSysCnt = allSystems.filter(sys => {
+      const m = subsystemsMeta.find(x => x.name === sys);
+      return !(m && m.type === "REQ");
+    }).length;
+    const enhRowCnt = enhTbody ? enhTbody.querySelectorAll("tr").length : 0;
+    const vocTxt = sumVocOpen ? ` · <span class="wr-brief-warn">미결 VOC ${sumVocOpen}건</span>` : "";
+    const defTxt = sumDefOpen ? ` · <span class="wr-brief-warn">미결 결함 ${sumDefOpen}건</span>` : "";
+    SecFold.setBrief("pmBrief_integrated", `${allSystems.length}개 서브시스템 · 실적 ${avgWA}% (달성 ${avgWRate}%)${vocTxt}${defTxt}`);
+    SecFold.setBrief("pmBrief_sdlc", `${mappedSdlcSpecs.length}개 유형 · ${sdlcSysCnt}개 서브시스템`);
+    SecFold.setBrief("pmBrief_enh", `${reqSystems.length}개 서브시스템 · REQ ${enhRowCnt}건`);
+    SecFold.applyGroup("pm");
+  }
 }
 
 // Phase 진척 [2] 칸 표시 · [3] 단계별 산출물 · [4] 단계별 VOC · 테스트 결함 (셈은 WBSEngine · Metrics · VocBoard)
@@ -413,6 +426,13 @@ var PhaseView = {
     const d = document.getElementById("phaseDefectBox");
     d.hidden = !Metrics.hasTestStage(scope, projectConfig.reportDate);
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
+    if (typeof SecFold !== "undefined") {
+      const vocOpen = scope.filter(v => v && v.status !== "완료" && v.status !== "제외" && v.status !== "요구 반영").length;
+      const defAll = (!d.hidden && typeof Metrics !== "undefined" && typeof Metrics.defectsOf === "function")
+        ? Metrics.defectsOf(scope, projectConfig.reportDate) : null;
+      const defTxt = defAll ? ` · 결함 ${defAll.length}건` : "";
+      SecFold.setBrief("pmBrief_voc", `VOC ${scope.length}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);
+    }
     I18N.translateTree(document.getElementById("phaseVocCard"));
   }
 };

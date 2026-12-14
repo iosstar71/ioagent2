@@ -112,16 +112,28 @@ Object.assign(AuthManager, {
     }
     sel.disabled = false;
     let list = [];
+    let serverLast = "";
     if (SyncManager.isLocal()) {
+      ProjectContext.syncMeta({ defaultHasData: ProjectContext.localDefaultHasData() });
       list = ProjectContext.localList().filter(p => p.status !== "ARCHIVED").map(p => ({ id: p.id, name: p.id === ProjectContext.DEFAULT && ProjectContext.isDefault() ? (projectConfig.projectName || p.name) : p.name }));
     } else {
       const res = await ServerBackend.request("/api/projects/public", {});
-      if (res.ok && Array.isArray(res.projects)) list = res.projects;
+      if (res.ok) {
+        ProjectContext.syncMeta({ defaultHasData: typeof res.defaultHasData === "boolean" ? res.defaultHasData : true, lastProjectId: res.lastProjectId });   // 서버가 알려 주지 않으면 DEFAULT 를 보임 (DEFAULT 에만 속한 멤버도 들어오게)
+        if (res.lastProjectId) serverLast = res.lastProjectId;
+        if (Array.isArray(res.projects)) list = res.projects;
+      }
     }
-    let last = "";
-    try { last = AppStore.getItem(this.LOGIN_PROJECT_KEY) || ""; } catch (e) {}
-    const pick = list.some(p => p.id === last) ? last : (list.some(p => p.id === ProjectContext.current) ? ProjectContext.current : (list[0] ? list[0].id : ""));
-    sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(p.name || p.id)}</option>`).join("");
+    let localLast = "";
+    try { localLast = AppStore.getItem(this.LOGIN_PROJECT_KEY) || ""; } catch (e) {}
+    const prefLast = serverLast || localLast || (ProjectContext.current !== ProjectContext.DEFAULT ? ProjectContext.current : "");
+    const visible = ProjectContext.visibleList ? ProjectContext.visibleList(list, { lastId: prefLast }) : list;
+    if (!visible.length) {
+      sel.innerHTML = `<option value="" selected>— 새 작업 공간 (관리자 로그인 후 첫 프로젝트 생성) —</option>`;
+    } else {
+      const pick = visible.some(p => p.id === prefLast) ? prefLast : visible[0].id;
+      sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + visible.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(p.name || p.id)}</option>`).join("");
+    }
     if (typeof I18N !== "undefined") I18N.translateTree(sel.parentNode);
   },
 

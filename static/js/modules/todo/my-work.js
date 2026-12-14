@@ -46,6 +46,13 @@ var MyWork = {
 
   _taskTable() {
     const rows = this.myTasks(), pct = v => `${Math.round(parseFloat(v) || 0)}%`;
+    const nDel = rows.filter(x => x.when === "지연").length;
+    const nCur = rows.filter(x => x.when === "금주").length;
+    const nNxt = rows.filter(x => x.when === "차주").length;
+    const open = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:tasks", true);
+    const brief = rows.length
+      ? `${rows.length}건 · ${nDel ? `<span class="wr-brief-warn">지연 ${nDel}</span>` : "지연 0"} · 금주 ${nCur} · 차주 ${nNxt}`
+      : "0건";
     const body = rows.length ? rows.map(({ t, st, when }) => `<tr class="mw-row" data-click="CheckList.openTask" data-click-args='${escapeHtml(JSON.stringify([t.id]))}'>
         <td class="u-tc"><span class="status-tag ${when === "지연" ? "tag-delayed" : when === "금주" ? "tag-progress" : "tag-ready"}">${when}</span></td>
         <td>${escapeHtml(t.id)}</td><td>${escapeHtml(t.name || "")}</td><td class="u-tc">${escapeHtml(t.system || "")}</td>
@@ -53,8 +60,8 @@ var MyWork = {
         <td class="u-tc">${pct(t.pProg)}</td><td class="u-tc u-bold">${pct(t.aProg)}</td>
         <td class="u-tc"><span class="status-tag ${st.cssClass || ""}">${escapeHtml(st.label || "")}</span></td></tr>`).join("")
       : `<tr><td colspan="8" class="u-tc u-c-muted">이번 주 · 다음 주에 할 내 Task 가 없습니다 (담당자 칸에 내 이름이 있는 Task)</td></tr>`;
-    return `<div class="card mw-sec"><div class="card-title"><span>이번 주 내 Task <b>${rows.length}</b></span><span class="u-fs-xs u-c-muted">행을 누르면 WBS 상세에서 진척 · 실제 날짜를 입력합니다</span></div>
-      <div class="table-container"><table class="m-table mw-table"><thead><tr><th>구분</th><th>WBS ID</th><th>Task</th><th>서브시스템</th><th>계획 기간</th><th>계획</th><th>실적</th><th>상태</th></tr></thead><tbody>${body}</tbody></table></div></div>`;
+    return `<div class="card mw-sec wr-sec-card${open ? "" : " is-collapsed"}" data-fold-group="mw" data-fold-key="mw:tasks"><div class="card-title wr-sec-head"><button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["mw:tasks"]' aria-expanded="${open ? "true" : "false"}"><span class="wr-sec-chev">▾</span><span class="wr-sec-title">이번 주 내 Task</span><span class="wr-sec-brief">${brief}</span></button><span class="u-fs-xs u-c-muted wr-sec-hint">행을 누르면 WBS 상세에서 진척 · 실제 날짜를 입력합니다</span></div>
+      <div class="wr-sec-body"><div class="table-container"><table class="m-table mw-table"><thead><tr><th>구분</th><th>WBS ID</th><th>Task</th><th>서브시스템</th><th>계획 기간</th><th>계획</th><th>실적</th><th>상태</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
   },
 
   // 이번 주 주간보고 작성 상태 — 한 줄 (PM 은 종합 보고서부터)

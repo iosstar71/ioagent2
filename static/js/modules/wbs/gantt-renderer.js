@@ -267,6 +267,7 @@ const GanttRenderer = {
     head.className = "gantt-tree-head";
     head.textContent = "📋 WBS 목록";
     tree.appendChild(head);
+    if (typeof ColResize !== "undefined") ColResize.attachGantt(tree.parentElement || document);
     const pane = document.getElementById("ganttPane");
     if (pane) pane.style.width = `${tl.totalWidth}px`;
     tl.cols.forEach(c => {

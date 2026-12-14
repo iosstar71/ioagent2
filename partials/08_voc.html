@@ -34,11 +34,12 @@
           <select id="vocJudgeFilter" data-change="renderVocTable" title="미판정 · 결함 · 개선 요청 · 설명 종결 · 이슈"><option value="ALL">전체 판정</option></select>
         </div>
         <div class="filter-item"><span class="neo-chips" id="vocStatusChips" role="group" aria-label="상태 필터"></span></div>
+        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="vocTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="vocListSummary"></span></div>
       </div>
 
       <div class="table-container grid-scroll">
-        <table id="vocTable" class="list-table">
+        <table id="vocTable" class="list-table detail-collapsed">
           <thead></thead>
           <tbody id="vocTableBody"></tbody>
         </table>

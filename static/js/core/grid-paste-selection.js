@@ -150,6 +150,8 @@
         const item = (recIdx >= 0 && list[recIdx]) ? list[recIdx] : null;
         const rowCells = [];
         for (let c = cMin; c <= cMax; c++) {
+          const cellEl = tr.cells[c];
+          if (!cellEl || (cellEl.classList.contains("lt-c-detail") && tbl.classList.contains("detail-collapsed"))) continue;
           let val = null;
           const col = cfg && cfg.cols ? cfg.cols[c] : null;
           if (item && col && !col.skip && (!col.type || col.type === "text")) {
@@ -305,7 +307,8 @@
       if (!nextTr) return;
       let nc = c + dc;
       while (dc !== 0 && nc >= 0 && nc < nextTr.cells.length) {
-        const cand = nextTr.cells[nc] && nextTr.cells[nc].querySelector("input:not([readonly]), select:not([disabled])");
+        const cellEl = nextTr.cells[nc];
+        const cand = cellEl && !(cellEl.classList.contains("lt-c-detail") && tbl.classList.contains("detail-collapsed")) && cellEl.querySelector("input:not([readonly]), select:not([disabled])");
         if (cand) { e.preventDefault(); e.stopPropagation(); cand.focus(); return; }
         nc += dc;
       }

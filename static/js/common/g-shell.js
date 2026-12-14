@@ -223,11 +223,23 @@ var GShell = {
       const loginEmp = document.getElementById("inputSecurityEmpNo");
       if (loginEmp && u && u.empNo) loginEmp.value = u.empNo;
       AuthManager.showPwdChange(true, false);
+      const pcEmp = document.getElementById("pcEmpNo");
+      if (pcEmp && AuthManager.sessionAuthenticated && u && u.empNo) {
+        pcEmp.value = u.empNo;
+        pcEmp.readOnly = true;
+      }
       if (typeof AuthManager._overlay === "function") AuthManager._overlay(true);
       const backBtn = document.querySelector('#pwdChangeFormPane [data-btn="cancel"]');
       if (backBtn && AuthManager.sessionAuthenticated) {
         backBtn.textContent = "닫기";
-        backBtn.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); AuthManager._overlay(false); };
+        backBtn.onclick = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          backBtn.textContent = "← 돌아가기";
+          backBtn.onclick = null;
+          if (pcEmp) pcEmp.readOnly = false;
+          AuthManager._overlay(false);
+        };
       }
     }
   },

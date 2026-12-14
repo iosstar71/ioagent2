@@ -9,24 +9,137 @@
 var MeetingTemplate = {
   MIN_AGENDAS: 5,
   MIN_ACTIONS: 4,
+  MAX_AGENDA_ROW_LINES: 20,   // 안건 1행 최대 추정 줄 수 (Excel 단일 행 높이 한도 409.5pt 방지)
   MAX_BYTES: 1024 * 1024,
   KEYS: [
     ["제목", "[서브시스템] 회의명 (서브시스템이 없으면 회의명)"], ["회의명", "회의명"], ["서브시스템", "서브시스템"], ["프로젝트명", "프로젝트명"],
     ["일정", "일자 시작~종료 (예: 2027-05-28 10:00~11:30)"], ["일자", "회의 일자"], ["시작", "시작 시각"], ["종료", "종료 시각"],
     ["장소", "회의 장소"], ["주관", "주관 · 발표"], ["상태", "회의 상태"], ["요약", "회의 목적 · 총괄 요약"],
     ["참석자목록", "참석자 한 줄에 한 명: 부서 이름 역할 (불참 · 대리 등은 괄호)"], ["참석자수", "참석자 수"], ["작성일", "내려받은 날"],
-    ["안건.번호 · 안건.제목 · 안건.논의 · 안건.결정", "반복 (안건마다 — 이웃한 여러 줄을 한 묶음으로 복사, 최소 5개 자리)"],
+    ["안건.내용", "반복 — 안건별 B:H 가로 병합 행 (기본 양식 B8:H8, B9:H9…, 제목 볼드 · 긴 안건은 자동으로 다음 B:H 행에 이어 출력, 최소 5행 자리)"],
+    ["안건.번호 · 안건.제목 · 안건.논의 · 안건.결정", "반복 (사용자 올린 양식용 — 안건마다 이웃한 여러 줄을 한 묶음으로 복사, 최소 5개 자리)"],
+    ["회의내용", "모든 안건(제목 · 논의 · 결정)을 줄바꿈으로 합친 전체 내용 (단일 칸 사용자 양식용)"],
     ["액션.번호 · 액션.내용 · 액션.담당자 · 액션.완료예정일 · 액션.상태 · 액션.비고", "반복 (Action Item 마다, 최소 4줄 자리) — 완료예정일은 엑셀 날짜 값(칸의 날짜 서식으로 보임)"]
   ],
+
+  // 줄 1개의 예상 표시 줄 수 (B~H 9pt 병합 폭 ~90자 기준, 한글·전각 1.65칸)
+  _estLineCount(line, effW = 90) {
+    if (!line || !line.length) return 1;
+    let w = 0;
+    for (const ch of line) w += /[\u1100-\u11FF\u2010-\u27BF\u3000-\u30FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF\uFF00-\uFFEF]/.test(ch) ? 1.65 : 1;
+    return Math.max(1, Math.ceil(w / effW));
+  },
+
+  // 단일 줄이 MAX_AGENDA_ROW_LINES를 넘을 정도로 길면 폭 기준으로 안전 분할
+  _splitHugeLine(line, maxLines, effW = 90) {
+    if (this._estLineCount(line, effW) <= maxLines) return [line];
+    const maxW = Math.max(effW, maxLines * effW - 4);
+    const out = [];
+    let cur = "", w = 0;
+    for (const ch of line) {
+      const cw = /[\u1100-\u11FF\u2010-\u27BF\u3000-\u30FF\u3130-\u318F\uAC00-\uD7AF\u4E00-\u9FFF\uFF00-\uFFEF]/.test(ch) ? 1.65 : 1;
+      if (w + cw > maxW && cur) { out.push(cur); cur = "    " + ch; w = 4 + cw; }
+      else { cur += ch; w += cw; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  },
 
   // 회의 → 자리표시 값
   values(m) {
     const projName = ProjectData.currentName();
     const dash = (a, b) => [a, b].filter(Boolean).join("~");
     const att = (m.attendees || []).map(a => [a.dept, a.name, a.role].filter(Boolean).join(" ") + (a.attendance && a.attendance !== "참석" ? ` (${a.attendance})` : ""));
-    const agendas = (m.agendas || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0))
-      .map((a, i) => ({ 번호: i + 1, 제목: a.title || "", 논의: a.discussion || "", 결정: a.decision || "" }));
-    for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: "", 제목: "", 논의: "", 결정: "" });   // 빈 자리는 번호도 비움 ("안건 N." 칸이 빈칸)
+    const sortedAgendas = (m.agendas || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
+    const validAgendas = sortedAgendas
+      .filter(a => (a.title || "").trim() || (a.discussion || "").trim() || (a.decision || "").trim());
+    const agendaRuns = [];
+    const agendas = [];
+    const maxLines = this.MAX_AGENDA_ROW_LINES;
+    const mergedAgendas = validAgendas
+      .map((a, i) => {
+        const no = i + 1;
+        const title = (a.title || "").trim();
+        const disc = (a.discussion || "").trim();
+        const dec = (a.decision || "").trim();
+        const headLine = title ? `${no}. ${title}` : `${no}. 안건 ${no}`;
+        const bodyLines = [];
+        if (disc) {
+          String(disc).replace(/\r\n?/g, "\n").split("\n").forEach(raw => {
+            const l = raw.trim();
+            if (!l) return;
+            bodyLines.push(/^[-•·*▶▸※]/.test(l) ? `  ${l}` : `  - ${l}`);
+          });
+        }
+        if (dec) {
+          String(dec).replace(/\r\n?/g, "\n").split("\n").map(s => s.trim()).filter(Boolean)
+            .forEach((l, idx) => bodyLines.push(idx === 0 ? `  ▶ 결정: ${l}` : `    ${l}`));
+        }
+        if (i > 0) agendaRuns.push({ text: "\n\n", bold: false });
+        agendaRuns.push({ text: headLine, bold: true });
+        if (bodyLines.length) agendaRuns.push({ text: "\n" + bodyLines.join("\n"), bold: false });
+
+        // 안건별 B:H 반복 행 구성 (단일 안건이 MAX_AGENDA_ROW_LINES를 넘으면 다음 B:H 행으로 안전 분할)
+        const safeBody = [];
+        bodyLines.forEach(l => this._splitHugeLine(l, Math.max(4, maxLines - 2)).forEach(p => safeBody.push(p)));
+        const chunks = [];
+        let curChunk = [];
+        let curUsed = this._estLineCount(headLine);
+        safeBody.forEach(l => {
+          const lc = this._estLineCount(l);
+          if (curChunk.length && curUsed + lc > maxLines) {
+            chunks.push(curChunk);
+            curChunk = [l];
+            curUsed = lc;
+          } else {
+            curChunk.push(l);
+            curUsed += lc;
+          }
+        });
+        chunks.push(curChunk);
+
+        const richTitle = title ? { __xlsxRich: true, text: title, runs: [{ text: title, bold: true }] } : "";
+        chunks.forEach((chunk, ci) => {
+          const bodyStr = chunk.join("\n");
+          if (ci === 0) {
+            const txt = bodyStr ? `${headLine}\n${bodyStr}` : headLine;
+            const runs = bodyStr
+              ? [{ text: headLine, bold: true }, { text: "\n" + bodyStr, bold: false }]
+              : [{ text: headLine, bold: true }];
+            agendas.push({
+              번호: no, 제목: richTitle, 논의: chunks.length === 1 ? disc : bodyStr, 결정: chunks.length === 1 ? dec : "",
+              내용: { __xlsxRich: true, text: txt, runs }
+            });
+          } else {
+            agendas.push({
+              번호: "", 제목: "", 논의: bodyStr, 결정: ci === chunks.length - 1 ? dec : "",
+              내용: bodyStr
+            });
+          }
+        });
+        return bodyLines.length ? `${headLine}\n${bodyLines.join("\n")}` : headLine;
+      }).join("\n\n");
+    const summaryText = (m.summary || "").trim();
+    if (!agendas.length && summaryText) {
+      const sLines = [];
+      summaryText.replace(/\r\n?/g, "\n").split("\n").forEach(l => this._splitHugeLine(l, maxLines).forEach(p => sLines.push(p)));
+      let cur = [], used = 0;
+      const flush = () => {
+        if (!cur.length) return;
+        const txt = cur.join("\n");
+        agendas.push({ 번호: "", 제목: "", 논의: txt, 결정: "", 내용: txt });
+        cur = []; used = 0;
+      };
+      sLines.forEach(l => {
+        const lc = this._estLineCount(l);
+        if (cur.length && used + lc > maxLines) flush();
+        cur.push(l); used += lc;
+      });
+      flush();
+    }
+    const agendaText = mergedAgendas || summaryText;
+    const agendaRich = agendaRuns.length ? { __xlsxRich: true, text: agendaText, runs: agendaRuns } : agendaText;
+    for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: "", 제목: "", 논의: "", 결정: "", 내용: "" });   // 빈 자리는 번호도 비움 ("안건 N." 칸이 빈칸)
     const acts = (m.actionItems || []).filter(a => a.status !== "삭제")
       .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: a.assignee || "", 완료예정일: this.excelDate(a.targetDate), 상태: a.status || "", 비고: a.status && a.status !== "대기" ? a.status : "" }));
     for (let i = acts.length; i < this.MIN_ACTIONS; i++) acts.push({ 번호: i + 1, 내용: "", 담당자: "", 완료예정일: "", 상태: "", 비고: "" });
@@ -35,6 +148,7 @@ var MeetingTemplate = {
       일정: [m.date, dash(m.startTime, m.endTime)].filter(Boolean).join(" "), 일자: m.date || "", 시작: m.startTime || "", 종료: m.endTime || "",
       장소: m.location || "", 주관: m.host || "", 상태: m.status || "", 요약: m.summary || "",
       참석자목록: att.join("\n"), 참석자수: att.length, 작성일: DayUtil.today(),
+      회의내용: agendaRich, 안건목록: agendaRich,
       안건: agendas, 액션: acts
     };
   },

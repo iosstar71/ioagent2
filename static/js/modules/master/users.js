@@ -154,8 +154,8 @@ var SubTabs = {
 
 // 기준정보 서브탭 (프로젝트 기본정보 / 공정단계정보 / 휴일정보 / 멤버 정보)
 var MasterSubTabs = {
-  show(name) { SubTabs.show("master", name); },
-  restore() { SubTabs.restore("master", "basic"); }
+  show(name) { SubTabs.show("master", name); if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs(); },
+  restore() { SubTabs.restore("master", "basic"); if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs(); }
 };
 
 // 주요 마일스톤 (종합 / 서브시스템별) — projectConfig.milestones

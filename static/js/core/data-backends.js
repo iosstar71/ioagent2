@@ -18,10 +18,17 @@ var ProjectContext = {
   GLOBAL_KEYS: ["projectUsers", "theme", "processTypes"],
   current: "DEFAULT",
   projects: [],
+  defaultHasData: false,
+  lastProjectId: "",
+  SHOW_DEFAULT_KEY: "IOSTAR_SHOW_DEFAULT_PROJECT",
+  showDefaultOverride: false,
 
   init() {
     let pid = "";
-    try { pid = sessionStorage.getItem(this.KEY) || AppStore.getItem(this.KEY) || ""; } catch (e) {}
+    try {
+      pid = sessionStorage.getItem(this.KEY) || AppStore.getItem(this.KEY) || "";
+      this.showDefaultOverride = AppStore.getItem(this.SHOW_DEFAULT_KEY) === "1";
+    } catch (e) {}
     this.current = /^[A-Za-z0-9_-]{1,32}$/.test(pid) ? pid : this.DEFAULT;
     return this.current;
   },
@@ -29,18 +36,74 @@ var ProjectContext = {
     this.current = pid || this.DEFAULT;
     try { sessionStorage.setItem(this.KEY, this.current); AppStore.setItem(this.KEY, this.current); } catch (e) {}
   },
+  setShowDefault(flag) {
+    this.showDefaultOverride = !!flag;
+    try { AppStore.setItem(this.SHOW_DEFAULT_KEY, this.showDefaultOverride ? "1" : "0"); } catch (e) {}
+  },
+  syncMeta(meta) {
+    if (!meta || typeof meta !== "object") return;
+    if (typeof meta.defaultHasData === "boolean") this.defaultHasData = meta.defaultHasData;
+    if (typeof meta.lastProjectId === "string" && meta.lastProjectId) this.lastProjectId = meta.lastProjectId;
+  },
+  localDefaultHasData() {
+    try {
+      if (typeof LocalBackend === "undefined" || !LocalBackend._read) return false;
+      const st = LocalBackend._read(this.DEFAULT) || {};
+      const keys = ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData"];
+      return keys.some(k => Array.isArray(st[k]) && st[k].length > 0);
+    } catch (e) { return false; }
+  },
+  shouldShowDefault() {
+    return !!(this.defaultHasData || this.showDefaultOverride);
+  },
   isGlobal(key) { return this.GLOBAL_KEYS.indexOf(key) !== -1; },
   isDefault() { return this.current === this.DEFAULT; },
   info(pid) { return (this.projects || []).find(p => p.id === (pid || this.current)) || null; },
+
+  // 최근 접근 프로젝트를 최상단, 기본 프로젝트(DEFAULT)를 항상 목록 제일 아래로 배치
+  orderList(list, preferredLastId) {
+    const arr = Array.isArray(list) ? list.slice() : [];
+    const others = arr.filter(p => p && p.id !== this.DEFAULT);
+    const defs = arr.filter(p => p && p.id === this.DEFAULT);
+    const pref = String(preferredLastId || this.lastProjectId || "").trim();
+    if (pref && pref !== this.DEFAULT) {
+      const idx = others.findIndex(p => p.id === pref);
+      if (idx > 0) {
+        const [hit] = others.splice(idx, 1);
+        others.unshift(hit);
+      }
+    }
+    return others.concat(defs);
+  },
+
+  // 업무용 표시 프로젝트 목록: 실데이터·예외가 없는 DEFAULT 는 숨기고 최근 접근 프로젝트를 1순위로 정렬
+  visibleList(list, opts) {
+    const arr = Array.isArray(list) ? list.slice() : [];
+    const includeDef = (opts && opts.includeDefault) || this.shouldShowDefault();
+    const filtered = includeDef ? arr : arr.filter(p => p && p.id !== this.DEFAULT);
+    return this.orderList(filtered, opts && opts.lastId);
+  },
+
+  async rememberProject(pid) {
+    const id = String(pid || "").trim();
+    if (!id) return;
+    this.lastProjectId = id;
+    try {
+      AppStore.setItem(this.KEY, id);
+      if (typeof AuthManager !== "undefined" && AuthManager.LOGIN_PROJECT_KEY) {
+        AppStore.setItem(AuthManager.LOGIN_PROJECT_KEY, id);
+      }
+    } catch (e) {}
+  },
 
   // 로컬 저장소 모드의 프로젝트 목록
   localList() {
     let list = [];
     try { list = JSON.parse(AppStore.getItem(this.REG_KEY) || "[]") || []; } catch (e) { list = []; }
     if (!list.some(p => p.id === this.DEFAULT)) {
-      list.unshift({ id: this.DEFAULT, name: (typeof projectConfig !== "undefined" && projectConfig.projectName) || "기본 프로젝트", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "system" });
+      list.push({ id: this.DEFAULT, name: (typeof projectConfig !== "undefined" && projectConfig.projectName) || "기본 프로젝트", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "system" });
     }
-    return list;
+    return this.orderList(list);
   },
   saveLocalList(list) {
     try { AppStore.setItem(this.REG_KEY, JSON.stringify(list)); } catch (e) { console.warn("[Storage] project list not saved", e); }

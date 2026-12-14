@@ -20,7 +20,7 @@ var ManualViewer = {
       m.id = "manualViewerModal";
       m.className = "modal-overlay";
       m.innerHTML = `<div class="manual-viewer-box">
-        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼 (v1.0.0)</b>
+        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼 (v${escapeHtml((typeof APP_CONFIG !== "undefined" && APP_CONFIG.version) || "2.1.7")})</b>
           <span class="u-flex u-gap-6">
             <a class="btn btn-sm" data-btn="neutral" href="${url}" target="_blank" rel="noopener">↗ 새 창</a>
             <button type="button" class="btn btn-sm" data-btn="cancel" data-click="ManualViewer.close">닫기</button>

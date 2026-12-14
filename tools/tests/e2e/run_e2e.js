@@ -788,7 +788,7 @@ async function main() {
       const o = ExcelSync._triggerDownload; let got = null; ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
       try { await MeetingManager.exportMeetingExcel(m.id); } finally { ExcelSync._triggerDownload = o; }
       const f = await XlsxTemplate.unzip(new Uint8Array(await got.b.arrayBuffer())), sh = new TextDecoder().decode(f["xl/worksheets/sheet1.xml"]);
-      const agn = (sh.match(/안건 \d+\./g) || []).length;
+      const agn = (sh.match(/<t[^>]*>\d+\. /g) || []).length;   // 안건마다 B:H 한 줄 — 「N. 제목」(빈 자리는 번호 없음)
       GShell.go("tab-config"); SubTabs.show("config", "report"); DeckSettings.render(); await new Promise(r => setTimeout(r, 400));   // 문서양식 (프로젝트 설정)
       const box = document.getElementById("mtplBox"), before = box.textContent;
       const t = MeetingTemplate.current(), file = new File([t.bytes], "우리회사_회의록.xlsx");

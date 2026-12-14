@@ -11,7 +11,18 @@ function wbsVal(id, def) {
 function renderWbsTable() {
   const tbody = document.getElementById("wbsTableBody");
   if (!tbody) return;
-  tbody.innerHTML = "";
+  const _box = tbody.closest(".table-container");
+  const _act = document.activeElement;
+  let _focus = null;
+  if (_act && _act !== document.body && tbody.contains(_act)) {
+    const _tr = _act.closest("tr[data-wbs-id]");
+    if (_tr) _focus = { id: _tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(_act) };
+  }
+  const _preserve = {
+    scrollTop: _box ? _box.scrollTop : 0,
+    scrollLeft: _box ? _box.scrollLeft : 0,
+    focus: _focus
+  };
   WbsOwner.fillList();
   WbsFold.apply();
   let outOfRangeCount = 0;
@@ -64,10 +75,11 @@ function renderWbsTable() {
     } else if ((row.level || 1) > maxLvl) return;
     items.push({ row, idx });
   });
-  WbsVirtual.setup(tbody, items, ctx);
+  WbsVirtual.setup(tbody, items, ctx, _preserve);
 
   // [Neo 2.1] 상태 칩 필터 건수 · 상세 패널 선택 행 표시
   WbsStatusChips.render(); WbsDetail.afterTable();
+  if (typeof ColResize !== "undefined") { const wt = document.getElementById("wbsTable"); if (wt) ColResize.apply(wt); }
 
   const errChip = document.getElementById("stat-chip-error");
   const errCount = document.getElementById("stat-count-error");
@@ -218,7 +230,7 @@ var WbsVirtual = {
   on: false,
   rowH: 0,
   _range: [-1, -1],
-  setup(tbody, items, ctx) {
+  setup(tbody, items, ctx, preserve) {
     this.items = items; this.ctx = ctx; this.tbody = tbody;
     this.box = tbody.closest(".table-container");
     const t = document.getElementById("wbsTable");
@@ -228,6 +240,15 @@ var WbsVirtual = {
     this._range = [-1, -1];
     if (!this.on) {
       tbody.innerHTML = items.map(it => wbsRowHtml(it.row, it.idx, ctx)).join("");
+      if (this.box && preserve) {
+        this.box.scrollTop = preserve.scrollTop;
+        this.box.scrollLeft = preserve.scrollLeft;
+      }
+      if (preserve && preserve.focus && preserve.focus.key) {
+        const tr = tbody.querySelector(`tr[data-wbs-id="${CSS.escape(preserve.focus.id)}"]`);
+        const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args]"), x => WbsLazyEdit.keyOf(x) === preserve.focus.key);
+        if (cell) cell.focus({ preventScroll: true });
+      }
       return;
     }
     if (!this._bound) {
@@ -239,30 +260,34 @@ var WbsVirtual = {
       }, { passive: true });
     }
     this.cols = (t && t.tHead && t.tHead.rows[0]) ? t.tHead.rows[0].cells.length : 20;
-    this.draw(true);
+    this.draw(true, preserve);
   },
   // 지금 표 상자 스크롤 위치에서 보일 줄만 그림
   //  - 보이는 줄이 이미 그린 범위 안(가장자리 여유 MARGIN 줄 안쪽)이면 다시 그리지 않음 — 휠 한 칸마다 다시 그리면 느린 PC 에서 스크롤이 끊김
   //  - 다시 그릴 때 표 안의 입력칸에서 입력 중이면 먼저 확정(blur → change)해서 입력한 값을 잃지 않음
-  draw(force) {
+  draw(force, preserve) {
     if (!this.on) return;
     const box = this.box, n = this.items.length;
     const head = box.querySelector("thead");
     const rowH = this.rowH || 34;
-    const top = Math.max(0, box.scrollTop - (head ? head.offsetHeight : 0));
+    const savedTop = (preserve && typeof preserve.scrollTop === "number") ? preserve.scrollTop : box.scrollTop;
+    const savedLeft = (preserve && typeof preserve.scrollLeft === "number") ? preserve.scrollLeft : box.scrollLeft;
+    const top = Math.max(0, savedTop - (head ? head.offsetHeight : 0));
     const vFirst = Math.floor(top / rowH), vLast = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / rowH));   // 숨은 상태에서 그리면 높이가 0
     const [f0, l0] = this._range;
     if (!force && f0 >= 0 && vFirst >= Math.min(f0 + this.MARGIN, f0 === 0 ? 0 : n) && vLast <= Math.max(l0 - this.MARGIN, l0 === n ? n : 0)) return;
     const first = Math.max(0, vFirst - this.BUFFER), last = Math.min(n, vLast + this.BUFFER);
     if (!force && first === f0 && last === l0) return;
-    // 표 안에 포커스가 있으면: 입력 중인 값은 확정(blur → change)하고, 다시 그린 뒤 같은 칸으로 포커스를 돌려줌 (Tab 으로 이동 중에도 이어짐)
-    const a = document.activeElement;
-    let back = null;
-    if (a && a !== document.body && this.tbody.contains(a)) {
-      const tr = a.closest("tr[data-wbs-id]");
-      back = tr ? { id: tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(a) } : null;
-      if (typeof a.blur === "function") a.blur();
-      if (!this.on || this.items.length !== n) return;
+    // 표 안에 포커스가 있으면: 스크롤 재렌더 시 입력 중인 값은 확정(blur → change)하고, 다시 그린 뒤 같은 칸으로 포커스를 돌려줌 (Tab 으로 이동 중에도 이어짐)
+    let back = (preserve && preserve.focus) ? preserve.focus : null;
+    if (!preserve) {
+      const a = document.activeElement;
+      if (a && a !== document.body && this.tbody.contains(a)) {
+        const tr = a.closest("tr[data-wbs-id]");
+        back = tr ? { id: tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(a) } : null;
+        if (typeof a.blur === "function") a.blur();
+        if (!this.on || this.items.length !== n) return;
+      }
     }
     this._range = [first, last];
     const pad = () => `<tr class="wbs-vpad" aria-hidden="true"><td colspan="${this.cols}"></td></tr>`;
@@ -270,10 +295,15 @@ var WbsVirtual = {
     const pads = this.tbody.querySelectorAll(":scope > .wbs-vpad > td");
     pads[0].style.height = (first * rowH) + "px";
     pads[1].style.height = ((n - last) * rowH) + "px";
+    if (box.scrollTop !== savedTop) box.scrollTop = savedTop;
+    if (box.scrollLeft !== savedLeft) box.scrollLeft = savedLeft;
     if (!this.rowH) {
       // 첫 그리기에서 실제 줄 높이를 한 번 재고 다시 맞춤 (줄 높이는 CSS 로 고정 — .wbs-virtual)
       const r = this.tbody.querySelector("tr[data-wbs-id]");
-      if (r && r.offsetHeight) { this.rowH = r.offsetHeight; return this.draw(true); }
+      if (r && r.offsetHeight) {
+        this.rowH = r.offsetHeight;
+        return this.draw(true, { scrollTop: savedTop, scrollLeft: savedLeft, focus: back });
+      }
     }
     if (typeof WbsDetail !== "undefined") WbsDetail.markRow(true);
     if (back && back.key) {
@@ -792,7 +822,7 @@ var WbsFold = {
   apply() {
     const t = document.getElementById("wbsTable");
     const expanded = this.isExpanded();
-    if (t) t.classList.toggle("wbs-fold", !expanded);
+    if (t) { t.classList.toggle("wbs-fold", !expanded); if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(t); }
     const b = document.getElementById("btnWbsFold");
     if (typeof WbsWeightFold !== "undefined") WbsWeightFold.apply();
     if (b) {
@@ -823,7 +853,7 @@ var WbsWeightFold = {
   apply() {
     const t = document.getElementById("wbsTable");
     const expanded = this.isExpanded();
-    if (t) t.classList.toggle("wbs-w-fold", !expanded);
+    if (t) { t.classList.toggle("wbs-w-fold", !expanded); if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(t); }
     const b = document.getElementById("btnWbsWeightFold");
     if (b) {
       b.textContent = expanded ? "✓ 가중치" : "가중치";

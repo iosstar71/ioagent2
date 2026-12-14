@@ -6,6 +6,8 @@
 // =============================================================================
 var SimpleDashboardV2 = {
   _opsFilter: { domain: "ALL", system: "ALL", kind: "ALL" },
+  _opsSecOpen: { tracker: true, subsys: false, patch: false },
+  _opsSecDefaults: { tracker: true, subsys: false, patch: false },
   _progFilter: { domain: "ALL", system: "ALL" },
   _bound: false,
 
@@ -78,8 +80,45 @@ var SimpleDashboardV2 = {
         this.renderOps();
       } else if (act === "export-delay-xlsx") {
         this.exportDelayExcel();
+      } else if (act === "ops-sec-toggle") {
+        const k = btn.getAttribute("data-v2-sec");
+        if (k) this._toggleOpsSec(k);
+      } else if (act === "ops-sec-all") {
+        this._toggleAllOpsSec();
       }
     });
+  },
+
+  _syncOpsSecDom() {
+    const root = document.getElementById("opsV2Root");
+    if (!root) return;
+    const keys = Object.keys(this._opsSecDefaults);
+    keys.forEach(k => {
+      const card = root.querySelector(`.wr-sec-card[data-ops-sec="${k}"]`);
+      if (!card) return;
+      const open = !!this._opsSecOpen[k];
+      card.classList.toggle("is-collapsed", !open);
+      const tgl = card.querySelector(".wr-sec-toggle");
+      if (tgl) tgl.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    const allBtn = root.querySelector('[data-v2-act="ops-sec-all"]');
+    if (allBtn) {
+      const visibleKeys = keys.filter(k => !!root.querySelector(`.wr-sec-card[data-ops-sec="${k}"]`));
+      const allOpen = visibleKeys.length > 0 && visibleKeys.every(k => !!this._opsSecOpen[k]);
+      allBtn.textContent = allOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침";
+      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(allBtn);
+    }
+  },
+  _toggleOpsSec(k) {
+    this._opsSecOpen[k] = !this._opsSecOpen[k];
+    this._syncOpsSecDom();
+  },
+  _toggleAllOpsSec() {
+    const root = document.getElementById("opsV2Root");
+    const keys = Object.keys(this._opsSecDefaults).filter(k => !root || !!root.querySelector(`.wr-sec-card[data-ops-sec="${k}"]`));
+    const allOpen = keys.length > 0 && keys.every(k => !!this._opsSecOpen[k]);
+    keys.forEach(k => { this._opsSecOpen[k] = allOpen ? !!this._opsSecDefaults[k] : true; });
+    this._syncOpsSecDom();
   },
 
   _scopedSystems(filter) {
@@ -417,6 +456,7 @@ var SimpleDashboardV2 = {
     const filteredDelays = f.kind === "ALL" ? d.delayItems : d.delayItems.filter(x => x.kind === f.kind);
     const chipCls = (k, bad) => `neo-chip${bad ? " bad" : ""}${f.kind === k ? " active" : ""}`;
 
+    let subsysDelayTotal = 0;
     const sysRows = d.systems.map(sys => {
       const sr = d.reqs.filter(x => x.system === sys);
       const srDone = sr.filter(x => x.status === "완료").length;
@@ -431,6 +471,7 @@ var SimpleDashboardV2 = {
       const saOpen = sa.filter(x => !x.done).length;
       const saDel = d.actDelayed.filter(x => x.system === sys).length;
       const totDel = svDel + sdDel + saDel;
+      subsysDelayTotal += totDel;
       return `<tr>
         <td class="u-tl"><b>${esc(sys)}</b></td>
         <td>${srDone}/${sr.length} (${pct(srDone, sr.length)}%)</td>
@@ -441,10 +482,21 @@ var SimpleDashboardV2 = {
       </tr>`;
     }).join("");
 
+    const hasPatch = typeof SimplePatch !== "undefined";
+    const openTracker = !!this._opsSecOpen.tracker;
+    const openSubsys = !!this._opsSecOpen.subsys;
+    const openPatch = !!this._opsSecOpen.patch;
+    const allOpsOpen = openTracker && openSubsys && (!hasPatch || openPatch);
+    const trackerBrief = d.delayItems.length
+      ? `<span class="wr-brief-warn">지연 ${d.delayItems.length}건</span> · REQ ${d.reqDelayed.length} · VOC ${d.vocDelayed.length} · 결함 ${d.defDelayed.length} · AI ${d.actDelayed.length}`
+      : "지연 0건";
+    const subsysBrief = `${d.systems.length}개 서브시스템 · 지연 합계 ${subsysDelayTotal ? `<span class="wr-brief-warn">${subsysDelayTotal}건</span>` : "0건"}`;
+
     root.innerHTML = `
       ${this._filterBarHtml("ops", f, `
         <div class="filter-item u-ml-auto u-flex u-gap-8 u-ai-center">
           <span class="list-summary">기준일 ${esc(d.refDate)} · 통합 지연 <b class="u-c-danger">${d.delayItems.length}건</b></span>
+          <button type="button" class="btn btn-sm" data-btn="neutral" data-v2-act="ops-sec-all">${allOpsOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침"}</button>
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-v2-act="export-delay-xlsx">📥 지연 통합 엑셀</button>
         </div>
       `)}
@@ -472,9 +524,13 @@ var SimpleDashboardV2 = {
         </div>
       </div>
 
-      <div class="card u-mb-12">
-        <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
-          <span>🚨 기준일(${esc(d.refDate)}) 기준 4대 영역 지연 통합 트래커</span>
+      <div class="card u-mb-12 wr-sec-card${openTracker ? "" : " is-collapsed"}" data-ops-sec="tracker">
+        <div class="card-title wr-sec-head u-flex u-jc-between u-ai-center u-wrap u-gap-8">
+          <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="tracker" aria-expanded="${openTracker ? "true" : "false"}">
+            <span class="wr-sec-chev">▾</span>
+            <span class="wr-sec-title">🚨 기준일(${esc(d.refDate)}) 기준 4대 영역 지연 통합 트래커</span>
+            <span class="wr-sec-brief">${trackerBrief}</span>
+          </button>
           <span class="neo-chips" role="group">
             <button type="button" class="${chipCls("ALL", d.delayItems.length > 0)}" data-v2-act="ops-kind" data-v2-val="ALL">전체 <b>${d.delayItems.length}</b></button>
             <button type="button" class="${chipCls("요구사항", d.reqDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="요구사항">요구사항 <b>${d.reqDelayed.length}</b></button>
@@ -483,67 +539,85 @@ var SimpleDashboardV2 = {
             <button type="button" class="${chipCls("Action Item", d.actDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="Action Item">Action Item <b>${d.actDelayed.length}</b></button>
           </span>
         </div>
-        <div class="table-container">
-          <table class="matrix-table">
-            <thead>
-              <tr><th style="width:95px;">구분</th><th style="width:95px;">서브시스템</th><th style="width:110px;">ID</th><th>내용</th><th style="width:85px;">요청/담당</th><th style="width:100px;">목표/기한일</th><th style="width:110px;">지연</th><th style="width:90px;">판정</th><th style="width:75px;">상태</th></tr>
-            </thead>
-            <tbody>
-              ${filteredDelays.length === 0
-                ? `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>`
-                : filteredDelays.map(x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.id)}">
-                    <td><b>${esc(x.kind)}</b></td>
-                    <td>${esc(x.system)}</td>
-                    <td><code>${esc(x.id)}</code></td>
-                    <td class="u-tl">${esc(x.title)}</td>
-                    <td>${esc(x.who)}</td>
-                    <td>${esc(x.due)}</td>
-                    <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
-                    <td>${esc(x.judge)}</td>
-                    <td>${esc(x.status)}</td>
-                  </tr>`).join("")}
-            </tbody>
-          </table>
+        <div class="wr-sec-body">
+          <div class="table-container">
+            <table class="matrix-table">
+              <thead>
+                <tr><th style="width:95px;">구분</th><th style="width:95px;">서브시스템</th><th style="width:110px;">ID</th><th>내용</th><th style="width:85px;">요청/담당</th><th style="width:100px;">목표/기한일</th><th style="width:110px;">지연</th><th style="width:90px;">판정</th><th style="width:75px;">상태</th></tr>
+              </thead>
+              <tbody>
+                ${filteredDelays.length === 0
+                  ? `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>`
+                  : filteredDelays.map(x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.id)}">
+                      <td><b>${esc(x.kind)}</b></td>
+                      <td>${esc(x.system)}</td>
+                      <td><code>${esc(x.id)}</code></td>
+                      <td class="u-tl">${esc(x.title)}</td>
+                      <td>${esc(x.who)}</td>
+                      <td>${esc(x.due)}</td>
+                      <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
+                      <td>${esc(x.judge)}</td>
+                      <td>${esc(x.status)}</td>
+                    </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title"><span>📊 서브시스템별 4대 영역 통합 현황 요약</span></div>
-        <div class="table-container">
-          <table class="matrix-table">
-            <thead>
-              <tr><th>서브시스템</th><th>요구사항 (완료/전체)</th><th>VOC (미결/전체 · 지연)</th><th>테스트 결함 (미결/전체 · 심각 · 지연)</th><th>회의 Action Item (미결/전체 · 지연)</th><th>합계 지연</th></tr>
-            </thead>
-            <tbody>${sysRows || `<tr><td colspan="6" class="u-tc u-c-muted u-p-15">조회할 서브시스템이 없습니다.</td></tr>`}</tbody>
-          </table>
+      <div class="card wr-sec-card${openSubsys ? "" : " is-collapsed"}" data-ops-sec="subsys">
+        <div class="card-title wr-sec-head">
+          <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="subsys" aria-expanded="${openSubsys ? "true" : "false"}">
+            <span class="wr-sec-chev">▾</span>
+            <span class="wr-sec-title">📊 서브시스템별 4대 영역 통합 현황 요약</span>
+            <span class="wr-sec-brief">${subsysBrief}</span>
+          </button>
+        </div>
+        <div class="wr-sec-body">
+          <div class="table-container">
+            <table class="matrix-table">
+              <thead>
+                <tr><th>서브시스템</th><th>요구사항 (완료/전체)</th><th>VOC (미결/전체 · 지연)</th><th>테스트 결함 (미결/전체 · 심각 · 지연)</th><th>회의 Action Item (미결/전체 · 지연)</th><th>합계 지연</th></tr>
+              </thead>
+              <tbody>${sysRows || `<tr><td colspan="6" class="u-tc u-c-muted u-p-15">조회할 서브시스템이 없습니다.</td></tr>`}</tbody>
+            </table>
+          </div>
         </div>
       </div>
 
       ${(() => {
-        if (typeof SimplePatch === "undefined") return "";
+        if (!hasPatch) return "";
         const wk = SimplePatch.forWeek(null, null, d.allowedSystems || null);
         const rowFn = arr => arr.length
           ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.date || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.content || "-")}</td><td class="u-tc">${esc(SimplePatch.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
           : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
         return `
-      <div class="card u-mt-12">
-        <div class="card-title">
-          <span>🚀 패치 현황 (금주 ${wk.current.length}건 · 이후 계획 ${wk.planned.length}건)</span>
+      <div class="card u-mt-12 wr-sec-card${openPatch ? "" : " is-collapsed"}" data-ops-sec="patch">
+        <div class="card-title wr-sec-head">
+          <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="patch" aria-expanded="${openPatch ? "true" : "false"}">
+            <span class="wr-sec-chev">▾</span>
+            <span class="wr-sec-title">🚀 패치 현황</span>
+            <span class="wr-sec-brief">금주 ${wk.current.length}건 · 이후 계획 ${wk.planned.length}건</span>
+          </button>
           <button type="button" class="btn btn-sm" data-btn="nav" data-click="GShell.go" data-click-args='["tab-patch"]'>패치 목록 열기 →</button>
         </div>
-        <div class="patch-dash-stack">
-          <div>
-            <div class="u-fs-sm u-bold u-mb-6">📅 금주 진행 패치 (${esc(wk.range.start)} ~ ${esc(wk.range.end)})</div>
-            <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.current)}</tbody></table></div>
-          </div>
-          <div class="u-mt-10">
-            <div class="u-fs-sm u-bold u-mb-6">🗓️ 이후 패치 계획</div>
-            <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.planned)}</tbody></table></div>
+        <div class="wr-sec-body">
+          <div class="patch-dash-stack">
+            <div>
+              <div class="u-fs-sm u-bold u-mb-6">📅 금주 진행 패치 (${esc(wk.range.start)} ~ ${esc(wk.range.end)})</div>
+              <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.current)}</tbody></table></div>
+            </div>
+            <div class="u-mt-10">
+              <div class="u-fs-sm u-bold u-mb-6">🗓️ 이후 패치 계획</div>
+              <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.planned)}</tbody></table></div>
+            </div>
           </div>
         </div>
       </div>`;
       })()}
     `;
+    if (typeof ButtonStandard !== "undefined" && ButtonStandard.apply) ButtonStandard.apply(root);
+    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(root);
   },
 
   exportDelayExcel() {

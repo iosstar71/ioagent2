@@ -701,6 +701,7 @@ var WbsSheetEditor = (function () {
           </div>
         </div>
       `;
+      if (typeof ColResize !== "undefined") ColResize.apply(m);
       this._bindModalEvents(m);
     },
 

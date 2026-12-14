@@ -24,15 +24,16 @@ var ListTable = {
       return `<td class="${c.cls || ""}"><div class="date-input-wrap"><input type="date" value="${escapeAttr(v)}" ${ch}>
         <span class="day-of-week-tag ${day === "토" ? "day-sat" : (day === "일" ? "day-sun" : "")}">${day ? `(${day})` : ""}</span></div></td>`;
     }
-    return `<td class="${c.cls || ""}"><input class="u-w100${c.bold ? " u-bold" : ""}" type="text" value="${escapeAttr(v)}" ${ch}></td>`;
+    return `<td class="${c.cls || ""}"><input class="u-w100${c.bold ? " u-bold" : ""}" type="text" value="${escapeAttr(v)}"${c.ph ? ` placeholder="${escapeAttr(c.ph)}"` : ""} ${ch}></td>`;
   },
   render(tableId, cols, rows, change, rowAttr) {
     const table = document.getElementById(tableId);
     if (!table) return;
     const thead = table.querySelector("thead"), tbody = table.querySelector("tbody");
     const head = this.head(cols);
-    if (thead.innerHTML.trim() !== head) thead.innerHTML = head;
+    if (thead.dataset.colsSig !== head) { thead.innerHTML = head; thead.dataset.colsSig = head; }
     tbody.innerHTML = rows.map(({ row, idx }) => `<tr data-rec-idx="${idx}"${rowAttr ? rowAttr(row) : ""}>${cols.map(c => this.cell(c, row, idx, change)).join("")}</tr>`).join("");
+    if (typeof ColResize !== "undefined") ColResize.apply(table);
   },
   // 선택 상자 채우기 (건수 표시, 지금 값 유지)
   fillFilter(id, values, counts, allLabel) {
@@ -75,6 +76,7 @@ var ReqList = {
     { h: "구분", cls: "lt-c-origin", f: "origin", type: "select", redraw: true, opts: () => ["초기", "추가"], tip: "초기 / 추가 요구사항 구분 선택" },
     { h: "서브시스템", cls: "lt-c-sys", f: "system", type: "system", redraw: true },
     { h: "요구사항 명칭 / 명세", cls: "lt-c-title", f: "name" },
+    { h: "상세 내역", cls: "lt-c-detail", f: "detail", ph: "상세 내역 입력" },
     { h: "유형", cls: "lt-c-type", f: "type", type: "select", opts: () => Metrics.REQ_TYPES },
     { h: "우선순위", cls: "lt-c-pri", f: "priority", type: "select", opts: () => PRIORITY_OPTS },
     { h: "수용 여부", cls: "lt-c-accept", f: "accept", type: "select", opts: () => ["수용", "불가", "검토중"] },
@@ -122,7 +124,7 @@ function renderReqMasterTable() {
 function addNewReq() {
   const sysFilter = filterVal("reqSubsystemFilter");
   const defaultSys = sysFilter !== "ALL" ? sysFilter : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A");
-  reqMasterData.push({ id: buildNextEntityId("REQ", defaultSys), system: defaultSys, name: "신규 요구사항 명세", type: "기능", priority: "중", accept: "수용", status: "진행전" });
+  reqMasterData.push({ id: buildNextEntityId("REQ", defaultSys), system: defaultSys, name: "신규 요구사항 명세", detail: "", type: "기능", priority: "중", accept: "수용", status: "진행전" });
   renderReqMasterTable();
   renderDashboard();
   renderPhaseMatrix();
@@ -155,7 +157,7 @@ var VocRules = {
       if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.closedDate) v.closedDate = projectConfig.reportDate; }
       else delete v.closedDate;
     }
-    this._after(["title", "requester", "action"].indexOf(field) === -1);
+    this._after(["title", "detail", "requester", "action"].indexOf(field) === -1);
   },
   _after(redraw) {
     if (redraw) this.REDRAW.forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
@@ -168,7 +170,7 @@ var VocRules = {
     if (!this.canRegister(v)) return;
     openConfirmDialog(I18N.tf("{id} 를 추가 요구사항으로 등록합니다. 이후 일정 · 산출물은 요구사항에서 관리합니다.", { id: v.id }), () => {
       const id = buildNextEntityId("CR", v.system);
-      reqMasterData.push({ id, system: v.system, name: v.title || v.id, type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
+      reqMasterData.push({ id, system: v.system, name: v.title || v.id, detail: v.detail || "", type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
         accept: "수용", status: "진행전", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
       v.reqLink = id; v.status = "요구 반영"; v.closedDate = projectConfig.reportDate;
       renderReqMasterTable();
@@ -187,6 +189,7 @@ var VocList = {
     { h: "서브시스템", cls: "lt-c-sys", f: "system", type: "system" },
     { h: "우선순위", cls: "lt-c-pri", f: "priority", type: "select", opts: () => PRIORITY_OPTS },
     { h: "요청 제목 / 이슈 내용", cls: "lt-c-title", f: "title" },
+    { h: "상세 내역", cls: "lt-c-detail", f: "detail", ph: "상세 내역 입력" },
     { h: "요청자", cls: "lt-c-who", f: "requester" },
     { h: "접수일", cls: "lt-c-date", f: "reqDate", type: "date" },
     { h: "완료목표일", cls: "lt-c-date", f: "targetDate", type: "date" },
@@ -233,6 +236,7 @@ function addNewVoc() {
     stage: pickStage || WBSEngine.vocStageFor(defaultSys, reqDate),
     ...(pickStage ? { stageManual: true } : {}),
     title: "신규 VOC 요청사항",
+    detail: "",
     priority: "중",
     requester: "요청부서",
     reqDate,
@@ -257,6 +261,7 @@ function addNewVoc() {
       { key: "origin", label: "구분", aliases: ["구분(초기/추가)"], type: "enum", options: ["초기", "추가"], defaultVal: "초기" },
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
       { key: "name", label: "요구사항 명칭", aliases: ["요구사항 명칭 / 명세", "요구사항명", "명칭", "내용", "제목"] },
+      { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "type", label: "유형", type: "enum", options: Metrics.REQ_TYPES, defaultVal: "기능" },
       { key: "priority", label: "우선순위", aliases: ["중요도"], type: "enum", options: ["긴급", "상", "중", "하"], defaultVal: "중" },
       { key: "accept", label: "수용여부", aliases: ["수용 여부", "수용"], type: "enum", options: ["수용", "불가", "검토중"], defaultVal: "수용" },
@@ -270,7 +275,7 @@ function addNewVoc() {
     newRow: () => {
       const sys = sysDef();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("REQ", sys) : ("REQ-" + String((reqMasterData || []).length + 1).padStart(2, "0"));
-      const r = { id: next, origin: "초기", system: sys, name: "", type: "기능", priority: "중", accept: "수용", status: "진행전" };
+      const r = { id: next, origin: "초기", system: sys, name: "", detail: "", type: "기능", priority: "중", accept: "수용", status: "진행전" };
       reqMasterData.push(r);
       return r;
     },
@@ -282,6 +287,7 @@ function addNewVoc() {
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
       { key: "priority", label: "우선순위", aliases: ["중요도"], type: "enum", options: ["긴급", "상", "중", "하"], defaultVal: "중" },
       { key: "title", label: "요청제목", aliases: ["요청 제목 / 이슈 내용", "요청 제목", "제목", "내용", "이슈"] },
+      { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "requester", label: "요청자" },
       { key: "reqDate", label: "접수일", aliases: ["접수일"], type: "date" },
       { key: "targetDate", label: "완료목표일", aliases: ["목표일"], type: "date" },
@@ -297,7 +303,7 @@ function addNewVoc() {
       const sys = sysDef();
       const reqDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("VOC", sys) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"));
-      const r = { id: next, system: sys, priority: "중", title: "", requester: "", reqDate, targetDate: "", vocType: "미판정", status: "진행전", action: "" };
+      const r = { id: next, system: sys, priority: "중", title: "", detail: "", requester: "", reqDate, targetDate: "", vocType: "미판정", status: "진행전", action: "" };
       vocData.push(r);
       return r;
     },

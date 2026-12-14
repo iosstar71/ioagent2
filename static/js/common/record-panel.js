@@ -16,6 +16,7 @@ var RecordPanel = {
       title: r => r.name, fields: [
         { k: "id", l: "ID" }, { k: "origin", l: "구분", opts: ["초기", "추가"] }, { k: "system", l: "서브시스템", type: "system" },
         { k: "name", l: "요구사항", type: "textarea", wide: true },
+        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "type", l: "유형", opts: Metrics.REQ_TYPES },
         { k: "priority", l: "우선순위", opts: ["긴급", "상", "중", "하"] },
         { k: "accept", l: "수용 여부", opts: ["수용", "불가", "검토중"] },
@@ -46,6 +47,7 @@ var RecordPanel = {
         { k: "defectJudge", l: "판정", opts: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"] },
         { k: "defectStatus", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
         { k: "title", l: "결함 제목", type: "textarea", wide: true },
+        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "closedDate", l: "완료일", type: "date" },
         { k: "reproSteps", l: "원인 · 조치 결과", type: "textarea", wide: true }
       ]
@@ -87,6 +89,7 @@ var RecordPanel = {
         { k: "id", l: "ID", ro: true }, { k: "system", l: "서브시스템", type: "system" },
         { k: "priority", l: "우선순위", opts: ["긴급", "상", "중", "하"] },
         { k: "title", l: "제목 · 내용", type: "textarea", wide: true },
+        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "requester", l: "요청자" },
         { k: "vocType", l: "판정", opts: Metrics.VOC_JUDGE },
         { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
@@ -108,6 +111,7 @@ var RecordPanel = {
         { k: "system", l: "서브시스템", type: "system" },
         { k: "status", l: "진행 상태", opts: ["", "완료", "보류", "취소"] },
         { k: "content", l: "패치 내용 (여러 줄 입력 가능)", type: "textarea", wide: true },
+        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "sourceType", l: "출처 구분", ro: true, show: r => !!r.sourceType },
         { k: "sourceId", l: "출처 ID", ro: true, show: r => !!r.sourceId }
       ],
@@ -290,6 +294,75 @@ var RecordPanel = {
     this.mark(this._kind);
   },
 
+  // 상세 내역(detail) 인라인 열 접기/펼치기 상태 (기본값: 접힘)
+  _detailOpen: {},
+  DETAIL_TABLES: ["reqMasterTable", "vocTable", "defectTable", "patchTable"],
+  isDetailOpen(tableId) { return !!this._detailOpen[tableId]; },
+  toggleDetailCol(tableId, forceOpen) {
+    if (!tableId) return;
+    const next = typeof forceOpen === "boolean" ? forceOpen : !this._detailOpen[tableId];
+    this._detailOpen[tableId] = next;
+    this.syncDetailCol(tableId);
+    if (typeof GridPaste !== "undefined") {
+      if (GridPaste.clearSelection) GridPaste.clearSelection();
+      if (next && GridPaste.checkDuplicates) GridPaste.checkDuplicates(tableId);
+    }
+  },
+  syncDetailCol(tableId) {
+    const tbl = document.getElementById(tableId);
+    if (!tbl) return;
+    const open = this.isDetailOpen(tableId);
+    tbl.classList.toggle("detail-collapsed", !open);
+    const trTxt = s => (typeof I18N !== "undefined" && I18N.lang === "en") ? I18N.t(s) : s;
+    document.querySelectorAll(`.lt-detail-toggle[data-detail-toggle="${tableId}"]`).forEach(btn => {
+      btn.classList.toggle("active", open);
+      btn.setAttribute("aria-pressed", open ? "true" : "false");
+      btn.textContent = trTxt(open ? "✓ 상세 내역" : "상세 내역");
+      btn.title = trTxt(open ? "제목 옆 상세 내역 열을 다시 접습니다" : "제목 옆 상세 내역 열을 펼쳐 봅니다");
+    });
+    const svgOpen = '<svg class="iostar-ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 17l5-5-5-5"/><path d="M6 17l5-5-5-5"/></svg>';
+    const svgClose = '<svg class="iostar-ico ico-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>';
+    const titleTh = tbl.querySelector("thead th.lt-c-title");
+    if (titleTh) {
+      let thBtn = titleTh.querySelector(".lt-detail-th-btn");
+      if (!thBtn) {
+        thBtn = document.createElement("button");
+        thBtn.type = "button";
+        thBtn.className = "lt-detail-th-btn";
+        thBtn.setAttribute("data-detail-toggle", tableId);
+        titleTh.appendChild(thBtn);
+      }
+      thBtn.classList.toggle("is-open", open);
+      thBtn.setAttribute("aria-pressed", open ? "true" : "false");
+      thBtn.setAttribute("aria-label", trTxt(open ? "상세 내역 접기" : "상세 내역 펼치기"));
+      thBtn.title = trTxt(open ? "상세 내역 접기" : "상세 내역 펼치기");
+      thBtn.innerHTML = open ? svgClose : svgOpen;
+    }
+    const detailTh = tbl.querySelector("thead th.lt-c-detail");
+    if (detailTh) {
+      let dBtn = detailTh.querySelector(".lt-detail-th-btn");
+      if (!dBtn) {
+        dBtn = document.createElement("button");
+        dBtn.type = "button";
+        dBtn.className = "lt-detail-th-btn is-open";
+        dBtn.setAttribute("data-detail-toggle", tableId);
+        detailTh.appendChild(dBtn);
+      }
+      dBtn.setAttribute("aria-label", trTxt("상세 내역 접기"));
+      dBtn.title = trTxt("상세 내역 접기");
+      dBtn.innerHTML = svgClose;
+    }
+    const tbody = tbl.tBodies && tbl.tBodies[0];
+    if (tbody) {
+      tbody.querySelectorAll("tr > td[colspan]").forEach(td => {
+        if (!td.dataset.baseColspan) td.dataset.baseColspan = String(td.colSpan || 1);
+        const base = parseInt(td.dataset.baseColspan, 10) || 1;
+        if (base > 1) td.colSpan = open ? base : Math.max(1, base - 1);
+      });
+    }
+    if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(tbl);
+  },
+
   // 표 그리기 끝에서 부름: 행 끝 [▯] 버튼과 열린 행 표시
   decorate(kind) {
     const s = this.SCHEMAS[kind];
@@ -321,6 +394,7 @@ var RecordPanel = {
       if (pair) pair.insertAdjacentHTML("afterbegin", btnHtml);
       else td.insertAdjacentHTML("afterbegin", btnHtml);
     });
+    if (tbl && this.DETAIL_TABLES.indexOf(tbl.id) !== -1) this.syncDetailCol(tbl.id);
     this.mark(kind);
   },
   mark(kind) {
@@ -332,6 +406,16 @@ var RecordPanel = {
 };
 window.RecordPanel = RecordPanel;
 
+// 상세 내역 열 접기/펼치기 버튼 위임
+document.addEventListener("click", e => {
+  const dtBtn = e.target && e.target.closest ? e.target.closest("[data-detail-toggle]") : null;
+  if (dtBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    RecordPanel.toggleDetailCol(dtBtn.getAttribute("data-detail-toggle"));
+    return;
+  }
+});
 // 행의 빈 곳(입력칸 · 버튼 밖)을 누르면 상세 패널
 document.addEventListener("click", e => {
   const td = e.target && e.target.closest ? e.target.closest("td") : null;

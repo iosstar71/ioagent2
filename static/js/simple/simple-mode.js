@@ -133,7 +133,7 @@ var SimpleMode = {
     const pop = document.createElement("div");
     pop.id = "simpleProjPopover";
     pop.className = "simple-popover";
-    pop.style.left = Math.max(12, rect.left) + "px";
+    pop.style.left = Math.max(12, Math.min(rect.left, Math.max(12, window.innerWidth - 320))) + "px";
     pop.style.top = (rect.bottom + 6) + "px";
     const canDir = typeof window.showDirectoryPicker === "function";
     pop.innerHTML = `
@@ -403,7 +403,10 @@ var SimpleMode = {
         if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
-      if (typeof ProjectContext !== "undefined") ProjectContext.set(lastPid);
+      if (typeof ProjectContext !== "undefined") {
+        if (typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(lastPid);
+        ProjectContext.set(lastPid);
+      }
       if (typeof ProjectManager !== "undefined" && typeof ProjectManager.renderSelector === "function") {
         ProjectManager.renderSelector();
       }
@@ -428,7 +431,10 @@ var SimpleMode = {
         try { AppStore.removeItem(LocalBackend._skey(pid)); } catch (e) { console.warn("[SimpleMode] project data not removed", e); }
       }
       if (ProjectContext.current === pid) {
-        ProjectContext.set(ProjectContext.DEFAULT);
+        const rem = typeof ProjectContext.visibleList === "function" ? ProjectContext.visibleList(list) : list.filter(x => x && x.id !== ProjectContext.DEFAULT);
+        const nextPid = rem.length ? rem[0].id : ProjectContext.DEFAULT;
+        if (rem.length && typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(nextPid);
+        ProjectContext.set(nextPid);
         if (typeof AppStore !== "undefined" && AppStore.reload) await AppStore.reload();
         return;
       }

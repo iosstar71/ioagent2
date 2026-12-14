@@ -4,6 +4,155 @@
 // =============================================================================
 Object.assign(WeeklyReportManager, {
 
+  _secDefaults: { summary: true, curTasks: true, nxtTasks: true, curMeetings: false, nxtMeetings: false, rvd: false, curPatch: false, planPatch: false },
+  _secOpen: null,
+  _openDetailKey: null,
+  _lastBriefData: null,
+
+  _ensureSecState() {
+    if (!this._secOpen) this._secOpen = Object.assign({}, this._secDefaults);
+    return this._secOpen;
+  },
+
+  applySectionStates() {
+    const st = this._ensureSecState();
+    const panel = document.getElementById("wrDetailPanel");
+    if (!panel) return;
+    panel.querySelectorAll(".wr-sec-card[data-wr-sec]").forEach(card => {
+      const key = card.getAttribute("data-wr-sec");
+      const isOpen = st[key] !== false;
+      card.classList.toggle("is-collapsed", !isOpen);
+      const btn = card.querySelector(".wr-sec-toggle");
+      if (btn) btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    });
+    const allBtn = document.getElementById("btnWrSecAllToggle");
+    if (allBtn) {
+      const allOpen = Object.keys(this._secDefaults).every(k => st[k] !== false);
+      allBtn.textContent = allOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침";
+    }
+  },
+
+  toggleSection(key) {
+    const st = this._ensureSecState();
+    st[key] = !(st[key] !== false);
+    this.applySectionStates();
+  },
+
+  toggleAllSections() {
+    const st = this._ensureSecState();
+    const allOpen = Object.keys(this._secDefaults).every(k => st[k] !== false);
+    Object.keys(this._secDefaults).forEach(k => { st[k] = allOpen ? this._secDefaults[k] : true; });
+    this.applySectionStates();
+  },
+
+  applyListPanelState() {
+    const split = document.querySelector("#tab-weekly-report .neo-wr-split");
+    if (!split) return;
+    let collapsed = false;
+    try { collapsed = localStorage.getItem("iostar_wr_list_collapsed") === "1"; } catch (e) {}
+    split.classList.toggle("wr-list-collapsed", collapsed);
+    const edgeBtn = document.getElementById("btnWrSlideEdge");
+    if (edgeBtn) edgeBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+    const arrow = document.getElementById("wrSlideEdgeArrow");
+    if (arrow) arrow.textContent = collapsed ? "▶" : "◀";
+    const lbl = document.getElementById("wrSlideEdgeLabel");
+    if (lbl) lbl.textContent = collapsed ? "보고서 목록" : "닫기";
+  },
+
+  toggleListPanel() {
+    const split = document.querySelector("#tab-weekly-report .neo-wr-split");
+    if (!split) return;
+    const next = !split.classList.contains("wr-list-collapsed");
+    try { localStorage.setItem("iostar_wr_list_collapsed", next ? "1" : "0"); } catch (e) {}
+    this.applyListPanelState();
+  },
+
+  toggleTaskDetail(kind, itemId) {
+    const key = `${kind}:${itemId}`;
+    this._openDetailKey = (this._openDetailKey === key) ? null : key;
+    this._renderTaskList(kind);
+    if (this._openDetailKey === key) {
+      const ta = document.querySelector(`.wr-detail-drawer[data-detail-key="${CSS.escape(key)}"] textarea.wr-detail-full`);
+      if (ta) { ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {} }
+    }
+  },
+
+  onDetailDrawerInput(kind, itemId, val) {
+    const t = this._listOf(kind).find(x => x.id === itemId);
+    if (!t) return;
+    const key = `${kind}:${itemId}`;
+    const cntEl = document.querySelector(`.wr-detail-drawer[data-detail-key="${CSS.escape(key)}"] .wr-detail-chars`);
+    if (cntEl) cntEl.textContent = `${String(val || "").length} / 1,000자`;
+  },
+
+  onDetailDrawerKey(kind, itemId, e) {
+    if (!e) return;
+    if (e.key === "Escape" || (e.key === "Enter" && (e.ctrlKey || e.metaKey))) {
+      e.preventDefault();
+      if (e.target) this.updateItem(kind, itemId, "detail", e.target.value);
+      this._openDetailKey = null;
+      this._renderTaskList(kind);
+    }
+  },
+
+  updateSectionBriefs(stats) {
+    const rep = this.currentWeekReport;
+    if (!rep) return;
+    const s = stats || this._lastBriefData || {};
+    const setB = (key, html) => { const el = document.getElementById("wrBrief_" + key); if (el) el.innerHTML = html; };
+    // 1. 총괄 요약 (작성된 필드 + 첫 줄 요약 미리보기 — 주간보고 보기와 동일 형식)
+    const sumParts = [];
+    if ((rep.currentWeekSummary || "").trim()) sumParts.push("실적");
+    if ((rep.nextWeekSummary || "").trim()) sumParts.push("계획");
+    if ((rep.issuesNotes || "").trim()) sumParts.push("현안");
+    const firstSum = String(rep.currentWeekSummary || rep.nextWeekSummary || rep.issuesNotes || "").trim().split(/\r?\n/)[0] || "";
+    const shortSum = firstSum.length > 36 ? firstSum.slice(0, 36) + "…" : firstSum;
+    setB("summary", sumParts.length
+      ? `${sumParts.join("·")} (${sumParts.length}/3)${shortSum ? ` · ${escapeHtml(shortSum)}` : ""}`
+      : "미작성");
+    // 2. 금주 실적
+    const curArr = rep.currentWeekTasks || [];
+    if (!curArr.length) setB("curTasks", "0건");
+    else {
+      const cDone = curArr.filter(x => x.status === "완료").length;
+      const cDel = curArr.filter(x => x.status === "지연").length;
+      const sub = [];
+      if (cDone) sub.push(`완료 ${cDone}`);
+      if (cDel) sub.push(`<span class="wr-brief-warn">지연 ${cDel}</span>`);
+      setB("curTasks", sub.length ? `${curArr.length}건 · ${sub.join(" · ")}` : `${curArr.length}건`);
+    }
+    // 3. 차주 계획
+    const nxtArr = rep.nextWeekTasks || [];
+    if (!nxtArr.length) setB("nxtTasks", "0건");
+    else {
+      const nIng = nxtArr.filter(x => x.status === "진행중").length;
+      setB("nxtTasks", nIng ? `${nxtArr.length}건 · 진행 ${nIng}` : `${nxtArr.length}건`);
+    }
+    // 4~5. 회의
+    const fmtMtg = list => {
+      if (!list || !list.length) return "0건";
+      const t0 = String(list[0].title || "").trim();
+      const shortT = t0.length > 18 ? t0.slice(0, 18) + "…" : t0;
+      return list.length === 1 ? `1건 · ${escapeHtml(shortT)}` : `${list.length}건 · ${escapeHtml(shortT)} 외 ${list.length - 1}`;
+    };
+    if (s.curMtgs !== undefined) setB("curMeetings", fmtMtg(s.curMtgs));
+    if (s.nxtMtgs !== undefined) setB("nxtMeetings", fmtMtg(s.nxtMtgs));
+    // 6. 요구·VOC·결함
+    if (s.rvd) {
+      const vCls = s.rvd.vocOpen > 0 ? ' class="wr-brief-warn"' : "";
+      const dCls = s.rvd.defOpen > 0 ? ' class="wr-brief-warn"' : "";
+      setB("rvd", `REQ ${s.rvd.reqTotal} · VOC 미결 <b${vCls}>${s.rvd.vocOpen}</b> · 결함 미결 <b${dCls}>${s.rvd.defOpen}</b>`);
+    }
+    // 7~8. 패치
+    if (s.curPatch !== undefined) {
+      const pDone = s.curPatch.filter(x => x.status === "완료").length;
+      setB("curPatch", !s.curPatch.length ? "0건" : (pDone ? `${s.curPatch.length}건 · 완료 ${pDone}` : `${s.curPatch.length}건`));
+    }
+    if (s.planPatch !== undefined) {
+      setB("planPatch", `${s.planPatch.length}건`);
+    }
+  },
+
   populateWeekDropdown() {
     const sel = document.getElementById("wrWeekSelect");
     if (!sel) return;
@@ -46,7 +195,9 @@ Object.assign(WeeklyReportManager, {
     const own = Permission.ownSubsystem();
     const cur = this.currentWeekReport;
     const isCurRow = (weekNum, sc) => !!cur && cur.weekNo === weekNum && (cur.scope || "ALL") === sc.scope && (cur.scopeValue || "") === (sc.value || "");
-    const showAll = document.getElementById("wrListShowAll") && document.getElementById("wrListShowAll").checked;
+    const showAll = !!(document.getElementById("wrListShowAll") && document.getElementById("wrListShowAll").checked);
+    const splitEl = body.closest(".neo-wr-split");
+    if (splitEl) splitEl.classList.toggle("wr-show-all", showAll);
     const summary = document.getElementById("wrListSummary");
     if (showAll) {
       const list = (weeklyReportsData || []).filter(r => r.scope !== "DOMAIN").sort((a, b) => (b.weekNo - a.weekNo) || String(a.id).localeCompare(String(b.id)));
@@ -82,6 +233,7 @@ Object.assign(WeeklyReportManager, {
   onSizeInput() {
     this.readInputsIntoCurrentReport();
     this.renderSizeMeter();
+    this.updateSectionBriefs();
   },
 
   // [WBS Task 추가] 고르기 상자: 화면을 열 때는 안내 한 줄만, 목록은 처음 누르거나 Tab 으로 들어올 때 채움
@@ -128,28 +280,39 @@ Object.assign(WeeklyReportManager, {
   },
 
 
-  // 금주/차주 항목 행 (WBS 연동 항목 / 직접 입력 항목)
+  // 금주/차주 항목 행 (WBS 연동 항목 / 직접 입력 항목 — 1줄 요약 + 클릭 시 행 아래 상세 확장)
   _taskRow(kind, t) {
     const tr = document.createElement("tr");
-    const id = escapeHtml(t.id);
-    const k = `'${kind}', '${id}'`;
+    const key = `${kind}:${t.id}`;
+    const isExp = this._openDetailKey === key;
+    if (isExp) tr.classList.add("wr-row-expanded");
+    const rawDetail = String(t.detail || "");
+    const lines = rawDetail ? rawDetail.split(/\r?\n/) : [""];
+    const isMulti = lines.length > 1;
+    const firstLine = lines[0] || "";
     const sysCell = t.manual
-      ? `<select class="u-fs-xs" style="width:96px;" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""}>${escapeHtml(sy)}</option>`).join("")}</select>`
+      ? `<select class="u-fs-xs" style="width:96px;" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""}>${escapeHtml(sy)}</option>`).join("")}</select>`
       : `<span class="badge u-bg-main u-c-sub">${escapeHtml(t.system)}</span>`;
     const nameCell = t.manual
-      ? `<input type="text" class="wr-manual-name u-w100 u-fs-xs u-bold" maxlength="200" value="${escapeHtml(t.name || "")}" placeholder="보고 항목명 입력" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "name", "$value")}">`
+      ? `<input type="text" class="wr-manual-name u-w100 u-fs-xs u-bold" maxlength="200" value="${escapeHtml(t.name || "")}" placeholder="보고 항목명 입력" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "name", "$value")}">`
       : escapeHtml(t.name);
     const sched = t.manual
-      ? `<input type="date" value="${escapeHtml(t.pEnd || "")}" style="font-size:var(--fs-2xs, 10px); width:120px;" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "pEnd", "$value")}">`
+      ? `<input type="date" value="${escapeHtml(t.pEnd || "")}" style="font-size:var(--fs-2xs, 10px); width:120px;" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "pEnd", "$value")}">`
       : `<span class="u-c-sub u-nowrap u-bg-main u-r-3 u-bd" style="font-size:var(--fs-2xs, 10px); padding:2px 5px;">📅 ${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}</span>`;
     const statusOpts = (kind === "cur" ? ["완료", "진행중", "지연", "계획"] : ["계획", "진행중"])
       .map(v => `<option value="${v}" ${t.status === v ? "selected" : ""}>${v}</option>`).join("");
-    const detail = `<textarea class="wr-detail" rows="2" maxlength="1000" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "detail", "$value")}">${escapeHtml(t.detail || "")}</textarea>`;
+    const ph = kind === "cur" ? "한 줄 실적 요약 (상세는 우측 ▾)" : "한 줄 계획 요약 (상세는 우측 ▾)";
+    const detailInput = isMulti
+      ? `<input type="text" class="wr-detail-line is-multi" value="${escapeAttr(firstLine)}" readonly title="${escapeAttr(rawDetail)}" data-click="WeeklyReportManager.toggleTaskDetail" data-click-args="${UiEvents.args(kind, t.id)}">`
+      : `<input type="text" class="wr-detail-line" maxlength="1000" value="${escapeAttr(rawDetail)}" placeholder="${ph}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "detail", "$value")}">`;
+    const multiHint = isMulti ? `<span class="wr-detail-more">+${lines.length - 1}줄</span>` : "";
+    const expBtn = `<button type="button" class="btn-xs wr-detail-exp-btn${isExp ? " active" : ""}${isMulti || rawDetail.length > 42 ? " has-long" : ""}" data-click="WeeklyReportManager.toggleTaskDetail" data-click-args="${UiEvents.args(kind, t.id)}" title="${isExp ? "상세 내역 접기" : "상세 내역 펼치기 (여러 줄 입력)"}">${isExp ? "▴" : "▾"}</button>`;
+    const detail = `<div class="wr-detail-cell">${detailInput}${multiHint}${expBtn}</div>`;
     // 담당자: WBS 과업은 WBS 담당자(보고서에 함께 저장), 직접 입력 항목은 입력
     const ownerCell = t.manual
-      ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(t.owner || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "owner", "$value")}">`
+      ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(t.owner || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "owner", "$value")}">`
       : `<span class="wr-owner">${escapeHtml(t.owner || "-")}</span>`;
-    const remove = `<button class="btn btn-xs" data-btn="danger" title="이 항목을 보고서에서 제외" data-click="WeeklyReportManager.removeItem" data-click-args="${UiEvents.args(k)}">✕</button>`;
+    const remove = `<button class="btn btn-xs" data-btn="danger" title="이 항목을 보고서에서 제외" data-click="WeeklyReportManager.removeItem" data-click-args="${UiEvents.args(kind, t.id)}">✕</button>`;
     const wbsCell = t.manual ? `<span class="wr-manual-tag">직접입력</span>` : `<strong>${escapeHtml(t.wbsId)}</strong>`;
     const lvl = t.manual ? "-" : `L${t.level || 4}`;
     const done = t.manual ? "" : (t.aEnd || (t.aProg >= 100 ? (t.pEnd || "") : ""));
@@ -158,14 +321,57 @@ Object.assign(WeeklyReportManager, {
     tr.innerHTML = kind === "cur" ? `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td><td><strong>${t.manual ? "-" : (t.aProg ?? 0) + "%"}</strong></td>
-      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
+      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>` : `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td>
-      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(k, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
+      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>`;
-    if (t.manual) tr.style.background = "rgba(254,243,199,0.35)";
+    if (t.manual) tr.classList.add("wr-manual-row");
     return tr;
+  },
+
+  _detailDrawerRow(kind, t) {
+    const tr = document.createElement("tr");
+    const key = `${kind}:${t.id}`;
+    tr.className = "wr-detail-drawer";
+    tr.setAttribute("data-detail-key", key);
+    const colSpan = kind === "cur" ? 10 : 9;
+    const label = kind === "cur" ? "상세 추진실적 및 조치내역" : "차주 중점 추진계획 및 준비사항";
+    const rawDetail = String(t.detail || "");
+    const titleTag = t.manual ? (t.name || "직접입력 항목") : `${t.wbsId} ${t.name || ""}`;
+    tr.innerHTML = `<td colspan="${colSpan}"><div class="wr-detail-drawer-box">
+      <div class="wr-detail-drawer-head">
+        <span class="wr-detail-drawer-title">📝 ${escapeHtml(titleTag)} — ${label}</span>
+        <div class="wr-detail-drawer-meta">
+          <span class="wr-detail-chars">${rawDetail.length} / 1,000자</span>
+          <span class="wr-detail-hint">Ctrl+Enter 반영 후 접기</span>
+          <button type="button" class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.toggleTaskDetail" data-click-args="${UiEvents.args(kind, t.id)}">▴ 접기</button>
+        </div>
+      </div>
+      <textarea class="wr-detail wr-detail-full" rows="4" maxlength="1000" placeholder="${label}을 여러 줄로 작성하세요." data-input="WeeklyReportManager.onDetailDrawerInput" data-input-args="${UiEvents.args(kind, t.id, "$value")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "detail", "$value")}" data-keydown="WeeklyReportManager.onDetailDrawerKey" data-keydown-args="${UiEvents.args(kind, t.id, "$event")}">${escapeHtml(rawDetail)}</textarea>
+    </div></td>`;
+    return tr;
+  },
+
+  _renderTaskList(kind) {
+    if (!this.currentWeekReport) return;
+    const rep = this.currentWeekReport;
+    const isCur = kind === "cur";
+    const tbody = document.getElementById(isCur ? "wrCurrentTasksBody" : "wrNextTasksBody");
+    if (!tbody) return;
+    tbody.innerHTML = "";
+    const tasks = isCur ? (rep.currentWeekTasks || []) : (rep.nextWeekTasks || []);
+    if (tasks.length === 0) {
+      tbody.innerHTML = isCur
+        ? `<tr><td class="u-tc u-c-muted u-p-20" colspan="10">ℹ️ 금주 실적 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`
+        : `<tr><td class="u-tc u-c-muted u-p-20" colspan="9">ℹ️ 차주 계획 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`;
+      return;
+    }
+    tasks.forEach(t => {
+      tbody.appendChild(this._taskRow(kind, t));
+      if (this._openDetailKey === `${kind}:${t.id}`) tbody.appendChild(this._detailDrawerRow(kind, t));
+    });
   },
 
 
@@ -179,9 +385,9 @@ Object.assign(WeeklyReportManager, {
     this.renderSavedList();
     this._fillAddSelects();
     this.renderSizeMeter();
-    const setCnt = (id, n) => { const el = document.getElementById(id); if (el) el.textContent = n; };
-    setCnt("wrCurCount", (rep.currentWeekTasks || []).length);
-    setCnt("wrNxtCount", (rep.nextWeekTasks || []).length);
+    const briefStats = { curMtgs: [], nxtMtgs: [], rvd: { reqTotal: 0, vocOpen: 0, defOpen: 0 }, curPatch: [], planPatch: [] };
+    this.applyListPanelState();
+    this.applySectionStates();
 
     const inAuthor = document.getElementById("wrAuthorInput");
     const inCurSum = document.getElementById("wrCurrentSummary");
@@ -196,26 +402,8 @@ Object.assign(WeeklyReportManager, {
     const wObj = this.getAllWeeks().find(w => w.weekNum === rep.weekNo);
     document.querySelectorAll(".lbl-wr-week").forEach(el => { el.textContent = wObj ? wObj.label : ""; });
 
-    const curTbody = document.getElementById("wrCurrentTasksBody");
-    if (curTbody) {
-      curTbody.innerHTML = "";
-      const tasks = (rep.currentWeekTasks || []).filter(t => filterSys === "ALL" || t.system === filterSys);
-      if (tasks.length === 0) {
-        curTbody.innerHTML = `<tr><td class="u-tc u-c-muted u-p-20" colspan="10">ℹ️ 금주 실적 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`;
-      } else {
-        tasks.forEach(t => curTbody.appendChild(this._taskRow("cur", t)));
-      }
-    }
-
-    const nxtTbody = document.getElementById("wrNextTasksBody");
-    if (nxtTbody) {
-      nxtTbody.innerHTML = "";
-      const tasks = (rep.nextWeekTasks || []).filter(t => filterSys === "ALL" || t.system === filterSys);
-      if (tasks.length === 0) {
-        nxtTbody.innerHTML = `<tr><td class="u-tc u-c-muted u-p-20" colspan="9">ℹ️ 차주 계획 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`;
-      } else {
-        tasks.forEach(t => nxtTbody.appendChild(this._taskRow("nxt", t)));
-      }
+    this._renderTaskList("cur");
+    this._renderTaskList("nxt");
     // 금주 진행 회의 및 차주 예정 회의 실시간 렌더링
     if (typeof MeetingManager !== "undefined") {
       // 작성 완료본은 작성 시점의 회의 목록
@@ -225,6 +413,7 @@ Object.assign(WeeklyReportManager, {
       if (curMtgsBody) {
         curMtgsBody.innerHTML = "";
         const filteredMtgs = curMtgs.filter(m => m.system === "ALL" || inScope(m.system));
+        briefStats.curMtgs = filteredMtgs;
         if (filteredMtgs.length === 0) {
           curMtgsBody.innerHTML = `<tr><td class="u-tc u-p-16 u-c-muted" colspan="6">ℹ️ 금주 진행된 회의 일정이 없습니다.</td></tr>`;
         } else {
@@ -251,6 +440,7 @@ Object.assign(WeeklyReportManager, {
       if (nxtMtgsBody) {
         nxtMtgsBody.innerHTML = "";
         const filteredNxt = nxtMtgs.filter(m => m.system === "ALL" || inScope(m.system));
+        briefStats.nxtMtgs = filteredNxt;
         if (filteredNxt.length === 0) {
           nxtMtgsBody.innerHTML = `<tr><td class="u-tc u-p-16 u-c-muted" colspan="6">ℹ️ 차주 예정된 회의 일정이 없습니다.</td></tr>`;
         } else {
@@ -271,7 +461,6 @@ Object.assign(WeeklyReportManager, {
           });
         }
       }
-    }
     }
 
     // 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
@@ -295,6 +484,9 @@ Object.assign(WeeklyReportManager, {
           const dS = defs.filter(x => x.system === sys && x.status !== "삭제");
           const dDone = dS.filter(x => x.status === "완료" || x.status === "종결").length;
           const dOpen = dS.filter(x => x.status !== "완료" && x.status !== "종결");
+          briefStats.rvd.reqTotal += rS.length;
+          briefStats.rvd.vocOpen += vOpen.length;
+          briefStats.rvd.defOpen += dOpen.length;
           const openList = vOpen.slice(0, 2).map(x => `[VOC] ${x.title || x.id}`)
             .concat(dOpen.slice(0, 2).map(x => `[결함] ${x.title || x.id}`));
           return `<tr>
@@ -322,9 +514,13 @@ Object.assign(WeeklyReportManager, {
             <td class="u-tc">${escapeHtml(p.status || "진행전")}</td>
           </tr>`).join("")
         : `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">${emptyMsg}</td></tr>`;
+      briefStats.curPatch = pWk.current || [];
+      briefStats.planPatch = pWk.planned || [];
       if (curPatchBody) curPatchBody.innerHTML = mkRows(pWk.current, "ℹ️ 금주 진행 패치가 없습니다.");
       if (planPatchBody) planPatchBody.innerHTML = mkRows(pWk.planned, "ℹ️ 예정된 이후 패치 계획이 없습니다.");
     }
+    this._lastBriefData = briefStats;
+    this.updateSectionBriefs(briefStats);
   },
 
 
