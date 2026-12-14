@@ -157,7 +157,8 @@ function updateProjectTitles() {
 // 프로젝트 약칭 (ProjectCode) — 눈에 보이는 ID. 내부 ID(P001 · PRJ_…)는 저장 열쇠라 바꾸지 않고 숨김
 //  projectConfig.fileCode 에 둠 (예전 「파일 이름 약칭」과 같은 값). 쓰는 곳:
 //   원본 파일 <약칭>_<프로젝트명>.json (SaveFolder) · 보낼 파일 <약칭>_<아이디>_<날짜>.json (Exchange) ·
-//   보고서 · 엑셀 파일 이름 앞머리 (ExcelSync.stdName · WeeklyExport.fileCode) · 목록 표시 「[약칭] 프로젝트명」
+//   남에게 보내는 보고서 파일(주간보고 · 회의록 · 종합보고서 …) 앞머리 <약칭>_<프로젝트명> (fileHead → ExcelSync.reportName) ·
+//   자료 · 백업 파일 앞머리 <약칭> (ExcelSync.stdName) · 문서 번호 · 목록 표시 「[약칭] 프로젝트명」
 //  로컬 프로젝트 목록의 항목에도 code 로 함께 둠 (다른 프로젝트를 열지 않고 목록에 표시)
 // =============================================================================
 var ProjectCode = {
@@ -166,6 +167,12 @@ var ProjectCode = {
   of(p) { if (!p) return ""; return p.id === ProjectContext.current ? this.cur() : String(p.code || "").trim(); },
   label(p) { const c = this.of(p), n = (p && (p.name || p.id)) || ""; return c ? `[${c}] ${n}` : n; },
   valid(v) { return this.RX.test(String(v || "")); },
+  // 보고서 파일 이름 앞머리: <약칭>_<프로젝트명> — 받는 사람이 어느 프로젝트 것인지 바로 알게. 약칭이 없으면 프로젝트명만
+  fileHead() {
+    const safe = v => String(v || "").replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
+    const name = safe(typeof projectConfig !== "undefined" && projectConfig && projectConfig.projectName).slice(0, 40);
+    return [safe(this.cur()).slice(0, 20), name].filter(Boolean).join("_") || "PRJ";
+  },
   // 프로젝트명에서 약칭 제안: 영문 낱말(2자 이상) 앞 두 개 + 연도 끝 두 자리 (예: 2027 스마트팩토리 MES → MES27), 영문이 없으면 한글 앞 네 자
   suggest(name) {
     const s = String(name || "");

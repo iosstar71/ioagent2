@@ -328,7 +328,7 @@ var SimpleEnhancements = {
 
     const blob = ExecDeck.toPptxBlob({ c, slides });
     if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
-      ExcelSync._triggerDownload(blob, `${pName}_${kind}_${today.replace(/-/g, "")}.pptx`);
+      ExcelSync._triggerDownload(blob, `${ProjectCode.fileHead()}_${kind}_${today.replace(/-/g, "")}.pptx`);
     }
     if (typeof showToast === "function") showToast(`📑 [${titles[kind] || kind}] 파워포인트 장표 총 ${slides.length}장을 다운로드했습니다.`);
   },
@@ -339,7 +339,7 @@ var SimpleEnhancements = {
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     (rows || []).forEach(r => sheetRows.push({ cells: r.map(san), styleId: 2, height: 20 }));
     const blob = ExcelSync._buildXlsxBlob([{ name: prefix.slice(0, 31), colWidths: header.map(() => 18), rows: sheetRows }]);
-    const fname = typeof ExcelSync.stdName === "function" ? ExcelSync.stdName(prefix, [], "xlsx", this._today().replace(/-/g, "")) : `${prefix}_${this._today().replace(/-/g, "")}.xlsx`;
+    const fname = typeof ExcelSync.reportName === "function" ? ExcelSync.reportName(prefix, [], "xlsx", this._today().replace(/-/g, "")) : `${prefix}_${this._today().replace(/-/g, "")}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
   },
 

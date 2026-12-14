@@ -943,7 +943,8 @@ async function main() {
       o.toggle = MilestoneDeck.build("midterm", "exec_red").slides.length === n0 - 1;
       const ti = document.getElementById("msTitle"); ti.value = "2027 MES 구축 중간보고"; ti.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
       const d2 = MilestoneDeck.build("midterm", "exec_red");
-      o.title = texts(d2)[0].indexOf("2027 MES 구축 중간보고") !== -1 && /^2027_MES_구축_중간보고_\d{8}\.pptx$/.test(d2.meta.fileName);
+      o.title = texts(d2)[0].indexOf("2027 MES 구축 중간보고") !== -1 && d2.meta.fileName === `${ProjectCode.fileHead()}_중간보고서_${String(projectConfig.reportDate).replace(/-/g, "")}.pptx`;
+      o.head = ProjectCode.cur() ? ProjectCode.fileHead().startsWith(ProjectCode.cur() + "_") : !!ProjectCode.fileHead();
       MilestoneDeck.resetSections(); await wait(100);
       o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
       o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
@@ -952,7 +953,7 @@ async function main() {
       return o;
     });
     check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion); tables stay inside the page",
-      msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.reset && msd.types === "true,true" && msd.layout === "ok", JSON.stringify(msd));
+      msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.head && msd.reset && msd.types === "true,true" && msd.layout === "ok", JSON.stringify(msd));
     // 회의 화면: 서브시스템 이름에 따옴표 · 꺾쇠가 있어도 선택 목록이 깨지지 않음 / 프로젝트 목록의 [새 프로젝트] = 신규 · 샘플 추가 창
     const esc = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), keep = subsystemsMeta[0].name;
@@ -985,17 +986,6 @@ async function main() {
     });
     check("Passwords: new ones stored as PBKDF2; an old-format password still logs in and is upgraded on the spot",
       pw.adminNew && pw.legacyOk && pw.upgraded && pw.againOk && pw.wrongNo, JSON.stringify(pw));
-    // [관리 > 프로젝트] 목록의 [이름 변경]
-    const pren = await sx.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), pid = ProjectContext.current, keep = ProjectData.currentName();
-      ProjectManager.rename(pid); await wait(200);
-      const shown = getComputedStyle(document.getElementById("promptDialogModal")).display === "flex";
-      document.getElementById("promptDialogField").value = "이름 바꾼 샘플"; closePromptDialog(true); await wait(500);
-      const o = { shown, list: (ProjectContext.localList().find(x => x.id === pid) || {}).name, cfg: projectConfig.projectName };
-      ProjectManager.rename(pid); await wait(200); document.getElementById("promptDialogField").value = keep; closePromptDialog(true); await wait(500);
-      return o;
-    });
-    check("Project list [Rename] asks for the new name and changes it in the list and the project settings", pren.shown && pren.list === "이름 바꾼 샘플" && pren.cfg === "이름 바꾼 샘플", JSON.stringify(pren));
     // 시스템 관리자 권한은 시스템 관리자만 줌 · PM 은 PM · PL · 멤버 역할만
     const ra = await sx.evaluate(() => {
       const keep = AuthManager.currentUser, pm = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");

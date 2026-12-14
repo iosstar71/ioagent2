@@ -349,7 +349,7 @@ var SimpleDefects = {
       });
     });
     const blob = ExcelSync._buildXlsxBlob([{ name: "테스트결함현황", colWidths: [14, 14, 14, 34, 34, 12, 14, 14, 14, 12, 36], rows: sheetRows }]);
-    const fname = typeof ExcelSync.stdName === "function" ? ExcelSync.stdName("테스트결함", [], "xlsx", today) : `테스트결함현황_${today}.xlsx`;
+    const fname = typeof ExcelSync.reportName === "function" ? ExcelSync.reportName("테스트결함", [], "xlsx", today) : `테스트결함현황_${today}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
     if (typeof showToast === "function") showToast(`테스트 결함 현황 엑셀(${fname})을 다운로드했습니다.`);
   }

@@ -775,7 +775,7 @@ var MilestoneDeck = {
       wide16x9: true,
       c: { projName: c.projName, docNo, pal: Object.assign({ fontName: "맑은 고딕" }, P) },
       slides,
-      meta: { typeId, themeId, typeName: T_INFO.name, themeName: TH.name, title: O.title, plan, fileName: `${this.safeName(O.title)}_${c.refDate.replace(/-/g, "")}.pptx` }
+      meta: { typeId, themeId, typeName: T_INFO.name, themeName: TH.name, title: O.title, plan, fileName: `${ProjectCode.fileHead()}_${this.safeName(T_INFO.name)}_${c.refDate.replace(/-/g, "")}.pptx` }
     };
   },
 

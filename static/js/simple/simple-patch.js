@@ -381,7 +381,7 @@ var SimplePatch = {
       });
     });
     const blob = ExcelSync._buildXlsxBlob([{ name: "패치목록", colWidths: [14, 14, 16, 44, 34, 22, 12], rows: sheetRows }]);
-    const fname = typeof ExcelSync.stdName === "function" ? ExcelSync.stdName("패치목록", [], "xlsx", today) : `패치목록_${today}.xlsx`;
+    const fname = typeof ExcelSync.reportName === "function" ? ExcelSync.reportName("패치목록", [], "xlsx", today) : `패치목록_${today}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
     if (typeof showToast === "function") showToast(`패치 목록 엑셀(${fname})을 다운로드했습니다. 편집 후 표에 Ctrl+V로 바로 붙여넣을 수 있습니다.`);
   },

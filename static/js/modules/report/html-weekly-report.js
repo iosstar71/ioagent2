@@ -103,7 +103,7 @@ var HtmlWeeklyReport = {
 
     return {
       docNo,
-      fileName: `${docNo}.html`,
+      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}.html`,
       doneCnt,
       totalSys: order.length,
       payload: {

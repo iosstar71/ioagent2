@@ -189,7 +189,8 @@ var ExecDeck = {
       projName: data.projectName || projectConfig.projectName || "프로젝트",
       pal: ExcelSync.getExportThemePalette(),
       author: (integ && integ.author) || (AuthManager.getCurrentUser() || {}).name || "",
-      docNo: `${codeRaw}_주간보고서_${yr}W${wk}`
+      docNo: `${codeRaw}_주간보고서_${yr}W${wk}`,
+      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}.pptx`
     };
   },
 
@@ -558,7 +559,7 @@ html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}",
       }
       const deck = this.build(weekNum || this.week());
       if (!deck) return showToast("⚠️ 보고 주차를 찾을 수 없습니다.");
-      const name = `${deck.c.docNo}.pptx`;
+      const name = deck.c.fileName;
       ExcelSync._triggerDownload(this.toPptxBlob(deck), name);
       showToast(`📽 [주간보고서 PPT] ${name} 다운로드 완료 (${deck.slides.length}장)`);
       return name;

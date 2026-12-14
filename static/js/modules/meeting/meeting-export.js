@@ -16,7 +16,7 @@ Object.assign(MeetingManager, {
 
     const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
     const blob = DocxBuilder.buildMeetingMinutesDocx(m, projName);
-    const filename = ExcelSync.stdName("회의록", [m.system, m.title], "docx", String(m.date || "").replace(/-/g, ""));
+    const filename = ExcelSync.reportName("회의록", [m.system, m.title], "docx", String(m.date || "").replace(/-/g, ""));
     if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
       ExcelSync._triggerDownload(blob, filename);
     }
@@ -53,7 +53,7 @@ Object.assign(MeetingManager, {
         merges: ["A1:J1"]
       }
     ]);
-    const filename = ExcelSync.stdName("ActionItem", [], "xlsx");
+    const filename = ExcelSync.reportName("ActionItem", [], "xlsx");
     ExcelSync._triggerDownload(blob, filename);
     showToast(`📊 [Action Items 엑셀 다운로드 완료] ${filename} 파일이 저장되었습니다.`);
   },
@@ -99,7 +99,7 @@ Object.assign(MeetingManager, {
         merges: ["A1:I1"]
       }
     ]);
-    const filename = ExcelSync.stdName("회의일정", [scopeLabel], "xlsx");
+    const filename = ExcelSync.reportName("회의일정", [scopeLabel], "xlsx");
     ExcelSync._triggerDownload(blob, filename);
     showToast(`📊 [회의일정 엑셀 다운로드 완료] ${filename} 파일이 저장되었습니다.`);
   },

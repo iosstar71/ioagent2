@@ -270,7 +270,7 @@ var Staffing = {
       rows.push({ cells: [r.subsystem || "", r.empNo || this.TBD, r.name || "", r.company || "", r.role || "", r.inDate || "", r.outDate || "", this.KIND[f]]
         .concat(vals).concat([this.fmt(vals.reduce((a, v) => a + Metrics.mm(v), 0))]), styleId: 2, height: 20 });
     }));
-    const name = ExcelSync.stdName("투입인력", [], "xlsx");
+    const name = ExcelSync.reportName("투입인력", [], "xlsx");
     ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(months.map(() => 8)).concat([9]), rows }]), name);
     showToast(I18N.tf("📥 투입 인력 엑셀 다운로드: {name}", { name }));
   },

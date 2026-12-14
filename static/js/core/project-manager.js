@@ -2,7 +2,7 @@
 // 여러 프로젝트 관리 (ProjectManager)
 // -----------------------------------------------------------------------------
 //  - 머리글 [프로젝트 선택]으로 프로젝트 전환 (미저장 변경 확인 후 화면 다시 불러오기)
-//  - [🗂️ 프로젝트 관리]: 새 프로젝트 만들기(현재 프로젝트 기준정보 복사 선택), 이름 변경,
+//  - [🗂️ 프로젝트 관리]: 새 프로젝트 만들기(현재 프로젝트 기준정보 복사 선택),
 //    참여자 지정(참여자만 접근), 보관/복원, 삭제
 //  - 작업자 계정은 모든 프로젝트 공통. 역할·담당 서브시스템은 프로젝트별로 지정 가능
 //    (기준정보 > d. 작업자 정보에서 현재 프로젝트 기준으로 편집)
@@ -387,7 +387,6 @@ var ProjectManager = {
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
         <td><div class="u-flex u-gap-4 u-wrap">
           ${cur ? "" : btn("열기", "switchTo", "nav", [p.id])}
-          ${manage ? btn("이름 변경", "rename", "neutral", [p.id]) : ""}
           ${manage && p.id !== ProjectContext.DEFAULT ? btn(p.status === "ARCHIVED" ? "다시 사용" : "사용 중지", "toggleArchive", "warn", [p.id]) : ""}
           ${manage && p.id !== ProjectContext.DEFAULT ? btn("삭제", "remove", "danger", [p.id]) : ""}
           ${this.isAdmin() && p.id === ProjectContext.DEFAULT && cur ? btn("데이터 초기화", "resetDefault", "danger", []) : ""}
@@ -513,21 +512,6 @@ var ProjectManager = {
     }
   },
 
-
-  // [이름 변경] — 목록 · 프로젝트 설정 · (Workgroup) 서버 이름을 함께 바꿈 (_update)
-  rename(pid) {
-    const p = ProjectContext.info(pid) || ProjectContext.localList().find(x => x.id === pid);
-    if (!p || !this.canManage(p)) return;
-    openPromptDialog(I18N.t("✏️ 프로젝트 이름 변경"), p.name || "", async v => {
-      const name = String(v || "").trim().slice(0, 100);
-      if (!name || name === p.name) return;
-      if ((await this._update(pid, { name })) === false) return;
-      showToast(I18N.tf("✅ 프로젝트 이름을 [{n}] 으로 바꿨습니다.", { n: name }));
-      await this.refreshList();
-      this.renderList();
-      this.renderSelector();
-    });
-  },
 
   toggleArchive(pid) {
     const p = ProjectContext.info(pid);

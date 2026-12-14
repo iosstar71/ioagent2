@@ -385,7 +385,7 @@ var DeckTemplate = {
       const vals = this.values(weekNum);
       const res = await PptxTemplate.fill(bytes, vals);
       const c = ExecDeck.collect(weekNum);
-      const fname = `${(c && c.docNo) || "종합보고서"}_커스텀양식.pptx`;
+      const fname = `${String((c && c.fileName) || "주간보고서.pptx").replace(/\.pptx$/i, "")}_커스텀양식.pptx`;
       if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
         ExcelSync._triggerDownload(res.blob, fname);
       }

@@ -178,7 +178,7 @@ var MeetingTemplate = {
     try { bytes = await this.withActionLine(tpl.bytes); } catch (e) { console.warn("[MeetingTemplate] action line", e); }
     try { r = await XlsxTemplate.fill(bytes, this.values(m)); }
     catch (e) { console.error("[MeetingTemplate] fill", e); return showToast(I18N.tf("⚠️ 회의록 양식을 채우지 못했습니다: {m}", { m: e.message })); }
-    const filename = ExcelSync.stdName("회의록", [m.system, m.title], "xlsx", String(m.date || "").replace(/-/g, ""));
+    const filename = ExcelSync.reportName("회의록", [m.system, m.title], "xlsx", String(m.date || "").replace(/-/g, ""));
     ExcelSync._triggerDownload(r.blob, filename);
     const warn = r.unknown.length ? I18N.tf(" · 모르는 자리표시 {k} — 빈칸으로 둠", { k: r.unknown.map(k => `{{${k}}}`).join(", ") }) : "";
     showToast(I18N.tf("📄 [회의록 엑셀] {f} ({t}){w}", { f: filename, t: tpl.custom ? I18N.t("올린 양식") : I18N.t("기본 양식"), w: warn }));

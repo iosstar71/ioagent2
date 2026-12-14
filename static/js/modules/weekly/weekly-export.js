@@ -48,7 +48,7 @@ var WeeklyExport = {
     const sc = WeeklyReportManager.reportScope(rep);
     const w = String(rep.weekNo || 0).padStart(2, "0");
     const y = rep.year || String(rep.startDate || "").slice(0, 4);
-    return `${this.fileCode()}_주간보고_${y}W${w}_${this.scopeCode(sc.scope, sc.value)}_${fmt}_${this.revLabel(rep)}.${ext}`;
+    return `${ProjectCode.fileHead()}_주간보고_${y}W${w}_${this.scopeCode(sc.scope, sc.value)}_${fmt}_${this.revLabel(rep)}.${ext}`;
   },
 
   // ---------------------------------------------------------------------------
@@ -531,7 +531,7 @@ var ReportTabs = {
       <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel || "")}</b> · 장표 ${deck.slides.length}장</div>
       <div class="exec-report-line">테마: <b>${(typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
       <div class="exec-report-line">주간보고: 서브시스템 ${(f.done || []).length} / ${total} 작성 완료</div>
-      <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.docNo)}.pptx</code></div>`;
+      <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.fileName)}</code></div>`;
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
     if (typeof I18N !== "undefined" && I18N.translateTree) { if (info) I18N.translateTree(info); }
   },
