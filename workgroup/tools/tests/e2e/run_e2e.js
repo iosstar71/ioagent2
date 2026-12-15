@@ -884,7 +884,7 @@ async function localMain() {
   await page.evaluate(() => { SdlcBoard.setPhase("SDLC_E2E", 0, "pStart", "2027-02-01"); SdlcBoard.setPhase("SDLC_E2E", 0, "pEnd", "2027-02-26"); }); await page.waitForTimeout(300);
   const pd = await page.evaluate(() => { const t = projectConfig.customSdlcTypes.find(x => x.code === "SDLC_E2E"); return [t.phases[0].pStart, t.phases[0].pEnd].join(); });
   check("v3.9: process types managed in System settings (library); project only activates them and sets phase plan dates",
-    pl1.sdlc >= 6 && pl1.req >= 4 && libModal === "none" && pl2.card && !pl2.editBtn && pl2.reqInputs === 0 && pl2.reqDates > 0 && pl2.saved && act39.active && act39.copied && dm.nameDisabled && dm.dateOn && pd === "2027-02-01,2027-02-26",
+    pl1.sdlc >= 6 && pl1.req >= 3 && libModal === "none" && pl2.card && !pl2.editBtn && pl2.reqInputs === 0 && pl2.reqDates > 0 && pl2.saved && act39.active && act39.copied && dm.nameDisabled && dm.dateOn && pd === "2027-02-01,2027-02-26",
     JSON.stringify({ pl1, libModal, pl2, act39, dm, pd }));
   // [v3.9.0] 스마트병합: 서브시스템별 내려받기에 주간보고 · 회의록 포함
   await page.evaluate(() => { GShell.go("tab-merge"); SmartMergeCenter.refreshMergeUiPermissions(); }); await page.waitForTimeout(500);

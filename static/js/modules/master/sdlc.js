@@ -1,9 +1,6 @@
 // [Project Mgmt] 기준정보: SDLC 단계 구성
 // -------------------------------------------------------------
-// SDLC 임의 커스터마이징 및 다중 선택(최대 2개) 관리자
-// -------------------------------------------------------------
-// -------------------------------------------------------------
-// SDLC 마스터 풀(최대 8개) 및 프로젝트 활성 SDLC(최대 4개) 관리자
+// 프로젝트가 쓰는 SDLC 유형 = 서브시스템들이 고른 유형 (개수 제한 없음)
 // -------------------------------------------------------------
 let _editingSdlcIndex = -1;
 let _editingSdlcPhasesTemp = [];
@@ -12,16 +9,15 @@ function getProjectActiveSdlcCodes() {
   if (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.activeSdlcCodes) && projectConfig.activeSdlcCodes.length > 0) {
     return projectConfig.activeSdlcCodes;
   }
-  return ["SDLC_WATERFALL", "SDLC_AGILE", "SDLC_COTS", "SDLC_INFRA"];
+  return WBSEngine.DEFAULT_SDLC_ORDER.slice();
 }
 
 // =============================================================================
 // 프로젝트 설정 > Phase · 산출물: SDLC 유형을 한 화면에서 (창 없이)
-//  ① 서브시스템마다 관리 유형(SDLC / 개선과제)과 SDLC 유형을 고름 → 고른 유형은 자동으로 이 프로젝트에 추가(최대 4개)
+//  ① 서브시스템마다 관리 유형(SDLC / 개선과제)과 SDLC 유형을 고름 → 고른 유형은 자동으로 이 프로젝트에 추가
 //  ② 쓰는 유형마다 단계 가중치 · 계획 일정을 표에서 바로 고침 (Admin 의 가중치는 처음 값) + 일정 막대
 // =============================================================================
 var SdlcBoard = {
-  MAX: 4,
   canEdit() { return typeof ProcessLib === "undefined" || ProcessLib.canManageProject(); },
   // 고를 수 있는 유형 = Admin 의 SDLC 유형 + 이 프로젝트에만 남은 유형 (프로젝트 사본이 있으면 그것)
   types() {
@@ -30,20 +26,13 @@ var SdlcBoard = {
     return lib.map(t => proj.find(x => x.code === t.code) || t)
       .concat(proj.filter(t => !lib.some(x => x.code === t.code)).map(t => Object.assign({}, t, { _projectOnly: true })));
   },
-  // 이 프로젝트의 SDLC 유형 = 서브시스템들이 고른 유형 (미리 고르지 않음). 서로 다른 유형은 최대 MAX 개
+  // 이 프로젝트의 SDLC 유형 = 서브시스템들이 고른 유형 (미리 고르지 않음, 개수 제한 없음)
   active() { const u = this._usedCodes(); return u.length ? u : getProjectActiveSdlcCodes().slice(0, 1); },
   _proj(code) {   // 이 프로젝트의 사본 (없으면 Admin 정의를 복사해 만듦)
     if (typeof ProcessLib !== "undefined" && !ProcessLib.projectSdlc(code)) ProcessLib.applySdlcToProject(code);
     return (projectConfig.customSdlcTypes || []).find(t => t.code === code) || null;
   },
   _usedCodes(except) { return [...new Set(subsystemsMeta.filter(m => m !== except && m.type !== "REQ" && m.sdlcCode).map(m => m.sdlcCode))]; },
-  // 서브시스템 m 이 code 를 쓰게 되면 서로 다른 유형이 MAX 개를 넘는지
-  _fits(m, code) {
-    const others = this._usedCodes(m);
-    if (others.indexOf(code) !== -1 || others.length < this.MAX) return true;
-    showToast(`⚠️ 한 프로젝트의 서브시스템들이 쓰는 SDLC 유형은 서로 다른 것 ${this.MAX}개까지입니다. 이미 쓰는 유형 중에서 고르거나, 다른 서브시스템의 유형을 먼저 바꾸세요.`, "warning");
-    return false;
-  },
   // 저장해 두는 사용 유형 목록(WBS 템플릿 · 보고서가 읽음) = 서브시스템들이 쓰는 유형. 바뀌면 조용히 기록
   syncActive(noSave) {
     if (typeof subsystemsMeta === "undefined" || typeof projectConfig === "undefined") return;
@@ -59,7 +48,6 @@ var SdlcBoard = {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
     if (type !== "REQ") {
       const code = m.sdlcCode || this.active()[0];
-      if (!this._fits(m, code)) return renderSubsystemsMetaTable();
       m.sdlcCode = code; this._proj(code);
     }
     m.type = type === "REQ" ? "REQ" : "SDLC";
@@ -67,7 +55,6 @@ var SdlcBoard = {
   },
   assign(idx, code) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
-    if (!this._fits(m, code)) { this.render(); return renderSubsystemsMetaTable(); }
     this._proj(code);
     m.sdlcCode = code;
     this._changed();

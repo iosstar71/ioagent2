@@ -50,8 +50,8 @@ var StorageManager = {
           projectName: "신규 프로젝트",
           domains: ["기본분야"],
           customSdlcTypes: [
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT),
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.DETAILED)
+            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.SDLC_STD6),
+            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT)
           ],
           maxDeliverableRounds: 2,
           projectStartDate: `${curYear}-01-01`,
@@ -123,7 +123,7 @@ function normalizeAndDeduplicateSubsystems() {
         code: key,
         name: key,
         type: raw.type === "REQ" ? "REQ" : "SDLC",
-        sdlcCode: String(raw.sdlcCode || (key === "PMO" ? "SDLC_PMO" : "SDLC_SMART_MFG")).trim(),
+        sdlcCode: String(raw.sdlcCode || (key === "PMO" ? "SDLC_PMO" : "SDLC_STD6")).trim(),
         weight: parseFloat(raw.weight) || 15,
         pm: String(raw.pm || "담당PM").trim(),
         desc: displayDesc

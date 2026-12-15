@@ -7,8 +7,8 @@ let projectConfig = {
   projectName: "기본 프로젝트",
   domains: ["기본분야"],
   channels: [], // 게시판 채널은 프로젝트별 (없으면 전체 + 이 프로젝트의 서브시스템)
-  customSdlcTypes: Object.keys(WBSEngine.DEFAULT_SDLC_PRESETS).map(k => JSON.parse(JSON.stringify(WBSEngine.DEFAULT_SDLC_PRESETS[k]))),   // 기본 유형 정의는 WBSEngine 한 곳
-  activeSdlcCodes: ["SDLC_PMO", "SDLC_SMART_MFG", "SDLC_WATERFALL", "SDLC_AGILE"],
+  customSdlcTypes: WBSEngine.DEFAULT_SDLC_ORDER.map(k => JSON.parse(JSON.stringify(WBSEngine.DEFAULT_SDLC_PRESETS[k]))),   // 기본 유형 정의는 WBSEngine 한 곳
+  activeSdlcCodes: ["SDLC_STD6"],
   activeReqPreset: "",
   // 개선과제형(REQ) 서브시스템 공정 단계 기준정보 (4단계)
   reqSdlcPhases: JSON.parse(JSON.stringify(WBSEngine.DEFAULT_REQ_PRESETS.REQ_MFG_2027.phases)),

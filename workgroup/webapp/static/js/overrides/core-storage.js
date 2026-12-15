@@ -14,8 +14,8 @@ Object.assign(StorageManager, {
           projectName: "신규 프로젝트",
           domains: ["기본분야"],
           customSdlcTypes: [
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT),
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.DETAILED)
+            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.SDLC_STD6),
+            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT)
           ],
           maxDeliverableRounds: 2,
           projectStartDate: `${curYear}-01-01`,

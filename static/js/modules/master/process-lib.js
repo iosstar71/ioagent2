@@ -9,7 +9,6 @@
 // =============================================================================
 var ProcessLib = {
   raw: null,
-  MAX: 12,
   _c(v) { return JSON.parse(JSON.stringify(v)); },
   _stripDates(t) {
     const c = this._c(t);
@@ -22,16 +21,24 @@ var ProcessLib = {
   seed() {
     const add = (list, t) => { if (t && t.code && !list.some(x => x.code === t.code)) list.push(this._stripDates(t)); };
     const sdlc = [], req = [];
-    const P = (typeof WBSEngine !== "undefined" && WBSEngine.DEFAULT_SDLC_PRESETS) || {};
-    ["SDLC_PMO", "SDLC_SMART_MFG", "SDLC_WATERFALL", "SDLC_AGILE", "SDLC_COTS", "SDLC_INFRA"].forEach(k => add(sdlc, P[k]));
+    WBSEngine.DEFAULT_SDLC_ORDER.forEach(k => add(sdlc, WBSEngine.DEFAULT_SDLC_PRESETS[k]));
     const pc = typeof projectConfig !== "undefined" ? projectConfig : {};
     (pc.customSdlcTypes || []).forEach(t => add(sdlc, t));
-    const R = typeof ReqPhaseManager !== "undefined" ? ReqPhaseManager.PRESETS : {};
-    Object.keys(R).forEach(k => add(req, R[k]));
+    WBSEngine.DEFAULT_REQ_ORDER.forEach(k => add(req, WBSEngine.DEFAULT_REQ_PRESETS[k]));
     Object.keys(pc.customReqPresets || {}).forEach(k => add(req, pc.customReqPresets[k]));
     return { sdlc, req };
   },
-  lib() { return this.valid(this.raw) ? this.raw : this.seed(); },
+  // 나중에 기본으로 더한 유형: 이미 저장된 라이브러리(관리자가 고친 것)에도 한 번 보이게 — 관리자가 지우면 다시 나오지 않음(seen)
+  NEW_DEFAULTS: { sdlc: ["SDLC_STD6", "SDLC_STAB"], req: [] },
+  _withNew(lib) {
+    const seen = lib.seen || [], out = { sdlc: lib.sdlc.slice(), req: lib.req.slice(), seen: lib.seen };
+    ["sdlc", "req"].forEach(kind => this.NEW_DEFAULTS[kind].forEach(code => {
+      const t = kind === "sdlc" ? WBSEngine.DEFAULT_SDLC_PRESETS[code] : WBSEngine.DEFAULT_REQ_PRESETS[code];
+      if (t && seen.indexOf(code) === -1 && !out[kind].some(x => x.code === code)) out[kind].push(this._stripDates(t));
+    }));
+    return out;
+  },
+  lib() { return this.valid(this.raw) ? this._withNew(this.raw) : this.seed(); },
   sdlcTypes() { return this.lib().sdlc; },
   reqTypes() { return this.lib().req; },
   findSdlc(code) { return this.sdlcTypes().find(t => t.code === code) || null; },
@@ -96,13 +103,13 @@ var ProcessLib = {
 
   // ---- 시스템 설정: 라이브러리 편집 ----
   editable() {
-    if (!this.valid(this.raw)) this.raw = this._c(this.seed());
+    this.raw = this._c(this.valid(this.raw) ? this._withNew(this.raw) : this.seed());
+    this.raw.seen = [...new Set((this.raw.seen || []).concat(this.NEW_DEFAULTS.sdlc, this.NEW_DEFAULTS.req))];
     return this.raw;
   },
   KIND: { sdlc: "SDLC 유형", req: "개선과제 유형" },
   openNew(kind) {
     if (!this.isAdmin()) return;
-    if (this.lib()[kind].length >= this.MAX) return showToast(`⚠️ ${this.KIND[kind]}은 ${this.MAX}개까지 등록할 수 있습니다.`);
     _editingSdlcMode = { target: "lib", kind, idx: -1 };
     _editingSdlcPhasesTemp = kind === "req"
       ? [{ key: "r1", name: "요구사항 분석", weight: 20, output: "요구사항정의서", keywords: ["요구사항", "분석"] },
@@ -184,12 +191,13 @@ var ProcessLib = {
   },
   resetDefaults() {
     if (!this.isAdmin()) return;
-    openConfirmDialog("SDLC 유형 라이브러리를 기본 유형(PMO · 스마트제조 · 폭포수 · 애자일 · 패키지 · 인프라 / 개선과제 4종)으로 되돌릴까요?\n이미 쓰고 있는 프로젝트는 복사해 둔 단계로 계속 동작합니다.", () => {
+    openConfirmDialog("SDLC 유형 라이브러리를 기본 유형(표준 6 · 5 · 4단계 · 운영 안정화형 · 애자일 · PMO / 개선과제 3종)으로 되돌릴까요?\n이미 쓰고 있는 프로젝트는 복사해 둔 단계로 계속 동작합니다.", () => {
       const keep = projectConfig.customSdlcTypes;
       projectConfig.customSdlcTypes = [];
       const reqKeep = projectConfig.customReqPresets;
       projectConfig.customReqPresets = {};
       this.raw = this._c(this.seed());
+      this.raw.seen = this.NEW_DEFAULTS.sdlc.concat(this.NEW_DEFAULTS.req);
       projectConfig.customSdlcTypes = keep;
       projectConfig.customReqPresets = reqKeep;
       this.renderAdmin();

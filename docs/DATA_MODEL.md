@@ -29,7 +29,7 @@
 | `weeklyReportsData` | 주간보고 | `id` | 주간보고 |
 | `todosData` | 내 할 일 (본인만) | `id` | 개인 |
 | `theme` | 화면 테마 (`light` · `dark` · `pop`) | 없음 | 개인 설정 |
-| `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) | 없음 | 시스템 공통 |
+| `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) `{ sdlc: [], req: [], seen: [나중에 기본으로 더한 유형 중 이미 보여 준 코드] }` — 처음 값은 `WBSEngine.DEFAULT_SDLC_ORDER` · `DEFAULT_REQ_ORDER` | 없음 | 시스템 공통 |
 
 ## 2. projectConfig
 

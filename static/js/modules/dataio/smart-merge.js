@@ -247,7 +247,7 @@ const SmartMergeCenter = {
 
     if (domains.length > 0) projectConfig.domains = domains;
     if (sdlcMap.size > 0) {
-      projectConfig.customSdlcTypes = Array.from(sdlcMap.values()).slice(0, 4).map(s => {
+      projectConfig.customSdlcTypes = Array.from(sdlcMap.values()).map(s => {
         const lib = typeof ProcessLib !== "undefined" ? ProcessLib.findSdlc(s.code) : null;
         s.desc = (lib && lib.desc) || s.phases.map(p => p.name).join(" ➔ ");
         return s;

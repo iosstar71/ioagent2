@@ -1,6 +1,32 @@
 const WBSEngine = {
-  // SDLC 기본 프리셋 템플릿 마스터 풀 (최대 8개 등록 지원 / 프로젝트 활성 4개 선택)
+  // 기본 제공 유형 (Admin 의 유형 라이브러리 처음 값, 순서대로). 목록에 없는 프리셋(legacy)은 예전 프로젝트가 그 코드를 쓸 때 정의를 읽는 데만
+  DEFAULT_SDLC_ORDER: ["SDLC_STD6", "SDLC_WATERFALL", "COMPACT", "SDLC_STAB", "SDLC_AGILE", "SDLC_PMO"],
+  DEFAULT_REQ_ORDER: ["REQ_MFG_2027", "REQ_STANDARD", "REQ_VOC_FAST"],
+  // SDLC 유형 정의 (프로젝트는 서브시스템이 고른 유형을 개수 제한 없이 씀)
   DEFAULT_SDLC_PRESETS: {
+    SDLC_STD6: {
+      code: "SDLC_STD6",
+      name: "표준 6단계 (분석 · 설계 · 구현 · 테스트 · 이행 · 안정화)",
+      desc: "고객 보고 양식과 같은 단계. 신규 구축, 또는 단계(L2) 아래에 요구사항별 Task(L3)를 두는 상 · 하반기 이터레이션",
+      phases: [
+        { key: "p1", name: "분석", weight: 10, output: "요구사항정의서", keywords: ["분석", "요구사항", "요건", "현황"] },
+        { key: "p2", name: "설계", weight: 15, output: "설계서", keywords: ["설계", "화면", "db", "인터페이스", "아키텍처"] },
+        { key: "p3", name: "구현", weight: 35, output: "프로그램/단위테스트", keywords: ["구현", "개발", "단위", "코딩"] },
+        { key: "p4", name: "테스트", weight: 20, output: "통합테스트결과서", keywords: ["테스트", "통합테스트", "검증", "시험"] },
+        { key: "p5", name: "이행", weight: 10, output: "이행결과서", keywords: ["이행", "전환", "오픈", "배포", "컷오버"] },
+        { key: "p6", name: "안정화", weight: 10, output: "안정화결과서", keywords: ["안정화", "모니터링", "운영이관"] }
+      ]
+    },
+    SDLC_STAB: {
+      code: "SDLC_STAB",
+      name: "운영 안정화형 (안정화 · VOC 처리 · 운영 확정)",
+      desc: "구축 완료 다음 해: 안정화 → VOC 처리(배포 차수별) → 운영 확정(의사결정). 진척은 완료 기준을 얼마나 채웠는지로",
+      phases: [
+        { key: "p1", name: "안정화", weight: 40, output: "안정화결과보고서", keywords: ["안정화", "점검", "모니터링", "성능", "정합성"] },
+        { key: "p2", name: "VOC 처리", weight: 30, output: "VOC처리결과", keywords: ["voc", "배포", "패치", "차수"] },
+        { key: "p3", name: "운영 확정", weight: 30, output: "운영이관계획서/완료보고서", keywords: ["운영", "이관", "의사결정", "평가", "종료"] }
+      ]
+    },
     SDLC_PMO: {
       code: "SDLC_PMO",
       name: "PMO 사업관리/거버넌스형 (3단계)",
@@ -14,9 +40,9 @@ const WBSEngine = {
     },
     SDLC_SMART_MFG: {
       code: "SDLC_SMART_MFG",
+      legacy: true,
       name: "스마트제조/설비가동률 개선형 (4단계)",
       desc: "요구사항정의 ➔ 과제개발 ➔ 추가요구개발 ➔ 이행안정화",
-      isRecommended: true,
       phases: [
         { key: "p1", name: "요구사항정의단계 (1~3월)", weight: 20, output: "요구사항목록/과제정의서", keywords: ["요구사항", "요건", "접수", "정의", "확정", "상세정의"] },
         { key: "p2", name: "과제요구사항 개발단계 (3~10월)", weight: 40, output: "과제분석설계서/개발결과서", keywords: ["과제", "과제개발", "분석설계", "개발", "단위테스트", "구현"] },
@@ -27,13 +53,13 @@ const WBSEngine = {
 
     SDLC_WATERFALL: {
       code: "SDLC_WATERFALL",
-      name: "폭포수 표준형 (Waterfall / 5단계)",
-      desc: "분석 ➔ 설계 ➔ 개발 ➔ 테스트 ➔ 이행 표준 순차형 공정",
+      name: "표준 5단계 (분석 · 설계 · 구현 · 테스트 · 이행)",
+      desc: "분석 ➔ 설계 ➔ 구현 ➔ 테스트 ➔ 이행 순차형 (예전 이름: 폭포수 표준형)",
       isRecommended: true,
       phases: [
         { key: "p1", name: "분석", weight: 15, output: "요구사항명세서", keywords: ["분석", "요구사항", "요건", "현황", "착수", "기획"] },
         { key: "p2", name: "설계", weight: 25, output: "화면/DB설계서", keywords: ["설계", "화면", "db", "인터페이스", "아키텍처", "스토리보드", "erd"] },
-        { key: "p3", name: "개발", weight: 35, output: "소스코드/단위테스트", keywords: ["개발", "구현", "단위", "코딩", "제작", "엔진", "모듈"] },
+        { key: "p3", name: "구현", weight: 35, output: "소스코드/단위테스트", keywords: ["개발", "구현", "단위", "코딩", "제작", "엔진", "모듈"] },
         { key: "p4", name: "테스트", weight: 15, output: "통합테스트결과서", keywords: ["테스트", "통합테스트", "검증", "시험", "점검", "부하"] },
         { key: "p5", name: "이행", weight: 10, output: "이행보고서", keywords: ["이행", "전환", "오픈", "배포", "안정화", "컷오버"] }
       ]
@@ -52,6 +78,7 @@ const WBSEngine = {
     },
     SDLC_COTS: {
       code: "SDLC_COTS",
+      legacy: true,
       name: "패키지/솔루션 도입형 (COTS Package / 4단계)",
       desc: "Fit-Gap분석 ➔ 파라미터설정 ➔ 인수테스트 ➔ 이행오픈 솔루션 최적화 공정",
       isRecommended: true,
@@ -64,6 +91,7 @@ const WBSEngine = {
     },
     SDLC_INFRA: {
       code: "SDLC_INFRA",
+      legacy: true,
       name: "클라우드/인프라 전환형 (Cloud & Infra / 4단계)",
       desc: "아키텍처진단 ➔ 클라우드구축 ➔ 모의전환검증 ➔ 본전환 인프라 특화 공정",
       isRecommended: true,
@@ -76,17 +104,18 @@ const WBSEngine = {
     },
     COMPACT: {
       code: "COMPACT",
-      name: "SDLC 축약형 (4단계)",
-      desc: "분석설계 ➔ 구현 ➔ 통합테스트 ➔ 이행 및 안정화",
+      name: "표준 4단계 (분석설계 · 구현 · 테스트 · 이행 및 안정화)",
+      desc: "분석설계 ➔ 구현 ➔ 테스트 ➔ 이행 및 안정화 (예전 이름: SDLC 축약형)",
       phases: [
         { key: "p1", name: "분석설계", weight: 25, output: "분석설계서", keywords: ["분석", "설계", "요구사항", "요건", "현황"] },
         { key: "p2", name: "구현", weight: 40, output: "소스코드/단위테스트", keywords: ["구현", "개발", "단위", "코딩", "제작"] },
-        { key: "p3", name: "통합테스트", weight: 20, output: "통합테스트결과서", keywords: ["통합테스트", "시험", "테스트", "검증", "점검", "시운전"] },
+        { key: "p3", name: "테스트", weight: 20, output: "통합테스트결과서", keywords: ["통합테스트", "시험", "테스트", "검증", "점검", "시운전"] },
         { key: "p4", name: "이행 및 안정화", weight: 15, output: "이행보고서", keywords: ["이행", "안정화", "운영", "전환", "오픈", "배포"] }
       ]
     },
     DETAILED: {
       code: "DETAILED",
+      legacy: true,
       name: "SDLC 상세형 (6단계)",
       desc: "요구사항정의 ➔ 분석설계 ➔ 구현 ➔ 통합테스트 ➔ 이행 ➔ 안정화",
       phases: [
@@ -105,13 +134,13 @@ const WBSEngine = {
     REQ_MFG_2027: {
       code: "REQ_MFG_2027",
       name: "개선과제 표준형 (4단계)",
-      desc: "요구사항정의(1~3월) ➔ 과제요구개발(3~10월) ➔ 추가요구개발(5~10월) ➔ 이행안정화(11~12월)",
+      desc: "요구사항정의 ➔ 과제요구사항 개발 ➔ 추가 요구사항 개발 ➔ 이행/안정화 — 요구사항 묶음을 한 바퀴씩 (상 · 하반기 이터레이션)",
       isRecommended: true,
       phases: [
-        { key: "r1", name: "요구사항정의단계 (1~3월)", weight: 20, output: "요구사항목록/정의서", keywords: ["요구사항", "요건", "접수", "분석", "정의", "확정"] },
-        { key: "r2", name: "과제요구사항 개발단계 (3~10월)", weight: 40, output: "과제개발결과서/분석설계서", keywords: ["과제", "개발", "분석설계", "구현", "단위테스트"] },
-        { key: "r3", name: "추가 요구사항 개발단계 (5~10월)", weight: 25, output: "추가요건소스/검수원", keywords: ["추가", "개선", "비가동", "터치", "알고리즘", "연계"] },
-        { key: "r4", name: "이행/안정화 단계 (11~12월)", weight: 15, output: "보안조치서/인수인계서", keywords: ["이행", "보안", "점검", "인수인계", "종료", "안정화"] }
+        { key: "r1", name: "요구사항정의", weight: 20, output: "요구사항목록/정의서", keywords: ["요구사항", "요건", "접수", "분석", "정의", "확정"] },
+        { key: "r2", name: "과제요구사항 개발", weight: 40, output: "과제개발결과서/분석설계서", keywords: ["과제", "개발", "분석설계", "구현", "단위테스트"] },
+        { key: "r3", name: "추가 요구사항 개발", weight: 25, output: "추가요건소스/검수원", keywords: ["추가", "개선", "비가동", "터치", "알고리즘", "연계"] },
+        { key: "r4", name: "이행/안정화", weight: 15, output: "보안조치서/인수인계서", keywords: ["이행", "보안", "점검", "인수인계", "종료", "안정화"] }
       ]
     },
     REQ_STANDARD: {
@@ -137,6 +166,7 @@ const WBSEngine = {
     },
     REQ_EQUIPMENT: {
       code: "REQ_EQUIPMENT",
+      legacy: true,
       name: "설비/센서 텔레메트리 연계형 (4단계)",
       desc: "설비통신 인터페이스설계 ➔ PLC/센서 데이터수집연계 ➔ 가동률 로직구현 ➔ 라인 시운전/안정화",
       phases: [
@@ -148,26 +178,19 @@ const WBSEngine = {
     }
   },
 
-  // 프로젝트에 등록된 활성 SDLC 타입 목록 (최대 4개 선택 운영)
+  // 이 프로젝트가 쓰는 SDLC 유형 (서브시스템들이 고른 유형 — 개수 제한 없음)
   getActiveSdlcList() {
     if (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.customSdlcTypes) && projectConfig.customSdlcTypes.length > 0) {
       const activeCodes = Array.isArray(projectConfig.activeSdlcCodes) && projectConfig.activeSdlcCodes.length > 0
         ? projectConfig.activeSdlcCodes
-        : projectConfig.customSdlcTypes.slice(0, 4).map(s => s.code);
-      
+        : projectConfig.customSdlcTypes.map(s => s.code);
       const filtered = projectConfig.customSdlcTypes.filter(s => activeCodes.includes(s.code));
-      if (filtered.length > 0) return filtered.slice(0, 4);
-      return projectConfig.customSdlcTypes.slice(0, 4);
+      return filtered.length > 0 ? filtered : projectConfig.customSdlcTypes;
     }
-    return [
-      JSON.parse(JSON.stringify(this.DEFAULT_SDLC_PRESETS.SDLC_WATERFALL)),
-      JSON.parse(JSON.stringify(this.DEFAULT_SDLC_PRESETS.SDLC_AGILE)),
-      JSON.parse(JSON.stringify(this.DEFAULT_SDLC_PRESETS.SDLC_COTS)),
-      JSON.parse(JSON.stringify(this.DEFAULT_SDLC_PRESETS.SDLC_INFRA))
-    ];
+    return this.DEFAULT_SDLC_ORDER.map(c => JSON.parse(JSON.stringify(this.DEFAULT_SDLC_PRESETS[c])));
   },
 
-  // 전체 마스터 풀(최대 8개)에서 특정 SDLC 코드 조회 (활성 여부 무관)
+  // 특정 SDLC 코드 조회 (프로젝트 사본 → 기본 정의 → 쓰는 유형 첫째)
   getSdlcSpecByCode(sdlcCode) {
     if (!sdlcCode) return this.getActiveSdlcList()[0] || this.DEFAULT_SDLC_PRESETS.SDLC_WATERFALL;
     if (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.customSdlcTypes)) {
