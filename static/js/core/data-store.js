@@ -488,6 +488,7 @@ var SyncManager = {
     if (this.isLocal()) {
       const revs = LocalBackend.replaceAll(DataRegistry.collect());
       this.afterDataApplied(DataRegistry.KEYS, false, revs);
+      this._afterSaveFile({ forceFile: true });   // [SimpleL] 복원 · 초기화 · 가져오기도 작업 폴더의 원본 파일에
       if (notifyText) showToast(notifyText);
       return { ok: true };
     }

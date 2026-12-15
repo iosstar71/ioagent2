@@ -97,6 +97,7 @@
 <!--#sa-->
   <!-- [SimpleL] 받은 파일 적용 (modules/dataio/exchange.js) -->
   <input type="file" id="xchInput" hidden accept=".json" data-change="Exchange.onFile" data-change-args='["$event"]'>
+  <input type="file" id="fbWsInput" hidden accept=".json" data-change="FolderBackup.onFile" data-change-args='["$event"]'>
   <div class="modal-overlay" id="xchModal">
     <div class="modal xch-modal">
       <div class="card-title"><span>📥 받은 파일 적용</span><button class="btn btn-secondary btn-sm" data-click="Exchange.close">닫기</button></div>
@@ -385,6 +386,7 @@
 <!--#sa-->
   <script src="static/js/modules/dataio/local-pkg.js"></script>
   <script src="static/js/core/save-folder.js"></script>
+  <script src="static/js/core/folder-backup.js"></script>
   <script src="static/js/core/work-file.js"></script>
   <script src="static/js/modules/dataio/member-cred.js"></script>
   <script src="static/js/modules/dataio/exchange.js"></script>

@@ -126,8 +126,10 @@
 <고른 폴더>/            프로그램 폴더(index.html + static/)를 고르면 그 안의 data/
   iostar-pm_설정.json    작업 공간 설정 IOSTAR_PM_WORKSPACE_v1: data = 기본 프로젝트(DEFAULT)의 공통 자료(projectUsers — 암호 해시 · 역할 포함, theme, processTypes), revs
   projects/*.json        프로젝트 원본 = 프로젝트 목록. 프로젝트 백업 형식 IOSTAR_PROJECT_BACKUP_v1 (data · users — 암호 해시 없음) + project(목록 정보: status · restricted · members · createdAt · createdBy)
-  backups/               저장 직전 사본 <파일>_<yyyyMMddHHmmss>.json (파일마다 최근 20개, 설정 파일 포함), deleted/ 지운 프로젝트 <파일>_deleted_<시각>.json
+  backups/               복원 지점: 저장 직전 사본 <파일>_<yyyyMMddHHmmss>.json + 스냅샷 <파일>_<시각>_<구분>.json (파일마다 최근 20개, 설정 파일 포함)
+    deleted/             지운 프로젝트 <파일>_deleted_<시각>.json
+    workspace/           작업 공간 전체 백업 <시각>_작업공간.json (최근 10개) — IOSTAR_PM_WORKSPACE_BACKUP_v1: { createdAt, folder, files: { "iostar-pm_설정.json", "projects/<파일>", "backups/deleted/<파일>": 내용 } } (저장 직전 사본은 크기 때문에 뺌)
 ```
 - 이름: `<약칭>_<프로젝트명>.json` (약칭이 없으면 예전 이름). 받은 · 보낼 파일(`exchange` 표시)은 projects/ 에 있어도 목록에 넣지 않음
 - 브라우저: 폴더 핸들(IndexedDB `pprjmgmt-files`), 지금 연 프로젝트 하나의 사본, 마지막으로 읽거나 쓴 파일 표시 `SF_SEEN::<pid>` = { name, mtime } · `SF_SEEN_SETTINGS` = 설정 파일 수정 시각. 로컬 프로젝트 목록 항목에 `file`(원본 파일 이름)
-- 시작할 때 폴더 → 브라우저(`SaveFolder.sync`), 폴더를 바꾸면 고른 것을 새 폴더에 만들고 다시 시작(`switchTo`)
+- 시작할 때 폴더 → 브라우저(`SaveFolder.sync`), 폴더를 바꾸면 고른 것을 새 폴더에 만들고 다시 시작(`switchTo` → `enter`). 백업 · 복원은 `FolderBackup` (작업 폴더를 쓰면 브라우저 안 복원 지점 `BackupHistoryManager.snapshots` 대신 backups/)

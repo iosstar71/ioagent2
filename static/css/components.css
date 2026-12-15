@@ -478,6 +478,8 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 /* ---------- 스마트 병합 > 백업 · 복원 ---------- */
 .bk-role { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; font-size: var(--fs-sm, 12px); background: var(--bg-card, #fff); background: color-mix(in srgb, var(--primary, #1e40af) 8%, var(--bg-card, #fff)); border: 1px solid rgba(100,116,139,0.30); border: 1px solid color-mix(in srgb, var(--primary, #1e40af) 25%, transparent); }
 .bk-sec { margin-bottom: 16px; }
+.fb-table { max-height: 220px; margin-top: 8px; }
+.fb-file { font-family: monospace; word-break: break-all; }
 .bk-who { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: normal; }
 .bk-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 /* 자료 점검 결과 */

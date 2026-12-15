@@ -62,6 +62,12 @@ const BackupHistoryManager = {
       communicationsData: cp(src.communicationsData)
     };
 
+    // [SimpleL] 작업 폴더를 쓰면 복원 지점은 폴더의 backups/ 에 (브라우저를 비워도 남음 — FolderBackup)
+    if (typeof FolderBackup !== "undefined" && FolderBackup.on() && !this._serverMode()) {
+      FolderBackup.snapshot(actionType, payload).then(() => this.renderBackupHistoryTable());
+      if (triggerFileDownload && this.autoDownload()) ExcelSync._triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }), filename);
+      return filename;
+    }
     const snapEntry = {
       id: `BKP-${fileStamp}-${Math.random().toString(36).slice(2, 6)}`,
       filename,
@@ -184,6 +190,7 @@ const BackupHistoryManager = {
   async renderBackupHistoryTable() {
     const tbody = document.getElementById("backupHistoryTableBody");
     if (!tbody) return;
+    if (typeof FolderBackup !== "undefined" && FolderBackup.on() && !this._serverMode()) return FolderBackup.renderPoints();
     const cur = typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT";
     const admin = typeof ProjectData !== "undefined" && ProjectData.isAdmin();
     const where = document.getElementById("bkSnapWhere");

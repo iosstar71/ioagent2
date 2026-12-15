@@ -54,6 +54,7 @@ var SaveFolder = {
     if (!this._loaded) await this.load();
     if (!this.supported() && !this.handle) return "browser";
     if (!this.handle) return "none";
+    if (this.lost) return "lost";   // 기억한 폴더를 찾을 수 없음 (지워졌거나 옮겨짐)
     return (await this._permitted(false)) ? "folder" : "reconnect";
   },
   permit() { return this._permitted(true); },
@@ -247,7 +248,11 @@ var SaveFolder = {
   async boot() {
     await this.load();
     if ((await this.state()) !== "folder") return;
-    try { await this.sync(); } catch (e) { console.error("[SaveFolder] sync", e); }
+    try { await this.sync(); }
+    catch (e) {
+      console.error("[SaveFolder] sync", e);
+      if (e && e.name === "NotFoundError") this.lost = true;   // 멤버 선택 화면에 [다른 폴더 고르기] · [전체 백업에서 다시 만들기]
+    }
   },
   async sync() {
     const ws = await this.ws();
@@ -356,7 +361,7 @@ var SaveFolder = {
   // 새 폴더로: 고른 것을 새 폴더에 만들고 → 브라우저를 새 작업 공간에 맞게 비우고 → 다시 시작 (boot 가 읽음)
   async switchTo(h) {
     const ws = await this._resolve(h);
-    const oldWs = this.handle && (await this._permitted(false)) ? await this.ws() : null;
+    const oldWs = this.handle && !this.lost && (await this._permitted(false)) ? await this.ws() : null;
     if (oldWs && (await oldWs.isSameEntry(ws))) return showToast(I18N.tf("ℹ️ 지금 쓰는 작업 폴더입니다: {f}", { f: h.name }));
     const has = await this._hasData(ws), where = h.name + (ws !== h ? "/data" : "");
     const curName = ProjectContext.current !== ProjectContext.DEFAULT ? ProjectCode.label(ProjectContext.info() || { name: ProjectData.currentName() }) : "";
@@ -376,7 +381,7 @@ var SaveFolder = {
     let resetLogin = choice === "open" || choice === "put";
     try {
       if (choice === "move") {
-        if (oldWs) await this._copyDir(oldWs, ws);
+        if (oldWs) { await FolderBackup.makeWorkspace(true); await this._copyDir(oldWs, ws); }   // 옮기기 직전 전체 백업도 함께 옮겨짐
         else {
           await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
           for (const p of ProjectContext.localList()) if (p.id !== ProjectContext.DEFAULT) await this._writeStored(ws, p.id);
@@ -411,19 +416,26 @@ var SaveFolder = {
       console.error("[SaveFolder] switch", e);
       return showToast(I18N.tf("⚠️ 새 폴더를 준비하지 못했습니다: {m}", { m: e.message }), "error");
     }
-    // 브라우저 비우기: 새 작업 공간에서 다시 읽을 프로젝트 · 표시만 지움 (파일로 쓴 적 없는 프로젝트는 남겨 boot 가 새 폴더에 넣음)
+    await this.enter(h, I18N.tf("📁 작업 폴더: {f} — 다시 엽니다.", { f: where }), { keep, resetLogin, settingsSeen: choice === "cur" || choice === "move" });
+  },
+  // 다른 작업 폴더로 들어감: 브라우저를 새 작업 공간에 맞게 비우고 다시 시작 (boot 가 새 폴더를 읽음)
+  //  keep = 브라우저에 남길 프로젝트(새 폴더에 이미 쓴 것), 파일로 쓴 적 없는 프로젝트도 남겨 boot 가 새 폴더에 넣음
+  async enter(h, msg, o = {}) {
+    const keep = o.keep || [];
     const seenNow = keep.map(pid => [pid, this._seenOf(pid)]);
     const list = ProjectContext.localList().filter(p => p.id === ProjectContext.DEFAULT || keep.includes(p.id) || !this._seenOf(p.id));
     ProjectContext.localList().forEach(p => { if (!list.some(x => x.id === p.id)) LocalBackend.removeProjectStore(p.id); });
     ProjectContext.saveLocalList(list);
     this._clearAllSeen();
     seenNow.forEach(([pid, s]) => { if (s) this._setSeen(s.name, s.mtime, pid); });
-    if (choice !== "cur" && choice !== "move") AppStore.setItem(this.SET_SEEN_KEY, "");
-    else AppStore.setItem(this.SET_SEEN_KEY, String(((await this._fileOf(ws, this.SETTINGS)) || {}).lastModified || ""));
-    this.handle = h; this._wsOf = null;
+    if (o.settingsSeen) {
+      const ws = await this._resolve(h);
+      AppStore.setItem(this.SET_SEEN_KEY, String(((await this._fileOf(ws, this.SETTINGS)) || {}).lastModified || ""));
+    }
+    this.handle = h; this._wsOf = null; this.lost = false;
     await this._put(h);
-    if (resetLogin) AuthManager._clearSession();
-    showToast(I18N.tf("📁 작업 폴더: {f} — 다시 엽니다.", { f: where }));
+    if (o.resetLogin !== false) AuthManager._clearSession();
+    showToast(msg);
     setTimeout(() => AppStore.reload(), 600);
   },
   // 폴더 통째 복사 (옮겨 오기) — 예전 폴더는 그대로 둠
@@ -511,9 +523,13 @@ var SaveFolder = {
     const bdir = await this._sub(ws, "backups");
     const base = name.replace(/\.json$/i, "");
     await this._writeText(bdir, `${base}_${this._stamp(new Date(old.lastModified || Date.now()))}.json`, await old.text());
+    await this._prune(bdir, base);
+  },
+  // 저장 직전 사본 · 스냅샷(<이름>_<시각>[_<구분>].json)은 파일마다 최근 KEEP 개
+  async _prune(bdir, base) {
     const mine = [];
-    for await (const [n] of bdir.entries()) if (n.startsWith(base + "_") && /^\d{14}\.json$/.test(n.slice(base.length + 1))) mine.push(n);
-    mine.sort();
+    for await (const [n] of bdir.entries()) if (n.startsWith(base + "_") && /^\d{14}(_[^.]*)?\.json$/.test(n.slice(base.length + 1))) mine.push(n);
+    mine.sort((a, b) => a.slice(base.length + 1, base.length + 15).localeCompare(b.slice(base.length + 1, base.length + 15)));
     for (const n of mine.slice(0, Math.max(0, mine.length - this.KEEP))) { try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] prune", e); } }
   },
 

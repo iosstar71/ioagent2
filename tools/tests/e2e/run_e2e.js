@@ -335,10 +335,58 @@ async function main() {
       o.back = SaveFolder.handle === root && ProjectContext.localList().some(p => p.id === "PX9");
       for (const n of ["PX9_root.json", "XCH01_kim_20271015.json"]) await pd.removeEntry(n);
       await root.removeEntry("ws2", { recursive: true }); await SaveFolder.sync();
+      await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);   // 실제로는 다시 시작 — 화면 자료를 폴더에서 다시 읽음
       return o;
     });
     check("Work folder = workspace: projects/ is the project list (received files left out), the settings file holds accounts and wins over the browser, the browser keeps only the open project; changing folder offers what to take along",
       wsx.settings && wsx.listed && wsx.moved && !wsx.stale && wsx.curOnce && wsx.notCached && wsx.restored && wsx.asked && wsx.copied && wsx.asked2 && wsx.loginReset && wsx.back, JSON.stringify(wsx));
+    // 작업 폴더의 백업 · 복원: ① 복원 지점 = backups/ (저장 직전 · 스냅샷) ② 지운 프로젝트 되살리기 ③ 작업 공간 전체 백업 → 빈 폴더에 다시 만들기
+    const fbx = await pm.evaluate(async () => { const o = {}; const main = async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle;
+      const click = async re => { for (let i = 0; i < 40; i++) { const b = [...document.querySelectorAll("#syncAskBtns button")].find(x => re.test(x.textContent)); if (b) { b.click(); return true; } await wait(100); } return false; };
+      const t = wbsData.find(x => x.id === "2.1"), keepName = t.name;
+      BackupHistoryManager.createBackupSnapshot("시험지점", "ALL", false); await wait(600);
+      GShell.go("tab-merge"); SubTabs.show("merge", "points"); await BackupHistoryManager.renderBackupHistoryTable(); await wait(300);
+      const rows = [...document.querySelectorAll("#backupHistoryTableBody tr")];
+      o.listed = rows.some(r => /시험지점/.test(r.textContent));
+      o.notInBrowser = !(BackupHistoryManager.snapshots || []).some(x => x.actionType === "시험지점");
+      t.name = "복원 전 고침"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: true }); await wait(900);
+      const pts = await FolderBackup.points(), snap = pts.find(x => x.reason === "시험지점");
+      o.preSave = pts.some(x => x.reason === "저장 직전");
+      FolderBackup.restore(snap.name); await wait(400);
+      document.getElementById("confirmDialogOkBtn").click(); await wait(1500);
+      o.restored = wbsData.find(x => x.id === "2.1").name === keepName;
+      const pd = await root.getDirectoryHandle("projects");
+      o.saved = JSON.parse(await (await (await pd.getFileHandle(SaveFolder.fileName())).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name === keepName;
+      // ② 지운 프로젝트 되살리기
+      const ddir = await (await root.getDirectoryHandle("backups")).getDirectoryHandle("deleted", { create: true }), base = SaveFolder.payload();
+      const pdel = Object.assign({}, base, { projectId: "PDEL", projectName: "지운 시험", data: Object.assign({}, base.data, { projectConfig: Object.assign({}, base.data.projectConfig, { projectName: "지운 시험", fileCode: "PDEL" }) }) });
+      const dn = "PDEL_지운_시험_deleted_20271201120000.json", dw = await (await ddir.getFileHandle(dn, { create: true })).createWritable(); await dw.write(JSON.stringify(pdel)); await dw.close();
+      await FolderBackup.renderExtra();
+      o.delRow = !document.getElementById("fbDeletedCard").hidden && document.getElementById("fbDeletedBody").textContent.includes("PDEL_지운_시험");
+      await FolderBackup.revive(dn); await wait(300);
+      o.revived = ProjectContext.localList().some(p => p.id === "PDEL") && !!(await SaveFolder._fileOf(pd, "PDEL_지운_시험.json"));
+      await SaveFolder.moveToDeleted("PDEL"); await SaveFolder.sync();
+      o.deletedAgain = !ProjectContext.localList().some(p => p.id === "PDEL");
+      for await (const [n] of ddir.entries()) await ddir.removeEntry(n);
+      // ③ 작업 공간 전체 백업 → 빈 폴더에 다시 만들기
+      const wn = await FolderBackup.makeWorkspace(true);
+      const b = JSON.parse(await (await (await (await (await root.getDirectoryHandle("backups")).getDirectoryHandle("workspace")).getFileHandle(wn)).getFile()).text());
+      const np = Object.keys(b.files).filter(k => k.startsWith("projects/")).length;
+      o.bundle = b.kind === FolderBackup.WS_KIND && !!b.files[SaveFolder.SETTINGS] && np >= 1;
+      const nd = await root.getDirectoryHandle("ws3", { create: true }), sdp = window.showDirectoryPicker, rl = AppStore.reload, cs = AuthManager._clearSession;
+      window.showDirectoryPicker = async () => nd; AppStore.reload = () => {}; AuthManager._clearSession = () => {};
+      const run = FolderBackup.rebuild(b); o.asked = await click(/빈 폴더를 골라/); await run; await wait(800);
+      const nf = []; for await (const [n] of (await nd.getDirectoryHandle("projects")).entries()) nf.push(n);
+      o.rebuilt = SaveFolder.handle === nd && nf.length === np && !!(await SaveFolder._fileOf(nd, SaveFolder.SETTINGS));
+      window.showDirectoryPicker = sdp; AppStore.reload = rl; AuthManager._clearSession = cs;
+      SaveFolder.handle = root; SaveFolder._wsOf = null; await SaveFolder._put(root); await SaveFolder.sync();
+      await root.removeEntry("ws3", { recursive: true });
+      await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);
+      return o;
+    }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
+    check("Work folder backups: restore points live in backups/ (pre-save copies and snapshots) and restore saves; a deleted project comes back; a workspace backup rebuilds an empty folder",
+      fbx.listed && fbx.notInBrowser && fbx.preSave && fbx.restored && fbx.saved && fbx.delRow && fbx.revived && fbx.deletedAgain && fbx.bundle && fbx.asked && fbx.rebuilt, JSON.stringify(fbx));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);

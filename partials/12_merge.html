@@ -202,6 +202,24 @@
             </table>
           </div>
         </div>
+<!--#sa-->
+        <!-- 작업 폴더의 지운 프로젝트 · 작업 공간 전체 백업 (관리자, 폴더를 쓸 때만) — core/folder-backup.js -->
+        <div class="card u-mt-12" id="fbDeletedCard" hidden>
+          <div class="card-title"><span>🗑️ 지운 프로젝트 (backups/deleted)</span></div>
+          <div class="table-container fb-table">
+            <table><thead><tr><th>지운 때</th><th>파일</th><th>크기</th><th class="u-tc">되살리기</th></tr></thead><tbody id="fbDeletedBody"></tbody></table>
+          </div>
+        </div>
+        <div class="card u-mt-12" id="fbWsCard" hidden>
+          <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8"><span>📦 작업 공간 전체 백업 (backups/workspace)</span>
+            <span class="u-flex u-gap-6"><button type="button" class="btn btn-sm" data-btn="add" data-click="FolderBackup.makeWorkspace">📦 지금 전체 백업 만들기</button>
+            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="FolderBackup.pickFile">📤 전체 백업 파일로 다시 만들기</button></span></div>
+          <div class="u-fs-sm u-c-sub">설정(계정 · 암호) · 모든 프로젝트 · 지운 프로젝트를 파일 하나로 남깁니다. 폴더를 잃었거나 다른 PC 로 옮길 때 내려받아 둔 파일로 빈 폴더에 그대로 다시 만듭니다.</div>
+          <div class="table-container fb-table">
+            <table><thead><tr><th>만든 때</th><th>파일</th><th>크기</th><th class="u-tc">내려받기 / 다시 만들기</th></tr></thead><tbody id="fbWsBody"></tbody></table>
+          </div>
+        </div>
+<!--#/sa-->
         <div class="card u-mt-12">
           <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
             <span>🩺 자료 점검</span>

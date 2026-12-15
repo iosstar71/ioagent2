@@ -1,5 +1,9 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v2.6.1
+
+- Workgroup 은 바뀐 것 없음 (SimpleL 의 작업 폴더 백업 · 복원 — 번호만 맞춤)
+
 ## v2.6.0
 
 - Workgroup 은 바뀐 것 없음 (SimpleL 의 작업 폴더 변경 — 번호만 맞춤)

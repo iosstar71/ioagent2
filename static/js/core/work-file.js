@@ -31,6 +31,8 @@ var WorkFile = {
         I18N.tf("[저장]하면 {f} 폴더의 이 파일에 씁니다 (눌러서 폴더 · 프로젝트 바꾸기)", { f: folder })],
       reconnect: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("다시 연결 필요 · {f}", { f: folder }))}</span>`,
         I18N.t("브라우저 보안 규칙상 다시 열 때 한 번 눌러 폴더 권한을 다시 허용해야 합니다")],
+      lost: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("작업 폴더를 찾을 수 없음 · {f}", { f: folder }))}</span>`,
+        I18N.t("기억한 작업 폴더가 지워졌거나 옮겨졌습니다 — 눌러서 다른 폴더를 고르거나 전체 백업에서 다시 만듭니다")],
       none: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.t("폴더 연결"))}</span>`,
         I18N.t("프로젝트 파일을 저장할 폴더를 고릅니다 — 고르기 전에는 이 브라우저에만 저장됩니다")],
       browser: ["wf-off", "🌐", `<span class="wf-file">${escapeHtml(I18N.tf("브라우저 저장 · {p}", { p: ProjectCode.label({ id: ProjectContext.current, name: proj }) }))}</span>`,
@@ -53,6 +55,10 @@ var WorkFile = {
     if (st === "reconnect") {
       html = `⚠️ <span>${I18N.tf("지난번 폴더 {f} 에 다시 연결해야 [저장] 내용이 파일에 남습니다.", { f: `<b>${folder}</b>` })}</span>`
         + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.reconnect">📁 ${I18N.t("폴더 다시 연결")}</button>`;
+    } else if (st === "lost") {
+      html = `⚠️ <span>${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐). 다른 폴더를 고르거나 전체 백업에서 다시 만드세요.", { f: `<b>${folder}</b>` })}</span>`
+        + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("작업 폴더 고르기")}</button>`
+        + `<button type="button" class="btn btn-xs" data-click="FolderBackup.pickFile">📦 ${I18N.t("전체 백업에서 다시 만들기")}</button>`;
     } else if (st === "none" && !later) {
       html = `📁 <span>${I18N.t("프로젝트 파일을 저장할 폴더를 연결하세요. 연결하면 [저장]할 때 그 폴더의 파일이 원본이 됩니다.")}</span>`
         + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`
@@ -70,7 +76,8 @@ var WorkFile = {
     const msg = {
       folder: `📁 ${I18N.tf("작업 폴더 {f} — 프로젝트 · 계정은 이 폴더의 파일에 저장됩니다.", { f: `<b>${f}</b>` })}`,
       reconnect: `⚠️ ${I18N.tf("작업 폴더 {f} 에 다시 연결해야 그 폴더의 프로젝트 · 계정이 보입니다.", { f: `<b>${f}</b>` })}` + btn("SaveFolder.reconnect", "📁 폴더 다시 연결"),
-      none: `💻 ${escapeHtml(I18N.t("작업 폴더가 없습니다 — 자료는 이 브라우저에만 저장됩니다. 쓰던 작업 폴더가 있으면 고르세요."))}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기"),
+      none: `💻 ${escapeHtml(I18N.t("작업 폴더가 없습니다 — 자료는 이 브라우저에만 저장됩니다. 쓰던 작업 폴더가 있으면 고르세요."))}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 다시 만들기"),
+      lost: `⚠️ ${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐).", { f: `<b>${f}</b>` })}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 다시 만들기"),
       browser: `💻 ${escapeHtml(I18N.t("IOSTAR-PM SimpleL — 이 브라우저는 폴더를 쓸 수 없어 자료를 이 브라우저에만 저장합니다. 프로젝트 파일(.json)로 백업 · 공유합니다."))}`
     }[st];
     el.innerHTML = msg + (notice || "");
@@ -109,6 +116,7 @@ var WorkFile = {
     GShell.closeMenus();
     const st = await SaveFolder.state();
     if (st === "reconnect") return this.reconnect();   // 노란 칩은 누르면 바로 권한 복구
+    if (st === "lost") return this.connect();
     pop.innerHTML = await this._menuHtml(st);
     pop.hidden = false;
     if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(pop);
