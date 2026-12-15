@@ -190,6 +190,8 @@ var LocalBackend = {
   _write(pid, stored, revs) {
     AppStore.setItem(this._skey(pid), JSON.stringify(stored));
     AppStore.setItem(this._rkey(pid), JSON.stringify(revs));
+    // [SimpleL] 기본 프로젝트(계정 · 공통 설정)는 작업 폴더의 설정 파일이 원본
+    if (pid === ProjectContext.DEFAULT && typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();
   },
   hasData() { return !!this._read(ProjectContext.current); },
 

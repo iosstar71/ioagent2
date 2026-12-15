@@ -70,6 +70,7 @@ Object.assign(AuthManager, {
         ? `🗄️ 서버 (${escapeHtml(DbConnector.getApiBase())}) — 멤버를 고른 뒤 [💾 저장]으로 저장합니다.`
         : "💻 IOSTAR-PM SimpleL — 자료는 이 PC 브라우저에만 저장됩니다. 프로젝트 파일(.json) 백업·공유 및 엑셀 복사·붙여넣기로 자료를 관리합니다.") + notice;
       info.style.textAlign = "left";
+      if (!server && typeof WorkFile !== "undefined") WorkFile.loginInfo(info, notice);   // [SimpleL] 작업 폴더 상태 · 다시 연결
     }
     const cancel = document.getElementById("btnLockCancel");
     if (cancel) cancel.style.display = "none";

@@ -6,19 +6,16 @@
 //   - reconnect (노랑) 다시 연결 필요  — 브라우저가 폴더 권한을 다시 물어야 함 (한 번 누르면 됨)
 //   - none      (노랑) 폴더 연결       — 폴더를 고르기 전 (브라우저에만 저장)
 //   - browser   (회색) 브라우저 저장    — 폴더를 쓸 수 없는 브라우저 · 태블릿 (마스터 파일은 내려받기로)
-//  칩을 누르면: 작업 폴더 · 폴더 안 프로젝트(눌러서 전환) · 폴더 바꾸기 · 다른 파일 열기 · 새 프로젝트 · 연결 끊기
+//  칩을 누르면: 작업 폴더 · 그 폴더의 프로젝트(projects/ = 목록, 눌러서 전환) · 폴더 바꾸기 · 다른 파일 열기 · 새 프로젝트 · 연결 끊기
 //  조치가 필요할 때만(reconnect · none) 머리줄 아래 안내 한 줄 — none 은 [나중에]로 이번 세션 동안 숨김
 // =============================================================================
 var WorkFile = {
   LATER_KEY: "WF_NOTICE_LATER",
 
+  // 폴더 → 브라우저는 시작할 때 SaveFolder.boot 가 함 (여기서는 칩만)
   async init() {
     if (!SaveFolder._loaded) await SaveFolder.load();
     await this.render();
-    // 폴더 권한이 남아 있으면 원본 파일이 더 새로운지 보고 화면에 반영
-    if ((await SaveFolder.state()) === "folder" && (await SaveFolder.loadOriginal())) {
-      await SyncManager.refresh(null, { skipConfirm: true, silent: true });
-    }
   },
 
   _chip() { return document.getElementById("wfChip"); },
@@ -66,6 +63,20 @@ var WorkFile = {
     if (html && typeof Icons !== "undefined" && Icons.apply) Icons.apply(bar);
   },
 
+  // 멤버 선택 화면: 프로젝트 · 계정이 어디서 오는지, 다시 연결 · 폴더 고르기 (멤버도 브라우저를 비운 뒤 폴더만 고르면 됨)
+  async loginInfo(el, notice) {
+    const st = await SaveFolder.state(), f = escapeHtml(SaveFolder.label());
+    const btn = (act, label) => ` <button type="button" class="btn btn-primary btn-xs" data-click="${act}">${escapeHtml(I18N.t(label))}</button>`;
+    const msg = {
+      folder: `📁 ${I18N.tf("작업 폴더 {f} — 프로젝트 · 계정은 이 폴더의 파일에 저장됩니다.", { f: `<b>${f}</b>` })}`,
+      reconnect: `⚠️ ${I18N.tf("작업 폴더 {f} 에 다시 연결해야 그 폴더의 프로젝트 · 계정이 보입니다.", { f: `<b>${f}</b>` })}` + btn("SaveFolder.reconnect", "📁 폴더 다시 연결"),
+      none: `💻 ${escapeHtml(I18N.t("작업 폴더가 없습니다 — 자료는 이 브라우저에만 저장됩니다. 쓰던 작업 폴더가 있으면 고르세요."))}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기"),
+      browser: `💻 ${escapeHtml(I18N.t("IOSTAR-PM SimpleL — 이 브라우저는 폴더를 쓸 수 없어 자료를 이 브라우저에만 저장합니다. 프로젝트 파일(.json)로 백업 · 공유합니다."))}`
+    }[st];
+    el.innerHTML = msg + (notice || "");
+    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(el);
+  },
+
   later() {
     try { sessionStorage.setItem(this.LATER_KEY, "1"); } catch (e) {}
     this.renderNotice("none");
@@ -79,10 +90,7 @@ var WorkFile = {
 
   async reconnect() {
     this.close();
-    if (!(await SaveFolder.permit())) return showToast(I18N.t("⚠️ 폴더 사용을 허락하지 않았습니다."), "warning");
-    await this.render();
-    if (await SaveFolder.loadOriginal()) await SyncManager.refresh(null, { skipConfirm: true, silent: true });
-    showToast(I18N.tf("📁 폴더 다시 연결: {f}", { f: SaveFolder.label() }));
+    await SaveFolder.reconnect();
   },
 
   async disconnect() {
@@ -114,21 +122,12 @@ var WorkFile = {
       ? `📁 ${escapeHtml(SaveFolder.label())} — ${I18N.t("[저장]하면 이 폴더의 파일에 씀")}`
       : (st === "browser" ? `🌐 ${I18N.t("이 브라우저에만 저장 — 마스터 파일은 아래에서 내려받기")}` : `📁 ${I18N.t("폴더 없음 — 이 브라우저에만 저장")}`)}</div>`;
 
-    // 프로젝트 목록: 브라우저에 있는 프로젝트 + (폴더) 폴더에만 있는 파일
-    const local = ProjectContext.visibleList(ProjectContext.projects || []);
-    const files = st === "folder" ? await SaveFolder.listFiles() : [];
-    const byPid = {};
-    files.forEach(f => { if (f.pid && !byPid[f.pid]) byPid[f.pid] = f; });
-    const rows = local.map(p => {
-      const f = byPid[p.id];
+    // 프로젝트 목록 = (폴더) 작업 폴더의 projects/ — 시작할 때 SaveFolder.sync 가 목록을 폴더에 맞춤
+    const rows = ProjectContext.visibleList(ProjectContext.projects || []).map(p => {
       const cur = p.id === ProjectContext.current;
-      const sub = f ? DayUtil.stamp(16, new Date(f.mtime)).slice(5) : (st === "folder" ? I18N.t("파일 없음 — [저장]하면 만듦") : "");
+      const sub = st === "folder" ? (p.file || I18N.t("파일 없음 — [저장]하면 만듦")) : "";
       return item(cur ? " is-cur" : "", `data-click="WorkFile.openProject" data-click-args='${escapeAttr(JSON.stringify([p.id]))}'${!admin && !cur ? " disabled" : ""}`,
-        escapeHtml(f ? f.name : ProjectCode.label(p)), escapeHtml(sub));
-    });
-    files.filter(f => f.pid && !local.some(p => p.id === f.pid)).forEach(f => {
-      rows.push(item("", `data-click="WorkFile.openFile" data-click-args='${escapeAttr(JSON.stringify([f.name]))}'`,
-        escapeHtml(f.name), escapeHtml(I18N.t("폴더에만 있음 — 눌러서 열기"))));
+        escapeHtml(ProjectCode.label(p)), escapeHtml(sub));
     });
     html += `<div class="g-menu-title">${I18N.t(st === "folder" ? "이 폴더의 프로젝트" : "프로젝트")}</div>`;
     html += rows.length ? `<div class="wf-list">${rows.join("")}</div>` : `<div class="wf-empty">${I18N.t("프로젝트가 없습니다 — 새 프로젝트를 만드세요")}</div>`;
@@ -149,15 +148,6 @@ var WorkFile = {
     this.close();
     if (pid === ProjectContext.current) return;
     ProjectManager.switchTo(pid);
-  },
-
-  // 폴더에만 있는 파일: 프로젝트 목록에 넣고 그 프로젝트로 전환
-  async openFile(name) {
-    this.close();
-    const r = await SaveFolder.importFile(name);
-    if (!r) return showToast(I18N.t("⚠️ IOSTAR-PM 프로젝트 파일이 아닙니다."), "warning");
-    await ProjectManager.refreshList();
-    ProjectManager.switchTo(r.pid);
   },
 
   pickFile() { this.close(); SimpleMode.pickJsonFile(); },

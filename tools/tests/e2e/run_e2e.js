@@ -250,21 +250,21 @@ async function main() {
     const sf = await pm.evaluate(async () => {
       const root = await navigator.storage.getDirectory();
       for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true });
-      SaveFolder._loaded = true; SaveFolder.handle = root; SaveFolder._mode = "folder";
+      SaveFolder._loaded = true; SaveFolder.handle = root; SaveFolder._wsOf = null; await SaveFolder._put(root);
       wbsData.find(t => t.id === "2.1").name = "W2 저장 1"; rebuildAll(true); persistChanges(true);
       await SyncManager.save(null, { notify: true, forceFile: true }); await new Promise(r => setTimeout(r, 600));
       wbsData.find(t => t.id === "2.1").name = "W2 저장 2"; rebuildAll(true); persistChanges(true);
       await SyncManager.save(null, { notify: true, forceFile: true }); await new Promise(r => setTimeout(r, 600));
-      const name = SaveFolder.fileName();
-      const j = JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text());
-      const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) bk.push(n);
+      const name = SaveFolder.fileName(), pd = await root.getDirectoryHandle("projects");
+      const j = JSON.parse(await (await (await pd.getFileHandle(name)).getFile()).text());
+      const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) if (n.startsWith(name.replace(/\.json$/, ""))) bk.push(n);
       return { name, schema: j.schemaVersion, pid: j.projectId, wbs: j.data.wbsData.length, p: j.data.wbsData.find(t => t.id === "2.1").name, hashes: JSON.stringify(j).includes("pwdHash"), backups: bk.length };
     });
-    check("[💾 Save] also writes the project JSON into the chosen folder (backup format, no password hashes); the previous file goes to backups/",
+    check("[💾 Save] also writes the project JSON into the work folder's projects/ (backup format, no password hashes); the previous file goes to backups/",
       /\.json$/.test(sf.name) && sf.schema === "IOSTAR_PROJECT_BACKUP_v1" && sf.wbs === 4 && sf.p === "W2 저장 2" && !sf.hashes && sf.backups === 1, JSON.stringify(sf));
     // 폴더 파일이 원본: 칩은 파랑(폴더 › 파일) · 밖에서 바뀐 파일은 [전체 새로고침] 때 읽음 · 읽은 뒤 저장은 묻지 않음 · 저장 전에 또 바뀌었으면 물음
     const wf = await pm.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, name = SaveFolder.fileName();
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = await SaveFolder.handle.getDirectoryHandle("projects"), name = SaveFolder.fileName();
       await WorkFile.render();
       const chip = document.getElementById("wfChip"), o = { chip: chip.className, text: chip.textContent.includes(name) };
       const edit = async v => { const fh = await root.getFileHandle(name), j = JSON.parse(await (await fh.getFile()).text()); j.data.wbsData.find(x => x.id === "2.1").name = v; j.exportedAt = new Date().toISOString(); await wait(20); const w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
@@ -287,15 +287,58 @@ async function main() {
       /wf-ok/.test(wf.chip) && wf.text && wf.read === "밖에서 고침 1" && !wf.askedAfterRead && wf.file === "W2 저장 3" && wf.asked && wf.after === "W2 저장 4", JSON.stringify(wf));
     // 프로젝트 약칭: 원본 파일 <약칭>_<이름>.json (예전 이름 파일은 backups/ 로) · 보낼 파일 <약칭>_<아이디>_<날짜> · 목록 「[약칭] 이름」
     const pc = await pm.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, old = SaveFolder.fileName();
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, old = SaveFolder.fileName(), pd = await root.getDirectoryHandle("projects");
       ProjectCode.save("XCH01"); await wait(200); await SyncManager.save(null, { notify: true }); await wait(700);
-      const names = []; for await (const [n, h] of root.entries()) if (h.kind === "file") names.push(n);
+      const names = []; for await (const [n, h] of pd.entries()) if (h.kind === "file") names.push(n);
       const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) bk.push(n);
       return { now: SaveFolder.fileName(), names: names.join(), oldGone: !names.includes(old), oldBacked: bk.some(n => n.startsWith(old.replace(/\.json$/, "") + "_")), send: Exchange.fileName("admin"),
         label: ProjectCode.label(ProjectContext.info()), bad: (ProjectCode.save("x"), ProjectCode.cur()) };
     });
     check("Project code: the original file becomes <code>_<name>.json and the old-named file moves to backups/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
       pc.now === "XCH01_협업_시험_프로젝트.json" && pc.names.includes(pc.now) && pc.oldGone && pc.oldBacked && pc.send.startsWith("XCH01_admin_") && pc.label === "[XCH01] 협업 시험 프로젝트" && pc.bad === "XCH01", JSON.stringify(pc));
+    // 작업 폴더 = 작업 공간: projects/ = 프로젝트 목록 · 설정 파일 = 계정 · 받은 파일은 목록에 없음 · 브라우저에는 지금 프로젝트만 · 폴더 바꾸기
+    const wsx = await pm.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, pd = await root.getDirectoryHandle("projects"), o = {};
+      await SaveFolder.writeSettings();
+      const sj = JSON.parse(await (await (await root.getFileHandle(SaveFolder.SETTINGS)).getFile()).text());
+      o.settings = sj.kind === SaveFolder.SETTINGS_KIND && sj.data.projectUsers.some(u => u.empNo === "admin" && !!u.pwdHash);
+      const base = SaveFolder.payload();
+      const put = async (n, j) => { const w = await (await pd.getFileHandle(n, { create: true })).createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
+      const px9 = Object.assign({}, base, { projectId: "PX9", projectName: "폴더에만 있는 프로젝트", data: Object.assign({}, base.data, { projectConfig: Object.assign({}, base.data.projectConfig, { projectName: "폴더에만 있는 프로젝트", fileCode: "PX9" }) }) });
+      await put("PX9_폴더에만.json", px9);
+      await put("XCH01_kim_20271015.json", Object.assign({}, base, { exchange: { kind: "IOSTAR_EXCHANGE_v1", by: "kim" } }));
+      const list = ProjectContext.localList(); list.push({ id: "PSTALE", name: "다른 폴더 것", status: "ACTIVE", members: [] }); ProjectContext.saveLocalList(list);
+      LocalBackend._write("PSTALE", { projectConfig: { projectName: "다른 폴더 것" }, wbsData: [] }, {}); SaveFolder._setSeen("x.json", 1, "PSTALE");
+      await SaveFolder.sync(); await wait(200);
+      const l2 = ProjectContext.localList();
+      o.listed = l2.some(p => p.id === "PX9" && p.code === "PX9"); o.stale = l2.some(p => p.id === "PSTALE") || !!LocalBackend._read("PSTALE");
+      o.curOnce = l2.filter(p => p.id === ProjectContext.current).length === 1; o.notCached = !LocalBackend._read("PX9");
+      // 예전(2.5) 자리: 폴더 바로 아래의 원본 파일은 projects/ 로 옮김
+      await pd.removeEntry("PX9_폴더에만.json");
+      const rw = await (await root.getFileHandle("PX9_root.json", { create: true })).createWritable(); await rw.write(JSON.stringify(px9)); await rw.close();
+      await SaveFolder.sync();
+      o.moved = !!(await SaveFolder._fileOf(pd, "PX9_root.json")) && !(await SaveFolder._fileOf(root, "PX9_root.json")) && ProjectContext.localList().some(p => p.id === "PX9");
+      // 브라우저를 비운 것처럼 계정이 바뀌어도 설정 파일이 원본
+      const st = LocalBackend._read(ProjectContext.DEFAULT), keep = st.projectUsers.find(u => u.empNo === "admin").pwdHash;
+      st.projectUsers.find(u => u.empNo === "admin").pwdHash = ""; SaveFolder._applying = true; LocalBackend._write(ProjectContext.DEFAULT, st, LocalBackend._readRevs(ProjectContext.DEFAULT)); SaveFolder._applying = false;
+      AppStore.setItem(SaveFolder.SET_SEEN_KEY, ""); await SaveFolder.sync();
+      o.restored = LocalBackend._read(ProjectContext.DEFAULT).projectUsers.find(u => u.empNo === "admin").pwdHash === keep;
+      // 폴더 바꾸기: 빈 폴더 → [지금 프로젝트와 계정만 가져가기]
+      const nd = await root.getDirectoryHandle("ws2", { create: true }), rl = AppStore.reload, cs = AuthManager._clearSession; AppStore.reload = () => {}; AuthManager._clearSession = () => { o.loginReset = true; };
+      const click = async re => { for (let i = 0; i < 40; i++) { const b = [...document.querySelectorAll("#syncAskBtns button")].find(x => re.test(x.textContent)); if (b) { b.click(); return true; } await wait(100); } return false; };
+      const run = SaveFolder.switchTo(nd); o.asked = await click(/지금 프로젝트와 계정만/); await run; await wait(800);
+      const nf = []; for await (const [n] of (await nd.getDirectoryHandle("projects")).entries()) nf.push(n);
+      o.copied = nf.join() === SaveFolder.fileName() && !!(await SaveFolder._fileOf(nd, SaveFolder.SETTINGS)) && SaveFolder.handle === nd;
+      // 자료가 있는 폴더(원래 폴더)로 → [그 폴더 열기]
+      const run2 = SaveFolder.switchTo(root); o.asked2 = await click(/그 폴더 열기/); await run2; await wait(800);
+      await SaveFolder.sync(); AppStore.reload = rl; AuthManager._clearSession = cs;
+      o.back = SaveFolder.handle === root && ProjectContext.localList().some(p => p.id === "PX9");
+      for (const n of ["PX9_root.json", "XCH01_kim_20271015.json"]) await pd.removeEntry(n);
+      await root.removeEntry("ws2", { recursive: true }); await SaveFolder.sync();
+      return o;
+    });
+    check("Work folder = workspace: projects/ is the project list (received files left out), the settings file holds accounts and wins over the browser, the browser keeps only the open project; changing folder offers what to take along",
+      wsx.settings && wsx.listed && wsx.moved && !wsx.stale && wsx.curOnce && wsx.notCached && wsx.restored && wsx.asked && wsx.copied && wsx.asked2 && wsx.loginReset && wsx.back, JSON.stringify(wsx));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);

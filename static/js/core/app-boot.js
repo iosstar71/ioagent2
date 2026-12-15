@@ -122,6 +122,7 @@ var AppBoot = {
     await ModeGuard.check();
     SyncUI.init();
     if (SyncManager.isLocal()) {
+      if (typeof SaveFolder !== "undefined") await SaveFolder.boot();   // [SimpleL] 작업 폴더 → 계정 · 프로젝트 목록 · 지금 프로젝트
       await SyncManager.initialLoad();
     }
 
@@ -166,6 +167,7 @@ var AppBoot = {
   // [Local] 자료는 이 브라우저에만 있으므로, 7일 넘게 파일로 받지 않았으면 알림
   backupReminder() {
     if (!SyncManager.isLocal() || !(wbsData.length || subsystemsMeta.length)) return;
+    if (typeof SaveFolder !== "undefined" && SaveFolder.handle) return;   // 작업 폴더를 쓰면 [저장]이 곧 파일
     const last = parseInt(AppStore.getItem("PPRJMGMT_LAST_FILE_SAVE") || "0", 10);
     const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
     if (days !== null && days < 7) return;

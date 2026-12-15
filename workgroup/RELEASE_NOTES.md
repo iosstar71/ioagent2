@@ -1,5 +1,9 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v2.6.0
+
+- Workgroup 은 바뀐 것 없음 (SimpleL 의 작업 폴더 변경 — 번호만 맞춤)
+
 ## v2.5.1
 
 - **보고서 파일 이름 `<약칭>_<프로젝트명>_…`** (2026-12-14 사용자): 남에게 보내는 보고서 파일은 약칭만으로는 어느 프로젝트 것인지 모르므로 프로젝트명을 함께 붙임 (`ProjectCode.fileHead` · `ExcelSync.reportName`)

@@ -1,20 +1,27 @@
 // =============================================================================
-// [SimpleL] 폴더의 프로젝트 파일이 원본 (SaveFolder)
+// [SimpleL] 작업 공간 폴더 (SaveFolder) — 폴더 하나 = 작업 공간 하나 (PM Hub Cost · Prism 과 같은 손놀림)
 // -----------------------------------------------------------------------------
-//  폴더를 연결하면 <폴더>/<프로젝트ID>_<이름>.json 이 그 프로젝트의 원본 — 브라우저(IndexedDB)는 임시 사본
-//   - [저장]: 브라우저에 기록한 뒤 같은 파일에 씀. 덮어쓰기 전 파일은 <폴더>/backups/ (프로젝트마다 최근 KEEP 개)
-//     쓰기 전에 파일이 밖에서 바뀌었으면(마지막으로 읽거나 쓴 뒤 수정 시각이 다름) 덮어쓸지 · 다시 읽을지 물음
-//   - 열 때 · [전체 새로고침]: 파일이 더 새로우면 브라우저 사본을 파일 내용으로 바꿈 (loadOriginal)
-//   - 폴더: Chrome · Edge (File System Access API). 폴더는 브라우저가 기억하고, 다시 열면 권한만 한 번 다시 허용
-//   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 마스터 파일은 칩 메뉴의 [마스터 파일 내려받기]
-//   - 멤버 암호(해시)는 파일에 넣지 않음 (파일이 밖으로 나가도 암호가 함께 나가지 않게)
+//  <고른 폴더>/            ← 프로그램 폴더(index.html · static/)를 고르면 그 안의 data/ 를 씀
+//    iostar-pm_설정.json    작업 공간 설정 = 기본 프로젝트(DEFAULT)의 공통 자료: 계정 · 암호 · 역할, 테마, 공정 유형
+//    projects/*.json        프로젝트 원본 — 이 폴더의 파일이 곧 프로젝트 목록 (등록 단계 없음)
+//    backups/               저장 직전 사본 (프로젝트마다 최근 KEEP 개), deleted/ 지운 파일
+//  브라우저(IndexedDB)는 사본: 폴더 위치 · 지금 연 프로젝트 하나 · 화면 설정. 초기화해도 폴더만 다시 고르면 그대로
+//   - 시작할 때(boot → sync): 설정 파일 → 계정, projects/ → 프로젝트 목록, 지금 프로젝트 → 파일이 원본
+//   - [저장]: 원본 파일에 씀. 덮어쓰기 전 파일은 backups/. 쓰기 전에 밖에서 바뀌었으면 덮어쓸지 · 다시 읽을지 물음
+//   - 폴더 바꾸기(connect): 새 폴더가 비었으면 옮겨 오기 · 지금 프로젝트만 · 빈 상태, 자료가 있으면 그 폴더 열기 · 지금 프로젝트 넣기
+//   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 원본 파일은 칩 메뉴의 [마스터 파일 내려받기]
+//   - 받은 파일 · 보낼 파일(exchange 표시)은 projects/ 에 있어도 목록에 넣지 않음 — [받은 파일 적용]으로 씀
 //  화면(머리줄 칩 · 안내 줄)은 WorkFile
 // =============================================================================
 var SaveFolder = {
   DB: "pprjmgmt-files",
   KEEP: 20,
-  SEEN_KEY: "SF_SEEN::",   // + 프로젝트 ID → { name, mtime } 마지막으로 읽거나 쓴 원본 파일
+  SETTINGS: "iostar-pm_설정.json",
+  SETTINGS_KIND: "IOSTAR_PM_WORKSPACE_v1",
+  SEEN_KEY: "SF_SEEN::",          // + 프로젝트 ID → { name, mtime } 마지막으로 읽거나 쓴 원본 파일
+  SET_SEEN_KEY: "SF_SEEN_SETTINGS", // 설정 파일의 마지막으로 읽거나 쓴 수정 시각
   handle: null,
+  _ws: null, _wsOf: null,
   supported() { return typeof window.showDirectoryPicker === "function"; },
 
   // 폴더 핸들은 문자열이 아니라서 AppStore 가 아닌 별도 IndexedDB 에 둠
@@ -40,7 +47,7 @@ var SaveFolder = {
   },
   _loaded: false,
   async load() { this._loaded = true; if (this.supported()) this.handle = await this._get(); },
-  label() { return this.handle ? this.handle.name : ""; },
+  label() { return this.handle ? this.handle.name + (this._ws && this._ws !== this.handle && this._wsOf === this.handle ? "/data" : "") : ""; },
 
   // "folder" · "reconnect" · "none" · "browser" (WorkFile 칩 색)
   async state() {
@@ -50,30 +57,6 @@ var SaveFolder = {
     return (await this._permitted(false)) ? "folder" : "reconnect";
   },
   permit() { return this._permitted(true); },
-
-  async connect() {
-    if (!this.supported()) return showToast(I18N.t("ℹ️ 이 브라우저는 폴더 저장을 지원하지 않습니다. PC 의 Chrome · Edge 를 쓰세요."), "warning");
-    let h;
-    try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); }
-    catch (e) {
-      if (e && e.name !== "AbortError") showToast(I18N.tf("⚠️ 폴더를 열지 못했습니다: {m}", { m: e.message }), "warning");
-      return;
-    }
-    this.handle = h;
-    await this._put(h);
-    this._clearSeen();
-    showToast(I18N.tf("📁 폴더 연결: {f} — 이제 [저장]하면 이 폴더의 프로젝트 파일에 씁니다.", { f: h.name }));
-    await this.scanFolderProjects(true);
-    // 폴더에 이 프로젝트 파일이 더 새 것으로 있으면 그것을 읽고, 아니면 지금 자료로 파일을 만듦
-    if (await this.loadOriginal()) await SyncManager.refresh(null, { skipConfirm: true, silent: true });
-    else await this.write();
-  },
-  async disconnect() {
-    this.handle = null;
-    await this._put(null);
-    this._clearSeen();
-    showToast(I18N.t("📁 폴더 연결을 끊었습니다. 이제 이 브라우저에만 저장됩니다."));
-  },
   async _permitted(ask) {
     if (!this.handle) return false;
     const o = { mode: "readwrite" };
@@ -83,41 +66,386 @@ var SaveFolder = {
     } catch (e) { console.warn("[SaveFolder] permission", e); return false; }
   },
 
+  // ---- 작업 공간 폴더 ----
+  async _has(fn) { try { await fn(); return true; } catch (e) { return false; } },
+  // 프로그램 폴더를 골랐거나(index.html + static/) data/ 에 자료가 있으면 그 안의 data/, 아니면 고른 폴더 그대로
+  async _resolve(h) {
+    if (await this._has(() => h.getFileHandle(this.SETTINGS))) return h;
+    const isApp = (await this._has(() => h.getFileHandle("index.html"))) && (await this._has(() => h.getDirectoryHandle("static")));
+    const dataDir = await this._has(() => h.getDirectoryHandle("data"));
+    if (isApp || (dataDir && !(await this._has(() => h.getDirectoryHandle("projects"))))) return h.getDirectoryHandle("data", { create: true });
+    return h;
+  },
+  async ws() {
+    if (!this.handle) return null;
+    if (this._wsOf !== this.handle) { this._ws = await this._resolve(this.handle); this._wsOf = this.handle; }
+    return this._ws;
+  },
+  async _sub(dir, ...path) { let d = dir; for (const p of path) d = await d.getDirectoryHandle(p, { create: true }); return d; },
+  async _fileOf(dir, name) {
+    try { return await (await dir.getFileHandle(name)).getFile(); } catch (e) { return null; }   // 아직 없는 파일
+  },
+  async _writeText(dir, name, text) {
+    const fh = await dir.getFileHandle(name, { create: true });
+    const w = await fh.createWritable();
+    await w.write(text);
+    await w.close();
+    return (await fh.getFile()).lastModified;
+  },
+  async _readJson(file) { try { return JSON.parse(await file.text()); } catch (e) { return null; } },
+  // 자료가 있는 작업 공간인지 (설정 파일이나 프로젝트 파일)
+  async _hasData(ws) {
+    if (await this._fileOf(ws, this.SETTINGS)) return true;
+    return (await this.list(ws)).length > 0;
+  },
+  _safe(v) { return String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60); },
+  _stamp(d) { return DayUtil.stamp(19, d || new Date()).replace(/[-: ]/g, ""); },
+
   // ---- 마지막으로 읽거나 쓴 원본 파일 (밖에서 바뀌었는지 보는 기준) ----
   _seenOf(pid = ProjectContext.current) { try { return JSON.parse(AppStore.getItem(this.SEEN_KEY + pid) || "null"); } catch (e) { return null; } },
   _setSeen(name, mtime, pid = ProjectContext.current) { try { AppStore.setItem(this.SEEN_KEY + pid, JSON.stringify({ name, mtime })); } catch (e) { console.warn("[SaveFolder] seen", e); } },
-  _clearSeen() { try { (ProjectContext.projects || []).forEach(p => AppStore.removeItem(this.SEEN_KEY + p.id)); } catch (e) { console.warn("[SaveFolder] seen", e); } },
+  _clearSeen(pid) { try { AppStore.removeItem(this.SEEN_KEY + pid); } catch (e) { console.warn("[SaveFolder] seen", e); } },
+  _clearAllSeen() {
+    const keys = [];
+    for (let i = 0; ; i++) { const k = AppStore.key(i); if (k === null) break; if (k.startsWith(this.SEEN_KEY) || k === this.SET_SEEN_KEY) keys.push(k); }
+    keys.forEach(k => AppStore.removeItem(k));
+  },
 
-  // 지금 프로젝트의 백업 JSON (ProjectTransfer 의 프로젝트 백업 형식과 같음)
+  // ---- 프로젝트 파일 ----
+  // 원본 파일 이름: <약칭>_<프로젝트명>.json (ProjectCode) — 약칭이 없으면 예전 이름(가져온 파일 이름 · <내부 ID>_<프로젝트명>)
+  fileNameOf(cfg, pid) {
+    const c = cfg || {}, code = String(c.fileCode || "").trim(), name = c.projectName || pid;
+    if (code) return `${this._safe(code)}_${this._safe(name)}.json`;
+    const custom = c.customFileName ? String(c.customFileName).replace(/\.json$/i, "").trim() : "";
+    if (custom) return `${this._safe(custom)}.json`;
+    return `${this._safe(pid)}_${this._safe(name)}.json`;
+  },
+  fileName() { return this.fileNameOf(Object.assign({}, projectConfig, { projectName: ProjectData.currentName() }), ProjectContext.current); },
+  // 목록에만 있는 프로젝트 정보 (보관 · 참여자 제한) — 파일에 함께 둬 브라우저를 비워도 그대로
+  _meta(pid) {
+    const p = ProjectContext.localList().find(x => x.id === pid) || {};
+    return { status: p.status || "ACTIVE", restricted: !!p.restricted, members: p.members || [], createdAt: p.createdAt || "", createdBy: p.createdBy || "" };
+  },
+  // 지금 프로젝트의 원본 파일 내용 (ProjectTransfer 의 프로젝트 백업 형식과 같음) — 암호 해시는 설정 파일에만
   payload() {
     const pid = ProjectContext.current;
-    const name = ProjectData.currentName();
     return {
-      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: name,
+      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: ProjectData.currentName(),
       exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "",
-      data: ProjectData.collect(), users: ProjectTransfer._usersOf(pid)
+      project: this._meta(pid), data: ProjectData.collect(), users: ProjectTransfer._usersOf(pid)
     };
   },
-  // 원본 파일 이름: <약칭>_<프로젝트명>.json (ProjectCode) — 약칭이 없으면 예전 이름(가져온 파일 이름 · <내부 ID>_<프로젝트명>)
-  fileName() {
-    const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60);
-    const code = typeof ProjectCode !== "undefined" ? ProjectCode.cur() : "";
-    if (code) return `${safe(code)}_${safe(ProjectData.currentName())}.json`;
-    const custom = (typeof projectConfig !== "undefined" && projectConfig && projectConfig.customFileName) ? String(projectConfig.customFileName).replace(/\.json$/i, "").trim() : "";
-    if (custom) return `${safe(custom)}.json`;
-    return `${safe(ProjectContext.current)}_${safe(ProjectData.currentName())}.json`;
+  // 브라우저에 있는 다른 프로젝트의 원본 파일 내용
+  _storedPayload(pid) {
+    const st = LocalBackend._read(pid);
+    const data = st ? ProjectData._pick(st) : null;
+    if (!data) return null;
+    const name = (data.projectConfig && data.projectConfig.projectName) || (ProjectContext.localList().find(x => x.id === pid) || {}).name || pid;
+    return {
+      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: name,
+      exportedAt: st.savedAt || new Date().toISOString(), exportedBy: "", project: this._meta(pid), data, users: ProjectTransfer._usersOf(pid)
+    };
   },
-  async writeCustomPayload(fileBase, payloadObj) {
-    if (!this.handle || !(await this._permitted(false))) return false;
+  // projects/ 의 프로젝트 파일 → [{ name, mtime, pid, pname, code, meta }] (최근 것 먼저). 받은 · 보낼 파일은 skipped 로
+  async list(ws) {
+    ws = ws || await this.ws();
+    const out = [];
+    out.skipped = [];
+    if (!ws) return out;
+    let dir;
+    try { dir = await ws.getDirectoryHandle("projects"); } catch (e) { return out; }
+    for await (const [name, h] of dir.entries()) {
+      if (h.kind !== "file" || !/\.json$/i.test(name) || name.startsWith(".") || name.startsWith("~$")) continue;
+      const f = await h.getFile(), j = await this._readJson(f);
+      if (!j || !j.projectId || !(j.data || j.wbsData)) continue;
+      if (j.exchange) { out.skipped.push(name); continue; }
+      const cfg = (j.data && j.data.projectConfig) || {};
+      out.push({ name, mtime: f.lastModified, pid: String(j.projectId), pname: j.projectName || cfg.projectName || "", code: String(cfg.fileCode || ""), meta: j.project || {} });
+    }
+    return out.sort((a, b) => b.mtime - a.mtime);
+  },
+  // 프로젝트 파일 쓰기 (projects/) — 같은 이름이 있으면 backups/ 에 먼저 남김
+  async _writeProject(ws, name, payloadObj, pid) {
+    const pdir = await this._sub(ws, "projects");
+    await this._backupOld(ws, pdir, name);
+    const mtime = await this._writeText(pdir, name, JSON.stringify(payloadObj, null, 2));
+    if (pid) this._setSeen(name, mtime, pid);
+    return { name, mtime, pid, pname: payloadObj.projectName, code: String(((payloadObj.data || {}).projectConfig || {}).fileCode || ""), meta: payloadObj.project || {} };
+  },
+  async _writeStored(ws, pid) {
+    const pl = pid === ProjectContext.current && typeof wbsData !== "undefined" && AppBoot.uiReady ? this.payload() : this._storedPayload(pid);
+    if (!pl) return null;
+    return this._writeProject(ws, this.fileNameOf(pl.data.projectConfig, pid), pl, pid);
+  },
+  // 새로 만들거나 가져온 프로젝트를 바로 폴더에 (폴더를 쓰지 않으면 아무것도 안 함)
+  async adopt(pid) {
+    if ((await this.state()) !== "folder") return false;
+    try { return !!(await this._writeStored(await this.ws(), pid)); } catch (e) { console.error("[SaveFolder] adopt", e); return false; }
+  },
+
+  // ---- 작업 공간 설정 파일 (= 기본 프로젝트의 공통 자료) ----
+  _settingsPayload(users) {
+    const st = LocalBackend._read(ProjectContext.DEFAULT) || {}, rv = LocalBackend._readRevs(ProjectContext.DEFAULT), data = {}, revs = {};
+    ProjectContext.GLOBAL_KEYS.forEach(k => { if (st[k] !== undefined) data[k] = st[k]; if (rv[k] !== undefined) revs[k] = rv[k]; });
+    if (users) data.projectUsers = users;
+    return { kind: this.SETTINGS_KIND, appVersion: APP_VERSION.version, savedAt: new Date().toISOString(), data, revs };
+  },
+  // 설정 파일 → 기본 프로젝트 (마지막으로 읽거나 쓴 뒤 바뀌었을 때만)
+  async _applySettings(file) {
+    const seen = AppStore.getItem(this.SET_SEEN_KEY);
+    if (seen && Number(seen) === file.lastModified) return false;
+    const j = await this._readJson(file);
+    if (!j || j.kind !== this.SETTINGS_KIND || !j.data) { console.warn("[SaveFolder] settings file unreadable"); return false; }
+    const st = LocalBackend._read(ProjectContext.DEFAULT) || {}, rv = LocalBackend._readRevs(ProjectContext.DEFAULT);
+    ProjectContext.GLOBAL_KEYS.forEach(k => { if (j.data[k] !== undefined) st[k] = j.data[k]; if (j.revs && j.revs[k] !== undefined) rv[k] = j.revs[k]; });
+    this._applying = true;
+    try { LocalBackend._write(ProjectContext.DEFAULT, st, rv); } finally { this._applying = false; }
+    AppStore.setItem(this.SET_SEEN_KEY, String(file.lastModified));
+    return true;
+  },
+  // 다른 PC 가 먼저 쓴 설정 파일과 합침: 계정은 아이디로, 암호는 바꾼 시각이 새로운 쪽, 프로젝트 역할은 둘을 합침(내 쪽 우선)
+  _mergeUsers(theirs, mine) {
+    const out = (theirs || []).map(u => Object.assign({}, u));
+    (mine || []).forEach(m => {
+      const t = out.find(u => String(u.empNo).toLowerCase() === String(m.empNo).toLowerCase());
+      if (!t) { out.push(Object.assign({}, m)); return; }
+      const roles = Object.assign({}, t.projectRoles, m.projectRoles);
+      const newerPwd = String(t.pwdAt || "") > String(m.pwdAt || "");
+      const keep = newerPwd ? { pwdHash: t.pwdHash, pwdAt: t.pwdAt, pwdReset: t.pwdReset } : {};
+      Object.assign(t, m, keep, { projectRoles: roles });
+    });
+    return out;
+  },
+  settingsChanged() {
+    if (this._applying) return;
+    clearTimeout(this._setTimer);
+    this._setTimer = setTimeout(() => this.writeSettings().catch(e => console.error("[SaveFolder] settings", e)), 500);
+  },
+  async writeSettings(force) {
+    if ((await this.state()) !== "folder") return false;
+    const ws = await this.ws(), cur = await this._fileOf(ws, this.SETTINGS);
+    let users = null;
+    const seen = AppStore.getItem(this.SET_SEEN_KEY);
+    if (cur && !force && !(seen && Number(seen) === cur.lastModified)) {
+      const j = await this._readJson(cur);
+      if (j && j.data && Array.isArray(j.data.projectUsers)) {
+        users = this._mergeUsers(j.data.projectUsers, (LocalBackend._read(ProjectContext.DEFAULT) || {}).projectUsers);
+        const st = LocalBackend._read(ProjectContext.DEFAULT) || {};
+        st.projectUsers = users;
+        this._applying = true;
+        try { LocalBackend._write(ProjectContext.DEFAULT, st, LocalBackend._readRevs(ProjectContext.DEFAULT)); } finally { this._applying = false; }
+        ProjectContext.allUsers = DataRegistry.clone(users);
+      }
+    }
+    if (cur) await this._backupOld(ws, ws, this.SETTINGS);
+    const mtime = await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(users), null, 2));
+    AppStore.setItem(this.SET_SEEN_KEY, String(mtime));
+    return true;
+  },
+
+  // ---- 시작할 때: 폴더 → 브라우저 ----
+  async boot() {
+    await this.load();
+    if ((await this.state()) !== "folder") return;
+    try { await this.sync(); } catch (e) { console.error("[SaveFolder] sync", e); }
+  },
+  async sync() {
+    const ws = await this.ws();
+    if (!ws) return;
+    const DEF = ProjectContext.DEFAULT, msgs = [];
+    // 1) 설정 파일 → 계정 · 공통 설정 (없으면 지금 것으로 만듦)
+    const sf = await this._fileOf(ws, this.SETTINGS);
+    if (sf) await this._applySettings(sf); else await this.writeSettings(true);
+    // 2) 예전 자리(폴더 바로 아래)의 원본 파일 → projects/ (브라우저 목록에 있는 프로젝트 것만)
+    const moved = await this._moveLoose(ws);
+    if (moved) msgs.push(I18N.tf("예전 자리의 원본 파일 {n}개를 projects/ 로 옮김", { n: moved }));
+    // 3) 목록 = projects/ — 같은 프로젝트 파일이 둘 이상이면 마지막으로 읽거나 쓴 것, 없으면 최근 것
+    let files = await this.list(ws);
+    const list = ProjectContext.localList();
+    // 파일로 쓴 적 없는 브라우저 프로젝트(폴더를 쓰기 전에 만든 것)는 지금 파일로 씀 — 잃지 않게
+    let wrote = 0;
+    for (const p of list) {
+      if (p.id === DEF || files.some(f => f.pid === p.id) || this._seenOf(p.id) || !LocalBackend._read(p.id)) continue;
+      if (await this._writeStored(ws, p.id)) wrote++;
+    }
+    if (wrote) { msgs.push(I18N.tf("폴더에 파일이 없던 프로젝트 {n}개를 파일로 저장", { n: wrote })); files = await this.list(ws); }
+    const pick = new Map(), dups = [];
+    files.forEach(f => {
+      const s = this._seenOf(f.pid), had = pick.get(f.pid);
+      if (!had) pick.set(f.pid, f);
+      else { dups.push(f.name); if (s && s.name === f.name) pick.set(f.pid, f); }
+    });
+    const next = [list.find(p => p.id === DEF)].filter(Boolean);
+    pick.forEach(f => {
+      const old = list.find(p => p.id === f.pid) || {};
+      next.push(Object.assign({ status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "folder" }, old, f.meta, { id: f.pid, name: f.pname || old.name || f.pid, code: f.code, file: f.name }));
+    });
+    // 폴더에 없는 프로젝트는 목록에서 빼고 브라우저 사본도 지움, 브라우저에는 지금 프로젝트 하나만
+    list.forEach(p => { if (p.id !== DEF && !pick.has(p.id)) { LocalBackend.removeProjectStore(p.id); this._clearSeen(p.id); } });
+    pick.forEach((f, pid) => { if (pid !== ProjectContext.current && LocalBackend._read(pid)) { LocalBackend.removeProjectStore(pid); this._clearSeen(pid); } });
+    ProjectContext.saveLocalList(next);
+    ProjectContext.projects = next;
+    // 4) 지금 프로젝트: 파일이 원본 (마지막으로 읽거나 쓴 파일과 다르면 파일 내용으로)
+    const cur = pick.get(ProjectContext.current);
+    if (cur) await this._pull(ws, cur);
+    else if (ProjectContext.current !== DEF) ProjectContext.set(DEF);
+    if (dups.length) msgs.push(I18N.tf("같은 프로젝트의 파일이 둘 이상 있습니다 — 하나만 두세요: {f}", { f: dups.join(", ") }));
+    if (files.skipped.length) msgs.push(I18N.tf("projects/ 의 받은 파일 · 보낼 파일 {n}개는 목록에 넣지 않음 ([받은 파일 적용]으로 쓰세요)", { n: files.skipped.length }));
+    if (msgs.length) setTimeout(() => showToast(I18N.tf("📁 작업 폴더 {f}: {m}", { f: this.label(), m: msgs.join(" · ") }), dups.length ? "warning" : undefined), 1500);
+  },
+  // 원본 파일 → 브라우저 사본 (마지막으로 읽거나 쓴 파일과 같으면 그대로)
+  async _pull(ws, f, force) {
+    const s = this._seenOf(f.pid);
+    if (!force && s && s.name === f.name && s.mtime === f.mtime && LocalBackend._read(f.pid)) return false;
+    const file = await this._fileOf(await this._sub(ws, "projects"), f.name), j = file && await this._readJson(file);
+    const data = j && ProjectData._pick(j);
+    if (!data) return false;
+    const stored = LocalBackend._read(f.pid) || {};
+    LocalBackend._write(f.pid, Object.assign({}, stored, data, { savedAt: j.exportedAt || new Date().toISOString() }), LocalBackend._readRevs(f.pid));
+    if (Array.isArray(j.users) && j.users.length) ProjectTransfer.writeUsersLocal(f.pid, j.users);
+    this._setSeen(f.name, file.lastModified, f.pid);
+    return true;
+  },
+  // 예전(2.5 까지) 폴더 바로 아래에 두던 원본 파일을 projects/ 로 옮김
+  async _moveLoose(ws) {
+    const known = ProjectContext.localList().map(p => p.id);
+    const dirs = [ws];
+    if (this.handle !== ws) dirs.push(this.handle);
+    const pdir = await this._sub(ws, "projects");
+    let n = 0;
+    for (const dir of dirs) {
+      const found = [];
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind !== "file" || !/\.json$/i.test(name) || name === this.SETTINGS || name.startsWith(".")) continue;
+        const f = await h.getFile(), j = await this._readJson(f);
+        if (j && j.projectId && j.data && !j.exchange && known.includes(String(j.projectId))) found.push({ name, f, pid: String(j.projectId) });
+      }
+      for (const it of found) {
+        const s = this._seenOf(it.pid);
+        if (found.some(o => o !== it && o.pid === it.pid) && !(s && s.name === it.name)) continue;   // 같은 프로젝트가 여럿이면 마지막으로 쓴 것만
+        if (await this._fileOf(pdir, it.name)) continue;
+        const mtime = await this._writeText(pdir, it.name, await it.f.text());
+        try { await dir.removeEntry(it.name); } catch (e) { console.warn("[SaveFolder] move", e); }
+        if (s && s.name === it.name && s.mtime === it.f.lastModified) this._setSeen(it.name, mtime, it.pid);
+        n++;
+      }
+    }
+    return n;
+  },
+
+  // ---- 폴더 연결 · 바꾸기 ----
+  async connect() {
+    if (!this.supported()) return showToast(I18N.t("ℹ️ 이 브라우저는 폴더 저장을 지원하지 않습니다. PC 의 Chrome · Edge 를 쓰세요."), "warning");
+    if (SyncManager.isDirty()) {
+      const c = await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("저장하지 않은 변경 {n}건이 있습니다.", { n: SyncManager.dirtyCount() }), [
+        { id: "save", label: I18N.t("💾 저장하고 계속"), cls: "btn-primary" },
+        { id: "discard", label: I18N.t("🗑️ 버리고 계속"), cls: "btn-danger" },
+        { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }
+      ]);
+      if (c === "cancel" || !c) return;
+      if (c === "save") { const r = await SyncManager.save(null, { notify: false }); if (!r.ok && !r.nothing) return; }
+    }
+    let h;
+    try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); }
+    catch (e) {
+      if (e && e.name !== "AbortError") showToast(I18N.tf("⚠️ 폴더를 열지 못했습니다: {m}", { m: e.message }), "warning");
+      return;
+    }
+    return this.switchTo(h);
+  },
+  // 새 폴더로: 고른 것을 새 폴더에 만들고 → 브라우저를 새 작업 공간에 맞게 비우고 → 다시 시작 (boot 가 읽음)
+  async switchTo(h) {
+    const ws = await this._resolve(h);
+    const oldWs = this.handle && (await this._permitted(false)) ? await this.ws() : null;
+    if (oldWs && (await oldWs.isSameEntry(ws))) return showToast(I18N.tf("ℹ️ 지금 쓰는 작업 폴더입니다: {f}", { f: h.name }));
+    const has = await this._hasData(ws), where = h.name + (ws !== h ? "/data" : "");
+    const curName = ProjectContext.current !== ProjectContext.DEFAULT ? ProjectCode.label(ProjectContext.info() || { name: ProjectData.currentName() }) : "";
+    const btn = (id, label, cls) => ({ id, label: I18N.t(label), cls: cls || "btn-secondary" });
+    const choice = has
+      ? await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("{f} 에는 이미 프로젝트 · 계정이 있습니다. 어떻게 할까요?", { f: where }), [
+        btn("open", "📂 그 폴더 열기 (지금 폴더는 그대로)", "btn-primary"),
+        curName ? btn("put", "➕ 지금 프로젝트를 그 폴더에 넣고 열기") : null,
+        btn("cancel", "취소")].filter(Boolean))
+      : await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("{f} 는 빈 폴더입니다. 무엇으로 시작할까요?", { f: where }), [
+        btn("move", oldWs ? "📦 지금 작업 공간 옮겨 오기 (설정 · 모든 프로젝트 · 사본)" : "📦 이 브라우저의 프로젝트 · 계정 모두 옮겨 오기", "btn-primary"),
+        curName ? btn("cur", "📄 지금 프로젝트와 계정만 가져가기") : null,
+        btn("empty", "🆕 빈 상태로 시작"),
+        btn("cancel", "취소")].filter(Boolean));
+    if (!choice || choice === "cancel") return;
+    let keep = [];   // 브라우저에 남길 프로젝트 (그 밖은 새 폴더에서 다시 읽음)
+    let resetLogin = choice === "open" || choice === "put";
     try {
-      const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60);
-      const name = `${safe(String(fileBase || "project").replace(/\.json$/i, ""))}.json`;
-      const fh = await this.handle.getFileHandle(name, { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(payloadObj, null, 2));
-      await w.close();
-      return name;
-    } catch (e) { console.warn("[SaveFolder] writeCustomPayload", e); return false; }
+      if (choice === "move") {
+        if (oldWs) await this._copyDir(oldWs, ws);
+        else {
+          await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
+          for (const p of ProjectContext.localList()) if (p.id !== ProjectContext.DEFAULT) await this._writeStored(ws, p.id);
+        }
+      } else if (choice === "cur") {
+        await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
+        await this._writeStored(ws, ProjectContext.current);
+        keep = [ProjectContext.current];
+      } else if (choice === "empty") {
+        const a = await SyncUI.ask(I18N.t("🆕 빈 상태로 시작"), I18N.t("관리자(admin) 암호를 어떻게 할까요?"), [
+          btn("same", "🔑 지금 관리자 암호 그대로", "btn-primary"), btn("init", "초기 암호 1234 (처음 들어올 때 바꿈)"), btn("cancel", "취소")]);
+        if (!a || a === "cancel") return;
+        const admins = a === "same"
+          ? (ProjectContext.allUsers || []).filter(u => ProjectContext.isAdminUser(u)).map(u => Object.assign({}, u, { projectRoles: {} }))
+          : DataRegistry.clone(window.AX_INITIAL_DATA.projectUsers);
+        await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(admins), null, 2));
+        resetLogin = true;
+      } else if (choice === "put") {
+        const same = (await this.list(ws)).find(f => f.pid === ProjectContext.current);
+        if (same) {
+          const c = await SyncUI.ask(I18N.t("➕ 지금 프로젝트 넣기"), I18N.tf("그 폴더에 같은 내부 ID 의 프로젝트 파일이 있습니다: {n} ({t})\n같은 프로젝트면 덮어씁니다 (있던 파일은 backups/). 다른 프로젝트면 취소하세요.", { n: same.name, t: DayUtil.stamp(16, new Date(same.mtime)) }), [
+            btn("write", "덮어쓰기", "btn-danger"), btn("cancel", "취소", "btn-primary")]);
+          if (c !== "write") return;
+          const pdir = await this._sub(ws, "projects");
+          await this._backupOld(ws, pdir, same.name);
+          if (same.name !== this.fileName()) { try { await pdir.removeEntry(same.name); } catch (e) { console.warn("[SaveFolder] put", e); } }
+        }
+        await this._writeStored(ws, ProjectContext.current);
+        keep = [ProjectContext.current];
+      }
+    } catch (e) {
+      console.error("[SaveFolder] switch", e);
+      return showToast(I18N.tf("⚠️ 새 폴더를 준비하지 못했습니다: {m}", { m: e.message }), "error");
+    }
+    // 브라우저 비우기: 새 작업 공간에서 다시 읽을 프로젝트 · 표시만 지움 (파일로 쓴 적 없는 프로젝트는 남겨 boot 가 새 폴더에 넣음)
+    const seenNow = keep.map(pid => [pid, this._seenOf(pid)]);
+    const list = ProjectContext.localList().filter(p => p.id === ProjectContext.DEFAULT || keep.includes(p.id) || !this._seenOf(p.id));
+    ProjectContext.localList().forEach(p => { if (!list.some(x => x.id === p.id)) LocalBackend.removeProjectStore(p.id); });
+    ProjectContext.saveLocalList(list);
+    this._clearAllSeen();
+    seenNow.forEach(([pid, s]) => { if (s) this._setSeen(s.name, s.mtime, pid); });
+    if (choice !== "cur" && choice !== "move") AppStore.setItem(this.SET_SEEN_KEY, "");
+    else AppStore.setItem(this.SET_SEEN_KEY, String(((await this._fileOf(ws, this.SETTINGS)) || {}).lastModified || ""));
+    this.handle = h; this._wsOf = null;
+    await this._put(h);
+    if (resetLogin) AuthManager._clearSession();
+    showToast(I18N.tf("📁 작업 폴더: {f} — 다시 엽니다.", { f: where }));
+    setTimeout(() => AppStore.reload(), 600);
+  },
+  // 폴더 통째 복사 (옮겨 오기) — 예전 폴더는 그대로 둠
+  async _copyDir(src, dst) {
+    for await (const [name, h] of src.entries()) {
+      if (name.startsWith(".")) continue;
+      if (h.kind === "directory") await this._copyDir(h, await dst.getDirectoryHandle(name, { create: true }));
+      else await this._writeText(dst, name, await (await h.getFile()).arrayBuffer());
+    }
+  },
+  async disconnect() {
+    this.handle = null; this._wsOf = null;
+    await this._put(null);
+    this._clearAllSeen();
+    showToast(I18N.t("📁 폴더 연결을 끊었습니다. 이제 이 브라우저에만 저장됩니다."));
+  },
+  // 멤버 선택 화면 · 노란 칩: 권한을 다시 받고 폴더에서 다시 읽음
+  async reconnect() {
+    if (!(await this.permit())) return showToast(I18N.t("⚠️ 폴더 사용을 허락하지 않았습니다."), "warning");
+    try { await this.sync(); } catch (e) { console.error("[SaveFolder] sync", e); }
+    showToast(I18N.tf("📁 폴더 다시 연결: {f}", { f: this.label() }));
+    setTimeout(() => AppStore.reload(), 400);
   },
 
   // 폴더를 쓸 수 없을 때 마스터 파일을 내려받음
@@ -142,7 +470,7 @@ var SaveFolder = {
     if (!this.handle || !(await this._permitted(false))) return false;
     const name = this.fileName();
     try {
-      const dir = this.handle;
+      const ws = await this.ws(), dir = await this._sub(ws, "projects");
       const cur = await this._fileOf(dir, name);
       const seen = this._seenOf();
       if (cur && !(seen && seen.name === name && seen.mtime === cur.lastModified)) {
@@ -155,17 +483,15 @@ var SaveFolder = {
         if (c === "reload") { if (await this.loadOriginal({ force: true })) await SyncManager.refresh(null, { skipConfirm: true, silent: true }); return false; }
         if (c !== "write") return false;
       }
-      await this._backupOld(dir, name);
+      await this._backupOld(ws, dir, name);
       // 약칭 · 이름을 바꿔 파일 이름이 바뀌었으면 예전 이름 파일은 backups/ 로 옮김 (같은 프로젝트 파일이 둘이 되지 않게)
       if (seen && seen.name && seen.name !== name && (await this._fileOf(dir, seen.name))) {
-        await this._backupOld(dir, seen.name);
+        await this._backupOld(ws, dir, seen.name);
         try { await dir.removeEntry(seen.name); } catch (e) { console.warn("[SaveFolder] old file", e); }
       }
-      const fh = await dir.getFileHandle(name, { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(this.payload(), null, 2));
-      await w.close();
-      this._setSeen(name, (await fh.getFile()).lastModified);
+      const mtime = await this._writeText(dir, name, JSON.stringify(this.payload(), null, 2));
+      this._setSeen(name, mtime);
+      this._listFile(ProjectContext.current, name);
       if (typeof WorkFile !== "undefined") WorkFile.render();
       return true;
     } catch (e) {
@@ -174,168 +500,67 @@ var SaveFolder = {
       return false;
     }
   },
-  async _fileOf(dir, name) {
-    try { return await (await dir.getFileHandle(name)).getFile(); } catch (e) { return null; }   // 아직 없는 파일
+  _listFile(pid, name) {
+    const list = ProjectContext.localList(), p = list.find(x => x.id === pid);
+    if (p && p.file !== name) { p.file = name; ProjectContext.saveLocalList(list); }
   },
   // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (최근 KEEP 개)
-  async _backupOld(dir, name) {
+  async _backupOld(ws, dir, name) {
     const old = await this._fileOf(dir, name);
     if (!old) return;
-    const bdir = await dir.getDirectoryHandle("backups", { create: true });
-    const stamp = DayUtil.stamp(19, new Date(old.lastModified || Date.now())).replace(/[-: ]/g, "");
+    const bdir = await this._sub(ws, "backups");
     const base = name.replace(/\.json$/i, "");
-    const w = await (await bdir.getFileHandle(`${base}_${stamp}.json`, { create: true })).createWritable();
-    await w.write(await old.text());
-    await w.close();
+    await this._writeText(bdir, `${base}_${this._stamp(new Date(old.lastModified || Date.now()))}.json`, await old.text());
     const mine = [];
-    for await (const [n] of bdir.entries()) if (n.startsWith(base + "_") && n.endsWith(".json")) mine.push(n);
+    for await (const [n] of bdir.entries()) if (n.startsWith(base + "_") && /^\d{14}\.json$/.test(n.slice(base.length + 1))) mine.push(n);
     mine.sort();
     for (const n of mine.slice(0, Math.max(0, mine.length - this.KEEP))) { try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] prune", e); } }
   },
 
-  // 원본 파일이 브라우저 사본보다 새로우면 브라우저 저장소를 파일 내용으로 바꿈 → true (화면은 부른 쪽이 SyncManager.refresh)
-  //  새로운지: 마지막으로 읽거나 쓴 수정 시각과 다르면 · 그 기록이 없으면 파일의 내보낸 시각 > 브라우저 저장 시각
+  // [전체 새로고침] · 밖에서 바뀐 파일 읽기: 원본 파일이 브라우저 사본과 다르면 바꿈 → true (화면은 부른 쪽이 SyncManager.refresh)
   async loadOriginal(opts = {}) {
-    if (!this.handle || !(await this._permitted(false))) return false;
-    const pid = ProjectContext.current, name = this.fileName();
-    const file = await this._fileOf(this.handle, name);
+    if ((await this.state()) !== "folder") return false;
+    const ws = await this.ws(), pid = ProjectContext.current, name = this.fileName();
+    const file = await this._fileOf(await this._sub(ws, "projects"), name);
     if (!file) return false;
+    const j = await this._readJson(file);
+    if (!j || (j.projectId && j.projectId !== pid)) return false;   // 다른 프로젝트 파일이 같은 이름으로 있음 — 건드리지 않음
     const seen = this._seenOf(pid);
-    let json;
-    try { json = JSON.parse(await file.text()); } catch (e) { console.warn("[SaveFolder] original unreadable", e); return false; }
-    if (json.projectId && json.projectId !== pid) return false;   // 다른 프로젝트 파일이 같은 이름으로 있음 — 건드리지 않음
+    if (!opts.force && seen && seen.name === name && seen.mtime === file.lastModified) return false;
     const stored = LocalBackend._read(pid) || {};
-    const newer = opts.force || (seen && seen.name === name ? seen.mtime !== file.lastModified : String(json.exportedAt || "") > String(stored.savedAt || ""));
-    if (!newer) { this._setSeen(name, file.lastModified, pid); return false; }
-    const data = ProjectData._pick(json);
-    if (!data) return false;
     if (Array.isArray(stored.wbsData) && stored.wbsData.length) BackupHistoryManager.createBackupSnapshot("원본파일읽기직전", "ALL", false);
-    LocalBackend._write(pid, Object.assign({}, stored, data, { savedAt: json.exportedAt || new Date().toISOString() }), LocalBackend._readRevs(pid));
-    if (Array.isArray(json.users) && json.users.length) ProjectTransfer.writeUsersLocal(pid, json.users);
-    this._setSeen(name, file.lastModified, pid);
-    showToast(I18N.tf("📂 폴더의 원본 파일({n})이 더 새로워 그 내용으로 열었습니다.", { n: name }));
+    if (!(await this._pull(ws, { pid, name, mtime: file.lastModified }, true))) return false;
+    showToast(I18N.tf("📂 폴더의 원본 파일({n})이 바뀌어 그 내용으로 열었습니다.", { n: name }));
     return true;
   },
 
-  // 칩 메뉴의 폴더 안 프로젝트 파일 (맨 위 · projects/) → [{ name, mtime, pid, pname }]
-  async listFiles() {
-    if (!this.handle || !(await this._permitted(false))) return [];
-    const out = [];
-    const scan = async dir => {
-      for await (const [name, h] of dir.entries()) {
-        if (h.kind !== "file" || !/\.json$/i.test(name) || name.startsWith(".")) continue;
-        try {
-          const f = await h.getFile(), j = JSON.parse(await f.text());
-          if (j && (j.data || j.wbsData) && j.projectId) out.push({ name, mtime: f.lastModified, pid: String(j.projectId), pname: j.projectName || "" });
-        } catch (e) { /* 프로젝트 파일이 아닌 JSON */ }
-      }
-    };
-    try { await scan(this.handle); } catch (e) { console.warn("[SaveFolder] list", e); }
-    try { await scan(await this.handle.getDirectoryHandle("projects")); } catch (e) { /* projects/ 없음 */ }
-    return out.sort((a, b) => b.mtime - a.mtime);
-  },
-  // 폴더에만 있는 프로젝트 파일을 브라우저 목록에 넣음 → { pid } 또는 null
-  async importFile(name) {
-    if (!this.handle || !(await this._permitted(false))) return null;
-    let f = await this._fileOf(this.handle, name);
-    if (!f) { try { f = await this._fileOf(await this.handle.getDirectoryHandle("projects"), name); } catch (e) { f = null; } }
-    if (!f) return null;
-    let json;
-    try { json = JSON.parse(await f.text()); } catch (e) { return null; }
-    if (!json.projectId || !(await SimpleMode._importProjectJson(json, name, true))) return null;
-    this._setSeen(name, f.lastModified, String(json.projectId));
-    return { pid: String(json.projectId) };
-  },
-
-  // 연결된 폴더(및 projects/ 하위 폴더)의 *.json 프로젝트를 자동 스캔하여 상단 목록에 반영
-  async scanFolderProjects(silent) {
-    if (!this.handle || !(await this._permitted(false))) return 0;
-    let added = 0;
-    const scanDir = async (dir) => {
-      for await (const [name, h] of dir.entries()) {
-        if (h.kind !== "file" || !/\.json$/i.test(name) || name.startsWith(".")) continue;
-        try {
-          const text = await (await h.getFile()).text();
-          const obj = JSON.parse(text);
-          if (obj && (obj.data || obj.snapshot || obj.wbsData) && (obj.projectId || obj.projectName || (obj.data && obj.data.projectConfig))) {
-            if (typeof SimpleMode !== "undefined" && typeof SimpleMode._importProjectJson === "function") {
-              const ok = await SimpleMode._importProjectJson(obj, name, true);
-              if (ok) added++;
-            }
-          }
-        } catch (e) { /* 비프로젝트 JSON 무시 */ }
-      }
-    };
+  // 목록의 보관 · 참여자 제한을 바꾸면 그 프로젝트 파일에도 (브라우저를 비워도 그대로)
+  async patchMeta(pid) {
+    if ((await this.state()) !== "folder") return;
     try {
-      await scanDir(this.handle);
-      try {
-        const sub = await this.handle.getDirectoryHandle("projects");
-        await scanDir(sub);
-      } catch (e) {}
-      if (typeof ProjectManager !== "undefined") {
-        await ProjectManager.refreshList();
-        ProjectManager.renderSelector();
-        if (ProjectManager.renderPanels) ProjectManager.renderPanels();
-      }
-      if (!silent) showToast(added ? `📂 폴더에서 프로젝트 ${added}건을 불러왔습니다.` : "ℹ️ 폴더의 모든 프로젝트가 이미 최신 목록에 반영되어 있습니다.");
-    } catch (e) {
-      console.warn("[SaveFolder] scanFolderProjects", e);
-    }
-    return added;
+      const ws = await this.ws(), pdir = await this._sub(ws, "projects");
+      if (pid === ProjectContext.current) return void (await this.write());
+      const f = (await this.list(ws)).find(x => x.pid === pid);
+      const file = f && await this._fileOf(pdir, f.name), j = file && await this._readJson(file);
+      if (!j) return;
+      j.project = this._meta(pid);
+      await this._writeProject(ws, f.name, j, pid);
+    } catch (e) { console.error("[SaveFolder] meta", e); }
   },
 
-  // 삭제된 프로젝트를 <폴더>/backups/deleted/ 로 안전 보관 (PM-Hub-Cost 패턴)
-  async moveToDeleted(pid, name) {
-    if (!this.handle || !(await this._permitted(false))) return false;
+  // 지운 프로젝트 → backups/deleted/<파일>_deleted_<시각>.json (되살리려면 projects/ 로 다시 옮김)
+  async moveToDeleted(pid) {
+    if ((await this.state()) !== "folder") return false;
     try {
-      const safe = v => String(v || "").replace(/[\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60);
-      const bdir = await this.handle.getDirectoryHandle("backups", { create: true });
-      const ddir = await bdir.getDirectoryHandle("deleted", { create: true });
-      const stamp = DayUtil.stamp().replace(/[-: ]/g, "");
-      const outName = `${safe(pid)}_${safe(name)}_${stamp}.json`;
-      const stored = (typeof LocalBackend !== "undefined" && LocalBackend._read) ? LocalBackend._read(pid) : null;
-      const customBase = stored && stored.projectConfig && stored.projectConfig.customFileName
-        ? safe(String(stored.projectConfig.customFileName).replace(/\.json$/i, "")) : "";
-      const data = ProjectContext.current === pid ? this.payload() : {
-        schemaVersion: ProjectData.SCHEMA, projectId: pid, projectName: name,
-        deletedAt: new Date().toISOString(),
-        data: stored || ((typeof ProjectData.collectFor === "function") ? ProjectData.collectFor(pid) : null)
-      };
-      const fh = await ddir.getFileHandle(outName, { create: true });
-      const w = await fh.createWritable();
-      await w.write(JSON.stringify(data, null, 2));
-      await w.close();
-
-      // 연결된 폴더(루트 및 projects/ 하위 폴더)에서 원본 프로젝트 .json 파일 실제 삭제
-      const candidateNames = new Set();
-      if (customBase) candidateNames.add(`${customBase}.json`.toLowerCase());
-      candidateNames.add(`${safe(pid)}_${safe(name)}.json`.toLowerCase());
-      const dirsToCheck = [this.handle];
-      try { dirsToCheck.push(await this.handle.getDirectoryHandle("projects", { create: false })); } catch (e) {}
-
-      for (const dir of dirsToCheck) {
-        const toRemove = [];
-        try {
-          for await (const [fname, handle] of dir.entries()) {
-            if (handle.kind !== "file" || !/\.json$/i.test(fname) || fname.startsWith(".")) continue;
-            if (candidateNames.has(fname.toLowerCase())) {
-              toRemove.push(fname);
-              continue;
-            }
-            try {
-              const txt = await (await handle.getFile()).text();
-              const obj = JSON.parse(txt);
-              if (obj && obj.projectId && String(obj.projectId) === String(pid)) {
-                toRemove.push(fname);
-              }
-            } catch (pe) {}
-          }
-          for (const fname of toRemove) {
-            try { await dir.removeEntry(fname); } catch (re) { console.warn("[SaveFolder] removeEntry", fname, re); }
-          }
-        } catch (de) {}
+      const ws = await this.ws(), pdir = await this._sub(ws, "projects"), ddir = await this._sub(ws, "backups", "deleted");
+      const files = (await this.list(ws)).filter(f => f.pid === pid);
+      for (const f of files) {
+        const file = await this._fileOf(pdir, f.name);
+        await this._writeText(ddir, `${f.name.replace(/\.json$/i, "")}_deleted_${this._stamp()}.json`, await file.text());
+        await pdir.removeEntry(f.name);
       }
-      return true;
+      this._clearSeen(pid);
+      return files.length > 0;
     } catch (e) {
       console.warn("[SaveFolder] moveToDeleted", e);
       return false;
@@ -343,4 +568,3 @@ var SaveFolder = {
   }
 };
 window.SaveFolder = SaveFolder;
-

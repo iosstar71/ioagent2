@@ -207,7 +207,7 @@ var ProjectManager = {
     const active = list.filter(p => p.status !== "ARCHIVED").length;
     const canCreate = this.canCreate();
     const canManage = canCreate || this.canManage(cur);
-    const mode = this.isServer() ? "DB 서버 (모든 멤버 공유)" : "이 PC 브라우저 저장소";
+    const mode = this.isServer() ? "DB 서버 (모든 멤버 공유)" : ((typeof SaveFolder !== "undefined" && SaveFolder.handle) ? I18N.tf("작업 폴더 {f}", { f: SaveFolder.label() }) : "이 PC 브라우저 저장소");
     boxes.forEach(box => {
       const compact = box.getAttribute("data-project-panel") === "compact";
       const rows = `
@@ -296,7 +296,7 @@ var ProjectManager = {
     const noteEl = document.getElementById("pmWizNotice");
     if (!noteEl) return;
     const base = this._wizFileBase(codeEl ? codeEl.value.trim() : "", nameEl ? nameEl.value.trim() : "") || "신규프로젝트";
-    const folder = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? `연결된 폴더(${SaveFolder.handle.name})` : "설정된 저장 폴더";
+    const folder = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? `작업 폴더(${SaveFolder.label()}/projects)` : "작업 폴더";
     const saveNote = this.isServer()
       ? "• 생성 완료 시 현재 연결된 <b>마스터 DB</b>에 바로 저장됩니다."
       : `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`;
@@ -332,12 +332,7 @@ var ProjectManager = {
         delete snap.projectConfig.customFileName;
         const made = await ProjectTransfer.importAsNew(name, snap, users);
         pid = made && made.id ? made.id : "";
-        if (typeof SaveFolder !== "undefined" && SaveFolder.handle) {
-          await SaveFolder.writeCustomPayload(fileBase, {
-            schemaVersion: ProjectData.SCHEMA, appVersion: (typeof APP_VERSION !== "undefined" ? APP_VERSION.version : "1.0.0"),
-            projectId: pid, projectName: name, exportedAt: new Date().toISOString(), data: snap, users
-          });
-        }
+        if (pid && typeof SaveFolder !== "undefined") await SaveFolder.adopt(pid);
       } else {
         // 빈 프로젝트: 이름 · 기간 · 설정 복사로 만듦 (서버판은 서버에서) — create
         const v = id => (document.getElementById(id) ? document.getElementById(id).value : "");
@@ -360,7 +355,7 @@ var ProjectManager = {
       this.renderList();
       this.renderSelector();
       this.renderPanels();
-      const folderMsg = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? ` (${SaveFolder.handle.name}/${fileBase}.json 저장 완료)` : "";
+      const folderMsg = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? ` (${SaveFolder.label()}/projects/${fileBase}.json)` : "";
       showToast(`✅ [${name}] 프로젝트를 생성했습니다.${folderMsg}`);
     } catch (e) {
       showToast("⚠️ 프로젝트 생성 실패: " + e.message);
@@ -445,6 +440,7 @@ var ProjectManager = {
       LocalBackend.createProjectStore(project.id, tpl);
       list.push(project);
       ProjectContext.saveLocalList(list);
+      if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(project.id);   // [SimpleL] 작업 폴더 projects/ 에 바로
       if (this.baseRole() !== "SYS_ADMIN") {
         const row = AuthManager.findUser(u.empNo);
         if (row) {
@@ -477,6 +473,7 @@ var ProjectManager = {
       if (!p) return false;
       Object.assign(p, patch);
       ProjectContext.saveLocalList(list);
+      if (typeof SaveFolder !== "undefined") await SaveFolder.patchMeta(pid);   // [SimpleL] 보관 · 참여자 제한은 프로젝트 파일에도
       if (patch.name) {
         if (pid === ProjectContext.current) {
           projectConfig.projectName = patch.name;
@@ -540,7 +537,7 @@ var ProjectManager = {
         if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
-      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid, p.name); } catch (e) { console.warn("[ProjectManager] move to deleted folder failed", e); } }
+      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid); } catch (e) { console.warn("[ProjectManager] move to deleted folder failed", e); } }
       if (this.isServer()) {
         const res = await ServerBackend.request("/api/projects/delete", { id: pid });
         if (!res.ok) { this._switching = false; SyncManager._suspendAuto = false; return showToast("❌ 삭제 실패: " + (res.message || "")); }

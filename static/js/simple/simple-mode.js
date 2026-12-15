@@ -118,68 +118,6 @@ var SimpleMode = {
     });
   },
 
-  // 연결 폴더 스캔(SaveFolder.scanFolderProjects) 전용 단일 프로젝트 JSON 자동 등록
-  async _importProjectJson(raw, fileName, silent) {
-    try {
-      if (!raw || typeof raw !== "object") return false;
-      let payload = raw.snapshot || raw.data || raw.datasets || raw;
-      if (raw.items && typeof raw.items === "object" && !payload.wbsData) {
-        const bkKey = Object.keys(raw.items).find(k => k.indexOf("WBS_ENTERPRISE_SYSTEM_DATA") === 0 && raw.items[k]);
-        if (bkKey) { try { payload = JSON.parse(raw.items[bkKey]); } catch (e) { console.warn("[SimpleMode] backup JSON unreadable", e); } }
-      }
-      if (!payload || typeof payload !== "object") return false;
-      if (!payload.projectConfig && !Array.isArray(payload.wbsData) && !Array.isArray(payload.subsystemsMeta)) return false;
-
-      if (Array.isArray(payload.vocData) && !Array.isArray(payload.defectData)) {
-        const isBug = v => v && (v.category === "버그" || v.type === "결함" || v.isDefect);
-        payload.defectData = payload.vocData.filter(isBug).map(b => Object.assign({}, b, { category: "버그", isDefect: true, testStage: b.testStage || b.stage || "통합테스트" }));
-        payload.vocData = payload.vocData.filter(v => !isBug(v));
-      }
-
-      const cfg = payload.projectConfig || {};
-      const baseName = String(fileName || "project.json").replace(/\.json$/i, "");
-      const name = String(cfg.projectName || raw.projectName || baseName).trim() || baseName;
-      const rawPid = String(raw.projectId || cfg.projectCode || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
-      const pid = rawPid || ("PRJ_" + Math.abs(Array.from(baseName).reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)).toString(36).toUpperCase());
-
-      if (!payload.projectConfig) payload.projectConfig = {};
-      if (!payload.projectConfig.customFileName) payload.projectConfig.customFileName = baseName;
-      payload.projectConfig.projectName = name;
-
-      const list = (typeof ProjectContext !== "undefined" && typeof ProjectContext.localList === "function") ? ProjectContext.localList() : [];
-      const existing = list.find(p => p.id === pid);
-      const isDefault = typeof ProjectContext !== "undefined" && pid === ProjectContext.DEFAULT;
-
-      // 이미 목록에 있고 기본 프로젝트이거나 현재 열려있는 프로젝트면 중복 덮어쓰기 방지 (단, 비어있는 경우 제외)
-      if (existing && (isDefault || pid === ProjectContext.current)) {
-        return false;
-      }
-
-      if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") {
-        LocalBackend._write(pid, payload, {});
-      }
-      const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
-      if (importedUsers && importedUsers.length && typeof ProjectTransfer !== "undefined" && typeof ProjectTransfer.writeUsersLocal === "function") {
-        try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) {}
-      }
-
-      if (!existing && typeof ProjectContext !== "undefined") {
-        list.push({
-          id: pid, name, code: String(payload.projectConfig.fileCode || ""), status: "ACTIVE", restricted: false, members: [],
-          createdAt: DayUtil.stamp(),
-          createdBy: "folder"
-        });
-        ProjectContext.projects = list;
-        if (typeof ProjectContext.saveLocalList === "function") ProjectContext.saveLocalList(list);
-        return true;
-      }
-      return false;
-    } catch (e) {
-      console.warn("[SimpleMode._importProjectJson]", fileName, e);
-      return false;
-    }
-  },
-
   async importProjectJsonFiles(fileList) {
     const files = Array.from(fileList || []);
     if (!files.length) return;
@@ -259,10 +197,8 @@ var SimpleMode = {
             AppStore.setItem(ProjectContext.REG_KEY || "AX_PMYS_PROJECTS", JSON.stringify(list));
           }
         }
-        // 폴더가 연결되어 있으면 폴더에도 즉시 저장
-        if (typeof SaveFolder !== "undefined" && SaveFolder.isConnected && SaveFolder.isConnected() && SaveFolder.saveProject) {
-          try { await SaveFolder.saveProject(pid, name, payload); } catch (fe) { console.warn("폴더 저장 경고:", fe); }
-        }
+        // 작업 폴더를 쓰면 projects/ 에 바로 파일로 (목록 = 폴더)
+        if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(pid);
         lastPid = pid;
         loaded++;
       } catch (err) {
