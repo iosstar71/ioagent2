@@ -188,9 +188,11 @@ var ProjectManager = {
   // 프로젝트 관리는 Admin > 프로젝트 탭 안에서 (예전 팝업 창 대신)
   async open() {
     if (!this.isAdmin()) return showToast("⚠️ 프로젝트 관리는 PM · 관리자만 할 수 있습니다.");
-    if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");
+    // 프로젝트 목록 · 시스템 타이틀은 [프로젝트 설정 > 기본정보]에
+    if (typeof GShell !== "undefined") GShell.go("tab-master"); else switchTab("tab-master");
     if (typeof AuthManager !== "undefined" && AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
-    if (typeof SubTabs !== "undefined") SubTabs.show("config", "project");
+    if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("basic");
+    SystemTitle.fill();
     await this.renderPanels();
   },
   // 새 프로젝트는 한 곳([신규 · 샘플 프로젝트 추가] 창)에서만 — 이름 · 기간 · 설정 복사

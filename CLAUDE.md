@@ -63,7 +63,8 @@
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
 | [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 내려받기) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
-| [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js` |
+| [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js`, 프로젝트 초기화(관리자) `core/data-admin.js` (`DataAdmin` — 복원 지점 · 점검 아래) |
+| Admin (관리자만 · 모든 프로젝트 공통) | 화면 `partials/15_config.html` — 전체 멤버 · SDLC 유형 · 보안·인증 (+ Workgroup 「저장소 · DB · 백업」), 권한 `AuthManager.TAB_POLICY`. 프로젝트 목록 · 시스템 타이틀은 [프로젝트 설정 > 기본정보] (`ProjectManager.renderPanels` · `SystemTitle`) |
 | 바꾸기 전 비교 (추가 · 수정 · 삭제 건수) · 자료 점검 | `core/data-check.js` (`DataCheck.diff` — 같은 행 = `_uid`, 없으면 ID) |
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
 | 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |

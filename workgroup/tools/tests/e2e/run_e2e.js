@@ -489,11 +489,11 @@ async function localMain() {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
     o.subTabs = ["meetingSubTabs", "rpTabs", "boardSubTabs"].every(id => { const e = document.getElementById(id); return e && e.classList.contains("master-subtab-bar") && !e.closest(".sub-header-bar"); });
     o.header = document.getElementById("btnHeaderRefreshAll").tagName === "BUTTON" && !document.getElementById("gStatusMenu") && !document.getElementById("btnProjectManager") && !!document.querySelector('#gAdminMenu button#btnHeaderManual[data-click="ManualViewer.open"]') && /오픈소스 고지|법적 고지/.test(document.querySelector("#gAdminMenu #btnHeaderManual").nextElementSibling.textContent);
-    GShell.go("tab-config"); SubTabs.show("config", "data"); await wait(400);
+    GShell.go("tab-merge"); SubTabs.show("merge", "points"); await wait(600);
     o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function";
     o.who = document.getElementById("gUserWho").textContent.includes("—");
     await ProjectManager.open(); await wait(600);
-    o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
+    o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !document.getElementById("sysTitleCard").hidden && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
     document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; await SystemTitle.save();
     o.title = document.getElementById("headerSystemTitleText").textContent;
     o.served = /E2E 타이틀/.test(await (await fetch("static/js/config/app-config.js", { cache: "no-store" })).text());
@@ -1104,7 +1104,7 @@ async function serverScenarios() {
     check("Attachment on meeting minutes: file listed, badge shown, minutes draft not marked as changed", mt.rows === 1 && mt.title.includes("[회의]") && mt.badge === "1" && !mt.dirty, JSON.stringify(mt));
 
     // [v3.8.0] 시스템 설정 > 백업·복원·초기화: 고른 프로젝트의 Task 정보만 초기화 (서버)
-    await a.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "data"); }); await a.waitForTimeout(900);
+    await a.evaluate(() => { GShell.go("tab-merge"); SubTabs.show("merge", "points"); }); await a.waitForTimeout(900);
     const tgt = await a.evaluate(() => [...document.querySelectorAll("#cfgClearTarget option")].map(o => o.value));
     await a.selectOption("#cfgClearTarget", "P001"); await a.waitForTimeout(200);
     await a.click('#daActions [data-click="DataAdmin.run"][data-click-args*="tasks"]'); await a.waitForTimeout(300);

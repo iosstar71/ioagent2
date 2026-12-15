@@ -228,16 +228,21 @@
           <div class="u-fs-sm u-c-sub">ID 중복 · 서브시스템 목록에 없는 행 · 없는 Task 를 가리키는 선행 Task 를 찾습니다. 고치지는 않습니다.</div>
           <div id="dcResult" class="dc-result"></div>
         </div>
-        <div class="card u-mt-12">
-          <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
-            <span>💽 로컬 브라우저 저장소 관리</span>
-            <div class="u-flex u-gap-6">
-              <button type="button" class="btn btn-sm" data-click="StorageManager.updateUsageInfo">🔄 용량 다시 계산</button>
-              <button type="button" class="btn btn-danger btn-sm" data-click="openConfirmDialog" data-click-args='["현재 프로젝트의 모든 업무 데이터를 초기화합니다(초기화 직전 스냅샷 자동 저장). 계속할까요?", "StorageManager._factoryBlank"]'>🧹 현재 프로젝트 초기화</button>
-            </div>
+        <!-- 프로젝트 초기화 (관리자) — 예전 Admin > 데이터 관리, DataAdmin -->
+        <div class="card u-mt-12 da-reset-card" id="daResetCard" hidden>
+          <div class="card-title"><span>🧹 프로젝트 초기화</span><span class="bk-who">관리자 전용 · 대상 이름을 입력해 확인 · 바꾸기 전에 스냅샷을 남깁니다</span></div>
+          <div class="da-target">
+            <label class="u-bold u-fs-sm">대상 프로젝트:</label>
+            <select id="cfgClearTarget" class="da-target-sel" data-change="DataAdmin.renderActions"></select>
           </div>
-          <div class="u-fs-sm u-c-sub storage-usage-text" id="storageUsageTextDetail">현재 로컬 저장 데이터 크기를 계산 중...</div>
+          <div class="table-container da-table">
+            <table class="m-table">
+              <thead><tr><th class="da-c-fn">기능</th><th>지우거나 바꾸는 것</th><th class="da-c-keep">그대로 두는 것</th><th class="u-tc da-c-run">실행</th></tr></thead>
+              <tbody id="daActions"></tbody>
+            </table>
+          </div>
         </div>
+
       </div>
 </div>
 

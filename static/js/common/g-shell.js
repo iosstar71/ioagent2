@@ -17,11 +17,11 @@ var GShell = {
     { key: "rq", label: "요구관리", icon: "📌", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
     { key: "df", label: "테스트·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
     { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] },
-    // PM · 관리자에게만 보임 (권한은 allowed → AuthManager.TAB_POLICY). SimpleL 은 Admin 이 없어 프로젝트 설정 · 자료 관리만
+    // 프로젝트 설정 · 투입 인력 · 자료 관리 = PM · 관리자, Admin = 관리자만 (권한은 allowed → AuthManager.TAB_POLICY)
     { key: "ad", label: "관리", icon: "⚙️", tabs: ["tab-master", "tab-staffing", "tab-merge", "tab-config"] }
   ],
   ADMIN_TABS: ["tab-master", "tab-staffing", "tab-merge", "tab-config"],
-  EDITION_TABS: { "tab-config": "WORKGROUP" },   // 화면 칸은 있지만 그 판에서만 메뉴에 보이는 화면
+  EDITION_TABS: {},   // 화면 칸은 있지만 그 판에서만 메뉴에 보이는 화면 { tabId: "WORKGROUP" } (지금은 없음)
   LABELS: {
     "tab-mywork": "내 업무",
     "tab-progress-v2": "진척 현황", "tab-ops-v2": "지연·이슈", "tab-matrix": "단계별 진척",

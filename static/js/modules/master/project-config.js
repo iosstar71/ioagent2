@@ -54,11 +54,17 @@ var SystemTitle = {
   get() { let v = ""; try { v = String(AppStore.getItem(this.KEY) || "").trim(); } catch (e) {} return this.OLD.test(v) ? "" : v; },
   text() { return this.get() || APP_VERSION.name; },
   _store(v) { try { if (v) AppStore.setItem(this.KEY, v); else AppStore.removeItem(this.KEY); } catch (e) {} },
-  fill() { const el = document.getElementById("cfgSystemTitle"); if (el && document.activeElement !== el) el.value = this.get(); },
+  // [프로젝트 설정 > 기본정보]의 시스템 타이틀 칸은 관리자(SYS_ADMIN)에게만
+  fill() {
+    const card = document.getElementById("sysTitleCard");
+    if (card) card.hidden = !(typeof ProjectManager !== "undefined" && AuthManager.currentUser && ProjectManager.isSysAdmin());
+    const el = document.getElementById("cfgSystemTitle"); if (el && document.activeElement !== el) el.value = this.get();
+  },
   save() {
     const el = document.getElementById("cfgSystemTitle");
     const v = el ? el.value.trim().slice(0, 40) : "";
     this._store(v);
+    if (typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();   // [SimpleL] 작업 폴더 설정 파일에도 (모든 PC 같은 타이틀)
     renderProjectTitles();
     showToast(v ? `🏷️ 시스템 타이틀을 [${v}] 로 바꿨습니다.` : "🏷️ 시스템 타이틀을 기본값으로 되돌렸습니다.");
   },

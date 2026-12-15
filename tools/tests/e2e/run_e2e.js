@@ -845,7 +845,7 @@ async function main() {
       o.header = !!document.getElementById("btnHeaderRefreshAll") && document.getElementById("btnHeaderRefreshAll").tagName === "BUTTON" && !document.getElementById("gStatusMenu") && !document.getElementById("btnProjectManager");
       o.who = document.getElementById("gUserWho").textContent.includes("—") && !/admin\)/.test(document.getElementById("headerCurrentUserBadge").textContent);
       await ProjectManager.open(); await wait(500);
-      o.admin = document.querySelector(".tab-pane.active").id === "tab-config" && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
+      o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !document.getElementById("sysTitleCard").hidden && GShell.allowed("tab-config") && !AuthManager.canAccessTab("PM", "tab-config") && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
       document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; SystemTitle.reset();
       GShell.go("tab-merge"); SubTabs.show("merge", "merge"); await wait(400);
       // SimpleL 자료 관리: 항목 고르기 없이 서브시스템별(작업 자료 전부) · 프로젝트 전체(모든 자료) — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
@@ -853,7 +853,7 @@ async function main() {
       o.w = w; o.b2 = b2;
       o.groups = w === "wbs,req,voc,defects,weekly,meetings" && /config/.test(b2) && /wbs/.test(b2) && sc === "ALL" && /프로젝트 전체/.test(sum) && !document.getElementById("mtBody") && !document.querySelector(".mt-pkg");
       o.help = /사용자 매뉴얼/.test(await (await fetch("manual.html")).text());
-      GShell.go("tab-config"); SubTabs.show("config", "data"); await wait(400);
+      GShell.go("tab-merge"); SubTabs.show("merge", "points"); await wait(600);
       o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function" && typeof ProjectManager.removeNow === "function";
       o.tabs = [...document.querySelectorAll('.master-subtab-bar[data-group="master"] .master-subtab-btn')].slice(0, 3).map(x => x.textContent.trim()).join("|");
       await SyncManager.refresh(null, { skipConfirm: true, silent: true });
@@ -1203,10 +1203,11 @@ async function main() {
     }, [wgJson, beforeIds]);
     check("A Workgroup project backup (JSON, v0.4.0) opens in SimpleL as a new project (Tasks · REQ · members)",
       !!wg.pid && wg.wbs === wg.src && wg.req > 0 && wg.members >= 8, JSON.stringify(wg));
-    // 데이터 관리: 브라우저 저장 용량
-    await pm.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "data"); }); await pm.waitForTimeout(700);
-    const usage = await pm.evaluate(() => document.getElementById("daUsage").textContent);
-    check("Data management shows browser storage usage", usage.includes("IndexedDB"), usage);
+    // Admin: SimpleL 에도 관리자에게 보임 — 전체 멤버 · SDLC 유형 · 보안·인증만 (프로젝트 · 데이터 관리 · 저장소는 없음)
+    const adm = await pm.evaluate(async () => { GShell.go("tab-config"); await new Promise(r => setTimeout(r, 500));
+      return { on: GShell.allowed("tab-config") && document.querySelector(".tab-pane.active").id === "tab-config",
+        subs: [...document.querySelectorAll('.master-subtab-bar[data-group="config"] .master-subtab-btn')].map(b => b.getAttribute("data-subtab")).join() }; });
+    check("SimpleL Admin menu for the admin: all members, SDLC types, security only", adm.on && adm.subs === "users,process,security", JSON.stringify(adm));
     } catch (e) { stepError("Workgroup backup compatibility · data management", e); }
     const pages = [pm, wa, wc].filter(Boolean);
     check("No requests outside /pprjmgmt (no server, no external calls) and no page errors",

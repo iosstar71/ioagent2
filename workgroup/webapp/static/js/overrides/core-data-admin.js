@@ -9,7 +9,7 @@ Object.assign(DataAdmin, {
     factory: { label: "⚠️ 완전 초기화 (멤버 포함)", what: "지금 프로젝트의 프로젝트 설정 · 업무 자료 + 멤버 목록을 처음 상태로 (admin · admin2, 암호 1234)", keep: "다른 프로젝트 자료", current: true }
   },
   async render() {
-    if (!this.isAdmin()) return;
+    if (!this._resetCard()) return;
     const server = this.isServer();
     if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) {} }
     ProjectData.renderConfigTarget();
@@ -28,7 +28,7 @@ Object.assign(DataAdmin, {
           <button class="btn btn-sm" data-btn="neutral" data-click="AttachManager.openTrash">🗑 휴지통 열기</button>`;
       }
     }
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("dataAdminPane"));
+    if (typeof I18N !== "undefined" && I18N.translateTree) { I18N.translateTree(document.getElementById("dataAdminPane")); I18N.translateTree(document.getElementById("daResetCard")); }
   },
 
   // 대상에 따라 쓸 수 있는 동작만 켬

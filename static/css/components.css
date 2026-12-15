@@ -499,6 +499,11 @@ body.report-mode:not(.report-edit) #btnHeaderSaveAll { display: none; }
 body.report-edit .rv-bar { background: var(--warn-bg); }
 .rv-bar .rv-note { color: var(--text-sub); font-size: var(--fs-xs); }
 .rv-export { margin-left: auto; }
+/* 프로젝트 초기화 (자료 관리 > 복원 지점 · 점검, 관리자) */
+.da-reset-card { border-left: 4px solid var(--bad); }
+.da-target-sel { min-width: 260px; }
+.da-table { max-height: none; }
+.da-c-fn { width: 210px; } .da-c-keep { width: 220px; } .da-c-run { width: 200px; }
 .bk-who { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: normal; }
 .bk-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 /* 자료 점검 결과 */

@@ -32,7 +32,7 @@ var AuthManager = {
   },
   // 여기에 없는 탭은 모든 작업자 접근 가능
   TAB_POLICY: {
-    "tab-config": ["SYS_ADMIN", "PM"],
+    "tab-config": ["SYS_ADMIN"],   // Admin (모든 프로젝트 공통: 전체 멤버 · SDLC 유형 · 보안 · 서버) — 관리자만
     "tab-master": ["SYS_ADMIN", "PM"],
     "tab-staffing": ["SYS_ADMIN", "PM"]
   },
@@ -248,7 +248,7 @@ var AuthManager = {
 
   getTabMeta(tabId) {
     const metas = {
-      "tab-config": { name: "⚙️ Admin", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
+      "tab-config": { name: "⚙️ Admin", reqRoleLabel: "관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
       "tab-master": { name: "🗂️ 프로젝트 설정", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" },
       "tab-staffing": { name: "👥 투입 인력", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" }
     };

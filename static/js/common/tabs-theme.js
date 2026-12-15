@@ -88,6 +88,7 @@ var ScreenRender = {
       renderProjectUsersTable();
       if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
+      SystemTitle.fill();
       if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs();
     },
     "tab-config": () => {
@@ -95,7 +96,7 @@ var ScreenRender = {
       DbConnector.renderConfigForm();
       HomeScreenManager.syncConfigUi();
       NoticeCommManager.renderSettingsChannelTable();
-      SubTabs.restore("config", "project");
+      SubTabs.restore("config", "users");
       if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof ProjectData !== "undefined") ProjectData.renderConfigTarget();
       document.querySelectorAll(".lbl-current-project-name").forEach(el => { el.textContent = (ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current; });

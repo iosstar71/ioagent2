@@ -44,6 +44,16 @@
             <div id="masterProjectPanel" data-project-panel="compact"></div>
           </div>
         </div>
+        <!-- 시스템 타이틀 (관리자만 — 모든 프로젝트 공통) -->
+        <div class="card sys-title-card" id="sysTitleCard" hidden>
+          <div class="card-title"><span>🏷️ 시스템 타이틀</span></div>
+          <div class="sys-title-row">
+            <input type="text" id="cfgSystemTitle" maxlength="40" placeholder="PM Hub" data-change="SystemTitle.save">
+            <button class="btn btn-sm" data-btn="save" data-click="SystemTitle.save">💾 적용</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="SystemTitle.reset">기본값으로</button>
+            <span class="lk-hint">화면 왼쪽 위와 브라우저 탭에 나오는 이름입니다. 모든 프로젝트에 똑같이 적용됩니다 (관리자만 고칠 수 있음).</span>
+          </div>
+        </div>
         <!-- [1-1] 프로젝트 기본정보 -->
         <div class="card wr-sec-card" style="border-left: 4px solid var(--primary);" data-fold-group="ms-basic" data-fold-key="ms:basic">
           <div class="card-title wr-sec-head">

@@ -1,14 +1,13 @@
 // =============================================================================
-// [Project Mgmt] ⚙️ 시스템 설정 > 🗄️ 데이터 관리 (DataAdmin) — 관리자 전용
+// [Project Mgmt] 프로젝트 초기화 (DataAdmin) — 관리자 전용, [관리 > 자료 관리 > 🕒 복원 지점 · 점검] 아래
+//  (Workgroup 의 서버 자동 백업 · 첨부 휴지통은 [Admin > 저장소 · DB · 백업] — overrides/core-data-admin.js)
 // -----------------------------------------------------------------------------
-//  💽 사용 용량: 프로그램 폴더 전체 · DB 크기 (한도 10MB), DB 정리(VACUUM)
 //  🧹 프로젝트 초기화: 대상 프로젝트를 골라 (지금 프로젝트가 아니어도 됨) 프로젝트 이름을 입력해 확인
 //      Task 정보 초기화 (모든 프로젝트 일괄 가능) · 프로젝트 전체 초기화 · 완전 초기화(지금 프로젝트만)
 //      바꾸기 전 자료는 복원 지점(브라우저)으로 남김
 // =============================================================================
 var DataAdmin = {
   ALL: "__ALL__",
-  LIMIT: 10 * 1024 * 1024,
   ACTIONS: {
     tasks: { label: "🧹 Task 정보 초기화", what: "WBS · 요구사항 · VOC · 결함 · 회의 · 주간보고", keep: "프로젝트 기본정보 · 프로젝트 설정 · 멤버", all: true },
     project: { label: "⚠️ 프로젝트 전체 초기화", what: "프로젝트 설정(도메인 · 서브시스템 · SDLC · 공휴일 · 마일스톤) + 모든 Task 정보", keep: "프로젝트 이름 · 기간 · 멤버" },
@@ -16,9 +15,16 @@ var DataAdmin = {
   },
   isAdmin() { return typeof ProjectData !== "undefined" && ProjectData.isAdmin(); },
   isServer() { return typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },
+  // 서버 자동 백업 설정 (Workgroup) — Admin > 저장소 · DB · 백업
   go() {
     if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");
-    SubTabs.show("config", "data");
+    SubTabs.show("config", "db");
+  },
+  // 초기화 카드는 관리자(SYS_ADMIN)에게만
+  _resetCard() {
+    const c = document.getElementById("daResetCard"), on = ProjectManager.isSysAdmin();
+    if (c) c.hidden = !on;
+    return on;
   },
   target() {
     const sel = document.getElementById("cfgClearTarget");
@@ -29,41 +35,11 @@ var DataAdmin = {
   },
 
   async render() {
-    if (!this.isAdmin()) return;
+    if (!this._resetCard()) return;
     if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) { console.warn("[DataAdmin] project list refresh failed", e); } }
     ProjectData.renderConfigTarget();
     this.renderActions();
-    await this.usage(true);
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("dataAdminPane"));
-  },
-
-  size(n) { return n >= 1048576 ? (n / 1048576).toFixed(2) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; },
-  _showUsage(res) {
-    const el = document.getElementById("daUsage");
-    if (!el) return;
-    if (!res || !res.ok) { el.textContent = this.isServer() ? "사용 용량을 읽지 못했습니다." : "로컬 저장소 방식: 서버 용량 없음"; return; }
-    const pct = Math.round(res.total / (res.limit || this.LIMIT) * 100);
-    el.innerHTML = `프로그램 폴더 전체 <b>${this.size(res.total)}</b> / 한도 ${this.size(res.limit || this.LIMIT)} (<b style="color:${pct >= 90 ? "var(--chart-bad-text)" : pct >= 75 ? "var(--chart-warn-text)" : "var(--chart-good-text)"}">${pct}%</b>) · 그중 DB ${this.size(res.db)}`
-      + (pct >= 75 ? ` — ⚠️ 한도에 가깝습니다. 끝난 프로젝트를 백업(💾 백업 · 복원)한 뒤 지우고 [🧹 DB 정리]를 누르세요.` : "");
-  },
-  async usage(silent) {
-    if (!this.isServer()) {
-      // [Local] 이 브라우저 저장소 사용량
-      const el = document.getElementById("daUsage");
-      let quota = "";
-      try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); quota = e.quota ? ` · 브라우저 허용량 약 ${this.size(e.quota)}` : ""; } } catch (err) {}
-      if (el) el.innerHTML = `이 브라우저(IndexedDB "pprjmgmt")에 저장된 자료 약 <b>${this.size(AppStore.usageBytes())}</b>${quota}. 자료는 이 PC 에만 있으니 정기적으로 💾 백업 · 복원에서 다운로드하세요.`;
-      return;
-    }
-    const res = await ServerBackend.request("/api/admin/usage", {});
-    this._showUsage(res);
-    if (!silent && res.ok) showToast(`💽 사용 용량 ${this.size(res.total)}`);
-  },
-  async vacuum() {
-    if (!this.isServer()) return;
-    const res = await ServerBackend.request("/api/admin/vacuum", {}, "POST", 60000);
-    this._showUsage(res);
-    showToast(res.ok ? `🧹 DB 를 정리했습니다. (DB ${this.size(res.db)})` : "❌ DB 정리 실패: " + (res.message || ""));
+    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("daResetCard"));
   },
 
   // 대상에 따라 쓸 수 있는 동작만 켬
