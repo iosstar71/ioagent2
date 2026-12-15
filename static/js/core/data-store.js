@@ -206,6 +206,7 @@ var SyncManager = {
       if (blockedList.length) this.afterDataApplied(Object.keys(d), true);
       if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
       if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
+      if (typeof ReportView !== "undefined") ReportView.noteSaved();
       this._afterSaveFile(opts);
       this.updateIndicators();
       return { ok: true, nothing: true };

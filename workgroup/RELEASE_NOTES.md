@@ -1,5 +1,9 @@
 # IOSTAR-PM Workgroup — 릴리즈 노트
 
+## v0.9.4
+
+- Workgroup 은 바뀐 것 없음 (SimpleL 의 보고용 HTML — 번호만 맞춤)
+
 ## v0.9.3
 
 - **기본 SDLC · 개선과제 유형 정리** (2026-12-15 사용자)

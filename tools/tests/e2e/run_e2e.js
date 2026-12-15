@@ -415,6 +415,56 @@ async function main() {
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
     check("Folder work shows a progress box with [Cancel]; cancelling a move removes what was made in the new folder and keeps the current folder; files start with a small head for fast listing; menu position is per browser (top by default)",
       ftx.asked && ftx.shown && ftx.undone && ftx.head && ftx.layout && ftx.migrated, JSON.stringify(ftx));
+    // 보고용 HTML: 원본에서 만들기 → 파일을 열면 보기 화면만(메모리 저장) → 수정 모드(보고용 암호, PM 권한) → 고친 내용 내려받기 → 원본에서 [받은 파일 적용]
+    const rvx = {};
+    {
+      const ex = await pm.evaluate(async () => {
+        const wait = ms => new Promise(r => setTimeout(r, ms));
+        let got = null; const og = ExcelSync._triggerDownload; ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
+        ReportView.exportHtml(); await wait(500);
+        document.getElementById("promptDialogField").value = "보고E2E1"; closePromptDialog(true);
+        for (let i = 0; i < 150 && !got; i++) await wait(100);
+        ExcelSync._triggerDownload = og;
+        const leaf = wbsData.find(t => t.isLeaf);
+        return got ? { n: got.n, t: await got.b.text(), leaf: leaf.id, keep: leaf.name } : null;
+      });
+      rvx.made = !!ex && /_보고용_.+\.html$/.test(ex.n) && ex.t.includes("window.IOSTAR_REPORT") && !ex.t.includes("var I18N_EN") && !ex.t.includes("data-src=\"static/js/core/sample-snapshot.js\"");
+      if (ex) {
+        const f = path.join(os.tmpdir(), `e2e_report_${process.pid}.html`); fs.writeFileSync(f, ex.t);
+        const rc = await browser.newContext({ viewport: { width: 1400, height: 900 } }), rp = await rc.newPage(), errs = [];
+        rp.on("pageerror", e => errs.push(e.message));
+        await rp.goto("file://" + f); await rp.waitForTimeout(4000);
+        Object.assign(rvx, await rp.evaluate(() => ({ view: ReportView.active && AuthManager.getCurrentUser().empNo === "viewer", mem: AppStore._db === null,
+          tabs: GShell.allowed("tab-wbs") && GShell.allowed("tab-weekly-report") && !GShell.allowed("tab-master") && !GShell.allowed("tab-notices"),
+          noSave: getComputedStyle(document.getElementById("btnHeaderSaveAll")).display === "none", noPwd: !JSON.stringify(window.IOSTAR_REPORT.users).includes("pwdHash") })));
+        const ed = await rp.evaluate(async id => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          ReportView.edit(); await wait(300); document.getElementById("promptDialogField").value = "틀린암호"; closePromptDialog(true); await wait(1500);
+          const o = { wrongStays: AuthManager.getCurrentUser().empNo === "viewer" };
+          ReportView.edit(); await wait(300); document.getElementById("promptDialogField").value = "보고E2E1"; closePromptDialog(true); await wait(2500);
+          o.edit = AuthManager.getCurrentUser().empNo === "report" && Permission.role() === "PM" && GShell.allowed("tab-master") && getComputedStyle(document.getElementById("btnHeaderSaveAll")).display !== "none";
+          wbsData.find(t => t.id === id).name = "보고 중 고친 Task"; rebuildAll(true); persistChanges(true);
+          await SyncManager.save(null, { notify: true }); await wait(800);
+          let got = null; const og = ExcelSync._triggerDownload; ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
+          await ReportView.download(); for (let i = 0; i < 50 && !got; i++) await wait(100); ExcelSync._triggerDownload = og;
+          o.file = got ? got.n : ""; o.json = got ? await got.b.text() : "";
+          return o;
+        }, ex.leaf);
+        rvx.wrongStays = ed.wrongStays; rvx.edit = ed.edit; rvx.file = /_보고용수정_\d{8}\.json$/.test(ed.file); rvx.errs = errs.length;
+        await rc.close(); fs.unlinkSync(f);
+        Object.assign(rvx, await pm.evaluate(async ([txt, id, keep]) => {
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          await Exchange.open(new File([txt], "report_change.json")); await wait(500);
+          const o = { allPicked: Exchange._ctx.picks.size === Exchange._ctx.subs.length && Exchange._ctx.settings };
+          const b = [...document.querySelectorAll("#xchModal button")].find(x => /적용/.test(x.textContent) && x.className.includes("primary")); if (b) b.click(); await wait(1500);
+          o.applied = wbsData.find(t => t.id === id).name === "보고 중 고친 Task";
+          wbsData.find(t => t.id === id).name = keep; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); await wait(500);
+          return o;
+        }, [ed.json, ex.leaf, ex.keep]));
+      }
+    }
+    check("Report HTML: one file made in the original opens to view-only screens kept in memory (no passwords inside); the report password opens PM edit mode; downloaded changes apply in the original",
+      rvx.made && rvx.view && rvx.mem && rvx.tabs && rvx.noSave && rvx.noPwd && rvx.wrongStays && rvx.edit && rvx.file && rvx.errs === 0 && rvx.allPicked && rvx.applied, JSON.stringify(rvx));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);

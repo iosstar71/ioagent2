@@ -69,6 +69,17 @@ def make(out_dir: Path, root: bool = False) -> Path:
             if rel.as_posix() == "index.html":   # 판 표시(<template data-edition> · <!--#sa-->)를 Standalone 에 맞게
                 data = edition.render(data.decode("utf-8"), "standalone").encode("utf-8")
             zf.writestr(info, data)
+        # 보고용 HTML 의 틀 (생성 파일 — 저장소에는 없음)
+        import make_single_html
+        tpl = make_single_html.report_template_js().encode("utf-8")
+        rel = "static/js/report-viewer-template.js"
+        info = zipfile.ZipInfo(rel if root else f"{FOLDER}/{rel}", date_time=zipfile.ZipInfo.from_file(ROOT / "index.html").date_time)
+        info.flag_bits |= 0x800
+        info.compress_type = zipfile.ZIP_DEFLATED
+        zf.writestr(info, tpl)
+        total += len(tpl)
+        if total > LIMIT:
+            raise SystemExit(f"[ERROR] package with the report template is {total / 1048576:.2f}MB (> {LIMIT / 1048576:.0f}MB).")
     print(f"[OK] {out} ({out.stat().st_size / 1048576:.2f}MB zip, {total / 1048576:.2f}MB unpacked, {len(files)} files, limit {LIMIT / 1048576:.0f}MB)")
     return out
 

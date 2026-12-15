@@ -24,7 +24,7 @@ var SaveFolder = {
   SET_SEEN_KEY: "SF_SEEN_SETTINGS", // 설정 파일의 마지막으로 읽거나 쓴 수정 시각
   handle: null,
   _ws: null, _wsOf: null,
-  supported() { return typeof window.showDirectoryPicker === "function"; },
+  supported() { return typeof window.showDirectoryPicker === "function" && !(typeof ReportView !== "undefined" && ReportView.active); },
 
   // 폴더 핸들은 문자열이 아니라서 AppStore 가 아닌 별도 IndexedDB 에 둠
   _db() {
@@ -48,7 +48,7 @@ var SaveFolder = {
     } catch (e) { console.warn("[SaveFolder] keep handle", e); }
   },
   _loaded: false,
-  async load() { this._loaded = true; if (this.supported()) this.handle = await this._get(); },
+  async load() { this._loaded = true; if (this.supported()) this.handle = await this._get(); },   // 보고용 HTML 은 폴더를 쓰지 않음 (supported)
   label() { return this.handle ? this.handle.name + (this._ws && this._ws !== this.handle && this._wsOf === this.handle ? "/data" : "") : ""; },
 
   // "folder" · "reconnect" · "none" · "browser" (WorkFile 칩 색)

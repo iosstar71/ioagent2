@@ -973,6 +973,9 @@
         <div class="rp-head">
           <span class="sub-title">📝 보고</span><span class="neo-ph-desc">주간보고를 작성 · 출력하고, 종합보고서를 내려받습니다.</span>
           <div class="current-date-badge">보고 기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
+<!--#sa-->
+          <button type="button" class="btn btn-sm rv-export" data-btn="nav" data-click="ReportView.exportHtml" title="고객에게 실제 화면으로 보여 줄 그 주 스냅샷 파일 하나 (보기 · PM 수정 모드)">📤 보고용 HTML 만들기</button>
+<!--#/sa-->
         </div>
       </div>
       <div class="master-subtab-bar sub-tabs" id="rpTabs">
@@ -3704,6 +3707,7 @@
 <!--#sa-->
   <script src="static/js/modules/dataio/local-pkg.js"></script>
   <script src="static/js/core/folder-task.js"></script>
+  <script src="static/js/core/report-view.js"></script>
   <script src="static/js/core/save-folder.js"></script>
   <script src="static/js/core/folder-backup.js"></script>
   <script src="static/js/core/work-file.js"></script>

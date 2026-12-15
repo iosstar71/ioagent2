@@ -35,7 +35,8 @@ var Exchange = {
   fileName(empNo) {
     const safe = v => String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_");
     const base = ProjectCode.cur() ? safe(ProjectCode.cur()) : SaveFolder.fileName().replace(/\.json$/i, "");
-    return `${base}_${safe(empNo)}_${DayUtil.today().replace(/-/g, "")}.json`;
+    const who = typeof ReportView !== "undefined" && ReportView.active ? "보고용수정" : empNo;   // 보고용 HTML 에서 고친 것
+    return `${base}_${safe(who)}_${DayUtil.today().replace(/-/g, "")}.json`;
   },
   payload() {
     const u = AuthManager.getCurrentUser() || {};
@@ -45,6 +46,8 @@ var Exchange = {
       kind: "IOSTAR_EXCHANGE_v1", by: u.empNo || "", byName: u.name || "", role: Permission.role(),
       own: Permission.canEditAllSubsystems() ? "ALL" : Permission.ownSubsystem(), at: DayUtil.stamp()
     };
+    // 보고용 HTML 에서 고친 것: 원본에서 PM 이 보낸 것처럼 전체 범위 · 프로젝트 설정까지 미리 체크, 암호 정보는 넣지 않음
+    if (typeof ReportView !== "undefined" && ReportView.active) { p.exchange.report = true; return p; }
     const cred = MemberCred.mine();
     if (cred) p.memberCredential = cred;
     p.pwdResets = (projectUsers || []).filter(x => x && x.pwdReset && x.pwdAt && !ProjectContext.isAdminUser(x)).map(x => ({ empNo: x.empNo, at: x.pwdAt }));
@@ -86,7 +89,7 @@ var Exchange = {
     const x = json.exchange || {};
     const sender = (projectUsers || []).find(u => String(u.empNo).toLowerCase() === String(x.by || json.exportedBy || "").toLowerCase());
     const senderRole = x.role || (sender ? (ProjectContext.member(sender, ProjectContext.current) || {}).role || sender.role : "PM");
-    const down = this._rank(senderRole) > this._rank(Permission.role());
+    const down = !!x.report || this._rank(senderRole) > this._rank(Permission.role());
     const subs = [...new Set((data.subsystemsMeta || []).concat(subsystemsMeta || []).map(s => String(s.name || "")).filter(Boolean))];
     const mineAll = Permission.canEditAllSubsystems(), own = Permission.ownSubsystems();
     const from = String(x.own || "ALL");

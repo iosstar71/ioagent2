@@ -84,6 +84,7 @@ var GShell = {
   // 권한 없는 관리 화면(기준정보·시스템 설정)은 메뉴에서 숨김 (B2) — 다른 계정이 필요하면 [잠금 / 계정 전환]
   allowed(tabId) {
     if (!document.getElementById(tabId)) return false;
+    if (typeof ReportView !== "undefined" && !ReportView.allows(tabId)) return false;   // 보고용 HTML 의 보기 화면
     const ed = this.EDITION_TABS[tabId];
     if (ed && (typeof APP_CONFIG === "undefined" || String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
     if (typeof AuthManager !== "undefined" && AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;

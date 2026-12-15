@@ -154,6 +154,7 @@ var AppBoot = {
     }
     if (typeof GShell !== "undefined") { GShell.refresh(); GShell.syncSettings(); }
     if (typeof SimpleMode !== "undefined" && SimpleMode.onAppReady) SimpleMode.onAppReady();
+    if (typeof ReportView !== "undefined" && ReportView.active) return ReportView.ready();   // 보고용 HTML: 보기 · 수정 모드 표시
     this.backupReminder();
   },
 

@@ -61,6 +61,7 @@
 | PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows` · 점검 `layoutIssues`), 주간보고 `exec-deck-slides.js` (`drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
 | 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | `modules/report/exec-deck-slides.js`(장표 · `drawRoadmapLane`) · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
+| [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 내려받기) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
 | [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js` |
 | 바꾸기 전 비교 (추가 · 수정 · 삭제 건수) · 자료 점검 | `core/data-check.js` (`DataCheck.diff` — 같은 행 = `_uid`, 없으면 ID) |

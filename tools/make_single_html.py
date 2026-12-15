@@ -48,13 +48,13 @@ def inline_js(rel: str) -> str:
     return f'<script data-src="{rel}">\n{js}\n</script>'
 
 
-def build(out_dir: Path) -> Path:
+def render_html(skip=()) -> str:
+    """SimpleL 화면 전체를 한 HTML 로 (skip: 넣지 않을 js — 보고용 틀은 영어 사전 · 샘플을 뺌)"""
     edition._require_built_index()
-    cfg = app_config.load()
     html = edition.render((ROOT / "index.html").read_text(encoding="utf-8"), "standalone")
     html = html.replace("script-src 'self';", "script-src 'self' 'unsafe-inline';", 1)
     html = re.sub(r'<link rel="stylesheet" href="(static/css/[\w.-]+\.css)">', lambda m: inline_css(m.group(1)), html)
-    html = re.sub(r'<script src="(static/js/[\w./-]+\.js)"></script>', lambda m: inline_js(m.group(1)), html)
+    html = re.sub(r'<script src="(static/js/[\w./-]+\.js)"></script>', lambda m: "" if m.group(1) in skip else inline_js(m.group(1)), html)
     html = re.sub(r'(src|href)="(static/img/[\w.-]+)"', lambda m: f'{m.group(1)}="{data_uri(ROOT / m.group(2))}"' if (ROOT / m.group(2)).exists() else m.group(0), html)
     manual = (ROOT / "manual.html").read_text(encoding="utf-8")
     tag = f'<script data-src="inline-manual">window.INLINE_MANUAL_HTML = {json.dumps(manual, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "\\u003c!--")};</script>\n'
@@ -64,6 +64,25 @@ def build(out_dir: Path) -> Path:
     left = re.findall(r'(?:src|href)="(static/[^"]+)"', outside)
     if left:
         raise SystemExit(f"[ERROR] not inlined: {left[:5]}")
+    return html
+
+
+# 보고용 HTML 의 틀 (ReportView.exportHtml 이 자료를 <!--IOSTAR_REPORT_DATA--> 자리에 넣음) — gzip + base64 로 작게,
+#  프로그램은 누를 때만 이 js 를 불러와 브라우저의 DecompressionStream 으로 풂
+REPORT_SKIP = ("static/js/common/i18n-en.js", "static/js/core/sample-snapshot.js")
+
+
+def report_template_js() -> str:
+    import gzip
+    html = render_html(REPORT_SKIP)
+    html = html.replace("<head>", "<head>\n<!--IOSTAR_REPORT_DATA-->", 1)
+    gz = base64.b64encode(gzip.compress(html.encode("utf-8"), 9)).decode()
+    return f'// 생성 파일 (tools/make_release.py) — 보고용 HTML 의 틀 (ReportView)\nwindow.REPORT_VIEWER_GZ = "{gz}";\n'
+
+
+def build(out_dir: Path) -> Path:
+    cfg = app_config.load()
+    html = render_html()
     out = out_dir / f"{app_config.package_name(cfg)}_tablet.html"
     out.write_text(html, encoding="utf-8")
     print(f"[OK] {out} ({out.stat().st_size / 1048576:.2f}MB, one file)")

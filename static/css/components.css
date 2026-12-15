@@ -491,6 +491,14 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .ft-note:empty { display: none; }
 .ft-stall { font-size: var(--fs-xs); color: var(--warn); margin-top: 8px; }
 .ft-acts { display: flex; justify-content: flex-end; margin-top: 14px; }
+/* 보고용 HTML (ReportView) — 저장 · 주고받기 · 폴더 · 새로고침 · 멤버 전환 · 언어는 숨김, 보기 모드는 저장도 */
+body.report-mode .wf-wrap, body.report-mode #gPkgBtn, body.report-mode #btnHeaderRefreshAll, body.report-mode #wfNotice,
+body.report-mode .rv-export, body.report-mode .g-user-menu .g-menu-field, body.report-mode .g-user-menu .g-menu-item { display: none; }
+body.report-mode:not(.report-edit) #btnHeaderSaveAll { display: none; }
+.rv-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 6px 16px; font-size: var(--fs-sm); background: var(--primary-tint); color: var(--text); border-bottom: 1px solid var(--line); }
+body.report-edit .rv-bar { background: var(--warn-bg); }
+.rv-bar .rv-note { color: var(--text-sub); font-size: var(--fs-xs); }
+.rv-export { margin-left: auto; }
 .bk-who { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: normal; }
 .bk-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 /* 자료 점검 결과 */

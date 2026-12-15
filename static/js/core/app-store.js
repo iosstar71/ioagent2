@@ -19,6 +19,8 @@ var AppStore = {
 
   ready() {
     if (this._readyP) return this._readyP;
+    // 보고용 HTML: 메모리에만 (이 PC 의 SimpleL 자료와 섞이지 않게 IndexedDB 를 열지 않음 — ReportView)
+    if (typeof ReportView !== "undefined" && ReportView.active) { ReportView.seed(this._m); return (this._readyP = Promise.resolve()); }
     this._readyP = new Promise(resolve => {
       const useFallback = () => {
         this._fallback = true;

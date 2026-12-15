@@ -143,7 +143,8 @@ function openPromptDialog(title, value, onOk, opts = {}) {
   if (opts.checks) {
     body.innerHTML = `<div class="prompt-checks" id="promptDialogChecks">${opts.checks.map(c => `<label class="prompt-check"><input type="checkbox" value="${escapeAttr(c.v)}" ${c.checked ? "checked" : ""}> <span>${escapeHtml(c.t)}</span></label>`).join("")}</div>`;
     if (opts.hint) document.getElementById("promptDialogHint").textContent = opts.hint;
-  } else body.innerHTML = opts.multiline ? `<textarea id="promptDialogField" class="prompt-field" rows="5"></textarea>` : `<input id="promptDialogField" class="prompt-field" type="text">`;
+  } else body.innerHTML = opts.multiline ? `<textarea id="promptDialogField" class="prompt-field" rows="5"></textarea>` : `<input id="promptDialogField" class="prompt-field" type="${opts.password ? "password" : "text"}" autocomplete="off">`;
+  if (opts.hint && !opts.checks) document.getElementById("promptDialogHint").textContent = opts.hint;
   const f = document.getElementById("promptDialogField") || body.querySelector("input");
   if (!opts.checks) f.value = value == null ? "" : String(value);
   m._onOk = onOk;
