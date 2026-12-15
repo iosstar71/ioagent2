@@ -40,6 +40,7 @@ var Exchange = {
   payload() {
     const u = AuthManager.getCurrentUser() || {};
     const p = SaveFolder.payload();
+    if (p.iostarHead) p.iostarHead.exchange = true;   // 받은 파일은 작업 폴더의 프로젝트 목록에 넣지 않음 (머리만 읽어 앎)
     p.exchange = {
       kind: "IOSTAR_EXCHANGE_v1", by: u.empNo || "", byName: u.name || "", role: Permission.role(),
       own: Permission.canEditAllSubsystems() ? "ALL" : Permission.ownSubsystem(), at: DayUtil.stamp()

@@ -57,6 +57,7 @@ var SaveFolder = {
     if (!this.supported() && !this.handle) return "browser";
     if (!this.handle) return "none";
     if (this.lost) return "lost";   // 기억한 폴더를 찾을 수 없음 (지워졌거나 옮겨짐)
+    if (this.paused) return "reconnect";   // 시작할 때 폴더 읽기를 취소함 — 노란 칩으로 다시 읽음
     return (await this._permitted(false)) ? "folder" : "reconnect";
   },
   permit() { return this._permitted(true); },
@@ -97,9 +98,9 @@ var SaveFolder = {
   },
   async _readJson(file) { try { return JSON.parse(await file.text()); } catch (e) { return null; } },
   // 자료가 있는 작업 공간인지 (설정 파일이나 프로젝트 파일)
-  async _hasData(ws) {
+  async _hasData(ws, t) {
     if (await this._fileOf(ws, this.SETTINGS)) return true;
-    return (await this.list(ws)).length > 0;
+    return (await this.list(ws, t)).length > 0;
   },
   _safe(v) { return String(v || "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").slice(0, 60); },
   _stamp(d) { return DayUtil.stamp(19, d || new Date()).replace(/[-: ]/g, ""); },
@@ -133,38 +134,71 @@ var SaveFolder = {
   //  저장한 자료(브라우저 사본)로 만듦: 일부만 저장했을 때 저장하지 않은 화면의 변경이 파일에 섞이지 않게
   payload() {
     const pid = ProjectContext.current;
-    const pl = this._storedPayload(pid) || {
-      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid,
-      project: this._meta(pid), data: ProjectData.collect(), users: ProjectTransfer._usersOf(pid)
-    };
-    return Object.assign(pl, { projectName: ProjectData.currentName(), exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "" });
+    const pl = this._storedPayload(pid) || this._wrap(pid, null, ProjectData.collect());
+    Object.assign(pl, { projectName: ProjectData.currentName(), exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "" });
+    pl.iostarHead = this._headOf(pl);
+    return pl;
   },
   // 브라우저에 있는 다른 프로젝트의 원본 파일 내용
   _storedPayload(pid) {
     const st = LocalBackend._read(pid);
     const data = st ? ProjectData._pick(st) : null;
-    if (!data) return null;
+    return data ? this._wrap(pid, st.savedAt, data) : null;
+  },
+  // 파일 맨 앞의 머리(iostarHead): 목록을 만들 때 파일 전체가 아니라 앞부분만 읽도록 (큰 프로젝트 · 네트워크 드라이브)
+  _wrap(pid, savedAt, data) {
     const name = (data.projectConfig && data.projectConfig.projectName) || (ProjectContext.localList().find(x => x.id === pid) || {}).name || pid;
-    return {
-      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: name,
-      exportedAt: st.savedAt || new Date().toISOString(), exportedBy: "", project: this._meta(pid), data, users: ProjectTransfer._usersOf(pid)
-    };
+    const pl = { iostarHead: null, schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: name,
+      exportedAt: savedAt || new Date().toISOString(), exportedBy: "", project: this._meta(pid), data, users: ProjectTransfer._usersOf(pid) };
+    pl.iostarHead = this._headOf(pl);
+    return pl;
+  },
+  _headOf(pl) {
+    return { projectId: pl.projectId, projectName: pl.projectName, code: String(((pl.data || {}).projectConfig || {}).fileCode || ""), project: pl.project || {}, exchange: !!pl.exchange };
+  },
+  // 파일의 머리만 읽음 → { pid, pname, code, meta, exchange } (머리가 없는 예전 파일은 전체를 읽음, 프로젝트 파일이 아니면 null)
+  async _peek(f, t) {
+    const head = await (t ? t.wait(f.slice(0, 16384).text()) : f.slice(0, 16384).text());
+    const at = head.indexOf('"iostarHead"');
+    if (at !== -1 && at < 200) {
+      const i = head.indexOf("{", at);
+      let depth = 0, q = false, esc = false;
+      for (let k = i; k < head.length; k++) {
+        const c = head[k];
+        if (q) { if (esc) esc = false; else if (c === "\\") esc = true; else if (c === '"') q = false; continue; }
+        if (c === '"') q = true; else if (c === "{") depth++;
+        else if (c === "}" && --depth === 0) {
+          try {
+            const h = JSON.parse(head.slice(i, k + 1)), m = head.slice(k).match(/"projectId"\s*:\s*"([^"]*)"/);
+            // 손으로 고친 파일 등 머리와 본문의 ID 가 다르면 머리를 믿지 않고 전체를 읽음
+            if (h && h.projectId && m && m[1] === String(h.projectId)) return { pid: String(h.projectId), pname: h.projectName || "", code: String(h.code || ""), meta: h.project || {}, exchange: !!h.exchange };
+          } catch (e) { console.warn("[SaveFolder] head", e); }
+          break;
+        }
+      }
+    }
+    const j = await (t ? t.wait(this._readJson(f)) : this._readJson(f));
+    if (!j || !j.projectId || !(j.data || j.wbsData)) return null;
+    const cfg = (j.data && j.data.projectConfig) || {};
+    return { pid: String(j.projectId), pname: j.projectName || cfg.projectName || "", code: String(cfg.fileCode || ""), meta: j.project || {}, exchange: !!j.exchange };
   },
   // projects/ 의 프로젝트 파일 → [{ name, mtime, pid, pname, code, meta }] (최근 것 먼저). 받은 · 보낼 파일은 skipped 로
-  async list(ws) {
+  async list(ws, t) {
     ws = ws || await this.ws();
     const out = [];
     out.skipped = [];
     if (!ws) return out;
     let dir;
     try { dir = await ws.getDirectoryHandle("projects"); } catch (e) { return out; }
-    for await (const [name, h] of dir.entries()) {
-      if (h.kind !== "file" || !/\.json$/i.test(name) || name.startsWith(".") || name.startsWith("~$")) continue;
-      const f = await h.getFile(), j = await this._readJson(f);
-      if (!j || !j.projectId || !(j.data || j.wbsData)) continue;
-      if (j.exchange) { out.skipped.push(name); continue; }
-      const cfg = (j.data && j.data.projectConfig) || {};
-      out.push({ name, mtime: f.lastModified, pid: String(j.projectId), pname: j.projectName || cfg.projectName || "", code: String(cfg.fileCode || ""), meta: j.project || {} });
+    const hs = [];
+    for await (const [name, h] of dir.entries()) if (h.kind === "file" && /\.json$/i.test(name) && !name.startsWith(".") && !name.startsWith("~$")) hs.push([name, h]);
+    for (let i = 0; i < hs.length; i++) {
+      const [name, h] = hs[i];
+      if (t) t.step(I18N.t("프로젝트 파일 확인"), i + 1, hs.length);
+      const f = await (t ? t.wait(h.getFile()) : h.getFile()), p = await this._peek(f, t);
+      if (!p) continue;
+      if (p.exchange) { out.skipped.push(name); continue; }
+      out.push(Object.assign({ name, mtime: f.lastModified }, p));
     }
     return out.sort((a, b) => b.mtime - a.mtime);
   },
@@ -250,16 +284,23 @@ var SaveFolder = {
   async boot() {
     await this.load();
     if ((await this.state()) !== "folder") return;
-    try { await this.sync(); }
-    catch (e) {
+    try {
+      const r = await FolderTask.run(I18N.t("📂 작업 폴더에서 읽는 중"), t => this.sync(t).then(() => true),
+        { cancelText: I18N.t("⏹ 폴더 읽기를 멈췄습니다 — 이 브라우저의 사본으로 엽니다. 노란 칩을 눌러 다시 읽을 수 있습니다.") });
+      if (r === null) this.paused = true;
+    } catch (e) {
       console.error("[SaveFolder] sync", e);
       if (e && e.name === "NotFoundError") this.lost = true;   // 멤버 선택 화면에 [다른 폴더 고르기] · [전체 백업에서 다시 만들기]
     }
   },
-  async sync() {
-    const ws = await this.ws();
+  // 폴더 → 브라우저 (t = FolderTask 작업: 진행 표시 · 취소. 파일과 파일 사이에서 멈출 수 있고, 멈춰도 폴더는 그대로)
+  async sync(t) {
+    const step = (...a) => { if (t) t.step(...a); };
+    step(I18N.t("폴더 열기"));
+    const ws = await (t ? t.wait(this.ws()) : this.ws());
     if (!ws) return;
     const DEF = ProjectContext.DEFAULT, msgs = [];
+    step(I18N.t("계정 · 공통 설정 읽기"));
     // 1) 설정 파일 → 계정 · 공통 설정 (없으면 지금 것으로 만듦)
     const sf = await this._fileOf(ws, this.SETTINGS);
     if (sf) await this._applySettings(sf); else await this.writeSettings(true);
@@ -267,7 +308,7 @@ var SaveFolder = {
     const moved = await this._moveLoose(ws);
     if (moved) msgs.push(I18N.tf("예전 자리의 원본 파일 {n}개를 projects/ 로 옮김", { n: moved }));
     // 3) 목록 = projects/ — 같은 프로젝트 파일이 둘 이상이면 마지막으로 읽거나 쓴 것, 없으면 최근 것
-    let files = await this.list(ws);
+    let files = await this.list(ws, t);
     const list = ProjectContext.localList();
     // 파일로 쓴 적 없는 브라우저 프로젝트(폴더를 쓰기 전에 만든 것)는 지금 파일로 씀 — 잃지 않게
     let wrote = 0;
@@ -293,6 +334,7 @@ var SaveFolder = {
     ProjectContext.saveLocalList(next);
     ProjectContext.projects = next;
     // 4) 지금 프로젝트: 파일이 원본 (마지막으로 읽거나 쓴 파일과 다르면 파일 내용으로)
+    step(I18N.t("지금 프로젝트 읽기"));
     const cur = pick.get(ProjectContext.current);
     if (cur) await this._pull(ws, cur);
     else if (ProjectContext.current !== DEF) ProjectContext.set(DEF);
@@ -352,6 +394,7 @@ var SaveFolder = {
       if (c === "cancel" || !c) return;
       if (c === "save") { const r = await SyncManager.save(null, { notify: false }); if (!r.ok && !r.nothing) return; }
     }
+    showToast(I18N.t("📁 폴더를 고른 뒤 브라우저가 폴더 보기 · 변경 허락을 물으면 [허용]을 눌러 주세요."));
     let h;
     try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); }
     catch (e) {
@@ -362,10 +405,17 @@ var SaveFolder = {
   },
   // 새 폴더로: 고른 것을 새 폴더에 만들고 → 브라우저를 새 작업 공간에 맞게 비우고 → 다시 시작 (boot 가 읽음)
   async switchTo(h) {
-    const ws = await this._resolve(h);
-    const oldWs = this.handle && !this.lost && (await this._permitted(false)) ? await this.ws() : null;
-    if (oldWs && (await oldWs.isSameEntry(ws))) return showToast(I18N.tf("ℹ️ 지금 쓰는 작업 폴더입니다: {f}", { f: h.name }));
-    const has = await this._hasData(ws), where = h.name + (ws !== h ? "/data" : "");
+    const pre = await FolderTask.run(I18N.t("📁 작업 폴더를 확인하는 중"), async t => {
+      t.step(I18N.t("폴더 열기"));
+      const ws = await t.wait(this._resolve(h));
+      const oldWs = this.handle && !this.lost && (await t.wait(this._permitted(false))) ? await t.wait(this.ws()) : null;
+      const same = !!oldWs && (await t.wait(oldWs.isSameEntry(ws)));
+      return { ws, oldWs, same, has: same ? false : await this._hasData(ws, t) };
+    });
+    if (!pre) return;
+    const { ws, oldWs, has } = pre;
+    if (pre.same) return showToast(I18N.tf("ℹ️ 지금 쓰는 작업 폴더입니다: {f}", { f: h.name }));
+    const where = h.name + (ws !== h ? "/data" : "");
     const curName = ProjectContext.current !== ProjectContext.DEFAULT ? ProjectCode.label(ProjectContext.info() || { name: ProjectData.currentName() }) : "";
     const btn = (id, label, cls) => ({ id, label: I18N.t(label), cls: cls || "btn-secondary" });
     const choice = has
@@ -381,43 +431,71 @@ var SaveFolder = {
     if (!choice || choice === "cancel") return;
     let keep = [];   // 브라우저에 남길 프로젝트 (그 밖은 새 폴더에서 다시 읽음)
     let resetLogin = choice === "open" || choice === "put";
-    try {
-      if (choice === "move") {
-        if (oldWs) { await FolderBackup.makeWorkspace(true); await this._copyDir(oldWs, ws); }   // 옮기기 직전 전체 백업도 함께 옮겨짐
-        else {
-          await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
-          for (const p of ProjectContext.localList()) if (p.id !== ProjectContext.DEFAULT) await this._writeStored(ws, p.id);
-        }
-      } else if (choice === "cur") {
-        await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
-        await this._writeStored(ws, ProjectContext.current);
-        keep = [ProjectContext.current];
-      } else if (choice === "empty") {
-        const a = await SyncUI.ask(I18N.t("🆕 빈 상태로 시작"), I18N.t("관리자(admin) 암호를 어떻게 할까요?"), [
-          btn("same", "🔑 지금 관리자 암호 그대로", "btn-primary"), btn("init", "초기 암호 1234 (처음 들어올 때 바꿈)"), btn("cancel", "취소")]);
-        if (!a || a === "cancel") return;
-        const admins = a === "same"
-          ? (ProjectContext.allUsers || []).filter(u => ProjectContext.isAdminUser(u)).map(u => Object.assign({}, u, { projectRoles: {} }))
-          : DataRegistry.clone(window.AX_INITIAL_DATA.projectUsers);
-        await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(admins), null, 2));
-        resetLogin = true;
-      } else if (choice === "put") {
-        const same = (await this.list(ws)).find(f => f.pid === ProjectContext.current);
-        if (same) {
-          const c = await SyncUI.ask(I18N.t("➕ 지금 프로젝트 넣기"), I18N.tf("그 폴더에 같은 내부 ID 의 프로젝트 파일이 있습니다: {n} ({t})\n같은 프로젝트면 덮어씁니다 (있던 파일은 backups/). 다른 프로젝트면 취소하세요.", { n: same.name, t: DayUtil.stamp(16, new Date(same.mtime)) }), [
-            btn("write", "덮어쓰기", "btn-danger"), btn("cancel", "취소", "btn-primary")]);
-          if (c !== "write") return;
-          const pdir = await this._sub(ws, "projects");
-          await this._backupOld(ws, pdir, same.name);
-          if (same.name !== this.fileName()) { try { await pdir.removeEntry(same.name); } catch (e) { console.warn("[SaveFolder] put", e); } }
-        }
-        await this._writeStored(ws, ProjectContext.current);
-        keep = [ProjectContext.current];
+    let admins = null, same = null;
+    if (choice === "empty") {
+      const a = await SyncUI.ask(I18N.t("🆕 빈 상태로 시작"), I18N.t("관리자(admin) 암호를 어떻게 할까요?"), [
+        btn("same", "🔑 지금 관리자 암호 그대로", "btn-primary"), btn("init", "초기 암호 1234 (처음 들어올 때 바꿈)"), btn("cancel", "취소")]);
+      if (!a || a === "cancel") return;
+      admins = a === "same"
+        ? (ProjectContext.allUsers || []).filter(u => ProjectContext.isAdminUser(u)).map(u => Object.assign({}, u, { projectRoles: {} }))
+        : DataRegistry.clone(window.AX_INITIAL_DATA.projectUsers);
+      resetLogin = true;
+    }
+    if (choice === "put") {
+      same = (await this.list(ws)).find(f => f.pid === ProjectContext.current);
+      if (same) {
+        const c = await SyncUI.ask(I18N.t("➕ 지금 프로젝트 넣기"), I18N.tf("그 폴더에 같은 내부 ID 의 프로젝트 파일이 있습니다: {n} ({t})\n같은 프로젝트면 덮어씁니다 (있던 파일은 backups/). 다른 프로젝트면 취소하세요.", { n: same.name, t: DayUtil.stamp(16, new Date(same.mtime)) }), [
+          btn("write", "덮어쓰기", "btn-danger"), btn("cancel", "취소", "btn-primary")]);
+        if (c !== "write") return;
       }
+    }
+    // 새 폴더에 만들기 — 취소하면 이번에 새로 생긴 것을 지움 (예전 폴더는 처음부터 건드리지 않음)
+    const before = new Set();
+    for await (const [n] of ws.entries()) before.add(n);
+    let done;
+    try {
+      done = await FolderTask.run(I18N.t("📦 새 작업 폴더를 만드는 중"), async t => {
+        if (choice === "move") {
+          if (oldWs) {
+            t.step(I18N.t("지금 작업 공간 전체 백업"));
+            await t.wait(FolderBackup.makeWorkspace(true));   // 옮기기 직전 전체 백업도 함께 옮겨짐
+            await this._copyDir(oldWs, ws, t);
+          } else {
+            const ps = ProjectContext.localList().filter(p => p.id !== ProjectContext.DEFAULT);
+            t.step(I18N.t("계정 · 공통 설정"));
+            await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
+            for (let i = 0; i < ps.length; i++) { t.step(I18N.t("프로젝트 파일"), i + 1, ps.length); await this._writeStored(ws, ps[i].id); }
+          }
+        } else if (choice === "cur") {
+          t.step(I18N.t("계정 · 공통 설정"));
+          await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(), null, 2));
+          t.step(I18N.t("프로젝트 파일"));
+          await this._writeStored(ws, ProjectContext.current);
+          keep = [ProjectContext.current];
+        } else if (choice === "empty") {
+          t.step(I18N.t("계정 · 공통 설정"));
+          await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(admins), null, 2));
+        } else if (choice === "put") {
+          t.step(I18N.t("프로젝트 파일"));
+          t.lock();   // 있던 파일을 바꾸는 단계 — 짧고 되돌릴 수 없으니 취소를 막음
+          const pdir = await this._sub(ws, "projects");
+          if (same) {
+            await this._backupOld(ws, pdir, same.name);
+            if (same.name !== this.fileName()) { try { await pdir.removeEntry(same.name); } catch (e) { console.warn("[SaveFolder] put", e); } }
+          }
+          await this._writeStored(ws, ProjectContext.current);
+          keep = [ProjectContext.current];
+        }
+        return true;
+      }, {
+        onCancel: async () => { for await (const [n] of ws.entries()) if (!before.has(n)) { try { await ws.removeEntry(n, { recursive: true }); } catch (e) { console.warn("[SaveFolder] undo", e); } } },
+        cancelText: I18N.t("⏹ 취소했습니다 — 새 폴더에 만들던 것을 지웠고, 지금 작업 폴더는 그대로입니다.")
+      });
     } catch (e) {
       console.error("[SaveFolder] switch", e);
       return showToast(I18N.tf("⚠️ 새 폴더를 준비하지 못했습니다: {m}", { m: e.message }), "error");
     }
+    if (!done) return;
     await this.enter(h, I18N.tf("📁 작업 폴더: {f} — 다시 엽니다.", { f: where }), { keep, resetLogin, settingsSeen: choice === "cur" || choice === "move" });
   },
   // 다른 작업 폴더로 들어감: 브라우저를 새 작업 공간에 맞게 비우고 다시 시작 (boot 가 새 폴더를 읽음)
@@ -440,12 +518,22 @@ var SaveFolder = {
     showToast(msg);
     setTimeout(() => AppStore.reload(), 600);
   },
-  // 폴더 통째 복사 (옮겨 오기) — 예전 폴더는 그대로 둠
-  async _copyDir(src, dst) {
-    for await (const [name, h] of src.entries()) {
-      if (name.startsWith(".")) continue;
-      if (h.kind === "directory") await this._copyDir(h, await dst.getDirectoryHandle(name, { create: true }));
-      else await this._writeText(dst, name, await (await h.getFile()).arrayBuffer());
+  // 폴더 통째 복사 (옮겨 오기) — 예전 폴더는 그대로 둠. 파일 수를 먼저 세어 진행을 보여 줌
+  async _copyDir(src, dst, t) {
+    const files = [];
+    const walk = async (dir, path) => {
+      for await (const [name, h] of dir.entries()) {
+        if (name.startsWith(".")) continue;
+        if (h.kind === "directory") await walk(h, path.concat(name));
+        else files.push([path, name, h]);
+      }
+    };
+    await walk(src, []);
+    for (let i = 0; i < files.length; i++) {
+      const [path, name, h] = files[i];
+      if (t) t.step(I18N.t("복사"), i + 1, files.length);
+      const buf = await (t ? t.wait(h.getFile().then(f => f.arrayBuffer())) : h.getFile().then(f => f.arrayBuffer()));
+      await this._writeText(path.length ? await this._sub(dst, ...path) : dst, name, buf);
     }
   },
   async disconnect() {
@@ -457,7 +545,10 @@ var SaveFolder = {
   // 멤버 선택 화면 · 노란 칩: 권한을 다시 받고 폴더에서 다시 읽음
   async reconnect() {
     if (!(await this.permit())) return showToast(I18N.t("⚠️ 폴더 사용을 허락하지 않았습니다."), "warning");
-    try { await this.sync(); } catch (e) { console.error("[SaveFolder] sync", e); }
+    let r = null;
+    try { r = await FolderTask.run(I18N.t("📂 작업 폴더에서 다시 읽는 중"), t => this.sync(t).then(() => true)); } catch (e) { console.error("[SaveFolder] sync", e); }
+    if (r === null) return;   // 취소 — 이 브라우저의 사본 그대로
+    this.paused = false;
     showToast(I18N.tf("📁 폴더 다시 연결: {f}", { f: this.label() }));
     setTimeout(() => AppStore.reload(), 400);
   },
@@ -575,6 +666,7 @@ var SaveFolder = {
       const file = f && await this._fileOf(pdir, f.name), j = file && await this._readJson(file);
       if (!j) return;
       j.project = this._meta(pid);
+      if (j.iostarHead) j.iostarHead.project = j.project;
       await this._writeProject(ws, f.name, j, pid);
     } catch (e) { console.error("[SaveFolder] meta", e); }
   },

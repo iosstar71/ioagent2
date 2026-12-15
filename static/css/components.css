@@ -480,6 +480,17 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .bk-sec { margin-bottom: 16px; }
 .fb-table { max-height: 220px; margin-top: 8px; }
 .fb-file { font-family: monospace; word-break: break-all; }
+/* 작업 폴더 작업 중 상자 (FolderTask) — 로그인 화면 · 확인 창보다 위 */
+.ft-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 35%, transparent); }
+.ft-overlay[hidden] { display: none; }
+.ft-box { width: min(440px, 92vw); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 25%, transparent); }
+.ft-title { font-size: var(--fs-base); font-weight: 700; margin-bottom: 8px; }
+.ft-step { font-size: var(--fs-sm); color: var(--text-sub); min-height: 1.4em; }
+.ft-bar { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--primary); }
+.ft-note { font-size: var(--fs-xs); color: var(--muted); margin-top: 8px; white-space: pre-line; }
+.ft-note:empty { display: none; }
+.ft-stall { font-size: var(--fs-xs); color: var(--warn); margin-top: 8px; }
+.ft-acts { display: flex; justify-content: flex-end; margin-top: 14px; }
 .bk-who { font-size: var(--fs-xs, 11px); color: var(--text-muted); font-weight: normal; }
 .bk-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 /* 자료 점검 결과 */

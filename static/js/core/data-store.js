@@ -154,8 +154,8 @@ var SyncManager = {
       if (!bl.length || k === "theme") return;
       if (k === "projectConfig") {
         const base = (this.baselineVal[k] || new Map()).get(Partition.WHOLE) || {};
-        // 기준일 · 화면 기본값(내보내기 테마 · 화면 배치 · 밀도)만 다르면 알리지 않음
-        const ui = { reportDate: "", exportSettings: null, layoutType: null, uiDensity: null };
+        // 기준일 · 내보내기 테마만 다르면 알리지 않음
+        const ui = { reportDate: "", exportSettings: null };
         const a = Object.assign({}, base, ui);
         const b = Object.assign({}, projectConfig, ui);
         if (JSON.stringify(a) === JSON.stringify(b)) return;

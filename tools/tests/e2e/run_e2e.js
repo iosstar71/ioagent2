@@ -297,11 +297,11 @@ async function main() {
     check("Project code: changing it renames the original file at once to <code>_<name>.json and the old-named file moves to backups/renamed/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
       pc.now === "XCH01_협업_시험_프로젝트.json" && pc.names.includes(pc.now) && pc.oldGone && pc.oldBacked && pc.send.startsWith("XCH01_admin_") && pc.label === "[XCH01] 협업 시험 프로젝트" && pc.bad === "XCH01", JSON.stringify(pc));
     // 작업 폴더 = 작업 공간: projects/ = 프로젝트 목록 · 설정 파일 = 계정 · 받은 파일은 목록에 없음 · 브라우저에는 지금 프로젝트만 · 폴더 바꾸기
-    const wsx = await pm.evaluate(async () => {
-      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, pd = await root.getDirectoryHandle("projects"), o = {};
+    const wsx = await pm.evaluate(async () => { const o = {}; try {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, pd = await root.getDirectoryHandle("projects");
       await SaveFolder.writeSettings();
       const sj = JSON.parse(await (await (await root.getFileHandle(SaveFolder.SETTINGS)).getFile()).text());
-      o.settings = sj.kind === SaveFolder.SETTINGS_KIND && sj.data.projectUsers.some(u => u.empNo === "admin" && !!u.pwdHash);
+      o.step = "settings"; o.settings = sj.kind === SaveFolder.SETTINGS_KIND && sj.data.projectUsers.some(u => u.empNo === "admin" && !!u.pwdHash);
       const base = SaveFolder.payload();
       const put = async (n, j) => { const w = await (await pd.getFileHandle(n, { create: true })).createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
       const px9 = Object.assign({}, base, { projectId: "PX9", projectName: "폴더에만 있는 프로젝트", data: Object.assign({}, base.data, { projectConfig: Object.assign({}, base.data.projectConfig, { projectName: "폴더에만 있는 프로젝트", fileCode: "PX9" }) }) });
@@ -311,33 +311,33 @@ async function main() {
       LocalBackend._write("PSTALE", { projectConfig: { projectName: "다른 폴더 것" }, wbsData: [] }, {}); SaveFolder._setSeen("x.json", 1, "PSTALE");
       await SaveFolder.sync(); await wait(200);
       const l2 = ProjectContext.localList();
-      o.listed = l2.some(p => p.id === "PX9" && p.code === "PX9"); o.stale = l2.some(p => p.id === "PSTALE") || !!LocalBackend._read("PSTALE");
-      o.curOnce = l2.filter(p => p.id === ProjectContext.current).length === 1; o.notCached = !LocalBackend._read("PX9");
+      o.step = "listed"; o.listed = l2.some(p => p.id === "PX9" && p.code === "PX9"); o.stale = l2.some(p => p.id === "PSTALE") || !!LocalBackend._read("PSTALE");
+      o.step = "curOnce"; o.curOnce = l2.filter(p => p.id === ProjectContext.current).length === 1; o.notCached = !LocalBackend._read("PX9");
       // 예전(2.5) 자리: 폴더 바로 아래의 원본 파일은 projects/ 로 옮김
       await pd.removeEntry("PX9_폴더에만.json");
       const rw = await (await root.getFileHandle("PX9_root.json", { create: true })).createWritable(); await rw.write(JSON.stringify(px9)); await rw.close();
       await SaveFolder.sync();
-      o.moved = !!(await SaveFolder._fileOf(pd, "PX9_root.json")) && !(await SaveFolder._fileOf(root, "PX9_root.json")) && ProjectContext.localList().some(p => p.id === "PX9");
+      o.step = "moved"; o.moved = !!(await SaveFolder._fileOf(pd, "PX9_root.json")) && !(await SaveFolder._fileOf(root, "PX9_root.json")) && ProjectContext.localList().some(p => p.id === "PX9");
       // 브라우저를 비운 것처럼 계정이 바뀌어도 설정 파일이 원본
       const st = LocalBackend._read(ProjectContext.DEFAULT), keep = st.projectUsers.find(u => u.empNo === "admin").pwdHash;
       st.projectUsers.find(u => u.empNo === "admin").pwdHash = ""; SaveFolder._applying = true; LocalBackend._write(ProjectContext.DEFAULT, st, LocalBackend._readRevs(ProjectContext.DEFAULT)); SaveFolder._applying = false;
       AppStore.setItem(SaveFolder.SET_SEEN_KEY, ""); await SaveFolder.sync();
-      o.restored = LocalBackend._read(ProjectContext.DEFAULT).projectUsers.find(u => u.empNo === "admin").pwdHash === keep;
+      o.step = "restored"; o.restored = LocalBackend._read(ProjectContext.DEFAULT).projectUsers.find(u => u.empNo === "admin").pwdHash === keep;
       // 폴더 바꾸기: 빈 폴더 → [지금 프로젝트와 계정만 가져가기]
       const nd = await root.getDirectoryHandle("ws2", { create: true }), rl = AppStore.reload, cs = AuthManager._clearSession; AppStore.reload = () => {}; AuthManager._clearSession = () => { o.loginReset = true; };
       const click = async re => { for (let i = 0; i < 40; i++) { const b = [...document.querySelectorAll("#syncAskBtns button")].find(x => re.test(x.textContent)); if (b) { b.click(); return true; } await wait(100); } return false; };
       const run = SaveFolder.switchTo(nd); o.asked = await click(/지금 프로젝트와 계정만/); await run; await wait(800);
       const nf = []; for await (const [n] of (await nd.getDirectoryHandle("projects")).entries()) nf.push(n);
-      o.copied = nf.join() === SaveFolder.fileName() && !!(await SaveFolder._fileOf(nd, SaveFolder.SETTINGS)) && SaveFolder.handle === nd;
+      o.step = "copied"; o.copied = nf.join() === SaveFolder.fileName() && !!(await SaveFolder._fileOf(nd, SaveFolder.SETTINGS)) && SaveFolder.handle === nd;
       // 자료가 있는 폴더(원래 폴더)로 → [그 폴더 열기]
       const run2 = SaveFolder.switchTo(root); o.asked2 = await click(/그 폴더 열기/); await run2; await wait(800);
       await SaveFolder.sync(); AppStore.reload = rl; AuthManager._clearSession = cs;
-      o.back = SaveFolder.handle === root && ProjectContext.localList().some(p => p.id === "PX9");
+      o.step = "back"; o.back = SaveFolder.handle === root && ProjectContext.localList().some(p => p.id === "PX9");
       for (const n of ["PX9_root.json", "XCH01_kim_20271015.json"]) await pd.removeEntry(n);
       await root.removeEntry("ws2", { recursive: true }); await SaveFolder.sync();
       await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);   // 실제로는 다시 시작 — 화면 자료를 폴더에서 다시 읽음
       return o;
-    });
+    } catch (e) { return Object.assign(o, { err: e.name + " " + e.message + " " + String(e.stack).split("\n").slice(0, 3).join(" | ") }); } });
     check("Work folder = workspace: projects/ is the project list (received files left out), the settings file holds accounts and wins over the browser, the browser keeps only the open project; changing folder offers what to take along",
       wsx.settings && wsx.listed && wsx.moved && !wsx.stale && wsx.curOnce && wsx.notCached && wsx.restored && wsx.asked && wsx.copied && wsx.asked2 && wsx.loginReset && wsx.back, JSON.stringify(wsx));
     // 작업 폴더의 백업 · 복원: ① 복원 지점 = backups/ (저장 직전 · 스냅샷) ② 지운 프로젝트 되살리기 ③ 작업 공간 전체 백업 → 빈 폴더에 다시 만들기
@@ -388,6 +388,33 @@ async function main() {
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
     check("Work folder backups: restore points live in backups/ (made by hand or just before a bulk change, none per save) and restore keeps the state before; a deleted project comes back; a workspace backup rebuilds an empty folder",
       fbx.listed && fbx.notInBrowser && fbx.noPerSave && fbx.restored && fbx.autoBefore && fbx.saved && fbx.delRow && fbx.revived && fbx.deletedAgain && fbx.bundle && fbx.asked && fbx.rebuilt, JSON.stringify(fbx));
+    // 작업 중 표시 · 취소: 옮기는 중 [취소] → 새 폴더에 만들던 것을 지우고 지금 폴더 그대로 · 파일 머리만 읽어 목록 · 메뉴 위치는 이 브라우저에만
+    const ftx = await pm.evaluate(async () => { const o = {}; const main = async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle;
+      const click = async re => { for (let i = 0; i < 40; i++) { const b = [...document.querySelectorAll("#syncAskBtns button")].find(x => re.test(x.textContent)); if (b) { b.click(); return true; } await wait(100); } return false; };
+      const nd = await root.getDirectoryHandle("ws4", { create: true }), wt = SaveFolder._writeText;
+      SaveFolder._writeText = async (...a) => { await wait(120); return wt.apply(SaveFolder, a); };   // 느린 폴더처럼
+      const run = SaveFolder.switchTo(nd); o.asked = await click(/옮겨 오기/);
+      for (let i = 0; i < 100 && !FolderTask.busy(); i++) await wait(20);
+      await wait(500);
+      o.shown = !document.getElementById("ftOverlay").hidden && /새 작업 폴더/.test(document.querySelector("#ftOverlay .ft-title").textContent);
+      document.querySelector("#ftOverlay .ft-cancel").click(); await run; await wait(300);
+      SaveFolder._writeText = wt;
+      const left = []; for await (const [n] of nd.entries()) left.push(n);
+      o.undone = left.length === 0 && SaveFolder.handle === root && !FolderTask.busy() && document.getElementById("ftOverlay").hidden;
+      if (!o.undone) o.dbg = { left: left.join(), same: SaveFolder.handle === root, busy: FolderTask.busy(), hid: document.getElementById("ftOverlay").hidden };
+      await root.removeEntry("ws4", { recursive: true });
+      // 원본 파일 맨 앞의 머리
+      const f = await (await (await root.getDirectoryHandle("projects")).getFileHandle(SaveFolder.fileName())).getFile();
+      o.head = (await f.slice(0, 200).text()).includes('"iostarHead"') && (await SaveFolder._peek(f)).pid === ProjectContext.current;
+      // 메뉴 위치: 프로젝트 자료에 왼쪽 메뉴가 들어 있어도 이 브라우저의 설정(처음은 위쪽)을 따름 · 예전 값은 변환 단계가 지움
+      AppStore.setItem("WBS_LAYOUT_TYPE", "top-nav"); projectConfig.layoutType = "sidebar-left"; projectConfig.uiDensity = "compact";
+      LayoutManager.init(); o.layout = document.body.getAttribute("data-layout") === "top-nav";
+      o.migrated = Migrate.PROJECT_STEPS.find(x => x.id === "ui-local").run() && projectConfig.layoutType === undefined && projectConfig.uiDensity === undefined;
+      return o;
+    }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
+    check("Folder work shows a progress box with [Cancel]; cancelling a move removes what was made in the new folder and keeps the current folder; files start with a small head for fast listing; menu position is per browser (top by default)",
+      ftx.asked && ftx.shown && ftx.undone && ftx.head && ftx.layout && ftx.migrated, JSON.stringify(ftx));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);

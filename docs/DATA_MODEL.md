@@ -59,7 +59,7 @@
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
 | `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
 | `roleHomeSettings` | 역할별 첫 화면 |
-| `layoutType` · `uiDensity` · `uiTheme` | 화면 설정 (메뉴 위치 · 밀도 · 테마 `light` · `dark` · `pop` — 예전 `urban-slate` · `electric` 은 열 때 새 이름으로) |
+| `uiTheme` | 화면 설정 (테마 `light` · `dark` · `pop` — 예전 `urban-slate` · `electric` 은 열 때 새 이름으로) |
 | `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |
 | `weightModel` | WBS 가중치 방식 표시 (예전 자료 변환용) |
 | `schemaVersion` | 자료 모양 번호 |
@@ -98,6 +98,7 @@
 | SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |
 | 테마 예전 값 (urban-slate → light, electric → pop, 그 밖의 예전 · 모르는 값) | `common/tabs-theme.js` THEME_ALIASES |
 | 메뉴 위치 · 첫 화면 예전 값 | `common/layout.js`, `modules/home/home.js` |
+| 메뉴 위치 · 화면 밀도를 프로젝트 자료에서 뺌 (`projectConfig.layoutType` · `uiDensity` → 이 브라우저의 `WBS_LAYOUT_TYPE` · `WBS_UI_DENSITY` 만) | `Migrate.PROJECT_STEPS` ui-local (자료 모양 6) |
 | 엑셀 · 워드 색 예전 이름, 엑셀 시트 · 열 예전 이름 | `modules/dataio/excel-sync.js` |
 | 참여 정보 없는 예전 멤버 행 | `core/data-store.js` ProjectContext.migrateLocalUsers |
 
@@ -125,7 +126,7 @@
 ```
 <고른 폴더>/            프로그램 폴더(index.html + static/)를 고르면 그 안의 data/
   iostar-pm_설정.json    작업 공간 설정 IOSTAR_PM_WORKSPACE_v1: data = 기본 프로젝트(DEFAULT)의 공통 자료(projectUsers — 암호 해시 · 역할 포함, theme, processTypes), revs
-  projects/*.json        프로젝트 원본 = 프로젝트 목록. 프로젝트 백업 형식 IOSTAR_PROJECT_BACKUP_v1 (data · users — 암호 해시 없음) + project(목록 정보: status · restricted · members · createdAt · createdBy)
+  projects/*.json        프로젝트 원본 = 프로젝트 목록. 맨 앞 `iostarHead` { projectId, projectName, code, project, exchange } — 목록은 앞부분만 읽음 (본문 projectId 와 다르면 전체를 읽음). 프로젝트 백업 형식 IOSTAR_PROJECT_BACKUP_v1 (data · users — 암호 해시 없음) + project(목록 정보: status · restricted · members · createdAt · createdBy)
   backups/               복원 지점 <파일>_<yyyyMMddHHmmss>_<구분>.json — 구분 「수동백업」(직접 만듦) 최근 20개 · 그 밖(한꺼번에 바꾸기 직전 자동) 최근 5개. [저장]마다 사본 없음
     renamed/             약칭 · 이름을 바꾸기 전 원본 <예전 파일>_<시각>.json
     deleted/             지운 프로젝트 <파일>_deleted_<시각>.json

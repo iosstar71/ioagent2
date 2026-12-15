@@ -224,27 +224,39 @@ var FolderBackup = {
       { id: "other", label: I18N.t("📂 빈 폴더를 골라 그곳에"), cls: here ? "btn-secondary" : "btn-primary" },
       { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }].filter(Boolean));
     if (!c || c === "cancel") return;
-    let h;
+    let h, ws, before = null;
     try {
-      if (c === "here") {
-        if (!(await this.makeWorkspace(true))) return;
-        const ws = await this._ws(), pdir = await SaveFolder._sub(ws, "projects");
-        const now = []; for await (const [nm, fh] of pdir.entries()) if (fh.kind === "file" && /\.json$/i.test(nm)) now.push(nm);
-        for (const nm of now) { await SaveFolder._backupOld(ws, pdir, nm); await pdir.removeEntry(nm); }
-        await this._writeBundle(ws, b);
-        h = SaveFolder.handle;
-      } else {
+      if (c === "here") { h = SaveFolder.handle; ws = await this._ws(); }
+      else {
         try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); } catch (e) { return; }
-        const ws = await SaveFolder._resolve(h);
+        ws = await SaveFolder._resolve(h);
         if (await SaveFolder._hasData(ws)) return showToast(I18N.t("⚠️ 자료가 있는 폴더입니다. 빈 폴더를 고르세요."), "warning");
-        await this._writeBundle(ws, b);
+        before = new Set(); for await (const [nm] of ws.entries()) before.add(nm);
       }
+      const ok = await FolderTask.run(I18N.t("📦 전체 백업으로 다시 만드는 중"), async t => {
+        if (c === "here") {
+          t.step(I18N.t("지금 작업 공간 전체 백업"));
+          if (!(await t.wait(this.makeWorkspace(true)))) return false;
+          t.lock();   // 지금 프로젝트 파일을 바꾸는 단계부터는 되돌릴 수 없으니 취소를 막음
+          const pdir = await SaveFolder._sub(ws, "projects");
+          const now = []; for await (const [nm, fh] of pdir.entries()) if (fh.kind === "file" && /\.json$/i.test(nm)) now.push(nm);
+          for (const nm of now) { await SaveFolder._backupOld(ws, pdir, nm); await pdir.removeEntry(nm); }
+        }
+        await this._writeBundle(ws, b, t);
+        return true;
+      }, {
+        onCancel: async () => { if (before) for await (const [nm] of ws.entries()) if (!before.has(nm)) { try { await ws.removeEntry(nm, { recursive: true }); } catch (e) { console.warn("[FolderBackup] undo", e); } } },
+        cancelText: I18N.t("⏹ 취소했습니다 — 새 폴더에 만들던 것을 지웠고, 지금 작업 폴더는 그대로입니다.")
+      });
+      if (!ok) return;
     } catch (e) { return this._fail(e); }
     await SaveFolder.enter(h, I18N.tf("📦 전체 백업으로 다시 만들었습니다 (프로젝트 {n}개) — 다시 엽니다.", { n }));
   },
-  async _writeBundle(ws, b) {
-    for (const [path, text] of Object.entries(b.files)) {
-      const parts = path.split("/"), name = parts.pop();
+  async _writeBundle(ws, b, t) {
+    const all = Object.entries(b.files);
+    for (let i = 0; i < all.length; i++) {
+      const [path, text] = all[i], parts = path.split("/"), name = parts.pop();
+      if (t) t.step(I18N.t("파일 되살리기"), i + 1, all.length);
       if (!/\.json$/i.test(name) || parts.some(p => p === ".." || !p)) continue;
       await SaveFolder._writeText(parts.length ? await SaveFolder._sub(ws, ...parts) : ws, name, text);
     }

@@ -17,7 +17,7 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 5,
+  VERSION: 6,
 
   // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
   UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
@@ -107,6 +107,15 @@ var Migrate = {
           if (k === "communicationsData") list.forEach(c => c && Array.isArray(c.replies) && fill(c.replies, `reply|${c.id}`));
         });
         return n > 0;
+      }
+    },
+    {
+      id: "ui-local",
+      desc: "메뉴 위치 · 화면 밀도(projectConfig.layoutType · uiDensity)를 프로젝트 자료에서 뺌 — 사람마다 다른 화면 설정이라 이 브라우저에만 기억",
+      run: () => {
+        if (projectConfig.layoutType === undefined && projectConfig.uiDensity === undefined) return false;
+        delete projectConfig.layoutType; delete projectConfig.uiDensity;
+        return true;
       }
     },
     {

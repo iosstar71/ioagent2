@@ -126,7 +126,9 @@ var SimpleMode = {
 
     for (const file of files) {
       try {
-        const text = await file.text();
+        // 읽는 동안 작업 중 표시 · [취소] (작업 폴더에 넣기 전이라 취소하면 없던 일)
+        const text = await FolderTask.run(I18N.t("📥 프로젝트 파일을 읽는 중"), t => { t.step(file.name); return t.wait(file.text()); });
+        if (text === null) continue;
         const raw = JSON.parse(text);
         let payload = raw.snapshot || raw.data || raw.datasets || raw;
         if (raw && raw.items && typeof raw.items === "object" && !payload.wbsData) {
@@ -170,35 +172,39 @@ var SimpleMode = {
           payload.projectConfig.projectName = name;
         }
 
-        if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") {
-          LocalBackend._write(pid, payload, {});
-        } else if (typeof AppStore !== "undefined" && AppStore.setItem) {
-          AppStore.setItem(`WBS_ENTERPRISE_SYSTEM_DATA_V164::${pid}`, JSON.stringify(payload));
-        }
-        // 외부 JSON에 포함된 멤버 목록(users / projectUsers)도 함께 로컬 저장소에 반영
-        const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
-        if (importedUsers && importedUsers.length && typeof ProjectTransfer !== "undefined" && typeof ProjectTransfer.writeUsersLocal === "function") {
-          try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.warn("멤버 반영 경고:", ue); }
-        }
-
-        if (typeof ProjectContext !== "undefined") {
-          const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
-          const ex = list.find(p => p.id === pid);
-          if (!ex) {
-            list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: "simple" });
-          } else {
-            ex.name = name;
-            ex.status = "ACTIVE";
-          }
-          ProjectContext.projects = list;
-          if (typeof ProjectContext.saveLocalList === "function") {
-            ProjectContext.saveLocalList(list);
+        // 브라우저 · 작업 폴더에 넣는 단계는 짧고 되돌릴 수 없으니 취소를 막고 진행만 보여 줌
+        await FolderTask.run(I18N.t("📥 작업 폴더에 넣는 중"), async t => {
+          t.lock(); t.step(name);
+          if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") {
+            LocalBackend._write(pid, payload, {});
           } else if (typeof AppStore !== "undefined" && AppStore.setItem) {
-            AppStore.setItem(ProjectContext.REG_KEY || "AX_PMYS_PROJECTS", JSON.stringify(list));
+            AppStore.setItem(`WBS_ENTERPRISE_SYSTEM_DATA_V164::${pid}`, JSON.stringify(payload));
           }
-        }
-        // 작업 폴더를 쓰면 projects/ 에 바로 파일로 (목록 = 폴더)
-        if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(pid);
+          // 외부 JSON에 포함된 멤버 목록(users / projectUsers)도 함께 로컬 저장소에 반영
+          const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
+          if (importedUsers && importedUsers.length && typeof ProjectTransfer !== "undefined" && typeof ProjectTransfer.writeUsersLocal === "function") {
+            try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.warn("멤버 반영 경고:", ue); }
+          }
+
+          if (typeof ProjectContext !== "undefined") {
+            const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
+            const ex = list.find(p => p.id === pid);
+            if (!ex) {
+              list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: "simple" });
+            } else {
+              ex.name = name;
+              ex.status = "ACTIVE";
+            }
+            ProjectContext.projects = list;
+            if (typeof ProjectContext.saveLocalList === "function") {
+              ProjectContext.saveLocalList(list);
+            } else if (typeof AppStore !== "undefined" && AppStore.setItem) {
+              AppStore.setItem(ProjectContext.REG_KEY || "AX_PMYS_PROJECTS", JSON.stringify(list));
+            }
+          }
+          // 작업 폴더를 쓰면 projects/ 에 바로 파일로 (목록 = 폴더)
+          if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(pid);
+        });
         lastPid = pid;
         loaded++;
       } catch (err) {

@@ -10,9 +10,10 @@ var LayoutManager = {
   },
   DENSITIES: ["standard", "compact"],
 
+  // 메뉴 위치 · 화면 밀도는 사람마다 다른 화면 설정 — 이 브라우저에만 기억 (프로젝트 파일에 넣지 않음, 처음은 위쪽 메뉴)
   init() {
-    const savedLayout = (projectConfig && projectConfig.layoutType) || AppStore.getItem("WBS_LAYOUT_TYPE") || "top-nav";
-    const savedDensity = (projectConfig && projectConfig.uiDensity) || AppStore.getItem("WBS_UI_DENSITY") || "standard";
+    const savedLayout = AppStore.getItem("WBS_LAYOUT_TYPE") || "top-nav";
+    const savedDensity = AppStore.getItem("WBS_UI_DENSITY") || "standard";
     this.setLayout(savedLayout, false);
     this.setDensity(savedDensity, false);
     this.syncThemeSelect();
@@ -37,7 +38,6 @@ var LayoutManager = {
     document.body.setAttribute("data-layout", valid);
     document.body.classList.add("g-edition");
     if (typeof GShell !== "undefined" && GShell.renderNav) GShell.renderNav();
-    if (projectConfig) projectConfig.layoutType = valid;
     try { AppStore.setItem("WBS_LAYOUT_TYPE", valid); } catch (e) {}
 
     // 상단 헤더 드롭다운 및 설정 탭 드롭다운 동기화
@@ -68,7 +68,6 @@ var LayoutManager = {
     }, 60);
 
     if (notify) {
-      persistChanges();
       if (typeof showToast === "function") {
         showToast(`메뉴 위치를 [${this.LAYOUT_LABELS[valid]}](으)로 바꿨습니다.`);
       }
@@ -78,7 +77,6 @@ var LayoutManager = {
   setDensity(densityMode, notify = false) {
     const valid = this.DENSITIES.includes(densityMode) ? densityMode : "standard";
     document.body.setAttribute("data-density", valid);
-    if (projectConfig) projectConfig.uiDensity = valid;
     try { AppStore.setItem("WBS_UI_DENSITY", valid); } catch (e) {}
 
     const cfgDen = document.getElementById("cfgDensitySelect");
@@ -87,7 +85,6 @@ var LayoutManager = {
     if (hdrDen) hdrDen.value = valid;
 
     if (notify) {
-      persistChanges();
       const labelMap = { standard: "기본", compact: "촘촘" };
       if (typeof showToast === "function") {
         showToast(`화면 밀도를 [${labelMap[valid]}](으)로 바꿨습니다.`);

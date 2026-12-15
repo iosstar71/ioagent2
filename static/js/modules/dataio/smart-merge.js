@@ -165,14 +165,6 @@ const SmartMergeCenter = {
       });
     });
 
-    rows.push({
-      category: "PROJECT_INFO",
-      key: "layoutType",
-      value: projectConfig.layoutType || document.body.getAttribute("data-layout") || "top-nav",
-      extra1: projectConfig.uiDensity || document.body.getAttribute("data-density") || "standard",
-      extra2: "화면 레이아웃 타입 및 표시 밀도",
-      extra3: ""
-    });
     rows.push({ category: "BASIC", key: "progressBasis", value: projectConfig.progressBasis || "CALENDAR", extra1: "CALENDAR=달력일수, BUSINESS=영업일", extra2: "계획 진척률 산정 기준", extra3: "" });
     rows.push({ category: "BASIC", key: "delayGap", value: String(WBSEngine.delayGap()), extra1: "%p", extra2: "지연 판정: 계획보다 실적이 이 값 이상 적으면 지연", extra3: "" });
     rows.push({ category: "BASIC", key: "dueDays", value: String(WBSEngine.dueDays()), extra1: "일", extra2: "체크할 일: 이 일수 안에 마감되는 Task · 산출물", extra3: "" });
@@ -272,13 +264,6 @@ const SmartMergeCenter = {
     }));
     if (milestones.length > 0) projectConfig.milestones = milestones;
     rows.forEach(r => {
-      if (r.category === "PROJECT_INFO" && r.key === "layoutType" && r.value) {
-        if (opts.noUi) { projectConfig.layoutType = r.value.trim(); if (r.extra1) projectConfig.uiDensity = r.extra1.trim(); }
-        else {
-          LayoutManager.setLayout(r.value.trim(), false);
-          if (r.extra1) LayoutManager.setDensity(r.extra1.trim(), false);
-        }
-      }
       if (r.category === "BASIC" && r.key === "progressBasis" && r.value) {
         projectConfig.progressBasis = r.value.trim() === "BUSINESS" ? "BUSINESS" : "CALENDAR";
       }
