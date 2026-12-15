@@ -126,7 +126,8 @@
 <고른 폴더>/            프로그램 폴더(index.html + static/)를 고르면 그 안의 data/
   iostar-pm_설정.json    작업 공간 설정 IOSTAR_PM_WORKSPACE_v1: data = 기본 프로젝트(DEFAULT)의 공통 자료(projectUsers — 암호 해시 · 역할 포함, theme, processTypes), revs
   projects/*.json        프로젝트 원본 = 프로젝트 목록. 프로젝트 백업 형식 IOSTAR_PROJECT_BACKUP_v1 (data · users — 암호 해시 없음) + project(목록 정보: status · restricted · members · createdAt · createdBy)
-  backups/               복원 지점: 저장 직전 사본 <파일>_<yyyyMMddHHmmss>.json + 스냅샷 <파일>_<시각>_<구분>.json (파일마다 최근 20개, 설정 파일 포함)
+  backups/               복원 지점 <파일>_<yyyyMMddHHmmss>_<구분>.json — 구분 「수동백업」(직접 만듦) 최근 20개 · 그 밖(한꺼번에 바꾸기 직전 자동) 최근 5개. [저장]마다 사본 없음
+    renamed/             약칭 · 이름을 바꾸기 전 원본 <예전 파일>_<시각>.json
     deleted/             지운 프로젝트 <파일>_deleted_<시각>.json
     workspace/           작업 공간 전체 백업 <시각>_작업공간.json (최근 10개) — IOSTAR_PM_WORKSPACE_BACKUP_v1: { createdAt, folder, files: { "iostar-pm_설정.json", "projects/<파일>", "backups/deleted/<파일>": 내용 } } (저장 직전 사본은 크기 때문에 뺌)
 ```

@@ -150,6 +150,7 @@ function updateProjectTitles() {
   }
   renderProjectTitles();
   persistChanges();
+  ProjectCode.commit();
   showToast(`시스템 타이틀 및 프로젝트명([${projectConfig.projectName}])이 반영되었습니다.`);
 }
 
@@ -157,7 +158,7 @@ function updateProjectTitles() {
 // 프로젝트 약칭 (ProjectCode) — 눈에 보이는 ID. 내부 ID(P001 · PRJ_…)는 저장 열쇠라 바꾸지 않고 숨김
 //  projectConfig.fileCode 에 둠 (예전 「파일 이름 약칭」과 같은 값). 쓰는 곳:
 //   원본 파일 <약칭>_<프로젝트명>.json (SaveFolder) · 보낼 파일 <약칭>_<아이디>_<날짜>.json (Exchange) ·
-//   남에게 보내는 보고서 파일(주간보고 · 회의록 · 종합보고서 …) 앞머리 <약칭>_<프로젝트명> (fileHead → ExcelSync.reportName) ·
+//   남에게 보내는 보고서 파일(주간보고 · 회의록 · 종합보고서 …) 「[약칭] 프로젝트명_…_<내려받은 날>」 (fileHead → ExcelSync.reportName) ·
 //   자료 · 백업 파일 앞머리 <약칭> (ExcelSync.stdName) · 문서 번호 · 목록 표시 「[약칭] 프로젝트명」
 //  로컬 프로젝트 목록의 항목에도 code 로 함께 둠 (다른 프로젝트를 열지 않고 목록에 표시)
 // =============================================================================
@@ -167,19 +168,22 @@ var ProjectCode = {
   of(p) { if (!p) return ""; return p.id === ProjectContext.current ? this.cur() : String(p.code || "").trim(); },
   label(p) { const c = this.of(p), n = (p && (p.name || p.id)) || ""; return c ? `[${c}] ${n}` : n; },
   valid(v) { return this.RX.test(String(v || "")); },
-  // 보고서 파일 이름 앞머리: <약칭>_<프로젝트명> — 받는 사람이 어느 프로젝트 것인지 바로 알게. 약칭이 없으면 프로젝트명만
+  // 보고서 파일 이름 앞머리: [약칭] 프로젝트명 — 받는 사람이 어느 프로젝트 것인지 바로 알게. 약칭이 없으면 프로젝트명만
   fileHead() {
-    const safe = v => String(v || "").replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
-    const name = safe(typeof projectConfig !== "undefined" && projectConfig && projectConfig.projectName).slice(0, 40);
-    return [safe(this.cur()).slice(0, 20), name].filter(Boolean).join("_") || "PRJ";
+    const clean = v => String(v || "").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim();
+    const name = clean(typeof projectConfig !== "undefined" && projectConfig && projectConfig.projectName).slice(0, 60), code = clean(this.cur()).slice(0, 20);
+    return (code ? `[${code}] ${name}` : name).trim() || "PRJ";
   },
-  // 프로젝트명에서 약칭 제안: 영문 낱말(2자 이상) 앞 두 개 + 연도 끝 두 자리 (예: 2027 스마트팩토리 MES → MES27), 영문이 없으면 한글 앞 네 자
-  suggest(name) {
-    const s = String(name || "");
-    const yr = (s.match(/(?:19|20)(\d{2})/) || [])[1] || "";
-    const latin = (s.match(/[A-Za-z][A-Za-z0-9]*/g) || []).filter(w => w.length >= 2).map(w => w.toUpperCase());
-    const head = (latin.length ? latin.slice(0, 2).join("").slice(0, 10) : s.replace(/[^가-힣]/g, "").slice(0, 4)) || "PRJ";
-    return (head + yr).slice(0, 20);
+  // 새 프로젝트의 임시 약칭: 만든 날 + 일련번호 (예: 20271215-02) — 정식 등록되면 [프로젝트 기본정보]에서 바꿈
+  next() {
+    const d = DayUtil.today().replace(/-/g, "");
+    const used = ProjectContext.localList().map(p => String(p.code || "")).concat([this.cur()])
+      .filter(c => c.startsWith(d + "-")).map(c => parseInt(c.slice(d.length + 1), 10) || 0);
+    return `${d}-${String((used.length ? Math.max(...used) : 0) + 1).padStart(2, "0")}`;
+  },
+  // 약칭 · 프로젝트명을 바꾸면 바로 저장 — 원본 파일 이름도 곧바로 바뀜 (예전 파일은 backups/renamed/)
+  commit() {
+    if (SyncManager.isLocal() && typeof SaveFolder !== "undefined") SyncManager.save(["projectConfig"], { notify: true });
   },
   // 같은 PC 의 다른 프로젝트가 같은 약칭을 쓰는지 (경고만)
   dupOf(code, pid) {
@@ -201,6 +205,7 @@ var ProjectCode = {
     this.syncList();
     renderProjectTitles();
     persistChanges();
+    this.commit();
     if (typeof WorkFile !== "undefined") WorkFile.render();
     showToast(dup ? I18N.tf("⚠️ 약칭 [{c}] 을 다른 프로젝트([{p}])도 쓰고 있습니다. 파일 이름이 헷갈릴 수 있어 바꾸기를 권합니다.", { c: code, p: dup.name || dup.id }) : (code ? I18N.tf("🏷️ 프로젝트 약칭을 [{c}] 로 정했습니다. 다음 [저장]부터 파일 이름에 쓰입니다.", { c: code }) : I18N.t("🏷️ 프로젝트 약칭을 지웠습니다 (파일 이름에 내부 ID 를 씀).")), dup ? "warning" : undefined);
   }

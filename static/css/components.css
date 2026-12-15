@@ -572,7 +572,6 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .wf-item:disabled { cursor: default; opacity: .7; }
 .wf-item.is-cur { background: var(--primary-tint); color: var(--primary); font-weight: 700; }
 .wf-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.wf-item-sub { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-xs); font-weight: 400; }
 .wf-empty, .wf-hint { margin: 4px 8px; color: var(--muted); font-size: var(--fs-xs); }
 .wf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 /* 조치가 필요할 때만 보이는 안내 한 줄 (머리줄 아래) */

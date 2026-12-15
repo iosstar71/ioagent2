@@ -48,7 +48,7 @@ var WeeklyExport = {
     const sc = WeeklyReportManager.reportScope(rep);
     const w = String(rep.weekNo || 0).padStart(2, "0");
     const y = rep.year || String(rep.startDate || "").slice(0, 4);
-    return `${ProjectCode.fileHead()}_주간보고_${y}W${w}_${this.scopeCode(sc.scope, sc.value)}_${fmt}_${this.revLabel(rep)}.${ext}`;
+    return `${ProjectCode.fileHead()}_주간보고_${y}W${w}_${this.scopeCode(sc.scope, sc.value)}_${fmt}_${this.revLabel(rep)}_${DayUtil.today().replace(/-/g, "")}.${ext}`;
   },
 
   // ---------------------------------------------------------------------------

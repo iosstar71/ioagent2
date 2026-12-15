@@ -14,15 +14,21 @@ const ExcelSync = {
     if (sel) sel.innerHTML = this.EXPORT_THEME_DEFS.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
   },
   // 내려받는 파일 이름 표준: {약칭}_{대상}[_범위…]_{기준일 yyyyMMdd}.{확장자} — 자료 · 백업 파일
-  //  남에게 보내는 보고서 파일은 reportName: {약칭}_{프로젝트명}_{대상}… (주간보고는 WeeklyExport 의 주차 규칙) — 공백·괄호·특수문자 없이
-  reportName(kind, parts, ext, stamp) { return this.stdName(kind, parts, ext, stamp, ProjectCode.fileHead()); },
-  stdName(kind, parts, ext, stamp, head) {
+  //  (주간보고는 WeeklyExport 의 주차 규칙) — 공백·괄호·특수문자 없이
+  //  보고서: [약칭] 프로젝트명_{대상}[_범위…][_그 일의 날짜(회의일)]_{내려받은 날 yyyyMMdd} — 빈칸 · 대괄호는 그대로
+  reportName(kind, parts, ext, eventDate) {
+    const clean = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim();
+    const mid = (parts || []).map(clean).filter(Boolean);
+    if (eventDate) mid.push(clean(String(eventDate).replace(/-/g, "")));
+    return [ProjectCode.fileHead(), clean(kind)].concat(mid, [DayUtil.today().replace(/-/g, "")]).join("_") + "." + (ext || "xlsx");
+  },
+  stdName(kind, parts, ext, stamp) {
     const safe = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
     const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "";
     const code = safe((typeof projectConfig !== "undefined" && projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
     const day = safe(stamp || String((typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
     const mid = (parts || []).map(safe).filter(x => x && x !== "ALL" ? true : x === "ALL").filter(Boolean);
-    return [head || code, safe(kind)].concat(mid).concat(day ? [day] : []).join("_") + "." + (ext || "xlsx");
+    return [code, safe(kind)].concat(mid).concat(day ? [day] : []).join("_") + "." + (ext || "xlsx");
   },
   normalizeExportTheme(v) {
     const r = String(v || "");

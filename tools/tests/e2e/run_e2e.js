@@ -260,13 +260,13 @@ async function main() {
       const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) if (n.startsWith(name.replace(/\.json$/, ""))) bk.push(n);
       return { name, schema: j.schemaVersion, pid: j.projectId, wbs: j.data.wbsData.length, p: j.data.wbsData.find(t => t.id === "2.1").name, hashes: JSON.stringify(j).includes("pwdHash"), backups: bk.length };
     });
-    check("[💾 Save] also writes the project JSON into the work folder's projects/ (backup format, no password hashes); the previous file goes to backups/",
-      /\.json$/.test(sf.name) && sf.schema === "IOSTAR_PROJECT_BACKUP_v1" && sf.wbs === 4 && sf.p === "W2 저장 2" && !sf.hashes && sf.backups === 1, JSON.stringify(sf));
+    check("[💾 Save] also writes the project JSON into the work folder's projects/ (backup format, no password hashes); saving leaves no copy in backups/",
+      /\.json$/.test(sf.name) && sf.schema === "IOSTAR_PROJECT_BACKUP_v1" && sf.wbs === 4 && sf.p === "W2 저장 2" && !sf.hashes && sf.backups === 0, JSON.stringify(sf));
     // 폴더 파일이 원본: 칩은 파랑(폴더 › 파일) · 밖에서 바뀐 파일은 [전체 새로고침] 때 읽음 · 읽은 뒤 저장은 묻지 않음 · 저장 전에 또 바뀌었으면 물음
     const wf = await pm.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), root = await SaveFolder.handle.getDirectoryHandle("projects"), name = SaveFolder.fileName();
       await WorkFile.render();
-      const chip = document.getElementById("wfChip"), o = { chip: chip.className, text: chip.textContent.includes(name) };
+      const chip = document.getElementById("wfChip"), o = { chip: chip.className, text: chip.textContent.includes(ProjectData.currentName()) && !chip.textContent.includes(name) && chip.title.includes(name) };
       const edit = async v => { const fh = await root.getFileHandle(name), j = JSON.parse(await (await fh.getFile()).text()); j.data.wbsData.find(x => x.id === "2.1").name = v; j.exportedAt = new Date().toISOString(); await wait(20); const w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
       await edit("밖에서 고침 1"); await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);
       o.read = wbsData.find(x => x.id === "2.1").name;
@@ -283,18 +283,18 @@ async function main() {
       o.after = JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name;
       return o;
     });
-    check("Work-file chip shows folder › file; a file changed outside is read on [Refresh all]; saving after reading does not ask; a file changed again before saving asks, and [overwrite] writes my data",
+    check("Work-file chip shows folder › project (the file name only on hover); a file changed outside is read on [Refresh all]; saving after reading does not ask; a file changed again before saving asks, and [overwrite] writes my data",
       /wf-ok/.test(wf.chip) && wf.text && wf.read === "밖에서 고침 1" && !wf.askedAfterRead && wf.file === "W2 저장 3" && wf.asked && wf.after === "W2 저장 4", JSON.stringify(wf));
     // 프로젝트 약칭: 원본 파일 <약칭>_<이름>.json (예전 이름 파일은 backups/ 로) · 보낼 파일 <약칭>_<아이디>_<날짜> · 목록 「[약칭] 이름」
     const pc = await pm.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, old = SaveFolder.fileName(), pd = await root.getDirectoryHandle("projects");
-      ProjectCode.save("XCH01"); await wait(200); await SyncManager.save(null, { notify: true }); await wait(700);
+      ProjectCode.save("XCH01"); await wait(1200);   // 약칭을 바꾸면 바로 저장 — 원본 파일 이름도 곧바로
       const names = []; for await (const [n, h] of pd.entries()) if (h.kind === "file") names.push(n);
-      const bk = []; for await (const [n] of (await root.getDirectoryHandle("backups")).entries()) bk.push(n);
+      const bk = []; for await (const [n] of (await (await root.getDirectoryHandle("backups")).getDirectoryHandle("renamed")).entries()) bk.push(n);
       return { now: SaveFolder.fileName(), names: names.join(), oldGone: !names.includes(old), oldBacked: bk.some(n => n.startsWith(old.replace(/\.json$/, "") + "_")), send: Exchange.fileName("admin"),
         label: ProjectCode.label(ProjectContext.info()), bad: (ProjectCode.save("x"), ProjectCode.cur()) };
     });
-    check("Project code: the original file becomes <code>_<name>.json and the old-named file moves to backups/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
+    check("Project code: changing it renames the original file at once to <code>_<name>.json and the old-named file moves to backups/renamed/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
       pc.now === "XCH01_협업_시험_프로젝트.json" && pc.names.includes(pc.now) && pc.oldGone && pc.oldBacked && pc.send.startsWith("XCH01_admin_") && pc.label === "[XCH01] 협업 시험 프로젝트" && pc.bad === "XCH01", JSON.stringify(pc));
     // 작업 폴더 = 작업 공간: projects/ = 프로젝트 목록 · 설정 파일 = 계정 · 받은 파일은 목록에 없음 · 브라우저에는 지금 프로젝트만 · 폴더 바꾸기
     const wsx = await pm.evaluate(async () => {
@@ -352,10 +352,11 @@ async function main() {
       o.notInBrowser = !(BackupHistoryManager.snapshots || []).some(x => x.actionType === "시험지점");
       t.name = "복원 전 고침"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: true }); await wait(900);
       const pts = await FolderBackup.points(), snap = pts.find(x => x.reason === "시험지점");
-      o.preSave = pts.some(x => x.reason === "저장 직전");
+      o.noPerSave = !pts.some(x => !/_\d{14}_/.test(x.name));
       FolderBackup.restore(snap.name); await wait(400);
       document.getElementById("confirmDialogOkBtn").click(); await wait(1500);
       o.restored = wbsData.find(x => x.id === "2.1").name === keepName;
+      o.autoBefore = (await FolderBackup.points()).some(x => x.reason === "복원직전");
       const pd = await root.getDirectoryHandle("projects");
       o.saved = JSON.parse(await (await (await pd.getFileHandle(SaveFolder.fileName())).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name === keepName;
       // ② 지운 프로젝트 되살리기
@@ -385,8 +386,8 @@ async function main() {
       await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);
       return o;
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
-    check("Work folder backups: restore points live in backups/ (pre-save copies and snapshots) and restore saves; a deleted project comes back; a workspace backup rebuilds an empty folder",
-      fbx.listed && fbx.notInBrowser && fbx.preSave && fbx.restored && fbx.saved && fbx.delRow && fbx.revived && fbx.deletedAgain && fbx.bundle && fbx.asked && fbx.rebuilt, JSON.stringify(fbx));
+    check("Work folder backups: restore points live in backups/ (made by hand or just before a bulk change, none per save) and restore keeps the state before; a deleted project comes back; a workspace backup rebuilds an empty folder",
+      fbx.listed && fbx.notInBrowser && fbx.noPerSave && fbx.restored && fbx.autoBefore && fbx.saved && fbx.delRow && fbx.revived && fbx.deletedAgain && fbx.bundle && fbx.asked && fbx.rebuilt, JSON.stringify(fbx));
     // 아이디만 로그인: 멤버는 ID 로 바로 시작, 프로젝트 설정 메뉴는 암호를 물음
     await wa.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "ID_ONLY"); AuthManager.manualLock(); WorkerPick.setRoleFilter("PL"); });
     await wa.waitForTimeout(400);
@@ -718,7 +719,7 @@ async function main() {
       o.deck = document.getElementById("rpDeckWeek").options.length > 0 && document.querySelectorAll("#rpDeckSlides li").length >= 3;
       const og = ExcelSync._triggerDownload; let name = ""; ExcelSync._triggerDownload = (b, n) => { name = n; };
       try { ReportTabs.downloadDeck(); } finally { ExcelSync._triggerDownload = og; }
-      o.file = /_주간보고서_\d{4}W\d{2}\.pptx$/.test(name);
+      o.file = /_주간보고서_\d{4}W\d{2}_\d{8}\.pptx$/.test(name) && name.startsWith(ProjectCode.fileHead() + "_");
       const box = document.getElementById("deckDesignBox");
       o.settings = !!box && box.closest(".tab-pane").id === "tab-config" && !document.getElementById("tab-weekly-report").contains(box);
       ReportTabs.show("weekly");
@@ -1034,8 +1035,8 @@ async function main() {
       o.toggle = MilestoneDeck.build("midterm", "exec_red").slides.length === n0 - 1;
       const ti = document.getElementById("msTitle"); ti.value = "2027 MES 구축 중간보고"; ti.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
       const d2 = MilestoneDeck.build("midterm", "exec_red");
-      o.title = texts(d2)[0].indexOf("2027 MES 구축 중간보고") !== -1 && d2.meta.fileName === `${ProjectCode.fileHead()}_중간보고서_${String(projectConfig.reportDate).replace(/-/g, "")}.pptx`;
-      o.head = ProjectCode.cur() ? ProjectCode.fileHead().startsWith(ProjectCode.cur() + "_") : !!ProjectCode.fileHead();
+      o.title = texts(d2)[0].indexOf("2027 MES 구축 중간보고") !== -1 && d2.meta.fileName === `${ProjectCode.fileHead()}_중간보고서_${DayUtil.today().replace(/-/g, "")}.pptx`;
+      o.head = ProjectCode.cur() ? ProjectCode.fileHead() === `[${ProjectCode.cur()}] ${projectConfig.projectName}` : !!ProjectCode.fileHead();
       MilestoneDeck.resetSections(); await wait(100);
       o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
       o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
@@ -1056,12 +1057,12 @@ async function main() {
       await WorkFile.toggle(); await wait(200);
       const b = document.querySelector('#wfPop [data-click="WorkFile.newProject"]');
       if (b) { b.click(); await wait(200); o.wizard = getComputedStyle(document.getElementById("projectCreateModal")).display !== "none";
-        const nm = document.getElementById("pmWizName"); nm.value = "2027 차세대 ERP 고도화"; ProjectManager.onWizardNameInput(nm.value); o.code = document.getElementById("pmWizCode").value;
+        const nm = document.getElementById("pmWizName"); nm.value = "2027 차세대 ERP 고도화"; ProjectManager.onWizardNameInput(nm.value); o.code = document.getElementById("pmWizCode").value; o.today = DayUtil.today().replace(/-/g, "");
         ProjectManager.closeCreateWizard(); }
       return o;
     });
     check("Meeting form escapes subsystem names; [new project] in the work-file chip menu opens the new / sample project window",
-      esc.opt && esc.noTag && esc.wizard === true && esc.code === "ERP27", JSON.stringify(esc));
+      esc.opt && esc.noTag && esc.wizard === true && /^\d{8}-\d{2}$/.test(esc.code) && esc.code.startsWith(esc.today), JSON.stringify(esc));
     // 암호 저장 형식: 새로 정한 암호는 PBKDF2 형식, 예전 형식(1차 해시 그대로)은 맞게 들어오면 그 자리에서 PBKDF2 로 바뀜
     const pw = await sx.evaluate(async () => {
       const o = {}, admin = ProjectContext.findAny("admin") || AuthManager.findUser("admin");

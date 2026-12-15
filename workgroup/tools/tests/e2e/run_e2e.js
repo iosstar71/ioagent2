@@ -333,7 +333,7 @@ async function localMain() {
   // 제목마다 앞 제목 뒤에서 찾음 (같은 낱말이 앞 표 안에도 있으므로)
   const order = []; ["핵심 숫자", "공정 S-커브", "PM 총괄 요약", "서브시스템별 보고", "회의", "패치", "상세 (지연"].forEach(k => order.push(xml.indexOf(k, order.length ? order[order.length - 1] + 1 : 0)));
   check("Weekly file names follow the rule; Word = weekly view content (S-curve picture under key figures, then the view order), always all subsystems",
-    names.length === 2 && /^.+_주간보고_\d{4}W\d{2}_ALL_XLSX_(v\d+|AUTO)\.xlsx$/.test(names[0]) && /_주간보고서_\d{4}W\d+\.docx$/.test(names[1])
+    names.length === 2 && /^.+_주간보고_\d{4}W\d{2}_ALL_XLSX_(v\d+|AUTO)_\d{8}\.xlsx$/.test(names[0]) && /_주간보고서_\d{4}W\d+_\d{8}\.docx$/.test(names[1])
     && order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])) && /<wp:inline/.test(xml), JSON.stringify({ names, order }));
   const snap = await page.evaluate(() => {
     const W = WeeklyReportManager;
@@ -452,7 +452,7 @@ async function localMain() {
     o.deck = document.getElementById("rpDeckWeek").options.length > 0 && document.querySelectorAll("#rpDeckSlides li").length >= 3;
     const og = ExcelSync._triggerDownload; let name = ""; ExcelSync._triggerDownload = (b, n) => { name = n; };
     try { ReportTabs.downloadDeck(); } finally { ExcelSync._triggerDownload = og; }
-    o.file = /_주간보고서_\d{4}W\d{2}\.pptx$/.test(name);
+    o.file = /_주간보고서_\d{4}W\d{2}_\d{8}\.pptx$/.test(name);
     const box = document.getElementById("deckDesignBox");
     o.settings = !!box && box.closest(".tab-pane").id === "tab-config" && !document.getElementById("tab-weekly-report").contains(box);
     ReportTabs.show("weekly");
@@ -843,7 +843,7 @@ async function localMain() {
     return out;
   });
   check("Integrated weekly report has only completed subsystems; gantt milestone row pinned on both sides; weekly PPT (per-subsystem pages) as PPT and print page; Excel buttons, file names and scoped upload",
-    v330.onlyDone && v330.msPinned && v330.deck.slides >= 6 && v330.deck.sys === v330.done.split(",").filter(Boolean).length && v330.deck.html && /_주간보고서_\d{4}W\d{2}\.pptx$/.test(v330.deck.file) && v330.deck.size > 5000 &&
+    v330.onlyDone && v330.msPinned && v330.deck.slides >= 6 && v330.deck.sys === v330.done.split(",").filter(Boolean).length && v330.deck.html && /_주간보고서_\d{4}W\d{2}_\d{8}\.pptx$/.test(v330.deck.file) && v330.deck.size > 5000 &&
     v330.menus === "2,2,2,2" && /^[A-Za-z0-9-]+_요구사항_W1_\d{8}\.xlsx$/.test(v330.reqFile) && v330.up.after === v330.up.before && v330.up.othersAfter === v330.up.others, JSON.stringify(v330));
 
   // [v3.4.0] 간트 B안 막대 · 불릿 차트(대시보드 · 브리핑 홈) · 경영 보고 장표 구성

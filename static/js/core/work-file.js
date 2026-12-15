@@ -27,8 +27,8 @@ var WorkFile = {
     const folder = SaveFolder.label();
     const proj = ProjectData.currentName();
     const parts = {
-      folder: ["wf-ok", "📁", `<span class="wf-folder">${escapeHtml(folder)}</span><span class="wf-sep">›</span><span class="wf-file">${escapeHtml(SaveFolder.fileName())}</span>`,
-        I18N.tf("[저장]하면 {f} 폴더의 이 파일에 씁니다 (눌러서 폴더 · 프로젝트 바꾸기)", { f: folder })],
+      folder: ["wf-ok", "📁", `<span class="wf-folder">${escapeHtml(folder)}</span><span class="wf-sep">›</span><span class="wf-file">${escapeHtml(ProjectCode.label({ id: ProjectContext.current, name: proj }))}</span>`,
+        `${folder}/projects/${SaveFolder.fileName()}\n` + I18N.t("[저장]하면 이 파일에 씁니다 (눌러서 폴더 · 프로젝트 바꾸기)")],
       reconnect: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("다시 연결 필요 · {f}", { f: folder }))}</span>`,
         I18N.t("브라우저 보안 규칙상 다시 열 때 한 번 눌러 폴더 권한을 다시 허용해야 합니다")],
       lost: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("작업 폴더를 찾을 수 없음 · {f}", { f: folder }))}</span>`,
@@ -124,7 +124,7 @@ var WorkFile = {
 
   async _menuHtml(st) {
     const admin = ProjectManager.isAdmin();
-    const item = (cls, attrs, main, sub) => `<button type="button" class="wf-item${cls}" ${attrs}><span class="wf-item-name">${main}</span>${sub ? `<span class="wf-item-sub">${sub}</span>` : ""}</button>`;
+    const item = (cls, attrs, main) => `<button type="button" class="wf-item${cls}" ${attrs}><span class="wf-item-name">${main}</span></button>`;
     let html = `<div class="g-menu-title">${I18N.t("작업 폴더")}</div>`;
     html += `<div class="wf-path">${st === "folder"
       ? `📁 ${escapeHtml(SaveFolder.label())} — ${I18N.t("[저장]하면 이 폴더의 파일에 씀")}`
@@ -133,9 +133,9 @@ var WorkFile = {
     // 프로젝트 목록 = (폴더) 작업 폴더의 projects/ — 시작할 때 SaveFolder.sync 가 목록을 폴더에 맞춤
     const rows = ProjectContext.visibleList(ProjectContext.projects || []).map(p => {
       const cur = p.id === ProjectContext.current;
-      const sub = st === "folder" ? (p.file || I18N.t("파일 없음 — [저장]하면 만듦")) : "";
-      return item(cur ? " is-cur" : "", `data-click="WorkFile.openProject" data-click-args='${escapeAttr(JSON.stringify([p.id]))}'${!admin && !cur ? " disabled" : ""}`,
-        escapeHtml(ProjectCode.label(p)), escapeHtml(sub));
+      const tip = st === "folder" ? `projects/${p.file || I18N.t("파일 없음 — [저장]하면 만듦")}` : "";   // 파일 이름은 마우스를 올렸을 때만
+      return item(cur ? " is-cur" : "", `data-click="WorkFile.openProject" data-click-args='${escapeAttr(JSON.stringify([p.id]))}' title="${escapeAttr(tip)}"${!admin && !cur ? " disabled" : ""}`,
+        escapeHtml(ProjectCode.label(p)));
     });
     html += `<div class="g-menu-title">${I18N.t(st === "folder" ? "이 폴더의 프로젝트" : "프로젝트")}</div>`;
     html += rows.length ? `<div class="wf-list">${rows.join("")}</div>` : `<div class="wf-empty">${I18N.t("프로젝트가 없습니다 — 새 프로젝트를 만드세요")}</div>`;

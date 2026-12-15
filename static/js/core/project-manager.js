@@ -272,19 +272,11 @@ var ProjectManager = {
     if (codeEl) codeEl._userEdited = false;
     if (this._wizMode === "sample") {
       if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
-      if (codeEl) codeEl.value = "SAMPLE";
-    } else {
-      if (nameEl) nameEl.value = "";
-      if (codeEl) codeEl.value = "";
-    }
+    } else if (nameEl) nameEl.value = "";
+    if (codeEl) codeEl.value = ProjectCode.next();   // 임시 약칭 (만든 날 + 일련번호) — 정식 등록되면 바꿈
     this.updateWizardPreview();
   },
-  // 프로젝트명을 쓰면 약칭을 미리 채움 (사용자가 약칭을 직접 고치면 그대로 둠)
-  onWizardNameInput(val) {
-    const codeEl = document.getElementById("pmWizCode");
-    if (codeEl && !codeEl._userEdited) codeEl.value = ProjectCode.suggest(val);
-    this.updateWizardPreview();
-  },
+  onWizardNameInput() { this.updateWizardPreview(); },
   onWizardCodeInput() {
     const codeEl = document.getElementById("pmWizCode");
     if (codeEl) codeEl._userEdited = true;

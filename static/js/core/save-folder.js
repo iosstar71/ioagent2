@@ -4,10 +4,11 @@
 //  <고른 폴더>/            ← 프로그램 폴더(index.html · static/)를 고르면 그 안의 data/ 를 씀
 //    iostar-pm_설정.json    작업 공간 설정 = 기본 프로젝트(DEFAULT)의 공통 자료: 계정 · 암호 · 역할, 테마, 공정 유형
 //    projects/*.json        프로젝트 원본 — 이 폴더의 파일이 곧 프로젝트 목록 (등록 단계 없음)
-//    backups/               저장 직전 사본 (프로젝트마다 최근 KEEP 개), deleted/ 지운 파일
+//    backups/               복원 지점 (직접 만든 것 + 한꺼번에 바꾸기 직전 자동), deleted/ 지운 파일, renamed/ 이름을 바꾸기 전 파일
 //  브라우저(IndexedDB)는 사본: 폴더 위치 · 지금 연 프로젝트 하나 · 화면 설정. 초기화해도 폴더만 다시 고르면 그대로
 //   - 시작할 때(boot → sync): 설정 파일 → 계정, projects/ → 프로젝트 목록, 지금 프로젝트 → 파일이 원본
-//   - [저장]: 원본 파일에 씀. 덮어쓰기 전 파일은 backups/. 쓰기 전에 밖에서 바뀌었으면 덮어쓸지 · 다시 읽을지 물음
+//   - [저장]: 원본 파일에 씀 (저장마다 사본은 남기지 않음). 쓰기 전에 밖에서 바뀌었으면 덮어쓸지 · 다시 읽을지 물음
+//     약칭 · 프로젝트명이 바뀌어 파일 이름이 바뀌면 예전 파일은 backups/renamed/, 그 복원 지점은 새 이름으로
 //   - 폴더 바꾸기(connect): 새 폴더가 비었으면 옮겨 오기 · 지금 프로젝트만 · 빈 상태, 자료가 있으면 그 폴더 열기 · 지금 프로젝트 넣기
 //   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 원본 파일은 칩 메뉴의 [마스터 파일 내려받기]
 //   - 받은 파일 · 보낼 파일(exchange 표시)은 projects/ 에 있어도 목록에 넣지 않음 — [받은 파일 적용]으로 씀
@@ -15,7 +16,8 @@
 // =============================================================================
 var SaveFolder = {
   DB: "pprjmgmt-files",
-  KEEP: 20,
+  KEEP: 20,        // 직접 만든 복원 지점 (파일마다)
+  KEEP_AUTO: 5,    // 한꺼번에 바꾸기 직전 자동 복원 지점 (파일마다)
   SETTINGS: "iostar-pm_설정.json",
   SETTINGS_KIND: "IOSTAR_PM_WORKSPACE_v1",
   SEEN_KEY: "SF_SEEN::",          // + 프로젝트 ID → { name, mtime } 마지막으로 읽거나 쓴 원본 파일
@@ -128,13 +130,14 @@ var SaveFolder = {
     return { status: p.status || "ACTIVE", restricted: !!p.restricted, members: p.members || [], createdAt: p.createdAt || "", createdBy: p.createdBy || "" };
   },
   // 지금 프로젝트의 원본 파일 내용 (ProjectTransfer 의 프로젝트 백업 형식과 같음) — 암호 해시는 설정 파일에만
+  //  저장한 자료(브라우저 사본)로 만듦: 일부만 저장했을 때 저장하지 않은 화면의 변경이 파일에 섞이지 않게
   payload() {
     const pid = ProjectContext.current;
-    return {
-      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: ProjectData.currentName(),
-      exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "",
+    const pl = this._storedPayload(pid) || {
+      schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid,
       project: this._meta(pid), data: ProjectData.collect(), users: ProjectTransfer._usersOf(pid)
     };
+    return Object.assign(pl, { projectName: ProjectData.currentName(), exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "" });
   },
   // 브라우저에 있는 다른 프로젝트의 원본 파일 내용
   _storedPayload(pid) {
@@ -174,7 +177,7 @@ var SaveFolder = {
     return { name, mtime, pid, pname: payloadObj.projectName, code: String(((payloadObj.data || {}).projectConfig || {}).fileCode || ""), meta: payloadObj.project || {} };
   },
   async _writeStored(ws, pid) {
-    const pl = pid === ProjectContext.current && typeof wbsData !== "undefined" && AppBoot.uiReady ? this.payload() : this._storedPayload(pid);
+    const pl = pid === ProjectContext.current ? this.payload() : this._storedPayload(pid);
     if (!pl) return null;
     return this._writeProject(ws, this.fileNameOf(pl.data.projectConfig, pid), pl, pid);
   },
@@ -238,7 +241,6 @@ var SaveFolder = {
         ProjectContext.allUsers = DataRegistry.clone(users);
       }
     }
-    if (cur) await this._backupOld(ws, ws, this.SETTINGS);
     const mtime = await this._writeText(ws, this.SETTINGS, JSON.stringify(this._settingsPayload(users), null, 2));
     AppStore.setItem(this.SET_SEEN_KEY, String(mtime));
     return true;
@@ -495,12 +497,8 @@ var SaveFolder = {
         if (c === "reload") { if (await this.loadOriginal({ force: true })) await SyncManager.refresh(null, { skipConfirm: true, silent: true }); return false; }
         if (c !== "write") return false;
       }
-      await this._backupOld(ws, dir, name);
-      // 약칭 · 이름을 바꿔 파일 이름이 바뀌었으면 예전 이름 파일은 backups/ 로 옮김 (같은 프로젝트 파일이 둘이 되지 않게)
-      if (seen && seen.name && seen.name !== name && (await this._fileOf(dir, seen.name))) {
-        await this._backupOld(ws, dir, seen.name);
-        try { await dir.removeEntry(seen.name); } catch (e) { console.warn("[SaveFolder] old file", e); }
-      }
+      // 약칭 · 이름을 바꿔 파일 이름이 바뀌었으면 예전 이름 파일은 backups/renamed/ 로 (같은 프로젝트 파일이 둘이 되지 않게)
+      if (seen && seen.name && seen.name !== name && (await this._fileOf(dir, seen.name))) await this._retire(ws, dir, seen.name, name);
       const mtime = await this._writeText(dir, name, JSON.stringify(this.payload(), null, 2));
       this._setSeen(name, mtime);
       this._listFile(ProjectContext.current, name);
@@ -516,7 +514,19 @@ var SaveFolder = {
     const list = ProjectContext.localList(), p = list.find(x => x.id === pid);
     if (p && p.file !== name) { p.file = name; ProjectContext.saveLocalList(list); }
   },
-  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (최근 KEEP 개)
+  // 이름이 바뀐 원본: 예전 파일 → backups/renamed/<예전 이름>_<시각>.json, 그 복원 지점은 새 이름으로 (목록에 계속 보이게)
+  async _retire(ws, dir, oldName, newName) {
+    const old = await this._fileOf(dir, oldName), ob = oldName.replace(/\.json$/i, ""), nb = newName.replace(/\.json$/i, "");
+    await this._writeText(await this._sub(ws, "backups", "renamed"), `${ob}_${this._stamp()}.json`, await old.text());
+    try { await dir.removeEntry(oldName); } catch (e) { console.warn("[SaveFolder] old file", e); }
+    const bdir = await this._sub(ws, "backups"), pts = [];
+    for await (const [n, h] of bdir.entries()) if (h.kind === "file" && n.startsWith(ob + "_") && /^\d{14}(_[^.]*)?\.json$/.test(n.slice(ob.length + 1))) pts.push(n);
+    for (const n of pts) {
+      await this._writeText(bdir, nb + n.slice(ob.length), await (await this._fileOf(bdir, n)).text());
+      try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] rename point", e); }
+    }
+  },
+  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (폴더 바꾸기 · 전체 백업으로 다시 만들기 때 — 자동 복원 지점으로 셈)
   async _backupOld(ws, dir, name) {
     const old = await this._fileOf(dir, name);
     if (!old) return;
@@ -525,12 +535,16 @@ var SaveFolder = {
     await this._writeText(bdir, `${base}_${this._stamp(new Date(old.lastModified || Date.now()))}.json`, await old.text());
     await this._prune(bdir, base);
   },
-  // 저장 직전 사본 · 스냅샷(<이름>_<시각>[_<구분>].json)은 파일마다 최근 KEEP 개
+  // 복원 지점(<이름>_<시각>[_<구분>].json): 직접 만든 것(구분 「수동백업」)은 최근 KEEP 개, 자동은 최근 KEEP_AUTO 개
+  MANUAL_TAG: "수동백업",
   async _prune(bdir, base) {
-    const mine = [];
-    for await (const [n] of bdir.entries()) if (n.startsWith(base + "_") && /^\d{14}(_[^.]*)?\.json$/.test(n.slice(base.length + 1))) mine.push(n);
-    mine.sort((a, b) => a.slice(base.length + 1, base.length + 15).localeCompare(b.slice(base.length + 1, base.length + 15)));
-    for (const n of mine.slice(0, Math.max(0, mine.length - this.KEEP))) { try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] prune", e); } }
+    const man = [], auto = [];
+    for await (const [n] of bdir.entries()) {
+      const rest = n.startsWith(base + "_") ? n.slice(base.length + 1) : "", m = rest.match(/^(\d{14})(?:_([^.]*))?\.json$/);
+      if (m) (m[2] === this.MANUAL_TAG ? man : auto).push(n);
+    }
+    const drop = (list, keep) => list.sort().slice(0, Math.max(0, list.length - keep));
+    for (const n of drop(man, this.KEEP).concat(drop(auto, this.KEEP_AUTO))) { try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] prune", e); } }
   },
 
   // [전체 새로고침] · 밖에서 바뀐 파일 읽기: 원본 파일이 브라우저 사본과 다르면 바꿈 → true (화면은 부른 쪽이 SyncManager.refresh)
@@ -544,7 +558,8 @@ var SaveFolder = {
     const seen = this._seenOf(pid);
     if (!opts.force && seen && seen.name === name && seen.mtime === file.lastModified) return false;
     const stored = LocalBackend._read(pid) || {};
-    if (Array.isArray(stored.wbsData) && stored.wbsData.length) BackupHistoryManager.createBackupSnapshot("원본파일읽기직전", "ALL", false);
+    // 내 자료를 버리고 파일 내용으로 바꿀 때만 복원 지점 (그냥 다시 읽기는 원본 파일이 곧 그 자료)
+    if (opts.force && Array.isArray(stored.wbsData) && stored.wbsData.length) BackupHistoryManager.createBackupSnapshot("원본파일로바꾸기직전", "ALL", false);
     if (!(await this._pull(ws, { pid, name, mtime: file.lastModified }, true))) return false;
     showToast(I18N.tf("📂 폴더의 원본 파일({n})이 바뀌어 그 내용으로 열었습니다.", { n: name }));
     return true;

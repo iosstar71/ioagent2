@@ -1,8 +1,9 @@
 // =============================================================================
 // [SimpleL] 작업 폴더의 백업 · 복원 (FolderBackup) — 세 단계, 모두 작업 폴더 안 (브라우저를 비워도 남음)
 // -----------------------------------------------------------------------------
-//  ① 복원 지점: backups/<파일>_<yyyyMMddHHmmss>[_<구분>].json — [저장] 직전 사본(구분 없음) + 올리기 · 적용 직전 등 스냅샷
-//     (파일마다 최근 SaveFolder.KEEP 개). [⏪ 복원] = 그 내용을 화면에 넣고 저장 → 바꾸기 전 파일도 사본으로 남아 되돌릴 수 있음
+//  ① 복원 지점: backups/<파일>_<yyyyMMddHHmmss>_<구분>.json — [+ 지금 복원 지점 만들기](구분 「수동백업」, 최근 SaveFolder.KEEP 개)
+//     + 받은 파일 적용 · 복원 · 초기화 · 가져오기처럼 한꺼번에 바꾸기 직전 자동(최근 SaveFolder.KEEP_AUTO 개). [저장]마다 사본은 남기지 않음
+//     [⏪ 복원] = 지금 것을 자동 복원 지점으로 남긴 뒤 그 내용을 화면에 넣고 저장 (되돌릴 수 있음)
 //  ② 지운 프로젝트: backups/deleted/<파일>_deleted_<시각>.json → [되살리기] = projects/ 로 다시
 //  ③ 작업 공간 전체 백업: backups/workspace/<시각>_작업공간.json (설정 · projects/ · 지운 프로젝트를 파일 하나로, 내려받기 가능)
 //     → [다시 만들기] 지금 폴더(지금 것은 먼저 전체 백업) 또는 빈 폴더에. 폴더를 잃었을 때 · 다른 PC 로 옮길 때도 같은 길
@@ -54,7 +55,7 @@ var FolderBackup = {
       const b = bases.filter(x => x.base === m[1])[0];
       if (!b) continue;
       const f = await h.getFile();
-      out.push({ name, pid: b.pid, label: b.label, when: this._when(m[2]), reason: m[3] || I18N.t("저장 직전"), size: f.size });
+      out.push({ name, pid: b.pid, label: b.label, when: this._when(m[2]), reason: m[3] === SaveFolder.MANUAL_TAG ? I18N.t("직접 만듦") : (m[3] || I18N.t("덮어쓰기 직전")), manual: m[3] === SaveFolder.MANUAL_TAG, size: f.size });
     }
     return out.sort((a, b) => b.when.localeCompare(a.when));
   },
@@ -64,7 +65,7 @@ var FolderBackup = {
     if (!tbody) return;
     const cur = ProjectContext.current, admin = ProjectData.isAdmin();
     const where = document.getElementById("bkSnapWhere");
-    if (where) where.textContent = I18N.tf("작업 폴더 {f}/backups — 파일마다 최근 {n}개", { f: SaveFolder.label(), n: SaveFolder.KEEP });
+    if (where) where.textContent = I18N.tf("작업 폴더 {f}/backups — 직접 만든 것 {n}개 · 자동 {a}개까지", { f: SaveFolder.label(), n: SaveFolder.KEEP, a: SaveFolder.KEEP_AUTO });
     let rows;
     try { rows = await this.points(); } catch (e) { tbody.innerHTML = `<tr><td colspan="6" class="u-tc u-c-muted u-p-14">${escapeHtml(e.message)}</td></tr>`; return; }
     if (!admin) rows = rows.filter(r => r.pid === cur);
@@ -83,7 +84,7 @@ var FolderBackup = {
       const a = UiEvents.args(r.name), other = r.pid !== cur;
       return `<tr>
         <td class="u-bold u-c-primary">${escapeHtml(r.when)}</td>
-        <td><span class="status-badge-chip chip-progress">${escapeHtml(r.reason)}</span></td>
+        <td><span class="status-badge-chip ${r.manual ? "chip-completed" : "chip-progress"}">${escapeHtml(r.reason)}</span></td>
         <td><b>${escapeHtml(r.label)}</b></td>
         <td class="u-fs-xs fb-file">${escapeHtml(r.name)}</td>
         <td class="u-fs-xs">${escapeHtml(this._size(r.size))}</td>
@@ -92,7 +93,7 @@ var FolderBackup = {
           <button class="btn btn-warning btn-sm" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
           <button class="btn btn-danger btn-sm" data-click="FolderBackup.remove" data-click-args="${a}">🗑️ ${escapeHtml(I18N.t("삭제"))}</button>
         </td></tr>`;
-    }).join("") : `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [저장]할 때마다 저장 직전 파일이 남고, [+ 지금 복원 지점 만들기]로 직접 만들 수 있습니다."))}</td></tr>`;
+    }).join("") : `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 적용 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`;
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(tbody);
     await this.renderExtra();
   },
@@ -115,7 +116,8 @@ var FolderBackup = {
     if (!data) return showToast(I18N.t("⚠️ 프로젝트 자료가 없는 파일입니다."), "warning");
     if (json.projectId && json.projectId !== ProjectContext.current) return showToast(I18N.t("⚠️ 다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."), "warning");
     openConfirmDialog(I18N.tf("[{p}] 프로젝트를 복원 지점 [{n}] 의 내용으로 바꾸고 저장합니다.", { p: ProjectData.currentName(), n: name }) +
-      `\n· ${I18N.t("바뀌는 것")}: ${I18N.t("프로젝트 설정")} +\n${DataCheck.diffText(ProjectData.collect(), data)}\n· ${I18N.t("지금 파일은 복원 지점으로 남아 되돌릴 수 있습니다.")}`, () => {
+      `\n· ${I18N.t("바뀌는 것")}: ${I18N.t("프로젝트 설정")} +\n${DataCheck.diffText(ProjectData.collect(), data)}\n· ${I18N.t("지금 것은 복원 지점으로 남아 되돌릴 수 있습니다.")}`, () => {
+      BackupHistoryManager.createBackupSnapshot("복원직전", "ALL", false);
       const keepName = projectConfig.projectName;
       DataRegistry.apply(data, Object.keys(data));
       projectConfig.projectName = keepName;

@@ -640,7 +640,7 @@ var SimpleDashboardV2 = {
     const blob = ExcelSync._buildXlsxBlob([{ name: "기준일지연통합", colWidths, rows: sheetRows }]);
     const stamp = String(d.refDate || "").replace(/-/g, "");
     const fname = typeof ExcelSync.reportName === "function"
-      ? ExcelSync.reportName("기준일지연통합", [], "xlsx", stamp)
+      ? ExcelSync.reportName("기준일지연통합", [], "xlsx")
       : `기준일지연통합_${stamp}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
     if (typeof showToast === "function") showToast(`기준일(${d.refDate}) 지연 통합 엑셀(${fname}, ${d.delayItems.length}건)을 내려받았습니다.`);

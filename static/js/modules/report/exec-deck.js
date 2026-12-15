@@ -190,7 +190,7 @@ var ExecDeck = {
       pal: ExcelSync.getExportThemePalette(),
       author: (integ && integ.author) || (AuthManager.getCurrentUser() || {}).name || "",
       docNo: `${codeRaw}_주간보고서_${yr}W${wk}`,
-      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}.pptx`
+      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}_${DayUtil.today().replace(/-/g, "")}.pptx`
     };
   },
 
