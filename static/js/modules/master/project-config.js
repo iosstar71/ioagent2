@@ -46,7 +46,7 @@ let projectConfig = {
   holidays: []
 };
 
-// 시스템 타이틀: 화면 왼쪽 위 · 브라우저 탭 이름 — 프로젝트와 무관하게 하나 (Admin > 프로젝트 에서 정함)
+// 시스템 타이틀: 화면 왼쪽 위 · 멤버 선택 화면 · 브라우저 탭 이름 — 프로젝트와 무관하게 하나 (Admin > 시스템 설정, 비우면 프로그램 이름)
 var SystemTitle = {
   KEY: "IOSTAR_SYSTEM_TITLE",
   // 예전 판 이름(Standalone · PM Hub · AX …)으로 남은 값은 지금 판 이름으로 보임
@@ -54,11 +54,11 @@ var SystemTitle = {
   get() { let v = ""; try { v = String(AppStore.getItem(this.KEY) || "").trim(); } catch (e) {} return this.OLD.test(v) ? "" : v; },
   text() { return this.get() || APP_VERSION.name; },
   _store(v) { try { if (v) AppStore.setItem(this.KEY, v); else AppStore.removeItem(this.KEY); } catch (e) {} },
-  // [프로젝트 설정 > 기본정보]의 시스템 타이틀 칸은 관리자(SYS_ADMIN)에게만
+  // 입력칸(Admin > 시스템 설정 — 관리자만 여는 화면) · 멤버 선택 화면 제목
   fill() {
-    const card = document.getElementById("sysTitleCard");
-    if (card) card.hidden = !(typeof ProjectManager !== "undefined" && AuthManager.currentUser && ProjectManager.isSysAdmin());
-    const el = document.getElementById("cfgSystemTitle"); if (el && document.activeElement !== el) el.value = this.get();
+    const el = document.getElementById("cfgSystemTitle");
+    if (el) { el.placeholder = APP_VERSION.name; if (document.activeElement !== el) el.value = this.get(); }
+    document.querySelectorAll(".login-card-brand-name").forEach(n => { n.textContent = this.text(); });
   },
   save() {
     const el = document.getElementById("cfgSystemTitle");

@@ -88,10 +88,10 @@ var ScreenRender = {
       renderProjectUsersTable();
       if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
-      SystemTitle.fill();
       if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs();
     },
     "tab-config": () => {
+      SystemTitle.fill();
       StorageManager.updateUsageInfo();
       DbConnector.renderConfigForm();
       HomeScreenManager.syncConfigUi();

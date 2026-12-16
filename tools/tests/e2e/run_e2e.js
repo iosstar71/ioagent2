@@ -845,8 +845,9 @@ async function main() {
       o.header = !!document.getElementById("btnHeaderRefreshAll") && document.getElementById("btnHeaderRefreshAll").tagName === "BUTTON" && !document.getElementById("gStatusMenu") && !document.getElementById("btnProjectManager");
       o.who = document.getElementById("gUserWho").textContent.includes("—") && !/admin\)/.test(document.getElementById("headerCurrentUserBadge").textContent);
       await ProjectManager.open(); await wait(500);
-      o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !document.getElementById("sysTitleCard").hidden && GShell.allowed("tab-config") && !AuthManager.canAccessTab("PM", "tab-config") && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
-      document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; SystemTitle.reset();
+      o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !!document.querySelector("#tab-config [data-subpane=security] #sysTitleCard") && !document.querySelector("#tab-master #cfgSystemTitle") && GShell.allowed("tab-config") && !AuthManager.canAccessTab("PM", "tab-config") && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !!document.getElementById("cfgSystemTitle") && !document.getElementById("projectManagerModal");
+      GShell.go("tab-config"); await wait(300); o.ph = document.getElementById("cfgSystemTitle").placeholder === APP_VERSION.name;
+      document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; SystemTitle.save(); o.title = document.getElementById("headerSystemTitleText").textContent; o.login = document.querySelector(".login-card-brand-name").textContent === "E2E 타이틀"; SystemTitle.reset(); o.ph = o.ph && o.login && document.querySelector(".login-card-brand-name").textContent === APP_VERSION.name;
       GShell.go("tab-merge"); SubTabs.show("merge", "merge"); await wait(400);
       // SimpleL 자료 관리: 항목 고르기 없이 서브시스템별(작업 자료 전부) · 프로젝트 전체(모든 자료) — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
       MergeTable.setUnit("sys"); const w = MergeTable.selected().join(); MergeTable.setUnit("prj"); const b2 = MergeTable.selected().join(), sc = MergeTable.scope(), sum = document.getElementById("mtSummary").textContent; MergeTable.setUnit("sys");
@@ -862,7 +863,7 @@ async function main() {
       changeTheme(cur); await wait(300);
       return o; });
     check("Requests: sub menus in one row; no autosave (edit → dirty → refresh restores); header refresh button, member name; project management and system title in Admin; data set presets; manual included; old theme value (navy) opens as Light with line icons",
-      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.oldTheme && rq.help && rq.delRow, JSON.stringify(rq));
+      rq.subTabs && rq.noAuto && rq.dirty && rq.reverted && rq.header && rq.who && rq.admin && rq.ph && rq.title === "E2E 타이틀" && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.oldTheme && rq.help && rq.delRow, JSON.stringify(rq));
     // 언어 고르기는 Workgroup 에만 (SimpleL 은 한국어) — 영어 화면 시험은 Workgroup E2E 에서
     const lang = await wc.evaluate(() => { const slot = document.querySelector(".login-lang-slot"); return !slot || slot.hidden; });
     check("SimpleL shows no language picker (Korean only; English is a Workgroup option)", lang);
@@ -1203,11 +1204,11 @@ async function main() {
     }, [wgJson, beforeIds]);
     check("A Workgroup project backup (JSON, v0.4.0) opens in SimpleL as a new project (Tasks · REQ · members)",
       !!wg.pid && wg.wbs === wg.src && wg.req > 0 && wg.members >= 8, JSON.stringify(wg));
-    // Admin: SimpleL 에도 관리자에게 보임 — 전체 멤버 · SDLC 유형 · 보안·인증만 (프로젝트 · 데이터 관리 · 저장소는 없음)
+    // Admin: SimpleL 에도 관리자에게 보임 — 전체 멤버 · SDLC 유형 · 시스템 설정(타이틀 · 보안)만 (프로젝트 · 데이터 관리 · 저장소는 없음)
     const adm = await pm.evaluate(async () => { GShell.go("tab-config"); await new Promise(r => setTimeout(r, 500));
       return { on: GShell.allowed("tab-config") && document.querySelector(".tab-pane.active").id === "tab-config",
         subs: [...document.querySelectorAll('.master-subtab-bar[data-group="config"] .master-subtab-btn')].map(b => b.getAttribute("data-subtab")).join() }; });
-    check("SimpleL Admin menu for the admin: all members, SDLC types, security only", adm.on && adm.subs === "users,process,security", JSON.stringify(adm));
+    check("SimpleL Admin menu for the admin: all members, SDLC types, system settings only", adm.on && adm.subs === "users,process,security", JSON.stringify(adm));
     } catch (e) { stepError("Workgroup backup compatibility · data management", e); }
     const pages = [pm, wa, wc].filter(Boolean);
     check("No requests outside /pprjmgmt (no server, no external calls) and no page errors",

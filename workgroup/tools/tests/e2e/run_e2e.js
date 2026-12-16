@@ -493,7 +493,8 @@ async function localMain() {
     o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function";
     o.who = document.getElementById("gUserWho").textContent.includes("—");
     await ProjectManager.open(); await wait(600);
-    o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !document.getElementById("sysTitleCard").hidden && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
+    o.admin = document.querySelector(".tab-pane.active").id === "tab-master" && !!document.querySelector("#tab-config [data-subpane=security] #sysTitleCard") && !document.querySelector("#tab-master #cfgSystemTitle") && !!document.getElementById("pmWizName") && !document.getElementById("pmNewName") && !document.getElementById("projectManagerModal");
+    GShell.go("tab-config"); await wait(300); o.ph = document.getElementById("cfgSystemTitle").placeholder === APP_VERSION.name;
     document.getElementById("cfgSystemTitle").value = "E2E 타이틀"; await SystemTitle.save();
     o.title = document.getElementById("headerSystemTitleText").textContent;
     o.served = /E2E 타이틀/.test(await (await fetch("static/js/config/app-config.js", { cache: "no-store" })).text());
@@ -508,7 +509,7 @@ async function localMain() {
     changeTheme(cur); await wait(300);
     return o; });
   check("0.6.0 requests: sub menus in one row; header refresh button, help in the admin menu, member name - role; project management and system title (stored on the server) in Admin; data set presets; settings tab names; user manual with release notes (no Word file); old theme value (navy) opens as Light",
-    rq.subTabs && rq.header && rq.who && rq.admin && rq.title === "E2E 타이틀" && rq.served && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.manual && rq.oldTheme && rq.delRow, JSON.stringify(rq));
+    rq.subTabs && rq.header && rq.who && rq.admin && rq.ph && rq.title === "E2E 타이틀" && rq.served && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.manual && rq.oldTheme && rq.delRow, JSON.stringify(rq));
   // [v3.2.0] 큰 글씨: 아주 크게(130%)에서도 모든 화면에 페이지 가로 넘침 없음, 머리글 한 줄, WBS 는 접으면 화면 안
   const big = await page.evaluate(async () => {
     UiScale.set(1.3); const over = [];

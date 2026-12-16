@@ -954,7 +954,6 @@ body.neo-detail-open #tab-wbs.active > .sub-header-bar, body.rec-panel-open .tab
 .g-header .storage-status-box { cursor: default; }
 .sys-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sys-title-row input { width: 280px; max-width: 100%; font-weight: 700; }
-.pm-admin-card { border-left: 4px solid var(--primary); }
 .pm-list-wrap { max-height: 320px; margin-top: 8px; }
 .pm-c-id { width: 70px; }
 .pm-c-st { width: 80px; }

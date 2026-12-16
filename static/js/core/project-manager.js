@@ -192,7 +192,6 @@ var ProjectManager = {
     if (typeof GShell !== "undefined") GShell.go("tab-master"); else switchTab("tab-master");
     if (typeof AuthManager !== "undefined" && AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
     if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("basic");
-    SystemTitle.fill();
     await this.renderPanels();
   },
   // 새 프로젝트는 한 곳([신규 · 샘플 프로젝트 추가] 창)에서만 — 이름 · 기간 · 설정 복사

@@ -10,7 +10,7 @@
    "inline_hex": 0
   },
   "tab-config": {
-   "inline": 46,
+   "inline": 45,
    "inline_hex": 0
   },
   "tab-defects": {
@@ -80,7 +80,7 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 332,
+  "html_inline": 331,
   "html_inline_hex": 4,
   "js_hex": 124,
   "js_inline": 264

@@ -2258,16 +2258,6 @@
             <div id="masterProjectPanel" data-project-panel="compact"></div>
           </div>
         </div>
-        <!-- 시스템 타이틀 (관리자만 — 모든 프로젝트 공통) -->
-        <div class="card sys-title-card" id="sysTitleCard" hidden>
-          <div class="card-title"><span>🏷️ 시스템 타이틀</span></div>
-          <div class="sys-title-row">
-            <input type="text" id="cfgSystemTitle" maxlength="40" placeholder="PM Hub" data-change="SystemTitle.save">
-            <button class="btn btn-sm" data-btn="save" data-click="SystemTitle.save">💾 적용</button>
-            <button class="btn btn-sm" data-btn="neutral" data-click="SystemTitle.reset">기본값으로</button>
-            <span class="lk-hint">화면 왼쪽 위와 브라우저 탭에 나오는 이름입니다. 모든 프로젝트에 똑같이 적용됩니다 (관리자만 고칠 수 있음).</span>
-          </div>
-        </div>
         <!-- [1-1] 프로젝트 기본정보 -->
         <div class="card wr-sec-card" style="border-left: 4px solid var(--primary);" data-fold-group="ms-basic" data-fold-key="ms:basic">
           <div class="card-title wr-sec-head">
@@ -2779,7 +2769,7 @@
     <div id="tab-config" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">⚙️ Admin</span><span class="neo-ph-desc">프로젝트 목록 · 전체 멤버 · SDLC 유형 · 보안 · 데이터 관리 등 프로그램 전체 설정입니다.</span>
+          <span class="sub-title">⚙️ Admin</span><span class="neo-ph-desc">전체 멤버 · SDLC 유형 · 시스템 설정 (타이틀 · 보안) 등 모든 프로젝트에 공통인 설정입니다.</span>
           <span class="status-badge-chip chip-delayed" style="background:var(--tint-info); color:var(--tint-info-text); border-color:var(--border-color);">👑 관리자(SYS_ADMIN) 전용 메뉴</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
         </div>
@@ -2788,7 +2778,7 @@
       <div class="master-subtab-bar" data-group="config">
         <button class="master-subtab-btn active" data-subtab="users" data-click="SubTabs.show" data-click-args='["config", "users"]'>👥 전체 멤버</button>
         <button class="master-subtab-btn" data-subtab="process" data-click="SubTabs.show" data-click-args='["config", "process"]'>🔄 SDLC 유형</button>
-        <button class="master-subtab-btn" data-subtab="security" data-click="SubTabs.show" data-click-args='["config", "security"]'>🔐 보안·인증</button>
+        <button class="master-subtab-btn" data-subtab="security" data-click="SubTabs.show" data-click-args='["config", "security"]'>⚙️ 시스템 설정</button>
 <template data-edition="workgroup">
         <button class="master-subtab-btn" data-subtab="db" data-click="SubTabs.show" data-click-args='["config", "db"]'>🔌 저장소 · DB · 백업</button>
 </template>
@@ -3002,7 +2992,16 @@
 
       <div class="master-subpane" data-group="config" data-subpane="security">
         <div class="u-flex u-col u-gap-16">
-        <div class="card" style=" border-left: 4px solid var(--primary);">
+        <div class="card sys-title-card pm-admin-card" id="sysTitleCard">
+          <div class="card-title"><span>1. 🏷️ 시스템 타이틀</span></div>
+          <div class="sys-title-row">
+            <input type="text" id="cfgSystemTitle" maxlength="40" data-change="SystemTitle.save">
+            <button class="btn btn-sm" data-btn="save" data-click="SystemTitle.save">💾 적용</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="SystemTitle.reset">기본값으로</button>
+            <span class="lk-hint">화면 왼쪽 위 · 멤버 선택 화면 · 브라우저 탭에 나오는 이름입니다. 비우면 프로그램 이름. 모든 프로젝트에 똑같이 적용됩니다.</span>
+          </div>
+        </div>
+        <div class="card pm-admin-card">
           <div class="card-title">
             <span>2. 사내망 보안 인증 정책 · 자동 세션 잠금 및 관리자 암호 변경</span>
             <span class="u-fs-xs u-c-success u-bold">🛡️ 폐쇄망/사내망 HTTP 환경 SHA-256 암호화 인증 적용</span>

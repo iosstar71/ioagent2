@@ -1221,7 +1221,7 @@ header.g-header > .g-brand { flex: 0 1 auto; min-width: 0; }
 }
 @media (max-width: 1180px) {
   .g-search kbd, .g-header .g-date .report-date-label, .g-header .g-date .day-of-week-tag, .g-header .g-status .storage-text { display: none; }
-  .g-header #headerSystemTitleText { display: none; }
+  .g-header #headerSystemTitleText { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .g-header .g-brand .header-project-select { max-width: 170px; }
 }
 /* =============================================================================

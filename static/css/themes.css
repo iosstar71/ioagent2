@@ -210,6 +210,8 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="pop"] .g-group { color: #121212; font-weight: 700; }
 [data-theme="pop"] .g-group.active svg.iostar-ico { color: #121212; opacity: 1; }
 [data-theme="pop"] .card, [data-theme="pop"] .kpi-card, [data-theme="pop"] .sub-header-bar { border: 1px solid #1F1F1F; border-radius: 10px; box-shadow: none; }
+/* Admin 카드의 왼쪽 주색 띠 (세 테마 공통 — 테마 레이어의 .card 테두리보다 뒤) */
+[data-theme] .card.pm-admin-card { border-left: 4px solid var(--primary); }
 [data-theme="pop"] .hero-banner { background: #FFD60A; color: #121212; border: 2px solid #121212; box-shadow: 2px 2px 0 #121212; padding: 14px 22px; }
 [data-theme="pop"] .hero-meta, [data-theme="pop"] .hero-kpi-label, [data-theme="pop"] .hero-meta b, [data-theme="pop"] .hero-rate,
 [data-theme="pop"] .hero-gap, [data-theme="pop"] .hero-pill, [data-theme="pop"] .hero-pill b { color: #121212; }
