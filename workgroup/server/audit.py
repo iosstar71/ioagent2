@@ -10,13 +10,13 @@
                                                        다운로드가 제한된 멤버는 403 DOWNLOAD_BLOCKED
   POST /api/audit/event      {kind: MERGE, target, detail} → 화면에서만 알 수 있는 일(파일 Merge 반영) 기록
 """
+import datetime
 import re
-import sqlite3
 import threading
 import time
 
-from . import settings
-from .common import AuthError, MANAGER_ROLES, now_str
+from . import db, settings
+from .common import AuthError, MANAGER_ROLES, now_dt, now_str
 from .logger import write_server_log
 
 KINDS = {
@@ -48,15 +48,10 @@ def keep_days():
         return 365
 
 
-def _path():
-    return settings.DATA_DIR / "audit_log.db"
-
-
 def _connect():
-    settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(_path()), timeout=10)
-    conn.execute("""CREATE TABLE IF NOT EXISTS TB_AUDIT_LOG (
-        LOG_ID INTEGER PRIMARY KEY AUTOINCREMENT, LOGGED_AT TEXT NOT NULL, EMP_NO TEXT, IP TEXT,
+    conn = db.connect_audit()
+    conn.execute(f"""CREATE TABLE IF NOT EXISTS TB_AUDIT_LOG (
+        LOG_ID {db.IDENTITY}, LOGGED_AT TEXT NOT NULL, EMP_NO TEXT, IP TEXT,
         PROJECT_ID TEXT, KIND TEXT NOT NULL, TARGET TEXT, DETAIL TEXT)""")
     conn.execute("CREATE INDEX IF NOT EXISTS IX_AUDIT_AT ON TB_AUDIT_LOG (LOGGED_AT)")
     return conn
@@ -81,11 +76,11 @@ def write(kind, emp="", ip="", pid="", target="", detail=""):
                              (now_str(), str(emp or "")[:60], str(ip or "")[:60], str(pid or "")[:40], kind, str(target or "")[:300], str(detail or "")[:2000]))
                 if time.time() - _last_purge[0] > 3600:
                     _last_purge[0] = time.time()
-                    conn.execute("DELETE FROM TB_AUDIT_LOG WHERE LOGGED_AT < datetime('now', 'localtime', ?)", (f"-{keep_days()} days",))
+                    conn.execute("DELETE FROM TB_AUDIT_LOG WHERE LOGGED_AT < ?", ((now_dt() - datetime.timedelta(days=keep_days())).strftime("%Y-%m-%d %H:%M:%S"),))
                 conn.commit()
             finally:
                 conn.close()
-    except sqlite3.Error as e:
+    except db.Error as e:
         write_server_log(f"[AUDIT] write failed ({kind} {target}): {e}")
 
 

@@ -24,7 +24,7 @@ import time
 
 from .common import AuthError, from_ts, now_str
 from .logger import write_server_log
-from . import audit
+from . import audit, db
 from .permission import can_write, owns_all
 from .settings import APP_CONFIG, DB_LOCK, app_features, load_app_config, BASE_DIR
 
@@ -47,15 +47,14 @@ def scope_of(key, part):
 
 
 def _schema(cur):
-    cur.executescript(
-        """
+    db.run_script(cur, f"""
         CREATE TABLE IF NOT EXISTS TB_LOCK (
           PROJECT_ID TEXT NOT NULL, SCOPE TEXT NOT NULL, EMP_NO TEXT NOT NULL, USER_NAME TEXT,
           ACQUIRED_AT TEXT, LAST_AT TEXT, EXPIRES REAL, MEMO TEXT,
           PRIMARY KEY (PROJECT_ID, SCOPE)
         );
         CREATE TABLE IF NOT EXISTS TB_LOCK_LOG (
-          LOG_ID INTEGER PRIMARY KEY AUTOINCREMENT, PROJECT_ID TEXT, SCOPE TEXT, EMP_NO TEXT, USER_NAME TEXT,
+          LOG_ID {db.IDENTITY}, PROJECT_ID TEXT, SCOPE TEXT, EMP_NO TEXT, USER_NAME TEXT,
           ACTION TEXT, AT TEXT, BY_EMP TEXT, MEMO TEXT
         );
         """

@@ -119,6 +119,37 @@ def delete_user(admin, emp):
     write_server_log(f"[USER] Deleted {emp} by {admin['empNo']}")
 
 
+def ensure_sso_user(ident, auto_register):
+    """회사 로그인으로 들어온 사번 → 이 프로그램의 멤버 (없으면 자동 등록: 일반 멤버 · 프로젝트 없음 — 권한은 PM · 관리자가 줌)"""
+    emp = str(ident.get("empNo") or "").strip()
+    if not EMP_NO_RE.match(emp):
+        raise AuthError(f"회사 사번({emp})이 이 프로그램의 멤버 ID 규칙(영문 · 숫자 · _ . - 2~30자)에 맞지 않습니다.", 400, "SSO_BAD_EMP")
+    key = emp.lower()
+    row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == key), None)
+    name, dept = str(ident.get("name") or "").strip()[:50], str(ident.get("dept") or "").strip()[:100]
+    if row is None and not auto_register:
+        raise AuthError(f"이 프로그램에 등록되지 않은 사번입니다({emp}). 관리자에게 멤버 등록을 요청하세요.", 403, "SSO_NOT_REGISTERED")
+    if row is not None and (not name or row.get("name") == name) and (not dept or row.get("dept") == dept):
+        return row
+
+    def mutate(users):
+        r = next((u for u in users if str(u.get("empNo", "")).lower() == key), None)
+        if r is None:
+            r = {"empNo": emp, "role": "MEMBER", "subsystem": "ALL", "pwdHash": "", "lang": "ko", "projectRoles": {},
+                 "registeredAt": now_str(), "sso": True}
+            users.append(r)
+        if name:
+            r["name"] = name
+        r.setdefault("name", emp)
+        if dept:
+            r["dept"] = dept
+        return r["empNo"]
+
+    _update(mutate, "SSO")
+    write_server_log(f"[USER] {'Updated' if row else 'Registered'} from company login: {emp}")
+    return next(u for u in Store.get_users() if str(u.get("empNo", "")).lower() == key)
+
+
 def ensure_second_admin():
     """[v3.7.0] 관리자 계정을 하나 더 둠 (admin2 / 초기 암호 1234) — 없을 때 한 번만 만듦"""
     with DB_LOCK:

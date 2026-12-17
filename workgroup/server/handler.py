@@ -27,7 +27,7 @@ from .settings import (
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
 from .security import verify_pwd
 from .permission import can_access_project, effective_user, is_sys_admin, membership
-from . import ai, audit, backup, file_api, locks, project_reset, snapshots, user_admin
+from . import ai, audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_server_log
 from .store import Store
@@ -159,8 +159,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         data = {"productName": c["product_name"], "brand": c["product_name"], "displayName": c.get("display_name", ""), "edition": c["edition"], "editionName": c["edition_name"],
                 "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(),
                 "defaultUi": c["default_ui"], "uiSwitch": c["allow_ui_switch"] == "1", "defaultTheme": c["default_theme"],
-                "selfReset": str(c.get("self_password_reset", "1")).strip().lower() not in ("0", "false", "no"), **app_features(c)}
-        try:   # 시스템 타이틀 (Admin > 프로젝트 에서 정함, 모든 멤버 공통)
+                "selfReset": str(c.get("self_password_reset", "1")).strip().lower() not in ("0", "false", "no"), **app_features(c),
+                "sso": sso.client_config()}
+        try:   # 시스템 타이틀 (Admin > 시스템 설정 에서 정함, 모든 멤버 공통)
             data["systemTitle"] = str(backup._meta_get("system_title", {"title": ""}).get("title") or "")[:40]
         except Exception:
             data["systemTitle"] = ""
@@ -216,6 +217,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     # ---- 인증 API ----
     def api_bootstrap(self, req):
+        """로그인 화면용 기본 정보 (버전 · 프로젝트 이름 · 서브시스템 목록, 로그인 필요 없음)"""
         pid = self._project_id(req)
         if not Store.get_project(pid):
             pid = DEFAULT_PROJECT
@@ -225,6 +227,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                               "subsystems": Store.get_subsystem_names(pid)})
 
     def api_login(self, req):
+        """멤버 ID · 암호 로그인 → 세션 토큰 (회사 공통 로그인을 켜면 관리자 비상용만)"""
         emp = str(req.get("empNo", "")).strip()
         pwd_hash = str(req.get("pwdHash", ""))
         LoginThrottle.check(emp)
@@ -234,6 +237,18 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 audit.write("LOGIN_FAIL", emp, audit.ip_of(self), "", emp, "5회 연속 실패 — 60초 잠금")
             write_server_log(f"[AUTH] Login failed: {emp} ({self.address_string()})")
             raise AuthError("멤버 ID 또는 암호가 일치하지 않습니다.", 401)
+        if not sso.local_login_allowed(row):
+            LoginThrottle.ok(emp)
+            raise AuthError("회사 공통 로그인을 사용합니다. 회사 계정으로 로그인하세요.", 403, "SSO_ONLY")
+        self._finish_login(row, req, emp)
+
+    def api_sso(self, req):
+        """회사 공통 로그인: 토큰 → 사번(sso.identify) → 이 프로그램의 멤버(권한은 프로그램 안에서 정한 그대로)"""
+        ident = sso.identify(self, req)
+        row = user_admin.ensure_sso_user(ident, sso.config()["auto_register"])
+        self._finish_login(row, req, row["empNo"], via_sso=True)
+
+    def _finish_login(self, row, req, emp, via_sso=False):
         # [v3.0.0] 멤버 선택할 프로젝트: 관리자는 선택하지 않아도 됨, 그 밖에는 참여 중인 프로젝트를 반드시 선택
         login_pid = str(req.get("loginProject") or "").strip()
         project = Store.get_project(login_pid) if login_pid else None
@@ -245,14 +260,16 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 raise AuthError("멤버 선택할 프로젝트를 선택하세요.", 400, "PROJECT_REQUIRED")
             if not membership(row, project["id"]):
                 LoginThrottle.ok(emp)
+                if via_sso and not Store._clean_project_roles(row.get("projectRoles")):
+                    raise AuthError("회사 계정은 확인했습니다. 아직 참여 중인 프로젝트가 없습니다 — PM · 관리자에게 프로젝트 멤버 등록을 요청하세요.", 403, "NOT_PROJECT_MEMBER")
                 raise AuthError("선택한 프로젝트의 사용자가 아닙니다. 프로젝트를 확인하세요.", 403, "NOT_PROJECT_MEMBER")
         LoginThrottle.ok(emp)
-        token, info = Sessions.create(row)
+        token, info = Sessions.create(row, via_sso=via_sso)
         if req.get("lang") in ("ko", "en"):
             info["lang"] = req["lang"]
         info["projectRoles"] = row.get("projectRoles") or {}
         info["loginProject"] = login_pid
-        write_server_log(f"[AUTH] Login: {info['empNo']} ({info['role']})")
+        write_server_log(f"[AUTH] Login{' (SSO)' if via_sso else ''}: {info['empNo']} ({info['role']})")
         eff = effective_user(info, Store.get_project(login_pid) if login_pid else None) if login_pid else self._effective_for(info, req)
         self._send_json(200, {"ok": True, "token": token, "user": public_user(eff), "loginProject": login_pid,
                               "projects": self._visible_projects(info)})
@@ -290,17 +307,27 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         return effective_user(base, project)
 
     def api_logout(self, req):
+        """세션 토큰 버리기"""
         Sessions.drop(self._token())
         self._send_json(200, {"ok": True})
 
     def api_me(self, req):
+        """지금 로그인한 사람 · 이 프로젝트에서의 권한 · 볼 수 있는 프로젝트"""
         base = Sessions.refresh_user(self._token())
         if not base:
             raise AuthError("멤버 선택이 필요합니다. (세션 만료 또는 미인증)", 401)
         self._send_json(200, {"ok": True, "user": public_user(dict(self._effective_for(base, req), mustChange=base.get("mustChange"))),
                               "projects": self._visible_projects(base)})
 
+    def _no_local_accounts(self):
+        """회사 공통 로그인을 켜면(관리자 비상용 외) 이 프로그램의 암호 · 가입 기능을 쓰지 않음"""
+        c = sso.config()
+        if c["enabled"] and c["local_login"] != "all":
+            raise AuthError("회사 공통 로그인을 사용합니다 — 암호 · 가입은 회사 계정에서 합니다.", 403, "SSO_ONLY")
+
     def api_register(self, req):
+        """새 멤버 스스로 등록 (회사 공통 로그인을 켜면 쓰지 않음)"""
+        self._no_local_accounts()
         row = Store.register_user(req.get("user") or {}, str(req.get("projectId") or "").strip() or None)
         write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']})")
         self._send_json(200, {"ok": True, "user": Store.public_value("projectUsers", [row])[0]})
@@ -322,6 +349,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     def api_reset_password(self, req):
         """[v3.0.2] 멤버 선택 화면 암호 초기화 (테스트 버전: 별도 인증 없음) — app.ini [security] self_password_reset=0 이면 거부"""
+        self._no_local_accounts()
         if str(APP_CONFIG.get("self_password_reset", "1")).strip().lower() in ("0", "false", "no"):
             raise AuthError("암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.", 403, "RESET_DISABLED")
         emp = str(req.get("empNo", "")).strip()
@@ -334,22 +362,26 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
 
     def api_password(self, req):
+        """로그인한 뒤 내 암호 바꾸기"""
         info = self._require_user(allow_must_change=True)
         Store.change_password(info["empNo"], str(req.get("oldHash", "")), str(req.get("newHash", "")))
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
     # ---- 데이터 API ----
     def api_db_test(self, req):
+        """DB 연결 확인"""
         self._require_user()
         conn = Store.connect()
         conn.close()
         self._send_json(200, {"ok": True, "message": f"SQLite DB 연결 확인 ({settings.DB_PATH.name})"})
 
     def api_db_init(self, req):
+        """화면 자료를 처음 상태로 (관리자)"""
         self._require_user(roles={"SYS_ADMIN"})
         self._send_json(200, {"ok": True, "message": Store.init_schema()})
 
     def api_db_load(self, req):
+        """자료 묶음 읽기 {keys} → {data, revs} (권한에 맞게 거른 것)"""
         info = self._require_user(req=req)
         keys = req.get("keys")
         data, revs = Store.load(keys if isinstance(keys, list) else None, info["projectId"], info)
@@ -358,6 +390,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "data": data, "revs": revs, "locks": lk})
 
     def api_db_save(self, req):
+        """자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림"""
         info = self._require_user(req=req)
         if info.get("projectStatus") == "ARCHIVED" and info.get("baseRole") != "SYS_ADMIN":
             raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
@@ -382,6 +415,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     # ---- 채팅 API ----
     def api_chat_send(self, req):
+        """채팅 글 쓰기"""
         info = self._require_user()
         message = str(req.get("message", "")).strip()
         if not message:
@@ -391,12 +425,14 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "message": msg})
 
     def api_chat_clear(self, req):
+        """채팅 글 지우기 (PM 이상)"""
         info = self._require_user(roles=MANAGER_ROLES)
         Store.chat_clear(info["projectId"])
         self._send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
 
     # ---- [v1.0.10] 프로젝트 API ----
     def api_projects_list(self, req):
+        """내가 볼 수 있는 프로젝트 목록"""
         base = self._require_user()
         projects = self._visible_projects(base)
         if base.get("baseRole") == "SYS_ADMIN":
@@ -406,6 +442,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "projects": projects, "current": base["projectId"]})
 
     def api_projects_create(self, req):
+        """프로젝트 만들기 (관리자만)"""
         info = self._require_user()
         if info.get("baseRole") != "SYS_ADMIN":
             raise AuthError("프로젝트는 관리자만 만들 수 있습니다.", 403)
@@ -428,6 +465,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         return eff
 
     def api_projects_update(self, req):
+        """프로젝트 이름 · 상태(사용 중지) 바꾸기 (그 프로젝트의 PM · 관리자)"""
         pid = str(req.get("id") or "")
         eff = self._require_project_manager(pid)
         p = Store.update_project(pid, req, eff.get("baseRole") == "SYS_ADMIN")
@@ -442,6 +480,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "title": title})
 
     def api_projects_delete(self, req):
+        """프로젝트 지우기 (관리자)"""
         self._require_user(roles={"SYS_ADMIN"})
         Store.delete_project(str(req.get("id") or ""))
         locks.release_all(str(req.get("id") or ""), "admin", "프로젝트 삭제")
@@ -467,6 +506,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         "/api/projects/members": api_projects_members,
         "/api/auth/bootstrap": api_bootstrap,
         "/api/auth/login": api_login,
+        "/api/auth/sso": api_sso,
         "/api/auth/logout": api_logout,
         "/api/auth/me": api_me,
         "/api/auth/register": api_register,

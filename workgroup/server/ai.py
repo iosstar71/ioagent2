@@ -26,7 +26,7 @@ import tempfile
 import threading
 import time
 
-from . import audit
+from . import audit, db
 from .common import AuthError, MANAGER_ROLES
 from .logger import write_server_log
 from .settings import BASE_DIR, DB_LOCK, load_app_config
@@ -133,7 +133,7 @@ def _save_admin(v):
     with DB_LOCK:
         conn = Store.connect()
         try:
-            conn.execute("INSERT OR REPLACE INTO TB_META VALUES (?, ?)", (META_KEY, json.dumps(v, ensure_ascii=False)))
+            db.upsert(conn.cursor(), "TB_META", {"META_KEY": META_KEY, "META_VALUE": json.dumps(v, ensure_ascii=False)}, ["META_KEY"])
             conn.commit()
         finally:
             conn.close()
@@ -735,6 +735,7 @@ def check(cfg, test=False):
 
 
 def api_check(h, req):
+    """AI 도우미를 쓸 수 있는지 (켜짐 · 권한 · 남은 횟수)"""
     info = h._require_user(req=req)
     if not _is_admin(info):
         raise AuthError("AI 점검은 Admin 만 할 수 있습니다.", 403)

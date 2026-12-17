@@ -58,6 +58,7 @@ def api_save(h, req):
 
 
 def api_list(h, req):
+    """스냅샷(복원 지점) 목록"""
     if req.get("all"):
         h._require_user(roles={"SYS_ADMIN"}, req=req)
         out = []
@@ -74,6 +75,7 @@ def api_list(h, req):
 
 
 def api_get(h, req):
+    """스냅샷(복원 지점) 하나 읽기"""
     pid = str(req.get("projectId") or "")
     h._require_project_manager(pid)
     path = _file(pid, req.get("id"))
@@ -84,6 +86,7 @@ def api_get(h, req):
 
 
 def api_delete(h, req):
+    """스냅샷(복원 지점) 지우기"""
     pid = str(req.get("projectId") or "")
     h._require_project_manager(pid)
     _file(pid, req.get("id")).unlink(missing_ok=True)

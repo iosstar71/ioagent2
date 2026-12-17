@@ -510,6 +510,22 @@ async function localMain() {
     return o; });
   check("0.6.0 requests: sub menus in one row; header refresh button, help in the admin menu, member name - role; project management and system title (stored on the server) in Admin; data set presets; settings tab names; user manual with release notes (no Word file); old theme value (navy) opens as Light",
     rq.subTabs && rq.header && rq.who && rq.admin && rq.ph && rq.title === "E2E 타이틀" && rq.served && rq.groups && /프로젝트 기본정보\|.*프로젝트 부가정보\|.*서브시스템/.test(rq.tabs) && rq.manual && rq.oldTheme && rq.delRow, JSON.stringify(rq));
+  // 회사 공통 로그인 화면 (app.ini [sso] — 서버 쪽은 test_server_api.py SsoTest): 켜면 멤버 ID · 암호 · 가입 대신 [회사 계정으로 시작], 꺼진 서버는 거절
+  const sso = await page.evaluate(async () => {
+    const pane = document.getElementById("loginFormPane"), o = {};
+    APP_CONFIG.sso = { enabled: true, localLogin: "admin_only", loginUrl: "", tokenQuery: "", tokenStorage: "e2e_tok" };
+    localStorage.setItem("e2e_tok", "abc");
+    AuthManager._ssoLocal = false; AuthManager._applySso();
+    o.on = pane.classList.contains("sso-on") && !document.getElementById("btnSsoLogin").hidden && !document.getElementById("lnkLocalLogin").hidden
+      && document.getElementById("lnkSsoPortal").hidden && document.getElementById("registerLinkRow").style.display === "none";
+    o.token = AuthManager._ssoToken(APP_CONFIG.sso) === "abc";
+    await AuthManager.ssoLogin(); o.refused = /회사 공통 로그인이 꺼져/.test(document.getElementById("lockErrorMessage").textContent);
+    AuthManager.showLocalLogin(); o.local = !pane.classList.contains("sso-on") && document.getElementById("btnSsoLogin").hidden;
+    delete APP_CONFIG.sso; localStorage.removeItem("e2e_tok"); AuthManager._ssoLocal = false; AuthManager._applySso(); AuthManager._err("lockErrorMessage", "");
+    o.off = !pane.classList.contains("sso-on") && document.getElementById("ssoLoginRow").hidden;
+    return o;
+  });
+  check("Company sign-in screen: [Start with company account] replaces ID · password · sign-up; token from storage; admin emergency sign-in; off by default", sso.on && sso.token && sso.refused && sso.local && sso.off, JSON.stringify(sso));
   // [v3.2.0] 큰 글씨: 아주 크게(130%)에서도 모든 화면에 페이지 가로 넘침 없음, 머리글 한 줄, WBS 는 접으면 화면 안
   const big = await page.evaluate(async () => {
     UiScale.set(1.3); const over = [];

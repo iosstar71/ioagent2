@@ -8,6 +8,8 @@
 사용법 (프로그램 폴더에서):
     python tools/tests/test_server_api.py
 """
+import base64
+import hmac
 import hashlib
 import json
 import shutil
@@ -1252,6 +1254,163 @@ class AiCliTest(AiBase):
                 alive = False
             self.assertFalse(alive, f"pid {pid} still running")
         self.PIDFILE.unlink(missing_ok=True)
+
+
+class SsoTest(unittest.TestCase):
+    """회사 공통 로그인 (app.ini [sso], server/sso.py) — 토큰으로 누구인지만, 권한은 프로그램 안의 것"""
+    call = ServerApiTest.__dict__["call"]
+    login = ServerApiTest.__dict__["login"]
+    SECRET = "test-secret-2026"
+
+    @classmethod
+    def setUpClass(cls):
+        import http.server
+        import threading
+
+        class Introspect(http.server.BaseHTTPRequestHandler):   # 사내 플랫폼의 토큰 확인 주소 흉내
+            def do_GET(self):
+                tok = self.headers.get("Authorization", "")[7:]
+                if tok == "good-token":
+                    body, code = {"active": True, "data": {"empNo": "pmo_kim", "userName": "김PMO", "deptName": "PMO팀"}}, 200
+                elif tok == "inactive-token":
+                    body, code = {"active": False}, 200
+                else:
+                    body, code = {"error": "invalid"}, 401
+                raw = json.dumps(body).encode()
+                self.send_response(code)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+
+            def log_message(self, *a):
+                pass
+
+        cls.idp = http.server.HTTPServer(("127.0.0.1", 0), Introspect)
+        threading.Thread(target=cls.idp.serve_forever, daemon=True).start()
+        cls.tmp = Path(tempfile.mkdtemp(prefix="axpmys_sso_"))
+        copy_program(cls.tmp)
+        set_ini(cls.tmp, sso_enabled=1, sso_mode="jwt", sso_jwt_secret=cls.SECRET, sso_jwt_issuer="portal",
+                sso_introspect_url=f"http://127.0.0.1:{cls.idp.server_address[1]}/check", sso_login_url="https://portal.example/login")
+        cls.port = free_port()
+        cls.base = f"http://127.0.0.1:{cls.port}"
+        cls.proc = subprocess.Popen([sys.executable, "wbs_db_server.py", "--port", str(cls.port), "--host", "127.0.0.1", "--silent"],
+                                    cwd=cls.tmp, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(cls.base + "/api/db/ping", timeout=1)
+                break
+            except Exception:
+                time.sleep(0.2)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.proc.terminate()
+        cls.proc.wait(timeout=5)
+        cls.idp.shutdown()
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def setUp(self):
+        set_ini(self.tmp, sso_mode="jwt", sso_field_emp="sub", sso_field_name="name", sso_field_dept="dept", sso_auto_register=1,
+                sso_local_login="admin_only", sso_token_cookie="", sso_trusted_proxies="127.0.0.1")
+
+    def jwt(self, sub, secret=None, exp=None, iss="portal", **extra):
+        enc = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).rstrip(b"=").decode()
+        head, body = enc({"alg": "HS256", "typ": "JWT"}), enc(dict({"sub": sub, "iss": iss, "exp": exp or time.time() + 600}, **extra))
+        sig = hmac.new((secret or self.SECRET).encode(), f"{head}.{body}".encode(), hashlib.sha256).digest()
+        return f"{head}.{body}." + base64.urlsafe_b64encode(sig).rstrip(b"=").decode()
+
+    def sso(self, token=None, project="DEFAULT", headers=None):
+        hd = dict({"Content-Type": "application/json"}, **(headers or {}))
+        body = {"loginProject": project}
+        if token is not None:
+            body["ssoToken"] = token
+        req = urllib.request.Request(self.base + "/api/auth/sso", data=json.dumps(body).encode(), headers=hd, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read() or b"{}")
+
+    def test_01_app_config_tells_the_screen_but_not_the_secret(self):
+        txt = urllib.request.urlopen(self.base + "/static/js/config/app-config.js").read().decode()
+        cfg = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+        self.assertEqual(cfg["sso"]["enabled"], True)
+        self.assertEqual(cfg["sso"]["localLogin"], "admin_only")
+        self.assertEqual(cfg["sso"]["loginUrl"], "https://portal.example/login")
+        self.assertNotIn(self.SECRET, txt)
+
+    def test_02_jwt_login_uses_the_program_role_and_skips_the_password_change(self):
+        s, d = self.sso(self.jwt("PMO_KIM"))   # 사번 대소문자 무시
+        self.assertEqual(s, 200, d)
+        self.assertEqual(d["user"]["empNo"], "pmo_kim")
+        self.assertEqual(d["user"]["role"], "PM")
+        self.assertFalse(d["user"]["mustChangePassword"])   # 초기 암호 상태여도 회사 로그인은 암호 변경을 묻지 않음
+        s2, d2 = self.call("/api/db/load", {"keys": ["wbsData"]}, d["token"], project="DEFAULT")
+        self.assertEqual(s2, 200, d2)
+
+    def test_03_bad_signature_expired_wrong_issuer_and_missing_token_are_refused(self):
+        self.assertEqual(self.sso(self.jwt("pmo_kim", secret="other"))[0], 401)
+        s, d = self.sso(self.jwt("pmo_kim", exp=time.time() - 5))
+        self.assertEqual((s, d.get("code")), (401, "SSO_EXPIRED"))
+        self.assertEqual(self.sso(self.jwt("pmo_kim", iss="elsewhere"))[0], 401)
+        s, d = self.sso("")
+        self.assertEqual((s, d.get("code")), (401, "SSO_NO_TOKEN"))
+
+    def test_04_new_employee_is_registered_as_member_without_projects(self):
+        s, d = self.sso(self.jwt("new_emp1", name="신입사원", dept="개발1팀"))
+        self.assertEqual((s, d.get("code")), (403, "NOT_PROJECT_MEMBER"), d)
+        self.assertIn("회사 계정은 확인했습니다", d["message"])
+        admin = self.ready_admin()
+        s, d = self.call("/api/admin/users/list", {}, admin)
+        row = next(u for u in d["users"] if u["empNo"] == "new_emp1")
+        self.assertEqual((row["name"], row["dept"], row["sysAdmin"], row["projectRoles"]), ("신입사원", "개발1팀", False, {}))
+        set_ini(self.tmp, sso_auto_register=0)
+        s, d = self.sso(self.jwt("stranger9"))
+        self.assertEqual((s, d.get("code")), (403, "SSO_NOT_REGISTERED"))
+
+    def test_05_password_login_only_for_the_admin_in_emergencies(self):
+        s, d = self.login("pmo_kim", "1234")
+        self.assertEqual((s, d.get("code")), (403, "SSO_ONLY"))
+        self.assertEqual(self.login("admin", self.admin_pwd())[0], 200)
+        s, d = self.call("/api/auth/register", {"user": {"empNo": "x_reg", "pwdHash": h("Abcd1234x")}, "projectId": "DEFAULT"})
+        self.assertEqual((s, d.get("code")), (403, "SSO_ONLY"))
+        set_ini(self.tmp, sso_local_login="off")
+        self.assertEqual(self.login("admin", self.admin_pwd())[0], 403)
+        set_ini(self.tmp, sso_local_login="all")
+        self.assertEqual(self.login("pmo_kim", "1234")[0], 200)
+
+    def test_06_introspect_mode_asks_the_platform(self):
+        set_ini(self.tmp, sso_mode="introspect", sso_field_emp="data.empNo", sso_field_name="data.userName", sso_field_dept="data.deptName")
+        s, d = self.sso("good-token")
+        self.assertEqual((s, d["user"]["empNo"]), (200, "pmo_kim"), d)
+        self.assertEqual(self.sso("bad-token")[0], 401)
+        s, d = self.sso("inactive-token")
+        self.assertEqual((s, d.get("code")), (401, "SSO_EXPIRED"))
+
+    def test_07_token_in_a_cookie(self):
+        set_ini(self.tmp, sso_token_cookie="PORTAL_TOKEN")
+        s, d = self.sso(None, headers={"Cookie": "a=1; PORTAL_TOKEN=" + self.jwt("pmo_kim")})
+        self.assertEqual(s, 200, d)
+
+    def test_08_gateway_header_mode_trusts_only_listed_addresses(self):
+        set_ini(self.tmp, sso_mode="header")
+        s, d = self.sso(None, headers={"X-User-Id": "pmo_kim"})
+        self.assertEqual(s, 200, d)
+        set_ini(self.tmp, sso_trusted_proxies="10.9.9.9")
+        s, d = self.sso(None, headers={"X-User-Id": "pmo_kim"})
+        self.assertEqual((s, d.get("code")), (403, "SSO_UNTRUSTED"))
+
+    def admin_pwd(self):
+        return self.__class__.__dict__.get("_admin_pwd", "1234")
+
+    def ready_admin(self):
+        s, d = self.login("admin", self.admin_pwd())
+        if d["user"].get("mustChangePassword"):
+            self.call("/api/auth/change-password", {"empNo": "admin", "oldHash": h("1234"), "newHash": h("Ssoadmin2026x")})
+            self.__class__._admin_pwd = "Ssoadmin2026x"
+            s, d = self.login("admin", "Ssoadmin2026x")
+        return d["token"]
 
 
 if __name__ == "__main__":

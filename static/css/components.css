@@ -1722,3 +1722,9 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .wr-detail-drawer-meta { display: flex; align-items: center; gap: 8px; }
 .wr-detail-chars, .wr-detail-hint { font-size: var(--fs-2xs, 10px); color: var(--text-muted); }
 .wr-detail-full { min-height: 82px; }
+
+/* [Workgroup] 회사 공통 로그인: 멤버 ID · 암호 · 가입 대신 [회사 계정으로 시작] */
+#loginFormPane.sso-on .login-field:not(#loginProjectRow), #loginFormPane.sso-on .login-actions, #loginFormPane.sso-on #registerLinkRow { display: none; }
+.sso-login { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
+.sso-login[hidden], .sso-login [hidden] { display: none; }
+.sso-login .btn { width: 100%; justify-content: center; }

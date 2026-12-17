@@ -2,10 +2,9 @@
 """[IOSTAR-PM 서버] 데이터 저장소 (SQLite)"""
 import hmac
 import json
-import sqlite3
 import time
 
-from . import settings
+from . import db, settings
 from .settings import (
     DATASETS,
     DATA_DIR,
@@ -38,18 +37,14 @@ from .audit import diff_events as audit_diff
 class Store:
     @staticmethod
     def connect():
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        conn = sqlite3.connect(str(settings.DB_PATH), timeout=10)
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
-        return conn
+        return db.connect()
 
     @classmethod
     def init_schema(cls):
         with DB_LOCK:
             conn = cls.connect()
             try:
-                conn.executescript(
+                db.run_script(conn, 
                     """
                     CREATE TABLE IF NOT EXISTS TB_WBS_DATASET (
                       DATA_KEY TEXT PRIMARY KEY,
@@ -141,14 +136,14 @@ class Store:
                 changed = True
         if changed:
             cls._write_dataset(cur, "projectUsers", users, revs or {}, "upgrade-v3")
-        cur.execute("INSERT OR REPLACE INTO TB_META VALUES ('membership_v3', ?)", (now_str(),))
+        db.upsert(cur, "TB_META", {"META_KEY": "membership_v3", "META_VALUE": now_str()}, ["META_KEY"])
         conn.commit()
 
     # ---- [v1.0.10] 여러 프로젝트: 프로젝트 목록 테이블, 채팅 프로젝트 구분, 조회용 미러 테이블에 PROJECT_ID 추가 ----
     @classmethod
     def _upgrade_multi_project(cls, conn):
         cur = conn.cursor()
-        cur.executescript(
+        db.run_script(cur, 
             """
             CREATE TABLE IF NOT EXISTS TB_PROJECT (
               PROJECT_ID TEXT PRIMARY KEY, PROJECT_NAME TEXT, STATUS TEXT DEFAULT 'ACTIVE',
@@ -158,7 +153,7 @@ class Store:
             CREATE TABLE IF NOT EXISTS TB_META (META_KEY TEXT PRIMARY KEY, META_VALUE TEXT);
             """
         )
-        cols = [r[1] for r in cur.execute("PRAGMA table_info(TB_WBS_CHAT)").fetchall()]
+        cols = db.columns(cur, "TB_WBS_CHAT")
         if "PROJECT_ID" not in cols:
             cur.execute("ALTER TABLE TB_WBS_CHAT ADD COLUMN PROJECT_ID TEXT DEFAULT 'DEFAULT'")
         if not cur.execute("SELECT 1 FROM TB_PROJECT WHERE PROJECT_ID = ?", (DEFAULT_PROJECT,)).fetchone():
@@ -171,7 +166,7 @@ class Store:
             for t in ("TB_WBS_CONFIG", "TB_WBS_SUBSYSTEM", "TB_WBS_TASK", "TB_WBS_DELIVERABLE", "TB_WBS_REQ", "TB_WBS_VOC",
                       "TB_WBS_NOTICE", "TB_WBS_COMMUNICATION"):
                 cur.execute(f"DROP TABLE IF EXISTS {t}")
-            cur.executescript(
+            db.run_script(cur, 
                 """
                 CREATE TABLE TB_WBS_CONFIG (
                   PROJECT_ID TEXT PRIMARY KEY, PROJECT_START_DATE TEXT, PROJECT_END_DATE TEXT, REPORT_DATE TEXT,
@@ -212,7 +207,7 @@ class Store:
             )
             for (pid,) in cur.execute("SELECT PROJECT_ID FROM TB_PROJECT").fetchall():
                 cls._write_mirror(cur, DATASETS.keys(), pid)
-            cur.execute("INSERT OR REPLACE INTO TB_META VALUES ('mirror_schema', ?)", (MIRROR_SCHEMA_VERSION,))
+            db.upsert(cur, "TB_META", {"META_KEY": "mirror_schema", "META_VALUE": MIRROR_SCHEMA_VERSION}, ["META_KEY"])
         conn.commit()
 
     # ---- [v1.0.10] v1.0.9 이하 SHA-256 암호 → PBKDF2 레코드로 일괄 전환 (같은 암호로 계속 멤버 선택 가능) ----
@@ -301,14 +296,14 @@ class Store:
                 {"id": r[0], "system": r[1], "priority": r[2], "title": r[3], "requester": r[4], "reqDate": r[5], "targetDate": r[6], "status": r[7], "action": r[8]}
                 for r in cur.fetchall()
             ]
-        except sqlite3.Error:
+        except db.Error:
             pass
         try:
             cur.execute("SELECT DATA_KEY, JSON_TEXT FROM TB_WBS_EXTRA_JSON")
             for k, txt in cur.fetchall():
                 if k in DATASETS and txt:
                     out[k] = json.loads(txt)
-        except sqlite3.Error:
+        except db.Error:
             pass
         return {k: v for k, v in out.items() if v not in (None, [], {})}
 
@@ -325,10 +320,8 @@ class Store:
 
     @staticmethod
     def _write_dataset(cur, key, value, revs, who):
-        cur.execute(
-            "INSERT OR REPLACE INTO TB_WBS_DATASET (DATA_KEY, JSON_TEXT, PART_REVS_JSON, UPDATED_AT, UPDATED_BY) VALUES (?, ?, ?, ?, ?)",
-            (key, json.dumps(value, ensure_ascii=False), json.dumps(revs, ensure_ascii=False), now_str(), who),
-        )
+        db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json.dumps(value, ensure_ascii=False),
+                                           "PART_REVS_JSON": json.dumps(revs, ensure_ascii=False), "UPDATED_AT": now_str(), "UPDATED_BY": who}, ["DATA_KEY"])
 
     @staticmethod
     def public_value(key, value):
@@ -590,9 +583,10 @@ class Store:
             cur.execute("DELETE FROM TB_WBS_SUBSYSTEM WHERE PROJECT_ID = ?", (pid,))
             for i, s_ in enumerate(get("subsystemsMeta")):
                 code = s_.get("code") or s_.get("name") or f"SYS_{i + 1}"
-                cur.execute("INSERT OR REPLACE INTO TB_WBS_SUBSYSTEM VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (pid, code, s_.get("name") or code, s_.get("domain", ""), s_.get("type", "SDLC"), s_.get("sdlcCode", ""),
-                             num(s_.get("weight")), s_.get("pm", ""), s_.get("desc", ""), i))
+                db.upsert(cur, "TB_WBS_SUBSYSTEM", {"PROJECT_ID": pid, "SUBSYSTEM_CODE": code, "SUBSYSTEM_NAME": s_.get("name") or code,
+                                                    "DOMAIN_NAME": s_.get("domain", ""), "PROJ_TYPE": s_.get("type", "SDLC"), "SDLC_CODE": s_.get("sdlcCode", ""),
+                                                    "WEIGHT": num(s_.get("weight")), "PM_NAME": s_.get("pm", ""), "DESCRIPTION": s_.get("desc", ""), "SORT_ORDER": i},
+                          ["PROJECT_ID", "SUBSYSTEM_CODE"])
         if "wbsData" in keys:
             cur.execute("DELETE FROM TB_WBS_TASK WHERE PROJECT_ID = ?", (pid,))
             for i, t in enumerate(get("wbsData"), 1):

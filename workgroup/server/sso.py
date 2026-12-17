@@ -1,0 +1,202 @@
+# -*- coding: utf-8 -*-
+"""[IOSTAR-PM 서버] 회사 공통 로그인(SSO 토큰) — 토큰으로 "누구인지(사번 · 이름 · 부서)"만 알아냄
+
+ 권한(관리자 · PM · PL · 멤버, 담당 서브시스템)은 지금처럼 이 프로그램 안에서 정한다 (Admin > 전체 멤버, 프로젝트 설정 > 멤버).
+ 사내 플랫폼에 맞출 때 고치는 곳:
+   1) conf/app.ini [sso] 의 값 (토큰이 오는 곳 · 확인 방법 · 항목 이름)
+   2) 그래도 안 맞으면 sso_mode=custom 으로 두고 server/sso_custom.py 의 identify() 하나만 고친다
+ 이 파일의 나머지(토큰 찾기 · 확인 · 사용자 찾기/자동 등록)는 고치지 않아도 되게 만들었다. 시험: tools/tests/test_server_api.py 의 SsoTest
+"""
+import base64
+import hashlib
+import hmac
+import ipaddress
+import json
+import time
+import urllib.error
+import urllib.request
+from http.cookies import SimpleCookie
+
+from .common import AuthError
+from .settings import BASE_DIR, load_app_config
+
+MODES = ("jwt", "introspect", "header", "custom")
+LOCAL_LOGIN = ("admin_only", "all", "off")
+
+
+def _on(v):
+    return str(v or "").strip().lower() in ("1", "true", "yes", "on")
+
+
+def config():
+    """app.ini [sso] (키 이름은 sso_ 로 시작 — 다른 구역과 겹치지 않게)"""
+    c = load_app_config(BASE_DIR)
+    g = lambda k, d="": str(c.get("sso_" + k, d) or d).strip()
+    mode = g("mode", "introspect").lower()
+    local = g("local_login", "admin_only").lower()
+    return {
+        "enabled": _on(c.get("sso_enabled")),
+        "mode": mode if mode in MODES else "introspect",
+        "token_cookie": g("token_cookie"), "token_header": g("token_header"),
+        "token_query": g("token_query"), "token_storage": g("token_storage"),
+        "jwt_secret": g("jwt_secret"), "jwt_issuer": g("jwt_issuer"),
+        "introspect_url": g("introspect_url"), "introspect_timeout": float(g("introspect_timeout", "5") or 5),
+        "user_header": g("user_header", "X-User-Id"), "trusted_proxies": g("trusted_proxies", "127.0.0.1").split(),
+        "field_emp": g("field_emp", "sub"), "field_name": g("field_name", "name"), "field_dept": g("field_dept", "dept"),
+        "auto_register": _on(g("auto_register", "1")),
+        "local_login": local if local in LOCAL_LOGIN else "admin_only",
+        "login_url": g("login_url"),
+    }
+
+
+def client_config():
+    """화면(APP_CONFIG.sso)에 알려 줄 것 — 비밀값(jwt_secret 등)은 넣지 않는다"""
+    c = config()
+    if not c["enabled"]:
+        return {"enabled": False}
+    return {"enabled": True, "localLogin": c["local_login"], "loginUrl": c["login_url"],
+            "tokenQuery": c["token_query"], "tokenStorage": c["token_storage"]}
+
+
+def local_login_allowed(row, c=None):
+    """멤버 ID · 암호 로그인을 받을지 (SSO 를 켜면 기본은 관리자 비상용만)"""
+    c = c or config()
+    if not c["enabled"] or c["local_login"] == "all":
+        return True
+    if c["local_login"] == "off":
+        return False
+    return str((row or {}).get("role", "")).upper() == "SYS_ADMIN"
+
+
+# ---------------------------------------------------------------------------
+# 1) 토큰 찾기: 요청 본문 ssoToken → 설정한 머리 → 설정한 쿠키 → Authorization: Bearer
+# ---------------------------------------------------------------------------
+def extract_token(h, req, c):
+    tok = str((req or {}).get("ssoToken") or "").strip()
+    if tok:
+        return tok
+    if c["token_header"]:
+        tok = str(h.headers.get(c["token_header"], "") or "").strip()
+        if tok.lower().startswith("bearer "):
+            tok = tok[7:].strip()
+        if tok:
+            return tok
+    if c["token_cookie"]:
+        jar = SimpleCookie()
+        try:
+            jar.load(h.headers.get("Cookie", "") or "")
+        except Exception:
+            jar = {}
+        if c["token_cookie"] in jar:
+            return jar[c["token_cookie"]].value.strip()
+    auth = str(h.headers.get("Authorization", "") or "")
+    return auth[7:].strip() if auth.lower().startswith("bearer ") else ""
+
+
+def _pick(data, path):
+    """'data.user.empNo' 처럼 점으로 안쪽 항목"""
+    cur = data
+    for k in [p for p in str(path or "").split(".") if p]:
+        if not isinstance(cur, dict):
+            return None
+        cur = cur.get(k)
+    return cur
+
+
+def _identity(data, c):
+    emp = _pick(data, c["field_emp"])
+    if emp in (None, ""):
+        raise AuthError(f"회사 로그인 정보에 사번 항목({c['field_emp']})이 없습니다. app.ini 의 sso_field_emp 를 확인하세요.", 401, "SSO_NO_EMP")
+    return {"empNo": str(emp).strip(), "name": str(_pick(data, c["field_name"]) or "").strip(),
+            "dept": str(_pick(data, c["field_dept"]) or "").strip()}
+
+
+# ---------------------------------------------------------------------------
+# 2) 확인 방법
+# ---------------------------------------------------------------------------
+def _b64(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+
+def verify_jwt(token, c):
+    """HS256 서명 · 만료(exp) · 발급자(iss) 확인 — RS256 등 다른 방식이면 custom 으로"""
+    if not c["jwt_secret"]:
+        raise AuthError("app.ini 의 sso_jwt_secret 이 비어 있습니다.", 500, "SSO_CONFIG")
+    try:
+        head_b, body_b, sig_b = token.split(".")
+        head = json.loads(_b64(head_b))
+        body = json.loads(_b64(body_b))
+        sig = _b64(sig_b)
+    except Exception:
+        raise AuthError("회사 로그인 토큰 형식이 올바르지 않습니다.", 401, "SSO_BAD_TOKEN")
+    if str(head.get("alg", "")).upper() != "HS256":
+        raise AuthError(f"지원하지 않는 토큰 서명 방식입니다 ({head.get('alg')}). sso_mode=custom 으로 맞추세요.", 401, "SSO_BAD_TOKEN")
+    want = hmac.new(c["jwt_secret"].encode("utf-8"), f"{head_b}.{body_b}".encode("ascii"), hashlib.sha256).digest()
+    if not hmac.compare_digest(want, sig):
+        raise AuthError("회사 로그인 토큰의 서명이 맞지 않습니다.", 401, "SSO_BAD_TOKEN")
+    if body.get("exp") is not None and float(body["exp"]) < time.time():
+        raise AuthError("회사 로그인이 만료되었습니다. 다시 로그인하세요.", 401, "SSO_EXPIRED")
+    if c["jwt_issuer"] and body.get("iss") != c["jwt_issuer"]:
+        raise AuthError("다른 곳에서 발급한 토큰입니다.", 401, "SSO_BAD_TOKEN")
+    return body
+
+
+def verify_introspect(token, c):
+    """플랫폼의 확인 주소에 토큰을 보내(Authorization: Bearer) 사용자 정보를 받음 — 200 + JSON 이면 통과"""
+    if not c["introspect_url"]:
+        raise AuthError("app.ini 의 sso_introspect_url 이 비어 있습니다.", 500, "SSO_CONFIG")
+    rq = urllib.request.Request(c["introspect_url"], headers={"Authorization": "Bearer " + token, "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(rq, timeout=c["introspect_timeout"]) as r:
+            data = json.loads(r.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as e:
+        raise AuthError(f"회사 로그인 확인 실패 ({e.code}). 다시 로그인하세요.", 401, "SSO_REJECTED")
+    except Exception as e:
+        raise AuthError(f"회사 로그인 확인 주소에 연결할 수 없습니다 ({e.__class__.__name__}).", 502, "SSO_UNREACHABLE")
+    if isinstance(data, dict) and data.get("active") is False:   # OAuth 토큰 확인(RFC 7662) 응답
+        raise AuthError("회사 로그인이 만료되었습니다. 다시 로그인하세요.", 401, "SSO_EXPIRED")
+    return data
+
+
+def verify_header(h, c):
+    """앞단 게이트웨이(플랫폼)가 확인을 마치고 사번을 머리에 넣어 주는 방식 — 믿는 주소에서 온 요청만"""
+    ip = str(h.client_address[0])
+    ok = False
+    for net in c["trusted_proxies"]:
+        try:
+            ok = ok or ipaddress.ip_address(ip) in ipaddress.ip_network(net, strict=False)
+        except ValueError:
+            continue
+    if not ok:
+        raise AuthError("믿을 수 있는 앞단(게이트웨이)을 거치지 않은 요청입니다. sso_trusted_proxies 를 확인하세요.", 403, "SSO_UNTRUSTED")
+    emp = str(h.headers.get(c["user_header"], "") or "").strip()
+    if not emp:
+        raise AuthError(f"회사 로그인 정보({c['user_header']} 머리)가 없습니다.", 401, "SSO_NO_TOKEN")
+    data = {"sub": emp}
+    for k in ("name", "dept"):
+        v = h.headers.get(f"{c['user_header']}-{k.title()}")
+        if v:
+            data[k] = v
+    c = dict(c, field_emp="sub", field_name="name", field_dept="dept")
+    return data, c
+
+
+def identify(h, req):
+    """요청 → {empNo, name, dept}. 실패하면 AuthError"""
+    c = config()
+    if not c["enabled"]:
+        raise AuthError("회사 공통 로그인이 꺼져 있습니다.", 400, "SSO_OFF")
+    if c["mode"] == "header":
+        data, c2 = verify_header(h, c)
+        return _identity(data, c2)
+    token = extract_token(h, req, c)
+    if c["mode"] == "custom":
+        from . import sso_custom
+        out = sso_custom.identify(token, h.headers, c)
+        if not out or not out.get("empNo"):
+            raise AuthError("회사 로그인 정보를 확인할 수 없습니다.", 401, "SSO_REJECTED")
+        return {"empNo": str(out["empNo"]).strip(), "name": str(out.get("name") or ""), "dept": str(out.get("dept") or "")}
+    if not token:
+        raise AuthError("회사 로그인 토큰이 없습니다. 회사 포털에서 다시 들어오세요.", 401, "SSO_NO_TOKEN")
+    data = verify_jwt(token, c) if c["mode"] == "jwt" else verify_introspect(token, c)
+    return _identity(data, c)

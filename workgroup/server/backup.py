@@ -16,14 +16,13 @@ import datetime
 import json
 import re
 import shutil
-import sqlite3
 import tempfile
 import threading
 import time
 import urllib.parse
 import zipfile
 
-from . import settings
+from . import db, settings
 from .common import AuthError, from_ts, now_dt, now_str
 from .logger import write_server_log
 from . import audit
@@ -62,7 +61,7 @@ def _meta_set(key, value):
     with DB_LOCK:
         conn = Store.connect()
         try:
-            conn.execute("INSERT OR REPLACE INTO TB_META VALUES (?, ?)", (key, json.dumps(value, ensure_ascii=False)))
+            db.upsert(conn.cursor(), "TB_META", {"META_KEY": key, "META_VALUE": json.dumps(value, ensure_ascii=False)}, ["META_KEY"])
             conn.commit()
         finally:
             conn.close()
@@ -85,13 +84,7 @@ def create(kind="manual", with_files=False, who="system"):
     with tempfile.TemporaryDirectory() as tmp:
         db_copy = f"{tmp}/db.sqlite"
         with DB_LOCK:
-            src = Store.connect()
-            dst = sqlite3.connect(db_copy)
-            try:
-                src.backup(dst)
-            finally:
-                dst.close()
-                src.close()
+            db.snapshot_to_file(db_copy)
         files = 0
         with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
             zf.write(db_copy, "db.sqlite")
@@ -147,18 +140,10 @@ def restore(name, who):
     with tempfile.TemporaryDirectory() as tmp:
         with zipfile.ZipFile(path) as zf:
             zf.extract("db.sqlite", tmp)
-            src = sqlite3.connect(f"{tmp}/db.sqlite")
-            try:
-                if src.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
-                    raise AuthError("백업 DB 가 손상되어 복원할 수 없습니다.", 400)
-                with DB_LOCK:
-                    dst = Store.connect()
-                    try:
-                        src.backup(dst)
-                    finally:
-                        dst.close()
-            finally:
-                src.close()
+            if not db.file_is_sound(f"{tmp}/db.sqlite"):
+                raise AuthError("백업 DB 가 손상되어 복원할 수 없습니다.", 400)
+            with DB_LOCK:
+                db.restore_from_file(f"{tmp}/db.sqlite")
             if m.get("withFiles"):
                 old = UPLOAD_DIR.with_name(UPLOAD_DIR.name + "_old")
                 shutil.rmtree(old, ignore_errors=True)
@@ -234,12 +219,14 @@ def api_list(h, req):
 
 
 def api_create(h, req):
+    """시스템 전체 백업 만들기 (관리자, 업무 DB + 첨부파일 → backups/*.zip)"""
     u = _admin(h, req)
     name = create("manual", bool(req.get("withFiles")), u["empNo"])
     h._send_json(200, {"ok": True, "name": name, "backups": list_backups()})
 
 
 def api_restore(h, req):
+    """시스템 백업으로 되돌리기 (관리자, 되돌리기 전 상태를 먼저 백업)"""
     u = _admin(h, req)
     before = restore(str(req.get("name") or ""), u["empNo"])
     audit.by(h, u, "RESTORE", str(req.get("name") or ""), f"복원 전 자동 백업: {before}", "")
@@ -247,12 +234,14 @@ def api_restore(h, req):
 
 
 def api_delete(h, req):
+    """시스템 백업 지우기 (관리자)"""
     _admin(h, req)
     _path(str(req.get("name") or "")).unlink(missing_ok=True)
     h._send_json(200, {"ok": True, "backups": list_backups()})
 
 
 def api_settings(h, req):
+    """자동 백업 설정 읽기 · 바꾸기 (관리자)"""
     _admin(h, req)
     cfg = auto_settings()
     cfg.update({"enabled": bool(req.get("enabled")), "withFiles": bool(req.get("withFiles")),

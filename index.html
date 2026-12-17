@@ -99,6 +99,13 @@
 
         <div class="u-fs-xs u-mt-2" id="lockErrorMessage" style="color:var(--danger); display: none;"></div>
 
+<template data-edition="workgroup">
+        <div id="ssoLoginRow" class="sso-login" hidden>
+          <button type="button" id="btnSsoLogin" class="btn btn-primary" data-click="AuthManager.ssoLogin">🏢 회사 계정으로 시작 →</button>
+          <a href="#" id="lnkSsoPortal" class="u-fs-xs" hidden>회사 로그인 페이지로 이동</a>
+          <a href="#" id="lnkLocalLogin" class="u-fs-xs u-c-muted" data-click="AuthManager.showLocalLogin" hidden>관리자 비상 로그인 (멤버 ID · 암호)</a>
+        </div>
+</template>
         <div class="login-actions">
           <button id="btnLockCancel" class="btn btn-secondary u-flex1" data-click="AuthManager.cancelUnlock">취소</button>
           <button id="btnLockSubmit" class="btn btn-primary" style="flex: 1.5;" data-click="AuthManager.unlock">작업 시작 →</button>

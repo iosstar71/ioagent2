@@ -52,9 +52,71 @@ Object.assign(AuthManager, {
     this._err("lockErrorMessage", "");
     const pwd = document.getElementById("inputSecurityPassword");
     if (pwd) pwd.value = "";
+    this._applySso();
     this._overlay(true);
     if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
     setTimeout(() => { const f = emp && !emp.value ? emp : pwd; if (f) f.focus(); }, 80);
+  },
+
+  // ---------------------------------------------------------------------------
+  // 회사 공통 로그인 (app.ini [sso] — 서버 server/sso.py). 누구인지는 회사 로그인, 권한은 이 프로그램 안에서
+  // ---------------------------------------------------------------------------
+  _sso() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.sso && APP_CONFIG.sso.enabled) ? APP_CONFIG.sso : null; },
+  // 멤버 선택 화면: 회사 로그인이면 멤버 ID · 암호 · 가입 대신 [회사 계정으로 시작] (관리자 비상 로그인은 설정에 따라)
+  _applySso() {
+    const c = this._sso(), pane = document.getElementById("loginFormPane"), row = document.getElementById("ssoLoginRow");
+    if (!pane || !row) return;
+    const on = !!c && !this._ssoLocal;
+    pane.classList.toggle("sso-on", on);
+    const reg = document.getElementById("registerLinkRow");   // 가입 · 암호 변경 · 초기화는 회사 계정에서 (openLogin 이 display 를 직접 정함)
+    if (reg && c) reg.style.display = on || c.localLogin !== "all" ? "none" : "block";
+    row.hidden = !c;
+    if (!c) return;
+    if (c.tokenQuery) this._ssoToken(c);   // 주소의 토큰은 화면을 열자마자 읽어 두고 주소창에서 지움
+    const btn = document.getElementById("btnSsoLogin"), portal = document.getElementById("lnkSsoPortal"), local = document.getElementById("lnkLocalLogin");
+    btn.hidden = !on;
+    local.hidden = !on || c.localLogin === "off";
+    portal.hidden = !c.loginUrl;
+    if (c.loginUrl) portal.href = c.loginUrl;
+    if (on) this._setText("lockModalDesc", "프로젝트를 고른 뒤 [회사 계정으로 시작]을 누르세요. 회사 로그인으로 누구인지 확인하고, 권한은 이 프로그램에 등록된 대로 적용됩니다.", true);
+  },
+  showLocalLogin() {
+    this._ssoLocal = true;
+    this._applySso();
+    const emp = document.getElementById("inputSecurityEmpNo");
+    if (emp) emp.focus();
+  },
+  // 플랫폼이 브라우저에 준 토큰 (주소 ?항목= · 브라우저 저장소). 쿠키 · 머리로 오는 토큰은 서버가 직접 읽음
+  _ssoToken(c) {
+    let tok = "";
+    if (c.tokenQuery) {
+      const u = new URL(window.location.href);
+      tok = u.searchParams.get(c.tokenQuery) || "";
+      if (tok) { this._ssoCached = tok; u.searchParams.delete(c.tokenQuery); history.replaceState(null, "", u.pathname + u.search + u.hash); }   // 주소창 · 방문 기록에 토큰을 남기지 않음
+      else tok = this._ssoCached || "";
+    }
+    if (!tok && c.tokenStorage) {
+      try { tok = localStorage.getItem(c.tokenStorage) || sessionStorage.getItem(c.tokenStorage) || ""; } catch (e) { console.warn("[SSO] storage", e); }
+    }
+    return tok;
+  },
+  async ssoLogin() {
+    const c = this._sso();
+    if (!c) return;
+    const project = this.loginProject();
+    const langSel = document.getElementById("inputLoginLang");
+    const lang = langSel ? langSel.value : "ko";
+    this._err("lockErrorMessage", "");
+    const res = await ServerBackend.request("/api/auth/sso", { ssoToken: this._ssoToken(c), lang, loginProject: project });
+    if (!res.ok) {
+      const msg = res.network ? I18N.tf("DB 서버에 연결할 수 없습니다 ({url}).", { url: DbConnector.getApiBase() }) : (res.message || I18N.t("회사 로그인 실패"));
+      this._err("lockErrorMessage", "⚠️ " + msg);
+      return;
+    }
+    ServerBackend.setToken(res.token);
+    if (Array.isArray(res.projects)) ProjectContext.projects = res.projects;
+    if (project) { try { AppStore.setItem(this.LOGIN_PROJECT_KEY, project); } catch (e) { console.warn("[SSO] project", e); } }
+    await this._completeLogin(res.user, { lang, landing: null, project, pwdVerified: true });
   },
 
   // 권한 메뉴(기준정보/시스템설정) 진입 시 권한 계정 인증

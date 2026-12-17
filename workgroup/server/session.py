@@ -19,7 +19,7 @@ class Sessions:
     _lock = threading.Lock()
 
     @classmethod
-    def create(cls, user_row):
+    def create(cls, user_row, via_sso=False):
         token = secrets.token_urlsafe(32)
         info = {
             "empNo": user_row["empNo"],
@@ -28,7 +28,8 @@ class Sessions:
             "subsystem": user_row.get("subsystem") or "ALL",
             "dept": user_row.get("dept", ""),
             "lang": user_row.get("lang", "ko"),
-            "mustChange": must_change_password(user_row),
+            "mustChange": False if via_sso else must_change_password(user_row),   # 회사 로그인은 이 프로그램의 암호를 쓰지 않음
+            "sso": bool(via_sso),
             "exp": time.time() + SESSION_TTL_SEC,
         }
         with cls._lock:
@@ -59,7 +60,7 @@ class Sessions:
             return None
         info.update({"name": row.get("name") or info["name"], "role": normalize_role(row.get("role")), "dept": row.get("dept", ""),
                      "subsystem": row.get("subsystem") or "ALL", "lang": row.get("lang", info.get("lang", "ko")),
-                     "mustChange": must_change_password(row), "projectRoles": row.get("projectRoles") or {}})
+                     "mustChange": False if info.get("sso") else must_change_password(row), "projectRoles": row.get("projectRoles") or {}})
         return info
 
     @classmethod
