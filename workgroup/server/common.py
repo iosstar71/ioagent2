@@ -1,0 +1,74 @@
+# -*- coding: utf-8 -*-
+"""[IOSTAR-PM 서버] 공통: 오류 형식 · 시각 · 역할 상수"""
+import datetime
+import re
+
+from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS
+
+
+def dkey(pid, key):
+    """데이터셋 저장 키: 기본 프로젝트·공통 데이터는 기존 키 그대로 (v1.0.9 이하 DB 호환), 그 밖은 '프로젝트ID::키'"""
+    return key if (key in GLOBAL_KEYS or pid == DEFAULT_PROJECT) else f"{pid}::{key}"
+
+
+MANAGER_ROLES = {"SYS_ADMIN", "PM"}
+# [v4.0.0] 총괄리더(LEAD)는 담당 서브시스템만 — 담당을 ALL 로 지정하면 프로젝트 전체
+ALL_SUBSYSTEM_ROLES = {"SYS_ADMIN", "PM"}
+USER_SELF_FIELDS = {"name", "dept", "lang"}
+
+
+class SecurityError(Exception):
+    """보안 정책 위반"""
+
+
+class AuthError(Exception):
+    """인증 필요 / 권한 없음"""
+
+    def __init__(self, message, status=401, code=""):
+        super().__init__(message)
+        self.status = status
+        self.code = code
+
+
+# 프로젝트 시간대 (app.ini [app] timezone) — 서버 PC 가 어느 나라에 있든 기록 시각은 이 시간대 하나로.
+#  "Asia/Seoul" 같은 이름 또는 "+09:00" 같은 UTC 차이. 비우면 서버 PC 의 시간.
+#  Windows 의 파이썬에는 시간대 자료(tzdata)가 없을 수 있어, 서머타임 없는 흔한 시간대는 UTC 차이로 바꿔 씀
+FIXED_ZONES = {"Asia/Seoul": 540, "Asia/Tokyo": 540, "Asia/Shanghai": 480, "Asia/Hong_Kong": 480, "Asia/Taipei": 480,
+               "Asia/Singapore": 480, "Asia/Manila": 480, "Asia/Kuala_Lumpur": 480, "Asia/Ho_Chi_Minh": 420, "Asia/Bangkok": 420,
+               "Asia/Jakarta": 420, "Asia/Kolkata": 330, "Asia/Dubai": 240, "UTC": 0, "Etc/UTC": 0}
+
+
+def project_tz(name=None):
+    """설정 값 → tzinfo (없거나 읽지 못하면 None = 서버 PC 시간)"""
+    v = str(APP_CONFIG.get("timezone", "") if name is None else name).strip()
+    if not v:
+        return None
+    m = re.fullmatch(r"(?:UTC|GMT)?([+-])(\d{1,2}):?(\d{2})?", v)
+    if m:
+        mins = int(m.group(2)) * 60 + int(m.group(3) or 0)
+        return datetime.timezone(datetime.timedelta(minutes=mins if m.group(1) == "+" else -mins), v)
+    try:
+        from zoneinfo import ZoneInfo
+        return ZoneInfo(v)
+    except Exception:
+        if v in FIXED_ZONES:
+            return datetime.timezone(datetime.timedelta(minutes=FIXED_ZONES[v]), v)
+        print(f"[WARN] app.ini timezone '{v}' unknown on this PC (install tzdata or use +09:00 form) - using server PC time")
+        return None
+
+
+TZ = project_tz()
+
+
+def now_dt():
+    """프로젝트 시간대의 지금 (시간대 표시 없는 datetime — 기록 · 파일 이름용)"""
+    return datetime.datetime.now(TZ).replace(tzinfo=None) if TZ else datetime.datetime.now()
+
+
+def from_ts(ts):
+    """time.time() 값 → 프로젝트 시간대의 datetime"""
+    return datetime.datetime.fromtimestamp(ts, TZ).replace(tzinfo=None) if TZ else datetime.datetime.fromtimestamp(ts)
+
+
+def now_str():
+    return now_dt().strftime("%Y-%m-%d %H:%M:%S")
