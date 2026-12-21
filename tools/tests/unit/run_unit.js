@@ -62,6 +62,10 @@ function eq(name, got, want) {
 // ---- Metrics ----
 {
   const { Metrics: M } = load();
+  const am = t => M.actualMissing(Object.assign({ isLeaf: true, pStart: "2027-03-01" }, t), "2027-03-08", "2027-03-10");
+  eq("actualMissing: started & open; aAt before week start or (no aAt) actual 0; not future / done",
+    [am({ aProg: 0 }), am({ aProg: 30 }), am({ aProg: 30, aAt: "2027-03-05 10:00" }), am({ aProg: 30, aAt: "2027-03-09 10:00" }), am({ pStart: "2027-03-11" }), am({ aProg: 100 })],
+    [true, false, true, false, false, false]);
   eq("achv: actual / plan", M.achv(40, 30), 75);
   eq("achv: plan 0 -> 100", M.achv(0, 0), 100);
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
@@ -270,6 +274,20 @@ function eq(name, got, want) {
   eq("varOf: earlier is negative", B.varOf({ pEnd: "2026-03-08", bEnd: "2026-03-10" }, cfg), -2);
   const no2 = B.confirm(data, cfg, "pm", "re-plan", "2026-03-15");
   eq("re-baseline: compare first by default, last when set", [no2, B.summary(data, cfg).endVar, (cfg.baselineCompare = "last", B.annotate(data, cfg), B.summary(data, cfg).endVar)], [2, 5, 0]);
+  // 변경안(PMO 확정 대기): 확정 전에는 예전 기준선으로 비교, 반려되면 이력만 남음
+  cfg.baselineCompare = "last"; B.annotate(data, cfg);
+  data[2].pEnd = "2026-03-30";
+  const no3 = B.confirm(data, cfg, "pm", "draft", "2026-03-20", true);
+  eq("draft: numbered, not used for comparison until confirmed", [no3, B.draft(cfg).no, B.current(cfg).no, B.list(cfg).length, B.all(cfg).length], [3, 3, 2, 2, 3]);
+  const before = JSON.parse(JSON.stringify(cfg));
+  B.decide(cfg, 3, "confirmed", "pmo", "2026-03-21");
+  eq("decide: confirmed → current last = 3, no draft", [B.current(cfg).no, B.draft(cfg), cfg.baselines[2].decidedBy], [3, null, "pmo"]);
+  const ctxR = { window: {} }; vm.createContext(ctxR);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8"), ctxR);
+  const R = ctxR.RowRules;
+  const tamper = JSON.parse(JSON.stringify(cfg)); tamper.projectName = "x";
+  const rewrite = JSON.parse(JSON.stringify(cfg)); rewrite.baselines[0].reason = "x";
+  eq("baselineOnly: PMO may only decide the pending draft", [R.baselineOnly(cfg, before), R.baselineOnly(tamper, before), R.baselineOnly(rewrite, before), R.baselineOnly(before, before)], [true, false, false, false]);
   B.clear(data, cfg);
   eq("clear: no baseline history or Task baseline dates left", [B.summary(data, cfg).has, data.some(t => t.bHist || t.bStart || t.bEnd), "baselineCompare" in cfg], [false, false, false]);
   eq("diffDays: business basis skips weekend", B.diffDays("2026-03-09", "2026-03-06", { progressBasis: "BUSINESS", holidays: [] }), 1);

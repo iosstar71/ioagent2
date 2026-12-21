@@ -1087,7 +1087,10 @@ async function main() {
       Staffing.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
       o.fill = r.actual["2027-05"] === r.plan["2027-05"] && r.actual["2027-06"] === before && r.actual["2027-07"] === undefined;
       o.tbd = staffingData.some(x => x.empNo === "TBD");
-      o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && !AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing");
+      // 보는 방식: PM 전체 · PL 담당 인원(실적만) · PMO 요약(성명 가림) · 멤버 없음 — 권한 표 PERMISSIONS.staffing
+      o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing")
+        && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.own.includes("LEAD") && PERMISSIONS.staffing.masked.includes("PMO")
+        && RowRules.maskName("김철수 선임") === "김*수 선임";
       const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null), wn = ExecDeck.week();
       DeckSettings.setPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
       ExecDeck.saveOptions({ preset: "custom", sections: ExecDeck.options().sections.concat(["staffing"]) });
@@ -1095,7 +1098,7 @@ async function main() {
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       return o;
     });
-    check("Staffing (PM and admin only): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
+    check("Staffing (PM all · PL own people actuals · PMO masked summary): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
       stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
     // 공식 종합보고서: 보고 구분마다 국내 IT 보고서 순서의 목차 · 절 고르기 · 제목 직접 입력 · 장 · 절 · 쪽 번호 자동
     const msd = await sx.evaluate(async () => {

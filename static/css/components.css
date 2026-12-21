@@ -1105,6 +1105,7 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 .sum-voc-line .svl-warn { color: var(--warning); font-weight: bold; }
 /* 기준선 (baseline-ui.js) */
 .bl-sum { font-size: var(--fs-sm, 12px); font-weight: bold; color: var(--text-main); }
+.bl-draft { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 2px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--text); font-size: var(--fs-xs); }
 .bl-hist { margin-top: 10px; }
 .bl-task { margin: 6px 0; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 /* Gantt 목록 · 머리글 (예전 인라인 스타일과 같은 값) */

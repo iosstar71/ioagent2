@@ -9,7 +9,7 @@
 //  집계 기준은 CheckList · WeeklyReportManager · WBSEngine 의 것을 그대로 씀 (여기서 새로 정하지 않음)
 // =============================================================================
 var MyWork = {
-  isPm() { const r = AuthManager.getCurrentRole(); return r === "SYS_ADMIN" || r === "PM"; },
+  isPm() { return Permission.isManager(); },
   week() {
     const rep = DayUtil.rep(), W = WeeklyReportManager, weeks = W.getAllWeeks();
     const cur = W.findWeekForDate(rep), i = weeks.indexOf(cur);
@@ -20,7 +20,8 @@ var MyWork = {
     const u = AuthManager.getCurrentUser() || {}, name = String(u.name || "").trim();
     if (!name) return [];
     const W = WeeklyReportManager, { cur, next } = this.week(), rep = DayUtil.rep();
-    return (wbsData || []).filter(t => t.isLeaf && String(t.owner || "").indexOf(name) !== -1).map(t => {
+    const byId = RowRules.idMap(wbsData);   // 담당자가 빈 Task 는 위 Task 의 담당자 (RowRules.ownerOf)
+    return (wbsData || []).filter(t => t.isLeaf && (RowRules.ownerOf(t, wbsData, byId) === name || String(t.owner || "").indexOf(name) !== -1)).map(t => {
       const st = DayUtil.status(t);
       const when = st.code === "delayed" ? "지연" : cur && W.isTaskInWeek(t, cur.startDate, cur.endDate) ? "금주"
         : next && W.isNextWeekTask(t, next.startDate, next.endDate, cur ? cur.endDate : rep) ? "차주" : "";
@@ -37,7 +38,7 @@ var MyWork = {
     if (typeof MyWorkHello !== "undefined") MyWorkHello.render();
     const box = document.getElementById("mwBody");
     if (box) {
-      box.innerHTML = this._weeklyLine() + (this.isPm() ? "" : this._taskTable());
+      box.innerHTML = this._weeklyLine() + (this.isPm() ? "" : this._missingLine() + this._taskTable());
       ButtonStandard.apply(box);
       I18N.translateTree(box);
     }
@@ -46,6 +47,8 @@ var MyWork = {
 
   _taskTable() {
     const rows = this.myTasks(), pct = v => `${Math.round(parseFloat(v) || 0)}%`;
+    const { cur } = this.week(), rep = DayUtil.rep(), wkStart = cur ? cur.startDate : rep;
+    const miss = t => Metrics.actualMissing(t, wkStart, rep);
     const nDel = rows.filter(x => x.when === "지연").length;
     const nCur = rows.filter(x => x.when === "금주").length;
     const nNxt = rows.filter(x => x.when === "차주").length;
@@ -57,13 +60,27 @@ var MyWork = {
         <td class="u-tc"><span class="status-tag ${when === "지연" ? "tag-delayed" : when === "금주" ? "tag-progress" : "tag-ready"}">${when}</span></td>
         <td>${escapeHtml(t.id)}</td><td>${escapeHtml(t.name || "")}</td><td class="u-tc">${escapeHtml(t.system || "")}</td>
         <td class="u-tc">${escapeHtml(String(t.pStart || "").slice(5))} ~ ${escapeHtml(String(t.pEnd || "").slice(5))}</td>
-        <td class="u-tc">${pct(t.pProg)}</td><td class="u-tc u-bold">${pct(t.aProg)}</td>
+        <td class="u-tc">${pct(t.pProg)}</td><td class="u-tc u-bold">${pct(t.aProg)}${miss(t) ? ` <span class="status-tag tag-delayed">${escapeHtml(I18N.t("실적 미입력"))}</span>` : ""}</td>
         <td class="u-tc"><span class="status-tag ${st.cssClass || ""}">${escapeHtml(st.label || "")}</span></td></tr>`).join("")
       : `<tr><td colspan="8" class="u-tc u-c-muted">이번 주 · 다음 주에 할 내 Task 가 없습니다 (담당자 칸에 내 이름이 있는 Task)</td></tr>`;
     return `<div class="card mw-sec wr-sec-card${open ? "" : " is-collapsed"}" data-fold-group="mw" data-fold-key="mw:tasks"><div class="card-title wr-sec-head"><button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["mw:tasks"]' aria-expanded="${open ? "true" : "false"}"><span class="wr-sec-chev">▾</span><span class="wr-sec-title">이번 주 내 Task</span><span class="wr-sec-brief">${brief}</span></button><span class="u-fs-xs u-c-muted wr-sec-hint">행을 누르면 WBS 상세에서 진척 · 실제 날짜를 입력합니다</span></div>
       <div class="wr-sec-body"><div class="table-container"><table class="m-table mw-table"><thead><tr><th>구분</th><th>WBS ID</th><th>Task</th><th>서브시스템</th><th>계획 기간</th><th>계획</th><th>실적</th><th>상태</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
   },
 
+  // PL: 담당 서브시스템의 이번 주 실적 미입력 — 담당자별 건수 (멤버는 아래 표에서 자기 Task 에 표시)
+  _missingLine() {
+    if (Permission.fieldOnly("wbsData")) return "";
+    const { cur } = this.week(), rep = DayUtil.rep(), wkStart = cur ? cur.startDate : rep, sys = new Set(this.systems());
+    const byId = RowRules.idMap(wbsData), count = new Map();
+    (wbsData || []).forEach(t => {
+      if (!sys.has(t.system) || !Metrics.actualMissing(t, wkStart, rep)) return;
+      const o = RowRules.ownerOf(t, wbsData, byId) || I18N.t("담당자 없음");
+      count.set(o, (count.get(o) || 0) + 1);
+    });
+    if (!count.size) return "";
+    const items = [...count].sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="mw-week-item"><b>${escapeHtml(o)}</b><span class="status-tag tag-delayed">${n}</span></span>`).join("");
+    return `<div class="card mw-sec mw-week"><span class="mw-week-title">${escapeHtml(I18N.t("이번 주 실적 미입력 (담당자별 Task 수)"))}</span>${items}</div>`;
+  },
   // 이번 주 주간보고 작성 상태 — 한 줄 (PM 은 종합 보고서부터)
   _weeklyLine() {
     const { cur } = this.week();

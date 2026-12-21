@@ -1462,6 +1462,33 @@ async function lockScenarios() {
     check("Workgroup: after A checks in (memo), B checks out → 3-way compare (conflict row + A-only row) → B's choice saved, A's other change kept",
       aDone.mine === 0 && aDone.dirty === 0 && cmp.shown === "flex" && cmp.rows.some(r => r.includes("둘 다 바뀜")) && cmp.rows.some(r => r.includes("다른 사람만 바뀜"))
       && /_B$/.test(final.r0) && /_A2$/.test(final.r1) && bAfter.hold === 0, JSON.stringify({ aDone, cmp, final, bAfter }));
+    // 멤버 실적: 자기 담당 Task(위 Task 의 담당자를 물려받음)의 실적 칸만 — 체크아웃 없이 행 단위 저장 (B 가 W1 을 잡고 있어도)
+    await adm.evaluate(async () => {
+      await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: "wg_m", name: "멤실적", sysAdmin: false, projectRoles: { DEFAULT: { role: "MEMBER", subsystem: "W1" } } });
+      await SyncManager.reloadParts(["wbsData"], new Set(["wbsData\u0000W1"]));
+      const g = wbsData.find(t => t.system === "W1" && t.level === 3 && wbsData.some(k => k.isLeaf && String(k.id).startsWith(t.id + ".")));
+      g.owner = "멤실적"; wbsData.filter(k => String(k.id).startsWith(g.id + ".")).forEach(k => { k.owner = ""; });
+      persistChanges(); await SyncManager.save(["wbsData"], { notify: false, lockBypass: true });
+    });
+    const M = await newPage();
+    await M.goto(url); await M.waitForTimeout(1000); await login(M, "wg_m", PWD);
+    await showW1(M); await M.waitForTimeout(400);
+    const mem = await M.evaluate(async () => {
+      const g = wbsData.find(t => t.system === "W1" && t.owner === "멤실적"), mine = wbsData.find(k => k.isLeaf && String(k.id).startsWith(g.id + "."));
+      const other = wbsData.find(k => k.isLeaf && k.system === "W1" && !String(k.id).startsWith(g.id + "."));
+      const row = id => document.querySelector(`#wbsTable tr[data-wbs-id="${id}"]`);
+      const ui = { mineOpen: !!row(mine.id) && row(mine.id).classList.contains("wbs-mine"), otherLocked: !!row(other.id) && !row(other.id).classList.contains("wbs-mine"),
+        bar: (document.querySelector("#tab-wbs .lk-bar") || {}).textContent || "" };
+      const i = wbsData.indexOf(mine), v = (parseFloat(mine.aProg) || 0) >= 50 ? 10 : 60;
+      UiH.set("wbsData", i, "aProg", v); mine.pEnd = "2030-12-31"; other.aProg = 77; persistChanges();
+      const r = await SyncManager.save(null, { notify: false });
+      return { ui, ok: r.ok, id: mine.id, v, otherId: other.id, aStart: !!mine.aStart };
+    });
+    const memDb = await adm.evaluate(async m => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
+      const a = w.find(t => t.id === m.id), o = w.find(t => t.id === m.otherId); return { a: a.aProg, by: a.aBy, aStart: !!a.aStart, pEnd: a.pEnd, o: o.aProg }; }, mem);
+    check("Workgroup: member enters actuals only on own Tasks (owner inherited) without check-out — row saved with who/when, plan and others' Tasks unchanged",
+      mem.ui.mineOpen && mem.ui.otherLocked && mem.ui.bar.includes("체크아웃 없이") && mem.ok && memDb.a === mem.v && memDb.by === "멤실적" && memDb.aStart && memDb.pEnd !== "2030-12-31" && memDb.o !== 77,
+      JSON.stringify({ mem, memDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);
     await adm.evaluate(() => { LockManager.forceRelease("W1"); }); await adm.waitForTimeout(400);

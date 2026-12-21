@@ -4,6 +4,23 @@
 // =============================================================================
 var BaselineUI = {
   canEdit() { return typeof ProcessLib === "undefined" || ProcessLib.canManageProject(); },
+  // PM 단독 확정 (프로젝트 설정 ⑤) — 아니면 PM 은 변경안을 올리고 고객 PMO 가 확정 · 반려
+  //  고객 PMO 멤버가 없는 프로젝트도 PM 이 바로 확정 (확정할 사람이 없음)
+  solo() {
+    if (projectConfig.baselinePmSolo) return true;
+    const eff = u => (typeof ProjectContext !== "undefined" && ProjectContext.effective ? ProjectContext.effective(u) : u);
+    return !(typeof projectUsers !== "undefined" ? projectUsers : []).some(u => u && PERMISSIONS.baselineConfirm.indexOf(AuthManager.normalizeRole(eff(u).role)) !== -1);
+  },
+  STATUS: { draft: "확정 대기", confirmed: "확정", rejected: "반려", withdrawn: "거둠" },
+  statusText(b) { return I18N.t(this.STATUS[b.status || "confirmed"] || b.status); },
+  // 확정 대기 변경안 한 줄 + 역할별 단추 (PMO: 확정 · 반려, PM: 거두기)
+  draftHtml() {
+    const d = Baseline.draft(projectConfig);
+    if (!d) return "";
+    const btn = (fn, label, kind) => `<button type="button" class="btn btn-sm" data-btn="${kind}" data-click="BaselineUI.${fn}">${escapeHtml(I18N.t(label))}</button>`;
+    return `<span class="bl-draft">⏳ <span>${escapeHtml(I18N.tf("기준선 변경안 {no} 확정 대기 — {by} · {date} · 사유: {r}", { no: d.no, by: d.by || "-", date: d.date || "-", r: d.reason || "-" }))}</span>
+      ${Permission.canConfirmBaseline() ? btn("approve", "✅ 확정", "save") + btn("reject", "↩️ 반려", "danger") : ""}${this.canEdit() ? btn("withdraw", "거두기", "neutral") : ""}</span>`;
+  },
   _who() { const u = AuthManager.currentUser || {}; return u.name ? `${u.name}(${u.empNo || ""})` : (u.empNo || ""); },
 
   // 프로젝트 설정 > 판정 기준 아래 카드
@@ -14,7 +31,7 @@ var BaselineUI = {
     const s = Baseline.summary(wbsData, projectConfig);
     box.innerHTML = `
       <div class="u-flex u-gap-10 u-ai-center u-wrap">
-        <button class="btn btn-primary btn-sm" data-click="BaselineUI.confirm"${ed ? "" : " disabled"}>📐 ${l.length ? "기준선 다시 확정" : "기준선 확정"}</button>
+        <button class="btn btn-primary btn-sm" data-click="BaselineUI.confirm"${ed ? "" : " disabled"}>📐 ${this.confirmLabel(l)}</button>
         ${l.length ? `<button class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear"${ed ? "" : " disabled"} title="기준선 이력을 모두 지우고 처음부터 다시 확정합니다">🗑️ 기준선 지우기</button>` : ""}
         <label class="u-bold u-fs-sm">비교 기준:</label>
         <select id="baselineCompareSel" data-change="BaselineUI.setCompare" data-change-args='["$value"]'${ed && l.length > 1 ? "" : " disabled"}>
@@ -22,9 +39,11 @@ var BaselineUI = {
           <option value="last"${projectConfig.baselineCompare === "last" ? " selected" : ""}>직전 기준선</option>
         </select>
         ${s.has ? `<span class="bl-sum">${this.sumText(s)}</span>` : `<span class="u-c-muted u-fs-sm">${I18N.t("아직 기준선이 없습니다. 계획 일정이 정해지면 [기준선 확정] 을 누르세요.")}</span>`}
+        ${this.draftHtml()}
       </div>
-      ${l.length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>확정일</th><th>확정한 사람</th><th>사유</th><th>비교</th></tr></thead><tbody>
-        ${l.map(b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td>${escapeHtml(b.by || "")}</td><td>${escapeHtml(b.reason || "")}</td>
+      ${Baseline.all(projectConfig).length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>작성일</th><th>작성한 사람</th><th>사유</th><th>상태</th><th>확정 · 반려</th><th>비교</th></tr></thead><tbody>
+        ${Baseline.all(projectConfig).map(b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td>${escapeHtml(b.by || "")}</td><td>${escapeHtml(b.reason || "")}</td>
+          <td class="u-tc">${escapeHtml(this.statusText(b))}</td><td>${escapeHtml([b.decidedBy, b.decidedAt, b.decideReason].filter(Boolean).join(" · "))}</td>
           <td class="u-tc">${cur && cur.no === b.no ? "✔" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
     I18N.translateTree(box);
   },
@@ -32,18 +51,42 @@ var BaselineUI = {
     const v = s.endVar > 0 ? `+${s.endVar}` : String(s.endVar);
     return I18N.tf("기준선 {no} 대비 종료 예정 {v}일 · 밀린 Task {n}건{a}", { no: s.no, v, n: s.shifted, a: s.added ? " · " + I18N.tf("기준선 후 추가 {k}건", { k: s.added }) : "" });
   },
+  confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경안 올리기"); },
   confirm() {
     if (!this.canEdit()) return;
-    const re = Baseline.list(projectConfig).length > 0;
+    const re = Baseline.list(projectConfig).length > 0, solo = this.solo();
     const leaves = wbsData.filter(t => t.isLeaf && t.pStart && t.pEnd).length;
     if (!leaves) return showToast("⚠️ 계획 시작 · 종료일이 있는 Task 가 없어 기준선을 확정할 수 없습니다.", "warning");
-    openPromptDialog(re ? I18N.t("기준선 다시 확정 — 바꾸는 사유 (필수)") : I18N.t("기준선 확정 — 메모 (예: 착수 보고 승인 일정)"), re ? "" : I18N.t("최초 기준선"), reason => {
-      const no = Baseline.confirm(wbsData, projectConfig, this._who(), reason, projectConfig.reportDate);
+    const d = Baseline.draft(projectConfig);
+    if (d) return showToast(I18N.tf("⚠️ 확정 대기 중인 기준선 변경안 {no} 이 있습니다 — PMO 의 확정 · 반려 또는 [거두기] 뒤에 다시 올리세요.", { no: d.no }), "warning");
+    const title = !solo ? I18N.t("기준선 변경안 — 사유 (필수, PMO 가 확정하면 새 기준선)") : re ? I18N.t("기준선 다시 확정 — 바꾸는 사유 (필수)") : I18N.t("기준선 확정 — 메모 (예: 착수 보고 승인 일정)");
+    openPromptDialog(title, re || !solo ? "" : I18N.t("최초 기준선"), reason => {
+      if (!String(reason || "").trim()) return showToast(I18N.t("⚠️ 사유를 입력하세요."), "warning");
+      const no = Baseline.confirm(wbsData, projectConfig, this._who(), reason, projectConfig.reportDate, !solo);
       rebuildAll();
-      this.render();
-      showToast(I18N.tf("📐 기준선 {no} 을 확정했습니다 (Task {n}건의 계획 일정). [저장] 을 눌러 기록하세요.", { no, n: leaves }));
+      this.render(); this.ganttBar();
+      showToast(solo ? I18N.tf("📐 기준선 {no} 을 확정했습니다 (Task {n}건의 계획 일정). [저장] 을 눌러 기록하세요.", { no, n: leaves })
+        : I18N.tf("📐 기준선 변경안 {no} 을 올렸습니다 (Task {n}건). [저장] 하면 PMO 가 확정 · 반려합니다 — 확정 전에는 예전 기준선으로 비교합니다.", { no, n: leaves }));
     }, { multiline: true });
   },
+  // 변경안 결정 — PMO 확정 · 반려, PM 거두기. 바로 저장 (프로젝트 설정의 기준선 이력만 바뀜)
+  _decide(status, reason) {
+    const d = Baseline.draft(projectConfig);
+    if (!d || !Baseline.decide(projectConfig, d.no, status, this._who(), DayUtil.stamp(), reason)) return;
+    rebuildAll();
+    this.render(); this.ganttBar();
+    SyncManager.save(["projectConfig"], { notify: true });
+    showToast(I18N.tf("📐 기준선 변경안 {no}: {s}", { no: d.no, s: this.statusText(d) }));
+  },
+  approve() { if (Permission.canConfirmBaseline()) this._decide("confirmed"); },
+  reject() {
+    if (!Permission.canConfirmBaseline()) return;
+    openPromptDialog(I18N.t("기준선 변경안 반려 — 사유 (필수)"), "", r => {
+      if (!String(r || "").trim()) return showToast(I18N.t("⚠️ 사유를 입력하세요."), "warning");
+      this._decide("rejected", r);
+    }, { multiline: true });
+  },
+  withdraw() { if (this.canEdit()) this._decide("withdrawn"); },
   clear() {
     if (!this.canEdit() || !Baseline.list(projectConfig).length) return;
     openConfirmDialog(I18N.t("기준선 이력을 모두 지웁니다. Gantt · Summary · 보고서의 기준선 비교가 사라지고, 다시 [기준선 확정] 을 눌러 처음부터 시작합니다. 계속할까요?"), () => {
@@ -62,7 +105,8 @@ var BaselineUI = {
       <span class="gl-key"><i class="gl-base"></i>${I18N.t("기준선")}</span><span class="gl-key"><i class="gl-slip"></i>${I18N.t("기준선보다 밀린 기간")}</span>
       <span class="gl-key"><i class="gl-pred"></i>${I18N.t("선행 경고")}</span>
       <span class="gl-sum">${s.has ? escapeHtml(this.sumText(s)) : I18N.t("기준선 없음")}</span>
-      ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${l.length ? I18N.t("기준선 다시 확정") : I18N.t("기준선 확정")}</button>` : ""}
+      ${this.draftHtml()}
+      ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${escapeHtml(this.confirmLabel(l))}</button>` : ""}
       ${ed && l.length ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 지우기")}</button>` : ""}`;
     ButtonStandard.apply(box);
     I18N.translateTree(box);

@@ -1,13 +1,19 @@
 // =============================================================================
 // 기준선 (Baseline) — [기준선 확정] 순간의 계획 일정을 복사해 두고 지금 계획과 비교
-//  - 자료: projectConfig.baselines = [{ no, date, by, reason }], projectConfig.baselineCompare = "first" | "last"
+//  - 자료: projectConfig.baselines = [{ no, date, by, reason, status, decidedBy, decidedAt, decideReason }], projectConfig.baselineCompare = "first" | "last"
+//          status: 없음 · confirmed = 확정(비교에 씀), draft = PM 의 변경안(PMO 확정 대기), rejected = 반려, withdrawn = PM 이 거둠
+//          projectConfig.baselinePmSolo = true 면 PM 이 바로 확정 (고객 확정을 쓰지 않는 작은 프로젝트)
 //          wbsData 의 Leaf Task 에 bHist = { [no]: [계획 시작, 계획 종료] }
 //  - 계산값(저장되지만 다시 계산): bStart · bEnd (비교 기준선, 상위 Task 는 하위의 처음 · 끝)
 //  - 차이(일) = 지금 계획 종료 − 기준선 종료. + 면 밀림. 계획 진척률 기준(progressBasis)이 영업일이면 영업일로 셈
 //  DOM 을 쓰지 않는다 (tools/tests/unit 에서 그대로 시험). 화면은 baseline-ui.js
 // =============================================================================
 var Baseline = {
-  list(cfg) { return (cfg && Array.isArray(cfg.baselines)) ? cfg.baselines : []; },
+  // 이력 전체 (변경안 · 반려 포함) / 확정된 것만 (비교 · 번호 표시)
+  all(cfg) { return (cfg && Array.isArray(cfg.baselines)) ? cfg.baselines : []; },
+  isConfirmed(b) { return !!b && (!b.status || b.status === "confirmed"); },
+  list(cfg) { return this.all(cfg).filter(b => this.isConfirmed(b)); },
+  draft(cfg) { return this.all(cfg).find(b => b.status === "draft") || null; },
   // 비교에 쓰는 기준선 (최초 · 직전)
   current(cfg) {
     const l = this.list(cfg);
@@ -15,15 +21,16 @@ var Baseline = {
     return cfg.baselineCompare === "last" ? l[l.length - 1] : l[0];
   },
 
-  // 확정: 계획 시작 · 종료가 있는 Leaf 의 일정을 복사. 새 기준선 번호를 돌려줌
-  confirm(data, cfg, by, reason, date) {
-    const l = this.list(cfg);
+  // 확정(또는 변경안): 계획 시작 · 종료가 있는 Leaf 의 일정을 복사. 새 기준선 번호를 돌려줌
+  //  draft = true 면 PMO 확정 대기 — 확정 전에는 예전 기준선으로 계산
+  confirm(data, cfg, by, reason, date, draft) {
+    const l = this.all(cfg);
     const no = l.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1;
     (data || []).forEach(t => {
       if (!t || !t.isLeaf || !t.pStart || !t.pEnd) return;
       t.bHist = Object.assign({}, t.bHist || {}, { [no]: [t.pStart, t.pEnd] });
     });
-    cfg.baselines = l.concat([{ no, date, by: by || "", reason: reason || "" }]);
+    cfg.baselines = l.concat([Object.assign({ no, date, by: by || "", reason: reason || "" }, draft ? { status: "draft" } : {})]);
     this.annotate(data, cfg);
     return no;
   },
@@ -49,6 +56,13 @@ var Baseline = {
     }
   },
 
+  // 변경안 결정: confirmed(PMO 확정) · rejected(반려) · withdrawn(PM 이 거둠) — 이력은 남김
+  decide(cfg, no, status, by, at, reason) {
+    const b = this.all(cfg).find(x => x.no === no && x.status === "draft");
+    if (!b) return false;
+    Object.assign(b, { status, decidedBy: by || "", decidedAt: at || "" }, reason ? { decideReason: reason } : {});
+    return true;
+  },
   // 지우기: 기준선 이력과 Task 의 기준선 일정을 모두 없앰 (처음부터 다시 확정)
   clear(data, cfg) {
     delete cfg.baselines; delete cfg.baselineCompare;
@@ -70,7 +84,7 @@ var Baseline = {
   // 프로젝트 설정을 파일에서 가져올 때: 기준선 이력이 더 짧은 쪽으로 되돌아가지 않게
   keepConfig(cur, incoming) {
     if (!incoming || !cur) return incoming;
-    if (this.list(cur).length > this.list(incoming).length) { delete incoming.baselines; delete incoming.baselineCompare; }
+    if (this.all(cur).length > this.all(incoming).length) { delete incoming.baselines; delete incoming.baselineCompare; }
     return incoming;
   },
 

@@ -10,6 +10,7 @@
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
 //      ownSysRow: fieldOnly 중 담당 서브시스템 행만 (투입 인력: PL 은 담당 인원의 실적만)
+//  - baselineConfirm: PM 의 기준선 변경안을 확정 · 반려하는 역할 (프로젝트 설정 「PM 단독 기준선 확정」이면 PM 이 바로 확정)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
 //  - staffing: 투입 인력을 보는 방식 — full 전체 · own 담당 서브시스템 인원(실명, 실적만 고침) · masked 요약(성명 가림)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약(경영진), 아니면 보지 않음
@@ -46,6 +47,7 @@ var PERMISSIONS = /*PERM-JSON*/{
     "createOwn": {"vocData": ["VIEWER"]},
     "editOwn": {"meetingsData": ["MEMBER"], "noticesData": ["PMO", "LEAD", "MEMBER"], "communicationsData": ["PMO", "LEAD", "MEMBER"]}
   },
+  "baselineConfirm": ["PMO"],
   "upperLock": ["LEAD", "MEMBER"],
   "upperLevel": 2,
   "tabs": {
@@ -77,10 +79,11 @@ var RowRules = {
       || (key === "meetingsData" && !!name && String(row.host || "").trim() === name);
   },
   // WBS Task 담당자 — 비어 있으면 가장 가까운 위 Task 의 담당자 (WBS 번호로 찾음)
-  ownerOf(row, rows) {
+  //  byId: 여러 행을 볼 때 미리 만든 Map(WBS 번호 → 행) — 행마다 다시 만들지 않게
+  ownerOf(row, rows, byId) {
     if (!row) return "";
     if (String(row.owner || "").trim()) return String(row.owner).trim();
-    const byId = new Map((rows || []).map(r => [String(r.id), r]));
+    byId = byId || new Map((rows || []).map(r => [String(r.id), r]));
     const id = String(row.id || "");
     for (let k = id.lastIndexOf("."); k > 0; k = id.lastIndexOf(".", k - 1)) {
       const up = byId.get(id.slice(0, k));
@@ -88,7 +91,8 @@ var RowRules = {
     }
     return "";
   },
-  ownsTask(row, rows, u) { return !!(u && u.name) && this.ownerOf(row, rows) === String(u.name).trim(); },
+  ownsTask(row, rows, u, byId) { return !!(u && u.name) && this.ownerOf(row, rows, byId) === String(u.name).trim(); },
+  idMap(rows) { return new Map((rows || []).map(r => [String(r.id), r])); },
   _list(v) { return Array.isArray(v) ? v : (v ? [v] : []); },
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
   _diffKeys(a, b) { return [...new Set(Object.keys(a || {}).concat(Object.keys(b || {})))].filter(f => f[0] !== "_" && !this._same(a[f], b[f])); },
@@ -114,14 +118,25 @@ var RowRules = {
     }
     return "";
   },
+  // 기준선 확정 역할의 프로젝트 설정 저장: 확정 대기 변경안의 결정(확정 · 반려)만 바뀌었는가 — 서버 permission.baseline_only
+  BL_DECIDE: ["status", "decidedBy", "decidedAt", "decideReason"],
+  BL_IGNORE: ["baselines", "reportDate", "exportSettings"],
+  baselineOnly(cur, base) {
+    if (!cur || !base) return false;
+    if (this._diffKeys(cur, base).some(f => this.BL_IGNORE.indexOf(f) === -1)) return false;
+    const a = cur.baselines || [], b = base.baselines || [];
+    if (a.length !== b.length || this._same(a, b)) return false;
+    return a.every((x, i) => this._same(x, b[i]) || (b[i].status === "draft" && ["confirmed", "rejected"].indexOf(x.status) !== -1
+      && this._diffKeys(x, b[i]).every(f => this.BL_DECIDE.indexOf(f) !== -1)));
+  },
   // 허용 칸만 고치는 역할: 바뀐 칸 목록 [{id, set, was}] (행 추가 · 삭제 · 다른 칸은 버림)
   patch(key, u, cur, base) {
     const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
     const ownSys = (PERMISSIONS.rows.ownSysRow || []).indexOf(key) !== -1;
-    const C = new Map(this._list(cur).map(r => [this.rowKey(r), r])), baseRows = this._list(base), out = [];
+    const C = new Map(this._list(cur).map(r => [this.rowKey(r), r])), baseRows = this._list(base), out = [], byId = own ? this.idMap(baseRows) : null;
     baseRows.forEach(b => {
       const c = C.get(this.rowKey(b));
-      if (!c || (own && !this.ownsTask(b, baseRows, u)) || (ownSys && !(b.subsystem && SubsysList.has(u.subsystem, b.subsystem)))) return;
+      if (!c || (own && !this.ownsTask(b, baseRows, u, byId)) || (ownSys && !(b.subsystem && SubsysList.has(u.subsystem, b.subsystem)))) return;
       const set = {}, was = {};
       f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
       if (Object.keys(set).length) out.push({ id: this.rowKey(b), set, was });
@@ -162,12 +177,14 @@ var AccessRules = {
     set("cfgUpperLevel", el => { el.value = String(Permission.upperLevel()); });
     set("cfgLeadUpperEdit", el => { el.checked = !!cfg.leadUpperEdit; });
     set("cfgViewAllSubsystems", el => { el.checked = !!cfg.viewAllSubsystems; });
+    set("cfgBaselinePmSolo", el => { el.checked = !!cfg.baselinePmSolo; });
   },
   apply() {
     const val = id => document.getElementById(id);
     projectConfig.upperLevel = parseInt(val("cfgUpperLevel").value, 10) || PERMISSIONS.upperLevel;
     projectConfig.leadUpperEdit = !!val("cfgLeadUpperEdit").checked;
     if (val("cfgViewAllSubsystems")) projectConfig.viewAllSubsystems = !!val("cfgViewAllSubsystems").checked;   // Workgroup 만 (SimpleL 은 파일에 전체가 있음)
+    projectConfig.baselinePmSolo = !!val("cfgBaselinePmSolo").checked;
     persistChanges();
     showToast(I18N.tf("🔐 권한 설정을 적용했습니다: 상위 레벨 {n} · PL 상위 편집 {a} · 담당 외 조회 {b} — [저장] 뒤 다른 멤버는 다시 열면 반영", {
       n: projectConfig.upperLevel, a: I18N.t(projectConfig.leadUpperEdit ? "허용" : "안 함"), b: I18N.t(projectConfig.viewAllSubsystems ? "허용" : "안 함") }));

@@ -127,7 +127,7 @@ Object.assign(ServerBackend, {
     if (res.httpStatus === 423 || res.locked) return { ok: false, locked: res.locked || [] };
     if (res.httpStatus === 409 || res.conflict) return { ok: false, conflict: true, conflicts: res.conflicts || [] };
     if (!res.ok) return { ok: false, error: res.message || "DB 저장 실패", network: res.network, authRequired: res.authRequired };
-    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [] };
+    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [], rowConflicts: res.rowConflicts || [] };
   }
 });
 
@@ -163,16 +163,16 @@ Object.assign(SyncManager, {
     }
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
+    this._stampReg(scopeKeys);
     const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
-    const changes = {};
-    Object.keys(d).forEach(k => { if (Object.keys(d[k].parts).length) changes[k] = { parts: d[k].parts, base: d[k].base }; });
+    const changes = this._changesOf(d);
     // [Workgroup] onlyParts: {key: Set(파티션)} — 체크인할 서브시스템만 저장
     if (opts.onlyParts) Object.keys(changes).forEach(k => {
       const only = opts.onlyParts[k];
       if (!only) return;
       Object.keys(changes[k].parts).forEach(p => { if (!only.has(p)) { delete changes[k].parts[p]; delete changes[k].base[p]; } });
-      if (!Object.keys(changes[k].parts).length) delete changes[k];
+      if (!Object.keys(changes[k].parts).length && !changes[k].patch) delete changes[k];
     });
 
     if (blockedList.length) {

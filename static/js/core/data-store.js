@@ -101,6 +101,8 @@ var SyncManager = {
           // 행 단위 규칙(자기 등록만 지우기 · 남의 회의는 내 Action Item 만 …) — 어기면 그 파티션은 원복
           if (RowRules.check(k, role, u, val, baseVals.get(p))) blocked.push(p);
           else parts[p] = val;
+        } else if (k === "projectConfig" && Permission.canConfirmBaseline() && RowRules.baselineOnly(val, baseVals.get(p))) {
+          parts[p] = val;   // PMO: 기준선 변경안 확정 · 반려만
         } else if (Permission.fieldOnly(k, p) && val) {
           // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 행 단위로 — 그 밖의 변경은 저장 뒤 서버 값으로 돌아감
           const items = RowRules.patch(k, u, val, baseVals.get(p));
@@ -197,20 +199,13 @@ var SyncManager = {
     this._stampRows(scopeKeys);
     const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
-    const changes = {};
-    Object.keys(d).forEach(k => {
-      if (d[k].patch && this.isLocal()) {   // SimpleL: 바뀐 칸을 기준본에 얹은 파티션으로 저장
-        Object.keys(d[k].patch).forEach(p => { d[k].parts[p] = RowRules.applyPatch(DataRegistry.clone((this.baselineVal[k] || new Map()).get(p)), d[k].patch[p]); d[k].base[p] = (this.baseRevs[k] || {})[p] || 0; });
-        delete d[k].patch;
-      }
-      if (Object.keys(d[k].parts).length || d[k].patch) changes[k] = Object.assign({ parts: d[k].parts, base: d[k].base }, d[k].patch ? { patch: d[k].patch } : {});
-    });
+    const changes = this._changesOf(d);
     // [Workgroup] onlyParts: {key: Set(파티션)} — 체크인할 서브시스템만 저장
     if (opts.onlyParts) Object.keys(changes).forEach(k => {
       const only = opts.onlyParts[k];
       if (!only) return;
       Object.keys(changes[k].parts).forEach(p => { if (!only.has(p)) { delete changes[k].parts[p]; delete changes[k].base[p]; } });
-      if (!Object.keys(changes[k].parts).length) delete changes[k];
+      if (!Object.keys(changes[k].parts).length && !changes[k].patch) delete changes[k];
     });
 
     if (blockedList.length) {
@@ -232,6 +227,18 @@ var SyncManager = {
     return this._commit(changes, !!opts.force, opts);
   },
 
+  // 보낼 변경: 파티션(parts · base) + 허용 칸만 고치는 역할의 바뀐 칸(patch) — Workgroup 덮어쓰기(save)도 씀
+  _changesOf(d) {
+    const changes = {};
+    Object.keys(d).forEach(k => {
+      if (d[k].patch && this.isLocal()) {   // SimpleL: 바뀐 칸을 기준본에 얹은 파티션으로 저장
+        Object.keys(d[k].patch).forEach(p => { d[k].parts[p] = RowRules.applyPatch(DataRegistry.clone((this.baselineVal[k] || new Map()).get(p)), d[k].patch[p]); d[k].base[p] = (this.baseRevs[k] || {})[p] || 0; });
+        delete d[k].patch;
+      }
+      if (Object.keys(d[k].parts).length || d[k].patch) changes[k] = Object.assign({ parts: d[k].parts, base: d[k].base }, d[k].patch ? { patch: d[k].patch } : {});
+    });
+    return changes;
+  },
   // 새 행의 등록자(regBy) — 「자기가 등록한 행만 지우기 · 고치기」 규칙의 기준 (서버도 같은 값을 붙임: store.self_stamp)
   REG_KEYS: ["vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData"],
   _stampReg(keys) {

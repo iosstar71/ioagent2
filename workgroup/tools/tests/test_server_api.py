@@ -427,6 +427,36 @@ class ServerApiTest(unittest.TestCase):
         for tok in (self._user("st_mem", "MEMBER", "W1"), self._user("st_view", "VIEWER", "W1")):
             self.assertEqual(self.load(["staffingData"], tok)[0]["staffingData"], [])
 
+    def test_14b_baseline_draft_confirm(self):
+        """기준선 변경안: PM 이 올리고 고객 PMO 가 확정 · 반려 — PMO 는 그 밖의 프로젝트 설정을 바꾸지 못함"""
+        cfg, revs = self.load(["projectConfig"])
+        c = dict(cfg["projectConfig"], baselines=[{"no": 1, "date": "2027-01-04", "by": "PM", "reason": "착수"},
+                                                  {"no": 2, "date": "2027-03-02", "by": "PM", "reason": "일정 조정", "status": "draft"}])
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        pmo = self._user("bl_pmo", "PMO", "ALL")
+        cfg, revs = self.load(["projectConfig"], pmo)
+        rev = revs["projectConfig"]["*"]["rev"]
+        bad = dict(cfg["projectConfig"], projectName="가로채기")
+        bad["baselines"] = [dict(b) for b in bad["baselines"]]
+        bad["baselines"][1].update(status="confirmed", decidedBy="bl_pmo")
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": bad}, "base": {"*": rev}}}}, pmo)
+        self.assertIn("projectConfig[*]", r.get("blocked") or [], r)
+        ok = dict(cfg["projectConfig"], reportDate="2030-01-01")   # 개인 기준일은 서버 값 그대로
+        ok["baselines"] = [dict(b) for b in ok["baselines"]]
+        ok["baselines"][1].update(status="confirmed", decidedBy="bl_pmo", decidedAt="2027-03-03")
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": ok}, "base": {"*": rev}}}}, pmo)
+        self.assertEqual((s, r.get("blocked")), (200, []), r)
+        got = self.load(["projectConfig"])[0]["projectConfig"]
+        self.assertEqual((got["baselines"][1]["status"], got.get("reportDate")), ("confirmed", cfg["projectConfig"].get("reportDate")))
+        # 확정된 것을 다시 바꾸기는 막힘
+        cfg, revs = self.load(["projectConfig"], pmo)
+        again = dict(cfg["projectConfig"])
+        again["baselines"] = [dict(b) for b in again["baselines"]]
+        again["baselines"][1]["status"] = "rejected"
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": again}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, pmo)
+        self.assertIn("projectConfig[*]", r.get("blocked") or [], r)
+
     def test_12_conflict_and_force(self):
         data, revs = self.load(["vocData"])
         v = data["vocData"]

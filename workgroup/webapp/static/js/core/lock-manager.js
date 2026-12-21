@@ -213,7 +213,8 @@ var LockManager = {
         if (this.KEYS.includes(k) && systems.includes(p)) return;
         parts[p] = changes[k].parts[p]; base[p] = changes[k].base[p];
       });
-      if (Object.keys(parts).length) out[k] = { parts, base };
+      // 허용 칸만 고친 행(patch)은 체크아웃과 상관없이 함께 저장
+      if (Object.keys(parts).length || changes[k].patch) out[k] = Object.assign({ parts, base }, changes[k].patch ? { patch: changes[k].patch } : {});
     });
     return out;
   },

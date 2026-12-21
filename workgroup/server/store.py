@@ -23,6 +23,7 @@ from .permission import (
     PERM,
     allows,
     apply_patch,
+    baseline_only,
     can_write,
     field_only,
     owns,
@@ -597,6 +598,14 @@ class Store:
                                              cfg_now.get("wbsWeightMode") == "MANUAL"):
                                 blocked.append(f"{key}[{p}] (상위 레벨)")
                                 continue
+                        # 고객 PMO: 기준선 변경안 확정 · 반려만 (그 밖의 프로젝트 설정은 서버 값 그대로)
+                        if key == "projectConfig" and allows(user["role"], "baselineConfirm") and not can_write(user, key, p, None) \
+                                and baseline_only(incoming, server_parts.get(p)):
+                            ok_parts[p] = dict(server_parts.get(p), baselines=incoming["baselines"])
+                            if int(base.get(p, 0) or 0) != int((revs.get(p) or {}).get("rev", 0)) and not force:
+                                info = revs.get(p) or {}
+                                conflicts.append({"key": key, "part": p, "by": info.get("by", ""), "at": info.get("at", "")})
+                            continue
                         row_for_perm = incoming if isinstance(incoming, dict) else server_parts.get(p)
                         if DATASETS[key]["scope"] == "weekly" and incoming is None:
                             row_for_perm = server_parts.get(p)

@@ -314,6 +314,9 @@ var Permission = {
     return ok;
   },
 
+  // 기준선 변경안 확정 · 반려 (고객 PMO) — 「PM 단독 기준선 확정」이면 PM 이 바로 확정하므로 변경안이 없음
+  canConfirmBaseline() { return this.allows("baselineConfirm"); },
+
   canWriteSubsystem(sys) {
     if (this.canEditAllSubsystems()) return true;
     return this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), sys);

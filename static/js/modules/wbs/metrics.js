@@ -156,6 +156,12 @@ var Metrics = {
     if (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "낮음" || v.severity === "중") return "결함(일반)";
     return "미판정";
   },
+  // 이번 주 실적 미입력: 기준일까지 시작한 완료 전 Leaf 인데 이번 주에 실적을 넣지 않음
+  //  실적 기록 시각(aAt — Workgroup 서버가 실적이 바뀔 때 붙임)이 있으면 그 날이 주 시작보다 앞일 때, 없으면 실적이 0 일 때
+  actualMissing(t, weekStart, rep) {
+    if (!t || !t.isLeaf || !t.pStart || t.pStart > rep || (parseFloat(t.aProg) || 0) >= 100) return false;
+    return t.aAt ? String(t.aAt).slice(0, 10) < weekStart : !((parseFloat(t.aProg) || 0) > 0);
+  },
   defectStats(list, refDate) {
     const combined = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? (list || []).concat(defectData.filter(x => (list || []).indexOf(x) === -1)) : (list || []);
     const d = combined.filter(v => this.isTestDefect(v, refDate));

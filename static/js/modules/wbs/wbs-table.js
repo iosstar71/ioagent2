@@ -61,7 +61,8 @@ function renderWbsTable() {
   // 보일 줄 목록 (필터는 자료에서 고름) → 줄이 많으면 보이는 줄만 그림 (WbsVirtual)
   // 멤버(허용 칸만): 계획 · 구조 칸은 잠그고, 실적 칸은 자기 담당 Task 만 (담당자가 비면 위 Task 의 담당자)
   const fo = Permission.fieldOnly("wbsData"), me = Permission.user();
-  const own = fo ? new Set(wbsData.filter(t => t.isLeaf && Permission.fieldOnly("wbsData", t.system) && RowRules.ownsTask(t, wbsData, me))) : null;
+  const byId = fo ? RowRules.idMap(wbsData) : null;
+  const own = fo ? new Set(wbsData.filter(t => t.isLeaf && Permission.fieldOnly("wbsData", t.system) && RowRules.ownsTask(t, wbsData, me, byId))) : null;
   const ctx = { view, predWarn, depMarks, wWarn, maxLvl, fo, own };
   const items = [];
   wbsData.forEach((row, idx) => {
