@@ -415,6 +415,7 @@ Object.assign(MeetingManager, {
 
 
   deleteMeeting(id) {
+    if (!Permission.canDeleteRow("meetingsData", meetingsData.find(x => x.id === id))) return;
     openConfirmDialog("🗑️ 해당 회의 일정과 작성된 회의록 및 도출 Action Item을 삭제하시겠습니까?", () => {
       const idx = meetingsData.findIndex(x => x.id === id);
       if (idx !== -1) {

@@ -739,15 +739,15 @@ async function localMain() {
       chip: (document.querySelector("#uaBody .ua-chip:not(.ua-admin)") || {}).textContent || "", sum: document.getElementById("uaSummary").textContent }));
     await page.evaluate(() => UserAdmin.openNew()); await page.waitForTimeout(300);
     await page.fill("#uaEmpNo", "ua_e2e"); await page.fill("#uaName", "통합 사용자"); await page.fill("#uaDept", "시험팀");
-    await page.evaluate(() => { const tr = document.querySelector("#uaProjectRows tr"); tr.querySelector(".ua-join").checked = true; UserAdmin.syncEditRows(); tr.querySelector(".ua-role").value = "LEAD"; tr.querySelector(".ua-sub").dataset.value = "W1"; });
+    await page.evaluate(() => { const tr = document.querySelector("#uaProjectRows tr"); tr.querySelector(".ua-join").checked = true; UserAdmin.syncEditRows(); tr.querySelector(".ua-role").value = "LEAD"; tr.querySelector(".ua-sub").dataset.value = "A2"; });
     await page.click('#userAdminModal [data-click="UserAdmin.saveEdit"]'); await page.waitForTimeout(900);
     const ua2 = await page.evaluate(() => { const u = UserAdmin.users.find(x => x.empNo === "ua_e2e"); const v = projectUsers.find(x => x.empNo === "ua_e2e");
-      return { saved: !!u && u.projectRoles[ProjectContext.current].role === "LEAD" && u.projectRoles[ProjectContext.current].subsystem === "W1", inProject: !!v, lead: WbsTemplate.leadOf("W1") }; });
+      return { saved: !!u && u.projectRoles[ProjectContext.current].role === "LEAD" && u.projectRoles[ProjectContext.current].subsystem === "A2", inProject: !!v, lead: WbsTemplate.leadOf("A2") }; });
     await page.evaluate(() => UserAdmin.remove("ua_e2e")); await page.waitForTimeout(300);
     await page.click("#confirmDialogOkBtn"); await page.waitForTimeout(900);
     const ua3 = await page.evaluate(() => ({ gone: !UserAdmin.users.some(x => x.empNo === "ua_e2e") && !projectUsers.some(x => x.empNo === "ua_e2e") }));
     check("System settings > All users: every user with project roles in one table (admin2 present)", ua1.rows === ua1.all && ua1.all >= 9 && ua1.admin2 && ua1.chip.includes("·") && ua1.sum.includes("관리자 2명"), JSON.stringify(ua1));
-    check("All users: add a user with a project role (LEAD of W1 becomes the template owner), then delete", ua2.saved && ua2.inProject && ua2.lead === "통합 사용자" && ua3.gone, JSON.stringify({ ua2, ua3 }));
+    check("All users: add a user with a project role (LEAD of A2 becomes the template owner), then delete", ua2.saved && ua2.inProject && ua2.lead === "통합 사용자" && ua3.gone, JSON.stringify({ ua2, ua3 }));
 
     const heads = await page.evaluate(() => [...document.querySelectorAll(".tab-pane")].map(p => { const h = p.querySelector(":scope > .sub-header-bar.neo-ph"); return [p.id, !!h && !!h.querySelector(".neo-ph-main .sub-title") && !!h.querySelector(".neo-ph-main .neo-ph-desc"), p.querySelectorAll(".sync-toolbar-state").length <= 1 && (!p.querySelector(".sync-toolbar-state") || !!h.querySelector(".sync-toolbar-state"))]; }).filter(x => !(x[1] && x[2])));
     check("Neo: every screen has the unified header (title with a one-line purpose, save status on the right)", heads.length === 0, JSON.stringify(heads));
@@ -1419,7 +1419,7 @@ async function lockScenarios() {
     await adm.goto(url); await adm.waitForTimeout(1000);
     await login(adm, "admin", PWD);
     await adm.evaluate(async () => {
-      for (const emp of ["wg_a", "wg_b"]) await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", sysAdmin: false, projectRoles: { DEFAULT: { role: "MEMBER", subsystem: "W1" } } });
+      for (const emp of ["wg_a", "wg_b"]) await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", sysAdmin: false, projectRoles: { DEFAULT: { role: "LEAD", subsystem: "W1" } } });
     });
     const A = await newPage(), B = await newPage();
     for (const [p, emp] of [[A, "wg_a"], [B, "wg_b"]]) { await p.goto(url); await p.waitForTimeout(1000); await login(p, emp, PWD); }

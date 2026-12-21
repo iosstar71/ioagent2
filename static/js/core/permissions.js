@@ -4,6 +4,11 @@
 //  - seeAll: 담당과 상관없이 프로젝트 전체를 봄. 그 밖의 역할은 담당 서브시스템 + 공통만 (담당 = 전체면 전체)
 //  - write: 자료 묶음의 저장 범위(scope)별로 저장할 수 있는 역할. *Own = 담당 서브시스템만
 //  - upperLock: WBS 상위 레벨(1 ~ upperLevel) 행을 추가 · 삭제 · 이름 · 가중치 변경할 수 없는 역할 (일정은 하위에서 자동 계산)
+//  - rows: 행 단위 규칙 (화면 RowRules · 서버 permission.row_check / apply_patch 가 같은 표를 읽음)
+//      fieldOnly: 그 역할은 이 자료의 fields 칸만 고침 — 행 추가 · 삭제 없이 바뀐 칸만 보냄(patch, 체크아웃 없이 행 단위 저장)
+//      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
+//      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
+//      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
 //  JSON 부분은 엄격한 JSON (따옴표 · 끝 쉼표 없음) — 서버가 json 으로 읽음
 // =============================================================================
@@ -21,6 +26,21 @@ var PERMISSIONS = /*PERM-JSON*/{
     "weeklyOwn": ["LEAD"],
     "shared": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER"]
   },
+  "rows": {
+    "fieldOnly": {"wbsData": ["MEMBER"], "reqMasterData": ["MEMBER"], "deliverablesData": ["MEMBER"], "dependencyData": ["MEMBER"]},
+    "fields": {
+      "wbsData": ["aStart", "aEnd", "aProg"],
+      "reqMasterData": ["status"],
+      "deliverablesData": ["status", "aDate", "remarks"],
+      "dependencyData": ["status", "promiseDate", "doneDate", "checkedAt", "log"],
+      "noticesData": ["viewCount"],
+      "communicationsData": ["replies", "status", "viewCount"]
+    },
+    "ownTaskOnly": ["wbsData"],
+    "deleteOwn": {"vocData": ["MEMBER"], "defectData": ["MEMBER"], "patchData": ["MEMBER"]},
+    "createOwn": {"vocData": ["VIEWER"]},
+    "editOwn": {"meetingsData": ["MEMBER"], "noticesData": ["PMO", "LEAD", "MEMBER"], "communicationsData": ["PMO", "LEAD", "MEMBER"]}
+  },
   "upperLock": ["LEAD", "MEMBER"],
   "upperLevel": 2,
   "tabs": {
@@ -30,6 +50,96 @@ var PERMISSIONS = /*PERM-JSON*/{
   }
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;
+
+// 행 단위 규칙 — 서버 workgroup/server/permission.py 의 row_check · apply_patch 와 같은 규칙 (단위 시험 run_unit.js)
+var RowRules = {
+  _has(rule, key, role) { return ((PERMISSIONS.rows[rule] || {})[key] || []).indexOf(role) !== -1; },
+  fieldOnly(key, role) { return this._has("fieldOnly", key, role); },
+  fields(key) { return PERMISSIONS.rows.fields[key] || []; },
+  rowKey(r) { return r && r.id != null ? String(r.id) : ""; },
+  // 행의 주인: 등록한 사람(regBy) · 회의 주관자 · 글쓴이
+  mine(key, row, u) {
+    if (!row || !u) return false;
+    const me = String(u.empNo || "").toLowerCase(), name = String(u.name || "").trim();
+    return (row.regBy && String(row.regBy).toLowerCase() === me) || (row.authorEmpNo && String(row.authorEmpNo).toLowerCase() === me)
+      || (key === "meetingsData" && !!name && String(row.host || "").trim() === name);
+  },
+  // WBS Task 담당자 — 비어 있으면 가장 가까운 위 Task 의 담당자 (WBS 번호로 찾음)
+  ownerOf(row, rows) {
+    if (!row) return "";
+    if (String(row.owner || "").trim()) return String(row.owner).trim();
+    const byId = new Map((rows || []).map(r => [String(r.id), r]));
+    const id = String(row.id || "");
+    for (let k = id.lastIndexOf("."); k > 0; k = id.lastIndexOf(".", k - 1)) {
+      const up = byId.get(id.slice(0, k));
+      if (up && String(up.owner || "").trim()) return String(up.owner).trim();
+    }
+    return "";
+  },
+  ownsTask(row, rows, u) { return !!(u && u.name) && this.ownerOf(row, rows) === String(u.name).trim(); },
+  _list(v) { return Array.isArray(v) ? v : (v ? [v] : []); },
+  _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
+  _diffKeys(a, b) { return [...new Set(Object.keys(a || {}).concat(Object.keys(b || {})))].filter(f => f[0] !== "_" && !this._same(a[f], b[f])); },
+  // 남의 회의: 자기가 담당인 Action Item 만 (추가 · 삭제 · 담당 바꾸기 없이)
+  _ownActionsOnly(cur, base, u) {
+    if (this._diffKeys(cur, base).some(f => f !== "actionItems" && f !== "updatedAt")) return false;
+    const a = cur.actionItems || [], b = base.actionItems || [], name = String(u.name || "").trim();
+    if (a.length !== b.length) return false;
+    return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && String(b[i].assignee || "").trim() === name && x.assignee === b[i].assignee));
+  },
+  // 이 역할이 파티션을 base → cur 로 바꿔도 되는가 → "" = 됨, 아니면 이유
+  check(key, role, u, cur, base) {
+    const del = this._has("deleteOwn", key, role), cre = this._has("createOwn", key, role), edit = this._has("editOwn", key, role);
+    if (!del && !cre && !edit) return "";
+    const B = new Map(this._list(base).map(r => [this.rowKey(r), r])), C = new Map(this._list(cur).map(r => [this.rowKey(r), r]));
+    for (const [id, b] of B) {
+      const c = C.get(id);
+      if (!c) { if (!this.mine(key, b, u)) return "delete"; continue; }
+      if (this._same(c, b) || this.mine(key, b, u) || del) continue;
+      if (cre) return "edit";
+      const extra = this._diffKeys(c, b).filter(f => this.fields(key).indexOf(f) === -1);
+      if (key === "meetingsData" ? !this._ownActionsOnly(c, b, u) : extra.length) return "edit";
+    }
+    return "";
+  },
+  // 허용 칸만 고치는 역할: 바뀐 칸 목록 [{id, set, was}] (행 추가 · 삭제 · 다른 칸은 버림)
+  patch(key, u, cur, base) {
+    const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
+    const C = new Map(this._list(cur).map(r => [this.rowKey(r), r])), baseRows = this._list(base), out = [];
+    baseRows.forEach(b => {
+      const c = C.get(this.rowKey(b));
+      if (!c || (own && !this.ownsTask(b, baseRows, u))) return;
+      const set = {}, was = {};
+      f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
+      if (Object.keys(set).length) out.push({ id: this.rowKey(b), set, was });
+    });
+    return out;
+  },
+  // patch 를 행 목록에 반영한 새 목록 (SimpleL 저장 · 서버 apply_patch 와 같은 결과)
+  applyPatch(rows, items) {
+    const m = new Map((items || []).map(x => [String(x.id), x]));
+    return this._list(rows).map(r => { const x = m.get(this.rowKey(r)); return x ? Object.assign({}, r, x.set) : r; });
+  }
+};
+window.RowRules = RowRules;
+
+// 허용 칸만 고치는 역할(멤버): 목록 행 HTML 에서 허용 칸(RowRules.fields)만 열어 두고 나머지 입력칸 · 지우기 단추는 잠금
+//  칸 이름은 data-change-args(UiEvents.args 의 JSON) 또는 data-*-field="이름" 에서 찾음. open=false 면 모두 잠금(담당 밖 행)
+var RowLock = {
+  html(key, html, open) {
+    const f = open === false ? [] : RowRules.fields(key);
+    const ok = a => f.some(x => a.indexOf(`&quot;${x}&quot;`) !== -1 || a.indexOf(`-field="${x}"`) !== -1);
+    return html
+      .replace(/<(input|select|textarea)\b([^>]*)>/g, (m, t, a) => /\s(readonly|disabled)(\s|>|=|$)/.test(a) || ok(a) ? m : `<${t} ${t === "select" ? "disabled" : "readonly"}${a}>`)
+      .replace(/<button\b([^>]*\bbtn-danger\b[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
+  },
+  // 이 행을 잠가야 하나 → null(잠그지 않음) · true(허용 칸만) · false(모두)
+  mode(key, row) {
+    if (!Permission.fieldOnly(key)) return null;
+    return Permission.fieldOnly(key, row && row.system);
+  }
+};
+window.RowLock = RowLock;
 
 // 프로젝트 설정 ⑤ 권한 · 보는 범위 — 프로젝트마다 다른 세 가지 (projectConfig.upperLevel · leadUpperEdit · viewAllSubsystems)
 //  서버(Workgroup)도 같은 값을 읽어 저장 검사 · 보내는 범위에 씀 — 보는 범위는 다시 불러와야 바뀜

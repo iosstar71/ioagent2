@@ -22,7 +22,11 @@ from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_
 from .permission import (
     PERM,
     allows,
+    apply_patch,
     can_write,
+    field_only,
+    owns,
+    row_check,
     row_visible,
     scope_view,
     sees_all,
@@ -42,6 +46,29 @@ from .audit import diff_events as audit_diff
 # ---------------------------------------------------------------------------
 # 저장소
 # ---------------------------------------------------------------------------
+ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
+
+
+def self_stamp(key, user, incoming, stored):
+    """저장 때 서버가 붙이는 값: 새 행의 등록자(regBy) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt)"""
+    if not isinstance(incoming, (list, dict)):
+        return incoming
+    old = {str(r.get("id")): r for r in (stored if isinstance(stored, list) else [stored] if isinstance(stored, dict) else []) if isinstance(r, dict)}
+    rows = incoming if isinstance(incoming, list) else [incoming]
+    name = str(user.get("name") or "")
+    for r in rows:
+        if not isinstance(r, dict):
+            continue
+        prev = old.get(str(r.get("id")))
+        if prev is None and not r.get("regBy") and key in ("vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData"):
+            r["regBy"] = user["empNo"]
+        elif prev is not None and prev.get("regBy") and r.get("regBy") != prev.get("regBy"):
+            r["regBy"] = prev["regBy"]   # 등록자는 바꿀 수 없음
+        if key == "wbsData" and prev is not None and any(r.get(f) != prev.get(f) for f in ACTUAL_FIELDS):
+            r["aBy"], r["aAt"] = name, now_str()
+    return incoming
+
+
 class Store:
     @staticmethod
     def connect():
@@ -543,6 +570,7 @@ class Store:
                         return {"ok": False, "locked": locked}
                 current = {}
                 conflicts = []
+                row_conflicts = []
                 accepted = {}
                 for key, ch in (changes or {}).items():
                     if key not in DATASETS or not isinstance(ch, dict):
@@ -584,11 +612,28 @@ class Store:
                             if incoming == "BLOCK":
                                 blocked.append(f"{key}[{p}]")
                                 continue
+                        # 행 단위 규칙: 자기 등록만 지우기 · 남의 회의는 내 Action Item 만 · 남의 글은 댓글만 …
+                        why = row_check(key, user, incoming, server_parts.get(p))
+                        if why:
+                            blocked.append(f"{key}[{p}] ({'남의 항목 삭제' if why == 'delete' else '남의 항목 수정'})")
+                            continue
                         server_rev = (revs.get(p) or {}).get("rev", 0)
                         if int(base.get(p, 0) or 0) != int(server_rev) and not force:
                             info = revs.get(p) or {}
                             conflicts.append({"key": key, "part": p, "by": info.get("by", ""), "at": info.get("at", "")})
-                        ok_parts[p] = incoming
+                        ok_parts[p] = self_stamp(key, user, incoming, server_parts.get(p))
+                    # 허용 칸만 고치는 역할(멤버: WBS 실적 · 상태 칸) — 체크아웃 · 파티션 버전 없이 행 단위로 반영
+                    for p, items in (ch.get("patch") or {}).items():
+                        if p in ok_parts or not (field_only(user["role"], key) and allows(user["role"], "subsystemOwn") and owns(user.get("subsystem"), p)) \
+                                or not isinstance(server_parts.get(p), list):
+                            blocked.append(f"{key}[{p}]")
+                            continue
+                        rows, rc, refused = apply_patch(key, user, server_parts.get(p), items, now_str())
+                        row_conflicts += [dict(c, key=key, part=p) for c in rc]
+                        if refused:
+                            blocked.append(f"{key}[{p}] ({refused}행: 담당 Task · 허용 칸 아님)")
+                        if rows != server_parts.get(p):
+                            ok_parts[p] = rows
                     if ok_parts:
                         accepted[key] = ok_parts
                 if conflicts and not force:
@@ -612,7 +657,7 @@ class Store:
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
                 cls._write_mirror(cur, accepted.keys(), pid)
                 conn.commit()
-                return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events,
+                return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events, "rowConflicts": row_conflicts,
                         "message": f"저장 완료 ({', '.join(out_data.keys()) or '변경 없음'})"}
             finally:
                 conn.close()

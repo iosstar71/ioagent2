@@ -59,7 +59,10 @@ function renderWbsTable() {
   if (grp) grp.style.display = Array.from(grp.querySelectorAll(".wbs-err-chip")).some(c => /** @type {HTMLElement} */ (c).style.display !== "none") ? "inline-flex" : "none";
 
   // 보일 줄 목록 (필터는 자료에서 고름) → 줄이 많으면 보이는 줄만 그림 (WbsVirtual)
-  const ctx = { view, predWarn, depMarks, wWarn, maxLvl };
+  // 멤버(허용 칸만): 계획 · 구조 칸은 잠그고, 실적 칸은 자기 담당 Task 만 (담당자가 비면 위 Task 의 담당자)
+  const fo = Permission.fieldOnly("wbsData"), me = Permission.user();
+  const own = fo ? new Set(wbsData.filter(t => t.isLeaf && Permission.fieldOnly("wbsData", t.system) && RowRules.ownsTask(t, wbsData, me))) : null;
+  const ctx = { view, predWarn, depMarks, wWarn, maxLvl, fo, own };
   const items = [];
   wbsData.forEach((row, idx) => {
     if (WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
@@ -98,6 +101,18 @@ function renderWbsTable() {
 
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
 function wbsRowHtml(row, idx, ctx) {
+    const html = wbsRowHtmlRaw(row, idx, ctx);
+    return ctx.fo ? wbsLockRow(html, ctx.own.has(row)) : html;
+}
+// 허용 칸만 고치는 역할: 행의 입력칸 · 단추를 잠금 — 실적 칸(wbs-act)은 내 담당 Task 만 열어 둠
+function wbsLockRow(html, actOpen) {
+  return html
+    .replace(/<input(?![^>]*\breadonly\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-act\b/.test(a)) ? m : `<input readonly${a}>`)
+    .replace(/<select\b/g, "<select disabled")
+    .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
+    .replace(/<tr class="/, `<tr class="${actOpen ? "wbs-mine " : ""}`);
+}
+function wbsRowHtmlRaw(row, idx, ctx) {
     const { view, predWarn, depMarks, wWarn, maxLvl } = ctx;
     const pStartOutOfRange = WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
     const pEndOutOfRange = WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
@@ -183,7 +198,7 @@ function wbsRowHtml(row, idx, ctx) {
       <td>
         <div class="date-input-wrap">
           <input type="date" value="${row.aStart || ""}" data-dow="${aStartDay || ""}" ${isLeaf ? "" : "readonly"}
-                 class="${aStartOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}"${aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
+                 class="wbs-act ${aStartOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}"${aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
                  data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aStart", "$value", "rebuildAll")}">
           <span class="wbs-dow ${aStartDay === "토" ? "day-sat" : (aStartDay === "일" ? "day-sun" : "")}">${aStartDay || ""}</span>
         </div>
@@ -192,14 +207,14 @@ function wbsRowHtml(row, idx, ctx) {
       <td>
         <div class="date-input-wrap">
           <input type="date" value="${row.aEnd || ""}" data-dow="${aEndDay || ""}" ${isLeaf ? "" : "readonly"}
-                 class="${aEndOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}"${aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
+                 class="wbs-act ${aEndOutOfRange ? "date-out-of-range" : ""} ${aRev ? "date-reversed" : ""}"${aRev ? ` title="⚠️ 실제 시작일이 실제 종료일보다 늦습니다 (일정 역전)"` : ""}
                  data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aEnd", "$value", "rebuildAll")}">
           <span class="wbs-dow ${aEndDay === "토" ? "day-sat" : (aEndDay === "일" ? "day-sun" : "")}">${aEndDay || ""}</span>
         </div>
       </td>
 
       <td><input class="u-tr wbs-in-pct" type="number" value="${row.pProg}" readonly></td>
-      <td><input type="number" min="0" max="100" step="1" value="${row.aProg}" ${isLeaf ? "" : "readonly"} class="u-tr wbs-in-pct" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aProg", "$num", "rebuildAll")}"></td>
+      <td><input type="number" min="0" max="100" step="1" value="${row.aProg}" ${isLeaf ? "" : "readonly"} class="u-tr wbs-in-pct wbs-act" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aProg", "$num", "rebuildAll")}"></td>
       <td class="col-fold"><input type="text" class="wbs-owner" list="wbsOwnerList" maxlength="40" value="${escapeHtml(row.owner || "")}" title="${isLeaf ? "담당자 (목록에서 고르거나 직접 입력, 1명)" : "담당자 — 상위 Task 에 지정하면 하위 Task 에도 자동 지정"}" data-change="WbsOwner.set" data-change-args="${UiEvents.args(idx, "$value")}"></td>
       <td class="col-fold"><input type="text" class="wbs-in-out" value="${escapeHtml(row.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "output", "$value", "persistChanges")}"></td>
       <td>
@@ -784,12 +799,16 @@ function autoAdjustWbsHolidays() {
 //  - 실적종료일 (100% 이고 비어 있을 때만): 계획종료일이 기준 주차 안이면 계획종료일, 기준 주차보다 앞이면 기준일
 //  - 이미 입력된 실적시작 · 종료일은 바꾸지 않음 (시작 > 종료로 뒤집히면 표에 색으로 표시)
 function applyPlanToActual(task) {
-  const rep = projectConfig.reportDate;
-  const wk = WBSEngine.getWeekRange(rep, projectConfig.weekStartDay);
   const p = parseFloat(task.pProg) || 0;
   if (p > (parseFloat(task.aProg) || 0)) task.aProg = p;
+  fillActualDates(task);
+}
+// 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준 주차로 채움)
+function fillActualDates(task) {
+  const rep = projectConfig.reportDate;
+  const wk = WBSEngine.getWeekRange(rep, projectConfig.weekStartDay);
   const a = parseFloat(task.aProg) || 0;
-  if (a > 0 && !task.aStart && task.pStart) task.aStart = task.pStart < wk.start ? wk.start : task.pStart;
+  if (a > 0 && !task.aStart) task.aStart = task.pStart && task.pStart >= wk.start && task.pStart <= rep ? task.pStart : (task.pStart && task.pStart < wk.start ? wk.start : rep);
   if (a >= 100 && !task.aEnd) task.aEnd = task.pEnd && task.pEnd >= wk.start && task.pEnd <= wk.end ? task.pEnd : rep;
 }
 // 시작일이 종료일보다 늦은 (뒤집힌) 일정

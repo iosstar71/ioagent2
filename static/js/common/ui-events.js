@@ -194,6 +194,7 @@ var UiH = {
       return false;
     }
     arr[idx][field] = value;
+    if (name === "wbsData" && field === "aProg" && typeof fillActualDates === "function") fillActualDates(arr[idx]);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
     this._after(after);
     return true;
   },
@@ -203,6 +204,7 @@ var UiH = {
   removeAt(name, idx, ...after) {
     const arr = this._array(name);
     if (!arr) return;
+    if (!Permission.canDeleteRow(name, arr[idx])) return;
     arr.splice(idx, 1);
     this._after(after);
   },

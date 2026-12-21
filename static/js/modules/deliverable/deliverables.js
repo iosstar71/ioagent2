@@ -67,6 +67,8 @@ function renderDeliverablesTable() {
       <td><input class="u-w100" type="text" value="${escapeHtml(row.remarks || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "remarks", "$value", "persistChanges")}"></td>
       <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
     `;
+    const lock = RowLock.mode("deliverablesData", row);   // 멤버: 상태 · 제출일 · 비고만
+    if (lock !== null) tr.innerHTML = RowLock.html("deliverablesData", tr.innerHTML, lock);
     tbody.appendChild(tr);
   });
   if (typeof StatusChips !== "undefined") StatusChips.render("deliv", chipScope);

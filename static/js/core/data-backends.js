@@ -392,6 +392,6 @@ var ServerBackend = {
     if (res.httpStatus === 423 || res.locked) return { ok: false, locked: res.locked || [] };
     if (res.httpStatus === 409 || res.conflict) return { ok: false, conflict: true, conflicts: res.conflicts || [] };
     if (!res.ok) return { ok: false, error: res.message || "DB 저장 실패", network: res.network, authRequired: res.authRequired };
-    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [] };
+    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [], rowConflicts: res.rowConflicts || [] };
   }
 };

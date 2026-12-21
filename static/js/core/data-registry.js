@@ -281,6 +281,28 @@ var Permission = {
   // 담당 중 첫 서브시스템 (기본 선택값) — 전체 담당이면 "ALL"
   firstOwnSubsystem() { return this.ownSubsystems()[0]; },
 
+  // 허용 칸만 고치는 자료인가 (멤버: WBS 실적 · 요구사항 · 산출물 · 외부 의존 상태) — 담당 서브시스템 안에서
+  fieldOnly(key, sys) { return RowRules.fieldOnly(key, this.role()) && (sys === undefined || SubsysList.has(this.ownSubsystem(), sys)); },
+  // WBS 실적 칸을 이 행에서 고칠 수 있는가 (멤버는 자기 담당 Task 만)
+  canEditActual(row) {
+    if (!row) return false;
+    if (this.canWriteSubsystem(row.system) && !this.fieldOnly("wbsData")) return true;
+    return this.fieldOnly("wbsData", row.system) && RowRules.ownsTask(row, (typeof wbsData !== "undefined" ? wbsData : []).filter(t => t.system === row.system), this.user());
+  },
+  // 계획 · 구조 칸(이름 · 일정 · 가중치 · 담당자 · 행 추가/삭제)을 고칠 수 있는가
+  canEditPlan(row) { return !!row && this.canWriteSubsystem(row.system) && !this.fieldOnly("wbsData"); },
+
+  // 행 지우기: 행 단위 규칙이 있는 역할(멤버의 VOC · 결함 · 패치 · 회의 · 글, 조회의 VOC)은 자기가 등록 · 주관 · 작성한 행만
+  //  허용 칸만 고치는 자료(멤버의 WBS · 요구사항 · 산출물 · 외부 의존)는 지우지 못함
+  canDeleteRow(key, row, quiet) {
+    const role = this.role();
+    let ok = true;
+    if (RowRules.fieldOnly(key, role)) ok = false;
+    else if (["deleteOwn", "createOwn", "editOwn"].some(r => RowRules._has(r, key, role))) ok = RowRules.mine(key, row, this.user());
+    if (!ok && !quiet) showToast(I18N.t(RowRules.fieldOnly(key, role) ? "⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)." : "⛔ 내가 등록한 항목만 지울 수 있습니다."), "warning");
+    return ok;
+  },
+
   canWriteSubsystem(sys) {
     if (this.canEditAllSubsystems()) return true;
     return this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), sys);
@@ -297,7 +319,10 @@ var Permission = {
       case "users":
         if (this.allows("users")) return true;
         return String(part).toLowerCase() === String(this.user().empNo || "").toLowerCase();
-      case "subsystem": return this.allows("subsystemAll") || (this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), part));
+      case "subsystem":
+        if (this.allows("subsystemAll")) return true;
+        if (RowRules._has("createOwn", key, this.role())) return SubsysList.has(this.ownSubsystem(), part);   // 조회: VOC 등록 · 자기 VOC
+        return this.allows("subsystemOwn") && !RowRules.fieldOnly(key, this.role()) && SubsysList.has(this.ownSubsystem(), part);
       case "weekly": {
         if (this.allows("weeklyAll")) return true;
         if (!this.allows("weeklyOwn")) return false;

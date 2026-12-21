@@ -93,10 +93,20 @@ var SyncManager = {
       const cur = Partition.split(k, DataRegistry.get(k));
       const parts = {};
       const blocked = [];
+      const patch = {};
       const baseVals = this.baselineVal[k] || new Map();
+      const u = Permission.user(), role = Permission.role();
       const consider = (p, val, row) => {
-        if (Permission.canWritePart(k, p, row)) parts[p] = val;
-        else blocked.push(p);
+        if (Permission.canWritePart(k, p, row)) {
+          // 행 단위 규칙(자기 등록만 지우기 · 남의 회의는 내 Action Item 만 …) — 어기면 그 파티션은 원복
+          if (RowRules.check(k, role, u, val, baseVals.get(p))) blocked.push(p);
+          else parts[p] = val;
+        } else if (Permission.fieldOnly(k, p) && val) {
+          // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 행 단위로 — 그 밖의 변경은 저장 뒤 서버 값으로 돌아감
+          const items = RowRules.patch(k, u, val, baseVals.get(p));
+          if (items.length) patch[p] = items;
+          else blocked.push(p);
+        } else blocked.push(p);
       };
       cur.forEach((v, p) => {
         if (base.get(p) !== Partition.canon(k, v)) consider(p, v, Array.isArray(v) ? null : v);
@@ -104,10 +114,11 @@ var SyncManager = {
       base.forEach((_, p) => {
         if (!cur.has(p)) consider(p, null, baseVals.get(p));
       });
-      if (Object.keys(parts).length || blocked.length) {
+      if (Object.keys(parts).length || blocked.length || Object.keys(patch).length) {
         const b = {};
         Object.keys(parts).forEach(p => { b[p] = (this.baseRevs[k] || {})[p] || 0; });
         out[k] = { parts: DataRegistry.clone(parts), base: b, blocked };
+        if (Object.keys(patch).length) out[k].patch = patch;
       }
     });
     return out;
@@ -116,7 +127,7 @@ var SyncManager = {
   dirtyCount(keys) {
     const d = this.diff(keys);
     let n = 0;
-    Object.keys(d).forEach(k => { n += Object.keys(d[k].parts).length; });
+    Object.keys(d).forEach(k => { n += Object.keys(d[k].parts).length + Object.keys(d[k].patch || {}).length; });
     return n;
   },
   isDirty(keys) { return this.dirtyCount(keys) > 0; },
@@ -187,7 +198,13 @@ var SyncManager = {
     const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
     const changes = {};
-    Object.keys(d).forEach(k => { if (Object.keys(d[k].parts).length) changes[k] = { parts: d[k].parts, base: d[k].base }; });
+    Object.keys(d).forEach(k => {
+      if (d[k].patch && this.isLocal()) {   // SimpleL: 바뀐 칸을 기준본에 얹은 파티션으로 저장
+        Object.keys(d[k].patch).forEach(p => { d[k].parts[p] = RowRules.applyPatch(DataRegistry.clone((this.baselineVal[k] || new Map()).get(p)), d[k].patch[p]); d[k].base[p] = (this.baseRevs[k] || {})[p] || 0; });
+        delete d[k].patch;
+      }
+      if (Object.keys(d[k].parts).length || d[k].patch) changes[k] = Object.assign({ parts: d[k].parts, base: d[k].base }, d[k].patch ? { patch: d[k].patch } : {});
+    });
     // [Workgroup] onlyParts: {key: Set(파티션)} — 체크인할 서브시스템만 저장
     if (opts.onlyParts) Object.keys(changes).forEach(k => {
       const only = opts.onlyParts[k];
@@ -215,8 +232,22 @@ var SyncManager = {
     return this._commit(changes, !!opts.force, opts);
   },
 
+  // 새 행의 등록자(regBy) — 「자기가 등록한 행만 지우기 · 고치기」 규칙의 기준 (서버도 같은 값을 붙임: store.self_stamp)
+  REG_KEYS: ["vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData"],
+  _stampReg(keys) {
+    const me = String(Permission.user().empNo || "");
+    if (!me) return;
+    keys.filter(k => this.REG_KEYS.indexOf(k) !== -1).forEach(k => {
+      const cur = DataRegistry.get(k);
+      if (!Array.isArray(cur)) return;
+      const old = new Set();
+      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { if (r && r.id != null) old.add(String(r.id)); }));
+      cur.forEach(r => { if (r && !r.regBy && r.id != null && !old.has(String(r.id))) r.regBy = me; });
+    });
+  },
   // [SimpleL] 저장할 때 바뀐 행에 수정 시각(_upd) — 받은 파일을 적용할 때 더 새 행을 고르는 기준 (Exchange)
   _stampRows(keys) {
+    this._stampReg(keys);
     if (typeof Exchange === "undefined") return;
     const now = DayUtil.stamp();
     keys.forEach(k => {
@@ -268,7 +299,10 @@ var SyncManager = {
     if (res.blocked && res.blocked.length) {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
     }
-    const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).length, 0);
+    const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).length + Object.keys(changes[k].patch || {}).length, 0);
+    if (res.rowConflicts && res.rowConflicts.length) {
+      showToast(I18N.tf("⚠️ 다른 사람이 먼저 고친 Task {n}건은 저장하지 않고 최신 값으로 바꿨습니다: {ids}", { n: res.rowConflicts.length, ids: res.rowConflicts.map(c => c.id).join(", ") }), "warning");
+    }
     this.setStatus(`저장됨 (${DayUtil.clock()})`, "ok");
     if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
     if (typeof FileAutoSyncManager !== "undefined") FileAutoSyncManager.syncNow(false);

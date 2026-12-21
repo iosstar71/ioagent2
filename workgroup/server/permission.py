@@ -191,6 +191,119 @@ def owns_all(own):
     return not items or "ALL" in items
 
 
+# ---------------------------------------------------------------------------
+# 행 단위 규칙 — 화면 RowRules(static/js/core/permissions.js) 와 같은 규칙, 표는 PERM["rows"]
+# ---------------------------------------------------------------------------
+def _rule(role, rule, key):
+    return role in ((PERM.get("rows") or {}).get(rule) or {}).get(key, [])
+
+
+def field_only(role, key):
+    return _rule(role, "fieldOnly", key)
+
+
+def row_fields(key):
+    return ((PERM.get("rows") or {}).get("fields") or {}).get(key, [])
+
+
+def _rkey(r):
+    return str(r.get("id")) if isinstance(r, dict) and r.get("id") is not None else ""
+
+
+def row_mine(key, row, user):
+    if not isinstance(row, dict) or not user:
+        return False
+    me, name = str(user.get("empNo") or "").lower(), str(user.get("name") or "").strip()
+    return ((row.get("regBy") and str(row["regBy"]).lower() == me) or (row.get("authorEmpNo") and str(row["authorEmpNo"]).lower() == me)
+            or (key == "meetingsData" and bool(name) and str(row.get("host") or "").strip() == name))
+
+
+def owner_of(row, rows):
+    """WBS Task 담당자 — 비어 있으면 가장 가까운 위 Task 의 담당자"""
+    if str(row.get("owner") or "").strip():
+        return str(row["owner"]).strip()
+    by_id = {str(r.get("id")): r for r in rows or [] if isinstance(r, dict)}
+    rid = str(row.get("id") or "")
+    k = rid.rfind(".")
+    while k > 0:
+        up = by_id.get(rid[:k])
+        if up and str(up.get("owner") or "").strip():
+            return str(up["owner"]).strip()
+        k = rid.rfind(".", 0, k)
+    return ""
+
+
+def _as_list(v):
+    return v if isinstance(v, list) else ([v] if isinstance(v, dict) else [])
+
+
+def _diff_keys(a, b):
+    return [f for f in set(a) | set(b) if not f.startswith("_") and a.get(f) != b.get(f)]
+
+
+def _own_actions_only(cur, base, user):
+    if any(f not in ("actionItems", "updatedAt") for f in _diff_keys(cur, base)):
+        return False
+    a, b, name = cur.get("actionItems") or [], base.get("actionItems") or [], str(user.get("name") or "").strip()
+    if len(a) != len(b):
+        return False
+    return all(x == y or (isinstance(x, dict) and isinstance(y, dict) and x.get("id") == y.get("id")
+                          and str(y.get("assignee") or "").strip() == name and x.get("assignee") == y.get("assignee")) for x, y in zip(a, b))
+
+
+def row_check(key, user, incoming, stored):
+    """행 단위 규칙을 어기면 이유("delete" · "edit"), 아니면 "" """
+    role = user["role"]
+    d, c, e = _rule(role, "deleteOwn", key), _rule(role, "createOwn", key), _rule(role, "editOwn", key)
+    if not (d or c or e):
+        return ""
+    B = {_rkey(r): r for r in _as_list(stored)}
+    C = {_rkey(r): r for r in _as_list(incoming)}
+    for rid, b in B.items():
+        x = C.get(rid)
+        if x is None:
+            if not row_mine(key, b, user):
+                return "delete"
+            continue
+        if x == b or row_mine(key, b, user) or d:
+            continue
+        if c:
+            return "edit"
+        if key == "meetingsData":
+            if not _own_actions_only(x, b, user):
+                return "edit"
+        elif any(f not in row_fields(key) for f in _diff_keys(x, b)):
+            return "edit"
+    return ""
+
+
+def apply_patch(key, user, rows, items, stamp):
+    """허용 칸만 고치는 역할의 바뀐 칸 목록 [{id, set, was}] 을 서버 행에 반영 → (새 행 목록, 충돌 [{id, fields}], 거부 수)
+    충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로"""
+    fields = set(row_fields(key))
+    own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
+    name = str(user.get("name") or "").strip()
+    out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
+    by_id = {_rkey(r): r for r in out if isinstance(r, dict)}
+    conflicts, refused = [], 0
+    for it in items or []:
+        if not isinstance(it, dict):
+            continue
+        r = by_id.get(str(it.get("id")))
+        st, was = it.get("set") or {}, it.get("was") or {}
+        if r is None or not isinstance(st, dict) or any(f not in fields for f in st) or (own and (not name or owner_of(r, out) != name)):
+            refused += 1
+            continue
+        bad = [f for f in st if r.get(f) != was.get(f) and r.get(f) != st[f]]
+        if bad:
+            conflicts.append({"id": _rkey(r), "fields": bad})
+            continue
+        r.update(st)
+        if key == "wbsData":
+            r["aBy"], r["aAt"] = name, stamp   # 실적을 마지막으로 넣은 사람 · 시각 (리더 확인 · 미입력 표시)
+    return out, conflicts, refused
+
+
 def can_write(user, key, part, row):
     """저장 권한 — 권한 표(PERM["write"]) 대로 (화면 Permission.canWritePart 와 같은 규칙)"""
     role = user["role"]
@@ -201,7 +314,11 @@ def can_write(user, key, part, row):
     if scope == "users":
         return allows(role, "users") or str(part).lower() == str(user["empNo"]).lower()
     if scope == "subsystem":
-        return allows(role, "subsystemAll") or (allows(role, "subsystemOwn") and owns(own, part))
+        if allows(role, "subsystemAll"):
+            return True
+        if _rule(role, "createOwn", key):   # 조회: VOC 등록 · 자기 VOC 만 (row_check)
+            return owns(own, part)
+        return allows(role, "subsystemOwn") and not field_only(role, key) and owns(own, part)
     if scope == "weekly":
         if allows(role, "weeklyAll"):
             return True

@@ -995,7 +995,7 @@
   {
    "empNo": "lead_lee",
    "name": "이가공 책임",
-   "role": "MEMBER",
+   "role": "LEAD",
    "subsystem": "W1",
    "dept": "가공기술팀 / W1 가공1라인 가동률 수집 및 OEE 산출 담당",
    "pwdHash": ""
@@ -1003,7 +1003,7 @@
   {
    "empNo": "lead_park",
    "name": "박가공 수석",
-   "role": "MEMBER",
+   "role": "LEAD",
    "subsystem": "W2",
    "dept": "설비보전팀 / W2 가공2라인 CNC 텔레메트리 및 미소정지 분석",
    "pwdHash": ""
@@ -1011,7 +1011,7 @@
   {
    "empNo": "lead_choi",
    "name": "최도장 책임",
-   "role": "MEMBER",
+   "role": "LEAD",
    "subsystem": "P1",
    "dept": "도장기술팀 / P1 도장공정 센서 연동 및 택트타임 분석",
    "pwdHash": ""
@@ -1019,7 +1019,7 @@
   {
    "empNo": "lead_jung",
    "name": "정조립 책임",
-   "role": "MEMBER",
+   "role": "LEAD",
    "subsystem": "A1",
    "dept": "조립생산팀 / A1 조립1라인 센서 연동 및 UPH 가동률 모니터링",
    "pwdHash": ""

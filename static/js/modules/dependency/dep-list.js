@@ -174,6 +174,10 @@ var DepList = {
     return tasks + cat || `<span class="u-c-muted">-</span>`;
   },
   _row(v) {
+    const html = this._rowRaw(v), lock = RowLock.mode("dependencyData", v.dep);   // 멤버: 상태 · 회신 예정일 · 완료일만
+    return lock === null ? html : RowLock.html("dependencyData", html, lock);
+  },
+  _rowRaw(v) {
     const d = v.dep, k = d._uid || d.id, idx = this.list().indexOf(d);
     const syss = (d.systems && d.systems.length ? d.systems : [d.system]).filter(Boolean);
     const auto = !d.needManual && !!v.auto.date;

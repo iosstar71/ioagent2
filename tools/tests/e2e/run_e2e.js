@@ -159,7 +159,7 @@ async function main() {
                  { id: "2", level: 1, system: "W2", name: "W2 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "2.1", level: 2, system: "W2", name: "W2 설계", weight: 100, pProg: 0, aProg: 0 }];
       rebuildAll(true); persistChanges(true);
       await new Promise(r => setTimeout(r, 300));
-      for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await UserAdmin._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "MEMBER", subsystem: sys } } });
+      for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await UserAdmin._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
     });
     // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
     await pm.evaluate(() => SyncManager.save(null, { notify: false }));
@@ -188,8 +188,8 @@ async function main() {
     await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 수정)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     const mine = await grab(wa, 'Exchange.send()');
     const jm = JSON.parse(mine.text);
-    check("Member's file: master copy from MEMBER · own W1 with the member's own password info; the edited row carries a newer change time",
-      mine.name.endsWith(`_wg_a_${today}.json`) && jm.exchange.role === "MEMBER" && jm.exchange.own === "W1" && !!jm.memberCredential && jm.memberCredential.empNo === "wg_a"
+    check("Member's file: master copy from PL · own W1 with the member's own password info; the edited row carries a newer change time",
+      mine.name.endsWith(`_wg_a_${today}.json`) && jm.exchange.role === "LEAD" && jm.exchange.own === "W1" && !!jm.memberCredential && jm.memberCredential.empNo === "wg_a"
       && String(jm.data.wbsData.find(x => x.id === "1.1")._upd || "") > String(j1.data.wbsData.find(x => x.id === "1.1")._upd || ""), JSON.stringify({ n: mine.name, x: jm.exchange }));
     // PM: 받은 파일 적용 — 보낸 사람 담당(W1)만 미리 체크, 프로젝트 설정은 안 받음
     const ap = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const c = Exchange._ctx, pl = Exchange.plan();

@@ -12,6 +12,9 @@ var LockManager = {
   KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData"],
   KINDS: { wbs: "wbsSubsystemFilter", req: "reqSubsystemFilter", voc: "vocSubsystemFilter", deliverables: "delivSubsystemFilter" },
   TAB_KIND: { "tab-wbs": "wbs", "tab-req": "req", "tab-voc": "voc", "tab-deliverables": "deliverables" },
+  KIND_KEY: { wbs: "wbsData", req: "reqMasterData", voc: "vocData", deliverables: "deliverablesData" },
+  // 체크아웃 없이 저장하는 화면: 허용 칸만 고치는 역할(멤버의 WBS 실적 · 상태) · 조회의 VOC 등록
+  noCheckout(kind, sys) { const k = this.KIND_KEY[kind]; return Permission.fieldOnly(k, sys) || RowRules._has("createOwn", k, Permission.role()); },
   ACTIONS: { CHECKOUT: "체크아웃", CHECKIN: "체크인", CANCEL: "체크아웃 취소", FORCE: "강제 해제", EXPIRE: "만료 해제", RESET: "초기화 · 복원으로 해제" },
   locks: [],
   log: [],
@@ -400,6 +403,8 @@ var LockManager = {
         <button class="btn btn-sm" data-btn="nav" data-click="LockManager.openBoard">🔐 체크아웃 현황</button>`;
     }
     const h = this.holder(sys);
+    if (this.noCheckout(kind, sys)) return `🟢 <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.t(this.KIND_KEY[kind] === "vocData" ? "VOC 등록 · 내가 등록한 VOC 는 체크아웃 없이 저장합니다." : "내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위)."))}${h ? ` · ${escapeHtml(this.who(h))} ${escapeHtml(I18N.t("편집 중"))}` : ""}
+      <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
     const can = Permission.canWriteSubsystem(sys);
     if (!h) return `🟢 <b>${escapeHtml(sys)}</b> 비어 있음 ${can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(sys)}">📝 체크아웃 (편집 시작)</button>` : `<span class="lk-hint">담당이 아니어서 읽기만 할 수 있습니다.</span>`}
       ${this.required() && can ? `<span class="lk-hint">체크아웃해야 저장할 수 있습니다.</span>` : ""}
@@ -422,7 +427,7 @@ var LockManager = {
       bar.dataset.state = sys === "ALL" ? "all" : !this.holder(sys) ? "free" : this.mine(sys) ? "mine" : "other";
       bar.innerHTML = this.barHtml(kind);
       const pane = bar.closest(".tab-pane");
-      if (pane) pane.classList.toggle("lk-readonly", sys !== "ALL" && this.byOther(sys));
+      if (pane) pane.classList.toggle("lk-readonly", sys !== "ALL" && this.byOther(sys) && !this.noCheckout(kind, sys));
     });
     this.renderBadge();
     this.renderBoard();

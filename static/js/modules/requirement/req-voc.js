@@ -32,7 +32,12 @@ var ListTable = {
     const thead = table.querySelector("thead"), tbody = table.querySelector("tbody");
     const head = this.head(cols);
     if (thead.dataset.colsSig !== head) { thead.innerHTML = head; thead.dataset.colsSig = head; }
-    tbody.innerHTML = rows.map(({ row, idx }) => `<tr data-rec-idx="${idx}"${rowAttr ? rowAttr(row) : ""}>${cols.map(c => this.cell(c, row, idx, change)).join("")}</tr>`).join("");
+    const lockKey = { reqMasterTable: "reqMasterData" }[tableId];
+    tbody.innerHTML = rows.map(({ row, idx }) => {
+      const tr = `<tr data-rec-idx="${idx}"${rowAttr ? rowAttr(row) : ""}>${cols.map(c => this.cell(c, row, idx, change)).join("")}</tr>`;
+      const m = lockKey ? RowLock.mode(lockKey, row) : null;
+      return m === null ? tr : RowLock.html(lockKey, tr, m);
+    }).join("");
     if (typeof ColResize !== "undefined") ColResize.apply(table);
   },
   // 선택 상자 채우기 (건수 표시, 지금 값 유지)
@@ -227,7 +232,8 @@ function addNewVoc() {
   const sysFilter = filterVal("vocSubsystemFilter"), jF = filterVal("vocJudgeFilter"), stF = filterVal("vocStageFilter");
   // 단계를 골라 둔 채 추가하면 그 단계로 (직접 지정) — 기준일 단계로 자동 지정하면 걸러진 목록에서 바로 사라짐
   const pickStage = Metrics.VOC_STAGES.indexOf(stF) !== -1 ? stF : "";
-  const defaultSys = sysFilter !== "ALL" ? sysFilter : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A");
+  const own = Permission.firstOwnSubsystem();   // 조회 · 멤버는 담당 서브시스템으로 (담당 밖은 저장되지 않음)
+  const defaultSys = sysFilter !== "ALL" ? sysFilter : (own && own !== "ALL" && own !== "-" ? own : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A"));
   const reqDate = projectConfig.reportDate;
   vocData.push({
     id: buildNextEntityId("VOC", defaultSys),

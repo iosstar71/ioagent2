@@ -168,7 +168,7 @@ var SimpleDefects = {
   remove(id) {
     const idx = SimpleDefects.list().findIndex(v => v && v.id === id);
     if (idx === -1) return;
-    if (!SimpleDefects._canEdit(defectData[idx].system)) return;
+    if (!SimpleDefects._canEdit(defectData[idx].system) || !Permission.canDeleteRow("defectData", defectData[idx])) return;
     defectData.splice(idx, 1);
     SimpleDefects._afterChange();
     if (typeof showToast === "function") showToast(`결함 [${id}]을(를) 삭제했습니다.`);

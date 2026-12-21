@@ -269,10 +269,10 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(sorted({v["system"] for v in data["vocData"]}), ["PMO", "W1"])
         self.assertTrue(all(m["system"] in ("W1", "PMO", "ALL") for m in data["meetingsData"]))
         self.assertEqual(set(revs["wbsData"]), {"PMO", "W1"})
-        # 조회는 담당 서브시스템도 저장 못 함, 회의도 못 함
-        w1 = [v for v in data["vocData"] if v["system"] == "W1"]
-        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, tok)
-        self.assertIn("vocData[W1]", r.get("blocked") or [], r)
+        # 조회는 담당 서브시스템 WBS 를 저장 못 함 (VOC 등록만 — test_11i)
+        w1 = [v for v in own if v["system"] == "W1"]
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1}, "base": {"W1": revs["wbsData"]["W1"]["rev"]}}}}, tok)
+        self.assertIn("wbsData[W1]", r.get("blocked") or [], r)
         pmo = self._user("pv_pmo", "PMO", "W1")
         data2, revs2 = self.load(["vocData", "meetingsData"], pmo)
         self.assertGreater(len({v["system"] for v in data2["vocData"]}), 2)                 # PMO 는 전체
@@ -303,6 +303,61 @@ class ServerApiTest(unittest.TestCase):
         up["name"] += "_상위"
         s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1}, "base": {"W1": revs["wbsData"]["W1"]["rev"]}}}}, tok)
         self.assertIn("wbsData[W1] (상위 레벨)", r.get("blocked") or [], r)
+
+    def test_11h_member_actuals_patch(self):
+        """멤버: 자기 담당 Task(담당자가 비면 위 Task 의 담당자)의 실적 칸만 — 체크아웃 · 파티션 버전 없이 행 단위로, 먼저 고친 칸은 충돌"""
+        tok = self._user("pa_mem", "MEMBER", "W1")
+        data, revs = self.load(["wbsData"], self.admin)
+        w1 = [dict(t) for t in data["wbsData"] if t["system"] == "W1"]
+        grp = next(t for t in w1 if t["level"] == 3 and sum(1 for k in w1 if str(k["id"]).startswith(t["id"] + ".")) >= 2)
+        kids = [t for t in w1 if str(t["id"]).startswith(grp["id"] + ".")]
+        other = next(t for t in w1 if t["level"] == 4 and not str(t["id"]).startswith(grp["id"] + "."))
+        grp["owner"] = "pa_mem"
+        for k in kids:
+            k["owner"] = ""
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1}, "base": {"W1": revs["wbsData"]["W1"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        a, b = kids[0], kids[1]
+        val = 41 if a.get("aProg") != 41 else 42
+        patch = [{"id": a["id"], "set": {"aProg": val, "aStart": "2027-01-04"}, "was": {"aProg": a.get("aProg"), "aStart": a.get("aStart")}},
+                 {"id": other["id"], "set": {"aProg": 40}, "was": {"aProg": other.get("aProg")}},     # 남의 Task
+                 {"id": b["id"], "set": {"pEnd": "2030-01-01"}, "was": {"pEnd": b.get("pEnd")}}]     # 계획 칸
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {}, "base": {}, "patch": {"W1": patch}}}}, tok)
+        self.assertEqual(s, 200, r)
+        self.assertIn("wbsData[W1] (2행: 담당 Task · 허용 칸 아님)", r["blocked"])
+        data, _ = self.load(["wbsData"], self.admin)
+        row = {t["id"]: t for t in data["wbsData"]}
+        self.assertEqual((row[a["id"]]["aProg"], row[a["id"]]["aBy"]), (val, "pa_mem"))
+        self.assertEqual((row[other["id"]].get("aProg"), row[b["id"]].get("pEnd")), (other.get("aProg"), b.get("pEnd")))
+        # 다른 사람이 먼저 바꾼 칸 → 그 행은 서버 값 그대로 (충돌 목록)
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"patch": {"W1": [{"id": a["id"], "set": {"aProg": 5}, "was": {"aProg": 0}}]}}}}, tok)
+        self.assertEqual((s, [c["id"] for c in r["rowConflicts"]]), (200, [a["id"]]), r)
+        # 파티션 통째 저장은 멤버에게 막힘
+        data, revs = self.load(["wbsData"], tok)
+        mine = [t for t in data["wbsData"] if t["system"] == "W1" and not t.get("_ref")]
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": mine}, "base": {"W1": revs["wbsData"]["W1"]["rev"]}}}}, tok)
+        self.assertIn("wbsData[W1]", r.get("blocked") or [], r)
+
+    def test_11i_row_rules(self):
+        """멤버: VOC 는 고치기 · 등록, 지우기는 자기 등록만 / 조회: VOC 등록 · 자기 VOC 만 (체크아웃 없이)"""
+        mem, viewer = self._user("rr_mem", "MEMBER", "W1"), self._user("rr_view", "VIEWER", "W1")
+        data, revs = self.load(["vocData"], self.admin)
+        w1 = [t for t in data["vocData"] if t.get("system") == "W1"]
+        self.assertTrue(w1)
+        # 멤버가 남의 VOC 를 지움 → 막힘
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1[1:]}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, mem)
+        self.assertIn("vocData[W1] (남의 항목 삭제)", r.get("blocked") or [], r)
+        # 조회: 새 VOC 등록 → 등록자(regBy) = 본인, 남의 VOC 고치기 → 막힘
+        new = {"id": "VOC-T-1", "system": "W1", "title": "현업 요청", "status": "진행전"}
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1 + [new]}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, viewer)
+        self.assertEqual((s, r.get("blocked")), (200, []), r)
+        got = next(t for t in r["data"]["vocData"] if t["id"] == "VOC-T-1")
+        self.assertEqual(got["regBy"], "rr_view")
+        data, revs = self.load(["vocData"], viewer)
+        rows = [dict(t) for t in data["vocData"] if t.get("system") == "W1"]
+        next(t for t in rows if t["id"] != "VOC-T-1")["title"] += "_x"
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": rows}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, viewer)
+        self.assertIn("vocData[W1] (남의 항목 수정)", r.get("blocked") or [], r)
 
     def test_11g_wbs_structure_for_copy(self):
         """다른 서브시스템 WBS 구조(복사용): 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만, 조회 역할은 못 받음"""
@@ -618,9 +673,9 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((s, d.get("code")), (403, "PROJECT_LOCKED"))
         _, lst = self.call("/api/projects/list", {}, token, project=pid)
         self.assertEqual([p["id"] for p in lst["projects"]], [pid])
-        # 기본 프로젝트에서는 원래 역할(MEMBER) 그대로
+        # 기본 프로젝트에서는 원래 역할(LEAD) 그대로
         _, d = self.login("lead_park", self.pwd["lead_park"], "DEFAULT")
-        self.assertEqual(d["user"]["role"], "MEMBER")
+        self.assertEqual(d["user"]["role"], "LEAD")
         # PM 은 자기 프로젝트 기준정보 수정 가능, 다른 프로젝트에만 있는 멤버 ID을 덮어쓰기는 불가
         cfg, revs = self.load(["projectConfig"], token, project=pid)
         cfg["projectConfig"]["projectName"] = "2차 확산 과제(수정)"
@@ -952,7 +1007,7 @@ class LockApiTest(unittest.TestCase):
         cls.admin = cls.ready("admin")
         for emp in ("wg_a", "wg_b"):
             s, d = cls.call("/api/admin/users/save", {"isNew": True, "empNo": emp, "name": emp.upper(), "sysAdmin": False,
-                                                      "projectRoles": {"DEFAULT": {"role": "MEMBER", "subsystem": "W1"}}}, cls.admin)
+                                                      "projectRoles": {"DEFAULT": {"role": "LEAD", "subsystem": "W1"}}}, cls.admin)
             assert s == 200, d
         cls.a, cls.b = cls.ready("wg_a"), cls.ready("wg_b")
 
@@ -965,7 +1020,8 @@ class LockApiTest(unittest.TestCase):
     def save_w1(self, token, suffix, bypass=False):
         s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, token)
         rows = [r for r in d["data"]["wbsData"] if r["system"] == "W1"]
-        rows[0]["name"] = rows[0]["name"].split("#")[0] + "#" + suffix
+        leaf = next(r for r in rows if r.get("level", 1) >= 3)   # 상위 레벨은 PM 만 (PL 은 하위 Task)
+        leaf["name"] = leaf["name"].split("#")[0] + "#" + suffix
         body = {"changes": {"wbsData": {"parts": {"W1": rows}, "base": {"W1": d["revs"]["wbsData"]["W1"]["rev"]}}}}
         if bypass:
             body["lockBypass"] = True

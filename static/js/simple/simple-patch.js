@@ -193,7 +193,7 @@ var SimplePatch = {
   remove(id) {
     const list = this._list();
     const idx = list.findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
-    if (idx < 0) return;
+    if (idx < 0 || !Permission.canDeleteRow("patchData", list[idx])) return;
     const label = list[idx].id || id;
     const go = () => {
       list.splice(idx, 1);

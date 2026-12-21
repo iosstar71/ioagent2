@@ -25,7 +25,7 @@ import time
 from .common import AuthError, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
-from .permission import can_write, owns_all
+from .permission import _rule, can_write, owns_all
 from .settings import APP_CONFIG, DB_LOCK, app_features, load_app_config, BASE_DIR
 
 LOCK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "vocData")
@@ -111,7 +111,7 @@ def can_take(user, scope):
     if scope == PROJECT:
         return user["role"] in MANAGER or (user["role"] == "LEAD" and owns_all(user.get("subsystem")))
     if scope.startswith("SUB:"):
-        return can_write(user, "wbsData", scope[4:], None)
+        return any(can_write(user, k, scope[4:], None) and not _rule(user["role"], "createOwn", k) for k in LOCK_KEYS)
     return False
 
 
@@ -128,8 +128,8 @@ def save_guard(cur, user, pid, changes, bypass=False):
     for key, ch in (changes or {}).items():
         for part in ((ch or {}).get("parts") or {}).keys():
             scope = scope_of(key, part)
-            if not scope or not can_write(user, key, part, None):
-                continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked)
+            if not scope or not can_write(user, key, part, None) or _rule(user["role"], "createOwn", key):
+                continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked) · 조회의 VOC 등록은 체크아웃 없이 (버전으로 충돌 확인)
             r = locks.get(scope)
             if r and not _same(r[2], user["empNo"]):
                 blocked.append({"key": key, "part": part, "scope": scope, "reason": "LOCKED", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})

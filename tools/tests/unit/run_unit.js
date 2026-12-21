@@ -32,6 +32,33 @@ function eq(name, got, want) {
   eq("subsys: join / label / isAll", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" ")], ["B,A", "A, B", false, true]);
 }
 
+// ---- 행 단위 규칙 (RowRules — 서버 permission.row_check · apply_patch 와 같은 규칙) ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8"), ctx);
+  const R = ctx.RowRules;
+  const me = { empNo: "m1", name: "김멤버" };
+  const wbs = [{ id: "1", level: 1, owner: "" }, { id: "1.1", level: 2, owner: "김멤버" }, { id: "1.1.1", level: 3, owner: "", aProg: 0, pEnd: "2027-01-01" }, { id: "1.2", level: 2, owner: "이리더" }, { id: "1.2.1", level: 3, owner: "", aProg: 0 }];
+  eq("owner: empty → nearest parent's owner", [R.ownerOf(wbs[2], wbs), R.ownerOf(wbs[4], wbs), R.ownerOf(wbs[0], wbs)], ["김멤버", "이리더", ""]);
+  const cur = JSON.parse(JSON.stringify(wbs));
+  cur[2].aProg = 30; cur[2].aStart = "2026-12-01"; cur[2].pEnd = "2027-02-01"; cur[4].aProg = 50;
+  const items = R.patch("wbsData", me, cur, wbs);
+  eq("patch: only actual fields of my own Task (plan change and others' Task dropped)", items, [{ id: "1.1.1", set: { aStart: "2026-12-01", aProg: 30 }, was: { aStart: null, aProg: 0 } }]);
+  eq("applyPatch: sets only patched fields", R.applyPatch(wbs, items).map(r => [r.id, r.aProg || 0, r.pEnd || ""]).slice(2, 3), [["1.1.1", 30, "2027-01-01"]]);
+  eq("field-only roles: MEMBER on WBS / req, not LEAD", [R.fieldOnly("wbsData", "MEMBER"), R.fieldOnly("reqMasterData", "MEMBER"), R.fieldOnly("wbsData", "LEAD"), R.fieldOnly("vocData", "MEMBER")], [true, true, false, false]);
+  const v = [{ id: "V1", regBy: "m1", title: "a" }, { id: "V2", regBy: "x", title: "b" }];
+  eq("deleteOwn: member edits anyone's VOC, deletes only own", [R.check("vocData", "MEMBER", me, [v[1]], v), R.check("vocData", "MEMBER", me, [v[0]], v), R.check("vocData", "MEMBER", me, [v[0], Object.assign({}, v[1], { title: "c" })], v)], ["", "delete", ""]);
+  eq("createOwn: viewer adds VOC, edits only own", [R.check("vocData", "VIEWER", me, v.concat([{ id: "V3" }]), v), R.check("vocData", "VIEWER", me, [v[0], Object.assign({}, v[1], { title: "c" })], v)], ["", "edit"]);
+  const m = { id: "M1", host: "박주관", title: "t", actionItems: [{ id: "A1", assignee: "김멤버", status: "진행" }, { id: "A2", assignee: "남", status: "진행" }] };
+  const own = JSON.parse(JSON.stringify(m)); own.actionItems[0].status = "완료";
+  const other = JSON.parse(JSON.stringify(m)); other.actionItems[1].status = "완료";
+  const title = JSON.parse(JSON.stringify(m)); title.title = "x";
+  eq("editOwn meetings: others' meeting → only my Action Item; own (host) meeting → anything",
+    [R.check("meetingsData", "MEMBER", me, own, m), R.check("meetingsData", "MEMBER", me, other, m), R.check("meetingsData", "MEMBER", me, title, m), R.check("meetingsData", "MEMBER", { empNo: "h", name: "박주관" }, title, m)], ["", "edit", "edit", ""]);
+  const post = { id: "P1", authorEmpNo: "x", title: "t", replies: [] };
+  eq("editOwn posts: others may reply only", [R.check("communicationsData", "MEMBER", me, Object.assign({}, post, { replies: [{ t: 1 }] }), post), R.check("communicationsData", "MEMBER", me, Object.assign({}, post, { title: "y" }), post), R.check("communicationsData", "MEMBER", me, null, post)], ["", "edit", "delete"]);
+}
+
 // ---- Metrics ----
 {
   const { Metrics: M } = load();

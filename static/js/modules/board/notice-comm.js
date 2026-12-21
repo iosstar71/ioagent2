@@ -14,8 +14,7 @@ var NoticeCommManager = {
     const curUser = (typeof AuthManager !== "undefined" && typeof AuthManager.getCurrentUser === "function")
       ? AuthManager.getCurrentUser()
       : (AuthManager?.currentUser || { role: "MEMBER", empNo: "unknown", name: "unknown" });
-    const norm = (curUser.role || "MEMBER").toUpperCase();
-    if (norm === "SYS_ADMIN" || norm === "PM") return true;
+    if (Permission.isManager()) return true;
     if (item.authorEmpNo && curUser.empNo && String(item.authorEmpNo).trim() === String(curUser.empNo).trim()) return true;
     if (item.author && curUser.name && String(item.author).trim() === String(curUser.name).trim()) return true;
     return false;
@@ -25,8 +24,7 @@ var NoticeCommManager = {
     const curUser = (typeof AuthManager !== "undefined" && typeof AuthManager.getCurrentUser === "function")
       ? AuthManager.getCurrentUser()
       : (AuthManager?.currentUser || { role: "MEMBER", empNo: "unknown", name: "unknown" });
-    const norm = (curUser.role || "MEMBER").toUpperCase();
-    if (norm === "SYS_ADMIN" || norm === "PM") return true;
+    if (Permission.isManager()) return true;
     if (item.authorEmpNo && curUser.empNo && String(item.authorEmpNo).trim() === String(curUser.empNo).trim()) return true;
     if (item.author && curUser.name && String(item.author).trim() === String(curUser.name).trim()) return true;
     return false;
@@ -764,6 +762,7 @@ var NoticeCommManager = {
   },
 
   deleteNotice(id) {
+    if (!Permission.canDeleteRow("noticesData", noticesData.find(n => n.id === id))) return;
     openConfirmDialog("해당 공지을 삭제하시겠습니까?", () => {
       noticesData = noticesData.filter(n => n.id !== id);
       this.renderNotices();
