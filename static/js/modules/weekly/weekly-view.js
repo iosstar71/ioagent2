@@ -89,6 +89,8 @@ var WeeklyView = {
   render(weekNum) {
     const box = document.getElementById("rpViewBody");
     if (!box) return;
+    // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
+    if (!BodyLoad.weekReady(weekNum)) { BodyLoad.week(weekNum).then(ok => { if (ok) this.render(weekNum); }); return; }
     const col = this._col = HtmlWeeklyReport.collect(weekNum);
     const d = col.payload, p = d.project;
     this._scurveDrawn = false;

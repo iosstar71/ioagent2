@@ -11,6 +11,7 @@ import re
 
 from .common import AuthError
 from .settings import DATA_DIR
+from .store import Store
 
 SNAP_DIR = DATA_DIR / "snapshots"
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}$")
@@ -42,6 +43,13 @@ def _list(pid):
     return sorted(out, key=lambda m: str(m.get("createdAt", "")), reverse=True)
 
 
+def _full_payload(payload, pid):
+    """복원 지점은 본문까지 (화면은 본문 없이 머리만 가진 주간보고 · 회의가 있음)"""
+    data = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else payload
+    Store.fill_lite(data, pid)
+    return payload
+
+
 def api_save(h, req):
     pid = str(req.get("projectId") or "")
     u = h._require_project_manager(pid)
@@ -51,7 +59,7 @@ def api_save(h, req):
     meta.update({"projectId": pid, "savedBy": u["empNo"]})
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump({"meta": meta, "payload": req.get("payload") or {}}, f, ensure_ascii=False)
+        json.dump({"meta": meta, "payload": _full_payload(req.get("payload") or {}, pid)}, f, ensure_ascii=False)
     for m in _list(pid)[KEEP:]:
         _file(pid, m.get("id")).unlink(missing_ok=True)
     h._send_json(200, {"ok": True})

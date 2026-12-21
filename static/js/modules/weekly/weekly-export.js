@@ -518,6 +518,8 @@ var ReportTabs = {
     if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
     const wn = this._populateOutputWeeks("rpDeckWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo();
+    // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
+    if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "deck") this.renderDeck(wn); }); return; }
     const info = document.getElementById("rpDeckInfo"), list = document.getElementById("rpDeckSlides");
     let deck = null;
     try { deck = wn ? ExecDeck.build(wn) : null; } catch (e) { deck = null; }
@@ -543,6 +545,8 @@ var ReportTabs = {
   },
   renderMail(forceWeek) {
     const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
+    // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
+    if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "mail") this.renderMail(wn); }); return; }
     if (typeof MailReport !== "undefined") MailReport.refresh(wn);
   },
   downloadDeck() { if (typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) return DeckTemplate.fillAndDownload(this.deckWeek()); return ExecDeck.downloadPptx(this.deckWeek()); }

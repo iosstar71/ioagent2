@@ -32,6 +32,7 @@ def clear_tasks(pid, who):
             before, counts = {}, {}
             for key in TASK_KEYS:
                 value, revs = Store._read_dataset(cur, dkey(pid, key))
+                value = Store._with_bodies(cur, dkey(pid, key), value or []) if isinstance(value, list) else value
                 before[key] = value or []
                 counts[key] = len(value or [])
                 # 지운 행의 버전을 올려 둠 → 지우기 전 화면에서 그 행을 다시 저장하려 하면 충돌로 알려 줌

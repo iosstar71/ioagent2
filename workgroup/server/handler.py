@@ -381,13 +381,20 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "message": Store.init_schema()})
 
     def api_db_load(self, req):
-        """자료 묶음 읽기 {keys} → {data, revs} (권한에 맞게 거른 것)"""
+        """자료 묶음 읽기 {keys, full} → {data, revs} (권한에 맞게 거른 것). 주간보고 · 회의는 full 이 아니면 머리만(_lite)"""
         info = self._require_user(req=req)
         keys = req.get("keys")
-        data, revs = Store.load(keys if isinstance(keys, list) else None, info["projectId"], info)
+        data, revs = Store.load(keys if isinstance(keys, list) else None, info["projectId"], info, full=bool(req.get("full")))
         # [Workgroup] 불러올 때 잠금 현황을 함께 보냄 (주기 조회 없이 화면이 잠금 상태를 앎) + 내 잠금 연장
         lk = locks._run(lambda cur: (locks.touch(cur, info, info["projectId"]), locks.listing(cur, info["projectId"], False))[1])
         self._send_json(200, {"ok": True, "data": data, "revs": revs, "locks": lk})
+
+    def api_db_body(self, req):
+        """본문 읽기 {key, ids} → {rows} — 주간보고(그 주) · 회의(고른 회의)를 열 때"""
+        info = self._require_user(req=req)
+        ids = req.get("ids") if isinstance(req.get("ids"), list) else []
+        rows = Store.body_rows(str(req.get("key") or ""), ids[:2000], info["projectId"], info)
+        self._send_json(200, {"ok": True, "rows": rows})
 
     def api_db_save(self, req):
         """자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림"""
@@ -517,6 +524,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         "/api/db/test": api_db_test,
         "/api/db/init": api_db_init,
         "/api/db/load": api_db_load,
+        "/api/db/body": api_db_body,
         "/api/db/save": api_db_save,
         "/api/chat/send": api_chat_send,
         "/api/chat/clear": api_chat_clear,

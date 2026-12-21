@@ -196,6 +196,8 @@ var WeeklyReportManager = {
     const weeks = this.getAllWeeks();
     const wObj = weeks.find(w => w.weekNum === parseInt(weekNum, 10)) || weeks[0];
     if (!wObj) return;
+    // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
+    if (!BodyLoad.weekReady(wObj.weekNum)) { BodyLoad.week(wObj.weekNum).then(ok => { if (ok) this.openReport(wObj.weekNum, scope, value); }); return; }
     const id = this.reportId(wObj, scope, value);
     const saved = (weeklyReportsData || []).find(r => r.id === id)
       || (scope === "ALL" ? (weeklyReportsData || []).find(r => r.weekNo === wObj.weekNum && !r.scope) : null);
@@ -360,6 +362,7 @@ var WeeklyReportManager = {
   // 선택 주차 종합 주간보고 엑셀 (Dashboard [엑셀 보고서]). Word 는 [보고 > 주간보고 보기]의 [Word 내보내기] (WeeklyView)
   exportWeek(weekNum) {
     const wNum = weekNum || this.listWeek || this.selectedWeek || (this.findWeekForDate(projectConfig.reportDate) || {}).weekNum;
+    if (!BodyLoad.weekReady(wNum)) { BodyLoad.week(wNum).then(ok => { if (ok) this.exportWeek(wNum); }); return; }
     const rep = this.buildWeekIntegrated(wNum);
     if (!rep) { showToast("⚠️ 보고 주차를 찾을 수 없습니다."); return; }
     this.exportExcel(false, rep);

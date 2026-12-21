@@ -4,7 +4,7 @@
 - 공통: 로그인 뒤 요청은 머리 `Authorization: Bearer <세션 토큰>` · `X-Project-Id: <프로젝트 ID>`, 응답은 JSON `{ok: true|false, message, code, ...}`. 401 = 다시 로그인, 403 = 권한 없음.
 - 요청 · 응답의 실제 예는 `tools/tests/test_server_api.py` (계약 시험 — 고친 뒤 모두 통과해야 함).
 
-전체 61개
+전체 62개
 
 | 경로 | 방식 | 서버 함수 | 설명 |
 |---|---|---|---|
@@ -36,8 +36,9 @@
 | `/api/auth/sso` | POST (JSON) | `handler.api_sso` | 회사 공통 로그인: 토큰 → 사번(sso.identify) → 이 프로그램의 멤버(권한은 프로그램 안에서 정한 그대로) |
 | `/api/chat/clear` | POST (JSON) | `handler.api_chat_clear` | 채팅 글 지우기 (PM 이상) |
 | `/api/chat/send` | POST (JSON) | `handler.api_chat_send` | 채팅 글 쓰기 |
+| `/api/db/body` | POST (JSON) | `handler.api_db_body` | 본문 읽기 {key, ids} → {rows} — 주간보고(그 주) · 회의(고른 회의)를 열 때 |
 | `/api/db/init` | POST (JSON) | `handler.api_db_init` | 화면 자료를 처음 상태로 (관리자) |
-| `/api/db/load` | POST (JSON) | `handler.api_db_load` | 자료 묶음 읽기 {keys} → {data, revs} (권한에 맞게 거른 것) |
+| `/api/db/load` | POST (JSON) | `handler.api_db_load` | 자료 묶음 읽기 {keys, full} → {data, revs} (권한에 맞게 거른 것). 주간보고 · 회의는 full 이 아니면 머리만(_lite) |
 | `/api/db/save` | POST (JSON) | `handler.api_db_save` | 자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림 |
 | `/api/db/test` | POST (JSON) | `handler.api_db_test` | DB 연결 확인 |
 | `/api/files/delete` | POST (JSON) | `file_api.api_delete` | {id}      휴지통으로 |

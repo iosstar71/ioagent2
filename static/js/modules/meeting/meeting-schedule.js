@@ -247,7 +247,7 @@ Object.assign(MeetingManager, {
       const tr = document.createElement("tr");
       const sysColor = this.getSubsystemColor(m.system);
       const stColor = m.status === "완료" ? "#15803d" : (m.status === "취소" ? "#94a3b8" : "#2563eb");
-      const agCount = (m.agendas || []).length;
+      const agCount = BodyLoad.count(m, "agendas");
       const actCount = (m.actionItems || []).length;
       const actDone = (m.actionItems || []).filter(a => a.status === "완료").length;
 

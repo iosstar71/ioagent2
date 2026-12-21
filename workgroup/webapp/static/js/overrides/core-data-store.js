@@ -33,6 +33,7 @@ var FileAutoSyncManager = {
     if (typeof Features !== "undefined" && !Features.on("local_file_sync")) return;
     if (!this.fileHandle) return;
     try {
+      if (!(await BodyLoad.all())) return;   // 파일에는 주간보고 · 회의 본문까지
       const payload = Object.assign({ exportedAt: new Date().toISOString(), schemaVersion: `AX_PMYS_${APP_VERSION.version}` }, DataRegistry.collect());
       const writable = await this.fileHandle.createWritable();
       await writable.write(JSON.stringify(payload, null, 2));

@@ -8,6 +8,7 @@ Object.assign(MeetingManager, {
   exportMeetingDocx(meetingId) {
     const m = (meetingsData || []).find(x => x.id === meetingId) || meetingsData[0];
     if (!m) return;
+    if (BodyLoad.isLite(m)) { BodyLoad.meetings([m.id]).then(ok => { if (ok) this.exportMeetingDocx(m.id); }); return; }
 
     if (typeof DocxBuilder === "undefined" || typeof DocxBuilder.buildMeetingMinutesDocx !== "function") {
       showToast("⚠️ 워드 생성 엔진을 초기화할 수 없습니다.", "error");

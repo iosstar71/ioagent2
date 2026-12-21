@@ -44,6 +44,8 @@ Object.assign(MeetingManager, {
       mtg = filteredMtgs[0];
     }
     this.currentMeetingId = mtg.id;
+    // [Workgroup] 고른 회의의 본문(참석자 · 안건)을 먼저 받음 (BodyLoad)
+    if (BodyLoad.isLite(mtg)) { const id = mtg.id; BodyLoad.meetings([id]).then(ok => { if (ok && this.currentMeetingId === id) this.renderMinutesEditor(id); }); return; }
 
     if (selectorEl) {
       selectorEl.innerHTML = filteredMtgs.map(m => `

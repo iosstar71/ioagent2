@@ -113,6 +113,8 @@ var DataRegistry = {
   apply(data, keys) {
     if (!data || typeof data !== "object") return false;
     this.normalizeTerms(data);
+    // [Workgroup] 주간보고 · 회의: 서버는 머리만 보냄 — 이미 받아 둔 본문이 그대로면 이어 씀 (BodyLoad)
+    BodyLoad.KEYS.forEach(k => { if (k in data) data[k] = BodyLoad.carry(k, data[k]); });
     (keys || this.KEYS).forEach(k => {
       if (k in data) this.set(k, data[k]);
     });

@@ -260,6 +260,7 @@ var SyncManager = {
       return res;
     }
     const savedKeys = Object.keys(res.data || {});
+    BodyLoad.markSaved(changes);
     DataRegistry.apply(res.data, savedKeys);
     if (opts.noRender) { this.setBaseline(savedKeys, res.revs); this.updateIndicators(); }
     else this.afterDataApplied(savedKeys, false, res.revs);

@@ -4745,6 +4745,7 @@ var I18N_EN = (function () {
     "상대 · 선행": "Counterpart · predecessor",
     "필요일 · 시작": "Need-by · start",
     "이번 주 진행 · 조치": "This week's progress · action",
+    "주간보고 · 회의 내용을 서버에서 받지 못했습니다.": "Could not get weekly report and meeting content from the server.",
   };
 
   const D = w => DAYS[w] || w;
@@ -5376,6 +5377,7 @@ var I18N_EN = (function () {
     "{n}건 — 외부 의존 {d} (지연 {l} · 주의 {w} · 미확인 {s}) · 선행 Task {p}": "{n} — external dependencies {d} (late {l} · caution {w} · unchecked {s}) · predecessor Tasks {p}",
     "선행 {s} · 종료 {d}": "Predecessor {s} · ends {d}",
     "시작 {d}": "Start {d}",
+    "⚠️ 내용을 불러오지 못했습니다: {m}": "⚠️ Could not load the content: {m}",
   };
   return { exact, patterns, phrases, templates };
 })();

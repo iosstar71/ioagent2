@@ -1,11 +1,13 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 데이터 저장소 (SQLite)"""
+import hashlib
 import hmac
 import json
 import time
 
 from . import db, settings
 from .settings import (
+    BODY_FIELDS,
     DATASETS,
     DATA_DIR,
     DB_LOCK,
@@ -52,6 +54,13 @@ class Store:
                       PART_REVS_JSON TEXT,
                       UPDATED_AT TEXT,
                       UPDATED_BY TEXT
+                    );
+                    CREATE TABLE IF NOT EXISTS TB_WBS_BODY (
+                      DATA_KEY TEXT NOT NULL,
+                      ROW_ID TEXT NOT NULL,
+                      JSON_TEXT TEXT,
+                      UPDATED_AT TEXT,
+                      PRIMARY KEY (DATA_KEY, ROW_ID)
                     );
                     CREATE TABLE IF NOT EXISTS TB_WBS_CHAT (
                       MSG_ID TEXT PRIMARY KEY,
@@ -106,6 +115,7 @@ class Store:
                 cls._upgrade_password_records(conn)
                 cls._upgrade_multi_project(conn)
                 cls._upgrade_memberships(conn)
+                cls._upgrade_bodies(conn)
             finally:
                 conn.close()
         return "SQLite 표준 테이블(TB_WBS_DATASET 외) 확인 및 초기화가 완료되었습니다."
@@ -318,10 +328,143 @@ class Store:
         revs = json.loads(row[1]) if row[1] else {}
         return value, revs
 
-    @staticmethod
-    def _write_dataset(cur, key, value, revs, who):
+    @classmethod
+    def _write_dataset(cls, cur, key, value, revs, who):
+        base = str(key).split("::")[-1]
+        if base in BODY_FIELDS and isinstance(value, list):
+            value = cls._split_bodies(cur, key, base, value)
         db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json.dumps(value, ensure_ascii=False),
                                            "PART_REVS_JSON": json.dumps(revs, ensure_ascii=False), "UPDATED_AT": now_str(), "UPDATED_BY": who}, ["DATA_KEY"])
+
+    # ---- 본문 (BODY_FIELDS): 머리는 자료 묶음, 본문은 TB_WBS_BODY 의 행 ----
+    @classmethod
+    def _split_bodies(cls, cur, key, base, rows):
+        """행에서 본문을 떼어 TB_WBS_BODY 에 쓰고 머리만 돌려줌.
+        _lite 행(화면이 본문을 받지 않은 채 저장) → 저장된 본문을 그대로 둠. 없어진 행의 본문은 지움"""
+        fields = BODY_FIELDS[base]
+        heads, ids = [], set()
+        for r in rows:
+            if not isinstance(r, dict):
+                heads.append(r)
+                continue
+            h = dict(r)
+            rid = str(h.get("id", "") or "")
+            lite = h.pop("_lite", None)
+            if rid:
+                ids.add(rid)
+            if lite and rid:
+                for f in fields:
+                    h.pop(f, None)
+            else:
+                body = {f: h.pop(f) for f in fields if f in h}
+                if not rid:
+                    h.update(body)   # ID 없는 행은 나눌 수 없음 — 머리에 그대로
+                elif body:
+                    db.upsert(cur, "TB_WBS_BODY", {"DATA_KEY": key, "ROW_ID": rid, "JSON_TEXT": json.dumps(body, ensure_ascii=False),
+                                                   "UPDATED_AT": now_str()}, ["DATA_KEY", "ROW_ID"])
+                    h["_body"] = True
+                    h["_bodyN"] = {f: len(v) for f, v in body.items() if isinstance(v, list)}
+                    # 본문 내용 표식 — 화면이 이미 받은 본문이 지금과 같은지 (같으면 다시 받지 않음)
+                    h["_bodyV"] = hashlib.sha1(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+                else:
+                    cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID = ?", (key, rid))
+                    h.pop("_body", None)
+                    h.pop("_bodyN", None)
+                    h.pop("_bodyV", None)
+            heads.append(h)
+        stored = [r[0] for r in cur.execute("SELECT ROW_ID FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,)).fetchall()]
+        for rid in stored:
+            if rid not in ids:
+                cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID = ?", (key, rid))
+        return heads
+
+    @staticmethod
+    def _read_bodies(cur, key, ids=None):
+        if ids is None:
+            rows = cur.execute("SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,)).fetchall()
+        else:
+            ids = [str(i) for i in ids]
+            rows = []
+            for i in range(0, len(ids), 500):
+                chunk = ids[i:i + 500]
+                rows += cur.execute(f"SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID IN ({','.join('?' * len(chunk))})",
+                                    [key] + chunk).fetchall()
+        return {r[0]: (json.loads(r[1]) if r[1] else {}) for r in rows}
+
+    @classmethod
+    def _with_bodies(cls, cur, key, rows, ids=None):
+        """머리 + 본문 (ids 를 주면 그 행만 본문을 붙임). 붙인 행은 _lite 없음"""
+        want = None if ids is None else {str(i) for i in ids}
+        bodies = cls._read_bodies(cur, key, None if want is None else list(want))
+        out = []
+        for r in rows or []:
+            rid = str(r.get("id", "")) if isinstance(r, dict) else ""
+            if isinstance(r, dict) and rid in bodies and (want is None or rid in want):
+                out.append(dict(r, **bodies[rid]))
+            else:
+                out.append(r)
+        return out
+
+    @staticmethod
+    def lite_view(base, rows):
+        """화면에 보낼 목록: 본문이 있는 행에 _lite 표시 (본문은 /api/db/body 로)"""
+        if base not in BODY_FIELDS or not isinstance(rows, list):
+            return rows
+        return [dict(r, _lite=True) if isinstance(r, dict) and r.get("_body") else r for r in rows]
+
+    @classmethod
+    def body_rows(cls, key, ids, pid=DEFAULT_PROJECT, user=None):
+        """열 때 부르는 본문: 권한으로 거른 목록에서 ids 행만 머리 + 본문"""
+        if key not in BODY_FIELDS:
+            raise AuthError("본문을 따로 불러오는 자료가 아닙니다.", 400)
+        want = {str(i) for i in (ids or [])}
+        with DB_LOCK:
+            conn = cls.connect()
+            try:
+                cur = conn.cursor()
+                value, r = cls._read_dataset(cur, dkey(pid, key))
+                value, _ = own_rows(key, value, r, user, pid)
+                rows = [x for x in (value or []) if isinstance(x, dict) and str(x.get("id", "")) in want]
+                return cls._with_bodies(cur, dkey(pid, key), rows)
+            finally:
+                conn.close()
+
+    @classmethod
+    def fill_lite(cls, data, pid=DEFAULT_PROJECT):
+        """화면이 보낸 자료(복원 지점 등)의 _lite 행을 서버의 본문으로 채움"""
+        if not isinstance(data, dict):
+            return data
+        with DB_LOCK:
+            conn = cls.connect()
+            try:
+                cur = conn.cursor()
+                for base in BODY_FIELDS:
+                    rows = data.get(base)
+                    if not isinstance(rows, list) or not any(isinstance(x, dict) and x.get("_lite") for x in rows):
+                        continue
+                    ids = [str(x.get("id")) for x in rows if isinstance(x, dict) and x.get("_lite")]
+                    full = cls._with_bodies(cur, dkey(pid, base), rows, ids)
+                    data[base] = [{k: v for k, v in x.items() if k != "_lite"} if isinstance(x, dict) else x for x in full]
+            finally:
+                conn.close()
+        return data
+
+    # ---- 예전 DB: 자료 묶음 안에 든 본문을 TB_WBS_BODY 로 (몇 번 돌아도 같음) ----
+    @classmethod
+    def _upgrade_bodies(cls, conn):
+        cur = conn.cursor()
+        n = 0
+        for (dk,) in cur.execute("SELECT DATA_KEY FROM TB_WBS_DATASET").fetchall():
+            base = str(dk).split("::")[-1]
+            if base not in BODY_FIELDS:
+                continue
+            value, revs = cls._read_dataset(cur, dk)
+            if isinstance(value, list) and any(isinstance(r, dict) and any(f in r for f in BODY_FIELDS[base]) for r in value):
+                cls._write_dataset(cur, dk, value, revs, "upgrade-body")
+                n += 1
+        conn.commit()
+        if n:
+            write_server_log(f"[UPGRADE] Moved weekly report / meeting bodies to TB_WBS_BODY ({n} dataset(s))")
 
     @staticmethod
     def public_value(key, value):
@@ -331,7 +474,8 @@ class Store:
         return value
 
     @classmethod
-    def load(cls, keys=None, pid=DEFAULT_PROJECT, user=None):
+    def load(cls, keys=None, pid=DEFAULT_PROJECT, user=None, full=False):
+        """full=True: 본문까지 (프로젝트 내보내기 · 서버 안 쓰임). 아니면 본문 자료는 머리만(_lite)"""
         keys = [k for k in (keys or DATASETS.keys()) if k in DATASETS]
         data, revs = {}, {}
         with DB_LOCK:
@@ -341,6 +485,8 @@ class Store:
                 for k in keys:
                     value, r = cls._read_dataset(cur, dkey(pid, k))
                     value, r = own_rows(k, value, r, user, pid)
+                    if k in BODY_FIELDS and isinstance(value, list):
+                        value = cls._with_bodies(cur, dkey(pid, k), value) if full else cls.lite_view(k, value)
                     if value is not None:
                         data[k] = cls.public_value(k, value)
                     revs[k] = r
@@ -430,7 +576,8 @@ class Store:
                     for p in ok_parts:
                         revs[p] = {"rev": int((revs.get(p) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
                     cls._write_dataset(cur, dkey(pid, key), merged, revs, who)
-                    out_data[key], out_revs[key] = own_rows(key, cls.public_value(key, merged), revs, user, pid)
+                    stored, _ = cls._read_dataset(cur, dkey(pid, key))   # 본문을 뗀 머리 (본문 자료)
+                    out_data[key], out_revs[key] = own_rows(key, cls.public_value(key, cls.lite_view(key, stored)), revs, user, pid)
                     if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
                 cls._write_mirror(cur, accepted.keys(), pid)
@@ -745,6 +892,7 @@ class Store:
             try:
                 cur = conn.cursor()
                 cur.execute("DELETE FROM TB_WBS_DATASET WHERE DATA_KEY LIKE ?", (pid + "::%",))
+                cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY LIKE ?", (pid + "::%",))
                 for t in ("TB_WBS_CONFIG", "TB_WBS_SUBSYSTEM", "TB_WBS_TASK", "TB_WBS_DELIVERABLE", "TB_WBS_REQ", "TB_WBS_VOC",
                           "TB_WBS_NOTICE", "TB_WBS_COMMUNICATION", "TB_WBS_CHAT"):
                     cur.execute(f"DELETE FROM {t} WHERE PROJECT_ID = ?", (pid,))

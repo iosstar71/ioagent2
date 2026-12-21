@@ -172,6 +172,7 @@ var MeetingTemplate = {
   async exportExcel(meetingId) {
     const m = (meetingsData || []).find(x => x.id === meetingId) || meetingsData[0];
     if (!m) return;
+    if (!(await BodyLoad.meetings([m.id]))) return;
     const tpl = this.current();
     let r;
     let bytes = tpl.bytes;

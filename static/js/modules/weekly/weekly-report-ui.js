@@ -623,8 +623,8 @@ Object.assign(WeeklyReportManager, {
       return;
     }
 
-    const cCount = Array.isArray(r.currentWeekTasks) ? r.currentWeekTasks.length : 0;
-    const nCount = Array.isArray(r.nextWeekTasks) ? r.nextWeekTasks.length : 0;
+    const cCount = BodyLoad.count(r, "currentWeekTasks");
+    const nCount = BodyLoad.count(r, "nextWeekTasks");
 
     prevEl.innerHTML = `
       <div class="u-bg-main u-bd u-r-8 u-p-12 u-mb-12">

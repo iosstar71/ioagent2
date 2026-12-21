@@ -176,6 +176,61 @@ class ServerApiTest(unittest.TestCase):
         saved = {x["id"]: x["status"] for x in r["data"]["dependencyData"]}
         self.assertEqual(saved, {"DEP-01": "완료", "DEP-02": "요청"})
 
+    def test_11c_weekly_and_meeting_bodies_on_demand(self):
+        """주간보고 · 회의: 목록은 머리만(_lite), 본문은 /api/db/body · full 로. 머리만 저장해도 본문 유지, 행을 지우면 본문도 지움"""
+        wr = {"id": "WR-BODY-1", "scope": "ALL", "scopeValue": "", "status": "DONE", "weekNo": 3, "currentWeekSummary": "요약",
+              "currentWeekTasks": [{"id": "T1", "name": "작업"}], "nextWeekTasks": [], "snapshot": {"takenAt": "x", "reqs": [1, 2, 3]}}
+        mt = {"id": "MTG-BODY-1", "system": "ALL", "title": "회의", "date": "2027-01-05", "status": "완료", "notes": "메모",
+              "agendas": [{"title": "안건", "decision": "결정"}], "attendees": [{"name": "갑"}], "actionItems": [{"id": "A1", "title": "할 일"}]}
+        s, r = self.call("/api/db/save", {"changes": {"weeklyReportsData": {"parts": {wr["id"]: wr}, "base": {}},
+                                                      "meetingsData": {"parts": {mt["id"]: mt}, "base": {}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        got = next(x for x in r["data"]["weeklyReportsData"] if x["id"] == wr["id"])
+        self.assertTrue(got.get("_lite"))
+        self.assertNotIn("snapshot", got)
+        data, revs = self.load(["weeklyReportsData", "meetingsData"])
+        w = next(x for x in data["weeklyReportsData"] if x["id"] == wr["id"])
+        m = next(x for x in data["meetingsData"] if x["id"] == mt["id"])
+        self.assertTrue(w["_lite"] and m["_lite"])
+        self.assertNotIn("currentWeekTasks", w)
+        self.assertNotIn("agendas", m)
+        self.assertEqual(m["actionItems"][0]["id"], "A1")          # Action Item 은 머리 (체크할 일 · 현황이 씀)
+        self.assertEqual(m["notes"], "메모")
+        self.assertEqual(m["_bodyN"]["agendas"], 1)
+        s, b = self.call("/api/db/body", {"key": "weeklyReportsData", "ids": [wr["id"]]}, self.admin)
+        self.assertEqual(s, 200, b)
+        self.assertEqual(b["rows"][0]["snapshot"]["reqs"], [1, 2, 3])
+        self.assertNotIn("_lite", b["rows"][0])
+        # 머리만(_lite) 바꿔 저장 → 본문은 그대로
+        m2 = dict(m, status="취소")
+        s, r = self.call("/api/db/save", {"changes": {"meetingsData": {"parts": {mt["id"]: m2}, "base": {mt["id"]: revs["meetingsData"][mt["id"]]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        s, b = self.call("/api/db/body", {"key": "meetingsData", "ids": [mt["id"]]}, self.admin)
+        self.assertEqual((b["rows"][0]["status"], b["rows"][0]["agendas"][0]["decision"]), ("취소", "결정"))
+        # 본문째 저장 → 바뀐 본문, 표식(_bodyV)도 바뀜
+        full = dict(b["rows"][0], agendas=[{"title": "안건", "decision": "바뀐 결정"}])
+        _, revs = self.load(["meetingsData"])
+        s, r = self.call("/api/db/save", {"changes": {"meetingsData": {"parts": {mt["id"]: full}, "base": {mt["id"]: revs["meetingsData"][mt["id"]]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        v2 = next(x for x in r["data"]["meetingsData"] if x["id"] == mt["id"])["_bodyV"]
+        self.assertNotEqual(v2, m["_bodyV"])
+        # 내보내기(full) = 본문까지
+        s, d = self.call("/api/db/load", {"keys": ["meetingsData"], "full": True}, self.admin)
+        fm = next(x for x in d["data"]["meetingsData"] if x["id"] == mt["id"])
+        self.assertEqual(fm["agendas"][0]["decision"], "바뀐 결정")
+        self.assertNotIn("_lite", fm)
+        # 행 삭제 → 본문도 지움
+        _, revs = self.load(["weeklyReportsData", "meetingsData"])
+        s, r = self.call("/api/db/save", {"changes": {"weeklyReportsData": {"parts": {wr["id"]: None}, "base": {wr["id"]: revs["weeklyReportsData"][wr["id"]]["rev"]}},
+                                                      "meetingsData": {"parts": {mt["id"]: None}, "base": {mt["id"]: revs["meetingsData"][mt["id"]]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        s, b = self.call("/api/db/body", {"key": "weeklyReportsData", "ids": [wr["id"]]}, self.admin)
+        self.assertEqual(b["rows"], [])
+        conn = sqlite3.connect(str(self.tmp / "data" / "wbs_enterprise.db"))
+        left = conn.execute("SELECT COUNT(*) FROM TB_WBS_BODY WHERE ROW_ID IN (?, ?)", (wr["id"], mt["id"])).fetchone()[0]
+        conn.close()
+        self.assertEqual(left, 0)
+
     def test_13_member_with_two_subsystems(self):
         """담당 서브시스템 여러 개("W1,W2"): 둘 다 저장, 다른 곳은 막힘 (화면 SubsysList 와 같은 규칙)"""
         s, d = self.call("/api/admin/users/list", {}, self.admin)
@@ -940,6 +995,44 @@ class TlsAndUpgradeTest(unittest.TestCase):
             conn.close()
             qa = next(u for u in users if u["empNo"] == "qa_han")
             self.assertTrue(qa["pwdHash"].startswith("pbkdf2_sha256$"))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class BodyUpgradeTest(unittest.TestCase):
+    """예전 DB: 주간보고 · 회의 자료 묶음 안에 든 본문을 TB_WBS_BODY 로 옮김 (몇 번 돌아도 같음)"""
+
+    def test_upgrade_moves_bodies(self):
+        tmp = Path(tempfile.mkdtemp(prefix="axpmys_body_"))
+        try:
+            copy_program(tmp)
+            sys.path.insert(0, str(tmp))
+            try:
+                import importlib
+                cfg = importlib.import_module("server.settings")
+                cfg.DB_PATH = tmp / "data" / "wbs_enterprise.db"
+                cfg.LOG_SILENT_MODE = True
+                Store = importlib.import_module("server.store").Store
+                Store.init_schema()
+                conn = sqlite3.connect(str(cfg.DB_PATH))
+                rows = [{"id": "WR-OLD", "weekNo": 1, "snapshot": {"reqs": [1]}, "currentWeekTasks": [{"id": "T"}]}, {"id": "WR-NOBODY", "weekNo": 2}]
+                conn.execute("INSERT OR REPLACE INTO TB_WBS_DATASET (DATA_KEY, JSON_TEXT, PART_REVS_JSON) VALUES ('weeklyReportsData', ?, '{}')", (json.dumps(rows),))
+                conn.commit()
+                conn.close()
+                Store.init_schema()
+                Store.init_schema()
+                conn = sqlite3.connect(str(cfg.DB_PATH))
+                heads = json.loads(conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='weeklyReportsData'").fetchone()[0])
+                bodies = conn.execute("SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY='weeklyReportsData'").fetchall()
+                conn.close()
+                self.assertNotIn("snapshot", heads[0])
+                self.assertTrue(heads[0]["_body"])
+                self.assertNotIn("_body", heads[1])
+                self.assertEqual([(r[0], json.loads(r[1])["snapshot"]["reqs"]) for r in bodies], [("WR-OLD", [1])])
+            finally:
+                sys.path.remove(str(tmp))
+                for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                    sys.modules.pop(m, None)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 

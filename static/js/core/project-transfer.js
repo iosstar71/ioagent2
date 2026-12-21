@@ -54,9 +54,11 @@ var ProjectTransfer = {
   async load(pid, users) {
     const out = {};
     if (pid === ProjectContext.current) {
+      // [Workgroup] 화면은 주간보고 · 회의의 머리만 가진 경우가 있음 — 내보내기 · 비교는 본문까지
+      if (!(await BodyLoad.all())) throw new Error(I18N.t("주간보고 · 회의 내용을 서버에서 받지 못했습니다."));
       Object.assign(out, ProjectData.collect());
     } else if (this.isServer()) {
-      const res = await ServerBackend.request("/api/db/load", { keys: this.keys(), projectId: pid }, "POST", 30000);
+      const res = await ServerBackend.request("/api/db/load", { keys: this.keys(), projectId: pid, full: true }, "POST", 60000);
       if (!res.ok) throw new Error(res.message || "프로젝트 자료를 읽지 못했습니다.");
       this.keys().forEach(k => { out[k] = res.data[k] !== undefined ? res.data[k] : (k === "projectConfig" ? {} : []); });
     } else {

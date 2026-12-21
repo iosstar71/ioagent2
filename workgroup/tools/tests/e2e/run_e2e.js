@@ -304,6 +304,34 @@ async function localMain() {
     return { done: r.integratedFrom.done, manual: r.currentWeekTasks.some(t => t.manual && t.name === "E2E 직접 입력"), note: !!r.coverageNote };
   });
   check("Integrated weekly report merges completed subsystem reports", integ.done.includes("W1") && integ.manual && integ.note, JSON.stringify(integ));
+  // 주간보고 · 회의 본문은 열 때만: 로그인 때는 머리(_lite) — 회의록을 열면 본문을 받고(바뀜 없음), 머리만 저장해도 본문 유지
+  const lite = await page.evaluate(async () => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+    const res = await ServerBackend.request("/api/db/load", { keys: ["meetingsData", "weeklyReportsData"] });
+    const rows = res.data.meetingsData;
+    o.liteFromServer = rows.filter(m => m._lite).length > 0 && rows.every(m => !m._lite || !("agendas" in m)) && rows.every(m => Array.isArray(m.actionItems) || !m._lite);
+    o.weeklyLite = res.data.weeklyReportsData.some(r => r._lite && !("currentWeekTasks" in r));
+    // 처음 접속한 것처럼 머리만 가진 상태로
+    DataRegistry.set("meetingsData", rows); SyncManager.setBaseline(["meetingsData"], res.revs);
+    const target = rows.find(m => m._lite && m._bodyN && m._bodyN.agendas > 0);
+    o.before = SyncManager.dirtyCount(["meetingsData"]);
+    GShell.go("tab-meeting"); await wait(300);
+    MeetingManager.openMinutesForMeeting(target.id); await wait(1200);
+    const got = meetingsData.find(m => m.id === target.id);
+    o.loaded = !got._lite && Array.isArray(got.agendas) && got.agendas.length === target._bodyN.agendas;
+    o.dirtyAfterLoad = SyncManager.dirtyCount(["meetingsData"]);
+    // 본문을 받지 않은 다른 회의: 상태만 바꿔 저장 → 서버 본문 그대로
+    const other = meetingsData.find(m => m._lite && m.id !== target.id && m._bodyN && m._bodyN.agendas > 0);
+    if (other) {
+      other.status = other.status === "완료" ? "진행중" : "완료";
+      await SyncManager.save(["meetingsData"], { notify: false });
+      const b = await ServerBackend.request("/api/db/body", { key: "meetingsData", ids: [other.id] });
+      o.keptBody = b.rows[0].agendas.length === other._bodyN.agendas && b.rows[0].status === other.status;
+    }
+    return o;
+  });
+  check("Workgroup: weekly reports · meetings come as heads at login; opening the minutes loads the body without a change; saving a head keeps the server body",
+    lite.liteFromServer && lite.weeklyLite && lite.before === 0 && lite.loaded && lite.dirtyAfterLoad === 0 && lite.keptBody === true, JSON.stringify(lite));
   // 엑셀 주간보고(Dashboard) + [보고 > 주간보고 보기]의 Word 내보내기 (보기 화면과 같은 내용)
   await page.evaluate(async () => {
     WeeklyReportManager.exportWeek();
