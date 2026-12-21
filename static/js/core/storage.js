@@ -70,6 +70,7 @@ var StorageManager = {
         vocData = [];
         defectData = [];
   patchData = [];
+  dependencyData = [];
   staffingData = [];
         noticesData = [];
         communicationsData = [];
@@ -145,6 +146,7 @@ function normalizeAndDeduplicateSubsystems() {
   if (Array.isArray(wbsData)) wbsData.forEach(d => { d.system = normSys(d.system); });
   if (Array.isArray(deliverablesData)) deliverablesData.forEach(d => { d.system = normSys(d.system); });
   if (Array.isArray(patchData)) patchData.forEach(d => { d.system = normSys(d.system); });
+  if (Array.isArray(dependencyData)) dependencyData.forEach(d => { d.system = normSys(d.system); if (Array.isArray(d.systems)) d.systems = d.systems.map(normSys); });
   if (Array.isArray(reqMasterData)) reqMasterData.forEach(r => { r.system = normSys(r.system); });
   if (Array.isArray(vocData)) vocData.forEach(v => { v.system = normSys(v.system); });
 }

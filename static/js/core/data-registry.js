@@ -20,6 +20,8 @@ var DataRegistry = {
     vocData:                  { part: "system", scope: "subsystem", label: "VOC" },
     defectData:               { part: "system", scope: "subsystem", label: "테스트 결함" },
     patchData:                { part: "system", scope: "subsystem", label: "패치 목록" },
+    // 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — system = 대표 서브시스템(저장 · 권한 단위), systems = 관련 서브시스템 전부
+    dependencyData:           { part: "system", scope: "subsystem", label: "외부 의존" },
     // 투입 인력 (계획 · 실적 MM) — PM · 관리자만 보고 고침 (DB 서버도 그 밖의 사용자에게는 내려주지 않음)
     staffingData:             { part: null,     scope: "master",    label: "투입 인력" },
     noticesData:              { part: "id",     scope: "shared",    label: "공지" },
@@ -47,6 +49,7 @@ var DataRegistry = {
       case "vocData": return vocData;
       case "defectData": return defectData;
       case "patchData": return typeof patchData !== "undefined" && Array.isArray(patchData) ? patchData : [];
+      case "dependencyData": return Array.isArray(dependencyData) ? dependencyData : [];
       case "staffingData": return typeof staffingData !== "undefined" && Array.isArray(staffingData) ? staffingData : [];
       case "noticesData": return typeof noticesData !== "undefined" ? noticesData : [];
       case "communicationsData": return typeof communicationsData !== "undefined" ? communicationsData : [];
@@ -87,6 +90,7 @@ var DataRegistry = {
       case "vocData": if (Array.isArray(val)) vocData = val; break;
       case "defectData": if (Array.isArray(val)) defectData = val; break;
       case "patchData": if (Array.isArray(val)) patchData = val; break;
+      case "dependencyData": if (Array.isArray(val)) dependencyData = val; break;
       case "staffingData": if (Array.isArray(val)) staffingData = val; break;
       case "noticesData": if (Array.isArray(val)) noticesData = val; break;
       case "communicationsData": if (Array.isArray(val)) communicationsData = val; break;

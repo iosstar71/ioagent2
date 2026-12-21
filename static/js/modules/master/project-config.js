@@ -228,6 +228,7 @@ var IdRules = {
     { k: "voc", label: "VOC ID 접두사", def: "VOC", sub: true },
     { k: "def", label: "결함관리 ID 접두사", def: "DEF", sub: true },
     { k: "pat", label: "패치 목록 ID 접두사", def: "PAT", sub: false },
+    { k: "dep", label: "외부 의존 ID 접두사", def: "DEP", sub: false },
     { k: "act", label: "Action Item 접두사", def: "ACT", sub: true }
   ],
   _c() { if (!projectConfig.idPrefixConfig) projectConfig.idPrefixConfig = {}; return projectConfig.idPrefixConfig; },
@@ -360,6 +361,9 @@ function buildNextEntityId(entityType, sysName) {
   if (k === "def" || k === "defect") {
     const all = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
     return IdRules.next("def", WBSEngine.getSubsystemCode(sysName), all.map(d => d.id));
+  }
+  if (k === "dep") {
+    return IdRules.next("dep", WBSEngine.getSubsystemCode(sysName), DepList.list().map(r => r.id));
   }
   if (k === "pat" || k === "patch") {
     const all = (typeof patchData !== "undefined" && Array.isArray(patchData)) ? patchData : [];

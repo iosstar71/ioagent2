@@ -331,13 +331,14 @@
   <div id="wfNotice" class="wf-notice" role="status" aria-live="polite" hidden></div>
 <!--#/sa-->
   <div id="projectArchivedBar" class="project-archived-bar" style="display:none;">📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
-  <div id="wglEmptyProjectBar" class="wgl-empty-project-bar wgl-hidden" role="status" aria-live="polite"></div>
+  <div id="emptyProjectBar" class="empty-project-bar" role="status" hidden aria-live="polite"></div>
 
   <!-- [요구사항 1] 메인 메뉴: 명칭 간략화 및 8개 탭 순서 정리 -->
   <div class="tab-bar">
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-matrix"]' title="SDLC 및 개선과제 단계별 공정 매트릭스">📈 Phase 진척</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-gantt"]' title="WBS 일정 공정표 및 주차별 타임라인">🗓️ Gantt</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-wbs"]' title="4레벨 계층형 통합 WBS 공정표 관리">📋 WBS 공정</button>
+    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-dep"]' title="다른 부서 · 시스템 · 협력사 · 일반작업 의존">🔗 외부 의존</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-req"]' title="요구사항 추적표(RTM) 및 요구사항 단위 진행 현황">📌 요구사항</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-defects"]'>🐞 결함관리</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-patch"]'>🚀 패치 목록</button>

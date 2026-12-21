@@ -207,6 +207,7 @@ var WbsDetail = {
         </div>
         ${BaselineUI.taskHtml(row)}
         ${this._predHtml(row)}
+        ${DepList.taskSection(row)}
         ${leaf ? "" : '<div class="neo-note">상위 Task 의 일정·진척률은 하위 Task 에서 자동으로 합산됩니다.</div>'}
         <div class="neo-detail-actions">
           <button type="button" class="btn btn-sm" data-btn="warn" data-click="WbsDetail.run" data-click-args="${UiEvents.args("fillRowActualFromPlan")}" ${leaf ? "" : "disabled"}>⚡ 계획을 실적에 반영</button>

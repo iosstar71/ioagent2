@@ -10,14 +10,14 @@
 .wbs-fold-chip { cursor: pointer; font-size: var(--fs-sm, 12px); padding: 3px 10px; }
 
 /* [v1.6.2] 엑셀 그리드 표시 방식 — 앱 테마 3종(Light · Dark · Pop) 기본 스타일 100% 존중 */
-#reqMasterTable, #vocTable, #defectTable, #patchTable {
+#reqMasterTable, #vocTable, #defectTable, #patchTable, #depTable {
   border-collapse: collapse;
   border: 1px solid var(--border-color);
   background: var(--bg-card);
   color: var(--text-main);
 }
 /* th 배경·글자색은 각 테마(Light · Dark · Pop)의 기본 규칙을 덮어쓰지 않고 그대로 유지 */
-#reqMasterTable th, #vocTable th, #defectTable th, #patchTable th {
+#reqMasterTable th, #vocTable th, #defectTable th, #patchTable th, #depTable th {
   border: 1px solid var(--border-color);
   padding: 7px 8px;
   font-size: var(--fs-base, 13px);
@@ -26,7 +26,7 @@
   vertical-align: middle;
   white-space: nowrap;
 }
-#reqMasterTable td, #vocTable td, #defectTable td, #patchTable td {
+#reqMasterTable td, #vocTable td, #defectTable td, #patchTable td, #depTable td {
   border: 1px solid var(--border-color);
   padding: 0;
   height: 34px;
@@ -37,7 +37,7 @@
 #reqMasterTable tbody tr:hover td,
 #vocTable tbody tr:hover td,
 #defectTable tbody tr:hover td,
-#patchTable tbody tr:hover td {
+#patchTable tbody tr:hover td, #depTable tbody tr:hover td {
   background: var(--bg-main);
 }
 #reqMasterTable td input[type="text"],
@@ -50,8 +50,10 @@
 #defectTable td input[type="date"],
 #defectTable td select,
 #patchTable td input[type="text"],
+#depTable td input[type="text"],
 #patchTable td input[type="date"],
-#patchTable td select {
+#depTable td input[type="date"],
+#patchTable td select, #depTable td select {
   width: 100%;
   height: 34px;
   border: none;
@@ -75,7 +77,9 @@
 #defectTable td input[type="date"],
 #defectTable td select:not(.status-tag),
 #patchTable td input[type="text"],
+#depTable td input[type="text"],
 #patchTable td input[type="date"],
+#depTable td input[type="date"],
 #patchTable td select:not(.patch-st-done):not(.patch-st-hold):not(.patch-st-cancel) {
   color: var(--text-main);
 }
@@ -86,21 +90,22 @@
 #defectTable td input:focus,
 #defectTable td select:focus,
 #patchTable td input:focus,
-#patchTable td select:focus {
+#depTable td input:focus,
+#patchTable td select:focus, #depTable td select:focus {
   outline: none;
   box-shadow: none;
 }
 /* 드롭다운은 고른 값이 다 보이는 폭으로 (칸 폭에 맞춰 잘리던 문제 — 값이 길면 칸이 넓어짐) */
-#reqMasterTable td select, #vocTable td select, #defectTable td select, #patchTable td select { width: auto; min-width: 100%; }
+#reqMasterTable td select, #vocTable td select, #defectTable td select, #patchTable td select, #depTable td select { width: auto; min-width: 100%; }
 /* Dark: 머리 · 칸 · 선을 세 단계 밝기로 — 칸 안 입력이 테두리 없이 그려져 표 전체가 한 색으로 보이던 문제 */
-[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }
-[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) td { border-color: #333945; }
-[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable) tbody tr:hover td { background: #222731; }
+[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable, #depTable) th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }
+[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable, #depTable) td { border-color: #333945; }
+[data-theme="dark"] :is(#reqMasterTable, #vocTable, #defectTable, #patchTable, #depTable) tbody tr:hover td { background: #222731; }
 /* 드롭다운 옵션 가독성 보장 (Dark 포함) */
 #reqMasterTable td select option,
 #vocTable td select option,
 #defectTable td select option,
-#patchTable td select option {
+#patchTable td select option, #depTable td select option {
   background: var(--bg-card);
   color: var(--text-main);
 }
@@ -108,7 +113,7 @@
 #reqMasterTable td:focus-within,
 #vocTable td:focus-within,
 #defectTable td:focus-within,
-#patchTable td:focus-within {
+#patchTable td:focus-within, #depTable td:focus-within {
   box-shadow: inset 0 0 0 2px var(--primary);
   background: var(--tint-info);
   position: relative;
@@ -168,7 +173,7 @@
 #reqMasterTable .lt-c-origin select { width: 100%; min-width: 0; }
 #reqMasterTable .lt-c-sys { width: 106px; min-width: 96px; }
 #reqMasterTable .lt-c-sys select { width: 100%; }
-#patchTable .lt-c-detail { min-width: 240px; }
+#patchTable .lt-c-detail, #depTable .lt-c-detail { min-width: 240px; }
 #reqMasterTable .lt-c-type { width: 116px; min-width: 110px; }
 #reqMasterTable .lt-c-pri { width: 78px; min-width: 74px; }
 #reqMasterTable .lt-c-accept { width: 92px; min-width: 88px; }
@@ -179,14 +184,14 @@
 #reqMasterTable tr.gp-new-row td.gp-new-cell,
 #vocTable tr.gp-new-row td.gp-new-cell,
 #defectTable tr.gp-new-row td.gp-new-cell,
-#patchTable tr.gp-new-row td.gp-new-cell {
+#patchTable tr.gp-new-row td.gp-new-cell, #depTable tr.gp-new-row td.gp-new-cell {
   background: var(--bg-main);
   padding: 0;
 }
 #reqMasterTable tr.gp-new-row input.gp-new-input,
 #vocTable tr.gp-new-row input.gp-new-input,
 #defectTable tr.gp-new-row input.gp-new-input,
-#patchTable tr.gp-new-row input.gp-new-input {
+#patchTable tr.gp-new-row input.gp-new-input, #depTable tr.gp-new-row input.gp-new-input {
   width: 100%;
   height: 36px;
   line-height: 36px;
@@ -201,7 +206,7 @@
 #reqMasterTable tr.gp-new-row input.gp-new-input::placeholder,
 #vocTable tr.gp-new-row input.gp-new-input::placeholder,
 #defectTable tr.gp-new-row input.gp-new-input::placeholder,
-#patchTable tr.gp-new-row input.gp-new-input::placeholder {
+#patchTable tr.gp-new-row input.gp-new-input::placeholder, #depTable tr.gp-new-row input.gp-new-input::placeholder {
   color: var(--text-muted);
 }
 
@@ -210,27 +215,27 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
 #reqMasterTable td.gp-sel,
 #vocTable td.gp-sel,
 #defectTable td.gp-sel,
-#patchTable td.gp-sel {
+#patchTable td.gp-sel, #depTable td.gp-sel {
   background: var(--tint-info);
   position: relative;
 }
-#reqMasterTable td.gp-sel-t, #vocTable td.gp-sel-t, #defectTable td.gp-sel-t, #patchTable td.gp-sel-t { border-top: 2px solid var(--primary); }
-#reqMasterTable td.gp-sel-b, #vocTable td.gp-sel-b, #defectTable td.gp-sel-b, #patchTable td.gp-sel-b { border-bottom: 2px solid var(--primary); }
-#reqMasterTable td.gp-sel-l, #vocTable td.gp-sel-l, #defectTable td.gp-sel-l, #patchTable td.gp-sel-l { border-left: 2px solid var(--primary); }
-#reqMasterTable td.gp-sel-r, #vocTable td.gp-sel-r, #defectTable td.gp-sel-r, #patchTable td.gp-sel-r { border-right: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-t, #vocTable td.gp-sel-t, #defectTable td.gp-sel-t, #patchTable td.gp-sel-t, #depTable td.gp-sel-t { border-top: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-b, #vocTable td.gp-sel-b, #defectTable td.gp-sel-b, #patchTable td.gp-sel-b, #depTable td.gp-sel-b { border-bottom: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-l, #vocTable td.gp-sel-l, #defectTable td.gp-sel-l, #patchTable td.gp-sel-l, #depTable td.gp-sel-l { border-left: 2px solid var(--primary); }
+#reqMasterTable td.gp-sel-r, #vocTable td.gp-sel-r, #defectTable td.gp-sel-r, #patchTable td.gp-sel-r, #depTable td.gp-sel-r { border-right: 2px solid var(--primary); }
 
 /* [v1.6.3] 중복 ID 실시간 붉은색 경고 표시 */
 #reqMasterTable tr.gp-dup-row td.gp-dup-id,
 #vocTable tr.gp-dup-row td.gp-dup-id,
 #defectTable tr.gp-dup-row td.gp-dup-id,
-#patchTable tr.gp-dup-row td.gp-dup-id {
+#patchTable tr.gp-dup-row td.gp-dup-id, #depTable tr.gp-dup-row td.gp-dup-id {
   background: rgba(220, 38, 38, 0.14);
   box-shadow: inset 3px 0 0 var(--danger, #dc2626);
 }
 #reqMasterTable tr.gp-dup-row td.gp-dup-id input,
 #vocTable tr.gp-dup-row td.gp-dup-id input,
 #defectTable tr.gp-dup-row td.gp-dup-id input,
-#patchTable tr.gp-dup-row td.gp-dup-id input {
+#patchTable tr.gp-dup-row td.gp-dup-id input, #depTable tr.gp-dup-row td.gp-dup-id input {
   color: var(--danger, #dc2626);
   font-weight: 800;
 }
@@ -311,13 +316,13 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
 #reqMasterTable td.gp-has-tag,
 #vocTable td.gp-has-tag,
 #defectTable td.gp-has-tag,
-#patchTable td.gp-has-tag {
+#patchTable td.gp-has-tag, #depTable td.gp-has-tag {
   position: relative;
 }
 #reqMasterTable td.gp-has-tag input[type="text"],
 #vocTable td.gp-has-tag input[type="text"],
 #defectTable td.gp-has-tag input[type="text"],
-#patchTable td.gp-has-tag input[type="text"] {
+#patchTable td.gp-has-tag input[type="text"], #depTable td.gp-has-tag input[type="text"] {
   padding-right: 38px;
 }
 .gp-id-tag {
@@ -359,7 +364,7 @@ table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell;
 #reqMasterTable td.gp-cell-changed,
 #vocTable td.gp-cell-changed,
 #defectTable td.gp-cell-changed,
-#patchTable td.gp-cell-changed {
+#patchTable td.gp-cell-changed, #depTable td.gp-cell-changed {
   background: var(--tint-info);
 }
 /* 상단 NEW / EDIT 모아보기 배지 */
@@ -390,20 +395,20 @@ tr.gp-filter-hidden {
 }
 /* ID 칸 최소 폭 여유 확보 (NEW/EDIT/DUP 태그 표시 시에도 ID 가독성 유지) */
 #reqMasterTable .lt-c-id, #vocTable .lt-c-id, #defectTable .lt-c-id { width: 152px; min-width: 146px; }
-#patchTable th:first-child, #patchTable td:first-child { width: 126px; min-width: 120px; }
+#patchTable th:first-child, #patchTable td:first-child, #depTable th:first-child, #depTable td:first-child { width: 126px; min-width: 120px; }
 
 /* [v1.6.5] 드롭다운 허용 목록 불일치 오류 셀 강조 */
 #reqMasterTable td.gp-cell-invalid,
 #vocTable td.gp-cell-invalid,
 #defectTable td.gp-cell-invalid,
-#patchTable td.gp-cell-invalid {
+#patchTable td.gp-cell-invalid, #depTable td.gp-cell-invalid {
   background: rgba(220, 38, 38, 0.14);
   box-shadow: inset 0 0 0 1.5px var(--danger, #dc2626);
 }
 #reqMasterTable td.gp-cell-invalid select,
 #vocTable td.gp-cell-invalid select,
 #defectTable td.gp-cell-invalid select,
-#patchTable td.gp-cell-invalid select {
+#patchTable td.gp-cell-invalid select, #depTable td.gp-cell-invalid select {
   color: var(--danger, #dc2626);
   font-weight: 700;
 }
@@ -451,13 +456,13 @@ tr.gp-filter-hidden {
 #reqMasterTable td.gp-has-multiline,
 #vocTable td.gp-has-multiline,
 #defectTable td.gp-has-multiline,
-#patchTable td.gp-has-multiline {
+#patchTable td.gp-has-multiline, #depTable td.gp-has-multiline {
   position: relative;
 }
 #reqMasterTable td.gp-has-multiline input,
 #vocTable td.gp-has-multiline input,
 #defectTable td.gp-has-multiline input,
-#patchTable td.gp-has-multiline input {
+#patchTable td.gp-has-multiline input, #depTable td.gp-has-multiline input {
   padding-right: 26px;
 }
 
@@ -638,7 +643,7 @@ body.wbs-sheet-open {
 #reqMasterTable td.gp-has-multiline input[readonly],
 #vocTable td.gp-has-multiline input[readonly],
 #defectTable td.gp-has-multiline input[readonly],
-#patchTable td.gp-has-multiline input[readonly] {
+#patchTable td.gp-has-multiline input[readonly], #depTable td.gp-has-multiline input[readonly] {
   cursor: pointer;
   opacity: 1;
 }
@@ -690,6 +695,7 @@ body.wbs-sheet-open {
   #vocTable td.gp-cell-changed,
   #defectTable td.gp-cell-changed,
   #patchTable td.gp-cell-changed,
+  #depTable td.gp-cell-changed,
   #subsystemsMetaTable td.gp-cell-changed,
   #projectUsersTable td.gp-cell-changed,
   #milestoneTable td.gp-cell-changed,
@@ -701,6 +707,7 @@ body.wbs-sheet-open {
   #vocTable td.gp-cell-invalid,
   #defectTable td.gp-cell-invalid,
   #patchTable td.gp-cell-invalid,
+  #depTable td.gp-cell-invalid,
   #subsystemsMetaTable td.gp-cell-invalid,
   #projectUsersTable td.gp-cell-invalid,
   #milestoneTable td.gp-cell-invalid,
@@ -713,6 +720,7 @@ body.wbs-sheet-open {
   #vocTable td.gp-cell-invalid select,
   #defectTable td.gp-cell-invalid select,
   #patchTable td.gp-cell-invalid select,
+  #depTable td.gp-cell-invalid select,
   #wbsSheetTable td.gp-cell-invalid input,
   #wbsSheetTable td.gp-cell-invalid select {
     color: var(--danger, #dc2626);
@@ -794,7 +802,9 @@ body.wbs-sheet-open {
   #defectTable.rz-fixed tbody td[class*="lt-c-"],
   body.rec-panel-open #defectTable.rz-fixed tbody td[class*="lt-c-"],
   #patchTable.rz-fixed tbody td,
+  #depTable.rz-fixed tbody td,
   #patchTable.rz-fixed tbody td[class*="lt-c-"],
+  #depTable.rz-fixed tbody td[class*="lt-c-"],
   #wbsTable.rz-fixed tbody td,
   #wbsSheetTable.rz-fixed tbody td {
     width: auto;
@@ -813,6 +823,7 @@ body.wbs-sheet-open {
   #vocTable.rz-fixed tbody td select,
   #defectTable.rz-fixed tbody td select,
   #patchTable.rz-fixed tbody td select,
+  #depTable.rz-fixed tbody td select,
   #wbsTable.rz-fixed tbody td .wbs-in-sys,
   #wbsTable.rz-fixed tbody td .wbs-in-req,
   #wbsTable.rz-fixed tbody td .wbs-in-w,

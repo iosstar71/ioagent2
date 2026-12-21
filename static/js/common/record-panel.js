@@ -228,7 +228,7 @@ var RecordPanel = {
     const i = this.idx();
     if (i < 0) return this.close();
     const s = this.SCHEMAS[this._kind];
-    const tblMap = { req: "reqMasterTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", action: "aiTrackerTable" };
+    const tblMap = { req: "reqMasterTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable", action: "aiTrackerTable" };
     const gpTable = tblMap[this._kind];
     const rowBefore = this.row();
     const prevVal = rowBefore && rowBefore[field] !== undefined && rowBefore[field] !== null ? String(rowBefore[field]) : "";
@@ -296,7 +296,7 @@ var RecordPanel = {
 
   // 상세 내역(detail) 인라인 열 접기/펼치기 상태 (기본값: 접힘)
   _detailOpen: {},
-  DETAIL_TABLES: ["reqMasterTable", "vocTable", "defectTable", "patchTable"],
+  DETAIL_TABLES: ["reqMasterTable", "vocTable", "defectTable", "patchTable", "depTable"],
   isDetailOpen(tableId) { return !!this._detailOpen[tableId]; },
   toggleDetailCol(tableId, forceOpen) {
     if (!tableId) return;

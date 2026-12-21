@@ -47,24 +47,24 @@ var ProjectManager = {
   syncEmptyProjectUi() {
     const visible = ProjectContext.visibleList ? ProjectContext.visibleList(ProjectContext.projects || []) : (ProjectContext.projects || []);
     const isEmpty = visible.length === 0 && (ProjectContext.isDefault() && ProjectContext.hidesDefault());
-    if (document.body) document.body.classList.toggle("wgl-no-project", isEmpty);
-    const bar = document.getElementById("wglEmptyProjectBar");
+    if (document.body) document.body.classList.toggle("no-project", isEmpty);
+    const bar = document.getElementById("emptyProjectBar");
     if (!bar) return;
     if (!isEmpty) {
-      bar.classList.add("wgl-hidden");
+      bar.hidden = true;
       bar.innerHTML = "";
       return;
     }
-    bar.classList.remove("wgl-hidden");
+    bar.hidden = false;
     const canAdd = this.canCreate();
     bar.innerHTML =
-      `<span class="wgl-empty-proj-msg">📂 <b>새 작업 공간이 준비되었습니다.</b> 첫 프로젝트를 만들면 바로 작업을 시작할 수 있습니다. (프로젝트 생성 전까지 업무 화면은 읽기 전용입니다)</span>` +
+      `<span class="empty-proj-msg">📂 <b>새 작업 공간이 준비되었습니다.</b> 첫 프로젝트를 만들면 바로 작업을 시작할 수 있습니다. (프로젝트 생성 전까지 업무 화면은 읽기 전용입니다)</span>` +
       (canAdd
-        ? `<div class="wgl-empty-proj-actions">` +
+        ? `<div class="empty-proj-actions">` +
           `<button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 새 프로젝트 만들기</button>` +
           `<button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 생성</button>` +
           `</div>`
-        : `<span class="wgl-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
+        : `<span class="empty-proj-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
   },
 
   // 작업자 선택 직후: 현재 프로젝트 접근 확인 + 머리글 표시
@@ -362,7 +362,7 @@ var ProjectManager = {
     const raw = (ProjectContext.projects && ProjectContext.projects.length) ? ProjectContext.projects : ProjectContext.localList();
     const list = ProjectContext.visibleList ? ProjectContext.visibleList(raw) : raw;
     const html = !list.length
-      ? `<tr><td colspan="6" class="wgl-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 신규 · 샘플 프로젝트 추가] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
+      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 신규 · 샘플 프로젝트 추가] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
       : list.map(p => {
       const cur = p.id === ProjectContext.current;
       const manage = this.canManage(p);

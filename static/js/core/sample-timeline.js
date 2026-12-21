@@ -14,7 +14,7 @@ var SampleTimeline = {
     { id: "midterm", name: "중간 시점", date: null, note: "분석 · 설계 마무리 — 지연 · 결함 · 기준선 등 모든 경우 (기본)" },
     { id: "completion", name: "완료 시점", date: "2027-12-17", note: "오픈 · 안정화 — 테스트 · 이관 · 검수까지" }
   ],
-  LISTS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "meetingsData", "noticesData", "communicationsData", "weeklyReportsData", "staffingData"],
+  LISTS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "deliverablesData", "meetingsData", "noticesData", "communicationsData", "weeklyReportsData", "staffingData"],
 
   point(id) { return this.POINTS.find(p => p.id === id) || this.POINTS[1]; },
   _days(d, n) { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); },
@@ -67,6 +67,7 @@ var SampleTimeline = {
     keep("vocData", v => day(v.reqDate) <= cut);
     keep("defectData", d => day(d.regDate) <= cut);
     keep("patchData", p => this._days(day(p.date), -14) <= cut);
+    keep("dependencyData", d => day(d.createdAt) <= cut);
     keep("noticesData", n => day(n.date) <= cut);
     keep("communicationsData", c => day(c.date) <= cut);
     keep("weeklyReportsData", w => day(w.endDate) <= cut);
@@ -76,6 +77,11 @@ var SampleTimeline = {
       if (v.closedDate && day(v.closedDate) > cut) { v.closedDate = ""; v.status = "진행"; }
     });
     (S.patchData || []).forEach(p => { if (day(p.date) > cut) p.status = ""; });
+    (S.dependencyData || []).forEach(d => {
+      if (d.doneDate && day(d.doneDate) > cut) { d.doneDate = ""; d.status = "진행"; }
+      if (day(d.checkedAt) > cut) d.checkedAt = day(d.createdAt);
+      if (day(d.reqDate) > cut) { d.reqDate = ""; d.status = "요청전"; }
+    });
     (S.deliverablesData || []).forEach(d => {
       if (d.aDate && day(d.aDate) > cut) d.aDate = "";
       if (!d.aDate) d.status = this._days(day(d.pDate), -21) <= cut ? "작성중" : "작성전";

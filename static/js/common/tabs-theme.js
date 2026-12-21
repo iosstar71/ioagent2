@@ -57,6 +57,7 @@ var ScreenRender = {
     "tab-notices": () => { if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.renderAll) NoticeCommManager.renderAll(); },
     "tab-defects": () => { if (typeof SimpleDefects !== "undefined") SimpleDefects.render(); },
     "tab-patch": () => { if (typeof SimplePatch !== "undefined") SimplePatch.render(); },
+    "tab-dep": () => DepList.render(),
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
       if (typeof ReportTabs !== "undefined") { if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }

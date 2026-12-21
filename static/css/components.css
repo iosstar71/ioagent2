@@ -1576,14 +1576,14 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
  * 공통 UI 보정 및 빈 프로젝트 보호 규칙
  * ============================================================================= */
 @layer state {
-  .wgl-hidden {
+  .empty-project-bar[hidden] {
     display: none;
   }
-  .wgl-muted {
+  .empty-proj-muted {
     color: var(--text-muted, var(--text-sub));
     font-size: var(--fs-xs, 11px);
   }
-  .wgl-empty-cell {
+  .pm-empty-cell {
     text-align: center;
     padding: 20px 12px;
     color: var(--text-muted, var(--text-sub));
@@ -1617,7 +1617,7 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
   }
 
   /* 빈 프로젝트 안내 배너 */
-  .wgl-empty-project-bar {
+  .empty-project-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1629,10 +1629,10 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
     border-bottom: 1px solid var(--primary);
     font-size: var(--fs-sm, 12px);
   }
-  .wgl-empty-proj-msg {
+  .empty-proj-msg {
     line-height: 1.45;
   }
-  .wgl-empty-proj-actions {
+  .empty-proj-actions {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1640,22 +1640,22 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
   }
 
   /* 실제 프로젝트 0건(숨김 DEFAULT 상태)일 때 업무 탭 입력 보호 */
-  body.wgl-no-project #tab-mywork,
-  body.wgl-no-project #tab-matrix,
-  body.wgl-no-project #tab-gantt,
-  body.wgl-no-project #tab-wbs,
-  body.wgl-no-project #tab-req,
-  body.wgl-no-project #tab-voc,
-  body.wgl-no-project #tab-deliverables,
-  body.wgl-no-project #tab-defects,
-  body.wgl-no-project #tab-patch,
-  body.wgl-no-project #tab-weekly-report,
-  body.wgl-no-project #tab-meeting,
-  body.wgl-no-project #tab-notices,
-  body.wgl-no-project #tab-staffing,
-  body.wgl-no-project #tab-master,
-  body.wgl-no-project #tab-progress-v2,
-  body.wgl-no-project #tab-ops-v2 {
+  body.no-project #tab-mywork,
+  body.no-project #tab-matrix,
+  body.no-project #tab-gantt,
+  body.no-project #tab-wbs,
+  body.no-project #tab-req,
+  body.no-project #tab-voc,
+  body.no-project #tab-deliverables,
+  body.no-project #tab-defects,
+  body.no-project #tab-patch,
+  body.no-project #tab-weekly-report,
+  body.no-project #tab-meeting,
+  body.no-project #tab-notices,
+  body.no-project #tab-staffing,
+  body.no-project #tab-master,
+  body.no-project #tab-progress-v2,
+  body.no-project #tab-ops-v2 {
     opacity: 0.55;
     pointer-events: none;
     user-select: none;
@@ -1728,3 +1728,33 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .sso-login { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
 .sso-login[hidden], .sso-login [hidden] { display: none; }
 .sso-login .btn { width: 100%; justify-content: center; }
+
+/* 외부 의존 (DepList): 관리대장 표 · 칩 · 상세 패널 · WBS 상세 패널 카드 */
+.dep-table .dep-c-dir { width: 76px; }
+.dep-table .dep-c-type { width: 112px; }
+.dep-table .dep-c-sys { width: 132px; }
+.dep-table .dep-c-party { width: 140px; }
+.dep-table .dep-c-links { width: 190px; }
+.dep-table .dep-c-owner { width: 104px; }
+.dep-table .dep-c-warn { width: 72px; text-align: center; }
+.dep-table .dep-c-check { width: 104px; white-space: nowrap; }
+.dep-table td.dep-auto input[type="date"] { color: var(--primary); font-style: italic; }
+.dep-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.dep-sys-btn { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; }
+.dep-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--sub); color: var(--text); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }
+.dep-chip-task { color: var(--primary); border-color: var(--primary-tint); background: var(--primary-tint); }
+.dep-chip-task.is-missing { color: var(--bad); border-color: var(--bad); background: var(--bad-bg); }
+.dep-chip-cat { color: var(--text-sub); }
+.dep-check { font-size: var(--fs-xs); color: var(--text-sub); margin-right: 4px; }
+.dep-check.is-stale { color: var(--warn); font-weight: 700; }
+.dep-search { width: 180px; }
+.dep-task { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: var(--fs-sm); padding: 3px 0; }
+.dep-task-in { width: 140px; }
+.dep-log { border-left: 2px solid var(--line); margin: 8px 0 0 4px; padding-left: 10px; font-size: var(--fs-sm); color: var(--text-sub); }
+.dep-log div { margin: 3px 0; }
+.dep-log b { color: var(--text); }
+.dep-card { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; margin: 6px 0; font-size: var(--fs-sm); }
+.dep-card-r1 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dep-card-r2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--text-sub); font-size: var(--fs-xs); }
+.dep-rule-sec { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+.dep-cats-in { min-width: 420px; }

@@ -22,6 +22,7 @@
 | `vocData` | VOC · 결함 (판정 · 단계) | `system` | 서브시스템 |
 | `defectData` | 테스트 결함 목록 | `system` | 서브시스템 |
 | `patchData` | 패치 목록 | `system` | 서브시스템 |
+| `dependencyData` | 외부 의존 | `system`(대표 서브시스템) | 서브시스템 |
 | `staffingData` | 투입 인력 (PM · 관리자만 — Workgroup 서버는 다른 역할에 빈 목록) | 없음 | 프로젝트 |
 | `noticesData` | 공지 | `id` | 프로젝트 공유 |
 | `communicationsData` | 게시판 글 | `id` | 프로젝트 공유 |
@@ -53,6 +54,7 @@
 | `idPrefixConfig` | WBS · REQ · 추가 요구사항(CR) · VOC · Action Item ID 접두사 (`<k>Prefix` · `<k>UseSubCode`, k = wbs·req·cr·voc·act) |
 | `baselines` · `baselineCompare` | 기준선 이력 `[{ no, date, by, reason }]` · 비교 기준 `first`(기본) · `last` |
 | `scopeAlert` | 범위 협의 알림 건수 (서브시스템별 VOC 안에서 처리한 개선 요청, 기본 10, 0 = 끔) |
+| `depRules` | 외부 의존 · 선행 경고 기준 `{ leadDays(필요일 여유 근무일 5), warnDays(주의 7), staleDays(미확인 14), reportDays(보고 수집 14), predAheadDays(선행 사전 경고 14), cats[작업 분류] }` — 없으면 `Metrics.DEP_RULES` |
 | `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
 | `channels` | 게시판 채널 |
 | `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
@@ -79,6 +81,7 @@
 | `vocData` | `id` `vocType`(판정: 미판정·결함·개선 요청·설명 종결·이슈) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority`(긴급·상·중·하) `title` `requester` `reqDate` `targetDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `closedDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
 | `defectData` | `id` `system` `testStage`(단위·통합·UAT 등) `title` `requester` `regDate` `targetDate` `judge`(미판정·결함(심각)·결함(일반)·개선요청·설명종결·이슈) `status`(진행전·진행·완료·보류·삭제) `closedDate` `cause` `action` — 집계 `Metrics.defectStats` (판정 대기 = 미결 미판정) |
 | `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
+| `dependencyData` | `id` `system`(대표 = 저장 · 권한 단위) `systems`[관련 서브시스템] `dir`(받음 · 제공) `type`(부서 협조 · 시스템 연계 · 타 프로젝트 · 일반작업) `cat`(작업 분류 — 일반작업만) `title` `detail`(완료 기준 · 산출물) `party`(상대 부서 · 업체) `partyContact` `owner`(담당자 이름) `reqDate` `needDate` `needManual`(true = 직접 입력, false = 관련 Task 가장 이른 계획 시작 − 여유 근무일) `promiseDate`(회신 예정일) `doneDate` `status`(요청전 · 요청 · 진행 · 완료 · 취소) `tasks`(관련 WBS ID 쉼표) `taskUids`(WBS 번호가 바뀌면 따라감 — `Metrics.depRelink`) `createdAt` `checkedAt`(최근 확인일 — 기준일 축) `log`[{at, by, text}] — 경고(지연 · 주의 · 미확인)는 저장하지 않고 `Metrics.depView` 가 계산 |
 | `staffingData` | `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |

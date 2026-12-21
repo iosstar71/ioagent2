@@ -186,9 +186,10 @@ var GridPaste = (function () {
           reqMasterTable: ["name", "detail"],
           vocTable: ["title", "detail", "action"],
           defectTable: ["title", "detail", "reproSteps"],
-          patchTable: ["content", "detail"]
+          patchTable: ["content", "detail"],
+          depTable: ["title", "detail"]
         };
-        const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
+        const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch", depTable: "dep" };
         const allowedKeys = mlCols[found.tbl.id];
         const col = found.cfg && found.cfg.cols ? found.cfg.cols[td.cellIndex] : null;
         if (!allowedKeys || !col || !allowedKeys.includes(col.key)) return;

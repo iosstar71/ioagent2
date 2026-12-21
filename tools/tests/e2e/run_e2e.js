@@ -1183,6 +1183,59 @@ async function main() {
       return o;
     });
     check("Restore points: each row has a delete button (asks first); the admin can pick the project to list", bk.pick && bk.opts >= 2 && bk.del >= 2 && bk.after, JSON.stringify(bk));
+    // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
+    const dp = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      o.menu = GShell.GROUPS.find(g => g.key === "sc").tabs.join();
+      GShell.go("tab-dep"); await wait(500);
+      const st = Metrics.depStats(DepList.views());
+      o.sample = [DepList.list().length, st.late, st.warn, st.stale, st.open].join();
+      o.rows = document.querySelectorAll("#depTableBody tr[data-rec-idx]").length;
+      o.first = document.querySelector("#depTableBody tr[data-rec-idx] td").querySelector("input").value;   // 지연이 맨 위
+      o.badge = CheckList.counts()["tab-dep"];
+      o.auto = DepList.views().find(v => v.dep.id === "DEP-002").need;   // 2.3.2.2 시작 08-02 − 5 근무일
+      // WBS: 이름 앞 🔗 · 상태 칸 「외부 의존」 · 상태 칩 · 상세 패널 칸에서 확인
+      GShell.go("tab-wbs"); await wait(500);
+      const sel = document.getElementById("wbsSubsystemFilter"); sel.value = "MES";
+      [["wbsStatusFilter", "ALL"], ["wbsMaxLevelFilter", "5"], ["wbsPhaseFilter", "ALL"], ["wbsDomainFilter", "ALL"]].forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+      renderWbsTable(); await wait(300);
+      const tr = document.querySelector('#wbsTableBody tr[data-wbs-id="2.3.2.2"]');
+      o.row = !!tr;
+      o.mark = !!tr && !!tr.querySelector(".wbs-dep-mark") && /외부 의존/.test(tr.children[4].textContent);
+      o.chip = [...document.querySelectorAll("#neoStatusChips .neo-chip")].some(c => /외부 의존 주의/.test(c.textContent));
+      WbsDetail.open(wbsData.findIndex(t => t.id === "2.3.2.2")); await wait(300);
+      const sec = [...document.querySelectorAll(".neo-detail-sec")].find(x => /DEP-002/.test(x.textContent));
+      o.detail = !!sec;
+      sec.querySelector('[data-click="DepList.check"]').click(); await wait(200);
+      o.checked = DepList.views().find(v => v.dep.id === "DEP-002").warn.code === "ok" && /확인/.test(DepList._find("dep-DEP-002").log[0].text);
+      WbsDetail.close(); sel.value = "ALL"; renderWbsTable();
+      // 상태 → 완료: 완료일 · 기록 · 경고 없음
+      DepList.set("dep-DEP-004", "status", "완료");
+      const d4 = DepList._find("dep-DEP-004");
+      o.done = d4.doneDate === DayUtil.rep() && /요청 → 완료/.test(d4.log[0].text) && DepList.viewOf(d4).warn.code === "none";
+      // 기준 설정: 주의 30일로 → 정상이던 DEP-001(필요일 06-25)이 주의
+      GShell.go("tab-master"); MasterSubTabs.show("holiday"); await wait(300);
+      JudgeRules.render(); document.getElementById("cfgDepWarn").value = "30"; DepRules.apply();
+      o.rule = projectConfig.depRules.warnDays === 30 && DepList.views().find(v => v.dep.id === "DEP-001").warn.code === "warn";
+      DepRules.reset();
+      // 엑셀식 붙여넣기: 서브시스템 문자열 → 배열, 관련 Task 칸의 작업 분류 분리, 대표 서브시스템
+      GShell.go("tab-dep"); await wait(300);
+      const n0 = DepList.list().length;
+      GridPaste.applyPaste("depTable", document.querySelectorAll("#depTableBody tr[data-rec-idx]").length, 0,
+        [["", "받음", "일반작업", "QMS, OEE", "붙여넣기 시험", "보안팀", "3.3.1.3, 방화벽", "박품질 책임", "", "", "요청"]]); await wait(400);   // 상세 내역 열은 접혀 있으면 건너뜀
+      const np = DepList.list().find(r => r.title === "붙여넣기 시험");
+      o.paste = DepList.list().length === n0 + 1 && !!np && np.systems.join() === "QMS,OEE" && np.system === "QMS" && np.cat === "방화벽" && np.tasks === "3.3.1.3" && np.taskUids.length === 1 && /^DEP-/.test(np.id);
+      // 패널: 열리고 관련 Task · 진행 기록 칸
+      RecordPanel.open("dep", DepList.list().indexOf(np)); await wait(200);
+      o.panel = /관련 Task/.test(document.getElementById("recPanel").textContent) && /진행 기록/.test(document.getElementById("recPanel").textContent);
+      RecordPanel.close();
+      return o;
+    });
+    check("External dependencies (beside WBS): sample register with late · caution · unchecked, auto need-by date, menu badge",
+      dp.menu === "tab-wbs,tab-dep,tab-gantt" && dp.sample === "9,1,2,1,8" && dp.rows === 9 && dp.first === "DEP-004" && dp.badge === 4 && dp.auto === "2027-07-26", JSON.stringify(dp));
+    check("External dependencies on the WBS: 🔗 mark + tag + status chip, check from the Task detail panel clears 'unchecked', done logs the change",
+      dp.mark && dp.chip && dp.detail && dp.checked && dp.done, JSON.stringify(dp));
+    check("External dependencies: thresholds in project settings, Excel-style paste (subsystems · work category split), detail panel", dp.rule && dp.paste && dp.panel, JSON.stringify(dp));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

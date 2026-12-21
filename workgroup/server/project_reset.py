@@ -18,7 +18,7 @@ from . import audit
 from .settings import DATA_DIR, DB_LOCK
 from .store import Store
 
-TASK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData",
+TASK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData", "dependencyData",
              "meetingsData", "noticesData", "communicationsData", "staffingData")
 BACKUP_DIR = DATA_DIR / "backups"
 

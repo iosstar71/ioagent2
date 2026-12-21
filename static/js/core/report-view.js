@@ -13,7 +13,7 @@
 //  보안: 정적 파일이라 암호는 「실수로 고치지 않게 하는 잠금」 정도. 실제 반영은 PM 이 원본에서 적용할 때만
 // =============================================================================
 var ReportView = {
-  VIEW_TABS: ["tab-progress-v2", "tab-matrix", "tab-ops-v2", "tab-wbs", "tab-gantt", "tab-req", "tab-voc", "tab-deliverables", "tab-defects", "tab-patch", "tab-weekly-report"],
+  VIEW_TABS: ["tab-progress-v2", "tab-matrix", "tab-ops-v2", "tab-wbs", "tab-dep", "tab-gantt", "tab-req", "tab-voc", "tab-deliverables", "tab-defects", "tab-patch", "tab-weekly-report"],
   VIEWER: "viewer",
   EDITOR: "report",
   TEMPLATE: "static/js/report-viewer-template.js",

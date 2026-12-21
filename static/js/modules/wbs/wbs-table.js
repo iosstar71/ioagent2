@@ -33,7 +33,8 @@ function renderWbsTable() {
   const stFilter = wbsVal("wbsStatusFilter", "ALL");
   // 상태 조회: 해당 상태의 최하위 Task(선행 지연은 경고가 있는 Task) + 고른 레벨까지의 상위 Task 를 묶음 머리로
   const predWarn = WBSEngine.predWarnings(wbsData, projectConfig.reportDate);
-  const view = WbsStatusView.rows(wbsData, stFilter, maxLvl, predWarn);
+  const depMarks = DepList.taskMarks();
+  const view = WbsStatusView.rows(wbsData, stFilter, maxLvl, predWarn, depMarks);
   // 단계별 조회: 조회 범위 서브시스템들의 단계 목록 → 고른 단계에 해당하는 Task 와 그 상위 Task
   const scopeSystems = (subsystemsMeta || []).map(m => m.name).filter(n => (sysFilter === "ALL" || n === sysFilter) && (dFilter === "ALL" || WBSEngine.getSubsystemDomain(n) === dFilter));
   const phase = WbsPhase.fill(scopeSystems);
@@ -58,7 +59,7 @@ function renderWbsTable() {
   if (grp) grp.style.display = Array.from(grp.querySelectorAll(".wbs-err-chip")).some(c => /** @type {HTMLElement} */ (c).style.display !== "none") ? "inline-flex" : "none";
 
   // 보일 줄 목록 (필터는 자료에서 고름) → 줄이 많으면 보이는 줄만 그림 (WbsVirtual)
-  const ctx = { view, predWarn, wWarn, maxLvl };
+  const ctx = { view, predWarn, depMarks, wWarn, maxLvl };
   const items = [];
   wbsData.forEach((row, idx) => {
     if (WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
@@ -97,7 +98,7 @@ function renderWbsTable() {
 
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
 function wbsRowHtml(row, idx, ctx) {
-    const { view, predWarn, wWarn, maxLvl } = ctx;
+    const { view, predWarn, depMarks, wWarn, maxLvl } = ctx;
     const pStartOutOfRange = WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
     const pEndOutOfRange = WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate);
     const aStartOutOfRange = WBSEngine.isDateOutOfRange(row.aStart, projectConfig.projectStartDate, projectConfig.projectEndDate);
@@ -138,11 +139,11 @@ function wbsRowHtml(row, idx, ctx) {
           <span class="lvl-badge lvl-${row.level}">L${row.level}</span>
           ${foldBadge}
           ${view && view.heads.has(row) ? `<span class="wbs-head-cnt">${escapeHtml(I18N.tf("{st} {n}건", { st: view.label, n: view.heads.get(row) }))}</span>` : ""}
-          ${WbsStatusView.predIcon(row, predWarn)}
+          ${WbsStatusView.predIcon(row, predWarn)}${WbsStatusView.depIcon(row, depMarks)}
           <input type="text" class="wbs-in-name" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "name", "$value", "persistChanges")}">
         </div>
       </td>
-      <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}</td>
+      <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}${WbsStatusView.depTag(row, depMarks)}</td>
       <td class="col-w-fold u-tr wbs-num-cell">${typeof row._effDays === "number" ? row._effDays : 1}</td>
       <td class="col-w-fold u-tr wbs-num-cell">${(() => {
         const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
@@ -388,10 +389,12 @@ window.WbsLazyEdit = WbsLazyEdit;
 // 상태 조회 · 선행 Task 표시
 var WbsStatusView = {
   PRED: "선행 지연",
+  DEP: "외부 의존 주의",
   // 상태를 고르면 { match: 해당 Task, heads: 그 상위 Task 중 고른 레벨까지 } — 전체면 null
-  rows(data, st, maxLvl, predWarn) {
+  rows(data, st, maxLvl, predWarn, depMarks) {
     if (!st || st === "ALL") return null;
-    const match = new Set((data || []).filter(t => st === this.PRED ? predWarn.has(t) : (t.isLeaf && t.status === st)));
+    const hit = t => st === this.PRED ? predWarn.has(t) : st === this.DEP ? DepList.isRisk(depMarks && depMarks.get(String(t.id))) : (t.isLeaf && t.status === st);
+    const match = new Set((data || []).filter(hit));
     const heads = new Map();   // 묶음 머리 → 그 아래 해당 Task 수
     (data || []).forEach((t, i) => {
       if (!match.has(t)) return;
@@ -410,6 +413,16 @@ var WbsStatusView = {
     const w = predWarn.get(row);
     const tip = w ? this.tip(w) : I18N.tf("선행 Task {ids}", { ids: WBSEngine.predIds(row).join(", ") });
     return `<span class="wbs-pred${w ? " warn" : ""}" title="${escapeAttr(tip)}">⛓</span>`;
+  },
+  // 작업명 앞 🔗: 외부 의존이 걸려 있으면 표시, 지연 · 주의 · 미확인이면 주황 + 말풍선
+  depIcon(row, depMarks) {
+    const m = depMarks && depMarks.get(String(row.id));
+    return m ? `<span class="wbs-dep-mark${DepList.isRisk(m) ? " warn" : ""}" title="${escapeAttr(I18N.t("외부 의존") + "\n" + DepList.markTip(m))}">🔗</span>` : "";
+  },
+  // 상태 칸 꼬리표 (위험이 있을 때만 — 선행 지연과 같은 모양)
+  depTag(row, depMarks) {
+    const m = depMarks && depMarks.get(String(row.id));
+    return DepList.isRisk(m) ? `<span class="status-tag tag-dep" title="${escapeAttr(DepList.markTip(m))}">🔗 ${I18N.t("외부 의존")}</span>` : "";
   },
   // "선행 1.2.3 지연 (계획 종료 6/10)" 줄들
   tip(w) {

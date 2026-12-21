@@ -13,10 +13,10 @@
 var Exchange = {
   RANK: { SYS_ADMIN: 3, PM: 3, LEAD: 2, MEMBER: 1 },
   // 서브시스템마다 나뉘는 자료 (행의 서브시스템 칸)
-  SYS_KEYS: { wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
+  SYS_KEYS: { wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", dependencyData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
   // 프로젝트 설정 묶음 (위에서 온 파일에서만 기본으로 받음)
   SETTING_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "staffingData", "noticesData", "communicationsData"],
-  LABELS: { wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", meetingsData: "회의", weeklyReportsData: "주간보고" },
+  LABELS: { wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", meetingsData: "회의", weeklyReportsData: "주간보고" },
   _ctx: null,
 
   _rank(role) { return this.RANK[AuthManager.normalizeRole(role)] || 1; },

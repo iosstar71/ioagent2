@@ -154,6 +154,28 @@ class ServerApiTest(unittest.TestCase):
         self.assertTrue(any(x["name"].endswith("_T") and x["system"] == "W1" for x in saved))
         self.assertFalse(any(x["name"].endswith("_T") and x["system"] == "W2" for x in saved))
 
+    def test_11b_dependency_saved_per_main_subsystem(self):
+        """외부 의존(dependencyData): 대표 서브시스템(system) 단위로 저장 · 권한 — 멤버는 자기 서브시스템 것만"""
+        row = lambda sid, sys_: {"_uid": "dep-" + sid, "id": sid, "system": sys_, "systems": [sys_, "W2"], "dir": "받음", "type": "일반작업", "cat": "방화벽",
+                                 "title": "방화벽 " + sid, "status": "요청", "tasks": "", "taskUids": [], "log": []}
+        data, revs = self.load(["dependencyData"])
+        base = {k: v["rev"] for k, v in (revs.get("dependencyData") or {}).items()}
+        s, r = self.call("/api/db/save", {"changes": {"dependencyData": {"parts": {"W1": [row("DEP-01", "W1")], "W2": [row("DEP-02", "W2")]},
+                                                                          "base": {"W1": base.get("W1", 0), "W2": base.get("W2", 0)}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        data, revs = self.load(["dependencyData"])
+        self.assertEqual(sorted(x["id"] for x in data["dependencyData"]), ["DEP-01", "DEP-02"])
+        self.assertEqual(data["dependencyData"][0]["systems"][1], "W2")
+        token = self.ready("lead_lee")  # MEMBER / W1
+        w1, w2 = row("DEP-01", "W1"), row("DEP-02", "W2")
+        w1["status"] = w2["status"] = "완료"
+        s, r = self.call("/api/db/save", {"changes": {"dependencyData": {"parts": {"W1": [w1], "W2": [w2]},
+                                                                          "base": {"W1": revs["dependencyData"]["W1"]["rev"], "W2": revs["dependencyData"]["W2"]["rev"]}}}}, token)
+        self.assertEqual(s, 200, r)
+        self.assertIn("dependencyData[W2]", r["blocked"])
+        saved = {x["id"]: x["status"] for x in r["data"]["dependencyData"]}
+        self.assertEqual(saved, {"DEP-01": "완료", "DEP-02": "요청"})
+
     def test_13_member_with_two_subsystems(self):
         """담당 서브시스템 여러 개("W1,W2"): 둘 다 저장, 다른 곳은 막힘 (화면 SubsysList 와 같은 규칙)"""
         s, d = self.call("/api/admin/users/list", {}, self.admin)

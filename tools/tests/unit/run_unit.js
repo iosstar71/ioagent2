@@ -456,6 +456,36 @@ async function zipPackTests() {
   eq("ppt table: rows that fit under maxY", [X.fitRows(1, 0.3, [{ h: 0.3 }, { h: 0.3 }, { h: 0.3 }], 2.0), X.fitRows(1, 0.3, [{ h: 0.3 }], 1.2)], [2, 0]);
 }
 
+// ---- 외부 의존 (Metrics.depView · depWarn · depRelink) ----
+{
+  const ctx = load({});
+  vm.runInContext(JS("modules/wbs/metrics.js") + ";this.Metrics = Metrics;", ctx, { filename: "metrics.js" });
+  const M = ctx.Metrics;
+  const wbs = [{ id: "2.3.2.2", pStart: "2027-08-02", _uid: "u1" }, { id: "4.3.2.1", pStart: "2027-08-09", _uid: "u2" }];
+  const cfg = { holidays: [{ date: "2027-07-30" }] };
+  const R = M.depRules(cfg);
+  eq("dep rules: defaults and bad values fall back", [R.leadDays, R.warnDays, R.staleDays, M.depRules({ depRules: { leadDays: "x", warnDays: 3, cats: [] } }).warnDays, M.depRules({ depRules: { cats: ["A"] } }).cats.join()],
+    [5, 7, 14, 3, "A"]);
+  const v = d => M.depView([d], wbs, cfg, "2027-06-04")[0];
+  const base = { status: "요청", dir: "받음", tasks: "4.3.2.1, 2.3.2.2", checkedAt: "2027-06-01" };
+  // 08-02(월) − 5 근무일, 07-30(금) 공휴일 → 07-29 · 07-28 · 07-27 · 07-26 · 07-23
+  eq("dep need date: earliest linked Task start − 5 workdays (weekend · holiday skipped)", [v(base).need, v(base).auto.from.id], ["2027-07-23", "2.3.2.2"]);
+  eq("dep need date: manual wins · provide direction has no auto", [v(Object.assign({}, base, { needManual: true, needDate: "2027-07-01" })).need, v(Object.assign({}, base, { dir: "제공", needDate: "2027-06-30" })).need], ["2027-07-01", "2027-06-30"]);
+  const w = d => v(Object.assign({}, base, d)).warn.code;
+  eq("dep warning: late > caution (promise later · within 7 days) > unchecked (14 days) > ok; done · cancelled none",
+    [w({ needManual: true, needDate: "2027-06-03" }), w({ promiseDate: "2027-07-30" }), w({ needManual: true, needDate: "2027-06-11" }), w({ needManual: true, needDate: "2027-06-12" }),
+      w({ checkedAt: "2027-05-21" }), w({ checkedAt: "2027-05-22" }), w({ checkedAt: "", createdAt: "2027-05-01" }), w({ status: "완료", needManual: true, needDate: "2027-06-01" }), w({ status: "취소" })],
+    ["late", "warn", "warn", "ok", "stale", "ok", "stale", "none", "none"]);
+  const st = M.depStats(M.depView([Object.assign({}, base, { needManual: true, needDate: "2027-06-01" }), base, Object.assign({}, base, { status: "완료" })], wbs, cfg, "2027-06-04"));
+  eq("dep stats: open = not done/cancelled, counts by warning and status", [st.total, st.open, st.late, st.ok, st.byStatus["요청"], st.byStatus["완료"]], [3, 2, 1, 1, 2, 1]);
+  // WBS 번호가 바뀌면 (2.3.2.2 → 2.3.3.1) uid 로 따라감, uid 없던 예전 자료는 예전 ID 로
+  const t1 = { id: "2.3.3.1", _uid: "u1" }, t2 = { id: "4.3.2.1", _uid: "u2" };
+  const byOld = new Map([["2.3.2.2", t1], ["4.3.2.1", t2]]), byUid = new Map([["u1", t1], ["u2", t2]]);
+  const d1 = { tasks: "2.3.2.2", taskUids: ["u1"] }, d2 = { tasks: "2.3.2.2, 4.3.2.1" }, d3 = { tasks: "9.9", taskUids: ["gone"] };
+  M.depRelink([d1, d2, d3], byOld, byUid);
+  eq("dep relink: follows renumbered Tasks by uid, then by old ID; unknown IDs kept", [d1.tasks, d2.tasks, d2.taskUids.join(), d3.tasks], ["2.3.3.1", "2.3.3.1, 4.3.2.1", "u1,u2", "9.9"]);
+}
+
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

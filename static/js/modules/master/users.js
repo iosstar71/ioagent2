@@ -228,6 +228,7 @@ var JudgeRules = {
     if (d) d.value = WBSEngine.dueDays();
     const sa = document.getElementById("cfgScopeAlert");
     if (sa) sa.value = Metrics.scopeAlertCount(projectConfig);
+    DepRules.render();
   },
   apply() {
     const g = parseFloat((document.getElementById("cfgDelayGap") || {}).value);

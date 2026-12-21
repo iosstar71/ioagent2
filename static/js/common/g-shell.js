@@ -13,7 +13,7 @@ var GShell = {
   GROUPS: [
     { key: "mw", label: "내 업무", icon: "🙋", tabs: ["tab-mywork"] },
     { key: "ov", label: "현황", icon: "📊", tabs: ["tab-progress-v2", "tab-matrix", "tab-ops-v2"] },
-    { key: "sc", label: "일정", icon: "🗓️", tabs: ["tab-wbs", "tab-gantt"] },
+    { key: "sc", label: "일정", icon: "🗓️", tabs: ["tab-wbs", "tab-dep", "tab-gantt"] },
     { key: "rq", label: "요구관리", icon: "📌", tabs: ["tab-req", "tab-voc", "tab-deliverables"] },
     { key: "df", label: "테스트·패치", icon: "🐞", tabs: ["tab-defects", "tab-patch"] },
     { key: "mr", label: "회의·보고", icon: "📝", tabs: ["tab-meeting", "tab-weekly-report", "tab-notices"] },
@@ -25,13 +25,13 @@ var GShell = {
   LABELS: {
     "tab-mywork": "내 업무",
     "tab-progress-v2": "진척 현황", "tab-ops-v2": "지연·이슈", "tab-matrix": "단계별 진척",
-    "tab-wbs": "WBS", "tab-gantt": "간트",
+    "tab-wbs": "WBS", "tab-dep": "외부 의존", "tab-gantt": "간트",
     "tab-req": "요구사항", "tab-voc": "VOC", "tab-deliverables": "산출물", "tab-defects": "결함", "tab-patch": "패치",
     "tab-meeting": "회의", "tab-weekly-report": "보고서", "tab-notices": "게시판",
     "tab-master": "프로젝트 설정", "tab-staffing": "투입 인력", "tab-config": "Admin", "tab-merge": "자료 관리"
   },
   ICONS: {
-    "tab-mywork": "🙋", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-gantt": "🗓️",
+    "tab-mywork": "🙋", "tab-progress-v2": "📈", "tab-ops-v2": "🚨", "tab-matrix": "📋", "tab-wbs": "📋", "tab-dep": "🔗", "tab-gantt": "🗓️",
     "tab-req": "📌", "tab-voc": "💬", "tab-deliverables": "📦", "tab-defects": "🐞", "tab-patch": "🚀", "tab-weekly-report": "📝", "tab-meeting": "📅", "tab-notices": "📢",
     "tab-master": "🗂️", "tab-staffing": "👥", "tab-merge": "🗄️", "tab-config": "⚙️"
   },

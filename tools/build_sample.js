@@ -125,6 +125,25 @@ function build(S) {
 
   // ---- 게시판: 글 상태 3종
   ["OPEN", "PROGRESS", "RESOLVED"].forEach((st, i) => { if (S.communicationsData[i]) S.communicationsData[i].status = st; });
+
+  // ---- 외부 의존: 기준일(6/4) 현재 — 지연 1 · 주의 3 · 미확인 1 · 정상 3 · 완료 1 (경고는 Metrics.depView 가 계산)
+  const dep = (id, o) => Object.assign({ _uid: `dep-${id}`, id, dir: "받음", type: "부서 협조", cat: "", detail: "", partyContact: "", reqDate: "", needDate: "", needManual: false,
+    promiseDate: "", doneDate: "", status: "요청", tasks: "", taskUids: [], createdAt: "2027-05-10", checkedAt: "", log: [] }, o, { system: o.systems[0] });
+  S.dependencyData = [
+    dep("DEP-001", { systems: ["MES"], type: "시스템 연계", title: "ERP 생산계획 I/F 사양 확정", detail: "I/F 정의서 v1.0", party: "ERP팀", partyContact: "홍ERP 과장", owner: "이생산 책임", reqDate: "2027-05-10", promiseDate: "2027-06-20", status: "진행", tasks: "2.3.2.1", checkedAt: "2027-06-01",
+      log: [{ at: "2027-06-01 10:20", by: "이생산 책임", text: "확인: ERP팀 초안 검토 중" }, { at: "2027-05-10 09:00", by: "이생산 책임", text: "등록" }] }),
+    dep("DEP-002", { systems: ["MES", "OEE"], type: "일반작업", cat: "방화벽", title: "설비망 ↔ MES 서버 방화벽 오픈 (1883 · 4840)", detail: "방화벽 오픈 확인서 (정보보안팀 승인)", party: "정보보안팀", partyContact: "김보안 대리 · 내선 1234", owner: "이생산 책임", reqDate: "2027-05-18", tasks: "2.3.2.2, 4.3.2.1", createdAt: "2027-05-12", checkedAt: "2027-05-18",
+      log: [{ at: "2027-05-18 14:00", by: "이생산 책임", text: "상태: 요청전 → 요청" }, { at: "2027-05-12 11:00", by: "김총괄 수석PM", text: "등록" }] }),
+    dep("DEP-003", { systems: ["OEE"], type: "일반작업", cat: "발주 · 구매", title: "진동 센서 20식 발주 · 입고", detail: "입고 검수서", party: "구매팀 / 센서텍(협력사)", partyContact: "박구매 대리", owner: "최설비 책임", reqDate: "2027-05-02", promiseDate: "2027-07-05", status: "진행", tasks: "4.2.2.2", createdAt: "2027-05-02", checkedAt: "2027-06-02",
+      log: [{ at: "2027-06-02 16:10", by: "최설비 책임", text: "확인: 협력사 납기 07-05 회신 — 대체품 검토" }] }),
+    dep("DEP-004", { systems: ["OEE"], type: "일반작업", cat: "설비 정지", title: "2호기 CNC 계측기 설치용 설비 정지 (4시간)", detail: "정지 승인 공문", party: "생산2팀", partyContact: "이반장", owner: "강센서 선임", reqDate: "2027-05-20", needDate: "2027-06-03", needManual: true, promiseDate: "2027-06-10", tasks: "4.3.1.2", createdAt: "2027-05-20", checkedAt: "2027-05-31",
+      log: [{ at: "2027-05-31 09:30", by: "강센서 선임", text: "확인: 생산 일정상 6/10 정지 가능 회신" }] }),
+    dep("DEP-005", { systems: ["QMS"], dir: "제공", type: "시스템 연계", title: "LIMS 에 검사 기준 마스터 제공", detail: "기준 마스터 파일 · I/F 결과서", party: "품질보증팀 (LIMS)", partyContact: "정LIMS 책임", owner: "박품질 책임", reqDate: "2027-05-15", needDate: "2027-06-30", needManual: true, promiseDate: "2027-06-28", status: "진행", tasks: "3.3.1.2", createdAt: "2027-05-15", checkedAt: "2027-06-03" }),
+    dep("DEP-006", { systems: ["QMS"], title: "SPC 관리 한계 기준값 확정 · 승인", detail: "SPC 기준표 (승인본)", party: "공정기술팀", owner: "한검사 선임", status: "요청전", tasks: "3.3.1.3", createdAt: "2027-05-28", checkedAt: "2027-05-28" }),
+    dep("DEP-007", { systems: ["MES"], type: "타 프로젝트", title: "그룹 통합인증(SSO) 연동 키 발급", detail: "연동 가이드 · 키", party: "그룹IT 통합인증 TF", partyContact: "오인증 차장", owner: "정개발 선임", reqDate: "2027-05-12", promiseDate: "2027-06-08", status: "진행", tasks: "2.3.1.3", createdAt: "2027-05-12", checkedAt: "2027-06-02" }),
+    dep("DEP-008", { systems: ["PMO"], type: "일반작업", cat: "계정 · 권한", title: "운영 서버 관리자 계정 발급", detail: "계정 발급 메일", party: "인프라운영팀", partyContact: "서인프라 대리", owner: "윤품질 선임", reqDate: "2027-05-20", needDate: "2027-05-30", needManual: true, promiseDate: "2027-05-28", doneDate: "2027-05-28", status: "완료", createdAt: "2027-05-20", checkedAt: "2027-05-28" }),
+    dep("DEP-009", { systems: ["MES"], type: "일반작업", cat: "장비 반입 · 설치", title: "현장 키오스크 10대 반입 · 설치", detail: "반입 허가서", party: "총무팀 / 키오스크(협력사)", owner: "이생산 책임", needDate: "2027-08-10", needManual: true, status: "요청전", tasks: "2.3.1.3", createdAt: "2027-06-01", checkedAt: "2027-06-01" })
+  ];
   timeline(S);
   return S;
 }
@@ -158,6 +177,10 @@ function timeline(S) {
   upsert(S.defectData, { id: "DEF-008", system: "MES", testStage: "인수테스트", title: "교대 마감 시 미완료 작업지시 이월 누락", requester: "생산2팀 반장", regDate: "2027-10-22", targetDate: "2027-10-29", judge: "결함(심각)", status: "진행", cause: "", action: "", _from: "2027-10-22", _fut: [["2027-10-28", { status: "완료", closedDate: "2027-10-28", cause: "마감 배치 조건 누락", action: "이월 배치 수정 · 패치 PAT-011" }]] });
   upsert(S.vocData, { id: "VOC-MES-08", system: "MES", priority: "보통", vocType: "개선 요청", title: "작업지시 화면 바코드 스캔 후 자동 저장", requester: "생산1팀 작업자", reqDate: "2027-12-06", targetDate: "2027-12-24", status: "진행", closedDate: "", requester2: "", action: "고도화 과제로 검토", _from: "2027-12-06" });
   // 패치: 예정 건은 그날 완료, 9~11월 패치 새 행
+  // 외부 의존: 기준 뒤 진행 · 완료 (확인일도 함께)
+  const depFut = { "DEP-001": [["2027-06-18", "완료"]], "DEP-002": [["2027-06-12", "진행"], ["2027-07-20", "완료"]], "DEP-003": [["2027-07-05", "완료"]], "DEP-004": [["2027-06-10", "완료"]],
+    "DEP-005": [["2027-06-28", "완료"]], "DEP-006": [["2027-06-07", "요청"], ["2027-06-21", "완료"]], "DEP-007": [["2027-06-08", "완료"]], "DEP-009": [["2027-07-01", "요청"], ["2027-08-05", "완료"]] };
+  (S.dependencyData || []).forEach(d => { const f = depFut[d.id]; if (f) d._fut = f.map(([at, st]) => [at, Object.assign({ status: st, checkedAt: at }, st === "완료" ? { doneDate: at } : {})]); });
   S.patchData.filter(p => !p.status && !p._from).forEach(p => { p._fut = [[p.date > base ? p.date : add(base, 1), { status: "완료" }]]; });
   [["PAT-009", "2027-09-24", "MES", "[VOC-MES-06] LOT 번호 중복 발번 방지 시퀀스 적용", ["BATCH"]], ["PAT-010", "2027-10-08", "QMS", "[VOC-QMS-04] SPC 관리도 한계선 중복 표시 수정", ["UI"]],
     ["PAT-011", "2027-10-28", "MES", "[DEF-008] 교대 마감 이월 배치 수정", ["BATCH"]], ["PAT-012", "2027-10-26", "QMS", "[DEF-007] 성적서 PDF 페이지 분할 수정", ["UI"]], ["PAT-013", "2027-12-08", "OEE", "안정화: 설비 가동률 일 집계 성능 개선", ["데이터집계"]]]

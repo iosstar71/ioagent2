@@ -1,6 +1,6 @@
 // =============================================================================
 // 체크할 일 집계 · 메뉴 건수 배지
-//  - CheckList : 지연 Task · 마감 임박 · 선행 지연 영향 · 미조치 VOC · 판정 대기 · 확인할 산출물 · 미완료 Action Item (My Work · Dashboard)
+//  - CheckList : 지연 Task · 마감 임박 · 선행 지연 영향 · 외부 의존 주의 · 미조치 VOC · 판정 대기 · 확인할 산출물 · 미완료 Action Item (My Work · Dashboard)
 //  - MenuBadges: 메뉴 옆 건수 배지
 //  - MyWorkHello: My Work 인사말 줄
 // =============================================================================
@@ -68,7 +68,11 @@ var CheckList = {
     const pw = WBSEngine.predWarnings(wbsData || [], rep);
     const predHit = [...pw.entries()].filter(([t]) => this._inScope(systems, t.system, t.owner)).map(([t, r]) => ({ t, r }));
     const defects = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => d && d.status !== "삭제" && d.defectStatus !== "완료" && d.status !== "완료" && this._inScope(systems, d.system, d.owner));
-    return { delayed, dueSoon, vocs, undecided, delivs, defects, actions, predHit };
+    // 외부 의존: 지연 · 주의 · 미확인 (내 담당 = 담당자 이름 또는 관련 서브시스템)
+    const deps = DepList.views().filter(v => ["late", "warn", "stale"].indexOf(v.warn.code) !== -1
+      && ((v.dep.systems && v.dep.systems.length ? v.dep.systems : [v.dep.system]).some(s => this._inScope(systems, s, v.dep.owner))))
+      .sort((a, b) => String(a.need || "9999").localeCompare(String(b.need || "9999")));
+    return { delayed, dueSoon, vocs, undecided, delivs, defects, actions, predHit, deps };
   },
 
   // 메뉴 배지용 건수 (대시보드 필터와 무관하게 전체 기준)
@@ -79,6 +83,7 @@ var CheckList = {
       "tab-voc": c.vocs.length,
       "tab-defects": (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제" && d.defectStatus !== "완료" && d.status !== "완료").length : 0,
       "tab-meeting": c.actions.length,
+      "tab-dep": c.deps.length,
       // 홈: 내가 등록한 할 일 중 기한 지남 + 오늘 마감
       "tab-mywork": TodoCenter.urgent()
     };
@@ -90,7 +95,7 @@ var CheckList = {
     const box = document.getElementById("neoTodoCard");
     if (!box) return;
     const c = this.collect(this._systems);
-    const parts = [["🔴", "지연 Task", c.delayed.length], ["⏰", `${this.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["📣", "미조치 VOC", c.vocs.length], ["🐞", "미결 결함", c.defects.length], ["🏷️", "판정 대기 VOC", c.undecided.length], ["⛓", "선행 지연 영향", c.predHit.length], ["⚡", "미완료 Action Item", c.actions.length]];
+    const parts = [["🔴", "지연 Task", c.delayed.length], ["⏰", `${this.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["📣", "미조치 VOC", c.vocs.length], ["🐞", "미결 결함", c.defects.length], ["🏷️", "판정 대기 VOC", c.undecided.length], ["⛓", "선행 지연 영향", c.predHit.length], ["🔗", "외부 의존 주의", c.deps.length], ["⚡", "미완료 Action Item", c.actions.length]];
     const total = parts.reduce((a, p) => a + p[2], 0);
     const mineOpen = TodoCenter.stats().open;
     box.innerHTML = `
@@ -132,7 +137,7 @@ var CheckList = {
 // 3. 메뉴 건수 배지
 // -----------------------------------------------------------------------------
 var MenuBadges = {
-  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-defects": "미결 테스트 결함", "tab-meeting": "미완료 Action Item", "tab-home": "내 할 일 (기한 지남·오늘 마감)" },
+  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-defects": "미결 테스트 결함", "tab-meeting": "미완료 Action Item", "tab-dep": "외부 의존 지연 · 주의 · 미확인", "tab-home": "내 할 일 (기한 지남·오늘 마감)" },
   _counts: {},
   _sig: "",
 

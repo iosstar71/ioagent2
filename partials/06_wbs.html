@@ -57,6 +57,7 @@
             <option value="진행전">⚪ 진행전 Task만</option>
             <option value="완료">🟢 완료 Task만</option>
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
+            <option value="외부 의존 주의">🔗 외부 의존 주의 Task만</option>
           </select>
           <span class="status-badge-chip chip-delayed neo-std-only u-pointer" data-click="UiH.setValueRun" data-click-args='["wbsStatusFilter", "지연", "renderWbsTable"]' title="지연 최하위 Task 조회">지연 <b id="wbsDelayedCount">0</b>건</span>
           <!-- [Neo 2.1] 상태 칩 필터 (최하위 Task 상태별 건수, 누르면 해당 상태만 표시) -->
@@ -115,3 +116,6 @@
         </table>
       </div>
     </div>
+
+    <!-- 외부 의존 (WBS 옆) — 화면 전체를 DepList.render 가 그림 -->
+    <div id="tab-dep" class="tab-pane"></div>

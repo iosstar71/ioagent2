@@ -556,6 +556,8 @@ const WBSEngine = {
         it.pred = ids.join(", ");
       }
     });
+    // 외부 의존의 관련 Task 도 같은 규칙으로 따라감
+    if (typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid);
   },
 
   // ---- 선행 Task (경고만 — 일정을 밀거나 크리티컬 패스를 계산하지 않음) ----

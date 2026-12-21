@@ -261,6 +261,102 @@ var Metrics = {
     const done = v.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
     const ing = v.filter(d => this.DELIV_ING.indexOf(d.status) !== -1).length;
     return { list: v, total: v.length, done, ing, rate: this.pct(done, v.length) };
+  },
+
+  // ---- 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — 경고만. Task 진척률 · 지연 계산은 바꾸지 않는다 ----
+  //  기준값은 프로젝트 설정(projectConfig.depRules) — 없으면 DEP_RULES
+  DEP_DIR: ["받음", "제공"],
+  DEP_TYPES: ["부서 협조", "시스템 연계", "타 프로젝트", "일반작업"],
+  DEP_STATUS: ["요청전", "요청", "진행", "완료", "취소"],
+  DEP_CLOSED: ["완료", "취소"],
+  DEP_CATS: ["발주 · 구매", "방화벽", "설비 정지", "계정 · 권한", "장비 반입 · 설치", "데이터 제공", "기타"],
+  //  leadDays: 필요일 = 관련 Task 가장 이른 계획 시작 − 이 근무일 / warnDays: 필요일 이만큼 전부터 주의
+  //  staleDays: 이만큼 확인이 없으면 미확인 / reportDays: 주간보고 수집(필요일이 이 안) / predAheadDays: 이 안에 시작하는데 선행 미완료
+  DEP_RULES: { leadDays: 5, warnDays: 7, staleDays: 14, reportDays: 14, predAheadDays: 14 },
+  DEP_WARN_LABEL: { late: "지연", warn: "주의", stale: "미확인", ok: "정상", none: "-" },
+  depRules(cfg) {
+    const src = (cfg && cfg.depRules) || {}, out = {};
+    Object.keys(this.DEP_RULES).forEach(k => {
+      const v = parseInt(src[k], 10);
+      out[k] = Number.isFinite(v) && v >= 0 && v <= 365 ? v : this.DEP_RULES[k];
+    });
+    out.cats = Array.isArray(src.cats) && src.cats.filter(Boolean).length ? src.cats.filter(Boolean) : this.DEP_CATS.slice();
+    return out;
+  },
+  // "2.3.2.2, 4.3.2.1" → ["2.3.2.2", "4.3.2.1"]
+  depTaskIds(dep) {
+    const out = [];
+    String((dep && dep.tasks) || "").split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(x => { if (out.indexOf(x) === -1) out.push(x); });
+    return out;
+  },
+  _dayDiff(from, to) {
+    const a = Date.parse(String(from).slice(0, 10) + "T00:00:00Z"), b = Date.parse(String(to).slice(0, 10) + "T00:00:00Z");
+    return isNaN(a) || isNaN(b) ? 0 : Math.round((b - a) / 86400000);
+  },
+  // iso 에서 근무일(주말 · 공휴일 빼고) n 일 앞
+  _workdaysBefore(iso, n, holidays) {
+    const hs = new Set((holidays || []).map(h => typeof h === "string" ? h : h && h.date).filter(Boolean));
+    let d = new Date(String(iso).slice(0, 10) + "T00:00:00Z"), left = n;
+    if (isNaN(d)) return "";
+    while (left > 0) {
+      d = new Date(d.getTime() - 86400000);
+      const w = d.getUTCDay(), s = d.toISOString().slice(0, 10);
+      if (w !== 0 && w !== 6 && !hs.has(s)) left--;
+    }
+    return d.toISOString().slice(0, 10);
+  },
+  // 필요일 자동 = (받음만) 관련 Task 중 가장 이른 계획 시작 − 여유 근무일. 관련 Task 가 없으면 ""
+  depNeedAuto(dep, byId, rules, holidays) {
+    if (!dep || dep.dir === "제공") return { date: "", from: null };
+    let first = null;
+    this.depTaskIds(dep).forEach(id => { const t = byId.get(id); if (t && t.pStart && (!first || t.pStart < first.pStart)) first = t; });
+    return first ? { date: this._workdaysBefore(first.pStart, (rules || this.DEP_RULES).leadDays, holidays), from: first } : { date: "", from: null };
+  },
+  // 한 건의 경고: 지연(필요일 지남) > 주의(회신 예정일 > 필요일, 필요일 warnDays 이내) > 미확인(staleDays 동안 확인 없음) > 정상. 완료 · 취소는 없음
+  depWarn(dep, need, refDate, rules) {
+    const R = rules || this.DEP_RULES, ref = String(refDate || "").slice(0, 10);
+    if (!dep || this.DEP_CLOSED.indexOf(dep.status) !== -1) return { code: "none", why: "", args: {} };
+    const left = need && ref ? this._dayDiff(ref, need) : null;
+    // why = 화면 문구 틀(I18N.tf 열쇠) + args
+    if (left !== null && left < 0) return { code: "late", why: "필요일 {d} 지남 (D+{n})", args: { d: need, n: -left }, left };
+    if (need && dep.promiseDate && dep.promiseDate > need) return { code: "warn", why: "회신 예정일 {p} 이 필요일 {d} 보다 늦음", args: { p: dep.promiseDate, d: need }, left };
+    if (left !== null && left <= R.warnDays) return { code: "warn", why: "필요일 D-{n}", args: { n: left }, left };
+    const last = String(dep.checkedAt || dep.createdAt || "").slice(0, 10);
+    if (last && ref && this._dayDiff(last, ref) >= R.staleDays) return { code: "stale", why: "{n}일째 확인 없음", args: { n: this._dayDiff(last, ref) }, left };
+    return { code: "ok", why: "", args: {}, left };
+  },
+  // 목록 전체: 필요일(자동 · 직접) · 경고 · 관련 Task 를 한 번에 — 화면 · 보고 · 시험이 같은 값을 씀
+  depView(list, wbs, cfg, refDate) {
+    const rules = this.depRules(cfg), holidays = (cfg && cfg.holidays) || [];
+    const byId = new Map((wbs || []).map(t => [String(t.id), t]));
+    return (list || []).filter(Boolean).map(dep => {
+      const auto = this.depNeedAuto(dep, byId, rules, holidays);
+      const need = dep.needManual || !auto.date ? String(dep.needDate || "") : auto.date;
+      const tasks = this.depTaskIds(dep).map(id => ({ id, task: byId.get(id) || null }));
+      return { dep, need, auto, tasks, warn: this.depWarn(dep, need, refDate, rules) };
+    });
+  },
+  depStats(views) {
+    const s = { total: 0, open: 0, late: 0, warn: 0, stale: 0, ok: 0, byStatus: {} };
+    (views || []).forEach(v => {
+      s.total++;
+      s.byStatus[v.dep.status || "요청전"] = (s.byStatus[v.dep.status || "요청전"] || 0) + 1;
+      if (v.warn.code === "none") return;
+      s.open++; s[v.warn.code]++;
+    });
+    return s;
+  },
+  // WBS 번호가 바뀌면 관련 Task ID 를 따라 바꿈 (taskUids 우선, 없으면 예전 ID → 새 Task)
+  depRelink(list, byOld, byUid) {
+    (list || []).forEach(dep => {
+      if (!dep) return;
+      const ids = [], uids = [];
+      const add = t => { const id = String(t.id); if (ids.indexOf(id) !== -1) return; ids.push(id); if (t._uid) uids.push(t._uid); };
+      (Array.isArray(dep.taskUids) ? dep.taskUids : []).forEach(u => { const t = byUid.get(u); if (t) add(t); });
+      if (!ids.length) this.depTaskIds(dep).forEach(id => { const t = byOld.get(id) || byUid.get(id); if (t) add(t); else if (ids.indexOf(id) === -1) ids.push(id); });
+      dep.tasks = ids.join(", ");
+      dep.taskUids = uids;
+    });
   }
 };
 if (typeof window !== "undefined") window.Metrics = Metrics;

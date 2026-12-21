@@ -8,7 +8,7 @@
 // 4. WBS 상태 칩 필터
 // -----------------------------------------------------------------------------
 var WbsStatusChips = {
-  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["진행전", "진행전", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"]],
+  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["진행전", "진행전", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"], ["외부 의존 주의", "🔗 외부 의존 주의", "chip-pred"]],
   set(v) {
     const sel = document.getElementById("wbsStatusFilter");
     if (!sel) return;
@@ -26,6 +26,8 @@ var WbsStatusChips = {
     leaves.forEach(t => { const l = DayUtil.status(t).label; cnt[l] = (cnt[l] || 0) + 1; });
     const pw = WBSEngine.predWarnings(wbsData, DayUtil.rep());
     cnt[WbsStatusView.PRED] = [...pw.keys()].filter(t => (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF)).length;
+    const dm = DepList.taskMarks();
+    cnt[WbsStatusView.DEP] = wbsData.filter(t => DepList.isRisk(dm.get(String(t.id))) && (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF)).length;
     box.innerHTML = this.LIST.map(([v, label, cls]) =>
       `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="WbsStatusChips.set" data-click-args="${UiEvents.args(v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
     I18N.translateTree(box);

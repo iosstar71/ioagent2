@@ -678,7 +678,7 @@ class Store:
                 data = {
                     "projectConfig": cfg,
                     "subsystemsMeta": src_subs if req.get("copySubsystems", True) else [],
-                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "staffingData": [],
+                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "staffingData": [],
                     "noticesData": [], "communicationsData": [], "meetingsData": [], "weeklyReportsData": [], "todosData": [],
                 }
                 if src_std is not None:
