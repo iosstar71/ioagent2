@@ -952,7 +952,8 @@ class Store:
             "empNo": emp,
             "name": str(new_user.get("name", "")).strip()[:50] or emp,
             "role": "VIEWER",  # 자가 등록은 조회만 — 관리자 · PM 이 역할을 올려 줌
-            "subsystem": str(new_user.get("subsystem", "")).strip()[:200] or "ALL",
+            # 스스로 고른 담당은 하나만 · 전체(ALL)는 안 됨 — 비우면 미지정("-": 공통 자료와 다른 서브시스템 요약만 봄)
+            "subsystem": next((x.strip() for x in str(new_user.get("subsystem", "")).split(",") if x.strip() and x.strip() != "ALL"), "-")[:50],
             "dept": str(new_user.get("dept", "")).strip()[:100],
             "pwdHash": make_pwd_record(pwd),
             "lang": "en" if new_user.get("lang") == "en" else "ko",

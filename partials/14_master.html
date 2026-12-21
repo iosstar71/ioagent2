@@ -349,14 +349,19 @@
               <!-- 5) 권한 · 보는 범위 (역할 표는 core/permissions.js — 여기서는 프로젝트마다 다른 세 가지만) -->
               <div class="dep-rule-sec">
                 <div class="u-bold u-fs-sm u-c-main">⑤ 🔐 권한 · 보는 범위</div>
-                <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* 사람마다 정하는 것은 역할과 담당 서브시스템뿐입니다. 상위 레벨까지의 WBS 행(서브시스템 · 단계)은 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿉니다 (일정은 하위에서 자동 계산). PL · 멤버 · 조회는 담당 서브시스템과 공통 자료만 봅니다.</div>
+                <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* 사람마다 정하는 것은 역할과 담당 서브시스템뿐입니다. 상위 레벨까지의 WBS 행(서브시스템 · 단계)은 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿉니다 (일정은 하위에서 자동 계산).</div>
                 <div class="u-flex u-gap-10 u-ai-center u-wrap">
                   <label class="u-bold u-fs-sm">상위 레벨:</label>
                   <select id="cfgUpperLevel"><option value="1">레벨 1</option><option value="2">레벨 2</option><option value="3">레벨 3</option></select>
                   <label class="u-fs-sm u-ml-12"><input type="checkbox" id="cfgLeadUpperEdit"> PL 도 담당 서브시스템의 상위 레벨 편집 (소형 프로젝트)</label>
-                  <label class="u-fs-sm u-ml-12"><input type="checkbox" id="cfgViewAllSubsystems"> 담당 외 서브시스템도 조회 허용</label>
                   <button class="btn btn-primary btn-sm" data-click="AccessRules.apply">✅ 적용</button>
                 </div>
+<template data-edition="workgroup">
+                <div class="u-flex u-gap-10 u-ai-center u-wrap u-mt-8">
+                  <label class="u-fs-sm"><input type="checkbox" id="cfgViewAllSubsystems"> 담당 외 서브시스템도 조회 허용</label>
+                  <span class="u-fs-xs u-c-muted">PL · 멤버 · 조회는 담당 서브시스템과 공통 자료만 봅니다 (다른 서브시스템은 최상위 요약만).</span>
+                </div>
+</template>
               </div>
             </div>
           </div>

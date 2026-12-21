@@ -51,6 +51,7 @@ def download(h):
         f = _file_of(h, user, {"id": (q.get("id") or [""])[0]})
         if f["deletedAt"]:
             manager_only(user)
+        FileStore.visible(user, f["ownerType"], f["ownerId"], [f])
         path = FileStore.open_path(f)
         audit.guard_download(h, user, "첨부 파일", f["name"])
     except AuthError as ae:
@@ -81,7 +82,8 @@ def api_list(h, req):
         files = FileStore.list(user["projectId"], trash=True)
     else:
         FileStore.check_owner(req.get("ownerType"), req.get("ownerId"))
-        files = FileStore.list(user["projectId"], req.get("ownerType"), req.get("ownerId"))
+        files = FileStore.visible(user, req.get("ownerType"), req.get("ownerId"),
+                                  FileStore.list(user["projectId"], req.get("ownerType"), req.get("ownerId")))
     h._send_json(200, {"ok": True, "files": [FileStore.public(f) for f in files], "policy": FileStore.policy()})
 
 

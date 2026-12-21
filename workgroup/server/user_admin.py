@@ -135,7 +135,7 @@ def ensure_sso_user(ident, auto_register):
     def mutate(users):
         r = next((u for u in users if str(u.get("empNo", "")).lower() == key), None)
         if r is None:
-            r = {"empNo": emp, "role": "VIEWER", "subsystem": "ALL", "pwdHash": "", "lang": "ko", "projectRoles": {},
+            r = {"empNo": emp, "role": "VIEWER", "subsystem": "-",   # 담당 미지정: PM 이 역할 · 담당을 정할 때까지 공통 자료만 "pwdHash": "", "lang": "ko", "projectRoles": {},
                  "registeredAt": now_str(), "sso": True}
             users.append(r)
         if name:

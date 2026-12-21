@@ -846,7 +846,9 @@ const WBSEngine = {
 
     // 3) 상위 → 하위 프로젝트 전체 기준 보정가중치(_adjPct, 소수점 2자리, 전체 프로젝트 합 = 100.00%)
     const roots = data.filter(d => (parseInt(d.level, 10) || 1) === 1);
-    const rShares = this.rootShares(roots);
+    // 담당 서브시스템만 받은 사용자: 다른 서브시스템 요약(WbsRef)도 넣어 전체 합 100% 기준을 전체 자료와 같게
+    const refRoots = typeof WbsRef !== "undefined" && typeof wbsData !== "undefined" && data === wbsData ? WbsRef.rows.filter(t => (parseInt(t.level, 10) || 1) === 1) : [];
+    const rShares = this.rootShares(roots.concat(refRoots));
     data.forEach(item => { item._adjPct = 0; });
     roots.forEach(r => { r._adjPct = (rShares.get(r) || 0) * 100; });
 

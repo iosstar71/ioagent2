@@ -44,7 +44,7 @@ var AccessRules = {
     const val = id => document.getElementById(id);
     projectConfig.upperLevel = parseInt(val("cfgUpperLevel").value, 10) || PERMISSIONS.upperLevel;
     projectConfig.leadUpperEdit = !!val("cfgLeadUpperEdit").checked;
-    projectConfig.viewAllSubsystems = !!val("cfgViewAllSubsystems").checked;
+    if (val("cfgViewAllSubsystems")) projectConfig.viewAllSubsystems = !!val("cfgViewAllSubsystems").checked;   // Workgroup 만 (SimpleL 은 파일에 전체가 있음)
     persistChanges();
     showToast(I18N.tf("🔐 권한 설정을 적용했습니다: 상위 레벨 {n} · PL 상위 편집 {a} · 담당 외 조회 {b} — [저장] 뒤 다른 멤버는 다시 열면 반영", {
       n: projectConfig.upperLevel, a: I18N.t(projectConfig.leadUpperEdit ? "허용" : "안 함"), b: I18N.t(projectConfig.viewAllSubsystems ? "허용" : "안 함") }));

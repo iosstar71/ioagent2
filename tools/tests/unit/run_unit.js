@@ -181,6 +181,8 @@ function eq(name, got, want) {
     eq("numbering with only my subsystem + other subsystems' summary rows = same IDs as full data; predecessor found in refs",
       [full.map(t => t.id).join(), mine.map(t => t.id).join(), E2.predCheck(mine[1], mine, "2027-02-01").list[0].missing === undefined],
       ["1,2,2.1,3,3.1", "3,3.1", true]);
+    ctx2.wbsData = mine; E2.rollup(mine);
+    eq("adjusted weight (whole project = 100%) counts other subsystems' summary rows", mine[0]._adjPct, 33.33);
   }
   eq("predWarnings: only Tasks with a warning", [...E.predWarnings(d, rep).keys()].map(t => t.id), ["2.1", "2.2", "2.3"]);
   const d2 = d.concat([

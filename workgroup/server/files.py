@@ -18,7 +18,7 @@ import time
 
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import can_write
+from .permission import VIEW_KEYS, _mine, can_write, row_visible, sees_all
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -114,6 +114,22 @@ class FileStore:
         if file is not None and cfg["rule"] != "subsystem" and not manager and str(file.get("uploadedBy") or "").lower() != me:
             raise AuthError("올린 사람과 PM · 관리자만 첨부파일을 지울 수 있습니다.", 403)
         return system
+
+    @classmethod
+    def visible(cls, user, owner_type, owner_id, files):
+        """보는 범위 밖(담당이 아닌 서브시스템) 대상의 첨부는 목록 · 내려받기 불가 — 자료와 같은 규칙(permission.row_visible)
+        대상 행이 아직 없으면(저장 전 · 지운 행) 파일에 적힌 서브시스템으로 가림"""
+        key = FILE_OWNER_TYPES[owner_type]["dataset"]
+        if key not in VIEW_KEYS:
+            return files
+        cfg = (Store.load(["projectConfig"], user["projectId"])[0] or {}).get("projectConfig") or {}
+        if sees_all(user, cfg):
+            return files
+        row = cls.owner_row(user["projectId"], owner_type, owner_id)
+        kept = files if row is not None and row_visible(key, row, user) else [] if row is not None else [f for f in files if _mine(user, f.get("system"))]
+        if files and not kept:
+            raise AuthError("보는 범위(담당 서브시스템) 밖의 첨부 파일입니다.", 403)
+        return kept
 
     @staticmethod
     def check_owner(owner_type, owner_id):

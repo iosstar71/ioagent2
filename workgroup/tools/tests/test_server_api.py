@@ -386,6 +386,13 @@ class ServerApiTest(unittest.TestCase):
         self.assertFalse(d["user"]["mustChangePassword"])
         s, _ = self.call("/api/auth/register", {"user": {"empNo": "t_user", "name": "dup", "subsystem": "W1", "pwdHash": h("abcd")}, "projectId": "DEFAULT"})
         self.assertEqual(s, 409)
+        # 스스로 전체(ALL)를 고를 수 없음 → 담당 미지정: 서브시스템 상세는 받지 않음
+        s, _ = self.call("/api/auth/register", {"user": {"empNo": "t_all", "name": "전체", "subsystem": "ALL", "pwdHash": h("abcd")}, "projectId": "DEFAULT"})
+        self.assertEqual(s, 200)
+        s, d = self.login("t_all", "abcd")
+        self.assertEqual(d["user"]["subsystem"], "-")
+        data, _ = self.load(["wbsData"], d["token"])
+        self.assertFalse(any(t.get("system") == "W1" and not t.get("_ref") for t in data["wbsData"]))
 
     def test_21_change_password_and_reset(self):
         s, _ = self.call("/api/auth/change-password", {"empNo": "qa_han", "oldHash": h("1234"), "newHash": h("zzzz")})
@@ -722,14 +729,18 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.upload(lee, "empty.txt", b"")[0], 400)
         self.assertEqual(self.upload(lee, "x.pdf", pdf, owner="../etc")[0], 400)
         # 목록 · 요약 (파일 이름 기준 1개, 버전 2개) · 정책
-        s, d = self.call("/api/files/list", {"ownerType": "deliverable", "ownerId": "Ftest0001"}, park)
+        s, d = self.call("/api/files/list", {"ownerType": "deliverable", "ownerId": "Ftest0001"}, lee)
         self.assertEqual((s, [f["version"] for f in d["files"]]), (200, [2, 1]))
+        self.assertEqual(self.call("/api/files/list", {"ownerType": "deliverable", "ownerId": "Ftest0001"}, park)[0], 403)   # 보는 범위 밖(W2 담당)
         self.assertNotIn("path", d["files"][0])
         s, d = self.call("/api/files/summary", {}, park)
         self.assertEqual(d["counts"]["deliverable"]["Ftest0001"], 1)
         self.assertEqual((d["policy"]["maxBytes"], d["policy"]["trashDays"], "hwp" in d["policy"]["extensions"]), (20 * 1024 * 1024, 30, True))
-        # 내려받기: 프로젝트 참여자 누구나 / 멤버 선택 없이는 불가 / 저장 폴더는 웹으로 직접 열 수 없음
-        req = urllib.request.Request(self.base + "/api/files/download?id=" + fid, headers={"Authorization": "Bearer " + park})
+        # 내려받기: 보는 범위 안의 참여자 / 담당 밖 · 멤버 선택 없이는 불가 / 저장 폴더는 웹으로 직접 열 수 없음
+        with self.assertRaises(urllib.error.HTTPError) as ctx:
+            urllib.request.urlopen(urllib.request.Request(self.base + "/api/files/download?id=" + fid, headers={"Authorization": "Bearer " + park}))
+        self.assertEqual(ctx.exception.code, 403)
+        req = urllib.request.Request(self.base + "/api/files/download?id=" + fid, headers={"Authorization": "Bearer " + lee})
         with urllib.request.urlopen(req) as r:
             self.assertEqual(r.read(), pdf + b" v2")
             self.assertIn("attachment", r.headers.get("Content-Disposition", ""))

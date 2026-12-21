@@ -297,7 +297,7 @@ Object.assign(AuthManager, {
     this._showPane(show ? "registerFormPane" : "loginFormPane");
     if (!show) return;
     this._setText("lockModalTitle", "👤 신규 멤버 등록");
-    this._setText("lockModalDesc", "등록 후 바로 멤버 선택할 수 있습니다. (기본 권한: 멤버)");
+    this._setText("lockModalDesc", "등록 후 바로 멤버 선택할 수 있습니다. (기본 권한: 조회 — 역할은 PM 이 정함)");
     this._err("regErrorMessage", "");
     // [v3.0.0] 멤버 선택 화면에서 고른 프로젝트의 사용자로 등록
     const pid = this.loginProject();
