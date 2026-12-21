@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.9.11 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v0.9.12 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -21,6 +21,16 @@ PM Hub — IOSTAR-PM Workgroup v0.9.11 (사내망 서버 판 · SQLite DB · 서
   3) 처음 관리자: admin / 1234 → 로그인 후 암호 변경. 멤버는 로그인 화면에서 프로젝트를 골라 들어감
   * HTTPS: make_cert.bat 로 인증서를 만들면 다음 기동부터 자동 HTTPS
   * 시험: run_tests.bat (서버 API 시험 + 브라우저 시험)
+
+■ [운영 서버 점검표] — 실제 사용 전에 한 번
+  1) HTTPS: 회사 정식 인증서 · 키를 certs/server.crt · certs/server.key 로 넣으면 다음 기동부터 HTTPS (TLS 1.2 이상 · HSTS)
+     - 정식 인증서가 없으면 make_cert.bat (사내 자체 CA) — 이때는 각 PC 브라우저에 certs/ca.crt 를 「신뢰할 수 있는 루트」로 설치해야 경고가 없음 (IT팀 일괄 배포)
+     - 사내 웹 서버 · 플랫폼 뒤에 두면 앞단이 HTTPS 를 맡음
+  2) conf/app.ini [security] self_password_reset=0 (켜져 있으면 로그인 화면에서 누구나 암호를 1234 로 초기화 — 서버 시작 때 경고가 나옴)
+  3) 세션: [security] session_idle_minutes (무사용, 기본 120분) · session_max_hours (최대, 기본 12시간) — 지나면 다시 멤버 선택, 저장하지 않은 변경은 화면에 남음
+  4) admin 초기 암호 변경, 관리자 계정 수 최소화
+  5) 백업: [Admin > 저장소 · DB · 백업] 자동 백업을 켜고, backups 폴더를 다른 장비로 복사하는 일정을 둠
+  6) DB 파일(data/)은 서버의 로컬 디스크에 (네트워크 드라이브 금지)
 
 ■ [업그레이드 · 초기화]
   - 새 버전: 서버를 멈추고 zip 을 같은 폴더에 덮어쓴 뒤 다시 실행. data/ (DB) · conf/app.ini · upload/ 는 그대로

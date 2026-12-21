@@ -298,6 +298,29 @@ var ExecDeck = {
   lineH(size) { return size * this.LINE_EM / 72; },
   _cellPad(o = {}) { return { x: (o.pad || 0.04) + (o.tight ? 8000 : 32000) / 914400, y: (o.tight ? 6000 : 20000) / 914400 }; },
   // 한 줄 글자가 들어가는 가장 낮은 행 높이 (in)
+  // 일정 눈금 (로드맵 · 마스터 일정): t0 ~ t1(ms) 의 실제 달 · 분기 · 연도 — 막대(xOf)와 같은 비율 0~1
+  //  14개월 이하 = 아래 줄 월 · 위 줄 「연도 분기」, 그보다 길면 = 아래 줄 분기 · 위 줄 연도. 양 끝의 잘린 칸이 아주 좁으면 글자 없음
+  timeAxis(t0, t1) {
+    const span = Math.max(1, t1 - t0), f = t => Math.max(0, Math.min(1, (t - t0) / span));
+    const d0 = new Date(t0), d1 = new Date(t1);
+    const months = (d1.getUTCFullYear() - d0.getUTCFullYear()) * 12 + d1.getUTCMonth() - d0.getUTCMonth() + 1;
+    const unit = months <= 14 ? "M" : "Q";
+    const walk = (step, label) => {
+      const out = [];
+      let y = d0.getUTCFullYear(), m = d0.getUTCMonth() - (d0.getUTCMonth() % step);
+      while (Date.UTC(y, m, 1) <= t1) {
+        const x0 = f(Date.UTC(y, m, 1)), x1 = f(Date.UTC(y, m + step, 1));
+        if (x1 > x0) out.push({ x0, x1, label: label(y, m) });
+        m += step;
+        if (m >= 12) { y += Math.floor(m / 12); m %= 12; }
+      }
+      out.forEach(c => { if (c.x1 - c.x0 < 0.035) c.label = ""; });   // 글자가 들어가지 않을 만큼 좁은 끝 칸
+      return out;
+    };
+    const cells = unit === "M" ? walk(1, (y, m) => `${m + 1}월`) : walk(3, (y, m) => `Q${m / 3 + 1}`);
+    const groups = unit === "M" ? walk(3, (y, m) => `${y} Q${m / 3 + 1}`) : walk(12, y => `${y}`);
+    return { unit, cells, groups };
+  },
   rowMin(size, o = {}) { return Math.ceil((this.lineH(size) + 2 * this._cellPad(o).y + 0.008) * 100) / 100; },
   parasH(paras, wIn) { return paras.reduce((a, q) => a + this.textLines(q.text, q.size, wIn - (q.bullet ? 0.16 : 0), q.bold) * this.lineH(q.size), 0); },
   // 칸 글자가 다 들어가는 행 높이 (in) — 글자는 줄이거나 자르지 않으므로 행 높이를 글자에 맞춤

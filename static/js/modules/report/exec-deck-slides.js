@@ -57,6 +57,7 @@ Object.assign(ExecDeck, {
     const pStart = (typeof projectConfig !== "undefined" && projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
     const pEnd = (typeof projectConfig !== "undefined" && projectConfig.projectEndDate) || `${refDate.slice(0, 4)}-12-31`;
     const t0 = new Date(pStart).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(pEnd).getTime());
+    const axis = ExecDeck.timeAxis(t0, t1);   // 로드맵 눈금 = 프로젝트 실제 기간
     const xOf = dt => {
       if (!dt) return 0;
       const tt = new Date(dt).getTime();
@@ -643,7 +644,6 @@ Object.assign(ExecDeck, {
     // Slide 4+: 통합 추진 로드맵 (7개까지 단일 1장, 8개 이상 균등 2장 분할 · 우측 진척/상태 열 제거로 큰 Task 시각화 극대화)
     if (on("roadmap")) {
       mark("통합 추진 로드맵 (마스터 일정)");
-      const yrLabel = pStart.slice(0, 4);
       const rmChunks = [];
       const totalRows = rows.length;
       if (totalRows <= 7) {
@@ -661,12 +661,13 @@ Object.assign(ExecDeck, {
         const tlX = rmStyle === "gantt" ? (gx + 1.18) : gx;
         const tlW = rmStyle === "gantt" ? (gw - 1.18 - 0.68) : gw;
 
-        ["Q1", "Q2", "Q3", "Q4"].forEach((q, i) => {
-          const qx = tlX + (tlW / 4) * i;
-          els.push(R(qx, 0.84, tlW / 4 - 0.03, 0.24, CLR.BG_TH, { line: CLR.LINE_D }));
-          els.push(T(qx, 0.84, tlW / 4 - 0.03, 0.24, [p(`${yrLabel} ${q}`, TYPO.CAP, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
+        // 눈금 = 프로젝트 실제 기간 (막대와 같은 비율)
+        axis.groups.forEach(g => {
+          const qx = tlX + tlW * g.x0, qw = tlW * (g.x1 - g.x0);
+          els.push(R(qx, 0.84, Math.max(0.01, qw - 0.03), 0.24, CLR.BG_TH, { line: CLR.LINE_D }));
+          if (g.label) els.push(T(qx, 0.84, Math.max(0.01, qw - 0.03), 0.24, [p(g.label, TYPO.CAP, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
         });
-        for (let m = 0; m < 12; m++) els.push(T(tlX + (tlW / 12) * m, 1.10, tlW / 12, 0.22, [p(`${m + 1}월`, TYPO.CAP, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr" }));
+        axis.cells.forEach(c2 => { if (c2.label) els.push(T(tlX + tlW * c2.x0, 1.10, tlW * (c2.x1 - c2.x0), 0.22, [p(c2.label, TYPO.CAP, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr" })); });
         els.push(R(tlX, 1.32, tlW, 0.012, CLR.LINE_D));
 
         // 주요 마일스톤: 모두 표시, 글자가 겹치면 아랫줄 (줄 수만큼 띠가 높아짐)
@@ -706,7 +707,7 @@ Object.assign(ExecDeck, {
           const domTop = denseLane ? (ly + 0.34) : (titleTop + 0.28);
           els.push(T(lx + 0.10, titleTop, lw - 0.14, 0.26, [p(sys, denseLane ? TYPO.TH : TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
           els.push(T(lx + 0.10, domTop, lw - 0.14, 0.24, [p(r[0] || "-", TYPO.CAP, { color: CLR.MUTE })]));
-          for (let m = 1; m < 12; m++) els.push(R(tlX + (tlW / 12) * m, ly + 0.04, 0.008, laneH - 0.08, "F1F5F9"));
+          axis.cells.slice(1).forEach(c2 => els.push(R(tlX + tlW * c2.x0, ly + 0.04, 0.008, laneH - 0.08, "F1F5F9")));
           drawRoadmapLane(els, gx, ly, gw, laneH, sys, denseLane);
         });
 
@@ -1086,11 +1087,11 @@ Object.assign(ExecDeck, {
         const mgx = rmx + 0.10, mgw = rmw - 0.20;
         const mTlX = rmStyle === "gantt" ? (mgx + 1.10) : mgx;
         const mTlW = rmStyle === "gantt" ? (mgw - 1.10 - 0.68) : mgw;
-        for (let m = 0; m < 12; m++) {
-          const mx = mTlX + (mTlW / 12) * m;
-          els.push(T(mx, rmy + 0.02, mTlW / 12, 0.18, [p(`${m + 1}월`, 6.6, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
-          if (m > 0) els.push(R(mx, rmy + 0.21, 0.008, rmh - 0.25, CLR.LINE));
-        }
+        axis.cells.forEach((c2, i) => {
+          const mx = mTlX + mTlW * c2.x0;
+          if (c2.label) els.push(T(mx, rmy + 0.02, mTlW * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.6, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
+          if (i > 0) els.push(R(mx, rmy + 0.21, 0.008, rmh - 0.25, CLR.LINE));
+        });
         els.push(R(mTlX, rmy + 0.21, mTlW, 0.01, CLR.LINE));
         drawRoadmapLane(els, mgx, rmy + 0.22, mgw, rmh - 0.36, sys, true);
         const mRefX = mTlX + mTlW * xOf(refDate);

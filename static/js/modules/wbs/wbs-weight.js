@@ -213,6 +213,16 @@ var WbsWeight = {
     tops.forEach((share, row) => { const i = data.indexOf(row); if (i !== -1) walk(i, share); });
     return out;
   },
+  // 프로젝트 전체 S-커브 점: 날짜마다 계획 · 실적(기준일까지) — 대시보드 S-커브와 같은 계산 (보고서 장표용)
+  curve(dates, rep) {
+    const data = typeof wbsData !== "undefined" ? wbsData : [];
+    const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && t.level === 1)));
+    return (dates || []).map(d => {
+      let p = 0, a = 0;
+      leaves.forEach((s, t) => { p += this.planAt(t, d) * s; if (d <= rep) a += this.actualAt(t, d, rep) * s; });
+      return { date: d, plan: Math.round(p), actual: d <= rep ? Math.round(a) : null };
+    });
+  },
   /** @returns {number} 그날 0시의 밀리초 (날짜끼리 빼서 일수를 셈) */
   _d(s) { return new Date(String(s).slice(0, 10) + "T00:00:00").getTime(); },
   // 날짜(iso) 시점 계획 진척률 (달력 일수)

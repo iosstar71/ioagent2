@@ -150,7 +150,7 @@ var WeeklyView = {
     return [
       { t: I18N.t("공정 진척률 (실적)"), v: `${act}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: plan, a: achv }), cls: achv >= 95 ? "kpi-b-success" : "kpi-b-danger" },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}%", { n: req.prog, r: req.rate }), cls: "kpi-b-primary" },
-      { t: I18N.t("관리 리스크"), v: `${delayed.length + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed.length, b: defOpen, c: vocOpen }), cls: delayed.length + defOpen ? "kpi-b-danger" : "kpi-b-success" },
+      { t: I18N.t("관리 이슈"), v: `${delayed.length + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed.length, b: defOpen, c: vocOpen }), cls: delayed.length + defOpen ? "kpi-b-danger" : "kpi-b-success" },
       { t: I18N.t("금주 패치"), v: `${wk.cur.length}`, sub: I18N.tf("이후 계획 {n}건", { n: wk.next.length }), cls: "kpi-b-accent" }
     ];
   },

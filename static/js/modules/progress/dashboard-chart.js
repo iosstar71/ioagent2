@@ -41,7 +41,7 @@ const DashboardChart = {
     const targetStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : (projectConfig && projectConfig.weekStartDay), 10);
     const validStartDay = isNaN(targetStartDay) ? 5 : targetStartDay;
 
-    // 전 기간 주차 생성 (중간 절단 없이 시작일부터 종료일까지 모든 주차 생성, 최대 156주(3년)까지 지원)
+    // 전 기간 주차 생성 (시작일부터 종료일까지 모든 주차 — 한도는 안전용 약 20년)
     const weeks = [];
     let cur = new Date(minDate);
     let alignGuard = 0;
@@ -51,7 +51,7 @@ const DashboardChart = {
     }
 
     let weekGuard = 0;
-    while (cur <= maxDate && weekGuard < 156) {
+    while (cur <= maxDate && weekGuard < 1100) {
       const weekEnd = new Date(cur);
       weekEnd.setDate(weekEnd.getDate() + 6);
       const mNum = cur.getMonth() + 1;
@@ -220,8 +220,22 @@ const DashboardChart = {
     ctx.textAlign = "center";
     ctx.font = `${xLabelFontSize}px sans-serif`;
 
+    // 1년(60주)이 넘으면 주마다 글자를 쓰지 않고 달이 바뀌는 주에만 (1월 · 처음은 연도까지)
+    const longRange = weeks.length > 60;
     weeks.forEach((wk, i) => {
       const x = pad.left + i * stepX;
+      if (longRange) {
+        if (i > 0 && wk.monthNum === weeks[i - 1].monthNum) return;
+        const yy = String(wk.start.getFullYear()).slice(2);
+        if (C.grid) ctx.strokeStyle = C.grid;   // 테마 색 (없으면 위에서 정한 선 색 그대로)
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, pad.top + h);
+        ctx.lineTo(x, pad.top + h + 4);
+        ctx.stroke();
+        ctx.fillText(i === 0 || wk.monthNum === 1 ? `${yy}.${wk.monthNum}` : `${wk.monthNum}`, x, pad.top + h + 14);
+        return;
+      }
       // 눈금 틱 표시
       ctx.strokeStyle = C.grid||"#cbd5e1";
       ctx.lineWidth = 1;

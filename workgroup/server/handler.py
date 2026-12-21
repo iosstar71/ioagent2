@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] HTTP 요청 처리 · API 경로"""
 import urllib.parse
+import gzip
 import json
 import pathlib
 from http.server import SimpleHTTPRequestHandler
@@ -79,9 +80,16 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         — 여기서 예외가 다시 나면 오류 처리 중 오류가 연쇄로 나서 로그가 넘치고 서버가 멈춘 것처럼 보임"""
         try:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            # 큰 응답(프로젝트 자료)은 브라우저가 받을 수 있으면 압축 — 자료 JSON 은 1/5 ~ 1/10 로 줄어듦
+            gz = len(body) > 4096 and "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+            if gz:
+                body = gzip.compress(body, compresslevel=5)
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
+            if gz:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

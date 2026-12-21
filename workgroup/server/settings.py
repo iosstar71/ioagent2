@@ -146,7 +146,17 @@ CSP_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-i
 CSP_PAGES = {"/", "/index.html"}
 TLS_ACTIVE = False
 EXTRA_ALLOWED_ORIGINS = set()
-SESSION_TTL_SEC = 12 * 60 * 60
+# 세션: 마지막 요청 뒤 idle 분 동안 아무 요청이 없으면 만료, 로그인 뒤 max 시간이 지나면 만료 (app.ini [security])
+#  만료되면 화면은 다시 멤버를 고르게 하고, 저장하지 않은 변경은 화면에 남음 (AuthManager.onServerAuthExpired)
+def _int_cfg(key, default, lo, hi):
+    try:
+        return max(lo, min(hi, int(str(APP_CONFIG.get(key, default)).strip())))
+    except (TypeError, ValueError):
+        return default
+
+
+SESSION_TTL_SEC = _int_cfg("session_idle_minutes", 120, 5, 24 * 60) * 60
+SESSION_MAX_SEC = _int_cfg("session_max_hours", 12, 1, 72) * 60 * 60
 DB_LOCK = threading.RLock()
 
 # ---------------------------------------------------------------------------

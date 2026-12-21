@@ -135,7 +135,7 @@
           <button type="button" class="btn btn-sm" data-btn="neutral" data-fold-all="ms-phase" data-click="SecFold.toggleGroup" data-click-args='["ms-phase"]'>▾ 전체 펼침</button>
         </div>
         <div class="ss-pane">
-        <!-- 도메인 (서브시스템의 상위 묶음, 최대 5개) -->
+        <!-- 도메인 (서브시스템의 상위 묶음, 최대 12개) -->
         <div class="card wr-sec-card is-collapsed" id="ssDomainCard" data-fold-group="ms-phase" data-fold-key="ms:domain">
           <div class="card-title wr-sec-head">
             <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:domain"]' aria-expanded="false">
@@ -143,11 +143,11 @@
               <span class="wr-sec-title">도메인</span>
               <span class="wr-sec-brief" id="msBrief_domain"></span>
             </button>
-            <span class="lk-hint">서브시스템을 묶는 상위 그룹 (최대 5개)</span>
+            <span class="lk-hint">서브시스템을 묶는 상위 그룹 (최대 12개)</span>
           </div>
           <div class="wr-sec-body">
             <div class="ss-domain-add">
-              <input type="text" id="newDomainInput" placeholder="추가할 도메인명 (최대 5개)">
+              <input type="text" id="newDomainInput" placeholder="추가할 도메인명 (최대 12개)">
               <button class="btn btn-primary btn-sm" data-click="addNewDomain">+ 도메인 추가</button>
             </div>
             <div id="domainChipsContainer" class="ss-domain-chips"></div>

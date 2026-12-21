@@ -224,6 +224,7 @@ var MilestoneDeck = {
       }
     };
     const t0 = new Date(c.startDate).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(c.endDate).getTime());
+    const axis = ExecDeck.timeAxis(t0, t1);
     const xOf = dt => {
       if (!dt) return 0;
       const tt = new Date(dt).getTime();
@@ -420,21 +421,22 @@ var MilestoneDeck = {
         els.push(R(gx, yy, gw, 0.008, CLR.LINE));
         els.push(T(0.38, yy - 0.09, 0.30, 0.18, [p(`${v}%`, 6.8, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true }));
       });
-      const refM = Math.max(1, Math.min(12, parseInt(c.refDate.slice(5, 7), 10) || 6));
-      const planPts = [], actPts = [];
-      for (let m = 0; m < 12; m++) {
-        const px = m / 11;
-        const pVal = Math.round(((m + 1) / 12) * 100);
-        planPts.push([px, 1 - pVal / 100]);
-        if (m < refM) {
-          const aVal = m === refM - 1 ? c.totalAct : Math.round((c.totalAct * (m + 1)) / refM);
-          actPts.push([px, 1 - Math.min(100, aVal) / 100]);
-        }
-        els.push(T(gx + gw * px - 0.20, gy + gh + 0.04, 0.40, 0.18, [p(`${m + 1}월`, 6.8, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
+      // 실제 WBS 로 계산한 월말 계획 · 실적 (대시보드 S-커브와 같은 계산), 눈금 = 프로젝트 실제 기간
+      const ends = [c.startDate];
+      for (let d = new Date(c.startDate.slice(0, 7) + "-01T00:00:00Z"); ; ) {
+        d = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1));
+        const last = new Date(d.getTime() - 86400000).toISOString().slice(0, 10);
+        if (last >= c.endDate) { ends.push(c.endDate); break; }
+        ends.push(last);
       }
+      const pts = WbsWeight.curve(ends, c.refDate);
+      const planPts = pts.map(v => [xOf(v.date), 1 - v.plan / 100]);
+      const actPts = pts.filter(v => v.actual !== null).map(v => [xOf(v.date), 1 - Math.min(100, v.actual) / 100]);
+      if (c.refDate > c.startDate && c.refDate < c.endDate) actPts.push([xOf(c.refDate), 1 - Math.min(100, c.totalAct) / 100]);
+      axis.cells.forEach(c2 => { if (c2.label) els.push(T(gx + gw * c2.x0, gy + gh + 0.04, gw * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.8, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true })); });
       els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: planPts, color: "94A3B8", width: 1.8 });
       if (actPts.length >= 2) els.push({ t: "poly", x: gx, y: gy, w: gw, h: gh, pts: actPts, color: CLR.DIV_L, width: 2.5 });
-      els.push(T(gx, gy + gh + 0.22, gw, 0.18, [p(`─ 계획 공정률(연간 기준선)    ─ 실적 공정률 (기준일 ${c.totalAct}%)`, 7.0, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
+      els.push(T(gx, gy + gh + 0.22, gw, 0.18, [p(`─ 계획 공정률    ─ 실적 공정률 (기준일 ${c.totalAct}%)`, 7.0, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
 
       // Right: Subsystem Integrated Matrix
       secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
@@ -463,9 +465,9 @@ var MilestoneDeck = {
       const els = head16("4. 마스터 로드맵 및 주요 마일스톤",
         `전체 ${c.subStats.length}개 서브시스템 WBS 마스터 일정 — 기준일(${c.refDate}) 진행 단계 맑은 강조 및 병행 트랙 반전 사다리꼴 적용`);
       const lx = 0.35, lw = 1.30, gx = lx + lw + 0.08, gw = 9.75, rx = gx + gw + 0.10, rw = W - rx - 0.35;
-      const yr = c.startDate.slice(0, 4);
-      ["Q1", "Q2", "Q3", "Q4"].forEach((q, i) => badge(els, gx + (gw / 4) * i, 1.12, gw / 4 - 0.04, 0.24, `${yr} ${q}`, CLR.BG_TH, CLR.INK, 7.6, CLR.LINE_D));
-      for (let m = 0; m < 12; m++) els.push(T(gx + (gw / 12) * m, 1.38, gw / 12, 0.20, [p(`${m + 1}월`, 7.1, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
+      // 눈금 = 프로젝트 실제 기간 (막대와 같은 비율)
+      axis.groups.forEach(g => badge(els, gx + gw * g.x0, 1.12, Math.max(0.01, gw * (g.x1 - g.x0) - 0.04), 0.24, g.label, CLR.BG_TH, CLR.INK, 7.6, CLR.LINE_D));
+      axis.cells.forEach(c2 => { if (c2.label) els.push(T(gx + gw * c2.x0, 1.38, gw * (c2.x1 - c2.x0), 0.20, [p(c2.label, 7.1, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true })); });
       els.push(R(gx, 1.59, gw, 0.015, CLR.LINE_D));
       els.push(T(rx, 1.34, rw, 0.24, [p("진척 · 상태", 7.6, { bold: true, color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
 
@@ -506,7 +508,7 @@ var MilestoneDeck = {
         els.push(R(lx, ly, 0.05, laneH, CLR.DIV_R));
         els.push(T(lx + 0.10, ly + 0.08, lw - 0.14, 0.28, [p(s.code, 10.0, { bold: true, color: CLR.INK })], { tight: true }));
         els.push(T(lx + 0.10, ly + 0.38, lw - 0.14, laneH - 0.42, linesP(`${s.domain}\n${s.pm}`, 7.1, { color: CLR.SUB }), { tight: true }));
-        for (let m = 1; m < 12; m++) els.push(R(gx + (gw / 12) * m, ly + 0.04, 0.008, laneH - 0.08, CLR.BG_TH));
+        axis.cells.slice(1).forEach(c2 => els.push(R(gx + gw * c2.x0, ly + 0.04, 0.008, laneH - 0.08, CLR.BG_TH)));
         drawTrapLane(els, gx, ly, gw, laneH, s.code);
         els.push(R(rx, ly, rw, laneH, CLR.WHITE, { line: CLR.LINE, lineW: 0.7 }));
         const stBg = s.status === "지연" ? CLR.RED_BG : s.status === "주의" ? CLR.ORG_BG : CLR.OK_BG;
@@ -683,7 +685,7 @@ var MilestoneDeck = {
       // Mini Roadmap
       secHead(els, 0.35, 1.82, W - 0.70, `${s.code} 추진 로드맵 (${c.startDate.slice(0, 7)} ~ ${c.endDate.slice(0, 7)} · 기준일 ${c.refDate.slice(5)} 진행 단계 강조)`, { badge: "WBS 자동" });
       const rmX = 0.35, rmW = W - 0.70;
-      for (let m = 0; m < 12; m++) els.push(T(rmX + (rmW / 12) * m, 2.08, rmW / 12, 0.18, [p(`${m + 1}월`, 6.9, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr", tight: true }));
+      axis.cells.forEach(c2 => { if (c2.label) els.push(T(rmX + rmW * c2.x0, 2.08, rmW * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.9, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr", tight: true })); });
       els.push(R(rmX, 2.26, rmW, 1.14, CLR.WHITE, { line: CLR.LINE, lineW: 0.7 }));
       drawTrapLane(els, rmX, 2.26, rmW, 1.14, s.code);
       els.push(R(rmX + rmW * xOf(c.refDate), 2.22, 0.02, 1.22, CLR.REF));

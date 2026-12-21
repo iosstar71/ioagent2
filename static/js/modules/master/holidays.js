@@ -1,4 +1,6 @@
 // [Project Mgmt] 기준정보: 대한민국 공휴일
+// 음력 공휴일(설 · 추석 · 부처님오신날) · 대체공휴일 · 선거일은 해마다 다르므로 아래 연도까지만 내장 — 그 뒤는 직접 추가
+var HOLIDAY_BUILTIN_UNTIL = 2029;
 function getKoreanNationalHolidays(startYear, endYear) {
   const holidays = [];
   for (let y = startYear; y <= endYear; y++) {
@@ -45,6 +47,26 @@ function getKoreanNationalHolidays(startYear, endYear) {
       holidays.push({ type: "NATIONAL", name: "추석 연휴", date: "2027-09-16" });
       holidays.push({ type: "NATIONAL", name: "대체공휴일(개천절)", date: "2027-10-04" });
       holidays.push({ type: "NATIONAL", name: "대체공휴일(한글날)", date: "2027-10-11" });
+    } else if (y === 2028) {
+      holidays.push({ type: "NATIONAL", name: "설날 연휴", date: "2028-01-26" });
+      holidays.push({ type: "NATIONAL", name: "설날", date: "2028-01-27" });
+      holidays.push({ type: "NATIONAL", name: "설날 연휴", date: "2028-01-28" });
+      holidays.push({ type: "NATIONAL", name: "국회의원 선거일", date: "2028-04-12" });
+      holidays.push({ type: "NATIONAL", name: "부처님오신날", date: "2028-05-02" });
+      holidays.push({ type: "NATIONAL", name: "추석 연휴", date: "2028-10-02" });
+      holidays.push({ type: "NATIONAL", name: "추석 연휴", date: "2028-10-04" });
+      holidays.push({ type: "NATIONAL", name: "대체공휴일(추석 · 개천절)", date: "2028-10-05" });
+    } else if (y === 2029) {
+      holidays.push({ type: "NATIONAL", name: "설날 연휴", date: "2029-02-12" });
+      holidays.push({ type: "NATIONAL", name: "설날", date: "2029-02-13" });
+      holidays.push({ type: "NATIONAL", name: "설날 연휴", date: "2029-02-14" });
+      holidays.push({ type: "NATIONAL", name: "대체공휴일(어린이날)", date: "2029-05-07" });
+      holidays.push({ type: "NATIONAL", name: "부처님오신날", date: "2029-05-20" });
+      holidays.push({ type: "NATIONAL", name: "대체공휴일(부처님오신날)", date: "2029-05-21" });
+      holidays.push({ type: "NATIONAL", name: "추석 연휴", date: "2029-09-21" });
+      holidays.push({ type: "NATIONAL", name: "추석", date: "2029-09-22" });
+      holidays.push({ type: "NATIONAL", name: "추석 연휴", date: "2029-09-23" });
+      holidays.push({ type: "NATIONAL", name: "대체공휴일(추석)", date: "2029-09-24" });
     }
   }
   return holidays;
@@ -56,6 +78,9 @@ function updateKoreanHolidays(showAlert = false) {
   const endY = new Date(projectConfig.projectEndDate).getFullYear() || 2026;
 
   const national = getKoreanNationalHolidays(Math.min(startY, endY), Math.max(startY, endY));
+  if (Math.max(startY, endY) > HOLIDAY_BUILTIN_UNTIL) {
+    showToast(I18N.tf("⚠️ {y}년 이후의 설 · 추석 · 부처님오신날 · 대체공휴일은 내장되어 있지 않습니다. [+ 휴일 추가]로 직접 넣으세요.", { y: HOLIDAY_BUILTIN_UNTIL + 1 }), "warning");
+  }
 
   const merged = [...customHolidays];
   national.forEach(nh => {

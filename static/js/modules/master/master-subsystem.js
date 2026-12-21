@@ -24,13 +24,14 @@ const DEFAULT_STANDARD_DELIVERABLES = [
 let standardDeliverablesMeta = JSON.parse(JSON.stringify(DEFAULT_STANDARD_DELIVERABLES));
 
 // -------------------------------------------------------------
-// 상위 분야(Domain, 최대 5개) 관리 및 전 화면 연동 필터
+// 상위 분야(Domain, 최대 DOMAIN_MAX 개) 관리 및 전 화면 연동 필터 — 서브시스템 20~30개 규모도 묶을 수 있게
 // -------------------------------------------------------------
+var DOMAIN_MAX = 12;
 function getProjectDomains() {
   if (!projectConfig.domains || !Array.isArray(projectConfig.domains)) {
     projectConfig.domains = ["제조실행", "품질관리", "설비보전", "기준정보", "공통인프라"];
   }
-  return projectConfig.domains.slice(0, 5);
+  return projectConfig.domains.slice(0, DOMAIN_MAX);
 }
 
 function renderDomainChips() {
@@ -64,8 +65,8 @@ function addNewDomain() {
     return;
   }
   const domains = getProjectDomains();
-  if (domains.length >= 5) {
-    showToast("⚠️ 상위 도메인은 최대 5개까지만 등록 가능합니다.");
+  if (domains.length >= DOMAIN_MAX) {
+    showToast(I18N.tf("⚠️ 상위 도메인은 최대 {n}개까지만 등록 가능합니다.", { n: DOMAIN_MAX }));
     return;
   }
   if (domains.includes(val)) {

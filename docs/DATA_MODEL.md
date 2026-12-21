@@ -44,7 +44,7 @@
 | `progressBasis` | 계획 진척률 산정 `CALENDAR` · `BUSINESS` |
 | `delayGap` · `dueDays` | 지연 판정 차이(%p) · 마감 임박 일수 |
 | `holidays` | 공휴일 · 비작업일 목록 |
-| `domains` | 도메인 이름 목록 (최대 5) |
+| `domains` | 도메인 이름 목록 (최대 12 — `DOMAIN_MAX`) |
 | `maxDeliverableRounds` | 산출물 제출 차수 (1~4) |
 | `customSdlcTypes` | 이 프로젝트의 SDLC 유형 사본 (단계 가중치 · 계획 일정 포함). 기본 정의는 `WBSEngine.DEFAULT_SDLC_PRESETS` |
 | `activeSdlcCodes` | 서브시스템들이 쓰는 SDLC 유형 코드 (자동으로 맞춤, 최대 4개). 미리 고르지 않음 |

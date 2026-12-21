@@ -4,7 +4,7 @@ import secrets
 import threading
 import time
 
-from .settings import SESSION_TTL_SEC
+from .settings import SESSION_MAX_SEC, SESSION_TTL_SEC
 from .common import AuthError
 from .security import must_change_password
 from .permission import normalize_role
@@ -31,6 +31,7 @@ class Sessions:
             "mustChange": False if via_sso else must_change_password(user_row),   # 회사 로그인은 이 프로그램의 암호를 쓰지 않음
             "sso": bool(via_sso),
             "exp": time.time() + SESSION_TTL_SEC,
+            "until": time.time() + SESSION_MAX_SEC,   # 쓰고 있어도 이 시각이 지나면 다시 로그인
         }
         with cls._lock:
             cls._items[token] = info
@@ -42,7 +43,7 @@ class Sessions:
             info = cls._items.get(token or "")
             if not info:
                 return None
-            if info["exp"] < time.time():
+            if info["exp"] < time.time() or info.get("until", float("inf")) < time.time():
                 cls._items.pop(token, None)
                 return None
             info["exp"] = time.time() + SESSION_TTL_SEC  # 사용 시 연장

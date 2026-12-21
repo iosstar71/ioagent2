@@ -21,7 +21,7 @@ const GanttRenderer = {
       const last = new Date(endDate.getFullYear(), endDate.getMonth() + 1, 0);
       const colW = 96;
       const cur = new Date(origin);
-      while (cur <= last && cols.length < 48) {
+      while (cur <= last && cols.length < 600) {   // 안전 한도만 (50년)
         const y = cur.getFullYear(), m = cur.getMonth() + 1;
         const mEnd = new Date(y, m, 0);
         cols.push({
@@ -44,7 +44,7 @@ const GanttRenderer = {
       const colW = 72;
       const cur = new Date(origin);
       let w = 1;
-      while ((cur <= endDate || cols.length < 6) && cols.length <= 60) {
+      while ((cur <= endDate || cols.length < 6) && cols.length < 1100) {   // 안전 한도만 (약 20년)
         const end = new Date(cur);
         end.setDate(end.getDate() + 6);
         const iso = this._iso(cur);

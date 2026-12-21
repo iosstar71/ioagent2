@@ -231,6 +231,18 @@ class ServerApiTest(unittest.TestCase):
         conn.close()
         self.assertEqual(left, 0)
 
+    def test_11d_large_json_is_gzipped_when_asked(self):
+        """큰 응답은 브라우저가 gzip 을 받을 수 있다고 하면 압축 (받지 못하면 그대로)"""
+        import gzip
+        req = urllib.request.Request(self.base + "/api/db/load", data=json.dumps({"keys": ["wbsData"]}).encode(),
+                                     headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.admin, "Accept-Encoding": "gzip"}, method="POST")
+        with urllib.request.urlopen(req, timeout=10) as r:
+            self.assertEqual(r.headers.get("Content-Encoding"), "gzip")
+            raw = r.read()
+        self.assertTrue(json.loads(gzip.decompress(raw))["ok"])
+        s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, self.admin)   # Accept-Encoding 없음 → 압축 안 함
+        self.assertEqual(s, 200)
+
     def test_13_member_with_two_subsystems(self):
         """담당 서브시스템 여러 개("W1,W2"): 둘 다 저장, 다른 곳은 막힘 (화면 SubsysList 와 같은 규칙)"""
         s, d = self.call("/api/admin/users/list", {}, self.admin)

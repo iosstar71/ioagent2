@@ -469,6 +469,19 @@ async function zipPackTests() {
   eq("ppt table: rows that fit under maxY", [X.fitRows(1, 0.3, [{ h: 0.3 }, { h: 0.3 }, { h: 0.3 }], 2.0), X.fitRows(1, 0.3, [{ h: 0.3 }], 1.2)], [2, 0]);
 }
 
+// ---- PPT 일정 눈금 (ExecDeck.timeAxis): 실제 기간의 달 · 분기 · 연도 ----
+{
+  const ctx = load({});
+  vm.runInContext(JS("modules/report/exec-deck.js") + ";this.ExecDeck = ExecDeck;", ctx, { filename: "exec-deck.js" });
+  const X = ctx.ExecDeck, D = s => Date.parse(s + "T00:00:00Z");
+  const a = X.timeAxis(D("2027-01-01"), D("2027-12-31"));
+  eq("timeAxis: one year = months + year quarters", [a.unit, a.cells.length, a.cells[0].label, a.cells[11].label, a.groups.map(g => g.label).join()],
+    ["M", 12, "1월", "12월", "2027 Q1,2027 Q2,2027 Q3,2027 Q4"]);
+  const b = X.timeAxis(D("2027-03-15"), D("2029-02-28"));
+  eq("timeAxis: two years from mid-March = quarters + years (not fixed Jan–Dec)", [b.unit, b.groups.map(g => g.label).join(), b.cells[1].label, Math.abs(b.cells[b.cells.length - 1].x1 - 1) < 1e-9],
+    ["Q", "2027,2028,2029", "Q2", true]);
+}
+
 // ---- 외부 의존 (Metrics.depView · depWarn · depRelink) ----
 {
   const ctx = load({});

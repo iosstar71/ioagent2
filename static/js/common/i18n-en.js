@@ -473,7 +473,7 @@ var I18N_EN = (function () {
     "프로젝트 유형": "project type",
     "일정 미지정": "no dates",
     "적용 중": "in use",
-    "추가할 도메인명 (최대 5개)": "Domain name to add (up to 5)",
+    "추가할 도메인명 (최대 12개)": "Domain name to add (up to 12)",
     "유형 추가 · 단계 수정은 관리자가 [시스템 설정 > SDLC 유형]에서 합니다": "Admins add types and edit phases in [System settings > SDLC types]",
     "단계별 표준 산출물": "Standard deliverables by phase",
     "1차": "Round 1",
@@ -3386,7 +3386,7 @@ var I18N_EN = (function () {
     "⚠️ [완전 초기화 확인] 모든 업무 데이터(WBS·요구사항·VOC·산출물·게시판·회의·주간보고)와 프로젝트 설정를 초기화합니다. (멤버는 admin / pm 2개 계정, 비밀번호 1234로 초기화)": "⚠️ [Full reset] All work data (WBS·REQ·VOC·Deliv.·Notices·Feed·Meetings·Weekly reports) and project master will be reset. (Users reset to admin / pm, password 1234)",
     "⚠️ 다운로드할 프로젝트 설정 항목을 최소 1개 이상 선택해주세요.": "⚠️ Select at least one master item to download.",
     "⚠️ 등록된 모든 프로젝트 공지을 완전히 초기화하시겠습니까?": "⚠️ Reset all project notices?",
-    "⚠️ 상위 도메인은 최대 5개까지만 등록 가능합니다.": "⚠️ Up to 5 domains can be registered.",
+    "⚠️ 상위 도메인은 최대 {n}개까지만 등록 가능합니다.": "⚠️ Up to {n} domains can be registered.",
     "⚠️ 업로드하여 반영할 프로젝트 설정 항목을 최소 1개 이상 체크해주세요.": "⚠️ Check at least one master item to upload.",
     "⚠️ 오류": "⚠️ Errors",
     "⚠️ 완전 초기화 (멤버 포함)": "⚠️ Factory reset (incl. users)",
@@ -3760,7 +3760,7 @@ var I18N_EN = (function () {
     "산출물 제출 차수": "Deliverable rounds",
     "제출 운영 차수 (최대 4차)": "Rounds in use (up to 4)",
     "산출물을 몇 차까지 나눠 제출하는지": "How many rounds deliverables are submitted in",
-    "서브시스템을 묶는 상위 그룹 (최대 5개)": "Top-level groups of subsystems (up to 5)",
+    "서브시스템을 묶는 상위 그룹 (최대 12개)": "Top-level groups of subsystems (up to 12)",
     "도메인별로 묶어 등록 · 관리 유형과 SDLC 유형 · 가중치(합계 100) · 담당 PM": "Register by domain · management type and SDLC type · weight (sum 100) · PM",
     "단계 가중치 · 계획 일정": "Phase weights · planned dates",
     "유형 단위로 저장 — 같은 유형을 쓰는 서브시스템은 함께 바뀝니다": "Saved per type — subsystems sharing the type change together",
@@ -4746,6 +4746,9 @@ var I18N_EN = (function () {
     "필요일 · 시작": "Need-by · start",
     "이번 주 진행 · 조치": "This week's progress · action",
     "주간보고 · 회의 내용을 서버에서 받지 못했습니다.": "Could not get weekly report and meeting content from the server.",
+    "관리 이슈": "Open issues",
+    "국회의원 선거일": "General election day",
+    "대체공휴일(추석 · 개천절)": "Substitute holiday (Chuseok · National Foundation Day)",
   };
 
   const D = w => DAYS[w] || w;
@@ -5378,6 +5381,8 @@ var I18N_EN = (function () {
     "선행 {s} · 종료 {d}": "Predecessor {s} · ends {d}",
     "시작 {d}": "Start {d}",
     "⚠️ 내용을 불러오지 못했습니다: {m}": "⚠️ Could not load the content: {m}",
+    "⚠️ 상위 도메인은 최대 {n}개까지만 등록 가능합니다.": "⚠️ Up to {n} domains can be registered.",
+    "⚠️ {y}년 이후의 설 · 추석 · 부처님오신날 · 대체공휴일은 내장되어 있지 않습니다. [+ 휴일 추가]로 직접 넣으세요.": "⚠️ Lunar holidays (Seollal, Chuseok, Buddha's Birthday) and substitute holidays from {y} are not built in. Add them with [+ Add holiday].",
   };
   return { exact, patterns, phrases, templates };
 })();
