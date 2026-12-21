@@ -21,7 +21,7 @@ var DepList = {
   WARN_CLS: { late: "tag-delayed", warn: "tag-hold", stale: "tag-pred", ok: "tag-completed", none: "" },
   STATUS_CLS: { "요청전": "tag-ready", "요청": "tag-hold", "진행": "tag-progress", "완료": "tag-completed", "취소": "tag-del" },
   warnLabel(code) { return I18N.t(Metrics.DEP_WARN_LABEL[code] || "-"); },
-  why(w) { return w && w.why ? I18N.tf(w.why, w.args || {}) : ""; },
+  why(w) { return w && w.why ? I18N.t(I18N.tf(w.why, w.args || {})) : ""; },   // 조각마다 번역 (다른 글과 이어 붙여도 영어로)
 
   blank(prefill) {
     const p = prefill || {}, sys = p.system || (this._filter.system !== "ALL" ? this._filter.system : (this.systems()[0] || ""));
@@ -235,7 +235,7 @@ var DepList = {
         <div class="filter-item"><label class="u-bold">🏷️ 유형:</label><select data-dep-filter="type">${opt("ALL", I18N.t("전체 유형"), f.type)}${Metrics.DEP_TYPES.map(t => opt(t, t, f.type)).join("")}</select></div>
         <div class="filter-item"><label class="u-bold">👤 담당자:</label><select data-dep-filter="owner">${opt("ALL", I18N.t("전체"), f.owner)}${opt("ME", I18N.t("나"), f.owner)}</select></div>
         <div class="filter-item"><input type="text" class="dep-search" value="${esc(f.q)}" placeholder="${esc(I18N.t("내용 · ID · 상대 검색..."))}" data-dep-search="1"></div>
-        <div class="filter-item"><span class="neo-chips" role="group" aria-label="상태 필터">${chips.map(([v, l, n]) => `<button type="button" class="neo-chip${f.st === v ? " active" : ""}" data-dep-st="${esc(v)}">${esc(I18N.t(l))} ${n}</button>`).join("")}</span></div>
+        <div class="filter-item"><span class="neo-chips" role="group" aria-label="상태 필터">${chips.map(([v, l, n]) => `<button type="button" class="neo-chip${f.st === v ? " active" : ""}" data-dep-st="${esc(v)}">${esc(I18N.t(l))} <b>${n}</b></button>`).join("")}</span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="${this.TABLE}" aria-pressed="${detailOpen}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary">${I18N.tf("미완료 {a} · 필요일 2주 내 {b} · 지연 {c}", { a: stat.open, b: soon, c: stat.late })}</span></div>
       </div>

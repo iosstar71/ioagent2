@@ -486,6 +486,25 @@ async function zipPackTests() {
   eq("dep relink: follows renumbered Tasks by uid, then by old ID; unknown IDs kept", [d1.tasks, d2.tasks, d2.taskUids.join(), d3.tasks], ["2.3.3.1", "2.3.3.1, 4.3.2.1", "u1,u2", "9.9"]);
 }
 
+// ---- 영어 사전: 코드의 I18N.t("…") · I18N.tf("…") 한국어 문구는 모두 사전(exact 또는 templates)에 있어야 함 ----
+{
+  const ctx = load({});
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/common/i18n-en.js"), "utf8").replace(/^(const|let) /mg, "var ") + ";this.E = I18N_EN;", ctx, { filename: "i18n-en.js" });
+  const ex = ctx.E.exact, tp = ctx.E.templates, files = [], miss = [];
+  const walk = d => fs.readdirSync(d).forEach(f => { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (/\.js$/.test(f) && !/i18n-en|sample-snapshot|initial-data|report-viewer-template/.test(f)) files.push(p); });
+  walk(path.join(ROOT, "static/js"));
+  if (fs.existsSync(path.join(ROOT, "workgroup/webapp/static/js"))) walk(path.join(ROOT, "workgroup/webapp/static/js"));
+  files.forEach(f => {
+    const s = fs.readFileSync(f, "utf8"), re = /I18N\.(t|tf)\(\s*"((?:[^"\\]|\\.)*)"/g;
+    let m;
+    while ((m = re.exec(s))) {
+      const k = m[2].replace(/\\"/g, '"').replace(/\\n/g, "\n"), kk = k.replace(/\s+/g, " ").trim();
+      if (/[가-힣]/.test(k) && !(kk in ex) && !(k in tp) && !(kk in tp)) miss.push(path.relative(ROOT, f) + ": " + kk);
+    }
+  });
+  eq("i18n: every Korean I18N.t / I18N.tf string in code has an English entry (exact or templates)", miss.slice(0, 5), []);
+}
+
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {
   console.log(`Unit: ${pass} / ${pass + fail} passed`);
   process.exit(fail ? 1 : 0);

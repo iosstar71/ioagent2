@@ -31,7 +31,7 @@ var SideMenu = {
       side.insertAdjacentHTML("afterbegin", '<button type="button" id="neoSideToggle" class="neo-side-toggle" data-click="SideMenu.toggle"></button>');
     }
     // 접었을 때 아이콘만 보이므로 이름을 말풍선으로
-    side.querySelectorAll(".g-side-item").forEach(b => { if (!b.title) b.title = b.textContent.trim(); });
+    side.querySelectorAll(".g-side-item").forEach(b => { if (!b.title) b.title = GShell.LABELS[b.getAttribute("data-tab")] || b.textContent.trim(); });
     this.sync();
   }
 };

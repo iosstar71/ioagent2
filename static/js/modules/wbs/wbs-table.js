@@ -427,7 +427,7 @@ var WbsStatusView = {
   // "선행 1.2.3 지연 (계획 종료 6/10)" 줄들
   tip(w) {
     return w.list.filter(x => x.reasons.length).map(x => I18N.tf("선행 {id} {why} (계획 종료 {end})",
-      { id: x.id, why: x.reasons.map(r => WBSEngine.PRED_REASON[r]).join(" · "), end: x.task.pEnd ? x.task.pEnd.slice(5).replace("-", "/") : "-" })).join("\n");
+      { id: x.id, why: x.reasons.map(r => I18N.t(WBSEngine.PRED_REASON[r])).join(" · "), end: x.task.pEnd ? x.task.pEnd.slice(5).replace("-", "/") : "-" })).join("\n");
   }
 };
 

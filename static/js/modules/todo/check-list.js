@@ -169,7 +169,7 @@ var MenuBadges = {
       if (!n) { if (s) s.remove(); return; }
       if (!s) { s = document.createElement("span"); s.className = "neo-badge"; b.appendChild(s); }
       s.textContent = n > 99 ? "99+" : String(n);
-      s.title = `${this.TIPS[t] || ""} ${n}건`;
+      s.title = I18N.tf("{t}: {n}건", { t: I18N.t(this.TIPS[t] || ""), n });
     });
     // 1단 메뉴(묶음): 하위 화면 수 대신 확인할 건수 합계 (없으면 숨김)
     nav.querySelectorAll(".g-group[data-group]").forEach(g => {
@@ -180,7 +180,7 @@ var MenuBadges = {
       s.textContent = sum > 99 ? "99+" : String(sum);
       s.classList.add("neo-alert");
       s.hidden = !sum;
-      s.title = sum ? `체크할 일 ${sum}건` : "";
+      s.title = sum ? I18N.tf("체크할 일 {n}건", { n: sum }) : "";
     });
   }
 };

@@ -24,16 +24,23 @@ var I18N = {
     if (this._pat) return this._pat;
     const tpl = (typeof I18N_EN !== "undefined" && I18N_EN.templates) || {};
     const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
-    const fromTpl = Object.keys(tpl).map(ko => {
+    // 고정 글자가 많은 틀(더 구체적인 틀)부터 — 짧은 틀("{a} {b}건")이 긴 틀을 가로채지 않게
+    const lit = ko => ko.replace(/\{\w+\}/g, "").length;
+    const fromTpl = Object.keys(tpl).sort((a, b) => lit(b) - lit(a)).map(ko => {
       const names = [];
       const re = new RegExp("^" + ko.split(/(\{\w+\})/).map(part => {
         const m = part.match(/^\{(\w+)\}$/);
         if (m) { names.push(m[1]); return "(.+?)"; }
         return esc(part);
       }).join("") + "$");
-      return [re, (...g) => tpl[ko].replace(/\{(\w+)\}/g, (x, k) => { const i = names.indexOf(k); return i === -1 ? x : g[i + 1]; })];
+      return [re, (...g) => tpl[ko].replace(/\{(\w+)\}/g, (x, k) => { const i = names.indexOf(k); return i === -1 ? x : this._fill(g[i + 1]); })];
     });
     return (this._pat = fromTpl.concat((typeof I18N_EN !== "undefined" && I18N_EN.patterns) || []));
+  },
+  // 틀에 채운 값: 사전에 그대로 있는 말(상태 · 사유 · 유형 이름 등)이면 영어로 — " · " 로 이은 값은 조각마다. 자료(이름 · 제목)는 그대로
+  _fill(v) {
+    const d = this.dict();
+    return String(v).split(" · ").map(x => Object.prototype.hasOwnProperty.call(d, x) ? d[x] : x).join(" · ");
   },
   // 숫자 · 이름이 들어가는 화면 문장: 화면에는 한국어로 채워 넣고, 영어 화면은 위 틀로 번역됨
   //   tf("가중치 {n}%", { n: 30 }) → "가중치 30%"  (i18n-en.js 의 templates 에 같은 틀의 영어를 넣는다)
