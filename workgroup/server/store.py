@@ -624,7 +624,9 @@ class Store:
                         ok_parts[p] = self_stamp(key, user, incoming, server_parts.get(p))
                     # 허용 칸만 고치는 역할(멤버: WBS 실적 · 상태 칸) — 체크아웃 · 파티션 버전 없이 행 단위로 반영
                     for p, items in (ch.get("patch") or {}).items():
-                        if p in ok_parts or not (field_only(user["role"], key) and allows(user["role"], "subsystemOwn") and owns(user.get("subsystem"), p)) \
+                        whole = DATASETS[key]["part"] is None   # 통째 자료(투입 인력): 행마다 담당 확인은 apply_patch
+                        if p in ok_parts or not field_only(user["role"], key) \
+                                or not (whole or (allows(user["role"], "subsystemOwn") and owns(user.get("subsystem"), p))) \
                                 or not isinstance(server_parts.get(p), list):
                             blocked.append(f"{key}[{p}]")
                             continue

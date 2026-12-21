@@ -4767,6 +4767,8 @@ var I18N_EN = (function () {
     "담당 외 서브시스템도 조회 허용": "Allow viewing other subsystems",
     "⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM).": "⛔ You can change only status and actual cells in this list (PLs and PMs add or delete).",
     "⛔ 내가 등록한 항목만 지울 수 있습니다.": "⛔ You can delete only items you registered.",
+    "담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).": "Only people of your subsystems are shown — you can change actual cells only (people and plans: PM).",
+    "요약 보기 — 성명은 가리고 고칠 수 없습니다.": "Summary view — names are masked and nothing can be changed.",
     "VOC 등록 · 내가 등록한 VOC 는 체크아웃 없이 저장합니다.": "Registering VOCs and editing your own VOCs saves without check-out.",
     "내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위).": "Actual and status cells of your own Tasks save without check-out (row by row).",
     "👤 멤버 · 조회 · PMO": "👤 Members · viewers · PMO",

@@ -1522,6 +1522,9 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 .stf-empty { padding: 24px; color: var(--text-muted); }
 .stf-del .btn { padding: 1px 6px; }
 .stf-legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: var(--fs-xs); margin-top: 8px; }
+/* 보는 방식(Permission.staffView): PL = 실적만 · 요약 = 고치는 단추 없음 */
+#tab-staffing[data-view="own"] .stf-plan-tool, #tab-staffing[data-view="masked"] .stf-plan-tool, #tab-staffing[data-view="masked"] .stf-act-tool { display: none; }
+.stf-scope-note { margin: 0 0 8px; padding: 6px 10px; border-radius: 6px; background: var(--primary-tint); color: var(--text-sub); font-size: var(--fs-xs); }
 .stf-key::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; border: 1px solid var(--border-color); }
 .stf-key-manual::before { background: var(--primary); }
 .stf-key-past::before { background: rgba(59, 130, 246, 0.16); background: color-mix(in srgb, var(--chart-actual) 22%, var(--bg-card)); }

@@ -207,7 +207,9 @@ def row_fields(key):
 
 
 def _rkey(r):
-    return str(r.get("id")) if isinstance(r, dict) and r.get("id") is not None else ""
+    if not isinstance(r, dict):
+        return ""
+    return str(r["id"]) if r.get("id") is not None else str(r.get("_uid") or "")
 
 
 def row_mine(key, row, user):
@@ -282,6 +284,7 @@ def apply_patch(key, user, rows, items, stamp):
     충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로"""
     fields = set(row_fields(key))
     own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
+    own_sys = key in ((PERM.get("rows") or {}).get("ownSysRow") or [])
     name = str(user.get("name") or "").strip()
     out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
     by_id = {_rkey(r): r for r in out if isinstance(r, dict)}
@@ -291,7 +294,8 @@ def apply_patch(key, user, rows, items, stamp):
             continue
         r = by_id.get(str(it.get("id")))
         st, was = it.get("set") or {}, it.get("was") or {}
-        if r is None or not isinstance(st, dict) or any(f not in fields for f in st) or (own and (not name or owner_of(r, out) != name)):
+        if r is None or not isinstance(st, dict) or any(f not in fields for f in st) or (own and (not name or owner_of(r, out) != name)) \
+                or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"]))):
             refused += 1
             continue
         bad = [f for f in st if r.get(f) != was.get(f) and r.get(f) != st[f]]
@@ -410,11 +414,38 @@ def upper_changed(rows_in, rows_db, level, check_weight) -> bool:
     return pick(rows_in) != pick(rows_db)
 
 
+def mask_name(n):
+    """성명 가림: 첫 낱말의 처음 · 끝 글자만 (화면 RowRules.maskName 과 같음)"""
+    s = str(n or "")
+    w, sep, rest = s.partition(" ")
+    m = w if len(w) <= 1 else (w[0] + "*" if len(w) == 2 else w[0] + "*" * (len(w) - 2) + w[-1])
+    return m + sep + rest
+
+
+def staff_view(user):
+    s, role = PERM.get("staffing") or {}, user.get("role")
+    if role in s.get("full", []):
+        return "full"
+    if role in s.get("own", []):
+        return "own"
+    if role in s.get("masked", []) or (role in s.get("maskedIfAll", []) and owns_all(user.get("subsystem"))):
+        return "masked"
+    return ""
+
+
 def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
     """[v2.4.0] 개인 데이터(todosData)는 본인 항목과 그 버전 정보만 돌려줌
     [v3.0.0] 사용자 목록은 이 프로젝트의 사용자(관리자 + 참여자)만"""
-    # 투입 인력은 PM · 관리자만 봄
-    if key == "staffingData" and user and user.get("role") not in MANAGER_ROLES:
+    # 투입 인력: PM 전체 · PL 담당 인원(실명) · PMO · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음
+    if key == "staffingData" and user:
+        view = staff_view(user)
+        if view == "full":
+            return value, revs
+        if view == "own":
+            return [r for r in value or [] if isinstance(r, dict) and r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])], revs
+        if view == "masked":
+            tbd = lambda r: str(r.get("empNo") or "").upper() in ("", "TBD")  # noqa: E731 — 정해지지 않은 자리는 가릴 이름이 없음
+            return [r if tbd(r) else dict(r, name=mask_name(r.get("name")), empNo="***") for r in value or [] if isinstance(r, dict)], revs
         return [], {}
     if key == "projectUsers" and value is not None:
         rows = project_users_view(value, pid)

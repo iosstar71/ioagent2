@@ -38,9 +38,22 @@ var Staffing = {
   changed() { persistChanges(); this.render(); },
 
   // ---- 그리기 ----
+  // 보는 방식(Permission.staffView): own = 담당 서브시스템 인원만 · masked = 성명 가림 (Workgroup 은 서버가 이미 거른 자료)
+  visible() {
+    const view = Permission.staffView(), own = Permission.ownSubsystem();
+    const rows = view === "own" ? this.rows().filter(r => r.subsystem && SubsysList.has(own, r.subsystem)) : this.rows();
+    return view === "masked" ? rows.map(r => this.isTbd(r) ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })) : rows;
+  },
   render() {
     if (!document.getElementById("stfTable")) return;
-    const rows = this.rows(), months = this.months(), ref = this.refMonth();
+    const view = Permission.staffView(), pane = document.getElementById("tab-staffing"), note = document.getElementById("stfScopeNote");
+    if (pane) pane.dataset.view = view;
+    if (note) {
+      note.hidden = view === "full";
+      note.textContent = view === "own" ? I18N.t("담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).")
+        : view === "masked" ? I18N.t("요약 보기 — 성명은 가리고 고칠 수 없습니다.") : "";
+    }
+    const rows = this.visible(), months = this.months(), ref = this.refMonth();
     const sums = Metrics.staffSums(rows, ref);
     this.renderKpis(sums, ref);
     this.renderChart(sums, months, ref);
@@ -49,7 +62,7 @@ var Staffing = {
 
   renderKpis(s, ref) {
     const cur = s.byMonth[ref] || { plan: 0, actual: 0 };
-    const tbd = this.rows().filter(r => this.isTbd(r)).length;
+    const tbd = this.visible().filter(r => this.isTbd(r)).length;
     const card = (label, val, sub, cls) => `<div class="stf-kpi${cls ? " " + cls : ""}"><div class="stf-kpi-label">${escapeHtml(I18N.t(label))}</div>`
       + `<div class="stf-kpi-val">${val}</div><div class="stf-kpi-sub">${sub}</div></div>`;
     const rateCls = !s.planToRef ? "" : s.rate >= 95 ? "is-ok" : s.rate >= 85 ? "is-warn" : "is-bad";
@@ -132,8 +145,9 @@ var Staffing = {
     const sumRow = (f, label) => `<tr class="stf-sum-row${f === "actual" ? " stf-sum-act" : ""}">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td>`
       + months.map(k => `<td class="stf-m${this.monthCls(k, ref)}${f === "actual" && k > ref ? " stf-future" : ""}">${f === "actual" && k > ref ? "" : this.fmt((sums.byMonth[k] || {})[f] || 0)}</td>`).join("")
       + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
-    document.getElementById("stfTable").innerHTML = head + `<tbody>${body}</tbody>`
-      + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
+    const html = head + `<tbody>${body}</tbody>` + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
+    const view = Permission.staffView();   // PL: 실적 칸만 · 요약: 모두 잠금
+    document.getElementById("stfTable").innerHTML = view === "full" ? html : RowLock.html("staffingData", html, view === "own");
   },
 
   // 칸을 고친 뒤 표를 다시 그려도 다음 칸으로 옮긴 입력 위치를 지킴

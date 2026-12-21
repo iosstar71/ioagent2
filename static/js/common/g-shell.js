@@ -88,6 +88,7 @@ var GShell = {
     const ed = this.EDITION_TABS[tabId];
     if (ed && (typeof APP_CONFIG === "undefined" || String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
     if (typeof AuthManager !== "undefined" && AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;
+    if (tabId === "tab-staffing" && !Permission.staffView()) return false;   // 조회는 담당 전체(경영진)일 때만
     const b = this._btn(tabId);
     return !b || b.style.display !== "none";
   },

@@ -9,7 +9,10 @@
 //      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
+//      ownSysRow: fieldOnly 중 담당 서브시스템 행만 (투입 인력: PL 은 담당 인원의 실적만)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
+//  - staffing: 투입 인력을 보는 방식 — full 전체 · own 담당 서브시스템 인원(실명, 실적만 고침) · masked 요약(성명 가림)
+//      maskedIfAll: 담당이 전체(ALL)일 때만 요약(경영진), 아니면 보지 않음
 //  JSON 부분은 엄격한 JSON (따옴표 · 끝 쉼표 없음) — 서버가 json 으로 읽음
 // =============================================================================
 var PERMISSIONS = /*PERM-JSON*/{
@@ -27,16 +30,18 @@ var PERMISSIONS = /*PERM-JSON*/{
     "shared": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER"]
   },
   "rows": {
-    "fieldOnly": {"wbsData": ["MEMBER"], "reqMasterData": ["MEMBER"], "deliverablesData": ["MEMBER"], "dependencyData": ["MEMBER"]},
+    "fieldOnly": {"wbsData": ["MEMBER"], "reqMasterData": ["MEMBER"], "deliverablesData": ["MEMBER"], "dependencyData": ["MEMBER"], "staffingData": ["LEAD"]},
     "fields": {
       "wbsData": ["aStart", "aEnd", "aProg"],
       "reqMasterData": ["status"],
       "deliverablesData": ["status", "aDate", "remarks"],
       "dependencyData": ["status", "promiseDate", "doneDate", "checkedAt", "log"],
       "noticesData": ["viewCount"],
-      "communicationsData": ["replies", "status", "viewCount"]
+      "communicationsData": ["replies", "status", "viewCount"],
+      "staffingData": ["actual"]
     },
     "ownTaskOnly": ["wbsData"],
+    "ownSysRow": ["staffingData"],
     "deleteOwn": {"vocData": ["MEMBER"], "defectData": ["MEMBER"], "patchData": ["MEMBER"]},
     "createOwn": {"vocData": ["VIEWER"]},
     "editOwn": {"meetingsData": ["MEMBER"], "noticesData": ["PMO", "LEAD", "MEMBER"], "communicationsData": ["PMO", "LEAD", "MEMBER"]}
@@ -46,8 +51,9 @@ var PERMISSIONS = /*PERM-JSON*/{
   "tabs": {
     "tab-config": ["SYS_ADMIN"],
     "tab-master": ["SYS_ADMIN", "PM"],
-    "tab-staffing": ["SYS_ADMIN", "PM"]
-  }
+    "tab-staffing": ["SYS_ADMIN", "PM", "PMO", "LEAD", "VIEWER"]
+  },
+  "staffing": {"full": ["SYS_ADMIN", "PM"], "own": ["LEAD"], "masked": ["PMO"], "maskedIfAll": ["VIEWER"]}
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;
 
@@ -56,7 +62,13 @@ var RowRules = {
   _has(rule, key, role) { return ((PERMISSIONS.rows[rule] || {})[key] || []).indexOf(role) !== -1; },
   fieldOnly(key, role) { return this._has("fieldOnly", key, role); },
   fields(key) { return PERMISSIONS.rows.fields[key] || []; },
-  rowKey(r) { return r && r.id != null ? String(r.id) : ""; },
+  rowKey(r) { return r && r.id != null ? String(r.id) : (r && r._uid ? String(r._uid) : ""); },
+  // 성명 가림: 첫 낱말의 처음 · 끝 글자만 (김철수 → 김*수, 김수 → 김*) — 서버 permission.mask_name 과 같음
+  maskName(n) {
+    const s = String(n || ""), i = s.indexOf(" "), w = i < 0 ? s : s.slice(0, i), rest = i < 0 ? "" : s.slice(i);
+    const m = w.length <= 1 ? w : w.length === 2 ? w[0] + "*" : w[0] + "*".repeat(w.length - 2) + w[w.length - 1];
+    return m + rest;
+  },
   // 행의 주인: 등록한 사람(regBy) · 회의 주관자 · 글쓴이
   mine(key, row, u) {
     if (!row || !u) return false;
@@ -105,10 +117,11 @@ var RowRules = {
   // 허용 칸만 고치는 역할: 바뀐 칸 목록 [{id, set, was}] (행 추가 · 삭제 · 다른 칸은 버림)
   patch(key, u, cur, base) {
     const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
+    const ownSys = (PERMISSIONS.rows.ownSysRow || []).indexOf(key) !== -1;
     const C = new Map(this._list(cur).map(r => [this.rowKey(r), r])), baseRows = this._list(base), out = [];
     baseRows.forEach(b => {
       const c = C.get(this.rowKey(b));
-      if (!c || (own && !this.ownsTask(b, baseRows, u))) return;
+      if (!c || (own && !this.ownsTask(b, baseRows, u)) || (ownSys && !(b.subsystem && SubsysList.has(u.subsystem, b.subsystem)))) return;
       const set = {}, was = {};
       f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
       if (Object.keys(set).length) out.push({ id: this.rowKey(b), set, was });
@@ -128,10 +141,10 @@ window.RowRules = RowRules;
 var RowLock = {
   html(key, html, open) {
     const f = open === false ? [] : RowRules.fields(key);
-    const ok = a => f.some(x => a.indexOf(`&quot;${x}&quot;`) !== -1 || a.indexOf(`-field="${x}"`) !== -1);
+    const ok = a => f.some(x => a.indexOf(`&quot;${x}&quot;`) !== -1 || a.indexOf(`-field="${x}"`) !== -1 || a.indexOf(` data-f="${x}"`) !== -1);
     return html
       .replace(/<(input|select|textarea)\b([^>]*)>/g, (m, t, a) => /\s(readonly|disabled)(\s|>|=|$)/.test(a) || ok(a) ? m : `<${t} ${t === "select" ? "disabled" : "readonly"}${a}>`)
-      .replace(/<button\b([^>]*\bbtn-danger\b[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
+      .replace(/<button\b([^>]*(?:\bbtn-danger\b|data-btn="delete")[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
   },
   // 이 행을 잠가야 하나 → null(잠그지 않음) · true(허용 칸만) · false(모두)
   mode(key, row) {
