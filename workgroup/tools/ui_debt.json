@@ -88,13 +88,13 @@
   "js/modules/wbs": 36,
   "js/modules/weekly": 22,
   "js/overrides": 8,
-  "js/simple": 48
+  "js/simple": 46
  },
  "total": {
   "css_important": 0,
   "html_inline": 487,
   "html_inline_hex": 37,
   "js_hex": 141,
-  "js_inline": 282
+  "js_inline": 280
  }
 }

@@ -177,7 +177,9 @@ var MailReport = {
       subRows, domainRows, totalPlan, totalAct, totalRate, totalPhase,
       reqTot, reqDoneTot, reqProgTot,
       vocTot: vocOnlyAll.length, vocDoneTot, vocProgTot,
-      defTot: allDefects.length, defDoneTot, defOpenTot
+      defTot: allDefects.length, defDoneTot, defOpenTot,
+      // 외부 의존 · 선행 현안 (PPT · 보기와 같은 자료 — 종합 보고서에서 고른 줄)
+      depReport: (integ && integ.snapshot && Array.isArray(integ.snapshot.depReport)) ? integ.snapshot.depReport : DepStatus.reportData(integ || { scope: "ALL" })
     };
   },
 
@@ -220,6 +222,16 @@ var MailReport = {
         L.push(`    - ${s.code} : 계획 ${s.pProg}% / 실적 ${s.aProg}% / 달성률 ${s.rate}% - ${s.curPhase}`);
       });
     });
+
+    // 공정 진척 다음: 외부 의존 · 선행 현안 (현안을 넣을 때만)
+    if (incIssues && c.depReport.length) {
+      L.push(`■ 외부 의존 · 선행 현안 (${c.depReport.length}건)`);
+      c.depReport.slice(0, 10).forEach(r => {
+        const when = [r.date, r.left].filter(Boolean).join(" ");
+        L.push(`    - [${r.warn}] ${DepStatus.kindKo(r.kind)} ${r.id} ${r.title}${r.party ? ` (${r.party})` : ""}${when ? ` · ${when}` : ""}${r.action ? ` → ${r.action}` : ""}`);
+      });
+      if (c.depReport.length > 10) L.push(`    - 외 ${c.depReport.length - 10}건은 첨부 보고서 참조`);
+    }
 
     // [정형 ③] 요구사항 · VOC · 테스트 결함 현황
     if (incReq || incVoc) {

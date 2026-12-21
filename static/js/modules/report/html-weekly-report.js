@@ -139,6 +139,8 @@ var HtmlWeeklyReport = {
           issuesNotes: pickPmField("issuesNotes")
         },
         sysReports,
+        // 외부 의존 · 선행 현안 (종합 보고서 기준, PPT 와 같은 자료) — 작성 완료본은 그때 실린 줄, 아니면 지금 자료
+        depReport: expData.depReport || [],
         wbs: wbs.map(t => ({
           id: t.id, level: t.level, system: t.system, name: t.name, reqId: t.reqId || "",
           pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: t.aStart || "", aEnd: t.aEnd || "",

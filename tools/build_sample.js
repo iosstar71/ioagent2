@@ -144,9 +144,30 @@ function build(S) {
     dep("DEP-008", { systems: ["PMO"], type: "일반작업", cat: "계정 · 권한", title: "운영 서버 관리자 계정 발급", detail: "계정 발급 메일", party: "인프라운영팀", partyContact: "서인프라 대리", owner: "윤품질 선임", reqDate: "2027-05-20", needDate: "2027-05-30", needManual: true, promiseDate: "2027-05-28", doneDate: "2027-05-28", status: "완료", createdAt: "2027-05-20", checkedAt: "2027-05-28" }),
     dep("DEP-009", { systems: ["MES"], type: "일반작업", cat: "장비 반입 · 설치", title: "현장 키오스크 10대 반입 · 설치", detail: "반입 허가서", party: "총무팀 / 키오스크(협력사)", owner: "이생산 책임", needDate: "2027-08-10", needManual: true, status: "요청전", tasks: "2.3.1.3", createdAt: "2027-06-01", checkedAt: "2027-06-01" })
   ];
+  // ---- 주간보고 W23 종합: 외부 의존 · 선행 현안 (작성 화면에서 고른 것 · 한 줄 조치, 작성 완료 스냅샷) — PPT · 보기 · 메일 시험 자료
+  const w23 = byId(S.weeklyReportsData, "WR-2027-W23-ALL");
+  if (w23) {
+    w23.depItems = {"D:dep-DEP-004": {"action": "생산2팀과 6/10 재요청 — 정지 일정 협의 중"}, "D:dep-DEP-007": {"action": "TF 회신: 06-08 발급 예정"}, "D:dep-DEP-003": {"action": "협력사 납기 07-05 — 대체품 검토"}, "D:dep-DEP-002": {"action": "보안 심의 6월 상정 예정"}, "P:s_1p299rf4e9y1l<s_haowah1611rar": {"action": "선행 정의서 06-11 완료 목표로 인력 보강"}};
+    if (w23.snapshot) { delete w23.snapshot.predHit; w23.snapshot.depReport = W23_DEP_REPORT; }
+  }
   timeline(S);
   return S;
 }
+
+// 위 W23 종합 보고서 스냅샷의 줄 (앱의 DepStatus.reportData 로 만든 것을 그대로 — 작성 완료 시점 자료라 고정)
+const W23_DEP_REPORT = [
+    {"kind": "dep", "system": "OEE", "id": "DEP-004", "title": "2호기 CNC 계측기 설치용 설비 정지 (4시간)", "cat": "일반작업 · 설비 정지", "party": "생산2팀", "date": "06-03", "left": "D+1", "warnCode": "late", "warn": "지연", "owner": "강센서 선임", "action": "생산2팀과 6/10 재요청 — 정지 일정 협의 중"},
+    {"kind": "dep", "system": "MES", "id": "DEP-007", "title": "그룹 통합인증(SSO) 연동 키 발급", "cat": "타 프로젝트", "party": "그룹IT 통합인증 TF", "date": "06-07", "left": "D-3", "warnCode": "warn", "warn": "주의", "owner": "정개발 선임", "action": "TF 회신: 06-08 발급 예정"},
+    {"kind": "dep", "system": "OEE", "id": "DEP-003", "title": "진동 센서 20식 발주 · 입고", "cat": "일반작업 · 발주 · 구매", "party": "구매팀 / 센서텍(협력사)", "date": "06-23", "left": "D-19", "warnCode": "warn", "warn": "주의", "owner": "최설비 책임", "action": "협력사 납기 07-05 — 대체품 검토"},
+    {"kind": "dep", "system": "MES, OEE", "id": "DEP-002", "title": "설비망 ↔ MES 서버 방화벽 오픈 (1883 · 4840)", "cat": "일반작업 · 방화벽", "party": "정보보안팀", "date": "07-26", "left": "D-52", "warnCode": "stale", "warn": "미확인", "owner": "이생산 책임", "action": "보안 심의 6월 상정 예정"},
+    {"kind": "dep", "system": "QMS", "id": "DEP-006", "title": "SPC 관리 한계 기준값 확정 · 승인", "cat": "부서 협조", "party": "공정기술팀", "date": "06-18", "left": "D-14", "warnCode": "ok", "warn": "정상", "owner": "한검사 선임", "action": ""},
+    {"kind": "pred", "system": "OEE", "id": "4.3.1.1", "title": "OEE(가용성 · 성능 · 품질) 산출 엔진 구현 ← 4.2.1.2 수집 데이터 버퍼링 · 재전송 처리", "cat": "", "party": "선행 지연 40% · 종료 05-28", "date": "시작 06-01", "left": "", "warnCode": "late", "warn": "선행 지연", "owner": "최설비 책임", "action": "선행 정의서 06-11 완료 목표로 인력 보강"},
+    {"kind": "pred", "system": "MES", "id": "2.3.2.1", "title": "ERP 생산계획 연계 개발 ← 2.2.2.2 ERP · 설비 인터페이스 정의서 작성", "cat": "", "party": "선행 지연 85% · 종료 04-30", "date": "시작 07-02", "left": "", "warnCode": "late", "warn": "선행 지연", "owner": "이생산 책임", "action": ""},
+    {"kind": "pred", "system": "QMS", "id": "3.3.2.2", "title": "MES 검사 실적 연계 개발 ← 2.3.2.2 설비 데이터 수집 연계 개발", "cat": "", "party": "선행 진행전 · 종료 08-31", "date": "시작 08-13", "left": "", "warnCode": "warn", "warn": "선행이 외부 의존에 걸림", "owner": "박품질 책임", "action": ""},
+    {"kind": "pred", "system": "MES", "id": "2.4.1.1", "title": "통합테스트 시나리오 작성 ← 2.3.1.3 LOT 추적(Traceability) 기능 개발", "cat": "", "party": "선행 진행전 · 종료 07-01", "date": "시작 09-01", "left": "", "warnCode": "warn", "warn": "선행이 외부 의존에 걸림", "owner": "이생산 책임", "action": ""},
+    {"kind": "pred", "system": "MES", "id": "2.4.1.1", "title": "통합테스트 시나리오 작성 ← 2.3.2.2 설비 데이터 수집 연계 개발", "cat": "", "party": "선행 진행전 · 종료 08-31", "date": "시작 09-01", "left": "", "warnCode": "warn", "warn": "선행이 외부 의존에 걸림", "owner": "이생산 책임", "action": ""},
+    {"kind": "pred", "system": "QMS", "id": "3.3.1.3", "title": "SPC 통계 분석 모듈 개발 ← 2.3.1.2 생산실적 수집 모듈 개발", "cat": "", "party": "선행 진행중 62% · 종료 06-11", "date": "시작 06-25", "left": "", "warnCode": "warn", "warn": "선행 미완료 상태에서 시작", "owner": "박품질 책임", "action": ""}
+];
 
 // ---- 1년 시나리오: 기준(6/4) 뒤의 일 — 완료 시점(12/17)까지 (자르는 규칙: core/sample-timeline.js) ----
 //  기준 자료의 값은 바꾸지 않고 _act(WBS 실제 시작 · 종료) · _fut([날짜, 바뀌는 값]) · _from(생기는 날) 만 덧붙임

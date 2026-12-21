@@ -4,7 +4,7 @@
 // =============================================================================
 Object.assign(WeeklyReportManager, {
 
-  _secDefaults: { summary: true, curTasks: true, nxtTasks: true, curMeetings: false, nxtMeetings: false, rvd: false, curPatch: false, planPatch: false },
+  _secDefaults: { summary: true, curTasks: true, nxtTasks: true, deps: true, curMeetings: false, nxtMeetings: false, rvd: false, curPatch: false, planPatch: false },
   _secOpen: null,
   _openDetailKey: null,
   _lastBriefData: null,
@@ -404,6 +404,7 @@ Object.assign(WeeklyReportManager, {
 
     this._renderTaskList("cur");
     this._renderTaskList("nxt");
+    DepStatus.renderWrite();
     // 금주 진행 회의 및 차주 예정 회의 실시간 렌더링
     if (typeof MeetingManager !== "undefined") {
       // 작성 완료본은 작성 시점의 회의 목록

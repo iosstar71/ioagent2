@@ -40,7 +40,9 @@ var I18N = {
   // 틀에 채운 값: 사전에 그대로 있는 말(상태 · 사유 · 유형 이름 등)이면 영어로 — " · " 로 이은 값은 조각마다. 자료(이름 · 제목)는 그대로
   _fill(v) {
     const d = this.dict();
-    return String(v).split(" · ").map(x => Object.prototype.hasOwnProperty.call(d, x) ? d[x] : x).join(" · ");
+    const has = x => Object.prototype.hasOwnProperty.call(d, x);
+    // "지연 40%" 처럼 사전의 말 + 숫자도 (선행 Task 상태 등)
+    return String(v).split(" · ").map(x => has(x) ? d[x] : x.replace(/^(.+) (-?\d+(?:\.\d+)?%)$/, (m, w, n) => has(w) ? `${d[w]} ${n}` : m)).join(" · ");
   },
   // 숫자 · 이름이 들어가는 화면 문장: 화면에는 한국어로 채워 넣고, 영어 화면은 위 틀로 번역됨
   //   tf("가중치 {n}%", { n: 30 }) → "가중치 30%"  (i18n-en.js 의 templates 에 같은 틀의 영어를 넣는다)

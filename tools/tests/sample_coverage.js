@@ -66,6 +66,16 @@ const CASES = [
   ["deliverables: every status and 2 rounds; one past its plan date", ({ S, rep }) => ["작성전", "작성중", "검토요청", "보완완료"].every(st => S.deliverablesData.some(d => d.status === st)) && new Set(S.deliverablesData.map(d => d.round)).size >= 2 && S.deliverablesData.some(d => d.pDate < rep && d.status !== "보완완료" && !d.aDate)],
   ["meetings: done and planned, Action Items done / open / overdue", ({ S, rep }) => { const a = [].concat(...S.meetingsData.map(m => m.actionItems || [])); return S.meetingsData.some(m => m.status === "완료") && S.meetingsData.some(m => m.status === "예정") && a.some(x => x.status === "완료") && a.some(x => x.status !== "완료" && x.targetDate < rep); }],
   ["weekly reports: per subsystem and whole project, finished with snapshot", ({ S }) => S.weeklyReportsData.some(r => r.scope === "SYS") && S.weeklyReportsData.some(r => r.scope === "ALL") && S.weeklyReportsData.some(r => r.status === "DONE" && r.snapshot)],
+  ["weekly report: whole-project snapshot carries external dependency + predecessor rows with one-line actions", ({ S }) => {
+    const d = ((S.weeklyReportsData.find(r => r.id === "WR-2027-W23-ALL") || {}).snapshot || {}).depReport || [];
+    return d.some(r => r.kind === "dep" && r.warnCode === "late") && d.some(r => r.kind === "pred") && d.some(r => r.action);
+  }],
+  ["predecessor status: a delayed predecessor and one waiting on an external dependency", ({ S, E, M, rep }) => {
+    const chain = new Set();
+    M.depView(S.dependencyData, S.wbsData, S.projectConfig, rep).forEach(v => { if (["late", "warn", "stale"].includes(v.warn.code)) v.tasks.forEach(x => chain.add(String(x.id))); });
+    const rows = E.predStatus(S.wbsData, rep, { aheadDays: 14, chainIds: chain }).rows;
+    return rows.some(r => r.reason === "delayed") && rows.some(r => r.reason === "chain");
+  }],
   ["notices (pinned) and board posts with 3 statuses", ({ S }) => S.noticesData.some(n => n.isPinned) && ["OPEN", "PROGRESS", "RESOLVED"].every(st => S.communicationsData.some(c => c.status === st))],
   ["milestones: whole project and one subsystem", ({ S }) => (S.projectConfig.milestones || []).some(m => m.scope === "ALL") && (S.projectConfig.milestones || []).some(m => m.scope && m.scope !== "ALL")]
 ];

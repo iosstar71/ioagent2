@@ -17,7 +17,7 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 6,
+  VERSION: 7,
 
   // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
   UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
@@ -59,6 +59,19 @@ var Migrate = {
         const MAP = { "높음": "상", "보통": "중", "낮음": "하" };
         ["vocData", "reqMasterData"].forEach(k => {
           if (Array.isArray(data[k])) data[k].forEach(r => { if (r && MAP[r.priority]) r.priority = MAP[r.priority]; });
+        });
+      }
+    },
+    {
+      id: "weekly-dep-report",
+      desc: "작성 완료 주간보고 스냅샷의 '선행 지연 영향 Task'(predHit) → '외부 의존 · 선행 현안'(depReport, 선행 줄)",
+      run(data) {
+        if (!Array.isArray(data.weeklyReportsData)) return;
+        data.weeklyReportsData.forEach(r => {
+          const s = r && r.snapshot;
+          if (!s || !Array.isArray(s.predHit)) return;
+          if (!Array.isArray(s.depReport)) s.depReport = s.predHit.map(x => ({ kind: "pred", system: x.system || "", id: x.id || "", title: x.name || "", cat: "", party: x.why || "", date: "", left: "", warnCode: "warn", warn: "선행 지연", owner: x.owner || "", action: "" }));
+          delete s.predHit;
         });
       }
     }

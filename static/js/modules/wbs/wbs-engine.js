@@ -615,6 +615,40 @@ const WBSEngine = {
   },
   PRED_REASON: { delayed: "선행 지연", overlap: "일정 겹침", started: "선행 미완료 상태에서 시작" },
 
+  // 선행 Task 현황 (현황 · 주간보고): 끝나지 않은 Task 마다 끝나지 않은 선행 하나씩 한 줄.
+  //  사유(앞이 먼저) delayed = 선행 지연 · notStarted = 선행 계획 시작이 지났는데 미착수 · chain = 선행이 외부 의존(경고)에 걸림
+  //  · started = 이 Task 는 시작했는데 선행 미완료 · soon = aheadDays 안에 시작하는데 선행 미완료. 어느 것도 아니면 싣지 않음
+  //  opts.chainIds = 경고 중인 외부 의존에 걸린 Task ID (Set), startLeft = 기준일 → 이 Task 계획 시작 (음수 = 지남)
+  PRED_STATUS_REASON: { delayed: "선행 지연", notStarted: "선행 미착수", chain: "선행이 외부 의존에 걸림", started: "선행 미완료 상태에서 시작", soon: "곧 시작 · 선행 미완료" },
+  predStatus(data, ref, opts) {
+    const o = opts || {}, ahead = Number.isFinite(o.aheadDays) ? o.aheadDays : 14, chain = o.chainIds || new Set();
+    const byId = new Map((data || []).map(t => [String(t.id), t]));
+    const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
+    const done = t => (parseFloat(t.aProg) || 0) >= 100;
+    const started = t => (parseFloat(t.aProg) || 0) > 0 || !!(t.aStart && (!ref || t.aStart <= ref));
+    const rank = { delayed: 0, notStarted: 1, chain: 2, started: 3, soon: 4 };
+    const rows = [];
+    (data || []).forEach(t => {
+      if (!t || !t.pred || done(t)) return;
+      const left = t.pStart && ref ? diff(ref, t.pStart) : null, tStarted = started(t);
+      this.predIds(t).forEach(id => {
+        const p = byId.get(id);
+        if (!p || p === t || done(p)) return;
+        let reason = "";
+        if (this.getTaskStatus(p, ref).code === "delayed") reason = "delayed";
+        else if (p.pStart && ref && p.pStart <= ref && !started(p)) reason = "notStarted";
+        else if (chain.has(String(p.id))) reason = "chain";
+        else if (tStarted) reason = "started";
+        else if (left !== null && left <= ahead) reason = "soon";
+        if (reason) rows.push({ task: t, pred: p, reason, startLeft: left, taskStarted: tStarted });
+      });
+    });
+    rows.sort((a, b) => rank[a.reason] - rank[b.reason] || (a.startLeft === null ? 1e6 : a.startLeft) - (b.startLeft === null ? 1e6 : b.startLeft) || String(a.task.id).localeCompare(String(b.task.id), undefined, { numeric: true }));
+    const s = { rows: rows.length, tasks: new Set(rows.map(r => r.task)).size, delayed: 0, notStarted: 0, chain: 0, started: 0, soon: 0 };
+    rows.forEach(r => { s[r.reason]++; });
+    return { rows, stats: s };
+  },
+
   // 하위 행 묶음: WBS ID "1.2" 의 하위 = ID 가 "1.2." 로 시작하는 행 (자료 순서 그대로).
   //  행마다 전체를 훑으면 1,000줄에서 계산 한 번에 백만 번 비교 — 한 번 훑어 묶어 두고 꺼내 씀
   descendants(data) {

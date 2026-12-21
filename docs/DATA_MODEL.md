@@ -86,7 +86,7 @@
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
 | `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |
-| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료) |
+| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `depItems`{열쇠: {off, action}}(외부 의존 · 선행 현안 — 체크 해제 · 한 줄 조치. 열쇠 `D:<외부 의존 _uid>` · `P:<Task _uid><<선행 _uid>`) `snapshot`(작성 완료 시점 자료 — `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
 
 ## 4. 예전 자료 변환 목록
 

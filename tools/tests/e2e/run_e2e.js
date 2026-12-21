@@ -975,10 +975,10 @@ async function main() {
       const c = CheckList.collect(null, false);
       const g = TodoCenter.autoGroups().groups.find(x => x.key === "pred");
       const rep = WeeklyExport.takeSnapshot({ startDate: projectConfig.reportDate, endDate: projectConfig.reportDate, nextStartDate: projectConfig.reportDate, nextEndDate: projectConfig.reportDate });
-      return { dots, hit: c.predHit.length, grp: g ? g.items.length : -1, snap: (rep.predHit || []).map(x => x.id).join() };
+      return { dots, hit: c.predHit.length, grp: g ? g.items.length : -1, snap: (rep.depReport || []).filter(x => x.kind === "pred").map(x => x.id).join() };
     });
-    check("Gantt orange dot, check list '선행 지연 영향', weekly report snapshot list the same 4 Tasks",
-      vw.dots === 4 && vw.hit === 4 && vw.grp === 4 && vw.snap.split(",").length === 4, JSON.stringify(vw));
+    check("Gantt orange dot and check list '선행 지연 영향' list the same 4 Tasks; the weekly report snapshot carries the predecessor status rows",
+      vw.dots === 4 && vw.hit === 4 && vw.grp === 4 && vw.snap.split(",").length === 6, JSON.stringify(vw));
     const xlp = await sx.evaluate(() => {
       const raw = { id: "9.1", level: "2", system: "MES", name: "x", pred: "1.2, 1.3;1.4 1.5" };
       return { norm: ExcelSync._normalizeRowData("wbs", raw, 0).pred, col: ExcelSync.TAB_SCHEMAS.wbs.some(c => c.key === "pred" && c.label === "선행 Task") };
@@ -1183,6 +1183,52 @@ async function main() {
       return o;
     });
     check("Restore points: each row has a delete button (asks first); the admin can pick the project to list", bk.pick && bk.opts >= 2 && bk.del >= 2 && bk.after, JSON.stringify(bk));
+    // 외부 의존 · 선행 Task 현황: 현황 › 지연·이슈 카드 · 주간보고 자동 수집(체크 · 한 줄 조치 · ✓) · 보기 · PPT · 메일 (샘플 W23)
+    const ds = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      GShell.go("tab-ops-v2"); await wait(700);
+      const root = document.getElementById("opsV2Root");
+      o.kpi = root.querySelectorAll(".ops-kpi-grid .kpi-card").length;
+      o.depRows = root.querySelectorAll('[data-ops-sec="dep"] tbody tr').length;
+      o.boxes = [...root.querySelectorAll('[data-ops-sec="dep"] .dep-bk-n')].map(x => x.textContent).join();
+      o.predRows = root.querySelectorAll('[data-ops-sec="pred"] tbody tr').length;
+      root.querySelector('[data-ops-sec="dep"] .dep-bk').click(); await wait(300);   // 필요일 지남 칸만
+      o.pastOnly = document.querySelectorAll('#opsV2Root [data-ops-sec="dep"] tbody tr').length;
+      DepStatus.setFilter("dep", "ALL"); DepStatus.setFilter("pred", "chain"); await wait(200);
+      o.chainOnly = document.querySelectorAll('#opsV2Root [data-ops-sec="pred"] tbody tr').length;
+      DepStatus.setFilter("pred", "ALL");
+      // 주간보고 작성: 종합 W23 — 자동 수집, 체크 해제 · 한 줄 조치 · ✓ (외부 의존 최근 확인일)
+      const wk = WeeklyReportManager.findWeekForDate(projectConfig.reportDate).weekNum;
+      GShell.go("tab-weekly-report"); await wait(600);
+      WeeklyReportManager.openReport(wk, "ALL", ""); await wait(600);
+      const rep = WeeklyReportManager.currentWeekReport, keep = JSON.stringify(rep.depItems || {});
+      o.writeRows = document.querySelectorAll("#wrDepBody tr").length;
+      const rows = DepStatus.reportRows(rep);
+      const box = document.querySelector('#wrDepBody input[type="checkbox"]'); box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
+      o.off = rep.depItems[rows[0].key] && rep.depItems[rows[0].key].off === true && document.querySelector("#wrDepBody tr").classList.contains("wr-dep-off");
+      o.inReport = DepStatus.reportData(rep).length === rows.length - 1;
+      const dRow = rows.find(r => r.kind === "dep" && r.warnCode === "warn");   // 주의는 확인해도 주의 그대로 (아래 시험의 미확인 건은 두고)
+      DepStatus.confirm(dRow.key, dRow.depKey);
+      o.checked = DepList._find(dRow.depKey).checkedAt === DayUtil.rep() && DepStatus._touched;
+      rep.depItems = JSON.parse(keep); DepStatus._touched = false; WeeklyReportManager._draftBase = WeeklyReportManager._canon(rep);
+      // 보기 · PPT · 메일: 작성 완료 스냅샷의 줄 (한 줄 조치 포함)
+      const snap = weeklyReportsData.find(r => r.id === rep.id).snapshot.depReport;
+      o.snap = snap.length;
+      ReportTabs.open("view"); await wait(800);
+      const sec = document.querySelector('.wr-sec-card[data-wv-sec="deps"]');
+      o.view = sec ? sec.querySelectorAll("tbody tr").length : -1;
+      const deck = ExecDeck.build(wk);
+      o.ppt = deck.slides.findIndex(x => /외부 의존·선행 현안/.test(x.name)) === deck.slides.findIndex(x => /지연·현안/.test(x.name)) + 1;
+      o.mail = /외부 의존 · 선행 현안 \(11건\)/.test(MailReport.generate({}).body);
+      o.model = WeeklyExport.model(WeeklyReportManager.buildWeekIntegrated(wk)).sections[2].tables.some(t => t.title === "외부 의존 · 선행 현안" && t.rows.length === 11);
+      return o;
+    });
+    check("Status › delays: 6 KPIs, external dependency card (need-by boxes filter the table) and predecessor Task card",
+      ds.kpi === 6 && ds.depRows === 8 && ds.boxes === "1,1,0,4,2" && ds.predRows === 6 && ds.pastOnly === 1 && ds.chainOnly === 3, JSON.stringify(ds));
+    check("Weekly report: external dependency · predecessor rows collected, unchecked rows left out, ✓ records the check date",
+      ds.writeRows === 11 && ds.off && ds.inReport && ds.checked, JSON.stringify(ds));
+    check("Weekly report view · PPT (after delays) · mail · Word/Excel carry the completed report's dependency rows",
+      ds.snap === 11 && ds.view === 11 && ds.ppt && ds.mail && ds.model, JSON.stringify(ds));
     // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
     const dp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

@@ -346,6 +346,20 @@ var Metrics = {
     });
     return s;
   },
+  // 필요일 분포 (미완료만): past = 기준일 전 · thisWeek = 기준일 ~ 이번 주 끝 · nextWeek = 다음 주 · weeks2to4 = 그 뒤 3주 · later = 그 뒤
+  //  필요일이 없으면 noDate. weekEnd = 기준일이 든 주의 마지막 날
+  DEP_BUCKETS: ["past", "thisWeek", "nextWeek", "weeks2to4", "later"],
+  depBuckets(views, ref, weekEnd) {
+    const out = { past: [], thisWeek: [], nextWeek: [], weeks2to4: [], later: [], noDate: [] };
+    (views || []).forEach(v => {
+      if (v.warn.code === "none") return;
+      if (!v.need) { out.noDate.push(v); return; }
+      const toEnd = this._dayDiff(weekEnd, v.need);
+      const k = v.need < ref ? "past" : toEnd <= 0 ? "thisWeek" : toEnd <= 7 ? "nextWeek" : toEnd <= 28 ? "weeks2to4" : "later";
+      out[k].push(v);
+    });
+    return out;
+  },
   // WBS 번호가 바뀌면 관련 Task ID 를 따라 바꿈 (taskUids 우선, 없으면 예전 ID → 새 Task)
   depRelink(list, byOld, byUid) {
     (list || []).forEach(dep => {

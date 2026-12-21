@@ -11,7 +11,7 @@
 var WeeklyView = {
   sys: "ALL",
   _col: null,
-  _secDefaults: { narr: true, scurve: true, subsystems: true, meetings: false, patches: false, details: false },
+  _secDefaults: { narr: true, scurve: true, subsystems: true, deps: true, meetings: false, patches: false, details: false },
   _secOpen: null,
   _scurveDrawn: false,
 
@@ -109,6 +109,7 @@ var WeeklyView = {
       ${this._narr(d)}
       ${this._scurveSec(d)}
       ${this._subsystems(d)}
+      ${this._deps(d)}
       ${this._meetings(d)}
       ${this._patches(d)}
       ${this._details(d)}`;
@@ -202,12 +203,13 @@ var WeeklyView = {
   _table(cols, rows, empty) {
     if (!rows.length) return `<div class="wv-empty">${escapeHtml(empty)}</div>`;
     return `<div class="table-container wv-table"><table class="m-table"><thead><tr>${cols.map(c => `<th>${escapeHtml(c[0])}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map(r => `<tr>${cols.map(c => { const v = c[1](r); return `<td class="${c[2] || ""}">${c[3] ? this._tag(v) : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+      <tbody>${rows.map(r => `<tr>${cols.map(c => { const v = c[1](r); return `<td class="${c[2] || ""}">${c[3] ? this._tag(v, typeof c[3] === "function" ? c[3](r) : "") : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
   },
   _pct(v) { return `${Math.round(parseFloat(v) || 0)}%`; },
-  _tag(st) {
+  // cls 를 주면 그 색 (상태 칸 정의의 4번째가 함수일 때 — 글자로 색을 짐작하지 않음)
+  _tag(st, given) {
     const s = String(st || "-");
-    const cls = /완료|종결|요구 반영|DONE/.test(s) ? "tag-completed" : /지연|심각|긴급/.test(s) ? "tag-delayed" : /진행|검토/.test(s) ? "tag-progress" : "tag-ready";
+    const cls = given || (/완료|종결|요구 반영|DONE/.test(s) ? "tag-completed" : /지연|심각|긴급/.test(s) ? "tag-delayed" : /진행|검토/.test(s) ? "tag-progress" : "tag-ready");
     return `<span class="status-tag ${cls}">${escapeHtml(s)}</span>`;
   },
   // 금주 · 이후로 나누기 (날짜 필드 key, 주간보고 주차 기준)
@@ -259,6 +261,22 @@ var WeeklyView = {
       </details>`;
     }).join("");
     return this._secCard("subsystems", `🏢 ${escapeHtml(I18N.t("서브시스템별 보고"))}`, brief, body);
+  },
+
+  // ---- 외부 의존 · 선행 현안 (Task 진척 다음, 작성 화면에서 체크한 줄) ----
+  _depRows(d) { return (d.depReport || []).filter(r => this.sys === "ALL" || String(r.system || "").split(/,\s*/).indexOf(this.sys) !== -1); },
+  _depCols() {
+    return [[I18N.t("경고"), r => r.warn, "u-tc", r => DepList.WARN_CLS[r.warnCode] || "tag-ready"], [I18N.t("구분"), r => DepStatus.kindLabel(r.kind), "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"],
+      [I18N.t("내용"), r => r.title + (r.cat ? ` (${DepStatus.catLabel(r.cat)})` : "")], [I18N.t("상대 · 선행"), r => r.party || "-"],
+      [I18N.t("필요일 · 시작"), r => [r.date, r.left].filter(Boolean).join(" "), "u-tc"], [I18N.t("이번 주 진행 · 조치"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"]];
+  },
+  _depBrief(rows) {
+    const dep = rows.filter(r => r.kind === "dep"), cnt = c => dep.filter(r => r.warnCode === c).length;
+    return I18N.tf("{n}건 — 외부 의존 {d} (지연 {l} · 주의 {w} · 미확인 {s}) · 선행 Task {p}", { n: rows.length, d: dep.length, l: cnt("late"), w: cnt("warn"), s: cnt("stale"), p: rows.length - dep.length });
+  },
+  _deps(d) {
+    const rows = this._depRows(d);
+    return this._secCard("deps", `🔗 ${escapeHtml(I18N.t("외부 의존 · 선행 현안"))}`, escapeHtml(this._depBrief(rows)), this._table(this._depCols(), rows, I18N.t("보고할 외부 의존 · 선행 현안이 없습니다.")));
   },
 
   // ---- 회의 (금주 실적 · 이후 계획) ----
@@ -391,6 +409,8 @@ var WeeklyView = {
       tables: [tbl(I18N.tf("금주 Task {n}", { n: r.currentWeekTasks.length }), this._taskCols(false), r.currentWeekTasks, I18N.t("금주 Task 가 없습니다.")),
         tbl(I18N.tf("차주 Task {n}", { n: r.nextWeekTasks.length }), this._taskCols(true), r.nextWeekTasks, I18N.t("차주 Task 가 없습니다."))]
     }));
+    const dr = this._depRows(d);
+    sections.push({ title: I18N.t("외부 의존 · 선행 현안"), tables: [tbl(this._depBrief(dr), this._depCols(), dr, I18N.t("보고할 외부 의존 · 선행 현안이 없습니다."))] });
     const mt = this._meetingRows(d), pt = this._patchRows(d);
     sections.push({ title: I18N.t("회의"), tables: [tbl(I18N.tf("금주 회의 {n}", { n: mt.cur.length }), this._meetingCols(), mt.cur, I18N.t("금주 회의가 없습니다.")),
       tbl(I18N.tf("이후 회의 계획 {n}", { n: mt.next.length }), this._meetingCols(), mt.next, I18N.t("예정된 회의가 없습니다."))] });

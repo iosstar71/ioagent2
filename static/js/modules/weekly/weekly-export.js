@@ -123,9 +123,8 @@ var WeeklyExport = {
       // 경영 보고 장표용: 지연 과업 · 마일스톤
       delayed: (wbsData || []).filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed")
         .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: t.owner || "", bVar: Baseline.varOf(t, projectConfig) })),
-      // 선행 지연 영향 Task (선행 Task 가 늦거나 일정이 겹침)
-      predHit: [...WBSEngine.predWarnings(wbsData || [], projectConfig.reportDate).entries()].slice(0, 40)
-        .map(([t, r]) => ({ id: t.id, system: t.system, name: t.name, owner: t.owner || "", why: WbsStatusView.tip(r).replace(/\n/g, " · ") })),
+      // 외부 의존 · 선행 현안 — 작성 화면에서 체크한 줄 + 한 줄 조치 (DepStatus.reportData)
+      depReport: DepStatus.reportData(rep),
       // 기준선 대비 (기준선을 확정한 뒤에만 has: true)
       baseline: Baseline.summary(wbsData, projectConfig),
       milestones: (projectConfig.milestones || []).filter(x => x && x.date && x.name && x.date >= WBSEngine.addDays(rep.startDate, -7))
@@ -173,9 +172,6 @@ var WeeklyExport = {
         [11, 13, 15, 12, 8, 8, 8, 8, 9, 8],
         subRows.map(r => [r[0], r[1], r[2], r[3], `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), pct(r[8]), `${r[9]}건`]),
         r => `[${r[1]}] 가중치 ${r[4]} · 계획 ${r[6]} · 실적 ${r[7]} · 달성률 ${r[8]} · 지연 ${r[9]} (${r[0]}, PM ${r[3]})`)]
-        .concat(Array.isArray(d.predHit) ? [T("선행 지연 영향 Task", ["서브시스템", "WBS ID", "Task명", "담당자", "선행 Task"], [11, 10, 30, 10, 45],
-          d.predHit.filter(x => inScope(x.system)).map(x => [x.system, x.id, x.name, x.owner, x.why]),
-          r => `[${r[0]}] ${r[1]} ${r[2]}${r[3] ? ` (담당 ${r[3]})` : ""} — ${r[4]}`, "선행 지연 영향 Task 없음")] : [])
     };
     // 2·3. 금주 실적 / 차주 계획
     const taskRow = (t, cur) => cur
@@ -198,6 +194,11 @@ var WeeklyExport = {
         (rep.nextWeekTasks || []).map(t => taskRow(t, false)),
         r => `[${r[0]}] ${r[1]} ${r[2]}${r[3] ? ` (담당 ${r[3]})` : ""} — 목표 ${r[4]}${r[6] ? `: ${r[6]}` : ""}`,
         "차주 계획 항목 없음")]
+        // 외부 의존 · 선행 현안 (Task 진척 다음 — 작성 화면에서 체크한 줄)
+        .concat(Array.isArray(d.depReport) ? [T("외부 의존 · 선행 현안", ["경고", "구분", "서브시스템", "ID", "내용", "상대 · 선행", "필요일 · 시작", "이번 주 진행 · 조치", "담당자"],
+          [8, 8, 11, 10, 32, 20, 12, 32, 10],
+          d.depReport.filter(x => String(x.system || "").split(/,\s*/).some(inScope)).map(x => [x.warn, DepStatus.kindKo(x.kind), x.system, x.id, x.title + (x.cat ? ` (${x.cat})` : ""), x.party, [x.date, x.left].filter(Boolean).join(" "), x.action, x.owner]),
+          r => `[${r[2]}] ${r[1]} ${r[3]} ${r[4]} — ${r[0]}, ${r[6]}${r[7] ? `: ${r[7]}` : ""}`, "외부 의존 · 선행 현안 없음")] : [])
     };
     // 4. 이슈 · 요구사항 · VOC
     const reqBySys = {};

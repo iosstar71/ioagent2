@@ -1158,6 +1158,31 @@
           </div>
         </div>
 
+        <div class="card wr-sec-card" data-wr-sec="deps">
+          <div class="card-title wr-sec-head">
+            <button type="button" class="wr-sec-toggle" data-click="WeeklyReportManager.toggleSection" data-click-args='["deps"]' aria-expanded="true">
+              <span class="wr-sec-chev" aria-hidden="true">▾</span>
+              <span class="wr-sec-title">🔗 외부 의존 · 선행 현안</span>
+              <span id="wrBrief_deps" class="wr-sec-brief">0건</span>
+            </button>
+            <div class="u-flex u-gap-6 u-ai-center u-wrap">
+              <button class="btn btn-xs" data-btn="refresh" data-click="DepStatus.renderWrite">🔄 다시 수집</button>
+              <button class="btn btn-xs" data-btn="nav" data-click="GShell.go" data-click-args='["tab-dep"]'>🔗 외부 의존 화면 열기</button>
+            </div>
+          </div>
+          <div class="wr-sec-body">
+          <div id="wrDepCriteria" class="wr-dep-crit"></div>
+          <div class="table-container">
+            <table class="matrix-table wr-dep-table">
+              <thead>
+                <tr><th>보고</th><th>구분</th><th>서브시스템</th><th>ID</th><th>내용</th><th>상대 · 선행</th><th>필요일 · 시작</th><th>경고</th><th>이번 주 진행 · 조치</th><th>확인</th></tr>
+              </thead>
+              <tbody id="wrDepBody"></tbody>
+            </table>
+          </div>
+          </div>
+        </div>
+
         <div class="u-flex u-col u-gap-10 u-mt-14 wr-sub-sections">
         <div class="card u-mb-0 wr-sec-card is-collapsed" data-wr-sec="curMeetings">
           <div class="card-title wr-sec-head">
@@ -3944,6 +3969,7 @@
   <script src="static/js/simple/simple-defects.js"></script>
   <script src="static/js/simple/simple-patch.js"></script>
   <script src="static/js/modules/dependency/dep-list.js"></script>
+  <script src="static/js/modules/dependency/dep-status.js"></script>
   <script src="static/js/simple/simple-enhancements.js"></script>
   <script src="static/js/simple/simple-dashboard-v2.js"></script>
   <script src="static/js/simple/simple-mode.js"></script>

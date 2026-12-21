@@ -78,13 +78,13 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 36,
   "js/modules/weekly": 22,
-  "js/simple": 48
+  "js/simple": 46
  },
  "total": {
   "css_important": 0,
   "html_inline": 331,
   "html_inline_hex": 4,
   "js_hex": 124,
-  "js_inline": 264
+  "js_inline": 262
  }
 }

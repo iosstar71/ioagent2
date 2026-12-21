@@ -887,6 +887,26 @@ Object.assign(ExecDeck, {
       });
     }
 
+    // 지연 · 현안 다음: 외부 의존 · 선행 현안 (주간보고 작성 화면에서 체크한 줄 + 한 줄 조치, 넘치면 (계속) 장)
+    const depRep = Array.isArray(c.data.depReport) ? c.data.depReport : [];
+    if (on("deps") && depRep.length) {
+      mark("외부 의존 · 선행 현안");
+      const nDep = depRep.filter(r => r.kind === "dep").length;
+      const title = `외부 의존 · 선행 현안 (외부 의존 ${nDep}건 · 선행 Task ${depRep.length - nDep}건)`;
+      const els = headA4(title);
+      const label = "■ 외부 의존 · 선행 현안 및 이번 주 조치";
+      els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
+      const pill = r => r.warnCode === "late" ? { bg: CLR.RED_BG, fg: CLR.RED } : r.warnCode === "ok" ? { bg: CLR.OK_BG, fg: CLR.OK } : { bg: CLR.ORG_BG, fg: CLR.WARN };
+      const depRows = depRep.map(r => [
+        { text: r.warn, pill: true, pillBg: pill(r).bg, color: pill(r).fg }, DepStatus.kindKo(r.kind), { text: r.system || "-", bold: true }, r.id || "-",
+        { text: r.title || "-", align: "l", bold: true, sub: r.cat || "" }, { text: r.party || "-", align: "l" },
+        { text: r.date || "-", sub: r.left || "", subColor: r.warnCode === "late" ? CLR.RED : CLR.WARN }, { text: r.action || "-", align: "l" }, r.owner || "-"
+      ]);
+      const depCols = [["경고", 0.92], ["구분", 0.72], ["서브시스템", 0.78], ["ID", 0.8], ["내용", 2.2, "l"], ["상대 · 선행", 1.3, "l"], ["필요일 · 시작", 0.85], ["이번 주 진행 · 조치", 1.82, "l"], ["담당자", 0.7]];
+      drawTable(els, 0.36, 1.16, depCols, depRows, 0.34, { label });
+      addSlide({ name: "외부 의존·선행 현안", els });
+    }
+
     // Slide 7+: 테스트 결함 현황
     if (on("defect") && (allDefs.length > 0 || Metrics.hasTestStage(allVocs, refDate))) {
       mark("테스트 결함 현황 (판정별 · 조치율)");

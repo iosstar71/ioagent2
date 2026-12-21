@@ -349,6 +349,9 @@ var WeeklyReportManager = {
     const snaps = (allRep && allRep.snapshot ? [allRep.snapshot] : []).concat(sysReps.map(r => r.snapshot).filter(Boolean)).sort((a, b) => String(b.takenAt).localeCompare(String(a.takenAt)));
     if (allRep && allRep.snapshot) rep.snapshot = allRep.snapshot;
     else if (snaps.length) rep.snapshot = snaps[0];
+    // 외부 의존 · 선행 현안: 종합 보고서에서 고른 것 — 종합 보고서 스냅샷이 없으면 지금 자료로 (서브시스템 스냅샷은 그 범위뿐이라)
+    rep.depItems = allRep && allRep.depItems ? allRep.depItems : {};
+    if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep) });
     rep.revision = allRep ? (allRep.revision || 1) : 0;
     rep.status = "DONE";
     return rep;
@@ -535,7 +538,9 @@ var WeeklyReportManager = {
     const idx = weeklyReportsData.findIndex(r => r.id === rep.id);
     if (idx !== -1) weeklyReportsData[idx] = copy;
     else weeklyReportsData.push(copy);
-    const res = await SyncManager.save(["weeklyReportsData"], { notify: false });
+    // 작성 화면의 [✓] 는 외부 의존 대장(최근 확인일)을 고침 — 보고서와 함께 저장
+    const res = await SyncManager.save(["weeklyReportsData"].concat(DepStatus._touched ? ["dependencyData"] : []), { notify: false });
+    if (res.ok || res.nothing) DepStatus._touched = false;
     if (!(res.ok || res.nothing)) return false;
     this._draftBase = this._canon(this.currentWeekReport);
     this.render();

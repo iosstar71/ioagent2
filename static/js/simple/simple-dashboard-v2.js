@@ -6,8 +6,8 @@
 // =============================================================================
 var SimpleDashboardV2 = {
   _opsFilter: { domain: "ALL", system: "ALL", kind: "ALL" },
-  _opsSecOpen: { tracker: true, subsys: false, patch: false },
-  _opsSecDefaults: { tracker: true, subsys: false, patch: false },
+  _opsSecOpen: { tracker: true, dep: true, pred: true, subsys: false, patch: false },
+  _opsSecDefaults: { tracker: true, dep: true, pred: true, subsys: false, patch: false },
   _progFilter: { domain: "ALL", system: "ALL" },
   _bound: false,
 
@@ -261,7 +261,7 @@ var SimpleDashboardV2 = {
       ${this._heroBannerHtml(wp, achv, gap, refDate)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}
 
-      <div class="grid-4 u-mb-12" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+      <div class="ops-kpi-grid u-mb-12">
         <div class="kpi-card kpi-tone-info">
           <div class="kpi-title">종합 계획 진척</div>
           <div class="kpi-value">${wp.plan.toFixed(1)}%</div>
@@ -486,7 +486,10 @@ var SimpleDashboardV2 = {
     const openTracker = !!this._opsSecOpen.tracker;
     const openSubsys = !!this._opsSecOpen.subsys;
     const openPatch = !!this._opsSecOpen.patch;
-    const allOpsOpen = openTracker && openSubsys && (!hasPatch || openPatch);
+    const openDep = !!this._opsSecOpen.dep, openPred = !!this._opsSecOpen.pred;
+    const allOpsOpen = openTracker && openDep && openPred && openSubsys && (!hasPatch || openPatch);
+    // 외부 의존 · 선행 Task (DepStatus) — 도메인 · 서브시스템 필터를 그대로
+    const dc = DepStatus.collect(f.domain === "ALL" && f.system === "ALL" ? null : d.systems);
     const trackerBrief = d.delayItems.length
       ? `<span class="wr-brief-warn">지연 ${d.delayItems.length}건</span> · REQ ${d.reqDelayed.length} · VOC ${d.vocDelayed.length} · 결함 ${d.defDelayed.length} · AI ${d.actDelayed.length}`
       : "지연 0건";
@@ -501,7 +504,7 @@ var SimpleDashboardV2 = {
         </div>
       `)}
 
-      <div class="grid-4 u-mb-12" style="grid-template-columns:repeat(4, minmax(0, 1fr));">
+      <div class="ops-kpi-grid u-mb-12">
         <div class="kpi-card ${d.reqDelayed.length ? "kpi-tone-bad" : "kpi-tone-ok"} u-pointer" data-v2-act="go-tab" data-v2-tab="tab-req">
           <div class="kpi-title">📌 요구사항 (완료율 ${pct(d.reqDone, d.reqs.length)}%)</div>
           <div class="kpi-value">${d.reqOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.reqs.length}</span></div>
@@ -522,6 +525,7 @@ var SimpleDashboardV2 = {
           <div class="kpi-value">${d.actOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.acts.length}</span></div>
           <div class="kpi-sub">미결 ${d.actOpen} · 기한 지연 <b class="${d.actDelayed.length ? "u-c-danger" : ""}">${d.actDelayed.length}건</b></div>
         </div>
+        ${DepStatus.kpiHtml(dc)}
       </div>
 
       <div class="card u-mb-12 wr-sec-card${openTracker ? "" : " is-collapsed"}" data-ops-sec="tracker">
@@ -565,7 +569,10 @@ var SimpleDashboardV2 = {
         </div>
       </div>
 
-      <div class="card wr-sec-card${openSubsys ? "" : " is-collapsed"}" data-ops-sec="subsys">
+      ${DepStatus.depCardHtml(dc, openDep)}
+      ${DepStatus.predCardHtml(dc, openPred)}
+
+      <div class="card u-mt-12 wr-sec-card${openSubsys ? "" : " is-collapsed"}" data-ops-sec="subsys">
         <div class="card-title wr-sec-head">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="subsys" aria-expanded="${openSubsys ? "true" : "false"}">
             <span class="wr-sec-chev">▾</span>

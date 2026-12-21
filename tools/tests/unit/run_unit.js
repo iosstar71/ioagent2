@@ -169,6 +169,19 @@ function eq(name, got, want) {
     [["1.1:delayed"], ["1.2:overlap"], ["1.2:started"], ["1.3:"]]);
   eq("predCheck: a finished Task has no warning; unknown ID is missing", [reasons("2.5"), E.predCheck({ pred: "9.9" }, d, rep).list[0].missing], [["1.1:", "1.2:", "1.3:"], true]);
   eq("predWarnings: only Tasks with a warning", [...E.predWarnings(d, rep).keys()].map(t => t.id), ["2.1", "2.2", "2.3"]);
+  const d2 = d.concat([
+    { id: "3.1", isLeaf: true, pStart: "2027-03-08", pEnd: "2027-04-30", pProg: 0, aProg: 0 },
+    { id: "3.2", isLeaf: true, pred: "3.1", pStart: "2027-05-01", pEnd: "2027-05-30", pProg: 0, aProg: 0 },
+    { id: "3.3", isLeaf: true, pStart: "2027-04-01", pEnd: "2027-04-20", pProg: 0, aProg: 0 },
+    { id: "3.4", isLeaf: true, pred: "3.3", pStart: "2027-06-01", pEnd: "2027-06-30", pProg: 0, aProg: 0 }
+  ]);
+  const ps = E.predStatus(d2, rep, { aheadDays: 14, chainIds: new Set(["3.3"]) });
+  eq("predStatus: reasons in order delayed > notStarted > chain > started > soon",
+    ps.rows.map(x => x.task.id + "<" + x.pred.id + ":" + x.reason + ":" + x.startLeft),
+    ["2.1<1.1:delayed:5", "3.2<3.1:notStarted:52", "3.4<3.3:chain:83", "2.3<1.2:started:11", "2.2<1.2:soon:5"]);
+  eq("predStatus: no chain set → far-off Task with a waiting predecessor is not listed; window 3 days drops 'soon'",
+    [E.predStatus(d2, rep, { aheadDays: 14 }).rows.some(x => x.task.id === "3.4"), E.predStatus(d2, rep, { aheadDays: 3 }).rows.some(x => x.reason === "soon"), ps.stats.tasks],
+    [false, false, 5]);
   const cyc = [{ id: "A", pred: "" }, { id: "B", pred: "A" }, { id: "C", pred: "B" }, { id: "D", pred: "" }];
   eq("predCycle: A←B←C, adding C (or B) as A's predecessor loops; D does not", [E.predCycle(cyc, cyc[0], "C"), E.predCycle(cyc, cyc[0], "B"), E.predCycle(cyc, cyc[0], "D"), E.predCycle(cyc, cyc[0], "A")], [true, true, false, true]);
   const r = [{ id: "1", level: 1, system: "A" }, { id: "1.1", level: 2, system: "A" }, { id: "1.2", level: 2, system: "A", pred: "1.1" }, { id: "1.3", level: 2, system: "A", pred: "1.2, 7.7" }];
@@ -478,6 +491,11 @@ async function zipPackTests() {
     ["late", "warn", "warn", "ok", "stale", "ok", "stale", "none", "none"]);
   const st = M.depStats(M.depView([Object.assign({}, base, { needManual: true, needDate: "2027-06-01" }), base, Object.assign({}, base, { status: "완료" })], wbs, cfg, "2027-06-04"));
   eq("dep stats: open = not done/cancelled, counts by warning and status", [st.total, st.open, st.late, st.ok, st.byStatus["요청"], st.byStatus["완료"]], [3, 2, 1, 1, 2, 1]);
+  // 기준일 06-04(금), 이번 주 끝 06-10 → 지남 · 이번 주(~06-10) · 다음 주(~06-17) · 2~4주(~07-08) · 그 뒤, 필요일 없음 따로, 완료는 빠짐
+  const nd = n => Object.assign({}, base, { needManual: true, needDate: n });
+  const bk = M.depBuckets(M.depView([nd("2027-06-03"), nd("2027-06-04"), nd("2027-06-10"), nd("2027-06-11"), nd("2027-06-17"), nd("2027-06-18"), nd("2027-07-08"), nd("2027-07-09"),
+    Object.assign({}, base, { tasks: "" }), Object.assign(nd("2027-06-05"), { status: "완료" })], wbs, cfg, "2027-06-04"), "2027-06-04", "2027-06-10");
+  eq("dep buckets: need date by week from the reference date", ["past", "thisWeek", "nextWeek", "weeks2to4", "later", "noDate"].map(k => bk[k].length), [1, 2, 2, 2, 1, 1]);
   // WBS 번호가 바뀌면 (2.3.2.2 → 2.3.3.1) uid 로 따라감, uid 없던 예전 자료는 예전 ID 로
   const t1 = { id: "2.3.3.1", _uid: "u1" }, t2 = { id: "4.3.2.1", _uid: "u2" };
   const byOld = new Map([["2.3.2.2", t1], ["4.3.2.1", t2]]), byUid = new Map([["u1", t1], ["u2", t2]]);
@@ -502,7 +520,7 @@ async function zipPackTests() {
       if (/[가-힣]/.test(k) && !(kk in ex) && !(k in tp) && !(kk in tp)) miss.push(path.relative(ROOT, f) + ": " + kk);
     }
   });
-  eq("i18n: every Korean I18N.t / I18N.tf string in code has an English entry (exact or templates)", miss.slice(0, 5), []);
+  eq("i18n: every Korean I18N.t / I18N.tf string in code has an English entry (exact or templates)", miss.slice(0, 60), []);
 }
 
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {

@@ -1758,3 +1758,30 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .dep-card-r2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--text-sub); font-size: var(--fs-xs); }
 .dep-rule-sec { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .dep-cats-in { min-width: 420px; }
+.ops-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1400px) { .ops-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* 외부 의존 현황: 필요일 분포 5칸 (누르면 그 칸만 표에) */
+.dep-bk-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.dep-bk { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); cursor: pointer; text-align: left; }
+.dep-bk:hover { border-color: var(--primary); }
+.dep-bk.active { border-color: var(--primary); background: var(--primary-tint); }
+.dep-bk-lbl { font-size: var(--fs-xs); color: var(--text-sub); }
+.dep-bk-n { font-size: 18px; font-weight: 700; }
+.dep-bk.is-bad .dep-bk-n { color: var(--bad); }
+.dep-bk.is-warn .dep-bk-n { color: var(--warn); }
+.dep-st-table td { text-align: center; }
+.dep-st-table td.u-tl { text-align: left; }
+.wr-dep-table td { vertical-align: middle; }
+.wr-dep-table td:nth-child(5), .wr-dep-table td:nth-child(6) { text-align: left; }
+.wr-dep-table th:nth-child(1) { width: 44px; }
+.wr-dep-table th:nth-child(2) { width: 90px; }
+.wr-dep-table th:nth-child(3) { width: 90px; }
+.wr-dep-table th:nth-child(4) { width: 90px; }
+.wr-dep-table th:nth-child(6) { width: 170px; }
+.wr-dep-table th:nth-child(7) { width: 110px; }
+.wr-dep-table th:nth-child(8) { width: 110px; }
+.wr-dep-table th:nth-child(9) { width: 280px; }
+.wr-dep-table th:nth-child(10) { width: 44px; }
+.wr-dep-off td { color: var(--muted); }
+.wr-dep-off td .status-tag { opacity: .5; }
+.wr-dep-crit { font-size: var(--fs-xs); color: var(--text-sub); margin-bottom: 6px; }
