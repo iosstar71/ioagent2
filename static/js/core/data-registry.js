@@ -113,6 +113,8 @@ var DataRegistry = {
   apply(data, keys) {
     if (!data || typeof data !== "object") return false;
     this.normalizeTerms(data);
+    // [Workgroup] 보는 범위가 담당 서브시스템뿐이면 서버가 다른 서브시스템 요약 행(_ref)을 함께 보냄 → 따로 들고 저장하지 않음
+    if (Array.isArray(data.wbsData)) WbsRef.take(data);
     // [Workgroup] 주간보고 · 회의: 서버는 머리만 보냄 — 이미 받아 둔 본문이 그대로면 이어 씀 (BodyLoad)
     BodyLoad.KEYS.forEach(k => { if (k in data) data[k] = BodyLoad.carry(k, data[k]); });
     (keys || this.KEYS).forEach(k => {
@@ -237,6 +239,18 @@ var SubsysList = {
 };
 window.SubsysList = SubsysList;
 
+// [Workgroup] 다른 서브시스템 WBS 요약 행 (서버 permission.scope_view 의 _ref — 레벨 1 요약 · 내 Task 의 선행 · 외부 의존 관련 Task)
+//  화면 표 · 저장에는 들어가지 않고, 번호 매기기(전체 서브시스템 순서) · 선행 · 외부 의존 계산에만 (WBSEngine.idMap)
+var WbsRef = {
+  rows: [],
+  take(data) {
+    const refs = data.wbsData.filter(r => r && r._ref);
+    if (refs.length || data.wbsData.length) this.rows = refs;
+    if (refs.length) data.wbsData = data.wbsData.filter(r => !(r && r._ref));
+  }
+};
+window.WbsRef = WbsRef;
+
 // -----------------------------------------------------------------------------
 // 3. 저장 권한 (서버에서도 동일 규칙으로 재검증)
 // -----------------------------------------------------------------------------
@@ -248,9 +262,19 @@ var Permission = {
     const u = this.user();
     return (typeof AuthManager !== "undefined" && AuthManager.normalizeRole) ? AuthManager.normalizeRole(u.role) : "SYS_ADMIN";
   },
-  isManager() { const r = this.role(); return r === "SYS_ADMIN" || r === "PM"; },
-  // 전체 서브시스템 데이터 수정 가능 여부 — 관리자 · PM, 총괄리더는 담당이 ALL 일 때만 (리더 · 작업자는 담당 서브시스템)
-  canEditAllSubsystems() { const r = this.role(); return r === "SYS_ADMIN" || r === "PM" || (r === "LEAD" && SubsysList.isAll(this.ownSubsystem())); },
+  // 권한 표(core/permissions.js) 읽기: 그 역할이 목록에 있는가
+  allows(list) { return (PERMISSIONS.write[list] || PERMISSIONS[list] || []).indexOf(this.role()) !== -1; },
+  isManager() { return this.allows("master"); },
+  // 프로젝트 전체를 보는가 (아니면 담당 서브시스템 + 공통 — 서버가 그만큼만 보냄)
+  seesAll() { return this.allows("seeAll") || SubsysList.isAll(this.ownSubsystem()) || !!(typeof projectConfig !== "undefined" && projectConfig && projectConfig.viewAllSubsystems); },
+  // 전체 서브시스템 데이터 수정 가능 여부 — 관리자 · PM, 담당이 ALL 인 PL · 멤버 (그 밖은 담당 서브시스템)
+  canEditAllSubsystems() { return this.allows("subsystemAll") || (this.allows("subsystemOwn") && SubsysList.isAll(this.ownSubsystem())); },
+  // WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · 가중치 변경 (일정은 하위에서 자동 계산)
+  upperLevel() { const n = parseInt(typeof projectConfig !== "undefined" && projectConfig && projectConfig.upperLevel, 10); return n >= 1 && n <= 4 ? n : PERMISSIONS.upperLevel; },
+  canEditUpper(level) {
+    if (!this.allows("upperLock") || (parseInt(level, 10) || 1) > this.upperLevel()) return true;
+    return this.role() === "LEAD" && !!(typeof projectConfig !== "undefined" && projectConfig && projectConfig.leadUpperEdit);   // 소형 프로젝트: PL 도 담당의 상위 레벨
+  },
   // 담당 서브시스템 원래 값 ("ALL" · "A" · "A,B") — 목록은 ownSubsystems(), 화면 표시는 SubsysList.label
   ownSubsystem() { return String(this.user().subsystem || "ALL"); },
   ownSubsystems() { return SubsysList.parse(this.ownSubsystem()); },
@@ -259,28 +283,29 @@ var Permission = {
 
   canWriteSubsystem(sys) {
     if (this.canEditAllSubsystems()) return true;
-    return SubsysList.has(this.ownSubsystem(), sys);
+    return this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), sys);
   },
 
   // row: 현재 행(또는 삭제 시 기준본 행)
   canWritePart(key, part, row) {
     const def = DataRegistry.DEFS[key];
     if (!def) return false;
-    const role = this.role();
     switch (def.scope) {
-      case "master": return role === "SYS_ADMIN" || role === "PM";
-      case "pref": return role === "SYS_ADMIN" || role === "PM";
-      case "system": return role === "SYS_ADMIN";
+      case "master": return this.allows("master");
+      case "pref": return this.allows("pref");
+      case "system": return this.allows("system");
       case "users":
-        if (role === "SYS_ADMIN" || role === "PM") return true;
+        if (this.allows("users")) return true;
         return String(part).toLowerCase() === String(this.user().empNo || "").toLowerCase();
-      case "subsystem": return this.canWriteSubsystem(part);
+      case "subsystem": return this.allows("subsystemAll") || (this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), part));
       case "weekly": {
-        if (this.canEditAllSubsystems()) return true;
+        if (this.allows("weeklyAll")) return true;
+        if (!this.allows("weeklyOwn")) return false;
+        if (SubsysList.isAll(this.ownSubsystem())) return true;
         const r = row || {};
-        return r.scope === "SYS" && this.canWriteSubsystem(r.scopeValue);
+        return r.scope === "SYS" && SubsysList.has(this.ownSubsystem(), r.scopeValue);
       }
-      case "shared": return true;
+      case "shared": return this.allows("shared");
       case "personal": {
         const r = row || (DataRegistry.get(key) || []).find(x => String(x.id) === String(part)) || {};
         return String(r.owner || "").toLowerCase() === String(this.user().empNo || "").toLowerCase();

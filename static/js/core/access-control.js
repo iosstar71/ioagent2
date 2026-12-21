@@ -17,25 +17,26 @@ var AuthManager = {
   SESSION_USER_KEY: "AX_PMYS_SESSION_USER",
   LAST_LANG_KEY: "AX_PMYS_LAST_LANG",
 
-  ROLES: ["SYS_ADMIN", "PM", "LEAD", "MEMBER"],
+  // 역할 · 메뉴 허용은 권한 표(core/permissions.js) 한 곳 — 여기서는 이름 · 설명만
+  ROLES: PERMISSIONS.roles,
   ROLE_LABELS: {
     SYS_ADMIN: "관리자",
     PM: "PM",
+    PMO: "PMO",
     LEAD: "PL",
-    MEMBER: "멤버"
+    MEMBER: "멤버",
+    VIEWER: "조회"
   },
   ROLE_DESCS: {
     SYS_ADMIN: "👑 관리자 (전체 메뉴·시스템설정)",
-    PM: "🛡️ 프로젝트 관리자 (프로젝트 설정·자료 관리·전체 데이터)",
+    PM: "🛡️ 프로젝트 관리자 (프로젝트 설정·자료 관리·전체 데이터) — 수행사 PMO 포함",
+    PMO: "🏛️ PMO (고객 PMO — 전체 조회 · 회의 · 공지, 자료는 고치지 않음)",
     LEAD: "⭐ PL (담당 서브시스템 — 담당을 ALL 로 지정하면 프로젝트 전체)",
-    MEMBER: "👤 멤버 (담당 서브시스템 데이터만 저장)"
+    MEMBER: "👤 멤버 (대표 개발자 — 담당 서브시스템 데이터)",
+    VIEWER: "👁️ 조회 (일반 개발자 · 현업 · 경영진 — 담당 서브시스템만 봄, 담당 ALL = 전체)"
   },
   // 여기에 없는 탭은 모든 작업자 접근 가능
-  TAB_POLICY: {
-    "tab-config": ["SYS_ADMIN"],   // Admin (모든 프로젝트 공통: 전체 멤버 · SDLC 유형 · 보안 · 서버) — 관리자만
-    "tab-master": ["SYS_ADMIN", "PM"],
-    "tab-staffing": ["SYS_ADMIN", "PM"]
-  },
+  TAB_POLICY: PERMISSIONS.tabs,
 
   currentUser: null,
   sessionAuthenticated: false,
@@ -191,7 +192,9 @@ var AuthManager = {
     const r = String(role || "").toUpperCase();
     if (r === "SYS_ADMIN" || r === "ADMIN") return "SYS_ADMIN";
     if (r === "PM") return "PM";
+    if (r === "PMO") return "PMO";
     if (r === "LEAD" || r === "LEADER" || r === "TOTAL_LEAD") return "LEAD";
+    if (r === "VIEWER" || r === "EXEC") return "VIEWER";
     return "MEMBER";
   },
   roleLabel(role) { return this.ROLE_LABELS[this.normalizeRole(role)]; },

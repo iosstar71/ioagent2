@@ -341,9 +341,9 @@ Object.assign(AuthManager, {
     if (!pid) return this._err("regErrorMessage", "멤버 선택 화면에서 가입할 프로젝트를 먼저 선택하세요.");
 
     const newUser = {
-      empNo, name, role: "MEMBER", subsystem, dept: dept || "",
+      empNo, name, role: "VIEWER", subsystem, dept: dept || "",
       pwdHash: await this.hashPassword(p1), lang,
-      projectRoles: { [pid]: { role: "MEMBER", subsystem, dept: dept || "" } },
+      projectRoles: { [pid]: { role: "VIEWER", subsystem, dept: dept || "" } },
       registeredAt: DayUtil.stamp()
     };
 

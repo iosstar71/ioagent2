@@ -20,7 +20,13 @@ from .settings import (
 from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
+    PERM,
+    allows,
     can_write,
+    row_visible,
+    scope_view,
+    sees_all,
+    upper_changed,
     clamp_progress,
     is_sys_admin,
     membership,
@@ -424,6 +430,8 @@ class Store:
                 cur = conn.cursor()
                 value, r = cls._read_dataset(cur, dkey(pid, key))
                 value, _ = own_rows(key, value, r, user, pid)
+                if user:
+                    value, _ = scope_view(key, value, {}, user, cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {})
                 rows = [x for x in (value or []) if isinstance(x, dict) and str(x.get("id", "")) in want]
                 return cls._with_bodies(cur, dkey(pid, key), rows)
             finally:
@@ -482,9 +490,13 @@ class Store:
             conn = cls.connect()
             try:
                 cur = conn.cursor()
+                cfg = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
+                deps = cls._read_dataset(cur, dkey(pid, "dependencyData"))[0] if "wbsData" in keys and user and not sees_all(user, cfg) else None
                 for k in keys:
                     value, r = cls._read_dataset(cur, dkey(pid, k))
                     value, r = own_rows(k, value, r, user, pid)
+                    if user:
+                        value, r = scope_view(k, value, r, user, cfg, deps)
                     if k in BODY_FIELDS and isinstance(value, list):
                         value = cls._with_bodies(cur, dkey(pid, k), value) if full else cls.lite_view(k, value)
                     if value is not None:
@@ -541,7 +553,22 @@ class Store:
                     parts = ch.get("parts") or {}
                     base = ch.get("base") or {}
                     ok_parts = {}
+                    cfg_now = (cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}) if key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
                     for p, incoming in parts.items():
+                        if isinstance(incoming, list):
+                            incoming = [x for x in incoming if not (isinstance(x, dict) and x.get("_ref"))]   # 보기용 요약 행은 저장하지 않음
+                        # 보는 범위 밖의 행(회의 · 주간보고)을 ID 로 덮어쓰지 못하게
+                        if key in ("meetingsData", "weeklyReportsData") and isinstance(server_parts.get(p), dict) and not sees_all(user, cfg_now) \
+                                and not row_visible(key, server_parts.get(p), user):
+                            blocked.append(f"{key}[{p}]")
+                            continue
+                        # WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · (수동) 가중치는 PM 만 — 일정은 하위에서 계산되어 보지 않음
+                        if key == "wbsData" and allows(user["role"], "upperLock") and not (user["role"] == "LEAD" and cfg_now.get("leadUpperEdit")):
+                            n = int(cfg_now.get("upperLevel") or PERM["upperLevel"])
+                            if upper_changed(incoming if isinstance(incoming, list) else [], server_parts.get(p) or [], n,
+                                             cfg_now.get("wbsWeightMode") == "MANUAL"):
+                                blocked.append(f"{key}[{p}] (상위 레벨)")
+                                continue
                         row_for_perm = incoming if isinstance(incoming, dict) else server_parts.get(p)
                         if DATASETS[key]["scope"] == "weekly" and incoming is None:
                             row_for_perm = server_parts.get(p)
@@ -578,6 +605,9 @@ class Store:
                     cls._write_dataset(cur, dkey(pid, key), merged, revs, who)
                     stored, _ = cls._read_dataset(cur, dkey(pid, key))   # 본문을 뗀 머리 (본문 자료)
                     out_data[key], out_revs[key] = own_rows(key, cls.public_value(key, cls.lite_view(key, stored)), revs, user, pid)
+                    cfg_out = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
+                    deps_out = cls._read_dataset(cur, dkey(pid, "dependencyData"))[0] if key == "wbsData" else None
+                    out_data[key], out_revs[key] = scope_view(key, out_data[key], out_revs[key], user, cfg_out, deps_out)
                     if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
                 cls._write_mirror(cur, accepted.keys(), pid)
@@ -921,7 +951,7 @@ class Store:
         row = {
             "empNo": emp,
             "name": str(new_user.get("name", "")).strip()[:50] or emp,
-            "role": "MEMBER",  # 자가 등록은 항상 일반 사용자
+            "role": "VIEWER",  # 자가 등록은 조회만 — 관리자 · PM 이 역할을 올려 줌
             "subsystem": str(new_user.get("subsystem", "")).strip()[:200] or "ALL",
             "dept": str(new_user.get("dept", "")).strip()[:100],
             "pwdHash": make_pwd_record(pwd),
@@ -932,7 +962,7 @@ class Store:
         project = cls.get_project(pid) if pid else None
         if not project or project.get("status") == "ARCHIVED":
             raise AuthError("가입할 프로젝트를 선택하세요.", 400)
-        row["projectRoles"] = {project["id"]: {"role": "MEMBER", "subsystem": row["subsystem"], "dept": row["dept"]}}
+        row["projectRoles"] = {project["id"]: {"role": "VIEWER", "subsystem": row["subsystem"], "dept": row["dept"]}}
         with DB_LOCK:
             conn = cls.connect()
             try:

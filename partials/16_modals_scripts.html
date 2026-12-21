@@ -13,7 +13,7 @@
           <select id="tplSystemSelect" data-change="WbsTemplate.render"></select>
         </label>
         <label class="tpl-field"><span>적용할 템플릿 · 복사할 WBS</span>
-          <select id="tplTypeSelect" data-change="WbsTemplate.renderPreview"></select>
+          <select id="tplTypeSelect" data-change="WbsTemplate.onType"></select>
         </label>
       </div>
       <div id="tplNoSystem" class="tpl-empty" hidden>
@@ -301,6 +301,7 @@
 <!--#/sa-->
   <script src="static/js/common/compat-guard.js"></script>
   <script src="static/js/core/app-store.js"></script>
+  <script src="static/js/core/permissions.js"></script>
 <template data-edition="workgroup">
   <!-- WBS Enterprise ver1.0.4 Core Modular Scripts -->
 

@@ -12,7 +12,7 @@ import re
 from .common import AuthError, now_str
 from .logger import write_server_log
 from . import audit
-from .permission import is_sys_admin, normalize_role
+from .permission import PERM, is_sys_admin, normalize_role
 from .settings import DB_LOCK, DEFAULT_PROJECT
 from .store import Store
 
@@ -62,7 +62,7 @@ def save_user(admin, req):
     project_ids = {p["id"] for p in Store.list_projects()}
     roles = {k: v for k, v in Store._clean_project_roles(req.get("projectRoles")).items() if k in project_ids}
     for v in roles.values():
-        if normalize_role(v["role"]) not in ("PM", "LEAD", "MEMBER"):
+        if normalize_role(v["role"]) not in [r for r in PERM["roles"] if r != "SYS_ADMIN"]:
             v["role"] = "MEMBER"
     want_admin = bool(req.get("sysAdmin"))
     key = emp.lower()
@@ -135,7 +135,7 @@ def ensure_sso_user(ident, auto_register):
     def mutate(users):
         r = next((u for u in users if str(u.get("empNo", "")).lower() == key), None)
         if r is None:
-            r = {"empNo": emp, "role": "MEMBER", "subsystem": "ALL", "pwdHash": "", "lang": "ko", "projectRoles": {},
+            r = {"empNo": emp, "role": "VIEWER", "subsystem": "ALL", "pwdHash": "", "lang": "ko", "projectRoles": {},
                  "registeredAt": now_str(), "sso": True}
             users.append(r)
         if name:

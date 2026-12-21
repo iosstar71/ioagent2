@@ -59,6 +59,17 @@ var WbsTemplate = {
   metas() { return (subsystemsMeta || []).filter(m => m && (m.name || m.code)); },
   sysKey(m) { return String(m.name || m.code).trim(); },
   existing(sys) { return wbsData.filter(t => String(t.system || "").trim() === sys); },
+  // 복사 원본: 화면 자료에 있으면 그것, 없으면(담당 서브시스템만 보는 사용자) 서버에서 받은 구조 (_struct)
+  _struct: {},
+  source(sys) { const ex = this.existing(sys); return ex.length ? ex : (this._struct[sys] || []); },
+  hasWbs(sys) { return this.existing(sys).length > 0 || WbsRef.rows.some(r => String(r.system || "").trim() === sys && (parseInt(r.level, 10) || 1) === 1); },
+  async fetchStruct(sys) {
+    if (this.existing(sys).length || this._struct[sys]) return true;
+    const res = await ServerBackend.request("/api/wbs/structure", { system: sys });
+    if (!res.ok) { showToast(I18N.tf("⚠️ [{s}] WBS 구조를 받지 못했습니다: {m}", { s: sys, m: res.message || "" }), "error"); return false; }
+    this._struct[sys] = res.rows || [];
+    return true;
+  },
   _val(id) { const el = document.getElementById(id); return el ? el.value : ""; },
   mode() { const r = document.querySelector('input[name="tplMode"]:checked'); return r ? r.value : "append"; },
 
@@ -96,16 +107,20 @@ var WbsTemplate = {
     }
     opts.push(["REQ", "개선(REQ) 단계 · 프로젝트 설정의 개선과제 공정 단계"]);
     const def = !meta ? "" : meta.type === "REQ" ? "REQ" : `SDLC:${meta.sdlcCode || (opts[0] && opts[0][0].slice(5))}`;
-    // 다른 서브시스템의 WBS 복사 (WBS 가 있는 서브시스템만)
-    const copies = this.metas().map(m => this.sysKey(m)).filter(k => k !== sys && this.existing(k).length)
-      .map(k => [`COPY:${k}`, `${k} 의 WBS 복사 (Task ${this.existing(k).length}개)`]);
+    // 다른 서브시스템의 WBS 복사 (WBS 가 있는 서브시스템만). 상위 레벨을 못 바꾸는 사람(PL · 멤버)은 「하위 Task 만 복사」만
+    const upper = Permission.canEditUpper(1);
+    const others = this.metas().map(m => this.sysKey(m)).filter(k => k !== sys && this.hasWbs(k));
+    const copies = upper ? others.map(k => [`COPY:${k}`, I18N.tf("{s} 의 WBS 복사", { s: k })]) : [];
+    const lows = others.map(k => [`LOW:${k}`, I18N.tf("{s} 의 하위 Task 만 복사 (단계 이름이 같은 곳에)", { s: k })]);
     const optHtml = list => list.map(([v, l]) => `<option value="${escapeAttr(v)}" ${v === def ? "selected" : ""}>${escapeHtml(l)}${v === def ? " (서브시스템 설정)" : ""}</option>`).join("");
-    tsel.innerHTML = `<optgroup label="표준 단계 템플릿 (프로젝트 설정)">${optHtml(opts)}</optgroup>` + (copies.length ? `<optgroup label="다른 서브시스템 WBS 복사">${optHtml(copies)}</optgroup>` : "");
+    tsel.innerHTML = (upper ? `<optgroup label="표준 단계 템플릿 (프로젝트 설정)">${optHtml(opts)}</optgroup>` : "")
+      + (copies.length ? `<optgroup label="다른 서브시스템 WBS 복사">${optHtml(copies)}</optgroup>` : "")
+      + (lows.length ? `<optgroup label="다른 서브시스템 하위 Task 복사">${optHtml(lows)}</optgroup>` : "");
     tsel.disabled = !meta;
     const n = sys ? this.existing(sys).length : 0;
     document.getElementById("tplExisting").hidden = !n;
     document.getElementById("tplExistingCount").textContent = n;
-    this.renderPreview();
+    this.onType();
     if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("templateModal"));
   },
 
@@ -163,6 +178,7 @@ var WbsTemplate = {
 
   build(sys, type, withRoot) {
     if (String(type).startsWith("COPY:")) return this.buildCopy(sys, String(type).slice(5), withRoot);
+    if (String(type).startsWith("LOW:")) return this.buildLow(sys, String(type).slice(4)).rows;
     const meta = this.metas().find(m => this.sysKey(m) === sys) || {};
     const t = this.phases(type);
     const slots = this.schedule(t.phases);
@@ -190,10 +206,36 @@ var WbsTemplate = {
   buildCopy(sys, src, withRoot) {
     const owner = this.leadOf(sys);
     const rename = n => String(n || "").split(src).join(sys);
-    return this.existing(src).filter(t => withRoot || (parseInt(t.level, 10) || 1) !== 1).map(t => ({
+    return this.source(src).filter(t => withRoot || (parseInt(t.level, 10) || 1) !== 1).map(t => ({
       id: "", level: parseInt(t.level, 10) || 1, system: sys, name: rename(t.name), weight: WBSEngine.wOf(t), reqId: "",
       pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: "", aEnd: "", pProg: 0, aProg: 0, output: t.output || "", owner
     }));
+  },
+
+  // 하위 Task 만 복사: 원본의 상위 레벨(1 ~ N) 이름 경로가 대상과 같은 곳마다, 그 아래 Task 를 대상의 같은 행 밑에 덧붙임
+  //  (원본 서브시스템 이름은 대상 이름으로 바꿔 비교). 상위 레벨은 만들지 않음 → PL · 멤버도 씀. 실적은 비우고 담당자는 대상 PL
+  buildLow(sys, src) {
+    const N = Permission.upperLevel(), owner = this.leadOf(sys), rename = n => String(n || "").split(src).join(sys);
+    const lvl = t => parseInt(t.level, 10) || 1;
+    const pathKeys = rows => {   // 행마다 상위 레벨 이름 경로 ("L1|L2")
+      const stack = [], out = [];
+      rows.forEach(t => { const l = lvl(t); stack.length = l - 1; stack[l - 1] = String(t.name || "").trim(); out.push(stack.slice(0, Math.min(l, N)).join("|")); });
+      return out;
+    };
+    const dst = this.existing(sys), dKeys = pathKeys(dst.map(t => Object.assign({}, t))), anchors = new Map();
+    dst.forEach((t, i) => { if (lvl(t) === N) anchors.set(dKeys[i], t); });
+    const srcRows = this.source(src).map(t => Object.assign({}, t, { name: rename(t.name) })), sKeys = pathKeys(srcRows);
+    const groups = new Map();   // 대상 행 → 붙일 행들
+    srcRows.forEach((t, i) => {
+      if (lvl(t) <= N) return;
+      const a = anchors.get(sKeys[i]);
+      if (!a) return;
+      if (!groups.has(a)) groups.set(a, []);
+      groups.get(a).push({ id: "", level: lvl(t), system: sys, name: t.name, weight: WBSEngine.wOf(t), reqId: "",
+        pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: "", aEnd: "", pProg: 0, aProg: 0, output: t.output || "", owner });
+    });
+    const missed = [...new Set(srcRows.map((t, i) => lvl(t) === N ? sKeys[i] : null).filter(k => k && !anchors.has(k)))];
+    return { groups, missed, rows: [].concat(...groups.values()) };
   },
 
   // 추가(Append) 시 기존 L1 이 있으면 단계 과업만 덧붙임
@@ -201,12 +243,22 @@ var WbsTemplate = {
     const sys = this._val("tplSystemSelect"), type = this._val("tplTypeSelect");
     if (!sys || !type) return null;
     const ex = this.existing(sys);
+    if (String(type).startsWith("LOW:")) {
+      const low = this.buildLow(sys, String(type).slice(4));
+      return { sys, type, ex, mode: "low", rows: low.rows, low };
+    }
     const mode = ex.length ? this.mode() : "new";
     const hasRoot = ex.some(t => (parseInt(t.level, 10) || 1) === 1);
     const rows = this.build(sys, type, mode !== "append" || !hasRoot);
     return { sys, type, ex, mode, rows };
   },
 
+  // 복사 원본이 화면에 없으면(담당 서브시스템만 보는 사용자) 서버에서 구조를 받은 뒤 미리 보기
+  async onType() {
+    const t = this._val("tplTypeSelect"), m = /^(COPY|LOW):(.+)$/.exec(t || "");
+    if (m && !(await this.fetchStruct(m[2]))) return;
+    this.renderPreview();
+  },
   renderPreview() {
     const body = document.getElementById("tplPreviewBody");
     const note = document.getElementById("tplPreviewNote");
@@ -214,14 +266,15 @@ var WbsTemplate = {
     const plan = this._plan();
     if (!plan) { body.innerHTML = ""; note.textContent = ""; btn.disabled = true; return; }
     body.innerHTML = plan.rows.map(r => `<tr><td><span class="lvl-badge lvl-${r.level}">L${r.level}</span></td><td style="padding-left:${(r.level - 1) * 14 + 6}px;">${escapeHtml(r.name)}</td><td class="u-tr">${r.weight}</td><td>${r.pStart} ~ ${r.pEnd}</td><td>${escapeHtml(r.output)}</td></tr>`).join("");
-    note.textContent = plan.mode === "replace" ? `— 기존 ${plan.ex.length}개 삭제 후 ${plan.rows.length}개 생성`
+    note.textContent = plan.mode === "low" ? I18N.tf("— 단계 {a}곳 아래에 하위 Task {n}개 추가 (이름이 맞지 않는 단계 {m}곳은 건너뜀)", { a: plan.low.groups.size, n: plan.rows.length, m: plan.low.missed.length })
+      : plan.mode === "replace" ? `— 기존 ${plan.ex.length}개 삭제 후 ${plan.rows.length}개 생성`
       : plan.mode === "append" ? `— 기존 ${plan.ex.length}개 뒤에 ${plan.rows.length}개 추가` : `— ${plan.rows.length}개 생성`;
     const copy = String(plan.type).startsWith("COPY:");
     const lead = this.leadOf(plan.sys);
     note.textContent += ` · 담당자: ${lead || "(지정할 PL 없음 — 비워 둠)"}`;
     btn.textContent = plan.mode === "replace" ? "♻️ 교체 실행" : copy ? "➕ WBS 복사" : "➕ 템플릿 추가";
     btn.setAttribute("data-btn", plan.mode === "replace" ? "danger" : "add");
-    btn.disabled = false;
+    btn.disabled = !plan.rows.length;
     if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(btn.parentNode);
     if (typeof I18N !== "undefined") { I18N.translateTree(body); I18N.translateTree(note.parentNode); I18N.translateTree(btn.parentNode); }
   },
@@ -229,10 +282,19 @@ var WbsTemplate = {
   apply() {
     const plan = this._plan();
     if (!plan) return showToast("대상 서브시스템을 선택하세요.");
+    if (plan.mode !== "low" && wbsUpperBlocked(1)) return;   // 템플릿 · 복사는 단계(상위 레벨)를 만듦 — 하위 Task 만 복사는 그대로
     if (typeof Permission !== "undefined" && !Permission.canWriteSubsystem(plan.sys)) {
       return showToast(`⚠️ [${plan.sys}] 서브시스템의 WBS 를 바꿀 권한이 없습니다.`);
     }
     const run = () => {
+      if (plan.mode === "low") {
+        // 뒤쪽 단계부터 넣어야 앞쪽 위치가 밀리지 않음
+        [...plan.low.groups.entries()].map(([a, rows]) => [wbsData.indexOf(a), rows]).filter(x => x[0] !== -1).sort((x, y) => y[0] - x[0])
+          .forEach(([i, rows]) => wbsData.splice(getSubtreeEndIndex(i), 0, ...rows));   // 그 단계의 하위 묶음 끝 (getSubtreeEndIndex = 끝 다음 칸)
+        this.close();
+        rebuildAll(true);
+        return showToast(I18N.tf("✅ [{s}] 단계 {a}곳 아래에 [{src}] 하위 Task {n}개를 복사했습니다.", { s: plan.sys, a: plan.low.groups.size, src: String(plan.type).slice(4), n: plan.rows.length }));
+      }
       if (plan.mode === "replace") {
         for (let i = wbsData.length - 1; i >= 0; i--) if (String(wbsData[i].system || "").trim() === plan.sys) wbsData.splice(i, 1);
       }

@@ -11,8 +11,8 @@ var DepList = {
 
   list() { if (!Array.isArray(dependencyData)) dependencyData = []; return dependencyData; },
   rules() { return Metrics.depRules(projectConfig); },
-  views() { return Metrics.depView(this.list(), wbsData || [], projectConfig, DayUtil.rep()); },
-  viewOf(dep) { return Metrics.depView([dep], wbsData || [], projectConfig, DayUtil.rep())[0]; },
+  views() { return Metrics.depView(this.list(), (wbsData || []).concat(WbsRef.rows), projectConfig, DayUtil.rep()); },
+  viewOf(dep) { return Metrics.depView([dep], (wbsData || []).concat(WbsRef.rows), projectConfig, DayUtil.rep())[0]; },
   systems() { return getAllSubsystemNames(); },
   userName() { const u = AuthManager.getCurrentUser(); return (u && u.name) || ""; },
   members() { return [...new Set((projectUsers || []).map(u => u && u.name).filter(Boolean))]; },

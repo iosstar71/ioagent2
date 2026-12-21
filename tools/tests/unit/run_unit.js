@@ -168,6 +168,20 @@ function eq(name, got, want) {
   eq("predCheck: delayed / overlap / started / ok", [reasons("2.1"), reasons("2.2"), reasons("2.3"), reasons("2.4")],
     [["1.1:delayed"], ["1.2:overlap"], ["1.2:started"], ["1.3:"]]);
   eq("predCheck: a finished Task has no warning; unknown ID is missing", [reasons("2.5"), E.predCheck({ pred: "9.9" }, d, rep).list[0].missing], [["1.1:", "1.2:", "1.3:"], true]);
+  // 보는 범위가 담당 서브시스템뿐인 사용자: 다른 서브시스템 요약(WbsRef)으로 번호가 전체 자료와 같게, 선행도 찾음
+  {
+    const full = [{ id: "", level: 1, system: "PMO", name: "p" }, { id: "", level: 1, system: "MES", name: "m" }, { id: "", level: 2, system: "MES", name: "m1" }, { id: "", level: 1, system: "QMS", name: "q" }, { id: "", level: 2, system: "QMS", name: "q1", pred: "2.1" }];
+    const ctx2 = load({ subsystemsMeta: [{ name: "MES" }, { name: "QMS" }] });
+    ctx2.WbsRef = { rows: [] };
+    const E2 = ctx2.WBSEngine;
+    E2.sortAndAutoNumber(full);
+    const mine = [{ id: "", level: 1, system: "QMS", name: "q" }, { id: "", level: 2, system: "QMS", name: "q1", pred: "2.1" }];
+    ctx2.WbsRef.rows = [{ id: "1", level: 1, system: "PMO", _ref: true }, { id: "2", level: 1, system: "MES", _ref: true }, { id: "2.1", level: 2, system: "MES", aProg: 0, pEnd: "2027-01-01", pStart: "2026-12-01", _ref: true }];
+    E2.sortAndAutoNumber(mine);
+    eq("numbering with only my subsystem + other subsystems' summary rows = same IDs as full data; predecessor found in refs",
+      [full.map(t => t.id).join(), mine.map(t => t.id).join(), E2.predCheck(mine[1], mine, "2027-02-01").list[0].missing === undefined],
+      ["1,2,2.1,3,3.1", "3,3.1", true]);
+  }
   eq("predWarnings: only Tasks with a warning", [...E.predWarnings(d, rep).keys()].map(t => t.id), ["2.1", "2.2", "2.3"]);
   const d2 = d.concat([
     { id: "3.1", isLeaf: true, pStart: "2027-03-08", pEnd: "2027-04-30", pProg: 0, aProg: 0 },

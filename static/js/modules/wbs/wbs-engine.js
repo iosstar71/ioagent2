@@ -419,6 +419,11 @@ const WBSEngine = {
     const systemOrder = [...new Set(data.map(d => (d.system || "").trim()))].sort((a, b) => {
       return getSystemPriority(a).localeCompare(getSystemPriority(b), "ko");
     });
+    // 번호(맨 앞 자리)는 프로젝트 전체 서브시스템 순서로 — 담당 서브시스템만 받은 사용자도 전체 자료와 같은 번호 (WbsRef = 다른 서브시스템 요약)
+    const refRows = typeof WbsRef !== "undefined" ? WbsRef.rows : [];   // 엔진만 시험할 때는 없음
+    const allOrder = [...new Set(systemOrder.concat(refRows.filter(r => (parseInt(r.level, 10) || 1) === 1).map(r => (r.system || "").trim())))]
+      .sort((a, b) => getSystemPriority(a).localeCompare(getSystemPriority(b), "ko"));
+    const l1Index = new Map(allOrder.map((sy, i) => [sy, i + 1]));
 
     const sortedData = [];
     systemOrder.forEach(sys => {
@@ -458,7 +463,7 @@ const WBSEngine = {
 
       if (sys !== currentSystem) {
         currentSystem = sys;
-        currentL1Index++;
+        currentL1Index = l1Index.get(sys) || currentL1Index + 1;
         hasL1InSystem = false;
         counters[0] = currentL1Index;
         for (let j = 1; j < 5; j++) counters[j] = 0;
@@ -568,11 +573,17 @@ const WBSEngine = {
     String((task && task.pred) || "").split(/[,;\s]+/).map(x => x.trim()).filter(Boolean).forEach(x => { if (out.indexOf(x) === -1) out.push(x); });
     return out.slice(0, this.PRED_MAX);
   },
+  // ID → Task (보는 범위가 담당 서브시스템뿐인 사용자는 서버가 보낸 다른 서브시스템 요약 행 WbsRef 도 — 선행 · 외부 의존 계산용)
+  idMap(data) {
+    const m = new Map((data || []).map(t => [String(t.id), t]));
+    (typeof WbsRef !== "undefined" ? WbsRef.rows : []).forEach(r => { if (!m.has(String(r.id))) m.set(String(r.id), r); });
+    return m;
+  },
   // 선행 Task 마다 경고 이유: delayed = 선행이 지연, overlap = 선행 계획 종료가 이 Task 계획 시작과 같거나 뒤,
   //   started = 이 Task 를 실제 시작했는데 선행이 미완료. 이 Task 가 끝났으면(실적 100) 경고 없음
   //   byId: ID → Task (없으면 data 로 만듦), missing = 자료에 없는 ID
   predCheck(task, data, reportDateStr, byId) {
-    const map = byId || new Map((data || []).map(t => [String(t.id), t]));
+    const map = byId || this.idMap(data);
     const done = (parseFloat(task && task.aProg) || 0) >= 100;
     const list = this.predIds(task).map(id => {
       const p = map.get(id);
@@ -604,7 +615,7 @@ const WBSEngine = {
   },
   // 경고가 있는 Task → predCheck 결과
   predWarnings(data, reportDateStr) {
-    const byId = new Map((data || []).map(t => [String(t.id), t]));
+    const byId = this.idMap(data);
     const out = new Map();
     (data || []).forEach(t => {
       if (!t || !t.pred) return;
@@ -622,7 +633,7 @@ const WBSEngine = {
   PRED_STATUS_REASON: { delayed: "선행 지연", notStarted: "선행 미착수", chain: "선행이 외부 의존에 걸림", started: "선행 미완료 상태에서 시작", soon: "곧 시작 · 선행 미완료" },
   predStatus(data, ref, opts) {
     const o = opts || {}, ahead = Number.isFinite(o.aheadDays) ? o.aheadDays : 14, chain = o.chainIds || new Set();
-    const byId = new Map((data || []).map(t => [String(t.id), t]));
+    const byId = this.idMap(data);
     const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
     const done = t => (parseFloat(t.aProg) || 0) >= 100;
     const started = t => (parseFloat(t.aProg) || 0) > 0 || !!(t.aStart && (!ref || t.aStart <= ref));
@@ -869,6 +880,15 @@ const WBSEngine = {
     return isNaN(v) ? 0 : Math.max(0, v);
   },
   // L1 행마다 전체 안의 비중 (합 1) = 서브시스템 가중치 비율 × 그 서브시스템 안의 L1 가중치 비율
+  // 프로젝트 전체 공정률 (서브시스템 최상위 행 + 서버가 보낸 다른 서브시스템 요약 WbsRef) — 담당 서브시스템만 보는 사용자의 「전체」 한 줄
+  projectTotals() {
+    const own = (typeof wbsData !== "undefined" ? wbsData : []).filter(t => t && (parseInt(t.level, 10) || 1) === 1);
+    const refs = (typeof WbsRef !== "undefined" ? WbsRef.rows : []).filter(t => (parseInt(t.level, 10) || 1) === 1);
+    const shares = this.rootShares(own.concat(refs));
+    let p = 0, a = 0;
+    shares.forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
+    return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+  },
   rootShares(roots) {
     const bySys = new Map();
     (roots || []).forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });

@@ -346,6 +346,18 @@
                   <button class="btn btn-sm" data-btn="neutral" data-click="DepRules.reset">기본값으로</button>
                 </div>
               </div>
+              <!-- 5) 권한 · 보는 범위 (역할 표는 core/permissions.js — 여기서는 프로젝트마다 다른 세 가지만) -->
+              <div class="dep-rule-sec">
+                <div class="u-bold u-fs-sm u-c-main">⑤ 🔐 권한 · 보는 범위</div>
+                <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* 사람마다 정하는 것은 역할과 담당 서브시스템뿐입니다. 상위 레벨까지의 WBS 행(서브시스템 · 단계)은 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿉니다 (일정은 하위에서 자동 계산). PL · 멤버 · 조회는 담당 서브시스템과 공통 자료만 봅니다.</div>
+                <div class="u-flex u-gap-10 u-ai-center u-wrap">
+                  <label class="u-bold u-fs-sm">상위 레벨:</label>
+                  <select id="cfgUpperLevel"><option value="1">레벨 1</option><option value="2">레벨 2</option><option value="3">레벨 3</option></select>
+                  <label class="u-fs-sm u-ml-12"><input type="checkbox" id="cfgLeadUpperEdit"> PL 도 담당 서브시스템의 상위 레벨 편집 (소형 프로젝트)</label>
+                  <label class="u-fs-sm u-ml-12"><input type="checkbox" id="cfgViewAllSubsystems"> 담당 외 서브시스템도 조회 허용</label>
+                  <button class="btn btn-primary btn-sm" data-click="AccessRules.apply">✅ 적용</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -477,12 +489,12 @@
         <div class="kpi-card" style="border-left-color: var(--warning);">
           <div class="kpi-title">⭐ PL (LEAD)</div>
           <div class="kpi-value" id="userStatLead">0 명</div>
-          <div class="kpi-sub">전체 서브시스템 업무 데이터 수정</div>
+          <div class="kpi-sub">담당 서브시스템 업무 데이터 (담당 ALL = 전체)</div>
         </div>
         <div class="kpi-card" style="border-left-color: var(--success);">
-          <div class="kpi-title">👤 멤버 (MEMBER)</div>
+          <div class="kpi-title">👤 멤버 · 조회 · PMO</div>
           <div class="kpi-value" id="userStatMember">6 명</div>
-          <div class="kpi-sub">담당 서브시스템 데이터만 저장</div>
+          <div class="kpi-sub">멤버 = 담당 데이터, 조회 · PMO = 보기만</div>
         </div>
       </div>
 

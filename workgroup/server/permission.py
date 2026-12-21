@@ -1,8 +1,32 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 권한 · 프로젝트 역할 · 저장 단위(파티션) 규칙"""
 
-from .settings import DATASETS, DEFAULT_PROJECT, WHOLE
-from .common import ALL_SUBSYSTEM_ROLES, MANAGER_ROLES
+import json
+import re
+
+from .settings import BASE_DIR, DATASETS, DEFAULT_PROJECT, WEB_DIR, WHOLE
+from .common import MANAGER_ROLES
+
+
+# ---------------------------------------------------------------------------
+# 권한 표 — 화면과 같은 파일(static/js/core/permissions.js)의 /*PERM-JSON*/ 사이 JSON (한 곳)
+# ---------------------------------------------------------------------------
+def _load_perm():
+    for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
+        f = base / "static" / "js" / "core" / "permissions.js"
+        if f.exists():
+            m = re.search(r"/\*PERM-JSON\*/(.*?)/\*PERM-JSON\*/", f.read_text(encoding="utf-8"), re.S)
+            if m:
+                return json.loads(m.group(1))
+    raise RuntimeError("permissions.js (권한 표)를 찾지 못했습니다: webapp/static/js/core/permissions.js")
+
+
+PERM = _load_perm()
+
+
+def allows(role, name) -> bool:
+    """권한 표에서 role 이 name 목록(write 의 범위 이름 또는 seeAll · upperLock)에 있는가"""
+    return role in (PERM["write"].get(name) or PERM.get(name) or [])
 
 
 def normalize_role(role) -> str:
@@ -11,8 +35,12 @@ def normalize_role(role) -> str:
         return "SYS_ADMIN"
     if r == "PM":
         return "PM"
+    if r == "PMO":
+        return "PMO"
     if r in ("LEAD", "LEADER", "TOTAL_LEAD"):
         return "LEAD"
+    if r in ("VIEWER", "EXEC"):
+        return "VIEWER"
     return "MEMBER"
 
 
@@ -164,28 +192,105 @@ def owns_all(own):
 
 
 def can_write(user, key, part, row):
+    """저장 권한 — 권한 표(PERM["write"]) 대로 (화면 Permission.canWritePart 와 같은 규칙)"""
     role = user["role"]
     scope = DATASETS[key]["scope"]
     own = str(user.get("subsystem") or "ALL")
-    if scope in ("master", "pref"):
-        return role in MANAGER_ROLES
-    if scope == "system":
-        return role == "SYS_ADMIN"
+    if scope in ("master", "pref", "system"):
+        return allows(role, scope)
     if scope == "users":
-        return role in MANAGER_ROLES or str(part).lower() == str(user["empNo"]).lower()
+        return allows(role, "users") or str(part).lower() == str(user["empNo"]).lower()
     if scope == "subsystem":
-        return role in ALL_SUBSYSTEM_ROLES or owns(own, part)
+        return allows(role, "subsystemAll") or (allows(role, "subsystemOwn") and owns(own, part))
     if scope == "weekly":
-        if role in ALL_SUBSYSTEM_ROLES or (role == "LEAD" and owns_all(own)):
+        if allows(role, "weeklyAll"):
+            return True
+        if not allows(role, "weeklyOwn"):
+            return False
+        if owns_all(own):
             return True
         r = row or {}
         return r.get("scope") == "SYS" and owns(own, r.get("scopeValue", ""))
     if scope == "shared":
-        return True
+        return allows(role, "shared")
     if scope == "personal":
         r = row or {}
         return str(r.get("owner", "")).lower() == str(user["empNo"]).lower()
     return False
+
+
+# ---------------------------------------------------------------------------
+# 보는 범위: seeAll 역할 · 담당 ALL · 프로젝트 설정 「담당 외 조회 허용」이 아니면 담당 서브시스템 + 공통만 보냄
+#  wbsData 에는 담당 밖이라도 ① 서브시스템 최상위(레벨 1) 요약 ② 내 Task 의 선행 Task ③ 보이는 외부 의존의 관련 Task 를
+#  _ref 로 붙임 (WBS 번호 · 선행 경고 · 외부 의존 경고가 전체 자료와 같게 계산되게, 화면은 따로 들고 저장하지 않음)
+# ---------------------------------------------------------------------------
+COMMON_SYS = {"", "ALL", "공통", "PMO"}
+VIEW_KEYS = {"wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "dependencyData",
+             "meetingsData", "weeklyReportsData"}
+REF_FIELDS = ("id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred")
+
+
+def sees_all(user, cfg) -> bool:
+    if not user:
+        return True
+    return allows(user.get("role"), "seeAll") or owns_all(user.get("subsystem")) or bool((cfg or {}).get("viewAllSubsystems"))
+
+
+def _mine(user, sys) -> bool:
+    return str(sys or "").strip() in COMMON_SYS or owns(user.get("subsystem"), sys)
+
+
+def _ids(text):
+    return [x for x in re.split(r"[,;\s]+", str(text or "")) if x]
+
+
+def row_visible(key, r, user) -> bool:
+    if not isinstance(r, dict):
+        return True
+    if key == "dependencyData":
+        return _mine(user, r.get("system")) or any(owns(user.get("subsystem"), s) for s in (r.get("systems") or []))
+    if key == "meetingsData":
+        name = str(user.get("name") or "")
+        return (_mine(user, r.get("system")) or (name and r.get("host") == name)
+                or any(isinstance(a, dict) and name and a.get("assignee") == name for a in (r.get("actionItems") or [])))
+    if key == "weeklyReportsData":
+        return r.get("scope") == "SYS" and owns(user.get("subsystem"), r.get("scopeValue", ""))
+    return _mine(user, r.get("system"))
+
+
+def scope_view(key, rows, revs, user, cfg, deps=None):
+    """보는 범위로 거른 (rows, revs) — 걸러지지 않는 사용자 · 자료는 그대로"""
+    if key not in VIEW_KEYS or not isinstance(rows, list) or sees_all(user, cfg):
+        return rows, revs
+    kept = [r for r in rows if row_visible(key, r, user)]
+    parts = set(split_parts(key, kept).keys())
+    out_revs = {p: v for p, v in (revs or {}).items() if p in parts}
+    if key == "wbsData":
+        mine_ids = {str(r.get("id")) for r in kept if isinstance(r, dict)}
+        want = set()
+        for r in kept:
+            if isinstance(r, dict):
+                want.update(_ids(r.get("pred")))
+        for d in deps or []:
+            if isinstance(d, dict) and row_visible("dependencyData", d, user):
+                want.update(_ids(d.get("tasks")))
+        refs = [dict({f: r[f] for f in REF_FIELDS if f in r}, _ref=True) for r in rows
+                if isinstance(r, dict) and str(r.get("id")) not in mine_ids
+                and (int(r.get("level") or 0) == 1 or str(r.get("id")) in want)]
+        kept = kept + refs
+    return kept, out_revs
+
+
+def upper_changed(rows_in, rows_db, level, check_weight) -> bool:
+    """상위 레벨(1 ~ level) 행의 추가 · 삭제 · 이름 (수동 가중치면 가중치) 변경이 있는가 — 일정은 하위에서 계산되어 보지 않음"""
+    def pick(rows):
+        out = {}
+        for r in rows or []:
+            if isinstance(r, dict) and not r.get("_ref") and 1 <= int(r.get("level") or 0) <= level:
+                # WBS 번호로 맞춤 — _uid 는 화면이 붙이는 값이라 예전에 저장된 행(엑셀 · 초기 자료)에는 없을 수 있음
+                out[str(r.get("id"))] = (str(r.get("name") or ""), float(r.get("weight") or 0) if check_weight else 0)
+        return out
+    return pick(rows_in) != pick(rows_db)
 
 
 def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):

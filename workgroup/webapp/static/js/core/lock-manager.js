@@ -141,6 +141,7 @@ var LockManager = {
   async syncParts(systems) {
     const res = await ServerBackend.load(this.KEYS);
     if (!res.ok) { showToast("⚠️ 최신 자료를 받지 못했습니다: " + (res.error || "")); return; }
+    if (Array.isArray(res.data.wbsData)) WbsRef.take(res.data);   // 다른 서브시스템 요약(_ref)은 표에 넣지 않음
     const holds = this.readHold();
     const compare = [];
     this.KEYS.forEach(k => {

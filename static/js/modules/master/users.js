@@ -67,7 +67,7 @@ function renderProjectUsersTable() {
   setText("userStatAdmin", count("SYS_ADMIN"));
   setText("userStatPm", count("PM"));
   setText("userStatLead", count("LEAD"));
-  setText("userStatMember", count("MEMBER"));
+  setText("userStatMember", count("MEMBER") + count("VIEWER") + count("PMO"));
 }
 
 // 담당 서브시스템 고르기 (여러 개 — "A,B")
@@ -229,6 +229,7 @@ var JudgeRules = {
     const sa = document.getElementById("cfgScopeAlert");
     if (sa) sa.value = Metrics.scopeAlertCount(projectConfig);
     DepRules.render();
+    AccessRules.render();
   },
   apply() {
     const g = parseFloat((document.getElementById("cfgDelayGap") || {}).value);
@@ -387,7 +388,7 @@ function deleteProjectUser(idx) {
     cols: [
       { key: "empNo", label: "멤버 ID", aliases: ["id", "사번", "멤버id"] },
       { key: "name", label: "성명", aliases: ["이름", "멤버명"] },
-      { key: "role", label: "권한 등급", aliases: ["권한", "역할"], type: "enum", options: ["SYS_ADMIN", "PM", "LEAD", "MEMBER"], defaultVal: "MEMBER" },
+      { key: "role", label: "권한 등급", aliases: ["권한", "역할"], type: "enum", options: AuthManager.ROLES, defaultVal: "MEMBER" },
       { key: "subsystem", label: "담당서브시스템", aliases: ["서브시스템", "담당파트"] },
       { key: "dept", label: "소속부서/담당역할", aliases: ["소속부서", "부서", "담당역할"] },
       { key: "lang", label: "언어", aliases: ["language"], type: "enum", options: ["ko", "en"], defaultVal: "ko" }

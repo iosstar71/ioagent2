@@ -802,17 +802,18 @@ async function localMain() {
   check("G: member does not see Master data / Settings in the ⚙ menu", !memberAdmin[0] && !memberAdmin[1] && memberAdmin[2] === 0, JSON.stringify(memberAdmin));
   const weak = await page.evaluate(() => [AuthManager.validateNewPassword("abcd1234") === "", AuthManager.validateNewPassword("abc12") !== "", AuthManager.validateNewPassword("abcdefgh") !== ""]);
   check("Password rule: 8+ chars with letters and digits", weak.every(Boolean), JSON.stringify(weak));
+  // 보는 범위: W1 멤버는 W2 상세 행을 받지 않고 L1 요약(WbsRef)만 — 몰래 넣은 W2 행은 저장 때 원복
   const perm = await page.evaluate(async () => {
-    const w2 = wbsData.find(t => t.system === "W2" && t.isLeaf); const orig = w2.name; w2.name += "_X"; persistChanges();
-    if (!SyncManager.isAutoSave()) await SyncManager.save(null, { notify: false });   // 서버 방식: 저장할 때 권한 없는 변경 원복
-    for (let i = 0; i < 25; i++) {  // 자동저장(0.4초 후) 처리 완료까지 최대 5초 대기
+    const seen = { w2: wbsData.filter(t => t.system === "W2").length, ref: WbsRef.rows.filter(t => t.system === "W2" && t.level === 1).length };
+    wbsData.push({ id: "99.1", system: "W2", level: 2, name: "forged", pStart: "", pEnd: "" }); persistChanges();
+    await SyncManager.save(null, { notify: false });
+    for (let i = 0; i < 25; i++) {
       await new Promise(r => setTimeout(r, 200));
-      if (wbsData.find(t => t.id === w2.id).name === orig) return true;
+      if (!wbsData.some(t => t.system === "W2")) return seen.w2 === 0 && seen.ref > 0 ? true : JSON.stringify(seen);
     }
-    const u = AuthManager.getCurrentUser();
-    return JSON.stringify({ user: u.empNo, role: u.role, sub: u.subsystem, pid: ProjectContext.current, busy: SyncManager._busy, susp: SyncManager._suspendAuto, timer: !!SyncManager._autoTimer, sw: ProjectManager._switching, auto: SyncManager.isAutoSave(), name: wbsData.find(t => t.id === w2.id).name });
+    return JSON.stringify(Object.assign(seen, { after: wbsData.filter(t => t.system === "W2").length }));
   });
-  check("Member: other subsystem changes reverted", perm === true, String(perm));
+  check("Member: sees only own subsystem rows (+ other L1 summaries); other subsystem changes reverted", perm === true, String(perm));
   // [v3.0.2] 요구사항 · VOC · 산출물 · Action Item 상태 칩 필터
   const chips = await page.evaluate(() => {
     const out = {};

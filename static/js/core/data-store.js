@@ -324,6 +324,7 @@ var SyncManager = {
   async reloadParts(keys, conflictSet) {
     const res = await this.backend().load(keys);
     if (!res.ok) { showToast("❌ 최신 데이터 조회 실패: " + (res.error || "")); return; }
+    if (Array.isArray(res.data.wbsData)) WbsRef.take(res.data);   // 다른 서브시스템 요약(_ref)은 표에 넣지 않음
     keys.forEach(k => {
       const serverVal = res.data[k];
       const serverParts = Partition.split(k, serverVal);

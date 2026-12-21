@@ -140,7 +140,7 @@ function wbsRowHtml(row, idx, ctx) {
           ${foldBadge}
           ${view && view.heads.has(row) ? `<span class="wbs-head-cnt">${escapeHtml(I18N.tf("{st} {n}건", { st: view.label, n: view.heads.get(row) }))}</span>` : ""}
           ${WbsStatusView.predIcon(row, predWarn)}${WbsStatusView.depIcon(row, depMarks)}
-          <input type="text" class="wbs-in-name" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "name", "$value", "persistChanges")}">
+          <input type="text" class="wbs-in-name" value="${escapeHtml(row.name)}"${Permission.canEditUpper(row.level) ? "" : " readonly"} data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "name", "$value", "persistChanges")}">
         </div>
       </td>
       <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}${WbsStatusView.depTag(row, depMarks)}</td>
@@ -148,7 +148,7 @@ function wbsRowHtml(row, idx, ctx) {
       <td class="col-w-fold u-tr wbs-num-cell">${(() => {
         const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
         if (!isAuto) {
-          return `<input type="number" min="0" step="0.1" value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
+          return `<input type="number" min="0" step="0.1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
         if (isLeaf) {
           const sc = WBSEngine.scoreOf(row);
@@ -547,9 +547,16 @@ var WbsOwner = {
   }
 };
 
+// 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 순서 · 이름 · 가중치는 PM 만 (Permission.canEditUpper — 서버도 같은 검사)
+function wbsUpperBlocked(level) {
+  if (Permission.canEditUpper(level)) return false;
+  showToast(I18N.tf("🔒 레벨 {n} 이하(서브시스템 · 단계)는 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿀 수 있습니다.", { n: Permission.upperLevel() }), "warning");
+  return true;
+}
+
 function addChildTask(idx) {
   const parent = wbsData[idx];
-  if (!parent) return;
+  if (!parent || wbsUpperBlocked(parent.level + 1)) return;
   if (parent.level >= 5) {
     showToast("최대 하위 레벨(L5) 이하로는 자식 Task를 추가할 수 없습니다.");
     return;
@@ -582,6 +589,7 @@ function addSiblingTask(idx) {
   const target = wbsData[idx];
   if (!target) return;
   const sibLevel = target.level === 1 ? 2 : target.level;
+  if (wbsUpperBlocked(sibLevel)) return;
   const insertPos = getSubtreeEndIndex(idx);
   const pIdx = target.level === 1 ? idx : WbsWeight.parentIdx(wbsData, idx);
   const sibW = WbsWeight.newWeight(wbsData, pIdx, pIdx >= 0 ? WbsWeight.childIdx(wbsData, pIdx) : []);
@@ -609,7 +617,7 @@ function addSiblingTask(idx) {
 // 레벨 변경: 선택 과업과 하위 과업(서브트리)을 함께 이동하고 WBS ID 를 자동 재채번·재정렬
 function changeTaskLevel(idx, delta) {
   const row = wbsData[idx];
-  if (!row || !delta) return;
+  if (!row || !delta || wbsUpperBlocked(Math.min(row.level, row.level + delta))) return;
   if (row.level === 1) {
     showToast("서브시스템 루트(L1)의 레벨은 고정되어 있습니다.");
     return;
@@ -638,7 +646,7 @@ function changeTaskLevel(idx, delta) {
 // 서브시스템 변경: 하위 과업을 함께 대상 서브시스템 마지막으로 이동 후 재채번
 function changeTaskSystem(idx, sys) {
   const row = wbsData[idx];
-  if (!row || !sys || row.system === sys) return;
+  if (!row || !sys || row.system === sys || wbsUpperBlocked(row.level)) return;
   if (row.level === 1) {
     showToast("서브시스템 루트(L1)는 다른 서브시스템으로 이동할 수 없습니다. 프로젝트 설정에서 서브시스템명을 변경하세요.");
     renderWbsTable();
@@ -659,7 +667,7 @@ function changeTaskSystem(idx, sys) {
 
 function moveTaskOrder(idx, direction) {
   const row = wbsData[idx];
-  if (!row || row.level === 1) return;
+  if (!row || row.level === 1 || wbsUpperBlocked(row.level)) return;
   const sys = (row.system || "").trim();
   const lvl = row.level;
   const blockStart = idx;
@@ -700,7 +708,7 @@ function moveTaskOrder(idx, direction) {
 
 function deleteWbsRow(idx) {
   const row = wbsData[idx];
-  if (!row) return;
+  if (!row || wbsUpperBlocked(row.level)) return;
   wbsData.splice(idx, 1);
   // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
   const gone = String(row.id), goneUid = row._uid || "";

@@ -54,10 +54,12 @@
 | `idPrefixConfig` | WBS · REQ · 추가 요구사항(CR) · VOC · Action Item ID 접두사 (`<k>Prefix` · `<k>UseSubCode`, k = wbs·req·cr·voc·act) |
 | `baselines` · `baselineCompare` | 기준선 이력 `[{ no, date, by, reason }]` · 비교 기준 `first`(기본) · `last` |
 | `scopeAlert` | 범위 협의 알림 건수 (서브시스템별 VOC 안에서 처리한 개선 요청, 기본 10, 0 = 끔) |
+| `upperLevel` · `leadUpperEdit` · `viewAllSubsystems` | 권한 · 보는 범위 (프로젝트 설정 ⑤): WBS 상위 레벨 N(기본 2 — 레벨 1 ~ N 행의 추가 · 삭제 · 이름 · 가중치는 PM 만), PL 도 담당 서브시스템의 상위 레벨 편집(소형 프로젝트), PL · 멤버 · 조회도 담당 외 서브시스템을 봄. 역할 × 자료 표는 `static/js/core/permissions.js` (서버도 읽음) |
 | `depRules` | 외부 의존 · 선행 경고 기준 `{ leadDays(필요일 여유 근무일 5), warnDays(주의 7), staleDays(미확인 14), reportDays(보고 수집 14), predAheadDays(선행 사전 경고 14), cats[작업 분류] }` — 없으면 `Metrics.DEP_RULES` |
 | `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
 | `channels` | 게시판 채널 |
 | `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
+| [Workgroup] `_ref` (wbsData) | 보는 범위가 담당 서브시스템뿐인 사용자에게 서버가 덧붙이는 다른 서브시스템 요약 행(레벨 1 · 내 Task 의 선행 · 외부 의존 관련 Task, 필드 일부) — 화면은 `WbsRef` 로 따로 들고 표 · 저장에 넣지 않음(WBS 번호 · 선행 · 외부 의존 계산용). 서버는 받은 `_ref` 행을 저장하지 않음 |
 | [Workgroup] `_lite` `_body` `_bodyN` `_bodyV` | 주간보고 · 회의 행의 본문 표시 — 서버(`BODY_FIELDS`)가 본문(주간보고 `currentWeekTasks` `nextWeekTasks` `depItems` `snapshot` / 회의 `attendees` `agendas`)을 `TB_WBS_BODY` 에 따로 저장. `_body` = 본문 있음, `_bodyN` = 본문 목록 건수, `_bodyV` = 본문 내용 표식, `_lite` = 화면이 아직 본문을 받지 않음(서버가 보낼 때만 붙임 — 이 행을 저장해도 서버 본문은 그대로). 화면은 `BodyLoad` 로 그 주 · 그 회의를 열 때 받음 |
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
 | `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
@@ -75,7 +77,7 @@
 |---|---|
 | `subsystemsMeta` | `domain` `code`(ID 접두) `name` `type`(SDLC·REQ) `sdlcCode` `weight`(서브시스템 가중치) `pm` `desc` |
 | `standardDeliverablesMeta` | `phase` `name` `round1~4`(차수별 필수) `defaultDate` `remarks` |
-| `projectUsers` | `empNo` `name` `role`(SYS_ADMIN·PM·LEAD·MEMBER) `subsystem` `dept` `pwdHash`(SimpleL: `pbkdf2$반복$salt$값` — 화면의 1차 해시를 PBKDF2 로 감싼 값, 예전 64자 1차 해시는 로그인 때 자동 전환 · `PwdHash` / Workgroup: 서버가 따로 보관) `pwdTemp`(처음 암호 — 바꿔야 함) `pwdAt`(암호를 바꾸거나 초기화한 시각 ISO — 멤버 파일의 암호 정보와 비교, Standalone) `lang` `projectRoles`(`{ 프로젝트ID: { role, subsystem, dept, noDownload } }` — `noDownload` = 다운로드 제한, Workgroup 만) `sso`(Workgroup: 회사 공통 로그인으로 처음 들어와 자동 등록된 멤버 — 암호 없음) `registeredAt`. **`subsystem` = `"ALL"` · `"W1"` · `"W1,W2"`(여러 개, 쉼표)** — 읽기는 `SubsysList` (서버 `permission.owns`) |
+| `projectUsers` | `empNo` `name` `role`(SYS_ADMIN · PM · PMO · LEAD · MEMBER · VIEWER — 예전 SYS_ADMIN·PM·LEAD·MEMBER) `subsystem` `dept` `pwdHash`(SimpleL: `pbkdf2$반복$salt$값` — 화면의 1차 해시를 PBKDF2 로 감싼 값, 예전 64자 1차 해시는 로그인 때 자동 전환 · `PwdHash` / Workgroup: 서버가 따로 보관) `pwdTemp`(처음 암호 — 바꿔야 함) `pwdAt`(암호를 바꾸거나 초기화한 시각 ISO — 멤버 파일의 암호 정보와 비교, Standalone) `lang` `projectRoles`(`{ 프로젝트ID: { role, subsystem, dept, noDownload } }` — `noDownload` = 다운로드 제한, Workgroup 만) `sso`(Workgroup: 회사 공통 로그인으로 처음 들어와 자동 등록된 멤버 — 암호 없음) `registeredAt`. **`subsystem` = `"ALL"` · `"W1"` · `"W1,W2"`(여러 개, 쉼표)** — 읽기는 `SubsysList` (서버 `permission.owns`) |
 | `wbsData` | `id` `level`(1~5) `system` `name` `weight` `reqId` `pStart` `pEnd` `aStart` `aEnd` `pProg` `aProg` `owner` `output` `isLeaf` `status` `pred`(선행 Task WBS ID, 쉼표로 최대 3개 — 경고만, `WBSEngine.predCheck`) `bHist`(Leaf 만, `{ 기준선 번호: [계획 시작, 계획 종료] }`) — `pProg` · `status` · `bStart` · `bEnd`(비교 기준선) 는 계산값 |
 | `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `pDate` `aDate` `status`(작성전·작성중·검토요청·보완완료) `manager` `remarks` |
 | `reqMasterData` | `id` `system` `name` `type` `priority`(긴급·상·중·하 — 예전 높음·보통·낮음은 열 때 상·중·하로) `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |

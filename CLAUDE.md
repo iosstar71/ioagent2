@@ -73,6 +73,7 @@
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
 | 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |
 | 암호 저장 형식 (SimpleL: 1차 해시 → PBKDF2, 예전 형식 자동 전환) | `core/pwd-hash.js` (`PwdHash.make` · `match`), 저장 `AuthManager.storedHash` · 전환 `_upgradeLocalHash` — Workgroup 은 서버(`security.py`) |
+| 권한 표 (역할 × 자료 · 메뉴 · 보는 범위) | `static/js/core/permissions.js` (`PERMISSIONS` — **서버 `workgroup/server/permission.py` 가 같은 파일의 PERM-JSON 부분을 읽음**, 한 곳), 화면 `Permission.allows` · `seesAll` · `canEditUpper` (`core/data-registry.js`), 서버 `can_write` · 보는 범위 `scope_view`(다른 서브시스템 요약 `_ref` → 화면 `WbsRef`) · 상위 레벨 검사 `upper_changed`, 프로젝트 설정 `AccessRules`. 역할 이름을 코드에서 직접 비교하지 말고 표를 읽을 것 |
 | 로그인 방식(아이디만 · 암호) | `core/access-control.js` (`getAuthPolicy` — 기본 Standalone `ID_ONLY` · Workgroup `STARTUP_ONLY`, `idOnlyLogin`, `pwdVerified`) |
 - **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
 - **시험은 필요한 만큼만**: 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.

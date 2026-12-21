@@ -27,7 +27,7 @@ from .settings import (
 )
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
 from .security import verify_pwd
-from .permission import can_access_project, effective_user, is_sys_admin, membership
+from .permission import allows, can_access_project, effective_user, is_sys_admin, membership
 from . import ai, audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_server_log
@@ -397,6 +397,18 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         lk = locks._run(lambda cur: (locks.touch(cur, info, info["projectId"]), locks.listing(cur, info["projectId"], False))[1])
         self._send_json(200, {"ok": True, "data": data, "revs": revs, "locks": lk})
 
+    def api_wbs_structure(self, req):
+        """다른 서브시스템 WBS 구조 {system} → {rows} — 복사용: 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만 (실적 · 담당자 · 선행 없음)
+        보는 범위가 담당 서브시스템뿐인 PL 도 「단계가 같은 서브시스템의 하위 Task 복사」를 쓰게. WBS 를 저장할 수 있는 역할만"""
+        info = self._require_user(req=req)
+        if not (allows(info["role"], "subsystemAll") or allows(info["role"], "subsystemOwn")):
+            raise AuthError("WBS 를 저장할 수 있는 역할만 구조를 받을 수 있습니다.", 403)
+        sys_ = str(req.get("system") or "").strip()
+        data, _ = Store.load(["wbsData"], info["projectId"])
+        keep = ("level", "name", "weight", "pStart", "pEnd", "output")
+        rows = [{k: t.get(k) for k in keep if k in t} for t in (data.get("wbsData") or []) if isinstance(t, dict) and str(t.get("system") or "").strip() == sys_]
+        self._send_json(200, {"ok": True, "rows": rows})
+
     def api_db_body(self, req):
         """본문 읽기 {key, ids} → {rows} — 주간보고(그 주) · 회의(고른 회의)를 열 때"""
         info = self._require_user(req=req)
@@ -533,6 +545,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         "/api/db/init": api_db_init,
         "/api/db/load": api_db_load,
         "/api/db/body": api_db_body,
+        "/api/wbs/structure": api_wbs_structure,
         "/api/db/save": api_db_save,
         "/api/chat/send": api_chat_send,
         "/api/chat/clear": api_chat_clear,

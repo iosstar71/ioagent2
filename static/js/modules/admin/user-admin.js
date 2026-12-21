@@ -7,7 +7,7 @@
 //  - 프로젝트 안에서의 작업자 관리([기준정보 > 작업자 정보])는 그대로 — 여기서 고친 내용이 바로 반영됨
 // =============================================================================
 var UserAdmin = {
-  ROLES: ["PM", "LEAD", "MEMBER"],
+  ROLES: PERMISSIONS.roles.filter(r => r !== "SYS_ADMIN"),   // 권한 표(core/permissions.js) — 관리자는 따로 [관리자] 표시
   users: [],
   projects: [],
   editing: null,   // { isNew, empNo }

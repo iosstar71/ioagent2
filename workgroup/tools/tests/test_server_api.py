@@ -139,20 +139,22 @@ class ServerApiTest(unittest.TestCase):
 
     # ---------------------------------------------------------------- 권한 / 충돌
     def test_10_member_saves_only_own_subsystem(self):
-        token = self.ready("lead_lee")  # MEMBER / W1
+        token = self.ready("lead_lee")  # MEMBER / W1 — 다른 서브시스템(W2)은 받지도 못함 → 관리자 자료로 W2 를 보내 봄
         data, revs = self.load(["wbsData"], token)
-        w = data["wbsData"]
-        w1 = [r for r in w if r["system"] == "W1"]
-        w2 = [r for r in w if r["system"] == "W2"]
-        w1[0]["name"] += "_T"
-        w2[0]["name"] += "_T"
-        base = {"W1": revs["wbsData"]["W1"]["rev"], "W2": revs["wbsData"]["W2"]["rev"]}
+        adata, arevs = self.load(["wbsData"])
+        leaf = lambda rows: next(x for x in rows if x["level"] >= 3)
+        w1 = [dict(r) for r in data["wbsData"] if r["system"] == "W1" and not r.get("_ref")]
+        w2 = [dict(r) for r in adata["wbsData"] if r["system"] == "W2"]
+        leaf(w1)["name"] += "_T"
+        leaf(w2)["name"] += "_T"
+        base = {"W1": revs["wbsData"]["W1"]["rev"], "W2": arevs["wbsData"]["W2"]["rev"]}
         s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1, "W2": w2}, "base": base}}}, token)
         self.assertEqual(s, 200)
         self.assertIn("wbsData[W2]", r["blocked"])
         saved = r["data"]["wbsData"]
         self.assertTrue(any(x["name"].endswith("_T") and x["system"] == "W1" for x in saved))
-        self.assertFalse(any(x["name"].endswith("_T") and x["system"] == "W2" for x in saved))
+        adata, _ = self.load(["wbsData"])
+        self.assertFalse(any(x["name"].endswith("_T") and x["system"] == "W2" for x in adata["wbsData"]))
 
     def test_11b_dependency_saved_per_main_subsystem(self):
         """외부 의존(dependencyData): 대표 서브시스템(system) 단위로 저장 · 권한 — 멤버는 자기 서브시스템 것만"""
@@ -173,7 +175,9 @@ class ServerApiTest(unittest.TestCase):
                                                                           "base": {"W1": revs["dependencyData"]["W1"]["rev"], "W2": revs["dependencyData"]["W2"]["rev"]}}}}, token)
         self.assertEqual(s, 200, r)
         self.assertIn("dependencyData[W2]", r["blocked"])
-        saved = {x["id"]: x["status"] for x in r["data"]["dependencyData"]}
+        self.assertEqual({x["id"] for x in r["data"]["dependencyData"]}, {"DEP-01"})   # 멤버(W1)에게는 W1 이 관련된 것만 보임
+        adata, _ = self.load(["dependencyData"])
+        saved = {x["id"]: x["status"] for x in adata["dependencyData"]}
         self.assertEqual(saved, {"DEP-01": "완료", "DEP-02": "요청"})
 
     def test_11c_weekly_and_meeting_bodies_on_demand(self):
@@ -243,6 +247,72 @@ class ServerApiTest(unittest.TestCase):
         s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, self.admin)   # Accept-Encoding 없음 → 압축 안 함
         self.assertEqual(s, 200)
 
+    def _user(self, emp, role, sub):
+        req = {"isNew": True, "empNo": emp, "name": emp, "dept": "", "sysAdmin": False, "projectRoles": {"DEFAULT": {"role": role, "subsystem": sub}}}
+        s, d = self.call("/api/admin/users/save", req, self.admin)
+        if s == 409:
+            req["isNew"] = False
+            s, d = self.call("/api/admin/users/save", req, self.admin)
+        self.assertEqual(s, 200, d)
+        return self.ready(emp)
+
+    def test_11e_view_scope_by_role(self):
+        """보는 범위: 조회 · 멤버는 담당 서브시스템 + 공통(PMO · ALL)만, WBS 다른 서브시스템은 최상위 요약 · 선행만 _ref. PMO 는 전체"""
+        tok = self._user("pv_viewer", "VIEWER", "W1")
+        data, revs = self.load(["wbsData", "vocData", "meetingsData", "weeklyReportsData"], tok)
+        own = [t for t in data["wbsData"] if not t.get("_ref")]
+        self.assertEqual(sorted({t["system"] for t in own}), ["PMO", "W1"])
+        refs = [t for t in data["wbsData"] if t.get("_ref")]
+        self.assertTrue(any(t["level"] == 1 and t["system"] == "W2" for t in refs))          # 번호 · 전체 공정률용 최상위 요약
+        self.assertFalse(any(t["level"] > 1 and t["system"] == "A1" and not t.get("pred") for t in refs if t["id"] not in
+                             {p for x in own for p in str(x.get("pred") or "").replace(",", " ").split()}))
+        self.assertEqual(sorted({v["system"] for v in data["vocData"]}), ["PMO", "W1"])
+        self.assertTrue(all(m["system"] in ("W1", "PMO", "ALL") for m in data["meetingsData"]))
+        self.assertEqual(set(revs["wbsData"]), {"PMO", "W1"})
+        # 조회는 담당 서브시스템도 저장 못 함, 회의도 못 함
+        w1 = [v for v in data["vocData"] if v["system"] == "W1"]
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, tok)
+        self.assertIn("vocData[W1]", r.get("blocked") or [], r)
+        pmo = self._user("pv_pmo", "PMO", "W1")
+        data2, revs2 = self.load(["vocData", "meetingsData"], pmo)
+        self.assertGreater(len({v["system"] for v in data2["vocData"]}), 2)                 # PMO 는 전체
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W2": [v for v in data2["vocData"] if v["system"] == "W2"]},
+                                                                   "base": {"W2": revs2["vocData"]["W2"]["rev"]}}}}, pmo)
+        self.assertIn("vocData[W2]", r.get("blocked") or [], r)                             # PMO 는 자료를 고치지 않음
+        m = dict(data2["meetingsData"][0], title=data2["meetingsData"][0]["title"] + " (PMO)")
+        s, r = self.call("/api/db/save", {"changes": {"meetingsData": {"parts": {m["id"]: m}, "base": {m["id"]: revs2["meetingsData"][m["id"]]["rev"]}}}}, pmo)
+        self.assertNotIn(f"meetingsData[{m['id']}]", r.get("blocked") or [], r)          # 회의는 됨
+
+    def test_11f_upper_levels_locked_for_lead_and_member(self):
+        """PL · 멤버는 WBS 상위 레벨(1 ~ 2) 행을 추가 · 삭제 · 이름 변경 못 함 (하위는 됨), 보기용 _ref 행은 저장되지 않음"""
+        tok = self.ready("lead_lee")   # MEMBER / W1
+        data, revs = self.load(["wbsData"], tok)
+        w1 = [dict(t) for t in data["wbsData"] if t["system"] == "W1" and not t.get("_ref")]
+        base = {"W1": revs["wbsData"]["W1"]["rev"]}
+        leaf = next(t for t in w1 if t["level"] >= 3)
+        leaf["name"] += "_하위"
+        for i, t in enumerate(w1):   # 화면이 붙이는 행 키(_uid)는 DB 에 없던 행이어도 상위 변경으로 보지 않음
+            t["_uid"] = "u_test_%d" % i
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1 + [{"id": "9.9", "system": "W1", "level": 1, "_ref": True}]}, "base": base}}}, tok)
+        self.assertEqual(s, 200, r)
+        self.assertNotIn("wbsData[W1] (상위 레벨)", r.get("blocked") or [])
+        self.assertFalse(any(t.get("id") == "9.9" for t in r["data"]["wbsData"] if not t.get("_ref")))
+        data, revs = self.load(["wbsData"], tok)
+        w1 = [dict(t) for t in data["wbsData"] if t["system"] == "W1" and not t.get("_ref")]
+        up = next(t for t in w1 if t["level"] == 2)
+        up["name"] += "_상위"
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": w1}, "base": {"W1": revs["wbsData"]["W1"]["rev"]}}}}, tok)
+        self.assertIn("wbsData[W1] (상위 레벨)", r.get("blocked") or [], r)
+
+    def test_11g_wbs_structure_for_copy(self):
+        """다른 서브시스템 WBS 구조(복사용): 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만, 조회 역할은 못 받음"""
+        tok = self.ready("lead_lee")   # MEMBER / W1 — W2 상세는 받지 못하지만 구조는 받음
+        s, d = self.call("/api/wbs/structure", {"system": "W2"}, tok)
+        self.assertEqual(s, 200, d)
+        self.assertTrue(d["rows"] and all(set(r) <= {"level", "name", "weight", "pStart", "pEnd", "output"} for r in d["rows"]))
+        v = self._user("pv_viewer2", "VIEWER", "W1")
+        self.assertEqual(self.call("/api/wbs/structure", {"system": "W2"}, v)[0], 403)
+
     def test_13_member_with_two_subsystems(self):
         """담당 서브시스템 여러 개("W1,W2"): 둘 다 저장, 다른 곳은 막힘 (화면 SubsysList 와 같은 규칙)"""
         s, d = self.call("/api/admin/users/list", {}, self.admin)
@@ -257,8 +327,8 @@ class ServerApiTest(unittest.TestCase):
         try:
             token = self.ready("lead_lee")
             data, revs = self.load(["wbsData"], token)
-            w2 = [x for x in data["wbsData"] if x["system"] == "W2"]
-            w2[0]["name"] += "_M"
+            w2 = [dict(x) for x in data["wbsData"] if x["system"] == "W2" and not x.get("_ref")]
+            next(x for x in w2 if x["level"] >= 3)["name"] += "_M"   # 상위 레벨(1 ~ 2)은 PL · 멤버가 바꾸지 못함
             s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W2": w2}, "base": {"W2": revs["wbsData"]["W2"]["rev"]}}}}, token)
             self.assertEqual(s, 200, r)
             self.assertNotIn("wbsData[W2]", r.get("blocked") or [])
@@ -312,7 +382,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200)
         s, d = self.login("t_user", "abcd")
         self.assertEqual(s, 200)
-        self.assertEqual(d["user"]["role"], "MEMBER")
+        self.assertEqual(d["user"]["role"], "VIEWER")   # 자가 등록은 조회만
         self.assertFalse(d["user"]["mustChangePassword"])
         s, _ = self.call("/api/auth/register", {"user": {"empNo": "t_user", "name": "dup", "subsystem": "W1", "pwdHash": h("abcd")}, "projectId": "DEFAULT"})
         self.assertEqual(s, 409)

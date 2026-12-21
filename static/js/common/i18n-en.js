@@ -4749,6 +4749,26 @@ var I18N_EN = (function () {
     "관리 이슈": "Open issues",
     "국회의원 선거일": "General election day",
     "대체공휴일(추석 · 개천절)": "Substitute holiday (Chuseok · National Foundation Day)",
+    "조회": "View only",
+    "PMO": "PMO",
+    "🛡️ 프로젝트 관리자 (프로젝트 설정·자료 관리·전체 데이터) — 수행사 PMO 포함": "🛡️ Project manager (project settings · data management · all data) — includes the vendor PMO",
+    "🏛️ PMO (고객 PMO — 전체 조회 · 회의 · 공지, 자료는 고치지 않음)": "🏛️ PMO (customer PMO — views everything · meetings · notices, does not edit data)",
+    "👤 멤버 (대표 개발자 — 담당 서브시스템 데이터)": "👤 Member (lead developer — data of owned subsystems)",
+    "👁️ 조회 (일반 개발자 · 현업 · 경영진 — 담당 서브시스템만 봄, 담당 ALL = 전체)": "👁️ Viewer (developers · business users · executives — sees owned subsystems only; ALL = everything)",
+    "안 함": "Off",
+    "⑤ 🔐 권한 · 보는 범위": "⑤ 🔐 Permissions · visibility",
+    "* 사람마다 정하는 것은 역할과 담당 서브시스템뿐입니다. 상위 레벨까지의 WBS 행(서브시스템 · 단계)은 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿉니다 (일정은 하위에서 자동 계산). PL · 멤버 · 조회는 담당 서브시스템과 공통 자료만 봅니다.": "* For each person you set only the role and owned subsystems. Only the PM adds, deletes, renames or reweights WBS rows up to the upper level (subsystem · phase); their dates are calculated from the rows below. PLs, members and viewers see only their subsystems and common data.",
+    "상위 레벨:": "Upper level:",
+    "레벨 1": "Level 1",
+    "레벨 2": "Level 2",
+    "레벨 3": "Level 3",
+    "PL 도 담당 서브시스템의 상위 레벨 편집 (소형 프로젝트)": "PLs may also edit upper levels of their subsystems (small projects)",
+    "담당 외 서브시스템도 조회 허용": "Allow viewing other subsystems",
+    "👤 멤버 · 조회 · PMO": "👤 Members · viewers · PMO",
+    "멤버 = 담당 데이터, 조회 · PMO = 보기만": "Members = own data, viewers · PMO = view only",
+    "담당 서브시스템 업무 데이터 (담당 ALL = 전체)": "Data of owned subsystems (ALL = everything)",
+    "(아래는 담당 서브시스템 기준)": "(figures below are for your subsystems)",
+    "다른 서브시스템 하위 Task 복사": "Copy lower Tasks from another subsystem",
   };
 
   const D = w => DAYS[w] || w;
@@ -5383,6 +5403,14 @@ var I18N_EN = (function () {
     "⚠️ 내용을 불러오지 못했습니다: {m}": "⚠️ Could not load the content: {m}",
     "⚠️ 상위 도메인은 최대 {n}개까지만 등록 가능합니다.": "⚠️ Up to {n} domains can be registered.",
     "⚠️ {y}년 이후의 설 · 추석 · 부처님오신날 · 대체공휴일은 내장되어 있지 않습니다. [+ 휴일 추가]로 직접 넣으세요.": "⚠️ Lunar holidays (Seollal, Chuseok, Buddha's Birthday) and substitute holidays from {y} are not built in. Add them with [+ Add holiday].",
+    "🔐 권한 설정을 적용했습니다: 상위 레벨 {n} · PL 상위 편집 {a} · 담당 외 조회 {b} — [저장] 뒤 다른 멤버는 다시 열면 반영": "🔐 Permission settings applied: upper level {n} · PL upper edit {a} · view other subsystems {b} — others see it after [Save] and reopening",
+    "🔒 레벨 {n} 이하(서브시스템 · 단계)는 PM 만 추가 · 삭제 · 이름 · 가중치를 바꿀 수 있습니다.": "🔒 Only the PM can add, delete, rename or reweight rows at level {n} and above (subsystem · phase).",
+    "프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%": "Whole project progress: plan {p}% · actual {a}%",
+    "{s} 의 WBS 복사": "Copy WBS of {s}",
+    "{s} 의 하위 Task 만 복사 (단계 이름이 같은 곳에)": "Copy only lower Tasks of {s} (under phases with the same name)",
+    "⚠️ [{s}] WBS 구조를 받지 못했습니다: {m}": "⚠️ Could not get the WBS structure of [{s}]: {m}",
+    "— 단계 {a}곳 아래에 하위 Task {n}개 추가 (이름이 맞지 않는 단계 {m}곳은 건너뜀)": "— adds {n} lower Tasks under {a} phases (skips {m} phases whose names do not match)",
+    "✅ [{s}] 단계 {a}곳 아래에 [{src}] 하위 Task {n}개를 복사했습니다.": "✅ Copied {n} lower Tasks of [{src}] under {a} phases of [{s}].",
   };
   return { exact, patterns, phrases, templates };
 })();

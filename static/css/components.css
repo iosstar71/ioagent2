@@ -1758,6 +1758,7 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .dep-card-r2 { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; color: var(--text-sub); font-size: var(--fs-xs); }
 .dep-rule-sec { padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
 .dep-cats-in { min-width: 420px; }
+.pv2-scope-note { margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--sub); font-size: var(--fs-sm); font-weight: 700; }
 .ops-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 @media (max-width: 1400px) { .ops-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 /* 외부 의존 현황: 필요일 분포 5칸 (누르면 그 칸만 표에) */
