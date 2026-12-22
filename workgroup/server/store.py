@@ -22,6 +22,7 @@ from .settings import (
 from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
+    split_groups,
     PERM,
     allows,
     apply_patch,
@@ -111,6 +112,15 @@ class Store:
                       UPDATED_AT TEXT,
                       UPDATED_BY TEXT
                     );
+                    CREATE TABLE IF NOT EXISTS TB_WBS_PART (
+                      DATA_KEY TEXT NOT NULL,
+                      PART TEXT NOT NULL,
+                      ORD INTEGER,
+                      JSON_TEXT TEXT,
+                      BODY_JSON TEXT,
+                      REV_JSON TEXT,
+                      PRIMARY KEY (DATA_KEY, PART)
+                    );
                     CREATE TABLE IF NOT EXISTS TB_WBS_BODY (
                       DATA_KEY TEXT NOT NULL,
                       ROW_ID TEXT NOT NULL,
@@ -167,11 +177,15 @@ class Store:
                     """
                 )
                 conn.commit()
+                if "VER" not in db.columns(conn.cursor(), "TB_WBS_DATASET"):   # 쓸 때마다 +1 — 읽기 캐시가 바뀐 것을 알아봄
+                    conn.execute("ALTER TABLE TB_WBS_DATASET ADD COLUMN VER INTEGER DEFAULT 0")
+                    conn.commit()
                 cls._bootstrap_datasets(conn)
                 cls._upgrade_password_records(conn)
                 cls._upgrade_multi_project(conn)
                 cls._upgrade_memberships(conn)
                 cls._upgrade_bodies(conn)
+                cls._upgrade_parts(conn)
             finally:
                 conn.close()
         return "SQLite 표준 테이블(TB_WBS_DATASET 외) 확인 및 초기화가 완료되었습니다."
@@ -374,14 +388,36 @@ class Store:
         return {k: v for k, v in out.items() if v not in (None, [], {})}
 
     # ---- 데이터셋 입출력 ----
+    # 저장 모양: 나눠 저장하는 자료 묶음(정의의 part — 서브시스템 · 행 ID · 사번)은 TB_WBS_PART 에 파티션마다 한 줄
+    #   (순서 ORD · 머리 JSON_TEXT · 본문 BODY_JSON {행ID: 본문} · 버전 REV_JSON, 지운 파티션은 머리 없이 버전만).
+    #   TB_WBS_DATASET 은 묶음마다 한 줄 — 수정 시각 · 사람 · VER(쓸 때마다 +1). 통째 자료(프로젝트 설정 등)는 예전처럼 JSON_TEXT 에.
+    #   예전 모양(묶음 한 덩어리가 JSON_TEXT 에, 본문은 TB_WBS_BODY)은 그대로 읽고, 시작할 때 · 다음에 쓸 때 나눈 모양으로 바꿈
     @staticmethod
-    def _read_dataset(cur, key):
+    def _parted(key):
+        return bool(DATASETS.get(str(key).split("::")[-1], {}).get("part"))
+
+    @staticmethod
+    def _legacy(cur, key):
+        """예전 모양(한 덩어리)으로 저장된 묶음인가"""
+        row = cur.execute("SELECT JSON_TEXT IS NOT NULL FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone()
+        return bool(row and row[0])
+
+    @classmethod
+    def _read_dataset(cls, cur, key):
         cur.execute("SELECT JSON_TEXT, PART_REVS_JSON FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
         row = cur.fetchone()
         if not row:
             return None, {}
-        value = json.loads(row[0]) if row[0] else None
-        revs = json.loads(row[1]) if row[1] else {}
+        if row[0] is not None or not cls._parted(key):
+            value = json.loads(row[0]) if row[0] else None
+            revs = json.loads(row[1]) if row[1] else {}
+            return value, revs
+        value, revs = [], {}
+        for p, j, r in cur.execute("SELECT PART, JSON_TEXT, REV_JSON FROM TB_WBS_PART WHERE DATA_KEY = ? ORDER BY ORD, PART", (key,)).fetchall():
+            if r:
+                revs[p] = json.loads(r)
+            if j is not None:
+                value.extend(json.loads(j))
         return value, revs
 
     # 읽기 전용 경로(load · body_rows)의 풀어 둔 자료 — 같은 내용이면 JSON 을 다시 풀지 않음 (대형: 로그인 한 번의 3할)
@@ -406,7 +442,7 @@ class Store:
 
     @classmethod
     def _read_view(cls, cur, key):
-        cur.execute("SELECT UPDATED_AT, PART_REVS_JSON, LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
+        cur.execute("SELECT UPDATED_AT, VER, LENGTH(PART_REVS_JSON), LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
         head = cur.fetchone()
         if not head:
             return None, {}
@@ -422,22 +458,87 @@ class Store:
         return value, revs
 
     @classmethod
-    def _write_dataset(cls, cur, key, value, revs, who):
+    def _touch(cls, cur, key, who, json_text=None, revs_text=None):
+        """묶음 머리줄: 수정 시각 · 사람 · VER +1 (읽기 캐시가 바뀐 것을 알아봄)"""
         cls._VIEW_CACHE.pop(key, None)
         cls._MEMO.clear()
-        base = str(key).split("::")[-1]
-        if base in BODY_FIELDS and isinstance(value, list):
-            value = cls._split_bodies(cur, key, base, value)
-        db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json.dumps(value, ensure_ascii=False),
-                                           "PART_REVS_JSON": json.dumps(revs, ensure_ascii=False), "UPDATED_AT": now_str(), "UPDATED_BY": who}, ["DATA_KEY"])
+        old = cur.execute("SELECT VER FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone()
+        db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json_text, "PART_REVS_JSON": revs_text,
+                                           "UPDATED_AT": now_str(), "UPDATED_BY": who, "VER": int((old and old[0]) or 0) + 1}, ["DATA_KEY"])
 
-    # ---- 본문 (BODY_FIELDS): 머리는 자료 묶음, 본문은 TB_WBS_BODY 의 행 ----
     @classmethod
-    def _split_bodies(cls, cur, key, base, rows):
-        """행에서 본문을 떼어 TB_WBS_BODY 에 쓰고 머리만 돌려줌.
-        _lite 행(화면이 본문을 받지 않은 채 저장) → 저장된 본문을 그대로 둠. 없어진 행의 본문은 지움"""
-        fields = BODY_FIELDS[base]
-        heads, ids = [], set()
+    def _write_dataset(cls, cur, key, value, revs, who):
+        """묶음 통째로 쓰기 (처음 자료 · 초기화 · 복원 · 예전 모양 바꾸기). 평소 저장은 바뀐 파티션만 (_write_parts)"""
+        if not cls._parted(key) or not isinstance(value, list):
+            if cls._parted(key):   # 나눠 저장하는 묶음이 비어 있음(None)
+                cur.execute("DELETE FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,))
+                cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,))
+            cls._touch(cur, key, who, json.dumps(value, ensure_ascii=False), json.dumps(revs, ensure_ascii=False))
+            return
+        base = str(key).split("::")[-1]
+        if base in BODY_FIELDS and cls._legacy(cur, key):   # 예전 모양: 머리만 있는 행에 본문 표(TB_WBS_BODY)의 본문을 다시 붙여 함께 옮김
+            value = [dict(r, **b) if isinstance(r, dict) and (b := cls._read_bodies(cur, key, [r.get("id")]).get(str(r.get("id", "")))) and not r.get("_lite") else r
+                     for r in value]
+        kept = cls._read_bodies(cur, key) if base in BODY_FIELDS else {}
+        cur.execute("DELETE FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,))
+        groups = split_groups(base, value)
+        for ordn, (p, rows) in enumerate(groups.items()):
+            heads, bodies = cls._split_rows(base, rows, kept)
+            cur.execute("INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) VALUES (?, ?, ?, ?, ?, ?)",
+                        (key, p, ordn, json.dumps(heads, ensure_ascii=False), json.dumps(bodies, ensure_ascii=False) if bodies else None,
+                         json.dumps(revs[p], ensure_ascii=False) if p in (revs or {}) else None))
+        for p, r in (revs or {}).items():   # 지운 파티션의 버전 (다른 사람이 지운 것을 저장 충돌로 알아봄)
+            if p not in groups:
+                cur.execute("INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) VALUES (?, ?, ?, NULL, NULL, ?)",
+                            (key, p, len(groups), json.dumps(r, ensure_ascii=False)))
+        cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,))
+        cls._touch(cur, key, who)
+
+    @classmethod
+    def _write_parts(cls, cur, key, changed, revs, who):
+        """바뀐 파티션만 쓰기 — changed = {파티션: 그 파티션의 행 목록 · 행 · None(지움)}. 나머지 파티션 줄은 그대로"""
+        if not cls._parted(key) or cls._legacy(cur, key) or not cur.execute("SELECT 1 FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone():
+            value, _ = cls._read_dataset(cur, key)
+            return cls._write_dataset(cur, key, merge_parts(str(key).split("::")[-1], value, changed), revs, who)
+        base = str(key).split("::")[-1]
+        kept = cls._read_bodies(cur, key, list(changed.keys())) if base in BODY_FIELDS else {}
+        top = cur.execute("SELECT COALESCE(MAX(ORD), -1) FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,)).fetchone()[0]
+        for p, val in changed.items():
+            rev = json.dumps(revs[p], ensure_ascii=False) if p in (revs or {}) else None
+            old = cur.execute("SELECT ORD, JSON_TEXT IS NOT NULL FROM TB_WBS_PART WHERE DATA_KEY = ? AND PART = ?", (key, p)).fetchone()
+            rows = val if isinstance(val, list) else ([val] if isinstance(val, dict) else [])
+            if not rows:
+                db.upsert(cur, "TB_WBS_PART", {"DATA_KEY": key, "PART": p, "ORD": old[0] if old else top + 1, "JSON_TEXT": None, "BODY_JSON": None, "REV_JSON": rev},
+                          ["DATA_KEY", "PART"])
+                continue
+            if not (old and old[1]):   # 새 파티션(또는 지웠다 다시 생김) — 맨 뒤 (merge_parts 와 같은 순서)
+                top += 1
+            heads, bodies = cls._split_rows(base, rows, kept)
+            db.upsert(cur, "TB_WBS_PART", {"DATA_KEY": key, "PART": p, "ORD": old[0] if (old and old[1]) else top,
+                                           "JSON_TEXT": json.dumps(heads, ensure_ascii=False),
+                                           "BODY_JSON": json.dumps(bodies, ensure_ascii=False) if bodies else None, "REV_JSON": rev}, ["DATA_KEY", "PART"])
+        cls._touch(cur, key, who)
+
+    @classmethod
+    def _part_rows(cls, cur, key, only=None):
+        """[(파티션 순서, 파티션, 행 목록)] — only 를 주면 그 파티션만 (지운 파티션은 빈 목록)"""
+        if cls._parted(key) and not cls._legacy(cur, key):
+            got = {p: (o, json.loads(j) if j else []) for p, o, j in cur.execute("SELECT PART, ORD, JSON_TEXT FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,)).fetchall()
+                   if only is None or p in only}
+            out = [(o, p, rows) for p, (o, rows) in got.items()]
+            return sorted(out, key=lambda x: (x[0] if x[0] is not None else 0, x[1]))
+        value, _ = cls._read_dataset(cur, key)
+        groups = split_groups(str(key).split("::")[-1], value if isinstance(value, list) else [])
+        return [(i, p, rows) for i, (p, rows) in enumerate(groups.items()) if only is None or p in only]
+
+    # ---- 본문 (BODY_FIELDS): 주간보고 · 회의 행의 본문 칸은 파티션 줄의 BODY_JSON 에 따로 (로그인 때는 머리만 보냄) ----
+    @staticmethod
+    def _split_rows(base, rows, kept):
+        """행 목록 → (머리 목록, {행ID: 본문}). _lite 행(화면이 본문을 받지 않은 채 저장)은 저장된 본문(kept)을 그대로 둠"""
+        fields = BODY_FIELDS.get(base)
+        if not fields:
+            return rows, {}
+        heads, bodies = [], {}
         for r in rows:
             if not isinstance(r, dict):
                 heads.append(r)
@@ -445,46 +546,53 @@ class Store:
             h = dict(r)
             rid = str(h.get("id", "") or "")
             lite = h.pop("_lite", None)
-            if rid:
-                ids.add(rid)
             if lite and rid:
                 for f in fields:
                     h.pop(f, None)
+                if rid in kept:
+                    bodies[rid] = kept[rid]
             else:
                 body = {f: h.pop(f) for f in fields if f in h}
                 if not rid:
                     h.update(body)   # ID 없는 행은 나눌 수 없음 — 머리에 그대로
                 elif body:
-                    db.upsert(cur, "TB_WBS_BODY", {"DATA_KEY": key, "ROW_ID": rid, "JSON_TEXT": json.dumps(body, ensure_ascii=False),
-                                                   "UPDATED_AT": now_str()}, ["DATA_KEY", "ROW_ID"])
+                    bodies[rid] = body
                     h["_body"] = True
                     h["_bodyN"] = {f: len(v) for f, v in body.items() if isinstance(v, list)}
                     # 본문 내용 표식 — 화면이 이미 받은 본문이 지금과 같은지 (같으면 다시 받지 않음)
                     h["_bodyV"] = hashlib.sha1(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
                 else:
-                    cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID = ?", (key, rid))
                     h.pop("_body", None)
                     h.pop("_bodyN", None)
                     h.pop("_bodyV", None)
             heads.append(h)
-        stored = [r[0] for r in cur.execute("SELECT ROW_ID FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,)).fetchall()]
-        for rid in stored:
-            if rid not in ids:
-                cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID = ?", (key, rid))
-        return heads
+        return heads, bodies
 
-    @staticmethod
-    def _read_bodies(cur, key, ids=None):
+    @classmethod
+    def _read_bodies(cls, cur, key, ids=None):
+        """{행ID: 본문} — ids 를 주면 그 행만 (본문 자료는 파티션 = 행 ID)"""
+        legacy = cls._legacy(cur, key)
+        table, col = ("TB_WBS_BODY", "ROW_ID") if legacy else ("TB_WBS_PART", "PART")
+        text = "JSON_TEXT" if legacy else "BODY_JSON"
         if ids is None:
-            rows = cur.execute("SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,)).fetchall()
+            rows = cur.execute(f"SELECT {col}, {text} FROM {table} WHERE DATA_KEY = ?", (key,)).fetchall()
         else:
             ids = [str(i) for i in ids]
             rows = []
             for i in range(0, len(ids), 500):
                 chunk = ids[i:i + 500]
-                rows += cur.execute(f"SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY = ? AND ROW_ID IN ({','.join('?' * len(chunk))})",
+                rows += cur.execute(f"SELECT {col}, {text} FROM {table} WHERE DATA_KEY = ? AND {col} IN ({','.join('?' * len(chunk))})",
                                     [key] + chunk).fetchall()
-        return {r[0]: (json.loads(r[1]) if r[1] else {}) for r in rows}
+        out = {}
+        for rid, t in rows:
+            if not t:
+                continue
+            v = json.loads(t)
+            if legacy:
+                out[rid] = v
+            else:
+                out.update(v)
+        return out
 
     @classmethod
     def _with_bodies(cls, cur, key, rows, ids=None):
@@ -564,6 +672,22 @@ class Store:
         conn.commit()
         if n:
             write_server_log(f"[UPGRADE] Moved weekly report / meeting bodies to TB_WBS_BODY ({n} dataset(s))")
+
+    # ---- 예전 DB: 한 덩어리로 저장된 나눠 저장하는 묶음 → 파티션 줄 (몇 번 돌아도 같음) ----
+    @classmethod
+    def _upgrade_parts(cls, conn):
+        cur = conn.cursor()
+        n = 0
+        for (dk, who) in cur.execute("SELECT DATA_KEY, UPDATED_BY FROM TB_WBS_DATASET WHERE JSON_TEXT IS NOT NULL").fetchall():
+            if not cls._parted(dk):
+                continue
+            value, revs = cls._read_dataset(cur, dk)
+            if isinstance(value, list):
+                cls._write_dataset(cur, dk, value, revs, who or "upgrade-parts")
+                n += 1
+        conn.commit()
+        if n:
+            write_server_log(f"[UPGRADE] Stored datasets by partition ({n} dataset(s))")
 
     @staticmethod
     def public_value(key, value):
@@ -648,13 +772,15 @@ class Store:
                 for key, ch in (changes or {}).items():
                     if key not in DATASETS or not isinstance(ch, dict):
                         continue
-                    value, revs = cls._read_dataset(cur, dkey(pid, key))
+                    # 저장본은 읽기 캐시에서 (다시 풀지 않음) — 고치지 않고 새 목록 · 새 행으로만 다룸. 버전표는 복사해서 고침
+                    value, revs = cls._read_view(cur, dkey(pid, key))
+                    revs = dict(revs or {})
                     current[key] = (value, revs)
                     server_parts = split_parts(key, value) if value is not None else {}
                     parts = ch.get("parts") or {}
                     base = ch.get("base") or {}
                     ok_parts = {}
-                    cfg_now = (cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}) if key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
+                    cfg_now = (cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}) if key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
                     for p, incoming in parts.items():
                         if isinstance(incoming, list):
                             incoming = [x for x in incoming if not (isinstance(x, dict) and x.get("_ref"))]   # 보기용 요약 행은 저장하지 않음
@@ -729,30 +855,39 @@ class Store:
                 hist_add = []
                 for key, ok_parts in accepted.items():
                     value, revs = current[key]
-                    merged = clamp_progress(key, merge_parts(key, value, ok_parts))
+                    for p in ok_parts:   # 진척률 보정은 바뀐 파티션만 (나머지 행은 저장본 그대로 — 캐시 객체를 고치지 않음)
+                        ok_parts[p] = clamp_progress(key, [dict(r) if isinstance(r, dict) else r for r in ok_parts[p]]) if isinstance(ok_parts[p], list) else ok_parts[p]
+                    merged = merge_parts(key, value, ok_parts)
                     events += audit_diff(key, value, merged, pid)
                     if key in history.KEYS:   # 변경 이력: 바뀌기 전 행 (주간보고 스냅샷은 이것으로 그 시각의 목록을 다시 만듦)
                         hist_add += history.changes(key, value if isinstance(value, list) else [], merged if isinstance(merged, list) else [],
                                                     now_str(), user.get("name") or user["empNo"])
                     for p in ok_parts:
                         revs[p] = {"rev": int((revs.get(p) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
-                    cls._write_dataset(cur, dkey(pid, key), merged, revs, who)
-                    stored, _ = cls._read_dataset(cur, dkey(pid, key))   # 본문을 뗀 머리 (본문 자료)
+                    if cls._parted(key):   # 바뀐 파티션 줄만 씀 (나머지 서브시스템 · 행은 그대로)
+                        sp = split_parts(key, merged) if isinstance(merged, list) else {}
+                        cls._write_parts(cur, dkey(pid, key), {p: sp.get(p) for p in ok_parts}, revs, who)
+                    else:
+                        cls._write_dataset(cur, dkey(pid, key), merged, revs, who)
+                    stored, _ = cls._read_view(cur, dkey(pid, key))   # 본문을 뗀 머리 (본문 자료) — 다음 읽기도 이 캐시를 씀
                     out_data[key], out_revs[key] = own_rows(key, cls.public_value(key, cls.lite_view(key, stored)), revs, user, pid)
-                    cfg_out = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
-                    deps_out = cls._read_dataset(cur, dkey(pid, "dependencyData"))[0] if key == "wbsData" else None
+                    cfg_out = cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}
+                    deps_out = cls._read_view(cur, dkey(pid, "dependencyData"))[0] if key == "wbsData" else None
                     out_data[key], out_revs[key] = scope_view(key, out_data[key], out_revs[key], user, cfg_out, deps_out)
                     if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
                 if hist_add:
-                    hv, hr = cls._read_dataset(cur, dkey(pid, "historyData"))
-                    hv = (hv if isinstance(hv, list) else []) + hist_add
-                    for p in {e["system"] for e in hist_add}:
+                    hv, hr = cls._read_view(cur, dkey(pid, "historyData"))
+                    hv, hr = (hv if isinstance(hv, list) else []) + hist_add, dict(hr or {})
+                    touched = {e["system"] for e in hist_add}
+                    for p in touched:
                         hr[p] = {"rev": int((hr.get(p) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
-                    cls._write_dataset(cur, dkey(pid, "historyData"), hv, hr, who)
-                    cfg_h = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
+                    hsp = split_parts("historyData", hv)
+                    cls._write_parts(cur, dkey(pid, "historyData"), {p: hsp.get(p) for p in touched}, hr, who)   # 이력이 붙은 서브시스템만
+                    hv, hr = cls._read_view(cur, dkey(pid, "historyData"))
+                    cfg_h = cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}
                     out_data["historyData"], out_revs["historyData"] = scope_view("historyData", hv, hr, user, cfg_h)
-                cls._write_mirror(cur, accepted.keys(), pid)
+                cls._write_mirror(cur, accepted.keys(), pid, {k: set(v) for k, v in accepted.items()})
                 conn.commit()
                 return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events, "rowConflicts": row_conflicts, "rowRefused": row_refused,
                         "message": f"저장 완료 ({', '.join(out_data.keys()) or '변경 없음'})"}
@@ -876,7 +1011,8 @@ class Store:
 
     # ---- 외부 조회용 관계형 미러 테이블 (프로젝트별, PROJECT_ID 컬럼) ----
     @classmethod
-    def _write_mirror(cls, cur, keys, pid=DEFAULT_PROJECT):
+    def _write_mirror(cls, cur, keys, pid=DEFAULT_PROJECT, parts=None):
+        """외부 조회용 관계형 표. parts = {자료: 저장한 파티션} 이면 그 파티션 줄만 다시 씀 (없으면 통째로)"""
         keys = set(keys)
         if "projectUsers" in keys or "theme" in keys:
             # 공통 데이터가 바뀌면 모든 프로젝트의 설정 미러(사용자 목록 포함)를 갱신
@@ -906,31 +1042,37 @@ class Store:
                                                     "DOMAIN_NAME": s_.get("domain", ""), "PROJ_TYPE": s_.get("type", "SDLC"), "SDLC_CODE": s_.get("sdlcCode", ""),
                                                     "WEIGHT": num(s_.get("weight")), "PM_NAME": s_.get("pm", ""), "DESCRIPTION": s_.get("desc", ""), "SORT_ORDER": i},
                           ["PROJECT_ID", "SUBSYSTEM_CODE"])
-        if "wbsData" in keys:
-            cur.execute("DELETE FROM TB_WBS_TASK WHERE PROJECT_ID = ?", (pid,))
-            for i, t in enumerate(get("wbsData"), 1):
-                cur.execute("INSERT INTO TB_WBS_TASK VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (pid, i, t.get("id", ""), int(t.get("level") or 1), t.get("system", ""), t.get("name", ""),
-                             num(t.get("weight")), t.get("reqId", ""), t.get("pStart", ""), t.get("pEnd", ""),
-                             t.get("aStart", ""), t.get("aEnd", ""), num(t.get("pProg")), num(t.get("aProg")), t.get("output", ""), t.get("status", "")))
-        if "deliverablesData" in keys:
-            cur.execute("DELETE FROM TB_WBS_DELIVERABLE WHERE PROJECT_ID = ?", (pid,))
-            for i, d in enumerate(get("deliverablesData"), 1):
-                cur.execute("INSERT INTO TB_WBS_DELIVERABLE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (pid, i, d.get("round", ""), d.get("system", ""), d.get("phase", ""), d.get("name", ""), d.get("pDate", ""),
-                             d.get("aDate", ""), d.get("status", ""), d.get("manager", ""), d.get("remarks", "")))
-        if "reqMasterData" in keys:
-            cur.execute("DELETE FROM TB_WBS_REQ WHERE PROJECT_ID = ?", (pid,))
-            for i, r in enumerate(get("reqMasterData"), 1):
-                cur.execute("INSERT INTO TB_WBS_REQ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (pid, r.get("id", ""), r.get("system", ""), r.get("name", ""), r.get("type", ""), r.get("priority", ""),
-                             r.get("accept", ""), r.get("status", ""), i))
-        if "vocData" in keys:
-            cur.execute("DELETE FROM TB_WBS_VOC WHERE PROJECT_ID = ?", (pid,))
-            for i, v in enumerate(get("vocData"), 1):
-                cur.execute("INSERT INTO TB_WBS_VOC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                            (pid, v.get("id", ""), v.get("system", ""), v.get("priority", ""), v.get("title", ""), v.get("requester", ""),
-                             v.get("reqDate", ""), v.get("targetDate", ""), v.get("status", ""), v.get("action", ""), i))
+        # 서브시스템으로 나눈 표 — 저장한 파티션(서브시스템)만 지우고 다시 넣음. 순서 번호 = 파티션 순서 × 100000 + 그 안 순서
+        mirrors = {
+            "wbsData": ("TB_WBS_TASK", lambda seq, t: "INSERT INTO TB_WBS_TASK VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        lambda seq, t: (pid, seq, t.get("id", ""), int(t.get("level") or 1), t.get("system", ""), t.get("name", ""),
+                                        num(t.get("weight")), t.get("reqId", ""), t.get("pStart", ""), t.get("pEnd", ""),
+                                        t.get("aStart", ""), t.get("aEnd", ""), num(t.get("pProg")), num(t.get("aProg")), t.get("output", ""), t.get("status", ""))),
+            "deliverablesData": ("TB_WBS_DELIVERABLE", lambda seq, d: "INSERT INTO TB_WBS_DELIVERABLE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                                 lambda seq, d: (pid, seq, d.get("round", ""), d.get("system", ""), d.get("phase", ""), d.get("name", ""), d.get("pDate", ""),
+                                                 d.get("aDate", ""), d.get("status", ""), d.get("manager", ""), d.get("remarks", ""))),
+            "reqMasterData": ("TB_WBS_REQ", lambda seq, r: "INSERT INTO TB_WBS_REQ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                              lambda seq, r: (pid, r.get("id", ""), r.get("system", ""), r.get("name", ""), r.get("type", ""), r.get("priority", ""),
+                                              r.get("accept", ""), r.get("status", ""), seq)),
+            "vocData": ("TB_WBS_VOC", lambda seq, v: "INSERT INTO TB_WBS_VOC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        lambda seq, v: (pid, v.get("id", ""), v.get("system", ""), v.get("priority", ""), v.get("title", ""), v.get("requester", ""),
+                                        v.get("reqDate", ""), v.get("targetDate", ""), v.get("status", ""), v.get("action", ""), seq)),
+        }
+        for k, (table, sql, vals) in mirrors.items():
+            if k not in keys:
+                continue
+            only = (parts or {}).get(k)
+            groups = cls._part_rows(cur, dkey(pid, k), only)
+            if only is None:
+                cur.execute(f"DELETE FROM {table} WHERE PROJECT_ID = ?", (pid,))
+            else:
+                for p in only:
+                    cur.execute(f"DELETE FROM {table} WHERE PROJECT_ID = ? AND SUBSYSTEM_NAME = ?", (pid, p))
+            for ordn, _p, rows in groups:
+                for i, row in enumerate(rows or [], 1):
+                    if isinstance(row, dict):
+                        seq = ordn * 100000 + i
+                        cur.execute(sql(seq, row), vals(seq, row))
         if "noticesData" in keys:
             cur.execute("DELETE FROM TB_WBS_NOTICE WHERE PROJECT_ID = ?", (pid,))
             for n in get("noticesData"):
@@ -1066,6 +1208,7 @@ class Store:
                 cur = conn.cursor()
                 cur.execute("DELETE FROM TB_WBS_DATASET WHERE DATA_KEY LIKE ?", (pid + "::%",))
                 cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY LIKE ?", (pid + "::%",))
+                cur.execute("DELETE FROM TB_WBS_PART WHERE DATA_KEY LIKE ?", (pid + "::%",))
                 for t in ("TB_WBS_CONFIG", "TB_WBS_SUBSYSTEM", "TB_WBS_TASK", "TB_WBS_DELIVERABLE", "TB_WBS_REQ", "TB_WBS_VOC",
                           "TB_WBS_NOTICE", "TB_WBS_COMMUNICATION", "TB_WBS_CHAT"):
                     cur.execute(f"DELETE FROM {t} WHERE PROJECT_ID = ?", (pid,))

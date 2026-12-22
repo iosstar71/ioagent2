@@ -143,6 +143,14 @@ def split_parts(key, value):
     return out
 
 
+def split_groups(key, value):
+    """파티션별 행 목록 (처음 나온 순서) — 서버 저장 모양(TB_WBS_PART). 행 ID 로 나누는 자료도 목록으로 (같은 ID 가 둘이어도 잃지 않음)"""
+    out = {}
+    for row in value or []:
+        out.setdefault(part_of(key, row), []).append(row)
+    return out
+
+
 def merge_parts(key, base, changed):
     field = DATASETS[key]["part"]
     if not field:

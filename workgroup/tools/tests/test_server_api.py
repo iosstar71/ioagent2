@@ -180,6 +180,34 @@ class ServerApiTest(unittest.TestCase):
         saved = {x["id"]: x["status"] for x in adata["dependencyData"]}
         self.assertEqual(saved, {"DEP-01": "완료", "DEP-02": "요청"})
 
+    def test_11b2_save_writes_only_changed_partitions(self):
+        """저장은 바뀐 파티션 줄만 씀 — 다른 서브시스템의 WBS 줄 · 외부 조회용 표 줄은 그대로"""
+        data, revs = self.load(["wbsData"])
+        parts = {}
+        for t in data["wbsData"]:
+            if not t.get("_ref"):
+                parts.setdefault(t.get("system", ""), []).append(t)
+        if len(parts) < 2:
+            self.skipTest("서브시스템이 둘 이상인 시험 자료가 필요")
+        a, b = sorted(parts)[:2]
+        db_path = str(self.tmp / "data" / "wbs_enterprise.db")
+        def snap():
+            conn = sqlite3.connect(db_path)
+            row = conn.execute("SELECT JSON_TEXT FROM TB_WBS_PART WHERE DATA_KEY LIKE '%wbsData' AND PART=?", (b,)).fetchone()
+            seqs = conn.execute("SELECT GROUP_CONCAT(ROW_SEQ) FROM TB_WBS_TASK WHERE SUBSYSTEM_NAME=?", (b,)).fetchone()
+            conn.close()
+            return row, seqs
+        before = snap()
+        rows = [dict(t) for t in parts[a]]
+        rows[-1]["name"] = rows[-1].get("name", "") + " (P2)"
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {a: rows}, "base": {a: revs["wbsData"][a]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        self.assertEqual(snap(), before)   # B 파티션 줄 · B 의 외부 조회용 줄은 손대지 않음
+        data2, revs2 = self.load(["wbsData"])
+        self.assertTrue(any(t.get("name", "").endswith("(P2)") for t in data2["wbsData"]))
+        self.assertEqual(revs2["wbsData"][a]["rev"], revs["wbsData"][a]["rev"] + 1)
+        self.assertEqual(revs2["wbsData"][b], revs["wbsData"][b])
+
     def test_11c_weekly_and_meeting_bodies_on_demand(self):
         """주간보고 · 회의: 목록은 머리만(_lite), 본문은 /api/db/body · full 로. 머리만 저장해도 본문 유지, 행을 지우면 본문도 지움"""
         wr = {"id": "WR-BODY-1", "scope": "ALL", "scopeValue": "", "status": "DONE", "weekNo": 3, "currentWeekSummary": "요약",
@@ -231,7 +259,7 @@ class ServerApiTest(unittest.TestCase):
         s, b = self.call("/api/db/body", {"key": "weeklyReportsData", "ids": [wr["id"]]}, self.admin)
         self.assertEqual(b["rows"], [])
         conn = sqlite3.connect(str(self.tmp / "data" / "wbs_enterprise.db"))
-        left = conn.execute("SELECT COUNT(*) FROM TB_WBS_BODY WHERE ROW_ID IN (?, ?)", (wr["id"], mt["id"])).fetchone()[0]
+        left = conn.execute("SELECT COUNT(*) FROM TB_WBS_PART WHERE PART IN (?, ?) AND (BODY_JSON IS NOT NULL OR JSON_TEXT IS NOT NULL)", (wr["id"], mt["id"])).fetchone()[0]
         conn.close()
         self.assertEqual(left, 0)
 
@@ -628,7 +656,7 @@ class ServerApiTest(unittest.TestCase):
 
     def test_24_pbkdf2_storage_and_no_raw_hash(self):
         conn = sqlite3.connect(str(self.tmp / "data" / "wbs_enterprise.db"))
-        users = json.loads(conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='projectUsers'").fetchone()[0])
+        users = db_read(conn, "projectUsers")
         conn.close()
         stored = [u["pwdHash"] for u in users if u.get("pwdHash")]
         self.assertTrue(stored)
@@ -1271,7 +1299,7 @@ class TlsAndUpgradeTest(unittest.TestCase):
                 cfg.LOG_SILENT_MODE = True
                 importlib.import_module("server.store").Store.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
-                users = json.loads(conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='projectUsers'").fetchone()[0])
+                users = db_read(conn, "projectUsers")
                 for u in users:
                     if u["empNo"] == "qa_han":
                         u["pwdHash"] = h("Legacy99x")
@@ -1306,7 +1334,7 @@ class TlsAndUpgradeTest(unittest.TestCase):
                 proc.terminate()
                 proc.wait(timeout=5)
             conn = sqlite3.connect(str(tmp / "data" / "wbs_enterprise.db"))
-            users = json.loads(conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='projectUsers'").fetchone()[0])
+            users = db_read(conn, "projectUsers")
             conn.close()
             qa = next(u for u in users if u["empNo"] == "qa_han")
             self.assertTrue(qa["pwdHash"].startswith("pbkdf2_sha256$"))
@@ -1337,19 +1365,84 @@ class BodyUpgradeTest(unittest.TestCase):
                 Store.init_schema()
                 Store.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
-                heads = json.loads(conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='weeklyReportsData'").fetchone()[0])
-                bodies = conn.execute("SELECT ROW_ID, JSON_TEXT FROM TB_WBS_BODY WHERE DATA_KEY='weeklyReportsData'").fetchall()
+                heads = db_read(conn, "weeklyReportsData")
+                bodies = db_bodies(conn, "weeklyReportsData")
+                legacy = conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY='weeklyReportsData'").fetchone()[0]
                 conn.close()
+                self.assertIsNone(legacy)   # 파티션 줄로 바뀜
                 self.assertNotIn("snapshot", heads[0])
                 self.assertTrue(heads[0]["_body"])
                 self.assertNotIn("_body", heads[1])
-                self.assertEqual([(r[0], json.loads(r[1])["snapshot"]["reqs"]) for r in bodies], [("WR-OLD", [1])])
+                self.assertEqual({k: v["snapshot"]["reqs"] for k, v in bodies.items()}, {"WR-OLD": [1]})
+
             finally:
                 sys.path.remove(str(tmp))
                 for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
                     sys.modules.pop(m, None)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_upgrade_whole_dataset_to_partitions(self):
+        """예전 모양(묶음 한 덩어리 + 본문 표)이 시작할 때 파티션 줄로 바뀜 — 행 · 순서 · 버전 · 본문 그대로"""
+        tmp = Path(tempfile.mkdtemp(prefix="axpmys_part_"))
+        try:
+            copy_program(tmp)
+            sys.path.insert(0, str(tmp))
+            try:
+                import importlib
+                cfg = importlib.import_module("server.settings")
+                cfg.DB_PATH = tmp / "data" / "wbs_enterprise.db"
+                cfg.LOG_SILENT_MODE = True
+                Store = importlib.import_module("server.store").Store
+                Store.init_schema()
+                conn = sqlite3.connect(str(cfg.DB_PATH))
+                wbs = [{"id": "1", "system": "B", "name": "b1"}, {"id": "2", "system": "A", "name": "a1"}, {"id": "2.1", "system": "B", "name": "b2"}]
+                revs = {"A": {"rev": 3, "by": "x", "at": "t"}, "B": {"rev": 5, "by": "y", "at": "t"}, "GONE": {"rev": 2, "by": "z", "at": "t"}}
+                conn.execute("INSERT OR REPLACE INTO TB_WBS_DATASET (DATA_KEY, JSON_TEXT, PART_REVS_JSON) VALUES ('wbsData', ?, ?)", (json.dumps(wbs), json.dumps(revs)))
+                conn.execute("INSERT OR REPLACE INTO TB_WBS_DATASET (DATA_KEY, JSON_TEXT, PART_REVS_JSON) VALUES ('meetingsData', ?, '{}')",
+                             (json.dumps([{"id": "M1", "title": "t", "_body": True}]),))
+                conn.execute("INSERT OR REPLACE INTO TB_WBS_BODY (DATA_KEY, ROW_ID, JSON_TEXT) VALUES ('meetingsData', 'M1', ?)", (json.dumps({"agendas": [{"t": 1}]}),))
+                conn.commit()
+                conn.close()
+                Store.init_schema()
+                conn = sqlite3.connect(str(cfg.DB_PATH))
+                cur = conn.cursor()
+                value, r = Store._read_dataset(cur, "wbsData")
+                parts = cur.execute("SELECT PART, JSON_TEXT IS NOT NULL FROM TB_WBS_PART WHERE DATA_KEY='wbsData' ORDER BY ORD").fetchall()
+                body = Store._read_bodies(cur, "meetingsData", ["M1"])
+                old_bodies = cur.execute("SELECT COUNT(*) FROM TB_WBS_BODY").fetchone()[0]
+                conn.close()
+                self.assertEqual([x["id"] for x in value], ["1", "2.1", "2"])   # 파티션(서브시스템)끼리 모임 — 서버 merge_parts 와 같은 순서
+                self.assertEqual(r, revs)                                       # 지운 파티션(GONE)의 버전도 남음
+                self.assertEqual(parts, [("B", 1), ("A", 1), ("GONE", 0)])
+                self.assertEqual(body, {"M1": {"agendas": [{"t": 1}]}})
+                self.assertEqual(old_bodies, 0)
+            finally:
+                sys.path.remove(str(tmp))
+                for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                    sys.modules.pop(m, None)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+def db_read(conn, key):
+    """DB 의 자료 묶음 하나 — 예전 한 덩어리(JSON_TEXT) 또는 파티션 줄(TB_WBS_PART)을 이어 붙임 (서버 Store._read_dataset 과 같은 모양)"""
+    row = conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY=?", (key,)).fetchone()
+    if row and row[0] is not None:
+        return json.loads(row[0])
+    out = []
+    for (j,) in conn.execute("SELECT JSON_TEXT FROM TB_WBS_PART WHERE DATA_KEY=? ORDER BY ORD, PART", (key,)).fetchall():
+        if j:
+            out.extend(json.loads(j))
+    return out
+
+
+def db_bodies(conn, key):
+    """파티션 줄의 본문 {행ID: 본문}"""
+    out = {}
+    for (b,) in conn.execute("SELECT BODY_JSON FROM TB_WBS_PART WHERE DATA_KEY=? AND BODY_JSON IS NOT NULL", (key,)).fetchall():
+        out.update(json.loads(b))
+    return out
 
 
 def set_ini(dst, **kv):
