@@ -52,6 +52,7 @@ var ProjectTransfer = {
     });
   },
   async load(pid, users) {
+    await AppStore.loadLazy();
     const out = {};
     if (pid === ProjectContext.current) {
       // [Workgroup] 화면은 주간보고 · 회의의 머리만 가진 경우가 있음 — 내보내기 · 비교는 본문까지
@@ -280,6 +281,7 @@ var ProjectTransfer = {
 
   // 프로젝트 자료 + 참여자 쓰기 (replace=true 면 그 프로젝트의 Task 정보를 먼저 비움, 이름은 그대로)
   async write(pid, item, replace) {
+    await AppStore.loadLazy();
     const data = this._c(item.data);
     const keepName = replace ? ((ProjectData.projects().find(p => p.id === pid) || {}).name) : item.name;
     data.projectConfig = Object.assign({}, data.projectConfig || {}, { projectName: keepName || item.name });

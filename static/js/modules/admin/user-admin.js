@@ -49,6 +49,7 @@ var UserAdmin = {
       if (!res.ok) { showToast("⚠️ " + (res.message || "멤버 목록을 불러오지 못했습니다.")); return; }
       this._apply(res);
     } else {
+      await AppStore.loadLazy();   // 다른 프로젝트의 서브시스템 목록
       this._apply({
         users: this._localUsers().list.map(u => Object.assign({}, u, { sysAdmin: ProjectContext.isAdminUser(u), pwdDefault: !u.pwdHash, projectRoles: u.projectRoles || {} })),
         projects: this._localProjects()

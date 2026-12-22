@@ -598,6 +598,8 @@ var SyncManager = {
     });
     this._notLoaded = !r;
     if (r && r.ok) this._loadedAs = String(Permission.user().empNo || "");
+    // 다른 프로젝트 자료는 첫 화면을 그린 뒤에 읽어 둠 (시작 때는 지금 프로젝트만 — AppStore.loadLazy)
+    setTimeout(() => AppStore.loadLazy(), 1500);
     return r || { ok: false, cancelled: true };
   },
   // 로그인한 뒤 프로젝트 자료를 (다시) 받아야 하는가 — 아직 안 받음 · 열기를 취소함 ·

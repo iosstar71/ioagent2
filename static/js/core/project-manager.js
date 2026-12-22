@@ -474,8 +474,7 @@ var ProjectManager = {
           projectConfig.projectName = patch.name;
           persistChanges();
         } else {
-          const st = LocalBackend._read(pid);
-          if (st && st.projectConfig) { st.projectConfig.projectName = patch.name; AppStore.setItem(LocalBackend._skey(pid), JSON.stringify(st)); }
+          await LocalBackend.setStoredName(pid, patch.name);
         }
       }
     }

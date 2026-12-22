@@ -224,6 +224,7 @@ var WorkerPick = {
   //   - 이미 있으면: 바꾸지 않고 안내 — 로그인한 뒤 [🤝 주고받기 > 📥 받은 파일 적용]으로 현행화 (Exchange)
   _norm(s) { return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); },
   async startFromPackage(e) {
+    await AppStore.loadLazy();
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
     if (e && e.target) e.target.value = "";
     if (!file) return;

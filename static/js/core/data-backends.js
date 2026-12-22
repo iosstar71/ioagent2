@@ -180,23 +180,88 @@ var LocalBackend = {
   _rkey(pid) { return pid === ProjectContext.DEFAULT ? this.REVS_KEY : `${this.REVS_KEY}::${pid}`; },
   _pidFor(key) { return ProjectContext.isGlobal(key) ? ProjectContext.DEFAULT : ProjectContext.current; },
 
-  _read(pid = ProjectContext.current) {
+  // ---- 저장 모양: 프로젝트 · 자료 묶음 · 파티션마다 한 항목 (Workgroup 서버 TB_WBS_PART 와 같은 단위) ----
+  //  PS::<pid>                 표시 {v:2, keys:[자료 묶음], savedAt}
+  //  PS::<pid>::<묶음>          통째 자료 {w: 값} · 나눠 저장하는 자료 {o: [파티션 순서]}
+  //  PS::<pid>::<묶음>::<파티션> 그 파티션의 행 목록 (JSON)
+  //  저장은 바뀐 파티션 항목만 씀. 예전 모양(프로젝트 한 덩어리 _skey)은 그대로 읽고, 다음에 쓸 때 나눈 모양으로 바꿈
+  _mkey(pid) { return `PS::${pid}`; },
+  _kkey(pid, k) { return `PS::${pid}::${k}`; },
+  _pkey(pid, k, p) { return `PS::${pid}::${k}::${p}`; },
+  _parted(k) { return !!(DATASETS[k] || {}).part; },
+  _marker(pid) { try { const t = AppStore.getItem(this._mkey(pid)); return t ? JSON.parse(t) : null; } catch (e) { console.error("[LocalBackend] marker", e); return null; } },
+  // 파티션별 행 목록 (처음 나온 순서) — 서버 permission.split_groups 와 같음
+  _groups(k, rows) {
+    const g = new Map();
+    (rows || []).forEach(r => { const p = Partition.partOf(k, r); if (!g.has(p)) g.set(p, []); g.get(p).push(r); });
+    return g;
+  },
+  _readKey(pid, k) {
+    const t = AppStore.getItem(this._kkey(pid, k));
+    if (t == null) return undefined;
+    const j = JSON.parse(t);
+    if ("w" in j) return j.w;
+    const out = [];
+    (j.o || []).forEach(p => { const rows = AppStore.getItem(this._pkey(pid, k, p)); if (rows) JSON.parse(rows).forEach(r => out.push(r)); });
+    return out;
+  },
+  // 프로젝트 자료 읽기: 묶음 이름 → 값 (나눈 모양이면 필요한 묶음만 풂, 예전 한 덩어리면 한 번 풂)
+  _reader(pid) {
+    const m = this._marker(pid);
+    if (m) return { has: k => (m.keys || []).indexOf(k) !== -1, get: k => this._readKey(pid, k), savedAt: m.savedAt };
+    const old = this._legacyRead(pid) || {};
+    return { has: k => k in old, get: k => old[k], savedAt: old.savedAt };
+  },
+  _legacyRead(pid) {
     try {
       const raw = AppStore.getItem(this._skey(pid));
       return raw ? JSON.parse(raw) : null;
-    } catch (e) { return null; }
+    } catch (e) { console.error("[LocalBackend] read", e); return null; }
+  },
+  // 프로젝트 전체 (통째로 쓰는 곳 — 백업 · 옮기기 · 작업 폴더). 다른 프로젝트는 먼저 AppStore.loadLazy() 를 기다릴 것
+  _read(pid = ProjectContext.current) {
+    try {
+      const m = this._marker(pid);
+      if (!m) return this._legacyRead(pid);
+      const out = {};
+      (m.keys || []).forEach(k => { out[k] = this._readKey(pid, k); });
+      if (m.savedAt) out.savedAt = m.savedAt;
+      return out;
+    } catch (e) { console.error("[LocalBackend] read", e); return null; }
+  },
+  // 묶음 하나를 항목들로 (puts 에 더함) — changed 를 주면 그 파티션 항목만
+  _putKey(puts, dels, pid, k, value, changed) {
+    if (!this._parted(k) || !Array.isArray(value)) { puts[this._kkey(pid, k)] = JSON.stringify({ w: value === undefined ? null : value }); return; }
+    const g = this._groups(k, value);
+    puts[this._kkey(pid, k)] = JSON.stringify({ o: [...g.keys()] });
+    (changed || [...g.keys()]).forEach(p => {
+      if (g.has(p)) puts[this._pkey(pid, k, p)] = JSON.stringify(g.get(p));
+      else dels.push(this._pkey(pid, k, p));
+    });
   },
   _readRevs(pid = ProjectContext.current) {
     try { return JSON.parse(AppStore.getItem(this._rkey(pid)) || "{}") || {}; } catch (e) { return {}; }
   },
+  // 프로젝트 전체 쓰기 (처음 자료 · 초기화 · 복원 · 예전 모양 바꾸기) — 평소 저장은 save 가 바뀐 파티션만
   _write(pid, stored, revs) {
-    AppStore.setItem(this._skey(pid), JSON.stringify(stored));
-    AppStore.setItem(this._rkey(pid), JSON.stringify(revs));
+    const puts = {}, dels = [], keys = Object.keys(stored || {}).filter(k => k !== "savedAt");
+    keys.forEach(k => this._putKey(puts, dels, pid, k, stored[k]));
+    const prefix = this._kkey(pid, "");
+    AppStore.keys().forEach(k => { if (k.indexOf(prefix) === 0 && !(k in puts)) dels.push(k); });
+    if (AppStore.getItem(this._skey(pid)) != null) dels.push(this._skey(pid));   // 예전 한 덩어리
+    puts[this._mkey(pid)] = JSON.stringify({ v: 2, keys, savedAt: (stored && stored.savedAt) || new Date().toISOString() });
+    puts[this._rkey(pid)] = JSON.stringify(revs || {});
+    AppStore.setMany(puts, dels);
     // [SimpleL] 기본 프로젝트(계정 · 공통 설정)는 작업 폴더의 설정 파일이 원본
     if (pid === ProjectContext.DEFAULT && typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();
   },
   // 있는지만 봄 — 글을 자료로 바꾸지(JSON.parse) 않음 (대형 프로젝트는 한 번에 1초 가까이: 열 때 여러 번 불림)
-  hasData() { const raw = AppStore.getItem(this._skey(ProjectContext.current)); return !!raw && raw !== "null"; },
+  hasData() {
+    const pid = ProjectContext.current;
+    if (AppStore.getItem(this._mkey(pid)) != null) return true;
+    const raw = AppStore.getItem(this._skey(pid));
+    return !!raw && raw !== "null";
+  },
 
   async load(keys) {
     const data = {};
@@ -224,8 +289,8 @@ var LocalBackend = {
     } catch (e) { console.warn("[LocalBackend] member migration skipped", e); }
     (keys || DataRegistry.KEYS).forEach(k => {
       const pid = this._pidFor(k);
-      if (!cache[pid]) cache[pid] = { stored: this._read(pid) || {}, revs: this._readRevs(pid) };
-      if (k in cache[pid].stored) data[k] = cache[pid].stored[k];
+      if (!cache[pid]) cache[pid] = { rd: this._reader(pid), revs: this._readRevs(pid) };
+      if (cache[pid].rd.has(k)) data[k] = cache[pid].rd.get(k);
       revs[k] = cache[pid].revs[k] || {};
     });
     this._view(data, revs);
@@ -234,8 +299,8 @@ var LocalBackend = {
 
   // 읽기 약속 — 본문: Workgroup 은 머리만 보내고 본문은 따로(/api/db/body), SimpleL 은 메모리에 모두 있어 그대로 돌려줌
   async body(key, ids) {
-    const want = new Set((ids || []).map(String)), stored = this._read(this._pidFor(key)) || {};
-    return { ok: true, rows: (Array.isArray(stored[key]) ? stored[key] : []).filter(r => r && want.has(String(r.id))) };
+    const want = new Set((ids || []).map(String)), rows = this._reader(this._pidFor(key)).get(key);
+    return { ok: true, rows: (Array.isArray(rows) ? rows : []).filter(r => r && want.has(String(r.id))) };
   },
 
   // 읽기 약속 — 보는 범위 (Python store.load 의 own_rows · scope_view 와 같은 규칙, 권한 표 editions.viewScope 가 켤 때만)
@@ -263,14 +328,15 @@ var LocalBackend = {
     const user = Permission.user(), role = Permission.role(), now = DayUtil.stamp(), trusted = !!opts._account;
     const cfg = (typeof projectConfig !== "undefined" && projectConfig) || {};
     const groups = {};
-    const group = pid => groups[pid] || (groups[pid] = { stored: this._read(pid) || {}, revs: this._readRevs(pid), keys: [] });
+    // 프로젝트마다: 읽기(필요한 묶음만 풂) · 버전표 · 이번에 바뀐 묶음 → {합친 값, 바뀐 파티션}
+    const group = pid => groups[pid] || (groups[pid] = { rd: this._reader(pid), revs: this._readRevs(pid), keys: [], out: {} });
     Object.keys(changes).forEach(k => group(this._pidFor(k)).keys.push(k));
     const conflicts = [], blocked = [], accepted = {};
     Object.keys(groups).forEach(pid => {
       const g = groups[pid];
       g.keys.forEach(k => {
         const ch = changes[k], kRevs = g.revs[k] || {};
-        const sp = Partition.split(k, (k in g.stored) ? g.stored[k] : DataRegistry.get(k));
+        const sp = Partition.split(k, g.rd.has(k) ? g.rd.get(k) : DataRegistry.get(k));
         const ok = {};
         const conflict = p => {
           const cur = kRevs[p] ? kRevs[p].rev : 0;
@@ -319,31 +385,44 @@ var LocalBackend = {
         const g = groups[pid];
         g.keys.forEach(k => {
           const ok = accepted[k] || {};
-          const before = (k in g.stored) ? g.stored[k] : DataRegistry.get(k);
+          const before = g.rd.has(k) ? g.rd.get(k) : DataRegistry.get(k);
           // ⑥ 합치기 ⑦ 변경 이력 (VOC · 요구사항의 바뀌기 전 행)
           const merged = ServerRules.clampProgress(k, Partition.merge(k, before, ok));
           if (History.KEYS.indexOf(k) !== -1) hist = hist.concat(History.changes(k, Array.isArray(before) ? before : [], Array.isArray(merged) ? merged : [], now, String(user.name || user.empNo || "")));
-          g.stored[k] = merged;
+          g.out[k] = { value: merged, parts: Object.keys(ok) };
           g.revs[k] = g.revs[k] || {};
           Object.keys(ok).forEach(p => {
             const cur = g.revs[k][p] ? g.revs[k][p].rev : 0;
             g.revs[k][p] = { rev: cur + 1, by: who || "", at: now };
           });
-          out[k] = g.stored[k];
+          out[k] = merged;
           outRevs[k] = g.revs[k];
         });
       });
       if (hist.length) {
         const g = group(this._pidFor("historyData")), hr = g.revs.historyData = g.revs.historyData || {};
-        g.stored.historyData = (Array.isArray(g.stored.historyData) ? g.stored.historyData : []).concat(hist);
-        [...new Set(hist.map(e => e.system))].forEach(p => { hr[p] = { rev: (hr[p] ? hr[p].rev : 0) + 1, by: who || "", at: now }; });
-        out.historyData = g.stored.historyData;
+        const hv = (Array.isArray(g.rd.get("historyData")) ? g.rd.get("historyData") : []).concat(hist), touched = [...new Set(hist.map(e => e.system))];
+        touched.forEach(p => { hr[p] = { rev: (hr[p] ? hr[p].rev : 0) + 1, by: who || "", at: now }; });
+        g.out.historyData = { value: hv, parts: touched };   // 이력이 붙은 서브시스템만
+        out.historyData = hv;
         outRevs.historyData = hr;
       }
-      // ⑧ 쓰기
+      // ⑧ 쓰기 — 바뀐 파티션 항목만 (예전 한 덩어리 프로젝트는 이번에 나눈 모양으로 통째 바꿈)
       Object.keys(groups).forEach(pid => {
-        groups[pid].stored.savedAt = new Date().toISOString();
-        this._write(pid, groups[pid].stored, groups[pid].revs);
+        const g = groups[pid], m = this._marker(pid), savedAt = new Date().toISOString();
+        if (!m) {
+          const full = this._read(pid) || {};
+          Object.keys(g.out).forEach(k => { full[k] = g.out[k].value; });
+          full.savedAt = savedAt;
+          this._write(pid, full, g.revs);
+          return;
+        }
+        const puts = {}, dels = [];
+        Object.keys(g.out).forEach(k => this._putKey(puts, dels, pid, k, g.out[k].value, g.out[k].parts));
+        puts[this._mkey(pid)] = JSON.stringify({ v: 2, keys: [...new Set((m.keys || []).concat(Object.keys(g.out)))], savedAt });
+        puts[this._rkey(pid)] = JSON.stringify(g.revs);
+        AppStore.setMany(puts, dels);
+        if (pid === ProjectContext.DEFAULT && typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();
       });
     } catch (e) {
       return { ok: false, error: "브라우저 저장소 용량 초과 또는 접근 불가: " + e.message };
@@ -391,8 +470,18 @@ var LocalBackend = {
   },
 
   // ---- 프로젝트 약속 ----
+  // 다른 프로젝트의 이름 (프로젝트 설정의 projectName 만 고침)
+  async setStoredName(pid, name) {
+    await AppStore.loadLazy();
+    const rd = this._reader(pid);
+    if (!rd.has("projectConfig")) return;
+    const cfg = Object.assign({}, rd.get("projectConfig") || {}, { projectName: name });
+    if (!this._marker(pid)) { const full = this._read(pid) || {}; full.projectConfig = cfg; this._write(pid, full, this._readRevs(pid)); return; }
+    AppStore.setItem(this._kkey(pid, "projectConfig"), JSON.stringify({ w: cfg }));
+  },
   // Task 정보 초기화: 업무 자료(정의 파일의 task)를 비움 — 지우기 전 자료는 복원 지점 스냅샷으로 (Workgroup /api/projects/clear-tasks)
   async clearTasks(ids, names) {
+    await AppStore.loadLazy();
     (ids || []).forEach((pid, i) => {
       const st = this._read(pid);
       if (!st) return;
@@ -448,7 +537,10 @@ var LocalBackend = {
   },
   removeProjectStore(pid) {
     if (pid === ProjectContext.DEFAULT) return;
-    try { AppStore.removeItem(this._skey(pid)); AppStore.removeItem(this._rkey(pid)); } catch (e) { console.warn("[Storage] project data not removed", e); }
+    try {
+      const mk = this._mkey(pid), prefix = this._kkey(pid, "");
+      AppStore.setMany({}, AppStore.keys().filter(k => k === mk || k.indexOf(prefix) === 0).concat([this._skey(pid), this._rkey(pid)]));
+    } catch (e) { console.warn("[Storage] project data not removed", e); }
   },
 
   usageBytes() {

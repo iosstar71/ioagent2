@@ -17,6 +17,41 @@ var AppStore = {
   _pending: 0,
   _waiters: [],
 
+  _lazy: new Set(),
+  CUR_KEY: "AX_PMYS_CURRENT_PROJECT",   // ProjectContext.KEY — 지금 프로젝트 (그 자료만 먼저 읽음)
+  // 프로젝트 자료 열쇠의 프로젝트 ID: 나뉜 조각 "PS::<pid>…" · 예전 한 덩어리 "WBS_ENTERPRISE_SYSTEM_DATA_V164::<pid>"
+  projectOf(k) {
+    let m = /^PS::([^:]+)/.exec(k);
+    if (m) return m[1];
+    m = /^WBS_ENTERPRISE_SYSTEM_DATA_V164::([^:]+)$/.exec(k);
+    return m ? m[1] : "";
+  },
+  // 미뤄 둔 다른 프로젝트 자료를 읽음 — 다른 프로젝트를 읽거나 쓰는 곳은 먼저 기다림 (시작 뒤 화면을 그리고 나서도 알아서 읽음)
+  loadLazy() {
+    if (!this._lazy.size || !this._db) return Promise.resolve();
+    if (this._lazyP) return this._lazyP;
+    const keys = [...this._lazy];
+    this._lazyP = new Promise(resolve => {
+      try {
+        const tx = this._db.transaction(this.STORE, "readonly"), st = tx.objectStore(this.STORE);
+        keys.forEach(k => { st.get(k).onsuccess = e => { if (this._lazy.has(k)) { const v = e.target.result; if (v !== undefined) this._m.set(k, v); this._lazy.delete(k); } }; });
+        tx.oncomplete = () => { this._lazyP = null; resolve(); };
+        tx.onerror = tx.onabort = () => { console.error("[AppStore] lazy read failed", tx.error); this._lazyP = null; resolve(); };
+      } catch (e) { console.error("[AppStore] lazy read failed", e); this._lazyP = null; resolve(); }
+    });
+    return this._lazyP;
+  },
+  // 열쇠 목록 (미뤄 둔 것 포함) — 프로젝트 자료 지우기 · 사용량
+  keys() { return [...new Set([...this._m.keys(), ...this._lazy])]; },
+  // 여러 항목을 한 번에 (쓰기 한 번 — 프로젝트 자료의 조각들)
+  setMany(puts, dels) {
+    const P = puts || {}, D = dels || [];
+    Object.keys(P).forEach(k => { this._m.set(k, String(P[k])); this._lazy.delete(k); });
+    D.forEach(k => { this._m.delete(k); this._lazy.delete(k); });
+    if (this._fallback) { Object.keys(P).forEach(k => this.setItem(k, P[k])); D.forEach(k => this.removeItem(k)); return; }
+    if (!Object.keys(P).length && !D.length) return;
+    this._tx(st => { Object.keys(P).forEach(k => st.put(String(P[k]), k)); D.forEach(k => st.delete(k)); });
+  },
   ready() {
     if (this._readyP) return this._readyP;
     // 보고용 HTML: 메모리에만 (이 PC 의 SimpleL 자료와 섞이지 않게 IndexedDB 를 열지 않음 — ReportView)
@@ -41,12 +76,23 @@ var AppStore = {
       req.onsuccess = () => {
         this._db = req.result;
         try {
+          // 열쇠만 먼저 훑고, 지금 프로젝트가 아닌 프로젝트의 자료(나뉜 조각 · 예전 한 덩어리)는 뒤로 미룸 (loadLazy)
           const tx = this._db.transaction(this.STORE, "readonly");
           const st = tx.objectStore(this.STORE);
-          const cur = st.openCursor();
-          cur.onsuccess = () => {
-            const c = cur.result;
-            if (c) { this._m.set(String(c.key), c.value); c.continue(); }
+          const keys = [];
+          let cur = "";
+          st.get(this.CUR_KEY).onsuccess = e => { cur = String(e.target.result || ""); };
+          const kc = st.openKeyCursor();
+          kc.onsuccess = () => {
+            const c = kc.result;
+            if (!c) {
+              try { cur = sessionStorage.getItem(this.CUR_KEY) || cur; } catch (e) { /* 탭 저장소 없음 */ }
+              const want = keys.filter(k => { const pid = this.projectOf(k); if (pid && pid !== cur && pid !== "DEFAULT") { this._lazy.add(k); return false; } return true; });
+              want.forEach(k => { st.get(k).onsuccess = e => this._m.set(k, e.target.result); });
+              return;
+            }
+            keys.push(String(c.key));
+            c.continue();
           };
           tx.oncomplete = () => resolve();
           tx.onerror = () => useFallback();
@@ -81,10 +127,15 @@ var AppStore = {
     const msg = "⛔ 브라우저 저장소에 저장하지 못했습니다 (자료가 너무 크거나 저장 공간 부족). 다시 열면 이번 변경이 없어질 수 있으니 [프로젝트 파일 저장(JSON)]으로 내려받아 두세요.";
     if (typeof showToast === "function") showToast(msg, "error");
   },
-  getItem(k) { k = String(k); return this._m.has(k) ? this._m.get(k) : null; },
+  getItem(k) {
+    k = String(k);
+    if (this._lazy.has(k)) console.warn("[AppStore] read before lazy load:", k);   // 다른 프로젝트를 읽기 전에 loadLazy() 를 기다릴 것
+    return this._m.has(k) ? this._m.get(k) : null;
+  },
   setItem(k, v) {
     k = String(k); v = String(v);
     this._m.set(k, v);
+    this._lazy.delete(k);
     if (this._fallback) {
       try {
         localStorage.setItem(this.PREFIX + k, v);
@@ -108,6 +159,7 @@ var AppStore = {
   removeItem(k) {
     k = String(k);
     this._m.delete(k);
+    this._lazy.delete(k);
     if (this._fallback) { try { localStorage.removeItem(this.PREFIX + k); } catch (e) { console.warn("[AppStore] remove failed", e); } return; }
     this._tx(st => st.delete(k));
   },

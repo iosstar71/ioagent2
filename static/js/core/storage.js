@@ -335,7 +335,8 @@ window.MasterSyncEngine = MasterSyncEngine;
 
 // 로컬 저장소 모드: 같은 PC의 다른 브라우저 탭에서 저장하면 미저장 변경이 없을 때 자동 반영
 window.addEventListener("storage", function (e) {
-  if (!SyncManager.isLocal() || (e.key !== LocalBackend._skey(ProjectContext.current) && e.key !== LocalBackend.STORAGE_KEY)) return;
+  // 저장하면 그 프로젝트의 버전표 항목이 바뀜 (예전 한 덩어리 · 나눈 모양 모두)
+  if (!SyncManager.isLocal() || !String(e.key || "").endsWith(LocalBackend._rkey(ProjectContext.current))) return;
   if (SyncManager.isDirty()) return;
   SyncManager.refresh(null, { silent: true, skipConfirm: true });
 });

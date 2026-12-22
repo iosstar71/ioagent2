@@ -1283,10 +1283,32 @@ async function main() {
       const wk = weeklyReportsData.find(r => r && r.id);
       o.body = !wk || ((await LocalBackend.body("weeklyReportsData", [wk.id])).rows[0] || {}).id === wk.id;
       o.noViewScope = Edition.get("viewScope") === false && !SyncManager.needsLoad();
+      // 저장 모양: 프로젝트 · 묶음 · 파티션마다 한 항목 — 저장은 바뀐 파티션 항목만 씀
+      const spy = [], keepSet = AppStore.setMany.bind(AppStore);
+      AppStore.setMany = (P, D) => { spy.push(Object.keys(P || {})); return keepSet(P, D); };
+      const v0 = vocData[0], t0 = v0.title, sys = String(v0.system || "");
+      v0.title = t0 + " (P2)"; SyncManager.onDataChanged();
+      await SyncManager.save(["vocData"], { notify: false });
+      AppStore.setMany = keepSet;
+      const v1 = vocData.find(x => x.id === v0.id); v1.title = t0; SyncManager.onDataChanged(); await SyncManager.save(["vocData"], { notify: false });   // 저장 뒤 화면 자료는 새 객체
+      const pid = ProjectContext.current, w = spy[0] || [];
+      o.partial = spy.length === 1 && w.indexOf(LocalBackend._pkey(pid, "vocData", sys)) !== -1
+        && !w.some(k => /::(wbsData|weeklyReportsData|meetingsData)/.test(k)) && w.filter(k => k.indexOf(LocalBackend._kkey(pid, "vocData") + "::") === 0).length === 1;
+      // 예전 모양(프로젝트 한 덩어리)은 그대로 읽고, 쓰면 나눈 모양으로 · 지우면 항목이 모두 없어짐
+      const lp = "PLEGACY";
+      AppStore.setItem(LocalBackend._skey(lp), JSON.stringify({ projectConfig: { projectName: "예전" }, vocData: [{ id: "V1", system: "A" }, { id: "V2", system: "B" }], savedAt: "x" }));
+      o.legacyRead = !LocalBackend._marker(lp) && LocalBackend._read(lp).vocData.length === 2;
+      LocalBackend._write(lp, LocalBackend._read(lp), {});
+      const back = LocalBackend._read(lp);
+      o.converted = !!LocalBackend._marker(lp) && AppStore.getItem(LocalBackend._skey(lp)) === null && back.vocData.map(r => r.id).join() === "V1,V2"
+        && back.projectConfig.projectName === "예전" && !!AppStore.getItem(LocalBackend._pkey(lp, "vocData", "B"));
+      LocalBackend.removeProjectStore(lp);
+      o.removed = AppStore.keys().every(k => k.indexOf("PS::" + lp) !== 0);
       return o;
     });
     check("Open: progress box closes; comparison baseline is built after the first screen or on the first click (edits still counted); no save while the project is not loaded",
       ob.boxClosed && ob.pending && ob.builtOnInput && ob.dirty && ob.blocked && ob.body && ob.noViewScope, JSON.stringify(ob));
+    check("Browser storage by partition: a save writes only the changed partition entry; an old one-piece project is read, converted when written, and fully removed", ob.partial && ob.legacyRead && ob.converted && ob.removed, JSON.stringify(ob));
     // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
     const dp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

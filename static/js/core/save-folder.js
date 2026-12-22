@@ -283,6 +283,7 @@ var SaveFolder = {
   // ---- 시작할 때: 폴더 → 브라우저 ----
   async boot() {
     await this.load();
+    await AppStore.loadLazy();   // 폴더와 맞추는 동안 다른 프로젝트도 읽음 (시작 때는 지금 프로젝트만 읽혀 있음)
     if ((await this.state()) !== "folder") return;
     try {
       const r = await FolderTask.run(I18N.t("📂 작업 폴더에서 읽는 중"), t => this.sync(t).then(() => true),
@@ -295,6 +296,7 @@ var SaveFolder = {
   },
   // 폴더 → 브라우저 (t = FolderTask 작업: 진행 표시 · 취소. 파일과 파일 사이에서 멈출 수 있고, 멈춰도 폴더는 그대로)
   async sync(t) {
+    await AppStore.loadLazy();
     const step = (...a) => { if (t) t.step(...a); };
     step(I18N.t("폴더 열기"));
     const ws = await (t ? t.wait(this.ws()) : this.ws());
