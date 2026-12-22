@@ -18,6 +18,7 @@
 //      projectAdmin: 프로젝트를 만들고 · 지우고 · 전환하는 역할 (SimpleL 은 PM 이 그 PC 자료의 주인이라 PM 포함)
 //      login: 쓸 수 있는 로그인 방식 — 첫째가 기본 (ID_ONLY: PL 이하는 ID 만 · STARTUP_ONLY: 모두 암호)
 //      hideDefaultProject: 기본 프로젝트(DEFAULT)를 목록에서 숨김
+//      viewScope: 서버 역할이 읽을 때 보는 범위로 거름 (담당 서브시스템 + 공통, 다른 서브시스템 WBS 는 요약) — SimpleL 은 한 PC 의 자료라 기본 끔
 //  JSON 부분은 엄격한 JSON (따옴표 · 끝 쉼표 없음) — 서버가 json 으로 읽음
 // =============================================================================
 var PERMISSIONS = /*PERM-JSON*/{
@@ -62,8 +63,8 @@ var PERMISSIONS = /*PERM-JSON*/{
   },
   "staffing": {"full": ["SYS_ADMIN", "PM"], "own": ["LEAD"], "masked": ["PMO"], "maskedIfAll": ["VIEWER"]},
   "editions": {
-    "STANDALONE": {"projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true},
-    "WORKGROUP": {"projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false}
+    "STANDALONE": {"projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true, "viewScope": false},
+    "WORKGROUP": {"projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false, "viewScope": true}
   }
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;

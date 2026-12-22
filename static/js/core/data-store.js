@@ -598,7 +598,14 @@ var SyncManager = {
       cancelText: I18N.t("⏹ 프로젝트 열기를 취소했습니다. 다른 프로젝트를 고르거나 다시 로그인하세요.")
     });
     this._notLoaded = !r;
+    if (r && r.ok) this._loadedAs = String(Permission.user().empNo || "");
     return r || { ok: false, cancelled: true };
+  },
+  // 로그인한 뒤 프로젝트 자료를 (다시) 받아야 하는가 — 아직 안 받음 · 열기를 취소함 ·
+  //  보는 범위를 거르는 판(권한 표 editions.viewScope)인데 로그인 전 다른 사람 기준으로 받았음
+  needsLoad() {
+    if (this._notLoaded || this._loadedAs === undefined) return true;
+    return !!Edition.get("viewScope") && this._loadedAs !== String(Permission.user().empNo || "");
   },
 
   // 데이터 일괄 교체(샘플 복원/초기화/백업 복원) 후 저장

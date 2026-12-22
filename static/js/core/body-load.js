@@ -6,6 +6,7 @@
 //  - 화면은 본문이 필요한 곳(주간보고 열기 · 보기 · PPT · 메일 · 엑셀 · 회의록 열기 · 내보내기)에서
 //    「없으면 받아 온 뒤 다시 그리기」: if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(() => 다시 부름)
 //  - SimpleL 은 자료가 PC 안에 다 있어 _lite 행이 없음 → 모두 바로 끝남 (화면 코드는 두 판 같음)
+//  - 본문 받기는 저장소의 읽기 약속 backend().body(key, ids) — Workgroup /api/db/body · SimpleL 메모리
 // =============================================================================
 var BodyLoad = {
   KEYS: DataSets.keys("body"),   // 본문 칸은 core/datasets.js 의 body
@@ -55,9 +56,9 @@ var BodyLoad = {
     return this._pending[tag];
   },
   async _fetch(key, ids) {
-    const res = await ServerBackend.request("/api/db/body", { key, ids }, "POST", 60000);
+    const res = await SyncManager.backend().body(key, ids);   // 읽기 약속 (Workgroup 서버 · SimpleL 메모리)
     if (!res.ok) {
-      showToast(I18N.tf("⚠️ 내용을 불러오지 못했습니다: {m}", { m: res.message || "" }), "error");
+      showToast(I18N.tf("⚠️ 내용을 불러오지 못했습니다: {m}", { m: res.error || "" }), "error");
       return false;
     }
     this.attach(key, res.rows || []);

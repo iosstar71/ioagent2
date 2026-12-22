@@ -1279,10 +1279,14 @@ async function main() {
       SyncManager._notLoaded = true;
       o.blocked = (await SyncManager.save(null, { notify: false })).notLoaded === true;
       SyncManager._notLoaded = false;
+      // 읽기 약속: 본문 받기는 저장소의 body() — SimpleL 은 메모리에서 바로 · 보는 범위는 권한 표 기본값(SimpleL 끔)
+      const wk = weeklyReportsData.find(r => r && r.id);
+      o.body = !wk || ((await LocalBackend.body("weeklyReportsData", [wk.id])).rows[0] || {}).id === wk.id;
+      o.noViewScope = Edition.get("viewScope") === false && !SyncManager.needsLoad();
       return o;
     });
     check("Open: progress box closes; comparison baseline is built after the first screen or on the first click (edits still counted); no save while the project is not loaded",
-      ob.boxClosed && ob.pending && ob.builtOnInput && ob.dirty && ob.blocked, JSON.stringify(ob));
+      ob.boxClosed && ob.pending && ob.builtOnInput && ob.dirty && ob.blocked && ob.body && ob.noViewScope, JSON.stringify(ob));
     // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
     const dp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

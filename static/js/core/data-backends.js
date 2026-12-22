@@ -226,7 +226,31 @@ var LocalBackend = {
       if (k in cache[pid].stored) data[k] = cache[pid].stored[k];
       revs[k] = cache[pid].revs[k] || {};
     });
+    this._view(data, revs);
     return { ok: true, data, revs };
+  },
+
+  // 읽기 약속 — 본문: Workgroup 은 머리만 보내고 본문은 따로(/api/db/body), SimpleL 은 메모리에 모두 있어 그대로 돌려줌
+  async body(key, ids) {
+    const want = new Set((ids || []).map(String)), stored = this._read(this._pidFor(key)) || {};
+    return { ok: true, rows: (Array.isArray(stored[key]) ? stored[key] : []).filter(r => r && want.has(String(r.id))) };
+  },
+
+  // 읽기 약속 — 보는 범위 (Python store.load 의 own_rows · scope_view 와 같은 규칙, 권한 표 editions.viewScope 가 켤 때만)
+  _viewUser() {
+    const u = Permission.user();
+    return u && u.empNo ? { empNo: u.empNo, name: u.name || "", role: Permission.role(), subsystem: Permission.ownSubsystem() } : null;
+  },
+  _view(data, revs) {
+    const user = Edition.get("viewScope") ? this._viewUser() : null;
+    if (!user) return;
+    const cfg = data.projectConfig || (this._read() || {}).projectConfig || {};
+    const deps = data.dependencyData || (this._read() || {}).dependencyData || [];
+    Object.keys(data).forEach(k => {
+      let [v, r] = ServerRules.ownRows(k, data[k], revs[k], user);
+      [v, r] = ServerRules.scopeView(k, v, r, user, cfg, deps);
+      data[k] = v; revs[k] = r;
+    });
   },
 
   // 저장 — SimpleL 의 「서버 역할」. Workgroup Python 서버(store.save)와 같은 단계 · 같은 순서 (CLAUDE.md 5-1):
@@ -251,8 +275,14 @@ var LocalBackend = {
           if (cur !== (ch.base[p] || 0)) conflicts.push({ key: k, part: p, by: kRevs[p] ? kRevs[p].by : "", at: kRevs[p] ? kRevs[p].at : "" });
         };
         const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
+        const viewUser = Edition.get("viewScope") ? this._viewUser() : null;
         Object.keys(ch.parts || {}).forEach(p => {
-          const inc = ch.parts[p], prev = sp.get(p);
+          let inc = ch.parts[p];
+          const prev = sp.get(p);
+          if (Array.isArray(inc)) inc = inc.filter(r => !(r && r._ref));   // 보기용 요약 행은 저장하지 않음
+          // 보는 범위 밖의 행(회의 · 주간보고)을 ID 로 덮어쓰지 못하게 (Python store.save 와 같음)
+          if (viewUser && (DATASETS[k] || {}).part === "id" && prev && !Array.isArray(prev) && !ServerRules.rowVisible(k, prev, viewUser)
+              && !ServerRules.seesAll(viewUser, cfg) && (DATASETS[k] || {}).view) { refuse(p); return; }
           const row = inc && !Array.isArray(inc) ? inc : (prev && !Array.isArray(prev) ? prev : null);
           // ① 권한 — 기준선 확정 역할: 확정 대기 변경안의 결정만 받고 그 밖의 설정은 저장본 그대로
           if (trusted) { conflict(p); ok[p] = inc; return; }   // 계정 약속(setAccount): 암호 확인은 그쪽에서 끝남
@@ -317,6 +347,7 @@ var LocalBackend = {
       return { ok: false, error: "브라우저 저장소 용량 초과 또는 접근 불가: " + e.message };
     }
     if (out.projectConfig && out.projectConfig.projectName && typeof ProjectManager !== "undefined") ProjectManager.syncLocalName(out.projectConfig.projectName);
+    this._view(out, outRevs);
     return { ok: true, data: out, revs: outRevs, blocked };
   },
 
@@ -433,6 +464,11 @@ var ServerBackend = {
     if (!res.ok) return { ok: false, error: res.message || "DB 조회 실패", network: res.network, authRequired: res.authRequired };
     if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
+  },
+  // 읽기 약속 — 본문 (주간보고 · 회의: 로그인 때는 머리만)
+  async body(key, ids) {
+    const res = await this.request("/api/db/body", { key, ids }, "POST", 60000);
+    return res.ok ? { ok: true, rows: res.rows || [] } : { ok: false, error: res.message || "" };
   },
 
   async save(changes, force, who, opts = {}) {

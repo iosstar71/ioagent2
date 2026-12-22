@@ -73,6 +73,29 @@ function eq(name, got, want) {
   eq("ServerRules.clampProgress: progress 0-100, weight not negative", [cp[0].aProg, cp[0].pProg, cp[0].weight, cp[1].aProg], [100, 0, 0, 40]);
 }
 
+// ---- 읽기: 보는 범위 (ServerRules.scopeView · ownRows — Python permission.scope_view · own_rows 와 같은 결과) ----
+{
+  const ctx = { window: {}, SubsysList: null, Partition: { split: (k, rows) => new Map(rows.map(r => [String(r.system || ""), true])) } }; vm.createContext(ctx);
+  const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
+  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + fs.readFileSync(path.join(ROOT, "static/js/core/datasets.js"), "utf8") + ";" + fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8") + ";" + fs.readFileSync(path.join(ROOT, "static/js/core/server-rules.js"), "utf8") + ";this.S = ServerRules;", ctx);
+  const S = ctx.S, lead = { empNo: "l1", name: "이리더", role: "LEAD", subsystem: "A" };
+  const wbs = [{ id: "1", level: 1, system: "A", name: "A공정", pred: "2.1" }, { id: "1.1", level: 2, system: "A", name: "A설계" },
+    { id: "2", level: 1, system: "B", name: "B공정" }, { id: "2.1", level: 2, system: "B", name: "B설계", owner: "x" }, { id: "2.2", level: 2, system: "B", name: "B시험", owner: "y" }];
+  const [rows, revs] = S.scopeView("wbsData", wbs, { A: { rev: 1 }, B: { rev: 2 } }, lead, {}, []);
+  eq("ServerRules.scopeView: own rows whole, other subsystem level 1 · my predecessor as summary rows, the rest numbers only",
+    [rows.map(r => r.id + (r._ref ? (r._refLite ? "~" : "*") : "")).join(), Object.keys(revs).join(), "owner" in rows.find(r => r.id === "2.1")],
+    ["1,1.1,2*,2.1*,2.2~", "A", false]);
+  eq("ServerRules.scopeView: PM (seeAll) and viewAllSubsystems are not filtered",
+    [S.scopeView("wbsData", wbs, {}, { role: "PM", subsystem: "A" }, {}, [])[0].length, S.scopeView("wbsData", wbs, {}, lead, { viewAllSubsystems: true }, [])[0].length], [5, 5]);
+  const mt = [{ id: "M1", system: "B", host: "이리더" }, { id: "M2", system: "B", actionItems: [{ assignee: "이리더" }] }, { id: "M3", system: "B" }, { id: "M4", system: "공통" }];
+  eq("ServerRules.rowVisible: meetings I host · have an action item in · common are visible", mt.map(m => S.rowVisible("meetingsData", m, lead)), [true, true, false, true]);
+  const st = [{ empNo: "e1", name: "김철수", subsystem: "A" }, { empNo: "e2", name: "박영희", subsystem: "B" }, { empNo: "TBD", name: "미정", subsystem: "B" }];
+  eq("ServerRules.ownRows: staffing own (PL) · masked (PMO) · none (MEMBER); my todos only",
+    [S.ownRows("staffingData", st, {}, lead)[0].map(r => r.empNo).join(), S.ownRows("staffingData", st, {}, { role: "PMO" })[0].map(r => r.name).join(),
+     S.ownRows("staffingData", st, {}, { role: "MEMBER" })[0].length, S.ownRows("todosData", [{ id: "t1", owner: "L1" }, { id: "t2", owner: "z" }], { t1: 1, t2: 2 }, lead)[0].map(r => r.id).join()],
+    ["e1", "김*수,박*희,미정", 0, "t1"]);
+}
+
 // ---- 행 단위 규칙 (RowRules — 서버 permission.row_filter · apply_patch 와 같은 규칙) ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);

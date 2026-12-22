@@ -155,7 +155,7 @@ var AppBoot = {
   // 작업자 선택 성공 후 호출 (DB 서버 모드: 서버 데이터 로드)
   async afterLogin() {
     if (!(await ProjectManager.afterLogin())) return;
-    if (!SyncManager.isLocal() || SyncManager._notLoaded) {
+    if (SyncManager.needsLoad()) {
       const r = await SyncManager.initialLoad();
       if (r && r.cancelled) return AuthManager.openLogin(I18N.t("📂 프로젝트 열기를 취소했습니다"), I18N.t("다른 프로젝트를 고르거나 다시 로그인하세요."));
     }

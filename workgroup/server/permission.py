@@ -428,8 +428,9 @@ def row_visible(key, r, user) -> bool:
 
 
 def scope_view(key, rows, revs, user, cfg, deps=None):
-    """보는 범위로 거른 (rows, revs) — 걸러지지 않는 사용자 · 자료는 그대로"""
-    if key not in VIEW_KEYS or not isinstance(rows, list) or sees_all(user, cfg):
+    """보는 범위로 거른 (rows, revs) — 걸러지지 않는 사용자 · 자료는 그대로
+    화면 JS 서버(SimpleL)의 ServerRules.scopeView 와 같은 규칙. 켜고 끔은 권한 표 editions.viewScope"""
+    if not EDITION.get("viewScope") or key not in VIEW_KEYS or not isinstance(rows, list) or sees_all(user, cfg):
         return rows, revs
     kept = [r for r in rows if row_visible(key, r, user)]
     parts = set(split_parts(key, kept).keys())

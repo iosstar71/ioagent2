@@ -4,6 +4,8 @@
 //   stamp         = server/store.py self_stamp     (등록자 · 최종 수정 · WBS 실적 바꾼 사람)
 //   upperChanged  = server/permission.py upper_changed (상위 레벨 행의 추가 · 삭제 · 이름 · 수동 가중치)
 //   clampProgress = server/permission.py clamp_progress (진척률 0 ~ 100, 가중치 0 이상)
+//   읽기 — 보는 범위: seesAll · rowVisible · scopeView · ownRows = permission.py sees_all · row_visible · scope_view · own_rows
+//     (켜고 끔은 권한 표 editions.viewScope — SimpleL 기본 끔 · Workgroup 켬)
 // =============================================================================
 var ServerRules = {
   ACTUAL_FIELDS: ["aStart", "aEnd", "aProg"],
@@ -54,6 +56,66 @@ var ServerRules = {
       if ("weight" in t) t.weight = Math.max(0, parseFloat(t.weight) || 0);
     });
     return value;
+  },
+
+  // ---- 읽기: 보는 범위 (담당 서브시스템 + 공통만, 다른 서브시스템 WBS 는 요약 행 _ref) ----
+  COMMON_SYS: ["", "ALL", "공통", "PMO"],
+  REF_LITE: ["id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore"],
+  REF_FIELDS: ["id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred"],
+  _allows(role, name) { return (PERMISSIONS.write[name] || PERMISSIONS[name] || []).indexOf(role) !== -1; },
+  seesAll(user, cfg) {
+    if (!user) return true;
+    return this._allows(user.role, "seeAll") || SubsysList.isAll(user.subsystem) || !!(cfg && cfg.viewAllSubsystems);
+  },
+  _mine(user, sys) { return this.COMMON_SYS.indexOf(String(sys == null ? "" : sys).trim()) !== -1 || SubsysList.has(user.subsystem, sys); },
+  _ids(text) { return String(text == null ? "" : text).split(/[,;\s]+/).filter(Boolean); },
+  rowVisible(key, r, user) {
+    if (!r || typeof r !== "object") return true;
+    if (key === "dependencyData") return this._mine(user, r.system) || (r.systems || []).some(s => SubsysList.has(user.subsystem, s));
+    if (key === "meetingsData") {
+      const name = String(user.name || "");
+      return this._mine(user, r.system) || (!!name && r.host === name) || (r.actionItems || []).some(a => a && name && a.assignee === name);
+    }
+    if (key === "weeklyReportsData") return r.scope === "SYS" && SubsysList.has(user.subsystem, r.scopeValue || "");
+    return this._mine(user, r.system);
+  },
+  // (rows, revs) → 보는 범위로 거른 [rows, revs]
+  scopeView(key, rows, revs, user, cfg, deps) {
+    if (!(DATASETS[key] || {}).view || !Array.isArray(rows) || this.seesAll(user, cfg)) return [rows, revs];
+    let kept = rows.filter(r => this.rowVisible(key, r, user));
+    const parts = new Set(Partition.split(key, kept).keys()), outRevs = {};
+    Object.keys(revs || {}).forEach(p => { if (parts.has(p)) outRevs[p] = revs[p]; });
+    if (key === "wbsData") {
+      const mineIds = new Set(kept.filter(r => r && typeof r === "object").map(r => String(r.id))), want = new Set();
+      kept.forEach(r => { if (r && typeof r === "object") this._ids(r.pred).forEach(x => want.add(x)); });
+      (deps || []).forEach(d => { if (d && typeof d === "object" && this.rowVisible("dependencyData", d, user)) this._ids(d.tasks).forEach(x => want.add(x)); });
+      const pick = (r, fields) => { const o = {}; fields.forEach(f => { if (f in r) o[f] = r[f]; }); return o; };
+      const refs = [];
+      rows.forEach(r => {
+        if (!r || typeof r !== "object" || mineIds.has(String(r.id))) return;
+        if ((parseInt(r.level, 10) || 0) === 1 || want.has(String(r.id))) refs.push(Object.assign(pick(r, this.REF_FIELDS), { _ref: true }));
+        else refs.push(Object.assign(pick(r, this.REF_LITE), { _ref: true, _refLite: true }));   // 전체 공정률을 다시 계산할 숫자만
+      });
+      kept = kept.concat(refs);
+    }
+    return [kept, outRevs];
+  },
+  // 투입 인력(역할별 보기) · 개인 자료(내 할 일 — 본인 것만). 멤버 목록은 SimpleL 에서는 거르지 않음
+  //  (브라우저 안 로그인이 모든 프로젝트의 계정을 읽음 — Workgroup 은 서버 로그인이라 project_users_view 로 거름)
+  ownRows(key, value, revs, user) {
+    if (key === "staffingData" && user) {
+      const s = PERMISSIONS.staffing || {}, has = k => (s[k] || []).indexOf(user.role) !== -1;
+      const view = has("full") ? "full" : has("own") ? "own" : (has("masked") || (has("maskedIfAll") && SubsysList.isAll(user.subsystem))) ? "masked" : "";
+      if (view === "full") return [value, revs];
+      if (view === "own") return [(value || []).filter(r => r && r.subsystem && SubsysList.has(user.subsystem, r.subsystem)), revs];
+      if (view === "masked") return [(value || []).filter(r => r && typeof r === "object").map(r => ["", "TBD"].indexOf(String(r.empNo || "").toUpperCase()) !== -1 ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })), revs];
+      return [[], {}];
+    }
+    if ((DATASETS[key] || {}).scope !== "personal" || !user) return [value, revs];
+    const me = String(user.empNo || "").toLowerCase(), rows = (value || []).filter(r => r && String(r.owner || "").toLowerCase() === me);
+    const ids = new Set(rows.map(r => String(r.id || ""))), outRevs = {};
+    Object.keys(revs || {}).forEach(p => { if (ids.has(p)) outRevs[p] = revs[p]; });
+    return [rows, outRevs];
   }
 };
 window.ServerRules = ServerRules;
