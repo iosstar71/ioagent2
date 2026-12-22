@@ -431,10 +431,11 @@ Object.assign(ExecDeck, {
       const headSt = statusInfo(achv, 0);
       const nextMs = milestones.find(x => x.date && x.date >= refDate) || milestones[0];
       const dDay = nextMs && nextMs.date ? Math.ceil((new Date(nextMs.date) - new Date(refDate)) / 86400000) : null;
+      const bl = c.data.baseline;   // 기준선 대비 (주간보고 스냅샷 — 작성 완료 시점 값)
 
       const els = headA4(`종합 진척 현황 — 전사 달성률 ${achv}% (${headSt.label}), 계획 ${Math.round(totalP)}% 대비 실적 ${Math.round(totalA)}%`);
       const kpis = [
-        { title: "종합 공정 진척률", pill: headSt.label, pFg: headSt.fg, pBg: headSt.bg, valCol: CLR.INK, val: `${Math.round(totalA)}%`, sub: `계획 ${Math.round(totalP)}% 대비 ${gap >= 0 ? "+" : ""}${gap}%p · 달성률 ${achv}%`, prog: Math.min(100, totalA), barCol: CLR.DIV_L },
+        { title: "종합 공정 진척률", pill: headSt.label, pFg: headSt.fg, pBg: headSt.bg, valCol: CLR.INK, val: `${Math.round(totalA)}%`, sub: `계획 ${Math.round(totalP)}% 대비 ${gap >= 0 ? "+" : ""}${gap}%p · 달성률 ${achv}%` + (bl && bl.has && bl.plan !== null && bl.plan !== undefined ? ` · 기준선 계획 ${bl.plan}% (SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)})` : ""), prog: Math.min(100, totalA), barCol: CLR.DIV_L },
         { title: "서브시스템 상태", pill: warnSys ? `주의 ${warnSys}` : "정상", pFg: warnSys ? CLR.WARN : CLR.INK, pBg: warnSys ? CLR.ORG_BG : CLR.OK_BG, valCol: CLR.INK, val: `${okSys}/${rows.length || c.order.length} 정상`, sub: rows.map(r => `${r[1]}(${r[8] || "-"})`).slice(0, 4).join(" · ") || "-", prog: rows.length ? Math.round((okSys / rows.length) * 100) : 100, barCol: "374151" },
         { title: "지연 Task 현황", pill: delCnt > 0 ? "관리 필요" : "지연 없음", pFg: delCnt > 0 ? CLR.RED : CLR.INK, pBg: delCnt > 0 ? CLR.RED_BG : CLR.OK_BG, valCol: delCnt > 0 ? CLR.RED : CLR.INK, val: `${delCnt}건`, sub: delayedList.slice(0, 3).map(d => `${d.system}(${d.aProg - d.pProg}%p)`).join(" · ") || "지연 과업 없음", prog: null },
         { title: "다음 주요 마일스톤", pill: dDay !== null ? (dDay <= 14 ? "임박" : "예정") : "미등록", pFg: dDay !== null && dDay <= 14 ? CLR.WARN : CLR.SUB, pBg: CLR.BG_TH, valCol: CLR.INK, val: dDay !== null ? (dDay >= 0 ? `D-${dDay}` : `D+${Math.abs(dDay)}`) : "-", sub: nextMs ? `${String(nextMs.date || "").slice(2).replace(/-/g, ".")} ${nextMs.name}` : "마일스톤 없음", prog: null }

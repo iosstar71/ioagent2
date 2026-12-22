@@ -49,8 +49,11 @@ var BaselineUI = {
   },
   sumText(s) {
     const v = s.endVar > 0 ? `+${s.endVar}` : String(s.endVar);
-    return I18N.tf("기준선 {no} 대비 종료 예정 {v}일 · 밀린 Task {n}건{a}", { no: s.no, v, n: s.shifted, a: s.added ? " · " + I18N.tf("기준선 후 추가 {k}건", { k: s.added }) : "" });
+    return I18N.tf("기준선 {no} 대비 종료 예정 {v}일 · 밀린 Task {n}건{a}", { no: s.no, v, n: s.shifted, a: s.added ? " · " + I18N.tf("기준선 후 추가 {k}건", { k: s.added }) : "" })
+      + (s.plan !== undefined && s.plan !== null ? " · " + this.progText(s) : "");
   },
+  // 기준선 대비 진척 (T1): 기준선 일정 · 가중치로 잰 계획 · 실적 · SPI (실적 ÷ 계획)
+  progText(s) { return I18N.tf("기준선 계획 {p}% · 실적 {a}% (SPI {s})", { p: s.plan, a: s.actual, s: s.spi === null || s.spi === undefined ? "-" : s.spi.toFixed(2) }); },
   confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경안 올리기"); },
   confirm() {
     if (!this.canEdit()) return;

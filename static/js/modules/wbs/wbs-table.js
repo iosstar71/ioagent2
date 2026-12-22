@@ -110,7 +110,7 @@ function wbsLockRow(html, actOpen) {
   return html
     .replace(/<input(?![^>]*\breadonly\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-act\b/.test(a)) ? m : `<input readonly${a}>`)
     .replace(/<select\b/g, "<select disabled")
-    .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
+    .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn|lock-keep)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
     .replace(/<tr class="/, `<tr class="${actOpen ? "wbs-mine " : ""}`);
 }
 function wbsRowHtmlRaw(row, idx, ctx) {

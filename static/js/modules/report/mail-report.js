@@ -216,6 +216,8 @@ var MailReport = {
     // [정형 ②] 통합 → 분야별 → 서브시스템별 진척률 & 현재 진행단계
     L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
     L.push(`■ 통합 진척률 : 계획 ${c.totalPlan}% / 실적 ${c.totalAct}% / 달성률 ${c.totalRate}% - ${c.totalPhase}`);
+    const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (확정 기준선의 일정 · 가중치)
+    if (bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
     c.domainRows.forEach(d => {
       L.push(`■ ${d.domain} 분야 진척률 : 계획 ${d.pProg}% / 실적 ${d.aProg}% / 달성률 ${d.rate}% - ${d.curPhase}`);
       d.subs.forEach(s => {

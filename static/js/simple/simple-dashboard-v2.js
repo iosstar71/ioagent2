@@ -259,7 +259,9 @@ var SimpleDashboardV2 = {
 
     // 담당 서브시스템만 보는 사용자: 아래 숫자는 담당 기준, 맨 위에 프로젝트 전체 공정률 한 줄 (서버 요약)
     const tot = Permission.seesAll() ? null : WBSEngine.projectTotals();
+    const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (고객 · PMO 보고 숫자) — 기준선을 확정한 뒤에만
     root.innerHTML = `
+      ${bl.has && bl.plan !== null ? `<div class="pv2-scope-note">📐 <span>${esc(BaselineUI.progText(bl))}</span> <span class="u-c-muted">${esc(I18N.tf("(현재 계획 기준 {p}%)", { p: bl.curPlan }))}</span></div>` : ""}
       ${tot ? `<div class="pv2-scope-note"><span>${esc(I18N.tf("프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%", { p: tot.plan, a: tot.actual }))}</span> <span class="u-c-muted">${esc(I18N.t("(아래는 담당 서브시스템 기준)"))}</span></div>` : ""}
       ${this._heroBannerHtml(wp, achv, gap, refDate)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}

@@ -320,8 +320,9 @@ def apply_patch(key, user, rows, items, stamp):
             conflicts.append({"id": _rkey(r), "fields": bad})
             continue
         r.update(st)
+        r["_upd"], r["_updBy"] = stamp, name or user["empNo"]   # 최종 수정한 사람 · 시각
         if key == "wbsData":
-            r["aBy"], r["aAt"] = name, stamp   # 실적을 마지막으로 넣은 사람 · 시각 (리더 확인 · 미입력 표시)
+            r["aBy"], r["aAt"] = name, stamp   # 실적을 마지막으로 넣은 사람 · 시각 (미입력 표시)
     return out, conflicts, refused
 
 
@@ -382,6 +383,7 @@ def can_write(user, key, part, row):
 COMMON_SYS = {"", "ALL", "공통", "PMO"}
 VIEW_KEYS = {"wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "dependencyData",
              "meetingsData", "weeklyReportsData"}
+REF_LITE = ("id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore")
 REF_FIELDS = ("id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred")
 
 
@@ -429,9 +431,14 @@ def scope_view(key, rows, revs, user, cfg, deps=None):
         for d in deps or []:
             if isinstance(d, dict) and row_visible("dependencyData", d, user):
                 want.update(_ids(d.get("tasks")))
-        refs = [dict({f: r[f] for f in REF_FIELDS if f in r}, _ref=True) for r in rows
-                if isinstance(r, dict) and str(r.get("id")) not in mine_ids
-                and (int(r.get("level") or 0) == 1 or str(r.get("id")) in want)]
+        refs = []
+        for r in rows:
+            if not isinstance(r, dict) or str(r.get("id")) in mine_ids:
+                continue
+            if int(r.get("level") or 0) == 1 or str(r.get("id")) in want:
+                refs.append(dict({f: r[f] for f in REF_FIELDS if f in r}, _ref=True))
+            else:   # 「프로젝트 전체 공정률」을 기준일로 다시 계산할 숫자만 (이름 · 담당자 없이)
+                refs.append(dict({f: r[f] for f in REF_LITE if f in r}, _ref=True, _refLite=True))
         kept = kept + refs
     return kept, out_revs
 

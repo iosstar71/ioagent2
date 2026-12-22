@@ -163,7 +163,7 @@ Object.assign(SyncManager, {
     }
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
-    this._stampReg(scopeKeys);
+    this._stampRows(scopeKeys);
     const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
     const changes = this._changesOf(d);

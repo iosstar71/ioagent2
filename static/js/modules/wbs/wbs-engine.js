@@ -883,9 +883,20 @@ const WBSEngine = {
   },
   // L1 행마다 전체 안의 비중 (합 1) = 서브시스템 가중치 비율 × 그 서브시스템 안의 L1 가중치 비율
   // 프로젝트 전체 공정률 (서브시스템 최상위 행 + 서버가 보낸 다른 서브시스템 요약 WbsRef) — 담당 서브시스템만 보는 사용자의 「전체」 한 줄
+  //  서버가 다른 서브시스템의 숫자(_refLite — 일정 · 실적 · 가중치, 이름 없음)를 보냈으면 기준일로 다시 계산 (저장된 계획%는 그 서브시스템을 마지막 저장한 때 값)
   projectTotals() {
-    const own = (typeof wbsData !== "undefined" ? wbsData : []).filter(t => t && (parseInt(t.level, 10) || 1) === 1);
-    const refs = (typeof WbsRef !== "undefined" ? WbsRef.rows : []).filter(t => (parseInt(t.level, 10) || 1) === 1);
+    const mine = typeof wbsData !== "undefined" ? wbsData : [], refAll = typeof WbsRef !== "undefined" ? WbsRef.rows : [];
+    if (refAll.some(t => t && t._refLite)) {
+      const shadow = mine.concat(refAll).filter(Boolean).map(t => ({ id: t.id, level: t.level, system: t.system, pStart: t.pStart, pEnd: t.pEnd, aProg: t.aProg, weight: t.weight, weightScore: t.weightScore }));
+      this.markLeafNodes(shadow);
+      this.calculatePlanProgress(shadow, (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "");
+      this.rollup(shadow);
+      let p = 0, a = 0;
+      this.rootShares(shadow.filter(t => (parseInt(t.level, 10) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
+      return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+    }
+    const own = mine.filter(t => t && (parseInt(t.level, 10) || 1) === 1);
+    const refs = refAll.filter(t => (parseInt(t.level, 10) || 1) === 1);
     const shares = this.rootShares(own.concat(refs));
     let p = 0, a = 0;
     shares.forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });

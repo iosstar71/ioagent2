@@ -48,6 +48,8 @@ from .audit import diff_events as audit_diff
 # 저장소
 # ---------------------------------------------------------------------------
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
+STAMP_KEYS = {"wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData",
+              "staffingData", "noticesData", "communicationsData"}
 
 
 def self_stamp(key, user, incoming, stored):
@@ -67,6 +69,15 @@ def self_stamp(key, user, incoming, stored):
             r["regBy"] = prev["regBy"]   # 등록자는 바꿀 수 없음
         if key == "wbsData" and prev is not None and any(r.get(f) != prev.get(f) for f in ACTUAL_FIELDS):
             r["aBy"], r["aAt"] = name, now_str()
+        # 최종 수정한 사람 · 시각 — 누가 고치든 (화면의 값보다 서버 값이 우선)
+        if key in STAMP_KEYS and (prev is None or any(r.get(f) != prev.get(f) for f in set(r) | set(prev) if not str(f).startswith("_"))):
+            r["_upd"], r["_updBy"] = now_str(), name or user["empNo"]
+        elif prev is not None:
+            for f in ("_upd", "_updBy"):
+                if f in prev:
+                    r[f] = prev[f]
+                else:
+                    r.pop(f, None)
     return incoming
 
 

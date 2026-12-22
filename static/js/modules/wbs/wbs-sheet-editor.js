@@ -177,6 +177,8 @@ var WbsSheetEditor = (function () {
     },
 
     open(scopeArg) {
+      // 멤버(허용 칸만)는 엑셀식 편집을 쓰지 않음 — 자기 Task 실적은 WBS 표 · 상세 패널에서
+      if (Permission.fieldOnly("wbsData")) return showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning");
       const selEl = document.getElementById("wbsSubsystemFilter");
       const curScope = scopeArg || (selEl && selEl.value) || "ALL";
       this._loadFromWbs(curScope);

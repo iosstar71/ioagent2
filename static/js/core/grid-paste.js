@@ -263,6 +263,9 @@ var GridPaste = (function () {
       // 단일 셀 일반 텍스트는 브라우저 기본 붙여넣기 유지
       if (!/[\t\n\r]/.test(trimmed)) return;
       const { tbl, cfg } = found;
+      // 허용 칸만 고치는 역할(멤버의 요구사항 · 외부 의존)은 여러 칸 붙여넣기를 쓰지 않음 (상태 칸은 한 칸씩)
+      const lockKey = { reqMasterTable: "reqMasterData", depTable: "dependencyData" }[tbl.id];
+      if (lockKey && Permission.fieldOnly(lockKey)) { e.preventDefault(); showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning"); return; }
       const isNewRow = !!(el.dataset && el.dataset.gpNew);
       if (isNewRow) {
         e.preventDefault();

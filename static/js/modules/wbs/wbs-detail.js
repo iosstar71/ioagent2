@@ -150,13 +150,13 @@ var WbsDetail = {
     const ro = leaf ? "" : "readonly";
     const field = (label, key, type, extra = "") => `
       <label class="neo-field"><span>${label}</span>
-        <input type="${type}" value="${escapeAttr(row[key] === undefined || row[key] === null ? "" : String(row[key]))}" ${extra} data-change="WbsDetail.set" data-change-args="${UiEvents.args(key, "$value")}"></label>`;
+        <input type="${type}"${RowRules.fields("wbsData").indexOf(key) !== -1 ? ' class="wbs-act"' : ""} value="${escapeAttr(row[key] === undefined || row[key] === null ? "" : String(row[key]))}" ${extra} data-change="WbsDetail.set" data-change-args="${UiEvents.args(key, "$value")}"></label>`;
     const req = (reqMasterData || []).find(r => r.id && r.id === row.reqId);
     const posts = (communicationsData || []).filter(c => c.taskId && String(c.taskId) === String(row.id));
     const kids = (() => { const i = wbsData.indexOf(row); return leaf ? 0 : getSubtreeEndIndex(i) - i - 1; })();
     const pp = Math.max(0, Math.min(100, parseFloat(String(row.pProg)) || 0)), ap = Math.max(0, Math.min(100, parseFloat(String(row.aProg)) || 0));
     const due = row.pEnd && ap < 100 ? DayUtil.dueText(row.pEnd) : "";
-    p.innerHTML = `
+    const html = `
       <div class="neo-detail-head">
         <div class="neo-detail-title">
           <span class="lvl-badge lvl-${row.level}">L${row.level}</span>
@@ -164,9 +164,9 @@ var WbsDetail = {
           <span class="status-tag ${st.cssClass}">${st.label}</span>
         </div>
         <div class="neo-detail-nav">
-          <button type="button" class="btn btn-xs" data-click="WbsDetail.step" data-click-args="${UiEvents.args(-1)}" title="이전 Task">▲</button>
-          <button type="button" class="btn btn-xs" data-click="WbsDetail.step" data-click-args="${UiEvents.args(1)}" title="다음 Task">▼</button>
-          <button type="button" class="btn btn-xs" data-btn="cancel" data-click="WbsDetail.close" title="닫기 (Esc)">✕</button>
+          <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(-1)}" title="이전 Task">▲</button>
+          <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(1)}" title="다음 Task">▼</button>
+          <button type="button" class="btn btn-xs lock-keep" data-btn="cancel" data-click="WbsDetail.close" title="닫기 (Esc)">✕</button>
         </div>
       </div>
       <div class="neo-detail-body">
@@ -206,11 +206,12 @@ var WbsDetail = {
           ${field("산출물", "output", "text")}
         </div>
         ${BaselineUI.taskHtml(row)}
+        ${RecordPanel.updHtml(row)}
         ${this._predHtml(row)}
         ${DepList.taskSection(row)}
         ${leaf ? "" : '<div class="neo-note">상위 Task 의 일정·진척률은 하위 Task 에서 자동으로 합산됩니다.</div>'}
         <div class="neo-detail-actions">
-          <button type="button" class="btn btn-sm" data-btn="warn" data-click="WbsDetail.run" data-click-args="${UiEvents.args("fillRowActualFromPlan")}" ${leaf ? "" : "disabled"}>⚡ 계획을 실적에 반영</button>
+          <button type="button" class="btn btn-sm wbs-fill-btn" data-btn="warn" data-click="WbsDetail.run" data-click-args="${UiEvents.args("fillRowActualFromPlan")}" ${leaf ? "" : "disabled"}>⚡ 계획을 실적에 반영</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addChildTask")}" ${row.level >= 5 ? "disabled" : ""}>+ 하위</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addSiblingTask")}">+ 동위</button>
           <button type="button" class="btn btn-sm" data-click="WbsDetail.level" data-click-args="${UiEvents.args(-1)}" title="상위 레벨로 올리기 (하위 Task 포함)" ${row.level <= 2 ? "disabled" : ""}>◀ 레벨 올리기</button>
@@ -227,6 +228,8 @@ var WbsDetail = {
             : '<div class="neo-muted">등록된 글이 없습니다.</div>'}
         </div>
       </div>`;
+    // 멤버(허용 칸만): 계획 · 구조 칸과 단추는 잠그고, 자기 담당 Task 의 실적 칸만 열어 둠 (WBS 표와 같은 규칙 — wbsLockRow)
+    p.innerHTML = Permission.fieldOnly("wbsData") ? wbsLockRow(html, Permission.canEditActual(row)) : html;
     p.hidden = false;
     document.body.classList.add("neo-detail-open");
     ButtonStandard.apply(p);

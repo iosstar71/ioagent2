@@ -238,6 +238,13 @@ function eq(name, got, want) {
       ["1,2,2.1,3,3.1", "3,3.1", true]);
     ctx2.wbsData = mine; E2.rollup(mine);
     eq("adjusted weight (whole project = 100%) counts other subsystems' summary rows", mine[0]._adjPct, 33.33);
+    // 다른 서브시스템 숫자(_refLite)가 있으면 「프로젝트 전체」 계획을 기준일로 다시 계산 (저장된 오래된 계획% 대신)
+    ctx2.projectConfig = { reportDate: "2027-01-11" };
+    ctx2.WbsRef.rows = [{ id: "1", level: 1, system: "PMO", pProg: 0, aProg: 0, _ref: true }, { id: "1.1", level: 2, system: "PMO", pStart: "2027-01-01", pEnd: "2027-01-21", aProg: 50, _ref: true, _refLite: true },
+      { id: "2", level: 1, system: "MES", pProg: 0, aProg: 0, _ref: true }, { id: "2.1", level: 2, system: "MES", pStart: "2026-12-01", pEnd: "2027-01-01", aProg: 100, _ref: true, _refLite: true }];
+    mine.forEach(t => { t.pStart = "2027-01-01"; t.pEnd = "2027-01-21"; t.aProg = 0; });
+    const tot = E2.projectTotals();
+    eq("projectTotals: other subsystems' plan recomputed at the report date from _refLite rows", [tot.plan, tot.actual], [66.7, 50]);
   }
   eq("predWarnings: only Tasks with a warning", [...E.predWarnings(d, rep).keys()].map(t => t.id), ["2.1", "2.2", "2.3"]);
   const d2 = d.concat([
@@ -312,6 +319,25 @@ function eq(name, got, want) {
   const tamper = JSON.parse(JSON.stringify(cfg)); tamper.projectName = "x";
   const rewrite = JSON.parse(JSON.stringify(cfg)); rewrite.baselines[0].reason = "x";
   eq("baselineOnly: PMO may only decide the pending draft", [R.baselineOnly(cfg, before), R.baselineOnly(tamper, before), R.baselineOnly(rewrite, before), R.baselineOnly(before, before)], [true, false, false, false]);
+  // 기준선 대비 진척 (T1 · T2): 기준선의 일정 · 가중치로 잰 계획, 같은 가중치로 본 실적
+  {
+    const pc = { reportDate: "2026-03-11" };
+    const c2 = load({ projectConfig: pc, subsystemsMeta: [{ name: "A", weight: 1 }] });
+    const E3 = c2.WBSEngine, B3 = c2.Baseline;
+    const d3 = [{ id: "1", level: 1, system: "A", weight: 100 }, { id: "1.1", level: 2, system: "A", weight: 50 }, { id: "1.1.1", level: 3, system: "A", pStart: "2026-03-01", pEnd: "2026-03-20", aProg: 50 },
+      { id: "1.2", level: 2, system: "A", weight: 50 }, { id: "1.2.1", level: 3, system: "A", pStart: "2026-03-01", pEnd: "2026-03-10", aProg: 100 }];
+    E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3); E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
+    B3.confirm(d3, pc, "pm", "kick-off", "2026-03-01");
+    const m0 = B3.measure(d3, pc, pc.reportDate);
+    eq("measure: right after confirm, baseline plan = current plan; SPI = actual / plan", [m0.has, m0.plan === m0.cur.plan, m0.actual === m0.cur.actual, m0.spi === Math.round(m0.actual / m0.plan * 100) / 100], [true, true, true, true]);
+    // 계획을 늦추고(1.1.1 종료 4월) 단계 가중치를 바꿔도 기준선 대비 계획은 그대로, 현재 계획은 내려감
+    d3[2].pEnd = "2026-04-30"; d3[1].weight = 90; d3[3].weight = 10;
+    d3.push({ id: "1.2.2", level: 3, system: "A", pStart: "2026-03-01", pEnd: "2026-03-05", aProg: 0 });
+    E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
+    const m1 = B3.measure(d3, pc, pc.reportDate);
+    eq("measure: plan slip + reweight + Task added later don't move the baseline plan; current plan does", [m1.plan, m1.cur.plan !== m0.cur.plan], [m0.plan, true]);
+    eq("baseline stores score and upper weights; draft not used", [d3[2].bHist[1].length, d3[1].bW[1], B3.all(pc)[0].sysW.A], [3, 50, 1]);
+  }
   B.clear(data, cfg);
   eq("clear: no baseline history or Task baseline dates left", [B.summary(data, cfg).has, data.some(t => t.bHist || t.bStart || t.bEnd), "baselineCompare" in cfg], [false, false, false]);
   eq("diffDays: business basis skips weekend", B.diffDays("2026-03-09", "2026-03-06", { progressBasis: "BUSINESS", holidays: [] }), 1);

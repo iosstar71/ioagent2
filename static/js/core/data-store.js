@@ -252,19 +252,21 @@ var SyncManager = {
       cur.forEach(r => { if (r && !r.regBy && r.id != null && !old.has(String(r.id))) r.regBy = me; });
     });
   },
-  // [SimpleL] 저장할 때 바뀐 행에 수정 시각(_upd) — 받은 파일을 적용할 때 더 새 행을 고르는 기준 (Exchange)
+  // 저장할 때 바뀐 행에 최종 수정 시각 · 사람(_upd · _updBy) — 화면 표시(RecordPanel.updHtml) · 받은 파일을 적용할 때 더 새 행을 고르는 기준(Exchange)
+  //  Workgroup 은 서버(store.self_stamp)가 같은 값을 다시 붙임
+  STAMP_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData", "staffingData", "noticesData", "communicationsData"],
   _stampRows(keys) {
     this._stampReg(keys);
-    if (typeof Exchange === "undefined") return;
-    const now = DayUtil.stamp();
-    keys.forEach(k => {
-      const cur = Exchange.SYS_KEYS[k] ? DataRegistry.get(k) : null;
+    const now = DayUtil.stamp(), who = String(Permission.user().name || Permission.user().empNo || "");
+    const key = r => String((r && (r._uid || r.id)) || "");
+    keys.filter(k => this.STAMP_KEYS.indexOf(k) !== -1).forEach(k => {
+      const cur = DataRegistry.get(k);
       if (!Array.isArray(cur)) return;
       const base = new Map();
-      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { const id = Exchange._rowKey(r); if (id) base.set(id, Partition.canon(k, r)); }));
+      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { const id = key(r); if (id) base.set(id, Partition.canon(k, r)); }));
       cur.forEach(r => {
-        const id = Exchange._rowKey(r);
-        if (id && base.get(id) !== Partition.canon(k, r)) r._upd = now;
+        const id = key(r);
+        if (id && base.get(id) !== Partition.canon(k, r)) { r._upd = now; if (who) r._updBy = who; }
       });
     });
   },

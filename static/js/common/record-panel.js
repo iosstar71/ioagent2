@@ -269,6 +269,11 @@ var RecordPanel = {
     }
     return `<input type="${f.type === "date" ? "date" : "text"}" value="${escapeAttr(v)}"${f.ro ? " readonly" : ""} ${ch}>`;
   },
+  // 최종 수정한 사람 · 시각 (저장할 때 붙음 — 화면 SyncManager._stampRows · 서버 store.self_stamp)
+  updHtml(row) {
+    if (!row || !row._updBy) return "";
+    return `<div class="rec-upd">${escapeHtml(I18N.tf("최종 수정: {who} · {at}", { who: row._updBy, at: DayUtil.show(row._upd || "") }))}</div>`;
+  },
   render() {
     const p = this._panel();
     const s = this.SCHEMAS[this._kind];
@@ -285,6 +290,7 @@ var RecordPanel = {
       <div class="neo-detail-body">
         <div class="neo-grid2">${s.fields.filter(f => !f.show || f.show(row)).map(f => `<label class="neo-field${f.wide ? " neo-field-wide" : ""}"><span>${f.l}</span>${this._input(s, f, row)}</label>`).join("")}</div>
         ${s.extra ? s.extra(row) : ""}
+        ${this.updHtml(row)}
         <div class="rec-hint">Esc 닫기 · Ctrl+Enter 입력 중인 칸 반영</div>
       </div>`;
     p.hidden = false;

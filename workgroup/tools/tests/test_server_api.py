@@ -264,8 +264,11 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(sorted({t["system"] for t in own}), ["PMO", "W1"])
         refs = [t for t in data["wbsData"] if t.get("_ref")]
         self.assertTrue(any(t["level"] == 1 and t["system"] == "W2" for t in refs))          # 번호 · 전체 공정률용 최상위 요약
-        self.assertFalse(any(t["level"] > 1 and t["system"] == "A1" and not t.get("pred") for t in refs if t["id"] not in
+        # 하위 Task 요약은 숫자만(_refLite) — 이름은 선행 · 외부 의존 관련 Task 에만
+        self.assertFalse(any(t["level"] > 1 and t["system"] == "A1" and t.get("name") for t in refs if t["id"] not in
                              {p for x in own for p in str(x.get("pred") or "").replace(",", " ").split()}))
+        lite = [t for t in data["wbsData"] if t.get("_refLite")]   # 「프로젝트 전체」 다시 계산용 — 숫자만, 이름 · 담당자 없음
+        self.assertTrue(lite and all("name" not in t and "owner" not in t for t in lite))
         self.assertEqual(sorted({v["system"] for v in data["vocData"]}), ["PMO", "W1"])
         self.assertTrue(all(m["system"] in ("W1", "PMO", "ALL") for m in data["meetingsData"]))
         self.assertEqual(set(revs["wbsData"]), {"PMO", "W1"})
@@ -353,6 +356,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((s, r.get("blocked")), (200, []), r)
         got = next(t for t in r["data"]["vocData"] if t["id"] == "VOC-T-1")
         self.assertEqual(got["regBy"], "rr_view")
+        self.assertEqual(got["_updBy"], "rr_view")   # 최종 수정한 사람 (서버가 붙임)
         data, revs = self.load(["vocData"], viewer)
         rows = [dict(t) for t in data["vocData"] if t.get("system") == "W1"]
         next(t for t in rows if t["id"] != "VOC-T-1")["title"] += "_x"
