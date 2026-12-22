@@ -382,6 +382,7 @@ Object.assign(ExcelSync, {
     const file = e && e.target && e.target.files ? e.target.files[0] : (e instanceof File ? e : null);
     if (e && e.target) e.target.value = "";
     if (!file) return;
+    if (!Permission.canImport()) return showToast(I18N.t("⛔ 엑셀 올리기는 PL · PM 만 할 수 있습니다 (멤버는 화면에서 실적 · 상태 칸만)."), "warning");
 
     const selEl = document.getElementById("excelSubsysImportSelect");
     const targetSys = targetSysArg || (selEl ? selEl.value : "");
@@ -529,6 +530,7 @@ Object.assign(ExcelSync, {
     const file = e && e.target && e.target.files ? e.target.files[0] : e instanceof File ? e : null;
     if (e && e.target) e.target.value = "";
     if (!file && !opts.sheets) return;
+    if (!opts.silent && !Permission.canImport()) return showToast(I18N.t("⛔ 엑셀 올리기는 PL · PM 만 할 수 있습니다 (멤버는 화면에서 실적 · 상태 칸만)."), "warning");
 
     try {
       const sheets = opts.sheets || await this._parseUploadedFile(file);

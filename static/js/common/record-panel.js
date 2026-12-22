@@ -281,7 +281,8 @@ var RecordPanel = {
     const row = this._ref;
     const act = document.activeElement;
     const focusKey = act && p.contains(act) ? act.getAttribute("data-change-args") : null;
-    p.innerHTML = `
+    const lock = s.data ? Permission.rowEditMode(s.data, row) : null;   // 멤버: 상태 칸만 · 못 고치는 행: 모두 잠금
+    const html = `
       <div class="neo-detail-head">
         <div class="neo-detail-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
           ${(row.defectStatus || row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.defectStatus || row.status)}</span>` : ""}</div>
@@ -293,6 +294,7 @@ var RecordPanel = {
         ${this.updHtml(row)}
         <div class="rec-hint">Esc 닫기 · Ctrl+Enter 입력 중인 칸 반영</div>
       </div>`;
+    p.innerHTML = lock === null ? html : RowLock.html(s.data, html, lock);
     p.hidden = false;
     document.body.classList.add("rec-panel-open");
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(p);

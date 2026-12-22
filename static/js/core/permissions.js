@@ -4,7 +4,7 @@
 //  - seeAll: 담당과 상관없이 프로젝트 전체를 봄. 그 밖의 역할은 담당 서브시스템 + 공통만 (담당 = 전체면 전체)
 //  - write: 자료 묶음의 저장 범위(scope)별로 저장할 수 있는 역할. *Own = 담당 서브시스템만
 //  - upperLock: WBS 상위 레벨(1 ~ upperLevel) 행을 추가 · 삭제 · 이름 · 가중치 변경할 수 없는 역할 (일정은 하위에서 자동 계산)
-//  - rows: 행 단위 규칙 (화면 RowRules · 서버 permission.row_check / apply_patch 가 같은 표를 읽음)
+//  - rows: 행 단위 규칙 (화면 RowRules · 서버 permission.row_filter / apply_patch 가 같은 표를 읽음)
 //      fieldOnly: 그 역할은 이 자료의 fields 칸만 고침 — 행 추가 · 삭제 없이 바뀐 칸만 보냄(patch, 체크아웃 없이 행 단위 저장)
 //      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
@@ -59,7 +59,7 @@ var PERMISSIONS = /*PERM-JSON*/{
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;
 
-// 행 단위 규칙 — 서버 workgroup/server/permission.py 의 row_check · apply_patch 와 같은 규칙 (단위 시험 run_unit.js)
+// 행 단위 규칙 — 서버 workgroup/server/permission.py 의 row_filter · apply_patch 와 같은 규칙 (단위 시험 run_unit.js)
 var RowRules = {
   _has(rule, key, role) { return ((PERMISSIONS.rows[rule] || {})[key] || []).indexOf(role) !== -1; },
   fieldOnly(key, role) { return this._has("fieldOnly", key, role); },
@@ -111,7 +111,8 @@ var RowRules = {
     for (const [id, b] of B) {
       const c = C.get(id);
       if (!c) { if (!this.mine(key, b, u)) return "delete"; continue; }
-      if (this._same(c, b) || this.mine(key, b, u) || del) continue;
+      // 프로그램이 붙이는 값("_" — 고유 키 · 수정 시각)만 다르면 바뀐 것이 아님
+      if (!this._diffKeys(c, b).length || this.mine(key, b, u) || del) continue;
       if (cre) return "edit";
       const extra = this._diffKeys(c, b).filter(f => this.fields(key).indexOf(f) === -1);
       if (key === "meetingsData" ? !this._ownActionsOnly(c, b, u) : extra.length) return "edit";
@@ -120,10 +121,9 @@ var RowRules = {
   },
   // 기준선 확정 역할의 프로젝트 설정 저장: 확정 대기 변경안의 결정(확정 · 반려)만 바뀌었는가 — 서버 permission.baseline_only
   BL_DECIDE: ["status", "decidedBy", "decidedAt", "decideReason"],
-  BL_IGNORE: ["baselines", "reportDate", "exportSettings"],
+  //  그 밖의 칸은 보지 않음 — 화면이 고쳐 둔 값(메뉴 위치 · SDLC 정리 등)이 섞여도 서버는 기준선 이력만 받고 나머지는 서버 값 그대로
   baselineOnly(cur, base) {
     if (!cur || !base) return false;
-    if (this._diffKeys(cur, base).some(f => this.BL_IGNORE.indexOf(f) === -1)) return false;
     const a = cur.baselines || [], b = base.baselines || [];
     if (a.length !== b.length || this._same(a, b)) return false;
     return a.every((x, i) => this._same(x, b[i]) || (b[i].status === "draft" && ["confirmed", "rejected"].indexOf(x.status) !== -1
@@ -162,6 +162,13 @@ var RowLock = {
     return html
       .replace(/<(input|select|textarea)\b([^>]*)>/g, (m, t, a) => /\s(readonly|disabled)(\s|>|=|$)/.test(a) || ok(a) ? m : `<${t} ${t === "select" ? "disabled" : "readonly"}${a}>`)
       .replace(/<button\b([^>]*(?:\bbtn-danger\b|data-btn="delete")[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
+  },
+  // 화면 조각 전체를 읽기 전용으로 (입력칸 · 선택 · 단추) — lock-keep 표시가 있는 단추(닫기 · 이동)만 남김
+  all(html) {
+    return html
+      .replace(/<(input|textarea)\b(?![^>]*\breadonly\b)([^>]*)>/g, "<$1 readonly$2>")
+      .replace(/<select\b(?![^>]*\bdisabled\b)/g, "<select disabled")
+      .replace(/<button\b(?![^>]*\b(?:lock-keep|disabled)\b)([^>]*)>/g, "<button disabled$1>");
   },
   // 이 행을 잠가야 하나 → null(잠그지 않음) · true(허용 칸만) · false(모두)
   mode(key, row) {

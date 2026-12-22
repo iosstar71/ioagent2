@@ -32,7 +32,7 @@ function eq(name, got, want) {
   eq("subsys: join / label / isAll", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" ")], ["B,A", "A, B", false, true]);
 }
 
-// ---- 행 단위 규칙 (RowRules — 서버 permission.row_check · apply_patch 와 같은 규칙) ----
+// ---- 행 단위 규칙 (RowRules — 서버 permission.row_filter · apply_patch 와 같은 규칙) ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8"), ctx);
@@ -318,7 +318,7 @@ function eq(name, got, want) {
   const R = ctxR.RowRules;
   const tamper = JSON.parse(JSON.stringify(cfg)); tamper.projectName = "x";
   const rewrite = JSON.parse(JSON.stringify(cfg)); rewrite.baselines[0].reason = "x";
-  eq("baselineOnly: PMO may only decide the pending draft", [R.baselineOnly(cfg, before), R.baselineOnly(tamper, before), R.baselineOnly(rewrite, before), R.baselineOnly(before, before)], [true, false, false, false]);
+  eq("baselineOnly: PMO may only decide the pending draft (other settings are ignored — the server keeps its own)", [R.baselineOnly(cfg, before), R.baselineOnly(tamper, before), R.baselineOnly(rewrite, before), R.baselineOnly(before, before)], [true, true, false, false]);
   // 기준선 대비 진척 (T1 · T2): 기준선의 일정 · 가중치로 잰 계획, 같은 가중치로 본 실적
   {
     const pc = { reportDate: "2026-03-11" };

@@ -273,9 +273,10 @@ var AiAssist = {
     if (msg.kind === "meeting_actions") {
       const m = AiContext._meeting();
       msg.target = m ? m.id : "";
-      msg.plan = m ? AiContext.planActions(MeetingManager._findMeeting(m.id), proposal) : [];
+      const mt = m ? MeetingManager._findMeeting(m.id) : null;   // 남의 회의(멤버)에는 Action Item 을 더할 수 없음 — 반영 단추를 처음부터 빼기
+      msg.plan = mt && Permission.canEditMeeting(mt) ? AiContext.planActions(mt, proposal) : [];
     } else if (msg.kind === "voc_triage") {
-      msg.plan = AiContext.planVoc(vocData, proposal, r => Permission.canWriteSubsystem(r.system));
+      msg.plan = AiContext.planVoc(vocData, proposal, r => Permission.rowEditMode("vocData", r) === null);
       msg.dups = ((proposal && proposal.duplicates) || []).filter(d => (d.ids || []).length > 1);
     } else return;
     msg.picked = msg.plan.map(() => true);

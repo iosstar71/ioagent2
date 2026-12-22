@@ -293,7 +293,11 @@ var WbsTemplate = {
           .forEach(([i, rows]) => wbsData.splice(getSubtreeEndIndex(i), 0, ...rows));   // 그 단계의 하위 묶음 끝 (getSubtreeEndIndex = 끝 다음 칸)
         this.close();
         rebuildAll(true);
-        return showToast(I18N.tf("✅ [{s}] 단계 {a}곳 아래에 [{src}] 하위 Task {n}개를 복사했습니다.", { s: plan.sys, a: plan.low.groups.size, src: String(plan.type).slice(4), n: plan.rows.length }));
+        showToast(I18N.tf("✅ [{s}] 단계 {a}곳 아래에 [{src}] 하위 Task {n}개를 복사했습니다.", { s: plan.sys, a: plan.low.groups.size, src: String(plan.type).slice(4), n: plan.rows.length }));
+        // 수동 가중치: 형제 합이 상위와 맞지 않게 되면 바로 알림 (자동 모드는 소요일수 × 점수라 맞출 것이 없음)
+        const bad = WbsWeight.check(wbsData.filter(t => t.system === plan.sys)).groups.length;
+        if (bad) showToast(I18N.tf("⚠️ 복사한 단계 {n}곳의 가중치 합이 상위와 맞지 않습니다 — [가중치 맞추기]로 비율대로 맞추세요.", { n: bad }), "warning");
+        return;
       }
       if (plan.mode === "replace") {
         for (let i = wbsData.length - 1; i >= 0; i--) if (String(wbsData[i].system || "").trim() === plan.sys) wbsData.splice(i, 1);

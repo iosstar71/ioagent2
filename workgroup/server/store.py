@@ -27,7 +27,7 @@ from .permission import (
     can_write,
     field_only,
     owns,
-    row_check,
+    row_filter,
     row_visible,
     scope_view,
     sees_all,
@@ -50,6 +50,13 @@ from .audit import diff_events as audit_diff
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
 STAMP_KEYS = {"wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData",
               "staffingData", "noticesData", "communicationsData"}
+
+
+def same_rows(a, b):
+    if isinstance(a, list) and isinstance(b, list):
+        k = lambda r: str(r.get("_uid") or r.get("id")) if isinstance(r, dict) else ""  # noqa: E731
+        return sorted(a, key=k) == sorted(b, key=k)
+    return a == b
 
 
 def self_stamp(key, user, incoming, stored):
@@ -633,10 +640,11 @@ class Store:
                             if incoming == "BLOCK":
                                 blocked.append(f"{key}[{p}]")
                                 continue
-                        # 행 단위 규칙: 자기 등록만 지우기 · 남의 회의는 내 Action Item 만 · 남의 글은 댓글만 …
-                        why = row_check(key, user, incoming, server_parts.get(p))
-                        if why:
-                            blocked.append(f"{key}[{p}] ({'남의 항목 삭제' if why == 'delete' else '남의 항목 수정'})")
+                        # 행 단위 규칙: 자기 등록만 지우기 · 남의 회의는 내 Action Item 만 · 남의 글은 댓글만 … — 남의 행은 서버 값 그대로
+                        incoming, reverted = row_filter(key, user, incoming, server_parts.get(p))
+                        if reverted:
+                            blocked.append(f"{key}[{p}] (남의 항목 {reverted}건은 그대로 둠)")
+                        if same_rows(incoming, server_parts.get(p)):   # 되돌리고 나니 바뀐 것이 없음 (순서만 다른 것도 같게)
                             continue
                         server_rev = (revs.get(p) or {}).get("rev", 0)
                         if int(base.get(p, 0) or 0) != int(server_rev) and not force:

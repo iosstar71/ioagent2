@@ -1500,6 +1500,71 @@ async function lockScenarios() {
       return { a: w.find(t => t.id === q.id).aProg, n: w.find(t => t.id === q.tid).name }; }, { id: mem.id, tid: plMerge.tid });
     check("Workgroup: PL saves after a member's actual entry — merged row by row (no conflict dialog), member's actual kept, PL's change saved",
       plMerge.ok && plMerge.modal !== "flex" && plDb.a === mem.v && /_PL$/.test(plDb.n), JSON.stringify({ plMerge, plDb }));
+    // 행 규칙 화면: 조회의 VOC 등록 · 남의 회의 잠금(멤버) · 투입 인력 보는 방식 · PMO 기준선 확정 (서버 규칙은 test_server_api)
+    await adm.evaluate(async () => {
+      for (const [emp, nm, role, sub] of [["wg_v", "조회자", "VIEWER", "W1"], ["wg_p", "고객PMO", "PMO", "ALL"]])
+        await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: emp, name: nm, sysAdmin: false, projectRoles: { DEFAULT: { role, subsystem: sub } } });
+      await SyncManager.reloadParts(["meetingsData", "staffingData", "projectConfig"], new Set(["meetingsData\u0000*"]));
+      meetingsData.push({ id: "MTG-E2E", system: "W1", title: "E2E 점검 회의", date: "2027-01-12", host: "관리자", status: "진행중", attendees: [], agendas: [],
+        actionItems: [{ id: "AI-E2E-1", title: "멤버 할 일", assignee: "멤실적", status: "진행중", system: "W1" }, { id: "AI-E2E-2", title: "남의 할 일", assignee: "다른사람", status: "진행중", system: "W1" }] });
+      staffingData = [{ _uid: "stf-e1", empNo: "w1dev", name: "홍길동 선임", subsystem: "W1", plan: { "2027-01": 1 }, actual: {}, manual: {} },
+        { _uid: "stf-e2", empNo: "w2dev", name: "김철수 책임", subsystem: "W2", plan: { "2027-01": 1 }, actual: {}, manual: {} }];
+      persistChanges(); await SyncManager.save(["meetingsData", "staffingData"], { notify: false, lockBypass: true });
+      Baseline.confirm(wbsData, projectConfig, "관리자(admin)", "E2E 변경안", projectConfig.reportDate, true);
+      persistChanges(); await SyncManager.save(["projectConfig", "wbsData"], { notify: false, lockBypass: true });
+    });
+    const V = await newPage();
+    await V.goto(url); await V.waitForTimeout(1000); await login(V, "wg_v", PWD);
+    const viewer = await V.evaluate(async () => {
+      GShell.go("tab-voc"); await new Promise(r => setTimeout(r, 300));
+      const other = vocData.find(v => v.system === "W1");
+      RecordPanel.open("voc", vocData.indexOf(other));
+      const lockedOther = [...document.querySelectorAll("#recPanel input, #recPanel select, #recPanel textarea, .rec-panel input")].every(x => x.readOnly || x.disabled);
+      addNewVoc();
+      const mine = vocData[vocData.length - 1]; mine.title = "현업 요청 (조회)";
+      const r = await SyncManager.save(null, { notify: false });
+      return { ok: r.ok, lockedOther, id: mine.id, sys: mine.system, staffMenu: GShell.allowed("tab-staffing") };
+    });
+    const vDb = await adm.evaluate(async id => { const r = await ServerBackend.request("/api/db/load", { keys: ["vocData"] }); const v = r.data.vocData.find(x => x.id === id); return v ? { regBy: v.regBy, by: v._updBy } : null; }, viewer.id);
+    check("Workgroup: viewer registers a VOC in own subsystem without check-out (registered-by stamped); others' VOCs open read-only; no staffing menu",
+      viewer.ok && viewer.lockedOther && viewer.sys === "W1" && vDb && vDb.regBy === "wg_v" && vDb.by === "조회자" && !viewer.staffMenu, JSON.stringify({ viewer, vDb }));
+    // 멤버: 남의 회의는 읽기만 (안내 줄), Action Item 목록에서 내 것만 상태를 바꿈
+    await M.reload(); await M.waitForTimeout(1200); await waitApp(M);
+    const mtg = await M.evaluate(async () => {
+      GShell.go("tab-meeting"); await new Promise(r => setTimeout(r, 300));
+      ["minutesFilterSubsystem", "minutesFilterMonth"].forEach(id => { const el = document.getElementById(id); if (el) { if (![...el.options].some(o => o.value === "ALL")) el.add(new Option("ALL", "ALL")); el.value = "ALL"; } });
+      MeetingManager.currentMeetingId = "MTG-E2E"; MeetingManager.renderMinutesEditor("MTG-E2E");
+      await new Promise(r => setTimeout(r, 1500));   // 본문(참석자 · 안건)을 받은 뒤 다시 그림 (BodyLoad)
+      const box = document.getElementById("minutesEditorContainer");
+      const m = meetingsData.find(x => x.id === "MTG-E2E");
+      return { note: !!box && /읽기만/.test(box.textContent), inputsLocked: !!box && [...box.querySelectorAll("input, textarea")].every(x => x.readOnly),
+        mine: Permission.canEditAction(m, m.actionItems[0]), other: Permission.canEditAction(m, m.actionItems[1]), whole: Permission.canEditMeeting(m) };
+    });
+    check("Workgroup: member sees others' meeting read-only (notice) and may change only own Action Items",
+      mtg.note && mtg.inputsLocked && mtg.mine && !mtg.other && !mtg.whole, JSON.stringify(mtg));
+    // 투입 인력: PL(B=wg_b, LEAD W1) 담당 인원 실명 · 실적 칸만 / PMO 요약(성명 가림)
+    await B.reload(); await B.waitForTimeout(1200); await waitApp(B);
+    const stfLead = await B.evaluate(async () => {
+      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); Staffing.render();
+      const t = document.getElementById("stfTable");
+      return { names: [...t.querySelectorAll(".stf-txt[data-f=name]")].map(x => x.value), planLocked: [...t.querySelectorAll('.stf-mm[data-f=plan]')].every(x => x.readOnly),
+        actOpen: [...t.querySelectorAll('.stf-mm[data-f=actual]')].some(x => !x.readOnly), view: document.getElementById("tab-staffing").dataset.view };
+    });
+    const P = await newPage();
+    await P.goto(url); await P.waitForTimeout(1000); await login(P, "wg_p", PWD);
+    const pmo = await P.evaluate(async () => {
+      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); Staffing.render();
+      const names = [...document.querySelectorAll("#stfTable .stf-txt[data-f=name]")].map(x => x.value);
+      GShell.go("tab-gantt"); await new Promise(r => setTimeout(r, 400)); BaselineUI.ganttBar();
+      const bar = document.getElementById("ganttBaselineBar");
+      const hasBtn = !!bar && !!bar.querySelector('[data-click="BaselineUI.approve"]');
+      BaselineUI.approve(); await new Promise(r => setTimeout(r, 1500));
+      return { names, hasBtn };
+    });
+    const blDb = await adm.evaluate(async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["projectConfig"] }); const b = (r.data.projectConfig.baselines || []).slice(-1)[0] || {}; return { st: b.status, by: b.decidedBy }; });
+    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO sees masked names; PMO confirms the PM's baseline draft from the Gantt bar",
+      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.every(n => n.includes("*"))
+      && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);
     await adm.evaluate(() => { LockManager.forceRelease("W1"); }); await adm.waitForTimeout(400);

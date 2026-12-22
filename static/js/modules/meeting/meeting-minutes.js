@@ -237,6 +237,10 @@ Object.assign(MeetingManager, {
       </div>
 
     `;
+    // 남의 회의(멤버 — 등록 · 주관하지 않은 회의): 화면을 미리 잠금. 내 Action Item 상태는 [Action Item] 목록에서
+    if (!Permission.canEditMeeting((meetingsData || []).find(x => x.id === mtg.id) || mtg)) {
+      container.innerHTML = `<div class="pv2-scope-note">🔒 <span>${escapeHtml(I18N.t("내가 등록하거나 주관한 회의가 아니어서 읽기만 할 수 있습니다 — 내 Action Item 의 상태는 [Action Item] 목록에서 바꿀 수 있습니다."))}</span></div>` + RowLock.all(container.innerHTML);
+    }
   },
 
 

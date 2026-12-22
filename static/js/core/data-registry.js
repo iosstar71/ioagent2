@@ -303,6 +303,31 @@ var Permission = {
   // 계획 · 구조 칸(이름 · 일정 · 가중치 · 담당자 · 행 추가/삭제)을 고칠 수 있는가
   canEditPlan(row) { return !!row && this.canWriteSubsystem(row.system) && !this.fieldOnly("wbsData"); },
 
+  // 행 하나를 고칠 수 있는 정도 → null(모두) · true(허용 칸만 — 멤버의 상태 · 실적) · false(못 고침)
+  //  상세 패널 · 회의 화면을 미리 잠가 「저장할 때 원래대로 돌아가는」 일이 없게 (서버 규칙과 같음)
+  rowEditMode(key, row) {
+    const def = DataRegistry.DEFS[key] || {}, role = this.role();
+    if (RowRules.fieldOnly(key, role)) return this.fieldOnly(key, row && row.system);
+    if (def.scope === "subsystem" && !this.canWritePart(key, row ? String(row.system || "") : "", row)) return false;
+    if (def.scope === "shared" && !this.allows("shared")) return false;
+    if ((RowRules._has("createOwn", key, role) || RowRules._has("editOwn", key, role)) && row && row.id != null && !RowRules.mine(key, row, this.user()) && !this._isNewRow(key, row)) return false;
+    return null;
+  },
+  // 아직 저장하지 않은 새 행 (등록자 regBy 는 저장할 때 붙으므로 그 전에는 내 것으로 봄)
+  _isNewRow(key, row) {
+    const base = (typeof SyncManager !== "undefined" && SyncManager.baselineVal[key]) || new Map(), id = String(row.id);
+    for (const v of base.values()) if ((Array.isArray(v) ? v : [v]).some(r => r && String(r.id) === id)) return false;
+    return true;
+  },
+  // 엑셀로 자료 묶음을 올려 바꾸기: PM · 관리자 · PL (멤버는 허용 칸만 · 조회는 못 고치므로 올리기 안 함)
+  canImport() { return this.allows("subsystemAll") || (this.allows("subsystemOwn") && !RowRules.fieldOnly("wbsData", this.role())); },
+  // 회의: 통째로 고치기(등록 · 주관한 회의) / Action Item 하나(남의 회의라도 내가 담당이면 상태 · 결과)
+  canEditMeeting(m) { return this.rowEditMode("meetingsData", m) === null; },
+  canEditAction(m, a) {
+    if (this.canEditMeeting(m)) return true;
+    const name = String(this.user().name || "").trim();
+    return this.allows("shared") && !!a && !!name && String(a.assignee || "").trim() === name;
+  },
   // 행 지우기: 행 단위 규칙이 있는 역할(멤버의 VOC · 결함 · 패치 · 회의 · 글, 조회의 VOC)은 자기가 등록 · 주관 · 작성한 행만
   //  허용 칸만 고치는 자료(멤버의 WBS · 요구사항 · 산출물 · 외부 의존)는 지우지 못함
   canDeleteRow(key, row, quiet) {

@@ -349,8 +349,11 @@ class ServerApiTest(unittest.TestCase):
         self.assertTrue(w1)
         # 멤버가 남의 VOC 를 지움 → 막힘
         s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1[1:]}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, mem)
-        self.assertIn("vocData[W1] (남의 항목 삭제)", r.get("blocked") or [], r)
-        # 조회: 새 VOC 등록 → 등록자(regBy) = 본인, 남의 VOC 고치기 → 막힘
+        self.assertIn("vocData[W1] (남의 항목 1건은 그대로 둠)", r.get("blocked") or [], r)
+        self.assertTrue(any(v["id"] == w1[0]["id"] for v in self.load(["vocData"])[0]["vocData"]))   # 지워지지 않음
+        # 조회: 새 VOC 등록 → 등록자(regBy) = 본인, 남의 VOC 고치기 → 서버 값 그대로
+        data, revs = self.load(["vocData"], self.admin)
+        w1 = [t for t in data["vocData"] if t.get("system") == "W1"]
         new = {"id": "VOC-T-1", "system": "W1", "title": "현업 요청", "status": "진행전"}
         s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1 + [new]}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, viewer)
         self.assertEqual((s, r.get("blocked")), (200, []), r)
@@ -361,7 +364,8 @@ class ServerApiTest(unittest.TestCase):
         rows = [dict(t) for t in data["vocData"] if t.get("system") == "W1"]
         next(t for t in rows if t["id"] != "VOC-T-1")["title"] += "_x"
         s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": rows}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, viewer)
-        self.assertIn("vocData[W1] (남의 항목 수정)", r.get("blocked") or [], r)
+        self.assertIn("vocData[W1] (남의 항목 1건은 그대로 둠)", r.get("blocked") or [], r)
+        self.assertFalse(any(v["title"].endswith("_x") for v in self.load(["vocData"])[0]["vocData"]))
 
     def test_11g_wbs_structure_for_copy(self):
         """다른 서브시스템 WBS 구조(복사용): 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만, 조회 역할은 못 받음"""
@@ -444,15 +448,17 @@ class ServerApiTest(unittest.TestCase):
         bad = dict(cfg["projectConfig"], projectName="가로채기")
         bad["baselines"] = [dict(b) for b in bad["baselines"]]
         bad["baselines"][1].update(status="confirmed", decidedBy="bl_pmo")
+        bad["baselines"][1]["reason"] = "사유 바꾸기"   # 결정 칸 밖을 바꾸면 막힘
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": bad}, "base": {"*": rev}}}}, pmo)
         self.assertIn("projectConfig[*]", r.get("blocked") or [], r)
-        ok = dict(cfg["projectConfig"], reportDate="2030-01-01")   # 개인 기준일은 서버 값 그대로
+        ok = dict(cfg["projectConfig"], reportDate="2030-01-01", projectName="가로채기")   # 그 밖의 설정은 서버 값 그대로
         ok["baselines"] = [dict(b) for b in ok["baselines"]]
         ok["baselines"][1].update(status="confirmed", decidedBy="bl_pmo", decidedAt="2027-03-03")
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": ok}, "base": {"*": rev}}}}, pmo)
         self.assertEqual((s, r.get("blocked")), (200, []), r)
         got = self.load(["projectConfig"])[0]["projectConfig"]
-        self.assertEqual((got["baselines"][1]["status"], got.get("reportDate")), ("confirmed", cfg["projectConfig"].get("reportDate")))
+        self.assertEqual((got["baselines"][1]["status"], got.get("reportDate"), got.get("projectName")),
+                         ("confirmed", cfg["projectConfig"].get("reportDate"), cfg["projectConfig"].get("projectName")))
         # 확정된 것을 다시 바꾸기는 막힘
         cfg, revs = self.load(["projectConfig"], pmo)
         again = dict(cfg["projectConfig"])

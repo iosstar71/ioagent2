@@ -112,7 +112,8 @@ Object.assign(MeetingManager, {
       if (flatIdx >= 0) tr.setAttribute("data-rec-idx", String(flatIdx));
       const isDelayed = (act.status === "진행중" && act.targetDate && act.targetDate < repDate);
       const sysTag = act.system || act.meetingSystem || "ALL";
-      const canEditRow = (typeof Permission === "undefined" || !Permission.canWriteSubsystem || Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag));
+      const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
+      const canEditRow = (Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag)) && Permission.canEditAction(ownerMtg, act);
       let ddayTag = "";
       if (act.status !== "완료" && act.targetDate) {
         const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.targetDate).slice(0, 10) + "T00:00:00");
@@ -157,6 +158,7 @@ Object.assign(MeetingManager, {
     let hit = null, hitSys = "ALL";
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => { if (String(a.id) === String(actionId)) { hit = a; hitSys = a.system || m.system || "ALL"; } }));
     if (!hit) return;
+    if (!Permission.canEditAction((meetingsData || []).find(m => (m.actionItems || []).includes(hit)), hit)) { showToast(I18N.t("⛔ 내가 등록 · 주관한 회의이거나 내가 담당인 Action Item 만 고칠 수 있습니다."), "warning"); return; }
     if (typeof Permission !== "undefined" && Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && hitSys !== "ALL" && !Permission.canWriteSubsystem(hitSys)) {
       showToast(`🚫 ${hitSys} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning");
       return;
@@ -306,6 +308,7 @@ Object.assign(MeetingManager, {
           if (typeof Permission !== "undefined" && Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && sys !== "ALL" && !Permission.canWriteSubsystem(sys)) {
             denied = sys; return;
           }
+          if (!Permission.canEditAction(m, a)) { denied = sys; return; }
           a.status = newStatus;
           a.done = (newStatus === "완료");
         }

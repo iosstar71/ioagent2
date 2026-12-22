@@ -243,42 +243,6 @@ def _diff_keys(a, b):
     return [f for f in set(a) | set(b) if not f.startswith("_") and a.get(f) != b.get(f)]
 
 
-def _own_actions_only(cur, base, user):
-    if any(f not in ("actionItems", "updatedAt") for f in _diff_keys(cur, base)):
-        return False
-    a, b, name = cur.get("actionItems") or [], base.get("actionItems") or [], str(user.get("name") or "").strip()
-    if len(a) != len(b):
-        return False
-    return all(x == y or (isinstance(x, dict) and isinstance(y, dict) and x.get("id") == y.get("id")
-                          and str(y.get("assignee") or "").strip() == name and x.get("assignee") == y.get("assignee")) for x, y in zip(a, b))
-
-
-def row_check(key, user, incoming, stored):
-    """행 단위 규칙을 어기면 이유("delete" · "edit"), 아니면 "" """
-    role = user["role"]
-    d, c, e = _rule(role, "deleteOwn", key), _rule(role, "createOwn", key), _rule(role, "editOwn", key)
-    if not (d or c or e):
-        return ""
-    B = {_rkey(r): r for r in _as_list(stored)}
-    C = {_rkey(r): r for r in _as_list(incoming)}
-    for rid, b in B.items():
-        x = C.get(rid)
-        if x is None:
-            if not row_mine(key, b, user):
-                return "delete"
-            continue
-        if x == b or row_mine(key, b, user) or d:
-            continue
-        if c:
-            return "edit"
-        if key == "meetingsData":
-            if not _own_actions_only(x, b, user):
-                return "edit"
-        elif any(f not in row_fields(key) for f in _diff_keys(x, b)):
-            return "edit"
-    return ""
-
-
 def _find_row(out, it):
     """patch 대상 행: 고유 키(_uid)로, 그 키를 가진 행이 없으면 WBS 번호 + 이름이 같은 행 (번호가 밀려도 다른 Task 에 들어가지 않게)"""
     uid = str(it.get("uid") or "")
@@ -291,6 +255,57 @@ def _find_row(out, it):
     if hit is not None and it.get("nm") is not None and str(hit.get("name") or "") != str(it.get("nm") or ""):
         return None
     return hit
+
+
+def row_filter(key, user, incoming, stored):
+    """행 단위 규칙이 있는 역할(deleteOwn · createOwn · editOwn)의 저장: 남의 행은 서버 값을 그대로 두고 허용된 것만 받음
+    → (받을 값, 되돌린 행 수). 화면이 열 때 채운 값(기본 판정 · 단계 등)이 남의 행에 섞여 와도 막지 않고 버림 — 화면이 미리 잠그므로 보통 0"""
+    role = user["role"]
+    d, c, e = _rule(role, "deleteOwn", key), _rule(role, "createOwn", key), _rule(role, "editOwn", key)
+    if not (d or c or e):
+        return incoming, 0
+    name = str(user.get("name") or "").strip()
+
+    def one(x, b):
+        """(받을 행, 되돌렸나)"""
+        if b is None or row_mine(key, b, user):
+            return x, False
+        if x is None:                       # 남의 행 지우기 → 그대로 둠
+            return b, True
+        if d:                               # 고치기는 됨 (멤버의 VOC · 결함 · 패치)
+            return x, False
+        if c:                               # 조회: 남의 행은 못 고침
+            return b, bool(_diff_keys(x, b))
+        r = dict(b)                         # editOwn: 남의 글은 댓글 · 상태, 남의 회의는 내 Action Item 만
+        if key == "meetingsData":
+            mine_ai = {str(a.get("id")): a for a in (x.get("actionItems") or []) if isinstance(a, dict)}
+            r["actionItems"] = [dict(mine_ai[str(a.get("id"))], assignee=a.get("assignee")) if isinstance(a, dict) and name
+                                and str(a.get("assignee") or "").strip() == name and str(a.get("id")) in mine_ai else a
+                                for a in (b.get("actionItems") or [])]
+        else:
+            for f in row_fields(key):
+                if f in x:
+                    r[f] = x[f]
+        return r, bool(_diff_keys(x, r))
+
+    if isinstance(incoming, list) or (incoming is None and isinstance(stored, list)):
+        B = {_rkey(r): r for r in _as_list(stored)}
+        seen, out, reverted = set(), [], 0
+        for x in incoming or []:
+            k = _rkey(x)
+            seen.add(k)
+            r, rv = one(x, B.get(k))
+            out.append(r)
+            reverted += rv
+        for k, b in B.items():
+            if k not in seen:
+                r, rv = one(None, b)
+                if r is not None:
+                    out.append(r)
+                reverted += rv
+        return out, reverted
+    r, rv = one(incoming, stored if isinstance(stored, dict) else None)
+    return r, int(rv)
 
 
 def apply_patch(key, user, rows, items, stamp):
@@ -327,15 +342,13 @@ def apply_patch(key, user, rows, items, stamp):
 
 
 BL_DECIDE = {"status", "decidedBy", "decidedAt", "decideReason"}
-BL_IGNORE = {"baselines", "reportDate", "exportSettings"}
 
 
 def baseline_only(incoming, stored):
     """기준선 확정 역할(PMO)의 프로젝트 설정 저장: 확정 대기 변경안의 결정(확정 · 반려)만 바뀌었는가 (화면 RowRules.baselineOnly)"""
     if not isinstance(incoming, dict) or not isinstance(stored, dict):
         return False
-    if any(f not in BL_IGNORE for f in _diff_keys(incoming, stored)):
-        return False
+    # 그 밖의 칸은 보지 않음 — 저장 때 서버 값을 그대로 두고 기준선 이력만 받음 (store.save)
     a, b = incoming.get("baselines") or [], stored.get("baselines") or []
     if len(a) != len(b) or a == b:
         return False
@@ -355,7 +368,7 @@ def can_write(user, key, part, row):
     if scope == "subsystem":
         if allows(role, "subsystemAll"):
             return True
-        if _rule(role, "createOwn", key):   # 조회: VOC 등록 · 자기 VOC 만 (row_check)
+        if _rule(role, "createOwn", key):   # 조회: VOC 등록 · 자기 VOC 만 (row_filter)
             return owns(own, part)
         return allows(role, "subsystemOwn") and not field_only(role, key) and owns(own, part)
     if scope == "weekly":
