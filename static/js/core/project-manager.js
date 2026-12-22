@@ -18,7 +18,7 @@ var ProjectManager = {
   },
   // 프로젝트 만들기·전환·관리는 관리자만 (그 밖의 작업자는 선택한 프로젝트만 사용)
   canCreate() { return this.isAdmin(); },
-  isAdmin() { const r = this.baseRole(); return r === "SYS_ADMIN" || r === "PM"; },
+  isAdmin() { return Edition.has("projectAdmin", this.baseRole()); },   // 권한 표 editions.projectAdmin
   // 시스템 관리자 역할을 주거나 빼는 것은 시스템 관리자만 (PM · PL · 멤버 역할은 시스템 관리자 · PM)
   isSysAdmin() { return this.baseRole() === "SYS_ADMIN"; },
   canManage(p) { return this.isAdmin(); },

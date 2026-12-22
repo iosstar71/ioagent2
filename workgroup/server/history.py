@@ -7,7 +7,9 @@
 import copy
 import json
 
-KEYS = ("vocData", "reqMasterData")
+from .settings import dataset_keys
+
+KEYS = dataset_keys("history")   # 정의: static/js/core/datasets.js
 
 
 def _key(r):

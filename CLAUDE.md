@@ -38,7 +38,7 @@
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
-  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` · `SyncUI`) — 자료 묶음 · 파티션 · 권한은 `core/data-registry.js`, 프로젝트 · 저장소(Local · Server)는 `core/data-backends.js` |
+  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` · `SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 프로젝트 · 저장소(Local · Server)는 `core/data-backends.js` |
   | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
   | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 계산 엔진을 고치면 `npx -p typescript@5.6.3 tsc -p jsconfig.json` (개발 때만, 배포본에 안 들어감) |
@@ -77,7 +77,7 @@
 | 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |
 | 암호 저장 형식 (SimpleL: 1차 해시 → PBKDF2, 예전 형식 자동 전환) | `core/pwd-hash.js` (`PwdHash.make` · `match`), 저장 `AuthManager.storedHash` · 전환 `_upgradeLocalHash` — Workgroup 은 서버(`security.py`) |
 | 권한 표 (역할 × 자료 · 메뉴 · 보는 범위) | `static/js/core/permissions.js` (`PERMISSIONS` — **서버 `workgroup/server/permission.py` 가 같은 파일의 PERM-JSON 부분을 읽음**, 한 곳), 화면 `Permission.allows` · `seesAll` · `canEditUpper` · `fieldOnly` · `canDeleteRow` · `staffView` (`core/data-registry.js`), 행 단위 규칙 `RowRules` · 잠금 `RowLock`(같은 파일 permissions.js — 서버 `row_filter` · `apply_patch` · `baseline_only`, 멤버 실적 저장 = patch), 저장 충돌 행 단위 합치기 `core/row-merge.js` (`RowMerge`, `SyncManager._autoMerge`), 체크아웃 대상 = WBS · 요구사항 · 산출물(서버 `locks.LOCK_KEYS`), 서버 `can_write` · 보는 범위 `scope_view`(다른 서브시스템 요약 `_ref` → 화면 `WbsRef`) · 상위 레벨 검사 `upper_changed`, 프로젝트 설정 `AccessRules`. 역할 이름을 코드에서 직접 비교하지 말고 표를 읽을 것 |
-| 로그인 방식(아이디만 · 암호) | `core/access-control.js` (`getAuthPolicy` — 기본 Standalone `ID_ONLY` · Workgroup `STARTUP_ONLY`, `idOnlyLogin`, `pwdVerified`) |
+| 로그인 방식(아이디만 · 암호) · 판마다 다른 기본값 | 판별 기본값은 권한 표 `permissions.js` 의 `editions` (`Edition.get` — 로그인 방식 · 프로젝트 관리 역할 · 기본 프로젝트 숨김, 서버 `permission.EDITION` · `project_admin`), 로그인 `core/access-control.js` (`getAuthPolicy`, `idOnlyLogin`, `pwdVerified`) |
 - **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
 - **시험은 필요한 만큼만**: 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.
   E2E 는 끝에 한 번 돌린다(Standalone ~3분, Workgroup ~4분 — 2026-11 실측 249초, 그중 25초는 "주기 통신 없음" 확인용 대기).

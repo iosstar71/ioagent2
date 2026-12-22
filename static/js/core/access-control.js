@@ -144,19 +144,18 @@ var AuthManager = {
   // ---------------------------------------------------------------------------
   // 보안 정책
   // ---------------------------------------------------------------------------
-  // 기본: SimpleL = ID_ONLY (PL 이하는 ID 만, PM · 관리자는 암호로 시작)
-  //       Workgroup = STARTUP_ONLY (서버 로그인 — 모두 암호, ID_ONLY 는 쓰지 않음)
+  // 쓸 수 있는 방식 · 기본은 권한 표의 판별 기본값 (Edition login — SimpleL: ID_ONLY 기본 · Workgroup: STARTUP_ONLY 만)
+  //  ID_ONLY: PL 이하는 ID 만, PM · 관리자는 암호로 시작 / STARTUP_ONLY: 모두 암호
   //  로그인한 뒤에는 어느 메뉴도 다시 묻지 않음 (requestTabAccess)
   getAuthPolicy() {
+    const allowed = Edition.get("login");
     try {
       const saved = AppStore.getItem(this.STORAGE_POLICY_KEY);
-      if (saved && ["ID_ONLY", "STARTUP_ONLY"].includes(saved)) {
-        return (!SyncManager.isLocal() && saved === "ID_ONLY") ? "STARTUP_ONLY" : saved;
-      }
+      if (saved && allowed.includes(saved)) return saved;
     } catch (e) {}
-    return SyncManager.isLocal() ? "ID_ONLY" : "STARTUP_ONLY";
+    return allowed[0];
   },
-  idOnlyLogin() { return SyncManager.isLocal() && this.getAuthPolicy() === "ID_ONLY"; },
+  idOnlyLogin() { return this.getAuthPolicy() === "ID_ONLY"; },
   // 이번 세션에서 암호로 확인한 멤버인지
   pwdVerified: false,
   // ID_ONLY 에서 암호가 필요한 멤버: 관리자 · 그 프로젝트의 PM
@@ -165,13 +164,16 @@ var AuthManager = {
     if (ProjectContext.isAdminUser(u)) return true;
     return this.normalizeRole(ProjectContext.effective(u, project).role) === "PM";
   },
+  POLICY_LABELS: { ID_ONLY: "👤 PL 이하는 아이디만 · PM · 관리자는 암호", STARTUP_ONLY: "🔑 모든 멤버 암호로 로그인" },
   setAuthPolicy(policy) {
     try { AppStore.setItem(this.STORAGE_POLICY_KEY, policy); } catch (e) {}
-    const labels = {
-      ID_ONLY: "PL 이하는 아이디만 · PM · 관리자는 암호 (기본)",
-      STARTUP_ONLY: "모든 멤버 암호로 로그인"
-    };
-    showToast(`보안 인증 정책이 [${labels[policy] || policy}] 로 변경되었습니다.`);
+    showToast(I18N.tf("보안 인증 정책이 [{p}] 로 변경되었습니다.", { p: I18N.t(this.POLICY_LABELS[policy] || policy) }));
+  },
+  // 선택 상자: 이 판에서 쓸 수 있는 방식만 (권한 표 editions.login — 첫째가 기본)
+  _renderPolicySelect(sel) {
+    const list = Edition.get("login");
+    sel.innerHTML = list.map((p, i) => `<option value="${p}">${escapeHtml(I18N.t(this.POLICY_LABELS[p] || p))}${i === 0 ? " " + escapeHtml(I18N.t("(기본)")) : ""}</option>`).join("");
+    sel.value = this.getAuthPolicy();
   },
   getAutoLockMinutes() {
     return 0; // 자동 잠금 비활성화
@@ -281,7 +283,7 @@ var AuthManager = {
   async init() {
     const polSel = document.getElementById("cfgAuthPolicySelect");
     const lockSel = document.getElementById("cfgAutoLockMinutesSelect");
-    if (polSel) polSel.value = this.getAuthPolicy();
+    if (polSel) this._renderPolicySelect(polSel);
     if (lockSel) lockSel.value = String(this.getAutoLockMinutes());
     this.installTabGuards();
 

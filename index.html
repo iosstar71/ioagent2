@@ -3048,15 +3048,7 @@
             <div class="u-flex u-col u-gap-10">
               <div>
                 <label class="u-block u-bold u-fs-sm u-mb-4">🔐 1. 멤버 선택 및 관리 메뉴 접근 시 암호 인증 정책:</label>
-                <select class="u-w100 u-bold" id="cfgAuthPolicySelect" data-change="AuthManager.setAuthPolicy" data-change-args='["$value"]'>
-<!--#sa-->
-                  <option value="ID_ONLY">👤 PL 이하는 아이디만 · PM · 관리자는 암호 (기본)</option>
-                  <option value="STARTUP_ONLY">🔑 모든 멤버 암호로 로그인</option>
-<!--#/sa-->
-<template data-edition="workgroup">
-                  <option value="STARTUP_ONLY">🔑 모든 멤버 암호로 로그인 (서버)</option>
-</template>
-                </select>
+                <select class="u-w100 u-bold" id="cfgAuthPolicySelect" data-change="AuthManager.setAuthPolicy" data-change-args='["$value"]'></select>
               </div>
               <div>
                 <label class="u-block u-bold u-fs-sm u-mb-4">⏱️ 2. 자리 비움(유휴 세션) 화면 자동 잠금 시간:</label>
@@ -3635,6 +3627,7 @@
   <script src="static/js/common/compat-guard.js"></script>
   <script src="static/js/core/app-store.js"></script>
   <script src="static/js/core/permissions.js"></script>
+  <script src="static/js/core/datasets.js"></script>
 <template data-edition="workgroup">
   <!-- WBS Enterprise ver1.0.4 Core Modular Scripts -->
 

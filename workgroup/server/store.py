@@ -16,6 +16,7 @@ from .settings import (
     MIRROR_SCHEMA_VERSION,
     PROJECT_ID_CHARS,
     WHOLE,
+    dataset_keys,
 )
 from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
@@ -48,8 +49,7 @@ from .audit import diff_events as audit_diff
 # 저장소
 # ---------------------------------------------------------------------------
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
-STAMP_KEYS = {"wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData",
-              "staffingData", "noticesData", "communicationsData"}
+STAMP_KEYS = set(dataset_keys("stamp"))
 
 
 def same_rows(a, b):

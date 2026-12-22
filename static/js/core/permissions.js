@@ -14,6 +14,10 @@
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
 //  - staffing: 투입 인력을 보는 방식 — full 전체 · own 담당 서브시스템 인원(실명, 실적만 고침) · masked 요약(성명 가림)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약(경영진), 아니면 보지 않음
+//  - editions: 같은 기능이 판마다 다르게 동작하는 것의 판별 기본값 (화면 코드에 isLocal() 분기를 두지 않고 여기를 읽음 — Edition.get)
+//      projectAdmin: 프로젝트를 만들고 · 지우고 · 전환하는 역할 (SimpleL 은 PM 이 그 PC 자료의 주인이라 PM 포함)
+//      login: 쓸 수 있는 로그인 방식 — 첫째가 기본 (ID_ONLY: PL 이하는 ID 만 · STARTUP_ONLY: 모두 암호)
+//      hideDefaultProject: 기본 프로젝트(DEFAULT)를 목록에서 숨김
 //  JSON 부분은 엄격한 JSON (따옴표 · 끝 쉼표 없음) — 서버가 json 으로 읽음
 // =============================================================================
 var PERMISSIONS = /*PERM-JSON*/{
@@ -56,9 +60,21 @@ var PERMISSIONS = /*PERM-JSON*/{
     "tab-master": ["SYS_ADMIN", "PM"],
     "tab-staffing": ["SYS_ADMIN", "PM", "PMO", "LEAD", "VIEWER"]
   },
-  "staffing": {"full": ["SYS_ADMIN", "PM"], "own": ["LEAD"], "masked": ["PMO"], "maskedIfAll": ["VIEWER"]}
+  "staffing": {"full": ["SYS_ADMIN", "PM"], "own": ["LEAD"], "masked": ["PMO"], "maskedIfAll": ["VIEWER"]},
+  "editions": {
+    "STANDALONE": {"projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true},
+    "WORKGROUP": {"projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false}
+  }
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;
+
+// 이 판의 기본값 (APP_CONFIG.edition — conf/app.ini 의 edition)
+var Edition = {
+  name() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.edition) || "STANDALONE"; },
+  get(key) { const e = PERMISSIONS.editions[this.name()] || PERMISSIONS.editions.STANDALONE; return e[key]; },
+  has(key, role) { return (this.get(key) || []).indexOf(role) !== -1; }
+};
+window.Edition = Edition;
 
 // 행 단위 규칙 — 서버 workgroup/server/permission.py 의 row_filter · apply_patch 와 같은 규칙 (단위 시험 run_unit.js)
 var RowRules = {

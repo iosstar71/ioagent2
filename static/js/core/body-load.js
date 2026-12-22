@@ -8,7 +8,7 @@
 //  - SimpleL 은 자료가 PC 안에 다 있어 _lite 행이 없음 → 모두 바로 끝남 (화면 코드는 두 판 같음)
 // =============================================================================
 var BodyLoad = {
-  KEYS: ["weeklyReportsData", "meetingsData"],
+  KEYS: DataSets.keys("body"),   // 본문 칸은 core/datasets.js 의 body
   _pending: {},
   _saved: {},   // 방금 이 화면이 본문째 저장한 행 (서버 응답은 머리만 → 화면의 본문을 그대로 이어 씀)
 

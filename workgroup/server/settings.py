@@ -150,41 +150,34 @@ SESSION_MAX_SEC = _int_cfg("session_max_hours", 12, 1, 72) * 60 * 60
 DB_LOCK = threading.RLock()
 
 # ---------------------------------------------------------------------------
-# 데이터셋 정의 (js/data-store.js DataRegistry.DEFS 와 동일하게 유지)
+# 화면과 같이 쓰는 정의 — 화면 JS 파일의 /*표시*/ 사이 JSON 을 그대로 읽음 (두 언어에 따로 적지 않음)
+#   자료 묶음: static/js/core/datasets.js (DATA-JSON) · 권한 표: static/js/core/permissions.js (PERM-JSON)
 # ---------------------------------------------------------------------------
+def shared_json(name, tag):
+    import json
+    for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
+        f = base / "static" / "js" / "core" / name
+        if f.exists():
+            m = re.search(r"/\*" + tag + r"\*/(.*?)/\*" + tag + r"\*/", f.read_text(encoding="utf-8"), re.S)
+            if m:
+                return json.loads(m.group(1))
+    raise RuntimeError(f"{name} 를 찾지 못했습니다: webapp/static/js/core/{name}")
+
+
 WHOLE = "*"
-DATASETS = {
-    "projectConfig":            {"part": None,     "scope": "master"},
-    "subsystemsMeta":           {"part": None,     "scope": "master"},
-    "standardDeliverablesMeta": {"part": None,     "scope": "master"},
-    "projectUsers":             {"part": "empNo",  "scope": "users"},
-    "wbsData":                  {"part": "system", "scope": "subsystem"},
-    "deliverablesData":         {"part": "system", "scope": "subsystem"},
-    "reqMasterData":            {"part": "system", "scope": "subsystem"},
-    "vocData":                  {"part": "system", "scope": "subsystem"},
-    "defectData":               {"part": "system", "scope": "subsystem"},   # 테스트 결함 목록
-    "patchData":                {"part": "system", "scope": "subsystem"},   # 패치 목록
-    "dependencyData":           {"part": "system", "scope": "subsystem"},   # 외부 의존 (system = 대표 서브시스템)
-    "riskData":                 {"part": "system", "scope": "risk"},
-    "historyData":              {"part": "system", "scope": "history"},     # 변경 이력 — VOC · 요구사항의 바뀌기 전 행 (서버가 저장할 때 기록, server/history.py)        # 리스크 · 이슈 (등록한 것만 — 자동 도출 후보는 화면이 계산)
-    "staffingData":             {"part": None,     "scope": "master"},      # 투입 인력 (PM · 관리자만 보고 고침)
-    "noticesData":              {"part": "id",     "scope": "shared"},
-    "communicationsData":       {"part": "id",     "scope": "shared"},
-    "meetingsData":             {"part": "id",     "scope": "shared"},
-    "weeklyReportsData":        {"part": "id",     "scope": "weekly"},
-    "todosData":                {"part": "id",     "scope": "personal"},  # [v2.4.0] 사용자별 할 일 (본인만)
-    "theme":                    {"part": None,     "scope": "pref"},
-    "processTypes":             {"part": None,     "scope": "system"},  # [v3.9.0] 공정 유형 라이브러리 (관리자)
-}
-# 본문(열 때만 불러옴): 이 자료 묶음은 행마다 머리(목록)와 본문을 나눠 저장 — 본문은 TB_WBS_BODY.
-#  주간보고 · 회의는 쓸수록 쌓이므로 로그인 · 저장 때 본문이 통째로 오가지 않게 함 (본문 없는 행은 화면에 _lite 로 감)
-BODY_FIELDS = {
-    "weeklyReportsData": ("currentWeekTasks", "nextWeekTasks", "snapshot"),
-    "meetingsData": ("attendees", "agendas"),
-}
+DATASETS = shared_json("datasets.js", "DATA-JSON")
+
+
+def dataset_keys(flag):
+    """정의에 flag 표시가 붙은 자료 묶음 이름 (정의 순서) — 화면 DataSets.keys 와 같음"""
+    return tuple(k for k, d in DATASETS.items() if d.get(flag))
+
+
+# 본문(열 때만 불러옴): 주간보고 · 회의는 쓸수록 쌓이므로 로그인 · 저장 때 본문이 통째로 오가지 않게 따로 저장 (TB_WBS_BODY, 본문 없는 행은 _lite)
+BODY_FIELDS = {k: tuple(d["body"]) for k, d in DATASETS.items() if d.get("body")}
 # [v1.0.10] 여러 프로젝트: 사용자 계정·화면 테마는 모든 프로젝트 공통, 그 밖의 데이터는 프로젝트별 저장
 DEFAULT_PROJECT = "DEFAULT"
-GLOBAL_KEYS = {"projectUsers", "theme", "processTypes"}
+GLOBAL_KEYS = set(dataset_keys("global"))
 PROJECT_ID_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
 MIRROR_SCHEMA_VERSION = "2"
 

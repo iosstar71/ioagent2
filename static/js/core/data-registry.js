@@ -9,33 +9,8 @@
 var DataRegistry = {
   // part: "system" = 서브시스템 단위 / "id"·"empNo" = 행 단위 / null = 데이터셋 전체
   // scope: 저장 권한 그룹
-  DEFS: {
-    projectConfig:            { part: null,     scope: "master",    label: "프로젝트 설정" },
-    subsystemsMeta:           { part: null,     scope: "master",    label: "도메인/서브시스템" },
-    standardDeliverablesMeta: { part: null,     scope: "master",    label: "표준 산출물" },
-    projectUsers:             { part: "empNo",  scope: "users",     label: "멤버" },
-    wbsData:                  { part: "system", scope: "subsystem", label: "WBS", volatile: ["pProg", "status"] },
-    deliverablesData:         { part: "system", scope: "subsystem", label: "산출물" },
-    reqMasterData:            { part: "system", scope: "subsystem", label: "요구사항" },
-    vocData:                  { part: "system", scope: "subsystem", label: "VOC" },
-    defectData:               { part: "system", scope: "subsystem", label: "테스트 결함" },
-    patchData:                { part: "system", scope: "subsystem", label: "패치 목록" },
-    // 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — system = 대표 서브시스템(저장 · 권한 단위), systems = 관련 서브시스템 전부
-    dependencyData:           { part: "system", scope: "subsystem", label: "외부 의존" },
-    riskData:                 { part: "system", scope: "risk",      label: "리스크 · 이슈" },
-    historyData:              { part: "system", scope: "history",   label: "변경 이력" },
-    // 투입 인력 (계획 · 실적 MM) — PM · 관리자만 보고 고침 (DB 서버도 그 밖의 사용자에게는 내려주지 않음)
-    staffingData:             { part: null,     scope: "master",    label: "투입 인력" },
-    noticesData:              { part: "id",     scope: "shared",    label: "공지" },
-    communicationsData:       { part: "id",     scope: "shared",    label: "게시판" },
-    meetingsData:             { part: "id",     scope: "shared",    label: "회의" },
-    weeklyReportsData:        { part: "id",     scope: "weekly",    label: "주간보고" },
-    // 작업자별 할 일 (본인만 보고 고침 — DB 서버는 본인 항목만 내려줌)
-    todosData:                { part: "id",     scope: "personal",  label: "내 할 일" },
-    theme:                    { part: null,     scope: "pref",      label: "화면 테마" },
-    // 공정 유형 라이브러리 (SDLC · 개선과제) — 시스템 설정에서 관리자가 관리, 모든 프로젝트 공통
-    processTypes:             { part: null,     scope: "system",    label: "SDLC 유형" }
-  },
+  // 자료 묶음 정의는 core/datasets.js (DATASETS — 화면 · 서버가 같은 파일을 읽음)
+  DEFS: DATASETS,
 
   get KEYS() { return Object.keys(this.DEFS); },
 

@@ -7,7 +7,7 @@
 //  - 지금 행만 있고 이력이 없으면 지금 값이 그 시각의 값 (그 뒤로 바뀐 적이 없음)
 // =============================================================================
 var History = {
-  KEYS: ["vocData", "reqMasterData"],
+  KEYS: DataSets.keys("history"),
   list() { return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : []; },
   keyOf(r) { return String((r && (r._uid || r.id)) || ""); },
   // 비교에서 뺄 칸: 프로그램이 붙이는 칸 (고유 키 · 최종 수정 시각 · 사람 …) — 사람이 고친 것이 아님 (서버 history.py 와 같은 목록)

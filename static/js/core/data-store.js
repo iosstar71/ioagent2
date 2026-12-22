@@ -297,7 +297,7 @@ var SyncManager = {
   },
   // 저장할 때 바뀐 행에 최종 수정 시각 · 사람(_upd · _updBy) — 화면 표시(RecordPanel.updHtml) · 받은 파일을 적용할 때 더 새 행을 고르는 기준(Exchange)
   //  Workgroup 은 서버(store.self_stamp)가 같은 값을 다시 붙임
-  STAMP_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData", "staffingData", "noticesData", "communicationsData"],
+  STAMP_KEYS: DataSets.keys("stamp"),
   _stampRows(keys) {
     this._stampReg(keys);
     const now = DayUtil.stamp(), who = String(Permission.user().name || Permission.user().empNo || "");

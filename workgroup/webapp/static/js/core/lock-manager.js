@@ -11,7 +11,7 @@
 var LockManager = {
   // 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (서버 locks.LOCK_KEYS 와 같음). VOC · 결함 · 패치 · 회의는 체크아웃 없이
   //  저장하고, 다른 사람이 먼저 저장했으면 행 단위로 합침 (SyncManager._autoMerge)
-  KEYS: ["wbsData", "reqMasterData", "deliverablesData"],
+  KEYS: DataSets.keys("lock"),
   KINDS: { wbs: "wbsSubsystemFilter", req: "reqSubsystemFilter", deliverables: "delivSubsystemFilter" },
   TAB_KIND: { "tab-wbs": "wbs", "tab-req": "req", "tab-deliverables": "deliverables" },
   KIND_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData" },

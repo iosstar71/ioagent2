@@ -32,6 +32,24 @@ function eq(name, got, want) {
   eq("subsys: join / label / isAll", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" ")], ["B,A", "A, B", false, true]);
 }
 
+// ---- 자료 묶음 정의 (core/datasets.js — 서버 settings.py 도 같은 JSON 을 읽음) · 판별 기본값 (권한 표 editions) ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/datasets.js"), "utf8") + ";" + fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8") + ";this.D = DataSets; this.E = Edition; this.DS = DATASETS;", ctx);
+  const src = fs.readFileSync(path.join(ROOT, "static/js/core/datasets.js"), "utf8");
+  const json = JSON.parse(/\/\*DATA-JSON\*\/([\s\S]*?)\/\*DATA-JSON\*\//.exec(src)[1]);
+  eq("datasets: the JSON block parses as strict JSON (the server reads it) and equals DATASETS", JSON.stringify(json), JSON.stringify(ctx.DS));
+  eq("datasets: body · history · lock · global from one definition",
+    [ctx.D.keys("body").join(), ctx.D.keys("history").join(), ctx.D.keys("lock").join(), ctx.D.keys("global").join()],
+    ["meetingsData,weeklyReportsData", "reqMasterData,vocData", "wbsData,deliverablesData,reqMasterData", "projectUsers,theme,processTypes"]);
+  ctx.APP_CONFIG = { edition: "STANDALONE" };
+  const sa = [ctx.E.get("login")[0], ctx.E.has("projectAdmin", "PM"), ctx.E.get("hideDefaultProject")];
+  ctx.APP_CONFIG = { edition: "WORKGROUP" };
+  const wg = [ctx.E.get("login").join(), ctx.E.has("projectAdmin", "PM"), ctx.E.get("hideDefaultProject")];
+  eq("edition defaults from the permission table: SimpleL ID_ONLY · PM is project admin · default project hidden / Workgroup password only · admin only",
+    [sa, wg], [["ID_ONLY", true, true], ["STARTUP_ONLY", false, false]]);
+}
+
 // ---- 행 단위 규칙 (RowRules — 서버 permission.row_filter · apply_patch 와 같은 규칙) ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);
@@ -86,7 +104,7 @@ function eq(name, got, want) {
 // ---- 변경 이력 (History) — 주간보고 스냅샷은 목록 대신 시각만, 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 ----
 {
   const ctx = load({});
-  vm.runInContext(JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
+  vm.runInContext(JS("core/datasets.js") + ";" + JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
   const H = ctx.History;
   ctx.historyData = [];
   const T1 = "2027-03-01 10:00:00", T2 = "2027-03-08 10:00:00";

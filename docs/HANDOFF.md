@@ -200,7 +200,7 @@
   - **0단계 (끝냄)**: 원칙 기록, 1.0 전 자료 변환 단계 삭제(`Migrate.DATA_STEPS` 비움, ui-local · weekly-history · dep-rules-0920 삭제 — 평소 정리 4개만 남김), 시험 자료(샘플 · 호환 시험 백업 · Workgroup 초기 자료)를 지금 모양으로 한 번 바꿔 둠
   - **1단계 (끝냄, 0.9.22)**: 열기 — 열 때 도는 저장 없애기(원인: row-uids 가 매번 「바뀜」) · [SimpleL] hasData 가 전체를 펼치던 것 없앰 · 비교 기준본을 첫 화면 뒤로(`SyncManager.setBaseline(…, defer)` — 읽기 함수 `baseline`/`baselineVal` 가 미뤄 둔 것을 먼저 만듦, window 캡처 입력 때도) · 대형 11초 → 약 7초 (CPU×4). 남은 큰 몫: 저장소 전체 읽기(AppStore.ready 가 모든 프로젝트를 메모리로) · 자료 펼치기 · 계산 · 첫 화면. 설정만 바꿔도 SimpleL 은 프로젝트 한 덩어리를 다시 씀(테마 바꾸기 대형 1~2초) — 저장 모양은 그대로 두기로 했으니 3단계에서 쓰는 횟수를 줄이는 쪽으로
   - (1단계 원래 계획) 열기 — 열 때 도는 저장 없애기 · 「저장 안 한 변경」 비교 기준을 첫 화면 뒤로 · **시작 진행 창(단계 표시 · 취소 · 15초 무응답 안내 · 다른 탭 때문에 저장소가 안 열릴 때 안내)**. 다른 프로그램을 권하는 안내 문구는 넣지 않음 (사용자)
-  - 2단계: 정의 파일 한 벌 + 권한 표 판별 기본값(보는 범위 · 로그인 방식 …) → 화면의 판 분기 정리
+  - **2단계 (끝냄, 0.9.23)**: 정의 한 곳 `core/datasets.js` (DATA-JSON — 서버 `settings.shared_json` 이 읽음, 묶음 · body · history · lock · stamp · view · task · global), 판별 기본값 권한 표 `editions` (`Edition.get` — login · projectAdmin · hideDefaultProject; 서버 `permission.EDITION` · `project_admin`). 남은 `isLocal()` 분기(약 50곳)는 성격별로: 저장 단계(data-store save · 이력 · patch → 3단계), 읽기 · 본문 · 보는 범위(→ 4단계), 로그인 · 프로젝트 · 멤버 · 백업 약속(access-control · access-ui · project-manager · project-transfer · user-admin · system-backup → 5단계), 판 고유 기능(작업 폴더 · 멤버 파일 · 저장소 용량 · 탭 사이 알림 — 그대로), 알림 문구(「서버에 반영」 등 — 약속을 옮길 때 함께). 보는 범위는 SimpleL 에도 같은 함수로 하되 켜고 끄는 값은 4단계에서 editions 에 더함
   - 3단계: 저장 단계 일원화 — SimpleL `LocalBackend` 를 JS 서버로(표시 · 이력 · 행 규칙 · 멤버 칸을 화면에서 옮김), `SyncManager` 한 벌 (덮어쓴 사본 제거)
   - 4단계: 읽기 약속 일원화 — 머리 · 본문 읽기 · 보는 범위를 같은 약속으로 (SimpleL 저장 모양은 그대로, 본문은 메모리에서 바로)
   - 5단계: 로그인 · 프로젝트 · 멤버 · 백업 약속 → 나머지 덮어쓰기 제거

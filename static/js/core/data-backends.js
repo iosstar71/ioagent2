@@ -15,7 +15,7 @@ var ProjectContext = {
   DEFAULT: "DEFAULT",
   KEY: "AX_PMYS_CURRENT_PROJECT",
   REG_KEY: "AX_PMYS_PROJECTS",
-  GLOBAL_KEYS: ["projectUsers", "theme", "processTypes"],
+  GLOBAL_KEYS: DataSets.keys("global"),
   current: "DEFAULT",
   projects: [],
   lastProjectId: "",
@@ -36,7 +36,7 @@ var ProjectContext = {
   },
   // 기본 프로젝트(DEFAULT)는 관리자 계정 · 공통 설정 보관 자리 — SimpleL 은 사용자에게 보이지 않음
   // (Workgroup 은 서버 자료 · 시험 자료가 아직 DEFAULT 에 있어 예전처럼 보임 — HANDOFF 다음 할 일)
-  hidesDefault() { return typeof SyncManager === "undefined" || SyncManager.isLocal(); },
+  hidesDefault() { return !!Edition.get("hideDefaultProject"); },
   isGlobal(key) { return this.GLOBAL_KEYS.indexOf(key) !== -1; },
   isDefault() { return this.current === this.DEFAULT; },
   info(pid) { return (this.projects || []).find(p => p.id === (pid || this.current)) || null; },

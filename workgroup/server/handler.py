@@ -27,7 +27,7 @@ from .settings import (
 )
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
 from .security import verify_pwd
-from .permission import allows, can_access_project, effective_user, is_sys_admin, membership
+from .permission import allows, can_access_project, effective_user, is_sys_admin, membership, project_admin
 from . import audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_server_log
@@ -471,7 +471,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_projects_create(self, req):
         """프로젝트 만들기 (관리자만)"""
         info = self._require_user()
-        if info.get("baseRole") != "SYS_ADMIN":
+        if not project_admin(info.get("baseRole")):
             raise AuthError("프로젝트는 관리자만 만들 수 있습니다.", 403)
         p = Store.create_project(info, req)
         write_server_log(f"[PROJECT] Created {p['id']} by {info['empNo']}")

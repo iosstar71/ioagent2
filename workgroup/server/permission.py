@@ -4,24 +4,20 @@
 import json
 import re
 
-from .settings import BASE_DIR, DATASETS, DEFAULT_PROJECT, WEB_DIR, WHOLE
+from .settings import DATASETS, DEFAULT_PROJECT, WHOLE, dataset_keys, shared_json
 from .common import MANAGER_ROLES
 
 
-# ---------------------------------------------------------------------------
 # 권한 표 — 화면과 같은 파일(static/js/core/permissions.js)의 /*PERM-JSON*/ 사이 JSON (한 곳)
-# ---------------------------------------------------------------------------
-def _load_perm():
-    for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
-        f = base / "static" / "js" / "core" / "permissions.js"
-        if f.exists():
-            m = re.search(r"/\*PERM-JSON\*/(.*?)/\*PERM-JSON\*/", f.read_text(encoding="utf-8"), re.S)
-            if m:
-                return json.loads(m.group(1))
-    raise RuntimeError("permissions.js (권한 표)를 찾지 못했습니다: webapp/static/js/core/permissions.js")
+PERM = shared_json("permissions.js", "PERM-JSON")
 
 
-PERM = _load_perm()
+EDITION = PERM["editions"]["WORKGROUP"]   # 판별 기본값 — 이 서버는 Workgroup
+
+
+def project_admin(role) -> bool:
+    """프로젝트를 만들고 · 지우는 역할 (권한 표 editions.WORKGROUP.projectAdmin — 화면 ProjectManager.isAdmin 과 같은 값)"""
+    return normalize_role(role) in EDITION["projectAdmin"]
 
 
 def allows(role, name) -> bool:
@@ -398,8 +394,7 @@ def can_write(user, key, part, row):
 #  _ref 로 붙임 (WBS 번호 · 선행 경고 · 외부 의존 경고가 전체 자료와 같게 계산되게, 화면은 따로 들고 저장하지 않음)
 # ---------------------------------------------------------------------------
 COMMON_SYS = {"", "ALL", "공통", "PMO"}
-VIEW_KEYS = {"wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "dependencyData", "riskData", "historyData",
-             "meetingsData", "weeklyReportsData"}
+VIEW_KEYS = set(dataset_keys("view"))
 REF_LITE = ("id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore")
 REF_FIELDS = ("id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred")
 

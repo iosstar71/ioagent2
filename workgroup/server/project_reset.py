@@ -15,11 +15,10 @@ from .common import AuthError, dkey, now_dt, now_str
 from .files import FileStore
 from .logger import write_server_log
 from . import audit
-from .settings import DATA_DIR, DB_LOCK
+from .settings import DATA_DIR, DB_LOCK, dataset_keys
 from .store import Store
 
-TASK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "weeklyReportsData", "vocData", "defectData", "patchData", "dependencyData", "historyData", "riskData",
-             "meetingsData", "noticesData", "communicationsData", "staffingData")
+TASK_KEYS = dataset_keys("task")   # 정의: static/js/core/datasets.js
 BACKUP_DIR = DATA_DIR / "backups"
 
 
