@@ -9,12 +9,16 @@
 //  서버 규칙: server/locks.py · 설정: conf/app.ini [lock] · Enterprise 확장: docs/ENTERPRISE_ROADMAP.md
 // =============================================================================
 var LockManager = {
-  KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData"],
-  KINDS: { wbs: "wbsSubsystemFilter", req: "reqSubsystemFilter", voc: "vocSubsystemFilter", deliverables: "delivSubsystemFilter" },
-  TAB_KIND: { "tab-wbs": "wbs", "tab-req": "req", "tab-voc": "voc", "tab-deliverables": "deliverables" },
-  KIND_KEY: { wbs: "wbsData", req: "reqMasterData", voc: "vocData", deliverables: "deliverablesData" },
-  // 체크아웃 없이 저장하는 화면: 허용 칸만 고치는 역할(멤버의 WBS 실적 · 상태) · 조회의 VOC 등록
-  noCheckout(kind, sys) { const k = this.KIND_KEY[kind]; return Permission.fieldOnly(k, sys) || RowRules._has("createOwn", k, Permission.role()); },
+  // 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (서버 locks.LOCK_KEYS 와 같음). VOC · 결함 · 패치 · 회의는 체크아웃 없이
+  //  저장하고, 다른 사람이 먼저 저장했으면 행 단위로 합침 (SyncManager._autoMerge)
+  KEYS: ["wbsData", "reqMasterData", "deliverablesData"],
+  KINDS: { wbs: "wbsSubsystemFilter", req: "reqSubsystemFilter", deliverables: "delivSubsystemFilter" },
+  TAB_KIND: { "tab-wbs": "wbs", "tab-req": "req", "tab-deliverables": "deliverables" },
+  KIND_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData" },
+  // 체크아웃 없이 저장하는 화면: 허용 칸만 고치는 역할(멤버의 WBS 실적 · 요구사항 · 산출물 상태)
+  noCheckout(kind, sys) { return Permission.fieldOnly(this.KIND_KEY[kind], sys); },
+  // PL 이 「멤버 입력도 잠금」으로 잡았나 (대규모 재편성 — 멤버 입력은 보류했다가 체크인 뒤 저장)
+  strictByOther(sys) { const h = this.holder(sys); return !!h && !!h.strict && this.byOther(sys); },
   ACTIONS: { CHECKOUT: "체크아웃", CHECKIN: "체크인", CANCEL: "체크아웃 취소", FORCE: "강제 해제", EXPIRE: "만료 해제", RESET: "초기화 · 복원으로 해제" },
   locks: [],
   log: [],
@@ -53,7 +57,9 @@ var LockManager = {
   async checkout(systems, opts = {}) {
     if (!this.active()) return showToast("ℹ️ 체크아웃은 DB 서버 방식에서만 씁니다.");
     systems = [].concat(systems).filter(Boolean);
-    const res = await ServerBackend.request("/api/locks/checkout", { scopes: systems.map(s => this.scope(s)), memo: opts.memo || "" });
+    const boxes = [...document.querySelectorAll(".lk-bar .lk-strict")];
+    const strict = opts.strict !== undefined ? !!opts.strict : boxes.some(b => b.checked);
+    const res = await ServerBackend.request("/api/locks/checkout", { scopes: systems.map(s => this.scope(s)), memo: opts.memo || "", strict });
     this.update(res);
     if (!res.got && !res.ok) { showToast("❌ 체크아웃 실패: " + (res.message || "")); return false; }
     if ((res.taken || []).length) showToast(`⛔ ${res.taken.map(t => `${this.sysOf(t.scope)} — ${this.who(t)} 편집 중 (${this.hm(t.since)}~)`).join(", ")}`);
@@ -173,7 +179,7 @@ var LockManager = {
     const byScope = {};
     locked.forEach(l => { byScope[l.part] = l; });
     const systems = Object.keys(byScope);
-    const others = systems.filter(s => byScope[s].reason === "LOCKED");
+    const others = systems.filter(s => byScope[s].reason === "LOCKED" || byScope[s].reason === "STRICT");
     const free = systems.filter(s => byScope[s].reason === "CHECKOUT_REQUIRED");
     const rest = this._without(changes, systems);
     if (!others.length) {
@@ -213,8 +219,10 @@ var LockManager = {
         if (this.KEYS.includes(k) && systems.includes(p)) return;
         parts[p] = changes[k].parts[p]; base[p] = changes[k].base[p];
       });
-      // 허용 칸만 고친 행(patch)은 체크아웃과 상관없이 함께 저장
-      if (Object.keys(parts).length || changes[k].patch) out[k] = Object.assign({ parts, base }, changes[k].patch ? { patch: changes[k].patch } : {});
+      // 허용 칸만 고친 행(patch)도 같은 서브시스템이면 뺌 (「멤버 입력도 잠금」) — 그 밖은 체크아웃과 상관없이 함께 저장
+      const patch = {};
+      Object.keys(changes[k].patch || {}).forEach(p => { if (!(this.KEYS.includes(k) && systems.includes(p))) patch[p] = changes[k].patch[p]; });
+      if (Object.keys(parts).length || Object.keys(patch).length) out[k] = Object.assign({ parts, base }, Object.keys(patch).length ? { patch } : {});
     });
     return out;
   },
@@ -236,6 +244,7 @@ var LockManager = {
       });
     });
     this.writeHold(h);
+    if (systems.every(s => Permission.fieldOnly("wbsData", s))) return showToast(I18N.tf("⏸ {s} 실적 · 상태 입력을 이 브라우저에 보류했습니다. PL 이 체크인한 뒤 [저장]을 누르면 저장됩니다.", { s: systems.join(", ") }));
     showToast(`⏸ ${systems.join(", ")} 변경을 이 브라우저에 보류했습니다. 그 사람이 체크인한 뒤 [📝 체크아웃]하면 비교해서 합칩니다.`);
   },
   clearHold(systems) {
@@ -404,13 +413,17 @@ var LockManager = {
         <button class="btn btn-sm" data-btn="nav" data-click="LockManager.openBoard">🔐 체크아웃 현황</button>`;
     }
     const h = this.holder(sys);
-    if (this.noCheckout(kind, sys)) return `🟢 <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.t(this.KIND_KEY[kind] === "vocData" ? "VOC 등록 · 내가 등록한 VOC 는 체크아웃 없이 저장합니다." : "내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위)."))}${h ? ` · ${escapeHtml(this.who(h))} ${escapeHtml(I18N.t("편집 중"))}` : ""}
+    if (this.noCheckout(kind, sys)) return this.strictByOther(sys)
+      ? `⛔ <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.tf("{who} 님이 재편성 중 (멤버 입력도 잠금, {since}~) — 넣은 실적 · 상태는 이 브라우저에 보류했다가 체크인 뒤 저장합니다.", { who: this.who(h), since: this.hm(h.since) }))}
+        <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`
+      : `🟢 <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.t("내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위)."))}${h ? ` · ${escapeHtml(this.who(h))} ${escapeHtml(I18N.t("편집 중"))}` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
     const can = Permission.canWriteSubsystem(sys);
-    if (!h) return `🟢 <b>${escapeHtml(sys)}</b> 비어 있음 ${can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(sys)}">📝 체크아웃 (편집 시작)</button>` : `<span class="lk-hint">담당이 아니어서 읽기만 할 수 있습니다.</span>`}
+    if (!h) return `🟢 <b>${escapeHtml(sys)}</b> 비어 있음 ${can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(sys)}">📝 체크아웃 (편집 시작)</button>
+        <label class="lk-hint" title="${escapeAttr(I18N.t("대규모 재편성(Task 삭제 · 쪼개기 · 이동) 때 — 멤버가 넣는 실적 · 상태도 체크인할 때까지 보류됩니다"))}"><input type="checkbox" class="lk-strict"> ${escapeHtml(I18N.t("멤버 입력도 잠금"))}</label>` : `<span class="lk-hint">담당이 아니어서 읽기만 할 수 있습니다.</span>`}
       ${this.required() && can ? `<span class="lk-hint">체크아웃해야 저장할 수 있습니다.</span>` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
-    if (this.mine(sys)) return `📝 <b>${escapeHtml(sys)}</b> 내가 편집 중 (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
+    if (this.mine(sys)) return `📝 <b>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
       <button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([sys])}">✅ 체크인 (저장 · 잠금 해제)</button>
       <button class="btn btn-sm" data-btn="warn" data-click="LockManager.cancel" data-click-args="${UiEvents.args([sys])}">↩️ 체크아웃 취소</button>`;
     return `⛔ <b>${escapeHtml(sys)}</b> ${escapeHtml(this.who(h))} 님이 편집 중 (${this.hm(h.since)}~ · 마지막 활동 ${this.hm(h.lastAt)}) — 읽기만 할 수 있습니다.
@@ -428,7 +441,7 @@ var LockManager = {
       bar.dataset.state = sys === "ALL" ? "all" : !this.holder(sys) ? "free" : this.mine(sys) ? "mine" : "other";
       bar.innerHTML = this.barHtml(kind);
       const pane = bar.closest(".tab-pane");
-      if (pane) pane.classList.toggle("lk-readonly", sys !== "ALL" && this.byOther(sys) && !this.noCheckout(kind, sys));
+      if (pane) pane.classList.toggle("lk-readonly", sys !== "ALL" && this.byOther(sys) && (!this.noCheckout(kind, sys) || this.strictByOther(sys)));
     });
     this.renderBadge();
     this.renderBoard();

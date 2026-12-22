@@ -1489,6 +1489,17 @@ async function lockScenarios() {
     check("Workgroup: member enters actuals only on own Tasks (owner inherited) without check-out — row saved with who/when, plan and others' Tasks unchanged",
       mem.ui.mineOpen && mem.ui.otherLocked && mem.ui.bar.includes("체크아웃 없이") && mem.ok && memDb.a === mem.v && memDb.by === "멤실적" && memDb.aStart && memDb.pEnd !== "2030-12-31" && memDb.o !== 77,
       JSON.stringify({ mem, memDb }));
+    // PL(B, W1 체크아웃 중)이 멤버 저장 전 화면에서 계획을 고쳐 저장 → 충돌 창 없이 행 단위로 합쳐짐 (멤버 실적 유지)
+    const plMerge = await B.evaluate(async id => {
+      const t = wbsData.find(x => x.system === "W1" && x.isLeaf && x.id !== id);
+      t.name = t.name.replace(/_PL$/, "") + "_PL"; persistChanges();
+      const r = await Promise.race([SyncManager.save(["wbsData"], { notify: false }), new Promise(ok => setTimeout(() => ok({ ok: false, waiting: true }), 6000))]);
+      return { ok: r.ok, waiting: !!r.waiting, modal: (document.getElementById("syncAskModal") || { style: {} }).style.display || "", tid: t.id };
+    }, mem.id);
+    const plDb = await adm.evaluate(async q => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
+      return { a: w.find(t => t.id === q.id).aProg, n: w.find(t => t.id === q.tid).name }; }, { id: mem.id, tid: plMerge.tid });
+    check("Workgroup: PL saves after a member's actual entry — merged row by row (no conflict dialog), member's actual kept, PL's change saved",
+      plMerge.ok && plMerge.modal !== "flex" && plDb.a === mem.v && /_PL$/.test(plDb.n), JSON.stringify({ plMerge, plDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);
     await adm.evaluate(() => { LockManager.forceRelease("W1"); }); await adm.waitForTimeout(400);

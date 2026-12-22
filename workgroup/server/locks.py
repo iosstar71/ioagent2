@@ -25,10 +25,12 @@ import time
 from .common import AuthError, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
-from .permission import _rule, can_write, owns_all
+from .permission import can_write, owns_all
 from .settings import APP_CONFIG, DB_LOCK, app_features, load_app_config, BASE_DIR
 
-LOCK_KEYS = ("wbsData", "reqMasterData", "deliverablesData", "vocData")
+# 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (WBS · 요구사항 · 산출물). VOC · 결함 · 패치 · 회의 · 멤버 실적은 체크아웃 없이
+#  행 단위로 저장하고, 부딪히면 화면이 행 단위로 합침 (SyncManager._autoMerge)
+LOCK_KEYS = ("wbsData", "reqMasterData", "deliverablesData")
 PROJECT_KEYS = ("projectConfig", "subsystemsMeta", "standardDeliverablesMeta")
 PROJECT = "PROJECT"
 MANAGER = {"SYS_ADMIN", "PM"}
@@ -50,7 +52,7 @@ def _schema(cur):
     db.run_script(cur, f"""
         CREATE TABLE IF NOT EXISTS TB_LOCK (
           PROJECT_ID TEXT NOT NULL, SCOPE TEXT NOT NULL, EMP_NO TEXT NOT NULL, USER_NAME TEXT,
-          ACQUIRED_AT TEXT, LAST_AT TEXT, EXPIRES REAL, MEMO TEXT,
+          ACQUIRED_AT TEXT, LAST_AT TEXT, EXPIRES REAL, MEMO TEXT, STRICT INTEGER DEFAULT 0,
           PRIMARY KEY (PROJECT_ID, SCOPE)
         );
         CREATE TABLE IF NOT EXISTS TB_LOCK_LOG (
@@ -59,6 +61,14 @@ def _schema(cur):
         );
         """
     )
+    global _STRICT_OK
+    if not _STRICT_OK:   # 예전 DB: 「멤버 입력도 잠금」 열을 더함 (한 번만 확인)
+        if "STRICT" not in [c.upper() for c in db.columns(cur, "TB_LOCK")]:
+            cur.execute("ALTER TABLE TB_LOCK ADD COLUMN STRICT INTEGER DEFAULT 0")
+        _STRICT_OK = True
+
+
+_STRICT_OK = False
 
 
 def _log(cur, pid, scope, emp, name, action, by="", memo=""):
@@ -68,7 +78,7 @@ def _log(cur, pid, scope, emp, name, action, by="", memo=""):
 
 def _row(r):
     return {"scope": r[1], "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5],
-            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S"), "memo": r[7] or ""}
+            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S"), "memo": r[7] or "", "strict": bool(r[8]) if len(r) > 8 else False}
 
 
 def _same(a, b):
@@ -79,7 +89,7 @@ def active(cur, pid):
     """만료된 잠금을 정리하고(기록 남김) 살아 있는 잠금 목록을 돌려줌"""
     _schema(cur)
     now = time.time()
-    rows = cur.execute("SELECT PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall()
+    rows = cur.execute("SELECT PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall()
     out = {}
     for r in rows:
         if r[6] < now:
@@ -111,7 +121,7 @@ def can_take(user, scope):
     if scope == PROJECT:
         return user["role"] in MANAGER or (user["role"] == "LEAD" and owns_all(user.get("subsystem")))
     if scope.startswith("SUB:"):
-        return any(can_write(user, k, scope[4:], None) and not _rule(user["role"], "createOwn", k) for k in LOCK_KEYS)
+        return any(can_write(user, k, scope[4:], None) for k in LOCK_KEYS)   # 멤버(허용 칸만) · 조회는 체크아웃하지 않음
     return False
 
 
@@ -126,10 +136,15 @@ def save_guard(cur, user, pid, changes, bypass=False):
     locks = active(cur, pid)
     blocked = []
     for key, ch in (changes or {}).items():
+        # 허용 칸만 고치는 행(patch): 체크아웃이 필요 없지만, 다른 사람이 「멤버 입력도 잠금」으로 잡았으면 막음
+        for part in ((ch or {}).get("patch") or {}).keys():
+            r = locks.get(scope_of(key, part) or "")
+            if r and len(r) > 8 and r[8] and not _same(r[2], user["empNo"]):
+                blocked.append({"key": key, "part": part, "scope": r[1], "reason": "STRICT", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
         for part in ((ch or {}).get("parts") or {}).keys():
             scope = scope_of(key, part)
-            if not scope or not can_write(user, key, part, None) or _rule(user["role"], "createOwn", key):
-                continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked) · 조회의 VOC 등록은 체크아웃 없이 (버전으로 충돌 확인)
+            if not scope or not can_write(user, key, part, None):
+                continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked)
             r = locks.get(scope)
             if r and not _same(r[2], user["empNo"]):
                 blocked.append({"key": key, "part": part, "scope": scope, "reason": "LOCKED", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
@@ -197,6 +212,7 @@ def api_checkout(h, req):
     scopes = _scopes(req)
     pid = info["projectId"]
     memo = str(req.get("memo") or "")[:300]
+    strict = 1 if req.get("strict") else 0   # 멤버 입력(실적 · 상태 칸)도 잠금 — 대규모 재편성 때
 
     def go(cur):
         locks = active(cur, pid)
@@ -211,9 +227,10 @@ def api_checkout(h, req):
                 taken.append(_row(r))
                 continue
             if r:
-                cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND SCOPE = ?", (now_str(), exp, pid, s))
+                cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ?, STRICT = ? WHERE PROJECT_ID = ? AND SCOPE = ?", (now_str(), exp, strict, pid, s))
             else:
-                cur.execute("INSERT INTO TB_LOCK VALUES (?,?,?,?,?,?,?,?)", (pid, s, info["empNo"], info.get("name", ""), now_str(), now_str(), exp, memo))
+                cur.execute("INSERT INTO TB_LOCK (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT) VALUES (?,?,?,?,?,?,?,?,?)",
+                            (pid, s, info["empNo"], info.get("name", ""), now_str(), now_str(), exp, memo, strict))
                 _log(cur, pid, s, info["empNo"], info.get("name", ""), "CHECKOUT", info["empNo"], memo)
             got.append(s)
         touch(cur, info, pid)

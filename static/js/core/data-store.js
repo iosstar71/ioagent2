@@ -289,6 +289,8 @@ var SyncManager = {
       return LockManager.onBlocked(changes, res.locked, opts);
     }
     if (res.conflict) {
+      // 먼저 행 단위로 자동 합치기 — 같은 행 · 같은 칸을 둘 다 바꾼 경우에만 고르게 함
+      if (!opts._merged) { const m = await this._autoMerge(changes, res.conflicts, opts); if (m) return m; }
       this.setStatus("저장 충돌", "warn");
       return this.handleConflict(changes, res.conflicts, opts);
     }
@@ -307,6 +309,9 @@ var SyncManager = {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
     }
     const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).length + Object.keys(changes[k].patch || {}).length, 0);
+    if (res.rowRefused && res.rowRefused.length) {
+      showToast(I18N.tf("⚠️ PL 이 바꾼 Task {n}건은 저장하지 않았습니다 (지움 · 옮김 · 하위 생김 · 담당 바뀜): {ids} — 최신 화면에서 다시 확인하세요", { n: res.rowRefused.length, ids: res.rowRefused.map(c => c.id).join(", ") }), "warning");
+    }
     if (res.rowConflicts && res.rowConflicts.length) {
       showToast(I18N.tf("⚠️ 다른 사람이 먼저 고친 Task {n}건은 저장하지 않고 최신 값으로 바꿨습니다: {ids}", { n: res.rowConflicts.length, ids: res.rowConflicts.map(c => c.id).join(", ") }), "warning");
     }
@@ -324,6 +329,37 @@ var SyncManager = {
       setTimeout(() => this.save(p.keys, p.opts), 50);
     }
     return { ok: true };
+  },
+
+  // 다른 사람이 먼저 저장한 서브시스템: 서버 최신본에 내가 바꾼 행만 다시 얹어 저장 (RowMerge) → 합친 결과 · 못 합치면 null
+  //  행 하나가 한 단위인 자료(회의 · 공지 …)와 단위를 통째로 지운 경우는 기존 창으로
+  async _autoMerge(changes, conflicts, opts) {
+    const keys = [...new Set(conflicts.map(c => c.key))];
+    if (keys.some(k => (DataRegistry.DEFS[k] || {}).part !== "system")) return null;
+    const res = await this.backend().load(keys);
+    if (!res.ok) return null;
+    if (Array.isArray(res.data.wbsData)) WbsRef.take(res.data);
+    const plan = {};
+    for (const c of conflicts) {
+      const mine = (changes[c.key] || {}).parts ? changes[c.key].parts[c.part] : undefined;
+      if (!Array.isArray(mine)) return null;
+      const base = (this.baselineVal[c.key] || new Map()).get(c.part) || [];
+      const m = RowMerge.merge(c.key, base, mine, Partition.split(c.key, res.data[c.key]).get(c.part) || []);
+      if (m.clashes.length) return null;
+      (plan[c.key] = plan[c.key] || {})[c.part] = m.rows;
+    }
+    keys.forEach(k => {
+      // 화면 = 합친 단위 + 내가 고치던 다른 단위(서버와 같은 버전) + 그 밖은 서버 최신, 기준본 = 서버 최신
+      const oldCanon = this.baseline[k] || new Map(), cur = Partition.split(k, DataRegistry.get(k)), keep = Object.assign({}, plan[k]);
+      cur.forEach((v, p) => { if (!(p in keep) && oldCanon.get(p) !== Partition.canon(k, v)) keep[p] = v; });
+      DataRegistry.set(k, res.data[k]);
+      this.setBaseline([k], res.revs);
+      DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), keep));
+    });
+    this.afterDataApplied(keys, true);
+    const r = await this.save(null, Object.assign({}, opts, { _merged: true, notify: false }));
+    if (r && r.ok) showToast(I18N.tf("🔀 다른 사람이 먼저 저장한 {n}개 단위와 행 단위로 합쳐 저장했습니다.", { n: conflicts.length }));
+    return r;
   },
 
   // 다른 작업자가 먼저 저장한 데이터가 있을 때: 덮어쓰기 / 무시하기 / 취소

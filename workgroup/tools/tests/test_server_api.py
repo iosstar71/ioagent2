@@ -1122,6 +1122,68 @@ class LockApiTest(unittest.TestCase):
         self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.b)
 
 
+    def test_5_member_entries_and_strict_lock(self):
+        """체크아웃 대상 = WBS · 요구사항 · 산출물 (PL · PM). 멤버는 체크아웃하지 않고 실적을 행 단위로 — PL 의 「멤버 입력도 잠금」이면 막힘.
+        VOC 는 체크아웃 없이 (PL 이 잡고 있어도 저장). 번호가 밀려도 고유 키로 같은 Task, 하위가 생긴 Task 는 거부"""
+        s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": "wg_m", "name": "WG_M", "sysAdmin": False,
+                                                  "projectRoles": {"DEFAULT": {"role": "MEMBER", "subsystem": "W1"}}}, self.admin)
+        self.assertIn(s, (200, 409), d)
+        m = self.ready("wg_m")
+        s, d = self.call("/api/locks/checkout", {"scopes": ["SUB:W1"]}, m)
+        self.assertEqual(d.get("denied"), ["SUB:W1"], d)   # 멤버는 체크아웃 못 함
+        # 관리자가 W1 묶음에 담당 · 고유 키를 넣음
+        s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, self.admin)
+        rows = [r for r in d["data"]["wbsData"] if r["system"] == "W1"]
+        grp = next(r for r in rows if r["level"] == 3 and sum(1 for k in rows if str(k["id"]).startswith(r["id"] + ".")) >= 2)
+        for i, r in enumerate(rows):
+            r["_uid"] = "lk_%d" % i
+            if str(r["id"]).startswith(grp["id"] + "."):
+                r["owner"] = ""
+        grp["owner"] = "WG_M"
+        kids = [r for r in rows if str(r["id"]).startswith(grp["id"] + ".")]
+        body = {"changes": {"wbsData": {"parts": {"W1": rows}, "base": {"W1": d["revs"]["wbsData"]["W1"]["rev"]}}}, "lockBypass": True}
+        self.assertEqual(self.call("/api/db/save", body, self.admin)[0], 200)
+        leaf = kids[0]
+        item = lambda v, row=leaf: {"id": row["id"], "uid": row["_uid"], "nm": row["name"], "set": {"aProg": v}, "was": {"aProg": row.get("aProg")}}  # noqa: E731
+        # PL(wg_a) 이 「멤버 입력도 잠금」으로 체크아웃 → 멤버 실적 막힘(423) / 보통 체크아웃이면 저장됨
+        s, d = self.call("/api/locks/checkout", {"scopes": ["SUB:W1"], "strict": True}, self.a)
+        self.assertTrue(d["ok"] and d["locks"][0]["strict"], d)
+        s, d = self.call("/api/db/save", {"changes": {"wbsData": {"patch": {"W1": [item(33)]}}}}, m)
+        self.assertEqual((s, d["locked"][0]["reason"]), (423, "STRICT"), d)
+        # VOC 는 체크아웃 대상이 아님 — PL 이 W1 을 잡고 있어도 멤버가 저장
+        s, d = self.call("/api/db/load", {"keys": ["vocData"]}, m)
+        voc = [dict(v) for v in d["data"]["vocData"] if v.get("system") == "W1"]
+        voc[0]["action"] = (voc[0].get("action") or "") + " (멤버)"
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": voc}, "base": {"W1": d["revs"]["vocData"]["W1"]["rev"]}}}}, m)
+        self.assertEqual((s, r.get("blocked")), (200, []), r)
+        self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.a)
+        self.call("/api/locks/checkout", {"scopes": ["SUB:W1"]}, self.a)
+        s, d = self.call("/api/db/save", {"changes": {"wbsData": {"patch": {"W1": [item(33)]}}}}, m)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        # PL 이 묶음 맨 앞에 Task 를 끼워 번호가 밀림 → 멤버의 옛 번호 patch 도 고유 키로 같은 Task 에
+        s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, self.a)
+        cur = [r for r in d["data"]["wbsData"] if r["system"] == "W1"]
+        at = next(i for i, r in enumerate(cur) if r["_uid"] == leaf["_uid"])
+        for r in cur:
+            if str(r["id"]).startswith(grp["id"] + "."):
+                r["id"] = grp["id"] + "." + str(int(r["id"][len(grp["id"]) + 1:].split(".")[0]) + 1) + r["id"][len(grp["id"]) + 1:][len(r["id"][len(grp["id"]) + 1:].split(".")[0]):]
+        cur.insert(at, {"_uid": "lk_new", "id": leaf["id"], "system": "W1", "level": leaf["level"], "name": "끼운 Task", "isLeaf": True, "aProg": 0})
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": cur}, "base": {"W1": d["revs"]["wbsData"]["W1"]["rev"]}}}}, self.a)
+        self.assertEqual((s, r.get("blocked")), (200, []), r)
+        s, d = self.call("/api/db/save", {"changes": {"wbsData": {"patch": {"W1": [dict(item(55), was={"aProg": 33})]}}}}, m)
+        self.assertEqual(s, 200, d)
+        got = {r["_uid"]: r for r in self.call("/api/db/load", {"keys": ["wbsData"]}, self.admin)[1]["data"]["wbsData"] if r.get("_uid")}
+        self.assertEqual((got[leaf["_uid"]]["aProg"], got["lk_new"].get("aProg")), (55, 0))
+        # 하위 Task 가 생긴 Task 는 거부 (실적은 하위에서 계산)
+        s, d = self.call("/api/db/load", {"keys": ["wbsData"]}, self.a)
+        cur = [r for r in d["data"]["wbsData"] if r["system"] == "W1"]
+        lf = next(r for r in cur if r["_uid"] == leaf["_uid"])
+        cur.insert(cur.index(lf) + 1, {"_uid": "lk_sub", "id": lf["id"] + ".1", "system": "W1", "level": lf["level"] + 1, "name": "쪼갠 Task", "isLeaf": True})
+        self.assertEqual(self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"W1": cur}, "base": {"W1": d["revs"]["wbsData"]["W1"]["rev"]}}}}, self.a)[0], 200)
+        s, d = self.call("/api/db/save", {"changes": {"wbsData": {"patch": {"W1": [dict(item(70), was={"aProg": 55})]}}}}, m)
+        self.assertEqual([x["why"] for x in d.get("rowRefused") or []], ["notleaf"], d)
+        self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.a)
+
 class SharedFilesTest(unittest.TestCase):
     """화면 스타일 부채(!important · 인라인 스타일 · 고정 색)가 늘지 않았는지"""
 

@@ -73,7 +73,7 @@
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
 | 회의록 엑셀 양식 · 양식 엔진 | `modules/meeting/meeting-template.js` (`MeetingTemplate` — 값 · 올리기, 기본 양식 `static/templates/` → `python tools/templates/embed_templates.py`), 엔진 `modules/dataio/xlsx-template.js` (`XlsxTemplate`, PM Hub Cost 와 같은 규칙) |
 | 암호 저장 형식 (SimpleL: 1차 해시 → PBKDF2, 예전 형식 자동 전환) | `core/pwd-hash.js` (`PwdHash.make` · `match`), 저장 `AuthManager.storedHash` · 전환 `_upgradeLocalHash` — Workgroup 은 서버(`security.py`) |
-| 권한 표 (역할 × 자료 · 메뉴 · 보는 범위) | `static/js/core/permissions.js` (`PERMISSIONS` — **서버 `workgroup/server/permission.py` 가 같은 파일의 PERM-JSON 부분을 읽음**, 한 곳), 화면 `Permission.allows` · `seesAll` · `canEditUpper` · `fieldOnly` · `canDeleteRow` · `staffView` (`core/data-registry.js`), 행 단위 규칙 `RowRules` · 잠금 `RowLock`(같은 파일 permissions.js — 서버 `row_check` · `apply_patch` · `baseline_only`, 멤버 실적 저장 = patch), 서버 `can_write` · 보는 범위 `scope_view`(다른 서브시스템 요약 `_ref` → 화면 `WbsRef`) · 상위 레벨 검사 `upper_changed`, 프로젝트 설정 `AccessRules`. 역할 이름을 코드에서 직접 비교하지 말고 표를 읽을 것 |
+| 권한 표 (역할 × 자료 · 메뉴 · 보는 범위) | `static/js/core/permissions.js` (`PERMISSIONS` — **서버 `workgroup/server/permission.py` 가 같은 파일의 PERM-JSON 부분을 읽음**, 한 곳), 화면 `Permission.allows` · `seesAll` · `canEditUpper` · `fieldOnly` · `canDeleteRow` · `staffView` (`core/data-registry.js`), 행 단위 규칙 `RowRules` · 잠금 `RowLock`(같은 파일 permissions.js — 서버 `row_check` · `apply_patch` · `baseline_only`, 멤버 실적 저장 = patch), 저장 충돌 행 단위 합치기 `core/row-merge.js` (`RowMerge`, `SyncManager._autoMerge`), 체크아웃 대상 = WBS · 요구사항 · 산출물(서버 `locks.LOCK_KEYS`), 서버 `can_write` · 보는 범위 `scope_view`(다른 서브시스템 요약 `_ref` → 화면 `WbsRef`) · 상위 레벨 검사 `upper_changed`, 프로젝트 설정 `AccessRules`. 역할 이름을 코드에서 직접 비교하지 말고 표를 읽을 것 |
 | 로그인 방식(아이디만 · 암호) | `core/access-control.js` (`getAuthPolicy` — 기본 Standalone `ID_ONLY` · Workgroup `STARTUP_ONLY`, `idOnlyLogin`, `pwdVerified`) |
 - **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
 - **시험은 필요한 만큼만**: 작은 수정 → `node --check <파일>` + `python tools/check_ui_debt.py`; 계산 수정 → `node tools/tests/unit/run_unit.js`(1초); 화면 동작 변경 → E2E 1회.
@@ -143,7 +143,7 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
   - `workgroup/` — 서버(`server/`, `wbs_db_server.py`), 설정(`conf/app.ini`), Workgroup 도구 · 시험, 그리고 `workgroup/webapp/`(Workgroup 전용 화면 파일 · 생성 파일 · 덮어쓰기)
   - `workgroup/webapp/static/js/overrides/*.js` — 공통 화면 코드 중 Workgroup 에서 다르게 동작하는 메서드(로그인 · 서버 저장 · 체크아웃 잠금 등)를 같은 이름으로 덮어씀.
     **공통 파일의 메서드를 고칠 때 `grep -rn "<메서드 이름>" workgroup/webapp/static/js/overrides` 로 같은 이름이 있는지 확인**하고 있으면 함께 고친다.
-- 시험 (2026-11 결정): 버전을 마칠 때 **Standalone E2E + Workgroup 서버 API 시험(9초)은 항상**, **Workgroup E2E(약 4분)는 화면 · 저장 쪽을 고친 버전에서 함께**. **Workgroup 배포본은 사용자가 요청할 때만** (소스는 함께 고침):
+- 시험 (2026-11 결정): 버전을 마칠 때 **Standalone E2E + Workgroup 서버 API 시험(9초)은 항상**, **Workgroup E2E(약 4분)는 화면 · 저장 쪽을 고친 버전에서 함께**. **Workgroup 배포본은 서버 · 체크아웃 · 로그인 등 Workgroup 고유 기능을 바꾼 버전이면 함께 만들어 보냄** (2026-12-22 사용자 — 그 밖에는 요청할 때만, 소스는 함께 고침):
   `python tools/edition.py assemble workgroup <폴더>` → 그 폴더에서 Workgroup 시험(아래 6).
 - Workgroup 만의 것: 서버, 로그인 · 계정 등록, 체크아웃 잠금, 채팅, 첨부, 도움말 내장(manual-viewer). Standalone 만의 것: 📦 마스터 파일 메뉴, 샘플 프로젝트, IndexedDB 저장(Workgroup 은 같은 이름의 localStorage `AppStore`).
 - 저장: 두 판 모두 자동저장 없음 — [저장]을 눌러야 기록. 화면 설정(기준일 · 테마)과 프로그램이 한 자료 변환만 조용히 기록(`SyncManager.saveSettingsQuiet`).

@@ -279,24 +279,41 @@ def row_check(key, user, incoming, stored):
     return ""
 
 
+def _find_row(out, it):
+    """patch 대상 행: 고유 키(_uid)로, 그 키를 가진 행이 없으면 WBS 번호 + 이름이 같은 행 (번호가 밀려도 다른 Task 에 들어가지 않게)"""
+    uid = str(it.get("uid") or "")
+    if uid:
+        hit = next((r for r in out if isinstance(r, dict) and str(r.get("_uid") or "") == uid), None)
+        if hit is not None:
+            return hit
+    rid = str(it.get("id") or "")
+    hit = next((r for r in out if isinstance(r, dict) and _rkey(r) == rid and (not uid or not r.get("_uid"))), None)
+    if hit is not None and it.get("nm") is not None and str(hit.get("name") or "") != str(it.get("nm") or ""):
+        return None
+    return hit
+
+
 def apply_patch(key, user, rows, items, stamp):
-    """허용 칸만 고치는 역할의 바뀐 칸 목록 [{id, set, was}] 을 서버 행에 반영 → (새 행 목록, 충돌 [{id, fields}], 거부 수)
-    충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로"""
+    """허용 칸만 고치는 역할의 바뀐 칸 목록 [{id, uid, nm, set, was}] 을 서버 행에 반영 → (새 행 목록, 충돌 [{id, fields}], 거부 [{id, why}])
+    충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로
+    거부 why: missing(지워짐 · 옮겨짐) · notleaf(하위 Task 가 생김) · owner(담당이 아님) · field(허용 칸이 아님)"""
     fields = set(row_fields(key))
     own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
     own_sys = key in ((PERM.get("rows") or {}).get("ownSysRow") or [])
     name = str(user.get("name") or "").strip()
     out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
-    by_id = {_rkey(r): r for r in out if isinstance(r, dict)}
-    conflicts, refused = [], 0
+    conflicts, refused = [], []
     for it in items or []:
         if not isinstance(it, dict):
             continue
-        r = by_id.get(str(it.get("id")))
+        r = _find_row(out, it)
         st, was = it.get("set") or {}, it.get("was") or {}
-        if r is None or not isinstance(st, dict) or any(f not in fields for f in st) or (own and (not name or owner_of(r, out) != name)) \
-                or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"]))):
-            refused += 1
+        why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields for f in st)
+               else "notleaf" if key == "wbsData" and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
+               else "owner" if (own and (not name or owner_of(r, out) != name)) or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])))
+               else "")
+        if why:
+            refused.append({"id": str(it.get("id") or ""), "why": why})
             continue
         bad = [f for f in st if r.get(f) != was.get(f) and r.get(f) != st[f]]
         if bad:

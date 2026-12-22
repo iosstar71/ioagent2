@@ -133,20 +133,22 @@ var RowRules = {
   patch(key, u, cur, base) {
     const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
     const ownSys = (PERMISSIONS.rows.ownSysRow || []).indexOf(key) !== -1;
-    const C = new Map(this._list(cur).map(r => [this.rowKey(r), r])), baseRows = this._list(base), out = [], byId = own ? this.idMap(baseRows) : null;
+    // 행은 고유 키(_uid)로 맞춤 — WBS 번호는 PL 이 Task 를 끼워 넣으면 바뀜. 서버는 uid → (없으면) 번호 + 이름(nm)으로 찾음
+    const uk = r => (r && r._uid ? "u:" + r._uid : "i:" + this.rowKey(r));
+    const C = new Map(this._list(cur).map(r => [uk(r), r])), baseRows = this._list(base), out = [], byId = own ? this.idMap(baseRows) : null;
     baseRows.forEach(b => {
-      const c = C.get(this.rowKey(b));
+      const c = C.get(uk(b));
       if (!c || (own && !this.ownsTask(b, baseRows, u, byId)) || (ownSys && !(b.subsystem && SubsysList.has(u.subsystem, b.subsystem)))) return;
       const set = {}, was = {};
       f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
-      if (Object.keys(set).length) out.push({ id: this.rowKey(b), set, was });
+      if (Object.keys(set).length) out.push(Object.assign({ id: this.rowKey(b), set, was }, b._uid ? { uid: String(b._uid) } : {}, b.name !== undefined ? { nm: String(b.name || "") } : {}));
     });
     return out;
   },
   // patch 를 행 목록에 반영한 새 목록 (SimpleL 저장 · 서버 apply_patch 와 같은 결과)
   applyPatch(rows, items) {
-    const m = new Map((items || []).map(x => [String(x.id), x]));
-    return this._list(rows).map(r => { const x = m.get(this.rowKey(r)); return x ? Object.assign({}, r, x.set) : r; });
+    const byUid = new Map((items || []).filter(x => x.uid).map(x => [String(x.uid), x])), byId = new Map((items || []).filter(x => !x.uid).map(x => [String(x.id), x]));
+    return this._list(rows).map(r => { const x = (r._uid && byUid.get(String(r._uid))) || byId.get(this.rowKey(r)); return x ? Object.assign({}, r, x.set) : r; });
   }
 };
 window.RowRules = RowRules;

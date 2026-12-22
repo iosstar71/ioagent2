@@ -59,6 +59,7 @@
 | `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
 | `channels` | 게시판 채널 |
 | `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
+| [Workgroup] 체크아웃 (서버 표 `TB_LOCK`) | 서브시스템 계획 자료(WBS · 요구사항 · 산출물) 잠금 — `STRICT` = 「멤버 입력도 잠금」(그동안 멤버의 실적 · 상태 patch 도 막음) |
 | [Workgroup] `_ref` (wbsData) | 보는 범위가 담당 서브시스템뿐인 사용자에게 서버가 덧붙이는 다른 서브시스템 요약 행(레벨 1 · 내 Task 의 선행 · 외부 의존 관련 Task, 필드 일부) — 화면은 `WbsRef` 로 따로 들고 표 · 저장에 넣지 않음(WBS 번호 · 선행 · 외부 의존 계산용). 서버는 받은 `_ref` 행을 저장하지 않음 |
 | [Workgroup] `_lite` `_body` `_bodyN` `_bodyV` | 주간보고 · 회의 행의 본문 표시 — 서버(`BODY_FIELDS`)가 본문(주간보고 `currentWeekTasks` `nextWeekTasks` `depItems` `snapshot` / 회의 `attendees` `agendas`)을 `TB_WBS_BODY` 에 따로 저장. `_body` = 본문 있음, `_bodyN` = 본문 목록 건수, `_bodyV` = 본문 내용 표식, `_lite` = 화면이 아직 본문을 받지 않음(서버가 보낼 때만 붙임 — 이 행을 저장해도 서버 본문은 그대로). 화면은 `BodyLoad` 로 그 주 · 그 회의를 열 때 받음 |
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |

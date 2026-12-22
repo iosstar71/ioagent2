@@ -1,0 +1,68 @@
+// =============================================================================
+// 행 단위 자동 합치기 (RowMerge) — 저장하려는데 다른 사람이 같은 단위(서브시스템)를 먼저 저장했을 때
+//  기준본(내가 받은 것) · 내 것 · 서버 최신본을 행(고유 키 _uid, 없으면 번호)마다 비교해
+//  - 나만 바꾼 칸은 내 값, 남만 바꾼 칸은 남의 값, 둘 다 같은 칸을 다르게 바꾸면 충돌(→ 기존 비교 · 선택 창)
+//  - 내가 더한 행은 넣고, 남이 더한 행은 서버 순서대로 끼움, 한쪽이 지운 행은 다른 쪽이 고치지 않았을 때만 지움
+//  상위 Task 의 일정 · 진척은 하위에서 다시 계산되므로 비교하지 않음. DOM 을 쓰지 않음 (tools/tests/unit 에서 시험)
+//  부르는 곳: SyncManager._autoMerge (core/data-store.js)
+// =============================================================================
+var RowMerge = {
+  SKIP: ["pProg", "status"],
+  ROLLUP: ["pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "status", "isLeaf", "aBy", "aAt", "weight"],
+  same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
+  // 비교할 칸: 프로그램이 붙이는 값("_" 로 시작) · 계산 값은 빼고, WBS 상위 Task 는 하위에서 계산되는 칸도 뺌
+  fields(key, rows) {
+    const leaf = rows.every(r => !r || r.isLeaf !== false);
+    const skip = this.SKIP.concat(key === "wbsData" && !leaf ? this.ROLLUP : []);
+    const out = new Set();
+    rows.forEach(r => Object.keys(r || {}).forEach(f => { if (f[0] !== "_" && skip.indexOf(f) === -1) out.add(f); }));
+    return [...out];
+  },
+  changed(key, a, b) { return this.fields(key, [a, b]).some(f => !this.same(a[f], b[f])); },
+  // 고유 키 → 행, 고유 키가 없는 행(예전 자료)은 번호로
+  index(rows) {
+    const byU = new Map(), byI = new Map();
+    (rows || []).forEach(r => { if (!r) return; if (r._uid) byU.set(String(r._uid), r); if (r.id != null) byI.set(String(r.id), r); });
+    return { byU, byI };
+  },
+  find(ix, r) {
+    if (!r) return null;
+    const u = r._uid && ix.byU.get(String(r._uid));
+    if (u) return u;
+    const i = r.id != null ? ix.byI.get(String(r.id)) : null;
+    return i && (!i._uid || !r._uid) ? i : null;
+  },
+  merge(key, base, mine, server) {
+    base = base || []; mine = mine || []; server = server || [];
+    const B = this.index(base), S = this.index(server), M = this.index(mine);
+    const out = [], clashes = [], used = new Set();
+    mine.forEach(m => {
+      const b = this.find(B, m), s = this.find(S, m);
+      if (s) used.add(s);
+      if (!b) {   // 내가 더한 행
+        if (!s || !this.changed(key, m, s)) out.push(m); else clashes.push(m.id);
+        return;
+      }
+      if (!s) { if (this.changed(key, m, b)) clashes.push(m.id); return; }   // 남이 지운 행: 내가 고쳤으면 충돌
+      const r = Object.assign({}, m);
+      this.fields(key, [b, m, s]).forEach(f => {
+        if (this.same(m[f], b[f])) { if (!this.same(s[f], b[f])) { if (s[f] === undefined) delete r[f]; else r[f] = s[f]; } }
+        else if (!this.same(s[f], b[f]) && !this.same(m[f], s[f])) clashes.push(m.id + ":" + f);
+      });
+      // 서버가 붙인 값(실적 기록 aBy · aAt 등)은 내가 바꾸지 않았으면 서버 것
+      ["aBy", "aAt", "regBy"].forEach(f => { if (this.same(m[f], b[f]) && s[f] !== undefined) r[f] = s[f]; });
+      out.push(r);
+    });
+    server.forEach((s, i) => {
+      if (used.has(s) || this.find(M, s)) return;
+      const b = this.find(B, s);
+      if (b) { if (this.changed(key, s, b)) clashes.push(s.id); return; }   // 내가 지운 행: 남이 고쳤으면 충돌
+      // 남이 더한 행: 서버에서 바로 앞 행 뒤에 (앞 행이 없으면 맨 앞)
+      let at = 0;
+      for (let j = i - 1; j >= 0; j--) { const k = out.indexOf(this.find(this.index(out), server[j]) || null); if (k !== -1) { at = k + 1; break; } }
+      out.splice(at, 0, s);
+    });
+    return { rows: out, clashes };
+  }
+};
+if (typeof window !== "undefined") window.RowMerge = RowMerge;

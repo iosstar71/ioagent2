@@ -572,6 +572,7 @@ class Store:
                 current = {}
                 conflicts = []
                 row_conflicts = []
+                row_refused = []
                 accepted = {}
                 for key, ch in (changes or {}).items():
                     if key not in DATASETS or not isinstance(ch, dict):
@@ -641,8 +642,9 @@ class Store:
                             continue
                         rows, rc, refused = apply_patch(key, user, server_parts.get(p), items, now_str())
                         row_conflicts += [dict(c, key=key, part=p) for c in rc]
+                        row_refused += [dict(x, key=key, part=p) for x in refused]
                         if refused:
-                            blocked.append(f"{key}[{p}] ({refused}행: 담당 Task · 허용 칸 아님)")
+                            blocked.append(f"{key}[{p}] ({len(refused)}행: 담당 Task · 허용 칸 아님)")
                         if rows != server_parts.get(p):
                             ok_parts[p] = rows
                     if ok_parts:
@@ -668,7 +670,7 @@ class Store:
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
                 cls._write_mirror(cur, accepted.keys(), pid)
                 conn.commit()
-                return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events, "rowConflicts": row_conflicts,
+                return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events, "rowConflicts": row_conflicts, "rowRefused": row_refused,
                         "message": f"저장 완료 ({', '.join(out_data.keys()) or '변경 없음'})"}
             finally:
                 conn.close()

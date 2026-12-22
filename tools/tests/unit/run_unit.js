@@ -59,6 +59,30 @@ function eq(name, got, want) {
   eq("editOwn posts: others may reply only", [R.check("communicationsData", "MEMBER", me, Object.assign({}, post, { replies: [{ t: 1 }] }), post), R.check("communicationsData", "MEMBER", me, Object.assign({}, post, { title: "y" }), post), R.check("communicationsData", "MEMBER", me, null, post)], ["", "edit", "delete"]);
 }
 
+// ---- 행 단위 자동 합치기 (RowMerge — 다른 사람이 먼저 저장한 서브시스템) ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/row-merge.js"), "utf8"), ctx);
+  const RM = ctx.RowMerge;
+  const C = o => JSON.parse(JSON.stringify(o));
+  const base = [{ _uid: "a", id: "1", level: 1, isLeaf: false, name: "P", aProg: 10 }, { _uid: "b", id: "1.1", level: 2, isLeaf: true, name: "T1", aProg: 0, pEnd: "2027-01-10" },
+    { _uid: "c", id: "1.2", level: 2, isLeaf: true, name: "T2", aProg: 0, pEnd: "2027-01-20" }];
+  // PL(나): T2 계획 바꾸고 새 Task 추가, 상위 진척은 다시 계산됨 / 멤버(서버): T1 실적
+  const mine = C(base); mine[2].pEnd = "2027-01-25"; mine[0].aProg = 33; mine.push({ _uid: "d", id: "1.3", level: 2, isLeaf: true, name: "T3", aProg: 0 });
+  const server = C(base); server[1].aProg = 60; server[1].aBy = "멤버"; server[0].aProg = 20;
+  const r = RM.merge("wbsData", base, mine, server);
+  eq("merge: PL's plan + new Task kept, member's actual (and who) taken, parent rollup not a clash",
+    [r.clashes, r.rows.map(x => [x._uid, x.aProg, x.pEnd || ""]), r.rows[1].aBy], [[], [["a", 33, ""], ["b", 60, "2027-01-10"], ["c", 0, "2027-01-25"], ["d", 0, ""]], "멤버"]);
+  const both = C(base); both[1].aProg = 30;
+  eq("merge: same cell changed differently on both sides → clash", RM.merge("wbsData", base, both, server).clashes, ["1.1:aProg"]);
+  // 번호가 바뀌어도 고유 키로 같은 행 · 남이 더한 행은 서버 순서대로 · 남이 지운 행(내가 안 고침)은 지움
+  const s2 = C(base); s2.splice(1, 0, { _uid: "x", id: "1.1", level: 2, isLeaf: true, name: "new" }); s2[2].id = "1.2"; s2[3].id = "1.3"; s2.splice(3, 1);
+  const r2 = RM.merge("wbsData", base, C(base), s2);
+  eq("merge: others' insert placed by server order, renumbered rows matched by key, others' delete applied", [r2.clashes, r2.rows.map(x => x._uid)], [[], ["a", "x", "b"]]);
+  const m3 = C(base); m3[2].name = "T2-edit";
+  eq("merge: I edited a row others deleted → clash", RM.merge("wbsData", base, m3, s2).clashes, ["1.2"]);
+}
+
 // ---- Metrics ----
 {
   const { Metrics: M } = load();
