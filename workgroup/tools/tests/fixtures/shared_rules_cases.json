@@ -1,0 +1,1144 @@
+{
+ "_about": "JS · Python 규칙 두 벌의 공통 시험 사례 (CLAUDE.md 5-1 ⑦) — 화면 JS 서버(ServerRules · History · SubsysList)와 Workgroup 서버(store.self_stamp · permission.* · history.changes)가 같은 입력에 같은 결과. 읽는 곳: tools/tests/unit/run_unit.js · workgroup/tools/tests/test_shared_rules.py. 규칙을 고치면 여기에 사례를 더할 것",
+ "cases": [
+  {
+   "fn": "stamp",
+   "name": "unchanged row keeps stored _upd and regBy; changed row stamped; new row gets regBy",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "m1",
+     "name": "김멤버",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "V1",
+      "title": "a",
+      "regBy": "hack",
+      "_upd": "fake"
+     },
+     {
+      "id": "V2",
+      "title": "b2"
+     },
+     {
+      "id": "V3",
+      "title": "new"
+     }
+    ],
+    "stored": [
+     {
+      "id": "V1",
+      "title": "a",
+      "regBy": "p1",
+      "_upd": "old",
+      "_updBy": "x"
+     },
+     {
+      "id": "V2",
+      "title": "b",
+      "_upd": "old",
+      "_updBy": "x"
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "V1",
+     "title": "a",
+     "regBy": "p1",
+     "_upd": "old",
+     "_updBy": "x"
+    },
+    {
+     "id": "V2",
+     "title": "b2",
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김멤버"
+    },
+    {
+     "id": "V3",
+     "title": "new",
+     "regBy": "m1",
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김멤버"
+    }
+   ]
+  },
+  {
+   "fn": "stamp",
+   "name": "WBS actual change records aBy · aAt, no regBy on WBS",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "m1",
+     "name": "김멤버",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "1.1",
+      "aProg": 30
+     }
+    ],
+    "stored": [
+     {
+      "id": "1.1",
+      "aProg": 10
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "1.1",
+     "aProg": 30,
+     "aBy": "김멤버",
+     "aAt": "2027-03-01 10:00:00",
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김멤버"
+    }
+   ]
+  },
+  {
+   "fn": "stamp",
+   "name": "only '_' fields differ = not changed (computed values)",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "m1",
+     "name": "김멤버",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "1",
+      "name": "x",
+      "_sumWeight": 2
+     }
+    ],
+    "stored": [
+     {
+      "id": "1",
+      "name": "x",
+      "_sumWeight": 1,
+      "_upd": "old",
+      "_updBy": "y"
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "1",
+     "name": "x",
+     "_sumWeight": 2,
+     "_upd": "old",
+     "_updBy": "y"
+    }
+   ]
+  },
+  {
+   "fn": "upperChanged",
+   "name": "level 3 rename is fine",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C2"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "level": 2,
+    "checkWeight": false
+   },
+   "want": false
+  },
+  {
+   "fn": "upperChanged",
+   "name": "level 2 rename blocks",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B2"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "level": 2,
+    "checkWeight": false
+   },
+   "want": true
+  },
+  {
+   "fn": "upperChanged",
+   "name": "weight only counts when manual",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 60
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "level": 2,
+    "checkWeight": false
+   },
+   "want": false
+  },
+  {
+   "fn": "upperChanged",
+   "name": "manual weight change blocks",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 60
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "level": 2,
+    "checkWeight": true
+   },
+   "want": true
+  },
+  {
+   "fn": "upperChanged",
+   "name": "adding a level 1 row blocks",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "name": "N"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 50
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "name": "B"
+     },
+     {
+      "id": "1.1.1",
+      "level": 3,
+      "name": "C"
+     }
+    ],
+    "level": 2,
+    "checkWeight": false
+   },
+   "want": true
+  },
+  {
+   "fn": "clampProgress",
+   "name": "progress 0-100, weight not negative, text numbers",
+   "args": {
+    "key": "wbsData",
+    "value": [
+     {
+      "aProg": 120,
+      "pProg": -5,
+      "weight": -1
+     },
+     {
+      "aProg": "40"
+     },
+     {
+      "aProg": 55.5
+     }
+    ]
+   },
+   "want": [
+    {
+     "aProg": 100,
+     "pProg": 0,
+     "weight": 0
+    },
+    {
+     "aProg": 40
+    },
+    {
+     "aProg": 55.5
+    }
+   ]
+  },
+  {
+   "fn": "scopeView",
+   "name": "PL: own rows whole, other subsystem level 1 and my predecessor as summary, the rest numbers only",
+   "args": {
+    "key": "wbsData",
+    "rows": [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    "revs": {
+     "A": {
+      "rev": 1
+     },
+     "B": {
+      "rev": 2
+     }
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "cfg": {},
+    "deps": []
+   },
+   "want": [
+    [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정",
+      "_ref": true
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "_ref": true
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "weight": 5,
+      "_ref": true,
+      "_refLite": true
+     }
+    ],
+    {
+     "A": {
+      "rev": 1
+     }
+    }
+   ]
+  },
+  {
+   "fn": "scopeView",
+   "name": "PM sees all",
+   "args": {
+    "key": "wbsData",
+    "rows": [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    "revs": {
+     "A": 1
+    },
+    "user": {
+     "empNo": "p",
+     "role": "PM",
+     "subsystem": "A"
+    },
+    "cfg": {},
+    "deps": []
+   },
+   "want": [
+    [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    {
+     "A": 1
+    }
+   ]
+  },
+  {
+   "fn": "scopeView",
+   "name": "viewAllSubsystems shows all",
+   "args": {
+    "key": "wbsData",
+    "rows": [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "cfg": {
+     "viewAllSubsystems": true
+    },
+    "deps": []
+   },
+   "want": [
+    [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "scopeView",
+   "name": "a dependency I am in brings its tasks as summary rows",
+   "args": {
+    "key": "wbsData",
+    "rows": [
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "cfg": {},
+    "deps": [
+     {
+      "system": "B",
+      "systems": [
+       "A"
+      ],
+      "tasks": "2.1"
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정",
+      "_ref": true
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "_ref": true
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "rowVisible",
+   "name": "meeting I host",
+   "args": {
+    "key": "meetingsData",
+    "row": {
+     "id": "M1",
+     "system": "B",
+     "host": "이리더"
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "rowVisible",
+   "name": "meeting with my action item",
+   "args": {
+    "key": "meetingsData",
+    "row": {
+     "id": "M2",
+     "system": "B",
+     "actionItems": [
+      {
+       "assignee": "이리더"
+      }
+     ]
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "rowVisible",
+   "name": "other subsystem meeting",
+   "args": {
+    "key": "meetingsData",
+    "row": {
+     "id": "M3",
+     "system": "B"
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "rowVisible",
+   "name": "common rows are visible",
+   "args": {
+    "key": "vocData",
+    "row": {
+     "id": "V",
+     "system": "공통"
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "rowVisible",
+   "name": "weekly report: only my subsystem report",
+   "args": {
+    "key": "weeklyReportsData",
+    "row": {
+     "scope": "ALL"
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "ownRows",
+   "name": "staffing: PL sees own subsystem",
+   "args": {
+    "key": "staffingData",
+    "value": [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "e2",
+      "name": "박영희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": [
+    [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "ownRows",
+   "name": "staffing: PMO sees masked names",
+   "args": {
+    "key": "staffingData",
+    "value": [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "e2",
+      "name": "박영희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "o",
+     "role": "PMO",
+     "subsystem": "ALL"
+    }
+   },
+   "want": [
+    [
+     {
+      "empNo": "***",
+      "name": "김*수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "***",
+      "name": "박*희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "ownRows",
+   "name": "staffing: member sees none",
+   "args": {
+    "key": "staffingData",
+    "value": [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "e2",
+      "name": "박영희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    "revs": {
+     "x": 1
+    },
+    "user": {
+     "empNo": "m1",
+     "name": "김멤버",
+     "role": "MEMBER",
+     "subsystem": "A"
+    }
+   },
+   "want": [
+    [],
+    {}
+   ]
+  },
+  {
+   "fn": "ownRows",
+   "name": "todos: my own only",
+   "args": {
+    "key": "todosData",
+    "value": [
+     {
+      "id": "t1",
+      "owner": "L1"
+     },
+     {
+      "id": "t2",
+      "owner": "z"
+     }
+    ],
+    "revs": {
+     "t1": 1,
+     "t2": 2
+    },
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    }
+   },
+   "want": [
+    [
+     {
+      "id": "t1",
+      "owner": "L1"
+     }
+    ],
+    {
+     "t1": 1
+    }
+   ]
+  },
+  {
+   "fn": "historyChanges",
+   "name": "changed · deleted rows keep the old value, new row marked absent",
+   "args": {
+    "key": "vocData",
+    "old": [
+     {
+      "_uid": "a",
+      "id": "V1",
+      "system": "S",
+      "status": "진행"
+     },
+     {
+      "_uid": "b",
+      "id": "V2",
+      "system": "S",
+      "status": "진행전"
+     }
+    ],
+    "new": [
+     {
+      "_uid": "a",
+      "id": "V1",
+      "system": "S",
+      "status": "완료"
+     },
+     {
+      "_uid": "c",
+      "id": "V3",
+      "system": "S"
+     }
+    ],
+    "at": "2027-03-01 10:00:00",
+    "by": "pm"
+   },
+   "want": [
+    {
+     "k": "vocData",
+     "u": "a",
+     "system": "S",
+     "until": "2027-03-01 10:00:00",
+     "by": "pm",
+     "row": {
+      "_uid": "a",
+      "id": "V1",
+      "system": "S",
+      "status": "진행"
+     }
+    },
+    {
+     "k": "vocData",
+     "u": "c",
+     "system": "S",
+     "until": "2027-03-01 10:00:00",
+     "by": "pm",
+     "row": null
+    },
+    {
+     "k": "vocData",
+     "u": "b",
+     "system": "S",
+     "until": "2027-03-01 10:00:00",
+     "by": "pm",
+     "row": {
+      "_uid": "b",
+      "id": "V2",
+      "system": "S",
+      "status": "진행전"
+     }
+    }
+   ]
+  },
+  {
+   "fn": "historyChanges",
+   "name": "row saved without _uid and opened with _uid is the same row; program fields ignored",
+   "args": {
+    "key": "vocData",
+    "old": [
+     {
+      "id": "V9",
+      "system": "S",
+      "status": "진행"
+     }
+    ],
+    "new": [
+     {
+      "_uid": "z",
+      "id": "V9",
+      "system": "S",
+      "status": "진행",
+      "_upd": "x"
+     }
+    ],
+    "at": "2027-03-01 10:00:00",
+    "by": "pm"
+   },
+   "want": []
+  },
+  {
+   "fn": "owns",
+   "name": "'A,B' owns B",
+   "args": {
+    "own": "A, B",
+    "sys": "B"
+   },
+   "want": true
+  },
+  {
+   "fn": "owns",
+   "name": "'A' does not own C",
+   "args": {
+    "own": "A",
+    "sys": "C"
+   },
+   "want": false
+  },
+  {
+   "fn": "owns",
+   "name": "ALL / empty owns everything",
+   "args": {
+    "own": "",
+    "sys": "C"
+   },
+   "want": true
+  }
+ ]
+}

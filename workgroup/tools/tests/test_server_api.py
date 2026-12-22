@@ -1519,4 +1519,7 @@ class SsoTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    # JS · Python 규칙 두 벌의 공통 시험 사례도 함께 (tools/tests/test_shared_rules.py)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from test_shared_rules import SharedRulesTest  # noqa: E402,F401
     unittest.main(verbosity=2)

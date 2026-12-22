@@ -4,7 +4,8 @@
 
 | 구분 | 파일 | 필요 환경 | 실행 |
 |---|---|---|---|
-| DB 서버 API 테스트 | `tools/tests/test_server_api.py` | Python 3.8+ (표준 라이브러리만) | `python tools/tests/test_server_api.py` |
+| DB 서버 API 테스트 | `tools/tests/test_server_api.py` | Python 3.8+ (표준 라이브러리만) | `python tools/tests/test_server_api.py` (공통 규칙 사례 포함) |
+| JS · Python 규칙 공통 사례 | `tools/tests/test_shared_rules.py` + `fixtures/shared_rules_cases.json` (화면 쪽은 저장소의 `tools/tests/unit/run_unit.js`) | Python 3.8+ | `python tools/tests/test_shared_rules.py` |
 | 브라우저 E2E 테스트 | `tools/tests/e2e/run_e2e.js` | Node.js 18+, Playwright(Chromium) | `node tools/tests/e2e/run_e2e.js` |
 | 전체 실행 | `run_tests.bat` | 위 두 환경 | `run_tests.bat` |
 
