@@ -4273,6 +4273,7 @@ var I18N_EN = (function () {
     "(기본)": "(default)",
     "보안 인증 정책이 [{p}] 로 변경되었습니다.": "Login policy changed to [{p}].",
     "상위 레벨": "upper levels",
+    "암호 변경 실패": "Password change failed",
     "기준 프로젝트 파일": "Base project file",
     "— 모든 프로젝트와 관리자(Admin)을 관리": "— manages every project and Admin",
     "프로젝트 폴더 연결 · JSON 스캔": "Connect project folder · scan JSON",

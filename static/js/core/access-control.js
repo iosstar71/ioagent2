@@ -349,19 +349,13 @@ var AuthManager = {
     this.openLogin("🔐 서버 인증 만료", "서버 멤버 선택 세션이 만료되었습니다. 다시 멤버를 선택하세요. (화면의 미저장 변경 내용은 유지됩니다)");
   },
 
-  async _verifyLocal(empNo, pwd) {
-    const u = ProjectContext.findAny(empNo) || this.findUser(empNo);
-    if (!u) return { ok: false, message: `등록되지 않은 멤버 ID(${empNo})입니다. 관리자 · PM 에게 등록을 요청하세요.` };
-    const inputHash = await this.hashPassword(pwd);
-    let target = u.pwdHash, fromLegacyKey = false;
-    if (!target && String(u.empNo).toLowerCase() === "admin") {
-      try { target = AppStore.getItem(this.LEGACY_ADMIN_HASH_KEY) || ""; fromLegacyKey = !!target; } catch (e) {}
-    }
-    if (!target) return inputHash === await this.hashPassword(this.initialPassword(u.empNo)) ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };
-    if (!(await PwdHash.match(inputHash, target))) return { ok: false, message: "암호가 일치하지 않습니다." };
-    // 예전 저장 형식(1차 해시 그대로)이면 맞은 김에 PBKDF2 형식으로 바꿔 저장
-    if (PwdHash.isLegacy(target)) await this._upgradeLocalHash(u, inputHash, fromLegacyKey);
-    return { ok: true, user: u };
+  // 브라우저에 계정이 있는 저장소(SimpleL)의 암호 확인 — 로그인 약속 LocalBackend.verifyPassword
+  async _verifyLocal(empNo, pwd) { return LocalBackend.verifyPassword(empNo, await this.hashPassword(pwd)); },
+  // 로그인 약속이 돌려준 계정 목록(SimpleL)을 화면 자료 · 기준본에 반영 — Workgroup 은 서버에만 있음
+  _applyAccounts(res) {
+    if (!res || !res.data || !res.data.projectUsers) return;
+    DataRegistry.set("projectUsers", res.data.projectUsers);
+    SyncManager.setBaseline(["projectUsers"], res.revs);
   },
   // 저장할 암호 값 (SimpleL: 1차 해시를 PBKDF2 로 감쌈 — PwdHash)
   async storedHash(clientHash) { return PwdHash.make(clientHash); },
@@ -566,26 +560,15 @@ var AuthManager = {
     if (rule) return this._err("pcErrorMessage", rule);
     if (n1 !== n2) return this._err("pcErrorMessage", "새 암호와 확인 입력이 일치하지 않습니다.");
     if (n1 === oldPwd) return this._err("pcErrorMessage", "현재 암호와 다른 암호를 입력하세요.");
-    const newHash = await this.hashPassword(n1);
-    if (SyncManager.isLocal()) {
-      const chk = await this._verifyLocal(empNo, oldPwd);
-      if (!chk.ok) return this._err("pcErrorMessage", chk.message);
-      const row = Object.assign({}, chk.user, { pwdHash: await this.storedHash(newHash), pwdTemp: false, pwdAt: this.pwdStamp() });
-      delete row.pwdReset;
-      const res = await LocalBackend.setAccount(row, `password(${row.empNo})`);
-      if (!res.ok) return this._err("pcErrorMessage", res.error || "변경 실패");
-      DataRegistry.set("projectUsers", res.data.projectUsers);
-      SyncManager.setBaseline(["projectUsers"], res.revs);
-      if (String(row.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(this.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
-    } else {
-      const res = await ServerBackend.request("/api/auth/change-password", { empNo, oldHash: await this.hashPassword(oldPwd), newHash });
-      if (!res.ok) return this._err("pcErrorMessage", res.network ? "DB 서버에 연결할 수 없습니다." : (res.message || "변경 실패"));
-    }
+    // 로그인 약속: 현재 암호 확인 · 새 암호 저장은 서버 역할 (SimpleL JS 서버 · Workgroup /api/auth/change-password)
+    const res = await SyncManager.backend().changePassword(empNo, await this.hashPassword(oldPwd), await this.hashPassword(n1));
+    if (!res.ok) return this._err("pcErrorMessage", res.error);
+    this._applyAccounts(res);
     const forced = this._forced;
     this._forced = null;
     if (forced && String(forced.user.empNo).toLowerCase() === empNo.toLowerCase()) {
       showToast(`🔑 [${empNo}] 암호가 변경되었습니다.`);
-      const user = SyncManager.isLocal() ? (this.findUser(empNo) || forced.user) : Object.assign({}, forced.user, { mustChangePassword: false });
+      const user = res.accountsHere ? (this.findUser(empNo) || forced.user) : Object.assign({}, forced.user, { mustChangePassword: false });
       await this._completeLogin(user, { lang: forced.lang, landing: forced.landing, project: forced.project, pwdVerified: true });
       return;
     }
@@ -607,19 +590,9 @@ var AuthManager = {
     const me = this.getCurrentUser();
     const rule = this.validateNewPassword(n1, me.empNo);
     if (rule) return showToast(rule);
-    const newHash = await this.hashPassword(n1);
-    if (SyncManager.isLocal()) {
-      const check = await this._verifyLocal(me.empNo, cur);
-      if (!check.ok) return showToast("현재 암호가 일치하지 않습니다.");
-      const u = this.findUser(me.empNo);
-      u.pwdHash = await this.storedHash(newHash);
-      u.pwdTemp = false;
-      u.pwdAt = this.pwdStamp();
-      await SyncManager.save(["projectUsers"], { notify: false });
-    } else {
-      const res = await ServerBackend.request("/api/auth/password", { oldHash: await this.hashPassword(cur), newHash });
-      if (!res.ok) return showToast("암호 변경 실패: " + (res.message || ""));
-    }
+    const res = await SyncManager.backend().changePassword(me.empNo, await this.hashPassword(cur), await this.hashPassword(n1));
+    if (!res.ok) return showToast(I18N.t("암호 변경 실패") + ": " + (res.error || ""));
+    this._applyAccounts(res);
     ["cfgCurrentPassword", "cfgNewPassword", "cfgConfirmPassword"].forEach(id => { document.getElementById(id).value = ""; });
     showToast(`🔑 ${me.name}(${me.empNo}) 계정의 암호가 변경되었습니다.`);
   },

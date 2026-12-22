@@ -141,7 +141,9 @@ var AppBoot = {
     if (typeof I18N !== "undefined") I18N.init();
     await ModeGuard.check();
     SyncUI.init();
-    if (SyncManager.isLocal()) {
+    if (typeof ServerHeartbeat !== "undefined") ServerHeartbeat.start();   // [Workgroup] 서버 연결 표시
+    // 계정이 브라우저 저장소에 있는 저장소(SimpleL)는 로그인 화면 전에 읽음 — 서버 저장소는 로그인한 뒤 (afterLogin)
+    if (SyncManager.backend().accountsInBrowser) {
       if (typeof SaveFolder !== "undefined") await SaveFolder.boot();   // [SimpleL] 작업 폴더 → 계정 · 프로젝트 목록 · 지금 프로젝트
       await SyncManager.initialLoad();
     }
@@ -149,7 +151,8 @@ var AppBoot = {
     this.initUi();
     AuthManager.init();
     if (typeof WorkerPick !== "undefined") WorkerPick.startMessage();
-    this.versionNotice();
+    if (typeof VersionWatch !== "undefined") VersionWatch.init();   // [Workgroup] 서버가 새 버전이면 알림
+    else this.versionNotice();
   },
 
   // 작업자 선택 성공 후 호출 (DB 서버 모드: 서버 데이터 로드)
@@ -173,6 +176,7 @@ var AppBoot = {
       HomeScreenManager.applyRoleMode();
       HomeScreenManager.render();
     }
+    if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.init();   // [Workgroup] 채팅
     if (typeof GShell !== "undefined") { GShell.refresh(); GShell.syncSettings(); }
     if (typeof SimpleMode !== "undefined" && SimpleMode.onAppReady) SimpleMode.onAppReady();
     if (typeof ReportView !== "undefined" && ReportView.active) return ReportView.ready();   // 보고용 HTML: 보기 · 수정 모드 표시

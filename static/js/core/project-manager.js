@@ -85,7 +85,8 @@ var ProjectManager = {
       return false;
     }
     if (!ProjectContext.info()) {
-      if (visible.length > 0) {
+      // 기본 프로젝트를 숨기는 판(권한 표 editions.hideDefaultProject)은 최근 프로젝트로, 아니면 기본 프로젝트로
+      if (visible.length > 0 && ProjectContext.hidesDefault()) {
         const targetId = visible[0].id;
         showToast("⚠️ 선택했던 프로젝트에 접근할 수 없어 최근 프로젝트로 전환합니다.");
         await ProjectContext.rememberProject(targetId);
@@ -94,6 +95,7 @@ var ProjectManager = {
         return false;
       }
       if (!ProjectContext.isDefault()) {
+        showToast("⚠️ 선택했던 프로젝트에 접근할 수 없어 기본 프로젝트로 전환합니다.");
         ProjectContext.set(ProjectContext.DEFAULT);
         if (!this.isServer()) { setTimeout(() => AppStore.reload(), 400); return false; }
       }

@@ -169,6 +169,7 @@ var ProjectContext = {
 };
 
 var LocalBackend = {
+  accountsInBrowser: true,   // 계정 · 프로젝트 목록이 브라우저 저장소에 있음 → 로그인 화면 전에 읽음
   STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // 이하 저장 데이터와 호환 (기본 프로젝트)
   REVS_KEY: "AX_PMYS_LOCAL_PART_REVS",
   name: "LOCAL",
@@ -351,6 +352,32 @@ var LocalBackend = {
     return { ok: true, data: out, revs: outRevs, blocked };
   },
 
+  // ---- 로그인 약속 (Workgroup /api/auth/* 의 JS 서버 쪽) ----
+  // 암호 확인: 1차 해시(clientHash)를 저장 형식(PBKDF2)과 맞춰 봄 — 예전 형식이면 맞은 김에 새 형식으로 (Workgroup security.verify_pwd)
+  async verifyPassword(empNo, clientHash) {
+    const u = ProjectContext.findAny(empNo) || AuthManager.findUser(empNo);
+    if (!u) return { ok: false, message: `등록되지 않은 멤버 ID(${empNo})입니다. 관리자 · PM 에게 등록을 요청하세요.` };
+    let target = u.pwdHash, fromLegacyKey = false;
+    if (!target && String(u.empNo).toLowerCase() === "admin") {
+      try { target = AppStore.getItem(AuthManager.LEGACY_ADMIN_HASH_KEY) || ""; fromLegacyKey = !!target; } catch (e) {}
+    }
+    if (!target) return clientHash === await AuthManager.hashPassword(AuthManager.initialPassword(u.empNo)) ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };
+    if (!(await PwdHash.match(clientHash, target))) return { ok: false, message: "암호가 일치하지 않습니다." };
+    if (PwdHash.isLegacy(target)) await AuthManager._upgradeLocalHash(u, clientHash, fromLegacyKey);
+    return { ok: true, user: u };
+  },
+  // 암호 바꾸기 (현재 암호 확인 → 새 암호, 임시 암호 · 초기화 표시 지움) — Workgroup /api/auth/change-password
+  async changePassword(empNo, oldHash, newHash) {
+    const chk = await this.verifyPassword(empNo, oldHash);
+    if (!chk.ok) return { ok: false, error: chk.message };
+    const row = Object.assign({}, chk.user, { pwdHash: await PwdHash.make(newHash), pwdTemp: false, pwdAt: AuthManager.pwdStamp() });
+    delete row.pwdReset;
+    const res = await this.setAccount(row, `password(${row.empNo})`);
+    if (!res.ok) return { ok: false, error: res.error || "변경 실패" };
+    if (String(row.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
+    return { ok: true, data: res.data, revs: res.revs, accountsHere: true };
+  },
+
   // 계정 한 줄 쓰기 — 로그인 약속(암호 바꾸기 · 예전 형식 암호 올리기 · 가입)의 JS 서버 쪽 (Workgroup /api/auth/*)
   //  로그인 전이라 자료 저장 권한으로 보지 않음 — 부르는 곳이 암호를 먼저 확인함
   setAccount(row, who, base) {
@@ -464,6 +491,11 @@ var ServerBackend = {
     if (!res.ok) return { ok: false, error: res.message || "DB 조회 실패", network: res.network, authRequired: res.authRequired };
     if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
+  },
+  // 로그인 약속 — 암호 바꾸기 (현재 암호 확인은 서버)
+  async changePassword(empNo, oldHash, newHash) {
+    const res = await this.request("/api/auth/change-password", { empNo, oldHash, newHash });
+    return res.ok ? { ok: true } : { ok: false, network: !!res.network, error: res.network ? "DB 서버에 연결할 수 없습니다." : (res.message || "변경 실패") };
   },
   // 읽기 약속 — 본문 (주간보고 · 회의: 로그인 때는 머리만)
   async body(key, ids) {
