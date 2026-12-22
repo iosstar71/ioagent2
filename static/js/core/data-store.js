@@ -17,8 +17,11 @@
 // 5. 동기화 관리자
 // -----------------------------------------------------------------------------
 var SyncManager = {
-  baseline: {},     // key → Map(part → canonical string)
-  baselineVal: {},  // key → Map(part → 원본 값 clone) : 권한 없는 변경 원복용
+  // baseline (key → Map(part → 비교 문자열)) · baselineVal (key → Map(part → 원본 값 복사) : 권한 없는 변경 원복 · 이력용)
+  //  — 아래 Object.defineProperty 의 읽기 함수: 읽는 순간 미뤄 둔 기준본이 있으면 먼저 만듦 (ensureBaseline)
+  _base: {},
+  _baseVal: {},
+  _pendingBase: null,
   baseRevs: {},     // key → {part: rev}
   _autoTimer: null,
   _busy: false,
@@ -62,17 +65,52 @@ var SyncManager = {
   },
 
   // ---- 기준본 관리 ----
-  setBaseline(keys, revs) {
+  // defer: 프로젝트를 열 때 · 전체 새로고침 — 기준본(모든 자료의 비교 문자열 + 복사본, 대형에서 2초 가까이)은 첫 화면을 그린 뒤 만듦.
+  //  그 사이 사람이 누르거나 치면(맨 먼저 받는 window 캡처) · 프로그램이 기준본을 읽으면 그 자리에서 먼저 만듦 → 고친 것을 놓치지 않음
+  setBaseline(keys, revs, defer) {
+    const list = keys || DataRegistry.KEYS;
+    if (defer) {
+      const pend = this._pendingBase || (this._pendingBase = new Set());
+      list.forEach(k => pend.add(k));
+      this._revsOf(list, revs);
+      this._armBaseline();
+      return;
+    }
+    this.ensureBaseline();
+    this._buildBase(list);
+    this._revsOf(list, revs);
+    this.updateIndicators();
+  },
+  ensureBaseline() {
+    const pend = this._pendingBase;
+    if (!pend) return;
+    this._pendingBase = null;
+    this._buildBase([...pend]);
+    this.updateIndicators();
+  },
+  _armBaseline() {
+    if (this._baseArmed) return;
+    this._baseArmed = true;
+    const now = () => this.ensureBaseline();
+    ["pointerdown", "keydown", "input", "paste", "drop"].forEach(t => window.addEventListener(t, now, true));
+    // 첫 화면이 그려진 다음 차례에 만듦 (화면을 그리기 전에는 돌지 않음)
+    this._baseTick = () => requestAnimationFrame(() => setTimeout(now, 0));
+  },
+  _buildBase(list) {
     Partition.touch();
-    (keys || DataRegistry.KEYS).forEach(k => {
+    list.forEach(k => {
       const cur = DataRegistry.get(k);
       Partition.ensureIds(k, cur);
       const parts = Partition.split(k, cur);
       const canon = new Map();
       const vals = new Map();
       parts.forEach((v, p) => { canon.set(p, Partition.canon(k, v)); vals.set(p, DataRegistry.clone(v)); });
-      this.baseline[k] = canon;
-      this.baselineVal[k] = vals;
+      this._base[k] = canon;
+      this._baseVal[k] = vals;
+    });
+  },
+  _revsOf(list, revs) {
+    list.forEach(k => {
       if (revs && revs[k]) {
         const r = {};
         Object.keys(revs[k]).forEach(p => { r[p] = typeof revs[k][p] === "object" ? revs[k][p].rev : revs[k][p]; });
@@ -81,7 +119,6 @@ var SyncManager = {
         this.baseRevs[k] = {};
       }
     });
-    this.updateIndicators();
   },
 
   // ---- 변경 감지 ----
@@ -186,6 +223,8 @@ var SyncManager = {
   async save(keys, opts = {}) {
     if (typeof ProjectManager !== "undefined" && ProjectManager._switching) return { ok: false, switching: true };
     if (this._busy) { this._pendingSave = { keys, opts }; return { ok: false, busy: true }; }
+    // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
+    if (this._notLoaded) { showToast(I18N.t("⚠️ 프로젝트를 열지 않은 상태라 저장할 수 없습니다. 다시 로그인해 프로젝트를 여세요."), "warning"); return { ok: false, notLoaded: true }; }
     // 보관된 프로젝트는 관리자 외에는 읽기 전용
     const proj = ProjectContext.info();
     if (proj && proj.status === "ARCHIVED" && Permission.user().baseRole !== "SYS_ADMIN") {
@@ -498,7 +537,8 @@ var SyncManager = {
     const loadedKeys = scopeKeys.filter(k => k in res.data);
     const uiState = this._captureUiState();
     DataRegistry.apply(res.data, loadedKeys);
-    this.afterDataApplied(loadedKeys, false, res.revs);
+    if (!keys) this._notLoaded = false;
+    this.afterDataApplied(loadedKeys, false, res.revs, !keys);
     this._restoreUiState(uiState);
     // [전체 새로고침]은 프로젝트 목록(머리줄 선택 상자 · 프로젝트 관리 표)도 다시 받음 — 다른 사람이 추가 · 삭제한 프로젝트
     if (!keys) {
@@ -514,7 +554,7 @@ var SyncManager = {
   },
 
   // 데이터 적용 후 공통 처리: 재계산 → 기준본 갱신 → 화면 재렌더
-  afterDataApplied(keys, keepBaseline, revs) {
+  afterDataApplied(keys, keepBaseline, revs, deferBase) {
     if (typeof normalizeAndDeduplicateSubsystems === "function" && (keys.includes("subsystemsMeta") || keys.includes("wbsData"))) {
       // 서브시스템 명칭 정규화는 기준정보 편집 시에만 수행 (조회 데이터는 그대로 사용)
     }
@@ -525,7 +565,7 @@ var SyncManager = {
       WBSEngine.rollup(wbsData);
       if (Array.isArray(vocData)) WBSEngine.fillVocStages(vocData);   // VOC 단계 자동 (기준본에 포함)
     }
-    if (!keepBaseline) this.setBaseline(keys, revs);
+    if (!keepBaseline) this.setBaseline(keys, revs, deferBase);
     this._suspendAuto = true;
     try {
       if (typeof populateConfigInputsFromState === "function") populateConfigInputsFromState();
@@ -539,7 +579,7 @@ var SyncManager = {
       this._suspendAuto = false;
     }
     if (!keepBaseline && typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
-    this.updateIndicators();
+    if (this._pendingBase) this._baseTick(); else this.updateIndicators();
   },
 
   // 최초 로드 (앱 시작 / 작업자 선택 직후)
@@ -559,15 +599,43 @@ var SyncManager = {
         }
       }
     }
-    const res = await be.load(null);
+    const res = await this._openProject(be);
+    if (res.cancelled) return res;
     if (!res.ok) {
       showToast("⚠️ 저장소 조회 실패: " + (res.error || "") + " — 화면의 현재 데이터로 동작합니다.");
       this.setBaseline(DataRegistry.KEYS, {});
       return res;
     }
-    DataRegistry.apply(res.data);
-    this.afterDataApplied(DataRegistry.KEYS, false, res.revs);
+    if (typeof LockManager !== "undefined" && LockManager.restoreHeld) LockManager.restoreHeld();   // [Workgroup] 체크아웃 중 보류한 변경 다시 올림
     return { ok: true };
+  },
+
+  // 프로젝트 열기 (두 판 같은 단계): 자료 읽기 → 펼치기 · 계산 → (첫 화면 뒤) 비교 기준본. 진행 상자(FolderTask)에 단계를 보임
+  //  - [취소]는 자료를 받는 동안만 (Workgroup 서버 응답 대기). 받은 뒤의 계산은 되돌릴 수 없는 단계라 막음.
+  //    SimpleL 은 브라우저 저장소를 이미 열어 둔 상태라 읽기가 바로 끝남 → 처음부터 막음 (오래 걸리는 저장소 열기는 AppBoot.openStore)
+  //  - 취소하면 자료를 받지 않은 상태(_notLoaded) — 저장을 막고, 로그인 화면으로 돌아감 (AppBoot.afterLogin)
+  async _openProject(be) {
+    const local = be === LocalBackend;
+    const work = async t => {
+      if (local) t.lock();
+      t.step(local ? I18N.t("프로젝트 자료를 읽는 중") : I18N.t("서버에서 프로젝트 자료를 받는 중"), 1, 3);
+      const res = await t.wait(be.load(null));
+      if (!res.ok) return res;
+      t.step(I18N.t("진척률을 계산하고 화면을 준비하는 중"), 2, 3);
+      await t.wait(new Promise(ok => requestAnimationFrame(() => setTimeout(ok, 0))));   // 단계 글이 먼저 보이게
+      t.lock();
+      DataRegistry.apply(res.data);
+      this.afterDataApplied(DataRegistry.KEYS, false, res.revs, true);
+      return { ok: true };
+    };
+    const noBox = { lock() {}, step() {}, wait: p => p };
+    const r = FolderTask.busy() ? await work(noBox) : await FolderTask.run(I18N.t("📂 프로젝트를 여는 중"), work, {
+      stallText: local ? I18N.t("⚠️ 응답이 없습니다 — 자료가 크면 시간이 더 걸릴 수 있습니다.")
+        : I18N.t("⚠️ 서버가 응답하지 않습니다 — 네트워크 · 서버 상태를 확인하세요. [취소]하면 로그인 화면으로 돌아갑니다."),
+      cancelText: I18N.t("⏹ 프로젝트 열기를 취소했습니다. 다른 프로젝트를 고르거나 다시 로그인하세요.")
+    });
+    this._notLoaded = !r;
+    return r || { ok: false, cancelled: true };
   },
 
   // 데이터 일괄 교체(샘플 복원/초기화/백업 복원) 후 저장
@@ -627,6 +695,10 @@ var SyncManager = {
   }
 };
 
+["baseline", "baselineVal"].forEach(name => Object.defineProperty(SyncManager, name, {
+  get() { this.ensureBaseline(); return name === "baseline" ? this._base : this._baseVal; }
+}));
+
 // -----------------------------------------------------------------------------
 // 6. 화면 요소: 공통 툴바(저장/새로고침), 확인 모달, 충돌 모달
 // -----------------------------------------------------------------------------
@@ -680,6 +752,7 @@ var SyncUI = {
   //  ② 화면 글자는 읽을 때 innerText 를 쓰지 않음 — innerText 는 읽는 순간 전체 화면 배치를 다시 계산함(큰 WBS 에서 1초 가까이)
   //  ③ 바뀐 것이 없으면 쓰지 않음 (쓰면 스타일을 다시 계산함)
   refreshIndicators() {
+    if (SyncManager._pendingBase) return;   // 기준본을 만들면 다시 불림
     const local = SyncManager.isAutoSave();
     const d = SyncManager.diff();
     const count = keys => (keys || Object.keys(d)).reduce((n, k) => n + (d[k] ? Object.keys(d[k].parts).length : 0), 0);

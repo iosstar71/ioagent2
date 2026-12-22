@@ -94,7 +94,9 @@ function eq(name, got, want) {
   // T1 저장: VOC-1 상태 완료, VOC-2 지움, VOC-3 새로
   const now1 = [Object.assign({}, v1, { status: "완료", _upd: "y" }), { _uid: "c", id: "VOC-3", system: "S", status: "진행전" }];
   const e1 = H.changes("vocData", [v1, v2], now1, T1, "pm");
-  eq("History.changes: changed · deleted rows keep the old value, new row marked absent before", e1.map(e => [e.u, e.until, e.row && e.row.status]), [["a", T1, "진행"], ["b", T1, "진행전"], ["c", T1, null]]);
+  eq("History.changes: changed · deleted rows keep the old value, new row marked absent before", e1.map(e => [e.u, e.until, e.row && e.row.status]).sort(), [["a", T1, "진행"], ["b", T1, "진행전"], ["c", T1, null]]);
+  eq("History.changes: a row saved without _uid and opened with _uid is the same row (matched by ID, auto fields ignored)",
+    H.changes("vocData", [{ id: "VOC-9", system: "S", status: "진행" }], [{ _uid: "z", id: "VOC-9", system: "S", status: "진행" }], T1, "pm").length, 0);
   eq("History.changes: stamp-only change (_upd) is not a change", H.changes("vocData", [v1], [Object.assign({}, v1, { _upd: "z" })], T1, "pm").length, 0);
   ctx.historyData = e1;
   const at = t => H.rowsAt("vocData", t, now1).map(r => r.id + ":" + r.status).sort();
@@ -471,9 +473,9 @@ async function meetingTemplateTests() {
     DataRegistry: { get: k => ({ noticesData: notices, communicationsData: comms })[k] } });
   const step = m.Migrate.PROJECT_STEPS.find(s => s.id === "row-uids");
   const sid = (k, sys, id) => m.WBSEngine.stableUid(`${k}|${sys}|${id}`);
-  eq("migrate row-uids: fills missing _uid by list · subsystem · ID (same on every PC; also replies), keeps existing, then reports no change",
+  eq("migrate row-uids: fills missing _uid by list · subsystem · ID (same on every PC; also replies), keeps existing, never reports a change (no save on open)",
     [step.run(), notices.map(x => x._uid), comms[0]._uid, comms[0].replies[0]._uid, step.run()],
-    [true, [sid("row", "", "NOT-1"), "keep"], sid("row", "", "C-1"), sid("reply|C-1", "", "R-1"), false]);
+    [false, [sid("row", "", "NOT-1"), "keep"], sid("row", "", "C-1"), sid("reply|C-1", "", "R-1"), false]);
   const prevRow = { id: "1.1", system: "A", _uid: m.WBSEngine.stableUid("row|A|1.1") }, ins = { id: "1.1", system: "A" };
   m.WBSEngine.ensureUids([ins, prevRow]);
   eq("WBS _uid: a new row inserted with the same ID does not take the existing row's key", [prevRow._uid === m.WBSEngine.stableUid("row|A|1.1"), ins._uid !== prevRow._uid], [true, true]);

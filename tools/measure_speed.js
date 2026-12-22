@@ -209,7 +209,7 @@ async function reopen(page) {
 async function profiled(page, cdp, what) {
   await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
   await cdp.send("Profiler.start");
-  const ms = await runOnce(page, what);
+  const ms = what === "open" ? (await reopen(page)).total : await runOnce(page, what);
   const { profile } = await cdp.send("Profiler.stop");
   const byId = new Map(profile.nodes.map(n => [n.id, n])), self = {};
   const dt = profile.timeDeltas || [];
@@ -241,6 +241,7 @@ async function main() {
       const r = []; for (let i = 0; i < RUNS; i++) r.push(await reopen(page));
       const all = r.map(x => x.total).sort((a, b) => a - b);
       console.log(`  ${"open (reload → screen)".padEnd(24)} ${String(all[Math.floor(all.length / 2)]).padStart(6)}   (runs ${r.map(x => x.total).join(" / ")} — read data, recalculate, first screen)`);
+      if (PROFILE) (await profiled(page, cdp, "open")).top.forEach(([k, v]) => console.log(`      js ${String(Math.round(v)).padStart(5)}ms  ${k}`));
     }
     for (const what of ACTIONS) {
       const times = [];

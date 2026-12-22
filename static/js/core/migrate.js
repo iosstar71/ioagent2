@@ -69,7 +69,8 @@ var Migrate = {
           fill(list, "row");
           if (k === "communicationsData") list.forEach(c => c && Array.isArray(c.replies) && fill(c.replies, `reply|${c.id}`));
         });
-        return n > 0;
+        // 「바뀜」으로 알리지 않음: ID 로 정해지는 값이라 열 때마다 같게 붙고, 비교에서도 빠지는 칸 (알리면 열 때마다 저장이 돌았음)
+        return false;
       }
     },
     {

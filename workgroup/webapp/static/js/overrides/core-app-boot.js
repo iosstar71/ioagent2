@@ -128,8 +128,9 @@ Object.assign(AppBoot, {
   // 멤버 선택 성공 후 호출 (DB 서버 모드: 서버 데이터 로드)
   async afterLogin() {
     if (!(await ProjectManager.afterLogin())) return;
-    if (!SyncManager.isLocal()) {
-      await SyncManager.initialLoad();
+    if (!SyncManager.isLocal() || SyncManager._notLoaded) {
+      const r = await SyncManager.initialLoad();
+      if (r && r.cancelled) return AuthManager.openLogin(I18N.t("📂 프로젝트 열기를 취소했습니다"), I18N.t("다른 프로젝트를 고르거나 다시 로그인하세요."));
     }
     // 사용자 권한에 맞는 주간보고 작성 단위로 초기화 (일반: 담당 서브시스템 / PM: 통합)
     WeeklyReportManager.scope = null;

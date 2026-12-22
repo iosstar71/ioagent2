@@ -154,6 +154,8 @@ Object.assign(SyncManager, {
   async save(keys, opts = {}) {
     if (typeof ProjectManager !== "undefined" && ProjectManager._switching) return { ok: false, switching: true };
     if (this._busy) { this._pendingSave = { keys, opts }; return { ok: false, busy: true }; }
+    // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
+    if (this._notLoaded) { showToast(I18N.t("⚠️ 프로젝트를 열지 않은 상태라 저장할 수 없습니다. 다시 로그인해 프로젝트를 여세요."), "warning"); return { ok: false, notLoaded: true }; }
     // [v1.0.10] 보관된 프로젝트는 관리자 외에는 읽기 전용
     const proj = ProjectContext.info();
     if (proj && proj.status === "ARCHIVED" && Permission.user().baseRole !== "SYS_ADMIN") {
@@ -194,34 +196,7 @@ Object.assign(SyncManager, {
   },
 
 
-  // 다른 사용자가 먼저 저장한 데이터가 있을 때: 덮어쓰기 / 무시하기 / 취소
-  async initialLoad() {
-    const be = this.backend();
-    if (be === LocalBackend) {
-      if (!LocalBackend.hasData() && !ProjectContext.isDefault()) {
-        // 지워졌거나 없는 프로젝트 → 기본 프로젝트로
-        ProjectContext.set(ProjectContext.DEFAULT);
-      }
-      if (!LocalBackend.hasData()) {
-        if (typeof InitialDataLoader !== "undefined" && InitialDataLoader.apply()) {
-          const revs = LocalBackend.replaceAll(DataRegistry.collect());
-          this.afterDataApplied(DataRegistry.KEYS, false, revs);
-          showToast("🚀 최초 실행: 초기 프로젝트 데이터(initial_data.json)를 브라우저 로컬 저장소에 설정했습니다.");
-          return { ok: true, initial: true };
-        }
-      }
-    }
-    const res = await be.load(null);
-    if (!res.ok) {
-      showToast("⚠️ 저장소 조회 실패: " + (res.error || "") + " — 화면의 현재 데이터로 동작합니다.");
-      this.setBaseline(DataRegistry.KEYS, {});
-      return res;
-    }
-    DataRegistry.apply(res.data);
-    this.afterDataApplied(DataRegistry.KEYS, false, res.revs);
-    if (typeof LockManager !== "undefined") LockManager.restoreHeld();  // [Workgroup] 보류한 변경 다시 올림
-    return { ok: true };
-  },
+
 
   // 데이터 일괄 교체(샘플 복원/초기화/백업 복원) 후 저장
 });

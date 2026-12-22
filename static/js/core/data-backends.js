@@ -193,7 +193,8 @@ var LocalBackend = {
     // [SimpleL] 기본 프로젝트(계정 · 공통 설정)는 작업 폴더의 설정 파일이 원본
     if (pid === ProjectContext.DEFAULT && typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();
   },
-  hasData() { return !!this._read(ProjectContext.current); },
+  // 있는지만 봄 — 글을 자료로 바꾸지(JSON.parse) 않음 (대형 프로젝트는 한 번에 1초 가까이: 열 때 여러 번 불림)
+  hasData() { const raw = AppStore.getItem(this._skey(ProjectContext.current)); return !!raw && raw !== "null"; },
 
   async load(keys) {
     const data = {};

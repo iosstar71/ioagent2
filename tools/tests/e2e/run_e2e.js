@@ -1265,6 +1265,23 @@ async function main() {
     check("Risks · issues: registered by hand only (no auto-detected list); risk → issue keeps history",
       rk.card && rk.added && rk.panel && rk.log && rk.regRows === 1, JSON.stringify(rk));
     check("Risks · issues in the reports: registered rows only (PPT slide · mail)", rk.report && rk.ppt && rk.mail, JSON.stringify(rk));
+    // 열기: 비교 기준본은 첫 화면 뒤에 만듦 — 그 전에 누르면(캡처) 먼저 만들어 고친 것을 놓치지 않음 · 열지 않은 상태에서는 저장 막음
+    const ob = await sx.evaluate(async () => {
+      const o = { boxClosed: !FolderTask.busy() && (document.getElementById("ftOverlay") || { hidden: true }).hidden, clean: !SyncManager.isDirty() };
+      SyncManager.setBaseline(["vocData"], {}, true);
+      o.pending = !!SyncManager._pendingBase;
+      window.dispatchEvent(new Event("pointerdown"));
+      o.builtOnInput = !SyncManager._pendingBase;
+      const v = vocData[0], keep = v.title; v.title = keep + " *"; SyncManager.onDataChanged();
+      o.dirty = SyncManager.isDirty(["vocData"]);
+      v.title = keep; SyncManager.onDataChanged();
+      SyncManager._notLoaded = true;
+      o.blocked = (await SyncManager.save(null, { notify: false })).notLoaded === true;
+      SyncManager._notLoaded = false;
+      return o;
+    });
+    check("Open: progress box closes; comparison baseline is built after the first screen or on the first click (edits still counted); no save while the project is not loaded",
+      ob.boxClosed && ob.pending && ob.builtOnInput && ob.dirty && ob.blocked, JSON.stringify(ob));
     // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
     const dp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

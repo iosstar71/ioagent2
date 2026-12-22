@@ -90,7 +90,7 @@
 | `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
 | `dependencyData` | `id` `system`(대표 = 저장 · 권한 단위) `systems`[관련 서브시스템] `dir`(받음 · 제공) `type`(부서 협조 · 시스템 연계 · 타 프로젝트 · 일반작업) `cat`(작업 분류 — 일반작업만) `title` `detail`(완료 기준 · 산출물) `party`(상대 부서 · 업체) `partyContact` `owner`(담당자 이름) `reqDate` `needDate` `needManual`(true = 직접 입력, false = 관련 Task 가장 이른 계획 시작 − 여유 근무일) `promiseDate`(회신 예정일) `doneDate` `status`(요청전 · 요청 · 진행 · 완료 · 취소) `tasks`(관련 WBS ID 쉼표) `taskUids`(WBS 번호가 바뀌면 따라감 — `Metrics.depRelink`) `createdAt` `checkedAt`(최근 확인일 — 기준일 축) `log`[{at, by, text}] — 경고(지연 · 주의 · 미확인)는 저장하지 않고 `Metrics.depView` 가 계산 |
 | `riskData` | `id`(RSK — `IdRules.KINDS` risk) `kind`(리스크 · 이슈 — 사람이 정함, 리스크가 현실화되면 이슈로 바꾸고 log 에 이력) `title` `system`("" = 프로젝트 공통) `impact`(상 · 중 · 하) `action`(대응) `owner` `due` `status`(진행 · 종료) `regDate` `log`[{at, by, text}] — 사람이 직접 등록한 것만 (지연 · 미결은 「지연 · 미결 현황」 · 보고서 현황으로) |
-| `historyData` | `k`(vocData · reqMasterData) `u`(행 열쇠 `_uid`) `system` `until`(이 시각 전까지 이 값 — 저장 시각) `by` `row`(그때의 행 · null = 아직 없던 행) — [저장]할 때 바뀐 행 · 지운 행 · 새 행만 (`History.changes`, 서버 `server/history.py`). 그 시각의 목록 = 행마다 until 이 그 시각보다 뒤인 첫 줄, 없으면 지금 행 (`History.rowsAt`) |
+| `historyData` | `k`(vocData · reqMasterData) `u`(행 열쇠 `_uid`) `system` `until`(이 시각 전까지 이 값 — 저장 시각) `by` `row`(그때의 행 · null = 아직 없던 행) — [저장]할 때 바뀐 행 · 지운 행 · 새 행만 (`History.changes`, 서버 `server/history.py` — 같은 행 = `_uid`, 한쪽에 없으면 ID · 프로그램이 붙이는 칸 `_uid reqUid predUids _upd _updBy` 는 비교에서 뺌). 그 시각의 목록 = 행마다 until 이 그 시각보다 뒤인 첫 줄, 없으면 지금 행 (`History.rowsAt`) |
 | `staffingData` | (보는 방식 `Permission.staffView` — PM 전체 · PL 담당 인원(실적만 행 단위로 고침) · PMO · 경영진 성명 가림 요약) `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
@@ -104,7 +104,7 @@
 
 | 평소 정리 (변환이 아님) | 위치 |
 |---|---|
-| 목록 행마다 바뀌지 않는 고유 키 `_uid` | `Migrate.PROJECT_STEPS` row-uids |
+| 목록 행마다 바뀌지 않는 고유 키 `_uid` (ID 로 정해지는 값 — 「바뀜」으로 알리지 않음: 열 때 저장하지 않고, 비교 · 변경 이력에서도 빼는 칸) | `Migrate.PROJECT_STEPS` row-uids |
 | 단계가 빈 VOC 에 접수일 · Phase 일정으로 단계 채움 | `Migrate.PROJECT_STEPS` voc-stage |
 | WBS 가중치 기준 (서브시스템 안 형제 합계 100 — 엑셀로 올린 WBS 등) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
 | SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |

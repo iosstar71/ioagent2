@@ -10,23 +10,28 @@ var History = {
   KEYS: ["vocData", "reqMasterData"],
   list() { return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : []; },
   keyOf(r) { return String((r && (r._uid || r.id)) || ""); },
-  // 비교에서 뺄 칸: 저장할 때 붙는 최종 수정 시각 · 사람
+  // 비교에서 뺄 칸: 프로그램이 붙이는 칸 (고유 키 · 최종 수정 시각 · 사람 …) — 사람이 고친 것이 아님 (서버 history.py 와 같은 목록)
+  AUTO: ["_uid", "reqUid", "predUids", "_upd", "_updBy"],
   _canon(r) {
     if (!r || typeof r !== "object") return JSON.stringify(r);
     const o = {};
-    Object.keys(r).sort().forEach(k => { if (k !== "_upd" && k !== "_updBy") o[k] = r[k]; });
+    Object.keys(r).sort().forEach(k => { if (this.AUTO.indexOf(k) === -1) o[k] = r[k]; });
     return JSON.stringify(o);
   },
-  // 이전 저장본(Map 파티션 → 행 목록)과 지금 행을 비교해 바뀐 행 · 지운 행 · 새 행을 이력에 더함. 더한 줄 수
+  // 이전 저장본과 지금 행을 비교해 바뀐 행 · 지운 행 · 새 행을 이력 줄로. 같은 행 = 고유 키(_uid), 한쪽에 없으면 ID
+  //  (열 때 고유 키를 붙인 행과 저장본의 키 없는 행을 다른 행으로 보면 모든 행이 「지워졌다 새로 생김」이 됨)
   changes(key, oldRows, newRows, at, by) {
-    const out = [], old = new Map(), cur = new Map();
-    (oldRows || []).forEach(r => { const u = this.keyOf(r); if (u) old.set(u, r); });
-    (newRows || []).forEach(r => { const u = this.keyOf(r); if (u) cur.set(u, r); });
-    old.forEach((r, u) => {
-      const n = cur.get(u);
-      if (!n || this._canon(n) !== this._canon(r)) out.push({ k: key, u, system: String(r.system || ""), until: at, by, row: JSON.parse(JSON.stringify(r)) });
+    const out = [], byUid = new Map(), byId = new Map(), used = new Set();
+    (oldRows || []).forEach(r => { if (!r) return; if (r._uid) byUid.set(String(r._uid), r); if (r.id != null && r.id !== "") byId.set(String(r.id), r); });
+    (newRows || []).forEach(n => {
+      if (!n) return;
+      const o = (n._uid && byUid.get(String(n._uid))) || (n.id != null && n.id !== "" && byId.get(String(n.id)));
+      const u = this.keyOf(n);
+      if (!o) { out.push({ k: key, u, system: String(n.system || ""), until: at, by, row: null }); return; }
+      used.add(o);
+      if (this._canon(n) !== this._canon(o)) out.push({ k: key, u, system: String(o.system || ""), until: at, by, row: JSON.parse(JSON.stringify(o)) });
     });
-    cur.forEach((r, u) => { if (!old.has(u)) out.push({ k: key, u, system: String(r.system || ""), until: at, by, row: null }); });
+    (oldRows || []).forEach(o => { if (o && !used.has(o)) out.push({ k: key, u: this.keyOf(o), system: String(o.system || ""), until: at, by, row: JSON.parse(JSON.stringify(o)) }); });
     return out;
   },
   // [SimpleL] 저장 직전: 기준본(baselineVal)과 지금 자료를 비교해 이력에 더함 → 더했으면 true (historyData 도 함께 저장)

@@ -1029,6 +1029,23 @@ async function serverScenarios() {
     const csp = resp.headers()["content-security-policy"] || "";
     check("index.html served with CSP (script-src 'self')", /script-src 'self'(;|$)/.test(csp), csp);
     await login(a, "admin", SERVER_PWD);
+    // 프로젝트 열기 진행 상자: 서버 응답이 늦으면 단계 · [취소] → 로그인 화면으로 돌아가고 저장은 막힘
+    {
+      const c = await newPage();
+      let slow = true;
+      await c.route("**/api/db/load", async r => { if (slow) { slow = false; await new Promise(ok => setTimeout(ok, 8000)); } r.continue().catch(() => {}); });
+      await c.goto(url); await c.waitForTimeout(1000);
+      await c.fill("#inputSecurityEmpNo", "admin"); await c.fill("#inputSecurityPassword", SERVER_PWD.admin || "1234");
+      await c.click("#btnLockSubmit");
+      await c.waitForSelector("#ftOverlay:not([hidden])", { timeout: 6000 }).catch(() => {});
+      const box = await c.evaluate(() => { const el = document.getElementById("ftOverlay"); return el && !el.hidden ? el.querySelector(".ft-title").textContent + " | " + el.querySelector(".ft-step").textContent : ""; });
+      await c.click("#ftOverlay .ft-cancel").catch(() => {}); await c.waitForTimeout(800);
+      const after = await c.evaluate(async () => ({ login: document.getElementById("securityLockOverlay").style.display !== "none", notLoaded: SyncManager._notLoaded === true,
+        blocked: (await SyncManager.save(null, { notify: false })).notLoaded === true, boxGone: document.getElementById("ftOverlay").hidden }));
+      check("Open progress box on a slow server: shows the step and [Cancel] returns to the login screen with saving blocked",
+        /프로젝트를 여는 중/.test(box) && /서버에서/.test(box) && after.login && after.notLoaded && after.blocked && after.boxGone, box + " " + JSON.stringify(after));
+      await c.context().close();
+    }
     // 실제 클릭으로 모든 탭 이동 + 표 입력 (CSP 위반 없이 동작)
     // G: 묶음 → 하위 메뉴를 실제로 눌러 모든 업무 화면 이동, ⚙ 관리 메뉴로 관리 화면 이동
     let visited = 0;

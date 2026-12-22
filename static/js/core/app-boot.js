@@ -116,6 +116,20 @@ window.ConnState = ConnState;
 var AppBoot = {
   uiReady: false,
 
+  // 브라우저 저장소 열기 (모든 자료를 메모리로 — 자료가 크면 몇 초). 진행 상자: 응답이 없으면 안내 · [다시 시도]는 화면을 다시 불러옴
+  async openStore() {
+    const r = await FolderTask.run(I18N.t("📂 프로그램을 여는 중"), async t => {
+      t.step(I18N.t("브라우저 저장소에서 자료를 읽는 중"), 1, 3);
+      await t.wait(AppStore.ready());
+      return true;
+    }, {
+      cancelLabel: I18N.t("다시 시도"), cancelText: "",
+      stallText: I18N.t("⚠️ 저장소가 응답하지 않습니다 — 이 프로그램이 다른 탭 · 창에도 열려 있으면 그쪽을 닫은 뒤 [다시 시도]를 누르세요."),
+      onCancel: () => location.reload()
+    });
+    return r === true;
+  },
+
   // 저장된 테마를 적용한 뒤에 화면을 보여 줌 (처음 그린 기본 테마 색이 잠깐 보였다 바뀌지 않도록)
   async start() {
     try { await this._start(); } finally { document.body.classList.add("theme-ready"); }
@@ -141,8 +155,9 @@ var AppBoot = {
   // 작업자 선택 성공 후 호출 (DB 서버 모드: 서버 데이터 로드)
   async afterLogin() {
     if (!(await ProjectManager.afterLogin())) return;
-    if (!SyncManager.isLocal()) {
-      await SyncManager.initialLoad();
+    if (!SyncManager.isLocal() || SyncManager._notLoaded) {
+      const r = await SyncManager.initialLoad();
+      if (r && r.cancelled) return AuthManager.openLogin(I18N.t("📂 프로젝트 열기를 취소했습니다"), I18N.t("다른 프로젝트를 고르거나 다시 로그인하세요."));
     }
     // 작업자 권한에 맞는 주간보고 작성 단위로 초기화 (일반: 담당 서브시스템 / PM: 통합)
     WeeklyReportManager.scope = null;
@@ -208,4 +223,4 @@ var AppBoot = {
 };
 window.AppBoot = AppBoot;
 // [Local] 브라우저 저장소(IndexedDB)를 다 읽은 뒤 시작
-window.addEventListener("DOMContentLoaded", () => AppStore.ready().then(() => AppBoot.start()));
+window.addEventListener("DOMContentLoaded", () => AppBoot.openStore().then(ok => ok && AppBoot.start()));

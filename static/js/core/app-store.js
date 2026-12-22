@@ -35,6 +35,8 @@ var AppStore = {
       let req;
       try { req = indexedDB.open(this.DB, 1); } catch (e) { return useFallback(); }
       req.onupgradeneeded = () => { req.result.createObjectStore(this.STORE); };
+      // 다른 탭 · 창이 저장소를 잡고 있어 열리지 않음 → 진행 상자에 바로 안내 (AppBoot.openStore)
+      req.onblocked = () => { this.blocked = true; if (typeof FolderTask !== "undefined") FolderTask.stallNow(); };
       req.onerror = () => useFallback();
       req.onsuccess = () => {
         this._db = req.result;

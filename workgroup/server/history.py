@@ -14,20 +14,32 @@ def _key(r):
     return str((r.get("_uid") or r.get("id") or "") if isinstance(r, dict) else "")
 
 
+AUTO = ("_uid", "reqUid", "predUids", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
+
+
 def _canon(r):
-    return json.dumps({k: v for k, v in r.items() if k not in ("_upd", "_updBy")}, sort_keys=True, ensure_ascii=False) if isinstance(r, dict) else json.dumps(r)
+    return json.dumps({k: v for k, v in r.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False) if isinstance(r, dict) else json.dumps(r)
 
 
 def changes(key, old_rows, new_rows, at, by):
-    """이전 행 목록과 새 행 목록을 비교 → 바뀐 행 · 지운 행(바뀌기 전 값) · 새 행(row None) 이력 줄"""
+    """이전 행 목록과 새 행 목록을 비교 → 바뀐 행 · 지운 행(바뀌기 전 값) · 새 행(row None) 이력 줄.
+    같은 행 = 고유 키(_uid), 한쪽에 없으면 ID (화면 History.changes 와 같은 규칙)"""
     out = []
-    old = {_key(r): r for r in (old_rows or []) if isinstance(r, dict) and _key(r)}
-    cur = {_key(r): r for r in (new_rows or []) if isinstance(r, dict) and _key(r)}
-    for u, r in old.items():
-        n = cur.get(u)
-        if n is None or _canon(n) != _canon(r):
-            out.append({"k": key, "u": u, "system": str(r.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(r)})
-    for u, r in cur.items():
-        if u not in old:
-            out.append({"k": key, "u": u, "system": str(r.get("system") or ""), "until": at, "by": by, "row": None})
+    old_rows = [r for r in (old_rows or []) if isinstance(r, dict)]
+    by_uid = {str(r["_uid"]): r for r in old_rows if r.get("_uid")}
+    by_id = {str(r["id"]): r for r in old_rows if r.get("id") not in (None, "")}
+    used = set()
+    for n in (new_rows or []):
+        if not isinstance(n, dict):
+            continue
+        o = (n.get("_uid") and by_uid.get(str(n["_uid"]))) or (n.get("id") not in (None, "") and by_id.get(str(n["id"])))
+        if not o:
+            out.append({"k": key, "u": _key(n), "system": str(n.get("system") or ""), "until": at, "by": by, "row": None})
+            continue
+        used.add(id(o))
+        if _canon(n) != _canon(o):
+            out.append({"k": key, "u": _key(n), "system": str(o.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(o)})
+    for o in old_rows:
+        if id(o) not in used:
+            out.append({"k": key, "u": _key(o), "system": str(o.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(o)})
     return out

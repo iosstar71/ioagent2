@@ -1,7 +1,8 @@
 // =============================================================================
-// [SimpleL] 작업 폴더 작업 중 표시 · 취소 (FolderTask)
+// 시간이 걸리는 일의 진행 표시 · 취소 (FolderTask) — 작업 폴더 일 · 프로그램 시작(저장소 열기 · 프로젝트 열기)
 // -----------------------------------------------------------------------------
-//  폴더 확인 · 옮기기 · 읽기 · 가져오기처럼 시간이 걸리는 일을 화면 가운데 상자로 보여 주고 [취소]를 받음
+//  폴더 확인 · 옮기기 · 읽기 · 가져오기 · 프로젝트 열기처럼 시간이 걸리는 일을 화면 가운데 상자로 보여 주고 [취소]를 받음
+//   - opts: note(설명) · stallText(응답 없을 때 글) · cancelLabel(단추 글) · onCancel · cancelText(취소 알림, "" 이면 알림 없음)
 //   - 한 번에 하나만 (돌고 있으면 새 작업은 시작하지 않음). 상자가 화면을 덮어 다른 단추를 누를 수 없음
 //   - 취소는 파일과 파일 사이에서 (task.step · task.check). 파일 하나를 쓰는 중이면 그 파일은 닫히기 전까지 원래대로라 깨지지 않음
 //   - 응답 없는 읽기(끊긴 네트워크 드라이브)는 task.wait 로 기다림 — [취소]하면 기다림을 버리고 바로 빠져나옴 (늦게 끝난 결과는 버림)
@@ -29,6 +30,7 @@ var FolderTask = {
       _rej: () => rej(this.CANCEL)
     };
     this._t = t;
+    this._opts = opts;
     this._open(title, opts.note);
     const timer = setInterval(() => this._stall(Date.now() - t.last > this.STALL_MS), 1000);
     try {
@@ -38,7 +40,7 @@ var FolderTask = {
     } catch (e) {
       if (e !== this.CANCEL) throw e;
       try { if (opts.onCancel) await opts.onCancel(t); } catch (ce) { console.error("[FolderTask] undo", ce); }
-      showToast(opts.cancelText || I18N.t("⏹ 작업을 취소했습니다. 바뀐 것은 없습니다."), "warning");
+      if (opts.cancelText !== "") showToast(opts.cancelText || I18N.t("⏹ 작업을 취소했습니다. 바뀐 것은 없습니다."), "warning");
       return null;
     } finally {
       clearInterval(timer);
@@ -46,6 +48,8 @@ var FolderTask = {
       this._close();
     }
   },
+  // 바로 「응답 없음」 안내 (예: 다른 탭이 저장소를 잡고 있다는 알림을 받았을 때)
+  stallNow() { if (this._t) { this._t.last = 0; this._stall(true); } },
   cancel() {
     const t = this._t;
     if (!t || t.locked || t.cancelled) return;
@@ -74,7 +78,7 @@ var FolderTask = {
     const el = this._el();
     el.querySelector(".ft-title").textContent = title;
     el.querySelector(".ft-note").textContent = note || "";
-    el.querySelector(".ft-cancel").textContent = I18N.t("취소");
+    el.querySelector(".ft-cancel").textContent = (this._opts && this._opts.cancelLabel) || I18N.t("취소");
     this._render(I18N.t("준비하는 중…"));
     this._stall(false);
     clearTimeout(this._showTimer);
@@ -95,7 +99,7 @@ var FolderTask = {
     const s = document.querySelector("#ftOverlay .ft-stall");
     if (!s) return;
     s.hidden = !on;
-    s.textContent = on ? I18N.t("⚠️ 응답이 없습니다 — 폴더가 네트워크 드라이브라면 연결을 확인하세요. [취소]로 멈출 수 있습니다.") : "";
+    s.textContent = on ? ((this._opts && this._opts.stallText) || I18N.t("⚠️ 응답이 없습니다 — 폴더가 네트워크 드라이브라면 연결을 확인하세요. [취소]로 멈출 수 있습니다.")) : "";
   },
   _close() { clearTimeout(this._showTimer); const el = document.getElementById("ftOverlay"); if (el) el.hidden = true; }
 };
