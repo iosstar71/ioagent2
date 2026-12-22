@@ -64,7 +64,7 @@
 | [Workgroup] 체크아웃 (서버 표 `TB_LOCK`) | 서브시스템 계획 자료(WBS · 요구사항 · 산출물) 잠금 — `STRICT` = 「멤버 입력도 잠금」(그동안 멤버의 실적 · 상태 patch 도 막음) |
 | 모든 자료 행 `_upd` · `_updBy` | 최종 수정 시각 · 사람 (저장할 때 화면이 붙이고 Workgroup 은 서버 값이 기준) — 비교 · 바뀜 판정에서는 뺌(`Partition.AUTO_KEYS`) |
 | [Workgroup] `_ref` (wbsData) | 보는 범위가 담당 서브시스템뿐인 사용자에게 서버가 덧붙이는 다른 서브시스템 요약 행(레벨 1 · 내 Task 의 선행 · 외부 의존 관련 Task, 필드 일부) — 그 밖의 다른 서브시스템 행은 숫자만 `_refLite`(id · 레벨 · 계획 일정 · 실적 · 가중치, 이름 없음 — 「프로젝트 전체 공정률」을 기준일로 다시 계산). 화면은 `WbsRef` 로 따로 들고 표 · 저장에 넣지 않음(WBS 번호 · 선행 · 외부 의존 계산용). 서버는 받은 `_ref` 행을 저장하지 않음 |
-| [Workgroup] `_lite` `_body` `_bodyN` `_bodyV` | 주간보고 · 회의 행의 본문 표시 — 서버(`BODY_FIELDS`)가 본문(주간보고 `currentWeekTasks` `nextWeekTasks` `snapshot` / 회의 `attendees` `agendas`)을 `TB_WBS_BODY` 에 따로 저장. `_body` = 본문 있음, `_bodyN` = 본문 목록 건수, `_bodyV` = 본문 내용 표식, `_lite` = 화면이 아직 본문을 받지 않음(서버가 보낼 때만 붙임 — 이 행을 저장해도 서버 본문은 그대로). 화면은 `BodyLoad` 로 그 주 · 그 회의를 열 때 받음 |
+| [Workgroup] `_lite` `_body` `_bodyN` `_bodyV` | 주간보고 · 회의 행의 본문 표시 — 서버(`BODY_FIELDS`)가 본문(주간보고 `currentWeekTasks` `nextWeekTasks` `snapshot` / 회의 `attendees` `agendas`)을 파티션 줄의 본문 칸(`TB_WBS_PART.BODY_JSON`)에 따로 저장 (0.9.27 까지는 `TB_WBS_BODY`). `_body` = 본문 있음, `_bodyN` = 본문 목록 건수, `_bodyV` = 본문 내용 표식, `_lite` = 화면이 아직 본문을 받지 않음(서버가 보낼 때만 붙임 — 이 행을 저장해도 서버 본문은 그대로). 화면은 `BodyLoad` 로 그 주 · 그 회의를 열 때 받음 |
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
 | `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
 | `roleHomeSettings` | 역할별 첫 화면 |
@@ -116,6 +116,18 @@
 | 엑셀로 올린 VOC 의 예전 구분 · 상태 · 우선순위 말 | `modules/dataio/excel-import.js` (VOC 읽기) · `Metrics.JUDGE_ALIAS` |
 | 엑셀 · 워드 색 예전 이름, 엑셀 시트 · 열 예전 이름 | `modules/dataio/excel-sync.js` |
 | 참여 정보 없는 예전 멤버 행 | `core/data-store.js` ProjectContext.migrateLocalUsers |
+
+## 4-1. 저장 모양 (두 판 같은 단위 — 파티션, 0.9.28)
+
+자료 묶음 정의의 `part`(서브시스템 · 행 ID · 사번)로 나눈 **파티션 하나가 저장 한 단위**. 저장은 바뀐 파티션만 씀 — 화면 · 파일 모양은 그대로.
+
+| 판 | 저장 위치 | 모양 |
+|---|---|---|
+| Workgroup | SQLite `TB_WBS_PART` | `DATA_KEY`(`프로젝트::묶음`, 기본 프로젝트는 묶음 이름) · `PART` · `ORD`(파티션 순서) · `JSON_TEXT`(그 파티션의 행 목록, 주간보고 · 회의는 머리만) · `BODY_JSON`({행ID: 본문}) · `REV_JSON`(버전). 지운 파티션은 머리 없이 버전만 남김(다른 사람이 지운 것을 저장 충돌로 알아봄). `TB_WBS_DATASET` 은 묶음마다 머리줄(수정 시각 · 사람 · `VER` — 쓸 때마다 +1), 통째 자료(프로젝트 설정 · 서브시스템 목록 · 테마 …)는 예전처럼 그 `JSON_TEXT` 에 |
+| SimpleL | 브라우저 IndexedDB | `PS::<pid>` 표시 {v:2, keys, savedAt} · `PS::<pid>::<묶음>` 통째 자료 {w: 값} 또는 파티션 순서 {o: [...]} · `PS::<pid>::<묶음>::<파티션>` 그 파티션의 행 목록. 버전표는 예전처럼 `AX_PMYS_LOCAL_PART_REVS(::pid)`. 시작할 때는 지금 프로젝트 항목만 읽고 다른 프로젝트는 뒤에(`AppStore.loadLazy`) |
+
+- 예전 모양(묶음 · 프로젝트 한 덩어리)은 그대로 읽음 — Workgroup 은 시작할 때 파티션 줄로 바꿈(`Store._upgrade_parts`, 본문 표 `TB_WBS_BODY` 의 본문도 함께), SimpleL 은 그 프로젝트를 다음에 쓸 때 바꿈
+- 외부 조회용 표(`TB_WBS_TASK` · `TB_WBS_REQ` · `TB_WBS_VOC` · `TB_WBS_DELIVERABLE`)도 저장한 서브시스템 줄만 다시 씀 — 순서 번호(`ROW_SEQ` · `SORT_ORDER` · `DELIV_ID`) = 파티션 순서 × 100000 + 그 안 순서
 
 ## 5. 서버 기록 (Workgroup)
 

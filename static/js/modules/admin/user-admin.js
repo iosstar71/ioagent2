@@ -12,31 +12,11 @@ var UserAdmin = {
   projects: [],
   editing: null,   // { isNew, empNo }
 
-  isServer() { return typeof DbConnector !== "undefined" && DbConnector.isServerMode(); },
   allowed() { return typeof ProjectManager !== "undefined" ? ProjectManager.isAdmin() : false; },
   roleLabel(r) { return AuthManager.roleLabel(r) || r; },
   projectName(pid) { const p = this.projects.find(x => x.id === pid); return p ? p.name : pid; },
 
-  // ---- 저장소 ----
-  _localUsers() {
-    const st = LocalBackend._read(ProjectContext.DEFAULT) || {};
-    return { st, list: Array.isArray(st.projectUsers) ? st.projectUsers : [] };
-  },
-  _localProjects() {
-    return ProjectContext.localList().map(p => {
-      let subs = [];
-      if (p.id === ProjectContext.current) subs = (subsystemsMeta || []).map(m => m.name || m.code);
-      else { const st = LocalBackend._read(p.id); subs = ((st && st.subsystemsMeta) || []).map(m => m.name || m.code); }
-      return { id: p.id, name: p.id === ProjectContext.current ? (projectConfig.projectName || p.name) : p.name, status: p.status || "ACTIVE", subsystems: subs.filter(Boolean) };
-    });
-  },
-  _localWrite(st, emp) {
-    const revs = LocalBackend._readRevs(ProjectContext.DEFAULT);
-    revs.projectUsers = revs.projectUsers || {};
-    const cur = revs.projectUsers[emp];
-    revs.projectUsers[emp] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: DayUtil.stamp() };
-    LocalBackend._write(ProjectContext.DEFAULT, st, revs);
-  },
+  // ---- 저장소: 멤버 관리 약속 backend().adminUsers · saveAdminUser · deleteAdminUser (SimpleL JS 서버 · Workgroup /api/admin/users/*) ----
   _apply(res) {
     this.users = res.users || [];
     this.projects = res.projects || [];
@@ -44,62 +24,25 @@ var UserAdmin = {
 
   async load() {
     if (!this.allowed()) return;
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/admin/users/list", {});
-      if (!res.ok) { showToast("⚠️ " + (res.message || "멤버 목록을 불러오지 못했습니다.")); return; }
-      this._apply(res);
-    } else {
-      await AppStore.loadLazy();   // 다른 프로젝트의 서브시스템 목록
-      this._apply({
-        users: this._localUsers().list.map(u => Object.assign({}, u, { sysAdmin: ProjectContext.isAdminUser(u), pwdDefault: !u.pwdHash, projectRoles: u.projectRoles || {} })),
-        projects: this._localProjects()
-      });
-    }
+    const res = await SyncManager.backend().adminUsers();
+    if (!res.ok) { showToast("⚠️ " + (res.error || "멤버 목록을 불러오지 못했습니다.")); return; }
+    this._apply(res);
     this.render();
   },
 
   async _save(req) {
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/admin/users/save", req);
-      if (!res.ok) return res.message || "저장하지 못했습니다.";
-      this._apply(res);
-    } else {
-      const { st, list } = this._localUsers();
-      const key = req.empNo.toLowerCase();
-      let row = list.find(u => String(u.empNo || "").toLowerCase() === key);
-      if (req.isNew && row) return `이미 등록된 멤버 ID입니다: ${req.empNo}`;
-      const me = String(AuthManager.getCurrentUser().empNo).toLowerCase();
-      // 시스템 관리자 권한은 시스템 관리자만 바꿈 — 그 밖의 사람이 저장하면 예전 값 그대로
-      const admin = key === "admin" ? true : (ProjectManager.isSysAdmin() ? req.sysAdmin : !!(row && ProjectContext.isAdminUser(row)));
-      if (key === me && !admin) return "자기 자신의 관리자 권한은 해제할 수 없습니다.";
-      if (!row) { row = { empNo: req.empNo, pwdHash: "", lang: "ko" }; list.push(row); }
-      const first = Object.values(req.projectRoles)[0];
-      Object.assign(row, { name: req.name, dept: req.dept, projectRoles: req.projectRoles,
-        role: admin ? "SYS_ADMIN" : (first ? first.role : "MEMBER"), subsystem: admin ? "ALL" : (first ? first.subsystem : "ALL") });
-      if (req.pwdReset) { row.pwdHash = ""; row.pwdTemp = false; row.pwdAt = AuthManager.pwdStamp(); }
-      st.projectUsers = list;
-      this._localWrite(st, row.empNo);
-    }
+    const res = await SyncManager.backend().saveAdminUser(req);
+    if (!res.ok) return res.error || "저장하지 못했습니다.";
     await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
-    if (!this.isServer()) await this.load();
+    this._apply(res);
     return "";
   },
 
   async _delete(empNo) {
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/admin/users/delete", { empNo });
-      if (!res.ok) return res.message || "삭제하지 못했습니다.";
-      this._apply(res);
-    } else {
-      const { st, list } = this._localUsers();
-      const key = String(empNo).toLowerCase();
-      if (key === "admin") return "기본 관리자(admin) 계정은 삭제할 수 없습니다.";
-      if (key === String(AuthManager.getCurrentUser().empNo).toLowerCase()) return "지금 선택한 계정은 삭제할 수 없습니다.";
-      st.projectUsers = list.filter(u => String(u.empNo || "").toLowerCase() !== key);
-      this._localWrite(st, empNo);
-    }
+    const res = await SyncManager.backend().deleteAdminUser(empNo);
+    if (!res.ok) return res.error || "삭제하지 못했습니다.";
     await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
-    if (!this.isServer()) await this.load();
+    this._apply(res);
     return "";
   },
 

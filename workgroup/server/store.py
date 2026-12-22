@@ -441,6 +441,13 @@ class Store:
         return out
 
     @classmethod
+    def _forget(cls, key):
+        """그 자료 묶음으로 만든 기억만 지움 (다른 묶음의 보기 결과는 그대로 — 저장이 잦아도 읽기가 다시 계산하지 않게)"""
+        base = str(key).split("::")[-1]
+        for k in [k for k in cls._MEMO if base in k[0]]:
+            cls._MEMO.pop(k, None)
+
+    @classmethod
     def _read_view(cls, cur, key):
         cur.execute("SELECT UPDATED_AT, VER, LENGTH(PART_REVS_JSON), LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
         head = cur.fetchone()
@@ -450,7 +457,7 @@ class Store:
         if hit and hit[0] == head:
             return hit[1], hit[2]
         if hit:
-            cls._MEMO.clear()   # 바뀐 자료 — 예전 값으로 만든 결과가 메모리에 남지 않게
+            cls._forget(key)   # 바뀐 자료 — 예전 값으로 만든 결과가 메모리에 남지 않게
         value, revs = cls._read_dataset(cur, key)
         if len(cls._VIEW_CACHE) >= cls._VIEW_MAX:
             cls._VIEW_CACHE.clear()
@@ -461,7 +468,7 @@ class Store:
     def _touch(cls, cur, key, who, json_text=None, revs_text=None):
         """묶음 머리줄: 수정 시각 · 사람 · VER +1 (읽기 캐시가 바뀐 것을 알아봄)"""
         cls._VIEW_CACHE.pop(key, None)
-        cls._MEMO.clear()
+        cls._forget(key)
         old = cur.execute("SELECT VER FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone()
         db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json_text, "PART_REVS_JSON": revs_text,
                                            "UPDATED_AT": now_str(), "UPDATED_BY": who, "VER": int((old and old[0]) or 0) + 1}, ["DATA_KEY"])
@@ -733,7 +740,7 @@ class Store:
             conn = cls.connect()
             conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
-                value, _ = cls._read_dataset(conn.cursor(), "projectUsers")
+                value, _ = cls._read_view(conn.cursor(), "projectUsers")   # 요청마다 부름(세션 갱신) — 읽기 캐시, 돌려준 값은 읽기만
                 return value or []
             finally:
                 conn.close()

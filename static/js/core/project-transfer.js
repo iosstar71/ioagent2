@@ -12,14 +12,12 @@ var ProjectTransfer = {
   BUNDLE: "IOSTAR_PROJECTS_BUNDLE_v1",
   NEW: "__NEW__",
   keys() { return ProjectData.BASE_KEYS.concat(ProjectData.TASK_KEYS); },
-  isServer() { return ProjectData.isServer(); },
   _c(v) { return JSON.parse(JSON.stringify(v === undefined ? null : v)); },
   _norm(n) { return String(n || "").replace(/\s+/g, " ").trim().toLowerCase(); },
   allUsers() { return ProjectContext.allUsers && ProjectContext.allUsers.length ? ProjectContext.allUsers : (projectUsers || []); },
   // 모든 프로젝트의 참여 정보가 든 작업자 목록 (DB 서버는 화면에 지금 프로젝트 참여 정보만 있으므로 관리자 API 로)
   async fullUsers() {
-    if (!this.isServer()) return this.allUsers();
-    const res = await ServerBackend.request("/api/admin/users/list", {});
+    const res = await SyncManager.backend().allAccounts();   // 멤버 관리 약속
     return res.ok ? res.users : this.allUsers();
   },
 
@@ -58,13 +56,10 @@ var ProjectTransfer = {
       // [Workgroup] 화면은 주간보고 · 회의의 머리만 가진 경우가 있음 — 내보내기 · 비교는 본문까지
       if (!(await BodyLoad.all())) throw new Error(I18N.t("주간보고 · 회의 내용을 서버에서 받지 못했습니다."));
       Object.assign(out, ProjectData.collect());
-    } else if (this.isServer()) {
-      const res = await ServerBackend.request("/api/db/load", { keys: this.keys(), projectId: pid, full: true }, "POST", 60000);
-      if (!res.ok) throw new Error(res.message || "프로젝트 자료를 읽지 못했습니다.");
-      this.keys().forEach(k => { out[k] = res.data[k] !== undefined ? res.data[k] : (k === "projectConfig" ? {} : []); });
     } else {
-      const st = LocalBackend._read(pid) || {};
-      this.keys().forEach(k => { out[k] = this._c(st[k] !== undefined ? st[k] : (k === "projectConfig" ? {} : [])); });
+      const res = await SyncManager.backend().loadProject(pid, this.keys());   // 프로젝트 약속 — 다른 프로젝트 자료 (본문까지)
+      if (!res.ok) throw new Error(res.error || "프로젝트 자료를 읽지 못했습니다.");
+      this.keys().forEach(k => { out[k] = res.data[k] !== undefined ? this._c(res.data[k]) : (k === "projectConfig" ? {} : []); });
     }
     return { data: out, users: this._usersOf(pid, users) };
   },
@@ -264,19 +259,11 @@ var ProjectTransfer = {
     const y = new Date().getFullYear();
     const start = /^\d{4}-\d{2}-\d{2}$/.test(cfg.projectStartDate || "") ? cfg.projectStartDate : `${y}-01-01`;
     const end = /^\d{4}-\d{2}-\d{2}$/.test(cfg.projectEndDate || "") && cfg.projectEndDate >= start ? cfg.projectEndDate : `${start.slice(0, 4)}-12-31`;
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/projects/create", { name, startDate: start, endDate: end, copyFrom: "", copySubsystems: false, restricted: false });
-      if (!res.ok) throw new Error(res.message || "프로젝트를 만들지 못했습니다.");
-      return res.project.id;
-    }
-    const list = ProjectContext.localList();
-    let seq = 1;
-    while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
-    const pid = `P${String(seq).padStart(3, "0")}`;
-    list.push({ id: pid, name, code: String((cfg && cfg.fileCode) || ""), status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.stamp(), createdBy: AuthManager.getCurrentUser().empNo });
-    LocalBackend.createProjectStore(pid, ProjectManager._template(name, start, end, false));
-    ProjectContext.saveLocalList(list);
-    return pid;
+    // 프로젝트 약속 (들여오기: 작업 폴더 · 만든 사람 역할은 들여온 자료가 정함)
+    const res = await SyncManager.backend().createProject({ name, start, end, code: String((cfg && cfg.fileCode) || ""), importing: true,
+      template: () => ProjectManager._template(name, start, end, false) });
+    if (!res.ok) throw new Error(res.error || "프로젝트를 만들지 못했습니다.");
+    return res.project.id;
   },
 
   // 프로젝트 자료 + 참여자 쓰기 (replace=true 면 그 프로젝트의 Task 정보를 먼저 비움, 이름은 그대로)
@@ -286,40 +273,7 @@ var ProjectTransfer = {
     const keepName = replace ? ((ProjectData.projects().find(p => p.id === pid) || {}).name) : item.name;
     data.projectConfig = Object.assign({}, data.projectConfig || {}, { projectName: keepName || item.name });
     delete data.projectConfig.uiTheme;
-    if (this.isServer()) {
-      if (replace) {
-        const r = await ServerBackend.request("/api/projects/clear-tasks", { ids: [pid] }, "POST", 60000);
-        if (!r.ok) throw new Error(r.message || "기존 자료를 비우지 못했습니다.");
-      }
-      // 바꾸기(replace): 파일에 없는 기존 행(서브시스템 · 표준 산출물 등)은 지움
-      const prev = replace ? (await this.load(pid)).data : {};
-      const changes = {};
-      this.keys().forEach(k => {
-        if (data[k] === undefined) return;
-        const parts = {};
-        if (replace && prev[k] !== undefined) Partition.split(k, prev[k]).forEach((v, p) => { parts[p] = null; });
-        Partition.split(k, data[k]).forEach((v, p) => { parts[p] = v; });
-        changes[k] = { parts, base: {} };
-      });
-      const res = await ServerBackend.request("/api/db/save", { changes, force: true, lockBypass: true, projectId: pid }, "POST", 60000);
-      if (!res.ok) throw new Error(res.message || "자료를 저장하지 못했습니다.");
-      const urows = {};
-      (item.users || []).forEach(u => {
-        const cur = this.allUsers().find(x => String(x.empNo).toLowerCase() === String(u.empNo).toLowerCase());
-        if (cur && ProjectContext.isAdminUser(cur)) return;
-        const row = cur ? this._c(cur) : { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "ALL", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" };
-        delete row.pwdHash;
-        row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: AuthManager.normalizeRole(u.role) === "SYS_ADMIN" ? "PM" : AuthManager.normalizeRole(u.role), subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
-        urows[row.empNo] = row;
-      });
-      if (Object.keys(urows).length) {
-        const ur = await ServerBackend.request("/api/db/save", { changes: { projectUsers: { parts: urows, base: {} } }, force: true, lockBypass: true, projectId: pid });
-        if (!ur.ok) throw new Error(ur.message || "멤버를 저장하지 못했습니다.");
-      }
-      await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
-      return;
-    }
-    this.writeLocal(pid, item, data);
+    await SyncManager.backend().importProject(pid, item, data, replace);   // 프로젝트 약속
     await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
   },
 

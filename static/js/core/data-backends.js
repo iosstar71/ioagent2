@@ -469,7 +469,131 @@ var LocalBackend = {
     return { ok: true };
   },
 
-  // ---- 프로젝트 약속 ----
+  // ---- 프로젝트 약속 (Workgroup /api/projects/*) ----
+  storageLabel() { return (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? I18N.tf("작업 폴더 {f}", { f: SaveFolder.label() }) : "이 PC 브라우저 저장소"; },
+  createNote(folder, base) { return `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`; },
+  async listProjects(admin) {
+    const u = AuthManager.getCurrentUser(), list = ProjectContext.localList();
+    return { ok: true, projects: admin ? list : list.filter(p => p.id === ProjectContext.current && ProjectContext.canAccess(Object.assign({}, u, { role: u.baseRole || u.role }), p)) };
+  },
+  // 새 프로젝트: 다음 번호 P001… · 처음 자료는 화면이 준 틀(o.template) · 작업 폴더 projects/ 에 바로 · 만든 PM 은 그 프로젝트의 PM
+  async createProject(o) {
+    const list = ProjectContext.localList(), u = AuthManager.getCurrentUser();
+    let seq = 1;
+    while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
+    const project = { id: `P${String(seq).padStart(3, "0")}`, name: o.name, status: "ACTIVE", restricted: !!o.restricted,
+      members: o.restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo };
+    const tpl = o.template();
+    delete tpl.projectConfig.customFileName;   // 파일 이름은 약칭 + 프로젝트명 (SaveFolder.fileName)
+    if (o.code) { tpl.projectConfig.fileCode = o.code; project.code = o.code; }
+    this.createProjectStore(project.id, tpl);
+    list.push(project);
+    ProjectContext.saveLocalList(list);
+    if (o.importing) return { ok: true, project };   // 들여오기: 자료 · 참여자는 다음에 importProject 가 씀
+    if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(project.id);   // [SimpleL] 작업 폴더
+    if (ProjectManager.baseRole() !== "SYS_ADMIN") {
+      const row = AuthManager.findUser(u.empNo);
+      if (row) {
+        row.projectRoles = Object.assign({}, row.projectRoles, { [project.id]: { role: "PM", subsystem: "ALL" } });
+        await SyncManager.save(["projectUsers"], { notify: false });
+      }
+    }
+    return { ok: true, project };
+  },
+  async updateProject(pid, patch) {
+    const list = ProjectContext.localList(), p = list.find(x => x.id === pid);
+    if (!p) return { ok: false };
+    Object.assign(p, patch);
+    ProjectContext.saveLocalList(list);
+    if (typeof SaveFolder !== "undefined") await SaveFolder.patchMeta(pid);   // [SimpleL] 보관 · 참여자 제한은 프로젝트 파일에도
+    if (patch.name) {
+      if (pid === ProjectContext.current) { projectConfig.projectName = patch.name; persistChanges(); }   // 지금 프로젝트는 [저장] 때 기록
+      else await this.setStoredName(pid, patch.name);
+    }
+    return { ok: true };
+  },
+  async removeProject(pid, isCur) {
+    if (typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid); } catch (e) { console.warn("[LocalBackend] move to deleted folder failed", e); } }
+    this.removeProjectStore(pid);
+    ProjectContext.saveLocalList(ProjectContext.localList().filter(x => x.id !== pid));
+    let changed = false;
+    projectUsers.forEach(u => { if (u.projectRoles && u.projectRoles[pid]) { delete u.projectRoles[pid]; changed = true; } });
+    if (changed && !isCur) await SyncManager.save(["projectUsers"], { notify: false });
+    return { ok: true };
+  },
+  async projectMembers(src) {
+    return { ok: true, members: (ProjectContext.allUsers || []).filter(u => !ProjectContext.isAdminUser(u) && ProjectContext.member(u, src))
+      .map(u => Object.assign({ empNo: u.empNo, name: u.name }, ProjectContext.member(u, src))) };
+  },
+  async copyMembers(src, pid, emps) {
+    const copied = [];
+    emps.forEach(e => {
+      const full = ProjectContext.findAny(e), a = full && ProjectContext.member(full, src);
+      if (!a || ProjectContext.member(full, pid)) return;
+      let row = projectUsers.find(u => String(u.empNo).toLowerCase() === String(e).toLowerCase());
+      if (!row) { row = full; projectUsers.push(row); }
+      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: a.role, subsystem: a.subsystem || "ALL", dept: a.dept || "" } });
+      copied.push(e);
+    });
+    await SyncManager.save(["projectUsers"], { notify: false });
+    return { ok: true, copied };
+  },
+  // 다른 프로젝트 자료 (본문까지) · 프로젝트 들여오기 쓰기 (ProjectTransfer)
+  async loadProject(pid, keys) {
+    await AppStore.loadLazy();
+    const rd = this._reader(pid), data = {};
+    keys.forEach(k => { if (rd.has(k)) data[k] = rd.get(k); });
+    return { ok: true, data };
+  },
+  async importProject(pid, item, data) { await AppStore.loadLazy(); ProjectTransfer.writeLocal(pid, item, data); return { ok: true }; },
+  async allAccounts() { return { ok: true, users: ProjectTransfer.allUsers() }; },
+
+  // ---- 멤버 관리 약속 (Admin › 전체 멤버 — Workgroup /api/admin/users/*) ----
+  _accounts() { const st = this._read(ProjectContext.DEFAULT) || {}; return { st, list: Array.isArray(st.projectUsers) ? st.projectUsers : [] }; },
+  _accountsWrite(st, emp) {
+    const revs = this._readRevs(ProjectContext.DEFAULT);
+    revs.projectUsers = revs.projectUsers || {};
+    const cur = revs.projectUsers[emp];
+    revs.projectUsers[emp] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: DayUtil.stamp() };
+    this._write(ProjectContext.DEFAULT, st, revs);
+  },
+  async adminUsers() {
+    await AppStore.loadLazy();   // 다른 프로젝트의 서브시스템 목록
+    const projects = ProjectContext.localList().map(p => {
+      let subs = [];
+      if (p.id === ProjectContext.current) subs = (subsystemsMeta || []).map(m => m.name || m.code);
+      else { const st = this._read(p.id); subs = ((st && st.subsystemsMeta) || []).map(m => m.name || m.code); }
+      return { id: p.id, name: p.id === ProjectContext.current ? (projectConfig.projectName || p.name) : p.name, status: p.status || "ACTIVE", subsystems: subs.filter(Boolean) };
+    });
+    return { ok: true, users: this._accounts().list.map(u => Object.assign({}, u, { sysAdmin: ProjectContext.isAdminUser(u), pwdDefault: !u.pwdHash, projectRoles: u.projectRoles || {} })), projects };
+  },
+  async saveAdminUser(req) {
+    const { st, list } = this._accounts();
+    const key = req.empNo.toLowerCase();
+    let row = list.find(u => String(u.empNo || "").toLowerCase() === key);
+    if (req.isNew && row) return { ok: false, error: `이미 등록된 멤버 ID입니다: ${req.empNo}` };
+    const me = String(AuthManager.getCurrentUser().empNo).toLowerCase();
+    // 시스템 관리자 권한은 시스템 관리자만 바꿈 — 그 밖의 사람이 저장하면 예전 값 그대로
+    const admin = key === "admin" ? true : (ProjectManager.isSysAdmin() ? req.sysAdmin : !!(row && ProjectContext.isAdminUser(row)));
+    if (key === me && !admin) return { ok: false, error: "자기 자신의 관리자 권한은 해제할 수 없습니다." };
+    if (!row) { row = { empNo: req.empNo, pwdHash: "", lang: "ko" }; list.push(row); }
+    const first = Object.values(req.projectRoles)[0];
+    Object.assign(row, { name: req.name, dept: req.dept, projectRoles: req.projectRoles,
+      role: admin ? "SYS_ADMIN" : (first ? first.role : "MEMBER"), subsystem: admin ? "ALL" : (first ? first.subsystem : "ALL") });
+    if (req.pwdReset) { row.pwdHash = ""; row.pwdTemp = false; row.pwdAt = AuthManager.pwdStamp(); }
+    st.projectUsers = list;
+    this._accountsWrite(st, row.empNo);
+    return this.adminUsers();
+  },
+  async deleteAdminUser(empNo) {
+    const { st, list } = this._accounts();
+    const key = String(empNo).toLowerCase();
+    if (key === "admin") return { ok: false, error: "기본 관리자(admin) 계정은 삭제할 수 없습니다." };
+    if (key === String(AuthManager.getCurrentUser().empNo).toLowerCase()) return { ok: false, error: "지금 선택한 계정은 삭제할 수 없습니다." };
+    st.projectUsers = list.filter(u => String(u.empNo || "").toLowerCase() !== key);
+    this._accountsWrite(st, empNo);
+    return this.adminUsers();
+  },
   // 다른 프로젝트의 이름 (프로젝트 설정의 projectName 만 고침)
   async setStoredName(pid, name) {
     await AppStore.loadLazy();
@@ -620,6 +744,89 @@ var ServerBackend = {
     if (!res.ok) return { ok: false, error: res.message || "DB 조회 실패", network: res.network, authRequired: res.authRequired };
     if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
+  },
+  // 프로젝트 약속
+  storageLabel() { return "DB 서버 (모든 멤버 공유)"; },
+  createNote() { return "• 생성 완료 시 현재 연결된 <b>마스터 DB</b>에 바로 저장됩니다."; },
+  async listProjects() {
+    const res = await this.request("/api/projects/list", {});
+    if (!res.ok) return { ok: false, error: res.message || "" };
+    ProjectContext.syncMeta({ lastProjectId: res.lastProjectId });
+    return { ok: true, projects: res.projects };
+  },
+  async createProject(o) {
+    const res = await this.request("/api/projects/create", { name: o.name, startDate: o.start, endDate: o.end, copyFrom: o.copy ? ProjectContext.current : "", copySubsystems: o.copy, restricted: !!o.restricted });
+    return res.ok ? { ok: true, project: res.project } : { ok: false, error: res.message || "" };
+  },
+  async updateProject(pid, patch) {
+    const res = await this.request("/api/projects/update", Object.assign({ id: pid }, patch));
+    return res.ok ? { ok: true, reload: !!patch.name } : { ok: false, error: res.message || "" };
+  },
+  async removeProject(pid) {
+    const res = await this.request("/api/projects/delete", { id: pid });
+    return res.ok ? { ok: true } : { ok: false, error: res.message || "" };
+  },
+  async projectMembers(src) {
+    const res = await this.request("/api/projects/members", { fromProject: src });
+    return res.ok ? { ok: true, members: res.members || [] } : { ok: false, error: res.message || "" };
+  },
+  async copyMembers(src, pid, emps) {
+    const res = await this.request("/api/projects/copy-users", { fromProject: src, empNos: emps });
+    return res.ok ? { ok: true, copied: res.copied || [] } : { ok: false, error: res.message || "" };
+  },
+  async loadProject(pid, keys) {
+    const res = await this.request("/api/db/load", { keys, projectId: pid, full: true }, "POST", 60000);
+    return res.ok ? { ok: true, data: res.data || {} } : { ok: false, error: res.message || "" };
+  },
+  // 들여오기: (바꾸기면 먼저 Task 정보를 비우고 파일에 없는 기존 행을 지움) 자료 저장 → 참여자 저장
+  async importProject(pid, item, data, replace) {
+    if (replace) {
+      const r = await this.request("/api/projects/clear-tasks", { ids: [pid] }, "POST", 60000);
+      if (!r.ok) throw new Error(r.message || "기존 자료를 비우지 못했습니다.");
+    }
+    const prev = replace ? (await ProjectTransfer.load(pid)).data : {};
+    const changes = {};
+    ProjectTransfer.keys().forEach(k => {
+      if (data[k] === undefined) return;
+      const parts = {};
+      if (replace && prev[k] !== undefined) Partition.split(k, prev[k]).forEach((v, p) => { parts[p] = null; });
+      Partition.split(k, data[k]).forEach((v, p) => { parts[p] = v; });
+      changes[k] = { parts, base: {} };
+    });
+    const res = await this.request("/api/db/save", { changes, force: true, lockBypass: true, projectId: pid }, "POST", 60000);
+    if (!res.ok) throw new Error(res.message || "자료를 저장하지 못했습니다.");
+    const urows = {};
+    (item.users || []).forEach(u => {
+      const cur = ProjectTransfer.allUsers().find(x => String(x.empNo).toLowerCase() === String(u.empNo).toLowerCase());
+      if (cur && ProjectContext.isAdminUser(cur)) return;
+      const row = cur ? ProjectTransfer._c(cur) : { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "ALL", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" };
+      delete row.pwdHash;
+      const role = AuthManager.normalizeRole(u.role);
+      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
+      urows[row.empNo] = row;
+    });
+    if (Object.keys(urows).length) {
+      const ur = await this.request("/api/db/save", { changes: { projectUsers: { parts: urows, base: {} } }, force: true, lockBypass: true, projectId: pid });
+      if (!ur.ok) throw new Error(ur.message || "멤버를 저장하지 못했습니다.");
+    }
+    return { ok: true };
+  },
+  async allAccounts() {
+    const res = await this.request("/api/admin/users/list", {});
+    return res.ok ? { ok: true, users: res.users } : { ok: false, error: res.message || "" };
+  },
+  // 멤버 관리 약속
+  async adminUsers() {
+    const res = await this.request("/api/admin/users/list", {});
+    return res.ok ? Object.assign({}, res, { ok: true }) : { ok: false, error: res.message || "" };
+  },
+  async saveAdminUser(req) {
+    const res = await this.request("/api/admin/users/save", req);
+    return res.ok ? Object.assign({}, res, { ok: true }) : { ok: false, error: res.message || "" };
+  },
+  async deleteAdminUser(empNo) {
+    const res = await this.request("/api/admin/users/delete", { empNo });
+    return res.ok ? Object.assign({}, res, { ok: true }) : { ok: false, error: res.message || "" };
   },
   // 프로젝트 약속 — Task 정보 초기화 (지우기 전 자료는 서버 data/backups, 첨부파일은 휴지통)
   async clearTasks(ids) {

@@ -65,7 +65,7 @@
 ## 3. 사내 DB
 ### 3-1. 지금 모습
 - SQLite 파일 두 개: `data/wbs_enterprise.db`(업무 자료) · `data/audit_log.db`(감사 로그)
-- **진짜 자료는 `TB_WBS_DATASET` 한 표** — 자료 묶음(WBS · 요구사항 · 멤버 …)마다 한 줄, JSON 통째로 (`DATA_KEY` = `프로젝트ID::묶음이름`, 기본 프로젝트는 묶음 이름만)
+- **진짜 자료는 `TB_WBS_PART`(파티션마다 한 줄 — 서브시스템 · 행 ID · 사번으로 나눈 단위, 주간보고 · 회의 본문은 `BODY_JSON` 칸) + `TB_WBS_DATASET`(묶음마다 머리줄 · 통째 자료)** (`DATA_KEY` = `프로젝트ID::묶음이름`, 기본 프로젝트는 묶음 이름만 — 자세한 모양 `docs/DATA_MODEL.md` 4-1)
 - `TB_WBS_TASK` · `TB_WBS_REQ` · `TB_WBS_VOC` · `TB_WBS_DELIVERABLE` · `TB_WBS_SUBSYSTEM` · `TB_WBS_CONFIG` · `TB_WBS_NOTICE` · `TB_WBS_COMMUNICATION` 은 **조회용 사본**(다른 시스템 · 보고서가 SQL 로 읽으라고 만든 것). 저장할 때마다 위 JSON 에서 다시 씀 — 없어도 프로그램은 동작
 - 그 밖: `TB_PROJECT`(프로젝트 목록) · `TB_META`(설정 값) · `TB_WBS_CHAT` · `TB_ATTACH`(첨부 목록, 파일은 `upload/` 폴더) · `TB_LOCK` · `TB_LOCK_LOG`(체크아웃) · `TB_AUDIT_LOG`
 - 표 정의는 각 파일의 `CREATE TABLE` (`server/store.py` · `files.py` · `locks.py` · `audit.py`) — 처음 켤 때 없으면 만듦

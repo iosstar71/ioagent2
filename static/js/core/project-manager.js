@@ -11,7 +11,6 @@
 var ProjectManager = {
   _editingMembers: null,
 
-  isServer() { return typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },
   baseRole() {
     const u = AuthManager.getCurrentUser();
     return AuthManager.normalizeRole(u.baseRole || u.role);
@@ -30,17 +29,8 @@ var ProjectManager = {
 
   // ---- 목록 ----
   async refreshList() {
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/projects/list", {});
-      if (res.ok) {
-        ProjectContext.syncMeta({ lastProjectId: res.lastProjectId });
-        if (Array.isArray(res.projects)) ProjectContext.projects = res.projects;
-      }
-    } else {
-      const u = AuthManager.getCurrentUser();
-      const list = ProjectContext.localList();
-      ProjectContext.projects = this.isAdmin() ? list : list.filter(p => p.id === ProjectContext.current && ProjectContext.canAccess(Object.assign({}, u, { role: u.baseRole || u.role }), p));
-    }
+    const res = await SyncManager.backend().listProjects(this.isAdmin());   // 프로젝트 약속
+    if (res.ok && Array.isArray(res.projects)) ProjectContext.projects = res.projects;
     return ProjectContext.projects;
   },
 
@@ -97,7 +87,7 @@ var ProjectManager = {
       if (!ProjectContext.isDefault()) {
         showToast("⚠️ 선택했던 프로젝트에 접근할 수 없어 기본 프로젝트로 전환합니다.");
         ProjectContext.set(ProjectContext.DEFAULT);
-        if (!this.isServer()) { setTimeout(() => AppStore.reload(), 400); return false; }
+        if (SyncManager.backend().accountsInBrowser) { setTimeout(() => AppStore.reload(), 400); return false; }   // 로그인 전에 읽어 둔 자료 → 다시 읽음
       }
     }
     if (!ProjectContext.isDefault() && ProjectContext.current) {
@@ -210,7 +200,7 @@ var ProjectManager = {
     const active = list.filter(p => p.status !== "ARCHIVED").length;
     const canCreate = this.canCreate();
     const canManage = canCreate || this.canManage(cur);
-    const mode = this.isServer() ? "DB 서버 (모든 멤버 공유)" : ((typeof SaveFolder !== "undefined" && SaveFolder.handle) ? I18N.tf("작업 폴더 {f}", { f: SaveFolder.label() }) : "이 PC 브라우저 저장소");
+    const mode = SyncManager.backend().storageLabel();
     boxes.forEach(box => {
       const compact = box.getAttribute("data-project-panel") === "compact";
       const rows = `
@@ -292,9 +282,7 @@ var ProjectManager = {
     if (!noteEl) return;
     const base = this._wizFileBase(codeEl ? codeEl.value.trim() : "", nameEl ? nameEl.value.trim() : "") || "신규프로젝트";
     const folder = (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? `작업 폴더(${SaveFolder.label()}/projects)` : "작업 폴더";
-    const saveNote = this.isServer()
-      ? "• 생성 완료 시 현재 연결된 <b>마스터 DB</b>에 바로 저장됩니다."
-      : `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`;
+    const saveNote = SyncManager.backend().createNote(folder, base);
     if (this._wizMode === "blank") {
       noteEl.innerHTML =
         `• 신규 빈 프로젝트는 초기 데이터가 비어 있으며, <b>admin 계정 1개만</b> 생성됩니다.<br>` + saveNote;
@@ -415,35 +403,10 @@ var ProjectManager = {
     const restricted = false;
     if (!name) { showToast("⚠️ 프로젝트명을 입력해 주세요."); return null; }
     if (!start || !end || start > end) { showToast("⚠️ 프로젝트 시작일과 종료일을 확인하세요."); return null; }
-    let project;
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/projects/create", { name, startDate: start, endDate: end, copyFrom: copy ? ProjectContext.current : "", copySubsystems: copy, restricted });
-      if (!res.ok) { showToast("❌ 프로젝트 만들기 실패: " + (res.message || "")); return null; }
-      project = res.project;
-    } else {
-      const list = ProjectContext.localList();
-      let seq = 1;
-      while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
-      const u = AuthManager.getCurrentUser();
-      project = {
-        id: `P${String(seq).padStart(3, "0")}`, name, status: "ACTIVE", restricted,
-        members: restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo
-      };
-      const tpl = this._template(name, start, end, copy);
-      delete tpl.projectConfig.customFileName;   // 파일 이름은 약칭 + 프로젝트명 (SaveFolder.fileName)
-      if (code) { tpl.projectConfig.fileCode = code; project.code = code; }
-      LocalBackend.createProjectStore(project.id, tpl);
-      list.push(project);
-      ProjectContext.saveLocalList(list);
-      if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(project.id);   // [SimpleL] 작업 폴더 projects/ 에 바로
-      if (this.baseRole() !== "SYS_ADMIN") {
-        const row = AuthManager.findUser(u.empNo);
-        if (row) {
-          row.projectRoles = Object.assign({}, row.projectRoles, { [project.id]: { role: "PM", subsystem: "ALL" } });
-          await SyncManager.save(["projectUsers"], { notify: false });
-        }
-      }
-    }
+    // 프로젝트 약속 — 빈 프로젝트의 처음 자료(설정 · SDLC · 공휴일)는 SimpleL JS 서버가 이 틀로, Workgroup 은 서버가 만듦
+    const res = await SyncManager.backend().createProject({ name, start, end, copy, code, restricted, template: () => this._template(name, start, end, copy) });
+    if (!res.ok) { showToast("❌ 프로젝트 만들기 실패: " + (res.error || "")); return null; }
+    const project = res.project;
     showToast(`✅ 새 프로젝트 [${project.name}] (${project.id})를 만들었습니다.`);
     await ProjectContext.rememberProject(project.id);
     if ((ProjectContext.isDefault() && ProjectContext.hidesDefault())) {
@@ -459,29 +422,12 @@ var ProjectManager = {
   },
 
   async _update(pid, patch) {
-    if (this.isServer()) {
-      const res = await ServerBackend.request("/api/projects/update", Object.assign({ id: pid }, patch));
-      if (!res.ok) { showToast("❌ 변경 실패: " + (res.message || "")); return false; }
-    } else {
-      const list = ProjectContext.localList();
-      const p = list.find(x => x.id === pid);
-      if (!p) return false;
-      Object.assign(p, patch);
-      ProjectContext.saveLocalList(list);
-      if (typeof SaveFolder !== "undefined") await SaveFolder.patchMeta(pid);   // [SimpleL] 보관 · 참여자 제한은 프로젝트 파일에도
-      if (patch.name) {
-        if (pid === ProjectContext.current) {
-          projectConfig.projectName = patch.name;
-          persistChanges();
-        } else {
-          await LocalBackend.setStoredName(pid, patch.name);
-        }
-      }
-    }
+    const res = await SyncManager.backend().updateProject(pid, patch);   // 프로젝트 약속
+    if (!res.ok) { if (res.error) showToast("❌ 변경 실패: " + res.error); return false; }
     if (patch.name && pid === ProjectContext.current) {
       projectConfig.projectName = patch.name;
       if (typeof renderProjectTitles === "function") renderProjectTitles();
-      if (this.isServer()) SyncManager.refresh(["projectConfig"], { silent: true, skipConfirm: true });
+      if (res.reload) SyncManager.refresh(["projectConfig"], { silent: true, skipConfirm: true });   // 서버가 프로젝트 설정의 이름도 바꿈
     }
     await this.refreshList();
     this.renderList();
@@ -531,17 +477,8 @@ var ProjectManager = {
         if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
-      if (!this.isServer() && typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid); } catch (e) { console.warn("[ProjectManager] move to deleted folder failed", e); } }
-      if (this.isServer()) {
-        const res = await ServerBackend.request("/api/projects/delete", { id: pid });
-        if (!res.ok) { this._switching = false; SyncManager._suspendAuto = false; return showToast("❌ 삭제 실패: " + (res.message || "")); }
-      } else {
-        LocalBackend.removeProjectStore(pid);
-        ProjectContext.saveLocalList(ProjectContext.localList().filter(x => x.id !== pid));
-        let changed = false;
-        projectUsers.forEach(u => { if (u.projectRoles && u.projectRoles[pid]) { delete u.projectRoles[pid]; changed = true; } });
-        if (changed && !isCur) await SyncManager.save(["projectUsers"], { notify: false });
-      }
+      const res = await SyncManager.backend().removeProject(pid, isCur);   // 프로젝트 약속
+      if (!res.ok) { this._switching = false; SyncManager._suspendAuto = false; return showToast("❌ 삭제 실패: " + (res.error || "")); }
       showToast(`🗑️ [${p.name}] 프로젝트를 삭제했습니다.`);
       if (isCur) {
         const rem = (ProjectContext.visibleList ? ProjectContext.visibleList(ProjectContext.projects || []) : []).filter(x => x.id !== pid);
@@ -653,13 +590,8 @@ var UserCopy = {
     const body = document.getElementById("ucBody");
     let members = [];
     if (src) {
-      if (ProjectManager.isServer()) {
-        const res = await ServerBackend.request("/api/projects/members", { fromProject: src });
-        members = res.ok ? res.members || [] : [];
-      } else {
-        members = (ProjectContext.allUsers || []).filter(u => !ProjectContext.isAdminUser(u) && ProjectContext.member(u, src))
-          .map(u => Object.assign({ empNo: u.empNo, name: u.name }, ProjectContext.member(u, src)));
-      }
+      const res = await SyncManager.backend().projectMembers(src);   // 프로젝트 약속
+      members = res.ok ? res.members || [] : [];
     }
     const here = new Set(projectUsers.filter(u => ProjectContext.member(u)).map(u => String(u.empNo).toLowerCase()));
     this._members = members;
@@ -683,25 +615,11 @@ var UserCopy = {
     const emps = Array.prototype.map.call(document.querySelectorAll("#ucBody .uc-pick:checked:not([disabled])"), c => c.value);
     if (!src || !emps.length) return showToast("복사할 멤버를 고르세요.");
     const pid = ProjectContext.current;
-    let copied = [];
-    if (ProjectManager.isServer()) {
-      if (SyncManager.isDirty(["projectUsers"])) await SyncManager.save(["projectUsers"], { notify: false });
-      const res = await ServerBackend.request("/api/projects/copy-users", { fromProject: src, empNos: emps });
-      if (!res.ok) return showToast("❌ 복사 실패: " + (res.message || ""));
-      copied = res.copied || [];
-      await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
-    } else {
-      emps.forEach(e => {
-        const full = ProjectContext.findAny(e);
-        const a = full && ProjectContext.member(full, src);
-        if (!a || ProjectContext.member(full, pid)) return;
-        let row = projectUsers.find(u => String(u.empNo).toLowerCase() === String(e).toLowerCase());
-        if (!row) { row = full; projectUsers.push(row); }
-        row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: a.role, subsystem: a.subsystem || "ALL", dept: a.dept || "" } });
-        copied.push(e);
-      });
-      await SyncManager.save(["projectUsers"], { notify: false });
-    }
+    if (SyncManager.isDirty(["projectUsers"])) await SyncManager.save(["projectUsers"], { notify: false });
+    const res = await SyncManager.backend().copyMembers(src, pid, emps);   // 프로젝트 약속
+    if (!res.ok) return showToast("❌ 복사 실패: " + (res.error || ""));
+    const copied = res.copied || [];
+    await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
     this.close();
     renderProjectUsersTable();
     showToast(`📥 멤버 ${copied.length}명을 이 프로젝트로 복사했습니다.`);

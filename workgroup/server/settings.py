@@ -27,8 +27,29 @@ def theme_name(v):
     return v if v in ("light", "dark", "pop") else "light"
 
 
+_APP_CONFIG_CACHE = {}
+
+
 def load_app_config(base_dir):
-    """[v1.2.0] conf/app.ini 읽기 (tools/app_config.py 와 같은 규칙, 서버 단독 실행을 위해 내장)"""
+    """conf/app.ini 읽기 (tools/app_config.py 와 같은 규칙, 서버 단독 실행을 위해 내장).
+    요청마다 불러도 됨 — 파일의 수정 시각 · 크기가 같으면 앞서 읽은 값을 복사해 돌려줌 (고치면 다음 요청부터 바로 반영)"""
+    path = pathlib.Path(base_dir) / "conf" / "app.ini"
+    if not path.exists():
+        path = pathlib.Path(base_dir) / "app.ini"
+    try:
+        st = path.stat()
+        sig = (str(path), st.st_mtime_ns, st.st_size)
+    except OSError:
+        sig = (str(path), None, None)
+    hit = _APP_CONFIG_CACHE.get(str(base_dir))
+    if hit and hit[0] == sig:
+        return dict(hit[1])
+    cfg = _read_app_config(base_dir)
+    _APP_CONFIG_CACHE[str(base_dir)] = (sig, cfg)
+    return dict(cfg)
+
+
+def _read_app_config(base_dir):
     cfg = {"product_name": "IOSTAR-PM", "edition": "KR", "version": "1.2.0", "default_lang": "ko",
            "default_ui": "standard", "allow_ui_switch": "1", "default_theme": "light",
            "host": "0.0.0.0", "port": "8080", "db_file": "wbs_enterprise.db", "log_dir": "logs",

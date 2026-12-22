@@ -15,7 +15,6 @@ var ProjectData = {
   LABELS: { historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", weeklyReportsData: "주간보고", vocData: "VOC", defectData: "테스트 결함", patchData: "패치 목록", dependencyData: "외부 의존", riskData: "리스크 · 이슈", staffingData: "투입 인력",
     meetingsData: "회의", noticesData: "공지", communicationsData: "업무 소통" },
 
-  isServer() { return typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },
   canManage() {
     const u = typeof AuthManager !== "undefined" ? AuthManager.getCurrentUser() : null;
     return !!u && (u.role === "SYS_ADMIN" || u.role === "PM");
@@ -147,7 +146,7 @@ var ProjectData = {
       standardDeliverablesMeta = [];
       this.TASK_KEYS.forEach(k => DataRegistry.set(k, []));
       if (typeof NoticeCommManager !== "undefined") NoticeCommManager.activeChannel = "전체";
-      if (this.isServer()) ServerBackend.request("/api/chat/clear", {});
+      if (typeof RealtimeChatManager !== "undefined") { RealtimeChatManager.messages = []; ServerBackend.request("/api/chat/clear", {}); }   // [Workgroup] 채팅
       StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 초기 상태로 되돌렸습니다. (이름 · 기간 · 멤버는 그대로)`);
   },
 
