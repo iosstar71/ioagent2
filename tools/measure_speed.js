@@ -10,6 +10,8 @@
 // - --trace: Chrome trace 에서 스타일 계산 · 배치 · 그리기 시간과, 강제 배치 계산을 부른 JS 위치를 함께 보임
 // - --profile: JS 프로파일 — 자기 시간이 긴 함수 10개 (어느 계산 · 그리기가 오래 걸리는지)
 // 시험 자료 파일이 필요하면 --save-big <파일.json> (늘린 프로젝트를 JSON 으로 저장 — [JSON 열기]로 열 수 있음)
+// --project <파일.json>: 샘플 대신 그 프로젝트 JSON 을 열어 잼 (대형 시험 자료 — tools/make_large_sample*.js).
+//   이때 「open」(다시 열기: 화면 읽기 + 로그인 + 자료 읽기 · 계산 + 첫 화면)과 「save」(Task 하나 고치고 [저장]) 도 잼
 // =============================================================================
 const { chromium } = require("playwright");
 const fs = require("fs"), os = require("os"), path = require("path"), net = require("net");
@@ -21,7 +23,7 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); if (i === -1) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = name => { const i = args.indexOf(name); if (i === -1) return false; args.splice(i, 1); return true; };
 const ROWS = parseInt(opt("--rows", "0"), 10), RATE = parseFloat(opt("--rate", "4")), RUNS = parseInt(opt("--runs", "3"), 10);
-const SAVE_BIG = opt("--save-big", ""), TRACE = flag("--trace"), PROFILE = flag("--profile");
+const SAVE_BIG = opt("--save-big", ""), PROJECT = opt("--project", ""), TRACE = flag("--trace"), PROFILE = flag("--profile");
 const ACTIONS = args.length ? args : ["tab-wbs", "tab-gantt", "tab-req", "tab-weekly-report", "theme:dark", "theme:light"];
 
 function freePort() { return new Promise(res => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => res(p)); }); }); }
@@ -77,6 +79,11 @@ async function runOnce(page, what) {
     else if (kind === "sub") ReportTabs.show(arg);
     else if (kind === "theme") changeTheme(arg);
     else if (kind === "call") { const [o, m] = arg.split("."); window[o][m](); }
+    else if (kind === "save") {   // Leaf Task 하나 실적을 고치고 저장 (저장 화면 · 기록까지)
+      const t = wbsData.find(x => x.isLeaf && +x.aProg < 100);
+      if (t) t.aProg = +t.aProg + 1;
+      await SyncManager.save(null, { notify: false });
+    }
     else if (kind === "edit") {
       let el = prep;
       if (el.classList.contains("wbs-ed")) { WbsLazyEdit.open(el, false); el = document.activeElement; }
@@ -93,6 +100,7 @@ async function runOnce(page, what) {
 async function reset(page, what) {
   await page.evaluate(async what => {
     const [kind] = what.includes(":") ? what.split(":") : ["tab"];
+    if (kind === "save") return;
     if (kind === "tab") GShell.go(what === "tab-home" ? "tab-req" : "tab-home");
     else if (kind === "theme") changeTheme(what.endsWith("light") ? "dark" : "light");
     else if (kind === "sub") ReportTabs.show(what.endsWith("weekly") ? "view" : "weekly");
@@ -138,6 +146,65 @@ async function openSample(browser, url) {
   return page;
 }
 
+// 프로젝트 JSON 파일을 연 페이지 — [JSON 열기]로 넣고 그 프로젝트로 들어감
+async function openProject(browser, url, file) {
+  const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
+  const page = await ctx.newPage();
+  page.errs = []; page.on("pageerror", e => page.errs.push(e.message));
+  await page.goto(url); await page.waitForTimeout(1500);
+  await page.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"); AuthManager.openLogin(); });
+  await login(page, "1234");
+  const t0 = Date.now();
+  await page.setInputFiles("#simpleProjectJsonInput", file);
+  await page.waitForTimeout(2000);
+  await page.evaluate(() => { try { closePromptDialog(true); } catch (e) {} }).catch(() => {});
+  const name = JSON.parse(fs.readFileSync(file, "utf8")).projectName || "";
+  // 큰 파일은 읽고 저장한 뒤 화면을 다시 엶 — 목록에 그 프로젝트가 보일 때까지 기다림
+  let pid = null;
+  for (let i = 0; i < 240 && !pid; i++) {
+    await page.waitForTimeout(500);
+    pid = await page.evaluate(n => { const p = (window.ProjectContext && ProjectContext.localList() || []).find(x => x.name === n); return p ? p.id : null; }, name).catch(() => null);
+  }
+  page.importMs = Date.now() - t0;
+  await page.waitForTimeout(2000);
+  if (await page.evaluate(() => ProjectContext.current).catch(() => null) !== pid) await page.evaluate(pid => ProjectManager.switchTo(pid), pid).catch(() => {});
+  // 화면이 다시 열리고 (로그인이 뜨면 로그인) 자료가 다 읽힐 때까지
+  for (let i = 0; i < 360; i++) {
+    await page.waitForTimeout(500);
+    const st = await page.evaluate(() => {
+      const lock = document.getElementById("securityLockOverlay"), inp = document.getElementById("inputSecurityEmpNo");
+      if (lock && lock.style.display !== "none" && inp && inp.offsetParent) return "login";
+      return typeof wbsData !== "undefined" && wbsData.length > 0 && typeof weeklyReportsData !== "undefined" && (!lock || lock.style.display === "none") ? "app" : "";
+    }).catch(() => "");
+    if (st === "login") await login(page, "Speed2026x!", pid);
+    if (st === "app") break;
+  }
+  await page.waitForTimeout(1500);
+  page.pid = pid;
+  return page;
+}
+// 다시 열기: 새로 고침 → (로그인이 뜨면 로그인) → 자료 읽기 · 계산 → 첫 화면이 그려질 때까지 (사람이 기다리는 시간, 입력 시간 빼고)
+async function reopen(page) {
+  const t0 = Date.now();
+  await page.reload();
+  const ready = () => page.waitForFunction(() => {
+    const lock = document.getElementById("securityLockOverlay");
+    const inp = document.getElementById("inputSecurityEmpNo");
+    if (lock && lock.style.display !== "none" && inp && inp.offsetParent) return "login";
+    return typeof wbsData !== "undefined" && wbsData.length > 0 && window.GShell && GShell.current && (!lock || lock.style.display === "none") ? "app" : false;
+  }, null, { timeout: 180000, polling: 50 }).then(h => h.jsonValue());
+  let st = await ready(), typing = 0;
+  if (st === "login") {
+    const t1 = Date.now();
+    await page.fill("#inputSecurityEmpNo", "admin"); await page.fill("#inputSecurityPassword", "Speed2026x!");
+    typing = Date.now() - t1;
+    await page.click("#btnLockSubmit");
+    st = await ready();
+  }
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return { total: Date.now() - t0 - typing };
+}
+
 // JS 프로파일 한 번: 함수별 자기 시간(ms) 상위 10개
 async function profiled(page, cdp, what) {
   await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 200 });
@@ -157,8 +224,12 @@ async function main() {
   const web = await startStatic();
   const browser = await chromium.launch();
   try {
-    const page = await openSample(browser, web.url), ctx = page.context(), errs = page.errs;
+    const page = PROJECT ? await openProject(browser, web.url, PROJECT) : await openSample(browser, web.url), ctx = page.context(), errs = page.errs;
     const n = ROWS ? await grow(page, ROWS) : await page.evaluate(() => wbsData.length);
+    if (PROJECT) {
+      const info = await page.evaluate(() => ({ weekly: weeklyReportsData.length, mb: (JSON.stringify(weeklyReportsData).length / 1048576).toFixed(1), sys: subsystemsMeta.length, users: (projectUsers || []).length }));
+      console.log(`project ${path.basename(PROJECT)}: WBS ${n} · subsystems ${info.sys} · members ${info.users} · weekly reports ${info.weekly} (${info.mb} MB) · import ${page.importMs} ms`);
+    }
     if (SAVE_BIG) {
       const json = await page.evaluate(() => JSON.stringify(SaveFolder.payload(), null, 2));
       fs.writeFileSync(SAVE_BIG, json); console.log(`saved ${SAVE_BIG} (${(json.length / 1048576).toFixed(1)} MB)`);
@@ -166,6 +237,11 @@ async function main() {
     const cdp = await ctx.newCDPSession(page);
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: RATE });
     console.log(`WBS ${n} rows · CPU x${RATE} · ${RUNS} runs (median ms)`);
+    if (PROJECT) {
+      const r = []; for (let i = 0; i < RUNS; i++) r.push(await reopen(page));
+      const all = r.map(x => x.total).sort((a, b) => a - b);
+      console.log(`  ${"open (reload → screen)".padEnd(24)} ${String(all[Math.floor(all.length / 2)]).padStart(6)}   (runs ${r.map(x => x.total).join(" / ")} — read data, recalculate, first screen)`);
+    }
     for (const what of ACTIONS) {
       const times = [];
       for (let i = 0; i < RUNS; i++) { await reset(page, what); times.push(await runOnce(page, what)); }
@@ -190,4 +266,4 @@ async function main() {
   }
 }
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { startStatic, openSample, grow, runOnce, reset, traced };
+module.exports = { startStatic, openSample, openProject, grow, runOnce, reset, traced };

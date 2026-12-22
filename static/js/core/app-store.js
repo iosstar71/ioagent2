@@ -63,10 +63,12 @@ var AppStore = {
       const tx = this._db.transaction(this.STORE, "readwrite");
       fn(tx.objectStore(this.STORE));
       const done = () => { this._pending--; if (!this._pending) { const w = this._waiters; this._waiters = []; w.forEach(f => f()); } };
+      // 쓰기 실패(용량 부족 · 값이 너무 큼 등)는 조용히 넘기지 않음 — 콘솔 + 알림
+      const fail = () => { console.error("[AppStore] IndexedDB write failed", tx.error); this.writeError = tx.error || true; done(); };
       tx.oncomplete = done;
-      tx.onerror = done;
-      tx.onabort = done;
-    } catch (e) { this._pending--; }
+      tx.onerror = fail;
+      tx.onabort = fail;
+    } catch (e) { this._pending--; console.error("[AppStore] IndexedDB write failed", e); this.writeError = e; }
   },
 
   getItem(k) { k = String(k); return this._m.has(k) ? this._m.get(k) : null; },
