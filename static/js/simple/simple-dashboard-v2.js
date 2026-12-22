@@ -6,8 +6,8 @@
 // =============================================================================
 var SimpleDashboardV2 = {
   _opsFilter: { domain: "ALL", system: "ALL", kind: "ALL" },
-  _opsSecOpen: { tracker: true, dep: true, pred: true, subsys: false, patch: false },
-  _opsSecDefaults: { tracker: true, dep: true, pred: true, subsys: false, patch: false },
+  _opsSecOpen: { tracker: true, subsys: false, patch: false },
+  _opsSecDefaults: { tracker: true, subsys: false, patch: false },
   _progFilter: { domain: "ALL", system: "ALL" },
   _bound: false,
 
@@ -33,6 +33,18 @@ var SimpleDashboardV2 = {
 
   _domOf(sys) {
     return (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "";
+  },
+
+  // 한 줄 요약 배너 (KPI 카드 대신 — 2026-12 사용자: 카드는 자리만 차지). 조각을 누르면 그 목록 (kind = 아래 지연 · 미결 현황 필터, tab = 화면)
+  //  items: [{ label, n, of?, bad?, badLabel?, kind?, tab? }]
+  _lineBanner(items) {
+    const esc = this._esc.bind(this);
+    const seg = x => {
+      const act = x.kind ? `data-v2-act="ops-kind" data-v2-val="${esc(x.kind)}"` : x.tab ? `data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}"` : "";
+      const badTxt = x.badLabel && x.bad ? ` <span class="ops-line-bad">(<span>${esc(x.badLabel)}</span> ${x.bad})</span>` : "";
+      return `<button type="button" class="ops-line-seg${x.bad ? " is-bad" : ""}" ${act}><span>${esc(x.label)}</span> <b>${x.n}</b>${x.of !== undefined ? `<span class="u-c-muted">/${x.of}</span>` : ""}${badTxt}</button>`;
+    };
+    return `<div class="ops-line u-mb-12">${items.map(seg).join('<span class="ops-line-dot">·</span>')}</div>`;
   },
 
   // WBS 화면(wbs-engine.js / wbs-table.js)과 100% 동일한 지연 판정 기준
@@ -77,6 +89,7 @@ var SimpleDashboardV2 = {
         }
       } else if (act === "ops-kind") {
         this._opsFilter.kind = btn.getAttribute("data-v2-val") || "ALL";
+        this._opsSecOpen.tracker = true;
         this.renderOps();
       } else if (act === "export-delay-xlsx") {
         this.exportDelayExcel();
@@ -266,28 +279,10 @@ var SimpleDashboardV2 = {
       ${this._heroBannerHtml(wp, achv, gap, refDate)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}
 
-      <div class="ops-kpi-grid u-mb-12">
-        <div class="kpi-card kpi-tone-info">
-          <div class="kpi-title">종합 계획 진척</div>
-          <div class="kpi-value">${wp.plan.toFixed(1)}%</div>
-          <div class="kpi-sub">기준일(${esc(refDate)}) 목표</div>
-        </div>
-        <div class="kpi-card ${achv >= 95 ? "kpi-tone-ok" : (achv >= 85 ? "kpi-tone-warn" : "kpi-tone-bad")}">
-          <div class="kpi-title">종합 실적 진척 (달성률 ${achv}%)</div>
-          <div class="kpi-value">${wp.actual.toFixed(1)}%</div>
-          <div class="kpi-sub">계획 대비 편차 <b>${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%p</b></div>
-        </div>
-        <div class="kpi-card ${delayed.length > 0 ? "kpi-tone-bad" : "kpi-tone-ok"}">
-          <div class="kpi-title">기준일 WBS 지연 Task</div>
-          <div class="kpi-value">${delayed.length}건</div>
-          <div class="kpi-sub">WBS 기준 지연(계획 대비 미달 · 종료 초과)</div>
-        </div>
-        <div class="kpi-card kpi-tone-warn">
-          <div class="kpi-title">완료 임박 Task (D-7)</div>
-          <div class="kpi-value">${upcoming.length}건</div>
-          <div class="kpi-sub">기준일로부터 7일 이내 종료 예정</div>
-        </div>
-      </div>
+      ${this._lineBanner([
+        { label: "지연 Task", n: delayed.length, bad: delayed.length, tab: "tab-wbs" },
+        { label: "7일 안 종료 예정 Task", n: upcoming.length, tab: "tab-wbs" }
+      ])}
 
       <div class="card u-mb-12">
         <div class="card-title u-flex u-jc-between u-ai-center">
@@ -458,7 +453,7 @@ var SimpleDashboardV2 = {
     const esc = this._esc.bind(this);
     const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
 
-    const filteredDelays = f.kind === "ALL" ? d.delayItems : d.delayItems.filter(x => x.kind === f.kind);
+    const filteredDelays = f.kind === "ALL" ? d.delayItems : d.delayItems.filter(x => x.kind === f.kind);   // 외부 의존 · 선행 Task 는 DepStatus 표
     const chipCls = (k, bad) => `neo-chip${bad ? " bad" : ""}${f.kind === k ? " active" : ""}`;
 
     let subsysDelayTotal = 0;
@@ -491,8 +486,7 @@ var SimpleDashboardV2 = {
     const openTracker = !!this._opsSecOpen.tracker;
     const openSubsys = !!this._opsSecOpen.subsys;
     const openPatch = !!this._opsSecOpen.patch;
-    const openDep = !!this._opsSecOpen.dep, openPred = !!this._opsSecOpen.pred;
-    const allOpsOpen = openTracker && openDep && openPred && openSubsys && (!hasPatch || openPatch);
+    const allOpsOpen = openTracker && openSubsys && (!hasPatch || openPatch);
     // 외부 의존 · 선행 Task (DepStatus) — 도메인 · 서브시스템 필터를 그대로
     const dc = DepStatus.collect(f.domain === "ALL" && f.system === "ALL" ? null : d.systems);
     const trackerBrief = d.delayItems.length
@@ -509,29 +503,14 @@ var SimpleDashboardV2 = {
         </div>
       `)}
 
-      <div class="ops-kpi-grid u-mb-12">
-        <div class="kpi-card ${d.reqDelayed.length ? "kpi-tone-bad" : "kpi-tone-ok"} u-pointer" data-v2-act="go-tab" data-v2-tab="tab-req">
-          <div class="kpi-title">📌 요구사항 (완료율 ${pct(d.reqDone, d.reqs.length)}%)</div>
-          <div class="kpi-value">${d.reqOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.reqs.length}</span></div>
-          <div class="kpi-sub">미결 ${d.reqOpen} · 연계 WBS 지연 <b class="${d.reqDelayed.length ? "u-c-danger" : ""}">${d.reqDelayed.length}건</b></div>
-        </div>
-        <div class="kpi-card ${d.vocDelayed.length ? "kpi-tone-bad" : "kpi-tone-info"} u-pointer" data-v2-act="go-tab" data-v2-tab="tab-voc">
-          <div class="kpi-title">💬 VOC (처리율 ${pct(d.vocDone, d.vocs.length)}%)</div>
-          <div class="kpi-value">${d.vocOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.vocs.length}</span></div>
-          <div class="kpi-sub">미결 ${d.vocOpen} · 목표일 지연 <b class="${d.vocDelayed.length ? "u-c-danger" : ""}">${d.vocDelayed.length}건</b></div>
-        </div>
-        <div class="kpi-card ${d.defDelayed.length || d.defSevere ? "kpi-tone-bad" : "kpi-tone-ok"} u-pointer" data-v2-act="go-tab" data-v2-tab="tab-defects">
-          <div class="kpi-title">🐞 테스트 결함 (조치율 ${pct(d.defDone, d.defs.length)}%)</div>
-          <div class="kpi-value">${d.defOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.defs.length}</span></div>
-          <div class="kpi-sub">심각 미결 <b class="${d.defSevere ? "u-c-danger" : ""}">${d.defSevere}</b> · 목표일 지연 <b class="${d.defDelayed.length ? "u-c-danger" : ""}">${d.defDelayed.length}건</b></div>
-        </div>
-        <div class="kpi-card ${d.actDelayed.length ? "kpi-tone-bad" : "kpi-tone-warn"} u-pointer" data-v2-act="go-tab" data-v2-tab="tab-meeting">
-          <div class="kpi-title">⚡ 회의 Action Item (완료율 ${pct(d.actDone, d.acts.length)}%)</div>
-          <div class="kpi-value">${d.actOpen}건 <span class="u-fs-sm u-c-muted">/ ${d.acts.length}</span></div>
-          <div class="kpi-sub">미결 ${d.actOpen} · 기한 지연 <b class="${d.actDelayed.length ? "u-c-danger" : ""}">${d.actDelayed.length}건</b></div>
-        </div>
-        ${DepStatus.kpiHtml(dc)}
-      </div>
+      ${this._lineBanner([
+        { label: "요구사항 미결", n: d.reqOpen, of: d.reqs.length, bad: d.reqDelayed.length, badLabel: "연계 WBS 지연", kind: "요구사항" },
+        { label: "VOC 미결", n: d.vocOpen, of: d.vocs.length, bad: d.vocDelayed.length, badLabel: "목표일 지연", kind: "VOC" },
+        { label: "테스트 결함 미결", n: d.defOpen, of: d.defs.length, bad: d.defSevere, badLabel: "심각", kind: "결함" },
+        { label: "Action Item 미결", n: d.actOpen, of: d.acts.length, bad: d.actDelayed.length, badLabel: "기한 지연", kind: "Action Item" },
+        { label: "외부 의존 미완료", n: dc.stats.open, bad: dc.stats.late, badLabel: "지연", kind: "외부 의존" },
+        { label: "선행 영향 Task", n: dc.predStats.tasks, bad: dc.predStats.delayed, badLabel: "선행 지연", kind: "선행 Task" }
+      ])}
 
       ${RiskIssue.cardHtml(f.domain === "ALL" && f.system === "ALL" ? null : d.systems)}
 
@@ -539,18 +518,21 @@ var SimpleDashboardV2 = {
         <div class="card-title wr-sec-head u-flex u-jc-between u-ai-center u-wrap u-gap-8">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="tracker" aria-expanded="${openTracker ? "true" : "false"}">
             <span class="wr-sec-chev">▾</span>
-            <span class="wr-sec-title">🚨 기준일(${esc(d.refDate)}) 기준 4대 영역 지연 통합 트래커</span>
+            <span class="wr-sec-title">🚨 지연 · 미결 현황 (기준일 ${esc(d.refDate)})</span>
             <span class="wr-sec-brief">${trackerBrief}</span>
           </button>
           <span class="neo-chips" role="group">
-            <button type="button" class="${chipCls("ALL", d.delayItems.length > 0)}" data-v2-act="ops-kind" data-v2-val="ALL">전체 <b>${d.delayItems.length}</b></button>
+            <button type="button" class="${chipCls("ALL", d.delayItems.length > 0)}" data-v2-act="ops-kind" data-v2-val="ALL">전체 지연 <b>${d.delayItems.length}</b></button>
             <button type="button" class="${chipCls("요구사항", d.reqDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="요구사항">요구사항 <b>${d.reqDelayed.length}</b></button>
             <button type="button" class="${chipCls("VOC", d.vocDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="VOC">VOC <b>${d.vocDelayed.length}</b></button>
             <button type="button" class="${chipCls("결함", d.defDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="결함">결함 <b>${d.defDelayed.length}</b></button>
             <button type="button" class="${chipCls("Action Item", d.actDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="Action Item">Action Item <b>${d.actDelayed.length}</b></button>
+            <button type="button" class="${chipCls("외부 의존", dc.stats.late > 0)}" data-v2-act="ops-kind" data-v2-val="외부 의존">외부 의존 <b>${dc.open.length}</b></button>
+            <button type="button" class="${chipCls("선행 Task", dc.predStats.delayed > 0)}" data-v2-act="ops-kind" data-v2-val="선행 Task">선행 Task <b>${dc.predStats.rows}</b></button>
           </span>
         </div>
         <div class="wr-sec-body">
+          ${f.kind === "외부 의존" ? DepStatus.depBodyHtml(dc) : f.kind === "선행 Task" ? DepStatus.predBodyHtml(dc) : `
           <div class="table-container">
             <table class="matrix-table">
               <thead>
@@ -572,12 +554,9 @@ var SimpleDashboardV2 = {
                     </tr>`).join("")}
               </tbody>
             </table>
-          </div>
+          </div>`}
         </div>
       </div>
-
-      ${DepStatus.depCardHtml(dc, openDep)}
-      ${DepStatus.predCardHtml(dc, openPred)}
 
       <div class="card u-mt-12 wr-sec-card${openSubsys ? "" : " is-collapsed"}" data-ops-sec="subsys">
         <div class="card-title wr-sec-head">

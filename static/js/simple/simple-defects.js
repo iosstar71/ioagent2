@@ -6,7 +6,7 @@
 // =============================================================================
 var SimpleDefects = {
   STAGES: ["단위테스트", "통합테스트", "UAT(현업)", "시운전"],
-  JUDGES: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"],
+  get JUDGES() { return Metrics.DEFECT_JUDGES; },
   STATUSES: ["진행전", "진행", "완료", "보류", "삭제"],
 
   _filter: { chip: "ALL", stage: "ALL", judge: "ALL", sort: "default", q: "" },
@@ -242,7 +242,7 @@ var SimpleDefects = {
       return dst === fChip;
     });
     if (fSort === "judge") {
-      const rank = { "결함(심각)": 0, "결함(일반)": 1, "미판정": 2, "이슈": 3, "개선요청": 4, "설명종결": 5 };
+      const rank = { "결함(심각)": 0, "결함(일반)": 1, "미판정": 2, "결함 아님": 3 };
       filtered.sort((a, b) => (rank[SimpleDefects._getJudge(a)] ?? 9) - (rank[SimpleDefects._getJudge(b)] ?? 9));
     } else if (fSort === "due") {
       filtered.sort((a, b) => String(a.dueDate || a.targetDate || "9999").localeCompare(String(b.dueDate || b.targetDate || "9999")));

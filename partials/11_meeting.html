@@ -140,29 +140,8 @@
 
       <!-- 서브탭 3: Action Item 현황 (통합 트래커) -->
       <div id="meeting-panel-actionitems" class="meeting-sub-panel" style="display:none;">
-        <!-- KPI 통계 카드 -->
-        <div class="grid-4 ai-kpis">
-          <div class="kpi-card kpi-tone-info">
-            <div class="kpi-title">총 Action Item</div>
-            <div class="kpi-value" id="aiKpiTotal">0건</div>
-          </div>
-          <div class="kpi-card kpi-tone-info">
-            <div class="kpi-title">진행중 Task</div>
-            <div class="kpi-value" id="aiKpiProg">0건</div>
-          </div>
-          <div class="kpi-card kpi-tone-ok">
-            <div class="kpi-title">완료 Task</div>
-            <div class="kpi-value" id="aiKpiDone">0건</div>
-          </div>
-          <div class="kpi-card kpi-tone-ok">
-            <div class="kpi-title">조치 완료율</div>
-            <div class="kpi-value" id="aiKpiRate">0%</div>
-          </div>
-          <div class="kpi-card kpi-tone-bad">
-            <div class="kpi-title">지연 주의 Task</div>
-            <div class="kpi-value" id="aiKpiDelay">0건</div>
-          </div>
-        </div>
+        <!-- 한 줄 요약 (KPI 카드 대신) -->
+        <div class="ops-line u-mb-12" id="aiSummaryLine"></div>
 
         <!-- Action Item 통합 관리 테이블 카드 -->
         <div class="card">

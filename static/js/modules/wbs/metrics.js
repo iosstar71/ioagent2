@@ -29,14 +29,15 @@ var Metrics = {
 
   // ---- VOC 판정 · 단계 · 심각도 (화면 · 엑셀 · 상세 패널이 이 목록을 읽어 씀) ----
   VOC_STATUS: ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"],
-  VOC_JUDGE: ["미판정", "결함", "개선 요청", "설명 종결", "이슈"],
+  // VOC 는 판정이 오류여도 VOC 안에서 조치 · 완료 (결함 목록 · 결함 현황에 섞지 않음 — 결함은 테스트에서 찾은 것만)
+  VOC_JUDGE: ["미판정", "오류", "개선 요청", "설명 종결"],
   VOC_STAGES: ["요건분석/설계", "구현/단위테스트", "통합테스트", "안정화"],
   VOC_SEVERITY: ["치명", "높음", "보통", "낮음"],
   // 요구사항 유형 (목록 · 상세 패널 · 엑셀 읽기 공통) — 품질: 예전 자료 · 샘플에 있는 값
   REQ_TYPES: ["기능", "비기능", "화면", "인터페이스", "연계", "보안", "품질", "관리"],
-  TEST_STAGE: "통합테스트",
   // 예전 구분 · 영어 값 → 판정
-  JUDGE_ALIAS: { "VOC": "미판정", "버그": "결함", "bug": "결함", "defect": "결함", "issue": "이슈", "improvement": "개선 요청", "개선": "개선 요청", "개선요청": "개선 요청", "설명종결": "설명 종결" },
+  JUDGE_ALIAS: { "VOC": "미판정", "결함": "오류", "버그": "오류", "bug": "오류", "defect": "오류", "error": "오류", "이슈": "미판정", "issue": "미판정",
+    "improvement": "개선 요청", "개선": "개선 요청", "개선요청": "개선 요청", "설명종결": "설명 종결" },
   judgeOf(v) {
     const t = String((v && v.vocType) || "").trim();
     if (this.VOC_JUDGE.indexOf(t) !== -1) return t;
@@ -131,16 +132,17 @@ var Metrics = {
     (list || []).forEach(v => { if (v && v.status !== "삭제" && v.status !== "요구 반영" && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
     return Object.keys(by).filter(s => by[s] >= lim).map(s => ({ system: s, count: by[s] }));
   },
-  // 테스트 결함 = 단계 통합테스트 + 판정 결함 (안정화는 VOC 현황에만)
+  // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
   _byRef(v, refDate) { const d = v && (v.reqDate || v.regDate); return !refDate || (!!d && d <= refDate); },
   // 결함 목록(defectData) 의 행: 판정 judge · 시험 구분 testStage 를 가짐 — 삭제만 빼고 모두 결함 집계 대상
   isDefectRow(v) { return !!v && ("judge" in v || "testStage" in v || "defectStatus" in v); },
-  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그" || (v.stage === this.TEST_STAGE && this.judgeOf(v) === "결함")) && this._byRef(v, refDate); },
-  // 결함 현황을 보여 줄지: 기준일까지 통합테스트 단계로 접수된 VOC 가 있을 때만
-  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => v && v.status !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그" || v.stage === this.TEST_STAGE) && this._byRef(v, refDate)); },
+  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && v.defectStatus !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그") && this._byRef(v, refDate); },
+  defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1 || (!!v && v.defectStatus === "완료"); },
+  // 결함 현황을 보여 줄지: 기준일까지 접수된 테스트 결함이 있을 때만
+  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => this.isTestDefect(v, refDate)); },
   // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(closedDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
-  DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"],
+  DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "결함 아님"],
   defectJudgeOf(v) {
     if (!v) return "미판정";
     if (v.defectJudge && this.DEFECT_JUDGES.indexOf(v.defectJudge) !== -1) return v.defectJudge;
@@ -148,43 +150,11 @@ var Metrics = {
     const j = String(v.defectJudge || v.judge || v.vocType || "").replace(/\s+/g, "");
     if (j === "결함(심각)") return "결함(심각)";
     if (j === "결함(일반)") return "결함(일반)";
-    if (j === "개선요청") return "개선요청";
-    if (j === "설명종결" || j === "설명종렬") return "설명종결";
-    if (j === "이슈") return "이슈";
+    if (["결함아님", "개선요청", "설명종결", "설명종렬", "이슈"].indexOf(j) !== -1) return "결함 아님";   // 예전 판정 (개선요청 · 설명종결 · 이슈)
     if (j === "미판정") return "미판정";
     if (v.severity === "Critical" || v.severity === "치명" || v.severity === "상" || v.severity === "긴급") return "결함(심각)";
     if (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "낮음" || v.severity === "중") return "결함(일반)";
     return "미판정";
-  },
-  // 리스크 · 이슈 자동 도출 후보 (저장하지 않음 — 사람이 골라 리스크 · 이슈로 등록, modules/risk/risk-issue.js)
-  //  inp: { delayed: Task[], preds: predStatus 행[], deps: depView[], defects: 심각 미결[], vocs: 기한 지난 미결[], baseline: Baseline.summary, missing: {서브시스템: 건수}, weekStart }
-  //  → [{ key, group, system, title, detail }] — key 로 등록 여부 · 이번 주 제외를 맞춤. 글은 보고 자료와 같게 한국어
-  RISK_GROUPS: [["delay", "지연 Task"], ["pred", "선행 영향"], ["dep", "외부 의존"], ["defect", "심각 결함"], ["voc", "기한 지난 VOC"], ["base", "기준선 밀림"], ["actual", "실적 미입력"]],
-  RISK_MISSING_MIN: 3,
-  riskSignals(inp) {
-    const out = [], k = r => (r && (r._uid || r.id)) || "", pct = v => Math.round(parseFloat(v) || 0);
-    (inp.delayed || []).forEach(t => out.push({ key: "T:" + k(t), group: "delay", system: t.system || "", title: `${t.id} ${t.name || ""}`.trim(), detail: `계획 ${pct(t.pProg)}% · 실적 ${pct(t.aProg)}%` }));
-    const why = { delayed: "선행 지연", notStarted: "선행 미착수", chain: "외부 의존 연쇄" };
-    (inp.preds || []).filter(r => why[r.reason]).forEach(r => out.push({ key: "P:" + k(r.task) + "<" + k(r.pred), group: "pred", system: r.task.system || "",
-      title: `${r.task.id} ${r.task.name || ""} ← ${r.pred.id}`.trim(), detail: why[r.reason] }));
-    const warn = { late: "지연", warn: "주의", stale: "미확인" };
-    (inp.deps || []).filter(v => warn[v.warn && v.warn.code]).forEach(v => out.push({ key: "D:" + k(v.dep), group: "dep", system: v.dep.system || "",
-      title: `${v.dep.id || ""} ${v.dep.title || ""}`.trim(), detail: warn[v.warn.code] + (v.dep.party ? ` · ${v.dep.party}` : "") }));
-    (inp.defects || []).forEach(d => out.push({ key: "F:" + k(d), group: "defect", system: d.system || "", title: `${d.id || ""} ${d.title || ""}`.trim(), detail: "결함(심각) 미결" }));
-    (inp.vocs || []).forEach(v => out.push({ key: "V:" + k(v), group: "voc", system: v.system || "", title: `${v.id || ""} ${v.title || ""}`.trim(), detail: `목표일 ${v.targetDate || "-"} 지남` }));
-    const b = inp.baseline;
-    if (b && b.has && (b.endVar > 0 || (b.spi !== null && b.spi !== undefined && b.spi < 0.9))) {
-      out.push({ key: `B:${b.no}`, group: "base", system: "", title: `기준선 ${b.no} 대비 밀림`, detail: [b.endVar > 0 ? `종료 예정 +${b.endVar}일` : "", b.spi !== null && b.spi !== undefined ? `SPI ${b.spi.toFixed(2)}` : ""].filter(Boolean).join(" · ") });
-    }
-    Object.keys(inp.missing || {}).filter(s => inp.missing[s] >= this.RISK_MISSING_MIN).forEach(s => out.push({ key: `A:${s}:${inp.weekStart || ""}`, group: "actual", system: s,
-      title: `${s} 실적 미입력`, detail: `이번 주 실적 미입력 Task ${inp.missing[s]}건` }));
-    return out;
-  },
-  // 후보 요약 (보고 · 접힌 줄): 「지연 Task 5 · 외부 의존 3」 — 0 건인 묶음은 뺌
-  riskSummary(list) {
-    const n = {};
-    (list || []).forEach(c => { n[c.group] = (n[c.group] || 0) + 1; });
-    return this.RISK_GROUPS.filter(([g]) => n[g]).map(([g, l]) => ({ group: g, label: l, n: n[g] }));
   },
   // 이번 주 실적 미입력: 기준일까지 시작한 완료 전 Leaf 인데 이번 주에 실적을 넣지 않음
   //  실적 기록 시각(aAt — Workgroup 서버가 실적이 바뀔 때 붙임)이 있으면 그 날이 주 시작보다 앞일 때, 없으면 실적이 0 일 때
@@ -195,7 +165,7 @@ var Metrics = {
   defectStats(list, refDate) {
     const combined = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? (list || []).concat(defectData.filter(x => (list || []).indexOf(x) === -1)) : (list || []);
     const d = combined.filter(v => this.isTestDefect(v, refDate));
-    const isDone = v => this.VOC_DONE.indexOf(v.status) !== -1 || v.defectStatus === "완료";
+    const isDone = v => this.defectDone(v);
     const open = d.filter(v => !isDone(v));
     const byJudge = {}, openByJudge = {};
     this.DEFECT_JUDGES.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
@@ -307,8 +277,9 @@ var Metrics = {
   DEP_CLOSED: ["완료", "취소"],
   DEP_CATS: ["발주 · 구매", "방화벽", "설비 정지", "계정 · 권한", "장비 반입 · 설치", "데이터 제공", "기타"],
   //  leadDays: 필요일 = 관련 Task 가장 이른 계획 시작 − 이 근무일 / warnDays: 필요일 이만큼 전부터 주의
-  //  staleDays: 이만큼 확인이 없으면 미확인 / reportDays: 주간보고 수집(필요일이 이 안) / predAheadDays: 이 안에 시작하는데 선행 미완료
-  DEP_RULES: { leadDays: 5, warnDays: 7, staleDays: 14, reportDays: 14, predAheadDays: 14 },
+  //  staleDays: 이만큼 확인이 없으면 미확인 (0 = 끔, 기본 — 경고등만으로 충분, 확인을 강요하지 않음) / reportDays: 주간보고 수집(필요일이 이 안) / predAheadDays: 이 안에 시작하는데 선행 미완료
+  //  필요일은 직접 넣는 것이 기본 — 비우면 관련 Task 가장 이른 계획 시작(leadDays 0)
+  DEP_RULES: { leadDays: 0, warnDays: 7, staleDays: 0, reportDays: 14, predAheadDays: 14 },
   DEP_WARN_LABEL: { late: "지연", warn: "주의", stale: "미확인", ok: "정상", none: "-" },
   depRules(cfg) {
     const src = (cfg && cfg.depRules) || {}, out = {};
@@ -358,7 +329,7 @@ var Metrics = {
     if (need && dep.promiseDate && dep.promiseDate > need) return { code: "warn", why: "회신 예정일 {p} 이 필요일 {d} 보다 늦음", args: { p: dep.promiseDate, d: need }, left };
     if (left !== null && left <= R.warnDays) return { code: "warn", why: "필요일 D-{n}", args: { n: left }, left };
     const last = String(dep.checkedAt || dep.createdAt || "").slice(0, 10);
-    if (last && ref && this._dayDiff(last, ref) >= R.staleDays) return { code: "stale", why: "{n}일째 확인 없음", args: { n: this._dayDiff(last, ref) }, left };
+    if (R.staleDays > 0 && last && ref && this._dayDiff(last, ref) >= R.staleDays) return { code: "stale", why: "{n}일째 확인 없음", args: { n: this._dayDiff(last, ref) }, left };
     return { code: "ok", why: "", args: {}, left };
   },
   // 목록 전체: 필요일(자동 · 직접) · 경고 · 관련 Task 를 한 번에 — 화면 · 보고 · 시험이 같은 값을 씀

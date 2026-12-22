@@ -34,7 +34,7 @@
   | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 60줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
   | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
-  | 체크할 일 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
+  | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
   | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` · `SyncUI`) — 자료 묶음 · 파티션 · 권한은 `core/data-registry.js`, 프로젝트 · 저장소(Local · Server)는 `core/data-backends.js` |
@@ -53,7 +53,7 @@
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
 | 담당 서브시스템 여러 개("W1,W2") · 고르기 창 | 규칙 `core/data-registry.js` (`SubsysList`, `Permission.ownSubsystems`) · 서버 `permission.py` (`owns`), 고르기 `master-subsystem.js` (`SubsysPicker`) |
 | 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`Staffing`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `exec-deck-slides.js` (`staffing` — 고를 때만) |
-| 내 업무 (이번 주 내 Task · 주간보고 상태 · 체크할 일) | `modules/todo/my-work.js` (`MyWork`), 체크할 일 `check-list.js` · 내 할 일 `todo-center.js` |
+| 내 업무 (이번 주 내 Task · 주간보고 상태 · 확인 알림) | `modules/todo/my-work.js` (`MyWork`), 확인 알림 `check-list.js` · 내 할 일 `todo-center.js` |
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
 | 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
@@ -135,7 +135,7 @@
 
 ## 4. 용어 · 이름
 Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업 파일 · 프로젝트 설정 · 도메인 · 스냅샷 · Phase · 실제 시작/종료 ·
-진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 체크할 일 · Admin · Dashboard · Gantt.
+진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 확인 알림(예전 체크할 일) · Admin · Dashboard · Gantt.
 엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
 
 ## 5. 두 판 운영 (한 코드)

@@ -1,5 +1,5 @@
 // =============================================================================
-// 체크할 일 집계 · 메뉴 건수 배지
+// 확인 알림 집계 · 메뉴 건수 배지
 //  - CheckList : 지연 Task · 마감 임박 · 선행 지연 영향 · 외부 의존 주의 · 미조치 VOC · 판정 대기 · 확인할 산출물 · 미완료 Action Item (My Work · Dashboard)
 //  - MenuBadges: 메뉴 옆 건수 배지
 //  - MyWorkHello: My Work 인사말 줄
@@ -100,7 +100,7 @@ var CheckList = {
     const mineOpen = TodoCenter.stats().open;
     box.innerHTML = `
       <div class="neo-todo-line">
-        <span class="neo-todo-line-title"><span>✅ 체크할 일</span> <b class="neo-todo-total">${total}</b></span>
+        <span class="neo-todo-line-title"><span>✅ 확인 알림</span> <b class="neo-todo-total">${total}</b></span>
         ${parts.map(p => `<span class="neo-todo-chip${p[2] ? "" : " zero"}">${p[0]} <span>${p[1]}</span> <b>${p[2]}</b></span>`).join("")}
         <span class="neo-todo-chip mine"><span>📝 내 할 일</span> <b>${mineOpen}</b></span>
         <button type="button" class="btn btn-sm neo-todo-go" data-btn="nav" data-click="TodoCenter.openHome">내 업무에서 보기 →</button>
@@ -180,12 +180,12 @@ var MenuBadges = {
       s.textContent = sum > 99 ? "99+" : String(sum);
       s.classList.add("neo-alert");
       s.hidden = !sum;
-      s.title = sum ? I18N.tf("체크할 일 {n}건", { n: sum }) : "";
+      s.title = sum ? I18N.tf("확인 알림 {n}건", { n: sum }) : "";
     });
   }
 };
 
-// My Work 인사 헤더: 오늘 볼 것만 한 줄 (체크할 일 집계 그대로)
+// My Work 인사 헤더: 오늘 볼 것만 한 줄 (확인 알림 집계 그대로)
 var MyWorkHello = {
   render() {
     const box = document.getElementById("mwHello");
@@ -193,7 +193,7 @@ var MyWorkHello = {
     const c = CheckList.collect(null);
     const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
     const parts = [["지연 Task", c.delayed.length], [`${CheckList.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["미조치 VOC", c.vocs.length], ["미결 결함", c.defects.length], ["미완료 Action Item", c.actions.length]].filter(p => p[1] > 0);
-    const line = parts.length ? parts.map(p => `<span>${p[0]}</span> <b>${p[1]}</b>`).join(" · ") : "<span>체크할 일이 없습니다</span>";
+    const line = parts.length ? parts.map(p => `<span>${p[0]}</span> <b>${p[1]}</b>`).join(" · ") : "<span>확인 알림이 없습니다</span>";
     box.innerHTML = `<div class="mw-hello-ico">🏠</div>
       <div class="mw-hello-text"><h3><span>오늘의 핵심</span>${u && u.name ? ` <small class="mw-who" data-i18n-skip>${escapeHtml(u.name)}</small>` : ""}</h3><p>${line}</p></div>
       <div class="mw-hello-go">

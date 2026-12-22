@@ -125,7 +125,7 @@ var WeeklyExport = {
         .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: t.owner || "", bVar: Baseline.varOf(t, projectConfig) })),
       // 외부 의존 · 선행 현안 — 작성 화면에서 체크한 줄 + 한 줄 조치 (DepStatus.reportData)
       depReport: DepStatus.reportData(rep),
-      // 리스크 · 이슈 — 등록한 것 + 자동 도출 요약 (보기 · PPT · 메일 공통)
+      // 리스크 · 이슈 — 등록한 것 (보기 · PPT · 메일 공통)
       riskReport: RiskIssue.reportData(rep),
       // 기준선 대비 (기준선을 확정한 뒤에만 has: true)
       baseline: Baseline.summary(wbsData, projectConfig),
@@ -197,14 +197,13 @@ var WeeklyExport = {
         r => `[${r[0]}] ${r[1]} ${r[2]}${r[3] ? ` (담당 ${r[3]})` : ""} — 목표 ${r[4]}${r[6] ? `: ${r[6]}` : ""}`,
         "차주 계획 항목 없음")]
         // 외부 의존 · 선행 현안 (Task 진척 다음 — 작성 화면에서 체크한 줄)
-        .concat(Array.isArray(d.depReport) ? [T("외부 의존 · 선행 현안", ["경고", "구분", "서브시스템", "ID", "내용", "상대 · 선행", "필요일 · 시작", "이번 주 진행 · 조치", "담당자"],
+        .concat(Array.isArray(d.depReport) ? [T("외부 의존 · 선행 현안", ["경고", "구분", "서브시스템", "ID", "내용", "상대 · 선행", "필요일 · 시작", "최근 진행 기록", "담당자"],
           [8, 8, 11, 10, 32, 20, 12, 32, 10],
           d.depReport.filter(x => String(x.system || "").split(/,\s*/).some(inScope)).map(x => [x.warn, DepStatus.kindKo(x.kind), x.system, x.id, x.title + (x.cat ? ` (${x.cat})` : ""), x.party, [x.date, x.left].filter(Boolean).join(" "), x.action, x.owner]),
           r => `[${r[2]}] ${r[1]} ${r[3]} ${r[4]} — ${r[0]}, ${r[6]}${r[7] ? `: ${r[7]}` : ""}`, "외부 의존 · 선행 현안 없음")] : [])
-        // 리스크 · 이슈: 등록한 것 + 맨 아래 자동 도출 요약 한 줄
+        // 리스크 · 이슈: 등록한 것
         .concat(d.riskReport ? [T("리스크 · 이슈", ["구분", "ID", "서브시스템", "제목", "영향", "대응", "담당자", "기한"], [8, 9, 11, 34, 6, 30, 10, 10],
-          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.due])
-            .concat([["자동 도출", "", "", (d.riskReport.auto || []).map(a => `${a.label} ${a.n}`).join(" · ") || "없음", "", "", "", ""]]),
+          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.due]),
           r => `[${r[0]}] ${r[1]} ${r[3]}${r[5] ? ` → ${r[5]}` : ""}`, "리스크 · 이슈 없음")] : [])
     };
     // 4. 이슈 · 요구사항 · VOC
@@ -220,7 +219,7 @@ var WeeklyExport = {
     const df = Metrics.defectStats(scopeVocs, rep.endDate);
     const newV = scopeVocs.filter(v => v.reqDate && v.reqDate >= rep.startDate && v.reqDate <= rep.endDate);
     const nvs = Metrics.vocStats(newV);
-    const vocTexts = judged ? [["VOC · 결함", I18N.tf("금주 신규 {n}건 (결함 {a} · 개선 요청 {b} · 판정 대기 {c}) · 미결 {m}건", { n: newV.length, a: nvs.byJudge["결함"], b: nvs.byJudge["개선 요청"], c: nvs.undecided, m: openVocs.length })
+    const vocTexts = judged ? [["VOC · 결함", I18N.tf("금주 신규 {n}건 (오류 {a} · 개선 요청 {b} · 판정 대기 {c}) · 미결 {m}건", { n: newV.length, a: nvs.byJudge["오류"], b: nvs.byJudge["개선 요청"], c: nvs.undecided, m: openVocs.length })
       + (Metrics.hasTestStage(scopeVocs, rep.endDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
     const s4 = {
       title: "4. 이슈 · 요구사항 · VOC",

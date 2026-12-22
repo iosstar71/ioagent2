@@ -1,7 +1,7 @@
 // =============================================================================
 // 주간보고 · 회의 본문 (BodyLoad) — [Workgroup] 로그인 때는 목록(머리)만, 그 주 · 그 회의를 열 때 본문을 받음
 //  - 서버(server/store.py BODY_FIELDS)가 본문을 따로 저장하고, 본문이 있는 행은 _lite: true 로 보냄
-//    본문 필드: 주간보고 currentWeekTasks · nextWeekTasks · depItems · snapshot / 회의 attendees · agendas
+//    본문 필드: 주간보고 currentWeekTasks · nextWeekTasks · snapshot / 회의 attendees · agendas
 //  - _lite 행을 그대로 저장해도 서버는 저장된 본문을 지킴 (머리만 바뀜)
 //  - 화면은 본문이 필요한 곳(주간보고 열기 · 보기 · PPT · 메일 · 엑셀 · 회의록 열기 · 내보내기)에서
 //    「없으면 받아 온 뒤 다시 그리기」: if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(() => 다시 부름)

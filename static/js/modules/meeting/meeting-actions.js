@@ -36,18 +36,12 @@ Object.assign(MeetingManager, {
     const rate = Metrics.pct(doneCount, totalCount);
     const delayedCount = allActions.filter(a => a.status === "진행중" && a.targetDate && a.targetDate < repDate).length;
 
-    // Update KPI UI
-    const elTot = document.getElementById("aiKpiTotal");
-    const elProg = document.getElementById("aiKpiProg");
-    const elDone = document.getElementById("aiKpiDone");
-    const elRate = document.getElementById("aiKpiRate");
-    const elDelay = document.getElementById("aiKpiDelay");
-
-    if (elTot) elTot.textContent = `${totalCount}건`;
-    if (elProg) elProg.textContent = `${progCount}건`;
-    if (elDone) elDone.textContent = `${doneCount}건`;
-    if (elRate) elRate.textContent = `${rate}%`;
-    if (elDelay) elDelay.textContent = `${delayedCount}건`;
+    // 한 줄 요약 (KPI 카드 대신)
+    const line = document.getElementById("aiSummaryLine");
+    if (line) {
+      const seg = (label, v, bad) => `<span class="ops-line-seg${bad ? " is-bad" : ""}"><span>${escapeHtml(I18N.t(label))}</span> <b>${v}</b></span>`;
+      line.innerHTML = [seg("전체", totalCount), seg("진행중", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
+    }
 
     // 2) Populate Assignee filter options dynamically (매 렌더 시 최신 담당자 반영 + 선택값 유지)
     const assFilter = document.getElementById("aiFilterAssignee");
@@ -124,7 +118,7 @@ Object.assign(MeetingManager, {
       }
       tr.setAttribute("data-rec-key", String(act.id));
       tr.className = "ai-row";
-      tr.title = "행을 누르면 오른쪽에서 수정합니다";
+      tr.title = "행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)";
       const opt = v => `<option value="${v}"${act.status === v ? " selected" : ""}>${v}</option>`;
       tr.innerHTML = `
         <td class="ai-c">${idx + 1}</td>
@@ -146,7 +140,6 @@ Object.assign(MeetingManager, {
       tbody.appendChild(tr);
     });
     if (typeof RecordPanel !== "undefined") RecordPanel.decorate("action");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("aiTrackerTable", 11, "title", "+ 새 Action Item 입력 (작성중인 최근 회의에 자동 연결 · 엑셀 영역 Ctrl+V 붙여넣기)");
   },
 
 
@@ -337,67 +330,3 @@ Object.assign(MeetingManager, {
   },
 });
 
-// 회의 Action Item(aiTrackerTable) 엑셀 복붙 연동 (완료된 회의록 불변 원칙 준수)
-(function registerActionTrackerPaste() {
-  if (typeof GridPaste === "undefined") return;
-  const flatEditable = () => {
-    const out = [];
-    (meetingsData || []).forEach(m => {
-      (m.actionItems || []).forEach(a => out.push(a));
-    });
-    return out;
-  };
-  const findEditableMeeting = () => {
-    const list = (meetingsData || []).filter(m => m && m.status !== "완료");
-    return list.length ? list[list.length - 1] : null;
-  };
-  GridPaste.register("aiTrackerTable", {
-    cols: [
-      { key: "_no", label: "No", skip: true },
-      { key: "id", label: "ID", aliases: ["aiid"] },
-      { key: "system", label: "서브시스템", aliases: ["파트"] },
-      { key: "_mtg", label: "연계 회의명", skip: true },
-      { key: "_mdate", label: "회의일자", skip: true },
-      { key: "title", label: "Action Item 명칭", aliases: ["명칭", "제목", "actionitem"] },
-      { key: "content", label: "세부 Task 내용", aliases: ["내용", "세부내용"] },
-      { key: "requester", label: "요청자" },
-      { key: "assignee", label: "담당자" },
-      { key: "targetDate", label: "완료목표일", aliases: ["목표일", "기한"], type: "date" },
-      { key: "status", label: "상태", type: "enum", options: ["진행중", "완료", "삭제"], defaultVal: "진행중" }
-    ],
-    getList: flatEditable,
-    setCell: (item, key, val) => {
-      // 완료된 회의록의 Action Item은 변경하지 않음 (보고/완료 데이터 불변 원칙)
-      const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).includes(item));
-      if (ownerMtg && ownerMtg.status === "완료") return;
-      item[key] = val;
-    },
-    newRow: () => {
-      const mtg = findEditableMeeting();
-      if (!mtg) {
-        if (typeof showToast === "function") showToast("⚠️ 작성중인 회의가 없어 새 Action Item을 추가할 수 없습니다. (완료된 회의록은 수정 불가)", "warning");
-        return { id: "", title: "", status: "진행중" };
-      }
-      if (!Array.isArray(mtg.actionItems)) mtg.actionItems = [];
-      const a = {
-        id: `AI-${String(flatEditable().length + 1).padStart(3, "0")}`,
-        meetingId: mtg.id,
-        system: mtg.system || "ALL",
-        title: "",
-        content: "",
-        requester: "",
-        assignee: "",
-        targetDate: (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "",
-        status: "진행중"
-      };
-      mtg.actionItems.push(a);
-      return a;
-    },
-    onDone: () => {
-      if (typeof MeetingManager !== "undefined") {
-        if (MeetingManager._saveNow) MeetingManager._saveNow();
-        MeetingManager.renderActionItemsTracker();
-      }
-    }
-  });
-})();

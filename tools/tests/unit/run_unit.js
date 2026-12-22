@@ -83,21 +83,6 @@ function eq(name, got, want) {
   eq("merge: I edited a row others deleted → clash", RM.merge("wbsData", base, m3, s2).clashes, ["1.2"]);
 }
 
-// ---- 리스크 · 이슈 자동 도출 후보 (Metrics.riskSignals) ----
-{
-  const { Metrics: M } = load();
-  const c = M.riskSignals({
-    delayed: [{ _uid: "t1", id: "1.1", name: "설계", system: "W1", pProg: 80, aProg: 40 }],
-    preds: [{ task: { _uid: "t2", id: "1.2", system: "W1" }, pred: { _uid: "t1", id: "1.1" }, reason: "delayed" }, { task: { id: "1.3", system: "W1" }, pred: { id: "1.1" }, reason: "soon" }],
-    deps: [{ dep: { _uid: "d1", id: "DEP-01", title: "연계", system: "W2", party: "ERP팀" }, warn: { code: "late" } }, { dep: { id: "DEP-02", system: "W2" }, warn: { code: "none" } }],
-    defects: [{ id: "DEF-1", title: "다운", system: "W1" }], vocs: [{ id: "VOC-1", title: "요청", system: "W2", targetDate: "2027-01-01" }],
-    baseline: { has: true, no: 2, endVar: 5, spi: 0.85 }, missing: { W1: 3, W2: 1 }, weekStart: "2027-01-04"
-  });
-  eq("riskSignals: groups and keys (soon predecessor · no-warning dependency · <3 missing actuals left out)", c.map(x => x.key),
-    ["T:t1", "P:t2<t1", "D:d1", "F:DEF-1", "V:VOC-1", "B:2", "A:W1:2027-01-04"]);
-  eq("riskSummary: counts in group order", M.riskSummary(c).map(x => x.label + x.n), ["지연 Task1", "선행 영향1", "외부 의존1", "심각 결함1", "기한 지난 VOC1", "기준선 밀림1", "실적 미입력1"]);
-}
-
 // ---- Metrics ----
 {
   const { Metrics: M } = load();
@@ -123,7 +108,7 @@ function eq(name, got, want) {
   eq("vocOpen: deleted · done · moved to REQ are not open", M.vocOpen(vocs).map(x => x.status), ["보류", "", "진행"]);
   eq("vocLate: past target and not done; 보류 · 요구 반영 never late",
     [M.vocLate({ targetDate: "2026-01-01", status: "진행" }, "2026-02-01"), M.vocLate({ targetDate: "2026-01-01", status: "보류" }, "2026-02-01"), M.vocLate({ targetDate: "2026-01-01", status: "요구 반영" }, "2026-02-01")], [true, false, false]);
-  eq("judgeOf: old 구분 values", ["VOC", "버그", "이슈", "결함", "", "Bug"].map(t => M.judgeOf({ vocType: t })), ["미판정", "결함", "이슈", "결함", "미판정", "결함"]);
+  eq("judgeOf: old 구분 values", ["VOC", "버그", "이슈", "결함", "", "Bug"].map(t => M.judgeOf({ vocType: t })), ["미판정", "오류", "미판정", "오류", "미판정", "오류"]);
   eq("reqStats: initial / added", [M.reqStats([{ status: "대기" }, { status: "대기", origin: "추가" }, { status: "삭제", origin: "추가" }]).initial, M.reqStats([{ status: "대기", origin: "추가" }]).added], [1, 1]);
 }
 
@@ -147,8 +132,8 @@ function eq(name, got, want) {
     { stage: "안정화", vocType: "결함", status: "진행", reqDate: "2026-07-02" },
     { stage: "통합테스트", vocType: "결함", status: "삭제", reqDate: "2026-07-02" }];
   const df = M.defectStats(dv, "2026-07-04");
-  // 판정 대기(undecided) 는 결함 목록의 미판정만 — 통합테스트 단계의 미판정 VOC 는 아직 결함이 아님
-  eq("defectStats: 통합테스트 + 결함 only (안정화 · 삭제 out)", [df.total, df.open, df.closed, df.critOpen, df.undecided, df.noDate], [3, 1, 2, 1, 0, 1]);
+  // VOC 는 판정이 오류여도 결함 현황에 넣지 않음 (결함 = 테스트 결함 목록만)
+  eq("defectStats: VOC rows never count as defects (오류 stays in VOC)", [df.total, df.open], [0, 0]);
   // 결함 목록(defectData) 의 행: judge · testStage · regDate 로 집계 (삭제 제외, 미판정 미결 = 판정 대기)
   const rows = [{ judge: "결함(심각)", testStage: "통합테스트", status: "진행", regDate: "2026-07-01" }, { judge: "미판정", testStage: "단위테스트", status: "진행전", regDate: "2026-07-02" },
     { judge: "결함(일반)", testStage: "통합테스트", status: "완료", regDate: "2026-07-01", closedDate: "2026-07-03" }, { judge: "결함(일반)", status: "삭제", regDate: "2026-07-01" },
@@ -156,10 +141,10 @@ function eq(name, got, want) {
   const dr = M.defectStats(rows, "2026-07-04");
   eq("defectStats: defect list rows (judge · regDate), deleted and later ones out", [dr.total, dr.open, dr.closed, dr.severeOpen, dr.undecided, dr.series.length], [3, 2, 1, 1, 1, 4]);
   eq("hasTestStage: defect list rows count (no isDefect flag needed), deleted and later ones out", [M.hasTestStage(rows.slice(0, 1), "2026-07-04"), M.hasTestStage(rows.slice(3), "2026-07-04")], [true, false]);
-  eq("defectStats: daily burn-down", df.series.map(x => [x.opened, x.closed, x.remain]), [[2, 0, 2], [3, 0, 3], [3, 1, 2], [3, 1, 2]]);
-  eq("hasTestStage", [M.hasTestStage(dv), M.hasTestStage([{ stage: "안정화" }])], [true, false]);
+  eq("defectStats: daily burn-down", dr.series.map(x => [x.opened, x.closed, x.remain]), [[2, 0, 2], [3, 0, 3], [3, 1, 2], [3, 1, 2]]);
+  eq("hasTestStage: only defect list rows", [M.hasTestStage(dv), M.hasTestStage(rows)], [false, true]);
   const vs = M.vocStats(dv);
-  eq("vocStats.byStage", [vs.byStage["통합테스트"].total, vs.byStage["통합테스트"]["결함"], vs.byStage["안정화"]["결함"]], [4, 3, 1]);
+  eq("vocStats.byStage (판정 결함 → 오류)", [vs.byStage["통합테스트"].total, vs.byStage["통합테스트"]["오류"], vs.byStage["안정화"]["오류"]], [4, 3, 1]);
   const ds = [{ round: "1차", status: "보완완료" }, { round: "1차", status: "작성중" }, { round: "3차", status: "보완완료" }];
   const d = M.delivStats(ds, ["1차", "2차"]);
   eq("delivStats: active rounds only", [d.total, d.done, d.ing, d.rate], [2, 1, 1, 50]);
@@ -312,7 +297,11 @@ function eq(name, got, want) {
   Migrate.data(v);
   eq("Migrate.data: VOC 구분 → 판정, 제외 → 완료 (+ 설명 종결 when undecided), closedDate from target",
     v.vocData.map(x => [x.vocType, x.status, x.closedDate || ""]),
-    [["미판정", "진행전", ""], ["결함", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["이슈", "완료", ""]]);
+    [["미판정", "진행전", ""], ["오류", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["설명 종결", "완료", ""]]);
+  const dj = { defectData: [{ judge: "개선요청" }, { defectJudge: "설명종결" }, { judge: "이슈" }, { judge: "결함(심각)" }], weeklyReportsData: [{ depItems: {} }], riskData: [{ source: "T:1" }] };
+  Migrate.data(dj);
+  eq("Migrate.data: old defect judgements → 결함 아님, depItems · risk source removed",
+    [dj.defectData.map(x => x.judge || x.defectJudge).join(), "depItems" in dj.weeklyReportsData[0], "source" in dj.riskData[0]], ["결함 아님,결함 아님,결함 아님,결함(심각)", false, false]);
   const pr = { vocData: [{ priority: "높음" }, { priority: "보통" }, { priority: "긴급" }], reqMasterData: [{ priority: "낮음" }, { priority: "상" }] };
   Migrate.data(pr);
   eq("Migrate.data: priority 높음 · 보통 · 낮음 → 상 · 중 · 하 (VOC · requirements)", pr.vocData.map(x => x.priority).concat(pr.reqMasterData.map(x => x.priority)), ["상", "중", "긴급", "하", "상"]);
@@ -417,7 +406,7 @@ function eq(name, got, want) {
 // ---- 결함 현황: 기준일까지 접수된 것만 ----
 {
   const { Metrics: M } = load();
-  const l = [{ stage: "통합테스트", vocType: "결함", reqDate: "2027-09-10", status: "진행" }, { stage: "통합테스트", vocType: "결함", reqDate: "2027-09-20", status: "완료", closedDate: "2027-09-21" }];
+  const l = [{ judge: "결함(일반)", regDate: "2027-09-10", status: "진행" }, { judge: "결함(일반)", regDate: "2027-09-20", status: "완료", closedDate: "2027-09-21" }];
   eq("hasTestStage / defectStats follow the report date", [M.hasTestStage(l, "2027-09-01"), M.hasTestStage(l, "2027-09-15"), M.defectStats(l, "2027-09-15").total, M.defectStats(l, "2027-09-30").total, M.hasTestStage(l)], [false, true, 1, 2, true]);
 }
 
@@ -588,9 +577,12 @@ async function zipPackTests() {
   const wbs = [{ id: "2.3.2.2", pStart: "2027-08-02", _uid: "u1" }, { id: "4.3.2.1", pStart: "2027-08-09", _uid: "u2" }];
   const cfg = { holidays: [{ date: "2027-07-30" }] };
   const R = M.depRules(cfg);
-  eq("dep rules: defaults and bad values fall back", [R.leadDays, R.warnDays, R.staleDays, M.depRules({ depRules: { leadDays: "x", warnDays: 3, cats: [] } }).warnDays, M.depRules({ depRules: { cats: ["A"] } }).cats.join()],
-    [5, 7, 14, 3, "A"]);
-  const v = d => M.depView([d], wbs, cfg, "2027-06-04")[0];
+  // 기본: 「미확인」 끔(0) · 필요일 여유 0 (필요일은 직접 넣는 것이 기본)
+  eq("dep rules: defaults (unchecked off, lead 0) and bad values fall back", [R.leadDays, R.warnDays, R.staleDays, M.depRules({ depRules: { leadDays: "x", warnDays: 3, cats: [] } }).warnDays, M.depRules({ depRules: { cats: ["A"] } }).cats.join()],
+    [0, 7, 0, 3, "A"]);
+  eq("dep warning: no 「unchecked」 by default", M.depView([{ status: "요청", dir: "받음", tasks: "", checkedAt: "2027-01-01", needManual: true, needDate: "2027-09-01" }], wbs, cfg, "2027-06-04")[0].warn.code, "ok");
+  const cfgX = Object.assign({}, cfg, { depRules: { leadDays: 5, staleDays: 14 } });   // 여유 · 미확인을 켠 프로젝트
+  const v = d => M.depView([d], wbs, cfgX, "2027-06-04")[0];
   const base = { status: "요청", dir: "받음", tasks: "4.3.2.1, 2.3.2.2", checkedAt: "2027-06-01" };
   // 08-02(월) − 5 근무일, 07-30(금) 공휴일 → 07-29 · 07-28 · 07-27 · 07-26 · 07-23
   eq("dep need date: earliest linked Task start − 5 workdays (weekend · holiday skipped)", [v(base).need, v(base).auto.from.id], ["2027-07-23", "2.3.2.2"]);

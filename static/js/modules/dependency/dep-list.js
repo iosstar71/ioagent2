@@ -458,14 +458,16 @@ RecordPanel.SCHEMAS.dep = {
   title: r => r.title || "(내용 없음)",
   get fields() {
     return [
-      { k: "id", l: "ID" }, { k: "dir", l: "방향", opts: Metrics.DEP_DIR },
-      { k: "type", l: "유형", opts: Metrics.DEP_TYPES }, { k: "cat", l: "작업 분류", opts: [""].concat(DepList.rules().cats), show: r => r.type === "일반작업" },
+      // 기본 칸: 내용 · 상대 · 상태 (+ 필요일 · 관련 Task 는 아래 extra). 나머지는 「더 보기」 (2026-12 사용자 — 입력 부담)
+      { k: "id", l: "ID" }, { k: "status", l: "진행 상태", opts: Metrics.DEP_STATUS },
       { k: "title", l: "내용", type: "textarea", wide: true },
-      { k: "detail", l: "완료 기준 (산출물)", wide: true },
-      { k: "party", l: "상대 부서 · 업체" }, { k: "partyContact", l: "상대 담당자 · 연락처" },
-      { k: "owner", l: "담당자" }, { k: "status", l: "진행 상태", opts: Metrics.DEP_STATUS },
-      { k: "reqDate", l: "요청일", type: "date" }, { k: "promiseDate", l: "회신 예정일", type: "date" },
-      { k: "doneDate", l: "완료일", type: "date" }
+      { k: "party", l: "상대 부서 · 업체" }, { k: "owner", l: "담당자" },
+      { k: "dir", l: "방향", opts: Metrics.DEP_DIR, more: true },
+      { k: "type", l: "유형", opts: Metrics.DEP_TYPES, more: true }, { k: "cat", l: "작업 분류", opts: [""].concat(DepList.rules().cats), show: r => r.type === "일반작업", more: true },
+      { k: "detail", l: "완료 기준 (산출물)", wide: true, more: true },
+      { k: "partyContact", l: "상대 담당자 · 연락처", more: true },
+      { k: "reqDate", l: "요청일", type: "date", more: true }, { k: "promiseDate", l: "회신 예정일", type: "date", more: true },
+      { k: "doneDate", l: "완료일", type: "date", more: true }
     ];
   },
   extra: r => {

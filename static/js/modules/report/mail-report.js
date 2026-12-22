@@ -75,14 +75,9 @@ var MailReport = {
     const refMs = new Date(wkEnd || refDate).getTime();
     const recentStart = isFinite(refMs) ? DayUtil.addDays(String(wkEnd || refDate).slice(0, 10), -14) : "";
 
-    // 테스트 결함 통합 (defectData + 구형 vocData 내 결함, ID 중복 제거)
-    const defMap = new Map();
-    defDirect.forEach(d => { if (d && d.id) defMap.set(d.id, d); else if (d) defMap.set("D_" + defMap.size, d); });
-    vocs.filter(v => v.vocType === "결함" || v.category === "버그").forEach(v => {
-      if (v.id && !defMap.has(v.id)) defMap.set(v.id, v);
-    });
-    const allDefects = Array.from(defMap.values());
-    const vocOnlyAll = vocs.filter(v => v.vocType !== "결함" && v.category !== "버그");
+    // 테스트 결함 = 결함 목록만 (VOC 는 판정이 오류여도 VOC 로 셈)
+    const allDefects = defDirect.filter(d => d);
+    const vocOnlyAll = vocs;
 
     const order = subs.length ? subs.map(s => s.name || s.code) : Array.from(new Set(wbs.map(t => t.system).filter(Boolean)));
     const subRows = order.map(sys => {
@@ -226,13 +221,12 @@ var MailReport = {
       });
     });
 
-    // 공정 진척 다음: 리스크 · 이슈 — 등록한 것 + 자동 도출 요약 한 줄 (현안을 넣을 때만)
-    if (incIssues && c.riskReport) {
+    // 공정 진척 다음: 리스크 · 이슈 — 등록한 것 (현안을 넣을 때만)
+    if (incIssues && c.riskReport && c.riskReport.items.length) {
       const items = c.riskReport.items || [];
       L.push(`■ 리스크 · 이슈 (등록 ${items.length}건)`);
       items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${r.owner ? ` · ${r.owner}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
       if (items.length > 10) L.push(`    - 외 ${items.length - 10}건은 첨부 보고서 참조`);
-      L.push(`    - 자동 도출: ${(c.riskReport.auto || []).map(a => `${a.label} ${a.n}`).join(" · ") || "없음"}`);
     }
 
     // 공정 진척 다음: 외부 의존 · 선행 현안 (현안을 넣을 때만)

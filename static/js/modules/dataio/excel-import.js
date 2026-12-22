@@ -295,12 +295,10 @@ Object.assign(ExcelSync, {
       const title = String(raw.title || "").trim();
       if (!id && !title) return null;
       const rawJ = String(raw.defectJudge || raw.severity || "미판정").replace(/\s+/g, "").trim();
-      const defectJudge = ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"].includes(rawJ) ? rawJ
-        : (/설명종렬|설명종결/.test(rawJ) ? "설명종결"
-        : (/개선/.test(rawJ) ? "개선요청"
-        : (/이슈/.test(rawJ) ? "이슈"
+      const defectJudge = Metrics.DEFECT_JUDGES.includes(rawJ) ? rawJ
+        : (/아님|설명|개선|이슈/.test(rawJ) ? "결함 아님"
         : (/심각|치명|긴급|crit/i.test(rawJ) ? "결함(심각)"
-        : (/일반|결함|maj|min|높음|보통|중/i.test(rawJ) ? "결함(일반)" : "미판정")))));
+        : (/일반|결함|maj|min|높음|보통|중/i.test(rawJ) ? "결함(일반)" : "미판정")));
       const rawSt = String(raw.defectStatus || "진행전").trim().replace(/^(대기|착수전)$/, "진행전");
       const defectStatus = ["진행전", "진행", "완료", "보류", "삭제"].includes(rawSt) ? rawSt
         : (/완료|종결|closed|done/i.test(rawSt) ? "완료" : (/보류|hold/i.test(rawSt) ? "보류" : (/삭제|del/i.test(rawSt) ? "삭제" : (/진행|수정|재테스트|검증/i.test(rawSt) ? "진행" : "진행전"))));

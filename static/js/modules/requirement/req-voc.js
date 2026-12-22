@@ -157,7 +157,7 @@ var VocRules = {
       if (value) v.stageManual = true;
       else { delete v.stageManual; v.stage = WBSEngine.vocStageFor(v.system, v.reqDate); }
     } else if (field === "vocType") {
-      if (value !== "결함") delete v.severity;
+      if (value !== "오류") delete v.severity;
     } else if (field === "status") {
       if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.closedDate) v.closedDate = projectConfig.reportDate; }
       else delete v.closedDate;
@@ -197,7 +197,7 @@ var VocList = {
     { h: "요청자", cls: "lt-c-who", f: "requester" },
     { h: "접수일", cls: "lt-c-date", f: "reqDate", type: "date" },
     { h: "완료목표일", cls: "lt-c-date", f: "targetDate", type: "date" },
-    { h: "판정", cls: "lt-c-judge", f: "vocType", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "결함 · 개선 요청 · 설명 종결 · 이슈 — 분석 뒤 PL 이 정함" },
+    { h: "판정", cls: "lt-c-judge", f: "vocType", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "오류 · 개선 요청 · 설명 종결 — 분석 뒤 PL 이 정함 (오류여도 VOC 에서 조치 · 완료)" },
     { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready"),
       opts: () => ["진행전", "진행", "완료", "보류", "삭제"] },
     { h: "처리결과 및 조치계획", cls: "lt-c-action", f: "action" },
@@ -295,7 +295,7 @@ function addNewVoc() {
       { key: "requester", label: "요청자" },
       { key: "reqDate", label: "접수일", aliases: ["접수일"], type: "date" },
       { key: "targetDate", label: "완료목표일", aliases: ["목표일"], type: "date" },
-      { key: "vocType", label: "판정", aliases: ["VOC판정", "유형"], type: "enum", options: ["결함", "개선 요청", "설명 종결", "이슈", "미판정"], defaultVal: "미판정" },
+      { key: "vocType", label: "판정", aliases: ["VOC판정", "유형"], type: "enum", options: ["오류", "개선 요청", "설명 종결", "미판정"], defaultVal: "미판정" },
       { key: "status", label: "진행 상태", aliases: ["처리상태", "상태"], type: "enum", options: ["진행전", "진행", "완료", "보류", "삭제", "요구 반영"], defaultVal: "진행전" },
       { key: "action", label: "처리결과 및 조치계획", aliases: ["조치계획", "조치내용", "비고"] },
       { key: "closedDate", label: "완료일", aliases: ["완료일"], type: "date" }

@@ -889,18 +889,18 @@ Object.assign(ExecDeck, {
       });
     }
 
-    // 지연 · 현안 다음: 리스크 · 이슈 (등록한 것 표 + 자동 도출 요약 한 줄 — PPT 는 펼칠 수 없어 요약만)
+    // 지연 · 현안 다음: 리스크 · 이슈 (등록한 것)
     const risk = c.data.riskReport;
-    if (on("risks") && risk && (risk.items.length || (risk.auto || []).length)) {
+    if (on("risks") && risk && risk.items.length) {
       mark("리스크 · 이슈");
       const nI = risk.items.filter(r => r.kind === "이슈").length;
       const els = headA4(`리스크 · 이슈 (등록 ${risk.items.length}건 — 이슈 ${nI} · 리스크 ${risk.items.length - nI})`);
-      const label = `■ 등록한 리스크 · 이슈   ·  자동 도출: ${(risk.auto || []).map(a => `${a.label} ${a.n}`).join(" · ") || "없음"}`;
+      const label = "■ 리스크 · 이슈 및 대응";
       els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
-      const rows = risk.items.length ? risk.items.map(r => [
+      const rows = risk.items.map(r => [
         { text: r.kind, pill: true, pillBg: r.kind === "이슈" ? CLR.RED_BG : CLR.ORG_BG, color: r.kind === "이슈" ? CLR.RED : CLR.WARN }, r.id || "-", { text: r.system || "공통", bold: true },
         { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, r.owner || "-", r.due || "-"
-      ]) : [["-", "-", "-", { text: "등록한 리스크 · 이슈 없음", align: "l" }, "-", "-", "-", "-"]];
+      ]);
       drawTable(els, 0.36, 1.16, [["구분", 0.7], ["ID", 0.85], ["서브시스템", 0.85], ["제목", 2.6, "l"], ["영향", 0.5], ["대응", 2.4, "l"], ["담당자", 0.8], ["기한", 0.75]], rows, 0.34, { label });
       addSlide({ name: "리스크·이슈", els });
     }
@@ -912,7 +912,7 @@ Object.assign(ExecDeck, {
       const nDep = depRep.filter(r => r.kind === "dep").length;
       const title = `외부 의존 · 선행 현안 (외부 의존 ${nDep}건 · 선행 Task ${depRep.length - nDep}건)`;
       const els = headA4(title);
-      const label = "■ 외부 의존 · 선행 현안 및 이번 주 조치";
+      const label = "■ 외부 의존 · 선행 현안 및 최근 진행 기록";
       els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
       const pill = r => r.warnCode === "late" ? { bg: CLR.RED_BG, fg: CLR.RED } : r.warnCode === "ok" ? { bg: CLR.OK_BG, fg: CLR.OK } : { bg: CLR.ORG_BG, fg: CLR.WARN };
       const depRows = depRep.map(r => [
@@ -920,7 +920,7 @@ Object.assign(ExecDeck, {
         { text: r.title || "-", align: "l", bold: true, sub: r.cat || "" }, { text: r.party || "-", align: "l" },
         { text: r.date || "-", sub: r.left || "", subColor: r.warnCode === "late" ? CLR.RED : CLR.WARN }, { text: r.action || "-", align: "l" }, r.owner || "-"
       ]);
-      const depCols = [["경고", 0.92], ["구분", 0.72], ["서브시스템", 0.78], ["ID", 0.8], ["내용", 2.2, "l"], ["상대 · 선행", 1.3, "l"], ["필요일 · 시작", 0.85], ["이번 주 진행 · 조치", 1.82, "l"], ["담당자", 0.7]];
+      const depCols = [["경고", 0.92], ["구분", 0.72], ["서브시스템", 0.78], ["ID", 0.8], ["내용", 2.2, "l"], ["상대 · 선행", 1.3, "l"], ["필요일 · 시작", 0.85], ["최근 진행 기록", 1.82, "l"], ["담당자", 0.7]];
       drawTable(els, 0.36, 1.16, depCols, depRows, 0.34, { label });
       addSlide({ name: "외부 의존·선행 현안", els });
     }
@@ -931,7 +931,7 @@ Object.assign(ExecDeck, {
       const d = allDefs.length
         ? (() => {
             const byJudge = {}, openByJudge = {};
-            const judges = Metrics.DEFECT_JUDGES || ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"];
+            const judges = Metrics.DEFECT_JUDGES;
             judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
             let open = 0, severeOpen = 0;
             allDefs.forEach(item => {
@@ -952,7 +952,7 @@ Object.assign(ExecDeck, {
       defPages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(baseDefTitle, pIdx, defPages.length));
         if (pIdx === 0) {
-          const judges = Metrics.DEFECT_JUDGES || ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"];
+          const judges = Metrics.DEFECT_JUDGES;
           els.push(T(0.36, 0.86, 4.0, 0.24, [p("■ 판정별 결함 집계", TYPO.SUB, { bold: true, color: CLR.INK })]));
           drawTable(els, 0.36, 1.16, [["판정 구분", 1.80, "l"], ["전체", 1.10], ["미결", 1.10]],
             judges.map(j => [{ text: j, bold: true }, `${(d.byJudge && d.byJudge[j]) || 0}`, { text: `${(d.openByJudge && d.openByJudge[j]) || 0}`, bold: !!(d.openByJudge && d.openByJudge[j]), color: (d.openByJudge && d.openByJudge[j]) ? CLR.RED : CLR.MUTE }]), 0.40);

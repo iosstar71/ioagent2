@@ -44,41 +44,12 @@ var RecordPanel = {
         { k: "requester", l: "요청자" },
         { k: "regDate", l: "접수일", type: "date" },
         { k: "dueDate", l: "완료목표일", type: "date" },
-        { k: "defectJudge", l: "판정", opts: ["미판정", "결함(심각)", "결함(일반)", "개선요청", "설명종결", "이슈"] },
+        { k: "defectJudge", l: "판정", opts: Metrics.DEFECT_JUDGES },
         { k: "defectStatus", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
         { k: "title", l: "결함 제목", type: "textarea", wide: true },
         { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "closedDate", l: "완료일", type: "date" },
         { k: "reproSteps", l: "원인 · 조치 결과", type: "textarea", wide: true }
-      ]
-    },
-    actionItem: {
-      tab: "tab-meeting", tbody: "simpleActionBody", label: "Action Item",
-      rows: () => (typeof SimpleEnhancements !== "undefined" ? SimpleEnhancements.collectAllActions() : []),
-      keyOf: r => `${r.meetingId}__${r.idx}`,
-      after: ["MeetingManager.renderActionItemsTracker", "SimpleEnhancements.updateActionBadge", "persistChanges"],
-      save: (row, field, value) => {
-        const m = (meetingsData || []).find(x => x && x.id === row.meetingId);
-        if (!m) return;
-        const items = Array.isArray(m.actionItems) ? m.actionItems : (Array.isArray(m.actions) ? m.actions : []);
-        const a = items[row.idx];
-        if (!a) return;
-        if (field === "title") a.title = value;
-        else if (field === "owner") { a.owner = value; a.assignee = value; }
-        else if (field === "due") { a.dueDate = value; a.targetDate = value; }
-        else if (field === "statusText") { a.done = (value === "완료"); a.status = a.done ? "완료" : "진행중"; }
-        else if (field === "note") a.note = value;
-      },
-      title: r => r.title || "(내용 없음)",
-      fields: [
-        { k: "system", l: "서브시스템", ro: true },
-        { k: "meetingTitle", l: "출처 회의", ro: true },
-        { k: "meetingDate", l: "회의일자", ro: true },
-        { k: "title", l: "Action Item 내용", type: "textarea", wide: true },
-        { k: "owner", l: "담당자" },
-        { k: "due", l: "완료목표일", type: "date" },
-        { k: "statusText", l: "진행 상태", opts: ["진행전", "완료"] },
-        { k: "note", l: "비고 / 조치 내용", type: "textarea", wide: true }
       ]
     },
     voc: {
@@ -134,7 +105,7 @@ var RecordPanel = {
         { k: "pDate", l: "계획일", type: "date" }, { k: "aDate", l: "제출일", type: "date" },
         { k: "remarks", l: "비고", type: "textarea", wide: true }]
     },
-    // Action Item: 회의 안에 들어 있는 자료 — 추가는 회의록 작성에서만, 여기서는 수정
+    // Action Item: 회의 안에 들어 있는 자료 — 등록 · 편집은 회의록에서만 (2026-12 사용자), 여기서는 모아 보기 + 상태만
     action: {
       tab: "tab-meeting", tbody: "aiTrackerTableBody", label: "Action Item",
       rows: () => (meetingsData || []).reduce((a, m) => a.concat(m.actionItems || []), []),
@@ -142,17 +113,17 @@ var RecordPanel = {
       save: (row, field, value) => MeetingManager.updateActionItemField(row.id, field, value),
       title: r => r.title, fields: [
         { k: "id", l: "ID", ro: true }, { k: "status", l: "진행 상태", opts: ["진행전", "진행중", "완료", "삭제"] },
-        { k: "title", l: "Action Item 명칭", type: "textarea", wide: true },
-        { k: "content", l: "세부 Task 내용", type: "textarea", wide: true },
-        { k: "requester", l: "요청자" }, { k: "assignee", l: "담당자" },
-        { k: "targetDate", l: "완료목표일", type: "date" }],
+        { k: "title", l: "Action Item 명칭", ro: true, wide: true },
+        { k: "content", l: "세부 Task 내용", ro: true, wide: true },
+        { k: "requester", l: "요청자", ro: true }, { k: "assignee", l: "담당자", ro: true },
+        { k: "targetDate", l: "완료목표일", ro: true }],
       extra: r => {
         const m = (meetingsData || []).find(x => (x.actionItems || []).indexOf(r) !== -1);
         if (!m) return "";
         return `<div class="rec-section"><div class="rec-section-title">🗓️ 연계 회의</div>
           <div class="rec-meeting"><b>${escapeHtml(m.title || "-")}</b> <span>${escapeHtml(m.date || "")}</span>
           <button type="button" class="btn btn-xs" data-btn="nav" data-click="MeetingManager.openMinutesFromPanel" data-click-args="${UiEvents.args(String(m.id))}">📝 회의록 열기</button></div>
-          <div class="rec-empty">새 Action Item 은 회의록 작성 화면에서 추가합니다.</div></div>`;
+          <div class="rec-empty">${escapeHtml(I18N.t("Action Item 등록 · 수정은 회의록에서 합니다 (여기서는 상태만)."))}</div></div>`;
       }
     }
   },
@@ -193,6 +164,15 @@ var RecordPanel = {
     return p;
   },
 
+  // 칸: more = true 인 칸은 「더 보기」 아래에 접어 둠 (고르는 칸 말고 적는 칸에 값이 있으면 펼친 채로)
+  _fieldsHtml(s, row) {
+    const one = f => `<label class="neo-field${f.wide ? " neo-field-wide" : ""}"><span>${f.l}</span>${this._input(s, f, row)}</label>`;
+    const vis = s.fields.filter(f => !f.show || f.show(row));
+    const main = vis.filter(f => !f.more), more = vis.filter(f => f.more);
+    const filled = more.some(f => !f.opts && row[f.k] !== undefined && row[f.k] !== null && String(row[f.k]) !== "");
+    return `<div class="neo-grid2">${main.map(one).join("")}</div>`
+      + (more.length ? `<details class="rec-more"${filled ? " open" : ""}><summary>${escapeHtml(I18N.t("더 보기"))}</summary><div class="neo-grid2">${more.map(one).join("")}</div></details>` : "");
+  },
   open(kind, idx) {
     const s = this.SCHEMAS[kind];
     const row = s && this._find(kind, idx);
@@ -228,7 +208,7 @@ var RecordPanel = {
     const i = this.idx();
     if (i < 0) return this.close();
     const s = this.SCHEMAS[this._kind];
-    const tblMap = { req: "reqMasterTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable", action: "aiTrackerTable" };
+    const tblMap = { req: "reqMasterTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable" };
     const gpTable = tblMap[this._kind];
     const rowBefore = this.row();
     const prevVal = rowBefore && rowBefore[field] !== undefined && rowBefore[field] !== null ? String(rowBefore[field]) : "";
@@ -289,7 +269,7 @@ var RecordPanel = {
         <div class="neo-detail-nav"><button type="button" class="btn btn-xs" data-btn="cancel" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
       </div>
       <div class="neo-detail-body">
-        <div class="neo-grid2">${s.fields.filter(f => !f.show || f.show(row)).map(f => `<label class="neo-field${f.wide ? " neo-field-wide" : ""}"><span>${f.l}</span>${this._input(s, f, row)}</label>`).join("")}</div>
+        ${this._fieldsHtml(s, row)}
         ${s.extra ? s.extra(row) : ""}
         ${this.updHtml(row)}
         <div class="rec-hint">Esc 닫기 · Ctrl+Enter 입력 중인 칸 반영</div>

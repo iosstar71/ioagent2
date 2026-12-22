@@ -262,7 +262,7 @@ var TodoCenter = {
           ${tile(`${CheckList.DUE_DAYS}일 안 마감`, s.soon, "")}
           ${tile("남은 할 일", s.open, "")}
           ${tile("이번 주 완료", s.doneWeek, "ok")}
-          ${tile("체크할 일 (자동)", autoTotal, autoTotal ? "auto" : "")}
+          ${tile("확인 알림 (자동)", autoTotal, autoTotal ? "auto" : "")}
         </div>
         <div class="todo-grid">
           ${(() => {
@@ -304,7 +304,7 @@ var TodoCenter = {
             <div class="todo-head wr-sec-head">
               <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["mw:auto"]' aria-expanded="${openAuto ? "true" : "false"}">
                 <span class="wr-sec-chev">▾</span>
-                <span class="wr-sec-title">🔔 체크할 일 <small>(자동)</small></span>
+                <span class="wr-sec-title">🔔 확인 알림 <small>(자동)</small></span>
                 <span class="wr-sec-brief">${autoBrief}</span>
               </button>
               <label class="todo-mine"><input type="checkbox" data-change="TodoCenter.toggleMine" ${this.mine() ? "checked" : ""}> 내 담당만${own ? ` (${escapeHtml(own)})` : ""}</label>

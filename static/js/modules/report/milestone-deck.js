@@ -52,6 +52,7 @@ var MilestoneDeck = {
     const wbs = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
     const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
     const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
+    const testDefs = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(v => Metrics.isTestDefect(v)) : [];
     const mtgs = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
@@ -75,8 +76,8 @@ var MilestoneDeck = {
       const sReqsProg = sReqs.filter(r => r.status === "진행").length;
       const sCR = sReqs.filter(r => r.origin === "추가" || String(r.id || "").startsWith("CR-")).length;
       const sVocs = vocs.filter(v => v.system === sys);
-      const sDefs = sVocs.filter(v => v.vocType === "결함" || v.category === "버그");
-      const sDefsOpen = sDefs.filter(v => v.status !== "완료").length;
+      const sDefs = testDefs.filter(v => v.system === sys);   // 결함 = 테스트 결함 목록만
+      const sDefsOpen = sDefs.filter(v => !Metrics.defectDone(v)).length;
       const sVocsDone = sVocs.filter(v => v.status === "완료").length;
       const status = (rate < 90 || delayed.length >= 2) ? "지연" : (delayed.length >= 1 || sDefsOpen >= 1) ? "주의" : "정상";
       return {
@@ -92,7 +93,7 @@ var MilestoneDeck = {
     const totalAct = Math.round(subStats.reduce((s, x) => s + x.aProg * x.weight, 0) / wSum);
     const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
     const allDelayed = subStats.flatMap(s => s.delayed);
-    const allDefsOpen = vocs.filter(v => (v.vocType === "결함" || v.category === "버그") && v.status !== "완료");
+    const allDefsOpen = testDefs.filter(v => !Metrics.defectDone(v));
 
     return {
       projName, fileCode, refDate, startDate, endDate, order, subs, subStats, wbs, reqs, vocs, mtgs, milestones,
@@ -563,9 +564,9 @@ var MilestoneDeck = {
       });
 
       secHead(els, 6.72, 1.12, 6.26, "주요 현업 VOC · 결함 · 이슈 조치 현황", { badge: "VOC/결함 자동" });
-      const topVocs = c.vocs.slice().sort((a, b) => ((a.status === "완료") - (b.status === "완료")) || ((b.vocType === "결함") - (a.vocType === "결함"))).slice(0, 8);
+      const topVocs = c.vocs.slice().sort((a, b) => ((a.status === "완료") - (b.status === "완료")) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류"))).slice(0, 8);
       const vRows = topVocs.length ? topVocs.map(v => [
-        v.id || "-", v.system || "-", v.vocType === "결함" ? `결함(${v.severity || "보통"})` : (v.vocType || "개선"),
+        v.id || "-", v.system || "-", Metrics.judgeOf(v) === "오류" ? `오류(${v.severity || "보통"})` : (Metrics.judgeOf(v)),
         String(v.title || ""), v.status || "-", String(v.targetDate || "-").slice(5), String(v.action || "-")
       ]) : [["-", "-", "-", "등록된 VOC/결함 항목 없음", "정상", "-", "-"]];
       drawTable(els, 6.72, 1.40, 6.26, 4.30, ["ID", "파트", "유형", "요청 · 결함 내용", "상태", "목표", "조치 현황"],

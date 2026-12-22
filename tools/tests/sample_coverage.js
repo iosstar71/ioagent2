@@ -48,11 +48,11 @@ const CASES = [
   ["requirements: 진행전 · 진행 · 완료 · 보류 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "삭제"].every(st => S.reqMasterData.some(r => r.status === st))],
   ["requirements: added requirement (CR) registered from a VOC", ({ S }) => S.reqMasterData.some(r => r.origin === "추가" && S.vocData.some(v => v.id === r.srcVoc && v.reqLink === r.id && v.status === "요구 반영"))],
   // VOC · 결함
-  ["VOC: all 5 judgements", ({ S, M }) => M.VOC_JUDGE.every(j => S.vocData.some(v => M.judgeOf(v) === j))],
+  ["VOC: all judgements", ({ S, M }) => M.VOC_JUDGE.every(j => S.vocData.some(v => M.judgeOf(v) === j))],
   ["VOC: statuses 진행전 · 진행 · 완료 · 보류 · 요구 반영 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"].every(st => S.vocData.some(v => v.status === st))],
   ["VOC: late (target passed) and on-hold past target (not late)", ({ S, M, rep }) => S.vocData.some(v => M.vocLate(v, rep)) && S.vocData.some(v => v.status === "보류" && v.targetDate < rep && !M.vocLate(v, rep))],
   ["VOC: stages filled automatically and one set by hand", ({ S }) => S.vocData.some(v => v.stage && !v.stageManual) && S.vocData.some(v => v.stageManual)],
-  ["defects: none before the integration test (hidden at the report date), shown when the report date is in the test period", ({ S, M, rep }) => !M.hasTestStage(S.vocData, rep) && M.hasTestStage(S.vocData, TEST_DATE)],
+  ["defects: only the defect list counts (VOC with 오류 stays VOC); defect list rows exist at the report date", ({ S, M, rep }) => !M.hasTestStage(S.vocData, TEST_DATE) && M.hasTestStage(S.defectData || [], rep)],
   ["defects at the test date: defect list + test-stage VOC, severe, open + closed (burn-down)", ({ S, M }) => { const d = M.defectStats(S.vocData.concat(S.defectData || []), TEST_DATE); return d.total >= 2 && d.open >= 1 && d.closed >= 1 && d.byJudge["결함(심각)"] >= 1 && d.series.length >= 2; }],
   ["staffing: TBD row, mid-month in/out, hand-edited plan, actual below plan and above 1.00 up to the reference month", ({ S, M, rep }) => {
     const L = S.staffingData || [], ref = M.monthKey(rep), all = r => Object.keys(r.actual || {});

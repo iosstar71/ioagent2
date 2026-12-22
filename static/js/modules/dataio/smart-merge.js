@@ -167,7 +167,7 @@ const SmartMergeCenter = {
 
     rows.push({ category: "BASIC", key: "progressBasis", value: projectConfig.progressBasis || "CALENDAR", extra1: "CALENDAR=달력일수, BUSINESS=영업일", extra2: "계획 진척률 산정 기준", extra3: "" });
     rows.push({ category: "BASIC", key: "delayGap", value: String(WBSEngine.delayGap()), extra1: "%p", extra2: "지연 판정: 계획보다 실적이 이 값 이상 적으면 지연", extra3: "" });
-    rows.push({ category: "BASIC", key: "dueDays", value: String(WBSEngine.dueDays()), extra1: "일", extra2: "체크할 일: 이 일수 안에 마감되는 Task · 산출물", extra3: "" });
+    rows.push({ category: "BASIC", key: "dueDays", value: String(WBSEngine.dueDays()), extra1: "일", extra2: "확인 알림: 이 일수 안에 마감되는 Task · 산출물", extra3: "" });
     rows.push({ category: "BASIC", key: "scopeAlert", value: String(Metrics.scopeAlertCount(projectConfig)), extra1: "건", extra2: "범위 협의 알림: 서브시스템별 VOC 처리 개선 요청 건수 (0 = 끔)", extra3: "" });
 
     (projectConfig.milestones || []).forEach(m => {

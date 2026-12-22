@@ -17,7 +17,7 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 7,
+  VERSION: 8,
 
   // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
   UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
@@ -40,7 +40,7 @@ var Migrate = {
     },
     {
       id: "voc-judge",
-      desc: "VOC 구분 → 판정 (VOC→미판정, 버그→결함), 상태 '제외' → 완료 + 설명 종결, 끝난 VOC 의 종료일(없으면 목표일)",
+      desc: "VOC 구분 → 판정 (VOC→미판정, 버그 · 결함→오류, 이슈→미판정 — Metrics.JUDGE_ALIAS), 상태 '제외' → 완료 + 설명 종결, 끝난 VOC 의 종료일(없으면 목표일)",
       run(data) {
         if (!Array.isArray(data.vocData)) return;
         data.vocData.forEach(v => {
@@ -73,6 +73,18 @@ var Migrate = {
           if (!Array.isArray(s.depReport)) s.depReport = s.predHit.map(x => ({ kind: "pred", system: x.system || "", id: x.id || "", title: x.name || "", cat: "", party: x.why || "", date: "", left: "", warnCode: "warn", warn: "선행 지연", owner: x.owner || "", action: "" }));
           delete s.predHit;
         });
+      }
+    },
+    {
+      id: "cleanup-0920",
+      desc: "결함 판정 개선요청 · 설명종결 · 이슈 → '결함 아님', 주간보고의 외부 의존 체크 · 한 줄 조치(depItems) · 리스크의 자동 도출 출처(source) 삭제",
+      run(data) {
+        if (Array.isArray(data.defectData)) data.defectData.forEach(d => {
+          if (!d) return;
+          ["defectJudge", "judge"].forEach(k => { if (d[k] && Metrics.DEFECT_JUDGES.indexOf(d[k]) === -1) d[k] = Metrics.defectJudgeOf({ [k]: d[k] }); });
+        });
+        if (Array.isArray(data.weeklyReportsData)) data.weeklyReportsData.forEach(r => { if (r && "depItems" in r) delete r.depItems; });
+        if (Array.isArray(data.riskData)) data.riskData.forEach(r => { if (r && "source" in r) delete r.source; });
       }
     }
   ],
@@ -128,6 +140,17 @@ var Migrate = {
       run: () => {
         if (projectConfig.layoutType === undefined && projectConfig.uiDensity === undefined) return false;
         delete projectConfig.layoutType; delete projectConfig.uiDensity;
+        return true;
+      }
+    },
+    {
+      id: "dep-rules-0920",
+      desc: "외부 의존 기준: 「미확인」 경고 끔 · 필요일 자동 여유 0일 (예전 기본값 14 · 5 를 쓰던 프로젝트만)",
+      run: () => {
+        const r = projectConfig.depRules;
+        if (!r || typeof r !== "object" || (r.staleDays !== 14 && r.leadDays !== 5)) return false;
+        if (r.staleDays === 14) r.staleDays = 0;
+        if (r.leadDays === 5) r.leadDays = 0;
         return true;
       }
     },

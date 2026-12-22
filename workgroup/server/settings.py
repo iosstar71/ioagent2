@@ -178,7 +178,7 @@ DATASETS = {
 # 본문(열 때만 불러옴): 이 자료 묶음은 행마다 머리(목록)와 본문을 나눠 저장 — 본문은 TB_WBS_BODY.
 #  주간보고 · 회의는 쓸수록 쌓이므로 로그인 · 저장 때 본문이 통째로 오가지 않게 함 (본문 없는 행은 화면에 _lite 로 감)
 BODY_FIELDS = {
-    "weeklyReportsData": ("currentWeekTasks", "nextWeekTasks", "depItems", "snapshot"),
+    "weeklyReportsData": ("currentWeekTasks", "nextWeekTasks", "snapshot"),
     "meetingsData": ("attendees", "agendas"),
 }
 # [v1.0.10] 여러 프로젝트: 사용자 계정·화면 테마는 모든 프로젝트 공통, 그 밖의 데이터는 프로젝트별 저장
