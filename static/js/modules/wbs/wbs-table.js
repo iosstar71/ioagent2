@@ -729,7 +729,7 @@ function deleteWbsRow(idx) {
   // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
   const gone = String(row.id), goneUid = row._uid || "";
   wbsData.forEach(t => {
-    if (t.pred) t.pred = WBSEngine.predIds(t).filter(p => p !== gone).join(", ");
+    if (t.pred) t.pred = WBSEngine.preds(t).filter(p => p.id !== gone).map(p => WBSEngine.predText(p)).join(", ");
     if (goneUid && Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => u !== goneUid);
   });
   rebuildAll();

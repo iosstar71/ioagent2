@@ -5,11 +5,11 @@
 //  점검: ID 중복 · 서브시스템 목록에 없는 행 · 없는 Task 를 가리키는 선행 Task
 // =============================================================================
 var DataCheck = {
-  LIST_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "deliverablesData", "meetingsData", "noticesData", "communicationsData", "weeklyReportsData"],
+  LIST_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "deliverablesData", "meetingsData", "noticesData", "communicationsData", "weeklyReportsData"],
   // 서브시스템으로 나누는 자료 (점검: 서브시스템 목록에 없는 행)
-  SYS_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "deliverablesData"],
+  SYS_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "deliverablesData"],
   // 산출물 번호는 화면 순번(합치기 때 다시 매김)이라 ID 중복 점검에서 뺌
-  ID_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData", "noticesData", "communicationsData"],
+  ID_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData", "noticesData", "communicationsData"],
 
   label(k) { return (typeof ProjectData !== "undefined" && ProjectData.LABELS && ProjectData.LABELS[k]) || k; },
 

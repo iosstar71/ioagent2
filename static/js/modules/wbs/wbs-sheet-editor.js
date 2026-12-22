@@ -282,7 +282,7 @@ var WbsSheetEditor = (function () {
         }
 
         if (r.pred) {
-          const tokens = String(r.pred).split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+          const tokens = WBSEngine.predIds({ pred: r.pred });   // 관계 종류 · 여유일(1.2SS+3)은 떼고 ID 만
           const bad = tokens.filter(tok => !sheetIds.has(tok) && !otherIds.has(tok));
           if (bad.length) errs.pred = `존재하지 않는 선행 Task ID: ${bad.join(", ")}`;
         }

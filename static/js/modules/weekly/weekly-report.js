@@ -353,7 +353,7 @@ var WeeklyReportManager = {
     else if (snaps.length) rep.snapshot = snaps[0];
     // 외부 의존 · 선행 현안: 종합 보고서에서 고른 것 — 종합 보고서 스냅샷이 없으면 지금 자료로 (서브시스템 스냅샷은 그 범위뿐이라)
     rep.depItems = allRep && allRep.depItems ? allRep.depItems : {};
-    if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep) });
+    if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep), riskReport: RiskIssue.reportData(rep) });
     rep.revision = allRep ? (allRep.revision || 1) : 0;
     rep.status = "DONE";
     return rep;

@@ -11,6 +11,7 @@ let vocData = [];
 var defectData = [];
 var patchData = [];
 var dependencyData = [];
+var riskData = [];   // 리스크 · 이슈 (modules/risk/risk-issue.js)
 var staffingData = [];   // 투입 인력 (modules/staffing/staffing.js)
 
 // 프로젝트 인력을 위한 공지사항(Notices) 및 팀원 소통(Communications) 데이터
@@ -46,6 +47,7 @@ var InitialDataLoader = {
       if (Array.isArray(clone.defectData)) defectData = clone.defectData;
       if (Array.isArray(clone.patchData)) patchData = clone.patchData;
       if (Array.isArray(clone.dependencyData)) dependencyData = clone.dependencyData;
+      if (Array.isArray(clone.riskData)) riskData = clone.riskData;
       if (Array.isArray(clone.staffingData)) staffingData = clone.staffingData;
       if (Array.isArray(clone.noticesData)) noticesData = clone.noticesData;
       if (Array.isArray(clone.communicationsData)) communicationsData = clone.communicationsData;

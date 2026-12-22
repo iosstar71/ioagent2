@@ -125,6 +125,8 @@ var WeeklyExport = {
         .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: t.owner || "", bVar: Baseline.varOf(t, projectConfig) })),
       // 외부 의존 · 선행 현안 — 작성 화면에서 체크한 줄 + 한 줄 조치 (DepStatus.reportData)
       depReport: DepStatus.reportData(rep),
+      // 리스크 · 이슈 — 등록한 것 + 자동 도출 요약 (보기 · PPT · 메일 공통)
+      riskReport: RiskIssue.reportData(rep),
       // 기준선 대비 (기준선을 확정한 뒤에만 has: true)
       baseline: Baseline.summary(wbsData, projectConfig),
       milestones: (projectConfig.milestones || []).filter(x => x && x.date && x.name && x.date >= WBSEngine.addDays(rep.startDate, -7))
@@ -199,6 +201,11 @@ var WeeklyExport = {
           [8, 8, 11, 10, 32, 20, 12, 32, 10],
           d.depReport.filter(x => String(x.system || "").split(/,\s*/).some(inScope)).map(x => [x.warn, DepStatus.kindKo(x.kind), x.system, x.id, x.title + (x.cat ? ` (${x.cat})` : ""), x.party, [x.date, x.left].filter(Boolean).join(" "), x.action, x.owner]),
           r => `[${r[2]}] ${r[1]} ${r[3]} ${r[4]} — ${r[0]}, ${r[6]}${r[7] ? `: ${r[7]}` : ""}`, "외부 의존 · 선행 현안 없음")] : [])
+        // 리스크 · 이슈: 등록한 것 + 맨 아래 자동 도출 요약 한 줄
+        .concat(d.riskReport ? [T("리스크 · 이슈", ["구분", "ID", "서브시스템", "제목", "영향", "대응", "담당자", "기한"], [8, 9, 11, 34, 6, 30, 10, 10],
+          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.due])
+            .concat([["자동 도출", "", "", (d.riskReport.auto || []).map(a => `${a.label} ${a.n}`).join(" · ") || "없음", "", "", "", ""]]),
+          r => `[${r[0]}] ${r[1]} ${r[3]}${r[5] ? ` → ${r[5]}` : ""}`, "리스크 · 이슈 없음")] : [])
     };
     // 4. 이슈 · 요구사항 · VOC
     const reqBySys = {};

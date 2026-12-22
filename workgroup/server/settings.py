@@ -165,6 +165,7 @@ DATASETS = {
     "defectData":               {"part": "system", "scope": "subsystem"},   # 테스트 결함 목록
     "patchData":                {"part": "system", "scope": "subsystem"},   # 패치 목록
     "dependencyData":           {"part": "system", "scope": "subsystem"},   # 외부 의존 (system = 대표 서브시스템)
+    "riskData":                 {"part": "system", "scope": "risk"},        # 리스크 · 이슈 (등록한 것만 — 자동 도출 후보는 화면이 계산)
     "staffingData":             {"part": None,     "scope": "master"},      # 투입 인력 (PM · 관리자만 보고 고침)
     "noticesData":              {"part": "id",     "scope": "shared"},
     "communicationsData":       {"part": "id",     "scope": "shared"},

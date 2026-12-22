@@ -24,13 +24,14 @@ var ExecDeck = {
     // 투입 인력: 묶음(PRESETS)에 넣지 않음 — PM 이상이 골라서만 넣음
     { k: "staffing", l: "투입 인력 현황 (월별 계획 · 실적 MM)", pm: true },
     { k: "delay", l: "지연 Task · 주요 현안 · 마일스톤" },
+    { k: "risks", l: "리스크 · 이슈 (등록한 것 + 자동 도출 요약)" },
     { k: "deps", l: "외부 의존 · 선행 현안 (주간보고에서 고른 것)" },
     { k: "sys", l: "서브시스템별 주간보고 (미니 로드맵 포함)" }
   ],
   PRESETS: [
-    { id: "brief", name: "요약형", note: "표지 · 종합 진척 · 지연/마일스톤", sections: ["summary", "delay", "deps"] },
-    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "deps"] },
-    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "deps", "sys"] }
+    { id: "brief", name: "요약형", note: "표지 · 종합 진척 · 지연/마일스톤", sections: ["summary", "delay", "risks", "deps"] },
+    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps"] },
+    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] }
   ],
   ROADMAP_STYLES: [
     { id: "trapezoid", name: "사다리꼴 방식", note: "L2/L3 사다리꼴 + 병행 트랙 축 아래 반전 (기본)" },

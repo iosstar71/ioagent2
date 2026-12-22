@@ -533,6 +533,8 @@ var SimpleDashboardV2 = {
         ${DepStatus.kpiHtml(dc)}
       </div>
 
+      ${RiskIssue.cardHtml(f.domain === "ALL" && f.system === "ALL" ? null : d.systems)}
+
       <div class="card u-mb-12 wr-sec-card${openTracker ? "" : " is-collapsed"}" data-ops-sec="tracker">
         <div class="card-title wr-sec-head u-flex u-jc-between u-ai-center u-wrap u-gap-8">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="tracker" aria-expanded="${openTracker ? "true" : "false"}">

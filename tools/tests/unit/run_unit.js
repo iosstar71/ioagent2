@@ -83,6 +83,21 @@ function eq(name, got, want) {
   eq("merge: I edited a row others deleted → clash", RM.merge("wbsData", base, m3, s2).clashes, ["1.2"]);
 }
 
+// ---- 리스크 · 이슈 자동 도출 후보 (Metrics.riskSignals) ----
+{
+  const { Metrics: M } = load();
+  const c = M.riskSignals({
+    delayed: [{ _uid: "t1", id: "1.1", name: "설계", system: "W1", pProg: 80, aProg: 40 }],
+    preds: [{ task: { _uid: "t2", id: "1.2", system: "W1" }, pred: { _uid: "t1", id: "1.1" }, reason: "delayed" }, { task: { id: "1.3", system: "W1" }, pred: { id: "1.1" }, reason: "soon" }],
+    deps: [{ dep: { _uid: "d1", id: "DEP-01", title: "연계", system: "W2", party: "ERP팀" }, warn: { code: "late" } }, { dep: { id: "DEP-02", system: "W2" }, warn: { code: "none" } }],
+    defects: [{ id: "DEF-1", title: "다운", system: "W1" }], vocs: [{ id: "VOC-1", title: "요청", system: "W2", targetDate: "2027-01-01" }],
+    baseline: { has: true, no: 2, endVar: 5, spi: 0.85 }, missing: { W1: 3, W2: 1 }, weekStart: "2027-01-04"
+  });
+  eq("riskSignals: groups and keys (soon predecessor · no-warning dependency · <3 missing actuals left out)", c.map(x => x.key),
+    ["T:t1", "P:t2<t1", "D:d1", "F:DEF-1", "V:VOC-1", "B:2", "A:W1:2027-01-04"]);
+  eq("riskSummary: counts in group order", M.riskSummary(c).map(x => x.label + x.n), ["지연 Task1", "선행 영향1", "외부 의존1", "심각 결함1", "기한 지난 VOC1", "기준선 밀림1", "실적 미입력1"]);
+}
+
 // ---- Metrics ----
 {
   const { Metrics: M } = load();
@@ -245,6 +260,25 @@ function eq(name, got, want) {
     mine.forEach(t => { t.pStart = "2027-01-01"; t.pEnd = "2027-01-21"; t.aProg = 0; });
     const tot = E2.projectTotals();
     eq("projectTotals: other subsystems' plan recomputed at the report date from _refLite rows", [tot.plan, tot.actual], [66.7, 50]);
+  }
+  // 관계 종류 · 여유일 (T5): FS 기본 · SS · FF, "1.2SS+3" 표기, 「의도한 겹침」(predOk)은 겹침 경고만 끔
+  {
+    eq("parsePred / predText", [E.parsePred("1.2SS+3"), E.parsePred("1.2"), E.parsePred("2.1ff-2"), E.predText({ id: "1.2", type: "FS", lag: 0 }), E.predText({ id: "1.2", type: "SS", lag: 3 }), E.predText({ id: "3", type: "FF", lag: -2 })],
+      [{ id: "1.2", type: "SS", lag: 3 }, { id: "1.2", type: "FS", lag: 0 }, { id: "2.1", type: "FF", lag: -2 }, "1.2", "1.2SS+3", "3FF-2"]);
+    const P = { id: "9", pStart: "2027-01-01", pEnd: "2027-01-10", aProg: 50, isLeaf: true };
+    const ov = (pred, t) => E.predCheck(Object.assign({ id: "8", isLeaf: true, aProg: 0, pred }, t), [P], "2026-12-31").list[0].reasons.indexOf("overlap") !== -1;
+    eq("overlap by relation: FS (start ≤ end) · FS-3 · SS+2 · FF",
+      [ov("9", { pStart: "2027-01-10" }), ov("9FS-3", { pStart: "2027-01-08" }), ov("9FS-3", { pStart: "2027-01-07" }), ov("9SS+2", { pStart: "2027-01-02" }), ov("9SS+2", { pStart: "2027-01-03" }),
+        ov("9FF", { pStart: "2027-01-02", pEnd: "2027-01-09" }), ov("9FF", { pStart: "2027-01-02", pEnd: "2027-01-12" })],
+      [true, false, true, true, false, true, false]);
+    eq("intended overlap (predOk) turns off the overlap warning only", ov("9", { pStart: "2027-01-05", predOk: true }), false);
+    // WBS 번호가 바뀌어도 관계 종류 · 여유일은 그대로 따라감
+    const rows = [{ id: "", level: 1, system: "A", name: "a" }, { id: "", level: 2, system: "A", name: "x" }, { id: "", level: 2, system: "A", name: "y" }];
+    E.sortAndAutoNumber(rows); rows[2].pred = rows[1].id + "SS+2";
+    rows.splice(1, 0, { id: "", level: 2, system: "A", name: "new" });
+    E.sortAndAutoNumber(rows);
+    const x = rows.find(r => r.name === "x"), y = rows.find(r => r.name === "y");
+    eq("renumbering keeps the relation suffix", [y.pred, E.preds(y)[0].id === x.id], [x.id + "SS+2", true]);
   }
   eq("predWarnings: only Tasks with a warning", [...E.predWarnings(d, rep).keys()].map(t => t.id), ["2.1", "2.2", "2.3"]);
   const d2 = d.concat([

@@ -2,7 +2,7 @@
 // 권한 표 (역할 × 자료 · 메뉴) — 한 곳. Workgroup 서버(server/permission.py)도 이 파일의 표시(PERM-JSON) 사이 JSON 을 그대로 읽음
 //  관리자가 사람마다 정하는 것은 역할 + 담당 서브시스템뿐 — 할 수 있는 일 · 보는 범위 · 메뉴는 역할이 정함
 //  - seeAll: 담당과 상관없이 프로젝트 전체를 봄. 그 밖의 역할은 담당 서브시스템 + 공통만 (담당 = 전체면 전체)
-//  - write: 자료 묶음의 저장 범위(scope)별로 저장할 수 있는 역할. *Own = 담당 서브시스템만
+//  - write: 자료 묶음의 저장 범위(scope)별로 저장할 수 있는 역할. *Own = 담당 서브시스템만 (riskOwn: 리스크 · 이슈 — 프로젝트 공통 행은 PM)
 //  - upperLock: WBS 상위 레벨(1 ~ upperLevel) 행을 추가 · 삭제 · 이름 · 가중치 변경할 수 없는 역할 (일정은 하위에서 자동 계산)
 //  - rows: 행 단위 규칙 (화면 RowRules · 서버 permission.row_filter / apply_patch 가 같은 표를 읽음)
 //      fieldOnly: 그 역할은 이 자료의 fields 칸만 고침 — 행 추가 · 삭제 없이 바뀐 칸만 보냄(patch, 체크아웃 없이 행 단위 저장)
@@ -28,6 +28,7 @@ var PERMISSIONS = /*PERM-JSON*/{
     "subsystemOwn": ["LEAD", "MEMBER"],
     "weeklyAll": ["SYS_ADMIN", "PM"],
     "weeklyOwn": ["LEAD"],
+    "riskOwn": ["LEAD"],
     "shared": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER"]
   },
   "rows": {

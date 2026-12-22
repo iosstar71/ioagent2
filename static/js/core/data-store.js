@@ -240,7 +240,7 @@ var SyncManager = {
     return changes;
   },
   // 새 행의 등록자(regBy) — 「자기가 등록한 행만 지우기 · 고치기」 규칙의 기준 (서버도 같은 값을 붙임: store.self_stamp)
-  REG_KEYS: ["vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData"],
+  REG_KEYS: ["vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData", "riskData"],
   _stampReg(keys) {
     const me = String(Permission.user().empNo || "");
     if (!me) return;
@@ -254,7 +254,7 @@ var SyncManager = {
   },
   // 저장할 때 바뀐 행에 최종 수정 시각 · 사람(_upd · _updBy) — 화면 표시(RecordPanel.updHtml) · 받은 파일을 적용할 때 더 새 행을 고르는 기준(Exchange)
   //  Workgroup 은 서버(store.self_stamp)가 같은 값을 다시 붙임
-  STAMP_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData", "staffingData", "noticesData", "communicationsData"],
+  STAMP_KEYS: ["wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData", "staffingData", "noticesData", "communicationsData"],
   _stampRows(keys) {
     this._stampReg(keys);
     const now = DayUtil.stamp(), who = String(Permission.user().name || Permission.user().empNo || "");

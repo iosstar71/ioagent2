@@ -48,7 +48,7 @@ from .audit import diff_events as audit_diff
 # 저장소
 # ---------------------------------------------------------------------------
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
-STAMP_KEYS = {"wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "meetingsData",
+STAMP_KEYS = {"wbsData", "reqMasterData", "deliverablesData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData",
               "staffingData", "noticesData", "communicationsData"}
 
 
@@ -70,7 +70,7 @@ def self_stamp(key, user, incoming, stored):
         if not isinstance(r, dict):
             continue
         prev = old.get(str(r.get("id")))
-        if prev is None and not r.get("regBy") and key in ("vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData"):
+        if prev is None and not r.get("regBy") and key in ("vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData", "riskData"):
             r["regBy"] = user["empNo"]
         elif prev is not None and prev.get("regBy") and r.get("regBy") != prev.get("regBy"):
             r["regBy"] = prev["regBy"]   # 등록자는 바꿀 수 없음
@@ -932,7 +932,7 @@ class Store:
                 data = {
                     "projectConfig": cfg,
                     "subsystemsMeta": src_subs if req.get("copySubsystems", True) else [],
-                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "staffingData": [],
+                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "riskData": [], "staffingData": [],
                     "noticesData": [], "communicationsData": [], "meetingsData": [], "weeklyReportsData": [], "todosData": [],
                 }
                 if src_std is not None:

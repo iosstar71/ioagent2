@@ -382,6 +382,8 @@ def can_write(user, key, part, row):
         return r.get("scope") == "SYS" and owns(own, r.get("scopeValue", ""))
     if scope == "shared":
         return allows(role, "shared")
+    if scope == "risk":   # 리스크 · 이슈: PM 전체, PL 담당 서브시스템 (프로젝트 공통 행은 PM)
+        return allows(role, "subsystemAll") or (allows(role, "riskOwn") and str(part or "") != "" and owns(own, part))
     if scope == "personal":
         r = row or {}
         return str(r.get("owner", "")).lower() == str(user["empNo"]).lower()
@@ -394,7 +396,7 @@ def can_write(user, key, part, row):
 #  _ref 로 붙임 (WBS 번호 · 선행 경고 · 외부 의존 경고가 전체 자료와 같게 계산되게, 화면은 따로 들고 저장하지 않음)
 # ---------------------------------------------------------------------------
 COMMON_SYS = {"", "ALL", "공통", "PMO"}
-VIEW_KEYS = {"wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "dependencyData",
+VIEW_KEYS = {"wbsData", "reqMasterData", "vocData", "defectData", "patchData", "deliverablesData", "dependencyData", "riskData",
              "meetingsData", "weeklyReportsData"}
 REF_LITE = ("id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore")
 REF_FIELDS = ("id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred")

@@ -111,6 +111,7 @@ var WeeklyView = {
       ${this._narr(d)}
       ${this._scurveSec(d)}
       ${this._subsystems(d)}
+      ${this._risks(d)}
       ${this._deps(d)}
       ${this._meetings(d)}
       ${this._patches(d)}
@@ -265,6 +266,23 @@ var WeeklyView = {
     return this._secCard("subsystems", `🏢 ${escapeHtml(I18N.t("서브시스템별 보고"))}`, brief, body);
   },
 
+  // ---- 리스크 · 이슈 (위: 등록한 것, 아래: 자동 도출 — 요약 한 줄, 펼치면 상세) ----
+  _riskRows(d) { return ((d.riskReport && d.riskReport.items) || []).filter(r => this.sys === "ALL" || !r.system || r.system === this.sys); },
+  _riskCols() {
+    return [[I18N.t("구분"), r => I18N.t(r.kind), "u-tc", r => r.kind === "이슈" ? "tag-delayed" : "tag-ready"], ["ID", r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system || I18N.t("공통"), "u-tc"],
+      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"], [I18N.t("기한"), r => r.due || "-", "u-tc"]];
+  },
+  _riskAutoText(d) { return RiskIssue.summaryText((d.riskReport && d.riskReport.auto) || []); },
+  _risks(d) {
+    if (!d.riskReport) return "";
+    const rows = this._riskRows(d), auto = (d.riskReport.autoItems || []).filter(r => this.sys === "ALL" || !r.system || r.system === this.sys);
+    const autoTbl = this._table([[I18N.t("구분"), r => I18N.t((Metrics.RISK_GROUPS.find(g => g[0] === r.group) || ["", r.group])[1]), "u-tc"], [I18N.t("서브시스템"), r => r.system || I18N.t("공통"), "u-tc"],
+      [I18N.t("내용"), r => r.title], [I18N.t("근거"), r => r.detail]], auto, I18N.t("자동 도출 후보가 없습니다."));
+    const body = this._table(this._riskCols(), rows, I18N.t("등록한 리스크 · 이슈가 없습니다."))
+      + `<details class="risk-auto"><summary>${escapeHtml(I18N.t("자동 도출"))}: ${escapeHtml(this._riskAutoText(d))}</summary>${autoTbl}</details>`;
+    return this._secCard("risks", `⚠️ ${escapeHtml(I18N.t("리스크 · 이슈"))}`, escapeHtml(I18N.tf("등록 {n}건", { n: rows.length })), body);
+  },
+
   // ---- 외부 의존 · 선행 현안 (Task 진척 다음, 작성 화면에서 체크한 줄) ----
   _depRows(d) { return (d.depReport || []).filter(r => this.sys === "ALL" || String(r.system || "").split(/,\s*/).indexOf(this.sys) !== -1); },
   _depCols() {
@@ -411,6 +429,11 @@ var WeeklyView = {
       tables: [tbl(I18N.tf("금주 Task {n}", { n: r.currentWeekTasks.length }), this._taskCols(false), r.currentWeekTasks, I18N.t("금주 Task 가 없습니다.")),
         tbl(I18N.tf("차주 Task {n}", { n: r.nextWeekTasks.length }), this._taskCols(true), r.nextWeekTasks, I18N.t("차주 Task 가 없습니다."))]
     }));
+    if (d.riskReport) {
+      const rr = this._riskRows(d);
+      sections.push({ title: I18N.t("리스크 · 이슈"), texts: [[I18N.t("자동 도출"), this._riskAutoText(d)]],
+        tables: [tbl(I18N.tf("등록 {n}건", { n: rr.length }), this._riskCols(), rr, I18N.t("등록한 리스크 · 이슈가 없습니다."))] });
+    }
     const dr = this._depRows(d);
     sections.push({ title: I18N.t("외부 의존 · 선행 현안"), tables: [tbl(this._depBrief(dr), this._depCols(), dr, I18N.t("보고할 외부 의존 · 선행 현안이 없습니다."))] });
     const mt = this._meetingRows(d), pt = this._patchRows(d);

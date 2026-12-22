@@ -889,6 +889,22 @@ Object.assign(ExecDeck, {
       });
     }
 
+    // 지연 · 현안 다음: 리스크 · 이슈 (등록한 것 표 + 자동 도출 요약 한 줄 — PPT 는 펼칠 수 없어 요약만)
+    const risk = c.data.riskReport;
+    if (on("risks") && risk && (risk.items.length || (risk.auto || []).length)) {
+      mark("리스크 · 이슈");
+      const nI = risk.items.filter(r => r.kind === "이슈").length;
+      const els = headA4(`리스크 · 이슈 (등록 ${risk.items.length}건 — 이슈 ${nI} · 리스크 ${risk.items.length - nI})`);
+      const label = `■ 등록한 리스크 · 이슈   ·  자동 도출: ${(risk.auto || []).map(a => `${a.label} ${a.n}`).join(" · ") || "없음"}`;
+      els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
+      const rows = risk.items.length ? risk.items.map(r => [
+        { text: r.kind, pill: true, pillBg: r.kind === "이슈" ? CLR.RED_BG : CLR.ORG_BG, color: r.kind === "이슈" ? CLR.RED : CLR.WARN }, r.id || "-", { text: r.system || "공통", bold: true },
+        { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, r.owner || "-", r.due || "-"
+      ]) : [["-", "-", "-", { text: "등록한 리스크 · 이슈 없음", align: "l" }, "-", "-", "-", "-"]];
+      drawTable(els, 0.36, 1.16, [["구분", 0.7], ["ID", 0.85], ["서브시스템", 0.85], ["제목", 2.6, "l"], ["영향", 0.5], ["대응", 2.4, "l"], ["담당자", 0.8], ["기한", 0.75]], rows, 0.34, { label });
+      addSlide({ name: "리스크·이슈", els });
+    }
+
     // 지연 · 현안 다음: 외부 의존 · 선행 현안 (주간보고 작성 화면에서 체크한 줄 + 한 줄 조치, 넘치면 (계속) 장)
     const depRep = Array.isArray(c.data.depReport) ? c.data.depReport : [];
     if (on("deps") && depRep.length) {

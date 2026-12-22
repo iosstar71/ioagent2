@@ -1232,6 +1232,46 @@ async function main() {
       ds.writeRows === 11 && ds.off && ds.inReport && ds.checked, JSON.stringify(ds));
     check("Weekly report view · PPT (after delays) · mail · Word/Excel carry the completed report's dependency rows",
       ds.snap === 11 && ds.view === 11 && ds.ppt && ds.mail && ds.model, JSON.stringify(ds));
+    // 리스크 · 이슈: 위에 등록한 것, 아래 자동 도출(접힌 요약 한 줄) — 후보에서 등록 · 이슈로 전환 이력 · 이번 주 제외 · 보고서
+    const rk = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      GShell.go("tab-ops-v2"); await wait(600);
+      const card = document.querySelector("#opsV2Root .risk-card");
+      o.card = !!card && !card.querySelector("details.risk-auto").open;
+      o.summary = card.querySelector("details.risk-auto summary").textContent;
+      const cands = RiskIssue.candidates(null), n0 = riskData.length;
+      o.cands = cands.length;
+      o.groups = Metrics.riskSummary(cands).map(x => x.group).join();
+      const c = cands.find(x => x.group === "delay");
+      RiskIssue.register(c.key, "리스크"); await wait(400);
+      const row = riskData[riskData.length - 1];
+      o.added = riskData.length === n0 + 1 && row.kind === "리스크" && row.source === c.key && /^RSK/.test(row.id) && row.status === "진행";
+      o.panel = !!document.querySelector("#recPanel:not([hidden])");
+      RecordPanel.close();
+      o.marked = [...document.querySelectorAll("#opsV2Root .risk-auto tbody tr")].some(tr => /등록됨/.test(tr.textContent));
+      RiskIssue.set(RiskIssue.keyOf(row), "kind", "이슈");
+      o.log = row.kind === "이슈" && row.log.length === 2 && /리스크 → 이슈/.test(row.log[1].text);
+      o.regRows = document.querySelectorAll("#riskTableBody tr[data-rec-key]").length;
+      const other = cands.find(x => x.key !== c.key);
+      RiskIssue.dismiss(other.key); await wait(300);
+      o.dismissed = ![...document.querySelectorAll("#opsV2Root .risk-auto tbody tr")].some(tr => tr.textContent.indexOf(other.title) !== -1) || cands.filter(x => x.title === other.title).length > 1;
+      const rd = RiskIssue.reportData({ scope: "ALL" });
+      o.report = rd.items.some(x => x.id === row.id && x.kind === "이슈") && rd.auto.length > 0;
+      const wk = WeeklyReportManager.findWeekForDate(projectConfig.reportDate).weekNum;
+      // 보고서는 작성 완료 때의 스냅샷 — 지금 작성 완료한 것처럼 스냅샷을 새로 찍어 PPT 를 만든 뒤 되돌림
+      const all = weeklyReportsData.find(r => r.weekNo === wk && r.scope === "ALL"), keepSnap = all && all.snapshot;
+      if (all) all.snapshot = WeeklyExport.takeSnapshot(all);
+      const deck = ExecDeck.build(wk);
+      o.ppt = deck.slides.some(x => /리스크·이슈/.test(x.name));
+      if (all) all.snapshot = keepSnap;
+      o.mail = /■ 리스크 · 이슈 \(등록 1건\)[\s\S]*자동 도출: 지연 Task/.test(MailReport.generate({}).body);
+      riskData.splice(riskData.indexOf(row), 1);
+      localStorage.removeItem(RiskIssue._dismissKey());
+      return o;
+    });
+    check("Risks · issues: registered list on top, auto-detected summary below (collapsed); register a candidate, risk → issue keeps history, exclude this week",
+      rk.card && rk.cands > 0 && rk.added && rk.panel && rk.marked && rk.log && rk.regRows === 1 && rk.dismissed, JSON.stringify(rk));
+    check("Risks · issues in the reports: registered rows + auto-detected summary line (PPT slide · mail)", rk.report && rk.ppt && rk.mail, JSON.stringify(rk));
     // 외부 의존 (일정 › WBS 옆): 관리대장 · 경고(지연 · 주의 · 미확인) · WBS 🔗 표시 · 상세 패널에서 갱신 · 기준 설정 · 붙여넣기 · 메뉴 배지
     const dp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

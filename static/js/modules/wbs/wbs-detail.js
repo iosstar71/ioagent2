@@ -82,38 +82,50 @@ var WbsDetail = {
     const idx = this.idx();
     if (idx === -1) return;
     const row = wbsData[idx];
-    const ids = WBSEngine.predIds(row);
-    const v = String(value || "").trim();
+    const list = WBSEngine.preds(row);
+    const rel = WBSEngine.parsePred(String(value || "").trim().replace(/\s+/g, ""));   // "1.2SS+3" — 관계 종류 · 여유일 함께
+    const v = rel.id;
     if (v) {
       const p = wbsData.find(t => String(t.id) === v);
       const rel = p && (p === row || String(p.id).startsWith(row.id + ".") || String(row.id).startsWith(p.id + "."));
       if (!p || rel) { showToast(p ? "⚠️ 자기 자신이나 상위 · 하위 Task 는 선행으로 지정할 수 없습니다." : I18N.tf("⚠️ WBS ID [{id}] 를 찾을 수 없습니다.", { id: v })); return this.render(); }
       if (WBSEngine.predCycle(wbsData, row, v)) { showToast(I18N.tf("⚠️ [{id}] 는 이미 이 Task 뒤에 오도록 연결되어 있어 선행으로 지정할 수 없습니다 (순환).", { id: v })); return this.render(); }
     }
-    ids[i] = v;
-    const uniq = ids.filter(Boolean).filter((x, k, a) => a.indexOf(x) === k).slice(0, WBSEngine.PRED_MAX);
-    const next = uniq.join(", ");
+    list[i] = v ? rel : null;
+    const uniq = list.filter(Boolean).filter((x, k, a) => a.findIndex(y => y.id === x.id) === k).slice(0, WBSEngine.PRED_MAX);
+    const next = uniq.map(p => WBSEngine.predText(p)).join(", ");
     if (!UiH.set("wbsData", idx, "pred", next, "persistChanges")) return this.render();
-    row.predUids = uniq.map(pid => { const t = wbsData.find(x => x && String(x.id) === pid); return t && t._uid ? t._uid : null; }).filter(Boolean);
+    row.predUids = uniq.map(p => { const t = wbsData.find(x => x && String(x.id) === p.id); return t && t._uid ? t._uid : null; }).filter(Boolean);
     renderWbsTable();
     this.render();
   },
   // 선행 Task 칸 3개 + 고른 선행의 이름 · 상태 · 계획 종료 한 줄씩
+  // 「의도한 겹침」: 일정 겹침 경고만 끔 (선행 지연 · 미완료 상태에서 시작 경고는 그대로)
+  setPredOk(on) {
+    const idx = this.idx();
+    if (idx === -1) return;
+    if (!UiH.set("wbsData", idx, "predOk", !!on, "persistChanges")) return this.render();
+    if (!on) delete wbsData[idx].predOk;
+    renderWbsTable();
+    this.render();
+  },
   _predHtml(row) {
     const chk = WBSEngine.predCheck(row, wbsData, DayUtil.rep());
-    const ids = WBSEngine.predIds(row);
-    const inputs = [0, 1, 2].map(i => `<input type="text" class="neo-pred-in" list="neoPredList" value="${escapeAttr(ids[i] || "")}" placeholder="${i === 0 ? "WBS ID" : ""}" data-change="WbsDetail.setPred" data-change-args="${UiEvents.args(i, "$value")}">`).join("");
+    const rels = WBSEngine.preds(row);
+    const inputs = [0, 1, 2].map(i => `<input type="text" class="neo-pred-in" list="neoPredList" value="${escapeAttr(rels[i] ? WBSEngine.predText(rels[i]) : "")}" placeholder="${i === 0 ? escapeAttr(I18N.t("WBS ID (예: 1.2 · 1.2SS+3)")) : ""}" data-change="WbsDetail.setPred" data-change-args="${UiEvents.args(i, "$value")}">`).join("");
+    const relTxt = x => x.type !== "FS" || x.lag ? ` <span class="neo-muted">${escapeHtml(I18N.t(WBSEngine.PRED_TYPE_LABEL[x.type]))}${x.lag ? escapeHtml(I18N.tf(" · 여유 {n}일", { n: x.lag > 0 ? "+" + x.lag : x.lag })) : ""}</span>` : "";
     const opts = wbsData.filter(t => t !== row).map(t => `<option value="${escapeAttr(t.id)}">${escapeHtml(t.name || "")}</option>`).join("");
     const lines = chk.list.map(x => {
       if (x.missing) return `<div class="neo-pred-line warn"><code>${escapeHtml(x.id)}</code> <span>${I18N.t("찾을 수 없는 Task")}</span></div>`;
       const st = DayUtil.status(x.task);
       const why = x.reasons.map(r => `<span class="neo-pred-why">${WBSEngine.PRED_REASON[r]}</span>`).join("");
-      return `<div class="neo-pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code> <span class="neo-pred-name">${escapeHtml(x.task.name || "")}</span>
+      return `<div class="neo-pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code>${relTxt(x)} <span class="neo-pred-name">${escapeHtml(x.task.name || "")}</span>
         <span class="status-tag ${st.cssClass}">${st.label}</span> <span class="neo-muted">${I18N.tf("계획 종료 {d}", { d: x.task.pEnd || "-" })}</span>${why}</div>`;
     }).join("");
     return `<div class="neo-detail-sec">
           <div class="neo-detail-sec-title">⛓ 선행 Task <span class="neo-muted">(${I18N.tf("최대 {n}개 · 선택", { n: WBSEngine.PRED_MAX })})</span></div>
           <div class="neo-pred-ins">${inputs}</div><datalist id="neoPredList">${opts}</datalist>
+          ${rels.length ? `<label class="neo-pred-ok"><input type="checkbox"${row.predOk ? " checked" : ""} data-change="WbsDetail.setPredOk" data-change-args='["$checked"]'> ${escapeHtml(I18N.t("의도한 겹침 — 일정 단축을 위해 일부러 겹친 것 (일정 겹침 경고를 끔)"))}</label>` : ""}
           ${lines || '<div class="neo-muted">먼저 끝나야 하는 Task 가 있으면 지정합니다. 늦어지면 경고만 표시합니다.</div>'}
         </div>`;
   },

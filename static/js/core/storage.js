@@ -71,6 +71,7 @@ var StorageManager = {
         defectData = [];
   patchData = [];
   dependencyData = [];
+  riskData = [];
   staffingData = [];
         noticesData = [];
         communicationsData = [];

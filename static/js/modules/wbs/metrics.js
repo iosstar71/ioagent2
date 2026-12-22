@@ -156,6 +156,36 @@ var Metrics = {
     if (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "낮음" || v.severity === "중") return "결함(일반)";
     return "미판정";
   },
+  // 리스크 · 이슈 자동 도출 후보 (저장하지 않음 — 사람이 골라 리스크 · 이슈로 등록, modules/risk/risk-issue.js)
+  //  inp: { delayed: Task[], preds: predStatus 행[], deps: depView[], defects: 심각 미결[], vocs: 기한 지난 미결[], baseline: Baseline.summary, missing: {서브시스템: 건수}, weekStart }
+  //  → [{ key, group, system, title, detail }] — key 로 등록 여부 · 이번 주 제외를 맞춤. 글은 보고 자료와 같게 한국어
+  RISK_GROUPS: [["delay", "지연 Task"], ["pred", "선행 영향"], ["dep", "외부 의존"], ["defect", "심각 결함"], ["voc", "기한 지난 VOC"], ["base", "기준선 밀림"], ["actual", "실적 미입력"]],
+  RISK_MISSING_MIN: 3,
+  riskSignals(inp) {
+    const out = [], k = r => (r && (r._uid || r.id)) || "", pct = v => Math.round(parseFloat(v) || 0);
+    (inp.delayed || []).forEach(t => out.push({ key: "T:" + k(t), group: "delay", system: t.system || "", title: `${t.id} ${t.name || ""}`.trim(), detail: `계획 ${pct(t.pProg)}% · 실적 ${pct(t.aProg)}%` }));
+    const why = { delayed: "선행 지연", notStarted: "선행 미착수", chain: "외부 의존 연쇄" };
+    (inp.preds || []).filter(r => why[r.reason]).forEach(r => out.push({ key: "P:" + k(r.task) + "<" + k(r.pred), group: "pred", system: r.task.system || "",
+      title: `${r.task.id} ${r.task.name || ""} ← ${r.pred.id}`.trim(), detail: why[r.reason] }));
+    const warn = { late: "지연", warn: "주의", stale: "미확인" };
+    (inp.deps || []).filter(v => warn[v.warn && v.warn.code]).forEach(v => out.push({ key: "D:" + k(v.dep), group: "dep", system: v.dep.system || "",
+      title: `${v.dep.id || ""} ${v.dep.title || ""}`.trim(), detail: warn[v.warn.code] + (v.dep.party ? ` · ${v.dep.party}` : "") }));
+    (inp.defects || []).forEach(d => out.push({ key: "F:" + k(d), group: "defect", system: d.system || "", title: `${d.id || ""} ${d.title || ""}`.trim(), detail: "결함(심각) 미결" }));
+    (inp.vocs || []).forEach(v => out.push({ key: "V:" + k(v), group: "voc", system: v.system || "", title: `${v.id || ""} ${v.title || ""}`.trim(), detail: `목표일 ${v.targetDate || "-"} 지남` }));
+    const b = inp.baseline;
+    if (b && b.has && (b.endVar > 0 || (b.spi !== null && b.spi !== undefined && b.spi < 0.9))) {
+      out.push({ key: `B:${b.no}`, group: "base", system: "", title: `기준선 ${b.no} 대비 밀림`, detail: [b.endVar > 0 ? `종료 예정 +${b.endVar}일` : "", b.spi !== null && b.spi !== undefined ? `SPI ${b.spi.toFixed(2)}` : ""].filter(Boolean).join(" · ") });
+    }
+    Object.keys(inp.missing || {}).filter(s => inp.missing[s] >= this.RISK_MISSING_MIN).forEach(s => out.push({ key: `A:${s}:${inp.weekStart || ""}`, group: "actual", system: s,
+      title: `${s} 실적 미입력`, detail: `이번 주 실적 미입력 Task ${inp.missing[s]}건` }));
+    return out;
+  },
+  // 후보 요약 (보고 · 접힌 줄): 「지연 Task 5 · 외부 의존 3」 — 0 건인 묶음은 뺌
+  riskSummary(list) {
+    const n = {};
+    (list || []).forEach(c => { n[c.group] = (n[c.group] || 0) + 1; });
+    return this.RISK_GROUPS.filter(([g]) => n[g]).map(([g, l]) => ({ group: g, label: l, n: n[g] }));
+  },
   // 이번 주 실적 미입력: 기준일까지 시작한 완료 전 Leaf 인데 이번 주에 실적을 넣지 않음
   //  실적 기록 시각(aAt — Workgroup 서버가 실적이 바뀔 때 붙임)이 있으면 그 날이 주 시작보다 앞일 때, 없으면 실적이 0 일 때
   actualMissing(t, weekStart, rep) {

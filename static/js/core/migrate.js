@@ -20,7 +20,7 @@ var Migrate = {
   VERSION: 7,
 
   // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
-  UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
+  UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
 
   DATA_STEPS: [
     {

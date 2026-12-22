@@ -256,6 +256,33 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200, d)
         return self.ready(emp)
 
+    def test_11j_risk_issue_by_role(self):
+        """리스크 · 이슈(riskData): 서브시스템 단위 — PM 전체, PL 담당 서브시스템만, 프로젝트 공통("")은 PM 만, 멤버 · 조회는 못 고침. 보는 범위는 담당 + 공통"""
+        row = lambda rid, sys_: {"_uid": "rsk-" + rid, "id": rid, "kind": "리스크", "title": "위험 " + rid, "system": sys_, "impact": "중", "action": "",
+                                 "owner": "", "due": "", "status": "진행", "source": "", "regDate": "2027-01-04", "log": []}
+        _, revs = self.load(["riskData"])
+        base = lambda rv, ks: {k: (rv.get("riskData") or {}).get(k, {}).get("rev", 0) for k in ks}
+        s, r = self.call("/api/db/save", {"changes": {"riskData": {"parts": {"W1": [row("RSK-01", "W1")], "W2": [row("RSK-02", "W2")], "": [row("RSK-03", "")]},
+                                                                   "base": base(revs, ["W1", "W2", ""])}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        self.assertFalse(r.get("blocked"), r)
+        lead = self._user("rk_lead", "LEAD", "W1")
+        data, revs = self.load(["riskData"], lead)
+        self.assertEqual(sorted(x["id"] for x in data["riskData"]), ["RSK-01", "RSK-03"])      # 담당 + 공통
+        edit = lambda rid: dict(next(x for x in data["riskData"] if x["id"] == rid), kind="이슈")
+        s, r = self.call("/api/db/save", {"changes": {"riskData": {"parts": {"W1": [edit("RSK-01")], "W2": [row("RSK-02", "W2")], "": [edit("RSK-03")]},
+                                                                   "base": base(revs, ["W1", "W2", ""])}}}, lead)
+        self.assertEqual(s, 200, r)
+        self.assertEqual(sorted(r.get("blocked") or []), ["riskData[W2]", "riskData[]"])
+        member = self._user("rk_member", "MEMBER", "W1")
+        mdata, mrevs = self.load(["riskData"], member)
+        s, r = self.call("/api/db/save", {"changes": {"riskData": {"parts": {"W1": [dict(x, status="종료") for x in mdata["riskData"] if x["system"] == "W1"]},
+                                                                   "base": base(mrevs, ["W1"])}}}, member)
+        self.assertIn("riskData[W1]", r.get("blocked") or [], r)
+        adata, _ = self.load(["riskData"])
+        saved = {x["id"]: (x["kind"], x["status"]) for x in adata["riskData"]}
+        self.assertEqual(saved, {"RSK-01": ("이슈", "진행"), "RSK-02": ("리스크", "진행"), "RSK-03": ("리스크", "진행")})
+
     def test_11e_view_scope_by_role(self):
         """보는 범위: 조회 · 멤버는 담당 서브시스템 + 공통(PMO · ALL)만, WBS 다른 서브시스템은 최상위 요약 · 선행만 _ref. PMO 는 전체"""
         tok = self._user("pv_viewer", "VIEWER", "W1")
