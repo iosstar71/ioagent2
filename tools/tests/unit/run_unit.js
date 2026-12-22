@@ -83,6 +83,36 @@ function eq(name, got, want) {
   eq("merge: I edited a row others deleted → clash", RM.merge("wbsData", base, m3, s2).clashes, ["1.2"]);
 }
 
+// ---- 변경 이력 (History) — 주간보고 스냅샷은 목록 대신 시각만, 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 ----
+{
+  const ctx = load({});
+  vm.runInContext(JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
+  const H = ctx.History;
+  ctx.historyData = [];
+  const T1 = "2027-03-01 10:00:00", T2 = "2027-03-08 10:00:00";
+  const v1 = { _uid: "a", id: "VOC-1", system: "S", status: "진행", _upd: "x" }, v2 = { _uid: "b", id: "VOC-2", system: "S", status: "진행전" };
+  // T1 저장: VOC-1 상태 완료, VOC-2 지움, VOC-3 새로
+  const now1 = [Object.assign({}, v1, { status: "완료", _upd: "y" }), { _uid: "c", id: "VOC-3", system: "S", status: "진행전" }];
+  const e1 = H.changes("vocData", [v1, v2], now1, T1, "pm");
+  eq("History.changes: changed · deleted rows keep the old value, new row marked absent before", e1.map(e => [e.u, e.until, e.row && e.row.status]), [["a", T1, "진행"], ["b", T1, "진행전"], ["c", T1, null]]);
+  eq("History.changes: stamp-only change (_upd) is not a change", H.changes("vocData", [v1], [Object.assign({}, v1, { _upd: "z" })], T1, "pm").length, 0);
+  ctx.historyData = e1;
+  const at = t => H.rowsAt("vocData", t, now1).map(r => r.id + ":" + r.status).sort();
+  eq("History.rowsAt: before the change = old rows (deleted one back, new one absent)", at("2027-02-01 00:00:00"), ["VOC-1:진행", "VOC-2:진행전"]);
+  eq("History.rowsAt: after the change = current rows", at(T2), ["VOC-1:완료", "VOC-3:진행전"]);
+  eq("History.after: next second", [H.after("2027-03-01 23:59:59"), H.after("x")], ["2027-03-02 00:00:00", "x~"]);
+  // 예전 스냅샷 → 이력: 스냅샷 시각마다 그때 목록이 그대로 나옴
+  const proj = r => ({ id: r.id, system: r.system, status: r.status });
+  const snaps = [{ at: T1, list: [{ id: "VOC-1", system: "S", status: "진행" }] },
+    { at: T2, list: [{ id: "VOC-1", system: "S", status: "진행" }, { id: "VOC-2", system: "S", status: "진행전" }] }];
+  const live = [{ _uid: "a", id: "VOC-1", system: "S", status: "완료" }, { _uid: "b", id: "VOC-2", system: "S", status: "진행전" }];
+  ctx.historyData = H.fromSnaps("vocData", snaps, proj, live);
+  const at2 = t => H.rowsAt("vocData", t, live).map(r => r.id + ":" + r.status).sort();
+  eq("History.fromSnaps: each old snapshot time gives its own list, now gives the current list", [at2(T1), at2(T2), at2("2099-01-01 00:00:00")],
+    [["VOC-1:진행"], ["VOC-1:진행", "VOC-2:진행전"], ["VOC-1:완료", "VOC-2:진행전"]]);
+  eq("History.fromSnaps: only changes are kept (not every week)", ctx.historyData.length, 2);
+}
+
 // ---- Metrics ----
 {
   const { Metrics: M } = load();

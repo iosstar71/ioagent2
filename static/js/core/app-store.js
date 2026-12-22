@@ -64,13 +64,21 @@ var AppStore = {
       fn(tx.objectStore(this.STORE));
       const done = () => { this._pending--; if (!this._pending) { const w = this._waiters; this._waiters = []; w.forEach(f => f()); } };
       // 쓰기 실패(용량 부족 · 값이 너무 큼 등)는 조용히 넘기지 않음 — 콘솔 + 알림
-      const fail = () => { console.error("[AppStore] IndexedDB write failed", tx.error); this.writeError = tx.error || true; done(); };
+      const fail = () => { console.error("[AppStore] IndexedDB write failed", tx.error); this.writeError = tx.error || true; this._warnWrite(); done(); };
       tx.oncomplete = done;
       tx.onerror = fail;
       tx.onabort = fail;
     } catch (e) { this._pending--; console.error("[AppStore] IndexedDB write failed", e); this.writeError = e; }
   },
 
+  // 쓰기 실패 알림 (몇 초에 한 번) — 저장된 것처럼 보이고 다시 열면 사라지는 일이 없게
+  _warnWrite() {
+    const now = Date.now();
+    if (this._lastWriteWarn && now - this._lastWriteWarn < 10000) return;
+    this._lastWriteWarn = now;
+    const msg = "⛔ 브라우저 저장소에 저장하지 못했습니다 (자료가 너무 크거나 저장 공간 부족). 다시 열면 이번 변경이 없어질 수 있으니 [프로젝트 파일 저장(JSON)]으로 내려받아 두세요.";
+    if (typeof showToast === "function") showToast(msg, "error");
+  },
   getItem(k) { k = String(k); return this._m.has(k) ? this._m.get(k) : null; },
   setItem(k, v) {
     k = String(k); v = String(v);

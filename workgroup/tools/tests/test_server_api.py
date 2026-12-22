@@ -283,6 +283,29 @@ class ServerApiTest(unittest.TestCase):
         saved = {x["id"]: (x["kind"], x["status"]) for x in adata["riskData"]}
         self.assertEqual(saved, {"RSK-01": ("이슈", "진행"), "RSK-02": ("리스크", "진행"), "RSK-03": ("리스크", "진행")})
 
+    def test_11k_change_history_recorded_by_server(self):
+        """변경 이력: VOC · 요구사항을 저장하면 서버가 바뀌기 전 행을 historyData 에 남김 (주간보고 스냅샷은 이것으로 그 시각의 목록을 다시 만듦).
+        화면이 historyData 를 직접 보내면 받지 않음"""
+        data, revs = self.load(["vocData", "historyData"])
+        n0 = len(data.get("historyData") or [])
+        v = next(x for x in data["vocData"] if x.get("system") == "W1")
+        part = [x for x in data["vocData"] if x.get("system") == "W1"]
+        before = v.get("status")
+        for x in part:
+            if x is v:
+                x["status"] = "완료" if before != "완료" else "진행"
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": part}, "base": {"W1": revs["vocData"]["W1"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        self.assertIn("historyData", r["data"])          # 화면도 바로 받음 (지난 보고서를 다시 열 때)
+        data2, revs2 = self.load(["historyData"])
+        new = (data2.get("historyData") or [])[n0:]
+        hit = [e for e in new if e["k"] == "vocData" and e["u"] == (v.get("_uid") or v.get("id"))]
+        self.assertEqual(len(hit), 1, new)
+        self.assertEqual(hit[0]["row"]["status"], before)
+        self.assertEqual(hit[0]["system"], "W1")
+        s, r = self.call("/api/db/save", {"changes": {"historyData": {"parts": {"W1": []}, "base": {"W1": revs2["historyData"]["W1"]["rev"]}}}}, self.admin)
+        self.assertIn("historyData[W1]", r.get("blocked") or [], r)
+
     def test_11e_view_scope_by_role(self):
         """보는 범위: 조회 · 멤버는 담당 서브시스템 + 공통(PMO · ALL)만, WBS 다른 서브시스템은 최상위 요약 · 선행만 _ref. PMO 는 전체"""
         tok = self._user("pv_viewer", "VIEWER", "W1")

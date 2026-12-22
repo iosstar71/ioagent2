@@ -63,6 +63,7 @@ var SyncManager = {
 
   // ---- 기준본 관리 ----
   setBaseline(keys, revs) {
+    Partition.touch();
     (keys || DataRegistry.KEYS).forEach(k => {
       const cur = DataRegistry.get(k);
       Partition.ensureIds(k, cur);
@@ -196,8 +197,11 @@ var SyncManager = {
     if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return { ok: false, notPicked: true };
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
+    Partition.touch();   // 저장은 늘 지금 값으로 비교
     this._stampRows(scopeKeys);
-    const d = this.diff(scopeKeys);
+    // [SimpleL] 변경 이력: VOC · 요구사항의 바뀌기 전 행 (Workgroup 은 서버가 기록)
+    const histKeys = this.isLocal() && History.capture(scopeKeys, this.baselineVal) && scopeKeys.indexOf("historyData") === -1 ? scopeKeys.concat(["historyData"]) : scopeKeys;
+    const d = this.diff(histKeys);
     const blockedList = this.blockedSummary(d);
     const changes = this._changesOf(d);
     // [Workgroup] onlyParts: {key: Set(파티션)} — 체크인할 서브시스템만 저장
@@ -584,6 +588,7 @@ var SyncManager = {
 
   // ---- persistChanges() 진입점 ----
   onDataChanged(immediate) {
+    Partition.touch();   // 자료가 바뀜 → 「저장 안 한 변경」 비교 글을 새로
     this.updateIndicators();
     if (!this.isAutoSave() || this._suspendAuto) return;
     if (this._autoTimer) clearTimeout(this._autoTimer);

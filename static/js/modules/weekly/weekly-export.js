@@ -103,6 +103,19 @@ var WeeklyExport = {
       name: g.spec.name, phases: (g.spec.phases || []).map(p => ({ name: p.name, weight: p.weight })), rows: g.rows
     }));
   },
+  // 스냅샷 · 보고서가 쓰는 요구사항 · VOC 칸 (지금 자료 · 변경 이력 · 예전 스냅샷 모두 이 모양으로)
+  _reqRow(r) { return { id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
+  _vocRow(v) {
+    return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", reqDate: v.reqDate || "", targetDate: v.targetDate || "", status: v.status || "",
+      vocType: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", closedDate: v.closedDate || "", reqLink: v.reqLink || "" };
+  },
+  _listsAt(at) {
+    const live = r => r && r.status !== "삭제";
+    return {
+      reqs: History.rowsAt("reqMasterData", at, reqMasterData || []).filter(live).map(r => this._reqRow(r)),
+      vocs: History.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v))
+    };
+  },
   takeSnapshot(rep) {
     return {
       takenAt: DayUtil.stamp(),
@@ -111,9 +124,8 @@ var WeeklyExport = {
       projectStartDate: projectConfig.projectStartDate || "",
       projectEndDate: projectConfig.projectEndDate || "",
       metrics: this._metrics(),
-      reqs: (reqMasterData || []).filter(r => r.status !== "삭제").map(r => ({ id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" })),
-      vocs: (vocData || []).filter(v => v.status !== "삭제").map(v => ({ id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", reqDate: v.reqDate || "", targetDate: v.targetDate || "", status: v.status || "", action: v.action || "",
-        vocType: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", closedDate: v.closedDate || "", reqLink: v.reqLink || "" })),
+      // 요구사항 · VOC 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (History.rowsAt, data())
+      hist: 1,
       meetingsCur: this._meetings(rep.startDate, rep.endDate),
       meetingsNext: this._meetings(rep.nextStartDate, rep.nextEndDate),
       actions: this._actionsOfWeek(rep.startDate, rep.endDate),
@@ -134,9 +146,14 @@ var WeeklyExport = {
     };
   },
   // 보고서에 쓸 자료: 작성 완료본은 저장된 snapshot, 아니면 지금 자료(live)
+  //  작성 완료본의 요구사항 · VOC 목록은 그 시각(takenAt) 기준으로 변경 이력에서 다시 만듦 (예전 스냅샷은 목록을 그대로 가짐)
   data(rep) {
-    if (rep && rep.snapshot) return Object.assign({ live: false }, rep.snapshot);
-    return Object.assign({ live: true }, this.takeSnapshot(rep || {}));
+    if (rep && rep.snapshot) {
+      const s = rep.snapshot;
+      return Object.assign({ live: false }, s, s.hist && !s.vocs ? this._listsAt(s.takenAt) : {});
+    }
+    const cur = this.takeSnapshot(rep || {});
+    return Object.assign({ live: true }, cur, this._listsAt("9999"));
   },
 
   // ---------------------------------------------------------------------------

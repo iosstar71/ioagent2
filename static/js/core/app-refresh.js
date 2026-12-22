@@ -76,6 +76,7 @@ function syncGlobalDate(newDate) {
 
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)
 function rebuildAll(forceImmediateSave = false) {
+  Partition.touch();   // 다시 계산하며 행을 고침 → 비교 글을 새로
   const migrated = Migrate.project();   // 예전 자료 형식 변환 (core/migrate.js)
   if (migrated) forceImmediateSave = true;
   MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);

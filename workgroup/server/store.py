@@ -5,7 +5,7 @@ import hmac
 import json
 import time
 
-from . import db, settings
+from . import db, history, settings
 from .settings import (
     BODY_FIELDS,
     DATASETS,
@@ -673,10 +673,14 @@ class Store:
 
                 out_data, out_revs = {}, {}
                 events = []
+                hist_add = []
                 for key, ok_parts in accepted.items():
                     value, revs = current[key]
                     merged = clamp_progress(key, merge_parts(key, value, ok_parts))
                     events += audit_diff(key, value, merged, pid)
+                    if key in history.KEYS:   # 변경 이력: 바뀌기 전 행 (주간보고 스냅샷은 이것으로 그 시각의 목록을 다시 만듦)
+                        hist_add += history.changes(key, value if isinstance(value, list) else [], merged if isinstance(merged, list) else [],
+                                                    now_str(), user.get("name") or user["empNo"])
                     for p in ok_parts:
                         revs[p] = {"rev": int((revs.get(p) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
                     cls._write_dataset(cur, dkey(pid, key), merged, revs, who)
@@ -687,6 +691,14 @@ class Store:
                     out_data[key], out_revs[key] = scope_view(key, out_data[key], out_revs[key], user, cfg_out, deps_out)
                     if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
                         cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
+                if hist_add:
+                    hv, hr = cls._read_dataset(cur, dkey(pid, "historyData"))
+                    hv = (hv if isinstance(hv, list) else []) + hist_add
+                    for p in {e["system"] for e in hist_add}:
+                        hr[p] = {"rev": int((hr.get(p) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
+                    cls._write_dataset(cur, dkey(pid, "historyData"), hv, hr, who)
+                    cfg_h = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
+                    out_data["historyData"], out_revs["historyData"] = scope_view("historyData", hv, hr, user, cfg_h)
                 cls._write_mirror(cur, accepted.keys(), pid)
                 conn.commit()
                 return {"ok": True, "data": out_data, "revs": out_revs, "blocked": blocked, "audit": events, "rowConflicts": row_conflicts, "rowRefused": row_refused,
@@ -932,7 +944,7 @@ class Store:
                 data = {
                     "projectConfig": cfg,
                     "subsystemsMeta": src_subs if req.get("copySubsystems", True) else [],
-                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "riskData": [], "staffingData": [],
+                    "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "riskData": [], "historyData": [], "staffingData": [],
                     "noticesData": [], "communicationsData": [], "meetingsData": [], "weeklyReportsData": [], "todosData": [],
                 }
                 if src_std is not None:

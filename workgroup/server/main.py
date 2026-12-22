@@ -17,6 +17,7 @@ from .handler import WbsHttpHandler
 class WbsServer(ThreadingHTTPServer):
     """요청마다 스레드 처리. HTTPS 사용 시 TLS 연결 수립(handshake)도 요청 스레드에서 수행하여 느린 접속이 다른 접속을 막지 않도록 함"""
     daemon_threads = True
+    request_queue_size = 128   # 파이썬 기본 5 — 여러 사람이 한꺼번에 들어오면 연결이 끊김 (대형 시험 P5)
     ssl_context = None
 
     def handle_error(self, request, client_address):

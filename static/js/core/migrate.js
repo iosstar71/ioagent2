@@ -17,7 +17,7 @@
 // =============================================================================
 var Migrate = {
   // 지금 자료 모양의 번호. 자료 모양을 바꾸면 1 올리고 PROJECT_STEPS 에 단계를 더한다
-  VERSION: 8,
+  VERSION: 9,
 
   // 행마다 _uid 를 두는 목록 자료 (WBS 는 WBSEngine.ensureUids 가 계산 때 채움)
   UID_KEYS: ["reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "deliverablesData", "meetingsData", "noticesData", "communicationsData"],
@@ -140,6 +140,22 @@ var Migrate = {
       run: () => {
         if (projectConfig.layoutType === undefined && projectConfig.uiDensity === undefined) return false;
         delete projectConfig.layoutType; delete projectConfig.uiDensity;
+        return true;
+      }
+    },
+    {
+      id: "weekly-history",
+      desc: "[SimpleL] 예전 주간보고 작성 완료 스냅샷의 요구사항 · VOC 목록 → 변경 이력(historyData)으로 옮기고 목록을 뺌 (보고서 숫자 · 제목은 그대로, 크기만 줄어듦)",
+      run: () => {
+        if (typeof weeklyReportsData === "undefined" || !SyncManager.isLocal()) return false;
+        const old = weeklyReportsData.filter(r => r && r.snapshot && (Array.isArray(r.snapshot.vocs) || Array.isArray(r.snapshot.reqs)) && r.snapshot.takenAt)
+          .sort((a, b) => String(a.snapshot.takenAt).localeCompare(String(b.snapshot.takenAt)));
+        if (!old.length) return false;
+        const snapsOf = f => old.filter(r => Array.isArray(r.snapshot[f])).map(r => ({ at: r.snapshot.takenAt, list: r.snapshot[f] }));
+        const add = History.fromSnaps("vocData", snapsOf("vocs"), v => WeeklyExport._vocRow(v), vocData || [])
+          .concat(History.fromSnaps("reqMasterData", snapsOf("reqs"), r => WeeklyExport._reqRow(r), reqMasterData || []));
+        historyData = (historyData || []).concat(add);
+        old.forEach(r => { delete r.snapshot.vocs; delete r.snapshot.reqs; r.snapshot.hist = 1; });
         return true;
       }
     },

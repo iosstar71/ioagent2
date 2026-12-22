@@ -23,6 +23,7 @@ var DataRegistry = {
     // 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — system = 대표 서브시스템(저장 · 권한 단위), systems = 관련 서브시스템 전부
     dependencyData:           { part: "system", scope: "subsystem", label: "외부 의존" },
     riskData:                 { part: "system", scope: "risk",      label: "리스크 · 이슈" },
+    historyData:              { part: "system", scope: "history",   label: "변경 이력" },
     // 투입 인력 (계획 · 실적 MM) — PM · 관리자만 보고 고침 (DB 서버도 그 밖의 사용자에게는 내려주지 않음)
     staffingData:             { part: null,     scope: "master",    label: "투입 인력" },
     noticesData:              { part: "id",     scope: "shared",    label: "공지" },
@@ -52,6 +53,7 @@ var DataRegistry = {
       case "patchData": return typeof patchData !== "undefined" && Array.isArray(patchData) ? patchData : [];
       case "dependencyData": return Array.isArray(dependencyData) ? dependencyData : [];
       case "riskData": return typeof riskData !== "undefined" && Array.isArray(riskData) ? riskData : [];
+      case "historyData": return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : [];
       case "staffingData": return typeof staffingData !== "undefined" && Array.isArray(staffingData) ? staffingData : [];
       case "noticesData": return typeof noticesData !== "undefined" ? noticesData : [];
       case "communicationsData": return typeof communicationsData !== "undefined" ? communicationsData : [];
@@ -67,6 +69,7 @@ var DataRegistry = {
   },
 
   set(key, val) {
+    if (typeof Partition !== "undefined") Partition.touch();   // 자료 묶음을 통째로 바꿈 → 「저장 안 한 변경」 비교 글을 새로
     if (val === undefined || val === null) return;
     switch (key) {
       case "projectConfig":
@@ -94,6 +97,7 @@ var DataRegistry = {
       case "patchData": if (Array.isArray(val)) patchData = val; break;
       case "dependencyData": if (Array.isArray(val)) dependencyData = val; break;
       case "riskData": if (Array.isArray(val)) riskData = val; break;
+      case "historyData": if (Array.isArray(val)) historyData = val; break;
       case "staffingData": if (Array.isArray(val)) staffingData = val; break;
       case "noticesData": if (Array.isArray(val)) noticesData = val; break;
       case "communicationsData": if (Array.isArray(val)) communicationsData = val; break;
@@ -178,10 +182,23 @@ var Partition = {
   // 바뀜 비교용 문자열 — 계산 값(volatile)과 프로그램이 채우는 행 키는 빼고 비교
   //  (_uid · reqUid · predUids: 예전 행은 열 때 서브시스템 · ID 로 정해진 값을 채움 — 사용자가 고친 것이 아님. 저장하면 함께 기록됨)
   AUTO_KEYS: ["_uid", "reqUid", "predUids", "_upd", "_updBy"],   // _upd · _updBy: 저장할 때 붙이는 최종 수정 시각 · 사람 (SyncManager._stampRows, 서버 store.self_stamp)
+  //  행마다 글을 기억해 둠(행 객체 기준) — 화면을 바꿀 때마다 「저장 안 한 변경」을 비교해도 고친 것이 없으면 다시 글로 바꾸지 않음
+  //  (대형: 주간보고 2년치를 화면 전환마다 글로 바꾸느라 1초 가까이 걸림). 자료를 고치면(persistChanges) · 저장 · 기준본을 새로 잡으면 touch() 로 비움
+  _canonCache: new WeakMap(),
+  touch() { this._canonCache = new WeakMap(); },
   canon(key, partVal) {
     const def = DataRegistry.DEFS[key] || {};
     const vol = (def.volatile || []).concat(this.AUTO_KEYS);
-    return JSON.stringify(partVal, (k, v) => (vol.includes(k) ? undefined : v));
+    const rep = (k, v) => (vol.includes(k) ? undefined : v);
+    const one = r => {
+      if (!r || typeof r !== "object") return JSON.stringify(r, rep);
+      const c = this._canonCache.get(r);
+      if (c && c.k === key) return c.s;
+      const s = JSON.stringify(r, rep);
+      this._canonCache.set(r, { k: key, s });
+      return s;
+    };
+    return Array.isArray(partVal) ? "[" + partVal.map(r => (r === undefined ? "null" : one(r))).join(",") + "]" : one(partVal);
   },
 
   // 서버와 동일한 병합: base(전체 값) + changedParts{part: rows|row|null}
@@ -373,6 +390,7 @@ var Permission = {
         return r.scope === "SYS" && SubsysList.has(this.ownSubsystem(), r.scopeValue);
       }
       case "shared": return this.allows("shared");
+      case "history": return SyncManager.isLocal();   // Workgroup 은 서버가 기록 (server/history.py)
       case "risk": return this.allows("subsystemAll") || (this.allows("riskOwn") && SubsysList.has(this.ownSubsystem(), part) && String(part || "") !== "");
       case "personal": {
         const r = row || (DataRegistry.get(key) || []).find(x => String(x.id) === String(part)) || {};

@@ -65,13 +65,15 @@ var BodyLoad = {
   },
   // 받은 본문을 화면 자료와 기준본에 함께 붙임 (받은 것만으로 「바뀜」이 되지 않게). 머리는 화면 값 그대로
   attach(key, fullRows) {
+    Partition.touch();   // 행에 본문을 그 자리에서 붙임 → 「저장 안 한 변경」 비교 글을 새로 (core/data-registry.js canon 기억)
     const byId = new Map(this.rows(key).map(r => [String(r && r.id), r]));
     const baseVals = SyncManager.baselineVal[key], baseCanon = SyncManager.baseline[key];
     (fullRows || []).forEach(full => {
       const id = String(full && full.id), row = byId.get(id);
       if (!row || !row._lite) return;
       this._fill(row, full);
-      Migrate.data({ [key]: [row] });   // 예전 모양의 본문 (예: 지난 스냅샷)도 지금 모양으로
+      Migrate.data({ [key]: [row] });
+      Partition.touch();   // 예전 모양의 본문 (예: 지난 스냅샷)도 지금 모양으로
       const base = baseVals && baseVals.get(id);
       if (base && !Array.isArray(base) && base._lite) {
         this._fill(base, full);

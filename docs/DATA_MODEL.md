@@ -23,6 +23,7 @@
 | `defectData` | 테스트 결함 목록 | `system` | 서브시스템 |
 | `patchData` | 패치 목록 | `system` | 서브시스템 |
 | `dependencyData` | 외부 의존 | `system`(대표 서브시스템) | 서브시스템 |
+| `historyData` | 변경 이력 (VOC · 요구사항의 바뀌기 전 행) | `system` | SimpleL 은 화면이 저장할 때, Workgroup 은 서버만 기록 (화면이 보낸 것은 받지 않음) |
 | `riskData` | 리스크 · 이슈 | `system`("" = 프로젝트 공통) | 서브시스템 — PM 전체 · PL 담당(`riskOwn`) · 공통은 PM |
 | `staffingData` | 투입 인력 (PM · 관리자만 — Workgroup 서버는 다른 역할에 빈 목록) | 없음 | 프로젝트 |
 | `noticesData` | 공지 | `id` | 프로젝트 공유 |
@@ -89,11 +90,12 @@
 | `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
 | `dependencyData` | `id` `system`(대표 = 저장 · 권한 단위) `systems`[관련 서브시스템] `dir`(받음 · 제공) `type`(부서 협조 · 시스템 연계 · 타 프로젝트 · 일반작업) `cat`(작업 분류 — 일반작업만) `title` `detail`(완료 기준 · 산출물) `party`(상대 부서 · 업체) `partyContact` `owner`(담당자 이름) `reqDate` `needDate` `needManual`(true = 직접 입력, false = 관련 Task 가장 이른 계획 시작 − 여유 근무일) `promiseDate`(회신 예정일) `doneDate` `status`(요청전 · 요청 · 진행 · 완료 · 취소) `tasks`(관련 WBS ID 쉼표) `taskUids`(WBS 번호가 바뀌면 따라감 — `Metrics.depRelink`) `createdAt` `checkedAt`(최근 확인일 — 기준일 축) `log`[{at, by, text}] — 경고(지연 · 주의 · 미확인)는 저장하지 않고 `Metrics.depView` 가 계산 |
 | `riskData` | `id`(RSK — `IdRules.KINDS` risk) `kind`(리스크 · 이슈 — 사람이 정함, 리스크가 현실화되면 이슈로 바꾸고 log 에 이력) `title` `system`("" = 프로젝트 공통) `impact`(상 · 중 · 하) `action`(대응) `owner` `due` `status`(진행 · 종료) `regDate` `log`[{at, by, text}] — 사람이 직접 등록한 것만 (지연 · 미결은 「지연 · 미결 현황」 · 보고서 현황으로) |
+| `historyData` | `k`(vocData · reqMasterData) `u`(행 열쇠 `_uid`) `system` `until`(이 시각 전까지 이 값 — 저장 시각) `by` `row`(그때의 행 · null = 아직 없던 행) — [저장]할 때 바뀐 행 · 지운 행 · 새 행만 (`History.changes`, 서버 `server/history.py`). 그 시각의 목록 = 행마다 until 이 그 시각보다 뒤인 첫 줄, 없으면 지금 행 (`History.rowsAt`) |
 | `staffingData` | (보는 방식 `Permission.staffView` — PM 전체 · PL 담당 인원(실적만 행 단위로 고침) · PMO · 경영진 성명 가림 요약) `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
 | `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |
-| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
+| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — 요구사항 · VOC 목록은 넣지 않고 `hist: 1` + `takenAt`, 볼 때 변경 이력으로 그 시각의 목록을 다시 만듦(`WeeklyExport.data`) · `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
 
 ## 4. 예전 자료 변환 목록
 
@@ -105,6 +107,7 @@
 | VOC 구분 → 판정 (VOC→미판정, 버그 · 결함→오류, 이슈→미판정), 상태 '제외' → 완료(+설명 종결), 끝난 VOC 종료일 | `Migrate.DATA_STEPS` voc-judge |
 | 결함 판정 개선요청 · 설명종결 · 이슈 → 결함 아님, 주간보고 `depItems` · 리스크 `source` 삭제 | `Migrate.DATA_STEPS` cleanup-0920 |
 | 외부 의존 기준 예전 기본값(미확인 14 · 여유 5) → 0 | `Migrate.PROJECT_STEPS` dep-rules-0920 |
+| [SimpleL] 예전 주간보고 스냅샷의 요구사항 · VOC 목록 → 변경 이력으로 옮기고 목록을 뺌 (Workgroup 의 예전 스냅샷은 그대로 — 열 때만 받아 속도 영향 없음) | `Migrate.PROJECT_STEPS` weekly-history (`History.fromSnaps`) |
 | 단계가 빈 VOC 에 접수일 · Phase 일정으로 단계 채움 | `Migrate.PROJECT_STEPS` voc-stage |
 | WBS 가중치 방식 (서브시스템 안 형제 합계 100) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
 | SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |
