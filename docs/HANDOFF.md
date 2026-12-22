@@ -207,7 +207,8 @@
   - (4단계 원래 계획) 읽기 약속 일원화 — 머리 · 본문 읽기 · 보는 범위를 같은 약속으로 (SimpleL 저장 모양은 그대로, 본문은 메모리에서 바로)
   - **5단계 (끝냄, 0.9.26)**: Workgroup overrides 17 → 5 (남은 것 = Workgroup 기능: 로그인 화면 · SSO · 가입 · 자가 초기화, 서버 연결 확인 · 버전 알림 · ModeGuard, DB 연결 설정, 서버 전체 백업, 번역). 저장소 약속 `changePassword` · `storedHash` · `clearTasks` · `systemTitle`/`setSystemTitle` · `accountsInBrowser` · `keepsSnapshots` · `resetNote`. 공통 코드에 남은 판 분기 45곳(17파일) — 대부분 판 고유 기능(작업 폴더 · 멤버 파일 · 보고용 HTML) 이나 프로젝트 만들기 · 지우기 · 옮기기(project-manager · project-transfer · user-admin)의 서버 요청 — 다음에 그 화면을 고칠 때 약속(`createProject` · `removeProject` · `importProject` · 멤버 저장)으로 옮김. 빈 프로젝트 · 계정 목록을 로그인 전에 읽는 SimpleL 흐름은 저장 모양 차이라 그대로(`accountsInBrowser`)
   - (5단계 원래 계획) 로그인 · 프로젝트 · 멤버 · 백업 약속 → 나머지 덮어쓰기 제거
-  - 6단계: 공통 시험 사례(JS · Python) + 서버 성능 P3(잠금 없이 읽기) · P2(바뀐 부분만 쓰기)
+  - **6단계 (끝냄, 0.9.27)**: 공통 시험 사례 27개 `workgroup/tools/tests/fixtures/shared_rules_cases.json` (JS run_unit · Python test_shared_rules — 서버 API 시험에 포함). P3: 읽기 전용 경로 잠금 없음(WAL 읽기 transaction) — 이것만으로는 그대로였음(CPU 가 병목, Python GIL). 실제 효과는 풀어 둔 자료 재사용 `_read_view` + 보기 결과 기억 `_memo` → 150명 동시 10.3초 → 4.2초. **P2(바뀐 부분만 쓰기)는 보류**: 저장 한 번 0.03 ~ 0.08초라 저장 모양(DB 묶음 → 파티션별)을 바꾸는 일에 비해 이득이 작음 — 더 큰 규모에서 저장이 느려지면 다시
+  - 두 판 구조 표준화 0 ~ 6단계 끝 (2026-12-22). 남은 판 분기는 5단계 줄 참고 — 그 화면을 고칠 때 약속으로 옮김
   - SimpleL 대상 규모: 2년 · 서브시스템 10개 · WBS 2,000줄 정도까지 (저장 모양은 한 덩어리 그대로). 단계마다 두 판 E2E 0 실패, 이 기간 새 기능은 섞지 않음
 - **성능 순서 (2026-12-22 사용자 확정)**: ① 0.9.21 — 작은 문제 2개(서버 연결 대기열 · 저장 실패 알림) + 변경 이력(VOC · 요구사항의 바뀌기 전 행, 주간보고 스냅샷은 시각만) — 끝냄 ② 대형 시험으로 다시 측정 ③ 그래도 무거우면 보관 기능: 반기 단위 · 본문만 보관(읽기 전용, SimpleL 은 작업 폴더 파일 · Workgroup 은 DB 보관 표), **주차별 요약 숫자(S-curve 실적선 · 완료 보고용)는 보관하지 않고 유지**, 자동으로 빼지 않고 알림만
 - **다음 0.9.22 (성능 다음)**: D1 Gantt(분기 단위 · 연도 머리줄 · 보기 범위 · 기준일로 이동) · D4 주간보고 주차 고르기(연도 묶음 · 최근 먼저) · D5 투입 인력(연도 머리 · 연도 합계 · 지난 연도 접기 · 엑셀도) · D7 PPT 도메인 요약 장 → 그 다음 성능(P5 재기부터) → 서버 운영(서비스 등록 · 웹 Admin 「서버 상태」 · nginx/IIS 앞단 · 실제 접속 IP · Waitress/Java 결정)

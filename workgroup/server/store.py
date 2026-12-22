@@ -2,6 +2,7 @@
 """[IOSTAR-PM 서버] 데이터 저장소 (SQLite)"""
 import hashlib
 import hmac
+import contextlib
 import json
 import time
 
@@ -49,6 +50,7 @@ from .audit import diff_events as audit_diff
 # 저장소
 # ---------------------------------------------------------------------------
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
+READ_NO_LOCK = contextlib.nullcontext()   # 읽기 전용 경로 — 쓰기만 DB_LOCK 으로 한 줄로 세움
 STAMP_KEYS = set(dataset_keys("stamp"))
 REG_KEYS = set(dataset_keys("reg"))   # 새 행의 등록자(regBy) — 정의: static/js/core/datasets.js
 
@@ -382,8 +384,47 @@ class Store:
         revs = json.loads(row[1]) if row[1] else {}
         return value, revs
 
+    # 읽기 전용 경로(load · body_rows)의 풀어 둔 자료 — 같은 내용이면 JSON 을 다시 풀지 않음 (대형: 로그인 한 번의 3할)
+    #  같은 내용 = 수정 시각 · 버전 · 글 길이가 같음. 저장하면 그 자료는 지움. 돌려준 값은 읽기만 할 것 (고치면 캐시가 바뀜)
+    _VIEW_CACHE = {}
+    _VIEW_MAX = 256
+
+    # 읽기 결과 기억: 입력이 같은 객체(위 캐시에서 나온 값)이면 계산 결과를 그대로 — 입력이 바뀌면 객체가 달라 새로 계산
+    _MEMO = {}
+
+    @classmethod
+    def _memo(cls, tag, inputs, fn):
+        k = (tag, tuple(id(o) for o in inputs))
+        hit = cls._MEMO.get(k)
+        if hit and all(a is b for a, b in zip(hit[0], inputs)):
+            return hit[1]
+        out = fn()
+        if len(cls._MEMO) >= 4096:
+            cls._MEMO.clear()
+        cls._MEMO[k] = (inputs, out)
+        return out
+
+    @classmethod
+    def _read_view(cls, cur, key):
+        cur.execute("SELECT UPDATED_AT, PART_REVS_JSON, LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
+        head = cur.fetchone()
+        if not head:
+            return None, {}
+        hit = cls._VIEW_CACHE.get(key)
+        if hit and hit[0] == head:
+            return hit[1], hit[2]
+        if hit:
+            cls._MEMO.clear()   # 바뀐 자료 — 예전 값으로 만든 결과가 메모리에 남지 않게
+        value, revs = cls._read_dataset(cur, key)
+        if len(cls._VIEW_CACHE) >= cls._VIEW_MAX:
+            cls._VIEW_CACHE.clear()
+        cls._VIEW_CACHE[key] = (head, value, revs)
+        return value, revs
+
     @classmethod
     def _write_dataset(cls, cur, key, value, revs, who):
+        cls._VIEW_CACHE.pop(key, None)
+        cls._MEMO.clear()
         base = str(key).split("::")[-1]
         if base in BODY_FIELDS and isinstance(value, list):
             value = cls._split_bodies(cur, key, base, value)
@@ -472,14 +513,15 @@ class Store:
         if key not in BODY_FIELDS:
             raise AuthError("본문을 따로 불러오는 자료가 아닙니다.", 400)
         want = {str(i) for i in (ids or [])}
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 cur = conn.cursor()
-                value, r = cls._read_dataset(cur, dkey(pid, key))
+                value, r = cls._read_view(cur, dkey(pid, key))
                 value, _ = own_rows(key, value, r, user, pid)
                 if user:
-                    value, _ = scope_view(key, value, {}, user, cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {})
+                    value, _ = scope_view(key, value, {}, user, cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {})
                 rows = [x for x in (value or []) if isinstance(x, dict) and str(x.get("id", "")) in want]
                 return cls._with_bodies(cur, dkey(pid, key), rows)
             finally:
@@ -490,8 +532,9 @@ class Store:
         """화면이 보낸 자료(복원 지점 등)의 _lite 행을 서버의 본문으로 채움"""
         if not isinstance(data, dict):
             return data
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 cur = conn.cursor()
                 for base in BODY_FIELDS:
@@ -534,21 +577,27 @@ class Store:
         """full=True: 본문까지 (프로젝트 내보내기 · 서버 안 쓰임). 아니면 본문 자료는 머리만(_lite)"""
         keys = [k for k in (keys or DATASETS.keys()) if k in DATASETS]
         data, revs = {}, {}
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 cur = conn.cursor()
-                cfg = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
-                deps = cls._read_dataset(cur, dkey(pid, "dependencyData"))[0] if "wbsData" in keys and user and not sees_all(user, cfg) else None
+                cfg = cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}
+                deps = cls._read_view(cur, dkey(pid, "dependencyData"))[0] if "wbsData" in keys and user and not sees_all(user, cfg) else None
+                u = user or {}
                 for k in keys:
-                    value, r = cls._read_dataset(cur, dkey(pid, k))
-                    value, r = own_rows(k, value, r, user, pid)
+                    value, r = cls._read_view(cur, dkey(pid, k))
+                    # 같은 자료 · 같은 보기 조건이면 앞 사람이 만든 결과를 그대로 (대형: 동시 로그인 때 사람마다 다시 거르지 않게)
+                    who = (u.get("role"), u.get("subsystem"), u.get("empNo") if k in ("todosData", "staffingData") else "",
+                           u.get("name") if k == "meetingsData" else "")
+                    value, r = cls._memo(("own", pid, k) + who, (value, r), lambda: own_rows(k, value, r, user, pid))
                     if user:
-                        value, r = scope_view(k, value, r, user, cfg, deps)
+                        view = bool(cfg.get("viewAllSubsystems"))
+                        value, r = cls._memo(("scope", pid, k, view) + who, (value, r, deps), lambda: scope_view(k, value, r, user, cfg, deps))
                     if k in BODY_FIELDS and isinstance(value, list):
-                        value = cls._with_bodies(cur, dkey(pid, k), value) if full else cls.lite_view(k, value)
+                        value = cls._with_bodies(cur, dkey(pid, k), value) if full else cls._memo(("lite", k), (value,), lambda: cls.lite_view(k, value))
                     if value is not None:
-                        data[k] = cls.public_value(k, value)
+                        data[k] = cls._memo(("pub", k), (value,), lambda: cls.public_value(k, value))
                     revs[k] = r
             finally:
                 conn.close()
@@ -556,8 +605,9 @@ class Store:
 
     @classmethod
     def get_users(cls):
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 value, _ = cls._read_dataset(conn.cursor(), "projectUsers")
                 return value or []
@@ -566,8 +616,9 @@ class Store:
 
     @classmethod
     def get_subsystem_names(cls, pid=DEFAULT_PROJECT):
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 value, _ = cls._read_dataset(conn.cursor(), dkey(pid, "subsystemsMeta"))
                 return [s.get("name") for s in (value or []) if isinstance(s, dict) and s.get("name")]
@@ -901,8 +952,9 @@ class Store:
 
     @classmethod
     def list_projects(cls):
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 rows = conn.execute("SELECT PROJECT_ID, PROJECT_NAME, STATUS, RESTRICTED, MEMBERS_JSON, CREATED_AT, CREATED_BY, SORT_ORDER "
                                     "FROM TB_PROJECT ORDER BY SORT_ORDER, CREATED_AT").fetchall()
@@ -1123,8 +1175,9 @@ class Store:
     # ---- 채팅 ----
     @classmethod
     def chat_list(cls, channel, pid=DEFAULT_PROJECT):
-        with DB_LOCK:
+        with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = cls.connect()
+            conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 cur = conn.cursor()
                 sql = "SELECT MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT FROM TB_WBS_CHAT"
