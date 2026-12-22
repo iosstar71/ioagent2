@@ -862,7 +862,7 @@ async function localMain() {
     GShell.go("tab-gantt"); await new Promise(r => setTimeout(r, 400));
     const gw = document.querySelector(".gantt-wrapper"); gw.scrollTop = 500; await new Promise(r => setTimeout(r, 100));
     const ms = document.querySelector("#ganttRowsContainer .gantt-ms-row");
-    out.msPinned = !!ms && Math.abs(ms.getBoundingClientRect().top - gw.getBoundingClientRect().top - 36) <= 3;
+    out.msPinned = !!ms && Math.abs(ms.getBoundingClientRect().top - gw.getBoundingClientRect().top - document.getElementById("ganttHeaderDays").offsetHeight) <= 3;   // 머리글(연도 줄 + 칸 줄) 바로 아래
     gw.scrollTop = 0;
     // 경영 보고 장표
     const names = [], orig = ExcelSync._triggerDownload;

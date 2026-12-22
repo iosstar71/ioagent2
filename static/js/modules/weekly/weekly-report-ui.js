@@ -157,7 +157,7 @@ Object.assign(WeeklyReportManager, {
     const sel = document.getElementById("wrWeekSelect");
     if (!sel) return;
     const curW = this.listWeek || this.selectedWeek || 1;
-    sel.innerHTML = this.getAllWeeks().map(w => `<option value="${w.weekNum}">${escapeHtml(w.fullLabel)}</option>`).join("");
+    sel.innerHTML = this.weekOptionsHtml();
     sel.value = String(curW);
   },
 

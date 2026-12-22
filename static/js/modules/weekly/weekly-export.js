@@ -480,8 +480,7 @@ var ReportTabs = {
   _populateOutputWeeks(selectId, targetWeek) {
     const sel = document.getElementById(selectId);
     if (!sel || typeof WeeklyReportManager === "undefined") return targetWeek;
-    const weeks = WeeklyReportManager.getAllWeeks() || [];
-    sel.innerHTML = weeks.map(w => `<option value="${w.weekNum}">${escapeHtml(w.fullLabel)}</option>`).join("");
+    sel.innerHTML = WeeklyReportManager.weekOptionsHtml();
     const wn = parseInt(targetWeek || WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek || (typeof ExecReport !== "undefined" ? ExecReport.week() : 1), 10);
     if (wn && sel.querySelector(`option[value="${wn}"]`)) sel.value = String(wn);
     return parseInt(sel.value, 10) || wn;

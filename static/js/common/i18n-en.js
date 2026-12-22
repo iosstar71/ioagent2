@@ -13,6 +13,17 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "도메인별 서브시스템 요약 (서브시스템 한 줄씩 — 서브시스템이 많을 때)": "Subsystem summary by domain (one row per subsystem — for many subsystems)",
+    "도메인 요약형": "Domain summary",
+    "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)": "Standard + subsystem summary by domain (large projects — instead of one slide per subsystem)",
+    "접기": "Collapse",
+    "펼치기": "Expand",
+    "기준일 이후": "After the report date",
+    "자동 (보는 기간에 맞춤)": "Auto (fit the visible period)",
+    "분기별 표시": "By quarter",
+    "보기 범위:": "Range:",
+    "전체 기간": "Whole period",
+    "기준일 ±6개월": "Report date ±6 months",
     "🧪 샘플 프로젝트 추가 — 시점 고르기": "🧪 Add sample project — pick time points",
     "착수 시점": "Kick-off point",
     "중간 시점": "Mid-term point",
@@ -5102,6 +5113,9 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "{y} 합계": "{y} total",
+    "{y}년": "{y}",
+    "{y}년 {m}월": "{y}-{m}",
     "ℹ️ [{name}] 은(는) 이미 있습니다. 머리말의 프로젝트 목록에서 고르세요.": "ℹ️ [{name}] already exists. Pick it from the project list in the header.",
     "✅ 샘플 프로젝트 {n}개를 추가했습니다 (처음 암호: 1234). 머리말 프로젝트 목록에서 고르세요.": "✅ Added {n} sample project(s) (initial password: 1234). Pick one from the project list in the header.",
     "총 {n}장 · 장 {c}개 · 직접 작성할 절 {m}개 · 기준일 {d}": "{n} slides · {c} chapters · {m} manual sections · reference date {d}",

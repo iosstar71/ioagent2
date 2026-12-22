@@ -70,6 +70,23 @@ var WeeklyReportManager = {
     return WBSEngine.getProjectWeeks(sDate, eDate, wDay);
   },
 
+  // 주 고르기 목록 (2년이면 100주 넘음): 기준일 주까지는 연도별 묶음 · 최근 주 먼저, 기준일 뒤의 주는 맨 아래 한 묶음(가까운 주 먼저)
+  //  주간보고 · PPT · 보고서 보기 · 메일이 같은 목록을 씀
+  weekOptionsHtml() {
+    const weeks = this.getAllWeeks() || [];
+    const rep = this.findWeekForDate(projectConfig.reportDate);
+    const cut = rep ? rep.weekNum : weeks.length;
+    const opt = w => `<option value="${w.weekNum}">${escapeHtml(w.fullLabel)}${w.weekNum === cut ? " ◀ " + escapeHtml(I18N.t("기준일")) : ""}</option>`;
+    const past = weeks.filter(w => w.weekNum <= cut).reverse(), next = weeks.filter(w => w.weekNum > cut);
+    const groups = [];
+    past.forEach(w => {
+      const y = String(w.startDate || "").slice(0, 4), g = groups[groups.length - 1];
+      if (g && g.y === y) g.list.push(w); else groups.push({ y, list: [w] });
+    });
+    return groups.map(g => `<optgroup label="${escapeAttr(I18N.tf("{y}년", { y: g.y }))}">${g.list.map(opt).join("")}</optgroup>`).join("") +
+      (next.length ? `<optgroup label="${escapeAttr(I18N.t("기준일 이후"))}">${next.map(opt).join("")}</optgroup>` : "");
+  },
+
   findWeekForDate(dateStr) {
     const weeks = this.getAllWeeks();
     const target = dateStr || projectConfig.reportDate;

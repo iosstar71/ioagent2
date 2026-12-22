@@ -358,7 +358,7 @@ select, input[type="text"], input[type="date"], input[type="number"], input[type
 :root[style*="--fs-scale"] #wbsTable td:nth-child(3) select { width: calc(86px * var(--fs-scale)); }
 :root[style*="--fs-scale"] #wbsTable td:nth-child(7) input { width: calc(74px * var(--fs-scale)); }
 /* 간트: 통합 마일스톤 행을 머리글 바로 아래에 고정 (아래로 스크롤해도 보임) */
-.gantt-ms-row { position: sticky; top: 36px; z-index: 9; background: #F5F3FF; box-shadow: 0 1px 0 rgba(124,58,237,0.25); }
+.gantt-ms-row { position: sticky; top: var(--gantt-head-h, 52px); z-index: 9; background: #F5F3FF; box-shadow: 0 1px 0 rgba(124,58,237,0.25); }
 #ganttTreeList .gantt-ms-row { z-index: 12; }
 /* 경영 보고 장표 단추 */
 .exec-deck-btns { margin-bottom: 8px; }
@@ -1531,6 +1531,12 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 .stf-table td.stf-short .stf-mm { color: var(--warning); font-weight: 700; }
 .stf-table td.stf-over .stf-mm { color: var(--danger); font-weight: 700; }
 .stf-table td.col-total { font-weight: 700; text-align: right; }
+/* 여러 해: 연도 머리줄(누르면 접기 · 펴기) + 연도 합계 열 */
+.stf-table th.stf-year { background: var(--sub); text-align: left; }
+.stf-ytoggle { border: 0; background: transparent; color: var(--text); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; padding: 1px 4px; }
+.stf-ytoggle:hover { color: var(--primary); }
+.stf-table th.stf-ytotal, .stf-table td.stf-ytotal { background: var(--chip); font-weight: 700; text-align: right; }
+.stf-table th.stf-ytotal { text-align: center; }
 .stf-sum-row td { font-weight: 700; text-align: right; }
 .stf-sum-row td.stf-sum-label, .stf-sum-row td.stf-kind { text-align: center; }
 .stf-empty { padding: 24px; color: var(--text-muted); }

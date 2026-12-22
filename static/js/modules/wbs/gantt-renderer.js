@@ -1,6 +1,7 @@
 // =============================================================================
 // WBS 간트차트 렌더러
-//  - 표시 단위: 주차(WEEK) / 일자(DAY) / 월(MONTH) 공통 타임라인 엔진
+//  - 표시 단위: 자동(AUTO — 보는 기간에 맞춤) / 분기(QUARTER) / 월(MONTH) / 주차(WEEK) / 일자(DAY) 공통 타임라인 엔진
+//  - 머리글 두 줄: 위 = 연도(일자 단위는 연 · 월), 아래 = 칸 / 보기 범위: 전체 · 연도 · 기준일 ±6개월
 //  - 기준일(보고 기준일) 세로선 표시
 //  - 프로젝트 마일스톤 표시: 종합 마일스톤은 최상단 행, 서브시스템 마일스톤은 해당 L1 행에 ◆ 표시
 // =============================================================================
@@ -12,10 +13,58 @@ const GanttRenderer = {
   },
   _date(s) { return new Date(String(s).slice(0, 10) + "T00:00:00"); },
 
-  // 표시 단위별 머리글 열과 픽셀 환산 정보
-  buildTimeline(scaleMode, startDate, endDate, holidays) {
+  // 자동 단위: 보는 기간이 1년 남짓이면 주, 3년까지 월, 그보다 길면 분기
+  autoScale(startDate, endDate) {
+    const days = (endDate - startDate) / this.DAY_MS;
+    return days <= 400 ? "WEEK" : days <= 1100 ? "MONTH" : "QUARTER";
+  },
+
+  // 보기 범위 → [시작, 끝] (ALL 이면 null). NEAR = 기준일 ±6개월, Y2026 = 그 해
+  rangeOf(range, reportDate) {
+    if (/^Y\d{4}$/.test(range || "")) return [`${range.slice(1)}-01-01`, `${range.slice(1)}-12-31`];
+    if (range === "NEAR") {
+      const base = this._date(reportDate || this._iso(new Date()));
+      const a = new Date(base), b = new Date(base);
+      a.setMonth(a.getMonth() - 6); b.setMonth(b.getMonth() + 6);
+      return [this._iso(a), this._iso(b)];
+    }
+    return null;
+  },
+
+  // 위 머리줄(연도 — 일자 단위는 연 · 월): 같은 값이 이어지는 칸을 한 묶음으로
+  bands(cols) {
+    const out = [];
+    cols.forEach(c => {
+      const last = out[out.length - 1];
+      if (last && last.key === c.band) last.n++;
+      else out.push({ key: c.band, n: 1 });
+    });
+    return out;
+  },
+
+  // 표시 단위별 머리글 열과 픽셀 환산 정보 (weekBase: 주차 번호를 세는 첫 날 — 보기 범위를 좁혀도 프로젝트 기준 N주차)
+  buildTimeline(scaleMode, startDate, endDate, holidays, weekBase) {
     const cols = [];
     let origin, pxPerDay;
+    if (scaleMode === "QUARTER") {
+      origin = new Date(startDate.getFullYear(), Math.floor(startDate.getMonth() / 3) * 3, 1);
+      const last = new Date(endDate.getFullYear(), Math.floor(endDate.getMonth() / 3) * 3 + 3, 0);
+      const colW = 120;
+      const cur = new Date(origin);
+      while (cur <= last && cols.length < 200) {   // 안전 한도만 (50년)
+        const y = cur.getFullYear(), q = Math.floor(cur.getMonth() / 3) + 1;
+        const qEnd = new Date(y, q * 3, 0);
+        cols.push({
+          width: colW, band: I18N.tf("{y}년", { y }),
+          html: `<span class="gh-main">Q${q}</span><span class="gh-sub">${q * 3 - 2}~${q * 3}${I18N.t("월")}</span>`,
+          title: `${y} Q${q} (${this._iso(cur)} ~ ${this._iso(qEnd)})`
+        });
+        cur.setMonth(cur.getMonth() + 3);
+      }
+      const totalDays = Math.round((last - origin) / this.DAY_MS) + 1;
+      const totalWidth = cols.length * colW;
+      return { cols, origin, pxPerDay: totalWidth / totalDays, totalWidth };
+    }
     if (scaleMode === "MONTH") {
       origin = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       const last = new Date(endDate.getFullYear(), endDate.getMonth() + 1, 0);
@@ -25,8 +74,8 @@ const GanttRenderer = {
         const y = cur.getFullYear(), m = cur.getMonth() + 1;
         const mEnd = new Date(y, m, 0);
         cols.push({
-          width: colW, days: mEnd.getDate(),
-          html: `<span class="gh-main u-fs-115">${m}월</span><span class="gh-sub">${y}년</span>`,
+          width: colW, days: mEnd.getDate(), band: I18N.tf("{y}년", { y }),
+          html: `<span class="gh-main">${m}월</span>`,
           title: `${y}년 ${m}월 (${this._iso(cur)} ~ ${this._iso(mEnd)})`
         });
         cur.setMonth(cur.getMonth() + 1);
@@ -43,13 +92,15 @@ const GanttRenderer = {
       while (origin.getDay() !== target) origin.setDate(origin.getDate() - 1);
       const colW = 72;
       const cur = new Date(origin);
-      let w = 1;
+      const base = new Date(weekBase && weekBase < origin ? weekBase : origin);
+      while (base.getDay() !== target) base.setDate(base.getDate() - 1);
+      let w = Math.round((origin - base) / this.DAY_MS / 7) + 1;
       while ((cur <= endDate || cols.length < 6) && cols.length < 1100) {   // 안전 한도만 (약 20년)
         const end = new Date(cur);
         end.setDate(end.getDate() + 6);
         const iso = this._iso(cur);
         cols.push({
-          width: colW, days: 7,
+          width: colW, days: 7, band: I18N.tf("{y}년", { y: cur.getFullYear() }),
           html: `<span class="gh-main u-fs-xs">${w}주차</span><span class="gh-sub">${String(cur.getMonth() + 1).padStart(2, "0")}/${String(cur.getDate()).padStart(2, "0")}(${WBSEngine.getDayOfWeekText(iso)})</span>`,
           title: `${w}주차: ${iso} ~ ${this._iso(end)}`
         });
@@ -71,7 +122,7 @@ const GanttRenderer = {
       const isHoliday = (holidays || []).some(h => h.date === iso);
       const dn = WBSEngine.getDayOfWeekText(iso);
       cols.push({
-        width: dayW, days: 1,
+        width: dayW, days: 1, band: I18N.tf("{y}년 {m}월", { y: d.getFullYear(), m: d.getMonth() + 1 }),
         cls: `${dow === 0 || dow === 6 ? "weekend" : ""} ${isHoliday ? "holiday" : ""}`,
         html: `<span>${d.getDate()}</span><span class="u-block gantt-day-dn">${dn}</span>`,
         title: `${iso} (${dn}) ${isHoliday ? "(휴일)" : ""}`
@@ -243,7 +294,7 @@ const GanttRenderer = {
     const dFilter = val("ganttDomainFilter", "ALL");
     const sysFilter = val("ganttSubsystemFilter", "ALL");
     const maxLvl = parseInt(val("ganttMaxLevelFilter", "5"), 10) || 5;
-    const scaleMode = val("ganttScaleFilter", "WEEK");
+    const scalePick = val("ganttScaleFilter", "AUTO");
 
     const isIso = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim());
     let minIso = isIso(projectConfig.projectStartDate) ? projectConfig.projectStartDate.trim() : "";
@@ -256,12 +307,33 @@ const GanttRenderer = {
       if (isIso(t.aEnd) && (!maxIso || t.aEnd > maxIso)) maxIso = t.aEnd;
     });
     const yr = new Date().getFullYear();
-    const startDate = this._date(minIso || `${yr}-01-01`);
-    const endDate = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
-    const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays);
+    const projStart = this._date(minIso || `${yr}-01-01`);
+    const projEnd = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
+    // 보기 범위: 연도 목록은 프로젝트 기간에서 (고른 값은 그대로 둠)
+    const rangeSel = document.getElementById("ganttRangeFilter");
+    if (rangeSel) {
+      const keepR = rangeSel.value || "ALL";
+      const years = [];
+      for (let y = projStart.getFullYear(); y <= projEnd.getFullYear() && years.length < 30; y++) years.push(y);
+      rangeSel.innerHTML = `<option value="ALL">${I18N.t("전체 기간")}</option><option value="NEAR">${I18N.t("기준일 ±6개월")}</option>` +
+        years.map(y => `<option value="Y${y}">${I18N.tf("{y}년", { y })}</option>`).join("");
+      rangeSel.value = [...rangeSel.options].some(o => o.value === keepR) ? keepR : "ALL";
+    }
+    const win = this.rangeOf(rangeSel ? rangeSel.value : "ALL", projectConfig.reportDate);
+    const startDate = win ? this._date(win[0]) : projStart;
+    const endDate = win ? this._date(win[1]) : projEnd;
+    const scaleMode = scalePick === "AUTO" ? this.autoScale(startDate, endDate) : scalePick;
+    const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays, projStart);
+    this.lastScale = scaleMode;
+    const viewKey = `${scaleMode}|${rangeSel ? rangeSel.value : "ALL"}`;   // 단위 · 범위를 바꾸면 다시 기준일로
+    if (this._viewKey !== viewKey && tree.parentElement) delete tree.parentElement.dataset.userScrolled;
+    this._viewKey = viewKey;
 
+    const colW = `${(tl.cols[0] || { width: 72 }).width}px`;
     header.style.width = `${tl.totalWidth}px`;
-    rows.style.setProperty("--gantt-col-w", `${(tl.cols[0] || { width: 72 }).width}px`);
+    header.style.setProperty("--gantt-col-w", colW);
+    rows.style.setProperty("--gantt-col-w", colW);
+    rows.classList.toggle("gantt-clip", !!win);   // 범위 밖으로 나가는 막대는 잘라 보임
     // 목록 머리글 (차트 머리글과 높이를 맞춰 행 위치 정렬)
     const head = document.createElement("div");
     head.className = "gantt-tree-head";
@@ -270,17 +342,19 @@ const GanttRenderer = {
     if (typeof ColResize !== "undefined") ColResize.attachGantt(tree.parentElement || document);
     const pane = document.getElementById("ganttPane");
     if (pane) pane.style.width = `${tl.totalWidth}px`;
-    tl.cols.forEach(c => {
-      const col = document.createElement("div");
-      col.className = `gantt-day-col ${c.cls || ""}`;
-      col.style.width = `${c.width}px`;
-      col.style.minWidth = `${c.width}px`;
-      col.style.lineHeight = "16px";
-      col.style.paddingTop = "2px";
-      col.innerHTML = c.html;
-      col.title = c.title;
-      header.appendChild(col);
+    const bandRow = document.createElement("div"), colRow = document.createElement("div");
+    bandRow.className = "gantt-hband";
+    colRow.className = "gantt-hcols";
+    this.bands(tl.cols).forEach(b => {
+      const el = document.createElement("div");
+      el.className = "gantt-band";
+      el.style.setProperty("--n", b.n);   // 칸 수 × 칸 폭 (CSS)
+      el.appendChild(document.createElement("span")).textContent = b.key;
+      bandRow.appendChild(el);
     });
+    colRow.innerHTML = tl.cols.map(c => `<div class="gantt-day-col ${c.cls || ""}" title="${escapeAttr(c.title)}">${c.html}</div>`).join("");
+    header.appendChild(bandRow);
+    header.appendChild(colRow);
 
     // 기준선 보기 · 밀린 Task만 (밀린 Task = 계획 종료가 기준선 종료보다 늦은 최하위 Task, 그 상위 Task 도 함께)
     const chk = id => { const el = document.getElementById(id); return !el || el.checked; };
@@ -290,7 +364,12 @@ const GanttRenderer = {
     const slipped = slipOnly ? wbsData.filter(t => t.isLeaf && (Baseline.varOf(t, projectConfig) || 0) > 0) : [];
     const keep = slipOnly ? new Set(wbsData.filter(t => slipped.some(x => x === t || String(x.id).startsWith(t.id + ".")))) : null;
     BaselineUI.ganttBar();
+    const overlaps = t => {   // 보기 범위와 겹치는 Task 만 (날짜가 없는 Task 는 그대로)
+      const a = [t.pStart, t.aStart].filter(isIso).sort()[0], b = [t.pEnd || t.pStart, t.aEnd].filter(isIso).sort().pop();
+      return !a || !b || (a <= win[1] && b >= win[0]);
+    };
     const filtered = wbsData.filter(t => {
+      if (win && !overlaps(t)) return false;
       if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(t.system) !== dFilter) return false;
       if (sysFilter !== "ALL" && t.system !== sysFilter) return false;
       if (keep && !keep.has(t)) return false;

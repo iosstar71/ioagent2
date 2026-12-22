@@ -252,6 +252,19 @@ var Metrics = {
     return plan;
   },
   // 합계: 월별 · 전체 · 기준 월까지 (refMonth 포함), 집행률 = 기준 월까지 실적 / 계획
+  // 달 목록(YYYY-MM) → 연도 묶음 [{y, months}] (투입 인력 표 · 엑셀의 연도 머리줄)
+  yearGroups(months) {
+    const out = [];
+    (months || []).forEach(k => {
+      const y = String(k).slice(0, 4), g = out[out.length - 1];
+      if (g && g.y === y) g.months.push(k); else out.push({ y, months: [k] });
+    });
+    return out;
+  },
+  // 그 달들의 MM 합 (obj = {YYYY-MM: MM}) — upTo 가 있으면 그 달까지만 (실적 합계는 기준 월까지)
+  mmSum(obj, months, upTo) {
+    return this.mm((months || []).reduce((a, k) => a + (upTo && k > upTo ? 0 : this.mm((obj || {})[k])), 0));
+  },
   staffSums(rows, refMonth) {
     const byMonth = {}, add = (k, f, v) => { byMonth[k] = byMonth[k] || { plan: 0, actual: 0 }; byMonth[k][f] = this.mm(byMonth[k][f] + this.mm(v)); };
     let plan = 0, actual = 0, planToRef = 0, actualToRef = 0;

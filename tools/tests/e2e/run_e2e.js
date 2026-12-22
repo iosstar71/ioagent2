@@ -831,6 +831,36 @@ async function main() {
       return o; });
     check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; tables stay inside the page; detail panel starts under the screen header",
       ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.layout === "ok" && ph3.dock, JSON.stringify(ph3));
+    // 2년 이상 사용성: Gantt 자동 단위 · 분기 · 연도 머리줄 · 보기 범위 / 주 고르기 연도 묶음 · 최근 먼저 / 투입 인력 연도 머리 · 합계 · 접기 / PPT 도메인 요약
+    const yr = await wc.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
+      GShell.go("tab-gantt"); await wait(300);
+      const sc = document.getElementById("ganttScaleFilter"), rg = document.getElementById("ganttRangeFilter"), head = () => document.getElementById("ganttHeaderDays");
+      sc.value = "AUTO"; rg.value = "ALL"; renderGantt();
+      o.auto = GanttRenderer.lastScale + "/" + head().querySelectorAll(".gantt-band").length;
+      sc.value = "QUARTER"; renderGantt();
+      o.quarter = [...head().querySelectorAll(".gantt-day-col .gh-main")].map(x => x.textContent).join();
+      rg.value = "NEAR"; sc.value = "AUTO"; renderGantt();
+      const all = wbsData.length, near = GanttRenderer._v.list.length;
+      o.range = [...rg.options].map(x => x.value).join() + "/" + (near > 0 && near <= all);
+      o.days = (sc.value = "DAY", renderGantt(), head().querySelectorAll(".gantt-band").length >= 12);
+      sc.value = "AUTO"; rg.value = "ALL"; renderGantt();
+      const html = WeeklyReportManager.weekOptionsHtml(), box = document.createElement("select"); box.innerHTML = html;
+      const groups = [...box.querySelectorAll("optgroup")].map(g => g.label), first = box.querySelector("option"), rep = WeeklyReportManager.findWeekForDate(projectConfig.reportDate).weekNum;
+      o.repYear = String(projectConfig.reportDate).slice(0, 4);
+      o.weeks = groups.join() + "/" + (+first.value === rep) + "/" + /◀/.test(first.textContent) + "/" + box.options.length;
+      const ym = Metrics.yearGroups(["2026-12", "2027-01", "2027-02"]), cols = Staffing.columns(["2026-12", "2027-01", "2027-02"], "2027-02");
+      o.staff = ym.map(g => g.y + ":" + g.months.length).join() + "/" + cols.cols.map(c => c.m || ("Y" + c.y + (c.folded ? "f" : ""))).join();
+      DeckSettings.setPreset("domain");
+      const deck = ExecDeck.build(ExecDeck.week()), names = deck.slides.map(x => x.name);
+      o.deck = names.indexOf("도메인별 서브시스템 요약") !== -1 && !names.some(n => / 서브시스템 주간보고/.test(n)) && (ExecDeck.layoutIssues(deck).join(" / ") || "ok");
+      DeckSettings.setPreset("detail");
+      return o;
+    });
+    check("2-year use: Gantt auto unit · quarter columns · year header row · range (whole · report date ±6 months · year); week picker grouped by year, report week first; staffing year groups with past years folded; PPT domain summary preset",
+      /^WEEK\/[12]$/.test(yr.auto) && yr.quarter === "Q1,Q2,Q3,Q4" && /^ALL,NEAR,Y\d{4}(,Y\d{4})*\/true$/.test(yr.range) && yr.days
+      && new RegExp(`^${yr.repYear}년,(\\d{4}년,)*기준일 이후/true/true/\\d+$`).test(yr.weeks)
+      && yr.staff === "2026:1,2027:2/Y2026f,2027-01,2027-02,Y2027" && yr.deck === "ok", JSON.stringify(yr));
     // 요건 반영: 서브메뉴 줄 통일 · 저장 방식 · 머리글 · Admin 프로젝트 · 자료 묶음 · 제출일 일괄 변경 · 테마 6종 · 달성률 "-"
     const rq = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

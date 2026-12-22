@@ -1083,6 +1083,41 @@ Object.assign(ExecDeck, {
       });
     }
 
+    // 도메인별 서브시스템 요약: 서브시스템 한 줄씩 (진척 · 상태 · 지연 · 금주 요약 · 현안) — 도메인마다 묶음 머리 줄, 넘치면 (계속) 장
+    //  서브시스템이 25개면 서브시스템별 장 25장 대신 2 ~ 3장
+    if (on("domains") && rows.length) {
+      mark("도메인별 서브시스템 요약");
+      const firstLine = s => String(s || "").split(/\r?\n/).map(v => v.trim()).filter(Boolean)[0] || "";
+      const domOrder = [];
+      rows.forEach(r => { const d = r[0] || "공통"; if (domOrder.indexOf(d) === -1) domOrder.push(d); });
+      const cols = [["서브시스템", 1.30, "l"], ["담당", 0.80], ["계획", 0.55], ["실적", 0.55], ["달성률", 0.65], ["상태", 0.60], ["지연", 0.50], ["금주 요약", 0, "l"], ["주요 현안", 2.60, "l"]];
+      cols[7][1] = W - 0.72 - cols.reduce((a, col) => a + col[1], 0);
+      const tRows = [];
+      let nDel = 0, nWarn = 0;
+      domOrder.forEach(d => {
+        const list = rows.filter(r => (r[0] || "공통") === d);
+        const del = list.reduce((a, r) => a + (parseInt(r[9], 10) || 0), 0);
+        tRows.push([{ text: `■ ${d} — 서브시스템 ${list.length} · 지연 Task ${del}건`, bold: true, align: "l", color: CLR.INK, fill: CLR.BG_TH, span: cols.length }]);
+        list.forEach(r => {
+          const sp = num(r[6]), sa = num(r[7]), sr = Metrics.achv(sp, sa), sDel = parseInt(r[9], 10) || 0, st = statusInfo(sr, sDel);
+          if (st.label !== "정상") nWarn++;
+          nDel += sDel;
+          const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
+          const iss = firstLine(rep.issuesNotes);
+          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Math.round(sp)}%`, `${Math.round(sa)}%`, { text: `${sr}%`, bold: sr < 90, color: rateColor(sr) },
+            { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), color: sDel ? CLR.RED : CLR.MUTE, bold: sDel > 0 },
+            { text: firstLine(rep.currentWeekSummary) || "-", color: rep.currentWeekSummary ? CLR.BODY : CLR.MUTE },
+            { text: iss && iss !== "특이사항 없음" ? iss : "-", color: iss && iss !== "특이사항 없음" ? CLR.RED : CLR.MUTE }]);
+        });
+      });
+      const title = `도메인별 요약 — 서브시스템 ${rows.length} · 주의/지연 ${nWarn} · 지연 Task ${nDel}건`;
+      const els = headA4(title);
+      const label = "■ 서브시스템별 진척 · 상태 · 금주 요약 (주간보고 첫 줄)";
+      els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
+      drawTable(els, 0.36, 1.14, cols, tRows, 0.30, { label });
+      addSlide({ name: "도메인별 서브시스템 요약", els });
+    }
+
     const sysStart = slides.length + 1;
     if (on("sys") && c.sysReps.length) toc.push(["서브시스템별 주간보고", sysStart]);
     (on("sys") ? c.sysReps : []).forEach(rep => {

@@ -113,11 +113,37 @@ var Staffing = {
     { k: "inDate", t: "투입일" }, { k: "outDate", t: "철수일" }
   ],
 
+  // 열 정의 한 곳 (달 · 연도 합계) — 머리글 두 줄 · 칸 · 합계 줄이 같은 배열에서 나옴
+  //  여러 해에 걸치면 연도마다 [그 해 합계] 열, 지난 연도는 처음에 접어 합계 열만 (펼치면 달 칸)
+  _open: {},
+  yearOpen(y, ref) { return this._open[y] !== undefined ? this._open[y] : y >= ref.slice(0, 4); },
+  toggleYear(y) { this._open[y] = !this.yearOpen(y, this.refMonth()); this.render(); },
+  columns(months, ref, all) {
+    const groups = Metrics.yearGroups(months), multi = groups.length > 1, cols = [];
+    groups.forEach(g => {
+      const open = all || !multi || this.yearOpen(g.y, ref);
+      if (open) g.months.forEach(k => cols.push({ m: k }));
+      if (multi) cols.push({ y: g.y, months: g.months, folded: !open });
+    });
+    return { cols, groups: multi ? groups : [] };
+  },
+
   renderTable(rows, months, ref, sums) {
     const subs = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
-    const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info">${escapeHtml(I18N.t(c.t))}</th>`).join("")}`
-      + `<th>${escapeHtml(I18N.t("구분"))}</th>${months.map(k => `<th class="stf-m${this.monthCls(k, ref)}">${escapeHtml(k.slice(2).replace("-", "."))}</th>`).join("")}`
-      + `<th class="col-total">${escapeHtml(I18N.t("합계"))}</th><th></th></tr></thead>`;
+    const { cols, groups } = this.columns(months, ref);
+    const two = groups.length > 0, rs = two ? ` rowspan="2"` : "";
+    const yLabel = y => I18N.tf("{y}년", { y });
+    const colHead = c => c.m ? `<th class="stf-m${this.monthCls(c.m, ref)}">${escapeHtml(c.m.slice(2).replace("-", "."))}</th>`
+      : `<th class="stf-ytotal">${escapeHtml(I18N.tf("{y} 합계", { y: c.y }))}</th>`;
+    const yearHead = g => {
+      const open = this.yearOpen(g.y, ref);
+      return `<th class="stf-year" colspan="${(open ? g.months.length : 0) + 1}"><button type="button" class="stf-ytoggle" data-click="Staffing.toggleYear" data-click-args='${UiEvents.args(g.y)}'`
+        + ` title="${escapeAttr(I18N.t(open ? "접기" : "펼치기"))}">${open ? "▾" : "▸"} ${escapeHtml(yLabel(g.y))}</button></th>`;
+    };
+    const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info"${rs}>${escapeHtml(I18N.t(c.t))}</th>`).join("")}`
+      + `<th${rs}>${escapeHtml(I18N.t("구분"))}</th>${two ? groups.map(yearHead).join("") : cols.map(colHead).join("")}`
+      + `<th class="col-total"${rs}>${escapeHtml(I18N.t("합계"))}</th><th${rs}></th></tr>`
+      + (two ? `<tr>${cols.map(colHead).join("")}</tr>` : "") + `</thead>`;
     const info = r => this.INFO_COLS.map(c => {
       const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="Staffing.onInfo" data-change-args='["$this"]'`;
       if (c.k === "subsystem") {
@@ -128,7 +154,7 @@ var Staffing = {
       const extra = c.k === "name" ? `<div class="stf-emp${this.isTbd(r) ? " is-tbd" : ""}">${escapeHtml(this.isTbd(r) ? this.TBD : r.empNo)}</div>` : "";
       return `<td rowspan="2" class="stf-info"><input type="text" class="stf-txt" value="${escapeAttr(r[c.k] || "")}" ${a}>${extra}</td>`;
     }).join("");
-    const cells = (r, f) => months.map(k => {
+    const cell = (r, f, k) => {
       const v = (r[f] || {})[k], cls = ["stf-m" + this.monthCls(k, ref)];
       if (f === "plan" && (r.manual || {})[k]) cls.push("stf-manual");
       if (f === "actual" && k > ref) cls.push("stf-future");
@@ -136,15 +162,21 @@ var Staffing = {
       if (Metrics.mm(v) > 1) cls.push("stf-over");
       return `<td class="${cls.join(" ")}"><input type="text" inputmode="decimal" class="stf-mm" value="${escapeAttr(this.fmt(v))}"`
         + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="Staffing.onCell" data-change-args='["$this"]' data-keydown="Staffing.onKey" data-keydown-args='["$event"]'></td>`;
-    }).join("");
+    };
+    const cells = (r, f) => cols.map(c => c.m ? cell(r, f, c.m) : `<td class="stf-ytotal">${this.fmt(Metrics.mmSum(r[f], c.months))}</td>`).join("");
     const total = (r, f) => this.fmt(Object.values(r[f] || {}).reduce((a, v) => a + Metrics.mm(v), 0));
     const body = rows.length ? rows.map(r => `<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${cells(r, "plan")}`
       + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del"><button type="button" class="btn btn-sm" data-btn="delete" data-click="Staffing.remove" data-click-args='${UiEvents.args(r._uid)}' title="${escapeAttr(I18N.t("삭제"))}">🗑️</button></td></tr>`
       + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${cells(r, "actual")}<td class="col-total">${total(r, "actual")}</td></tr>`).join("")
-      : `<tr><td class="stf-empty" colspan="${this.INFO_COLS.length + months.length + 3}">${escapeHtml(I18N.t("등록된 인력이 없습니다. [멤버에서 일괄 등록] 또는 [+ TBD 한 줄] 로 시작하세요."))}</td></tr>`;
-    const sumRow = (f, label) => `<tr class="stf-sum-row${f === "actual" ? " stf-sum-act" : ""}">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td>`
-      + months.map(k => `<td class="stf-m${this.monthCls(k, ref)}${f === "actual" && k > ref ? " stf-future" : ""}">${f === "actual" && k > ref ? "" : this.fmt((sums.byMonth[k] || {})[f] || 0)}</td>`).join("")
-      + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
+      : `<tr><td class="stf-empty" colspan="${this.INFO_COLS.length + cols.length + 3}">${escapeHtml(I18N.t("등록된 인력이 없습니다. [멤버에서 일괄 등록] 또는 [+ TBD 한 줄] 로 시작하세요."))}</td></tr>`;
+    const month = f => { const o = {}; months.forEach(k => { o[k] = (sums.byMonth[k] || {})[f] || 0; }); return o; };
+    const sumRow = (f, label) => {
+      const byM = month(f), upTo = f === "actual" ? ref : "";
+      return `<tr class="stf-sum-row${f === "actual" ? " stf-sum-act" : ""}">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td>`
+        + cols.map(c => c.m ? `<td class="stf-m${this.monthCls(c.m, ref)}${f === "actual" && c.m > ref ? " stf-future" : ""}">${f === "actual" && c.m > ref ? "" : this.fmt(byM[c.m])}</td>`
+          : `<td class="stf-ytotal">${this.fmt(Metrics.mmSum(byM, c.months, upTo))}</td>`).join("")
+        + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
+    };
     const html = head + `<tbody>${body}</tbody>` + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
     const view = Permission.staffView();   // PL: 실적 칸만 · 요약: 모두 잠금
     document.getElementById("stfTable").innerHTML = view === "full" ? html : RowLock.html("staffingData", html, view === "own");
@@ -275,17 +307,21 @@ var Staffing = {
 
   // ---- 엑셀 ----
   KIND: { plan: "계획", actual: "실적" },
+  //  여러 해면 맨 위에 연도 줄 + 연도마다 [YYYY 합계] 열 (모든 달을 펼침 — 올리기는 YYYY-MM 열만 읽음)
   download() {
-    const months = this.months();
-    const head = ["서브시스템", "멤버 ID", "이름", "소속", "역할", "투입일", "철수일", "구분"].concat(months).concat(["합계"]);
-    const rows = [{ cells: head, styleId: 1, height: 22 }];
+    const months = this.months(), { cols, groups } = this.columns(months, this.refMonth(), true);
+    const info = ["서브시스템", "멤버 ID", "이름", "소속", "역할", "투입일", "철수일", "구분"];
+    const head = info.concat(cols.map(c => c.m || I18N.tf("{y} 합계", { y: c.y }))).concat(["합계"]);
+    const rows = [];
+    if (groups.length) rows.push({ cells: info.map(() => "").concat(cols.map(c => c.m ? c.m.slice(0, 4) : c.y)).concat([""]), styleId: 1, height: 20 });
+    rows.push({ cells: head, styleId: 1, height: 22 });
     this.ordered().forEach(r => ["plan", "actual"].forEach(f => {
-      const vals = months.map(k => this.fmt((r[f] || {})[k]));
+      const vals = cols.map(c => c.m ? this.fmt((r[f] || {})[c.m]) : this.fmt(Metrics.mmSum(r[f], c.months)));
       rows.push({ cells: [r.subsystem || "", r.empNo || this.TBD, r.name || "", r.company || "", r.role || "", r.inDate || "", r.outDate || "", this.KIND[f]]
-        .concat(vals).concat([this.fmt(vals.reduce((a, v) => a + Metrics.mm(v), 0))]), styleId: 2, height: 20 });
+        .concat(vals).concat([this.fmt(Metrics.mmSum(r[f], months))]), styleId: 2, height: 20 });
     }));
     const name = ExcelSync.reportName("투입인력", [], "xlsx");
-    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(months.map(() => 8)).concat([9]), rows }]), name);
+    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(cols.map(c => c.m ? 8 : 10)).concat([9]), rows }]), name);
     showToast(I18N.tf("📥 투입 인력 엑셀 다운로드: {name}", { name }));
   },
   // 파일 → 행 목록 (멤버 ID · 이름이 같은 두 줄 = 한 사람)

@@ -26,12 +26,14 @@ var ExecDeck = {
     { k: "delay", l: "지연 Task · 주요 현안 · 마일스톤" },
     { k: "risks", l: "리스크 · 이슈 (등록한 것)" },
     { k: "deps", l: "외부 의존 · 선행 현안 (주간보고에서 고른 것)" },
+    { k: "domains", l: "도메인별 서브시스템 요약 (서브시스템 한 줄씩 — 서브시스템이 많을 때)" },
     { k: "sys", l: "서브시스템별 주간보고 (미니 로드맵 포함)" }
   ],
   PRESETS: [
     { id: "brief", name: "요약형", note: "표지 · 종합 진척 · 지연/마일스톤", sections: ["summary", "delay", "risks", "deps"] },
     { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps"] },
-    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] }
+    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] },
+    { id: "domain", name: "도메인 요약형", note: "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "domains"] }
   ],
   ROADMAP_STYLES: [
     { id: "trapezoid", name: "사다리꼴 방식", note: "L2/L3 사다리꼴 + 병행 트랙 축 아래 반전 (기본)" },

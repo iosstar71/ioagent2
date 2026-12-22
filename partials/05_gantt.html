@@ -9,10 +9,16 @@
           <div class="filter-item">
             <label class="u-bold u-fs-xs">📏 열 표시 단위:</label>
             <select class="u-bold" id="ganttScaleFilter" data-change="renderGantt">
+              <option value="AUTO" selected>자동 (보는 기간에 맞춤)</option>
+              <option value="QUARTER">분기별 표시</option>
               <option value="MONTH">🗓️ 월별 표시 (월단위 타임라인)</option>
-              <option value="WEEK" selected>📅 주차별 표시 (주차 + 주시작일)</option>
+              <option value="WEEK">📅 주차별 표시 (주차 + 주시작일)</option>
               <option value="DAY">📆 일자별 표시 (1일 단위)</option>
             </select>
+          </div>
+          <div class="filter-item">
+            <label class="u-bold u-fs-xs">보기 범위:</label>
+            <select id="ganttRangeFilter" data-change="renderGantt"><option value="ALL">전체 기간</option></select>
           </div>
           <div class="filter-item">
             <label class="u-bold u-fs-xs">🗂️ 도메인별:</label>

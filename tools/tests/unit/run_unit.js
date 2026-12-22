@@ -543,6 +543,8 @@ async function meetingTemplateTests() {
   eq("staff: MM keeps two decimals", [M.mm("1.234"), M.mm("0.005"), M.mm(""), M.mm(-1)], [1.23, 0.01, 0, 0]);
   const sums = M.staffSums([{ plan: { "2027-01": 1, "2027-02": 1 }, actual: { "2027-01": 0.8 } }, { plan: { "2027-02": 0.5 }, actual: { "2027-02": 0.5 } }], "2027-01");
   eq("staff: totals, to the reference month and rate", [sums.plan, sums.planToRef, sums.actualToRef, sums.rate, sums.byMonth["2027-02"].plan], [2.5, 1, 0.8, 80, 1.5]);
+  eq("staff: months grouped by year for the year header", M.yearGroups(["2026-11", "2026-12", "2027-01"]), [{ y: "2026", months: ["2026-11", "2026-12"] }, { y: "2027", months: ["2027-01"] }]);
+  eq("staff: year total, and actual only up to the reference month", [M.mmSum({ "2027-01": 0.5, "2027-02": 1.25, "2027-03": 1 }, ["2027-01", "2027-02", "2027-03"]), M.mmSum({ "2027-01": 0.5, "2027-02": 1 }, ["2027-01", "2027-02"], "2027-01")], [2.75, 0.5]);
 }
 
 // ---- 암호 저장 형식 (PwdHash — SimpleL: 1차 해시를 PBKDF2 로 감쌈) ----
