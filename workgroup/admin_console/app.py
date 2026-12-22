@@ -12,7 +12,7 @@ IOSTAR-PM Workgroup 서버 관리 프로그램 (Streamlit)
 import streamlit as st
 
 import config
-from views import ai_view, audit_view, backup_view, log_view, settings_view, status_view, users_view
+from views import audit_view, backup_view, log_view, settings_view, status_view, users_view
 from views.common import get_api
 
 # 메뉴 (묶음 이름 → 화면 목록). 아이콘 이름: https://fonts.google.com/icons
@@ -26,7 +26,6 @@ PAGES = {
         st.Page(users_view.render, title="계정", icon=":material/group:", url_path="users"),
         st.Page(backup_view.render, title="백업", icon=":material/backup:", url_path="backup"),
         st.Page(audit_view.render, title="감사 로그", icon=":material/policy:", url_path="audit"),
-        st.Page(ai_view.render, title="AI 도우미", icon=":material/smart_toy:", url_path="ai"),
     ],
 }
 

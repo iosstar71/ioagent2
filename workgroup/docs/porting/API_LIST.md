@@ -4,7 +4,7 @@
 - 공통: 로그인 뒤 요청은 머리 `Authorization: Bearer <세션 토큰>` · `X-Project-Id: <프로젝트 ID>`, 응답은 JSON `{ok: true|false, message, code, ...}`. 401 = 다시 로그인, 403 = 권한 없음.
 - 요청 · 응답의 실제 예는 `tools/tests/test_server_api.py` (계약 시험 — 고친 뒤 모두 통과해야 함).
 
-전체 62개
+전체 58개
 
 | 경로 | 방식 | 서버 함수 | 설명 |
 |---|---|---|---|
@@ -17,11 +17,6 @@
 | `/api/admin/users/delete` | POST (JSON) | `user_admin.api_delete` | {empNo} |
 | `/api/admin/users/list` | POST (JSON) | `user_admin.api_list` | 전체 사용자 + 프로젝트(서브시스템 목록) — 암호 정보는 내보내지 않음 |
 | `/api/admin/users/save` | POST (JSON) | `user_admin.api_save` | {empNo, name, dept, lang, sysAdmin, projectRoles:{프로젝트:{role, subsystem, dept}}, pwdReset, isNew} |
-| `/api/ai/ask` | POST (JSON) | `ai.api_ask` | {kind, question, context, history, reqId, dryRun} |
-| `/api/ai/cancel` | POST (JSON) | `ai.api_cancel` | {reqId}                                    → 본인 요청 취소 (CLI 프로세스 묶음 종료) |
-| `/api/ai/check` | POST (JSON) | `ai.api_check` | AI 도우미를 쓸 수 있는지 (켜짐 · 권한 · 남은 횟수) |
-| `/api/ai/settings` | POST (JSON) | `ai.api_settings` | 관리 화면: Admin 은 켜기 · 시간당 횟수, Admin · PM 은 지금 프로젝트에서 끄기 (save 가 없으면 읽기만) |
-| `/api/ai/status` | POST (JSON) | `ai.api_status` | {}                                         → 켜짐 · 준비 · 쓰임새 · 이번 시간 사용 횟수 |
 | `/api/audit/download` | POST (JSON) | `audit.api_download` | {kind, target}         → 화면에서 만드는 파일(엑셀 · 워드 · PPT · JSON · CSV) 내려받기 허가 + 기록 |
 | `/api/audit/event` | POST (JSON) | `audit.api_event` | {kind: MERGE, target, detail} → 화면에서만 알 수 있는 일(파일 Merge 반영) 기록 |
 | `/api/audit/list` | POST (JSON) | `audit.api_list` | {from, to, emp, kind}  → 기록 (Admin · 그 프로젝트 PM) |
@@ -63,6 +58,7 @@
 | `/api/snapshots/get` | POST (JSON) | `snapshots.api_get` | 스냅샷(복원 지점) 하나 읽기 |
 | `/api/snapshots/list` | POST (JSON) | `snapshots.api_list` | 스냅샷(복원 지점) 목록 |
 | `/api/snapshots/save` | POST (JSON) | `snapshots.api_save` | {projectId, meta, payload} | list {projectId | all} | get {projectId, id} | delete {projectId, id} |
+| `/api/wbs/structure` | POST (JSON) | `handler.api_wbs_structure` | 다른 서브시스템 WBS 구조 {system} → {rows} — 복사용: 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만 (실적 · 담당자 · 선행 없음) |
 | `/api/files/upload` | POST (파일) |  | 첨부파일 올리기 (본문 = 파일 그대로) |
 | `/api/admin/backup/upload` | POST (파일) |  | 시스템 백업 zip 올리기 (관리자) |
 | `/api/db/ping` | GET |  | 서버 살아 있는지 (로그인 필요 없음) |

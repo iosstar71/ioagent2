@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-서버 API 호출 — 관리 프로그램이 서버의 자료(계정 · 백업 · 감사 로그 · AI 설정)를 다룰 때는 늘 이 파일을 거칩니다.
+서버 API 호출 — 관리 프로그램이 서버의 자료(계정 · 백업 · 감사 로그)를 다룰 때는 늘 이 파일을 거칩니다.
 
 DB 파일을 직접 열지 않고 서버 API 를 부르는 이유:
   - 권한 검사 · 감사 로그 · 잠금 같은 서버 규칙을 그대로 따르기 위해
@@ -167,20 +167,9 @@ class ServerApi:
 
     # ── 서버 기능: 감사 로그 ──────────────────────────────────────
     def audit_log(self, date_from: str = "", date_to: str = "", emp_no: str = "", kind: str = "") -> dict:
-        """{"rows": [...], "kinds": {종류: 이름}, "keepDays": n, "max": n, "aiUsage": {...}(AI 종류일 때)}"""
+        """{"rows": [...], "kinds": {종류: 이름}, "keepDays": n, "max": n}"""
         return self.call("/api/audit/list", {"from": date_from, "to": date_to, "emp": emp_no, "kind": kind, "allProjects": True})
 
-    # ── 서버 기능: AI 도우미 ──────────────────────────────────────
-    def ai_settings(self) -> dict:
-        """{"enabled", "perHour", "base": {app.ini 값}, "offProjects": [...]}"""
-        return self.call("/api/ai/settings")
-
-    def check_ai(self, run_test: bool = False) -> dict:
-        """서버 PC 의 claude CLI 점검: 위치 · 버전 · 인증 방식 · 쓸 옵션. run_test 면 짧은 질문을 실제로 한 번 보냄"""
-        return self.call("/api/ai/check", {"test": run_test})
-
-    def save_ai_settings(self, enabled: bool, per_hour: int) -> dict:
-        return self.call("/api/ai/settings", {"save": True, "enabled": enabled, "perHour": per_hour})
 
     # ── 서버 기능: 프로젝트 ───────────────────────────────────────
     def list_projects(self) -> list:

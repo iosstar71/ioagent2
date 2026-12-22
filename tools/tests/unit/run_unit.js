@@ -478,53 +478,6 @@ async function pwdHashTests() {
   eq("pwd: old format (plain first hash) still matches · valid formats", [await P.match(client, client), await P.match("x", client), P.isValid(client), P.isValid(stored), P.isValid("abc")], [true, false, true, true, false]);
 }
 
-// ---- AI 로 보낼 요약 (AiContext — Workgroup AI 도우미 · SimpleL 프롬프트 복사) ----
-{
-  const wbs = [
-    { id: "1", system: "A", level: 1, isLeaf: false, name: "A 묶음", pProg: 60, aProg: 40, weight: 1 },
-    { id: "1.1", system: "A", level: 2, isLeaf: true, name: "설계", owner: "김설계", pStart: "2027-01-04", pEnd: "2027-01-29", aStart: "2027-01-04", pProg: 100, aProg: 50 },
-    { id: "1.2", system: "A", level: 2, isLeaf: true, name: "개발", pred: "1.1", pStart: "2027-01-25", pEnd: "2027-03-31", aStart: "2027-02-01", pProg: 20, aProg: 20 },
-    { id: "1.3", system: "A", level: 2, isLeaf: true, name: "준비", pStart: "2027-01-04", pEnd: "2027-01-08", pProg: 100, aProg: 100 }
-  ];
-  const ctx = load({ wbsData: wbs, projectConfig: { reportDate: "2027-02-05", projectName: "P", milestones: [{ name: "착수", date: "2027-01-08", desc: "x" }] }, reqMasterData: [{ status: "완료" }, { status: "진행" }], vocData: [] });
-  ["common/day-util.js", "common/ai-context.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
-  const A = ctx.AiContext;
-  const d = A.build("delay_summary");
-  eq("ai: delay summary = delayed + predecessor-warning leaves, latest overdue first, reasons in words",
-    [d.baseDate, d.counts.leaves, d.counts.delayed, d.counts.predWarn, d.tasks.map(t => t.id).join(), d.tasks[0].overdueDays, d.tasks[0].owner, d.tasks[1].pred[0].reasons.join()],
-    ["2027-02-05", 3, 1, 1, "1.1,1.2", 7, "김설계", "선행 지연,일정 겹침,선행 미완료 상태에서 시작"]);
-  const q = A.build("project_qa");
-  eq("ai: project summary uses the engines (weighted progress, req rate) and keeps only name/date of milestones",
-    [q.progress.plan, q.progress.actual, q.systems[0].leaves, q.systems[0].done, q.systems[0].delayed, q.req.rate, JSON.stringify(q.milestones[0]), q.topDelayed.map(t => t.id).join()],
-    [60, 40, 3, 1, 1, 50, '{"name":"착수","date":"2027-01-08"}', "1.1"]);
-  // 회의록 → Action Item 초안: 지금 열린 회의(편집본 우선) · 불참 빼고, 제안은 제목 없는 것 · 이미 있는 제목 · 겹치는 제목을 뺌
-  const mtg = { id: "MTG-1", title: "주간 점검", date: "2027-02-03", system: "A", host: "김PM",
-    attendees: [{ name: "김설계" }, { name: "이불참", attendance: "불참" }], agendas: [{ title: "인터페이스", discussion: "필드 부족", decision: "3개 추가" }],
-    actionItems: [{ title: "사양 확정", status: "진행중" }, { title: "옛 일", status: "삭제" }] };
-  ctx.MeetingManager = { currentMeetingId: "MTG-1", _draft: Object.assign({}, mtg, { notes: "편집 중" }), _findMeeting: id => (id === "MTG-1" ? mtg : null) };
-  const mc = A.build("meeting_actions").meeting;
-  const acts = A.planActions(mtg, { actions: [{ title: " 사양  확정" }, { title: "" }, { title: "옛 일", targetDate: "다음 주" }, { title: "필드 추가", assignee: "김설계", targetDate: "2027-02-10" }, { title: "필드추가" }] });
-  eq("ai: meeting action drafts - open meeting draft, attendees present, no duplicate or empty titles, bad dates blanked",
-    [mc.notes, mc.attendees.join(), mc.agendas[0].decision, mc.existing.length, acts.map(a => a.title + "/" + a.targetDate).join()],
-    ["편집 중", "김설계", "3개 추가", 1, "옛 일/,필드 추가/2027-02-10"]);
-  eq("ai: action drafts count as additions in DataCheck terms (rows without id)",
-    [A.afterRows("meeting_actions", mtg.actionItems, acts).length, A.afterRows("meeting_actions", mtg.actionItems, acts)[3].status], [4, "진행중"]);
-  // VOC 분류: 허용 값 · 바뀌는 필드만, 심각도는 결과 판정이 결함일 때만, 쓸 수 없는 서브시스템 · 없는 ID · 삭제 행은 뺌
-  const vocs = [{ id: "V1", system: "A", vocType: "미판정", priority: "중", status: "진행전" }, { id: "V2", system: "B", vocType: "결함", severity: "낮음", priority: "하" },
-    { id: "V3", system: "A", vocType: "개선 요청", priority: "상" }, { id: "V4", system: "A", status: "삭제" }];
-  ctx.vocData = vocs;
-  const vt = A.build("voc_triage");
-  const pv = A.planVoc(vocs, { changes: [{ id: "V1", vocType: "결함", severity: "높음", priority: "중" }, { id: "V2", severity: "치명" },
-    { id: "V3", vocType: "아주 나쁨", severity: "높음", priority: "상" }, { id: "V4", priority: "긴급" }, { id: "V9", priority: "상" }, { id: "V1", priority: "하" }] }, r => r.system !== "B");
-  eq("ai: VOC triage - visible non-deleted rows; only allowed changed fields; severity only for defects; no other subsystems",
-    [vt.vocs.map(v => v.id).join(), vt.allowed.priority.join(), pv.map(x => x.id + ":" + JSON.stringify(x.patch)).join()],
-    ["V1,V2,V3", "긴급,상,중,하", 'V1:{"vocType":"결함","severity":"높음"}']);
-  const after = A.afterRows("voc_triage", vocs, pv);
-  eq("ai: VOC changes are a copy (data untouched until applied)", [after[0].vocType, vocs[0].vocType, after[1] === vocs[1]], ["결함", "미판정", true]);
-  eq("ai: prompt text wraps data in <project_data> and ends with the question",
-    [A.promptText("delay_summary", "왜?").split("\n")[0], A.promptText("delay_summary", "왜?").split("\n").pop()], ['<project_data kind="delay_summary">', "왜?"]);
-}
-
 // ---- 엑셀 · 워드 · PPT 압축 저장 (ZipPack — 내려받기 직전에 Store zip → DEFLATE) ----
 async function zipPackTests() {
   const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, CompressionStream };

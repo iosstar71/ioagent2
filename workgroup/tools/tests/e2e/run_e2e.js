@@ -5,7 +5,7 @@
 //        npm install playwright      (폐쇄망은 사전 반입한 node_modules / 브라우저 사용)
 //  실행: node tools/tests/e2e/run_e2e.js            (프로그램 폴더에서)
 //        node tools/tests/e2e/run_e2e.js --local     (서버 모드 시나리오 제외)
-//        node tools/tests/e2e/run_e2e.js --ai        (AI 도우미 시나리오만)
+//        node tools/tests/e2e/run_e2e.js --lock      (체크아웃 시나리오만)
 //  - 로컬 저장소 모드: file:// 로 index.html 을 열어 검증
 //  - 서버 모드: 프로그램 폴더를 임시 폴더로 복사하여 빈 DB 로 wbs_db_server.py 를 기동 후 검증
 // =============================================================================
@@ -1263,144 +1263,6 @@ async function serverScenarios() {
 }
 
 
-// [Workgroup] AI 도우미 (app.ini [ai] 켬, engine=mock — 실제 AI 는 부르지 않음): 단추 · 창 · 미리보기(가림) · 보내기 · 메일 본문 넣기 · 감사 로그 · 끄면 단추 없음
-//  AI_SHOTS=<폴더> 를 주면 3개 테마의 창 캡처를 남김
-async function aiScenarios() {
-  console.log("\n[Workgroup AI assistant scenarios]");
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "axpmys_ai_"));
-  copyApp(tmp);
-  const ini = path.join(tmp, "conf", "app.ini");
-  const setIni = kv => { let t = fs.readFileSync(ini, "utf8"); for (const k in kv) t = t.replace(new RegExp("^" + k + "=.*$", "m"), k + "=" + kv[k]); fs.writeFileSync(ini, t); };
-  setIni({ ai_enabled: 1, ai_engine: "mock" });
-  const port = await freePort();
-  const py = process.platform === "win32" ? "python" : "python3";
-  const srv = spawn(py, ["wbs_db_server.py", "--port", String(port), "--host", "127.0.0.1", "--silent"], { cwd: tmp, stdio: "ignore" });
-  const url = `http://127.0.0.1:${port}/index.html`;
-  const PWD = {};
-  try {
-    await new Promise(r => setTimeout(r, 1500));
-    const a = await newPage();
-    await a.goto(url); await a.waitForTimeout(1000);
-    await login(a, "admin", PWD);
-    const btnShown = await a.evaluate(() => { const b = document.getElementById("btnAiAssist"); return !!b && !b.hidden; });
-    await a.click("#btnAiAssist");
-    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-kind").length === 5 && AiAssist.st.status, null, { timeout: 8000 }).catch(() => {});
-    const opened = await a.evaluate(() => ({ visible: !document.getElementById("aiDrawer").hidden, kinds: document.querySelectorAll("#aiDrawer .ai-kind").length,
-      mock: !!document.querySelector("#aiDrawer .ai-badge"), active: (document.querySelector("#aiDrawer .ai-kind.active") || {}).textContent, note: !!document.querySelector("#aiDrawer .ai-note") }));
-    check("AI: [✨] shows when app.ini [ai] is on; window opens with 5 uses (test-reply badge, project question first)", btnShown && opened.visible && opened.kinds === 5 && opened.mock && opened.active === "프로젝트 질문" && !opened.note, JSON.stringify(opened));
-    // 지연 요약: 미리보기 = 서버가 가린 뒤 모양
-    await a.click("#aiDrawer .ai-kind:nth-child(2)");
-    await a.evaluate(() => { const q = document.getElementById("aiInput"); q.value = "이가공 책임 · hong@corp.co.kr 확인"; q.dispatchEvent(new Event("input")); });
-    await a.click("#aiDrawer .ai-preview summary");
-    await a.waitForFunction(() => /project_data/.test(document.querySelector("#aiDrawer .ai-preview-text").textContent), null, { timeout: 8000 }).catch(() => {});
-    const pv = await a.evaluate(() => document.querySelector("#aiDrawer .ai-preview-text").textContent);
-    check("AI: preview shows what the server will send — delay data, name and e-mail hidden", /delay_summary/.test(pv) && /"tasks"/.test(pv) && !/이가공|hong@/.test(pv) && /\[가림\]/.test(pv) && /M\d\d/.test(pv), pv.slice(0, 200));
-    await a.click("#aiDrawer .ai-foot .btn-primary");
-    await a.waitForFunction(() => document.querySelector("#aiDrawer .ai-msg-ai"), null, { timeout: 10000 }).catch(() => {});
-    const rep = await a.evaluate(() => ({ text: (document.querySelector("#aiDrawer .ai-msg-ai .ai-msg-text") || {}).textContent || "", user: document.querySelectorAll("#aiDrawer .ai-msg-user").length,
-      hint: (document.querySelector("#aiDrawer .ai-foot-row .ai-hint") || {}).textContent || "" }));
-    check("AI: send → reply shown as text, names back in real form; hourly count goes up", /시험 응답/.test(rep.text) && /이가공 책임/.test(rep.text) && rep.user === 1 && /1\/30/.test(rep.hint), JSON.stringify(rep));
-    // 한글 조합 중 Enter (keydown isComposing → compositionend, keydown 은 다시 오지 않음) 로도 보내짐 · 연결 줄 · 보내는 것 안내
-    const imeBefore = await a.evaluate(() => AiAssist.st.messages.length);
-    await a.evaluate(() => { const q = document.getElementById("aiInput"); q.value = "테스트 기간은";
-      q.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", isComposing: true, keyCode: 229, bubbles: true, cancelable: true }));
-      q.dispatchEvent(new CompositionEvent("compositionend", { data: "은", bubbles: true })); });
-    await a.waitForFunction(n => AiAssist.st.messages.length >= n + 2 && !AiAssist.st.busy, imeBefore, { timeout: 10000 }).catch(() => {});
-    const ime = await a.evaluate(n => ({ sent: AiAssist.st.messages.length - n, conn: (document.querySelector("#aiDrawer .ai-conn") || {}).textContent || "",
-      ok: !!document.querySelector("#aiDrawer .ai-conn-ok"), info: document.querySelectorAll("#aiDrawer .ai-info li").length }), imeBefore);
-    check("AI: Enter while Korean input is composing still sends; connection line shows model; 'what is sent' note", ime.sent === 2 && ime.ok && /모델 mock/.test(ime.conn) && ime.info >= 5, JSON.stringify(ime));
-    if (process.env.AI_SHOTS) {
-      fs.mkdirSync(process.env.AI_SHOTS, { recursive: true });
-      for (const th of ["light", "dark", "pop"]) {
-        await a.evaluate(th => changeTheme(th), th); await a.waitForTimeout(300);
-        await a.screenshot({ path: path.join(process.env.AI_SHOTS, `ai-${th}.png`) });
-      }
-      await a.evaluate(() => changeTheme("light"));
-    }
-    // 주간보고 메일: [AI 도우미로 다듬기] → 다듬기 쓰임새 → [메일 본문에 넣기]
-    await a.evaluate(() => { AiAssist.close(); ReportTabs.open("mail"); });
-    await a.waitForFunction(() => (document.getElementById("mrBody") || {}).value, null, { timeout: 8000 }).catch(() => {});
-    const mailBtn = a.locator('#tab-weekly-report button.ai-entry[data-click-args*="weekly_polish"]');
-    const mailBtnShown = await mailBtn.isVisible().catch(() => false);
-    if (mailBtnShown) await mailBtn.click();
-    await a.waitForFunction(() => AiAssist.st.kind === "weekly_polish" && !document.getElementById("aiInput").disabled, null, { timeout: 8000 }).catch(() => {});
-    await a.click("#aiDrawer .ai-foot .btn-primary");
-    await a.waitForFunction(() => [...document.querySelectorAll("#aiDrawer .ai-msg-ai button")].length, null, { timeout: 10000 }).catch(() => {});
-    await a.click("#aiDrawer .ai-msg-ai button").catch(() => {});
-    const mail = await a.evaluate(() => ({ body: document.getElementById("mrBody").value, reply: (document.querySelector("#aiDrawer .ai-msg-ai .ai-msg-text") || {}).textContent || "",
-      prompt: MailReport.buildAiPrompt().split("\n")[0] }));
-    check("AI: weekly mail [AI 도우미로 다듬기] → reply → [메일 본문에 넣기] replaces only the on-screen body; copy prompt unchanged",
-      mailBtnShown && mail.reply.length > 0 && mail.body === mail.reply && mail.prompt === "아래 프로젝트 주간보고 메일 초안을 다듬어 주세요.", JSON.stringify({ mailBtnShown, prompt: mail.prompt, same: mail.body === mail.reply }));
-    const aud = await a.evaluate(async () => (await ServerBackend.request("/api/audit/list", { kind: "AI_ASK" })).rows || []);
-    check("AI: every request is in the audit log (AI 질의, no question text by default)", aud.length === 3 && aud.every(r => r.emp === "admin" && !/이가공/.test(r.detail)), JSON.stringify(aud.map(r => r.target)));
-    // 회의록 → Action Item 초안: 회의록 화면의 [✨ 초안 (AI)] → 제안 → 하나만 골라 반영 → 바로 저장
-    const mPick = await a.evaluate(() => {
-      AiAssist.close();
-      const m = meetingsData.find(x => (x.agendas || []).filter(g => String(g.decision || "").trim()).length >= 2);
-      switchTab("tab-meeting"); MeetingManager.currentMeetingId = m.id; MeetingManager.switchSubTab("minutes");
-      return { id: m.id, before: (m.actionItems || []).length };
-    });
-    await a.click('#minutesEditorContainer [data-click-args=\'["meeting_actions"]\']');
-    await a.waitForFunction(() => AiAssist.st.kind === "meeting_actions" && !document.getElementById("aiInput").disabled, null, { timeout: 8000 }).catch(() => {});
-    await a.click("#aiDrawer .ai-foot .btn-primary");
-    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-plan-row").length >= 2, null, { timeout: 10000 }).catch(() => {});
-    const planTxt = await a.evaluate(() => (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "");
-    await a.evaluate(() => { const cbs = [...document.querySelectorAll("#aiDrawer .ai-plan-row input")]; cbs.slice(1).forEach(c => c.click()); });
-    const planOne = await a.evaluate(() => (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "");
-    await a.click("#aiDrawer .ai-plan-foot .btn-primary");
-    await a.waitForFunction(id => !SyncManager.isDirty() && MeetingManager._findMeeting(id).actionItems.some(x => /후속 조치$/.test(x.title)), mPick.id, { timeout: 8000 }).catch(() => {});
-    const mAfter = await a.evaluate(async id => {
-      const m = MeetingManager._findMeeting(id), got = m.actionItems.filter(x => /후속 조치$/.test(x.title));
-      const srv = ((await ServerBackend.request("/api/db/load", { keys: ["meetingsData"] })).data || {}).meetingsData || [];
-      const sm = srv.find(x => x.id === id) || {};
-      return { n: m.actionItems.length, got: got.map(x => [x.id, x.status, !!x.assignee, x.targetDate].join("/")), saved: (sm.actionItems || []).some(x => /후속 조치$/.test(x.title)),
-        applied: !!document.querySelector("#aiDrawer .ai-plan-foot .btn-primary:disabled"), table: document.querySelectorAll("#meetingMinutesActionTable tbody tr").length };
-    }, mPick.id);
-    check("AI: minutes → Action Item drafts → only the picked one is added (ID, 진행중, assignee, due) and saved",
-      /추가 [2-9]/.test(planTxt) && /추가 1/.test(planOne) && mAfter.n === mPick.before + 1 && mAfter.got.length === 1 && /^ACT.*\/진행중\/true\/\d{4}-/.test(mAfter.got[0]) && mAfter.saved && mAfter.applied && mAfter.table === mAfter.n,
-      JSON.stringify({ planTxt, planOne, mPick, mAfter }));
-    // VOC 분류 제안: 목록에 보이는 VOC → 제안 → 반영하면 화면 자료만 바뀌고 [저장]을 눌러야 기록
-    await a.evaluate(() => { AiAssist.close(); switchTab("tab-voc"); });
-    await a.click('#tab-voc [data-click-args=\'["voc_triage"]\']');
-    await a.waitForFunction(() => AiAssist.st.kind === "voc_triage" && !document.getElementById("aiInput").disabled, null, { timeout: 8000 }).catch(() => {});
-    await a.click("#aiDrawer .ai-foot .btn-primary");
-    await a.waitForFunction(() => document.querySelectorAll("#aiDrawer .ai-plan-row").length, null, { timeout: 10000 }).catch(() => {});
-    const vPlan = await a.evaluate(() => ({ rows: document.querySelectorAll("#aiDrawer .ai-plan-row").length, sum: (document.querySelector("#aiDrawer .ai-plan-foot .ai-hint") || {}).textContent || "",
-      dup: [...document.querySelectorAll("#aiDrawer .ai-plan .ai-hint")].some(e => /중복 후보/.test(e.textContent)), undecided: vocData.filter(v => Metrics.judgeOf(v) === "미판정").length }));
-    await a.click("#aiDrawer .ai-plan-foot .btn-primary");
-    const vAfter = await a.evaluate(() => ({ undecided: vocData.filter(v => Metrics.judgeOf(v) === "미판정").length, dirty: SyncManager.isDirty(),
-      defect: vocData.filter(v => v.vocType === "결함" && v.severity === "보통").length }));
-    check("AI: VOC triage → changes listed with counts and duplicate hint → applied to screen data, recorded only on [저장]",
-      vPlan.rows === Math.min(5, vPlan.undecided) && /수정 [1-9]/.test(vPlan.sum) && vPlan.dup && vAfter.undecided === vPlan.undecided - vPlan.rows && vAfter.defect >= vPlan.rows && vAfter.dirty,
-      JSON.stringify({ vPlan, vAfter }));
-    await a.evaluate(() => SyncManager.save(null, { notify: false }));
-    // 관리 > 감사 로그: AI 설정 카드(Admin 은 켜기 · 1시간 횟수) · AI 필터 · 사용량 합계
-    await a.evaluate(() => { GShell.go("tab-master"); MasterSubTabs.show("audit"); });
-    await a.waitForFunction(() => document.getElementById("aiSetEnabled"), null, { timeout: 8000 }).catch(() => {});
-    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = false; });
-    await a.click('#aiAdminCard [data-click="AuditLogPane.saveAi"]'); await a.waitForTimeout(800);
-    const offUi = await a.evaluate(() => [...document.querySelectorAll(".ai-entry")].every(x => x.hidden));
-    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = true; });
-    await a.click('#aiAdminCard [data-click="AuditLogPane.saveAi"]'); await a.waitForTimeout(800);
-    const onUi = await a.evaluate(() => [...document.querySelectorAll(".ai-entry")].some(x => !x.hidden));
-    await a.selectOption("#auditKind", "AI"); await a.evaluate(() => AuditLogPane.load()); await a.waitForTimeout(800);
-    const use = await a.evaluate(() => { const u = document.getElementById("auditAiUsage"); return { shown: !!u && !u.hidden, text: u ? u.textContent : "", kinds: [...new Set(AuditLogPane.rows.map(r => r.kind))] }; });
-    check("AI: admin turns AI off/on in the audit-log card (buttons follow at once); AI filter shows usage totals",
-      offUi && onUi && use.shown && /AI 질의 [1-9]/.test(use.text) && use.kinds.includes("AI_SETTINGS") && use.kinds.every(k => k.startsWith("AI_")), JSON.stringify({ offUi, onUi, use }));
-    check("AI: no page errors", a.errors.length === 0, a.errors.join(" | "));
-    // 끄면 단추가 보이지 않음 (화면 설정은 페이지를 열 때 받음) — 관리 화면 값이 app.ini 보다 앞서므로 관리 화면에서 끔
-    setIni({ ai_enabled: 0 });
-    await a.evaluate(() => { document.getElementById("aiSetEnabled").checked = false; return AuditLogPane.saveAi(); });
-    const b = await newPage();
-    await b.goto(url); await b.waitForTimeout(1000);
-    await login(b, "admin", PWD);
-    const off = await b.evaluate(() => [...document.querySelectorAll(".ai-entry")].every(x => x.hidden) && document.querySelectorAll(".ai-entry").length >= 2);
-    check("AI: turned off → no AI buttons on a newly opened page", off);
-  } finally {
-    try { srv.kill(); } catch (e) {}
-    setTimeout(() => fs.rmSync(tmp, { recursive: true, force: true }), 500);
-  }
-}
 
 
 // [Workgroup 0.1] 두 사용자 체크아웃 · 체크인 · 보류 · 3자 비교 · 강제 해제 · 주기 통신 없음
@@ -1592,11 +1454,9 @@ async function lockScenarios() {
     try { await fn(); } catch (e) { check(`Runner error in [${name}]`, false, e.message + " @ " + ((e.stack || "").split("\n").find(l => l.includes("run_e2e.js")) || "")); }
   };
   try {
-    const only = process.argv.includes("--ai");
-    if (!only && !process.argv.includes("--lock")) await run("local scenarios", localScenarios);
-    if (!only && !process.argv.includes("--local") && !process.argv.includes("--lock")) await run("server scenarios", serverScenarios);
-    if (!only && !process.argv.includes("--local")) await run("checkout lock scenarios", lockScenarios);
-    if (!process.argv.includes("--local") && !process.argv.includes("--lock")) await run("AI assistant scenarios", aiScenarios);
+    if (!process.argv.includes("--lock")) await run("local scenarios", localScenarios);
+    if (!process.argv.includes("--local") && !process.argv.includes("--lock")) await run("server scenarios", serverScenarios);
+    if (!process.argv.includes("--local")) await run("checkout lock scenarios", lockScenarios);
   } finally {
     await browser.close();
   }

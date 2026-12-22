@@ -380,8 +380,20 @@ var MailReport = {
     return { subject, body: L.join("\n"), data: c };
   },
 
-  // 다듬기 규칙 · 글 모양은 AiContext 한 곳 (Workgroup AI 도우미와 같은 규칙)
-  buildAiPrompt() { return AiContext.promptText("weekly_polish"); },
+  // 「AI 문장 다듬기 프롬프트 복사」 — 사용자가 복사해 직접 쓰는 AI 에 붙여 넣음 (프로그램이 외부로 보내지 않음)
+  POLISH_RULES: [
+    "1. 상단 정형 영역(프로젝트 정보, PM 총괄 요약, 1. 공정 진척 현황, 2. 요구사항·VOC·테스트 결함 현황, 3. 패치 진행 현황 및 향후 계획)의 수치·날짜·ID·형식은 절대 변경하지 말고 그대로 유지해 주세요.",
+    "2. '4. 서브시스템별 주요 추진 내용' 문단만 {tone}로 자연스럽고 매끄럽게 다듬어 주세요.",
+    "3. 각 서브시스템은 반드시 `- 금주 실적 :` 줄과 다음 줄의 `- 차주 계획 :` 줄로 분리된 형식을 유지해 주세요.",
+    "4. 문단에 포함된 5가지 항목 — ① WBS Task(금주·차주) ② VOC 현황 ③ 테스트 결함 ④ 회의(실적·계획) ⑤ 패치(실적·계획) — 중 어떤 내용이나 수치도 누락하거나 임의로 바꾸지 마세요."
+  ],
+  POLISH_TONES: { formal: "간결한 개조식 보고체(~함, ~추진 예정임)", casual: "정중하고 자연스러운 비즈니스 메일체(~했습니다, ~예정입니다)" },
+  buildAiPrompt() {
+    const val = id => (document.getElementById(id) || {}).value || "";
+    const tone = this.POLISH_TONES[this._tone === "formal" ? "formal" : "casual"];
+    return ["아래 프로젝트 주간보고 메일 초안을 다듬어 주세요."].concat(this.POLISH_RULES.map(r => r.replace("{tone}", tone)), ["", `[제목] ${val("mrSubject")}`, "[본문 초안]", val("mrBody")]).join("\n");
+  },
+
 
   open(weekNum) {
     if (typeof ReportTabs !== "undefined" && typeof ReportTabs.open === "function") {
@@ -454,6 +466,6 @@ var MailReport = {
     const b = (document.getElementById("mrBody") || {}).value || "";
     return this._copyText(`제목: ${s}\n\n${b}`, "📋 메일 제목과 본문을 함께 복사했습니다.");
   },
-  copyAiPrompt() { return this._copyText(this.buildAiPrompt(), "✨ AI 문장 다듬기용 프롬프트를 복사했습니다."); }
+  copyAiPrompt() { return this._copyText(this.buildAiPrompt(), "✨ AI 문장 다듬기용 프롬프트를 복사했습니다."); },
 };
 window.MailReport = MailReport;

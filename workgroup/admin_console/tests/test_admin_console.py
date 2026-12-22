@@ -24,7 +24,7 @@ from services.server_api import ServerApi, ServerApiError, browser_password_hash
 
 ADMIN_ID = "admin"
 TEST_PASSWORD = "Admin-Test-2026"
-VIEW_FILES = ["status_view", "settings_view", "log_view", "users_view", "backup_view", "audit_view", "ai_view"]
+VIEW_FILES = ["status_view", "settings_view", "log_view", "users_view", "backup_view", "audit_view"]
 
 
 class IniFileTest(unittest.TestCase):
@@ -110,15 +110,7 @@ class ServerTest(unittest.TestCase):
         self.api.delete_backup(name)
         self.assertNotIn(name, [b["name"] for b in self.api.list_backups()["backups"]])
 
-    def test_5_ai_and_audit(self):
-        self.api.save_ai_settings(enabled=True, per_hour=12)
-        current = self.api.ai_settings()
-        self.assertTrue(current["enabled"])
-        self.assertEqual(current["perHour"], 12)
-        self.api.save_ai_settings(enabled=False, per_hour=30)
-        result = self.api.audit_log(kind="AI")
-        self.assertIn("aiUsage", result)
-        self.assertTrue(any(r["kind"] == "AI_SETTINGS" for r in result["rows"]))
+    def test_5_audit(self):
         self.assertTrue(self.api.audit_log()["rows"])
 
     def test_6_log_file(self):
@@ -136,13 +128,6 @@ class ServerTest(unittest.TestCase):
         self.assertIn("[server]", run("settings"))
         self.assertIn("admin2", run("users", "--password", TEST_PASSWORD))
         self.assertIn("백업했습니다", run("backup", "--create", "--password", TEST_PASSWORD))
-        self.assertIn("1시간 9번", run("ai", "--off", "--per-hour", "9", "--password", TEST_PASSWORD))
-        self.assertIn("CLI 버전", run("ai", "--password", TEST_PASSWORD))                     # 서버 PC 의 claude 점검
-        before = read_ini_values(config.APP_INI_PATH)[("ai", "ai_timeout_sec")]
-        self.assertIn("ai_timeout_sec", run("ai", "--timeout", "77", "--password", TEST_PASSWORD))   # app.ini [ai] 값 바꾸기
-        self.assertEqual(read_ini_values(config.APP_INI_PATH)[("ai", "ai_timeout_sec")], "77")
-        write_ini_values(config.APP_INI_PATH, {("ai", "ai_timeout_sec"): before})
-        self.assertIn("AI 사용량", run("audit", "--kind", "AI", "--password", TEST_PASSWORD))
         self.assertTrue(run("logs", "--lines", "5"))
 
     def test_7_every_screen_draws_without_error(self):
@@ -159,7 +144,7 @@ class ServerTest(unittest.TestCase):
                 self.assertFalse(app.exception, f"{view}: {[e.value for e in app.exception]}")
                 self.assertFalse(app.error, f"{view}: {[e.value for e in app.error]}")
         # 서버가 답하지 않으면 로그인 칸 대신 안내 + [서버 시작]
-        app = AppTest.from_string(f"import sys; sys.path.insert(0, {str(CONSOLE_DIR)!r})\nfrom views import ai_view\nai_view.render()\n", default_timeout=30)
+        app = AppTest.from_string(f"import sys; sys.path.insert(0, {str(CONSOLE_DIR)!r})\nfrom views import users_view\nusers_view.render()\n", default_timeout=30)
         app.session_state["server_api"] = ServerApi("http://127.0.0.1:9")
         app.run()
         self.assertFalse(app.exception)
