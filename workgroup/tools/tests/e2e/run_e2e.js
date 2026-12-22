@@ -977,7 +977,8 @@ async function localMain() {
   const xr = await page.evaluate(async () => {
     const o = ExcelSync._triggerDownload; let blob = null, name = "";
     ExcelSync._triggerDownload = (b, n) => { blob = b; name = n; };
-    ProjectData.exportProject("EXCEL"); ExcelSync._triggerDownload = o;
+    // 프로젝트 백업 엑셀 = 백업 · 복원 화면의 엑셀과 같은 양식 (ProjectTransfer — 자료 관리 [④ 전체 일괄])
+    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob(SmartMergeCenter.buildPackageSheets()), ExcelSync.stdName("프로젝트백업", [], "xlsx")); ExcelSync._triggerDownload = o;
     const before = { wbs: wbsData.length, wr: weeklyReportsData.length, mtg: meetingsData.length, notice: noticesData.length, subs: subsystemsMeta.length, users: projectUsers.length };
     ProjectData.TASK_KEYS.forEach(k => DataRegistry.set(k, [])); rebuildAll(true);
     await ProjectData.importProject({ target: { files: [new File([blob], name)], value: "" } });
@@ -1261,7 +1262,7 @@ async function serverScenarios() {
     const pmv = await b.evaluate(async () => { GShell.go("tab-merge"); SubTabs.show("merge", "backup"); await new Promise(r => setTimeout(r, 900));
       return { tab: getComputedStyle(document.getElementById("mergeBackupTabBtn")).display, down: [...document.querySelectorAll("#ptDownTarget option")].map(o => o.value), up: [...document.querySelectorAll("#ptUpTarget option")].map(o => o.value),
         noReset: !document.querySelector('#mergeBackupPane [data-click*="reset"], #mergeBackupPane [data-click*="clear"]'), locked: [...document.querySelectorAll("#mergeBackupPane .bk-locked")].length,
-        createDisabled: document.querySelector('[data-click="SystemBackup.create"]').disabled, denied: (ProjectData.clearTasks(["DEFAULT"]), getComputedStyle(document.getElementById("confirmDialogModal")).display === "none") }; });
+        createDisabled: document.querySelector('[data-click="SystemBackup.create"]').disabled, denied: (DataAdmin.run("tasks"), getComputedStyle(document.getElementById("daConfirmModal")).display === "none") }; });
     check("v4.0 server: PM sees Backup · Restore for the current project only; system-wide parts are disabled", pmv.tab !== "none" && pmv.down.join() === "DEFAULT" && pmv.up.join() === "DEFAULT" && pmv.noReset
       && pmv.locked >= 1 && pmv.createDisabled && pmv.denied, JSON.stringify(pmv));
     check("Server: project backup is one project at a time (Excel / JSON — all projects at once = admin server backup), and upload as a new project (duplicate name renamed)",

@@ -11,6 +11,8 @@ var DataAdmin = {
   ACTIONS: {
     tasks: { label: "🧹 Task 정보 초기화", what: "WBS · 요구사항 · VOC · 결함 · 회의 · 주간보고", keep: "프로젝트 기본정보 · 프로젝트 설정 · 멤버", all: true },
     project: { label: "⚠️ 프로젝트 전체 초기화", what: "프로젝트 설정(도메인 · 서브시스템 · SDLC · 공휴일 · 마일스톤) + 모든 Task 정보", keep: "프로젝트 이름 · 기간 · 멤버" },
+    // [Workgroup] 채팅이 있는 판에서만 보임 (needs = 그 기능의 객체)
+    chat: { label: "💬 채팅 기록 초기화", what: "그 프로젝트의 실시간 채팅 기록", keep: "업무 자료 전체", needs: "RealtimeChatManager" },
     factory: { label: "⚠️ 완전 초기화 (멤버 포함)", what: "지금 프로젝트의 프로젝트 설정 · 업무 자료 + 멤버 목록을 처음 상태로 (admin 하나, 암호 1234)", keep: "다른 프로젝트 자료", current: true }
   },
   isAdmin() { return typeof ProjectData !== "undefined" && ProjectData.isAdmin(); },
@@ -39,6 +41,7 @@ var DataAdmin = {
     if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) { console.warn("[DataAdmin] project list refresh failed", e); } }
     ProjectData.renderConfigTarget();
     this.renderActions();
+    if (typeof SystemBackup !== "undefined" && SystemBackup.renderAdminPane) await SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("daResetCard"));
   },
 
@@ -47,7 +50,7 @@ var DataAdmin = {
     const body = document.getElementById("daActions");
     if (!body) return;
     const t = this.target();
-    body.innerHTML = Object.keys(this.ACTIONS).map(k => {
+    body.innerHTML = Object.keys(this.ACTIONS).filter(k => !this.ACTIONS[k].needs || typeof window[this.ACTIONS[k].needs] !== "undefined").map(k => {
       const a = this.ACTIONS[k];
       let why = "";
       if (t.all && !a.all) why = "모든 프로젝트 일괄은 Task 정보 초기화만";
@@ -115,7 +118,7 @@ var DataAdmin = {
     const t = this.target();
     if (!a || (t.all && !a.all)) return;
     const lines = [`대상: ${t.name}${t.current ? " (지금 프로젝트)" : ""}`, `· 지우는 것: ${a.what}`, `· 그대로: ${a.keep}`,
-      "바꾸기 전 자료는 스냅샷(이 브라우저)에 남깁니다. 오래 보관하려면 먼저 💾 백업 · 복원에서 다운로드하세요.",
+      SyncManager.backend().resetNote,
       "되돌리기 어렵습니다. 확인을 위해 아래에 대상 이름을 그대로 입력하세요."];
     this.ask(`${a.label} — ${t.name}`, lines, t.name, () => this._do(action, t));
   },
@@ -128,6 +131,8 @@ var DataAdmin = {
       } else if (action === "project") {
         if (t.current) ProjectData._resetCurrent();
         else await this._writeOther(t, cur => ({ data: Object.assign(this._emptyTasks(), { projectConfig: ProjectData.blankConfig(cur.projectConfig), subsystemsMeta: [], standardDeliverablesMeta: [] }), users: [] }));
+      } else if (action === "chat") {
+        await RealtimeChatManager.clearProject(t);
       } else if (action === "factory") {
         if (!t.current) return;
         StorageManager._factoryBlank();

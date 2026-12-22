@@ -146,7 +146,7 @@ var NoticeCommManager = {
     if (persist) AppStore.setItem("WBS_COMM_SUB_TAB", tabName);
 
     // subtab buttons
-    ["NOTICES", "FEED"].forEach(t => {
+    ["NOTICES", "FEED", "CHAT"].forEach(t => {   // CHAT: [Workgroup] 채팅 (화면이 없는 판은 지나감)
       const btn = document.getElementById(`subtabBtn_${t}`);
       const pane = document.getElementById(`subpane_${t}`);
       if (btn) btn.classList.toggle("active", t === tabName);
@@ -155,11 +155,16 @@ var NoticeCommManager = {
       }
     });
 
+    const chat = typeof RealtimeChatManager !== "undefined" ? RealtimeChatManager : null;   // [Workgroup] 채팅
     if (tabName === "NOTICES") {
       this.renderNotices();
+      if (chat) chat.stopPolling();
     } else if (tabName === "FEED") {
       this.renderChannelOptions();
       this.renderCommunications();
+      if (chat) chat.stopPolling();
+    } else if (tabName === "CHAT" && chat) {
+      chat.init();
     }
   },
 
@@ -286,6 +291,15 @@ var NoticeCommManager = {
     }
 
 
+    // 3. [Workgroup] 채팅방 채널
+    const chatContainer = document.getElementById("chatChannelListContainer");
+    if (chatContainer && typeof RealtimeChatManager !== "undefined") {
+      chatContainer.innerHTML = channels.map(c => `
+        <button class="chat-channel-btn ${RealtimeChatManager.activeChannel === c ? "active" : ""}" data-channel="${escapeHtml(c)}" data-click="RealtimeChatManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
+          <span># ${escapeHtml(c)}</span>
+        </button>`).join("");
+    }
+
     // 4. System Settings Channels Table
     this.renderSettingsChannelTable();
   },
@@ -337,6 +351,7 @@ var NoticeCommManager = {
       if (!projectConfig.channels) projectConfig.channels = this.getChannels();
       projectConfig.channels = projectConfig.channels.filter(c => c !== name);
       if (this.activeChannel === name) this.activeChannel = "전체";
+      if (typeof RealtimeChatManager !== "undefined" && RealtimeChatManager.activeChannel === name) RealtimeChatManager.activeChannel = "전체";
       this.renderChannelOptions();
       this.renderCommunications();
       persistChanges();
@@ -364,11 +379,13 @@ var NoticeCommManager = {
   },
 
   renderAll() {
+    if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();   // [Workgroup] 첨부파일 수
     this.renderChannelOptions();
     this.updateHeaderBadge();
     this.renderNotices();
     this.renderCommunications();
     this.updateModeButtons();
+    if (this.currentSubTab === "CHAT" && typeof RealtimeChatManager !== "undefined") RealtimeChatManager.checkServerConnection();
   },
 
   renderNotices() {

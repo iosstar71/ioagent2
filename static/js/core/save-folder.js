@@ -237,7 +237,7 @@ var SaveFolder = {
     const st = LocalBackend._read(ProjectContext.DEFAULT) || {}, rv = LocalBackend._readRevs(ProjectContext.DEFAULT);
     ProjectContext.GLOBAL_KEYS.forEach(k => { if (j.data[k] !== undefined) st[k] = j.data[k]; if (j.revs && j.revs[k] !== undefined) rv[k] = j.revs[k]; });
     this._applying = true;
-    try { LocalBackend._write(ProjectContext.DEFAULT, st, rv); if (j.systemTitle !== undefined) SystemTitle._store(j.systemTitle); } finally { this._applying = false; }
+    try { LocalBackend._write(ProjectContext.DEFAULT, st, rv); if (j.systemTitle !== undefined) (j.systemTitle ? AppStore.setItem(SystemTitle.KEY, j.systemTitle) : AppStore.removeItem(SystemTitle.KEY)); } finally { this._applying = false; }
     AppStore.setItem(this.SET_SEEN_KEY, String(file.lastModified));
     return true;
   },

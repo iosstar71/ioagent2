@@ -25,39 +25,21 @@ var VersionWatch = {
 };
 window.VersionWatch = VersionWatch;
 
+// [Workgroup] 서버 연결 주기 확인 (app.ini [features] server_heartbeat) — 끊김 표시는 공통 ConnState 한 곳
 var ServerHeartbeat = {
   INTERVAL_MS: 20000,
-  online: true,
   timer: null,
-
-  // [Workgroup] app.ini [features] server_heartbeat=0 이면 주기 확인 없음 — 저장 · 불러오기 실패 때 setOnline(false)
+  get online() { return ConnState.online; },
   start() {
     if (typeof Features !== "undefined" && !Features.on("server_heartbeat")) return;
-    if (SyncManager.isLocal() || this.timer) return;
+    if (SyncManager.backend().accountsInBrowser || this.timer) return;
     this.timer = setInterval(() => this.check(), this.INTERVAL_MS);
   },
-
   async check() {
     const res = await ServerBackend.request("/api/db/ping", null, "GET", 4000);
     this.setOnline(!!res.ok);
   },
-
-  setOnline(ok) {
-    if (ok === this.online) return;
-    this.online = ok;
-    let bar = document.getElementById("serverOfflineBar");
-    if (!bar) {
-      bar = document.createElement("div");
-      bar.id = "serverOfflineBar";
-      bar.className = "server-offline-bar";
-      document.body.insertBefore(bar, document.body.firstChild);
-    }
-    bar.style.display = ok ? "none" : "block";
-    bar.innerHTML = "🔌 <b>DB 서버 연결이 끊겼습니다.</b> 지금 입력하는 내용은 저장되지 않고 화면에만 남습니다. 서버가 다시 켜지면 자동으로 연결되며, 그때 [💾 전체 저장]을 눌러 주세요.";
-    document.querySelectorAll("#btnHeaderSaveAll, .sync-toolbar button[data-btn='save'], .sync-toolbar .btn-primary").forEach(b => { b.disabled = !ok; });
-    DbConnector.setConnected(ok);
-    showToast(ok ? "🟢 DB 서버에 다시 연결되었습니다. 미저장 변경이 있으면 [💾 전체 저장]을 눌러 주세요." : "🔌 DB 서버 연결이 끊겼습니다. 저장할 수 없습니다.");
-  }
+  setOnline(ok) { ConnState.setOnline(ok); }
 };
 window.ServerHeartbeat = ServerHeartbeat;
 

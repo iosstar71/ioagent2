@@ -34,7 +34,8 @@ var MergeTable = {
   INFO_SHEET: "파일정보",
 
   item(k) { return this.ITEMS.find(i => i.k === k); },
-  _lockOn() { return false; },  // Local 판: 체크아웃 잠금 없음 (담당 서브시스템 배정으로 대신)
+  // [Workgroup] 체크아웃 중이면 올리기를 막음 (SimpleL 은 체크아웃이 없어 담당 서브시스템 배정으로 대신)
+  _lockOn() { return typeof LockManager !== "undefined" && typeof LockManager.active === "function" && LockManager.active(); },
   // [SimpleL] 항목 표 없이 단위만 고름: "sys" = 고른 서브시스템의 작업 자료 전부 · "prj" = 프로젝트 전체 (모든 자료)
   _unit: "sys",
   _simple() { return !document.getElementById("mtBody"); },

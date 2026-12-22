@@ -51,24 +51,24 @@ var SystemTitle = {
   KEY: "IOSTAR_SYSTEM_TITLE",
   // 예전 판 이름(Standalone · PM Hub · AX …)으로 남은 값은 지금 판 이름으로 보임
   OLD: /Standalone|AX[ _]Project|AX_PMYS|^PM Hub$/i,
-  get() { let v = ""; try { v = String(AppStore.getItem(this.KEY) || "").trim(); } catch (e) {} return this.OLD.test(v) ? "" : v; },
+  // 값은 설정 약속 backend().systemTitle / setSystemTitle (SimpleL 브라우저 · 작업 폴더 설정 파일 / Workgroup 서버 — 모든 멤버 같음)
+  get() { const v = String(SyncManager.backend().systemTitle() || "").trim(); return this.OLD.test(v) ? "" : v; },
   text() { return this.get() || APP_VERSION.name; },
-  _store(v) { try { if (v) AppStore.setItem(this.KEY, v); else AppStore.removeItem(this.KEY); } catch (e) {} },
   // 입력칸(Admin > 시스템 설정 — 관리자만 여는 화면) · 멤버 선택 화면 제목
   fill() {
     const el = document.getElementById("cfgSystemTitle");
     if (el) { el.placeholder = APP_VERSION.name; if (document.activeElement !== el) el.value = this.get(); }
     document.querySelectorAll(".login-card-brand-name").forEach(n => { n.textContent = this.text(); });
   },
-  save() {
+  async save() {
     const el = document.getElementById("cfgSystemTitle");
     const v = el ? el.value.trim().slice(0, 40) : "";
-    this._store(v);
-    if (typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();   // [SimpleL] 작업 폴더 설정 파일에도 (모든 PC 같은 타이틀)
+    const res = await SyncManager.backend().setSystemTitle(v);
+    if (!res.ok) return showToast("❌ 시스템 타이틀 저장 실패: " + (res.error || ""));
     renderProjectTitles();
     showToast(v ? `🏷️ 시스템 타이틀을 [${v}] 로 바꿨습니다.` : "🏷️ 시스템 타이틀을 기본값으로 되돌렸습니다.");
   },
-  reset() { const el = document.getElementById("cfgSystemTitle"); if (el) el.value = ""; this.save(); }
+  reset() { const el = document.getElementById("cfgSystemTitle"); if (el) el.value = ""; return this.save(); }
 };
 window.SystemTitle = SystemTitle;
 

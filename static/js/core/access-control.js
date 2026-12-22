@@ -357,8 +357,8 @@ var AuthManager = {
     DataRegistry.set("projectUsers", res.data.projectUsers);
     SyncManager.setBaseline(["projectUsers"], res.revs);
   },
-  // 저장할 암호 값 (SimpleL: 1차 해시를 PBKDF2 로 감쌈 — PwdHash)
-  async storedHash(clientHash) { return PwdHash.make(clientHash); },
+  // 저장할 암호 값 — 서버 역할이 정함 (SimpleL JS 서버: 1차 해시를 PBKDF2 로 감쌈 · Workgroup: 1차 해시를 보내면 서버가 감쌈)
+  async storedHash(clientHash) { return SyncManager.backend().storedHash(clientHash); },
   async _upgradeLocalHash(u, clientHash, fromLegacyKey) {
     try {
       const row = Object.assign({}, u, { pwdHash: await PwdHash.make(clientHash) });

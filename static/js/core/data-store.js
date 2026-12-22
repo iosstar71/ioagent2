@@ -325,7 +325,6 @@ var SyncManager = {
     }
     this.setStatus(`저장됨 (${DayUtil.clock()})`, "ok");
     if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
-    if (typeof FileAutoSyncManager !== "undefined") FileAutoSyncManager.syncNow(false);
     this._afterSaveFile(opts);
     if (opts.notify) {
       const labels = Object.keys(changes).map(k => DataRegistry.DEFS[k].label).join(", ");

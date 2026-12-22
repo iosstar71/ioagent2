@@ -182,6 +182,13 @@ var RealtimeChatManager = {
       this.renderMessages([], true);
       showToast("🧹 채팅 대화기록이 모두 초기화되었습니다.");
     });
+  },
+  // [Admin > 데이터 관리] 채팅 기록 초기화 (DataAdmin 의 chat 동작)
+  async clearProject(t) {
+    const res = await ServerBackend.request("/api/chat/clear", { projectId: t.pid });
+    if (!res.ok) return showToast("⚠️ 채팅 기록 초기화 실패: " + (res.message || ""));
+    if (t.current) { this.messages = []; if (this.renderMessages) this.renderMessages([], true); }
+    showToast(`🧹 [${t.name}] 채팅 기록을 초기화했습니다.`);
   }
 };
 window.RealtimeChatManager = RealtimeChatManager;

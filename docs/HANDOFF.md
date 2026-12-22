@@ -205,7 +205,8 @@
   - (3단계 원래 계획) 저장 단계 일원화 — SimpleL `LocalBackend` 를 JS 서버로(표시 · 이력 · 행 규칙 · 멤버 칸을 화면에서 옮김), `SyncManager` 한 벌 (덮어쓴 사본 제거)
   - **4단계 (끝냄, 0.9.25)**: 읽기 약속 `load` · `body` 두 저장소에 같은 이름 (BodyLoad 는 `backend().body`), 보는 범위 규칙 JS 서버 `ServerRules.scopeView` · `rowVisible` · `ownRows` (Python 과 같은 결과 — 단위 시험), 켜고 끔 `editions.viewScope` (SimpleL false · Workgroup true, Python 도 같은 값을 봄), 로그인 뒤 다시 받기 `SyncManager.needsLoad`. 멤버 목록 거르기(project_users_view)는 SimpleL 에 두지 않음 — 브라우저 안 로그인이 모든 프로젝트 계정을 읽어서 (5단계 로그인 약속에서 다시 봄). SimpleL 은 여전히 로그인 전에 프로젝트를 읽음(계정 · 작업 폴더) — 5단계
   - (4단계 원래 계획) 읽기 약속 일원화 — 머리 · 본문 읽기 · 보는 범위를 같은 약속으로 (SimpleL 저장 모양은 그대로, 본문은 메모리에서 바로)
-  - 5단계: 로그인 · 프로젝트 · 멤버 · 백업 약속 → 나머지 덮어쓰기 제거
+  - **5단계 (끝냄, 0.9.26)**: Workgroup overrides 17 → 5 (남은 것 = Workgroup 기능: 로그인 화면 · SSO · 가입 · 자가 초기화, 서버 연결 확인 · 버전 알림 · ModeGuard, DB 연결 설정, 서버 전체 백업, 번역). 저장소 약속 `changePassword` · `storedHash` · `clearTasks` · `systemTitle`/`setSystemTitle` · `accountsInBrowser` · `keepsSnapshots` · `resetNote`. 공통 코드에 남은 판 분기 45곳(17파일) — 대부분 판 고유 기능(작업 폴더 · 멤버 파일 · 보고용 HTML) 이나 프로젝트 만들기 · 지우기 · 옮기기(project-manager · project-transfer · user-admin)의 서버 요청 — 다음에 그 화면을 고칠 때 약속(`createProject` · `removeProject` · `importProject` · 멤버 저장)으로 옮김. 빈 프로젝트 · 계정 목록을 로그인 전에 읽는 SimpleL 흐름은 저장 모양 차이라 그대로(`accountsInBrowser`)
+  - (5단계 원래 계획) 로그인 · 프로젝트 · 멤버 · 백업 약속 → 나머지 덮어쓰기 제거
   - 6단계: 공통 시험 사례(JS · Python) + 서버 성능 P3(잠금 없이 읽기) · P2(바뀐 부분만 쓰기)
   - SimpleL 대상 규모: 2년 · 서브시스템 10개 · WBS 2,000줄 정도까지 (저장 모양은 한 덩어리 그대로). 단계마다 두 판 E2E 0 실패, 이 기간 새 기능은 섞지 않음
 - **성능 순서 (2026-12-22 사용자 확정)**: ① 0.9.21 — 작은 문제 2개(서버 연결 대기열 · 저장 실패 알림) + 변경 이력(VOC · 요구사항의 바뀌기 전 행, 주간보고 스냅샷은 시각만) — 끝냄 ② 대형 시험으로 다시 측정 ③ 그래도 무거우면 보관 기능: 반기 단위 · 본문만 보관(읽기 전용, SimpleL 은 작업 폴더 파일 · Workgroup 은 DB 보관 표), **주차별 요약 숫자(S-curve 실적선 · 완료 보고용)는 보관하지 않고 유지**, 자동으로 빼지 않고 알림만

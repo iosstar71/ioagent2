@@ -79,8 +79,11 @@ var StorageManager = {
         meetingsData = [];
         weeklyReportsData = [];
         NoticeCommManager.activeChannel = "전체";
+        if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.messages = [];   // [Workgroup] 채팅
+        // 관리자 계정 둘 (admin · admin2, 처음 암호 1234) — 새로 설치했을 때와 같음
         DataRegistry.set("projectUsers", [
-          { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
+          { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" },
+          { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
         ]);
         try {
           AppStore.removeItem(AuthManager.STORAGE_POLICY_KEY);

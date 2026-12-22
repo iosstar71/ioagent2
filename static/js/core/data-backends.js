@@ -170,6 +170,7 @@ var ProjectContext = {
 
 var LocalBackend = {
   accountsInBrowser: true,   // 계정 · 프로젝트 목록이 브라우저 저장소에 있음 → 로그인 화면 전에 읽음
+  resetNote: "바꾸기 전 자료는 스냅샷(이 브라우저)에 남깁니다. 오래 보관하려면 먼저 💾 백업 · 복원에서 다운로드하세요.",
   STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // 이하 저장 데이터와 호환 (기본 프로젝트)
   REVS_KEY: "AX_PMYS_LOCAL_PART_REVS",
   name: "LOCAL",
@@ -353,6 +354,8 @@ var LocalBackend = {
   },
 
   // ---- 로그인 약속 (Workgroup /api/auth/* 의 JS 서버 쪽) ----
+  // 저장할 암호 값: 1차 해시를 PBKDF2 로 감쌈 (Workgroup 은 서버 security.make_pwd_record)
+  storedHash(clientHash) { return PwdHash.make(clientHash); },
   // 암호 확인: 1차 해시(clientHash)를 저장 형식(PBKDF2)과 맞춰 봄 — 예전 형식이면 맞은 김에 새 형식으로 (Workgroup security.verify_pwd)
   async verifyPassword(empNo, clientHash) {
     const u = ProjectContext.findAny(empNo) || AuthManager.findUser(empNo);
@@ -376,6 +379,29 @@ var LocalBackend = {
     if (!res.ok) return { ok: false, error: res.error || "변경 실패" };
     if (String(row.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     return { ok: true, data: res.data, revs: res.revs, accountsHere: true };
+  },
+
+  // ---- 설정 약속 ----
+  // 시스템 타이틀 (모든 프로젝트 공통): 브라우저 저장소 + 작업 폴더 설정 파일(모든 PC 같은 타이틀)
+  systemTitle() { try { return AppStore.getItem(SystemTitle.KEY) || ""; } catch (e) { return ""; } },
+  async setSystemTitle(v) {
+    try { if (v) AppStore.setItem(SystemTitle.KEY, v); else AppStore.removeItem(SystemTitle.KEY); } catch (e) { return { ok: false, error: e.message }; }
+    if (typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();   // [SimpleL] 작업 폴더
+    return { ok: true };
+  },
+
+  // ---- 프로젝트 약속 ----
+  // Task 정보 초기화: 업무 자료(정의 파일의 task)를 비움 — 지우기 전 자료는 복원 지점 스냅샷으로 (Workgroup /api/projects/clear-tasks)
+  async clearTasks(ids, names) {
+    (ids || []).forEach((pid, i) => {
+      const st = this._read(pid);
+      if (!st) return;
+      BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false, { projectId: pid, projectName: (names || [])[i] || pid, source: st });
+      const revs = this._readRevs(pid);
+      DataSets.keys("task").forEach(k => { st[k] = []; revs[k] = {}; });
+      this._write(pid, st, revs);
+    });
+    return { ok: true, note: I18N.t("지우기 전 자료는 스냅샷에") };
   },
 
   // 계정 한 줄 쓰기 — 로그인 약속(암호 바꾸기 · 예전 형식 암호 올리기 · 가입)의 JS 서버 쪽 (Workgroup /api/auth/*)
@@ -438,6 +464,16 @@ var LocalBackend = {
 };
 
 var ServerBackend = {
+  keepsSnapshots: true,   // PM · 관리자의 복원 지점을 서버에도 남김 (BackupHistoryManager._serverMode)
+  // 설정 약속 — 시스템 타이틀은 서버 한 곳 (로그인 화면에도 보이게 화면 설정 APP_CONFIG 로 받음)
+  systemTitle() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.systemTitle) || ""; },
+  async setSystemTitle(v) {
+    const res = await this.request("/api/admin/system-title", { title: v });
+    if (!res.ok) return { ok: false, error: res.message || "" };
+    APP_CONFIG.systemTitle = res.title || "";
+    return { ok: true };
+  },
+  resetNote: "바꾸기 전 자료는 스냅샷에 남기고, Task 정보는 서버 data/backups 에도 남깁니다.",
   name: "SERVER",
   TOKEN_KEY: "AX_PMYS_SERVER_TOKEN",
   token: "",
@@ -480,8 +516,9 @@ var ServerBackend = {
       return json;
     } catch (err) {
       clearTimeout(timer);
-      // 주기 확인 없이, 작업자 요청이 실패했을 때 연결 끊김 표시
-      if (typeof ConnState !== "undefined" && ConnState.online) ConnState.setOnline(false);
+      // 작업자 요청이 실패했을 때 연결 끊김 표시 — [Workgroup] 주기 확인(ServerHeartbeat)을 켠 경우는 그쪽이 판단
+      const beat = typeof ServerHeartbeat !== "undefined" && ServerHeartbeat.timer;
+      if (typeof ConnState !== "undefined" && ConnState.online && !beat) ConnState.setOnline(false);
       return { ok: false, network: true, message: err && err.name === "AbortError" ? "서버 응답 시간 초과" : (err.message || "서버 연결 실패") };
     }
   },
@@ -492,6 +529,15 @@ var ServerBackend = {
     if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
   },
+  // 프로젝트 약속 — Task 정보 초기화 (지우기 전 자료는 서버 data/backups, 첨부파일은 휴지통)
+  async clearTasks(ids) {
+    const res = await this.request("/api/projects/clear-tasks", { ids }, "POST", 60000);
+    if (!res.ok) return { ok: false, error: res.message || "" };
+    const files = (res.results || []).reduce((a, r) => a + (r.filesTrashed || 0), 0);
+    return { ok: true, note: I18N.tf("서버 백업 {b}", { b: (res.results || []).map(r => r.backup).join(", ") }) + (files ? " · " + I18N.tf("첨부파일 {n}개 휴지통", { n: files }) : "") };
+  },
+  // 로그인 약속 — 저장할 암호 값: 1차 해시 그대로 보내면 서버가 감싸 저장
+  storedHash(clientHash) { return clientHash; },
   // 로그인 약속 — 암호 바꾸기 (현재 암호 확인은 서버)
   async changePassword(empNo, oldHash, newHash) {
     const res = await this.request("/api/auth/change-password", { empNo, oldHash, newHash });

@@ -126,4 +126,17 @@ var SystemBackup = {
     });
   }
 };
+// [Admin > 저장소 · DB · 백업] 서버 자동 백업 설정 · 첨부파일 휴지통 — 공통 DataAdmin.render 가 부름
+SystemBackup.renderAdminPane = async function () {
+  await this.refresh();
+  const tr = document.getElementById("daTrash");
+  if (tr) {
+    if (typeof AttachManager !== "undefined") await AttachManager.refreshSummary(true);
+    const n = typeof AttachManager !== "undefined" ? AttachManager.trashCount || 0 : 0;
+    const pol = (typeof AttachManager !== "undefined" && (AttachManager.policy || AttachManager.FALLBACK)) || {};
+    tr.innerHTML = `<span>지금 프로젝트 <b>${escapeHtml(ProjectData.currentName())}</b> 휴지통: <b>${n}</b>개 · 지운 파일은 ${pol.trashDays || 30}일 뒤 자동 완전 삭제</span>
+      <button class="btn btn-sm" data-btn="neutral" data-click="AttachManager.openTrash">🗑 휴지통 열기</button>`;
+  }
+  if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("dataAdminPane"));
+};
 window.SystemBackup = SystemBackup;

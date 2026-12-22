@@ -136,8 +136,9 @@ const BackupHistoryManager = {
   },
 
   // 복원 지점은 이 브라우저에만 보관 (서버에는 남기지 않음 — 용량 10MB 제한)
+  // 복원 지점을 서버에도 남기는 저장소(Workgroup)인가 — PM · 관리자의 복원 지점은 다른 PC 에서도 복원
   _serverMode() {
-    return false;
+    return !!SyncManager.backend().keepsSnapshots && ProjectData.canManage() && !!ServerBackend.token;
   },
   async _serverItem(pid, id) {
     const res = await ServerBackend.request("/api/snapshots/get", { projectId: pid, id }, "POST", 30000);

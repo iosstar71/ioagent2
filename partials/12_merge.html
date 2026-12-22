@@ -89,7 +89,6 @@
         <!-- 레거시 호환용 히든 요소 -->
         <div style="display:none;">
           <!-- 머리글 [📦 프로젝트 파일 ▾ > 가져오기] 가 쓰는 파일 입력 -->
-          <span id="consolidateBox"><input type="file" id="consolidateInput" accept=".xlsx,.xls,.json" data-change="SmartMergeCenter.importConsolidated" data-change-args='["$event"]'></span>
           <input type="file" id="masterPkgJsonInput" accept=".json" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "JSON"]'>
           <input type="file" id="masterPkgExcelInput" accept=".xlsx,.csv" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "EXCEL"]'>
           <select id="masterPkgDomainSelect"></select>

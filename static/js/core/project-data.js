@@ -97,41 +97,17 @@ var ProjectData = {
     SubTabs.show("merge", document.getElementById("mergeBackupPane") ? "backup" : "points");
   },
 
+  // Task 정보 초기화 (관리자) — 프로젝트 약속 backend().clearTasks: 지우기 전 자료는 서버 역할이 남김
+  //  (SimpleL JS 서버: 복원 지점 스냅샷 · Workgroup: 서버 data/backups + 첨부파일 휴지통)
   async _clear(ids, names) {
-    if (this.isServer()) {
-      // 서버에는 백업 파일을 남기지 않음 (용량) → 지우기 전 자료를 복원 지점(브라우저)으로
-      for (let i = 0; i < ids.length; i++) {
-        const pid = ids[i];
-        if (pid === ProjectContext.current) BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false);
-        else {
-          try { const cur = await ProjectTransfer.load(pid); BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false, { projectId: pid, projectName: names[i], source: cur.data }); } catch (e) { console.warn("[ProjectData] backup before reset failed", e); }
-        }
-      }
-      const res = await ServerBackend.request("/api/projects/clear-tasks", { ids }, "POST", 60000);
-      if (!res.ok) return showToast("❌ Task 정보 초기화 실패: " + (res.message || ""));
-      if (ids.indexOf(ProjectContext.current) !== -1) {
-        await SyncManager.refresh(null, { silent: true, skipConfirm: true });
-      }
-      showToast(`🧹 Task 정보를 초기화했습니다: ${names.join(", ")} (지우기 전 자료는 스냅샷에)`);
-      return;
-    }
-    // 로컬 저장소 방식: 지금 프로젝트는 화면 자료를, 다른 프로젝트는 저장소를 바로 고침
-    ids.forEach(pid => {
-      if (pid === ProjectContext.current) return;
-      const st = LocalBackend._read(pid);
-      if (!st) return;
-      BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false, { projectId: pid, projectName: (this.projects().find(p => p.id === pid) || {}).name, source: st });
-      const revs = LocalBackend._readRevs(pid);
-      this.TASK_KEYS.forEach(k => { st[k] = []; revs[k] = {}; });
-      LocalBackend._write(pid, st, revs);
-    });
+    const res = await SyncManager.backend().clearTasks(ids, names);
+    if (!res.ok) return showToast("❌ Task 정보 초기화 실패: " + (res.error || ""));
     if (ids.indexOf(ProjectContext.current) !== -1) {
-      BackupHistoryManager.createBackupSnapshot("Task초기화직전백업", "ALL", false);
-      this.TASK_KEYS.forEach(k => DataRegistry.set(k, []));
-      StorageManager._afterBulkReplace(`🧹 Task 정보를 초기화했습니다: ${names.join(", ")} (기본정보 · 프로젝트 설정은 그대로)`);
-    } else {
-      showToast(`🧹 Task 정보를 초기화했습니다: ${names.join(", ")} (기본정보 · 프로젝트 설정은 그대로)`);
+      if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.messages = [];   // [Workgroup] 채팅
+      await SyncManager.refresh(null, { silent: true, skipConfirm: true });
+      if (typeof AttachManager !== "undefined") AttachManager.refreshSummary(true);   // [Workgroup] 첨부
     }
+    showToast(`🧹 Task 정보를 초기화했습니다: ${names.join(", ")} (기본정보 · 프로젝트 설정은 그대로)${res.note ? " — " + res.note : ""}`);
   },
   renderConfigTarget() {
     const sel = document.getElementById("cfgClearTarget");

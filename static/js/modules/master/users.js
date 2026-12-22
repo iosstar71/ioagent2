@@ -135,7 +135,7 @@ var SubTabs = {
     if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
     if (group === "config" && name === "users" && typeof UserAdmin !== "undefined") UserAdmin.load();
     if (group === "config" && name === "process" && typeof ProcessLib !== "undefined") ProcessLib.renderAdmin();
-    if (group === "config" && name === "db" && !SyncManager.isLocal()) DataAdmin.render();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
+    if (group === "config" && name === "db" && typeof SystemBackup !== "undefined") SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
     if (group === "master" && name === "phase") {
       document.querySelectorAll('#masterSub-phase [data-admin-only]').forEach(b => { b.style.display = typeof ProcessLib !== "undefined" && ProcessLib.isAdmin() ? "" : "none"; });
       if (typeof renderCustomSdlcCards === "function") renderCustomSdlcCards();
@@ -335,7 +335,7 @@ async function updateProjectUserPassword(idx) {
   u.pwdAt = AuthManager.pwdStamp();
   input.value = "";
   persistChanges();
-  showToast(`[${u.name}(${u.empNo})] 인력의 암호가 변경되었습니다.${SyncManager.isLocal() ? "" : " (저장 버튼을 눌러 서버에 반영하세요)"}`);
+  showToast(`[${u.name}(${u.empNo})] 인력의 암호가 변경되었습니다. (저장 버튼을 눌러 반영하세요)`);
 }
 
 // 멤버별 암호 초기화 (초기 암호: 1234)
@@ -349,7 +349,7 @@ function resetProjectUserPassword(idx) {
     u.pwdAt = AuthManager.pwdStamp();
     if (String(u.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     persistChanges();
-    showToast(`🔄 [${u.name}(${u.empNo})] 암호가 1234 로 초기화되었습니다.${SyncManager.isLocal() ? "" : " (저장 버튼을 눌러 서버에 반영하세요)"}`);
+    showToast(`🔄 [${u.name}(${u.empNo})] 암호가 1234 로 초기화되었습니다. (저장 버튼을 눌러 반영하세요)`);
   });
 }
 
