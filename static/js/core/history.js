@@ -66,32 +66,6 @@ var History = {
     if (!m) return String(stamp || "") + "~";
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6] + 1)), p = n => String(n).padStart(2, "0");
     return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
-  },
-  // 예전 작성 완료 스냅샷(목록을 통째로 가진 것) → 이력으로 옮기고 목록을 뺌. 보고서의 숫자 · 제목은 그대로
-  //  snaps: [{ at, list }] (시각 순), project: 행 → 스냅샷 모양 (WeeklyExport._vocRow 등), live: 지금 행
-  //  스냅샷 사이에서 값이 바뀐 행만 「다음 스냅샷 시각까지 이 값」으로 남김 (실제로 바뀐 때는 몰라 다음 스냅샷 시각으로)
-  fromSnaps(key, snaps, project, live) {
-    const uidOf = new Map();
-    (live || []).forEach(r => { if (r && r.id != null) uidOf.set(String(r.id), this.keyOf(r)); });
-    const u = r => uidOf.get(String(r.id)) || ("id:" + r.id);
-    const out = [];
-    let prev = new Map();
-    snaps.forEach((s, i) => {
-      const cur = new Map();
-      (s.list || []).forEach(r => { if (r && r.id != null) cur.set(u(r), project(r)); });
-      if (i > 0) {
-        prev.forEach((r, k) => { const n = cur.get(k); if (!n || this._canon(n) !== this._canon(r)) out.push({ k: key, u: k, system: String(r.system || ""), until: s.at, by: "", row: r }); });
-        cur.forEach((r, k) => { if (!prev.has(k)) out.push({ k: key, u: k, system: String(r.system || ""), until: s.at, by: "", row: null }); });
-      }
-      prev = cur;
-    });
-    // 마지막 스냅샷 뒤로 바뀐(또는 지워진) 행
-    if (snaps.length) {
-      const last = snaps[snaps.length - 1].at, now = new Map();
-      (live || []).forEach(r => { if (r) now.set(this.keyOf(r), project(r)); });
-      prev.forEach((r, k) => { const n = now.get(k); if (!n || this._canon(n) !== this._canon(r)) out.push({ k: key, u: k, system: String(r.system || ""), until: this.after(last), by: "", row: r }); });
-    }
-    return out;
   }
 };
 window.History = History;

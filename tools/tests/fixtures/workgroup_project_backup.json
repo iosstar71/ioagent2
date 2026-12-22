@@ -764,7 +764,7 @@
     "owner": "김총괄 수석PM",
     "output": "월간보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.2.2",
@@ -836,7 +836,7 @@
     "owner": "김총괄 수석PM",
     "output": "품질검토결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.3",
@@ -854,7 +854,7 @@
     "owner": "김총괄 수석PM",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.3.1",
@@ -872,7 +872,7 @@
     "owner": "김총괄 수석PM",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.3.1.1",
@@ -890,7 +890,7 @@
     "owner": "김총괄 수석PM",
     "output": "보안점검결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.3.1.2",
@@ -908,7 +908,7 @@
     "owner": "김총괄 수석PM",
     "output": "사업완료보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "1.3.1.3",
@@ -926,7 +926,7 @@
     "owner": "김총괄 수석PM",
     "output": "인수인계서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2",
@@ -1286,7 +1286,7 @@
     "owner": "이생산 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.3.2",
@@ -1304,7 +1304,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.3.2.1",
@@ -1322,7 +1322,7 @@
     "owner": "이생산 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.3.2.2",
@@ -1340,7 +1340,7 @@
     "owner": "이생산 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4",
@@ -1358,7 +1358,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.1",
@@ -1376,7 +1376,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.1.1",
@@ -1394,7 +1394,7 @@
     "owner": "이생산 책임",
     "output": "통합테스트시나리오",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.1.2",
@@ -1412,7 +1412,7 @@
     "owner": "이생산 책임",
     "output": "통합테스트결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.2",
@@ -1430,7 +1430,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.2.1",
@@ -1448,7 +1448,7 @@
     "owner": "이생산 책임",
     "output": "성능시험결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.4.2.2",
@@ -1466,7 +1466,7 @@
     "owner": "이생산 책임",
     "output": "인수시험결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5",
@@ -1484,7 +1484,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.1",
@@ -1502,7 +1502,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.1.1",
@@ -1520,7 +1520,7 @@
     "owner": "이생산 책임",
     "output": "데이터이관결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.1.2",
@@ -1538,7 +1538,7 @@
     "owner": "이생산 책임",
     "output": "이행결과보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.2",
@@ -1556,7 +1556,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.2.1",
@@ -1574,7 +1574,7 @@
     "owner": "이생산 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "2.5.2.2",
@@ -1592,7 +1592,7 @@
     "owner": "이생산 책임",
     "output": "운영자매뉴얼",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3",
@@ -1934,7 +1934,7 @@
     "owner": "박품질 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.3.1.3",
@@ -1952,7 +1952,7 @@
     "owner": "박품질 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.3.2",
@@ -1970,7 +1970,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.3.2.1",
@@ -1988,7 +1988,7 @@
     "owner": "박품질 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.3.2.2",
@@ -2006,7 +2006,7 @@
     "owner": "박품질 책임",
     "output": "소스코드",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4",
@@ -2024,7 +2024,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.1",
@@ -2042,7 +2042,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.1.1",
@@ -2060,7 +2060,7 @@
     "owner": "박품질 책임",
     "output": "통합테스트시나리오",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.1.2",
@@ -2078,7 +2078,7 @@
     "owner": "박품질 책임",
     "output": "통합테스트결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.2",
@@ -2096,7 +2096,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.2.1",
@@ -2114,7 +2114,7 @@
     "owner": "박품질 책임",
     "output": "인수시험결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.4.2.2",
@@ -2132,7 +2132,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5",
@@ -2150,7 +2150,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.1",
@@ -2168,7 +2168,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.1.1",
@@ -2186,7 +2186,7 @@
     "owner": "박품질 책임",
     "output": "데이터이관결과서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.1.2",
@@ -2204,7 +2204,7 @@
     "owner": "박품질 책임",
     "output": "이행결과보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.2",
@@ -2222,7 +2222,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.2.1",
@@ -2240,7 +2240,7 @@
     "owner": "박품질 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "3.5.2.2",
@@ -2258,7 +2258,7 @@
     "owner": "박품질 책임",
     "output": "운영자매뉴얼",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4",
@@ -2528,7 +2528,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.3",
@@ -2600,7 +2600,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.3.2",
@@ -2618,7 +2618,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.3.2.1",
@@ -2636,7 +2636,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.3.2.2",
@@ -2654,7 +2654,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4",
@@ -2672,7 +2672,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.1",
@@ -2690,7 +2690,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.1.1",
@@ -2708,7 +2708,7 @@
     "owner": "최설비 책임",
     "output": "시운전검수보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.1.2",
@@ -2726,7 +2726,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.2",
@@ -2744,7 +2744,7 @@
     "owner": "최설비 책임",
     "output": "",
     "isLeaf": false,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.2.1",
@@ -2762,7 +2762,7 @@
     "owner": "최설비 책임",
     "output": "효과검증보고서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "4.4.2.2",
@@ -2780,7 +2780,7 @@
     "owner": "최설비 책임",
     "output": "인수인계서",
     "isLeaf": true,
-    "status": "착수전"
+    "status": "진행전"
    }
   ],
   "reqMasterData": [
@@ -2809,7 +2809,7 @@
     "type": "관리",
     "priority": "중",
     "accept": "수용",
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "REQ-MES-01",
@@ -2836,7 +2836,7 @@
     "type": "기능",
     "priority": "상",
     "accept": "수용",
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "REQ-MES-04",
@@ -2863,7 +2863,7 @@
     "type": "비기능",
     "priority": "중",
     "accept": "수용",
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "REQ-QMS-01",
@@ -2899,7 +2899,7 @@
     "type": "기능",
     "priority": "중",
     "accept": "수용",
-    "status": "착수전"
+    "status": "진행전"
    },
    {
     "id": "REQ-QMS-05",
@@ -2953,13 +2953,13 @@
     "type": "화면",
     "priority": "중",
     "accept": "수용",
-    "status": "착수전"
+    "status": "진행전"
    }
   ],
   "deliverablesData": [
    {
     "id": 1,
-    "round": "1회차",
+    "round": "1차",
     "system": "PMO",
     "phase": "요구사항정의단계",
     "name": "사업수행계획서 및 WBS 통합공정표",
@@ -2971,7 +2971,7 @@
    },
    {
     "id": 2,
-    "round": "1회차",
+    "round": "1차",
     "system": "PMO",
     "phase": "요구사항정의단계",
     "name": "품질관리계획서",
@@ -2983,7 +2983,7 @@
    },
    {
     "id": 10,
-    "round": "1회차",
+    "round": "1차",
     "system": "PMO",
     "phase": "분석설계단계",
     "name": "1단계 분석설계 품질검토결과서",
@@ -2995,7 +2995,7 @@
    },
    {
     "id": 17,
-    "round": "2회차",
+    "round": "2차",
     "system": "PMO",
     "phase": "이행안정화단계",
     "name": "사업완료보고서 및 인수인계서",
@@ -3007,7 +3007,7 @@
    },
    {
     "id": 3,
-    "round": "1회차",
+    "round": "1차",
     "system": "MES",
     "phase": "요구사항정의단계",
     "name": "MES 요구사항정의서",
@@ -3019,7 +3019,7 @@
    },
    {
     "id": 4,
-    "round": "1회차",
+    "round": "1차",
     "system": "MES",
     "phase": "분석설계단계",
     "name": "MES 화면설계서",
@@ -3031,7 +3031,7 @@
    },
    {
     "id": 5,
-    "round": "1회차",
+    "round": "1차",
     "system": "MES",
     "phase": "분석설계단계",
     "name": "MES 인터페이스정의서",
@@ -3043,7 +3043,7 @@
    },
    {
     "id": 11,
-    "round": "2회차",
+    "round": "2차",
     "system": "MES",
     "phase": "구현단계",
     "name": "MES 프로그램 소스 및 단위테스트결과서",
@@ -3055,7 +3055,7 @@
    },
    {
     "id": 12,
-    "round": "2회차",
+    "round": "2차",
     "system": "MES",
     "phase": "통합테스트단계",
     "name": "MES 통합테스트결과서",
@@ -3067,7 +3067,7 @@
    },
    {
     "id": 6,
-    "round": "1회차",
+    "round": "1차",
     "system": "QMS",
     "phase": "요구사항정의단계",
     "name": "QMS 요구사항정의서",
@@ -3079,7 +3079,7 @@
    },
    {
     "id": 7,
-    "round": "1회차",
+    "round": "1차",
     "system": "QMS",
     "phase": "분석설계단계",
     "name": "QMS 화면설계서",
@@ -3091,7 +3091,7 @@
    },
    {
     "id": 8,
-    "round": "1회차",
+    "round": "1차",
     "system": "QMS",
     "phase": "분석설계단계",
     "name": "QMS DB설계서",
@@ -3103,7 +3103,7 @@
    },
    {
     "id": 13,
-    "round": "2회차",
+    "round": "2차",
     "system": "QMS",
     "phase": "구현단계",
     "name": "QMS 프로그램 소스 및 단위테스트결과서",
@@ -3115,7 +3115,7 @@
    },
    {
     "id": 14,
-    "round": "2회차",
+    "round": "2차",
     "system": "QMS",
     "phase": "통합테스트단계",
     "name": "QMS 통합테스트결과서",
@@ -3127,7 +3127,7 @@
    },
    {
     "id": 9,
-    "round": "1회차",
+    "round": "1차",
     "system": "OEE",
     "phase": "요구사항정의단계",
     "name": "설비 통신인터페이스정의서",
@@ -3139,7 +3139,7 @@
    },
    {
     "id": 15,
-    "round": "2회차",
+    "round": "2차",
     "system": "OEE",
     "phase": "구현단계",
     "name": "가동률 산출엔진 및 수집모듈",
@@ -3151,7 +3151,7 @@
    },
    {
     "id": 16,
-    "round": "2회차",
+    "round": "2차",
     "system": "OEE",
     "phase": "이행안정화단계",
     "name": "시운전검수보고서 · 효과검증보고서",
@@ -12914,7 +12914,9 @@
     "reqDate": "2027-03-15",
     "targetDate": "2027-04-15",
     "status": "완료",
-    "action": "교대 인수인계 화면에 작업지시 일괄 확인 기능 반영"
+    "action": "교대 인수인계 화면에 작업지시 일괄 확인 기능 반영",
+    "vocType": "미판정",
+    "closedDate": "2027-04-15"
    },
    {
     "id": "VOC-MES-02",
@@ -12925,7 +12927,8 @@
     "reqDate": "2027-04-20",
     "targetDate": "2027-06-30",
     "status": "진행",
-    "action": "현장 스캐너 기종 확인 후 7월 적용 예정"
+    "action": "현장 스캐너 기종 확인 후 7월 적용 예정",
+    "vocType": "미판정"
    },
    {
     "id": "VOC-MES-03",
@@ -12935,8 +12938,9 @@
     "requester": "생산관리팀",
     "reqDate": "2027-05-25",
     "targetDate": "2027-07-30",
-    "status": "착수전",
-    "action": "양식 검토 중"
+    "status": "진행전",
+    "action": "양식 검토 중",
+    "vocType": "미판정"
    },
    {
     "id": "VOC-QMS-01",
@@ -12947,7 +12951,8 @@
     "reqDate": "2027-04-02",
     "targetDate": "2027-06-15",
     "status": "진행",
-    "action": "성적서 양식 확정, 출력 모듈 개발 중"
+    "action": "성적서 양식 확정, 출력 모듈 개발 중",
+    "vocType": "미판정"
    },
    {
     "id": "VOC-QMS-02",
@@ -12957,8 +12962,9 @@
     "requester": "공정품질팀",
     "reqDate": "2027-05-10",
     "targetDate": "2027-08-31",
-    "status": "착수전",
-    "action": "알림 채널(문자 · 메신저) 협의 필요"
+    "status": "진행전",
+    "action": "알림 채널(문자 · 메신저) 협의 필요",
+    "vocType": "미판정"
    },
    {
     "id": "VOC-OEE-01",
@@ -12969,7 +12975,8 @@
     "reqDate": "2027-05-20",
     "targetDate": "2027-06-10",
     "status": "진행",
-    "action": "에지 게이트웨이 버퍼 증설 및 재전송 로직 보완 중"
+    "action": "에지 게이트웨이 버퍼 증설 및 재전송 로직 보완 중",
+    "vocType": "미판정"
    },
    {
     "id": "VOC-OEE-02",
@@ -12980,7 +12987,9 @@
     "reqDate": "2027-04-12",
     "targetDate": "2027-05-31",
     "status": "완료",
-    "action": "다빈도 사유 8개 단축 버튼 적용"
+    "action": "다빈도 사유 8개 단축 버튼 적용",
+    "vocType": "미판정",
+    "closedDate": "2027-05-31"
    },
    {
     "id": "VOC-PMO-01",
@@ -12991,7 +13000,9 @@
     "reqDate": "2027-02-10",
     "targetDate": "2027-03-05",
     "status": "완료",
-    "action": "주간보고 표준 양식 배포 및 적용"
+    "action": "주간보고 표준 양식 배포 및 적용",
+    "vocType": "미판정",
+    "closedDate": "2027-03-05"
    }
   ],
   "meetingsData": [

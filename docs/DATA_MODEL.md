@@ -97,23 +97,23 @@
 | `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |
 | `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — 요구사항 · VOC 목록은 넣지 않고 `hist: 1` + `takenAt`, 볼 때 변경 이력으로 그 시각의 목록을 다시 만듦(`WeeklyExport.data`) · `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
 
-## 4. 예전 자료 변환 목록
+## 4. 예전 자료 변환 · 평소 자료 정리
 
-모두 `core/migrate.js` 에 있거나, 그 파일 머리말에 위치가 적혀 있다.
+**1.0 전 자료(시험 자료)는 변환하지 않는다** (2026-12-22 사용자). 1.0 뒤로 자료 모양을 바꿀 때만 `core/migrate.js` 의 `DATA_STEPS` 에 단계를 더한다 —
+먼저 「변환이 필요 없게」(새 칸만 더하고 옛 값은 읽을 때 해석: `Metrics.judgeOf` · `defectJudgeOf`) 바꿀 수 있는지 보고, 꼭 필요하면 서버 역할로(SimpleL JS 서버 · Workgroup Python 서버가 같은 단계 번호로).
 
-| 변환 | 위치 |
+| 평소 정리 (변환이 아님) | 위치 |
 |---|---|
-| 상태 '착수전' → '대기', 산출물 'N회차' → 'N차' | `Migrate.DATA_STEPS` terms |
-| VOC 구분 → 판정 (VOC→미판정, 버그 · 결함→오류, 이슈→미판정), 상태 '제외' → 완료(+설명 종결), 끝난 VOC 종료일 | `Migrate.DATA_STEPS` voc-judge |
-| 결함 판정 개선요청 · 설명종결 · 이슈 → 결함 아님, 주간보고 `depItems` · 리스크 `source` 삭제 | `Migrate.DATA_STEPS` cleanup-0920 |
-| 외부 의존 기준 예전 기본값(미확인 14 · 여유 5) → 0 | `Migrate.PROJECT_STEPS` dep-rules-0920 |
-| [SimpleL] 예전 주간보고 스냅샷의 요구사항 · VOC 목록 → 변경 이력으로 옮기고 목록을 뺌 (Workgroup 의 예전 스냅샷은 그대로 — 열 때만 받아 속도 영향 없음) | `Migrate.PROJECT_STEPS` weekly-history (`History.fromSnaps`) |
+| 목록 행마다 바뀌지 않는 고유 키 `_uid` | `Migrate.PROJECT_STEPS` row-uids |
 | 단계가 빈 VOC 에 접수일 · Phase 일정으로 단계 채움 | `Migrate.PROJECT_STEPS` voc-stage |
-| WBS 가중치 방식 (서브시스템 안 형제 합계 100) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
+| WBS 가중치 기준 (서브시스템 안 형제 합계 100 — 엑셀로 올린 WBS 등) | `Migrate.PROJECT_STEPS` weight-model → `WbsWeight.migrateIfNeeded` |
 | SDLC 사용 유형 = 서브시스템들이 쓰는 유형 | `Migrate.PROJECT_STEPS` sdlc-used-types → `SdlcBoard.syncActive` |
-| 테마 예전 값 (urban-slate → light, electric → pop, 그 밖의 예전 · 모르는 값) | `common/tabs-theme.js` THEME_ALIASES |
+
+| 파일 · 화면 설정을 읽을 때 예전 이름도 받음 (자료 변환이 아님) | 위치 |
+|---|---|
+| 테마 예전 값 | `common/tabs-theme.js` THEME_ALIASES |
 | 메뉴 위치 · 첫 화면 예전 값 | `common/layout.js`, `modules/home/home.js` |
-| 메뉴 위치 · 화면 밀도를 프로젝트 자료에서 뺌 (`projectConfig.layoutType` · `uiDensity` → 이 브라우저의 `WBS_LAYOUT_TYPE` · `WBS_UI_DENSITY` 만) | `Migrate.PROJECT_STEPS` ui-local (자료 모양 6) |
+| 엑셀로 올린 VOC 의 예전 구분 · 상태 · 우선순위 말 | `modules/dataio/excel-import.js` (VOC 읽기) · `Metrics.JUDGE_ALIAS` |
 | 엑셀 · 워드 색 예전 이름, 엑셀 시트 · 열 예전 이름 | `modules/dataio/excel-sync.js` |
 | 참여 정보 없는 예전 멤버 행 | `core/data-store.js` ProjectContext.migrateLocalUsers |
 

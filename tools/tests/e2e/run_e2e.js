@@ -407,14 +407,14 @@ async function main() {
       // 원본 파일 맨 앞의 머리
       const f = await (await (await root.getDirectoryHandle("projects")).getFileHandle(SaveFolder.fileName())).getFile();
       o.head = (await f.slice(0, 200).text()).includes('"iostarHead"') && (await SaveFolder._peek(f)).pid === ProjectContext.current;
-      // 메뉴 위치: 프로젝트 자료에 왼쪽 메뉴가 들어 있어도 이 브라우저의 설정(처음은 위쪽)을 따름 · 예전 값은 변환 단계가 지움
+      // 메뉴 위치: 프로젝트 자료에 왼쪽 메뉴가 들어 있어도 이 브라우저의 설정(처음은 위쪽)을 따름
       AppStore.setItem("WBS_LAYOUT_TYPE", "top-nav"); projectConfig.layoutType = "sidebar-left"; projectConfig.uiDensity = "compact";
       LayoutManager.init(); o.layout = document.body.getAttribute("data-layout") === "top-nav";
-      o.migrated = Migrate.PROJECT_STEPS.find(x => x.id === "ui-local").run() && projectConfig.layoutType === undefined && projectConfig.uiDensity === undefined;
+      delete projectConfig.layoutType; delete projectConfig.uiDensity;
       return o;
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
     check("Folder work shows a progress box with [Cancel]; cancelling a move removes what was made in the new folder and keeps the current folder; files start with a small head for fast listing; menu position is per browser (top by default)",
-      ftx.asked && ftx.shown && ftx.undone && ftx.head && ftx.layout && ftx.migrated, JSON.stringify(ftx));
+      ftx.asked && ftx.shown && ftx.undone && ftx.head && ftx.layout, JSON.stringify(ftx));
     // 보고용 HTML: 원본에서 만들기 → 파일을 열면 보기 화면만(메모리 저장) → 수정 모드(보고용 암호, PM 권한) → 고친 내용 내려받기 → 원본에서 [받은 파일 적용]
     const rvx = {};
     {
@@ -596,13 +596,13 @@ async function main() {
     const thm = await wc.evaluate(() => { const keep = projectConfig.uiTheme; DataRegistry.set("theme", "pop"); delete projectConfig.uiTheme; ThemeScope.apply();
       const r = { noOwn: document.body.dataset.theme, saved: DataRegistry.get("theme") }; if (keep) projectConfig.uiTheme = keep; ThemeScope.apply(); return r; });
     check("A project without its own theme uses the default theme (an old saved Pop is not applied to new or uploaded projects)", thm.noOwn === "light" && thm.saved === "light", JSON.stringify(thm));
-    await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "대기" }, { id: "VOC-2", system: "A", title: "b", status: "착수전", vocType: "버그" }];
-      DataRegistry.normalizeTerms({ vocData }); GShell.go("tab-voc"); });
+    await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "진행전", vocType: "미판정" }, { id: "VOC-2", system: "A", title: "b", status: "진행전", vocType: "오류" }];
+      GShell.go("tab-voc"); });
     await wc.selectOption("#vocJudgeFilter", "오류"); await wc.waitForTimeout(300);
     const vt = await wc.evaluate(() => ({ rows: document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, st: vocData[1].status, judge: vocData[1].vocType, old: vocData[0].vocType,
       heads: document.querySelectorAll("#vocTable thead th").length, cells: (document.querySelector("#vocTableBody tr") || { children: [] }).children.length }));
     await wc.selectOption("#vocJudgeFilter", "ALL");
-    check("VOC 판정: old 구분 버그 → 오류, VOC → 미판정, old status 착수전 → 진행전; judgement filter; header and row cells from one column list",
+    check("VOC 판정 filter shows only that judgement; header and row cells from one column list",
       vt.rows === 1 && vt.st === "진행전" && vt.judge === "오류" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
     const cr = await wc.evaluate(async () => {
       VocRules.set(0, "vocType", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));

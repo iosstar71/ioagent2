@@ -378,14 +378,14 @@ const subsystemsMeta = SYS.map(s => ({ domain: s.domain, code: s.code, name: s.n
 // ---- VOC (3월 ~ 10월, 약 45건) ----
 const REQUESTERS = { MES: ["생산1팀 반장", "생산2팀 조장", "생산관리팀", "공정기술팀"], QMS: ["품질보증팀", "수입검사 파트", "출하검사 파트"], WMS: ["자재창고 파트", "완제품 물류팀", "구매팀"], EMS: ["설비보전팀", "공무팀"], OEE: ["설비보전팀", "생산기술팀"], EAI: ["ERP 운영팀", "재무팀 원가 파트"], BI: ["경영기획팀", "생산관리팀"], PMO: ["고객사 PMO", "정보전략팀"] };
 const VOC_TXT = {
-  MES: [["작업지시 화면에서 설비별 대기 작업 한눈에 보기", "개선 요청"], ["야간 교대 인수인계 시 미완료 작업지시 목록 출력", "개선 요청"], ["바코드 스캔 시 LOT 번호 자동 입력", "개선 요청"], ["실적 등록 후 수정 이력 남기기", "개선 요청"], ["POP 단말 글자 크기 확대 (장갑 착용 작업)", "개선 요청"], ["작업지시 확정 후 BOM 변경 반영 여부 문의", "설명 종결"], ["LOT 분할 시 잔량 음수 표시", "결함"], ["생산실적 집계 시 야간 실적 전일로 집계", "결함"], ["교대별 생산량 리포트 요청", "개선 요청"]],
-  QMS: [["수입검사 성적서 첨부 파일 여러 개 등록", "개선 요청"], ["SPC 관리도 상한 · 하한 소수점 자릿수", "결함"], ["불합격 판정 시 담당자 메일 알림", "개선 요청"], ["검사 기준서 개정 이력 조회", "개선 요청"], ["출하검사 성적서 고객사 양식 추가", "이슈"], ["공정검사 샘플 수 기준 문의", "설명 종결"]],
-  WMS: [["PDA 화면 응답 지연 (창고 구석 무선 음영)", "이슈"], ["로케이션 이동 시 재고 일시 이중 표시", "결함"], ["입고 검수 시 부분 입고 처리", "개선 요청"], ["피킹 리스트 로케이션 순 정렬", "개선 요청"], ["재고실사 차이 승인 절차 문의", "설명 종결"]],
+  MES: [["작업지시 화면에서 설비별 대기 작업 한눈에 보기", "개선 요청"], ["야간 교대 인수인계 시 미완료 작업지시 목록 출력", "개선 요청"], ["바코드 스캔 시 LOT 번호 자동 입력", "개선 요청"], ["실적 등록 후 수정 이력 남기기", "개선 요청"], ["POP 단말 글자 크기 확대 (장갑 착용 작업)", "개선 요청"], ["작업지시 확정 후 BOM 변경 반영 여부 문의", "설명 종결"], ["LOT 분할 시 잔량 음수 표시", "오류"], ["생산실적 집계 시 야간 실적 전일로 집계", "오류"], ["교대별 생산량 리포트 요청", "개선 요청"]],
+  QMS: [["수입검사 성적서 첨부 파일 여러 개 등록", "개선 요청"], ["SPC 관리도 상한 · 하한 소수점 자릿수", "오류"], ["불합격 판정 시 담당자 메일 알림", "개선 요청"], ["검사 기준서 개정 이력 조회", "개선 요청"], ["출하검사 성적서 고객사 양식 추가", "미판정"], ["공정검사 샘플 수 기준 문의", "설명 종결"]],
+  WMS: [["PDA 화면 응답 지연 (창고 구석 무선 음영)", "미판정"], ["로케이션 이동 시 재고 일시 이중 표시", "오류"], ["입고 검수 시 부분 입고 처리", "개선 요청"], ["피킹 리스트 로케이션 순 정렬", "개선 요청"], ["재고실사 차이 승인 절차 문의", "설명 종결"]],
   EMS: [["예방보전 알림 주기 설비별 설정", "개선 요청"], ["모바일 점검표 사진 첨부", "개선 요청"], ["고장 이력 조회 시 설비 BOM 연결", "개선 요청"], ["예비품 최소 재고 경고", "개선 요청"]],
-  OEE: [["2라인 사출기 정지 신호 간헐적 누락", "결함"], ["가동률 현황판 라인 순서 변경", "개선 요청"], ["미소정지 기준 시간(5분) 라인별 설정", "개선 요청"], ["3라인 PLC 펌웨어 교체 일정 협의", "이슈"]],
-  EAI: [["ERP 생산오더 수신 지연 (최대 10분)", "결함"], ["원가 실적 IF 마감일 재전송", "개선 요청"], ["그룹웨어 결재 반려 사유 연계", "개선 요청"], ["IF 오류 건 재처리 화면 권한", "설명 종결"]],
-  BI: [["생산 KPI 대시보드 주간 · 월간 전환", "개선 요청"], ["품질 대시보드 불량 유형 Top 5", "개선 요청"], ["경영 리포트 PDF 내보내기", "개선 요청"], ["대시보드 숫자와 MES 실적 차이", "결함"]],
-  PMO: [["주간보고 양식 고객사 기준으로 변경", "개선 요청"], ["감리 지적 사항 조치 현황 공유", "이슈"], ["오픈 일정 1주 앞당김 가능 여부", "이슈"]]
+  OEE: [["2라인 사출기 정지 신호 간헐적 누락", "오류"], ["가동률 현황판 라인 순서 변경", "개선 요청"], ["미소정지 기준 시간(5분) 라인별 설정", "개선 요청"], ["3라인 PLC 펌웨어 교체 일정 협의", "미판정"]],
+  EAI: [["ERP 생산오더 수신 지연 (최대 10분)", "오류"], ["원가 실적 IF 마감일 재전송", "개선 요청"], ["그룹웨어 결재 반려 사유 연계", "개선 요청"], ["IF 오류 건 재처리 화면 권한", "설명 종결"]],
+  BI: [["생산 KPI 대시보드 주간 · 월간 전환", "개선 요청"], ["품질 대시보드 불량 유형 Top 5", "개선 요청"], ["경영 리포트 PDF 내보내기", "개선 요청"], ["대시보드 숫자와 MES 실적 차이", "오류"]],
+  PMO: [["주간보고 양식 고객사 기준으로 변경", "개선 요청"], ["감리 지적 사항 조치 현황 공유", "미판정"], ["오픈 일정 1주 앞당김 가능 여부", "미판정"]]
 };
 const vocs = [];
 const SEV = ["치명", "높음", "보통", "보통", "낮음"];
@@ -394,12 +394,12 @@ SYS.forEach(s => {
     const reqDate = work(add("2027-03-02", Math.floor((i + 1) * (span("2027-03-02", "2027-10-13") / ((VOC_TXT[s.code] || []).length + 1))) + ri(-5, 5)));
     const target = work(add(reqDate, ri(10, 30)));
     const v = { id: `VOC-${s.code}-${pad(i + 1)}`, system: s.code, vocType: judge, priority: pick(["긴급", "상", "중", "중", "하"]), title, requester: pick(REQUESTERS[s.code]), reqDate, targetDate: target, status: "진행전", closedDate: "", reqLink: "", action: "" };
-    if (judge === "결함") v.severity = pick(SEV);
+    if (judge === "오류") v.severity = pick(SEV);
     // 상태: 오래된 것은 대부분 완료, 최근 것은 진행 · 진행전
     const age = span(reqDate, REF);
     if (judge === "설명 종결") { v.status = "완료"; v.closedDate = work(add(reqDate, ri(1, 5))); v.action = "업무 기준 설명 후 종결"; }
-    else if (age > 45 && rnd() < 0.8) { v.status = "완료"; v.closedDate = minD(workBack(add(target, ri(-5, 4))), REF); v.action = judge === "결함" ? "원인 수정 · 패치 반영" : "기능 반영 완료"; }
-    else if (age > 10) { v.status = "진행"; v.action = judge === "결함" ? "원인 분석 · 수정 중" : "개발 반영 중"; }
+    else if (age > 45 && rnd() < 0.8) { v.status = "완료"; v.closedDate = minD(workBack(add(target, ri(-5, 4))), REF); v.action = judge === "오류" ? "원인 수정 · 패치 반영" : "기능 반영 완료"; }
+    else if (age > 10) { v.status = "진행"; v.action = judge === "오류" ? "원인 분석 · 수정 중" : "개발 반영 중"; }
     else v.action = "검토 예정";
     if (v.closedDate && v.closedDate < reqDate) v.closedDate = reqDate;
     vocs.push(v);
@@ -410,11 +410,11 @@ const vset = (id, p) => Object.assign(vocs.find(v => v.id === id), p);
 vset("VOC-MES-09", { status: "요구 반영", vocType: "개선 요청", action: "변경 요청(CR) 심의 통과 — 요구사항 CR-MES-01 로 등록", reqLink: "CR-MES-01" });
 vset("VOC-QMS-05", { status: "요구 반영", action: "고객사 성적서 양식 추가 — 요구사항 CR-QMS-01 로 등록", reqLink: "CR-QMS-01" });
 vset("VOC-PMO-03", { status: "보류", targetDate: "2027-09-30", action: "운영 전환 리허설 결과 보고 후 재검토" });
-vset("VOC-BI-04", { status: "진행", vocType: "결함", severity: "높음", targetDate: "2027-10-08", action: "야간 실적 집계 기준(전일 귀속) 통일 중 — 지연" });
+vset("VOC-BI-04", { status: "진행", vocType: "오류", severity: "높음", targetDate: "2027-10-08", action: "야간 실적 집계 기준(전일 귀속) 통일 중 — 지연" });
 vset("VOC-EMS-04", { status: "삭제", action: "중복 요청 (VOC-EMS-01 과 같음)" });
 vocs.push({ id: "VOC-MES-10", system: "MES", vocType: "미판정", priority: "중", title: "통합테스트 중 작업지시 일괄 마감 기능 요청", requester: "생산관리팀", reqDate: "2027-10-13", targetDate: "2027-10-27", status: "진행전", closedDate: "", reqLink: "", action: "" });
 vocs.push({ id: "VOC-WMS-06", system: "WMS", vocType: "미판정", priority: "상", title: "출하 상차 시 차량별 중량 합계 표시", requester: "완제품 물류팀", reqDate: "2027-10-14", targetDate: "2027-10-28", status: "진행전", closedDate: "", reqLink: "", action: "" });
-vocs.push({ id: "VOC-QMS-07", system: "QMS", vocType: "결함", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", reqDate: "2027-10-06", targetDate: "2027-10-12", status: "진행", closedDate: "", reqLink: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
+vocs.push({ id: "VOC-QMS-07", system: "QMS", vocType: "오류", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", reqDate: "2027-10-06", targetDate: "2027-10-12", status: "진행", closedDate: "", reqLink: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
 reqs.push({ id: "CR-MES-01", system: "MES", name: "교대별 생산량 리포트 (변경 요청)", type: "기능", priority: "중", accept: "수용", status: "진행", origin: "추가", srcVoc: "VOC-MES-09", addedDate: "2027-08-20" });
 reqs.push({ id: "CR-QMS-01", system: "QMS", name: "출하검사 성적서 고객사 양식 추가 (변경 요청)", type: "기능", priority: "상", accept: "수용", status: "진행전", origin: "추가", srcVoc: "VOC-QMS-05", addedDate: "2027-09-10" });
 // 요구사항은 50 + CR 2 = 52 — 원래 요구사항 50개 중 가장 낮은 우선순위의 CR 대체 없이 둠

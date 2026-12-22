@@ -80,16 +80,16 @@ function build(S) {
   //  VOC 는 판정이 오류여도 VOC 안에서 끝냄 — 결함 현황은 결함 목록(defectData)만
   const v = S.vocData;
   const base = { requester: "", action: "" };
-  upsert(v, Object.assign({}, base, { id: "VOC-MES-04", system: "MES", priority: "높음", vocType: "미판정", title: "야간 라인 네트워크 끊김 시 실적 유실 우려", requester: "생산2팀 반장", reqDate: "2027-05-30", targetDate: "2027-06-20", status: "진행", action: "단말 로컬 저장 후 재전송 방안 검토" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-MES-05", system: "MES", priority: "보통", vocType: "개선 요청", title: "작업지시 화면 글자 크기 확대", requester: "생산1팀 작업자", reqDate: "2027-06-01", targetDate: "2027-06-18", status: "진행", action: "VOC 안에서 처리 (작은 개선)" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-QMS-03", system: "QMS", priority: "보통", vocType: "개선 요청", title: "검사 성적서 PDF 일괄 출력 요청", requester: "품질팀 대리", reqDate: "2027-05-24", targetDate: "2027-07-30", status: "요구 반영", reqLink: "CR-QMS-01", closedDate: "2027-05-27", action: "범위가 커서 추가 요구사항으로 등록" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-MES-04", system: "MES", priority: "상", vocType: "미판정", title: "야간 라인 네트워크 끊김 시 실적 유실 우려", requester: "생산2팀 반장", reqDate: "2027-05-30", targetDate: "2027-06-20", status: "진행", action: "단말 로컬 저장 후 재전송 방안 검토" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-MES-05", system: "MES", priority: "중", vocType: "개선 요청", title: "작업지시 화면 글자 크기 확대", requester: "생산1팀 작업자", reqDate: "2027-06-01", targetDate: "2027-06-18", status: "진행", action: "VOC 안에서 처리 (작은 개선)" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-QMS-03", system: "QMS", priority: "중", vocType: "개선 요청", title: "검사 성적서 PDF 일괄 출력 요청", requester: "품질팀 대리", reqDate: "2027-05-24", targetDate: "2027-07-30", status: "요구 반영", reqLink: "CR-QMS-01", closedDate: "2027-05-27", action: "범위가 커서 추가 요구사항으로 등록" }));
   // 통합테스트 결함은 MES · QMS 통합테스트 기간(9~10월) 접수 — 기준일(06-04)에는 결함 현황이 보이지 않고, 기준일을 10월로 바꾸면 나타남
   ["VOC-OEE-03", "VOC-OEE-04", "VOC-OEE-05"].forEach(id => { const i = v.findIndex(x => x.id === id); if (i !== -1) v.splice(i, 1); });
   upsert(v, Object.assign({}, base, { id: "VOC-MES-06", system: "MES", priority: "긴급", vocType: "오류", severity: "치명", title: "작업지시 확정 시 LOT 번호 중복 발번", requester: "생산1팀 반장", reqDate: "2027-09-17", targetDate: "2027-09-22", status: "완료", closedDate: "2027-09-21", action: "LOT 채번 잠금 처리" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-MES-07", system: "MES", priority: "높음", vocType: "오류", stage: "통합테스트", stageManual: true, severity: "보통", title: "실적 보정 승인 후 화면이 갱신되지 않음", requester: "생산2팀 대리", reqDate: "2027-09-20", targetDate: "2027-09-24", status: "진행", action: "승인 후 목록 다시 불러오기 수정 중" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-QMS-04", system: "QMS", priority: "보통", vocType: "미판정", title: "SPC 관리도 한계선이 두 번 그려짐", requester: "품질팀 사원", reqDate: "2027-09-28", targetDate: "2027-10-06", status: "대기" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-PMO-02", system: "PMO", priority: "보통", vocType: "개선 요청", title: "주간보고 자동 메일 발송", requester: "경영지원팀", reqDate: "2027-04-20", targetDate: "2027-05-20", status: "보류", action: "2단계에서 검토 (보류는 지연으로 세지 않음)" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-PMO-03", system: "PMO", priority: "보통", vocType: "미판정", title: "(중복 접수) 주간보고 메일", requester: "경영지원팀", reqDate: "2027-04-21", targetDate: "2027-05-20", status: "삭제" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-MES-07", system: "MES", priority: "상", vocType: "오류", stage: "통합테스트", stageManual: true, severity: "보통", title: "실적 보정 승인 후 화면이 갱신되지 않음", requester: "생산2팀 대리", reqDate: "2027-09-20", targetDate: "2027-09-24", status: "진행", action: "승인 후 목록 다시 불러오기 수정 중" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-QMS-04", system: "QMS", priority: "중", vocType: "미판정", title: "SPC 관리도 한계선이 두 번 그려짐", requester: "품질팀 사원", reqDate: "2027-09-28", targetDate: "2027-10-06", status: "대기" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-PMO-02", system: "PMO", priority: "중", vocType: "개선 요청", title: "주간보고 자동 메일 발송", requester: "경영지원팀", reqDate: "2027-04-20", targetDate: "2027-05-20", status: "보류", action: "2단계에서 검토 (보류는 지연으로 세지 않음)" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-PMO-03", system: "PMO", priority: "중", vocType: "미판정", title: "(중복 접수) 주간보고 메일", requester: "경영지원팀", reqDate: "2027-04-21", targetDate: "2027-05-20", status: "삭제" }));
 
   set(v, "VOC-OEE-01", { targetDate: "2027-06-02" });   // 목표일이 기준일보다 앞 — 지연 VOC
   // ---- 산출물: 차수별 · 지연(계획 제출일 지남)은 기존 5 · 7번
@@ -200,7 +200,7 @@ function timeline(S) {
   // 인수 테스트(10월) 결함 · 오픈 뒤 VOC — 새 행
   upsert(S.defectData, { id: "DEF-007", system: "QMS", testStage: "인수테스트", title: "검사 성적서 PDF 일괄 출력 시 페이지 누락", requester: "품질팀 대리", regDate: "2027-10-20", targetDate: "2027-10-27", judge: "결함(일반)", status: "진행", cause: "", action: "", _from: "2027-10-20", _fut: [["2027-10-26", { status: "완료", closedDate: "2027-10-26", cause: "출력 큐 페이지 계산 오류", action: "페이지 분할 로직 수정 · 패치 PAT-012" }]] });
   upsert(S.defectData, { id: "DEF-008", system: "MES", testStage: "인수테스트", title: "교대 마감 시 미완료 작업지시 이월 누락", requester: "생산2팀 반장", regDate: "2027-10-22", targetDate: "2027-10-29", judge: "결함(심각)", status: "진행", cause: "", action: "", _from: "2027-10-22", _fut: [["2027-10-28", { status: "완료", closedDate: "2027-10-28", cause: "마감 배치 조건 누락", action: "이월 배치 수정 · 패치 PAT-011" }]] });
-  upsert(S.vocData, { id: "VOC-MES-08", system: "MES", priority: "보통", vocType: "개선 요청", title: "작업지시 화면 바코드 스캔 후 자동 저장", requester: "생산1팀 작업자", reqDate: "2027-12-06", targetDate: "2027-12-24", status: "진행", closedDate: "", requester2: "", action: "고도화 과제로 검토", _from: "2027-12-06" });
+  upsert(S.vocData, { id: "VOC-MES-08", system: "MES", priority: "중", vocType: "개선 요청", title: "작업지시 화면 바코드 스캔 후 자동 저장", requester: "생산1팀 작업자", reqDate: "2027-12-06", targetDate: "2027-12-24", status: "진행", closedDate: "", requester2: "", action: "고도화 과제로 검토", _from: "2027-12-06" });
   // 패치: 예정 건은 그날 완료, 9~11월 패치 새 행
   // 외부 의존: 기준 뒤 진행 · 완료 (확인일도 함께)
   const depFut = { "DEP-001": [["2027-06-18", "완료"]], "DEP-002": [["2027-06-12", "진행"], ["2027-07-20", "완료"]], "DEP-003": [["2027-07-05", "완료"]], "DEP-004": [["2027-06-10", "완료"]],

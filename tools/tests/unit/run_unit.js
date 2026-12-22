@@ -101,16 +101,6 @@ function eq(name, got, want) {
   eq("History.rowsAt: before the change = old rows (deleted one back, new one absent)", at("2027-02-01 00:00:00"), ["VOC-1:진행", "VOC-2:진행전"]);
   eq("History.rowsAt: after the change = current rows", at(T2), ["VOC-1:완료", "VOC-3:진행전"]);
   eq("History.after: next second", [H.after("2027-03-01 23:59:59"), H.after("x")], ["2027-03-02 00:00:00", "x~"]);
-  // 예전 스냅샷 → 이력: 스냅샷 시각마다 그때 목록이 그대로 나옴
-  const proj = r => ({ id: r.id, system: r.system, status: r.status });
-  const snaps = [{ at: T1, list: [{ id: "VOC-1", system: "S", status: "진행" }] },
-    { at: T2, list: [{ id: "VOC-1", system: "S", status: "진행" }, { id: "VOC-2", system: "S", status: "진행전" }] }];
-  const live = [{ _uid: "a", id: "VOC-1", system: "S", status: "완료" }, { _uid: "b", id: "VOC-2", system: "S", status: "진행전" }];
-  ctx.historyData = H.fromSnaps("vocData", snaps, proj, live);
-  const at2 = t => H.rowsAt("vocData", t, live).map(r => r.id + ":" + r.status).sort();
-  eq("History.fromSnaps: each old snapshot time gives its own list, now gives the current list", [at2(T1), at2(T2), at2("2099-01-01 00:00:00")],
-    [["VOC-1:진행"], ["VOC-1:진행", "VOC-2:진행전"], ["VOC-1:완료", "VOC-2:진행전"]]);
-  eq("History.fromSnaps: only changes are kept (not every week)", ctx.historyData.length, 2);
 }
 
 // ---- Metrics ----
@@ -320,21 +310,8 @@ function eq(name, got, want) {
 // ---- Migrate ----
 {
   const { Migrate } = load();
-  const d = { reqMasterData: [{ status: "착수전" }], deliverablesData: [{ round: "2회차", status: "착수전" }] };
-  Migrate.data(d);
-  eq("Migrate.data: old status and round names", [d.reqMasterData[0].status, d.deliverablesData[0].round, d.deliverablesData[0].status], ["진행전", "2차", "대기"]);
-  const v = { vocData: [{ vocType: "VOC", status: "대기" }, { vocType: "버그", status: "완료", targetDate: "2026-03-01" }, { vocType: "VOC", status: "제외" }, { vocType: "이슈", status: "제외" }] };
-  Migrate.data(v);
-  eq("Migrate.data: VOC 구분 → 판정, 제외 → 완료 (+ 설명 종결 when undecided), closedDate from target",
-    v.vocData.map(x => [x.vocType, x.status, x.closedDate || ""]),
-    [["미판정", "진행전", ""], ["오류", "완료", "2026-03-01"], ["설명 종결", "완료", ""], ["설명 종결", "완료", ""]]);
-  const dj = { defectData: [{ judge: "개선요청" }, { defectJudge: "설명종결" }, { judge: "이슈" }, { judge: "결함(심각)" }], weeklyReportsData: [{ depItems: {} }], riskData: [{ source: "T:1" }] };
-  Migrate.data(dj);
-  eq("Migrate.data: old defect judgements → 결함 아님, depItems · risk source removed",
-    [dj.defectData.map(x => x.judge || x.defectJudge).join(), "depItems" in dj.weeklyReportsData[0], "source" in dj.riskData[0]], ["결함 아님,결함 아님,결함 아님,결함(심각)", false, false]);
-  const pr = { vocData: [{ priority: "높음" }, { priority: "보통" }, { priority: "긴급" }], reqMasterData: [{ priority: "낮음" }, { priority: "상" }] };
-  Migrate.data(pr);
-  eq("Migrate.data: priority 높음 · 보통 · 낮음 → 상 · 중 · 하 (VOC · requirements)", pr.vocData.map(x => x.priority).concat(pr.reqMasterData.map(x => x.priority)), ["상", "중", "긴급", "하", "상"]);
+  // 1.0 전 자료는 변환하지 않음 — 자료 변환 단계 없음 (1.0 뒤 자료 모양을 바꿀 때만 더함)
+  eq("Migrate.data: no pre-1.0 conversion steps", Migrate.DATA_STEPS.length, 0);
   const ctx = load({ vocData: [{ system: "A", reqDate: "2026-07-01" }, { system: "A", reqDate: "2026-07-01", stage: "안정화" }, { system: "A", reqDate: "2026-07-01", stageManual: true }],
     subsystemsMeta: [{ name: "A", sdlcCode: "X" }],
     projectConfig: { customSdlcTypes: [{ code: "X", phases: [{ name: "테스트", pStart: "2026-06-01", pEnd: "2026-08-01" }] }], activeSdlcCodes: ["X"] } });

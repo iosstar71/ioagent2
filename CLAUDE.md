@@ -66,7 +66,7 @@
 | [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js`, 프로젝트 초기화(관리자) `core/data-admin.js` (`DataAdmin` — 복원 지점 · 점검 아래) |
 | 외부 의존 (일정 › WBS 옆 · 부서/시스템/협력사/일반작업) | 화면 · 패널 · WBS 칸 · 엑셀 `modules/dependency/dep-list.js` (`DepList` · `DepRules` 설정 · `RecordPanel.SCHEMAS.dep`), 계산 `Metrics.depView` · `depWarn` · `depRelink`(WBS 번호 따라감), 기준 `projectConfig.depRules` |
 | 외부 의존 · 선행 Task 현황 (현황 › 지연·이슈 「지연 · 미결 현황」 카드의 보기 · 주간보고 자동 수집 · 보기 · PPT · 메일) | `modules/dependency/dep-status.js` (`DepStatus` — `collect` · `depBodyHtml` · `predBodyHtml` · `reportRows`/`reportData` → 스냅샷 `depReport`), 한 줄 배너 `SimpleDashboardV2._lineBanner`, 계산 `WBSEngine.predStatus` · `Metrics.depBuckets` |
-| 변경 이력 (VOC · 요구사항의 바뀌기 전 행 — 주간보고 스냅샷은 시각만, 그 시각 목록을 다시 만듦) | `core/history.js` (`History.changes` · `capture` · `rowsAt` · `fromSnaps`), 저장 때 기록 SimpleL `SyncManager.save` · Workgroup 서버 `server/history.py`(store.save), 보고서 쪽 `WeeklyExport.data` · `_listsAt`, 자료 `historyData` |
+| 변경 이력 (VOC · 요구사항의 바뀌기 전 행 — 주간보고 스냅샷은 시각만, 그 시각 목록을 다시 만듦) | `core/history.js` (`History.changes` · `capture` · `rowsAt`), 저장 때 기록 SimpleL `SyncManager.save` · Workgroup 서버 `server/history.py`(store.save), 보고서 쪽 `WeeklyExport.data` · `_listsAt`, 자료 `historyData` |
 | 리스크 · 이슈 (현황 › 지연·이슈 맨 위 — 직접 등록한 것만 · 보고서) | `modules/risk/risk-issue.js` (`RiskIssue` — `cardHtml` · `addManual` · `reportData` → 스냅샷 `riskReport`, 패널 `RecordPanel.SCHEMAS.risk`), 권한 `write.riskOwn` · 서버 scope `risk`. 지연 · 미결은 여기서 다루지 않음(「지연 · 미결 현황」) |
 | 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`, 패널 `WbsDetail._predHtml` · `setPredOk` |
 | [Workgroup] 주간보고 · 회의 본문은 열 때만 (로그인 때는 머리 `_lite`) | 서버 `workgroup/server/store.py` (`BODY_FIELDS` · `_split_bodies` · `body_rows`, 표 `TB_WBS_BODY`, API `/api/db/body` · load `full`), 화면 `core/body-load.js` (`BodyLoad` — 본문이 필요한 곳에서 `if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(다시 부름)`, 받은 본문 이어 쓰기 `carry`) — 본문을 쓰는 새 화면을 만들면 이 문을 거칠 것 |
@@ -106,7 +106,7 @@
 - **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `npx -p typescript@5.6.3 tsc -p jsconfig.json` 오류 0
 - **큰 파일 나누기**: 800줄이 넘는 파일(파일 Merge `smart-merge.js` · 게시판 `notice-comm.js` 등)은 그 화면을 고칠 때 기능별 파일로(같은 객체에 `Object.assign` 으로 붙임)
 - **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
-- **보류 — 사용자가 요청할 때만**: Workgroup 덮어쓰기(`overrides/`)를 어댑터(저장 · 로그인 · 백업 인터페이스)로 옮기는 일
+- **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 보류였던 것을 원칙으로 바꿈 (2026-12-22 사용자) — 아래 5-1 의 순서대로 옮김
 
 ## 2. 화면 스타일 규칙 (UI 부채 줄이기)
 - 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
@@ -139,6 +139,21 @@
 Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업 파일 · 프로젝트 설정 · 도메인 · 스냅샷 · Phase · 실제 시작/종료 ·
 진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 확인 알림(예전 체크할 일) · Admin · Dashboard · Gantt.
 엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
+
+## 5-1. 두 판 구조 원칙 (2026-12-22 사용자와 확정 — 새 코드는 반드시 이대로)
+**두 판은 같은 구조다. 「서버 역할」을 SimpleL 은 JS 서버(브라우저 안 `LocalBackend`)가, Workgroup 은 Python 서버가 할 뿐이다.**
+1. **화면 · 저장 흐름은 한 벌**: 화면 코드 · `SyncManager` 에 판 구분을 넣지 않는다. Workgroup 이 공통 메서드를 통째로 덮어쓴 사본(`overrides/`)은 없애 가는 대상 (새로 만들지 않음)
+2. **서버 역할은 같은 약속 · 같은 순서**: 읽기 · 본문 읽기 · 저장 · 로그인 · 프로젝트 · 멤버 · 백업을 **기능 단위**의 같은 약속으로(통신 세부는 같게 하지 않음).
+   저장 단계는 두 서버가 같은 순서: 권한 → 상위 레벨 잠금 → 행 규칙 → 멤버 칸 → 충돌 → 최종 수정 · 등록자 표시 → 합치기 → 변경 이력 → 쓰기.
+   새 저장 규칙 · 기록은 **화면(`SyncManager`)이 아니라 서버 역할 자리**에 넣는다 (SimpleL `LocalBackend` · Workgroup `store.save` 둘 다)
+3. **정의는 한 곳**: 권한 표(`permissions.js` PERM-JSON)처럼 화면 · 서버가 같은 파일을 읽음 — 자료 묶음 · 표시 대상 · 본문 칸 · 이력 대상 · 체크아웃 대상도 같은 방식으로 모음 (두 언어에 따로 적지 않음)
+4. **판마다 다른 동작은 권한 표의 판별 기본값으로**: 보는 범위 · 로그인 방식처럼 같은 기능의 동작 차이는 `isLocal()` 분기가 아니라 표의 값(SimpleL 묶음 / Workgroup 묶음). 판 고유 기능의 켜고 끔은 넣지 않음
+5. **실제로 저장하는 모양은 판별로 다를 수 있음**: SimpleL 은 브라우저 저장소에 프로젝트 한 덩어리(2년 · 서브시스템 10개 규모까지 충분), Workgroup 은 DB 묶음별 + 본문 따로 — 약속 뒤에 숨겨 화면은 모름 (본문 읽기도 같은 약속: SimpleL 은 메모리에서 바로)
+6. **판 고유 기능은 판 구분 유지**: SimpleL 파일 기능(작업 폴더 · 보내기/받기 · 병합 · 보고용 HTML · 샘플) / Workgroup 체크아웃 · 채팅 · 첨부 · 감사 · 다운로드 제한
+7. **규칙 두 벌(JS · Python)은 공통 시험 사례 파일로 묶음**: 같은 입력 → 같은 결과를 두 쪽 시험이 확인
+8. **서버의 최종 확인은 유지**: 화면은 미리 막는 안내, 서버(두 판의 서버 역할)는 최종 확인 · 기록 — 일반 보안 점검(클라이언트 검증만 금지) · 동시 수정 정확성 때문
+9. **자료 변환**: 1.0 전 자료(시험 자료)는 변환하지 않음. 1.0 뒤에는 「변환이 필요 없게」(새 칸 더하기 · 읽을 때 해석) 먼저, 꼭 필요하면 서버 역할로 두 판 같은 단계 번호
+- 진행 순서와 지금 위치는 `docs/HANDOFF.md` 「두 판 구조 표준화」
 
 ## 5. 두 판 운영 (한 코드)
 - 화면 코드는 한 벌. 판마다 다른 것:
