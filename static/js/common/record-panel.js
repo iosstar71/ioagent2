@@ -249,7 +249,7 @@ var RecordPanel = {
     }
     return `<input type="${f.type === "date" ? "date" : "text"}" value="${escapeAttr(v)}"${f.ro ? " readonly" : ""} ${ch}>`;
   },
-  // 최종 수정한 사람 · 시각 (저장할 때 붙음 — 화면 SyncManager._stampRows · 서버 store.self_stamp)
+  // 최종 수정한 사람 · 시각 (저장할 때 서버 역할이 붙임 — ServerRules.stamp · 서버 store.self_stamp)
   updHtml(row) {
     if (!row || !row._updBy) return "";
     return `<div class="rec-upd">${escapeHtml(I18N.tf("최종 수정: {who} · {at}", { who: row._updBy, at: DayUtil.show(row._upd || "") }))}</div>`;

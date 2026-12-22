@@ -368,7 +368,7 @@ var AuthManager = {
   async _upgradeLocalHash(u, clientHash, fromLegacyKey) {
     try {
       const row = Object.assign({}, u, { pwdHash: await PwdHash.make(clientHash) });
-      const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password-upgrade(${row.empNo})`);
+      const res = await LocalBackend.setAccount(row, `password-upgrade(${row.empNo})`);
       if (!res.ok) { console.warn("[Auth] password format upgrade not saved:", res.error); return; }
       u.pwdHash = row.pwdHash;
       if (res.data && res.data.projectUsers) DataRegistry.set("projectUsers", res.data.projectUsers);
@@ -572,7 +572,7 @@ var AuthManager = {
       if (!chk.ok) return this._err("pcErrorMessage", chk.message);
       const row = Object.assign({}, chk.user, { pwdHash: await this.storedHash(newHash), pwdTemp: false, pwdAt: this.pwdStamp() });
       delete row.pwdReset;
-      const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password(${row.empNo})`);
+      const res = await LocalBackend.setAccount(row, `password(${row.empNo})`);
       if (!res.ok) return this._err("pcErrorMessage", res.error || "변경 실패");
       DataRegistry.set("projectUsers", res.data.projectUsers);
       SyncManager.setBaseline(["projectUsers"], res.revs);

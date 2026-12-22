@@ -154,6 +154,7 @@ async function main() {
     // PM: 서브시스템 · 작업자 · Task 만들기
     await pm.evaluate(async () => {
       projectConfig.projectName = "협업 시험 프로젝트"; ProjectManager.syncLocalName(projectConfig.projectName);   // 화면의 이름 바꾸기와 같은 길
+      projectConfig.leadUpperEdit = true;   // 작은 프로젝트: PL 도 담당 서브시스템의 상위 레벨(1 · 2) Task 를 고침 (아래 시험이 2레벨 이름을 고침 — 서버 역할의 상위 레벨 잠금)
       subsystemsMeta = [{ domain: "기본분야", code: "W1", name: "W1", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }, { domain: "기본분야", code: "W2", name: "W2", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }];
       wbsData = [{ id: "1", level: 1, system: "W1", name: "W1 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "1.1", level: 2, system: "W1", name: "W1 설계", weight: 100, pProg: 0, aProg: 0 },
                  { id: "2", level: 1, system: "W2", name: "W2 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "2.1", level: 2, system: "W2", name: "W2 설계", weight: 100, pProg: 0, aProg: 0 }];

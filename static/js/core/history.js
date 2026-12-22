@@ -34,19 +34,6 @@ var History = {
     (oldRows || []).forEach(o => { if (o && !used.has(o)) out.push({ k: key, u: this.keyOf(o), system: String(o.system || ""), until: at, by, row: JSON.parse(JSON.stringify(o)) }); });
     return out;
   },
-  // [SimpleL] 저장 직전: 기준본(baselineVal)과 지금 자료를 비교해 이력에 더함 → 더했으면 true (historyData 도 함께 저장)
-  capture(keys, baselineVal) {
-    const at = DayUtil.stamp(), by = String(Permission.user().name || Permission.user().empNo || "");
-    let add = [];
-    keys.filter(k => this.KEYS.indexOf(k) !== -1).forEach(k => {
-      const old = [];
-      (baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { if (r) old.push(r); }));
-      add = add.concat(this.changes(k, old, DataRegistry.get(k), at, by));
-    });
-    if (!add.length) return false;
-    DataRegistry.set("historyData", this.list().concat(add));
-    return true;
-  },
   // 그 시각(at)의 행 목록: 행마다 「until 이 at 보다 뒤인 첫 이력」의 값, 없으면 지금 행
   rowsAt(key, at, live) {
     const by = new Map();

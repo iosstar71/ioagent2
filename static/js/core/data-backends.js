@@ -229,54 +229,101 @@ var LocalBackend = {
     return { ok: true, data, revs };
   },
 
-  async save(changes, force, who) {
+  // 저장 — SimpleL 의 「서버 역할」. Workgroup Python 서버(store.save)와 같은 단계 · 같은 순서 (CLAUDE.md 5-1):
+  //  파티션마다 ① 권한(+ 기준선 확정 역할은 확정 · 반려만) ② 상위 레벨 잠금 ③ 행 규칙 ④ 충돌 ⑤ 등록자 · 최종 수정 표시,
+  //  허용 칸만 고치는 역할은 바뀐 칸(patch)을 저장본에 얹음 → ⑥ 합치기 ⑦ 변경 이력 ⑧ 쓰기
+  //  화면(SyncManager.diff)이 같은 규칙으로 미리 막지만, 최종 확인 · 기록은 여기서 (막힌 것은 blocked 로 돌려줌)
+  async save(changes, force, who, opts = {}) {
+    const user = Permission.user(), role = Permission.role(), now = DayUtil.stamp(), trusted = !!opts._account;
+    const cfg = (typeof projectConfig !== "undefined" && projectConfig) || {};
     const groups = {};
-    Object.keys(changes).forEach(k => {
-      const pid = this._pidFor(k);
-      if (!groups[pid]) groups[pid] = { stored: this._read(pid) || {}, revs: this._readRevs(pid), keys: [] };
-      groups[pid].keys.push(k);
-    });
-    const conflicts = [];
+    const group = pid => groups[pid] || (groups[pid] = { stored: this._read(pid) || {}, revs: this._readRevs(pid), keys: [] });
+    Object.keys(changes).forEach(k => group(this._pidFor(k)).keys.push(k));
+    const conflicts = [], blocked = [], accepted = {};
     Object.keys(groups).forEach(pid => {
       const g = groups[pid];
       g.keys.forEach(k => {
-        const kRevs = g.revs[k] || {};
-        const ch = changes[k];
-        Object.keys(ch.parts).forEach(p => {
+        const ch = changes[k], kRevs = g.revs[k] || {};
+        const sp = Partition.split(k, (k in g.stored) ? g.stored[k] : DataRegistry.get(k));
+        const ok = {};
+        const conflict = p => {
           const cur = kRevs[p] ? kRevs[p].rev : 0;
-          const base = ch.base[p] || 0;
-          if (cur !== base) conflicts.push({ key: k, part: p, by: kRevs[p] ? kRevs[p].by : "", at: kRevs[p] ? kRevs[p].at : "" });
+          if (cur !== (ch.base[p] || 0)) conflicts.push({ key: k, part: p, by: kRevs[p] ? kRevs[p].by : "", at: kRevs[p] ? kRevs[p].at : "" });
+        };
+        const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
+        Object.keys(ch.parts || {}).forEach(p => {
+          const inc = ch.parts[p], prev = sp.get(p);
+          const row = inc && !Array.isArray(inc) ? inc : (prev && !Array.isArray(prev) ? prev : null);
+          // ① 권한 — 기준선 확정 역할: 확정 대기 변경안의 결정만 받고 그 밖의 설정은 저장본 그대로
+          if (trusted) { conflict(p); ok[p] = inc; return; }   // 계정 약속(setAccount): 암호 확인은 그쪽에서 끝남
+          if (!Permission.canWritePart(k, p, row)) {
+            if (k === "projectConfig" && Permission.canConfirmBaseline() && RowRules.baselineOnly(inc, prev)) { conflict(p); ok[p] = Object.assign({}, prev, { baselines: inc.baselines }); }
+            else refuse(p);
+            return;
+          }
+          // ② WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · (수동) 가중치
+          if (k === "wbsData" && Permission.allows("upperLock") && !(role === "LEAD" && cfg.leadUpperEdit)
+              && ServerRules.upperChanged(inc, prev, Permission.upperLevel(), cfg.wbsWeightMode === "MANUAL")) { refuse(p, I18N.t("상위 레벨")); return; }
+          // ③ 행 단위 규칙 (자기 등록만 지우기 · 남의 회의는 내 Action Item 만 …)
+          if (RowRules.check(k, role, user, inc, prev)) { refuse(p); return; }
+          // ④ 충돌 ⑤ 표시
+          conflict(p);
+          ok[p] = ServerRules.stamp(k, user, inc, prev, now);
         });
+        // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 저장본 행에 얹음 (파티션 버전 없이 행 단위)
+        Object.keys(ch.patch || {}).forEach(p => {
+          const prev = sp.get(p);
+          ok[p] = ServerRules.stamp(k, user, RowRules.applyPatch(DataRegistry.clone(prev), ch.patch[p]), prev, now);
+        });
+        accepted[k] = ok;
       });
     });
     if (conflicts.length && !force) return { ok: false, conflict: true, conflicts };
 
-    const now = DayUtil.stamp();
-    const out = {};
-    const outRevs = {};
+    const out = {}, outRevs = {};
+    let hist = [];
     try {
       Object.keys(groups).forEach(pid => {
         const g = groups[pid];
         g.keys.forEach(k => {
-          const ch = changes[k];
-          const base = (k in g.stored) ? g.stored[k] : DataRegistry.get(k);
-          g.stored[k] = Partition.merge(k, base, ch.parts);
+          const ok = accepted[k] || {};
+          const before = (k in g.stored) ? g.stored[k] : DataRegistry.get(k);
+          // ⑥ 합치기 ⑦ 변경 이력 (VOC · 요구사항의 바뀌기 전 행)
+          const merged = ServerRules.clampProgress(k, Partition.merge(k, before, ok));
+          if (History.KEYS.indexOf(k) !== -1) hist = hist.concat(History.changes(k, Array.isArray(before) ? before : [], Array.isArray(merged) ? merged : [], now, String(user.name || user.empNo || "")));
+          g.stored[k] = merged;
           g.revs[k] = g.revs[k] || {};
-          Object.keys(ch.parts).forEach(p => {
+          Object.keys(ok).forEach(p => {
             const cur = g.revs[k][p] ? g.revs[k][p].rev : 0;
             g.revs[k][p] = { rev: cur + 1, by: who || "", at: now };
           });
           out[k] = g.stored[k];
           outRevs[k] = g.revs[k];
         });
-        g.stored.savedAt = new Date().toISOString();
-        this._write(pid, g.stored, g.revs);
+      });
+      if (hist.length) {
+        const g = group(this._pidFor("historyData")), hr = g.revs.historyData = g.revs.historyData || {};
+        g.stored.historyData = (Array.isArray(g.stored.historyData) ? g.stored.historyData : []).concat(hist);
+        [...new Set(hist.map(e => e.system))].forEach(p => { hr[p] = { rev: (hr[p] ? hr[p].rev : 0) + 1, by: who || "", at: now }; });
+        out.historyData = g.stored.historyData;
+        outRevs.historyData = hr;
+      }
+      // ⑧ 쓰기
+      Object.keys(groups).forEach(pid => {
+        groups[pid].stored.savedAt = new Date().toISOString();
+        this._write(pid, groups[pid].stored, groups[pid].revs);
       });
     } catch (e) {
       return { ok: false, error: "브라우저 저장소 용량 초과 또는 접근 불가: " + e.message };
     }
     if (out.projectConfig && out.projectConfig.projectName && typeof ProjectManager !== "undefined") ProjectManager.syncLocalName(out.projectConfig.projectName);
-    return { ok: true, data: out, revs: outRevs };
+    return { ok: true, data: out, revs: outRevs, blocked };
+  },
+
+  // 계정 한 줄 쓰기 — 로그인 약속(암호 바꾸기 · 예전 형식 암호 올리기 · 가입)의 JS 서버 쪽 (Workgroup /api/auth/*)
+  //  로그인 전이라 자료 저장 권한으로 보지 않음 — 부르는 곳이 암호를 먼저 확인함
+  setAccount(row, who, base) {
+    return this.save({ projectUsers: { parts: { [row.empNo]: row }, base: base !== undefined ? { [row.empNo]: base } : {} } }, base === undefined, who, { _account: true });
   },
 
   // 전체 덮어쓰기 (초기화/샘플 복원/백업 복원 전용) — 공통 데이터는 기본 프로젝트 위치에 저장
@@ -384,15 +431,17 @@ var ServerBackend = {
   async load(keys) {
     const res = await this.request("/api/db/load", { keys: keys || null });
     if (!res.ok) return { ok: false, error: res.message || "DB 조회 실패", network: res.network, authRequired: res.authRequired };
+    if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
   },
 
   async save(changes, force, who, opts = {}) {
     const res = await this.request("/api/db/save", { changes, force: !!force, lockBypass: !!opts.lockBypass }, "POST", 20000);
+    if (res.locks && typeof LockManager !== "undefined" && LockManager.update) LockManager.update(res.locks);
     // [Workgroup] 체크아웃 잠금으로 막힘 — 아무것도 저장되지 않음
     if (res.httpStatus === 423 || res.locked) return { ok: false, locked: res.locked || [] };
     if (res.httpStatus === 409 || res.conflict) return { ok: false, conflict: true, conflicts: res.conflicts || [] };
     if (!res.ok) return { ok: false, error: res.message || "DB 저장 실패", network: res.network, authRequired: res.authRequired };
-    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [], rowConflicts: res.rowConflicts || [] };
+    return { ok: true, data: res.data || {}, revs: res.revs || {}, blocked: res.blocked || [], rowConflicts: res.rowConflicts || [], rowRefused: res.rowRefused || [] };
   }
 };

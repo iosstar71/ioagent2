@@ -237,7 +237,7 @@ Object.assign(AuthManager, {
       if (!chk.ok) return this._err("pcErrorMessage", chk.message);
       const row = Object.assign({}, chk.user, { pwdHash: newHash, pwdTemp: false });
       delete row.pwdReset;
-      const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password(${row.empNo})`);
+      const res = await LocalBackend.setAccount(row, `password(${row.empNo})`);
       if (!res.ok) return this._err("pcErrorMessage", res.error || "변경 실패");
       DataRegistry.set("projectUsers", res.data.projectUsers);
       SyncManager.setBaseline(["projectUsers"], res.revs);
@@ -278,7 +278,7 @@ Object.assign(AuthManager, {
       if (!u) return this._err("lockErrorMessage", `등록되지 않은 멤버 ID(${empNo})입니다.`);
       const row = Object.assign({}, u, { pwdHash: "", pwdTemp: false });
       delete row.pwdReset;
-      const res = await LocalBackend.save({ projectUsers: { parts: { [row.empNo]: row }, base: {} } }, true, `password-reset(${row.empNo})`);
+      const res = await LocalBackend.setAccount(row, `password-reset(${row.empNo})`);
       if (!res.ok) return this._err("lockErrorMessage", res.error || "초기화 실패");
       DataRegistry.set("projectUsers", res.data.projectUsers);
       SyncManager.setBaseline(["projectUsers"], res.revs);
@@ -350,7 +350,7 @@ Object.assign(AuthManager, {
     if (SyncManager.isLocal()) {
       await LocalBackend.load(["projectUsers"]).then(r => { if (r.data.projectUsers) DataRegistry.set("projectUsers", r.data.projectUsers); });
       if (ProjectContext.findAny(empNo)) return this._err("regErrorMessage", `이미 등록된 멤버 ID(${empNo})입니다.`);
-      const res = await LocalBackend.save({ projectUsers: { parts: { [empNo]: newUser }, base: { [empNo]: 0 } } }, false, "self-register");
+      const res = await LocalBackend.setAccount(newUser, "self-register", 0);
       if (!res.ok) return this._err("regErrorMessage", res.error || "등록 실패 (이미 등록된 멤버 ID일 수 있습니다)");
       DataRegistry.set("projectUsers", res.data.projectUsers);
       SyncManager.setBaseline(["projectUsers"], res.revs);

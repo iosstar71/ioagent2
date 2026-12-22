@@ -21,7 +21,14 @@ var Exchange = {
 
   _rank(role) { return this.RANK[AuthManager.normalizeRole(role)] || 1; },
   _rowKey(r) { return String((r && (r._uid || r.id)) || ""); },
-  _canon(k, r) { return Partition.canon(k, r); },
+  // 같은 행인가: 사람이 고친 칸만 봄 — "_" 로 시작하는 칸(고유 키 · 수정 시각 · 계산 값 _sumWeight …)과 계산 값(volatile)은 뺌
+  //  (서버 역할의 최종 수정 표시 ServerRules.stamp 와 같은 기준 — 다르면 수정 시각이 같아도 「받을 행」으로 보였음)
+  _canon(k, r) {
+    if (!r || typeof r !== "object") return JSON.stringify(r);
+    const vol = (DataRegistry.DEFS[k] || {}).volatile || [], o = {};
+    Object.keys(r).sort().forEach(f => { if (f[0] !== "_" && vol.indexOf(f) === -1) o[f] = r[f]; });
+    return JSON.stringify(o);
+  },
   // 서브시스템에 속한 행인지 (주간보고는 서브시스템 보고만, 회의는 서브시스템 회의만 — 종합 · ALL 은 프로젝트 설정 묶음)
   _sysOf(k, r) {
     if (!r) return "";

@@ -237,10 +237,8 @@ var SyncManager = {
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
     Partition.touch();   // 저장은 늘 지금 값으로 비교
-    this._stampRows(scopeKeys);
-    // [SimpleL] 변경 이력: VOC · 요구사항의 바뀌기 전 행 (Workgroup 은 서버가 기록)
-    const histKeys = this.isLocal() && History.capture(scopeKeys, this.baselineVal) && scopeKeys.indexOf("historyData") === -1 ? scopeKeys.concat(["historyData"]) : scopeKeys;
-    const d = this.diff(histKeys);
+    // 등록자 · 최종 수정 표시 · 변경 이력 · 허용 칸 반영은 서버 역할(LocalBackend.save · Workgroup store.save)이 함
+    const d = this.diff(scopeKeys);
     const blockedList = this.blockedSummary(d);
     const changes = this._changesOf(d);
     // [Workgroup] onlyParts: {key: Set(파티션)} — 체크인할 서브시스템만 저장
@@ -270,48 +268,13 @@ var SyncManager = {
     return this._commit(changes, !!opts.force, opts);
   },
 
-  // 보낼 변경: 파티션(parts · base) + 허용 칸만 고치는 역할의 바뀐 칸(patch) — Workgroup 덮어쓰기(save)도 씀
+  // 보낼 변경: 파티션(parts · base) + 허용 칸만 고치는 역할의 바뀐 칸(patch — 서버 역할이 저장본 행에 얹음)
   _changesOf(d) {
     const changes = {};
     Object.keys(d).forEach(k => {
-      if (d[k].patch && this.isLocal()) {   // SimpleL: 바뀐 칸을 기준본에 얹은 파티션으로 저장
-        Object.keys(d[k].patch).forEach(p => { d[k].parts[p] = RowRules.applyPatch(DataRegistry.clone((this.baselineVal[k] || new Map()).get(p)), d[k].patch[p]); d[k].base[p] = (this.baseRevs[k] || {})[p] || 0; });
-        delete d[k].patch;
-      }
       if (Object.keys(d[k].parts).length || d[k].patch) changes[k] = Object.assign({ parts: d[k].parts, base: d[k].base }, d[k].patch ? { patch: d[k].patch } : {});
     });
     return changes;
-  },
-  // 새 행의 등록자(regBy) — 「자기가 등록한 행만 지우기 · 고치기」 규칙의 기준 (서버도 같은 값을 붙임: store.self_stamp)
-  REG_KEYS: ["vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData", "riskData"],
-  _stampReg(keys) {
-    const me = String(Permission.user().empNo || "");
-    if (!me) return;
-    keys.filter(k => this.REG_KEYS.indexOf(k) !== -1).forEach(k => {
-      const cur = DataRegistry.get(k);
-      if (!Array.isArray(cur)) return;
-      const old = new Set();
-      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { if (r && r.id != null) old.add(String(r.id)); }));
-      cur.forEach(r => { if (r && !r.regBy && r.id != null && !old.has(String(r.id))) r.regBy = me; });
-    });
-  },
-  // 저장할 때 바뀐 행에 최종 수정 시각 · 사람(_upd · _updBy) — 화면 표시(RecordPanel.updHtml) · 받은 파일을 적용할 때 더 새 행을 고르는 기준(Exchange)
-  //  Workgroup 은 서버(store.self_stamp)가 같은 값을 다시 붙임
-  STAMP_KEYS: DataSets.keys("stamp"),
-  _stampRows(keys) {
-    this._stampReg(keys);
-    const now = DayUtil.stamp(), who = String(Permission.user().name || Permission.user().empNo || "");
-    const key = r => String((r && (r._uid || r.id)) || "");
-    keys.filter(k => this.STAMP_KEYS.indexOf(k) !== -1).forEach(k => {
-      const cur = DataRegistry.get(k);
-      if (!Array.isArray(cur)) return;
-      const base = new Map();
-      (this.baselineVal[k] || new Map()).forEach(v => (Array.isArray(v) ? v : [v]).forEach(r => { const id = key(r); if (id) base.set(id, Partition.canon(k, r)); }));
-      cur.forEach(r => {
-        const id = key(r);
-        if (id && base.get(id) !== Partition.canon(k, r)) { r._upd = now; if (who) r._updBy = who; }
-      });
-    });
   },
 
   // [Standalone] 사람이 누른 저장이면 JSON 파일도 남김 (SaveFolder — Standalone 에만 있음)

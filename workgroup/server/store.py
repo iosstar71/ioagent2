@@ -50,6 +50,7 @@ from .audit import diff_events as audit_diff
 # ---------------------------------------------------------------------------
 ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
 STAMP_KEYS = set(dataset_keys("stamp"))
+REG_KEYS = set(dataset_keys("reg"))   # 새 행의 등록자(regBy) — 정의: static/js/core/datasets.js
 
 
 def same_rows(a, b):
@@ -60,7 +61,8 @@ def same_rows(a, b):
 
 
 def self_stamp(key, user, incoming, stored):
-    """저장 때 서버가 붙이는 값: 새 행의 등록자(regBy) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt)"""
+    """저장 때 서버가 붙이는 값: 새 행의 등록자(regBy) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
+    SimpleL 의 JS 서버도 같은 규칙 (static/js/core/server-rules.js ServerRules.stamp)"""
     if not isinstance(incoming, (list, dict)):
         return incoming
     old = {str(r.get("id")): r for r in (stored if isinstance(stored, list) else [stored] if isinstance(stored, dict) else []) if isinstance(r, dict)}
@@ -70,7 +72,7 @@ def self_stamp(key, user, incoming, stored):
         if not isinstance(r, dict):
             continue
         prev = old.get(str(r.get("id")))
-        if prev is None and not r.get("regBy") and key in ("vocData", "defectData", "patchData", "meetingsData", "reqMasterData", "dependencyData", "riskData"):
+        if prev is None and not r.get("regBy") and key in REG_KEYS:
             r["regBy"] = user["empNo"]
         elif prev is not None and prev.get("regBy") and r.get("regBy") != prev.get("regBy"):
             r["regBy"] = prev["regBy"]   # 등록자는 바꿀 수 없음

@@ -1,6 +1,6 @@
 # PM Hub (IOSTAR-PM) 자료 정의
 
-프로젝트 하나의 자료는 아래 묶음으로 저장된다. 정의는 한 곳 `static/js/core/datasets.js` (`DATASETS` — 화면 `DataRegistry.DEFS` 와 Workgroup 서버 `settings.DATASETS` 가 같은 JSON 을 읽음; 나눔 단위 `part` · 권한 종류 `scope` · 본문 칸 `body` · 이력 `history` · 체크아웃 `lock` · 최종 수정 표시 `stamp` · 보는 범위 `view` · 초기화 대상 `task` · 공통 `global`). 묶음이나 표시를 바꾸면 이 파일 한 곳만 고친다.
+프로젝트 하나의 자료는 아래 묶음으로 저장된다. 정의는 한 곳 `static/js/core/datasets.js` (`DATASETS` — 화면 `DataRegistry.DEFS` 와 Workgroup 서버 `settings.DATASETS` 가 같은 JSON 을 읽음; 나눔 단위 `part` · 권한 종류 `scope` · 본문 칸 `body` · 이력 `history` · 체크아웃 `lock` · 최종 수정 표시 `stamp` · 등록자 `reg` · 보는 범위 `view` · 초기화 대상 `task` · 공통 `global`). 묶음이나 표시를 바꾸면 이 파일 한 곳만 고친다.
 자료 모양 번호는 `projectConfig.schemaVersion` (지금 **2**, `core/migrate.js` 의 `Migrate.VERSION`).
 
 **자료 모양을 바꿀 때 규칙**

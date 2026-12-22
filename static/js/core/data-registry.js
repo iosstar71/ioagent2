@@ -365,7 +365,7 @@ var Permission = {
         return r.scope === "SYS" && SubsysList.has(this.ownSubsystem(), r.scopeValue);
       }
       case "shared": return this.allows("shared");
-      case "history": return SyncManager.isLocal();   // Workgroup 은 서버가 기록 (server/history.py)
+      case "history": return false;   // 화면은 쓰지 않음 — 서버 역할이 저장할 때 기록 (LocalBackend.save · server/history.py)
       case "risk": return this.allows("subsystemAll") || (this.allows("riskOwn") && SubsysList.has(this.ownSubsystem(), part) && String(part || "") !== "");
       case "personal": {
         const r = row || (DataRegistry.get(key) || []).find(x => String(x.id) === String(part)) || {};
