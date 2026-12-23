@@ -398,7 +398,7 @@ var DeckTemplate = {
   previewMapping(weekNum) {
     const vals = this.values(weekNum);
     const cur = this.custom();
-    const esc = s => typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s);
+    const esc = escapeHtml;
     const scalarRows = Object.keys(vals).filter(k => !Array.isArray(vals[k]))
       .map(k => `<tr><td><code>{{${esc(k)}}}</code></td><td>${esc(vals[k])}</td></tr>`).join("");
     const listInfo = Object.keys(vals).filter(k => Array.isArray(vals[k]))
@@ -407,11 +407,11 @@ var DeckTemplate = {
     if (!w) return showToast("⚠️ 팝업이 차단되었습니다. 브라우저 팝업을 허용해 주세요.", "warning");
     w.document.open();
     w.document.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><title>PPTX 양식 치환 미리보기</title>
-      <style>body{font-family:'Malgun Gothic',sans-serif;padding:20px;color:#1e293b;background:#f8fafc;}h2{margin:0 0 8px;}table{width:100%;border-collapse:collapse;background:#fff;margin-top:12px;}th,td{border:1px solid #e2e8f0;padding:7px 10px;text-align:left;font-size:13px;}th{background:#191d24;color:#fff;}code{background:#f1f5f9;padding:2px 5px;border-radius:4px;color:#b91c1c;}</style></head>
+      <!-- debt-ok: 미리보기 새 창 (테마 없음) --><style>body{font-family:'Malgun Gothic',sans-serif;padding:20px;color:#1e293b;background:#f8fafc;}h2{margin:0 0 8px;}table{width:100%;border-collapse:collapse;background:#fff;margin-top:12px;}th,td{border:1px solid #e2e8f0;padding:7px 10px;text-align:left;font-size:13px;}th{background:#191d24;color:#fff;}code{background:#f1f5f9;padding:2px 5px;border-radius:4px;color:#b91c1c;}</style></head>
       <body><h2>📽 커스텀 PPTX 양식 치환 데이터 미리보기</h2>
       <div>적용 양식: <b>${esc(cur ? cur.name : "기본 양식")}</b></div>
       <ul>${listInfo}</ul>
-      <table><thead><tr><th style="width:240px;">치환 키</th><th>실제 채워질 값</th></tr></thead><tbody>${scalarRows}</tbody></table></body></html>`);
+      <!-- debt-ok: 미리보기 새 창 (테마 없음) --><table><thead><tr><th style="width:240px;">치환 키</th><th>실제 채워질 값</th></tr></thead><tbody>${scalarRows}</tbody></table></body></html>`);
     w.document.close();
   },
 
@@ -419,7 +419,7 @@ var DeckTemplate = {
     const box = document.getElementById("deckTemplateBox");
     if (!box) return;
     const cur = this.custom();
-    const esc = s => typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s);
+    const esc = escapeHtml;
     box.innerHTML = `
       <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8 u-mb-8">
         <div class="u-fs-sm">

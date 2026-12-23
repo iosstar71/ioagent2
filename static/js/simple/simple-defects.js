@@ -27,7 +27,7 @@ var DefectList = {
   },
 
   _getJudge(v) {
-    if (typeof Metrics !== "undefined" && typeof Metrics.defectJudgeOf === "function") return Metrics.defectJudgeOf(v);
+    if (typeof Metrics.defectJudgeOf === "function") return Metrics.defectJudgeOf(v);
     if (v && v.judge && this.JUDGES.indexOf(v.judge) !== -1) return v.judge;
     if (v && (v.severity === "Critical" || v.severity === "치명" || v.severity === "상" || v.severity === "긴급")) return "결함(심각)";
     if (v && (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "중")) return "결함(일반)";
@@ -43,9 +43,9 @@ var DefectList = {
   },
 
   _afterChange() {
-    if (typeof persistChanges === "function") persistChanges();
-    if (typeof renderDashboard === "function") try { renderDashboard(); } catch (e) {}
-    if (typeof renderPhaseMatrix === "function") try { renderPhaseMatrix(); } catch (e) {}
+    persistChanges();
+    if (typeof renderDashboard === "function") try { renderDashboard(); } catch (e) { console.warn("[simple-defects]", e); }
+    try { renderPhaseMatrix(); } catch (e) { console.warn("[simple-defects]", e); }
     DefectList.render();
   },
 
@@ -61,9 +61,9 @@ var DefectList = {
         else if (act === "add") ListKit.add("defect");
         else if (act === "detail") {
           const idx = DefectList.list().findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
-          if (idx !== -1 && typeof RecordPanel !== "undefined") RecordPanel.open("defect", idx);
+          if (idx !== -1) RecordPanel.open("defect", idx);
         }
-        else if (act === "patch" && typeof PatchList !== "undefined") PatchList.copyFromDefect(id);
+        else if (act === "patch") PatchList.copyFromDefect(id);
         return;
       }
     });
@@ -136,7 +136,7 @@ var DefectList = {
       empty: `<tr><td colspan="${ListKit.cols("defect", "table").length}" class="u-tc u-c-muted u-p-24">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`,
       after: () => {
         RecordPanel.decorate("defect");
-        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("defectTable", ListKit.cols("defect", "table").length, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        GridPaste.appendNewRow("defectTable", ListKit.cols("defect", "table").length, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
         ColResize.apply(document.getElementById("defectTable"));
         I18N.translateTree(tbody);
       }

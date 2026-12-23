@@ -76,6 +76,17 @@ class ServerApiTest(unittest.TestCase):
                 time.sleep(0.2)
         cls.admin = cls.ready("admin")
 
+    def test_zz_log_files(self):
+        """로그 파일은 항상 (--silent 여도): 서버 기록에 시작 줄, 요청은 접속 로그에만"""
+        logs = self.tmp / "logs"
+        srv = list(logs.glob("server_*.log"))
+        acc = list(logs.glob("access_*.log"))
+        self.assertTrue(srv and acc, list(logs.iterdir()) if logs.exists() else "no logs folder")
+        time.sleep(0.3)
+        self.assertIn("[START]", srv[0].read_text(encoding="utf-8"))
+        self.assertIn("/api/", "".join(p.read_text(encoding="utf-8") for p in acc))
+        self.assertNotIn("/api/db/ping", srv[0].read_text(encoding="utf-8"))
+
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate()
@@ -1609,6 +1620,52 @@ class SsoTest(unittest.TestCase):
             self.__class__._admin_pwd = "Ssoadmin2026x"
             s, d = self.login("admin", "Ssoadmin2026x")
         return d["token"]
+
+
+class LoggerTest(unittest.TestCase):
+    """서버 로그: 날짜 파일 · 크기 나눔(_2) · 보관 기간 정리 · 수준 · 접속 로그 따로 · 오류 원인 전체는 파일에만"""
+
+    def test_logger_files(self):
+        tmp = Path(tempfile.mkdtemp(prefix="axpmys_log_"))
+        sys.path.insert(0, str(ROOT))
+        try:
+            from server import logger, settings
+            settings.LOG_DIR, settings.LOG_SILENT_MODE = tmp, True
+            settings.APP_CONFIG.update({"log_max_mb": "0", "log_keep_days": "30", "log_level": "INFO", "access_log": "1"})
+            (tmp / "server_20000101.log").write_text("old")
+            (tmp / "access_20000101_2.log").write_text("old")
+            (tmp / "notes.txt").write_text("keep")
+            self.assertEqual(logger.cleanup(), 2)
+            self.assertTrue((tmp / "notes.txt").exists())
+            logger.write_server_log("[INFO] hello")
+            logger.write_server_log("[NET] dropped")                       # DEBUG — INFO 에서는 남지 않음
+            logger.write_server_log("[ERROR] boom", detail="Traceback\n  line 1\nValueError: x")
+            logger.write_access_log("127.0.0.1 GET /api/db/ping 200")
+            logger.close_all()
+            srv = sorted(tmp.glob("server_*.log"))
+            acc = sorted(tmp.glob("access_*.log"))
+            self.assertEqual((len(srv), len(acc)), (1, 1))
+            text = srv[0].read_text(encoding="utf-8")
+            self.assertIn("[INFO] hello", text)
+            self.assertNotIn("dropped", text)
+            self.assertIn("    ValueError: x", text)
+            self.assertNotIn("GET /api", text)
+            self.assertIn("GET /api/db/ping", acc[0].read_text(encoding="utf-8"))
+            # 크기 나눔: 1MB 한도를 넘으면 같은 날 _2
+            settings.APP_CONFIG["log_max_mb"] = "1"
+            srv[0].write_text("x" * (1024 * 1024 + 10))
+            logger.write_server_log("[INFO] after limit")
+            logger.close_all()
+            parts = sorted(p.name for p in tmp.glob("server_*.log"))
+            self.assertEqual(len(parts), 2, parts)
+            self.assertTrue(parts[1].endswith("_2.log"), parts)
+            self.assertEqual(logger.level_of("[SECURITY WARNING] x"), "ERROR")
+            self.assertEqual(logger.level_of("[TLS] x"), "WARN")
+        finally:
+            sys.path.remove(str(ROOT))
+            for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                sys.modules.pop(m, None)
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ if (typeof window.HomeScreenManager === "undefined") {
       const exp = projectConfig.exportSettings || {};
       const selTheme = document.getElementById("cfgExportUnifiedTheme");
       if (selTheme) {
-        if (typeof ExcelSync !== "undefined" && ExcelSync.fillExportThemeSelect) {
+        if (ExcelSync.fillExportThemeSelect) {
           if (!selTheme.options.length) ExcelSync.fillExportThemeSelect(selTheme);
           const raw = exp.exportTheme || exp.unifiedTheme || exp.xlsxTheme || exp.docxTheme || "Navy";
           selTheme.value = ExcelSync.normalizeExportTheme ? ExcelSync.normalizeExportTheme(raw) : raw;
@@ -74,7 +74,7 @@ if (typeof window.HomeScreenManager === "undefined") {
       if (typeof projectConfig === "undefined" || !projectConfig) return;
       if (role) projectConfig.roleHomeSettings[role] = val || "EXECUTIVE";
       if (typeof saveDataToStorage === "function") saveDataToStorage();
-      if (typeof showToast === "function") showToast("🚪 역할별 첫 화면 설정이 저장되었습니다.");
+      showToast("🚪 역할별 첫 화면 설정이 저장되었습니다.");
     }
   };
 }
@@ -83,8 +83,8 @@ if (typeof window.ExecRisk === "undefined") {
 }
 if (typeof window.renderDashboard === "undefined") {
   window.renderDashboard = function () {
-    if (typeof SimpleDashboardV2 !== "undefined" && SimpleDashboardV2.renderProgress) {
-      try { SimpleDashboardV2.renderProgress(); } catch (e) {}
+    if (SimpleDashboardV2.renderProgress) {
+      try { SimpleDashboardV2.renderProgress(); } catch (e) { console.warn("[legacy-stubs]", e); }
     }
   };
 }

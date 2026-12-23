@@ -66,7 +66,7 @@ var GridPaste = (function () {
     }
     if (col.type === "targets") {
       if (!v || v === "-") return [];
-      const allowed = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
+      const allowed = (PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
       const tokens = v.split(/[,/·\s]+/).map(s => s.trim()).filter(Boolean);
       const out = [];
       tokens.forEach(tok => {
@@ -111,7 +111,7 @@ var GridPaste = (function () {
     });
     list.forEach(item => {
       if (!item || typeof item !== "object" || item._uid) return;
-      let u = (item.id !== undefined && item.id !== "" && typeof WBSEngine !== "undefined" && WBSEngine.stableUid) ? WBSEngine.stableUid(`row|${item.system || ""}|${item.id}`) : makeUid();
+      let u = (item.id !== undefined && item.id !== "" && WBSEngine.stableUid) ? WBSEngine.stableUid(`row|${item.system || ""}|${item.id}`) : makeUid();
       if (seen.has(u)) u = makeUid();
       item._uid = u; seen.add(u);
     });
@@ -287,7 +287,7 @@ var GridPaste = (function () {
     _nextUniqueId(cfg, item, usedSet) {
       let cand = "";
       if (cfg.nextId) {
-        try { cand = String(cfg.nextId(item, usedSet) || "").trim(); } catch (e) {}
+        try { cand = String(cfg.nextId(item, usedSet) || "").trim(); } catch (e) { console.warn("[grid-paste]", e); }
       }
       if (!cand || usedSet.has(cand)) {
         const base = String((item && item.id) || "ITEM").replace(/-\d+$/, "");
@@ -305,7 +305,7 @@ var GridPaste = (function () {
       if (typeof document === "undefined") { onChoice("upsert"); return; }
       const old = document.getElementById("gpDupChoiceModal");
       if (old) old.remove();
-      const esc = v => String(v || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      const esc = escapeHtml;
       const preview = dupIds.slice(0, 6).map(esc).join(", ") + (dupIds.length > 6 ? ` 외 ${dupIds.length - 6}건` : "");
       const modal = document.createElement("div");
       modal.id = "gpDupChoiceModal";
@@ -513,7 +513,7 @@ var GridPaste = (function () {
       });
 
       ensureUids(cfg.getList());
-      if (typeof persistChanges === "function") persistChanges();
+      persistChanges();
       if (cfg.onDone) cfg.onDone();
       const dup = this.checkDuplicates(tableId);
       if (typeof showToast === "function") {
@@ -538,10 +538,10 @@ var GridPaste = (function () {
       if (!cfg || !cfg.restoreList) return;
       cfg.restoreList(snapshot);
       this._restoreDirty(tableId, dirty);
-      if (typeof persistChanges === "function") persistChanges();
+      persistChanges();
       if (cfg.onDone) cfg.onDone();
       this.checkDuplicates(tableId);
-      if (typeof showToast === "function") showToast("↩️ 방금 붙여넣은 내용을 되돌렸습니다.");
+      showToast("↩️ 방금 붙여넣은 내용을 되돌렸습니다.");
     },
 
     makeUid,

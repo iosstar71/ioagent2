@@ -16,9 +16,7 @@ var SimpleEnhancements = {
     this._bindEvents();
   },
 
-  _esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  },
+  _esc(s) { return escapeHtml(s); },
 
   _today() {
     return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
@@ -40,7 +38,7 @@ var SimpleEnhancements = {
   // ---------------------------------------------------------------------------
   collectAllActions() {
     const list = [];
-    (typeof meetingsData !== "undefined" && Array.isArray(meetingsData) ? meetingsData : []).forEach(m => {
+    (Array.isArray(meetingsData) ? meetingsData : []).forEach(m => {
       if (!m) return;
       const items = Array.isArray(m.actionItems) ? m.actionItems : (Array.isArray(m.actions) ? m.actions : []);
       items.forEach((a, idx) => {
@@ -73,7 +71,7 @@ var SimpleEnhancements = {
     if (aiTabBtn && !document.getElementById("smMtOpenBadge")) {
       const badge = document.createElement("span");
       badge.id = "smMtOpenBadge";
-      badge.style.cssText = "margin-left:5px;padding:1px 6px;border-radius:999px;background:rgba(220,38,38,0.14);color:var(--danger,#dc2626);font-size:11px;font-weight:800;";
+      badge.className = "sm-open-badge";
       badge.textContent = "0";
       aiTabBtn.appendChild(badge);
     }
@@ -137,7 +135,7 @@ var SimpleEnhancements = {
     const scopeLabel = isAll ? "전 파트" : Array.from(ownSet || []).join(", ");
     const summary = lines.length ? lines.join("\n") : `${scopeLabel} 특이 지연 및 미결 현안 없음 (정상 추진 중)`;
     const issueEl = document.getElementById("wrIssuesNotes") || document.querySelector("#tab-weekly-report textarea[id*='issue'], #tab-weekly-report textarea[id*='Issue'], #wrIssueInput");
-    if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.currentWeekReport) {
+    if (WeeklyReportManager.currentWeekReport) {
       WeeklyReportManager.currentWeekReport.issuesNotes = summary;
     }
     if (issueEl) {
@@ -186,11 +184,11 @@ var SimpleEnhancements = {
 
   exportSingleSlide(kind) {
     if (typeof ExecDeck === "undefined" || typeof ExecDeck.toPptxBlob !== "function") {
-      if (typeof showToast === "function") showToast("PPTX 출력 엔진을 찾을 수 없습니다.", "error");
+      showToast("PPTX 출력 엔진을 찾을 수 없습니다.", "error");
       return;
     }
     const pal = ExecDeck.design("exec_a4").pal;
-    const pName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
+    const pName = (projectConfig.projectName) || "프로젝트";
     const today = this._today();
     const wLabel = (document.getElementById("globalReportWeek")?.textContent || "").trim() || today;
     const c = {
@@ -198,7 +196,7 @@ var SimpleEnhancements = {
       wObj: { fullLabel: `${today} (${wLabel})` },
       projName: pName,
       docNo: `${pName}_${kind}_${today.replace(/-/g, "")}`,
-      author: (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser()?.name) || "PM (Admin)",
+      author: (AuthManager.getCurrentUser()?.name) || "PM (Admin)",
       integ: { nextStartDate: today, nextEndDate: today },
       data: { live: true, takenAt: today }
     };
@@ -237,13 +235,13 @@ var SimpleEnhancements = {
       cols = [["ID", 1.1], ["파트", 0.9], ["구분", 1.2], ["결함 내용", 4.1], ["요청자", 1.1], ["접수일", 1.2], ["판정", 1.4], ["처리상태", 1.2]];
       allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, d.requester || "-", d.regDate || "-", DefectList._getJudge(d), DefectList._getDefectStatus(d)]);
     } else if (kind === "patch") {
-      const all = (typeof PatchList !== "undefined" && PatchList._list) ? PatchList._list() : (typeof patchData !== "undefined" ? patchData : []);
+      const all = (PatchList._list) ? PatchList._list() : (typeof patchData !== "undefined" ? patchData : []);
       const done = all.filter(r => r.status === "완료").length;
       const pend = all.filter(r => !r.status).length;
       summaryText = `패치 총 ${all.length}건  ·  완료 ${done}건  ·  진행전 ${pend}건  ·  보류/취소 ${all.length - done - pend}건`;
       cols = [["ID", 1.1], ["패치일자", 1.3], ["파트", 1.0], ["패치 내용", 5.2], ["패치대상", 1.6], ["상태", 1.0], ["출처", 1.0]];
       allRows = all.map(r => {
-        if (typeof PatchList !== "undefined" && PatchList._resolveSourceId) PatchList._resolveSourceId(r);
+        if (PatchList._resolveSourceId) PatchList._resolveSourceId(r);
         const tgt = Array.isArray(r.targets) && r.targets.length ? r.targets.join(", ") : "-";
         return [r.id || "-", r.patchDate || "-", r.system || "-", { t: r.title || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
       });
@@ -327,10 +325,10 @@ var SimpleEnhancements = {
     }
 
     const blob = ExecDeck.toPptxBlob({ c, slides });
-    if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
+    if (typeof ExcelSync._triggerDownload === "function") {
       ExcelSync._triggerDownload(blob, `${ProjectCode.fileHead()}_${kind}_${DayUtil.today().replace(/-/g, "")}.pptx`);
     }
-    if (typeof showToast === "function") showToast(`📑 [${titles[kind] || kind}] 파워포인트 장표 총 ${slides.length}장을 다운로드했습니다.`);
+    showToast(`📑 [${titles[kind] || kind}] 파워포인트 장표 총 ${slides.length}장을 다운로드했습니다.`);
   },
 
   _downloadXlsx(prefix, header, rows) {

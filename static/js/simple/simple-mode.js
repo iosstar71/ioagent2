@@ -20,7 +20,7 @@ var SimpleMode = {
       });
     }
     // 기본 PPTX 디자인을 Executive A4로 자동 설정 (기존 classic 저장값 자동 업그레이드)
-    if (typeof projectConfig !== "undefined" && projectConfig) {
+    if (projectConfig) {
       projectConfig.exportSettings = projectConfig.exportSettings || {};
       projectConfig.exportSettings.deck = projectConfig.exportSettings.deck || {};
       if (!projectConfig.exportSettings.deck.design || projectConfig.exportSettings.deck.design === "sk_exec") {
@@ -42,7 +42,7 @@ var SimpleMode = {
         const active = document.querySelector(".tab-pane.active");
         if (!active || active.id === "tab-home" || active.id === "tab-dashboard") GShell.go(HomeScreenManager.landingTab());
       }
-      if (typeof SimpleEnhancements !== "undefined") SimpleEnhancements.init();
+      SimpleEnhancements.init();
     }, 200);
   },
 
@@ -81,29 +81,29 @@ var SimpleMode = {
     return new Promise(resolve => {
       const old = document.getElementById("simpleDupImportModal");
       if (old) old.remove();
-      const esc = s => String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      const esc = escapeHtml;
       const modal = document.createElement("div");
       modal.id = "simpleDupImportModal";
-      modal.style.cssText = "position:fixed;inset:0;z-index:10050;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:16px;";
+      // 공통 대화상자(openPromptDialog)와 같은 틀 · 클래스
+      modal.className = "modal-overlay";
+      modal.style.display = "flex";
       modal.innerHTML = `
-        <div style="background:var(--bg-card);color:var(--text-main);border:1px solid var(--border-color);border-radius:12px;max-width:460px;width:100%;padding:20px;box-shadow:0 20px 40px rgba(0,0,0,.22);">
-          <div style="font-weight:700;font-size:16px;margin-bottom:8px;">⚠️ 동일한 이름의 프로젝트가 이미 있습니다</div>
-          <div style="font-size:13px;color:var(--text-muted,#475569);line-height:1.55;margin-bottom:14px;">
+        <div class="modal prompt-modal">
+          <div class="card-title"><span>⚠️ 동일한 이름의 프로젝트가 이미 있습니다</span></div>
+          <div class="prompt-hint">
             가져온 파일(<b>${esc(fileName)}</b>)의 프로젝트명 <b>「${esc(importName)}」</b>이(가) 기존 프로젝트 <b>「${esc(existingName)}」</b>와(과) 같습니다.<br>
             새 이름으로 추가하거나 기존 프로젝트를 덮어쓸 수 있습니다.
           </div>
-          <div style="margin-bottom:14px;">
-            <label style="display:block;font-size:12px;font-weight:600;margin-bottom:4px;">이름 변경 후 새로 추가할 프로젝트명</label>
-            <input type="text" id="dupImportNewName" value="${esc(importName)} (가져옴)" style="width:100%;padding:7px 10px;border:1px solid var(--border-color);border-radius:6px;font-size:13px;box-sizing:border-box;">
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+          <label class="u-bold u-fs-xs" for="dupImportNewName">이름 변경 후 새로 추가할 프로젝트명</label>
+          <input type="text" id="dupImportNewName" class="prompt-field" value="${esc(importName)} (가져옴)">
+          <div class="prompt-actions">
             <button type="button" id="dupImportCancel" class="btn btn-sm" data-btn="cancel">취소</button>
             <button type="button" id="dupImportOverwrite" class="btn btn-sm" data-btn="danger">기존 프로젝트 덮어쓰기</button>
             <button type="button" id="dupImportRename" class="btn btn-sm" data-btn="add">이름 변경 후 새로 추가</button>
           </div>
         </div>`;
       document.body.appendChild(modal);
-      if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(modal);
+      ButtonStandard.apply(modal);
       const inp = modal.querySelector("#dupImportNewName");
       const done = res => { modal.remove(); resolve(res); };
       modal.querySelector("#dupImportCancel").onclick = () => done({ action: "cancel" });
@@ -175,14 +175,14 @@ var SimpleMode = {
         // 브라우저 · 작업 폴더에 넣는 단계는 짧고 되돌릴 수 없으니 취소를 막고 진행만 보여 줌
         await FolderTask.run(I18N.t("📥 작업 폴더에 넣는 중"), async t => {
           t.lock(); t.step(name);
-          if (typeof LocalBackend !== "undefined" && typeof LocalBackend._write === "function") {
+          if (typeof LocalBackend._write === "function") {
             LocalBackend._write(pid, payload, {});
-          } else if (typeof AppStore !== "undefined" && AppStore.setItem) {
+          } else if (AppStore.setItem) {
             AppStore.setItem(`WBS_ENTERPRISE_SYSTEM_DATA_V164::${pid}`, JSON.stringify(payload));
           }
           // 외부 JSON에 포함된 멤버 목록(users / projectUsers)도 함께 로컬 저장소에 반영
           const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
-          if (importedUsers && importedUsers.length && typeof ProjectTransfer !== "undefined" && typeof ProjectTransfer.writeUsersLocal === "function") {
+          if (importedUsers && importedUsers.length && typeof ProjectTransfer.writeUsersLocal === "function") {
             try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.warn("멤버 반영 경고:", ue); }
           }
 
@@ -198,7 +198,7 @@ var SimpleMode = {
             ProjectContext.projects = list;
             if (typeof ProjectContext.saveLocalList === "function") {
               ProjectContext.saveLocalList(list);
-            } else if (typeof AppStore !== "undefined" && AppStore.setItem) {
+            } else if (AppStore.setItem) {
               AppStore.setItem(ProjectContext.REG_KEY || "AX_PMYS_PROJECTS", JSON.stringify(list));
             }
           }
@@ -228,17 +228,17 @@ var SimpleMode = {
         if (typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(lastPid);
         ProjectContext.set(lastPid);
       }
-      if (typeof ProjectManager !== "undefined" && typeof ProjectManager.renderSelector === "function") {
+      if (typeof ProjectManager.renderSelector === "function") {
         ProjectManager.renderSelector();
       }
-      if (typeof showToast === "function") showToast(`프로젝트 JSON ${loaded}건을 불러와 전환합니다...`);
-      if (typeof AppStore !== "undefined" && typeof AppStore.reload === "function") {
+      showToast(`프로젝트 JSON ${loaded}건을 불러와 전환합니다...`);
+      if (typeof AppStore.reload === "function") {
         await AppStore.reload();
       } else {
         window.location.reload();
       }
     } else {
-      if (typeof showToast === "function") showToast("유효한 프로젝트 JSON 파일을 찾지 못했습니다.", "error");
+      showToast("유효한 프로젝트 JSON 파일을 찾지 못했습니다.", "error");
     }
   },
 };

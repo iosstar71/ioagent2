@@ -280,7 +280,7 @@ var SecFold = {
     if (el) el.innerHTML = html || "";
   },
   refreshMasterBriefs() {
-    const esc = s => (typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s));
+    const esc = escapeHtml;
     const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
     // 1) 프로젝트 기본정보 탭
     const projCnt = (typeof ProjectManager !== "undefined" && typeof ProjectManager.list === "function") ? ProjectManager.list().length : 0;

@@ -11,11 +11,7 @@ var SimpleDashboardV2 = {
   _progFilter: { domain: "ALL", system: "ALL" },
   _bound: false,
 
-  _esc(s) {
-    return typeof escapeHtml === "function"
-      ? escapeHtml(String(s == null ? "" : s))
-      : String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  },
+  _esc(s) { return escapeHtml(s); },
 
   _refDate() {
     return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : null)
@@ -289,8 +285,8 @@ var SimpleDashboardV2 = {
           <span>📈 공정 S-커브 (계획 vs 실적 추이)</span>
           <span class="u-fs-xs u-c-muted">조회 범위: ${whole ? "프로젝트 전체" : esc(f.system !== "ALL" ? f.system : f.domain)}</span>
         </div>
-        <div style="width:100%;height:260px;position:relative;">
-          <canvas id="scurveV2Canvas" style="width:100%;height:260px;display:block;"></canvas>
+        <div class="sd-chart-box">
+          <canvas class="sd-chart-canvas" id="scurveV2Canvas"></canvas>
         </div>
       </div>
 
@@ -314,12 +310,15 @@ var SimpleDashboardV2 = {
         <div class="table-container">
           <table class="matrix-table">
             <thead>
-              <tr><th style="width:95px;">서브시스템</th><th style="width:100px;">WBS ID</th><th>Task 명</th><th style="width:95px;">담당자</th><th style="width:100px;">계획 종료일</th><th style="width:125px;">지연 사유</th><th style="width:95px;">계획 / 실적</th></tr>
+              <tr><th class="lw-95">서브시스템</th><th class="lw-100">WBS ID</th><th>Task 명</th><th class="lw-95">담당자</th><th class="lw-100">계획 종료일</th><th class="lw-125">지연 사유</th><th class="lw-95">계획 / 실적</th></tr>
             </thead>
-            <tbody>
-              ${delayed.length === 0
-                ? `<tr><td colspan="7" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 WBS Task가 없습니다.</td></tr>`
-                : delayed.slice(0, 40).map(t => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="tab-wbs" data-v2-key="${esc(t.name || t.id)}">
+            <tbody id="v2DelayTaskBody"></tbody>
+          </table>
+        </div>
+      </div>
+    `;
+    // 목록 공통 엔진 (줄이 많으면 보이는 부분만 · 찾기)
+    if (document.getElementById("v2DelayTaskBody")) VList.render("v2DelayTaskBody", delayed.slice(0, 40), { key: t => t.id, row: t => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="tab-wbs" data-v2-key="${esc(t.name || t.id)}">
                     <td><b>${esc(t.system || "-")}</b></td>
                     <td><code>${esc(t.id || "-")}</code></td>
                     <td class="u-tl">${esc(t.name || "-")}</td>
@@ -327,12 +326,8 @@ var SimpleDashboardV2 = {
                     <td>${esc(t.pEnd || "-")}</td>
                     <td><span class="ai-due is-late">${t.overdueDays > 0 ? `D+${t.overdueDays} 종료초과` : `진척 ${t.progGap}%p 지연`}</span></td>
                     <td>${Math.round(parseFloat(t.pProg) || 0)}% / <b>${Math.round(parseFloat(t.aProg) || 0)}%</b></td>
-                  </tr>`).join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
+                  </tr>`,
+      empty: `<tr><td colspan="7" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 WBS Task가 없습니다.</td></tr>` });
 
     if (typeof DashboardChart !== "undefined" && typeof DashboardChart.renderSCurve === "function") {
       setTimeout(() => {
@@ -340,7 +335,7 @@ var SimpleDashboardV2 = {
         const scData = whole ? wbsData : tasks;
         try {
           DashboardChart.renderSCurve("scurveV2Canvas", scData, refDate, (projectConfig && projectConfig.weekStartDay) || 1, scSys);
-        } catch (e) {}
+        } catch (e) { console.warn("[simple-dashboard-v2]", e); }
       }, 40);
     }
   },
@@ -536,23 +531,9 @@ var SimpleDashboardV2 = {
           <div class="table-container">
             <table class="matrix-table">
               <thead>
-                <tr><th style="width:95px;">구분</th><th style="width:95px;">서브시스템</th><th style="width:110px;">ID</th><th>내용</th><th style="width:85px;">요청/담당</th><th style="width:100px;">목표/기한일</th><th style="width:110px;">지연</th><th style="width:90px;">판정</th><th style="width:75px;">상태</th></tr>
+                <tr><th class="lw-95">구분</th><th class="lw-95">서브시스템</th><th class="lw-110">ID</th><th>내용</th><th class="lw-85">요청/담당</th><th class="lw-100">목표/기한일</th><th class="lw-110">지연</th><th class="lw-90">판정</th><th class="lw-75">상태</th></tr>
               </thead>
-              <tbody>
-                ${filteredDelays.length === 0
-                  ? `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>`
-                  : filteredDelays.map(x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.id)}">
-                      <td><b>${esc(x.kind)}</b></td>
-                      <td>${esc(x.system)}</td>
-                      <td><code>${esc(x.id)}</code></td>
-                      <td class="u-tl">${esc(x.title)}</td>
-                      <td>${esc(x.who)}</td>
-                      <td>${esc(x.dueDate)}</td>
-                      <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
-                      <td>${esc(x.judge)}</td>
-                      <td>${esc(x.status)}</td>
-                    </tr>`).join("")}
-              </tbody>
+              <tbody id="v2DelayAllBody"></tbody>
             </table>
           </div>`}
         </div>
@@ -598,17 +579,30 @@ var SimpleDashboardV2 = {
           <div class="patch-dash-stack">
             <div>
               <div class="u-fs-sm u-bold u-mb-6">📅 금주 진행 패치 (${esc(wk.range.start)} ~ ${esc(wk.range.end)})</div>
-              <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.current)}</tbody></table></div>
+              <div class="u-ox-hidden table-container"><table class="matrix-table patch-dash-tbl"><thead><tr><th class="lw-96">일자</th><th class="lw-92">서브시스템</th><th>패치내용</th><th class="lw-155">패치대상</th><th class="lw-76">상태</th></tr></thead><tbody>${rowFn(wk.current)}</tbody></table></div>
             </div>
             <div class="u-mt-10">
               <div class="u-fs-sm u-bold u-mb-6">🗓️ 이후 패치 계획</div>
-              <div class="table-container" style="overflow-x:hidden;"><table class="matrix-table patch-dash-tbl"><thead><tr><th style="width:96px;">일자</th><th style="width:92px;">서브시스템</th><th>패치내용</th><th style="width:155px;">패치대상</th><th style="width:76px;">상태</th></tr></thead><tbody>${rowFn(wk.planned)}</tbody></table></div>
+              <div class="u-ox-hidden table-container"><table class="matrix-table patch-dash-tbl"><thead><tr><th class="lw-96">일자</th><th class="lw-92">서브시스템</th><th>패치내용</th><th class="lw-155">패치대상</th><th class="lw-76">상태</th></tr></thead><tbody>${rowFn(wk.planned)}</tbody></table></div>
             </div>
           </div>
         </div>
       </div>`;
       })()}
     `;
+    // 목록 공통 엔진 (줄이 많으면 보이는 부분만 · 찾기)
+    if (document.getElementById("v2DelayAllBody")) VList.render("v2DelayAllBody", filteredDelays, { key: x => x.id, row: x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.id)}">
+                      <td><b>${esc(x.kind)}</b></td>
+                      <td>${esc(x.system)}</td>
+                      <td><code>${esc(x.id)}</code></td>
+                      <td class="u-tl">${esc(x.title)}</td>
+                      <td>${esc(x.who)}</td>
+                      <td>${esc(x.dueDate)}</td>
+                      <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
+                      <td>${esc(x.judge)}</td>
+                      <td>${esc(x.status)}</td>
+                    </tr>`,
+      empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>` });
     if (typeof ButtonStandard !== "undefined" && ButtonStandard.apply) ButtonStandard.apply(root);
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(root);
   },

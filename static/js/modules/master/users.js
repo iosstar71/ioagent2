@@ -51,8 +51,22 @@ Object.assign(MemberList, {
   },
   set(u, k, v) {
     if (k === "empNo") return setProjectUserEmpNo(projectUsers.indexOf(u), v);
-    this.setCell(u, k, k === "name" ? String(v || "").trim() : v);
+    if (k === "name") return this.rename(u, v);
+    this.setCell(u, k, v);
     persistChanges();
+  },
+  // 이름: 담당 Task 권한이 이름으로 정해지므로 담당자 · 요청자 · 회의 칸도 함께 바꿈. 같은 이름이 이미 있으면 담당을 구분할 수 없어 막음
+  rename(u, v) {
+    const b = String(v || "").trim(), a = String(u.name || "").trim();
+    if (!b || a === b) return this.render();
+    if (projectUsers.some(x => x !== u && String(x.name || "").trim() === b)) {
+      showToast(I18N.tf("⚠️ 같은 이름의 멤버({s})가 이미 있습니다. 담당 Task 를 구분할 수 없으므로 다른 이름(예: 이름+부서)을 쓰세요.", { s: b }), "warning");
+      return this.render();
+    }
+    u.name = b;
+    const n = a ? MemberData.renameMember(u.empNo, a, b) : 0;
+    persistChanges();
+    if (n) { showToast(I18N.tf("[{a}] → [{b}] 이 프로젝트의 담당자 · 요청자 · 회의 칸 {n}곳도 함께 바꿨습니다.", { a, b, n })); rebuildAll(); }
   },
   newRow() {
     const pid = ProjectContext.current;
@@ -132,7 +146,7 @@ var SubTabs = {
     if (group === "master" && name === "deliv") name = "basic";
     if (group === "master" && (name === "ui-report" || name === "report")) name = "doc-format";
     if (group === "config" && name === "report") {
-      if (typeof GShell !== "undefined") GShell.go("tab-master"); else if (typeof switchTab === "function") switchTab("tab-master");
+      GShell.go("tab-master");
       return this.show("master", "doc-format");
     }
     if (group === "config" && ["screen", "channel"].indexOf(name) !== -1) name = "project";
@@ -149,7 +163,7 @@ var SubTabs = {
     }
     if (group === "config" && name === "db") DbConnector.renderConfigForm();
     if (group === "master" && name === "audit" && typeof AuditLogPane !== "undefined") AuditLogPane.load();
-    if (group === "merge" && name === "backup" && typeof BackupPane !== "undefined") BackupPane.render();
+    if (group === "merge" && name === "backup") BackupPane.render();
     if (group === "merge" && name === "points") { BackupPane.renderPoints(); DataAdmin.render(); }
     if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
     if (group === "config" && name === "users") AdminMemberList.load();
@@ -298,17 +312,17 @@ var WeightConfigManager = {
   render() {
     const sel = document.getElementById("cfgWbsWeightMode");
     const note = document.getElementById("wbsWeightBasisNote");
-    if (!sel || typeof WBSEngine === "undefined") return;
+    if (!sel) return;
     sel.value = WBSEngine.weightMode();
     if (note) {
-      const bLbl = (typeof ProgressBasisManager !== "undefined") ? ProgressBasisManager.LABELS[ProgressBasisManager.current()] : "달력 일수 기준";
+      const bLbl = ProgressBasisManager.LABELS[ProgressBasisManager.current()];
       note.innerHTML = `* 최하위 Task의 <b>가중치 점수</b>와 현재 설정된 <b>[${escapeHtml(bLbl)}]</b>의 <b>소요일수</b>, 그리고 서브시스템·단계(L2) 비중을 통합해 <b>보정가중치(%)</b>(소수점 2자리)를 자동 산출합니다.`;
     }
   },
   onModeChange() {},
   apply() {
     const sel = document.getElementById("cfgWbsWeightMode");
-    if (!sel || typeof WBSEngine === "undefined") return;
+    if (!sel) return;
     projectConfig.wbsWeightMode = sel.value === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
     rebuildAll();
     this.render();
@@ -385,7 +399,9 @@ function deleteProjectUser(idx) {
   const msg = adminRow ? `[${u.name}(${u.empNo})] 관리자 계정을 삭제하시겠습니까?`
     : others.length ? `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? (다른 프로젝트 ${others.length}곳의 참여는 유지됩니다)`
     : `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? 다른 프로젝트 참여가 없어 계정도 삭제됩니다.`;
-  openConfirmDialog(msg, () => {
+  // 이 사람이 담당자 · 요청자인 자료는 남음 — 담당 Task 를 다른 사람에게 넘기도록 건수를 알림
+  const use = u.name ? MemberData.usage(u.name) : {}, uses = Object.keys(use).map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
+  openConfirmDialog(uses ? msg + "\n" + I18N.tf("이 멤버가 담당자 · 요청자인 자료가 남습니다 ({list}) — 담당자를 다른 사람으로 바꾸세요.", { list: uses }) : msg, () => {
     if (!adminRow && others.length) {
       const pr = Object.assign({}, u.projectRoles);
       delete pr[pid];

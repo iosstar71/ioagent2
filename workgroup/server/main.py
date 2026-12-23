@@ -7,7 +7,7 @@ from http.server import ThreadingHTTPServer
 
 from . import settings
 from .settings import APP_CONFIG, APP_NAME, BASE_DIR, DATA_DIR, EXTRA_ALLOWED_ORIGINS, FILE_MAX_BYTES, UPLOAD_DIR, WEB_DIR
-from .logger import write_server_log
+from .logger import cleanup as cleanup_logs, close_all as close_logs, write_server_log
 from . import backup, user_admin
 from .files import FileStore
 from .store import Store
@@ -21,15 +21,16 @@ class WbsServer(ThreadingHTTPServer):
     ssl_context = None
 
     def handle_error(self, request, client_address):
-        """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 로그 파일에 원인만 남김 (콘솔에 긴 오류문을 쏟지 않음)"""
+        """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 콘솔에 한 줄 · 로그 파일에 원인 전체"""
         import sys
         import traceback
         etype, e = sys.exc_info()[:2]
         if etype and issubclass(etype, (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, TimeoutError)):
             write_server_log(f"[NET] Connection closed by client {client_address[0]} ({etype.__name__})")
             return
-        last = traceback.format_exc().strip().splitlines()[-3:]
-        write_server_log(f"[ERROR] Request from {client_address[0]} failed: {' | '.join(x.strip() for x in last)}")
+        full = traceback.format_exc().strip()
+        last = full.splitlines()[-1].strip()
+        write_server_log(f"[ERROR] Request from {client_address[0]} failed: {last}", detail=full)   # 원인 전체는 로그 파일에만
 
     def finish_request(self, request, client_address):
         if not self.ssl_context:
@@ -65,7 +66,7 @@ def main():
     parser.add_argument("--host", type=str, default=cfg["host"], help="Bind address (default: app.ini)")
     parser.add_argument("--db", type=str, default=cfg["db_file"], help="SQLite DB file name inside ./data (default: app.ini)")
     parser.add_argument("--log-dir", type=str, default=cfg["log_dir"], help="Directory for daily log files (default: app.ini)")
-    parser.add_argument("--log-date", action="store_true", help="Enable date-based log file (logs/server_YYYYMMDD.log)")
+    parser.add_argument("--log-date", action="store_true", help="Kept for old shortcuts: log files are always written (logs/server_YYYYMMDD.log, access_YYYYMMDD.log)")
     parser.add_argument("--silent", action="store_true", help="Suppress console log (file only)")
     parser.add_argument("--no-console", action="store_true", help="Alias for --silent")
     parser.add_argument("--cert", type=str, default="", help="HTTPS certificate file (PEM). Default: app.ini cert_file if it exists")
@@ -82,9 +83,10 @@ def main():
         raise SystemExit("[ERROR] --db accepts only a .db/.sqlite/.sqlite3 file name.")
     settings.DB_PATH = DATA_DIR / db_name
     settings.LOG_SILENT_MODE = args.silent or args.no_console
-    settings.LOG_DATE_MODE = args.log_date or settings.LOG_SILENT_MODE
     settings.LOG_DIR = BASE_DIR / args.log_dir if not pathlib.Path(args.log_dir).is_absolute() else pathlib.Path(args.log_dir)
 
+    removed = cleanup_logs()
+    write_server_log(f"[START] {APP_NAME} server starting on {args.host}:{args.port} (log dir {settings.LOG_DIR}{f', removed {removed} old log file(s)' if removed else ''})")
     Store.init_schema()
     FileStore.init_schema()
     user_admin.ensure_second_admin()
@@ -92,7 +94,6 @@ def main():
     if str(APP_CONFIG.get("self_password_reset", "1")).strip().lower() not in ("0", "false", "no"):
         msg = "[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server."
         write_server_log(msg)
-        print(msg)
     backup.start_auto()
     server = WbsServer((args.host, args.port), WbsHttpHandler)
     scheme = "http"
@@ -121,7 +122,8 @@ def main():
             server.serve_forever()
             break
         except KeyboardInterrupt:
-            print("\n[SHUTDOWN] Server stopped by user request.")
+            write_server_log("[SHUTDOWN] Server stopped by user request.")
+            close_logs()
             break
         except Exception as e:   # 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게)
             write_server_log(f"[ERROR] Server loop error, resuming: {e.__class__.__name__}: {e}")

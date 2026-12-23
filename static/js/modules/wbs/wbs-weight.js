@@ -367,7 +367,7 @@ var WbsWeight = {
     const longTasks = leaves.filter(r => (r._effDays || 0) >= threshold).sort((a, b) => (b._effDays || 0) - (a._effDays || 0));
     const issues = this.phaseIssues(data), warn = this.warnMap(data);
     const phases = data.filter(r => (r.level || 1) <= 2 && inScope(r));
-    const esc = s2 => escapeHtml(String(s2 === undefined || s2 === null ? "" : s2));
+    const esc = escapeHtml;
     const phaseRows = phases.map(t => {
       const idx = data.indexOf(t), msg = warn.get(t) || "";
       return `<tr class="${(t.level || 1) === 1 ? "wwt-l1" : ""}">
@@ -424,7 +424,7 @@ var WbsWeight = {
         </div>
       </div>`;
     document.body.appendChild(modal);
-    if (typeof ButtonStandard !== "undefined" && ButtonStandard.apply) ButtonStandard.apply(modal);
+    if (ButtonStandard.apply) ButtonStandard.apply(modal);
     I18N.translateTree(modal);
     const close = () => modal.remove();
     const reopen = () => this.openTools(threshold);

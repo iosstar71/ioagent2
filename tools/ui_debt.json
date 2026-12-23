@@ -56,7 +56,7 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 0,
   "js/modules/weekly": 1,
-  "js/simple": 2
+  "js/simple": 0
  },
  "js_inline": {
   "js/common": 1,
@@ -74,15 +74,15 @@
   "js/modules/risk": 0,
   "js/modules/staffing": 0,
   "js/modules/todo": 0,
-  "js/modules/wbs": 9,
+  "js/modules/wbs": 8,
   "js/modules/weekly": 3,
-  "js/simple": 33
+  "js/simple": 0
  },
  "total": {
   "css_important": 0,
   "html_inline": 206,
   "html_inline_hex": 4,
-  "js_hex": 108,
-  "js_inline": 160
+  "js_hex": 106,
+  "js_inline": 126
  }
 }

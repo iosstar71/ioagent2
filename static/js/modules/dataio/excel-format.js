@@ -4,7 +4,7 @@
 // =============================================================================
 Object.assign(ExcelSync, {
 
-  escapeXml(str) {
+  escapeXml(str) {   // debt-ok: XML 이스케이프 (엑셀 · 워드 · PPT 파일 — 공용 하나)
     if (str === null || str === undefined) return "";
     return String(str)
       .replace(/&/g, "&amp;")
@@ -362,10 +362,10 @@ Object.assign(ExcelSync, {
   <borders count="2">
     <border><left/><right/><top/><bottom/><diagonal/></border>
     <border>
-      <left style="thin"><color rgb="FF${pal.border}"/></left>
-      <right style="thin"><color rgb="FF${pal.border}"/></right>
-      <top style="thin"><color rgb="FF${pal.border}"/></top>
-      <bottom style="thin"><color rgb="FF${pal.border}"/></bottom>
+      <!-- debt-ok: 엑셀 파일 XML --><left style="thin"><color rgb="FF${pal.border}"/></left>
+      <!-- debt-ok: 엑셀 파일 XML --><right style="thin"><color rgb="FF${pal.border}"/></right>
+      <!-- debt-ok: 엑셀 파일 XML --><top style="thin"><color rgb="FF${pal.border}"/></top>
+      <!-- debt-ok: 엑셀 파일 XML --><bottom style="thin"><color rgb="FF${pal.border}"/></bottom>
       <diagonal/>
     </border>
   </borders>

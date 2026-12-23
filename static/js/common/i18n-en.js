@@ -5224,6 +5224,9 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "이 멤버가 담당자 · 요청자인 자료가 남습니다 ({list}) — 담당자를 다른 사람으로 바꾸세요.": "Data where this member is owner or requester stays ({list}) - assign it to someone else.",
+    "⚠️ 같은 이름의 멤버({s})가 이미 있습니다. 담당 Task 를 구분할 수 없으므로 다른 이름(예: 이름+부서)을 쓰세요.": "⚠️ A member named {s} already exists. Task ownership is matched by name, so use a different name (e.g. name + department).",
+    "[{a}] → [{b}] 이 프로젝트의 담당자 · 요청자 · 회의 칸 {n}곳도 함께 바꿨습니다.": "[{a}] → [{b}]: also updated {n} owner, requester and meeting fields in this project.",
     "[{s}] 신규 서브시스템이 등록되었습니다. (총 {n}개)": "[{s}] subsystem added ({n} in total).",
     "[{a}] → [{b}] 이름을 바꾸고, 이 이름을 쓰던 자료 {n}곳을 함께 바꿨습니다.": "Renamed [{a}] → [{b}] and updated {n} places that used the name.",
     "⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 자료를 다른 서브시스템으로 옮기거나 지운 뒤, 또는 이름 바꾸기를 쓰세요.": "⚠️ [{s}] is still used ({list}), so it cannot be deleted. Move or delete that data first, or rename the subsystem instead.",

@@ -77,7 +77,7 @@ var TodoCenter = {
     const today = this.rep(), soon = DayUtil.addDays(today, CheckList.DUE_DAYS);
     const open = this.todos().filter(t => !t.done);
     let wk = null;
-    try { wk = WBSEngine.getWeekRange(today, projectConfig.weekStartDay); } catch (e) {}
+    try { wk = WBSEngine.getWeekRange(today, projectConfig.weekStartDay); } catch (e) { console.warn("[todo-center]", e); }
     const wkStart = wk ? (wk.start || wk.startDate || wk[0]) : DayUtil.addDays(today, -6);
     return {
       open: open.length,
@@ -266,8 +266,8 @@ var TodoCenter = {
         </div>
         <div class="todo-grid">
           ${(() => {
-            const openTodo = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:todo", true);
-            const openAuto = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:auto", true);
+            const openTodo = SecFold.isOpen("mw:todo", true);
+            const openAuto = SecFold.isOpen("mw:auto", true);
             const openCnt = all.filter(t => !t.done).length, doneCnt = all.filter(t => t.done).length;
             const todoBrief = `진행 ${openCnt} · 완료 ${doneCnt}${s.late ? ` · <span class="wr-brief-warn">지남 ${s.late}</span>` : ""}`;
             const autoBrief = autoTotal ? `<span class="wr-brief-warn">확인 필요 ${autoTotal}건</span>` : "없음";

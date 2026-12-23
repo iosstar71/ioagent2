@@ -104,33 +104,24 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 5,
-"status": 0
-},
-"static/js/common/compat-guard.js": {
-"typeof": 3,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 5,
+"catch": 0,
 "status": 0
 },
 "static/js/common/g-shell.js": {
-"typeof": 18,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 2,
+"catch": 0,
 "status": 0
 },
 "static/js/common/i18n.js": {
-"typeof": 6,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
+"esc": 0,
 "catch": 0,
 "status": 0
 },
@@ -171,11 +162,11 @@
 "status": 0
 },
 "static/js/common/tabs-theme.js": {
-"typeof": 33,
+"typeof": 32,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
+"esc": 0,
 "catch": 0,
 "status": 1
 },
@@ -203,7 +194,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 3,
+"catch": 0,
 "status": 0
 },
 "static/js/core/access-ui.js": {
@@ -225,12 +216,12 @@
 "status": 0
 },
 "static/js/core/app-refresh.js": {
-"typeof": 6,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 0
 },
 "static/js/core/app-store.js": {
@@ -239,7 +230,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 0
 },
 "static/js/core/data-admin.js": {
@@ -257,7 +248,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 2,
+"catch": 0,
 "status": 0
 },
 "static/js/core/data-check.js": {
@@ -293,7 +284,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 0
 },
 "static/js/core/grid-paste-view.js": {
@@ -306,21 +297,21 @@
 "status": 0
 },
 "static/js/core/grid-paste.js": {
-"typeof": 7,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 1,
-"catch": 1,
-"status": 1
-},
-"static/js/core/legacy-stubs.js": {
-"typeof": 8,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
+"status": 1
+},
+"static/js/core/legacy-stubs.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
 "status": 0
 },
 "static/js/core/project-data.js": {
@@ -333,16 +324,7 @@
 "status": 0
 },
 "static/js/core/project-manager.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 1,
-"status": 0
-},
-"static/js/core/report-view.js": {
-"typeof": 3,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -350,8 +332,8 @@
 "catch": 0,
 "status": 0
 },
-"static/js/core/sample-project.js": {
-"typeof": 1,
+"static/js/core/report-view.js": {
+"typeof": 3,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -365,7 +347,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 0
 },
 "static/js/core/week-format.js": {
@@ -379,15 +361,6 @@
 },
 "static/js/core/work-file.js": {
 "typeof": 4,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/admin/user-admin.js": {
-"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -418,18 +391,9 @@
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
-"catch": 0,
-"status": 2
-},
-"static/js/modules/dataio/excel-format.js": {
-"typeof": 0,
-"inline": 4,
-"hex": 0,
-"oldcolor": 0,
 "esc": 0,
 "catch": 0,
-"status": 0
+"status": 2
 },
 "static/js/modules/dataio/excel-sync.js": {
 "typeof": 3,
@@ -503,22 +467,13 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/master/users.js": {
-"typeof": 6,
+"static/js/modules/meeting/meeting-actions.js": {
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
 "catch": 0,
-"status": 0
-},
-"static/js/modules/meeting/meeting-actions.js": {
-"typeof": 6,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 1,
 "status": 14
 },
 "static/js/modules/meeting/meeting-export.js": {
@@ -630,20 +585,20 @@
 "status": 4
 },
 "static/js/modules/report/deck-template.js": {
-"typeof": 14,
-"inline": 1,
-"hex": 8,
+"typeof": 12,
+"inline": 0,
+"hex": 0,
 "oldcolor": 0,
-"esc": 2,
+"esc": 0,
 "catch": 0,
 "status": 8
 },
 "static/js/modules/report/exec-deck.js": {
-"typeof": 4,
+"typeof": 2,
 "inline": 0,
-"hex": 5,
+"hex": 0,
 "oldcolor": 0,
-"esc": 2,
+"esc": 0,
 "catch": 0,
 "status": 0
 },
@@ -680,7 +635,7 @@
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 0
 },
 "static/js/modules/requirement/req-phase.js": {
@@ -737,15 +692,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/todo/todo-center.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 2,
-"status": 0
-},
 "static/js/modules/wbs/baseline-ui.js": {
 "typeof": 2,
 "inline": 0,
@@ -783,11 +729,11 @@
 "status": 0
 },
 "static/js/modules/wbs/wbs-sheet-editor.js": {
-"typeof": 4,
-"inline": 1,
+"typeof": 2,
+"inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
+"esc": 0,
 "catch": 0,
 "status": 0
 },
@@ -810,11 +756,11 @@
 "status": 0
 },
 "static/js/modules/wbs/wbs-weight.js": {
-"typeof": 5,
+"typeof": 4,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
+"esc": 0,
 "catch": 0,
 "status": 0
 },
@@ -823,7 +769,7 @@
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
+"esc": 0,
 "catch": 0,
 "status": 7
 },
@@ -849,54 +795,54 @@
 "typeof": 0,
 "inline": 0,
 "hex": 0,
-"oldcolor": 1,
+"oldcolor": 0,
 "esc": 0,
-"catch": 1,
+"catch": 0,
 "status": 3
 },
 "static/js/simple/simple-dashboard-v2.js": {
-"typeof": 39,
-"inline": 26,
-"hex": 0,
-"oldcolor": 0,
-"esc": 5,
-"catch": 1,
-"status": 14
-},
-"static/js/simple/simple-defects.js": {
-"typeof": 9,
+"typeof": 38,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
-"catch": 2,
+"catch": 0,
+"status": 14
+},
+"static/js/simple/simple-defects.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
 "status": 6
 },
 "static/js/simple/simple-enhancements.js": {
-"typeof": 23,
+"typeof": 14,
 "inline": 0,
-"hex": 1,
-"oldcolor": 1,
+"hex": 0,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 14
 },
 "static/js/simple/simple-mode.js": {
-"typeof": 17,
-"inline": 7,
-"hex": 1,
-"oldcolor": 5,
-"esc": 1,
-"catch": 1,
-"status": 0
-},
-"static/js/simple/simple-patch.js": {
-"typeof": 21,
+"typeof": 6,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 1,
-"catch": 1,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/simple/simple-patch.js": {
+"typeof": 20,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
 "status": 3
 },
 "workgroup/webapp/static/js/core/download-guard.js": {
@@ -915,15 +861,6 @@
 "oldcolor": 0,
 "esc": 0,
 "catch": 0,
-"status": 0
-},
-"workgroup/webapp/static/js/core/server-watch.js": {
-"typeof": 0,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 1,
 "status": 0
 },
 "workgroup/webapp/static/js/core/system-backup-server.js": {

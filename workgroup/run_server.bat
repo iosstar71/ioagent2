@@ -57,39 +57,33 @@ if exist "certs\server.crt" (
 )
 
 if "%~1"=="--silent" goto RUN_SILENT
-if "%~1"=="--log-date" goto RUN_LOGDATE
+if "%~1"=="--log-date" goto RUN_STANDARD
 if "%~1"=="3" goto RUN_SILENT
-if "%~1"=="2" goto RUN_LOGDATE
+if "%~1"=="2" goto RUN_SILENT
 if "%~1"=="1" goto RUN_STANDARD
 
 echo.
-echo Select Logging Mode
-echo  [1] Standard Mode (Console real-time access ^& query logs)
-echo  [2] Daily Log Mode (Console + logs/server_YYYYMMDD.log automatic daily split)
-echo  [3] Silent Mode (Background file logging only, no console logs)
+echo Log files are always written to logs\ (server_YYYYMMDD.log, access_YYYYMMDD.log - keep days and size: conf\app.ini [log])
+echo Select Console Mode
+echo  [1] Console Mode (server messages also shown in this window)
+echo  [2] Silent Mode  (no console messages, files only)
 echo.
 set "CHOICE=1"
-set /p CHOICE="Enter your choice (1/2/3) [Default: 1]: "
+set /p CHOICE="Enter your choice (1/2) [Default: 1]: "
 
+if "%CHOICE%"=="2" goto RUN_SILENT
 if "%CHOICE%"=="3" goto RUN_SILENT
-if "%CHOICE%"=="2" goto RUN_LOGDATE
 goto RUN_STANDARD
 
 :RUN_STANDARD
-echo [*] Starting server in standard console mode... (login required: default admin / 1234)
+echo [*] Starting server... (login required: default admin / 1234)
 %PY_CMD% "%TARGET_PY%"
 goto END
 
-:RUN_LOGDATE
-echo [*] Starting server with date-based logging (creates 'logs/' folder)...
-%PY_CMD% "%TARGET_PY%" --log-date
-goto END
-
 :RUN_SILENT
-echo [*] Starting server in silent mode...
-echo [*] Execution logs are saved to date-based files in the 'logs/' folder and will not appear in the console.
+echo [*] Starting server in silent mode - messages go to the 'logs' folder only.
 echo [*] Press Ctrl+C in this window to stop the server.
-%PY_CMD% "%TARGET_PY%" --log-date --silent
+%PY_CMD% "%TARGET_PY%" --silent
 goto END
 
 :END

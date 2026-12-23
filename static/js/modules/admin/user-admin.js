@@ -12,7 +12,7 @@ var AdminMemberList = {
   projects: [],
   editing: null,   // { isNew, empNo }
 
-  allowed() { return typeof ProjectManager !== "undefined" ? ProjectManager.isAdmin() : false; },
+  allowed() { return ProjectManager.isAdmin(); },
   roleLabel(r) { return AuthManager.roleLabel(r) || r; },
   projectName(pid) { const p = this.projects.find(x => x.id === pid); return p ? p.name : pid; },
 
@@ -149,12 +149,18 @@ var AdminMemberList = {
       const old = prev && prev.projectRoles && prev.projectRoles[pid];
       req.projectRoles[pid] = { role: tr.querySelector(".ua-role").value, subsystem: tr.querySelector(".ua-sub").dataset.value || "ALL", dept: old && old.dept !== undefined ? old.dept : req.dept };
     });
+    if (this.users.some(x => x.empNo !== req.empNo && String(x.name || "").trim() === req.name)) {
+      return showToast(I18N.tf("⚠️ 같은 이름의 멤버({s})가 이미 있습니다. 담당 Task 를 구분할 수 없으므로 다른 이름(예: 이름+부서)을 쓰세요.", { s: req.name }), "warning");
+    }
     const err = await this._save(req);
     if (err) return showToast("⚠️ " + err);
+    // 이름이 바뀌면 지금 연 프로젝트의 담당자 · 요청자 · 회의 칸도 함께 (다른 프로젝트는 그 프로젝트의 멤버 목록에서 이름을 다시 저장)
+    const n = prev && prev.name && prev.name !== req.name ? MemberData.renameMember(req.empNo, prev.name, req.name) : 0;
+    if (n) { persistChanges(); rebuildAll(); }
     this.closeEdit();
     this.render();
     showToast(req.isNew ? `✅ 멤버 [${req.name}(${req.empNo})]를 등록했습니다. 초기 암호는 1234 입니다.` : `✅ 멤버 [${req.name}(${req.empNo})] 정보를 저장했습니다.`);
-    if (typeof MemberList.render === "function") MemberList.render();
+    MemberList.render();
   },
 
   remove(empNo) {

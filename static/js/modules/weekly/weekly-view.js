@@ -458,7 +458,7 @@ var WeeklyView = {
       img.alt = "";
       let src = "";
       if (this._scurveDrawn && c.width > 0 && c.height > 0) {
-        try { src = c.toDataURL("image/png"); } catch (e) {}
+        try { src = c.toDataURL("image/png"); } catch (e) {}   // debt-ok: 그림을 못 바꾸면(보안 막힘) 그림 없이
       }
       if (!src) {
         const png = this._scurvePng(p.refDate, this.sys);
@@ -480,7 +480,7 @@ var WeeklyView = {
 <html lang="${I18N.lang === "en" ? "en" : "ko"}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(this._col.docNo)}</title>
 <style>${css.replace(/<\/style/gi, "<\\/style")}</style>
-<style>body { overflow: auto; height: auto; padding: 20px 28px; } .wv-export-foot { margin-top: 16px; color: var(--text-muted); font-size: var(--fs-xs, 11px); }</style>
+<style>body { overflow: auto; height: auto; padding: 20px 28px; } .wv-export-foot { margin-top: 16px; color: var(--muted); font-size: var(--fs-xs, 11px); }</style>
 </head><body class="${escapeHtml(cls)}" data-theme="${escapeHtml(theme)}">
 <div class="wv-root">${clone.innerHTML}</div>
 <div class="wv-export-foot">${escapeHtml(I18N.tf("내보낸 때 {t} · {p}", { t: DayUtil.stamp(16), p: APP_VERSION.title }))}</div>

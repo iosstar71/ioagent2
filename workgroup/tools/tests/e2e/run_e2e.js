@@ -794,6 +794,26 @@ async function localMain() {
   const td3 = await page.evaluate(k => ({ n: TodoCenter.todos().length, hidden: TodoCenter.isHidden(k) }), hideKey);
   check("To-do: complete, edit, hide an automatic item for 7 days; all kept after reload", td2.done && td2.edited && td2.hidden && td3.n === 3 && td3.hidden, JSON.stringify({ td2, td3 }));
 
+  // 서브시스템 이름 바꾸기 → 저장 → 다시 열기: 옛 이름의 파티션이 서버에 남지 않고 모든 자료가 새 이름으로 (datasets.js sys · SubsysData)
+  const ren = await page.evaluate(async () => {
+    const i = subsystemsMeta.findIndex(m => SubsysData.usage(m.name).wbsData && !["W1", "W2"].includes(m.name));
+    if (i < 0) return { none: true };
+    const old = subsystemsMeta[i].name, use = SubsysData.usage(old);
+    updateSubsystemName(i, old + "R");
+    const r = await SyncManager.save(null, { notify: false, force: true });
+    return { i, old, use, ok: r.ok !== false, err: r.error || r.message || "" };
+  });
+  await page.reload(); await waitApp(page);
+  const ren2 = await page.evaluate(async x => {
+    const after = SubsysData.usage(x.old + "R"), left = Object.keys(SubsysData.usage(x.old)).filter(k => k !== "historyData");
+    const same = Object.keys(x.use).filter(k => k !== "historyData").every(k => after[k] === x.use[k]);
+    updateSubsystemName(x.i, x.old);
+    await SyncManager.save(null, { notify: false, force: true });
+    return { left, same, after };
+  }, ren);
+  check("Subsystem rename is saved on the server: after reload every dataset uses the new name and no rows stay under the old one",
+    !ren.none && ren.ok && ren2.same && ren2.left.length === 0, JSON.stringify({ ren, ren2 }));
+
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
   const preSave = await page.evaluate(async () => { const r = await SyncManager.save(null, { notify: false, force: true }); const d = SyncManager.dirtyCount(); AuthManager.manualLock(); return { ok: r.ok, nothing: r.nothing, err: r.error || r.message || "", dirty: d }; });
   await page.waitForTimeout(300);

@@ -15,10 +15,7 @@ var WbsSheetEditor = (function () {
 
   const DATE_RE = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/;
 
-  function esc(s) {
-    return String(s === undefined || s === null ? "" : s)
-      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  }
+  const esc = escapeHtml;
 
   function normHdr(s) {
     return String(s || "").replace(/\s+/g, "").replace(/[()·_/\-:%]/g, "").toLowerCase();
@@ -48,7 +45,7 @@ var WbsSheetEditor = (function () {
   }
 
   function parseTsv(text) {
-    if (typeof GridPaste !== "undefined" && GridPaste._test && GridPaste._test.parseTsv) {
+    if (GridPaste._test && GridPaste._test.parseTsv) {
       return GridPaste._test.parseTsv(text);
     }
     const rows = [];
@@ -684,7 +681,7 @@ var WbsSheetEditor = (function () {
               <thead>
                 <tr>
                   ${COLS.map(c => `<th style="min-width:${c.width}px;">${esc(c.label)}</th>`).join("")}
-                  <th style="width:92px;">순서·추가·삭제</th>
+                  <th class="lw-92">순서·추가·삭제</th>
                 </tr>
               </thead>
               <tbody>
@@ -854,7 +851,7 @@ var WbsSheetEditor = (function () {
     },
 
     _writeClip(text) {
-      if (typeof GridPaste !== "undefined" && GridPaste._writeClipboard) {
+      if (GridPaste._writeClipboard) {
         GridPaste._writeClipboard(text);
         return;
       }

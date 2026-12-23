@@ -44,7 +44,7 @@ function remapWbsReferences(idMap) {
     try {
       const base = JSON.parse(WRM._draftBase || "null");
       if (base) { remap(base); WRM._draftBase = WRM._canon(base); }
-    } catch (e) {}
+    } catch (e) { console.warn("[app-refresh]", e); }
   }
 }
 
@@ -71,7 +71,7 @@ function syncGlobalDate(newDate) {
   projectConfig.reportDate = newDate;
   renderReportDateLabels();
   rebuildAll();
-  if (typeof SyncManager !== "undefined") SyncManager.saveSettingsQuiet();
+  SyncManager.saveSettingsQuiet();
 }
 
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)
@@ -81,9 +81,9 @@ function rebuildAll(forceImmediateSave = false) {
   if (migrated) forceImmediateSave = true;
   MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);
   if (typeof HomeScreenManager !== "undefined") HomeScreenManager.render();
-  if (typeof DefectList !== "undefined" && document.getElementById("tab-defects")?.classList.contains("active")) DefectList.render();
-  if (typeof PatchList !== "undefined" && document.getElementById("tab-patch")?.classList.contains("active")) PatchList.render();
-  if (typeof SimpleEnhancements !== "undefined" && document.getElementById("tab-meeting")?.classList.contains("active")) SimpleEnhancements.updateActionBadge();
+  if (document.getElementById("tab-defects")?.classList.contains("active")) DefectList.render();
+  if (document.getElementById("tab-patch")?.classList.contains("active")) PatchList.render();
+  if (document.getElementById("tab-meeting")?.classList.contains("active")) SimpleEnhancements.updateActionBadge();
   // 프로그램이 자료 형식을 바꾼 경우(사용자가 고친 것이 아님)는 묻지 않고 바로 기록
   if (migrated) setTimeout(() => SyncManager.saveMigrated(), 0);
 }

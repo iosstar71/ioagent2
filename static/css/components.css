@@ -1874,6 +1874,18 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 :is(.cfg-info-btn, #u_) { background: var(--primary-tint); color: var(--tint-info-text); border-color: var(--line); }
 :is(.cfg-note, #u_) { color: var(--text-sub); background: var(--card); padding: 10px 14px; border: 1px dashed var(--line); line-height: 1.6; }
 :is(.cfg-well, #u_) { background: var(--bg); border: 1px solid var(--line); }
+:is(.lw-92, #u_) { width: 92px; }
+:is(.lw-76, #u_) { width: 76px; }
+:is(.lw-85, #u_) { width: 85px; }
+:is(.lw-90, #u_) { width: 90px; }
+:is(.lw-95, #u_) { width: 95px; }
+:is(.lw-96, #u_) { width: 96px; }
+:is(.lw-100, #u_) { width: 100px; }
+:is(.lw-110, #u_) { width: 110px; }
+:is(.u-ox-hidden, #u_) { overflow-x: hidden; }
+/* 현황 화면 차트 자리 */
+.sd-chart-box { width: 100%; height: 260px; position: relative; }
+.sd-chart-canvas { width: 100%; height: 260px; display: block; }
 :is(.lw-135, #u_) { width: 135px; }
 :is(.lw-140, #u_) { width: 140px; }
 :is(.lw-155, #u_) { width: 155px; }
@@ -1949,3 +1961,6 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .sd-round-2 { color: var(--lvl-2-text); }
 .sd-round-3 { color: var(--lvl-3-text); }
 .sd-round-4 { color: var(--lvl-4-text); }
+
+/* 회의 Action Item 탭의 미결 건수 */
+.sm-open-badge { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-size: var(--fs-xs, 11px); font-weight: 800; }

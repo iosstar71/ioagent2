@@ -30,7 +30,7 @@ from .security import verify_pwd
 from .permission import allows, can_access_project, effective_user, is_sys_admin, membership, project_admin
 from . import audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
-from .logger import write_server_log
+from .logger import write_access_log, write_server_log
 from .store import Store
 from .session import LoginThrottle, Sessions, public_user
 
@@ -45,7 +45,8 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
     def log_message(self, fmt, *args):
-        write_server_log(f"{self.address_string()} {fmt % args}")
+        # 요청 한 줄은 접속 로그 파일(access_YYYYMMDD.log)에만 — 서버 기록 · 콘솔에 섞지 않음
+        write_access_log(f"{self.address_string()} {fmt % args}")
 
     def _origin_allowed(self, origin):
         """같은 서버 주소(Host)에서 연 화면만 API 호출 허용 (+ --allow-origin 으로 지정한 주소)"""
@@ -220,8 +221,10 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         except SecurityError as se:
             self._send_json(403, {"ok": False, "message": str(se)})
         except Exception as e:  # pragma: no cover - 예기치 못한 오류
-            write_server_log(f"[ERROR] {path}: {e}")
-            self._send_json(500, {"ok": False, "message": str(e)})
+            import traceback
+            write_server_log(f"[ERROR] {path}: {e.__class__.__name__}: {e}", detail=traceback.format_exc())
+            # 내부 오류 문구 · 경로는 화면에 보내지 않음 (로그 파일에 원인 전체)
+            self._send_json(500, {"ok": False, "message": f"서버 처리 중 오류가 났습니다 ({now_str()}). 관리자에게 서버 로그를 확인해 달라고 하세요."})
 
     # ---- 인증 API ----
     def api_bootstrap(self, req):

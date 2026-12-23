@@ -18,12 +18,12 @@ var I18N = {
   _observer: null,
   _busy: false,
 
-  dict() { return (typeof I18N_EN !== "undefined" && I18N_EN.exact) || {}; },
+  dict() { return (typeof I18N_EN !== "undefined" && I18N_EN.exact) || {}; },   // debt-ok: 보고용 HTML 에는 영어 사전이 없음
   // 문구 틀(templates: "가중치 {n}%" → "weight {n}%")을 규칙으로 바꿔 patterns 앞에 둠
   patterns() {
     if (this._pat) return this._pat;
-    const tpl = (typeof I18N_EN !== "undefined" && I18N_EN.templates) || {};
-    const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");
+    const tpl = (typeof I18N_EN !== "undefined" && I18N_EN.templates) || {};   // debt-ok: 보고용 HTML 에는 영어 사전이 없음
+    const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");   // debt-ok: 정규식 글자 이스케이프 (HTML 아님)
     // 고정 글자가 많은 틀(더 구체적인 틀)부터 — 짧은 틀("{a} {b}건")이 긴 틀을 가로채지 않게
     const lit = ko => ko.replace(/\{\w+\}/g, "").length;
     const fromTpl = Object.keys(tpl).sort((a, b) => lit(b) - lit(a)).map(ko => {
@@ -35,7 +35,7 @@ var I18N = {
       }).join("") + "$");
       return [re, (...g) => tpl[ko].replace(/\{(\w+)\}/g, (x, k) => { const i = names.indexOf(k); return i === -1 ? x : this._fill(g[i + 1]); })];
     });
-    return (this._pat = fromTpl.concat((typeof I18N_EN !== "undefined" && I18N_EN.patterns) || []));
+    return (this._pat = fromTpl.concat((typeof I18N_EN !== "undefined" && I18N_EN.patterns) || []));   // debt-ok: 보고용 HTML 에는 영어 사전이 없음
   },
   // 틀에 채운 값: 사전에 그대로 있는 말(상태 · 사유 · 유형 이름 등)이면 영어로 — " · " 로 이은 값은 조각마다. 자료(이름 · 제목)는 그대로
   _fill(v) {
@@ -47,7 +47,7 @@ var I18N = {
   // 숫자 · 이름이 들어가는 화면 문장: 화면에는 한국어로 채워 넣고, 영어 화면은 위 틀로 번역됨
   //   tf("가중치 {n}%", { n: 30 }) → "가중치 30%"  (i18n-en.js 의 templates 에 같은 틀의 영어를 넣는다)
   tf(template, params) { return String(template).replace(/\{(\w+)\}/g, (m, k) => (params && params[k] !== undefined && params[k] !== null) ? String(params[k]) : m); },
-  phrases() { return (typeof I18N_EN !== "undefined" && I18N_EN.phrases) || []; },
+  phrases() { return (typeof I18N_EN !== "undefined" && I18N_EN.phrases) || []; },   // debt-ok: 보고용 HTML 에는 영어 사전이 없음
 
   // 처음 화면(작업자 선택)은 항상 app.ini 의 기본 언어(default_lang, 기본 한국어)로 시작
   //          작업자 선택 후에는 작업자별 언어(projectUsers[].lang)를 적용

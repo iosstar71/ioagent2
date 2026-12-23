@@ -20,7 +20,7 @@ var VersionWatch = {
         this._shown = true;
         showToast(`🆕 서버가 새 버전(v${j.version})으로 바뀌었습니다. 저장한 뒤 화면을 새로고침(F5)하세요.`);
       }
-    } catch (e) {}
+    } catch (e) {}   // debt-ok: 버전 확인 실패 — 서버 끊김은 따로 표시
   }
 };
 window.VersionWatch = VersionWatch;

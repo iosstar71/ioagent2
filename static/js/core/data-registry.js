@@ -234,12 +234,13 @@ var SubsysList = {
 };
 window.SubsysList = SubsysList;
 
-// 서브시스템 이름이 들어간 모든 자료 — 어느 칸인지는 자료 묶음 정의(DataSets.sysFields) 한 곳 (묶음이 늘어도 빠지지 않게)
+// 이름으로 다른 것을 가리키는 칸 (서브시스템 · 멤버) — 어느 칸인지는 자료 묶음 정의(DataSets.sysFields · whoFields) 한 곳 (묶음이 늘어도 빠지지 않게)
 //  칸 값: 글자(「A,B」 여러 개 포함) · 배열. 「목록[].칸」 은 행 안의 목록, 「칸@키=값」 은 그 키가 그 값인 행만
-var SubsysData = {
+class NameRefs {
+  constructor(fieldsOf) { this.fieldsOf = fieldsOf; }
   _each(fn) {
     Object.keys(DATASETS).forEach(k => {
-      const fields = DataSets.sysFields(k), v = DataRegistry.get(k);
+      const fields = this.fieldsOf(k), v = DataRegistry.get(k);
       if (!fields.length || !Array.isArray(v)) return;
       v.forEach(row => fields.forEach(spec => {
         if (!row || typeof row !== "object") return;
@@ -250,29 +251,41 @@ var SubsysData = {
         else fn(k, row, path, row);
       }));
     });
-  },
+  }
   // 칸 값에 그 이름이 있는지 · 바꾼 값
-  _has(v, name) { return Array.isArray(v) ? v.includes(name) : String(v == null ? "" : v).split(",").map(x => x.trim()).includes(name); },
+  _has(v, name) { return Array.isArray(v) ? v.includes(name) : String(v == null ? "" : v).split(",").map(x => x.trim()).includes(name); }
   _swap(v, a, b) {
     if (Array.isArray(v)) return v.map(x => (x === a ? b : x));
     const s = String(v == null ? "" : v);
     return s.indexOf(",") === -1 ? (s.trim() === a ? b : v) : s.split(",").map(x => (x.trim() === a ? b : x.trim())).join(",");
-  },
+  }
   // 이름 바꾸기: 모든 자료의 그 칸을 새 이름으로 → 바꾼 칸 수
   rename(a, b) {
     let n = 0;
     if (!a || !b || a === b) return 0;
     this._each((k, obj, f) => { if (this._has(obj[f], a)) { obj[f] = this._swap(obj[f], a, b); n++; } });
     return n;
-  },
+  }
   // 그 이름을 쓰는 자료 건수 (묶음별, 같은 행은 한 번) — 지우기 전 확인
   usage(name) {
     const out = {}, seen = new Set();
     this._each((k, obj, f, row) => { if (this._has(obj[f], name) && !seen.has(row)) { seen.add(row); out[k] = (out[k] || 0) + 1; } });
     return out;
   }
-};
+}
+var SubsysData = new NameRefs(k => DataSets.sysFields(k));
 window.SubsysData = SubsysData;
+// 멤버 이름: 담당 Task 권한(RowRules.ownerOf)이 이름으로 정해지므로 이름을 바꾸면 자료도 함께 (투입 인력은 멤버 ID 로 따라감 — MemberList.set)
+var MemberData = new NameRefs(k => DataSets.whoFields(k));
+// 멤버 이름이 바뀜 (프로젝트 멤버 목록 · Admin 전체 멤버 공통) → 이 프로젝트 자료에서 바꾼 곳 수
+MemberData.renameMember = function (empNo, a, b) {
+  a = String(a || "").trim(); b = String(b || "").trim();
+  if (!a || !b || a === b) return 0;
+  let n = this.rename(a, b);
+  (DataRegistry.get("staffingData") || []).forEach(r => { if (r && r.empNo === empNo && r.name !== b) { r.name = b; n++; } });
+  return n;
+};
+window.MemberData = MemberData;
 
 // [Workgroup] 다른 서브시스템 WBS 요약 행 (서버 permission.scope_view 의 _ref — 레벨 1 요약 · 내 Task 의 선행 · 외부 의존 관련 Task)
 //  화면 표 · 저장에는 들어가지 않고, 번호 매기기(전체 서브시스템 순서) · 선행 · 외부 의존 계산에만 (WBSEngine.idMap)

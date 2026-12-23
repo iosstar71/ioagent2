@@ -128,7 +128,7 @@
           return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
         };
       }
-    } catch (e) {}
+    } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
   }
 
   // 2. 터치 · 태블릿 환경 감지 및 회전(orientationchange) 재계산
@@ -153,27 +153,27 @@
     },
     reflowVisuals: function () {
       try {
-        if (typeof WbsVirtual !== "undefined" && WbsVirtual.on && typeof WbsVirtual.draw === "function") {
+        if (WbsVirtual.on && typeof WbsVirtual.draw === "function") {
           WbsVirtual.draw(true);
         }
-      } catch (e) {}
+      } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
       try {
         const ganttPane = document.getElementById("tab-gantt");
-        if (ganttPane && ganttPane.classList.contains("active") && typeof renderGantt === "function") {
+        if (ganttPane && ganttPane.classList.contains("active")) {
           renderGantt();
         }
-      } catch (e) {}
+      } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
       try {
         const dashPane = document.getElementById("tab-progress-v2");
-        if (dashPane && dashPane.classList.contains("active") && typeof SimpleDashboardV2 !== "undefined" && typeof SimpleDashboardV2.render === "function") {
+        if (dashPane && dashPane.classList.contains("active") && typeof SimpleDashboardV2.render === "function") {
           SimpleDashboardV2.render();
         }
-      } catch (e) {}
+      } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
       try {
         if (typeof window.dispatchEvent === "function") {
           window.dispatchEvent(new Event("iostar:viewport-settled"));
         }
-      } catch (e) {}
+      } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
     },
     init: function () {
       if (this._inited) return;

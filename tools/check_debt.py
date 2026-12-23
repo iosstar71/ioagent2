@@ -13,7 +13,7 @@ Kinds (lines containing "debt-ok" are not counted — put the reason after it):
     hex       fixed #hex colours in JS / HTML
     oldcolor  old colour variable names (--bg-main --bg-card --border-color --text-main --text-muted --success
               --warning --danger --tint-info --tint-ok --tint-warn --chip-bg) -> standard names
-    esc       a file-local HTML escape (const esc = / function esc() -> escapeHtml
+    esc       HTML escaping re-implemented in a file (replace / typeof fallback) -> escapeHtml; short aliases are fine
     catch     silent catch (e) {} outside screen-setting reads/writes (storage, focus, selection)
   ratchet kinds (per file must not go up; reported):
     status    status words compared directly (=== "완료" ...) -> shared status helpers
@@ -41,7 +41,7 @@ TOUCH = ["typeof", "inline", "hex", "oldcolor", "esc", "catch"]
 RATCHET = ["status"]
 OLD = re.compile(r"var\(--(bg-main|bg-card|border-color|text-main|text-muted|success|warning|danger|tint-info|tint-ok|tint-warn|chip-bg)[,)]")
 HEX = re.compile(r"(?<![\w&])#[0-9a-fA-F]{6}\b|(?<![\w&])#[0-9a-fA-F]{3}\b")
-SETTING = re.compile(r"(local|session)Storage|AppStore\.(get|set|remove)Item|\.focus\(|setSelectionRange|execCommand|\.select\(\)")
+SETTING = re.compile(r"(local|session)Storage|AppStore\.(get|set|remove)Item|\.focus\(|setSelectionRange|execCommand|\.select\(\)|PointerCapture|getSelection|navigator\.storage")
 STATUS = re.compile(r"[!=]==\s*\"(완료|진행|진행전|보류|삭제|대기)\"")
 
 
@@ -62,8 +62,10 @@ def both_editions_globals():
     s = (ROOT / "partials" / "16_modals_scripts.html").read_text(encoding="utf-8")
     cut = [(m.start(), m.end()) for m in re.finditer(r"<!--#sa-->[\s\S]*?<!--#/sa-->|<template data-edition=\"workgroup\">[\s\S]*?</template>", s)]
     names = set()
+    # 보고용 HTML(tools/make_single_html.py REPORT_SKIP)이 빼는 파일 — 그 이름의 확인은 필요함
+    report_skip = ("static/js/common/i18n-en.js", "static/js/core/sample-snapshot.js")
     for m in re.finditer(r'<script src="(static/js/[^"]+\.js)"', s):
-        if any(a <= m.start() < b for a, b in cut):
+        if any(a <= m.start() < b for a, b in cut) or m.group(1) in report_skip:
             continue
         p = ROOT / m.group(1)
         if not p.exists():
@@ -80,7 +82,8 @@ def count(p, glob_names):
     js = p.suffix == ".js"
     short = r.replace("static/js/", "")
     typeof_re = re.compile(r"typeof\s+([A-Za-z_$][\w$]*)\s*[!=]==\s*\"(undefined|function)\"")
-    for line in text.split("\n"):
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
         if "debt-ok" in line:
             continue
         if js and short not in ENGINE:
@@ -93,9 +96,11 @@ def count(p, glob_names):
             c["inline"] += 1
         c["hex"] += len(HEX.findall(line)) if (js or "style=" in line) else 0
         c["oldcolor"] += len(OLD.findall(line))
-        if js and re.search(r"\b(const|let|var)\s+esc\s*=|function\s+esc\s*\(", line):
-            c["esc"] += 1
-        if js and re.search(r"catch\s*(\(\s*\w*\s*\))?\s*\{\s*\}", line) and not SETTING.search(line):
+        if js and not re.search(r"function\s+escape(Html|Attr|Xml)\s*\(", line) and re.search(r"\b(const|let|var)\s+esc\w*\s*=|function\s+esc\w*\s*\(|^\s*_?esc\w*\([^)]*\)\s*\{", line) and \
+                (re.search(r"replace\(|typeof escape", line) or re.search(r"function\s+esc\w*\s*\(|^\s*_?esc\w*\([^)]*\)\s*\{\s*$", line)):
+            c["esc"] += 1   # HTML 이스케이프를 파일 안에서 다시 만든 것 (escapeHtml · escapeXml 을 가리키는 짧은 이름은 괜찮음)
+        # 화면 설정 읽기 · 쓰기(저장소 · 포커스 · 포인터 · 선택)는 조용히 넘겨도 됨 — try 블록(위 5줄)까지 봄
+        if js and re.search(r"catch\s*(\(\s*\w*\s*\))?\s*\{\s*\}", line) and not SETTING.search("\n".join(lines[max(0, i - 5):i + 1])):
             c["catch"] += 1
         if js:
             c["status"] += len(STATUS.findall(line))

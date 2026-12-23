@@ -161,7 +161,7 @@ var ExecDeck = {
     if (typeof HomeScreenManager !== "undefined") HomeScreenManager.ensureConfig();
     projectConfig.exportSettings = projectConfig.exportSettings || {};
     projectConfig.exportSettings.deck = Object.assign({}, projectConfig.exportSettings.deck || {}, next);
-    if (typeof persistChanges === "function") persistChanges();
+    persistChanges();
   },
 
   // 주차 자료는 ReportData 한 곳 (보기 · HTML · 메일과 같은 자료)
@@ -518,7 +518,7 @@ var ExecDeck = {
   },
 
   toHtml(deck) {
-    const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const esc = escapeHtml;
     const xSc = 1.0, wide = !!deck.wide16x9;
     const px = v => (v * 96).toFixed(1) + "px";
     const pxX = v => (v * xSc * 96).toFixed(1) + "px";
@@ -543,13 +543,13 @@ var ExecDeck = {
     const slides = deck.slides.map(s => `<section class="slide">${s.els.map(el).join("")}</section>`).join("");
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(deck.c.docNo)}</title><style>
 @page { size: ${wide ? 13.333 : 10.833}in 7.5in; margin: 0; }
-html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
-.slide { position: relative; width: ${wide ? 1280 : 1040}px; height: 720px; margin: 16px auto; background: #fff; overflow: hidden; page-break-after: always; break-after: page; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+/* debt-ok: 내보내는 HTML 파일 (테마 없음) */ html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+/* debt-ok: 내보내는 HTML 파일 (테마 없음) */ .slide { position: relative; width: ${wide ? 1280 : 1040}px; height: 720px; margin: 16px auto; background: #fff; overflow: hidden; page-break-after: always; break-after: page; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
 .r, .t { position: absolute; box-sizing: border-box; }
 .t { display: flex; flex-direction: column; padding: 2px 4px; overflow: hidden; }
 .t p { margin: 0 0 1.5pt; line-height: 1.24; word-break: keep-all; overflow-wrap: anywhere; }
-.bar { position: sticky; top: 0; background: #191D24; color: #fff; padding: 10px 16px; font: 13px sans-serif; z-index: 5; }
-@media print { html, body { background: #fff; } .slide { margin: 0; box-shadow: none; } .bar { display: none; } }
+/* debt-ok: 내보내는 HTML 파일 (테마 없음) */ .bar { position: sticky; top: 0; background: #191D24; color: #fff; padding: 10px 16px; font: 13px sans-serif; z-index: 5; }
+/* debt-ok: 내보내는 HTML 파일 (테마 없음) */ @media print { html, body { background: #fff; } .slide { margin: 0; box-shadow: none; } .bar { display: none; } }
 </style></head><body><div class="bar">종합보고서 미리보기 (Executive A4 · ${esc(ExecDeck.design(deck.opt.design).name)}) — 인쇄 창에서 [PDF로 저장]으로 저장할 수 있습니다.</div>${slides}</body></html>`;
   },
 
@@ -615,7 +615,7 @@ var DeckSettings = {
       I18N.translateTree(zb);
     }
     if (DeckTemplate.renderSettings) DeckTemplate.renderSettings();
-    if (typeof MeetingTemplate !== "undefined" && MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
+    if (MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
   },
   _done(msg) { this.render(); if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); showToast(msg); },
   setPreset(id) {

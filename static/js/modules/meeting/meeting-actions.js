@@ -36,7 +36,7 @@ Object.assign(MeetingManager, {
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => { if (String(a.id) === String(actionId)) { hit = a; hitSys = a.system || m.system || "ALL"; } }));
     if (!hit) return;
     if (!Permission.canEditAction((meetingsData || []).find(m => (m.actionItems || []).includes(hit)), hit)) { showToast(I18N.t("⛔ 내가 등록 · 주관한 회의이거나 내가 담당인 Action Item 만 고칠 수 있습니다."), "warning"); return; }
-    if (typeof Permission !== "undefined" && Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && hitSys !== "ALL" && !Permission.canWriteSubsystem(hitSys)) {
+    if (Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && hitSys !== "ALL" && !Permission.canWriteSubsystem(hitSys)) {
       showToast(`🚫 ${hitSys} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning");
       return;
     }
@@ -48,7 +48,7 @@ Object.assign(MeetingManager, {
 
   // 패널의 [회의록 열기]
   openMinutesFromPanel(meetingId) {
-    if (typeof RecordPanel !== "undefined") RecordPanel.close();
+    RecordPanel.close();
     this.openMinutesForMeeting(meetingId);
   },
 
@@ -63,7 +63,7 @@ Object.assign(MeetingManager, {
     document.getElementById("modalAiContent").value = "";
     document.getElementById("modalAiRequester").value = (AuthManager.getCurrentUser() || {}).name || "";
     document.getElementById("modalAiAssignee").value = "";
-    document.getElementById("modalAiTargetDate").value = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-15";
+    document.getElementById("modalAiTargetDate").value = (projectConfig.reportDate) || "2027-06-15";
     document.getElementById("modalAiStatus").value = "진행";
     modal.style.display = "flex";
   },
@@ -108,9 +108,9 @@ Object.assign(MeetingManager, {
     if (typeof getNextEntityId === "function") {
       try {
         return getNextEntityId("ACT", meeting ? meeting.system : "ALL");
-      } catch (e) {}
+      } catch (e) { console.warn("[meeting-actions]", e); }
     }
-    const c = (typeof projectConfig !== "undefined" && projectConfig.idPrefixConfig) || {};
+    const c = (projectConfig.idPrefixConfig) || {};
     const prefix = (c.actPrefix || "ACT").trim().replace(/-+$/, "");
     const sCode = meeting ? (typeof WBSEngine !== "undefined" ? WBSEngine.getSubsystemCode(meeting.system) : meeting.system) : "";
     const allActions = this.getAllActionItems();
@@ -196,7 +196,7 @@ Object.assign(MeetingManager, {
 var ActionList = {
   render() {
     const allActions = MeetingManager.getAllActionItems();
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-01";
+    const repDate = (projectConfig.reportDate) || "2027-06-01";
 
     // 1) Calculate KPIs
     const totalCount = allActions.filter(a => a.status !== "삭제").length;

@@ -46,9 +46,9 @@ var GShell = {
     document.body.classList.add("g-edition");
     // 메뉴 위치는 위쪽/왼쪽 2가지만 사용 (이전 레이아웃 값은 위쪽 메뉴로)
     const layout = document.body.getAttribute("data-layout");
-    if (layout !== "top-nav" && layout !== "sidebar-left" && typeof LayoutManager !== "undefined") LayoutManager.setLayout("top-nav", false);
+    if (layout !== "top-nav" && layout !== "sidebar-left") LayoutManager.setLayout("top-nav", false);
     const theme = document.body.getAttribute("data-theme");
-    if (typeof normalizeTheme === "function" && normalizeTheme(theme) !== theme) document.body.setAttribute("data-theme", normalizeTheme(theme));
+    if (normalizeTheme(theme) !== theme) document.body.setAttribute("data-theme", normalizeTheme(theme));
     this.renderNav();
     this.renderAdmin();
     this.syncSettings();
@@ -87,7 +87,7 @@ var GShell = {
     if (typeof ReportView !== "undefined" && !ReportView.allows(tabId)) return false;   // 보고용 HTML 의 보기 화면
     const ed = this.EDITION_TABS[tabId];
     if (ed && (typeof APP_CONFIG === "undefined" || String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
-    if (typeof AuthManager !== "undefined" && AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;
+    if (AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;
     if (tabId === "tab-staffing" && !Permission.staffView()) return false;   // 조회는 담당 전체(경영진)일 때만
     const b = this._btn(tabId);
     return !b || b.style.display !== "none";
@@ -137,7 +137,7 @@ var GShell = {
       ${groups.map(g => `<div class="g-side-group${curGroup && curGroup.key === g.key ? " cur" : ""}"><div class="g-side-title"><span>${g.icon || ""}</span>${escapeHtml(g.label)}</div>${g.tabs.filter(t => this.allowed(t)).map(t => btn(t, "g-side-item")).join("")}</div>`).join("")}
 `;
     nav.innerHTML = `<div class="g-nav-top">${top}</div><div class="g-nav-side">${side}</div>`;
-    if (typeof MenuBadges !== "undefined") MenuBadges.apply(nav); // [Neo 2.1] 메뉴 건수 배지 · 왼쪽 메뉴 접기
+    MenuBadges.apply(nav); // [Neo 2.1] 메뉴 건수 배지 · 왼쪽 메뉴 접기
     if (typeof I18N !== "undefined") I18N.translateTree(nav);
   },
 
@@ -205,7 +205,7 @@ var GShell = {
     set("headerLayoutSelector", document.body.getAttribute("data-layout"));
     set("gDensitySelect", document.body.getAttribute("data-density") === "compact" ? "compact" : "standard");
     set("gLangSelect", typeof I18N !== "undefined" ? I18N.lang : "ko");
-    if (typeof UiScale !== "undefined") UiScale.sync();
+    UiScale.sync();
   },
 
   // 언어: 화면에 바로 적용하고 선택한 작업자 설정으로 저장
@@ -220,7 +220,7 @@ var GShell = {
 
   goPassword() {
     this.closeMenus();
-    if (typeof AuthManager !== "undefined" && typeof AuthManager.showPwdChange === "function") {
+    if (typeof AuthManager.showPwdChange === "function") {
       const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
       const loginEmp = document.getElementById("inputSecurityEmpNo");
       if (loginEmp && u && u.empNo) loginEmp.value = u.empNo;
@@ -252,7 +252,7 @@ var GShell = {
     if ((e.ctrlKey || e.metaKey) && k === "k") { e.preventDefault(); this.openPalette(); return; }
     if ((e.ctrlKey || e.metaKey) && k === "s") {
       e.preventDefault();
-      if (typeof SyncManager !== "undefined") SyncManager.save(null, { notify: true, forceFile: true });
+      SyncManager.save(null, { notify: true, forceFile: true });
       return;
     }
     if (k === "escape") { this.closeMenus(); this.closePalette(); }
@@ -297,21 +297,21 @@ var GShell = {
     const screens = Array.from(new Set(this.GROUPS.reduce((a, g) => a.concat(g.tabs), [])));
     screens.filter(t => this.allowed(t)).forEach(t => items.push({ kind: "화면", text: this.label(t), sub: "", act: () => this.go(t) }));
     if (typeof WorkFile !== "undefined") items.push({ kind: "관리", text: "작업 폴더 연결 · 바꾸기", sub: "", act: () => WorkFile.connect() });
-    if (typeof ProjectManager !== "undefined" && ProjectManager.canCreate()) items.push({ kind: "관리", text: "신규 · 샘플 프로젝트 추가", sub: "", act: () => ProjectManager.openCreateWizard() });
-    if (typeof MailReport !== "undefined") items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
-    if (typeof MilestoneDeck !== "undefined") items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) {} }, 120); } });
+    if (ProjectManager.canCreate()) items.push({ kind: "관리", text: "신규 · 샘플 프로젝트 추가", sub: "", act: () => ProjectManager.openCreateWizard() });
+    items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
+    items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) { console.warn("[g-shell]", e); } }, 120); } });
     items.push({ kind: "관리", text: "법적 고지", sub: "", act: () => LegalNotice.open() });
     // 기록: ID · 이름(제목) · 담당(담당자 · 요청자 · 작성자) — 고르면 그 화면의 그 행으로 (보이는 부분만 그리는 목록도 VList 가 그 자리로)
     const who = r => [r.owner, r.requester].filter(Boolean).join(" ");
     const rec = (kind, list, title, tab, key) => (Array.isArray(list) ? list : []).forEach(r => r && items.push({ kind, text: `${r.id || ""} ${title(r) || ""}`.trim(), sub: [r.system, who(r)].filter(Boolean).join(" · "), act: () => tab === "tab-wbs" ? this.revealWbs(r.id) : this.reveal(tab, key ? key(r) : r.id) }));
-    rec("WBS", typeof wbsData !== "undefined" && wbsData, t => t.name, "tab-wbs");
-    rec("요구사항", typeof reqMasterData !== "undefined" && reqMasterData, r => r.name, "tab-req");
-    rec("VOC", typeof vocData !== "undefined" && vocData, v => v.title, "tab-voc");
-    rec("결함", typeof defectData !== "undefined" && defectData, d => d.title, "tab-defects");
-    rec("산출물", typeof deliverablesData !== "undefined" && deliverablesData, d => d.name, "tab-deliverables", d => d._uid || deliverablesData.indexOf(d));
-    rec("패치", typeof patchData !== "undefined" && patchData, x => x.title, "tab-patch");
-    rec("외부 의존", typeof dependencyData !== "undefined" && dependencyData, x => x.title, "tab-dep");
-    (typeof projectUsers !== "undefined" ? projectUsers : []).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) {} this.reveal(null, u.empNo); }, 200); } }));
+    rec("WBS", wbsData, t => t.name, "tab-wbs");
+    rec("요구사항", reqMasterData, r => r.name, "tab-req");
+    rec("VOC", vocData, v => v.title, "tab-voc");
+    rec("결함", defectData, d => d.title, "tab-defects");
+    rec("산출물", deliverablesData, d => d.name, "tab-deliverables", d => d._uid || deliverablesData.indexOf(d));
+    rec("패치", patchData, x => x.title, "tab-patch");
+    rec("외부 의존", dependencyData, x => x.title, "tab-dep");
+    (typeof projectUsers !== "undefined" ? projectUsers : []).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) { console.warn("[g-shell]", e); } this.reveal(null, u.empNo); }, 200); } }));
     return items;
   },
   searchPalette(q) {

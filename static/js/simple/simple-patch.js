@@ -28,7 +28,7 @@ var PatchList = {
       try {
         const gen = buildNextEntityId("pat", sys || (this._systems()[0] || ""));
         if (gen) return gen;
-      } catch (e) {}
+      } catch (e) { console.warn("[simple-patch]", e); }
     }
     const list = this._list();
     let mx = 0;
@@ -188,7 +188,7 @@ var PatchList = {
   render() {
     const pane = document.getElementById("tab-patch");
     if (!pane) return;
-    const esc = s => typeof escapeHtml === "function" ? escapeHtml(String(s == null ? "" : s)) : String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const esc = escapeHtml;
     const list = this._list();
     const wk = this.forWeek();
 
