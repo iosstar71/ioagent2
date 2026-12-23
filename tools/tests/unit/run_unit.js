@@ -169,13 +169,13 @@ function eq(name, got, want) {
   const reqs = [{ status: "완료" }, { status: "진행" }, { status: "삭제" }, { status: "대기" }];
   const r = M.reqStats(reqs);
   eq("reqStats: deleted excluded", [r.total, r.done, r.prog, r.rate], [3, 1, 1, 33]);
-  const vocs = [{ status: "완료" }, { status: "요구 반영", judge: "개선 요청" }, { status: "보류" }, { status: "" }, { status: "진행", judge: "개선 요청" }, { status: "삭제" }];
+  const vocs = [{ status: "완료" }, { status: "완료", judge: "개선 요청" }, { status: "보류" }, { status: "" }, { status: "진행", judge: "개선 요청" }, { status: "삭제" }];
   const v = M.vocStats(vocs);
-  eq("vocStats: done = 완료 + 요구 반영, wait = 대기 · 보류 · 빈 값", [v.total, v.done, v.wait, v.prog, v.rate], [5, 2, 2, 1, 40]);
-  eq("vocStats: improvement requests = registered as REQ + handled in VOC", [v.improve, v.toReq, v.improveInVoc, v.undecided], [2, 1, 1, 3]);
-  eq("vocOpen: deleted · done · moved to REQ are not open", M.vocOpen(vocs).map(x => x.status), ["보류", "", "진행"]);
-  eq("vocLate: past target and not done; 보류 · 요구 반영 never late",
-    [M.vocLate({ dueDate: "2026-01-01", status: "진행" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "보류" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "요구 반영" }, "2026-02-01")], [true, false, false]);
+  eq("vocStats: done = 완료, wait = 대기 · 보류 · 빈 값", [v.total, v.done, v.wait, v.prog, v.rate], [5, 2, 2, 1, 40]);
+  eq("vocStats: improvement requests and undecided", [v.improve, v.undecided], [2, 3]);
+  eq("vocOpen: deleted · done are not open", M.vocOpen(vocs).map(x => x.status), ["보류", "", "진행"]);
+  eq("vocLate: past target and not done; 보류 · 완료 never late",
+    [M.vocLate({ dueDate: "2026-01-01", status: "진행" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "보류" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "완료" }, "2026-02-01")], [true, false, false]);
   eq("judgeOf: old 구분 values", ["VOC", "버그", "이슈", "결함", "", "Bug"].map(t => M.judgeOf({ judge: t })), ["미판정", "오류", "미판정", "오류", "미판정", "오류"]);
   eq("reqStats: initial / added", [M.reqStats([{ status: "대기" }, { status: "대기", origin: "추가" }, { status: "삭제", origin: "추가" }]).initial, M.reqStats([{ status: "대기", origin: "추가" }]).added], [1, 1]);
 }

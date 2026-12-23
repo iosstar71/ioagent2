@@ -608,15 +608,6 @@ async function main() {
     await wc.selectOption("#vocJudgeFilter", "ALL");
     check("VOC 판정 filter shows only that judgement; header and row cells from one column list",
       vt.rows === 1 && vt.st === "진행전" && vt.judge === "오류" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
-    const cr = await wc.evaluate(async () => {
-      VocRules.set(vocData[0], "judge", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
-      document.getElementById("confirmDialogOkBtn").click(); await new Promise(r => setTimeout(r, 200));
-      const req = reqMasterData.find(r => r.srcVoc === "VOC-1");
-      const vs = Metrics.vocStats(vocData);
-      return { st: vocData[0].status, link: vocData[0].reqLink, req: req && [req.id, req.origin], open: Metrics.vocOpen(vocData).map(v => v.id), done: vs.done, total: vs.total };
-    });
-    check("VOC 개선 요청 → [추가 요구사항으로 등록]: CR ID in requirements, VOC 요구 반영 (counted as handled, not open)",
-      cr.st === "요구 반영" && cr.req && /^CR-/.test(cr.req[0]) && cr.req[1] === "추가" && cr.link === cr.req[0] && cr.open.indexOf("VOC-1") === -1 && cr.done === 1, JSON.stringify(cr));
     await wc.evaluate(() => SampleProject.add()); await wc.waitForTimeout(300); await wc.evaluate(() => closePromptDialog(true)); await wc.waitForTimeout(1200);
     const sp = await wc.evaluate(() => { const p = ProjectContext.localList().find(x => /샘플/.test(x.name)); const st = p ? LocalBackend._read(p.id) : null;
       return { has: !!p, wbs: st ? (st.wbsData || []).length : 0, members: p ? ProjectTransfer._usersOf(p.id, ProjectContext.allUsers).length : 0 }; });
@@ -835,6 +826,7 @@ async function main() {
       /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && !!ux.dotTitle && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
     const rp = await wc.evaluate(async () => {
       const out = {};
+      if (!reqMasterData.length) ListKit.add("req", {}, { panel: false });   // 빈 목록이면 한 건 (패널을 열어 볼 행)
       for (const [tab, tb, kind] of [["tab-req", "reqTableBody", "req"], ["tab-voc", "vocTableBody", "voc"], ["tab-deliverables", "delivTableBody", "deliv"]]) {
         GShell.go(tab); await new Promise(r => setTimeout(r, 300));
         const rows = document.querySelectorAll(`#${tb} > tr`).length, btn = document.querySelector(`#${tb} .rec-open-btn`);

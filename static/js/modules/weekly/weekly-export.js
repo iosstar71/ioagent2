@@ -107,7 +107,7 @@ var WeeklyExport = {
   _reqRow(r) { return { id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
   _vocRow(v) {
     return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", regDate: v.regDate || "", dueDate: v.dueDate || "", status: v.status || "",
-      judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "", reqLink: v.reqLink || "" };
+      judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "" };
   },
   _listsAt(at) {
     const live = r => r && r.status !== "삭제";

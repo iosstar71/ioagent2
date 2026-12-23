@@ -41,7 +41,6 @@
 [data-theme="dark"] .tag-ready, [data-theme="dark"] .tag-del { background: rgba(148,163,184,0.14); color: var(--text-sub); border-color: rgba(148,163,184,0.35); }
 [data-theme="dark"] .chip-delayed, [data-theme="dark"] .tag-delayed, [data-theme="dark"] .chip-error { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
 [data-theme="dark"] .chip-hold, [data-theme="dark"] .tag-hold, [data-theme="dark"] .badge-round-2 { background: rgba(245,158,11,0.16); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
-[data-theme="dark"] .chip-moved, [data-theme="dark"] .tag-moved { background: var(--chip-bg); color: var(--text-sub); border-color: var(--border-color); }
 [data-theme="dark"] .badge-round-1 { background: var(--tint-info); color: var(--tint-info-text); border-color: var(--border-color); }
 [data-theme="dark"] .btn[data-btn="refresh"] { background: rgba(2,132,199,0.14); border-color: #0284c7; color: #7dd3fc; }
 [data-theme="dark"] .btn[data-btn="cancel"], [data-theme="dark"] .btn[data-btn="neutral"] { background: #334155; border-color: #475569; color: #e2e8f0; }
@@ -164,7 +163,6 @@
 [data-theme="light"] .btn[data-btn="add"] { background: var(--hero-bg-from); border-color: var(--hero-bg-from); color: var(--on-primary); }
 [data-theme="light"] .btn[data-btn="cancel"], [data-theme="light"] .btn[data-btn="neutral"] { background: var(--bg-card); border-color: var(--border-color); color: var(--text-sub); }
 [data-theme="light"] .chip-progress, [data-theme="light"] .tag-progress { background: var(--tint-info); color: var(--tint-info-text); border-color: var(--border-color); }
-[data-theme="light"] .chip-moved, [data-theme="light"] .tag-moved { background: var(--chip-bg); color: var(--text-sub); border-color: var(--border-color); }
 [data-theme="light"] .week-chip { background: var(--tint-info); color: var(--tint-info-text); border-color: var(--border-color); }
 [data-theme="light"] .current-date-badge { background: var(--tint-info); color: var(--tint-info-text); border-color: var(--border-color); }
 [data-theme="light"] .wr-detail-title { background: var(--tint-info); border-color: var(--border-color); }

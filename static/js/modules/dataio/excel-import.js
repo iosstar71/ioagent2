@@ -255,7 +255,6 @@ Object.assign(ExcelSync, {
         accept: String(raw.accept || "수용").trim(),
         status: status,
         origin: /추가|added/i.test(String(raw.origin || "")) ? "추가" : "",
-        srcVoc: String(raw.srcVoc || "").trim(),
         addedDate: this.normalizeDate(raw.addedDate)
       };
     }
@@ -283,8 +282,7 @@ Object.assign(ExcelSync, {
         dueDate: this.normalizeDate(raw.dueDate),
         status: status,
         action: String(raw.action || "").trim(),
-        doneDate: this.normalizeDate(raw.doneDate),
-        reqLink: String(raw.reqLink || "").trim()
+        doneDate: this.normalizeDate(raw.doneDate)
       };
       // 파일을 읽을 때는 예전 말도 받음: 상태 '제외' → 완료 + 설명 종결, 우선순위 높음 · 보통 · 낮음 → 상 · 중 · 하, 끝난 VOC 의 종료일
       if (voc.status === "제외") { voc.status = "완료"; if (voc.judge === "미판정") voc.judge = "설명 종결"; }

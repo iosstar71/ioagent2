@@ -212,7 +212,7 @@ var WeeklyView = {
   // cls 를 주면 그 색 (상태 칸 정의의 4번째가 함수일 때 — 글자로 색을 짐작하지 않음)
   _tag(st, given) {
     const s = String(st || "-");
-    const cls = given || (/완료|종결|요구 반영|DONE/.test(s) ? "tag-completed" : /지연|심각|긴급/.test(s) ? "tag-delayed" : /진행|검토/.test(s) ? "tag-progress" : "tag-ready");
+    const cls = given || (/완료|종결|DONE/.test(s) ? "tag-completed" : /지연|심각|긴급/.test(s) ? "tag-delayed" : /진행|검토/.test(s) ? "tag-progress" : "tag-ready");
     return `<span class="status-tag ${cls}">${escapeHtml(s)}</span>`;
   },
   // 금주 · 이후로 나누기 (날짜 필드 key, 주간보고 주차 기준)

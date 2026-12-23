@@ -427,7 +427,7 @@ var PhaseView = {
     d.hidden = !Metrics.hasTestStage(scope, projectConfig.reportDate);
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
     if (typeof SecFold !== "undefined") {
-      const vocOpen = scope.filter(v => v && v.status !== "완료" && v.status !== "제외" && v.status !== "요구 반영").length;
+      const vocOpen = scope.filter(v => v && v.status !== "완료" && v.status !== "제외").length;
       const defAll = (!d.hidden && typeof Metrics !== "undefined" && typeof Metrics.defectsOf === "function")
         ? Metrics.defectsOf(scope, projectConfig.reportDate) : null;
       const defTxt = defAll ? ` · 결함 ${defAll.length}건` : "";

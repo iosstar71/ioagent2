@@ -66,7 +66,7 @@ var DeckTemplate = {
     const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && r.status !== "삭제");
     const reqDone = reqs.filter(r => r.status === "완료").length;
     const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
-    const vocDone = vocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
+    const vocDone = vocs.filter(v => v.status === "완료").length;
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
       const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);

@@ -51,9 +51,8 @@
  * @property {string} [requester]
  * @property {string} [reqDate]
  * @property {string} [targetDate]
- * @property {string} [status]         "대기" | "진행" | "완료" | "보류" | "요구 반영" | "삭제"
+ * @property {string} [status]         "진행전" | "진행" | "완료" | "보류" | "삭제"
  * @property {string} [closedDate]
- * @property {string} [reqLink]        추가 요구사항(CR) ID
  * @property {string} [action]
  */
 

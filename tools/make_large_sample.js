@@ -31,7 +31,7 @@ function shift(o) {
 }
 
 // ---- 1차년도: 모두 끝난 상태 ----
-const DONE_V = ["완료", "요구 반영", "삭제", "보류"];
+const DONE_V = ["완료", "삭제", "보류"];
 S.wbsData.forEach(t => { if (t.isLeaf || !S.wbsData.some(c => c !== t && String(c.id).startsWith(t.id + "."))) { t.aProg = 100; t.aStart = t.aStart || t.pStart; t.aEnd = t.aEnd || t.pEnd; } });
 S.reqMasterData.forEach(r => { if (r.status === "진행" || r.status === "진행전") r.status = "완료"; });
 S.vocData.forEach(v => { if (DONE_V.indexOf(v.status) === -1) { v.status = "완료"; v.doneDate = v.doneDate || v.dueDate || v.regDate; } });
@@ -105,10 +105,8 @@ CLONES.forEach(c => {
   S.reqMasterData.filter(r => r.system === c.from).forEach(r0 => { const r = shift(clone(r0)); r.id = swapCode(r0.id, c); idm[r0.id] = r.id; r.system = c.code; delete r._uid; out.req.push(r); });
   S.vocData.filter(v => v.system === c.from).forEach(v0 => {
     const v = shift(clone(v0)); v.id = swapCode(v0.id, c); idm[v0.id] = v.id; v.system = c.code; delete v._uid;
-    if (v.reqLink) v.reqLink = idm[v0.reqLink] || swapCode(v0.reqLink, c);
     out.voc.push(v);
   });
-  out.req.filter(r => r.system === c.code && r.srcVoc).forEach(r => { r.srcVoc = swapCode(r.srcVoc, c); });
   S.defectData.filter(d => d.system === c.from).forEach(d0 => { const d = shift(clone(d0)); d.id = `${d0.id}-${c.code}`; idm[d0.id] = d.id; d.system = c.code; delete d._uid; out.def.push(d); });
   S.patchData.filter(p => p.system === c.from).forEach(p0 => {
     const p = shift(clone(p0)); p.id = `${p0.id}-${c.code}`; p.system = c.code; delete p._uid;

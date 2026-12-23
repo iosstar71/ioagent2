@@ -20,7 +20,7 @@ var DefectList = {
   _getDefectStatus(v) {
     const raw = (v && v.status) || "";
     if (this.STATUSES.indexOf(raw) !== -1) return raw;
-    if (raw === "완료" || raw === "요구반영" || raw === "요구 반영") return "완료";
+    if (raw === "완료") return "완료";
     if (raw === "수정중" || raw === "재테스트" || raw === "진행중") return "진행";
     if (raw === "보류") return "보류";
     if (raw === "삭제") return "삭제";

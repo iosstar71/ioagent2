@@ -46,10 +46,10 @@ const CASES = [
   ["baseline: confirmed, some Tasks shifted later, one added after", ({ S, B }) => { const s = B.summary(S.wbsData, S.projectConfig); return s.has && s.shifted >= 1 && s.added >= 1; }],
   // 요구사항
   ["requirements: 진행전 · 진행 · 완료 · 보류 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "삭제"].every(st => S.reqMasterData.some(r => r.status === st))],
-  ["requirements: added requirement (CR) registered from a VOC", ({ S }) => S.reqMasterData.some(r => r.origin === "추가" && S.vocData.some(v => v.id === r.srcVoc && v.reqLink === r.id && v.status === "요구 반영"))],
+  ["requirements: added requirement (CR)", ({ S }) => S.reqMasterData.some(r => r.origin === "추가")],
   // VOC · 결함
   ["VOC: all judgements", ({ S, M }) => M.VOC_JUDGE.every(j => S.vocData.some(v => M.judgeOf(v) === j))],
-  ["VOC: statuses 진행전 · 진행 · 완료 · 보류 · 요구 반영 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"].every(st => S.vocData.some(v => v.status === st))],
+  ["VOC: statuses 진행전 · 진행 · 완료 · 보류 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "삭제"].every(st => S.vocData.some(v => v.status === st))],
   ["VOC: late (target passed) and on-hold past target (not late)", ({ S, M, rep }) => S.vocData.some(v => M.vocLate(v, rep)) && S.vocData.some(v => v.status === "보류" && v.dueDate < rep && !M.vocLate(v, rep))],
   ["VOC: stages filled automatically and one set by hand", ({ S }) => S.vocData.some(v => v.stage && !v.stageManual) && S.vocData.some(v => v.stageManual)],
   ["defects: only the defect list counts (VOC with 오류 stays VOC); defect list rows exist at the report date", ({ S, M, rep }) => !M.hasTestStage(S.vocData, TEST_DATE) && M.hasTestStage(S.defectData || [], rep)],

@@ -367,9 +367,9 @@ var SimpleDashboardV2 = {
 
     const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : [])
       .filter(v => v && v.status !== "삭제" && v.category !== "버그" && inScope(v.system));
-    const vocDone = vocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
+    const vocDone = vocs.filter(v => v.status === "완료").length;
     const vocOpen = vocs.length - vocDone;
-    const vocDelayed = vocs.filter(v => v.status !== "완료" && v.status !== "요구 반영" && v.dueDate && v.dueDate < refDate);
+    const vocDelayed = vocs.filter(v => v.status !== "완료" && v.dueDate && v.dueDate < refDate);
 
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [])
       .filter(d => {
@@ -461,7 +461,7 @@ var SimpleDashboardV2 = {
       const sr = d.reqs.filter(x => x.system === sys);
       const srDone = sr.filter(x => x.status === "완료").length;
       const sv = d.vocs.filter(x => x.system === sys);
-      const svOpen = sv.filter(x => x.status !== "완료" && x.status !== "요구 반영").length;
+      const svOpen = sv.filter(x => x.status !== "완료").length;
       const svDel = d.vocDelayed.filter(x => x.system === sys).length;
       const sd = d.defs.filter(x => x.system === sys);
       const sdOpen = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료").length;

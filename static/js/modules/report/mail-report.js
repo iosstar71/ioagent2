@@ -96,8 +96,8 @@ var MailReport = {
       const reqWait = Math.max(0, sReqs.length - reqDone - reqProg);
 
       const sVocs = vocOnlyAll.filter(v => v.system === sys);
-      const vocDone = sVocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
-      const vocOpen = sVocs.filter(v => v.status !== "완료" && v.status !== "요구 반영" && v.status !== "보류");
+      const vocDone = sVocs.filter(v => v.status === "완료").length;
+      const vocOpen = sVocs.filter(v => v.status !== "완료" && v.status !== "보류");
 
       const sDefs = allDefects.filter(d => d.system === sys);
       const defDone = sDefs.filter(d => d.status === "완료").length;
@@ -157,7 +157,7 @@ var MailReport = {
     const reqTot = reqs.length;
     const reqDoneTot = reqs.filter(r => r.status === "완료").length;
     const reqProgTot = reqs.filter(r => r.status === "진행").length;
-    const vocDoneTot = vocOnlyAll.filter(v => v.status === "완료" || v.status === "요구 반영").length;
+    const vocDoneTot = vocOnlyAll.filter(v => v.status === "완료").length;
     const vocProgTot = vocOnlyAll.filter(v => v.status === "진행").length;
     const defDoneTot = allDefects.filter(d => d.status === "완료").length;
     const defOpenTot = allDefects.length - defDoneTot;

@@ -393,7 +393,7 @@ SYS.forEach(s => {
   (VOC_TXT[s.code] || []).forEach(([title, judge], i) => {
     const regDate = work(add("2027-03-02", Math.floor((i + 1) * (span("2027-03-02", "2027-10-13") / ((VOC_TXT[s.code] || []).length + 1))) + ri(-5, 5)));
     const target = work(add(regDate, ri(10, 30)));
-    const v = { id: `VOC-${s.code}-${pad(i + 1)}`, system: s.code, judge: judge, priority: pick(["긴급", "상", "중", "중", "하"]), title, requester: pick(REQUESTERS[s.code]), regDate, dueDate: target, status: "진행전", doneDate: "", reqLink: "", action: "" };
+    const v = { id: `VOC-${s.code}-${pad(i + 1)}`, system: s.code, judge: judge, priority: pick(["긴급", "상", "중", "중", "하"]), title, requester: pick(REQUESTERS[s.code]), regDate, dueDate: target, status: "진행전", doneDate: "", action: "" };
     if (judge === "오류") v.severity = pick(SEV);
     // 상태: 오래된 것은 대부분 완료, 최근 것은 진행 · 진행전
     const age = span(regDate, REF);
@@ -405,18 +405,18 @@ SYS.forEach(s => {
     vocs.push(v);
   });
 });
-// 상태 · 판정 다양하게: 보류 · 요구 반영 · 삭제 · 미판정 · 범위 알림(MES 개선 요청 다수)
+// 상태 · 판정 다양하게: 보류 · 삭제 · 미판정 · 범위 알림(MES 개선 요청 다수)
 const vset = (id, p) => Object.assign(vocs.find(v => v.id === id), p);
-vset("VOC-MES-09", { status: "요구 반영", judge: "개선 요청", action: "변경 요청(CR) 심의 통과 — 요구사항 CR-MES-01 로 등록", reqLink: "CR-MES-01" });
-vset("VOC-QMS-05", { status: "요구 반영", action: "고객사 성적서 양식 추가 — 요구사항 CR-QMS-01 로 등록", reqLink: "CR-QMS-01" });
+vset("VOC-MES-09", { status: "완료", judge: "개선 요청", action: "변경 요청(CR) 심의 통과 — 요구사항에 추가 등록 (CR-MES-01)" });
+vset("VOC-QMS-05", { status: "완료", action: "고객사 성적서 양식 추가 — 요구사항에 추가 등록 (CR-QMS-01)" });
 vset("VOC-PMO-03", { status: "보류", dueDate: "2027-09-30", action: "운영 전환 리허설 결과 보고 후 재검토" });
 vset("VOC-BI-04", { status: "진행", judge: "오류", severity: "높음", dueDate: "2027-10-08", action: "야간 실적 집계 기준(전일 귀속) 통일 중 — 지연" });
 vset("VOC-EMS-04", { status: "삭제", action: "중복 요청 (VOC-EMS-01 과 같음)" });
-vocs.push({ id: "VOC-MES-10", system: "MES", judge: "미판정", priority: "중", title: "통합테스트 중 작업지시 일괄 마감 기능 요청", requester: "생산관리팀", regDate: "2027-10-13", dueDate: "2027-10-27", status: "진행전", doneDate: "", reqLink: "", action: "" });
-vocs.push({ id: "VOC-WMS-06", system: "WMS", judge: "미판정", priority: "상", title: "출하 상차 시 차량별 중량 합계 표시", requester: "완제품 물류팀", regDate: "2027-10-14", dueDate: "2027-10-28", status: "진행전", doneDate: "", reqLink: "", action: "" });
-vocs.push({ id: "VOC-QMS-07", system: "QMS", judge: "오류", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", regDate: "2027-10-06", dueDate: "2027-10-12", status: "진행", doneDate: "", reqLink: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
-reqs.push({ id: "CR-MES-01", system: "MES", name: "교대별 생산량 리포트 (변경 요청)", type: "기능", priority: "중", accept: "수용", status: "진행", origin: "추가", srcVoc: "VOC-MES-09", addedDate: "2027-08-20" });
-reqs.push({ id: "CR-QMS-01", system: "QMS", name: "출하검사 성적서 고객사 양식 추가 (변경 요청)", type: "기능", priority: "상", accept: "수용", status: "진행전", origin: "추가", srcVoc: "VOC-QMS-05", addedDate: "2027-09-10" });
+vocs.push({ id: "VOC-MES-10", system: "MES", judge: "미판정", priority: "중", title: "통합테스트 중 작업지시 일괄 마감 기능 요청", requester: "생산관리팀", regDate: "2027-10-13", dueDate: "2027-10-27", status: "진행전", doneDate: "", action: "" });
+vocs.push({ id: "VOC-WMS-06", system: "WMS", judge: "미판정", priority: "상", title: "출하 상차 시 차량별 중량 합계 표시", requester: "완제품 물류팀", regDate: "2027-10-14", dueDate: "2027-10-28", status: "진행전", doneDate: "", action: "" });
+vocs.push({ id: "VOC-QMS-07", system: "QMS", judge: "오류", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", regDate: "2027-10-06", dueDate: "2027-10-12", status: "진행", doneDate: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
+reqs.push({ id: "CR-MES-01", system: "MES", name: "교대별 생산량 리포트 (변경 요청)", type: "기능", priority: "중", accept: "수용", status: "진행", origin: "추가", addedDate: "2027-08-20" });
+reqs.push({ id: "CR-QMS-01", system: "QMS", name: "출하검사 성적서 고객사 양식 추가 (변경 요청)", type: "기능", priority: "상", accept: "수용", status: "진행전", origin: "추가", addedDate: "2027-09-10" });
 // 요구사항은 50 + CR 2 = 52 — 원래 요구사항 50개 중 가장 낮은 우선순위의 CR 대체 없이 둠
 
 // ---- 테스트 결함 (단위테스트 8월 ~ , 통합테스트 9/27 ~ 기준일) ----

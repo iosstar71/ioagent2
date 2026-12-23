@@ -29,7 +29,7 @@ var ListTable = {
   }
 };
 
-const STATUS_TAG = { "진행전": "tag-ready", "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del", "요구 반영": "tag-moved" };
+const STATUS_TAG = { "진행전": "tag-ready", "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del" };
 const filterVal = id => { const el = document.getElementById(id); return el ? el.value : "ALL"; };
 
 // -----------------------------------------------------------------------------
@@ -58,16 +58,6 @@ var ReqList = {
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
       + `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("req", ListKit.rk(r))}" title="삭제">×</button></div>`;
-  },
-  // VOC 에서 등록한 요구사항을 지우면 그 VOC 를 다시 대기로
-  _srcVoc(r) { return r.srcVoc && vocData.find(v => v.id === r.srcVoc && v.reqLink === r.id); },
-  removeConfirm(r) {
-    const voc = this._srcVoc(r);
-    return voc ? I18N.tf("{id} 는 {voc} 에서 등록한 추가 요구사항입니다. 지우면 그 VOC 는 다시 '대기' 가 됩니다. 지울까요?", { id: r.id, voc: voc.id }) : I18N.tf("{id} 을(를) 삭제할까요?", { id: r.id });
-  },
-  afterRemove(r) {
-    const voc = this._srcVoc(r);
-    if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "진행전"; delete voc.doneDate; } VocList.render(); }
   }
 };
 
@@ -99,10 +89,6 @@ var VocRules = {
   // 표 · 상세 패널이 같은 길로 고침. 연결된 값(단계 · 종료일 · 심각도)도 여기서 맞춤
   set(v, field, value) {
     if (!v) return;
-    if (field === "status" && value === "요구 반영" && !v.reqLink) {
-      showToast("⚠️ '요구 반영' 은 [추가 요구사항으로 등록] 으로만 바뀝니다.", "warning");
-      return this._after(true);
-    }
     v[field] = value;
     if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
     if (field === "regDate" || field === "system") {
@@ -121,22 +107,6 @@ var VocRules = {
   _after(redraw) {
     if (redraw) this.REDRAW.forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
     persistChanges();
-  },
-  canRegister(v) { return !!v && Metrics.judgeOf(v) === "개선 요청" && !v.reqLink && v.status !== "삭제"; },
-  // [추가 요구사항으로 등록] — 요구사항 목록에 "추가" 로 만들고 VOC 는 "요구 반영"
-  register(idx) {
-    const v = vocData[idx];
-    if (!this.canRegister(v)) return;
-    openConfirmDialog(I18N.tf("{id} 를 추가 요구사항으로 등록합니다. 이후 일정 · 산출물은 요구사항에서 관리합니다.", { id: v.id }), () => {
-      const id = buildNextEntityId("CR", v.system);
-      reqMasterData.push({ id, system: v.system, name: v.title || v.id, detail: v.detail || "", type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
-        accept: "수용", status: "진행전", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
-      v.reqLink = id; v.status = "요구 반영"; v.doneDate = projectConfig.reportDate;
-      ReqList.render();
-      this._after(true);
-      if (RecordPanel.isOpen()) RecordPanel.render();
-      showToast(I18N.tf("추가 요구사항 {id} 를 만들었습니다.", { id }));
-    });
   }
 };
 

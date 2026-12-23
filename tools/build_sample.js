@@ -70,19 +70,21 @@ function build(S) {
     t.bHist = { 1: shifted[t.id] || [t.pStart, t.pEnd] };
   });
 
-  // ---- 요구사항: 보류 · 삭제 · 추가 요구사항(CR, VOC 에서 등록)
+  // ---- 요구사항: 보류 · 삭제 · 추가 요구사항(CR)
   const r = S.reqMasterData;
   set(r, "REQ-OEE-05", { status: "보류" });
   upsert(r, { id: "REQ-PMO-04", system: "PMO", name: "(중복 등록) 주간 보고 양식 통합", type: "관리", priority: "하", accept: "수용", status: "삭제" });
-  upsert(r, { id: "CR-QMS-01", system: "QMS", name: "검사 성적서 PDF 일괄 출력", type: "기능", priority: "중", accept: "수용", status: "대기", origin: "추가", srcVoc: "VOC-QMS-03", addedDate: "2027-05-27" });
+  upsert(r, { id: "CR-QMS-01", system: "QMS", name: "검사 성적서 PDF 일괄 출력", type: "기능", priority: "중", accept: "수용", status: "대기", origin: "추가", addedDate: "2027-05-27" });
 
+  r.forEach(x => { delete x.srcVoc; });   // VOC → 요구사항 넘기기는 없앤 기능
   // ---- VOC: 판정 4종(미판정 · 오류 · 개선 요청 · 설명 종결) · 상태 6종 · 오류(심각도 · 해결일 · 지연) · 범위 협의 알림 · 보류(지연 아님)
   //  VOC 는 판정이 오류여도 VOC 안에서 끝냄 — 결함 현황은 결함 목록(defectData)만
   const v = S.vocData;
   const base = { requester: "", action: "" };
   upsert(v, Object.assign({}, base, { id: "VOC-MES-04", system: "MES", priority: "상", judge: "미판정", title: "야간 라인 네트워크 끊김 시 실적 유실 우려", requester: "생산2팀 반장", regDate: "2027-05-30", dueDate: "2027-06-20", status: "진행", action: "단말 로컬 저장 후 재전송 방안 검토" }));
   upsert(v, Object.assign({}, base, { id: "VOC-MES-05", system: "MES", priority: "중", judge: "개선 요청", title: "작업지시 화면 글자 크기 확대", requester: "생산1팀 작업자", regDate: "2027-06-01", dueDate: "2027-06-18", status: "진행", action: "VOC 안에서 처리 (작은 개선)" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-QMS-03", system: "QMS", priority: "중", judge: "개선 요청", title: "검사 성적서 PDF 일괄 출력 요청", requester: "품질팀 대리", regDate: "2027-05-24", dueDate: "2027-07-30", status: "요구 반영", reqLink: "CR-QMS-01", doneDate: "2027-05-27", action: "범위가 커서 추가 요구사항으로 등록" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-QMS-03", system: "QMS", priority: "중", judge: "개선 요청", title: "검사 성적서 PDF 일괄 출력 요청", requester: "품질팀 대리", regDate: "2027-05-24", dueDate: "2027-07-30", status: "완료", doneDate: "2027-05-27", action: "범위가 커서 요구사항에 추가 등록 (CR-QMS-01)" }));
+  v.forEach(x => { delete x.reqLink; });
   // 통합테스트 결함은 MES · QMS 통합테스트 기간(9~10월) 접수 — 기준일(06-04)에는 결함 현황이 보이지 않고, 기준일을 10월로 바꾸면 나타남
   ["VOC-OEE-03", "VOC-OEE-04", "VOC-OEE-05"].forEach(id => { const i = v.findIndex(x => x.id === id); if (i !== -1) v.splice(i, 1); });
   upsert(v, Object.assign({}, base, { id: "VOC-MES-06", system: "MES", priority: "긴급", judge: "오류", severity: "치명", title: "작업지시 확정 시 LOT 번호 중복 발번", requester: "생산1팀 반장", regDate: "2027-09-17", dueDate: "2027-09-22", status: "완료", doneDate: "2027-09-21", action: "LOT 채번 잠금 처리" }));
@@ -194,7 +196,7 @@ function timeline(S) {
   // VOC · 결함: 남은 건은 처리 (VOC-MES-07 · DEF-003 은 완료 시점에도 미결 — 잔여 이슈)
   const keepOpen = new Set(["VOC-MES-07", "DEF-003"]);
   // 이 함수가 만든 행(_from)은 빼고 셈 — 몇 번 돌려도 같은 결과
-  const open = v => !v._from && !["완료", "보류", "삭제", "요구 반영"].includes(v.status) && !v.doneDate;
+  const open = v => !v._from && !["완료", "보류", "삭제"].includes(v.status) && !v.doneDate;
   S.vocData.filter(open).forEach((v, i) => { if (keepOpen.has(v.id)) return; const d = wd(add(v.regDate > base ? v.regDate : base, 12 + (i % 4) * 9)); v._fut = [[d, { status: "완료", doneDate: d }]]; });
   S.defectData.filter(open).forEach((v, i) => { if (keepOpen.has(v.id)) return; const d = wd(add(base, 8 + i * 6)); v._fut = [[d, { status: "완료", doneDate: d }]]; });
   // 인수 테스트(10월) 결함 · 오픈 뒤 VOC — 새 행

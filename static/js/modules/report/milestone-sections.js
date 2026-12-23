@@ -217,9 +217,9 @@ MilestoneDeck.EXTRA = {
     const cr = K.c.reqs.filter(r => r.origin === "추가" || String(r.id || "").startsWith("CR-"));
     this._slide(K, "변경 관리 (추가 요구사항)", `추가 요구사항 ${cr.length}건 — 완료 ${cr.filter(r => r.status === "완료").length}건 · 진행 ${cr.filter(r => r.status === "진행").length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "추가 요구사항(CR) 목록", { badge: "요구사항 자동" });
-      this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "출처 VOC", "등록일", "수용", "상태"],
-        cr.map(r => [r.id, r.system, r.name, r.srcVoc || "-", r.addedDate || "-", r.accept || "-", r.status || "-"]),
-        [1.1, 1, 5.0, 1.1, 1.0, 0.8, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr", "ctr"], size: 7.4 }, 4.2);
+      this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "등록일", "수용", "상태"],
+        cr.map(r => [r.id, r.system, r.name, r.addedDate || "-", r.accept || "-", r.status || "-"]),
+        [1.1, 1, 6.1, 1.0, 0.8, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.4 }, 4.2);
       K.secHead(els, 0.35, 5.75, 12.63, "변경 영향 · 승인 사항", { manual: true });
       this._note(K, els, 0.35, 6.03, 12.63, 0.95, "• " + K.man("change.impact", "CR 3건 반영으로 MES 개발 1주 연장 — 일정 · 비용 영향 없음 (버퍼 내 흡수)"));
     });

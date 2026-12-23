@@ -2,7 +2,7 @@
 // 지표 계산 (화면 · 보고서가 같은 기준으로 세도록 한 곳에) — 화면 코드에서 비율 · 건수 기준을 새로 만들지 않는다
 //  - 달성률 = 실적 / 계획 (계획 0 이면 100, 계획 · 실적 모두 0 이면 "아직 계획 전")
 //  - 요구사항: 삭제 제외, 완료 = "완료"
-//  - VOC: 삭제 제외, 끝남 = "완료" · "요구 반영"(추가 요구사항으로 등록), 대기 = "대기" · "보류" · 빈 값
+//  - VOC: 삭제 제외, 끝남 = "완료", 대기 = "대기" · "보류" · 빈 값
 //    판정(judge) · 단계(stage) · 심각도(severity) 목록과 단계 자동 지정 · 결함 집계도 여기
 //  - 요구사항: origin "추가" = VOC 에서 등록한 추가 요구사항, 그 밖은 초기
 //  - 산출물: 운영 차수만, 완료 = "보완완료", 진행 = "작성중" · "검토요청"
@@ -22,13 +22,13 @@ var Metrics = {
   pct(done, total, digits) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
 
   REQ_DONE: ["완료"],
-  VOC_DONE: ["완료", "요구 반영"],
+  VOC_DONE: ["완료"],
   VOC_WAIT: ["진행전", "대기", "보류", ""],
   DELIV_DONE: ["보완완료"],
   DELIV_ING: ["작성중", "검토요청"],
 
   // ---- VOC 판정 · 단계 · 심각도 (화면 · 엑셀 · 상세 패널이 이 목록을 읽어 씀) ----
-  VOC_STATUS: ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"],
+  VOC_STATUS: ["진행전", "진행", "완료", "보류", "삭제"],
   // VOC 는 판정이 오류여도 VOC 안에서 조치 · 완료 (결함 목록 · 결함 현황에 섞지 않음 — 결함은 테스트에서 찾은 것만)
   VOC_JUDGE: ["미판정", "오류", "개선 요청", "설명 종결"],
   VOC_STAGES: ["요건분석/설계", "구현/단위테스트", "통합테스트", "안정화"],
@@ -86,7 +86,6 @@ var Metrics = {
     const done = v.filter(r => this.VOC_DONE.indexOf(r.status) !== -1).length;
     const prog = v.filter(r => r.status === "진행").length;
     const wait = v.filter(r => this.VOC_WAIT.indexOf(r.status || "") !== -1).length;
-    const toReq = v.filter(r => r.status === "요구 반영").length;
     const byJudge = {}, byStage = {};
     this.VOC_JUDGE.forEach(j => { byJudge[j] = 0; });
     v.forEach(r => {
@@ -95,11 +94,10 @@ var Metrics = {
       const row = byStage[st] || (byStage[st] = Object.assign({ total: 0 }, ...this.VOC_JUDGE.map(x => ({ [x]: 0 }))));
       row.total++; row[j]++;
     });
-    const improve = byJudge["개선 요청"];
     return { list: v, total: v.length, done, prog, wait, rate: this.pct(done, v.length), byJudge, byStage,
-      undecided: byJudge["미판정"], toReq, improve, improveInVoc: improve - v.filter(r => this.judgeOf(r) === "개선 요청" && r.status === "요구 반영").length };
+      undecided: byJudge["미판정"], improve: byJudge["개선 요청"] };
   },
-  // 아직 조치가 끝나지 않은 VOC (삭제 · 완료 · 요구 반영이 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
+  // 아직 조치가 끝나지 않은 VOC (삭제 · 완료가 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
   vocOpen(list) { return (list || []).filter(v => v && v.status !== "삭제" && this.VOC_DONE.indexOf(v.status) === -1); },
   // 심각한 VOC: 결함(심각) 판정 또는 우선순위 긴급 · 상
   vocSevere(v) { return !!v && (this.defectJudgeOf(v) === "결함(심각)" || v.priority === "긴급" || v.priority === "상"); },
@@ -129,7 +127,7 @@ var Metrics = {
   scopeAlerts(list, cfg) {
     const lim = this.scopeAlertCount(cfg), by = {};
     if (!lim) return [];
-    (list || []).forEach(v => { if (v && v.status !== "삭제" && v.status !== "요구 반영" && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
+    (list || []).forEach(v => { if (v && v.status !== "삭제" && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
     return Object.keys(by).filter(s => by[s] >= lim).map(s => ({ system: s, count: by[s] }));
   },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음

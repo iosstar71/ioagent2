@@ -279,7 +279,7 @@ var IdRules = {
       if (ck) c[d.k + "UseSubCode"] = ck.checked;
     });
   },
-  // 전체 다시 매기기 — 서브시스템별 1번부터. 참조(WBS reqId · VOC reqLink · 요구사항 srcVoc)도 함께 바꿈
+  // 전체 다시 매기기 — 서브시스템별 1번부터. 참조(WBS reqId)도 함께 바꿈
   renumberAll() {
     const code = sys => WBSEngine.getSubsystemCode(sys);
     const run = (k, list, sysOf) => {
@@ -295,15 +295,13 @@ var IdRules = {
     };
     const reqMap = Object.assign(run("req", reqMasterData.filter(r => r.origin !== "추가"), r => r.system),
       run("cr", reqMasterData.filter(r => r.origin === "추가"), r => r.system));
-    const vocMap = run("voc", vocData, v => v.system);
+    run("voc", vocData, v => v.system);
     if (typeof defectData !== "undefined" && Array.isArray(defectData)) run("def", defectData, d => d.system);
     if (typeof patchData !== "undefined" && Array.isArray(patchData)) {
       run("pat", patchData, r => r.system);
       if (typeof PatchList !== "undefined" && PatchList.render) PatchList.render();
     }
     wbsData.forEach(t => { if (t.reqId && reqMap[t.reqId]) t.reqId = reqMap[t.reqId]; });
-    vocData.forEach(v => { if (v.reqLink && reqMap[v.reqLink]) v.reqLink = reqMap[v.reqLink]; });
-    reqMasterData.forEach(r => { if (r.srcVoc && vocMap[r.srcVoc]) r.srcVoc = vocMap[r.srcVoc]; });
     if (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) {
       const cnt = {};
       meetingsData.forEach(m => (m.actionItems || []).forEach(a => {

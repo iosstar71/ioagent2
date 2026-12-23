@@ -202,18 +202,6 @@ var LISTS = /*LIST-JSON*/{
     "only": "table"
    },
    {
-    "k": "srcVoc",
-    "label": "출처 VOC",
-    "table": false,
-    "ro_panel": true,
-    "show": "origin=추가",
-    "aliases": [
-     "출처 voc",
-     "출처voc"
-    ],
-    "w": 14
-   },
-   {
     "k": "addedDate",
     "label": "추가 등록일",
     "type": "date",
@@ -239,7 +227,6 @@ var LISTS = /*LIST-JSON*/{
    "진행",
    "완료",
    "보류",
-   "요구 반영",
    "삭제"
   ],
   "dates": [
@@ -441,16 +428,6 @@ var LISTS = /*LIST-JSON*/{
     "table": false,
     "panel": false,
     "w": 12
-   },
-   {
-    "k": "reqLink",
-    "label": "연결 요구사항",
-    "table": false,
-    "panel": false,
-    "aliases": [
-     "연결 req"
-    ],
-    "w": 14
    }
   ]
  },

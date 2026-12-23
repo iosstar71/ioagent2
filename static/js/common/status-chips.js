@@ -45,7 +45,7 @@ var StatusChips = {
       list: [["ALL", "전체", ""], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
       of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status] },
     voc: { box: "vocStatusChips", run: "VocList.render",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["요구 반영", "요구 반영", "chip-moved"], ["삭제", "삭제", "chip-del"]],
+      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
       of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""] },
     deliv: { box: "delivStatusChips", run: "DelivList.render",
       list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["작성전", "작성전", "chip-ready"], ["작성중", "작성중", "chip-progress"], ["검토요청", "검토요청", "chip-hold"], ["보완완료", "보완완료", "chip-completed"]],
@@ -78,7 +78,7 @@ var StatusChips = {
     if (!box) return;
     const cur = this.get(k), cnt = { ALL: rows.length };
     rows.forEach(r => this.tags(k, r).forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }));
-    box.innerHTML = d.list.filter(([v]) => v === "ALL" || v === cur || cnt[v] || ["삭제", "요구 반영", "보류"].indexOf(v) === -1)
+    box.innerHTML = d.list.filter(([v]) => v === "ALL" || v === cur || cnt[v] || ["삭제", "보류"].indexOf(v) === -1)
       .map(([v, label, cls]) => `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="StatusChips.set" data-click-args="${UiEvents.args(k, v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
     I18N.translateTree(box);
   }
