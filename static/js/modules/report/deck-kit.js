@@ -10,11 +10,9 @@ Object.assign(ExecDeck, {
   SLIDE_ORDER: ["summary", "scurve", "roadmap", "reqvoc", "delay", "risks", "deps", "defect", "patch", "staffing", "domains", "sys"],
   SLIDES: {},
 
-  // 그리기 도구 · 공통 자료 · 표지 · 목차 자리 (장표 부품이 받는 K)
-  _kit(c, opt, D) {
-    const W = this.AW, Hh = this.AH;
-    const on = k => opt.sections.indexOf(k) !== -1;
-    const rmStyle = opt.roadmapStyle || "trapezoid";
+  // 그리기 도구 (보고서 종류와 무관 — 주간보고 PPT · 종합보고서가 같이 씀): 색 · 글자 · 글상자 · 도형 · 글자 맞춤 · 프로젝트 기간 눈금 · 로드맵 레인
+  //  D = { pal, lv2Pal } (디자인), refDate = 기준일, rmStyle = 로드맵 모양 (trapezoid · round · gantt · bracket)
+  _paint(D, refDate, rmStyle) {
     const P = D.pal;
     const lv2Pal = D.lv2Pal;
 
@@ -56,11 +54,6 @@ Object.assign(ExecDeck, {
       return { label: "정상", fg: CLR.INK, bg: CLR.OK_BG };
     };
 
-    const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
-    const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
-    const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
-    const weekRight = `${wkShort} (${rangeFull})`;
-
     const pStart = (projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
     const pEnd = (projectConfig.projectEndDate) || `${refDate.slice(0, 4)}-12-31`;
     const t0 = new Date(pStart).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(pEnd).getTime());
@@ -71,103 +64,6 @@ Object.assign(ExecDeck, {
       return Math.max(0, Math.min(1, (tt - t0) / (t1 - t0)));
     };
     const wbsAll = (Array.isArray(wbsData)) ? wbsData : [];
-
-    // 테마별 헤더 (Classic Navy는 진한 네이비 헤더 바, 나머지는 화이트 헤더 + 듀얼 구분선)
-    const headA4 = title => Object.assign(headA4Els(title), { title });
-    const headA4Els = (title) => {
-      const footer = [
-        R(0, Hh - 0.32, W * 0.68, 0.018, CLR.DIV_L),
-        R(W * 0.68, Hh - 0.32, W * 0.32, 0.018, CLR.DIV_R),
-        T(0.36, Hh - 0.29, 6.8, 0.26, [p(`${c.projName}  ·  주간보고서`, TYPO.CAP, { color: CLR.MUTE })], { anchor: "ctr" })
-      ];
-      if (D.headerStyle === "dark") {
-        return [
-          R(0, 0, W, Hh, "FFFFFF"),
-          R(0, 0, W, 0.68, P.headerBg || CLR.DIV_L),
-          R(0.36, 0.18, 0.055, 0.32, CLR.DIV_R),
-          T(0.49, 0.10, 7.65, 0.48, [p(title, TYPO.TITLE, { bold: true, color: "FFFFFF" })], { anchor: "ctr" }),
-          T(W - 2.65, 0.12, 2.29, 0.44, [p(weekRight, TYPO.CAP, { color: "DBEAFE", align: "r" })], { anchor: "ctr" }),
-          R(0, 0.68, W, 0.036, CLR.DIV_R),
-          ...footer
-        ];
-      }
-      return [
-        R(0, 0, W, Hh, "FFFFFF"),
-        R(0.36, 0.16, 0.055, 0.21, CLR.DIV_L),
-        R(0.36, 0.37, 0.055, 0.17, CLR.DIV_R),
-        T(0.49, 0.12, 7.65, 0.48, [p(title, TYPO.TITLE, { bold: true, color: CLR.INK })], { anchor: "ctr" }),
-        T(W - 2.65, 0.14, 2.29, 0.44, [p(weekRight, TYPO.CAP, { color: CLR.SUB, align: "r" })], { anchor: "ctr" }),
-        R(0, 0.68, W * 0.68, 0.032, CLR.DIV_L),
-        R(W * 0.68, 0.68, W * 0.32, 0.032, CLR.DIV_R),
-        ...footer
-      ];
-    };
-
-    // 본문 표는 모두 이 함수로 — 머리 칸(연회색 · 진한 글자 · 굵게 · TH 크기) · 선(머리 LINE_D, 칸 LINE, 0.75pt) · 맨 위 강조선이 같음.
-    //  행 높이는 rh(한 줄 글자가 들어가는 높이 이상), 글자가 길면 그 행만 글자가 다 들어가는 높이로 — 글자는 줄이거나 자르지 않음
-    //  o.maxY(기본: 아래 선 위)를 넘는 행은 다음 장(같은 제목 + (계속))으로 — o.label 은 다음 장의 표 위 소제목
-    //  칸 값: 글자 또는 { text, bold, color, fill, align, pill, pillBg, sub(둘째 줄 작은 글자), span(오른쪽 칸과 합침) }, 행 배열의 .h 로 그 행만 높이를 바꿈
-    //  o.groups: 머리 위에 묶음 머리 행 [[글자, 칸 수], …], o.headSize 는 쪽 안의 작은 보조 표에만 (서브시스템 쪽의 단계 표)
-    const BOT = Hh - 0.42;
-    const drawTable = (els, x, y, cols, rows, rh, o = {}) => {
-      const size = o.size || TYPO.BODY, hsz = o.headSize || TYPO.TH, widths = cols.map(col => col[1]);
-      rh = Math.max(rh, ExecDeck.rowMin(size));
-      const totalW = widths.reduce((a, b) => a + b, 0);
-      const headCell = (text, w, span) => ({ fill: CLR.BG_TH, line: CLR.LINE_D, gridSpan: span, paras: [p(text, hsz, { bold: true, color: CLR.INK, align: "ctr" })], _w: w });
-      const headH = cells => Math.max(rh, ...cells.map(c => ExecDeck.cellNeed(c.paras, c._w, { pad: 0.04 })));
-      const spanRow = (cells, n) => cells.reduce((a, c) => a.concat([c], Array.from({ length: (c.gridSpan || 1) - 1 }, () => ({ hMerge: true }))), []).slice(0, n);
-      const heads = [];
-      if (o.groups) {
-        let j = 0;
-        const cells = o.groups.map(([t, n]) => { const w = widths.slice(j, j + n).reduce((a, b) => a + b, 0); j += n; return headCell(t, w, n); });
-        heads.push({ h: headH(cells), cells: spanRow(cells, cols.length) });
-      }
-      const hc = cols.map(([h], j) => headCell(h, widths[j]));
-      heads.push({ h: headH(hc), cells: hc });
-      // PowerPoint 표 칸에는 둥근 상태 표시를 넣을 수 없어 상태 칸은 칸 바탕색 + 굵은 색 글자 (표에 맞는 네모 모양)
-      const body = rows.map((r, i) => {
-        const cells = [];
-        for (let j = 0, k = 0; j < cols.length; k++) {
-          const cell = r[k], v = (typeof cell === "object" && cell !== null) ? cell : { text: cell === undefined ? "" : cell };
-          const span = Math.max(1, Math.min(v.span || 1, cols.length - j)), al = cols[j][2];
-          const paras = v.pill ? [p(v.text, o.size || TYPO.CAP, { bold: true, color: v.color || CLR.INK, align: "ctr" })]
-            : [p(v.text, size, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY })]
-              .concat(v.sub ? [p(v.sub, TYPO.CAP, { align: v.align || al || "ctr", color: v.subColor || CLR.SUB })] : []);
-          cells.push({ fill: v.pill ? (v.pillBg || CLR.BG_TH) : (v.fill || (i % 2 ? CLR.BG_SUB : "FFFFFF")), line: CLR.LINE, gridSpan: span, paras, _w: widths.slice(j, j + span).reduce((a, b) => a + b, 0) });
-          for (let s2 = 1; s2 < span; s2++) cells.push({ hMerge: true });
-          j += span;
-        }
-        return { h: Math.max(r.h || rh, ...cells.filter(c => c.paras).map(c => ExecDeck.cellNeed(c.paras, c._w, { pad: 0.04 }))), cells };
-      });
-      const top = heads.reduce((a, r) => a + r.h, 0);
-      const n = ExecDeck.fitRows(y, top, body, o.maxY || BOT);
-      if (n < body.length) (els.cont || (els.cont = [])).push({ x, cols, rows: rows.slice(n), rh, o, label: o.label });
-      if (!n && body.length) return y;
-      els.push(ExecDeck.table(x, y, widths, heads.concat(body.slice(0, n)), { pad: 0.04 }));
-      if (!o.noRule) els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
-      return y + top + body.slice(0, n).reduce((a, r) => a + r.h, 0);
-    };
-    // 장 하나 더하기 — 그 장의 표가 넘긴 행은 바로 뒤에 (계속) 장을 만들어 이어 그림 (표마다 같은 x 자리, 위에서부터 차례로)
-    const addSlide = sl => {
-      slides.push(sl);
-      let src = sl.els, k = 1;
-      while (src.cont && src.cont.length) {
-        const list = src.cont;
-        src.cont = null;
-        const base = String(src.title || sl.name).replace(/ \(계속\)$/, "");
-        const els = headA4(`${base} (계속)`), yAt = {};
-        list.forEach(t => {
-          let y = yAt[t.x] || 0.86;
-          if (t.label) {
-            els.push(T(t.x, y, t.cols.reduce((a, col) => a + col[1], 0), 0.24, [p(`${t.label} (계속)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
-            y += 0.28;
-          }
-          yAt[t.x] = drawTable(els, t.x, y, t.cols, t.rows, t.rh, Object.assign({}, t.o, { maxY: BOT })) + 0.16;
-        });
-        slides.push({ name: `${String(sl.name).replace(/ \(계속\)$/, "")} (계속 ${k++})`, els });
-        src = els;
-      }
-    };
 
     // -------------------------------------------------------------------------
     // 공용 로드맵 레인 렌더러 (4종 방식: trapezoid / round / gantt / bracket)
@@ -334,6 +230,134 @@ Object.assign(ExecDeck, {
       els.push(R(minX, axisY - 0.01, Math.max(0.2, maxX - minX), 0.02, "94A3B8"));
       els.push(...dots);
     };
+    // 주요 마일스톤 글자 자리 (로드맵 띠): 모두 표시, 옆 글자와 겹치면 아랫줄 — 줄 수만큼 띠가 높아짐
+    const msPlace = (list, tlX, tlW) => {
+      const used = [], pos = (list || []).map(ms => {
+        const mx = tlX + tlW * xOf(ms.date), past = ms.date && ms.date <= refDate;
+        const lbl = `${String(ms.date || "").slice(5)} ${ms.name}`;
+        const lblW = Math.min(1.9, Math.max(0.95, lbl.length * 0.088));
+        const placeLeft = (mx + 0.08 + lblW) > (tlX + tlW);
+        const lxMs = placeLeft ? Math.max(tlX + 0.02, mx - 0.08 - lblW) : (mx + 0.08);
+        const a0 = Math.min(mx - 0.05, lxMs), a1 = Math.max(mx + 0.05, lxMs + lblW) + 0.06;
+        let row = 0;
+        while ((used[row] || []).some(([u0, u1]) => a0 < u1 && a1 > u0)) row++;
+        (used[row] = used[row] || []).push([a0, a1]);
+        return { mx, past, lbl, lblW, placeLeft, lxMs, row };
+      });
+      return { pos, rows: Math.max(1, used.length) };
+    };
+    return { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, msPlace };
+  },
+
+  // 그리기 도구 · 공통 자료 · 표지 · 목차 자리 (장표 부품이 받는 K)
+  _kit(c, opt, D) {
+    const W = this.AW, Hh = this.AH;
+    const on = k => opt.sections.indexOf(k) !== -1;
+    const rmStyle = opt.roadmapStyle || "trapezoid";
+    const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
+    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, msPlace } = this._paint(D, refDate, rmStyle);
+    const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
+    const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
+    const weekRight = `${wkShort} (${rangeFull})`;
+
+
+    // 테마별 헤더 (Classic Navy는 진한 네이비 헤더 바, 나머지는 화이트 헤더 + 듀얼 구분선)
+    const headA4 = title => Object.assign(headA4Els(title), { title });
+    const headA4Els = (title) => {
+      const footer = [
+        R(0, Hh - 0.32, W * 0.68, 0.018, CLR.DIV_L),
+        R(W * 0.68, Hh - 0.32, W * 0.32, 0.018, CLR.DIV_R),
+        T(0.36, Hh - 0.29, 6.8, 0.26, [p(`${c.projName}  ·  주간보고서`, TYPO.CAP, { color: CLR.MUTE })], { anchor: "ctr" })
+      ];
+      if (D.headerStyle === "dark") {
+        return [
+          R(0, 0, W, Hh, "FFFFFF"),
+          R(0, 0, W, 0.68, P.headerBg || CLR.DIV_L),
+          R(0.36, 0.18, 0.055, 0.32, CLR.DIV_R),
+          T(0.49, 0.10, 7.65, 0.48, [p(title, TYPO.TITLE, { bold: true, color: "FFFFFF" })], { anchor: "ctr" }),
+          T(W - 2.65, 0.12, 2.29, 0.44, [p(weekRight, TYPO.CAP, { color: "DBEAFE", align: "r" })], { anchor: "ctr" }),
+          R(0, 0.68, W, 0.036, CLR.DIV_R),
+          ...footer
+        ];
+      }
+      return [
+        R(0, 0, W, Hh, "FFFFFF"),
+        R(0.36, 0.16, 0.055, 0.21, CLR.DIV_L),
+        R(0.36, 0.37, 0.055, 0.17, CLR.DIV_R),
+        T(0.49, 0.12, 7.65, 0.48, [p(title, TYPO.TITLE, { bold: true, color: CLR.INK })], { anchor: "ctr" }),
+        T(W - 2.65, 0.14, 2.29, 0.44, [p(weekRight, TYPO.CAP, { color: CLR.SUB, align: "r" })], { anchor: "ctr" }),
+        R(0, 0.68, W * 0.68, 0.032, CLR.DIV_L),
+        R(W * 0.68, 0.68, W * 0.32, 0.032, CLR.DIV_R),
+        ...footer
+      ];
+    };
+
+    // 본문 표는 모두 이 함수로 — 머리 칸(연회색 · 진한 글자 · 굵게 · TH 크기) · 선(머리 LINE_D, 칸 LINE, 0.75pt) · 맨 위 강조선이 같음.
+    //  행 높이는 rh(한 줄 글자가 들어가는 높이 이상), 글자가 길면 그 행만 글자가 다 들어가는 높이로 — 글자는 줄이거나 자르지 않음
+    //  o.maxY(기본: 아래 선 위)를 넘는 행은 다음 장(같은 제목 + (계속))으로 — o.label 은 다음 장의 표 위 소제목
+    //  칸 값: 글자 또는 { text, bold, color, fill, align, pill, pillBg, sub(둘째 줄 작은 글자), span(오른쪽 칸과 합침) }, 행 배열의 .h 로 그 행만 높이를 바꿈
+    //  o.groups: 머리 위에 묶음 머리 행 [[글자, 칸 수], …], o.headSize 는 쪽 안의 작은 보조 표에만 (서브시스템 쪽의 단계 표)
+    const BOT = Hh - 0.42;
+    const drawTable = (els, x, y, cols, rows, rh, o = {}) => {
+      const size = o.size || TYPO.BODY, hsz = o.headSize || TYPO.TH, widths = cols.map(col => col[1]);
+      rh = Math.max(rh, ExecDeck.rowMin(size));
+      const totalW = widths.reduce((a, b) => a + b, 0);
+      const headCell = (text, w, span) => ({ fill: CLR.BG_TH, line: CLR.LINE_D, gridSpan: span, paras: [p(text, hsz, { bold: true, color: CLR.INK, align: "ctr" })], _w: w });
+      const headH = cells => Math.max(rh, ...cells.map(c => ExecDeck.cellNeed(c.paras, c._w, { pad: 0.04 })));
+      const spanRow = (cells, n) => cells.reduce((a, c) => a.concat([c], Array.from({ length: (c.gridSpan || 1) - 1 }, () => ({ hMerge: true }))), []).slice(0, n);
+      const heads = [];
+      if (o.groups) {
+        let j = 0;
+        const cells = o.groups.map(([t, n]) => { const w = widths.slice(j, j + n).reduce((a, b) => a + b, 0); j += n; return headCell(t, w, n); });
+        heads.push({ h: headH(cells), cells: spanRow(cells, cols.length) });
+      }
+      const hc = cols.map(([h], j) => headCell(h, widths[j]));
+      heads.push({ h: headH(hc), cells: hc });
+      // PowerPoint 표 칸에는 둥근 상태 표시를 넣을 수 없어 상태 칸은 칸 바탕색 + 굵은 색 글자 (표에 맞는 네모 모양)
+      const body = rows.map((r, i) => {
+        const cells = [];
+        for (let j = 0, k = 0; j < cols.length; k++) {
+          const cell = r[k], v = (typeof cell === "object" && cell !== null) ? cell : { text: cell === undefined ? "" : cell };
+          const span = Math.max(1, Math.min(v.span || 1, cols.length - j)), al = cols[j][2];
+          const paras = v.pill ? [p(v.text, o.size || TYPO.CAP, { bold: true, color: v.color || CLR.INK, align: "ctr" })]
+            : [p(v.text, size, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY })]
+              .concat(v.sub ? [p(v.sub, TYPO.CAP, { align: v.align || al || "ctr", color: v.subColor || CLR.SUB })] : []);
+          cells.push({ fill: v.pill ? (v.pillBg || CLR.BG_TH) : (v.fill || (i % 2 ? CLR.BG_SUB : "FFFFFF")), line: CLR.LINE, gridSpan: span, paras, _w: widths.slice(j, j + span).reduce((a, b) => a + b, 0) });
+          for (let s2 = 1; s2 < span; s2++) cells.push({ hMerge: true });
+          j += span;
+        }
+        return { h: Math.max(r.h || rh, ...cells.filter(c => c.paras).map(c => ExecDeck.cellNeed(c.paras, c._w, { pad: 0.04 }))), cells };
+      });
+      const top = heads.reduce((a, r) => a + r.h, 0);
+      const n = ExecDeck.fitRows(y, top, body, o.maxY || BOT);
+      if (n < body.length) (els.cont || (els.cont = [])).push({ x, cols, rows: rows.slice(n), rh, o, label: o.label });
+      if (!n && body.length) return y;
+      els.push(ExecDeck.table(x, y, widths, heads.concat(body.slice(0, n)), { pad: 0.04 }));
+      if (!o.noRule) els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
+      return y + top + body.slice(0, n).reduce((a, r) => a + r.h, 0);
+    };
+    // 장 하나 더하기 — 그 장의 표가 넘긴 행은 바로 뒤에 (계속) 장을 만들어 이어 그림 (표마다 같은 x 자리, 위에서부터 차례로)
+    const addSlide = sl => {
+      slides.push(sl);
+      let src = sl.els, k = 1;
+      while (src.cont && src.cont.length) {
+        const list = src.cont;
+        src.cont = null;
+        const base = String(src.title || sl.name).replace(/ \(계속\)$/, "");
+        const els = headA4(`${base} (계속)`), yAt = {};
+        list.forEach(t => {
+          let y = yAt[t.x] || 0.86;
+          if (t.label) {
+            els.push(T(t.x, y, t.cols.reduce((a, col) => a + col[1], 0), 0.24, [p(`${t.label} (계속)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+            y += 0.28;
+          }
+          yAt[t.x] = drawTable(els, t.x, y, t.cols, t.rows, t.rh, Object.assign({}, t.o, { maxY: BOT })) + 0.16;
+        });
+        slides.push({ name: `${String(sl.name).replace(/ \(계속\)$/, "")} (계속 ${k++})`, els });
+        src = els;
+      }
+    };
+
 
     const slides = [];
 
@@ -425,13 +449,13 @@ Object.assign(ExecDeck, {
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);
-    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
+    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
   },
 
   _buildExecA4(c, opt, D) {
     const K = this._kit(c, opt, D);
     this.SLIDE_ORDER.forEach(k => this.SLIDES[k].call(this, K));   // 부품 안의 this = ExecDeck (표 엔진 · 글자 맞춤)
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
 
     if (on("toc")) {
       const aEls = headA4("목차");

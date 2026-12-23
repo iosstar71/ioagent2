@@ -242,43 +242,10 @@ var MilestoneDeck = {
     };
 
     // 사다리꼴 로드맵 레인 (병행 트랙 자동 감지 시 중심축 아래 반전 사다리꼴 + 날짜 기준 맑은 강조)
-    const drawTrapLane = (els, gx, ly, gw, lh, sys) => {
-      const phases = c.wbs.filter(t => t && t.system === sys && t.level === 2 && t.pStart && t.pEnd);
-      if (!phases.length) {
-        els.push(T(gx + 0.2, ly + 0.2, gw - 0.4, lh - 0.4, [p("등록된 Lv2 단계 일정이 없습니다.", 7.8, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
-        return;
-      }
-      const hasPar = phases.some((a, i) => phases.some((b, j) => j > i && a.pStart < b.pEnd && b.pStart < a.pEnd));
-      const axisY = hasPar ? (ly + lh * 0.54) : (ly + lh - 0.09);
-      let lastTopEnd = -1;
-      phases.forEach((ph, idx) => {
-        const x1 = gx + gw * xOf(ph.pStart), x2 = gx + gw * xOf(ph.pEnd);
-        const bw = Math.max(0.46, x2 - x1 - 0.03);
-        const below = hasPar && (x1 < lastTopEnd - 0.03);
-        if (!below) lastTopEnd = x1 + bw;
-        const ty = below ? axisY : (ly + 0.04);
-        const th = below ? ((ly + lh - 0.04) - axisY) : (axisY - (ly + 0.04));
-        const st = lv2Pal[idx % lv2Pal.length];
-        const active = (ph.pStart <= c.refDate && ph.pEnd >= c.refDate);
-        const bg = active ? st.actBg : st.bg, bd = active ? st.actBd : st.bd, fg = active ? st.actFg : st.fg;
-        els.push(R(x1 + 0.015, ty, bw, th, bg, { shape: "trapezoid", adj: bw < 0.8 ? 10500 : 8000, flipV: below, line: bd, lineW: active ? 1.6 : 0.9 }));
-        const pa = Math.round(parseFloat(ph.aProg) || 0), pp = Math.round(parseFloat(ph.pProg) || 0);
-        if (hasPar) {
-          const txt = `${ph.name} (${pa}%/${pp}%)`;
-          els.push(T(x1 + 0.12, ty + 0.02, Math.max(0.24, bw - 0.24), th - 0.04, [p(txt, fitPt(txt, bw - 0.24, th - 0.04, 7.2, 5.2), { bold: true, color: fg, align: "ctr" })], { anchor: "ctr", tight: true }));
-        } else {
-          const ttlH = 0.22;
-          els.push(T(x1 + 0.08, ty + 0.02, Math.max(0.24, bw - 0.16), ttlH, [p(ph.name, fitPt(ph.name, bw - 0.16, ttlH, 7.6, 5.2), { bold: true, color: fg, align: "ctr" })], { anchor: "ctr", tight: true }));
-          const subs3 = c.wbs.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + "."));
-          const subTxt = subs3.length ? `${subs3.slice(0, 2).map(s => s.name).join(" · ")}\n실적 ${pa}% / 계획 ${pp}%` : `실적 ${pa}% / 계획 ${pp}%`;
-          if (th - ttlH > 0.26 && bw > 0.56) {
-            els.push(R(x1 + 0.10, ty + ttlH + 0.02, bw - 0.20, th - ttlH - 0.06, CLR.WHITE, { line: st.bd, lineW: 0.6 }));
-            els.push(T(x1 + 0.11, ty + ttlH + 0.02, bw - 0.22, th - ttlH - 0.06, linesP(subTxt, fitPt(subTxt, bw - 0.22, th - ttlH - 0.06, 6.9, 5.0), { color: CLR.BODY, align: "ctr" }), { anchor: "ctr", tight: true }));
-          }
-        }
-      });
-      els.push(R(gx + 0.04, axisY - 0.008, gw - 0.08, 0.016, CLR.LINE_D));   // 기간선은 단계 도형 위에 (도형이 선을 가리지 않게)
-    };
+    // 로드맵 레인은 주간보고 PPT 와 같은 부품 (ExecDeck._paint — 단계 도형 안에 L3 를 같은 모양의 작은 도형으로, 모양은 [보고] 설정의 로드맵 모양)
+    let paintK = null;
+    const paintKit = () => paintK || (paintK = ExecDeck._paint({ pal: P, lv2Pal: lv2Pal.map(st => Object.assign({ subBg: "FFFFFF", subBd: st.bd, subFg: "334155", dot: st.bd }, st)) }, c.refDate, ExecDeck.options().roadmapStyle));
+    const drawTrapLane = (els, gx, ly, gw, lh, sys) => paintKit().drawRoadmapLane(els, gx, ly, gw, lh, sys, false);
 
     const slides = [];
 
@@ -472,39 +439,23 @@ var MilestoneDeck = {
       els.push(R(gx, 1.59, gw, 0.015, CLR.LINE_D));
       els.push(T(rx, 1.34, rw, 0.24, [p("진척 · 상태", 7.6, { bold: true, color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
 
-      // Milestones bar (non-overlapping smart placement)
-      els.push(R(lx, 1.65, W - 0.70, 0.44, CLR.BG_SUB, { line: CLR.LINE, lineW: 0.6 }));
-      els.push(R(lx, 1.65, 0.05, 0.44, CLR.DIV_L));
-      els.push(T(lx + 0.08, 1.65, lw - 0.10, 0.44, [p("주요 마일스톤", 8.0, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr", tight: true }));
-      const rowSpans = [[], []];
-      const overlaps = (row, a, b) => rowSpans[row].some(([s, e]) => a < e + 0.05 && b + 0.05 > s);
-      c.milestones.slice(0, 6).forEach(ms => {
-        const mx = gx + gw * xOf(ms.date), past = ms.date && ms.date <= c.refDate;
-        const lbl = `${String(ms.date || "").slice(5)} ${ms.name}`;
-        const lblW = Math.min(1.42, Math.max(0.95, lbl.length * 0.082));
-        const canRight = (mx + 0.08 + lblW) <= (gx + gw);
-        const cands = [
-          ...(canRight ? [[0, false], [1, false]] : []),
-          [0, true], [1, true]
-        ];
-        let chosen = [0, !canRight];
-        for (const [r, pl] of cands) {
-          const txTry = pl ? Math.max(gx + 0.02, mx - 0.08 - lblW) : (mx + 0.08);
-          const spS = Math.min(mx - 0.05, txTry), spE = Math.max(mx + 0.05, txTry + lblW);
-          if (!overlaps(r, spS, spE)) { chosen = [r, pl]; break; }
-        }
-        const [rrow, placeLeft] = chosen;
-        const tx = placeLeft ? Math.max(gx + 0.02, mx - 0.08 - lblW) : (mx + 0.08);
-        rowSpans[rrow].push([Math.min(mx - 0.05, tx), Math.max(mx + 0.05, tx + lblW)]);
-        const ry = rrow === 0 ? 1.70 : 1.89;
-        els.push(R(mx - 0.045, ry + 0.04, 0.09, 0.09, past ? "94A3B8" : CLR.DIV_L, { shape: "diamond" }));
-        els.push(T(tx, ry - 0.01, lblW, 0.19, [p(lbl, fitPt(lbl, lblW, 0.19, 7.0, 5.4), { bold: !past, color: past ? CLR.SUB : CLR.INK, align: placeLeft ? "r" : "l" })], { anchor: "ctr", tight: true }));
+      // 주요 마일스톤: 주간보고 로드맵과 같은 자리 잡기 (ExecDeck._paint msPlace — 겹치면 아랫줄, 줄 수만큼 띠가 높아짐)
+      const ms = paintKit().msPlace(c.milestones, gx, gw), msBandH = Math.max(0.44, 0.06 + ms.rows * 0.19);
+      els.push(R(lx, 1.65, W - 0.70, msBandH, CLR.BG_SUB, { line: CLR.LINE, lineW: 0.6 }));
+      els.push(R(lx, 1.65, 0.05, msBandH, CLR.DIV_L));
+      els.push(T(lx + 0.08, 1.65, lw - 0.10, msBandH, [p("주요 마일스톤", 8.0, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr", tight: true }));
+      ms.pos.forEach(q => {
+        const ry = 1.70 + q.row * 0.19;
+        els.push(R(q.mx - 0.045, ry + 0.04, 0.09, 0.09, q.past ? "94A3B8" : CLR.DIV_L, { shape: "diamond" }));
+        els.push(T(q.lxMs, ry - 0.01, q.lblW, 0.19, [p(q.lbl, fitPt(q.lbl, q.lblW, 0.19, 7.0, 5.4), { bold: !q.past, color: q.past ? CLR.SUB : CLR.INK, align: q.placeLeft ? "r" : "l" })], { anchor: "ctr", tight: true }));
       });
+      const laneTop = 1.65 + msBandH + 0.07;
 
       const showSubs = c.subStats.slice(0, 5);
-      const laneH = Math.min(1.00, 4.18 / Math.max(1, showSubs.length));
+      // 레인은 6.37in 안에서 끝남 — 아래 기준일 꼬리표 · 범례와 겹치지 않게 (마일스톤 줄이 늘면 레인이 낮아짐)
+      const laneH = Math.min(1.00, (6.37 - laneTop + 0.07) / Math.max(1, showSubs.length) - 0.07);
       showSubs.forEach((s, idx) => {
-        const ly = 2.16 + idx * (laneH + 0.07);
+        const ly = laneTop + idx * (laneH + 0.07);
         els.push(R(lx, ly, lw + 0.08 + gw, laneH, CLR.WHITE, { line: CLR.LINE, lineW: 0.7 }));
         els.push(R(lx, ly, 0.05, laneH, CLR.DIV_R));
         els.push(T(lx + 0.10, ly + 0.08, lw - 0.14, 0.28, [p(s.code, 10.0, { bold: true, color: CLR.INK })], { tight: true }));
@@ -518,7 +469,7 @@ var MilestoneDeck = {
         els.push(T(rx + 0.04, ly + 0.48, rw - 0.08, 0.38, [p(`실적 ${s.aProg}% / 계획 ${s.pProg}%`, 7.1, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
       });
       const refX = gx + gw * xOf(c.refDate);
-      const totalLaneH = showSubs.length * (laneH + 0.07) + 0.50;
+      const totalLaneH = (laneTop - 1.62) + showSubs.length * (laneH + 0.07) - 0.04;   // 기준일 선: 마일스톤 띠부터 마지막 레인 끝까지
       els.push(R(refX, 1.62, 0.022, totalLaneH, CLR.REF));
       badge(els, refX - 0.52, 1.62 + totalLaneH + 0.02, 1.04, 0.23, `기준일 ${c.refDate.slice(5)}`, CLR.REF, CLR.WHITE, 7.3);
       lv2Pal.forEach((st, i) => {
