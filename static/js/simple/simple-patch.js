@@ -219,8 +219,8 @@ var PatchList = {
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(refDateStr)}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="PatchList.exportExcel" title="현재 패치 목록을 엑셀로 다운로드합니다. 다운로드한 양식 그대로 편집 후 표에 Ctrl+V로 붙여넣을 수 있습니다.">📥 엑셀 다운로드 (패치)</button>
-          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="PatchList.pickExcel" title="패치 목록 엑셀 파일을 불러와 반영합니다.">📤 엑셀 업로드 (패치)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["patch"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 내려받습니다">📥 엑셀 다운로드 (패치)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["patch"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (패치)</button>
           <button type="button" class="btn btn-primary btn-sm" data-click="PatchList.add">+ 패치 추가</button>
           <div class="sync-toolbar neo-ph-sync" data-sync-keys="patchData" data-sync-label="패치">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
@@ -262,10 +262,6 @@ var PatchList = {
     ColResize.apply(pane);
     this._bind(pane);
   },
-
-  // 엑셀: 열 = 목록 정의 표의 엑셀 열 (내려받은 양식 그대로 고쳐 [올리기] = 붙여넣기)
-  exportExcel() { ListKit.exportExcel("patch"); },
-  pickExcel() { ListKit.pickExcel("patch"); },
 
   _bind(pane) {
     if (pane._patchBound) return;

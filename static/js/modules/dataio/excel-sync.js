@@ -51,7 +51,7 @@ const ExcelSync = {
     return { themeName, fontSize, fontName, primary, secondary, accent, headerBg, subHeaderBg, border, headerTextColor, isPastel };
   },
 
-  // 목록(산출물 · 요구사항 · VOC · 결함)의 열 · 머리글 별칭은 목록 정의 표(core/lists.js cols)에서 — ListKit.installExcel 이 채움 (null 자리)
+  // 목록(산출물 · 요구사항 · VOC · 결함 · 패치 · 외부 의존)의 열 · 머리글 별칭은 목록 정의 표(core/lists.js cols)에서 — ListKit.installExcel 이 채움 (null 자리)
   TAB_SCHEMAS: {
     // 프로젝트 기준정보 (설정 행 단위)
     config: [
@@ -106,6 +106,8 @@ const ExcelSync = {
     req: null,
     voc: null,
     defects: null,
+    patch: null,
+    dep: null,
   },
 
   SECTION_META: [
@@ -165,6 +167,8 @@ const ExcelSync = {
     req: null,
     voc: null,
     defects: null,
+    patch: null,
+    dep: null,
   },
 
   // 무시할 UI 전용 계산 컬럼 (화면 표 복사 시 자동 스킵)

@@ -100,7 +100,8 @@
 
 - 예전 이름(1.0 전 자료 — 변환하지 않음): `targetDate` · `pDate` · `due` → `dueDate`, `closedDate` · `aDate` → `doneDate`, `reqDate` → `regDate`, `assignee` · `manager` → `owner`, `remarks` → `note`, `vocType` · `defectJudge` → `judge`, `reproSteps` → `action`, 패치 `content` · `date` → `title` · `patchDate`, 상태 `진행중` → `진행`, 패치 빈 상태 → `진행전`. 엑셀 올리기는 예전 머리글 · 값도 읽음
 - 결함 행 = 시험 구분(`testStage`)이 있는 행 (VOC 는 단계 `stage`) — 예전의 겹친 칸(`stage` · `desc` · `category` · `isDefect` · `defectStatus`)은 없음
-- 목록 화면 정의(객체 · 표 · 자료 · 표준 칸)는 `static/js/core/lists.js` (LIST-JSON) 한 곳 — 열 정의 `cols`(칸 `k` · 머리글 `label` · 예전 머리글 `aliases` · 종류 `type` · 고르는 값 `opts` · 표만 `only`/표에 없음 `table:false` · 패널 `panel` · 엑셀 `excel`)가 표 · 붙여넣기 · 엑셀 열 · 상세 패널 칸을 함께 정함 (`ListKit`)
+- 목록 화면 정의(객체 · 표 · 자료 · 표준 칸)는 `static/js/core/lists.js` (LIST-JSON) 한 곳 — 열 정의 `cols`(칸 `k` · 머리글 `label` · 예전 머리글 `aliases` · 종류 `type` · 고르는 값 `opts` · 표만 `only`/표에 없음 `table:false` · 패널 `panel` · 엑셀 `excel`)가 표 · 붙여넣기 · 엑셀 열 · 상세 패널 칸을 함께 정함 (`ListKit`), 필터 줄 `filters` · 상태 버튼 `chips` 도 같은 표
+- 엑셀 · 자료 내려받기/올리기 · 파일 병합의 자료 종류(종류 이름 · 시트 · 순서 · 묶음)는 `static/js/core/datasets.js` 의 `io` 한 곳 (`DataSets.ioList` · `ioKeys`)
 
 모든 목록 자료의 행에는 바뀌지 않는 고유 키 `_uid` 가 있다 (WBS · 요구사항 · VOC · 결함 · 패치 · 산출물 · 회의 · 공지 · 게시판 글과 댓글). ID 를 고쳐도 같은 행으로 알아보는 데 쓴다 — 파일 합치기 · 복원 비교(`DataCheck.diff`)는 `_uid` 가 같으면 같은 행, 없으면 ID. 예전 자료는 `Migrate` 의 `row-uids` 단계(VERSION 5)가 채우고, WBS 는 `WBSEngine.ensureUids`. Workgroup 서버는 자료 묶음을 JSON 문서로 저장하므로 `_uid` 도 그대로 저장된다 (따로 칸 없음). 산출물 `id` 는 화면 순번이라 합치기 때 다시 매긴다.
 

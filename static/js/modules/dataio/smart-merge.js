@@ -11,7 +11,7 @@ const SmartMergeCenter = {
   },
 
   // 업무·협업 데이터 전체(ALL) 업로드: 관리자·PM·총괄리더
-  ITEM_LABEL: { wbs: "WBS", req: "요구사항", voc: "VOC", defects: "테스트결함", config: "프로젝트 설정", subsystems: "서브시스템" },
+  fileLabel(k) { const io = DataSets.io(k); return io ? io.file || io.label : k; },   // 파일 이름의 자료 이름 (datasets.js io)
   canBulkWork() {
     return Permission.canEditAllSubsystems();
   },
@@ -297,21 +297,13 @@ const SmartMergeCenter = {
         payload.standardDeliverablesMeta = standardDeliverablesMeta;
       } else if (itemType === "subsystems") {
         payload.subsystemsMeta = subsystemsMeta;
-      } else if (itemType === "wbs") {
-        payload.wbsData = isAll ? wbsData : wbsData.filter(d => d.system === scope);
-      } else if (itemType === "req") {
-        payload.reqMasterData = isAll ? reqMasterData : reqMasterData.filter(r => r.system === scope);
-      } else if (itemType === "voc") {
-        payload.vocData = isAll ? vocData : vocData.filter(v => v.system === scope);
-        payload.defectData = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
-      } else if (itemType === "defects") {
-        payload.defectData = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
-      } else if (itemType === "deliverables") {
-        payload.deliverablesData = isAll ? deliverablesData : deliverablesData.filter(d => d.system === scope);
+      } else {
+        const io = DataSets.io(itemType), all = (io && DataRegistry.get(io.data)) || [];
+        if (io) payload[io.data] = isAll ? all : all.filter(d => d.system === scope);
       }
 
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
-      const filename = ExcelSync.stdName(SmartMergeCenter.ITEM_LABEL[itemType] || itemType, [scope], "json");
+      const filename = ExcelSync.stdName(SmartMergeCenter.fileLabel(itemType), [scope], "json");
       ExcelSync._triggerDownload(blob, filename);
       showToast(`[${itemType.toUpperCase()} JSON 다운로드 완료] ${filename}`);
       return;
@@ -323,11 +315,7 @@ const SmartMergeCenter = {
     let records = [];
     if (itemType === "config") records = this.buildConfigRows();
     else if (itemType === "subsystems") records = subsystemsMeta;
-    else if (itemType === "wbs") records = isAll ? wbsData : wbsData.filter(d => d.system === scope);
-    else if (itemType === "req") records = isAll ? reqMasterData : reqMasterData.filter(r => r.system === scope);
-    else if (itemType === "voc") records = isAll ? vocData : vocData.filter(v => v.system === scope);
-    else if (itemType === "defects") records = isAll ? (typeof defectData !== "undefined" ? defectData : []) : (typeof defectData !== "undefined" ? defectData : []).filter(d => d.system === scope);
-    else if (itemType === "deliverables") records = isAll ? deliverablesData : deliverablesData.filter(d => d.system === scope);
+    else { const io = DataSets.io(itemType), all = (io && DataRegistry.get(io.data)) || []; records = isAll ? all : all.filter(d => d.system === scope); }
 
     const rows = [
       { cells: schema.map(c => c.label), styleId: 1, height: 25 }
@@ -338,23 +326,15 @@ const SmartMergeCenter = {
           const num = parseFloat(r[c.key]);
           return isNaN(num) ? 0 : num;
         }
-        return ExcelSync.formatExportCell(itemType, c.key, r[c.key]);
+        return ExcelSync.formatExportCell(itemType, c.key, ListKit.excelValue(itemType, r, c.key));
       });
       rows.push({ cells: rowCells, styleId: 2, height: 20 });
     });
 
-    const sheetNameMap = {
-      config: "0_프로젝트기준정보",
-      wbs: "1_WBS공정표",
-      subsystems: "2_서브시스템기준정보",
-      deliverables: "3_산출물관리",
-      req: "4_요구사항REQ",
-      voc: "5_VOC이슈관리"
-    };
     const blob = ExcelSync._buildXlsxBlob([
-      { name: sheetNameMap[itemType] || itemType.toUpperCase(), colWidths: schema.map(c => c.width || 18), rows }
+      { name: (DataSets.io(itemType) || {}).sheet || itemType.toUpperCase(), colWidths: schema.map(c => c.width || 18), rows }
     ]);
-    const filename = ExcelSync.stdName(SmartMergeCenter.ITEM_LABEL[itemType] || itemType, [scope], "xlsx");
+    const filename = ExcelSync.stdName(SmartMergeCenter.fileLabel(itemType), [scope], "xlsx");
     ExcelSync._triggerDownload(blob, filename);
     showToast(`[${itemType.toUpperCase()} 엑셀 다운로드 완료] ${filename}`);
   },
@@ -365,14 +345,8 @@ const SmartMergeCenter = {
       let colMap = null;
       let matchedSection = false;
       const sName = (sheet.name || "").toLowerCase();
-      if (
-        (targetTabKey === "wbs" && (sName.includes("wbs") || sName.includes("공정"))) ||
-        (targetTabKey === "subsystems" && (sName.includes("서브시스템") || sName.includes("기준"))) ||
-        (targetTabKey === "deliverables" && sName.includes("산출물")) ||
-        (targetTabKey === "req" && (sName.includes("요구") || sName.includes("req"))) ||
-        (targetTabKey === "voc" && (sName.includes("voc") || sName.includes("이슈"))) ||
-        sheets.length === 1
-      ) {
+      const io = DataSets.io(targetTabKey);   // 시트 이름으로 자료 찾기 (datasets.js io.rx)
+      if ((io && io.rx && new RegExp(io.rx, "i").test(sName)) || (targetTabKey === "subsystems" && sName.includes("기준")) || sheets.length === 1) {
         matchedSection = true;
         colMap = ExcelSync._buildDefaultColMap(targetTabKey);
       }
@@ -406,43 +380,27 @@ const SmartMergeCenter = {
     let arr = [];
     if (Array.isArray(rawSource)) arr = rawSource;
     else if (rawSource && typeof rawSource === "object") {
-      const keyMap = { wbs: "wbsData", req: "reqMasterData", voc: "vocData", defects: "defectData", deliverables: "deliverablesData" };
-      arr = Array.isArray(rawSource[keyMap[itemType]]) ? rawSource[keyMap[itemType]] : [];
+      const io = DataSets.io(itemType);
+      arr = io && Array.isArray(rawSource[io.data]) ? rawSource[io.data] : [];
     }
     if (arr.length === 0) throw new Error("반영할 데이터가 비어 있습니다.");
 
+    const io = DataSets.io(itemType);
+    if (!io) return;
     if (itemType === "wbs") Baseline.carry(wbsData, arr);   // 기준선은 지금 자료 쪽을 이어 받음
     if (targetScope === "ALL") {
-      if (itemType === "wbs") wbsData = arr;
-      else if (itemType === "req") reqMasterData = arr;
-      else if (itemType === "voc") vocData = arr;
-      else if (itemType === "defects") defectData = arr;
-      else if (itemType === "deliverables") deliverablesData = arr;
-      return;
+      DataRegistry.set(io.data, arr);
+    } else {
+      // 단일 서브시스템 병합: 여러 서브시스템이 섞여 있어도 targetScope와 일치하는 데이터만 추출
+      const filtered = arr.filter(x => {
+        const sys = String(x.system || "").trim();
+        return sys === targetScope || WBSEngine.getSubsystemCode(sys) === targetScope;
+      }).map(x => Object.assign({}, x, { system: targetScope }));
+      const finalRows = filtered.length > 0 ? filtered : arr.map(x => Object.assign({}, x, { system: targetScope }));
+      DataRegistry.set(io.data, (DataRegistry.get(io.data) || []).filter(d => d.system !== targetScope).concat(finalRows));
     }
-
-    // 단일 서브시스템 병합: 여러 서브시스템이 섞여 있어도 targetScope와 일치하는 데이터만 추출
-    const filtered = arr.filter(x => {
-      const sys = String(x.system || "").trim();
-      return sys === targetScope || WBSEngine.getSubsystemCode(sys) === targetScope;
-    }).map(x => Object.assign({}, x, { system: targetScope }));
-
-    const finalRows = filtered.length > 0 ? filtered : arr.map(x => Object.assign({}, x, { system: targetScope }));
-
-    if (itemType === "wbs") {
-      wbsData = wbsData.filter(d => d.system !== targetScope);
-      wbsData.push(...finalRows);
-    } else if (itemType === "req") {
-      reqMasterData = reqMasterData.filter(r => r.system !== targetScope);
-      reqMasterData.push(...finalRows);
-    } else if (itemType === "voc") {
-      vocData = vocData.filter(v => v.system !== targetScope);
-      vocData.push(...finalRows);
-    } else if (itemType === "deliverables") {
-      deliverablesData = deliverablesData.filter(d => d.system !== targetScope);
-      deliverablesData.push(...finalRows);
-      deliverablesData.forEach((d, idx) => { d.id = idx + 1; });
-    }
+    if (itemType === "deliverables") deliverablesData.forEach((d, idx) => { d.id = idx + 1; });
+    ListKit.afterImport(itemType);   // 목록의 정리 규칙 (외부 의존: 서브시스템 · 관련 Task)
   },
 
   // 4) 상단 마스터 통합 패키지 업로드 (JSON / EXCEL)
@@ -471,16 +429,9 @@ const SmartMergeCenter = {
           if (data.projectConfig) projectConfig = Object.assign({}, projectConfig, Baseline.keepConfig(projectConfig, data.projectConfig));
           if (Array.isArray(data.standardDeliverablesMeta)) standardDeliverablesMeta = data.standardDeliverablesMeta;
           if (Array.isArray(data.subsystemsMeta) && data.subsystemsMeta.length > 0) subsystemsMeta = data.subsystemsMeta;
-          if (Array.isArray(data.wbsData)) { Baseline.carry(wbsData, data.wbsData); wbsData = data.wbsData; }
-          if (Array.isArray(data.deliverablesData)) deliverablesData = data.deliverablesData;
-          if (Array.isArray(data.reqMasterData)) reqMasterData = data.reqMasterData;
-          if (Array.isArray(data.vocData)) vocData = data.vocData;
-          if (Array.isArray(data.defectData)) defectData = data.defectData;
+          DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], "ALL"); });
         } else {
-          if (Array.isArray(data.wbsData)) this._mergeWorkArrayData("wbs", data.wbsData, targetScope);
-          if (Array.isArray(data.reqMasterData)) this._mergeWorkArrayData("req", data.reqMasterData, targetScope);
-          if (Array.isArray(data.vocData)) this._mergeWorkArrayData("voc", data.vocData, targetScope);
-          if (Array.isArray(data.defectData)) this._mergeWorkArrayData("defects", data.defectData, targetScope);
+          DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], targetScope); });
         }
         normalizeAndDeduplicateSubsystems();
       if (typeof NoticeCommManager !== "undefined" && typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
@@ -497,7 +448,7 @@ const SmartMergeCenter = {
         if (targetScope === "ALL" && !isPrivileged) {
           // 총괄리더: 기준정보를 제외한 업무 데이터만 서브시스템 단위로 병합
           const sheets = await ExcelSync._parseUploadedFile(file);
-          ["wbs", "req", "voc", "defects"].forEach(k => {
+          DataSets.ioKeys("work").forEach(k => {
             const rows = this._extractRowsFromSheets(sheets, k);
             if (rows.length) this._mergeWorkArrayData(k, rows, "ALL");
           });
@@ -648,18 +599,9 @@ const SmartMergeCenter = {
   // ---- 다중선택(Multi-select) 기준정보 & Task데이터 입출력 ----
   MASTER_KEYS: ["config", "subsystems", "users"],
   // 서브시스템별 내려받기 · 올리기에 주간보고 · 회의록 포함 (공지 · 소통 · 기준정보는 프로젝트 전체 단위, 올리기는 PM 이상)
-  WORK_KEYS: ["wbs", "req", "voc", "defects", "weekly", "meetings"],
+  get WORK_KEYS() { return DataSets.ioKeys("work").concat(DataSets.ioKeys("collab")); },
   WORK_COLLAB: ["weekly", "meetings"],
 
-  SHEET_NAMES: {
-    config: "0_프로젝트기준정보",
-    wbs: "1_WBS공정표",
-    subsystems: "2_서브시스템기준정보",
-    deliverables: "3_산출물관리",
-    req: "4_요구사항REQ",
-    voc: "5_VOC이슈관리",
-    users: "6_멤버목록"
-  },
 
   updateCountBadges() {
     if (typeof MergeTable !== "undefined") MergeTable.render();
@@ -716,7 +658,7 @@ const SmartMergeCenter = {
 
     // 이 프로젝트 참여자 (관리자 제외) — 올리면 그 프로젝트의 역할 · 담당으로 들어감
     const uSchema = ExcelSync.TAB_SCHEMAS.users;
-    sheets.push({ name: this.SHEET_NAMES.users, colWidths: uSchema.map(c => c.width || 18),
+    sheets.push({ name: DataSets.io("users").sheet, colWidths: uSchema.map(c => c.width || 18),
       rows: [{ cells: uSchema.map(c => c.label), styleId: 1, height: 25 }].concat(this._projectUserRows(false).map(r => ({ cells: uSchema.map(c => ExcelSync.formatExportCell("users", c.key, r[c.key])), styleId: 2, height: 20 }))) });
     // 공유 자료 시트: 주간보고 · 회의록, 게시판이 있는 판(Workgroup)은 공지 · 게시판도 (엑셀 백업으로 되살릴 때 빠지지 않게)
     const board = !!document.getElementById("tab-notices");

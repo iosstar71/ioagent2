@@ -57,7 +57,8 @@ Object.assign(ExcelSync, {
 
   _matchHeaderToSchema(cells, targetTabKey = null) {
     const normCells = cells.map((c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim());
-    const candidates = targetTabKey ? [targetTabKey] : ["wbs", "subsystems", "deliverables", "req", "voc", "defects"];
+    // 자동으로 알아볼 자료: WBS · 서브시스템 + 열 정의가 있는 목록 (엑셀 열이 들어간 것 — ListKit.installExcel)
+    const candidates = targetTabKey ? [targetTabKey] : ["wbs", "subsystems"].concat(DataSets.ioKeys("work").filter(k => ListKit.byKind(k) && this.TAB_SCHEMAS[k]));
 
     let bestTab = null;
     let bestMap = null;
@@ -213,116 +214,9 @@ Object.assign(ExcelSync, {
       };
     }
 
-    if (tabKey === "deliverables") {
-      const name = String(raw.name || "").trim();
-      if (!name) return null;
-      const rawR = String(raw.round || "1차");
-      let roundStr = "1차";
-      if (rawR.includes("4")) roundStr = "4차";
-      else if (rawR.includes("3")) roundStr = "3차";
-      else if (rawR.includes("2")) roundStr = "2차";
-      const phaseStr = String(raw.phase || (roundStr === "2차" ? "구축단계" : "분석설계단계")).trim();
-
-      return {
-        id: index + 1,
-        round: roundStr,
-        system: String(raw.system || "PMO").trim(),
-        phase: phaseStr,
-        name: name,
-        dueDate: this.normalizeDate(raw.dueDate),
-        doneDate: this.normalizeDate(raw.doneDate),
-        status: String(raw.status || "작성전").trim(),
-        owner: String(raw.owner || "").trim(),
-        note: String(raw.note || "").trim()
-      };
-    }
-
-    if (tabKey === "req") {
-      const id = String(raw.id || "").trim();
-      const name = String(raw.name || "").trim();
-      if (!id && !name) return null;
-      let status = String(raw.status || "진행전").trim();
-      if (status === "착수전" || status === "대기") status = "진행전";
-      if (status === "진행중") status = "진행";   // 예전 값 · 다른 양식
-
-      return {
-        id: id || `REQ-${index + 1}`,
-        system: String(raw.system || "서브시스템A").trim(),
-        name: name || id,
-        detail: String(raw.detail || "").trim(),
-        type: String(raw.type || "기능").trim(),
-        priority: String(raw.priority || "중").trim(),
-        accept: String(raw.accept || "수용").trim(),
-        status: status,
-        origin: /추가|added/i.test(String(raw.origin || "")) ? "추가" : "",
-        addedDate: this.normalizeDate(raw.addedDate)
-      };
-    }
-
-    if (tabKey === "voc") {
-      const id = String(raw.id || "").trim();
-      const title = String(raw.title || "").trim();
-      if (!id && !title) return null;
-      let status = String(raw.status || "진행전").trim();
-      if (status === "착수전" || status === "대기") status = "진행전";
-      if (status === "진행중") status = "진행";   // 예전 값 · 다른 양식
-      if (status === "접수" || status === "대기(접수)" || status === "착수전" || status === "착수전(접수)") status = "진행전";
-
-      const voc = {
-        id: id || `VOC-${String(index + 1).padStart(2, "0")}`,
-        judge: Metrics.judgeOf({ judge: raw.judge }),
-        stage: Metrics.VOC_STAGES.indexOf(String(raw.stage || "").trim()) !== -1 ? String(raw.stage).trim() : "",
-        severity: Metrics.VOC_SEVERITY.indexOf(String(raw.severity || "").trim()) !== -1 ? String(raw.severity).trim() : "",
-        system: String(raw.system || "서브시스템A").trim(),
-        priority: String(raw.priority || "중").trim(),
-        title: title || id,
-        detail: String(raw.detail || "").trim(),
-        requester: String(raw.requester || "").trim(),
-        regDate: this.normalizeDate(raw.regDate),
-        dueDate: this.normalizeDate(raw.dueDate),
-        status: status,
-        action: String(raw.action || "").trim(),
-        doneDate: this.normalizeDate(raw.doneDate)
-      };
-      // 파일을 읽을 때는 예전 말도 받음: 상태 '제외' → 완료 + 설명 종결, 우선순위 높음 · 보통 · 낮음 → 상 · 중 · 하, 끝난 VOC 의 종료일
-      if (voc.status === "제외") { voc.status = "완료"; if (voc.judge === "미판정") voc.judge = "설명 종결"; }
-      voc.priority = ({ "높음": "상", "보통": "중", "낮음": "하" })[voc.priority] || voc.priority;
-      if (Metrics.VOC_DONE.indexOf(voc.status) !== -1 && !voc.doneDate && voc.dueDate) voc.doneDate = voc.dueDate;
-      return voc;
-    }
-
-    if (tabKey === "defects") {
-      const id = String(raw.id || "").trim();
-      const title = String(raw.title || "").trim();
-      if (!id && !title) return null;
-      const rawJ = String(raw.judge || raw.severity || "미판정").replace(/\s+/g, "").trim();
-      const judge = Metrics.DEFECT_JUDGES.includes(rawJ) ? rawJ
-        : (/아님|설명|개선|이슈/.test(rawJ) ? "결함 아님"
-        : (/심각|치명|긴급|crit/i.test(rawJ) ? "결함(심각)"
-        : (/일반|결함|maj|min|높음|보통|중/i.test(rawJ) ? "결함(일반)" : "미판정")));
-      const rawSt = String(raw.status || "진행전").trim().replace(/^(대기|착수전)$/, "진행전");
-      const status = ["진행전", "진행", "완료", "보류", "삭제"].includes(rawSt) ? rawSt
-        : (/완료|종결|closed|done/i.test(rawSt) ? "완료" : (/보류|hold/i.test(rawSt) ? "보류" : (/삭제|del/i.test(rawSt) ? "삭제" : (/진행|수정|재테스트|검증/i.test(rawSt) ? "진행" : "진행전"))));
-      const testStage = String(raw.testStage || "통합테스트").trim() || "통합테스트";
-      const regDate = this.normalizeDate(raw.regDate);
-      const dueDate = this.normalizeDate(raw.dueDate);
-      const action = String(raw.action || "").trim();
-      return {
-        id: id || `DEF-${String(index + 1).padStart(3, "0")}`,
-        system: String(raw.system || "공통").trim() || "공통",
-        testStage,
-        judge,
-        status,
-        title: title || id,
-        detail: String(raw.detail || "").trim(),
-        requester: String(raw.requester || "").trim(),
-        regDate,
-        dueDate,
-        cause: String(raw.cause || "").trim(),
-        action,
-        doneDate: this.normalizeDate(raw.doneDate)
-      };
-    }
+    // 목록(요구사항 · VOC · 결함 · 패치 · 외부 의존 · 산출물): 열 정의대로 읽고 목록만의 규칙은 그 목록의 fromExcel (ListKit)
+    const listKey = ListKit.byKind(tabKey);
+    if (listKey) return ListKit.fromExcel(listKey, raw, index);
 
     return null;
   },

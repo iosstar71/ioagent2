@@ -14,34 +14,44 @@
 //  lock     [Workgroup] 체크아웃 대상 (서브시스템 계획 자료)
 //  view     서브시스템 보는 범위를 적용하는 목록 (담당 밖 서브시스템은 요약만)
 //  task     프로젝트 업무 자료 — 프로젝트 초기화 대상
+//  io       엑셀 · 자료 내려받기/올리기 · 파일 병합의 자료 종류 — k 종류 이름 · n 순서 · group work(서브시스템 단위로 바꿈) | collab(고치고 추가) | base(프로젝트 기준) | none(병합 표에 없음)
+//           unit sys|prj · icon · label · file(파일 이름) · desc · sheet(시트 이름) · rx(시트 이름으로 찾기) · scopeEl(목록 정의가 없는 화면의 서브시스템 필터) · edition
 // =============================================================================
 var DATASETS = /*DATA-JSON*/{
-  "projectConfig":            { "part": null,     "scope": "master",    "label": "프로젝트 설정" },
-  "subsystemsMeta":           { "part": null,     "scope": "master",    "label": "도메인/서브시스템" },
-  "standardDeliverablesMeta": { "part": null,     "scope": "master",    "label": "표준 산출물" },
-  "projectUsers":             { "part": "empNo",  "scope": "users",     "label": "멤버", "global": true },
-  "wbsData":                  { "part": "system", "scope": "subsystem", "label": "WBS", "volatile": ["pProg", "status"], "stamp": true, "lock": true, "view": true, "task": true },
-  "deliverablesData":         { "part": "system", "scope": "subsystem", "label": "산출물", "stamp": true, "lock": true, "view": true, "task": true },
-  "reqMasterData":            { "part": "system", "scope": "subsystem", "label": "요구사항", "stamp": true, "reg": true, "history": true, "lock": true, "view": true, "task": true },
-  "vocData":                  { "part": "system", "scope": "subsystem", "label": "VOC", "stamp": true, "reg": true, "history": true, "view": true, "task": true },
-  "defectData":               { "part": "system", "scope": "subsystem", "label": "테스트 결함", "stamp": true, "reg": true, "view": true, "task": true },
-  "patchData":                { "part": "system", "scope": "subsystem", "label": "패치 목록", "stamp": true, "reg": true, "view": true, "task": true },
-  "dependencyData":           { "part": "system", "scope": "subsystem", "label": "외부 의존", "stamp": true, "reg": true, "view": true, "task": true },
-  "riskData":                 { "part": "system", "scope": "risk",      "label": "리스크 · 이슈", "stamp": true, "reg": true, "view": true, "task": true },
-  "historyData":              { "part": "system", "scope": "history",   "label": "변경 이력", "view": true, "task": true },
-  "staffingData":             { "part": null,     "scope": "master",    "label": "투입 인력", "stamp": true, "task": true },
-  "noticesData":              { "part": "id",     "scope": "shared",    "label": "공지", "stamp": true, "task": true },
-  "communicationsData":       { "part": "id",     "scope": "shared",    "label": "게시판", "stamp": true, "task": true },
-  "meetingsData":             { "part": "id",     "scope": "shared",    "label": "회의", "stamp": true, "reg": true, "body": ["attendees", "agendas"], "view": true, "task": true },
-  "weeklyReportsData":        { "part": "id",     "scope": "weekly",    "label": "주간보고", "body": ["currentWeekTasks", "nextWeekTasks", "snapshot"], "view": true, "task": true },
-  "todosData":                { "part": "id",     "scope": "personal",  "label": "내 할 일" },
-  "theme":                    { "part": null,     "scope": "pref",      "label": "화면 테마", "global": true },
-  "processTypes":             { "part": null,     "scope": "system",    "label": "SDLC 유형", "global": true }
+  "projectConfig":           {"part": null, "scope": "master", "label": "프로젝트 설정", "io": {"k": "config", "n": 10, "group": "base", "unit": "prj", "icon": "🗂️", "label": "프로젝트 설정", "file": "프로젝트 설정", "desc": "기본정보 · 도메인 · SDLC · 공휴일 · ID 채번 · 보고서 양식", "sheet": "0_프로젝트기준정보", "rx": "프로젝트\\s*기준|기본\\s*정보|config"}},
+  "subsystemsMeta":          {"part": null, "scope": "master", "label": "도메인/서브시스템", "io": {"k": "subsystems", "n": 11, "group": "base", "unit": "prj", "icon": "🏢", "label": "서브시스템 설정", "file": "서브시스템", "desc": "도메인 · 코드/명 · SDLC 모델 · 가중치 · 담당", "sheet": "2_서브시스템기준정보", "rx": "서브시스템"}},
+  "standardDeliverablesMeta":  {"part": null, "scope": "master", "label": "표준 산출물"},
+  "projectUsers":            {"part": "empNo", "scope": "users", "label": "멤버", "global": true, "io": {"k": "users", "n": 12, "group": "base", "unit": "prj", "icon": "👥", "label": "멤버(참여자)", "file": "멤버", "desc": "멤버 ID · 이름 · 역할(PM/PL) · 복수 담당 서브시스템", "sheet": "6_멤버목록", "rx": "작업자|사용자|멤버|인력|user"}},
+  "wbsData":                 {"part": "system", "scope": "subsystem", "label": "WBS", "volatile": ["pProg", "status"], "stamp": true, "lock": true, "view": true, "task": true, "io": {"k": "wbs", "n": 1, "group": "work", "unit": "sys", "icon": "📋", "label": "WBS 공정표", "file": "WBS", "desc": "계층 공정 · 가중치 · 계획/실적 일정 · 진척률", "sheet": "1_WBS공정표", "rx": "wbs|공정표", "scopeEl": "wbsSubsystemFilter"}},
+  "deliverablesData":        {"part": "system", "scope": "subsystem", "label": "산출물", "stamp": true, "lock": true, "view": true, "task": true, "io": {"k": "deliverables", "n": 3, "group": "work", "unit": "sys", "icon": "📑", "label": "산출물", "file": "산출물", "desc": "차수별 산출물 계획/실적 · 검수 상태", "sheet": "3_산출물관리", "rx": "산출물", "edition": "workgroup"}},
+  "reqMasterData":           {"part": "system", "scope": "subsystem", "label": "요구사항", "stamp": true, "reg": true, "history": true, "lock": true, "view": true, "task": true, "io": {"k": "req", "n": 2, "group": "work", "unit": "sys", "icon": "📌", "label": "요구사항(REQ)", "file": "요구사항", "desc": "초기 · 추가 요구사항, 유형 · 중요도 · 상태", "sheet": "4_요구사항REQ", "rx": "요구|req"}},
+  "vocData":                 {"part": "system", "scope": "subsystem", "label": "VOC", "stamp": true, "reg": true, "history": true, "view": true, "task": true, "io": {"k": "voc", "n": 4, "group": "work", "unit": "sys", "icon": "📣", "label": "VOC", "file": "VOC", "desc": "현업 요청 · 판정 · 목표일 · 처리상태 · 조치", "sheet": "5_VOC이슈관리", "rx": "voc|이슈"}},
+  "defectData":              {"part": "system", "scope": "subsystem", "label": "테스트 결함", "stamp": true, "reg": true, "view": true, "task": true, "io": {"k": "defects", "n": 5, "group": "work", "unit": "sys", "icon": "🐞", "label": "테스트 결함", "file": "테스트결함", "desc": "단위 · 통합 · UAT · 시운전 결함 · 판정 · 처리상태", "sheet": "11_테스트결함", "rx": "결함|defect"}},
+  "patchData":               {"part": "system", "scope": "subsystem", "label": "패치 목록", "stamp": true, "reg": true, "view": true, "task": true, "io": {"k": "patch", "n": 6, "group": "work", "unit": "sys", "icon": "🚀", "label": "패치 목록", "file": "패치", "desc": "패치 일자 · 대상 · 상태 · 출처(요구사항 · VOC · 결함)", "sheet": "12_패치목록", "rx": "패치|patch"}},
+  "dependencyData":          {"part": "system", "scope": "subsystem", "label": "외부 의존", "stamp": true, "reg": true, "view": true, "task": true, "io": {"k": "dep", "n": 7, "group": "work", "unit": "sys", "icon": "🔗", "label": "외부 의존", "file": "외부의존", "desc": "부서 · 시스템 · 협력사 협조, 필요일 · 관련 Task · 상태", "sheet": "13_외부의존", "rx": "외부\\s*의존|dependency"}},
+  "riskData":                {"part": "system", "scope": "risk", "label": "리스크 · 이슈", "stamp": true, "reg": true, "view": true, "task": true},
+  "historyData":             {"part": "system", "scope": "history", "label": "변경 이력", "view": true, "task": true},
+  "staffingData":            {"part": null, "scope": "master", "label": "투입 인력", "stamp": true, "task": true},
+  "noticesData":             {"part": "id", "scope": "shared", "label": "공지", "stamp": true, "task": true, "io": {"k": "notices", "n": 13, "group": "none", "unit": "prj", "label": "공지", "rx": "공지"}},
+  "communicationsData":      {"part": "id", "scope": "shared", "label": "게시판", "stamp": true, "task": true, "io": {"k": "comms", "n": 14, "group": "none", "unit": "prj", "label": "게시판", "rx": "소통"}},
+  "meetingsData":            {"part": "id", "scope": "shared", "label": "회의", "stamp": true, "reg": true, "body": ["attendees", "agendas"], "view": true, "task": true, "io": {"k": "meetings", "n": 9, "group": "collab", "unit": "sys", "icon": "📅", "label": "회의록 · Action Item", "file": "회의", "desc": "서브시스템 회의 (+ 종합 회의)", "rx": "회의"}},
+  "weeklyReportsData":       {"part": "id", "scope": "weekly", "label": "주간보고", "body": ["currentWeekTasks", "nextWeekTasks", "snapshot"], "view": true, "task": true, "io": {"k": "weekly", "n": 8, "group": "collab", "unit": "sys", "icon": "📝", "label": "보고 (주간보고)", "file": "주간보고", "desc": "서브시스템 주간보고 (전체 범위면 종합 보고서 포함)", "rx": "주간\\s*보고"}},
+  "todosData":               {"part": "id", "scope": "personal", "label": "내 할 일"},
+  "theme":                   {"part": null, "scope": "pref", "label": "화면 테마", "global": true},
+  "processTypes":            {"part": null, "scope": "system", "label": "SDLC 유형", "global": true}
 }/*DATA-JSON*/;
 
 // 표시가 붙은 자료 묶음 이름 (정의 순서)
 var DataSets = {
-  keys(flag) { return Object.keys(DATASETS).filter(k => DATASETS[k][flag]); }
+  keys(flag) { return Object.keys(DATASETS).filter(k => DATASETS[k][flag]); },
+  // 자료 종류(io) — 이 판에 있는 것만 (edition: 산출물은 Workgroup), 순서는 n
+  _on(io) { return !io.edition || (io.edition === "workgroup" && typeof AttachManager !== "undefined"); },
+  ioList(group) {
+    return Object.keys(DATASETS).filter(k => DATASETS[k].io && this._on(DATASETS[k].io) && (!group || DATASETS[k].io.group === group))
+      .map(k => Object.assign({ data: k }, DATASETS[k].io)).sort((a, b) => a.n - b.n);
+  },
+  io(kind) { return this.ioList().find(x => x.k === kind) || null; },
+  ioKeys(group) { return this.ioList(group).map(x => x.k); }
 };
 window.DATASETS = DATASETS;
 window.DataSets = DataSets;

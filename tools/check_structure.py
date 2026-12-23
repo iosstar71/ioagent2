@@ -23,7 +23,7 @@ STD_TITLE = {"name", "title"}
 STD_OWNER = {"", "owner", "requester", "host"}
 STD_DATES = {"regDate", "dueDate", "doneDate", "addedDate", "patchDate", "needDate", "promiseDate", "date"}
 OLD_FIELDS = ["targetDate", "closedDate", "defectStatus", "defectJudge", "reproSteps", "vocType", "reqDate", "assignee", "remarks", "pDate", "aDate"]
-OLD_OK = {"core/lists.js"}   # 목록 정의 표의 머리글 별칭(aliases)은 예전 이름을 읽으려고 적어 둔 것
+OLD_OK = {"core/lists.js", "common/list-kit.js"}   # 예전 머리글 별칭(aliases) · 엑셀에서 예전 상태 말을 읽는 곳 (fromExcel)
 OLD_RE = re.compile(r"(?<![A-Za-z0-9_$])(" + "|".join(OLD_FIELDS) + r")(?![A-Za-z0-9_$])|\"진행중\"")
 ROW_RE = re.compile(r"\.innerHTML\s*=\s*[^;]*?\.map\([^;]*?<tr|\.innerHTML\s*\+=\s*`\s*<tr|createElement\(\"tr\"\)", re.S)
 
@@ -92,6 +92,11 @@ def registry_errors():
             has_panel = re.search(r"\n    " + k + r": \{", rp) or f"RecordPanel.SCHEMAS.{k} =" in s
             if has_panel and f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
             if re.search(r'data-(df-inline|patch-field|dep-field)=', s): errs.append(f"{k}: own edit wiring (use ListKit.set)")
+    # 자료 종류(엑셀 · 병합)는 datasets.js 의 io 한 곳 — 가져오기 · 내보내기 코드에 종류 목록을 다시 적지 않음
+    kind_rx = re.compile(r'wbs:\s*"wbsData"|\["wbs",\s*"req",\s*"voc"|req:\s*\{\s*label:')
+    for rel in ("modules/dataio/data-io.js", "modules/dataio/merge-table.js", "modules/dataio/smart-merge.js", "modules/dataio/excel-import.js"):
+        f = JS / rel
+        if f.exists() and kind_rx.search(f.read_text(encoding="utf-8")): errs.append(f"{rel}: data kind list written by hand (use DataSets.ioList / ioKeys)")
     return errs
 
 

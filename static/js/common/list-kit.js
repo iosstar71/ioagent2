@@ -196,7 +196,7 @@ var ListKit = {
       const el = document.getElementById(f.el);
       if (!el) return;
       let keep = el.value || "ALL";
-      if (f.own && !el.dataset.init && getAllSubsystemNames().length) {
+      if (f.own && !el.dataset.init) {   // 처음 한 번 (예전 서브시스템 필터와 같은 때)
         el.dataset.init = "1";
         const own = Permission.firstOwnSubsystem();
         if (own && own !== "ALL") keep = own;
@@ -315,52 +315,45 @@ var ListKit = {
     this.cols(key, "excel").forEach(c => { out[c.k] = [c.label].concat(c.aliases || [], [c.k.toLowerCase()]); });
     return out;
   },
-  // 전체 엑셀(ExcelSync) 의 열 · 머리글 별칭을 목록 정의에서 — 여기서 한 번 넣음
+  // 엑셀 · 병합의 자료 종류 (datasets.js 의 io — 목록의 data 로)
+  kind(key) { const d = DATASETS[LISTS[key].data]; return d && d.io ? d.io.k : null; },
+  byKind(kind) { return Object.keys(LISTS).find(k => LISTS[k].cols && !LISTS[k].grid && this.kind(k) === kind) || null; },
+  // 전체 엑셀(ExcelSync) 의 열 · 머리글 별칭을 목록 정의에서 — 비워 둔 자리(null)에 한 번 넣음
   installExcel() {
     if (typeof ExcelSync === "undefined") return;
     Object.keys(LISTS).forEach(k => {
-      const kind = LISTS[k].kind;
-      if (!kind || !LISTS[k].cols || !(kind in ExcelSync.TAB_SCHEMAS)) return;
+      const kind = this.kind(k);
+      if (!kind || !LISTS[k].cols || LISTS[k].grid || ExcelSync.TAB_SCHEMAS[kind] !== null) return;
       ExcelSync.TAB_SCHEMAS[kind] = this.excelCols(k);
       ExcelSync.HEADER_ALIASES[kind] = this.excelAliases(k);
     });
   },
-  // 목록 하나만 엑셀로 (전체 엑셀에 없는 목록 — 패치 · 외부 의존): 열 = 엑셀 열 정의, 내려받은 그대로 고쳐 [올리기]
-  _xv(row, c) { const v = row[c.k]; return Array.isArray(v) ? v.join(", ") : (v == null ? "" : v); },
-  exportExcel(key, rows) {
-    const d = LISTS[key], o = this.obj(key), cols = this.excelCols(key);
-    const list = rows || (o && o.exportRows ? o.exportRows() : this.arr(key));
-    const san = v => ExcelSync.sanitizeFormulaInjection(v);
-    const sheet = [{ cells: cols.map(c => c.label), styleId: 1, height: 24 }]
-      .concat(list.map(r => ({ cells: this.cols(key, "excel").map(c => san(o && o.excelValue ? o.excelValue(r, c.k, this._xv(r, c)) : this._xv(r, c))), styleId: 2, height: 20 })));
-    const name = ExcelSync.reportName(d.sheet || I18N.t(d.label || key), [], "xlsx");
-    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: (d.sheet || key).slice(0, 30), colWidths: cols.map(c => c.width), rows: sheet }]), name);
-    showToast(I18N.tf("📥 엑셀 다운로드: {name}", { name }));
+  // 내려받을 칸 값: 목록이 따로 정하면(excelValue — 외부 의존의 필요일) 그 값, 여러 값은 「, 」로
+  excelValue(kind, row, k) {
+    const key = this.byKind(kind), o = key && this.obj(key), v = row[k];
+    const plain = Array.isArray(v) ? v.join(", ") : v;
+    return o && o.excelValue ? o.excelValue(row, k, plain) : plain;
   },
-  pickExcel(key) {
-    let inp = document.getElementById("listKitFileInput");
-    if (!inp) {
-      inp = document.createElement("input");
-      inp.type = "file"; inp.id = "listKitFileInput"; inp.accept = ".xlsx"; inp.hidden = true;
-      document.body.appendChild(inp);
-      inp.addEventListener("change", async () => {
-        const file = inp.files && inp.files[0], k = inp.dataset.key;
-        inp.value = "";
-        if (!file) return;
-        try {
-          const sheets = await ExcelSync._readXlsxSheets(new Uint8Array(await file.arrayBuffer()));
-          const first = sheets && sheets[0];
-          if (!first || !first.rows || !first.rows.length) return showToast(I18N.t("⚠️ 시트에 데이터가 없습니다."), "warning");
-          GridPaste.applyPaste(LISTS[k].table, this.arr(k).length, 0, first.rows);
-        } catch (err) {
-          console.error("[ListKit] excel upload", err);
-          showToast(I18N.tf("⚠️ 엑셀 파일을 읽지 못했습니다: {msg}", { msg: err && err.message || err }), "error");
-        }
-      });
-    }
-    inp.dataset.key = key;
-    inp.click();
-  }
+  // 엑셀 한 줄(머리글로 찾은 칸 → 값) → 자료 행: 열 정의의 종류대로 (날짜 · 여러 값 · 기본값 · 예전 상태 말), 목록만의 규칙은 fromExcel(row, raw)
+  fromExcel(key, raw, index) {
+    const d = LISTS[key], o = this.obj(key), row = {};
+    const id = String(raw.id || "").trim(), title = String(raw[d.title] || "").trim();
+    if (!id && !title) return null;
+    this.cols(key, "excel").forEach(c => {
+      let v = raw[c.k] == null ? "" : String(raw[c.k]).trim();
+      if (c.type === "date") v = ExcelSync.normalizeDate(v);
+      else if (c.type === "targets" || c.type === "systems") v = v ? v.split(/[,;/·]+/).map(x => x.trim()).filter(Boolean) : [];
+      else if (c.k === "status") v = ({ "착수전": "진행전", "대기": "진행전", "진행중": "진행" })[v] || v;   // 예전 말 · 다른 양식
+      if ((v === "" || (Array.isArray(v) && !v.length)) && c.default !== undefined) v = c.default;
+      row[c.k] = v;
+    });
+    if (!row.id) row.id = d.idPrefix ? `${d.idPrefix}-${String(index + 1).padStart(2, "0")}` : index + 1;
+    if (!row[d.title]) row[d.title] = row.id;
+    if ("system" in row && !row.system) row.system = getAllSubsystemNames()[0] || "";
+    return o && o.fromExcel ? o.fromExcel(row, raw) : row;
+  },
+  // 통째로 올린 뒤 (파일 병합 · 엑셀 올리기) — 목록의 정리 규칙(afterPaste)
+  afterImport(kind) { const key = this.byKind(kind), o = key && this.obj(key); if (o && o.afterPaste) o.afterPaste(); }
 };
 window.ListKit = ListKit;
 ListKit.installExcel();

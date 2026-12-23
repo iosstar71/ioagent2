@@ -40,6 +40,8 @@ var ReqList = {
     if (c && c.redraw) ListKit.redraw("req"); else renderPhaseMatrix();
     persistChanges();
   },
+  // 엑셀에서 읽은 행 (열 정의대로 읽은 뒤) — 구분은 추가 / 초기 두 가지
+  fromExcel(r) { r.origin = /추가|added/i.test(String(r.origin || "")) ? "추가" : "초기"; return r; },
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   cellTasks(r) { return `<b>${ReqList._tasks(r).length}</b>개`; },
   cellAvg(r) { const t = ReqList._tasks(r); return `<b>${t.length ? Math.round(t.reduce((a, x) => a + (parseFloat(x.aProg) || 0), 0) / t.length) : 0}%</b>`; },
@@ -107,6 +109,17 @@ var VocList = {
       requester: "", regDate, dueDate: "", status: "진행전", action: "" }, o);
   },
   set(row, field, value) { VocRules.set(row, field, value); },
+  // 엑셀에서 읽은 행: 판정 · 단계 · 심각도는 정한 값만, 예전 말도 받음 (접수 → 진행전, 제외 → 완료 + 설명 종결, 높음 · 보통 · 낮음 → 상 · 중 · 하)
+  fromExcel(v, raw) {
+    if (/^(접수|대기\(접수\)|착수전\(접수\))$/.test(v.status)) v.status = "진행전";
+    v.judge = Metrics.judgeOf({ judge: v.judge });
+    v.stage = Metrics.VOC_STAGES.indexOf(String(raw.stage || "").trim()) !== -1 ? String(raw.stage).trim() : "";
+    v.severity = Metrics.VOC_SEVERITY.indexOf(String(raw.severity || "").trim()) !== -1 ? String(raw.severity).trim() : "";
+    if (v.status === "제외") { v.status = "완료"; if (v.judge === "미판정") v.judge = "설명 종결"; }
+    v.priority = ({ "높음": "상", "보통": "중", "낮음": "하" })[v.priority] || v.priority;
+    if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.doneDate && v.dueDate) v.doneDate = v.dueDate;
+    return v;
+  },
   afterPasteRow(item) { if (item && !item.stageManual) item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || ""; },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`

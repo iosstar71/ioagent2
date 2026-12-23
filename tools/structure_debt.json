@@ -13,7 +13,6 @@
   "modules/weekly/weekly-report-ui.js": 4
  },
  "old": {
-  "modules/dataio/excel-import.js": 2,
   "simple/simple-defects.js": 1
  }
 }

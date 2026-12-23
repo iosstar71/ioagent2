@@ -799,6 +799,14 @@ async function main() {
         // 고치기 한 길: 칸 정의의 첫 글자 칸
         const tc = ListKit.cols(k, "table").find(c => !c.cell && !c.type && c.k !== "id");
         if (tc) { ListKit.set(k, ListKit.rk(row), tc.k, "LK-SET"); if (row[tc.k] !== "LK-SET") o.bad.push(`${k} set`); }
+        // 엑셀: 화면마다 같은 내려받기 · 올리기(DataIO), 내려받은 칸을 다시 읽으면 같은 행 (ListKit.excelValue → fromExcel)
+        const kind = ListKit.kind(k);
+        if (!DataIO.kind(kind)) o.bad.push(`${k} not on DataIO`);
+        else {
+          const raw = {}; ListKit.cols(k, "excel").forEach(c => { raw[c.k] = ListKit.excelValue(kind, row, c.k); });
+          const back = ListKit.fromExcel(k, raw, 0);
+          if (!back || String(back[d.title]) !== String(row[d.title]) || String(back.id) !== String(row.id)) o.bad.push(`${k} excel round trip`);
+        }
         ListKit.remove(k, ListKit.rk(row)); await wait(100);
         document.getElementById("confirmDialogOkBtn").click(); await wait(200);
         if (arr.length !== n0 || arr.indexOf(row) !== -1) o.bad.push(`${k} remove ${arr.length}/${n0}`);
@@ -807,7 +815,7 @@ async function main() {
       GShell.go("tab-mywork");
       return o;
     });
-    check("One column definition per list (LISTS cols → ListKit): table head = row cells, detail panel fields, Excel columns, edit · add · delete the same way for every list",
+    check("One column definition per list (LISTS cols → ListKit): table head = row cells, detail panel fields, Excel columns and round trip through the standard download/upload, edit · add · delete the same way for every list",
       lk.n >= 5 && lk.bad.length === 0, JSON.stringify(lk));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
@@ -965,7 +973,7 @@ async function main() {
       // SimpleL 자료 관리: 항목 고르기 없이 서브시스템별(작업 자료 전부) · 프로젝트 전체(모든 자료) — 산출물 · 제출일 일괄 변경 · 내장 도움말은 Workgroup 시험에서
       MergeTable.setUnit("sys"); const w = MergeTable.selected().join(); MergeTable.setUnit("prj"); const b2 = MergeTable.selected().join(), sc = MergeTable.scope(), sum = document.getElementById("mtSummary").textContent; MergeTable.setUnit("sys");
       o.w = w; o.b2 = b2;
-      o.groups = w === "wbs,req,voc,defects,weekly,meetings" && /config/.test(b2) && /wbs/.test(b2) && sc === "ALL" && /프로젝트 전체/.test(sum) && !document.getElementById("mtBody") && !document.querySelector(".mt-pkg");
+      o.groups = w === "wbs,req,voc,defects,patch,dep,weekly,meetings" && /config/.test(b2) && /wbs/.test(b2) && sc === "ALL" && /프로젝트 전체/.test(sum) && !document.getElementById("mtBody") && !document.querySelector(".mt-pkg");
       o.help = /사용자 매뉴얼/.test(await (await fetch("manual.html")).text());
       GShell.go("tab-merge"); SubTabs.show("merge", "points"); await wait(600);
       o.delRow = /프로젝트 삭제/.test(document.getElementById("daActions").textContent) && typeof DataAdmin.removeProject === "function" && typeof ProjectManager.removeNow === "function";

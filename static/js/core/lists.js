@@ -8,7 +8,7 @@
 //  data    자료 묶음 (datasets.js — 없으면 화면 안 목록: 설정 · 복원 지점 등)
 //  tab     화면 (공통 목록 시험이 열어 봄 — 없으면 대화상자 · 다른 화면 안)
 //  title · owner · status · dates   표준 칸 (제목/이름 · 담당 · 상태 값 · 날짜 칸) — 자료 칸 표준은 docs/DATA_MODEL.md 3
-//  kind    엑셀 · 병합의 묶음 이름 (ExcelSync — 예전 이름 defects · deliverables)
+//  idPrefix 엑셀에서 ID 없이 올린 행의 임시 ID 앞머리 (엑셀 · 병합의 자료 종류는 data 의 datasets.js io)
 //  redraw  고친 뒤 다시 그릴 것 (칸의 redraw: true 일 때 — 아니면 저장 표시만)
 //  cols    열 정의 한 곳 — 표 머리글 · 칸, 칸 고치기(ListKit.set), 붙여넣기, 엑셀 열 · 머리글 별칭, 상세 패널, 추가 · 삭제가 모두 여기서 (common/list-kit.js)
 //          k 칸 · label 화면 용어 · aliases 예전 머리글 · type text|select|date|system|targets|systems|tasks · opts 값 목록(배열 또는 이름)
@@ -40,7 +40,6 @@ var LISTS = /*LIST-JSON*/{
   "dates": [
    "addedDate"
   ],
-  "kind": "req",
   "redraw": [
    "ReqList.render",
    "renderDashboard",
@@ -277,7 +276,8 @@ var LISTS = /*LIST-JSON*/{
     ]
    ],
    "of": "ReqList.chipOf"
-  }
+  },
+  "idPrefix": "REQ"
  },
  "voc": {
   "obj": "VocList",
@@ -299,7 +299,6 @@ var LISTS = /*LIST-JSON*/{
    "dueDate",
    "doneDate"
   ],
-  "kind": "voc",
   "redraw": [
    "VocList.render",
    "renderDashboard",
@@ -557,7 +556,8 @@ var LISTS = /*LIST-JSON*/{
     ]
    ],
    "of": "VocList.chipOf"
-  }
+  },
+  "idPrefix": "VOC"
  },
  "defect": {
   "obj": "DefectList",
@@ -579,7 +579,6 @@ var LISTS = /*LIST-JSON*/{
    "dueDate",
    "doneDate"
   ],
-  "kind": "defects",
   "redraw": [
    "DefectList.render",
    "renderDashboard",
@@ -875,7 +874,8 @@ var LISTS = /*LIST-JSON*/{
    "allHides": [
     "삭제"
    ]
-  }
+  },
+  "idPrefix": "DEF"
  },
  "patch": {
   "obj": "PatchList",
@@ -894,7 +894,6 @@ var LISTS = /*LIST-JSON*/{
   "dates": [
    "patchDate"
   ],
-  "kind": "patch",
   "redraw": [
    "PatchList.render",
    "SimpleDashboardV2.renderOps"
@@ -1082,7 +1081,8 @@ var LISTS = /*LIST-JSON*/{
     ]
    ],
    "of": "PatchList.chipOf"
-  }
+  },
+  "idPrefix": "PAT"
  },
  "dep": {
   "obj": "DepList",
@@ -1105,7 +1105,6 @@ var LISTS = /*LIST-JSON*/{
    "promiseDate",
    "doneDate"
   ],
-  "kind": "dep",
   "redraw": [
    "DepList.render",
    "MenuBadges.refresh"
@@ -1407,7 +1406,8 @@ var LISTS = /*LIST-JSON*/{
     ]
    ],
    "of": "DepList.chipOf"
-  }
+  },
+  "idPrefix": "DEP"
  },
  "deliv": {
   "obj": "DelivList",
@@ -1427,7 +1427,6 @@ var LISTS = /*LIST-JSON*/{
    "dueDate",
    "doneDate"
   ],
-  "kind": "deliverables",
   "redraw": [
    "DelivList.render",
    "renderDashboard",

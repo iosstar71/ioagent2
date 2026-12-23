@@ -55,6 +55,7 @@ var DepList = {
   },
   removeConfirm(r) { return I18N.tf("외부 의존 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
   afterPaste() { this.list().forEach(r => this.normalize(r)); },
+  fromExcel(row) { this.normalize(row); return row; },
   excelValue(r, k, v) {
     if (k === "needDate") return this.viewOf(r).need || "";
     if (k === "tasks") return (r.tasks || "") + (r.cat ? (r.tasks ? ", " : "") + r.cat : "");
@@ -176,9 +177,8 @@ var DepList = {
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(DayUtil.rep())}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DepList.exportExcel" title="외부 의존 목록을 엑셀로 내려받습니다 — 고친 뒤 [엑셀 업로드] 또는 표에 Ctrl+V">📥 엑셀 다운로드 (외부 의존)</button>
-          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DepList.pickExcel" title="같은 양식의 엑셀을 표에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (외부 의존)</button>
-          <input type="file" id="depExcelFileInput" accept=".xlsx" hidden>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["dep"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 내려받습니다">📥 엑셀 다운로드 (외부 의존)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["dep"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (외부 의존)</button>
           <button type="button" class="btn btn-primary btn-sm" data-click="DepList.add">+ 외부 의존 등록</button>
           <div class="sync-toolbar neo-ph-sync" data-sync-keys="dependencyData" data-sync-label="외부 의존">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
@@ -231,7 +231,7 @@ var DepList = {
     });
   },
 
-  // ---- 엑셀: 열 = 목록 정의 표의 엑셀 열 (내려받기 → 고치기 → 올리기 = 표에 붙여넣기) ----
+  // 엑셀 내려받기 · 올리기는 표준(DataIO — 열은 목록 정의 표, 필요일 · 관련 Task 는 excelValue)
   // 붙여넣기 · 엑셀로 들어온 줄을 자료 모양으로 (서브시스템 문자열 → 배열, 관련 Task 안의 작업 분류 분리)
   normalize(r) {
     if (!r) return;
@@ -245,8 +245,6 @@ var DepList = {
     if (!Array.isArray(r.log)) r.log = [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }];
     if (r.needDate && r.needManual === undefined) r.needManual = true;
   },
-  exportExcel() { ListKit.exportExcel("dep", this._sorted(this.views()).map(v => v.dep)); },
-  pickExcel() { ListKit.pickExcel("dep"); },
 
   // ---- WBS 연결 ----
   // Task ID → { n, worst } (WBS 표를 그릴 때 한 번 만들어 씀)

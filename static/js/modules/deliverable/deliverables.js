@@ -19,6 +19,14 @@ Object.assign(DelivList, {
   chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""]; },
   PHASES: ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"],
   nextId() { return deliverablesData.reduce((m, d) => Math.max(m, parseInt(d.id, 10) || 0), 0) + 1; },
+  // 엑셀에서 읽은 행: 차수는 「N차」로, Phase 가 없으면 차수에 맞춰
+  fromExcel(r) {
+    const n = (String(r.round || "1").match(/[1-9]/) || ["1"])[0];
+    r.round = `${n}차`;
+    if (!r.phase) r.phase = r.round === "2차" ? "구현단계" : "분석설계단계";
+    if (!r.status) r.status = "작성전";
+    return r;
+  },
   newRow(o) {
     const v = k => ListKit.fv("deliv", k);
     const system = o.system || (v("system") !== "ALL" ? v("system") : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO"));

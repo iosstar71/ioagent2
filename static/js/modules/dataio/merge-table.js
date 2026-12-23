@@ -9,27 +9,13 @@
 //    [반영]을 누르면 복원 지점을 만든 뒤 반영, [취소]면 아무것도 바꾸지 않음
 // =============================================================================
 var MergeTable = {
-  ITEMS: [
-    { k: "wbs", unit: "sys", icon: "📋", label: "WBS 공정표", desc: "계층 공정 · 가중치 · 계획/실적 일정 · 진척률" },
-    { k: "req", unit: "sys", icon: "📌", label: "요구사항(REQ)", desc: "초기 · 추가 요구사항, 유형 · 중요도 · 상태" },
-    { k: "voc", unit: "sys", icon: "📣", label: "VOC", desc: "현업 요청 · 판정 · 목표일 · 처리상태 · 조치" },
-    { k: "defects", unit: "sys", icon: "🐞", label: "테스트 결함", desc: "단위 · 통합 · UAT · 시운전 결함 · 6종 판정 · 처리상태" },
-    { k: "weekly", unit: "sys", icon: "📝", label: "보고 (주간보고)", desc: "서브시스템 주간보고 (전체 범위면 종합 보고서 포함)" },
-    { k: "meetings", unit: "sys", icon: "📅", label: "회의록 · Action Item", desc: "서브시스템 회의 (+ 종합 회의)" },
-    { k: "config", unit: "prj", icon: "🗂️", label: "프로젝트 설정", desc: "기본정보 · 도메인 · SDLC · 공휴일 · ID 채번 · 보고서 양식" },
-    { k: "subsystems", unit: "prj", icon: "🏢", label: "서브시스템 설정", desc: "도메인 · 코드/명 · SDLC 모델 · 가중치 · 담당" },
-    { k: "users", unit: "prj", icon: "👥", label: "멤버(참여자)", desc: "멤버 ID · 이름 · 역할(PM/PL) · 복수 담당 서브시스템" }
-  ],
-  DATA_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData", voc: "vocData", defects: "defectData", weekly: "weeklyReportsData", meetings: "meetingsData",
-    notices: "noticesData", comms: "communicationsData", config: "projectConfig", subsystems: "subsystemsMeta", users: "projectUsers" },
-  WORK: ["wbs", "req", "voc", "defects"],
-  COLLAB: ["weekly", "meetings"],
-  // 시트 이름으로 자료 찾기 (먼저 맞는 것)
-  SHEET_RX: [
-    ["config", /프로젝트\s*기준|기본\s*정보|config/i], ["subsystems", /서브시스템/], ["users", /작업자|사용자|멤버|인력|user/i],
-    ["weekly", /주간\s*보고/], ["meetings", /회의/], ["notices", /공지/], ["comms", /소통/],
-    ["wbs", /wbs|공정표/i], ["deliverables", /산출물/], ["req", /요구|req/i], ["defects", /결함|defect/i], ["voc", /voc|이슈/i]
-  ],
+  // 자료 종류는 datasets.js 의 io 한 곳 (병합 표 · 묶음 단추 · 시트 찾기 · 반영 순서) — 이 판에 없는 자료(산출물 = Workgroup)는 빠짐
+  get ITEMS() { return DataSets.ioList().filter(i => i.group !== "none"); },
+  get DATA_KEY() { const o = {}; DataSets.ioList().forEach(i => { o[i.k] = i.data; }); return o; },
+  get WORK() { return DataSets.ioKeys("work"); },
+  get COLLAB() { return DataSets.ioKeys("collab"); },
+  // 시트 이름으로 자료 찾기 (먼저 맞는 것 — 기준정보 · 멤버를 먼저)
+  get SHEET_RX() { const L = DataSets.ioList(); return L.filter(i => i.group === "base").concat(L.filter(i => i.group !== "base")).filter(i => i.rx).map(i => [i.k, new RegExp(i.rx, "i")]); },
   _plan: null,
   INFO_SHEET: "파일정보",
 
@@ -129,7 +115,7 @@ var MergeTable = {
   selectUnit(unit) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = this.item(c.value).unit === unit; }); },
   // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 프로젝트 파일(전체)
   // 자료 묶음 단추 — ITEMS 에 있는 것만 (산출물 · 공지 · 게시판은 이 표에 없음)
-  GROUPS: { work: ["wbs", "req", "voc", "defects", "weekly", "meetings"], base: ["config", "subsystems", "users"] },
+  get GROUPS() { return { work: DataSets.ioKeys("work").concat(DataSets.ioKeys("collab")), base: DataSets.ioKeys("base") }; },
   selectGroup(g) {
     const keys = this.GROUPS[g];
     document.querySelectorAll("#mtBody .mt-chk").forEach(c => { if (!c.disabled) c.checked = !keys || keys.indexOf(c.value) !== -1; });
@@ -147,10 +133,10 @@ var MergeTable = {
     const rows = [{ cells: schema.map(c => c.label), styleId: 1, height: 25 }].concat(recs.map(r => ({
       cells: schema.map(c => {
         if (nums.includes(c.key)) { const n = parseFloat(r[c.key]); return isNaN(n) ? 0 : n; }
-        return ExcelSync.formatExportCell(k, c.key, r[c.key]);
+        return ExcelSync.formatExportCell(k, c.key, ListKit.excelValue(k, r, c.key));
       }), styleId: 2, height: 20
     })));
-    return { name: SmartMergeCenter.SHEET_NAMES[k] || k.toUpperCase(), colWidths: schema.map(c => c.width || 16), rows };
+    return { name: (DataSets.io(k) || {}).sheet || k.toUpperCase(), colWidths: schema.map(c => c.width || 16), rows };
   },
   download(format) {
     const keys = this.selected();
@@ -465,10 +451,3 @@ var MergeTable = {
   }
 };
 window.MergeTable = MergeTable;
-// 산출물 화면이 있는 판(Workgroup)은 산출물도 서브시스템 자료로 주고받음 (SimpleL 에는 산출물이 없음) — 모든 화면 코드를 읽은 뒤 한 번
-document.addEventListener("DOMContentLoaded", () => {
-  if (!document.getElementById("tab-deliverables") || MergeTable.item("deliverables")) return;
-  MergeTable.ITEMS.splice(MergeTable.ITEMS.findIndex(i => i.k === "req") + 1, 0, { k: "deliverables", unit: "sys", icon: "📑", label: "산출물", desc: "차수별 산출물 계획/실적 · 검수 상태" });
-  MergeTable.WORK.push("deliverables");
-  MergeTable.GROUPS.work.splice(2, 0, "deliverables");
-});

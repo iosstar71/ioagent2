@@ -72,6 +72,14 @@ var DefectList = {
 
   // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널 · 필터 · 상태 버튼은 목록 정의 표 LISTS.defect) ----
   stageOf(v) { return v.testStage || "통합테스트"; },
+  // 엑셀에서 읽은 행: 판정 · 상태는 다른 양식의 말도 받음 (심각 · 치명 → 결함(심각), 종결 · closed → 완료 …)
+  fromExcel(v, raw) {
+    const j = String(raw.judge || raw.severity || "미판정").replace(/\s+/g, "").trim();
+    v.judge = Metrics.DEFECT_JUDGES.includes(j) ? j : (/아님|설명|개선|이슈/.test(j) ? "결함 아님" : (/심각|치명|긴급|crit/i.test(j) ? "결함(심각)" : (/일반|결함|maj|min|높음|보통|중/i.test(j) ? "결함(일반)" : "미판정")));
+    const st = v.status;
+    v.status = this.STATUSES.includes(st) ? st : (/완료|종결|closed|done/i.test(st) ? "완료" : (/보류|hold/i.test(st) ? "보류" : (/삭제|del/i.test(st) ? "삭제" : (/진행|수정|재테스트|검증/i.test(st) ? "진행" : "진행전"))));
+    return v;
+  },
   chipOf(v) { return [DefectList._getDefectStatus(v)]; },
   editable(row) { return DefectList._canEdit(row.system); },
   defaultSystem() {
