@@ -3,7 +3,7 @@
 import datetime
 import re
 
-from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS
+from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS, shared_json
 
 
 def dkey(pid, key):
@@ -11,7 +11,8 @@ def dkey(pid, key):
     return key if (key in GLOBAL_KEYS or pid == DEFAULT_PROJECT) else f"{pid}::{key}"
 
 
-MANAGER_ROLES = {"SYS_ADMIN", "PM"}
+# 관리자 역할 = 권한 표(permissions.js PERM-JSON)의 write.master — 화면 Permission.isManager 와 같은 정의
+MANAGER_ROLES = set(shared_json("permissions.js", "PERM-JSON")["write"]["master"])
 USER_SELF_FIELDS = {"name", "dept", "lang"}
 
 

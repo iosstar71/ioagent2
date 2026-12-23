@@ -12,9 +12,13 @@ var LockManager = {
   // 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (서버 locks.LOCK_KEYS 와 같음). VOC · 결함 · 패치 · 회의는 체크아웃 없이
   //  저장하고, 다른 사람이 먼저 저장했으면 행 단위로 합침 (SyncManager._autoMerge)
   KEYS: DataSets.keys("lock"),
-  KINDS: { wbs: "wbsSubsystemFilter", req: "reqSubsystemFilter", deliverables: "delivSubsystemFilter" },
-  TAB_KIND: { "tab-wbs": "wbs", "tab-req": "req", "tab-deliverables": "deliverables" },
-  KIND_KEY: { wbs: "wbsData", req: "reqMasterData", deliverables: "deliverablesData" },
+  // 체크아웃 자료의 종류 · 화면 · 자료 묶음 — 자료 묶음 정의(datasets.js lock · io)와 목록 정의(lists.js tab)에서
+  get KIND_KEY() { const o = {}; this.KEYS.forEach(k => { const io = DATASETS[k].io; if (io) o[io.k] = k; }); return o; },
+  get TAB_KIND() {
+    const o = {};
+    Object.keys(this.KIND_KEY).forEach(kind => { const io = DataSets.io(kind), lk = ListKit.byKind(kind), tab = (lk && LISTS[lk].tab) || (io && io.tab); if (tab) o[tab] = kind; });
+    return o;
+  },
   // 체크아웃 없이 저장하는 화면: 허용 칸만 고치는 역할(멤버의 WBS 실적 · 요구사항 · 산출물 상태)
   noCheckout(kind, sys) { return Permission.fieldOnly(this.KIND_KEY[kind], sys); },
   // PL 이 「멤버 입력도 잠금」으로 잡았나 (대규모 재편성 — 멤버 입력은 보류했다가 체크인 뒤 저장)
@@ -385,7 +389,7 @@ var LockManager = {
   },
 
   // ---- 화면 ----
-  kindScope(kind) { const el = document.getElementById(this.KINDS[kind]); return el && el.value ? el.value : "ALL"; },
+  kindScope(kind) { return DataIO.scope(kind); },   // 그 화면의 서브시스템 조회 범위 (목록 필터 줄 · WBS)
   injectBars() {
     Object.keys(this.TAB_KIND).forEach(tab => {
       const pane = document.getElementById(tab);
@@ -399,7 +403,7 @@ var LockManager = {
     });
     if (!this._bound) {
       this._bound = true;
-      document.addEventListener("change", e => { if (e.target && Object.values(this.KINDS).includes(e.target.id)) this.render(); });
+      document.addEventListener("change", e => { if (e.target && e.target.closest && e.target.closest(".filter-toolbar, .sub-header-bar")) this.render(); });   // 조회 범위가 바뀌면
     }
   },
   barHtml(kind) {

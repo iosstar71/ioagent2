@@ -401,10 +401,10 @@ def can_write(user, key, part, row):
 #  wbsData 에는 담당 밖이라도 ① 서브시스템 최상위(레벨 1) 요약 ② 내 Task 의 선행 Task ③ 보이는 외부 의존의 관련 Task 를
 #  _ref 로 붙임 (WBS 번호 · 선행 경고 · 외부 의존 경고가 전체 자료와 같게 계산되게, 화면은 따로 들고 저장하지 않음)
 # ---------------------------------------------------------------------------
-COMMON_SYS = {"", "ALL", "공통", "PMO"}
+COMMON_SYS = set(PERM["view"]["commonSystems"])   # 권한 표 한 곳 (화면 ServerRules 와 같음)
 VIEW_KEYS = set(dataset_keys("view"))
-REF_LITE = ("id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore")
-REF_FIELDS = ("id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred")
+REF_LITE = tuple(PERM["view"]["refLite"])
+REF_FIELDS = tuple(PERM["view"]["refFields"])
 
 
 def sees_all(user, cfg) -> bool:

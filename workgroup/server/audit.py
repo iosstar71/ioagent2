@@ -114,7 +114,7 @@ def query(pid=None, date_from="", date_to="", emp="", kind=""):
 
 
 # ---- 자료 저장 때 서버가 비교해서 찾는 일 (Store.save 가 부름) ----
-ROW_KEYS = {"wbsData": "Task", "reqMasterData": "요구사항", "vocData": "VOC", "deliverablesData": "산출물"}
+ROW_KEYS = {k: d["audit"] for k, d in settings.DATASETS.items() if d.get("audit")}   # 자료 묶음 정의(datasets.js audit) 한 곳
 
 
 def _row_id(key, r):

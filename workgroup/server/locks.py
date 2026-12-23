@@ -22,7 +22,7 @@
 """
 import time
 
-from .common import AuthError, from_ts, now_str
+from .common import AuthError, MANAGER_ROLES, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
 from .permission import can_write, owns_all
@@ -31,9 +31,9 @@ from .settings import APP_CONFIG, DB_LOCK, app_features, load_app_config, BASE_D
 # 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (WBS · 요구사항 · 산출물). VOC · 결함 · 패치 · 회의 · 멤버 실적은 체크아웃 없이
 #  행 단위로 저장하고, 부딪히면 화면이 행 단위로 합침 (SyncManager._autoMerge)
 LOCK_KEYS = dataset_keys("lock")   # 정의: static/js/core/datasets.js
-PROJECT_KEYS = ("projectConfig", "subsystemsMeta", "standardDeliverablesMeta")
+PROJECT_KEYS = dataset_keys("base")   # 자료 묶음 정의(datasets.js base) 한 곳
 PROJECT = "PROJECT"
-MANAGER = {"SYS_ADMIN", "PM"}
+MANAGER = MANAGER_ROLES
 
 
 def settings():

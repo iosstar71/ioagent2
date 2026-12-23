@@ -20,6 +20,7 @@ from .settings import (
     dataset_keys,
 )
 from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
+from .permission import PERM
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
     split_groups,
@@ -50,7 +51,7 @@ from .audit import diff_events as audit_diff
 # ---------------------------------------------------------------------------
 # 저장소
 # ---------------------------------------------------------------------------
-ACTUAL_FIELDS = ("aStart", "aEnd", "aProg")
+ACTUAL_FIELDS = tuple(PERM["actualFields"])   # 권한 표 한 곳 (화면 ServerRules 와 같음)
 READ_NO_LOCK = contextlib.nullcontext()   # 읽기 전용 경로 — 쓰기만 DB_LOCK 으로 한 줄로 세움
 STAMP_KEYS = set(dataset_keys("stamp"))
 REG_KEYS = set(dataset_keys("reg"))   # 새 행의 등록자(regBy) — 정의: static/js/core/datasets.js

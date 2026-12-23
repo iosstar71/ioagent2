@@ -11,6 +11,9 @@
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
 //      ownSysRow: fieldOnly 중 담당 서브시스템 행만 (투입 인력: PL 은 담당 인원의 실적만)
 //  - baselineConfirm: PM 의 기준선 변경안을 확정 · 반려하는 역할 (프로젝트 설정 「PM 단독 기준선 확정」이면 PM 이 바로 확정)
+//  - actualFields: WBS 실적 칸 (실적만 바뀐 행은 실적 기록 시각 — 서버 역할 stamp)
+//  - view: 보는 범위 — commonSystems 「공통」으로 보는 서브시스템 값(누구나 봄) · 다른 서브시스템 WBS 요약 칸(1레벨 · 연결 Task = refFields, 나머지 = refLite)
+//  - 관리자 역할(관리자 · PM)은 write.master (화면 Permission.isManager · 서버 common.MANAGER_ROLES)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
 //  - staffing: 투입 인력을 보는 방식 — full 전체 · own 담당 서브시스템 인원(실명, 실적만 고침) · masked 요약(성명 가림)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약(경영진), 아니면 보지 않음
@@ -56,6 +59,12 @@ var PERMISSIONS = /*PERM-JSON*/{
   "baselineConfirm": ["PMO"],
   "upperLock": ["LEAD", "MEMBER"],
   "upperLevel": 2,
+  "actualFields": ["aStart", "aEnd", "aProg"],
+  "view": {
+    "commonSystems": ["", "ALL", "공통", "PMO"],
+    "refLite": ["id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore"],
+    "refFields": ["id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred"]
+  },
   "tabs": {
     "tab-config": ["SYS_ADMIN"],
     "tab-master": ["SYS_ADMIN", "PM"],

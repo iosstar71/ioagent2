@@ -8,7 +8,7 @@
 //     (켜고 끔은 권한 표 editions.viewScope — SimpleL 기본 끔 · Workgroup 켬)
 // =============================================================================
 var ServerRules = {
-  ACTUAL_FIELDS: ["aStart", "aEnd", "aProg"],
+  get ACTUAL_FIELDS() { return PERMISSIONS.actualFields; },   // 권한 표 한 곳 (서버 store 와 같음)
   _list(v) { return Array.isArray(v) ? v : (v && typeof v === "object" ? [v] : []); },
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
 
@@ -59,9 +59,9 @@ var ServerRules = {
   },
 
   // ---- 읽기: 보는 범위 (담당 서브시스템 + 공통만, 다른 서브시스템 WBS 는 요약 행 _ref) ----
-  COMMON_SYS: ["", "ALL", "공통", "PMO"],
-  REF_LITE: ["id", "system", "level", "pStart", "pEnd", "aProg", "weight", "weightScore"],
-  REF_FIELDS: ["id", "_uid", "system", "level", "name", "pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "weight", "isLeaf", "status", "pred"],
+  get COMMON_SYS() { return PERMISSIONS.view.commonSystems; },
+  get REF_LITE() { return PERMISSIONS.view.refLite; },
+  get REF_FIELDS() { return PERMISSIONS.view.refFields; },
   _allows(role, name) { return (PERMISSIONS.write[name] || PERMISSIONS[name] || []).indexOf(role) !== -1; },
   seesAll(user, cfg) {
     if (!user) return true;
