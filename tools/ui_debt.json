@@ -46,7 +46,7 @@
   "js/modules/dataio": 0,
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
-  "js/modules/master": 4,
+  "js/modules/master": 0,
   "js/modules/meeting": 38,
   "js/modules/progress": 22,
   "js/modules/report": 13,
@@ -66,7 +66,7 @@
   "js/modules/dataio": 4,
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
-  "js/modules/master": 2,
+  "js/modules/master": 1,
   "js/modules/meeting": 41,
   "js/modules/progress": 12,
   "js/modules/report": 5,
@@ -82,7 +82,7 @@
   "css_important": 0,
   "html_inline": 206,
   "html_inline_hex": 4,
-  "js_hex": 112,
-  "js_inline": 161
+  "js_hex": 108,
+  "js_inline": 160
  }
 }

@@ -1943,3 +1943,9 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 :is(.u-c-chart-warn, #u_) { color: var(--chart-warn-text); }
 :is(.u-dim, #u_) { opacity: 0.38; }
 :is(.u-no-drop, #u_) { cursor: not-allowed; }
+/* 표준 산출물 표의 차수 칸 (N차 — 레벨 색) */
+.sd-round { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; font-weight: bold; font-size: var(--fs-xs, 11px); }
+.sd-round-1 { color: var(--lvl-1-text); }
+.sd-round-2 { color: var(--lvl-2-text); }
+.sd-round-3 { color: var(--lvl-3-text); }
+.sd-round-4 { color: var(--lvl-4-text); }

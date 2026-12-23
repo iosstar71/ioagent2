@@ -424,7 +424,7 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
       .map(p => `<option value="${p}" ${item.phase === p ? "selected" : ""}>${p}</option>`)
       .join("");
 
-    const buildRoundCell = (rNum, colorHex) => {
+    const buildRoundCell = rNum => {   // 차수 색 = 레벨 색 (sd-round-N, 테마마다)
       const key = `round${rNum}`;
       const isEnabled = rNum <= maxR;
       if (!isEnabled) {
@@ -439,7 +439,7 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
       }
       return `
         <td class="u-tc">
-          <label style="display:inline-flex; align-items:center; gap:4px; cursor:pointer; font-weight:bold; font-size:var(--fs-xs, 11px); color:${colorHex};" title="${rNum}차 필수 제출 대상 여부">
+          <label class="sd-round sd-round-${rNum}" title="${rNum}차 필수 제출 대상 여부">
             <input type="checkbox" ${item[key] ? "checked" : ""} data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, key, "$checked", "persistChanges")}">
             ${rNum}차
           </label>
@@ -457,10 +457,10 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
       <td>
         <input class="u-w100 u-bold" type="text" value="${escapeHtml(item.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "name", "$value", "persistChanges")}">
       </td>
-      ${buildRoundCell(1, "#3730a3")}
-      ${buildRoundCell(2, "#92400e")}
-      ${buildRoundCell(3, "#065f46")}
-      ${buildRoundCell(4, "#6b21a8")}
+      ${buildRoundCell(1)}
+      ${buildRoundCell(2)}
+      ${buildRoundCell(3)}
+      ${buildRoundCell(4)}
       <td>
         <input type="date" value="${item.defaultDate || projectConfig.reportDate}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "defaultDate", "$value", "persistChanges")}">
       </td>
