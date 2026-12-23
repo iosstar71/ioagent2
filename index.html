@@ -1290,10 +1290,7 @@
               <option value="completion">완료보고서</option>
             </select>
             <label class="rp-deck-label" for="msDeckTheme">디자인</label>
-            <select id="msDeckTheme" data-change="MilestoneDeck.onTheme">
-              <option value="exec_red" selected>Executive Red (기본)</option>
-              <option value="mono_gray">Minimal Mono (그레이)</option>
-            </select>
+            <select id="msDeckTheme" data-change="MilestoneDeck.onTheme"></select>
             <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
           </div>
           <div class="rp-scroll-body">
@@ -2810,6 +2807,10 @@
           <div class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);">
             <div class="deck-set-label">② 🗺️ 로드맵 표시 방식 <span class="lk-hint">마스터 로드맵 및 서브시스템 미니 로드맵 공통 적용</span></div>
             <div id="deckRoadmapStyleBox" class="deck-presets"></div>
+          </div>
+          <div class="deck-set-sec u-mt-12 deck-set-sep">
+            <div class="deck-set-label">③ 📐 장 크기 <span class="lk-hint">주간보고 PPT · 미리보기 공통 (종합보고서는 16:9)</span></div>
+            <div id="deckSizeBox" class="deck-presets"></div>
           </div>
           <div id="deckCustomSection" class="deck-set-sec u-mt-12" style="padding-top:12px;border-top:1px solid var(--border-color);display:none;">
             <div class="deck-set-label">📽 커스텀 파워포인트 양식 설정 <span class="lk-hint">커스텀 양식을 선택하고 파워포인트 파일을 올리면 올린 양식에 자료를 채워 출력합니다</span></div>

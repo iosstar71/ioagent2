@@ -135,6 +135,11 @@ var ExecDeck = {
   },
   preset(id) { return this.PRESETS.find(x => x.id === id) || null; },
   roadmapStyle(id) { return this.ROADMAP_STYLES.find(x => x.id === id) || this.ROADMAP_STYLES[0]; },
+  // 장 크기: 장표는 A4 가로 폭으로 그리고, 16:9 는 위치 · 너비만 넓힘 (deck-kit.js _widen — 글자 크기 그대로)
+  SIZES: [
+    { id: "a4", name: "A4 가로", note: "인쇄 · 배포용 (기본)" },
+    { id: "wide", name: "16:9 와이드", note: "회의실 화면 · 발표용" }
+  ],
 
   options() {
     const exp = (projectConfig.exportSettings) || {};
@@ -147,6 +152,7 @@ var ExecDeck = {
     return {
       design: this.design(effDesign).id,
       roadmapStyle: this.roadmapStyle(d.roadmapStyle).id,
+      size: d.size === "wide" ? "wide" : "a4",   // 장 크기: A4 가로(기본) · 16:9
       preset: pre ? pre.id : (Array.isArray(d.sections) ? "custom" : "detail"),
       sections: all.filter(k => sections.indexOf(k) !== -1)
     };
@@ -383,19 +389,17 @@ var ExecDeck = {
 
   // PPTX (OOXML)
   toPptxBlob(deck) {
+    // 장 크기: wide16x9 = 16:9 (13.33 × 7.5), 아니면 A4 가로 (10.83 × 7.5) — 장표는 그 크기로 그려져 있음 (늘이거나 줄이지 않음)
     const isWide = !!deck.wide16x9;
-    const isA4 = !isWide && (deck.nativeA4 || (deck.c && deck.c.design));
-    const xScale = (isA4 && !deck.nativeA4) ? (10.833 / 13.333) : 1.0;
     const E = v => Math.round(v * 914400);
-    const EX = v => Math.round(v * xScale * 914400);
+    const EX = E;
     const esc = s => ExcelSync.escapeXml(String(s));
     const font = (deck.c && deck.c.pal && deck.c.pal.fontName) || "맑은 고딕";
     let id = 2;
-    const fScale = (isA4 && !deck.nativeA4) ? 90 : 100;
     const para = (q, spc) => {
       const algn = q.align === "ctr" ? "ctr" : q.align === "r" ? "r" : "l";
       const bu = q.bullet ? `<a:pPr marL="140000" indent="-140000" algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr>` : `<a:pPr algn="${algn}"><a:spcBef><a:spcPts val="${spc}"/></a:spcBef><a:buNone/></a:pPr>`;
-      const rpr = `<a:rPr lang="ko-KR" altLang="en-US" sz="${Math.round(q.size * fScale)}" b="${q.bold ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${q.color}"/></a:solidFill><a:latin typeface="${esc(font)}"/><a:ea typeface="${esc(font)}"/></a:rPr>`;
+      const rpr = `<a:rPr lang="ko-KR" altLang="en-US" sz="${Math.round(q.size * 100)}" b="${q.bold ? 1 : 0}" dirty="0"><a:solidFill><a:srgbClr val="${q.color}"/></a:solidFill><a:latin typeface="${esc(font)}"/><a:ea typeface="${esc(font)}"/></a:rPr>`;
       return `<a:p>${bu}<a:r>${rpr}<a:t>${esc(q.text)}</a:t></a:r></a:p>`;
     };
     // 표 요소 → PowerPoint 표 (a:tbl) — 칸마다 바탕 · 선 · 글자를 정해 두므로 표 스타일은 「스타일 없음」
@@ -515,7 +519,7 @@ var ExecDeck = {
 
   toHtml(deck) {
     const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    const xSc = deck.nativeA4 ? 1.0 : (10.833 / 13.333);
+    const xSc = 1.0, wide = !!deck.wide16x9;
     const px = v => (v * 96).toFixed(1) + "px";
     const pxX = v => (v * xSc * 96).toFixed(1) + "px";
     const font = (deck.c && deck.c.pal && deck.c.pal.fontName) || "맑은 고딕";
@@ -538,9 +542,9 @@ var ExecDeck = {
     };
     const slides = deck.slides.map(s => `<section class="slide">${s.els.map(el).join("")}</section>`).join("");
     return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${esc(deck.c.docNo)}</title><style>
-@page { size: 10.833in 7.5in; margin: 0; }
+@page { size: ${wide ? 13.333 : 10.833}in 7.5in; margin: 0; }
 html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
-.slide { position: relative; width: 1040px; height: 720px; margin: 16px auto; background: #fff; overflow: hidden; page-break-after: always; break-after: page; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+.slide { position: relative; width: ${wide ? 1280 : 1040}px; height: 720px; margin: 16px auto; background: #fff; overflow: hidden; page-break-after: always; break-after: page; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
 .r, .t { position: absolute; box-sizing: border-box; }
 .t { display: flex; flex-direction: column; padding: 2px 4px; overflow: hidden; }
 .t p { margin: 0 0 1.5pt; line-height: 1.24; word-break: keep-all; overflow-wrap: anywhere; }
@@ -604,6 +608,12 @@ var DeckSettings = {
       rb.innerHTML = ExecDeck.ROADMAP_STYLES.map(r => `<button type="button" class="deck-preset${o.roadmapStyle === r.id ? " active" : ""}" data-click="DeckSettings.setRoadmapStyle" data-click-args="${UiEvents.args(r.id)}">
         <b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.note)}</small></button>`).join("");
     }
+    const zb = document.getElementById("deckSizeBox");
+    if (zb) {
+      zb.innerHTML = ExecDeck.SIZES.map(z => `<button type="button" class="deck-preset${o.size === z.id ? " active" : ""}" data-click="DeckSettings.setSize" data-click-args="${UiEvents.args(z.id)}">
+        <b>${escapeHtml(z.name)}</b><small>${escapeHtml(z.note)}</small></button>`).join("");
+      I18N.translateTree(zb);
+    }
     if (DeckTemplate.renderSettings) DeckTemplate.renderSettings();
     if (typeof MeetingTemplate !== "undefined" && MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
   },
@@ -629,6 +639,11 @@ var DeckSettings = {
     const r = ExecDeck.roadmapStyle(id);
     ExecDeck.saveOptions({ roadmapStyle: r.id });
     this._done(`🗺️ 로드맵 표시 방식: ${r.name}`);
+  },
+  setSize(id) {
+    const z = ExecDeck.SIZES.find(x => x.id === id) || ExecDeck.SIZES[0];
+    ExecDeck.saveOptions({ size: z.id });
+    this._done(I18N.tf("📐 주간보고 PPT 장 크기: {s}", { s: I18N.t(z.name) }));
   },
   preview() { if (DeckTemplate.hasCustom()) return DeckTemplate.previewMapping(typeof ReportTabs !== "undefined" ? ReportTabs.deckWeek() : ExecDeck.week()); ExecDeck.openPreview(); }
 };

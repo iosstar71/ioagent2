@@ -13,6 +13,12 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "③ 📐 장 크기": "③ 📐 Slide size",
+    "주간보고 PPT · 미리보기 공통 (종합보고서는 16:9)": "Weekly PPT and preview (milestone report is 16:9)",
+    "A4 가로": "A4 landscape",
+    "인쇄 · 배포용 (기본)": "For printing and handouts (default)",
+    "16:9 와이드": "16:9 widescreen",
+    "회의실 화면 · 발표용": "For meeting-room screens and presentations",
     "Baseline 시작일": "Baseline start",
     "Baseline 종료일": "Baseline end",
     "최하위 Task 는 가중치 점수(기본 1 · 제외 0), 서브시스템 · 단계(L1 · L2)는 단계 가중치(같은 묶음끼리 비율), 그 사이 Task 는 하위 합계": "Lowest-level tasks: weight score (default 1 · 0 = excluded); subsystem and phase (L1 · L2): phase weight (ratio within the group); tasks in between: sum of children",
@@ -5218,6 +5224,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "📐 주간보고 PPT 장 크기: {s}": "📐 Weekly PPT slide size: {s}",
     "📋 엑셀 붙여넣기 완료: 수정 {u}건 · 신규 {a}건 — 붙인 순서 · 레벨대로 트리를 만듭니다 ([WBS에 반영]을 누르면 저장)": "📋 Pasted: {u} updated · {a} new — the tree follows the pasted order and levels (press [Apply to WBS] to save)",
     "♻️ 이제 붙여넣으면(Ctrl+V) [{s}] WBS 를 붙인 내용으로 통째로 바꿉니다.": "♻️ Your next paste (Ctrl+V) replaces the whole [{s}] WBS.",
     "[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([WBS에 반영]을 눌러야 저장). 계속할까요?": "Replace the {n} rows of the [{s}] WBS with the {m} pasted rows (saved when you press [Apply to WBS])?",

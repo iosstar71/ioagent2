@@ -11,39 +11,12 @@ var MilestoneDeck = {
     { id: "midterm", name: "중간보고서", eng: "Mid-term", tag: "중간보고", sub: "분석·설계 완료 검증 및 개발·전환·변화관리 중간 점검 보고" },
     { id: "completion", name: "완료보고서", eng: "Completion", tag: "완료보고", sub: "최종 공정·품질 검증 결과 및 운영 이관·안정화 실행 보고" }
   ],
-  THEMES: [
-    {
-      id: "exec_red", name: "Executive Red (기본)", note: "레드/오렌지 듀얼선 · 차분한 그레이 표 · 모란디 5색",
-      pal: {
-        primary: "EA002C", secondary: "F47725", accent: "F47725", headerBg: "191D24",
-        subHeaderBg: "F3F4F6", border: "E2E8F0", divL: "EA002C", divR: "F47725", refCol: "EA002C"
-      },
-      lv2Pal: [
-        { bg: "EEF2F7", bd: "94A3B8", fg: "334155", actBg: "DCEAFE", actBd: "3B82F6", actFg: "1E3A8A" },
-        { bg: "EDF6F5", bd: "84B8B3", fg: "285955", actBg: "CCF2EE", actBd: "14B8A6", actFg: "115E59" },
-        { bg: "FBF5EC", bd: "D6B07A", fg: "6B4E23", actBg: "FDE6C4", actBd: "EA8C2A", actFg: "7C3D0E" },
-        { bg: "F3F1F9", bd: "A79EC9", fg: "473D6E", actBg: "E4DDFC", actBd: "8B5CF6", actFg: "4C1D95" },
-        { bg: "FAF1F2", bd: "D49AA3", fg: "6E3B43", actBg: "FCDCE2", actBd: "E11D48", actFg: "881337" }
-      ]
-    },
-    {
-      id: "mono_gray", name: "Minimal Mono (그레이)", note: "차콜/그레이 보수적 대기업 톤 · 흑백 출력 최적화",
-      pal: {
-        primary: "111827", secondary: "6B7280", accent: "9CA3AF", headerBg: "111827",
-        subHeaderBg: "F3F4F6", border: "E5E7EB", divL: "111827", divR: "9CA3AF", refCol: "374151"
-      },
-      lv2Pal: [
-        { bg: "F4F6F8", bd: "94A3B8", fg: "334155", actBg: "DCE3EC", actBd: "475569", actFg: "0F172A" },
-        { bg: "F3F4F6", bd: "9CA3AF", fg: "374151", actBg: "DFE2E8", actBd: "4B5563", actFg: "111827" },
-        { bg: "F5F4F1", bd: "A8A29E", fg: "44403C", actBg: "E6E2DC", actBd: "57534E", actFg: "1C1917" },
-        { bg: "F4F2F0", bd: "A19B95", fg: "44403C", actBg: "E4DFD9", actBd: "57534E", actFg: "1C1917" },
-        { bg: "F1F3F6", bd: "8E99A8", fg: "334155", actBg: "D8E0EA", actBd: "475569", actFg: "0F172A" }
-      ]
-    }
-  ],
+  // 디자인은 주간보고 PPT 와 같은 목록 한 곳 (ExecDeck.DESIGNS — 커스텀 PPTX 양식 빼고). 예전 값 exec_red · mono_gray 도 읽음
+  get THEMES() { return ExecDeck.DESIGNS.filter(d => !d.isCustom).map(d => ({ id: d.id, name: d.name, note: d.note, pal: d.pal, lv2Pal: d.lv2Pal })); },
+  THEME_ALIASES: { exec_red: "exec_a4", mono_gray: "minimal" },
 
   typeInfo(id) { return this.TYPES.find(t => t.id === id) || this.TYPES[1]; },
-  themeInfo(id) { return this.THEMES.find(t => t.id === id) || this.THEMES[0]; },
+  themeInfo(id) { const k = this.THEME_ALIASES[id] || id || ExecDeck.options().design; return this.THEMES.find(t => t.id === k) || this.THEMES[0]; },
 
   // 현재 프로젝트 데이터 수집
   collect() {
@@ -104,7 +77,7 @@ var MilestoneDeck = {
     };
   },
 
-  build(typeId = "midterm", themeId = "exec_red", opts) {
+  build(typeId = "midterm", themeId = "", opts) {
     const c = this.collect();
     const T_INFO = this.typeInfo(typeId);
     const O = opts || this.options(typeId);
@@ -162,7 +135,7 @@ var MilestoneDeck = {
         T(0.35, Hh - 0.27, 7.5, 0.24, [p(`${O.title}  |  고객사 제출용`, 7.4, { color: CLR.MUTE })], { anchor: "ctr", tight: true }),
         T(W - 3.20, Hh - 0.27, 2.85, 0.24, [p(`${docNo}   |   %%PG%%`, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true })
       ];
-      badge(els, W - 2.38, 0.18, 0.82, 0.24, T_INFO.tag, themeId === "exec_red" ? CLR.RED_BG : CLR.BG_TH, CLR.DIV_L, 7.4, CLR.DIV_L);
+      badge(els, W - 2.38, 0.18, 0.82, 0.24, T_INFO.tag, TH.id === "exec_a4" ? CLR.RED_BG : CLR.BG_TH, CLR.DIV_L, 7.4, CLR.DIV_L);
       return Object.assign(els, { title, keyMsg });
     };
 
@@ -733,7 +706,7 @@ var MilestoneDeck = {
     };
   },
 
-  download(typeId = "midterm", themeId = "exec_red") {
+  download(typeId = "midterm", themeId = "") {
     try {
       const deck = this.build(typeId, themeId);
       const blob = ExecDeck.toPptxBlob(deck);

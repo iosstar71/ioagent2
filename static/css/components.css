@@ -1866,4 +1866,4 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .wwt-bad { color: var(--bad); font-size: var(--fs-xs, 11px); font-weight: 700; }
 .wwt-ok { color: var(--ok); font-size: var(--fs-xs, 11px); }
 .wwt-num { width: 64px; text-align: right; }
-
+.deck-set-sep { padding-top: 12px; border-top: 1px solid var(--line); }

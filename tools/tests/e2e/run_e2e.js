@@ -1283,11 +1283,20 @@ async function main() {
       o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
       o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
       o.layout = ["kickoff", "midterm", "completion"].map(t => ExecDeck.layoutIssues(MilestoneDeck.build(t, "exec_red")).join(" / ")).join("") || "ok";
+      // 장 크기 16:9: 같은 장표를 가로로 넓힘 (표가 장 밖으로 나가지 않음) · 종합보고서 디자인 = 주간보고 디자인 목록 (예전 값 exec_red · mono_gray 도 읽음)
+      const ow = ExecDeck.options, wk = ExecDeck.week();
+      ExecDeck.options = () => Object.assign(ow.call(ExecDeck), { size: "wide" });
+      const wd = ExecDeck.build(wk && wk.weekNum !== undefined ? wk.weekNum : wk);
+      ExecDeck.options = ow;
+      const right = Math.max(...wd.slides.slice(1).map(sl => Math.max(...sl.els.map(e => (e.x || 0) + (e.w || 0)))));
+      o.wide = wd.wide16x9 && !wd.nativeA4 && right > 12.5 && right <= 13.34 && ExecDeck.layoutIssues(wd).length === 0 && ExecDeck.toPptxBlob(wd).size > 20000;
+      o.themes = MilestoneDeck.THEMES.map(t => t.id).join() === ExecDeck.DESIGNS.filter(d => !d.isCustom).map(d => d.id).join() && MilestoneDeck.themeInfo("mono_gray").id === "minimal";
       projectConfig.exportSettings.milestone = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.milestone) delete projectConfig.exportSettings.milestone;
       return o;
     });
     check("Official report: outline per report type with TOC, numbered sections and pages, section toggle, custom title (no action items in completion); tables stay inside the page",
       msd.ui && msd.toc && msd.pages && msd.noAction && msd.toggle && msd.title && msd.head && msd.reset && msd.types === "true,true" && msd.layout === "ok", JSON.stringify(msd));
+    check("Weekly PPT slide size 16:9 widens the same slides (tables stay inside); milestone report designs come from the weekly design list", msd.wide && msd.themes, JSON.stringify({ wide: msd.wide, themes: msd.themes }));
     // 회의 화면: 서브시스템 이름에 따옴표 · 꺾쇠가 있어도 선택 목록이 깨지지 않음 / 프로젝트 목록의 [새 프로젝트] = 신규 · 샘플 추가 창
     const esc = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), keep = subsystemsMeta[0].name;

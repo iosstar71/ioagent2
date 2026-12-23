@@ -10,8 +10,9 @@ const fs = require("fs"), os = require("os"), path = require("path"), net = requ
 const { spawn, execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "..", ".."), PY = process.platform === "win32" ? "python" : "python3";
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i === -1 ? "" : args[i + 1]; };
-const SAVE = opt("--save"), CHECK = opt("--check"), CAPTURE = opt("--capture");
-if (!SAVE && !CHECK && !CAPTURE) { console.error("usage: node tools/tests/deck_snapshot.js --save|--check <f.json> | --capture <폴더>"); process.exit(1); }
+const SAVE = opt("--save"), CHECK = opt("--check"), CAPTURE = opt("--capture"), SIZES = opt("--sizes");
+// --sizes <폴더>: 주간보고 PPT 를 A4 · 16:9 로 모든 장표를 그려 장마다 캡처 + 배치 점검(layoutIssues) 건수
+if (!SAVE && !CHECK && !CAPTURE && !SIZES) { console.error("usage: node tools/tests/deck_snapshot.js --save|--check <f.json> | --capture <폴더>"); process.exit(1); }
 // --capture: 주간보고 PPT 와 종합보고서(중간)에 함께 있는 장표를 나란히 그림 (같은 장표를 한 벌로 합칠 때 기준 모양 고르기)
 const PAIRS = [["종합 진척 현황", "종합 대시보드"], ["추진 로드맵", "마스터 로드맵"], ["요구사항 · VOC · 결함 현황", "요구사항·VOC·결함"],
   ["지연·현안·마일스톤", "지연·리스크·의사결정"], ["투입 인력 현황", "투입 인력 현황 (계획 · 실적)"], ["[MES] 주간보고", "상세-MES"]];
@@ -85,6 +86,28 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
       await el.screenshot({ path: path.join(CAPTURE, `${i + 1}_${j ? "milestone" : "weekly"}.png`) });
     }
     console.log(`[OK] captured ${htmls.length} pairs -> ${CAPTURE}`);
+  }
+  if (SIZES) {
+    fs.mkdirSync(SIZES, { recursive: true });
+    const res = await page.evaluate(() => {
+      const orig = ExecDeck.options.bind(ExecDeck), all = ExecDeck.SECTIONS.map(s => s.k), wk = ExecDeck.week(), w = wk && wk.weekNum !== undefined ? wk.weekNum : wk;
+      const out = {};
+      ["a4", "wide"].forEach(size => {
+        ExecDeck.options = () => Object.assign(orig(), { size, preset: "custom", sections: all });
+        const deck = ExecDeck.build(w);
+        out[size] = { issues: ExecDeck.layoutIssues(deck), htmls: deck.slides.map(sl => ExecDeck.toHtml(Object.assign({}, deck, { slides: [sl] }))) };
+      });
+      ExecDeck.options = orig;
+      return out;
+    });
+    const shot = await (await browser.newContext({ viewport: { width: 1320, height: 800 }, deviceScaleFactor: 1 })).newPage();
+    for (const size of ["a4", "wide"]) {
+      console.log(`${size}: ${res[size].htmls.length} slides, layout issues ${res[size].issues.length}`, JSON.stringify(res[size].issues.slice(0, 8)));
+      for (let i = 0; i < res[size].htmls.length; i++) {
+        await shot.setContent(res[size].htmls[i]); await shot.waitForTimeout(100);
+        await (await shot.$("section.slide")).screenshot({ path: path.join(SIZES, `${size}_${String(i + 1).padStart(2, "0")}.png`) });
+      }
+    }
   }
   await browser.close(); srv.kill();
   if (errs.length) { console.error("[FAIL] page errors:", errs.slice(0, 3)); process.exit(1); }

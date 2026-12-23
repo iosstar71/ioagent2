@@ -127,7 +127,7 @@ Object.assign(MilestoneDeck, {
   // ---- 설정 화면 ([보고서 > 종합보고서]) ----
   cur() {
     const t = document.getElementById("msDeckType"), th = document.getElementById("msDeckTheme");
-    return { type: t ? t.value : (this._store().type || "midterm"), theme: th ? th.value : (this._store().theme || "exec_red") };
+    return { type: t ? t.value : (this._store().type || "midterm"), theme: th ? th.value : this.themeInfo(this._store().theme).id };
   },
   onType() { this.save(null, { type: this.cur().type }); this.renderInfo(); },
   onTheme() { this.save(null, { theme: this.cur().theme }); this.renderInfo(); },
@@ -152,7 +152,10 @@ Object.assign(MilestoneDeck, {
     if (!box) return;
     const st = this._store(), tEl = document.getElementById("msDeckType"), thEl = document.getElementById("msDeckTheme");
     if (tEl && st.type && tEl.value !== st.type && !tEl.dataset.ready) tEl.value = st.type;
-    if (thEl && st.theme && thEl.value !== st.theme && !thEl.dataset.ready) thEl.value = st.theme;
+    if (thEl && !thEl.dataset.ready) {   // 디자인 목록은 주간보고 PPT 와 같은 것 (ExecDeck.DESIGNS)
+      thEl.innerHTML = this.THEMES.map(d => `<option value="${escapeAttr(d.id)}">${escapeHtml(d.name)}</option>`).join("");
+      thEl.value = this.themeInfo(st.theme).id;
+    }
     if (tEl) tEl.dataset.ready = "1";
     if (thEl) thEl.dataset.ready = "1";
     const { type, theme } = this.cur(), O = this.options(type), on = new Set(O.sections);

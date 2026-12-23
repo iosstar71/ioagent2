@@ -251,7 +251,7 @@ Object.assign(ExecDeck, {
 
   // 그리기 도구 · 공통 자료 · 표지 · 목차 자리 (장표 부품이 받는 K)
   _kit(c, opt, D) {
-    const W = this.AW, Hh = this.AH;
+    const W = this.AW, Hh = this.AH;   // 부품은 A4 가로 폭으로 그림 — 16:9 는 다 그린 뒤 _widen 이 가로로 넓힘
     const on = k => opt.sections.indexOf(k) !== -1;
     const rmStyle = opt.roadmapStyle || "trapezoid";
     const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
@@ -452,6 +452,20 @@ Object.assign(ExecDeck, {
     return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
   },
 
+  // 16:9 로 고르면: A4 폭으로 그린 장을 가로로 넓힘 — 위치 · 너비 · 표 열 폭만 비율대로(글자 크기 · 높이는 그대로, 글자가 들어갈 자리가 넓어짐).
+  //  동그라미 · 마름모 같은 작은 도형은 모양을 지키려 가운데만 옮김
+  _widen(slides) {
+    const sx = this.W / this.AW;
+    const keep = e => e.t === "rect" && (e.shape === "ellipse" || e.shape === "diamond") && Math.abs(e.w - e.h) < 0.02;
+    slides.forEach(sl => sl.els.forEach(e => {
+      if (typeof e.x !== "number") return;
+      if (keep(e)) { e.x = (e.x + e.w / 2) * sx - e.w / 2; return; }
+      e.x *= sx;
+      if (typeof e.w === "number") e.w *= sx;
+      if (Array.isArray(e.cols)) e.cols = e.cols.map(w => w * sx);
+    }));
+  },
+
   _buildExecA4(c, opt, D) {
     const K = this._kit(c, opt, D);
     this.SLIDE_ORDER.forEach(k => this.SLIDES[k].call(this, K));   // 부품 안의 this = ExecDeck (표 엔진 · 글자 맞춤)
@@ -479,7 +493,8 @@ Object.assign(ExecDeck, {
       sl.els.push(T(W - 3.60, Hh - 0.29, 3.24, 0.26, [p(`${c.docNo}   |   ${idx + 1} / ${totalSlides}`, TYPO.CAP, { color: CLR.MUTE, align: "r" })], { anchor: "ctr" }));
     });
 
-    return { c, slides, opt, nativeA4: true };
+    if (opt.size === "wide") this._widen(slides);
+    return { c, slides, opt, nativeA4: opt.size !== "wide", wide16x9: opt.size === "wide" };
   },
 
   // 단건 PPTX 내보내기(simple-enhancements.js) 호환 헤더

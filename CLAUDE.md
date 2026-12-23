@@ -19,7 +19,7 @@
   | 엑셀 · 워드 양식 색상(Navy · Gray · Mint) | `modules/dataio/excel-sync.js` (`EXPORT_THEME_DEFS`, `normalizeExportTheme`) |
   | 엑셀 파일 형식 · 업로드 · 회의록 워드 | `modules/dataio/excel-format.js` · `excel-import.js` · `docx-builder.js` (모두 `ExcelSync` 에 붙음) |
   | 회의(일정 · 회의록 · Action Item · 다운로드) | `modules/meeting/meeting-manager.js`(상태 · 편집본) + `meeting-schedule` · `meeting-minutes` · `meeting-actions` · `meeting-export.js` |
-  | 종합보고서(PPT) 구성 · 디자인 | `modules/report/exec-deck.js` (`SECTIONS` · `PRESETS` · `DESIGNS`, `_head` · `_cover`, 설정 화면 `DeckSettings`) |
+  | 종합보고서(PPT) 구성 · 디자인 · 장 크기 | `modules/report/exec-deck.js` (`SECTIONS` · `PRESETS` · `DESIGNS`(두 보고서 공통 디자인 목록) · `SIZES`(A4 · 16:9), 설정 화면 `DeckSettings`) |
   | 오른쪽 상세 패널이 시작하는 자리 · 화면 틀(왼쪽 메뉴 접기 · 머리줄 · 글자 크기 · 고정 머리글) | `common/page-layout.js` (`AppShell` — 고정 칸 + 스크롤 칸 `.pane-body`, `PanelDock` — 화면 머리글 아래 `--panel-top`, `SideMenu` `PageHead` `UiScale` `StickyTop`) |
   | [보고] 메뉴 서브탭 | `modules/weekly/weekly-export.js` (`ReportTabs`) |
   | 화면 속도 재기 (느린 PC · 1,000줄) | `node tools/measure_speed.js --rows 1000 [--trace] [--profile] <동작>` (방법 · 기법 `docs/PERF_GUIDE.md`) |
