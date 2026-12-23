@@ -278,7 +278,7 @@ var MeetingTemplate = {
     catch (err) { return showToast(I18N.tf("⚠️ 양식을 읽지 못했습니다: {m}", { m: err.message })); }
     let bin = "";
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-    projectConfig.reportTemplates = Object.assign({}, projectConfig.reportTemplates, { meeting: { name: file.name, b64: btoa(bin), at: new Date().toISOString(), by: (AuthManager.getCurrentUser() || {}).name || "" } });
+    projectConfig.reportTemplates = Object.assign({}, projectConfig.reportTemplates, { meeting: { name: file.name, b64: btoa(bin), at: DayUtil.stamp(), by: (AuthManager.getCurrentUser() || {}).name || "" } });
     persistChanges();
     this.renderSettings();
     showToast(I18N.tf("📤 회의록 양식을 올렸습니다: {n}{w} — [💾 저장]하면 기록됩니다.", { n: file.name, w: r.unknown.length ? I18N.tf(" · 모르는 자리표시 {k}", { k: r.unknown.map(k => `{{${k}}}`).join(", ") }) : "" }));

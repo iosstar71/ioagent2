@@ -71,7 +71,7 @@ var ProjectContext = {
     this.lastProjectId = id;
     try {
       AppStore.setItem(this.KEY, id);
-      if (typeof AuthManager !== "undefined" && AuthManager.LOGIN_PROJECT_KEY) {
+      if (AuthManager.LOGIN_PROJECT_KEY) {
         AppStore.setItem(AuthManager.LOGIN_PROJECT_KEY, id);
       }
     } catch (e) {}
@@ -82,7 +82,7 @@ var ProjectContext = {
     let list = [];
     try { list = JSON.parse(AppStore.getItem(this.REG_KEY) || "[]") || []; } catch (e) { list = []; }
     if (!list.some(p => p.id === this.DEFAULT)) {
-      list.push({ id: this.DEFAULT, name: (typeof projectConfig !== "undefined" && projectConfig.projectName) || "기본 프로젝트", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "system" });
+      list.push({ id: this.DEFAULT, name: (projectConfig.projectName) || "기본 프로젝트", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "system" });
     }
     return this.orderList(list);
   },
@@ -104,7 +104,7 @@ var ProjectContext = {
   },
   findAny(empNo) {
     const k = String(empNo || "").toLowerCase();
-    return (this.allUsers.length ? this.allUsers : (typeof projectUsers !== "undefined" ? projectUsers : [])).find(u => String(u.empNo || "").toLowerCase() === k) || null;
+    return (this.allUsers.length ? this.allUsers : (projectUsers)).find(u => String(u.empNo || "").toLowerCase() === k) || null;
   },
   // 이전 버전(참여 정보 없음) 작업자 행: 기본 프로젝트 참여로 간주 (샘플·백업 복원 데이터)
   ensureLegacyMembership(list) {
@@ -254,7 +254,7 @@ var LocalBackend = {
     const prefix = this._kkey(pid, "");
     AppStore.keys().forEach(k => { if (k.indexOf(prefix) === 0 && !(k in puts)) dels.push(k); });
     if (AppStore.getItem(this._skey(pid)) != null) dels.push(this._skey(pid));   // 예전 한 덩어리
-    puts[this._mkey(pid)] = JSON.stringify({ v: 2, keys, savedAt: (stored && stored.savedAt) || new Date().toISOString() });
+    puts[this._mkey(pid)] = JSON.stringify({ v: 2, keys, savedAt: (stored && stored.savedAt) || DayUtil.stamp() });
     puts[this._rkey(pid)] = JSON.stringify(revs || {});
     AppStore.setMany(puts, dels);
     // [SimpleL] 기본 프로젝트(계정 · 공통 설정)는 작업 폴더의 설정 파일이 원본
@@ -331,7 +331,7 @@ var LocalBackend = {
   //  화면(SyncManager.diff)이 같은 규칙으로 미리 막지만, 최종 확인 · 기록은 여기서 (막힌 것은 blocked 로 돌려줌)
   async save(changes, force, who, opts = {}) {
     const user = Permission.user(), role = Permission.role(), now = DayUtil.stamp(), trusted = !!opts._account;
-    const cfg = (typeof projectConfig !== "undefined" && projectConfig) || {};
+    const cfg = (projectConfig) || {};
     const groups = {};
     // 프로젝트마다: 읽기(필요한 묶음만 풂) · 버전표 · 이번에 바뀐 묶음 → {합친 값, 바뀐 파티션}
     const group = pid => groups[pid] || (groups[pid] = { rd: this._reader(pid), revs: this._readRevs(pid), keys: [], out: {} });
@@ -414,7 +414,7 @@ var LocalBackend = {
       }
       // ⑧ 쓰기 — 바뀐 파티션 항목만 (예전 한 덩어리 프로젝트는 이번에 나눈 모양으로 통째 바꿈)
       Object.keys(groups).forEach(pid => {
-        const g = groups[pid], m = this._marker(pid), savedAt = new Date().toISOString();
+        const g = groups[pid], m = this._marker(pid), savedAt = DayUtil.stamp();
         if (!m) {
           const full = this._read(pid) || {};
           Object.keys(g.out).forEach(k => { full[k] = g.out[k].value; });
@@ -432,7 +432,7 @@ var LocalBackend = {
     } catch (e) {
       return { ok: false, error: "브라우저 저장소 용량 초과 또는 접근 불가: " + e.message };
     }
-    if (out.projectConfig && out.projectConfig.projectName && typeof ProjectManager !== "undefined") ProjectManager.syncLocalName(out.projectConfig.projectName);
+    if (out.projectConfig && out.projectConfig.projectName) ProjectManager.syncLocalName(out.projectConfig.projectName);
     this._view(out, outRevs);
     return { ok: true, data: out, revs: outRevs, blocked };
   },
@@ -646,7 +646,7 @@ var LocalBackend = {
       });
     });
     Object.keys(groups).forEach(pid => {
-      groups[pid].stored.savedAt = new Date().toISOString();
+      groups[pid].stored.savedAt = DayUtil.stamp();
       this._write(pid, groups[pid].stored, groups[pid].revs);
     });
     // 자료마다 자기가 저장된 곳(공통 = 기본 프로젝트, 나머지 = 지금 프로젝트)의 리비전 — 두 곳을 섞으면 기본 프로젝트의 예전 값이 덮어써 거짓 「저장 충돌」이 남
@@ -663,7 +663,7 @@ var LocalBackend = {
       revs[k] = {};
       Partition.split(k, data[k]).forEach((_, p) => { revs[k][p] = { rev: 1, by: "create", at: now }; });
     });
-    this._write(pid, Object.assign({ savedAt: new Date().toISOString() }, data), revs);
+    this._write(pid, Object.assign({ savedAt: DayUtil.stamp() }, data), revs);
   },
   removeProjectStore(pid) {
     if (pid === ProjectContext.DEFAULT) return;
@@ -701,7 +701,7 @@ var ServerBackend = {
   TOKEN_KEY: "AX_PMYS_SERVER_TOKEN",
   token: "",
 
-  baseUrl() { return (typeof DbConnector !== "undefined" && DbConnector.getApiBase) ? DbConnector.getApiBase() : ""; },
+  baseUrl() { return (DbConnector.getApiBase) ? DbConnector.getApiBase() : ""; },
 
   loadToken() {
     try { this.token = sessionStorage.getItem(this.TOKEN_KEY) || ""; } catch (e) { this.token = ""; }
@@ -731,17 +731,17 @@ var ServerBackend = {
       clearTimeout(timer);
       const json = await res.json().catch(() => ({}));
       json.httpStatus = res.status;
-      if (typeof ConnState !== "undefined" && !ConnState.online) ConnState.setOnline(true);
+      if (!ConnState.online) ConnState.setOnline(true);
       if (res.status === 401) {
         json.authRequired = true;
-        if (typeof AuthManager !== "undefined" && AuthManager.onServerAuthExpired) AuthManager.onServerAuthExpired();
+        if (AuthManager.onServerAuthExpired) AuthManager.onServerAuthExpired();
       }
       return json;
     } catch (err) {
       clearTimeout(timer);
       // 작업자 요청이 실패했을 때 연결 끊김 표시 — [Workgroup] 주기 확인(ServerHeartbeat)을 켠 경우는 그쪽이 판단
       const beat = typeof ServerHeartbeat !== "undefined" && ServerHeartbeat.timer;
-      if (typeof ConnState !== "undefined" && ConnState.online && !beat) ConnState.setOnline(false);
+      if (ConnState.online && !beat) ConnState.setOnline(false);
       return { ok: false, network: true, message: err && err.name === "AbortError" ? "서버 응답 시간 초과" : (err.message || "서버 연결 실패") };
     }
   },

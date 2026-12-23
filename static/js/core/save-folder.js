@@ -135,7 +135,7 @@ var SaveFolder = {
   payload() {
     const pid = ProjectContext.current;
     const pl = this._storedPayload(pid) || this._wrap(pid, null, ProjectData.collect());
-    Object.assign(pl, { projectName: ProjectData.currentName(), exportedAt: new Date().toISOString(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "" });
+    Object.assign(pl, { projectName: ProjectData.currentName(), exportedAt: DayUtil.stamp(), exportedBy: (AuthManager.getCurrentUser() || {}).empNo || "" });
     pl.iostarHead = this._headOf(pl);
     return pl;
   },
@@ -149,7 +149,7 @@ var SaveFolder = {
   _wrap(pid, savedAt, data) {
     const name = (data.projectConfig && data.projectConfig.projectName) || (ProjectContext.localList().find(x => x.id === pid) || {}).name || pid;
     const pl = { iostarHead: null, schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: pid, projectName: name,
-      exportedAt: savedAt || new Date().toISOString(), exportedBy: "", project: this._meta(pid), data, users: ProjectTransfer._usersOf(pid) };
+      exportedAt: savedAt || DayUtil.stamp(), exportedBy: "", project: this._meta(pid), data, users: ProjectTransfer._usersOf(pid) };
     pl.iostarHead = this._headOf(pl);
     return pl;
   },
@@ -226,7 +226,7 @@ var SaveFolder = {
     const st = LocalBackend._read(ProjectContext.DEFAULT) || {}, rv = LocalBackend._readRevs(ProjectContext.DEFAULT), data = {}, revs = {};
     ProjectContext.GLOBAL_KEYS.forEach(k => { if (st[k] !== undefined) data[k] = st[k]; if (rv[k] !== undefined) revs[k] = rv[k]; });
     if (users) data.projectUsers = users;
-    return { kind: this.SETTINGS_KIND, appVersion: APP_VERSION.version, savedAt: new Date().toISOString(), systemTitle: SystemTitle.get(), data, revs };
+    return { kind: this.SETTINGS_KIND, appVersion: APP_VERSION.version, savedAt: DayUtil.stamp(), systemTitle: SystemTitle.get(), data, revs };
   },
   // 설정 파일 → 기본 프로젝트 (마지막으로 읽거나 쓴 뒤 바뀌었을 때만)
   async _applySettings(file) {
@@ -248,7 +248,7 @@ var SaveFolder = {
       const t = out.find(u => String(u.empNo).toLowerCase() === String(m.empNo).toLowerCase());
       if (!t) { out.push(Object.assign({}, m)); return; }
       const roles = Object.assign({}, t.projectRoles, m.projectRoles);
-      const newerPwd = String(t.pwdAt || "") > String(m.pwdAt || "");
+      const newerPwd = DayUtil.norm(t.pwdAt) > DayUtil.norm(m.pwdAt);
       const keep = newerPwd ? { pwdHash: t.pwdHash, pwdAt: t.pwdAt, pwdReset: t.pwdReset } : {};
       Object.assign(t, m, keep, { projectRoles: roles });
     });
@@ -352,7 +352,7 @@ var SaveFolder = {
     const data = j && ProjectData._pick(j);
     if (!data) return false;
     const stored = LocalBackend._read(f.pid) || {};
-    LocalBackend._write(f.pid, Object.assign({}, stored, data, { savedAt: j.exportedAt || new Date().toISOString() }), LocalBackend._readRevs(f.pid));
+    LocalBackend._write(f.pid, Object.assign({}, stored, data, { savedAt: j.exportedAt || DayUtil.stamp() }), LocalBackend._readRevs(f.pid));
     if (Array.isArray(j.users) && j.users.length) ProjectTransfer.writeUsersLocal(f.pid, j.users);
     this._setSeen(f.name, file.lastModified, f.pid);
     return true;

@@ -25,7 +25,7 @@ var MergeBatch = {
       row.by = src.exportedBy || "";
       row.empNo = src.exportedByEmpNo || "";
       row.based = src.basedOn || "";
-      row.at = src.exportedAt || new Date(file.lastModified || 0).toISOString();
+      row.at = DayUtil.norm(src.exportedAt) || DayUtil.stamp(19, new Date(file.lastModified || 0));
       row.cred = typeof MemberCred !== "undefined" ? src.memberCredential || null : null;   // [Local] 멤버 PC 에서 바꾼 암호
       const sc = src.targetScope && !SubsysList.isAll(src.targetScope) ? SubsysList.parse(src.targetScope) : [];
       const unknown = sc.filter(x => !subs.includes(x));

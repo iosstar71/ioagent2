@@ -69,12 +69,12 @@ var DeckTemplate = {
     const vocDone = vocs.filter(v => v.status === "완료").length;
     const defs = (Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
-      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
+      const st = DefectList._getDefectStatus(d);
       return st !== "삭제";
     });
-    const defDone = defs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
+    const defDone = defs.filter(d => (DefectList._getDefectStatus(d)) === "완료").length;
     const defSev = defs.filter(d => {
-      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
+      const st = DefectList._getDefectStatus(d);
       const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
@@ -89,7 +89,7 @@ var DeckTemplate = {
       return t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100);
     };
     const delayed = leaves.filter(isDelayed);
-    const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
+    const sysList = (getAllSubsystemNames());
 
     const subRows = sysList.map(sys => {
       const root = wbsAll.find(t => t && t.system === sys && t.level === 1);
@@ -117,13 +117,13 @@ var DeckTemplate = {
     }));
 
     const defRows = defs
-      .filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) !== "완료")
+      .filter(d => (DefectList._getDefectStatus(d)) !== "완료")
       .map(d => ({
         ID: d.id || "-",
         서브시스템: d.system || "-",
         제목: d.title || "-",
         판정: Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
-        상태: typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "대기"),
+        상태: DefectList._getDefectStatus(d),
         목표일: d.dueDate || "-"
       }));
 
@@ -356,7 +356,7 @@ var DeckTemplate = {
         size: file.size,
         keyCount: keys.length,
         keys: keys.slice(0, 40),
-        uploadedAt: DayUtil.stamp(16)
+        uploadedAt: DayUtil.stamp()
       };
       if (ExecDeck.saveOptions) ExecDeck.saveOptions({ design: "custom" });
       persistChanges();

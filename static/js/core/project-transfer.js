@@ -106,7 +106,7 @@ var ProjectTransfer = {
       }
       if (format === "JSON") {
         const one = it => ({ schemaVersion: ProjectData.SCHEMA, appVersion: APP_VERSION.version, projectId: it.pid, projectName: it.name,
-          exportedAt: new Date().toISOString(), exportedBy: AuthManager.getCurrentUser().empNo, data: it.data, users: it.users });
+          exportedAt: DayUtil.stamp(), exportedBy: AuthManager.getCurrentUser().empNo, data: it.data, users: it.users });
         const payload = one(items[0]);
         const fname = this.withProject(items[0].pid, items[0].data, items[0].users, () => ExcelSync.stdName("프로젝트백업", [], "json", stamp));
         ExcelSync._triggerDownload(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" }), fname);

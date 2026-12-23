@@ -122,7 +122,7 @@ var AuthManager = {
   INITIAL_PWD_HINT: "1234",
   initialPassword(empNo) { void empNo; return this.INITIAL_PWD; },
   // 암호를 바꾼 시각 (pwdAt) — 멤버 PC 에서 바꾼 암호를 PM 이 합칠 때 더 새 것만 반영 (MemberCred)
-  pwdStamp() { return new Date().toISOString(); },
+  pwdStamp() { return DayUtil.stamp(); },
   // 새 암호 규칙: 8자 이상, 영문과 숫자를 모두 포함, 초기 암호 사용 불가
   PWD_MIN_LENGTH: 8,
   validateNewPassword(pwd, empNo) {
@@ -205,7 +205,7 @@ var AuthManager = {
   getCurrentUser() { return this.currentUser || this._guestUser(); },
   syncCurrentUserFromStore() {
     if (!this.currentUser || !this.currentUser.empNo) return false;
-    const list = (typeof DataRegistry !== "undefined" && DataRegistry.get) ? DataRegistry.get("projectUsers") : (typeof projectUsers !== "undefined" ? projectUsers : []);
+    const list = (DataRegistry.get) ? DataRegistry.get("projectUsers") : (projectUsers);
     if (!Array.isArray(list) || !list.length) return false;
     const fresh = list.find(u => u && String(u.empNo) === String(this.currentUser.empNo));
     if (!fresh) return false;
@@ -218,7 +218,7 @@ var AuthManager = {
     if (changed) {
       this._saveSession();
       this.updateUserBadge();
-      if (typeof GShell !== "undefined" && typeof GShell.renderNav === "function") GShell.renderNav();
+      if (typeof GShell.renderNav === "function") GShell.renderNav();
       if (typeof this.applyTabPermissions === "function") this.applyTabPermissions();
     }
     return changed;
@@ -274,7 +274,7 @@ var AuthManager = {
   },
   _clearSession() {
     try { sessionStorage.removeItem(this.SESSION_USER_KEY); } catch (e) {}
-    if (typeof ServerBackend !== "undefined") ServerBackend.setToken("");
+    ServerBackend.setToken("");
   },
 
   // ---------------------------------------------------------------------------
@@ -468,7 +468,7 @@ var AuthManager = {
     if (opts.project && opts.project !== ProjectContext.current) {
       const ok = prev ? await this._flushBeforeSwitch() : true;
       if (!ok) return;
-      if (typeof ProjectManager !== "undefined") ProjectManager._switching = true;
+      ProjectManager._switching = true;
       this.currentUser = next;
       this.sessionAuthenticated = true;
       this._saveSession();
@@ -497,7 +497,7 @@ var AuthManager = {
     this._expiredNotified = false;
     this._saveSession();
     this._overlay(false);
-    if (typeof UiScale !== "undefined") UiScale.apply(); // 작업자별 글자 크기
+    UiScale.apply(); // 작업자별 글자 크기
     this.updateUserBadge();
     this.resetIdleTimer();
 
@@ -652,7 +652,7 @@ var AuthManager = {
     });
     const active = document.querySelector(".tab-pane.active");
     if (active && !this.canAccessTab(role, active.id)) this._innerActivate("tab-progress-v2");
-    if (typeof SmartMergeCenter !== "undefined") SmartMergeCenter.refreshMergeUiPermissions();
+    SmartMergeCenter.refreshMergeUiPermissions();
   }
 };
 

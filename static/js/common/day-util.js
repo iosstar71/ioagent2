@@ -45,6 +45,15 @@ var DayUtil = {
     if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) && !isNaN(Date.parse(s))) return this.stamp(len, new Date(s));
     return s.replace("T", " ").slice(0, len);
   },
+  // 기록 시각 비교용: 어느 형식이든(예전 ISO "…T…Z" · "YYYY-MM-DD HH:MM") 프로젝트 시간대 "YYYY-MM-DD HH:MM:SS" 로 — 글자 비교가 시간 순서가 됨
+  //  기록 시각은 모두 stamp() 한 형식으로 씀 (서버 common.now_str 와 같음). 예전 자료의 ISO 는 이것으로 읽음
+  norm(v) {
+    const s = String(v || "");
+    if (!s) return "";
+    if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(s) && !isNaN(Date.parse(s))) return this.stamp(19, new Date(s));
+    const b = s.replace("T", " ");
+    return (b + "0000-00-00 00:00:00".slice(b.length)).slice(0, 19);
+  },
   // 화면에 잠깐 보이는 시각 "HH:MM:SS"
   clock() { return this.stamp().slice(11); },
   addDays(iso, n) {

@@ -250,6 +250,15 @@ function eq(name, got, want) {
   eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
 }
 
+// ---- 기록 시각: 한 형식 "YYYY-MM-DD HH:MM:SS"(프로젝트 시간대), 예전 ISO 도 같은 형식으로 읽어 비교 (DayUtil.norm) ----
+{
+  const ctx = { window: {}, console, APP_CONFIG: { timezone: "+09:00" } }; vm.createContext(ctx);
+  vm.runInContext(JS("common/day-util.js") + ";this.D = DayUtil;", ctx);
+  const D = ctx.D;
+  eq("DayUtil.norm: ISO (UTC) → project time, short forms padded, order kept", [D.norm("2026-12-23T01:02:03Z"), D.norm("2026-12-23 10:05"), D.norm(""), D.norm("2026-12-23T01:02:03Z") < D.norm("2026-12-23 10:05"), /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(D.stamp())],
+    ["2026-12-23 10:02:03", "2026-12-23 10:05:00", "", true, true]);
+}
+
 // ---- 단계 매핑: L2 이름은 자유, 연결은 phaseKey (추천 · 채우기 · 1:1 · 유형 추천) ----
 {
   const ph = [{ key: "p1", name: "분석", keywords: ["분석", "요구"] }, { key: "p2", name: "설계", keywords: ["설계"] }, { key: "p3", name: "구현", keywords: ["구현", "개발"] }];

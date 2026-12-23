@@ -179,15 +179,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/core/access-control.js": {
-"typeof": 7,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/core/access-ui.js": {
 "typeof": 3,
 "inline": 0,
@@ -225,7 +216,7 @@
 "status": 0
 },
 "static/js/core/data-backends.js": {
-"typeof": 10,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -370,15 +361,6 @@
 },
 "static/js/modules/dataio/excel-sync.js": {
 "typeof": 3,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/dataio/exchange.js": {
-"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -549,7 +531,7 @@
 "status": 4
 },
 "static/js/modules/report/deck-template.js": {
-"typeof": 7,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,

@@ -28,7 +28,7 @@ var DepList = {
       _uid: GridPaste.makeUid(), id: this.nextId(sys), system: sys, systems: sys ? [sys] : [], dir: "받음", type: "부서 협조", cat: "",
       title: "", detail: "", party: "", partyContact: "", owner: this.userName(), regDate: "", needDate: "", needManual: false,
       promiseDate: "", doneDate: "", status: "요청전", tasks: "", taskUids: [], createdAt: DayUtil.rep(), checkedAt: "",
-      log: [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }]
+      log: [{ at: DayUtil.stamp(), by: this.userName(), text: "등록" }]
     }, p);
   },
   // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.dep) ----
@@ -76,7 +76,7 @@ var DepList = {
   },
   _log(r, text) {
     if (!Array.isArray(r.log)) r.log = [];
-    r.log.unshift({ at: DayUtil.stamp(16), by: this.userName(), text });
+    r.log.unshift({ at: DayUtil.stamp(), by: this.userName(), text });
   },
   // [✓ 확인]: 상태가 그대로여도 오늘 확인했다고 남김 (미확인 경고가 풀림)
   check(key, memo) {
@@ -242,7 +242,7 @@ var DepList = {
     this._setTasks(r, ids.filter(x => x !== cat));
     if (!String(r.id || "").trim()) r.id = this.nextId(r.system);
     if (!r.createdAt) r.createdAt = DayUtil.rep();
-    if (!Array.isArray(r.log)) r.log = [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }];
+    if (!Array.isArray(r.log)) r.log = [{ at: DayUtil.stamp(), by: this.userName(), text: "등록" }];
     if (r.needDate && r.needManual === undefined) r.needManual = true;
   },
 

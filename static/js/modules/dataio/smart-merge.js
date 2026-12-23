@@ -290,7 +290,7 @@ const SmartMergeCenter = {
         schemaVersion: "2026_v1.3",
         itemType: itemType,
         targetScope: scope,
-        exportedAt: new Date().toISOString()
+        exportedAt: DayUtil.stamp()
       };
       if (itemType === "config") {
         payload.projectConfig = projectConfig;

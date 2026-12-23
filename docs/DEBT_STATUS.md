@@ -15,14 +15,14 @@ A changed file must reduce its touch kinds (typeof inline hex oldcolor esc catch
 | partials/14_master.html | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | partials/16_modals_scripts.html | 0 | 65 | 0 | 0 | 0 | 0 | 0 |
 | static/js/common | 67 | 1 | 0 | 0 | 0 | 0 | 1 |
-| static/js/core | 82 | 0 | 0 | 0 | 0 | 0 | 1 |
+| static/js/core | 66 | 0 | 0 | 0 | 0 | 0 | 1 |
 | static/js/modules/board | 6 | 44 | 29 | 14 | 0 | 0 | 0 |
-| static/js/modules/dataio | 6 | 0 | 0 | 0 | 0 | 0 | 2 |
+| static/js/modules/dataio | 5 | 0 | 0 | 0 | 0 | 0 | 2 |
 | static/js/modules/dependency | 1 | 0 | 0 | 0 | 0 | 0 | 2 |
 | static/js/modules/master | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/meeting | 4 | 24 | 22 | 0 | 0 | 0 | 26 |
 | static/js/modules/progress | 9 | 10 | 22 | 8 | 0 | 0 | 6 |
-| static/js/modules/report | 18 | 0 | 0 | 0 | 0 | 0 | 62 |
+| static/js/modules/report | 12 | 0 | 0 | 0 | 0 | 0 | 62 |
 | static/js/modules/requirement | 4 | 0 | 0 | 0 | 0 | 0 | 3 |
 | static/js/modules/risk | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/staffing | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -33,4 +33,4 @@ A changed file must reduce its touch kinds (typeof inline hex oldcolor esc catch
 | workgroup/webapp/static/js/core | 7 | 7 | 0 | 1 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/board | 3 | 3 | 13 | 0 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/deliverable | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 279 | 303 | 99 | 49 | 0 | 0 | 180 |
+| **total** | 256 | 303 | 99 | 49 | 0 | 0 | 180 |

@@ -26,7 +26,7 @@ var MemberCred = {
     const role = AuthManager.normalizeRole(a && a.role);
     if (ProjectContext.isAdminUser(u) || !a || !["MEMBER", "LEAD"].includes(role)) return { ok: false, why: "관리자 · PM 계정의 암호는 파일로 바꾸지 않음" };
     if (src && src.targetScope && !SubsysList.isAll(src.targetScope) && !SubsysList.parse(src.targetScope).every(x => SubsysList.has(a.subsystem, x))) return { ok: false, why: "파일 범위가 그 멤버의 담당이 아님" };
-    if (String(u.pwdAt || "") >= String(cred.pwdAt || "")) return { ok: false, why: "이미 같거나 더 새 암호", same: true, user: u };
+    if (DayUtil.norm(u.pwdAt) >= DayUtil.norm(cred.pwdAt)) return { ok: false, why: "이미 같거나 더 새 암호", same: true, user: u };
     return { ok: true, user: u };
   },
   // 반영 → 화면 알림용 글 ("" = 바꾼 것 없음)

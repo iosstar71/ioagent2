@@ -176,7 +176,7 @@ var Exchange = {
     if (dels.length) html += `<div class="g-menu-title">${I18N.t("삭제 후보 — 받은 파일에 없는 내 행 (체크한 것만 지움)")}</div><div class="xch-dels">`
       + dels.map(d => `<label class="xch-del"><input type="checkbox" ${c.dels.has(d.id) ? "checked" : ""} data-change="Exchange.toggleDel" data-change-args='${escapeAttr(JSON.stringify([d.id, "$checked"]))}'> ${escapeHtml(d.label)}</label>`).join("") + `</div>`;
     box.innerHTML = html;
-    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(box);
+    if (Icons.apply) Icons.apply(box);
   },
 
   async apply() {
@@ -216,7 +216,7 @@ var Exchange = {
     if (!u || ProjectContext.isAdminUser(u)) return "";
     const a = ProjectContext.member(u, ProjectContext.current), role = AuthManager.normalizeRole(a && a.role);
     if (!["MEMBER", "LEAD"].includes(role)) return "";
-    if (String(u.pwdAt || "") >= String(mark.at)) return "";
+    if (DayUtil.norm(u.pwdAt) >= DayUtil.norm(mark.at)) return "";
     Object.assign(u, { pwdHash: "", pwdTemp: false, pwdReset: true, pwdAt: mark.at });
     return I18N.tf("{id} 암호 초기화", { id: u.empNo });
   }

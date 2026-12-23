@@ -139,7 +139,7 @@ var MergeTable = {
     const tag = keys.length === this.ITEMS.length ? "ALL" : keys.join("_").toUpperCase();
     if (format === "JSON") {
       const payload = { schemaVersion: `AX_PMYS_${APP_VERSION.version}_MERGE`, exportCategory: "MERGE_TABLE", projectId: ProjectContext.current,
-        projectName: ProjectData.currentName(), targetScope: scope, selectedItems: keys, exportedAt: new Date().toISOString(),
+        projectName: ProjectData.currentName(), targetScope: scope, selectedItems: keys, exportedAt: DayUtil.stamp(),
         basedOn: projectConfig.packageStamp || "", exportedBy: (AuthManager.getCurrentUser() || {}).name || "", exportedByEmpNo: (AuthManager.getCurrentUser() || {}).empNo || "",
         weekLabel: projectConfig.reportDate ? WeekFmt.label(projectConfig.reportDate) : "" };
       const cred = typeof MemberCred !== "undefined" ? MemberCred.mine() : null;   // [Local] 내 PC 에서 바꾼 암호 → PM 쪽에 반영
