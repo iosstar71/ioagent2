@@ -75,6 +75,33 @@
 
 ## 3. 목록 자료의 필드
 
+### 3-0. 표준 칸 이름 (0.9.31 — 같은 뜻은 같은 이름, 기본 규칙 CLAUDE.md 1-1)
+
+같은 뜻의 칸은 모든 목록 자료에서 같은 이름을 쓴다. 새 자료 묶음 · 새 칸도 이 이름으로만 만든다 (구조 검사 `tools/check_structure.py` 가 예전 이름이 늘면 멈춤).
+
+| 뜻 | 칸 | 화면 용어 | 쓰는 곳 |
+|---|---|---|---|
+| ID · 고유 키 | `id` · `_uid` | ID | 모든 목록 |
+| 서브시스템 | `system` | 서브시스템 | 모든 업무 목록 |
+| 이름 (관리 대상) | `name` | ○○명 | WBS Task · 요구사항 · 산출물 · 멤버 · 서브시스템 |
+| 제목 (요청 · 보고 · 일정) | `title` | 제목 | VOC · 결함 · 패치 · 외부 의존 · 리스크·이슈 · Action Item · 회의 · 공지 · 게시판 · 내 할 일 |
+| 상세 내용 | `detail` | 상세 내역 | 요구사항 · VOC · 결함 · 패치 · 외부 의존 |
+| 담당자 | `owner` | 담당자 | WBS · 산출물 · 외부 의존 · 리스크·이슈 · Action Item · 내 할 일 |
+| 요청자 | `requester` | 요청자 | VOC · 결함 · Action Item |
+| 주관자 | `host` | 주관자 | 회의 |
+| 등록자 (멤버 ID) | `regBy` | 등록자 | 새 행에 화면 · 서버가 붙임 |
+| 등록일 · 접수일 | `regDate` | 등록일 (VOC 접수일 · 외부 의존 요청일) | VOC · 결함 · 외부 의존 · 리스크·이슈 |
+| 완료 예정일 | `dueDate` | 완료 예정일 (산출물 제출 예정일) | VOC · 결함 · 산출물 · 리스크·이슈 · Action Item · 내 할 일 |
+| 완료일 | `doneDate` | 완료일 (산출물 제출일) | VOC · 결함 · 산출물 · 외부 의존 |
+| 조치 내용 · 대응 | `action` | 조치 내용 (리스크 대응) | VOC · 결함 · 리스크·이슈 |
+| 판정 | `judge` | 판정 | VOC (미판정 · 오류 · 개선 요청 · 설명 종결) · 결함 (미판정 · 결함(심각) · 결함(일반) · 결함 아님) |
+| 비고 | `note` | 비고 | 산출물 · 표준 산출물 |
+| 상태 | `status` | 진행 상태 | 업무 목록 공통 값 **진행전 · 진행 · 완료 · 보류 · 삭제** (+ 목록별: VOC 요구 반영, 패치 취소, 회의 예정 · 취소, 외부 의존 요청전 · 요청, 산출물 작성전 · 작성중 · 검토요청 · 보완완료, 리스크 진행 · 종료) |
+
+- 예전 이름(1.0 전 자료 — 변환하지 않음): `targetDate` · `pDate` · `due` → `dueDate`, `closedDate` · `aDate` → `doneDate`, `reqDate` → `regDate`, `assignee` · `manager` → `owner`, `remarks` → `note`, `vocType` · `defectJudge` → `judge`, `reproSteps` → `action`, 패치 `content` · `date` → `title` · `patchDate`, 상태 `진행중` → `진행`, 패치 빈 상태 → `진행전`. 엑셀 올리기는 예전 머리글 · 값도 읽음
+- 결함 행 = 시험 구분(`testStage`)이 있는 행 (VOC 는 단계 `stage`) — 예전의 겹친 칸(`stage` · `desc` · `category` · `isDefect` · `defectStatus`)은 없음
+- 목록 화면 정의(객체 · 표 · 자료 · 표준 칸)는 `static/js/core/lists.js` (LIST-JSON) 한 곳
+
 모든 목록 자료의 행에는 바뀌지 않는 고유 키 `_uid` 가 있다 (WBS · 요구사항 · VOC · 결함 · 패치 · 산출물 · 회의 · 공지 · 게시판 글과 댓글). ID 를 고쳐도 같은 행으로 알아보는 데 쓴다 — 파일 합치기 · 복원 비교(`DataCheck.diff`)는 `_uid` 가 같으면 같은 행, 없으면 ID. 예전 자료는 `Migrate` 의 `row-uids` 단계(VERSION 5)가 채우고, WBS 는 `WBSEngine.ensureUids`. Workgroup 서버는 자료 묶음을 JSON 문서로 저장하므로 `_uid` 도 그대로 저장된다 (따로 칸 없음). 산출물 `id` 는 화면 순번이라 합치기 때 다시 매긴다.
 
 | 묶음 | 필드 |
@@ -83,18 +110,18 @@
 | `standardDeliverablesMeta` | `phase` `name` `round1~4`(차수별 필수) `defaultDate` `note` |
 | `projectUsers` | `empNo` `name` `role`(SYS_ADMIN · PM · PMO · LEAD · MEMBER · VIEWER — 예전 SYS_ADMIN·PM·LEAD·MEMBER) `subsystem` `dept` `pwdHash`(SimpleL: `pbkdf2$반복$salt$값` — 화면의 1차 해시를 PBKDF2 로 감싼 값, 예전 64자 1차 해시는 로그인 때 자동 전환 · `PwdHash` / Workgroup: 서버가 따로 보관) `pwdTemp`(처음 암호 — 바꿔야 함) `pwdAt`(암호를 바꾸거나 초기화한 시각 ISO — 멤버 파일의 암호 정보와 비교, Standalone) `lang` `projectRoles`(`{ 프로젝트ID: { role, subsystem, dept, noDownload } }` — `noDownload` = 다운로드 제한, Workgroup 만) `sso`(Workgroup: 회사 공통 로그인으로 처음 들어와 자동 등록된 멤버 — 암호 없음) `registeredAt`. **`subsystem` = `"ALL"` · `"W1"` · `"W1,W2"`(여러 개, 쉼표) · `"-"`(담당 미지정 — 자가 등록 · 회사 로그인 자동 등록에서 비웠을 때, 공통 자료만)** — 읽기는 `SubsysList` (서버 `permission.owns`) |
 | `wbsData` | `id` `level`(1~5) `system` `name` `weight` `reqId` `pStart` `pEnd` `aStart` `aEnd` `pProg` `aProg` `owner`(비면 위 Task 의 담당자 — `RowRules.ownerOf`) `aBy` · `aAt`(실적 칸을 마지막으로 바꾼 사람 · 시각 — Workgroup 서버가 붙임, 「이번 주 실적 미입력」 `Metrics.actualMissing`) `output` `isLeaf` `status` `pred`(선행 Task, 쉼표로 최대 3개 — `1.2` · 관계 종류 · 여유일 `1.2SS+3` `1.2FS-2` `1.2FF` (MS Project 표기, 기본 FS · 0일) — 경고만, `WBSEngine.preds` · `predCheck`) `predOk`(true = 의도한 겹침 — 일정 겹침 경고를 끔) `bHist`(Leaf 만, `{ 기준선 번호: [계획 시작, 계획 종료, 가중치 점수] }`) `bW`(L1 · L2 또는 수동 모드의 가중치 `{ 기준선 번호: 가중치 }` — 기준선 대비 진척 `Baseline.measure`) — `pProg` · `status` · `bStart` · `bEnd`(비교 기준선) 는 계산값 |
-| `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `dueDate` `doneDate` `status`(작성전·작성중·검토요청·보완완료) `manager` `note` |
-| `reqMasterData` | `id` `system` `name` `type` `priority`(긴급·상·중·하 — 예전 높음·보통·낮음은 열 때 상·중·하로) `accept` `status`(대기·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
+| `deliverablesData` | `id` `round`(N차) `system` `phase` `name` `dueDate` `doneDate` `status`(작성전·작성중·검토요청·보완완료) `owner` `note` |
+| `reqMasterData` | `id` `system` `name` `type` `priority`(긴급·상·중·하 — 예전 높음·보통·낮음은 열 때 상·중·하로) `accept` `status`(진행전·진행·완료·보류·삭제) `origin`("추가" = VOC 에서 등록, 없으면 초기) `srcVoc` `addedDate` |
 | `vocData` | `id` `regBy`(등록한 멤버 ID — 새 행에 화면 · 서버가 붙임, VOC · 결함 · 패치 · 회의 · 요구사항 · 외부 의존 공통: 「자기 등록만 지우기 · 고치기」 기준) `judge`(판정: 미판정·오류·개선 요청·설명 종결 — 오류여도 VOC 안에서 조치 · 완료, 결함 현황에 넣지 않음) `stage`(요건분석/설계·구현/단위테스트·통합테스트·안정화, 접수일로 자동) `stageManual` `severity`(치명·높음·보통·낮음, 결함일 때) `system` `priority`(긴급·상·중·하) `title` `requester` `regDate` `dueDate` `status`(진행전·진행·완료·보류·요구 반영·삭제 — 예전 대기 · 착수전은 열 때 진행전으로) `doneDate` `reqLink` `action` — 목록 · 기준은 `Metrics` |
 | `defectData` | `id` `system` `testStage`(단위·통합·UAT 등) `title` `requester` `regDate` `dueDate` `judge`(미판정·결함(심각)·결함(일반)·결함 아님 — 결함 현황은 이 목록만) `status`(진행전·진행·완료·보류·삭제) `doneDate` `cause` `action` — 집계 `Metrics.defectStats` (판정 대기 = 미결 미판정) |
-| `patchData` | `id` `date` `system` `content` `targets`(BATCH·UI·데이터집계 여러 개) `status`(빈 값=예정·완료·보류·취소) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
+| `patchData` | `id` `patchDate` `system` `title` `detail` `targets`(BATCH·UI·데이터집계 여러 개) `status`(진행전·완료·보류·취소 — 빈 값도 진행전으로 읽음) `source`(REQ · VOC · 결함 ID) — 금주 = 주간보고 주차 |
 | `dependencyData` | `id` `system`(대표 = 저장 · 권한 단위) `systems`[관련 서브시스템] `dir`(받음 · 제공) `type`(부서 협조 · 시스템 연계 · 타 프로젝트 · 일반작업) `cat`(작업 분류 — 일반작업만) `title` `detail`(완료 기준 · 산출물) `party`(상대 부서 · 업체) `partyContact` `owner`(담당자 이름) `regDate` `needDate` `needManual`(true = 직접 입력, false = 관련 Task 가장 이른 계획 시작 − 여유 근무일) `promiseDate`(회신 예정일) `doneDate` `status`(요청전 · 요청 · 진행 · 완료 · 취소) `tasks`(관련 WBS ID 쉼표) `taskUids`(WBS 번호가 바뀌면 따라감 — `Metrics.depRelink`) `createdAt` `checkedAt`(최근 확인일 — 기준일 축) `log`[{at, by, text}] — 경고(지연 · 주의 · 미확인)는 저장하지 않고 `Metrics.depView` 가 계산 |
-| `riskData` | `id`(RSK — `IdRules.KINDS` risk) `kind`(리스크 · 이슈 — 사람이 정함, 리스크가 현실화되면 이슈로 바꾸고 log 에 이력) `title` `system`("" = 프로젝트 공통) `impact`(상 · 중 · 하) `action`(대응) `owner` `due` `status`(진행 · 종료) `regDate` `log`[{at, by, text}] — 사람이 직접 등록한 것만 (지연 · 미결은 「지연 · 미결 현황」 · 보고서 현황으로) |
+| `riskData` | `id`(RSK — `IdRules.KINDS` risk) `kind`(리스크 · 이슈 — 사람이 정함, 리스크가 현실화되면 이슈로 바꾸고 log 에 이력) `title` `system`("" = 프로젝트 공통) `impact`(상 · 중 · 하) `action`(대응) `owner` `dueDate` `status`(진행 · 종료) `regDate` `log`[{at, by, text}] — 사람이 직접 등록한 것만 (지연 · 미결은 「지연 · 미결 현황」 · 보고서 현황으로) |
 | `historyData` | `k`(vocData · reqMasterData) `u`(행 열쇠 `_uid`) `system` `until`(이 시각 전까지 이 값 — 저장 시각) `by` `row`(그때의 행 · null = 아직 없던 행) — [저장]할 때 바뀐 행 · 지운 행 · 새 행만 (`History.changes`, 서버 `server/history.py` — 같은 행 = `_uid`, 한쪽에 없으면 ID · 프로그램이 붙이는 칸 `_uid reqUid predUids _upd _updBy` 는 비교에서 뺌). 그 시각의 목록 = 행마다 until 이 그 시각보다 뒤인 첫 줄, 없으면 지금 행 (`History.rowsAt`) |
 | `staffingData` | (보는 방식 `Permission.staffView` — PM 전체 · PL 담당 인원(실적만 행 단위로 고침) · PMO · 경영진 성명 가림 요약) `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
 | `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
-| `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status` `notes` `summary` `attendees[]` `agendas[]` `actionItems[]` `updatedAt` |
+| `meetingsData` | `id` `system` `title` `date` `startTime` `endTime` `location` `host` `status`(예정·진행·완료·취소) `notes` `summary` `attendees[]` `agendas[]` `actionItems[]`(`id` `title` `content` `requester` `owner` `dueDate` `status` 진행·완료·삭제) `updatedAt` |
 | `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — 요구사항 · VOC 목록은 넣지 않고 `hist: 1` + `takenAt`, 볼 때 변경 이력으로 그 시각의 목록을 다시 만듦(`WeeklyExport.data`) · `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
 
 ## 4. 예전 자료 변환 · 평소 자료 정리

@@ -24,7 +24,7 @@
   | [보고] 메뉴 서브탭 | `modules/weekly/weekly-export.js` (`ReportTabs`) |
   | 화면 속도 재기 (느린 PC · 1,000줄) | `node tools/measure_speed.js --rows 1000 [--trace] [--profile] <동작>` (방법 · 기법 `docs/PERF_GUIDE.md`) |
   | 대형 시험 자료 (2년 · 서브시스템 25 · WBS 3,000줄 · 멤버 150 · 주간보고 2년) · 서버 부하 | `tools/make_large_sample.js` → `make_large_sample_app.js`, 브라우저 `measure_speed.js --project <파일>` (open · save 포함), 서버 `workgroup/tools/perf/server_load.py` — 결과 `docs/design/PLAN_large_project.md` 16장 |
-  | 목록 화면 공통 엔진 (보이는 부분만 · 누르면 입력칸 · 찾기 Ctrl+F · 화면 밖 행으로 이동) | `common/vlist.js` (`VList.render` · `VFind` · `LazyEdit`) — 요구사항 · VOC · 결함 · 패치 · 산출물 · 외부 의존 · Action Item · 회의 목록 · 프로젝트 멤버 · 전체 멤버 · 투입 인력. WBS · Gantt 는 자기 가상화(`WbsVirtual` · `_vdraw`)에 찾기만 연결(`VList._ext`) |
+  | 목록 화면 공통 엔진 (보이는 부분만 · 누르면 입력칸 · 찾기 Ctrl+F · 화면 밖 행으로 이동) · 목록 정의 표 · 구조 검사 | `common/vlist.js` (`VList.render` · `VFind` · `LazyEdit`), 정의 `core/lists.js` (`LISTS` — ReqList · VocList · DefectList · PatchList · DepList · DelivList · ActionList · MeetingList · MemberList · AdminMemberList · StaffList), 검사 `tools/check_structure.py`. WBS · Gantt 는 자기 가상화(`WbsVirtual` · `_vdraw`)에 찾기만 연결(`VList._ext`) |
 | 엑셀 · 워드 · PPT 압축 (내려받기 직전) | `modules/dataio/zip-pack.js` (`ZipPack`, `ExcelSync._triggerDownload` 에서 부름) |
   | 화면이 그대로인지 확인 | `node tools/tests/css_safety_net.js --save <f.json>` → 고친 뒤 `--check <f.json>` (3개 테마 × 모든 화면 · 대화상자의 실제 스타일 비교). CSS 만 바꿨으면 `--compare <예전 css>` |
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
@@ -94,9 +94,11 @@
 
 ## 1-1. 유지보수 규칙 (기능을 바꿀 때마다)
 - **같거나 비슷한 기능은 같은 소스 구조 · 같은 이름 규칙 · 같은 자료 구조 (기본 규칙, 2026-12-23 사용자)**: 문제가 난 곳만 고치지 말고 같은 구조의 항목을 모두 같은 방식으로.
-  - 목록 화면(한 행 = 한 건)은 모두 공통 목록 엔진 `VList.render(tbody, items, { key, row, text, empty, after })` (`common/vlist.js`) — 줄이 많으면 보이는 부분만 · 누르면 입력칸(`LazyEdit`) · 찾기(Ctrl+F `VFind`) · 이동(`VList.revealKey`). 새 목록도 이것으로만 만들고 `tbody.innerHTML = rows.map(...)` 을 새로 쓰지 않음
+  - 목록 화면(한 행 = 한 건)은 모두 공통 목록 엔진 `VList.render(tbody, items, { key, row, text, empty, after, all })` (`common/vlist.js`) — 줄이 많으면 보이는 부분만 · 누르면 입력칸(`LazyEdit`) · 찾기(Ctrl+F `VFind`) · 이동(`VList.revealKey`). 새 목록도 이것으로만 만들고 `tbody.innerHTML = rows.map(...)` · `createElement("tr")` 를 새로 쓰지 않음 (체크 칸으로 고르는 창은 `all: true`)
+  - **목록 정의 표 `core/lists.js` (LIST-JSON) 에 등록**: 이름 규칙 객체 `<이름>List` · 그리기 `<이름>List.render()` · 표 `<이름>Table` / 본문 `<이름>TableBody` · 표준 칸(제목 · 담당 · 상태 · 날짜). 등록하면 공통 목록 시험(E2E 「Every registered list」)이 저절로 붙음
   - 열은 열 정의 배열 한 곳(머리글 = 행 칸), 행 열쇠 = 그 기록의 ID, 상세 패널 `RecordPanel.SCHEMAS` · 표 끝 `decorate` · 새 행 입력 줄 `GridPaste.appendNewRow` 는 `after` 에서
-  - 같은 종류의 자료(목록 기록)는 같은 칸 이름(`id` · `system` · 제목 `name`/`title` · 담당 `owner` · 상태 `status` · `_uid`)과 `datasets.js` 정의를 따름 — 새 자료 묶음은 비슷한 묶음의 모양을 먼저 보고 맞춤
+  - **자료 칸은 표준 이름만** (`docs/DATA_MODEL.md` 3-0): 이름 `name`(관리 대상) / 제목 `title`(요청 · 보고 · 일정), 담당 `owner` · 요청자 `requester`, 날짜 `regDate` · `dueDate` · `doneDate`, 조치 `action`, 판정 `judge`, 비고 `note`, 상태 공통 값 진행전 · 진행 · 완료 · 보류 · 삭제. 화면 용어도 표의 것 (완료 예정일 · 담당자 …)
+  - **구조 검사 `python tools/check_structure.py`** (E2E 가 함께 돌림) — 목록 정의 표 검사 + 손으로 만든 행 · 예전 칸 이름이 파일마다 늘면 실패 (줄면 기준이 낮아짐, `tools/structure_debt.json`). 커밋 전에 `check_ui_debt.py` 와 같이
   - 새 기능을 만들기 전에 비슷한 기능이 이미 어떤 구조인지 찾아보고(위치 지도) 그 구조를 따른다. 다르게 해야 하면 이유를 사용자에게 먼저 말함
 - **옛 개념 삭제 확인**: 기능을 바꾸면 더 쓰지 않게 된 필드 · 함수 · 화면 문구 · 창(modal)을 같은 커밋에서 지운다.
   예전 자료를 새 모양으로 바꾸는 코드는 `static/js/core/migrate.js` 에 단계로 넣고 `Migrate.VERSION` 을 올린다 (화면 코드에 "예전 값이면 …" 을 흩지 않는다).
