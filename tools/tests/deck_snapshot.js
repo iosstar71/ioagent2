@@ -10,8 +10,11 @@ const fs = require("fs"), os = require("os"), path = require("path"), net = requ
 const { spawn, execFileSync } = require("child_process");
 const ROOT = path.join(__dirname, "..", ".."), PY = process.platform === "win32" ? "python" : "python3";
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf(n); return i === -1 ? "" : args[i + 1]; };
-const SAVE = opt("--save"), CHECK = opt("--check");
-if (!SAVE && !CHECK) { console.error("usage: node tools/tests/deck_snapshot.js --save|--check <f.json>"); process.exit(1); }
+const SAVE = opt("--save"), CHECK = opt("--check"), CAPTURE = opt("--capture");
+if (!SAVE && !CHECK && !CAPTURE) { console.error("usage: node tools/tests/deck_snapshot.js --save|--check <f.json> | --capture <폴더>"); process.exit(1); }
+// --capture: 주간보고 PPT 와 종합보고서(중간)에 함께 있는 장표를 나란히 그림 (같은 장표를 한 벌로 합칠 때 기준 모양 고르기)
+const PAIRS = [["종합 진척 현황", "종합 대시보드"], ["추진 로드맵", "마스터 로드맵"], ["요구사항 · VOC · 결함 현황", "요구사항·VOC·결함"],
+  ["지연·현안·마일스톤", "지연·리스크·의사결정"], ["투입 인력 현황", "투입 인력 현황 (계획 · 실적)"], ["[MES] 주간보고", "상세-MES"]];
 const freePort = () => new Promise(r => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
 
 (async () => {
@@ -60,9 +63,33 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
     for (const t of MilestoneDeck.TYPES) { const deck = MilestoneDeck.build(t.id, MilestoneDeck.THEMES[0].id); res[`milestone:${t.id}`] = norm(deck); }
     return res;
   });
+  if (CAPTURE) {
+    fs.mkdirSync(CAPTURE, { recursive: true });
+    const htmls = await page.evaluate(pairs => {
+      const wk = ExecDeck.week(), w = wk && wk.weekNum !== undefined ? wk.weekNum : wk;
+      const weekly = ExecDeck.build(w), ms = MilestoneDeck.build("midterm", MilestoneDeck.THEMES[0].id);
+      const one = (deck, name, wide) => {
+        const sl = deck.slides.find(x => x.name === name);
+        if (!sl) return "";
+        const d = Object.assign({}, deck, { slides: [sl], nativeA4: true, opt: deck.opt || { design: ExecDeck.options().design }, c: Object.assign({ docNo: "" }, deck.c) });
+        const h = ExecDeck.toHtml(d);
+        return h.replace("width: 1040px;", wide ? "width: 1280px;" : "width: 1040px;");
+      };
+      return pairs.map(([a, b]) => [one(weekly, a, false), one(ms, b, true)]);
+    }, PAIRS);
+    const shot = await (await browser.newContext({ viewport: { width: 1320, height: 800 }, deviceScaleFactor: 1 })).newPage();
+    for (let i = 0; i < htmls.length; i++) for (let j = 0; j < 2; j++) {
+      if (!htmls[i][j]) continue;
+      await shot.setContent(htmls[i][j]); await shot.waitForTimeout(200);
+      const el = await shot.$("section.slide");
+      await el.screenshot({ path: path.join(CAPTURE, `${i + 1}_${j ? "milestone" : "weekly"}.png`) });
+    }
+    console.log(`[OK] captured ${htmls.length} pairs -> ${CAPTURE}`);
+  }
   await browser.close(); srv.kill();
   if (errs.length) { console.error("[FAIL] page errors:", errs.slice(0, 3)); process.exit(1); }
   const keys = Object.keys(out);
+  if (!SAVE && !CHECK) return;
   if (SAVE) { fs.writeFileSync(SAVE, JSON.stringify(out)); console.log(`[OK] saved ${keys.length} decks (${keys.reduce((n, k) => n + out[k].length, 0)} slides) -> ${SAVE}`); return; }
   const base = JSON.parse(fs.readFileSync(CHECK, "utf8")), bad = [];
   Object.keys(base).forEach(k => {

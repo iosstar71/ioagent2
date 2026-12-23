@@ -47,7 +47,8 @@ Object.assign(ExecDeck, {
       return minPt;
     };
 
-    const pageTitle = (baseTitle, pageIdx, totalPages) => (totalPages > 1 && pageIdx < totalPages - 1) ? `${baseTitle} (계속)` : baseTitle;
+    // 여러 장으로 나뉜 장표: 둘째 장부터 「(계속)」 (표가 넘친 장 addSlide 와 같은 규칙)
+    const pageTitle = (baseTitle, pageIdx, totalPages) => (totalPages > 1 && pageIdx > 0) ? `${baseTitle} (계속)` : baseTitle;
     const rateColor = r => r < 75 ? CLR.RED : r < 90 ? CLR.WARN : CLR.INK;
     const statusInfo = (rate, delCnt) => {
       if (rate < 75 || delCnt >= 3) return { label: "지연", fg: CLR.RED, bg: CLR.RED_BG };
