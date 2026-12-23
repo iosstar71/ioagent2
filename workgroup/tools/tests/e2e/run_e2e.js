@@ -176,7 +176,9 @@ async function localMain() {
   let tabOk = true;
   for (const t of tabs) { await page.evaluate(t => switchTab(t), t); await page.waitForTimeout(120); if (await page.evaluate(() => document.querySelector(".tab-pane.active").id) !== t) tabOk = false; }
   check(`Navigate all tabs (${tabs.length})`, tabOk);
-  check("Oracle disabled, no Excel/Access engine", await page.evaluate(() => document.getElementById("btnDbMode_ORACLE").disabled && !document.getElementById("btnDbMode_EXCEL_ACCESS")));
+  check("Storage settings: one card for both editions (connection status only — no engine choice · DDL · Oracle fields), no Workgroup override files",
+    await page.evaluate(() => !document.getElementById("btnDbMode_ORACLE") && !document.getElementById("dbDdlPreviewBox") && !!document.getElementById("dbConnectionSummaryText") && Edition.get("storage") === "SQLITE")
+    && ["webapp/static/js/overrides", "static/js/overrides"].every(p => !fs.existsSync(path.join(ROOT, p))));
 
   // 3) WBS 레벨 변경 → 하위 과업 동반 + 재채번
   const lvl = await page.evaluate(() => {

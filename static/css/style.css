@@ -1329,3 +1329,6 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 /* 목록 필터 줄 (목록 정의 filters — ListKit.filterBar): 자리 표시는 레이아웃에 끼지 않음 */
 .lf-slot { display: contents; }
 .lf-search { width: 170px; }
+
+/* 카드 왼쪽 강조 띠 */
+.u-card-accent { border-left: 4px solid var(--primary); }

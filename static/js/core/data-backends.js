@@ -470,6 +470,7 @@ var LocalBackend = {
   },
 
   // ---- 프로젝트 약속 (Workgroup /api/projects/*) ----
+  async ping() { return { ok: true }; },   // 브라우저 안 JS 서버 — 늘 있음 (ServerBackend.ping 과 같은 약속)
   storageLabel() { return (typeof SaveFolder !== "undefined" && SaveFolder.handle) ? I18N.tf("작업 폴더 {f}", { f: SaveFolder.label() }) : "이 PC 브라우저 저장소"; },
   createNote(folder, base) { return `• 생성 완료 시 ${escapeHtml(folder)}에 <b>${escapeHtml(base)}.json</b> 으로 저장됩니다.`; },
   async listProjects(admin) {
@@ -747,6 +748,8 @@ var ServerBackend = {
   },
   // 프로젝트 약속
   storageLabel() { return "DB 서버 (모든 멤버 공유)"; },
+  // 서버가 살아 있나 (시작 때 · 버전 알림) — 같은 약속 LocalBackend.ping 은 늘 true
+  async ping(ms = 2500) { const r = await this.request("/api/db/ping", null, "GET", ms); return r.ok ? r : null; },
   createNote() { return "• 생성 완료 시 현재 연결된 <b>마스터 DB</b>에 바로 저장됩니다."; },
   async listProjects() {
     const res = await this.request("/api/projects/list", {});

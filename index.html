@@ -2872,140 +2872,14 @@
 
       <!-- 저장소 · 서버 연결 (Project Mgmt: SQLite 서버 하나) -->
       <div class="master-subpane" data-group="config" data-subpane="db">
-<!--#sa-->
-        <div class="card" style="border-left:4px solid var(--primary);">
+        <div class="card u-card-accent">
           <div class="card-title"><span>🔌 저장소 · 서버 연결</span>
             <span class="u-flex u-gap-6">
               <button type="button" class="btn btn-primary btn-sm" data-click="DbConnector.testConnection">🔌 연결 확인</button>
               <button type="button" class="btn btn-secondary btn-sm" data-click="DbConnector.loadFromDb">🔄 서버 자료 다시 받기</button>
             </span>
-<!--#/sa-->
-<template data-edition="workgroup">
-        <div class="u-flex u-col u-gap-16">
-        <div class="card" style=" border-left: 4px solid var(--success);">
-          <div class="card-title">
-            <span>3. 데이터베이스(DB) 엔진 연결 및 데이터 저장 반영 방식(자동 / 수동) 설정</span>
-            <div class="u-flex u-gap-6 u-wrap">
-              <button type="button" class="btn btn-primary btn-sm" data-click="DbConnector.testConnection">🔌 연결 테스트</button>
-              <button type="button" class="btn btn-warning btn-sm" data-click="DbConnector.initSchema">🛠️ 테이블 생성</button>
-              <button type="button" class="btn btn-success btn-sm" data-click="DbConnector.saveToDb" data-click-args='[true]'>📤 DB 저장</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-click="DbConnector.loadFromDb">📥 DB 불러오기</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-click="DbConnector.downloadDdlScript">📜 DDL 다운로드</button>
-            </div>
-</template>
           </div>
-<!--#sa-->
           <div id="dbConnectionSummaryText" class="pm-hint u-m0"></div>
-<!--#/sa-->
-<template data-edition="workgroup">
-
-          <div class="u-mb-10 u-bd u-r-6 u-fs-xs" id="dbConnectionSummaryText" style="padding: 7px 12px; background: rgba(59, 130, 246, 0.06);">
-            현재 DB 연결 상태를 불러오는 중...
-          </div>
-
-          <div class="grid-2 u-gap-12 u-mb-12">
-            <div>
-              <label class="u-block u-bold u-fs-xs u-mb-5">연동할 데이터베이스(DB) 엔진 선택:</label>
-              <div class="u-flex u-gap-6 u-wrap">
-                <button type="button" id="btnDbMode_SQLITE" class="btn btn-primary btn-sm" data-click="DbConnector.selectMode" data-click-args='["SQLITE"]'>🪶 SQLite 파일 DB</button>
-                <button type="button" id="btnDbMode_ORACLE" class="btn btn-secondary btn-sm db-mode-disabled" disabled title="Workgroup 판은 SQLite 만 사용 — Oracle 은 Enterprise 판 예정" data-click="DbConnector.selectMode" data-click-args='["ORACLE"]'>🏛️ Oracle DB <small>(Enterprise)</small></button>
-              </div>
-              <div class="u-fs-xs u-c-warning u-mt-4">※ Oracle 연동은 비활성화되었습니다 (Enterprise 판 예정). 다중 멤버 서버 DB 는 SQLite(run_server.bat) 를 사용하세요.</div>
-            </div>
-
-            <div class="u-flex u-gap-10">
-              <div class="u-flex1">
-                <label class="u-block u-fs-xs u-bold u-mb-4">💾 데이터 저장 방식 (저장소 모드에 따라 자동 결정):</label>
-                <select class="u-w100 u-bold" id="dbSaveModeSelect" disabled title="저장 방식은 저장소 모드에 따라 자동 결정됩니다.">
-                  <option value="AUTO">⚡ 실시간 자동저장 (로컬 저장소 모드 전용)</option>
-                  <option value="MANUAL">🖐️ 저장 버튼 저장 (DB 서버 모드 · 충돌 경고)</option>
-                </select>
-              </div>
-              <div class="u-flex1">
-                <label class="u-block u-fs-xs u-bold u-mb-4">중계 웹/API 서버 주소:</label>
-                <input class="u-w100" type="text" id="dbApiBaseUrl" value="http://127.0.0.1:8080" data-change="DbConnector.readFormValues">
-              </div>
-            </div>
-          </div>
-
-          <div class="u-p-10 u-r-6 u-mb-10" id="panelDbMode_SQLITE" style="background: rgba(0,0,0,0.02);">
-            <div class="grid-2 u-gap-10">
-              <div>
-                <label class="u-block u-fs-xs u-bold u-mb-3">SQLite DB 파일 경로 (서버 기준):</label>
-                <input class="u-w100" type="text" id="dbSqlitePath" value="./data/wbs_enterprise.db">
-              </div>
-              <div class="u-flex u-gap-8">
-                <div class="u-flex1">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">저널 동시성 모드:</label>
-                  <select class="u-w100" id="dbSqliteJournal">
-                    <option value="WAL">WAL (다중멤버 동시읽기/쓰기 권장)</option>
-                    <option value="DELETE">DELETE (기본 단일모드)</option>
-                    <option value="MEMORY">MEMORY (고속 인메모리)</option>
-                  </select>
-                </div>
-                <div style="width:110px;">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">Lock 대기(ms):</label>
-                  <input class="u-w100" type="number" id="dbSqliteTimeout" value="5000">
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="u-p-10 u-r-6 u-mb-10" id="panelDbMode_ORACLE" style="background: rgba(0,0,0,0.02); display: none;">
-            <div class="grid-2 u-gap-10">
-              <div class="u-flex u-gap-8">
-                <div class="u-flex1">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">Oracle Host IP:</label>
-                  <input class="u-w100" type="text" id="dbOracleHost" value="10.10.20.15">
-                </div>
-                <div style="width:85px;">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">Port:</label>
-                  <input class="u-w100" type="number" id="dbOraclePort" value="1521">
-                </div>
-              </div>
-              <div class="u-flex u-gap-8">
-                <div style="width:120px;">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">접속 구분:</label>
-                  <select class="u-w100" id="dbOracleConnType">
-                    <option value="SERVICE_NAME">Service Name</option>
-                    <option value="SID">SID</option>
-                  </select>
-                </div>
-                <div class="u-flex1">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">Service Name / SID:</label>
-                  <input class="u-w100" type="text" id="dbOracleService" value="ORCL">
-                </div>
-              </div>
-              <div class="u-flex u-gap-8">
-                <div class="u-flex1">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">계정 (Username):</label>
-                  <input class="u-w100" type="text" id="dbOracleUser" value="WBS_ADMIN">
-                </div>
-                <div class="u-flex1">
-                  <label class="u-block u-fs-xs u-bold u-mb-3">암호 (Password):</label>
-                  <input class="u-w100" type="password" id="dbOraclePassword" placeholder="DB 암호 입력">
-                </div>
-              </div>
-              <div>
-                <label class="u-block u-fs-xs u-bold u-mb-3">테이블 접두사 (Prefix):</label>
-                <input class="u-w100" type="text" id="dbOraclePrefix" value="TB_WBS_">
-              </div>
-            </div>
-          </div>
-
-
-          <div class="u-p-10 u-r-6 u-mb-10" id="panelDbMode_LOCAL" style="background: rgba(0,0,0,0.02); display: none;">
-            <p class="u-fs-xs u-c-sub">
-              외부 DB 서버 없이 현재 PC 브라우저 내부 저장소에만 데이터를 보관합니다.
-            </p>
-          </div>
-
-          <div>
-            <label class="u-block u-fs-xs u-bold u-mb-4">선택된 DB 모드 전용 테이블 생성 DDL (SQL 스키마 미리보기):</label>
-            <textarea class="u-w100 u-fs-xs u-p-8 u-bd u-r-4 u-c-main" id="dbDdlPreviewBox" readonly style="height:85px; font-family:monospace; background:rgba(0,0,0,0.03);"></textarea>
-          </div>
-        </div>
-</template>
         </div>
 <template data-edition="workgroup">
         <!-- 서버 전체 백업 · 첨부 휴지통 (예전 데이터 관리 탭) — DataAdmin -->
@@ -3716,14 +3590,10 @@
     </div>
   </div>
 <template data-edition="workgroup">
-</template>
-<template data-edition="workgroup">
-  <!-- Workgroup 판: 공통 화면 코드의 다른 부분을 덮어씀 (workgroup/webapp/static/js/overrides — docs/EDITIONS.md) -->
-  <script src="static/js/overrides/common-i18n-en.js"></script>
-  <script src="static/js/overrides/core-access-control.js"></script>
-  <script src="static/js/overrides/core-app-boot.js"></script>
-  <script src="static/js/overrides/core-db-connector.js"></script>
-  <script src="static/js/overrides/core-system-backup.js"></script>
+  <!-- Workgroup 판만의 기능 — 공통 코드를 덮어쓰지 않고 더하기만 (docs/EDITIONS.md) -->
+  <script src="static/js/core/auth-server.js"></script>
+  <script src="static/js/core/server-watch.js"></script>
+  <script src="static/js/core/system-backup-server.js"></script>
 </template>
 
   <script src="static/js/simple/simple-defects.js"></script>

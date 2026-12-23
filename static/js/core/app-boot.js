@@ -76,10 +76,23 @@ window.InitialDataLoader = InitialDataLoader;
 // 저장 방식 (ModeGuard) — Local 판은 항상 브라우저 저장소
 // =============================================================================
 var ModeGuard = {
-  // [Local] 서버 없이 항상 이 브라우저에 저장 (정적 파일만 올리는 전사 시스템 하위 주소용)
+  // 저장소는 판이 정함 (권한 표 editions.storage) — 서버 판은 서버 주소로 열었는지 · 서버가 살아 있는지 확인해 멤버 선택 화면에 알림
+  accessType() { return /^https?:$/.test(window.location.protocol) ? "SERVER_URL" : "FILE"; },
   async check() {
-    DbConnector.selectMode("LOCAL");
+    DbConnector.selectMode(Edition.get("storage") || "LOCAL");
     this.loginNotice = "";
+    if (!DbConnector.isServerMode()) return;
+    if (this.accessType() === "FILE") {
+      this.loginNotice = "<div>📁 index.html 파일을 직접 열었습니다. Workgroup 은 서버 판이라 서버 주소(예: http://서버IP:8080)로 접속해야 합니다.</div>"
+        + "<div>서버 없이 쓰려면 IOSTAR-PM SimpleL 을 쓰세요.</div>";
+      await SyncUI.ask("🗄️ 서버 주소로 접속하세요",
+        "Workgroup 은 서버 DB 를 함께 쓰는 판입니다. 파일로 직접 열면 동작하지 않습니다.\n"
+        + "서버 PC 에서 run_server.bat 을 실행한 뒤, 브라우저 주소창에 http://서버IP:8080 으로 접속하세요.\n\n"
+        + "서버 없이 혼자 · 파일로 쓰려면 IOSTAR-PM SimpleL 을 쓰세요.",
+        [{ id: "ok", label: "확인", cls: "btn-primary" }]);
+      return;
+    }
+    if (!(await SyncManager.backend().ping())) this.loginNotice = "⚠️ DB 서버가 응답하지 않습니다. 서버가 켜져 있는지 확인한 뒤 화면을 다시 불러오세요.";
   }
 };
 window.ModeGuard = ModeGuard;

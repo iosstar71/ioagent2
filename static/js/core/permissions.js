@@ -18,6 +18,7 @@
 //  - staffing: 투입 인력을 보는 방식 — full 전체 · own 담당 서브시스템 인원(실명, 실적만 고침) · masked 요약(성명 가림)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약(경영진), 아니면 보지 않음
 //  - editions: 같은 기능이 판마다 다르게 동작하는 것의 판별 기본값 (화면 코드에 isLocal() 분기를 두지 않고 여기를 읽음 — Edition.get)
+//      storage: 저장소 — LOCAL 이 브라우저(JS 서버 LocalBackend) · SQLITE 가 서버(ServerBackend) (DbConnector · ModeGuard 가 읽음)
 //      projectAdmin: 프로젝트를 만들고 · 지우고 · 전환하는 역할 (SimpleL 은 PM 이 그 PC 자료의 주인이라 PM 포함)
 //      login: 쓸 수 있는 로그인 방식 — 첫째가 기본 (ID_ONLY: PL 이하는 ID 만 · STARTUP_ONLY: 모두 암호)
 //      hideDefaultProject: 기본 프로젝트(DEFAULT)를 목록에서 숨김
@@ -72,8 +73,8 @@ var PERMISSIONS = /*PERM-JSON*/{
   },
   "staffing": {"full": ["SYS_ADMIN", "PM"], "own": ["LEAD"], "masked": ["PMO"], "maskedIfAll": ["VIEWER"]},
   "editions": {
-    "STANDALONE": {"projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true, "viewScope": false},
-    "WORKGROUP": {"projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false, "viewScope": true}
+    "STANDALONE": {"storage": "LOCAL", "projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true, "viewScope": false},
+    "WORKGROUP": {"storage": "SQLITE", "projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false, "viewScope": true}
   }
 }/*PERM-JSON*/;
 window.PERMISSIONS = PERMISSIONS;

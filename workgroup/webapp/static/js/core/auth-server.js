@@ -1,55 +1,9 @@
-// Workgroup 판: core/access-control.js 의 다른 부분 (서버 DB · 멤버 선택 · 체크아웃 잠금 등). 공통 파일 다음에 불러와 같은 이름을 덮어씀
-// 공통 쪽을 고칠 때 이 파일의 같은 이름도 함께 확인한다 (docs/EDITIONS.md)
-
+// =============================================================================
+// [Workgroup] 서버 판만의 로그인 기능 — 회사 공통 로그인(SSO) · 신규 멤버 등록 · 암호 스스로 초기화
+//  공통 AuthManager 에 없는 이름만 더함 (덮어쓰지 않음). 화면은 index.html 의 Workgroup 부분(가입 창 · SSO 단추)
+//  공통 멤버 선택 화면(openLogin)이 있으면 부름: _applySso · selfResetAllowed
+// =============================================================================
 Object.assign(AuthManager, {
-  // 초기 암호(1234) 사용 중이거나 관리자가 지정한 임시 암호이면 첫 멤버 선택 때 변경 필수
-
-  // ---------------------------------------------------------------------------
-  // 보안 정책
-  // ---------------------------------------------------------------------------
-  openLogin(title, desc) {
-    this.lockMode = "LOGIN";
-    this.pendingTabId = null;
-    this._showPane("loginFormPane");
-    const server = !SyncManager.isLocal();
-    this._setText("lockModalTitle", title || "🔐 시스템 멤버 선택");
-    this._setText("lockModalDesc",
-      (desc || "멤버 ID과 암호를 입력하여 멤버 선택하세요.") +
-      `<br><span style="font-size:var(--fs-xs, 11px); color:var(--text-muted);">* 초기 암호: <b>1234</b> (기본 관리자 멤버 ID: admin)</span>`, true);
-    const info = document.getElementById("lockServerInfo");
-    if (info) {
-      info.style.display = "block";
-      const notice = typeof ModeGuard !== "undefined" && ModeGuard.loginNotice ? `<div style="margin-top:4px;">${ModeGuard.loginNotice}</div>` : "";
-      info.innerHTML = (server
-        ? `🗄️ DB 서버 모드 (${escapeHtml(DbConnector.getApiBase())}) — 서버 인증 후 저장 버튼으로 저장합니다.`
-        : "💻 로컬 저장소 모드 — 변경 내용이 이 PC 브라우저에 실시간 자동저장됩니다.") + notice;
-      info.style.textAlign = "left";
-    }
-    const cancel = document.getElementById("btnLockCancel");
-    if (cancel) cancel.style.display = "none";
-    const reg = document.getElementById("registerLinkRow");
-    if (reg) reg.style.display = "block";
-    const rst = document.getElementById("lnkSelfReset");
-    if (rst) { rst.style.display = this.selfResetAllowed() ? "" : "none"; if (rst.previousElementSibling) rst.previousElementSibling.style.display = rst.style.display; }
-    this._setText("btnLockSubmit", "🔓 멤버 선택");
-    const langSel = document.getElementById("inputLoginLang");
-    if (langSel) langSel.value = (typeof I18N !== "undefined" ? I18N.lang : "ko");
-    const projRow = document.getElementById("loginProjectRow");
-    if (projRow) projRow.style.display = "";
-    const psel = document.getElementById("inputLoginProject");
-    if (psel) psel.disabled = false;
-    this.fillLoginProjects();
-    const emp = document.getElementById("inputSecurityEmpNo");
-    if (emp && !emp.value) emp.value = (this._readSession() || {}).empNo || "";
-    this._err("lockErrorMessage", "");
-    const pwd = document.getElementById("inputSecurityPassword");
-    if (pwd) pwd.value = "";
-    this._applySso();
-    this._overlay(true);
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
-    setTimeout(() => { const f = emp && !emp.value ? emp : pwd; if (f) f.focus(); }, 80);
-  },
-
   // ---------------------------------------------------------------------------
   // 회사 공통 로그인 (app.ini [sso] — 서버 server/sso.py). 누구인지는 회사 로그인, 권한은 이 프로그램 안에서
   // ---------------------------------------------------------------------------
@@ -111,37 +65,7 @@ Object.assign(AuthManager, {
     await this._completeLogin(res.user, { lang, landing: null, project, pwdVerified: true });
   },
 
-  // 권한 메뉴(기준정보/시스템설정) 진입 시 권한 계정 인증
-  manualLock(isIdle = false) {
-    const active = document.querySelector(".tab-pane.active");
-    if (active && this.TAB_POLICY[active.id]) this._innerActivate("tab-home");
-    this.sessionAuthenticated = false;
-    this._saveSession();
-    this.openLogin(
-      isIdle ? "⏱️ 자리 비움 자동 잠금" : "🔒 화면 잠금 / 계정 전환",
-      isIdle ? "일정 시간 동안 입력이 없어 자동 잠금되었습니다. 다시 멤버 선택하세요." : "계속 작업하거나 다른 계정으로 전환하려면 멤버 선택하세요."
-    );
-  },
-
-  onServerAuthExpired() {
-    if (this._expiredNotified) return;
-    this._expiredNotified = true;
-    this.sessionAuthenticated = false;
-    ServerBackend.setToken("");
-    this.openLogin("🔐 서버 인증 만료", "서버 멤버 선택 세션이 만료되었습니다. 다시 멤버 선택하세요. (화면의 미저장 변경 내용은 유지됩니다)");
-  },
-
-  // ---------------------------------------------------------------------------
-  // 멤버 선택 처리
-  // ---------------------------------------------------------------------------
-  // [v3.0.0] 멤버 선택 화면 프로젝트 목록 (보관된 프로젝트 제외) — 마지막에 멤버 선택한 프로젝트를 미리 선택
-
-
-
-  // 계정 전환 전 미저장 변경 처리
-
-
-  // [v3.0.2] 멤버 선택 화면 암호 초기화 (테스트 버전: 별도 인증 없이 1234 로 초기화, 다음 멤버 선택 때 변경 필수)
+  // 멤버 선택 화면 암호 초기화 (별도 인증 없이 1234 로 초기화, 다음 멤버 선택 때 변경 필수)
   //  DB 서버는 app.ini [security] self_password_reset=0 이면 거부 — 운영 전환 시 끄거나 이 기능을 빼야 함
   selfResetAllowed() {
     return !(typeof APP_CONFIG !== "undefined" && APP_CONFIG.selfReset === false);
@@ -154,20 +78,8 @@ Object.assign(AuthManager, {
     openConfirmDialog(`[${empNo}] 암호를 초기값(1234)으로 초기화할까요? 다음 멤버 선택 때 새 암호로 바꿔야 합니다.`, () => this._doSelfReset(empNo));
   },
   async _doSelfReset(empNo) {
-    if (SyncManager.isLocal()) {
-      const u = ProjectContext.findAny(empNo) || this.findUser(empNo);
-      if (!u) return this._err("lockErrorMessage", `등록되지 않은 멤버 ID(${empNo})입니다.`);
-      const row = Object.assign({}, u, { pwdHash: "", pwdTemp: false });
-      delete row.pwdReset;
-      const res = await LocalBackend.setAccount(row, `password-reset(${row.empNo})`);
-      if (!res.ok) return this._err("lockErrorMessage", res.error || "초기화 실패");
-      DataRegistry.set("projectUsers", res.data.projectUsers);
-      SyncManager.setBaseline(["projectUsers"], res.revs);
-      if (String(row.empNo).toLowerCase() === "admin") { try { localStorage.removeItem(this.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
-    } else {
-      const res = await ServerBackend.request("/api/auth/reset-password", { empNo });
-      if (!res.ok) return this._err("lockErrorMessage", res.network ? "DB 서버에 연결할 수 없습니다." : (res.message || "초기화 실패"));
-    }
+    const res = await ServerBackend.request("/api/auth/reset-password", { empNo });
+    if (!res.ok) return this._err("lockErrorMessage", res.network ? "DB 서버에 연결할 수 없습니다." : (res.message || "초기화 실패"));
     this._err("lockErrorMessage", "");
     const pwd = document.getElementById("inputSecurityPassword");
     if (pwd) { pwd.value = ""; pwd.focus(); }
@@ -180,7 +92,7 @@ Object.assign(AuthManager, {
     this._setText("lockModalTitle", "👤 신규 멤버 등록");
     this._setText("lockModalDesc", "등록 후 바로 멤버 선택할 수 있습니다. (기본 권한: 조회 — 역할은 PM 이 정함)");
     this._err("regErrorMessage", "");
-    // [v3.0.0] 멤버 선택 화면에서 고른 프로젝트의 사용자로 등록
+    // 멤버 선택 화면에서 고른 프로젝트의 사용자로 등록
     const pid = this.loginProject();
     const psel = document.getElementById("inputLoginProject");
     const pname = psel && psel.selectedIndex > 0 ? psel.options[psel.selectedIndex].textContent : "";
@@ -188,14 +100,8 @@ Object.assign(AuthManager, {
     const sel = document.getElementById("regSubsystem");
     if (sel) {
       let subs = (subsystemsMeta || []).map(s => s.name);
-      if (SyncManager.isLocal() && pid && pid !== ProjectContext.current) {
-        const st = LocalBackend._read(pid) || {};
-        subs = (st.subsystemsMeta || []).map(s => s.name);
-      }
-      if (!SyncManager.isLocal()) {
-        const info = await ServerBackend.request("/api/auth/bootstrap", { projectId: pid }, "POST");
-        if (info.ok && Array.isArray(info.subsystems)) subs = info.subsystems;
-      }
+      const info = await ServerBackend.request("/api/auth/bootstrap", { projectId: pid }, "POST");
+      if (info.ok && Array.isArray(info.subsystems)) subs = info.subsystems;
       sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
     }
     const lang = document.getElementById("regLang");
@@ -228,17 +134,8 @@ Object.assign(AuthManager, {
       registeredAt: DayUtil.stamp()
     };
 
-    if (SyncManager.isLocal()) {
-      await LocalBackend.load(["projectUsers"]).then(r => { if (r.data.projectUsers) DataRegistry.set("projectUsers", r.data.projectUsers); });
-      if (ProjectContext.findAny(empNo)) return this._err("regErrorMessage", `이미 등록된 멤버 ID(${empNo})입니다.`);
-      const res = await LocalBackend.setAccount(newUser, "self-register", 0);
-      if (!res.ok) return this._err("regErrorMessage", res.error || "등록 실패 (이미 등록된 멤버 ID일 수 있습니다)");
-      DataRegistry.set("projectUsers", res.data.projectUsers);
-      SyncManager.setBaseline(["projectUsers"], res.revs);
-    } else {
-      const res = await ServerBackend.request("/api/auth/register", { user: newUser, projectId: pid });
-      if (!res.ok) return this._err("regErrorMessage", res.message || "등록 실패");
-    }
+    const res = await ServerBackend.request("/api/auth/register", { user: newUser, projectId: pid });
+    if (!res.ok) return this._err("regErrorMessage", res.message || "등록 실패");
     showToast(`✅ [${name}(${empNo})] 멤버 등록 완료 — 멤버 권한(${subsystem})으로 멤버 선택하세요.`);
     ["regEmpNo", "regName", "regDept", "regPwd", "regPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
     const emp = document.getElementById("inputSecurityEmpNo");
@@ -246,9 +143,4 @@ Object.assign(AuthManager, {
     if (typeof I18N !== "undefined") I18N.preview(lang);
     this.openLogin();
   },
-
-
-  // ---------------------------------------------------------------------------
-  // 탭 접근 제어 (activateTab / switchTab 단일 래핑)
-  // ---------------------------------------------------------------------------
 });

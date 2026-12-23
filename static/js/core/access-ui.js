@@ -76,6 +76,9 @@ Object.assign(AuthManager, {
     if (cancel) cancel.style.display = "none";
     const reg = document.getElementById("registerLinkRow");
     if (reg) reg.style.display = "block";
+    // [Workgroup] 암호 스스로 초기화 링크 · 회사 공통 로그인 (auth-server.js — 그 판에만 있는 기능)
+    const rst = document.getElementById("lnkSelfReset");
+    if (rst && this.selfResetAllowed) { rst.style.display = this.selfResetAllowed() ? "" : "none"; if (rst.previousElementSibling) rst.previousElementSibling.style.display = rst.style.display; }
     this._setText("btnLockSubmit", "▶ 작업 시작");
     const langSel = document.getElementById("inputLoginLang");
     if (langSel) langSel.value = (typeof I18N !== "undefined" ? I18N.lang : "ko");
@@ -89,6 +92,7 @@ Object.assign(AuthManager, {
     this._err("lockErrorMessage", "");
     const pwd = document.getElementById("inputSecurityPassword");
     if (pwd) pwd.value = "";
+    if (this._applySso) this._applySso();
     this._overlay(true);
     if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
     setTimeout(() => { const f = emp && (!emp.value || idOnly) ? emp : pwd; if (f) f.focus(); }, 80);

@@ -1,5 +1,4 @@
-// Workgroup 판: core/system-backup.js 의 다른 부분 (서버 DB · 멤버 선택 · 체크아웃 잠금 등). 공통 파일 다음에 불러와 같은 이름을 덮어씀
-// 공통 쪽을 고칠 때 이 파일의 같은 이름도 함께 확인한다 (docs/EDITIONS.md)
+// [Workgroup] 서버 전체 백업 · 자동 백업 (관리자) — 서버 판만의 기능, 공통 백업 화면(BackupPane)이 있으면 부름
 
 // 서버 전체 백업 · 복원은 Workgroup 에만 있음 (공통 쪽에는 이 객체가 없음)
 var SystemBackup = {

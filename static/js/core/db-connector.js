@@ -1,7 +1,6 @@
 // -------------------------------------------------------------
 // [Project Mgmt] 저장소 연결 (DbConnector)
-//  - 서버 주소로 열면 SQLite 서버 방식 (작업자 확인 후 [💾 저장]으로 저장, 충돌 감지)
-//  - 파일로 직접 열면 브라우저 로컬 저장소 방식 (시험용)
+//  - 저장소는 판이 정함 (권한 표 editions.storage): SimpleL = 브라우저(LOCAL) · Workgroup = 서버(SQLITE, [💾 저장]으로 저장, 충돌 감지)
 //  - 하위 주소(/pprjmgmt) 아래에서 열어도 API 는 같은 하위 주소로 보냄
 //  ※ 실제 저장/조회는 js/data-store.js (SyncManager / ServerBackend)
 // -------------------------------------------------------------
@@ -24,13 +23,13 @@ const DbConnector = {
     return "";
   },
 
-  loadConfig() { this.config.mode = "LOCAL"; },  // [Local] 서버 방식 없음
+  loadConfig() { this.config.mode = Edition.get("storage") || "LOCAL"; },   // 판의 저장소 (권한 표 editions.storage)
   saveConfig() {
     try { AppStore.setItem(this.CONFIG_STORAGE_KEY, JSON.stringify({ mode: this.config.mode })); } catch (e) {}
   },
   // ModeGuard 가 주소에 맞춰 바꿈 (서버 주소 → SQLITE, 파일 → LOCAL)
   selectMode(mode) {
-    if (mode !== "LOCAL") return;
+    if (mode !== (Edition.get("storage") || "LOCAL")) return;
     this.config.mode = mode;
     this.saveConfig();
   },

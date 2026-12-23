@@ -67,12 +67,11 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 9,
   "js/modules/weekly": 1,
-  "js/overrides": 4,
   "js/simple": 2
  },
  "js_inline": {
   "js/common": 1,
-  "js/core": 11,
+  "js/core": 14,
   "js/modules/admin": 0,
   "js/modules/board": 53,
   "js/modules/dataio": 4,
@@ -87,7 +86,6 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 36,
   "js/modules/weekly": 22,
-  "js/overrides": 8,
   "js/simple": 46
  },
  "total": {

@@ -594,14 +594,10 @@
     </div>
   </div>
 <template data-edition="workgroup">
-</template>
-<template data-edition="workgroup">
-  <!-- Workgroup 판: 공통 화면 코드의 다른 부분을 덮어씀 (workgroup/webapp/static/js/overrides — docs/EDITIONS.md) -->
-  <script src="static/js/overrides/common-i18n-en.js"></script>
-  <script src="static/js/overrides/core-access-control.js"></script>
-  <script src="static/js/overrides/core-app-boot.js"></script>
-  <script src="static/js/overrides/core-db-connector.js"></script>
-  <script src="static/js/overrides/core-system-backup.js"></script>
+  <!-- Workgroup 판만의 기능 — 공통 코드를 덮어쓰지 않고 더하기만 (docs/EDITIONS.md) -->
+  <script src="static/js/core/auth-server.js"></script>
+  <script src="static/js/core/server-watch.js"></script>
+  <script src="static/js/core/system-backup-server.js"></script>
 </template>
 
   <script src="static/js/simple/simple-defects.js"></script>
