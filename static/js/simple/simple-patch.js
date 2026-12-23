@@ -263,7 +263,8 @@ var SimplePatch = {
       return `<option value="">-</option>` + opts.map(s => `<option value="${esc(s)}"${s === cur ? " selected" : ""}>${esc(s)}</option>`).join("");
     };
 
-    const rowsHtml = filtered.map(r => {
+    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    const rowHtml = r => {
       this._resolveSourceId(r);
       const targets = Array.isArray(r.targets) ? r.targets : [];
       const targetBtns = this.TARGETS.map(t => {
@@ -291,7 +292,7 @@ var SimplePatch = {
         <td class="u-tc">${srcBadge}</td>
         <td class="u-tc"><button type="button" class="btn btn-danger btn-sm" data-patch-act="del" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}" title="삭제">×</button></td>
       </tr>`;
-    }).join("");
+    };
 
     const refDateStr = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : this._today();
     const detailOpen = (typeof RecordPanel !== "undefined" && RecordPanel.isDetailOpen) ? RecordPanel.isDetailOpen("patchTable") : false;
@@ -350,17 +351,21 @@ var SimplePatch = {
               <th style="width:54px;">삭제</th>
             </tr>
           </thead>
-          <tbody id="patchTableBody">
-            ${rowsHtml || `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`}
-          </tbody>
+          <tbody id="patchTableBody"></tbody>
         </table>
       </div>
     `;
     // 화면 전체를 다시 그리므로 공통 머리줄 모양(PageHead)과 고정 칸 + 스크롤 칸(AppShell)을 다시 입힘
     PageHead.normalize(pane); AppShell.wrap(pane);
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
-    if (typeof RecordPanel !== "undefined" && RecordPanel.decorate) RecordPanel.decorate("patch");
-    if (typeof ColResize !== "undefined") ColResize.apply(pane);
+    VList.render("patchTableBody", filtered, {
+      key: r => r.id, row: rowHtml,
+      empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`,
+      after: () => {
+        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        RecordPanel.decorate("patch");
+      }
+    });
+    ColResize.apply(pane);
     this._bind(pane);
   },
 

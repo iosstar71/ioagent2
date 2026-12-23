@@ -191,7 +191,7 @@ const GanttRenderer = {
   _taskRows(task, ctx) {
     const { tl, predWarn, blShow, bySystem } = ctx;
       const trow = this._treeRow(`
-        <span class="lvl-badge lvl-${task.level}">L${task.level}</span>
+        <span class="lvl-badge lvl-${task.level}" data-gid="${escapeAttr(task.id)}">L${task.level}</span>
         <span class="u-fs-xs u-c-muted u-mr-4">[${escapeHtml(task.id)}]</span>
         <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</span>`, task.level);
 
@@ -448,5 +448,21 @@ const GanttRenderer = {
         }
       }
     }
+  }
+};
+// 목록 찾기(Ctrl+F) 연결 — Gantt 도 줄이 많으면 보이는 줄만 그림: 그 Task 자리로 스크롤해 그린 뒤 강조
+VList._ext["tab-gantt"] = {
+  on: () => !!(GanttRenderer._v && GanttRenderer._v.on),
+  items: () => (GanttRenderer._v && GanttRenderer._v.list) || [],
+  key: t => t.id,
+  reveal: t => {
+    const v = GanttRenderer._v, i = v ? v.list.indexOf(t) : -1;
+    if (i === -1) return false;
+    if (v.on) { v.wrap.scrollTop = Math.max(0, i * (v.rowH || 30) - v.wrap.clientHeight / 3); GanttRenderer._vdraw(true); }
+    const b = v.tree.querySelector(`[data-gid="${CSS.escape(String(t.id))}"]`), row = b && b.closest(".gantt-row");
+    if (!row) return false;
+    if (!v.on) row.scrollIntoView({ block: "center" });
+    VList.flash(row);
+    return true;
   }
 };

@@ -1579,18 +1579,18 @@ body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow:
 #wbsTable .wbs-vpad td { padding: 0; border: 0; background: transparent; }
 /* Gantt 칸 경계선: 줄마다 선 요소 대신 배경 무늬 (칸 폭 --gantt-col-w 는 gantt-renderer.js 가 정함, 표시 단위마다 칸 폭이 같음) */
 .gantt-row.gantt-crow { background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(var(--gantt-col-w, 72px) - 1px), rgba(148,163,184,0.22) calc(var(--gantt-col-w, 72px) - 1px), rgba(148,163,184,0.22) var(--gantt-col-w, 72px)); }
-/* 편집할 때만 입력칸 (WbsLazyEdit — 큰 WBS 표): 평소에는 입력칸과 같은 자리 · 폭의 글자, 누르면 입력칸으로 바뀜 */
-#wbsTable .wbs-ed { display: inline-block; box-sizing: border-box; min-height: 24px; padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; font-size: var(--fs-sm, 12px); color: var(--text); }
-#wbsTable .wbs-ed[data-ed] { cursor: text; border-color: var(--line); background: var(--card); }
-#wbsTable .wbs-ed[data-ed]:hover { border-color: var(--line-strong); }
-#wbsTable .wbs-ed:not([data-ed]) { color: var(--muted); }
-#wbsTable .wbs-ed-date { width: 94px; font-size: var(--fs-xs, 11px); }
-#wbsTable .wbs-ed-number { text-align: right; }
-#wbsTable .wbs-ed-date[data-dow="토"] { color: var(--c1); }
-#wbsTable .wbs-ed-date[data-dow="일"] { color: var(--bad); }
-#wbsTable .wbs-ed.wbs-owner { width: 92px; }
-#wbsTable .wbs-ed.date-out-of-range, #wbsTable .wbs-ed.date-reversed, #wbsTable .wbs-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
-#wbsTable .wbs-ed.holiday-date-highlight { background: var(--warn-bg); }
+/* 편집할 때만 입력칸 (LazyEdit — 큰 WBS 표): 평소에는 입력칸과 같은 자리 · 폭의 글자, 누르면 입력칸으로 바뀜 */
+table:is(#wbsTable, .vl-on) .lz-ed { display: inline-block; box-sizing: border-box; min-height: 24px; padding: 3px 4px; border: 1px solid transparent; border-radius: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; font-size: var(--fs-sm, 12px); color: var(--text); }
+table:is(#wbsTable, .vl-on) .lz-ed[data-ed] { cursor: text; border-color: var(--line); background: var(--card); }
+table:is(#wbsTable, .vl-on) .lz-ed[data-ed]:hover { border-color: var(--line-strong); }
+table:is(#wbsTable, .vl-on) .lz-ed:not([data-ed]) { color: var(--muted); }
+table:is(#wbsTable, .vl-on) .lz-ed-date { width: 94px; font-size: var(--fs-xs, 11px); }
+table:is(#wbsTable, .vl-on) .lz-ed-number { text-align: right; }
+table:is(#wbsTable, .vl-on) .lz-ed-date[data-dow="토"] { color: var(--c1); }
+table:is(#wbsTable, .vl-on) .lz-ed-date[data-dow="일"] { color: var(--bad); }
+table:is(#wbsTable, .vl-on) .lz-ed.wbs-owner { width: 92px; }
+table:is(#wbsTable, .vl-on) .lz-ed.date-out-of-range, table:is(#wbsTable, .vl-on) .lz-ed.date-reversed, table:is(#wbsTable, .vl-on) .lz-ed.weight-warn { border-color: var(--bad); background: var(--bad-bg); }
+table:is(#wbsTable, .vl-on) .lz-ed.holiday-date-highlight { background: var(--warn-bg); }
 /* 보이는 줄만 그리는 상자(WBS 표 · Gantt): 글자 칸 ↔ 입력칸이 바뀌며 줄 높이가 조금 달라져도 브라우저가 스크롤을 옮기지 않게
    (옮기면 줄을 다시 그리며 열어 둔 입력칸이 닫힘) */
 .wbs-vbox { overflow-anchor: none; }
@@ -1807,3 +1807,19 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .wr-dep-off td { color: var(--muted); }
 .wr-dep-off td .status-tag { opacity: .5; }
 .wr-dep-crit { font-size: var(--fs-xs); color: var(--text-sub); margin-bottom: 6px; }
+/* 공통 목록 엔진 (VList): 보이는 부분만 그릴 때 위아래 빈 줄 · 표 위 안내 · 찾기 칸 */
+.vl-scroll { overflow-anchor: none; }
+table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
+.vl-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: var(--fs-xs); color: var(--text-sub); }
+.vfind-bar { position: fixed; top: 64px; right: 24px; z-index: 1200; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18); }
+.vfind-bar[hidden] { display: none; }
+.vfind-bar input { width: 260px; font-size: var(--fs-sm); }
+.vfind-count { min-width: 56px; font-size: var(--fs-xs); color: var(--text-sub); text-align: center; }
+.vfind-ico { color: var(--muted); }
+/* 회의 목록: 서브시스템 표시(바탕은 서브시스템 색) · 상태 */
+.badge.mtg-sys { color: var(--on-primary); font-size: var(--fs-xs); padding: 2px 6px; }
+.mtg-link { text-decoration: none; }
+.mtg-st { font-size: var(--fs-xs); font-weight: 700; padding: 2px 8px; border-radius: 12px; border: 1px solid currentColor; }
+.mtg-st.is-plan { color: var(--primary); background: var(--tint-info); }
+.mtg-st.is-done { color: var(--ok); background: var(--ok-bg); }
+.mtg-st.is-cancel { color: var(--muted); background: var(--sub); }

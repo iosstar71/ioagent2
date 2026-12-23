@@ -70,7 +70,7 @@ async function runOnce(page, what) {
     if (kind === "edit") {   // WBS 가운데쯤 보이는 Leaf Task 의 칸 하나 (name · aProg · pStart …) — 값 바꿈 처리 그대로
       if (GShell.current !== "tab-wbs") { GShell.go("tab-wbs"); await frame(); }
       const f = arg || "name";
-      const sp = [...document.querySelectorAll(`#wbsTableBody .wbs-ed[data-ed*='&quot;${f}&quot;'], #wbsTableBody input[data-change-args*='"${f}"']:not([readonly])`)][5];
+      const sp = [...document.querySelectorAll(`#wbsTableBody .lz-ed[data-ed*='&quot;${f}&quot;'], #wbsTableBody input[data-change-args*='"${f}"']:not([readonly])`)][5];
       if (!sp) return -1;
       prep = sp;
     }
@@ -86,7 +86,7 @@ async function runOnce(page, what) {
     }
     else if (kind === "edit") {
       let el = prep;
-      if (el.classList.contains("wbs-ed")) { WbsLazyEdit.open(el, false); el = document.activeElement; }
+      if (el.classList.contains("lz-ed")) { LazyEdit.open(el, false); el = document.activeElement; }
       if (el.type === "text") el.value = el.value + " .";
       else if (el.type === "number" || /pct/.test(el.className)) el.value = String((Number(el.value) + 1) % 100);
       el.dispatchEvent(new Event("change", { bubbles: true }));
@@ -133,7 +133,7 @@ async function traced(page, what) {
 async function openSample(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const page = await ctx.newPage();
-  page.errs = []; page.on("pageerror", e => page.errs.push(e.message));
+  page.errs = []; page.on("pageerror", e => page.errs.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" | ")));
   await page.goto(url); await page.waitForTimeout(1500);
   await page.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"); AuthManager.openLogin(); });
   await login(page, "1234");
@@ -150,7 +150,7 @@ async function openSample(browser, url) {
 async function openProject(browser, url, file) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const page = await ctx.newPage();
-  page.errs = []; page.on("pageerror", e => page.errs.push(e.message));
+  page.errs = []; page.on("pageerror", e => page.errs.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" | ")));
   await page.goto(url); await page.waitForTimeout(1500);
   await page.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"); AuthManager.openLogin(); });
   await login(page, "1234");

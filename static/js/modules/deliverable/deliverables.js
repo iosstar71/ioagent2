@@ -2,7 +2,6 @@
 function renderDeliverablesTable() {
   const tbody = document.getElementById("deliverablesTableBody");
   if (!tbody) return;
-  tbody.innerHTML = "";
 
   const dFilter = document.getElementById("delivDomainFilter") ? document.getElementById("delivDomainFilter").value : "ALL";
   const sysFilter = document.getElementById("delivSubsystemFilter") ? document.getElementById("delivSubsystemFilter").value : "ALL";
@@ -10,7 +9,7 @@ function renderDeliverablesTable() {
   const nameQuery = (document.getElementById("delivNameSearchInput") ? document.getElementById("delivNameSearchInput").value : "").trim().toLowerCase();
 
   const activeRounds = getActiveDeliverableRounds();
-  const chipScope = [];
+  const chipScope = [], items = [];
   deliverablesData.forEach((row, idx) => {
     if (!activeRounds.includes(row.round)) return;
     if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(row.system) !== dFilter) return;
@@ -19,13 +18,13 @@ function renderDeliverablesTable() {
     if (nameQuery && !(row.name || "").toLowerCase().includes(nameQuery)) return;
     chipScope.push(row);
     if (typeof StatusChips !== "undefined" && !StatusChips.match("deliv", row)) return;
-
-    const tr = document.createElement("tr");
-    tr.setAttribute("data-rec-idx", idx);  // 오른쪽 상세 패널 (RecordPanel)
+    items.push({ row, idx });
+  });
+  // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만 (data-rec-idx: 오른쪽 상세 패널)
+  const rowHtml = ({ row, idx }) => {
     const pDay = WBSEngine.getDayOfWeekText(row.pDate);
     const aDay = WBSEngine.getDayOfWeekText(row.aDate);
-
-    tr.innerHTML = `
+    let inner = `
       <td>
         <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "round", "$value", "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
           ${getActiveDeliverableRounds().map(r => `<option value="${r}" ${row.round === r ? "selected" : ""}>${r}</option>`).join("")}
@@ -68,12 +67,12 @@ function renderDeliverablesTable() {
       <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
     `;
     const lock = RowLock.mode("deliverablesData", row);   // 멤버: 상태 · 제출일 · 비고만
-    if (lock !== null) tr.innerHTML = RowLock.html("deliverablesData", tr.innerHTML, lock);
-    tbody.appendChild(tr);
-  });
+    if (lock !== null) inner = RowLock.html("deliverablesData", inner, lock);
+    return `<tr data-rec-idx="${idx}">${inner}</tr>`;
+  };
+  VList.render(tbody, items, { key: it => it.row._uid || it.idx, row: rowHtml, after: () => RecordPanel.decorate("deliv") });
   if (typeof StatusChips !== "undefined") StatusChips.render("deliv", chipScope);
   if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();  // 첨부파일 수 (서버 방식, 처음 한 번)
-  if (typeof RecordPanel !== "undefined") RecordPanel.decorate("deliv");
 }
 
 function addNewDeliverable() {

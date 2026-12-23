@@ -301,10 +301,16 @@ var GShell = {
     if (typeof MailReport !== "undefined") items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
     if (typeof MilestoneDeck !== "undefined") items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) {} }, 120); } });
     items.push({ kind: "관리", text: "법적 고지", sub: "", act: () => LegalNotice.open() });
-    (typeof wbsData !== "undefined" ? wbsData : []).forEach(t => items.push({ kind: "WBS", text: `${t.id} ${t.name || ""}`, sub: t.system || "", act: () => this.revealWbs(t.id) }));
-    (typeof reqMasterData !== "undefined" ? reqMasterData : []).forEach(r => items.push({ kind: "요구사항", text: `${r.id} ${r.name || ""}`, sub: r.system || "", act: () => this.reveal("tab-req", r.id) }));
-    (typeof defectData !== "undefined" ? defectData : []).forEach(d => items.push({ kind: "결함", text: `${d.id} ${d.title || ""}`, sub: d.system || "", act: () => this.reveal("tab-defects", d.id) }));
-    (typeof vocData !== "undefined" ? vocData : []).forEach(v => items.push({ kind: "VOC", text: `${v.id} ${v.title || ""}`, sub: v.system || "", act: () => this.reveal("tab-voc", v.id) }));
+    // 기록: ID · 이름(제목) · 담당(담당자 · 요청자 · 작성자) — 고르면 그 화면의 그 행으로 (보이는 부분만 그리는 목록도 VList 가 그 자리로)
+    const who = r => [r.owner, r.manager, r.requester, r.assignee].filter(Boolean).join(" ");
+    const rec = (kind, list, title, tab, key) => (Array.isArray(list) ? list : []).forEach(r => r && items.push({ kind, text: `${r.id || ""} ${title(r) || ""}`.trim(), sub: [r.system, who(r)].filter(Boolean).join(" · "), act: () => tab === "tab-wbs" ? this.revealWbs(r.id) : this.reveal(tab, key ? key(r) : r.id) }));
+    rec("WBS", typeof wbsData !== "undefined" && wbsData, t => t.name, "tab-wbs");
+    rec("요구사항", typeof reqMasterData !== "undefined" && reqMasterData, r => r.name, "tab-req");
+    rec("VOC", typeof vocData !== "undefined" && vocData, v => v.title, "tab-voc");
+    rec("결함", typeof defectData !== "undefined" && defectData, d => d.title, "tab-defects");
+    rec("산출물", typeof deliverablesData !== "undefined" && deliverablesData, d => d.name, "tab-deliverables", d => d._uid || deliverablesData.indexOf(d));
+    rec("패치", typeof patchData !== "undefined" && patchData, x => x.content, "tab-patch");
+    rec("외부 의존", typeof dependencyData !== "undefined" && dependencyData, x => x.title, "tab-dep");
     (typeof projectUsers !== "undefined" ? projectUsers : []).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) {} this.reveal(null, u.empNo); }, 200); } }));
     return items;
   },
@@ -357,6 +363,7 @@ var GShell = {
   reveal(tabId, text) {
     if (tabId) this.go(tabId);
     setTimeout(() => {
+      if (text && VList.revealKey(tabId || this.current, text)) return;   // 공통 목록: 화면 밖 행도 그 자리로 (행 열쇠 = ID)
       const pane = document.querySelector(".tab-pane.active");
       if (!pane || !text) return;
       const rows = pane.querySelectorAll("tr");

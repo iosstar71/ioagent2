@@ -66,7 +66,8 @@ var UserAdmin = {
     });
     const admins = this.users.filter(u => u.sysAdmin).length;
     document.getElementById("uaSummary").textContent = `등록 멤버 ${this.users.length}명 · 관리자 ${admins}명 · 프로젝트 ${this.projects.length}개 — 표시 ${rows.length}명`;
-    body.innerHTML = rows.map(u => {
+    // 행 그리기는 공통 목록 엔진(VList) — 멤버가 많으면 보이는 부분만
+    VList.render(body, rows, { key: u => u.empNo, text: u => `${u.empNo} ${u.name || ""} ${u.dept || ""}`, empty: `<tr><td class="u-tc u-p-18 u-c-muted" colspan="6">조건에 맞는 멤버가 없습니다.</td></tr>`, row: u => {
       const chips = u.sysAdmin
         ? `<span class="ua-chip ua-admin">모든 프로젝트 · 관리자</span>`
         : (Object.keys(u.projectRoles || {}).filter(pid => this.projects.some(p => p.id === pid)).map(pid => {
@@ -84,8 +85,8 @@ var UserAdmin = {
           <button class="btn btn-danger btn-sm" data-click="UserAdmin.remove" data-click-args="${UiEvents.args(u.empNo)}">삭제</button>
         </td>
       </tr>`;
-    }).join("") || `<tr><td class="u-tc u-p-18 u-c-muted" colspan="6">조건에 맞는 멤버가 없습니다.</td></tr>`;
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("uaPane"));
+    }, after: st => I18N.translateTree(st.tbody) });
+    I18N.translateTree(document.getElementById("uaPane"));
   },
 
   // ---- 편집 창 ----

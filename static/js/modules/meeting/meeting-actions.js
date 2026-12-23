@@ -91,19 +91,12 @@ Object.assign(MeetingManager, {
 
     const tbody = document.getElementById("aiTrackerTableBody");
     if (!tbody) return;
-    tbody.innerHTML = "";
-
-    if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td class="u-tc u-p-24 u-c-muted" colspan="11">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`;
-      return;
-    }
 
     const flatAll = [];
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => flatAll.push(a)));
-    filtered.forEach((act, idx) => {
-      const tr = document.createElement("tr");
+    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    const rowHtml = (act, idx) => {
       const flatIdx = flatAll.findIndex(a => a && String(a.id) === String(act.id));
-      if (flatIdx >= 0) tr.setAttribute("data-rec-idx", String(flatIdx));
       const isDelayed = (act.status === "진행중" && act.targetDate && act.targetDate < repDate);
       const sysTag = act.system || act.meetingSystem || "ALL";
       const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
@@ -116,11 +109,8 @@ Object.assign(MeetingManager, {
           ddayTag = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
         }
       }
-      tr.setAttribute("data-rec-key", String(act.id));
-      tr.className = "ai-row";
-      tr.title = "행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)";
       const opt = v => `<option value="${v}"${act.status === v ? " selected" : ""}>${v}</option>`;
-      tr.innerHTML = `
+      return `<tr class="ai-row"${flatIdx >= 0 ? ` data-rec-idx="${flatIdx}"` : ""} data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}">
         <td class="ai-c">${idx + 1}</td>
         <td class="ai-c ai-id">${escapeHtml(act.id)}</td>
         <td class="ai-c"><span class="badge ai-sys" data-sys-color="${escapeAttr(this.getSubsystemColor(sysTag))}">${escapeHtml(sysTag)}</span></td>
@@ -133,13 +123,16 @@ Object.assign(MeetingManager, {
         <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.targetDate || "-")}${escapeHtml(ddayTag)}</span></td>
         <td class="ai-c ai-act">
           <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행중")}${opt("완료")}${opt("삭제")}</select>
-        </td>
-      `;
-      const sys = tr.querySelector(".ai-sys");
-      if (sys) sys.style.background = sys.getAttribute("data-sys-color");
-      tbody.appendChild(tr);
+        </td></tr>`;
+    };
+    VList.render(tbody, filtered, {
+      key: a => a.id, row: rowHtml,
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="11">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
+      after: st => {
+        st.tbody.querySelectorAll(".ai-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); });
+        RecordPanel.decorate("action");
+      }
     });
-    if (typeof RecordPanel !== "undefined") RecordPanel.decorate("action");
   },
 
 

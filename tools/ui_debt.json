@@ -51,7 +51,7 @@
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 4,
-  "js/modules/meeting": 41,
+  "js/modules/meeting": 38,
   "js/modules/progress": 22,
   "js/modules/report": 13,
   "js/modules/requirement": 0,
@@ -71,7 +71,7 @@
   "js/modules/deliverable": 2,
   "js/modules/dependency": 0,
   "js/modules/master": 33,
-  "js/modules/meeting": 44,
+  "js/modules/meeting": 41,
   "js/modules/progress": 12,
   "js/modules/report": 8,
   "js/modules/requirement": 0,
@@ -80,13 +80,13 @@
   "js/modules/todo": 0,
   "js/modules/wbs": 36,
   "js/modules/weekly": 22,
-  "js/simple": 46
+  "js/simple": 45
  },
  "total": {
   "css_important": 0,
   "html_inline": 325,
   "html_inline_hex": 4,
-  "js_hex": 124,
-  "js_inline": 262
+  "js_hex": 121,
+  "js_inline": 258
  }
 }

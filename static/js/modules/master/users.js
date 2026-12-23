@@ -10,7 +10,6 @@ function renderProjectUsersTable() {
   const rows = projectUsers.map((u, idx) => ({ u, idx })).filter(x => ProjectContext.isAdminUser(x.u) || ProjectContext.member(x.u, pid));
   const amAdmin = ProjectManager.isAdmin();
   if (tbody) {
-    tbody.innerHTML = "";
     const info = document.getElementById("projectUsersScopeInfo");
     if (info) {
       const p = ProjectContext.info();
@@ -19,16 +18,15 @@ function renderProjectUsersTable() {
     }
     const copyBtn = document.getElementById("btnCopyUsers");
     if (copyBtn) copyBtn.style.display = amAdmin ? "" : "none";
-    rows.forEach(({ u, idx }) => {
+    // 행 그리기는 공통 목록 엔진(VList) — 멤버가 많으면 보이는 부분만
+    const rowHtml = ({ u, idx }) => {
       const isAdminAccount = (u.empNo || "").toLowerCase() === "admin";
       const asg = ProjectManager.userAssignment(u);
       const role = asg.role;
       const sysAdm = ProjectManager.isSysAdmin();
       const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || sysAdm || asg.admin);   // 시스템 관리자 역할은 시스템 관리자만 줌
       const roleOpts = roles.map(r => `<option value="${r}" ${role === r ? "selected" : ""}>${AuthManager.ROLE_DESCS[r]}</option>`).join("");
-      const tr = document.createElement("tr");
-      tr.setAttribute("data-rec-idx", String(idx));
-      tr.innerHTML = `
+      return `<tr data-rec-idx="${idx}">
         <td><input class="u-bold" type="text" value="${escapeHtml(u.empNo)}" style="width:105px;" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} data-change="setProjectUserEmpNo" data-change-args="${UiEvents.args(idx, "$trim")}"></td>
         <td><input type="text" value="${escapeHtml(u.name || "")}" style="width:100px;" data-change="UiH.set" data-change-args="${UiEvents.args("projectUsers", idx, "name", "$trim", "persistChanges")}"></td>
         <td>
@@ -54,10 +52,12 @@ function renderProjectUsersTable() {
         </td>
         ${typeof DownloadGuard !== "undefined" ? DownloadGuard.cellHtml(idx, u) : ""}
         <td><button class="btn btn-danger btn-sm" data-click="deleteProjectUser" data-click-args="${UiEvents.args(idx)}" ${isAdminAccount || (asg.admin && !amAdmin) ? "disabled title='기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다.'" : "title='이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)'"}>×</button></td>
-      `;
-      tbody.appendChild(tr);
+      </tr>`;
+    };
+    VList.render(tbody, rows, {
+      key: x => x.u.empNo, row: rowHtml, text: x => `${x.u.empNo} ${x.u.name || ""} ${ProjectManager.userAssignment(x.u).dept || ""} ${ProjectManager.userAssignment(x.u).subsystem || ""}`,
+      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("projectUsersTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
     });
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("projectUsersTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
   }
   // 권한 등급별 인원 통계 (이 프로젝트 기준)
   const list = rows.map(x => x.u);

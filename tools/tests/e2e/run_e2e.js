@@ -692,7 +692,7 @@ async function main() {
     await wc.evaluate(async () => { GShell.go("tab-wbs"); changeTheme("light"); await new Promise(x => setTimeout(x, 300)); const box = document.getElementById("wbsTable").closest(".table-container"); box.scrollTop = box.scrollHeight / 2; await new Promise(x => setTimeout(x, 300)); });   // 가운데 = 늘린 복사본 줄 (원래 자료는 건드리지 않음)
     // 화면 가운데 보이는 줄의 Task 이름 칸 (그려 둔 여유 줄은 화면 밖이라 누르면 스크롤이 움직임)
     const typeId = await wc.evaluate(() => { const b = document.getElementById("wbsTable").closest(".table-container").getBoundingClientRect(); const el = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); const tr = el && el.closest("tr[data-wbs-id]"); return tr ? tr.dataset.wbsId : ""; });
-    const typeCell = wc.locator(`#wbsTableBody tr[data-wbs-id="${typeId}"] .wbs-ed.wbs-in-name[data-ed]`);
+    const typeCell = wc.locator(`#wbsTableBody tr[data-wbs-id="${typeId}"] .lz-ed.wbs-in-name[data-ed]`);
     await typeCell.click(); await wc.keyboard.press("Control+A"); await wc.keyboard.type("TYPED-THEN-SCROLLED");
     const typed = await wc.evaluate(async id => { const box = document.getElementById("wbsTable").closest(".table-container"); box.scrollTop += 3000; await new Promise(x => setTimeout(x, 400)); return (wbsData.find(t => t.id === id) || {}).name; }, typeId);
     check("Large WBS: text typed in a cell is kept when the row scrolls out of view", typed === "TYPED-THEN-SCROLLED", String(typed));
@@ -703,7 +703,7 @@ async function main() {
       r.on = WbsVirtual.on; r.top = rows(); box.scrollTop = box.scrollHeight; await new Promise(x => setTimeout(x, 300)); r.bottom = rows();
       const last = [...document.querySelectorAll("#wbsTableBody tr[data-wbs-id]")].pop(); r.lastOk = !!last && last.dataset.wbsId === WbsVirtual.items[WbsVirtual.items.length - 1].row.id;
       r.inputs = document.querySelectorAll("#wbsTableBody input").length;
-      const sp = document.querySelector("#wbsTableBody .wbs-ed.wbs-in-name[data-ed]"); const id = sp.closest("tr").dataset.wbsId;
+      const sp = document.querySelector("#wbsTableBody .lz-ed.wbs-in-name[data-ed]"); const id = sp.closest("tr").dataset.wbsId;
       sp.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
       const inp = document.activeElement; r.swap = inp.tagName === "INPUT"; inp.value = "BIG-EDIT"; inp.dispatchEvent(new Event("change", { bubbles: true }));
       await new Promise(x => setTimeout(x, 300)); r.saved = (wbsData.find(t => t.id === id) || {}).name === "BIG-EDIT";
@@ -728,6 +728,60 @@ async function main() {
     // 속도 기준 (CPU 4배 느리게): 예전 WBS 12초 · Gantt 11초 · 테마 7.6초. 측정 흔들림을 감안해 기준은 처음 열기 1초 · 그 밖 0.6초
     check("Large project speed (CPU x4): WBS / Gantt first open under 1s, switching back, theme and light screens under 0.6s",
       speed.wbs < 1000 && speed.gantt < 1000 && speed.req < 600 && speed.wbs2 < 600 && speed.theme < 600 && speed.mywork < 600 && speed.gantt2 < 600, JSON.stringify(speed) + " rows " + bigSet);
+    // 공통 목록 엔진(VList): 줄이 많은 목록은 모두 같은 방식 — 보이는 부분만 · 누르면 입력칸 · 찾기(Ctrl+F · 자료 전체 · 모든 칸) · 화면 밖 행으로 이동
+    const vl = await wc.evaluate(async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms)), o = {}, S = x => JSON.parse(JSON.stringify(x));
+      const keep = { req: reqMasterData.slice(), voc: vocData.slice(), def: defectData.slice(), patch: patchData.slice() };
+      const grow = (arr, n, f) => { const base = arr.length ? arr.slice() : [{ id: "X", system: getAllSubsystemNames()[0] || "A", content: "x", title: "x", status: "" }]; let k = 0; while (arr.length < n) base.forEach(r => { if (arr.length < n) { const c = S(r); c._uid = "vl" + (++k) + "_" + (r._uid || ""); f(c, k); arr.push(c); } }); };
+      grow(reqMasterData, 300, (c, k) => { c.id = "REQ-VL-" + k; c.name = "VL 요구 " + k; c.detail = "상세 VLWORD" + k; });
+      grow(vocData, 300, (c, k) => { c.id = "VOC-VL-" + k; });
+      grow(defectData, 300, (c, k) => { c.id = "DEF-VL-" + k; });
+      grow(patchData, 300, (c, k) => { c.id = "PAT-VL-" + k; });
+      // 앞 시험이 걸어 둔 조회 조건을 풂
+      ["reqDomainFilter", "reqSubsystemFilter", "reqOriginFilter", "vocDomainFilter", "vocSubsystemFilter", "vocStageFilter", "vocJudgeFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; });
+      ["req", "voc"].forEach(k => { StatusChips._v[k] = "ALL"; });
+      ["tab-req", "tab-voc", "tab-defects", "tab-patch"].forEach(t => ScreenRender._stale.add(t));   // 자료를 늘렸으니 열 때 다시 그림
+      const lists = [["tab-req", "reqMasterTableBody"], ["tab-voc", "vocTableBody"], ["tab-defects", "defectTableBody"], ["tab-patch", "patchTableBody"]];
+      o.screens = [];
+      for (const [tab, tb] of lists) {
+        GShell.go("tab-home"); await wait(150);
+        const t0 = performance.now(); GShell.go(tab); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const ms = Math.round(performance.now() - t0), st = VList._lists[tb];
+        o.screens.push(`${tab}:${st && st.on ? "on" : "off"}:${document.querySelectorAll("#" + tb + " > tr").length}:${ms}`);
+      }
+      // 찾기: 상세 칸(첫 화면에 그려지지 않은 300번째 행) — 자료 전체 · 모든 칸
+      GShell.go("tab-req"); await wait(300);
+      const box = document.getElementById("reqMasterTableBody").closest(".table-container"); box.scrollTop = 0; await wait(150);
+      o.why = [GShell.current, VList._lists.reqMasterTableBody.on, VList._lists.reqMasterTableBody.items.length, VList.inTab(GShell.current).length].join();
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true, cancelable: true }));
+      o.ctrlF = !!document.getElementById("vFindBar") && !document.getElementById("vFindBar").hidden;
+      if (!o.ctrlF) VFind.open();
+      const last = reqMasterData[reqMasterData.length - 1];
+      document.getElementById("vFindInput").value = last.detail; VFind.search(); await wait(300);
+      o.find = document.getElementById("vFindCount").textContent + "/" + !!document.querySelector(`#reqMasterTableBody tr.g-flash[data-vkey="${CSS.escape(last.id)}"]`);
+      VFind.close();
+      o.homeKeepsBrowserFind = !VList.wantsFind("tab-home");
+      // 글자 칸 → 누르면 입력칸 → 값 저장
+      const sp = document.querySelector('#reqMasterTableBody .lz-ed[data-ed*="&quot;name&quot;"]');
+      const vkey = sp && sp.closest("tr").dataset.vkey;
+      if (sp) { sp.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); const inp = document.activeElement; o.swap = inp.tagName; inp.value = "VL-EDIT"; inp.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); }
+      o.saved = (reqMasterData.find(r => r.id === vkey) || {}).name === "VL-EDIT";
+      // Ctrl+K 에서 고른 화면 밖 결함 → 그 행으로
+      const far = defectData[defectData.length - 3];
+      GShell.reveal("tab-defects", far.id); await wait(800);
+      o.reveal = !!document.querySelector(`#defectTableBody tr.g-flash[data-vkey="${CSS.escape(far.id)}"]`);
+      o.palette = GShell._items().some(i => i.kind === "패치" && i.text.indexOf("PAT-VL-1 ") === 0);
+      reqMasterData.length = 0; keep.req.forEach(r => reqMasterData.push(r));
+      vocData.length = 0; keep.voc.forEach(r => vocData.push(r));
+      defectData.length = 0; keep.def.forEach(r => defectData.push(r));
+      patchData.length = 0; keep.patch.forEach(r => patchData.push(r));
+      ScreenRender._stale.add("tab-req"); GShell.go("tab-home"); await wait(150); GShell.go("tab-req"); await wait(300);
+      o.small = VList._lists.reqMasterTableBody.on === false && !document.querySelector("#reqMasterTableBody .lz-ed");
+      return o;
+    });
+    check("Common list engine: requirements / VOC / defects / patch with 300 rows draw only the visible rows (under 100) and open under 0.6s; Ctrl+F opens list find over all rows and columns; text until clicked then the input (saved); Ctrl+K moves to an off-screen row; small lists unchanged",
+      vl.screens.every(x => { const [, on, n, ms] = x.split(":"); return on === "on" && +n < 100 && +ms < 600; }) && vl.ctrlF && /^1 \/ 1\/true$/.test(vl.find) && vl.homeKeepsBrowserFind
+      && vl.swap === "INPUT" && vl.saved && vl.reveal && vl.palette && vl.small, JSON.stringify(vl));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };

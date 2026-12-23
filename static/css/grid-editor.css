@@ -830,8 +830,8 @@ body.wbs-sheet-open {
   #wbsTable.rz-fixed tbody td .wbs-in-pct,
   #wbsTable.rz-fixed tbody td .wbs-owner,
   #wbsTable.rz-fixed tbody td .wbs-in-out,
-  #wbsTable.rz-fixed tbody td .wbs-ed-date,
-  #wbsTable.rz-fixed tbody td .wbs-ed.wbs-owner {
+  #wbsTable.rz-fixed tbody td .lz-ed-date,
+  #wbsTable.rz-fixed tbody td .lz-ed.wbs-owner {
     width: 100%;
     min-width: 0;
     max-width: 100%;

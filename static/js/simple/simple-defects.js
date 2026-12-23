@@ -255,9 +255,8 @@ var SimpleDefects = {
     };
     const stTagMap = { "진행전": "tag-ready", "대기": "tag-ready", "진행": "tag-progress", "완료": "tag-completed", "보류": "tag-hold", "삭제": "tag-del" };
 
-    tbody.innerHTML = filtered.length === 0
-      ? `<tr><td colspan="12" class="u-tc u-c-muted" style="padding:28px;">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`
-      : filtered.map((v) => {
+    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    const rowHtml = (v) => {
           const judge = SimpleDefects._getJudge(v);
           const dst = SimpleDefects._getDefectStatus(v);
           const stage = v.testStage || v.stage || "통합테스트";
@@ -320,12 +319,17 @@ var SimpleDefects = {
               <div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-df-act="patch" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" title="패치 목록으로 복사">🚀</button><button type="button" class="btn btn-danger btn-sm" ${dis} data-df-act="del" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" title="삭제">×</button></div>
             </td>
           </tr>`;
-        }).join("");
-
-    if (typeof RecordPanel !== "undefined" && RecordPanel.decorate) RecordPanel.decorate("defect");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("defectTable", 12, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
-    if (typeof ColResize !== "undefined") { const dt = document.getElementById("defectTable"); if (dt) ColResize.apply(dt); }
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(tbody);
+    };
+    VList.render(tbody, filtered, {
+      key: v => v.id, row: rowHtml,
+      empty: `<tr><td colspan="12" class="u-tc u-c-muted u-p-24">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`,
+      after: () => {
+        RecordPanel.decorate("defect");
+        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("defectTable", 12, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        ColResize.apply(document.getElementById("defectTable"));
+        I18N.translateTree(tbody);
+      }
+    });
   },
 
   exportExcel() {

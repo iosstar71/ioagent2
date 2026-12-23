@@ -249,6 +249,18 @@ const WBSEngine = {
     return n;
   },
 
+  // 상위 L2 Task (번호 앞 두 자리 = L2 번호) — 단계 표 · 보고서가 Task × 단계마다 부르므로 목록 하나에 한 번 찾아 두고
+  //  다음 이벤트에서 버림 (같은 계산 안에서만 재사용 — 고친 뒤에는 늘 새로)
+  _l2Of(task, list) {
+    let c = this._l2Cache;
+    if (!c || c.list !== list || c.n !== list.length) {
+      c = this._l2Cache = { list, n: list.length, map: new Map() };
+      list.forEach(d => { if (d && d.level === 2) c.map.set(d.system + "|" + d.id, d); });
+      if (typeof setTimeout === "function") setTimeout(() => { if (this._l2Cache === c) this._l2Cache = null; }, 0);
+    }
+    return c.map.get(task.system + "|" + String(task.id).split(".").slice(0, 2).join("."));
+  },
+
   // 과업이 특정 SDLC 단계에 매칭되는지 판별
   matchTaskToPhase(task, phase, allData) {
     if (!task || !phase) return false;
@@ -257,7 +269,7 @@ const WBSEngine = {
 
     // 부모 L2 과업명도 함께 참조하여 계층 과업 판별
     if (task.id && task.level > 2) {
-      const l2 = list.find(d => d.system === task.system && d.level === 2 && task.id.startsWith(d.id + "."));
+      const l2 = this._l2Of(task, list);
       if (l2 && l2.name) searchText = (l2.name + " " + searchText).toLowerCase();
     }
 

@@ -165,7 +165,7 @@ var DepList = {
     return `<select class="${cls || ""}" data-dep-field="${field}" data-dep-key="${this._esc(key)}">${list.map(o => `<option value="${this._esc(o)}"${o === val ? " selected" : ""}>${this._esc(o)}</option>`).join("")}</select>`;
   },
   _in(field, key, val, cls, ph, type) {
-    return `<input type="${type || "text"}" class="${cls || "u-w100"}" value="${this._esc(val)}"${ph ? ` placeholder="${this._esc(ph)}"` : ""} data-dep-field="${field}" data-dep-key="${this._esc(key)}">`;
+    return `<input type="${type || "text"}" class="${cls || "u-w100"}" value="${this._esc(val)}"${ph ? ` placeholder="${this._esc(ph)}"` : ""}${field === "owner" ? ' list="depOwnerList"' : ""} data-dep-field="${field}" data-dep-key="${this._esc(key)}">`;
   },
   _chips(v) {
     const d = v.dep;
@@ -251,16 +251,23 @@ var DepList = {
             <th class="dep-c-links">관련 Task · 일반작업</th><th class="dep-c-owner">담당자</th><th class="lt-c-date">필요일</th><th class="lt-c-date">회신 예정일</th>
             <th class="lt-c-status">진행 상태</th><th class="dep-c-warn">경고</th><th class="dep-c-check">최근 확인일</th><th class="lt-c-del">삭제</th>
           </tr></thead>
-          <tbody id="depTableBody">${rows.map(v => this._row(v)).join("") || `<tr><td colspan="15" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`}</tbody>
+          <tbody id="depTableBody"></tbody>
         </table>
       </div>
       <datalist id="depOwnerList">${this.members().map(n => `<option value="${esc(n)}">`).join("")}</datalist>`;
-    pane.querySelectorAll('[data-dep-field="owner"]').forEach(i => i.setAttribute("list", "depOwnerList"));
     PageHead.normalize(pane); AppShell.wrap(pane);
-    GridPaste.appendNewRow(this.TABLE, 15, "title", I18N.t("+ 새 외부 의존 입력 (Enter 로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V 로 붙여넣기)"));
-    RecordPanel.decorate("dep");
-    if (typeof ColResize !== "undefined") ColResize.apply(pane);
     I18N.translateTree(pane);
+    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    VList.render("depTableBody", rows, {
+      key: v => v.dep.id, row: v => this._row(v), text: v => Object.values(v.dep).filter(x => typeof x === "string").join(" "),
+      empty: `<tr><td colspan="15" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
+      after: st => {
+        GridPaste.appendNewRow(this.TABLE, 15, "title", I18N.t("+ 새 외부 의존 입력 (Enter 로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V 로 붙여넣기)"));
+        RecordPanel.decorate("dep");
+        I18N.translateTree(st.tbody);
+      }
+    });
+    ColResize.apply(pane);
     this._bind(pane);
   },
   _bind(pane) {

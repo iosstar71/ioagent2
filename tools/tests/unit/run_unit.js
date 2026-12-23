@@ -547,6 +547,17 @@ async function meetingTemplateTests() {
   eq("staff: year total, and actual only up to the reference month", [M.mmSum({ "2027-01": 0.5, "2027-02": 1.25, "2027-03": 1 }, ["2027-01", "2027-02", "2027-03"]), M.mmSum({ "2027-01": 0.5, "2027-02": 1 }, ["2027-01", "2027-02"], "2027-01")], [2.75, 0.5]);
 }
 
+// ---- SDLC 단계 맞추기 (WBSEngine.matchTaskToPhase — 상위 L2 이름도 봄, L2 는 목록마다 한 번 찾아 둠) ----
+{
+  const { WBSEngine: E } = load();
+  const list = [{ id: "1", system: "A", level: 1, name: "A" }, { id: "1.1", system: "A", level: 2, name: "분석 단계" }, { id: "1.1.1", system: "A", level: 3, name: "인터뷰" },
+    { id: "1.2", system: "A", level: 2, name: "구현" }, { id: "1.2.1", system: "A", level: 3, name: "화면 개발" }, { id: "1.1", system: "B", level: 2, name: "구현" }];
+  const ph = { name: "분석", keywords: ["분석"] };
+  eq("phase: a level-3 task matches by its own L2 name (same number in another subsystem is not mixed up)", [E.matchTaskToPhase(list[2], ph, list), E.matchTaskToPhase(list[4], ph, list), E.matchTaskToPhase({ id: "1.1.1", system: "B", level: 3, name: "x" }, ph, list)], [true, false, false]);
+  list[1].name = "설계"; list.push({ id: "9", system: "Z", level: 1, name: "Z" });
+  eq("phase: a renamed L2 is seen after the list changes", E.matchTaskToPhase(list[2], ph, list), false);
+}
+
 // ---- 암호 저장 형식 (PwdHash — SimpleL: 1차 해시를 PBKDF2 로 감쌈) ----
 async function pwdHashTests() {
   const P = require(path.join(ROOT, "static/js/core/pwd-hash.js")), nodeCrypto = require("crypto");

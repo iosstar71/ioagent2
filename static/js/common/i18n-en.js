@@ -13,6 +13,12 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "전체에서 찾기": "Find in all rows",
+    "이 목록 전체에서 찾기 (모든 칸)": "Find in this whole list (all columns)",
+    "행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)": "Click a row to view it on the right (edit in the minutes)",
+    "이전": "Previous",
+    "다음": "Next",
+    "없음": "None",
     "도메인별 서브시스템 요약 (서브시스템 한 줄씩 — 서브시스템이 많을 때)": "Subsystem summary by domain (one row per subsystem — for many subsystems)",
     "도메인 요약형": "Domain summary",
     "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)": "Standard + subsystem summary by domain (large projects — instead of one slide per subsystem)",
@@ -5113,6 +5119,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "{n}건 — 줄이 많아 보이는 부분만 그립니다": "{n} rows — only the visible part is drawn",
     "{y} 합계": "{y} total",
     "{y}년": "{y}",
     "{y}년 {m}월": "{y}-{m}",

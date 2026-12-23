@@ -79,7 +79,7 @@ async function switchProject(page, pid) {
 
 // 큰 WBS 표(보이는 줄만 그릴 때)는 칸이 글자로 그려지고 누르면 입력칸이 됨 — 지금 그려진 칸을 모두 입력칸으로
 async function openLazyInputs(page) {
-  await page.evaluate(() => document.querySelectorAll("#wbsTableBody .wbs-ed[data-ed]").forEach(sp => WbsLazyEdit.open(sp, false, true)));   // 포커스는 옮기지 않음 (옮기면 스크롤이 움직여 줄을 다시 그림)
+  await page.evaluate(() => document.querySelectorAll("#wbsTableBody .lz-ed[data-ed]").forEach(sp => LazyEdit.open(sp, false, true)));   // 포커스는 옮기지 않음 (옮기면 스크롤이 움직여 줄을 다시 그림)
 }
 
 async function waitApp(page, extra) {
@@ -610,7 +610,7 @@ async function localMain() {
     const det = await page.evaluate(() => ({ tab: document.querySelector(".tab-pane.active").id, open: WbsDetail.isOpen(), id: WbsDetail._id, sel: !!document.querySelector("#wbsTableBody tr.neo-sel") }));
     check("Neo: auto to-do item opens WBS with the right-side detail panel (row highlighted)", det.tab === "tab-wbs" && det.open && det.sel && !!det.id, JSON.stringify(det));
     await page.fill('#neoDetail input[data-change-args*="aProg"]', String(target.orig)); await page.keyboard.press("Tab"); await page.waitForTimeout(900);
-    const edited = await page.evaluate(id => { const t = wbsData.find(x => x.id === id); const tr = document.querySelector(`#wbsTableBody tr[data-wbs-id="${id}"]`); return { a: t.aProg, still: WbsDetail.isOpen(), cell: tr ? Array.prototype.some.call(tr.querySelectorAll("input, .wbs-ed"), i => (i.tagName === "INPUT" ? i.value : i.textContent) === String(t.aProg)) : null }; }, det.id);   // 큰 표의 칸은 글자(.wbs-ed)
+    const edited = await page.evaluate(id => { const t = wbsData.find(x => x.id === id); const tr = document.querySelector(`#wbsTableBody tr[data-wbs-id="${id}"]`); return { a: t.aProg, still: WbsDetail.isOpen(), cell: tr ? Array.prototype.some.call(tr.querySelectorAll("input, .lz-ed"), i => (i.tagName === "INPUT" ? i.value : i.textContent) === String(t.aProg)) : null }; }, det.id);   // 큰 표의 칸은 글자(.lz-ed)
     check("Neo: editing in the detail panel updates WBS data and table", Number(edited.a) === Number(target.orig) && edited.still && edited.cell !== false, JSON.stringify(edited));
     await page.keyboard.press("Escape"); await page.waitForTimeout(200);
     await page.click('#neoStatusChips .neo-chip[data-click-args*="완료"]'); await page.waitForTimeout(500);
@@ -1059,7 +1059,7 @@ async function serverScenarios() {
     const tabOk = visited >= 11 && await a.evaluate(() => document.querySelector(".tab-pane.active").id === "tab-master");
     await a.click('.g-group[data-group="sc"]'); await a.waitForTimeout(150);
     await a.click('.g-nav-top .g-sub[data-tab="tab-wbs"]'); await a.waitForTimeout(400);
-    const lazyName = a.locator('#wbsTableBody .wbs-ed.wbs-in-name[data-ed]').first();
+    const lazyName = a.locator('#wbsTableBody .lz-ed.wbs-in-name[data-ed]').first();
     if (await lazyName.count()) { await lazyName.click(); await a.waitForTimeout(100); }   // 큰 표: 글자 칸을 누르면 입력칸
     const nameInput = a.locator(`#tab-wbs [data-change="UiH.set"][data-change-args*='"name"']`).first();
     await nameInput.fill("CSP-UI-EDIT"); await nameInput.press("Tab"); await a.waitForTimeout(300);

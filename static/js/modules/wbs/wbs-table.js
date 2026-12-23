@@ -16,7 +16,7 @@ function renderWbsTable() {
   let _focus = null;
   if (_act && _act !== document.body && tbody.contains(_act)) {
     const _tr = _act.closest("tr[data-wbs-id]");
-    if (_tr) _focus = { id: _tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(_act) };
+    if (_tr) _focus = { id: _tr.getAttribute("data-wbs-id"), key: LazyEdit.keyOf(_act) };
   }
   const _preserve = {
     scrollTop: _box ? _box.scrollTop : 0,
@@ -252,7 +252,7 @@ var WbsVirtual = {
     this.box = tbody.closest(".table-container");
     const t = document.getElementById("wbsTable");
     this.on = items.length > this.THRESHOLD && !!this.box;
-    if (t) t.classList.toggle("wbs-virtual", this.on);
+    if (t) { t.classList.toggle("wbs-virtual", this.on); t.classList.toggle("vl-on", this.on); }
     if (this.box) this.box.classList.toggle("wbs-vbox", this.on);
     this._range = [-1, -1];
     if (!this.on) {
@@ -263,14 +263,14 @@ var WbsVirtual = {
       }
       if (preserve && preserve.focus && preserve.focus.key) {
         const tr = tbody.querySelector(`tr[data-wbs-id="${CSS.escape(preserve.focus.id)}"]`);
-        const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args]"), x => WbsLazyEdit.keyOf(x) === preserve.focus.key);
+        const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args]"), x => LazyEdit.keyOf(x) === preserve.focus.key);
         if (cell) cell.focus({ preventScroll: true });
       }
       return;
     }
     if (!this._bound) {
       this._bound = true;
-      WbsLazyEdit.bind(tbody);
+      LazyEdit.bind(tbody);
       this.box.addEventListener("scroll", () => {
         if (this._raf) return;
         this._raf = requestAnimationFrame(() => { this._raf = 0; this.draw(); });
@@ -301,14 +301,14 @@ var WbsVirtual = {
       const a = document.activeElement;
       if (a && a !== document.body && this.tbody.contains(a)) {
         const tr = a.closest("tr[data-wbs-id]");
-        back = tr ? { id: tr.getAttribute("data-wbs-id"), key: WbsLazyEdit.keyOf(a) } : null;
+        back = tr ? { id: tr.getAttribute("data-wbs-id"), key: LazyEdit.keyOf(a) } : null;
         if (typeof a.blur === "function") a.blur();
         if (!this.on || this.items.length !== n) return;
       }
     }
     this._range = [first, last];
     const pad = () => `<tr class="wbs-vpad" aria-hidden="true"><td colspan="${this.cols}"></td></tr>`;
-    this.tbody.innerHTML = pad() + this.items.slice(first, last).map(it => WbsLazyEdit.wrap(wbsRowHtml(it.row, it.idx, this.ctx))).join("") + pad();
+    this.tbody.innerHTML = pad() + this.items.slice(first, last).map(it => LazyEdit.wrap(wbsRowHtml(it.row, it.idx, this.ctx))).join("") + pad();
     const pads = this.tbody.querySelectorAll(":scope > .wbs-vpad > td");
     pads[0].style.height = (first * rowH) + "px";
     pads[1].style.height = ((n - last) * rowH) + "px";
@@ -325,8 +325,8 @@ var WbsVirtual = {
     if (typeof WbsDetail !== "undefined") WbsDetail.markRow(true);
     if (back && back.key) {
       const tr = this.tbody.querySelector(`tr[data-wbs-id="${CSS.escape(back.id)}"]`);
-      const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args], .wbs-ed[data-ed]"), x => WbsLazyEdit.keyOf(x) === back.key);
-      if (cell) { if (cell.classList.contains("wbs-ed")) WbsLazyEdit.open(cell, false); else cell.focus({ preventScroll: true }); }
+      const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args], .lz-ed[data-ed]"), x => LazyEdit.keyOf(x) === back.key);
+      if (cell) { if (cell.classList.contains("lz-ed")) LazyEdit.open(cell, false); else cell.focus({ preventScroll: true }); }
     }
   },
   // 보이는 순서의 Task ID (상세 패널 이전 · 다음)
@@ -345,62 +345,19 @@ var WbsVirtual = {
   }
 };
 window.WbsVirtual = WbsVirtual;
-
-// -----------------------------------------------------------------------------
-// 편집할 때만 입력칸 (보이는 줄만 그릴 때): 평소에는 글자로 보이고, 누르거나 Tab 으로 들어오면 그 자리에 원래 입력칸
-//  입력칸(특히 날짜)은 화면 요소가 많아 줄마다 11개씩 두면 표를 열 때마다 계산이 커짐. 입력칸은 data-ed 에 그대로 담아 두고
-//  바꿔 끼우므로 값 저장 · 다시 계산은 예전과 같은 처리(data-change → UiEvents)
-// -----------------------------------------------------------------------------
-var WbsLazyEdit = {
-  wrap(html) {
-    return html
-      .replace(/<select\b[\s\S]*?<\/select>/g, m => this._span(m, true))
-      .replace(/<input\b[^>]*>/g, m => this._span(m, false));
-  },
-  _span(tag, isSelect) {
-    const open = isSelect ? tag.slice(0, tag.indexOf(">") + 1) : tag;
-    const attr = n => { const r = new RegExp("\\s" + n + "=\"([^\"]*)\"").exec(open); return r ? r[1] : ""; };
-    const kind = isSelect ? "select" : (attr("type") || "text");
-    let shown = attr("value");
-    if (isSelect) { const o = /<option[^>]*\sselected[^>]*>([\s\S]*?)<\/option>/.exec(tag); shown = o ? o[1] : ""; }
-    const ro = /\s(readonly|disabled)(\s|>|=)/.test(open);
-    const cls = attr("class"), title = attr("title"), dow = attr("data-dow");
-    return `<span class="wbs-ed wbs-ed-${kind}${cls ? " " + cls : ""}"${dow ? ` data-dow="${dow}"` : ""}${title ? ` title="${title}"` : ""}${ro ? "" : ` tabindex="0" data-ed="${escapeAttr(tag)}"`}>${shown}</span>`;
-  },
-  // 글자 칸 → 원래 입력칸 (누르면 날짜는 달력도 바로). noFocus: 입력칸으로만 바꿈
-  open(span, byPointer, noFocus) {
-    const tpl = document.createElement("template");
-    tpl.innerHTML = span.getAttribute("data-ed") || "";
-    const el = /** @type {HTMLInputElement} */ (tpl.content.firstElementChild);
-    if (!el) return;
-    span.replaceWith(el);
-    if (noFocus) return el;
-    el.focus({ preventScroll: true });   // 글자 칸은 이미 보이는 자리 (누름 · Tab 으로 들어올 때 브라우저가 스크롤해 둠)
-    if (byPointer && el.type === "date" && el.showPicker) { try { el.showPicker(); } catch (e) { /* 사용자 동작이 아닐 때 */ } }
-    return el;
-  },
-  // 칸을 가리키는 열쇠 (입력칸의 data-change-args — 글자 칸은 담아 둔 입력칸에서)
-  keyOf(el) {
-    if (!el || !el.getAttribute) return "";
-    if (el.hasAttribute("data-change-args")) return el.getAttribute("data-change-args");
-    const ed = el.getAttribute("data-ed");
-    if (!ed) return "";
-    const tpl = document.createElement("template"); tpl.innerHTML = ed;
-    const x = tpl.content.firstElementChild;
-    return x ? (x.getAttribute("data-change-args") || "") : "";
-  },
-  bind(tbody) {
-    tbody.addEventListener("mousedown", e => {
-      const sp = e.target && e.target.closest ? e.target.closest(".wbs-ed[data-ed]") : null;
-      if (sp) { e.preventDefault(); this.open(sp, true); }
-    });
-    tbody.addEventListener("focusin", e => {
-      const sp = e.target && e.target.closest ? e.target.closest(".wbs-ed[data-ed]") : null;
-      if (sp) this.open(sp, false);
-    });
+// 목록 찾기(Ctrl+F) 연결 — WBS 는 자기 방식으로 보이는 줄만 그림 (공통 엔진 VList 의 찾기 · 이동만 씀)
+VList._ext["tab-wbs"] = {
+  on: () => WbsVirtual.on, items: () => WbsVirtual.items, key: it => it.row.id,
+  reveal: it => {
+    const virt = WbsVirtual.reveal(it.row.id);
+    const tr = document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(String(it.row.id))}"]`);
+    if (!tr) return false;
+    if (!virt) tr.scrollIntoView({ block: "center" });
+    VList.flash(tr);
+    return true;
   }
 };
-window.WbsLazyEdit = WbsLazyEdit;
+
 
 // 상태 조회 · 선행 Task 표시
 var WbsStatusView = {

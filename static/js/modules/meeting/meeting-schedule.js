@@ -206,7 +206,6 @@ Object.assign(MeetingManager, {
   renderScheduleList() {
     const tbody = document.getElementById("meetingScheduleTableBody");
     if (!tbody) return;
-    tbody.innerHTML = "";
 
     const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
     const monthFilter = (document.getElementById("meetingFilterMonth") && document.getElementById("meetingFilterMonth").value) || "ALL";
@@ -238,45 +237,27 @@ Object.assign(MeetingManager, {
     const badge = document.getElementById("meetingTotalCountBadge");
     if (badge) badge.textContent = `${filtered.length}건`;
 
-    if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td class="u-tc u-p-24 u-c-muted" colspan="9">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`;
-      return;
-    }
-
-    filtered.forEach((m, idx) => {
-      const tr = document.createElement("tr");
-      const sysColor = this.getSubsystemColor(m.system);
-      const stColor = m.status === "완료" ? "#15803d" : (m.status === "취소" ? "#94a3b8" : "#2563eb");
-      const agCount = BodyLoad.count(m, "agendas");
-      const actCount = (m.actionItems || []).length;
-      const actDone = (m.actionItems || []).filter(a => a.status === "완료").length;
-
-      tr.innerHTML = `
+    // 행 그리기는 공통 목록 엔진(VList) — 회의가 많으면 보이는 부분만
+    const stCls = st => st === "완료" ? "is-done" : (st === "취소" ? "is-cancel" : "is-plan");
+    VList.render(tbody, filtered, {
+      key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${m.host} ${m.system} ${m.status} ${m.notes || ""}`,
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="9">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
+      row: (m, idx) => `<tr>
         <td class="u-tc">${idx + 1}</td>
-        <td class="u-tc">
-          <span class="badge" style="background:${sysColor}; color:white; font-size:var(--fs-xs, 11px); padding:2px 6px;">${escapeHtml(m.system)}</span>
-        </td>
-        <td>
-          <a class="u-bold u-c-info" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" style="text-decoration:none;">
-            ${escapeHtml(m.title)}
-          </a>
-        </td>
+        <td class="u-tc"><span class="badge mtg-sys" data-sys-color="${escapeAttr(this.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span></td>
+        <td><a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a></td>
         <td class="u-tc u-bold">${escapeHtml(m.date || "")}</td>
         <td class="u-tc">${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}</td>
         <td>${escapeHtml(m.location || "-")}</td>
         <td class="u-tc">${escapeHtml(m.host || "-")}</td>
-        <td class="u-tc">
-          <span style="font-size:var(--fs-xs, 11px); font-weight:bold; color:${stColor}; background:${m.status === "완료" ? "var(--tint-ok)" : "var(--tint-info)"}; padding:2px 8px; border-radius:12px; border:1px solid ${stColor};">
-            ${escapeHtml(m.status || "")}
-          </span>
-        </td>
+        <td class="u-tc"><span class="mtg-st ${stCls(m.status)}">${escapeHtml(m.status || "")}</span></td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
           <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(m.id))}" title="회의 일정 기본정보 수정">✏️ 수정</button>
           <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의 삭제">🗑️ 삭제</button>
         </td>
-      `;
-      tbody.appendChild(tr);
+      </tr>`,
+      after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })
     });
   },
 

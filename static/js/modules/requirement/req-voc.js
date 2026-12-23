@@ -26,19 +26,23 @@ var ListTable = {
     }
     return `<td class="${c.cls || ""}"><input class="u-w100${c.bold ? " u-bold" : ""}" type="text" value="${escapeAttr(v)}"${c.ph ? ` placeholder="${escapeAttr(c.ph)}"` : ""} ${ch}></td>`;
   },
-  render(tableId, cols, rows, change, rowAttr) {
+  // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만. after: 그릴 때마다 (상세 패널 단추 · 새 행 입력 줄)
+  render(tableId, cols, rows, change, rowAttr, after) {
     const table = document.getElementById(tableId);
     if (!table) return;
     const thead = table.querySelector("thead"), tbody = table.querySelector("tbody");
     const head = this.head(cols);
     if (thead.dataset.colsSig !== head) { thead.innerHTML = head; thead.dataset.colsSig = head; }
     const lockKey = { reqMasterTable: "reqMasterData" }[tableId];
-    tbody.innerHTML = rows.map(({ row, idx }) => {
-      const tr = `<tr data-rec-idx="${idx}"${rowAttr ? rowAttr(row) : ""}>${cols.map(c => this.cell(c, row, idx, change)).join("")}</tr>`;
-      const m = lockKey ? RowLock.mode(lockKey, row) : null;
-      return m === null ? tr : RowLock.html(lockKey, tr, m);
-    }).join("");
-    if (typeof ColResize !== "undefined") ColResize.apply(table);
+    VList.render(tbody, rows, {
+      key: it => it.row.id,
+      row: ({ row, idx }) => {
+        const tr = `<tr data-rec-idx="${idx}"${rowAttr ? rowAttr(row) : ""}>${cols.map(c => this.cell(c, row, idx, change)).join("")}</tr>`;
+        const m = lockKey ? RowLock.mode(lockKey, row) : null;
+        return m === null ? tr : RowLock.html(lockKey, tr, m);
+      },
+      after: () => { if (typeof ColResize !== "undefined") ColResize.apply(table); if (after) after(); }
+    });
   },
   // 선택 상자 채우기 (건수 표시, 지금 값 유지)
   fillFilter(id, values, counts, allLabel) {
@@ -118,12 +122,13 @@ function renderReqMasterTable() {
   const byOrigin = scope.filter(({ row }) => oF === "ALL" || ReqList.originOf(row) === oF);
   StatusChips.render("req", byOrigin.map(x => x.row));
   const rows = byOrigin.filter(({ row }) => StatusChips.match("req", row));
-  ListTable.render("reqMasterTable", ReqList.COLS, rows, (c, idx) => ReqList.change(c, idx));
+  ListTable.render("reqMasterTable", ReqList.COLS, rows, (c, idx) => ReqList.change(c, idx), null, () => {
+    RecordPanel.decorate("req");
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqMasterTable", ReqList.COLS.length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+  });
   const st = Metrics.reqStats(scope.map(x => x.row));
   const sum = document.getElementById("reqListSummary");
   if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}%", { a: st.initial, b: st.added, r: st.rate });
-  RecordPanel.decorate("req");
-  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqMasterTable", ReqList.COLS.length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
 }
 
 function addNewReq() {
@@ -218,12 +223,13 @@ function renderVocTable() {
   StatusChips.render("voc", byJudge.map(x => x.row));
   const rows = byJudge.filter(({ row }) => StatusChips.match("voc", row));
   ListTable.render("vocTable", VocList.COLS, rows, (c, idx) => VocList.change(c, idx),
-    r => Metrics.judgeOf(r) === "미판정" && r.status !== "삭제" ? ' class="voc-undecided"' : "");
+    r => Metrics.judgeOf(r) === "미판정" && r.status !== "삭제" ? ' class="voc-undecided"' : "", () => {
+      RecordPanel.decorate("voc");
+      if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("vocTable", VocList.COLS.length, "title", "+ 새 VOC 요청 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    });
   const st = Metrics.vocStats(byStage.map(x => x.row));
   const sum = document.getElementById("vocListSummary");
   if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}%", { u: st.undecided, r: st.rate });
-  RecordPanel.decorate("voc");
-  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("vocTable", VocList.COLS.length, "title", "+ 새 VOC 요청 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
 }
 
 function addNewVoc() {
