@@ -84,10 +84,6 @@ var WbsSheetEditor = (function () {
   }
 
   function getSubsystems() {
-    if (typeof getManagedSubsystems === "function") {
-      const list = getManagedSubsystems();
-      if (list && list.length) return list;
-    }
     if (Array.isArray(subsystemsMeta)) {
       return subsystemsMeta.map(s => s.code || s.name).filter(Boolean);
     }
@@ -433,7 +429,7 @@ var WbsSheetEditor = (function () {
 
     // 14개 표준 열 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
     downloadExcel() {
-      if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") {
+      if (typeof ExcelSync._buildXlsxBlob !== "function") {
         showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
         return;
       }
@@ -499,7 +495,6 @@ var WbsSheetEditor = (function () {
     },
 
     _commitApply() {
-      if (typeof wbsData === "undefined" || !Array.isArray(wbsData)) window.wbsData = [];
       computeLeafFlags(this._rows);
 
       // 기존 행 (고유번호) — 실적 · 기준선 · 선행 연결을 이어 씀
@@ -560,19 +555,17 @@ var WbsSheetEditor = (function () {
         kept.forEach(x => wbsData.push(x));
       }
 
-      {
-        if (WBSEngine.ensureUids) WBSEngine.ensureUids(wbsData);
-        if (WBSEngine.sortAndAutoNumber) WBSEngine.sortAndAutoNumber(wbsData);
-        if (WBSEngine.rollup) WBSEngine.rollup(wbsData);
-      }
+      WBSEngine.ensureUids(wbsData);
+      WBSEngine.sortAndAutoNumber(wbsData);
+      WBSEngine.rollup(wbsData);
+      WBSEngine.fillPhaseKeys(wbsData);   // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
       persistChanges();
       renderWbsTable();
-      if (typeof renderDashboard === "function") renderDashboard();
+      renderDashboard();
 
       this.close();
-      {
-        showToast(`✅ WBS에 ${rebuilt.length}건을 반영하고 상위 일정·실적·선행 Task를 자동 재계산했습니다.`);
-      }
+      showToast(`✅ WBS에 ${rebuilt.length}건을 반영하고 상위 일정·실적·선행 Task를 자동 재계산했습니다.`);
+      WbsPhaseMap.check(this._scope !== "ALL" ? [this._scope] : null);
     },
 
     render() {

@@ -278,12 +278,12 @@ const WBSEngine = {
     if (!task || !phase) return false;
     const list = allData || (typeof wbsData !== "undefined" ? wbsData : []);
     let searchText = (task.name || "").toLowerCase();
+    // 단계 매핑(L2 의 phaseKey)이 있으면 그것으로만 — 이름은 자유 (phase-map.js). 없을 때만 이름 · 키워드로 추측
+    const l2 = task.level === 2 ? task : (task.id && task.level > 2 ? this._l2Of(task, list) : null);
+    if (l2 && l2.phaseKey) return l2.phaseKey === String(phase.key || phase.name || "") || l2.phaseKey === phase.name;
 
     // 부모 L2 과업명도 함께 참조하여 계층 과업 판별
-    if (task.id && task.level > 2) {
-      const l2 = this._l2Of(task, list);
-      if (l2 && l2.name) searchText = (l2.name + " " + searchText).toLowerCase();
-    }
+    if (l2 && l2 !== task && l2.name) searchText = (l2.name + " " + searchText).toLowerCase();
 
     const keywords = Array.isArray(phase.keywords) && phase.keywords.length > 0
       ? phase.keywords
@@ -872,9 +872,11 @@ const WBSEngine = {
   //  못 찾은 단계 · 0 인 단계는 찾은 단계의 평균 (하나도 못 찾으면 1)
   phaseWeightsFromType(rows, phases) {
     const used = new Set(), found = rows.map(() => null), nm = x => String((x && x.name) || "").trim();
-    rows.forEach((t, i) => { const p = (phases || []).find(ph => !used.has(ph) && nm(ph) === nm(t)); if (p) { used.add(p); found[i] = p; } });
+    // 단계 매핑이 먼저, 없는 줄만 이름 · 키워드
+    rows.forEach((t, i) => { const p = t && t.phaseKey ? (phases || []).find(ph => !used.has(ph) && (String(ph.key || ph.name) === t.phaseKey || ph.name === t.phaseKey)) : null; if (p) { used.add(p); found[i] = p; } });
+    rows.forEach((t, i) => { if (found[i] || (t && t.phaseKey)) return; const p = (phases || []).find(ph => !used.has(ph) && nm(ph) === nm(t)); if (p) { used.add(p); found[i] = p; } });
     rows.forEach((t, i) => {
-      if (found[i]) return;
+      if (found[i] || (t && t.phaseKey)) return;
       const p = (phases || []).find(ph => !used.has(ph) && this.matchTaskToPhase({ name: t.name, level: 2 }, ph, []));
       if (p) { used.add(p); found[i] = p; }
     });

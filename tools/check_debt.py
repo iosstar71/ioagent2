@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 BASE = ROOT / "tools" / "debt_baseline.json"
 STATUS_MD = ROOT / "docs" / "DEBT_STATUS.md"
 SKIP = {"i18n-en.js", "icons.js", "legal-text.js", "initial-data.js", "sample-snapshot.js", "app-config.js", "report-viewer-template.js"}
-ENGINE = {"modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "core/migrate.js", "core/datasets.js",
+ENGINE = {"modules/wbs/metrics.js", "modules/wbs/phase-map.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "core/migrate.js", "core/datasets.js",
           "core/permissions.js", "core/data-registry.js", "core/server-rules.js", "core/history.js", "core/row-merge.js", "core/pwd-hash.js"}
 TOUCH = ["typeof", "inline", "hex", "oldcolor", "esc", "catch"]
 RATCHET = ["status"]

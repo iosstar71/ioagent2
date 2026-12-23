@@ -18,11 +18,11 @@ function getProjectActiveSdlcCodes() {
 //  ② 쓰는 유형마다 단계 가중치 · 계획 일정을 표에서 바로 고침 (Admin 의 가중치는 처음 값) + 일정 막대
 // =============================================================================
 var SdlcBoard = {
-  canEdit() { return typeof ProcessLib === "undefined" || ProcessLib.canManageProject(); },
+  canEdit() { return ProcessLib.canManageProject(); },
   // 고를 수 있는 유형 = Admin 의 SDLC 유형 + 이 프로젝트에만 남은 유형 (프로젝트 사본이 있으면 그것)
   types() {
     const proj = Array.isArray(projectConfig.customSdlcTypes) ? projectConfig.customSdlcTypes : [];
-    const lib = typeof ProcessLib !== "undefined" ? ProcessLib.sdlcTypes() : proj;
+    const lib = ProcessLib.sdlcTypes();
     return lib.map(t => proj.find(x => x.code === t.code) || t)
       .concat(proj.filter(t => !lib.some(x => x.code === t.code)).map(t => Object.assign({}, t, { _projectOnly: true })));
   },
@@ -35,10 +35,9 @@ var SdlcBoard = {
   _usedCodes(except) { return [...new Set(subsystemsMeta.filter(m => m !== except && m.type !== "REQ" && m.sdlcCode).map(m => m.sdlcCode))]; },
   // 저장해 두는 사용 유형 목록(WBS 템플릿 · 보고서가 읽음) = 서브시스템들이 쓰는 유형. 바뀌면 조용히 기록
   syncActive(noSave) {
-    if (typeof subsystemsMeta === "undefined" || typeof projectConfig === "undefined") return;
     const used = this._usedCodes();
     if (!used.length) return;
-    used.forEach(c => { if (typeof ProcessLib === "undefined" || ProcessLib.findSdlc(c)) this._proj(c); });
+    used.forEach(c => { if (ProcessLib.findSdlc(c)) this._proj(c); });
     if (JSON.stringify(projectConfig.activeSdlcCodes || null) === JSON.stringify(used)) return;
     projectConfig.activeSdlcCodes = used;
     if (!noSave && SyncManager.saveSettingsQuiet) SyncManager.saveSettingsQuiet();
@@ -50,14 +49,18 @@ var SdlcBoard = {
       const code = m.sdlcCode || this.active()[0];
       m.sdlcCode = code; this._proj(code);
     }
+    const was = m.type === "REQ" ? "REQ" : "SDLC";
     m.type = type === "REQ" ? "REQ" : "SDLC";
     this._changed();
+    if (was !== m.type) WbsPhaseMap.typeChanged(m.name);   // 단계가 바뀜 → L2 다시 연결
   },
   assign(idx, code) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
     this._proj(code);
+    const was = m.sdlcCode;
     m.sdlcCode = code;
     this._changed();
+    if (was !== code) WbsPhaseMap.typeChanged(m.name);
   },
   setPhase(code, i, field, value) {
     if (!this.canEdit()) return;
@@ -109,7 +112,7 @@ var SdlcBoard = {
   // ---- [공정 유형]: 서브시스템과 따로, 시스템 설정의 모든 유형(SDLC · 개선과제)의 가중치 · 계획 일정 ----
   //  (서브시스템이 고를 수 있는 SDLC 유형은 이 프로젝트의 사용 유형, 최대 MAX 개)
   view: null,   // "SDLC:<code>" | "REQ:<code>"
-  _reqLib() { return typeof ProcessLib !== "undefined" ? ProcessLib.reqTypes() : Object.values(ReqPhaseManager.PRESETS); },
+  _reqLib() { return ProcessLib.reqTypes(); },
   _reqActive() { return projectConfig.activeReqPreset || "REQ_MFG_2027"; },
   phasesOf(kind, code) {
     if (kind === "REQ") {

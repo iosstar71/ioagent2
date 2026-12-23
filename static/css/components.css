@@ -31,8 +31,6 @@
 /* WBS ID 버튼 · 선택 행 */
 .wbs-id-link { border: 0; background: transparent; padding: 2px 4px; border-radius: 4px; font: inherit; font-weight: 800; color: var(--primary, #1e3a8a); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
 .wbs-id-link:hover { background: rgba(100,116,139,0.12); background: color-mix(in srgb, var(--primary, #1e3a8a) 10%, transparent); }
-#wbsTableBody tr.neo-sel td { background: rgba(100,116,139,0.11); background: color-mix(in srgb, var(--primary, #1e3a8a) 9%, transparent); }
-#wbsTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary, #1e3a8a); }
 /* WBS 오른쪽 상세 패널 */
 .neo-detail { position: fixed; top: 96px; right: 0; bottom: 0; width: 380px; z-index: 80; display: flex; flex-direction: column; background: var(--bg-card); color: var(--text-main); border-left: 1px solid var(--border-color); box-shadow: -8px 0 24px rgba(15,23,42,0.14); }
 .neo-detail[hidden] { display: none; }
@@ -762,7 +760,7 @@ body.neo-side-collapsed .g-side-title { font-size: 0; padding: 4px 0; }
 .wbs-open-btn { display: inline-flex; align-items: center; justify-content: center; color: var(--primary); }
 .wbs-open-btn svg.iostar-ico { width: 14px; height: 14px; margin: 0; }
 #wbsTableBody tr:hover .wbs-open-btn { background: var(--primary); color: #fff; border-color: var(--primary); }
-#wbsTableBody tr:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
+#wbsTableBody tr:hover td { background-color: color-mix(in srgb, var(--text) 3%, transparent); cursor: pointer; }
 .wbs-fill-btn { background: var(--tint-warn); color: var(--tint-warn-text); border-color: var(--border-color); }
 .wbs-del-btn { padding: 2px 5px; }
 /* ---------- 테마별 성격 ---------- */
@@ -820,8 +818,6 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 .rec-empty, .rec-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
 #reqTableBody tr:hover td, #vocTableBody tr:hover td, #delivTableBody tr:hover td, #defectTableBody tr:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
 #reqTableBody tr:hover .rec-open-btn, #vocTableBody tr:hover .rec-open-btn, #delivTableBody tr:hover .rec-open-btn, #defectTableBody tr:hover .rec-open-btn { background: var(--primary); color: #fff; border-color: var(--primary); }
-#reqTableBody tr.neo-sel td, #vocTableBody tr.neo-sel td, #delivTableBody tr.neo-sel td, #defectTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
-#reqTableBody tr.neo-sel td:first-child, #vocTableBody tr.neo-sel td:first-child, #delivTableBody tr.neo-sel td:first-child, #defectTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 .rec-panel .neo-grid2 .neo-field-wide { grid-column: 1 / -1; }
 /* 테마 견본 색 (테마 등록부 THEMES 와 짝) */
 .g-swatch[data-theme-pick="light"] i { background: linear-gradient(135deg, #FFFFFF 50%, #335C81 50%); }
@@ -858,8 +854,6 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 body.rec-panel-open #tab-meeting.active { margin-right: 396px; }
 #actionTableBody tr.ai-row:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
 #actionTableBody tr.ai-row:hover .rec-open-btn { background: var(--primary); color: var(--bg-card); border-color: var(--primary); }
-#actionTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
-#actionTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 .rec-meeting { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 .rec-meeting .btn { margin-left: auto; }
 /* ── 2차: [보고] 메뉴 — 주간보고 작성 · 출력 / 종합보고서 출력 / 보고서 설정 ───────────── */
@@ -1964,3 +1958,61 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 
 /* 회의 Action Item 탭의 미결 건수 */
 .sm-open-badge { margin-left: 5px; padding: 1px 6px; border-radius: 999px; background: var(--bad-bg); color: var(--bad); font-size: var(--fs-xs, 11px); font-weight: 800; }
+
+/* 선택된 줄 (모든 목록 같은 모양 — 마우스 올린 줄보다 확실히 진하게: 줄 테두리 + 왼쪽 띠 + 배경). 옮긴 직후 잠깐 반짝 */
+tbody > tr.neo-sel > td { background-color: color-mix(in srgb, var(--primary) 13%, var(--card)); box-shadow: inset 0 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+tbody > tr.neo-sel > td:first-child { box-shadow: inset 5px 0 0 var(--primary), inset 0 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+tbody > tr.neo-sel > td:last-child { box-shadow: inset -2px 0 0 var(--primary), inset 0 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
+@keyframes neo-flash { 0% { background-color: color-mix(in srgb, var(--primary) 38%, var(--card)); } 100% { background-color: color-mix(in srgb, var(--primary) 13%, var(--card)); } }
+/* WBS 레벨 칸 · [↕ 이동] 상자 */
+.wbs-lvl-sel { font-size: var(--fs-sm, 12px); padding: 1px 2px; }
+.wbs-lvl-fixed { color: var(--muted); font-size: var(--fs-xs, 11px); white-space: nowrap; }
+.wbs-move-box { position: fixed; z-index: 1200; width: 380px; background: var(--card); color: var(--text); border: 1px solid var(--line-strong, var(--line)); border-radius: 8px; box-shadow: 0 8px 24px color-mix(in srgb, var(--text) 18%, transparent); padding: 10px 12px; font-size: var(--fs-sm, 12px); }
+.wbs-move-box .wmb-title { display: block; }
+.wbs-move-box .wmb-kids, .wbs-move-box .wmb-hint { color: var(--muted); font-size: var(--fs-xs, 11px); }
+.wbs-move-box .wmb-head { margin-bottom: 8px; }
+.wbs-move-box .wmb-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+.wbs-move-box .wmb-lbl { width: 32px; font-weight: 700; }
+.wbs-move-box .wmb-in { width: 110px; padding: 3px 6px; font-size: var(--fs-sm, 12px); }
+.wbs-move-box .wmb-pos { width: 64px; }
+.wbs-move-box .wmb-sug { display: flex; flex-direction: column; gap: 2px; margin-left: 38px; max-height: 180px; overflow-y: auto; }
+.wbs-move-box .wmb-cand { text-align: left; border: 1px solid var(--line); background: var(--sub); color: var(--text); border-radius: 4px; padding: 2px 6px; font-size: var(--fs-xs, 11px); cursor: pointer; }
+.wbs-move-box .wmb-cand:disabled { opacity: 0.45; cursor: not-allowed; }
+.wbs-move-box .wmb-prev { margin: 2px 0 4px 38px; color: var(--primary); font-size: var(--fs-xs, 11px); min-height: 14px; }
+.wbs-move-box .wmb-prev.is-bad { color: var(--bad); }
+.wbs-move-box .wmb-foot { text-align: right; }
+
+/* 관리 · 설정 화면 JS (예전 인라인 스타일을 옮김) */
+:is(.lw-128, #u_) { width: 128px; }
+:is(.lw-420, #u_) { width: 420px; }
+:is(.lw-52, #u_) { width: 52px; }
+:is(.lw-520, #u_) { width: 520px; }
+:is(.lw-56, #u_) { width: 56px; }
+:is(.lw-560, #u_) { width: 560px; }
+:is(.lw-70, #u_) { width: 70px; }
+:is(.lw-720, #u_) { width: 720px; }
+:is(.lw-880, #u_) { width: 880px; }
+:is(.lw-960, #u_) { width: 960px; }
+:is(.lw-980, #u_) { width: 980px; }
+:is(.u-lh-15, #u_) { line-height: 1.5; }
+:is(.u-pad-10-18, #u_) { padding: 10px 18px; }
+:is(.u-pad-12-18, #u_) { padding: 12px 18px; }
+:is(.u-pad-4-6, #u_) { padding: 4px 6px; }
+:is(.u-pad-5-8, #u_) { padding: 5px 8px; }
+/* 이전 주간보고 이력 창 머리 (예전 인라인 스타일을 옮김 — 글자는 주색 위 글자색) */
+.wr-hist-head { background: var(--tint-info-text); color: var(--on-primary); border-radius: 10px 10px 0 0; }
+.wr-hist-title { font-size: calc(16px * var(--fs-scale, 1)); color: var(--on-primary); }
+.wr-hist-badge { background: var(--primary); color: var(--on-primary); }
+.wr-hist-x { color: var(--on-primary); border-color: color-mix(in srgb, var(--on-primary) 40%, transparent); }
+/* 단계 매핑 창 (WbsPhaseMap) */
+.pmap-modal { width: 640px; }
+.pmap-table { max-height: 46vh; overflow-y: auto; margin: 8px 0; }
+.pmap-table select { width: 100%; }
+.pmap-table select.is-invalid { border-color: var(--bad); background: var(--bad-bg); }
+.pmap-warn { color: var(--bad); font-size: var(--fs-sm, 12px); margin: 6px 0; }
+.pmap-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.wwt-actions .pmap-bad { border-color: var(--bad); color: var(--bad); }
+/* 저장 확인 창 (SyncManager — 예전 인라인 스타일을 옮김) */
+.sync-ask-box { max-width: 520px; width: 92%; background: var(--card); box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 25%, transparent); }
+.sync-ask-msg { white-space: pre-line; line-height: 1.6; }

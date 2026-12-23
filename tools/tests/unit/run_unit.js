@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -247,6 +247,20 @@ function eq(name, got, want) {
   eq("phaseWeightsFromType: same name first, then keyword; unknown = average of found",
     E.phaseWeightsFromType([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
   eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
+}
+
+// ---- 단계 매핑: L2 이름은 자유, 연결은 phaseKey (추천 · 채우기 · 1:1 · 유형 추천) ----
+{
+  const ph = [{ key: "p1", name: "분석", keywords: ["분석", "요구"] }, { key: "p2", name: "설계", keywords: ["설계"] }, { key: "p3", name: "구현", keywords: ["구현", "개발"] }];
+  const { WBSEngine: E } = load({ subsystemsMeta: [{ name: "A", type: "SDLC", sdlcCode: "T3" }], projectConfig: { customSdlcTypes: [{ code: "T3", name: "3단계", phases: ph }], activeSdlcCodes: ["T3"] } });
+  const rows = [{ id: "1", level: 1, system: "A", name: "A" }, { id: "1.1", level: 2, system: "A", name: "A시스템 요구사항 분석" }, { id: "1.2", level: 2, system: "A", name: "화면 · DB 설계" }, { id: "1.3", level: 2, system: "A", name: "단위 작업" }, { id: "1.3.1", level: 3, system: "A", name: "x" }];
+  eq("suggestPhaseMap: name/keyword first, by order only when asked", [E.suggestPhaseMap(rows.slice(1, 4), ph, false), E.suggestPhaseMap(rows.slice(1, 4), ph, true)], [["p1", "p2", ""], ["p1", "p2", "p3"]]);
+  const n = E.fillPhaseKeys(rows);
+  eq("fillPhaseKeys: only confident links, state shows the gap", [n, rows[1].phaseKey, rows[2].phaseKey, rows[3].phaseKey || "", E.phaseMapState("A", rows).ok, E.phaseMapState("A", rows).missing.map(p => p.key)], [2, "p1", "p2", "", false, ["p3"]]);
+  rows[3].phaseKey = "구현"; rows[1].name = "아무 이름";   // 엑셀에서 온 단계 이름 · 이름을 바꿔도 연결 유지
+  E.fillPhaseKeys(rows);
+  eq("phase name from Excel becomes the key; renaming the L2 keeps the link; a L3 Task follows its L2", [rows[3].phaseKey, E.matchTaskToPhase(rows[1], ph[0], rows), E.matchTaskToPhase(rows[4], ph[2], rows), E.matchTaskToPhase(rows[4], ph[0], rows), E.phaseMapState("A", rows).ok], ["p3", true, true, false, true]);
+  eq("typesFitting: same phase count only, best name match first", E.typesFitting(rows.slice(1, 4), [{ code: "X", phases: ph.slice(0, 2) }, { code: "Y", phases: [{ name: "가" }, { name: "나" }, { name: "다" }] }, { code: "Z", phases: ph }]).map(t => t.code), ["Z", "Y"]);
 }
 
 // ---- WBSEngine: 산출물 단계 목록 (기본 + 쓰는 유형의 단계, 한 곳) ----

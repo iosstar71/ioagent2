@@ -73,7 +73,7 @@ var SyncManager = {
   refreshKeys(tabId) { const k = this.TAB_KEYS[tabId]; return k ? k.concat(this.SHARED_KEYS.filter(x => k.indexOf(x) === -1)) : null; },
 
   backend() {
-    return (typeof DbConnector !== "undefined" && DbConnector.isServerMode()) ? ServerBackend : LocalBackend;
+    return (DbConnector.isServerMode()) ? ServerBackend : LocalBackend;
   },
   // 자동저장은 쓰지 않음: 두 판 모두 [저장]을 눌러야 기록 → [새로고침]으로 마지막 저장 상태로 되돌릴 수 있음
   isAutoSave() { return false; },
@@ -265,7 +265,7 @@ var SyncManager = {
 
   // ---- 저장 ----
   async save(keys, opts = {}) {
-    if (typeof ProjectManager !== "undefined" && ProjectManager._switching) return { ok: false, switching: true };
+    if (ProjectManager._switching) return { ok: false, switching: true };
     if (this._busy) { this._pendingSave = { keys, opts }; return { ok: false, busy: true }; }
     // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
     if (this._notLoaded) { showToast(I18N.t("⚠️ 프로젝트를 열지 않은 상태라 저장할 수 없습니다. 다시 로그인해 프로젝트를 여세요."), "warning"); return { ok: false, notLoaded: true }; }
@@ -277,7 +277,7 @@ var SyncManager = {
       return { ok: false, archived: true };
     }
     // 작업자를 고르기 전에는 저장하지 않음 (화면 기본값 정리 등) — 작업자를 고른 뒤 저장
-    if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return { ok: false, notPicked: true };
+    if (!AuthManager.currentUser) return { ok: false, notPicked: true };
     const scopeKeys = keys || DataRegistry.KEYS;
     if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
     Partition.touch();   // 저장은 늘 지금 값으로 비교
@@ -303,7 +303,7 @@ var SyncManager = {
     if (!Object.keys(changes).length) {
       if (blockedList.length) this.afterDataApplied(Object.keys(d), true);
       if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
-      if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
+      if (GridPaste.clearDirty) GridPaste.clearDirty();
       if (typeof ReportView !== "undefined") ReportView.noteSaved();
       this._afterSaveFile(opts);
       this.updateIndicators();
@@ -368,7 +368,7 @@ var SyncManager = {
       showToast(I18N.tf("⚠️ 다른 사람이 먼저 고친 Task {n}건은 저장하지 않고 최신 값으로 바꿨습니다: {ids}", { n: res.rowConflicts.length, ids: res.rowConflicts.map(c => c.id).join(", ") }), "warning");
     }
     this.setStatus(`저장됨 (${DayUtil.clock()})`, "ok");
-    if (typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
+    if (GridPaste.clearDirty) GridPaste.clearDirty();
     this._afterSaveFile(opts);
     if (opts.notify) {
       const labels = Object.keys(changes).map(k => DataRegistry.DEFS[k].label).join(", ");
@@ -487,14 +487,14 @@ var SyncManager = {
   },
   async saveSettingsQuiet(opts = {}) {
     if (!this.backend().quietSave || this._busy || this._suspendAuto) return;
-    if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return;
+    if (!AuthManager.currentUser) return;
     if (this.isDirty(["projectConfig"])) await this.save(["projectConfig"], { notify: false, noRender: !!opts.noRender });
   },
   // [저장]을 누르면 작성 중인 주간보고 · 회의록 초안도 저장 (그대로 두면 화면을 옮길 때마다 "미저장"을 물음)
   async _saveDrafts(scopeKeys) {
     try {
-      if (scopeKeys.indexOf("weeklyReportsData") !== -1 && typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.currentWeekReport && WeeklyReportManager.isDirty()) await WeeklyReportManager.completeReport(false);
-      if (scopeKeys.indexOf("meetingsData") !== -1 && typeof MeetingManager !== "undefined" && MeetingManager.isDraftDirty && MeetingManager.isDraftDirty()) await MeetingManager.completeMinutes(false);
+      if (scopeKeys.indexOf("weeklyReportsData") !== -1 && WeeklyReportManager.currentWeekReport && WeeklyReportManager.isDirty()) await WeeklyReportManager.completeReport(false);
+      if (scopeKeys.indexOf("meetingsData") !== -1 && MeetingManager.isDraftDirty && MeetingManager.isDraftDirty()) await MeetingManager.completeMinutes(false);
     } catch (e) { console.warn("[SyncManager] draft save failed", e); }
   },
   // 새로고침 때 화면에서 고른 조건(필터 · 검색어)은 그대로 둠: 다시 그린 뒤 같은 값으로 되돌림
@@ -559,7 +559,7 @@ var SyncManager = {
     this._restoreUiState(uiState);
     // [전체 새로고침]은 프로젝트 목록(머리줄 선택 상자 · 프로젝트 관리 표)도 다시 받음 — 다른 사람이 추가 · 삭제한 프로젝트
     if (!keys) {
-      try { if (projectConfig && projectConfig.projectName && ProjectManager.syncLocalName) ProjectManager.syncLocalName(projectConfig.projectName); if (typeof AuthManager !== "undefined" && AuthManager.syncCurrentUserFromStore) AuthManager.syncCurrentUserFromStore(); await ProjectManager.refreshList(); ProjectManager.renderSelector(); ProjectManager.renderList(); }
+      try { if (projectConfig && projectConfig.projectName && ProjectManager.syncLocalName) ProjectManager.syncLocalName(projectConfig.projectName); if (AuthManager.syncCurrentUserFromStore) AuthManager.syncCurrentUserFromStore(); await ProjectManager.refreshList(); ProjectManager.renderSelector(); ProjectManager.renderList(); }
       catch (e) { console.warn("[SyncManager] project list refresh failed", e); }
     }
     this.setStatus(`최신 (${DayUtil.clock()})`, "ok");
@@ -572,30 +572,31 @@ var SyncManager = {
 
   // 데이터 적용 후 공통 처리: 재계산 → 기준본 갱신 → 화면 재렌더
   afterDataApplied(keys, keepBaseline, revs, deferBase) {
-    if (typeof normalizeAndDeduplicateSubsystems === "function" && (keys.includes("subsystemsMeta") || keys.includes("wbsData"))) {
+    if ((keys.includes("subsystemsMeta") || keys.includes("wbsData"))) {
       // 서브시스템 명칭 정규화는 기준정보 편집 시에만 수행 (조회 데이터는 그대로 사용)
     }
-    if (typeof WBSEngine !== "undefined" && Array.isArray(wbsData)) {
+    if (Array.isArray(wbsData)) {
       WBSEngine.sortAndAutoNumber(wbsData);
       if (typeof WBSEngine.markLeafNodes === "function") WBSEngine.markLeafNodes(wbsData);
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
+      WBSEngine.fillPhaseKeys(wbsData);   // L2 ↔ 표준 단계 연결 — 비어 있으면 확실한 추천으로 (기준본에 포함, phase-map.js)
       if (Array.isArray(vocData)) WBSEngine.fillVocStages(vocData);   // VOC 단계 자동 (기준본에 포함)
     }
     if (!keepBaseline) this.setBaseline(keys, revs, deferBase);
     this._suspendAuto = true;
     try {
-      if (typeof populateConfigInputsFromState === "function") populateConfigInputsFromState();
+      populateConfigInputsFromState();
       const rEl = document.getElementById("globalReportDate");
       if (rEl && projectConfig.reportDate) rEl.value = projectConfig.reportDate;
-      if (typeof MasterSyncEngine !== "undefined") MasterSyncEngine.syncAll(false, "data-applied");
+      MasterSyncEngine.syncAll(false, "data-applied");
       if (typeof HomeScreenManager !== "undefined") HomeScreenManager.render();
-      if (typeof MeetingManager !== "undefined" && keys.includes("meetingsData")) MeetingManager.onDataReloaded();
-      if (typeof WeeklyReportManager !== "undefined" && keys.includes("weeklyReportsData")) WeeklyReportManager.onDataReloaded();
+      if (keys.includes("meetingsData")) MeetingManager.onDataReloaded();
+      if (keys.includes("weeklyReportsData")) WeeklyReportManager.onDataReloaded();
     } finally {
       this._suspendAuto = false;
     }
-    if (!keepBaseline && typeof GridPaste !== "undefined" && GridPaste.clearDirty) GridPaste.clearDirty();
+    if (!keepBaseline && GridPaste.clearDirty) GridPaste.clearDirty();
     if (this._pendingBase) this._baseTick(); else this.updateIndicators();
   },
 
@@ -608,7 +609,7 @@ var SyncManager = {
         ProjectContext.set(ProjectContext.DEFAULT);
       }
       if (!LocalBackend.hasData()) {
-        if (typeof InitialDataLoader !== "undefined" && InitialDataLoader.apply()) {
+        if (InitialDataLoader.apply()) {
           const revs = LocalBackend.replaceAll(DataRegistry.collect());
           this.afterDataApplied(DataRegistry.KEYS, false, revs);
           showToast("🚀 처음 실행: 이 브라우저에 빈 프로젝트를 준비했습니다. (관리자: admin)");
@@ -816,10 +817,10 @@ var SyncUI = {
         modal.className = "modal-overlay";
         modal.style.cssText = "display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:10050; align-items:center; justify-content:center;";
         modal.innerHTML = `
-          <div class="modal-content u-r-10 u-p-20" style="max-width:520px; width:92%; background:var(--bg-card,#fff); box-shadow:0 12px 32px rgba(0,0,0,0.25);">
-            <h3 class="u-mb-10" id="syncAskTitle" style="font-size:var(--fs-lg, 16px);"></h3>
-            <div class="u-fs-base u-mb-16 u-c-main" id="syncAskMsg" style="white-space:pre-line; line-height:1.6;"></div>
-            <div class="u-gap-8 u-jc-end u-wrap" id="syncAskBtns" style="display:flex;"></div>
+          <div class="modal-content u-r-10 u-p-20 sync-ask-box">
+            <h3 class="u-mb-10 u-fs-lg" id="syncAskTitle"></h3>
+            <div class="u-fs-base u-mb-16 u-c-main sync-ask-msg" id="syncAskMsg"></div>
+            <div class="u-flex u-gap-8 u-jc-end u-wrap" id="syncAskBtns"></div>
           </div>`;
         document.body.appendChild(modal);
       }

@@ -252,7 +252,7 @@ var WbsWeight = {
   // ---- S-커브용: 최하위 Task 비중 · 날짜 시점의 계획 · 실적 ----
   // tops: Map(행 → 전체 안 비중) → Map(최하위 행 → 비중), 가중치 비율로 아래로 나눔 (모두 0 이면 같은 비율)
   leafShares(tops) {
-    const data = typeof wbsData !== "undefined" ? wbsData : [], out = new Map();
+    const data = wbsData, out = new Map();
     const walk = (i, share) => {
       const kids = this.childIdx(data, i);
       if (!kids.length) { out.set(data[i], (out.get(data[i]) || 0) + share); return; }
@@ -265,7 +265,7 @@ var WbsWeight = {
   },
   // 프로젝트 전체 S-커브 점: 날짜마다 계획 · 실적(기준일까지) — 대시보드 S-커브와 같은 계산 (보고서 장표용)
   curve(dates, rep) {
-    const data = typeof wbsData !== "undefined" ? wbsData : [];
+    const data = wbsData;
     const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && t.level === 1)));
     const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
     return ds.map((d, i) => ({ date: d, plan: Math.round(plan[i]), actual: d <= rep ? Math.round(act[i]) : null }));
@@ -332,10 +332,10 @@ var WbsWeight = {
     return n;
   },
   migrateIfNeeded() {
-    if (typeof projectConfig === "undefined" || !projectConfig || projectConfig.weightModel === this.MODEL) return false;
+    if (!projectConfig || projectConfig.weightModel === this.MODEL) return false;
     if (!AuthManager.currentUser) return false;
     if (Permission.canEditAllSubsystems && !Permission.canEditAllSubsystems()) return false;
-    const data = typeof wbsData !== "undefined" ? wbsData : [];
+    const data = wbsData;
     const need = data.length > 0 && this.count(data) > 0;
     if (need) this.migrate(data);
     projectConfig.weightModel = this.MODEL;
@@ -395,6 +395,8 @@ var WbsWeight = {
       <div class="wwt-dialog" role="dialog" aria-modal="true">
         <div class="wwt-head"><b class="wwt-title">⚖️ 가중치 정리 (${esc(scopeLabel)})</b><button type="button" class="btn btn-sm" data-btn="cancel" id="wwtClose">✕</button></div>
         <div class="wwt-body">
+          <div class="wwt-box wwt-row"><div><b>0. 단계 매핑 (L2 ↔ 유형의 표준 단계)</b><div class="wwt-note">단계 가중치 · 단계 진척은 이 연결로 계산합니다. ⚠️ 표시는 연결이 맞지 않는 서브시스템 — 눌러서 고르세요.</div></div>
+            <div class="wwt-actions">${WbsPhaseMap.summaryHtml()}</div></div>
           <div class="wwt-box">
             <div class="wwt-row"><div><b>1. 단계(L1 · L2) 가중치</b> ${issueCnt ? `<span class="wwt-bad">${esc(I18N.tf("점검 {n}건", { n: issueCnt }))}</span>` : `<span class="wwt-ok">${esc(I18N.t("문제 없음"))}</span>`}
               <div class="wwt-note">서브시스템 · 단계의 몫은 이 값(같은 묶음끼리 비율)으로 정해집니다. 표에서 직접 고치거나, 잘못됐으면 아래 버튼으로 다시 정하세요 (Task 점수 · 일정은 그대로).</div></div></div>

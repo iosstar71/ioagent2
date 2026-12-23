@@ -524,10 +524,54 @@ async function main() {
     check("Project total = each subsystem's progress × subsystem weight (A 70 : B 30)", c3.tot === Math.round(c3.A * 0.7 + c3.B * 0.3), JSON.stringify(c3));
     await wc.evaluate(() => { WbsDetail.open(wbsData.findIndex(t => t.name === "a12")); WbsDetail.run("addChildTask"); }); await wc.waitForTimeout(400);
     const p1 = await wc.evaluate(() => ({ lv: WbsDetail.row().level, name: WbsDetail.row().name }));
-    await wc.evaluate(() => WbsDetail.level(-1)); await wc.waitForTimeout(400);
+    await wc.evaluate(() => { const r = WbsDetail.row(); WbsMove.setLevel(wbsData.indexOf(r), r.level - 1); }); await wc.waitForTimeout(400);
     const p2 = await wc.evaluate(() => ({ lv: WbsDetail.row().level, name: WbsDetail.row().name, max: Math.max(...wbsData.map(t => t.level)) }));
-    check("Detail panel: [+ 하위] opens the new child, and [◀ 레벨 올리기] moves it back up (follows the Task after renumbering)",
+    check("Detail panel: [+ 하위] opens the new child, and the level select moves it back up (follows the Task after renumbering)",
       p1.lv === 4 && /하위 Task/.test(p1.name) && p2.lv === 3 && p2.name === p1.name && p2.max <= 5, JSON.stringify({ p1, p2 }));
+    // 단계 매핑: L2 이름을 바꿔도 연결 유지 · 창에서 1:1 확인 · 단계 수가 다르면 같은 수의 유형 추천
+    const pm = await wc.evaluate(() => {
+      const sys = [...new Set(wbsData.filter(t => t.level === 2).map(t => t.system))].find(s => WBSEngine.phaseMapState(s, wbsData).rows.length);
+      const l2 = wbsData.find(t => t.system === sys && t.level === 2), before = WBSEngine.phaseOfL2(l2);
+      WbsPhaseMap.open(sys);
+      const n = document.querySelectorAll("#pmapBody tr select").length, rows = WBSEngine.phaseMapState(sys, wbsData).rows.length;
+      document.querySelectorAll("#pmapBody tr select").forEach((s, i) => { if (!s.value && s.options[i + 1]) { s.value = s.options[i + 1].value; s.dispatchEvent(new Event("change", { bubbles: true })); } });
+      WbsPhaseMap.apply();
+      l2.name = "이름을 아무렇게나 바꿈";
+      const kept = WBSEngine.phaseOfL2(l2) && (!before || WBSEngine.phaseOfL2(l2) === before);
+      const st = WBSEngine.phaseMapState(sys, wbsData);
+      const extra = WBSEngine.typesFitting(st.rows.concat([{ name: "x" }]), WbsPhaseMap.types()).every(t => t.phases.length === st.rows.length + 1);
+      return { sys, n, rows, kept: !!kept, ok: st.ok, extra, modalGone: document.getElementById("wbsPhaseMapModal").style.display === "none" };
+    });
+    check("Phase mapping: the dialog lists each L2 with a standard-phase choice; after confirming, renaming the L2 keeps its phase; type suggestions have the same phase count",
+      pm.n === pm.rows && pm.n > 0 && pm.kept && pm.extra && pm.modalGone, JSON.stringify(pm));
+    // [↕ 이동]: 다른 부모 + 몇 번째 (하위 함께, 미리 보기 번호 = 옮긴 뒤 번호), 순서 ▲▼ 는 상자의 Task 를 움직이고 선택이 따라감, L1 · L2 는 못 옮김
+    const mv = await wc.evaluate(() => {
+      const row = wbsData.find(t => t.level === 3 && t.name === "a11") || wbsData.find(t => t.level === 3);
+      const parents = wbsData.filter(t => t.level === 2 && t.system === row.system && !String(row.id).startsWith(t.id + ".")).sort((x, y) => WbsMove._kids(y).length - WbsMove._kids(x).length);
+      if (!parents.length) return { none: true };
+      const parent = parents[0], kids0 = WbsMove._kids(parent).length, sub = getSubtreeEndIndex(wbsData.indexOf(row)) - wbsData.indexOf(row);
+      WbsMove.open(wbsData.indexOf(row));
+      document.getElementById("wmbParent").value = parent.id; document.getElementById("wmbPos").value = "1"; WbsMove.preview();
+      const prev = document.getElementById("wmbPrev").textContent;
+      WbsMove.go();
+      const first = WbsMove._kids(parent)[0] === row, id1 = row.id, sel1 = WbsDetail._ref === row;
+      const moved = getSubtreeEndIndex(wbsData.indexOf(row)) - wbsData.indexOf(row) === sub;
+      WbsMove.close();
+      // 다른 Task 를 같은 부모 1번째로 → row 는 2번째, 그다음 row 를 ▲ → 다시 1번째 · 선택이 row 를 따라감
+      const other = wbsData.find(t => t.level === 3 && t.system === row.system && t !== row && !String(t.id).startsWith(parent.id + "."));
+      let second = false;
+      if (other) {
+        WbsMove.moveTo(other, parent, 1);
+        const wasSecond = WbsMove._kids(parent)[1] === row;
+        WbsMove.open(wbsData.indexOf(row)); WbsMove.order(-1);
+        second = wasSecond && WbsMove._kids(parent)[0] === row && WbsDetail._ref === row && document.querySelector("#wbsTableBody tr.neo-sel")?.getAttribute("data-wbs-id") === String(row.id);
+        WbsMove.close();
+      }
+      const l2 = wbsData.find(t => t.level === 2), refused = WbsMove.check(l2, parent) !== "";
+      return { first, id1, prev, sel1, moved, second, refused, kids0 };
+    });
+    check("Move box: to another parent at position 1 with its children (preview shows the new ID); ▲▼ move the same Task and the selection follows; L2 cannot move",
+      !mv.none && mv.first && mv.prev.includes(mv.id1) && mv.sel1 && mv.moved && mv.second && mv.refused, JSON.stringify(mv));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

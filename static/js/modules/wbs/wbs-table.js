@@ -140,10 +140,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
     return `<tr class="${cls}" data-wbs-id="${escapeAttr(row.id)}">
       <td><button type="button" class="wbs-id-link" title="상세 보기 (오른쪽 패널)" data-click="WbsDetail.open" data-click-args="${UiEvents.args(idx)}">${escapeHtml(row.id)}</button></td>
       <td>
-        <div class="wbs-lvl-ctrl">
-          <button class="btn-xs" title="상위 레벨로 올리기 (L${row.level} → L${Math.max(2, row.level - 1)})" data-click="changeTaskLevel" data-click-args="${UiEvents.args(idx, -1)}" ${row.level <= 2 ? "disabled" : ""}>◀</button>
-          <button class="btn-xs" title="하위 레벨로 내리기 (L${row.level} → L${Math.min(5, row.level + 1)})" data-click="changeTaskLevel" data-click-args="${UiEvents.args(idx, 1)}" ${row.level === 1 || row.level >= 5 ? "disabled" : ""}>▶</button>
-        </div>
+        ${WbsMove.levelCell(row, idx)}
       </td>
       <td>
         <select class="u-fs-xs wbs-in-sys" data-change="changeTaskSystem" data-change-args="${UiEvents.args(idx, "$value")}">
@@ -162,7 +159,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
       <td class="u-tc"><span class="status-tag ${status.cssClass}">${status.label}</span>${predWarn.has(row) ? `<span class="status-tag tag-pred" title="${escapeAttr(WbsStatusView.tip(predWarn.get(row)))}">⛓ 선행 지연</span>` : ""}${WbsStatusView.depTag(row, depMarks)}</td>
       <td class="col-w-fold u-tr wbs-num-cell">${typeof row._effDays === "number" ? row._effDays : 1}</td>
       <td class="col-w-fold u-tr wbs-num-cell">${(() => {
-        const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
+        const isAuto = WBSEngine.weightMode() !== "MANUAL";
         if (!isAuto) {
           return `<input type="number" min="0" step="0.1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
@@ -228,8 +225,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
           <button class="btn-xs wbs-fill-btn" title="이 Task만 계획일정/진척률(${row.pProg}%)을 실적에 즉시 반영" data-click="fillRowActualFromPlan" data-click-args="${UiEvents.args(idx)}" ${!isLeaf ? "disabled" : ""}>⚡</button>
           <button class="btn-xs btn-xs-child" title="하위 레벨(L${Math.min(5, row.level + 1)}) 자식 Task 추가" data-click="addChildTask" data-click-args="${UiEvents.args(idx)}" ${row.level >= 5 ? "disabled" : ""}>↳</button>
           <button class="btn-xs btn-xs-sibling" title="동일 레벨(L${row.level === 1 ? 2 : row.level}) 동위 Task 추가" data-click="addSiblingTask" data-click-args="${UiEvents.args(idx)}">＋</button>
-          <button class="btn-xs" title="위로 이동" data-click="moveTaskOrder" data-click-args="${UiEvents.args(idx, -1)}" ${row.level === 1 ? "disabled" : ""}>▲</button>
-          <button class="btn-xs" title="아래로 이동" data-click="moveTaskOrder" data-click-args="${UiEvents.args(idx, 1)}" ${row.level === 1 ? "disabled" : ""}>▼</button>
+          ${WbsMove.button(row, idx)}
           <button class="btn btn-danger btn-sm wbs-del-btn" title="Task 삭제" data-click="deleteWbsRow" data-click-args="${UiEvents.args(idx)}">×</button>
         </div>
       </td>
@@ -592,99 +588,6 @@ function addSiblingTask(idx) {
 }
 
 // 레벨 변경: 선택 과업과 하위 과업(서브트리)을 함께 이동하고 WBS ID 를 자동 재채번·재정렬
-function changeTaskLevel(idx, delta) {
-  const row = wbsData[idx];
-  if (!row || !delta || wbsUpperBlocked(Math.min(row.level, row.level + delta))) return;
-  if (row.level === 1) {
-    showToast("서브시스템 루트(L1)의 레벨은 고정되어 있습니다.");
-    return;
-  }
-  const end = getSubtreeEndIndex(idx);
-  const subtree = wbsData.slice(idx, end);
-  const nextLvl = row.level + delta;
-  const maxLvl = Math.max(...subtree.map(t => t.level || 1)) + delta;
-  if (nextLvl < 2 || maxLvl > 5) {
-    showToast(`단위 Task 레벨은 L2 ~ L5 범위 내에서만 조정 가능합니다. (하위 Task 포함 최대 L${maxLvl})`);
-    return;
-  }
-  if (delta > 0) {
-    const prev = wbsData[idx - 1];
-    if (!prev || (prev.system || "").trim() !== (row.system || "").trim() || nextLvl > (prev.level || 1) + 1) {
-      showToast(`직전 Task(L${prev ? prev.level : "-"}) 아래로만 내릴 수 있습니다. (최대 L${prev ? (prev.level || 1) + 1 : 2})`);
-      return;
-    }
-  }
-  const oldId = row.id;
-  subtree.forEach(t => { t.level = (t.level || 1) + delta; });
-  // 단계(L2)로 올라오면 자동 모드의 단계 가중치는 형제 평균 (L3 이하에 남아 있던 값이 단계 몫이 되지 않게)
-  if (nextLvl === 2 && WBSEngine.weightMode() !== "MANUAL") row.weight = WbsWeight.phaseDefault(wbsData, row);
-  rebuildAll();
-  showToast(`🔢 [${oldId} → ${row.id}] 레벨 L${nextLvl - delta} → L${nextLvl} 변경 (하위 ${subtree.length - 1}건 포함) · WBS ID 자동 다시 매기기 완료`);
-}
-
-// 서브시스템 변경: 하위 과업을 함께 대상 서브시스템 마지막으로 이동 후 재채번
-function changeTaskSystem(idx, sys) {
-  const row = wbsData[idx];
-  if (!row || !sys || row.system === sys || wbsUpperBlocked(row.level)) return;
-  if (row.level === 1) {
-    showToast("서브시스템 루트(L1)는 다른 서브시스템으로 이동할 수 없습니다. 프로젝트 설정에서 서브시스템명을 변경하세요.");
-    renderWbsTable();
-    return;
-  }
-  const end = getSubtreeEndIndex(idx);
-  const block = wbsData.splice(idx, end - idx);
-  const baseLvl = block[0].level;
-  block.forEach(t => { t.system = sys; t.level = Math.max(2, t.level - baseLvl + 2); });
-  let insertAt = wbsData.length;
-  for (let i = wbsData.length - 1; i >= 0; i--) {
-    if ((wbsData[i].system || "").trim() === sys) { insertAt = i + 1; break; }
-  }
-  wbsData.splice(insertAt, 0, ...block);
-  rebuildAll();
-  showToast(`🔀 Task(하위 ${block.length - 1}건 포함)을 [${sys}] 서브시스템 마지막으로 이동하고 WBS ID 를 다시 매기기했습니다.`);
-}
-
-function moveTaskOrder(idx, direction) {
-  const row = wbsData[idx];
-  if (!row || row.level === 1 || wbsUpperBlocked(row.level)) return;
-  const sys = (row.system || "").trim();
-  const lvl = row.level;
-  const blockStart = idx;
-  const blockEnd = getSubtreeEndIndex(idx);
-
-  if (direction === -1) {
-    let prevStart = -1;
-    for (let i = idx - 1; i >= 0; i--) {
-      if ((wbsData[i].system || "").trim() !== sys || wbsData[i].level < lvl) break;
-      if (wbsData[i].level === lvl) {
-        prevStart = i;
-        break;
-      }
-    }
-    if (prevStart < 0) {
-      showToast("현재 상위 그룹 내에서 가장 첫 번째 Task입니다.");
-      return;
-    }
-    const movingBlock = wbsData.splice(blockStart, blockEnd - blockStart);
-    wbsData.splice(prevStart, 0, ...movingBlock);
-    rebuildAll();
-  } else if (direction === 1) {
-    const nextStart = blockEnd;
-    if (
-      nextStart >= wbsData.length ||
-      (wbsData[nextStart].system || "").trim() !== sys ||
-      wbsData[nextStart].level !== lvl
-    ) {
-      showToast("현재 상위 그룹 내에서 가장 마지막 Task입니다.");
-      return;
-    }
-    const nextEnd = getSubtreeEndIndex(nextStart);
-    const nextBlock = wbsData.splice(nextStart, nextEnd - nextStart);
-    wbsData.splice(blockStart, 0, ...nextBlock);
-    rebuildAll();
-  }
-}
-
 // 하위 Task 가 있으면 함께 지움 (묻고) — 하위만 남기면 바로 위 다른 단계의 하위로 붙어 버림
 function deleteWbsRow(idx) {
   const row = wbsData[idx];
@@ -834,7 +737,7 @@ var WbsFold = {
     const expanded = this.isExpanded();
     if (t) { t.classList.toggle("wbs-fold", !expanded); ColResize.syncVisibleWidth(t); }
     const b = document.getElementById("btnWbsFold");
-    if (typeof WbsWeightFold !== "undefined") WbsWeightFold.apply();
+    WbsWeightFold.apply();
     if (b) {
       b.textContent = expanded ? "✓ REQ/담당자/산출물" : "REQ/담당자/산출물";
       b.classList.toggle("active", expanded);

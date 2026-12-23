@@ -2,8 +2,8 @@
  "css_important": 0,
  "html": {
   "modals": {
-   "inline": 92,
-   "inline_hex": 4
+   "inline": 64,
+   "inline_hex": 0
   },
   "shell": {
    "inline": 13,
@@ -40,7 +40,7 @@
  },
  "js_hex": {
   "js/common": 2,
-  "js/core": 1,
+  "js/core": 0,
   "js/modules/admin": 0,
   "js/modules/board": 29,
   "js/modules/dataio": 0,
@@ -60,7 +60,7 @@
  },
  "js_inline": {
   "js/common": 1,
-  "js/core": 4,
+  "js/core": 0,
   "js/modules/admin": 0,
   "js/modules/board": 47,
   "js/modules/dataio": 4,
@@ -80,9 +80,9 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 206,
-  "html_inline_hex": 4,
-  "js_hex": 106,
-  "js_inline": 126
+  "html_inline": 178,
+  "html_inline_hex": 0,
+  "js_hex": 105,
+  "js_inline": 122
  }
 }

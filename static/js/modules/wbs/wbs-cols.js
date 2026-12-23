@@ -29,6 +29,8 @@ var WbsCols = {
     // 최하위 Task 가중치 점수 (자동 보정 모드) — 엑셀 왕복에서 빠지지 않게 (빈 칸 = 1). 상위 Task 는 비움
     { k: "weightScore", label: "가중치 점수", aliases: ["점수", "weightscore"], excel: 12, value: t => (t.isLeaf && (parseInt(t.level, 10) || 1) > 2 ? WBSEngine.scoreOf(t) : ""),
       sheet: { w: 82, xw: 12, type: "weight", label: "가중치", aliases: ["가중치", "weight"] } },
+    // L2(단계) Task 가 연결된 표준 단계 — 엑셀 왕복에서 빠지지 않게 이름으로 쓰고, 읽을 때 key 로 (WBSEngine.fillPhaseKeys)
+    { k: "phaseKey", label: "표준 단계", aliases: ["표준단계", "단계 매핑", "phasekey"], excel: 14, value: t => ((parseInt(t.level, 10) || 1) === 2 ? ((WBSEngine.phaseOfL2(t) || {}).name || "") : "") },
     { k: "bStart", label: "Baseline 시작일", excel: 16 },
     { k: "bEnd", label: "Baseline 종료일", excel: 16 }
   ],

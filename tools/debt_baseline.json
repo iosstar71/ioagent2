@@ -82,9 +82,9 @@
 },
 "partials/16_modals_scripts.html": {
 "typeof": 0,
-"inline": 100,
-"hex": 4,
-"oldcolor": 32,
+"inline": 65,
+"hex": 0,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 0
@@ -256,15 +256,6 @@
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/core/data-store.js": {
-"typeof": 17,
-"inline": 4,
-"hex": 1,
-"oldcolor": 1,
 "esc": 0,
 "catch": 0,
 "status": 0
@@ -451,15 +442,6 @@
 },
 "static/js/modules/master/project-config.js": {
 "typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/master/sdlc.js": {
-"typeof": 6,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -719,44 +701,8 @@
 "catch": 0,
 "status": 10
 },
-"static/js/modules/wbs/wbs-detail.js": {
-"typeof": 1,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/wbs/wbs-sheet-editor.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/wbs/wbs-table.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/modules/wbs/wbs-template.js": {
 "typeof": 5,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/wbs/wbs-weight.js": {
-"typeof": 4,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,

@@ -38,10 +38,16 @@ var WbsDetail = {
     this._ref = row;
     this.render();
   },
+  // 선택된 줄: 패널을 열지 않아도 줄을 누르면 그 Task (줄 번호가 아니라 Task — 옮기거나 번호가 바뀌어도 따라감). flash = 옮긴 직후 반짝
+  select(row, flash) {
+    if (!row) return;
+    this._ref = row; this._id = String(row.id); this._uid = row._uid || null;
+    if (flash) this._flashAt = Date.now();
+    this.markRow(!flash);
+  },
+  clearSel() { this._id = null; this._uid = null; this._ref = null; this.markRow(); },
+  // 패널만 닫음 — 선택된 줄은 그대로 (Esc 로 풂)
   close() {
-    this._id = null;
-    this._uid = null;
-    this._ref = null;
     const p = document.getElementById("neoDetail");
     if (p) p.hidden = true;
     document.body.classList.remove("neo-detail-open");
@@ -141,15 +147,8 @@ var WbsDetail = {
     if (added) { this._ref = added; this._id = String(added.id); }
     setTimeout(() => this.render(), 80);
   },
-  // 레벨 올리기(-1) · 내리기(+1)
-  level(delta) {
-    const idx = this.idx();
-    if (idx === -1) return;
-    const row = wbsData[idx];
-    changeTaskLevel(idx, delta);
-    this._ref = row; this._id = String(row.id);   // 다시 매긴 ID 로 따라감
-    setTimeout(() => this.render(), 80);
-  },
+  // 순서 · 레벨 · 다른 부모 — 줄의 [↕] 와 같은 상자
+  move() { const idx = this.idx(); if (idx !== -1) WbsMove.open(idx); },
 
   render(keepScroll) {
     const p = this._panel();
@@ -201,7 +200,7 @@ var WbsDetail = {
           ${field(WbsCols.label("aEnd"), "aEnd", "date", ro)}
           ${field("실적 진척률(%)", "aProg", "number", `min="0" max="100" ${ro}`)}
           ${(() => {
-          const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
+          const isAuto = WBSEngine.weightMode() !== "MANUAL";
           const basisLbl = (projectConfig.progressBasis === "BUSINESS") ? "영업일" : "달력일";
           const daysTxt = `${typeof row._effDays === "number" ? row._effDays : 1}`;
           const adjTxt = `${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%`;
@@ -212,7 +211,10 @@ var WbsDetail = {
             : row.isLeaf
               ? `<div class="dp-field"><label>가중치 (기본 1.00 · 0.25 단위 / 제외 0.00)</label><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(row).toFixed(2)}" data-change="WbsDetail.set" data-change-args="${UiEvents.args("weightScore", "$value")}"></div>`
               : `<div class="dp-field"><label>가중치 (하위 합계)</label><input type="text" value="${(typeof row._sumWeight === "number" ? row._sumWeight : 0).toFixed(2)}" readonly></div>`);
-          return `<div class="dp-field"><label>소요일수 (${basisLbl})</label><input type="text" value="${daysTxt}" readonly></div>`
+          // L2 = 단계: 어느 표준 단계와 연결됐는지 (고치기는 단계 매핑 창 — 서브시스템 단위로 1:1 확인)
+          const ph = row.level === 2 ? WBSEngine.phaseOfL2(row) : null;
+          const phaseBlock = row.level === 2 ? `<div class="dp-field"><label>표준 단계</label><div class="u-flex u-gap-6 u-ai-center"><input type="text" value="${escapeHtml(ph ? ph.name : I18N.t("연결 안 됨"))}" readonly${ph ? "" : ` class="weight-warn"`}><button type="button" class="btn btn-sm" data-click="WbsPhaseMap.open" data-click-args="${UiEvents.args(row.system)}">🧭 단계 매핑</button></div></div>` : "";
+          return phaseBlock + `<div class="dp-field"><label>소요일수 (${basisLbl})</label><input type="text" value="${daysTxt}" readonly></div>`
             + scoreBlock
             + `<div class="dp-field"><label>보정가중치(%) · 전체 합 100%</label><input type="text" value="${adjTxt}" readonly title="서브시스템 × 단계 × (소요일수 × 가중치) 통합 반영 비율"></div>`;
         })()}
@@ -229,8 +231,7 @@ var WbsDetail = {
           <button type="button" class="btn btn-sm wbs-fill-btn" data-btn="warn" data-click="WbsDetail.run" data-click-args="${UiEvents.args("fillRowActualFromPlan")}" ${leaf ? "" : "disabled"}>⚡ 계획을 실적에 반영</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addChildTask")}" ${row.level >= 5 ? "disabled" : ""}>+ 하위</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addSiblingTask")}">+ 동위</button>
-          <button type="button" class="btn btn-sm" data-click="WbsDetail.level" data-click-args="${UiEvents.args(-1)}" title="상위 레벨로 올리기 (하위 Task 포함)" ${row.level <= 2 ? "disabled" : ""}>◀ 레벨 올리기</button>
-          <button type="button" class="btn btn-sm" data-click="WbsDetail.level" data-click-args="${UiEvents.args(1)}" title="하위 레벨로 내리기 (하위 Task 포함, 최대 L5)" ${row.level <= 1 || row.level >= 5 ? "disabled" : ""}>레벨 내리기 ▶</button>
+          <button type="button" class="btn btn-sm" data-click="WbsDetail.move" title="순서 · 레벨 · 다른 부모 (하위 Task 함께, Alt+↑↓ · Alt+←→)" ${WbsMove.movable(row) ? "" : "disabled"}>↕ 이동</button>
         </div>
         <div class="neo-detail-sec">
           <div class="neo-detail-sec-title">🔗 연결된 요구사항</div>
@@ -261,6 +262,8 @@ var WbsDetail = {
     if (this._id === null) return;
     const tr = /** @type {HTMLElement} */ (document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(this._id)}"]`));
     if (!tr && !fromDraw) { WbsVirtual.reveal(this._id); return; }   // 화면 밖 줄 — 그 줄로 스크롤하면 다시 그려지며 표시됨
+    if (tr && Date.now() - (this._flashAt || 0) < 900) tr.classList.add("neo-flash");
+    else document.querySelectorAll("#wbsTableBody tr.neo-flash").forEach(r => r.classList.remove("neo-flash"));
     if (tr && fromDraw) { tr.classList.add("neo-sel"); return; }
     if (tr) {
       tr.classList.add("neo-sel");

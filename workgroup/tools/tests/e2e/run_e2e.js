@@ -183,12 +183,16 @@ async function localMain() {
   // 3) WBS 레벨 변경 → 하위 과업 동반 + 재채번
   const lvl = await page.evaluate(() => {
     activateTab("tab-wbs");
-    const idx = wbsData.findIndex((t, i) => i > 3 && t.level === 3 && wbsData[i + 1] && wbsData[i + 1].level === 4);
+    // L3 → L4 (바로 위 줄이 L3 이상 · 하위가 L5 를 넘지 않는 줄) — L1 · L2(단계)는 레벨 고정
+    const idx = wbsData.findIndex((t, i) => i > 3 && t.level === 3 && wbsData[i + 1] && wbsData[i + 1].level === 4 && wbsData[i - 1].level >= 3 && wbsData[i - 1].system === t.system
+      && Math.max(...wbsData.slice(i, getSubtreeEndIndex(i)).map(x => x.level)) < 5);
     const ref = wbsData[idx], child = wbsData[idx + 1];
-    changeTaskLevel(idx, -1);
-    return { parent: ref.level, child: child.level, childId: child.id, parentId: ref.id };
+    changeTaskLevel(idx, 1);
+    const l2 = wbsData.find(t => t.level === 2), before = l2.level;
+    changeTaskLevel(wbsData.indexOf(l2), 1);
+    return { parent: ref.level, child: child.level, childId: child.id, parentId: ref.id, l2Fixed: l2.level === before };
   });
-  check("Level change moves child tasks together", lvl.parent === 2 && lvl.child === 3, JSON.stringify(lvl));
+  check("Level change moves child tasks together; L2 (phase) level is fixed", lvl.parent === 4 && lvl.child === 5 && lvl.l2Fixed, JSON.stringify(lvl));
   check("WBS ID renumbered (no gaps)", lvl.childId.startsWith(lvl.parentId + ".") && lvl.childId.split(".").length === lvl.parentId.split(".").length + 1);
 
   // 4) 실적 자동반영 날짜 규칙 + 지연 상태

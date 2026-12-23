@@ -351,7 +351,9 @@ Object.assign(ExcelSync, {
       kinds.filter(k => k !== "subsystems" && sub[k].length).forEach(k => SmartMergeCenter._mergeWorkArrayData(k, sub[k], targetSys));
 
       this._ensureWbsAndSubsystemsIntegrity();
+      WBSEngine.fillPhaseKeys(wbsData);
       rebuildAll(true);
+      WbsPhaseMap.check([targetSys]);   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창
       BackupHistoryManager.renderBackupHistoryTable();
 
       showToast(
@@ -424,7 +426,8 @@ Object.assign(ExcelSync, {
       });
 
       this._ensureWbsAndSubsystemsIntegrity();
-      if (!opts.noRebuild) rebuildAll();
+      WBSEngine.fillPhaseKeys(wbsData);
+      if (!opts.noRebuild) { rebuildAll(); if (!opts.silent) WbsPhaseMap.check(); }
 
       if (!opts.silent) showToast(
         I18N.t("엑셀 파일로부터 성공적으로 데이터를 로드했습니다.") + "\n(" + kinds.filter(k => bucket[k].length).map(k => `${DataSets.io(k).label}: ${bucket[k].length}건`).join(", ") + ")"
