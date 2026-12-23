@@ -2,7 +2,7 @@
 // 제조 샘플 프로젝트 JSON 만들기 (교육 · 시연 · 큰 자료 시험용) — 앱 안의 [🧪 샘플 프로젝트]와는 별개
 //   node tools/make_mfg_sample.js <출력.json>
 //  - 12개월(2027-01 ~ 12), 기준일 2027-10-15 (통합테스트 중), 서브시스템 8개, WBS 약 1,000줄, 요구사항 50개,
-//    VOC · 테스트 결함 · 회의 · 주간보고 · 패치 · 산출물 · 투입 인력 · 공지 · 게시판
+//    VOC · 테스트 결함 · 회의 · 주간보고 · 패치 · 산출물 · 투입 인력 · 외부 의존 · 리스크 · 이슈 · 공지 · 게시판
 //  - ① 자료를 여기서 만들고(같은 씨앗 → 같은 결과) ② 앱(배포본)에 [프로젝트 가져오기]로 넣어 진척 계산 · 주간보고
 //    작성 시점 자료를 앱이 만들게 한 뒤 ③ 앱의 [현재 프로젝트 JSON 파일로 저장] 형식으로 내보냄 → 그대로 불러올 수 있음
 //    ② · ③ 은 node tools/make_mfg_sample_app.js <이 결과.json> <내보낼.json>
@@ -568,6 +568,43 @@ const staffingData = USERS.map(u => {
 });
 staffingData.push({ _uid: "stf-tbd-1", company: "협력사(채용 예정)", role: "개발", subsystem: "MES", inDate: "2027-11-01", outDate: "2027-12-31", plan: { "2027-11": 1, "2027-12": 1 }, actual: {}, manual: { "2027-11": true }, empNo: "TBD", name: "안정화 지원 인력(미정)" });
 
+// ---- 외부 의존 (일정 › 외부 의존 — 부서 협조 · 시스템 연계 · 타 프로젝트 · 일반작업), 기준일 10/15 현재 지연 · 주의 · 정상 · 완료 섞음 ----
+const tid = (sys, re) => { const t = find(sys, re); return t ? t.id : ""; };
+const dep = (id, o) => Object.assign({ _uid: `dep-${id}`, id, dir: "받음", type: "부서 협조", cat: "", detail: "", partyContact: "", regDate: "", needDate: "", needManual: false,
+  promiseDate: "", doneDate: "", status: "요청", tasks: "", taskUids: [], createdAt: "", checkedAt: "", log: [] }, o, { system: o.systems[0] });
+const dependencyData = [
+  dep("DEP-001", { systems: ["EAI", "MES"], type: "시스템 연계", title: "ERP 생산오더 I/F 운영 반영 일정 확정", detail: "ERP 운영 반영 공문", party: "ERP운영팀", partyContact: "홍ERP 과장", owner: U("eai_kwon"),
+    regDate: "2027-09-06", needDate: "2027-10-08", promiseDate: "2027-10-20", tasks: tid("EAI", /통합테스트/), createdAt: "2027-09-06", checkedAt: "2027-10-13",
+    log: [{ at: "2027-10-13 10:20", by: U("eai_kwon"), text: "확인: ERP 운영 반영 창이 10/20 로 밀림 — 통합테스트 2차로 연계 시험 이동" }, { at: "2027-09-06 09:00", by: U("eai_kwon"), text: "등록" }] }),
+  dep("DEP-002", { systems: ["OEE", "EMS"], type: "일반작업", cat: "방화벽", title: "설비망 ↔ 수집 서버 방화벽 오픈 (502 · 4840)", detail: "방화벽 오픈 확인서", party: "정보보안팀", partyContact: "김보안 대리", owner: U("oee_park"),
+    regDate: "2027-07-12", needDate: "2027-08-02", promiseDate: "2027-07-30", doneDate: "2027-07-29", status: "완료", tasks: tid("OEE", /가동 신호 수집/), createdAt: "2027-07-12", checkedAt: "2027-07-29",
+    log: [{ at: "2027-07-29 15:00", by: U("oee_park"), text: "상태: 요청 → 완료" }] }),
+  dep("DEP-003", { systems: ["WMS"], type: "일반작업", cat: "발주 · 구매", title: "PDA 30대 · 무선 AP 6대 발주 · 입고", detail: "입고 검수서", party: "구매팀 / 단말 협력사", partyContact: "박구매 대리", owner: U("wms_choi"),
+    regDate: "2027-08-09", needDate: "2027-10-18", promiseDate: "2027-10-25", tasks: tid("WMS", /PDA/), createdAt: "2027-08-09", checkedAt: "2027-10-12",
+    log: [{ at: "2027-10-12 16:10", by: U("wms_choi"), text: "확인: 협력사 납기 10/25 회신 — 시험용 10대 먼저 받기로" }] }),
+  dep("DEP-004", { systems: ["QMS"], type: "부서 협조", title: "출하검사 판정 기준서 개정본 승인", detail: "판정 기준서 (승인본)", party: "품질보증팀", partyContact: "정품질 책임", owner: U("qms_lim"),
+    regDate: "2027-09-20", needDate: "2027-10-22", tasks: tid("QMS", /출하/), createdAt: "2027-09-20", checkedAt: "2027-10-08" }),
+  dep("DEP-005", { systems: ["BI"], dir: "제공", type: "시스템 연계", title: "그룹 경영정보시스템에 생산 KPI 데이터 제공", detail: "제공 I/F 정의서 · 결과서", party: "그룹 경영정보팀", owner: U("bi_lee"),
+    regDate: "2027-09-27", needDate: "2027-11-19", tasks: tid("BI", /대시보드/), createdAt: "2027-09-27" }),
+  dep("DEP-006", { systems: ["MES"], type: "타 프로젝트", title: "그룹 통합인증(SSO) 연동 키 발급", detail: "연동 가이드 · 키", party: "그룹IT 통합인증 TF", partyContact: "오인증 차장", owner: U("mes_kang"),
+    regDate: "2027-09-13", needDate: "2027-10-11", tasks: tid("MES", /통합테스트/), createdAt: "2027-09-13", checkedAt: "2027-10-04",
+    log: [{ at: "2027-10-04 11:00", by: U("mes_kang"), text: "확인: TF 내부 승인 대기 — 10/18 예상" }] }),
+  dep("DEP-007", { systems: ["PMO"], type: "일반작업", cat: "설비 정지", title: "컷오버 리허설용 1라인 설비 정지 (11/20 · 8시간)", detail: "정지 승인 공문", party: "생산1팀", partyContact: "이반장", owner: U("pmo_seo"),
+    regDate: "2027-10-04", needDate: "2027-11-12", status: "요청전", createdAt: "2027-10-04" })
+];
+
+// ---- 리스크 · 이슈 (현황 › 지연·이슈 — 사람이 직접 등록한 것만, "" = 프로젝트 공통) ----
+const risk = (id, o) => Object.assign({ _uid: `rsk-${id}`, id, kind: "리스크", system: "", impact: "중", action: "", status: "진행", log: [] }, o);
+const riskData = [
+  risk("RSK-001", { kind: "이슈", system: "OEE", title: "2라인 사출기 PLC 프로토콜 비표준 — 수집 누락", impact: "상", action: "게이트웨이 변환 모듈 추가 · 버퍼 증설 (10/22 적용)", owner: U("oee_park"), regDate: "2027-09-14", dueDate: "2027-10-22",
+    log: [{ at: "2027-09-28 14:00", by: U("oee_park"), text: "리스크 → 이슈: 1차 통합테스트에서 누락 12% 확인" }, { at: "2027-09-14 10:00", by: U("oee_park"), text: "등록" }] }),
+  risk("RSK-002", { title: "ERP 운영 반영 창 지연 시 2차 통합테스트 연계 시험 축소", impact: "상", action: "ERP 개발계 연계로 먼저 시험 · 운영 반영 후 회귀 시험 1일 확보", owner: U("pm_han"), regDate: "2027-10-13", dueDate: "2027-10-29" }),
+  risk("RSK-003", { system: "WMS", title: "PDA 입고 지연 — 현장 교육 일정 영향", impact: "중", action: "시험용 10대 선입고, 교육은 2회차로 나눔", owner: U("wms_choi"), regDate: "2027-10-12", dueDate: "2027-11-05" }),
+  risk("RSK-004", { kind: "이슈", system: "QMS", title: "SPC 관리도 성능 — 6개월 조회 20초 초과", impact: "중", action: "집계 테이블 · 인덱스 추가 (10/19 반영 예정)", owner: U("qms_lim"), regDate: "2027-10-06", dueDate: "2027-10-19" }),
+  risk("RSK-005", { title: "운영 전환 주간 핵심 인력 휴가 겹침", impact: "하", action: "11월 휴가 계획 사전 조정 완료", owner: U("pmo_seo"), regDate: "2027-09-20", dueDate: "2027-10-08", status: "종료",
+    log: [{ at: "2027-10-08 09:00", by: U("pmo_seo"), text: "상태: 진행 → 종료 (휴가 일정 조정 완료)" }] })
+];
+
 // ---- 자동 번호 · 진척 계산은 앱 엔진으로 (앱이 열 때와 같은 결과) ----
 eng.projectConfig = projectConfig;
 eng.subsystemsMeta = subsystemsMeta;
@@ -575,10 +612,16 @@ vm.runInContext("projectConfig = this.projectConfig; subsystemsMeta = this.subsy
 E.calculatePlanProgress(W, REF);
 E.rollup(W);
 
+// 단계(L1 · L2) 가중치 점검 — 샘플은 점검에 걸리는 것이 없어야 함 (앱의 [⚖️ 가중치 정리] 와 같은 규칙)
+const phaseIssues = E.phaseWeightIssues(W, sys => { const m = subsystemsMeta.find(x => x.code === sys || x.name === sys); return m && m.type === "REQ" ? REQP.phases : (E.getSdlcSpecByCode(m && m.sdlcCode) || {}).phases || []; });
+if (phaseIssues.size) { console.error("phase weight issues:", [...phaseIssues].map(([t, l]) => `${t.system} ${t.id} ${t.name}: ${l.map(x => x.k).join(",")}`).join(" | ")); process.exit(1); }
+// 계산 값은 앱이 열 때 다시 만듦 — 파일에는 넣지 않음
+W.forEach(t => { delete t._effDays; delete t._sumWeight; delete t._effRawW; delete t._adjPct; });
+
 const data = {
   projectConfig, subsystemsMeta, standardDeliverablesMeta,
   wbsData: W, reqMasterData: reqs, deliverablesData, weeklyReportsData: [], vocData: vocs, defectData: defects, patchData: patches,
-  meetingsData: meetings, noticesData, communicationsData, staffingData
+  meetingsData: meetings, noticesData, communicationsData, staffingData, dependencyData, riskData
 };
 const payload = { schemaVersion: "IOSTAR_PROJECT_BACKUP_v1", appVersion: "", projectId: "", projectName: projectConfig.projectName, exportedAt: new Date().toISOString(), exportedBy: "generator", data, users: USERS };
 fs.writeFileSync(OUT, JSON.stringify(payload, null, 1));
