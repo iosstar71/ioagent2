@@ -161,7 +161,7 @@ const SmartMergeCenter = {
         value: std.name || "",
         extra1: rounds,
         extra2: std.defaultDate || "",
-        extra3: std.remarks || ""
+        extra3: std.note || ""
       });
     });
 
@@ -240,7 +240,7 @@ const SmartMergeCenter = {
           round3: rSet.includes("3"),
           round4: rSet.includes("4"),
           defaultDate: ExcelSync.normalizeDate(ex2),
-          remarks: ex3
+          note: ex3
         });
       }
     });

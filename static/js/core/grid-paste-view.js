@@ -233,7 +233,7 @@
                   inpMl.readOnly = false;
                   delete inpMl.dataset.gpMultiline;
                 }
-                const mlColsMap = { reqMasterTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "reproSteps"], patchTable: ["content", "detail"] };
+                const mlColsMap = { reqMasterTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "action"], patchTable: ["title", "detail"] };
                 const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
                 const isMlCol = !!(mlColsMap[tableId] && mlColsMap[tableId].includes(col.key));
                 if (isMlCol && typeof rawCell === "string" && rawCell.length > 0) {

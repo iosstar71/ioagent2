@@ -31,23 +31,23 @@ Object.assign(MeetingManager, {
 
     // 1) Calculate KPIs
     const totalCount = allActions.filter(a => a.status !== "삭제").length;
-    const progCount = allActions.filter(a => a.status === "진행중").length;
+    const progCount = allActions.filter(a => a.status === "진행").length;
     const doneCount = allActions.filter(a => a.status === "완료").length;
     const rate = Metrics.pct(doneCount, totalCount);
-    const delayedCount = allActions.filter(a => a.status === "진행중" && a.targetDate && a.targetDate < repDate).length;
+    const delayedCount = allActions.filter(a => a.status === "진행" && a.dueDate && a.dueDate < repDate).length;
 
     // 한 줄 요약 (KPI 카드 대신)
     const line = document.getElementById("aiSummaryLine");
     if (line) {
       const seg = (label, v, bad) => `<span class="ops-line-seg${bad ? " is-bad" : ""}"><span>${escapeHtml(I18N.t(label))}</span> <b>${v}</b></span>`;
-      line.innerHTML = [seg("전체", totalCount), seg("진행중", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
+      line.innerHTML = [seg("전체", totalCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
     }
 
     // 2) Populate Assignee filter options dynamically (매 렌더 시 최신 담당자 반영 + 선택값 유지)
     const assFilter = document.getElementById("aiFilterAssignee");
     if (assFilter) {
       const prevAss = assFilter.value || "ALL";
-      const assignees = Array.from(new Set(allActions.map(a => a.assignee).filter(Boolean))).sort();
+      const assignees = Array.from(new Set(allActions.map(a => a.owner).filter(Boolean))).sort();
       assFilter.innerHTML = `<option value="ALL">전체 담당자</option>` +
         assignees.map(name => `<option value="${escapeAttr(name)}"${name === prevAss ? " selected" : ""}>${escapeHtml(name)}</option>`).join("");
       if (prevAss !== "ALL" && !assignees.includes(prevAss)) assFilter.value = "ALL";
@@ -61,32 +61,32 @@ Object.assign(MeetingManager, {
 
     // 상태 칩: 서브시스템·담당자·검색 조건 범위의 상태별 건수
     if (typeof StatusChips !== "undefined") {
-      StatusChips.render("ai", allActions.filter(a => a.status !== "삭제" && (selSys === "ALL" || (a.system || a.meetingSystem) === selSys) && (selAss === "ALL" || a.assignee === selAss) &&
-        (!searchWord || `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.assignee || ""} ${a.meetingTitle || ""}`.toLowerCase().includes(searchWord))));
+      StatusChips.render("ai", allActions.filter(a => a.status !== "삭제" && (selSys === "ALL" || (a.system || a.meetingSystem) === selSys) && (selAss === "ALL" || a.owner === selAss) &&
+        (!searchWord || `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase().includes(searchWord))));
     }
     const filtered = allActions.filter(a => {
       if (a.status === "삭제") return false;
       if (selSys !== "ALL" && (a.system || a.meetingSystem) !== selSys) return false;
       if (selStatus !== "ALL") {
         if (selStatus === "지연") {
-          if (!(a.status === "진행중" && a.targetDate && a.targetDate < repDate)) return false;
+          if (!(a.status === "진행" && a.dueDate && a.dueDate < repDate)) return false;
         } else if (a.status !== selStatus) {
           return false;
         }
       }
-      if (selAss !== "ALL" && a.assignee !== selAss) return false;
+      if (selAss !== "ALL" && a.owner !== selAss) return false;
       if (searchWord) {
-        const hay = `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.assignee || ""} ${a.meetingTitle || ""}`.toLowerCase();
+        const hay = `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase();
         if (!hay.includes(searchWord)) return false;
       }
       return true;
     });
 
-    // Sort: 진행중 first, then targetDate asc
+    // Sort: 진행 first, then dueDate asc
     filtered.sort((a, b) => {
-      if (a.status === "진행중" && b.status === "완료") return -1;
-      if (a.status === "완료" && b.status === "진행중") return 1;
-      return (a.targetDate || "9999").localeCompare(b.targetDate || "9999");
+      if (a.status === "진행" && b.status === "완료") return -1;
+      if (a.status === "완료" && b.status === "진행") return 1;
+      return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
     });
 
     const tbody = document.getElementById("aiTrackerTableBody");
@@ -97,13 +97,13 @@ Object.assign(MeetingManager, {
     // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
     const rowHtml = (act, idx) => {
       const flatIdx = flatAll.findIndex(a => a && String(a.id) === String(act.id));
-      const isDelayed = (act.status === "진행중" && act.targetDate && act.targetDate < repDate);
+      const isDelayed = (act.status === "진행" && act.dueDate && act.dueDate < repDate);
       const sysTag = act.system || act.meetingSystem || "ALL";
       const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
       const canEditRow = (Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag)) && Permission.canEditAction(ownerMtg, act);
       let ddayTag = "";
-      if (act.status !== "완료" && act.targetDate) {
-        const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.targetDate).slice(0, 10) + "T00:00:00");
+      if (act.status !== "완료" && act.dueDate) {
+        const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.dueDate).slice(0, 10) + "T00:00:00");
         if (!isNaN(t0.getTime()) && !isNaN(t1.getTime())) {
           const diff = Math.round((t1 - t0) / 86400000);
           ddayTag = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
@@ -119,10 +119,10 @@ Object.assign(MeetingManager, {
         <td class="ai-title">${escapeHtml(act.title)}</td>
         <td class="ai-sm ai-sub">${escapeHtml(act.content || "-")}</td>
         <td class="ai-c ai-sm">${escapeHtml(act.requester || "-")}</td>
-        <td class="ai-c ai-id">${escapeHtml(act.assignee || "-")}</td>
-        <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.targetDate || "-")}${escapeHtml(ddayTag)}</span></td>
+        <td class="ai-c ai-id">${escapeHtml(act.owner || "-")}</td>
+        <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.dueDate || "-")}${escapeHtml(ddayTag)}</span></td>
         <td class="ai-c ai-act">
-          <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행중")}${opt("완료")}${opt("삭제")}</select>
+          <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행")}${opt("완료")}${opt("삭제")}</select>
         </td></tr>`;
     };
     VList.render(tbody, filtered, {
@@ -138,7 +138,7 @@ Object.assign(MeetingManager, {
 
   // 오른쪽 패널에서 고친 값 반영 (Action Item 목록 · 회의록 화면 공통)
   updateActionItemField(actionId, field, value) {
-    const ok = ["title", "content", "requester", "assignee", "targetDate", "status"];
+    const ok = ["title", "content", "requester", "owner", "dueDate", "status"];
     if (ok.indexOf(field) === -1) return;
     if (field === "title" && !String(value || "").trim()) { showToast("⚠️ Action Item 명칭은 비울 수 없습니다.", "warning"); return; }
     let hit = null, hitSys = "ALL";
@@ -149,7 +149,7 @@ Object.assign(MeetingManager, {
       showToast(`🚫 ${hitSys} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning");
       return;
     }
-    hit[field] = field === "targetDate" || field === "status" ? value : String(value || "").trim();
+    hit[field] = field === "dueDate" || field === "status" ? value : String(value || "").trim();
     this._saveNow();
     this.render();
   },
@@ -172,7 +172,7 @@ Object.assign(MeetingManager, {
     document.getElementById("modalAiRequester").value = (AuthManager.getCurrentUser() || {}).name || "";
     document.getElementById("modalAiAssignee").value = "";
     document.getElementById("modalAiTargetDate").value = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-15";
-    document.getElementById("modalAiStatus").value = "진행중";
+    document.getElementById("modalAiStatus").value = "진행";
     modal.style.display = "flex";
   },
 
@@ -198,9 +198,9 @@ Object.assign(MeetingManager, {
     document.getElementById("modalAiTitle").value = targetAct.title || "";
     document.getElementById("modalAiContent").value = targetAct.content || "";
     document.getElementById("modalAiRequester").value = targetAct.requester || "";
-    document.getElementById("modalAiAssignee").value = targetAct.assignee || "";
-    document.getElementById("modalAiTargetDate").value = targetAct.targetDate || "";
-    document.getElementById("modalAiStatus").value = targetAct.status || "진행중";
+    document.getElementById("modalAiAssignee").value = targetAct.owner || "";
+    document.getElementById("modalAiTargetDate").value = targetAct.dueDate || "";
+    document.getElementById("modalAiStatus").value = targetAct.status || "진행";
     modal.style.display = "flex";
   },
 
@@ -247,9 +247,9 @@ Object.assign(MeetingManager, {
 
     const content = (document.getElementById("modalAiContent").value || "").trim();
     const requester = (document.getElementById("modalAiRequester").value || "").trim();
-    const assignee = (document.getElementById("modalAiAssignee").value || "").trim();
-    const targetDate = document.getElementById("modalAiTargetDate").value;
-    const status = document.getElementById("modalAiStatus").value || "진행중";
+    const owner = (document.getElementById("modalAiAssignee").value || "").trim();
+    const dueDate = document.getElementById("modalAiTargetDate").value;
+    const status = document.getElementById("modalAiStatus").value || "진행";
 
     if (this.editingActionItemId) {
       const act = m.actionItems.find(x => x.id === this.editingActionItemId);
@@ -257,8 +257,8 @@ Object.assign(MeetingManager, {
         act.title = title;
         act.content = content;
         act.requester = requester;
-        act.assignee = assignee;
-        act.targetDate = targetDate;
+        act.owner = owner;
+        act.dueDate = dueDate;
         act.status = status;
       }
       showToast("✅ Action Item이 수정되었습니다.");
@@ -270,10 +270,10 @@ Object.assign(MeetingManager, {
         title: title,
         content: content,
         requester: requester,
-        assignee: assignee,
+        owner: owner,
         system: m.system,
         meetingDate: m.date,
-        targetDate: targetDate,
+        dueDate: dueDate,
         status: status
       });
       showToast("✅ 신규 Action Item이 성공적으로 등록되었습니다.");

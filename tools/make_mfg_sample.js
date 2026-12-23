@@ -391,30 +391,30 @@ const vocs = [];
 const SEV = ["치명", "높음", "보통", "보통", "낮음"];
 SYS.forEach(s => {
   (VOC_TXT[s.code] || []).forEach(([title, judge], i) => {
-    const reqDate = work(add("2027-03-02", Math.floor((i + 1) * (span("2027-03-02", "2027-10-13") / ((VOC_TXT[s.code] || []).length + 1))) + ri(-5, 5)));
-    const target = work(add(reqDate, ri(10, 30)));
-    const v = { id: `VOC-${s.code}-${pad(i + 1)}`, system: s.code, vocType: judge, priority: pick(["긴급", "상", "중", "중", "하"]), title, requester: pick(REQUESTERS[s.code]), reqDate, targetDate: target, status: "진행전", closedDate: "", reqLink: "", action: "" };
+    const regDate = work(add("2027-03-02", Math.floor((i + 1) * (span("2027-03-02", "2027-10-13") / ((VOC_TXT[s.code] || []).length + 1))) + ri(-5, 5)));
+    const target = work(add(regDate, ri(10, 30)));
+    const v = { id: `VOC-${s.code}-${pad(i + 1)}`, system: s.code, judge: judge, priority: pick(["긴급", "상", "중", "중", "하"]), title, requester: pick(REQUESTERS[s.code]), regDate, dueDate: target, status: "진행전", doneDate: "", reqLink: "", action: "" };
     if (judge === "오류") v.severity = pick(SEV);
     // 상태: 오래된 것은 대부분 완료, 최근 것은 진행 · 진행전
-    const age = span(reqDate, REF);
-    if (judge === "설명 종결") { v.status = "완료"; v.closedDate = work(add(reqDate, ri(1, 5))); v.action = "업무 기준 설명 후 종결"; }
-    else if (age > 45 && rnd() < 0.8) { v.status = "완료"; v.closedDate = minD(workBack(add(target, ri(-5, 4))), REF); v.action = judge === "오류" ? "원인 수정 · 패치 반영" : "기능 반영 완료"; }
+    const age = span(regDate, REF);
+    if (judge === "설명 종결") { v.status = "완료"; v.doneDate = work(add(regDate, ri(1, 5))); v.action = "업무 기준 설명 후 종결"; }
+    else if (age > 45 && rnd() < 0.8) { v.status = "완료"; v.doneDate = minD(workBack(add(target, ri(-5, 4))), REF); v.action = judge === "오류" ? "원인 수정 · 패치 반영" : "기능 반영 완료"; }
     else if (age > 10) { v.status = "진행"; v.action = judge === "오류" ? "원인 분석 · 수정 중" : "개발 반영 중"; }
     else v.action = "검토 예정";
-    if (v.closedDate && v.closedDate < reqDate) v.closedDate = reqDate;
+    if (v.doneDate && v.doneDate < regDate) v.doneDate = regDate;
     vocs.push(v);
   });
 });
 // 상태 · 판정 다양하게: 보류 · 요구 반영 · 삭제 · 미판정 · 범위 알림(MES 개선 요청 다수)
 const vset = (id, p) => Object.assign(vocs.find(v => v.id === id), p);
-vset("VOC-MES-09", { status: "요구 반영", vocType: "개선 요청", action: "변경 요청(CR) 심의 통과 — 요구사항 CR-MES-01 로 등록", reqLink: "CR-MES-01" });
+vset("VOC-MES-09", { status: "요구 반영", judge: "개선 요청", action: "변경 요청(CR) 심의 통과 — 요구사항 CR-MES-01 로 등록", reqLink: "CR-MES-01" });
 vset("VOC-QMS-05", { status: "요구 반영", action: "고객사 성적서 양식 추가 — 요구사항 CR-QMS-01 로 등록", reqLink: "CR-QMS-01" });
-vset("VOC-PMO-03", { status: "보류", targetDate: "2027-09-30", action: "운영 전환 리허설 결과 보고 후 재검토" });
-vset("VOC-BI-04", { status: "진행", vocType: "오류", severity: "높음", targetDate: "2027-10-08", action: "야간 실적 집계 기준(전일 귀속) 통일 중 — 지연" });
+vset("VOC-PMO-03", { status: "보류", dueDate: "2027-09-30", action: "운영 전환 리허설 결과 보고 후 재검토" });
+vset("VOC-BI-04", { status: "진행", judge: "오류", severity: "높음", dueDate: "2027-10-08", action: "야간 실적 집계 기준(전일 귀속) 통일 중 — 지연" });
 vset("VOC-EMS-04", { status: "삭제", action: "중복 요청 (VOC-EMS-01 과 같음)" });
-vocs.push({ id: "VOC-MES-10", system: "MES", vocType: "미판정", priority: "중", title: "통합테스트 중 작업지시 일괄 마감 기능 요청", requester: "생산관리팀", reqDate: "2027-10-13", targetDate: "2027-10-27", status: "진행전", closedDate: "", reqLink: "", action: "" });
-vocs.push({ id: "VOC-WMS-06", system: "WMS", vocType: "미판정", priority: "상", title: "출하 상차 시 차량별 중량 합계 표시", requester: "완제품 물류팀", reqDate: "2027-10-14", targetDate: "2027-10-28", status: "진행전", closedDate: "", reqLink: "", action: "" });
-vocs.push({ id: "VOC-QMS-07", system: "QMS", vocType: "오류", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", reqDate: "2027-10-06", targetDate: "2027-10-12", status: "진행", closedDate: "", reqLink: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
+vocs.push({ id: "VOC-MES-10", system: "MES", judge: "미판정", priority: "중", title: "통합테스트 중 작업지시 일괄 마감 기능 요청", requester: "생산관리팀", regDate: "2027-10-13", dueDate: "2027-10-27", status: "진행전", doneDate: "", reqLink: "", action: "" });
+vocs.push({ id: "VOC-WMS-06", system: "WMS", judge: "미판정", priority: "상", title: "출하 상차 시 차량별 중량 합계 표시", requester: "완제품 물류팀", regDate: "2027-10-14", dueDate: "2027-10-28", status: "진행전", doneDate: "", reqLink: "", action: "" });
+vocs.push({ id: "VOC-QMS-07", system: "QMS", judge: "오류", severity: "치명", priority: "긴급", title: "출하검사 합격 처리 후 ERP 출하 불가 (상태 미전송)", requester: "출하검사 파트", regDate: "2027-10-06", dueDate: "2027-10-12", status: "진행", doneDate: "", reqLink: "", action: "EAI 상태값 매핑 누락 — 수정 · 재시험 중", stage: "통합테스트", stageManual: true });
 reqs.push({ id: "CR-MES-01", system: "MES", name: "교대별 생산량 리포트 (변경 요청)", type: "기능", priority: "중", accept: "수용", status: "진행", origin: "추가", srcVoc: "VOC-MES-09", addedDate: "2027-08-20" });
 reqs.push({ id: "CR-QMS-01", system: "QMS", name: "출하검사 성적서 고객사 양식 추가 (변경 요청)", type: "기능", priority: "상", accept: "수용", status: "진행전", origin: "추가", srcVoc: "VOC-QMS-05", addedDate: "2027-09-10" });
 // 요구사항은 50 + CR 2 = 52 — 원래 요구사항 50개 중 가장 낮은 우선순위의 CR 대체 없이 둠
@@ -437,38 +437,38 @@ Object.entries(DEF_TXT).forEach(([sys, list]) => {
     const regDate = stage === "단위테스트" ? work(add("2027-08-09", ri(0, 40))) : sys === "OEE" && stage === "시운전" ? work(add("2027-10-05", ri(0, 9))) : work(add("2027-09-27", ri(0, 17)));
     const judge = i % 5 === 1 ? "결함(심각)" : i % 7 === 6 ? "개선요청" : "결함(일반)";
     const target = work(add(regDate, judge === "결함(심각)" ? ri(2, 5) : ri(5, 12)));
-    const d = { id: `DEF-${pad(++dn, 3)}`, system: sys, testStage: stage, title, requester: stage === "통합테스트" ? U("qa_kim") : pick(REQUESTERS[sys]), regDate: minD(regDate, REF), targetDate: target, judge, status: "진행", cause: "", action: "", closedDate: "" };
+    const d = { id: `DEF-${pad(++dn, 3)}`, system: sys, testStage: stage, title, requester: stage === "통합테스트" ? U("qa_kim") : pick(REQUESTERS[sys]), regDate: minD(regDate, REF), dueDate: target, judge, status: "진행", cause: "", action: "", doneDate: "" };
     const age = span(d.regDate, REF);
-    if (age > 12 || (age > 4 && rnd() < 0.5)) { d.status = "완료"; d.closedDate = minD(workBack(add(d.regDate, ri(2, Math.max(3, age)))), REF); d.cause = pick(["입력 값 검증 누락", "조회 조건 오류", "연계 항목 매핑 누락", "동시 처리 잠금 누락", "날짜 · 시간대 처리 오류", "화면 이벤트 처리 순서 오류"]); d.action = "수정 · 재시험 완료"; }
+    if (age > 12 || (age > 4 && rnd() < 0.5)) { d.status = "완료"; d.doneDate = minD(workBack(add(d.regDate, ri(2, Math.max(3, age)))), REF); d.cause = pick(["입력 값 검증 누락", "조회 조건 오류", "연계 항목 매핑 누락", "동시 처리 잠금 누락", "날짜 · 시간대 처리 오류", "화면 이벤트 처리 순서 오류"]); d.action = "수정 · 재시험 완료"; }
     else if (rnd() < 0.15) { d.status = "보류"; d.action = "고객 확인 후 처리 예정"; }
     else { d.cause = age > 2 ? pick(["원인 분석 중", "연계 항목 매핑 누락", "배치 처리 순서 오류"]) : ""; d.action = age > 2 ? "수정 중" : "접수"; }
-    if (d.closedDate && d.closedDate < d.regDate) d.closedDate = d.regDate;
+    if (d.doneDate && d.doneDate < d.regDate) d.doneDate = d.regDate;
     defects.push(d);
   });
 });
 // 통합테스트 시나리오 결과 불일치 (모듈마다 1건 — 2차 시작 전 대부분 조치)
 ["MES", "QMS", "WMS", "EMS", "BI"].forEach(sys => MOD[sys].forEach((m, i) => {
   const regDate = work(add("2027-09-27", ri(0, 16))), age = span(regDate, REF);
-  const d = { id: `DEF-${pad(++dn, 3)}`, system: sys, testStage: "통합테스트", title: `${m} 통합 시나리오 ${ri(1, 12)}번 결과 불일치`, requester: U("qa_kim"), regDate: minD(regDate, REF), targetDate: work(add(regDate, ri(4, 9))), judge: i % 6 === 2 ? "결함(심각)" : i % 6 === 4 ? "개선요청" : "결함(일반)", status: "진행", cause: "", action: "", closedDate: "" };
-  if (age > 6 && rnd() < 0.75) Object.assign(d, { status: "완료", closedDate: minD(workBack(add(regDate, ri(2, age))), REF), cause: pick(["업무 규칙 해석 차이", "기준정보 누락", "조회 조건 오류", "연계 항목 매핑 누락"]), action: "수정 · 재시험 완료" });
-  else if (i % 9 === 8) Object.assign(d, { judge: "설명종결", status: "완료", closedDate: minD(work(add(regDate, 1)), REF), action: "업무 기준 설명 — 결함 아님" });
+  const d = { id: `DEF-${pad(++dn, 3)}`, system: sys, testStage: "통합테스트", title: `${m} 통합 시나리오 ${ri(1, 12)}번 결과 불일치`, requester: U("qa_kim"), regDate: minD(regDate, REF), dueDate: work(add(regDate, ri(4, 9))), judge: i % 6 === 2 ? "결함(심각)" : i % 6 === 4 ? "개선요청" : "결함(일반)", status: "진행", cause: "", action: "", doneDate: "" };
+  if (age > 6 && rnd() < 0.75) Object.assign(d, { status: "완료", doneDate: minD(workBack(add(regDate, ri(2, age))), REF), cause: pick(["업무 규칙 해석 차이", "기준정보 누락", "조회 조건 오류", "연계 항목 매핑 누락"]), action: "수정 · 재시험 완료" });
+  else if (i % 9 === 8) Object.assign(d, { judge: "설명종결", status: "완료", doneDate: minD(work(add(regDate, 1)), REF), action: "업무 기준 설명 — 결함 아님" });
   else if (age <= 1) d.judge = "미판정";
   else Object.assign(d, { cause: "원인 분석 중", action: "수정 중" });
-  if (d.closedDate && d.closedDate < d.regDate) d.closedDate = d.regDate;
+  if (d.doneDate && d.doneDate < d.regDate) d.doneDate = d.regDate;
   defects.push(d);
 }));
 
 // ---- 패치 목록 (8월 ~ 차주) ----
 const patches = [];
 let pn = 0;
-const addPatch = (date, system, content, targets, status, sourceType, sourceId) => patches.push({ id: `PAT-${pad(++pn, 3)}`, date, system, content, targets, status, sourceType, sourceId });
-defects.filter(d => d.status === "완료").forEach((d, i) => { if (i % 2 === 0) addPatch(d.closedDate, d.system, `[${d.id}] ${d.title} 수정`, i % 3 === 0 ? ["UI", "BATCH"] : [pick(["UI", "BATCH", "데이터집계"])], "완료", "결함", d.id); });
-vocs.filter(v => v.status === "완료" && v.vocType !== "설명 종결").slice(0, 8).forEach(v => addPatch(v.closedDate, v.system, `[${v.id}] ${v.title} 반영`, ["UI"], "완료", "VOC", v.id));
-defects.filter(d => d.status === "진행" && d.action === "수정 중").slice(0, 6).forEach((d, i) => addPatch(work(add(REF, 3 + i)), d.system, `[${d.id}] ${d.title} 수정 예정`, i % 2 ? ["UI", "데이터집계"] : ["BATCH"], "", "결함", d.id));
+const addPatch = (date, system, content, targets, status, sourceType, sourceId) => patches.push({ id: `PAT-${pad(++pn, 3)}`, patchDate: date, system, title: content, targets, status, sourceType, sourceId });
+defects.filter(d => d.status === "완료").forEach((d, i) => { if (i % 2 === 0) addPatch(d.doneDate, d.system, `[${d.id}] ${d.title} 수정`, i % 3 === 0 ? ["UI", "BATCH"] : [pick(["UI", "BATCH", "데이터집계"])], "완료", "결함", d.id); });
+vocs.filter(v => v.status === "완료" && v.judge !== "설명 종결").slice(0, 8).forEach(v => addPatch(v.doneDate, v.system, `[${v.id}] ${v.title} 반영`, ["UI"], "완료", "VOC", v.id));
+defects.filter(d => d.status === "진행" && d.action === "수정 중").slice(0, 6).forEach((d, i) => addPatch(work(add(REF, 3 + i)), d.system, `[${d.id}] ${d.title} 수정 예정`, i % 2 ? ["UI", "데이터집계"] : ["BATCH"], "진행전", "결함", d.id));
 addPatch("2027-10-21", "MES", "[CR-MES-01] 교대별 생산량 리포트 배포", ["UI", "데이터집계"], "", "요구사항", "CR-MES-01");
 addPatch("2027-10-08", "WMS", "[VOC-WMS-02] 로케이션 이동 이중 표시 임시 조치", ["BATCH"], "취소", "VOC", "VOC-WMS-02");
 addPatch("2027-10-13", "BI", "[VOC-BI-04] 야간 실적 집계 기준 변경", ["데이터집계"], "보류", "VOC", "VOC-BI-04");
-patches.sort((a, b) => a.date.localeCompare(b.date)).forEach((p, i) => { p.id = `PAT-${pad(i + 1, 3)}`; });
+patches.sort((a, b) => a.patchDate.localeCompare(b.patchDate)).forEach((p, i) => { p.id = `PAT-${pad(i + 1, 3)}`; });
 
 // ---- 산출물 ----
 const DELIV = [
@@ -478,25 +478,25 @@ const DELIV = [
   ["통합테스트단계", "통합테스트시나리오", "2027-09-24"], ["통합테스트단계", "통합테스트결과서", "2027-11-05"], ["통합테스트단계", "성능테스트결과서", "2027-11-12"],
   ["이행안정화단계", "데이터이관결과서", "2027-11-26"], ["이행안정화단계", "사용자매뉴얼", "2027-11-26"], ["이행안정화단계", "운영 인수인계서", "2027-12-24"]
 ];
-const standardDeliverablesMeta = DELIV.map(([phase, name, d]) => ({ phase, name, round1: true, round2: /설계서|결과서/.test(name), round3: false, round4: false, defaultDate: d, remarks: "" }));
+const standardDeliverablesMeta = DELIV.map(([phase, name, d]) => ({ phase, name, round1: true, round2: /설계서|결과서/.test(name), round3: false, round4: false, defaultDate: d, note: "" }));
 const deliverablesData = [];
 let dvn = 0;
-SYS.filter(s => s.code !== "PMO").forEach(s => DELIV.slice(1).forEach(([phase, name, pDate], k) => {
+SYS.filter(s => s.code !== "PMO").forEach(s => DELIV.slice(1).forEach(([phase, name, dueDate], k) => {
   if (s.code === "OEE" && /화면설계서|DB설계서/.test(name)) return;
   [1, 2].forEach(round => {
     if (round === 2 && !/설계서|결과서/.test(name)) return;
-    const pd = round === 1 ? pDate : work(add(pDate, 21));
-    const d = { id: ++dvn, round: `${round}차`, system: s.code, phase, name, pDate: pd, aDate: "", status: "작성전", manager: plOf(s.code), remarks: "" };
+    const pd = round === 1 ? dueDate : work(add(dueDate, 21));
+    const d = { id: ++dvn, round: `${round}차`, system: s.code, phase, name, dueDate: pd, doneDate: "", status: "작성전", owner: plOf(s.code), note: "" };
     if (pd < REF) {
       const late = rnd() < 0.12;
       if (late) d.status = pick(["작성중", "검토요청"]);
-      else { d.aDate = workBack(add(pd, ri(-3, 2))); d.status = "보완완료"; }
+      else { d.doneDate = workBack(add(pd, ri(-3, 2))); d.status = "보완완료"; }
     } else if (span(REF, pd) < 21) d.status = pick(["작성중", "작성중", "검토요청"]);
     deliverablesData.push(d);
   });
 }));
 [["사업수행계획서 및 WBS", "2027-01-29", "2027-01-28", "보완완료"], ["품질관리계획서", "2027-02-26", "2027-02-25", "보완완료"], ["중간보고서", "2027-07-16", "2027-07-16", "보완완료"], ["2단계 감리 수검 자료", "2027-11-12", "", "작성중"], ["완료보고서", "2027-12-17", "", "작성전"]]
-  .forEach(([name, pDate, aDate, status]) => deliverablesData.push({ id: ++dvn, round: "1차", system: "PMO", phase: "요구사항정의단계", name, pDate, aDate, status, manager: U("pm_han"), remarks: "" }));
+  .forEach(([name, dueDate, doneDate, status]) => deliverablesData.push({ id: ++dvn, round: "1차", system: "PMO", phase: "요구사항정의단계", name, dueDate, doneDate, status, owner: U("pm_han"), note: "" }));
 
 // ---- 회의 (주간 통합 공정회의 + 서브시스템 회의 + 보고회) ----
 const meetings = [];
@@ -508,7 +508,7 @@ function meeting(date, system, title, host, names, agendas, acts, opts) {
   const done = date <= REF && !(opts && opts.planned);
   const m = { id, system, title, date, startTime: (opts && opts.time) || "14:00", endTime: (opts && opts.end) || "15:30", location: (opts && opts.loc) || "본관 4층 대회의실", host, status: done ? "완료" : "예정", notes: "", summary: (opts && opts.summary) || "",
     attendees: att([host].concat(names.filter(n => n !== host))), agendas: agendas.map(([t, disc, dec], i) => ({ id: `AGD-${pad(i + 1)}`, order: i + 1, title: t, discussion: done ? disc : "", decision: done ? dec : "" })), actionItems: [], updatedAt: done ? `${date} 18:00:00` : "" };
-  if (done) (acts || []).forEach(([title, content, who, due, st]) => m.actionItems.push({ id: `ACT-${system === "ALL" ? "ALL" : system}-${pad(++actN, 3)}`, meetingId: id, title, content, requester: host, assignee: who, system, meetingDate: date, targetDate: due, status: st || (due < REF ? (rnd() < 0.85 ? "완료" : "진행중") : "진행중") }));
+  if (done) (acts || []).forEach(([title, content, who, due, st]) => m.actionItems.push({ id: `ACT-${system === "ALL" ? "ALL" : system}-${pad(++actN, 3)}`, meetingId: id, title, content, requester: host, owner: who, system, meetingDate: date, dueDate: due, status: st || (due < REF ? (rnd() < 0.85 ? "완료" : "진행") : "진행") }));
   if (done) m.minutesCompleted = true;
   meetings.push(m);
   return m;

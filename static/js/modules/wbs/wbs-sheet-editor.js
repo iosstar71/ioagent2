@@ -23,7 +23,7 @@ var WbsSheetEditor = (function () {
     { key: "aStart",      label: "실제시작일",   width: 108, excelW: 13, type: "date", aliases: ["실제시작", "actualstart"] },
     { key: "aEnd",        label: "실제종료일",   width: 108, excelW: 13, type: "date", aliases: ["실제종료", "actualend"] },
     { key: "aProg",       label: "실적(%)",      width: 72,  excelW: 10, type: "prog", aliases: ["실적", "진척률", "진도율", "progress"] },
-    { key: "owner",       label: "담당자",       width: 92,  excelW: 13, aliases: ["담당", "작업자", "assignee"] },
+    { key: "owner",       label: "담당자",       width: 92,  excelW: 13, aliases: ["담당", "작업자", "owner"] },
     { key: "output",      label: "산출물",       width: 150, excelW: 24, aliases: ["산출물조치", "산출물조치계획", "deliverable"] },
     { key: "pred",        label: "선행 Task",    width: 104, excelW: 14, aliases: ["선행", "선행작업", "선행task", "predecessor"] }
   ];

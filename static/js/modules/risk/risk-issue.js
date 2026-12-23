@@ -25,14 +25,14 @@ var RiskIssue = {
   _add(o) {
     if (!this.canWrite(o.system)) return showToast(I18N.t(o.system ? "⛔ 리스크 · 이슈 등록은 담당 서브시스템의 PL 과 PM 만 할 수 있습니다." : "⛔ 프로젝트 공통 리스크 · 이슈는 PM 만 등록할 수 있습니다."), "warning");
     const who = String(Permission.user().name || Permission.user().empNo || "");
-    const row = Object.assign({ id: buildNextEntityId("risk", o.system), impact: "중", action: "", owner: (o.system && WbsTemplate.leadOf(o.system)) || who, due: "",
+    const row = Object.assign({ id: buildNextEntityId("risk", o.system), impact: "중", action: "", owner: (o.system && WbsTemplate.leadOf(o.system)) || who, dueDate: "",
       status: "진행", regDate: DayUtil.rep(), log: [{ at: DayUtil.stamp(), by: who, text: `${o.kind} 등록` }] }, o);
     this.list().push(row);
     if (typeof riskData === "undefined" || !Array.isArray(riskData)) riskData = this.list();
     persistChanges();
     this.refresh();
     RecordPanel.open("risk", this.keyOf(row));
-    showToast(I18N.tf("{k} {id} 를 등록했습니다 — 대응 · 담당 · 기한을 채우고 [저장]하세요.", { k: I18N.t(row.kind), id: row.id }));
+    showToast(I18N.tf("{k} {id} 를 등록했습니다 — 대응 · 담당자 · 완료 예정일을 채우고 [저장]하세요.", { k: I18N.t(row.kind), id: row.id }));
   },
   addManual(kind) {
     const f = typeof SimpleDashboardV2 !== "undefined" ? SimpleDashboardV2._opsFilter : null;
@@ -66,7 +66,7 @@ var RiskIssue = {
     const regBody = reg.length ? reg.map(r => `<tr class="u-pointer" data-rec-key="${this._esc(this.keyOf(r))}" data-click="RecordPanel.open" data-click-args='${UiEvents.args("risk", this.keyOf(r))}'>
         <td class="u-tc">${this.kindTag(r.kind)}</td><td><b class="u-c-primary">${this._esc(r.id)}</b></td><td class="u-tc">${this._esc(r.system || I18N.t("공통"))}</td>
         <td>${this._esc(r.title)}</td><td class="u-tc">${this._esc(I18N.t(r.impact || "-"))}</td><td>${this._esc(r.action || "-")}</td>
-        <td class="u-tc">${this._esc(r.owner || "-")}</td><td class="u-tc">${this._esc(r.due || "-")}</td></tr>`).join("")
+        <td class="u-tc">${this._esc(r.owner || "-")}</td><td class="u-tc">${this._esc(r.dueDate || "-")}</td></tr>`).join("")
       : `<tr><td colspan="8" class="u-tc u-c-muted">${this._esc(I18N.t("등록한 리스크 · 이슈가 없습니다."))}</td></tr>`;
     return `<div class="card u-mb-12 risk-card">
       <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
@@ -82,7 +82,7 @@ var RiskIssue = {
   // ---- 보고서 자료 (주간보고 스냅샷 riskReport — 작성 완료 시점 값) ----
   reportData(rep) {
     const systems = rep && rep.scope === "SYS" && rep.scopeValue ? [rep.scopeValue] : null;
-    return { items: this.registered(systems).map(r => ({ kind: r.kind, id: r.id, system: r.system || "", title: r.title || "", impact: r.impact || "", action: r.action || "", owner: r.owner || "", due: r.due || "", status: r.status || "" })) };
+    return { items: this.registered(systems).map(r => ({ kind: r.kind, id: r.id, system: r.system || "", title: r.title || "", impact: r.impact || "", action: r.action || "", owner: r.owner || "", dueDate: r.dueDate || "", status: r.status || "" })) };
   }
 };
 window.RiskIssue = RiskIssue;
@@ -100,7 +100,7 @@ RecordPanel.SCHEMAS.risk = {
       { k: "system", l: "서브시스템", type: "system" }, { k: "impact", l: "영향", opts: RiskIssue.IMPACT },
       { k: "title", l: "제목 · 내용", type: "textarea", wide: true },
       { k: "action", l: "대응 내용", type: "textarea", wide: true },
-      { k: "owner", l: "담당자" }, { k: "due", l: "기한", type: "date" },
+      { k: "owner", l: "담당자" }, { k: "dueDate", l: "완료 예정일", type: "date" },
       { k: "status", l: "상태", opts: RiskIssue.STATUS }, { k: "regDate", l: "등록일", ro: true }
     ];
   },

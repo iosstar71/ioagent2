@@ -201,8 +201,8 @@ const DocxBuilder = {
           <w:tr>
             <w:tc><w:tcPr><w:tcW w:w="700" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${idx + 1}</w:t></w:r></w:p></w:tc>
             <w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(contentStr)}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(act.assignee || "-")}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(act.targetDate || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(act.owner || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(act.dueDate || "-")}</w:t></w:r></w:p></w:tc>
             <w:tc><w:tcPr><w:tcW w:w="1300" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(noteStr)}</w:t></w:r></w:p></w:tc>
           </w:tr>
         `;

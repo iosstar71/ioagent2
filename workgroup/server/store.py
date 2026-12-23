@@ -363,7 +363,7 @@ class Store:
             ]
             cur.execute("SELECT DELIV_ID, SUBMIT_ROUND, SUBSYSTEM_NAME, PHASE_NAME, DELIV_NAME, PLAN_DATE, ACT_DATE, STATUS, MANAGER_NAME, REMARKS FROM TB_WBS_DELIVERABLE ORDER BY DELIV_ID")
             out["deliverablesData"] = [
-                {"id": r[0], "round": r[1], "system": r[2], "phase": r[3], "name": r[4], "pDate": r[5], "aDate": r[6], "status": r[7], "manager": r[8], "remarks": r[9]}
+                {"id": r[0], "round": r[1], "system": r[2], "phase": r[3], "name": r[4], "dueDate": r[5], "doneDate": r[6], "status": r[7], "owner": r[8], "note": r[9]}
                 for r in cur.fetchall()
             ]
             cur.execute("SELECT REQ_ID, SUBSYSTEM_NAME, REQ_NAME, REQ_TYPE, PRIORITY, ACCEPT_YN, STATUS FROM TB_WBS_REQ ORDER BY SORT_ORDER")
@@ -373,7 +373,7 @@ class Store:
             ]
             cur.execute("SELECT VOC_ID, SUBSYSTEM_NAME, PRIORITY, VOC_TITLE, REQUESTER, REQ_DATE, TARGET_DATE, STATUS, ACTION_NOTE FROM TB_WBS_VOC ORDER BY SORT_ORDER")
             out["vocData"] = [
-                {"id": r[0], "system": r[1], "priority": r[2], "title": r[3], "requester": r[4], "reqDate": r[5], "targetDate": r[6], "status": r[7], "action": r[8]}
+                {"id": r[0], "system": r[1], "priority": r[2], "title": r[3], "requester": r[4], "regDate": r[5], "dueDate": r[6], "status": r[7], "action": r[8]}
                 for r in cur.fetchall()
             ]
         except db.Error:
@@ -1056,14 +1056,14 @@ class Store:
                                         num(t.get("weight")), t.get("reqId", ""), t.get("pStart", ""), t.get("pEnd", ""),
                                         t.get("aStart", ""), t.get("aEnd", ""), num(t.get("pProg")), num(t.get("aProg")), t.get("output", ""), t.get("status", ""))),
             "deliverablesData": ("TB_WBS_DELIVERABLE", lambda seq, d: "INSERT INTO TB_WBS_DELIVERABLE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                                 lambda seq, d: (pid, seq, d.get("round", ""), d.get("system", ""), d.get("phase", ""), d.get("name", ""), d.get("pDate", ""),
-                                                 d.get("aDate", ""), d.get("status", ""), d.get("manager", ""), d.get("remarks", ""))),
+                                 lambda seq, d: (pid, seq, d.get("round", ""), d.get("system", ""), d.get("phase", ""), d.get("name", ""), d.get("dueDate", ""),
+                                                 d.get("doneDate", ""), d.get("status", ""), d.get("owner", ""), d.get("note", ""))),
             "reqMasterData": ("TB_WBS_REQ", lambda seq, r: "INSERT INTO TB_WBS_REQ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                               lambda seq, r: (pid, r.get("id", ""), r.get("system", ""), r.get("name", ""), r.get("type", ""), r.get("priority", ""),
                                               r.get("accept", ""), r.get("status", ""), seq)),
             "vocData": ("TB_WBS_VOC", lambda seq, v: "INSERT INTO TB_WBS_VOC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         lambda seq, v: (pid, v.get("id", ""), v.get("system", ""), v.get("priority", ""), v.get("title", ""), v.get("requester", ""),
-                                        v.get("reqDate", ""), v.get("targetDate", ""), v.get("status", ""), v.get("action", ""), seq)),
+                                        v.get("regDate", ""), v.get("dueDate", ""), v.get("status", ""), v.get("action", ""), seq)),
         }
         for k, (table, sql, vals) in mirrors.items():
             if k not in keys:

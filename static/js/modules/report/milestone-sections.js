@@ -230,7 +230,7 @@ MilestoneDeck.EXTRA = {
     const ref = this._ref(K), list = this._get("deliverablesData"), std = this._get("standardDeliverablesMeta");
     const phases = [...new Set(list.map(d => d.phase).concat(std.map(d => d.phase)).filter(Boolean))];
     const isDone = d => Metrics.DELIV_DONE.indexOf(d.status) !== -1;
-    const rows = phases.map(ph => { const L = list.filter(d => d.phase === ph), late = L.filter(d => !isDone(d) && d.pDate && d.pDate < ref).length;
+    const rows = phases.map(ph => { const L = list.filter(d => d.phase === ph), late = L.filter(d => !isDone(d) && d.dueDate && d.dueDate < ref).length;
       return [ph, `${std.filter(d => d.phase === ph).length}종`, `${L.length}건`, `${L.filter(isDone).length}건`, `${L.filter(d => Metrics.DELIV_ING.indexOf(d.status) !== -1).length}건`, late ? `지연 ${late}건` : "정상"]; });
     const tot = list.length, dn = list.filter(isDone).length;
     this._slide(K, "산출물 현황", `산출물 ${tot}건 중 완료 ${dn}건 (${this._pct(dn, tot)}%)`, els => {
@@ -238,7 +238,7 @@ MilestoneDeck.EXTRA = {
       this._tbl(K, els, 0.35, 1.40, 6.15, ["단계", "표준", "등록", "완료", "작성 · 검토", "상태"], rows, [1.9, 0.7, 0.7, 0.7, 0.9, 0.9], { aligns: ["l"], size: 7.3 }, 5.5);
       K.secHead(els, 6.72, 1.12, 6.26, "미완료 산출물", { badge: "산출물 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["서브시스템", "산출물", "계획일", "상태"],
-        list.filter(d => !isDone(d)).sort((a, b) => String(a.pDate).localeCompare(String(b.pDate))).map(d => [d.system || "-", d.name || "-", d.pDate || "-", d.status || "-"]),
+        list.filter(d => !isDone(d)).sort((a, b) => String(a.dueDate).localeCompare(String(b.dueDate))).map(d => [d.system || "-", d.name || "-", d.dueDate || "-", d.status || "-"]),
         [0.9, 3.4, 0.9, 0.9], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.2 }, 5.5);
     });
   },
@@ -248,10 +248,10 @@ MilestoneDeck.EXTRA = {
     const ref = this._ref(K), items = [];
     this._get("meetingsData").forEach(m => (m.actionItems || []).forEach(a => items.push(a)));
     const open = items.filter(a => a.status !== "완료");
-    this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.targetDate && a.targetDate < ref).length}건`, els => {
+    this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.dueDate && a.dueDate < ref).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "미완료 Action Item", { badge: "회의 자동" });
-      this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "담당", "기한", "상태"],
-        open.map(a => [a.id, a.system || "-", a.title || "-", a.assignee || "-", a.targetDate || "-", a.targetDate && a.targetDate < ref ? "지연" : (a.status || "진행")]),
+      this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "담당자", "완료 예정일", "상태"],
+        open.map(a => [a.id, a.system || "-", a.title || "-", a.owner || "-", a.dueDate || "-", a.dueDate && a.dueDate < ref ? "지연" : (a.status || "진행")]),
         [1.3, 1, 5.6, 1.3, 1.0, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.4 }, 5.5);
     });
   },
@@ -327,8 +327,8 @@ MilestoneDeck.EXTRA = {
     const openVoc = Metrics.vocOpen(K.c.vocs);
     this._slide(K, "잔여 이슈 · 하자보수 계획", `미결 결함 ${openDef.length}건 · 미결 VOC ${openVoc.length}건 · 지연 Task ${K.c.allDelayed.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "잔여 이슈", { badge: "결함 · VOC · WBS 자동" });
-      const rows = openDef.slice(0, 6).map(v => [v.id, v.system, "결함", v.title || "-", v.targetDate || "-"])
-        .concat(openVoc.filter(v => !openDef.includes(v)).slice(0, 4).map(v => [v.id, v.system, "VOC", v.title || "-", v.targetDate || "-"]))
+      const rows = openDef.slice(0, 6).map(v => [v.id, v.system, "결함", v.title || "-", v.dueDate || "-"])
+        .concat(openVoc.filter(v => !openDef.includes(v)).slice(0, 4).map(v => [v.id, v.system, "VOC", v.title || "-", v.dueDate || "-"]))
         .concat(K.c.allDelayed.slice(0, 3).map(t => [t.id, t.system, "지연 Task", t.name, t.pEnd || "-"]));
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "구분", "내용", "목표일"], rows, [1.2, 1, 1, 7, 1.2], { aligns: ["ctr", "ctr", "ctr", "l", "ctr"], size: 7.3, rh: 0.27 }, 3.9);
       K.secHead(els, 0.35, 5.5, 12.63, "하자보수 계획", { manual: true });

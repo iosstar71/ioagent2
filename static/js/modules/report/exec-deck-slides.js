@@ -414,7 +414,7 @@ Object.assign(ExecDeck, {
     const rows = (c.m.subsystemRows || []);
     const allVocs = c.data.vocs || [];
     const allDefs = (typeof defectData !== "undefined" && Array.isArray(defectData))
-      ? defectData.filter(d => d && (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status)) !== "삭제")
+      ? defectData.filter(d => d && (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) !== "삭제")
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);
@@ -759,7 +759,7 @@ Object.assign(ExecDeck, {
         const vc = allVocs.filter(v => v.system === sys && v.status !== "삭제" && v.category !== "버그");
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
-        const dfDone = df.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.defectStatus) === "완료").length;
+        const dfDone = df.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) === "완료").length;
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,
@@ -859,8 +859,8 @@ Object.assign(ExecDeck, {
               issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim().replace(/\s*\r?\n\s*/g, " "), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
             }
           });
-          allDefs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.defectStatus) !== "완료").slice(0, 4).forEach(d => {
-            const j = (typeof Metrics !== "undefined" && Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.defectJudge || "결함");
+          allDefs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) !== "완료").slice(0, 4).forEach(d => {
+            const j = (typeof Metrics !== "undefined" && Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
           });
@@ -899,9 +899,9 @@ Object.assign(ExecDeck, {
       els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
       const rows = risk.items.map(r => [
         { text: r.kind, pill: true, pillBg: r.kind === "이슈" ? CLR.RED_BG : CLR.ORG_BG, color: r.kind === "이슈" ? CLR.RED : CLR.WARN }, r.id || "-", { text: r.system || "공통", bold: true },
-        { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, r.owner || "-", r.due || "-"
+        { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, r.owner || "-", r.dueDate || "-"
       ]);
-      drawTable(els, 0.36, 1.16, [["구분", 0.7], ["ID", 0.85], ["서브시스템", 0.85], ["제목", 2.6, "l"], ["영향", 0.5], ["대응", 2.4, "l"], ["담당자", 0.8], ["기한", 0.75]], rows, 0.34, { label });
+      drawTable(els, 0.36, 1.16, [["구분", 0.7], ["ID", 0.85], ["서브시스템", 0.85], ["제목", 2.6, "l"], ["영향", 0.5], ["대응", 2.4, "l"], ["담당자", 0.8], ["완료 예정일", 0.75]], rows, 0.34, { label });
       addSlide({ name: "리스크·이슈", els });
     }
 
@@ -935,15 +935,15 @@ Object.assign(ExecDeck, {
             judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
             let open = 0, severeOpen = 0;
             allDefs.forEach(item => {
-              const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(item) : (item.defectStatus || "대기");
-              const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.defectJudge || "미판정");
+              const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(item) : (item.status || "대기");
+              const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
               byJudge[j] = (byJudge[j] || 0) + 1;
               if (st !== "완료") { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
             });
             return { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
           })()
         : Metrics.defectStats(allVocs, refDate);
-      const openDefs = allDefs.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.defectStatus) !== "완료");
+      const openDefs = allDefs.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료");
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];
@@ -960,10 +960,10 @@ Object.assign(ExecDeck, {
           if (chunk.length) {
             drawTable(els, 4.62, 1.16, [["ID", 0.90], ["파트", 0.70], ["결함 제목", 2.50, "l"], ["판정", 0.95], ["처리상태", 0.80]],
               chunk.map(x => {
-                const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.defectJudge || "미판정");
+                const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
                 return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                   { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                  typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.defectStatus || "대기")];
+                  typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.status || "대기")];
               }), 0.38);
           } else {
             els.push(R(4.62, 1.16, 5.85, 2.8, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -973,10 +973,10 @@ Object.assign(ExecDeck, {
           els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 미결 결함 상세 목록 (${pIdx * DEF_ROWS + 1}~${pIdx * DEF_ROWS + chunk.length}번)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
           drawTable(els, 0.36, 1.16, [["ID", 1.10], ["파트", 0.90], ["결함 제목", 5.61, "l"], ["판정", 1.30], ["처리상태", 1.20]],
             chunk.map(x => {
-              const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.defectJudge || "미판정");
+              const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
               return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                 { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.defectStatus || "대기")];
+                typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.status || "대기")];
             }), 0.38);
         }
         addSlide({ name: pageTitle("테스트 결함 현황", pIdx, defPages.length), els });
@@ -994,7 +994,7 @@ Object.assign(ExecDeck, {
       const PCOLS = [["패치일자", 1.15], ["서브시스템", 1.05], ["패치내용", W - 0.72 - 4.80, "l"], ["패치대상", 1.70], ["상태", 0.90]];
       const drawPatchTbl = (titleTxt, rows, startY, maxY) => {
         els.push(T(0.36, startY, W - 0.72, 0.24, [p(titleTxt, TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
-        const list = rows.length ? rows.map(r => [r.date || "-", { text: r.system || "-", bold: true }, r.content || "-",
+        const list = rows.length ? rows.map(r => [r.patchDate || "-", { text: r.system || "-", bold: true }, r.title || "-",
           SimplePatch.formatTargets(r.targets), { text: r.status || "진행전", color: r.status === "완료" ? CLR.OK : CLR.BODY }])
           : [[{ text: "해당 패치 항목 없음", span: PCOLS.length, color: CLR.MUTE }]];
         return drawTable(els, 0.36, startY + 0.28, PCOLS, list, 0.30, { maxY, label: titleTxt.replace(/ \(\d+건\)$/, "") }) + 0.14;
@@ -1151,12 +1151,12 @@ Object.assign(ExecDeck, {
         els.push(R(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, CLR.REF, { shape: "round", pill: true }));
         els.push(T(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, [p(`기준일 ${refDate.slice(5)}`, 6.5, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
 
-        // 우측 단계별 진척률: 현재 진행중 또는 지연(계획상 완료/착수이나 실적 < 100%) 단계만 표시
+        // 우측 단계별 진척률: 현재 진행 또는 지연(계획상 완료/착수이나 실적 < 100%) 단계만 표시
         const tx = 6.58, tw = W - tx - 0.36;
         const allSysPhases = wbsAll.filter(t => t && t.system === sys && t.level === 2);
         const activeSysPhases = allSysPhases.filter(ph => {
           const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
-          return ph.status === "진행중" || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
+          return ph.status === "진행" || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
         });
         const sysPhases = (activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1)).slice(0, 3);
         const phRows = sysPhases.map(ph => {
@@ -1178,7 +1178,7 @@ Object.assign(ExecDeck, {
       // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)
       //  칸 높이는 고정, 글이 넘치면 넘친 줄부터 다음 장의 같은 칸으로 (글자는 줄이거나 자르지 않음)
       // VOC (Metrics.vocWeekly): 건수 줄은 늘 적고(VOC 가 하나도 없으면 VOC 줄 자체를 적지 않음), 신규(진행 상태 제외)는 모두,
-      //  진행중(그 주 접수여도)은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
+      //  진행(그 주 접수여도)은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
       const vw = Metrics.vocWeekly(vocs, rep.startDate, rep.endDate, refDate);
       const vocTag = v => `${Metrics.vocSevere(v) ? "[심각] " : ""}${Metrics.vocLate(v, refDate) ? "[지연] " : ""}`;
       const vocColor = v => (Metrics.vocSevere(v) || Metrics.vocLate(v, refDate) ? CLR.RED : CLR.BODY);
@@ -1186,9 +1186,9 @@ Object.assign(ExecDeck, {
       const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
       const gap = () => p(" ", B);   // Task 묶음과 VOC 묶음 사이 빈 줄 (사용자 요청)
       const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
-        .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행중")} · 지연 ${cnt(curAll, "지연")}`)])
+        .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행")} · 지연 ${cnt(curAll, "지연")}`)])
         .concat(curAll.map(t => { const d = this.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
-        .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행중 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
+        .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
           .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
           .concat(more(vw.progMore)) : []);
@@ -1196,7 +1196,7 @@ Object.assign(ExecDeck, {
         .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
         .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
         .concat(vw.openN ? [gap(), head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
-          .concat(vw.next.map(v => item(`${vocTag(v)}${v.title}${v.targetDate ? ` (목표 ${String(v.targetDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`, { color: vocColor(v) })))
+          .concat(vw.next.map(v => item(`${vocTag(v)}${v.title}${v.dueDate ? ` (목표 ${String(v.dueDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`, { color: vocColor(v) })))
           .concat(more(vw.nextMore)) : []);
       const mtgLines = [head(`금주 회의 ${mtgCur.length}건`)]
         .concat(mtgCur.length ? mtgCur.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.status ? ` (${x.status})` : ""}`)) : [item("금주 진행 회의 없음", { color: CLR.MUTE })]);

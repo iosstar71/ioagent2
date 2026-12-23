@@ -149,12 +149,12 @@ var WeeklyReportManager = {
       wbsData.filter(t => t.system === sys && t.isLeaf).forEach(t => {
         if (this.isTaskInWeek(t, weekObj.startDate, weekObj.endDate)) {
           const late = this.isOverdue(t, weekObj.startDate);
-          const st = t.aProg >= 100 ? "완료" : (late || t.status === "지연" ? "지연" : (t.aProg > 0 ? "진행중" : "계획"));
+          const st = t.aProg >= 100 ? "완료" : (late || t.status === "지연" ? "지연" : (t.aProg > 0 ? "진행" : "계획"));
           let detail = st === "완료"
             ? `${t.name} 완료 (${t.output || "Task 완료"})`
             : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${parseFloat(t.aProg) || 0}%`
             : st === "지연" ? `${t.name} 지연 (계획 ${t.pProg}% · 실적 ${parseFloat(t.aProg) || 0}%)`
-            : (st === "진행중" ? `${t.name} 진행 중 (현재 진척률 ${t.aProg}%)` : `${t.name} 착수 준비`);
+            : (st === "진행" ? `${t.name} 진행 중 (현재 진척률 ${t.aProg}%)` : `${t.name} 착수 준비`);
           const sub = subDetail.get("C" + t.id);
           curTasks.push({
             id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "",
@@ -493,7 +493,7 @@ var WeeklyReportManager = {
     this.readInputsIntoCurrentReport();
     const list = this._listOf(kind);
     if (kind === "cur") {
-      const st = t.aProg >= 100 ? "완료" : (t.aProg > 0 ? "진행중" : "계획");
+      const st = t.aProg >= 100 ? "완료" : (t.aProg > 0 ? "진행" : "계획");
       list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
     } else {
       list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });
@@ -510,7 +510,7 @@ var WeeklyReportManager = {
     const sys = this.scope === "SYS" ? this.scopeValue : (systems.find(s => Permission.canWriteSubsystem(s) && !Permission.canEditAllSubsystems()) || systems[0] || "");
     this._listOf(kind).push({
       id: `MT-${kind}-${Date.now().toString(36)}`, manual: true, system: sys, wbsId: "", level: "",
-      name: "", pStart: "", pEnd: "", status: kind === "cur" ? "진행중" : "계획", detail: ""
+      name: "", pStart: "", pEnd: "", status: kind === "cur" ? "진행" : "계획", detail: ""
     });
     this.render();
     setTimeout(() => {

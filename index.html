@@ -421,7 +421,7 @@
                   <th>계획</th><th>실적</th><th>달성률</th>
                   <th>전체</th><th>진행</th><th>완료</th><th>완료율</th>
                   <th>1차(완료/전체)</th><th>2차(완료/전체)</th><th>검토/작성중</th><th>완료율</th>
-                  <th>유효전체</th><th>대기</th><th>진행중</th><th>완료·제외</th><th>달성률</th>
+                  <th>유효전체</th><th>대기</th><th>진행</th><th>완료·제외</th><th>달성률</th>
                 </tr>
               </thead>
               <tbody id="integratedProgressBody"></tbody>
@@ -635,7 +635,7 @@
           <select id="wbsStatusFilter" class="neo-std-only" data-change="renderWbsTable" title="상태를 고르면 그 상태의 최하위 Task 와, 레벨 보기에서 고른 레벨까지의 상위 Task 를 묶음 머리로 함께 표시합니다.">
             <option value="ALL">전체 (계층 표시)</option>
             <option value="지연">🔴 지연 Task만</option>
-            <option value="진행중">🔵 진행중 Task만</option>
+            <option value="진행">🔵 진행 Task만</option>
             <option value="진행전">⚪ 진행전 Task만</option>
             <option value="완료">🟢 완료 Task만</option>
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
@@ -678,7 +678,7 @@
               <th class="wbs-th-w50" title="◀ 상위 레벨로 / ▶ 하위 레벨로">레벨</th>
               <th class="wbs-th-w92">서브시스템</th>
               <th class="wbs-th-min250">Task</th>
-              <th class="wbs-th-w54" title="완료 / 지연 / 진행중 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
+              <th class="wbs-th-w54" title="완료 / 지연 / 진행 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
               <th class="wbs-th-w64 col-w-fold" title="계획시작~종료 기준 소요일수 (진척(%) 산정 기준인 달력일/영업일 연동)">소요일수</th>
               <th class="wbs-th-w68 col-w-fold" title="최하위 Task는 점수 직접 입력(기본 1 · 제외 0), 상위 Task는 하위 합계 자동 표시">가중치</th>
               <th class="wbs-th-w88 col-w-fold" title="서브시스템 · 단계 · 소요일수 · 가중치를 통합 반영한 전체 기준 비율 (합계 100.00%)">보정가중치(%)</th>
@@ -970,7 +970,7 @@
               <th class="lt-c-detail">상세 내역</th>
               <th class="lt-c-who">요청자</th>
               <th class="lt-c-date">접수일</th>
-              <th class="lt-c-date">완료목표일</th>
+              <th class="lt-c-date">완료 예정일</th>
               <th class="lt-c-judge">판정</th>
               <th class="lt-c-status">처리상태</th>
               <th class="lt-c-action">원인 및 조치 내용</th>
@@ -1490,7 +1490,7 @@
                 <select id="meetingFilterStatus" data-change="MeetingManager.onFilterChanged" hidden>
                   <option value="ALL">전체 상태</option>
                   <option value="예정">예정</option>
-                  <option value="진행중">진행중</option>
+                  <option value="진행">진행</option>
                   <option value="완료">완료</option>
                   <option value="취소">취소</option>
                 </select>
@@ -1615,7 +1615,7 @@
                 <span class="neo-chips" id="aiStatusChips" role="group" aria-label="상태 필터"></span>
                 <select class="u-fs-xs" id="aiFilterStatus" data-change="MeetingManager.renderActionItemsTracker" style="display:none;">
                   <option value="ALL">전체 상태</option>
-                  <option value="진행중">진행중</option>
+                  <option value="진행">진행</option>
                   <option value="완료">완료</option>
                   <option value="지연">지연 Task만</option>
                 </select>
@@ -1645,7 +1645,7 @@
                   <th>세부 Task 내용</th>
                   <th style="width:90px;">요청자</th>
                   <th style="width:95px;">담당자</th>
-                  <th style="width:105px;">완료목표일</th>
+                  <th style="width:105px;">완료 예정일</th>
                   <th style="width:120px;">상태</th>
                 </tr>
               </thead>
@@ -3831,7 +3831,7 @@
             <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 상태 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalMtgStatus" style="padding:5px 8px; border:1px solid var(--border-color);">
               <option value="예정">예정</option>
-              <option value="진행중">진행중</option>
+              <option value="진행">진행</option>
               <option value="완료">완료</option>
               <option value="취소">취소</option>
             </select>
@@ -3902,13 +3902,13 @@
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">완료 목표일 *</label>
+            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">완료 예정일 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3" type="date" id="modalAiTargetDate" style="padding:4px 6px; border:1px solid var(--border-color);">
           </div>
           <div>
             <label class="u-bold u-fs-sm" style="color:var(--text-sub);">이행 상태 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3" id="modalAiStatus" style="padding:5px 8px; border:1px solid var(--border-color);">
-              <option value="진행중">진행중</option>
+              <option value="진행">진행</option>
               <option value="완료">완료</option>
               <option value="삭제">삭제</option>
             </select>

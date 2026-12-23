@@ -23,10 +23,10 @@ var SimpleDashboardV2 = {
       || DayUtil.today();
   },
 
-  _diffDays(targetDate, refDate) {
-    if (!targetDate) return null;
+  _diffDays(dueDate, refDate) {
+    if (!dueDate) return null;
     const t0 = new Date(String(refDate).slice(0, 10) + "T00:00:00");
-    const t1 = new Date(String(targetDate).slice(0, 10) + "T00:00:00");
+    const t1 = new Date(String(dueDate).slice(0, 10) + "T00:00:00");
     if (isNaN(t0.getTime()) || isNaN(t1.getTime())) return null;
     return Math.round((t1 - t0) / 86400000);
   },
@@ -369,24 +369,24 @@ var SimpleDashboardV2 = {
       .filter(v => v && v.status !== "삭제" && v.category !== "버그" && inScope(v.system));
     const vocDone = vocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
     const vocOpen = vocs.length - vocDone;
-    const vocDelayed = vocs.filter(v => v.status !== "완료" && v.status !== "요구 반영" && v.targetDate && v.targetDate < refDate);
+    const vocDelayed = vocs.filter(v => v.status !== "완료" && v.status !== "요구 반영" && v.dueDate && v.dueDate < refDate);
 
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [])
       .filter(d => {
         if (!d || !inScope(d.system)) return false;
-        const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
+        const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
         return st !== "삭제";
       });
-    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status)) === "완료").length;
+    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) === "완료").length;
     const defOpen = defs.length - defDone;
     const defSevere = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
-      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.defectJudge || "미판정");
+      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
     const defDelayed = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
-      const due = d.dueDate || d.targetDate || "";
+      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const due = d.dueDate || "";
       return st !== "완료" && due && due < refDate;
     });
 
@@ -394,7 +394,7 @@ var SimpleDashboardV2 = {
       .filter(a => a && inScope(a.system));
     const actDone = acts.filter(a => a.done).length;
     const actOpen = acts.length - actDone;
-    const actDelayed = acts.filter(a => !a.done && a.due && a.due < refDate);
+    const actDelayed = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate);
 
     const delayItems = [];
     reqDelayed.forEach(r => {
@@ -403,38 +403,38 @@ var SimpleDashboardV2 = {
       const diff = earliest ? this._diffDays(earliest, refDate) : null;
       delayItems.push({
         kind: "요구사항", tab: "tab-req", id: r.id, system: r.system || "-",
-        title: r.name || r.id, who: "-", due: earliest || "-",
+        title: r.name || r.id, who: "-", dueDate: earliest || "-",
         delayDays: (diff !== null && diff < 0) ? Math.abs(diff) : 0,
         delayLabel: (diff !== null && diff < 0) ? `D+${Math.abs(diff)} 지연` : "연계 WBS 지연",
         judge: r.origin === "추가" ? "추가" : "초기", status: r.status || "진행전"
       });
     });
     vocDelayed.forEach(v => {
-      const dd = Math.abs(this._diffDays(v.targetDate, refDate) || 0);
+      const dd = Math.abs(this._diffDays(v.dueDate, refDate) || 0);
       delayItems.push({
         kind: "VOC", tab: "tab-voc", id: v.id, system: v.system || "-",
-        title: v.title || v.id, who: v.requester || "-", due: v.targetDate,
+        title: v.title || v.id, who: v.requester || "-", dueDate: v.dueDate,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
-        judge: (typeof Metrics !== "undefined" && Metrics.judgeOf ? Metrics.judgeOf(v) : (v.vocType || "미판정")),
+        judge: (typeof Metrics !== "undefined" && Metrics.judgeOf ? Metrics.judgeOf(v) : (v.judge || "미판정")),
         status: v.status || "진행전"
       });
     });
     defDelayed.forEach(d => {
-      const due = d.dueDate || d.targetDate || "";
+      const due = d.dueDate || "";
       const dd = Math.abs(this._diffDays(due, refDate) || 0);
       delayItems.push({
         kind: "결함", tab: "tab-defects", id: d.id, system: d.system || "-",
-        title: d.title || d.id, who: d.requester || "-", due,
+        title: d.title || d.id, who: d.requester || "-", dueDate: due,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
-        judge: (typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.defectJudge || "미판정")),
-        status: (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || "진행전"))
+        judge: (typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정")),
+        status: (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status || "진행전"))
       });
     });
     actDelayed.forEach(a => {
-      const dd = Math.abs(this._diffDays(a.due, refDate) || 0);
+      const dd = Math.abs(this._diffDays(a.dueDate, refDate) || 0);
       delayItems.push({
         kind: "Action Item", tab: "tab-meeting", id: (a.raw && a.raw.id) || a.meetingDate || "-", system: a.system || "-",
-        title: `${a.title} (${a.meetingTitle})`, who: a.owner || "-", due: a.due,
+        title: `${a.title} (${a.meetingTitle})`, who: a.owner || "-", dueDate: a.dueDate,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
         judge: "회의후속", status: "미결"
       });
@@ -464,8 +464,8 @@ var SimpleDashboardV2 = {
       const svOpen = sv.filter(x => x.status !== "완료" && x.status !== "요구 반영").length;
       const svDel = d.vocDelayed.filter(x => x.system === sys).length;
       const sd = d.defs.filter(x => x.system === sys);
-      const sdOpen = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.defectStatus) !== "완료").length;
-      const sdSev = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.defectStatus) !== "완료" && (typeof Metrics !== "undefined" && Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const sdOpen = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료").length;
+      const sdSev = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료" && (typeof Metrics !== "undefined" && Metrics.defectJudgeOf(x) === "결함(심각)")).length;
       const sdDel = d.defDelayed.filter(x => x.system === sys).length;
       const sa = d.acts.filter(x => x.system === sys);
       const saOpen = sa.filter(x => !x.done).length;
@@ -547,7 +547,7 @@ var SimpleDashboardV2 = {
                       <td><code>${esc(x.id)}</code></td>
                       <td class="u-tl">${esc(x.title)}</td>
                       <td>${esc(x.who)}</td>
-                      <td>${esc(x.due)}</td>
+                      <td>${esc(x.dueDate)}</td>
                       <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
                       <td>${esc(x.judge)}</td>
                       <td>${esc(x.status)}</td>
@@ -582,7 +582,7 @@ var SimpleDashboardV2 = {
         if (!hasPatch) return "";
         const wk = SimplePatch.forWeek(null, null, d.allowedSystems || null);
         const rowFn = arr => arr.length
-          ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.date || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.content || "-")}</td><td class="u-tc">${esc(SimplePatch.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
+          ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(SimplePatch.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
           : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
         return `
       <div class="card u-mt-12 wr-sec-card${openPatch ? "" : " is-collapsed"}" data-ops-sec="patch">
@@ -620,12 +620,12 @@ var SimpleDashboardV2 = {
       return;
     }
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
-    const header = ["구분", "서브시스템", "ID", "내용", "요청/담당자", "목표/기한일", "지연", "판정", "상태"];
+    const header = ["구분", "서브시스템", "ID", "내용", "요청/담당자", "완료 예정일", "지연", "판정", "상태"];
     const colWidths = [14, 14, 14, 42, 14, 14, 15, 14, 12];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     d.delayItems.forEach(x => {
       sheetRows.push({
-        cells: [san(x.kind), san(x.system), san(x.id), san(x.title), san(x.who), san(x.due), san(x.delayLabel), san(x.judge), san(x.status)],
+        cells: [san(x.kind), san(x.system), san(x.id), san(x.title), san(x.who), san(x.dueDate), san(x.delayLabel), san(x.judge), san(x.status)],
         styleId: 2,
         height: 20
       });

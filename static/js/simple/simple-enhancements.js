@@ -46,7 +46,7 @@ var SimpleEnhancements = {
       items.forEach((a, idx) => {
         if (!a || a.status === "삭제") return;
         const done = !!(a.done || a.status === "완료" || a.status === "DONE");
-        const due = a.dueDate || a.targetDate || a.due || m.date || "";
+        const due = a.dueDate || m.date || "";
         const dd = this._dday(due);
         list.push({
           meetingId: m.id,
@@ -56,8 +56,8 @@ var SimpleEnhancements = {
           idx,
           raw: a,
           title: a.title || a.task || a.content || "",
-          owner: a.owner || a.assignee || "-",
-          due,
+          owner: a.owner || "-",
+          dueDate: due,
           dd,
           done,
           statusText: done ? "완료" : "미결",
@@ -130,7 +130,7 @@ var SimpleEnhancements = {
     const lines = [];
     if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${t.aProg ?? t.pProg ?? 0}%)`).join(" / "));
     if (openReqs.length) lines.push(`[미완료 요구사항 ${openReqs.length}건${addedReqs ? `(추가 ${addedReqs})` : ""}] ` + openReqs.slice(0, 3).map(r => `${r.system || ""} ${r.name || r.id}(${r.status || "진행전"})`).join(" / "));
-    if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${a.owner}, ~${a.due || "미정"})`).join(" / "));
+    if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${a.owner}, ~${a.dueDate || "미정"})`).join(" / "));
     if (openVocs.length) lines.push(`[미조치 VOC ${openVocs.length}건] ` + openVocs.slice(0, 2).map(v => `${v.system || ""} ${v.title}`).join(" / "));
     if (openDefs.length) lines.push(`[미결 결함 ${openDefs.length}건] ` + openDefs.slice(0, 2).map(d => `${d.system || ""} ${d.title}(${SimpleDefects._getJudge(d)})`).join(" / "));
 
@@ -245,7 +245,7 @@ var SimpleEnhancements = {
       allRows = all.map(r => {
         if (typeof SimplePatch !== "undefined" && SimplePatch._resolveSourceId) SimplePatch._resolveSourceId(r);
         const tgt = Array.isArray(r.targets) && r.targets.length ? r.targets.join(", ") : "-";
-        return [r.id || "-", r.date || "-", r.system || "-", { t: r.content || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
+        return [r.id || "-", r.patchDate || "-", r.system || "-", { t: r.title || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
       });
     } else if (kind === "req") {
       const all = (typeof reqMasterData !== "undefined" ? reqMasterData : []).filter(r => r && r.status !== "삭제");
@@ -260,14 +260,14 @@ var SimpleEnhancements = {
       const done = all.filter(v => v.status === "완료").length;
       summaryText = `VOC 총 ${all.length}건  ·  처리 완료 ${done}건  ·  미조치 ${all.length - done}건`;
       cols = [["ID", 1.1], ["파트", 1.1], ["판정", 1.3], ["VOC 내용", 6.0], ["요청자", 1.4], ["상태", 1.3]];
-      allRows = all.map(v => [v.id || "-", v.system || "-", v.vocType || v.category || "미판정", { t: v.title || "-", a: "l" }, v.requester || v.owner || "-", v.status || "진행전"]);
+      allRows = all.map(v => [v.id || "-", v.system || "-", v.judge || v.category || "미판정", { t: v.title || "-", a: "l" }, v.requester || v.owner || "-", v.status || "진행전"]);
     } else if (kind === "meeting") {
       const acts = this.collectAllActions();
       const open = acts.filter(a => !a.done);
       summaryText = `전체 Action Item ${acts.length}건  ·  미결 ${open.length}건  ·  완료 ${acts.length - open.length}건`;
       summaryColor = "EA002C";
-      cols = [["파트", 1.0], ["출처 회의", 3.1], ["Action Item", 4.5], ["담당자", 1.2], ["기한", 1.2], ["D-Day", 1.2]];
-      allRows = (open.length ? open : acts).map(a => [a.system, { t: a.meetingTitle, a: "l" }, { t: a.title, a: "l" }, a.owner, a.due || "-", a.done ? "완료" : a.dd.text]);
+      cols = [["파트", 1.0], ["출처 회의", 3.1], ["Action Item", 4.5], ["담당자", 1.2], ["완료 예정일", 1.2], ["D-Day", 1.2]];
+      allRows = (open.length ? open : acts).map(a => [a.system, { t: a.meetingTitle, a: "l" }, { t: a.title, a: "l" }, a.owner, a.dueDate || "-", a.done ? "완료" : a.dd.text]);
     } else if (kind === "dashboard") {
       const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
       const avgP = baseTasks.length ? Math.round(baseTasks.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / baseTasks.length) : 0;

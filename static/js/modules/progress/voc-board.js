@@ -77,7 +77,7 @@ var VocBoard = {
     };
     const stageRows = stages.map(st => {
       const sub = allDef.filter(x => (x.testStage || x.stage || "통합테스트") === st);
-      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || x.defectStatus === "완료").length;
+      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || x.status === "완료").length;
       const open = sub.length - done;
       return `<tr><td class="u-tl"><b>${escapeHtml(st)}</b></td><td>${sub.length}</td><td>${open ? `<b class="u-c-danger">${open}</b>` : 0}</td><td>${done}</td><td>${bar(done, sub.length)}</td></tr>`;
     }).join("");

@@ -67,9 +67,9 @@ var WeeklyExport = {
     if (typeof MeetingManager === "undefined") return [];
     return MeetingManager.getAllActionItems().filter(a => a.status !== "삭제" && (
       (a.meetingDate >= start && a.meetingDate <= end) ||
-      (a.targetDate && a.targetDate >= start && a.targetDate <= end) ||
-      (a.status === "진행중" && a.targetDate && a.targetDate <= end)))
-      .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, assignee: a.assignee || "", targetDate: a.targetDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
+      (a.dueDate && a.dueDate >= start && a.dueDate <= end) ||
+      (a.status === "진행" && a.dueDate && a.dueDate <= end)))
+      .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: a.owner || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
   },
   _meetings(start, end) {
     if (typeof MeetingManager === "undefined") return [];
@@ -106,8 +106,8 @@ var WeeklyExport = {
   // 스냅샷 · 보고서가 쓰는 요구사항 · VOC 칸 (지금 자료 · 변경 이력 · 예전 스냅샷 모두 이 모양으로)
   _reqRow(r) { return { id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
   _vocRow(v) {
-    return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", reqDate: v.reqDate || "", targetDate: v.targetDate || "", status: v.status || "",
-      vocType: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", closedDate: v.closedDate || "", reqLink: v.reqLink || "" };
+    return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", regDate: v.regDate || "", dueDate: v.dueDate || "", status: v.status || "",
+      judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "", reqLink: v.reqLink || "" };
   },
   _listsAt(at) {
     const live = r => r && r.status !== "삭제";
@@ -219,8 +219,8 @@ var WeeklyExport = {
           d.depReport.filter(x => String(x.system || "").split(/,\s*/).some(inScope)).map(x => [x.warn, DepStatus.kindKo(x.kind), x.system, x.id, x.title + (x.cat ? ` (${x.cat})` : ""), x.party, [x.date, x.left].filter(Boolean).join(" "), x.action, x.owner]),
           r => `[${r[2]}] ${r[1]} ${r[3]} ${r[4]} — ${r[0]}, ${r[6]}${r[7] ? `: ${r[7]}` : ""}`, "외부 의존 · 선행 현안 없음")] : [])
         // 리스크 · 이슈: 등록한 것
-        .concat(d.riskReport ? [T("리스크 · 이슈", ["구분", "ID", "서브시스템", "제목", "영향", "대응", "담당자", "기한"], [8, 9, 11, 34, 6, 30, 10, 10],
-          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.due]),
+        .concat(d.riskReport ? [T("리스크 · 이슈", ["구분", "ID", "서브시스템", "제목", "영향", "대응", "담당자", "완료 예정일"], [8, 9, 11, 34, 6, 30, 10, 10],
+          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.dueDate]),
           r => `[${r[0]}] ${r[1]} ${r[3]}${r[5] ? ` → ${r[5]}` : ""}`, "리스크 · 이슈 없음")] : [])
     };
     // 4. 이슈 · 요구사항 · VOC
@@ -232,9 +232,9 @@ var WeeklyExport = {
     });
     const scopeVocs = (d.vocs || []).filter(v => inScope(v.system));
     const openVocs = Metrics.vocOpen(scopeVocs);
-    const judged = scopeVocs.some(v => "vocType" in v);   // 예전 보고서 스냅샷에는 판정이 없음
+    const judged = scopeVocs.some(v => "judge" in v);   // 예전 보고서 스냅샷에는 판정이 없음
     const df = Metrics.defectStats(scopeVocs, rep.endDate);
-    const newV = scopeVocs.filter(v => v.reqDate && v.reqDate >= rep.startDate && v.reqDate <= rep.endDate);
+    const newV = scopeVocs.filter(v => v.regDate && v.regDate >= rep.startDate && v.regDate <= rep.endDate);
     const nvs = Metrics.vocStats(newV);
     const vocTexts = judged ? [["VOC · 결함", I18N.tf("금주 신규 {n}건 (오류 {a} · 개선 요청 {b} · 판정 대기 {c}) · 미결 {m}건", { n: newV.length, a: nvs.byJudge["오류"], b: nvs.byJudge["개선 요청"], c: nvs.undecided, m: openVocs.length })
       + (Metrics.hasTestStage(scopeVocs, rep.endDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
@@ -246,7 +246,7 @@ var WeeklyExport = {
           Object.keys(reqBySys).map(s => { const o = reqBySys[s]; return [s, `${o.tot}건`, `${o.add}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, `${Metrics.pct(o.done, o.tot)}%`]; }),
           r => `[${r[0]}] 요구사항 ${r[1]} (추가 ${r[2]}) 중 완료 ${r[4]} (완료율 ${r[6]}), 진행 ${r[3]}, 보류 ${r[5]}`, "요구사항 없음"),
         T("미완료 VOC · 결함", ["VOC ID", "서브시스템", "단계", "판정", "우선순위", "제목", "요청자", "목표일", "상태", "조치 내용"], [10, 11, 11, 9, 8, 30, 10, 11, 8, 32],
-          openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, v.requester, v.targetDate, v.status, v.action]),
+          openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, v.requester, v.dueDate, v.status, v.action]),
           r => `[${r[1]}] ${r[0]} ${r[5]} (${[r[3], r[4]].filter(Boolean).join(", ")}, 목표 ${r[7] || "-"}, ${r[8]})${r[9] ? ` — ${r[9]}` : ""}`, "미완료 VOC 없음")
       ]
     };
@@ -262,7 +262,7 @@ var WeeklyExport = {
           mtg(d.meetingsNext).map(x => [x.date, `${x.startTime}~${x.endTime}`, x.system, x.title, `${x.host || "-"} / ${x.location || "-"}`]),
           r => `${r[0]} ${r[1]} ${r[3]} (${r[2]}, ${r[4]})`, "차주 예정 회의 없음"),
         T("Action Item (금주 도출 · 금주 마감 · 미완료)", ["ID", "서브시스템", "내용", "담당자", "목표일", "상태", "회의"], [10, 11, 34, 10, 11, 8, 26],
-          (d.actions || []).filter(a => !a.system || inScope(a.system)).map(a => [a.id, a.system, a.title, a.assignee, a.targetDate, a.status, a.meetingTitle]),
+          (d.actions || []).filter(a => !a.system || inScope(a.system)).map(a => [a.id, a.system, a.title, a.owner, a.dueDate, a.status, a.meetingTitle]),
           r => `${r[0]} ${r[2]} — 담당 ${r[3] || "-"}, 목표 ${r[4] || "-"}, ${r[5]}`, "해당 Action Item 없음")
       ]
     };
@@ -275,10 +275,10 @@ var WeeklyExport = {
       title: "6. 패치 실적 및 계획",
       tables: [
         T("금주 진행 패치 목록", ["패치일자", "서브시스템", "패치내용", "패치대상", "상태"], [12, 12, 42, 18, 10],
-          patchWk.current.map(p => [p.date || "-", p.system || "-", p.content || "-", fmtTgt(p.targets), p.status || "진행전"]),
+          patchWk.current.map(p => [p.patchDate || "-", p.system || "-", p.title || "-", fmtTgt(p.targets), p.status || "진행전"]),
           r => `${r[0]} [${r[1]}] ${r[2]} (대상: ${r[3]}, 상태: ${r[4]})`, "금주 진행 패치 없음"),
         T("이후 패치 계획 목록", ["패치일자", "서브시스템", "패치내용", "패치대상", "상태"], [12, 12, 42, 18, 10],
-          patchWk.planned.map(p => [p.date || "-", p.system || "-", p.content || "-", fmtTgt(p.targets), p.status || "진행전"]),
+          patchWk.planned.map(p => [p.patchDate || "-", p.system || "-", p.title || "-", fmtTgt(p.targets), p.status || "진행전"]),
           r => `${r[0]} [${r[1]}] ${r[2]} (대상: ${r[3]}, 상태: ${r[4]})`, "이후 패치 계획 없음")
       ]
     };

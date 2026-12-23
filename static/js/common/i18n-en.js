@@ -13,6 +13,9 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "완료 예정일": "Due date",
+    "완료 예정일 *": "Due date *",
+    "🔵 진행 Task만": "🔵 In progress only",
     "전체에서 찾기": "Find in all rows",
     "이 목록 전체에서 찾기 (모든 칸)": "Find in this whole list (all columns)",
     "행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)": "Click a row to view it on the right (edit in the minutes)",
@@ -5455,7 +5458,7 @@ var I18N_EN = (function () {
     "기준선 계획 {p}% · 실적 {a}% (SPI {s})": "Baseline plan {p}% · actual {a}% (SPI {s})",
     "(현재 계획 기준 {p}%)": "(current plan {p}%)",
     "최종 수정: {who} · {at}": "Last changed: {who} · {at}",
-    "{k} {id} 를 등록했습니다 — 대응 · 담당 · 기한을 채우고 [저장]하세요.": "Registered {k} {id} — fill in the response, owner and due date, then [Save].",
+    "{k} {id} 를 등록했습니다 — 대응 · 담당자 · 완료 예정일을 채우고 [저장]하세요.": "Registered {k} {id} — fill in the response, owner and due date, then [Save].",
     "등록 {n}건 (리스크 {r} · 이슈 {i})": "{n} registered (risks {r} · issues {i})",
     "등록 {n}건": "{n} registered",
     "자동 수집 {n}건": "{n} collected automatically",

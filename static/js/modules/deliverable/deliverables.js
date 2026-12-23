@@ -22,8 +22,8 @@ function renderDeliverablesTable() {
   });
   // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만 (data-rec-idx: 오른쪽 상세 패널)
   const rowHtml = ({ row, idx }) => {
-    const pDay = WBSEngine.getDayOfWeekText(row.pDate);
-    const aDay = WBSEngine.getDayOfWeekText(row.aDate);
+    const pDay = WBSEngine.getDayOfWeekText(row.dueDate);
+    const aDay = WBSEngine.getDayOfWeekText(row.doneDate);
     let inner = `
       <td>
         <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "round", "$value", "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
@@ -43,13 +43,13 @@ function renderDeliverablesTable() {
       <td><input class="u-w100" type="text" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "name", "$value", "renderDashboard", "persistChanges")}"></td>
       <td>
         <div class="date-input-wrap">
-          <input type="date" value="${row.pDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "pDate", "$value", "renderDeliverablesTable", "persistChanges")}">
+          <input type="date" value="${row.dueDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "dueDate", "$value", "renderDeliverablesTable", "persistChanges")}">
           <span class="day-of-week-tag ${pDay === "토" ? "day-sat" : (pDay === "일" ? "day-sun" : "")}">${pDay ? `(${pDay})` : ""}</span>
         </div>
       </td>
       <td>
         <div class="date-input-wrap">
-          <input type="date" value="${row.aDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "aDate", "$value", "renderDeliverablesTable", "persistChanges")}">
+          <input type="date" value="${row.doneDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "doneDate", "$value", "renderDeliverablesTable", "persistChanges")}">
           <span class="day-of-week-tag ${aDay === "토" ? "day-sat" : (aDay === "일" ? "day-sun" : "")}">${aDay ? `(${aDay})` : ""}</span>
         </div>
       </td>
@@ -61,9 +61,9 @@ function renderDeliverablesTable() {
           <option value="보완완료" ${row.status === "보완완료" ? "selected" : ""}>보완완료</option>
         </select>
       </td>
-      <td><input type="text" value="${escapeHtml(row.manager || "")}" style="width:80px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "manager", "$value", "persistChanges")}"></td>
+      <td><input type="text" value="${escapeHtml(row.owner || "")}" style="width:80px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "owner", "$value", "persistChanges")}"></td>
       ${typeof AttachManager !== "undefined" ? `<td class="u-tc">${AttachManager.cellHtml(idx, row)}</td>` : ""}
-      <td><input class="u-w100" type="text" value="${escapeHtml(row.remarks || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "remarks", "$value", "persistChanges")}"></td>
+      <td><input class="u-w100" type="text" value="${escapeHtml(row.note || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "note", "$value", "persistChanges")}"></td>
       <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
     `;
     const lock = RowLock.mode("deliverablesData", row);   // 멤버: 상태 · 제출일 · 비고만
@@ -87,11 +87,11 @@ function addNewDeliverable() {
     system: defaultSys,
     phase: defaultRound === "2차" ? "구현단계" : "분석설계단계",
     name: "신규 산출물",
-    pDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate),
-    aDate: "",
+    dueDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate),
+    doneDate: "",
     status: "작성전",
-    manager: "담당자",
-    remarks: ""
+    owner: "담당자",
+    note: ""
   });
   renderDeliverablesTable();
   renderDashboard();
@@ -143,11 +143,11 @@ function generateStandardDeliverables() {
             system: sys,
             phase: std.phase || (rnd === "2차" ? "구현단계" : "분석설계단계"),
             name: std.name,
-            pDate: validPDate,
-            aDate: "",
+            dueDate: validPDate,
+            doneDate: "",
             status: "작성전",
-            manager: pmName,
-            remarks: std.remarks || `${rnd} 표준 산출물`
+            owner: pmName,
+            note: std.note || `${rnd} 표준 산출물`
           });
           createdCount++;
         }
@@ -171,7 +171,7 @@ var DelivBulkDate = {
   _targets() {
     const round = (document.getElementById("delivBulkRound") || {}).value, sys = (document.getElementById("delivBulkSys") || {}).value || "ALL";
     const skip = !!(document.getElementById("delivBulkSkipDone") || {}).checked;
-    return (deliverablesData || []).filter(d => d.round === round && (sys === "ALL" || d.system === sys) && !(skip && (d.aDate || d.status === "보완완료")));
+    return (deliverablesData || []).filter(d => d.round === round && (sys === "ALL" || d.system === sys) && !(skip && (d.doneDate || d.status === "보완완료")));
   },
   render() {
     const box = document.getElementById("delivBulkBox"), r = document.getElementById("delivBulkRound"), sy = document.getElementById("delivBulkSys");
@@ -193,7 +193,7 @@ var DelivBulkDate = {
     if (!list.length) return showToast("ℹ️ 조건에 맞는 산출물이 없습니다.");
     const round = document.getElementById("delivBulkRound").value, sys = document.getElementById("delivBulkSys").value;
     openConfirmDialog(`${round} 산출물 ${list.length}건(${sys === "ALL" ? "전체 서브시스템" : sys})의 제출 계획일을 ${date} 로 바꿉니다. 계속하시겠습니까?`, () => {
-      list.forEach(d => { d.pDate = date; });
+      list.forEach(d => { d.dueDate = date; });
       if (typeof renderDeliverablesTable === "function") renderDeliverablesTable();
       if (typeof renderDashboard === "function") renderDashboard();
       if (typeof persistChanges === "function") persistChanges();

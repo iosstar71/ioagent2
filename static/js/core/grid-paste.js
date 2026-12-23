@@ -185,8 +185,8 @@ var GridPaste = (function () {
         const mlCols = {
           reqMasterTable: ["name", "detail"],
           vocTable: ["title", "detail", "action"],
-          defectTable: ["title", "detail", "reproSteps"],
-          patchTable: ["content", "detail"],
+          defectTable: ["title", "detail", "action"],
+          patchTable: ["title", "detail"],
           depTable: ["title", "detail"]
         };
         const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch", depTable: "dep" };

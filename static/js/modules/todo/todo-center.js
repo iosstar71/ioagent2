@@ -55,13 +55,13 @@ var TodoCenter = {
   autoGroups() {
     const c = CheckList.collect(null, this.mine());
     const g = [
-      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${x.t.pProg}% / 실적 ${x.t.aProg}%`, due: x.t.pEnd, tag: `-${Math.round(x.gap)}%p` })) },
-      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${t.aProg}%`, due: t.pEnd })) },
-      { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), due: x.t.pStart, tag: "⛓" })) },
-      { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep._uid || v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, due: v.need, tag: DepList.warnLabel(v.warn.code) })) },
-      { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, due: v.targetDate })) },
-      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d.id}`, type: "DLV", id: d.name, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, due: d.pDate })) },
-      { key: "act", icon: "⚡", title: "미완료 Action Item", items: c.actions.map(a => ({ k: `ACT:${a._mtg}:${a.id || a.title}`, type: "MTG", id: a._mtg, title: a.title || "", sub: `${a.assignee || ""} · ${a.system || ""}`, due: a.targetDate })) }
+      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${x.t.pProg}% / 실적 ${x.t.aProg}%`, dueDate: x.t.pEnd, tag: `-${Math.round(x.gap)}%p` })) },
+      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${t.aProg}%`, dueDate: t.pEnd })) },
+      { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), dueDate: x.t.pStart, tag: "⛓" })) },
+      { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep._uid || v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, dueDate: v.need, tag: DepList.warnLabel(v.warn.code) })) },
+      { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, dueDate: v.dueDate })) },
+      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d.id}`, type: "DLV", id: d.name, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, dueDate: d.dueDate })) },
+      { key: "act", icon: "⚡", title: "미완료 Action Item", items: c.actions.map(a => ({ k: `ACT:${a._mtg}:${a.id || a.title}`, type: "MTG", id: a._mtg, title: a.title || "", sub: `${a.owner || ""} · ${a.system || ""}`, dueDate: a.dueDate })) }
     ];
     let hidden = 0;
     g.forEach(x => { const before = x.items.length; x.items = x.items.filter(i => !this.isHidden(i.k)); hidden += before - x.items.length; });
@@ -71,7 +71,7 @@ var TodoCenter = {
   // ---- 내 할 일 ----
   sorted(list) {
     const pr = { H: 0, M: 1, L: 2 };
-    return list.slice().sort((a, b) => (a.done - b.done) || String(a.due || "9999").localeCompare(String(b.due || "9999")) || ((pr[a.priority] ?? 1) - (pr[b.priority] ?? 1)) || String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
+    return list.slice().sort((a, b) => (a.done - b.done) || String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")) || ((pr[a.priority] ?? 1) - (pr[b.priority] ?? 1)) || String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
   },
   stats() {
     const today = this.rep(), soon = DayUtil.addDays(today, CheckList.DUE_DAYS);
@@ -81,9 +81,9 @@ var TodoCenter = {
     const wkStart = wk ? (wk.start || wk.startDate || wk[0]) : DayUtil.addDays(today, -6);
     return {
       open: open.length,
-      late: open.filter(t => t.due && t.due < today).length,
-      today: open.filter(t => t.due === today).length,
-      soon: open.filter(t => t.due && t.due > today && t.due <= soon).length,
+      late: open.filter(t => t.dueDate && t.dueDate < today).length,
+      today: open.filter(t => t.dueDate === today).length,
+      soon: open.filter(t => t.dueDate && t.dueDate > today && t.dueDate <= soon).length,
       doneWeek: this.todos().filter(t => t.done && t.doneAt && t.doneAt >= wkStart).length
     };
   },
@@ -117,7 +117,7 @@ var TodoCenter = {
     if (lt && lid && !link) showToast(`⚠️ [${this.LINKS[lt]}] ${lid} 을(를) 찾을 수 없어 연결 없이 등록합니다.`);
     todosData.push({
       id: this.newId("TD"), owner: this.me(), kind: "todo", title: title.slice(0, this.MAX_TITLE),
-      due: v("todoNewDue"), priority: this.PRI[v("todoNewPri")] ? v("todoNewPri") : "M",
+      dueDate: v("todoNewDue"), priority: this.PRI[v("todoNewPri")] ? v("todoNewPri") : "M",
       link, done: false, doneAt: "", createdAt: DayUtil.stamp()
     });
     this.save();
@@ -151,7 +151,7 @@ var TodoCenter = {
     const title = v(`[data-todo-edit="title"]`);
     if (!title) return showToast("할 일 내용을 입력하세요.");
     t.title = title.slice(0, this.MAX_TITLE);
-    t.due = v(`[data-todo-edit="due"]`);
+    t.dueDate = v(`[data-todo-edit="dueDate"]`);
     t.priority = this.PRI[v(`[data-todo-edit="pri"]`)] ? v(`[data-todo-edit="pri"]`) : "M";
     const lt = v(`[data-todo-edit="linkType"]`), lid = v(`[data-todo-edit="linkId"]`);
     const link = this._link(lt, lid);
@@ -169,7 +169,7 @@ var TodoCenter = {
     if (this.todos().some(t => t.autoKey === key && !t.done)) return showToast("이미 내 할 일에 담겨 있습니다.");
     const link = item.type === "DLV" ? null : this._link(item.type, String(item.id));
     todosData.push({
-      id: this.newId("TD"), owner: this.me(), kind: "todo", title: item.title.slice(0, this.MAX_TITLE), due: item.due || "",
+      id: this.newId("TD"), owner: this.me(), kind: "todo", title: item.title.slice(0, this.MAX_TITLE), dueDate: item.dueDate || "",
       priority: key.indexOf("WBS:") === 0 && /^-/.test(item.tag || "") ? "H" : "M", link, autoKey: key,
       done: false, doneAt: "", createdAt: DayUtil.stamp()
     });
@@ -232,7 +232,7 @@ var TodoCenter = {
       if (this._editing === t.id) {
         return `<li class="todo-item editing">
           <textarea data-todo-edit="title" class="todo-edit-title" rows="${Math.min(6, Math.max(2, String(t.title).split("\n").length))}" maxlength="1000" aria-label="할 일 내용">${escapeHtml(t.title)}</textarea>
-          <input type="date" data-todo-edit="due" value="${escapeAttr(t.due || "")}" aria-label="마감일">
+          <input type="date" data-todo-edit="dueDate" value="${escapeAttr(t.dueDate || "")}" aria-label="마감일">
           <select data-todo-edit="pri" aria-label="중요도">${priOpts(t.priority)}</select>
           <select data-todo-edit="linkType" aria-label="연결할 항목 종류" title="연결할 항목 (선택)"><option value="">연결 없음</option>${Object.keys(this.LINKS).map(k => `<option value="${k}" ${t.link && t.link.type === k ? "selected" : ""}>${this.LINKS[k]}</option>`).join("")}</select>
           <input type="text" data-todo-edit="linkId" value="${escapeAttr(t.link ? t.link.id : "")}" placeholder="ID (예: 1.2.1.1, VOC-06)" aria-label="연결할 항목 ID">
@@ -246,7 +246,7 @@ var TodoCenter = {
         <span class="todo-pri pri-${escapeAttr(t.priority || "M")}" title="중요도 ${escapeAttr(this.PRI[t.priority] || "보통")}"></span>
         <span class="todo-title">${escapeHtml(t.title).replace(/\n/g, "<br>")}</span>
         ${link}
-        ${t.done ? `<span class="todo-due none">${escapeHtml(t.doneAt || "")} 완료</span>` : this.due(t.due)}
+        ${t.done ? `<span class="todo-due none">${escapeHtml(t.doneAt || "")} 완료</span>` : this.due(t.dueDate)}
         <span class="todo-actions">
           <button type="button" class="todo-icon" data-click="TodoCenter.edit" data-click-args="${A(t.id)}" title="수정" aria-label="수정">✎</button>
           <button type="button" class="todo-icon" data-click="TodoCenter.remove" data-click-args="${A(t.id)}" title="삭제" aria-label="삭제">✕</button>
@@ -319,7 +319,7 @@ var TodoCenter = {
                     <li>
                       <button type="button" class="todo-auto-main" data-click="TodoCenter.openLink" data-click-args="${A(i.type, String(i.id))}">
                         <span class="todo-auto-name">${escapeHtml(i.title)}</span><span class="todo-auto-sub">${escapeHtml(i.sub)}</span></button>
-                      ${i.tag ? `<span class="todo-gap">${escapeHtml(i.tag)}</span>` : this.due(i.due)}
+                      ${i.tag ? `<span class="todo-gap">${escapeHtml(i.tag)}</span>` : this.due(i.dueDate)}
                       <button type="button" class="todo-icon" data-click="TodoCenter.fromAuto" data-click-args="${A(i.k)}" title="내 할 일로 담기" aria-label="내 할 일로 담기">＋</button>
                       <button type="button" class="todo-icon" data-click="TodoCenter.hide" data-click-args="${A(i.k)}" title="7일 동안 숨기기" aria-label="7일 동안 숨기기">⤫</button>
                     </li>`).join("")}</ul>${g.items.length > 6 ? `<div class="todo-more">외 ${g.items.length - 6}건</div>` : ""}` : `<div class="todo-auto-empty">✓ 없음</div>`}

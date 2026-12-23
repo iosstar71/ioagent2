@@ -69,18 +69,18 @@ var DeckTemplate = {
     const vocDone = vocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
+      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
       return st !== "삭제";
     });
-    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status)) === "완료").length;
+    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) === "완료").length;
     const defSev = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || d.status);
-      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.defectJudge || "미판정");
+      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
     const acts = (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
     const actOpen = acts.filter(a => !a.done).length;
-    const actDel = acts.filter(a => !a.done && a.due && a.due < refDate).length;
+    const actDel = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate).length;
 
     const wbsAll = (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
@@ -117,14 +117,14 @@ var DeckTemplate = {
     }));
 
     const defRows = defs
-      .filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.defectStatus) !== "완료")
+      .filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) !== "완료")
       .map(d => ({
         ID: d.id || "-",
         서브시스템: d.system || "-",
         제목: d.title || "-",
-        판정: typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.defectJudge || "미판정"),
-        상태: typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.defectStatus || "대기"),
-        목표일: d.dueDate || d.targetDate || "-"
+        판정: typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
+        상태: typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status || "대기"),
+        목표일: d.dueDate || "-"
       }));
 
     const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;

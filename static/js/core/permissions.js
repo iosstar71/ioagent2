@@ -41,7 +41,7 @@ var PERMISSIONS = /*PERM-JSON*/{
     "fields": {
       "wbsData": ["aStart", "aEnd", "aProg"],
       "reqMasterData": ["status"],
-      "deliverablesData": ["status", "aDate", "remarks"],
+      "deliverablesData": ["status", "doneDate", "note"],
       "dependencyData": ["status", "promiseDate", "doneDate", "checkedAt", "log"],
       "noticesData": ["viewCount"],
       "communicationsData": ["replies", "status", "viewCount"],
@@ -119,7 +119,7 @@ var RowRules = {
     if (this._diffKeys(cur, base).some(f => f !== "actionItems" && f !== "updatedAt")) return false;
     const a = cur.actionItems || [], b = base.actionItems || [], name = String(u.name || "").trim();
     if (a.length !== b.length) return false;
-    return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && String(b[i].assignee || "").trim() === name && x.assignee === b[i].assignee));
+    return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && String(b[i].owner || "").trim() === name && x.owner === b[i].owner));
   },
   // 이 역할이 파티션을 base → cur 로 바꿔도 되는가 → "" = 됨, 아니면 이유
   check(key, role, u, cur, base) {

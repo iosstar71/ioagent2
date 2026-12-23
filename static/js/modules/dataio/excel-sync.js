@@ -106,11 +106,11 @@ const ExcelSync = {
       { key: "system", label: "서브시스템", width: 16 },
       { key: "phase", label: "단계구분", width: 16 },
       { key: "name", label: "산출물명", width: 32 },
-      { key: "pDate", label: "계획제출일", width: 16 },
-      { key: "aDate", label: "실제제출일", width: 16 },
+      { key: "dueDate", label: "계획제출일", width: 16 },
+      { key: "doneDate", label: "실제제출일", width: 16 },
       { key: "status", label: "진행 상태", width: 14 },
-      { key: "manager", label: "담당자", width: 14 },
-      { key: "remarks", label: "검토의견 및 조치내역", width: 36 }
+      { key: "owner", label: "담당자", width: 14 },
+      { key: "note", label: "검토의견 및 조치내역", width: 36 }
     ],
     req: [
       { key: "id", label: "ID", width: 16 },
@@ -130,12 +130,12 @@ const ExcelSync = {
       { key: "title", label: "요청제목", width: 36 },
       { key: "detail", label: "상세 내역", width: 34 },
       { key: "requester", label: "요청자", width: 14 },
-      { key: "reqDate", label: "접수일", width: 16 },
-      { key: "targetDate", label: "완료목표일", width: 16 },
-      { key: "vocType", label: "판정", width: 12 },
+      { key: "regDate", label: "접수일", width: 16 },
+      { key: "dueDate", label: "완료 예정일", width: 16 },
+      { key: "judge", label: "판정", width: 12 },
       { key: "status", label: "진행 상태", width: 14 },
       { key: "action", label: "처리결과 및 조치계획", width: 36 },
-      { key: "closedDate", label: "완료일", width: 14 }
+      { key: "doneDate", label: "완료일", width: 14 }
     ],
     defects: [
       { key: "id", label: "ID", width: 14 },
@@ -145,11 +145,11 @@ const ExcelSync = {
       { key: "detail", label: "상세 내역", width: 34 },
       { key: "requester", label: "요청자", width: 14 },
       { key: "regDate", label: "접수일자", width: 14 },
-      { key: "dueDate", label: "완료목표일", width: 14 },
-      { key: "defectJudge", label: "판정", width: 14 },
-      { key: "defectStatus", label: "진행 상태", width: 12 },
-      { key: "reproSteps", label: "원인 및 조치 내용", width: 38 },
-      { key: "closedDate", label: "완료일", width: 14 }
+      { key: "dueDate", label: "완료 예정일", width: 14 },
+      { key: "judge", label: "판정", width: 14 },
+      { key: "status", label: "진행 상태", width: 12 },
+      { key: "action", label: "원인 및 조치 내용", width: 38 },
+      { key: "doneDate", label: "완료일", width: 14 }
     ]
   },
 
@@ -202,7 +202,7 @@ const ExcelSync = {
       aEnd: ["실적종료일", "실적종료", "실적 종료일", "aend"],
       pProg: ["계획(%)", "계획진척율", "계획진척률", "계획", "pprog"],
       aProg: ["실적(%)", "실적진척율", "실적진척률", "실적", "aprog"],
-      owner: ["담당자", "담당", "owner", "assignee"],
+      owner: ["담당자", "담당", "owner", "owner"],
       output: ["산출물 / 조치계획", "산출물/조치계획", "산출물", "조치계획", " 비고", "output"],
       pred: ["선행 task", "선행task", "선행", "선행 작업", "predecessor", "pred"]
     },
@@ -211,11 +211,11 @@ const ExcelSync = {
       system: ["서브시스템", "서브시스템명", "구분", "system"],
       phase: ["단계구분", "단계 구분", "단계", "phase"],
       name: ["산출물명", "산출물 명칭", "name"],
-      pDate: ["계획제출일", "계획일자", "계획일", "pdate"],
-      aDate: ["실제제출일", "실제일자", "실제일", "제출일", "adate"],
+      dueDate: ["계획제출일", "계획일자", "계획일", "pdate"],
+      doneDate: ["실제제출일", "실제일자", "실제일", "제출일", "adate"],
       status: ["진행상태", "진행 상태", "상태", "status"],
-      manager: ["담당자", "작성자", "manager"],
-      remarks: ["검토의견 및 조치내역", "검토 의견 및 보완 조치내역", "검토의견", "비고", "remarks"]
+      owner: ["담당자", "작성자", "manager", "owner"],
+      note: ["검토의견 및 조치내역", "검토 의견 및 보완 조치내역", "검토의견", "비고", "note"]
     },
     req: {
       id: ["요구사항 id", "요구사항id", "req id", "id"],
@@ -232,18 +232,18 @@ const ExcelSync = {
     },
     voc: {
       id: ["voc id", "vocid", "id"],
-      vocType: ["판정", "구분", "유형", "type"],
+      judge: ["판정", "구분", "유형", "type"],
       stage: ["단계", "발생 단계", "stage"],
       severity: ["심각도", "severity"],
-      closedDate: ["종료일", "해결일", "closeddate"],
+      doneDate: ["종료일", "해결일", "closeddate"],
       reqLink: ["연결 요구사항", "연결 req", "reqlink"],
       system: ["서브시스템", "서브시스템명", "system"],
       priority: ["우선순위", "중요도", "priority"],
       title: ["요청제목", "요청 제목 / 이슈 내용", "제목", "이슈내용", "title"],
       detail: ["상세 내역", "상세내역", "상세설명", "상세", "detail"],
       requester: ["요청자", "요청부서", "requester"],
-      reqDate: ["접수일자", "접수일", "요청일", "reqdate"],
-      targetDate: ["목표완료일", "목표일자", "완료목표일", "targetdate"],
+      regDate: ["접수일자", "접수일", "요청일", "reqdate"],
+      dueDate: ["완료 예정일", "완료예정일", "목표완료일", "목표일자", "완료목표일", "targetdate", "duedate"],
       status: ["처리상태", "처리 상태", "상태", "status"],
       action: ["처리결과 및 조치계획", "조치계획", "처리결과", "비고", "action"]
     },
@@ -255,12 +255,12 @@ const ExcelSync = {
       detail: ["상세 내역", "상세내역", "상세설명", "상세", "detail"],
       requester: ["요청자", "제기자", "보고자", "requester"],
       regDate: ["접수일자", "접수일", "등록일", "발생일", "regdate", "reqdate"],
-      owner: ["담당자", "조치담당자", "관리자", "owner", "assignee"],
-      dueDate: ["목표완료일", "목표일", "완료목표일", "duedate", "targetdate"],
-      defectJudge: ["판정", "결함판정", "심각도", "중요도", "defectjudge", "judge", "severity"],
-      defectStatus: ["처리상태", "처리 상태", "상태", "조치상태", "결함상태", "defectstatus", "status"],
-      reproSteps: ["원인 및 조치 내용", "원인/재현절차", "재현 절차", "조치내용", "비고", "reprosteps", "desc"],
-      closedDate: ["조치완료일", "완료일", "종료일", "closeddate"]
+      owner: ["담당자", "조치담당자", "관리자", "owner", "owner"],
+      dueDate: ["완료 예정일", "완료예정일", "목표완료일", "목표일", "완료목표일", "duedate", "targetdate"],
+      judge: ["판정", "결함판정", "심각도", "중요도", "defectjudge", "judge", "severity"],
+      status: ["처리상태", "처리 상태", "상태", "조치상태", "결함상태", "defectstatus", "status"],
+      action: ["원인 및 조치 내용", "원인/재현절차", "재현 절차", "조치내용", "비고", "reprosteps", "desc"],
+      doneDate: ["조치완료일", "완료일", "종료일", "closeddate"]
     }
   },
 

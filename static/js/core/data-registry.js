@@ -321,7 +321,7 @@ var Permission = {
   canEditAction(m, a) {
     if (this.canEditMeeting(m)) return true;
     const name = String(this.user().name || "").trim();
-    return this.allows("shared") && !!a && !!name && String(a.assignee || "").trim() === name;
+    return this.allows("shared") && !!a && !!name && String(a.owner || "").trim() === name;
   },
   // 행 지우기: 행 단위 규칙이 있는 역할(멤버의 VOC · 결함 · 패치 · 회의 · 글, 조회의 VOC)은 자기가 등록 · 주관 · 작성한 행만
   //  허용 칸만 고치는 자료(멤버의 WBS · 요구사항 · 산출물 · 외부 의존)는 지우지 못함

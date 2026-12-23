@@ -95,7 +95,7 @@ function eq(name, got, want) {
   const v = [{ id: "V1", regBy: "m1", title: "a" }, { id: "V2", regBy: "x", title: "b" }];
   eq("deleteOwn: member edits anyone's VOC, deletes only own", [R.check("vocData", "MEMBER", me, [v[1]], v), R.check("vocData", "MEMBER", me, [v[0]], v), R.check("vocData", "MEMBER", me, [v[0], Object.assign({}, v[1], { title: "c" })], v)], ["", "delete", ""]);
   eq("createOwn: viewer adds VOC, edits only own", [R.check("vocData", "VIEWER", me, v.concat([{ id: "V3" }]), v), R.check("vocData", "VIEWER", me, [v[0], Object.assign({}, v[1], { title: "c" })], v)], ["", "edit"]);
-  const m = { id: "M1", host: "박주관", title: "t", actionItems: [{ id: "A1", assignee: "김멤버", status: "진행" }, { id: "A2", assignee: "남", status: "진행" }] };
+  const m = { id: "M1", host: "박주관", title: "t", actionItems: [{ id: "A1", owner: "김멤버", status: "진행" }, { id: "A2", owner: "남", status: "진행" }] };
   const own = JSON.parse(JSON.stringify(m)); own.actionItems[0].status = "완료";
   const other = JSON.parse(JSON.stringify(m)); other.actionItems[1].status = "완료";
   const title = JSON.parse(JSON.stringify(m)); title.title = "x";
@@ -169,14 +169,14 @@ function eq(name, got, want) {
   const reqs = [{ status: "완료" }, { status: "진행" }, { status: "삭제" }, { status: "대기" }];
   const r = M.reqStats(reqs);
   eq("reqStats: deleted excluded", [r.total, r.done, r.prog, r.rate], [3, 1, 1, 33]);
-  const vocs = [{ status: "완료" }, { status: "요구 반영", vocType: "개선 요청" }, { status: "보류" }, { status: "" }, { status: "진행", vocType: "개선 요청" }, { status: "삭제" }];
+  const vocs = [{ status: "완료" }, { status: "요구 반영", judge: "개선 요청" }, { status: "보류" }, { status: "" }, { status: "진행", judge: "개선 요청" }, { status: "삭제" }];
   const v = M.vocStats(vocs);
   eq("vocStats: done = 완료 + 요구 반영, wait = 대기 · 보류 · 빈 값", [v.total, v.done, v.wait, v.prog, v.rate], [5, 2, 2, 1, 40]);
   eq("vocStats: improvement requests = registered as REQ + handled in VOC", [v.improve, v.toReq, v.improveInVoc, v.undecided], [2, 1, 1, 3]);
   eq("vocOpen: deleted · done · moved to REQ are not open", M.vocOpen(vocs).map(x => x.status), ["보류", "", "진행"]);
   eq("vocLate: past target and not done; 보류 · 요구 반영 never late",
-    [M.vocLate({ targetDate: "2026-01-01", status: "진행" }, "2026-02-01"), M.vocLate({ targetDate: "2026-01-01", status: "보류" }, "2026-02-01"), M.vocLate({ targetDate: "2026-01-01", status: "요구 반영" }, "2026-02-01")], [true, false, false]);
-  eq("judgeOf: old 구분 values", ["VOC", "버그", "이슈", "결함", "", "Bug"].map(t => M.judgeOf({ vocType: t })), ["미판정", "오류", "미판정", "오류", "미판정", "오류"]);
+    [M.vocLate({ dueDate: "2026-01-01", status: "진행" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "보류" }, "2026-02-01"), M.vocLate({ dueDate: "2026-01-01", status: "요구 반영" }, "2026-02-01")], [true, false, false]);
+  eq("judgeOf: old 구분 values", ["VOC", "버그", "이슈", "결함", "", "Bug"].map(t => M.judgeOf({ judge: t })), ["미판정", "오류", "미판정", "오류", "미판정", "오류"]);
   eq("reqStats: initial / added", [M.reqStats([{ status: "대기" }, { status: "대기", origin: "추가" }, { status: "삭제", origin: "추가" }]).initial, M.reqStats([{ status: "대기", origin: "추가" }]).added], [1, 1]);
 }
 
@@ -193,18 +193,18 @@ function eq(name, got, want) {
     [M.vocStageOf("2026-01-10", ph), M.vocStageOf("2026-06-20", ph), M.vocStageOf("2026-12-01", ph), M.vocStageOf("2025-11-01", ph), M.vocStageOf("", ph)],
     ["요건분석/설계", "통합테스트", "안정화", "요건분석/설계", ""]);
   const dv = [
-    { stage: "통합테스트", vocType: "결함", severity: "치명", status: "진행", reqDate: "2026-07-01" },
-    { stage: "통합테스트", vocType: "결함", severity: "보통", status: "완료", reqDate: "2026-07-01", closedDate: "2026-07-03" },
-    { stage: "통합테스트", vocType: "결함", status: "완료", reqDate: "2026-07-02" },
-    { stage: "통합테스트", vocType: "미판정", status: "대기", reqDate: "2026-07-02" },
-    { stage: "안정화", vocType: "결함", status: "진행", reqDate: "2026-07-02" },
-    { stage: "통합테스트", vocType: "결함", status: "삭제", reqDate: "2026-07-02" }];
+    { stage: "통합테스트", judge: "결함", severity: "치명", status: "진행", regDate: "2026-07-01" },
+    { stage: "통합테스트", judge: "결함", severity: "보통", status: "완료", regDate: "2026-07-01", doneDate: "2026-07-03" },
+    { stage: "통합테스트", judge: "결함", status: "완료", regDate: "2026-07-02" },
+    { stage: "통합테스트", judge: "미판정", status: "대기", regDate: "2026-07-02" },
+    { stage: "안정화", judge: "결함", status: "진행", regDate: "2026-07-02" },
+    { stage: "통합테스트", judge: "결함", status: "삭제", regDate: "2026-07-02" }];
   const df = M.defectStats(dv, "2026-07-04");
   // VOC 는 판정이 오류여도 결함 현황에 넣지 않음 (결함 = 테스트 결함 목록만)
   eq("defectStats: VOC rows never count as defects (오류 stays in VOC)", [df.total, df.open], [0, 0]);
   // 결함 목록(defectData) 의 행: judge · testStage · regDate 로 집계 (삭제 제외, 미판정 미결 = 판정 대기)
   const rows = [{ judge: "결함(심각)", testStage: "통합테스트", status: "진행", regDate: "2026-07-01" }, { judge: "미판정", testStage: "단위테스트", status: "진행전", regDate: "2026-07-02" },
-    { judge: "결함(일반)", testStage: "통합테스트", status: "완료", regDate: "2026-07-01", closedDate: "2026-07-03" }, { judge: "결함(일반)", status: "삭제", regDate: "2026-07-01" },
+    { judge: "결함(일반)", testStage: "통합테스트", status: "완료", regDate: "2026-07-01", doneDate: "2026-07-03" }, { judge: "결함(일반)", status: "삭제", regDate: "2026-07-01" },
     { judge: "결함(일반)", status: "진행", regDate: "2026-07-09" }];
   const dr = M.defectStats(rows, "2026-07-04");
   eq("defectStats: defect list rows (judge · regDate), deleted and later ones out", [dr.total, dr.open, dr.closed, dr.severeOpen, dr.undecided, dr.series.length], [3, 2, 1, 1, 1, 4]);
@@ -360,7 +360,7 @@ function eq(name, got, want) {
   const { Migrate } = load();
   // 1.0 전 자료는 변환하지 않음 — 자료 변환 단계 없음 (1.0 뒤 자료 모양을 바꿀 때만 더함)
   eq("Migrate.data: no pre-1.0 conversion steps", Migrate.DATA_STEPS.length, 0);
-  const ctx = load({ vocData: [{ system: "A", reqDate: "2026-07-01" }, { system: "A", reqDate: "2026-07-01", stage: "안정화" }, { system: "A", reqDate: "2026-07-01", stageManual: true }],
+  const ctx = load({ vocData: [{ system: "A", regDate: "2026-07-01" }, { system: "A", regDate: "2026-07-01", stage: "안정화" }, { system: "A", regDate: "2026-07-01", stageManual: true }],
     subsystemsMeta: [{ name: "A", sdlcCode: "X" }],
     projectConfig: { customSdlcTypes: [{ code: "X", phases: [{ name: "테스트", pStart: "2026-06-01", pEnd: "2026-08-01" }] }], activeSdlcCodes: ["X"] } });
   ctx.Migrate.PROJECT_STEPS.find(s => s.id === "voc-stage").run();
@@ -453,7 +453,7 @@ function eq(name, got, want) {
   const leaves = [{ pStart: "2027-01-01", pEnd: "2027-01-10", pProg: 100, aProg: 50, bEnd: "2027-01-03" }, { pStart: "2027-01-01", pEnd: "2027-03-10", pProg: 20, aProg: 20 }];
   eq("phaseIssues: delayed count, largest slip", E.phaseIssues(leaves, "2027-02-01", t => t.bEnd ? 7 : null), { delayed: 1, slip: 7 });
   eq("phaseIssues: no baseline -> slip 0", E.phaseIssues(leaves, "2027-02-01", null).slip, 0);
-  const dl = [{ phase: "설계", round: "1차", status: "보완완료" }, { phase: "설계", round: "1차", status: "작성중", pDate: "2027-01-05" }, { phase: "분석", round: "2차", status: "작성전", pDate: "2027-03-01" }, { phase: "분석", round: "3차", status: "작성전" }];
+  const dl = [{ phase: "설계", round: "1차", status: "보완완료" }, { phase: "설계", round: "1차", status: "작성중", dueDate: "2027-01-05" }, { phase: "분석", round: "2차", status: "작성전", dueDate: "2027-03-01" }, { phase: "분석", round: "3차", status: "작성전" }];
   const r = M.delivByPhase(dl, ["1차", "2차"], "2027-02-01", ["분석", "설계"]);
   eq("delivByPhase: order, rounds, late, rate", r.map(x => [x.phase, x.total, x.done, x.late, x.rate, x.byRound["1차"].total]), [["분석", 1, 0, 0, 0, 0], ["설계", 2, 1, 1, 50, 2]]);
 }
@@ -461,7 +461,7 @@ function eq(name, got, want) {
 // ---- 결함 현황: 기준일까지 접수된 것만 ----
 {
   const { Metrics: M } = load();
-  const l = [{ judge: "결함(일반)", regDate: "2027-09-10", status: "진행" }, { judge: "결함(일반)", regDate: "2027-09-20", status: "완료", closedDate: "2027-09-21" }];
+  const l = [{ testStage: "통합테스트", judge: "결함(일반)", regDate: "2027-09-10", status: "진행" }, { testStage: "통합테스트", judge: "결함(일반)", regDate: "2027-09-20", status: "완료", doneDate: "2027-09-21" }];
   eq("hasTestStage / defectStats follow the report date", [M.hasTestStage(l, "2027-09-01"), M.hasTestStage(l, "2027-09-15"), M.defectStats(l, "2027-09-15").total, M.defectStats(l, "2027-09-30").total, M.hasTestStage(l)], [false, true, 1, 2, true]);
 }
 
@@ -477,7 +477,7 @@ async function meetingTemplateTests() {
   const MT = ctx.MeetingTemplate, XT = ctx.XlsxTemplate;
   const m = { title: "연계 협의", system: "MES", date: "2027-05-28", startTime: "10:00", endTime: "11:30", attendees: [{ dept: "IT", name: "김", role: "수석" }, { name: "이", attendance: "불참" }],
     agendas: [{ order: 2, title: "B", discussion: "둘째", decision: "" }, { order: 1, title: "A", discussion: "첫째\n둘째 줄", decision: "결정" }],
-    actionItems: [{ title: "할 일", content: "상세", assignee: "홍", targetDate: "2027-06-04", status: "대기" }, { title: "지움", status: "삭제" }] };
+    actionItems: [{ title: "할 일", content: "상세", owner: "홍", dueDate: "2027-06-04", status: "대기" }, { title: "지움", status: "삭제" }] };
   const v = MT.values(m);
   eq("meeting values: title with subsystem, schedule, attendees per line, agendas sorted and padded to 5, actions padded to 4 (deleted left out), date as Excel serial",
     [v.제목, v.일정, v.참석자목록, v.안건.map(a => a.번호 + ((a.제목 && a.제목.text) || a.제목)).join(), v.액션.length, v.액션[0].내용, v.액션[0].완료예정일],
@@ -591,22 +591,22 @@ async function zipPackTests() {
 {
   const { Metrics: M } = load();
   const V = [
-    { id: "p1", reqDate: "2027-05-01", status: "진행" },
-    { id: "p2late", reqDate: "2027-05-02", status: "진행", targetDate: "2027-06-01" },
-    { id: "p3sev", reqDate: "2027-05-03", status: "진행", priority: "긴급" },
-    { id: "p4", reqDate: "2027-05-04", status: "진행" },
-    { id: "wait", reqDate: "2027-05-05", status: "진행전" },
-    { id: "new1", reqDate: "2027-06-05", status: "진행전" },
-    { id: "new2sev", reqDate: "2027-06-06", status: "진행", vocType: "결함", severity: "치명" },
-    { id: "done", reqDate: "2027-05-03", status: "완료", closedDate: "2027-06-07" },
-    { id: "del", reqDate: "2027-06-05", status: "삭제" }
+    { id: "p1", regDate: "2027-05-01", status: "진행" },
+    { id: "p2late", regDate: "2027-05-02", status: "진행", dueDate: "2027-06-01" },
+    { id: "p3sev", regDate: "2027-05-03", status: "진행", priority: "긴급" },
+    { id: "p4", regDate: "2027-05-04", status: "진행" },
+    { id: "wait", regDate: "2027-05-05", status: "진행전" },
+    { id: "new1", regDate: "2027-06-05", status: "진행전" },
+    { id: "new2sev", regDate: "2027-06-06", status: "진행", judge: "결함", severity: "치명" },
+    { id: "done", regDate: "2027-05-03", status: "완료", doneDate: "2027-06-07" },
+    { id: "del", regDate: "2027-06-05", status: "삭제" }
   ];
   const w = M.vocWeekly(V, "2027-06-04", "2027-06-10", "2027-06-08");
   const ids = l => l.map(v => v.id).join(",");
   eq("voc weekly: new = this week and not in progress; in progress (new ones too) top 3 by severity then delay, rest omitted; next = open top 3; done this week",
     [ids(w.fresh), ids(w.prog), w.progMore, ids(w.next), w.nextMore, w.newN, w.progN, w.restN, w.doneN],
     ["new1", "p3sev,new2sev,p2late", 2, "p3sev,new2sev,p2late", 4, 1, 5, 2, 1]);
-  eq("voc weekly: nothing to report when there is no VOC", M.vocWeekly([{ status: "완료", reqDate: "2027-01-01" }], "2027-06-04", "2027-06-10", "2027-06-08").total, 0);
+  eq("voc weekly: nothing to report when there is no VOC", M.vocWeekly([{ status: "완료", regDate: "2027-01-01" }], "2027-06-04", "2027-06-10", "2027-06-08").total, 0);
 }
 
 // ---- PPT 표 (ExecDeck): 글자 줄 수 · 칸 맞춤 · 넘김 행 수 ----

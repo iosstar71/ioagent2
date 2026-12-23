@@ -201,7 +201,7 @@ Object.assign(MeetingManager, {
                 <th>세부 Task 내용</th>
                 <th style="width:100px;">요청자</th>
                 <th style="width:100px;">담당자</th>
-                <th style="width:100px;">완료목표일</th>
+                <th style="width:100px;">완료 예정일</th>
                 <th style="width:85px;">상태</th>
                 <th style="width:110px;">관리</th>
               </tr>
@@ -215,11 +215,11 @@ Object.assign(MeetingManager, {
                     <td class="u-bold">${escapeHtml(act.title)}</td>
                     <td>${escapeHtml(act.content || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.requester || "-")}</td>
-                    <td class="u-tc u-bold u-c-info">${escapeHtml(act.assignee || "-")}</td>
-                    <td class="u-tc">${escapeHtml(act.targetDate || "-")}</td>
+                    <td class="u-tc u-bold u-c-info">${escapeHtml(act.owner || "-")}</td>
+                    <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
                       <select data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${act.status === "완료" ? "var(--chart-good-text)" : "var(--primary)"};">
-                        <option value="진행중" ${act.status === "진행중" ? "selected" : ""}>진행중</option>
+                        <option value="진행" ${act.status === "진행" ? "selected" : ""}>진행</option>
                         <option value="완료" ${act.status === "완료" ? "selected" : ""}>완료</option>
                         <option value="삭제" ${act.status === "삭제" ? "selected" : ""}>삭제</option>
                       </select>
@@ -246,7 +246,7 @@ Object.assign(MeetingManager, {
   toggleMeetingStatus(id) {
     const m = (meetingsData || []).find(x => x.id === id);
     if (!m) return;
-    m.status = (m.status === "완료") ? "진행중" : "완료";
+    m.status = (m.status === "완료") ? "진행" : "완료";
     m.updatedAt = DayUtil.stamp();
     this._syncDraftFields(m, ["status"]);
     this._saveNow();

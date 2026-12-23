@@ -11,14 +11,14 @@ let projectUsers = [
 
 // [요건 2 & 7 신규] 단계별 표준산출물관리 마스터 (1차 / 2차 복수 체크 가능)
 const DEFAULT_STANDARD_DELIVERABLES = [
-  { phase: "요구사항정의단계", name: "사업수행계획서 및 WBS 공정표", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-10-15", remarks: "1차 착수본 / 2차 중간본 / 4차 최종본" },
-  { phase: "요구사항정의단계", name: "요구사항 정의서 및 추적표(RTM)", round1: true, round2: true, round3: true, round4: true, defaultDate: "2026-10-30", remarks: "전 차수(1~4차) 변경이력 관리 산출물" },
-  { phase: "분석설계단계", name: "UI/UX 화면설계서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-06", remarks: "1차 초안 / 2차 확정 / 4차 현행화" },
-  { phase: "분석설계단계", name: "데이터베이스 ERD 및 테이블정의서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-12", remarks: "1차 논리·물리설계 / 4차 최종본" },
-  { phase: "분석설계단계", name: "인터페이스 API 명세서", round1: true, round2: true, round3: false, round4: false, defaultDate: "2026-11-12", remarks: "1·2차 대내외 인터페이스 설계" },
-  { phase: "구현단계", name: "단위테스트 시나리오 및 결과보고서", round1: false, round2: true, round3: true, round4: false, defaultDate: "2026-12-10", remarks: "2·3차 구현단계 검증 산출물" },
-  { phase: "통합테스트단계", name: "통합테스트 결함조치결과서", round1: false, round2: false, round3: true, round4: true, defaultDate: "2026-12-22", remarks: "3차 통합테스트 / 4차 최종검증" },
-  { phase: "이행안정화단계", name: "시스템 운영자 및 멤버 매뉴얼", round1: false, round2: false, round3: false, round4: true, defaultDate: "2026-12-30", remarks: "4차 이행 및 안정화 최종 산출물" }
+  { phase: "요구사항정의단계", name: "사업수행계획서 및 WBS 공정표", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-10-15", note: "1차 착수본 / 2차 중간본 / 4차 최종본" },
+  { phase: "요구사항정의단계", name: "요구사항 정의서 및 추적표(RTM)", round1: true, round2: true, round3: true, round4: true, defaultDate: "2026-10-30", note: "전 차수(1~4차) 변경이력 관리 산출물" },
+  { phase: "분석설계단계", name: "UI/UX 화면설계서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-06", note: "1차 초안 / 2차 확정 / 4차 현행화" },
+  { phase: "분석설계단계", name: "데이터베이스 ERD 및 테이블정의서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-12", note: "1차 논리·물리설계 / 4차 최종본" },
+  { phase: "분석설계단계", name: "인터페이스 API 명세서", round1: true, round2: true, round3: false, round4: false, defaultDate: "2026-11-12", note: "1·2차 대내외 인터페이스 설계" },
+  { phase: "구현단계", name: "단위테스트 시나리오 및 결과보고서", round1: false, round2: true, round3: true, round4: false, defaultDate: "2026-12-10", note: "2·3차 구현단계 검증 산출물" },
+  { phase: "통합테스트단계", name: "통합테스트 결함조치결과서", round1: false, round2: false, round3: true, round4: true, defaultDate: "2026-12-22", note: "3차 통합테스트 / 4차 최종검증" },
+  { phase: "이행안정화단계", name: "시스템 운영자 및 멤버 매뉴얼", round1: false, round2: false, round3: false, round4: true, defaultDate: "2026-12-30", note: "4차 이행 및 안정화 최종 산출물" }
 ];
 
 let standardDeliverablesMeta = JSON.parse(JSON.stringify(DEFAULT_STANDARD_DELIVERABLES));
@@ -476,7 +476,7 @@ function renderStandardDeliverablesMetaTable() {
         <input type="date" value="${item.defaultDate || projectConfig.reportDate}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "defaultDate", "$value", "persistChanges")}">
       </td>
       <td>
-        <input class="u-w100" type="text" value="${escapeHtml(item.remarks || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "remarks", "$value", "persistChanges")}">
+        <input class="u-w100" type="text" value="${escapeHtml(item.note || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "note", "$value", "persistChanges")}">
       </td>
       <td class="u-tc">
         <button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("standardDeliverablesMeta", idx, "renderStandardDeliverablesMetaTable", "persistChanges")}">×</button>
@@ -493,7 +493,7 @@ function addNewStandardDeliverableMeta() {
     round1: true,
     round2: true,
     defaultDate: projectConfig.reportDate || "2026-11-04",
-    remarks: "1차 초안 / 2차 최종본 제출"
+    note: "1차 초안 / 2차 최종본 제출"
   });
   renderStandardDeliverablesMetaTable();
   persistChanges();

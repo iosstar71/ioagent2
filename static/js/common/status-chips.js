@@ -1,6 +1,6 @@
 // =============================================================================
 // 상태 버튼(칩) 필터 — 버튼마다 건수, 누르면 그 상태만
-//  - WbsStatusChips: WBS (전체 · 지연 · 진행중 · 대기 · 완료 · 선행 지연)
+//  - WbsStatusChips: WBS (전체 · 지연 · 진행 · 대기 · 완료 · 선행 지연)
 //  - StatusChips   : 요구사항 · VOC · 산출물 · 회의 · Action Item
 // =============================================================================
 
@@ -8,7 +8,7 @@
 // 4. WBS 상태 칩 필터
 // -----------------------------------------------------------------------------
 var WbsStatusChips = {
-  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["진행전", "진행전", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"], ["외부 의존 주의", "🔗 외부 의존 주의", "chip-pred"]],
+  LIST: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행", "진행", "chip-progress"], ["진행전", "진행전", "chip-ready"], ["완료", "완료", "chip-completed"], ["선행 지연", "⛓ 선행 지연", "chip-pred"], ["외부 의존 주의", "🔗 외부 의존 주의", "chip-pred"]],
   set(v) {
     const sel = document.getElementById("wbsStatusFilter");
     if (!sel) return;
@@ -36,7 +36,7 @@ var WbsStatusChips = {
 
 // 요구사항 · VOC · 산출물 · Action Item 상태 칩 필터 (WBS 상태 칩과 같은 방식)
 //  - 칩에는 지금 조회 범위(분야·서브시스템 등)의 상태별 건수, 누르면 그 상태만 표시
-//  - "지연": VOC = 목표일 지남 + 미완료, 산출물 = 계획 제출일 지남 + 보완완료 전, Action Item = 완료 목표일 지남 + 진행중
+//  - "지연": VOC = 완료 예정일 지남 + 미완료, 산출물 = 제출 예정일 지남 + 보완완료 전, Action Item = 완료 예정일 지남 + 진행
 var StatusChips = {
   _v: {},
   _late(date, done) { const rep = (projectConfig.reportDate) || ""; return !!(date && rep && date < rep && !done); },
@@ -49,13 +49,13 @@ var StatusChips = {
       of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""] },
     deliv: { box: "delivStatusChips", run: "renderDeliverablesTable",
       list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["작성전", "작성전", "chip-ready"], ["작성중", "작성중", "chip-progress"], ["검토요청", "검토요청", "chip-hold"], ["보완완료", "보완완료", "chip-completed"]],
-      of: r => [r.status || "작성전", StatusChips._late(r.pDate, r.status === "보완완료" || !!r.aDate) ? "지연" : ""] },
+      of: r => [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""] },
     mtg: { box: "meetingStatusChips", run: "MeetingManager.onFilterChanged", select: "meetingFilterStatus",
-      list: [["ALL", "전체", ""], ["예정", "예정", "chip-ready"], ["진행중", "진행중", "chip-progress"], ["완료", "완료", "chip-completed"], ["취소", "취소", "chip-hold"]],
+      list: [["ALL", "전체", ""], ["예정", "예정", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["취소", "취소", "chip-hold"]],
       of: r => [r.status || "예정"] },
     ai: { box: "aiStatusChips", run: "MeetingManager.renderActionItemsTracker", select: "aiFilterStatus",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행중", "진행중", "chip-progress"], ["완료", "완료", "chip-completed"]],
-      of: r => [r.status, r.status === "진행중" && StatusChips._late(r.targetDate, false) ? "지연" : ""] }
+      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"]],
+      of: r => [r.status, r.status === "진행" && StatusChips._late(r.dueDate, false) ? "지연" : ""] }
   },
   get(k) {
     const d = this.DEFS[k];

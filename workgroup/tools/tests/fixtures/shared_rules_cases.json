@@ -783,7 +783,7 @@
      "system": "B",
      "actionItems": [
       {
-       "assignee": "이리더"
+       "owner": "이리더"
       }
      ]
     },

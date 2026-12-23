@@ -597,16 +597,16 @@ async function main() {
     const thm = await wc.evaluate(() => { const keep = projectConfig.uiTheme; DataRegistry.set("theme", "pop"); delete projectConfig.uiTheme; ThemeScope.apply();
       const r = { noOwn: document.body.dataset.theme, saved: DataRegistry.get("theme") }; if (keep) projectConfig.uiTheme = keep; ThemeScope.apply(); return r; });
     check("A project without its own theme uses the default theme (an old saved Pop is not applied to new or uploaded projects)", thm.noOwn === "light" && thm.saved === "light", JSON.stringify(thm));
-    await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "진행전", vocType: "미판정" }, { id: "VOC-2", system: "A", title: "b", status: "진행전", vocType: "오류" }];
+    await wc.evaluate(() => { vocData = [{ id: "VOC-1", system: "A", title: "v", status: "진행전", judge: "미판정" }, { id: "VOC-2", system: "A", title: "b", status: "진행전", judge: "오류" }];
       GShell.go("tab-voc"); });
     await wc.selectOption("#vocJudgeFilter", "오류"); await wc.waitForTimeout(300);
-    const vt = await wc.evaluate(() => ({ rows: document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, st: vocData[1].status, judge: vocData[1].vocType, old: vocData[0].vocType,
+    const vt = await wc.evaluate(() => ({ rows: document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, st: vocData[1].status, judge: vocData[1].judge, old: vocData[0].judge,
       heads: document.querySelectorAll("#vocTable thead th").length, cells: (document.querySelector("#vocTableBody tr") || { children: [] }).children.length }));
     await wc.selectOption("#vocJudgeFilter", "ALL");
     check("VOC 판정 filter shows only that judgement; header and row cells from one column list",
       vt.rows === 1 && vt.st === "진행전" && vt.judge === "오류" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
     const cr = await wc.evaluate(async () => {
-      VocRules.set(0, "vocType", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
+      VocRules.set(0, "judge", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
       document.getElementById("confirmDialogOkBtn").click(); await new Promise(r => setTimeout(r, 200));
       const req = reqMasterData.find(r => r.srcVoc === "VOC-1");
       const vs = Metrics.vocStats(vocData);
@@ -824,7 +824,7 @@ async function main() {
     const ph1 = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
       const keep = meetingsData;
-      meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행중", targetDate: "2027-05-25" }] }];
+      meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행", dueDate: "2027-05-25" }] }];
       GShell.go("tab-meeting"); MeetingManager.switchSubTab("actionitems"); await wait(300);
       o.noAdd = !document.querySelector('#meeting-panel-actionitems [data-click="MeetingManager.openAddActionItemModal"]');
       document.querySelector("#aiTrackerTableBody td.ai-title").click(); await wait(200);

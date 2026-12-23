@@ -53,7 +53,7 @@
           <select id="wbsStatusFilter" class="neo-std-only" data-change="renderWbsTable" title="상태를 고르면 그 상태의 최하위 Task 와, 레벨 보기에서 고른 레벨까지의 상위 Task 를 묶음 머리로 함께 표시합니다.">
             <option value="ALL">전체 (계층 표시)</option>
             <option value="지연">🔴 지연 Task만</option>
-            <option value="진행중">🔵 진행중 Task만</option>
+            <option value="진행">🔵 진행 Task만</option>
             <option value="진행전">⚪ 진행전 Task만</option>
             <option value="완료">🟢 완료 Task만</option>
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
@@ -96,7 +96,7 @@
               <th class="wbs-th-w50" title="◀ 상위 레벨로 / ▶ 하위 레벨로">레벨</th>
               <th class="wbs-th-w92">서브시스템</th>
               <th class="wbs-th-min250">Task</th>
-              <th class="wbs-th-w54" title="완료 / 지연 / 진행중 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
+              <th class="wbs-th-w54" title="완료 / 지연 / 진행 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
               <th class="wbs-th-w64 col-w-fold" title="계획시작~종료 기준 소요일수 (진척(%) 산정 기준인 달력일/영업일 연동)">소요일수</th>
               <th class="wbs-th-w68 col-w-fold" title="최하위 Task는 점수 직접 입력(기본 1 · 제외 0), 상위 Task는 하위 합계 자동 표시">가중치</th>
               <th class="wbs-th-w88 col-w-fold" title="서브시스템 · 단계 · 소요일수 · 가중치를 통합 반영한 전체 기준 비율 (합계 100.00%)">보정가중치(%)</th>

@@ -141,7 +141,7 @@ var MeetingTemplate = {
     const agendaRich = agendaRuns.length ? { __xlsxRich: true, text: agendaText, runs: agendaRuns } : agendaText;
     for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: "", 제목: "", 논의: "", 결정: "", 내용: "" });   // 빈 자리는 번호도 비움 ("안건 N." 칸이 빈칸)
     const acts = (m.actionItems || []).filter(a => a.status !== "삭제")
-      .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: a.assignee || "", 완료예정일: this.excelDate(a.targetDate), 상태: a.status || "", 비고: a.status && a.status !== "대기" ? a.status : "" }));
+      .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: a.owner || "", 완료예정일: this.excelDate(a.dueDate), 상태: a.status || "", 비고: a.status && a.status !== "대기" ? a.status : "" }));
     for (let i = acts.length; i < this.MIN_ACTIONS; i++) acts.push({ 번호: i + 1, 내용: "", 담당자: "", 완료예정일: "", 상태: "", 비고: "" });
     return {
       제목: m.system ? `[${m.system}] ${m.title || ""}` : (m.title || ""), 회의명: m.title || "", 서브시스템: m.system || "", 프로젝트명: projName,
@@ -297,7 +297,7 @@ var MeetingTemplate = {
   // 양식 확인용 예시 회의
   _sample() {
     return { title: "예시 회의", system: "", date: "2027-01-01", startTime: "10:00", endTime: "11:00", location: "회의실", attendees: [{ dept: "PMO", name: "홍길동", role: "PM" }],
-      agendas: [{ order: 1, title: "안건", discussion: "논의", decision: "결정" }], actionItems: [{ title: "할 일", assignee: "홍길동", targetDate: "2027-01-08", status: "대기" }] };
+      agendas: [{ order: 1, title: "안건", discussion: "논의", decision: "결정" }], actionItems: [{ title: "할 일", owner: "홍길동", dueDate: "2027-01-08", status: "대기" }] };
   }
 };
 window.MeetingTemplate = MeetingTemplate;

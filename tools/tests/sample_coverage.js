@@ -33,7 +33,7 @@ const CASES = [
   ["old terms are converted on open (착수전 · 대기 → 진행전, N회차 → N차)", ({ S }) => !JSON.stringify(S.reqMasterData).includes("착수전") && S.deliverablesData.every(d => /^\d차$/.test(d.round))],
   // WBS
   ["WBS: levels 1 to 5", ({ S }) => [1, 2, 3, 4, 5].every(l => S.wbsData.some(t => t.level === l))],
-  ["WBS: every Task status (완료 · 진행중 · 지연 · 진행전) among leaves", ({ S }) => ["완료", "진행중", "지연", "진행전"].every(st => S.wbsData.some(t => t.isLeaf && t.status === st))],
+  ["WBS: every Task status (완료 · 진행 · 지연 · 진행전) among leaves", ({ S }) => ["완료", "진행", "지연", "진행전"].every(st => S.wbsData.some(t => t.isLeaf && t.status === st))],
   ["WBS: delayed Task under several upper levels (status filter shows group heads)", ({ S }) => S.wbsData.some(t => t.isLeaf && t.status === "지연" && t.level >= 4)],
   ["WBS: Task weights add up (no weight warning in the sample)", ({ S }) => S.wbsData.every(t => t.weight !== undefined)],
   // 선행 Task
@@ -50,7 +50,7 @@ const CASES = [
   // VOC · 결함
   ["VOC: all judgements", ({ S, M }) => M.VOC_JUDGE.every(j => S.vocData.some(v => M.judgeOf(v) === j))],
   ["VOC: statuses 진행전 · 진행 · 완료 · 보류 · 요구 반영 · 삭제", ({ S }) => ["진행전", "진행", "완료", "보류", "요구 반영", "삭제"].every(st => S.vocData.some(v => v.status === st))],
-  ["VOC: late (target passed) and on-hold past target (not late)", ({ S, M, rep }) => S.vocData.some(v => M.vocLate(v, rep)) && S.vocData.some(v => v.status === "보류" && v.targetDate < rep && !M.vocLate(v, rep))],
+  ["VOC: late (target passed) and on-hold past target (not late)", ({ S, M, rep }) => S.vocData.some(v => M.vocLate(v, rep)) && S.vocData.some(v => v.status === "보류" && v.dueDate < rep && !M.vocLate(v, rep))],
   ["VOC: stages filled automatically and one set by hand", ({ S }) => S.vocData.some(v => v.stage && !v.stageManual) && S.vocData.some(v => v.stageManual)],
   ["defects: only the defect list counts (VOC with 오류 stays VOC); defect list rows exist at the report date", ({ S, M, rep }) => !M.hasTestStage(S.vocData, TEST_DATE) && M.hasTestStage(S.defectData || [], rep)],
   ["defects at the test date: defect list + test-stage VOC, severe, open + closed (burn-down)", ({ S, M }) => { const d = M.defectStats(S.vocData.concat(S.defectData || []), TEST_DATE); return d.total >= 2 && d.open >= 1 && d.closed >= 1 && d.byJudge["결함(심각)"] >= 1 && d.series.length >= 2; }],
@@ -63,8 +63,8 @@ const CASES = [
   ["patches: this week and later, several targets", ({ S }) => (S.patchData || []).length >= 4 && (S.patchData || []).some(p => (p.targets || []).length > 1)],
   ["VOC: scope alert (improvement requests handled in VOC)", ({ S, M }) => M.scopeAlerts(S.vocData, S.projectConfig).length >= 1],
   // 산출물 · 회의 · 보고 · 게시판
-  ["deliverables: every status and 2 rounds; one past its plan date", ({ S, rep }) => ["작성전", "작성중", "검토요청", "보완완료"].every(st => S.deliverablesData.some(d => d.status === st)) && new Set(S.deliverablesData.map(d => d.round)).size >= 2 && S.deliverablesData.some(d => d.pDate < rep && d.status !== "보완완료" && !d.aDate)],
-  ["meetings: done and planned, Action Items done / open / overdue", ({ S, rep }) => { const a = [].concat(...S.meetingsData.map(m => m.actionItems || [])); return S.meetingsData.some(m => m.status === "완료") && S.meetingsData.some(m => m.status === "예정") && a.some(x => x.status === "완료") && a.some(x => x.status !== "완료" && x.targetDate < rep); }],
+  ["deliverables: every status and 2 rounds; one past its plan date", ({ S, rep }) => ["작성전", "작성중", "검토요청", "보완완료"].every(st => S.deliverablesData.some(d => d.status === st)) && new Set(S.deliverablesData.map(d => d.round)).size >= 2 && S.deliverablesData.some(d => d.dueDate < rep && d.status !== "보완완료" && !d.doneDate)],
+  ["meetings: done and planned, Action Items done / open / overdue", ({ S, rep }) => { const a = [].concat(...S.meetingsData.map(m => m.actionItems || [])); return S.meetingsData.some(m => m.status === "완료") && S.meetingsData.some(m => m.status === "예정") && a.some(x => x.status === "완료") && a.some(x => x.status !== "완료" && x.dueDate < rep); }],
   ["weekly reports: per subsystem and whole project, finished with snapshot", ({ S }) => S.weeklyReportsData.some(r => r.scope === "SYS") && S.weeklyReportsData.some(r => r.scope === "ALL") && S.weeklyReportsData.some(r => r.status === "DONE" && r.snapshot)],
   ["weekly report: whole-project snapshot carries external dependency + predecessor rows with one-line actions", ({ S }) => {
     const d = ((S.weeklyReportsData.find(r => r.id === "WR-2027-W23-ALL") || {}).snapshot || {}).depReport || [];
@@ -90,7 +90,7 @@ const POINT_CASES = [
   ["completion: nearly all Tasks done, stabilization Tasks still running, one open defect / VOC left, deliverables and staffing actual to December", "completion", ({ S, rep, M }) => {
     const L = S.wbsData.filter(t => t.isLeaf), d = M.defectStats(S.vocData.concat(S.defectData), rep);
     return rep === "2027-12-17" && L.filter(t => t.aEnd).length >= L.length - 5 && L.some(t => !t.aEnd && t.aStart) && L.every(t => !t.aEnd || t.aEnd <= rep)
-      && d.open >= 1 && d.rate >= 75 && S.deliverablesData.filter(x => x.aDate).length >= 14 && S.staffingData.some(r => r.actual["2027-12"] !== undefined)
+      && d.open >= 1 && d.rate >= 75 && S.deliverablesData.filter(x => x.doneDate).length >= 14 && S.staffingData.some(r => r.actual["2027-12"] !== undefined)
       && S.meetingsData.some(m => /완료보고/.test(m.title) && m.status === "완료") && S.reqMasterData.filter(r => r.status === "완료").length >= 15;
   }],
   ["no timeline marks (_act · _fut · _from) left after cutting", "completion", ({ S }) => !/"_(act|fut|from)"/.test(JSON.stringify(S))]

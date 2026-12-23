@@ -27,7 +27,7 @@ var DepList = {
     const p = prefill || {}, sys = p.system || (this._filter.system !== "ALL" ? this._filter.system : (this.systems()[0] || ""));
     return Object.assign({
       _uid: GridPaste.makeUid(), id: this.nextId(sys), system: sys, systems: sys ? [sys] : [], dir: "받음", type: "부서 협조", cat: "",
-      title: "", detail: "", party: "", partyContact: "", owner: this.userName(), reqDate: "", needDate: "", needManual: false,
+      title: "", detail: "", party: "", partyContact: "", owner: this.userName(), regDate: "", needDate: "", needManual: false,
       promiseDate: "", doneDate: "", status: "요청전", tasks: "", taskUids: [], createdAt: DayUtil.rep(), checkedAt: "",
       log: [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }]
     }, p);
@@ -318,7 +318,7 @@ var DepList = {
     { key: "checkedAt", label: "최근 확인일", skip: true },
     { key: "act", label: "삭제", skip: true }
   ],
-  EXTRA_COLS: [["cat", "작업 분류"], ["partyContact", "상대 담당자 · 연락처"], ["reqDate", "요청일"], ["doneDate", "완료일"]],
+  EXTRA_COLS: [["cat", "작업 분류"], ["partyContact", "상대 담당자 · 연락처"], ["regDate", "요청일"], ["doneDate", "완료일"]],
   // 붙여넣기 · 엑셀로 들어온 줄을 자료 모양으로 (서브시스템 문자열 → 배열, 관련 Task 안의 작업 분류 분리)
   normalize(r) {
     if (!r) return;
@@ -473,7 +473,7 @@ RecordPanel.SCHEMAS.dep = {
       { k: "type", l: "유형", opts: Metrics.DEP_TYPES, more: true }, { k: "cat", l: "작업 분류", opts: [""].concat(DepList.rules().cats), show: r => r.type === "일반작업", more: true },
       { k: "detail", l: "완료 기준 (산출물)", wide: true, more: true },
       { k: "partyContact", l: "상대 담당자 · 연락처", more: true },
-      { k: "reqDate", l: "요청일", type: "date", more: true }, { k: "promiseDate", l: "회신 예정일", type: "date", more: true },
+      { k: "regDate", l: "요청일", type: "date", more: true }, { k: "promiseDate", l: "회신 예정일", type: "date", more: true },
       { k: "doneDate", l: "완료일", type: "date", more: true }
     ];
   },

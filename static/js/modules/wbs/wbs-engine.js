@@ -242,8 +242,8 @@ const WBSEngine = {
   fillVocStages(list) {
     let n = 0;
     (list || []).forEach(v => {
-      if (!v || v.stage || v.stageManual || !v.reqDate) return;
-      const st = this.vocStageFor(v.system, v.reqDate);
+      if (!v || v.stage || v.stageManual || !v.regDate) return;
+      const st = this.vocStageFor(v.system, v.regDate);
       if (st) { v.stage = st; n++; }
     });
     return n;
@@ -970,14 +970,14 @@ const WBSEngine = {
   // 과업 상태 판정
   //  - 완료  : 실적 100%
   //  - 지연  : 계획 진척률보다 실적이 지연 기준(기본 5%p) 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료
-  //  - 진행중: 실적이 있거나 실적시작일이 기준일 이전
+  //  - 진행: 실적이 있거나 실적시작일이 기준일 이전
   //  - 대기: 그 외
   getTaskStatus(task, reportDateStr) {
     const aProg = parseFloat(task.aProg) || 0;
     const pProg = parseFloat(task.pProg) || 0;
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
     if (pProg - aProg >= this.delayGap() || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
-    if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행중", cssClass: "tag-progress" };
+    if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행", cssClass: "tag-progress" };
     return { code: "ready", label: "진행전", cssClass: "tag-ready" };
   },
 

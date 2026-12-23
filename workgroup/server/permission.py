@@ -283,8 +283,8 @@ def row_filter(key, user, incoming, stored):
         r = dict(b)                         # editOwn: 남의 글은 댓글 · 상태, 남의 회의는 내 Action Item 만
         if key == "meetingsData":
             mine_ai = {str(a.get("id")): a for a in (x.get("actionItems") or []) if isinstance(a, dict)}
-            r["actionItems"] = [dict(mine_ai[str(a.get("id"))], assignee=a.get("assignee")) if isinstance(a, dict) and name
-                                and str(a.get("assignee") or "").strip() == name and str(a.get("id")) in mine_ai else a
+            r["actionItems"] = [dict(mine_ai[str(a.get("id"))], owner=a.get("owner")) if isinstance(a, dict) and name
+                                and str(a.get("owner") or "").strip() == name and str(a.get("id")) in mine_ai else a
                                 for a in (b.get("actionItems") or [])]
         else:
             for f in row_fields(key):
@@ -429,7 +429,7 @@ def row_visible(key, r, user) -> bool:
     if key == "meetingsData":
         name = str(user.get("name") or "")
         return (_mine(user, r.get("system")) or (name and r.get("host") == name)
-                or any(isinstance(a, dict) and name and a.get("assignee") == name for a in (r.get("actionItems") or [])))
+                or any(isinstance(a, dict) and name and a.get("owner") == name for a in (r.get("actionItems") or [])))
     if key == "weeklyReportsData":
         return r.get("scope") == "SYS" and owns(user.get("subsystem"), r.get("scopeValue", ""))
     return _mine(user, r.get("system"))

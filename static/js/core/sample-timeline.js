@@ -64,9 +64,9 @@ var SampleTimeline = {
   _rewind(S, cut) {
     const day = v => String(v || "").slice(0, 10);
     const keep = (k, fn) => { if (Array.isArray(S[k])) S[k] = S[k].filter(fn); };
-    keep("vocData", v => day(v.reqDate) <= cut);
+    keep("vocData", v => day(v.regDate) <= cut);
     keep("defectData", d => day(d.regDate) <= cut);
-    keep("patchData", p => this._days(day(p.date), -14) <= cut);
+    keep("patchData", p => this._days(day(p.patchDate), -14) <= cut);
     keep("dependencyData", d => day(d.createdAt) <= cut);
     keep("noticesData", n => day(n.date) <= cut);
     keep("communicationsData", c => day(c.date) <= cut);
@@ -74,17 +74,17 @@ var SampleTimeline = {
     keep("meetingsData", m => this._days(day(m.date), -14) <= cut);
     keep("reqMasterData", r => !r.addedDate || day(r.addedDate) <= cut);
     (S.vocData || []).concat(S.defectData || []).forEach(v => {
-      if (v.closedDate && day(v.closedDate) > cut) { v.closedDate = ""; v.status = "진행"; }
+      if (v.doneDate && day(v.doneDate) > cut) { v.doneDate = ""; v.status = "진행"; }
     });
-    (S.patchData || []).forEach(p => { if (day(p.date) > cut) p.status = ""; });
+    (S.patchData || []).forEach(p => { if (day(p.patchDate) > cut) p.status = "진행전"; });
     (S.dependencyData || []).forEach(d => {
       if (d.doneDate && day(d.doneDate) > cut) { d.doneDate = ""; d.status = "진행"; }
       if (day(d.checkedAt) > cut) d.checkedAt = day(d.createdAt);
-      if (day(d.reqDate) > cut) { d.reqDate = ""; d.status = "요청전"; }
+      if (day(d.regDate) > cut) { d.regDate = ""; d.status = "요청전"; }
     });
     (S.deliverablesData || []).forEach(d => {
-      if (d.aDate && day(d.aDate) > cut) d.aDate = "";
-      if (!d.aDate) d.status = this._days(day(d.pDate), -21) <= cut ? "작성중" : "작성전";
+      if (d.doneDate && day(d.doneDate) > cut) d.doneDate = "";
+      if (!d.doneDate) d.status = this._days(day(d.dueDate), -21) <= cut ? "작성중" : "작성전";
     });
     (S.meetingsData || []).forEach(m => {
       if (day(m.date) > cut) { m.status = "예정"; m.actionItems = []; }

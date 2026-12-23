@@ -323,7 +323,7 @@ async function localMain() {
     // 본문을 받지 않은 다른 회의: 상태만 바꿔 저장 → 서버 본문 그대로
     const other = meetingsData.find(m => m._lite && m.id !== target.id && m._bodyN && m._bodyN.agendas > 0);
     if (other) {
-      other.status = other.status === "완료" ? "진행중" : "완료";
+      other.status = other.status === "완료" ? "진행" : "완료";
       await SyncManager.save(["meetingsData"], { notify: false });
       const b = await ServerBackend.request("/api/db/body", { key: "meetingsData", ids: [other.id] });
       o.keptBody = b.rows[0].agendas.length === other._bodyN.agendas && b.rows[0].status === other.status;
@@ -453,7 +453,7 @@ async function localMain() {
   const ph1 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
     const keep = meetingsData;
-    meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행중", targetDate: "2027-05-25" }] }];
+    meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행", dueDate: "2027-05-25" }] }];
     GShell.go("tab-meeting"); MeetingManager.switchSubTab("actionitems"); await wait(300);
     o.noAdd = !document.querySelector('#meeting-panel-actionitems [data-click="MeetingManager.openAddActionItemModal"]');
     document.querySelector("#aiTrackerTableBody td.ai-title").click(); await wait(200);
@@ -620,13 +620,13 @@ async function localMain() {
     check("Neo: status chip filter shows only that status (count matches); Esc closes panel", chips.n > 0 && chips.allDone && chips.n === chips.cnt && /완료/.test(chips.active) && chips.closed, JSON.stringify(chips));
     await page.click('#neoStatusChips .neo-chip[data-click-args*="ALL"]'); await page.waitForTimeout(300);
     // 체크할 일의 상태 바로가기: WBS 를 그 상태로 걸러서 엶
-    await page.evaluate(() => CheckList.openWbsStatus("진행중")); await page.waitForTimeout(600);
+    await page.evaluate(() => CheckList.openWbsStatus("진행")); await page.waitForTimeout(600);
     const dchip = await page.evaluate(() => [document.querySelector(".tab-pane.active").id, document.getElementById("wbsStatusFilter").value]);
     await page.evaluate(() => WbsDetail.open(wbsData.findIndex(t => t.isLeaf))); await page.evaluate(() => GShell.go("tab-voc")); await page.waitForTimeout(300);
     const leave = await page.evaluate(() => WbsDetail.isOpen());
     await page.evaluate(() => GShell.go("tab-wbs")); await page.waitForTimeout(300);
     check("Neo: detail panel closes when leaving the WBS screen", leave === false, String(leave));
-    check("A status from the check list opens WBS filtered by it", dchip[0] === "tab-wbs" && dchip[1] === "진행중", JSON.stringify(dchip));
+    check("A status from the check list opens WBS filtered by it", dchip[0] === "tab-wbs" && dchip[1] === "진행", JSON.stringify(dchip));
     await page.evaluate(() => WbsStatusChips.set("ALL"));
     await page.evaluate(() => LayoutManager.setLayout("sidebar-left", false)); await page.waitForTimeout(300);
     await page.click("#neoSideToggle"); await page.waitForTimeout(300);
@@ -1385,8 +1385,8 @@ async function lockScenarios() {
       for (const [emp, nm, role, sub] of [["wg_v", "조회자", "VIEWER", "W1"], ["wg_p", "고객PMO", "PMO", "ALL"]])
         await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: emp, name: nm, sysAdmin: false, projectRoles: { DEFAULT: { role, subsystem: sub } } });
       await SyncManager.reloadParts(["meetingsData", "staffingData", "projectConfig"], new Set(["meetingsData\u0000*"]));
-      meetingsData.push({ id: "MTG-E2E", system: "W1", title: "E2E 점검 회의", date: "2027-01-12", host: "관리자", status: "진행중", attendees: [], agendas: [],
-        actionItems: [{ id: "AI-E2E-1", title: "멤버 할 일", assignee: "멤실적", status: "진행중", system: "W1" }, { id: "AI-E2E-2", title: "남의 할 일", assignee: "다른사람", status: "진행중", system: "W1" }] });
+      meetingsData.push({ id: "MTG-E2E", system: "W1", title: "E2E 점검 회의", date: "2027-01-12", host: "관리자", status: "진행", attendees: [], agendas: [],
+        actionItems: [{ id: "AI-E2E-1", title: "멤버 할 일", owner: "멤실적", status: "진행", system: "W1" }, { id: "AI-E2E-2", title: "남의 할 일", owner: "다른사람", status: "진행", system: "W1" }] });
       staffingData = [{ _uid: "stf-e1", empNo: "w1dev", name: "홍길동 선임", subsystem: "W1", plan: { "2027-01": 1 }, actual: {}, manual: {} },
         { _uid: "stf-e2", empNo: "w2dev", name: "김철수 책임", subsystem: "W2", plan: { "2027-01": 1 }, actual: {}, manual: {} }];
       persistChanges(); await SyncManager.save(["meetingsData", "staffingData"], { notify: false, lockBypass: true });

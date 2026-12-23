@@ -1,15 +1,17 @@
 // =============================================================================
 // 패치 목록 관리 (SimplePatch)
 // -----------------------------------------------------------------------------
-//  - 필드: 패치일자(date), 서브시스템(system), 패치내용(content),
+//  - 필드: 패치일자(patchDate), 서브시스템(system), 패치 제목(title),
 //          패치대상(targets: ["BATCH", "UI", "데이터집계"] 복수 선택),
-//          상태(status: "" | "완료" | "보류" | "취소")
+//          상태(status: 진행전 · 완료 · 보류 · 취소 — 빈 값도 진행전으로 읽음)
 //  - 요구사항(REQ)·VOC·결함 목록에서 🚀 버튼으로 패치내용 자동 복사 지원
 //  - 대시보드(SimpleDashboardV2) 및 주간보고(Excel·Word·메일)에 금주/이후 패치 자동 연동
 // =============================================================================
 var SimplePatch = {
   TARGETS: ["BATCH", "UI", "데이터집계"],
   STATUSES: ["완료", "보류", "취소"],
+  // 진행전 = 빈 값(예전 자료) 또는 "진행전"
+  pending(r) { return !r.status || r.status === "진행전"; },
   _filter: { domain: "ALL", system: "ALL", target: "ALL", status: "ALL", q: "" },
 
   _list() {
@@ -64,11 +66,11 @@ var SimplePatch = {
     const range = (weekStart && weekEnd) ? { start: String(weekStart).slice(0, 10), end: String(weekEnd).slice(0, 10) } : this._weekRange();
     const scoped = list.filter(inScope);
     const current = scoped
-      .filter(r => r.date && r.date >= range.start && r.date <= range.end)
-      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      .filter(r => r.patchDate && r.patchDate >= range.start && r.patchDate <= range.end)
+      .sort((a, b) => String(a.patchDate || "").localeCompare(String(b.patchDate || "")));
     const planned = scoped
-      .filter(r => r.date && r.date > range.end && r.status !== "취소")
-      .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      .filter(r => r.patchDate && r.patchDate > range.end && r.status !== "취소")
+      .sort((a, b) => String(a.patchDate || "").localeCompare(String(b.patchDate || "")));
     return { range, current, planned, all: scoped };
   },
 
@@ -84,12 +86,12 @@ var SimplePatch = {
     const sys = p.system || (this._filter.system !== "ALL" ? this._filter.system : (systems[0] || ""));
     const item = {
       id: this._nextId(),
-      date: p.date || this._today(),
+      patchDate: p.patchDate || this._today(),
       system: sys,
-      content: p.content || "",
+      title: p.title || "",
       detail: p.detail || "",
       targets: Array.isArray(p.targets) ? p.targets.slice() : ["UI"],
-      status: p.status || "",
+      status: p.status || "진행전",
       sourceType: p.sourceType || "",
       sourceId: p.sourceId || "",
       sourceUid: p.sourceUid || ""
@@ -113,8 +115,8 @@ var SimplePatch = {
     if (src && src.id && src.id !== r.sourceId) {
       const oldId = r.sourceId;
       r.sourceId = src.id;
-      if (oldId && typeof r.content === "string" && r.content.startsWith(`[${oldId}] `)) {
-        r.content = `[${src.id}] ` + r.content.slice(oldId.length + 3);
+      if (oldId && typeof r.title === "string" && r.title.startsWith(`[${oldId}] `)) {
+        r.title = `[${src.id}] ` + r.title.slice(oldId.length + 3);
       }
     }
     return r.sourceId || "";
@@ -126,12 +128,12 @@ var SimplePatch = {
     const content = (prefix + mainTitle).trim() || `${sourceType} 패치 항목`;
     const detailText = (detail && detail !== title) ? String(detail) : "";
     const item = this.add({
-      date: this._today(),
+      patchDate: this._today(),
       system: system || "",
-      content,
+      title: content,
       detail: detailText,
       targets: ["UI"],
-      status: "",
+      status: "진행전",
       sourceType: sourceType || "",
       sourceId: sourceId || "",
       sourceUid: sourceUid || ""
@@ -175,7 +177,7 @@ var SimplePatch = {
     r[field] = val;
     if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("pat", r, val);
     if (typeof persistChanges === "function") persistChanges();
-    if (field === "status" || field === "date" || field === "system") this.render();
+    if (field === "status" || field === "patchDate" || field === "system") this.render();
   },
 
   toggleTarget(id, target) {
@@ -230,11 +232,11 @@ var SimplePatch = {
       if (f.domain !== "ALL" && domMap[r.system] !== f.domain) return false;
       if (f.system !== "ALL" && r.system !== f.system) return false;
       if (f.target !== "ALL" && !(Array.isArray(r.targets) && r.targets.includes(f.target))) return false;
-      if (f.status === "PENDING" && r.status) return false;
+      if (f.status === "PENDING" && !SimplePatch.pending(r)) return false;
       else if (f.status !== "ALL" && f.status !== "PENDING" && r.status !== f.status) return false;
       if (f.q) {
         const q = f.q.toLowerCase();
-        const hay = `${r.id || ""} ${r.date || ""} ${r.system || ""} ${r.content || ""} ${r.detail || ""} ${r.sourceId || ""}`.toLowerCase();
+        const hay = `${r.id || ""} ${r.patchDate || ""} ${r.system || ""} ${r.title || ""} ${r.detail || ""} ${r.sourceId || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -246,7 +248,7 @@ var SimplePatch = {
       if (aNew !== bNew) return aNew ? 1 : -1;
       if (aNew && bNew) return list.indexOf(a) - list.indexOf(b);
       // 정규 정렬: 패치일자 과거순(오름차순, 미입력은 뒤) → 서브시스템 → ID
-      const da = a.date || "9999-99-99", db = b.date || "9999-99-99";
+      const da = a.patchDate || "9999-99-99", db = b.patchDate || "9999-99-99";
       return da.localeCompare(db)
         || String(a.system || "").localeCompare(String(b.system || ""), "ko")
         || String(a.id || "").localeCompare(String(b.id || ""), undefined, { numeric: true });
@@ -255,7 +257,7 @@ var SimplePatch = {
     const cntDone = list.filter(r => r.status === "완료").length;
     const cntHold = list.filter(r => r.status === "보류").length;
     const cntCancel = list.filter(r => r.status === "취소").length;
-    const cntPending = list.filter(r => !r.status).length;
+    const cntPending = list.filter(r => this.pending(r)).length;
 
     const sysOpts = cur => {
       const opts = systems.slice();
@@ -278,14 +280,14 @@ var SimplePatch = {
       const allIdx = list.indexOf(r);
       return `<tr data-rec-idx="${allIdx}">
         <td><input type="text" class="u-w100 u-bold" value="${esc(r.id || "")}" data-patch-field="id" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
-        <td><input type="date" class="patch-date-inp" value="${esc(r.date || "")}" data-patch-field="date" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
+        <td><input type="date" class="patch-date-inp" value="${esc(r.patchDate || "")}" data-patch-field="patchDate" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
         <td><select class="patch-sys-sel" data-patch-field="system" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">${sysOpts(r.system)}</select></td>
-        <td><input type="text" class="u-w100 patch-content-inp" value="${esc(r.content || "")}" placeholder="패치 내용을 입력하세요..." data-patch-field="content" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
+        <td><input type="text" class="u-w100 patch-content-inp" value="${esc(r.title || "")}" placeholder="패치 내용을 입력하세요..." data-patch-field="title" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
         <td class="lt-c-detail"><input type="text" class="u-w100 patch-detail-inp" value="${esc(r.detail || "")}" placeholder="상세 내역 입력..." data-patch-field="detail" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
         <td class="u-tc"><div class="patch-tgt-wrap">${targetBtns}</div></td>
         <td class="u-tc">
           <select class="patch-st-sel ${stCls}" data-patch-field="status" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">
-            <option value=""${!r.status ? " selected" : ""}>- (진행전)</option>
+            <option value="진행전"${this.pending(r) ? " selected" : ""}>진행전</option>
             ${this.STATUSES.map(st => `<option value="${esc(st)}"${r.status === st ? " selected" : ""}>${esc(st)}</option>`).join("")}
           </select>
         </td>
@@ -361,7 +363,7 @@ var SimplePatch = {
       key: r => r.id, row: rowHtml,
       empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`,
       after: () => {
-        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "content", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "title", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
         RecordPanel.decorate("patch");
       }
     });
@@ -381,7 +383,7 @@ var SimplePatch = {
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     rows.forEach(r => {
       sheetRows.push({
-        cells: [san(r.id || ""), san(r.date || ""), san(r.system || ""), san(r.content || ""), san(r.detail || ""), san(Array.isArray(r.targets) ? r.targets.join(", ") : ""), san(r.status || "")],
+        cells: [san(r.id || ""), san(r.patchDate || ""), san(r.system || ""), san(r.title || ""), san(r.detail || ""), san(Array.isArray(r.targets) ? r.targets.join(", ") : ""), san(r.status || "")],
         styleId: 2, height: 20
       });
     });
@@ -458,18 +460,18 @@ window.SimplePatch = SimplePatch;
   GridPaste.register("patchTable", {
     cols: [
       { key: "id", label: "ID", aliases: ["패치ID"] },
-      { key: "date", label: "패치일자", aliases: ["일자", "날짜"], type: "date" },
+      { key: "patchDate", label: "패치일자", aliases: ["일자", "날짜"], type: "date" },
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
-      { key: "content", label: "패치내용", aliases: ["내용", "제목"] },
+      { key: "title", label: "패치내용", aliases: ["내용", "제목"] },
       { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "targets", label: "패치대상", aliases: ["대상", "패치대상(복수선택)"], type: "targets" },
-      { key: "status", label: "진행 상태", aliases: ["상태", "처리상태"], type: "enum", options: ["", "완료", "보류", "취소"], defaultVal: "" }
+      { key: "status", label: "진행 상태", aliases: ["상태", "처리상태"], type: "enum", options: ["진행전", "완료", "보류", "취소"], defaultVal: "진행전" }
     ],
     getList: () => SimplePatch._list(),
     restoreList: snap => { patchData = snap; },
     nextId: item => SimplePatch._nextId(item && item.system),
     newRow: () => {
-      const r = { id: SimplePatch._nextId(), date: SimplePatch._today(), system: (SimplePatch._systems()[0] || ""), content: "", detail: "", targets: ["UI"], status: "", sourceType: "", sourceId: "" };
+      const r = { id: SimplePatch._nextId(), patchDate: SimplePatch._today(), system: (SimplePatch._systems()[0] || ""), title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "" };
       SimplePatch._list().push(r);
       return r;
     },

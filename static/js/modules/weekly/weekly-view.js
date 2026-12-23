@@ -147,7 +147,7 @@ var WeeklyView = {
     const delayed = d.wbs.filter(t => t.isLeaf && t.status === "지연" && this._in(t.system));
     const defOpen = Metrics.defectStats(d.defects.filter(x => this._in(x.system)), d.project.refDate).open;
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
-    const wk = this._week(d.patches.filter(x => this._in(x.system)), "date");
+    const wk = this._week(d.patches.filter(x => this._in(x.system)), "patchDate");
     return [
       { t: I18N.t("공정 진척률 (실적)"), v: `${act}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: plan, a: achv }), cls: achv >= 95 ? "kpi-b-success" : "kpi-b-danger" },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}%", { n: req.prog, r: req.rate }), cls: "kpi-b-primary" },
@@ -270,7 +270,7 @@ var WeeklyView = {
   _riskRows(d) { return ((d.riskReport && d.riskReport.items) || []).filter(r => this.sys === "ALL" || !r.system || r.system === this.sys); },
   _riskCols() {
     return [[I18N.t("구분"), r => I18N.t(r.kind), "u-tc", r => r.kind === "이슈" ? "tag-delayed" : "tag-ready"], ["ID", r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system || I18N.t("공통"), "u-tc"],
-      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"], [I18N.t("기한"), r => r.due || "-", "u-tc"]];
+      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"], [I18N.t("완료 예정일"), r => r.dueDate || "-", "u-tc"]];
   },
   _risks(d) {
     if (!d.riskReport) return "";
@@ -323,12 +323,12 @@ var WeeklyView = {
 
   // ---- 패치 (금주 · 이후) ----
   _patchRows(d) {
-    const list = d.patches.filter(x => x && this._in(x.system) && x.status !== "삭제").sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const list = d.patches.filter(x => x && this._in(x.system) && x.status !== "삭제").sort((a, b) => String(a.patchDate).localeCompare(String(b.patchDate)));
     return this._week(list, "date");
   },
   _patchCols() {
-    return [[I18N.t("ID"), x => x.id || "", "u-tc"], [I18N.t("패치일자"), x => x.date || "", "u-tc"],
-      [I18N.t("서브시스템"), x => x.system || "", "u-tc"], [I18N.t("패치 내용"), x => x.content || ""],
+    return [[I18N.t("ID"), x => x.id || "", "u-tc"], [I18N.t("패치일자"), x => x.patchDate || "", "u-tc"],
+      [I18N.t("서브시스템"), x => x.system || "", "u-tc"], [I18N.t("패치 내용"), x => x.title || ""],
       [I18N.t("패치대상"), x => (x.targets || []).join(", "), "u-tc"], [I18N.t("상태"), x => x.status || "진행전", "u-tc", true]];
   },
   _patches(d) {
@@ -357,10 +357,10 @@ var WeeklyView = {
         [I18N.t("유형"), r => r.type || "", "u-tc"], [I18N.t("우선순위"), r => r.priority || "", "u-tc"], [I18N.t("상태"), r => r.status, "u-tc", true]],
         reqS.list, false, escapeHtml(I18N.tf("전체 {t}건 · 완료 {d} · 진행 {p}", { t: reqS.total, d: reqS.done, p: reqS.prog }))],
       [I18N.t("테스트 결함"), [[I18N.t("ID"), x => x.id, "u-tc"], [I18N.t("서브시스템"), x => x.system, "u-tc"], [I18N.t("결함 제목"), x => x.title || ""],
-        [I18N.t("판정"), x => Metrics.defectJudgeOf(x), "u-tc"], [I18N.t("목표일"), x => x.targetDate || "", "u-tc"], [I18N.t("상태"), x => x.status, "u-tc", true]],
+        [I18N.t("판정"), x => Metrics.defectJudgeOf(x), "u-tc"], [I18N.t("목표일"), x => x.dueDate || "", "u-tc"], [I18N.t("상태"), x => x.status, "u-tc", true]],
         defS.list, false, `${escapeHtml(I18N.tf("전체 {t}건 · 미결 ", { t: defS.total }))}<b${defS.open ? ' class="wr-brief-warn"' : ""}>${defS.open}</b>`],
       [I18N.t("VOC"), [[I18N.t("ID"), v => v.id, "u-tc"], [I18N.t("서브시스템"), v => v.system, "u-tc"], [I18N.t("요청 제목"), v => v.title || ""],
-        [I18N.t("판정"), v => Metrics.judgeOf(v), "u-tc"], [I18N.t("목표일"), v => v.targetDate || "", "u-tc"], [I18N.t("상태"), v => v.status, "u-tc", true]],
+        [I18N.t("판정"), v => Metrics.judgeOf(v), "u-tc"], [I18N.t("목표일"), v => v.dueDate || "", "u-tc"], [I18N.t("상태"), v => v.status, "u-tc", true]],
         vocS.list, false, `${escapeHtml(I18N.tf("전체 {t}건 · 미결 ", { t: vocS.total }))}<b${vocOpen ? ' class="wr-brief-warn"' : ""}>${vocOpen}</b>`]
     ];
   },

@@ -102,7 +102,7 @@ var ReqList = {
     const voc = r.srcVoc && vocData.find(v => v.id === r.srcVoc && v.reqLink === r.id);
     const go = () => {
       reqMasterData.splice(idx, 1);
-      if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "진행전"; delete voc.closedDate; } }
+      if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "진행전"; delete voc.doneDate; } }
       ["renderReqMasterTable", "renderVocTable", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
       persistChanges();
     };
@@ -156,16 +156,16 @@ var VocRules = {
     }
     v[field] = value;
     if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
-    if (field === "reqDate" || field === "system") {
-      if (!v.stageManual) v.stage = WBSEngine.vocStageFor(v.system, v.reqDate) || v.stage || "";
+    if (field === "regDate" || field === "system") {
+      if (!v.stageManual) v.stage = WBSEngine.vocStageFor(v.system, v.regDate) || v.stage || "";
     } else if (field === "stage") {
       if (value) v.stageManual = true;
-      else { delete v.stageManual; v.stage = WBSEngine.vocStageFor(v.system, v.reqDate); }
-    } else if (field === "vocType") {
+      else { delete v.stageManual; v.stage = WBSEngine.vocStageFor(v.system, v.regDate); }
+    } else if (field === "judge") {
       if (value !== "오류") delete v.severity;
     } else if (field === "status") {
-      if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.closedDate) v.closedDate = projectConfig.reportDate; }
-      else delete v.closedDate;
+      if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.doneDate) v.doneDate = projectConfig.reportDate; }
+      else delete v.doneDate;
     }
     this._after(["title", "detail", "requester", "action"].indexOf(field) === -1);
   },
@@ -182,7 +182,7 @@ var VocRules = {
       const id = buildNextEntityId("CR", v.system);
       reqMasterData.push({ id, system: v.system, name: v.title || v.id, detail: v.detail || "", type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
         accept: "수용", status: "진행전", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
-      v.reqLink = id; v.status = "요구 반영"; v.closedDate = projectConfig.reportDate;
+      v.reqLink = id; v.status = "요구 반영"; v.doneDate = projectConfig.reportDate;
       renderReqMasterTable();
       this._after(true);
       if (RecordPanel.isOpen()) RecordPanel.render();
@@ -200,9 +200,9 @@ var VocList = {
     { h: "요청 제목 / 이슈 내용", cls: "lt-c-title", f: "title" },
     { h: "상세 내역", cls: "lt-c-detail", f: "detail", ph: "상세 내역 입력" },
     { h: "요청자", cls: "lt-c-who", f: "requester" },
-    { h: "접수일", cls: "lt-c-date", f: "reqDate", type: "date" },
-    { h: "완료목표일", cls: "lt-c-date", f: "targetDate", type: "date" },
-    { h: "판정", cls: "lt-c-judge", f: "vocType", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "오류 · 개선 요청 · 설명 종결 — 분석 뒤 PL 이 정함 (오류여도 VOC 에서 조치 · 완료)" },
+    { h: "접수일", cls: "lt-c-date", f: "regDate", type: "date" },
+    { h: "완료 예정일", cls: "lt-c-date", f: "dueDate", type: "date" },
+    { h: "판정", cls: "lt-c-judge", f: "judge", type: "select", opts: () => Metrics.VOC_JUDGE, tip: "오류 · 개선 요청 · 설명 종결 — 분석 뒤 PL 이 정함 (오류여도 VOC 에서 조치 · 완료)" },
     { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready"),
       opts: () => ["진행전", "진행", "완료", "보류", "삭제"] },
     { h: "처리결과 및 조치계획", cls: "lt-c-action", f: "action" },
@@ -238,19 +238,19 @@ function addNewVoc() {
   const pickStage = Metrics.VOC_STAGES.indexOf(stF) !== -1 ? stF : "";
   const own = Permission.firstOwnSubsystem();   // 조회 · 멤버는 담당 서브시스템으로 (담당 밖은 저장되지 않음)
   const defaultSys = sysFilter !== "ALL" ? sysFilter : (own && own !== "ALL" && own !== "-" ? own : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A"));
-  const reqDate = projectConfig.reportDate;
+  const regDate = projectConfig.reportDate;
   vocData.push({
     id: buildNextEntityId("VOC", defaultSys),
     system: defaultSys,
-    vocType: Metrics.VOC_JUDGE.indexOf(jF) !== -1 ? jF : "미판정",
-    stage: pickStage || WBSEngine.vocStageFor(defaultSys, reqDate),
+    judge: Metrics.VOC_JUDGE.indexOf(jF) !== -1 ? jF : "미판정",
+    stage: pickStage || WBSEngine.vocStageFor(defaultSys, regDate),
     ...(pickStage ? { stageManual: true } : {}),
     title: "신규 VOC 요청사항",
     detail: "",
     priority: "중",
     requester: "요청부서",
-    reqDate,
-    targetDate: "",
+    regDate,
+    dueDate: "",
     status: "진행전",
     action: ""
   });
@@ -299,27 +299,27 @@ function addNewVoc() {
       { key: "title", label: "요청제목", aliases: ["요청 제목 / 이슈 내용", "요청 제목", "제목", "내용", "이슈"] },
       { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "requester", label: "요청자" },
-      { key: "reqDate", label: "접수일", aliases: ["접수일"], type: "date" },
-      { key: "targetDate", label: "완료목표일", aliases: ["목표일"], type: "date" },
-      { key: "vocType", label: "판정", aliases: ["VOC판정", "유형"], type: "enum", options: ["오류", "개선 요청", "설명 종결", "미판정"], defaultVal: "미판정" },
+      { key: "regDate", label: "접수일", aliases: ["접수일"], type: "date" },
+      { key: "dueDate", label: "완료 예정일", aliases: ["완료예정일", "완료목표일", "목표일"], type: "date" },
+      { key: "judge", label: "판정", aliases: ["VOC판정", "유형"], type: "enum", options: ["오류", "개선 요청", "설명 종결", "미판정"], defaultVal: "미판정" },
       { key: "status", label: "진행 상태", aliases: ["처리상태", "상태"], type: "enum", options: ["진행전", "진행", "완료", "보류", "삭제", "요구 반영"], defaultVal: "진행전" },
       { key: "action", label: "처리결과 및 조치계획", aliases: ["조치계획", "조치내용", "비고"] },
-      { key: "closedDate", label: "완료일", aliases: ["완료일"], type: "date" }
+      { key: "doneDate", label: "완료일", aliases: ["완료일"], type: "date" }
     ],
     getList: () => vocData,
     restoreList: snap => { vocData = snap; },
     nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("VOC", (item && item.system) || sysDef()) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"))),
     newRow: () => {
       const sys = sysDef();
-      const reqDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
+      const regDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
       const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("VOC", sys) : ("VOC-" + String((vocData || []).length + 1).padStart(3, "0"));
-      const r = { id: next, system: sys, priority: "중", title: "", detail: "", requester: "", reqDate, targetDate: "", vocType: "미판정", status: "진행전", action: "" };
+      const r = { id: next, system: sys, priority: "중", title: "", detail: "", requester: "", regDate, dueDate: "", judge: "미판정", status: "진행전", action: "" };
       vocData.push(r);
       return r;
     },
     afterRow: item => {
       if (item && !item.stageManual && typeof WBSEngine !== "undefined" && WBSEngine.vocStageFor) {
-        item.stage = WBSEngine.vocStageFor(item.system, item.reqDate) || item.stage || "";
+        item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || "";
       }
     },
     onDone: () => { if (typeof renderVocTable === "function") renderVocTable(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }

@@ -103,7 +103,7 @@ var MailReport = {
       const defDone = sDefs.filter(d => d.status === "완료").length;
       const defOpen = sDefs.filter(d => d.status !== "완료");
 
-      // 회의: 금주/최근 실적(완료·진행중) & 차주 예정(예정)
+      // 회의: 금주/최근 실적(완료·진행) & 차주 예정(예정)
       const isMyMtg = m => m && (m.system === sys || (sys === "PMO" && m.system === "ALL"));
       const mtgsCur = mtgs.filter(m => isMyMtg(m) && m.status !== "예정" && (!recentStart || (m.date && m.date >= recentStart && m.date <= wkEnd)));
       const mtgsNext = mtgs.filter(m => isMyMtg(m) && (m.status === "예정" || (m.date && m.date > wkEnd && (!nxtEnd || m.date <= nxtEnd))));
@@ -115,7 +115,7 @@ var MailReport = {
 
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
         ? rep.currentWeekTasks.map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`)
-        : leaves.filter(t => t.status === "진행중" || (t.aEnd && t.aEnd >= recentStart && t.aEnd <= wkEnd)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
+        : leaves.filter(t => t.status === "진행" || (t.aEnd && t.aEnd >= recentStart && t.aEnd <= wkEnd)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
       const nextTasks = (rep && Array.isArray(rep.nextWeekTasks) && rep.nextWeekTasks.length)
         ? rep.nextWeekTasks.map(t => t.name)
         : leaves.filter(t => t.status !== "완료").slice(0, 3).map(t => t.name);
@@ -269,7 +269,7 @@ var MailReport = {
         L.push(`■ 금주 진행 패치 (${pWk.current.length}건)`);
         if (pWk.current.length) {
           pWk.current.forEach(p => {
-            L.push(`    - [${p.date || "-"}] (${p.system || "-"}) ${p.content || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
           });
         } else {
           L.push("    - 해당 없음");
@@ -277,7 +277,7 @@ var MailReport = {
         L.push(`■ 이후 패치 계획 (${pWk.planned.length}건)`);
         if (pWk.planned.length) {
           pWk.planned.forEach(p => {
-            L.push(`    - [${p.date || "-"}] (${p.system || "-"}) ${p.content || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
           });
         } else {
           L.push("    - 예정된 패치 없음");
@@ -337,7 +337,7 @@ var MailReport = {
       }
 
       if (incPatch && s.patchesCur.length) {
-        const pcTxt = s.patchesCur.slice(0, 2).map(p => `[${String(p.date || "").slice(5)}] ${p.content}(${p.status || "진행"})`).join(", ");
+        const pcTxt = s.patchesCur.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}(${p.status || "진행"})`).join(", ");
         curSents.push(isCasual ? `패치는 ${pcTxt} 건을 반영했습니다.` : `패치는 ${pcTxt} 건 반영함.`);
       }
 
@@ -362,7 +362,7 @@ var MailReport = {
         }
 
         if (incPatch && s.patchesPlan.length) {
-          const ppTxt = s.patchesPlan.slice(0, 2).map(p => `[${String(p.date || "").slice(5)}] ${p.content}`).join(", ");
+          const ppTxt = s.patchesPlan.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}`).join(", ");
           nxtSents.push(isCasual ? `패치는 ${ppTxt} 배포를 진행할 예정입니다.` : `패치는 ${ppTxt} 배포 예정임.`);
         }
 

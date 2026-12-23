@@ -125,7 +125,7 @@ Object.assign(WeeklyReportManager, {
     const nxtArr = rep.nextWeekTasks || [];
     if (!nxtArr.length) setB("nxtTasks", "0건");
     else {
-      const nIng = nxtArr.filter(x => x.status === "진행중").length;
+      const nIng = nxtArr.filter(x => x.status === "진행").length;
       setB("nxtTasks", nIng ? `${nxtArr.length}건 · 진행 ${nIng}` : `${nxtArr.length}건`);
     }
     // 4~5. 회의
@@ -299,7 +299,7 @@ Object.assign(WeeklyReportManager, {
     const sched = t.manual
       ? `<input type="date" value="${escapeHtml(t.pEnd || "")}" style="font-size:var(--fs-2xs, 10px); width:120px;" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "pEnd", "$value")}">`
       : `<span class="u-c-sub u-nowrap u-bg-main u-r-3 u-bd" style="font-size:var(--fs-2xs, 10px); padding:2px 5px;">📅 ${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}</span>`;
-    const statusOpts = (kind === "cur" ? ["완료", "진행중", "지연", "계획"] : ["계획", "진행중"])
+    const statusOpts = (kind === "cur" ? ["완료", "진행", "지연", "계획"] : ["계획", "진행"])
       .map(v => `<option value="${v}" ${t.status === v ? "selected" : ""}>${v}</option>`).join("");
     const ph = kind === "cur" ? "한 줄 실적 요약 (상세는 우측 ▾)" : "한 줄 계획 요약 (상세는 우측 ▾)";
     const detailInput = isMulti
@@ -508,9 +508,9 @@ Object.assign(WeeklyReportManager, {
       const pWk = SimplePatch.forWeek(rep.startDate, rep.endDate, scopeArr);
       const mkRows = (arr, emptyMsg) => arr.length
         ? arr.map(p => `<tr>
-            <td class="u-tc">${escapeHtml(p.date || "-")}</td>
+            <td class="u-tc">${escapeHtml(p.patchDate || "-")}</td>
             <td class="u-tc"><b>${escapeHtml(p.system || "-")}</b></td>
-            <td class="u-tl">${escapeHtml(p.content || "-")}</td>
+            <td class="u-tl">${escapeHtml(p.title || "-")}</td>
             <td class="u-tc">${escapeHtml(SimplePatch.formatTargets(p.targets))}</td>
             <td class="u-tc">${escapeHtml(p.status || "진행전")}</td>
           </tr>`).join("")

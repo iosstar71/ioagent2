@@ -43,13 +43,13 @@ var RecordPanel = {
         { k: "testStage", l: "테스트 구분", opts: ["단위테스트", "통합테스트", "UAT(현업)", "시운전"] },
         { k: "requester", l: "요청자" },
         { k: "regDate", l: "접수일", type: "date" },
-        { k: "dueDate", l: "완료목표일", type: "date" },
-        { k: "defectJudge", l: "판정", opts: Metrics.DEFECT_JUDGES },
-        { k: "defectStatus", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
+        { k: "dueDate", l: "완료 예정일", type: "date" },
+        { k: "judge", l: "판정", opts: Metrics.DEFECT_JUDGES },
+        { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
         { k: "title", l: "결함 제목", type: "textarea", wide: true },
         { k: "detail", l: "상세 내역", type: "textarea", wide: true },
-        { k: "closedDate", l: "완료일", type: "date" },
-        { k: "reproSteps", l: "원인 · 조치 결과", type: "textarea", wide: true }
+        { k: "doneDate", l: "완료일", type: "date" },
+        { k: "action", l: "원인 · 조치 결과", type: "textarea", wide: true }
       ]
     },
     voc: {
@@ -62,9 +62,9 @@ var RecordPanel = {
         { k: "title", l: "제목 · 내용", type: "textarea", wide: true },
         { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "requester", l: "요청자" },
-        { k: "vocType", l: "판정", opts: Metrics.VOC_JUDGE },
+        { k: "judge", l: "판정", opts: Metrics.VOC_JUDGE },
         { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
-        { k: "reqDate", l: "접수일", type: "date" }, { k: "targetDate", l: "완료목표일", type: "date" },
+        { k: "regDate", l: "접수일", type: "date" }, { k: "dueDate", l: "완료 예정일", type: "date" },
         { k: "action", l: "조치 내용", type: "textarea", wide: true }],
       extra: () => ""
     },
@@ -75,13 +75,13 @@ var RecordPanel = {
         if (typeof SimplePatch !== "undefined") SimplePatch.updateField(row._uid || row.id, field, value);
         else row[field] = value;
       },
-      title: r => String(r.content || "").split("\n")[0] || "(패치 내용 없음)",
+      title: r => String(r.title || "").split("\n")[0] || "(패치 내용 없음)",
       fields: [
         { k: "id", l: "ID" },
-        { k: "date", l: "패치일자", type: "date" },
+        { k: "patchDate", l: "패치일자", type: "date" },
         { k: "system", l: "서브시스템", type: "system" },
-        { k: "status", l: "진행 상태", opts: ["", "완료", "보류", "취소"] },
-        { k: "content", l: "패치 내용 (여러 줄 입력 가능)", type: "textarea", wide: true },
+        { k: "status", l: "진행 상태", opts: ["진행전", "완료", "보류", "취소"] },
+        { k: "title", l: "패치 내용 (여러 줄 입력 가능)", type: "textarea", wide: true },
         { k: "detail", l: "상세 내역", type: "textarea", wide: true },
         { k: "sourceType", l: "출처 구분", ro: true, show: r => !!r.sourceType },
         { k: "sourceId", l: "출처 ID", ro: true, show: r => !!r.sourceId }
@@ -101,9 +101,9 @@ var RecordPanel = {
       title: r => r.name, noId: true, fields: [
         { k: "name", l: "산출물명", type: "textarea", wide: true }, { k: "system", l: "서브시스템", type: "system" },
         { k: "phase", l: "Phase", type: "distinct" }, { k: "round", l: "차수", type: "distinct" },
-        { k: "manager", l: "담당자" }, { k: "status", l: "상태", opts: ["작성전", "작성중", "검토요청", "보완완료"] },
-        { k: "pDate", l: "계획일", type: "date" }, { k: "aDate", l: "제출일", type: "date" },
-        { k: "remarks", l: "비고", type: "textarea", wide: true }]
+        { k: "owner", l: "담당자" }, { k: "status", l: "상태", opts: ["작성전", "작성중", "검토요청", "보완완료"] },
+        { k: "dueDate", l: "계획일", type: "date" }, { k: "doneDate", l: "제출일", type: "date" },
+        { k: "note", l: "비고", type: "textarea", wide: true }]
     },
     // Action Item: 회의 안에 들어 있는 자료 — 등록 · 편집은 회의록에서만 (2026-12 사용자), 여기서는 모아 보기 + 상태만
     action: {
@@ -112,11 +112,11 @@ var RecordPanel = {
       keyOf: r => String(r.id),
       save: (row, field, value) => MeetingManager.updateActionItemField(row.id, field, value),
       title: r => r.title, fields: [
-        { k: "id", l: "ID", ro: true }, { k: "status", l: "진행 상태", opts: ["진행전", "진행중", "완료", "삭제"] },
+        { k: "id", l: "ID", ro: true }, { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "삭제"] },
         { k: "title", l: "Action Item 명칭", ro: true, wide: true },
         { k: "content", l: "세부 Task 내용", ro: true, wide: true },
-        { k: "requester", l: "요청자", ro: true }, { k: "assignee", l: "담당자", ro: true },
-        { k: "targetDate", l: "완료목표일", ro: true }],
+        { k: "requester", l: "요청자", ro: true }, { k: "owner", l: "담당자", ro: true },
+        { k: "dueDate", l: "완료 예정일", ro: true }],
       extra: r => {
         const m = (meetingsData || []).find(x => (x.actionItems || []).indexOf(r) !== -1);
         if (!m) return "";
@@ -265,7 +265,7 @@ var RecordPanel = {
     const html = `
       <div class="neo-detail-head">
         <div class="neo-detail-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
-          ${(row.defectStatus || row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.defectStatus || row.status)}</span>` : ""}</div>
+          ${(row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.status)}</span>` : ""}</div>
         <div class="neo-detail-nav"><button type="button" class="btn btn-xs" data-btn="cancel" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
       </div>
       <div class="neo-detail-body">

@@ -100,7 +100,7 @@ var MilestoneDeck = {
       totalPlan, totalAct, totalRate, allDelayed, allDefsOpen,
       totalTasks: wbs.length,
       doneTasks: wbs.filter(t => t.status === "완료").length,
-      progTasks: wbs.filter(t => t.status === "진행중").length
+      progTasks: wbs.filter(t => t.status === "진행").length
     };
   },
 
@@ -567,7 +567,7 @@ var MilestoneDeck = {
       const topVocs = c.vocs.slice().sort((a, b) => ((a.status === "완료") - (b.status === "완료")) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류"))).slice(0, 8);
       const vRows = topVocs.length ? topVocs.map(v => [
         v.id || "-", v.system || "-", Metrics.judgeOf(v) === "오류" ? `오류(${v.severity || "보통"})` : (Metrics.judgeOf(v)),
-        String(v.title || ""), v.status || "-", String(v.targetDate || "-").slice(5), String(v.action || "-")
+        String(v.title || ""), v.status || "-", String(v.dueDate || "-").slice(5), String(v.action || "-")
       ]) : [["-", "-", "-", "등록된 VOC/결함 항목 없음", "정상", "-", "-"]];
       drawTable(els, 6.72, 1.40, 6.26, 4.30, ["ID", "파트", "유형", "요청 · 결함 내용", "상태", "목표", "조치 현황"],
         vRows, [0.85, 0.50, 0.78, 1.68, 0.50, 0.55, 1.40], { aligns: ["ctr", "ctr", "ctr", "l", "ctr", "ctr", "l"], size: 7.1, highlightCol: 4 });

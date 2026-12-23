@@ -3,7 +3,7 @@
 //  - 달성률 = 실적 / 계획 (계획 0 이면 100, 계획 · 실적 모두 0 이면 "아직 계획 전")
 //  - 요구사항: 삭제 제외, 완료 = "완료"
 //  - VOC: 삭제 제외, 끝남 = "완료" · "요구 반영"(추가 요구사항으로 등록), 대기 = "대기" · "보류" · 빈 값
-//    판정(vocType) · 단계(stage) · 심각도(severity) 목록과 단계 자동 지정 · 결함 집계도 여기
+//    판정(judge) · 단계(stage) · 심각도(severity) 목록과 단계 자동 지정 · 결함 집계도 여기
 //  - 요구사항: origin "추가" = VOC 에서 등록한 추가 요구사항, 그 밖은 초기
 //  - 산출물: 운영 차수만, 완료 = "보완완료", 진행 = "작성중" · "검토요청"
 //  DOM · 전역 화면 상태를 쓰지 않는다 (tools/tests/unit 에서 그대로 시험)
@@ -39,7 +39,7 @@ var Metrics = {
   JUDGE_ALIAS: { "VOC": "미판정", "결함": "오류", "버그": "오류", "bug": "오류", "defect": "오류", "error": "오류", "이슈": "미판정", "issue": "미판정",
     "improvement": "개선 요청", "개선": "개선 요청", "개선요청": "개선 요청", "설명종결": "설명 종결" },
   judgeOf(v) {
-    const t = String((v && v.vocType) || "").trim();
+    const t = String((v && v.judge) || "").trim();
     if (this.VOC_JUDGE.indexOf(t) !== -1) return t;
     return this.JUDGE_ALIAS[t] || this.JUDGE_ALIAS[t.toLowerCase()] || "미판정";
   },
@@ -109,20 +109,20 @@ var Metrics = {
     return Math.min(v && v.severity in sev ? sev[v.severity] : 4, v && v.priority in pri ? pri[v.priority] : 4);
   },
   // 주간보고에 넣을 VOC
-  //  신규(그 주 접수 · 진행 상태가 아닌 것)는 모두, 진행중(상태 진행 — 그 주 접수여도)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
-  //  건수: 신규 · 진행중 · 잔여(미결 중 진행이 아닌 것 — 진행전 · 보류) · 완료(그 주 종료), total 0 이면 VOC 줄을 적지 않음
+  //  신규(그 주 접수 · 진행 상태가 아닌 것)는 모두, 진행(상태 진행 — 그 주 접수여도)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
+  //  건수: 신규 · 진행 · 잔여(미결 중 진행이 아닌 것 — 진행전 · 보류) · 완료(그 주 종료), total 0 이면 VOC 줄을 적지 않음
   vocWeekly(list, start, end, refDate, max = 3) {
     const live = (list || []).filter(v => v && v.status !== "삭제");
-    const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.reqDate) && v.status !== "진행";
-    const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.reqDate || "").localeCompare(String(b.reqDate || ""));
+    const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.regDate) && v.status !== "진행";
+    const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.regDate || "").localeCompare(String(b.regDate || ""));
     const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
     const progAll = open.filter(v => v.status === "진행");
     return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
-      newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.VOC_DONE.indexOf(v.status) !== -1 && inWeek(v.closedDate)).length,
+      newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.VOC_DONE.indexOf(v.status) !== -1 && inWeek(v.doneDate)).length,
       openN: open.length, total: fresh.length + open.length };
   },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
-  vocLate(v, refDate) { return !!(v && v.targetDate && refDate && v.targetDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
+  vocLate(v, refDate) { return !!(v && v.dueDate && refDate && v.dueDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
   // 범위 협의 알림: 서브시스템별 VOC 안에서 처리한 개선 요청 건수가 기준 이상 (0 = 끔)
   SCOPE_ALERT_DEFAULT: 10,
   scopeAlertCount(cfg) { const v = parseInt(cfg && cfg.scopeAlert, 10); return isNaN(v) || v < 0 ? this.SCOPE_ALERT_DEFAULT : v; },
@@ -134,20 +134,19 @@ var Metrics = {
   },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
-  _byRef(v, refDate) { const d = v && (v.reqDate || v.regDate); return !refDate || (!!d && d <= refDate); },
-  // 결함 목록(defectData) 의 행: 판정 judge · 시험 구분 testStage 를 가짐 — 삭제만 빼고 모두 결함 집계 대상
-  isDefectRow(v) { return !!v && ("judge" in v || "testStage" in v || "defectStatus" in v); },
-  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && v.defectStatus !== "삭제" && (this.isDefectRow(v) || v.isDefect || v.category === "버그") && this._byRef(v, refDate); },
-  defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1 || (!!v && v.defectStatus === "완료"); },
+  _byRef(v, refDate) { const d = v && (v.regDate); return !refDate || (!!d && d <= refDate); },
+  // 결함 목록(defectData) 의 행 = 시험 구분(testStage)을 가짐 (VOC 는 단계 stage) — 삭제만 빼고 모두 결함 집계 대상
+  isDefectRow(v) { return !!v && "testStage" in v; },
+  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && this.isDefectRow(v) && this._byRef(v, refDate); },
+  defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1; },
   // 결함 현황을 보여 줄지: 기준일까지 접수된 테스트 결함이 있을 때만
   hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => this.isTestDefect(v, refDate)); },
-  // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(closedDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
+  // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(doneDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
   DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "결함 아님"],
   defectJudgeOf(v) {
     if (!v) return "미판정";
-    if (v.defectJudge && this.DEFECT_JUDGES.indexOf(v.defectJudge) !== -1) return v.defectJudge;
     if (v.judge && this.DEFECT_JUDGES.indexOf(v.judge) !== -1) return v.judge;
-    const j = String(v.defectJudge || v.judge || v.vocType || "").replace(/\s+/g, "");
+    const j = String(v.judge || "").replace(/\s+/g, "");
     if (j === "결함(심각)") return "결함(심각)";
     if (j === "결함(일반)") return "결함(일반)";
     if (["결함아님", "개선요청", "설명종결", "설명종렬", "이슈"].indexOf(j) !== -1) return "결함 아님";   // 예전 판정 (개선요청 · 설명종결 · 이슈)
@@ -173,16 +172,16 @@ var Metrics = {
     const severeOpen = openByJudge["결함(심각)"] || 0;
     const normalOpen = openByJudge["결함(일반)"] || 0;
     const undecided = openByJudge["미판정"] || 0;
-    const dates = d.map(v => v.reqDate || v.regDate).filter(Boolean).sort();
+    const dates = d.map(v => v.regDate).filter(Boolean).sort();
     const series = [];
     let noDate = 0;
-    d.forEach(v => { if (isDone(v) && !v.closedDate) noDate++; });
+    d.forEach(v => { if (isDone(v) && !v.doneDate) noDate++; });
     if (dates.length && refDate && dates[0] <= refDate) {
       const t = s => new Date(s + "T00:00:00"), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;   // 이 PC 날짜 (toISOString 은 하루 밀림)
       for (let x = t(dates[0]); f(x) <= refDate && series.length < 1000; x.setDate(x.getDate() + 1)) {
         const day = f(x);
-        const opened = d.filter(v => (v.reqDate || v.regDate) && (v.reqDate || v.regDate) <= day).length;
-        const closed = d.filter(v => isDone(v) && v.closedDate && v.closedDate <= day).length;
+        const opened = d.filter(v => (v.regDate) && (v.regDate) <= day).length;
+        const closed = d.filter(v => isDone(v) && v.doneDate && v.doneDate <= day).length;
         series.push({ date: day, opened, closed, remain: opened - closed });
       }
     }
@@ -200,7 +199,7 @@ var Metrics = {
       const byRound = {};
       (rounds || []).forEach(r => { const rr = rows.filter(d => d.round === r); byRound[r] = { total: rr.length, done: rr.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length }; });
       const done = rows.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
-      const late = rows.filter(d => d.pDate && refDate && d.pDate < refDate && this.DELIV_DONE.indexOf(d.status) === -1 && !d.aDate).length;
+      const late = rows.filter(d => d.dueDate && refDate && d.dueDate < refDate && this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate).length;
       return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), byRound };
     });
   },

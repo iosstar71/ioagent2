@@ -34,9 +34,9 @@ function shift(o) {
 const DONE_V = ["완료", "요구 반영", "삭제", "보류"];
 S.wbsData.forEach(t => { if (t.isLeaf || !S.wbsData.some(c => c !== t && String(c.id).startsWith(t.id + "."))) { t.aProg = 100; t.aStart = t.aStart || t.pStart; t.aEnd = t.aEnd || t.pEnd; } });
 S.reqMasterData.forEach(r => { if (r.status === "진행" || r.status === "진행전") r.status = "완료"; });
-S.vocData.forEach(v => { if (DONE_V.indexOf(v.status) === -1) { v.status = "완료"; v.closedDate = v.closedDate || v.targetDate || v.reqDate; } });
-S.defectData.forEach(d => { if (d.status !== "삭제") { d.status = "완료"; d.closedDate = d.closedDate || d.targetDate || d.regDate; } });
-S.deliverablesData.forEach(d => { d.aDate = d.aDate || d.pDate; d.status = "보완완료"; });
+S.vocData.forEach(v => { if (DONE_V.indexOf(v.status) === -1) { v.status = "완료"; v.doneDate = v.doneDate || v.dueDate || v.regDate; } });
+S.defectData.forEach(d => { if (d.status !== "삭제") { d.status = "완료"; d.doneDate = d.doneDate || d.dueDate || d.regDate; } });
+S.deliverablesData.forEach(d => { d.doneDate = d.doneDate || d.dueDate; d.status = "보완완료"; });
 S.meetingsData.forEach(m => { m.status = "완료"; (m.actionItems || []).forEach(a => { if (a.status !== "삭제") a.status = "완료"; }); });
 
 // ---- 복사할 서브시스템: 2차년도 8 + 2공장 7 + 3공장 2 = 17 ----
@@ -115,11 +115,11 @@ CLONES.forEach(c => {
     if (p.sourceId) p.sourceId = idm[p0.sourceId] || p0.sourceId;
     out.pat.push(p);
   });
-  S.deliverablesData.filter(d => d.system === c.from).forEach(d0 => { const d = shift(clone(d0)); d.id = ++dlvNo; d.system = c.code; d.manager = who(d0.manager); delete d._uid; out.dlv.push(d); });
+  S.deliverablesData.filter(d => d.system === c.from).forEach(d0 => { const d = shift(clone(d0)); d.id = ++dlvNo; d.system = c.code; d.owner = who(d0.owner); delete d._uid; out.dlv.push(d); });
   S.meetingsData.filter(m => m.system === c.from).forEach(m0 => {
     const m = shift(clone(m0)); m.id = `MTG-${m.date.replace(/-/g, "")}-${c.code}-${++seq}`; m.system = c.code; m.host = who(m0.host);
     (m.attendees || []).forEach(a => { a.name = who(a.name); });
-    (m.actionItems || []).forEach((a, i) => { a.id = `${m.id}-A${i + 1}`; a.meetingId = m.id; a.assignee = who(a.assignee); a.requester = who(a.requester); });
+    (m.actionItems || []).forEach((a, i) => { a.id = `${m.id}-A${i + 1}`; a.meetingId = m.id; a.owner = who(a.owner); a.requester = who(a.requester); });
     out.mtg.push(m);
   });
   S.staffingData.filter(r => r.subsystem === c.from).forEach((r0, i) => {
