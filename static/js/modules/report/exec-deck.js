@@ -183,7 +183,7 @@ var ExecDeck = {
   // ===========================================================================
   // 통합 Executive A4 빌더 (4개 테마 × 4종 로드맵 스타일 공통)
   // ===========================================================================
-  // _buildExecA4(c, opt, D) — static/js/modules/report/exec-deck-slides.js 에 분리 정의
+  // _buildExecA4(c, opt, D) — 그리기 도구 · 조립은 deck-kit.js, 장표는 deck-slides-*.js (ExecDeck.SLIDES)
 
   _head(id, c, title, sub, T, R, p) {
     const D = this.design(id), P = D.pal, W = this.W, Hh = this.H, subT = sub || c.wObj.fullLabel, foot = `${c.projName} · 종합보고서`;
