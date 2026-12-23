@@ -76,7 +76,7 @@ var HtmlWeeklyReport = {
           id: t.id, level: t.level, system: t.system, name: t.name, reqId: t.reqId || "",
           pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: t.aStart || "", aEnd: t.aEnd || "",
           pProg: Math.round(parseFloat(t.pProg) || 0), aProg: Math.round(parseFloat(t.aProg) || 0),
-          owner: t.owner || "", output: t.output || "", pred: t.pred || "",
+          owner: Who.name(t.owner) || "", output: t.output || "", pred: t.pred || "",
           isLeaf: !!t.isLeaf, status: t.status || ""
         })),
         reqs,

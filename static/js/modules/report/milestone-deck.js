@@ -55,7 +55,7 @@ var MilestoneDeck = {
       const status = (rate < 90 || delayed.length >= 2) ? "지연" : (delayed.length >= 1 || sDefsOpen >= 1) ? "주의" : "정상";
       return {
         code: sys, domain: meta.domain || "-", weight: parseFloat(meta.weight) || Math.round(100 / Math.max(1, order.length)),
-        pm: meta.pm || (lv1 && lv1.owner) || "-", desc: meta.desc || "",
+        pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "-", desc: meta.desc || "",
         pProg, aProg, rate, delayed, reqs: sReqs, reqsDone: sReqsDone, reqsProg: sReqsProg, crCnt: sCR,
         vocs: sVocs, vocsDone: sVocsDone, defs: sDefs, defsOpen: sDefsOpen, status
       };
@@ -514,7 +514,7 @@ var MilestoneDeck = {
       secHead(els, 0.35, 1.12, W - 0.70, "핵심 지연 과업 상세 및 만회 대책 (WBS 자동 집계)", { badge: "지연 과업 자동" });
       const dRows = c.allDelayed.length ? c.allDelayed.slice(0, 6).map(t => [
         t.id || "-", t.system || "-", t.name || "-", `${Math.round(parseFloat(t.pProg) || 0)}% / ${Math.round(parseFloat(t.aProg) || 0)}%`,
-        "[직접 작성: 지연 원인 요약]", "[직접 작성: 만회 대책 및 인력/일정 조치]", t.pEnd || "-", t.owner || "-"
+        "[직접 작성: 지연 원인 요약]", "[직접 작성: 만회 대책 및 인력/일정 조치]", t.pEnd || "-", Who.name(t.owner) || "-"
       ]) : [["-", "전체", "현재 기준일 대비 지연 과업 없음", "정상", "-", "계획 일정 준수 관리 중", "-", "-"]];
       drawTable(els, 0.35, 1.40, W - 0.70, 2.38, ["WBS ID", "파트", "지연 과업명", "계획/실적", "지연 원인", "만회 대책 및 조치", "예정일", "담당"],
         dRows, [0.75, 0.55, 2.30, 0.90, 2.65, 3.15, 0.95, 0.95], { aligns: ["ctr", "ctr", "l", "ctr", "l", "l", "ctr", "ctr"], size: 7.4, highlightCol: 3 });
@@ -711,10 +711,10 @@ var MilestoneDeck = {
       const deck = this.build(typeId, themeId);
       const blob = ExecDeck.toPptxBlob(deck);
       ExcelSync._triggerDownload(blob, deck.meta.fileName);   // 공통 내려받기 (Workgroup: 다운로드 제한 · 감사 로그)
-      if (typeof showToast === "function") showToast(`📥 ${deck.meta.typeName} (${deck.meta.themeName}, ${deck.slides.length}장) 다운로드 완료`);
+      showToast(`📥 ${deck.meta.typeName} (${deck.meta.themeName}, ${deck.slides.length}장) 다운로드 완료`);
       return deck;
     } catch (e) {
-      if (typeof showToast === "function") showToast(`⚠️ 종합보고서 생성 오류: ${e.message}`);
+      showToast(`⚠️ 종합보고서 생성 오류: ${e.message}`);
       throw e;
     }
   }

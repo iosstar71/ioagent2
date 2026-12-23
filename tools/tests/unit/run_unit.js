@@ -67,6 +67,7 @@ function eq(name, got, want) {
       case "ownRows": return ctx.S.ownRows(a.key, a.value, a.revs, a.user);
       case "historyChanges": return ctx.H.changes(a.key, a.old, a.new, a.at, a.by);
       case "owns": return ctx.L.has(a.own, a.sys);
+      case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
     }
     throw new Error("unknown " + fn);
   };
@@ -508,7 +509,7 @@ require(path.join(__dirname, "..", "sample_coverage.js")).run(load, eq);
 
 // ---- 회의록 엑셀 양식 (XlsxTemplate · MeetingTemplate): 안건마다 B:H 한 줄(제목 굵게) · 최소 자리 · 날짜 ----
 async function meetingTemplateTests() {
-  const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {},
+  const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {}, Who: { name: v => (v == null ? "" : String(v)) },
     I18N: { t: x => x, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]) } };
   vm.createContext(ctx);
   ["common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));

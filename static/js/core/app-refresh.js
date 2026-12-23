@@ -32,7 +32,7 @@ function remapWbsReferences(idMap) {
     const k = strip(c.taskId);
     if (k && idMap.has(k)) c.taskId = idMap.get(k);
   });
-  const WRM = typeof WeeklyReportManager !== "undefined" ? WeeklyReportManager : null;
+  const WRM = WeeklyReportManager;
   const rep = WRM ? WRM.currentWeekReport : null;
   if (rep) {
     const remap = r => {
@@ -61,7 +61,7 @@ function renderReportDateLabels() {
   const rEl = document.getElementById("globalReportDate");
   if (rEl && rEl.value !== d) rEl.value = d;
   // [Workgroup] 주차 (기준정보 > 기본정보 > 주차 표시 방식)
-  const wk = typeof WeekFmt !== "undefined" ? WeekFmt.label(d) : "";
+  const wk = WeekFmt.label(d);
   const wEl = document.getElementById("globalReportWeek");
   if (wEl) wEl.textContent = wk;
   document.querySelectorAll(".lbl-current-date").forEach(el => { el.innerText = `${d} (${dayName})${wk ? " · " + wk : ""}`; });
@@ -77,6 +77,7 @@ function syncGlobalDate(newDate) {
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)
 function rebuildAll(forceImmediateSave = false) {
   Partition.touch();   // 다시 계산하며 행을 고침 → 비교 글을 새로
+  Who.toIds();   // 입력 · 붙여넣기 · 엑셀로 들어온 사람 이름 → 멤버 ID (이미 ID 면 그대로)
   const migrated = Migrate.project();   // 예전 자료 형식 변환 (core/migrate.js)
   if (migrated) forceImmediateSave = true;
   MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);

@@ -275,17 +275,57 @@ class NameRefs {
 }
 var SubsysData = new NameRefs(k => DataSets.sysFields(k));
 window.SubsysData = SubsysData;
-// 멤버 이름: 담당 Task 권한(RowRules.ownerOf)이 이름으로 정해지므로 이름을 바꾸면 자료도 함께 (투입 인력은 멤버 ID 로 따라감 — MemberList.set)
+// 사람 칸(datasets.js who) — 멤버 ID 로 저장 · 화면은 이름 (Who). 멤버를 빼기 전 그 사람의 자료 건수
 var MemberData = new NameRefs(k => DataSets.whoFields(k));
-// 멤버 이름이 바뀜 (프로젝트 멤버 목록 · Admin 전체 멤버 공통) → 이 프로젝트 자료에서 바꾼 곳 수
-MemberData.renameMember = function (empNo, a, b) {
-  a = String(a || "").trim(); b = String(b || "").trim();
-  if (!a || !b || a === b) return 0;
-  let n = this.rename(a, b);
-  (DataRegistry.get("staffingData") || []).forEach(r => { if (r && r.empNo === empNo && r.name !== b) { r.name = b; n++; } });
-  return n;
-};
 window.MemberData = MemberData;
+
+// 사람 칸 값 ↔ 이름: 저장은 멤버 ID (이름을 바꿔도 · 같은 이름이 둘이어도 같은 사람), 멤버가 아닌 사람(협력사 등)은 글자 그대로
+//  화면 · 보고서 · 엑셀은 Who.name(값), 입력 · 엑셀 읽기 · 붙여넣기는 Who.id(글자), 「나인가」는 RowRules.isMe (서버와 같은 규칙)
+var Who = {
+  _by: null,
+  reset() { this._by = null; },
+  _idx() {
+    const src = typeof projectUsers !== "undefined" && Array.isArray(projectUsers) ? projectUsers : [];
+    if (this._by && this._src === src && this._n === src.length) return this._by;
+    this._src = src; this._n = src.length;
+    const id = new Map(), nm = new Map();
+    src.forEach(u => {
+      if (!u || !u.empNo) return;
+      id.set(String(u.empNo).toLowerCase(), u);
+      const n = String(u.name || "").trim();
+      if (n) { if (!nm.has(n)) nm.set(n, []); nm.get(n).push(u); }
+    });
+    return (this._by = { id, nm });
+  },
+  user(v) { return this._idx().id.get(String(v == null ? "" : v).trim().toLowerCase()) || null; },
+  // 보이는 이름 (같은 이름이 둘이면 「이름(ID)」)
+  name(v) {
+    const u = this.user(v);
+    if (!u) return String(v == null ? "" : v);
+    const n = String(u.name || "").trim() || u.empNo, dup = (this._idx().nm.get(n) || []).length > 1;
+    return dup ? `${n}(${u.empNo})` : n;
+  },
+  // 입력 글자 → 저장 값: 멤버 ID 그대로 · 한 사람뿐인 이름 → 그 ID · 「이름(ID)」 → ID · 나머지는 글자 그대로
+  id(text) {
+    const s = String(text == null ? "" : text).trim();
+    if (!s) return "";
+    const u = this.user(s);
+    if (u) return u.empNo;
+    const m = /\(([^()]+)\)\s*$/.exec(s), mu = m ? this.user(m[1]) : null;
+    if (mu) return mu.empNo;
+    const l = this._idx().nm.get(s);
+    return l && l.length === 1 ? l[0].empNo : s;
+  },
+  // 모든 사람 칸을 멤버 ID 로 (열 때 · 엑셀 올리기 · 붙여넣기 뒤 — 이미 ID 면 그대로) → 바꾼 칸 수
+  toIds() {
+    let n = 0;
+    MemberData._each((k, obj, f) => { const v = obj[f]; if (typeof v === "string" && v) { const w = this.id(v); if (w !== v) { obj[f] = w; n++; } } });
+    return n;
+  },
+  // 고르기 목록 (datalist · select): 멤버 이름
+  options() { return (typeof projectUsers !== "undefined" ? projectUsers : []).filter(u => u && u.empNo && (u.name || "").trim()).map(u => this.name(u.empNo)); }
+};
+window.Who = Who;
 
 // [Workgroup] 다른 서브시스템 WBS 요약 행 (서버 permission.scope_view 의 _ref — 레벨 1 요약 · 내 Task 의 선행 · 외부 의존 관련 Task)
 //  화면 표 · 저장에는 들어가지 않고, 번호 매기기(전체 서브시스템 순서) · 선행 · 외부 의존 계산에만 (WBSEngine.idMap)
@@ -373,8 +413,7 @@ var Permission = {
   canEditMeeting(m) { return this.rowEditMode("meetingsData", m) === null; },
   canEditAction(m, a) {
     if (this.canEditMeeting(m)) return true;
-    const name = String(this.user().name || "").trim();
-    return this.allows("shared") && !!a && !!name && String(a.owner || "").trim() === name;
+    return this.allows("shared") && !!a && RowRules.isMe(a.owner, this.user());
   },
   // 행 지우기: 행 단위 규칙이 있는 역할(멤버의 VOC · 결함 · 패치 · 회의 · 글, 조회의 VOC)은 자기가 등록 · 주관 · 작성한 행만
   //  허용 칸만 고치는 자료(멤버의 WBS · 요구사항 · 산출물 · 외부 의존)는 지우지 못함

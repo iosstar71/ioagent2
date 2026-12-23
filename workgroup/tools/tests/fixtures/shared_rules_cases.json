@@ -1168,6 +1168,79 @@
      "weight": 2.5
     }
    ]
+  },
+  {
+   "fn": "isMe",
+   "name": "member ID (case ignored)",
+   "args": {
+    "v": "KIM01",
+    "user": {
+     "empNo": "kim01",
+     "name": "김철수"
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "isMe",
+   "name": "old name text still matches",
+   "args": {
+    "v": "김철수",
+    "user": {
+     "empNo": "kim01",
+     "name": "김철수"
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "isMe",
+   "name": "someone else",
+   "args": {
+    "v": "lee02",
+    "user": {
+     "empNo": "kim01",
+     "name": "김철수"
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "isMe",
+   "name": "blank owner",
+   "args": {
+    "v": "",
+    "user": {
+     "empNo": "kim01",
+     "name": "김철수"
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "rowVisible",
+   "name": "meeting visible when the Action Item owner is my member ID",
+   "args": {
+    "key": "meetingsData",
+    "row": {
+     "id": "M1",
+     "system": "W9",
+     "host": "lee02",
+     "actionItems": [
+      {
+       "id": "a",
+       "owner": "kim01"
+      }
+     ]
+    },
+    "user": {
+     "empNo": "kim01",
+     "name": "김철수",
+     "role": "MEMBER",
+     "subsystem": "W1"
+    }
+   },
+   "want": true
   }
  ]
 }

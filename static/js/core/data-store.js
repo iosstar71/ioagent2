@@ -580,6 +580,7 @@ var SyncManager = {
       if (typeof WBSEngine.markLeafNodes === "function") WBSEngine.markLeafNodes(wbsData);
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
+      Who.reset(); Who.toIds();   // 사람 칸 → 멤버 ID (예전 자료의 이름 포함, 기준본에 포함)
       WBSEngine.fillPhaseKeys(wbsData);   // L2 ↔ 표준 단계 연결 — 비어 있으면 확실한 추천으로 (기준본에 포함, phase-map.js)
       if (Array.isArray(vocData)) WBSEngine.fillVocStages(vocData);   // VOC 단계 자동 (기준본에 포함)
     }

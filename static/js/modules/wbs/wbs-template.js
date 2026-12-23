@@ -87,7 +87,7 @@ var WbsTemplate = {
     this.render();
     const m = document.getElementById("templateModal");
     m.style.display = "flex";
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);
+    ButtonStandard.apply(m);
     I18N.translateTree(m);
   },
   close() { document.getElementById("templateModal").style.display = "none"; },
@@ -124,7 +124,7 @@ var WbsTemplate = {
 
   phases(type) {
     if (type === "REQ") {
-      const ph = typeof ReqPhaseManager !== "undefined" ? ReqPhaseManager.getPhases() : [];
+      const ph = ReqPhaseManager.getPhases();
       return { label: "개선(REQ)", phases: ph };
     }
     const sp = WBSEngine.getSdlcSpecByCode(String(type || "").replace(/^SDLC:/, ""));
@@ -163,15 +163,15 @@ var WbsTemplate = {
   //   → 없으면 그 서브시스템 담당 작업자 → 전체 담당 총괄리더 순
   leadOf(sys) {
     // 이 프로젝트에서의 역할 · 담당 서브시스템 (작업자 정보는 프로젝트별 — projectRoles)
-    const users = (typeof projectUsers !== "undefined" ? projectUsers : []).filter(u => u && u.name);
+    const users = (projectUsers).filter(u => u && u.name);
     const eff = u => (ProjectContext.effective ? ProjectContext.effective(u) : u);
-    const role = u => (typeof AuthManager !== "undefined" ? AuthManager.normalizeRole(eff(u).role) : String(eff(u).role || ""));
+    const role = u => (AuthManager.normalizeRole(eff(u).role));
     const of = u => String(eff(u).subsystem || "").trim();
     const mine = u => of(u) && !SubsysList.isAll(of(u)) && SubsysList.has(of(u), sys);
     const hit = users.find(u => role(u) === "LEAD" && mine(u))
       || users.find(u => mine(u) && role(u) !== "SYS_ADMIN")
       || users.find(u => role(u) === "LEAD" && (of(u) === "ALL" || of(u) === ""));
-    return hit ? String(hit.name).slice(0, 40) : "";
+    return hit ? hit.empNo : "";   // 담당자 칸은 멤버 ID (화면은 Who.name)
   },
 
   build(sys, type, withRoot) {
@@ -271,11 +271,11 @@ var WbsTemplate = {
       : plan.mode === "append" ? `— 기존 ${plan.ex.length}개 뒤에 ${plan.rows.length}개 추가` : `— ${plan.rows.length}개 생성`;
     const copy = String(plan.type).startsWith("COPY:");
     const lead = this.leadOf(plan.sys);
-    note.textContent += ` · 담당자: ${lead || "(지정할 PL 없음 — 비워 둠)"}`;
+    note.textContent += ` · 담당자: ${lead ? Who.name(lead) : "(지정할 PL 없음 — 비워 둠)"}`;
     btn.textContent = plan.mode === "replace" ? "♻️ 교체 실행" : copy ? "➕ WBS 복사" : "➕ 템플릿 추가";
     btn.setAttribute("data-btn", plan.mode === "replace" ? "danger" : "add");
     btn.disabled = !plan.rows.length;
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(btn.parentNode);
+    ButtonStandard.apply(btn.parentNode);
     { I18N.translateTree(body); I18N.translateTree(note.parentNode); I18N.translateTree(btn.parentNode); }
   },
 

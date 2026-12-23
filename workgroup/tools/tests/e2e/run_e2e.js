@@ -707,10 +707,10 @@ async function localMain() {
       const rows = WbsTemplate.build("W2", "REQ", true);
       const lead2 = projectUsers.filter(u => AuthManager.normalizeRole(u.role) === "LEAD" && u.subsystem === "W2").map(u => u.name)[0] || projectUsers.filter(u => u.subsystem === "W2").map(u => u.name)[0];
       delete projectConfig.reqSdlcPhases[0].pStart; delete projectConfig.reqSdlcPhases[0].pEnd;
-      return { l2: [rows[1].pStart, rows[1].pEnd], l3: [rows[2].pStart, rows[3].pEnd], owner: rows[1].owner, lead2,
+      return { l2: [rows[1].pStart, rows[1].pEnd], l3: [rows[2].pStart, rows[3].pEnd], owner: rows[1].owner, ownerName: Who.name(rows[1].owner), lead2,
         heads: [...document.querySelectorAll("#editSdlcPhasesTable th")].map(th => th.textContent).join("|") };
     });
-    check("Master phase plan dates (SDLC / REQ) flow into the template L2 and L3 tasks", tplDate.l2.join() === "2027-02-01,2027-02-26" && tplDate.l3.join() === "2027-02-01,2027-02-26" && tplDate.owner === tplDate.lead2 && tplDate.heads.includes("계획 시작") && tplDate.heads.includes("계획 종료"), JSON.stringify(tplDate));
+    check("Master phase plan dates (SDLC / REQ) flow into the template L2 and L3 tasks", tplDate.l2.join() === "2027-02-01,2027-02-26" && tplDate.l3.join() === "2027-02-01,2027-02-26" && tplDate.ownerName === tplDate.lead2 && tplDate.heads.includes("계획 시작") && tplDate.heads.includes("계획 종료"), JSON.stringify(tplDate));
     await page.click('#tab-wbs [data-click="WbsTemplate.open"]'); await page.waitForTimeout(300);
     await page.selectOption("#tplSystemSelect", "A1"); await page.waitForTimeout(200);
     await page.selectOption("#tplTypeSelect", "COPY:W2"); await page.waitForTimeout(200);
@@ -748,7 +748,7 @@ async function localMain() {
     await page.evaluate(() => { const tr = document.querySelector("#uaProjectRows tr"); tr.querySelector(".ua-join").checked = true; AdminMemberList.syncEditRows(); tr.querySelector(".ua-role").value = "LEAD"; tr.querySelector(".ua-sub").dataset.value = "A2"; });
     await page.click('#userAdminModal [data-click="AdminMemberList.saveEdit"]'); await page.waitForTimeout(900);
     const ua2 = await page.evaluate(() => { const u = AdminMemberList.users.find(x => x.empNo === "ua_e2e"); const v = projectUsers.find(x => x.empNo === "ua_e2e");
-      return { saved: !!u && u.projectRoles[ProjectContext.current].role === "LEAD" && u.projectRoles[ProjectContext.current].subsystem === "A2", inProject: !!v, lead: WbsTemplate.leadOf("A2") }; });
+      return { saved: !!u && u.projectRoles[ProjectContext.current].role === "LEAD" && u.projectRoles[ProjectContext.current].subsystem === "A2", inProject: !!v, lead: Who.name(WbsTemplate.leadOf("A2")) }; });
     await page.evaluate(() => AdminMemberList.remove("ua_e2e")); await page.waitForTimeout(300);
     await page.click("#confirmDialogOkBtn"); await page.waitForTimeout(900);
     const ua3 = await page.evaluate(() => ({ gone: !AdminMemberList.users.some(x => x.empNo === "ua_e2e") && !projectUsers.some(x => x.empNo === "ua_e2e") }));
@@ -993,7 +993,7 @@ async function localMain() {
     await new Promise(r => setTimeout(r, 800));
     return { name: projectConfig.projectName, wbs: wbsData.length, l4: wbsData.filter(t => t.level === 4).length, req: reqMasterData.length, voc: vocData.length, deliv: deliverablesData.length,
       mtg: meetingsData.length, wr: weeklyReportsData.length, subs: subsystemsMeta.map(m => m.code + ":" + (m.type === "REQ" ? "REQ" : m.sdlcCode)).join(","),
-      sdlc: WBSEngine.getActiveSdlcList().map(s => s.code).join(","), req0: (ReqPhaseManager.getPhases()[0] || {}).name, lead: WbsTemplate.leadOf("QMS") };
+      sdlc: WBSEngine.getActiveSdlcList().map(s => s.code).join(","), req0: (ReqPhaseManager.getPhases()[0] || {}).name, lead: Who.name(WbsTemplate.leadOf("QMS")) };
   }, xb64);
   check("v3.9: 2027 manufacturing sample Excel (PMO 1 · waterfall 2 · improvement 1, 4-level WBS) uploads into the project (meetings · weekly reports are added to the ones already there)",
     up39.name.includes("2027") && up39.wbs === 126 && up39.l4 === 72 && up39.req === 19 && up39.voc === 8 && up39.deliv === 17 && up39.mtg >= 6 && up39.wr >= 10
@@ -1373,14 +1373,14 @@ async function lockScenarios() {
       await ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: "wg_m", name: "멤실적", sysAdmin: false, projectRoles: { DEFAULT: { role: "MEMBER", subsystem: "W1" } } });
       await SyncManager.reloadParts(["wbsData"], new Set(["wbsData\u0000W1"]));
       const g = wbsData.find(t => t.system === "W1" && t.level === 3 && wbsData.some(k => k.isLeaf && String(k.id).startsWith(t.id + ".")));
-      g.owner = "멤실적"; wbsData.filter(k => String(k.id).startsWith(g.id + ".")).forEach(k => { k.owner = ""; });
+      g.owner = "멤실적";   // 예전 이름 글자로 넣어도 열면 멤버 ID 로 바뀜 (Who.toIds) wbsData.filter(k => String(k.id).startsWith(g.id + ".")).forEach(k => { k.owner = ""; });
       persistChanges(); await SyncManager.save(["wbsData"], { notify: false, lockBypass: true });
     });
     const M = await newPage();
     await M.goto(url); await M.waitForTimeout(1000); await login(M, "wg_m", PWD);
     await showW1(M); await M.waitForTimeout(400);
     const mem = await M.evaluate(async () => {
-      const g = wbsData.find(t => t.system === "W1" && t.owner === "멤실적"), mine = wbsData.find(k => k.isLeaf && String(k.id).startsWith(g.id + "."));
+      const g = wbsData.find(t => t.system === "W1" && Who.name(t.owner) === "멤실적"), mine = wbsData.find(k => k.isLeaf && String(k.id).startsWith(g.id + "."));
       const other = wbsData.find(k => k.isLeaf && k.system === "W1" && !String(k.id).startsWith(g.id + "."));
       const row = id => document.querySelector(`#wbsTable tr[data-wbs-id="${id}"]`);
       const ui = { mineOpen: !!row(mine.id) && row(mine.id).classList.contains("wbs-mine"), otherLocked: !!row(other.id) && !row(other.id).classList.contains("wbs-mine"),

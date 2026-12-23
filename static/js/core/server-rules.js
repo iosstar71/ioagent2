@@ -74,8 +74,7 @@ var ServerRules = {
     if (!r || typeof r !== "object") return true;
     if (key === "dependencyData") return this._mine(user, r.system) || (r.systems || []).some(s => SubsysList.has(user.subsystem, s));
     if (key === "meetingsData") {
-      const name = String(user.name || "");
-      return this._mine(user, r.system) || (!!name && r.host === name) || (r.actionItems || []).some(a => a && name && a.owner === name);
+      return this._mine(user, r.system) || RowRules.isMe(r.host, user) || (r.actionItems || []).some(a => a && RowRules.isMe(a.owner, user));
     }
     if (key === "weeklyReportsData") return r.scope === "SYS" && SubsysList.has(user.subsystem, r.scopeValue || "");
     return this._mine(user, r.system);

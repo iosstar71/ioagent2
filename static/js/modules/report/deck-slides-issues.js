@@ -11,7 +11,7 @@ Object.assign(ExecDeck.SLIDES, {
         const diff = (parseFloat(t.aProg) || 0) - (parseFloat(t.pProg) || 0);
         return [
           String(offset + idx + 1), { text: t.system || "-", bold: true, color: CLR.INK }, t.id || "-",
-          { text: t.name || "-", align: "l", bold: true }, t.owner || "-", `${t.pProg}% / ${t.aProg}%`,
+          { text: t.name || "-", align: "l", bold: true }, Who.name(t.owner) || "-", `${t.pProg}% / ${t.aProg}%`,
           { text: `${diff}%p`, bold: true, color: CLR.RED },
           { text: diff <= -20 ? "집중관리" : "지연", pill: true, pillW: 0.72, pillBg: diff <= -20 ? CLR.RED_BG : CLR.ORG_BG, color: diff <= -20 ? CLR.RED : CLR.WARN }
         ];
@@ -49,7 +49,7 @@ Object.assign(ExecDeck.SLIDES, {
               issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim().replace(/\s*\r?\n\s*/g, " "), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
             }
           });
-          allDefs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) !== "완료").slice(0, 4).forEach(d => {
+          allDefs.filter(d => (DefectList._getDefectStatus(d)) !== "완료").slice(0, 4).forEach(d => {
             const j = (Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
@@ -92,7 +92,7 @@ Object.assign(ExecDeck.SLIDES, {
       els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(label, TYPO.SUB, { bold: true, color: CLR.INK })]));
       const rows = risk.items.map(r => [
         { text: r.kind, pill: true, pillBg: r.kind === "이슈" ? CLR.RED_BG : CLR.ORG_BG, color: r.kind === "이슈" ? CLR.RED : CLR.WARN }, r.id || "-", { text: r.system || "공통", bold: true },
-        { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, r.owner || "-", r.dueDate || "-"
+        { text: r.title || "-", align: "l", bold: true }, r.impact || "-", { text: r.action || "-", align: "l" }, Who.name(r.owner) || "-", r.dueDate || "-"
       ]);
       drawTable(els, 0.36, 1.16, [["구분", 0.7], ["ID", 0.85], ["서브시스템", 0.85], ["제목", 2.6, "l"], ["영향", 0.5], ["대응", 2.4, "l"], ["담당자", 0.8], ["완료 예정일", 0.75]], rows, 0.34, { label });
       addSlide({ name: "리스크·이슈", els });
@@ -114,7 +114,7 @@ Object.assign(ExecDeck.SLIDES, {
       const depRows = depRep.map(r => [
         { text: r.warn, pill: true, pillBg: pill(r).bg, color: pill(r).fg }, DepStatus.kindKo(r.kind), { text: r.system || "-", bold: true }, r.id || "-",
         { text: r.title || "-", align: "l", bold: true, sub: r.cat || "" }, { text: r.party || "-", align: "l" },
-        { text: r.date || "-", sub: r.left || "", subColor: r.warnCode === "late" ? CLR.RED : CLR.WARN }, { text: r.action || "-", align: "l" }, r.owner || "-"
+        { text: r.date || "-", sub: r.left || "", subColor: r.warnCode === "late" ? CLR.RED : CLR.WARN }, { text: r.action || "-", align: "l" }, Who.name(r.owner) || "-"
       ]);
       const depCols = [["경고", 0.92], ["구분", 0.72], ["서브시스템", 0.78], ["ID", 0.8], ["내용", 2.2, "l"], ["상대 · 선행", 1.3, "l"], ["필요일 · 시작", 0.85], ["최근 진행 기록", 1.82, "l"], ["담당자", 0.7]];
       drawTable(els, 0.36, 1.16, depCols, depRows, 0.34, { label });
@@ -134,7 +134,7 @@ Object.assign(ExecDeck.SLIDES, {
             judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
             let open = 0, severeOpen = 0;
             allDefs.forEach(item => {
-              const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(item) : (item.status || "대기");
+              const st = DefectList._getDefectStatus(item);
               const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
               byJudge[j] = (byJudge[j] || 0) + 1;
               if (st !== "완료") { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
@@ -142,7 +142,7 @@ Object.assign(ExecDeck.SLIDES, {
             return { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
           })()
         : Metrics.defectStats(allVocs, refDate);
-      const openDefs = allDefs.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료");
+      const openDefs = allDefs.filter(x => (DefectList._getDefectStatus(x)) !== "완료");
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];
@@ -162,7 +162,7 @@ Object.assign(ExecDeck.SLIDES, {
                 const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
                 return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                   { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                  typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : (x.status || "대기")];
+                  DefectList._getDefectStatus(x)];
               }), 0.38);
           } else {
             els.push(R(4.62, 1.16, 5.85, 2.8, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -175,7 +175,7 @@ Object.assign(ExecDeck.SLIDES, {
               const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
               return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                 { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : (x.status || "대기")];
+                DefectList._getDefectStatus(x)];
             }), 0.38);
         }
         addSlide({ name: pageTitle("테스트 결함 현황", pIdx, defPages.length), els });

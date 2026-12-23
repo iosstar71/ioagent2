@@ -226,7 +226,7 @@ var WeeklyView = {
   // ---- 서브시스템별 보고 (접고 펴기 + 3개 요약 영역 모두 표시) ----
   _taskCols(next) {
     const cols = [[I18N.t("WBS ID"), t => t.wbsId || "", "u-tc"], [I18N.t("Task"), t => t.name || ""],
-      [I18N.t("담당"), t => t.owner || "", "u-tc"], [I18N.t("계획 기간"), t => `${t.pStart || ""} ~ ${t.pEnd || ""}`, "u-tc"],
+      [I18N.t("담당"), t => Who.name(t.owner) || "", "u-tc"], [I18N.t("계획 기간"), t => `${t.pStart || ""} ~ ${t.pEnd || ""}`, "u-tc"],
       [I18N.t("계획"), t => this._pct(t.pProg), "u-tc"], [I18N.t("실적"), t => (t.aProg === undefined ? "-" : this._pct(t.aProg)), "u-tc"],
       [I18N.t("상태"), t => t.status, "u-tc", true], [I18N.t("내용"), t => t.detail || ""]];
     return next ? cols.filter(c => c[0] !== I18N.t("실적")) : cols;
@@ -270,7 +270,7 @@ var WeeklyView = {
   _riskRows(d) { return ((d.riskReport && d.riskReport.items) || []).filter(r => this.sys === "ALL" || !r.system || r.system === this.sys); },
   _riskCols() {
     return [[I18N.t("구분"), r => I18N.t(r.kind), "u-tc", r => r.kind === "이슈" ? "tag-delayed" : "tag-ready"], ["ID", r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system || I18N.t("공통"), "u-tc"],
-      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"], [I18N.t("완료 예정일"), r => r.dueDate || "-", "u-tc"]];
+      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"], [I18N.t("완료 예정일"), r => r.dueDate || "-", "u-tc"]];
   },
   _risks(d) {
     if (!d.riskReport) return "";
@@ -283,7 +283,7 @@ var WeeklyView = {
   _depCols() {
     return [[I18N.t("경고"), r => r.warn, "u-tc", r => DepList.WARN_CLS[r.warnCode] || "tag-ready"], [I18N.t("구분"), r => DepStatus.kindLabel(r.kind), "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"],
       [I18N.t("내용"), r => r.title + (r.cat ? ` (${DepStatus.catLabel(r.cat)})` : "")], [I18N.t("상대 · 선행"), r => r.party || "-"],
-      [I18N.t("필요일 · 시작"), r => [r.date, r.left].filter(Boolean).join(" "), "u-tc"], [I18N.t("최근 진행 기록"), r => r.action || "-"], [I18N.t("담당자"), r => r.owner || "-", "u-tc"]];
+      [I18N.t("필요일 · 시작"), r => [r.date, r.left].filter(Boolean).join(" "), "u-tc"], [I18N.t("최근 진행 기록"), r => r.action || "-"], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"]];
   },
   _depBrief(rows) {
     const dep = rows.filter(r => r.kind === "dep"), cnt = c => dep.filter(r => r.warnCode === c).length;
@@ -303,7 +303,7 @@ var WeeklyView = {
   _meetingCols() {
     return [[I18N.t("일시"), m => `${m.date || ""} ${m.startTime || ""}${m.endTime ? "~" + m.endTime : ""}`, "u-tc"],
       [I18N.t("서브시스템"), m => m.system || "ALL", "u-tc"], [I18N.t("회의명"), m => m.title || ""],
-      [I18N.t("주관"), m => m.host || "", "u-tc"], [I18N.t("결정 · 요약"), m => m.summary || ""], [I18N.t("상태"), m => m.status, "u-tc", true]];
+      [I18N.t("주관"), m => Who.name(m.host) || "", "u-tc"], [I18N.t("결정 · 요약"), m => m.summary || ""], [I18N.t("상태"), m => m.status, "u-tc", true]];
   },
   _meetings(d) {
     const w = this._meetingRows(d), cols = this._meetingCols();
@@ -351,7 +351,7 @@ var WeeklyView = {
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     return [
       [I18N.t("지연 Task"), [[I18N.t("서브시스템"), t => t.system, "u-tc"], [I18N.t("WBS ID"), t => t.id, "u-tc"], [I18N.t("Task"), t => t.name],
-        [I18N.t("담당"), t => t.owner, "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${t.pProg}% / ${t.aProg}%`, "u-tc"]],
+        [I18N.t("담당"), t => Who.name(t.owner), "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${t.pProg}% / ${t.aProg}%`, "u-tc"]],
         delayed, true, delayed.length ? `<b class="wr-brief-warn">${delayed.length}건</b>` : "0건"],
       [I18N.t("요구사항"), [[I18N.t("ID"), r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"], [I18N.t("요구사항"), r => r.name],
         [I18N.t("유형"), r => r.type || "", "u-tc"], [I18N.t("우선순위"), r => r.priority || "", "u-tc"], [I18N.t("상태"), r => r.status, "u-tc", true]],

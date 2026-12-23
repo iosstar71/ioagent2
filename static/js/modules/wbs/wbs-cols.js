@@ -23,7 +23,7 @@ var WbsCols = {
     { k: "aEnd", label: "실제 종료", aliases: ["실제 종료일", "실제종료일", "실제종료", "실적종료일", "실적종료", "실적 종료일", "aend", "actualend"], excel: 16, sheet: { w: 108, xw: 13, type: "date" } },
     { k: "pProg", label: "계획(%)", aliases: ["계획진척율", "계획진척률", "계획", "pprog"], num: true, excel: 11 },
     { k: "aProg", label: "실적(%)", aliases: ["실적진척율", "실적진척률", "실적", "진척률", "진도율", "progress", "aprog"], num: true, excel: 11, sheet: { w: 72, xw: 10, type: "prog" } },
-    { k: "owner", label: "담당자", aliases: ["담당", "작업자", "owner"], excel: 14, sheet: { w: 92, xw: 13 } },
+    { k: "owner", label: "담당자", aliases: ["담당", "작업자", "owner"], excel: 14, value: t => Who.name(t.owner), sheet: { w: 92, xw: 13 } },
     { k: "output", label: "산출물", aliases: ["산출물 / 조치계획", "산출물/조치계획", "산출물/조치", "조치계획", "비고", "산출물조치", "산출물조치계획", "deliverable", "output"], excel: 24, sheet: { w: 150, xw: 24 } },
     { k: "pred", label: "선행 Task", aliases: ["선행task", "선행", "선행 작업", "선행작업", "predecessor", "pred"], excel: 16, sheet: { w: 104, xw: 14 } },
     // 최하위 Task 가중치 점수 (자동 보정 모드) — 엑셀 왕복에서 빠지지 않게 (빈 칸 = 1). 상위 Task 는 비움

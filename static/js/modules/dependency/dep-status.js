@@ -58,7 +58,7 @@ var DepStatus = {
   // ---- 현황 › 지연·이슈 ----
   setFilter(which, val) {
     this._f[which] = val;
-    if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps();
+    SimpleDashboardV2.renderOps();
   },
   _chip(which, val, label, n, bad) {
     const on = this._f[which] === val;
@@ -95,7 +95,7 @@ var DepStatus = {
           <td class="u-tl" title="${this._esc(DepList.why(v.warn))}">${this._esc(d.title)}</td>
           <td>${this._esc(d.party || "-")}</td>
           <td>${taskTxt}</td>
-          <td>${this._esc(d.owner || "-")}</td>
+          <td>${this._esc(Who.name(d.owner) || "-")}</td>
           <td>${this._esc(this._md(v.need))}</td>
           <td class="${v.warn.code === "late" ? "u-c-danger u-bold" : v.warn.code === "warn" ? "u-c-warning u-bold" : ""}">${left || "-"}</td>
           <td><span class="status-tag ${DepList.STATUS_CLS[d.status || "요청전"] || ""}">${this._esc(I18N.t(d.status || "요청전"))}</span></td>
@@ -126,7 +126,7 @@ var DepStatus = {
           <td>${this._esc(this._md(q.pEnd))}</td>
           <td><span class="status-tag ${this.REASON_CLS[r.reason]}">${this._esc(this.reasonLabel(r.reason))}</span></td>
           <td class="${r.reason === "delayed" ? "u-c-danger u-bold" : "u-c-warning u-bold"}">${this._esc(this.startText(r))}</td>
-          <td>${this._esc(t.owner || "-")}</td>
+          <td>${this._esc(Who.name(t.owner) || "-")}</td>
         </tr>`;
     }).join("");
     return `<div class="neo-chips u-mb-8" role="group">${chips}</div>
@@ -152,7 +152,7 @@ var DepStatus = {
         kind: "dep", depKey: d._uid || d.id, system: this._sysOf(d).join(", "), id: d.id, title: d.title || "",
         cat: (d.type || "") + (d.type === "일반작업" && d.cat ? ` · ${d.cat}` : ""), party: d.party || "",
         date: this._md(v.need), left: v.warn.left === null || v.warn.left === undefined ? "" : this._left(v.warn.left),
-        warnCode: v.warn.code, warn: Metrics.DEP_WARN_LABEL[v.warn.code] || "-", owner: d.owner || "",
+        warnCode: v.warn.code, warn: Metrics.DEP_WARN_LABEL[v.warn.code] || "-", owner: Who.name(d.owner) || "",
         action: (Array.isArray(d.log) && d.log[0] && d.log[0].text !== "등록") ? String(d.log[0].text || "") : ""
       });
     });
@@ -162,7 +162,7 @@ var DepStatus = {
         kind: "pred", system: t.system || "", id: t.id, title: `${t.name} ← ${q.id} ${q.name}`, cat: "",
         party: `선행 ${this.predStateKo(q, c.ref)} · 종료 ${this._md(q.pEnd)}`,
         date: `시작 ${this._md(t.pStart)}`, left: "", warnCode: r.reason === "delayed" ? "late" : "warn",
-        warn: WBSEngine.PRED_STATUS_REASON[r.reason], owner: t.owner || ""
+        warn: WBSEngine.PRED_STATUS_REASON[r.reason], owner: Who.name(t.owner) || ""
       });
     });
     return out;

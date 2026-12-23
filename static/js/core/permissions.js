@@ -99,12 +99,18 @@ var RowRules = {
     const m = w.length <= 1 ? w : w.length === 2 ? w[0] + "*" : w[0] + "*".repeat(w.length - 2) + w[w.length - 1];
     return m + rest;
   },
+  // 사람 칸(담당자 · 요청자 · 주관)이 이 사용자인가 — 멤버 ID 로 저장 (예전 자료의 이름 글자도 받음). 서버 permission.is_me 와 같은 규칙
+  isMe(v, u) {
+    const s = String(v == null ? "" : v).trim();
+    if (!s || !u) return false;
+    return s.toLowerCase() === String(u.empNo || "").toLowerCase() || (!!String(u.name || "").trim() && s === String(u.name).trim());
+  },
   // 행의 주인: 등록한 사람(regBy) · 회의 주관자 · 글쓴이
   mine(key, row, u) {
     if (!row || !u) return false;
-    const me = String(u.empNo || "").toLowerCase(), name = String(u.name || "").trim();
+    const me = String(u.empNo || "").toLowerCase();
     return (row.regBy && String(row.regBy).toLowerCase() === me) || (row.authorEmpNo && String(row.authorEmpNo).toLowerCase() === me)
-      || (key === "meetingsData" && !!name && String(row.host || "").trim() === name);
+      || (key === "meetingsData" && this.isMe(row.host, u));
   },
   // WBS Task 담당자 — 비어 있으면 가장 가까운 위 Task 의 담당자 (WBS 번호로 찾음)
   //  byId: 여러 행을 볼 때 미리 만든 Map(WBS 번호 → 행) — 행마다 다시 만들지 않게
@@ -119,7 +125,7 @@ var RowRules = {
     }
     return "";
   },
-  ownsTask(row, rows, u, byId) { return !!(u && u.name) && this.ownerOf(row, rows, byId) === String(u.name).trim(); },
+  ownsTask(row, rows, u, byId) { return this.isMe(this.ownerOf(row, rows, byId), u); },
   idMap(rows) { return new Map((rows || []).map(r => [String(r.id), r])); },
   _list(v) { return Array.isArray(v) ? v : (v ? [v] : []); },
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
@@ -127,9 +133,9 @@ var RowRules = {
   // 남의 회의: 자기가 담당인 Action Item 만 (추가 · 삭제 · 담당 바꾸기 없이)
   _ownActionsOnly(cur, base, u) {
     if (this._diffKeys(cur, base).some(f => f !== "actionItems" && f !== "updatedAt")) return false;
-    const a = cur.actionItems || [], b = base.actionItems || [], name = String(u.name || "").trim();
+    const a = cur.actionItems || [], b = base.actionItems || [];
     if (a.length !== b.length) return false;
-    return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && String(b[i].owner || "").trim() === name && x.owner === b[i].owner));
+    return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && this.isMe(b[i].owner, u) && x.owner === b[i].owner));
   },
   // 이 역할이 파티션을 base → cur 로 바꿔도 되는가 → "" = 됨, 아니면 이유
   check(key, role, u, cur, base) {

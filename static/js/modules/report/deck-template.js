@@ -78,14 +78,14 @@ var DeckTemplate = {
       const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
-    const acts = (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
+    const acts = (SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
     const actOpen = acts.filter(a => !a.done).length;
     const actDel = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate).length;
 
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
     const isDelayed = t => {
-      if (typeof SimpleDashboardV2 !== "undefined" && SimpleDashboardV2._isWbsDelayed) return SimpleDashboardV2._isWbsDelayed(t, refDate);
+      if (SimpleDashboardV2._isWbsDelayed) return SimpleDashboardV2._isWbsDelayed(t, refDate);
       return t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100);
     };
     const delayed = leaves.filter(isDelayed);
@@ -111,7 +111,7 @@ var DeckTemplate = {
       서브시스템: t.system || "-",
       ID: t.id || "-",
       작업명: t.name || "-",
-      담당자: t.owner || "-",
+      담당자: Who.name(t.owner) || "-",
       종료일: t.pEnd || "-",
       실적: `${Math.round(parseFloat(t.aProg) || 0)}%`
     }));
@@ -335,7 +335,7 @@ var DeckTemplate = {
     if (typeof ExcelSync._triggerDownload === "function") {
       ExcelSync._triggerDownload(blob, "IOSTAR_주간보고서_커스텀_기본양식.pptx");
     }
-    if (typeof showToast === "function") showToast(`📥 커스텀 기본 양식(IOSTAR_주간보고서_커스텀_기본양식.pptx)${slideNote}을 내려받았습니다. 디자인·로고를 수정하거나 {{키}}를 배치해 커스텀 양식으로 올려보세요.`);
+    showToast(`📥 커스텀 기본 양식(IOSTAR_주간보고서_커스텀_기본양식.pptx)${slideNote}을 내려받았습니다. 디자인·로고를 수정하거나 {{키}}를 배치해 커스텀 양식으로 올려보세요.`);
   },
 
   async upload(event) {
@@ -359,7 +359,7 @@ var DeckTemplate = {
         uploadedAt: DayUtil.stamp(16)
       };
       if (ExecDeck.saveOptions) ExecDeck.saveOptions({ design: "custom" });
-      if (typeof persistChanges === "function") persistChanges();
+      persistChanges();
       this.renderSettings();
       if (ReportTabs.cur === "deck") ReportTabs.renderDeck();
       showToast(`✅ 커스텀 PPTX 양식 [${file.name}]을 등록했습니다 (감지된 치환 키 ${keys.length}개). [💾 저장]을 눌러 기록하세요.`);
@@ -371,7 +371,7 @@ var DeckTemplate = {
   reset() {
     const st = this._store();
     if (st && st.deck) delete st.deck;
-    if (typeof persistChanges === "function") persistChanges();
+    persistChanges();
     this.renderSettings();
     if (ReportTabs.cur === "deck") ReportTabs.renderDeck();
     showToast("↩️ 커스텀 PPTX 양식을 삭제했습니다.");

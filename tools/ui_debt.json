@@ -47,7 +47,7 @@
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 0,
-  "js/modules/meeting": 38,
+  "js/modules/meeting": 22,
   "js/modules/progress": 22,
   "js/modules/report": 13,
   "js/modules/requirement": 0,
@@ -55,7 +55,7 @@
   "js/modules/staffing": 0,
   "js/modules/todo": 0,
   "js/modules/wbs": 0,
-  "js/modules/weekly": 1,
+  "js/modules/weekly": 0,
   "js/simple": 0
  },
  "js_inline": {
@@ -67,7 +67,7 @@
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 1,
-  "js/modules/meeting": 41,
+  "js/modules/meeting": 33,
   "js/modules/progress": 12,
   "js/modules/report": 5,
   "js/modules/requirement": 0,
@@ -82,7 +82,7 @@
   "css_important": 0,
   "html_inline": 178,
   "html_inline_hex": 0,
-  "js_hex": 105,
-  "js_inline": 122
+  "js_hex": 88,
+  "js_inline": 114
  }
 }

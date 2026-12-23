@@ -96,7 +96,7 @@ var MailReport = {
       const curPhase = this._activePhaseOf(wbs, sys, refDate);
 
       return {
-        code: sys, domain: meta.domain || "공통", pm: meta.pm || (lv1 && lv1.owner) || "",
+        code: sys, domain: meta.domain || "공통", pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "",
         weight: parseFloat(meta.weight) || Math.round(100 / Math.max(1, order.length)),
         pProg, aProg, rate, curPhase, delayed,
         reqs: sReqs, reqDone, reqProg, reqWait,
@@ -199,7 +199,7 @@ var MailReport = {
     if (incIssues && c.riskReport && c.riskReport.items.length) {
       const items = c.riskReport.items || [];
       L.push(`■ 리스크 · 이슈 (등록 ${items.length}건)`);
-      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${r.owner ? ` · ${r.owner}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
+      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${Who.name(r.owner) ? ` · ${Who.name(r.owner)}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
       if (items.length > 10) L.push(`    - 외 ${items.length - 10}건은 첨부 보고서 참조`);
     }
 
@@ -432,9 +432,9 @@ var MailReport = {
         document.execCommand("copy");
         ta.remove();
       }
-      if (typeof showToast === "function") showToast(okMsg);
+      showToast(okMsg);
     } catch (e) {
-      if (typeof showToast === "function") showToast("⚠️ 클립보드 복사 실패 — 텍스트를 직접 선택해 복사해 주세요.");
+      showToast("⚠️ 클립보드 복사 실패 — 텍스트를 직접 선택해 복사해 주세요.");
     }
   },
   copySubject() { return this._copyText((document.getElementById("mrSubject") || {}).value || "", "📋 메일 제목을 복사했습니다."); },

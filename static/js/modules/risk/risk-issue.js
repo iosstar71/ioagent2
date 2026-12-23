@@ -9,7 +9,7 @@ var RiskIssue = {
   IMPACT: ["상", "중", "하"],
   STATUS: ["진행", "종료"],
 
-  list() { return typeof riskData !== "undefined" && Array.isArray(riskData) ? riskData : []; },
+  list() { return Array.isArray(riskData) ? riskData : []; },
   keyOf(r) { return String((r && (r._uid || r.id)) || ""); },
   find(key) { return this.list().find(r => this.keyOf(r) === String(key)); },
   _in(sys, systems) { return !systems || !sys || systems.indexOf(sys) !== -1; },
@@ -52,8 +52,8 @@ var RiskIssue = {
     this.refresh();
   },
   refresh() {
-    if (typeof SimpleDashboardV2 !== "undefined" && document.getElementById("tab-ops-v2") && document.getElementById("tab-ops-v2").classList.contains("active")) SimpleDashboardV2.renderOps();
-    if (typeof WeeklyView !== "undefined" && WeeklyView.refreshIfOpen) WeeklyView.refreshIfOpen();
+    if (document.getElementById("tab-ops-v2") && document.getElementById("tab-ops-v2").classList.contains("active")) SimpleDashboardV2.renderOps();
+    if (WeeklyView.refreshIfOpen) WeeklyView.refreshIfOpen();
   },
 
   // ---- 화면 (현황 › 지연·이슈 맨 위 카드) ----
@@ -66,7 +66,7 @@ var RiskIssue = {
     const regBody = reg.length ? reg.map(r => `<tr class="u-pointer" data-rec-key="${this._esc(this.keyOf(r))}" data-click="RecordPanel.open" data-click-args='${UiEvents.args("risk", this.keyOf(r))}'>
         <td class="u-tc">${this.kindTag(r.kind)}</td><td><b class="u-c-primary">${this._esc(r.id)}</b></td><td class="u-tc">${this._esc(r.system || I18N.t("공통"))}</td>
         <td>${this._esc(r.title)}</td><td class="u-tc">${this._esc(I18N.t(r.impact || "-"))}</td><td>${this._esc(r.action || "-")}</td>
-        <td class="u-tc">${this._esc(r.owner || "-")}</td><td class="u-tc">${this._esc(r.dueDate || "-")}</td></tr>`).join("")
+        <td class="u-tc">${this._esc(Who.name(r.owner) || "-")}</td><td class="u-tc">${this._esc(r.dueDate || "-")}</td></tr>`).join("")
       : `<tr><td colspan="8" class="u-tc u-c-muted">${this._esc(I18N.t("등록한 리스크 · 이슈가 없습니다."))}</td></tr>`;
     return `<div class="card u-mb-12 risk-card">
       <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
@@ -82,7 +82,7 @@ var RiskIssue = {
   // ---- 보고서 자료 (주간보고 스냅샷 riskReport — 작성 완료 시점 값) ----
   reportData(rep) {
     const systems = rep && rep.scope === "SYS" && rep.scopeValue ? [rep.scopeValue] : null;
-    return { items: this.registered(systems).map(r => ({ kind: r.kind, id: r.id, system: r.system || "", title: r.title || "", impact: r.impact || "", action: r.action || "", owner: r.owner || "", dueDate: r.dueDate || "", status: r.status || "" })) };
+    return { items: this.registered(systems).map(r => ({ kind: r.kind, id: r.id, system: r.system || "", title: r.title || "", impact: r.impact || "", action: r.action || "", owner: Who.name(r.owner) || "", dueDate: r.dueDate || "", status: r.status || "" })) };
   }
 };
 window.RiskIssue = RiskIssue;

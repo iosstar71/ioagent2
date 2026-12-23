@@ -28,7 +28,7 @@ Object.assign(MeetingManager, {
         const minSys = (document.getElementById("minutesFilterSubsystem") && document.getElementById("minutesFilterSubsystem").value) || "ALL";
         const minMonth = (document.getElementById("minutesFilterMonth") && document.getElementById("minutesFilterMonth").value) || "ALL";
         container.innerHTML = `
-          <div class="u-tc u-c-muted u-bg-main u-r-8" style="padding:40px; border:1px dashed var(--border-color);">
+          <div class="u-tc u-c-muted u-bg-main u-r-8" style="padding:40px; border:1px dashed var(--line);">
             📅 선택된 조회 조건(서브시스템: <b>${minSys === "ALL" ? "전체" : minSys}</b>, 회의 월: <b>${minMonth === "ALL" ? "전체" : minMonth}</b>)에 해당하는 회의 일정이 없습니다.
             <br><br>
             <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 해당 월에 신규 회의 등록</button>
@@ -60,7 +60,7 @@ Object.assign(MeetingManager, {
 
     if (!mtg) {
       container.innerHTML = `
-        <div class="u-tc u-c-muted u-bg-main u-r-8" style="padding:40px; border:1px dashed var(--border-color);">
+        <div class="u-tc u-c-muted u-bg-main u-r-8" style="padding:40px; border:1px dashed var(--line);">
           📅 선택된 회의가 없습니다. 상단에서 회의를 선택하거나 신규 회의 일정을 먼저 등록해주세요.
           <br><br>
           <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 신규 회의 일정 등록</button>
@@ -114,7 +114,7 @@ Object.assign(MeetingManager, {
           <div><b class="u-c-muted">📅 회의 일자:</b> <strong>${mtg.date}</strong></div>
           <div><b class="u-c-muted">⏰ 회의 시간:</b> ${mtg.startTime} ~ ${mtg.endTime}</div>
           <div><b class="u-c-muted">📍 회의 장소:</b> ${escapeHtml(mtg.location || "-")}</div>
-          <div><b class="u-c-muted">👤 주관/발표:</b> <strong>${escapeHtml(mtg.host || "-")}</strong></div>
+          <div><b class="u-c-muted">👤 주관/발표:</b> <strong>${escapeHtml(Who.name(mtg.host) || "-")}</strong></div>
         </div>
         <div class="u-mt-8 u-fs-sm">
           <b class="u-c-sub">💡 회의 목적 및 총괄 요약:</b>
@@ -129,7 +129,7 @@ Object.assign(MeetingManager, {
           <div class="u-flex u-gap-6 u-ai-center">
             <select class="u-fs-xs" id="selQuickAddUser" style="padding:2px 6px;">
               <option value="">-- 등록된 멤버 빠른 선택 --</option>
-              ${((typeof projectUsers !== "undefined" && Array.isArray(projectUsers)) ? projectUsers : []).map(u => `<option value="${escapeHtml(u.name)}|${escapeHtml(u.dept)}">${escapeHtml(u.name)} (${escapeHtml(u.dept || u.role)})</option>`).join("")}
+              ${((Array.isArray(projectUsers)) ? projectUsers : []).map(u => `<option value="${escapeHtml(u.name)}|${escapeHtml(u.dept)}">${escapeHtml(u.name)} (${escapeHtml(u.dept || u.role)})</option>`).join("")}
             </select>
             <input class="u-fs-xs" type="text" id="inCustomAttendee" placeholder="성명(소속/역할)" style="padding:2px 6px; width:130px;">
             <button class="btn btn-secondary btn-xs" data-click="MeetingManager.addAttendee">＋ 참석자 추가</button>
@@ -137,7 +137,7 @@ Object.assign(MeetingManager, {
         </div>
         <div class="u-wrap u-gap-8" id="attendeesChipsContainer" style="display:flex; padding-top:6px;">
           ${((mtg.attendees || []).map((att, aIdx) => `
-            <div class="attendee-chip u-bd u-r-20 u-fs-xs u-iflex u-ai-center u-gap-6" style="background:var(--tint-info); padding:4px 10px;">
+            <div class="attendee-chip u-bd u-r-20 u-fs-xs u-iflex u-ai-center u-gap-6" style="background:var(--primary-tint); padding:4px 10px;">
               <span class="u-bold u-c-info">${escapeHtml(att.name)}</span>
               <span class="u-c-muted" style="font-size:var(--fs-2xs, 10px);">(<span>${escapeHtml(att.dept || "부서")}</span>/<span>${escapeHtml(att.role || "참석")}</span>)</span>
               <select data-change="MeetingManager.updateAttendance" data-change-args="${UiEvents.args(aIdx, "$value")}" style="font-size:var(--fs-2xs, 10px); padding:1px 3px; border:none; background:transparent; font-weight:bold; color:${att.attendance === "불참" ? "var(--chart-bad-text)" : "var(--chart-good-text)"};">
@@ -160,7 +160,7 @@ Object.assign(MeetingManager, {
         <div class="u-col u-gap-12 u-mt-8" id="agendasContainer" style="display:flex;">
           ${((mtg.agendas || []).map((agd, gIdx) => `
             <div class="agenda-item-card u-bg-card u-bd u-r-8 u-p-12" style="box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-              <div class="u-flex u-jc-between u-ai-center u-mb-8" style="border-bottom:1px solid var(--bg-main); padding-bottom:6px;">
+              <div class="u-flex u-jc-between u-ai-center u-mb-8" style="border-bottom:1px solid var(--bg); padding-bottom:6px;">
                 <div class="u-flex u-ai-center u-gap-8" style="width:75%;">
                   <span class="u-fs-xs u-bold u-r-10" style="background:var(--tint-info-text); color:white; padding:2px 8px;">안건 #${gIdx + 1}</span>
                   <input class="u-bold u-fs-base u-w100 u-bd u-r-4" type="text" value="${escapeHtml(agd.title)}" data-change="MeetingManager.updateAgendaTitle" data-change-args="${UiEvents.args(gIdx, "$value")}" placeholder="안건 명칭을 입력하세요" style="padding:3px 8px;">
@@ -178,7 +178,7 @@ Object.assign(MeetingManager, {
                   <label class="u-fs-xs u-bold u-block u-mb-4" style="color:var(--chart-good-text);">
                     ✅ 결정 사항 및 실행 합의 내용
                   </label>
-                  <textarea class="u-w100 u-fs-xs u-p-6 u-bd u-r-4" rows="4" data-change="MeetingManager.updateAgendaDecision" data-change-args="${UiEvents.args(gIdx, "$value")}" style="resize:vertical; background:var(--tint-ok);" placeholder="안건 논의 결과 도출된 합의 사항, 후속 일정, 정책 결정을 구체적으로 기록하세요.">${escapeHtml(agd.decision || "")}</textarea>
+                  <textarea class="u-w100 u-fs-xs u-p-6 u-bd u-r-4" rows="4" data-change="MeetingManager.updateAgendaDecision" data-change-args="${UiEvents.args(gIdx, "$value")}" style="resize:vertical; background:var(--ok-bg);" placeholder="안건 논의 결과 도출된 합의 사항, 후속 일정, 정책 결정을 구체적으로 기록하세요.">${escapeHtml(agd.decision || "")}</textarea>
                 </div>
               </div>
             </div>
@@ -196,14 +196,14 @@ Object.assign(MeetingManager, {
           <table class="matrix-table" id="meetingMinutesActionTable">
             <thead>
               <tr>
-                <th style="width:90px;">ID</th>
+                <th class="lw-90">ID</th>
                 <th>Action Item 명칭</th>
                 <th>세부 Task 내용</th>
-                <th style="width:100px;">요청자</th>
-                <th style="width:100px;">담당자</th>
-                <th style="width:100px;">완료 예정일</th>
-                <th style="width:85px;">상태</th>
-                <th style="width:110px;">관리</th>
+                <th class="lw-100">요청자</th>
+                <th class="lw-100">담당자</th>
+                <th class="lw-100">완료 예정일</th>
+                <th class="lw-85">상태</th>
+                <th class="lw-110">관리</th>
               </tr>
             </thead>
             <tbody>
@@ -214,8 +214,8 @@ Object.assign(MeetingManager, {
                     <td class="u-tc u-bold u-c-info">${escapeHtml(act.id)}</td>
                     <td class="u-bold">${escapeHtml(act.title)}</td>
                     <td>${escapeHtml(act.content || "-")}</td>
-                    <td class="u-tc">${escapeHtml(act.requester || "-")}</td>
-                    <td class="u-tc u-bold u-c-info">${escapeHtml(act.owner || "-")}</td>
+                    <td class="u-tc">${escapeHtml(Who.name(act.requester) || "-")}</td>
+                    <td class="u-tc u-bold u-c-info">${escapeHtml(Who.name(act.owner) || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
                       <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(String(act.id), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${act.status === "완료" ? "var(--chart-good-text)" : "var(--primary)"};">

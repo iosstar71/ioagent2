@@ -18,7 +18,7 @@
 //  audit    [Workgroup] 감사 로그에 지운 행을 남기는 자료와 그 이름
 //  sys      서브시스템 이름이 들어가는 칸 (없으면 part 가 system 인 묶음의 system) — 「목록[].칸」 행 안 목록, 「칸@키=값」 그 행만.
 //           서브시스템 이름 바꾸기 · 지우기 확인이 이것으로 모든 자료를 찾음 (SubsysData)
-//  who      멤버 이름이 들어가는 칸 (담당자 · 요청자 · 주관 · 참석자 — 담당 Task 권한이 이름으로 정해짐). 같은 꼴 · 멤버 이름 바꾸기가 씀 (MemberData)
+//  who      사람 칸 (담당자 · 요청자 · 주관) — 멤버면 멤버 ID 로 저장, 화면 · 보고서는 이름 (Who). 멤버가 아니면 글자 그대로 (참석자 명단은 글자)
 //  io       엑셀 · 자료 내려받기/올리기 · 파일 병합의 자료 종류 — k 종류 이름 · n 순서 · group work(서브시스템 단위로 바꿈) | collab(고치고 추가) | base(프로젝트 기준) | none(병합 표에 없음)
 //           unit sys|prj · icon · label · file(파일 이름) · desc · sheet(시트 이름) · rx(시트 이름으로 찾기) · scopeEl · tab (목록 정의가 없는 화면의 서브시스템 필터 · 화면 — WBS) · edition
 //           wb 전체 엑셀 통합 파일(마스터 워크북)의 묶음 제목 — 괄호 안 영어로 예전 파일의 묶음도 알아봄
@@ -40,7 +40,7 @@ var DATASETS = /*DATA-JSON*/{
   "staffingData":            {"sys": ["subsystem"], "part": null, "scope": "master", "label": "투입 인력", "stamp": true, "task": true},
   "noticesData":             {"part": "id", "scope": "shared", "label": "공지", "stamp": true, "task": true, "io": {"k": "notices", "n": 13, "group": "none", "unit": "prj", "label": "공지", "rx": "공지"}},
   "communicationsData":      {"part": "id", "scope": "shared", "label": "게시판", "stamp": true, "task": true, "io": {"k": "comms", "n": 14, "group": "none", "unit": "prj", "label": "게시판", "rx": "소통"}},
-  "meetingsData":            {"who": ["host", "attendees[].name", "actionItems[].owner", "actionItems[].requester"], "sys": ["system"], "part": "id", "scope": "shared", "label": "회의", "stamp": true, "reg": true, "body": ["attendees", "agendas"], "view": true, "task": true, "io": {"k": "meetings", "n": 9, "group": "collab", "unit": "sys", "icon": "📅", "label": "회의록 · Action Item", "file": "회의", "desc": "서브시스템 회의 (+ 종합 회의)", "rx": "회의"}},
+  "meetingsData":            {"who": ["host", "actionItems[].owner", "actionItems[].requester"], "sys": ["system"], "part": "id", "scope": "shared", "label": "회의", "stamp": true, "reg": true, "body": ["attendees", "agendas"], "view": true, "task": true, "io": {"k": "meetings", "n": 9, "group": "collab", "unit": "sys", "icon": "📅", "label": "회의록 · Action Item", "file": "회의", "desc": "서브시스템 회의 (+ 종합 회의)", "rx": "회의"}},
   "weeklyReportsData":       {"sys": ["scopeValue@scope=SYS", "currentWeekTasks[].system", "nextWeekTasks[].system"], "part": "id", "scope": "weekly", "label": "주간보고", "body": ["currentWeekTasks", "nextWeekTasks", "snapshot"], "view": true, "task": true, "io": {"k": "weekly", "n": 8, "group": "collab", "unit": "sys", "icon": "📝", "label": "보고 (주간보고)", "file": "주간보고", "desc": "서브시스템 주간보고 (전체 범위면 종합 보고서 포함)", "rx": "주간\\s*보고"}},
   "todosData":               {"part": "id", "scope": "personal", "label": "내 할 일"},
   "theme":                   {"part": null, "scope": "pref", "label": "화면 테마", "global": true},

@@ -15,13 +15,13 @@ var MyWork = {
     const cur = W.findWeekForDate(rep), i = weeks.indexOf(cur);
     return { cur, next: weeks[i + 1] || null };
   },
-  // 내 Task: 담당자 칸에 내 이름이 들어 있는 최하위 Task (금주 · 차주 대상 또는 지연)
+  // 내 Task: 내가 담당인 최하위 Task (담당자 칸 = 멤버 ID, 예전 이름 글자도 — RowRules.ownsTask) (금주 · 차주 대상 또는 지연)
   myTasks() {
-    const u = AuthManager.getCurrentUser() || {}, name = String(u.name || "").trim();
-    if (!name) return [];
+    const u = AuthManager.getCurrentUser() || {};
+    if (!u.empNo) return [];
     const W = WeeklyReportManager, { cur, next } = this.week(), rep = DayUtil.rep();
     const byId = RowRules.idMap(wbsData);   // 담당자가 빈 Task 는 위 Task 의 담당자 (RowRules.ownerOf)
-    return (wbsData || []).filter(t => t.isLeaf && (RowRules.ownerOf(t, wbsData, byId) === name || String(t.owner || "").indexOf(name) !== -1)).map(t => {
+    return (wbsData || []).filter(t => t.isLeaf && RowRules.ownsTask(t, wbsData, u, byId)).map(t => {
       const st = DayUtil.status(t);
       const when = st.code === "delayed" ? "지연" : cur && W.isTaskInWeek(t, cur.startDate, cur.endDate) ? "금주"
         : next && W.isNextWeekTask(t, next.startDate, next.endDate, cur ? cur.endDate : rep) ? "차주" : "";
@@ -35,14 +35,14 @@ var MyWork = {
   },
 
   render() {
-    if (typeof MyWorkHello !== "undefined") MyWorkHello.render();
+    MyWorkHello.render();
     const box = document.getElementById("mwBody");
     if (box) {
       box.innerHTML = this._weeklyLine() + (this.isPm() ? "" : this._missingLine() + this._taskTable());
       ButtonStandard.apply(box);
       I18N.translateTree(box);
     }
-    if (typeof TodoCenter !== "undefined") TodoCenter.render();
+    TodoCenter.render();
   },
 
   _taskTable() {

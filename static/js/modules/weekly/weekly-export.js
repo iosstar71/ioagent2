@@ -69,13 +69,13 @@ var WeeklyExport = {
       (a.meetingDate >= start && a.meetingDate <= end) ||
       (a.dueDate && a.dueDate >= start && a.dueDate <= end) ||
       (a.status === "진행" && a.dueDate && a.dueDate <= end)))
-      .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: a.owner || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
+      .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: Who.name(a.owner) || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
   },
   _meetings(start, end) {
     if (typeof MeetingManager === "undefined") return [];
     return MeetingManager.getWeeklyMeetings(start, end).map(m => ({
       date: m.date, startTime: m.startTime || "", endTime: m.endTime || "", system: m.system || "ALL", title: m.title || "",
-      location: m.location || "", host: m.host || "", status: m.status || "",
+      location: m.location || "", host: Who.name(m.host) || "", status: m.status || "",
       agendaTitles: (m.agendas || []).map(a => a.title).filter(Boolean),
       decisions: (m.agendas || []).map(a => `${a.title}: ${a.decision || "합의"}`).join(" / ") || m.summary || ""
     }));
@@ -106,7 +106,7 @@ var WeeklyExport = {
   // 스냅샷 · 보고서가 쓰는 요구사항 · VOC 칸 (지금 자료 · 변경 이력 · 예전 스냅샷 모두 이 모양으로)
   _reqRow(r) { return { id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
   _vocRow(v) {
-    return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: v.requester || "", regDate: v.regDate || "", dueDate: v.dueDate || "", status: v.status || "",
+    return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: Who.name(v.requester) || "", regDate: v.regDate || "", dueDate: v.dueDate || "", status: v.status || "",
       judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "" };
   },
   _listsAt(at) {
@@ -134,7 +134,7 @@ var WeeklyExport = {
       sdlc: this._sdlc(),
       // 경영 보고 장표용: 지연 과업 · 마일스톤
       delayed: (wbsData || []).filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed")
-        .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: t.owner || "", bVar: Baseline.varOf(t, projectConfig) })),
+        .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: Who.name(t.owner) || "", bVar: Baseline.varOf(t, projectConfig) })),
       // 외부 의존 · 선행 현안 — 작성 화면에서 체크한 줄 + 한 줄 조치 (DepStatus.reportData)
       depReport: DepStatus.reportData(rep),
       // 리스크 · 이슈 — 등록한 것 (보기 · PPT · 메일 공통)
@@ -194,8 +194,8 @@ var WeeklyExport = {
     };
     // 2·3. 금주 실적 / 차주 계획
     const taskRow = (t, cur) => cur
-      ? [t.system || "", t.manual ? "직접입력" : (t.wbsId || ""), t.name || "", t.owner || "", t.manual ? "-" : pct(t.pProg), t.manual ? "-" : pct(t.aProg), t.status || "", t.detail || ""]
-      : [t.system || "", t.manual ? "직접입력" : (t.wbsId || ""), t.name || "", t.owner || "", t.manual ? "-" : pct(t.pProg), t.status || "", t.detail || ""];
+      ? [t.system || "", t.manual ? "직접입력" : (t.wbsId || ""), t.name || "", Who.name(t.owner) || "", t.manual ? "-" : pct(t.pProg), t.manual ? "-" : pct(t.aProg), t.status || "", t.detail || ""]
+      : [t.system || "", t.manual ? "직접입력" : (t.wbsId || ""), t.name || "", Who.name(t.owner) || "", t.manual ? "-" : pct(t.pProg), t.status || "", t.detail || ""];
     const s2 = {
       title: "2. 금주 추진 실적",
       texts: [["금주 실적 요약", rep.currentWeekSummary || "(작성된 요약 없음)"]],
@@ -220,7 +220,7 @@ var WeeklyExport = {
           r => `[${r[2]}] ${r[1]} ${r[3]} ${r[4]} — ${r[0]}, ${r[6]}${r[7] ? `: ${r[7]}` : ""}`, "외부 의존 · 선행 현안 없음")] : [])
         // 리스크 · 이슈: 등록한 것
         .concat(d.riskReport ? [T("리스크 · 이슈", ["구분", "ID", "서브시스템", "제목", "영향", "대응", "담당자", "완료 예정일"], [8, 9, 11, 34, 6, 30, 10, 10],
-          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, x.owner, x.dueDate]),
+          d.riskReport.items.filter(x => !x.system || inScope(x.system)).map(x => [x.kind, x.id, x.system || "공통", x.title, x.impact, x.action, Who.name(x.owner), x.dueDate]),
           r => `[${r[0]}] ${r[1]} ${r[3]}${r[5] ? ` → ${r[5]}` : ""}`, "리스크 · 이슈 없음")] : [])
     };
     // 4. 이슈 · 요구사항 · VOC
@@ -246,7 +246,7 @@ var WeeklyExport = {
           Object.keys(reqBySys).map(s => { const o = reqBySys[s]; return [s, `${o.tot}건`, `${o.add}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, `${Metrics.pct(o.done, o.tot)}%`]; }),
           r => `[${r[0]}] 요구사항 ${r[1]} (추가 ${r[2]}) 중 완료 ${r[4]} (완료율 ${r[6]}), 진행 ${r[3]}, 보류 ${r[5]}`, "요구사항 없음"),
         T("미완료 VOC · 결함", ["VOC ID", "서브시스템", "단계", "판정", "우선순위", "제목", "요청자", "목표일", "상태", "조치 내용"], [10, 11, 11, 9, 8, 30, 10, 11, 8, 32],
-          openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, v.requester, v.dueDate, v.status, v.action]),
+          openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, Who.name(v.requester), v.dueDate, v.status, v.action]),
           r => `[${r[1]}] ${r[0]} ${r[5]} (${[r[3], r[4]].filter(Boolean).join(", ")}, 목표 ${r[7] || "-"}, ${r[8]})${r[9] ? ` — ${r[9]}` : ""}`, "미완료 VOC 없음")
       ]
     };
@@ -262,7 +262,7 @@ var WeeklyExport = {
           mtg(d.meetingsNext).map(x => [x.date, `${x.startTime}~${x.endTime}`, x.system, x.title, `${x.host || "-"} / ${x.location || "-"}`]),
           r => `${r[0]} ${r[1]} ${r[3]} (${r[2]}, ${r[4]})`, "차주 예정 회의 없음"),
         T("Action Item (금주 도출 · 금주 마감 · 미완료)", ["ID", "서브시스템", "내용", "담당자", "목표일", "상태", "회의"], [10, 11, 34, 10, 11, 8, 26],
-          (d.actions || []).filter(a => !a.system || inScope(a.system)).map(a => [a.id, a.system, a.title, a.owner, a.dueDate, a.status, a.meetingTitle]),
+          (d.actions || []).filter(a => !a.system || inScope(a.system)).map(a => [a.id, a.system, a.title, Who.name(a.owner), a.dueDate, a.status, a.meetingTitle]),
           r => `${r[0]} ${r[2]} — 담당 ${r[3] || "-"}, 목표 ${r[4] || "-"}, ${r[5]}`, "해당 Action Item 없음")
       ]
     };
@@ -537,7 +537,7 @@ var ReportTabs = {
     return (sel && sel.value ? parseInt(sel.value, 10) : 0) || WeeklyReportManager.listWeek || ExecReport.week();
   },
   renderDeck(forceWeek) {
-    if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
+    if (DeckSettings.render) DeckSettings.render();
     const wn = this._populateOutputWeeks("rpDeckWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     MilestoneDeck.renderInfo();
     // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
@@ -569,7 +569,7 @@ var ReportTabs = {
     const wn = this._populateOutputWeeks("rpMailWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
     if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "mail") this.renderMail(wn); }); return; }
-    if (typeof MailReport !== "undefined") MailReport.refresh(wn);
+    MailReport.refresh(wn);
   },
   downloadDeck() { if (DeckTemplate.hasCustom()) return DeckTemplate.fillAndDownload(this.deckWeek()); return ExecDeck.downloadPptx(this.deckWeek()); }
 };

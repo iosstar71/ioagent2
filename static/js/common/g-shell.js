@@ -302,7 +302,7 @@ var GShell = {
     items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) { console.warn("[g-shell]", e); } }, 120); } });
     items.push({ kind: "관리", text: "법적 고지", sub: "", act: () => LegalNotice.open() });
     // 기록: ID · 이름(제목) · 담당(담당자 · 요청자 · 작성자) — 고르면 그 화면의 그 행으로 (보이는 부분만 그리는 목록도 VList 가 그 자리로)
-    const who = r => [r.owner, r.requester].filter(Boolean).join(" ");
+    const who = r => [Who.name(r.owner), Who.name(r.requester)].filter(Boolean).join(" ");
     const rec = (kind, list, title, tab, key) => (Array.isArray(list) ? list : []).forEach(r => r && items.push({ kind, text: `${r.id || ""} ${title(r) || ""}`.trim(), sub: [r.system, who(r)].filter(Boolean).join(" · "), act: () => tab === "tab-wbs" ? this.revealWbs(r.id) : this.reveal(tab, key ? key(r) : r.id) }));
     rec("WBS", wbsData, t => t.name, "tab-wbs");
     rec("요구사항", reqMasterData, r => r.name, "tab-req");
@@ -311,7 +311,7 @@ var GShell = {
     rec("산출물", deliverablesData, d => d.name, "tab-deliverables", d => d._uid || deliverablesData.indexOf(d));
     rec("패치", patchData, x => x.title, "tab-patch");
     rec("외부 의존", dependencyData, x => x.title, "tab-dep");
-    (typeof projectUsers !== "undefined" ? projectUsers : []).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) { console.warn("[g-shell]", e); } this.reveal(null, u.empNo); }, 200); } }));
+    (projectUsers).forEach(u => items.push({ kind: "멤버", text: `${u.name || ""} (${u.empNo})`, sub: u.dept || "", act: () => { this.go("tab-master"); setTimeout(() => { try { MasterSubTabs.show("users"); } catch (e) { console.warn("[g-shell]", e); } this.reveal(null, u.empNo); }, 200); } }));
     return items;
   },
   searchPalette(q) {

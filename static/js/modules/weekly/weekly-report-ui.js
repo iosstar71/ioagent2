@@ -308,8 +308,8 @@ Object.assign(WeeklyReportManager, {
     const detail = `<div class="wr-detail-cell">${detailInput}${multiHint}${expBtn}</div>`;
     // 담당자: WBS 과업은 WBS 담당자(보고서에 함께 저장), 직접 입력 항목은 입력
     const ownerCell = t.manual
-      ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(t.owner || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "owner", "$value")}">`
-      : `<span class="wr-owner">${escapeHtml(t.owner || "-")}</span>`;
+      ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(Who.name(t.owner) || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "owner", "$value")}">`
+      : `<span class="wr-owner">${escapeHtml(Who.name(t.owner) || "-")}</span>`;
     const remove = `<button class="btn btn-xs" data-btn="danger" title="이 항목을 보고서에서 제외" data-click="WeeklyReportManager.removeItem" data-click-args="${UiEvents.args(kind, t.id)}">✕</button>`;
     const wbsCell = t.manual ? `<span class="wr-manual-tag">직접입력</span>` : `<strong>${escapeHtml(t.wbsId)}</strong>`;
     const lvl = t.manual ? "-" : `L${t.level || 4}`;
@@ -465,7 +465,7 @@ Object.assign(WeeklyReportManager, {
     // 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
     const rvdBody = document.getElementById("wrReqVocDefectBody");
     if (rvdBody) {
-      const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [])
+      const sysList = (getAllSubsystemNames())
         .filter(s => inScope(s));
       const reqs = Array.isArray(reqMasterData) ? reqMasterData : [];
       const vocs = Array.isArray(vocData) ? vocData : [];
@@ -574,9 +574,9 @@ Object.assign(WeeklyReportManager, {
       item.style.padding = "10px 12px";
       item.style.marginBottom = "8px";
       item.style.borderRadius = "6px";
-      item.style.border = isSel ? "2px solid var(--primary)" : "1px solid var(--border-color)";
+      item.style.border = isSel ? "2px solid var(--primary)" : "1px solid var(--line)";
       item.style.cursor = "pointer";
-      item.style.background = isSel ? "var(--tint-info)" : "#ffffff";
+      item.style.background = isSel ? "var(--primary-tint)" : "var(--card)";
       item.style.transition = "all 0.15s ease";
       item.innerHTML = `
         <div class="u-flex u-jc-between u-ai-center u-mb-4">

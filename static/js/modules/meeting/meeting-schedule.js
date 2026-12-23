@@ -49,10 +49,10 @@ Object.assign(MeetingManager, {
     // 캘린더 요일 헤더 및 날짜/회의 시인성 100% 보장
     const calCard = document.getElementById("meetingCalendarCard");
     if (calCard) {
-      calCard.style.cssText = "background:var(--bg-card, #ffffff); border:1px solid var(--border-color, var(--border-color)); border-radius:8px; overflow:hidden; margin-bottom:14px; width:100%; box-sizing:border-box; color:var(--text-main); box-shadow:0 2px 6px rgba(0,0,0,0.05);";
+      calCard.style.cssText = "background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:14px; width:100%; box-sizing:border-box; color:var(--text); box-shadow:0 2px 6px rgba(0,0,0,0.05);";
       const calNav = calCard.querySelector(".cal-nav-bar");
       if (calNav) {
-        calNav.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:var(--lvl-1-bg, var(--bg-main)); border-bottom:2px solid var(--primary, var(--tint-info-text)); flex-wrap:wrap; gap:10px; color:var(--text-main);";
+        calNav.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:var(--lvl-1-bg, var(--bg)); border-bottom:2px solid var(--primary, var(--tint-info-text)); flex-wrap:wrap; gap:10px; color:var(--text);";
       }
       const titleSpan = document.getElementById("meetingCalTitle");
       if (titleSpan) {
@@ -65,37 +65,37 @@ Object.assign(MeetingManager, {
     // 평일 요일 타이틀(월,화,수,목,금)이 어떤 테마에서도 100% 선명하게 표시되도록 보장
     const daysArr = [
       { name: "일", color: "#dc2626", bg: "rgba(220, 38, 38, 0.08)", isSun: true },
-      { name: "월", color: "var(--text-main, #1e293b)", bg: "var(--lvl-1-bg, #f1f5f9)" },
-      { name: "화", color: "var(--text-main, #1e293b)", bg: "var(--lvl-1-bg, #f1f5f9)" },
-      { name: "수", color: "var(--text-main, #1e293b)", bg: "var(--lvl-1-bg, #f1f5f9)" },
-      { name: "목", color: "var(--text-main, #1e293b)", bg: "var(--lvl-1-bg, #f1f5f9)" },
-      { name: "금", color: "var(--text-main, #1e293b)", bg: "var(--lvl-1-bg, #f1f5f9)" },
+      { name: "월", color: "var(--text)", bg: "var(--lvl-1-bg)" },
+      { name: "화", color: "var(--text)", bg: "var(--lvl-1-bg)" },
+      { name: "수", color: "var(--text)", bg: "var(--lvl-1-bg)" },
+      { name: "목", color: "var(--text)", bg: "var(--lvl-1-bg)" },
+      { name: "금", color: "var(--text)", bg: "var(--lvl-1-bg)" },
       { name: "토", color: "#0284c7", bg: "rgba(2, 132, 199, 0.08)", isSat: true }
     ];
 
     const headerRow = document.createElement("div");
     headerRow.className = "cal-header-row";
-    headerRow.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; background:var(--lvl-1-bg, var(--bg-main)); border-bottom:2px solid var(--border-color, var(--border-color)); box-sizing:border-box;";
+    headerRow.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; background:var(--lvl-1-bg, var(--bg)); border-bottom:2px solid var(--line); box-sizing:border-box;";
     headerRow.innerHTML = daysArr.map((d, idx) => `
-      <div class="cal-header-cell ${d.isSun ? "sunday" : (d.isSat ? "saturday" : "")}" style="padding:10px 4px; text-align:center; font-size:var(--fs-base, 13px); font-weight:800; color:${d.color} !important; background:${d.bg}; border-right:${idx < 6 ? "1px solid var(--border-color, var(--border-color))" : "none"};">${d.name}</div>
+      <div class="cal-header-cell ${d.isSun ? "sunday" : (d.isSat ? "saturday" : "")}" style="padding:10px 4px; text-align:center; font-size:var(--fs-base, 13px); font-weight:800; color:${d.color} !important; background:${d.bg}; border-right:${idx < 6 ? "1px solid var(--line)" : "none"};">${d.name}</div>
     `).join("");
     gridEl.appendChild(headerRow);
 
     // Days container with strict 7-column grid
     const daysGrid = document.createElement("div");
     daysGrid.className = "cal-days-grid";
-    daysGrid.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; box-sizing:border-box; background:var(--border-color, var(--border-color)); gap:1px;";
+    daysGrid.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; box-sizing:border-box; background:var(--line); gap:1px;";
 
     // Blank cells before first day
     for (let i = 0; i < firstDay; i++) {
       const blank = document.createElement("div");
       blank.className = "cal-cell empty";
-      blank.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--bg-main, var(--bg-main)); opacity:0.55; cursor:default;";
+      blank.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--bg, var(--bg)); opacity:0.55; cursor:default;";
       daysGrid.appendChild(blank);
     }
 
     // 시스템 설정의 공휴일/작업자휴일 Map 완벽 구축
-    const holidays = (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.holidays)) ? projectConfig.holidays : [];
+    const holidays = (Array.isArray(projectConfig.holidays)) ? projectConfig.holidays : [];
     const holidayMap = new Map();
     holidays.forEach(h => {
       if (!h) return;
@@ -106,7 +106,7 @@ Object.assign(MeetingManager, {
       }
     });
 
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "";
+    const repDate = (projectConfig.reportDate) || "";
     // 캘린더 화면 서브시스템 필터 연동
     const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
 
@@ -124,16 +124,16 @@ Object.assign(MeetingManager, {
       const cell = document.createElement("div");
       cell.className = `cal-cell ${isSun || isHoliday ? "holiday" : ""} ${isSat ? "saturday" : ""} ${isToday ? "today-cell" : ""}`;
       if (!cell.dataset) cell.dataset = {}; cell.dataset.date = dateStr; cell.setAttribute("data-date", dateStr);
-      cell.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--bg-card, #ffffff); cursor:pointer; color:var(--text-main); transition:background 0.15s ease, transform 0.1s ease;";
+      cell.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--card); cursor:pointer; color:var(--text); transition:background 0.15s ease, transform 0.1s ease;";
       if (isHoliday) {
         cell.style.backgroundColor = isCustomHoliday ? "rgba(245, 158, 11, 0.12)" : "rgba(239, 68, 68, 0.12)";
       } else if (isToday) {
-        cell.style.backgroundColor = "var(--lvl-2-bg, var(--tint-info))";
+        cell.style.backgroundColor = "var(--lvl-2-bg, var(--primary-tint))";
         cell.style.outline = "2px solid var(--primary, var(--primary))";
         cell.style.zIndex = "1";
       }
-      cell.onmouseenter = () => { if (!isToday) cell.style.backgroundColor = "var(--lvl-3-bg, var(--bg-main))"; };
-      cell.onmouseleave = () => { if (!isToday) cell.style.backgroundColor = isHoliday ? (isCustomHoliday ? "rgba(245, 158, 11, 0.12)" : "rgba(239, 68, 68, 0.12)") : "var(--bg-card, #ffffff)"; };
+      cell.onmouseenter = () => { if (!isToday) cell.style.backgroundColor = "var(--lvl-3-bg, var(--bg))"; };
+      cell.onmouseleave = () => { if (!isToday) cell.style.backgroundColor = isHoliday ? (isCustomHoliday ? "rgba(245, 158, 11, 0.12)" : "rgba(239, 68, 68, 0.12)") : "var(--card)"; };
 
       // 서브시스템 필터 적용된 일자별 회의 목록
       const dayMtgs = (meetingsData || []).filter(item => {
@@ -148,9 +148,9 @@ Object.assign(MeetingManager, {
         const sysColor = this.getSubsystemColor(mtg.system);
         const isDone = mtg.status === "완료";
         const isCanceled = mtg.status === "취소";
-        const statusBorder = isDone ? "#16a34a" : (isCanceled ? "#94a3b8" : "var(--primary, #1e3a8a)");
-        const pillBg = isDone ? "#f0fdf4" : (isCanceled ? "#f8fafc" : "var(--lvl-2-bg, #eff6ff)");
-        const pillBorder = isDone ? "#bbf7d0" : (isCanceled ? "#e2e8f0" : "var(--border-color, #cbd5e1)");
+        const statusBorder = isDone ? "#16a34a" : (isCanceled ? "#94a3b8" : "var(--primary)");
+        const pillBg = isDone ? "#f0fdf4" : (isCanceled ? "#f8fafc" : "var(--lvl-2-bg)");
+        const pillBorder = isDone ? "#bbf7d0" : (isCanceled ? "#e2e8f0" : "var(--line)");
         
         mtgsHtml += `
           <div class="cal-meeting-pill ${isDone ? 'done' : (isCanceled ? 'canceled' : 'scheduled')}" 
@@ -158,16 +158,16 @@ Object.assign(MeetingManager, {
                data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1" 
                title="[${mtg.system}] ${escapeHtml(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
             <span class="cal-sys-tag" style="background:${sysColor}; color:#ffffff !important; padding:1px 4px; border-radius:3px; font-size:calc(10px * var(--fs-scale, 1)); font-weight:800; flex-shrink:0;">${escapeHtml(mtg.system)}</span>
-            <span class="cal-time u-bold u-noshrink" style="font-size:calc(10px * var(--fs-scale, 1)); color:var(--text-sub, var(--text-sub)) !important;">${escapeHtml(mtg.startTime || "")}</span>
-            <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1" style="color:var(--text-main, var(--text-main)) !important; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(mtg.title)}</span>
+            <span class="cal-time u-bold u-noshrink">${escapeHtml(mtg.startTime || "")}</span>
+            <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1">${escapeHtml(mtg.title)}</span>
           </div>
         `;
       });
 
       cell.innerHTML = `
         <div class="cal-date-header">
-          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "#ffffff !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text-main, var(--text-main)) !important"))};">${day}</span>
-          ${isHoliday ? `<span class="cal-holiday-tag" title="${escapeHtml(holidayName)}" style="background:${isCustomHoliday ? "var(--tint-warn)" : "#fee2e2"}; color:${isCustomHoliday ? "var(--chart-warn-text)" : "var(--chart-bad-text)"}; font-size:var(--fs-2xs, 10px); padding:1px 5px; border-radius:4px; font-weight:bold; margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:68px; display:inline-block;">${escapeHtml(holidayName)}</span>` : ""}
+          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "#ffffff !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text, var(--text)) !important"))};">${day}</span>
+          ${isHoliday ? `<span class="cal-holiday-tag" title="${escapeHtml(holidayName)}" style="background:${isCustomHoliday ? "var(--warn-bg)" : "#fee2e2"}; color:${isCustomHoliday ? "var(--chart-warn-text)" : "var(--chart-bad-text)"}; font-size:var(--fs-2xs, 10px); padding:1px 5px; border-radius:4px; font-weight:bold; margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:68px; display:inline-block;">${escapeHtml(holidayName)}</span>` : ""}
           <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(String(dateStr))}" title="이 날짜에 회의 등록">＋</button>
         </div>
         <div class="cal-meetings-list">${mtgsHtml}</div>
@@ -211,7 +211,7 @@ Object.assign(MeetingManager, {
     if (!modal) return;
     document.getElementById("meetingModalTitle").textContent = "📅 신규 회의 일정 등록";
     document.getElementById("modalMtgTitle").value = "";
-    document.getElementById("modalMtgDate").value = prefilledDate || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-01";
+    document.getElementById("modalMtgDate").value = prefilledDate || (projectConfig.reportDate) || "2027-06-01";
     document.getElementById("modalMtgStartTime").value = "10:00";
     document.getElementById("modalMtgEndTime").value = "11:30";
     document.getElementById("modalMtgLocation").value = "대회의실 (온·오프라인 병행)";
@@ -244,7 +244,7 @@ Object.assign(MeetingManager, {
     document.getElementById("modalMtgStartTime").value = m.startTime || "10:00";
     document.getElementById("modalMtgEndTime").value = m.endTime || "11:30";
     document.getElementById("modalMtgLocation").value = m.location || "";
-    document.getElementById("modalMtgHost").value = m.host || "";
+    document.getElementById("modalMtgHost").value = Who.name(m.host);
     document.getElementById("modalMtgStatus").value = m.status || "예정";
     document.getElementById("modalMtgNotes").value = m.notes || "";
 
@@ -290,7 +290,7 @@ Object.assign(MeetingManager, {
         target.startTime = startTime;
         target.endTime = endTime;
         target.location = location;
-        target.host = host;
+        target.host = Who.id(host);
         target.status = status;
         target.notes = notes;
         target.updatedAt = DayUtil.stamp();
@@ -331,7 +331,7 @@ Object.assign(MeetingManager, {
       showToast("✅ 신규 회의 일정이 성공적으로 등록되었습니다.");
     }
 
-    if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
+    if (SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
     this.closeMeetingModal();
     this._saveNow();
     this.render();
@@ -350,7 +350,7 @@ Object.assign(MeetingManager, {
         this._saveNow();
         this.render();
         showToast("🗑️ 회의 일정이 삭제되었습니다.");
-        if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
+        if (SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
       }
     });
   },
@@ -388,7 +388,7 @@ var MeetingList = {
     this._no = new Map(filtered.map((m, i) => [String(m.id), i + 1]));
     ListKit.paintHead("meeting", document.getElementById("meetingTable"));
     VList.render(tbody, filtered, {
-      key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${m.host} ${m.system} ${m.status} ${m.notes || ""}`,
+      key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${Who.name(m.host)} ${m.system} ${m.status} ${m.notes || ""}`,
       empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="${ListKit.cols("meeting", "table").length}">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
       row: (m, idx) => ListKit.row("meeting", m, idx),
       after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })

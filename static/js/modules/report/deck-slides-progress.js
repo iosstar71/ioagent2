@@ -92,7 +92,7 @@ Object.assign(ExecDeck.SLIDES, {
       els.push(R(rx, 3.28, rw, 3.64, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
       const actions = delayedList.slice(0, 3).map(d => ({
         tag: d.system || "WBS", title: `${d.id} ${d.name}`,
-        desc: `계획 ${d.pProg}% / 실적 ${d.aProg}% (${d.aProg - d.pProg}%p) · ${d.owner || "-"}`, urgent: (d.aProg - d.pProg) <= -20
+        desc: `계획 ${d.pProg}% / 실적 ${d.aProg}% (${d.aProg - d.pProg}%p) · ${Who.name(d.owner) || "-"}`, urgent: (d.aProg - d.pProg) <= -20
       }));
       if (actions.length < 3 && pmIss !== "특이 현안 없음") {
         actions.push({ tag: "현안", title: "주간보고 핵심 이슈", desc: pmIss, urgent: true });
@@ -332,7 +332,7 @@ Object.assign(ExecDeck.SLIDES, {
       mark("단계별 공정 · 요구사항 · VOC · 결함 매트릭스");
       const els = headA4("단계별 진척 현황 (WBS · 요구사항 · VOC · 테스트 결함)");
       const reqs = c.data.reqs || [];
-      const domainOf = sys => ((rows.find(r => r[1] === sys) || [])[0]) || (typeof WBSEngine !== "undefined" ? WBSEngine.getSubsystemDomain(sys) : "");
+      const domainOf = sys => ((rows.find(r => r[1] === sys) || [])[0]) || (WBSEngine.getSubsystemDomain(sys));
       const tr = c.order.map(sys => {
         const row = rows.find(r => r[1] === sys) || [];
         const wp = num(row[6]), wa = num(row[7]), wr = Metrics.achv(wp, wa);
@@ -341,7 +341,7 @@ Object.assign(ExecDeck.SLIDES, {
         const vc = allVocs.filter(v => v.system === sys && v.status !== "삭제" && v.category !== "버그");
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
-        const dfDone = df.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) === "완료").length;
+        const dfDone = df.filter(d => (DefectList._getDefectStatus(d)) === "완료").length;
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,

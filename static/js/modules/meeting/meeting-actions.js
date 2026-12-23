@@ -89,8 +89,8 @@ Object.assign(MeetingManager, {
     document.getElementById("modalAiMeetingId").value = targetMtg ? targetMtg.id : "";
     document.getElementById("modalAiTitle").value = targetAct.title || "";
     document.getElementById("modalAiContent").value = targetAct.content || "";
-    document.getElementById("modalAiRequester").value = targetAct.requester || "";
-    document.getElementById("modalAiAssignee").value = targetAct.owner || "";
+    document.getElementById("modalAiRequester").value = Who.name(targetAct.requester);
+    document.getElementById("modalAiAssignee").value = Who.name(targetAct.owner);
     document.getElementById("modalAiTargetDate").value = targetAct.dueDate || "";
     document.getElementById("modalAiStatus").value = targetAct.status || "진행";
     modal.style.display = "flex";
@@ -112,7 +112,7 @@ Object.assign(MeetingManager, {
     }
     const c = (projectConfig.idPrefixConfig) || {};
     const prefix = (c.actPrefix || "ACT").trim().replace(/-+$/, "");
-    const sCode = meeting ? (typeof WBSEngine !== "undefined" ? WBSEngine.getSubsystemCode(meeting.system) : meeting.system) : "";
+    const sCode = meeting ? (WBSEngine.getSubsystemCode(meeting.system)) : "";
     const allActions = this.getAllActionItems();
     const count = allActions.length + 1;
     if (c.actUseSubCode !== false && sCode && sCode !== "ALL") {
@@ -148,8 +148,8 @@ Object.assign(MeetingManager, {
       if (act) {
         act.title = title;
         act.content = content;
-        act.requester = requester;
-        act.owner = owner;
+        act.requester = Who.id(requester);
+        act.owner = Who.id(owner);
         act.dueDate = dueDate;
         act.status = status;
       }

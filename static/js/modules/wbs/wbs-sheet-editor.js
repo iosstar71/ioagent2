@@ -131,7 +131,7 @@ var WbsSheetEditor = (function () {
         aStart: normDate(src && src.aStart),
         aEnd: normDate(src && src.aEnd),
         aProg: isLeaf && src && src.aProg !== undefined && src.aProg !== null && src.aProg !== "" ? String(src.aProg) : "",
-        owner: String((src && src.owner) || "").trim(),
+        owner: String((src && Who.name(src.owner)) || "").trim(),
         output: String((src && src.output) || "").trim(),
         pred: String((src && src.pred) || "").trim()
       };
@@ -559,6 +559,7 @@ var WbsSheetEditor = (function () {
       WBSEngine.sortAndAutoNumber(wbsData);
       WBSEngine.rollup(wbsData);
       WBSEngine.fillPhaseKeys(wbsData);   // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
+      Who.toIds();   // 붙인 담당자 이름 → 멤버 ID
       persistChanges();
       renderWbsTable();
       renderDashboard();

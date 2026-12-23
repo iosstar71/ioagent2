@@ -15,10 +15,10 @@ Object.assign(MeetingManager, {
       return;
     }
 
-    const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
+    const projName = (projectConfig.projectName) || "프로젝트";
     const blob = DocxBuilder.buildMeetingMinutesDocx(m, projName);
     const filename = ExcelSync.reportName("회의록", [m.system, m.title], "docx", String(m.date || "").replace(/-/g, ""));
-    if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
+    if (typeof ExcelSync._triggerDownload === "function") {
       ExcelSync._triggerDownload(blob, filename);
     }
     showToast(`📄 [회의록 워드 다운로드 완료] ${filename} 파일이 저장되었습니다.`);
@@ -30,7 +30,7 @@ Object.assign(MeetingManager, {
 
   exportActionItemsExcel() {
     const allActions = this.getAllActionItems().filter(a => a.status !== "삭제");
-    const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
+    const projName = (projectConfig.projectName) || "프로젝트";
 
     const rows = [
       { cells: [`[${projName}] 회의 도출 Action Item 통합 관리 대장`], styleId: 3, height: 28 },
@@ -39,7 +39,7 @@ Object.assign(MeetingManager, {
 
     allActions.forEach(a => {
       rows.push({
-        cells: [a.id, a.system || a.meetingSystem || "ALL", a.meetingTitle || "-", a.meetingDate || "-", a.title, a.content || "-", a.requester || "-", a.owner || "-", a.dueDate || "-", a.status],
+        cells: [a.id, a.system || a.meetingSystem || "ALL", a.meetingTitle || "-", a.meetingDate || "-", a.title, a.content || "-", Who.name(a.requester) || "-", Who.name(a.owner) || "-", a.dueDate || "-", a.status],
         styleId: 2,
         height: 22
       });
@@ -64,7 +64,7 @@ Object.assign(MeetingManager, {
   exportScheduleListExcel() {
     const filtered = ListKit.apply("meeting", meetingsData || []).rows;   // 화면의 필터 줄 · 상태 버튼 그대로
 
-    const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
+    const projName = (projectConfig.projectName) || "프로젝트";
     const scopeLabel = sysFilter === "ALL" ? "전체 서브시스템" : `${sysFilter} 서브시스템`;
 
     const rows = [
@@ -74,7 +74,7 @@ Object.assign(MeetingManager, {
 
     filtered.forEach((m, idx) => {
       rows.push({
-        cells: [idx + 1, m.system, m.title, m.date, `${m.startTime || ""}~${m.endTime || ""}`, m.location || "-", m.host || "-", m.status || "예정", m.notes || m.summary || "-"],
+        cells: [idx + 1, m.system, m.title, m.date, `${m.startTime || ""}~${m.endTime || ""}`, m.location || "-", Who.name(m.host) || "-", m.status || "예정", m.notes || m.summary || "-"],
         styleId: 2,
         height: 22
       });

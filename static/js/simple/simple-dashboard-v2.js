@@ -15,7 +15,7 @@ var SimpleDashboardV2 = {
 
   _refDate() {
     return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : null)
-      || (typeof projectConfig !== "undefined" && projectConfig.reportDate)
+      || (projectConfig.reportDate)
       || DayUtil.today();
   },
 
@@ -28,7 +28,7 @@ var SimpleDashboardV2 = {
   },
 
   _domOf(sys) {
-    return (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "";
+    return (WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "";
   },
 
   // 한 줄 요약 배너 (KPI 카드 대신 — 2026-12 사용자: 카드는 자리만 차지). 조각을 누르면 그 목록 (kind = 아래 지연 · 미결 현황 필터, tab = 화면)
@@ -140,7 +140,7 @@ var SimpleDashboardV2 = {
   },
 
   _filterBarHtml(prefix, filter, extraRightHtml) {
-    const domains = (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.domains)) ? projectConfig.domains : [];
+    const domains = (Array.isArray(projectConfig.domains)) ? projectConfig.domains : [];
     const allSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
     const sysOpts = filter.domain === "ALL" ? allSys : allSys.filter(s => this._domOf(s) === filter.domain);
     const esc = this._esc.bind(this);
@@ -166,14 +166,14 @@ var SimpleDashboardV2 = {
 
   _heroBannerHtml(wp, achv, gap, refDate) {
     const esc = this._esc.bind(this);
-    const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
-    const dayTxt = (typeof WBSEngine !== "undefined" && WBSEngine.getDayOfWeekText) ? WBSEngine.getDayOfWeekText(refDate) : "";
-    const wkLabel = (typeof WeekFmt !== "undefined" && WeekFmt.full) ? WeekFmt.full(refDate)
+    const projName = (projectConfig.projectName) || "프로젝트";
+    const dayTxt = (WBSEngine.getDayOfWeekText) ? WBSEngine.getDayOfWeekText(refDate) : "";
+    const wkLabel = (WeekFmt.full) ? WeekFmt.full(refDate)
       : ((document.getElementById("globalReportWeek")?.textContent || "").trim() || "-");
-    const pmUser = (typeof projectUsers !== "undefined" && Array.isArray(projectUsers))
+    const pmUser = (Array.isArray(projectUsers))
       ? projectUsers.find(u => u && (u.role === "PM" || (u.projectRoles && u.projectRoles[ProjectContext?.current]?.role === "PM")))
       : null;
-    const pmName = (pmUser && pmUser.name) || (typeof projectConfig !== "undefined" && projectConfig.pmName) || "-";
+    const pmName = (pmUser && pmUser.name) || (projectConfig.pmName) || "-";
     const level = achv >= 90 ? "ok" : (achv >= 80 ? "warn" : "bad");
     const statusLabel = level === "ok" ? "🟢 정상 공정 궤도" : (level === "warn" ? "🟡 공정 주의 관찰" : "🔴 공정 지연 경보");
     const gapText = gap >= 0 ? `+${Math.round(gap)}%p (계획 이상 추진)` : `${Math.round(gap)}%p (계획 대비 지연)`;
@@ -215,16 +215,16 @@ var SimpleDashboardV2 = {
     const inScope = sys => whole || systems.includes(sys);
     const esc = this._esc.bind(this);
 
-    const tasks = (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []).filter(t => t && inScope(t.system));
+    const tasks = (Array.isArray(wbsData) ? wbsData : []).filter(t => t && inScope(t.system));
     const leaves = tasks.filter(t => t.isLeaf !== false);
     const roots = tasks.filter(t => t.level === 1);
-    const wp = (roots.length && typeof WBSEngine !== "undefined" && WBSEngine.weightedProgress)
+    const wp = (roots.length && WBSEngine.weightedProgress)
       ? WBSEngine.weightedProgress(roots)
       : {
           plan: leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / leaves.length * 10) / 10 : 0,
           actual: leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.aProg) || 0), 0) / leaves.length * 10) / 10 : 0
         };
-    const achv = (typeof Metrics !== "undefined" && Metrics.achv) ? Metrics.achv(wp.plan, wp.actual, 1) : (wp.plan > 0 ? Math.round((wp.actual / wp.plan) * 1000) / 10 : 100);
+    const achv = (Metrics.achv) ? Metrics.achv(wp.plan, wp.actual, 1) : (wp.plan > 0 ? Math.round((wp.actual / wp.plan) * 1000) / 10 : 100);
     const gap = Math.round((wp.actual - wp.plan) * 10) / 10;
 
     // WBS와 동일한 지연 기준 적용
@@ -244,13 +244,13 @@ var SimpleDashboardV2 = {
     const sysRows = systems.map(sys => {
       const sRoots = tasks.filter(t => t.system === sys && t.level === 1);
       const sLeaves = leaves.filter(t => t.system === sys);
-      const swp = (sRoots.length && typeof WBSEngine !== "undefined" && WBSEngine.weightedProgress)
+      const swp = (sRoots.length && WBSEngine.weightedProgress)
         ? WBSEngine.weightedProgress(sRoots)
         : {
             plan: sLeaves.length ? Math.round(sLeaves.reduce((a, t) => a + (parseFloat(t.pProg) || 0), 0) / sLeaves.length * 10) / 10 : 0,
             actual: sLeaves.length ? Math.round(sLeaves.reduce((a, t) => a + (parseFloat(t.aProg) || 0), 0) / sLeaves.length * 10) / 10 : 0
           };
-      const sRate = (typeof Metrics !== "undefined" && Metrics.achv) ? Metrics.achv(swp.plan, swp.actual, 1) : 100;
+      const sRate = (Metrics.achv) ? Metrics.achv(swp.plan, swp.actual, 1) : 100;
       const sGap = Math.round((swp.actual - swp.plan) * 10) / 10;
       const sDel = sLeaves.filter(t => this._isWbsDelayed(t, refDate)).length;
       const sDone = sLeaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length;
@@ -322,14 +322,14 @@ var SimpleDashboardV2 = {
                     <td><b>${esc(t.system || "-")}</b></td>
                     <td><code>${esc(t.id || "-")}</code></td>
                     <td class="u-tl">${esc(t.name || "-")}</td>
-                    <td>${esc(t.owner || "-")}</td>
+                    <td>${esc(Who.name(t.owner) || "-")}</td>
                     <td>${esc(t.pEnd || "-")}</td>
                     <td><span class="ai-due is-late">${t.overdueDays > 0 ? `D+${t.overdueDays} 종료초과` : `진척 ${t.progGap}%p 지연`}</span></td>
                     <td>${Math.round(parseFloat(t.pProg) || 0)}% / <b>${Math.round(parseFloat(t.aProg) || 0)}%</b></td>
                   </tr>`,
       empty: `<tr><td colspan="7" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 WBS Task가 없습니다.</td></tr>` });
 
-    if (typeof DashboardChart !== "undefined" && typeof DashboardChart.renderSCurve === "function") {
+    if (typeof DashboardChart.renderSCurve === "function") {
       setTimeout(() => {
         const scSys = (f.system !== "ALL") ? f.system : "ALL";
         const scData = whole ? wbsData : tasks;
@@ -349,24 +349,24 @@ var SimpleDashboardV2 = {
     const whole = (filter.domain === "ALL" && filter.system === "ALL");
     const inScope = sys => whole || !sys || sys === "ALL" || sys === "공통" || systems.includes(sys);
 
-    const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData) ? reqMasterData : [])
+    const reqs = (Array.isArray(reqMasterData) ? reqMasterData : [])
       .filter(r => r && r.status !== "삭제" && inScope(r.system));
     const reqDone = reqs.filter(r => r.status === "완료").length;
     const reqOpen = reqs.length - reqDone;
-    const wbsAll = (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []);
+    const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const reqDelayed = reqs.filter(r => {
       if (r.status === "완료") return false;
       const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id);
       return linked.some(t => this._isWbsDelayed(t, refDate));
     });
 
-    const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : [])
+    const vocs = (Array.isArray(vocData) ? vocData : [])
       .filter(v => v && v.status !== "삭제" && v.category !== "버그" && inScope(v.system));
     const vocDone = vocs.filter(v => v.status === "완료").length;
     const vocOpen = vocs.length - vocDone;
     const vocDelayed = vocs.filter(v => v.status !== "완료" && v.dueDate && v.dueDate < refDate);
 
-    const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [])
+    const defs = (Array.isArray(defectData) ? defectData : [])
       .filter(d => {
         if (!d || !inScope(d.system)) return false;
         const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
@@ -376,7 +376,7 @@ var SimpleDashboardV2 = {
     const defOpen = defs.length - defDone;
     const defSevere = defs.filter(d => {
       const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
-      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
+      const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
     const defDelayed = defs.filter(d => {
@@ -385,7 +385,7 @@ var SimpleDashboardV2 = {
       return st !== "완료" && due && due < refDate;
     });
 
-    const acts = (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : [])
+    const acts = (SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : [])
       .filter(a => a && inScope(a.system));
     const actDone = acts.filter(a => a.done).length;
     const actOpen = acts.length - actDone;
@@ -408,9 +408,9 @@ var SimpleDashboardV2 = {
       const dd = Math.abs(this._diffDays(v.dueDate, refDate) || 0);
       delayItems.push({
         kind: "VOC", tab: "tab-voc", id: v.id, system: v.system || "-",
-        title: v.title || v.id, who: v.requester || "-", dueDate: v.dueDate,
+        title: v.title || v.id, who: Who.name(v.requester) || "-", dueDate: v.dueDate,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
-        judge: (typeof Metrics !== "undefined" && Metrics.judgeOf ? Metrics.judgeOf(v) : (v.judge || "미판정")),
+        judge: (Metrics.judgeOf ? Metrics.judgeOf(v) : (v.judge || "미판정")),
         status: v.status || "진행전"
       });
     });
@@ -419,9 +419,9 @@ var SimpleDashboardV2 = {
       const dd = Math.abs(this._diffDays(due, refDate) || 0);
       delayItems.push({
         kind: "결함", tab: "tab-defects", id: d.id, system: d.system || "-",
-        title: d.title || d.id, who: d.requester || "-", dueDate: due,
+        title: d.title || d.id, who: Who.name(d.requester) || "-", dueDate: due,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
-        judge: (typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정")),
+        judge: (Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정")),
         status: (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "진행전"))
       });
     });
@@ -429,7 +429,7 @@ var SimpleDashboardV2 = {
       const dd = Math.abs(this._diffDays(a.dueDate, refDate) || 0);
       delayItems.push({
         kind: "Action Item", tab: "tab-meeting", id: (a.raw && a.raw.id) || a.meetingDate || "-", system: a.system || "-",
-        title: `${a.title} (${a.meetingTitle})`, who: a.owner || "-", dueDate: a.dueDate,
+        title: `${a.title} (${a.meetingTitle})`, who: Who.name(a.owner) || "-", dueDate: a.dueDate,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
         judge: "회의후속", status: "미결"
       });
@@ -460,7 +460,7 @@ var SimpleDashboardV2 = {
       const svDel = d.vocDelayed.filter(x => x.system === sys).length;
       const sd = d.defs.filter(x => x.system === sys);
       const sdOpen = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료").length;
-      const sdSev = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료" && (typeof Metrics !== "undefined" && Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const sdSev = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료" && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
       const sdDel = d.defDelayed.filter(x => x.system === sys).length;
       const sa = d.acts.filter(x => x.system === sys);
       const saOpen = sa.filter(x => !x.done).length;
@@ -603,14 +603,14 @@ var SimpleDashboardV2 = {
                       <td>${esc(x.status)}</td>
                     </tr>`,
       empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>` });
-    if (typeof ButtonStandard !== "undefined" && ButtonStandard.apply) ButtonStandard.apply(root);
+    if (ButtonStandard.apply) ButtonStandard.apply(root);
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(root);
   },
 
   exportDelayExcel() {
     const d = this._collectOpsData(this._opsFilter);
     if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") {
-      if (typeof showToast === "function") showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
+      showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
       return;
     }
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
@@ -630,7 +630,7 @@ var SimpleDashboardV2 = {
       ? ExcelSync.reportName("기준일지연통합", [], "xlsx")
       : `기준일지연통합_${stamp}.xlsx`;
     if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
-    if (typeof showToast === "function") showToast(`기준일(${d.refDate}) 지연 통합 엑셀(${fname}, ${d.delayItems.length}건)을 내려받았습니다.`);
+    showToast(`기준일(${d.refDate}) 지연 통합 엑셀(${fname}, ${d.delayItems.length}건)을 내려받았습니다.`);
   }
 };
 window.SimpleDashboardV2 = SimpleDashboardV2;

@@ -217,12 +217,20 @@ def _rkey(r):
     return str(r["id"]) if r.get("id") is not None else str(r.get("_uid") or "")
 
 
+def is_me(v, user):
+    """사람 칸(담당자 · 요청자 · 주관)이 이 사용자인가 — 멤버 ID 로 저장 (예전 자료의 이름 글자도 받음). JS RowRules.isMe 와 같은 규칙"""
+    s = str(v or "").strip()
+    if not s or not user:
+        return False
+    return s.lower() == str(user.get("empNo") or "").lower() or (bool(str(user.get("name") or "").strip()) and s == str(user.get("name")).strip())
+
+
 def row_mine(key, row, user):
     if not isinstance(row, dict) or not user:
         return False
-    me, name = str(user.get("empNo") or "").lower(), str(user.get("name") or "").strip()
+    me = str(user.get("empNo") or "").lower()
     return ((row.get("regBy") and str(row["regBy"]).lower() == me) or (row.get("authorEmpNo") and str(row["authorEmpNo"]).lower() == me)
-            or (key == "meetingsData" and bool(name) and str(row.get("host") or "").strip() == name))
+            or (key == "meetingsData" and is_me(row.get("host"), user)))
 
 
 def owner_of(row, rows):
@@ -269,7 +277,6 @@ def row_filter(key, user, incoming, stored):
     d, c, e = _rule(role, "deleteOwn", key), _rule(role, "createOwn", key), _rule(role, "editOwn", key)
     if not (d or c or e):
         return incoming, 0
-    name = str(user.get("name") or "").strip()
 
     def one(x, b):
         """(받을 행, 되돌렸나)"""
@@ -284,8 +291,8 @@ def row_filter(key, user, incoming, stored):
         r = dict(b)                         # editOwn: 남의 글은 댓글 · 상태, 남의 회의는 내 Action Item 만
         if key == "meetingsData":
             mine_ai = {str(a.get("id")): a for a in (x.get("actionItems") or []) if isinstance(a, dict)}
-            r["actionItems"] = [dict(mine_ai[str(a.get("id"))], owner=a.get("owner")) if isinstance(a, dict) and name
-                                and str(a.get("owner") or "").strip() == name and str(a.get("id")) in mine_ai else a
+            r["actionItems"] = [dict(mine_ai[str(a.get("id"))], owner=a.get("owner")) if isinstance(a, dict)
+                                and is_me(a.get("owner"), user) and str(a.get("id")) in mine_ai else a
                                 for a in (b.get("actionItems") or [])]
         else:
             for f in row_fields(key):
@@ -320,7 +327,7 @@ def apply_patch(key, user, rows, items, stamp):
     fields = set(row_fields(key))
     own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
     own_sys = key in ((PERM.get("rows") or {}).get("ownSysRow") or [])
-    name = str(user.get("name") or "").strip()
+    name = str(user.get("name") or "").strip()   # 최종 수정 · 실적 입력 표시 (사람이 읽는 이름)
     out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
     conflicts, refused = [], []
     for it in items or []:
@@ -330,7 +337,7 @@ def apply_patch(key, user, rows, items, stamp):
         st, was = it.get("set") or {}, it.get("was") or {}
         why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields for f in st)
                else "notleaf" if key == "wbsData" and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
-               else "owner" if (own and (not name or owner_of(r, out) != name)) or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])))
+               else "owner" if (own and not is_me(owner_of(r, out), user)) or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])))
                else "")
         if why:
             refused.append({"id": str(it.get("id") or ""), "why": why})
@@ -428,9 +435,8 @@ def row_visible(key, r, user) -> bool:
     if key == "dependencyData":
         return _mine(user, r.get("system")) or any(owns(user.get("subsystem"), s) for s in (r.get("systems") or []))
     if key == "meetingsData":
-        name = str(user.get("name") or "")
-        return (_mine(user, r.get("system")) or (name and r.get("host") == name)
-                or any(isinstance(a, dict) and name and a.get("owner") == name for a in (r.get("actionItems") or [])))
+        return (_mine(user, r.get("system")) or is_me(r.get("host"), user)
+                or any(isinstance(a, dict) and is_me(a.get("owner"), user) for a in (r.get("actionItems") or [])))
     if key == "weeklyReportsData":
         return r.get("scope") == "SYS" and owns(user.get("subsystem"), r.get("scopeValue", ""))
     return _mine(user, r.get("system"))

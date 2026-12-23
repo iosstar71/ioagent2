@@ -35,7 +35,7 @@
 | `theme` | 화면 테마 (`light` · `dark` · `pop`) | 없음 | 개인 설정 |
 | `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) `{ sdlc: [], req: [], seen: [나중에 기본으로 더한 유형 중 이미 보여 준 코드] }` — 처음 값은 `WBSEngine.DEFAULT_SDLC_ORDER` · `DEFAULT_REQ_ORDER` | 없음 | 시스템 공통 |
 
-서브시스템 이름이 들어가는 칸은 `datasets.js` 의 `sys`(없으면 나눔 단위가 system 인 묶음의 `system`) — 멤버 `subsystem` · 외부 의존 `system` `systems` · 투입 인력 `subsystem` · 회의 `system` · 주간보고 `scopeValue`(범위 SYS) · `currentWeekTasks[].system` · `nextWeekTasks[].system`. 이름 바꾸기 · 지우기 확인은 이것으로 모든 자료를 찾음(`SubsysData`). 가중치 `weight` 빈 칸은 빈 칸 그대로 저장(계산 = 1). 멤버 이름이 들어가는 칸은 `who` — 담당자 `owner` · 요청자 `requester` · 회의 `host` `attendees[].name` `actionItems[].owner/requester` (담당 Task 권한이 이름으로 정해지므로 멤버 이름 바꾸기가 함께 바꿈 — `MemberData`, 투입 인력은 멤버 ID 로)
+서브시스템 이름이 들어가는 칸은 `datasets.js` 의 `sys`(없으면 나눔 단위가 system 인 묶음의 `system`) — 멤버 `subsystem` · 외부 의존 `system` `systems` · 투입 인력 `subsystem` · 회의 `system` · 주간보고 `scopeValue`(범위 SYS) · `currentWeekTasks[].system` · `nextWeekTasks[].system`. 이름 바꾸기 · 지우기 확인은 이것으로 모든 자료를 찾음(`SubsysData`). 가중치 `weight` 빈 칸은 빈 칸 그대로 저장(계산 = 1). 사람 칸은 `who` — 담당자 `owner` · 요청자 `requester` · 회의 `host` `actionItems[].owner/requester`: **멤버 ID** 로 저장(멤버가 아니면 글자), 화면 · 보고서는 이름(`Who.name`), 입력 · 엑셀은 이름 → ID(`Who.id`, 열 때 · `rebuildAll` 에서 `Who.toIds`), 「나인가」는 `RowRules.isMe` = 서버 `permission.is_me`(예전 이름 글자도 인정). 참석자 명단 `attendees[]` 은 글자
 
 ## 2. projectConfig
 

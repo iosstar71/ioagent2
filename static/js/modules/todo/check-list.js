@@ -24,17 +24,13 @@ var CheckList = {
     const own = Permission.ownSubsystem();
     return SubsysList.isAll(own) ? "" : SubsysList.label(own);
   },
-  userName() {
-    const u = AuthManager.getCurrentUser();
-    return (u && u.name) || "";
-  },
 
   // 화면의 조회 범위(대시보드 필터 + 내 담당만)에 들어가는지
   _inScope(systems, sys, person) {
     if (systems && systems.indexOf(sys) === -1) return false;
     if (this._mineNow !== undefined ? this._mineNow : this.mine()) {
-      const own = Permission.ownSubsystem(), name = this.userName();
-      return (!SubsysList.isAll(own) && SubsysList.has(own, sys)) || (!!name && !!person && String(person).indexOf(name) !== -1);
+      const own = Permission.ownSubsystem();
+      return (!SubsysList.isAll(own) && SubsysList.has(own, sys)) || RowRules.isMe(person, AuthManager.getCurrentUser());
     }
     return true;
   },
@@ -67,7 +63,7 @@ var CheckList = {
     // 선행 지연 영향: 내(조회 범위) Task 의 선행 Task 가 늦거나 일정이 겹침
     const pw = WBSEngine.predWarnings(wbsData || [], rep);
     const predHit = [...pw.entries()].filter(([t]) => this._inScope(systems, t.system, t.owner)).map(([t, r]) => ({ t, r }));
-    const defects = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => d && d.status !== "삭제" && d.status !== "완료" && d.status !== "완료" && this._inScope(systems, d.system, d.owner));
+    const defects = (Array.isArray(defectData) ? defectData : []).filter(d => d && d.status !== "삭제" && d.status !== "완료" && d.status !== "완료" && this._inScope(systems, d.system, d.owner));
     // 외부 의존: 지연 · 주의 · 미확인 (내 담당 = 담당자 이름 또는 관련 서브시스템)
     const deps = DepList.views().filter(v => ["late", "warn", "stale"].indexOf(v.warn.code) !== -1
       && ((v.dep.systems && v.dep.systems.length ? v.dep.systems : [v.dep.system]).some(s => this._inScope(systems, s, v.dep.owner))))
@@ -81,7 +77,7 @@ var CheckList = {
     return {
       "tab-wbs": c.delayed.length,
       "tab-voc": c.vocs.length,
-      "tab-defects": (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제" && d.status !== "완료" && d.status !== "완료").length : 0,
+      "tab-defects": (Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제" && d.status !== "완료" && d.status !== "완료").length : 0,
       "tab-meeting": c.actions.length,
       "tab-dep": c.deps.length,
       // 홈: 내가 등록한 할 일 중 기한 지남 + 오늘 마감

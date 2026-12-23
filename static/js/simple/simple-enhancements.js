@@ -54,7 +54,7 @@ var SimpleEnhancements = {
           idx,
           raw: a,
           title: a.title || a.task || a.content || "",
-          owner: a.owner || "-",
+          owner: Who.name(a.owner) || "-",
           dueDate: due,
           dd,
           done,
@@ -112,7 +112,7 @@ var SimpleEnhancements = {
     const ownSet = !isAll && typeof Permission.ownSubsystems === "function" ? new Set(Permission.ownSubsystems()) : null;
     const inScope = (sys) => isAll || !ownSet || !sys || sys === "ALL" || sys === "공통" || ownSet.has(sys);
 
-    const wbsAll = (typeof wbsData !== "undefined" ? wbsData : []);
+    const wbsAll = (wbsData);
     const leafSet = new Set(wbsAll.filter((t, i) => {
       if (!t) return false;
       const next = wbsAll[i + 1];
@@ -120,15 +120,15 @@ var SimpleEnhancements = {
     }));
     const delayed = wbsAll.filter(t => t && leafSet.has(t) && inScope(t.system) && (t.status === "지연" || (((t.pEnd || t.endDate) && (t.pEnd || t.endDate) < today) && (parseFloat(t.aProg ?? t.pProg) || 0) < 100)));
     const openActs = this.collectAllActions().filter(a => !a.done && inScope(a.system));
-    const openReqs = (typeof reqMasterData !== "undefined" ? reqMasterData : []).filter(r => r && inScope(r.system) && r.status !== "완료" && r.status !== "삭제");
+    const openReqs = (reqMasterData).filter(r => r && inScope(r.system) && r.status !== "완료" && r.status !== "삭제");
     const addedReqs = openReqs.filter(r => r.origin === "추가").length;
-    const openVocs = (typeof vocData !== "undefined" ? vocData : []).filter(v => v && inScope(v.system) && v.category !== "버그" && v.status !== "완료" && v.status !== "반려");
-    const openDefs = (typeof DefectList !== "undefined" ? DefectList.list() : []).filter(d => d && inScope(d.system) && DefectList._getDefectStatus(d) !== "완료");
+    const openVocs = (vocData).filter(v => v && inScope(v.system) && v.category !== "버그" && v.status !== "완료" && v.status !== "반려");
+    const openDefs = (DefectList.list()).filter(d => d && inScope(d.system) && DefectList._getDefectStatus(d) !== "완료");
 
     const lines = [];
     if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${t.aProg ?? t.pProg ?? 0}%)`).join(" / "));
     if (openReqs.length) lines.push(`[미완료 요구사항 ${openReqs.length}건${addedReqs ? `(추가 ${addedReqs})` : ""}] ` + openReqs.slice(0, 3).map(r => `${r.system || ""} ${r.name || r.id}(${r.status || "진행전"})`).join(" / "));
-    if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${a.owner}, ~${a.dueDate || "미정"})`).join(" / "));
+    if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${Who.name(a.owner)}, ~${a.dueDate || "미정"})`).join(" / "));
     if (openVocs.length) lines.push(`[미조치 VOC ${openVocs.length}건] ` + openVocs.slice(0, 2).map(v => `${v.system || ""} ${v.title}`).join(" / "));
     if (openDefs.length) lines.push(`[미결 결함 ${openDefs.length}건] ` + openDefs.slice(0, 2).map(d => `${d.system || ""} ${d.title}(${DefectList._getJudge(d)})`).join(" / "));
 
@@ -215,7 +215,7 @@ var SimpleEnhancements = {
       meeting: "회의 및 미결 Action Item 현황"
     };
 
-    const tasks = (typeof wbsData !== "undefined" ? wbsData : []);
+    const tasks = (wbsData);
     const leaves = tasks.filter((t, i) => {
       if (!t) return false;
       const next = tasks[i + 1];
@@ -226,16 +226,16 @@ var SimpleEnhancements = {
     let summaryText = "", summaryColor = "191D24", cols = [], allRows = [];
 
     if (kind === "defects") {
-      const all = typeof DefectList !== "undefined" ? DefectList.list().filter(d => DefectList._getDefectStatus(d) !== "삭제") : [];
+      const all = DefectList.list().filter(d => DefectList._getDefectStatus(d) !== "삭제");
       const done = all.filter(d => DefectList._getDefectStatus(d) === "완료").length;
       const severe = all.filter(d => DefectList._getDefectStatus(d) !== "완료" && DefectList._getJudge(d) === "결함(심각)").length;
       const rate = all.length ? Math.round((done / all.length) * 100) : 100;
       summaryText = `전체 ${all.length}건  ·  완료 ${done}건  ·  결함(심각) 미결 ${severe}건  ·  조치율 ${rate}%`;
       summaryColor = "EA002C";
       cols = [["ID", 1.1], ["파트", 0.9], ["구분", 1.2], ["결함 내용", 4.1], ["요청자", 1.1], ["접수일", 1.2], ["판정", 1.4], ["처리상태", 1.2]];
-      allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, d.requester || "-", d.regDate || "-", DefectList._getJudge(d), DefectList._getDefectStatus(d)]);
+      allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, Who.name(d.requester) || "-", d.regDate || "-", DefectList._getJudge(d), DefectList._getDefectStatus(d)]);
     } else if (kind === "patch") {
-      const all = (PatchList._list) ? PatchList._list() : (typeof patchData !== "undefined" ? patchData : []);
+      const all = (PatchList._list) ? PatchList._list() : (patchData);
       const done = all.filter(r => r.status === "완료").length;
       const pend = all.filter(r => !r.status).length;
       summaryText = `패치 총 ${all.length}건  ·  완료 ${done}건  ·  진행전 ${pend}건  ·  보류/취소 ${all.length - done - pend}건`;
@@ -246,7 +246,7 @@ var SimpleEnhancements = {
         return [r.id || "-", r.patchDate || "-", r.system || "-", { t: r.title || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
       });
     } else if (kind === "req") {
-      const all = (typeof reqMasterData !== "undefined" ? reqMasterData : []).filter(r => r && r.status !== "삭제");
+      const all = (reqMasterData).filter(r => r && r.status !== "삭제");
       const done = all.filter(r => r.status === "완료").length;
       const added = all.filter(r => r.origin === "추가").length;
       const rate = all.length ? Math.round((done / all.length) * 100) : 0;
@@ -254,18 +254,18 @@ var SimpleEnhancements = {
       cols = [["ID", 1.2], ["파트", 1.1], ["구분", 0.9], ["유형", 1.1], ["요구사항 명칭", 5.5], ["중요도", 1.1], ["상태", 1.3]];
       allRows = all.map(r => [r.id || "-", r.system || "-", r.origin === "추가" ? "추가" : "초기", r.type || "-", { t: r.name || "-", a: "l" }, r.priority || "중", r.status || "진행전"]);
     } else if (kind === "voc") {
-      const all = (typeof vocData !== "undefined" ? vocData : []).filter(v => v && v.category !== "버그" && v.status !== "삭제");
+      const all = (vocData).filter(v => v && v.category !== "버그" && v.status !== "삭제");
       const done = all.filter(v => v.status === "완료").length;
       summaryText = `VOC 총 ${all.length}건  ·  처리 완료 ${done}건  ·  미조치 ${all.length - done}건`;
       cols = [["ID", 1.1], ["파트", 1.1], ["판정", 1.3], ["VOC 내용", 6.0], ["요청자", 1.4], ["상태", 1.3]];
-      allRows = all.map(v => [v.id || "-", v.system || "-", v.judge || v.category || "미판정", { t: v.title || "-", a: "l" }, v.requester || v.owner || "-", v.status || "진행전"]);
+      allRows = all.map(v => [v.id || "-", v.system || "-", v.judge || v.category || "미판정", { t: v.title || "-", a: "l" }, Who.name(v.requester) || Who.name(v.owner) || "-", v.status || "진행전"]);
     } else if (kind === "meeting") {
       const acts = this.collectAllActions();
       const open = acts.filter(a => !a.done);
       summaryText = `전체 Action Item ${acts.length}건  ·  미결 ${open.length}건  ·  완료 ${acts.length - open.length}건`;
       summaryColor = "EA002C";
       cols = [["파트", 1.0], ["출처 회의", 3.1], ["Action Item", 4.5], ["담당자", 1.2], ["완료 예정일", 1.2], ["D-Day", 1.2]];
-      allRows = (open.length ? open : acts).map(a => [a.system, { t: a.meetingTitle, a: "l" }, { t: a.title, a: "l" }, a.owner, a.dueDate || "-", a.done ? "완료" : a.dd.text]);
+      allRows = (open.length ? open : acts).map(a => [a.system, { t: a.meetingTitle, a: "l" }, { t: a.title, a: "l" }, Who.name(a.owner), a.dueDate || "-", a.done ? "완료" : a.dd.text]);
     } else if (kind === "dashboard") {
       const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
       const avgP = baseTasks.length ? Math.round(baseTasks.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / baseTasks.length) : 0;
@@ -291,7 +291,7 @@ var SimpleEnhancements = {
       const avg = baseTasks.length ? Math.round(baseTasks.reduce((s, t) => s + (parseFloat(t.aProg ?? t.pProg) || 0), 0) / baseTasks.length) : 0;
       summaryText = `Leaf Task ${baseTasks.length}건  ·  평균 실적 진척률 ${avg}%  ·  지연 Task ${delayed.length}건`;
       cols = [["파트", 1.0], ["WBS ID", 1.2], ["Task 명", 5.2], ["담당자", 1.3], ["종료일", 1.3], ["진척", 1.0], ["상태", 1.2]];
-      allRows = (delayed.length ? delayed : baseTasks).map(t => [t.system || "-", t.id || "-", { t: t.name || "-", a: "l" }, t.owner || "-", t.pEnd || t.endDate || "-", `${t.aProg ?? t.pProg ?? 0}%`, (t.pEnd && t.pEnd < today && (parseFloat(t.aProg) || 0) < 100) ? "지연" : "정상"]);
+      allRows = (delayed.length ? delayed : baseTasks).map(t => [t.system || "-", t.id || "-", { t: t.name || "-", a: "l" }, Who.name(t.owner) || "-", t.pEnd || t.endDate || "-", `${t.aProg ?? t.pProg ?? 0}%`, (t.pEnd && t.pEnd < today && (parseFloat(t.aProg) || 0) < 100) ? "지연" : "정상"]);
     }
 
     const PER_PAGE = 9;

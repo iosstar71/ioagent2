@@ -107,15 +107,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/common/g-shell.js": {
-"typeof": 1,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/common/i18n.js": {
 "typeof": 2,
 "inline": 0,
@@ -144,7 +135,7 @@
 "status": 0
 },
 "static/js/common/list-kit.js": {
-"typeof": 3,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -208,15 +199,6 @@
 },
 "static/js/core/app-boot.js": {
 "typeof": 6,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/core/app-refresh.js": {
-"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -414,7 +396,7 @@
 "status": 0
 },
 "static/js/modules/dependency/dep-list.js": {
-"typeof": 1,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -423,7 +405,7 @@
 "status": 1
 },
 "static/js/modules/dependency/dep-status.js": {
-"typeof": 2,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -450,7 +432,7 @@
 "status": 0
 },
 "static/js/modules/meeting/meeting-actions.js": {
-"typeof": 1,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -459,7 +441,7 @@
 "status": 14
 },
 "static/js/modules/meeting/meeting-export.js": {
-"typeof": 5,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -477,19 +459,19 @@
 "status": 0
 },
 "static/js/modules/meeting/meeting-minutes.js": {
-"typeof": 1,
-"inline": 28,
+"typeof": 0,
+"inline": 22,
 "hex": 0,
-"oldcolor": 5,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 7
 },
 "static/js/modules/meeting/meeting-schedule.js": {
-"typeof": 5,
-"inline": 2,
-"hex": 38,
-"oldcolor": 31,
+"typeof": 0,
+"inline": 0,
+"hex": 22,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 2
@@ -540,7 +522,7 @@
 "status": 1
 },
 "static/js/modules/report/deck-slides-issues.js": {
-"typeof": 5,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -558,7 +540,7 @@
 "status": 1
 },
 "static/js/modules/report/deck-slides-progress.js": {
-"typeof": 2,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -567,7 +549,7 @@
 "status": 4
 },
 "static/js/modules/report/deck-template.js": {
-"typeof": 12,
+"typeof": 7,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -585,7 +567,7 @@
 "status": 0
 },
 "static/js/modules/report/mail-report.js": {
-"typeof": 2,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -594,7 +576,7 @@
 "status": 17
 },
 "static/js/modules/report/milestone-deck.js": {
-"typeof": 2,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -639,7 +621,7 @@
 "status": 3
 },
 "static/js/modules/risk/risk-issue.js": {
-"typeof": 5,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -657,7 +639,7 @@
 "status": 0
 },
 "static/js/modules/todo/check-list.js": {
-"typeof": 2,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -666,7 +648,7 @@
 "status": 7
 },
 "static/js/modules/todo/my-work.js": {
-"typeof": 3,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -701,17 +683,8 @@
 "catch": 0,
 "status": 10
 },
-"static/js/modules/wbs/wbs-template.js": {
-"typeof": 5,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/modules/weekly/weekly-export.js": {
-"typeof": 10,
+"typeof": 8,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -720,16 +693,16 @@
 "status": 7
 },
 "static/js/modules/weekly/weekly-report-ui.js": {
-"typeof": 1,
+"typeof": 0,
 "inline": 0,
-"hex": 1,
-"oldcolor": 2,
+"hex": 0,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 11
 },
 "static/js/modules/weekly/weekly-report.js": {
-"typeof": 1,
+"typeof": 0,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -747,7 +720,7 @@
 "status": 3
 },
 "static/js/simple/simple-dashboard-v2.js": {
-"typeof": 38,
+"typeof": 12,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -765,7 +738,7 @@
 "status": 6
 },
 "static/js/simple/simple-enhancements.js": {
-"typeof": 14,
+"typeof": 5,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,

@@ -121,7 +121,7 @@ var DepList = {
     const pane = document.getElementById("tab-dep");
     if (pane && pane.classList.contains("active")) this.render();
     if (RecordPanel._kind === "dep") RecordPanel.render();
-    if (typeof WbsDetail !== "undefined" && WbsDetail.isOpen()) WbsDetail.render();
+    if (WbsDetail.isOpen()) WbsDetail.render();
     MenuBadges.refresh();
   },
 
@@ -130,7 +130,7 @@ var DepList = {
   // 필터 · 상태 버튼 (목록 정의 표 LISTS.dep — ListKit.apply)
   sysOf(d) { return d.systems && d.systems.length ? d.systems : [d.system]; },
   domainsOf(d) { return this.sysOf(d).map(x => WBSEngine.getSubsystemDomain(x)); },
-  ownerHit(d, v) { const me = this.userName(); return v !== "ME" || !!(me && String(d.owner || "").indexOf(me) !== -1); },
+  ownerHit(d, v) { return v !== "ME" || RowRules.isMe(d.owner, AuthManager.getCurrentUser()); },
   chipOf(d) { const w = this._view(d).warn.code; return [w !== "none" ? "OPEN" : "", ["late", "warn", "stale"].includes(w) ? w : "", d.status || "요청전"]; },
   // 정렬: 지연 → 주의 → 미확인 → 정상 → 완료 · 취소, 같은 경고 안에서는 필요일이 가까운 순
   _sorted(views) {
@@ -272,7 +272,7 @@ var DepList = {
       return `<div class="dep-card">
         <div class="dep-card-r1"><code>${esc(d.id)}</code><b>${esc(d.title || "-")}</b>${d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${esc(d.cat)}</span>` : ""}
           ${v.warn.code !== "none" ? `<span class="status-tag ${this.WARN_CLS[v.warn.code]}" title="${esc(DepList.why(v.warn))}">${this.warnLabel(v.warn.code)}</span>` : ""}</div>
-        <div class="dep-card-r2">${esc(d.party || "-")} · ${I18N.tf("필요일 {d}", { d: v.need || "-" })} · ${esc(d.owner || "-")}
+        <div class="dep-card-r2">${esc(d.party || "-")} · ${I18N.tf("필요일 {d}", { d: v.need || "-" })} · ${esc(Who.name(d.owner) || "-")}
           <select class="status-tag ${this.STATUS_CLS[st] || ""}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", k, "status", "$value")}">${Metrics.DEP_STATUS.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>
           <span class="dep-check${v.warn.code === "stale" ? " is-stale" : ""}">${I18N.tf("확인 {d}", { d: d.checkedAt ? d.checkedAt.slice(5) : "-" })}</span>
           <button type="button" class="btn btn-xs" data-click="DepList.check" data-click-args="${UiEvents.args(k)}">✓ ${I18N.t("오늘 확인")}</button>
@@ -287,7 +287,7 @@ var DepList = {
   },
   addForTask(taskId) {
     const t = (wbsData || []).find(x => String(x.id) === String(taskId));
-    const r = this.blank({ system: t ? t.system : "", owner: (t && t.owner) || this.userName() });
+    const r = this.blank({ system: t ? t.system : "", owner: (t && t.owner) || (AuthManager.getCurrentUser() || {}).empNo || "" });
     this._setTasks(r, [String(taskId)]);
     this.list().unshift(r);
     persistChanges();

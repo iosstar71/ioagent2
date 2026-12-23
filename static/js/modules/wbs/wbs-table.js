@@ -217,7 +217,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
 
       <td><input class="u-tr wbs-in-pct" type="number" value="${row.pProg}" readonly></td>
       <td><input type="number" min="0" max="100" step="1" value="${row.aProg}" ${isLeaf ? "" : "readonly"} class="u-tr wbs-in-pct wbs-act" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "aProg", "$num", "rebuildAll")}"></td>
-      <td class="col-fold"><input type="text" class="wbs-owner" list="wbsOwnerList" maxlength="40" value="${escapeHtml(row.owner || "")}" title="${isLeaf ? "담당자 (목록에서 고르거나 직접 입력, 1명)" : "담당자 — 상위 Task 에 지정하면 하위 Task 에도 자동 지정"}" data-change="WbsOwner.set" data-change-args="${UiEvents.args(idx, "$value")}"></td>
+      <td class="col-fold"><input type="text" class="wbs-owner" list="wbsOwnerList" maxlength="40" value="${escapeHtml(Who.name(row.owner) || "")}" title="${isLeaf ? "담당자 (목록에서 고르거나 직접 입력, 1명)" : "담당자 — 상위 Task 에 지정하면 하위 Task 에도 자동 지정"}" data-change="WbsOwner.set" data-change-args="${UiEvents.args(idx, "$value")}"></td>
       <td class="col-fold"><input type="text" class="wbs-in-out" value="${escapeHtml(row.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "output", "$value", "persistChanges")}"></td>
       <td>
         <div class="wbs-action-group">
@@ -483,15 +483,15 @@ var WbsOwner = {
     if (!row) return;
     const c = this.clean(value);
     if (c.multi) showToast("ℹ️ 담당자는 1명만 지정할 수 있습니다. 첫 번째 이름만 저장했습니다.");
-    const prev = row.owner || "";
-    row.owner = c.value;
+    const prev = row.owner || "", val = Who.id(c.value);   // 저장은 멤버 ID (멤버가 아니면 글자)
+    row.owner = val;
     let changed = 0, kept = 0;
     const end = this.subtreeEnd(idx);
     for (let i = idx + 1; i < end; i++) {
       const t = wbsData[i];
       const cur = t.owner || "";
-      if (cur === "" || cur === prev) { if (cur !== c.value) { t.owner = c.value; changed++; } }
-      else if (cur !== c.value) kept++;
+      if (cur === "" || cur === prev) { if (cur !== val) { t.owner = val; changed++; } }
+      else if (cur !== val) kept++;
     }
     renderWbsTable();
     persistChanges();
@@ -510,7 +510,7 @@ var WbsOwner = {
       if (ProjectContext.member && !ProjectContext.isAdminUser(u) && !ProjectContext.member(u)) return;
       names.set(u.name, `${u.empNo}${u.dept ? " · " + u.dept : ""}`);
     });
-    (wbsData || []).forEach(t => { if (t.owner && !names.has(t.owner)) names.set(t.owner, "직접 입력"); });
+    (wbsData || []).forEach(t => { const n = Who.name(t.owner); if (n && !names.has(n)) names.set(n, "직접 입력"); });
     return [...names.entries()].sort((a, b) => a[0].localeCompare(b[0], "ko"));
   },
   fillList() {

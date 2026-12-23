@@ -107,7 +107,7 @@ const DocxBuilder = {
         </w:tr>
         <w:tr>
           <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>주관</w:t></w:r></w:p></w:tc>
-          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(m.host || "-")}</w:t></w:r></w:p></w:tc>
+          <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:t>${esc(Who.name(m.host) || "-")}</w:t></w:r></w:p></w:tc>
           <w:tc><w:tcPr><w:tcW w:w="1700" w:type="dxa"/><w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>진행 상태</w:t></w:r></w:p></w:tc>
           <w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="60" w:after="60"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(m.status || "-")}</w:t></w:r></w:p></w:tc>
         </w:tr>
@@ -196,12 +196,12 @@ const DocxBuilder = {
         const isLast = idx === actList.length - 1;
         const bdr = isLast ? thickBottom : "";
         const contentStr = [act.title, act.content].filter(Boolean).join(" — ") || "-";
-        const noteStr = [act.status && act.status !== "대기" ? act.status : "", act.requester ? `요청: ${act.requester}` : ""].filter(Boolean).join(" / ") || "-";
+        const noteStr = [act.status && act.status !== "대기" ? act.status : "", Who.name(act.requester) ? `요청: ${Who.name(act.requester)}` : ""].filter(Boolean).join(" / ") || "-";
         actTrs += `
           <w:tr>
             <w:tc><w:tcPr><w:tcW w:w="700" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${idx + 1}</w:t></w:r></w:p></w:tc>
             <w:tc><w:tcPr><w:tcW w:w="4500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(contentStr)}</w:t></w:r></w:p></w:tc>
-            <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(act.owner || "-")}</w:t></w:r></w:p></w:tc>
+            <w:tc><w:tcPr><w:tcW w:w="1400" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorSecondary}"/></w:rPr><w:t>${esc(Who.name(act.owner) || "-")}</w:t></w:r></w:p></w:tc>
             <w:tc><w:tcPr><w:tcW w:w="1500" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t>${esc(act.dueDate || "-")}</w:t></w:r></w:p></w:tc>
             <w:tc><w:tcPr><w:tcW w:w="1300" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${esc(noteStr)}</w:t></w:r></w:p></w:tc>
           </w:tr>

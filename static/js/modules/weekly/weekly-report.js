@@ -157,7 +157,7 @@ var WeeklyReportManager = {
             : (st === "진행" ? `${t.name} 진행 중 (현재 진척률 ${t.aProg}%)` : `${t.name} 착수 준비`);
           const sub = subDetail.get("C" + t.id);
           curTasks.push({
-            id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "",
+            id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
             pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd,
             status: sub ? sub.status : st,
             detail: sub && sub.detail ? sub.detail : detail
@@ -166,7 +166,7 @@ var WeeklyReportManager = {
         if (this.isNextWeekTask(t, nextWeekObj.startDate, nextWeekObj.endDate, weekObj.endDate)) {
           const sub = subDetail.get("N" + t.id);
           nxtTasks.push({
-            id: `NT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "",
+            id: `NT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
             pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획",
             detail: sub && sub.detail ? sub.detail : `차주 ${t.name} 추진 예정`
           });
@@ -494,9 +494,9 @@ var WeeklyReportManager = {
     const list = this._listOf(kind);
     if (kind === "cur") {
       const st = t.aProg >= 100 ? "완료" : (t.aProg > 0 ? "진행" : "계획");
-      list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
+      list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
     } else {
-      list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: t.owner || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });
+      list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });
     }
     const ex = this._excludedOf(kind);
     const i = ex.indexOf(t.id);
@@ -584,7 +584,7 @@ var WeeklyReportManager = {
     freshReport.status = wasDone ? "DRAFT" : this.currentWeekReport.status;
     if (wasDone) {   // 저장된 완료본도 '작성 중'으로 — 스냅샷은 지움 ([작성 완료] 때 다시 찍음)
       const saved = (weeklyReportsData || []).find(r => r.id === this.currentWeekReport.id);
-      if (saved) { saved.status = "DRAFT"; delete saved.snapshot; if (typeof persistChanges === "function") persistChanges(); }
+      if (saved) { saved.status = "DRAFT"; delete saved.snapshot; persistChanges(); }
     }
 
     const existingCurDetails = new Map();
@@ -617,7 +617,7 @@ var WeeklyReportManager = {
     // 작업자가 직접 추가한 WBS 과업(added)은 자동 편성 대상이 아니어도 유지하고 일정·진척만 최신화
     const keepAdded = (list, freshList) => (list || []).filter(t => t.added && t.wbsId && !freshList.some(f => f.wbsId === t.wbsId)).map(t => {
       const w = wbsData.find(x => x.id === t.wbsId);
-      return w ? Object.assign({}, t, { name: w.name, level: w.level, owner: w.owner || "", pProg: w.pProg, aProg: w.aProg, pStart: w.pStart, pEnd: w.pEnd, aStart: w.aStart, aEnd: w.aEnd }) : t;
+      return w ? Object.assign({}, t, { name: w.name, level: w.level, owner: Who.name(w.owner) || "", pProg: w.pProg, aProg: w.aProg, pStart: w.pStart, pEnd: w.pEnd, aStart: w.aStart, aEnd: w.aEnd }) : t;
     });
     const curFresh = freshReport.currentWeekTasks.filter(t => !exCur.includes(t.wbsId));
     const nxtFresh = freshReport.nextWeekTasks.filter(t => !exNxt.includes(t.wbsId));

@@ -32,6 +32,8 @@ def run(fn, a):
         return history.changes(a["key"], a["old"], a["new"], a["at"], a["by"])
     if fn == "owns":
         return permission.owns(a["own"], a["sys"])
+    if fn == "isMe":
+        return bool(permission.is_me(a["v"], a["user"]))
     raise KeyError(fn)
 
 

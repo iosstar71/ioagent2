@@ -251,7 +251,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.dueDate && a.dueDate < ref).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "미완료 Action Item", { badge: "회의 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "담당자", "완료 예정일", "상태"],
-        open.map(a => [a.id, a.system || "-", a.title || "-", a.owner || "-", a.dueDate || "-", a.dueDate && a.dueDate < ref ? "지연" : (a.status || "진행")]),
+        open.map(a => [a.id, a.system || "-", a.title || "-", Who.name(a.owner) || "-", a.dueDate || "-", a.dueDate && a.dueDate < ref ? "지연" : (a.status || "진행")]),
         [1.3, 1, 5.6, 1.3, 1.0, 0.8], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.4 }, 5.5);
     });
   },

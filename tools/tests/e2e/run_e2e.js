@@ -1174,20 +1174,23 @@ async function main() {
     });
     check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged and reset; deleting a parent asks and removes its subtree",
       Object.keys(wp).every(k => k === "kids" ? wp.kids > 0 : wp[k] === true), JSON.stringify(wp));
-    // 멤버 이름 바꾸기 = 담당자 · 요청자 · 회의 칸도 함께 (담당 Task 권한이 이름으로 정해짐) / 같은 이름은 막음
+    // 담당자 = 멤버 ID: 열면 이름이 ID 로 바뀌고 화면은 이름, 이름을 바꿔도 자료는 그대로 · 같은 이름 둘도 구분 (Who · RowRules.isMe)
     const mr = await sx.evaluate(() => {
-      const u = projectUsers.find(x => x.name && Object.keys(MemberData.usage(x.name)).length);
-      if (!u) return { none: true };
-      const old = u.name, before = MemberData.usage(old), other = projectUsers.find(x => x !== u && x.name);
-      MemberList.set(u, "name", other.name);
-      const dupBlocked = u.name === old;
+      const t = wbsData.find(x => x.owner && Who.user(x.owner));
+      if (!t) return { none: true };
+      const u = Who.user(t.owner), old = u.name, id = t.owner;
+      const shown = ListKit.val ? Who.name(t.owner) === old : true;
+      const typed = Who.id(old) === u.empNo && Who.id("협력사 홍길동") === "협력사 홍길동";
       MemberList.set(u, "name", old + "B");
-      const after = MemberData.usage(old + "B"), moved = Object.keys(before).every(k => after[k] === before[k]) && !Object.keys(MemberData.usage(old)).length;
+      const after = { same: t.owner === id, shown: Who.name(t.owner) === old + "B", mine: RowRules.ownsTask(t, wbsData, u) };
+      const other = projectUsers.find(x => x !== u && x.name);
+      MemberList.set(u, "name", other.name);
+      const dup = u.name === other.name && Who.name(u.empNo) === `${other.name}(${u.empNo})`;
       MemberList.set(u, "name", old);
-      return { dupBlocked, moved, kinds: Object.keys(before).length, back: !Object.keys(MemberData.usage(old + "B")).length };
+      return { shown, typed, after, dup, back: Who.name(t.owner) === old };
     });
-    check("Renaming a member renames their owner / requester / meeting fields (task ownership follows); a duplicate name is refused",
-      !mr.none && mr.dupBlocked && mr.moved && mr.kinds >= 1 && mr.back, JSON.stringify(mr));
+    check("Owners are stored as member IDs: names shown on screen, typed names become IDs (non-members stay text), renaming a member keeps their tasks, same names are told apart",
+      !mr.none && mr.shown && mr.typed && mr.after.same && mr.after.shown && mr.after.mine && mr.dup && mr.back, JSON.stringify(mr));
     // 붙여넣기 엔진보다 먼저 읽히는 설정 화면 파일도 등록이 됨 (예전에는 읽는 순서 때문에 조용히 빠짐)
     const pr = await sx.evaluate(() => ["subsystemsMetaTable", "memberTable", "milestoneTable"].filter(t => !GridPaste._configs[t]));
     check("Excel paste is registered on the subsystem, member and milestone tables", pr.length === 0, JSON.stringify(pr));

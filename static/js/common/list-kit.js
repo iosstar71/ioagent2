@@ -45,7 +45,9 @@ var ListKit = {
   // 행 열쇠: 목록 정의의 rowKey 칸(멤버 = 멤버 ID), 없으면 _uid · id
   rk(row, key) { const f = key && LISTS[key].rowKey; return row && (f ? String(row[f]) : (row._uid || String(row.id))); },
   find(key, rk) { return this.arr(key).find(r => this.rk(r, key) === String(rk)) || null; },
-  val(key, row, k) { const o = this.obj(key); return o && o.getCell ? o.getCell(row, k) : row[k]; },
+  val(key, row, k) { const o = this.obj(key), v = o && o.getCell ? o.getCell(row, k) : row[k]; return this._who(key, k) ? Who.name(v) : v; },
+  // 사람 칸(datasets.js who — 담당자 · 요청자): 저장은 멤버 ID, 보이기 · 엑셀은 이름, 입력은 이름 → ID
+  _who(key, k) { const d = LISTS[key] && LISTS[key].data; return !!d && DataSets.whoFields(d).indexOf(k) !== -1; },
 
   // ---- 표 ----
   head(key) {
@@ -97,6 +99,7 @@ var ListKit = {
   set(key, rk, field, value) {
     const row = this.find(key, rk);
     if (!row) return;
+    if (this._who(key, field)) value = Who.id(value);
     const o = this.obj(key);
     if (o && typeof o.set === "function") return o.set(row, field, value);   // 목록 규칙 (연결된 값 · 저장 · 다시 그리기까지)
     row[field] = value;
@@ -115,7 +118,7 @@ var ListKit = {
     if (!o || !o.newRow) return null;
     const row = o.newRow(preset || {});
     if (!row) return null;
-    if (!row._uid && typeof GridPaste !== "undefined") row._uid = GridPaste.makeUid();
+    if (!row._uid) row._uid = GridPaste.makeUid();
     arr.push(row);
     this.redraw(key);
     persistChanges();
@@ -291,7 +294,7 @@ var ListKit = {
     }, extra || {});
   },
   registerPaste(key, extra) {
-    if (typeof GridPaste !== "undefined") GridPaste.register(LISTS[key].table, this.pasteConfig(key, extra));
+    GridPaste.register(LISTS[key].table, this.pasteConfig(key, extra));
   },
 
   // ---- 상세 패널 (RecordPanel) ----
@@ -330,7 +333,7 @@ var ListKit = {
   },
   // 내려받을 칸 값: 목록이 따로 정하면(excelValue — 외부 의존의 필요일) 그 값, 여러 값은 「, 」로
   excelValue(kind, row, k) {
-    const key = this.byKind(kind), o = key && this.obj(key), v = row[k];
+    const key = this.byKind(kind), o = key && this.obj(key), v = key && this._who(key, k) ? Who.name(row[k]) : row[k];
     const plain = Array.isArray(v) ? v.join(", ") : v;
     return o && o.excelValue ? o.excelValue(row, k, plain) : plain;
   },

@@ -55,18 +55,14 @@ Object.assign(MemberList, {
     this.setCell(u, k, v);
     persistChanges();
   },
-  // 이름: 담당 Task 권한이 이름으로 정해지므로 담당자 · 요청자 · 회의 칸도 함께 바꿈. 같은 이름이 이미 있으면 담당을 구분할 수 없어 막음
+  // 이름: 자료에는 멤버 ID 가 저장되므로 이름만 바꾸면 모든 화면 · 보고서에 바로 (같은 이름이 둘이면 「이름(ID)」로 보임)
   rename(u, v) {
-    const b = String(v || "").trim(), a = String(u.name || "").trim();
-    if (!b || a === b) return this.render();
-    if (projectUsers.some(x => x !== u && String(x.name || "").trim() === b)) {
-      showToast(I18N.tf("⚠️ 같은 이름의 멤버({s})가 이미 있습니다. 담당 Task 를 구분할 수 없으므로 다른 이름(예: 이름+부서)을 쓰세요.", { s: b }), "warning");
-      return this.render();
-    }
+    const b = String(v || "").trim();
+    if (!b || String(u.name || "").trim() === b) return this.render();
     u.name = b;
-    const n = a ? MemberData.renameMember(u.empNo, a, b) : 0;
+    Who.reset();
     persistChanges();
-    if (n) { showToast(I18N.tf("[{a}] → [{b}] 이 프로젝트의 담당자 · 요청자 · 회의 칸 {n}곳도 함께 바꿨습니다.", { a, b, n })); rebuildAll(); }
+    rebuildAll();
   },
   newRow() {
     const pid = ProjectContext.current;
@@ -400,7 +396,9 @@ function deleteProjectUser(idx) {
     : others.length ? `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? (다른 프로젝트 ${others.length}곳의 참여는 유지됩니다)`
     : `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? 다른 프로젝트 참여가 없어 계정도 삭제됩니다.`;
   // 이 사람이 담당자 · 요청자인 자료는 남음 — 담당 Task 를 다른 사람에게 넘기도록 건수를 알림
-  const use = u.name ? MemberData.usage(u.name) : {}, uses = Object.keys(use).map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
+  const use = Object.assign({}, u.name ? MemberData.usage(u.name) : {}), byId = MemberData.usage(u.empNo);
+  Object.keys(byId).forEach(k => { use[k] = (use[k] || 0) + byId[k]; });
+  const uses = Object.keys(use).map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
   openConfirmDialog(uses ? msg + "\n" + I18N.tf("이 멤버가 담당자 · 요청자인 자료가 남습니다 ({list}) — 담당자를 다른 사람으로 바꾸세요.", { list: uses }) : msg, () => {
     if (!adminRow && others.length) {
       const pr = Object.assign({}, u.projectRoles);
