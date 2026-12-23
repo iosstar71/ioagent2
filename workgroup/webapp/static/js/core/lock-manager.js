@@ -28,7 +28,7 @@ var LockManager = {
   log: [],
   serverTime: "",
 
-  active() { return typeof Features !== "undefined" && Features.lockMode() !== "off" && typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },
+  active() { return typeof Features !== "undefined" && Features.lockMode() !== "off" && typeof SyncManager !== "undefined" && !SyncManager.backend().inBrowser; },
   required() { return this.active() && Features.lockMode() === "required"; },
   me() { return String((Permission.user() || {}).empNo || "").toLowerCase(); },
   scope(sys) { return "SUB:" + sys; },
@@ -481,7 +481,7 @@ var LockManager = {
     if (!body) return;
     const note = document.getElementById("lkBoardNote");
     if (!this.active()) {
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px;">${SyncManager.isLocal() ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리으로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
+      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px;">${SyncManager.backend().inBrowser ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리으로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
       if (note) note.textContent = "";
       return;
     }

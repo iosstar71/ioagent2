@@ -170,6 +170,11 @@ var ProjectContext = {
 
 var LocalBackend = {
   accountsInBrowser: true,   // 계정 · 프로젝트 목록이 브라우저 저장소에 있음 → 로그인 화면 전에 읽음
+  // 저장소가 할 수 있는 일 (화면은 판이 아니라 이 표시로 갈림 — ServerBackend 에도 같은 이름)
+  inBrowser: true,     // 자료가 이 브라우저에 있음 (다른 탭의 저장을 바로 반영 · 사용량 표시 · 통째로 바꾸기)
+  files: true,         // 작업 폴더 · 내 작업 파일 · 파일 백업 알림 (SimpleL 파일 기능)
+  quietSave: true,     // 프로그램이 한 자료 변환 · 화면 설정을 묻지 않고 기록
+  shortLabel: "로컬 저장소",
   resetNote: "바꾸기 전 자료는 스냅샷(이 브라우저)에 남깁니다. 오래 보관하려면 먼저 💾 백업 · 복원에서 다운로드하세요.",
   STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // 이하 저장 데이터와 호환 (기본 프로젝트)
   REVS_KEY: "AX_PMYS_LOCAL_PART_REVS",
@@ -682,6 +687,7 @@ var LocalBackend = {
 
 var ServerBackend = {
   keepsSnapshots: true,   // PM · 관리자의 복원 지점을 서버에도 남김 (BackupHistoryManager._serverMode)
+  inBrowser: false, files: false, quietSave: false, shortLabel: "DB 서버",   // LocalBackend 와 같은 이름의 표시
   // 설정 약속 — 시스템 타이틀은 서버 한 곳 (로그인 화면에도 보이게 화면 설정 APP_CONFIG 로 받음)
   systemTitle() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.systemTitle) || ""; },
   async setSystemTitle(v) {

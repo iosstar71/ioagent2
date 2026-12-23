@@ -64,14 +64,14 @@
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
 | [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 내려받기) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
-| [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/.../overrides/core-system-backup.js`), 프로젝트 하나 백업 `core/project-transfer.js`, 프로젝트 초기화(관리자) `core/data-admin.js` (`DataAdmin` — 복원 지점 · 점검 아래) |
+| [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/webapp/static/js/core/system-backup-server.js`), 프로젝트 하나 백업 `core/project-transfer.js`, 프로젝트 초기화(관리자) `core/data-admin.js` (`DataAdmin` — 복원 지점 · 점검 아래) |
 | 외부 의존 (일정 › WBS 옆 · 부서/시스템/협력사/일반작업) | 화면 · 패널 · WBS 칸 · 엑셀 `modules/dependency/dep-list.js` (`DepList` · `DepRules` 설정 · `RecordPanel.SCHEMAS.dep`), 계산 `Metrics.depView` · `depWarn` · `depRelink`(WBS 번호 따라감), 기준 `projectConfig.depRules` |
 | 외부 의존 · 선행 Task 현황 (현황 › 지연·이슈 「지연 · 미결 현황」 카드의 보기 · 주간보고 자동 수집 · 보기 · PPT · 메일) | `modules/dependency/dep-status.js` (`DepStatus` — `collect` · `depBodyHtml` · `predBodyHtml` · `reportRows`/`reportData` → 스냅샷 `depReport`), 한 줄 배너 `SimpleDashboardV2._lineBanner`, 계산 `WBSEngine.predStatus` · `Metrics.depBuckets` |
 | 변경 이력 (VOC · 요구사항의 바뀌기 전 행 — 주간보고 스냅샷은 시각만, 그 시각 목록을 다시 만듦) | `core/history.js` (`History.changes` · `rowsAt`), 저장 때 서버 역할이 기록 — SimpleL `LocalBackend.save` · Workgroup `server/history.py`(store.save), 보고서 쪽 `WeeklyExport.data` · `_listsAt`, 자료 `historyData` |
 | 리스크 · 이슈 (현황 › 지연·이슈 맨 위 — 직접 등록한 것만 · 보고서) | `modules/risk/risk-issue.js` (`RiskIssue` — `cardHtml` · `addManual` · `reportData` → 스냅샷 `riskReport`, 패널 `RecordPanel.SCHEMAS.risk`), 권한 `write.riskOwn` · 서버 scope `risk`. 지연 · 미결은 여기서 다루지 않음(「지연 · 미결 현황」) |
 | 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`, 패널 `WbsDetail._predHtml` · `setPredOk` |
 | [Workgroup] 주간보고 · 회의 본문은 열 때만 (로그인 때는 머리 `_lite`) | 서버 `workgroup/server/store.py` (`BODY_FIELDS` · `_split_bodies` · `body_rows`, 표 `TB_WBS_BODY`, API `/api/db/body` · load `full`), 화면 `core/body-load.js` (`BodyLoad` — 받기는 읽기 약속 `SyncManager.backend().body(key, ids)`: Workgroup `/api/db/body` · SimpleL 메모리, 본문이 필요한 곳에서 `if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(다시 부름)`, 받은 본문 이어 쓰기 `carry`) — 본문을 쓰는 새 화면을 만들면 이 문을 거칠 것 |
-| [Workgroup] 회사 공통 로그인(토큰) · DB 한 곳 · 사내 플랫폼 이식 안내 | 로그인 `workgroup/server/sso.py` (설정 app.ini `[sso]`, 직접 작성 `sso_custom.py`, API `/api/auth/sso`), 화면 `overrides/core-access-control.js` (`_applySso` · `ssoLogin`), DB `workgroup/server/db.py` (연결 · `upsert` · 백업 — sqlite3 를 다른 곳에서 부르지 않음), 안내 `workgroup/docs/porting/` (API 목록 `python tools/list_api.py` 로 다시 만듦), 시험 `test_server_api.py` `SsoTest` |
+| [Workgroup] 회사 공통 로그인(토큰) · DB 한 곳 · 사내 플랫폼 이식 안내 | 로그인 `workgroup/server/sso.py` (설정 app.ini `[sso]`, 직접 작성 `sso_custom.py`, API `/api/auth/sso`), 화면 `workgroup/webapp/static/js/core/auth-server.js` (`_applySso` · `ssoLogin`), DB `workgroup/server/db.py` (연결 · `upsert` · 백업 — sqlite3 를 다른 곳에서 부르지 않음), 안내 `workgroup/docs/porting/` (API 목록 `python tools/list_api.py` 로 다시 만듦), 시험 `test_server_api.py` `SsoTest` |
 | Admin (관리자만 · 모든 프로젝트 공통) | 화면 `partials/15_config.html` — 전체 멤버 · SDLC 유형 · 시스템 설정(시스템 타이틀 `SystemTitle` · 보안) (+ Workgroup 「저장소 · DB · 백업」), 권한 `AuthManager.TAB_POLICY`. 프로젝트 목록은 [프로젝트 설정 > 기본정보] (`ProjectManager.renderPanels`) |
 | 바꾸기 전 비교 (추가 · 수정 · 삭제 건수) · 자료 점검 | `core/data-check.js` (`DataCheck.diff` — 같은 행 = `_uid`, 없으면 ID) |
 | [Standalone] 멤버 파일 여러 개 합치기 · 멤버 암호 반영 · 저장 때 JSON | `modules/dataio/merge-batch.js` (`MergeBatch`) · `member-cred.js` (`MemberCred`) · `core/save-folder.js` (`SaveFolder`) |
@@ -121,7 +121,7 @@
 - **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `npx -p typescript@5.6.3 tsc -p jsconfig.json` 오류 0
 - **큰 파일 나누기**: 800줄이 넘는 파일(파일 Merge `smart-merge.js` · 게시판 `notice-comm.js` 등)은 그 화면을 고칠 때 기능별 파일로(같은 객체에 `Object.assign` 으로 붙임)
 - **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
-- **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 보류였던 것을 원칙으로 바꿈 (2026-12-22 사용자) — 아래 5-1 의 순서대로 옮김
+- **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 0.9.34 에 끝남 (덮어쓰기 0개)
 
 ## 2. 화면 스타일 규칙 (UI 부채 줄이기)
 - 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
@@ -174,8 +174,8 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
 - 화면 코드는 한 벌. 판마다 다른 것:
   - `index.html` 의 `<!--#sa--> … <!--#/sa-->`(Standalone 에만) · `<template data-edition="workgroup"> … </template>`(Workgroup 에만) — `tools/edition.py` 가 배포할 때 판에 맞게 남김
   - `workgroup/` — 서버(`server/`, `wbs_db_server.py`), 설정(`conf/app.ini`), Workgroup 도구 · 시험, 그리고 `workgroup/webapp/`(Workgroup 전용 화면 파일 · 생성 파일 · 덮어쓰기)
-  - `workgroup/webapp/static/js/overrides/*.js` — 이제 Workgroup 만의 기능만 남음 (0.9.26: 17 → 5개): 로그인 화면(아이디 · 암호 입력 · 가입 · 암호 스스로 초기화 · SSO · 세션 만료) `core-access-control.js`, 서버 연결 확인 · 버전 알림 · 접속 방식 `core-app-boot.js`, DB 연결 설정 `core-db-connector.js`, 서버 전체 백업 `core-system-backup.js`, 추가 번역 `common-i18n-en.js`.
-    공통 동작이 판마다 다르면 덮어쓰지 말고 **저장소 약속**(`LocalBackend` · `ServerBackend` 의 같은 이름 함수) · **권한 표 editions** · 연결 줄(`typeof RealtimeChatManager !== "undefined"` …)로. 공통 파일의 메서드를 고칠 때 `grep -rn "<메서드 이름>" workgroup/webapp/static/js/overrides` 로 같은 이름이 있는지 확인
+  - **덮어쓰기 파일 없음** (0.9.34): Workgroup 만의 기능은 공통 코드에 없는 이름만 더하는 파일 — 로그인 추가 기능(회사 공통 로그인 · 가입 · 암호 스스로 초기화) `workgroup/webapp/static/js/core/auth-server.js`, 새 버전 알림 · 서버 연결 확인 `server-watch.js`, 서버 전체 백업 `system-backup-server.js`.
+    공통 동작이 판마다 다르면 **저장소 약속**(`LocalBackend` · `ServerBackend` 의 같은 이름 함수 · 표시 `inBrowser` `files` `quietSave` `accountsInBrowser` `shortLabel`) · **권한 표 editions**(`storage` …) · 연결 줄(`typeof RealtimeChatManager !== "undefined"` …)로. 화면 코드에 `isLocal()` 분기를 두지 않는다 (구조 검사 실패)
 - 시험 (2026-11 결정): 버전을 마칠 때 **Standalone E2E + Workgroup 서버 API 시험(9초)은 항상**, **Workgroup E2E(약 4분)는 화면 · 저장 쪽을 고친 버전에서 함께**. **Workgroup 배포본은 서버 · 체크아웃 · 로그인 등 Workgroup 고유 기능을 바꾼 버전이면 함께 만들어 보냄** (2026-12-22 사용자 — 그 밖에는 요청할 때만, 소스는 함께 고침):
   `python tools/edition.py assemble workgroup <폴더>` → 그 폴더에서 Workgroup 시험(아래 6).
 - Workgroup 만의 것: 서버, 로그인 · 계정 등록, 체크아웃 잠금, 채팅, 첨부, 도움말 내장(manual-viewer). Standalone 만의 것: 📦 마스터 파일 메뉴, 샘플 프로젝트, IndexedDB 저장(Workgroup 은 같은 이름의 localStorage `AppStore`).

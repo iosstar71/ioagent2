@@ -182,7 +182,7 @@ var AppBoot = {
     if (Migrate.project()) {
       rebuildAll(true);
       // 프로그램이 자료 형식을 바꾼 것(사용자가 고친 것이 아님)은 묻지 않고 바로 기록
-      if (typeof SyncManager !== "undefined" && SyncManager.isLocal()) setTimeout(() => SyncManager.save(null, { notify: false }), 300);
+      if (SyncManager.backend().quietSave) setTimeout(() => SyncManager.save(null, { notify: false }), 300);
     }   // 예전 자료 형식 변환 (core/migrate.js)
     AuthManager.applyTabPermissions();
     if (typeof HomeScreenManager !== "undefined") {
@@ -205,7 +205,7 @@ var AppBoot = {
 
   // [Local] 자료는 이 브라우저에만 있으므로, 7일 넘게 파일로 받지 않았으면 알림
   backupReminder() {
-    if (!SyncManager.isLocal() || !(wbsData.length || subsystemsMeta.length)) return;
+    if (!SyncManager.backend().files || !(wbsData.length || subsystemsMeta.length)) return;
     if (typeof SaveFolder !== "undefined" && SaveFolder.handle) return;   // 작업 폴더를 쓰면 [저장]이 곧 파일
     const last = parseInt(AppStore.getItem("PPRJMGMT_LAST_FILE_SAVE") || "0", 10);
     const days = last ? Math.floor((Date.now() - last) / 86400000) : null;

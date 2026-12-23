@@ -10,7 +10,7 @@
 var MemberCred = {
   // 내 작업 파일에 넣을 내 암호 정보 (바꾼 적이 없거나 초기 암호 · 임시 암호면 없음)
   mine() {
-    if (!SyncManager.isLocal()) return null;
+    if (!SyncManager.backend().files) return null;   // 내 작업 파일 (파일 기능)
     const me = AuthManager.getCurrentUser() || {};
     const u = AuthManager.findUser(me.empNo);
     if (!u || !u.pwdHash || u.pwdTemp || !u.pwdAt) return null;

@@ -72,7 +72,7 @@ function readZipEntry(file, name) {
 // 프로젝트 전환은 페이지를 다시 읽음 — 고정 시간을 기다리면 다시 읽기가 늦을 때 옛 페이지에서 "준비됨"으로 보고 다음 단계가 깨짐
 async function switchProject(page, pid) {
   const nav = page.waitForNavigation({ timeout: 20000 }).catch(() => {});
-  await page.evaluate(async pid => { if (!SyncManager.isLocal() && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo(pid); }, pid).catch(() => {});
+  await page.evaluate(async pid => { if (!SyncManager.backend().inBrowser && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo(pid); }, pid).catch(() => {});
   await nav;
   await waitApp(page, pid);
 }

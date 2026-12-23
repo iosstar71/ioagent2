@@ -34,7 +34,7 @@ var BackupPane = {
       el.querySelectorAll("button, input, select").forEach(c => { c.disabled = !admin; });
     });
     await ProjectTransfer.render();
-    const server = !SyncManager.isLocal();
+    const server = !SyncManager.backend().inBrowser;   // 서버 전체 백업 / 이 브라우저 자료 백업
     const sb = document.getElementById("bkServerBox"), lb = document.getElementById("bkLocalBox");
     if (sb) sb.style.display = server ? "" : "none";
     if (lb) lb.style.display = server ? "none" : "";
@@ -45,7 +45,7 @@ var BackupPane = {
   renderPoints() {
     this.syncTab();
     if (!this.isManager()) return;
-    if (SyncManager.isLocal()) StorageManager.updateUsageInfo();
+    if (SyncManager.backend().inBrowser) StorageManager.updateUsageInfo();
     BackupHistoryManager.renderBackupHistoryTable();
     if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("mergePointsPane"));
   }

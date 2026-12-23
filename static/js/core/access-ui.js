@@ -55,7 +55,7 @@ Object.assign(AuthManager, {
     this.lockMode = "LOGIN";
     this.pendingTabId = null;
     this._showPane("loginFormPane");
-    const server = !SyncManager.isLocal();
+    const server = !SyncManager.backend().inBrowser;
     const idOnly = this.idOnlyLogin();
     this._showPwdField(!idOnly || (typeof WorkerPick === "undefined" || WorkerPick._roleFilter !== "PL"));
     this._setText("lockModalTitle", title || "🔐 멤버 선택");
@@ -118,7 +118,7 @@ Object.assign(AuthManager, {
     sel.disabled = false;
     let list = [];
     let serverLast = "";
-    if (SyncManager.isLocal()) {
+    if (SyncManager.backend().accountsInBrowser) {
       list = ProjectContext.localList().filter(p => p.status !== "ARCHIVED").map(p => ({ id: p.id, code: p.code, name: p.id === ProjectContext.DEFAULT && ProjectContext.isDefault() ? (projectConfig.projectName || p.name) : p.name }));
     } else {
       const res = await ServerBackend.request("/api/projects/public", {});
@@ -161,7 +161,7 @@ Object.assign(AuthManager, {
   // 멤버 선택 화면 암호 변경
   showPwdChange(show, forced = false) {
     if (!show) {
-      if (this._forced && !SyncManager.isLocal()) ServerBackend.setToken("");
+      if (this._forced && !SyncManager.backend().accountsInBrowser) ServerBackend.setToken("");
       this._forced = null;
       this.openLogin();
       return;
@@ -203,7 +203,7 @@ var WorkerPick = {
     if (!list) return;
     const pid = AuthManager.loginProject();
     let workers = [];
-    if (SyncManager.isLocal()) {
+    if (SyncManager.backend().accountsInBrowser) {   // 브라우저에 계정이 있으면 고를 수 있는 멤버 목록 (서버 판은 ID 입력)
       const users = (ProjectContext.allUsers && ProjectContext.allUsers.length ? ProjectContext.allUsers : (DataRegistry.get("projectUsers") || []));
       workers = users.filter(u => ProjectContext.isAdminUser(u) || (pid && ProjectContext.member(u, pid))).map(u => {
         const eff = ProjectContext.effective(u, pid);

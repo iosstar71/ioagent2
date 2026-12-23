@@ -16,7 +16,7 @@ var DataAdmin = {
     factory: { label: "⚠️ 완전 초기화 (멤버 포함)", what: "지금 프로젝트의 프로젝트 설정 · 업무 자료 + 멤버 목록을 처음 상태로 (admin 하나, 암호 1234)", keep: "다른 프로젝트 자료", current: true }
   },
   isAdmin() { return typeof ProjectData !== "undefined" && ProjectData.isAdmin(); },
-  isServer() { return typeof SyncManager !== "undefined" && !SyncManager.isLocal(); },
+  isServer() { return !SyncManager.backend().inBrowser; },
   // 서버 자동 백업 설정 (Workgroup) — Admin > 저장소 · DB · 백업
   go() {
     if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");

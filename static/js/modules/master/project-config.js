@@ -189,16 +189,16 @@ var ProjectCode = {
   },
   // 약칭 · 프로젝트명을 바꾸면 바로 저장 — 원본 파일 이름도 곧바로 바뀜 (예전 파일은 backups/renamed/)
   commit() {
-    if (SyncManager.isLocal() && typeof SaveFolder !== "undefined") SyncManager.save(["projectConfig"], { notify: true });
+    if (SyncManager.backend().files && typeof SaveFolder !== "undefined") SyncManager.save(["projectConfig"], { notify: true });
   },
   // 같은 PC 의 다른 프로젝트가 같은 약칭을 쓰는지 (경고만)
   dupOf(code, pid) {
-    if (!SyncManager.isLocal()) return null;
+    if (!SyncManager.backend().inBrowser) return null;
     return ProjectContext.localList().find(p => p.id !== pid && p.id !== ProjectContext.DEFAULT && String(p.code || "").toLowerCase() === String(code).toLowerCase()) || null;
   },
   // 로컬 목록 항목의 code 를 맞춤 (지금 프로젝트)
   syncList() {
-    if (typeof SyncManager === "undefined" || !SyncManager.isLocal()) return;
+    if (!SyncManager.backend().inBrowser) return;
     const list = ProjectContext.localList(), p = list.find(x => x.id === ProjectContext.current);
     if (p && String(p.code || "") !== this.cur()) { p.code = this.cur(); ProjectContext.saveLocalList(list); }
   },

@@ -287,7 +287,7 @@ var AuthManager = {
     if (lockSel) lockSel.value = String(this.getAutoLockMinutes());
     this.installTabGuards();
 
-    const server = !SyncManager.isLocal();
+    const server = !SyncManager.backend().accountsInBrowser;   // 계정이 서버에 — 토큰으로 이어 감
     const sess = this._readSession();
 
     if (server) {
@@ -408,7 +408,7 @@ var AuthManager = {
         if (!project) result = { ok: false, message: "작업할 프로젝트를 선택하세요.", noCount: true };
         else if (!ProjectContext.member(result.user, project)) result = { ok: false, message: "선택한 프로젝트의 멤버가 아닙니다. 프로젝트를 확인하세요.", noCount: true };
       }
-    } else if (SyncManager.isLocal()) {
+    } else if (SyncManager.backend().accountsInBrowser) {
       result = await this._verifyLocal(empNo, pwd);
       if (result.ok && !ProjectContext.isAdminUser(result.user)) {
         if (!project) result = { ok: false, message: "작업할 프로젝트를 선택하세요.", noCount: true };

@@ -55,7 +55,6 @@ var SyncManager = {
   backend() {
     return (typeof DbConnector !== "undefined" && DbConnector.isServerMode()) ? ServerBackend : LocalBackend;
   },
-  isLocal() { return this.backend() === LocalBackend; },
   // 자동저장은 쓰지 않음: 두 판 모두 [저장]을 눌러야 기록 → [새로고침]으로 마지막 저장 상태로 되돌릴 수 있음
   isAutoSave() { return false; },
 
@@ -279,7 +278,7 @@ var SyncManager = {
 
   // [Standalone] 사람이 누른 저장이면 JSON 파일도 남김 (SaveFolder — Standalone 에만 있음)
   _afterSaveFile(opts) {
-    if (!this.isLocal() || !(opts.forceFile || opts.notify) || typeof SaveFolder === "undefined") return;
+    if (!this.backend().files || !(opts.forceFile || opts.notify) || typeof SaveFolder === "undefined") return;
     SaveFolder.afterSave().catch(e => console.error("[SaveFolder]", e));
   },
 
@@ -328,7 +327,7 @@ var SyncManager = {
     this._afterSaveFile(opts);
     if (opts.notify) {
       const labels = Object.keys(changes).map(k => DataRegistry.DEFS[k].label).join(", ");
-      showToast(`💾 저장 완료: ${labels} (${cnt}개 단위 변경 · ${this.isLocal() ? "로컬 저장소" : "DB 서버"})`);
+      showToast(`💾 저장 완료: ${labels} (${cnt}개 단위 변경 · ${this.backend().shortLabel})`);
     }
     if (this._pendingSave) {
       const p = this._pendingSave;
@@ -431,7 +430,7 @@ var SyncManager = {
   // 화면 설정(기준일 · 테마)과 처음 열 때의 기본값 정리는 묻지 않고 바로 기록 (Standalone — 작업 자료는 [저장]을 눌러야 기록)
   // opts.noRender: 화면이 이미 그 값으로 그려져 있을 때(테마) — 저장 뒤 화면을 다시 그리지 않음 (큰 WBS 에서 1초 넘게 걸림)
   async saveSettingsQuiet(opts = {}) {
-    if (!this.isLocal() || this._busy || this._suspendAuto) return;
+    if (!this.backend().quietSave || this._busy || this._suspendAuto) return;
     if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return;
     if (this.isDirty(["projectConfig"])) await this.save(["projectConfig"], { notify: false, noRender: !!opts.noRender });
   },
@@ -487,7 +486,7 @@ var SyncManager = {
     }
     this.setStatus("불러오는 중...", "busy");
     // [SimpleL] 전체 새로고침 = 폴더의 원본 파일이 더 새로우면 그것부터 읽음 (SaveFolder)
-    if (!keys && this.isLocal() && typeof SaveFolder !== "undefined") {
+    if (!keys && this.backend().files && typeof SaveFolder !== "undefined") {
       try { await SaveFolder.loadOriginal(); } catch (e) { console.error("[SaveFolder] original", e); }
     }
     const res = await this.backend().load(scopeKeys);
@@ -510,7 +509,7 @@ var SyncManager = {
     this.setStatus(`최신 (${DayUtil.clock()})`, "ok");
     if (!opts.silent) {
       const where = keys ? loadedKeys.map(k => DataRegistry.DEFS[k].label).join(", ") : "전체 데이터";
-      showToast(`🔄 새로고침 완료: ${where} — ${this.isLocal() ? "로컬 저장소" : "DB 서버"} 최신 저장본 기준으로 진척률을 재계산했습니다.`);
+      showToast(`🔄 새로고침 완료: ${where} — ${this.backend().shortLabel} 최신 저장본 기준으로 진척률을 재계산했습니다.`);
     }
     return { ok: true };
   },
@@ -611,7 +610,7 @@ var SyncManager = {
 
   // 데이터 일괄 교체(샘플 복원/초기화/백업 복원) 후 저장
   async replaceAllAndSave(notifyText) {
-    if (this.isLocal()) {
+    if (this.backend().inBrowser) {   // 이 브라우저의 자료를 통째로 바꿈 (서버는 덮어쓰기 저장 — 관리자 · PM)
       const revs = LocalBackend.replaceAll(DataRegistry.collect());
       this.afterDataApplied(DataRegistry.KEYS, false, revs);
       this._afterSaveFile({ forceFile: true });   // [SimpleL] 복원 · 초기화 · 가져오기도 작업 폴더의 원본 파일에

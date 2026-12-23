@@ -41,7 +41,7 @@ var RealtimeChatManager = {
       if (showFeedback) showToast("💬 " + Features.offText("chat"));
       return false;
     }
-    if (SyncManager.isLocal()) {
+    if (SyncManager.backend().inBrowser) {
       this.setConnected(false, "오프라인 (로컬 저장소 모드에서는 채팅을 사용할 수 없습니다)");
       if (showFeedback) showToast("💬 채팅은 DB 서버 모드에서만 사용할 수 있습니다. (시스템 설정 > DB 연동에서 서버 모드 선택)");
       return false;
