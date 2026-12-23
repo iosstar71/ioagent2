@@ -12,7 +12,7 @@ const DocxBuilder = {
     const esc = s => ExcelSync.escapeXml(s);
     const bodyParts = [];
 
-    const pal = (typeof ExcelSync !== "undefined" && ExcelSync.getExportThemePalette)
+    const pal = (ExcelSync.getExportThemePalette)
       ? ExcelSync.getExportThemePalette()
       : { fontSize: 10, fontName: "맑은 고딕", primary: "1E3A8A", secondary: "2563EB", accent: "0284C7" };
 

@@ -55,7 +55,7 @@ var WeeklyExport = {
   // 작성 시점 자료 (snapshot)
   // ---------------------------------------------------------------------------
   _metrics() {
-    const m = (typeof ReportExporter !== "undefined" && ReportExporter._collectMetrics) ? ReportExporter._collectMetrics() : null;
+    const m = (ReportExporter._collectMetrics) ? ReportExporter._collectMetrics() : null;
     if (!m) return null;
     return {
       totalPlan: m.totalPlan, totalActual: m.totalActual, achieveRate: m.achieveRate,
@@ -98,7 +98,7 @@ var WeeklyExport = {
     });
   },
   _sdlc() {
-    const m = (typeof ReportExporter !== "undefined" && ReportExporter._collectMetrics) ? ReportExporter._collectMetrics() : null;
+    const m = (ReportExporter._collectMetrics) ? ReportExporter._collectMetrics() : null;
     return ((m && m.sdlcGroups) || []).filter(g => g.rows && g.rows.length).map(g => ({
       name: g.spec.name, phases: (g.spec.phases || []).map(p => ({ name: p.name, weight: p.weight })), rows: g.rows
     }));
@@ -488,7 +488,7 @@ var ReportTabs = {
   syncWeek(weekNum, opts = {}) {
     const wn = parseInt(weekNum, 10);
     if (!wn) return;
-    if (typeof WeeklyReportManager !== "undefined") {
+    {
       WeeklyReportManager.listWeek = wn;
       WeeklyReportManager.selectedWeek = wn;
       if (!opts.fromWeekly) {
@@ -517,12 +517,12 @@ var ReportTabs = {
     document.querySelectorAll("#rpTabs [data-rp-tab]").forEach(b => b.classList.toggle("active", b.getAttribute("data-rp-tab") === name));
     document.querySelectorAll("#tab-weekly-report [data-rp-pane]").forEach(p => p.classList.toggle("active", p.getAttribute("data-rp-pane") === name));
     AppShell.toTop();
-    if (typeof StickyTop !== "undefined" && StickyTop.apply) setTimeout(() => StickyTop.apply(), 0);
-    const wn = (typeof WeeklyReportManager !== "undefined" && (WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek)) || ExecReport.week();
+    if (StickyTop.apply) setTimeout(() => StickyTop.apply(), 0);
+    const wn = ((WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek)) || ExecReport.week();
     if (name === "deck") this.renderDeck(wn);
     else if (name === "view") this.renderView(wn);
     else if (name === "mail") this.renderMail(wn);
-    else if (name === "milestone") { if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo(); }
+    else if (name === "milestone") { MilestoneDeck.renderInfo(); }
   },
   open(name) {
     if (typeof GShell !== "undefined") GShell.go("tab-weekly-report"); else switchTab("tab-weekly-report");
@@ -539,7 +539,7 @@ var ReportTabs = {
   renderDeck(forceWeek) {
     if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
     const wn = this._populateOutputWeeks("rpDeckWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
-    if (typeof MilestoneDeck !== "undefined") MilestoneDeck.renderInfo();
+    MilestoneDeck.renderInfo();
     // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
     if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "deck") this.renderDeck(wn); }); return; }
     const info = document.getElementById("rpDeckInfo"), list = document.getElementById("rpDeckSlides");
@@ -554,7 +554,7 @@ var ReportTabs = {
     const total = f.done.length + f.missing.length;
     if (info) info.innerHTML = `
       <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel || "")}</b> · 장표 ${deck.slides.length}장</div>
-      <div class="exec-report-line">테마: <b>${(typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
+      <div class="exec-report-line">테마: <b>${(DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
       <div class="exec-report-line">주간보고: 서브시스템 ${(f.done || []).length} / ${total} 작성 완료</div>
       <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.fileName)}</code></div>`;
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
@@ -571,6 +571,6 @@ var ReportTabs = {
     if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "mail") this.renderMail(wn); }); return; }
     if (typeof MailReport !== "undefined") MailReport.refresh(wn);
   },
-  downloadDeck() { if (typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) return DeckTemplate.fillAndDownload(this.deckWeek()); return ExecDeck.downloadPptx(this.deckWeek()); }
+  downloadDeck() { if (DeckTemplate.hasCustom()) return DeckTemplate.fillAndDownload(this.deckWeek()); return ExecDeck.downloadPptx(this.deckWeek()); }
 };
 window.ReportTabs = ReportTabs;

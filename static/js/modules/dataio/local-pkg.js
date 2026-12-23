@@ -27,7 +27,7 @@ var LocalPkg = {
     GShell.closeMenus();
     GShell.go("tab-merge");
     SubTabs.show("merge", "merge");
-    if (typeof SmartMergeCenter !== "undefined" && SmartMergeCenter.updateCountBadges) SmartMergeCenter.updateCountBadges();
+    if (SmartMergeCenter.updateCountBadges) SmartMergeCenter.updateCountBadges();
   }
 };
 window.LocalPkg = LocalPkg;

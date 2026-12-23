@@ -47,13 +47,13 @@ var MilestoneDeck = {
 
   // 현재 프로젝트 데이터 수집
   collect() {
-    const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
-    const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
-    const wbs = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
-    const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
-    const testDefs = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(v => Metrics.isTestDefect(v)) : [];
-    const mtgs = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
+    const cfg = (projectConfig) ? projectConfig : {};
+    const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
+    const wbs = (Array.isArray(wbsData)) ? wbsData : [];
+    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
+    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
+    const testDefs = (Array.isArray(defectData)) ? defectData.filter(v => Metrics.isTestDefect(v)) : [];
+    const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
@@ -758,7 +758,7 @@ var MilestoneDeck = {
     };
 
     const man = (key, example) => {
-      const v = String(((typeof projectConfig !== "undefined" && projectConfig.reportInputs) || {})[key] || "").trim();
+      const v = String(((projectConfig.reportInputs) || {})[key] || "").trim();
       return v || `[직접 작성 필요] 예: ${example}`;
     };
     const K = { c, O, CLR, R, T, p, linesP, badge, secHead, drawTable, head16, slides, typeId, T_INFO, TH, W, Hh, man, manualTag, fitPt, docNo };

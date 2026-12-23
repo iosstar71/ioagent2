@@ -338,7 +338,7 @@ Object.assign(ExcelSync, {
 
       // [요건 4] 업로드 반영 직전 업데이트 날짜 및 시간으로 백업 JSON 생성!
       let backupFilename = "";
-      if (typeof BackupHistoryManager !== "undefined") {
+      {
         backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
       }
 
@@ -354,7 +354,7 @@ Object.assign(ExcelSync, {
       this._ensureWbsAndSubsystemsIntegrity();
       if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
       if (typeof rebuildAll === "function") rebuildAll(true);
-      if (typeof BackupHistoryManager !== "undefined") BackupHistoryManager.renderBackupHistoryTable();
+      BackupHistoryManager.renderBackupHistoryTable();
 
       if (typeof showToast === "function") {
         showToast(
@@ -413,11 +413,11 @@ Object.assign(ExcelSync, {
         return;
       }
 
-      if (typeof BackupHistoryManager !== "undefined" && !opts.silent) {
+      if (!opts.silent) {
         BackupHistoryManager.createBackupSnapshot("전체엑셀통합로드", "ALL", true);
       }
-      if (configRows.length && typeof SmartMergeCenter !== "undefined") SmartMergeCenter.applyConfigRows(configRows, { noUi: !!opts.noRebuild });
-      if (userRows.length && typeof SmartMergeCenter !== "undefined") {
+      if (configRows.length) SmartMergeCenter.applyConfigRows(configRows, { noUi: !!opts.noRebuild });
+      if (userRows.length) {
         SmartMergeCenter._mergeUsersList(userRows.map((r, i) => this._normalizeRowData("users", r, i)).filter(Boolean));
       }
       kinds.forEach(k => {

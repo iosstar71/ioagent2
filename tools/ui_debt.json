@@ -69,13 +69,13 @@
   "js/modules/master": 28,
   "js/modules/meeting": 41,
   "js/modules/progress": 12,
-  "js/modules/report": 8,
+  "js/modules/report": 5,
   "js/modules/requirement": 0,
   "js/modules/risk": 0,
   "js/modules/staffing": 0,
   "js/modules/todo": 0,
   "js/modules/wbs": 34,
-  "js/modules/weekly": 22,
+  "js/modules/weekly": 3,
   "js/simple": 33
  },
  "total": {
@@ -83,6 +83,6 @@
   "html_inline": 286,
   "html_inline_hex": 4,
   "js_hex": 121,
-  "js_inline": 237
+  "js_inline": 215
  }
 }

@@ -10,7 +10,8 @@
   "modules/wbs/baseline-ui.js": 1,
   "modules/wbs/wbs-sheet-editor.js": 1,
   "modules/wbs/wbs-template.js": 1,
-  "modules/weekly/weekly-report-ui.js": 4
+  "modules/weekly/weekly-report-ui.js": 4,
+  "modules/report/deck-template.js": 1
  },
  "old": {
   "simple/simple-defects.js": 1

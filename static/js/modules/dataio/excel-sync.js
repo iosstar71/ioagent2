@@ -25,8 +25,8 @@ const ExcelSync = {
   stdName(kind, parts, ext, stamp) {
     const safe = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
     const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "";
-    const code = safe((typeof projectConfig !== "undefined" && projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
-    const day = safe(stamp || String((typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
+    const code = safe((projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
+    const day = safe(stamp || String((projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
     const mid = (parts || []).map(safe).filter(x => x && x !== "ALL" ? true : x === "ALL").filter(Boolean);
     return [code, safe(kind)].concat(mid).concat(day ? [day] : []).join("_") + "." + (ext || "xlsx");
   },
@@ -38,7 +38,7 @@ const ExcelSync = {
     return "Navy";
   },
   getExportThemePalette() {
-    const expCfg = (typeof projectConfig !== "undefined" && projectConfig.exportSettings) ? projectConfig.exportSettings : {};
+    const expCfg = (projectConfig.exportSettings) ? projectConfig.exportSettings : {};
     // Unified export theme takes absolute precedence
     const rawTheme = expCfg.exportTheme || expCfg.unifiedTheme || expCfg.xlsxTheme || expCfg.docxTheme || "Official Blue";
     const fontSize = parseInt(expCfg.exportFontSize || expCfg.docxFontSize || expCfg.xlsxFontSize, 10) || 10;
@@ -274,7 +274,7 @@ const ExcelSync = {
   // 2. 엑셀 내려받기 (단일 탭 & 마스터 통합본 - 표준 .xlsx 워크북 출력)
   // ---------------------------------------------------------------------------
   exportMasterWorkbook() {
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2026-11-04";
+    const repDate = (projectConfig.reportDate) || "2026-11-04";
 
     // 시트 1: 통합 마스터 시트 (묶음마다 제목 + 행) — 묶음별 시트도 함께
     const masterRows = [];
@@ -306,8 +306,8 @@ const ExcelSync = {
       this.exportMasterWorkbook();
       return;
     }
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : "2026-11-06";
-    const subCode = (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSys) : targetSys;
+    const repDate = (projectConfig.reportDate) ? projectConfig.reportDate : "2026-11-06";
+    const subCode = (WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSys) : targetSys;
 
     // 그 서브시스템의 행만 (자료 종류 io 로 자료 묶음을 찾음)
     const rowsOf = kind => kind === "subsystems" ? subsystemsMeta.filter(s => s.name === targetSys) : ((DataRegistry.get(DataSets.io(kind).data) || []).filter(d => d.system === targetSys));

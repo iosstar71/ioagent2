@@ -393,7 +393,7 @@ var WeeklyReportManager = {
     const all = document.getElementById("wrListShowAll");
     if (all) all.checked = false;
     this.renderSavedList();
-    if (typeof ReportTabs !== "undefined" && typeof ReportTabs.syncWeek === "function") {
+    if (typeof ReportTabs.syncWeek === "function") {
       ReportTabs.syncWeek(this.listWeek, { fromWeekly: true });
     }
   },

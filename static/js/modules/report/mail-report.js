@@ -22,13 +22,13 @@ var MailReport = {
   },
 
   _collect(weekNum) {
-    const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
-    const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
-    const wbs = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
-    const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
-    const defDirect = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제") : [];
-    const mtgs = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
+    const cfg = (projectConfig) ? projectConfig : {};
+    const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
+    const wbs = (Array.isArray(wbsData)) ? wbsData : [];
+    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
+    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
+    const defDirect = (Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제") : [];
+    const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
@@ -83,7 +83,7 @@ var MailReport = {
       const mtgsNext = mtgs.filter(m => isMyMtg(m) && (m.status === "예정" || (m.date && m.date > wkEnd && (!nxtEnd || m.date <= nxtEnd))));
 
       // 패치: 금주 진행/완료 & 이후 예정
-      const pWk = (typeof PatchList !== "undefined" && typeof PatchList.forWeek === "function")
+      const pWk = (typeof PatchList.forWeek === "function")
         ? PatchList.forWeek(wkStart, wkEnd, [sys])
         : { current: [], planned: [] };
 
@@ -235,7 +235,7 @@ var MailReport = {
     }
 
     // [정형 ④] 금주 패치 실적 및 이후 패치 계획
-    if (incPatch && typeof PatchList !== "undefined") {
+    if (incPatch) {
       const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
       if (pWk.current.length || pWk.planned.length) {
         L.push("");
@@ -374,7 +374,7 @@ var MailReport = {
 
 
   open(weekNum) {
-    if (typeof ReportTabs !== "undefined" && typeof ReportTabs.open === "function") {
+    if (typeof ReportTabs.open === "function") {
       if (weekNum && typeof ReportTabs.syncWeek === "function") ReportTabs.syncWeek(weekNum);
       ReportTabs.open("mail");
       return;
@@ -383,7 +383,7 @@ var MailReport = {
     this.refresh();
   },
   close() {
-    if (typeof ReportTabs !== "undefined" && typeof ReportTabs.show === "function") ReportTabs.show("weekly");
+    if (typeof ReportTabs.show === "function") ReportTabs.show("weekly");
   },
   setTone(tone) {
     this._tone = tone === "formal" ? "formal" : "casual";
@@ -397,7 +397,7 @@ var MailReport = {
     else {
       const sel = document.getElementById("rpMailWeek");
       if (sel && sel.value) this._weekNum = parseInt(sel.value, 10);
-      else if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.listWeek) this._weekNum = parseInt(WeeklyReportManager.listWeek, 10);
+      else if (WeeklyReportManager.listWeek) this._weekNum = parseInt(WeeklyReportManager.listWeek, 10);
     }
     const incIssues = (document.getElementById("mrIncIssues") || { checked: true }).checked;
     const incNext = (document.getElementById("mrIncNext") || { checked: true }).checked;

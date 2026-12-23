@@ -49,13 +49,13 @@ Object.assign(ExecDeck, {
       return { label: "정상", fg: CLR.INK, bg: CLR.OK_BG };
     };
 
-    const refDate = c.data.reportDate || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today();
+    const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const weekRight = `${wkShort} (${rangeFull})`;
 
-    const pStart = (typeof projectConfig !== "undefined" && projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
-    const pEnd = (typeof projectConfig !== "undefined" && projectConfig.projectEndDate) || `${refDate.slice(0, 4)}-12-31`;
+    const pStart = (projectConfig.projectStartDate) || `${refDate.slice(0, 4)}-01-01`;
+    const pEnd = (projectConfig.projectEndDate) || `${refDate.slice(0, 4)}-12-31`;
     const t0 = new Date(pStart).getTime(), t1 = Math.max(t0 + 86400000 * 30, new Date(pEnd).getTime());
     const axis = ExecDeck.timeAxis(t0, t1);   // 로드맵 눈금 = 프로젝트 실제 기간
     const xOf = dt => {
@@ -63,7 +63,7 @@ Object.assign(ExecDeck, {
       const tt = new Date(dt).getTime();
       return Math.max(0, Math.min(1, (tt - t0) / (t1 - t0)));
     };
-    const wbsAll = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
+    const wbsAll = (Array.isArray(wbsData)) ? wbsData : [];
 
     // 테마별 헤더 (Classic Navy는 진한 네이비 헤더 바, 나머지는 화이트 헤더 + 듀얼 구분선)
     const headA4 = title => Object.assign(headA4Els(title), { title });
@@ -413,7 +413,7 @@ Object.assign(ExecDeck, {
 
     const rows = (c.m.subsystemRows || []);
     const allVocs = c.data.vocs || [];
-    const allDefs = (typeof defectData !== "undefined" && Array.isArray(defectData))
+    const allDefs = (Array.isArray(defectData))
       ? defectData.filter(d => d && (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) !== "삭제")
       : [];
     const delayedList = (c.data.delayed || []);
@@ -860,7 +860,7 @@ Object.assign(ExecDeck, {
             }
           });
           allDefs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) !== "완료").slice(0, 4).forEach(d => {
-            const j = (typeof Metrics !== "undefined" && Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
+            const j = (Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
           });
@@ -936,7 +936,7 @@ Object.assign(ExecDeck, {
             let open = 0, severeOpen = 0;
             allDefs.forEach(item => {
               const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(item) : (item.status || "대기");
-              const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
+              const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
               byJudge[j] = (byJudge[j] || 0) + 1;
               if (st !== "완료") { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
             });
@@ -986,7 +986,7 @@ Object.assign(ExecDeck, {
     // Slides 8+: 서브시스템별 주간보고 (미니 로드맵 3종 지원 + 자동 페이지 분할)
 
     // ── 패치 실적 및 계획 (금주 진행 · 이후 계획) ──────────────────────────
-    if (on("patch") && typeof PatchList !== "undefined") {
+    if (on("patch")) {
       const pWk = PatchList.forWeek(c.wObj && c.wObj.startDate, c.wObj && c.wObj.endDate);
       toc.push(["패치 실적 및 계획", slides.length + 1]);
       const els = headA4(`패치 실적 및 계획 — 금주 ${pWk.current.length}건 · 이후 계획 ${pWk.planned.length}건`);
@@ -1005,7 +1005,7 @@ Object.assign(ExecDeck, {
     }
 
     // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
-    const stfRows = typeof staffingData !== "undefined" && Array.isArray(staffingData) ? staffingData : [];
+    const stfRows = Array.isArray(staffingData) ? staffingData : [];
     if (on("staffing") && stfRows.length) {
       mark("투입 인력 현황");
       const ref = Metrics.monthKey(refDate), sums = Metrics.staffSums(stfRows, ref), f2 = v => Metrics.mm(v).toFixed(2);

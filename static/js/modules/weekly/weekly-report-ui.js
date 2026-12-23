@@ -265,8 +265,8 @@ Object.assign(WeeklyReportManager, {
     const saved = (weeklyReportsData || []).some(r => r.id === rep.id);
     const dirty = this._canon(rep) !== this._draftBase;
     el.innerHTML = `📝 <b>${escapeHtml(rep.weekLabel)}</b> · 작성 단위: <b>${escapeHtml(this.scopeLabel(this.scope, this.scopeValue))}</b>
-      · 상태: <b>${saved ? "저장됨" : "신규 (미저장)"}</b>${dirty ? ' · <span class="u-bold" style="color:var(--chart-warn-text);">● 변경 내용 있음 (작성 완료를 눌러 저장)</span>' : ""}
-      ${writable ? "" : ` · <span class="u-bold" style="color:var(--chart-bad-text);">🔒 조회 전용 (담당 서브시스템 ${escapeHtml(Permission.ownSubsystem())} 보고서만 저장 가능)</span>`}
+      · 상태: <b>${saved ? "저장됨" : "신규 (미저장)"}</b>${dirty ? ' · <span class="u-bold wr-c-warn">● 변경 내용 있음 (작성 완료를 눌러 저장)</span>' : ""}
+      ${writable ? "" : ` · <span class="u-bold wr-c-bad">🔒 조회 전용 (담당 서브시스템 ${escapeHtml(Permission.ownSubsystem())} 보고서만 저장 가능)</span>`}
       ${rep.snapshot ? `<span class="wr-basis snap" title="지표·요구사항·VOC·회의·Action Item 은 작성 완료 시점 자료로 표시·다운로드 합니다.">📌 작성 완료 시점 자료 (${escapeHtml(rep.snapshot.takenAt)})</span>`
         : `<span class="wr-basis live" title="작성 완료하면 그 시점의 자료가 보고서와 함께 저장됩니다.">⏱ 현재 자료 기준</span>`}
       <div class="wr-docno">문서 번호 <code>${escapeHtml(WeeklyExport.docNo(rep))}</code></div>`;
@@ -289,14 +289,14 @@ Object.assign(WeeklyReportManager, {
     const isMulti = lines.length > 1;
     const firstLine = lines[0] || "";
     const sysCell = t.manual
-      ? `<select class="u-fs-xs" style="width:96px;" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""}>${escapeHtml(sy)}</option>`).join("")}</select>`
+      ? `<select class="u-fs-xs wr-sel-sys" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""}>${escapeHtml(sy)}</option>`).join("")}</select>`
       : `<span class="badge u-bg-main u-c-sub">${escapeHtml(t.system)}</span>`;
     const nameCell = t.manual
       ? `<input type="text" class="wr-manual-name u-w100 u-fs-xs u-bold" maxlength="200" value="${escapeHtml(t.name || "")}" placeholder="보고 항목명 입력" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "name", "$value")}">`
       : escapeHtml(t.name);
     const sched = t.manual
-      ? `<input type="date" value="${escapeHtml(t.pEnd || "")}" style="font-size:var(--fs-2xs, 10px); width:120px;" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "pEnd", "$value")}">`
-      : `<span class="u-c-sub u-nowrap u-bg-main u-r-3 u-bd" style="font-size:var(--fs-2xs, 10px); padding:2px 5px;">📅 ${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}</span>`;
+      ? `<input type="date" class="wr-in-date" value="${escapeHtml(t.pEnd || "")}" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "pEnd", "$value")}">`
+      : `<span class="u-c-sub u-nowrap u-bg-main u-r-3 u-bd wr-date-chip">📅 ${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}</span>`;
     const statusOpts = (kind === "cur" ? ["완료", "진행", "지연", "계획"] : ["계획", "진행"])
       .map(v => `<option value="${v}" ${t.status === v ? "selected" : ""}>${v}</option>`).join("");
     const ph = kind === "cur" ? "한 줄 실적 요약 (상세는 우측 ▾)" : "한 줄 계획 요약 (상세는 우측 ▾)";
@@ -319,11 +319,11 @@ Object.assign(WeeklyReportManager, {
     tr.innerHTML = kind === "cur" ? `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td><td><strong>${t.manual ? "-" : (t.aProg ?? 0) + "%"}</strong></td>
-      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
+      <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>` : `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td>
-      <td><select class="u-fs-xs" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}" style="padding:2px 4px;">${statusOpts}</select></td>
+      <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>`;
     if (t.manual) tr.classList.add("wr-manual-row");
     return tr;
@@ -404,7 +404,7 @@ Object.assign(WeeklyReportManager, {
     this._renderTaskList("nxt");
     DepStatus.renderWrite();
     // 금주 진행 회의 및 차주 예정 회의 실시간 렌더링
-    if (typeof MeetingManager !== "undefined") {
+    {
       // 작성 완료본은 작성 시점의 회의 목록
       const snapMtg = list => (list || []).map(m => Object.assign({}, m, { agendas: null, summary: m.decisions }));
       const curMtgs = rep.snapshot ? snapMtg(rep.snapshot.meetingsCur) : MeetingManager.getWeeklyMeetings(rep.startDate, rep.endDate);
@@ -467,9 +467,9 @@ Object.assign(WeeklyReportManager, {
     if (rvdBody) {
       const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [])
         .filter(s => inScope(s));
-      const reqs = typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData) ? reqMasterData : [];
-      const vocs = typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : [];
-      const defs = typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [];
+      const reqs = Array.isArray(reqMasterData) ? reqMasterData : [];
+      const vocs = Array.isArray(vocData) ? vocData : [];
+      const defs = Array.isArray(defectData) ? defectData : [];
       if (!sysList.length) {
         rvdBody.innerHTML = `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">조회할 서브시스템이 없습니다.</td></tr>`;
       } else {
@@ -501,7 +501,7 @@ Object.assign(WeeklyReportManager, {
 
     const curPatchBody = document.getElementById("wrCurPatchBody");
     const planPatchBody = document.getElementById("wrPlanPatchBody");
-    if ((curPatchBody || planPatchBody) && typeof PatchList !== "undefined") {
+    if ((curPatchBody || planPatchBody)) {
       const scopeArr = (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope];
       const pWk = PatchList.forWeek(rep.startDate, rep.endDate, scopeArr);
       const mkRows = (arr, emptyMsg) => arr.length
@@ -580,17 +580,17 @@ Object.assign(WeeklyReportManager, {
       item.style.transition = "all 0.15s ease";
       item.innerHTML = `
         <div class="u-flex u-jc-between u-ai-center u-mb-4">
-          <strong style="font-size:calc(12px * var(--fs-scale, 1)); color:${isSel ? "var(--tint-info-text)" : "var(--text-main)"};">📅 ${escapeHtml(r.weekLabel)}</strong>
-          <span class="badge u-c-info" style="background:var(--tint-info); font-size:var(--fs-2xs, 10px);">${escapeHtml(r.reportDate || "")}</span>
+          <strong class="wr-hist-title${isSel ? " is-sel" : ""}">📅 ${escapeHtml(r.weekLabel)}</strong>
+          <span class="badge u-c-info wr-hist-date">${escapeHtml(r.reportDate || "")}</span>
         </div>
         <div class="u-fs-xs u-c-muted u-mb-4">
           👤 작성: ${escapeHtml(r.author || "PM")} | 갱신: ${escapeHtml(r.updatedAt ? r.updatedAt.substring(0, 10) : "-")}
         </div>
-        <div class="u-fs-xs u-c-sub" style="line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">
+        <div class="u-fs-xs u-c-sub wr-clamp2">
           ${escapeHtml(r.currentWeekSummary || "(요약 없음)")}
         </div>
         <div class="u-mt-6 u-flex u-jc-end">
-          <button class="btn btn-outline btn-xs u-c-primary u-bg-card" style="border-color:var(--border-color); font-size:calc(11px * var(--fs-scale, 1));" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(idx)}" data-click-stop="1" title="이 보고서 내용을 즉시 이번주로 복사">
+          <button class="btn btn-outline btn-xs u-c-primary u-bg-card wr-hist-btn" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(idx)}" data-click-stop="1" title="이 보고서 내용을 즉시 이번주로 복사">
             📋 바로 복사
           </button>
         </div>
@@ -614,7 +614,7 @@ Object.assign(WeeklyReportManager, {
     if (!prevEl) return;
     if (!r) {
       prevEl.innerHTML = `
-        <div class="u-tc u-c-muted" style="padding:40px;">
+        <div class="u-tc u-c-muted wr-empty">
           선택된 이전 보고서가 없습니다.
         </div>
       `;
@@ -627,8 +627,8 @@ Object.assign(WeeklyReportManager, {
     prevEl.innerHTML = `
       <div class="u-bg-main u-bd u-r-8 u-p-12 u-mb-12">
         <div class="u-flex u-jc-between u-ai-center u-mb-8">
-          <h4 class="u-m0 u-c-primary" style="font-size:var(--fs-md, 14px);">📋 [${escapeHtml(r.weekLabel)}] 보고서 상세 미리보기</h4>
-          <span class="badge u-c-info u-fs-xs" style="background:var(--tint-info);">Task: 금주 ${cCount}건 / 차주 ${nCount}건</span>
+          <h4 class="u-m0 u-c-primary wr-prev-h">📋 [${escapeHtml(r.weekLabel)}] 보고서 상세 미리보기</h4>
+          <span class="badge u-c-info u-fs-xs wr-badge-info">Task: 금주 ${cCount}건 / 차주 ${nCount}건</span>
         </div>
         <div class="u-fs-xs u-c-sub u-flex u-gap-16">
           <span><b>작성자:</b> ${escapeHtml(r.author || "PM")}</span>
@@ -642,26 +642,26 @@ Object.assign(WeeklyReportManager, {
           <div class="u-bold u-fs-115 u-c-info u-mb-4 u-flex u-ai-center u-gap-6">
             <span>🎯</span> 【금주 중점 추진 실적 총괄 요약】
           </div>
-          <div class="u-fs-115 u-c-main" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(r.currentWeekSummary || "(작성된 요약 없음)")}</div>
+          <div class="u-fs-115 u-c-main wr-pre">${escapeHtml(r.currentWeekSummary || "(작성된 요약 없음)")}</div>
         </div>
 
         <div class="u-bg-card u-bd u-r-6 u-p-10">
           <div class="u-bold u-fs-115 u-c-info u-mb-4 u-flex u-ai-center u-gap-6">
             <span>🚀</span> 【차주 중점 추진 목표 및 계획 요약】
           </div>
-          <div class="u-fs-115 u-c-main" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(r.nextWeekSummary || "(작성된 요약 없음)")}</div>
+          <div class="u-fs-115 u-c-main wr-pre">${escapeHtml(r.nextWeekSummary || "(작성된 요약 없음)")}</div>
         </div>
 
         <div class="u-bg-card u-bd u-r-6 u-p-10">
-          <div class="u-bold u-fs-115 u-mb-4 u-flex u-ai-center u-gap-6" style="color:var(--chart-warn-text);">
+          <div class="u-bold u-fs-115 u-mb-4 u-flex u-ai-center u-gap-6 wr-c-warn">
             <span>⚠️</span> 【주요 현안 및 지원 요청사항】
           </div>
-          <div class="u-fs-115 u-c-main" style="white-space:pre-wrap; line-height:1.5;">${escapeHtml(r.issuesNotes || "(현안 및 특이사항 없음)")}</div>
+          <div class="u-fs-115 u-c-main wr-pre">${escapeHtml(r.issuesNotes || "(현안 및 특이사항 없음)")}</div>
         </div>
       </div>
 
       <div class="u-mt-14 u-tc">
-        <button class="btn btn-primary btn-sm u-bold" style="padding:6px 16px;" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(this.selectedHistoryIdx)}">
+        <button class="btn btn-primary btn-sm u-bold wr-btn-wide" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(this.selectedHistoryIdx)}">
           📋 위 [${escapeHtml(r.weekLabel)}] 보고서 내용을 이번 주로 복사 적용하기
         </button>
       </div>

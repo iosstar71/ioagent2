@@ -137,7 +137,7 @@ var ExecDeck = {
   roadmapStyle(id) { return this.ROADMAP_STYLES.find(x => x.id === id) || this.ROADMAP_STYLES[0]; },
 
   options() {
-    const exp = (typeof projectConfig !== "undefined" && projectConfig.exportSettings) || {};
+    const exp = (projectConfig.exportSettings) || {};
     const d = exp.deck || {};
     const all = this.SECTIONS.map(x => x.k);
     const pre = this.preset(d.preset);
@@ -552,7 +552,7 @@ html, body { margin: 0; padding: 0; background: #e5e7eb; font-family: "${font}",
   week() { return typeof ExecReport !== "undefined" ? ExecReport.week() : null; },
   downloadPptx(weekNum) {
     try {
-      if (typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom && DeckTemplate.hasCustom()) {
+      if (DeckTemplate.hasCustom && DeckTemplate.hasCustom()) {
         return DeckTemplate.fillAndDownload(weekNum || this.week());
       }
       const deck = this.build(weekNum || this.week());
@@ -604,10 +604,10 @@ var DeckSettings = {
       rb.innerHTML = ExecDeck.ROADMAP_STYLES.map(r => `<button type="button" class="deck-preset${o.roadmapStyle === r.id ? " active" : ""}" data-click="DeckSettings.setRoadmapStyle" data-click-args="${UiEvents.args(r.id)}">
         <b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.note)}</small></button>`).join("");
     }
-    if (typeof DeckTemplate !== "undefined" && DeckTemplate.renderSettings) DeckTemplate.renderSettings();
+    if (DeckTemplate.renderSettings) DeckTemplate.renderSettings();
     if (typeof MeetingTemplate !== "undefined" && MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
   },
-  _done(msg) { this.render(); if (typeof ReportTabs !== "undefined" && ReportTabs.cur === "deck") ReportTabs.renderDeck(); showToast(msg); },
+  _done(msg) { this.render(); if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); showToast(msg); },
   setPreset(id) {
     const x = ExecDeck.preset(id); if (!x) return;
     ExecDeck.saveOptions({ preset: x.id, sections: x.sections.slice() });
@@ -630,6 +630,6 @@ var DeckSettings = {
     ExecDeck.saveOptions({ roadmapStyle: r.id });
     this._done(`🗺️ 로드맵 표시 방식: ${r.name}`);
   },
-  preview() { if (typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) return DeckTemplate.previewMapping(typeof ReportTabs !== "undefined" ? ReportTabs.deckWeek() : ExecDeck.week()); ExecDeck.openPreview(); }
+  preview() { if (DeckTemplate.hasCustom()) return DeckTemplate.previewMapping(typeof ReportTabs !== "undefined" ? ReportTabs.deckWeek() : ExecDeck.week()); ExecDeck.openPreview(); }
 };
 window.DeckSettings = DeckSettings;

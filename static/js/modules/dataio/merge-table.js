@@ -319,7 +319,7 @@ var MergeTable = {
         <td class="u-tr">${p.ignored ? `<span class="mp-ign" title="${escapeAttr(p.why)}">${p.ignored}</span>` : "0"}${p.why ? `<div class="mt-desc">${escapeHtml(p.why)}</div>` : ""}</td>
         <td class="mt-desc">${escapeHtml(p.how)}</td>
       </tr>`).join("");
-    const auto = typeof BackupHistoryManager !== "undefined" && BackupHistoryManager.autoDownload && BackupHistoryManager.autoDownload();
+    const auto = BackupHistoryManager.autoDownload && BackupHistoryManager.autoDownload();
     document.getElementById("mpNote").textContent = `${stale}${who}[반영]을 누르면 지금 상태를 스냅샷으로 먼저 남깁니다${auto ? " (백업 JSON 파일도 다운로드음)" : ""}. 체크한 자료만 반영합니다.`;
     this.renderImpact();
     I18N.translateTree(document.getElementById("mergePreviewModal"));
@@ -438,9 +438,9 @@ var MergeTable = {
     if (cfg) SmartMergeCenter.syncConfigInputs();
     rebuildAll(true);
     if (typeof NoticeCommManager !== "undefined") NoticeCommManager.renderAll();
-    if (by("meetings") && typeof MeetingManager !== "undefined") MeetingManager.onDataReloaded();
-    if (by("weekly") && typeof WeeklyReportManager !== "undefined") WeeklyReportManager.onDataReloaded();
-    if (typeof SmartMergeCenter !== "undefined") SmartMergeCenter.refreshMergeUiPermissions();
+    if (by("meetings")) MeetingManager.onDataReloaded();
+    if (by("weekly")) WeeklyReportManager.onDataReloaded();
+    SmartMergeCenter.refreshMergeUiPermissions();
     return done;
   }
 };

@@ -1830,3 +1830,22 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .mem-in-role { width: 250px; }
 .mem-in-lang { width: 90px; }
 .mem-in-pwd { width: 105px; }
+/* 주간보고 작성 · 이력 (예전 인라인 스타일) */
+.wr-c-warn { color: var(--chart-warn-text); }
+.wr-c-bad { color: var(--chart-bad-text); }
+.wr-sel-sys { width: 96px; }
+.wr-sel-st { padding: 2px 4px; }
+.wr-in-date { font-size: var(--fs-2xs, 10px); width: 120px; }
+.wr-date-chip { font-size: var(--fs-2xs, 10px); padding: 2px 5px; }
+.wr-hist-title { font-size: calc(12px * var(--fs-scale, 1)); color: var(--text-main); }
+.wr-hist-title.is-sel { color: var(--tint-info-text); }
+.wr-hist-date { background: var(--tint-info); font-size: var(--fs-2xs, 10px); }
+.wr-clamp2 { line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wr-hist-btn { border-color: var(--border-color); font-size: calc(11px * var(--fs-scale, 1)); }
+.wr-empty { padding: 40px; }
+.wr-prev-h { font-size: var(--fs-md, 14px); }
+.wr-badge-info { background: var(--tint-info); }
+.wr-pre { white-space: pre-wrap; line-height: 1.5; }
+.wr-btn-wide { padding: 6px 16px; }
+.dt-key-col { width: 45%; }
+.u-mono { font-family: monospace; }

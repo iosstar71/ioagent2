@@ -32,12 +32,12 @@ const BackupHistoryManager = {
     const { fileStamp, displayTime } = this._formatTimestamp(now);
     const subCode = targetSubsystem === "ALL"
       ? "ALL"
-      : ((typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSubsystem) : targetSubsystem);
+      : ((WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSubsystem) : targetSubsystem);
     const safeCode = String(subCode || "SUB").replace(/[^a-zA-Z0-9가-힣_-]/g, "_");
     const filename = ExcelSync.stdName("백업", [safeCode], "json", String(fileStamp).replace(/[^0-9]/g, ""));
 
     const pid = opts.projectId || (typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT");
-    const pname = opts.projectName || (typeof ProjectData !== "undefined" && pid === ProjectContext.current ? ProjectData.currentName() : pid);
+    const pname = opts.projectName || (pid === ProjectContext.current ? ProjectData.currentName() : pid);
     const src = opts.source || (typeof DataRegistry !== "undefined" ? DataRegistry.collect() : {});
     const cp = v => JSON.parse(JSON.stringify(v === undefined ? [] : v));
     const payload = {
@@ -108,7 +108,7 @@ const BackupHistoryManager = {
       });
     }
     const shouldDownload = triggerFileDownload && this.autoDownload();
-    if (shouldDownload && typeof ExcelSync !== "undefined") {
+    if (shouldDownload) {
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
       ExcelSync._triggerDownload(blob, filename);
     }
@@ -168,7 +168,7 @@ const BackupHistoryManager = {
     this._restore(item);
   },
   _restore(item) {
-    if (item.projectId && typeof ProjectContext !== "undefined" && item.projectId !== ProjectContext.current) {
+    if (item.projectId && item.projectId !== ProjectContext.current) {
       showToast(`⚠️ [${item.projectName || item.projectId}] 프로젝트의 백업입니다. 그 프로젝트로 들어가서 복원하세요.`);
       return;
     }
@@ -193,7 +193,7 @@ const BackupHistoryManager = {
     if (!tbody) return;
     if (typeof FolderBackup !== "undefined" && FolderBackup.on() && !this._serverMode()) return FolderBackup.renderPoints();
     const cur = typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT";
-    const admin = typeof ProjectData !== "undefined" && ProjectData.isAdmin();
+    const admin = ProjectData.isAdmin();
     const where = document.getElementById("bkSnapWhere");
     let rows;
     if (this._serverMode()) {
@@ -233,7 +233,7 @@ const BackupHistoryManager = {
         <td class="u-bold u-c-primary">${escapeHtml(s.createdAt || "")}</td>
         <td><span class="status-badge-chip chip-progress">${escapeHtml(s.actionType || "")}</span></td>
         <td><b>${escapeHtml(s.projectName || s.projectId || "(이전 버전)")}</b>${s.targetSubsystem && s.targetSubsystem !== "ALL" ? " · " + escapeHtml(s.targetSubsystem) : ""}</td>
-        <td class="u-fs-xs" style="font-family:monospace;">${escapeHtml(s.filename || "")}</td>
+        <td class="u-fs-xs u-mono">${escapeHtml(s.filename || "")}</td>
         <td class="u-fs-xs">WBS ${s.wbsCount}건 · 산출물 ${s.delivCount}건 · REQ ${s.reqCount}건 · VOC ${s.vocCount}건${extra}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" ${dl}>📥 JSON 다운로드</button>
@@ -288,7 +288,7 @@ const ReportExporter = {
     });
 
     const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
-    const sdlcList = (typeof WBSEngine !== "undefined" && WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
+    const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
     const activeRounds = (typeof getActiveDeliverableRounds === "function") ? getActiveDeliverableRounds() : ["1차", "2차"];
 
     const subsystemRows = allSystems.map(sys => {

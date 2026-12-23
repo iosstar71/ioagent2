@@ -5,14 +5,14 @@
 
 var HtmlWeeklyReport = {
   collect(weekNum) {
-    const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
-    const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
-    const wbs = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) ? reqMasterData : [];
-    const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData)) ? vocData : [];
-    const defects = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
-    const meetings = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
-    const patches = (typeof patchData !== "undefined" && Array.isArray(patchData)) ? patchData : [];
+    const cfg = (projectConfig) ? projectConfig : {};
+    const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
+    const wbs = (Array.isArray(wbsData)) ? wbsData : [];
+    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData : [];
+    const vocs = (Array.isArray(vocData)) ? vocData : [];
+    const defects = (Array.isArray(defectData)) ? defectData : [];
+    const meetings = (Array.isArray(meetingsData)) ? meetingsData : [];
+    const patches = (Array.isArray(patchData)) ? patchData : [];
 
     // 주차 자료는 ReportData 한 곳 (PPT · 메일과 같은 자료)
     const d = ReportData.week(weekNum);
@@ -49,7 +49,7 @@ var HtmlWeeklyReport = {
           endDate: wObj.endDate || "",
           nextStartDate: (integ && integ.nextStartDate) || nextWObj.startDate || "",
           nextEndDate: (integ && integ.nextEndDate) || nextWObj.endDate || "",
-          author: pmSrc.author || (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser ? (AuthManager.getCurrentUser() || {}).name : "") || "PM",
+          author: pmSrc.author || (AuthManager.getCurrentUser ? (AuthManager.getCurrentUser() || {}).name : "") || "PM",
           milestones: Array.isArray(cfg.milestones) ? cfg.milestones : []
         },
         subsystems: subs.map(s => ({

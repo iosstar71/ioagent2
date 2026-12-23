@@ -9,7 +9,7 @@ var ReportData = {
   weekNum(weekNum) {
     if (weekNum) return parseInt(weekNum, 10);
     if (WeeklyReportManager.listWeek) return parseInt(WeeklyReportManager.listWeek, 10);
-    if (typeof ExecReport !== "undefined" && typeof ExecReport.week === "function") return ExecReport.week();
+    if (typeof ExecReport.week === "function") return ExecReport.week();
     const ws = WeeklyReportManager.getAllWeeks() || [];
     return ws.length ? ws[ws.length - 1].weekNum : 1;
   },

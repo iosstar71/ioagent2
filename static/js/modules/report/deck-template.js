@@ -34,7 +34,7 @@ var DeckTemplate = {
 
   hasUploaded() { const c = this.custom(); return !!(c && c.base64); },
   hasCustom() {
-    const isCustomDesign = typeof ExecDeck !== "undefined" && ExecDeck.options && ExecDeck.options().design === "custom";
+    const isCustomDesign = ExecDeck.options && ExecDeck.options().design === "custom";
     return isCustomDesign && this.hasUploaded();
   },
 
@@ -56,18 +56,18 @@ var DeckTemplate = {
 
   // 선택 주차 기준 치환 값 생성
   values(weekNum) {
-    const c = (typeof ExecDeck !== "undefined" && ExecDeck.collect) ? ExecDeck.collect(weekNum) : null;
-    const refDate = (c && c.data && c.data.reportDate) || (typeof projectConfig !== "undefined" && projectConfig.reportDate) || DayUtil.today();
+    const c = (ExecDeck.collect) ? ExecDeck.collect(weekNum) : null;
+    const refDate = (c && c.data && c.data.reportDate) || (projectConfig.reportDate) || DayUtil.today();
     const m = (c && c.m) || {};
     const pVal = parseFloat(m.totalPlan) || 0;
     const aVal = parseFloat(m.totalActual) || 0;
     const gap = Math.round((aVal - pVal) * 10) / 10;
 
-    const reqs = (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && r.status !== "삭제");
+    const reqs = (Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && r.status !== "삭제");
     const reqDone = reqs.filter(r => r.status === "완료").length;
-    const vocs = (typeof vocData !== "undefined" && Array.isArray(vocData) ? vocData : []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
+    const vocs = (Array.isArray(vocData) ? vocData : []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
     const vocDone = vocs.filter(v => v.status === "완료").length;
-    const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
+    const defs = (Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
       const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
       return st !== "삭제";
@@ -75,14 +75,14 @@ var DeckTemplate = {
     const defDone = defs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
     const defSev = defs.filter(d => {
       const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
-      const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
+      const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
     const acts = (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
     const actOpen = acts.filter(a => !a.done).length;
     const actDel = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate).length;
 
-    const wbsAll = (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []);
+    const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
     const isDelayed = t => {
       if (typeof SimpleDashboardV2 !== "undefined" && SimpleDashboardV2._isWbsDelayed) return SimpleDashboardV2._isWbsDelayed(t, refDate);
@@ -95,11 +95,11 @@ var DeckTemplate = {
       const root = wbsAll.find(t => t && t.system === sys && t.level === 1);
       const sp = root ? (parseFloat(root.pProg) || 0) : 0;
       const sa = root ? (parseFloat(root.aProg) || 0) : 0;
-      const sRate = typeof Metrics !== "undefined" && Metrics.achv ? Metrics.achv(sp, sa, 1) : 100;
+      const sRate = Metrics.achv ? Metrics.achv(sp, sa, 1) : 100;
       const sDel = leaves.filter(t => t.system === sys && isDelayed(t)).length;
       return {
         이름: sys,
-        도메인: (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "-",
+        도메인: (WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "-",
         계획: `${sp.toFixed(1)}%`,
         실적: `${sa.toFixed(1)}%`,
         달성률: `${sRate}%`,
@@ -122,7 +122,7 @@ var DeckTemplate = {
         ID: d.id || "-",
         서브시스템: d.system || "-",
         제목: d.title || "-",
-        판정: typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
+        판정: Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
         상태: typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "대기"),
         목표일: d.dueDate || "-"
       }));
@@ -130,10 +130,10 @@ var DeckTemplate = {
     const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
     const integ = (c && c.integ) || {};
     return {
-      프로젝트명: (c && c.projName) || (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트",
+      프로젝트명: (c && c.projName) || (projectConfig.projectName) || "프로젝트",
       주차: (c && c.wObj && c.wObj.fullLabel) || refDate,
       기준일: refDate,
-      작성자: (c && c.author) || (typeof AuthManager !== "undefined" && AuthManager.getCurrentUser()?.name) || "PM",
+      작성자: (c && c.author) || (AuthManager.getCurrentUser()?.name) || "PM",
       계획진척: `${pVal.toFixed(1)}%`,
       실적진척: `${aVal.toFixed(1)}%`,
       달성률: `${m.achieveRate || (pVal > 0 ? Math.round((aVal / pVal) * 1000) / 10 : 100)}%`,
@@ -321,9 +321,9 @@ var DeckTemplate = {
     let blob = null;
     let slideNote = "";
     // Executive Red 전체 장표(S-커브 그래프 · 통합 로드맵 · 불릿 차트 · 매트릭스 · 서브시스템별 주간보고)를 기본 커스텀 양식으로 생성
-    if (typeof ExecDeck !== "undefined" && typeof ExecDeck.build === "function" && typeof ExecDeck.toPptxBlob === "function") {
+    if (typeof ExecDeck.build === "function" && typeof ExecDeck.toPptxBlob === "function") {
       try {
-        const wn = (typeof ReportTabs !== "undefined" && ReportTabs.deckWeek) ? ReportTabs.deckWeek() : ExecDeck.week();
+        const wn = (ReportTabs.deckWeek) ? ReportTabs.deckWeek() : ExecDeck.week();
         const deck = ExecDeck.build(wn);
         if (deck && deck.slides && deck.slides.length) {
           blob = ExecDeck.toPptxBlob(deck);
@@ -332,7 +332,7 @@ var DeckTemplate = {
       } catch (e) { console.warn("Executive Red 기본 양식 생성 폴백:", e); }
     }
     if (!blob) blob = this.buildDefaultTemplateBlob();
-    if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
+    if (typeof ExcelSync._triggerDownload === "function") {
       ExcelSync._triggerDownload(blob, "IOSTAR_주간보고서_커스텀_기본양식.pptx");
     }
     if (typeof showToast === "function") showToast(`📥 커스텀 기본 양식(IOSTAR_주간보고서_커스텀_기본양식.pptx)${slideNote}을 내려받았습니다. 디자인·로고를 수정하거나 {{키}}를 배치해 커스텀 양식으로 올려보세요.`);
@@ -358,10 +358,10 @@ var DeckTemplate = {
         keys: keys.slice(0, 40),
         uploadedAt: DayUtil.stamp(16)
       };
-      if (typeof ExecDeck !== "undefined" && ExecDeck.saveOptions) ExecDeck.saveOptions({ design: "custom" });
+      if (ExecDeck.saveOptions) ExecDeck.saveOptions({ design: "custom" });
       if (typeof persistChanges === "function") persistChanges();
       this.renderSettings();
-      if (typeof ReportTabs !== "undefined" && ReportTabs.cur === "deck") ReportTabs.renderDeck();
+      if (ReportTabs.cur === "deck") ReportTabs.renderDeck();
       showToast(`✅ 커스텀 PPTX 양식 [${file.name}]을 등록했습니다 (감지된 치환 키 ${keys.length}개). [💾 저장]을 눌러 기록하세요.`);
     } catch (err) {
       showToast("⚠️ 커스텀 PPTX 양식 읽기 오류: " + (err && err.message || err), "error");
@@ -373,7 +373,7 @@ var DeckTemplate = {
     if (st && st.deck) delete st.deck;
     if (typeof persistChanges === "function") persistChanges();
     this.renderSettings();
-    if (typeof ReportTabs !== "undefined" && ReportTabs.cur === "deck") ReportTabs.renderDeck();
+    if (ReportTabs.cur === "deck") ReportTabs.renderDeck();
     showToast("↩️ 커스텀 PPTX 양식을 삭제했습니다.");
   },
 
@@ -386,7 +386,7 @@ var DeckTemplate = {
       const res = await PptxTemplate.fill(bytes, vals);
       const c = ExecDeck.collect(weekNum);
       const fname = `${String((c && c.fileName) || "주간보고서.pptx").replace(/\.pptx$/i, "")}_커스텀양식.pptx`;
-      if (typeof ExcelSync !== "undefined" && typeof ExcelSync._triggerDownload === "function") {
+      if (typeof ExcelSync._triggerDownload === "function") {
         ExcelSync._triggerDownload(res.blob, fname);
       }
       showToast(`📥 커스텀 양식 PPTX(${fname}, ${res.slideCount}장)를 내려받았습니다.`);
@@ -428,7 +428,7 @@ var DeckTemplate = {
             : `ℹ️ <b>커스텀 양식 미등록</b> — 커스텀 PPTX 양식을 올리면 <code>{{키}}</code> 위치에 자료를 자동 채워 내려받습니다.`}
         </div>
         <div class="u-flex u-gap-6 u-wrap">
-          <input type="file" id="deckTemplateUploadInput" accept=".pptx" style="display:none;" data-change="DeckTemplate.upload" data-change-args='["$event"]'>
+          <input type="file" id="deckTemplateUploadInput" accept=".pptx" hidden data-change="DeckTemplate.upload" data-change-args='["$event"]'>
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DeckTemplate.downloadSampleTemplate">📥 커스텀 기본 양식 (파워포인트) 다운로드</button>
           <button type="button" class="btn btn-sm btn-primary" data-click="UiH.clickEl" data-click-args='["deckTemplateUploadInput"]'>📤 커스텀 PPTX 양식 올리기</button>
           ${cur ? `<button type="button" class="btn btn-sm" data-btn="cancel" data-click="DeckTemplate.reset">🗑️ 커스텀 양식 삭제</button>` : ""}
@@ -439,7 +439,7 @@ var DeckTemplate = {
         <summary class="u-pointer u-fs-xs u-bold u-c-primary">📋 지원하는 PPTX 치환 키 목록 보기 (${this.KEYS.length}종)</summary>
         <div class="table-container u-mt-6">
           <table class="matrix-table">
-            <thead><tr><th style="width:45%;">치환 키 ({{키}})</th><th>설명</th></tr></thead>
+            <thead><tr><th class="dt-key-col">치환 키 ({{키}})</th><th>설명</th></tr></thead>
             <tbody>${this.KEYS.map(([k, d]) => `<tr><td class="u-tl"><code>{{${esc(k)}}}</code></td><td class="u-tl">${esc(d)}</td></tr>`).join("")}</tbody>
           </table>
         </div>
