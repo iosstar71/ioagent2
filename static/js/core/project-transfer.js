@@ -85,7 +85,7 @@ var ProjectTransfer = {
       subsystemsMeta = saved.subs;
       standardDeliverablesMeta = saved.std;
       ProjectData.TASK_KEYS.forEach(k => DataRegistry.set(k, saved.data[k]));
-      if (typeof ThemeScope !== "undefined") ThemeScope.apply();
+      ThemeScope.apply();
     }
   },
 
@@ -243,7 +243,7 @@ var ProjectTransfer = {
     await ProjectManager.refreshList();
     ProjectManager.renderSelector();
     ProjectManager.renderPanels();
-    if (typeof AdminMemberList !== "undefined" && document.getElementById("adminMemberTableBody")) AdminMemberList.users = [];
+    if (document.getElementById("adminMemberTableBody")) AdminMemberList.users = [];
     await this.render();
   },
 

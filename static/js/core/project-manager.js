@@ -146,8 +146,8 @@ var ProjectManager = {
       return;
     }
     const retry = () => this.switchTo(pid, onCancel);
-    if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.currentWeekReport && !WeeklyReportManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
-    if (typeof MeetingManager !== "undefined" && MeetingManager.confirmLeave && !MeetingManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
+    if (WeeklyReportManager.currentWeekReport && !WeeklyReportManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
+    if (MeetingManager.confirmLeave && !MeetingManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
     if (SyncManager.isAutoSave()) {
       await SyncManager.flushAutoSave();
     } else if (SyncManager.isDirty()) {
@@ -182,8 +182,8 @@ var ProjectManager = {
     if (!this.isAdmin()) return showToast("⚠️ 프로젝트 관리는 PM · 관리자만 할 수 있습니다.");
     // 프로젝트 목록 · 시스템 타이틀은 [프로젝트 설정 > 기본정보]에
     if (typeof GShell !== "undefined") GShell.go("tab-master"); else switchTab("tab-master");
-    if (typeof AuthManager !== "undefined" && AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
-    if (typeof MasterSubTabs !== "undefined") MasterSubTabs.show("basic");
+    if (AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
+    MasterSubTabs.show("basic");
     await this.renderPanels();
   },
   // 새 프로젝트는 한 곳([신규 · 샘플 프로젝트 추가] 창)에서만 — 이름 · 기간 · 설정 복사
@@ -225,7 +225,7 @@ var ProjectManager = {
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
           </div>
         </div>${rows}`;
-      if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(box);
+      ButtonStandard.apply(box);
       if (typeof I18N !== "undefined") I18N.translateTree(box);
     });
     this.renderList();
@@ -373,7 +373,7 @@ var ProjectManager = {
     }).join("");
     bodies.forEach(b => {
       b.innerHTML = html;
-      if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(b);
+      ButtonStandard.apply(b);
       if (typeof I18N !== "undefined") I18N.translateTree(b);
     });
   },
@@ -426,7 +426,7 @@ var ProjectManager = {
     if (!res.ok) { if (res.error) showToast("❌ 변경 실패: " + res.error); return false; }
     if (patch.name && pid === ProjectContext.current) {
       projectConfig.projectName = patch.name;
-      if (typeof renderProjectTitles === "function") renderProjectTitles();
+      renderProjectTitles();
       if (res.reload) SyncManager.refresh(["projectConfig"], { silent: true, skipConfirm: true });   // 서버가 프로젝트 설정의 이름도 바꿈
     }
     await this.refreshList();
@@ -494,7 +494,7 @@ var ProjectManager = {
     }
   },
   // 기본 프로젝트는 지울 수 없으므로 자료만 처음 상태로
-  resetDefault() { if (typeof ProjectData !== "undefined") ProjectData.resetProject(); },
+  resetDefault() { ProjectData.resetProject(); },
 
   closeMembers() {
     const panel = document.getElementById("pmMembersPanel");
@@ -558,9 +558,9 @@ var UserCopy = {
         </div>
         <div class="pm-hint">고른 멤버의 역할·담당 서브시스템·부서를 지금 프로젝트로 복사합니다. 계정(멤버 ID·암호)은 같으므로 같은 암호로 이 프로젝트에 작업할 수 있습니다. 이미 이 프로젝트에 있는 멤버는 건너뜁니다.</div>
         <label class="pm-check u-gap-8">복사할 프로젝트 <select id="ucSource" data-change="UserCopy.load"></select></label>
-        <div class="table-container" style="max-height:320px;">
+        <div class="table-container u-maxh-320">
           <table class="matrix-table pm-table">
-            <thead><tr><th style="width:36px;"><input type="checkbox" id="ucAll" data-change="UserCopy.toggleAll" aria-label="모두 선택"></th><th>멤버 ID</th><th>이름</th><th>역할</th><th>담당</th><th>부서</th><th style="width:100px;">이 프로젝트</th></tr></thead>
+            <thead><tr><th class="lw-36"><input type="checkbox" id="ucAll" data-change="UserCopy.toggleAll" aria-label="모두 선택"></th><th>멤버 ID</th><th>이름</th><th>역할</th><th>담당</th><th>부서</th><th class="lw-100">이 프로젝트</th></tr></thead>
             <tbody id="ucBody"></tbody>
           </table>
         </div>
@@ -581,7 +581,7 @@ var UserCopy = {
     sel.innerHTML = others.length ? others.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name || p.id)} (${escapeHtml(p.id)})</option>`).join("") : `<option value="">다른 프로젝트가 없습니다</option>`;
     m.style.display = "flex";
     await this.load();
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);
+    ButtonStandard.apply(m);
     if (typeof I18N !== "undefined") I18N.translateTree(m);
   },
   close() { const m = document.getElementById("userCopyModal"); if (m) m.style.display = "none"; },

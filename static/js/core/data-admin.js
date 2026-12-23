@@ -15,7 +15,7 @@ var DataAdmin = {
     chat: { label: "💬 채팅 기록 초기화", what: "그 프로젝트의 실시간 채팅 기록", keep: "업무 자료 전체", needs: "RealtimeChatManager" },
     factory: { label: "⚠️ 완전 초기화 (멤버 포함)", what: "지금 프로젝트의 프로젝트 설정 · 업무 자료 + 멤버 목록을 처음 상태로 (admin 하나, 암호 1234)", keep: "다른 프로젝트 자료", current: true }
   },
-  isAdmin() { return typeof ProjectData !== "undefined" && ProjectData.isAdmin(); },
+  isAdmin() { return ProjectData.isAdmin(); },
   isServer() { return !SyncManager.backend().inBrowser; },
   // 서버 자동 백업 설정 (Workgroup) — Admin > 저장소 · DB · 백업
   go() {
@@ -38,7 +38,7 @@ var DataAdmin = {
 
   async render() {
     if (!this._resetCard()) return;
-    if (typeof ProjectManager !== "undefined" && ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) { console.warn("[DataAdmin] project list refresh failed", e); } }
+    if (ProjectManager.refreshList) { try { await ProjectManager.refreshList(); } catch (e) { console.warn("[DataAdmin] project list refresh failed", e); } }
     ProjectData.renderConfigTarget();
     this.renderActions();
     if (typeof SystemBackup !== "undefined" && SystemBackup.renderAdminPane) await SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통

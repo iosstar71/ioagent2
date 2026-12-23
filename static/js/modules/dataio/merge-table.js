@@ -311,14 +311,14 @@ var MergeTable = {
     sel.innerHTML = [`<option value="ALL">${escapeHtml(I18N.t("전체 서브시스템"))}</option>`].concat([...new Set(multi)].map(x => `<option value="${escapeAttr(x)}">${escapeHtml(this._scopeLabel(x))}</option>`), getAllSubsystemNames().map(x => `<option value="${escapeAttr(x)}">${escapeHtml(x)}</option>`)).join("");
     sel.value = scope;
     sel.disabled = !hasSys;
-    document.getElementById("mpBody").innerHTML = plan.map((p, i) => `<tr class="${p.ok ? "" : "mp-off"}">
+    VList.render("mpBody", plan.map((p, i) => ({ p, i })), { all: true, key: x => x.i, row: ({ p, i }) => `<tr class="${p.ok ? "" : "mp-off"}">
         <td class="u-tc"><input type="checkbox" class="mp-chk" data-i="${i}" data-change="MergeTable.renderImpact" ${p.ok && checked.includes(p.k) ? "checked" : ""} ${p.ok ? "" : "disabled"}></td>
         <td><b>${escapeHtml(p.label)}</b></td>
         <td class="u-tr">${p.fileRows}</td>
         <td class="u-tr"><b class="mp-apply">${p.rows.length}</b></td>
         <td class="u-tr">${p.ignored ? `<span class="mp-ign" title="${escapeAttr(p.why)}">${p.ignored}</span>` : "0"}${p.why ? `<div class="mt-desc">${escapeHtml(p.why)}</div>` : ""}</td>
         <td class="mt-desc">${escapeHtml(p.how)}</td>
-      </tr>`).join("");
+      </tr>` });
     const auto = BackupHistoryManager.autoDownload && BackupHistoryManager.autoDownload();
     document.getElementById("mpNote").textContent = `${stale}${who}[반영]을 누르면 지금 상태를 스냅샷으로 먼저 남깁니다${auto ? " (백업 JSON 파일도 다운로드음)" : ""}. 체크한 자료만 반영합니다.`;
     this.renderImpact();

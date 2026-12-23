@@ -50,7 +50,7 @@ function renderDomainChips() {
     chip.style.fontSize = "var(--fs-xs, 11px)";
     chip.innerHTML = `
       <b>${escapeHtml(d)}</b>
-      <button class="u-pointer u-bold u-fs-sm" type="button" style="background:none; border:none; color:var(--chart-bad-text);" data-click="deleteDomain" data-click-args="${UiEvents.args(idx)}" title="도메인 삭제">×</button>
+      <button class="u-pointer u-bold u-fs-sm u-btn-bare-bad" type="button" data-click="deleteDomain" data-click-args="${UiEvents.args(idx)}" title="도메인 삭제">×</button>
     `;
     container.appendChild(chip);
   });
@@ -141,10 +141,10 @@ function onDomainFilterChanged(domainSelectId, subsysSelectId) {
 function getAllSubsystemNames() {
   const names = new Set();
   subsystemsMeta.forEach(s => { if (s.name) names.add(s.name.trim()); });
-  if (typeof wbsData !== "undefined") wbsData.forEach(d => { if (d.system) names.add(d.system.trim()); });
-  if (typeof deliverablesData !== "undefined") deliverablesData.forEach(d => { if (d.system) names.add(d.system.trim()); });
-  if (typeof reqMasterData !== "undefined") reqMasterData.forEach(d => { if (d.system) names.add(d.system.trim()); });
-  if (typeof vocData !== "undefined") vocData.forEach(d => { if (d.system) names.add(d.system.trim()); });
+  wbsData.forEach(d => { if (d.system) names.add(d.system.trim()); });
+  deliverablesData.forEach(d => { if (d.system) names.add(d.system.trim()); });
+  reqMasterData.forEach(d => { if (d.system) names.add(d.system.trim()); });
+  vocData.forEach(d => { if (d.system) names.add(d.system.trim()); });
   return Array.from(names).filter(Boolean);
 }
 
@@ -243,7 +243,7 @@ function updateAllSubsystemFilterDropdowns() {
   });
 
   updateDeliverableRoundDropdowns();
-  if (typeof SmartMergeCenter !== "undefined") SmartMergeCenter.refreshMergeUiPermissions();
+  SmartMergeCenter.refreshMergeUiPermissions();
 }
 
 function getActiveDeliverableRounds() {
@@ -274,7 +274,7 @@ function updateDeliverableRoundDropdowns() {
 
 // 데이터 변경 알림: 로컬 저장소 모드는 실시간 자동저장, DB 서버 모드는 미저장 표시만 갱신
 function persistChanges(immediate = false) {
-  if (typeof SyncManager !== "undefined") SyncManager.onDataChanged(immediate);
+  SyncManager.onDataChanged(immediate);
 }
 
 function renderSubsystemsMetaTable() {
@@ -300,12 +300,12 @@ VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x =
 
     return `<tr data-rec-idx="${String(idx)}">
       <td>
-        <select class="u-bold u-c-primary" style="width:125px;" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "domain", "$value", "rebuildAll")}">
+        <select class="u-bold u-c-primary lw-125" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "domain", "$value", "rebuildAll")}">
           ${domainOptionsHtml}
         </select>
       </td>
-      <td><input class="u-bold u-c-primary" type="text" value="${escapeHtml(sub.code || sub.name)}" style="width:85px;" title="ID 채번 접두 코드" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "code", "$trim", "rebuildAll")}"></td>
-      <td><input class="u-bold" type="text" value="${escapeHtml(sub.name)}" style="width:120px;" data-change="updateSubsystemName" data-change-args="${UiEvents.args(idx, "$value")}"></td>
+      <td><input class="u-bold u-c-primary lw-85" type="text" value="${escapeHtml(sub.code || sub.name)}" title="ID 채번 접두 코드" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "code", "$trim", "rebuildAll")}"></td>
+      <td><input class="u-bold lw-120" type="text" value="${escapeHtml(sub.name)}" data-change="updateSubsystemName" data-change-args="${UiEvents.args(idx, "$value")}"></td>
       <td>
         <select class="ss-sel-type" data-change="SdlcBoard.setType" data-change-args="${UiEvents.args(idx, "$value")}">
           <option value="SDLC" ${sub.type !== "REQ" ? "selected" : ""}>SDLC형</option>
@@ -318,14 +318,14 @@ VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x =
         </select>`}
         ${typeof SdlcBoard === "undefined" ? "" : sub.type === "REQ" ? SdlcBoard.warnHtml("REQ", SdlcBoard._reqActive()) : SdlcBoard.warnHtml("SDLC", sub.sdlcCode)}
       </td>
-      <td><input type="number" value="${sub.weight}" style="width:65px;" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "syncSubsystemWeights", "rebuildAll")}"></td>
-      <td><input type="text" value="${escapeHtml(sub.pm || "")}" style="width:85px;" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "pm", "$value", "persistChanges")}"></td>
+      <td><input class="lw-65" type="number" value="${sub.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "syncSubsystemWeights", "rebuildAll")}"></td>
+      <td><input class="lw-85" type="text" value="${escapeHtml(sub.pm || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "pm", "$value", "persistChanges")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>
       <td class="u-tr"><b class="u-c-success">${aProg}%</b></td>
       <td><button class="btn btn-danger btn-sm" data-click="deleteSubsystemMeta" data-click-args="${UiEvents.args(idx)}">×</button></td>
     </tr>`;
-  }, after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
+  }, after: () => { GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
 }
 
 function addNewSubsystemMeta() {
@@ -394,16 +394,16 @@ function renderStandardDeliverablesMetaTable() {
     if (thead) {
       thead.innerHTML = `
         <tr>
-          <th class="u-tc" style="width: 45px;">No</th>
-          <th style="width: 140px;">표준 Phase</th>
+          <th class="u-tc lw-45">No</th>
+          <th class="lw-140">표준 Phase</th>
           <th>필수 표준 산출물 명칭</th>
-          <th class="u-tc" style="width: 75px;">1차${maxR < 1 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">2차${maxR < 2 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">3차${maxR < 3 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th class="u-tc" style="width: 75px;">4차${maxR < 4 ? '<br><span class="u-c-muted" style="font-size:calc(10px * var(--fs-scale, 1));">(미운영)</span>' : ''}</th>
-          <th style="width: 125px;">기준일자</th>
-          <th style="width: 140px;">비고</th>
-          <th class="u-tc" style="width: 50px;">삭제</th>
+          <th class="u-tc lw-75">1차${maxR < 1 ? '<br><span class="u-c-muted u-fs-2xs">(미운영)</span>' : ''}</th>
+          <th class="u-tc lw-75">2차${maxR < 2 ? '<br><span class="u-c-muted u-fs-2xs">(미운영)</span>' : ''}</th>
+          <th class="u-tc lw-75">3차${maxR < 3 ? '<br><span class="u-c-muted u-fs-2xs">(미운영)</span>' : ''}</th>
+          <th class="u-tc lw-75">4차${maxR < 4 ? '<br><span class="u-c-muted u-fs-2xs">(미운영)</span>' : ''}</th>
+          <th class="lw-125">기준일자</th>
+          <th class="lw-140">비고</th>
+          <th class="u-tc lw-50">삭제</th>
         </tr>
       `;
     }
@@ -429,10 +429,10 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
       const isEnabled = rNum <= maxR;
       if (!isEnabled) {
         return `
-          <td class="u-tc u-bg-main" style="opacity:0.38; cursor:not-allowed;">
-            <label class="u-iflex u-ai-center u-gap-4 u-bold u-fs-xs u-c-muted" style="cursor:not-allowed;" title="프로젝트 기본정보에서 ${maxR}차까지만 운영되도록 설정되어 선택이 비활성화되었습니다.">
-              <input type="checkbox" disabled style="cursor:not-allowed;">
-              <span style="font-size:var(--fs-2xs, 10px);">${rNum}차</span>
+          <td class="u-tc u-bg-main u-dim u-no-drop">
+            <label class="u-iflex u-ai-center u-gap-4 u-bold u-fs-xs u-c-muted u-no-drop" title="프로젝트 기본정보에서 ${maxR}차까지만 운영되도록 설정되어 선택이 비활성화되었습니다.">
+              <input class="u-no-drop" type="checkbox" disabled>
+              <span class="u-fs-2xs">${rNum}차</span>
             </label>
           </td>
         `;
@@ -450,7 +450,7 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
     return `<tr>
       <td class="u-tc"><b>${no + 1}</b></td>
       <td>
-        <select style="width:130px;" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "phase", "$value", "renderStandardDeliverablesMetaTable", "persistChanges")}">
+        <select class="lw-130" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "phase", "$value", "renderStandardDeliverablesMetaTable", "persistChanges")}">
           ${phaseSelectHtml}
         </select>
       </td>
@@ -515,7 +515,7 @@ function resetStandardDeliverablesMeta() {
     restoreList: snap => { subsystemsMeta.length = 0; snap.forEach(x => subsystemsMeta.push(x)); },
     newRow: () => {
       const domains = typeof getProjectDomains === "function" ? getProjectDomains() : ["공통"];
-      const sdlcList = typeof WBSEngine !== "undefined" && WBSEngine.getActiveSdlcList ? WBSEngine.getActiveSdlcList() : [];
+      const sdlcList = WBSEngine.getActiveSdlcList ? WBSEngine.getActiveSdlcList() : [];
       const n = subsystemsMeta.length + 1;
       const r = {
         domain: domains[0] || "공통",
@@ -530,6 +530,6 @@ function resetStandardDeliverablesMeta() {
       subsystemsMeta.push(r);
       return r;
     },
-    onDone: () => { renderSubsystemsMetaTable(); if (typeof rebuildAll === "function") rebuildAll(); }
+    onDone: () => { renderSubsystemsMetaTable(); rebuildAll(); }
   });
 })();

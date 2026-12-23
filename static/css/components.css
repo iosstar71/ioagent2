@@ -1867,3 +1867,79 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .wwt-ok { color: var(--ok); font-size: var(--fs-xs, 11px); }
 .wwt-num { width: 64px; text-align: right; }
 .deck-set-sep { padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* 관리 · 설정 화면 (예전 인라인 스타일을 옮김) */
+:is(.cfg-box, #u_) { padding: 6px 10px; border: 1px solid var(--line); background: var(--card); }
+:is(.cfg-col-sep, #u_) { border-left: 1px solid var(--line); padding-left: 16px; }
+:is(.cfg-info-btn, #u_) { background: var(--primary-tint); color: var(--tint-info-text); border-color: var(--line); }
+:is(.cfg-note, #u_) { color: var(--text-sub); background: var(--card); padding: 10px 14px; border: 1px dashed var(--line); line-height: 1.6; }
+:is(.cfg-well, #u_) { background: var(--bg); border: 1px solid var(--line); }
+:is(.lw-135, #u_) { width: 135px; }
+:is(.lw-140, #u_) { width: 140px; }
+:is(.lw-155, #u_) { width: 155px; }
+:is(.lw-160, #u_) { width: 160px; }
+:is(.lw-170, #u_) { width: 170px; }
+:is(.lw-220, #u_) { width: 220px; }
+:is(.lw-240, #u_) { width: 240px; }
+:is(.lw-250, #u_) { width: 250px; }
+:is(.lw-300, #u_) { width: 300px; }
+:is(.lw-44, #u_) { width: 44px; }
+:is(.lw-50, #u_) { width: 50px; }
+:is(.lw-60, #u_) { width: 60px; }
+:is(.lw-64, #u_) { width: 64px; }
+:is(.lw-65, #u_) { width: 65px; }
+:is(.lw-75, #u_) { width: 75px; }
+:is(.mp-bar, #u_) { height: 4px; background: var(--line); }
+:is(.mp-bar-on, #u_) { height: 4px; background: var(--primary); }
+:is(.mp-block, #u_) { background: var(--line); opacity: 0.5; }
+:is(.mp-dash, #u_) { width: 12px; height: 3px; background: var(--muted); }
+:is(.mp-head, #u_) { height: 10px; background: var(--header-bg); }
+:is(.mp-line, #u_) { height: 3px; width: 60%; background: var(--muted); }
+:is(.mp-row, #u_) { height: 10px; border-bottom: 1px solid var(--line); padding: 0 4px; }
+:is(.mp-side, #u_) { width: 28%; border-right: 1px solid var(--line); }
+:is(.mp-tab-gap, #u_) { width: 2px; height: 6px; background: var(--line); }
+:is(.mp-tab-on, #u_) { width: 30px; height: 6px; background: var(--primary); }
+:is(.u-bb2-info, #u_) { border-bottom: 2px solid var(--primary-tint); }
+:is(.u-bd15-primary, #u_) { border: 1.5px solid var(--primary); }
+:is(.u-bg-sub, #u_) { background: var(--sub); }
+:is(.u-bg-th, #u_) { background: var(--th-bg); }
+:is(.u-bl4-accent, #u_) { border-left: 4px solid var(--accent); }
+:is(.u-bl4-danger, #u_) { border-left: 4px solid var(--bad); }
+:is(.u-bl4-muted, #u_) { border-left: 4px solid var(--muted); }
+:is(.u-bl4-primary, #u_) { border-left: 4px solid var(--primary); }
+:is(.u-bl4-success, #u_) { border-left: 4px solid var(--ok); }
+:is(.u-bl4-warning, #u_) { border-left: 4px solid var(--warn); }
+:is(.u-c-bad, #u_) { color: var(--bad); }
+:is(.u-c-warn, #u_) { color: var(--warn); }
+:is(.u-collapse, #u_) { border-collapse: collapse; }
+:is(.u-fs-lg, #u_) { font-size: var(--fs-lg, 16px); }
+:is(.u-fs-md, #u_) { font-size: var(--fs-md, 14px); }
+:is(.u-grid-280, #u_) { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+:is(.u-lh-135, #u_) { line-height: 1.35; }
+:is(.u-lh-16, #u_) { line-height: 1.6; }
+:is(.u-maxh-220, #u_) { max-height: 220px; }
+:is(.u-maxh-260, #u_) { max-height: 260px; }
+:is(.u-maxh-280, #u_) { max-height: 280px; }
+:is(.u-maxh-300, #u_) { max-height: 300px; }
+:is(.u-maxh-320, #u_) { max-height: 320px; }
+:is(.u-maxh-460, #u_) { max-height: 460px; }
+:is(.u-maxh-560, #u_) { max-height: 560px; }
+:is(.u-maxh-none, #u_) { max-height: none; }
+:is(.u-minw-230, #u_) { min-width: 230px; }
+:is(.u-minw-250, #u_) { min-width: 250px; }
+:is(.u-minw-300, #u_) { min-width: 300px; }
+:is(.u-my-6, #u_) { margin: 6px 0; }
+:is(.u-pad-10-14, #u_) { padding: 10px 14px; }
+:is(.u-pad-3-8, #u_) { padding: 3px 8px; }
+:is(.u-pad-4-12, #u_) { padding: 4px 12px; }
+:is(.u-pad-6-10, #u_) { padding: 6px 10px; }
+:is(.u-sep-top, #u_) { padding-top: 12px; border-top: 1px solid var(--line); }
+:is(.u-sep-top10, #u_) { padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* 관리 · 설정 화면 JS (예전 인라인 스타일을 옮김) */
+:is(.lw-125, #u_) { width: 125px; }
+:is(.lw-36, #u_) { width: 36px; }
+:is(.u-btn-bare-bad, #u_) { background: none; border: none; color: var(--chart-bad-text); }
+:is(.u-c-chart-warn, #u_) { color: var(--chart-warn-text); }
+:is(.u-dim, #u_) { opacity: 0.38; }
+:is(.u-no-drop, #u_) { cursor: not-allowed; }

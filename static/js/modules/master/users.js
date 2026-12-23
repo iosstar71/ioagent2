@@ -25,7 +25,7 @@ MemberList.render = function () {
     VList.render(tbody, rows, {
       key: x => x.u.empNo, rowOf: x => x.u, row: ({ u, idx }) => ListKit.row("member", u, idx),
       text: x => `${x.u.empNo} ${x.u.name || ""} ${ProjectManager.userAssignment(x.u).dept || ""} ${ProjectManager.userAssignment(x.u).subsystem || ""}`,
-      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("memberTable", ListKit.cols("member", "table").length, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
+      after: () => { GridPaste.appendNewRow("memberTable", ListKit.cols("member", "table").length, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
     });
   }
   // 권한 등급별 인원 통계 (이 프로젝트 기준)
@@ -136,29 +136,29 @@ var SubTabs = {
       return this.show("master", "doc-format");
     }
     if (group === "config" && ["screen", "channel"].indexOf(name) !== -1) name = "project";
-    if (typeof SharedPanes !== "undefined") SharedPanes.place(group, name);  // 프로젝트별 설정 화면 (시스템 설정 ↔ 기준정보)
+    SharedPanes.place(group, name);  // 프로젝트별 설정 화면 (시스템 설정 ↔ 기준정보)
     document.querySelectorAll(`.master-subtab-bar[data-group="${group}"] .master-subtab-btn`).forEach(b => b.classList.toggle("active", b.dataset.subtab === name));
     document.querySelectorAll(`.master-subpane[data-group="${group}"]`).forEach(p => p.classList.toggle("active", p.dataset.subpane === name));
     try { sessionStorage.setItem(this.KEY + group, name); } catch (e) {}
     if (group === "master") {
-      if (name === "holiday") { ProgressBasisManager.render(); if (typeof WeightConfigManager !== "undefined") WeightConfigManager.render(); JudgeRules.render(); if (typeof WeekFmt !== "undefined") WeekFmt.renderSettings(); }
+      if (name === "holiday") { ProgressBasisManager.render(); WeightConfigManager.render(); JudgeRules.render(); WeekFmt.renderSettings(); }
       if (name === "deliv" && typeof DelivBulkDate !== "undefined") DelivBulkDate.render();
       if (name === "phase") { renderDomainChips(); renderSubsystemsMetaTable(); }
       if (name === "users") MemberList.render();
-      if (name === "basic") { MilestoneManager.render(); if (typeof ProjectManager !== "undefined") ProjectManager.renderPanels(); }
+      if (name === "basic") { MilestoneManager.render(); ProjectManager.renderPanels(); }
     }
     if (group === "config" && name === "db") DbConnector.renderConfigForm();
     if (group === "master" && name === "audit" && typeof AuditLogPane !== "undefined") AuditLogPane.load();
     if (group === "merge" && name === "backup" && typeof BackupPane !== "undefined") BackupPane.render();
     if (group === "merge" && name === "points") { BackupPane.renderPoints(); DataAdmin.render(); }
     if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
-    if (group === "config" && name === "users" && typeof AdminMemberList !== "undefined") AdminMemberList.load();
-    if (group === "config" && name === "process" && typeof ProcessLib !== "undefined") ProcessLib.renderAdmin();
+    if (group === "config" && name === "users") AdminMemberList.load();
+    if (group === "config" && name === "process") ProcessLib.renderAdmin();
     if (group === "config" && name === "db" && typeof SystemBackup !== "undefined") SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
     if (group === "master" && name === "phase") {
-      document.querySelectorAll('#masterSub-phase [data-admin-only]').forEach(b => { b.style.display = typeof ProcessLib !== "undefined" && ProcessLib.isAdmin() ? "" : "none"; });
-      if (typeof renderCustomSdlcCards === "function") renderCustomSdlcCards();
-      if (typeof ReqPhaseManager !== "undefined") ReqPhaseManager.renderTable();
+      document.querySelectorAll('#masterSub-phase [data-admin-only]').forEach(b => { b.style.display = ProcessLib.isAdmin() ? "" : "none"; });
+      renderCustomSdlcCards();
+      ReqPhaseManager.renderTable();
     }
   },
   restore(group, def) {
@@ -173,8 +173,8 @@ var SubTabs = {
 
 // 기준정보 서브탭 (프로젝트 기본정보 / 공정단계정보 / 휴일정보 / 멤버 정보)
 var MasterSubTabs = {
-  show(name) { SubTabs.show("master", name); if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs(); },
-  restore() { SubTabs.restore("master", "basic"); if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs(); }
+  show(name) { SubTabs.show("master", name); SecFold.refreshMasterBriefs(); },
+  restore() { SubTabs.restore("master", "basic"); SecFold.refreshMasterBriefs(); }
 };
 
 // 주요 마일스톤 (종합 / 서브시스템별) — projectConfig.milestones
@@ -200,14 +200,14 @@ var MilestoneManager = {
           .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""}>🔧 ${escapeHtml(s)}</option>`)).join("");
         const passed = m.date && m.date <= rep;
         return `<tr data-rec-idx="${idx}">
-          <td><select style="width:150px;" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "scope", "$value")}">${opts}</select></td>
+          <td><select class="lw-150" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "scope", "$value")}">${opts}</select></td>
           <td><input class="u-w100 u-bold" type="text" value="${escapeHtml(m.name || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "name", "$value")}"></td>
           <td><input type="date" value="${escapeHtml(m.date || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "date", "$value")}"></td>
           <td><input class="u-w100" type="text" value="${escapeHtml(m.desc || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "desc", "$value")}"></td>
           <td class="u-tc">${passed ? '<span class="status-tag tag-completed">경과</span>' : '<span class="status-tag tag-ready">예정</span>'}</td>
           <td class="u-tc"><button class="btn btn-sm" data-btn="danger" data-click="MilestoneManager.remove" data-click-args="${UiEvents.args(idx)}">×</button></td>
         </tr>`;
-      }, after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
+      }, after: () => { GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
   },
   add(kind) {
     const subs = getAllSubsystemNames();
@@ -278,7 +278,7 @@ var ProgressBasisManager = {
     if (!sel || !st) return;
     const pending = sel.value !== this.current();
     st.innerHTML = pending
-      ? `<span class="u-bold" style="color:var(--chart-warn-text);">⚠️ 변경 대기: [적용]을 눌러야 진척률이 다시 계산됩니다.</span>`
+      ? `<span class="u-bold u-c-chart-warn">⚠️ 변경 대기: [적용]을 눌러야 진척률이 다시 계산됩니다.</span>`
       : `현재 적용: <b>${this.LABELS[this.current()]}</b>`;
   },
   apply() {
@@ -287,7 +287,7 @@ var ProgressBasisManager = {
     projectConfig.progressBasis = sel.value === "BUSINESS" ? "BUSINESS" : "CALENDAR";
     rebuildAll();
     this.onSelectChanged();
-    if (typeof WeightConfigManager !== "undefined") WeightConfigManager.render();
+    WeightConfigManager.render();
     showToast(`📐 계획 진척률 산정 기준이 [${this.LABELS[projectConfig.progressBasis]}]으로 적용되어 전체 진척률을 다시 계산했습니다.`);
   }
 };

@@ -7,8 +7,8 @@
 //  SimpleL 은 백업 · 복원 서브탭이 없음 — 프로젝트 파일 주고받기 · 저장 때 JSON 이 백업을 대신함
 // =============================================================================
 var BackupPane = {
-  isManager() { return typeof ProjectData !== "undefined" && ProjectData.canManage(); },
-  isAdmin() { return typeof ProjectData !== "undefined" && ProjectData.isAdmin(); },
+  isManager() { return ProjectData.canManage(); },
+  isAdmin() { return ProjectData.isAdmin(); },
   // 서브탭 단추: 관리자 · PM 에게만 보임
   syncTab() {
     const mgr = this.isManager();

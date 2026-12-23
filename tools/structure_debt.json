@@ -2,16 +2,14 @@
  "rows": {
   "core/grid-paste-view.js": 1,
   "core/week-format.js": 1,
-  "modules/dataio/merge-batch.js": 1,
-  "modules/dataio/merge-table.js": 1,
   "modules/dependency/dep-status.js": 1,
   "modules/meeting/meeting-template.js": 1,
   "modules/progress/phase-matrix.js": 4,
+  "modules/report/deck-template.js": 1,
   "modules/wbs/baseline-ui.js": 1,
   "modules/wbs/wbs-sheet-editor.js": 1,
   "modules/wbs/wbs-template.js": 1,
-  "modules/weekly/weekly-report-ui.js": 4,
-  "modules/report/deck-template.js": 1
+  "modules/weekly/weekly-report-ui.js": 4
  },
  "old": {
   "simple/simple-defects.js": 1

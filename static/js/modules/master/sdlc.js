@@ -6,7 +6,7 @@ let _editingSdlcIndex = -1;
 let _editingSdlcPhasesTemp = [];
 
 function getProjectActiveSdlcCodes() {
-  if (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.activeSdlcCodes) && projectConfig.activeSdlcCodes.length > 0) {
+  if (Array.isArray(projectConfig.activeSdlcCodes) && projectConfig.activeSdlcCodes.length > 0) {
     return projectConfig.activeSdlcCodes;
   }
   return WBSEngine.DEFAULT_SDLC_ORDER.slice();
@@ -29,7 +29,7 @@ var SdlcBoard = {
   // 이 프로젝트의 SDLC 유형 = 서브시스템들이 고른 유형 (미리 고르지 않음, 개수 제한 없음)
   active() { const u = this._usedCodes(); return u.length ? u : getProjectActiveSdlcCodes().slice(0, 1); },
   _proj(code) {   // 이 프로젝트의 사본 (없으면 Admin 정의를 복사해 만듦)
-    if (typeof ProcessLib !== "undefined" && !ProcessLib.projectSdlc(code)) ProcessLib.applySdlcToProject(code);
+    if (!ProcessLib.projectSdlc(code)) ProcessLib.applySdlcToProject(code);
     return (projectConfig.customSdlcTypes || []).find(t => t.code === code) || null;
   },
   _usedCodes(except) { return [...new Set(subsystemsMeta.filter(m => m !== except && m.type !== "REQ" && m.sdlcCode).map(m => m.sdlcCode))]; },
@@ -41,9 +41,9 @@ var SdlcBoard = {
     used.forEach(c => { if (typeof ProcessLib === "undefined" || ProcessLib.findSdlc(c)) this._proj(c); });
     if (JSON.stringify(projectConfig.activeSdlcCodes || null) === JSON.stringify(used)) return;
     projectConfig.activeSdlcCodes = used;
-    if (!noSave && typeof SyncManager !== "undefined" && SyncManager.saveSettingsQuiet) SyncManager.saveSettingsQuiet();
+    if (!noSave && SyncManager.saveSettingsQuiet) SyncManager.saveSettingsQuiet();
   },
-  _changed() { this.syncActive(); rebuildAll(true); persistChanges(); this.render(); if (typeof renderSubsystemsMetaTable === "function") renderSubsystemsMetaTable(); },
+  _changed() { this.syncActive(); rebuildAll(true); persistChanges(); this.render(); renderSubsystemsMetaTable(); },
   setType(idx, type) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
     if (type !== "REQ") {
@@ -183,10 +183,10 @@ var SdlcBoard = {
     if (kind === "SDLC") {
       const u = usersOf(code);
       note = u.length ? `쓰는 서브시스템: <b>${escapeHtml(u.join(", "))}</b>` : "아직 쓰는 서브시스템이 없는 유형 — 일정을 미리 정해 둘 수 있습니다";
-      if (ed && typeof ProcessLib !== "undefined" && ProcessLib.sdlcDiffers(code)) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ProcessLib.refreshSdlc" data-click-args="${UiEvents.args(code)}" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
+      if (ed && ProcessLib.sdlcDiffers(code)) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ProcessLib.refreshSdlc" data-click-args="${UiEvents.args(code)}" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
     } else if (code === reqAct) {
       note = `이 프로젝트에 적용 중인 개선과제 유형${reqUsers.length ? ` — 쓰는 서브시스템: <b>${escapeHtml(reqUsers.join(", "))}</b>` : ""}`;
-      if (ed && typeof ProcessLib !== "undefined" && ProcessLib.reqDiffers()) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ReqPhaseManager.refreshFromLib" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
+      if (ed && ProcessLib.reqDiffers()) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ReqPhaseManager.refreshFromLib" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
     } else {
       note = "적용하지 않은 개선과제 유형 (개선과제형 서브시스템은 프로젝트에 적용한 유형 하나를 씁니다)";
       if (ed) extra = `<button class="btn btn-sm" data-btn="apply" data-click="ReqPhaseManager.applyPreset" data-click-args="${UiEvents.args(code)}">이 유형을 개선과제에 적용</button>`;
@@ -199,7 +199,7 @@ var SdlcBoard = {
       <div class="lk-hint"><span>${note}</span> · <span>단계 이름 · 산출물 · 키워드는 Admin 에서</span></div>
       ${phases.length ? this.phaseTable(phases, kind === "REQ" ? "SdlcBoard.setReqPhase" : "SdlcBoard.setPhase", code) : `<div class="rec-empty">단계가 없습니다.</div>`}
       <div class="sb-spare"><span class="lk-hint">서브시스템들이 쓰는 SDLC 유형 (서로 다른 유형 최대 ${this.MAX}개 · 숫자 = 쓰는 서브시스템):</span> ${chips || "-"}</div>`;
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(box);
+    ButtonStandard.apply(box);
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(box);
   }
 };
@@ -249,7 +249,7 @@ function saveCustomSdlcFromModal() {
   const nameVal = document.getElementById("editSdlcName").value.trim();
   const descVal = document.getElementById("editSdlcDesc").value.trim();
   // 시스템 설정의 공정 유형 편집 / 프로젝트 단계 일정 편집
-  if (_editingSdlcMode && typeof ProcessLib !== "undefined") return ProcessLib.saveModal(_editingSdlcMode, codeVal, nameVal, descVal);
+  if (_editingSdlcMode) return ProcessLib.saveModal(_editingSdlcMode, codeVal, nameVal, descVal);
 
   if (!codeVal || !nameVal) {
     showToast("SDLC 타입 코드와 명칭을 모두 입력해주세요.");

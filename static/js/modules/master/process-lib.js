@@ -43,7 +43,7 @@ var ProcessLib = {
   reqTypes() { return this.lib().req; },
   findSdlc(code) { return this.sdlcTypes().find(t => t.code === code) || null; },
   findReq(code) { return this.reqTypes().find(t => t.code === code) || null; },
-  isAdmin() { return typeof ProjectManager !== "undefined" && ProjectManager.isAdmin(); },
+  isAdmin() { return ProjectManager.isAdmin(); },
   canManageProject() { const u = AuthManager.getCurrentUser(); return !!u && (u.role === "SYS_ADMIN" || u.role === "PM"); },
 
   // ---- 프로젝트 복사본 ----

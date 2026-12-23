@@ -64,7 +64,7 @@ var MergeBatch = {
   render() {
     const m = document.getElementById("mergeBatchModal");
     const label = k => MergeTable.item(k).label;
-    document.getElementById("mbBody").innerHTML = this._list.map((r, i) => `<tr class="${r.ok ? "" : "mp-off"}">
+    VList.render("mbBody", this._list.map((r, i) => ({ r, i })), { all: true, key: x => x.i, row: ({ r, i }) => `<tr class="${r.ok ? "" : "mp-off"}">
         <td class="u-tc"><input type="checkbox" class="mb-chk" data-i="${i}" ${r.ok && r.checked ? "checked" : ""} ${r.ok ? "" : "disabled"}></td>
         <td><b>${escapeHtml(r.name)}</b></td>
         <td>${escapeHtml(r.by || "-")}${r.empNo ? `<div class="mt-desc">${escapeHtml(r.empNo)}</div>` : ""}</td>
@@ -73,7 +73,7 @@ var MergeBatch = {
         <td class="mt-desc">${escapeHtml(DayUtil.show(r.at))}</td>
         <td class="mt-desc">${r.keys.map(k => `<span>${escapeHtml(label(k))} ${r.counts[k].length}</span>`).join(" · ")}${r.cred ? ` · <span>${escapeHtml(I18N.t("암호 정보"))}</span>` : ""}</td>
         <td class="mt-desc">${r.notes.map(n => `<div>${escapeHtml(n)}</div>`).join("")}</td>
-      </tr>`).join("");
+      </tr>` });
     I18N.translateTree(m);
     m.style.display = "flex";
   },

@@ -19,7 +19,7 @@ var ProjectData = {
     const u = typeof AuthManager !== "undefined" ? AuthManager.getCurrentUser() : null;
     return !!u && (u.role === "SYS_ADMIN" || u.role === "PM");
   },
-  isAdmin() { return typeof ProjectManager !== "undefined" && ProjectManager.isAdmin(); },
+  isAdmin() { return ProjectManager.isAdmin(); },
   currentName() { return (ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current; },
   projects() {
     const list = ProjectContext.projects && ProjectContext.projects.length ? ProjectContext.projects : ProjectContext.localList();
@@ -182,11 +182,11 @@ var SharedPanes = {
     if (!key || !target) return;
     const w = this._wrap(key);
     if (w && w.parentNode !== target) target.appendChild(w);
-    if (typeof ProjectData !== "undefined") document.querySelectorAll(".lbl-project-scope").forEach(el => { el.textContent = ProjectData.currentName(); });
+    document.querySelectorAll(".lbl-project-scope").forEach(el => { el.textContent = ProjectData.currentName(); });
     if ((key === "screen" || key === "report") && typeof HomeScreenManager !== "undefined") HomeScreenManager.syncConfigUi();
     if (key === "report") {
       if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
-      if (typeof MeetingTemplate !== "undefined" && MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
+      if (MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
     }
     if (key === "channel" && typeof NoticeCommManager !== "undefined") NoticeCommManager.renderSettingsChannelTable();
     if (typeof LayoutManager !== "undefined" && LayoutManager.syncThemeSelect) LayoutManager.syncThemeSelect();
@@ -210,7 +210,7 @@ var ThemeScope = {
     if (sel) sel.value = t;
     const sel2 = document.getElementById("cfgThemeSelect");
     if (sel2) sel2.value = t;
-    if (typeof UiScale !== "undefined" && UiScale.sync) UiScale.sync();
+    if (UiScale.sync) UiScale.sync();
   }
 };
 window.ThemeScope = ThemeScope;

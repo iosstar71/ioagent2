@@ -65,11 +65,11 @@
             </span>
             <label class="mt-auto"><input type="checkbox" id="chkAutoDownloadBackupJson" data-change="BackupHistoryManager.setAutoDownload" data-change-args='["$checked"]'> 💾 업로드 전 백업 파일도 받기</label>
           </div>
-          <div class="table-container" style="max-height:none;">
+          <div class="table-container u-maxh-none">
             <table class="m-table mt-table">
               <thead><tr>
-                <th class="u-tc" style="width:44px;"><input type="checkbox" id="mtAll" title="전체 선택 / 해제" data-change="MergeTable.toggleAll" data-change-args='["$checked"]'></th>
-                <th>자료</th><th style="width:150px;">범위</th><th class="u-tr" style="width:80px;">건수</th><th style="width:300px;">업로드 권한</th>
+                <th class="u-tc lw-44"><input type="checkbox" id="mtAll" title="전체 선택 / 해제" data-change="MergeTable.toggleAll" data-change-args='["$checked"]'></th>
+                <th>자료</th><th class="lw-150">범위</th><th class="u-tr lw-80">건수</th><th class="lw-300">업로드 권한</th>
               </tr></thead>
               <tbody id="mtBody"></tbody>
             </table>
@@ -108,19 +108,19 @@
           <div class="card-title"><span>🔐 서브시스템 체크아웃 현황</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="lkBoardNote"></span>
             <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button></span></div>
-          <div class="pm-hint" style="margin:0 0 8px;">서브시스템의 WBS · 요구사항 · 산출물 · VOC 를 고치려면 먼저 <b>📝 체크아웃</b>(편집 잠금)합니다. 다른 사람은 그동안 읽기만 하고 저장할 수 없습니다. 끝나면 <b>✅ 체크인</b>(저장 · 잠금 해제)합니다. 주간보고 · 회의록 · 공지 · 소통은 잠금 없이 지금처럼 씁니다.</div>
-          <div class="table-container" style="max-height:none;">
+          <div class="pm-hint u-mb-8">서브시스템의 WBS · 요구사항 · 산출물 · VOC 를 고치려면 먼저 <b>📝 체크아웃</b>(편집 잠금)합니다. 다른 사람은 그동안 읽기만 하고 저장할 수 없습니다. 끝나면 <b>✅ 체크인</b>(저장 · 잠금 해제)합니다. 주간보고 · 회의록 · 공지 · 소통은 잠금 없이 지금처럼 씁니다.</div>
+          <div class="table-container u-maxh-none">
             <table class="m-table">
-              <thead><tr><th style="width:140px;">서브시스템</th><th style="width:120px;">상태</th><th style="width:200px;">편집하는 사람 · 메모</th><th style="width:200px;">체크아웃 · 마지막 활동</th><th style="width:120px;">만료</th><th>관리</th></tr></thead>
+              <thead><tr><th class="lw-140">서브시스템</th><th class="lw-120">상태</th><th class="lw-200">편집하는 사람 · 메모</th><th class="lw-200">체크아웃 · 마지막 활동</th><th class="lw-120">만료</th><th>관리</th></tr></thead>
               <tbody id="lkBoardBody"></tbody>
             </table>
           </div>
         </div>
-        <div class="card" style="border-left:4px solid #64748b;">
+        <div class="card u-bl4-muted">
           <div class="card-title"><span>🧾 최근 기록 (40건)</span></div>
-          <div class="table-container" style="max-height:320px;">
+          <div class="table-container u-maxh-320">
             <table class="m-table">
-              <thead><tr><th style="width:110px;">때</th><th style="width:110px;">서브시스템</th><th style="width:120px;">구분</th><th style="width:130px;">사람</th><th style="width:110px;">처리자</th><th>메모 · 사유</th></tr></thead>
+              <thead><tr><th class="lw-110">때</th><th class="lw-110">서브시스템</th><th class="lw-120">구분</th><th class="lw-130">사람</th><th class="lw-110">처리자</th><th>메모 · 사유</th></tr></thead>
               <tbody id="lkLogBody"></tbody>
             </table>
           </div>
@@ -133,14 +133,14 @@
       <div class="master-subpane" data-group="merge" data-subpane="backup" id="mergeBackupPane">
         <div class="bk-role" id="bkRoleNote"></div>
 
-        <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--primary);">
+        <div class="card bk-sec u-bl4-primary" data-need="manager">
           <div class="card-title"><span>🗂️ 프로젝트 백업 · 복원 (엑셀 / JSON)</span><span class="bk-who">프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트</span></div>
           <div class="grid-2 u-gap-14">
             <div class="proj-box proj-box-blue">
               <div class="proj-box-title">📥 백업 다운로드</div>
               <p>프로젝트의 기본정보 · 프로젝트 설정 · 멤버(참여자)와 Task 정보(WBS · 요구사항 · 산출물 · VOC · 주간보고 · 회의록 · 공지 · 소통)를 파일로 보관합니다. 엑셀은 프로젝트마다 파일 1개, JSON 은 모든 프로젝트를 묶음 파일 1개로 받습니다.</p>
               <div class="proj-box-btns">
-                <select id="ptDownTarget" style="min-width:230px;"></select>
+                <select class="u-minw-230" id="ptDownTarget"></select>
                 <button class="btn btn-sm" data-btn="excel-down" data-click="ProjectTransfer.download" data-click-args='["EXCEL"]'>📥 엑셀</button>
                 <button class="btn btn-sm" data-btn="json-down" data-click="ProjectTransfer.download" data-click-args='["JSON"]'>📥 JSON</button>
               </div>
@@ -149,7 +149,7 @@
               <div class="proj-box-title">📤 복원 · 새 프로젝트 추가</div>
               <p>백업 파일로 프로젝트를 되돌리거나(파일 내용으로 바꾸기), 새 프로젝트로 추가합니다. 일부 자료만 합칠 때는 [📋 자료 다운로드·업로드]를 씁니다. 같은 이름의 프로젝트가 있으면 <b>새 이름으로 추가</b> 또는 <b>그 프로젝트에 덮어쓰기</b>를 고릅니다. 바꾸기 전에 스냅샷을 자동으로 만듭니다.</p>
               <div class="proj-box-btns">
-                <select id="ptUpTarget" style="min-width:250px;"></select>
+                <select class="u-minw-250" id="ptUpTarget"></select>
                 <input type="file" id="ptUpInput" style="display:none;" accept=".xlsx,.xls,.json" data-change="ProjectTransfer.upload" data-change-args='["$event"]'>
                 <button class="btn btn-sm" data-btn="excel-up" data-click="ProjectTransfer.pick">📤 파일 업로드 (엑셀 / JSON)</button>
               </div>
@@ -157,7 +157,7 @@
           </div>
         </div>
 
-        <div class="card bk-sec" data-need="admin" style="border-left:4px solid var(--danger);">
+        <div class="card bk-sec u-bl4-danger" data-need="admin">
           <div class="card-title"><span>🖥️ 서버 전체 백업 · 복원</span><span class="bk-who">관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정 (서버 이전 · 장애 복구용)</span></div>
           <div id="bkServerBox">
             <div class="proj-box-btns u-mb-10">
@@ -168,9 +168,9 @@
               <span class="bk-hint" id="bkFolder"></span>
             </div>
             <div class="bk-auto" id="bkAutoStatus"></div>
-            <div class="table-container u-mt-10" style="max-height:260px;">
+            <div class="table-container u-mt-10 u-maxh-260">
               <table class="m-table">
-                <thead><tr><th style="width:150px;">만든 때</th><th style="width:110px;">구분</th><th style="width:80px;">첨부</th><th style="width:90px;">크기</th><th>파일 이름</th><th class="u-tc" style="width:220px;">관리</th></tr></thead>
+                <thead><tr><th class="lw-150">만든 때</th><th class="lw-110">구분</th><th class="lw-80">첨부</th><th class="lw-90">크기</th><th>파일 이름</th><th class="u-tc lw-220">관리</th></tr></thead>
                 <tbody id="bkServerList"></tbody>
               </table>
             </div>
@@ -189,14 +189,14 @@
 
       <!-- 🕒 복원 지점 · 점검 (두 판) — 스냅샷 · 자료 점검 · 브라우저 저장 공간 -->
       <div class="master-subpane" data-group="merge" data-subpane="points" id="mergePointsPane">
-        <div class="card bk-sec" data-need="manager" style="border-left:4px solid var(--accent);">
+        <div class="card bk-sec u-bl4-accent" data-need="manager">
           <div class="card-title"><span>🕒 복원 지점 (자동 · 수동 스냅샷)</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="bkSnapWhere"></span>
             <select id="bkSnapProject" hidden title="프로젝트 고르기 (관리자)" data-change="BackupHistoryManager.pickProject" data-change-args='["$value"]'></select>
             <button class="btn btn-secondary btn-sm" data-click="BackupHistoryManager.createBackupSnapshot" data-click-args='["수동백업", "ALL", false]'>+ 지금 복원 지점 만들기</button></span></div>
-          <div class="table-container" style="max-height: 280px;">
+          <div class="table-container u-maxh-280">
             <table id="backupHistoryTable">
-              <thead><tr><th style="width:155px;">만든 때</th><th style="width:150px;">구분</th><th style="width:160px;">프로젝트</th><th style="width:250px;">파일 이름</th><th>건수</th><th class="u-tc" style="width:240px;">다운로드 / 복원</th></tr></thead>
+              <thead><tr><th class="lw-155">만든 때</th><th class="lw-150">구분</th><th class="lw-160">프로젝트</th><th class="lw-250">파일 이름</th><th>건수</th><th class="u-tc lw-240">다운로드 / 복원</th></tr></thead>
               <tbody id="backupHistoryTableBody"></tbody>
             </table>
           </div>

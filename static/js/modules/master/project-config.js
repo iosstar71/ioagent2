@@ -151,7 +151,7 @@ function updateMaxDeliverableRounds(newMax) {
 function updateProjectTitles() {
   const inProj = document.getElementById("cfgProjectName");
   if (inProj && inProj.value.trim()) projectConfig.projectName = inProj.value.trim();
-  if (typeof ProjectManager !== "undefined" && typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) {
+  if (typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) {
     ProjectManager.syncLocalName(projectConfig.projectName);
   }
   renderProjectTitles();
@@ -170,14 +170,14 @@ function updateProjectTitles() {
 // =============================================================================
 var ProjectCode = {
   RX: /^[A-Za-z0-9가-힣_-]{2,20}$/,
-  cur() { return String((typeof projectConfig !== "undefined" && projectConfig && projectConfig.fileCode) || "").trim(); },
+  cur() { return String((projectConfig && projectConfig.fileCode) || "").trim(); },
   of(p) { if (!p) return ""; return p.id === ProjectContext.current ? this.cur() : String(p.code || "").trim(); },
   label(p) { const c = this.of(p), n = (p && (p.name || p.id)) || ""; return c ? `[${c}] ${n}` : n; },
   valid(v) { return this.RX.test(String(v || "")); },
   // 보고서 파일 이름 앞머리: [약칭] 프로젝트명 — 받는 사람이 어느 프로젝트 것인지 바로 알게. 약칭이 없으면 프로젝트명만
   fileHead() {
     const clean = v => String(v || "").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim();
-    const name = clean(typeof projectConfig !== "undefined" && projectConfig && projectConfig.projectName).slice(0, 60), code = clean(this.cur()).slice(0, 20);
+    const name = clean(projectConfig && projectConfig.projectName).slice(0, 60), code = clean(this.cur()).slice(0, 20);
     return (code ? `[${code}] ${name}` : name).trim() || "PRJ";
   },
   // 새 프로젝트의 임시 약칭: 만든 날 + 일련번호 (예: 20271215-02) — 정식 등록되면 [프로젝트 기본정보]에서 바꿈
@@ -296,20 +296,20 @@ var IdRules = {
     const reqMap = Object.assign(run("req", reqMasterData.filter(r => r.origin !== "추가"), r => r.system),
       run("cr", reqMasterData.filter(r => r.origin === "추가"), r => r.system));
     run("voc", vocData, v => v.system);
-    if (typeof defectData !== "undefined" && Array.isArray(defectData)) run("def", defectData, d => d.system);
-    if (typeof patchData !== "undefined" && Array.isArray(patchData)) {
+    if (Array.isArray(defectData)) run("def", defectData, d => d.system);
+    if (Array.isArray(patchData)) {
       run("pat", patchData, r => r.system);
-      if (typeof PatchList !== "undefined" && PatchList.render) PatchList.render();
+      if (PatchList.render) PatchList.render();
     }
     wbsData.forEach(t => { if (t.reqId && reqMap[t.reqId]) t.reqId = reqMap[t.reqId]; });
-    if (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) {
+    if (Array.isArray(meetingsData)) {
       const cnt = {};
       meetingsData.forEach(m => (m.actionItems || []).forEach(a => {
         const b = this.base("act", WBSEngine.getSubsystemCode(m.system) || "COM");
         cnt[b] = (cnt[b] || 0) + 1;
         a.id = `${b}-${String(cnt[b]).padStart(2, "0")}`;
       }));
-      if (typeof MeetingManager !== "undefined") MeetingManager.render();
+      MeetingManager.render();
     }
   }
 };
@@ -358,17 +358,17 @@ function buildNextEntityId(entityType, sysName) {
     return IdRules.next("act", WBSEngine.getSubsystemCode(sysName), all.map(a => a.id));
   }
   if (k === "def" || k === "defect") {
-    const all = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
+    const all = (Array.isArray(defectData)) ? defectData : [];
     return IdRules.next("def", WBSEngine.getSubsystemCode(sysName), all.map(d => d.id));
   }
   if (k === "risk") {
-    return IdRules.next("risk", WBSEngine.getSubsystemCode(sysName), (typeof riskData !== "undefined" && Array.isArray(riskData) ? riskData : []).map(r => r.id));
+    return IdRules.next("risk", WBSEngine.getSubsystemCode(sysName), (Array.isArray(riskData) ? riskData : []).map(r => r.id));
   }
   if (k === "dep") {
     return IdRules.next("dep", WBSEngine.getSubsystemCode(sysName), DepList.list().map(r => r.id));
   }
   if (k === "pat" || k === "patch") {
-    const all = (typeof patchData !== "undefined" && Array.isArray(patchData)) ? patchData : [];
+    const all = (Array.isArray(patchData)) ? patchData : [];
     return IdRules.next("pat", WBSEngine.getSubsystemCode(sysName), all.map(r => r.id));
   }
   const list = k === "voc" ? vocData : reqMasterData;
