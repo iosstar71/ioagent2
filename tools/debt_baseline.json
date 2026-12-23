@@ -1,0 +1,1001 @@
+{
+"partials/00_shell.html": {
+"typeof": 0,
+"inline": 12,
+"hex": 2,
+"oldcolor": 2,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/04_matrix.html": {
+"typeof": 0,
+"inline": 1,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/06_wbs.html": {
+"typeof": 0,
+"inline": 1,
+"hex": 0,
+"oldcolor": 2,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/09_deliverables.html": {
+"typeof": 0,
+"inline": 1,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/10_weekly_report.html": {
+"typeof": 0,
+"inline": 67,
+"hex": 0,
+"oldcolor": 12,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/11_meeting.html": {
+"typeof": 0,
+"inline": 15,
+"hex": 0,
+"oldcolor": 4,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/12_merge.html": {
+"typeof": 0,
+"inline": 1,
+"hex": 1,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/13_notices.html": {
+"typeof": 0,
+"inline": 50,
+"hex": 10,
+"oldcolor": 4,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/14_master.html": {
+"typeof": 0,
+"inline": 1,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"partials/16_modals_scripts.html": {
+"typeof": 0,
+"inline": 100,
+"hex": 4,
+"oldcolor": 32,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/app-base.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/col-resize.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 5,
+"status": 0
+},
+"static/js/common/compat-guard.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 5,
+"status": 0
+},
+"static/js/common/g-shell.js": {
+"typeof": 19,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 2,
+"status": 0
+},
+"static/js/common/i18n.js": {
+"typeof": 6,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 0
+},
+"static/js/common/layout.js": {
+"typeof": 4,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/legal-notice.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/list-kit.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/record-panel.js": {
+"typeof": 9,
+"inline": 1,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/tabs-theme.js": {
+"typeof": 34,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 1
+},
+"static/js/common/ui-events.js": {
+"typeof": 15,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/common/vlist.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/access-control.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 3,
+"status": 0
+},
+"static/js/core/access-ui.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/app-boot.js": {
+"typeof": 6,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/app-refresh.js": {
+"typeof": 6,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/app-store.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/data-admin.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/data-backends.js": {
+"typeof": 10,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 2,
+"status": 0
+},
+"static/js/core/data-check.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/data-store.js": {
+"typeof": 17,
+"inline": 4,
+"hex": 1,
+"oldcolor": 1,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/folder-backup.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/grid-paste-selection.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/grid-paste-view.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/grid-paste.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 1,
+"status": 1
+},
+"static/js/core/legacy-stubs.js": {
+"typeof": 8,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/project-data.js": {
+"typeof": 8,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/project-manager.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/report-view.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/sample-project.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/storage.js": {
+"typeof": 13,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/core/week-format.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/core/work-file.js": {
+"typeof": 4,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/admin/user-admin.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/board/notice-comm.js": {
+"typeof": 6,
+"inline": 44,
+"hex": 29,
+"oldcolor": 14,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/data-io.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/docx-builder.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 2
+},
+"static/js/modules/dataio/excel-format.js": {
+"typeof": 0,
+"inline": 4,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/excel-import.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/excel-sync.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/exchange.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/local-pkg.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/merge-table.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dataio/smart-merge.js": {
+"typeof": 8,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/deliverable/deliverables.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/dependency/dep-list.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 1
+},
+"static/js/modules/dependency/dep-status.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 1
+},
+"static/js/modules/master/master-subsystem.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/master/process-lib.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/master/project-config.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/master/sdlc.js": {
+"typeof": 6,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/master/users.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/meeting/meeting-actions.js": {
+"typeof": 6,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 14
+},
+"static/js/modules/meeting/meeting-export.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 1
+},
+"static/js/modules/meeting/meeting-manager.js": {
+"typeof": 3,
+"inline": 2,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/meeting/meeting-minutes.js": {
+"typeof": 1,
+"inline": 28,
+"hex": 0,
+"oldcolor": 5,
+"esc": 0,
+"catch": 0,
+"status": 7
+},
+"static/js/modules/meeting/meeting-schedule.js": {
+"typeof": 5,
+"inline": 2,
+"hex": 38,
+"oldcolor": 31,
+"esc": 0,
+"catch": 0,
+"status": 2
+},
+"static/js/modules/meeting/meeting-template.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 2
+},
+"static/js/modules/progress/dashboard-chart.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 14,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/progress/phase-matrix.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 4
+},
+"static/js/modules/progress/voc-board.js": {
+"typeof": 0,
+"inline": 10,
+"hex": 8,
+"oldcolor": 8,
+"esc": 0,
+"catch": 0,
+"status": 2
+},
+"static/js/modules/report/deck-kit.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 1
+},
+"static/js/modules/report/deck-slides-issues.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 4
+},
+"static/js/modules/report/deck-slides-people.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 1
+},
+"static/js/modules/report/deck-slides-progress.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 4
+},
+"static/js/modules/report/deck-template.js": {
+"typeof": 14,
+"inline": 1,
+"hex": 8,
+"oldcolor": 0,
+"esc": 2,
+"catch": 0,
+"status": 8
+},
+"static/js/modules/report/exec-deck.js": {
+"typeof": 4,
+"inline": 0,
+"hex": 5,
+"oldcolor": 0,
+"esc": 2,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/report/mail-report.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 17
+},
+"static/js/modules/report/milestone-deck.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 19
+},
+"static/js/modules/report/milestone-sections.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 8
+},
+"static/js/modules/report/report-exporter.js": {
+"typeof": 8,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"static/js/modules/requirement/req-phase.js": {
+"typeof": 8,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/requirement/req-voc.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 3
+},
+"static/js/modules/risk/risk-issue.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/staffing/staffing.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/todo/check-list.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 7
+},
+"static/js/modules/todo/my-work.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/todo/todo-center.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 2,
+"status": 0
+},
+"static/js/modules/wbs/baseline-ui.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/gantt-renderer.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 2,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/metrics.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 10
+},
+"static/js/modules/wbs/wbs-detail.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/wbs-sheet-editor.js": {
+"typeof": 4,
+"inline": 1,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/wbs-table.js": {
+"typeof": 2,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/wbs-template.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/wbs/wbs-weight.js": {
+"typeof": 5,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 0
+},
+"static/js/modules/weekly/weekly-export.js": {
+"typeof": 10,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 0,
+"status": 7
+},
+"static/js/modules/weekly/weekly-report-ui.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 1,
+"oldcolor": 2,
+"esc": 0,
+"catch": 0,
+"status": 11
+},
+"static/js/modules/weekly/weekly-report.js": {
+"typeof": 1,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 2
+},
+"static/js/modules/weekly/weekly-view.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 1,
+"esc": 0,
+"catch": 1,
+"status": 3
+},
+"static/js/simple/simple-dashboard-v2.js": {
+"typeof": 39,
+"inline": 26,
+"hex": 0,
+"oldcolor": 0,
+"esc": 5,
+"catch": 1,
+"status": 14
+},
+"static/js/simple/simple-defects.js": {
+"typeof": 9,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 2,
+"status": 6
+},
+"static/js/simple/simple-enhancements.js": {
+"typeof": 23,
+"inline": 0,
+"hex": 1,
+"oldcolor": 1,
+"esc": 0,
+"catch": 0,
+"status": 14
+},
+"static/js/simple/simple-mode.js": {
+"typeof": 17,
+"inline": 7,
+"hex": 1,
+"oldcolor": 5,
+"esc": 1,
+"catch": 1,
+"status": 0
+},
+"static/js/simple/simple-patch.js": {
+"typeof": 21,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 1,
+"catch": 1,
+"status": 3
+},
+"workgroup/webapp/static/js/core/download-guard.js": {
+"typeof": 3,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"workgroup/webapp/static/js/core/lock-manager.js": {
+"typeof": 4,
+"inline": 4,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"workgroup/webapp/static/js/core/server-watch.js": {
+"typeof": 0,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 1,
+"status": 0
+},
+"workgroup/webapp/static/js/core/system-backup-server.js": {
+"typeof": 0,
+"inline": 3,
+"hex": 0,
+"oldcolor": 1,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"workgroup/webapp/static/js/modules/board/chat.js": {
+"typeof": 4,
+"inline": 3,
+"hex": 13,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+},
+"workgroup/webapp/static/js/modules/deliverable/attach.js": {
+"typeof": 7,
+"inline": 0,
+"hex": 0,
+"oldcolor": 0,
+"esc": 0,
+"catch": 0,
+"status": 0
+}
+}

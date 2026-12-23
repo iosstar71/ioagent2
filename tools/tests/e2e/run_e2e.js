@@ -109,6 +109,9 @@ async function main() {
     // 구조 검사: 같은 구조의 목록 = 같은 소스 구조 · 이름 · 자료 칸 (목록 정의 표 core/lists.js, CLAUDE.md 1-1)
     { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_structure.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Structure check: registered lists use the common list engine with standard names; hand-built rows and old field names did not go up", ok, out.trim().split("\n").slice(-4).join(" | ")); }
+    // 파일별 유지보수 부채: 늘지 않음 + 이번에 고친 파일은 줄어야 함 (CLAUDE.md 1-2 를 도구로 — tools/check_debt.py)
+    { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_debt.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
+      check("Maintenance debt per file did not go up, and every changed file got cleaner", ok, out.trim().split("\n").slice(-6).join(" | ")); }
     // 계산 단위 시험 (tools/tests/unit — 1초)
     { let out = "", ok = true; try { out = execFileSync("node", [path.join(ROOT, "tools", "tests", "unit", "run_unit.js")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Calculation unit tests pass (Metrics · WBSEngine · Migrate · templates)", ok, out.trim().split("\n").slice(-3).join(" | ")); }
