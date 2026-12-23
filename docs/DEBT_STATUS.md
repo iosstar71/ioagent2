@@ -27,10 +27,10 @@ A changed file must reduce its touch kinds (typeof inline hex oldcolor esc catch
 | static/js/modules/risk | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/staffing | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/todo | 1 | 0 | 0 | 0 | 0 | 0 | 7 |
-| static/js/modules/wbs | 7 | 0 | 0 | 2 | 0 | 0 | 10 |
+| static/js/modules/wbs | 2 | 0 | 0 | 2 | 0 | 0 | 10 |
 | static/js/modules/weekly | 8 | 0 | 0 | 0 | 0 | 0 | 23 |
 | static/js/simple | 46 | 0 | 0 | 0 | 0 | 0 | 37 |
 | workgroup/webapp/static/js/core | 7 | 7 | 0 | 1 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/board | 3 | 3 | 13 | 0 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/deliverable | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 284 | 303 | 99 | 49 | 0 | 0 | 180 |
+| **total** | 279 | 303 | 99 | 49 | 0 | 0 | 180 |
