@@ -17,6 +17,7 @@
 | `standardDeliverablesMeta` | 단계별 표준 산출물 | 없음 | 프로젝트 |
 | `projectUsers` | 멤버 | `empNo` | 프로젝트 |
 | `wbsData` | WBS Task | `system` | 서브시스템 |
+|  └ `weight` · `weightScore` | 자동 보정 모드: L1 · L2(서브시스템 · 단계) 몫 = `weight`(같은 묶음 형제끼리 비율, 빈 칸 = 1, 0 = 빠짐 — 화면 표 · 상세 패널에서 보이고 고침, 점검 `WBSEngine.phaseWeightIssues`), L3 이하 = 소요일수 × `weightScore`(L3 이하의 `weight` 는 수동 모드에서만 씀). 수동 모드: 모든 레벨 `weight` |
 | `deliverablesData` | 산출물 | `system` | 서브시스템 |
 | `reqMasterData` | 요구사항 | `system` | 서브시스템 |
 | `vocData` | VOC · 결함 (판정 · 단계) | `system` | 서브시스템 |

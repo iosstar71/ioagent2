@@ -161,6 +161,7 @@ var WbsSheetEditor = (function () {
 
     _loadFromWbs(scope) {
       this._scope = scope || "ALL";
+      this._replaceNext = false;
       this._origMap = new Map();
       this._undo = null;
       this._filter = "ALL";
@@ -246,6 +247,8 @@ var WbsSheetEditor = (function () {
         const lv = parseInt(r.level, 10);
         if (isNaN(lv) || lv < 1 || lv > 5) {
           errs.level = "레벨은 1~5 사이의 숫자여야 합니다.";
+        } else if (lv !== 1 && (idx === 0 || this._rows[idx - 1].system !== r.system) && this._rows.some(x => x !== r && x.system === r.system && (parseInt(x.level, 10) || 1) === 1)) {
+          errs.level = "서브시스템의 첫 행은 L1 이어야 합니다 (그대로 반영하면 이 행이 L1 로 바뀌고 뒤의 L1 은 L2 가 됩니다).";
         } else if (idx > 0) {
           const prevLv = parseInt(this._rows[idx - 1].level, 10) || 1;
           if (lv > prevLv + 1) {
@@ -360,80 +363,90 @@ var WbsSheetEditor = (function () {
       this.render();
     },
 
-    applyPaste(startRowIdx, startColIdx, matrix) {
+    // 붙여넣기 — 붙인 순서 + 레벨이 곧 트리 (부모 = 바로 위의 한 단계 낮은 행)
+    //  A 머리줄 없이 기존 행 위에: 그 칸들을 덮어쓰고, 남는 행은 마지막으로 덮어쓴 행 바로 아래에 차례로 끼워 넣음
+    //  B 머리줄 포함: 붙인 행 바로 아래에 묶음째 끼워 넣음 (맨 아래 입력칸이면 끝에)
+    //  C 통째로 바꾸기(opts.replace): 편집 중인 서브시스템의 행을 붙인 묶음으로 바꿈
+    //  기존 행은 머리줄의 ID 가 같은 서브시스템의 행과 같을 때만 그 행으로 봄 (실적 · 기준선 · 선행 연결을 이어 쓰고, 자리는 붙인 순서로)
+    //  — 다른 서브시스템 행과는 맞추지 않음. 레벨: 레벨 열 → ID 깊이(2.1.3 → L3) → 바로 위 행
+    applyPaste(startRowIdx, startColIdx, matrix, opts = {}) {
       if (!matrix || !matrix.length) return;
-      this._pushUndo();
-
-      let hdrMap = mapHeader(matrix[0]);
-      let dataRows = matrix;
-      if (hdrMap) dataRows = matrix.slice(1);
+      const hdrMap = mapHeader(matrix[0]);
+      const dataRows = (hdrMap ? matrix.slice(1) : matrix).filter(cells => !cells.every(c => !String(c || "").trim()));
       if (!dataRows.length) return;
+      this._pushUndo();
+      const colOf = cOff => hdrMap ? hdrMap[cOff] : startColIdx + cOff;
+      const has = key => dataRows[0].some((c, cOff) => { const ci = colOf(cOff); return ci >= 0 && ci < COLS.length && COLS[ci].key === key; });
+      const hasLevel = has("level");
+      const replace = !!opts.replace;
+      const rows = this._rows;
+      const anchor = startRowIdx >= 0 && startRowIdx < rows.length ? rows[startRowIdx] : null;
 
-      // 기존 ID → row 매핑 (WBS ID 열이 포함된 전체 붙여넣기 시 덮어쓰기 지원)
-      const idColPos = hdrMap ? hdrMap.indexOf(0) : (startColIdx === 0 ? 0 : -1);
-      const existingById = new Map();
-      this._rows.forEach(r => { if (r.id) existingById.set(r.id, r); });
-
+      // A: 머리줄 없이 기존 행 위 — 덮어쓸 행 수
+      const overwrite = !hdrMap && !replace && anchor ? Math.min(dataRows.length, rows.length - startRowIdx) : 0;
+      const block = [];
+      const moved = new Set();
       let added = 0, updated = 0;
-
-      dataRows.forEach((cells, rOff) => {
-        if (cells.every(c => !String(c || "").trim())) return;
-
-        // 1) 붙여넣기 대상 행 결정
-        let targetRow = null;
-        const pastedId = idColPos >= 0 ? String(cells[idColPos] || "").trim() : "";
-        if (hdrMap && pastedId && existingById.has(pastedId)) {
-          targetRow = existingById.get(pastedId);
-          updated++;
-        } else if (!hdrMap && startRowIdx + rOff < this._rows.length) {
-          targetRow = this._rows[startRowIdx + rOff];
-          updated++;
-        } else {
-          const defSys = this._scope !== "ALL" ? this._scope : (getSubsystems()[0] || "");
-          targetRow = this._makeRow({ level: 4, system: defSys, isLeaf: true }, true);
-          this._rows.push(targetRow);
-          if (pastedId) existingById.set(pastedId, targetRow);
-          added++;
+      dataRows.forEach((cells, k) => {
+        let target;
+        if (k < overwrite) { target = rows[startRowIdx + k]; updated++; }
+        else {
+          const tmp = {};
+          cells.forEach((raw, cOff) => { const ci = colOf(cOff); if (ci >= 0 && ci < COLS.length) tmp[COLS[ci].key] = String(raw === undefined || raw === null ? "" : raw).trim(); });
+          const prev = block.length ? block[block.length - 1] : (overwrite ? rows[startRowIdx + overwrite - 1] : anchor);
+          const sys = this._scope !== "ALL" ? this._scope : (tmp.system || (prev && prev.system) || getSubsystems()[0] || "");
+          const same = hdrMap && tmp.id ? rows.find(r => r.id === tmp.id && r.system === sys && !moved.has(r)) : null;
+          if (same) { target = same; moved.add(same); updated++; }
+          else { target = this._makeRow({ level: prev ? prev.level : 2, system: sys, isLeaf: true }, true); added++; }
+          if (!hasLevel && target._dirtyKind === "new") {
+            const m = /(\d+(?:\.\d+)*)\s*$/.exec(tmp.id || "");
+            if (m) target.level = Math.max(1, Math.min(5, m[1].split(".").length));
+          }
+          block.push(target);
         }
-
-        // 2) 각 열 값 반영
         cells.forEach((raw, cOff) => {
-          const colIdx = hdrMap ? hdrMap[cOff] : (startColIdx + cOff);
+          const colIdx = colOf(cOff);
           if (colIdx < 0 || colIdx >= COLS.length) return;
           const col = COLS[colIdx];
           let v = String(raw === undefined || raw === null ? "" : raw).trim();
+          if (col.key === "system" && this._scope !== "ALL") return;   // 서브시스템 하나를 편집 중이면 그 서브시스템
           if (col.key === "level") {
             const lvNum = parseInt(v.replace(/[^0-9]/g, ""), 10);
-            if (!isNaN(lvNum)) v = Math.max(1, Math.min(5, lvNum));
-            else return;
-          } else if (col.type === "date") {
-            v = normDate(v);
-          } else if (col.type === "weight") {
-            // L1/L2 행이거나 빈 값이면 비움 (L2 % 혼용 방지)
-            if (!v || v === "-") v = "";
-            else v = v.replace(/%/g, "").trim();
-          } else if (col.type === "prog") {
-            if (!v || v === "-" || v === "자동") v = "";
-            else v = v.replace(/%/g, "").trim();
-          }
-          const oldVal = targetRow[col.key];
-          targetRow[col.key] = v;
-          this._markDirty(targetRow, col.key, oldVal, v);
+            if (isNaN(lvNum)) return;
+            v = Math.max(1, Math.min(5, lvNum));
+          } else if (col.type === "date") v = normDate(v);
+          else if (col.type === "weight" || col.type === "prog") v = (!v || v === "-" || v === "자동") ? "" : v.replace(/%/g, "").trim();
+          const oldVal = target[col.key];
+          target[col.key] = v;
+          this._markDirty(target, col.key, oldVal, v);
         });
       });
 
-      computeLeafFlags(this._rows);
-      // 상위 요약행의 가중치 점수 칸은 비워 일관성 유지
-      this._rows.forEach(r => {
-        if (!r._isLeaf) {
-          r.weightScore = "";
-        }
-      });
-
-      this.render();
-      if (typeof showToast === "function") {
-        showToast(`📋 엑셀 붙여넣기 완료: 수정 ${updated}건 · 신규 ${added}건 (상단 [WBS에 반영]을 누르면 저장됩니다)`);
+      if (replace) {
+        this._rows = block;
+      } else if (block.length) {
+        const rest = rows.filter(r => !moved.has(r));
+        let at;
+        if (overwrite) at = rest.indexOf(rows[startRowIdx + overwrite - 1]) + 1;
+        else if (anchor && !moved.has(anchor)) at = rest.indexOf(anchor) + 1;
+        else if (anchor) at = rows.slice(0, startRowIdx).filter(r => !moved.has(r)).length;
+        else at = rest.length;
+        rest.splice(at, 0, ...block);
+        this._rows = rest;
       }
+
+      computeLeafFlags(this._rows);
+      this._rows.forEach(r => { if (!r._isLeaf) r.weightScore = ""; });   // 상위 요약행의 가중치 점수 칸은 비움
+      this.render();
+      showToast(I18N.tf("📋 엑셀 붙여넣기 완료: 수정 {u}건 · 신규 {a}건 — 붙인 순서 · 레벨대로 트리를 만듭니다 ([WBS에 반영]을 누르면 저장)", { u: updated, a: added }));
+    },
+
+    // [♻️ 붙여넣어 통째로 바꾸기]: 다음 붙여넣기 한 번을 C 방식으로
+    armReplace() {
+      if (this._scope === "ALL") return showToast(I18N.t("⚠️ 통째로 바꾸기는 서브시스템 하나를 골라 편집할 때만 쓸 수 있습니다."), "warning");
+      this._replaceNext = !this._replaceNext;
+      this.render();
+      if (this._replaceNext) showToast(I18N.tf("♻️ 이제 붙여넣으면(Ctrl+V) [{s}] WBS 를 붙인 내용으로 통째로 바꿉니다.", { s: this._scope }));
     },
 
     // 14개 표준 열 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
@@ -507,17 +520,12 @@ var WbsSheetEditor = (function () {
       if (typeof wbsData === "undefined" || !Array.isArray(wbsData)) window.wbsData = [];
       computeLeafFlags(this._rows);
 
-      // 기존 wbsData 메타 보존 맵 (_uid 우선, 다음 WBS ID)
+      // 기존 행 (고유번호) — 실적 · 기준선 · 선행 연결을 이어 씀
       const oldByUid = new Map();
-      const oldById = new Map();
-      wbsData.forEach(t => {
-        if (!t) return;
-        if (t._uid) oldByUid.set(t._uid, t);
-        if (t.id && !oldById.has(t.id)) oldById.set(t.id, t);
-      });
+      wbsData.forEach(t => { if (t && t._uid) oldByUid.set(t._uid, t); });
 
       const rebuilt = this._rows.map(r => {
-        const prev = oldByUid.get(r._uid) || (r.id ? oldById.get(r.id) : null) || {};
+        const prev = oldByUid.get(r._uid) || {};   // 같은 행 = 고유번호만 (ID 로 맞추면 다른 서브시스템 행의 값을 물려받음)
         const lv = Math.max(1, Math.min(5, parseInt(r.level, 10) || 1));
         const isLeaf = !!r._isLeaf;
         const next = Object.assign({}, prev, {
@@ -542,8 +550,8 @@ var WbsSheetEditor = (function () {
           const prog = r.aProg !== "" ? parseFloat(r.aProg) : 0;
           next.aProg = isNaN(prog) ? 0 : Math.max(0, Math.min(100, prog));
         } else {
-          // L2 단계 비중(%)은 기존 prev.weight 그대로 유지 (신규 L2면 기본값 0)
-          if (lv <= 2 && next.weight === undefined) next.weight = 0;
+          // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
+          if (lv <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) next._newPhase = true;
         }
         // 선행 Task가 변경됐으면 predUids를 초기화해 sortAndAutoNumber가 새 pred 텍스트에서 재연결하도록 유도
         if (String(prev.pred || "").trim() !== String(r.pred || "").trim()) {
@@ -554,6 +562,8 @@ var WbsSheetEditor = (function () {
         }
         return next;
       });
+
+      rebuilt.filter(x => x._newPhase).forEach(x => { delete x._newPhase; x.weight = WbsWeight.phaseDefault(rebuilt.filter(y => !y._newPhase), x); });
 
       if (this._scope === "ALL") {
         wbsData.length = 0;
@@ -663,6 +673,7 @@ var WbsSheetEditor = (function () {
             </div>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
               <button type="button" class="btn btn-sm" data-btn="excel-down" data-wse-cmd="download" title="현재 WBS를 14열 표준 엑셀 양식으로 내려받습니다 (L2 단계 비중(%) 제외, 최하위 점수만 출력)">📥 WBS 양식 다운로드</button>
+              <button type="button" class="btn btn-sm${this._replaceNext ? " btn-warning" : ""}" data-wse-cmd="replace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다 (다른 서브시스템 WBS 를 가져올 때)">♻️ 붙여넣어 통째로 바꾸기</button>
               <button type="button" class="btn btn-sm" data-wse-cmd="add">+ 행 추가</button>
               <button type="button" class="btn btn-sm" data-wse-cmd="undo"${this._undo ? "" : " disabled"}>↶ 실행 취소</button>
               <button type="button" class="btn btn-primary btn-sm" data-wse-cmd="apply">✅ WBS에 반영</button>
@@ -717,6 +728,7 @@ var WbsSheetEditor = (function () {
           const c = cmd.getAttribute("data-wse-cmd");
           if (c === "download") this.downloadExcel();
           else if (c === "add") this.addRow(this._rows.length - 1);
+          else if (c === "replace") this.armReplace();
           else if (c === "undo") this.undo();
           else if (c === "apply") this.apply();
           else if (c === "close") this.close();
@@ -781,6 +793,12 @@ var WbsSheetEditor = (function () {
         if (!isMulti && !isNewRow) return;
         e.preventDefault();
         e.stopPropagation();
+        if (this._replaceNext) {
+          this._replaceNext = false;
+          this.render();
+          return openConfirmDialog(I18N.tf("[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([WBS에 반영]을 눌러야 저장). 계속할까요?", { s: this._scope, n: this._rows.length, m: matrix.length }),
+            () => this.applyPaste(0, 0, matrix, { replace: true }));
+        }
         if (isNewRow) {
           this.applyPaste(this._rows.length, 0, matrix);
         } else {

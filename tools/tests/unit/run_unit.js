@@ -232,6 +232,23 @@ function eq(name, got, want) {
   eq("weightedProgress: all weights 0 -> equal share", E.weightedProgress(roots), { plan: 75, actual: 50 });
 }
 
+// ---- WBSEngine: 단계(L1 · L2) 가중치 점검 · 유형 단계 가중치로 다시 정하기 ----
+{
+  const { WBSEngine: E } = load({});
+  const rows = (ws, sys = "A") => [{ system: sys, level: 1, name: "root", weight: 100 }].concat(ws.map((w, i) => ({ system: sys, level: 2, name: "p" + i, weight: w })));
+  const kinds = (data, ph) => { const m = E.phaseWeightIssues(data, ph); return data.map(t => (m.get(t) || []).map(x => x.k + (x.n ? x.n : "") + (x.m ? "/" + x.m : "")).join(",")); };
+  eq("phaseWeightIssues: a 0 phase is left out", kinds(rows([1, 0, 1, 1])), ["", "", "zero", "", ""]);
+  eq("phaseWeightIssues: all 0 -> period ratio", kinds(rows([0, 0])), ["", "allZero", "allZero"]);
+  eq("phaseWeightIssues: one phase far bigger than the others", kinds(rows([60, 1, 1, 1])), ["", "big60", "", "", ""]);
+  eq("phaseWeightIssues: blank weight = 1, type weights are fine", [kinds(rows(["", "", ""])), kinds(rows([20, 40, 25, 15]))].map(x => x.join("")), ["", ""]);
+  eq("phaseWeightIssues: phase count differs from the type", kinds(rows([1, 1]), () => [{}, {}, {}, {}])[0], "count2/4");
+  eq("phaseWeightIssues: each subsystem is its own group", kinds(rows([1, 1]).concat(rows([0, 1], "B")))[4], "zero");
+  const ph = [{ name: "요구사항정의", weight: 20, keywords: ["요구사항", "정의"] }, { name: "과제요구사항 개발", weight: 40, keywords: ["개발"] }, { name: "이행/안정화", weight: 15, keywords: ["이행"] }];
+  eq("phaseWeightsFromType: same name first, then keyword; unknown = average of found",
+    E.phaseWeightsFromType([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
+  eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
+}
+
 // ---- WBSEngine: 하위 가중치로 상위 진척 합산 ----
 {
   const { WBSEngine: E } = load();

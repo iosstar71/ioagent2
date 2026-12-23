@@ -201,11 +201,13 @@ var WbsTemplate = {
   },
 
   // 다른 서브시스템의 WBS 복사: 구조 · 과업명 · 가중치 · 계획 일정 · 산출물은 그대로, 실적은 비우고 담당자는 대상 서브시스템 총괄리더로
+  // 복사할 가중치: 원본 칸 그대로 (자동 모드의 L3 이하에 「기간 × 점수」를 넣지 않음 — 레벨을 올리면 그 값이 단계 몫이 됨)
+  copyW(t) { return (parseInt(t.level, 10) || 1) <= 2 ? WBSEngine.manualWOf(t) : t.weight; },
   buildCopy(sys, src, withRoot) {
     const owner = this.leadOf(sys);
     const rename = n => String(n || "").split(src).join(sys);
     return this.source(src).filter(t => withRoot || (parseInt(t.level, 10) || 1) !== 1).map(t => ({
-      id: "", level: parseInt(t.level, 10) || 1, system: sys, name: rename(t.name), weight: WBSEngine.wOf(t), reqId: "",
+      id: "", level: parseInt(t.level, 10) || 1, system: sys, name: rename(t.name), weight: this.copyW(t), weightScore: t.weightScore, reqId: "",
       pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: "", aEnd: "", pProg: 0, aProg: 0, output: t.output || "", owner
     }));
   },
@@ -229,7 +231,7 @@ var WbsTemplate = {
       const a = anchors.get(sKeys[i]);
       if (!a) return;
       if (!groups.has(a)) groups.set(a, []);
-      groups.get(a).push({ id: "", level: lvl(t), system: sys, name: t.name, weight: WBSEngine.wOf(t), reqId: "",
+      groups.get(a).push({ id: "", level: lvl(t), system: sys, name: t.name, weight: this.copyW(t), weightScore: t.weightScore, reqId: "",
         pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: "", aEnd: "", pProg: 0, aProg: 0, output: t.output || "", owner });
     });
     const missed = [...new Set(srcRows.map((t, i) => lvl(t) === N ? sKeys[i] : null).filter(k => k && !anchors.has(k)))];

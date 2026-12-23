@@ -1087,6 +1087,46 @@ async function main() {
       return { moved, follows, afterDel };
     });
     check("Predecessors follow renumbered WBS IDs, and a deleted predecessor is removed", rn.moved === "2.2.2.3" && rn.follows && rn.afterDel === "", JSON.stringify(rn));
+    // WBS 엑셀식 편집 붙여넣기: 붙인 순서 · 레벨 = 트리, 다른 서브시스템 행과 맞추지 않음 / 덮어쓰기 · 통째로 바꾸기 / 단계 가중치 점검 · 다시 정하기 / 상위 행 삭제는 하위까지 묻고
+    const wp = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const systems = [...new Set(wbsData.map(t => t.system))];
+      const sys = systems[1], other = systems[2];
+      const src = wbsData.filter(t => t.system === other), pick = src.slice(1, 6);
+      const E = WbsSheetEditor;
+      E.open(sys);
+      const before = E._rows.length;
+      E.applyPaste(0, 0, [["ID", "레벨", "Task", "가중치"]].concat(pick.map(t => [t.id, "L" + t.level, "COPY " + t.name, t.isLeaf ? "1" : ""])));
+      const blk = E._rows.slice(1, 1 + pick.length);
+      const order = blk.map(r => r.name).join("|") === pick.map(t => "COPY " + t.name).join("|");
+      const levels = blk.map(r => r.level).join() === pick.map(t => t.level).join();
+      const allNew = blk.every(r => r._dirtyKind === "new") && E._rows.length - before === pick.length;
+      const srcUids = src.map(t => t._uid).join();
+      E._commitApply(); await wait(200);
+      const otherSame = wbsData.filter(t => t.system === other).map(t => t._uid).join() === srcUids;
+      const ph = wbsData.find(t => t.system === sys && t.name === "COPY " + pick[0].name);
+      const phaseW = !!ph && ph.level === 2 && parseFloat(ph.weight) > 0 && String(ph.id).startsWith(String(wbsData.find(t => t.system === sys && t.level === 1).id) + ".");
+      E.open(sys);
+      const n0 = E._rows.length;
+      E.applyPaste(2, 3, [["X1"], ["X2"]]);
+      const over = E._rows[2].name === "X1" && E._rows[3].name === "X2" && E._rows.length === n0;
+      E.applyPaste(0, 0, [["레벨", "Task"], ["L1", "R"], ["L2", "P1"], ["L3", "T1"], ["L2", "P2"], ["L3", "T2"]], { replace: true });
+      const repl = E._rows.map(r => r.level).join() === "1,2,3,2,3" && E._rows.map(r => r.name).join() === "R,P1,T1,P2,T2";
+      E.close();
+      const l2 = wbsData.filter(t => t.system === sys && t.level === 2);
+      l2[0].weight = 0; rebuildAll();
+      const zero = (WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).some(x => x.k === "zero");
+      const fixed = WbsWeight.resetPhases(sys, "equal") > 0;
+      const adj = l2.map(t => t._adjPct), equal = Math.max(...adj) / Math.min(...adj) < 1.02 && !WbsWeight.phaseIssues(wbsData).get(l2[0]);
+      const pi = wbsData.findIndex(t => t.system === sys && t.level === 3 && !t.isLeaf), kids = getSubtreeEndIndex(pi) - pi - 1, n1 = wbsData.length;
+      deleteWbsRow(pi);
+      const asked = document.getElementById("confirmDialogModal").style.display === "flex" && wbsData.length === n1;
+      closeConfirmDialog(true); await wait(100);
+      const gone = wbsData.length === n1 - kids - 1;
+      return { order, levels, allNew, otherSame, phaseW, over, repl, zero, fixed, equal, asked, gone, kids };
+    });
+    check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged and reset; deleting a parent asks and removes its subtree",
+      Object.keys(wp).every(k => k === "kids" ? wp.kids > 0 : wp[k] === true), JSON.stringify(wp));
     await sx.reload(); await sx.waitForTimeout(1500);   // 위 편집은 저장하지 않았으므로 다시 열면 저장된 샘플 그대로
     if (await sx.evaluate(() => document.getElementById("securityLockOverlay").style.display !== "none").catch(() => false)) await pickWorker(sx, "admin", SPW, spid);
     await waitApp(sx);

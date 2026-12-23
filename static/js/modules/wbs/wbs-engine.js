@@ -822,6 +822,55 @@ const WBSEngine = {
     return ws;
   },
 
+  // 단계(L1 · L2) 가중치 점검 — 자동 모드에서도 서브시스템 · 단계 몫은 L1 · L2 행의 가중치 칸(형제끼리 비율)으로 정해짐
+  //  돌려줌: Map(행 → [{ k, n, m }]) — zero: 0 이라 빠짐(다른 단계가 몫을 가져감) · allZero: 모두 0(기간 비율)
+  //  · big: 다른 단계 가운데값의 n 배 넘음 · count: 단계 n 개인데 유형 단계는 m 개 (L1 행에)
+  //  phasesOf(서브시스템) 를 주면 단계 수도 봄
+  phaseWeightIssues(data, phasesOf) {
+    const lv = t => parseInt(t && t.level, 10) || 1;
+    const num = t => { const v = parseFloat(t.weight); return isNaN(v) ? 1 : Math.max(0, v); };
+    const groups = [];
+    let sysG = null, l2G = null, sys = null;
+    (data || []).forEach(t => {
+      if (!t) return;
+      const s = String(t.system || "").trim();
+      if (s !== sys) { sys = s; sysG = { sys: s, rows: [] }; groups.push(sysG); l2G = null; }
+      if (lv(t) === 1) { sysG.rows.push(t); l2G = { sys: s, rows: [], parent: t }; groups.push(l2G); }
+      else if (lv(t) === 2 && l2G) l2G.rows.push(t);
+    });
+    const out = new Map(), add = (t, x) => { if (!out.has(t)) out.set(t, []); out.get(t).push(x); };
+    groups.forEach(g => {
+      const ws = g.rows.map(num), pos = ws.filter(w => w > 0);
+      if (g.rows.length >= 2) {
+        if (!pos.length) g.rows.forEach(t => add(t, { k: "allZero" }));
+        else g.rows.forEach((t, i) => { if (ws[i] === 0) add(t, { k: "zero" }); });
+        if (pos.length >= 3) {
+          const sorted = pos.slice().sort((a, b) => a - b), med = sorted[Math.floor((sorted.length - 1) / 2)];
+          g.rows.forEach((t, i) => { if (med > 0 && ws[i] > med * 3) add(t, { k: "big", n: Math.round(ws[i] / med) }); });
+        }
+      }
+      if (g.parent && phasesOf) {
+        const m = (phasesOf(g.sys) || []).length;
+        if (m && g.rows.length && g.rows.length !== m) add(g.parent, { k: "count", n: g.rows.length, m });
+      }
+    });
+    return out;
+  },
+  // 단계 행들의 가중치를 유형(SDLC · 개선과제)의 단계 가중치로: 이름이 같은 단계 먼저, 다음 키워드가 맞는 단계 (한 단계는 한 번만)
+  //  못 찾은 단계 · 0 인 단계는 찾은 단계의 평균 (하나도 못 찾으면 1)
+  phaseWeightsFromType(rows, phases) {
+    const used = new Set(), found = rows.map(() => null), nm = x => String((x && x.name) || "").trim();
+    rows.forEach((t, i) => { const p = (phases || []).find(ph => !used.has(ph) && nm(ph) === nm(t)); if (p) { used.add(p); found[i] = p; } });
+    rows.forEach((t, i) => {
+      if (found[i]) return;
+      const p = (phases || []).find(ph => !used.has(ph) && this.matchTaskToPhase({ name: t.name, level: 2 }, ph, []));
+      if (p) { used.add(p); found[i] = p; }
+    });
+    const ws = found.map(p => p ? Math.max(0, parseFloat(p.weight) || 0) : 0), known = ws.filter(w => w > 0);
+    const avg = known.length ? known.reduce((a, b) => a + b, 0) / known.length : 1;
+    return ws.map(w => w > 0 ? w : avg);
+  },
+
   rollup(data) {
     const desc = this.descendants(data);
     const under = item => desc.get(String(item.id)) || [];

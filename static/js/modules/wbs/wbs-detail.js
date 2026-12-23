@@ -66,6 +66,7 @@ var WbsDetail = {
     if (field === "owner") return WbsOwner.set(idx, value);
     if (field === "weight") { WbsWeight.set(idx, value); return this.render(); }
     if (field === "weightScore") { WbsWeight.setScore(idx, value); return this.render(); }
+    if (field === "phaseWeight") { WbsWeight.setPhase(idx, value); return this.render(); }
     const after = {
       name: ["persistChanges"], output: ["persistChanges"],
       reqId: ["renderPhaseMatrix", "ReqList.render", "persistChanges"],
@@ -206,7 +207,9 @@ var WbsDetail = {
           const adjTxt = `${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%`;
           const scoreBlock = !isAuto
             ? field("수동 가중치(%)", "weight", "number", `min="0" step="0.1"${WbsWeight.warnMap().has(row) ? ` class="weight-warn"` : ""}`)
-            : (row.isLeaf
+            : (row.level <= 2
+              ? `<div class="dp-field"><label>단계 가중치 (같은 서브시스템 · 같은 레벨끼리 비율)</label><input type="number" min="0" step="0.1" placeholder="1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : escapeAttr(String(row.weight))}" data-change="WbsDetail.set" data-change-args="${UiEvents.args("phaseWeight", "$value")}"></div>`
+            : row.isLeaf
               ? `<div class="dp-field"><label>가중치 (기본 1.00 · 0.25 단위 / 제외 0.00)</label><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(row).toFixed(2)}" data-change="WbsDetail.set" data-change-args="${UiEvents.args("weightScore", "$value")}"></div>`
               : `<div class="dp-field"><label>가중치 (하위 합계)</label><input type="text" value="${(typeof row._sumWeight === "number" ? row._sumWeight : 0).toFixed(2)}" readonly></div>`);
           return `<div class="dp-field"><label>소요일수 (${basisLbl})</label><input type="text" value="${daysTxt}" readonly></div>`

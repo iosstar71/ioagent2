@@ -1849,3 +1849,21 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .wr-btn-wide { padding: 6px 16px; }
 .dt-key-col { width: 45%; }
 .u-mono { font-family: monospace; }
+/* 가중치 정리 창 (WbsWeight.openTools) */
+.wwt-overlay { position: fixed; inset: 0; z-index: 10060; background: rgba(15, 23, 42, .5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.wwt-dialog { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 12px; max-width: 860px; width: 100%; max-height: 88vh; overflow: auto; padding: 20px; box-shadow: 0 20px 40px rgba(0, 0, 0, .25); }
+.wwt-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.wwt-title { font-size: var(--fs-lg, 16px); }
+.wwt-body { display: flex; flex-direction: column; gap: 10px; font-size: var(--fs-base, 13px); }
+.wwt-box { padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.wwt-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wwt-note { font-size: var(--fs-xs, 11px); color: var(--muted); }
+.wwt-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; font-size: var(--fs-sm, 12px); }
+.wwt-scroll { max-height: 240px; overflow: auto; }
+.wwt-table { font-size: var(--fs-sm, 12px); }
+.wwt-table tr.wwt-l1 td { font-weight: 700; }
+.wwt-msg { color: var(--bad); font-size: var(--fs-xs, 11px); }
+.wwt-bad { color: var(--bad); font-size: var(--fs-xs, 11px); font-weight: 700; }
+.wwt-ok { color: var(--ok); font-size: var(--fs-xs, 11px); }
+.wwt-num { width: 64px; text-align: right; }
+

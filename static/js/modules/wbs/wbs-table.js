@@ -166,6 +166,10 @@ function wbsRowHtmlRaw(row, idx, ctx) {
         if (!isAuto) {
           return `<input type="number" min="0" step="0.1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
+        if (row.level <= 2) {   // 서브시스템 · 단계의 몫 = 이 가중치(같은 묶음끼리 비율) — 하위 Task 점수 합은 툴팁으로
+          const sumTip = I18N.tf("단계 가중치 (같은 서브시스템 · 같은 레벨끼리 비율) · 하위 Task 가중치 합 {n}", { n: (row._sumWeight || 0).toFixed(2) });
+          return `<input type="number" min="0" step="0.1" placeholder="1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" class="wbs-in-w wbs-in-phase${wWarn.has(row) ? " weight-warn" : ""}" title="${escapeAttr(wWarn.has(row) ? wWarn.get(row) : sumTip)}" data-change="WbsWeight.setPhase" data-change-args="${UiEvents.args(idx, "$value")}">`;
+        }
         if (isLeaf) {
           const sc = WBSEngine.scoreOf(row);
           return `<input type="number" min="0" step="0.25" value="${sc.toFixed(2)}" class="wbs-in-w wbs-in-score" title="최하위 Task 가중치 (기본 1.00 · 0.25 단위 · 제외 0.00)" data-change="WbsWeight.setScore" data-change-args="${UiEvents.args(idx, "$value")}">`;
@@ -612,6 +616,8 @@ function changeTaskLevel(idx, delta) {
   }
   const oldId = row.id;
   subtree.forEach(t => { t.level = (t.level || 1) + delta; });
+  // 단계(L2)로 올라오면 자동 모드의 단계 가중치는 형제 평균 (L3 이하에 남아 있던 값이 단계 몫이 되지 않게)
+  if (nextLvl === 2 && WBSEngine.weightMode() !== "MANUAL") row.weight = WbsWeight.phaseDefault(wbsData, row);
   rebuildAll();
   showToast(`🔢 [${oldId} → ${row.id}] 레벨 L${nextLvl - delta} → L${nextLvl} 변경 (하위 ${subtree.length - 1}건 포함) · WBS ID 자동 다시 매기기 완료`);
 }
@@ -679,17 +685,23 @@ function moveTaskOrder(idx, direction) {
   }
 }
 
+// 하위 Task 가 있으면 함께 지움 (묻고) — 하위만 남기면 바로 위 다른 단계의 하위로 붙어 버림
 function deleteWbsRow(idx) {
   const row = wbsData[idx];
   if (!row || wbsUpperBlocked(row.level)) return;
-  wbsData.splice(idx, 1);
-  // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
-  const gone = String(row.id), goneUid = row._uid || "";
-  wbsData.forEach(t => {
-    if (t.pred) t.pred = WBSEngine.preds(t).filter(p => p.id !== gone).map(p => WBSEngine.predText(p)).join(", ");
-    if (goneUid && Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => u !== goneUid);
-  });
-  rebuildAll();
+  const end = getSubtreeEndIndex(idx);
+  const go = () => {
+    const removed = wbsData.splice(idx, end - idx);
+    // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
+    const goneIds = new Set(removed.map(t => String(t.id))), goneUids = new Set(removed.map(t => t._uid).filter(Boolean));
+    wbsData.forEach(t => {
+      if (t.pred) t.pred = WBSEngine.preds(t).filter(p => !goneIds.has(p.id)).map(p => WBSEngine.predText(p)).join(", ");
+      if (Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => !goneUids.has(u));
+    });
+    rebuildAll();
+  };
+  if (end - idx > 1) return openConfirmDialog(I18N.tf("[{id} {name}] 아래 하위 Task {n}개도 함께 지웁니다. 계속할까요?", { id: row.id, name: row.name || "", n: end - idx - 1 }), go);
+  go();
 }
 
 function addNewRow() {
