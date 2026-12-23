@@ -250,6 +250,8 @@ var GridPaste = (function () {
       if (!tbody) return { r: -1, c: -1 };
       const tr = el.closest("tr");
       const td = el.closest("td");
+      const vi = VList.indexOfTr(tbody, tr);   // 보이는 부분만 그리는 목록: 줄 번호 = 보이는 순서의 항목 번호
+      if (vi !== -1) return { r: vi, c: td ? td.cellIndex : -1 };
       const rows = [...tbody.rows];
       return { r: rows.indexOf(tr), c: td ? td.cellIndex : -1 };
     },
@@ -264,14 +266,15 @@ var GridPaste = (function () {
       if (!/[\t\n\r]/.test(trimmed)) return;
       const { tbl, cfg } = found;
       // 허용 칸만 고치는 역할(멤버의 요구사항 · 외부 의존)은 여러 칸 붙여넣기를 쓰지 않음 (상태 칸은 한 칸씩)
-      const lockKey = { reqTable: "reqMasterData", depTable: "dependencyData" }[tbl.id];
+      const lockDef = Object.values(LISTS).find(d => d.table === tbl.id), lockKey = lockDef && lockDef.data;   // 목록 정의 표의 자료
       if (lockKey && Permission.fieldOnly(lockKey)) { e.preventDefault(); showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning"); return; }
       const isNewRow = !!(el.dataset && el.dataset.gpNew);
       if (isNewRow) {
         e.preventDefault();
         const tb = tbl.tBodies && tbl.tBodies[0];
         const idxCnt = tb ? tb.querySelectorAll("tr[data-rec-idx]").length : 0;
-        const startR = cfg.getVisibleItems ? cfg.getVisibleItems().length : (idxCnt || cfg.getList().length);
+        const vRows = tb && VList._lists[tb.id] && VList._lists[tb.id].on ? VList.rowsOf(tb) : null;   // 보이는 부분만 그리는 목록: 그려진 줄 수가 아니라 전체
+        const startR = cfg.getVisibleItems ? cfg.getVisibleItems().length : (vRows ? vRows.length : (idxCnt || cfg.getList().length));
         this.applyPaste(tbl.id, startR, 0, parseTsv(text));
         return;
       }
@@ -374,6 +377,8 @@ var GridPaste = (function () {
       let domRows = null;
       if (cfg.getVisibleItems) {
         domRows = cfg.getVisibleItems();
+      } else if (typeof document !== "undefined" && VList.rowsOf(document.getElementById(tableId) && document.getElementById(tableId).tBodies[0]) && VList._lists[document.getElementById(tableId).tBodies[0].id].on) {
+        domRows = VList.rowsOf(document.getElementById(tableId).tBodies[0]);   // 보이는 부분만 그리는 목록: 화면에 없는 행까지 보이는 순서대로
       } else if (typeof document !== "undefined") {
         const tblEl = document.getElementById(tableId);
         const tb = tblEl && tblEl.tBodies && tblEl.tBodies[0];

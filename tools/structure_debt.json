@@ -4,7 +4,6 @@
   "core/week-format.js": 1,
   "modules/dataio/merge-batch.js": 1,
   "modules/dataio/merge-table.js": 1,
-  "modules/dependency/dep-list.js": 1,
   "modules/dependency/dep-status.js": 1,
   "modules/meeting/meeting-template.js": 1,
   "modules/progress/phase-matrix.js": 4,

@@ -1400,7 +1400,7 @@ async function lockScenarios() {
       const other = vocData.find(v => v.system === "W1");
       RecordPanel.open("voc", vocData.indexOf(other));
       const lockedOther = [...document.querySelectorAll("#recPanel input, #recPanel select, #recPanel textarea, .rec-panel input")].every(x => x.readOnly || x.disabled);
-      addNewVoc();
+      ListKit.add("voc", {}, { panel: false });
       const mine = vocData[vocData.length - 1]; mine.title = "현업 요청 (조회)";
       const r = await SyncManager.save(null, { notify: false });
       return { ok: r.ok, lockedOther, id: mine.id, sys: mine.system, staffMenu: GShell.allowed("tab-staffing") };

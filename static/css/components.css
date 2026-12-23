@@ -1762,7 +1762,7 @@ body.ui-neo .neo-wr-split .wr-slide-handle-lbl { writing-mode: vertical-rl; lett
 .dep-table .dep-c-owner { width: 104px; }
 .dep-table .dep-c-warn { width: 72px; text-align: center; }
 .dep-table .dep-c-check { width: 104px; white-space: nowrap; }
-.dep-table td.dep-auto input[type="date"] { color: var(--primary); font-style: italic; }
+.dep-table .dep-auto input[type="date"] { color: var(--primary); font-style: italic; }
 .dep-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .dep-sys-btn { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; }
 .dep-chip { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px; border: 1px solid var(--line); border-radius: 10px; background: var(--sub); color: var(--text); font-size: var(--fs-xs); font-weight: 700; white-space: nowrap; }

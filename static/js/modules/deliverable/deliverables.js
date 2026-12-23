@@ -22,84 +22,28 @@ DelivList.render = function () {
     if (typeof StatusChips !== "undefined" && !StatusChips.match("deliv", row)) return;
     items.push({ row, idx });
   });
-  // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만 (data-rec-idx: 오른쪽 상세 패널)
-  const rowHtml = ({ row, idx }) => {
-    const pDay = WBSEngine.getDayOfWeekText(row.dueDate);
-    const aDay = WBSEngine.getDayOfWeekText(row.doneDate);
-    let inner = `
-      <td>
-        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "round", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
-          ${getActiveDeliverableRounds().map(r => `<option value="${r}" ${row.round === r ? "selected" : ""}>${r}</option>`).join("")}
-        </select>
-      </td>
-      <td>
-        <select style="width:125px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "system", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
-          ${getSubsystemOptionsHtml(row.system)}
-        </select>
-      </td>
-      <td>
-        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "phase", "$value", "renderDashboard", "persistChanges")}">
-          ${["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"].map(p => `<option value="${p}" ${row.phase === p ? "selected" : ""}>${p}</option>`).join("")}
-        </select>
-      </td>
-      <td><input class="u-w100" type="text" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "name", "$value", "renderDashboard", "persistChanges")}"></td>
-      <td>
-        <div class="date-input-wrap">
-          <input type="date" value="${row.dueDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "dueDate", "$value", "DelivList.render", "persistChanges")}">
-          <span class="day-of-week-tag ${pDay === "토" ? "day-sat" : (pDay === "일" ? "day-sun" : "")}">${pDay ? `(${pDay})` : ""}</span>
-        </div>
-      </td>
-      <td>
-        <div class="date-input-wrap">
-          <input type="date" value="${row.doneDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "doneDate", "$value", "DelivList.render", "persistChanges")}">
-          <span class="day-of-week-tag ${aDay === "토" ? "day-sat" : (aDay === "일" ? "day-sun" : "")}">${aDay ? `(${aDay})` : ""}</span>
-        </div>
-      </td>
-      <td>
-        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "status", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
-          <option value="작성전" ${row.status === "작성전" ? "selected" : ""}>작성전</option>
-          <option value="작성중" ${row.status === "작성중" ? "selected" : ""}>작성중</option>
-          <option value="검토요청" ${row.status === "검토요청" ? "selected" : ""}>검토요청</option>
-          <option value="보완완료" ${row.status === "보완완료" ? "selected" : ""}>보완완료</option>
-        </select>
-      </td>
-      <td><input type="text" value="${escapeHtml(row.owner || "")}" style="width:80px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "owner", "$value", "persistChanges")}"></td>
-      ${typeof AttachManager !== "undefined" ? `<td class="u-tc">${AttachManager.cellHtml(idx, row)}</td>` : ""}
-      <td><input class="u-w100" type="text" value="${escapeHtml(row.note || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "note", "$value", "persistChanges")}"></td>
-      <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
-    `;
-    const lock = RowLock.mode("deliverablesData", row);   // 멤버: 상태 · 제출일 · 비고만
-    if (lock !== null) inner = RowLock.html("deliverablesData", inner, lock);
-    return `<tr data-rec-idx="${idx}">${inner}</tr>`;
-  };
-  VList.render(tbody, items, { key: it => it.row._uid || it.idx, row: rowHtml, after: () => RecordPanel.decorate("deliv") });
+  // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
+  ListKit.paintHead("deliv", document.getElementById("delivTable"));
+  VList.render(tbody, items, { key: it => it.row._uid || it.idx, rowOf: it => it.row, row: ({ row, idx }) => ListKit.row("deliv", row, idx), after: () => RecordPanel.decorate("deliv") });
   if (typeof StatusChips !== "undefined") StatusChips.render("deliv", chipScope);
   if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();  // 첨부파일 수 (서버 방식, 처음 한 번)
 };
 
-function addNewDeliverable() {
-  const sysFilter = document.getElementById("delivSubsystemFilter") ? document.getElementById("delivSubsystemFilter").value : "ALL";
-  const roundFilter = document.getElementById("delivRoundFilter") ? document.getElementById("delivRoundFilter").value : "ALL";
-  const defaultSys = sysFilter !== "ALL" ? sysFilter : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO");
-  const defaultRound = roundFilter !== "ALL" ? roundFilter : "1차";
-
-  deliverablesData.push({
-    _uid: GridPaste.makeUid(), id: deliverablesData.length + 1,
-    round: defaultRound,
-    system: defaultSys,
-    phase: defaultRound === "2차" ? "구현단계" : "분석설계단계",
-    name: "신규 산출물",
-    dueDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate),
-    doneDate: "",
-    status: "작성전",
-    owner: "담당자",
-    note: ""
-  });
-  DelivList.render();
-  renderDashboard();
-  renderPhaseMatrix();
-  persistChanges();
-}
+// ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.deliv) ----
+Object.assign(DelivList, {
+  PHASES: ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"],
+  nextId() { return deliverablesData.reduce((m, d) => Math.max(m, parseInt(d.id, 10) || 0), 0) + 1; },
+  newRow(o) {
+    const v = id => (document.getElementById(id) || {}).value || "ALL";
+    const system = o.system || (v("delivSubsystemFilter") !== "ALL" ? v("delivSubsystemFilter") : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO"));
+    const round = o.round || (v("delivRoundFilter") !== "ALL" ? v("delivRoundFilter") : "1차");
+    return Object.assign({ id: this.nextId(), round, system, phase: round === "2차" ? "구현단계" : "분석설계단계", name: I18N.t("신규 산출물"),
+      dueDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate), doneDate: "", status: "작성전", owner: "", note: "" }, o);
+  },
+  cellAttach(row, idx) { return AttachManager.cellHtml(idx, row); },
+  cellActions(row) { return `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("deliv", ListKit.rk(row))}">×</button>`; }
+});
+ListKit.registerPaste("deliv");
 
 function openBulkDeliverableModal() {
   updateAllSubsystemFilterDropdowns();

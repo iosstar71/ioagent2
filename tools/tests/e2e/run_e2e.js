@@ -609,7 +609,7 @@ async function main() {
     check("VOC 판정 filter shows only that judgement; header and row cells from one column list",
       vt.rows === 1 && vt.st === "진행전" && vt.judge === "오류" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
     const cr = await wc.evaluate(async () => {
-      VocRules.set(0, "judge", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
+      VocRules.set(vocData[0], "judge", "개선 요청"); VocRules.register(0); await new Promise(r => setTimeout(r, 150));
       document.getElementById("confirmDialogOkBtn").click(); await new Promise(r => setTimeout(r, 200));
       const req = reqMasterData.find(r => r.srcVoc === "VOC-1");
       const vs = Metrics.vocStats(vocData);
@@ -773,15 +773,51 @@ async function main() {
       GShell.reveal("tab-defects", far.id); await wait(800);
       o.reveal = !!document.querySelector(`#defectTableBody tr.g-flash[data-vkey="${CSS.escape(far.id)}"]`);
       o.palette = GShell._items().some(i => i.kind === "패치" && /^PATCH-VL-1 /.test(i.text));
+      // 붙여넣기: 보이는 부분만 그린 목록의 아래쪽 행에 붙이면 그 행부터 (화면의 줄 번호가 아니라 보이는 순서)
+      GShell.go("tab-req"); await wait(200);
+      const rb = document.getElementById("reqTableBody"); rb.closest(".table-container").scrollTop = 99999; await wait(300);
+      const trs = [...rb.querySelectorAll("tr[data-vkey]")], ptr = trs[trs.length - 3], items = VList._lists.reqTableBody.items;
+      const pi = items.findIndex(it => it.row.id === ptr.dataset.vkey), nameCol = ListKit.cols("req", "table").findIndex(c => c.k === "name");
+      const dt = new DataTransfer(); dt.setData("text/plain", "VLPASTE-1\nVLPASTE-2");
+      ptr.cells[nameCol].firstElementChild.dispatchEvent(new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true })); await wait(300);
+      o.paste = pi > 60 && items[pi].row.name === "VLPASTE-1" && items[pi + 1].row.name === "VLPASTE-2";
       targets.forEach(d => { const arr = arrOf(d); arr.length = 0; keep[d.data].forEach(r => arr.push(r)); ScreenRender._stale.add(d.tab); });
       GShell.go("tab-home"); await wait(150); GShell.go("tab-req"); await wait(300);
       o.small = VList._lists.reqTableBody.on === false && !document.querySelector("#reqTableBody .lz-ed");
       o.n = targets.length;
       return o;
     });
-    check("Every registered list (core/lists.js) with 300 rows draws only the visible rows (under 100) and opens under 0.6s; Ctrl+F finds over all rows and columns; text until clicked then the input (saved); Ctrl+K moves to an off-screen row; small lists unchanged",
+    check("Every registered list (core/lists.js) with 300 rows draws only the visible rows (under 100) and opens under 0.6s; Ctrl+F finds over all rows and columns; text until clicked then the input (saved); Ctrl+K moves to an off-screen row; paste into a lower row starts at that row; small lists unchanged",
       vl.n >= 5 && vl.screens.every(x => { const [, on, n, ms] = x.split(":"); return on === "on" && +n < 100 && +ms < 600; }) && vl.ctrlF && /^1 \/ 1\/true$/.test(vl.find) && vl.homeKeepsBrowserFind
-      && vl.swap === "INPUT" && vl.saved && vl.reveal && vl.palette && vl.small, JSON.stringify(vl));
+      && vl.swap === "INPUT" && vl.saved && vl.reveal && vl.palette && vl.paste && vl.small, JSON.stringify(vl));
+    // 목록 정의 표의 열 정의(cols) 하나에서: 머리글 = 행 칸 수, 상세 패널 칸, 엑셀 열, 추가 · 삭제 (공통 기능 ListKit) — 새 목록도 cols 만 넣으면 이 시험이 붙음
+    const lk = await wc.evaluate(async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms)), o = { bad: [], n: 0 };
+      const keys = Object.keys(LISTS).filter(k => LISTS[k].cols && document.getElementById(LISTS[k].tab) && GShell.allowed(LISTS[k].tab) && ListKit.obj(k) && ListKit.obj(k).newRow);
+      for (const k of keys) {
+        const d = LISTS[k], arr = ListKit.arr(k), n0 = arr.length, dirty0 = SyncManager.dirtyCount();
+        GShell.go(d.tab); await wait(250);
+        const row = ListKit.add(k, {}, { panel: false }); await wait(200);
+        const th = document.querySelectorAll("#" + d.table + " thead th").length, tr = document.querySelector(`#${d.table}Body tr[data-vkey="${CSS.escape(String(row.id))}"]`);
+        const want = ListKit.cols(k, "table").length;
+        if (th !== want || !tr || tr.cells.length !== want) o.bad.push(`${k} head ${th}/${tr && tr.cells.length}/${want}`);
+        const pf = RecordPanel.SCHEMAS[k] && RecordPanel.SCHEMAS[k].fields.map(f => f.k).join(), pc = ListKit.cols(k, "panel").map(c => c.k).join();
+        if (RecordPanel.SCHEMAS[k] && pf !== pc) o.bad.push(`${k} panel`);
+        const xs = ExcelSync.TAB_SCHEMAS[d.kind];
+        if (xs && xs.map(c => c.key).join() !== ListKit.cols(k, "excel").map(c => c.k).join()) o.bad.push(`${k} excel`);
+        // 고치기 한 길: 칸 정의의 첫 글자 칸
+        const tc = ListKit.cols(k, "table").find(c => !c.cell && !c.type && c.k !== "id");
+        if (tc) { ListKit.set(k, ListKit.rk(row), tc.k, "LK-SET"); if (row[tc.k] !== "LK-SET") o.bad.push(`${k} set`); }
+        ListKit.remove(k, ListKit.rk(row)); await wait(100);
+        document.getElementById("confirmDialogOkBtn").click(); await wait(200);
+        if (arr.length !== n0 || arr.indexOf(row) !== -1) o.bad.push(`${k} remove ${arr.length}/${n0}`);
+        o.n++;
+      }
+      GShell.go("tab-mywork");
+      return o;
+    });
+    check("One column definition per list (LISTS cols → ListKit): table head = row cells, detail panel fields, Excel columns, edit · add · delete the same way for every list",
+      lk.n >= 5 && lk.bad.length === 0, JSON.stringify(lk));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
         dotW: Math.round(document.getElementById("storageStatusBox").getBoundingClientRect().width), dotTitle: document.getElementById("storageStatusBox").title };
@@ -1420,7 +1456,7 @@ async function main() {
       o.checked = /확인/.test(DepList._find("dep-DEP-002").log[0].text);   // 확인 기록만 (「미확인」 경고는 기본 꺼짐)
       WbsDetail.close(); sel.value = "ALL"; renderWbsTable();
       // 상태 → 완료: 완료일 · 기록 · 경고 없음
-      DepList.set("dep-DEP-004", "status", "완료");
+      ListKit.set("dep", "dep-DEP-004", "status", "완료");
       const d4 = DepList._find("dep-DEP-004");
       o.done = d4.doneDate === DayUtil.rep() && /요청 → 완료/.test(d4.log[0].text) && DepList.viewOf(d4).warn.code === "none";
       // 기준 설정: 주의 30일로 → 정상이던 DEP-001(필요일 06-25)이 주의

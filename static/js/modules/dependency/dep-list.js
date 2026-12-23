@@ -32,18 +32,13 @@ var DepList = {
       log: [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }]
     }, p);
   },
-  add(prefill) {
-    const r = this.blank(prefill);
-    this.list().unshift(r);
-    persistChanges();
-    this.render();
-    RecordPanel.open("dep", this.list().indexOf(r));
-    return r;
-  },
-  // 표 · 패널 · 붙여넣기가 모두 이 길로 고침 — 뜻이 있는 칸은 함께 정리 (상태 기록 · 필요일 직접 · 관련 Task uid)
-  set(key, field, value) {
-    const r = this._find(key);
-    if (!r) return;
+  // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.dep) ----
+  newRow(p) { return this.blank(p); },
+  add(prefill) { return ListKit.add("dep", prefill || {}); },
+  statusCls(v) { return "status-tag " + (this.STATUS_CLS[v] || ""); },
+  get catOpts() { return [""].concat(this.rules().cats); },
+  // 고칠 때 규칙 (표 · 패널 · 붙여넣기 같은 길) — 뜻이 있는 칸은 함께 정리 (상태 기록 · 필요일 직접 · 관련 Task uid)
+  set(r, field, value) {
     const before = r[field];
     if (field === "systems") this._setSystems(r, value);
     else if (field === "tasks") this._setTasks(r, value);
@@ -55,9 +50,16 @@ var DepList = {
       r.checkedAt = DayUtil.rep();
       if (value === "완료" && !r.doneDate) r.doneDate = DayUtil.rep();
     }
-    if (field === "system" && typeof IdRules !== "undefined") IdRules.renumberOnSystemChange("dep", r, value);
+    if (field === "system") IdRules.renumberOnSystemChange("dep", r, value);
     persistChanges();
     this.refresh();
+  },
+  removeConfirm(r) { return I18N.tf("외부 의존 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
+  afterPaste() { this.list().forEach(r => this.normalize(r)); },
+  excelValue(r, k, v) {
+    if (k === "needDate") return this.viewOf(r).need || "";
+    if (k === "tasks") return (r.tasks || "") + (r.cat ? (r.tasks ? ", " : "") + r.cat : "");
+    return v;
   },
   _setSystems(r, value) {
     const all = this.systems();
@@ -102,29 +104,17 @@ var DepList = {
   pickSystems(key) {
     const r = this._find(key);
     if (!r) return;
-    SubsysPicker.open((r.systems || []).join(","), v => this.set(key, "systems", v), this.systems());
+    SubsysPicker.open((r.systems || []).join(","), v => ListKit.set("dep", key, "systems", v), this.systems());
   },
   addTask(key, id) {
     const r = this._find(key), v = String(id || "").trim();
     if (!r || !v) return;
     if (!(wbsData || []).some(t => String(t.id) === v)) return showToast(I18N.tf("⚠️ WBS 에 없는 Task ID 입니다: {id}", { id: v }), "warning");
-    this.set(key, "tasks", Metrics.depTaskIds(r).concat([v]));
+    ListKit.set("dep", key, "tasks", Metrics.depTaskIds(r).concat([v]));
   },
   removeTask(key, id) {
     const r = this._find(key);
-    if (r) this.set(key, "tasks", Metrics.depTaskIds(r).filter(x => x !== id));
-  },
-  remove(key) {
-    const r = this._find(key);
-    if (!r) return;
-    openConfirmDialog(I18N.tf("외부 의존 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }), () => {
-      const l = this.list(), i = l.indexOf(r);
-      if (i >= 0) l.splice(i, 1);
-      if (RecordPanel._kind === "dep") RecordPanel.close();
-      persistChanges();
-      this.render();
-      showToast(I18N.tf("🗑️ 외부 의존({id})을 삭제했습니다.", { id: r.id }));
-    });
+    if (r) ListKit.set("dep", key, "tasks", Metrics.depTaskIds(r).filter(x => x !== id));
   },
   // 고친 뒤: 보이는 화면만 다시 그림 (관리대장 · 상세 패널 · WBS 상세)
   refresh() {
@@ -160,48 +150,31 @@ var DepList = {
     const rank = { late: 0, warn: 1, stale: 2, ok: 3, none: 4 };
     return views.slice().sort((a, b) => rank[a.warn.code] - rank[b.warn.code] || String(a.need || "9999").localeCompare(String(b.need || "9999")) || String(a.dep.id).localeCompare(String(b.dep.id), undefined, { numeric: true }));
   },
-  _sel(field, key, val, opts, cls) {
-    const list = val && opts.indexOf(val) === -1 ? [val].concat(opts) : opts;
-    return `<select class="${cls || ""}" data-dep-field="${field}" data-dep-key="${this._esc(key)}">${list.map(o => `<option value="${this._esc(o)}"${o === val ? " selected" : ""}>${this._esc(o)}</option>`).join("")}</select>`;
-  },
-  _in(field, key, val, cls, ph, type) {
-    return `<input type="${type || "text"}" class="${cls || "u-w100"}" value="${this._esc(val)}"${ph ? ` placeholder="${this._esc(ph)}"` : ""}${field === "owner" ? ' list="depOwnerList"' : ""} data-dep-field="${field}" data-dep-key="${this._esc(key)}">`;
-  },
   _chips(v) {
     const d = v.dep;
     const tasks = v.tasks.map(x => `<span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}" title="${this._esc(x.task ? x.task.name : I18N.t("찾을 수 없는 Task"))}">${this._esc(x.id)}</span>`).join("");
     const cat = d.type === "일반작업" && d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${this._esc(d.cat)}</span>` : "";
     return tasks + cat || `<span class="u-c-muted">-</span>`;
   },
-  _row(v) {
-    const html = this._rowRaw(v), lock = RowLock.mode("dependencyData", v.dep);   // 멤버: 상태 · 회신 예정일 · 완료일만
-    return lock === null ? html : RowLock.html("dependencyData", html, lock);
+  // 표의 직접 그리는 칸 (목록 정의 표 cols 의 cell)
+  cellSystems(d) {
+    const k = d._uid || d.id, syss = (d.systems && d.systems.length ? d.systems : [d.system]).filter(Boolean);
+    return `<button type="button" class="dep-chips dep-sys-btn" data-dep-act="sys" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("눌러서 관련 서브시스템 고르기 (여러 개)"))}">${syss.map(s => `<span class="dep-chip">${this._esc(s)}</span>`).join("") || "-"}</button>`;
   },
-  _rowRaw(v) {
-    const d = v.dep, k = d._uid || d.id, idx = this.list().indexOf(d);
-    const syss = (d.systems && d.systems.length ? d.systems : [d.system]).filter(Boolean);
-    const auto = !d.needManual && !!v.auto.date;
-    const needTitle = auto ? I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: this.rules().leadDays }) : "";
-    const st = d.status || "요청전";
-    const stale = v.warn.code === "stale";
-    return `<tr data-rec-idx="${idx}">
-      <td class="lt-c-id">${this._in("id", k, d.id, "u-w100 u-bold")}</td>
-      <td class="dep-c-dir">${this._sel("dir", k, d.dir || "받음", Metrics.DEP_DIR)}</td>
-      <td class="dep-c-type">${this._sel("type", k, d.type, Metrics.DEP_TYPES)}</td>
-      <td class="dep-c-sys"><button type="button" class="dep-chips dep-sys-btn" data-dep-act="sys" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("눌러서 관련 서브시스템 고르기 (여러 개)"))}">${syss.map(s => `<span class="dep-chip">${this._esc(s)}</span>`).join("") || "-"}</button></td>
-      <td class="lt-c-title">${this._in("title", k, d.title, "u-w100", I18N.t("받거나 넘겨줄 것"))}</td>
-      <td class="lt-c-detail">${this._in("detail", k, d.detail, "u-w100", I18N.t("완료 기준 (산출물)"))}</td>
-      <td class="dep-c-party">${this._in("party", k, d.party)}</td>
-      <td class="dep-c-links"><div class="dep-chips">${this._chips(v)}</div></td>
-      <td class="dep-c-owner">${this._in("owner", k, d.owner, "u-w100", "", "text")}</td>
-      <td class="lt-c-date${auto ? " dep-auto" : ""}" title="${this._esc(needTitle)}"><input type="date" value="${this._esc(v.need)}" data-dep-field="needDate" data-dep-key="${this._esc(k)}"></td>
-      <td class="lt-c-date"><input type="date" value="${this._esc(d.promiseDate || "")}" data-dep-field="promiseDate" data-dep-key="${this._esc(k)}"></td>
-      <td class="lt-c-status">${this._sel("status", k, st, Metrics.DEP_STATUS, "status-tag " + (this.STATUS_CLS[st] || ""))}</td>
-      <td class="dep-c-warn">${v.warn.code === "none" ? '<span class="u-c-muted">-</span>' : `<span class="status-tag ${this.WARN_CLS[v.warn.code]}" title="${this._esc(DepList.why(v.warn))}">${this.warnLabel(v.warn.code)}</span>`}</td>
-      <td class="dep-c-check"><span class="dep-check${stale ? " is-stale" : ""}">${this._esc(d.checkedAt ? d.checkedAt.slice(5) : "-")}</span><button type="button" class="btn btn-xs" data-dep-act="check" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("오늘 확인함 — 상태가 그대로여도 누르면 남김"))}">✓</button></td>
-      <td class="lt-c-del"><div class="lt-act-pair"><button type="button" class="btn btn-danger btn-sm" data-dep-act="del" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("삭제"))}">×</button></div></td>
-    </tr>`;
+  // 그리는 동안은 render 가 계산해 둔 보기(경고 · 필요일)를 씀
+  _view(d) { return (this._vmap && this._vmap.get(d)) || this.viewOf(d); },
+  cellTasks(d) { return `<div class="dep-chips">${this._chips(this._view(d))}</div>`; },
+  cellNeed(d) {
+    const v = this._view(d), auto = !d.needManual && !!v.auto.date;
+    const title = auto ? I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: this.rules().leadDays }) : "";
+    return `<div class="dep-need${auto ? " dep-auto" : ""}" title="${this._esc(title)}"><input type="date" value="${this._esc(v.need)}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", ListKit.rk(d), "needDate", "$value")}"></div>`;
   },
+  cellWarn(d) { const v = this._view(d); return v.warn.code === "none" ? '<span class="u-c-muted">-</span>' : `<span class="status-tag ${this.WARN_CLS[v.warn.code]}" title="${this._esc(DepList.why(v.warn))}">${this.warnLabel(v.warn.code)}</span>`; },
+  cellCheck(d) {
+    const k = d._uid || d.id, stale = this._view(d).warn.code === "stale";
+    return `<span class="dep-check${stale ? " is-stale" : ""}">${this._esc(d.checkedAt ? d.checkedAt.slice(5) : "-")}</span><button type="button" class="btn btn-xs" data-dep-act="check" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("오늘 확인함 — 상태가 그대로여도 누르면 남김"))}">✓</button>`;
+  },
+  cellActions(d) { return `<div class="lt-act-pair"><button type="button" class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("dep", ListKit.rk(d))}" title="${this._esc(I18N.t("삭제"))}">×</button></div>`; },
   render() {
     const pane = document.getElementById("tab-dep");
     if (!pane) return;
@@ -245,12 +218,7 @@ var DepList = {
       </div>
       <div class="table-container grid-scroll">
         <table id="${this.TABLE}" class="list-table dep-table${detailOpen ? "" : " detail-collapsed"}">
-          <thead><tr>
-            <th class="lt-c-id">ID</th><th class="dep-c-dir">방향</th><th class="dep-c-type">유형</th><th class="dep-c-sys">관련 서브시스템</th>
-            <th class="lt-c-title">내용</th><th class="lt-c-detail">완료 기준 (산출물)</th><th class="dep-c-party">상대 부서 · 업체</th>
-            <th class="dep-c-links">관련 Task · 일반작업</th><th class="dep-c-owner">담당자</th><th class="lt-c-date">필요일</th><th class="lt-c-date">회신 예정일</th>
-            <th class="lt-c-status">진행 상태</th><th class="dep-c-warn">경고</th><th class="dep-c-check">최근 확인일</th><th class="lt-c-del">삭제</th>
-          </tr></thead>
+          <thead></thead>
           <tbody id="depTableBody"></tbody>
         </table>
       </div>
@@ -258,11 +226,13 @@ var DepList = {
     PageHead.normalize(pane); AppShell.wrap(pane);
     I18N.translateTree(pane);
     // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    ListKit.paintHead("dep", document.getElementById(this.TABLE));
+    this._vmap = new Map(all.map(v => [v.dep, v]));
     VList.render("depTableBody", rows, {
-      key: v => v.dep.id, row: v => this._row(v), text: v => Object.values(v.dep).filter(x => typeof x === "string").join(" "),
-      empty: `<tr><td colspan="15" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
+      key: v => v.dep.id, rowOf: v => v.dep, row: v => ListKit.row("dep", v.dep, this.list().indexOf(v.dep)), text: v => Object.values(v.dep).filter(x => typeof x === "string").join(" "),
+      empty: `<tr><td colspan="${ListKit.cols("dep", "table").length}" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
       after: st => {
-        GridPaste.appendNewRow(this.TABLE, 15, "title", I18N.t("+ 새 외부 의존 입력 (Enter 로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V 로 붙여넣기)"));
+        GridPaste.appendNewRow(this.TABLE, ListKit.cols("dep", "table").length, "title", I18N.t("+ 새 외부 의존 입력 (Enter 로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V 로 붙여넣기)"));
         RecordPanel.decorate("dep");
         I18N.translateTree(st.tbody);
       }
@@ -278,7 +248,6 @@ var DepList = {
       if (b) {
         const k = b.getAttribute("data-dep-key"), act = b.getAttribute("data-dep-act");
         if (act === "check") this.check(k);
-        else if (act === "del") this.remove(k);
         else if (act === "sys") this.pickSystems(k);
         return;
       }
@@ -288,8 +257,6 @@ var DepList = {
     pane.addEventListener("change", e => {
       const t = e.target, fl = t.getAttribute && t.getAttribute("data-dep-filter");
       if (fl) return this.setFilter(fl, t.value);
-      const fd = t.getAttribute && t.getAttribute("data-dep-field");
-      if (fd) this.set(t.getAttribute("data-dep-key"), fd, t.value);
     });
     pane.addEventListener("input", e => {
       if (!e.target.getAttribute || !e.target.getAttribute("data-dep-search")) return;
@@ -300,25 +267,7 @@ var DepList = {
     });
   },
 
-  // ---- 엑셀 (패치 목록과 같은 방식: 내려받기 → 고치기 → 올리기 = 표에 붙여넣기) ----
-  COLS: [
-    { key: "id", label: "ID", aliases: ["의존ID"] },
-    { key: "dir", label: "방향", type: "enum", options: ["받음", "제공"], defaultVal: "받음" },
-    { key: "type", label: "유형", type: "enum", options: ["부서 협조", "시스템 연계", "타 프로젝트", "일반작업"], defaultVal: "부서 협조" },
-    { key: "systems", label: "관련 서브시스템", aliases: ["서브시스템"] },
-    { key: "title", label: "내용", aliases: ["의존 내용", "제목"] },
-    { key: "detail", label: "완료 기준 (산출물)", aliases: ["완료 기준", "산출물", "필요 산출물"] },
-    { key: "party", label: "상대 부서 · 업체", aliases: ["상대 부서", "상대", "연관 부서"] },
-    { key: "tasks", label: "관련 Task · 일반작업", aliases: ["관련 Task", "연관 WBS", "Task"] },
-    { key: "owner", label: "담당자" },
-    { key: "needDate", label: "필요일", type: "date" },
-    { key: "promiseDate", label: "회신 예정일", type: "date", aliases: ["약속일"] },
-    { key: "status", label: "진행 상태", aliases: ["상태"], type: "enum", options: ["요청전", "요청", "진행", "완료", "취소"], defaultVal: "요청전" },
-    { key: "warn", label: "경고", skip: true },
-    { key: "checkedAt", label: "최근 확인일", skip: true },
-    { key: "act", label: "삭제", skip: true }
-  ],
-  EXTRA_COLS: [["cat", "작업 분류"], ["partyContact", "상대 담당자 · 연락처"], ["regDate", "요청일"], ["doneDate", "완료일"]],
+  // ---- 엑셀: 열 = 목록 정의 표의 엑셀 열 (내려받기 → 고치기 → 올리기 = 표에 붙여넣기) ----
   // 붙여넣기 · 엑셀로 들어온 줄을 자료 모양으로 (서브시스템 문자열 → 배열, 관련 Task 안의 작업 분류 분리)
   normalize(r) {
     if (!r) return;
@@ -332,38 +281,8 @@ var DepList = {
     if (!Array.isArray(r.log)) r.log = [{ at: DayUtil.stamp(16), by: this.userName(), text: "등록" }];
     if (r.needDate && r.needManual === undefined) r.needManual = true;
   },
-  exportExcel() {
-    const san = v => ExcelSync.sanitizeFormulaInjection(Array.isArray(v) ? v.join(", ") : v);
-    const cols = this.COLS.filter(c => !c.skip);
-    const head = cols.map(c => c.label).concat(this.EXTRA_COLS.map(c => c[1]));
-    const rows = [{ cells: head, styleId: 1, height: 24 }].concat(this._sorted(this.views()).map(v => {
-      const d = v.dep;
-      return { cells: cols.map(c => san(c.key === "needDate" ? v.need : (c.key === "tasks" ? d.tasks + (d.cat ? (d.tasks ? ", " : "") + d.cat : "") : d[c.key]))).concat(this.EXTRA_COLS.map(c => san(d[c[0]]))), styleId: 2, height: 20 };
-    }));
-    const blob = ExcelSync._buildXlsxBlob([{ name: "외부의존", colWidths: [12, 8, 12, 16, 40, 28, 20, 24, 12, 12, 12, 10, 14, 22, 12, 12], rows }]);
-    const fname = ExcelSync.reportName("외부의존", [], "xlsx");
-    ExcelSync._triggerDownload(blob, fname);
-    showToast(I18N.tf("외부 의존 엑셀({f})을 내려받았습니다.", { f: fname }));
-  },
-  pickExcel() {
-    const inp = document.getElementById("depExcelFileInput");
-    if (!inp) return;
-    inp.value = "";
-    inp.onchange = async () => {
-      const file = inp.files && inp.files[0];
-      if (!file) return;
-      try {
-        const sheets = await ExcelSync._readXlsxSheets(new Uint8Array(await file.arrayBuffer()));
-        const first = sheets && sheets[0];
-        if (!first || !first.rows || !first.rows.length) return showToast(I18N.t("⚠️ 시트에 데이터가 없습니다."), "warning");
-        GridPaste.applyPaste(this.TABLE, this.list().length, 0, first.rows);
-      } catch (err) {
-        console.error("[DepList] excel", err);
-        showToast(I18N.t("⚠️ 엑셀 파일을 읽지 못했습니다: ") + (err && err.message || err), "error");
-      }
-    };
-    inp.click();
-  },
+  exportExcel() { ListKit.exportExcel("dep", this._sorted(this.views()).map(v => v.dep)); },
+  pickExcel() { ListKit.pickExcel("dep"); },
 
   // ---- WBS 연결 ----
   // Task ID → { n, worst } (WBS 표를 그릴 때 한 번 만들어 씀)
@@ -392,7 +311,7 @@ var DepList = {
         <div class="dep-card-r1"><code>${esc(d.id)}</code><b>${esc(d.title || "-")}</b>${d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${esc(d.cat)}</span>` : ""}
           ${v.warn.code !== "none" ? `<span class="status-tag ${this.WARN_CLS[v.warn.code]}" title="${esc(DepList.why(v.warn))}">${this.warnLabel(v.warn.code)}</span>` : ""}</div>
         <div class="dep-card-r2">${esc(d.party || "-")} · ${I18N.tf("필요일 {d}", { d: v.need || "-" })} · ${esc(d.owner || "-")}
-          <select class="status-tag ${this.STATUS_CLS[st] || ""}" data-change="DepList.set" data-change-args="${UiEvents.args(k, "status", "$value")}">${Metrics.DEP_STATUS.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>
+          <select class="status-tag ${this.STATUS_CLS[st] || ""}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", k, "status", "$value")}">${Metrics.DEP_STATUS.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>
           <span class="dep-check${v.warn.code === "stale" ? " is-stale" : ""}">${I18N.tf("확인 {d}", { d: d.checkedAt ? d.checkedAt.slice(5) : "-" })}</span>
           <button type="button" class="btn btn-xs" data-click="DepList.check" data-click-args="${UiEvents.args(k)}">✓ ${I18N.t("오늘 확인")}</button>
           <button type="button" class="btn btn-xs" data-click="DepList.openRecord" data-click-args="${UiEvents.args(k)}">${I18N.t("열기")}</button></div>
@@ -461,28 +380,14 @@ window.DepRules = DepRules;
 RecordPanel.SCHEMAS.dep = {
   data: "dependencyData", rows: () => DepList.list(), tab: "tab-dep", tbody: "depTableBody", label: "외부 의존",
   after: ["DepList.render", "persistChanges"],
-  save: (row, field, value) => DepList.set(row._uid || row.id, field, value),
   title: r => r.title || "(내용 없음)",
-  get fields() {
-    return [
-      // 기본 칸: 내용 · 상대 · 상태 (+ 필요일 · 관련 Task 는 아래 extra). 나머지는 「더 보기」 (2026-12 사용자 — 입력 부담)
-      { k: "id", l: "ID" }, { k: "status", l: "진행 상태", opts: Metrics.DEP_STATUS },
-      { k: "title", l: "내용", type: "textarea", wide: true },
-      { k: "party", l: "상대 부서 · 업체" }, { k: "owner", l: "담당자" },
-      { k: "dir", l: "방향", opts: Metrics.DEP_DIR, more: true },
-      { k: "type", l: "유형", opts: Metrics.DEP_TYPES, more: true }, { k: "cat", l: "작업 분류", opts: [""].concat(DepList.rules().cats), show: r => r.type === "일반작업", more: true },
-      { k: "detail", l: "완료 기준 (산출물)", wide: true, more: true },
-      { k: "partyContact", l: "상대 담당자 · 연락처", more: true },
-      { k: "regDate", l: "요청일", type: "date", more: true }, { k: "promiseDate", l: "회신 예정일", type: "date", more: true },
-      { k: "doneDate", l: "완료일", type: "date", more: true }
-    ];
-  },
+  get fields() { return ListKit.panelFields("dep"); },   // 기본 칸 + 「더 보기」(more) — 입력 부담 (2026-12 사용자)
   extra: r => {
     const v = DepList.viewOf(r), k = r._uid || r.id, esc = s => escapeHtml(String(s == null ? "" : s));
     const syss = (r.systems && r.systems.length ? r.systems : [r.system]).filter(Boolean);
     const auto = !r.needManual && v.auto.date;
     const need = `<div class="rec-section"><div class="rec-section-title">📅 ${I18N.t("필요일")} ${v.warn.code !== "none" ? `<span class="status-tag ${DepList.WARN_CLS[v.warn.code]}">${DepList.warnLabel(v.warn.code)}</span> <span class="neo-muted">${esc(DepList.why(v.warn))}</span>` : ""}</div>
-      <div class="u-flex u-gap-8 u-ai-center"><input type="date" value="${esc(v.need)}" data-change="DepList.set" data-change-args="${UiEvents.args(k, "needDate", "$value")}">
+      <div class="u-flex u-gap-8 u-ai-center"><input type="date" value="${esc(v.need)}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", k, "needDate", "$value")}">
       ${auto ? `<span class="neo-muted">${I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: DepList.rules().leadDays })}</span>`
         : (r.needManual && v.auto.date ? `<button type="button" class="btn btn-xs" data-click="DepList.autoNeed" data-click-args="${UiEvents.args(k)}">${I18N.tf("자동으로 ({d})", { d: v.auto.date })}</button>` : `<span class="neo-muted">${I18N.t(r.dir === "제공" ? "제공: 상대가 필요한 날을 직접 입력" : "관련 Task 를 연결하면 자동으로 계산")}</span>`)}</div></div>`;
     const sys = `<div class="rec-section"><div class="rec-section-title">🏢 ${I18N.t("관련 서브시스템")} <span class="neo-muted">${I18N.t("(첫 번째 = 대표 — 저장 · 권한 단위)")}</span></div>
@@ -500,11 +405,5 @@ RecordPanel.SCHEMAS.dep = {
 };
 
 // 표(depTable) 엑셀 영역 복사 · 붙여넣기
-GridPaste.register(DepList.TABLE, {
-  cols: DepList.COLS,
-  getList: () => DepList.list(),
-  restoreList: snap => { dependencyData = snap; },
-  nextId: item => DepList.nextId(item && (item.system || (String(item.systems || "").split(/[,;]/)[0] || "").trim())),
-  newRow: () => { const r = DepList.blank(); DepList.list().push(r); return r; },
-  onDone: () => { DepList.list().forEach(r => DepList.normalize(r)); DepList.render(); MenuBadges.refresh(); }
-});
+// 외부 의존 엑셀 영역 붙여넣기 — 열은 목록 정의 표(LISTS.dep.cols)
+ListKit.registerPaste("dep", { nextId: item => DepList.nextId(item && (item.system || (String(item.systems || "").split(/[,;]/)[0] || "").trim())) });

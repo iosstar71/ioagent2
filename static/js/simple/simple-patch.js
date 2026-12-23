@@ -79,31 +79,32 @@ var PatchList = {
     return arr.length ? arr.join(", ") : "-";
   },
 
-  add(prefill) {
-    const list = (typeof GridPaste !== "undefined" ? GridPaste.ensureUids(this._list()) : this._list());
+  // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.patch) ----
+  get STATUSES_ALL() { return ["진행전"].concat(this.STATUSES); },
+  statusCls(v) { return "patch-st-sel " + (v === "완료" ? "patch-st-done" : v === "보류" ? "patch-st-hold" : v === "취소" ? "patch-st-cancel" : ""); },
+  nextId() { return this._nextId(); },
+  newRow(p) {
     const systems = this._systems();
-    const p = prefill || {};
-    const sys = p.system || (this._filter.system !== "ALL" ? this._filter.system : (systems[0] || ""));
-    const item = {
-      id: this._nextId(),
-      patchDate: p.patchDate || this._today(),
-      system: sys,
-      title: p.title || "",
-      detail: p.detail || "",
-      targets: Array.isArray(p.targets) ? p.targets.slice() : ["UI"],
-      status: p.status || "진행전",
-      sourceType: p.sourceType || "",
-      sourceId: p.sourceId || "",
-      sourceUid: p.sourceUid || ""
-    };
-    list.unshift(item);
-    if (typeof persistChanges === "function") persistChanges();
-    this.render();
-    if (typeof SimpleDashboardV2 !== "undefined" && SimpleDashboardV2.renderOps) {
-      try { SimpleDashboardV2.renderOps(); } catch (e) {}
-    }
-    return item;
+    return Object.assign({ id: this._nextId(), patchDate: this._today(), system: this._filter.system !== "ALL" ? this._filter.system : (systems[0] || ""),
+      title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "", sourceUid: "" }, p, { targets: Array.isArray(p.targets) ? p.targets.slice() : ["UI"] });
   },
+  add(prefill) { return ListKit.add("patch", prefill || {}); },
+  set(r, field, val) {
+    r[field] = val;
+    if (field === "system") IdRules.renumberOnSystemChange("pat", r, val);
+    persistChanges();
+    if (field === "status" || field === "patchDate" || field === "system") this.render();
+  },
+  cellTargets(r) {
+    const targets = Array.isArray(r.targets) ? r.targets : [];
+    return `<div class="patch-tgt-wrap">${this.TARGETS.map(t => `<button type="button" class="patch-tgt-chip${targets.includes(t) ? " is-on" : ""}" data-patch-act="tgt" data-patch-id="${escapeAttr(r.id)}" data-patch-uid="${escapeAttr(r._uid || "")}" data-patch-val="${escapeAttr(t)}">${escapeHtml(t)}</button>`).join("")}</div>`;
+  },
+  cellSource(r) {
+    this._resolveSourceId(r);
+    return r.sourceType ? `<span class="patch-src-badge" title="${escapeAttr(r.sourceType + " " + (r.sourceId || ""))}">${escapeHtml(r.sourceType)}${r.sourceId ? ` · ${escapeHtml(r.sourceId)}` : ""}</span>` : `<span class="u-c-muted">-</span>`;
+  },
+  cellActions(r) { return `<button type="button" class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("patch", ListKit.rk(r))}" title="삭제">×</button>`; },
+  removeConfirm(r) { return I18N.tf("패치 항목 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
 
   // 요구사항 / VOC / 결함 → 패치 목록 복사 편의 기능
   _resolveSourceId(r) {
@@ -127,7 +128,7 @@ var PatchList = {
     const mainTitle = (title || "").trim() || (detail || "").trim();
     const content = (prefix + mainTitle).trim() || `${sourceType} 패치 항목`;
     const detailText = (detail && detail !== title) ? String(detail) : "";
-    const item = this.add({
+    const item = ListKit.add("patch", {
       patchDate: this._today(),
       system: system || "",
       title: content,
@@ -137,7 +138,7 @@ var PatchList = {
       sourceType: sourceType || "",
       sourceId: sourceId || "",
       sourceUid: sourceUid || ""
-    });
+    }, { panel: false });
     if (typeof showToast === "function") {
       showToast(`🚀 패치 목록(${item.id})에 복사했습니다: ${content.slice(0, 42)}${content.length > 42 ? "…" : ""}`);
     }
@@ -171,15 +172,6 @@ var PatchList = {
     return list.find(x => x && x._uid && x._uid === key) || list.find(x => x && x.id === key);
   },
 
-  updateField(id, field, val) {
-    const r = this._find(id);
-    if (!r) return;
-    r[field] = val;
-    if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("pat", r, val);
-    if (typeof persistChanges === "function") persistChanges();
-    if (field === "status" || field === "patchDate" || field === "system") this.render();
-  },
-
   toggleTarget(id, target) {
     const r = this._find(id);
     if (!r) return;
@@ -190,21 +182,6 @@ var PatchList = {
     if (typeof persistChanges === "function") persistChanges();
     this.render();
     if (typeof RecordPanel !== "undefined" && RecordPanel.isOpen && RecordPanel.isOpen() && RecordPanel._kind === "patch") RecordPanel.render();
-  },
-
-  remove(id) {
-    const list = this._list();
-    const idx = list.findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
-    if (idx < 0 || !Permission.canDeleteRow("patchData", list[idx])) return;
-    const label = list[idx].id || id;
-    const go = () => {
-      list.splice(idx, 1);
-      if (typeof persistChanges === "function") persistChanges();
-      this.render();
-      if (typeof showToast === "function") showToast(`🗑️ 패치 항목(${label})을 삭제했습니다.`);
-    };
-    if (typeof openConfirmDialog === "function") openConfirmDialog(`패치 항목 [${label}]을(를) 삭제하시겠습니까?`, go);
-    else go();
   },
 
   setFilter(key, val) {
@@ -265,36 +242,8 @@ var PatchList = {
       return `<option value="">-</option>` + opts.map(s => `<option value="${esc(s)}"${s === cur ? " selected" : ""}>${esc(s)}</option>`).join("");
     };
 
-    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
-    const rowHtml = r => {
-      this._resolveSourceId(r);
-      const targets = Array.isArray(r.targets) ? r.targets : [];
-      const targetBtns = this.TARGETS.map(t => {
-        const on = targets.includes(t);
-        return `<button type="button" class="patch-tgt-chip${on ? " is-on" : ""}" data-patch-act="tgt" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}" data-patch-val="${esc(t)}">${esc(t)}</button>`;
-      }).join("");
-      const stCls = r.status === "완료" ? "patch-st-done" : r.status === "보류" ? "patch-st-hold" : r.status === "취소" ? "patch-st-cancel" : "";
-      const srcBadge = r.sourceType
-        ? `<span class="patch-src-badge" title="${esc(r.sourceType)} ${esc(r.sourceId || "")}">${esc(r.sourceType)}${r.sourceId ? ` · ${esc(r.sourceId)}` : ""}</span>`
-        : `<span class="u-c-muted">-</span>`;
-      const allIdx = list.indexOf(r);
-      return `<tr data-rec-idx="${allIdx}">
-        <td><input type="text" class="u-w100 u-bold" value="${esc(r.id || "")}" data-patch-field="id" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
-        <td><input type="date" class="patch-date-inp" value="${esc(r.patchDate || "")}" data-patch-field="patchDate" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
-        <td><select class="patch-sys-sel" data-patch-field="system" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">${sysOpts(r.system)}</select></td>
-        <td><input type="text" class="u-w100 patch-content-inp" value="${esc(r.title || "")}" placeholder="패치 내용을 입력하세요..." data-patch-field="title" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
-        <td class="lt-c-detail"><input type="text" class="u-w100 patch-detail-inp" value="${esc(r.detail || "")}" placeholder="상세 내역 입력..." data-patch-field="detail" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}"></td>
-        <td class="u-tc"><div class="patch-tgt-wrap">${targetBtns}</div></td>
-        <td class="u-tc">
-          <select class="patch-st-sel ${stCls}" data-patch-field="status" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}">
-            <option value="진행전"${this.pending(r) ? " selected" : ""}>진행전</option>
-            ${this.STATUSES.map(st => `<option value="${esc(st)}"${r.status === st ? " selected" : ""}>${esc(st)}</option>`).join("")}
-          </select>
-        </td>
-        <td class="u-tc">${srcBadge}</td>
-        <td class="u-tc"><button type="button" class="btn btn-danger btn-sm" data-patch-act="del" data-patch-id="${esc(r.id)}" data-patch-uid="${esc(r._uid || "")}" title="삭제">×</button></td>
-      </tr>`;
-    };
+    // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
+    const rowHtml = r => ListKit.row("patch", r, list.indexOf(r));
 
     const refDateStr = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : this._today();
     const detailOpen = (typeof RecordPanel !== "undefined" && RecordPanel.isDetailOpen) ? RecordPanel.isDetailOpen("patchTable") : false;
@@ -307,7 +256,6 @@ var PatchList = {
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="PatchList.exportExcel" title="현재 패치 목록을 엑셀로 다운로드합니다. 다운로드한 양식 그대로 편집 후 표에 Ctrl+V로 붙여넣을 수 있습니다.">📥 엑셀 다운로드 (패치)</button>
           <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="PatchList.pickExcel" title="패치 목록 엑셀 파일을 불러와 반영합니다.">📤 엑셀 업로드 (패치)</button>
-          <input type="file" id="patchExcelFileInput" accept=".xlsx" style="display:none;">
           <button type="button" class="btn btn-primary btn-sm" data-click="PatchList.add">+ 패치 추가</button>
           <div class="sync-toolbar neo-ph-sync" data-sync-keys="patchData" data-sync-label="패치">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
@@ -340,30 +288,19 @@ var PatchList = {
 
       <div class="table-container grid-scroll">
         <table id="patchTable" class="list-table${detailOpen ? "" : " detail-collapsed"}">
-          <thead>
-            <tr>
-              <th style="width:82px;">ID</th>
-              <th style="width:136px;">패치일자</th>
-              <th style="width:118px;">서브시스템</th>
-              <th class="lt-c-title" style="min-width:280px;">패치내용</th>
-              <th class="lt-c-detail">상세 내역</th>
-              <th style="width:205px;">패치대상 (복수 선택)</th>
-              <th style="width:110px;">진행 상태</th>
-              <th style="width:128px;">출처</th>
-              <th style="width:54px;">삭제</th>
-            </tr>
-          </thead>
+          <thead></thead>
           <tbody id="patchTableBody"></tbody>
         </table>
       </div>
     `;
     // 화면 전체를 다시 그리므로 공통 머리줄 모양(PageHead)과 고정 칸 + 스크롤 칸(AppShell)을 다시 입힘
     PageHead.normalize(pane); AppShell.wrap(pane);
+    ListKit.paintHead("patch", document.getElementById("patchTable"));
     VList.render("patchTableBody", filtered, {
       key: r => r.id, row: rowHtml,
-      empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`,
+      empty: `<tr><td colspan="${ListKit.cols("patch", "table").length}" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`,
       after: () => {
-        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", 9, "title", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", ListKit.cols("patch", "table").length, "title", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
         RecordPanel.decorate("patch");
       }
     });
@@ -371,56 +308,9 @@ var PatchList = {
     this._bind(pane);
   },
 
-  exportExcel() {
-    if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") {
-      if (typeof showToast === "function") showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
-      return;
-    }
-    const rows = this._list();
-    const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate ? projectConfig.reportDate : this._today()).replace(/-/g, "");
-    const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
-    const header = ["ID", "패치일자", "서브시스템", "패치내용", "상세 내역", "패치대상", "상태"];
-    const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
-    rows.forEach(r => {
-      sheetRows.push({
-        cells: [san(r.id || ""), san(r.patchDate || ""), san(r.system || ""), san(r.title || ""), san(r.detail || ""), san(Array.isArray(r.targets) ? r.targets.join(", ") : ""), san(r.status || "")],
-        styleId: 2, height: 20
-      });
-    });
-    const blob = ExcelSync._buildXlsxBlob([{ name: "패치목록", colWidths: [14, 14, 16, 44, 34, 22, 12], rows: sheetRows }]);
-    const fname = typeof ExcelSync.reportName === "function" ? ExcelSync.reportName("패치목록", [], "xlsx") : `패치목록_${today}.xlsx`;
-    if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
-    if (typeof showToast === "function") showToast(`패치 목록 엑셀(${fname})을 다운로드했습니다. 편집 후 표에 Ctrl+V로 바로 붙여넣을 수 있습니다.`);
-  },
-
-  pickExcel() {
-    const inp = document.getElementById("patchExcelFileInput");
-    if (!inp) return;
-    inp.value = "";
-    inp.onchange = async () => {
-      const file = inp.files && inp.files[0];
-      if (!file) return;
-      try {
-        if (typeof ExcelSync === "undefined" || typeof ExcelSync._readXlsxSheets !== "function") {
-          if (typeof showToast === "function") showToast("⚠️ 엑셀 파서를 찾을 수 없습니다. 엑셀에서 복사 후 표에 Ctrl+V로 붙여넣어 주세요.", "warning");
-          return;
-        }
-        const buf = await file.arrayBuffer();
-        const sheets = await ExcelSync._readXlsxSheets(new Uint8Array(buf));
-        const first = sheets && sheets[0];
-        if (!first || !first.rows || !first.rows.length) {
-          if (typeof showToast === "function") showToast("⚠️ 시트에 데이터가 없습니다.", "warning");
-          return;
-        }
-        if (typeof GridPaste !== "undefined") {
-          GridPaste.applyPaste("patchTable", this._list().length, 0, first.rows);
-        }
-      } catch (err) {
-        if (typeof showToast === "function") showToast("⚠️ 엑셀 파일을 읽지 못했습니다: " + (err && err.message || err), "error");
-      }
-    };
-    inp.click();
-  },
+  // 엑셀: 열 = 목록 정의 표의 엑셀 열 (내려받은 양식 그대로 고쳐 [올리기] = 붙여넣기)
+  exportExcel() { ListKit.exportExcel("patch"); },
+  pickExcel() { ListKit.pickExcel("patch"); },
 
   _bind(pane) {
     if (pane._patchBound) return;
@@ -430,7 +320,6 @@ var PatchList = {
       if (btn) {
         const act = btn.getAttribute("data-patch-act"), id = btn.getAttribute("data-patch-uid") || btn.getAttribute("data-patch-id");
         if (act === "tgt") this.toggleTarget(id, btn.getAttribute("data-patch-val"));
-        else if (act === "del") this.remove(id);
         return;
       }
       const stBtn = e.target.closest("[data-patch-st]");
@@ -439,8 +328,6 @@ var PatchList = {
     pane.addEventListener("change", e => {
       const f = e.target.getAttribute && e.target.getAttribute("data-patch-filter");
       if (f) { this.setFilter(f, e.target.value); return; }
-      const fld = e.target.getAttribute && e.target.getAttribute("data-patch-field");
-      if (fld) { this.updateField(e.target.getAttribute("data-patch-uid") || e.target.getAttribute("data-patch-id"), fld, e.target.value); }
     });
     pane.addEventListener("input", e => {
       if (e.target.getAttribute && e.target.getAttribute("data-patch-search")) {
@@ -454,27 +341,5 @@ var PatchList = {
 };
 window.PatchList = PatchList;
 
-// 패치 목록(patchTable) 엑셀 영역 복사/붙여넣기 연동
-(function registerPatchPaste() {
-  if (typeof GridPaste === "undefined") return;
-  GridPaste.register("patchTable", {
-    cols: [
-      { key: "id", label: "ID", aliases: ["패치ID"] },
-      { key: "patchDate", label: "패치일자", aliases: ["일자", "날짜"], type: "date" },
-      { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
-      { key: "title", label: "패치내용", aliases: ["내용", "제목"] },
-      { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
-      { key: "targets", label: "패치대상", aliases: ["대상", "패치대상(복수선택)"], type: "targets" },
-      { key: "status", label: "진행 상태", aliases: ["상태", "처리상태"], type: "enum", options: ["진행전", "완료", "보류", "취소"], defaultVal: "진행전" }
-    ],
-    getList: () => PatchList._list(),
-    restoreList: snap => { patchData = snap; },
-    nextId: item => PatchList._nextId(item && item.system),
-    newRow: () => {
-      const r = { id: PatchList._nextId(), patchDate: PatchList._today(), system: (PatchList._systems()[0] || ""), title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "" };
-      PatchList._list().push(r);
-      return r;
-    },
-    onDone: () => { PatchList.render(); if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); }
-  });
-})();
+// 패치 목록 엑셀 영역 붙여넣기 — 열은 목록 정의 표(LISTS.patch.cols)
+ListKit.registerPaste("patch");

@@ -19,7 +19,7 @@
           <button class="btn btn-warning btn-sm" data-click="openBulkDeliverableModal">⚡ 표준 산출물 자동생성</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["deliverables"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (산출물)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["deliverables"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (산출물)</button>
-          <button class="btn btn-primary btn-sm" data-click="addNewDeliverable">+ 산출물 직접 추가</button>
+          <button class="btn btn-primary btn-sm" data-click="ListKit.add" data-click-args='["deliv"]'>+ 산출물 직접 추가</button>
         </div>
       </div>
 
@@ -56,21 +56,7 @@
 
       <div class="table-container grid-scroll">
         <table id="delivTable" class="list-table">
-          <thead>
-            <tr>
-              <th style="width: 105px;">제출 차수</th>
-              <th style="width: 135px;">서브시스템</th>
-              <th style="width: 120px;">단계 구분</th>
-              <th style="min-width: 220px;">산출물명</th>
-              <th style="width: 145px;">계획제출일</th>
-              <th style="width: 145px;">실제제출일</th>
-              <th style="width: 105px;">진행 상태</th>
-              <th style="width: 90px;">담당자</th>
-              <th style="width: 58px;" title="산출물 파일 첨부 (DB 서버 방식)">첨부</th>
-              <th style="min-width: 180px;">검토 의견 및 보완 조치내역</th>
-              <th style="width: 45px;">삭제</th>
-            </tr>
-          </thead>
+          <thead></thead>
           <tbody id="delivTableBody"></tbody>
         </table>
       </div>

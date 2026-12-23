@@ -17,7 +17,7 @@ var VList = {
 
   // tbody(요소 또는 id) 에 items 를 그림
   //  o: { row(item, i) → "<tr …>…</tr>"(여러 줄 가능), key(item) → 행 열쇠, text(item) → 찾기 글(없으면 행 자료의 모든 값),
-  //       empty: 항목이 없을 때 행 HTML, after(): 그린 뒤 (열 너비 등), all: 늘 모두 그림 }
+  //       empty: 항목이 없을 때 행 HTML, after(): 그린 뒤 (열 너비 등), all: 늘 모두 그림, rowOf(item) → 자료 행 (붙여넣기) }
   render(tbody, items, o) {
     if (typeof tbody === "string") tbody = document.getElementById(tbody);
     if (!tbody) return null;
@@ -116,6 +116,21 @@ var VList = {
     }
     el.hidden = !st.on;
     if (st.on) el.firstElementChild.textContent = I18N.tf("{n}건 — 줄이 많아 보이는 부분만 그립니다", { n: st.items.length });
+  },
+  // 붙여넣기 · 상세 패널이 쓰는 「보이는 순서의 자료 행」 — 화면에 그려지지 않은 행까지 (rowOf: 항목 → 자료 행)
+  rowsOf(tbody) {
+    const st = tbody && this._lists[tbody.id];
+    if (!st || !st.items) return null;
+    const f = st.o.rowOf || (it => (it && it.row) || it);
+    return st.items.map(f);
+  },
+  // 표의 한 줄(tr)이 보이는 순서로 몇 번째 항목인가 (보이는 부분만 그릴 때 화면의 줄 번호와 다름) — 새 행 입력 줄은 끝
+  indexOfTr(tbody, tr) {
+    const st = tbody && this._lists[tbody.id];
+    if (!st || !st.on || !tr) return -1;
+    if (tr.classList.contains("gp-new-row")) return st.items.length;
+    const k = tr.getAttribute("data-vkey");
+    return k === null ? -1 : st.items.findIndex(it => String(st.o.key(it)) === k);
   },
   // 그 탭 안의 목록들 (찾기 · 이동 대상)
   inTab(tabId) {
@@ -262,7 +277,7 @@ var LazyEdit = {
     return r ? r[1] : null;
   },
   // 칸을 가리키는 열쇠 = 입력칸의 data-* 속성 전부 (글자 칸은 담아 둔 입력칸에서) — 화면마다 칸을 가리키는 속성이 다름
-  //  (WBS · 목록 data-change-args, 결함 data-df-inline, 투입 인력 data-u · data-f · data-m …)
+  //  (WBS · 목록 data-change-args, 투입 인력 data-u · data-f · data-m …)
   keyOf(el) {
     if (!el || !el.getAttribute) return "";
     let x = el;

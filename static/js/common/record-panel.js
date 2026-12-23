@@ -2,7 +2,8 @@
 // 목록 오른쪽 상세 패널 (요구사항 · VOC · 산출물 — WBS 상세 패널과 같은 모양 · 같은 조작)
 // -----------------------------------------------------------------------------
 //  - 행 끝 [▯] 버튼이나 행의 빈 곳을 누르면 열림, Esc 로 닫힘, Ctrl+Enter = 입력 중인 칸 저장
-//  - 고친 값은 표와 같은 길(UiH.set)로 바로 반영 → 표 · 대시보드 · 저장이 함께 갱신
+//  - 고친 값은 표와 같은 길(목록 정의 표가 있는 목록은 ListKit.set, 그 밖은 UiH.set)로 바로 반영 → 표 · 대시보드 · 저장이 함께 갱신
+//  - 목록 정의 표(core/lists.js)가 있는 목록의 칸은 그 열 정의에서 (ListKit.panelFields)
 //  - 새 목록을 붙이려면 RecordPanel.SCHEMAS 에 정의 하나만 추가하고,
 //    그 목록의 표 그리기 끝에서 RecordPanel.decorate("<종류>") 를 부르면 됨
 //  - 한 배열이 아닌 자료(예: 회의 안의 Action Item)는 rows() · keyOf() · save() 를 정의
@@ -13,15 +14,7 @@ var RecordPanel = {
     req: {
       data: "reqMasterData", tab: "tab-req", tbody: "reqTableBody", label: "요구사항",
       after: ["ReqList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
-      title: r => r.name, fields: [
-        { k: "id", l: "ID" }, { k: "origin", l: "구분", opts: ["초기", "추가"] }, { k: "system", l: "서브시스템", type: "system" },
-        { k: "name", l: "요구사항", type: "textarea", wide: true },
-        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
-        { k: "type", l: "유형", opts: Metrics.REQ_TYPES },
-        { k: "priority", l: "우선순위", opts: ["긴급", "상", "중", "하"] },
-        { k: "accept", l: "수용 여부", opts: ["수용", "불가", "검토중"] },
-        { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
-        { k: "srcVoc", l: "출처 VOC", ro: true, show: r => r.origin === "추가" }],
+      title: r => r.name, get fields() { return ListKit.panelFields("req"); },
       extra: r => {
         const tasks = (wbsData || []).filter(t => t.reqId && t.reqId === r.id && t.isLeaf);
         const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + (parseFloat(t.aProg) || 0), 0) / tasks.length) : 0;
@@ -32,60 +25,20 @@ var RecordPanel = {
     defect: {
       data: "defectData", rows: () => (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []), tab: "tab-defects", tbody: "defectTableBody", label: "테스트 결함",
       after: ["DefectList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
-      save: (row, field, value) => {
-        if (typeof DefectList !== "undefined") DefectList.updateField(row._uid || row.id, field, value);
-        else row[field] = value;
-      },
       title: r => r.title || "(제목 없음)",
-      fields: [
-        { k: "id", l: "ID", ro: true },
-        { k: "system", l: "서브시스템", type: "system" },
-        { k: "testStage", l: "테스트 구분", opts: ["단위테스트", "통합테스트", "UAT(현업)", "시운전"] },
-        { k: "requester", l: "요청자" },
-        { k: "regDate", l: "접수일", type: "date" },
-        { k: "dueDate", l: "완료 예정일", type: "date" },
-        { k: "judge", l: "판정", opts: Metrics.DEFECT_JUDGES },
-        { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
-        { k: "title", l: "결함 제목", type: "textarea", wide: true },
-        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
-        { k: "doneDate", l: "완료일", type: "date" },
-        { k: "action", l: "원인 · 조치 결과", type: "textarea", wide: true }
-      ]
+      get fields() { return ListKit.panelFields("defect"); }
     },
     voc: {
       data: "vocData", tab: "tab-voc", tbody: "vocTableBody", label: "VOC",
       after: ["VocList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
-      save: (row, field, value) => VocRules.set(vocData.indexOf(row), field, value),
-      title: r => r.title, fields: [
-        { k: "id", l: "ID", ro: true }, { k: "system", l: "서브시스템", type: "system" },
-        { k: "priority", l: "우선순위", opts: ["긴급", "상", "중", "하"] },
-        { k: "title", l: "제목 · 내용", type: "textarea", wide: true },
-        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
-        { k: "requester", l: "요청자" },
-        { k: "judge", l: "판정", opts: Metrics.VOC_JUDGE },
-        { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "보류", "삭제"] },
-        { k: "regDate", l: "접수일", type: "date" }, { k: "dueDate", l: "완료 예정일", type: "date" },
-        { k: "action", l: "조치 내용", type: "textarea", wide: true }],
+      title: r => r.title, get fields() { return ListKit.panelFields("voc"); },
       extra: () => ""
     },
     patch: {
       data: "patchData", rows: () => (typeof PatchList !== "undefined" ? PatchList._list() : []), tab: "tab-patch", tbody: "patchTableBody", label: "패치",
       after: ["PatchList.render", "persistChanges"],
-      save: (row, field, value) => {
-        if (typeof PatchList !== "undefined") PatchList.updateField(row._uid || row.id, field, value);
-        else row[field] = value;
-      },
       title: r => String(r.title || "").split("\n")[0] || "(패치 내용 없음)",
-      fields: [
-        { k: "id", l: "ID" },
-        { k: "patchDate", l: "패치일자", type: "date" },
-        { k: "system", l: "서브시스템", type: "system" },
-        { k: "status", l: "진행 상태", opts: ["진행전", "완료", "보류", "취소"] },
-        { k: "title", l: "패치 내용 (여러 줄 입력 가능)", type: "textarea", wide: true },
-        { k: "detail", l: "상세 내역", type: "textarea", wide: true },
-        { k: "sourceType", l: "출처 구분", ro: true, show: r => !!r.sourceType },
-        { k: "sourceId", l: "출처 ID", ro: true, show: r => !!r.sourceId }
-      ],
+      get fields() { return ListKit.panelFields("patch"); },
       extra: r => {
         const targets = Array.isArray(r.targets) ? r.targets : [];
         const allT = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
@@ -98,12 +51,7 @@ var RecordPanel = {
     deliv: {
       data: "deliverablesData", tab: "tab-deliverables", tbody: "delivTableBody", label: "산출물",
       after: ["DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
-      title: r => r.name, noId: true, fields: [
-        { k: "name", l: "산출물명", type: "textarea", wide: true }, { k: "system", l: "서브시스템", type: "system" },
-        { k: "phase", l: "Phase", type: "distinct" }, { k: "round", l: "차수", type: "distinct" },
-        { k: "owner", l: "담당자" }, { k: "status", l: "상태", opts: ["작성전", "작성중", "검토요청", "보완완료"] },
-        { k: "dueDate", l: "계획일", type: "date" }, { k: "doneDate", l: "제출일", type: "date" },
-        { k: "note", l: "비고", type: "textarea", wide: true }]
+      title: r => r.name, noId: true, get fields() { return ListKit.panelFields("deliv"); }
     },
     // Action Item: 회의 안에 들어 있는 자료 — 등록 · 편집은 회의록에서만 (2026-12 사용자), 여기서는 모아 보기 + 상태만
     action: {
@@ -208,17 +156,17 @@ var RecordPanel = {
     const i = this.idx();
     if (i < 0) return this.close();
     const s = this.SCHEMAS[this._kind];
-    const tblMap = { req: "reqTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable" };
-    const gpTable = tblMap[this._kind];
+    const L = LISTS[this._kind], gpTable = L && L.table;
     const rowBefore = this.row();
     const prevVal = rowBefore && rowBefore[field] !== undefined && rowBefore[field] !== null ? String(rowBefore[field]) : "";
     if (gpTable && rowBefore && typeof GridPaste !== "undefined" && typeof GridPaste.markRowEdit === "function") {
       GridPaste.markRowEdit(gpTable, rowBefore, field, prevVal, value);
     }
-    if (s.save) {
+    if (L && L.cols) {
+      ListKit.set(this._kind, ListKit.rk(this._ref), field, value);   // 표와 같은 한 길 (목록 정의 표)
+      ListKit.redraw(this._kind);
+    } else if (s.save) {
       s.save(this._ref, field, value);
-      if (this._kind === "voc" && typeof VocList.render === "function") VocList.render();
-      else if (this._kind === "patch" && typeof PatchList !== "undefined" && PatchList.render) PatchList.render();
     } else {
       UiH.set(s.data, i, field, value, ...s.after);
     }

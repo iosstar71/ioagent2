@@ -13,6 +13,9 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "신규 산출물": "New deliverable",
+    "신규 요구사항 명세": "New requirement",
+    "신규 VOC 요청사항": "New VOC request",
     "완료 예정일": "Due date",
     "완료 예정일 *": "Due date *",
     "🔵 진행 Task만": "🔵 In progress only",
@@ -5122,6 +5125,10 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "{id} 을(를) 삭제할까요?": "Delete {id}?",
+    "📥 엑셀 다운로드: {name}": "📥 Excel downloaded: {name}",
+    "⚠️ 엑셀 파일을 읽지 못했습니다: {msg}": "⚠️ Could not read the Excel file: {msg}",
+    "패치 항목 [{id}]을(를) 삭제하시겠습니까?": "Delete patch item [{id}]?",
     "{n}건 — 줄이 많아 보이는 부분만 그립니다": "{n} rows — only the visible part is drawn",
     "{y} 합계": "{y} total",
     "{y}년": "{y}",

@@ -318,7 +318,6 @@ Object.assign(ExcelSync, {
         title: title || id,
         detail: String(raw.detail || "").trim(),
         requester: String(raw.requester || "").trim(),
-        owner: String(raw.owner || "").trim(),
         regDate,
         dueDate,
         cause: String(raw.cause || "").trim(),

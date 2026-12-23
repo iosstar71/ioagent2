@@ -23,6 +23,7 @@ STD_TITLE = {"name", "title"}
 STD_OWNER = {"", "owner", "requester", "host"}
 STD_DATES = {"regDate", "dueDate", "doneDate", "addedDate", "patchDate", "needDate", "promiseDate", "date"}
 OLD_FIELDS = ["targetDate", "closedDate", "defectStatus", "defectJudge", "reproSteps", "vocType", "reqDate", "assignee", "remarks", "pDate", "aDate"]
+OLD_OK = {"core/lists.js"}   # 목록 정의 표의 머리글 별칭(aliases)은 예전 이름을 읽으려고 적어 둔 것
 OLD_RE = re.compile(r"(?<![A-Za-z0-9_$])(" + "|".join(OLD_FIELDS) + r")(?![A-Za-z0-9_$])|\"진행중\"")
 ROW_RE = re.compile(r"\.innerHTML\s*=\s*[^;]*?\.map\([^;]*?<tr|\.innerHTML\s*\+=\s*`\s*<tr|createElement\(\"tr\"\)", re.S)
 
@@ -46,7 +47,7 @@ def counts():
         rel = str(p.relative_to(JS))
         n = len(ROW_RE.findall(s))
         if n: rows[rel] = n
-        o = len(OLD_RE.findall(s))
+        o = 0 if rel in OLD_OK else len(OLD_RE.findall(s))
         if o: old[rel] = o
     return {"rows": rows, "old": old}
 
@@ -56,6 +57,7 @@ def registry_errors():
     lists = shared_json(JS / "core" / "lists.js", "LIST-JSON")
     data = shared_json(JS / "core" / "datasets.js", "DATA-JSON")
     html = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "partials").glob("*.html")))
+    rp = (JS / "common" / "record-panel.js").read_text(encoding="utf-8")
     for k, d in lists.items():
         f = JS / d["file"]
         if not f.exists():
@@ -75,6 +77,17 @@ def registry_errors():
         if d.get("owner", "") not in STD_OWNER: errs.append(f"{k}: owner field {d.get('owner')} is not a standard name")
         for x in d.get("dates", []):
             if x not in STD_DATES: errs.append(f"{k}: date field {x} is not a standard name")
+        # 열 정의(cols)가 있는 목록: 열 · 붙여넣기 · 상세 패널 · 엑셀은 그 정의에서만 (공통 기능 ListKit) — 같은 칸 목록을 손으로 다시 적지 않음
+        if d.get("cols"):
+            ks = [c["k"] for c in d["cols"]]
+            if len(ks) != len(set(ks)): errs.append(f"{k}: duplicate column keys in cols")
+            for c in d["cols"]:
+                if c.get("cell") and not re.search(r"\b" + re.escape(c["cell"].split(".")[-1]) + r"\s*\(", s): errs.append(f"{k}: cell {c['cell']} not defined in {d['file']}")
+            if re.search(r'GridPaste\.register\(\s*(["\']' + d["table"] + r'["\']|' + re.escape(d["obj"]) + r'\.TABLE)', s): errs.append(f"{k}: paste columns written by hand (use ListKit.registerPaste)")
+            if "ListKit.paintHead(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: table head not from cols (ListKit.paintHead)")
+            if "ListKit.row(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: rows not from cols (ListKit.row)")
+            if f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
+            if re.search(r'data-(df-inline|patch-field|dep-field)=', s): errs.append(f"{k}: own edit wiring (use ListKit.set)")
     return errs
 
 
