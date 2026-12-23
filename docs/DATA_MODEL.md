@@ -35,6 +35,8 @@
 | `theme` | 화면 테마 (`light` · `dark` · `pop`) | 없음 | 개인 설정 |
 | `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) `{ sdlc: [], req: [], seen: [나중에 기본으로 더한 유형 중 이미 보여 준 코드] }` — 처음 값은 `WBSEngine.DEFAULT_SDLC_ORDER` · `DEFAULT_REQ_ORDER` | 없음 | 시스템 공통 |
 
+서브시스템 이름이 들어가는 칸은 `datasets.js` 의 `sys`(없으면 나눔 단위가 system 인 묶음의 `system`) — 멤버 `subsystem` · 외부 의존 `system` `systems` · 투입 인력 `subsystem` · 회의 `system` · 주간보고 `scopeValue`(범위 SYS) · `currentWeekTasks[].system` · `nextWeekTasks[].system`. 이름 바꾸기 · 지우기 확인은 이것으로 모든 자료를 찾음(`SubsysData`). 가중치 `weight` 빈 칸은 빈 칸 그대로 저장(계산 = 1)
+
 ## 2. projectConfig
 
 | 필드 | 뜻 |

@@ -53,7 +53,8 @@ var ServerRules = {
         const v = parseFloat(t[f]) || 0;
         t[f] = Math.min(100, Math.max(0, v));
       });
-      if ("weight" in t) t.weight = Math.max(0, parseFloat(t.weight) || 0);
+      // 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
+      if ("weight" in t && t.weight !== "" && t.weight !== null && t.weight !== undefined) t.weight = Math.max(0, parseFloat(t.weight) || 0);
     });
     return value;
   },

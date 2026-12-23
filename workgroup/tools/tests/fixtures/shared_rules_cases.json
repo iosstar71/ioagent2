@@ -1139,6 +1139,35 @@
     "sys": "C"
    },
    "want": true
+  },
+  {
+   "fn": "clampProgress",
+   "name": "blank weight stays blank (calculation reads it as 1)",
+   "args": {
+    "key": "wbsData",
+    "value": [
+     {
+      "weight": ""
+     },
+     {
+      "weight": null
+     },
+     {
+      "weight": "2.5"
+     }
+    ]
+   },
+   "want": [
+    {
+     "weight": ""
+    },
+    {
+     "weight": null
+    },
+    {
+     "weight": 2.5
+    }
+   ]
   }
  ]
 }

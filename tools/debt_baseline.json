@@ -117,7 +117,7 @@
 "status": 0
 },
 "static/js/common/g-shell.js": {
-"typeof": 19,
+"typeof": 18,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -171,7 +171,7 @@
 "status": 0
 },
 "static/js/common/tabs-theme.js": {
-"typeof": 34,
+"typeof": 33,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -180,7 +180,7 @@
 "status": 1
 },
 "static/js/common/ui-events.js": {
-"typeof": 15,
+"typeof": 14,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -324,7 +324,7 @@
 "status": 0
 },
 "static/js/core/project-data.js": {
-"typeof": 8,
+"typeof": 6,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -360,7 +360,7 @@
 "status": 0
 },
 "static/js/core/storage.js": {
-"typeof": 13,
+"typeof": 11,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -431,15 +431,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/dataio/excel-import.js": {
-"typeof": 7,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/modules/dataio/excel-sync.js": {
 "typeof": 3,
 "inline": 0,
@@ -467,33 +458,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/dataio/merge-table.js": {
-"typeof": 3,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/dataio/smart-merge.js": {
-"typeof": 8,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/deliverable/deliverables.js": {
-"typeof": 3,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/modules/dependency/dep-list.js": {
 "typeof": 1,
 "inline": 0,
@@ -511,15 +475,6 @@
 "esc": 0,
 "catch": 0,
 "status": 1
-},
-"static/js/modules/master/master-subsystem.js": {
-"typeof": 5,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
 },
 "static/js/modules/master/process-lib.js": {
 "typeof": 2,
@@ -549,7 +504,7 @@
 "status": 0
 },
 "static/js/modules/master/users.js": {
-"typeof": 7,
+"typeof": 6,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -729,7 +684,7 @@
 "status": 0
 },
 "static/js/modules/requirement/req-phase.js": {
-"typeof": 8,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -981,7 +936,7 @@
 "status": 0
 },
 "workgroup/webapp/static/js/modules/board/chat.js": {
-"typeof": 4,
+"typeof": 3,
 "inline": 3,
 "hex": 13,
 "oldcolor": 0,

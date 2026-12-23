@@ -249,6 +249,13 @@ function eq(name, got, want) {
   eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
 }
 
+// ---- WBSEngine: 산출물 단계 목록 (기본 + 쓰는 유형의 단계, 한 곳) ----
+{
+  const { WBSEngine: E } = load({ projectConfig: { reqSdlcPhases: [{ name: "과제개발" }, { name: "요구사항정의단계" }] } });
+  const o = E.delivPhaseOptions();
+  eq("delivPhaseOptions: defaults first, type phases added once", [o.slice(0, 9).join() === E.DELIV_PHASES.join(), o.includes("과제개발"), o.filter(x => x === "요구사항정의단계").length], [true, true, 1]);
+}
+
 // ---- WBSEngine: 하위 가중치로 상위 진척 합산 ----
 {
   const { WBSEngine: E } = load();

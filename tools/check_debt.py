@@ -149,6 +149,11 @@ def main():
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else {}
     rev = args[args.index("--base") + 1] if "--base" in args else "HEAD"
     changed = touched(rev)
+    # 「줄었는지」는 커밋된 기준과 비교 (작업 중에 기준 파일이 이미 낮아져도 같은 결과)
+    try:
+        ref = json.loads(subprocess.run(["git", "show", f"{rev}:tools/debt_baseline.json"], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
+    except Exception:
+        ref = base
     errs, notes, lowered = [], [], False
     for r, c in now.items():
         b = base.get(r, {})
@@ -156,9 +161,9 @@ def main():
             was = b.get(k, 0)
             if c[k] > was:
                 errs.append(f"[UP] {r}: {k} {was} -> {c[k]}")
-        if r in changed and r in base:
+        if r in changed and r in ref:
             for k in TOUCH:
-                was = b.get(k, 0)
+                was = ref[r].get(k, 0)
                 if was and c[k] >= was:
                     errs.append(f"[TOUCHED] {r}: {k} still {c[k]} (was {was}) - this file changed, reduce it (or mark a needed line with debt-ok: reason)")
             left = {k: c[k] for k in TOUCH if c[k]}

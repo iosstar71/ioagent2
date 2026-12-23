@@ -17,7 +17,7 @@ DelivList.render = function () {
 // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.deliv) ----
 Object.assign(DelivList, {
   chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""]; },
-  PHASES: ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"],
+  get PHASES() { return WBSEngine.delivPhaseOptions(); },   // 표준 산출물과 같은 단계 목록 (한 곳)
   nextId() { return deliverablesData.reduce((m, d) => Math.max(m, parseInt(d.id, 10) || 0), 0) + 1; },
   // 엑셀에서 읽은 행: 차수는 「N차」로, Phase 가 없으면 차수에 맞춰
   fromExcel(r) {
@@ -107,7 +107,7 @@ function generateStandardDeliverables() {
 // 차수별 산출물 제출 계획일 일괄 변경 (프로젝트 설정 > Phase 설정 > 단계별 표준 산출물) — PM · 관리자
 // =============================================================================
 var DelivBulkDate = {
-  can() { return typeof Permission !== "undefined" && Permission.isManager(); },
+  can() { return Permission.isManager(); },
   _targets() {
     const round = (document.getElementById("delivBulkRound") || {}).value, sys = (document.getElementById("delivBulkSys") || {}).value || "ALL";
     const skip = !!(document.getElementById("delivBulkSkipDone") || {}).checked;
@@ -128,7 +128,7 @@ var DelivBulkDate = {
   apply() {
     if (!this.can()) return showToast("⛔ 제출일 일괄 변경은 PM · 관리자만 할 수 있습니다.", "warning");
     const dEl = document.getElementById("delivBulkDate"), date = dEl ? dEl.value : "";
-    if (!date) { if (typeof UiForm !== "undefined" && dEl) UiForm.invalid(dEl, "날짜를 고르세요"); return showToast("⚠️ 새 제출 계획일을 고르세요.", "warning"); }
+    if (!date) { if (dEl) UiForm.invalid(dEl, "날짜를 고르세요"); return showToast("⚠️ 새 제출 계획일을 고르세요.", "warning"); }
     const list = this._targets();
     if (!list.length) return showToast("ℹ️ 조건에 맞는 산출물이 없습니다.");
     const round = document.getElementById("delivBulkRound").value, sys = document.getElementById("delivBulkSys").value;
@@ -136,7 +136,7 @@ var DelivBulkDate = {
       list.forEach(d => { d.dueDate = date; });
       if (typeof DelivList.render === "function") DelivList.render();
       if (typeof renderDashboard === "function") renderDashboard();
-      if (typeof persistChanges === "function") persistChanges();
+      persistChanges();
       this.info();
       showToast(`📅 ${round} 산출물 ${list.length}건의 제출 계획일을 ${date} 로 바꿨습니다. [저장]을 누르면 기록됩니다.`);
     });

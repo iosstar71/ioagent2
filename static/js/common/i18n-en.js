@@ -5224,6 +5224,9 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "[{s}] 신규 서브시스템이 등록되었습니다. (총 {n}개)": "[{s}] subsystem added ({n} in total).",
+    "[{a}] → [{b}] 이름을 바꾸고, 이 이름을 쓰던 자료 {n}곳을 함께 바꿨습니다.": "Renamed [{a}] → [{b}] and updated {n} places that used the name.",
+    "⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 자료를 다른 서브시스템으로 옮기거나 지운 뒤, 또는 이름 바꾸기를 쓰세요.": "⚠️ [{s}] is still used ({list}), so it cannot be deleted. Move or delete that data first, or rename the subsystem instead.",
     "📐 주간보고 PPT 장 크기: {s}": "📐 Weekly PPT slide size: {s}",
     "📋 엑셀 붙여넣기 완료: 수정 {u}건 · 신규 {a}건 — 붙인 순서 · 레벨대로 트리를 만듭니다 ([WBS에 반영]을 누르면 저장)": "📋 Pasted: {u} updated · {a} new — the tree follows the pasted order and levels (press [Apply to WBS] to save)",
     "♻️ 이제 붙여넣으면(Ctrl+V) [{s}] WBS 를 붙인 내용으로 통째로 바꿉니다.": "♻️ Your next paste (Ctrl+V) replaces the whole [{s}] WBS.",

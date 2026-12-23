@@ -408,7 +408,7 @@ var MergeTable = {
     if (subs) {
       subsystemsMeta = subs.rows;
       normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.cleanObsoleteChannelData) NoticeCommManager.cleanObsoleteChannelData();
+      if (NoticeCommManager.cleanObsoleteChannelData) NoticeCommManager.cleanObsoleteChannelData();
       done.push(`서브시스템 ${subsystemsMeta.length}개`);
     }
     const users = by("users");
@@ -434,10 +434,9 @@ var MergeTable = {
       if (r) done.push(r);
     });
     ExcelSync._ensureWbsAndSubsystemsIntegrity();
-    if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
     if (cfg) SmartMergeCenter.syncConfigInputs();
     rebuildAll(true);
-    if (typeof NoticeCommManager !== "undefined") NoticeCommManager.renderAll();
+    NoticeCommManager.renderAll();
     if (by("meetings")) MeetingManager.onDataReloaded();
     if (by("weekly")) WeeklyReportManager.onDataReloaded();
     SmartMergeCenter.refreshMergeUiPermissions();

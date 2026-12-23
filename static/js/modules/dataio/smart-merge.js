@@ -122,7 +122,7 @@ const SmartMergeCenter = {
     });
 
     // 이 프로젝트에서 활성화한 SDLC 유형만 + 개선과제(REQ) 단계
-    const activeCodes = typeof WBSEngine !== "undefined" ? WBSEngine.getActiveSdlcList().map(s => s.code) : [];
+    const activeCodes = WBSEngine.getActiveSdlcList().map(s => s.code);
     (projectConfig.customSdlcTypes || []).filter(s => !activeCodes.length || activeCodes.includes(s.code)).forEach(sdlc => {
       (sdlc.phases || []).forEach(ph => {
         rows.push({
@@ -137,8 +137,8 @@ const SmartMergeCenter = {
     });
 
     const reqCode = projectConfig.activeReqPreset || "REQ_CUSTOM";
-    const reqName = (typeof ProcessLib !== "undefined" && ProcessLib.findReq(reqCode) || {}).name || reqCode;
-    (typeof ReqPhaseManager !== "undefined" ? ReqPhaseManager.getPhases() : []).forEach(ph => {
+    const reqName = (ProcessLib.findReq(reqCode) || {}).name || reqCode;
+    ReqPhaseManager.getPhases().forEach(ph => {
       rows.push({ category: "REQ_PHASE", key: `${reqCode}|${reqName}`, value: ph.name, extra1: String(ph.weight || 0), extra2: ph.output || "", extra3: (ph.keywords || []).join(",") });
     });
 
@@ -248,7 +248,7 @@ const SmartMergeCenter = {
     if (domains.length > 0) projectConfig.domains = domains;
     if (sdlcMap.size > 0) {
       projectConfig.customSdlcTypes = Array.from(sdlcMap.values()).map(s => {
-        const lib = typeof ProcessLib !== "undefined" ? ProcessLib.findSdlc(s.code) : null;
+        const lib = ProcessLib.findSdlc(s.code);
         s.desc = (lib && lib.desc) || s.phases.map(p => p.name).join(" ➔ ");
         return s;
       });
@@ -422,11 +422,10 @@ const SmartMergeCenter = {
           DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], targetScope); });
         }
         normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager !== "undefined" && typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
+      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
         NoticeCommManager.cleanObsoleteChannelData();
       }
         ExcelSync._ensureWbsAndSubsystemsIntegrity();
-        syncSubsystemWeights();
         this.syncConfigInputs();
         rebuildAll(true);
         showToast(`[통합 JSON(${targetScope}) 병합 완료]\n• 백업 생성: ${backupName}`);
@@ -444,14 +443,14 @@ const SmartMergeCenter = {
         } else if (targetScope === "ALL") {
           await ExcelSync.importMasterWorkbook({ target: { files: [file], value: "" } });
           normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager !== "undefined" && typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
+      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
         NoticeCommManager.cleanObsoleteChannelData();
       }
           rebuildAll(true);
         } else {
           await ExcelSync.importSubsystemWorkbook({ target: { files: [file], value: "" } }, targetScope);
           normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager !== "undefined" && typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
+      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
         NoticeCommManager.cleanObsoleteChannelData();
       }
           rebuildAll(true);
@@ -592,7 +591,7 @@ const SmartMergeCenter = {
 
 
   updateCountBadges() {
-    if (typeof MergeTable !== "undefined") MergeTable.render();
+    MergeTable.render();
     const scopeSel = document.getElementById("workDataSubsysSelect");
     const scope = scopeSel ? scopeSel.value : "ALL";
     const isAll = !scope || scope === "ALL";

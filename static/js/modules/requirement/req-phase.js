@@ -19,7 +19,7 @@ var ReqPhaseManager = {
 
   applyPreset(presetCode) {
     // 개선과제 유형은 시스템 설정의 공정 유형 라이브러리에서 고름 (계획 일정은 단계 이름이 같으면 유지)
-    if (typeof ProcessLib !== "undefined" && ProcessLib.findReq(presetCode)) {
+    if (ProcessLib.findReq(presetCode)) {
       if (!ProcessLib.canManageProject()) return showToast("🚫 PM · 관리자만 바꿀 수 있습니다.");
       ProcessLib.applyReqToProject(presetCode);
       const t = ProcessLib.findReq(presetCode);
@@ -31,19 +31,15 @@ var ReqPhaseManager = {
     projectConfig.reqSdlcPhases = JSON.parse(JSON.stringify(preset.phases));
     projectConfig.activeReqPreset = presetCode;
     this.renderTable();
-    if (typeof MasterSyncEngine !== "undefined") {
-      MasterSyncEngine.syncAll(true, "req-preset");
-    } else {
-      rebuildAll(true);
-    }
+    MasterSyncEngine.syncAll(true, "req-preset");
     showToast(`개선과제 단계가 [${preset.name}] 프리셋으로 전환 적용되었습니다.`);
   },
 
   // 화면은 [프로젝트 설정 > Phase · 산출물] 한 판(SdlcBoard)에서 SDLC 유형과 함께 그림
-  renderTable() { if (typeof SdlcBoard !== "undefined") SdlcBoard.render(); if (typeof renderSubsystemsMetaTable === "function") renderSubsystemsMetaTable(); },
+  renderTable() { SdlcBoard.render(); renderSubsystemsMetaTable(); },
   typeName() {
     const cur = projectConfig.activeReqPreset || "REQ_MFG_2027";
-    const t = (typeof ProcessLib !== "undefined" && ProcessLib.findReq(cur)) || this.PRESETS[cur];
+    const t = (ProcessLib.findReq(cur)) || this.PRESETS[cur];
     return t ? t.name : cur;
   },
 
@@ -60,11 +56,7 @@ var ReqPhaseManager = {
       if (val === "" && field === "vocStage") delete projectConfig.reqSdlcPhases[idx][field];
       else projectConfig.reqSdlcPhases[idx][field] = val;
       this.renderTable();
-      if (typeof MasterSyncEngine !== "undefined") {
-        MasterSyncEngine.syncAll(false, "req-phase-update");
-      } else {
-        rebuildAll();
-      }
+      MasterSyncEngine.syncAll(false, "req-phase-update");
     }
   },
 
@@ -73,22 +65,13 @@ var ReqPhaseManager = {
   populatePresetSelector(selectedKey) {
     const sel = document.getElementById("reqPresetSelector");
     if (!sel) return;
-    if (typeof ProcessLib !== "undefined") {
-      const list = ProcessLib.reqTypes();
-      const cur = selectedKey || projectConfig.activeReqPreset || (list[0] || {}).code;
-      sel.innerHTML = list.map(t => `<option value="${escapeAttr(t.code)}" ${t.code === cur ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("") +
-        (list.some(t => t.code === cur) ? "" : `<option value="${escapeAttr(cur || "")}" selected>${escapeHtml(cur || "")} (이 프로젝트 전용)</option>`);
-      sel.disabled = !ProcessLib.canManageProject();
-      const btn = document.getElementById("reqRefreshBtn");
-      if (btn) btn.style.display = ProcessLib.canManageProject() && ProcessLib.reqDiffers() ? "" : "none";
-      return;
-    }
-    const currentActive = selectedKey || projectConfig.activeReqPreset || Object.keys(this.PRESETS)[0];
-    sel.innerHTML = Object.keys(this.PRESETS).map(k => {
-      const p = this.PRESETS[k];
-      return `<option value="${k}" ${k === currentActive ? "selected" : ""}>${escapeHtml(p.name)}</option>`;
-    }).join("");
-    sel.value = currentActive;
+    const list = ProcessLib.reqTypes();
+    const cur = selectedKey || projectConfig.activeReqPreset || (list[0] || {}).code;
+    sel.innerHTML = list.map(t => `<option value="${escapeAttr(t.code)}" ${t.code === cur ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("") +
+      (list.some(t => t.code === cur) ? "" : `<option value="${escapeAttr(cur || "")}" selected>${escapeHtml(cur || "")} (이 프로젝트 전용)</option>`);
+    sel.disabled = !ProcessLib.canManageProject();
+    const btn = document.getElementById("reqRefreshBtn");
+    if (btn) btn.style.display = ProcessLib.canManageProject() && ProcessLib.reqDiffers() ? "" : "none";
   },
 
 
@@ -98,5 +81,3 @@ var ReqPhaseManager = {
 
 window.ReqPhaseManager = ReqPhaseManager;
 
-window.NoticeCommManager = NoticeCommManager;
-window.LayoutManager = LayoutManager;

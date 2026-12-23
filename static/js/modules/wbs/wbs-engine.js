@@ -206,6 +206,15 @@ const WBSEngine = {
     return list[0] || this.DEFAULT_SDLC_PRESETS.SDLC_WATERFALL;
   },
 
+  // 표준 산출물 · 산출물 목록의 단계(Phase) 고르기: 기본 단계 + 이 프로젝트가 쓰는 SDLC 유형 · 개선과제 유형의 단계 (한 곳)
+  DELIV_PHASES: ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"],
+  delivPhaseOptions() {
+    const out = this.DELIV_PHASES.slice(), add = n => { n = String(n || "").trim(); if (n && out.indexOf(n) === -1) out.push(n); };
+    this.getActiveSdlcList().forEach(t => (t.phases || []).forEach(ph => add(ph.name)));
+    ((typeof projectConfig !== "undefined" && projectConfig && projectConfig.reqSdlcPhases) || []).forEach(ph => add(ph.name));
+    return out;
+  },
+
   // 서브시스템에 매핑된 SDLC 스펙 조회
   getSubsystemSdlcSpec(sysName) {
     if (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) {

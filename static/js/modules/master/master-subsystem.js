@@ -294,7 +294,7 @@ VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x =
       .map(d => `<option value="${escapeHtml(d)}" ${sub.domain === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
       .join("");
 
-    const sdlcOptionsHtml = (typeof SdlcBoard !== "undefined" ? SdlcBoard.types() : sdlcList)
+    const sdlcOptionsHtml = SdlcBoard.types()
       .map(s => `<option value="${escapeAttr(s.code)}" ${sub.sdlcCode === s.code ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
       .join("");
 
@@ -313,12 +313,12 @@ VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x =
         </select>
       </td>
       <td>
-        ${sub.type === "REQ" ? `<span class="lk-hint">개선과제: ${escapeHtml(typeof ReqPhaseManager !== "undefined" ? ReqPhaseManager.typeName() : "-")}</span>` : `<select class="ss-sel-sdlc" data-change="SdlcBoard.assign" data-change-args="${UiEvents.args(idx, "$value")}">
+        ${sub.type === "REQ" ? `<span class="lk-hint">개선과제: ${escapeHtml(ReqPhaseManager.typeName())}</span>` : `<select class="ss-sel-sdlc" data-change="SdlcBoard.assign" data-change-args="${UiEvents.args(idx, "$value")}">
           ${sdlcOptionsHtml}
         </select>`}
-        ${typeof SdlcBoard === "undefined" ? "" : sub.type === "REQ" ? SdlcBoard.warnHtml("REQ", SdlcBoard._reqActive()) : SdlcBoard.warnHtml("SDLC", sub.sdlcCode)}
+        ${sub.type === "REQ" ? SdlcBoard.warnHtml("REQ", SdlcBoard._reqActive()) : SdlcBoard.warnHtml("SDLC", sub.sdlcCode)}
       </td>
-      <td><input class="lw-65" type="number" value="${sub.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "syncSubsystemWeights", "rebuildAll")}"></td>
+      <td><input class="lw-65" type="number" value="${sub.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "weight", "$num", "rebuildAll")}"></td>
       <td><input class="lw-85" type="text" value="${escapeHtml(sub.pm || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "pm", "$value", "persistChanges")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>
@@ -353,7 +353,7 @@ function addNewSubsystemMeta() {
   });
   renderSubsystemsMetaTable();
   rebuildAll();
-  showToast(`[${name}] 신규 서브시스템이 등록되었습니다. (총 ${subsystemsMeta.length}/20개 등록됨)`);
+  showToast(I18N.tf("[{s}] 신규 서브시스템이 등록되었습니다. (총 {n}개)", { s: name, n: subsystemsMeta.length }));
 }
 
 function updateSubsystemName(idx, newName) {
@@ -364,17 +364,21 @@ function updateSubsystemName(idx, newName) {
     subsystemsMeta[idx].code = cleanNew;
   }
   subsystemsMeta[idx].name = cleanNew;
-  wbsData.forEach(d => { if (d.system === oldName) d.system = cleanNew; });
-  deliverablesData.forEach(d => { if (d.system === oldName) d.system = cleanNew; });
-  reqMasterData.forEach(d => { if (d.system === oldName) d.system = cleanNew; });
-  vocData.forEach(d => { if (d.system === oldName) d.system = cleanNew; });
+  // 이 이름을 쓰는 모든 자료(업무 자료 · 멤버 담당 · 투입 인력 · 회의 · 주간보고 · 외부 의존 …)를 함께 — 칸은 자료 묶음 정의(datasets.js sys)
+  const n = SubsysData.rename(oldName, cleanNew);
   rebuildAll();
+  if (n) showToast(I18N.tf("[{a}] → [{b}] 이름을 바꾸고, 이 이름을 쓰던 자료 {n}곳을 함께 바꿨습니다.", { a: oldName, b: cleanNew, n }));
 }
 
-// 서브시스템 가중치는 프로젝트 종합 계산(WBSEngine.weightedProgress)에만 씀 — WBS L1 가중치(서브시스템 100 기준)와 별개
-function syncSubsystemWeights() {}
 
+// 자료가 남아 있으면 지우지 않음 — 지우면 그 자료가 어느 서브시스템에도 속하지 않게 되고(진척 몫 0),
+//  멤버 담당에서 빼면 담당이 비어 「전체」로 바뀜. 먼저 자료를 옮기거나 이름을 바꾸도록 안내
 function deleteSubsystemMeta(idx) {
+  const name = subsystemsMeta[idx].name, use = SubsysData.usage(name), keys = Object.keys(use).filter(k => k !== "historyData");
+  if (keys.length) {
+    const list = keys.map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
+    return showToast(I18N.tf("⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 자료를 다른 서브시스템으로 옮기거나 지운 뒤, 또는 이름 바꾸기를 쓰세요.", { s: name, list }), "warning");
+  }
   openConfirmDialog(`[${subsystemsMeta[idx].name}] 프로젝트 설정을 삭제하시겠습니까?`, () => {
     subsystemsMeta.splice(idx, 1);
     renderSubsystemsMetaTable();
@@ -409,7 +413,7 @@ function renderStandardDeliverablesMetaTable() {
     }
   }
 
-  const phaseOptions = ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"];
+  const phaseOptions = WBSEngine.delivPhaseOptions();   // 기본 단계 + 쓰는 SDLC · 개선과제 유형의 단계 (한 곳)
 
   // 표준 공정단계 순으로 표시 (같은 단계 안에서는 등록 순서)
   const phaseRank = p => { const i = phaseOptions.indexOf(p); return i === -1 ? phaseOptions.length : i; };
@@ -498,8 +502,8 @@ function resetStandardDeliverablesMeta() {
 }
 
 // 서브시스템 설정(subsystemsMetaTable) 엑셀 영역 복사/붙여넣기 연동
-(function registerSubsystemsPaste() {
-  if (typeof GridPaste === "undefined") return;
+// 붙여넣기 엔진(grid-paste.js)이 이 파일보다 뒤에 읽히므로 화면을 다 읽은 뒤 등록
+document.addEventListener("DOMContentLoaded", function registerSubsystemsPaste() {
   GridPaste.register("subsystemsMetaTable", {
     cols: [
       { key: "domain", label: "도메인", aliases: ["분야", "도메인상위그룹"] },
@@ -514,7 +518,7 @@ function resetStandardDeliverablesMeta() {
     getList: () => subsystemsMeta,
     restoreList: snap => { subsystemsMeta.length = 0; snap.forEach(x => subsystemsMeta.push(x)); },
     newRow: () => {
-      const domains = typeof getProjectDomains === "function" ? getProjectDomains() : ["공통"];
+      const domains = getProjectDomains();
       const sdlcList = WBSEngine.getActiveSdlcList ? WBSEngine.getActiveSdlcList() : [];
       const n = subsystemsMeta.length + 1;
       const r = {
@@ -532,4 +536,4 @@ function resetStandardDeliverablesMeta() {
     },
     onDone: () => { renderSubsystemsMetaTable(); rebuildAll(); }
   });
-})();
+});

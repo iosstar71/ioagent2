@@ -109,7 +109,8 @@ def clamp_progress(key, value):
                 except (TypeError, ValueError):
                     v = 0.0
                 t[f] = int(v) if float(v).is_integer() and 0 <= v <= 100 else min(100.0, max(0.0, v))
-        if "weight" in t:
+        # 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
+        if "weight" in t and t["weight"] not in ("", None):
             try:
                 t["weight"] = max(0.0, float(t["weight"] or 0))
             except (TypeError, ValueError):

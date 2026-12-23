@@ -399,8 +399,8 @@ function deleteProjectUser(idx) {
 }
 
 // 멤버 정보(memberTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
-(function registerUsersAndMilestonesPaste() {
-  if (typeof GridPaste === "undefined") return;
+// 붙여넣기 엔진(grid-paste.js)이 이 파일보다 뒤에 읽히므로 화면을 다 읽은 뒤 등록
+document.addEventListener("DOMContentLoaded", function registerUsersAndMilestonesPaste() {
   ListKit.registerPaste("member");   // 열은 목록 정의 표(LISTS.member.cols)
 
   GridPaste.register("milestoneTable", {
@@ -419,4 +419,4 @@ function deleteProjectUser(idx) {
     },
     onDone: () => { MilestoneManager.changed(); }
   });
-})();
+});

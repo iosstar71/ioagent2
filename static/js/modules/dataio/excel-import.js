@@ -301,7 +301,7 @@ Object.assign(ExcelSync, {
     const selEl = document.getElementById("excelSubsysImportSelect");
     const targetSys = targetSysArg || (selEl ? selEl.value : "");
     if (!targetSys) {
-      if (typeof showToast === "function") showToast("반영할 대상 서브시스템을 먼저 선택해주세요.");
+      showToast("반영할 대상 서브시스템을 먼저 선택해주세요.");
       return;
     }
 
@@ -339,9 +339,7 @@ Object.assign(ExcelSync, {
 
       // [요건 4] 업로드 반영 직전 업데이트 날짜 및 시간으로 백업 JSON 생성!
       let backupFilename = "";
-      {
-        backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
-      }
+      backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
 
       const subMeta = sub.subsystems || [];
       if (subMeta.length > 0) {
@@ -353,20 +351,17 @@ Object.assign(ExcelSync, {
       kinds.filter(k => k !== "subsystems" && sub[k].length).forEach(k => SmartMergeCenter._mergeWorkArrayData(k, sub[k], targetSys));
 
       this._ensureWbsAndSubsystemsIntegrity();
-      if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
-      if (typeof rebuildAll === "function") rebuildAll(true);
+      rebuildAll(true);
       BackupHistoryManager.renderBackupHistoryTable();
 
-      if (typeof showToast === "function") {
-        showToast(
-          `[${targetSys} 엑셀 업로드 병합 완료]
+      showToast(
+        `[${targetSys} 엑셀 업로드 병합 완료]
 • 반영 건수: ${kinds.filter(k => sub[k].length).map(k => `${DataSets.io(k).label} ${sub[k].length}건`).join(", ")}
 • 백업 JSON 생성: ${backupFilename}`
-        );
-      }
+      );
     } catch (err) {
       console.error("서브시스템 엑셀 업로드 오류:", err);
-      if (typeof showToast === "function") showToast("서브시스템 엑셀 업로드 중 오류 발생: " + err.message);
+      showToast("서브시스템 엑셀 업로드 중 오류 발생: " + err.message);
     }
   },
 
@@ -429,8 +424,7 @@ Object.assign(ExcelSync, {
       });
 
       this._ensureWbsAndSubsystemsIntegrity();
-      if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
-      if (typeof rebuildAll === "function" && !opts.noRebuild) rebuildAll();
+      if (!opts.noRebuild) rebuildAll();
 
       if (!opts.silent) showToast(
         I18N.t("엑셀 파일로부터 성공적으로 데이터를 로드했습니다.") + "\n(" + kinds.filter(k => bucket[k].length).map(k => `${DataSets.io(k).label}: ${bucket[k].length}건`).join(", ") + ")"
