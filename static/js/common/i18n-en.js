@@ -13,6 +13,7 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "엑셀 파일로부터 성공적으로 데이터를 로드했습니다.": "Loaded the data from the Excel file.",
 
     "💡 고른 주차에 작성 완료된 통합 · 서브시스템 주간보고와 그 시점의 진척 자료로 만듭니다. 색상 · 글꼴은 [보고서 설정]을 따릅니다.": "💡 Built from the completed weekly reports of the selected week and the progress data at that time. Colours and fonts follow [Report settings].",
     "💡 기준일 주차에 작성 완료된 통합·서브시스템 주간보고를 모아 만듭니다. 색상 · 글꼴 · 파일 약칭은 [보고 > 보고서 설정]에서 정합니다.": "💡 Built from the completed overall and subsystem weekly reports of the report-date week. Colours, fonts and file code are set in [Reports > Report settings].",
@@ -5193,6 +5194,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "{n}주차": "Week {n}",
     "전체 {n}건 · 미결 {o}건 · 조치율 {r}%": "Total {n} · open {o} · resolved {r}%",
     "{id} 을(를) 삭제할까요?": "Delete {id}?",
     "📥 엑셀 다운로드: {name}": "📥 Excel downloaded: {name}",

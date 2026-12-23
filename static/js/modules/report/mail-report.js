@@ -7,17 +7,6 @@
 var MailReport = {
   _tone: "casual", // "casual" (일상 메일체) | "formal" (간결 보고체)
 
-  _resolveWeek(weekNum) {
-    if (weekNum) return parseInt(weekNum, 10);
-    if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.listWeek) return parseInt(WeeklyReportManager.listWeek, 10);
-    if (typeof ExecReport !== "undefined" && typeof ExecReport.week === "function") return ExecReport.week();
-    if (typeof WeeklyReportManager !== "undefined" && typeof WeeklyReportManager.getAllWeeks === "function") {
-      const ws = WeeklyReportManager.getAllWeeks();
-      if (ws && ws.length) return ws[ws.length - 1].weekNum;
-    }
-    return 1;
-  },
-
   _activePhaseOf(wbs, sys, refDate) {
     const phases = wbs.filter(t => t && t.system === sys && t.level === 2);
     if (!phases.length) return "진행 중";
@@ -44,25 +33,10 @@ var MailReport = {
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
     const projName = cfg.projectName || "프로젝트";
-    const wn = this._resolveWeek(weekNum);
-
-    let wObj = null, nextWObj = null, integ = null, pmRep = null, sysReps = {};
-    if (typeof WeeklyReportManager !== "undefined" && typeof WeeklyReportManager.getAllWeeks === "function") {
-      const weeks = WeeklyReportManager.getAllWeeks() || [];
-      wObj = weeks.find(w => w.weekNum === wn) || weeks[weeks.length - 1] || null;
-      if (wObj) {
-        nextWObj = weeks.find(w => w.weekNum === (wObj.weekNum + 1)) || null;
-        try { integ = WeeklyReportManager.buildWeekIntegrated(wObj.weekNum); } catch (e) { integ = null; }
-        try { pmRep = WeeklyReportManager._findSaved(wObj, "ALL", "") || null; } catch (e) { pmRep = null; }
-        subs.forEach(s => {
-          const nm = s.name || s.code;
-          try {
-            const r = WeeklyReportManager._findSaved(wObj, "SYS", nm);
-            if (r) sysReps[nm] = r;
-          } catch (e) {}
-        });
-      }
-    }
+    // 주차 자료는 ReportData 한 곳 (PPT · 보기와 같은 자료) — 메일은 저장한 보고만
+    const d = ReportData.week(weekNum);
+    const wn = d.weekNum, wObj = d.wObj, nextWObj = d.nextWObj, integ = d.integ, pmRep = d.saved.ALL, sysReps = {};
+    Object.keys(d.saved.SYS).forEach(nm => { if (d.saved.SYS[nm]) sysReps[nm] = d.saved.SYS[nm]; });
     const wkStart = (wObj && wObj.startDate) || refDate;
     const wkEnd = (wObj && wObj.endDate) || refDate;
     const nxtStart = (nextWObj && nextWObj.startDate) || (integ && integ.nextStartDate) || wkEnd;

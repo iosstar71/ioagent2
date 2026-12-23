@@ -550,8 +550,8 @@ var ReportTabs = {
       if (list) list.innerHTML = "";
       return;
     }
-    const rep = WeeklyReportManager.buildWeekIntegrated(wn) || {}, f = rep.integratedFrom || {};
-    const total = (f.done || []).length + (f.missing || []).length;
+    const rep = deck.c.integ || {}, f = { done: deck.c.done, missing: deck.c.missing };   // 같은 주차 자료 (ReportData)
+    const total = f.done.length + f.missing.length;
     if (info) info.innerHTML = `
       <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel || "")}</b> · 장표 ${deck.slides.length}장</div>
       <div class="exec-report-line">테마: <b>${(typeof DeckTemplate !== "undefined" && DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>

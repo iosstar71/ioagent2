@@ -317,19 +317,7 @@ const SmartMergeCenter = {
     else if (itemType === "subsystems") records = subsystemsMeta;
     else { const io = DataSets.io(itemType), all = (io && DataRegistry.get(io.data)) || []; records = isAll ? all : all.filter(d => d.system === scope); }
 
-    const rows = [
-      { cells: schema.map(c => c.label), styleId: 1, height: 25 }
-    ];
-    records.forEach(r => {
-      const rowCells = schema.map(c => {
-        if ((itemType === "wbs" && ["level", "weight", "pProg", "aProg"].includes(c.key)) || (itemType === "subsystems" && c.key === "weight")) {
-          const num = parseFloat(r[c.key]);
-          return isNaN(num) ? 0 : num;
-        }
-        return ExcelSync.formatExportCell(itemType, c.key, ListKit.excelValue(itemType, r, c.key));
-      });
-      rows.push({ cells: rowCells, styleId: 2, height: 20 });
-    });
+    const rows = ExcelSync.sheetRows(itemType, records);   // 엑셀 시트 한 장 (모든 내려받기가 같은 꼴)
 
     const blob = ExcelSync._buildXlsxBlob([
       { name: (DataSets.io(itemType) || {}).sheet || itemType.toUpperCase(), colWidths: schema.map(c => c.width || 18), rows }
@@ -642,24 +630,14 @@ const SmartMergeCenter = {
     ExcelSync.SECTION_META.forEach(sec => {
       const schema = ExcelSync.TAB_SCHEMAS[sec.key];
       const data = ExcelSync.getTabData(sec.key);
-      const sRows = [{ cells: schema.map(c => c.label), styleId: 1, height: 25 }];
-      data.forEach(r => {
-        const rowCells = schema.map(c => {
-          if ((sec.key === "wbs" && ["level", "weight", "pProg", "aProg"].includes(c.key)) || (sec.key === "subsystems" && c.key === "weight")) {
-            const num = parseFloat(r[c.key]);
-            return isNaN(num) ? 0 : num;
-          }
-          return ExcelSync.formatExportCell(sec.key, c.key, r[c.key]);
-        });
-        sRows.push({ cells: rowCells, styleId: 2, height: 20 });
-      });
+      const sRows = ExcelSync.sheetRows(sec.key, data);
       sheets.push({ name: sec.sheetName, colWidths: schema.map(c => c.width || 16), rows: sRows });
     });
 
     // 이 프로젝트 참여자 (관리자 제외) — 올리면 그 프로젝트의 역할 · 담당으로 들어감
     const uSchema = ExcelSync.TAB_SCHEMAS.users;
     sheets.push({ name: DataSets.io("users").sheet, colWidths: uSchema.map(c => c.width || 18),
-      rows: [{ cells: uSchema.map(c => c.label), styleId: 1, height: 25 }].concat(this._projectUserRows(false).map(r => ({ cells: uSchema.map(c => ExcelSync.formatExportCell("users", c.key, r[c.key])), styleId: 2, height: 20 }))) });
+      rows: ExcelSync.sheetRows("users", this._projectUserRows(false)) });
     // 공유 자료 시트: 주간보고 · 회의록, 게시판이 있는 판(Workgroup)은 공지 · 게시판도 (엑셀 백업으로 되살릴 때 빠지지 않게)
     const board = !!document.getElementById("tab-notices");
     Object.keys(this.COLLAB_DEFS).filter(k => board || ["weekly", "meetings"].includes(k)).forEach(k => sheets.push(this._collabSheet(k, "ALL")));

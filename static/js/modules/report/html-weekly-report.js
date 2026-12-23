@@ -4,17 +4,6 @@
 // =============================================================================
 
 var HtmlWeeklyReport = {
-  _resolveWeek(weekNum) {
-    if (weekNum) return parseInt(weekNum, 10);
-    if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.listWeek) return parseInt(WeeklyReportManager.listWeek, 10);
-    if (typeof ExecReport !== "undefined" && typeof ExecReport.week === "function") return ExecReport.week();
-    if (typeof WeeklyReportManager !== "undefined" && typeof WeeklyReportManager.getAllWeeks === "function") {
-      const ws = WeeklyReportManager.getAllWeeks();
-      if (ws && ws.length) return ws[ws.length - 1].weekNum;
-    }
-    return 1;
-  },
-
   collect(weekNum) {
     const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
     const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
@@ -25,85 +14,27 @@ var HtmlWeeklyReport = {
     const meetings = (typeof meetingsData !== "undefined" && Array.isArray(meetingsData)) ? meetingsData : [];
     const patches = (typeof patchData !== "undefined" && Array.isArray(patchData)) ? patchData : [];
 
-    const wn = this._resolveWeek(weekNum);
-    const Wm = WeeklyReportManager;
-    const weeks = (typeof Wm !== "undefined" && typeof Wm.getAllWeeks === "function") ? (Wm.getAllWeeks() || []) : [];
-    const wObj = weeks.find(w => w.weekNum === wn) || weeks[weeks.length - 1] || {
-      weekNum: wn, startDate: cfg.reportDate || "", endDate: cfg.reportDate || "", fullLabel: `${wn}주차`
-    };
-    const nextWObj = weeks.find(w => w.weekNum === (wObj.weekNum + 1)) || {
-      startDate: wObj.endDate || "", endDate: wObj.endDate || ""
-    };
-
-    const integ = (typeof Wm !== "undefined" && typeof Wm.buildWeekIntegrated === "function")
-      ? Wm.buildWeekIntegrated(wObj.weekNum) : {};
-    const pmSaved = (typeof Wm !== "undefined" && typeof Wm._findSaved === "function")
-      ? (Wm._findSaved(wObj, "ALL", "") || null) : null;
-    const curLive = (typeof Wm !== "undefined" && Wm.currentWeekReport && Wm.currentWeekReport.weekNo === wObj.weekNum)
-      ? Wm.currentWeekReport : null;
-    const liveAll = (curLive && (curLive.scope || "ALL") === "ALL") ? curLive : null;
-    let pmAuto = null;
-    if (!pmSaved && typeof Wm !== "undefined" && typeof Wm.buildReport === "function") {
-      try { pmAuto = Wm.buildReport(wObj, "ALL", ""); } catch (e) {}
-    }
-    const order = (typeof getAllSubsystemNames === "function")
-      ? getAllSubsystemNames() : subs.map(s => s.name || s.code);
-
-    const sysReports = order.map(sy => {
-      let rep = (typeof Wm !== "undefined" && typeof Wm._findSaved === "function") ? Wm._findSaved(wObj, "SYS", sy) : null;
-      if (!rep && curLive && curLive.scope === "SYS" && curLive.scopeValue === sy) rep = curLive;
-      if (!rep && typeof Wm !== "undefined" && typeof Wm.buildReport === "function") {
-        try { rep = Wm.buildReport(wObj, "SYS", sy); } catch (e) {}
-      }
-      rep = rep || {};
-      const meta = subs.find(s => (s.name || s.code) === sy) || {};
+    // 주차 자료는 ReportData 한 곳 (PPT · 메일과 같은 자료)
+    const d = ReportData.week(weekNum);
+    const wn = d.weekNum, wObj = d.wObj, nextWObj = d.nextWObj || { startDate: wObj.endDate || "", endDate: wObj.endDate || "" }, integ = d.integ;
+    const pmSaved = d.saved.ALL, order = d.order, yr = d.yr, wk = d.wk, docNo = d.docNo;
+    const sysReports = d.sysReps.map((rep, i) => {
+      const sy = order[i], meta = subs.find(s => (s.name || s.code) === sy) || {};
       return {
-        id: rep.id || `WR-W${wObj.weekNum}-S-${sy}`,
-        system: sy,
-        author: rep.author || meta.pm || "-",
-        status: rep.status || "AUTO",
-        currentWeekSummary: rep.currentWeekSummary || "",
-        nextWeekSummary: rep.nextWeekSummary || "",
-        issuesNotes: rep.issuesNotes || "",
-        currentWeekTasks: Array.isArray(rep.currentWeekTasks) ? rep.currentWeekTasks : [],
-        nextWeekTasks: Array.isArray(rep.nextWeekTasks) ? rep.nextWeekTasks : []
+        id: rep.id || `WR-W${wObj.weekNum}-S-${sy}`, system: sy, author: rep.author || meta.pm || "-", status: rep.status || "AUTO",
+        currentWeekSummary: rep.currentWeekSummary || "", nextWeekSummary: rep.nextWeekSummary || "", issuesNotes: rep.issuesNotes || "",
+        currentWeekTasks: Array.isArray(rep.currentWeekTasks) ? rep.currentWeekTasks : [], nextWeekTasks: Array.isArray(rep.nextWeekTasks) ? rep.nextWeekTasks : []
       };
     });
-
-    const expData = (typeof WeeklyExport !== "undefined" && typeof WeeklyExport.data === "function")
-      ? WeeklyExport.data(integ) : {};
-    const metrics = expData.metrics || (typeof WeeklyExport !== "undefined" && WeeklyExport._metrics ? WeeklyExport._metrics() : {
-      totalPlan: 0, totalActual: 0, achieveRate: "0", subsystemRows: []
-    });
-    const planCurve = (expData.planCurve && expData.planCurve.length)
-      ? expData.planCurve
-      : ((typeof WeeklyExport !== "undefined" && WeeklyExport._planCurve) ? WeeklyExport._planCurve() : []);
-
-    const codeRaw = (typeof WeeklyExport !== "undefined" && WeeklyExport.fileCode)
-      ? (String(WeeklyExport.fileCode() || "PRJ").replace(/^SK[-_]?/i, "") || "PRJ") : "PRJ";
-    const yr = wObj.year || String(wObj.startDate || cfg.reportDate || new Date().getFullYear()).slice(0, 4);
-    const wk = String(wObj.weekNum || wn).padStart(2, "0");
-    const docNo = `${codeRaw}_주간보고서_${yr}W${wk}`;
-
-    const pmSrc = pmSaved || (integ && (integ.currentWeekSummary || integ.nextWeekSummary || integ.issuesNotes) ? integ : null) || liveAll || pmAuto || integ || {};
-    const pickPmField = field => {
-      const cands = [
-        pmSaved && pmSaved[field],
-        integ && integ[field],
-        liveAll && liveAll[field],
-        pmAuto && pmAuto[field]
-      ];
-      for (let i = 0; i < cands.length; i++) {
-        const s = String(cands[i] || "").trim();
-        if (s) return s;
-      }
-      return "";
-    };
+    const expData = d.data, metrics = d.metrics;
+    const planCurve = expData.planCurve || [];
+    const pmSrc = pmSaved || (integ.currentWeekSummary || integ.nextWeekSummary || integ.issuesNotes ? integ : null) || d.liveAll || d.pmAuto || integ;
+    const pickPmField = d.pmField;
     const doneCnt = sysReports.filter(r => r.status === "DONE").length;
 
     return {
       docNo,
-      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}_${DayUtil.today().replace(/-/g, "")}.html`,
+      fileName: d.fileName("html"),
       doneCnt,
       totalSys: order.length,
       payload: {

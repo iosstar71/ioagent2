@@ -77,25 +77,25 @@ const ExcelSync = {
       { key: "name", label: "서브시스템명", width: 20 },
       { key: "type", label: "프로젝트유형(SDLC/REQ)", width: 22 },
       { key: "sdlcCode", label: "SDLC타입코드", width: 16 },
-      { key: "weight", label: "가중치(%)", width: 12 },
+      { key: "weight", label: "가중치(%)", width: 12, num: true },
       { key: "importance", label: "중요도", width: 12 },
       { key: "pm", label: "담당자", width: 14 },
       { key: "desc", label: "Task개요", width: 42 }
     ],
     wbs: [
       { key: "id", label: "ID", width: 12 },
-      { key: "level", label: "레벨", width: 8 },
+      { key: "level", label: "레벨", width: 8, num: true },
       { key: "system", label: "서브시스템", width: 16 },
       { key: "name", label: "Task", width: 34 },
-      { key: "weight", label: "가중치(%)", width: 12 },
+      { key: "weight", label: "가중치(%)", width: 12, num: true },
       { key: "importance", label: "중요도", width: 12 },
       { key: "reqId", label: "요구사항 ID", width: 16 },
       { key: "pStart", label: "계획시작일", width: 16 },
       { key: "pEnd", label: "계획종료일", width: 16 },
       { key: "aStart", label: "실제 시작일", width: 16 },
       { key: "aEnd", label: "실제 종료일", width: 16 },
-      { key: "pProg", label: "계획(%)", width: 11 },
-      { key: "aProg", label: "실적(%)", width: 11 },
+      { key: "pProg", label: "계획(%)", width: 11, num: true },
+      { key: "aProg", label: "실적(%)", width: 11, num: true },
       { key: "owner", label: "담당자", width: 14 },
       { key: "output", label: "산출물 / 조치계획", width: 24 },
       { key: "pred", label: "선행 Task", width: 16 },
@@ -110,13 +110,18 @@ const ExcelSync = {
     dep: null,
   },
 
-  SECTION_META: [
-    { key: "wbs", sheetName: "1_WBS공정표", title: "1. WBS 공정표 데이터 (WBS Master)" },
-    { key: "subsystems", sheetName: "2_서브시스템기준정보", title: "2. 서브시스템 기준정보 (Subsystems Meta)" },
-    { key: "req", sheetName: "3_요구사항REQ", title: "3. 요구사항 관리 데이터 (Requirements REQ)" },
-    { key: "voc", sheetName: "4_VOC이슈관리", title: "4. 추가 VOC 및 이슈 관리 데이터 (VOC List)" },
-    { key: "defects", sheetName: "5_테스트결함관리", title: "5. 테스트 결함 관리 데이터 (Test Defects)" }
-  ],
+  // 전체 엑셀 통합 파일의 묶음 = 자료 종류(datasets.js io) 중 wb 가 있는 것, 시트 이름도 io 한 곳
+  get SECTION_META() { return DataSets.ioList().filter(io => io.wb).map((io, i) => ({ key: io.k, sheetName: io.sheet, title: `${i + 1}. ${io.wb}` })); },
+  // 시트 한 장의 행: 머리줄 + 자료 줄 — 숫자 칸(num)은 숫자로, 목록 칸은 목록이 정한 값(ListKit.excelValue) · 날짜 꼴(formatExportCell)
+  //  모든 엑셀 내려받기(화면별 · 자료 내려받기 · 통합 파일 · 서브시스템 파일)가 이것 하나로 씀
+  sheetRows(kind, records, opts = {}) {
+    const schema = this.TAB_SCHEMAS[kind] || [];
+    const head = (opts.title ? [{ cells: [opts.title], styleId: 3, height: 26 }] : []).concat([{ cells: schema.map(c => c.label), styleId: 1, height: 24 }]);
+    return head.concat((records || []).map(r => ({
+      cells: schema.map(c => c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key))),
+      styleId: opts.rootStyle && opts.rootStyle(r) ? 3 : 2, height: 20
+    })));
+  },
 
   // 헤더 별칭 매핑 (화면 테이블 복사본이나 변형된 헤더도 자동 인식)
   HEADER_ALIASES: {
@@ -223,15 +228,7 @@ const ExcelSync = {
     return this.sanitizeFormulaInjection(val);
   },
 
-  getTabData(tabKey) {
-    if (tabKey === "wbs") return wbsData;
-    if (tabKey === "deliverables") return deliverablesData;
-    if (tabKey === "req") return reqMasterData;
-    if (tabKey === "voc") return vocData;
-    if (tabKey === "defects") return (typeof defectData !== "undefined" && Array.isArray(defectData)) ? defectData : [];
-    if (tabKey === "subsystems") return subsystemsMeta;
-    return [];
-  },
+  getTabData(tabKey) { const io = DataSets.io(tabKey); return (io && DataRegistry.get(io.data)) || []; },   // 자료 종류 → 자료 묶음 (datasets.js io)
 
   _crc32(bytes) {
     const table = this._getCrcTable();
@@ -279,31 +276,9 @@ const ExcelSync = {
   exportMasterWorkbook() {
     const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2026-11-04";
 
-    // 시트 1: 통합 마스터 시트 (5개 섹션을 한 시트에서도 볼 수 있고, 개별 시트로도 분리 제공)
+    // 시트 1: 통합 마스터 시트 (묶음마다 제목 + 행) — 묶음별 시트도 함께
     const masterRows = [];
-    this.SECTION_META.forEach((sec) => {
-      const schema = this.TAB_SCHEMAS[sec.key];
-      const data = this.getTabData(sec.key);
-
-      masterRows.push({ cells: [sec.title], styleId: 3, height: 28 });
-      masterRows.push({ cells: schema.map((c) => c.label), styleId: 1, height: 24 });
-
-      data.forEach((r) => {
-        const rowCells = schema.map((c) => {
-          if (
-            (sec.key === "wbs" && (c.key === "level" || c.key === "weight" || c.key === "pProg" || c.key === "aProg")) ||
-            (sec.key === "subsystems" && c.key === "weight")
-          ) {
-            const num = parseFloat(r[c.key]);
-            return isNaN(num) ? 0 : num;
-          }
-          return this.formatExportCell(sec.key, c.key, r[c.key]);
-        });
-        masterRows.push({ cells: rowCells, styleId: 2, height: 20 });
-      });
-
-      masterRows.push({ cells: [], styleId: 0, height: 14 });
-    });
+    this.SECTION_META.forEach(sec => { masterRows.push(...this.sheetRows(sec.key, this.getTabData(sec.key), { title: sec.title }), { cells: [], styleId: 0, height: 14 }); });
 
     const sheets = [
       {
@@ -313,32 +288,8 @@ const ExcelSync = {
       }
     ];
 
-    // 개별 탭 시트도 함께 추가하여 엑셀에서 시트별로도 편집 가능하도록 구성
-    this.SECTION_META.forEach((sec) => {
-      const schema = this.TAB_SCHEMAS[sec.key];
-      const data = this.getTabData(sec.key);
-      const sheetRows = [
-        { cells: schema.map((c) => c.label), styleId: 1, height: 25 }
-      ];
-      data.forEach((r) => {
-        const rowCells = schema.map((c) => {
-          if (
-            (sec.key === "wbs" && (c.key === "level" || c.key === "weight" || c.key === "pProg" || c.key === "aProg")) ||
-            (sec.key === "subsystems" && c.key === "weight")
-          ) {
-            const num = parseFloat(r[c.key]);
-            return isNaN(num) ? 0 : num;
-          }
-          return this.formatExportCell(sec.key, c.key, r[c.key]);
-        });
-        sheetRows.push({ cells: rowCells, styleId: 2, height: 20 });
-      });
-      sheets.push({
-        name: sec.sheetName,
-        colWidths: schema.map((c) => c.width || 16),
-        rows: sheetRows
-      });
-    });
+    // 묶음별 시트 (엑셀에서 시트마다 고쳐 올릴 수 있게)
+    this.SECTION_META.forEach(sec => sheets.push({ name: sec.sheetName, colWidths: (this.TAB_SCHEMAS[sec.key] || []).map(c => c.width || 16), rows: this.sheetRows(sec.key, this.getTabData(sec.key)) }));
 
     const blob = this._buildXlsxBlob(sheets);
     this._triggerDownload(blob, this.stdName("전체데이터", [], "xlsx"));
@@ -358,33 +309,12 @@ const ExcelSync = {
     const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : "2026-11-06";
     const subCode = (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSys) : targetSys;
 
-    const filterBySys = (tabKey) => {
-      if (tabKey === "subsystems") return subsystemsMeta.filter(s => s.name === targetSys);
-      if (tabKey === "wbs") return wbsData.filter(d => d.system === targetSys);
-      if (tabKey === "deliverables") return deliverablesData.filter(d => d.system === targetSys);
-      if (tabKey === "req") return reqMasterData.filter(r => r.system === targetSys);
-      if (tabKey === "voc") return vocData.filter(v => v.system === targetSys);
-      return [];
-    };
-
-    const sheets = this.SECTION_META.map((sec) => {
-      const schema = this.TAB_SCHEMAS[sec.key];
-      const records = filterBySys(sec.key);
-      const sheetRows = [
-        { cells: [`[${targetSys}] ${sec.title} (기준일: ${repDate})`], styleId: 3, height: 26 },
-        { cells: schema.map((c) => c.label), styleId: 1, height: 24 }
-      ];
-      records.forEach((rec) => {
-        const rowCells = schema.map((c) => (rec[c.key] !== undefined && rec[c.key] !== null ? rec[c.key] : ""));
-        const isRoot = sec.key === "wbs" && Number(rec.level) === 1;
-        sheetRows.push({ cells: rowCells, styleId: isRoot ? 3 : 2, height: 20 });
-      });
-      return {
-        name: sec.sheetName,
-        colWidths: schema.map((c) => c.width || 16),
-        rows: sheetRows
-      };
-    });
+    // 그 서브시스템의 행만 (자료 종류 io 로 자료 묶음을 찾음)
+    const rowsOf = kind => kind === "subsystems" ? subsystemsMeta.filter(s => s.name === targetSys) : ((DataRegistry.get(DataSets.io(kind).data) || []).filter(d => d.system === targetSys));
+    const sheets = this.SECTION_META.map(sec => ({
+      name: sec.sheetName, colWidths: (this.TAB_SCHEMAS[sec.key] || []).map(c => c.width || 16),
+      rows: this.sheetRows(sec.key, rowsOf(sec.key), { title: `[${targetSys}] ${sec.title} (기준일: ${repDate})`, rootStyle: r => sec.key === "wbs" && Number(r.level) === 1 })
+    }));
 
     const blob = this._buildXlsxBlob(sheets);
     const filename = ExcelSync.stdName("서브시스템", [subCode], "xlsx");

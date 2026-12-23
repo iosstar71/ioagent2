@@ -158,43 +158,14 @@ var ExecDeck = {
     if (typeof persistChanges === "function") persistChanges();
   },
 
+  // 주차 자료는 ReportData 한 곳 (보기 · HTML · 메일과 같은 자료)
   collect(weekNum) {
-    const Wm = WeeklyReportManager;
-    const weeks = Wm.getAllWeeks();
-    const wObj = weeks.find(w => w.weekNum === parseInt(weekNum, 10));
-    if (!wObj) return null;
-    const integ = Wm.buildWeekIntegrated(weekNum);
-    const pmRep = (typeof Wm._findSaved === "function") ? (Wm._findSaved(wObj, "ALL", "") || null) : null;
-    const order = getAllSubsystemNames();
-    const isDone = r => r && (r.status || "DONE") === "DONE";
-    const doneSysReps = order.map(sy => Wm._findSaved(wObj, "SYS", sy)).filter(isDone);
-    // 작성완료(DONE) 우선 → 작성중(DRAFT) → 미작성 서브시스템은 WBS 기준 읽기 전용 자동 생성본으로 장표 출력
-    const sysReps = order.map(sy => {
-      const saved = Wm._findSaved(wObj, "SYS", sy);
-      if (saved) return saved;
-      if (typeof Wm.buildReport === "function") {
-        try { return Wm.buildReport(wObj, "SYS", sy); } catch (e) {}
-      }
-      return {
-        scope: "SYS", scopeValue: sy, startDate: wObj.startDate, endDate: wObj.endDate,
-        currentWeekTasks: [], nextWeekTasks: [], issuesNotes: "", status: "AUTO"
-      };
-    });
-    const data = WeeklyExport.data(integ);
-    const m = data.metrics || {};
-    const codeRaw = String(WeeklyExport.fileCode() || "PRJ").replace(/^SK[-_]?/i, "") || "PRJ";
-    const yr = wObj.year || String(wObj.startDate || "").slice(0, 4) || String(new Date().getFullYear());
-    const wk = String(wObj.weekNum).padStart(2, "0");
+    const d = ReportData.week(weekNum, { strict: true });
+    if (!d) return null;
     return {
-      wObj, integ, pmRep, data, m, order,
-      sysReps,
-      done: doneSysReps.map(r => r.scopeValue),
-      missing: order.filter(s => !doneSysReps.some(r => r.scopeValue === s)),
-      projName: data.projectName || projectConfig.projectName || "프로젝트",
-      pal: ExcelSync.getExportThemePalette(),
-      author: (integ && integ.author) || (AuthManager.getCurrentUser() || {}).name || "",
-      docNo: `${codeRaw}_주간보고서_${yr}W${wk}`,
-      fileName: `${ProjectCode.fileHead()}_주간보고서_${yr}W${wk}_${DayUtil.today().replace(/-/g, "")}.pptx`
+      wObj: d.wObj, integ: d.integ, pmRep: d.saved.ALL, data: d.data, m: d.metrics, order: d.order,
+      sysReps: d.sysReps, done: d.done, missing: d.missing, projName: d.projName,
+      pal: ExcelSync.getExportThemePalette(), author: d.author, docNo: d.docNo, fileName: d.fileName("pptx")
     };
   },
 

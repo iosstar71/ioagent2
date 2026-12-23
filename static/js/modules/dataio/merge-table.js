@@ -128,14 +128,8 @@ var MergeTable = {
     if (this.COLLAB.includes(k)) return SmartMergeCenter._collabSheet(k, it.unit === "prj" ? "ALL" : scope);
     const schema = ExcelSync.TAB_SCHEMAS[k];
     if (!schema) return null;
-    const nums = { wbs: ["level", "weight", "pProg", "aProg"], subsystems: ["weight"] }[k] || [];
     const recs = k === "users" ? SmartMergeCenter._projectUserRows(true) : this.records(k, scope);
-    const rows = [{ cells: schema.map(c => c.label), styleId: 1, height: 25 }].concat(recs.map(r => ({
-      cells: schema.map(c => {
-        if (nums.includes(c.key)) { const n = parseFloat(r[c.key]); return isNaN(n) ? 0 : n; }
-        return ExcelSync.formatExportCell(k, c.key, ListKit.excelValue(k, r, c.key));
-      }), styleId: 2, height: 20
-    })));
+    const rows = ExcelSync.sheetRows(k, recs);   // 엑셀 시트 한 장 (모든 내려받기가 같은 꼴)
     return { name: (DataSets.io(k) || {}).sheet || k.toUpperCase(), colWidths: schema.map(c => c.width || 16), rows };
   },
   download(format) {

@@ -43,15 +43,12 @@ Object.assign(ExcelSync, {
   // ---------------------------------------------------------------------------
   // 4. 섹션/헤더 자동 인식 및 데이터 정규화 엔진
   // ---------------------------------------------------------------------------
+  // 통합 파일의 묶음 제목 줄 → 자료 종류 (datasets.js io.wb — 번호 없이 한국어 제목 또는 괄호 안 영어, 예전 파일의 번호가 달라도 알아봄)
   _detectSectionTitle(cells) {
     const joined = cells.join(" ").trim();
-    if (joined.includes("1. WBS 공정표 데이터") || joined.includes("WBS Master")) return "wbs";
-    if (joined.includes("2. 서브시스템 기준정보") || joined.includes("Subsystems Meta")) return "subsystems";
-    if (joined.includes("3. 산출물 관리 데이터") || joined.includes("Deliverables")) return "deliverables";
-    if (joined.includes("4. 요구사항 관리 데이터") || joined.includes("Requirements REQ")) return "req";
-    if (joined.includes("5. 추가 VOC 및 이슈") || joined.includes("VOC List")) return "voc";
-    if (joined.includes("6. 테스트 결함 관리 데이터") || joined.includes("Test Defects")) return "defects";
-    return null;
+    if (!joined) return null;
+    const hit = DataSets.ioList().find(io => io.wb && (joined.includes(io.wb.replace(/\s*\(.*\)$/, "")) || joined.includes((io.wb.match(/\(([^)]+)\)/) || [])[1] || "\u0000")));
+    return hit ? hit.k : null;
   },
 
 
@@ -262,6 +259,38 @@ Object.assign(ExcelSync, {
 
 
   // 서브시스템별 엑셀(.xlsx) 업로드 병합 (업로드 시 업데이트 날짜·시간 백업 JSON 자동 생성)
+  // 통합 · 서브시스템 엑셀 파일 읽기 (두 올리기가 같은 규칙): 자료 종류별 행 묶음
+  //  읽을 자료 = 자료 종류(io) 중 서브시스템 단위로 바꾸는 것 + 서브시스템 기준정보 (엑셀 열이 있는 것)
+  //  시트 이름(io.rx) → 묶음 제목 줄(io.wb) → 머리줄(열 정의의 머리글 · 별칭) 순으로 어느 자료인지 알아봄, 여러 시트면 먼저 채워진 것
+  //  skip(sheet, 이름) 이 true 면 그 시트는 읽지 않음 (통합 파일의 기준정보 · 멤버 · 협업 시트)
+  _uploadKinds() { return DataSets.ioList().filter(io => (io.group === "work" || io.k === "subsystems") && this.TAB_SCHEMAS[io.k]).map(io => io.k); },
+  _readBuckets(sheets, skip) {
+    const kinds = this._uploadKinds(), newBucket = () => { const o = {}; kinds.forEach(k => { o[k] = []; }); return o; };
+    const bucket = newBucket();
+    sheets.forEach((sheet, sIdx) => {
+      const sName = (sheet.name || "").toLowerCase();
+      if (skip && skip(sheet, sName)) return;
+      const byName = DataSets.ioList().find(io => kinds.includes(io.k) && io.rx && new RegExp(io.rx, "i").test(sName));
+      let currentSection = byName ? byName.k : ((sName.includes("기준정보") || sName.includes("subsystem")) ? "subsystems" : null);
+      let currentColMap = currentSection ? this._buildDefaultColMap(currentSection) : null;
+      const local = newBucket();
+      sheet.rows.forEach(cells => {
+        const secTitle = this._detectSectionTitle(cells);
+        if (secTitle) { currentSection = secTitle; currentColMap = this._buildDefaultColMap(secTitle); return; }
+        const headerMatch = this._matchHeaderToSchema(cells);
+        if (headerMatch) { currentSection = headerMatch.tabKey; currentColMap = headerMatch.colMap; return; }
+        if (!currentSection && sIdx === 0 && sheets.length === 1) { currentSection = "wbs"; currentColMap = this._buildDefaultColMap("wbs"); }
+        if (!currentSection || !local[currentSection]) return;
+        const rawObj = this._extractRowObject(currentSection, cells, currentColMap);
+        if (!rawObj) return;
+        const norm = this._normalizeRowData(currentSection, rawObj, local[currentSection].length);
+        if (norm) local[currentSection].push(norm);
+      });
+      kinds.forEach(k => { if (!bucket[k].length && local[k].length) bucket[k] = local[k]; });
+    });
+    return { kinds, bucket };
+  },
+
   async importSubsystemWorkbook(e, targetSysArg) {
     const file = e && e.target && e.target.files ? e.target.files[0] : (e instanceof File ? e : null);
     if (e && e.target) e.target.value = "";
@@ -277,53 +306,7 @@ Object.assign(ExcelSync, {
 
     try {
       const sheets = await this._parseUploadedFile(file);
-      const bucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [] };
-
-      sheets.forEach((sheet, sIdx) => {
-        let currentSection = null;
-        let currentColMap = null;
-        const sName = (sheet.name || "").toLowerCase();
-        if (sName.includes("wbs") || sName.includes("공정")) currentSection = "wbs";
-        else if (sName.includes("서브시스템") || sName.includes("기준")) currentSection = "subsystems";
-        else if (sName.includes("산출물")) currentSection = "deliverables";
-        else if (sName.includes("요구사항") || sName.includes("req")) currentSection = "req";
-        else if (sName.includes("voc") || sName.includes("이슈")) currentSection = "voc";
-        if (currentSection) currentColMap = this._buildDefaultColMap(currentSection);
-
-        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
-
-        sheet.rows.forEach((cells) => {
-          const secTitle = this._detectSectionTitle(cells);
-          if (secTitle) {
-            currentSection = secTitle;
-            currentColMap = this._buildDefaultColMap(secTitle);
-            return;
-          }
-          const headerMatch = this._matchHeaderToSchema(cells);
-          if (headerMatch) {
-            currentSection = headerMatch.tabKey;
-            currentColMap = headerMatch.colMap;
-            return;
-          }
-          if (!currentSection && sIdx === 0 && sheets.length === 1) {
-            currentSection = "wbs";
-            currentColMap = this._buildDefaultColMap("wbs");
-          }
-          if (currentSection) {
-            const rawObj = this._extractRowObject(currentSection, cells, currentColMap);
-            if (rawObj) {
-              const norm = this._normalizeRowData(currentSection, rawObj, localBucket[currentSection].length);
-              if (norm) localBucket[currentSection].push(norm);
-            }
-          }
-        });
-
-        Object.keys(bucket).forEach((k) => {
-          if (bucket[k].length === 0 && localBucket[k].length > 0) {
-            bucket[k] = localBucket[k];
-          }
-        });
-      });
+      const { kinds, bucket } = this._readBuckets(sheets);
 
       // 대상 서브시스템에 해당하는 데이터만 필터링 (만약 단일 서브시스템 시트여서 system이 비어있거나 동일하면 targetSys로 귀속)
       const filterOrBindSys = (arr, isSubMeta = false) => {
@@ -345,17 +328,11 @@ Object.assign(ExcelSync, {
         return [];
       };
 
-      const subWbs = filterOrBindSys(bucket.wbs);
-      const subDeliv = filterOrBindSys(bucket.deliverables);
-      const subReq = filterOrBindSys(bucket.req);
-      const subVoc = filterOrBindSys(bucket.voc);
-      const subMeta = filterOrBindSys(bucket.subsystems, true);
-
-      const totalCount = subWbs.length + subDeliv.length + subReq.length + subVoc.length + subMeta.length;
+      const sub = {};
+      kinds.forEach(k => { sub[k] = filterOrBindSys(bucket[k], k === "subsystems"); });
+      const totalCount = kinds.reduce((n, k) => n + sub[k].length, 0);
       if (totalCount === 0) {
-        if (typeof showToast === "function") {
-          showToast(`업로드한 엑셀 파일에서 [${targetSys}] 서브시스템에 해당하는 데이터를 찾지 못했습니다.`);
-        }
+        showToast(`업로드한 엑셀 파일에서 [${targetSys}] 서브시스템에 해당하는 데이터를 찾지 못했습니다.`);
         return;
       }
 
@@ -365,30 +342,14 @@ Object.assign(ExcelSync, {
         backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
       }
 
+      const subMeta = sub.subsystems || [];
       if (subMeta.length > 0) {
         const idx = subsystemsMeta.findIndex(s => s.name === targetSys);
         if (idx >= 0) subsystemsMeta[idx] = Object.assign({}, subsystemsMeta[idx], subMeta[0], { name: targetSys });
         else subsystemsMeta.push(Object.assign({}, subMeta[0], { name: targetSys }));
       }
-
-      if (subWbs.length > 0) {
-        Baseline.carry(wbsData, subWbs);   // 엑셀에는 기준선이 없음 — 같은 Task 의 기준선을 이어 받음
-        wbsData = wbsData.filter(d => (d.system || "").trim() !== targetSys);
-        wbsData.push(...subWbs);
-      }
-      if (subDeliv.length > 0) {
-        deliverablesData = deliverablesData.filter(d => (d.system || "").trim() !== targetSys);
-        deliverablesData.push(...subDeliv);
-        deliverablesData.forEach((d, i) => { d.id = i + 1; });
-      }
-      if (subReq.length > 0) {
-        reqMasterData = reqMasterData.filter(r => (r.system || "").trim() !== targetSys);
-        reqMasterData.push(...subReq);
-      }
-      if (subVoc.length > 0) {
-        vocData = vocData.filter(v => (v.system || "").trim() !== targetSys);
-        vocData.push(...subVoc);
-      }
+      // 그 서브시스템의 행만 바꿈 — 자료 종류마다 같은 규칙 (SmartMergeCenter._mergeWorkArrayData: 기준선 이어 받기 · 목록 정리 규칙)
+      kinds.filter(k => k !== "subsystems" && sub[k].length).forEach(k => SmartMergeCenter._mergeWorkArrayData(k, sub[k], targetSys));
 
       this._ensureWbsAndSubsystemsIntegrity();
       if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
@@ -398,7 +359,7 @@ Object.assign(ExcelSync, {
       if (typeof showToast === "function") {
         showToast(
           `[${targetSys} 엑셀 업로드 병합 완료]
-• 반영 건수: WBS ${subWbs.length}건, 산출물 ${subDeliv.length}건, REQ ${subReq.length}건, VOC ${subVoc.length}건
+• 반영 건수: ${kinds.filter(k => sub[k].length).map(k => `${DataSets.io(k).label} ${sub[k].length}건`).join(", ")}
 • 백업 JSON 생성: ${backupFilename}`
         );
       }
@@ -419,8 +380,6 @@ Object.assign(ExcelSync, {
     try {
       const sheets = opts.sheets || await this._parseUploadedFile(file);
       // 묶음 이름은 내보내기 섹션(ExcelSync.SECTION_META)과 같게 — 하나라도 빠지면 그 시트에서 읽기가 멈춤
-      const bucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
-
       // 전체 일괄 파일의 프로젝트 기준정보 · 작업자 시트 (서브시스템 시트로 잘못 읽지 않게 따로 처리)
       const configRows = [], userRows = [];
       const sheetRowsOf = (sheet, tabKey) => {
@@ -440,67 +399,14 @@ Object.assign(ExcelSync, {
         return out;
       };
 
-      // 시트별로 파싱: 통합 마스터 시트가 있으면 우선 파싱하고, 비어있는 섹션은 개별 시트에서 보충
-      sheets.forEach((sheet, sIdx) => {
-        let currentSection = null;
-        let currentColMap = null;
-
-        // 시트 이름으로 기본 섹션 추정
-        const sName = (sheet.name || "").toLowerCase();
-        if (sName.includes("프로젝트기준정보")) { configRows.push(...sheetRowsOf(sheet, "config")); return; }
-        if (sName.includes("작업자") || sName.includes("사용자") || sName.includes("멤버")) { userRows.push(...sheetRowsOf(sheet, "users")); return; }
-        if (/주간보고|회의록|공지|소통/.test(sName)) return;  // 협업 데이터 시트는 SmartMergeCenter._applyCollabSheets 가 처리
-        if (sName.includes("wbs") || sName.includes("공정")) currentSection = "wbs";
-        else if (sName.includes("서브시스템") || sName.includes("기준정보") || sName.includes("subsystem")) currentSection = "subsystems";
-        else if (sName.includes("산출물") || sName.includes("deliverable")) currentSection = "deliverables";
-        else if (sName.includes("요구사항") || sName.includes("req")) currentSection = "req";
-        else if (sName.includes("voc") || sName.includes("이슈")) currentSection = "voc";
-
-        const localBucket = { wbs: [], subsystems: [], deliverables: [], req: [], voc: [], defects: [] };
-
-        sheet.rows.forEach((cells) => {
-          const secTitle = this._detectSectionTitle(cells);
-          if (secTitle) {
-            currentSection = secTitle;
-            currentColMap = this._buildDefaultColMap(secTitle);
-            return;
-          }
-
-          const headerMatch = this._matchHeaderToSchema(cells);
-          if (headerMatch) {
-            currentSection = headerMatch.tabKey;
-            currentColMap = headerMatch.colMap;
-            return;
-          }
-
-          if (!currentSection && sIdx === 0 && sheets.length === 1) {
-            currentSection = "wbs";
-            currentColMap = this._buildDefaultColMap("wbs");
-          }
-
-          if (currentSection) {
-            const rawObj = this._extractRowObject(currentSection, cells, currentColMap);
-            if (rawObj) {
-              const norm = this._normalizeRowData(currentSection, rawObj, localBucket[currentSection].length);
-              if (norm) localBucket[currentSection].push(norm);
-            }
-          }
-        });
-
-        Object.keys(bucket).forEach((k) => {
-          if (bucket[k].length === 0 && localBucket[k].length > 0) {
-            bucket[k] = localBucket[k];
-          }
-        });
+      // 묶음 · 시트 읽기는 서브시스템 파일과 같은 규칙 (_readBuckets) — 기준정보 · 멤버 시트는 따로, 협업 시트는 SmartMergeCenter._applyCollabSheets 가
+      const { kinds, bucket } = this._readBuckets(sheets, (sheet, sName) => {
+        if (sName.includes("프로젝트기준정보")) { configRows.push(...sheetRowsOf(sheet, "config")); return true; }
+        if (sName.includes("작업자") || sName.includes("사용자") || sName.includes("멤버")) { userRows.push(...sheetRowsOf(sheet, "users")); return true; }
+        return /주간보고|회의록|공지|소통/.test(sName);
       });
 
-      const totalLoaded =
-        bucket.wbs.length +
-        bucket.subsystems.length +
-        bucket.deliverables.length +
-        bucket.req.length +
-        bucket.voc.length +
-        bucket.defects.length;
+      const totalLoaded = kinds.reduce((n, k) => n + bucket[k].length, 0);
 
       if (totalLoaded === 0) {
         showToast("업로드한 파일에서 유효한 데이터를 찾지 못했습니다. 엑셀 양식을 확인해주세요.");
@@ -514,19 +420,19 @@ Object.assign(ExcelSync, {
       if (userRows.length && typeof SmartMergeCenter !== "undefined") {
         SmartMergeCenter._mergeUsersList(userRows.map((r, i) => this._normalizeRowData("users", r, i)).filter(Boolean));
       }
-      if (bucket.subsystems.length > 0) subsystemsMeta = bucket.subsystems;
-      if (bucket.wbs.length > 0) { Baseline.carry(wbsData, bucket.wbs); wbsData = bucket.wbs; }   // 엑셀에는 기준선이 없음
-      if (bucket.deliverables.length > 0) deliverablesData = bucket.deliverables;
-      if (bucket.req.length > 0) reqMasterData = bucket.req;
-      if (bucket.voc.length > 0) vocData = bucket.voc;
-      if (bucket.defects.length > 0) DataRegistry.set("defectData", bucket.defects);
+      kinds.forEach(k => {
+        if (!bucket[k].length) return;
+        if (k === "wbs") Baseline.carry(wbsData, bucket.wbs);   // 엑셀에는 기준선이 없음
+        DataRegistry.set(DataSets.io(k).data, bucket[k]);
+        ListKit.afterImport(k);
+      });
 
       this._ensureWbsAndSubsystemsIntegrity();
       if (typeof syncSubsystemWeights === "function") syncSubsystemWeights();
       if (typeof rebuildAll === "function" && !opts.noRebuild) rebuildAll();
 
       if (!opts.silent) showToast(
-        `엑셀 파일로부터 성공적으로 데이터를 로드했습니다.\n(WBS: ${bucket.wbs.length}건, 서브시스템: ${bucket.subsystems.length}건, 산출물: ${bucket.deliverables.length}건, REQ: ${bucket.req.length}건, VOC: ${bucket.voc.length}건)`
+        I18N.t("엑셀 파일로부터 성공적으로 데이터를 로드했습니다.") + "\n(" + kinds.filter(k => bucket[k].length).map(k => `${DataSets.io(k).label}: ${bucket[k].length}건`).join(", ") + ")"
       );
     } catch (err) {
       console.error("엑셀 통합 파일 로드 오류:", err);

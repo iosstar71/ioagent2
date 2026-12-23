@@ -92,6 +92,9 @@ def registry_errors():
             has_panel = re.search(r"\n    " + k + r": \{", rp) or f"RecordPanel.SCHEMAS.{k} =" in s
             if has_panel and f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
             if re.search(r'data-(df-inline|patch-field|dep-field)=', s): errs.append(f"{k}: own edit wiring (use ListKit.set)")
+    # 보고서 자료는 ReportData 한 곳 — 보고서 파일이 주차 · 저장본 · 종합본을 따로 모으지 않음
+    for f in (JS / "modules" / "report").glob("*.js"):
+        if f.name != "report-data.js" and re.search(r"\b(_findSaved|buildWeekIntegrated)\(", f.read_text(encoding="utf-8")): errs.append(f"modules/report/{f.name}: collects week reports by hand (use ReportData.week)")
     # 두 판 같은 구조 (CLAUDE.md 5-1): Workgroup 이 공통 코드를 바꿔치기하는 덮어쓰기 파일 없음, 화면 코드는 판이 아니라 저장소가 할 수 있는 일(backend().inBrowser · files · quietSave …)로 갈림
     if (ROOT / "workgroup" / "webapp" / "static" / "js" / "overrides").exists(): errs.append("workgroup/webapp/static/js/overrides: override files are back (add Workgroup-only names in their own file)")
     for f in list(JS.rglob("*.js")) + list((ROOT / "workgroup" / "webapp" / "static" / "js").rglob("*.js")):
