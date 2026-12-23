@@ -10,7 +10,7 @@
    "inline_hex": 0
   },
   "tab-config": {
-   "inline": 45,
+   "inline": 40,
    "inline_hex": 0
   },
   "tab-defects": {
@@ -18,7 +18,7 @@
    "inline_hex": 0
   },
   "tab-master": {
-   "inline": 45,
+   "inline": 38,
    "inline_hex": 0
   },
   "tab-matrix": {
@@ -26,7 +26,7 @@
    "inline_hex": 0
   },
   "tab-meeting": {
-   "inline": 41,
+   "inline": 24,
    "inline_hex": 0
   },
   "tab-merge": {
@@ -70,7 +70,7 @@
   "js/modules/dataio": 4,
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
-  "js/modules/master": 33,
+  "js/modules/master": 28,
   "js/modules/meeting": 41,
   "js/modules/progress": 12,
   "js/modules/report": 8,
@@ -84,9 +84,9 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 325,
+  "html_inline": 296,
   "html_inline_hex": 4,
   "js_hex": 121,
-  "js_inline": 243
+  "js_inline": 238
  }
 }

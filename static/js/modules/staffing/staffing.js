@@ -107,11 +107,8 @@ var StaffList = {
   // 달 칸 꾸밈: 기준 월 · 지난 달(실적이 확정된 달) · 기준일 뒤
   monthCls(k, ref) { return k === ref ? " stf-ref" : k < ref ? " stf-past" : ""; },
 
-  // 열 정의 한 곳 (머리글 · 칸)
-  INFO_COLS: [
-    { k: "subsystem", t: "서브시스템" }, { k: "name", t: "이름" }, { k: "company", t: "소속" }, { k: "role", t: "역할" },
-    { k: "inDate", t: "투입일" }, { k: "outDate", t: "철수일" }
-  ],
+  // 사람 정보 칸은 목록 정의 표(LISTS.staff.cols) — 달 · 연도 칸은 아래 columns (격자)
+  get INFO_COLS() { return ListKit.cols("staff", "table"); },
 
   // 열 정의 한 곳 (달 · 연도 합계) — 머리글 두 줄 · 칸 · 합계 줄이 같은 배열에서 나옴
   //  여러 해에 걸치면 연도마다 [그 해 합계] 열, 지난 연도는 처음에 접어 합계 열만 (펼치면 달 칸)
@@ -140,7 +137,7 @@ var StaffList = {
       return `<th class="stf-year" colspan="${(open ? g.months.length : 0) + 1}"><button type="button" class="stf-ytoggle" data-click="StaffList.toggleYear" data-click-args='${UiEvents.args(g.y)}'`
         + ` title="${escapeAttr(I18N.t(open ? "접기" : "펼치기"))}">${open ? "▾" : "▸"} ${escapeHtml(yLabel(g.y))}</button></th>`;
     };
-    const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info"${rs}>${escapeHtml(I18N.t(c.t))}</th>`).join("")}`
+    const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info"${rs}>${escapeHtml(I18N.t(c.label))}</th>`).join("")}`
       + `<th${rs}>${escapeHtml(I18N.t("구분"))}</th>${two ? groups.map(yearHead).join("") : cols.map(colHead).join("")}`
       + `<th class="col-total"${rs}>${escapeHtml(I18N.t("합계"))}</th><th${rs}></th></tr>`
       + (two ? `<tr>${cols.map(colHead).join("")}</tr>` : "") + `</thead>`;
@@ -317,14 +314,14 @@ var StaffList = {
   //  여러 해면 맨 위에 연도 줄 + 연도마다 [YYYY 합계] 열 (모든 달을 펼침 — 올리기는 YYYY-MM 열만 읽음)
   download() {
     const months = this.months(), { cols, groups } = this.columns(months, this.refMonth(), true);
-    const info = ["서브시스템", "멤버 ID", "이름", "소속", "역할", "투입일", "철수일", "구분"];
+    const ic = ListKit.cols("staff", "excel"), info = ic.map(c => c.label).concat(["구분"]);   // 사람 정보 열 = 목록 정의 표
     const head = info.concat(cols.map(c => c.m || I18N.tf("{y} 합계", { y: c.y }))).concat(["합계"]);
     const rows = [];
     if (groups.length) rows.push({ cells: info.map(() => "").concat(cols.map(c => c.m ? c.m.slice(0, 4) : c.y)).concat([""]), styleId: 1, height: 20 });
     rows.push({ cells: head, styleId: 1, height: 22 });
     this.ordered().forEach(r => ["plan", "actual"].forEach(f => {
       const vals = cols.map(c => c.m ? this.fmt((r[f] || {})[c.m]) : this.fmt(Metrics.mmSum(r[f], c.months)));
-      rows.push({ cells: [r.subsystem || "", r.empNo || this.TBD, r.name || "", r.company || "", r.role || "", r.inDate || "", r.outDate || "", this.KIND[f]]
+      rows.push({ cells: ic.map(c => c.k === "empNo" ? (r.empNo || this.TBD) : (r[c.k] || "")).concat([this.KIND[f]])
         .concat(vals).concat([this.fmt(Metrics.mmSum(r[f], months))]), styleId: 2, height: 20 });
     }));
     const name = ExcelSync.reportName("투입인력", [], "xlsx");
@@ -340,17 +337,19 @@ var StaffList = {
     const H = all[hi].map(x => String(x || "").trim()), col = n => H.indexOf(n);
     const mcols = H.map((h, i) => [h, i]).filter(([h]) => /^\d{4}-\d{2}$/.test(h));
     const date = v => (v === undefined || v === "" ? "" : ExcelSync.normalizeDate(v) || "");
+    const ic = ListKit.cols("staff", "excel"), colOf = k => { const d = ic.find(c => c.k === k); return [d.label].concat(d.aliases || []).map(col).find(i => i >= 0); };
     const out = [], byKey = new Map();
     all.slice(hi + 1).forEach(c => {
       c = c || [];
       const get = n => col(n) >= 0 ? String(c[col(n)] === undefined || c[col(n)] === null ? "" : c[col(n)]).trim() : "";
       const kind = get("구분"), f = kind === "실적" ? "actual" : kind === "계획" ? "plan" : "";
-      const emp = get("멤버 ID") || this.TBD, name = get("이름");
+      const getK = k => { const i = colOf(k); return i === undefined ? "" : String(c[i] === undefined || c[i] === null ? "" : c[i]).trim(); };
+      const emp = getK("empNo") || this.TBD, name = getK("name");
       if (!f || (!name && emp === this.TBD)) return;
       const key = `${emp.toLowerCase()}|${name}`;
       let r = byKey.get(key);
       if (!r || r[f + "_seen"]) {
-        r = { empNo: emp, name, company: get("소속") || get("회사"), role: get("역할"), subsystem: get("서브시스템"), inDate: date(c[col("투입일")]), outDate: date(c[col("철수일")]), plan: {}, actual: {}, manual: {} };
+        r = { empNo: emp, name, company: getK("company"), role: getK("role"), subsystem: getK("subsystem"), inDate: date(c[colOf("inDate")]), outDate: date(c[colOf("outDate")]), plan: {}, actual: {}, manual: {} };
         byKey.set(key, r); out.push(r);
       }
       r[f + "_seen"] = true;

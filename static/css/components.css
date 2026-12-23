@@ -1824,3 +1824,9 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .mtg-st.is-plan { color: var(--primary); background: var(--tint-info); }
 .mtg-st.is-done { color: var(--ok); background: var(--ok-bg); }
 .mtg-st.is-cancel { color: var(--muted); background: var(--sub); }
+/* 멤버 정보 표 (목록 정의 LISTS.member) — 칸 안 입력 너비 */
+.mem-in-id { width: 105px; }
+.mem-in-name { width: 100px; }
+.mem-in-role { width: 250px; }
+.mem-in-lang { width: 90px; }
+.mem-in-pwd { width: 105px; }

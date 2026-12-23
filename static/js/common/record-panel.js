@@ -58,13 +58,7 @@ var RecordPanel = {
       tab: "tab-meeting", tbody: "actionTableBody", label: "Action Item",
       rows: () => (meetingsData || []).reduce((a, m) => a.concat(m.actionItems || []), []),
       keyOf: r => String(r.id),
-      save: (row, field, value) => MeetingManager.updateActionItemField(row.id, field, value),
-      title: r => r.title, fields: [
-        { k: "id", l: "ID", ro: true }, { k: "status", l: "진행 상태", opts: ["진행전", "진행", "완료", "삭제"] },
-        { k: "title", l: "Action Item 명칭", ro: true, wide: true },
-        { k: "content", l: "세부 Task 내용", ro: true, wide: true },
-        { k: "requester", l: "요청자", ro: true }, { k: "owner", l: "담당자", ro: true },
-        { k: "dueDate", l: "완료 예정일", ro: true }],
+      title: r => r.title, get fields() { return ListKit.panelFields("action"); },
       extra: r => {
         const m = (meetingsData || []).find(x => (x.actionItems || []).indexOf(r) !== -1);
         if (!m) return "";
@@ -163,7 +157,7 @@ var RecordPanel = {
       GridPaste.markRowEdit(gpTable, rowBefore, field, prevVal, value);
     }
     if (L && L.cols) {
-      ListKit.set(this._kind, ListKit.rk(this._ref), field, value);   // 표와 같은 한 길 (목록 정의 표)
+      ListKit.set(this._kind, ListKit.rk(this._ref, this._kind), field, value);   // 표와 같은 한 길 (목록 정의 표)
       ListKit.redraw(this._kind);
     } else if (s.save) {
       s.save(this._ref, field, value);

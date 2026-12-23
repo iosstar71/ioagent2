@@ -1308,3 +1308,21 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 .mw-row { cursor: pointer; }
 .mw-row:hover td { background: var(--chip-bg); }
 } /* end @layer layout (style.css) */
+/* 목록 머리글 너비 (목록 정의 cols 의 hw) */
+.lw-40 { width: 40px; }
+.lw-45 { width: 45px; }
+.lw-55 { width: 55px; }
+.lw-80 { width: 80px; }
+.lw-85 { width: 85px; }
+.lw-90 { width: 90px; }
+.lw-95 { width: 95px; }
+.lw-96 { width: 96px; }
+.lw-100 { width: 100px; }
+.lw-105 { width: 105px; }
+.lw-110 { width: 110px; }
+.lw-120 { width: 120px; }
+.lw-130 { width: 130px; }
+.lw-150 { width: 150px; }
+.lw-180 { width: 180px; }
+.lw-200 { width: 200px; }
+.lw-260 { width: 260px; }

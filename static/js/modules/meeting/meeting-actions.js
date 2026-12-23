@@ -41,6 +41,7 @@ Object.assign(MeetingManager, {
       return;
     }
     hit[field] = field === "dueDate" || field === "status" ? value : String(value || "").trim();
+    if (field === "status") hit.done = value === "완료";
     this._saveNow();
     this.render();
   },
@@ -176,29 +177,6 @@ Object.assign(MeetingManager, {
   },
 
 
-  updateActionItemStatusDirect(actionId, newStatus) {
-    let denied = null;
-    (meetingsData || []).forEach(m => {
-      (m.actionItems || []).forEach(a => {
-        if (a.id === actionId) {
-          const sys = a.system || m.system || "ALL";
-          if (typeof Permission !== "undefined" && Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && sys !== "ALL" && !Permission.canWriteSubsystem(sys)) {
-            denied = sys; return;
-          }
-          if (!Permission.canEditAction(m, a)) { denied = sys; return; }
-          a.status = newStatus;
-          a.done = (newStatus === "완료");
-        }
-      });
-    });
-    if (denied) { showToast(`🚫 ${denied} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning"); ActionList.render(); return; }
-    this._saveNow();
-    if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
-    this.render();
-    showToast(`Action Item 상태가 [${newStatus}]로 갱신되었습니다.`);
-  },
-
-
   deleteActionItemDirect(actionId) {
     openConfirmDialog("🗑️ 해당 Action Item을 삭제 처리하시겠습니까?", () => {
       (meetingsData || []).forEach(m => {
@@ -285,45 +263,44 @@ var ActionList = {
 
     const flatAll = [];
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => flatAll.push(a)));
-    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
-    const rowHtml = (act, idx) => {
-      const flatIdx = flatAll.findIndex(a => a && String(a.id) === String(act.id));
-      const isDelayed = (act.status === "진행" && act.dueDate && act.dueDate < repDate);
-      const sysTag = act.system || act.meetingSystem || "ALL";
-      const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
-      const canEditRow = (Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag)) && Permission.canEditAction(ownerMtg, act);
-      let ddayTag = "";
-      if (act.status !== "완료" && act.dueDate) {
-        const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.dueDate).slice(0, 10) + "T00:00:00");
-        if (!isNaN(t0.getTime()) && !isNaN(t1.getTime())) {
-          const diff = Math.round((t1 - t0) / 86400000);
-          ddayTag = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
-        }
-      }
-      const opt = v => `<option value="${v}"${act.status === v ? " selected" : ""}>${v}</option>`;
-      return `<tr class="ai-row"${flatIdx >= 0 ? ` data-rec-idx="${flatIdx}"` : ""} data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}">
-        <td class="ai-c">${idx + 1}</td>
-        <td class="ai-c ai-id">${escapeHtml(act.id)}</td>
-        <td class="ai-c"><span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sysTag))}">${escapeHtml(sysTag)}</span></td>
-        <td><a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(act.meetingId))}">${escapeHtml(act.meetingTitle || "-")}</a></td>
-        <td class="ai-c ai-sm">${escapeHtml(act.meetingDate || "-")}</td>
-        <td class="ai-title">${escapeHtml(act.title)}</td>
-        <td class="ai-sm ai-sub">${escapeHtml(act.content || "-")}</td>
-        <td class="ai-c ai-sm">${escapeHtml(act.requester || "-")}</td>
-        <td class="ai-c ai-id">${escapeHtml(act.owner || "-")}</td>
-        <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.dueDate || "-")}${escapeHtml(ddayTag)}</span></td>
-        <td class="ai-c ai-act">
-          <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행")}${opt("완료")}${opt("삭제")}</select>
-        </td></tr>`;
-    };
+    // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
+    this._no = new Map(filtered.map((a, i) => [String(a.id), i + 1]));
+    this._ref = repDate;
+    ListKit.paintHead("action", document.getElementById("actionTable"));
     VList.render(tbody, filtered, {
-      key: a => a.id, row: rowHtml,
-      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="11">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
+      key: a => a.id,
+      row: act => ListKit.row("action", act, flatAll.findIndex(a => a && String(a.id) === String(act.id)),
+        ` class="ai-row" data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}"`),
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="${ListKit.cols("action", "table").length}">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
       after: st => {
         st.tbody.querySelectorAll(".ai-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); });
         RecordPanel.decorate("action");
       }
     });
+  },
+
+  // ---- 목록 규칙 (공통 기능 ListKit — 열 · 칸 · 상세 패널은 목록 정의 표 LISTS.action) ----
+  STATUSES: ["진행", "완료", "삭제"],
+  rows() { return MeetingManager.getAllActionItems(); },
+  // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
+  set(row, field, value) { MeetingManager.updateActionItemField(row.id, field, value); },
+  _mtg(a) { return (meetingsData || []).find(m => (m.actionItems || []).some(x => String(x.id) === String(a.id))); },
+  canEdit(a) { const sys = a.system || a.meetingSystem || "ALL"; return (Permission.canEditAllSubsystems() || sys === "ALL" || Permission.canWriteSubsystem(sys)) && Permission.canEditAction(this._mtg(a), a); },
+  late(a) { return a.status === "진행" && a.dueDate && a.dueDate < this._ref; },
+  cellNo(a) { return this._no ? this._no.get(String(a.id)) || "" : ""; },
+  cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}">${escapeHtml(sys)}</span>`; },
+  cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}">${escapeHtml(a.meetingTitle || "-")}</a>`; },
+  cellDue(a) {
+    let dday = "";
+    if (a.status !== "완료" && a.dueDate) {
+      const diff = DayUtil.daysLeft(String(a.dueDate).slice(0, 10));
+      if (diff !== null && !isNaN(diff)) dday = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
+    }
+    return `<span class="ai-due${this.late(a) ? " is-late" : ""}">${escapeHtml(a.dueDate || "-")}${escapeHtml(dday)}</span>`;
+  },
+  cellStatus(a) {
+    return `<select class="ai-status"${this.canEdit(a) ? "" : " disabled"} data-state="${a.status === "완료" ? "done" : "open"}" ${ListKit._change("action", a, { k: "status" })}>`
+      + this.STATUSES.map(v => `<option value="${v}"${a.status === v ? " selected" : ""}>${v}</option>`).join("") + `</select>`;
   }
 };
 window.ActionList = ActionList;

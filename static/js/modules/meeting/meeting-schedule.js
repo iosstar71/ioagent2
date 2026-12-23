@@ -405,28 +405,28 @@ var MeetingList = {
     const badge = document.getElementById("meetingTotalCountBadge");
     if (badge) badge.textContent = `${filtered.length}건`;
 
-    // 행 그리기는 공통 목록 엔진(VList) — 회의가 많으면 보이는 부분만
-    const stCls = st => st === "완료" ? "is-done" : (st === "취소" ? "is-cancel" : "is-plan");
+    // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
+    this._no = new Map(filtered.map((m, i) => [String(m.id), i + 1]));
+    ListKit.paintHead("meeting", document.getElementById("meetingTable"));
     VList.render(tbody, filtered, {
       key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${m.host} ${m.system} ${m.status} ${m.notes || ""}`,
-      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="9">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
-      row: (m, idx) => `<tr>
-        <td class="u-tc">${idx + 1}</td>
-        <td class="u-tc"><span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span></td>
-        <td><a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a></td>
-        <td class="u-tc u-bold">${escapeHtml(m.date || "")}</td>
-        <td class="u-tc">${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}</td>
-        <td>${escapeHtml(m.location || "-")}</td>
-        <td class="u-tc">${escapeHtml(m.host || "-")}</td>
-        <td class="u-tc"><span class="mtg-st ${stCls(m.status)}">${escapeHtml(m.status || "")}</span></td>
-        <td class="u-tc u-nowrap">
-          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
-          <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(m.id))}" title="회의 일정 기본정보 수정">✏️ 수정</button>
-          <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의 삭제">🗑️ 삭제</button>
-        </td>
-      </tr>`,
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="${ListKit.cols("meeting", "table").length}">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
+      row: (m, idx) => ListKit.row("meeting", m, idx),
       after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })
     });
+  },
+
+  // ---- 표의 직접 그리는 칸 (목록 정의 표 LISTS.meeting — 등록 · 수정은 회의 창에서) ----
+  cellNo(m) { return this._no ? this._no.get(String(m.id)) || "" : ""; },
+  cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span>`; },
+  cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a>`; },
+  cellTime(m) { return `${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}`; },
+  cellStatus(m) { return `<span class="mtg-st ${m.status === "완료" ? "is-done" : (m.status === "취소" ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
+  cellActions(m) {
+    const id = UiEvents.args(String(m.id));
+    return `<button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${id}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
+          <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${id}" title="회의 일정 기본정보 수정">✏️ 수정</button>
+          <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${id}" title="회의 삭제">🗑️ 삭제</button>`;
   }
 };
 window.MeetingList = MeetingList;

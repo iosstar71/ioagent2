@@ -784,7 +784,7 @@ async function main() {
     // 목록 정의 표의 열 정의(cols) 하나에서: 머리글 = 행 칸 수, 상세 패널 칸, 엑셀 열, 추가 · 삭제 (공통 기능 ListKit) — 새 목록도 cols 만 넣으면 이 시험이 붙음
     const lk = await wc.evaluate(async () => {
       const wait = ms => new Promise(x => setTimeout(x, ms)), o = { bad: [], n: 0 };
-      const keys = Object.keys(LISTS).filter(k => LISTS[k].cols && document.getElementById(LISTS[k].tab) && GShell.allowed(LISTS[k].tab) && ListKit.obj(k) && ListKit.obj(k).newRow);
+      const keys = Object.keys(LISTS).filter(k => LISTS[k].cols && !LISTS[k].grid && document.getElementById(LISTS[k].tab) && GShell.allowed(LISTS[k].tab) && ListKit.obj(k) && ListKit.obj(k).newRow);
       for (const k of keys) {
         const d = LISTS[k], arr = ListKit.arr(k), n0 = arr.length, dirty0 = SyncManager.dirtyCount();
         GShell.go(d.tab); await wait(250);

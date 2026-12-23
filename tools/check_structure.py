@@ -84,9 +84,13 @@ def registry_errors():
             for c in d["cols"]:
                 if c.get("cell") and not re.search(r"\b" + re.escape(c["cell"].split(".")[-1]) + r"\s*\(", s): errs.append(f"{k}: cell {c['cell']} not defined in {d['file']}")
             if re.search(r'GridPaste\.register\(\s*(["\']' + d["table"] + r'["\']|' + re.escape(d["obj"]) + r'\.TABLE)', s): errs.append(f"{k}: paste columns written by hand (use ListKit.registerPaste)")
-            if "ListKit.paintHead(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: table head not from cols (ListKit.paintHead)")
-            if "ListKit.row(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: rows not from cols (ListKit.row)")
-            if f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
+            if d.get("grid"):   # 격자(투입 인력): 정보 칸만 열 정의 — 표는 그 목록이 그림
+                if f'ListKit.cols("{k}"' not in s: errs.append(f"{k}: grid info columns not from cols (ListKit.cols)")
+            else:
+                if "ListKit.paintHead(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: table head not from cols (ListKit.paintHead)")
+                if "ListKit.row(" not in s and "ListTable.render(" not in s: errs.append(f"{k}: rows not from cols (ListKit.row)")
+            has_panel = re.search(r"\n    " + k + r": \{", rp) or f"RecordPanel.SCHEMAS.{k} =" in s
+            if has_panel and f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
             if re.search(r'data-(df-inline|patch-field|dep-field)=', s): errs.append(f"{k}: own edit wiring (use ListKit.set)")
     return errs
 

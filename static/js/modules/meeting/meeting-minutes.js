@@ -218,7 +218,7 @@ Object.assign(MeetingManager, {
                     <td class="u-tc u-bold u-c-info">${escapeHtml(act.owner || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
-                      <select data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${act.status === "완료" ? "var(--chart-good-text)" : "var(--primary)"};">
+                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(String(act.id), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${act.status === "완료" ? "var(--chart-good-text)" : "var(--primary)"};">
                         <option value="진행" ${act.status === "진행" ? "selected" : ""}>진행</option>
                         <option value="완료" ${act.status === "완료" ? "selected" : ""}>완료</option>
                         <option value="삭제" ${act.status === "삭제" ? "selected" : ""}>삭제</option>

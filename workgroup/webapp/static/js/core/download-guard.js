@@ -58,16 +58,16 @@ var DownloadGuard = {
     } else if (note && !on) note.remove();
   },
 
-  // 멤버 정보 표의 "다운로드" 칸 (PM 이상만 바꿈, PM · 관리자 행은 항상 허용)
-  cellHtml(idx, u) {
+  // 멤버 정보 표의 "다운로드" 칸 안 (PM 이상만 바꿈, PM · 관리자 행은 항상 허용) — 칸은 목록 정의 표(LISTS.member)
+  cell(idx, u) {
     const asg = ProjectManager.userAssignment(u);
     const a = ProjectContext.member(u) || {};
     const fixed = asg.admin || asg.role === "PM";
     const can = AuthManager.currentUser && ["SYS_ADMIN", "PM"].indexOf(AuthManager.currentUser.role) !== -1;
     const v = !fixed && a.noDownload ? "1" : "";
-    return `<td><select class="dl-limit-sel${v ? " on" : ""}" ${fixed || !can ? "disabled" : ""} title="${fixed ? "PM · 관리자는 항상 허용" : "엑셀 · 워드 · PPT · 백업 · 첨부 내려받기"}"
+    return `<select class="dl-limit-sel${v ? " on" : ""}" ${fixed || !can ? "disabled" : ""} title="${fixed ? "PM · 관리자는 항상 허용" : "엑셀 · 워드 · PPT · 백업 · 첨부 내려받기"}"
       data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "noDownload", "$value")}">
-      <option value="" ${v ? "" : "selected"}>허용</option><option value="1" ${v ? "selected" : ""}>금지</option></select></td>`;
+      <option value="" ${v ? "" : "selected"}>허용</option><option value="1" ${v ? "selected" : ""}>금지</option></select>`;
   }
 };
 

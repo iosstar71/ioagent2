@@ -13,8 +13,10 @@
 //  cols    열 정의 한 곳 — 표 머리글 · 칸, 칸 고치기(ListKit.set), 붙여넣기, 엑셀 열 · 머리글 별칭, 상세 패널, 추가 · 삭제가 모두 여기서 (common/list-kit.js)
 //          k 칸 · label 화면 용어 · aliases 예전 머리글 · type text|select|date|system|targets|systems|tasks · opts 값 목록(배열 또는 이름)
 //          default 붙여넣기 기본값 · cls 칸 꾸밈 · cell 직접 그리는 칸(함수 이름) · tag 상태 색 · redraw 고치면 다시 그림
+//          ro 표에서 글자로만 보임 (bold 굵게 · dash 빈 값은 -) · hw 머리글 너비(px, 클래스 lw-<n>) · inCls 입력칸 꾸밈(기본 u-w100)
 //          only "table" 표에만 (계산 칸) · table false 표에 없음 · panel false|"wide" · ro_panel 패널에서 읽기만 · show 패널에 보일 조건 · more 패널의 「더 보기」 · excel false · w 엑셀 폭
 // =============================================================================
+//  rowKey 행 열쇠 칸(없으면 _uid · id) · grid 열 정의는 정보 칸만, 표는 그 목록이 그림(월 칸 격자 — 투입 인력)
 var LISTS = /*LIST-JSON*/{
  "req": {
   "obj": "ReqList",
@@ -1170,6 +1172,103 @@ var LISTS = /*LIST-JSON*/{
   ],
   "dates": [
    "dueDate"
+  ],
+  "redraw": [
+   "ActionList.render",
+   "MenuBadges.refresh"
+  ],
+  "cols": [
+   {
+    "k": "_no",
+    "label": "No",
+    "cell": "ActionList.cellNo",
+    "only": "table",
+    "cls": "ai-c",
+    "hw": 40
+   },
+   {
+    "k": "id",
+    "label": "ID",
+    "ro": true,
+    "ro_panel": true,
+    "cls": "ai-c ai-id",
+    "hw": 85
+   },
+   {
+    "k": "system",
+    "label": "서브시스템",
+    "cell": "ActionList.cellSys",
+    "cls": "ai-c",
+    "hw": 95,
+    "panel": false
+   },
+   {
+    "k": "meetingTitle",
+    "label": "연계 회의명",
+    "cell": "ActionList.cellMeeting",
+    "only": "table",
+    "hw": 180
+   },
+   {
+    "k": "meetingDate",
+    "label": "회의일자",
+    "ro": true,
+    "only": "table",
+    "cls": "ai-c ai-sm",
+    "hw": 95
+   },
+   {
+    "k": "title",
+    "label": "Action Item 명칭",
+    "ro": true,
+    "ro_panel": true,
+    "panel": "wide",
+    "cls": "ai-title"
+   },
+   {
+    "k": "content",
+    "label": "세부 Task 내용",
+    "ro": true,
+    "ro_panel": true,
+    "panel": "wide",
+    "dash": true,
+    "cls": "ai-sm ai-sub"
+   },
+   {
+    "k": "requester",
+    "label": "요청자",
+    "ro": true,
+    "ro_panel": true,
+    "dash": true,
+    "cls": "ai-c ai-sm",
+    "hw": 90
+   },
+   {
+    "k": "owner",
+    "label": "담당자",
+    "ro": true,
+    "ro_panel": true,
+    "dash": true,
+    "cls": "ai-c ai-id",
+    "hw": 95
+   },
+   {
+    "k": "dueDate",
+    "label": "완료 예정일",
+    "cell": "ActionList.cellDue",
+    "ro_panel": true,
+    "cls": "ai-c",
+    "hw": 105
+   },
+   {
+    "k": "status",
+    "label": "진행 상태",
+    "type": "select",
+    "opts": "ActionList.STATUSES",
+    "cell": "ActionList.cellStatus",
+    "cls": "ai-c ai-act",
+    "hw": 120
+   }
   ]
  },
  "meeting": {
@@ -1187,6 +1286,75 @@ var LISTS = /*LIST-JSON*/{
   ],
   "dates": [
    "date"
+  ],
+  "redraw": [
+   "MeetingList.render"
+  ],
+  "cols": [
+   {
+    "k": "_no",
+    "label": "No",
+    "cell": "MeetingList.cellNo",
+    "only": "table",
+    "cls": "u-tc",
+    "hw": 45
+   },
+   {
+    "k": "system",
+    "label": "서브시스템",
+    "cell": "MeetingList.cellSys",
+    "cls": "u-tc",
+    "hw": 100
+   },
+   {
+    "k": "title",
+    "label": "회의 제목",
+    "cell": "MeetingList.cellTitle"
+   },
+   {
+    "k": "date",
+    "label": "회의 일자",
+    "ro": true,
+    "cls": "u-tc u-bold",
+    "hw": 105
+   },
+   {
+    "k": "startTime",
+    "label": "회의 시간",
+    "cell": "MeetingList.cellTime",
+    "cls": "u-tc",
+    "hw": 110
+   },
+   {
+    "k": "location",
+    "label": "회의 장소",
+    "ro": true,
+    "dash": true,
+    "hw": 180
+   },
+   {
+    "k": "host",
+    "label": "주관/발표",
+    "ro": true,
+    "dash": true,
+    "cls": "u-tc",
+    "hw": 100
+   },
+   {
+    "k": "status",
+    "label": "진행 상태",
+    "cell": "MeetingList.cellStatus",
+    "cls": "u-tc",
+    "hw": 85
+   },
+   {
+    "k": "_act",
+    "label": "관리",
+    "cell": "MeetingList.cellActions",
+    "only": "table",
+    "cls": "u-tc u-nowrap",
+    "hw": 150
+   }
   ]
  },
  "member": {
@@ -1195,7 +1363,108 @@ var LISTS = /*LIST-JSON*/{
   "file": "modules/master/users.js",
   "data": "projectUsers",
   "title": "name",
-  "owner": ""
+  "owner": "",
+  "rowKey": "empNo",
+  "redraw": [
+   "MemberList.render"
+  ],
+  "cols": [
+   {
+    "k": "empNo",
+    "label": "멤버 ID (멤버 선택 ID)",
+    "aliases": [
+     "멤버 ID",
+     "id",
+     "사번",
+     "멤버id"
+    ],
+    "cell": "MemberList.cellEmpNo",
+    "hw": 130
+   },
+   {
+    "k": "name",
+    "label": "성명",
+    "aliases": [
+     "이름",
+     "멤버명"
+    ],
+    "hw": 120,
+    "inCls": "mem-in-name"
+   },
+   {
+    "k": "role",
+    "label": "시스템 권한 등급 (4단계 RBAC)",
+    "aliases": [
+     "권한 등급",
+     "권한",
+     "역할"
+    ],
+    "type": "select",
+    "opts": "AuthManager.ROLES",
+    "default": "MEMBER",
+    "cell": "MemberList.cellRole",
+    "hw": 260
+   },
+   {
+    "k": "subsystem",
+    "label": "담당 서브시스템",
+    "aliases": [
+     "담당서브시스템",
+     "서브시스템",
+     "담당파트"
+    ],
+    "cell": "MemberList.cellSubsystem",
+    "hw": 150
+   },
+   {
+    "k": "dept",
+    "label": "소속 부서 / 담당 역할",
+    "aliases": [
+     "소속부서/담당역할",
+     "소속부서",
+     "부서",
+     "담당역할"
+    ]
+   },
+   {
+    "k": "lang",
+    "label": "언어",
+    "aliases": [
+     "language"
+    ],
+    "type": "select",
+    "opts": [
+     "ko",
+     "en"
+    ],
+    "default": "ko",
+    "cell": "MemberList.cellLang",
+    "hw": 100
+   },
+   {
+    "k": "_pwd",
+    "label": "암호 변경 / 초기화",
+    "cell": "MemberList.cellPwd",
+    "only": "table",
+    "hw": 260
+   },
+   {
+    "k": "_dl",
+    "label": "다운로드",
+    "tip": "엑셀 · 워드 · PPT · 백업 · 첨부 내려받기 (PM 이상이 정함)",
+    "cell": "MemberList.cellDownload",
+    "only": "table",
+    "edition": "workgroup",
+    "hw": 80
+   },
+   {
+    "k": "_act",
+    "label": "삭제",
+    "cell": "MemberList.cellActions",
+    "only": "table",
+    "hw": 55
+   }
+  ]
  },
  "adminMember": {
   "obj": "AdminMemberList",
@@ -1203,7 +1472,49 @@ var LISTS = /*LIST-JSON*/{
   "file": "modules/admin/user-admin.js",
   "data": "projectUsers",
   "title": "name",
-  "owner": ""
+  "owner": "",
+  "rowKey": "empNo",
+  "cols": [
+   {
+    "k": "empNo",
+    "label": "멤버 ID",
+    "ro": true,
+    "bold": true,
+    "hw": 110
+   },
+   {
+    "k": "name",
+    "label": "이름",
+    "ro": true,
+    "hw": 130
+   },
+   {
+    "k": "dept",
+    "label": "부서",
+    "ro": true,
+    "hw": 200
+   },
+   {
+    "k": "projectRoles",
+    "label": "참여 프로젝트 · 역할 · 담당 서브시스템",
+    "cell": "AdminMemberList.cellProjects"
+   },
+   {
+    "k": "pwdDefault",
+    "label": "암호",
+    "cell": "AdminMemberList.cellPwd",
+    "cls": "u-tc",
+    "hw": 96
+   },
+   {
+    "k": "_act",
+    "label": "관리",
+    "cell": "AdminMemberList.cellActions",
+    "only": "table",
+    "cls": "u-nowrap u-tc",
+    "hw": 120
+   }
+  ]
  },
  "staff": {
   "obj": "StaffList",
@@ -1212,7 +1523,45 @@ var LISTS = /*LIST-JSON*/{
   "data": "staffingData",
   "tab": "tab-staffing",
   "title": "name",
-  "owner": ""
+  "owner": "",
+  "grid": true,
+  "cols": [
+   {
+    "k": "subsystem",
+    "label": "서브시스템",
+    "type": "system"
+   },
+   {
+    "k": "empNo",
+    "label": "멤버 ID",
+    "table": false
+   },
+   {
+    "k": "name",
+    "label": "이름"
+   },
+   {
+    "k": "company",
+    "label": "소속",
+    "aliases": [
+     "회사"
+    ]
+   },
+   {
+    "k": "role",
+    "label": "역할"
+   },
+   {
+    "k": "inDate",
+    "label": "투입일",
+    "type": "date"
+   },
+   {
+    "k": "outDate",
+    "label": "철수일",
+    "type": "date"
+   }
+  ]
  }
 }/*LIST-JSON*/;
 window.LISTS = LISTS;

@@ -20,45 +20,12 @@ MemberList.render = function () {
     }
     const copyBtn = document.getElementById("btnCopyUsers");
     if (copyBtn) copyBtn.style.display = amAdmin ? "" : "none";
-    // 행 그리기는 공통 목록 엔진(VList) — 멤버가 많으면 보이는 부분만
-    const rowHtml = ({ u, idx }) => {
-      const isAdminAccount = (u.empNo || "").toLowerCase() === "admin";
-      const asg = ProjectManager.userAssignment(u);
-      const role = asg.role;
-      const sysAdm = ProjectManager.isSysAdmin();
-      const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || sysAdm || asg.admin);   // 시스템 관리자 역할은 시스템 관리자만 줌
-      const roleOpts = roles.map(r => `<option value="${r}" ${role === r ? "selected" : ""}>${AuthManager.ROLE_DESCS[r]}</option>`).join("");
-      return `<tr data-rec-idx="${idx}">
-        <td><input class="u-bold" type="text" value="${escapeHtml(u.empNo)}" style="width:105px;" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} data-change="setProjectUserEmpNo" data-change-args="${UiEvents.args(idx, "$trim")}"></td>
-        <td><input type="text" value="${escapeHtml(u.name || "")}" style="width:100px;" data-change="UiH.set" data-change-args="${UiEvents.args("projectUsers", idx, "name", "$trim", "persistChanges")}"></td>
-        <td>
-          <select class="u-bold" style="width:250px;" data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "role", "$value")}" ${isAdminAccount || (asg.admin && !sysAdm) || !Permission.isManager() ? "disabled title='시스템 관리자 권한은 시스템 관리자만 바꿀 수 있습니다 (admin 계정은 늘 시스템 관리자)'" : ""}>${roleOpts}</select>
-          ${asg.admin ? `<div class="pm-role-tag own">모든 프로젝트 공통</div>` : ""}
-        </td>
-        <td>
-          ${SubsysPicker.buttonHtml(asg.subsystem, `data-click="pickProjectUserSubsystems" data-click-args="${UiEvents.args(idx)}" ${asg.admin ? "disabled" : ""}`)}
-        </td>
-        <td><input class="u-w100" type="text" value="${escapeHtml(asg.dept || "")}" data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "dept", "$value")}"></td>
-        <td>
-          <select style="width:90px;" data-change="UiH.set" data-change-args="${UiEvents.args("projectUsers", idx, "lang", "$value", "persistChanges")}">
-            <option value="ko" ${(u.lang || "ko") === "ko" ? "selected" : ""}>한국어</option>
-            <option value="en" ${u.lang === "en" ? "selected" : ""}>English</option>
-          </select>
-        </td>
-        <td>
-          <div class="u-flex u-gap-4 u-ai-center">
-            <input class="u-fs-xs" type="password" id="userNewPwd_${idx}" placeholder="새 암호 입력" autocomplete="off" style="width:105px;">
-            <button class="btn btn-sm" data-btn="save" data-click="updateProjectUserPassword" data-click-args="${UiEvents.args(idx)}">변경</button>
-            <button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 초기화</button>
-          </div>
-        </td>
-        ${typeof DownloadGuard !== "undefined" ? DownloadGuard.cellHtml(idx, u) : ""}
-        <td><button class="btn btn-danger btn-sm" data-click="deleteProjectUser" data-click-args="${UiEvents.args(idx)}" ${isAdminAccount || (asg.admin && !amAdmin) ? "disabled title='기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다.'" : "title='이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)'"}>×</button></td>
-      </tr>`;
-    };
+    // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
+    ListKit.paintHead("member", document.getElementById("memberTable"));
     VList.render(tbody, rows, {
-      key: x => x.u.empNo, row: rowHtml, text: x => `${x.u.empNo} ${x.u.name || ""} ${ProjectManager.userAssignment(x.u).dept || ""} ${ProjectManager.userAssignment(x.u).subsystem || ""}`,
-      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("memberTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
+      key: x => x.u.empNo, rowOf: x => x.u, row: ({ u, idx }) => ListKit.row("member", u, idx),
+      text: x => `${x.u.empNo} ${x.u.name || ""} ${ProjectManager.userAssignment(x.u).dept || ""} ${ProjectManager.userAssignment(x.u).subsystem || ""}`,
+      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("memberTable", ListKit.cols("member", "table").length, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
     });
   }
   // 권한 등급별 인원 통계 (이 프로젝트 기준)
@@ -71,6 +38,56 @@ MemberList.render = function () {
   setText("userStatLead", count("LEAD"));
   setText("userStatMember", count("MEMBER") + count("VIEWER") + count("PMO"));
 };
+
+// ---- 목록 규칙 (공통 기능 ListKit — 열 · 칸 · 붙여넣기는 목록 정의 표 LISTS.member) ----
+//  역할 · 담당 서브시스템 · 부서는 프로젝트마다 (ProjectManager.userAssignment) — 이름 · 언어는 멤버 자체
+Object.assign(MemberList, {
+  PROJECT_FIELDS: ["role", "subsystem", "dept"],
+  getCell(u, k) { return this.PROJECT_FIELDS.includes(k) ? (ProjectManager.userAssignment(u) || {})[k] || "" : u[k]; },
+  setCell(u, k, v) {
+    const idx = projectUsers.indexOf(u);
+    if (this.PROJECT_FIELDS.includes(k) && idx >= 0) ProjectManager.setUserAssignment(idx, k, v);
+    else u[k] = v;
+  },
+  set(u, k, v) {
+    if (k === "empNo") return setProjectUserEmpNo(projectUsers.indexOf(u), v);
+    this.setCell(u, k, k === "name" ? String(v || "").trim() : v);
+    persistChanges();
+  },
+  newRow() {
+    const pid = ProjectContext.current;
+    return { empNo: `user${projectUsers.length + 1}`, name: "", role: "MEMBER", subsystem: "ALL", dept: "", lang: "ko", _new: true, projects: { [pid]: { role: "MEMBER", subsystem: "ALL", dept: "" } } };
+  },
+  _admin(u) { return (u.empNo || "").toLowerCase() === "admin"; },
+  cellEmpNo(u, idx) {
+    return `<input class="u-bold mem-in-id" type="text" value="${escapeHtml(u.empNo)}" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} ${ListKit._change("member", u, { k: "empNo" })}>`;
+  },
+  cellRole(u, idx) {
+    const asg = ProjectManager.userAssignment(u), sysAdm = ProjectManager.isSysAdmin();
+    const roles = AuthManager.ROLES.filter(r => r !== "SYS_ADMIN" || sysAdm || asg.admin);   // 시스템 관리자 역할은 시스템 관리자만 줌
+    const dis = this._admin(u) || (asg.admin && !sysAdm) || !Permission.isManager() ? " disabled" : "";
+    return `<select class="u-bold mem-in-role"${dis} ${ListKit._change("member", u, { k: "role" })}>${roles.map(r => `<option value="${r}" ${asg.role === r ? "selected" : ""}>${AuthManager.ROLE_DESCS[r]}</option>`).join("")}</select>`
+      + (asg.admin ? `<div class="pm-role-tag own">모든 프로젝트 공통</div>` : "");
+  },
+  cellSubsystem(u, idx) {
+    const asg = ProjectManager.userAssignment(u);
+    return SubsysPicker.buttonHtml(asg.subsystem, `data-click="pickProjectUserSubsystems" data-click-args="${UiEvents.args(idx)}" ${asg.admin ? "disabled" : ""}`);
+  },
+  cellLang(u) {
+    return `<select class="mem-in-lang" ${ListKit._change("member", u, { k: "lang" })}><option value="ko" ${(u.lang || "ko") === "ko" ? "selected" : ""}>한국어</option><option value="en" ${u.lang === "en" ? "selected" : ""}>English</option></select>`;
+  },
+  cellPwd(u, idx) {
+    return `<div class="u-flex u-gap-4 u-ai-center"><input class="u-fs-xs mem-in-pwd" type="password" id="userNewPwd_${idx}" placeholder="새 암호 입력" autocomplete="off">`
+      + `<button class="btn btn-sm" data-btn="save" data-click="updateProjectUserPassword" data-click-args="${UiEvents.args(idx)}">변경</button>`
+      + `<button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 초기화</button></div>`;
+  },
+  cellDownload(u, idx) { return DownloadGuard.cell(idx, u); },
+  cellActions(u, idx) {
+    const asg = ProjectManager.userAssignment(u);
+    const dis = this._admin(u) || (asg.admin && !ProjectManager.isAdmin()) ? " disabled title='기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다.'" : " title='이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)'";
+    return `<button class="btn btn-danger btn-sm" data-click="deleteProjectUser" data-click-args="${UiEvents.args(idx)}"${dis}>×</button>`;
+  }
+});
 
 // 담당 서브시스템 고르기 (여러 개 — "A,B")
 function pickProjectUserSubsystems(idx) {
@@ -384,41 +401,7 @@ function deleteProjectUser(idx) {
 // 멤버 정보(memberTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
 (function registerUsersAndMilestonesPaste() {
   if (typeof GridPaste === "undefined") return;
-  GridPaste.register("memberTable", {
-    cols: [
-      { key: "empNo", label: "멤버 ID", aliases: ["id", "사번", "멤버id"] },
-      { key: "name", label: "성명", aliases: ["이름", "멤버명"] },
-      { key: "role", label: "권한 등급", aliases: ["권한", "역할"], type: "enum", options: AuthManager.ROLES, defaultVal: "MEMBER" },
-      { key: "subsystem", label: "담당서브시스템", aliases: ["서브시스템", "담당파트"] },
-      { key: "dept", label: "소속부서/담당역할", aliases: ["소속부서", "부서", "담당역할"] },
-      { key: "lang", label: "언어", aliases: ["language"], type: "enum", options: ["ko", "en"], defaultVal: "ko" }
-    ],
-    getList: () => projectUsers,
-    restoreList: snap => { projectUsers.length = 0; snap.forEach(x => projectUsers.push(x)); },
-    getCell: (u, key) => {
-      if (key === "role" || key === "subsystem" || key === "dept") {
-        const asg = typeof ProjectManager !== "undefined" ? ProjectManager.userAssignment(u) : u;
-        return (asg && asg[key]) || "";
-      }
-      return u[key] || "";
-    },
-    setCell: (u, key, val) => {
-      const idx = projectUsers.indexOf(u);
-      if ((key === "role" || key === "subsystem" || key === "dept") && idx >= 0 && typeof ProjectManager !== "undefined") {
-        ProjectManager.setUserAssignment(idx, key, val);
-      } else {
-        u[key] = val;
-      }
-    },
-    newRow: () => {
-      const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT";
-      const u = { empNo: `user${projectUsers.length + 1}`, name: "", role: "MEMBER", subsystem: "ALL", dept: "", lang: "ko", _new: true, projects: {} };
-      u.projects[pid] = { role: "MEMBER", subsystem: "ALL", dept: "" };
-      projectUsers.push(u);
-      return u;
-    },
-    onDone: () => { MemberList.render(); if (typeof persistChanges === "function") persistChanges(); }
-  });
+  ListKit.registerPaste("member");   // 열은 목록 정의 표(LISTS.member.cols)
 
   GridPaste.register("milestoneTable", {
     cols: [
