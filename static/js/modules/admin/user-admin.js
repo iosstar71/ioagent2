@@ -50,20 +50,7 @@ var AdminMemberList = {
   render() {
     const body = document.getElementById("adminMemberTableBody");
     if (!body) return;
-    const q = (document.getElementById("uaSearch").value || "").trim().toLowerCase();
-    const psel = document.getElementById("uaProjectFilter");
-    const keep = psel.value || "ALL";
-    psel.innerHTML = `<option value="ALL">전체 프로젝트</option><option value="NONE">참여 프로젝트 없음</option>` +
-      this.projects.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}</option>`).join("");
-    psel.value = [...psel.options].some(o => o.value === keep) ? keep : "ALL";
-    const pf = psel.value;
-    const rows = this.users.filter(u => {
-      const prs = Object.keys(u.projectRoles || {}).filter(pid => this.projects.some(p => p.id === pid));
-      if (q && !(`${u.empNo} ${u.name} ${u.dept || ""}`.toLowerCase().includes(q))) return false;
-      if (pf === "NONE") return !u.sysAdmin && !prs.length;
-      if (pf !== "ALL") return u.sysAdmin || prs.includes(pf);
-      return true;
-    });
+    const rows = ListKit.apply("adminMember", this.users).rows;   // 필터 줄 (목록 정의 표 LISTS.adminMember)
     const admins = this.users.filter(u => u.sysAdmin).length;
     document.getElementById("uaSummary").textContent = `등록 멤버 ${this.users.length}명 · 관리자 ${admins}명 · 프로젝트 ${this.projects.length}개 — 표시 ${rows.length}명`;
     // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
@@ -76,6 +63,11 @@ var AdminMemberList = {
 
   // ---- 목록 규칙 (공통 기능 ListKit — 열 · 칸은 목록 정의 표 LISTS.adminMember, 편집은 창에서) ----
   rows() { return this.users; },
+  projectOpts() { return [["NONE", "참여 프로젝트 없음"]].concat((this.projects || []).map(p => [p.id, p.name])); },
+  projectHit(u, pf) {
+    const prs = Object.keys(u.projectRoles || {}).filter(pid => (this.projects || []).some(p => p.id === pid));
+    return pf === "NONE" ? !u.sysAdmin && !prs.length : u.sysAdmin || prs.includes(pf);
+  },
   cellProjects(u) {
     if (u.sysAdmin) return `<span class="ua-chip ua-admin">모든 프로젝트 · 관리자</span>`;
     return Object.keys(u.projectRoles || {}).filter(pid => this.projects.some(p => p.id === pid)).map(pid => {

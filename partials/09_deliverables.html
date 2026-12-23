@@ -25,29 +25,7 @@
 
       <!-- [요건 7] 서브시스템별 · 제출차수별 · 산출물명별 다중 조회 필터 바 -->
       <div class="filter-toolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별:</label>
-          <select class="u-bold" id="delivDomainFilter" data-change="UiH.domainFilter" data-change-args='["delivDomainFilter", "delivSubsystemFilter", "DelivList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별:</label>
-          <select id="delivSubsystemFilter" data-change="DelivList.render">
-            <option value="ALL">전체 서브시스템</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🔢 제출 차수별:</label>
-          <select id="delivRoundFilter" data-change="DelivList.render">
-            <option value="ALL">전체 차수 (1차 + 2차)</option>
-            <option value="1차">1차 제출분만 보기</option>
-            <option value="2차">2차 제출분만 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🔍 산출물명 조회:</label>
-          <input type="text" id="delivNameSearchInput" placeholder="산출물명 검색어 입력..." style="width:170px;" data-input="DelivList.render">
-          <button class="btn btn-secondary btn-sm" data-click="UiH.resetDelivFilters">초기화</button>
-        </div>
+        <span class="lf-slot" data-list-filters="deliv"></span>
         <div class="filter-item"><span class="neo-chips" id="delivStatusChips" role="group" aria-label="상태 필터"></span></div>
         <span class="u-fs-xs u-c-sub" style="margin-left: auto;">
           <b>진행상태:</b> 작성전 ➔ 작성중 ➔ 검토요청 ➔ 보완완료

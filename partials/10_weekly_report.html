@@ -39,48 +39,7 @@
 
       <!-- 테스트 결함 필터 및 상태 통계 바 (VOC/요구사항과 동일한 표준 1줄 필터바) -->
       <div class="filter-toolbar" id="defectFilterToolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별 조회:</label>
-          <select class="u-bold" id="defectDomainFilter" data-change="UiH.domainFilter" data-change-args='["defectDomainFilter", "defectSubsystemFilter", "DefectList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별 조회:</label>
-          <select id="defectSubsystemFilter" data-df-filter="system">
-            <option value="ALL">전체 서브시스템 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">📶 테스트 구분:</label>
-          <select id="defectStageFilter" data-df-filter="stage">
-            <option value="ALL">전체 구분</option>
-            <option value="단위테스트">단위테스트</option>
-            <option value="통합테스트">통합테스트</option>
-            <option value="UAT(현업)">UAT(현업)</option>
-            <option value="시운전">시운전</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏷️ 판정:</label>
-          <select id="defectJudgeFilter" data-df-filter="judge">
-            <option value="ALL">전체 판정</option>
-            <option value="미판정">미판정</option>
-            <option value="결함(심각)">결함(심각)</option>
-            <option value="결함(일반)">결함(일반)</option>
-            <option value="개선요청">개선요청</option>
-            <option value="설명종결">설명종결</option>
-            <option value="이슈">이슈</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <select id="defectSortFilter" data-df-filter="sort" title="정렬 기준">
-            <option value="default">등록순</option>
-            <option value="judge">판정순</option>
-            <option value="due">목표일순</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <input type="text" id="defectSearchInput" data-df-filter="q" placeholder="결함명·요청자 검색" style="width:155px;">
-        </div>
+        <span class="lf-slot" data-list-filters="defect"></span>
         <div class="filter-item"><span class="neo-chips" id="defectStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="defectTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="defectListSummary"></span></div>

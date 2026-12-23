@@ -164,11 +164,6 @@ var MeetingManager = {
       }).join("");
     };
 
-    const fMonth = document.getElementById("meetingFilterMonth");
-    if (fMonth) {
-      const cur = fMonth.value || "ALL";
-      fMonth.innerHTML = buildOptions(cur);
-    }
     const minMonth = document.getElementById("minutesFilterMonth");
     if (minMonth) {
       const cur = minMonth.value || "ALL";
@@ -192,15 +187,8 @@ var MeetingManager = {
 
   populateSubsystemDropdowns() {
     const subs = (typeof getAllSubsystemNames === "function") ? getAllSubsystemNames() : [];
-    // 1. 회의일정 캘린더 상단 서브시스템 필터
-    const fSel = document.getElementById("meetingFilterSubsystem");
-    if (fSel) {
-      const curVal = fSel.value || "ALL";
-      fSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
-      if (subs.includes(curVal)) fSel.value = curVal;
-      else fSel.value = "ALL";
-    }
+    // 회의 · Action Item 목록의 필터 줄은 목록 정의 표(LISTS — ListKit.refreshFilters)
+    ListKit.refreshFilters();
     // 2. 신규/수정 회의 모달 서브시스템 선택
     const mSel = document.getElementById("modalMtgSystem");
     if (mSel) {
@@ -209,15 +197,6 @@ var MeetingManager = {
         subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) mSel.value = curVal;
       else mSel.value = "ALL";
-    }
-    // 3. Action Item 트래커 상단 서브시스템 필터 (ID: aiFilterSubsystem & fallback meetingAiFilterSubsystem)
-    const aSel = document.getElementById("aiFilterSubsystem") || document.getElementById("meetingAiFilterSubsystem");
-    if (aSel) {
-      const curVal = aSel.value || "ALL";
-      aSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
-      if (subs.includes(curVal)) aSel.value = curVal;
-      else aSel.value = "ALL";
     }
     // 4. 회의록 작성·상세 상단 서브시스템 필터 (ID: minutesFilterSubsystem)
     const minSel = document.getElementById("minutesFilterSubsystem");
@@ -243,7 +222,7 @@ var MeetingManager = {
     this.renderCalendar();
     MeetingList.render();
     const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
-    const aiSel = document.getElementById("aiFilterSubsystem") || document.getElementById("meetingAiFilterSubsystem");
+    const aiSel = document.getElementById("aiFilterSubsystem");
     if (aiSel && aiSel.value !== sysFilter) {
       aiSel.value = sysFilter;
       ActionList.render();

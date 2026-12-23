@@ -235,13 +235,6 @@ var UiH = {
     if (el) el.value = value;
     this._after([fn]);
   },
-  resetDelivFilters() {
-    [["delivNameSearchInput", ""], ["delivSubsystemFilter", "ALL"], ["delivRoundFilter", "ALL"]].forEach(([id, v]) => {
-      const el = document.getElementById(id);
-      if (el) el.value = v;
-    });
-    DelivList.render();
-  },
   meetingDiscard() {
     MeetingManager.discardDraft();
     MeetingManager.render();

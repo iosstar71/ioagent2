@@ -721,20 +721,7 @@
 
       <!-- 요구사항 서브시스템 필터 및 상태 통계 바 -->
       <div class="filter-toolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별 조회:</label>
-          <select class="u-bold" id="reqDomainFilter" data-change="UiH.domainFilter" data-change-args='["reqDomainFilter", "reqSubsystemFilter", "ReqList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별 조회:</label>
-          <select id="reqSubsystemFilter" data-change="ReqList.render">
-            <option value="ALL">전체 서브시스템 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏷️ 구분:</label>
-          <select id="reqOriginFilter" data-change="ReqList.render" title="초기 = 처음 정한 요구사항 · 추가 = VOC 에서 등록한 추가 요구사항"><option value="ALL">전체</option></select>
-        </div>
+        <span class="lf-slot" data-list-filters="req"></span>
         <div class="filter-item"><span class="neo-chips" id="reqStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="reqTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="reqListSummary"></span></div>
@@ -767,20 +754,7 @@
 
       <!-- VOC 서브시스템 필터 및 상태 통계 바 -->
       <div class="filter-toolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별 조회:</label>
-          <select class="u-bold" id="vocDomainFilter" data-change="UiH.domainFilter" data-change-args='["vocDomainFilter", "vocSubsystemFilter", "VocList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별 조회:</label>
-          <select id="vocSubsystemFilter" data-change="VocList.render">
-            <option value="ALL">전체 서브시스템 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏷️ 판정:</label>
-          <select id="vocJudgeFilter" data-change="VocList.render" title="미판정 · 결함 · 개선 요청 · 설명 종결 · 이슈"><option value="ALL">전체 판정</option></select>
-        </div>
+        <span class="lf-slot" data-list-filters="voc"></span>
         <div class="filter-item"><span class="neo-chips" id="vocStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="vocTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="vocListSummary"></span></div>
@@ -820,29 +794,7 @@
 
       <!-- [요건 7] 서브시스템별 · 제출차수별 · 산출물명별 다중 조회 필터 바 -->
       <div class="filter-toolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별:</label>
-          <select class="u-bold" id="delivDomainFilter" data-change="UiH.domainFilter" data-change-args='["delivDomainFilter", "delivSubsystemFilter", "DelivList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별:</label>
-          <select id="delivSubsystemFilter" data-change="DelivList.render">
-            <option value="ALL">전체 서브시스템</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🔢 제출 차수별:</label>
-          <select id="delivRoundFilter" data-change="DelivList.render">
-            <option value="ALL">전체 차수 (1차 + 2차)</option>
-            <option value="1차">1차 제출분만 보기</option>
-            <option value="2차">2차 제출분만 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🔍 산출물명 조회:</label>
-          <input type="text" id="delivNameSearchInput" placeholder="산출물명 검색어 입력..." style="width:170px;" data-input="DelivList.render">
-          <button class="btn btn-secondary btn-sm" data-click="UiH.resetDelivFilters">초기화</button>
-        </div>
+        <span class="lf-slot" data-list-filters="deliv"></span>
         <div class="filter-item"><span class="neo-chips" id="delivStatusChips" role="group" aria-label="상태 필터"></span></div>
         <span class="u-fs-xs u-c-sub" style="margin-left: auto;">
           <b>진행상태:</b> 작성전 ➔ 작성중 ➔ 검토요청 ➔ 보완완료
@@ -898,48 +850,7 @@
 
       <!-- 테스트 결함 필터 및 상태 통계 바 (VOC/요구사항과 동일한 표준 1줄 필터바) -->
       <div class="filter-toolbar" id="defectFilterToolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별 조회:</label>
-          <select class="u-bold" id="defectDomainFilter" data-change="UiH.domainFilter" data-change-args='["defectDomainFilter", "defectSubsystemFilter", "DefectList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별 조회:</label>
-          <select id="defectSubsystemFilter" data-df-filter="system">
-            <option value="ALL">전체 서브시스템 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">📶 테스트 구분:</label>
-          <select id="defectStageFilter" data-df-filter="stage">
-            <option value="ALL">전체 구분</option>
-            <option value="단위테스트">단위테스트</option>
-            <option value="통합테스트">통합테스트</option>
-            <option value="UAT(현업)">UAT(현업)</option>
-            <option value="시운전">시운전</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏷️ 판정:</label>
-          <select id="defectJudgeFilter" data-df-filter="judge">
-            <option value="ALL">전체 판정</option>
-            <option value="미판정">미판정</option>
-            <option value="결함(심각)">결함(심각)</option>
-            <option value="결함(일반)">결함(일반)</option>
-            <option value="개선요청">개선요청</option>
-            <option value="설명종결">설명종결</option>
-            <option value="이슈">이슈</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <select id="defectSortFilter" data-df-filter="sort" title="정렬 기준">
-            <option value="default">등록순</option>
-            <option value="judge">판정순</option>
-            <option value="due">목표일순</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <input type="text" id="defectSearchInput" data-df-filter="q" placeholder="결함명·요청자 검색" style="width:155px;">
-        </div>
+        <span class="lf-slot" data-list-filters="defect"></span>
         <div class="filter-item"><span class="neo-chips" id="defectStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="defectTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="defectListSummary"></span></div>
@@ -1443,33 +1354,8 @@
         <div class="card u-mb-12" style="padding:10px 14px;">
           <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10">
             <div class="u-flex u-ai-center u-gap-12 u-wrap">
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">🏢 서브시스템:</label>
-                <select class="u-bold" id="meetingFilterSubsystem" data-change="MeetingManager.onFilterChanged" style="min-width:130px;">
-                  <option value="ALL">전체 서브시스템</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">📅 회의 월:</label>
-                <select class="u-fs-xs" id="meetingFilterMonth" data-change="MeetingManager.onFilterChanged" style="min-width:110px;">
-                  <option value="ALL">전체 월</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">📌 회의 상태:</label>
-                <span class="neo-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span>
-                <select id="meetingFilterStatus" data-change="MeetingManager.onFilterChanged" hidden>
-                  <option value="ALL">전체 상태</option>
-                  <option value="예정">예정</option>
-                  <option value="진행">진행</option>
-                  <option value="완료">완료</option>
-                  <option value="취소">취소</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">🔍 검색:</label>
-                <input class="u-fs-xs" type="text" id="meetingSearchInput" data-keyup="MeetingList.render" placeholder="회의제목, 장소, 주관자 검색" style="padding:3px 8px; width:180px;">
-              </div>
+              <span class="lf-slot" data-list-filters="meeting"></span>
+              <div class="filter-item"><span class="neo-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span></div>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
               <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
@@ -1563,32 +1449,8 @@
           </div>
           <div class="filter-toolbar u-mb-10">
             <div class="u-flex u-ai-center u-gap-10 u-wrap">
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">서브시스템:</label>
-                <select class="u-fs-xs" id="aiFilterSubsystem" data-change="ActionList.render" style="min-width:110px;">
-                  <option value="ALL">전체 서브시스템</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">상태:</label>
-                <span class="neo-chips" id="aiStatusChips" role="group" aria-label="상태 필터"></span>
-                <select class="u-fs-xs" id="aiFilterStatus" data-change="ActionList.render" style="display:none;">
-                  <option value="ALL">전체 상태</option>
-                  <option value="진행">진행</option>
-                  <option value="완료">완료</option>
-                  <option value="지연">지연 Task만</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">담당자:</label>
-                <select class="u-fs-xs" id="aiFilterAssignee" data-change="ActionList.render" style="min-width:110px;">
-                  <option value="ALL">전체 담당자</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">검색:</label>
-                <input class="u-fs-xs" type="text" id="aiSearchInput" data-keyup="ActionList.render" placeholder="Action Item명, 내용, 회의명" style="padding:2px 6px; width:160px;">
-              </div>
+              <span class="lf-slot" data-list-filters="action"></span>
+              <div class="filter-item"><span class="neo-chips" id="actionStatusChips" role="group" aria-label="상태 필터"></span></div>
             </div>
           </div>
           <div class="table-container" style="max-height:420px;">
@@ -2781,8 +2643,7 @@
           <div class="card-title">
             <span>👥 전체 멤버 · 프로젝트별 권한 통합 관리</span>
             <span class="u-flex u-gap-6 u-ai-center u-wrap">
-              <input type="text" id="uaSearch" placeholder="멤버 ID · 이름 · 부서 검색" style="width:170px;" data-input="AdminMemberList.render">
-              <select id="uaProjectFilter" data-change="AdminMemberList.render"><option value="ALL">전체 프로젝트</option></select>
+              <span class="lf-slot" data-list-filters="adminMember"></span>
               <button class="btn btn-secondary btn-sm" data-click="AdminMemberList.load">🔄 새로고침</button>
               <button class="btn btn-primary btn-sm" data-click="AdminMemberList.openNew">+ 멤버 추가</button>
             </span>

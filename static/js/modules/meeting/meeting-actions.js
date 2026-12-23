@@ -212,44 +212,8 @@ var ActionList = {
       line.innerHTML = [seg("전체", totalCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
     }
 
-    // 2) Populate Assignee filter options dynamically (매 렌더 시 최신 담당자 반영 + 선택값 유지)
-    const assFilter = document.getElementById("aiFilterAssignee");
-    if (assFilter) {
-      const prevAss = assFilter.value || "ALL";
-      const assignees = Array.from(new Set(allActions.map(a => a.owner).filter(Boolean))).sort();
-      assFilter.innerHTML = `<option value="ALL">전체 담당자</option>` +
-        assignees.map(name => `<option value="${escapeAttr(name)}"${name === prevAss ? " selected" : ""}>${escapeHtml(name)}</option>`).join("");
-      if (prevAss !== "ALL" && !assignees.includes(prevAss)) assFilter.value = "ALL";
-    }
-
-    // 3) Filter logic
-    const selSys = (document.getElementById("aiFilterSubsystem") && document.getElementById("aiFilterSubsystem").value) || "ALL";
-    const selStatus = (document.getElementById("aiFilterStatus") && document.getElementById("aiFilterStatus").value) || "ALL";
-    const selAss = (document.getElementById("aiFilterAssignee") && document.getElementById("aiFilterAssignee").value) || "ALL";
-    const searchWord = ((document.getElementById("aiSearchInput") && document.getElementById("aiSearchInput").value) || "").trim().toLowerCase();
-
-    // 상태 칩: 서브시스템·담당자·검색 조건 범위의 상태별 건수
-    if (typeof StatusChips !== "undefined") {
-      StatusChips.render("ai", allActions.filter(a => a.status !== "삭제" && (selSys === "ALL" || (a.system || a.meetingSystem) === selSys) && (selAss === "ALL" || a.owner === selAss) &&
-        (!searchWord || `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase().includes(searchWord))));
-    }
-    const filtered = allActions.filter(a => {
-      if (a.status === "삭제") return false;
-      if (selSys !== "ALL" && (a.system || a.meetingSystem) !== selSys) return false;
-      if (selStatus !== "ALL") {
-        if (selStatus === "지연") {
-          if (!(a.status === "진행" && a.dueDate && a.dueDate < repDate)) return false;
-        } else if (a.status !== selStatus) {
-          return false;
-        }
-      }
-      if (selAss !== "ALL" && a.owner !== selAss) return false;
-      if (searchWord) {
-        const hay = `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase();
-        if (!hay.includes(searchWord)) return false;
-      }
-      return true;
-    });
+    // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.action) — 삭제한 Action Item 은 목록에 없음
+    const filtered = ListKit.apply("action", allActions.filter(a => a.status !== "삭제")).rows;
 
     // Sort: 진행 first, then dueDate asc
     filtered.sort((a, b) => {
@@ -282,6 +246,9 @@ var ActionList = {
   // ---- 목록 규칙 (공통 기능 ListKit — 열 · 칸 · 상세 패널은 목록 정의 표 LISTS.action) ----
   STATUSES: ["진행", "완료", "삭제"],
   rows() { return MeetingManager.getAllActionItems(); },
+  sysOf(a) { return a.system || a.meetingSystem || "ALL"; },
+  ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).sort(); },
+  chipOf(a) { return [a.status, a.status === "진행" && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
   // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
   set(row, field, value) { MeetingManager.updateActionItemField(row.id, field, value); },
   _mtg(a) { return (meetingsData || []).find(m => (m.actionItems || []).some(x => String(x.id) === String(a.id))); },

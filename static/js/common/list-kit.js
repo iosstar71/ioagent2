@@ -31,9 +31,15 @@ var ListKit = {
     if (use === "paste") return all.filter(c => c.table !== false).concat(all.filter(c => c.table === false && c.only !== "table" && c.excel !== false));
     return all;
   },
+  // 값 목록: 배열 · "객체.이름"(배열 또는 그 객체의 함수 — 객체를 this 로 불러서) · 전역 함수 이름
   opts(c) {
-    const o = this.ref(c.opts);
-    if (typeof o === "function") return o();
+    let o;
+    if (typeof c.opts === "string" && c.opts.includes(".")) {
+      const parts = c.opts.split("."), name = parts.pop(), owner = this.ref(parts.join("."));
+      o = owner ? owner[name] : undefined;
+      if (typeof o === "function") o = o.call(owner);
+    } else o = this.ref(c.opts);
+    if (typeof o === "function") o = o();
     return Array.isArray(o) ? o : [];
   },
   // 행 열쇠: 목록 정의의 rowKey 칸(멤버 = 멤버 ID), 없으면 _uid · id
@@ -133,6 +139,135 @@ var ListKit = {
     openConfirmDialog(msg, go);
   },
 
+  // ---- 필터 줄 (목록 정의 filters) ----
+  //  모든 목록이 같은 꼴 · 같은 동작: 도메인 → 서브시스템 → 목록별 고르기 → 찾기 순서로 거르고, 고르는 값의 건수는 앞 조건까지 거른 행으로
+  //  값은 화면 요소(el)가 기준 — 그 목록이 필터 줄을 다시 그려도(패치 · 외부 의존) 지금 값(_f)으로 다시 고름
+  _f: {},
+  filters(key) { return LISTS[key].filters || []; },
+  _fn(name) { const t = UiEvents.resolve(name); return t ? (...a) => t.fn.apply(t.owner, a) : null; },
+  fv(key, k) {
+    const f = this.filters(key).find(x => x.k === k), el = f && f.el && document.getElementById(f.el);
+    if (el) return el.value;
+    const st = this._f[key] || {};
+    return st[k] !== undefined ? st[k] : (f && f.type === "search" ? "" : (f && f.type === "sort" ? (this._pairs(this.opts(f))[0] || [""])[0] : "ALL"));
+  },
+  _pairs(list) { return (list || []).map(v => Array.isArray(v) ? v : [v, v]); },
+  _systems(key) {
+    const d = this.fv(key, "domain"), all = getAllSubsystemNames();
+    return !d || d === "ALL" || !this.filters(key).some(f => f.type === "domain") ? all : all.filter(x => WBSEngine.getSubsystemDomain(x) === d);
+  },
+  _options(key, f, rows) {
+    const cur = this.fv(key, f.k);
+    let pairs;
+    if (f.type === "domain") pairs = [["ALL", I18N.t("전체 도메인")]].concat(getProjectDomains().map(x => [x, x]));
+    else if (f.type === "system") pairs = [["ALL", I18N.t("전체 서브시스템 보기")]].concat(this._systems(key).map(x => [x, x]));
+    else {
+      const vals = this._pairs(this.opts(f)), cnt = {};
+      if (f.count && rows) rows.forEach(r => { const v = this._valOf(key, f, r); cnt[v] = (cnt[v] || 0) + 1; });
+      const lab = (v, l) => I18N.t(l || "미지정") + (f.count && rows ? ` (${v === "ALL" ? rows.length : cnt[v] || 0})` : "");
+      pairs = (f.type === "sort" ? [] : [["ALL", f.all || "전체"]]).concat(vals).map(([v, l]) => [v, lab(v, l)]);
+    }
+    if (cur && cur !== "ALL" && !pairs.some(([v]) => v === cur) && f.type !== "system") pairs.push([cur, cur]);
+    return pairs.map(([v, l]) => `<option value="${escapeAttr(v)}"${v === cur ? " selected" : ""}>${escapeHtml(l)}</option>`).join("");
+  },
+  ICON: { domain: "🗂️", system: "🏢", select: "🏷️", month: "📅", sort: "↕️" },
+  LABEL: { domain: "도메인별 조회", system: "서브시스템별 조회" },
+  // 필터 줄 칸들 (filter-toolbar 안에 그대로 — 상태 버튼 · 접기 · 요약은 그 화면의 것)
+  filterBar(key) {
+    return this.filters(key).map(f => {
+      const ch = `data-change="ListKit.filter" data-change-args="${UiEvents.args(key, f.k, "$value")}"`;
+      if (f.type === "search") {
+        return `<div class="filter-item"><input type="text" class="lf-search" id="${f.el}" value="${escapeAttr(this.fv(key, f.k))}" placeholder="${escapeAttr(I18N.t(f.ph || "검색"))}"`
+          + ` data-input="ListKit.filter" data-input-args="${UiEvents.args(key, f.k, "$value")}"></div>`;
+      }
+      const label = I18N.t(f.label || this.LABEL[f.type] || f.k);
+      return `<div class="filter-item"><label class="u-bold">${this.ICON[f.type] || ""} ${escapeHtml(label)}:</label>`
+        + `<select${f.type === "domain" ? ' class="u-bold"' : ""} id="${f.el}" ${ch}${f.tip ? ` title="${escapeAttr(I18N.t(f.tip))}"` : ""}>${this._options(key, f)}</select></div>`;
+    }).join("");
+  },
+  // 화면 마크업의 자리(<span class="lf-slot" data-list-filters="키">)에 필터 줄을 한 번 그림
+  mountFilters() {
+    document.querySelectorAll("[data-list-filters]").forEach(el => { if (!el.childElementCount) el.innerHTML = this.filterBar(el.dataset.listFilters); });
+  },
+  // 서브시스템 · 도메인이 바뀌었을 때 (프로젝트 열기 · 설정) — 값은 지키고, 처음엔 내 담당(own)
+  refreshFilters() {
+    Object.keys(LISTS).forEach(key => this.filters(key).forEach(f => {
+      if (f.type !== "domain" && f.type !== "system") return;
+      const el = document.getElementById(f.el);
+      if (!el) return;
+      let keep = el.value || "ALL";
+      if (f.own && !el.dataset.init && getAllSubsystemNames().length) {
+        el.dataset.init = "1";
+        const own = Permission.firstOwnSubsystem();
+        if (own && own !== "ALL") keep = own;
+      }
+      el.innerHTML = this._options(key, f);
+      el.value = [...el.options].some(o => o.value === keep) ? keep : "ALL";
+    }));
+  },
+  // 모든 목록의 필터를 「전체」로 (프로젝트를 바꿀 때 · 자료를 통째로 바꿀 때)
+  resetFilters() {
+    this._f = {};
+    Object.keys(LISTS).forEach(key => this.filters(key).forEach(f => {
+      const el = document.getElementById(f.el);
+      if (el && f.type !== "sort") el.value = f.type === "search" ? "" : "ALL";
+    }));
+  },
+  _valOf(key, f, r) {
+    if (f.of) { const fn = this._fn(f.of); return fn ? fn(r) : ""; }
+    if (f.type === "domain") return WBSEngine.getSubsystemDomain(r.system);
+    const v = r[f.k];
+    return v == null ? "" : String(v);
+  },
+  _hit(key, f, r, v) {
+    if (f.type === "sort" || v === undefined || v === null || v === "" || v === "ALL") return true;
+    if (f.test) { const fn = this._fn(f.test); return fn ? !!fn(r, v) : true; }
+    if (f.type === "search") {
+      const q = String(v).trim().toLowerCase();
+      return !q || f.fields.map(k => r[k] == null ? "" : (Array.isArray(r[k]) ? r[k].join(" ") : String(r[k]))).join(" ").toLowerCase().includes(q);
+    }
+    const x = this._valOf(key, f, r);
+    if (f.type === "month") return String(x).startsWith(v);
+    if (Array.isArray(x)) return x.includes(v);   // 여러 값 (외부 의존의 관련 서브시스템 · 도메인)
+    return x === v;
+  },
+  // 필터를 모두 적용: { base: 도메인 · 서브시스템까지, all: 필터를 모두 거친 행(상태 버튼 전), rows: 상태 버튼까지 }
+  //  고르는 값의 건수(count)는 그 앞 조건까지 거른 행으로 다시 채우고, 상태 버튼 건수는 all 로
+  apply(key, rows) {
+    let cur = rows || [], base = null;
+    this.filters(key).forEach(f => {
+      if (f.count || (typeof f.opts === "string" && f.type !== "domain" && f.type !== "system")) {
+        const el = document.getElementById(f.el);
+        if (el && document.activeElement !== el) el.innerHTML = this._options(key, f, f.count ? cur : null);
+      }
+      const v = this.fv(key, f.k);
+      cur = cur.filter(r => this._hit(key, f, r, v));
+      if (f.type === "system") base = cur;
+    });
+    const all = cur;
+    if (LISTS[key].chips) { StatusChips.render(key, all); cur = all.filter(r => StatusChips.match(key, r)); }
+    return { base: base || rows || [], all, rows: cur };
+  },
+  // 필터를 바꿈 (화면 요소의 data-change · data-input) — 도메인이면 서브시스템 목록도
+  filter(key, k, value) {
+    (this._f[key] = this._f[key] || {})[k] = value;
+    const f = this.filters(key).find(x => x.k === k);
+    if (f && f.type === "domain") {
+      const sf = this.filters(key).find(x => x.type === "system"), sel = sf && document.getElementById(sf.el);
+      if (sel) { if (sel.value !== "ALL" && !this._systems(key).includes(sel.value)) { sel.value = "ALL"; this._f[key].system = "ALL"; } sel.innerHTML = this._options(key, sf); }
+    }
+    this.afterFilter(key);
+    // 필터 줄을 다시 그리는 목록: 찾기 칸 입력 위치를 지킴
+    if (f && f.type === "search") {
+      const el = document.getElementById(f.el);
+      if (el && document.activeElement !== el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+    }
+  },
+  afterFilter(key) {
+    const t = UiEvents.resolve(LISTS[key].onFilter || LISTS[key].obj + ".render");
+    if (t) t.fn.call(t.owner);
+  },
+
   // ---- 붙여넣기 (GridPaste) ----
   pasteCols(key) {
     return this.cols(key, "paste").map(c => ({
@@ -229,3 +364,4 @@ var ListKit = {
 };
 window.ListKit = ListKit;
 ListKit.installExcel();
+document.addEventListener("DOMContentLoaded", () => ListKit.mountFilters());   // 화면 코드(서브시스템 · 목록 객체)를 모두 읽은 뒤

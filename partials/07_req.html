@@ -18,20 +18,7 @@
 
       <!-- 요구사항 서브시스템 필터 및 상태 통계 바 -->
       <div class="filter-toolbar">
-        <div class="filter-item">
-          <label class="u-bold">🗂️ 도메인별 조회:</label>
-          <select class="u-bold" id="reqDomainFilter" data-change="UiH.domainFilter" data-change-args='["reqDomainFilter", "reqSubsystemFilter", "ReqList.render"]'></select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏢 서브시스템별 조회:</label>
-          <select id="reqSubsystemFilter" data-change="ReqList.render">
-            <option value="ALL">전체 서브시스템 보기</option>
-          </select>
-        </div>
-        <div class="filter-item">
-          <label class="u-bold">🏷️ 구분:</label>
-          <select id="reqOriginFilter" data-change="ReqList.render" title="초기 = 처음 정한 요구사항 · 추가 = VOC 에서 등록한 추가 요구사항"><option value="ALL">전체</option></select>
-        </div>
+        <span class="lf-slot" data-list-filters="req"></span>
         <div class="filter-item"><span class="neo-chips" id="reqStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle" data-detail-toggle="reqTable" aria-pressed="false" title="제목 옆 상세 내역 열을 펼쳐 봅니다">상세 내역</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary" id="reqListSummary"></span></div>

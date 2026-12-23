@@ -9,7 +9,6 @@ var DefectList = {
   get JUDGES() { return Metrics.DEFECT_JUDGES; },
   STATUSES: ["진행전", "진행", "완료", "보류", "삭제"],
 
-  _filter: { chip: "ALL", stage: "ALL", judge: "ALL", sort: "default", q: "" },
   _delegated: false,
 
   list() {
@@ -58,10 +57,8 @@ var DefectList = {
       if (btn) {
         const act = btn.getAttribute("data-df-act");
         const id = btn.getAttribute("data-df-uid") || btn.getAttribute("data-df-id") || "";
-        const val = btn.getAttribute("data-df-val") || "";
         if (act === "export") DefectList.exportExcel();
         else if (act === "add") ListKit.add("defect");
-        else if (act === "chip") { DefectList._filter.chip = val; DefectList.render(); }
         else if (act === "detail") {
           const idx = DefectList.list().findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
           if (idx !== -1 && typeof RecordPanel !== "undefined") RecordPanel.open("defect", idx);
@@ -70,35 +67,22 @@ var DefectList = {
         return;
       }
     });
-    document.addEventListener("change", (e) => {
-      const el = e.target;
-      if (el.hasAttribute("data-df-filter")) {
-        const k = el.getAttribute("data-df-filter");
-        if (k !== "system") DefectList._filter[k] = el.value;
-        DefectList.render();
-      }
-    });
-    document.addEventListener("input", (e) => {
-      const el = e.target;
-      if (el.getAttribute("data-df-filter") === "q") {
-        DefectList._filter.q = el.value;
-        DefectList.render();
-      }
-    });
   },
 
 
-  // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.defect) ----
+  // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널 · 필터 · 상태 버튼은 목록 정의 표 LISTS.defect) ----
+  stageOf(v) { return v.testStage || "통합테스트"; },
+  chipOf(v) { return [DefectList._getDefectStatus(v)]; },
   editable(row) { return DefectList._canEdit(row.system); },
   defaultSystem() {
     const systems = getAllSubsystemNames().length ? getAllSubsystemNames() : ["공통"];
-    const sel = (document.getElementById("defectSubsystemFilter") || {}).value;
+    const sel = ListKit.fv("defect", "system");
     const own = !Permission.canEditAllSubsystems() ? Permission.firstOwnSubsystem() : (sel && sel !== "ALL" ? sel : systems[0]);
     return systems.indexOf(own) !== -1 ? own : systems[0];
   },
   nextId(item) { return buildNextEntityId("DEF", (item && item.system) || this.defaultSystem()); },
   newRow(o) {
-    if (DefectList._filter.chip !== "ALL" && DefectList._filter.chip !== "진행전") DefectList._filter.chip = "ALL";
+    if (!["ALL", "진행전"].includes(StatusChips.get("defect"))) StatusChips._v.defect = "ALL";   // 새 행(진행전)이 상태 버튼에 가려지지 않게
     const system = o.system || this.defaultSystem(), today = DayUtil.rep();
     return Object.assign({ id: this.nextId({ system }), system, testStage: "통합테스트", judge: "미판정", status: "진행전",
       title: "", detail: "", requester: "", cause: "", action: "", regDate: today, dueDate: today, doneDate: "" }, o);
@@ -123,67 +107,12 @@ var DefectList = {
     if (!tbody) return;
 
     const all = (typeof GridPaste !== "undefined" ? GridPaste.ensureUids(DefectList.list()) : DefectList.list());
-    const rawSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
-    const systems = (Array.isArray(rawSys) && rawSys.length) ? rawSys : ["공통"];
-
-    const dEl = document.getElementById("defectDomainFilter");
-    const sEl = document.getElementById("defectSubsystemFilter");
-    const stEl = document.getElementById("defectStageFilter");
-    const jEl = document.getElementById("defectJudgeFilter");
-    const soEl = document.getElementById("defectSortFilter");
-    const qEl = document.getElementById("defectSearchInput");
-
-    const fDomain = (dEl && dEl.value) || "ALL";
-    const fSystem = (sEl && sEl.value) || "ALL";
-    const fStage = (stEl && stEl.value) || DefectList._filter.stage || "ALL";
-    const fJudge = (jEl && jEl.value) || DefectList._filter.judge || "ALL";
-    const fSort = (soEl && soEl.value) || DefectList._filter.sort || "default";
-    const fQ = (qEl ? qEl.value : DefectList._filter.q || "").trim().toLowerCase();
-    const fChip = DefectList._filter.chip || "ALL";
-
-    const domOf = sys => (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "";
-    const scoped = all.filter(v => {
-      if (!v) return false;
-      if (fDomain !== "ALL" && domOf(v.system) !== fDomain) return false;
-      if (fSystem !== "ALL" && (v.system || "") !== fSystem) return false;
-      if (fStage !== "ALL" && (v.testStage || "통합테스트") !== fStage) return false;
-      if (fJudge !== "ALL" && DefectList._getJudge(v) !== fJudge) return false;
-      if (fQ) {
-        const hay = `${v.id || ""} ${v.title || ""} ${v.detail || ""} ${v.requester || ""} ${v.cause || ""} ${v.action || ""}`.toLowerCase();
-        if (hay.indexOf(fQ) === -1) return false;
-      }
-      return true;
-    });
-
-    const activeScoped = scoped.filter(v => DefectList._getDefectStatus(v) !== "삭제");
-    const total = activeScoped.length;
-    const waitCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "진행전").length;
-    const ingCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "진행").length;
-    const doneCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "완료").length;
-    const holdCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "보류").length;
-    const rate = total > 0 ? Math.round((doneCnt / total) * 100) : 0;
-
-    const chipCls = (k, extra) => `neo-chip${extra ? " " + extra : ""}${fChip === k ? " active" : ""}`;
-    const chipsEl = document.getElementById("defectStatusChips");
-    if (chipsEl) {
-      chipsEl.innerHTML = `
-        <button type="button" class="${chipCls("ALL")}" data-df-act="chip" data-df-val="ALL">전체 <b>${total}</b></button>
-        <button type="button" class="${chipCls("대기", waitCnt > 0 ? "bad" : "")}" data-df-act="chip" data-df-val="진행전">진행전 <b>${waitCnt}</b></button>
-        <button type="button" class="${chipCls("진행")}" data-df-act="chip" data-df-val="진행">진행 <b>${ingCnt}</b></button>
-        <button type="button" class="${chipCls("완료")}" data-df-act="chip" data-df-val="완료">완료 <b>${doneCnt}</b></button>
-        <button type="button" class="${chipCls("보류")}" data-df-act="chip" data-df-val="보류">보류 <b>${holdCnt}</b></button>
-      `;
-    }
+    const f = ListKit.apply("defect", all.filter(Boolean));   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.defect)
+    const active = f.all.filter(v => DefectList._getDefectStatus(v) !== "삭제");
+    const total = active.length, doneCnt = active.filter(v => DefectList._getDefectStatus(v) === "완료").length;
     const sumEl = document.getElementById("defectListSummary");
-    if (sumEl) {
-      sumEl.textContent = `전체 ${total}건 · 미결 ${total - doneCnt}건 · 조치율 ${rate}%`;
-    }
-
-    const filtered = scoped.filter(v => {
-      const dst = DefectList._getDefectStatus(v);
-      if (fChip === "ALL") return dst !== "삭제";
-      return dst === fChip;
-    });
+    if (sumEl) sumEl.textContent = I18N.tf("전체 {n}건 · 미결 {o}건 · 조치율 {r}%", { n: total, o: total - doneCnt, r: Metrics.pct(doneCnt, total) });
+    const filtered = f.rows.slice(), fSort = ListKit.fv("defect", "sort");
     if (fSort === "judge") {
       const rank = { "결함(심각)": 0, "결함(일반)": 1, "미판정": 2, "결함 아님": 3 };
       filtered.sort((a, b) => (rank[DefectList._getJudge(a)] ?? 9) - (rank[DefectList._getJudge(b)] ?? 9));

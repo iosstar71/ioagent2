@@ -24,33 +24,8 @@
         <div class="card u-mb-12" style="padding:10px 14px;">
           <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10">
             <div class="u-flex u-ai-center u-gap-12 u-wrap">
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">🏢 서브시스템:</label>
-                <select class="u-bold" id="meetingFilterSubsystem" data-change="MeetingManager.onFilterChanged" style="min-width:130px;">
-                  <option value="ALL">전체 서브시스템</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">📅 회의 월:</label>
-                <select class="u-fs-xs" id="meetingFilterMonth" data-change="MeetingManager.onFilterChanged" style="min-width:110px;">
-                  <option value="ALL">전체 월</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">📌 회의 상태:</label>
-                <span class="neo-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span>
-                <select id="meetingFilterStatus" data-change="MeetingManager.onFilterChanged" hidden>
-                  <option value="ALL">전체 상태</option>
-                  <option value="예정">예정</option>
-                  <option value="진행">진행</option>
-                  <option value="완료">완료</option>
-                  <option value="취소">취소</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">🔍 검색:</label>
-                <input class="u-fs-xs" type="text" id="meetingSearchInput" data-keyup="MeetingList.render" placeholder="회의제목, 장소, 주관자 검색" style="padding:3px 8px; width:180px;">
-              </div>
+              <span class="lf-slot" data-list-filters="meeting"></span>
+              <div class="filter-item"><span class="neo-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span></div>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
               <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
@@ -144,32 +119,8 @@
           </div>
           <div class="filter-toolbar u-mb-10">
             <div class="u-flex u-ai-center u-gap-10 u-wrap">
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">서브시스템:</label>
-                <select class="u-fs-xs" id="aiFilterSubsystem" data-change="ActionList.render" style="min-width:110px;">
-                  <option value="ALL">전체 서브시스템</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">상태:</label>
-                <span class="neo-chips" id="aiStatusChips" role="group" aria-label="상태 필터"></span>
-                <select class="u-fs-xs" id="aiFilterStatus" data-change="ActionList.render" style="display:none;">
-                  <option value="ALL">전체 상태</option>
-                  <option value="진행">진행</option>
-                  <option value="완료">완료</option>
-                  <option value="지연">지연 Task만</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">담당자:</label>
-                <select class="u-fs-xs" id="aiFilterAssignee" data-change="ActionList.render" style="min-width:110px;">
-                  <option value="ALL">전체 담당자</option>
-                </select>
-              </div>
-              <div class="filter-item">
-                <label class="u-bold u-fs-xs">검색:</label>
-                <input class="u-fs-xs" type="text" id="aiSearchInput" data-keyup="ActionList.render" placeholder="Action Item명, 내용, 회의명" style="padding:2px 6px; width:160px;">
-              </div>
+              <span class="lf-slot" data-list-filters="action"></span>
+              <div class="filter-item"><span class="neo-chips" id="actionStatusChips" role="group" aria-label="상태 필터"></span></div>
             </div>
           </div>
           <div class="table-container" style="max-height:420px;">

@@ -16,6 +16,10 @@
 //          ro 표에서 글자로만 보임 (bold 굵게 · dash 빈 값은 -) · hw 머리글 너비(px, 클래스 lw-<n>) · inCls 입력칸 꾸밈(기본 u-w100)
 //          only "table" 표에만 (계산 칸) · table false 표에 없음 · panel false|"wide" · ro_panel 패널에서 읽기만 · show 패널에 보일 조건 · more 패널의 「더 보기」 · excel false · w 엑셀 폭
 // =============================================================================
+//  filters 필터 줄 (ListKit.filterBar · apply) — k 상태 열쇠 · type domain|system|select|month|search|sort · el 요소 id · label · opts(값 또는 [값, 이름]) · all 전체 이름
+//          of 칸 값을 주는 함수 · test(행, 값) 맞는지 보는 함수 · count 고르는 값에 건수 · own 처음엔 내 담당 서브시스템 · fields 찾기 칸 · ph 안내 글
+//  chips   상태 버튼 (StatusChips) — list [값, 이름, 꾸밈] · of(행) → 상태 표시들 · allHides 「전체」에서 뺄 값
+//  onFilter 필터를 바꾼 뒤 부를 것 (없으면 obj.render)
 //  rowKey 행 열쇠 칸(없으면 _uid · id) · grid 열 정의는 정보 칸만, 표는 그 목록이 그림(월 칸 격자 — 투입 인력)
 var LISTS = /*LIST-JSON*/{
  "req": {
@@ -214,7 +218,66 @@ var LISTS = /*LIST-JSON*/{
     ],
     "w": 14
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "reqDomainFilter"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "reqSubsystemFilter",
+    "own": true
+   },
+   {
+    "k": "origin",
+    "type": "select",
+    "label": "구분",
+    "opts": "ReqList.ORIGINS",
+    "of": "ReqList.originOf",
+    "count": true,
+    "all": "전체",
+    "el": "reqOriginFilter",
+    "tip": "초기 = 처음 정한 요구사항 · 추가 = 나중에 더한 요구사항"
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "진행전",
+     "진행전",
+     "chip-ready"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "보류",
+     "보류",
+     "chip-hold"
+    ],
+    [
+     "삭제",
+     "삭제",
+     "chip-del"
+    ]
+   ],
+   "of": "ReqList.chipOf"
+  }
  },
  "voc": {
   "obj": "VocList",
@@ -431,7 +494,70 @@ var LISTS = /*LIST-JSON*/{
     "panel": false,
     "w": 12
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "vocDomainFilter"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "vocSubsystemFilter",
+    "own": true
+   },
+   {
+    "k": "judge",
+    "type": "select",
+    "label": "판정",
+    "opts": "Metrics.VOC_JUDGE",
+    "of": "Metrics.judgeOf",
+    "count": true,
+    "all": "전체 판정",
+    "el": "vocJudgeFilter"
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "지연",
+     "지연",
+     "chip-delayed"
+    ],
+    [
+     "진행전",
+     "진행전",
+     "chip-ready"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "보류",
+     "보류",
+     "chip-hold"
+    ],
+    [
+     "삭제",
+     "삭제",
+     "chip-del"
+    ]
+   ],
+   "of": "VocList.chipOf"
+  }
  },
  "defect": {
   "obj": "DefectList",
@@ -646,7 +772,110 @@ var LISTS = /*LIST-JSON*/{
     "panel": "wide",
     "w": 24
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "defectDomainFilter"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "defectSubsystemFilter",
+    "own": true
+   },
+   {
+    "k": "testStage",
+    "type": "select",
+    "label": "테스트 구분",
+    "opts": "DefectList.STAGES",
+    "of": "DefectList.stageOf",
+    "all": "전체 구분",
+    "el": "defectStageFilter"
+   },
+   {
+    "k": "judge",
+    "type": "select",
+    "label": "판정",
+    "opts": "DefectList.JUDGES",
+    "of": "DefectList._getJudge",
+    "all": "전체 판정",
+    "el": "defectJudgeFilter"
+   },
+   {
+    "k": "sort",
+    "type": "sort",
+    "label": "정렬",
+    "opts": [
+     [
+      "default",
+      "등록순"
+     ],
+     [
+      "judge",
+      "판정순"
+     ],
+     [
+      "due",
+      "완료 예정일순"
+     ]
+    ],
+    "el": "defectSortFilter"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "defectSearchInput",
+    "ph": "결함명 · 요청자 검색",
+    "fields": [
+     "id",
+     "title",
+     "detail",
+     "requester",
+     "cause",
+     "action"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "진행전",
+     "진행전",
+     "chip-ready"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "보류",
+     "보류",
+     "chip-hold"
+    ],
+    [
+     "삭제",
+     "삭제",
+     "chip-del"
+    ]
+   ],
+   "of": "DefectList.chipOf",
+   "allHides": [
+    "삭제"
+   ]
+  }
  },
  "patch": {
   "obj": "PatchList",
@@ -788,7 +1017,72 @@ var LISTS = /*LIST-JSON*/{
     "show": "sourceId",
     "excel": false
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "patchDomainFilter"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "patchSysFilter"
+   },
+   {
+    "k": "target",
+    "type": "select",
+    "label": "패치대상",
+    "opts": "PatchList.TARGETS",
+    "test": "PatchList.hasTarget",
+    "all": "전체 대상",
+    "el": "patchTgtFilter"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "patchSearchInput",
+    "ph": "패치 내용 · ID 검색",
+    "fields": [
+     "id",
+     "patchDate",
+     "system",
+     "title",
+     "detail",
+     "sourceId"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "진행전",
+     "진행전",
+     "chip-ready"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "보류",
+     "보류",
+     "chip-hold"
+    ],
+    [
+     "취소",
+     "취소",
+     "chip-del"
+    ]
+   ],
+   "of": "PatchList.chipOf"
+  }
  },
  "dep": {
   "obj": "DepList",
@@ -1006,7 +1300,114 @@ var LISTS = /*LIST-JSON*/{
     "w": 12,
     "more": true
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "depDomainFilter",
+    "of": "DepList.domainsOf"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "depSysFilter",
+    "of": "DepList.sysOf"
+   },
+   {
+    "k": "type",
+    "type": "select",
+    "label": "유형",
+    "opts": "Metrics.DEP_TYPES",
+    "all": "전체 유형",
+    "el": "depTypeFilter"
+   },
+   {
+    "k": "owner",
+    "type": "select",
+    "label": "담당자",
+    "opts": [
+     [
+      "ME",
+      "나"
+     ]
+    ],
+    "test": "DepList.ownerHit",
+    "all": "전체",
+    "el": "depOwnerFilter"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "depSearchInput",
+    "ph": "내용 · ID · 상대 검색",
+    "fields": [
+     "id",
+     "title",
+     "detail",
+     "party",
+     "partyContact",
+     "owner",
+     "tasks",
+     "cat"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "OPEN",
+     "미완료",
+     "chip-ready"
+    ],
+    [
+     "late",
+     "지연",
+     "chip-delayed"
+    ],
+    [
+     "warn",
+     "주의",
+     "chip-hold"
+    ],
+    [
+     "stale",
+     "미확인",
+     "chip-hold"
+    ],
+    [
+     "요청전",
+     "요청전",
+     "chip-ready"
+    ],
+    [
+     "요청",
+     "요청",
+     "chip-hold"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "취소",
+     "취소",
+     "chip-del"
+    ]
+   ],
+   "of": "DepList.chipOf"
+  }
  },
  "deliv": {
   "obj": "DelivList",
@@ -1155,7 +1556,72 @@ var LISTS = /*LIST-JSON*/{
     "cell": "DelivList.cellActions",
     "only": "table"
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "domain",
+    "type": "domain",
+    "el": "delivDomainFilter"
+   },
+   {
+    "k": "system",
+    "type": "system",
+    "el": "delivSubsystemFilter",
+    "own": true
+   },
+   {
+    "k": "round",
+    "type": "select",
+    "label": "제출 차수",
+    "opts": "getActiveDeliverableRounds",
+    "all": "전체 차수",
+    "el": "delivRoundFilter"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "delivNameSearchInput",
+    "ph": "산출물명 검색",
+    "fields": [
+     "name"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "지연",
+     "지연",
+     "chip-delayed"
+    ],
+    [
+     "작성전",
+     "작성전",
+     "chip-ready"
+    ],
+    [
+     "작성중",
+     "작성중",
+     "chip-progress"
+    ],
+    [
+     "검토요청",
+     "검토요청",
+     "chip-hold"
+    ],
+    [
+     "보완완료",
+     "보완완료",
+     "chip-completed"
+    ]
+   ],
+   "of": "DelivList.chipOf"
+  }
  },
  "action": {
   "obj": "ActionList",
@@ -1269,7 +1735,62 @@ var LISTS = /*LIST-JSON*/{
     "cls": "ai-c ai-act",
     "hw": 120
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "system",
+    "type": "system",
+    "el": "aiFilterSubsystem",
+    "of": "ActionList.sysOf"
+   },
+   {
+    "k": "owner",
+    "type": "select",
+    "label": "담당자",
+    "opts": "ActionList.ownerOpts",
+    "all": "전체 담당자",
+    "el": "aiFilterAssignee"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "aiSearchInput",
+    "ph": "Action Item명 · 내용 · 회의명 검색",
+    "fields": [
+     "id",
+     "title",
+     "content",
+     "requester",
+     "owner",
+     "meetingTitle"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "지연",
+     "지연",
+     "chip-delayed"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ]
+   ],
+   "of": "ActionList.chipOf"
+  }
  },
  "meeting": {
   "obj": "MeetingList",
@@ -1355,7 +1876,66 @@ var LISTS = /*LIST-JSON*/{
     "cls": "u-tc u-nowrap",
     "hw": 150
    }
-  ]
+  ],
+  "filters": [
+   {
+    "k": "system",
+    "type": "system",
+    "el": "meetingFilterSubsystem"
+   },
+   {
+    "k": "date",
+    "type": "month",
+    "label": "회의 월",
+    "opts": "MeetingList.monthOpts",
+    "all": "전체 월",
+    "el": "meetingFilterMonth"
+   },
+   {
+    "k": "q",
+    "type": "search",
+    "el": "meetingSearchInput",
+    "ph": "회의 제목 · 장소 · 주관자 검색",
+    "fields": [
+     "title",
+     "location",
+     "host",
+     "system",
+     "notes"
+    ]
+   }
+  ],
+  "chips": {
+   "list": [
+    [
+     "ALL",
+     "전체",
+     ""
+    ],
+    [
+     "예정",
+     "예정",
+     "chip-ready"
+    ],
+    [
+     "진행",
+     "진행",
+     "chip-progress"
+    ],
+    [
+     "완료",
+     "완료",
+     "chip-completed"
+    ],
+    [
+     "취소",
+     "취소",
+     "chip-hold"
+    ]
+   ],
+   "of": "MeetingList.chipOf"
+  },
+  "onFilter": "MeetingManager.onFilterChanged"
  },
  "member": {
   "obj": "MemberList",
@@ -1513,6 +2093,28 @@ var LISTS = /*LIST-JSON*/{
     "only": "table",
     "cls": "u-nowrap u-tc",
     "hw": 120
+   }
+  ],
+  "filters": [
+   {
+    "k": "q",
+    "type": "search",
+    "el": "uaSearch",
+    "ph": "멤버 ID · 이름 · 부서 검색",
+    "fields": [
+     "empNo",
+     "name",
+     "dept"
+    ]
+   },
+   {
+    "k": "project",
+    "type": "select",
+    "label": "프로젝트",
+    "opts": "AdminMemberList.projectOpts",
+    "test": "AdminMemberList.projectHit",
+    "all": "전체 프로젝트",
+    "el": "uaProjectFilter"
    }
   ]
  },

@@ -42,7 +42,7 @@ Object.assign(MeetingManager, {
 
     const y = this.calendarYear;
     const m = this.calendarMonth;
-    const calStatus = (document.getElementById("meetingFilterStatus") || {}).value || "ALL";
+    const calStatus = StatusChips.get("meeting");
     const firstDay = new Date(y, m - 1, 1).getDay(); // 0(Sun) ~ 6(Sat)
     const totalDays = new Date(y, m, 0).getDate();
 
@@ -375,28 +375,7 @@ var MeetingList = {
     const tbody = document.getElementById("meetingTableBody");
     if (!tbody) return;
 
-    const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
-    const monthFilter = (document.getElementById("meetingFilterMonth") && document.getElementById("meetingFilterMonth").value) || "ALL";
-    const statusFilter = (document.getElementById("meetingFilterStatus") && document.getElementById("meetingFilterStatus").value) || "ALL";
-    const searchWord = ((document.getElementById("meetingSearchInput") && document.getElementById("meetingSearchInput").value) || "").trim().toLowerCase();
-
-    const filtered = (meetingsData || []).filter(m => {
-      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
-      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
-      if (statusFilter !== "ALL" && m.status !== statusFilter) return false;
-      if (searchWord) {
-        const str = `${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase();
-        if (!str.includes(searchWord)) return false;
-      }
-      return true;
-    });
-    // 상태 버튼(칩): 상태를 뺀 나머지 조건에 맞는 회의 수
-    if (typeof StatusChips !== "undefined") StatusChips.render("mtg", (meetingsData || []).filter(m => {
-      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
-      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
-      if (searchWord && !`${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase().includes(searchWord)) return false;
-      return true;
-    }));
+    const filtered = ListKit.apply("meeting", meetingsData || []).rows;   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.meeting)
 
     // Sort by date desc, then startTime
     filtered.sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
@@ -416,7 +395,9 @@ var MeetingList = {
     });
   },
 
-  // ---- 표의 직접 그리는 칸 (목록 정의 표 LISTS.meeting — 등록 · 수정은 회의 창에서) ----
+  // ---- 목록 규칙 · 표의 직접 그리는 칸 (목록 정의 표 LISTS.meeting — 등록 · 수정은 회의 창에서) ----
+  monthOpts() { return [...new Set((meetingsData || []).map(m => String(m.date || "").slice(0, 7)).filter(Boolean))].sort().map(ym => [ym, I18N.tf("{y}년 {m}월", { y: ym.slice(0, 4), m: parseInt(ym.slice(5), 10) })]); },
+  chipOf(m) { return [m.status || "예정"]; },
   cellNo(m) { return this._no ? this._no.get(String(m.id)) || "" : ""; },
   cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span>`; },
   cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a>`; },

@@ -19,11 +19,11 @@ var StorageManager = {
 
 
   _resetFilters() {
-    ["matrixSubsystemFilter", "matrixDomainFilter", "wbsSubsystemFilter", "ganttSubsystemFilter", "delivSubsystemFilter",
-     "deliverablesSubsystemFilter", "reqSubsysFilter", "reqSubsystemFilter", "vocSubsysFilter", "vocSubsystemFilter", "defectDomainFilter", "defectSubsystemFilter"].forEach(id => {
+    ["matrixSubsystemFilter", "matrixDomainFilter", "wbsSubsystemFilter", "ganttSubsystemFilter"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.value = "ALL";
     });
+    ListKit.resetFilters();   // 목록 화면의 필터 줄 (목록 정의 filters)
   },
 
   _afterBulkReplace(message) {
@@ -287,18 +287,12 @@ var MasterSyncEngine = {
   },
 
   syncAllDropdowns() {
+    ListKit.refreshFilters();   // 목록 화면의 필터 줄
     const allSubs = Array.isArray(subsystemsMeta) ? subsystemsMeta.map(s => s.name) : [];
     const dropdownIds = [
       "wbsSubsystemFilter",
       "matrixSubsystemFilter",
       "ganttSubsystemFilter",
-      "delivSubsystemFilter",
-      "deliverablesSubsystemFilter",
-      "reqSubsysFilter",
-      "reqSubsystemFilter",
-      "vocSubsysFilter",
-      "vocSubsystemFilter",
-      "defectSubsystemFilter",
       "chatChannelSelect",
       "newNoticeChannel",
       "editNoticeChannel",

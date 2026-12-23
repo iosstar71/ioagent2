@@ -13,6 +13,20 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "도메인별 조회": "By domain",
+    "서브시스템별 조회": "By subsystem",
+    "전체 차수": "All rounds",
+    "산출물명 검색": "Search deliverables",
+    "결함명 · 요청자 검색": "Search defects · requesters",
+    "패치 내용 · ID 검색": "Search patches · IDs",
+    "내용 · ID · 상대 검색": "Search content · ID · party",
+    "Action Item명 · 내용 · 회의명 검색": "Search Action Items · content · meetings",
+    "회의 제목 · 장소 · 주관자 검색": "Search meeting title · place · host",
+    "회의 월": "Month",
+    "전체 월": "All months",
+    "완료 예정일순": "By due date",
+    "정렬": "Sort",
+    "초기 = 처음 정한 요구사항 · 추가 = 나중에 더한 요구사항": "Initial = first agreed requirements · Added = added later",
     "신규 산출물": "New deliverable",
     "신규 요구사항 명세": "New requirement",
     "신규 VOC 요청사항": "New VOC request",
@@ -5122,6 +5136,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "전체 {n}건 · 미결 {o}건 · 조치율 {r}%": "Total {n} · open {o} · resolved {r}%",
     "{id} 을(를) 삭제할까요?": "Delete {id}?",
     "📥 엑셀 다운로드: {name}": "📥 Excel downloaded: {name}",
     "⚠️ 엑셀 파일을 읽지 못했습니다: {msg}": "⚠️ Could not read the Excel file: {msg}",

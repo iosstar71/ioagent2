@@ -34,52 +34,37 @@ var WbsStatusChips = {
   }
 };
 
-// 요구사항 · VOC · 산출물 · Action Item 상태 칩 필터 (WBS 상태 칩과 같은 방식)
-//  - 칩에는 지금 조회 범위(분야·서브시스템 등)의 상태별 건수, 누르면 그 상태만 표시
-//  - "지연": VOC = 완료 예정일 지남 + 미완료, 산출물 = 제출 예정일 지남 + 보완완료 전, Action Item = 완료 예정일 지남 + 진행
+// 목록의 상태 버튼 (WBS 상태 칩과 같은 방식) — 정의는 목록 정의 표(core/lists.js 의 chips: 값 · 이름 · 꾸밈, 행 → 상태 표시 of)
+//  - 버튼에는 지금 필터(도메인 · 서브시스템 등)를 거친 행의 상태별 건수, 누르면 그 상태만 표시 (ListKit.apply 가 그림)
+//  - 「지연」 같은 표시는 목록의 of 함수가 줌 (VOC = 완료 예정일 지남 + 미완료 …)
 var StatusChips = {
   _v: {},
   _late(date, done) { const rep = (projectConfig.reportDate) || ""; return !!(date && rep && date < rep && !done); },
-  DEFS: {
-    req: { box: "reqStatusChips", run: "ReqList.render",
-      list: [["ALL", "전체", ""], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
-      of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status] },
-    voc: { box: "vocStatusChips", run: "VocList.render",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행전", "진행전", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["보류", "보류", "chip-hold"], ["삭제", "삭제", "chip-del"]],
-      of: r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""] },
-    deliv: { box: "delivStatusChips", run: "DelivList.render",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["작성전", "작성전", "chip-ready"], ["작성중", "작성중", "chip-progress"], ["검토요청", "검토요청", "chip-hold"], ["보완완료", "보완완료", "chip-completed"]],
-      of: r => [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""] },
-    mtg: { box: "meetingStatusChips", run: "MeetingManager.onFilterChanged", select: "meetingFilterStatus",
-      list: [["ALL", "전체", ""], ["예정", "예정", "chip-ready"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"], ["취소", "취소", "chip-hold"]],
-      of: r => [r.status || "예정"] },
-    ai: { box: "aiStatusChips", run: "ActionList.render", select: "aiFilterStatus",
-      list: [["ALL", "전체", ""], ["지연", "지연", "chip-delayed"], ["진행", "진행", "chip-progress"], ["완료", "완료", "chip-completed"]],
-      of: r => [r.status, r.status === "진행" && StatusChips._late(r.dueDate, false) ? "지연" : ""] }
+  def(k) { return LISTS[k] && LISTS[k].chips; },
+  box(k) { return document.getElementById(k + "StatusChips"); },
+  get(k) { return this._v[k] || "ALL"; },
+  tags(k, row) { const t = UiEvents.resolve(this.def(k).of); return t ? t.fn.call(t.owner, row).filter(Boolean) : []; },
+  match(k, row) {
+    const v = this.get(k), d = this.def(k);
+    if (v === "ALL") return !(d.allHides && this.tags(k, row).some(t => d.allHides.includes(t)));
+    return this.tags(k, row).indexOf(v) !== -1;
   },
-  get(k) {
-    const d = this.DEFS[k];
-    if (d && d.select) { const el = document.getElementById(d.select); return el ? el.value || "ALL" : "ALL"; }
-    return this._v[k] || "ALL";
-  },
-  tags(k, row) { return this.DEFS[k].of(row).filter(Boolean); },
-  match(k, row) { const v = this.get(k); return v === "ALL" || this.tags(k, row).indexOf(v) !== -1; },
   set(k, v) {
-    const d = this.DEFS[k];
-    if (!d) return;
-    if (d.select) { const el = document.getElementById(d.select); if (el) el.value = v; }
-    else this._v[k] = v;
-    const t = UiEvents.resolve(d.run);
-    if (t) t.fn.call(t.owner);
+    if (!this.def(k)) return;
+    this._v[k] = v;
+    ListKit.afterFilter(k);
   },
-  // rows: 상태 칩을 뺀 나머지 조건으로 걸러진 행
+  // rows: 상태 버튼을 뺀 나머지 조건으로 걸러진 행
   render(k, rows) {
-    const d = this.DEFS[k], box = d && document.getElementById(d.box);
+    const d = this.def(k), box = d && this.box(k);
     if (!box) return;
-    const cur = this.get(k), cnt = { ALL: rows.length };
-    rows.forEach(r => this.tags(k, r).forEach(t => { cnt[t] = (cnt[t] || 0) + 1; }));
-    box.innerHTML = d.list.filter(([v]) => v === "ALL" || v === cur || cnt[v] || ["삭제", "보류"].indexOf(v) === -1)
-      .map(([v, label, cls]) => `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="StatusChips.set" data-click-args="${UiEvents.args(k, v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
-    I18N.translateTree(box);
+    const cur = this.get(k), cnt = { ALL: 0 };
+    rows.forEach(r => {
+      const t = this.tags(k, r);
+      t.forEach(x => { cnt[x] = (cnt[x] || 0) + 1; });
+      if (!(d.allHides && t.some(x => d.allHides.includes(x)))) cnt.ALL++;
+    });
+    box.innerHTML = d.list.filter(([v]) => v === "ALL" || v === cur || cnt[v] || ["삭제", "보류", "취소"].indexOf(v) === -1)
+      .map(([v, label, cls]) => `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="StatusChips.set" data-click-args="${UiEvents.args(k, v)}" aria-pressed="${cur === v ? "true" : "false"}">${escapeHtml(I18N.t(label))} <b>${cnt[v] || 0}</b></button>`).join("");
   }
 };

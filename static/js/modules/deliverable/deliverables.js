@@ -5,38 +5,24 @@ DelivList.render = function () {
   const tbody = document.getElementById("delivTableBody");
   if (!tbody) return;
 
-  const dFilter = document.getElementById("delivDomainFilter") ? document.getElementById("delivDomainFilter").value : "ALL";
-  const sysFilter = document.getElementById("delivSubsystemFilter") ? document.getElementById("delivSubsystemFilter").value : "ALL";
-  const roundFilter = document.getElementById("delivRoundFilter") ? document.getElementById("delivRoundFilter").value : "ALL";
-  const nameQuery = (document.getElementById("delivNameSearchInput") ? document.getElementById("delivNameSearchInput").value : "").trim().toLowerCase();
-
-  const activeRounds = getActiveDeliverableRounds();
-  const chipScope = [], items = [];
-  deliverablesData.forEach((row, idx) => {
-    if (!activeRounds.includes(row.round)) return;
-    if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(row.system) !== dFilter) return;
-    if (sysFilter !== "ALL" && row.system !== sysFilter) return;
-    if (roundFilter !== "ALL" && row.round !== roundFilter) return;
-    if (nameQuery && !(row.name || "").toLowerCase().includes(nameQuery)) return;
-    chipScope.push(row);
-    if (typeof StatusChips !== "undefined" && !StatusChips.match("deliv", row)) return;
-    items.push({ row, idx });
-  });
+  const activeRounds = getActiveDeliverableRounds(), idx = new Map(deliverablesData.map((r, i) => [r, i]));
+  const f = ListKit.apply("deliv", deliverablesData.filter(r => activeRounds.includes(r.round)));   // 필터 줄 · 상태 버튼 (LISTS.deliv)
+  const items = f.rows.map(row => ({ row, idx: idx.get(row) }));
   // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
   ListKit.paintHead("deliv", document.getElementById("delivTable"));
   VList.render(tbody, items, { key: it => it.row._uid || it.idx, rowOf: it => it.row, row: ({ row, idx }) => ListKit.row("deliv", row, idx), after: () => RecordPanel.decorate("deliv") });
-  if (typeof StatusChips !== "undefined") StatusChips.render("deliv", chipScope);
   if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();  // 첨부파일 수 (서버 방식, 처음 한 번)
 };
 
 // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.deliv) ----
 Object.assign(DelivList, {
+  chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""]; },
   PHASES: ["요구사항정의단계", "분석설계단계", "구현단계", "통합테스트단계", "시험검증단계", "이행단계", "안정화단계", "이행안정화단계", "구축단계"],
   nextId() { return deliverablesData.reduce((m, d) => Math.max(m, parseInt(d.id, 10) || 0), 0) + 1; },
   newRow(o) {
-    const v = id => (document.getElementById(id) || {}).value || "ALL";
-    const system = o.system || (v("delivSubsystemFilter") !== "ALL" ? v("delivSubsystemFilter") : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO"));
-    const round = o.round || (v("delivRoundFilter") !== "ALL" ? v("delivRoundFilter") : "1차");
+    const v = k => ListKit.fv("deliv", k);
+    const system = o.system || (v("system") !== "ALL" ? v("system") : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO"));
+    const round = o.round || (v("round") !== "ALL" ? v("round") : "1차");
     return Object.assign({ id: this.nextId(), round, system, phase: round === "2차" ? "구현단계" : "분석설계단계", name: I18N.t("신규 산출물"),
       dueDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate), doneDate: "", status: "작성전", owner: "", note: "" }, o);
   },

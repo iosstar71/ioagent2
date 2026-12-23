@@ -7,7 +7,6 @@
 // =============================================================================
 var DepList = {
   TABLE: "depTable",
-  _filter: { domain: "ALL", system: "ALL", type: "ALL", owner: "ALL", st: "ALL", q: "" },
 
   list() { if (!Array.isArray(dependencyData)) dependencyData = []; return dependencyData; },
   rules() { return Metrics.depRules(projectConfig); },
@@ -24,7 +23,7 @@ var DepList = {
   why(w) { return w && w.why ? I18N.t(I18N.tf(w.why, w.args || {})) : ""; },   // 조각마다 번역 (다른 글과 이어 붙여도 영어로)
 
   blank(prefill) {
-    const p = prefill || {}, sys = p.system || (this._filter.system !== "ALL" ? this._filter.system : (this.systems()[0] || ""));
+    const p = prefill || {}, sys = p.system || (ListKit.fv("dep", "system") !== "ALL" ? ListKit.fv("dep", "system") : (this.systems()[0] || ""));
     return Object.assign({
       _uid: GridPaste.makeUid(), id: this.nextId(sys), system: sys, systems: sys ? [sys] : [], dir: "받음", type: "부서 협조", cat: "",
       title: "", detail: "", party: "", partyContact: "", owner: this.userName(), regDate: "", needDate: "", needManual: false,
@@ -124,27 +123,14 @@ var DepList = {
     if (typeof WbsDetail !== "undefined" && WbsDetail.isOpen()) WbsDetail.render();
     MenuBadges.refresh();
   },
-  setFilter(key, val) { this._filter[key] = val; this.render(); },
 
   // ---- 화면 ----
   _esc(s) { return escapeHtml(String(s == null ? "" : s)); },
-  _filtered(views) {
-    const f = this._filter, me = this.userName(), domOf = {};
-    (subsystemsMeta || []).forEach(s => { domOf[s.name] = s.domain || ""; });
-    const q = String(f.q || "").toLowerCase();
-    return views.filter(v => {
-      const d = v.dep, syss = d.systems && d.systems.length ? d.systems : [d.system];
-      if (f.domain !== "ALL" && !syss.some(s => domOf[s] === f.domain)) return false;
-      if (f.system !== "ALL" && syss.indexOf(f.system) === -1) return false;
-      if (f.type !== "ALL" && d.type !== f.type) return false;
-      if (f.owner === "ME" && !(me && String(d.owner || "").indexOf(me) !== -1)) return false;
-      if (f.st === "OPEN" && v.warn.code === "none") return false;
-      if (["late", "warn", "stale"].indexOf(f.st) !== -1 && v.warn.code !== f.st) return false;
-      if (Metrics.DEP_STATUS.indexOf(f.st) !== -1 && (d.status || "요청전") !== f.st) return false;
-      if (q && `${d.id} ${d.title} ${d.detail} ${d.party} ${d.tasks} ${d.cat} ${d.owner}`.toLowerCase().indexOf(q) === -1) return false;
-      return true;
-    });
-  },
+  // 필터 · 상태 버튼 (목록 정의 표 LISTS.dep — ListKit.apply)
+  sysOf(d) { return d.systems && d.systems.length ? d.systems : [d.system]; },
+  domainsOf(d) { return this.sysOf(d).map(x => WBSEngine.getSubsystemDomain(x)); },
+  ownerHit(d, v) { const me = this.userName(); return v !== "ME" || !!(me && String(d.owner || "").indexOf(me) !== -1); },
+  chipOf(d) { const w = this._view(d).warn.code; return [w !== "none" ? "OPEN" : "", ["late", "warn", "stale"].includes(w) ? w : "", d.status || "요청전"]; },
   // 정렬: 지연 → 주의 → 미확인 → 정상 → 완료 · 취소, 같은 경고 안에서는 필요일이 가까운 순
   _sorted(views) {
     const rank = { late: 0, warn: 1, stale: 2, ok: 3, none: 4 };
@@ -178,16 +164,11 @@ var DepList = {
   render() {
     const pane = document.getElementById("tab-dep");
     if (!pane) return;
-    const all = this.views(), f = this._filter, esc = s => this._esc(s);
-    const rows = this._sorted(this._filtered(all));
+    const all = this.views(), esc = s => this._esc(s);
+    this._vmap = new Map(all.map(v => [v.dep, v]));
     const stat = Metrics.depStats(all);
-    const domains = getProjectDomains();
-    const cnt = st => all.filter(v => (v.dep.status || "요청전") === st).length;
-    const chips = [["ALL", "전체", all.length], ["OPEN", "미완료", stat.open], ["late", "지연", stat.late], ["warn", "주의", stat.warn], ["stale", "미확인", stat.stale]]
-      .concat(Metrics.DEP_STATUS.map(s => [s, s, cnt(s)]));
     const soon = all.filter(v => v.warn.code !== "none" && v.need && Metrics._dayDiff(DayUtil.rep(), v.need) <= this.rules().reportDays).length;
     const detailOpen = RecordPanel.isDetailOpen(this.TABLE);
-    const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
@@ -207,12 +188,8 @@ var DepList = {
         </div>
       </div>
       <div class="filter-toolbar">
-        ${domains.length ? `<div class="filter-item"><label class="u-bold">🗂️ 도메인별 조회:</label><select class="u-bold" data-dep-filter="domain">${opt("ALL", I18N.t("전체 도메인"), f.domain)}${domains.map(d => opt(d, d, f.domain)).join("")}</select></div>` : ""}
-        <div class="filter-item"><label class="u-bold">🏢 서브시스템별 조회:</label><select data-dep-filter="system">${opt("ALL", I18N.t("전체 서브시스템 보기"), f.system)}${this.systems().map(s => opt(s, s, f.system)).join("")}</select></div>
-        <div class="filter-item"><label class="u-bold">🏷️ 유형:</label><select data-dep-filter="type">${opt("ALL", I18N.t("전체 유형"), f.type)}${Metrics.DEP_TYPES.map(t => opt(t, t, f.type)).join("")}</select></div>
-        <div class="filter-item"><label class="u-bold">👤 담당자:</label><select data-dep-filter="owner">${opt("ALL", I18N.t("전체"), f.owner)}${opt("ME", I18N.t("나"), f.owner)}</select></div>
-        <div class="filter-item"><input type="text" class="dep-search" value="${esc(f.q)}" placeholder="${esc(I18N.t("내용 · ID · 상대 검색..."))}" data-dep-search="1"></div>
-        <div class="filter-item"><span class="neo-chips" role="group" aria-label="상태 필터">${chips.map(([v, l, n]) => `<button type="button" class="neo-chip${f.st === v ? " active" : ""}" data-dep-st="${esc(v)}">${esc(I18N.t(l))} <b>${n}</b></button>`).join("")}</span></div>
+        ${ListKit.filterBar("dep")}
+        <div class="filter-item"><span class="neo-chips" id="depStatusChips" role="group" aria-label="상태 필터"></span></div>
         <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="${this.TABLE}" aria-pressed="${detailOpen}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary">${I18N.tf("미완료 {a} · 필요일 2주 내 {b} · 지연 {c}", { a: stat.open, b: soon, c: stat.late })}</span></div>
       </div>
@@ -227,7 +204,7 @@ var DepList = {
     I18N.translateTree(pane);
     // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
     ListKit.paintHead("dep", document.getElementById(this.TABLE));
-    this._vmap = new Map(all.map(v => [v.dep, v]));
+    const rows = ListKit.apply("dep", this._sorted(all).map(v => v.dep)).rows.map(d => this._vmap.get(d));   // 필터 줄 · 상태 버튼 (LISTS.dep)
     VList.render("depTableBody", rows, {
       key: v => v.dep.id, rowOf: v => v.dep, row: v => ListKit.row("dep", v.dep, this.list().indexOf(v.dep)), text: v => Object.values(v.dep).filter(x => typeof x === "string").join(" "),
       empty: `<tr><td colspan="${ListKit.cols("dep", "table").length}" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
@@ -251,19 +228,6 @@ var DepList = {
         else if (act === "sys") this.pickSystems(k);
         return;
       }
-      const st = e.target.closest("[data-dep-st]");
-      if (st) this.setFilter("st", st.getAttribute("data-dep-st"));
-    });
-    pane.addEventListener("change", e => {
-      const t = e.target, fl = t.getAttribute && t.getAttribute("data-dep-filter");
-      if (fl) return this.setFilter(fl, t.value);
-    });
-    pane.addEventListener("input", e => {
-      if (!e.target.getAttribute || !e.target.getAttribute("data-dep-search")) return;
-      this._filter.q = e.target.value;
-      this.render();
-      const inp = pane.querySelector("[data-dep-search]");
-      if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
     });
   },
 

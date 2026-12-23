@@ -180,11 +180,12 @@ window.SubsysPicker = SubsysPicker;
 
 function updateAllSubsystemFilterDropdowns() {
   const list = getAllSubsystemNames();
+  ListKit.refreshFilters();   // 목록 화면의 필터 줄 (목록 정의 filters)
   // 전 화면 분야(Domain) 드롭다운 채우기
   const domains = getProjectDomains();
   const domainFilterIds = [
     "dashDomainFilter", "scurveDomainFilter", "matrixDomainFilter", "ganttDomainFilter",
-    "wbsDomainFilter", "reqDomainFilter", "vocDomainFilter", "defectDomainFilter", "delivDomainFilter",
+    "wbsDomainFilter",
     "mergeTargetDomainSelect", "workDataDomainSelect", "excelExportDomainSelect", "excelImportDomainSelect"
   ];
   domainFilterIds.forEach(dId => {
@@ -201,10 +202,6 @@ function updateAllSubsystemFilterDropdowns() {
     { id: "matrixSubsystemFilter", allLabel: "전체 서브시스템 보기" },
     { id: "ganttSubsystemFilter", allLabel: "전체 서브시스템" },
     { id: "wbsSubsystemFilter", allLabel: "전체 서브시스템 보기" },
-    { id: "reqSubsystemFilter", allLabel: "전체 서브시스템 보기" },
-    { id: "vocSubsystemFilter", allLabel: "전체 서브시스템 보기" },
-    { id: "defectSubsystemFilter", allLabel: "전체 서브시스템 보기" },
-    { id: "delivSubsystemFilter", allLabel: "전체 서브시스템" },
     { id: "bulkDelivTargetSystem", allLabel: "전체 서브시스템 일괄 생성" },
     { id: "collabExportSubsystemSelect", allLabel: "전체 서브시스템 통합 JSON 내보내기" }
   ];

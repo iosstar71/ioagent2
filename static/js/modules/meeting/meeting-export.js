@@ -62,19 +62,7 @@ Object.assign(MeetingManager, {
 
   // 회의 일정 목록 전체/필터 엑셀 내려받기 (XLSX)
   exportScheduleListExcel() {
-    const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
-    const statusFilter = (document.getElementById("meetingFilterStatus") && document.getElementById("meetingFilterStatus").value) || "ALL";
-    const searchWord = (document.getElementById("meetingSearchInput") ? document.getElementById("meetingSearchInput").value : "").trim().toLowerCase();
-
-    const filtered = (meetingsData || []).filter(item => {
-      if (sysFilter !== "ALL" && item.system !== sysFilter) return false;
-      if (statusFilter !== "ALL" && item.status !== statusFilter) return false;
-      if (searchWord) {
-        const text = `${item.title} ${item.location} ${item.host} ${item.notes}`.toLowerCase();
-        if (!text.includes(searchWord)) return false;
-      }
-      return true;
-    });
+    const filtered = ListKit.apply("meeting", meetingsData || []).rows;   // 화면의 필터 줄 · 상태 버튼 그대로
 
     const projName = (typeof projectConfig !== "undefined" && projectConfig.projectName) || "프로젝트";
     const scopeLabel = sysFilter === "ALL" ? "전체 서브시스템" : `${sysFilter} 서브시스템`;

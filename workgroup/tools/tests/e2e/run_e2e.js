@@ -826,9 +826,9 @@ async function localMain() {
     GShell.go("tab-deliverables"); StatusChips.set("deliv", "보완완료");
     out.deliv = [document.querySelectorAll("#delivTableBody tr:not(.gp-new-row)").length, Number(document.querySelector("#delivStatusChips .neo-chip.active b").textContent)];
     StatusChips.set("deliv", "ALL");
-    GShell.go("tab-meeting"); ActionList.render(); StatusChips.set("ai", "완료");
-    out.ai = [document.getElementById("aiFilterStatus").value, Number(document.querySelector("#aiStatusChips .neo-chip.active b").textContent)];
-    StatusChips.set("ai", "ALL");
+    GShell.go("tab-meeting"); ActionList.render(); StatusChips.set("action", "완료");
+    out.ai = [StatusChips.get("action"), Number(document.querySelector("#actionStatusChips .neo-chip.active b").textContent)];
+    StatusChips.set("action", "ALL");
     return out;
   });
   check("v3.0.2: status chip filters on requirements, VOC, deliverables and Action Items", chips.req[0] === chips.req[1] && chips.req[2] && chips.voc[0] === chips.voc[1] && chips.deliv[0] === chips.deliv[1] && chips.deliv[0] > 0 && chips.ai[0] === "완료", JSON.stringify(chips));
