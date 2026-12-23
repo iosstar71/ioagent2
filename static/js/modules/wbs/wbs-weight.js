@@ -48,7 +48,7 @@ var WbsWeight = {
     roots.forEach((idxs, sys) => out.push({ parent: -1, sys, level: 1, kids: idxs, target: this.ROOT_TOTAL }));
     data.forEach((t, i) => {
       const kids = this.childIdx(data, i);
-      const isAutoW = typeof WBSEngine !== "undefined" && WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
+      const isAutoW = WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
       if ((!isAutoW || (t.level || 1) === 1) && kids.length) out.push({ parent: i, sys: this._sys(t), level: (t.level || 1) + 1, kids, target: this.wOf(t) });
     });
     return out;
@@ -171,7 +171,7 @@ var WbsWeight = {
   setScore(idx, val) {
     const row = wbsData[idx];
     if (!row) return;
-    if (typeof Permission !== "undefined" && typeof Permission.canWrite === "function" && !Permission.canWrite("wbsData", row.system)) return;
+    if (typeof Permission.canWrite === "function" && !Permission.canWrite("wbsData", row.system)) return;
     const raw = String(val === undefined || val === null ? "" : val).trim();
     const v = raw === "" ? 1 : Math.max(0, Math.round((parseFloat(raw) || 0) * 100) / 100);
     row.weightScore = v;
@@ -256,8 +256,8 @@ var WbsWeight = {
     const walk = (i, share) => {
       const kids = this.childIdx(data, i);
       if (!kids.length) { out.set(data[i], (out.get(data[i]) || 0) + share); return; }
-      const isAutoW = typeof WBSEngine !== "undefined" && WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
-      const ws = kids.map(j => (typeof WBSEngine !== "undefined" && WBSEngine.wOf) ? WBSEngine.wOf(data[j]) : this.wOf(data[j])), tot = ws.reduce((a, b) => a + b, 0);
+      const isAutoW = WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
+      const ws = kids.map(j => (WBSEngine.wOf) ? WBSEngine.wOf(data[j]) : this.wOf(data[j])), tot = ws.reduce((a, b) => a + b, 0);
       kids.forEach((j, k) => walk(j, share * (tot > 0 ? ws[k] / tot : 1 / kids.length)));
     };
     tops.forEach((share, row) => { const i = data.indexOf(row); if (i !== -1) walk(i, share); });
@@ -267,35 +267,55 @@ var WbsWeight = {
   curve(dates, rep) {
     const data = typeof wbsData !== "undefined" ? wbsData : [];
     const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && t.level === 1)));
-    return (dates || []).map(d => {
-      let p = 0, a = 0;
-      leaves.forEach((s, t) => { p += this.planAt(t, d) * s; if (d <= rep) a += this.actualAt(t, d, rep) * s; });
-      return { date: d, plan: Math.round(p), actual: d <= rep ? Math.round(a) : null };
+    const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
+    return ds.map((d, i) => ({ date: d, plan: Math.round(plan[i]), actual: d <= rep ? Math.round(act[i]) : null }));
+  },
+  // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — Task 날짜는 한 번만 숫자로 바꿈 (S-커브는 주차 × 최하위 Task,
+  //  대형 2년 · 3천 줄에서 0.4초 걸리던 곳). isos 의 null 은 0
+  //  계획: 달력 일수로 시작 전 0 · 종료일부터 100 · 그 사이 지난 비율
+  //  실적: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0, 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 고르게 올라간 것으로 봄
+  planSums(leaves, isos) {
+    const L = [];
+    leaves.forEach((s, t) => { if (t.pStart && t.pEnd) L.push([s, t.pStart, t.pEnd, this._d(t.pStart), this._d(t.pEnd)]); });
+    return isos.map(iso => {
+      if (!iso) return 0;
+      const x = this._d(iso);
+      let p = 0;
+      for (const [s, ps, pe, s0, e0] of L) p += (iso < ps ? 0 : iso >= pe ? 100 : Math.min(100, Math.max(0, (x - s0) / Math.max(1, e0 - s0) * 100))) * s;
+      return p;
+    });
+  },
+  actualSums(leaves, isos, rep) {
+    const L = [];
+    leaves.forEach((s, t) => {
+      const a = parseFloat(t.aProg) || 0;
+      if (!a) return;
+      const endIso = t.aEnd && t.aEnd < rep ? t.aEnd : rep;
+      L.push([s, a, t.aStart || "", t.aEnd || "", t.aStart ? this._d(t.aStart) : 0, rep ? this._d(endIso) : 0]);
+    });
+    return isos.map(iso => {
+      if (!iso) return 0;
+      const x = this._d(iso);
+      let sum = 0;
+      for (const [s, a, as, ae, s0, e0] of L) {
+        let v;
+        if (!rep || iso >= rep || (ae && ae <= iso)) v = a;
+        else if (!as || as > iso) v = 0;
+        else { const tot = (e0 - s0) / 86400000 + 1, el = (x - s0) / 86400000 + 1; v = tot > 0 ? Math.min(a, a * el / tot) : a; }
+        sum += v * s;
+      }
+      return sum;
     });
   },
   /** @returns {number} 그날 0시의 밀리초 (날짜끼리 빼서 일수를 셈) */
-  _d(s) { return new Date(String(s).slice(0, 10) + "T00:00:00").getTime(); },
-  // 날짜(iso) 시점 계획 진척률 (달력 일수)
-  planAt(t, iso) {
-    if (!t.pStart || !t.pEnd) return 0;
-    if (iso < t.pStart) return 0;
-    if (iso >= t.pEnd) return 100;
-    const s = this._d(t.pStart), e = this._d(t.pEnd), x = this._d(iso);
-    return Math.min(100, Math.max(0, (x - s) / Math.max(1, e - s) * 100));
+  //  S-커브는 주차 × 최하위 Task 마다 부르므로(대형 10만 번 넘게) 날짜 글 → 값을 기억 (날짜 종류는 몇천 개)
+  _d(s) {
+    const k = String(s).slice(0, 10);
+    let v = this._dCache.get(k);
+    if (v === undefined) { v = new Date(k + "T00:00:00").getTime(); if (this._dCache.size > 20000) this._dCache.clear(); this._dCache.set(k, v); }
+    return v;
   },
-  // 날짜(iso) 시점 실적 진척률 — 실적 날짜로 되짚음: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0,
-  // 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 지금 실적까지 고르게 올라간 것으로 봄
-  actualAt(t, iso, rep) {
-    const a = parseFloat(t.aProg) || 0;
-    if (!rep || iso >= rep) return a;
-    if (t.aEnd && t.aEnd <= iso) return a;
-    if (!t.aStart || t.aStart > iso) return 0;
-    const endIso = t.aEnd && t.aEnd < rep ? t.aEnd : rep;
-    const s = this._d(t.aStart), e = this._d(endIso), x = this._d(iso);
-    const tot = (e - s) / 86400000 + 1, el = (x - s) / 86400000 + 1;
-    return tot > 0 ? Math.min(a, a * el / tot) : a;
-  },
-
+  _dCache: new Map(),
   // ---- 예전 자료 전환 (한 번) ----
   //  예전에는 가중치가 형제끼리의 비율이었고 L1 가중치 = 서브시스템 가중치였음
   //  → 서브시스템마다 L1 = 100 으로 두고 아래로 같은 비율로 나눔 (비율이 그대로라 진척률은 바뀌지 않음)
@@ -313,8 +333,8 @@ var WbsWeight = {
   },
   migrateIfNeeded() {
     if (typeof projectConfig === "undefined" || !projectConfig || projectConfig.weightModel === this.MODEL) return false;
-    if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return false;
-    if (typeof Permission !== "undefined" && Permission.canEditAllSubsystems && !Permission.canEditAllSubsystems()) return false;
+    if (!AuthManager.currentUser) return false;
+    if (Permission.canEditAllSubsystems && !Permission.canEditAllSubsystems()) return false;
     const data = typeof wbsData !== "undefined" ? wbsData : [];
     const need = data.length > 0 && this.count(data) > 0;
     if (need) this.migrate(data);

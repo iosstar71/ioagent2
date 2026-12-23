@@ -82,26 +82,7 @@ const ExcelSync = {
       { key: "pm", label: "담당자", width: 14 },
       { key: "desc", label: "Task개요", width: 42 }
     ],
-    wbs: [
-      { key: "id", label: "ID", width: 12 },
-      { key: "level", label: "레벨", width: 8, num: true },
-      { key: "system", label: "서브시스템", width: 16 },
-      { key: "name", label: "Task", width: 34 },
-      { key: "weight", label: "가중치(%)", width: 12, num: true },
-      { key: "importance", label: "중요도", width: 12 },
-      { key: "reqId", label: "요구사항 ID", width: 16 },
-      { key: "pStart", label: "계획시작일", width: 16 },
-      { key: "pEnd", label: "계획종료일", width: 16 },
-      { key: "aStart", label: "실제 시작일", width: 16 },
-      { key: "aEnd", label: "실제 종료일", width: 16 },
-      { key: "pProg", label: "계획(%)", width: 11, num: true },
-      { key: "aProg", label: "실적(%)", width: 11, num: true },
-      { key: "owner", label: "담당자", width: 14 },
-      { key: "output", label: "산출물 / 조치계획", width: 24 },
-      { key: "pred", label: "선행 Task", width: 16 },
-      { key: "bStart", label: "Baseline 시작일", width: 16 },
-      { key: "bEnd", label: "Baseline 종료일", width: 16 }
-    ],
+    wbs: null,   // WBS 칸 정의 한 곳: modules/wbs/wbs-cols.js (WbsCols.install)
     deliverables: null,
     req: null,
     voc: null,
@@ -118,7 +99,7 @@ const ExcelSync = {
     const schema = this.TAB_SCHEMAS[kind] || [];
     const head = (opts.title ? [{ cells: [opts.title], styleId: 3, height: 26 }] : []).concat([{ cells: schema.map(c => c.label), styleId: 1, height: 24 }]);
     return head.concat((records || []).map(r => ({
-      cells: schema.map(c => c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key))),
+      cells: schema.map(c => c.value ? c.value(r) : c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key))),
       styleId: opts.rootStyle && opts.rootStyle(r) ? 3 : 2, height: 20
     })));
   },
@@ -151,23 +132,7 @@ const ExcelSync = {
       pm: ["담당자", "담당자/pm", "pm", "담당pm"],
       desc: ["과업개요", "서브시스템 개요 및 과업 범위", "개요", "설명", "desc"]
     },
-    wbs: {
-      id: ["wbs id", "wbsid", "id", "번호"],
-      level: ["레벨", "레벨 / 단계이동", "level", "lvl", "단계레벨"],
-      system: ["서브시스템", "서브시스템 (l1)", "서브시스템(l1)", "서브시스템명", "system"],
-      name: ["작업명", "Task명", "태스크명", "task", "name"],
-      weight: ["가중치(%)", "가중치", "weight"],
-      reqId: ["요구사항 id", "요구사항id", "req id", "reqid"],
-      pStart: ["계획시작일", "계획시작", "계획 시작일", "pstart"],
-      pEnd: ["계획종료일", "계획종료", "계획 종료일", "pend"],
-      aStart: ["실적시작일", "실적시작", "실적 시작일", "astart"],
-      aEnd: ["실적종료일", "실적종료", "실적 종료일", "aend"],
-      pProg: ["계획(%)", "계획진척율", "계획진척률", "계획", "pprog"],
-      aProg: ["실적(%)", "실적진척율", "실적진척률", "실적", "aprog"],
-      owner: ["담당자", "담당", "owner", "owner"],
-      output: ["산출물 / 조치계획", "산출물/조치계획", "산출물", "조치계획", " 비고", "output"],
-      pred: ["선행 task", "선행task", "선행", "선행 작업", "predecessor", "pred"]
-    },
+    wbs: null,
     deliverables: null,
     req: null,
     voc: null,

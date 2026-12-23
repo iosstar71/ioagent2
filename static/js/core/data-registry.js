@@ -163,8 +163,8 @@ var Partition = {
   touch() { this._canonCache = new WeakMap(); },
   canon(key, partVal) {
     const def = DataRegistry.DEFS[key] || {};
-    const vol = (def.volatile || []).concat(this.AUTO_KEYS);
-    const rep = (k, v) => (vol.includes(k) ? undefined : v);
+    const vol = new Set((def.volatile || []).concat(this.AUTO_KEYS));
+    const rep = (k, v) => (vol.has(k) ? undefined : v);
     const one = r => {
       if (!r || typeof r !== "object") return JSON.stringify(r, rep);
       const c = this._canonCache.get(r);

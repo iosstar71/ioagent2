@@ -259,7 +259,7 @@ async function localMain() {
     const tbl = document.getElementById("wbsTable");
     const col = [...tbl.querySelectorAll("thead th")].map(th => th.textContent.trim());
     return { p: wbsData[i].owner, auto: kids.filter(t => t.owner === "김총괄").length, kept: kids.filter(t => t.owner === "다른 담당").length, n: kids.length, child: child && child.owner,
-      fit: tbl.scrollWidth <= tbl.parentElement.clientWidth + 2, before: col.indexOf("담당자") === col.indexOf("산출물/조치") - 1, list: document.querySelectorAll("#wbsOwnerList option").length };
+      fit: tbl.scrollWidth <= tbl.parentElement.clientWidth + 2, before: col.indexOf("담당자") === col.indexOf("산출물") - 1, list: document.querySelectorAll("#wbsOwnerList option").length };
   });
   check("v3.0.2: WBS owner (one person) set on a parent fills the children (other owners kept), new child inherits; column before deliverables; table fits the screen", own.p === "김총괄" && own.auto === own.n - 1 && own.kept === 1 && own.child === "김총괄" && own.fit && own.before && own.list > 0, JSON.stringify(own));
 
@@ -450,7 +450,7 @@ async function localMain() {
   });
   check("v3.1.0: 3 report colours Navy · Gray · Mint (old names mapped); labelled header buttons; UI menu with theme swatches and text size; WBS owner/deliverable columns fold to fit, weekdays shown",
     ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 3 && ui310.theme === "dark" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
-    ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "요구사항 ID,담당자,산출물/조치", JSON.stringify(ui310));
+    ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "요구사항 ID,담당자,산출물", JSON.stringify(ui310));
   // 1차 정리: 표기 규칙 묶음 · Action Item 수정 패널 · 보고서 카드 · 양식 색상 3가지 · Navy 왼쪽 메뉴
   const ph1 = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

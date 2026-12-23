@@ -11,22 +11,7 @@
 var WbsSheetEditor = (function () {
   "use strict";
 
-  const COLS = [
-    { key: "id",          label: "ID",      width: 96,  excelW: 12, aliases: ["wbsid", "id", "번호"] },
-    { key: "level",       label: "레벨",         width: 62,  excelW: 8,  type: "level", aliases: ["lv", "lvl", "계층", "레벨15"] },
-    { key: "system",      label: "서브시스템",   width: 108, excelW: 14, type: "system", aliases: ["시스템", "파트", "subsystem"] },
-    { key: "name",        label: "Task",       width: 260, excelW: 36, aliases: ["task명", "taskname", "과업명", "작업내용", "내용", "제목"] },
-    { key: "weightScore", label: "가중치",  width: 82,  excelW: 12, type: "weight", aliases: ["가중치", "점수", "weight", "weightscore"] },
-    { key: "reqId",       label: "요구사항 ID",  width: 112, excelW: 15, aliases: ["reqid", "req", "요구사항"] },
-    { key: "pStart",      label: "계획시작일",   width: 108, excelW: 13, type: "date", aliases: ["계획시작", "시작일", "planstart"] },
-    { key: "pEnd",        label: "계획종료일",   width: 108, excelW: 13, type: "date", aliases: ["계획종료", "종료일", "planend"] },
-    { key: "aStart",      label: "실제시작일",   width: 108, excelW: 13, type: "date", aliases: ["실제시작", "actualstart"] },
-    { key: "aEnd",        label: "실제종료일",   width: 108, excelW: 13, type: "date", aliases: ["실제종료", "actualend"] },
-    { key: "aProg",       label: "실적(%)",      width: 72,  excelW: 10, type: "prog", aliases: ["실적", "진척률", "진도율", "progress"] },
-    { key: "owner",       label: "담당자",       width: 92,  excelW: 13, aliases: ["담당", "작업자", "owner"] },
-    { key: "output",      label: "산출물",       width: 150, excelW: 24, aliases: ["산출물조치", "산출물조치계획", "deliverable"] },
-    { key: "pred",        label: "선행 Task",    width: 104, excelW: 14, aliases: ["선행", "선행작업", "선행task", "predecessor"] }
-  ];
+  const COLS = WbsCols.sheetCols();   // 열 이름 · 별칭은 WBS 칸 정의 한 곳 (modules/wbs/wbs-cols.js)
 
   const DATE_RE = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/;
 
@@ -106,7 +91,7 @@ var WbsSheetEditor = (function () {
       const list = getManagedSubsystems();
       if (list && list.length) return list;
     }
-    if (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) {
+    if (Array.isArray(subsystemsMeta)) {
       return subsystemsMeta.map(s => s.code || s.name).filter(Boolean);
     }
     return [];
@@ -136,7 +121,7 @@ var WbsSheetEditor = (function () {
       const lv = parseInt(src && src.level, 10) || 4;
       const isLeaf = src && typeof src.isLeaf === "boolean" ? src.isLeaf : true;
       return {
-        _uid: (src && src._uid) || (typeof WBSEngine !== "undefined" && WBSEngine.makeUid ? WBSEngine.makeUid() : ("w_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6))),
+        _uid: (src && src._uid) || (WBSEngine.makeUid ? WBSEngine.makeUid() : ("w_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6))),
         _dirtyKind: isNew ? "new" : "",
         _changedFields: {},
         id: String((src && src.id) || "").trim(),
@@ -165,9 +150,9 @@ var WbsSheetEditor = (function () {
       this._origMap = new Map();
       this._undo = null;
       this._filter = "ALL";
-      const list = (typeof wbsData !== "undefined" && Array.isArray(wbsData)) ? wbsData : [];
-      if (typeof WBSEngine !== "undefined" && WBSEngine.ensureUids) WBSEngine.ensureUids(list);
-      if (typeof WBSEngine !== "undefined" && WBSEngine.markLeafNodes) WBSEngine.markLeafNodes(list);
+      const list = (Array.isArray(wbsData)) ? wbsData : [];
+      if (WBSEngine.ensureUids) WBSEngine.ensureUids(list);
+      if (WBSEngine.markLeafNodes) WBSEngine.markLeafNodes(list);
       const scoped = this._scope === "ALL" ? list : list.filter(t => t && t.system === this._scope);
       this._rows = scoped.map(t => {
         const r = this._makeRow(t, false);
@@ -226,7 +211,7 @@ var WbsSheetEditor = (function () {
       });
       // 다른 서브시스템 WBS ID도 선행 Task 참조 허용
       const otherIds = new Set();
-      if (this._scope !== "ALL" && typeof wbsData !== "undefined" && Array.isArray(wbsData)) {
+      if (this._scope !== "ALL" && Array.isArray(wbsData)) {
         wbsData.forEach(t => { if (t && t.system !== this._scope && t.id) otherIds.add(String(t.id).trim()); });
       }
 
@@ -321,7 +306,7 @@ var WbsSheetEditor = (function () {
       this._rows = this._undo;
       this._undo = null;
       this.render();
-      if (typeof showToast === "function") showToast("↶ 직전 편집 상태로 되돌렸습니다.");
+      showToast("↶ 직전 편집 상태로 되돌렸습니다.");
     },
 
     addRow(afterIdx) {
@@ -452,7 +437,7 @@ var WbsSheetEditor = (function () {
     // 14개 표준 열 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
     downloadExcel() {
       if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") {
-        if (typeof showToast === "function") showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
+        showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
         return;
       }
       computeLeafFlags(this._rows);
@@ -502,7 +487,7 @@ var WbsSheetEditor = (function () {
         ? ExcelSync.stdName("WBS_입력양식", scopeTag, "xlsx")
         : `WBS_입력양식_${DayUtil.today().replace(/-/g, "")}.xlsx`;
       ExcelSync._triggerDownload(blob, fname);
-      if (typeof showToast === "function") showToast(`📥 WBS 입력양식(${fname})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.`);
+      showToast(`📥 WBS 입력양식(${fname})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.`);
     },
 
     // WBS 실제 데이터에 반영
@@ -578,17 +563,17 @@ var WbsSheetEditor = (function () {
         kept.forEach(x => wbsData.push(x));
       }
 
-      if (typeof WBSEngine !== "undefined") {
+      {
         if (WBSEngine.ensureUids) WBSEngine.ensureUids(wbsData);
         if (WBSEngine.sortAndAutoNumber) WBSEngine.sortAndAutoNumber(wbsData);
         if (WBSEngine.rollup) WBSEngine.rollup(wbsData);
       }
-      if (typeof persistChanges === "function") persistChanges();
-      if (typeof renderWbsTable === "function") renderWbsTable();
+      persistChanges();
+      renderWbsTable();
       if (typeof renderDashboard === "function") renderDashboard();
 
       this.close();
-      if (typeof showToast === "function") {
+      {
         showToast(`✅ WBS에 ${rebuilt.length}건을 반영하고 상위 일정·실적·선행 Task를 자동 재계산했습니다.`);
       }
     },
@@ -714,7 +699,7 @@ var WbsSheetEditor = (function () {
           </div>
         </div>
       `;
-      if (typeof ColResize !== "undefined") ColResize.apply(m);
+      ColResize.apply(m);
       this._bindModalEvents(m);
     },
 
@@ -943,7 +928,7 @@ var WbsSheetEditor = (function () {
           if (out) {
             e.preventDefault();
             this._writeClip(out.tsv);
-            if (typeof showToast === "function") showToast(`📋 선택한 WBS 영역(${out.rows}행 × ${out.cols}열)을 복사했습니다.`);
+            showToast(`📋 선택한 WBS 영역(${out.rows}행 × ${out.cols}열)을 복사했습니다.`);
           }
         }
       }, true);
@@ -966,7 +951,7 @@ var WbsSheetEditor = (function () {
         menu.querySelector("button").addEventListener("click", () => {
           this._writeClip(out.tsv);
           this._closeCtx();
-          if (typeof showToast === "function") showToast(`📋 선택한 WBS 영역(${out.rows}행 × ${out.cols}열)을 복사했습니다.`);
+          showToast(`📋 선택한 WBS 영역(${out.rows}행 × ${out.cols}열)을 복사했습니다.`);
         });
         document.body.appendChild(menu);
       });

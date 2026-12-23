@@ -6,7 +6,7 @@
 //  (화면 코드 곳곳에 "예전 값이면 …" 을 흩어 두지 않는다. 자료 정의: docs/DATA_MODEL.md)
 //
 //  data(data)  — 자료 묶음을 불러올 때 (저장소 · 백업 · 프로젝트 파일). 값 이름만 바뀐 것
-//  project()   — 프로젝트를 열거나 다시 계산할 때. 자료 형식 변환. 바뀌었으면 true (부르는 쪽이 조용히 저장)
+//  project()   — 프로젝트를 열거나 다시 계산할 때. 자료 형식 변환. 바뀌었으면 true, 바뀐 묶음은 pending (SyncManager.saveMigrated 가 조용히 기록)
 //
 //  다른 곳에 두는 변환 (화면 설정 값이라 그 자리에서 읽을 때 바꿈) — 목록만 여기에 적어 둔다
 //   - 테마 예전 값 → 지금 테마           : common/tabs-theme.js  THEME_ALIASES
@@ -30,11 +30,13 @@ var Migrate = {
   PROJECT_STEPS: [
     {
       id: "weight-model",
+      keys: ["projectConfig", "wbsData"],
       desc: "WBS 가중치: 서브시스템 안 형제 Task 합계 100 기준으로 (projectConfig.weightModel)",
       run: () => typeof WbsWeight !== "undefined" && WbsWeight.migrateIfNeeded()
     },
     {
       id: "sdlc-used-types",
+      keys: ["projectConfig"],
       desc: "프로젝트 SDLC 유형 목록(activeSdlcCodes) = 서브시스템들이 고른 유형 (미리 고르는 방식 없앰)",
       run: () => {
         if (typeof SdlcBoard === "undefined") return false;
@@ -45,11 +47,13 @@ var Migrate = {
     },
     {
       id: "voc-stage",
+      keys: ["vocData"],
       desc: "단계가 빈 VOC 에 접수일 · 서브시스템 Phase 일정으로 단계 채움 (접수 때 정한 단계는 바꾸지 않음)",
       run: () => typeof vocData !== "undefined" && WBSEngine.fillVocStages(vocData) > 0
     },
     {
       id: "row-uids",
+      keys: [],
       desc: "목록 자료의 모든 행에 바뀌지 않는 고유 키 _uid (ID 를 고쳐도 같은 행으로 알아봄 — 산출물 · 공지 · 게시판 · 댓글 포함)",
       run: () => {
         let n = 0;
@@ -75,6 +79,7 @@ var Migrate = {
     },
     {
       id: "schema-version",
+      keys: ["projectConfig"],
       desc: "자료 모양 번호 기록 (projectConfig.schemaVersion)",
       run: () => {
         if ((parseInt(projectConfig.schemaVersion, 10) || 0) >= Migrate.VERSION) return false;
@@ -90,11 +95,13 @@ var Migrate = {
     return data;
   },
 
+  // 바뀐 자료 묶음 (조용히 기록할 것 — SyncManager.saveMigrated). 로그인 전에 바뀐 것도 로그인 뒤 기록
+  pending: new Set(),
   project() {
     if (typeof projectConfig === "undefined" || !projectConfig) return false;
     let changed = false;
     this.PROJECT_STEPS.forEach(s => {
-      try { if (s.run()) changed = true; } catch (e) { console.warn("[Migrate]", s.id, e); }
+      try { if (s.run()) { changed = true; (s.keys || []).forEach(k => this.pending.add(k)); } } catch (e) { console.warn("[Migrate]", s.id, e); }
     });
     return changed;
   }

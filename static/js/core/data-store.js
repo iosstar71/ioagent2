@@ -16,12 +16,32 @@
 // -----------------------------------------------------------------------------
 // 5. 동기화 관리자
 // -----------------------------------------------------------------------------
+// 기준본 원본 값: 파티션 → 값. JSON 글로 들고 있다가 꺼낼 때 풂 (열 때 모든 자료를 글 → 값으로 다시 풀지 않음 — 대형 0.4초)
+//  꺼낸 값은 기억 (그 자리에서 고쳐도 남음 — BodyLoad.attach)
+class LazyVals extends Map {
+  constructor() { super(); this._raw = new Map(); }
+  setRaw(p, s) { this._raw.set(p, s); }
+  _take(p) { const s = this._raw.get(p); this._raw.delete(p); super.set(p, s === undefined ? undefined : JSON.parse(s)); }
+  get(p) { if (this._raw.has(p)) this._take(p); return super.get(p); }
+  has(p) { return this._raw.has(p) || super.has(p); }
+  set(p, v) { this._raw.delete(p); return super.set(p, v); }
+  delete(p) { const a = this._raw.delete(p); return super.delete(p) || a; }
+  get size() { return this._raw.size + super.size; }
+  _all() { [...this._raw.keys()].forEach(p => this._take(p)); }
+  keys() { this._all(); return super.keys(); }
+  values() { this._all(); return super.values(); }
+  entries() { this._all(); return super.entries(); }
+  forEach(f, t) { this._all(); return super.forEach(f, t); }
+  [Symbol.iterator]() { this._all(); return super[Symbol.iterator](); }
+}
+
 var SyncManager = {
   // baseline (key → Map(part → 비교 문자열)) · baselineVal (key → Map(part → 원본 값 복사) : 권한 없는 변경 원복 · 이력용)
   //  — 아래 Object.defineProperty 의 읽기 함수: 읽는 순간 미뤄 둔 기준본이 있으면 먼저 만듦 (ensureBaseline)
   _base: {},
   _baseVal: {},
   _pendingBase: null,
+  _baseJob: null,
   baseRevs: {},     // key → {part: rev}
   _autoTimer: null,
   _busy: false,
@@ -80,32 +100,56 @@ var SyncManager = {
     this._revsOf(list, revs);
     this.updateIndicators();
   },
-  ensureBaseline() {
-    const pend = this._pendingBase;
-    if (!pend) return;
-    this._pendingBase = null;
-    this._buildBase([...pend]);
-    this.updateIndicators();
+  // 기준본은 첫 화면을 그린 뒤 조금씩 (한 조각 약 30ms) 만듦 — 대형 자료에서 화면이 1초 가까이 멈추지 않게.
+  //  사용자가 무엇이든 누르거나 비교가 필요하면(diff · 저장) 남은 것을 바로 끝냄
+  //  keys 를 주면 그 묶음만 바로 끝냄 (나머지는 뒤에서 계속 — 예: 설정만 비교할 때 주간보고 2년치를 기다리지 않음)
+  ensureBaseline(keys) {
+    if (!this._pendingBase && !this._baseJob) return;
+    if (!keys) { while (this._baseStep(Infinity)) { /* 남은 조각 모두 */ } return; }
+    const finish = job => { for (const [p, v] of job.it) this._basePut(job, p, v); this._base[job.k] = job.canon; this._baseVal[job.k] = job.vals; };
+    if (this._baseJob && keys.indexOf(this._baseJob.k) !== -1) { finish(this._baseJob); this._baseJob = null; }
+    keys.forEach(k => { if (this._pendingBase && this._pendingBase.has(k)) { this._pendingBase.delete(k); finish(this._baseStart(k)); } });
+    if (this._pendingBase && !this._pendingBase.size && !this._baseJob) { this._pendingBase = null; this.updateIndicators(); }
+  },
+  _basePut(job, p, v) { job.canon.set(p, Partition.canon(job.k, v)); job.vals.setRaw(p, v === undefined ? undefined : JSON.stringify(v)); },
+  // 기준본 한 조각 (budget ms 동안) — 남았으면 true
+  _baseStep(budget) {
+    const t0 = performance.now();
+    do {
+      if (!this._baseJob) {
+        const k = this._pendingBase ? this._pendingBase.values().next().value : undefined;
+        if (k === undefined) { this._pendingBase = null; this.updateIndicators(); return false; }
+        this._pendingBase.delete(k);
+        this._baseJob = this._baseStart(k);
+      }
+      const job = this._baseJob, nx = job.it.next();
+      if (nx.done) { this._base[job.k] = job.canon; this._baseVal[job.k] = job.vals; this._baseJob = null; continue; }
+      this._basePut(job, nx.value[0], nx.value[1]);
+    } while (performance.now() - t0 < budget);
+    return true;
+  },
+  _baseStart(k) {
+    Partition.touch();
+    const cur = DataRegistry.get(k);
+    Partition.ensureIds(k, cur);
+    return { k, canon: new Map(), vals: new LazyVals(), it: Partition.split(k, cur).entries() };
   },
   _armBaseline() {
     if (this._baseArmed) return;
     this._baseArmed = true;
     const now = () => this.ensureBaseline();
     ["pointerdown", "keydown", "input", "paste", "drop"].forEach(t => window.addEventListener(t, now, true));
-    // 첫 화면이 그려진 다음 차례에 만듦 (화면을 그리기 전에는 돌지 않음)
-    this._baseTick = () => requestAnimationFrame(() => setTimeout(now, 0));
+    // 첫 화면이 그려진 다음 차례부터 조각씩
+    const run = () => { if (this._baseStep(30)) setTimeout(run, 0); };
+    this._baseTick = () => requestAnimationFrame(() => setTimeout(run, 0));
   },
   _buildBase(list) {
-    Partition.touch();
+    list.forEach(k => { const pend = this._pendingBase; if (pend) pend.delete(k); });
     list.forEach(k => {
-      const cur = DataRegistry.get(k);
-      Partition.ensureIds(k, cur);
-      const parts = Partition.split(k, cur);
-      const canon = new Map();
-      const vals = new Map();
-      parts.forEach((v, p) => { canon.set(p, Partition.canon(k, v)); vals.set(p, DataRegistry.clone(v)); });
-      this._base[k] = canon;
-      this._baseVal[k] = vals;
+      const job = this._baseStart(k);
+      for (const [p, v] of job.it) this._basePut(job, p, v);
+      this._base[k] = job.canon;
+      this._baseVal[k] = job.vals;
     });
   },
   _revsOf(list, revs) {
@@ -124,14 +168,15 @@ var SyncManager = {
   // 반환: { key: { parts:{p:val|null}, base:{p:rev}, blocked:[p...] } }
   diff(keys) {
     const out = {};
+    this.ensureBaseline(keys || null);
     (keys || DataRegistry.KEYS).forEach(k => {
-      const base = this.baseline[k];
+      const base = this._base[k];
       if (!base) return;
       const cur = Partition.split(k, DataRegistry.get(k));
       const parts = {};
       const blocked = [];
       const patch = {};
-      const baseVals = this.baselineVal[k] || new Map();
+      const baseVals = this._baseVal[k] || new Map();
       const u = Permission.user(), role = Permission.role();
       const consider = (p, val, row) => {
         if (Permission.canWritePart(k, p, row)) {
@@ -429,6 +474,17 @@ var SyncManager = {
   // ---- 새로고침 ----
   // 화면 설정(기준일 · 테마)과 처음 열 때의 기본값 정리는 묻지 않고 바로 기록 (Standalone — 작업 자료는 [저장]을 눌러야 기록)
   // opts.noRender: 화면이 이미 그 값으로 그려져 있을 때(테마) — 저장 뒤 화면을 다시 그리지 않음 (큰 WBS 에서 1초 넘게 걸림)
+  // 프로그램이 한 자료 변환(Migrate.pending)을 조용히 기록 — 변환이 기준본보다 먼저 돌면 「바뀜」으로 보이지 않아
+  //  열 때마다 다시 변환하고 전체를 비교했음(대형 2초) → 그 묶음만 바뀐 것으로 표시해 그 묶음만 저장
+  async saveMigrated() {
+    const keys = [...Migrate.pending];
+    if (!keys.length || !this.backend().quietSave || this._notLoaded || !AuthManager.currentUser) return;
+    Migrate.pending.clear();
+    this.ensureBaseline();
+    keys.forEach(k => { const b = this._base[k]; if (b) b.forEach((v, p) => b.set(p, "\u0000migrated")); });
+    const r = await this.save(keys, { notify: false });
+    if (!r || !r.ok) keys.forEach(k => Migrate.pending.add(k));
+  },
   async saveSettingsQuiet(opts = {}) {
     if (!this.backend().quietSave || this._busy || this._suspendAuto) return;
     if (typeof AuthManager !== "undefined" && !AuthManager.currentUser) return;
@@ -722,7 +778,7 @@ var SyncUI = {
   //  ② 화면 글자는 읽을 때 innerText 를 쓰지 않음 — innerText 는 읽는 순간 전체 화면 배치를 다시 계산함(큰 WBS 에서 1초 가까이)
   //  ③ 바뀐 것이 없으면 쓰지 않음 (쓰면 스타일을 다시 계산함)
   refreshIndicators() {
-    if (SyncManager._pendingBase) return;   // 기준본을 만들면 다시 불림
+    if (SyncManager._pendingBase || SyncManager._baseJob) return;   // 기준본을 다 만들면 다시 불림
     const local = SyncManager.isAutoSave();
     const d = SyncManager.diff();
     const count = keys => (keys || Object.keys(d)).reduce((n, k) => n + (d[k] ? Object.keys(d[k].parts).length : 0), 0);

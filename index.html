@@ -674,23 +674,23 @@
         <table id="wbsTable">
           <thead>
             <tr>
-              <th class="wbs-th-w56">ID</th>
-              <th class="wbs-th-w50" title="◀ 상위 레벨로 / ▶ 하위 레벨로">레벨</th>
-              <th class="wbs-th-w92">서브시스템</th>
-              <th class="wbs-th-min250">Task</th>
+              <th class="wbs-th-w56" data-wbs-col="id">ID</th>
+              <th class="wbs-th-w50" title="◀ 상위 레벨로 / ▶ 하위 레벨로" data-wbs-col="level">레벨</th>
+              <th class="wbs-th-w92" data-wbs-col="system">서브시스템</th>
+              <th class="wbs-th-min250" data-wbs-col="name">Task</th>
               <th class="wbs-th-w54" title="완료 / 지연 / 진행 / 대기 (지연 기준: 프로젝트 설정 > 판정 기준)">상태</th>
               <th class="wbs-th-w64 col-w-fold" title="계획시작~종료 기준 소요일수 (진척(%) 산정 기준인 달력일/영업일 연동)">소요일수</th>
-              <th class="wbs-th-w68 col-w-fold" title="최하위 Task는 점수 직접 입력(기본 1 · 제외 0), 상위 Task는 하위 합계 자동 표시">가중치</th>
+              <th class="wbs-th-w68 col-w-fold" title="최하위 Task 는 가중치 점수(기본 1 · 제외 0), 서브시스템 · 단계(L1 · L2)는 단계 가중치(같은 묶음끼리 비율), 그 사이 Task 는 하위 합계">가중치</th>
               <th class="wbs-th-w88 col-w-fold" title="서브시스템 · 단계 · 소요일수 · 가중치를 통합 반영한 전체 기준 비율 (합계 100.00%)">보정가중치(%)</th>
-              <th class="wbs-th-w104 col-fold">요구사항 ID</th>
-              <th class="wbs-th-w112">계획시작</th>
-              <th class="wbs-th-w112">계획종료</th>
-              <th class="wbs-th-w112">실제 시작</th>
-              <th class="wbs-th-w112">실제 종료</th>
-              <th class="wbs-th-w48">계획(%)</th>
-              <th class="wbs-th-w48">실적(%)</th>
-              <th class="wbs-th-w100 col-fold" title="목록에서 고르거나 직접 입력 (1명). 상위 Task 에 지정하면 하위 Task 에도 자동 지정">담당자</th>
-              <th class="wbs-th-w116 col-fold">산출물/조치</th>
+              <th class="wbs-th-w104 col-fold" data-wbs-col="reqId">요구사항 ID</th>
+              <th class="wbs-th-w112" data-wbs-col="pStart">계획 시작</th>
+              <th class="wbs-th-w112" data-wbs-col="pEnd">계획 종료</th>
+              <th class="wbs-th-w112" data-wbs-col="aStart">실제 시작</th>
+              <th class="wbs-th-w112" data-wbs-col="aEnd">실제 종료</th>
+              <th class="wbs-th-w48" data-wbs-col="pProg">계획(%)</th>
+              <th class="wbs-th-w48" data-wbs-col="aProg">실적(%)</th>
+              <th class="wbs-th-w100 col-fold" title="목록에서 고르거나 직접 입력 (1명). 상위 Task 에 지정하면 하위 Task 에도 자동 지정" data-wbs-col="owner">담당자</th>
+              <th class="wbs-th-w116 col-fold" data-wbs-col="output">산출물</th>
               <th class="wbs-th-w136" title="⚡ 계획을 실적에 반영 · ↳ 하위 추가 · ＋ 동위 추가 · ▲▼ 순서 · × 삭제">실적·추가·순서·삭제</th>
             </tr>
           </thead>
@@ -3335,6 +3335,7 @@
   <script src="static/js/modules/dataio/excel-format.js"></script>
   <script src="static/js/modules/dataio/excel-import.js"></script>
   <script src="static/js/common/list-kit.js"></script>
+  <script src="static/js/modules/wbs/wbs-cols.js"></script>
   <script src="static/js/modules/dataio/docx-builder.js"></script>
   <script src="static/js/core/db-connector.js"></script>
   <script src="static/js/modules/report/report-exporter.js"></script>

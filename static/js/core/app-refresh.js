@@ -85,5 +85,5 @@ function rebuildAll(forceImmediateSave = false) {
   if (typeof PatchList !== "undefined" && document.getElementById("tab-patch")?.classList.contains("active")) PatchList.render();
   if (typeof SimpleEnhancements !== "undefined" && document.getElementById("tab-meeting")?.classList.contains("active")) SimpleEnhancements.updateActionBadge();
   // 프로그램이 자료 형식을 바꾼 경우(사용자가 고친 것이 아님)는 묻지 않고 바로 기록
-  if (migrated && SyncManager.backend().quietSave) setTimeout(() => SyncManager.save(null, { notify: false }), 0);
+  if (migrated) setTimeout(() => SyncManager.saveMigrated(), 0);
 }

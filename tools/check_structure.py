@@ -92,6 +92,11 @@ def registry_errors():
             has_panel = re.search(r"\n    " + k + r": \{", rp) or f"RecordPanel.SCHEMAS.{k} =" in s
             if has_panel and f'ListKit.panelFields("{k}")' not in rp + s: errs.append(f"{k}: detail panel fields not from cols (ListKit.panelFields)")
             if re.search(r'data-(df-inline|patch-field|dep-field)=', s): errs.append(f"{k}: own edit wiring (use ListKit.set)")
+    # WBS 칸 이름 · 별칭은 modules/wbs/wbs-cols.js 한 곳 (엑셀 · 엑셀식 편집 · 상세 패널 · 표 머리글)
+    for f in JS.rglob("*.js"):
+        rel = f.relative_to(JS).as_posix()
+        if rel in ("modules/wbs/wbs-cols.js",) or "i18n" in rel: continue
+        if re.search(r'\{\s*key:\s*"(pStart|aStart|reqId|pred)"\s*,\s*label:', f.read_text(encoding="utf-8")): errs.append(f"{rel}: defines WBS columns by hand (use WbsCols)")
     # 보고서 자료는 ReportData 한 곳 — 보고서 파일이 주차 · 저장본 · 종합본을 따로 모으지 않음
     for f in (JS / "modules" / "report").glob("*.js"):
         if f.name != "report-data.js" and re.search(r"\b(_findSaved|buildWeekIntegrated)\(", f.read_text(encoding="utf-8")): errs.append(f"modules/report/{f.name}: collects week reports by hand (use ReportData.week)")

@@ -84,7 +84,7 @@ function renderWbsTable() {
 
   // [Neo 2.1] 상태 칩 필터 건수 · 상세 패널 선택 행 표시
   WbsStatusChips.render(); WbsDetail.afterTable();
-  if (typeof ColResize !== "undefined") { const wt = document.getElementById("wbsTable"); if (wt) ColResize.apply(wt); }
+  { const wt = document.getElementById("wbsTable"); if (wt) ColResize.apply(wt); }
 
   const errChip = document.getElementById("stat-chip-error");
   const errCount = document.getElementById("stat-count-error");
@@ -326,7 +326,7 @@ var WbsVirtual = {
         return this.draw(true, { scrollTop: savedTop, scrollLeft: savedLeft, focus: back });
       }
     }
-    if (typeof WbsDetail !== "undefined") WbsDetail.markRow(true);
+    WbsDetail.markRow(true);
     if (back && back.key) {
       const tr = this.tbody.querySelector(`tr[data-wbs-id="${CSS.escape(back.id)}"]`);
       const cell = tr && Array.prototype.find.call(tr.querySelectorAll("[data-change-args], .lz-ed[data-ed]"), x => LazyEdit.keyOf(x) === back.key);
@@ -832,7 +832,7 @@ var WbsFold = {
   apply() {
     const t = document.getElementById("wbsTable");
     const expanded = this.isExpanded();
-    if (t) { t.classList.toggle("wbs-fold", !expanded); if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(t); }
+    if (t) { t.classList.toggle("wbs-fold", !expanded); ColResize.syncVisibleWidth(t); }
     const b = document.getElementById("btnWbsFold");
     if (typeof WbsWeightFold !== "undefined") WbsWeightFold.apply();
     if (b) {
@@ -848,7 +848,7 @@ var WbsFold = {
 // 가중치 3열(소요일수 · 가중치 · 보정가중치%) 항목펼치기 (기본값: 접힘)
 var WbsWeightFold = {
   KEY: "IOSTAR_WBS_WEXPAND_V2_",
-  _key() { const u = (typeof AuthManager !== "undefined" && AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
+  _key() { const u = (AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
   isExpanded() {
     let v = null;
     try { v = AppStore.getItem(this._key()); } catch (e) {}
@@ -863,7 +863,7 @@ var WbsWeightFold = {
   apply() {
     const t = document.getElementById("wbsTable");
     const expanded = this.isExpanded();
-    if (t) { t.classList.toggle("wbs-w-fold", !expanded); if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(t); }
+    if (t) { t.classList.toggle("wbs-w-fold", !expanded); ColResize.syncVisibleWidth(t); }
     const b = document.getElementById("btnWbsWeightFold");
     if (b) {
       b.textContent = expanded ? "✓ 가중치" : "가중치";

@@ -195,14 +195,14 @@ var WbsDetail = {
           <div class="neo-progress-row actual"><span>실적</span><div class="neo-bar"><i style="width:${ap}%"></i></div><b>${ap}%</b></div>
         </div>
         <div class="neo-grid2">
-          ${field("계획시작", "pStart", "date", ro)}
-          ${field("계획종료", "pEnd", "date", ro)}
-          ${field("실제 시작", "aStart", "date", ro)}
-          ${field("실제 종료", "aEnd", "date", ro)}
+          ${field(WbsCols.label("pStart"), "pStart", "date", ro)}
+          ${field(WbsCols.label("pEnd"), "pEnd", "date", ro)}
+          ${field(WbsCols.label("aStart"), "aStart", "date", ro)}
+          ${field(WbsCols.label("aEnd"), "aEnd", "date", ro)}
           ${field("실적 진척률(%)", "aProg", "number", `min="0" max="100" ${ro}`)}
           ${(() => {
           const isAuto = typeof WBSEngine === "undefined" || !WBSEngine.weightMode || WBSEngine.weightMode() !== "MANUAL";
-          const basisLbl = (typeof projectConfig !== "undefined" && projectConfig.progressBasis === "BUSINESS") ? "영업일" : "달력일";
+          const basisLbl = (projectConfig.progressBasis === "BUSINESS") ? "영업일" : "달력일";
           const daysTxt = `${typeof row._effDays === "number" ? row._effDays : 1}`;
           const adjTxt = `${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%`;
           const scoreBlock = !isAuto
@@ -216,9 +216,9 @@ var WbsDetail = {
             + scoreBlock
             + `<div class="dp-field"><label>보정가중치(%) · 전체 합 100%</label><input type="text" value="${adjTxt}" readonly title="서브시스템 × 단계 × (소요일수 × 가중치) 통합 반영 비율"></div>`;
         })()}
-          ${field("REQ ID", "reqId", "text")}
-          ${field("담당자", "owner", "text", `list="wbsOwnerList" maxlength="40" title="목록에서 고르거나 직접 입력 (1명)${leaf ? "" : " — 하위 Task 에도 자동 지정"}"`)}
-          ${field("산출물", "output", "text")}
+          ${field(WbsCols.label("reqId"), "reqId", "text")}
+          ${field(WbsCols.label("owner"), "owner", "text", `list="wbsOwnerList" maxlength="40" title="목록에서 고르거나 직접 입력 (1명)${leaf ? "" : " — 하위 Task 에도 자동 지정"}"`)}
+          ${field(WbsCols.label("output"), "output", "text")}
         </div>
         ${BaselineUI.taskHtml(row)}
         ${RecordPanel.updHtml(row)}

@@ -1,6 +1,6 @@
 // [Project Mgmt] 간트 · 공휴일 표 · WBS 템플릿
 function renderGantt() {
-  if (typeof GanttRenderer !== "undefined") {
+  {
     GanttRenderer.render(wbsData, projectConfig.holidays);
   }
 }
@@ -88,10 +88,10 @@ var WbsTemplate = {
     const m = document.getElementById("templateModal");
     m.style.display = "flex";
     if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);
-    if (typeof I18N !== "undefined") I18N.translateTree(m);
+    I18N.translateTree(m);
   },
   close() { document.getElementById("templateModal").style.display = "none"; },
-  goMaster() { this.close(); if (typeof GShell !== "undefined") GShell.go("tab-master"); else switchTab("tab-master"); },
+  goMaster() { this.close(); GShell.go("tab-master"); },
 
   // 서브시스템을 바꾸면 템플릿 선택지와 기존 과업 안내를 다시 표시
   render() {
@@ -119,7 +119,7 @@ var WbsTemplate = {
     document.getElementById("tplExisting").hidden = !n;
     document.getElementById("tplExistingCount").textContent = n;
     this.onType();
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("templateModal"));
+    I18N.translateTree(document.getElementById("templateModal"));
   },
 
   phases(type) {
@@ -164,7 +164,7 @@ var WbsTemplate = {
   leadOf(sys) {
     // 이 프로젝트에서의 역할 · 담당 서브시스템 (작업자 정보는 프로젝트별 — projectRoles)
     const users = (typeof projectUsers !== "undefined" ? projectUsers : []).filter(u => u && u.name);
-    const eff = u => (typeof ProjectContext !== "undefined" && ProjectContext.effective ? ProjectContext.effective(u) : u);
+    const eff = u => (ProjectContext.effective ? ProjectContext.effective(u) : u);
     const role = u => (typeof AuthManager !== "undefined" ? AuthManager.normalizeRole(eff(u).role) : String(eff(u).role || ""));
     const of = u => String(eff(u).subsystem || "").trim();
     const mine = u => of(u) && !SubsysList.isAll(of(u)) && SubsysList.has(of(u), sys);
@@ -276,14 +276,14 @@ var WbsTemplate = {
     btn.setAttribute("data-btn", plan.mode === "replace" ? "danger" : "add");
     btn.disabled = !plan.rows.length;
     if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(btn.parentNode);
-    if (typeof I18N !== "undefined") { I18N.translateTree(body); I18N.translateTree(note.parentNode); I18N.translateTree(btn.parentNode); }
+    { I18N.translateTree(body); I18N.translateTree(note.parentNode); I18N.translateTree(btn.parentNode); }
   },
 
   apply() {
     const plan = this._plan();
     if (!plan) return showToast("대상 서브시스템을 선택하세요.");
     if (plan.mode !== "low" && wbsUpperBlocked(1)) return;   // 템플릿 · 복사는 단계(상위 레벨)를 만듦 — 하위 Task 만 복사는 그대로
-    if (typeof Permission !== "undefined" && !Permission.canWriteSubsystem(plan.sys)) {
+    if (!Permission.canWriteSubsystem(plan.sys)) {
       return showToast(`⚠️ [${plan.sys}] 서브시스템의 WBS 를 바꿀 권한이 없습니다.`);
     }
     const run = () => {

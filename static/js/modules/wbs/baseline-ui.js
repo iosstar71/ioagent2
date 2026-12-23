@@ -8,7 +8,7 @@ var BaselineUI = {
   //  고객 PMO 멤버가 없는 프로젝트도 PM 이 바로 확정 (확정할 사람이 없음)
   solo() {
     if (projectConfig.baselinePmSolo) return true;
-    const eff = u => (typeof ProjectContext !== "undefined" && ProjectContext.effective ? ProjectContext.effective(u) : u);
+    const eff = u => (ProjectContext.effective ? ProjectContext.effective(u) : u);
     return !(typeof projectUsers !== "undefined" ? projectUsers : []).some(u => u && PERMISSIONS.baselineConfirm.indexOf(AuthManager.normalizeRole(eff(u).role)) !== -1);
   },
   STATUS: { draft: "확정 대기", confirmed: "확정", rejected: "반려", withdrawn: "거둠" },

@@ -90,19 +90,16 @@ const DashboardChart = {
     const isoOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
     const repIso = isoOf(repDate);
     void pastWeeks;
+    const ends = weeks.map(wk => isoOf(wk.end));
+    const ats = weeks.map((wk, i) => wk.start <= repDate ? (ends[i] < repIso ? ends[i] : repIso) : null);
+    const pSums = WbsWeight.planSums(leaves, ends), aSums = WbsWeight.actualSums(leaves, ats, repIso);
     weeks.forEach((wk, idx) => {
-      const endIso = isoOf(wk.end);
-      let pSum = 0;
-      leaves.forEach((s, t) => { pSum += WbsWeight.planAt(t, endIso) * s; });
-      const weekPlan = Math.round(pSum);
+      const weekPlan = Math.round(pSums[idx]);
       planCurve.push(weekPlan);
-      void idx;
 
       if (wk.start <= repDate) {
-        const at = endIso < repIso ? endIso : repIso;
-        let aSum = 0;
-        leaves.forEach((s, t) => { aSum += WbsWeight.actualAt(t, at, repIso) * s; });
-        const actVal = at === repIso ? currentActual : Math.min(currentActual, Math.round(aSum));
+        const at = ats[idx];
+        const actVal = at === repIso ? currentActual : Math.min(currentActual, Math.round(aSums[idx]));
         actualCurve.push(actVal);
         const rate = weekPlan > 0 ? Math.min(150, Math.round((actVal / weekPlan) * 100)) : 100;
         achieveRates.push(rate);

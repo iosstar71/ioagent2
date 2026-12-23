@@ -239,11 +239,14 @@ const WBSEngine = {
   vocStageFor(sysName, date) { return Metrics.vocStageOf(date, this.phaseDatesOf(sysName)); },
   // 단계가 빈 VOC 채우기 (접수 때 정한 · 사람이 고친 단계는 그대로). 채운 건수
   //  자료를 불러온 뒤 계산 단계(SyncManager.afterDataApplied)에서 불러 기준본에 포함 — 저장 안 된 변경으로 보이지 않게
+  //  서브시스템마다 단계 일정은 한 번만 구함 (VOC 마다 WBS 전체를 훑지 않게 — 대형 0.3초)
   fillVocStages(list) {
     let n = 0;
+    const dates = new Map();
     (list || []).forEach(v => {
       if (!v || v.stage || v.stageManual || !v.regDate) return;
-      const st = this.vocStageFor(v.system, v.regDate);
+      if (!dates.has(v.system)) dates.set(v.system, this.phaseDatesOf(v.system));
+      const st = Metrics.vocStageOf(v.regDate, dates.get(v.system));
       if (st) { v.stage = st; n++; }
     });
     return n;

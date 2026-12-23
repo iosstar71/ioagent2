@@ -185,7 +185,8 @@ Object.assign(ExcelSync, {
         aProg: isNaN(aProgNum) ? 0 : Math.min(100, Math.max(0, aProgNum)),
         owner: String(raw.owner || "").split(/[,;/|]/)[0].trim().slice(0, 40),
         output: String(raw.output || "").trim(),
-        pred: WBSEngine.preds({ pred: raw.pred }).map(p => WBSEngine.predText(p)).join(", ")
+        pred: WBSEngine.preds({ pred: raw.pred }).map(p => WBSEngine.predText(p)).join(", "),
+        ...(String(raw.weightScore ?? "").trim() !== "" && !isNaN(parseFloat(raw.weightScore)) ? { weightScore: Math.max(0, Math.round(parseFloat(raw.weightScore) * 100) / 100) } : {})
       };
     }
 

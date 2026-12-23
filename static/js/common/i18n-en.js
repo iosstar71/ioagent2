@@ -13,6 +13,9 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "Baseline 시작일": "Baseline start",
+    "Baseline 종료일": "Baseline end",
+    "최하위 Task 는 가중치 점수(기본 1 · 제외 0), 서브시스템 · 단계(L1 · L2)는 단계 가중치(같은 묶음끼리 비율), 그 사이 Task 는 하위 합계": "Lowest-level tasks: weight score (default 1 · 0 = excluded); subsystem and phase (L1 · L2): phase weight (ratio within the group); tasks in between: sum of children",
     "⚠️ 통째로 바꾸기는 서브시스템 하나를 골라 편집할 때만 쓸 수 있습니다.": "⚠️ Replace-all works only while editing one subsystem.",
     "⚠️ 가중치 0 — 이 단계는 진척 계산에서 빠지고 다른 단계가 몫을 가져갑니다": "⚠️ Weight 0 — this phase is left out of progress and the other phases take its share",
     "⚠️ 단계 가중치가 모두 0 — 계획 기간 비율로 나눕니다": "⚠️ All phase weights are 0 — split by planned duration",

@@ -8,7 +8,7 @@
 // - CPU 를 --rate 배 느리게(기본 4 = 사무용 노트북) 하고 동작마다 --runs 번 재서 가운데 값
 // - 시간 = 동작 시작 ~ 다음 그림(두 번째 requestAnimationFrame) — E2E 속도 기준과 같은 방법
 // - --trace: Chrome trace 에서 스타일 계산 · 배치 · 그리기 시간과, 강제 배치 계산을 부른 JS 위치를 함께 보임
-// - --profile: JS 프로파일 — 자기 시간이 긴 함수 10개 (어느 계산 · 그리기가 오래 걸리는지)
+// - --profile: JS 프로파일 — 자기 시간이 긴 함수 10개 (어느 계산 · 그리기가 오래 걸리는지), --incl: 부른 것까지 포함한 시간, --top N: N개
 // 시험 자료 파일이 필요하면 --save-big <파일.json> (늘린 프로젝트를 JSON 으로 저장 — [JSON 열기]로 열 수 있음)
 // --project <파일.json>: 샘플 대신 그 프로젝트 JSON 을 열어 잼 (대형 시험 자료 — tools/make_large_sample*.js).
 //   이때 「open」(다시 열기: 화면 읽기 + 로그인 + 자료 읽기 · 계산 + 첫 화면)과 「save」(Task 하나 고치고 [저장]) 도 잼
@@ -23,6 +23,7 @@ const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); if (i === -1) return def; const v = args[i + 1]; args.splice(i, 2); return v; };
 const flag = name => { const i = args.indexOf(name); if (i === -1) return false; args.splice(i, 1); return true; };
 const ROWS = parseInt(opt("--rows", "0"), 10), RATE = parseFloat(opt("--rate", "4")), RUNS = parseInt(opt("--runs", "3"), 10);
+const INCL = flag("--incl"), TOP = parseInt(opt("--top", "10"), 10);
 const SAVE_BIG = opt("--save-big", ""), PROJECT = opt("--project", ""), TRACE = flag("--trace"), PROFILE = flag("--profile");
 const ACTIONS = args.length ? args : ["tab-wbs", "tab-gantt", "tab-req", "tab-weekly-report", "theme:dark", "theme:light"];
 
@@ -217,7 +218,22 @@ async function profiled(page, cdp, what) {
     const f = byId.get(id).callFrame, key = `${f.functionName || "(anon)"} ${String(f.url || "").split("/static/").pop()}:${f.lineNumber + 1}`;
     self[key] = (self[key] || 0) + (dt[i] || 0) / 1000;
   });
-  return { ms, top: Object.entries(self).filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, 10) };
+  // --incl: 함수별 포함 시간(그 함수가 부른 것까지) — 어느 단계가 오래 걸리는지
+  if (INCL) {
+    const parent = new Map();
+    profile.nodes.forEach(n => (n.children || []).forEach(c => parent.set(c, n.id)));
+    const incl = {};
+    (profile.samples || []).forEach((id, i) => {
+      const seen = new Set();
+      for (let x = id; x; x = parent.get(x)) {
+        const f = byId.get(x).callFrame, key = `${f.functionName || "(anon)"} ${String(f.url || "").split("/static/").pop()}:${f.lineNumber + 1}`;
+        if (!f.url || seen.has(key)) continue;
+        seen.add(key); incl[key] = (incl[key] || 0) + (dt[i] || 0) / 1000;
+      }
+    });
+    Object.assign(self, {}); Object.keys(self).forEach(k => delete self[k]); Object.assign(self, incl);
+  }
+  return { ms, top: Object.entries(self).filter(([k]) => !/^\((idle|program|garbage collector)\)/.test(k)).sort((a, b) => b[1] - a[1]).slice(0, TOP) };
 }
 
 async function main() {
