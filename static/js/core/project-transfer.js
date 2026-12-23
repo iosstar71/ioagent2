@@ -243,7 +243,7 @@ var ProjectTransfer = {
     await ProjectManager.refreshList();
     ProjectManager.renderSelector();
     ProjectManager.renderPanels();
-    if (typeof UserAdmin !== "undefined" && document.getElementById("uaBody")) UserAdmin.users = [];
+    if (typeof AdminMemberList !== "undefined" && document.getElementById("adminMemberTableBody")) AdminMemberList.users = [];
     await this.render();
   },
 

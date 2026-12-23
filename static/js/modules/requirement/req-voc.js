@@ -33,7 +33,7 @@ var ListTable = {
     const thead = table.querySelector("thead"), tbody = table.querySelector("tbody");
     const head = this.head(cols);
     if (thead.dataset.colsSig !== head) { thead.innerHTML = head; thead.dataset.colsSig = head; }
-    const lockKey = { reqMasterTable: "reqMasterData" }[tableId];
+    const lockKey = { reqTable: "reqMasterData" }[tableId];
     VList.render(tbody, rows, {
       key: it => it.row.id,
       row: ({ row, idx }) => {
@@ -72,12 +72,12 @@ var ReqList = {
     if (!r) return;
     r.system = val;
     if (typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("req", r, val);
-    ["renderReqMasterTable", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
+    ["ReqList.render", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
     persistChanges();
   },
   change(c, idx) {
     if (c.f === "system") return `data-change="ReqList.setSystem" data-change-args="${UiEvents.args(idx, "$value")}"`;
-    const redraw = c.redraw ? ["renderReqMasterTable", "renderDashboard", "renderPhaseMatrix"] : ["renderPhaseMatrix"];
+    const redraw = c.redraw ? ["ReqList.render", "renderDashboard", "renderPhaseMatrix"] : ["renderPhaseMatrix"];
     return `data-change="UiH.set" data-change-args="${UiEvents.args("reqMasterData", idx, c.f, "$value", ...redraw, "persistChanges")}"`;
   },
   COLS: [
@@ -92,7 +92,7 @@ var ReqList = {
     { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", redraw: true, opts: () => ["진행전", "진행", "완료", "보류", "삭제"], selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready") },
     { h: "연계 Task", cls: "lt-c-num u-tc", td: r => `<b>${ReqList._tasks(r).length}</b>개` },
     { h: "평균 실적(%)", cls: "lt-c-num u-tr", td: r => { const t = ReqList._tasks(r); return `<b>${t.length ? Math.round(t.reduce((a, x) => a + (parseFloat(x.aProg) || 0), 0) / t.length) : 0}%</b>`; } },
-    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="SimplePatch.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="ReqList.remove" data-click-args="${UiEvents.args(idx)}" title="삭제">×</button></div>` }
+    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="ReqList.remove" data-click-args="${UiEvents.args(idx)}" title="삭제">×</button></div>` }
   ],
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   // VOC 에서 등록한 요구사항을 지우면 그 VOC 를 다시 대기로 (확인 후)
@@ -103,7 +103,7 @@ var ReqList = {
     const go = () => {
       reqMasterData.splice(idx, 1);
       if (voc) { voc.reqLink = ""; if (voc.status === "요구 반영") { voc.status = "진행전"; delete voc.doneDate; } }
-      ["renderReqMasterTable", "renderVocTable", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
+      ["ReqList.render", "VocList.render", "renderDashboard", "renderPhaseMatrix"].forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
       persistChanges();
     };
     if (voc) openConfirmDialog(I18N.tf("{id} 는 {voc} 에서 등록한 추가 요구사항입니다. 지우면 그 VOC 는 다시 '대기' 가 됩니다. 지울까요?", { id: r.id, voc: voc.id }), go);
@@ -111,8 +111,8 @@ var ReqList = {
   }
 };
 
-function renderReqMasterTable() {
-  if (!document.getElementById("reqMasterTableBody")) return;
+ReqList.render = function () {
+  if (!document.getElementById("reqTableBody")) return;
   const dF = filterVal("reqDomainFilter"), sF = filterVal("reqSubsystemFilter");
   const scope = reqMasterData.map((row, idx) => ({ row, idx }))
     .filter(({ row }) => (dF === "ALL" || WBSEngine.getSubsystemDomain(row.system) === dF) && (sF === "ALL" || row.system === sF));
@@ -122,20 +122,20 @@ function renderReqMasterTable() {
   const byOrigin = scope.filter(({ row }) => oF === "ALL" || ReqList.originOf(row) === oF);
   StatusChips.render("req", byOrigin.map(x => x.row));
   const rows = byOrigin.filter(({ row }) => StatusChips.match("req", row));
-  ListTable.render("reqMasterTable", ReqList.COLS, rows, (c, idx) => ReqList.change(c, idx), null, () => {
+  ListTable.render("reqTable", ReqList.COLS, rows, (c, idx) => ReqList.change(c, idx), null, () => {
     RecordPanel.decorate("req");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqMasterTable", ReqList.COLS.length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqTable", ReqList.COLS.length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
   });
   const st = Metrics.reqStats(scope.map(x => x.row));
   const sum = document.getElementById("reqListSummary");
   if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}%", { a: st.initial, b: st.added, r: st.rate });
-}
+};
 
 function addNewReq() {
   const sysFilter = filterVal("reqSubsystemFilter");
   const defaultSys = sysFilter !== "ALL" ? sysFilter : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A");
   reqMasterData.push({ id: buildNextEntityId("REQ", defaultSys), system: defaultSys, name: "신규 요구사항 명세", detail: "", type: "기능", priority: "중", accept: "수용", status: "진행전" });
-  renderReqMasterTable();
+  ReqList.render();
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
@@ -145,7 +145,7 @@ function addNewReq() {
 // VOC · 결함
 // -----------------------------------------------------------------------------
 var VocRules = {
-  REDRAW: ["renderVocTable", "renderDashboard", "renderPhaseMatrix"],
+  REDRAW: ["VocList.render", "renderDashboard", "renderPhaseMatrix"],
   // 표 · 상세 패널이 같은 길로 고침. 연결된 값(단계 · 종료일 · 심각도)도 여기서 맞춤
   set(idx, field, value) {
     const v = vocData[idx];
@@ -183,7 +183,7 @@ var VocRules = {
       reqMasterData.push({ id, system: v.system, name: v.title || v.id, detail: v.detail || "", type: "기능", priority: ["긴급", "상", "중", "하"].indexOf(v.priority) !== -1 ? v.priority : "중",
         accept: "수용", status: "진행전", origin: "추가", srcVoc: v.id, addedDate: projectConfig.reportDate });
       v.reqLink = id; v.status = "요구 반영"; v.doneDate = projectConfig.reportDate;
-      renderReqMasterTable();
+      ReqList.render();
       this._after(true);
       if (RecordPanel.isOpen()) RecordPanel.render();
       showToast(I18N.tf("추가 요구사항 {id} 를 만들었습니다.", { id }));
@@ -206,12 +206,12 @@ var VocList = {
     { h: "진행 상태", cls: "lt-c-status", f: "status", type: "select", selCls: r => "status-tag " + (STATUS_TAG[r.status] || "tag-ready"),
       opts: () => ["진행전", "진행", "완료", "보류", "삭제"] },
     { h: "처리결과 및 조치계획", cls: "lt-c-action", f: "action" },
-    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="SimplePatch.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("vocData", idx, ...VocRules.REDRAW, "persistChanges")}" title="삭제">×</button></div>` }
+    { h: "패치·삭제", cls: "lt-c-del", td: (r, idx) => `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("vocData", idx, ...VocRules.REDRAW, "persistChanges")}" title="삭제">×</button></div>` }
   ],
   _counts(rows, of) { const c = { ALL: rows.length }; rows.forEach(({ row }) => { const k = of(row); c[k] = (c[k] || 0) + 1; }); return c; }
 };
 
-function renderVocTable() {
+VocList.render = function () {
   if (!document.getElementById("vocTableBody")) return;
   const dF = filterVal("vocDomainFilter"), sF = filterVal("vocSubsystemFilter");
   const scope = vocData.map((row, idx) => ({ row, idx }))
@@ -230,7 +230,7 @@ function renderVocTable() {
   const st = Metrics.vocStats(byStage.map(x => x.row));
   const sum = document.getElementById("vocListSummary");
   if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}%", { u: st.undecided, r: st.rate });
-}
+};
 
 function addNewVoc() {
   const sysFilter = filterVal("vocSubsystemFilter"), jF = filterVal("vocJudgeFilter"), stF = filterVal("vocStageFilter");
@@ -255,7 +255,7 @@ function addNewVoc() {
     action: ""
   });
   if (!["ALL", "진행전", "대기"].includes(StatusChips.get("voc"))) StatusChips._v.voc = "ALL";   // 새 행(대기)이 상태 버튼에 가려지지 않게
-  renderVocTable();
+  VocList.render();
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
@@ -265,7 +265,7 @@ function addNewVoc() {
 (function registerReqVocPaste() {
   if (typeof GridPaste === "undefined") return;
   const sysDef = () => (typeof getManagedSubsystems === "function" && getManagedSubsystems()[0]) || (typeof subsystemsMeta !== "undefined" && subsystemsMeta[0] ? subsystemsMeta[0].name : "");
-  GridPaste.register("reqMasterTable", {
+  GridPaste.register("reqTable", {
     cols: [
       { key: "id", label: "ID", aliases: ["ID", "REQ ID"] },
       { key: "origin", label: "구분", aliases: ["구분(초기/추가)"], type: "enum", options: ["초기", "추가"], defaultVal: "초기" },
@@ -289,7 +289,7 @@ function addNewVoc() {
       reqMasterData.push(r);
       return r;
     },
-    onDone: () => { if (typeof renderReqMasterTable === "function") renderReqMasterTable(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
+    onDone: () => { if (typeof ReqList.render === "function") ReqList.render(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
   });
   GridPaste.register("vocTable", {
     cols: [
@@ -322,6 +322,6 @@ function addNewVoc() {
         item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || "";
       }
     },
-    onDone: () => { if (typeof renderVocTable === "function") renderVocTable(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
+    onDone: () => { if (typeof VocList.render === "function") VocList.render(); if (typeof renderDashboard === "function") renderDashboard(); if (typeof renderPhaseMatrix === "function") renderPhaseMatrix(); }
   });
 })();

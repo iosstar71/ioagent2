@@ -125,14 +125,14 @@ var SimpleEnhancements = {
     const openReqs = (typeof reqMasterData !== "undefined" ? reqMasterData : []).filter(r => r && inScope(r.system) && r.status !== "완료" && r.status !== "삭제");
     const addedReqs = openReqs.filter(r => r.origin === "추가").length;
     const openVocs = (typeof vocData !== "undefined" ? vocData : []).filter(v => v && inScope(v.system) && v.category !== "버그" && v.status !== "완료" && v.status !== "반려");
-    const openDefs = (typeof SimpleDefects !== "undefined" ? SimpleDefects.list() : []).filter(d => d && inScope(d.system) && SimpleDefects._getDefectStatus(d) !== "완료");
+    const openDefs = (typeof DefectList !== "undefined" ? DefectList.list() : []).filter(d => d && inScope(d.system) && DefectList._getDefectStatus(d) !== "완료");
 
     const lines = [];
     if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${t.aProg ?? t.pProg ?? 0}%)`).join(" / "));
     if (openReqs.length) lines.push(`[미완료 요구사항 ${openReqs.length}건${addedReqs ? `(추가 ${addedReqs})` : ""}] ` + openReqs.slice(0, 3).map(r => `${r.system || ""} ${r.name || r.id}(${r.status || "진행전"})`).join(" / "));
     if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${a.owner}, ~${a.dueDate || "미정"})`).join(" / "));
     if (openVocs.length) lines.push(`[미조치 VOC ${openVocs.length}건] ` + openVocs.slice(0, 2).map(v => `${v.system || ""} ${v.title}`).join(" / "));
-    if (openDefs.length) lines.push(`[미결 결함 ${openDefs.length}건] ` + openDefs.slice(0, 2).map(d => `${d.system || ""} ${d.title}(${SimpleDefects._getJudge(d)})`).join(" / "));
+    if (openDefs.length) lines.push(`[미결 결함 ${openDefs.length}건] ` + openDefs.slice(0, 2).map(d => `${d.system || ""} ${d.title}(${DefectList._getJudge(d)})`).join(" / "));
 
     const scopeLabel = isAll ? "전 파트" : Array.from(ownSet || []).join(", ");
     const summary = lines.length ? lines.join("\n") : `${scopeLabel} 특이 지연 및 미결 현안 없음 (정상 추진 중)`;
@@ -228,22 +228,22 @@ var SimpleEnhancements = {
     let summaryText = "", summaryColor = "191D24", cols = [], allRows = [];
 
     if (kind === "defects") {
-      const all = typeof SimpleDefects !== "undefined" ? SimpleDefects.list().filter(d => SimpleDefects._getDefectStatus(d) !== "삭제") : [];
-      const done = all.filter(d => SimpleDefects._getDefectStatus(d) === "완료").length;
-      const severe = all.filter(d => SimpleDefects._getDefectStatus(d) !== "완료" && SimpleDefects._getJudge(d) === "결함(심각)").length;
+      const all = typeof DefectList !== "undefined" ? DefectList.list().filter(d => DefectList._getDefectStatus(d) !== "삭제") : [];
+      const done = all.filter(d => DefectList._getDefectStatus(d) === "완료").length;
+      const severe = all.filter(d => DefectList._getDefectStatus(d) !== "완료" && DefectList._getJudge(d) === "결함(심각)").length;
       const rate = all.length ? Math.round((done / all.length) * 100) : 100;
       summaryText = `전체 ${all.length}건  ·  완료 ${done}건  ·  결함(심각) 미결 ${severe}건  ·  조치율 ${rate}%`;
       summaryColor = "EA002C";
       cols = [["ID", 1.1], ["파트", 0.9], ["구분", 1.2], ["결함 내용", 4.1], ["요청자", 1.1], ["접수일", 1.2], ["판정", 1.4], ["처리상태", 1.2]];
-      allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, d.requester || "-", d.regDate || "-", SimpleDefects._getJudge(d), SimpleDefects._getDefectStatus(d)]);
+      allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, d.requester || "-", d.regDate || "-", DefectList._getJudge(d), DefectList._getDefectStatus(d)]);
     } else if (kind === "patch") {
-      const all = (typeof SimplePatch !== "undefined" && SimplePatch._list) ? SimplePatch._list() : (typeof patchData !== "undefined" ? patchData : []);
+      const all = (typeof PatchList !== "undefined" && PatchList._list) ? PatchList._list() : (typeof patchData !== "undefined" ? patchData : []);
       const done = all.filter(r => r.status === "완료").length;
       const pend = all.filter(r => !r.status).length;
       summaryText = `패치 총 ${all.length}건  ·  완료 ${done}건  ·  진행전 ${pend}건  ·  보류/취소 ${all.length - done - pend}건`;
       cols = [["ID", 1.1], ["패치일자", 1.3], ["파트", 1.0], ["패치 내용", 5.2], ["패치대상", 1.6], ["상태", 1.0], ["출처", 1.0]];
       allRows = all.map(r => {
-        if (typeof SimplePatch !== "undefined" && SimplePatch._resolveSourceId) SimplePatch._resolveSourceId(r);
+        if (typeof PatchList !== "undefined" && PatchList._resolveSourceId) PatchList._resolveSourceId(r);
         const tgt = Array.isArray(r.targets) && r.targets.length ? r.targets.join(", ") : "-";
         return [r.id || "-", r.patchDate || "-", r.system || "-", { t: r.title || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
       });

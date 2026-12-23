@@ -66,7 +66,7 @@ var GridPaste = (function () {
     }
     if (col.type === "targets") {
       if (!v || v === "-") return [];
-      const allowed = (typeof SimplePatch !== "undefined" && SimplePatch.TARGETS) ? SimplePatch.TARGETS : ["BATCH", "UI", "데이터집계"];
+      const allowed = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
       const tokens = v.split(/[,/·\s]+/).map(s => s.trim()).filter(Boolean);
       const out = [];
       tokens.forEach(tok => {
@@ -183,13 +183,13 @@ var GridPaste = (function () {
         const found = td ? this._findCfg(td) : null;
         if (!found) return;
         const mlCols = {
-          reqMasterTable: ["name", "detail"],
+          reqTable: ["name", "detail"],
           vocTable: ["title", "detail", "action"],
           defectTable: ["title", "detail", "action"],
           patchTable: ["title", "detail"],
           depTable: ["title", "detail"]
         };
-        const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch", depTable: "dep" };
+        const kindMap = { reqTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch", depTable: "dep" };
         const allowedKeys = mlCols[found.tbl.id];
         const col = found.cfg && found.cfg.cols ? found.cfg.cols[td.cellIndex] : null;
         if (!allowedKeys || !col || !allowedKeys.includes(col.key)) return;
@@ -264,7 +264,7 @@ var GridPaste = (function () {
       if (!/[\t\n\r]/.test(trimmed)) return;
       const { tbl, cfg } = found;
       // 허용 칸만 고치는 역할(멤버의 요구사항 · 외부 의존)은 여러 칸 붙여넣기를 쓰지 않음 (상태 칸은 한 칸씩)
-      const lockKey = { reqMasterTable: "reqMasterData", depTable: "dependencyData" }[tbl.id];
+      const lockKey = { reqTable: "reqMasterData", depTable: "dependencyData" }[tbl.id];
       if (lockKey && Permission.fieldOnly(lockKey)) { e.preventDefault(); showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning"); return; }
       const isNewRow = !!(el.dataset && el.dataset.gpNew);
       if (isNewRow) {

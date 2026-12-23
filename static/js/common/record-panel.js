@@ -11,8 +11,8 @@
 var RecordPanel = {
   SCHEMAS: {
     req: {
-      data: "reqMasterData", tab: "tab-req", tbody: "reqMasterTableBody", label: "요구사항",
-      after: ["renderReqMasterTable", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
+      data: "reqMasterData", tab: "tab-req", tbody: "reqTableBody", label: "요구사항",
+      after: ["ReqList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
       title: r => r.name, fields: [
         { k: "id", l: "ID" }, { k: "origin", l: "구분", opts: ["초기", "추가"] }, { k: "system", l: "서브시스템", type: "system" },
         { k: "name", l: "요구사항", type: "textarea", wide: true },
@@ -31,9 +31,9 @@ var RecordPanel = {
     },
     defect: {
       data: "defectData", rows: () => (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []), tab: "tab-defects", tbody: "defectTableBody", label: "테스트 결함",
-      after: ["SimpleDefects.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
+      after: ["DefectList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
       save: (row, field, value) => {
-        if (typeof SimpleDefects !== "undefined") SimpleDefects.updateField(row._uid || row.id, field, value);
+        if (typeof DefectList !== "undefined") DefectList.updateField(row._uid || row.id, field, value);
         else row[field] = value;
       },
       title: r => r.title || "(제목 없음)",
@@ -54,7 +54,7 @@ var RecordPanel = {
     },
     voc: {
       data: "vocData", tab: "tab-voc", tbody: "vocTableBody", label: "VOC",
-      after: ["renderVocTable", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
+      after: ["VocList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
       save: (row, field, value) => VocRules.set(vocData.indexOf(row), field, value),
       title: r => r.title, fields: [
         { k: "id", l: "ID", ro: true }, { k: "system", l: "서브시스템", type: "system" },
@@ -69,10 +69,10 @@ var RecordPanel = {
       extra: () => ""
     },
     patch: {
-      data: "patchData", rows: () => (typeof SimplePatch !== "undefined" ? SimplePatch._list() : []), tab: "tab-patch", tbody: "patchTableBody", label: "패치",
-      after: ["SimplePatch.render", "persistChanges"],
+      data: "patchData", rows: () => (typeof PatchList !== "undefined" ? PatchList._list() : []), tab: "tab-patch", tbody: "patchTableBody", label: "패치",
+      after: ["PatchList.render", "persistChanges"],
       save: (row, field, value) => {
-        if (typeof SimplePatch !== "undefined") SimplePatch.updateField(row._uid || row.id, field, value);
+        if (typeof PatchList !== "undefined") PatchList.updateField(row._uid || row.id, field, value);
         else row[field] = value;
       },
       title: r => String(r.title || "").split("\n")[0] || "(패치 내용 없음)",
@@ -88,16 +88,16 @@ var RecordPanel = {
       ],
       extra: r => {
         const targets = Array.isArray(r.targets) ? r.targets : [];
-        const allT = (typeof SimplePatch !== "undefined" && SimplePatch.TARGETS) ? SimplePatch.TARGETS : ["BATCH", "UI", "데이터집계"];
+        const allT = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
         const key = r._uid || r.id || "";
         return `<div class="rec-section"><div class="rec-section-title">🏷️ 패치대상 (복수 선택)</div><div class="patch-tgt-wrap" style="justify-content:flex-start;gap:6px;">`
-          + allT.map(t => `<button type="button" class="patch-tgt-chip${targets.includes(t) ? " is-on" : ""}" data-click="SimplePatch.toggleTarget" data-click-args="${UiEvents.args(key, t)}">${escapeHtml(t)}</button>`).join("")
+          + allT.map(t => `<button type="button" class="patch-tgt-chip${targets.includes(t) ? " is-on" : ""}" data-click="PatchList.toggleTarget" data-click-args="${UiEvents.args(key, t)}">${escapeHtml(t)}</button>`).join("")
           + `</div></div>`;
       }
     },
     deliv: {
-      data: "deliverablesData", tab: "tab-deliverables", tbody: "deliverablesTableBody", label: "산출물",
-      after: ["renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
+      data: "deliverablesData", tab: "tab-deliverables", tbody: "delivTableBody", label: "산출물",
+      after: ["DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
       title: r => r.name, noId: true, fields: [
         { k: "name", l: "산출물명", type: "textarea", wide: true }, { k: "system", l: "서브시스템", type: "system" },
         { k: "phase", l: "Phase", type: "distinct" }, { k: "round", l: "차수", type: "distinct" },
@@ -107,7 +107,7 @@ var RecordPanel = {
     },
     // Action Item: 회의 안에 들어 있는 자료 — 등록 · 편집은 회의록에서만 (2026-12 사용자), 여기서는 모아 보기 + 상태만
     action: {
-      tab: "tab-meeting", tbody: "aiTrackerTableBody", label: "Action Item",
+      tab: "tab-meeting", tbody: "actionTableBody", label: "Action Item",
       rows: () => (meetingsData || []).reduce((a, m) => a.concat(m.actionItems || []), []),
       keyOf: r => String(r.id),
       save: (row, field, value) => MeetingManager.updateActionItemField(row.id, field, value),
@@ -208,7 +208,7 @@ var RecordPanel = {
     const i = this.idx();
     if (i < 0) return this.close();
     const s = this.SCHEMAS[this._kind];
-    const tblMap = { req: "reqMasterTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable" };
+    const tblMap = { req: "reqTable", defect: "defectTable", voc: "vocTable", patch: "patchTable", dep: "depTable" };
     const gpTable = tblMap[this._kind];
     const rowBefore = this.row();
     const prevVal = rowBefore && rowBefore[field] !== undefined && rowBefore[field] !== null ? String(rowBefore[field]) : "";
@@ -217,8 +217,8 @@ var RecordPanel = {
     }
     if (s.save) {
       s.save(this._ref, field, value);
-      if (this._kind === "voc" && typeof renderVocTable === "function") renderVocTable();
-      else if (this._kind === "patch" && typeof SimplePatch !== "undefined" && SimplePatch.render) SimplePatch.render();
+      if (this._kind === "voc" && typeof VocList.render === "function") VocList.render();
+      else if (this._kind === "patch" && typeof PatchList !== "undefined" && PatchList.render) PatchList.render();
     } else {
       UiH.set(s.data, i, field, value, ...s.after);
     }
@@ -284,7 +284,7 @@ var RecordPanel = {
 
   // 상세 내역(detail) 인라인 열 접기/펼치기 상태 (기본값: 접힘)
   _detailOpen: {},
-  DETAIL_TABLES: ["reqMasterTable", "vocTable", "defectTable", "patchTable", "depTable"],
+  DETAIL_TABLES: ["reqTable", "vocTable", "defectTable", "patchTable", "depTable"],
   isDetailOpen(tableId) { return !!this._detailOpen[tableId]; },
   toggleDetailCol(tableId, forceOpen) {
     if (!tableId) return;

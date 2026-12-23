@@ -267,10 +267,10 @@ var WeeklyExport = {
       ]
     };
     // 6. 패치 실적 및 계획
-    const patchWk = typeof SimplePatch !== "undefined"
-      ? SimplePatch.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope])
+    const patchWk = typeof PatchList !== "undefined"
+      ? PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope])
       : { current: [], planned: [] };
-    const fmtTgt = x => typeof SimplePatch !== "undefined" ? SimplePatch.formatTargets(x) : (Array.isArray(x) ? x.join(", ") : (x || "-"));
+    const fmtTgt = x => typeof PatchList !== "undefined" ? PatchList.formatTargets(x) : (Array.isArray(x) ? x.join(", ") : (x || "-"));
     const s6 = {
       title: "6. 패치 실적 및 계획",
       tables: [

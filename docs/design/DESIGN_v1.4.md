@@ -147,7 +147,7 @@
 ## C. 함께 하는 일
 - `docs/DATA_MODEL.md` · `RELEASE_NOTES.md`(두 판) · 매뉴얼 · `i18n-en.js`(새 문구 · `templates`)
 - 이 화면들을 고치므로 CLAUDE.md 1-2 정리: VOC 목록 열 정의 배열 · `typeof` 확인 줄이기 · 인라인 스타일 → 클래스 · 대시보드 VOC 집계를 `Metrics` 로(지금 `dashboard.js` 가 직접 셈)
-- Workgroup 덮어쓰기 확인: `renderVocTable` · `renderDashboard` · `renderPhaseMatrix` 등 같은 이름 grep
+- Workgroup 덮어쓰기 확인: `VocList.render` · `renderDashboard` · `renderPhaseMatrix` 등 같은 이름 grep
 - 시험: 단위(`vocStageOf` · `vocStats` · `defectStats` · 기준선 차이) · SA E2E(VOC 판정 · 등록 · 결함 카드 · 기준선 확정) · WG E2E 1회 · 호환 시험(예전 백업 JSON 변환)
 
 ## D. 작업 순서 · 예상

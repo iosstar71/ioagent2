@@ -109,8 +109,8 @@ var MailReport = {
       const mtgsNext = mtgs.filter(m => isMyMtg(m) && (m.status === "예정" || (m.date && m.date > wkEnd && (!nxtEnd || m.date <= nxtEnd))));
 
       // 패치: 금주 진행/완료 & 이후 예정
-      const pWk = (typeof SimplePatch !== "undefined" && typeof SimplePatch.forWeek === "function")
-        ? SimplePatch.forWeek(wkStart, wkEnd, [sys])
+      const pWk = (typeof PatchList !== "undefined" && typeof PatchList.forWeek === "function")
+        ? PatchList.forWeek(wkStart, wkEnd, [sys])
         : { current: [], planned: [] };
 
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
@@ -261,15 +261,15 @@ var MailReport = {
     }
 
     // [정형 ④] 금주 패치 실적 및 이후 패치 계획
-    if (incPatch && typeof SimplePatch !== "undefined") {
-      const pWk = SimplePatch.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
+    if (incPatch && typeof PatchList !== "undefined") {
+      const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
       if (pWk.current.length || pWk.planned.length) {
         L.push("");
         L.push("3. 패치 진행 현황 및 향후 계획");
         L.push(`■ 금주 진행 패치 (${pWk.current.length}건)`);
         if (pWk.current.length) {
           pWk.current.forEach(p => {
-            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
           });
         } else {
           L.push("    - 해당 없음");
@@ -277,7 +277,7 @@ var MailReport = {
         L.push(`■ 이후 패치 계획 (${pWk.planned.length}건)`);
         if (pWk.planned.length) {
           pWk.planned.forEach(p => {
-            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${SimplePatch.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
           });
         } else {
           L.push("    - 예정된 패치 없음");

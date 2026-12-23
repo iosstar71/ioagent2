@@ -25,115 +25,6 @@ Object.assign(MeetingManager, {
   },
 
 
-  renderActionItemsTracker() {
-    const allActions = this.getAllActionItems();
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-01";
-
-    // 1) Calculate KPIs
-    const totalCount = allActions.filter(a => a.status !== "삭제").length;
-    const progCount = allActions.filter(a => a.status === "진행").length;
-    const doneCount = allActions.filter(a => a.status === "완료").length;
-    const rate = Metrics.pct(doneCount, totalCount);
-    const delayedCount = allActions.filter(a => a.status === "진행" && a.dueDate && a.dueDate < repDate).length;
-
-    // 한 줄 요약 (KPI 카드 대신)
-    const line = document.getElementById("aiSummaryLine");
-    if (line) {
-      const seg = (label, v, bad) => `<span class="ops-line-seg${bad ? " is-bad" : ""}"><span>${escapeHtml(I18N.t(label))}</span> <b>${v}</b></span>`;
-      line.innerHTML = [seg("전체", totalCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
-    }
-
-    // 2) Populate Assignee filter options dynamically (매 렌더 시 최신 담당자 반영 + 선택값 유지)
-    const assFilter = document.getElementById("aiFilterAssignee");
-    if (assFilter) {
-      const prevAss = assFilter.value || "ALL";
-      const assignees = Array.from(new Set(allActions.map(a => a.owner).filter(Boolean))).sort();
-      assFilter.innerHTML = `<option value="ALL">전체 담당자</option>` +
-        assignees.map(name => `<option value="${escapeAttr(name)}"${name === prevAss ? " selected" : ""}>${escapeHtml(name)}</option>`).join("");
-      if (prevAss !== "ALL" && !assignees.includes(prevAss)) assFilter.value = "ALL";
-    }
-
-    // 3) Filter logic
-    const selSys = (document.getElementById("aiFilterSubsystem") && document.getElementById("aiFilterSubsystem").value) || "ALL";
-    const selStatus = (document.getElementById("aiFilterStatus") && document.getElementById("aiFilterStatus").value) || "ALL";
-    const selAss = (document.getElementById("aiFilterAssignee") && document.getElementById("aiFilterAssignee").value) || "ALL";
-    const searchWord = ((document.getElementById("aiSearchInput") && document.getElementById("aiSearchInput").value) || "").trim().toLowerCase();
-
-    // 상태 칩: 서브시스템·담당자·검색 조건 범위의 상태별 건수
-    if (typeof StatusChips !== "undefined") {
-      StatusChips.render("ai", allActions.filter(a => a.status !== "삭제" && (selSys === "ALL" || (a.system || a.meetingSystem) === selSys) && (selAss === "ALL" || a.owner === selAss) &&
-        (!searchWord || `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase().includes(searchWord))));
-    }
-    const filtered = allActions.filter(a => {
-      if (a.status === "삭제") return false;
-      if (selSys !== "ALL" && (a.system || a.meetingSystem) !== selSys) return false;
-      if (selStatus !== "ALL") {
-        if (selStatus === "지연") {
-          if (!(a.status === "진행" && a.dueDate && a.dueDate < repDate)) return false;
-        } else if (a.status !== selStatus) {
-          return false;
-        }
-      }
-      if (selAss !== "ALL" && a.owner !== selAss) return false;
-      if (searchWord) {
-        const hay = `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase();
-        if (!hay.includes(searchWord)) return false;
-      }
-      return true;
-    });
-
-    // Sort: 진행 first, then dueDate asc
-    filtered.sort((a, b) => {
-      if (a.status === "진행" && b.status === "완료") return -1;
-      if (a.status === "완료" && b.status === "진행") return 1;
-      return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
-    });
-
-    const tbody = document.getElementById("aiTrackerTableBody");
-    if (!tbody) return;
-
-    const flatAll = [];
-    (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => flatAll.push(a)));
-    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
-    const rowHtml = (act, idx) => {
-      const flatIdx = flatAll.findIndex(a => a && String(a.id) === String(act.id));
-      const isDelayed = (act.status === "진행" && act.dueDate && act.dueDate < repDate);
-      const sysTag = act.system || act.meetingSystem || "ALL";
-      const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
-      const canEditRow = (Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag)) && Permission.canEditAction(ownerMtg, act);
-      let ddayTag = "";
-      if (act.status !== "완료" && act.dueDate) {
-        const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.dueDate).slice(0, 10) + "T00:00:00");
-        if (!isNaN(t0.getTime()) && !isNaN(t1.getTime())) {
-          const diff = Math.round((t1 - t0) / 86400000);
-          ddayTag = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
-        }
-      }
-      const opt = v => `<option value="${v}"${act.status === v ? " selected" : ""}>${v}</option>`;
-      return `<tr class="ai-row"${flatIdx >= 0 ? ` data-rec-idx="${flatIdx}"` : ""} data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}">
-        <td class="ai-c">${idx + 1}</td>
-        <td class="ai-c ai-id">${escapeHtml(act.id)}</td>
-        <td class="ai-c"><span class="badge ai-sys" data-sys-color="${escapeAttr(this.getSubsystemColor(sysTag))}">${escapeHtml(sysTag)}</span></td>
-        <td><a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(act.meetingId))}">${escapeHtml(act.meetingTitle || "-")}</a></td>
-        <td class="ai-c ai-sm">${escapeHtml(act.meetingDate || "-")}</td>
-        <td class="ai-title">${escapeHtml(act.title)}</td>
-        <td class="ai-sm ai-sub">${escapeHtml(act.content || "-")}</td>
-        <td class="ai-c ai-sm">${escapeHtml(act.requester || "-")}</td>
-        <td class="ai-c ai-id">${escapeHtml(act.owner || "-")}</td>
-        <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.dueDate || "-")}${escapeHtml(ddayTag)}</span></td>
-        <td class="ai-c ai-act">
-          <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행")}${opt("완료")}${opt("삭제")}</select>
-        </td></tr>`;
-    };
-    VList.render(tbody, filtered, {
-      key: a => a.id, row: rowHtml,
-      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="11">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
-      after: st => {
-        st.tbody.querySelectorAll(".ai-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); });
-        RecordPanel.decorate("action");
-      }
-    });
-  },
 
 
   // 오른쪽 패널에서 고친 값 반영 (Action Item 목록 · 회의록 화면 공통)
@@ -300,7 +191,7 @@ Object.assign(MeetingManager, {
         }
       });
     });
-    if (denied) { showToast(`🚫 ${denied} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning"); this.renderActionItemsTracker(); return; }
+    if (denied) { showToast(`🚫 ${denied} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning"); ActionList.render(); return; }
     this._saveNow();
     if (typeof SimpleEnhancements !== "undefined" && SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
     this.render();
@@ -323,3 +214,116 @@ Object.assign(MeetingManager, {
   },
 });
 
+// 목록 공통 이름: ActionList.render() — 행 그리기는 공통 목록 엔진(VList)
+var ActionList = {
+  render() {
+    const allActions = MeetingManager.getAllActionItems();
+    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-01";
+
+    // 1) Calculate KPIs
+    const totalCount = allActions.filter(a => a.status !== "삭제").length;
+    const progCount = allActions.filter(a => a.status === "진행").length;
+    const doneCount = allActions.filter(a => a.status === "완료").length;
+    const rate = Metrics.pct(doneCount, totalCount);
+    const delayedCount = allActions.filter(a => a.status === "진행" && a.dueDate && a.dueDate < repDate).length;
+
+    // 한 줄 요약 (KPI 카드 대신)
+    const line = document.getElementById("aiSummaryLine");
+    if (line) {
+      const seg = (label, v, bad) => `<span class="ops-line-seg${bad ? " is-bad" : ""}"><span>${escapeHtml(I18N.t(label))}</span> <b>${v}</b></span>`;
+      line.innerHTML = [seg("전체", totalCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
+    }
+
+    // 2) Populate Assignee filter options dynamically (매 렌더 시 최신 담당자 반영 + 선택값 유지)
+    const assFilter = document.getElementById("aiFilterAssignee");
+    if (assFilter) {
+      const prevAss = assFilter.value || "ALL";
+      const assignees = Array.from(new Set(allActions.map(a => a.owner).filter(Boolean))).sort();
+      assFilter.innerHTML = `<option value="ALL">전체 담당자</option>` +
+        assignees.map(name => `<option value="${escapeAttr(name)}"${name === prevAss ? " selected" : ""}>${escapeHtml(name)}</option>`).join("");
+      if (prevAss !== "ALL" && !assignees.includes(prevAss)) assFilter.value = "ALL";
+    }
+
+    // 3) Filter logic
+    const selSys = (document.getElementById("aiFilterSubsystem") && document.getElementById("aiFilterSubsystem").value) || "ALL";
+    const selStatus = (document.getElementById("aiFilterStatus") && document.getElementById("aiFilterStatus").value) || "ALL";
+    const selAss = (document.getElementById("aiFilterAssignee") && document.getElementById("aiFilterAssignee").value) || "ALL";
+    const searchWord = ((document.getElementById("aiSearchInput") && document.getElementById("aiSearchInput").value) || "").trim().toLowerCase();
+
+    // 상태 칩: 서브시스템·담당자·검색 조건 범위의 상태별 건수
+    if (typeof StatusChips !== "undefined") {
+      StatusChips.render("ai", allActions.filter(a => a.status !== "삭제" && (selSys === "ALL" || (a.system || a.meetingSystem) === selSys) && (selAss === "ALL" || a.owner === selAss) &&
+        (!searchWord || `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase().includes(searchWord))));
+    }
+    const filtered = allActions.filter(a => {
+      if (a.status === "삭제") return false;
+      if (selSys !== "ALL" && (a.system || a.meetingSystem) !== selSys) return false;
+      if (selStatus !== "ALL") {
+        if (selStatus === "지연") {
+          if (!(a.status === "진행" && a.dueDate && a.dueDate < repDate)) return false;
+        } else if (a.status !== selStatus) {
+          return false;
+        }
+      }
+      if (selAss !== "ALL" && a.owner !== selAss) return false;
+      if (searchWord) {
+        const hay = `${a.id} ${a.title} ${a.content || ""} ${a.requester || ""} ${a.owner || ""} ${a.meetingTitle || ""}`.toLowerCase();
+        if (!hay.includes(searchWord)) return false;
+      }
+      return true;
+    });
+
+    // Sort: 진행 first, then dueDate asc
+    filtered.sort((a, b) => {
+      if (a.status === "진행" && b.status === "완료") return -1;
+      if (a.status === "완료" && b.status === "진행") return 1;
+      return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
+    });
+
+    const tbody = document.getElementById("actionTableBody");
+    if (!tbody) return;
+
+    const flatAll = [];
+    (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => flatAll.push(a)));
+    // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
+    const rowHtml = (act, idx) => {
+      const flatIdx = flatAll.findIndex(a => a && String(a.id) === String(act.id));
+      const isDelayed = (act.status === "진행" && act.dueDate && act.dueDate < repDate);
+      const sysTag = act.system || act.meetingSystem || "ALL";
+      const ownerMtg = (meetingsData || []).find(m => (m.actionItems || []).some(a => String(a.id) === String(act.id)));
+      const canEditRow = (Permission.canEditAllSubsystems() || sysTag === "ALL" || Permission.canWriteSubsystem(sysTag)) && Permission.canEditAction(ownerMtg, act);
+      let ddayTag = "";
+      if (act.status !== "완료" && act.dueDate) {
+        const t0 = new Date(repDate + "T00:00:00"), t1 = new Date(String(act.dueDate).slice(0, 10) + "T00:00:00");
+        if (!isNaN(t0.getTime()) && !isNaN(t1.getTime())) {
+          const diff = Math.round((t1 - t0) / 86400000);
+          ddayTag = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
+        }
+      }
+      const opt = v => `<option value="${v}"${act.status === v ? " selected" : ""}>${v}</option>`;
+      return `<tr class="ai-row"${flatIdx >= 0 ? ` data-rec-idx="${flatIdx}"` : ""} data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}">
+        <td class="ai-c">${idx + 1}</td>
+        <td class="ai-c ai-id">${escapeHtml(act.id)}</td>
+        <td class="ai-c"><span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sysTag))}">${escapeHtml(sysTag)}</span></td>
+        <td><a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(act.meetingId))}">${escapeHtml(act.meetingTitle || "-")}</a></td>
+        <td class="ai-c ai-sm">${escapeHtml(act.meetingDate || "-")}</td>
+        <td class="ai-title">${escapeHtml(act.title)}</td>
+        <td class="ai-sm ai-sub">${escapeHtml(act.content || "-")}</td>
+        <td class="ai-c ai-sm">${escapeHtml(act.requester || "-")}</td>
+        <td class="ai-c ai-id">${escapeHtml(act.owner || "-")}</td>
+        <td class="ai-c"><span class="ai-due${isDelayed ? " is-late" : ""}">${escapeHtml(act.dueDate || "-")}${escapeHtml(ddayTag)}</span></td>
+        <td class="ai-c ai-act">
+          <select class="ai-status" ${canEditRow ? "" : "disabled"} data-state="${act.status === "완료" ? "done" : "open"}" data-change="MeetingManager.updateActionItemStatusDirect" data-change-args="${UiEvents.args(String(act.id), "$value")}">${opt("진행")}${opt("완료")}${opt("삭제")}</select>
+        </td></tr>`;
+    };
+    VList.render(tbody, filtered, {
+      key: a => a.id, row: rowHtml,
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="11">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
+      after: st => {
+        st.tbody.querySelectorAll(".ai-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); });
+        RecordPanel.decorate("action");
+      }
+    });
+  }
+};
+window.ActionList = ActionList;

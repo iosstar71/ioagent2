@@ -17,7 +17,7 @@ var VList = {
 
   // tbody(요소 또는 id) 에 items 를 그림
   //  o: { row(item, i) → "<tr …>…</tr>"(여러 줄 가능), key(item) → 행 열쇠, text(item) → 찾기 글(없으면 행 자료의 모든 값),
-  //       empty: 항목이 없을 때 행 HTML, after(): 그린 뒤 (열 너비 등) }
+  //       empty: 항목이 없을 때 행 HTML, after(): 그린 뒤 (열 너비 등), all: 늘 모두 그림 }
   render(tbody, items, o) {
     if (typeof tbody === "string") tbody = document.getElementById(tbody);
     if (!tbody) return null;
@@ -27,7 +27,7 @@ var VList = {
     st.box = tbody.closest(".table-container, .vl-box");
     const table = tbody.closest("table");
     const was = st.on;
-    st.on = st.items.length > this.THRESHOLD && !!st.box;
+    st.on = !o.all && st.items.length > this.THRESHOLD && !!st.box;   // all: 늘 모두 그림 (체크 칸으로 고르는 창 — 고른 칸을 화면에서 모아 읽음)
     if (table) table.classList.toggle("vl-on", st.on);
     if (st.box) st.box.classList.toggle("vl-scroll", st.on);
     this._hint(st);

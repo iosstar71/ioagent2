@@ -15,14 +15,14 @@ Object.assign(MeetingManager, {
     this.calendarYear = y;
     this.calendarMonth = m;
     this.renderCalendar();
-    this.renderScheduleList();
+    MeetingList.render();
   },
 
 
   setMonth(m) {
     this.calendarMonth = parseInt(m, 10);
     this.renderCalendar();
-    this.renderScheduleList();
+    MeetingList.render();
   },
 
 
@@ -203,63 +203,6 @@ Object.assign(MeetingManager, {
   },
 
 
-  renderScheduleList() {
-    const tbody = document.getElementById("meetingScheduleTableBody");
-    if (!tbody) return;
-
-    const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
-    const monthFilter = (document.getElementById("meetingFilterMonth") && document.getElementById("meetingFilterMonth").value) || "ALL";
-    const statusFilter = (document.getElementById("meetingFilterStatus") && document.getElementById("meetingFilterStatus").value) || "ALL";
-    const searchWord = ((document.getElementById("meetingSearchInput") && document.getElementById("meetingSearchInput").value) || "").trim().toLowerCase();
-
-    const filtered = (meetingsData || []).filter(m => {
-      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
-      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
-      if (statusFilter !== "ALL" && m.status !== statusFilter) return false;
-      if (searchWord) {
-        const str = `${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase();
-        if (!str.includes(searchWord)) return false;
-      }
-      return true;
-    });
-    // 상태 버튼(칩): 상태를 뺀 나머지 조건에 맞는 회의 수
-    if (typeof StatusChips !== "undefined") StatusChips.render("mtg", (meetingsData || []).filter(m => {
-      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
-      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
-      if (searchWord && !`${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase().includes(searchWord)) return false;
-      return true;
-    }));
-
-    // Sort by date desc, then startTime
-    filtered.sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
-
-    // Update count badge
-    const badge = document.getElementById("meetingTotalCountBadge");
-    if (badge) badge.textContent = `${filtered.length}건`;
-
-    // 행 그리기는 공통 목록 엔진(VList) — 회의가 많으면 보이는 부분만
-    const stCls = st => st === "완료" ? "is-done" : (st === "취소" ? "is-cancel" : "is-plan");
-    VList.render(tbody, filtered, {
-      key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${m.host} ${m.system} ${m.status} ${m.notes || ""}`,
-      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="9">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
-      row: (m, idx) => `<tr>
-        <td class="u-tc">${idx + 1}</td>
-        <td class="u-tc"><span class="badge mtg-sys" data-sys-color="${escapeAttr(this.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span></td>
-        <td><a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a></td>
-        <td class="u-tc u-bold">${escapeHtml(m.date || "")}</td>
-        <td class="u-tc">${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}</td>
-        <td>${escapeHtml(m.location || "-")}</td>
-        <td class="u-tc">${escapeHtml(m.host || "-")}</td>
-        <td class="u-tc"><span class="mtg-st ${stCls(m.status)}">${escapeHtml(m.status || "")}</span></td>
-        <td class="u-tc u-nowrap">
-          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
-          <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(m.id))}" title="회의 일정 기본정보 수정">✏️ 수정</button>
-          <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의 삭제">🗑️ 삭제</button>
-        </td>
-      </tr>`,
-      after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })
-    });
-  },
 
 
   openNewMeetingModal(prefilledDate = "") {
@@ -425,3 +368,65 @@ Object.assign(MeetingManager, {
     return (meetingsData || []).filter(m => m.date >= startDate && m.date <= endDate);
   },
 });
+
+// 목록 공통 이름: MeetingList.render() — 행 그리기는 공통 목록 엔진(VList)
+var MeetingList = {
+  render() {
+    const tbody = document.getElementById("meetingTableBody");
+    if (!tbody) return;
+
+    const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
+    const monthFilter = (document.getElementById("meetingFilterMonth") && document.getElementById("meetingFilterMonth").value) || "ALL";
+    const statusFilter = (document.getElementById("meetingFilterStatus") && document.getElementById("meetingFilterStatus").value) || "ALL";
+    const searchWord = ((document.getElementById("meetingSearchInput") && document.getElementById("meetingSearchInput").value) || "").trim().toLowerCase();
+
+    const filtered = (meetingsData || []).filter(m => {
+      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
+      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
+      if (statusFilter !== "ALL" && m.status !== statusFilter) return false;
+      if (searchWord) {
+        const str = `${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase();
+        if (!str.includes(searchWord)) return false;
+      }
+      return true;
+    });
+    // 상태 버튼(칩): 상태를 뺀 나머지 조건에 맞는 회의 수
+    if (typeof StatusChips !== "undefined") StatusChips.render("mtg", (meetingsData || []).filter(m => {
+      if (sysFilter !== "ALL" && m.system !== sysFilter) return false;
+      if (monthFilter !== "ALL" && (!m.date || !m.date.startsWith(monthFilter))) return false;
+      if (searchWord && !`${m.title} ${m.location} ${m.host} ${m.system} ${m.notes || ""}`.toLowerCase().includes(searchWord)) return false;
+      return true;
+    }));
+
+    // Sort by date desc, then startTime
+    filtered.sort((a, b) => (b.date + b.startTime).localeCompare(a.date + a.startTime));
+
+    // Update count badge
+    const badge = document.getElementById("meetingTotalCountBadge");
+    if (badge) badge.textContent = `${filtered.length}건`;
+
+    // 행 그리기는 공통 목록 엔진(VList) — 회의가 많으면 보이는 부분만
+    const stCls = st => st === "완료" ? "is-done" : (st === "취소" ? "is-cancel" : "is-plan");
+    VList.render(tbody, filtered, {
+      key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${m.host} ${m.system} ${m.status} ${m.notes || ""}`,
+      empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="9">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
+      row: (m, idx) => `<tr>
+        <td class="u-tc">${idx + 1}</td>
+        <td class="u-tc"><span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span></td>
+        <td><a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a></td>
+        <td class="u-tc u-bold">${escapeHtml(m.date || "")}</td>
+        <td class="u-tc">${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}</td>
+        <td>${escapeHtml(m.location || "-")}</td>
+        <td class="u-tc">${escapeHtml(m.host || "-")}</td>
+        <td class="u-tc"><span class="mtg-st ${stCls(m.status)}">${escapeHtml(m.status || "")}</span></td>
+        <td class="u-tc u-nowrap">
+          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
+          <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(m.id))}" title="회의 일정 기본정보 수정">✏️ 수정</button>
+          <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${UiEvents.args(String(m.id))}" title="회의 삭제">🗑️ 삭제</button>
+        </td>
+      </tr>`,
+      after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })
+    });
+  }
+};
+window.MeetingList = MeetingList;

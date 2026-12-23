@@ -221,7 +221,7 @@ const BackupHistoryManager = {
       tbody.innerHTML = `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">아직 만든 스냅샷이 없습니다. (올리기 · 복원 · 초기화 직전에 자동으로 만들어지고, [+ 지금 스냅샷 만들기]로 직접 만들 수 있습니다)</td></tr>`;
       return;
     }
-    tbody.innerHTML = rows.map(({ s, idx, server }) => {
+    VList.render(tbody, rows, { key: x => x.s.id || x.s.filename || x.idx, row: ({ s, idx, server }) => {
       const other = s.projectId && s.projectId !== cur;
       const c = s.counts || {};
       const n = k => server ? c[k] : ((s.payload && Array.isArray(s.payload[k])) ? s.payload[k].length : undefined);
@@ -241,7 +241,7 @@ const BackupHistoryManager = {
           <button class="btn btn-danger btn-sm" data-click="BackupHistoryManager.remove" data-click-args="${server ? UiEvents.args(-1, s.projectId, s.id) : UiEvents.args(idx)}">🗑️ 삭제</button>
         </td>
       </tr>`;
-    }).join("");
+    } });
   }
 };
 

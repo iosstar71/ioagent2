@@ -273,7 +273,7 @@
       const found = this._findCfg(el);
       // Alt+Enter: 현재 셀의 우측 상세 패널(여러 줄 textarea) 바로 열기
       if (found && e.altKey && e.key === "Enter" && el.tagName === "INPUT") {
-        const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
+        const kindMap = { reqTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
         const recKind = kindMap[found.tbl.id];
         const tr = el.closest("tr");
         const td = el.closest("td");

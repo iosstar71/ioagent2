@@ -134,7 +134,7 @@ MilestoneDeck.EXTRA = {
       const mr = kick ? [mrow("계획", "plan")] : [mrow("계획", "plan"), mrow("실적", "actual")];
       this._tbl(K, els, 0.35, 1.40, 12.63, head, mr, [1.0].concat(months.map(() => 0.62)).concat([0.8]), { size: months.length > 14 ? 6.2 : 7.0 }, 1.2);
       K.secHead(els, 0.35, 2.55, 12.63, "서브시스템별 투입", { badge: "투입 인력 자동" });
-      const subs = [...new Set(Staffing.ordered(rows).map(r => r.subsystem || "-"))];
+      const subs = [...new Set(StaffList.ordered(rows).map(r => r.subsystem || "-"))];
       const sr = subs.map(sname => {
         const L = rows.filter(r => (r.subsystem || "-") === sname), s = Metrics.staffSums(L, ref);
         return kick ? [sname, `${L.length}명`, L.map(r => r.name).join(", "), f2(s.plan)]

@@ -1,10 +1,10 @@
 // =============================================================================
-// IOSTAR-PM Simple — 테스트 결함 관리 (SimpleDefects)
+// IOSTAR-PM Simple — 테스트 결함 관리 (DefectList)
 //  - 독립 데이터셋 defectData 기반
 //  - VOC와 동일한 고정 .filter-toolbar + 처리상태(대기/진행/완료/보류/삭제) + 표준 DataIO 엑셀 다운/업로드
 //  - 항목: 결함ID · 서브시스템 · 테스트구분 · 제목 · 요청자 · 접수일자 · 완료 예정일 · 판정(6종) · 처리상태 · 조치내용
 // =============================================================================
-var SimpleDefects = {
+var DefectList = {
   STAGES: ["단위테스트", "통합테스트", "UAT(현업)", "시운전"],
   get JUDGES() { return Metrics.DEFECT_JUDGES; },
   STATUSES: ["진행전", "진행", "완료", "보류", "삭제"],
@@ -47,27 +47,27 @@ var SimpleDefects = {
     if (typeof persistChanges === "function") persistChanges();
     if (typeof renderDashboard === "function") try { renderDashboard(); } catch (e) {}
     if (typeof renderPhaseMatrix === "function") try { renderPhaseMatrix(); } catch (e) {}
-    SimpleDefects.render();
+    DefectList.render();
   },
 
   _bindEvents() {
-    if (SimpleDefects._delegated) return;
-    SimpleDefects._delegated = true;
+    if (DefectList._delegated) return;
+    DefectList._delegated = true;
     document.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-df-act]");
       if (btn) {
         const act = btn.getAttribute("data-df-act");
         const id = btn.getAttribute("data-df-uid") || btn.getAttribute("data-df-id") || "";
         const val = btn.getAttribute("data-df-val") || "";
-        if (act === "export") SimpleDefects.exportExcel();
-        else if (act === "add") SimpleDefects.addRowAndOpenPanel();
-        else if (act === "chip") { SimpleDefects._filter.chip = val; SimpleDefects.render(); }
+        if (act === "export") DefectList.exportExcel();
+        else if (act === "add") DefectList.addRowAndOpenPanel();
+        else if (act === "chip") { DefectList._filter.chip = val; DefectList.render(); }
         else if (act === "detail") {
-          const idx = SimpleDefects.list().findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
+          const idx = DefectList.list().findIndex(x => x && ((x._uid && x._uid === id) || x.id === id));
           if (idx !== -1 && typeof RecordPanel !== "undefined") RecordPanel.open("defect", idx);
         }
-        else if (act === "del") SimpleDefects.remove(id);
-      else if (act === "patch" && typeof SimplePatch !== "undefined") SimplePatch.copyFromDefect(id);
+        else if (act === "del") DefectList.remove(id);
+      else if (act === "patch" && typeof PatchList !== "undefined") PatchList.copyFromDefect(id);
         return;
       }
     });
@@ -75,31 +75,31 @@ var SimpleDefects = {
       const el = e.target;
       if (el.hasAttribute("data-df-filter")) {
         const k = el.getAttribute("data-df-filter");
-        if (k !== "system") SimpleDefects._filter[k] = el.value;
-        SimpleDefects.render();
+        if (k !== "system") DefectList._filter[k] = el.value;
+        DefectList.render();
       } else if (el.hasAttribute("data-df-inline")) {
         const id = el.getAttribute("data-df-uid") || el.getAttribute("data-df-id");
         const field = el.getAttribute("data-df-inline");
-        SimpleDefects.updateField(id, field, el.value);
+        DefectList.updateField(id, field, el.value);
       }
     });
     document.addEventListener("input", (e) => {
       const el = e.target;
       if (el.getAttribute("data-df-filter") === "q") {
-        SimpleDefects._filter.q = el.value;
-        SimpleDefects.render();
+        DefectList._filter.q = el.value;
+        DefectList.render();
       }
     });
   },
 
   _find(key) {
-    const list = SimpleDefects.list();
+    const list = DefectList.list();
     return list.find(v => v && v._uid && v._uid === key) || list.find(v => v && v.id === key);
   },
 
   updateField(id, field, val) {
-    const item = SimpleDefects._find(id);
-    if (!item || !SimpleDefects._canEdit(item.system)) return;
+    const item = DefectList._find(id);
+    if (!item || !DefectList._canEdit(item.system)) return;
     item[field] = val;
     if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("def", item, val);
     if (field === "status") {
@@ -110,7 +110,7 @@ var SimpleDefects = {
         item.doneDate = "";
       }
     }
-    SimpleDefects._afterChange();
+    DefectList._afterChange();
   },
 
   addRowAndOpenPanel() {
@@ -121,7 +121,7 @@ var SimpleDefects = {
     const selSys = (curSysEl && curSysEl.value && curSysEl.value !== "ALL") ? curSysEl.value : "";
     const ownSys = (typeof Permission !== "undefined" && Permission.firstOwnSubsystem && !Permission.canEditAllSubsystems()) ? Permission.firstOwnSubsystem() : (selSys || systems[0]);
     const defSys = (systems.indexOf(ownSys) !== -1) ? ownSys : systems[0];
-    if (SimpleDefects._filter.chip !== "ALL" && SimpleDefects._filter.chip !== "진행전") SimpleDefects._filter.chip = "ALL";
+    if (DefectList._filter.chip !== "ALL" && DefectList._filter.chip !== "진행전") DefectList._filter.chip = "ALL";
     const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
     let newId = "";
     if (typeof buildNextEntityId === "function") {
@@ -148,26 +148,26 @@ var SimpleDefects = {
       doneDate: ""
     });
     const newIdx = defectData.length - 1;
-    SimpleDefects._afterChange();
+    DefectList._afterChange();
     if (typeof RecordPanel !== "undefined") RecordPanel.open("defect", newIdx);
     if (typeof showToast === "function") showToast(`신규 결함 [${newId}]이 추가되었습니다. 오른쪽 상세 패널에서 내용을 입력하세요.`);
   },
 
   remove(id) {
-    const idx = SimpleDefects.list().findIndex(v => v && v.id === id);
+    const idx = DefectList.list().findIndex(v => v && v.id === id);
     if (idx === -1) return;
-    if (!SimpleDefects._canEdit(defectData[idx].system) || !Permission.canDeleteRow("defectData", defectData[idx])) return;
+    if (!DefectList._canEdit(defectData[idx].system) || !Permission.canDeleteRow("defectData", defectData[idx])) return;
     defectData.splice(idx, 1);
-    SimpleDefects._afterChange();
+    DefectList._afterChange();
     if (typeof showToast === "function") showToast(`결함 [${id}]을(를) 삭제했습니다.`);
   },
 
   render() {
-    SimpleDefects._bindEvents();
+    DefectList._bindEvents();
     const tbody = document.getElementById("defectTableBody");
     if (!tbody) return;
 
-    const all = (typeof GridPaste !== "undefined" ? GridPaste.ensureUids(SimpleDefects.list()) : SimpleDefects.list());
+    const all = (typeof GridPaste !== "undefined" ? GridPaste.ensureUids(DefectList.list()) : DefectList.list());
     const rawSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
     const systems = (Array.isArray(rawSys) && rawSys.length) ? rawSys : ["공통"];
 
@@ -180,11 +180,11 @@ var SimpleDefects = {
 
     const fDomain = (dEl && dEl.value) || "ALL";
     const fSystem = (sEl && sEl.value) || "ALL";
-    const fStage = (stEl && stEl.value) || SimpleDefects._filter.stage || "ALL";
-    const fJudge = (jEl && jEl.value) || SimpleDefects._filter.judge || "ALL";
-    const fSort = (soEl && soEl.value) || SimpleDefects._filter.sort || "default";
-    const fQ = (qEl ? qEl.value : SimpleDefects._filter.q || "").trim().toLowerCase();
-    const fChip = SimpleDefects._filter.chip || "ALL";
+    const fStage = (stEl && stEl.value) || DefectList._filter.stage || "ALL";
+    const fJudge = (jEl && jEl.value) || DefectList._filter.judge || "ALL";
+    const fSort = (soEl && soEl.value) || DefectList._filter.sort || "default";
+    const fQ = (qEl ? qEl.value : DefectList._filter.q || "").trim().toLowerCase();
+    const fChip = DefectList._filter.chip || "ALL";
 
     const domOf = sys => (typeof WBSEngine !== "undefined" && WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "";
     const scoped = all.filter(v => {
@@ -192,7 +192,7 @@ var SimpleDefects = {
       if (fDomain !== "ALL" && domOf(v.system) !== fDomain) return false;
       if (fSystem !== "ALL" && (v.system || "") !== fSystem) return false;
       if (fStage !== "ALL" && (v.testStage || "통합테스트") !== fStage) return false;
-      if (fJudge !== "ALL" && SimpleDefects._getJudge(v) !== fJudge) return false;
+      if (fJudge !== "ALL" && DefectList._getJudge(v) !== fJudge) return false;
       if (fQ) {
         const hay = `${v.id || ""} ${v.title || ""} ${v.detail || ""} ${v.requester || ""} ${v.cause || ""} ${v.action || ""}`.toLowerCase();
         if (hay.indexOf(fQ) === -1) return false;
@@ -200,12 +200,12 @@ var SimpleDefects = {
       return true;
     });
 
-    const activeScoped = scoped.filter(v => SimpleDefects._getDefectStatus(v) !== "삭제");
+    const activeScoped = scoped.filter(v => DefectList._getDefectStatus(v) !== "삭제");
     const total = activeScoped.length;
-    const waitCnt = activeScoped.filter(v => SimpleDefects._getDefectStatus(v) === "진행전").length;
-    const ingCnt = activeScoped.filter(v => SimpleDefects._getDefectStatus(v) === "진행").length;
-    const doneCnt = activeScoped.filter(v => SimpleDefects._getDefectStatus(v) === "완료").length;
-    const holdCnt = activeScoped.filter(v => SimpleDefects._getDefectStatus(v) === "보류").length;
+    const waitCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "진행전").length;
+    const ingCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "진행").length;
+    const doneCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "완료").length;
+    const holdCnt = activeScoped.filter(v => DefectList._getDefectStatus(v) === "보류").length;
     const rate = total > 0 ? Math.round((doneCnt / total) * 100) : 0;
 
     const chipCls = (k, extra) => `neo-chip${extra ? " " + extra : ""}${fChip === k ? " active" : ""}`;
@@ -225,13 +225,13 @@ var SimpleDefects = {
     }
 
     const filtered = scoped.filter(v => {
-      const dst = SimpleDefects._getDefectStatus(v);
+      const dst = DefectList._getDefectStatus(v);
       if (fChip === "ALL") return dst !== "삭제";
       return dst === fChip;
     });
     if (fSort === "judge") {
       const rank = { "결함(심각)": 0, "결함(일반)": 1, "미판정": 2, "결함 아님": 3 };
-      filtered.sort((a, b) => (rank[SimpleDefects._getJudge(a)] ?? 9) - (rank[SimpleDefects._getJudge(b)] ?? 9));
+      filtered.sort((a, b) => (rank[DefectList._getJudge(a)] ?? 9) - (rank[DefectList._getJudge(b)] ?? 9));
     } else if (fSort === "due") {
       filtered.sort((a, b) => String(a.dueDate || "9999").localeCompare(String(b.dueDate || "9999")));
     }
@@ -245,10 +245,10 @@ var SimpleDefects = {
 
     // 행 그리기는 공통 목록 엔진(VList) — 행이 많으면 보이는 부분만
     const rowHtml = (v) => {
-          const judge = SimpleDefects._getJudge(v);
-          const dst = SimpleDefects._getDefectStatus(v);
+          const judge = DefectList._getJudge(v);
+          const dst = DefectList._getDefectStatus(v);
           const stage = v.testStage || "통합테스트";
-          const canE = SimpleDefects._canEdit(v.system);
+          const canE = DefectList._canEdit(v.system);
           const dis = canE ? "" : "disabled";
           const note = v.action || "";
           const realIdx = all.indexOf(v);
@@ -265,7 +265,7 @@ var SimpleDefects = {
             </td>
             <td class="lt-c-stage">
               <select class="u-w100" ${dis} data-df-inline="testStage" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}">
-                ${SimpleDefects.STAGES.map(s => `<option value="${esc(s)}"${stage === s ? " selected" : ""}>${esc(s)}</option>`).join("")}
+                ${DefectList.STAGES.map(s => `<option value="${esc(s)}"${stage === s ? " selected" : ""}>${esc(s)}</option>`).join("")}
               </select>
             </td>
             <td class="lt-c-title">
@@ -291,13 +291,13 @@ var SimpleDefects = {
             </td>
             <td class="lt-c-judge">
               <select class="u-w100" ${dis} data-df-inline="judge" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}" style="font-weight:700;color:${jColor};">
-                ${SimpleDefects.JUDGES.map(j => `<option value="${esc(j)}"${judge === j ? " selected" : ""}>${esc(j)}</option>`).join("")}
+                ${DefectList.JUDGES.map(j => `<option value="${esc(j)}"${judge === j ? " selected" : ""}>${esc(j)}</option>`).join("")}
               </select>
             </td>
             <td class="lt-c-status">
               <select class="u-w100 status-tag ${stTagCls}" ${dis} data-df-inline="status" data-df-id="${esc(v.id)}" data-df-uid="${esc(v._uid || "")}">
-                ${(v.status && SimpleDefects.STATUSES.indexOf(v.status) === -1 && ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW"].indexOf(v.status) === -1) ? `<option value="${esc(v.status)}" selected>${esc(v.status)}</option>` : ""}
-                ${SimpleDefects.STATUSES.map(s => `<option value="${s}"${dst === s && !(v.status && SimpleDefects.STATUSES.indexOf(v.status) === -1 && ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW"].indexOf(v.status) === -1) ? " selected" : ""}>${s}</option>`).join("")}
+                ${(v.status && DefectList.STATUSES.indexOf(v.status) === -1 && ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW"].indexOf(v.status) === -1) ? `<option value="${esc(v.status)}" selected>${esc(v.status)}</option>` : ""}
+                ${DefectList.STATUSES.map(s => `<option value="${s}"${dst === s && !(v.status && DefectList.STATUSES.indexOf(v.status) === -1 && ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW"].indexOf(v.status) === -1) ? " selected" : ""}>${s}</option>`).join("")}
               </select>
             </td>
             <td class="lt-c-action">
@@ -329,14 +329,14 @@ var SimpleDefects = {
       if (typeof showToast === "function") showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
       return;
     }
-    const rows = SimpleDefects.list();
+    const rows = DefectList.list();
     const today = (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today()).replace(/-/g, "");
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
     const header = ["결함ID", "서브시스템", "테스트구분", "결함제목", "상세 내역", "요청자", "접수일자", "완료 예정일", "판정", "처리상태", "원인/조치내용"];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
     rows.forEach(v => {
       sheetRows.push({
-        cells: [san(v.id || ""), san(v.system || ""), san(v.testStage || "통합테스트"), san(v.title || ""), san(v.detail || ""), san(v.requester || ""), san(v.regDate || ""), san(v.dueDate || ""), san(SimpleDefects._getJudge(v)), san(SimpleDefects._getDefectStatus(v)), san(v.action || v.desc || "")],
+        cells: [san(v.id || ""), san(v.system || ""), san(v.testStage || "통합테스트"), san(v.title || ""), san(v.detail || ""), san(v.requester || ""), san(v.regDate || ""), san(v.dueDate || ""), san(DefectList._getJudge(v)), san(DefectList._getDefectStatus(v)), san(v.action || v.desc || "")],
         styleId: 2, height: 20
       });
     });
@@ -346,8 +346,8 @@ var SimpleDefects = {
     if (typeof showToast === "function") showToast(`테스트 결함 현황 엑셀(${fname})을 다운로드했습니다.`);
   }
 };
-window.SimpleDefects = SimpleDefects;
-SimpleDefects._bindEvents();
+window.DefectList = DefectList;
+DefectList._bindEvents();
 
 // 테스트 결함(defectTable) 엑셀 영역 복사/붙여넣기 연동 (엑셀 다운로드 양식 1:1 일치)
 (function registerDefectPaste() {
@@ -357,41 +357,41 @@ SimpleDefects._bindEvents();
     cols: [
       { key: "id", label: "ID", aliases: ["결함ID", "ID"] },
       { key: "system", label: "서브시스템", aliases: ["파트", "시스템"] },
-      { key: "testStage", label: "테스트 구분", aliases: ["테스트구분", "단계", "구분"], type: "enum", options: SimpleDefects.STAGES, defaultVal: "통합테스트" },
+      { key: "testStage", label: "테스트 구분", aliases: ["테스트구분", "단계", "구분"], type: "enum", options: DefectList.STAGES, defaultVal: "통합테스트" },
       { key: "title", label: "결함 제목", aliases: ["결함제목", "제목", "내용"] },
       { key: "detail", label: "상세 내역", aliases: ["상세내역", "상세설명", "상세", "detail"] },
       { key: "requester", label: "요청자" },
       { key: "regDate", label: "접수일", aliases: ["접수일"], type: "date" },
       { key: "dueDate", label: "완료 예정일", aliases: ["완료예정일", "완료목표일", "목표완료일", "목표일"], type: "date" },
-      { key: "judge", label: "판정", type: "enum", options: SimpleDefects.JUDGES, defaultVal: "결함(일반)" },
-      { key: "status", label: "진행 상태", aliases: ["처리상태", "상태"], type: "enum", options: SimpleDefects.STATUSES, defaultVal: "진행전" },
+      { key: "judge", label: "판정", type: "enum", options: DefectList.JUDGES, defaultVal: "결함(일반)" },
+      { key: "status", label: "진행 상태", aliases: ["처리상태", "상태"], type: "enum", options: DefectList.STATUSES, defaultVal: "진행전" },
       { key: "action", label: "원인 및 조치 내용", aliases: ["원인/조치내용", "조치내용", "원인", "재현절차", "비고"] },
       { key: "doneDate", label: "완료일", aliases: ["종료일", "완료일"], type: "date" }
     ],
-    getList: () => SimpleDefects.list(),
+    getList: () => DefectList.list(),
     getCell: (item, key) => {
       if (!item) return "";
       if (key === "status") {
         const raw = String(item.status || "").trim();
-        if (!raw || SimpleDefects.STATUSES.includes(raw) || ["착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW","WAIT","READY"].includes(raw.toUpperCase()) || ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영"].includes(raw)) {
-          return SimpleDefects._getDefectStatus(item);
+        if (!raw || DefectList.STATUSES.includes(raw) || ["착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영","OPEN","NEW","WAIT","READY"].includes(raw.toUpperCase()) || ["대기","착수전","신규","접수","미처리","대기중","미조치","등록","오픈","진행","수정중","재테스트","요구반영","요구 반영"].includes(raw)) {
+          return DefectList._getDefectStatus(item);
         }
         return raw;
       }
-      if (key === "judge") return (item.judge !== undefined && item.judge !== "") ? item.judge : SimpleDefects._getJudge(item);
+      if (key === "judge") return (item.judge !== undefined && item.judge !== "") ? item.judge : DefectList._getJudge(item);
       if (key === "testStage") return item.testStage || "통합테스트";
       return item[key];
     },
     restoreList: snap => { defectData = snap; },
-    nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("DEF", (item && item.system) || sysDef()) : ("DEF-" + String(SimpleDefects.list().length + 1).padStart(3, "0"))),
+    nextId: item => (typeof buildNextEntityId === "function" ? buildNextEntityId("DEF", (item && item.system) || sysDef()) : ("DEF-" + String(DefectList.list().length + 1).padStart(3, "0"))),
     newRow: () => {
       const sys = sysDef();
       const today = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : DayUtil.today();
-      const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("DEF", sys) : ("DEF-" + String(SimpleDefects.list().length + 1).padStart(3, "0"));
+      const next = (typeof buildNextEntityId === "function") ? buildNextEntityId("DEF", sys) : ("DEF-" + String(DefectList.list().length + 1).padStart(3, "0"));
       const r = { id: next, system: sys, testStage: "통합테스트", title: "", detail: "", requester: "", regDate: today, dueDate: "", judge: "결함(일반)", status: "진행전", action: "", doneDate: "" };
-      SimpleDefects.list().push(r);
+      DefectList.list().push(r);
       return r;
     },
-    onDone: () => { if (typeof SimpleDefects !== "undefined") SimpleDefects.render(); if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); }
+    onDone: () => { if (typeof DefectList !== "undefined") DefectList.render(); if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); }
   });
 })();

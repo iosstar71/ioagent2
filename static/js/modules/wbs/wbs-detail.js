@@ -68,7 +68,7 @@ var WbsDetail = {
     if (field === "weightScore") { WbsWeight.setScore(idx, value); return this.render(); }
     const after = {
       name: ["persistChanges"], output: ["persistChanges"],
-      reqId: ["renderPhaseMatrix", "renderReqMasterTable", "persistChanges"],
+      reqId: ["renderPhaseMatrix", "ReqList.render", "persistChanges"],
       weight: ["rebuildAll"], pStart: ["rebuildAll"], pEnd: ["rebuildAll"], aStart: ["rebuildAll"], aEnd: ["rebuildAll"], aProg: ["rebuildAll"]
     }[field] || ["persistChanges"];
     const num = field === "weight" || field === "aProg";

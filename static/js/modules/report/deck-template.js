@@ -69,12 +69,12 @@ var DeckTemplate = {
     const vocDone = vocs.filter(v => v.status === "완료" || v.status === "요구 반영").length;
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
       return st !== "삭제";
     });
-    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) === "완료").length;
+    const defDone = defs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
     const defSev = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
       const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
@@ -117,13 +117,13 @@ var DeckTemplate = {
     }));
 
     const defRows = defs
-      .filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) !== "완료")
+      .filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) !== "완료")
       .map(d => ({
         ID: d.id || "-",
         서브시스템: d.system || "-",
         제목: d.title || "-",
         판정: typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
-        상태: typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status || "대기"),
+        상태: typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "대기"),
         목표일: d.dueDate || "-"
       }));
 

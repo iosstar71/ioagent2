@@ -818,10 +818,10 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 .rec-section-title { font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub); }
 .rec-list { margin: 0; padding-left: 16px; display: grid; gap: 3px; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 .rec-empty, .rec-hint { font-size: var(--fs-xs, 11px); color: var(--text-muted); }
-#reqMasterTableBody tr:hover td, #vocTableBody tr:hover td, #deliverablesTableBody tr:hover td, #defectTableBody tr:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
-#reqMasterTableBody tr:hover .rec-open-btn, #vocTableBody tr:hover .rec-open-btn, #deliverablesTableBody tr:hover .rec-open-btn, #defectTableBody tr:hover .rec-open-btn { background: var(--primary); color: #fff; border-color: var(--primary); }
-#reqMasterTableBody tr.neo-sel td, #vocTableBody tr.neo-sel td, #deliverablesTableBody tr.neo-sel td, #defectTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
-#reqMasterTableBody tr.neo-sel td:first-child, #vocTableBody tr.neo-sel td:first-child, #deliverablesTableBody tr.neo-sel td:first-child, #defectTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+#reqTableBody tr:hover td, #vocTableBody tr:hover td, #delivTableBody tr:hover td, #defectTableBody tr:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
+#reqTableBody tr:hover .rec-open-btn, #vocTableBody tr:hover .rec-open-btn, #delivTableBody tr:hover .rec-open-btn, #defectTableBody tr:hover .rec-open-btn { background: var(--primary); color: #fff; border-color: var(--primary); }
+#reqTableBody tr.neo-sel td, #vocTableBody tr.neo-sel td, #delivTableBody tr.neo-sel td, #defectTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
+#reqTableBody tr.neo-sel td:first-child, #vocTableBody tr.neo-sel td:first-child, #delivTableBody tr.neo-sel td:first-child, #defectTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 .rec-panel .neo-grid2 .neo-field-wide { grid-column: 1 / -1; }
 /* 테마 견본 색 (테마 등록부 THEMES 와 짝) */
 .g-swatch[data-theme-pick="light"] i { background: linear-gradient(135deg, #FFFFFF 50%, #335C81 50%); }
@@ -856,10 +856,10 @@ body.rec-panel-open #tab-req.active, body.rec-panel-open #tab-voc.active, body.r
 .ai-status { font-size: var(--fs-xs, 11px); padding: 2px 4px; font-weight: 700; color: var(--tint-info-text); }
 .ai-status[data-state="done"] { color: var(--st-ok-fg); }
 body.rec-panel-open #tab-meeting.active { margin-right: 396px; }
-#aiTrackerTableBody tr.ai-row:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
-#aiTrackerTableBody tr.ai-row:hover .rec-open-btn { background: var(--primary); color: var(--bg-card); border-color: var(--primary); }
-#aiTrackerTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
-#aiTrackerTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+#actionTableBody tr.ai-row:hover td { background-color: rgba(100,116,139,0.06); cursor: pointer; }
+#actionTableBody tr.ai-row:hover .rec-open-btn { background: var(--primary); color: var(--bg-card); border-color: var(--primary); }
+#actionTableBody tr.neo-sel td { background-color: rgba(100,116,139,0.12); }
+#actionTableBody tr.neo-sel td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
 .rec-meeting { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 .rec-meeting .btn { margin-left: auto; }
 /* ── 2차: [보고] 메뉴 — 주간보고 작성 · 출력 / 종합보고서 출력 / 보고서 설정 ───────────── */
@@ -1185,6 +1185,7 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 :is(.u-fs-base, #u_) { font-size: var(--fs-base, 13px); }
 :is(.u-fs-sm, #u_) { font-size: var(--fs-sm, 12px); }
 :is(.u-fs-xs, #u_) { font-size: var(--fs-xs, 11px); }
+:is(.u-fs-2xs, #u_) { font-size: var(--fs-2xs, 10px); }
 :is(.u-gap-10, #u_) { gap: 10px; }
 :is(.u-gap-12, #u_) { gap: 12px; }
 :is(.u-gap-14, #u_) { gap: 14px; }
@@ -1329,11 +1330,11 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 .exec-ms-due { color: var(--primary); }
 .card-title .pm-hint { background: none; border: 0; padding: 0; box-shadow: none; }
 /* [v1.3.2] 요구사항(REQ) 테이블 컬럼 폭 최적화 — 구분 축소, 요구사항 명칭/명세 확대 */
-#reqMasterTable .lt-c-id { width: 108px; min-width: 102px; }
-#reqMasterTable .lt-c-origin { width: 86px; min-width: 84px; max-width: 92px; }
-#reqMasterTable .lt-c-origin select { width: 78px; min-width: 76px; padding-left: 6px; padding-right: 20px; }
-#reqMasterTable .lt-c-sys { width: 108px; min-width: 100px; }
-#reqMasterTable .lt-c-sys select { width: 98px; }
+#reqTable .lt-c-id { width: 108px; min-width: 102px; }
+#reqTable .lt-c-origin { width: 86px; min-width: 84px; max-width: 92px; }
+#reqTable .lt-c-origin select { width: 78px; min-width: 76px; padding-left: 6px; padding-right: 20px; }
+#reqTable .lt-c-sys { width: 108px; min-width: 100px; }
+#reqTable .lt-c-sys select { width: 98px; }
 /* [v1.3.3] 주간보고서(PPT) 커스텀 양식 빈칸 카드 스타일 */
 .deck-design[data-design="custom"] .deck-thumb-custom {
   display: flex;

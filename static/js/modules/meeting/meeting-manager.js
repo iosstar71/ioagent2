@@ -241,12 +241,12 @@ var MeetingManager = {
 
   onFilterChanged() {
     this.renderCalendar();
-    this.renderScheduleList();
+    MeetingList.render();
     const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
     const aiSel = document.getElementById("aiFilterSubsystem") || document.getElementById("meetingAiFilterSubsystem");
     if (aiSel && aiSel.value !== sysFilter) {
       aiSel.value = sysFilter;
-      this.renderActionItemsTracker();
+      ActionList.render();
     }
     const minSel = document.getElementById("minutesFilterSubsystem");
     if (minSel && minSel.value !== sysFilter) {
@@ -334,11 +334,11 @@ var MeetingManager = {
     this.populateMonthFilterDropdowns();
     if (this.activeSubTab === "schedule") {
       this.renderCalendar();
-      this.renderScheduleList();
+      MeetingList.render();
     } else if (this.activeSubTab === "minutes") {
       this.renderMinutesEditor(this.currentMeetingId);
     } else if (this.activeSubTab === "actionitems") {
-      this.renderActionItemsTracker();
+      ActionList.render();
     }
   },
 };

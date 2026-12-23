@@ -80,7 +80,7 @@ var FolderBackup = {
         if (pick.value !== "__ALL__") rows = rows.filter(r => r.pid === pick.value);
       }
     }
-    tbody.innerHTML = rows.length ? rows.map(r => {
+    VList.render(tbody, rows, { key: r => r.name, row: r => {
       const a = UiEvents.args(r.name), other = r.pid !== cur;
       return `<tr>
         <td class="u-bold u-c-primary">${escapeHtml(r.when)}</td>
@@ -93,7 +93,7 @@ var FolderBackup = {
           <button class="btn btn-warning btn-sm" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
           <button class="btn btn-danger btn-sm" data-click="FolderBackup.remove" data-click-args="${a}">🗑️ ${escapeHtml(I18N.t("삭제"))}</button>
         </td></tr>`;
-    }).join("") : `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 적용 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`;
+    }, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 적용 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`, after: st => I18N.translateTree(st.tbody) });
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(tbody);
     await this.renderExtra();
   },
@@ -147,17 +147,15 @@ var FolderBackup = {
     if (!admin) return;
     try {
       const dl = await this._entries("backups/deleted", /^(.+)_deleted_(\d{14})\.json$/);
-      document.getElementById("fbDeletedBody").innerHTML = dl.length ? dl.map(d => `<tr>
+      VList.render(document.getElementById("fbDeletedBody"), dl, { key: d => d.name, row: d => `<tr>
         <td class="u-bold">${escapeHtml(this._when(d.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(d.m[1])}.json</td><td class="u-fs-xs">${escapeHtml(this._size(d.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-sm" data-btn="add" data-click="FolderBackup.revive" data-click-args="${UiEvents.args(d.name)}">♻️ ${escapeHtml(I18N.t("되살리기"))}</button>
-        <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/deleted", d.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button></td></tr>`).join("")
-        : `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("지운 프로젝트가 없습니다."))}</td></tr>`;
+        <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/deleted", d.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("지운 프로젝트가 없습니다."))}</td></tr>` });
       const wl = await this._entries("backups/workspace", /^((\d{14})_작업공간)\.json$/);
-      document.getElementById("fbWsBody").innerHTML = wl.length ? wl.map(w => `<tr>
+      VList.render(document.getElementById("fbWsBody"), wl, { key: w => w.name, row: w => `<tr>
         <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(this._size(w.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button>
-        <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업으로 다시 만들기"))}</button></td></tr>`).join("")
-        : `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>`;
+        <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업으로 다시 만들기"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
     } catch (e) { console.error("[FolderBackup] list", e); }
     if (typeof Icons !== "undefined" && Icons.apply) { Icons.apply(del); Icons.apply(wsc); }
   },

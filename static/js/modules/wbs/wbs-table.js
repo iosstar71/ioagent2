@@ -174,7 +174,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
         return `<span class="wbs-sum-w" title="하위 Task 가중치 합계">${sumW.toFixed(2)}</span>`;
       })()}</td>
       <td class="col-w-fold u-tr wbs-num-cell"><span class="wbs-adj-pct${row.level <= 2 ? " is-top" : ""}" title="서브시스템 · 단계 · 소요일수 · 가중치 통합 반영 비율 (전체 합 100.00%)">${(typeof row._adjPct === "number" ? row._adjPct : 0).toFixed(2)}%</span></td>
-      <td class="col-fold"><input type="text" class="wbs-in-req" value="${escapeHtml(row.reqId || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "reqId", "$value", "renderPhaseMatrix", "renderReqMasterTable", "persistChanges")}"></td>
+      <td class="col-fold"><input type="text" class="wbs-in-req" value="${escapeHtml(row.reqId || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("wbsData", idx, "reqId", "$value", "renderPhaseMatrix", "ReqList.render", "persistChanges")}"></td>
 
       <td>
         <div class="date-input-wrap">

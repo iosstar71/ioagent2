@@ -50,20 +50,20 @@ var ScreenRender = {
     "tab-matrix": () => renderPhaseMatrix(),
     "tab-gantt": () => renderGantt(),
     "tab-wbs": () => renderWbsTable(),
-    "tab-req": () => renderReqMasterTable(),
-    "tab-voc": () => renderVocTable(),
+    "tab-req": () => ReqList.render(),
+    "tab-voc": () => VocList.render(),
     // 산출물 · 게시판은 Workgroup 에만 있는 화면
-    "tab-deliverables": () => { if (typeof renderDeliverablesTable === "function") renderDeliverablesTable(); },
+    "tab-deliverables": () => { if (typeof DelivList.render === "function") DelivList.render(); },
     "tab-notices": () => { if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.renderAll) NoticeCommManager.renderAll(); },
-    "tab-defects": () => { if (typeof SimpleDefects !== "undefined") SimpleDefects.render(); },
-    "tab-patch": () => { if (typeof SimplePatch !== "undefined") SimplePatch.render(); },
+    "tab-defects": () => { if (typeof DefectList !== "undefined") DefectList.render(); },
+    "tab-patch": () => { if (typeof PatchList !== "undefined") PatchList.render(); },
     "tab-dep": () => DepList.render(),
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
       if (typeof ReportTabs !== "undefined") { if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
     },
     "tab-meeting": () => MeetingManager.init(),
-    "tab-staffing": () => Staffing.render(),
+    "tab-staffing": () => StaffList.render(),
     "tab-merge": () => {
       if (typeof BackupHistoryManager !== "undefined" && BackupHistoryManager.syncAutoDownloadBox) BackupHistoryManager.syncAutoDownloadBox();
       if (typeof BackupPane !== "undefined") BackupPane.syncTab();
@@ -86,7 +86,7 @@ var ScreenRender = {
       if (typeof ReqPhaseManager !== "undefined" && ReqPhaseManager.renderTable) ReqPhaseManager.renderTable();
       renderStandardDeliverablesMetaTable();
       renderHolidays();
-      renderProjectUsersTable();
+      MemberList.render();
       if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
       if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
       if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs();

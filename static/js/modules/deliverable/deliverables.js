@@ -1,6 +1,8 @@
 // [Project Mgmt] 산출물 관리
-function renderDeliverablesTable() {
-  const tbody = document.getElementById("deliverablesTableBody");
+var DelivList = {};
+window.DelivList = DelivList;
+DelivList.render = function () {
+  const tbody = document.getElementById("delivTableBody");
   if (!tbody) return;
 
   const dFilter = document.getElementById("delivDomainFilter") ? document.getElementById("delivDomainFilter").value : "ALL";
@@ -26,12 +28,12 @@ function renderDeliverablesTable() {
     const aDay = WBSEngine.getDayOfWeekText(row.doneDate);
     let inner = `
       <td>
-        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "round", "$value", "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
+        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "round", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
           ${getActiveDeliverableRounds().map(r => `<option value="${r}" ${row.round === r ? "selected" : ""}>${r}</option>`).join("")}
         </select>
       </td>
       <td>
-        <select style="width:125px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "system", "$value", "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
+        <select style="width:125px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "system", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
           ${getSubsystemOptionsHtml(row.system)}
         </select>
       </td>
@@ -43,18 +45,18 @@ function renderDeliverablesTable() {
       <td><input class="u-w100" type="text" value="${escapeHtml(row.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "name", "$value", "renderDashboard", "persistChanges")}"></td>
       <td>
         <div class="date-input-wrap">
-          <input type="date" value="${row.dueDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "dueDate", "$value", "renderDeliverablesTable", "persistChanges")}">
+          <input type="date" value="${row.dueDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "dueDate", "$value", "DelivList.render", "persistChanges")}">
           <span class="day-of-week-tag ${pDay === "토" ? "day-sat" : (pDay === "일" ? "day-sun" : "")}">${pDay ? `(${pDay})` : ""}</span>
         </div>
       </td>
       <td>
         <div class="date-input-wrap">
-          <input type="date" value="${row.doneDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "doneDate", "$value", "renderDeliverablesTable", "persistChanges")}">
+          <input type="date" value="${row.doneDate || ""}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "doneDate", "$value", "DelivList.render", "persistChanges")}">
           <span class="day-of-week-tag ${aDay === "토" ? "day-sat" : (aDay === "일" ? "day-sun" : "")}">${aDay ? `(${aDay})` : ""}</span>
         </div>
       </td>
       <td>
-        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "status", "$value", "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
+        <select data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "status", "$value", "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">
           <option value="작성전" ${row.status === "작성전" ? "selected" : ""}>작성전</option>
           <option value="작성중" ${row.status === "작성중" ? "selected" : ""}>작성중</option>
           <option value="검토요청" ${row.status === "검토요청" ? "selected" : ""}>검토요청</option>
@@ -64,7 +66,7 @@ function renderDeliverablesTable() {
       <td><input type="text" value="${escapeHtml(row.owner || "")}" style="width:80px;" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "owner", "$value", "persistChanges")}"></td>
       ${typeof AttachManager !== "undefined" ? `<td class="u-tc">${AttachManager.cellHtml(idx, row)}</td>` : ""}
       <td><input class="u-w100" type="text" value="${escapeHtml(row.note || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("deliverablesData", idx, "note", "$value", "persistChanges")}"></td>
-      <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "renderDeliverablesTable", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
+      <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("deliverablesData", idx, "DelivList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges")}">×</button></td>
     `;
     const lock = RowLock.mode("deliverablesData", row);   // 멤버: 상태 · 제출일 · 비고만
     if (lock !== null) inner = RowLock.html("deliverablesData", inner, lock);
@@ -73,7 +75,7 @@ function renderDeliverablesTable() {
   VList.render(tbody, items, { key: it => it.row._uid || it.idx, row: rowHtml, after: () => RecordPanel.decorate("deliv") });
   if (typeof StatusChips !== "undefined") StatusChips.render("deliv", chipScope);
   if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();  // 첨부파일 수 (서버 방식, 처음 한 번)
-}
+};
 
 function addNewDeliverable() {
   const sysFilter = document.getElementById("delivSubsystemFilter") ? document.getElementById("delivSubsystemFilter").value : "ALL";
@@ -93,7 +95,7 @@ function addNewDeliverable() {
     owner: "담당자",
     note: ""
   });
-  renderDeliverablesTable();
+  DelivList.render();
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
@@ -156,7 +158,7 @@ function generateStandardDeliverables() {
   });
 
   closeBulkDeliverableModal();
-  renderDeliverablesTable();
+  DelivList.render();
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
@@ -194,7 +196,7 @@ var DelivBulkDate = {
     const round = document.getElementById("delivBulkRound").value, sys = document.getElementById("delivBulkSys").value;
     openConfirmDialog(`${round} 산출물 ${list.length}건(${sys === "ALL" ? "전체 서브시스템" : sys})의 제출 계획일을 ${date} 로 바꿉니다. 계속하시겠습니까?`, () => {
       list.forEach(d => { d.dueDate = date; });
-      if (typeof renderDeliverablesTable === "function") renderDeliverablesTable();
+      if (typeof DelivList.render === "function") DelivList.render();
       if (typeof renderDashboard === "function") renderDashboard();
       if (typeof persistChanges === "function") persistChanges();
       this.info();

@@ -456,7 +456,7 @@ async function localMain() {
     meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행", dueDate: "2027-05-25" }] }];
     GShell.go("tab-meeting"); MeetingManager.switchSubTab("actionitems"); await wait(300);
     o.noAdd = !document.querySelector('#meeting-panel-actionitems [data-click="MeetingManager.openAddActionItemModal"]');
-    document.querySelector("#aiTrackerTableBody td.ai-title").click(); await wait(200);
+    document.querySelector("#actionTableBody td.ai-title").click(); await wait(200);
     o.open = RecordPanel.isOpen() && RecordPanel._kind === "action";
     o.roTitle = !document.querySelector("#recPanel textarea");   // 명칭 · 내용은 회의록에서만 고침
     const sel = document.querySelector("#recPanel select"); sel.value = "완료"; sel.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
@@ -504,11 +504,11 @@ async function localMain() {
     projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
     DeckSettings.render();
     reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
-    GShell.go("tab-req"); renderReqMasterTable(); await wait(300);
-    document.querySelector("#reqMasterTableBody .rec-open-btn").click(); await wait(400);
+    GShell.go("tab-req"); ReqList.render(); await wait(300);
+    document.querySelector("#reqTableBody .rec-open-btn").click(); await wait(400);
     const pn = document.getElementById("recPanel").getBoundingClientRect(), hd = document.querySelector("#tab-req > .sub-header-bar").getBoundingClientRect();
     o.dock = pn.top >= hd.bottom - 1 && hd.right > pn.left + 100;
-    RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); renderReqMasterTable();
+    RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); ReqList.render();
     return o; });
   check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; detail panel starts under the screen header",
     ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
@@ -735,17 +735,17 @@ async function localMain() {
     const zero = await page.evaluate(() => ({ rate: Metrics.achv(0, 0), late: Metrics.achv(50, 10) }));   // achv(계획, 실적)
     check("Plan 0 / actual 0 is not shown as delayed (rate treated as on track)", zero.rate === 100 && zero.late < 90, JSON.stringify(zero));
     await page.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "users"); }); await page.waitForTimeout(600);
-    const ua1 = await page.evaluate(() => ({ rows: document.querySelectorAll("#uaBody tr").length, all: UserAdmin.users.length, admin2: UserAdmin.users.some(u => u.empNo === "admin2" && u.sysAdmin),
-      chip: (document.querySelector("#uaBody .ua-chip:not(.ua-admin)") || {}).textContent || "", sum: document.getElementById("uaSummary").textContent }));
-    await page.evaluate(() => UserAdmin.openNew()); await page.waitForTimeout(300);
+    const ua1 = await page.evaluate(() => ({ rows: document.querySelectorAll("#adminMemberTableBody tr").length, all: AdminMemberList.users.length, admin2: AdminMemberList.users.some(u => u.empNo === "admin2" && u.sysAdmin),
+      chip: (document.querySelector("#adminMemberTableBody .ua-chip:not(.ua-admin)") || {}).textContent || "", sum: document.getElementById("uaSummary").textContent }));
+    await page.evaluate(() => AdminMemberList.openNew()); await page.waitForTimeout(300);
     await page.fill("#uaEmpNo", "ua_e2e"); await page.fill("#uaName", "통합 사용자"); await page.fill("#uaDept", "시험팀");
-    await page.evaluate(() => { const tr = document.querySelector("#uaProjectRows tr"); tr.querySelector(".ua-join").checked = true; UserAdmin.syncEditRows(); tr.querySelector(".ua-role").value = "LEAD"; tr.querySelector(".ua-sub").dataset.value = "A2"; });
-    await page.click('#userAdminModal [data-click="UserAdmin.saveEdit"]'); await page.waitForTimeout(900);
-    const ua2 = await page.evaluate(() => { const u = UserAdmin.users.find(x => x.empNo === "ua_e2e"); const v = projectUsers.find(x => x.empNo === "ua_e2e");
+    await page.evaluate(() => { const tr = document.querySelector("#uaProjectRows tr"); tr.querySelector(".ua-join").checked = true; AdminMemberList.syncEditRows(); tr.querySelector(".ua-role").value = "LEAD"; tr.querySelector(".ua-sub").dataset.value = "A2"; });
+    await page.click('#userAdminModal [data-click="AdminMemberList.saveEdit"]'); await page.waitForTimeout(900);
+    const ua2 = await page.evaluate(() => { const u = AdminMemberList.users.find(x => x.empNo === "ua_e2e"); const v = projectUsers.find(x => x.empNo === "ua_e2e");
       return { saved: !!u && u.projectRoles[ProjectContext.current].role === "LEAD" && u.projectRoles[ProjectContext.current].subsystem === "A2", inProject: !!v, lead: WbsTemplate.leadOf("A2") }; });
-    await page.evaluate(() => UserAdmin.remove("ua_e2e")); await page.waitForTimeout(300);
+    await page.evaluate(() => AdminMemberList.remove("ua_e2e")); await page.waitForTimeout(300);
     await page.click("#confirmDialogOkBtn"); await page.waitForTimeout(900);
-    const ua3 = await page.evaluate(() => ({ gone: !UserAdmin.users.some(x => x.empNo === "ua_e2e") && !projectUsers.some(x => x.empNo === "ua_e2e") }));
+    const ua3 = await page.evaluate(() => ({ gone: !AdminMemberList.users.some(x => x.empNo === "ua_e2e") && !projectUsers.some(x => x.empNo === "ua_e2e") }));
     check("System settings > All users: every user with project roles in one table (admin2 present)", ua1.rows === ua1.all && ua1.all >= 9 && ua1.admin2 && ua1.chip.includes("·") && ua1.sum.includes("관리자 2명"), JSON.stringify(ua1));
     check("All users: add a user with a project role (LEAD of A2 becomes the template owner), then delete", ua2.saved && ua2.inProject && ua2.lead === "통합 사용자" && ua3.gone, JSON.stringify({ ua2, ua3 }));
 
@@ -818,15 +818,15 @@ async function localMain() {
   const chips = await page.evaluate(() => {
     const out = {};
     GShell.go("tab-req"); StatusChips.set("req", "완료");
-    out.req = [document.querySelectorAll("#reqMasterTableBody tr:not(.gp-new-row)").length, reqMasterData.filter(r => r.status === "완료").length, !!document.querySelector("#reqStatusChips .neo-chip.active")];
+    out.req = [document.querySelectorAll("#reqTableBody tr:not(.gp-new-row)").length, reqMasterData.filter(r => r.status === "완료").length, !!document.querySelector("#reqStatusChips .neo-chip.active")];
     StatusChips.set("req", "ALL");
     GShell.go("tab-voc"); StatusChips.set("voc", "진행");
     out.voc = [document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, vocData.filter(r => r.status === "진행").length];
     StatusChips.set("voc", "ALL");
     GShell.go("tab-deliverables"); StatusChips.set("deliv", "보완완료");
-    out.deliv = [document.querySelectorAll("#deliverablesTableBody tr:not(.gp-new-row)").length, Number(document.querySelector("#delivStatusChips .neo-chip.active b").textContent)];
+    out.deliv = [document.querySelectorAll("#delivTableBody tr:not(.gp-new-row)").length, Number(document.querySelector("#delivStatusChips .neo-chip.active b").textContent)];
     StatusChips.set("deliv", "ALL");
-    GShell.go("tab-meeting"); MeetingManager.renderActionItemsTracker(); StatusChips.set("ai", "완료");
+    GShell.go("tab-meeting"); ActionList.render(); StatusChips.set("ai", "완료");
     out.ai = [document.getElementById("aiFilterStatus").value, Number(document.querySelector("#aiStatusChips .neo-chip.active b").textContent)];
     StatusChips.set("ai", "ALL");
     return out;
@@ -872,7 +872,7 @@ async function localMain() {
     out.deck = { slides: deck.slides.length, sys: deck.slides.filter(x => { const m = /^\[(.+)\] 주간보고/.exec(x.name); return m && done.indexOf(m[1]) !== -1; }).length, html: /class="slide"/.test(ExecDeck.toHtml(deck)), file: names[0] && names[0][0], size: names[0] && names[0][1] };
     // 엑셀 표준: 화면 머리줄 메뉴 · 파일 이름 · 서브시스템 범위 올리기
     out.menus = ["tab-wbs", "tab-req", "tab-voc", "tab-deliverables"].map(t => document.querySelectorAll(`#${t} [data-click="DataIO.download"], #${t} [data-click="DataIO.pick"]`).length).join(",");
-    GShell.go("tab-req"); document.getElementById("reqSubsystemFilter").value = "W1"; renderReqMasterTable();
+    GShell.go("tab-req"); document.getElementById("reqSubsystemFilter").value = "W1"; ReqList.render();
     let blob = null;
     ExcelSync._triggerDownload = (b, name) => { blob = b; names.push([name, b.size]); };
     DataIO.download("req");
@@ -884,7 +884,7 @@ async function localMain() {
     out.preview = [...document.querySelectorAll("#mpBody tr")].map(tr => tr.innerText.replace(/\s+/g, " ")).join("|");
     document.getElementById("mpOkBtn").click(); await new Promise(r => setTimeout(r, 400));
     out.up = { before, after: reqMasterData.filter(r => r.system === "W1").length, others, othersAfter: reqMasterData.filter(r => r.system !== "W1").length };
-    document.getElementById("reqSubsystemFilter").value = "ALL"; renderReqMasterTable();
+    document.getElementById("reqSubsystemFilter").value = "ALL"; ReqList.render();
     out.oldWords = /엑셀 다운로드|엑셀 업로드/.test(document.body.innerText);
     return out;
   });
@@ -1122,15 +1122,15 @@ async function serverScenarios() {
 
     // [v3.6.0] 첨부파일 (산출물 📎): 올리기 → 새 버전 → 유형 제한 → 내려받기 → 삭제(휴지통) → 되살리기
     await a.evaluate(() => switchTab("tab-deliverables")); await a.waitForTimeout(500);
-    const dv = await a.evaluate(() => ({ data: (deliverablesData || []).length, rows: document.querySelectorAll("#deliverablesTableBody tr").length, btn: document.querySelectorAll("#deliverablesTableBody .attach-btn").length, pid: ProjectContext.current,
+    const dv = await a.evaluate(() => ({ data: (deliverablesData || []).length, rows: document.querySelectorAll("#delivTableBody tr").length, btn: document.querySelectorAll("#delivTableBody .attach-btn").length, pid: ProjectContext.current,
       rounds: [...new Set(deliverablesData.map(d => d.round))].join(), active: getActiveDeliverableRounds().join(), f: ["delivDomainFilter", "delivSubsystemFilter", "delivRoundFilter", "delivNameSearchInput"].map(id => (document.getElementById(id) || {}).value).join("|"),
       chip: typeof StatusChips !== "undefined" ? StatusChips.get("deliv") : "", sys: [...new Set(deliverablesData.map(d => d.system))].join() }));
     if (!dv.btn) throw new Error("no attach button on the deliverables table: " + JSON.stringify(dv));
-    await a.click("#deliverablesTableBody .attach-btn"); await a.waitForTimeout(600);
+    await a.click("#delivTableBody .attach-btn"); await a.waitForTimeout(600);
     const pdf = Buffer.from("%PDF-1.4 e2e attachment");
     await a.setInputFiles("#attachFileInput", { name: "e2e_설계서.pdf", mimeType: "application/pdf", buffer: pdf }); await a.waitForTimeout(1200);
     const at1 = await a.evaluate(() => ({ rows: document.querySelectorAll("#attachListBody tr").length, name: (document.querySelector("#attachListBody .attach-name") || {}).textContent,
-      key: /^F[0-9a-f]{18}$/.test(AttachManager.cur.row.fileKey || ""), policy: document.getElementById("attachPolicy").textContent, badge: (document.querySelector("#deliverablesTableBody .attach-btn b") || {}).textContent }));
+      key: /^F[0-9a-f]{18}$/.test(AttachManager.cur.row.fileKey || ""), policy: document.getElementById("attachPolicy").textContent, badge: (document.querySelector("#delivTableBody .attach-btn b") || {}).textContent }));
     check("Attachment: upload from the deliverables screen -> listed, row linked, count badge, policy text (20MB)", at1.rows === 1 && at1.name === "e2e_설계서.pdf" && at1.key && at1.policy.includes("20MB") && at1.badge === "1", JSON.stringify(at1));
     await a.setInputFiles("#attachFileInput", [{ name: "e2e_설계서.pdf", mimeType: "application/pdf", buffer: Buffer.concat([pdf, Buffer.from(" v2")]) }, { name: "run.exe", mimeType: "application/octet-stream", buffer: Buffer.from("MZ") }]);
     await a.waitForTimeout(1500);
@@ -1425,16 +1425,16 @@ async function lockScenarios() {
     // 투입 인력: PL(B=wg_b, LEAD W1) 담당 인원 실명 · 실적 칸만 / PMO 요약(성명 가림)
     await B.reload(); await B.waitForTimeout(1200); await waitApp(B);
     const stfLead = await B.evaluate(async () => {
-      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); Staffing.render();
-      const t = document.getElementById("stfTable");
+      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); StaffList.render();
+      const t = document.getElementById("staffTable");
       return { names: [...t.querySelectorAll(".stf-txt[data-f=name]")].map(x => x.value), planLocked: [...t.querySelectorAll('.stf-mm[data-f=plan]')].every(x => x.readOnly),
         actOpen: [...t.querySelectorAll('.stf-mm[data-f=actual]')].some(x => !x.readOnly), view: document.getElementById("tab-staffing").dataset.view };
     });
     const P = await newPage();
     await P.goto(url); await P.waitForTimeout(1000); await login(P, "wg_p", PWD);
     const pmo = await P.evaluate(async () => {
-      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); Staffing.render();
-      const names = [...document.querySelectorAll("#stfTable .stf-txt[data-f=name]")].map(x => x.value);
+      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); StaffList.render();
+      const names = [...document.querySelectorAll("#staffTable .stf-txt[data-f=name]")].map(x => x.value);
       GShell.go("tab-gantt"); await new Promise(r => setTimeout(r, 400)); BaselineUI.ganttBar();
       const bar = document.getElementById("ganttBaselineBar");
       const hasBtn = !!bar && !!bar.querySelector('[data-click="BaselineUI.approve"]');

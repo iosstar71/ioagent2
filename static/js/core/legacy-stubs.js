@@ -88,9 +88,8 @@ if (typeof window.renderDashboard === "undefined") {
     }
   };
 }
-if (typeof window.renderDeliverablesTable === "undefined") {
-  window.renderDeliverablesTable = function () {};
-}
+// 산출물 목록은 Workgroup 에만 (SimpleL 에는 화면 · 파일 없음) — 공통 코드가 부르는 그리기는 빈 함수
+if (typeof window.DelivList === "undefined") window.DelivList = { render() {} };
 if (typeof window.NoticeCommManager === "undefined") {
   window.NoticeCommManager = {
     activeChannel: "전체",

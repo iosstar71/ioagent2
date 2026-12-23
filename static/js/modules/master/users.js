@@ -4,8 +4,10 @@
 // =============================================================================
 // 멤버 정보는 프로젝트별 — 이 프로젝트의 멤버(관리자 + 참여자)만 표시
 //  역할·담당 서브시스템·부서는 이 프로젝트에만 적용, 멤버 ID·이름·암호는 계정 공통
-function renderProjectUsersTable() {
-  const tbody = document.getElementById("projectUsersBody");
+var MemberList = {};
+window.MemberList = MemberList;
+MemberList.render = function () {
+  const tbody = document.getElementById("memberTableBody");
   const pid = ProjectContext.current;
   const rows = projectUsers.map((u, idx) => ({ u, idx })).filter(x => ProjectContext.isAdminUser(x.u) || ProjectContext.member(x.u, pid));
   const amAdmin = ProjectManager.isAdmin();
@@ -56,7 +58,7 @@ function renderProjectUsersTable() {
     };
     VList.render(tbody, rows, {
       key: x => x.u.empNo, row: rowHtml, text: x => `${x.u.empNo} ${x.u.name || ""} ${ProjectManager.userAssignment(x.u).dept || ""} ${ProjectManager.userAssignment(x.u).subsystem || ""}`,
-      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("projectUsersTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
+      after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("memberTable", 9, "empNo", "+ 새 멤버 ID 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); }
     });
   }
   // 권한 등급별 인원 통계 (이 프로젝트 기준)
@@ -68,7 +70,7 @@ function renderProjectUsersTable() {
   setText("userStatPm", count("PM"));
   setText("userStatLead", count("LEAD"));
   setText("userStatMember", count("MEMBER") + count("VIEWER") + count("PMO"));
-}
+};
 
 // 담당 서브시스템 고르기 (여러 개 — "A,B")
 function pickProjectUserSubsystems(idx) {
@@ -82,14 +84,14 @@ function setProjectUserEmpNo(idx, value) {
   const u = projectUsers[idx];
   if (!u || !u._new) return;
   const v = String(value || "").trim();
-  if (!/^[A-Za-z0-9_.-]{2,30}$/.test(v)) { showToast("⚠️ 멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요."); return renderProjectUsersTable(); }
+  if (!/^[A-Za-z0-9_.-]{2,30}$/.test(v)) { showToast("⚠️ 멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요."); return MemberList.render(); }
   const other = ProjectContext.findAny(v) || projectUsers.find((x, i) => i !== idx && String(x.empNo || "").toLowerCase() === v.toLowerCase());
   if (other && other !== u) {
     showToast(ProjectManager.isAdmin() ? `⚠️ 이미 있는 멤버 ID(${v})입니다. 다른 프로젝트 멤버라면 [📥 다른 프로젝트에서 복사]를 쓰세요.` : `⚠️ 이미 있는 멤버 ID(${v})입니다. 다른 프로젝트 멤버는 관리자에게 복사를 요청하세요.`);
-    return renderProjectUsersTable();
+    return MemberList.render();
   }
   u.empNo = v;
-  renderProjectUsersTable();
+  MemberList.render();
   persistChanges();
 }
 
@@ -99,7 +101,7 @@ function applyBulkUserLanguage() {
   const lang = sel && sel.value === "en" ? "en" : "ko";
   openConfirmDialog(`모든 멤버(${projectUsers.length}명)의 언어를 [${lang === "en" ? "English" : "한국어"}]로 설정하시겠습니까? (다음 멤버 선택부터 적용)`, () => {
     projectUsers.forEach(u => { u.lang = lang; });
-    renderProjectUsersTable();
+    MemberList.render();
     persistChanges();
     showToast(`🌐 전체 멤버 언어가 [${lang === "en" ? "English" : "한국어"}]로 설정되었습니다. 저장 후 다음 멤버 선택부터 적용됩니다.`);
   });
@@ -125,7 +127,7 @@ var SubTabs = {
       if (name === "holiday") { ProgressBasisManager.render(); if (typeof WeightConfigManager !== "undefined") WeightConfigManager.render(); JudgeRules.render(); if (typeof WeekFmt !== "undefined") WeekFmt.renderSettings(); }
       if (name === "deliv" && typeof DelivBulkDate !== "undefined") DelivBulkDate.render();
       if (name === "phase") { renderDomainChips(); renderSubsystemsMetaTable(); }
-      if (name === "users") renderProjectUsersTable();
+      if (name === "users") MemberList.render();
       if (name === "basic") { MilestoneManager.render(); if (typeof ProjectManager !== "undefined") ProjectManager.renderPanels(); }
     }
     if (group === "config" && name === "db") DbConnector.renderConfigForm();
@@ -133,7 +135,7 @@ var SubTabs = {
     if (group === "merge" && name === "backup" && typeof BackupPane !== "undefined") BackupPane.render();
     if (group === "merge" && name === "points") { BackupPane.renderPoints(); DataAdmin.render(); }
     if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
-    if (group === "config" && name === "users" && typeof UserAdmin !== "undefined") UserAdmin.load();
+    if (group === "config" && name === "users" && typeof AdminMemberList !== "undefined") AdminMemberList.load();
     if (group === "config" && name === "process" && typeof ProcessLib !== "undefined") ProcessLib.renderAdmin();
     if (group === "config" && name === "db" && typeof SystemBackup !== "undefined") SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
     if (group === "master" && name === "phase") {
@@ -174,10 +176,9 @@ var MilestoneManager = {
       return;
     }
     const subs = getAllSubsystemNames();
-    body.innerHTML = list
-      .map((m, idx) => ({ m, idx }))
-      .sort((a, b) => String(a.m.date).localeCompare(String(b.m.date)))
-      .map(({ m, idx }) => {
+    // 행 그리기는 공통 목록 엔진(VList)
+    const items = list.map((m, idx) => ({ m, idx })).sort((a, b) => String(a.m.date).localeCompare(String(b.m.date)));
+    VList.render(body, items, { key: x => x.m.id || x.idx, row: ({ m, idx }) => {
         const opts = [`<option value="ALL" ${!m.scope || m.scope === "ALL" ? "selected" : ""}>🏁 종합 (프로젝트 전체)</option>`]
           .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""}>🔧 ${escapeHtml(s)}</option>`)).join("");
         const passed = m.date && m.date <= rep;
@@ -189,8 +190,7 @@ var MilestoneManager = {
           <td class="u-tc">${passed ? '<span class="status-tag tag-completed">경과</span>' : '<span class="status-tag tag-ready">예정</span>'}</td>
           <td class="u-tc"><button class="btn btn-sm" data-btn="danger" data-click="MilestoneManager.remove" data-click-args="${UiEvents.args(idx)}">×</button></td>
         </tr>`;
-      }).join("");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+      }, after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
   },
   add(kind) {
     const subs = getAllSubsystemNames();
@@ -313,7 +313,7 @@ function addNewProjectUser() {
     projectRoles: { [pid]: { role: "MEMBER", subsystem: sub, dept: "프로젝트 수행팀" } },
     _new: true
   });
-  renderProjectUsersTable();
+  MemberList.render();
   persistChanges();
   showToast(`신규 멤버 [${newEmpNo}] 을(를) 이 프로젝트에 추가했습니다. 멤버 ID을 바꿀 수 있습니다. (초기 암호: 1234)`);
 }
@@ -376,15 +376,15 @@ function deleteProjectUser(idx) {
     } else {
       projectUsers.splice(idx, 1);
     }
-    renderProjectUsersTable();
+    MemberList.render();
     persistChanges();
   });
 }
 
-// 멤버 정보(projectUsersTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
+// 멤버 정보(memberTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
 (function registerUsersAndMilestonesPaste() {
   if (typeof GridPaste === "undefined") return;
-  GridPaste.register("projectUsersTable", {
+  GridPaste.register("memberTable", {
     cols: [
       { key: "empNo", label: "멤버 ID", aliases: ["id", "사번", "멤버id"] },
       { key: "name", label: "성명", aliases: ["이름", "멤버명"] },
@@ -417,7 +417,7 @@ function deleteProjectUser(idx) {
       projectUsers.push(u);
       return u;
     },
-    onDone: () => { renderProjectUsersTable(); if (typeof persistChanges === "function") persistChanges(); }
+    onDone: () => { MemberList.render(); if (typeof persistChanges === "function") persistChanges(); }
   });
 
   GridPaste.register("milestoneTable", {

@@ -6,7 +6,7 @@
 //  실적: 사람이 넣음, 또는 [실적 = 계획] 으로 비어 있는 칸만 채움
 //  계산 · 합계는 Metrics (mm · months · staffPlan · staffSums) 에만
 // =============================================================================
-var Staffing = {
+var StaffList = {
   SHEET: "투입인력",
   TBD: "TBD",
 
@@ -45,7 +45,7 @@ var Staffing = {
     return view === "masked" ? rows.map(r => this.isTbd(r) ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })) : rows;
   },
   render() {
-    if (!document.getElementById("stfTable")) return;
+    if (!document.getElementById("staffTable")) return;
     const view = Permission.staffView(), pane = document.getElementById("tab-staffing"), note = document.getElementById("stfScopeNote");
     if (pane) pane.dataset.view = view;
     if (note) {
@@ -137,7 +137,7 @@ var Staffing = {
       : `<th class="stf-ytotal">${escapeHtml(I18N.tf("{y} 합계", { y: c.y }))}</th>`;
     const yearHead = g => {
       const open = this.yearOpen(g.y, ref);
-      return `<th class="stf-year" colspan="${(open ? g.months.length : 0) + 1}"><button type="button" class="stf-ytoggle" data-click="Staffing.toggleYear" data-click-args='${UiEvents.args(g.y)}'`
+      return `<th class="stf-year" colspan="${(open ? g.months.length : 0) + 1}"><button type="button" class="stf-ytoggle" data-click="StaffList.toggleYear" data-click-args='${UiEvents.args(g.y)}'`
         + ` title="${escapeAttr(I18N.t(open ? "접기" : "펼치기"))}">${open ? "▾" : "▸"} ${escapeHtml(yLabel(g.y))}</button></th>`;
     };
     const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info"${rs}>${escapeHtml(I18N.t(c.t))}</th>`).join("")}`
@@ -145,7 +145,7 @@ var Staffing = {
       + `<th class="col-total"${rs}>${escapeHtml(I18N.t("합계"))}</th><th${rs}></th></tr>`
       + (two ? `<tr>${cols.map(colHead).join("")}</tr>` : "") + `</thead>`;
     const info = r => this.INFO_COLS.map(c => {
-      const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="Staffing.onInfo" data-change-args='["$this"]'`;
+      const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="StaffList.onInfo" data-change-args='["$this"]'`;
       if (c.k === "subsystem") {
         const opts = [""].concat(subs.includes(r.subsystem) || !r.subsystem ? [] : [r.subsystem]).concat(subs);
         return `<td rowspan="2" class="stf-info"><select class="stf-sel" ${a}>${opts.map(o => `<option value="${escapeAttr(o)}"${o === (r.subsystem || "") ? " selected" : ""}>${escapeHtml(o || "-")}</option>`).join("")}</select></td>`;
@@ -161,13 +161,13 @@ var Staffing = {
       if (f === "actual" && k <= ref && v !== undefined && Metrics.mm(v) < Metrics.mm((r.plan || {})[k])) cls.push("stf-short");
       if (Metrics.mm(v) > 1) cls.push("stf-over");
       return `<td class="${cls.join(" ")}"><input type="text" inputmode="decimal" class="stf-mm" value="${escapeAttr(this.fmt(v))}"`
-        + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="Staffing.onCell" data-change-args='["$this"]' data-keydown="Staffing.onKey" data-keydown-args='["$event"]'></td>`;
+        + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="StaffList.onCell" data-change-args='["$this"]' data-keydown="StaffList.onKey" data-keydown-args='["$event"]'></td>`;
     };
     const cells = (r, f) => cols.map(c => c.m ? cell(r, f, c.m) : `<td class="stf-ytotal">${this.fmt(Metrics.mmSum(r[f], c.months))}</td>`).join("");
     const total = (r, f) => this.fmt(Object.values(r[f] || {}).reduce((a, v) => a + Metrics.mm(v), 0));
     const view = Permission.staffView(), lock = h => view === "full" ? h : RowLock.html("staffingData", h, view === "own");   // PL: 실적 칸만 · 요약: 모두 잠금
     const person = r => lock(`<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${cells(r, "plan")}`
-      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del"><button type="button" class="btn btn-sm" data-btn="delete" data-click="Staffing.remove" data-click-args='${UiEvents.args(r._uid)}' title="${escapeAttr(I18N.t("삭제"))}">🗑️</button></td></tr>`
+      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del"><button type="button" class="btn btn-sm" data-btn="delete" data-click="StaffList.remove" data-click-args='${UiEvents.args(r._uid)}' title="${escapeAttr(I18N.t("삭제"))}">🗑️</button></td></tr>`
       + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${cells(r, "actual")}<td class="col-total">${total(r, "actual")}</td></tr>`);
     const month = f => { const o = {}; months.forEach(k => { o[k] = (sums.byMonth[k] || {})[f] || 0; }); return o; };
     const sumRow = (f, label) => {
@@ -177,9 +177,9 @@ var Staffing = {
           : `<td class="stf-ytotal">${this.fmt(Metrics.mmSum(byM, c.months, upTo))}</td>`).join("")
         + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
     };
-    document.getElementById("stfTable").innerHTML = head + `<tbody id="stfBody"></tbody>` + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
+    document.getElementById("staffTable").innerHTML = head + `<tbody id="staffTableBody"></tbody>` + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
     // 사람마다 두 줄(계획 · 실적) = 항목 하나 — 공통 목록 엔진(VList), 사람이 많으면 보이는 부분만
-    VList.render("stfBody", rows, {
+    VList.render("staffTableBody", rows, {
       key: r => r._uid, row: person, text: r => `${r.subsystem || ""} ${r.name || ""} ${r.empNo || ""} ${r.company || ""} ${r.role || ""}`,
       empty: `<tr><td class="stf-empty" colspan="${this.INFO_COLS.length + cols.length + 3}">${escapeHtml(I18N.t("등록된 인력이 없습니다. [멤버에서 일괄 등록] 또는 [+ TBD 한 줄] 로 시작하세요."))}</td></tr>`
     });
@@ -192,7 +192,7 @@ var Staffing = {
       this.render();
       if (!key) return;
       // 사람이 많으면 칸이 글자 칸(LazyEdit) — 같은 칸을 찾아 입력칸으로 바꿈
-      let el = Array.prototype.find.call(document.querySelectorAll("#stfTable [data-u], #stfTable .lz-ed[data-ed]"), x => LazyEdit.keyOf(x) === key);
+      let el = Array.prototype.find.call(document.querySelectorAll("#staffTable [data-u], #staffTable .lz-ed[data-ed]"), x => LazyEdit.keyOf(x) === key);
       if (el && el.classList.contains("lz-ed")) el = LazyEdit.open(el, false, true);
       if (el) { el.focus(); if (el.select) el.select(); }
     }, 0);
@@ -252,7 +252,7 @@ var Staffing = {
     const el = e.target;
     if (!["Enter", "ArrowDown", "ArrowUp"].includes(e.key)) return;
     // 같은 달 열의 칸 (사람이 많으면 글자 칸 — LazyEdit)
-    const list = [...document.querySelectorAll("#stfTable .stf-mm")].filter(x => LazyEdit.attr(x, "data-m") === el.dataset.m);
+    const list = [...document.querySelectorAll("#staffTable .stf-mm")].filter(x => LazyEdit.attr(x, "data-m") === el.dataset.m);
     const i = list.indexOf(el);
     let next = list[i + (e.key === "ArrowUp" ? -1 : 1)];
     e.preventDefault();
@@ -384,4 +384,4 @@ var Staffing = {
     });
   }
 };
-window.Staffing = Staffing;
+window.StaffList = StaffList;

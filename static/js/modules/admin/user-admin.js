@@ -1,12 +1,12 @@
 // =============================================================================
-// 전체 작업자 통합 관리 (UserAdmin) — [⚙ 시스템 설정 > 👥 전체 작업자], 관리자 전용
+// 전체 작업자 통합 관리 (AdminMemberList) — [⚙ 시스템 설정 > 👥 전체 작업자], 관리자 전용
 // -----------------------------------------------------------------------------
 //  - 등록된 모든 작업자를 한 표에서 보고, 작업자마다 참여 프로젝트 · 역할 · 담당 서브시스템을 함께 관리
 //  - 계정(멤버 ID · 이름 · 암호)은 하나, 프로젝트마다 참여 정보(projectRoles[프로젝트] = 역할 · 담당 · 부서)
 //  - DB 서버 방식: /api/admin/users/* (서버가 관리자인지 다시 확인) / 로컬 저장소 방식: 이 PC 저장소를 직접 고침
 //  - 프로젝트 안에서의 작업자 관리([기준정보 > 작업자 정보])는 그대로 — 여기서 고친 내용이 바로 반영됨
 // =============================================================================
-var UserAdmin = {
+var AdminMemberList = {
   ROLES: PERMISSIONS.roles.filter(r => r !== "SYS_ADMIN"),   // 권한 표(core/permissions.js) — 관리자는 따로 [관리자] 표시
   users: [],
   projects: [],
@@ -48,7 +48,7 @@ var UserAdmin = {
 
   // ---- 목록 ----
   render() {
-    const body = document.getElementById("uaBody");
+    const body = document.getElementById("adminMemberTableBody");
     if (!body) return;
     const q = (document.getElementById("uaSearch").value || "").trim().toLowerCase();
     const psel = document.getElementById("uaProjectFilter");
@@ -81,8 +81,8 @@ var UserAdmin = {
         <td>${chips}</td>
         <td class="u-tc">${u.pwdDefault ? '<span class="status-tag tag-ready">초기(1234)</span>' : '<span class="status-tag tag-completed">변경함</span>'}</td>
         <td class="u-nowrap u-tc">
-          <button class="btn btn-secondary btn-sm" data-click="UserAdmin.openEdit" data-click-args="${UiEvents.args(u.empNo)}">편집</button>
-          <button class="btn btn-danger btn-sm" data-click="UserAdmin.remove" data-click-args="${UiEvents.args(u.empNo)}">삭제</button>
+          <button class="btn btn-secondary btn-sm" data-click="AdminMemberList.openEdit" data-click-args="${UiEvents.args(u.empNo)}">편집</button>
+          <button class="btn btn-danger btn-sm" data-click="AdminMemberList.remove" data-click-args="${UiEvents.args(u.empNo)}">삭제</button>
         </td>
       </tr>`;
     }, after: st => I18N.translateTree(st.tbody) });
@@ -109,10 +109,10 @@ var UserAdmin = {
     document.getElementById("uaProjectRows").innerHTML = this.projects.map(p => {
       const a = (u.projectRoles || {})[p.id];
       return `<tr data-pid="${escapeAttr(p.id)}">
-        <td class="u-tc"><input type="checkbox" class="ua-join" ${a ? "checked" : ""} data-change="UserAdmin.syncEditRows"></td>
+        <td class="u-tc"><input type="checkbox" class="ua-join" ${a ? "checked" : ""} data-change="AdminMemberList.syncEditRows"></td>
         <td>${escapeHtml(p.name)}${p.status === "ARCHIVED" ? ' <span class="status-tag tag-ready">사용 중지</span>' : ""}</td>
         <td><select class="ua-role">${this.ROLES.map(r => `<option value="${r}" ${(a ? a.role : "MEMBER") === r ? "selected" : ""}>${escapeHtml(this.roleLabel(r))}</option>`).join("")}</select></td>
-        <td>${SubsysPicker.buttonHtml(a ? a.subsystem || "ALL" : "ALL", `data-click="UserAdmin.pickSub" data-click-args="${UiEvents.args(p.id)}"`).replace("subsys-pick", "subsys-pick ua-sub")}</td>
+        <td>${SubsysPicker.buttonHtml(a ? a.subsystem || "ALL" : "ALL", `data-click="AdminMemberList.pickSub" data-click-args="${UiEvents.args(p.id)}"`).replace("subsys-pick", "subsys-pick ua-sub")}</td>
       </tr>`;
     }).join("");
     this.syncEditRows();
@@ -161,7 +161,7 @@ var UserAdmin = {
     this.closeEdit();
     this.render();
     showToast(req.isNew ? `✅ 멤버 [${req.name}(${req.empNo})]를 등록했습니다. 초기 암호는 1234 입니다.` : `✅ 멤버 [${req.name}(${req.empNo})] 정보를 저장했습니다.`);
-    if (typeof renderProjectUsersTable === "function") renderProjectUsersTable();
+    if (typeof MemberList.render === "function") MemberList.render();
   },
 
   remove(empNo) {
@@ -172,8 +172,8 @@ var UserAdmin = {
       if (err) return showToast("⚠️ " + err);
       this.render();
       showToast(`🗑 멤버 [${u.name || ""}(${u.empNo})] 계정을 삭제했습니다.`);
-      if (typeof renderProjectUsersTable === "function") renderProjectUsersTable();
+      if (typeof MemberList.render === "function") MemberList.render();
     });
   }
 };
-window.UserAdmin = UserAdmin;
+window.AdminMemberList = AdminMemberList;

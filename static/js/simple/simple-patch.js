@@ -1,5 +1,5 @@
 // =============================================================================
-// 패치 목록 관리 (SimplePatch)
+// 패치 목록 관리 (PatchList)
 // -----------------------------------------------------------------------------
 //  - 필드: 패치일자(patchDate), 서브시스템(system), 패치 제목(title),
 //          패치대상(targets: ["BATCH", "UI", "데이터집계"] 복수 선택),
@@ -7,7 +7,7 @@
 //  - 요구사항(REQ)·VOC·결함 목록에서 🚀 버튼으로 패치내용 자동 복사 지원
 //  - 대시보드(SimpleDashboardV2) 및 주간보고(Excel·Word·메일)에 금주/이후 패치 자동 연동
 // =============================================================================
-var SimplePatch = {
+var PatchList = {
   TARGETS: ["BATCH", "UI", "데이터집계"],
   STATUSES: ["완료", "보류", "취소"],
   // 진행전 = 빈 값(예전 자료) 또는 "진행전"
@@ -232,7 +232,7 @@ var SimplePatch = {
       if (f.domain !== "ALL" && domMap[r.system] !== f.domain) return false;
       if (f.system !== "ALL" && r.system !== f.system) return false;
       if (f.target !== "ALL" && !(Array.isArray(r.targets) && r.targets.includes(f.target))) return false;
-      if (f.status === "PENDING" && !SimplePatch.pending(r)) return false;
+      if (f.status === "PENDING" && !PatchList.pending(r)) return false;
       else if (f.status !== "ALL" && f.status !== "PENDING" && r.status !== f.status) return false;
       if (f.q) {
         const q = f.q.toLowerCase();
@@ -305,14 +305,14 @@ var SimplePatch = {
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(refDateStr)}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="SimplePatch.exportExcel" title="현재 패치 목록을 엑셀로 다운로드합니다. 다운로드한 양식 그대로 편집 후 표에 Ctrl+V로 붙여넣을 수 있습니다.">📥 엑셀 다운로드 (패치)</button>
-          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="SimplePatch.pickExcel" title="패치 목록 엑셀 파일을 불러와 반영합니다.">📤 엑셀 업로드 (패치)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="PatchList.exportExcel" title="현재 패치 목록을 엑셀로 다운로드합니다. 다운로드한 양식 그대로 편집 후 표에 Ctrl+V로 붙여넣을 수 있습니다.">📥 엑셀 다운로드 (패치)</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="PatchList.pickExcel" title="패치 목록 엑셀 파일을 불러와 반영합니다.">📤 엑셀 업로드 (패치)</button>
           <input type="file" id="patchExcelFileInput" accept=".xlsx" style="display:none;">
-          <button type="button" class="btn btn-primary btn-sm" data-click="SimplePatch.add">+ 패치 추가</button>
+          <button type="button" class="btn btn-primary btn-sm" data-click="PatchList.add">+ 패치 추가</button>
           <div class="sync-toolbar neo-ph-sync" data-sync-keys="patchData" data-sync-label="패치">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
             <button type="button" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[["patchData"]]' title="패치 목록 변경사항을 저장합니다">💾 저장</button>
-            <button type="button" class="btn btn-sm" data-btn="refresh" data-click="SimplePatch.render" title="패치 목록을 새로고침합니다">🔄 새로고침</button>
+            <button type="button" class="btn btn-sm" data-btn="refresh" data-click="PatchList.render" title="패치 목록을 새로고침합니다">🔄 새로고침</button>
           </div>
           <button type="button" class="btn btn-sm" data-se-act="export-slide" data-se-val="patch" data-se-export="patch" title="패치 목록 전체를 페이지 자동 분할(9행/장) 파워포인트 장표로 내려받습니다">📑 장표 내보내기 (파워포인트)</button>
         </div>
@@ -452,7 +452,7 @@ var SimplePatch = {
     });
   }
 };
-window.SimplePatch = SimplePatch;
+window.PatchList = PatchList;
 
 // 패치 목록(patchTable) 엑셀 영역 복사/붙여넣기 연동
 (function registerPatchPaste() {
@@ -467,14 +467,14 @@ window.SimplePatch = SimplePatch;
       { key: "targets", label: "패치대상", aliases: ["대상", "패치대상(복수선택)"], type: "targets" },
       { key: "status", label: "진행 상태", aliases: ["상태", "처리상태"], type: "enum", options: ["진행전", "완료", "보류", "취소"], defaultVal: "진행전" }
     ],
-    getList: () => SimplePatch._list(),
+    getList: () => PatchList._list(),
     restoreList: snap => { patchData = snap; },
-    nextId: item => SimplePatch._nextId(item && item.system),
+    nextId: item => PatchList._nextId(item && item.system),
     newRow: () => {
-      const r = { id: SimplePatch._nextId(), patchDate: SimplePatch._today(), system: (SimplePatch._systems()[0] || ""), title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "" };
-      SimplePatch._list().push(r);
+      const r = { id: PatchList._nextId(), patchDate: PatchList._today(), system: (PatchList._systems()[0] || ""), title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "" };
+      PatchList._list().push(r);
       return r;
     },
-    onDone: () => { SimplePatch.render(); if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); }
+    onDone: () => { PatchList.render(); if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); }
   });
 })();

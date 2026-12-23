@@ -374,18 +374,18 @@ var SimpleDashboardV2 = {
     const defs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [])
       .filter(d => {
         if (!d || !inScope(d.system)) return false;
-        const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+        const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
         return st !== "삭제";
       });
-    const defDone = defs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) === "완료").length;
+    const defDone = defs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
     const defOpen = defs.length - defDone;
     const defSevere = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
       const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
       return st !== "완료" && j === "결함(심각)";
     }).length;
     const defDelayed = defs.filter(d => {
-      const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status);
+      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
       const due = d.dueDate || "";
       return st !== "완료" && due && due < refDate;
     });
@@ -427,7 +427,7 @@ var SimpleDashboardV2 = {
         title: d.title || d.id, who: d.requester || "-", dueDate: due,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
         judge: (typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정")),
-        status: (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status || "진행전"))
+        status: (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "진행전"))
       });
     });
     actDelayed.forEach(a => {
@@ -464,8 +464,8 @@ var SimpleDashboardV2 = {
       const svOpen = sv.filter(x => x.status !== "완료" && x.status !== "요구 반영").length;
       const svDel = d.vocDelayed.filter(x => x.system === sys).length;
       const sd = d.defs.filter(x => x.system === sys);
-      const sdOpen = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료").length;
-      const sdSev = sd.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료" && (typeof Metrics !== "undefined" && Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const sdOpen = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료").length;
+      const sdSev = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료" && (typeof Metrics !== "undefined" && Metrics.defectJudgeOf(x) === "결함(심각)")).length;
       const sdDel = d.defDelayed.filter(x => x.system === sys).length;
       const sa = d.acts.filter(x => x.system === sys);
       const saOpen = sa.filter(x => !x.done).length;
@@ -482,7 +482,7 @@ var SimpleDashboardV2 = {
       </tr>`;
     }).join("");
 
-    const hasPatch = typeof SimplePatch !== "undefined";
+    const hasPatch = typeof PatchList !== "undefined";
     const openTracker = !!this._opsSecOpen.tracker;
     const openSubsys = !!this._opsSecOpen.subsys;
     const openPatch = !!this._opsSecOpen.patch;
@@ -580,9 +580,9 @@ var SimpleDashboardV2 = {
 
       ${(() => {
         if (!hasPatch) return "";
-        const wk = SimplePatch.forWeek(null, null, d.allowedSystems || null);
+        const wk = PatchList.forWeek(null, null, d.allowedSystems || null);
         const rowFn = arr => arr.length
-          ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(SimplePatch.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
+          ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
           : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
         return `
       <div class="card u-mt-12 wr-sec-card${openPatch ? "" : " is-collapsed"}" data-ops-sec="patch">

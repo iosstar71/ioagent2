@@ -62,8 +62,8 @@
         const had = !!this._dirty[tid];
         delete this._dirty[tid];
         this._snapshotSavedUids(tid);
-        if (had && tid === "patchTable" && typeof SimplePatch !== "undefined" && SimplePatch.render) {
-          SimplePatch.render();
+        if (had && tid === "patchTable" && typeof PatchList !== "undefined" && PatchList.render) {
+          PatchList.render();
         } else {
           this.checkDuplicates(tid);
         }
@@ -233,8 +233,8 @@
                   inpMl.readOnly = false;
                   delete inpMl.dataset.gpMultiline;
                 }
-                const mlColsMap = { reqMasterTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "action"], patchTable: ["title", "detail"] };
-                const kindMap = { reqMasterTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
+                const mlColsMap = { reqTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "action"], patchTable: ["title", "detail"] };
+                const kindMap = { reqTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
                 const isMlCol = !!(mlColsMap[tableId] && mlColsMap[tableId].includes(col.key));
                 if (isMlCol && typeof rawCell === "string" && rawCell.length > 0) {
                   const hasNewline = rawCell.indexOf("\n") !== -1;
@@ -283,7 +283,7 @@
 
         // 상단 요약 영역 배지 갱신 (DUP 경고 배지 + NEW/EDIT 모아보기 배지)
         const summaryMap = {
-          reqMasterTable: "reqListSummary",
+          reqTable: "reqListSummary",
           vocTable: "vocListSummary",
           defectTable: "defectListSummary"
         };

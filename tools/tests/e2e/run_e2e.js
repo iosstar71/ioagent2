@@ -106,6 +106,9 @@ async function main() {
     // UI 스타일 부채(!important · 인라인 스타일 · 고정 색)가 늘지 않았는지 (CLAUDE.md 규칙)
     { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_ui_debt.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("UI style debt did not go up (!important · inline styles · fixed colours per screen)", ok, out.trim().split("\n").slice(-4).join(" | ")); }
+    // 구조 검사: 같은 구조의 목록 = 같은 소스 구조 · 이름 · 자료 칸 (목록 정의 표 core/lists.js, CLAUDE.md 1-1)
+    { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_structure.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
+      check("Structure check: registered lists use the common list engine with standard names; hand-built rows and old field names did not go up", ok, out.trim().split("\n").slice(-4).join(" | ")); }
     // 계산 단위 시험 (tools/tests/unit — 1초)
     { let out = "", ok = true; try { out = execFileSync("node", [path.join(ROOT, "tools", "tests", "unit", "run_unit.js")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Calculation unit tests pass (Metrics · WBSEngine · Migrate · templates)", ok, out.trim().split("\n").slice(-3).join(" | ")); }
@@ -160,7 +163,7 @@ async function main() {
                  { id: "2", level: 1, system: "W2", name: "W2 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "2.1", level: 2, system: "W2", name: "W2 설계", weight: 100, pProg: 0, aProg: 0 }];
       rebuildAll(true); persistChanges(true);
       await new Promise(r => setTimeout(r, 300));
-      for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await UserAdmin._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
+      for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await AdminMemberList._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
     });
     // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
     await pm.evaluate(() => SyncManager.save(null, { notify: false }));
@@ -728,59 +731,56 @@ async function main() {
     // 속도 기준 (CPU 4배 느리게): 예전 WBS 12초 · Gantt 11초 · 테마 7.6초. 측정 흔들림을 감안해 기준은 처음 열기 1초 · 그 밖 0.6초
     check("Large project speed (CPU x4): WBS / Gantt first open under 1s, switching back, theme and light screens under 0.6s",
       speed.wbs < 1000 && speed.gantt < 1000 && speed.req < 600 && speed.wbs2 < 600 && speed.theme < 600 && speed.mywork < 600 && speed.gantt2 < 600, JSON.stringify(speed) + " rows " + bigSet);
-    // 공통 목록 엔진(VList): 줄이 많은 목록은 모두 같은 방식 — 보이는 부분만 · 누르면 입력칸 · 찾기(Ctrl+F · 자료 전체 · 모든 칸) · 화면 밖 행으로 이동
+    // 공통 목록 엔진(VList): 목록 정의 표(LISTS)의 모든 목록을 같은 시험으로 — 300행으로 늘려 보이는 부분만 · 0.6초 안 · 찾기(Ctrl+F) · 누르면 입력칸 · 화면 밖 행으로 이동
+    //  새 목록은 정의만 넣으면 이 시험이 저절로 붙음 (화면이 이 판에 없으면 건너뜀)
     const vl = await wc.evaluate(async () => {
-      const wait = ms => new Promise(x => setTimeout(x, ms)), o = {}, S = x => JSON.parse(JSON.stringify(x));
-      const keep = { req: reqMasterData.slice(), voc: vocData.slice(), def: defectData.slice(), patch: patchData.slice() };
-      const grow = (arr, n, f) => { const base = arr.length ? arr.slice() : [{ id: "X", system: getAllSubsystemNames()[0] || "A", content: "x", title: "x", status: "" }]; let k = 0; while (arr.length < n) base.forEach(r => { if (arr.length < n) { const c = S(r); c._uid = "vl" + (++k) + "_" + (r._uid || ""); f(c, k); arr.push(c); } }); };
-      grow(reqMasterData, 300, (c, k) => { c.id = "REQ-VL-" + k; c.name = "VL 요구 " + k; c.detail = "상세 VLWORD" + k; });
-      grow(vocData, 300, (c, k) => { c.id = "VOC-VL-" + k; });
-      grow(defectData, 300, (c, k) => { c.id = "DEF-VL-" + k; });
-      grow(patchData, 300, (c, k) => { c.id = "PAT-VL-" + k; });
-      // 앞 시험이 걸어 둔 조회 조건을 풂
+      const wait = ms => new Promise(x => setTimeout(x, ms)), o = { screens: [] }, S = x => JSON.parse(JSON.stringify(x));
+      const keep = {};
+      const arrOf = d => DataRegistry.get(d.data);
+      const targets = Object.keys(LISTS).map(k => Object.assign({ k }, LISTS[k])).filter(d => d.tab && d.data && !d.rows && document.getElementById(d.tab) && GShell.allowed(d.tab) && Array.isArray(arrOf(d)));
       ["reqDomainFilter", "reqSubsystemFilter", "reqOriginFilter", "vocDomainFilter", "vocSubsystemFilter", "vocStageFilter", "vocJudgeFilter"].forEach(id => { const el = document.getElementById(id); if (el) el.value = "ALL"; });
       ["req", "voc"].forEach(k => { StatusChips._v[k] = "ALL"; });
-      ["tab-req", "tab-voc", "tab-defects", "tab-patch"].forEach(t => ScreenRender._stale.add(t));   // 자료를 늘렸으니 열 때 다시 그림
-      const lists = [["tab-req", "reqMasterTableBody"], ["tab-voc", "vocTableBody"], ["tab-defects", "defectTableBody"], ["tab-patch", "patchTableBody"]];
-      o.screens = [];
-      for (const [tab, tb] of lists) {
+      targets.forEach(d => {
+        const arr = arrOf(d); keep[d.data] = arr.slice();
+        const base = arr.length ? arr.slice() : [{ id: "X", system: getAllSubsystemNames()[0] || "A", title: "x", name: "x", status: d.status ? d.status[0] : "" }];
+        let k = 0;
+        while (arr.length < 300) base.forEach(r => { if (arr.length < 300) { const c = S(r); c._uid = "vl" + (++k) + "_" + (r._uid || ""); if ("id" in c) c.id = `${d.k.toUpperCase()}-VL-${k}`; if (d.k === "staff") { c.empNo = "vl" + k; c.name = "VL " + k; } arr.push(c); } });
+        ScreenRender._stale.add(d.tab);
+      });
+      for (const d of targets) {
         GShell.go("tab-home"); await wait(150);
-        const t0 = performance.now(); GShell.go(tab); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const ms = Math.round(performance.now() - t0), st = VList._lists[tb];
-        o.screens.push(`${tab}:${st && st.on ? "on" : "off"}:${document.querySelectorAll("#" + tb + " > tr").length}:${ms}`);
+        const t0 = performance.now(); GShell.go(d.tab); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const ms = Math.round(performance.now() - t0), st = VList._lists[d.table + "Body"];
+        o.screens.push(`${d.k}:${st && st.on ? "on" : "off"}:${document.querySelectorAll("#" + d.table + "Body > tr").length}:${ms}`);
       }
-      // 찾기: 상세 칸(첫 화면에 그려지지 않은 300번째 행) — 자료 전체 · 모든 칸
+      // 찾기 · 고치기 · 이동은 요구사항으로 (모든 목록이 같은 엔진)
       GShell.go("tab-req"); await wait(300);
-      const box = document.getElementById("reqMasterTableBody").closest(".table-container"); box.scrollTop = 0; await wait(150);
-      o.why = [GShell.current, VList._lists.reqMasterTableBody.on, VList._lists.reqMasterTableBody.items.length, VList.inTab(GShell.current).length].join();
+      const box = document.getElementById("reqTableBody").closest(".table-container"); box.scrollTop = 0; await wait(150);
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true, cancelable: true }));
       o.ctrlF = !!document.getElementById("vFindBar") && !document.getElementById("vFindBar").hidden;
       if (!o.ctrlF) VFind.open();
       const last = reqMasterData[reqMasterData.length - 1];
-      document.getElementById("vFindInput").value = last.detail; VFind.search(); await wait(300);
-      o.find = document.getElementById("vFindCount").textContent + "/" + !!document.querySelector(`#reqMasterTableBody tr.g-flash[data-vkey="${CSS.escape(last.id)}"]`);
+      last.detail = "상세 VLWORD-LAST";
+      document.getElementById("vFindInput").value = "VLWORD-LAST"; VFind.search(); await wait(300);
+      o.find = document.getElementById("vFindCount").textContent + "/" + !!document.querySelector(`#reqTableBody tr.g-flash[data-vkey="${CSS.escape(last.id)}"]`);
       VFind.close();
       o.homeKeepsBrowserFind = !VList.wantsFind("tab-home");
-      // 글자 칸 → 누르면 입력칸 → 값 저장
-      const sp = document.querySelector('#reqMasterTableBody .lz-ed[data-ed*="&quot;name&quot;"]');
+      const sp = document.querySelector('#reqTableBody .lz-ed[data-ed*="&quot;name&quot;"]');
       const vkey = sp && sp.closest("tr").dataset.vkey;
       if (sp) { sp.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true })); const inp = document.activeElement; o.swap = inp.tagName; inp.value = "VL-EDIT"; inp.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); }
       o.saved = (reqMasterData.find(r => r.id === vkey) || {}).name === "VL-EDIT";
-      // Ctrl+K 에서 고른 화면 밖 결함 → 그 행으로
       const far = defectData[defectData.length - 3];
       GShell.reveal("tab-defects", far.id); await wait(800);
       o.reveal = !!document.querySelector(`#defectTableBody tr.g-flash[data-vkey="${CSS.escape(far.id)}"]`);
-      o.palette = GShell._items().some(i => i.kind === "패치" && i.text.indexOf("PAT-VL-1 ") === 0);
-      reqMasterData.length = 0; keep.req.forEach(r => reqMasterData.push(r));
-      vocData.length = 0; keep.voc.forEach(r => vocData.push(r));
-      defectData.length = 0; keep.def.forEach(r => defectData.push(r));
-      patchData.length = 0; keep.patch.forEach(r => patchData.push(r));
-      ScreenRender._stale.add("tab-req"); GShell.go("tab-home"); await wait(150); GShell.go("tab-req"); await wait(300);
-      o.small = VList._lists.reqMasterTableBody.on === false && !document.querySelector("#reqMasterTableBody .lz-ed");
+      o.palette = GShell._items().some(i => i.kind === "패치" && /^PATCH-VL-1 /.test(i.text));
+      targets.forEach(d => { const arr = arrOf(d); arr.length = 0; keep[d.data].forEach(r => arr.push(r)); ScreenRender._stale.add(d.tab); });
+      GShell.go("tab-home"); await wait(150); GShell.go("tab-req"); await wait(300);
+      o.small = VList._lists.reqTableBody.on === false && !document.querySelector("#reqTableBody .lz-ed");
+      o.n = targets.length;
       return o;
     });
-    check("Common list engine: requirements / VOC / defects / patch with 300 rows draw only the visible rows (under 100) and open under 0.6s; Ctrl+F opens list find over all rows and columns; text until clicked then the input (saved); Ctrl+K moves to an off-screen row; small lists unchanged",
-      vl.screens.every(x => { const [, on, n, ms] = x.split(":"); return on === "on" && +n < 100 && +ms < 600; }) && vl.ctrlF && /^1 \/ 1\/true$/.test(vl.find) && vl.homeKeepsBrowserFind
+    check("Every registered list (core/lists.js) with 300 rows draws only the visible rows (under 100) and opens under 0.6s; Ctrl+F finds over all rows and columns; text until clicked then the input (saved); Ctrl+K moves to an off-screen row; small lists unchanged",
+      vl.n >= 5 && vl.screens.every(x => { const [, on, n, ms] = x.split(":"); return on === "on" && +n < 100 && +ms < 600; }) && vl.ctrlF && /^1 \/ 1\/true$/.test(vl.find) && vl.homeKeepsBrowserFind
       && vl.swap === "INPUT" && vl.saved && vl.reveal && vl.palette && vl.small, JSON.stringify(vl));
     const ux = await wc.evaluate(async () => {
       const r = { ver: (document.getElementById("gUserVer") || {}).textContent || "", verHidden: getComputedStyle(document.getElementById("headerVersionBadge")).display === "none",
@@ -799,7 +799,7 @@ async function main() {
       /v\d/.test(ux.ver) && ux.verHidden && ux.dotW <= 34 && !!ux.dotTitle && ux.hello && ux.openBtns > 0 && ux.openBtns === ux.rows && ux.panel, JSON.stringify(ux));
     const rp = await wc.evaluate(async () => {
       const out = {};
-      for (const [tab, tb, kind] of [["tab-req", "reqMasterTableBody", "req"], ["tab-voc", "vocTableBody", "voc"], ["tab-deliverables", "deliverablesTableBody", "deliv"]]) {
+      for (const [tab, tb, kind] of [["tab-req", "reqTableBody", "req"], ["tab-voc", "vocTableBody", "voc"], ["tab-deliverables", "delivTableBody", "deliv"]]) {
         GShell.go(tab); await new Promise(r => setTimeout(r, 300));
         const rows = document.querySelectorAll(`#${tb} > tr`).length, btn = document.querySelector(`#${tb} .rec-open-btn`);
         if (!btn) { out[kind] = "rows:" + rows; continue; }
@@ -827,7 +827,7 @@ async function main() {
       meetingsData = [{ id: "M-T", title: "t", date: "2027-05-20", system: "ALL", actionItems: [{ id: "ACT-T1", meetingId: "M-T", title: "a", status: "진행", dueDate: "2027-05-25" }] }];
       GShell.go("tab-meeting"); MeetingManager.switchSubTab("actionitems"); await wait(300);
       o.noAdd = !document.querySelector('#meeting-panel-actionitems [data-click="MeetingManager.openAddActionItemModal"]');
-      document.querySelector("#aiTrackerTableBody td.ai-title").click(); await wait(200);
+      document.querySelector("#actionTableBody td.ai-title").click(); await wait(200);
       o.open = RecordPanel.isOpen() && RecordPanel._kind === "action";
       o.roTitle = !document.querySelector("#recPanel textarea");   // 명칭 · 내용은 회의록에서만 고침
       const sel = document.querySelector("#recPanel select"); sel.value = "완료"; sel.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
@@ -877,11 +877,11 @@ async function main() {
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       DeckSettings.render();
       reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
-      GShell.go("tab-req"); renderReqMasterTable(); await wait(300);
-      document.querySelector("#reqMasterTableBody .rec-open-btn").click(); await wait(400);
+      GShell.go("tab-req"); ReqList.render(); await wait(300);
+      document.querySelector("#reqTableBody .rec-open-btn").click(); await wait(400);
       const pn = document.getElementById("recPanel").getBoundingClientRect(), hd = document.querySelector("#tab-req > .sub-header-bar").getBoundingClientRect();
       o.dock = pn.top >= hd.bottom - 1 && hd.right > pn.left + 100;
-      RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); renderReqMasterTable();
+      RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); ReqList.render();
       return o; });
     check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; tables stay inside the page; detail panel starts under the screen header",
       ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.layout === "ok" && ph3.dock, JSON.stringify(ph3));
@@ -903,7 +903,7 @@ async function main() {
       const groups = [...box.querySelectorAll("optgroup")].map(g => g.label), first = box.querySelector("option"), rep = WeeklyReportManager.findWeekForDate(projectConfig.reportDate).weekNum;
       o.repYear = String(projectConfig.reportDate).slice(0, 4);
       o.weeks = groups.join() + "/" + (+first.value === rep) + "/" + /◀/.test(first.textContent) + "/" + box.options.length;
-      const ym = Metrics.yearGroups(["2026-12", "2027-01", "2027-02"]), cols = Staffing.columns(["2026-12", "2027-01", "2027-02"], "2027-02");
+      const ym = Metrics.yearGroups(["2026-12", "2027-01", "2027-02"]), cols = StaffList.columns(["2026-12", "2027-01", "2027-02"], "2027-02");
       o.staff = ym.map(g => g.y + ":" + g.months.length).join() + "/" + cols.cols.map(c => c.m || ("Y" + c.y + (c.folded ? "f" : ""))).join();
       DeckSettings.setPreset("domain");
       const deck = ExecDeck.build(ExecDeck.week()), names = deck.slides.map(x => x.name);
@@ -1162,14 +1162,14 @@ async function main() {
     const stf = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
       GShell.go("tab-staffing"); await wait(400);
-      o.rows = document.querySelectorAll("#stfTable tbody tr.stf-plan-row").length;
+      o.rows = document.querySelectorAll("#staffTable tbody tr.stf-plan-row").length;
       o.kpi = document.querySelectorAll("#stfKpis .stf-kpi").length;
-      const r = staffingData.find(x => x.empNo === "mes_jung"), k = "2027-09", inp = document.querySelector(`#stfTable [data-u="${r._uid}"][data-f="plan"][data-m="${k}"]`);
+      const r = staffingData.find(x => x.empNo === "mes_jung"), k = "2027-09", inp = document.querySelector(`#staffTable [data-u="${r._uid}"][data-f="plan"][data-m="${k}"]`);
       inp.value = "0.3"; inp.dispatchEvent(new Event("change", { bubbles: true })); await wait(200);
-      Staffing.fillPlan(); await wait(100);
+      StaffList.fillPlan(); await wait(100);
       o.manual = r.plan[k] === 0.3 && r.manual[k] === true && r.plan["2027-02"] > 0 && r.plan["2027-02"] < 1;
       const before = r.actual["2027-06"]; delete r.actual["2027-05"];
-      Staffing.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
+      StaffList.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
       o.fill = r.actual["2027-05"] === r.plan["2027-05"] && r.actual["2027-06"] === before && r.actual["2027-07"] === undefined;
       o.tbd = staffingData.some(x => x.empNo === "TBD");
       // 보는 방식: PM 전체 · PL 담당 인원(실적만) · PMO 요약(성명 가림) · 멤버 없음 — 권한 표 PERMISSIONS.staffing
@@ -1183,7 +1183,7 @@ async function main() {
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       return o;
     });
-    check("Staffing (PM all · PL own people actuals · PMO masked summary): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
+    check("StaffList (PM all · PL own people actuals · PMO masked summary): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
       stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
     // 공식 종합보고서: 보고 구분마다 국내 IT 보고서 순서의 목차 · 절 고르기 · 제목 직접 입력 · 장 · 절 · 쪽 번호 자동
     const msd = await sx.evaluate(async () => {
@@ -1249,12 +1249,12 @@ async function main() {
       const keep = AuthManager.currentUser, pm = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
       const tgt = projectUsers.findIndex(u => !ProjectContext.isAdminUser(u) && u.empNo !== "pmo_kim" && ProjectContext.member(u, ProjectContext.current));
       AuthManager.currentUser = AuthManager._buildSessionUser(pm);
-      renderProjectUsersTable();
-      const opts = [...document.querySelectorAll("#projectUsersBody select")].some(s => [...s.options].some(o => o.value === "SYS_ADMIN" && !s.disabled));
+      MemberList.render();
+      const opts = [...document.querySelectorAll("#memberTableBody select")].some(s => [...s.options].some(o => o.value === "SYS_ADMIN" && !s.disabled));
       ProjectManager.setUserAssignment(tgt, "role", "SYS_ADMIN");
       const o = { pmOpt: opts, pmGrant: ProjectContext.isAdminUser(projectUsers[tgt]) };
       ProjectManager.setUserAssignment(tgt, "role", "LEAD"); o.pmLead = ProjectContext.member(projectUsers[tgt], ProjectContext.current).role === "LEAD";
-      AuthManager.currentUser = keep; renderProjectUsersTable();
+      AuthManager.currentUser = keep; MemberList.render();
       return o;
     });
     check("System admin rights: only a system admin can grant them; a PM sees no admin option and cannot grant it, but can set PM · PL · member roles", !ra.pmOpt && !ra.pmGrant && ra.pmLead, JSON.stringify(ra));

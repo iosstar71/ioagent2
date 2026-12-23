@@ -308,19 +308,16 @@ var NoticeCommManager = {
     const tbody = document.getElementById("settingsChannelTableBody");
     if (!tbody) return;
     const channels = this.getChannels();
-    tbody.innerHTML = "";
-    channels.forEach((c, idx) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
+VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row: ({ c, idx }) => {
+      return `<tr>
         <td class="u-tc"><b>${idx + 1}</b></td>
         <td><strong class="u-c-main"># ${escapeHtml(c)}</strong></td>
         <td class="u-fs-115 u-c-muted">${c === "전체" ? "전사 공통 기본 채널 (고정)" : "프로젝트 커스텀 소통 채널"}</td>
         <td class="u-tc">
           ${c === "전체" ? '<span class="u-fs-xs u-c-muted u-bold">고정</span>' : `<button class="btn btn-danger btn-sm" data-click="NoticeCommManager.deleteChannel" data-click-args="${UiEvents.args(String(c))}">삭제</button>`}
         </td>
-      `;
-      tbody.appendChild(tr);
-    });
+      </tr>`;
+    } });
   },
 
   addChannel() {

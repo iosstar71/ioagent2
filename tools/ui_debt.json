@@ -78,7 +78,7 @@
   "js/modules/risk": 0,
   "js/modules/staffing": 0,
   "js/modules/todo": 0,
-  "js/modules/wbs": 36,
+  "js/modules/wbs": 34,
   "js/modules/weekly": 22,
   "js/simple": 45
  },
@@ -87,6 +87,6 @@
   "html_inline": 325,
   "html_inline_hex": 4,
   "js_hex": 121,
-  "js_inline": 258
+  "js_inline": 256
  }
 }

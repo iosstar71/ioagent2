@@ -200,7 +200,7 @@ var UiH = {
   },
   PCT_FIELDS: ["aProg", "pProg"],
   validPct(v) { const n = Number(v); return v !== "" && v !== null && !isNaN(n) && n >= 0 && n <= 100; },
-  // 표의 한 행 삭제: UiH.removeAt("vocData", 3, "renderVocTable", ...)
+  // 표의 한 행 삭제: UiH.removeAt("vocData", 3, "VocList.render", ...)
   removeAt(name, idx, ...after) {
     const arr = this._array(name);
     if (!arr) return;
@@ -240,7 +240,7 @@ var UiH = {
       const el = document.getElementById(id);
       if (el) el.value = v;
     });
-    renderDeliverablesTable();
+    DelivList.render();
   },
   meetingDiscard() {
     MeetingManager.discardDraft();

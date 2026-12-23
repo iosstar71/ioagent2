@@ -8,20 +8,18 @@ function renderGantt() {
 function renderHolidays() {
   const tbody = document.querySelector("#holidayTable tbody");
   if (!tbody) return;
-  tbody.innerHTML = "";
 
   const filter = document.getElementById("holidayTypeFilter") ? document.getElementById("holidayTypeFilter").value : "ALL";
-
-  projectConfig.holidays.forEach((h, i) => {
-    if (filter === "CUSTOM" && h.type !== "CUSTOM") return;
-    if (filter === "NATIONAL" && h.type !== "NATIONAL") return;
+  const items = projectConfig.holidays.map((h, i) => ({ h, i })).filter(({ h }) => !(filter === "CUSTOM" && h.type !== "CUSTOM") && !(filter === "NATIONAL" && h.type !== "NATIONAL"));
+  // 행 그리기는 공통 목록 엔진(VList)
+  VList.render(tbody, items, { key: x => x.h.date + ":" + x.h.name, row: ({ h, i }) => {
 
     const dayName = WBSEngine.getDayOfWeekText(h.date);
     const typeBadge = h.type === "CUSTOM"
-      ? `<span class="status-tag tag-progress" style="font-size:calc(10px * var(--fs-scale, 1));">지정 휴일</span>`
-      : `<span class="status-tag tag-completed" style="font-size:calc(10px * var(--fs-scale, 1));">법정공휴일</span>`;
+      ? `<span class="status-tag tag-progress u-fs-2xs">지정 휴일</span>`
+      : `<span class="status-tag tag-completed u-fs-2xs">법정공휴일</span>`;
 
-    tbody.innerHTML += `
+    return `
       <tr>
         <td>${typeBadge}</td>
         <td><input type="text" value="${escapeHtml(h.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("projectConfig.holidays", i, "name", "$value", "persistChanges")}"></td>
@@ -34,7 +32,7 @@ function renderHolidays() {
         <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("projectConfig.holidays", i, "renderHolidays", "rebuildAll")}">×</button></td>
       </tr>
     `;
-  });
+  } });
 }
 
 function addCustomHolidayRow() {

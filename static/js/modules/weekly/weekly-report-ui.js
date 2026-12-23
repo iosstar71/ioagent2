@@ -202,9 +202,7 @@ Object.assign(WeeklyReportManager, {
     if (showAll) {
       const list = (weeklyReportsData || []).filter(r => r.scope !== "DOMAIN").sort((a, b) => (b.weekNo - a.weekNo) || String(a.id).localeCompare(String(b.id)));
       if (summary) summary.textContent = `저장된 보고서 ${list.length}건`;
-      body.innerHTML = list.length
-        ? list.map(r => { const sc = this.reportScope(r); return this._listRow(r.weekLabel || ("W" + r.weekNo), r.weekNo, sc, r, isCurRow(r.weekNo, sc), sc.scope === "SYS" && SubsysList.has(own, sc.value) && !SubsysList.isAll(own)); }).join("")
-        : `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">저장된 주간보고가 없습니다.</td></tr>`;
+      VList.render(body, list, { key: r => r.id, row: r => { const sc = this.reportScope(r); return this._listRow(r.weekLabel || ("W" + r.weekNo), r.weekNo, sc, r, isCurRow(r.weekNo, sc), sc.scope === "SYS" && SubsysList.has(own, sc.value) && !SubsysList.isAll(own)); }, empty: `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">저장된 주간보고가 없습니다.</td></tr>` });
       return;
     }
     const weeks = this.getAllWeeks();
@@ -217,7 +215,7 @@ Object.assign(WeeklyReportManager, {
     const rows = units.map(sc => ({ sc, r: this._findSaved(wObj, sc.scope, sc.value) }));
     const done = rows.filter(x => x.r).length;
     if (summary) summary.textContent = `작성 ${done} / ${rows.length} 단위`;
-    body.innerHTML = rows.map(({ sc, r }) => this._listRow(wObj.fullLabel, wObj.weekNum, sc, r, isCurRow(wObj.weekNum, sc), sc.scope === "SYS" && SubsysList.has(own, sc.value) && !SubsysList.isAll(own))).join("");
+    VList.render(body, rows, { key: x => x.sc.scope + ':' + x.sc.value, row: ({ sc, r }) => this._listRow(wObj.fullLabel, wObj.weekNum, sc, r, isCurRow(wObj.weekNum, sc), sc.scope === "SYS" && SubsysList.has(own, sc.value) && !SubsysList.isAll(own)) });
   },
 
   renderSizeMeter() {
@@ -503,15 +501,15 @@ Object.assign(WeeklyReportManager, {
 
     const curPatchBody = document.getElementById("wrCurPatchBody");
     const planPatchBody = document.getElementById("wrPlanPatchBody");
-    if ((curPatchBody || planPatchBody) && typeof SimplePatch !== "undefined") {
+    if ((curPatchBody || planPatchBody) && typeof PatchList !== "undefined") {
       const scopeArr = (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope];
-      const pWk = SimplePatch.forWeek(rep.startDate, rep.endDate, scopeArr);
+      const pWk = PatchList.forWeek(rep.startDate, rep.endDate, scopeArr);
       const mkRows = (arr, emptyMsg) => arr.length
         ? arr.map(p => `<tr>
             <td class="u-tc">${escapeHtml(p.patchDate || "-")}</td>
             <td class="u-tc"><b>${escapeHtml(p.system || "-")}</b></td>
             <td class="u-tl">${escapeHtml(p.title || "-")}</td>
-            <td class="u-tc">${escapeHtml(SimplePatch.formatTargets(p.targets))}</td>
+            <td class="u-tc">${escapeHtml(PatchList.formatTargets(p.targets))}</td>
             <td class="u-tc">${escapeHtml(p.status || "진행전")}</td>
           </tr>`).join("")
         : `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">${emptyMsg}</td></tr>`;

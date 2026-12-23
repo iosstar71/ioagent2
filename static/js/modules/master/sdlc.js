@@ -216,12 +216,10 @@ function closeCustomSdlcModal() {
 function renderEditSdlcPhasesTable() {
   const tbody = document.getElementById("editSdlcPhasesBody");
   if (!tbody) return;
-  tbody.innerHTML = "";
 
   const ro = _editingSdlcMode && _editingSdlcMode.target === "dates" ? " disabled" : "";  // 프로젝트에서는 계획 일정만
-  _editingSdlcPhasesTemp.forEach((p, pIdx) => {
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
+VList.render(tbody, _editingSdlcPhasesTemp.map((p, pIdx) => ({ p, pIdx })), { key: x => x.pIdx, row: ({ p, pIdx }) => {
+    return `<tr>
       <td class="u-tc"><b>${pIdx + 1}</b></td>
       <td><input class="u-w100 u-bold" type="text"${ro} value="${escapeHtml(p.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "name", "$trim")}"></td>
       <td><input class="u-w100" type="number" min="0" max="100" step="1" value="${p.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "weight", "$num")}"></td>
@@ -230,9 +228,8 @@ function renderEditSdlcPhasesTable() {
       <td><input class="u-w100" type="text"${ro} value="${escapeHtml(p.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "output", "$trim")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text"${ro} value="${escapeHtml((p.keywords || []).join(", "))}" placeholder="Task명 매칭 키워드" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "keywords", "$split")}"></td>
       <td class="col-del"><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "renderEditSdlcPhasesTable")}">×</button></td>
-    `;
-    tbody.appendChild(tr);
-  });
+    </tr>`;
+  } });
 }
 
 function addPhaseToEditSdlc() {

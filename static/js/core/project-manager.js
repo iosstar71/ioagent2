@@ -514,17 +514,17 @@ var ProjectManager = {
     const u = projectUsers[idx];
     if (!u) return;
     const pid = ProjectContext.current;
-    if (!Permission.isManager()) { showToast(I18N.t("⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다."), "warning"); return renderProjectUsersTable(); }   // 이 프로젝트의 PM 포함
+    if (!Permission.isManager()) { showToast(I18N.t("⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다."), "warning"); return MemberList.render(); }   // 이 프로젝트의 PM 포함
     if (ProjectContext.isAdminUser(u)) {
       if (field === "dept") u.dept = value;
-      else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다."), "warning"); return renderProjectUsersTable(); }
+      else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다."), "warning"); return MemberList.render(); }
       else if (field === "role" && value !== "SYS_ADMIN" && String(u.empNo).toLowerCase() !== "admin") {
         // 관리자 해제 → 이 프로젝트의 작업자로
         u.role = value;
         u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: { role: value, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
       }
     } else if (field === "role" && value === "SYS_ADMIN") {
-      if (!this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다."), "warning"); return renderProjectUsersTable(); }
+      if (!this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다."), "warning"); return MemberList.render(); }
       u.role = "SYS_ADMIN";
     } else {
       const cur = this.userAssignment(u);
@@ -535,7 +535,7 @@ var ProjectManager = {
       if (!next.noDownload || next.role === "PM") delete next.noDownload;
       u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: next });
     }
-    renderProjectUsersTable();
+    MemberList.render();
     persistChanges();
   }
 };
@@ -595,12 +595,12 @@ var UserCopy = {
     }
     const here = new Set(projectUsers.filter(u => ProjectContext.member(u)).map(u => String(u.empNo).toLowerCase()));
     this._members = members;
-    body.innerHTML = members.length ? members.map(m => {
+    VList.render(body, members, { all: true, key: m => m.empNo, row: m => {
       const has = here.has(String(m.empNo).toLowerCase());
       return `<tr><td><input type="checkbox" class="uc-pick" value="${escapeAttr(m.empNo)}" ${has ? "disabled" : "checked"} aria-label="${escapeAttr(m.empNo)} 선택"></td>
         <td><code>${escapeHtml(m.empNo)}</code></td><td>${escapeHtml(m.name || "")}</td><td>${escapeHtml(AuthManager.roleLabel(AuthManager.normalizeRole(m.role)))}</td>
         <td>${escapeHtml(m.subsystem || "ALL")}</td><td>${escapeHtml(m.dept || "")}</td><td>${has ? '<span class="status-tag tag-completed">이미 있음</span>' : '<span class="status-tag tag-ready">복사 대상</span>'}</td></tr>`;
-    }).join("") : `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">이 프로젝트에 멤버가 없습니다.</td></tr>`;
+    }, empty: `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">이 프로젝트에 멤버가 없습니다.</td></tr>` });
     const all = document.getElementById("ucAll");
     if (all) all.checked = true;
     document.getElementById("ucSummary").textContent = `멤버 ${members.length}명 · 이미 있음 ${members.filter(m => here.has(String(m.empNo).toLowerCase())).length}명`;
@@ -621,7 +621,7 @@ var UserCopy = {
     const copied = res.copied || [];
     await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
     this.close();
-    renderProjectUsersTable();
+    MemberList.render();
     showToast(`📥 멤버 ${copied.length}명을 이 프로젝트로 복사했습니다.`);
   }
 };

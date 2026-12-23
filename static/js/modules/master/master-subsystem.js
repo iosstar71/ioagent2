@@ -283,14 +283,11 @@ function persistChanges(immediate = false) {
 function renderSubsystemsMetaTable() {
   const tbody = document.getElementById("subsystemsMetaBody");
   if (!tbody) return;
-  tbody.innerHTML = "";
 
   const domains = getProjectDomains();
   const sdlcList = WBSEngine.getActiveSdlcList();
 
-  subsystemsMeta.forEach((sub, idx) => {
-    const tr = document.createElement("tr");
-    tr.setAttribute("data-rec-idx", String(idx));
+VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x => x.sub.code || x.sub.name, row: ({ sub, idx }) => {
     const rootTask = wbsData.find(d => d.system === sub.name && d.level === 1);
     const linkedTasks = wbsData.filter(d => d.system === sub.name && d.isLeaf);
     const taskCount = linkedTasks.length;
@@ -304,7 +301,7 @@ function renderSubsystemsMetaTable() {
       .map(s => `<option value="${escapeAttr(s.code)}" ${sub.sdlcCode === s.code ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
       .join("");
 
-    tr.innerHTML = `
+    return `<tr data-rec-idx="${String(idx)}">
       <td>
         <select class="u-bold u-c-primary" style="width:125px;" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "domain", "$value", "rebuildAll")}">
           ${domainOptionsHtml}
@@ -330,10 +327,8 @@ function renderSubsystemsMetaTable() {
       <td class="u-tc"><b>${taskCount}</b>개</td>
       <td class="u-tr"><b class="u-c-success">${aProg}%</b></td>
       <td><button class="btn btn-danger btn-sm" data-click="deleteSubsystemMeta" data-click-args="${UiEvents.args(idx)}">×</button></td>
-    `;
-    tbody.appendChild(tr);
-  });
-  if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    </tr>`;
+  }, after: () => { if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
 }
 
 function addNewSubsystemMeta() {
@@ -394,7 +389,6 @@ function deleteSubsystemMeta(idx) {
 function renderStandardDeliverablesMetaTable() {
   const tbody = document.getElementById("standardDeliverablesBody");
   if (!tbody) return;
-  tbody.innerHTML = "";
 
   const maxR = Math.min(4, Math.max(1, parseInt((projectConfig && projectConfig.maxDeliverableRounds) || 2, 10)));
   const table = document.getElementById("standardDeliverablesTable");
@@ -423,14 +417,12 @@ function renderStandardDeliverablesMetaTable() {
   // 표준 공정단계 순으로 표시 (같은 단계 안에서는 등록 순서)
   const phaseRank = p => { const i = phaseOptions.indexOf(p); return i === -1 ? phaseOptions.length : i; };
   const order = standardDeliverablesMeta.map((item, idx) => idx).sort((a, b) => phaseRank(standardDeliverablesMeta[a].phase) - phaseRank(standardDeliverablesMeta[b].phase) || a - b);
-  order.forEach((idx, no) => {
+VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, row: ({ idx, no }) => {
     const item = standardDeliverablesMeta[idx];
     // 자동 초기화: maxR 초과 차수는 무조건 false로 동기화
     for (let r = maxR + 1; r <= 4; r++) {
       item[`round${r}`] = false;
     }
-
-    const tr = document.createElement("tr");
     const phaseSelectHtml = phaseOptions
       .map(p => `<option value="${p}" ${item.phase === p ? "selected" : ""}>${p}</option>`)
       .join("");
@@ -458,7 +450,7 @@ function renderStandardDeliverablesMetaTable() {
       `;
     };
 
-    tr.innerHTML = `
+    return `<tr>
       <td class="u-tc"><b>${no + 1}</b></td>
       <td>
         <select style="width:130px;" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "phase", "$value", "renderStandardDeliverablesMetaTable", "persistChanges")}">
@@ -481,9 +473,8 @@ function renderStandardDeliverablesMetaTable() {
       <td class="u-tc">
         <button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("standardDeliverablesMeta", idx, "renderStandardDeliverablesMetaTable", "persistChanges")}">×</button>
       </td>
-    `;
-    tbody.appendChild(tr);
-  });
+    </tr>`;
+  } });
 }
 
 function addNewStandardDeliverableMeta() {

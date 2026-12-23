@@ -27,17 +27,17 @@
       <div class="filter-toolbar">
         <div class="filter-item">
           <label class="u-bold">🗂️ 도메인별:</label>
-          <select class="u-bold" id="delivDomainFilter" data-change="UiH.domainFilter" data-change-args='["delivDomainFilter", "delivSubsystemFilter", "renderDeliverablesTable"]'></select>
+          <select class="u-bold" id="delivDomainFilter" data-change="UiH.domainFilter" data-change-args='["delivDomainFilter", "delivSubsystemFilter", "DelivList.render"]'></select>
         </div>
         <div class="filter-item">
           <label class="u-bold">🏢 서브시스템별:</label>
-          <select id="delivSubsystemFilter" data-change="renderDeliverablesTable">
+          <select id="delivSubsystemFilter" data-change="DelivList.render">
             <option value="ALL">전체 서브시스템</option>
           </select>
         </div>
         <div class="filter-item">
           <label class="u-bold">🔢 제출 차수별:</label>
-          <select id="delivRoundFilter" data-change="renderDeliverablesTable">
+          <select id="delivRoundFilter" data-change="DelivList.render">
             <option value="ALL">전체 차수 (1차 + 2차)</option>
             <option value="1차">1차 제출분만 보기</option>
             <option value="2차">2차 제출분만 보기</option>
@@ -45,7 +45,7 @@
         </div>
         <div class="filter-item">
           <label class="u-bold">🔍 산출물명 조회:</label>
-          <input type="text" id="delivNameSearchInput" placeholder="산출물명 검색어 입력..." style="width:170px;" data-input="renderDeliverablesTable">
+          <input type="text" id="delivNameSearchInput" placeholder="산출물명 검색어 입력..." style="width:170px;" data-input="DelivList.render">
           <button class="btn btn-secondary btn-sm" data-click="UiH.resetDelivFilters">초기화</button>
         </div>
         <div class="filter-item"><span class="neo-chips" id="delivStatusChips" role="group" aria-label="상태 필터"></span></div>
@@ -55,7 +55,7 @@
       </div>
 
       <div class="table-container grid-scroll">
-        <table id="deliverablesTable" class="list-table">
+        <table id="delivTable" class="list-table">
           <thead>
             <tr>
               <th style="width: 105px;">제출 차수</th>
@@ -71,7 +71,7 @@
               <th style="width: 45px;">삭제</th>
             </tr>
           </thead>
-          <tbody id="deliverablesTableBody"></tbody>
+          <tbody id="delivTableBody"></tbody>
         </table>
       </div>
     </div>

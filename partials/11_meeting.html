@@ -49,7 +49,7 @@
               </div>
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">🔍 검색:</label>
-                <input class="u-fs-xs" type="text" id="meetingSearchInput" data-keyup="MeetingManager.renderScheduleList" placeholder="회의제목, 장소, 주관자 검색" style="padding:3px 8px; width:180px;">
+                <input class="u-fs-xs" type="text" id="meetingSearchInput" data-keyup="MeetingList.render" placeholder="회의제목, 장소, 주관자 검색" style="padding:3px 8px; width:180px;">
               </div>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
@@ -88,7 +88,7 @@
             <span>📋 회의 목록</span>
           </div>
           <div class="table-container" style="max-height:380px;">
-            <table class="matrix-table" id="meetingScheduleTable">
+            <table class="matrix-table" id="meetingTable">
               <thead>
                 <tr>
                   <th style="width:45px;">No</th>
@@ -102,7 +102,7 @@
                   <th style="width:150px;">관리</th>
                 </tr>
               </thead>
-              <tbody id="meetingScheduleTableBody"></tbody>
+              <tbody id="meetingTableBody"></tbody>
             </table>
           </div>
         </div>
@@ -158,14 +158,14 @@
             <div class="u-flex u-ai-center u-gap-10 u-wrap">
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">서브시스템:</label>
-                <select class="u-fs-xs" id="aiFilterSubsystem" data-change="MeetingManager.renderActionItemsTracker" style="min-width:110px;">
+                <select class="u-fs-xs" id="aiFilterSubsystem" data-change="ActionList.render" style="min-width:110px;">
                   <option value="ALL">전체 서브시스템</option>
                 </select>
               </div>
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">상태:</label>
                 <span class="neo-chips" id="aiStatusChips" role="group" aria-label="상태 필터"></span>
-                <select class="u-fs-xs" id="aiFilterStatus" data-change="MeetingManager.renderActionItemsTracker" style="display:none;">
+                <select class="u-fs-xs" id="aiFilterStatus" data-change="ActionList.render" style="display:none;">
                   <option value="ALL">전체 상태</option>
                   <option value="진행">진행</option>
                   <option value="완료">완료</option>
@@ -174,18 +174,18 @@
               </div>
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">담당자:</label>
-                <select class="u-fs-xs" id="aiFilterAssignee" data-change="MeetingManager.renderActionItemsTracker" style="min-width:110px;">
+                <select class="u-fs-xs" id="aiFilterAssignee" data-change="ActionList.render" style="min-width:110px;">
                   <option value="ALL">전체 담당자</option>
                 </select>
               </div>
               <div class="filter-item">
                 <label class="u-bold u-fs-xs">검색:</label>
-                <input class="u-fs-xs" type="text" id="aiSearchInput" data-keyup="MeetingManager.renderActionItemsTracker" placeholder="Action Item명, 내용, 회의명" style="padding:2px 6px; width:160px;">
+                <input class="u-fs-xs" type="text" id="aiSearchInput" data-keyup="ActionList.render" placeholder="Action Item명, 내용, 회의명" style="padding:2px 6px; width:160px;">
               </div>
             </div>
           </div>
           <div class="table-container" style="max-height:420px;">
-            <table class="matrix-table" id="aiTrackerTable">
+            <table class="matrix-table" id="actionTable">
               <thead>
                 <tr>
                   <th style="width:40px;">No</th>
@@ -201,7 +201,7 @@
                   <th style="width:120px;">상태</th>
                 </tr>
               </thead>
-              <tbody id="aiTrackerTableBody"></tbody>
+              <tbody id="actionTableBody"></tbody>
             </table>
           </div>
         </div>

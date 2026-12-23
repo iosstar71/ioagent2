@@ -143,7 +143,7 @@ function updateMaxDeliverableRounds(newMax) {
   }
   updateDeliverableRoundDropdowns();
   renderStandardDeliverablesMetaTable();
-  renderDeliverablesTable();
+  DelivList.render();
   rebuildAll();
   showToast(`[산출물 제출 차수 설정] 1차 ~ ${maxR}차 운영으로 동기화되었습니다. (초과 차수 비선택 초기화 완료)`);
 }
@@ -299,7 +299,7 @@ var IdRules = {
     if (typeof defectData !== "undefined" && Array.isArray(defectData)) run("def", defectData, d => d.system);
     if (typeof patchData !== "undefined" && Array.isArray(patchData)) {
       run("pat", patchData, r => r.system);
-      if (typeof SimplePatch !== "undefined" && SimplePatch.render) SimplePatch.render();
+      if (typeof PatchList !== "undefined" && PatchList.render) PatchList.render();
     }
     wbsData.forEach(t => { if (t.reqId && reqMap[t.reqId]) t.reqId = reqMap[t.reqId]; });
     vocData.forEach(v => { if (v.reqLink && reqMap[v.reqLink]) v.reqLink = reqMap[v.reqLink]; });

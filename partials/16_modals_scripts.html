@@ -170,14 +170,14 @@
     <div class="modal" style="width: 720px; max-width: 94vw; max-height: 90vh; overflow-y: auto;">
       <div class="card-title">
         <span id="uaEditTitle">👤 멤버 편집</span>
-        <button class="btn btn-secondary btn-sm" data-click="UserAdmin.closeEdit">닫기</button>
+        <button class="btn btn-secondary btn-sm" data-click="AdminMemberList.closeEdit">닫기</button>
       </div>
       <div class="grid-2 u-gap-10 u-mb-10">
         <label class="ua-field"><span>멤버 ID (멤버 선택 ID)</span><input class="u-w100" type="text" id="uaEmpNo" maxlength="30"></label>
         <label class="ua-field"><span>이름</span><input class="u-w100" type="text" id="uaName" maxlength="50"></label>
       </div>
       <label class="ua-field u-mb-10"><span>부서 · 직책</span><input class="u-w100" type="text" id="uaDept" maxlength="100"></label>
-      <label class="ua-check"><input type="checkbox" id="uaSysAdmin" data-change="UserAdmin.syncEditRows"> <b>관리자</b> — 모든 프로젝트와 관리자(Admin)을 관리</label>
+      <label class="ua-check"><input type="checkbox" id="uaSysAdmin" data-change="AdminMemberList.syncEditRows"> <b>관리자</b> — 모든 프로젝트와 관리자(Admin)을 관리</label>
       <label class="ua-check" id="uaPwdResetRow"><input type="checkbox" id="uaPwdReset"> 암호를 초기값(1234)으로 되돌림 — 바꾸고 싶으면 멤버가 [🔑 암호 변경]에서 바꿈</label>
       <div class="ua-sub-title">프로젝트별 권한</div>
       <div class="pm-hint" id="uaAdminNote" style="display:none;">관리자는 모든 프로젝트에 자동으로 들어가므로 프로젝트별 권한을 따로 주지 않습니다.</div>
@@ -188,8 +188,8 @@
         </table>
       </div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-12">
-        <button class="btn btn-secondary btn-sm" data-click="UserAdmin.closeEdit">취소</button>
-        <button class="btn btn-primary btn-sm" data-click="UserAdmin.saveEdit">💾 저장</button>
+        <button class="btn btn-secondary btn-sm" data-click="AdminMemberList.closeEdit">취소</button>
+        <button class="btn btn-primary btn-sm" data-click="AdminMemberList.saveEdit">💾 저장</button>
       </div>
 <template data-edition="workgroup">
     </div>
@@ -303,6 +303,7 @@
   <script src="static/js/core/app-store.js"></script>
   <script src="static/js/core/permissions.js"></script>
   <script src="static/js/core/datasets.js"></script>
+  <script src="static/js/core/lists.js"></script>
 <template data-edition="workgroup">
   <!-- WBS Enterprise ver1.0.4 Core Modular Scripts -->
 

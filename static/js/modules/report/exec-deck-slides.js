@@ -414,7 +414,7 @@ Object.assign(ExecDeck, {
     const rows = (c.m.subsystemRows || []);
     const allVocs = c.data.vocs || [];
     const allDefs = (typeof defectData !== "undefined" && Array.isArray(defectData))
-      ? defectData.filter(d => d && (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : (d.status)) !== "삭제")
+      ? defectData.filter(d => d && (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) !== "삭제")
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);
@@ -759,7 +759,7 @@ Object.assign(ExecDeck, {
         const vc = allVocs.filter(v => v.system === sys && v.status !== "삭제" && v.category !== "버그");
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
-        const dfDone = df.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) === "완료").length;
+        const dfDone = df.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) === "완료").length;
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,
@@ -859,7 +859,7 @@ Object.assign(ExecDeck, {
               issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim().replace(/\s*\r?\n\s*/g, " "), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
             }
           });
-          allDefs.filter(d => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(d) : d.status) !== "완료").slice(0, 4).forEach(d => {
+          allDefs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : d.status) !== "완료").slice(0, 4).forEach(d => {
             const j = (typeof Metrics !== "undefined" && Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
@@ -935,7 +935,7 @@ Object.assign(ExecDeck, {
             judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
             let open = 0, severeOpen = 0;
             allDefs.forEach(item => {
-              const st = typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(item) : (item.status || "대기");
+              const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(item) : (item.status || "대기");
               const j = typeof Metrics !== "undefined" && Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
               byJudge[j] = (byJudge[j] || 0) + 1;
               if (st !== "완료") { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
@@ -943,7 +943,7 @@ Object.assign(ExecDeck, {
             return { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
           })()
         : Metrics.defectStats(allVocs, refDate);
-      const openDefs = allDefs.filter(x => (typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : x.status) !== "완료");
+      const openDefs = allDefs.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료");
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];
@@ -963,7 +963,7 @@ Object.assign(ExecDeck, {
                 const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
                 return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                   { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                  typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.status || "대기")];
+                  typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : (x.status || "대기")];
               }), 0.38);
           } else {
             els.push(R(4.62, 1.16, 5.85, 2.8, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -976,7 +976,7 @@ Object.assign(ExecDeck, {
               const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
               return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                 { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
-                typeof SimpleDefects !== "undefined" ? SimpleDefects._getDefectStatus(x) : (x.status || "대기")];
+                typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : (x.status || "대기")];
             }), 0.38);
         }
         addSlide({ name: pageTitle("테스트 결함 현황", pIdx, defPages.length), els });
@@ -986,8 +986,8 @@ Object.assign(ExecDeck, {
     // Slides 8+: 서브시스템별 주간보고 (미니 로드맵 3종 지원 + 자동 페이지 분할)
 
     // ── 패치 실적 및 계획 (금주 진행 · 이후 계획) ──────────────────────────
-    if (on("patch") && typeof SimplePatch !== "undefined") {
-      const pWk = SimplePatch.forWeek(c.wObj && c.wObj.startDate, c.wObj && c.wObj.endDate);
+    if (on("patch") && typeof PatchList !== "undefined") {
+      const pWk = PatchList.forWeek(c.wObj && c.wObj.startDate, c.wObj && c.wObj.endDate);
       toc.push(["패치 실적 및 계획", slides.length + 1]);
       const els = headA4(`패치 실적 및 계획 — 금주 ${pWk.current.length}건 · 이후 계획 ${pWk.planned.length}건`);
       // 다른 쪽의 표와 같은 drawTable (머리 색 · 선 · 강조선 · 제목 모양 통일)
@@ -995,7 +995,7 @@ Object.assign(ExecDeck, {
       const drawPatchTbl = (titleTxt, rows, startY, maxY) => {
         els.push(T(0.36, startY, W - 0.72, 0.24, [p(titleTxt, TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
         const list = rows.length ? rows.map(r => [r.patchDate || "-", { text: r.system || "-", bold: true }, r.title || "-",
-          SimplePatch.formatTargets(r.targets), { text: r.status || "진행전", color: r.status === "완료" ? CLR.OK : CLR.BODY }])
+          PatchList.formatTargets(r.targets), { text: r.status || "진행전", color: r.status === "완료" ? CLR.OK : CLR.BODY }])
           : [[{ text: "해당 패치 항목 없음", span: PCOLS.length, color: CLR.MUTE }]];
         return drawTable(els, 0.36, startY + 0.28, PCOLS, list, 0.30, { maxY, label: titleTxt.replace(/ \(\d+건\)$/, "") }) + 0.14;
       };
@@ -1033,7 +1033,7 @@ Object.assign(ExecDeck, {
         return { text: n.toFixed(2), color: n > 1 ? CLR.RED : (f === "actual" && n < Metrics.mm(planV) ? CLR.WARN : undefined) };
       };
       // 한 사람 = 두 줄 (위 계획 · 아래 실적), 맨 왼쪽 서브시스템은 같은 서브시스템끼리 병합 — 순서는 화면과 같음
-      const people = Staffing.ordered(stfRows);
+      const people = StaffList.ordered(stfRows);
       // 지난 달: 머리 칸 회색 글자, 실적 줄은 옅은 파랑 바탕 (계획 줄과 구분) · 기준 월은 옅은 주황
       const PAST_ACT = "EAF1FB";
       const monFill = (k, f) => (k === ref ? CLR.ORG_BG : (k < ref && f === "actual" ? PAST_ACT : undefined));

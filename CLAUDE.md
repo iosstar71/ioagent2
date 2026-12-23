@@ -54,9 +54,9 @@
 | [Workgroup] 서버 관리 프로그램 (화면 Streamlit · cmd) | `workgroup/admin_console/` — 화면 `views/` · 메뉴 `app.py` `PAGES`, cmd `admin_cli.py`, 공통 `services/` (서버 API `ServerApi` · 시작/중지 · app.ini · 로그), 시험 `tests/test_admin_console.py` (조립 폴더에서) |
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
 | 담당 서브시스템 여러 개("W1,W2") · 고르기 창 | 규칙 `core/data-registry.js` (`SubsysList`, `Permission.ownSubsystems`) · 서버 `permission.py` (`owns`), 고르기 `master-subsystem.js` (`SubsysPicker`) |
-| 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`Staffing`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `exec-deck-slides.js` (`staffing` — 고를 때만) |
+| 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`StaffList`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `exec-deck-slides.js` (`staffing` — 고를 때만) |
 | 내 업무 (이번 주 내 Task · 주간보고 상태 · 확인 알림) | `modules/todo/my-work.js` (`MyWork`), 확인 알림 `check-list.js` · 내 할 일 `todo-center.js` |
-| 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`SimpleDefects` `SimplePatch` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
+| 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`DefectList` `PatchList` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
 | 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
 | PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows` · 점검 `layoutIssues`), 주간보고 `exec-deck-slides.js` (`drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
