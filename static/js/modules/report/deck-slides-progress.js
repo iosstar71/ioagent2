@@ -361,14 +361,15 @@ Object.assign(ExecDeck.SLIDES, {
         ["전체", 0.64], ["미결", 0.63], ["조치율", 0.64]
       ], tr, RH, { groups: [["구분", 3], ["WBS 공정", 3], ["요구사항 (REQ)", 3], ["VOC 처리", 3], ["테스트 결함", 3]], label: t1Label });
 
-      // ② SDLC 매트릭스: 남은 자리에 다 들어가면 이 장에, 아니면 묶음마다 따로 장 (행이 많으면 (계속) 장으로)
+      // ② 단계별 매트릭스: 남은 자리에 다 들어가면 이 장에, 아니면 묶음마다 따로 장 (행이 많으면 (계속) 장으로)
       const groups = on("sdlc") ? (c.data.sdlc && c.data.sdlc.length ? c.data.sdlc : WeeklyExport._sdlc()) : [];
       const sdlcCols = (g, fixedW) => {
         const cw = ((W - 0.72) - fixedW) / (g.phases.length + 1);
         return [["도메인", fixedW / 2, "l"], ["파트", fixedW / 2, "l"]].concat(g.phases.map(ph => [`${ph.name} (${ph.weight}%)`, cw])).concat([["합계", cw]]);
       };
       const sdlcRows = g => {
-        const parse = s2 => { const mm = String(s2).match(/(\d+)%\s*\/\s*(\d+)%\s*\((\d+)%\)/); return mm ? { text: `${mm[1]}%/${mm[2]}% (${mm[3]}%)`, color: rateColor(+mm[3]) } : { text: String(s2) }; };
+        const parse = s2 => { const mm = String(s2).match(/(\d+)%\s*\/\s*(\d+)%\s*\((\d+)%\)/); if (mm && +mm[1] <= 0 && +mm[2] <= 0) return { text: "-", color: CLR.SUB };   // 계획 전 (화면과 같게)
+          return mm ? { text: `${mm[1]}%/${mm[2]}% (${mm[3]}%)`, color: rateColor(+mm[3]) } : { text: String(s2) }; };
         return g.rows.map(r => [r[0], { text: r[1], bold: true }].concat(r.slice(2).map(parse)));
       };
       const SRH = ExecDeck.rowMin(TYPO.CAP) + 0.03, SHEAD = ExecDeck.rowMin(TYPO.TH) + ExecDeck.lineH(TYPO.TH);
@@ -376,7 +377,7 @@ Object.assign(ExecDeck.SLIDES, {
       const sdlcInline = groups.length > 0 && !els.cont && topEnd + inlineNeed <= BOT;
       if (sdlcInline) {
         let sy = topEnd + 0.24;
-        els.push(T(0.36, sy, W - 0.72, 0.24, [p("② 단계별 종합 공정 매트릭스 (SDLC — 계획 / 실적 (달성률))", TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(0.36, sy, W - 0.72, 0.24, [p("② 단계별 종합 공정 매트릭스 (계획 / 실적 (달성률))", TYPO.SUB, { bold: true, color: CLR.INK })]));
         sy += 0.28;
         groups.forEach(g => {
           els.push(T(0.36, sy, W - 0.72, 0.20, [p(`▪ ${g.name}`, TYPO.TH, { bold: true, color: CLR.SUB })]));
@@ -385,13 +386,34 @@ Object.assign(ExecDeck.SLIDES, {
       }
       addSlide({ name: "요구사항 · VOC · 결함 현황", els });
 
+      // 유형마다 장을 만들면 한두 줄짜리 장이 많아지므로, 들어가는 만큼 한 장에 이어 그림
       if (!sdlcInline && groups.length) {
+        const need = g => 0.26 + SHEAD + 0.32 * g.rows.length, open = () => headA4("단계별 종합 공정 매트릭스 (계획 / 실적 (달성률))");
+        let sEls = open(), y = 0.90;
+        const flush = () => addSlide({ name: "단계별 매트릭스", els: sEls });
         groups.forEach(g => {
-          const sEls = headA4(`단계별 종합 공정 매트릭스 — ${g.name}`);
-          drawTable(sEls, 0.36, 1.00, sdlcCols(g, 1.9), sdlcRows(g), 0.32);
-          addSlide({ name: "SDLC 매트릭스", els: sEls });
+          if (y > 0.90 && (sEls.cont || y + need(g) > BOT)) { flush(); sEls = open(); y = 0.90; }
+          sEls.push(T(0.36, y, W - 0.72, 0.22, [p(`▪ ${g.name}`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+          y = drawTable(sEls, 0.36, y + 0.26, sdlcCols(g, 1.9), sdlcRows(g), 0.32) + 0.20;
         });
+        flush();
       }
     }
+  },
+  // 요구사항별 진척: 서브시스템 한 줄씩 (작성 시점 자료 reqProg — 이 자료가 없는 예전 보고서에는 장을 만들지 않음)
+  reqprog(K) {
+    const { c, on, W, TYPO, CLR, T, p, headA4, drawTable, addSlide } = K;
+    const list = c.data.reqProg || [];
+    if (!on("reqprog") || !list.length) return;
+    const els = headA4("요구사항별 진척 현황"), hold = list.some(d => d.hold), pct = v => v === null ? "-" : `${v}%`;
+    const warn = (v, color) => ({ text: `${v}`, bold: v > 0, color: v > 0 ? color : CLR.BODY });
+    const row = d => [d.domain, { text: d.sys, bold: true, color: CLR.INK }, { text: `${d.total}`, bold: true }, `${d.done}`, `${d.prog}`, warn(d.late, CLR.RED), `${d.ready}`]
+      .concat(hold ? [`${d.hold}`] : [], [pct(d.p), { text: pct(d.a), bold: true }, warn(d.none, CLR.RED), { text: `${d.unlinked}`, color: CLR.SUB }]);
+    const cw = hold ? 4 / 6 : 0.80;
+    const end = drawTable(els, 0.36, 1.00, [["도메인", 1.25, "l"], ["파트", 1.20, "l"], ["전체", cw], ["완료", cw], ["진행", cw], ["지연", cw], ["진행전", cw]]
+      .concat(hold ? [["보류", cw]] : [], [["계획", 0.84], ["실적", 0.84], ["Task 없는 요구사항", 1.0], ["요구사항 없는 Task", 0.98]]), list.map(row), 0.32,
+      { groups: [["구분", 2], ["요구사항 상태 (건)", hold ? 6 : 5], ["진척률", 2], ["연결 안 된 것", 2]], label: "요구사항별 진척 현황" });
+    els.push(T(0.36, end + 0.08, W - 0.72, 0.36, [p("※ 지연 = 계획 종료일이 지났는데 끝나지 않은 Task 가 있는 요구사항 · 진척률 = 요구사항에 연결된 Task 만 계산", TYPO.CAP, { color: CLR.SUB })]));
+    addSlide({ name: "요구사항별 진척", els });
   }
 });

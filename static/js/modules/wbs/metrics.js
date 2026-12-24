@@ -91,6 +91,27 @@ var Metrics = {
     const added = v.filter(r => r.origin === "추가").length;
     return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), initial: v.length - added, added };
   },
+  // 요구사항별 진척 (한 서브시스템): 요구사항 하나는 위에서부터 처음 맞는 한 상태에만 — 삭제는 세지 않음
+  //  완료(요구사항 상태) → 보류(요구사항 상태) → none 연결 Task 없음 → late 계획 종료일이 지났는데 안 끝난 Task 있음 → prog 시작한 Task 있음 → ready
+  //  p · a: 연결된 Task 의 가중 평균 (없으면 null), unlinked: (살아 있는) 요구사항에 연결되지 않은 Task 수
+  REQ_STATES: ["late", "prog", "ready", "hold", "done", "none"],
+  reqProgress(reqs, leaves, refDate) {
+    const live = (reqs || []).filter(r => r && !this.isDel(r)), by = new Map(live.map(r => [r.id, []]));
+    let unlinked = 0;
+    (leaves || []).forEach(t => { const l = by.get(t.reqId); if (l) l.push(t); else unlinked++; });
+    const part = ts => { const v = WBSEngine.leafProgress(ts); return ts.length ? { p: v.p, a: v.a } : { p: null, a: null }; };
+    const rows = live.map(req => {
+      const ts = by.get(req.id);
+      const state = this.REQ_DONE.indexOf(req.status) !== -1 ? "done" : this.isHold(req) ? "hold" : !ts.length ? "none"
+        : ts.some(t => (parseFloat(t.aProg) || 0) < 100 && t.pEnd && refDate && t.pEnd < refDate) ? "late"
+        : ts.some(t => (parseFloat(t.aProg) || 0) > 0 || t.aStart) ? "prog" : "ready";
+      return Object.assign({ req, state, n: ts.length }, part(ts));
+    });
+    rows.sort((x, y) => this.REQ_STATES.indexOf(x.state) - this.REQ_STATES.indexOf(y.state));
+    const out = { rows, total: live.length, unlinked };
+    this.REQ_STATES.forEach(k => { out[k] = rows.filter(x => x.state === k).length; });
+    return Object.assign(out, part([].concat(...by.values())));
+  },
   // byJudge: 판정별, byStage: 단계별 × 판정별 (단계 빈 값은 "")
   vocStats(list) {
     const v = (list || []).filter(r => r && !this.isDel(r));

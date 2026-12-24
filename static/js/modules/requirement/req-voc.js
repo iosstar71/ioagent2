@@ -43,8 +43,8 @@ var ReqList = {
   // 엑셀에서 읽은 행 (열 정의대로 읽은 뒤) — 구분은 추가 / 초기 두 가지
   fromExcel(r) { r.origin = /추가|added/i.test(String(r.origin || "")) ? "추가" : "초기"; return r; },
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
-  cellTasks(r) { return `<b>${ReqList._tasks(r).length}</b>개`; },
-  cellAvg(r) { const t = ReqList._tasks(r); return `<b>${t.length ? Math.round(t.reduce((a, x) => a + (parseFloat(x.aProg) || 0), 0) / t.length) : 0}%</b>`; },
+  cellTasks(r) { const n = ReqList._tasks(r).length; return n ? `<b>${n}</b>개` : `<b class="u-c-warning">${I18N.t("Task 없음")}</b>`; },
+  cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${WBSEngine.leafProgress(t).a}%</b>` : "-"; },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
       + `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("req", ListKit.rk(r))}" title="삭제">×</button></div>`;

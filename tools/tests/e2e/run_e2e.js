@@ -1346,6 +1346,24 @@ async function main() {
     });
     check("Phase progress: cells show 지연 n (· 기준선 +N일) and open that phase in WBS; [3] deliverables by phase; [4] VOC by stage",
       /지연 1/.test(s16.cell) && s16.deliv >= 3 && s16.vocStage && s16.wbs.tab === "tab-wbs" && s16.wbs.sys !== "ALL" && s16.wbs.phase !== "ALL" && s16.wbs.rows > 0, JSON.stringify(s16));
+    // 요구사항별 진척: 모든 유형 · 상태 합 = 전체 · 개선과제형은 처음부터 펼침 · 누르면 펼침/접힘, 단계별 표에 개선과제형 포함, PPT · 스냅샷도 같은 줄
+    const rqp = await sx.evaluate(async () => {
+      GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 400));
+      const o = {}, q = s => document.querySelectorAll("#reqProgressTable " + s), rows = ReqProgress.reportRows();
+      o.sys = q(".rp-toggle").length; o.want = rows.length;
+      o.sum = rows.every(d => d.done + d.hold + d.prog + d.late + d.ready + d.none === d.total);
+      const isReq = s => subsystemsMeta.find(m => m.name === s).type === "REQ", open = () => [...q('.rp-toggle[aria-expanded="true"]')].map(b => b.textContent.replace(/[▾▸]/g, "").trim());
+      o.open = open().length > 0 && open().every(isReq);
+      const b = [...q(".rp-toggle")].find(x => x.getAttribute("aria-expanded") === "false"), name = b.textContent.replace(/[▾▸]/g, "").trim();
+      b.click(); o.opened = open().includes(name); ReqProgress.toggle(name); o.closed = !open().includes(name);
+      o.phase = subsystemsMeta.every(m => [...document.querySelectorAll("#phaseMatrixContainer tbody td:nth-child(2)")].some(td => td.textContent.trim() === m.name));
+      const deck = ExecDeck.build(ExecDeck.week().weekNum || ExecDeck.week());
+      o.slide = deck.slides.some(x => x.name === "요구사항별 진척"); o.issues = ExecDeck.layoutIssues(deck).length;
+      o.snap = WeeklyExport.takeSnapshot(weeklyReportsData.find(r => r.startDate && r.nextEndDate)).reqProg.length;
+      return o;
+    });
+    check("Progress by requirement: every type in one table, states add up, improvement type open first, phase table covers every subsystem, weekly PPT slide",
+      rqp.sys > 1 && rqp.sys === rqp.want && rqp.sum && rqp.open && rqp.opened && rqp.closed && rqp.phase && rqp.slide && !rqp.issues && rqp.snap === rqp.want, JSON.stringify(rqp));
     // 투입 인력 (PM 이상): 샘플 9명 · 직접 고친 계획은 [기간으로 계획 채우기] 에도 그대로 · 실적 = 계획은 빈 칸만 · PPT 는 골랐을 때만
     const stf = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

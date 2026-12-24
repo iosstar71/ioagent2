@@ -64,7 +64,6 @@ var WeeklyExport = {
     };
   },
   _actionsOfWeek(start, end) {
-    if (typeof MeetingManager === "undefined") return [];
     return MeetingManager.getAllActionItems().filter(a => !Metrics.isDel(a) && (
       (a.meetingDate >= start && a.meetingDate <= end) ||
       (a.dueDate && a.dueDate >= start && a.dueDate <= end) ||
@@ -129,9 +128,10 @@ var WeeklyExport = {
       meetingsCur: this._meetings(rep.startDate, rep.endDate),
       meetingsNext: this._meetings(rep.nextStartDate, rep.nextEndDate),
       actions: this._actionsOfWeek(rep.startDate, rep.endDate),
-      // 경영 보고 장표용: S-커브 계획선(주차별) · 단계별 종합 공정 매트릭스(SDLC 만)
+      // 경영 보고 장표용: S-커브 계획선(주차별) · 단계별 종합 공정 매트릭스(모든 유형) · 요구사항별 진척(서브시스템 한 줄씩)
       planCurve: this._planCurve(),
       sdlc: this._sdlc(),
+      reqProg: ReqProgress.reportRows(),
       // 경영 보고 장표용: 지연 과업 · 마일스톤
       delayed: (wbsData || []).filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed")
         .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: Who.name(t.owner) || "", bVar: Baseline.varOf(t, projectConfig) })),

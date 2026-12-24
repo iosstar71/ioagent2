@@ -54,13 +54,13 @@ var ScreenRender = {
     "tab-voc": () => VocList.render(),
     // 산출물 · 게시판은 Workgroup 에만 있는 화면
     "tab-deliverables": () => { if (typeof DelivList.render === "function") DelivList.render(); },
-    "tab-notices": () => { if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.renderAll) NoticeCommManager.renderAll(); },
+    "tab-notices": () => { NoticeCommManager.renderAll(); },
     "tab-defects": () => { DefectList.render(); },
     "tab-patch": () => { PatchList.render(); },
     "tab-dep": () => DepList.render(),
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
-      if (typeof ReportTabs !== "undefined") { if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); }
+      if (ReportTabs.cur === "deck") ReportTabs.renderDeck();
     },
     "tab-meeting": () => MeetingManager.init(),
     "tab-staffing": () => StaffList.render(),
@@ -151,7 +151,7 @@ var THEME_ALIASES = {
 };
 const STANDARD_THEMES = THEMES.map(t => t.id);
 function defaultTheme() {
-  const t = typeof APP_CONFIG !== "undefined" ? APP_CONFIG.defaultTheme : "";
+  const t = APP_CONFIG.defaultTheme;
   if (STANDARD_THEMES.indexOf(t) !== -1) return t;
   return THEME_ALIASES[t] || STANDARD_THEMES[0];
 }
@@ -200,10 +200,10 @@ function changeTheme(theme) {
 var SecFold = {
   _state: {},
   _defaults: {
-    // 단계별 진척 (#tab-matrix): 핵심 2개 펼침, 보조 2개 접힘
+    // 단계별 진척 (#tab-matrix): 종합 · 단계별 · 요구사항별 펼침, VOC 접힘
     "pm:integrated": true,
     "pm:sdlc": true,
-    "pm:enh": false,
+    "pm:enh": true,
     "pm:voc": false,
     // 프로젝트 설정 (#tab-master)
     "ms:proj": true,
@@ -273,7 +273,7 @@ var SecFold = {
     const cards = this._groupCards(group);
     const allOpen = cards.length > 0 && cards.every(c => this.isOpen(c.getAttribute("data-fold-key")));
     btn.textContent = allOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침";
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(btn);
+    I18N.translateTree(btn);
   },
   setBrief(id, html) {
     const el = document.getElementById(id);

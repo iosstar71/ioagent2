@@ -63,10 +63,10 @@ def build(root=None):
 # 안내서 · 매뉴얼 머리의 버전 표기를 app.ini 버전으로 (버전을 올릴 때 이 스크립트를 돌림 — 손으로 고치다 빠뜨리지 않게)
 #  머리 줄의 정해진 꼴만 바꿈 (릴리즈 노트의 예전 버전은 그대로)
 DOC_STAMPS = [
-    ("conf/app.ini", "README.txt", [r"(IOSTAR-PM SimpleL v)\d+\.\d+\.\d+", r"(IOSTAR-PM-SimpleL_v)\d+\.\d+\.\d+"]),
-    ("conf/app.ini", "manual.html", [r"(<title>IOSTAR-PM SimpleL v)\d+\.\d+\.\d+", r"(<p>IOSTAR-PM SimpleL v)\d+\.\d+\.\d+"]),
-    ("workgroup/conf/app.ini", "workgroup/README.txt", [r"(PM Hub — IOSTAR-PM Workgroup v)\d+\.\d+\.\d+"]),
-    ("workgroup/conf/app.ini", "workgroup/webapp/manual.html", [r"(<title>PM Hub \(IOSTAR-PM Workgroup\) v)\d+\.\d+\.\d+", r"(<p>IOSTAR-PM Workgroup v)\d+\.\d+\.\d+"]),
+    ("conf/app.ini", "README.txt", [r"(IOSTAR-PM SimpleL v)\d+(?:\.\d+)+", r"(IOSTAR-PM-SimpleL_v)\d+(?:\.\d+)+"]),
+    ("conf/app.ini", "manual.html", [r"(<title>IOSTAR-PM SimpleL v)\d+(?:\.\d+)+", r"(<p>IOSTAR-PM SimpleL v)\d+(?:\.\d+)+"]),
+    ("workgroup/conf/app.ini", "workgroup/README.txt", [r"(PM Hub — IOSTAR-PM Workgroup v)\d+(?:\.\d+)+"]),
+    ("workgroup/conf/app.ini", "workgroup/webapp/manual.html", [r"(<title>PM Hub \(IOSTAR-PM Workgroup\) v)\d+(?:\.\d+)+", r"(<p>IOSTAR-PM Workgroup v)\d+(?:\.\d+)+"]),
 ]
 
 

@@ -153,6 +153,13 @@ function build(S) {
     delete w23.depItems;   // 예전 작성 화면의 체크 · 한 줄 조치 — 지금은 자동 수집만
     if (w23.snapshot) { delete w23.snapshot.predHit; w23.snapshot.depReport = W23_DEP_REPORT; }
   }
+  // 작성 완료 스냅샷: 단계별 표의 개선과제형 · 요구사항별 진척 (앱의 WeeklyExport._sdlc · ReqProgress.reportRows 로 만든 것을 그대로)
+  S.weeklyReportsData.forEach(r => {
+    const s = r.snapshot;
+    if (!s || !s.sdlc) return;
+    s.sdlc = s.sdlc.filter(g => g.name !== SNAP_REQ_PHASE.name).concat([SNAP_REQ_PHASE]);
+    s.reqProg = SNAP_REQ_PROG;
+  });
   // 예전 판정 값(결함 · 이슈)이 남은 VOC → 지금 판정 (앱의 Migrate 와 같은 규칙)
   const JUDGE = { "결함": "오류", "버그": "오류", "이슈": "미판정" };
   S.vocData.forEach(x => { if (JUDGE[x.judge]) x.judge = JUDGE[x.judge]; });
@@ -160,6 +167,13 @@ function build(S) {
   return S;
 }
 
+const SNAP_REQ_PHASE = {"name": "설비/센서 텔레메트리 연계형 (4단계)", "phases": [{"name": "설비통신 인터페이스설계", "weight": 20}, {"name": "PLC/센서 데이터수집연계", "weight": 35}, {"name": "가동률/미소정지 로직구현", "weight": 30}, {"name": "라인 시운전 및 종합안정화", "weight": 15}], "rows": [["공정개선", "OEE", "100% / 100% (100%)", "57% / 45% (79%)", "3% / 5% (167%)", "0% / 0% (100%)", "40% / 35% (88%)"]]};
+const SNAP_REQ_PROG = [
+  {"sys": "PMO", "total": 3, "unlinked": 6, "late": 0, "prog": 3, "ready": 0, "hold": 0, "done": 0, "none": 0, "p": 39, "a": 39, "domain": "관리공통"},
+  {"sys": "MES", "total": 6, "unlinked": 9, "late": 1, "prog": 2, "ready": 2, "hold": 0, "done": 1, "none": 0, "p": 52, "a": 51, "domain": "생산운영"},
+  {"sys": "QMS", "total": 6, "unlinked": 10, "late": 1, "prog": 4, "ready": 0, "hold": 0, "done": 0, "none": 1, "p": 53, "a": 50, "domain": "생산운영"},
+  {"sys": "OEE", "total": 5, "unlinked": 6, "late": 1, "prog": 2, "ready": 0, "hold": 1, "done": 1, "none": 0, "p": 44, "a": 39, "domain": "공정개선"}
+];
 // 위 W23 종합 보고서 스냅샷의 줄 (앱의 DepStatus.reportData 로 만든 것을 그대로 — 작성 완료 시점 자료라 고정)
 const W23_DEP_REPORT = [
     {"kind": "dep", "system": "OEE", "id": "DEP-004", "title": "2호기 CNC 계측기 설치용 설비 정지 (4시간)", "cat": "일반작업 · 설비 정지", "party": "생산2팀", "date": "06-03", "left": "D+1", "warnCode": "late", "warn": "지연", "owner": "강센서 선임", "action": "생산2팀과 6/10 재요청 — 정지 일정 협의 중"},

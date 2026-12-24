@@ -17,13 +17,12 @@ var RecordPanel = {
       title: r => r.name, get fields() { return ListKit.panelFields("req"); },
       extra: r => {
         const tasks = (wbsData || []).filter(t => t.reqId && t.reqId === r.id && t.isLeaf);
-        const avg = tasks.length ? Math.round(tasks.reduce((a, t) => a + (parseFloat(t.aProg) || 0), 0) / tasks.length) : 0;
-        return `<div class="rec-section"><div class="rec-section-title">🔗 연결된 Task <b>${tasks.length}</b> · 평균 실적 <b>${avg}%</b></div>`
+        return `<div class="rec-section"><div class="rec-section-title">🔗 연결된 Task <b>${tasks.length}</b> · 평균 실적 <b>${tasks.length ? WBSEngine.leafProgress(tasks).a + "%" : "-"}</b></div>`
           + (tasks.length ? `<ul class="rec-list">${tasks.slice(0, 12).map(t => `<li><code>${escapeHtml(t.id)}</code> ${escapeHtml(t.name || "")} <b>${parseFloat(t.aProg) || 0}%</b></li>`).join("")}</ul>` : `<div class="rec-empty">연결된 Task 가 없습니다.</div>`) + `</div>`;
       }
     },
     defect: {
-      data: "defectData", rows: () => (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []), tab: "tab-defects", tbody: "defectTableBody", label: "테스트 결함",
+      data: "defectData", rows: () => defectData || [], tab: "tab-defects", tbody: "defectTableBody", label: "테스트 결함",
       after: ["DefectList.render", "renderDashboard", "renderPhaseMatrix", "persistChanges"],
       title: r => r.title || "(제목 없음)",
       get fields() { return ListKit.panelFields("defect"); }
@@ -43,7 +42,7 @@ var RecordPanel = {
         const targets = Array.isArray(r.targets) ? r.targets : [];
         const allT = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
         const key = r._uid || r.id || "";
-        return `<div class="rec-section"><div class="rec-section-title">🏷️ 패치대상 (복수 선택)</div><div class="patch-tgt-wrap" style="justify-content:flex-start;gap:6px;">`
+        return `<div class="rec-section"><div class="rec-section-title">🏷️ 패치대상 (복수 선택)</div><div class="patch-tgt-wrap rec-tgt">`
           + allT.map(t => `<button type="button" class="patch-tgt-chip${targets.includes(t) ? " is-on" : ""}" data-click="PatchList.toggleTarget" data-click-args="${UiEvents.args(key, t)}">${escapeHtml(t)}</button>`).join("")
           + `</div></div>`;
       }

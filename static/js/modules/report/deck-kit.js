@@ -7,7 +7,7 @@
 // =============================================================================
 Object.assign(ExecDeck, {
   // 그리는 순서 (목차 SECTIONS 의 표시 순서와 다를 수 있음 — sdlc 는 reqvoc 안에서)
-  SLIDE_ORDER: ["summary", "scurve", "roadmap", "reqvoc", "delay", "risks", "deps", "defect", "patch", "staffing", "domains", "sys"],
+  SLIDE_ORDER: ["summary", "scurve", "roadmap", "reqvoc", "reqprog", "delay", "risks", "deps", "defect", "patch", "staffing", "domains", "sys"],
   SLIDES: {},
 
   // 그리기 도구 (보고서 종류와 무관 — 주간보고 PPT · 종합보고서가 같이 씀): 색 · 글자 · 글상자 · 도형 · 글자 맞춤 · 프로젝트 기간 눈금 · 로드맵 레인

@@ -305,26 +305,15 @@ const ReportExporter = {
       return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeight(sys), leafTasks.length, `${pVal}%`, `${aVal}%`, `${rate}%`, delCnt];
     });
 
-    // SDLC 타입별로 서브시스템 그룹핑
-    const sdlcGroups = sdlcList.map(spec => {
-      const groupSystems = allSystems.filter(sys => {
-        const m = subsystemsMeta.find(x => x.name === sys);
-        if (m && m.type === "REQ") return false;
-        const curSpec = WBSEngine.getSubsystemSdlcSpec(sys);
-        return curSpec && curSpec.code === spec.code;
-      });
+    // 유형(SDLC · 개선과제)별로 서브시스템 묶음 — 화면의 단계별 진척표와 같은 묶음 · 같은 계산
+    const sdlcGroups = WBSEngine.phaseGroups(allSystems).map(({ spec, systems: groupSystems }) => {
       const rows = groupSystems.map(sys => {
         const domain = WBSEngine.getSubsystemDomain(sys);
         const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
         const row = [domain, sys];
         spec.phases.forEach(ph => {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
-          let pAvg = 0, aAvg = 0;
-          if (phTasks.length > 0) {
-            const wSum = phTasks.reduce((acc, t) => acc + (parseFloat(t.weight) || 1), 0) || 1;
-            pAvg = Math.round(phTasks.reduce((acc, t) => acc + (t.pProg * (parseFloat(t.weight) || 1)), 0) / wSum);
-            aAvg = Math.round(phTasks.reduce((acc, t) => acc + (t.aProg * (parseFloat(t.weight) || 1)), 0) / wSum);
-          }
+          const { p: pAvg, a: aAvg } = WBSEngine.leafProgress(phTasks);
           const r = Metrics.achv(pAvg, aAvg);
           row.push(`${pAvg}% / ${aAvg}% (${r}%)`);
         });
@@ -337,8 +326,6 @@ const ReportExporter = {
       });
       return { spec, systems: groupSystems, rows };
     });
-
-    const sdlcRows = (sdlcGroups[0] && sdlcGroups[0].rows) ? sdlcGroups[0].rows : [];
 
     const integratedRows = allSystems.map(sys => {
       const rs = Metrics.reqStats(reqMasterData.filter(r => r.system === sys)), sysReqs = rs.list, reqDone = rs.done, reqRate = rs.rate;
@@ -355,7 +342,7 @@ const ReportExporter = {
 
       const vs = Metrics.vocStats(vocData.filter(v => v.system === sys)), sysVocs = vs.list, vocDone = vs.done, vocRate = vs.rate;
 
-      const domain = (typeof WBSEngine !== "undefined") ? WBSEngine.getSubsystemDomain(sys) : "공통";
+      const domain = WBSEngine.getSubsystemDomain(sys);
       return [
         domain,
         sys,
@@ -394,7 +381,6 @@ const ReportExporter = {
       cntDel,
       cntReady,
       subsystemRows,
-      sdlcRows,
       integratedRows,
       delivStats
     };

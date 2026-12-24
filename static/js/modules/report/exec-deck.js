@@ -18,7 +18,8 @@ var ExecDeck = {
     { k: "scurve", l: "종합 공정 추이 (S-커브 · 주별 달성률)" },
     { k: "roadmap", l: "통합 추진 로드맵 (마스터 일정)" },
     { k: "reqvoc", l: "단계별 공정 · 요구사항 · VOC · 결함 매트릭스" },
-    { k: "sdlc", l: "단계별 종합 공정 매트릭스 (SDLC)" },
+    { k: "sdlc", l: "단계별 종합 공정 매트릭스 (모든 유형)" },
+    { k: "reqprog", l: "요구사항별 진척 현황 (서브시스템 한 줄씩)" },
     { k: "defect", l: "테스트 결함 현황 (판정별 · 조치율)" },
     { k: "patch", l: "패치 실적 및 계획 (금주 진행 · 이후 계획)" },
     // 투입 인력: 묶음(PRESETS)에 넣지 않음 — PM 이상이 골라서만 넣음
@@ -31,9 +32,9 @@ var ExecDeck = {
   ],
   PRESETS: [
     { id: "brief", name: "요약형", note: "표지 · 목차 · 종합 진척 · 지연/마일스톤", sections: ["toc", "summary", "delay", "risks", "deps"] },
-    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps"] },
-    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] },
-    { id: "domain", name: "도메인 요약형", note: "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "domains"] }
+    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "reqprog", "defect", "patch", "delay", "risks", "deps"] },
+    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "reqprog", "defect", "patch", "delay", "risks", "deps", "sys"] },
+    { id: "domain", name: "도메인 요약형", note: "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "reqprog", "defect", "patch", "delay", "risks", "deps", "domains"] }
   ],
   // 맨 앞 = 기본 (고른 적이 없으면 이것)
   ROADMAP_STYLES: [

@@ -416,6 +416,26 @@ function eq(name, got, want) {
   eq("sortAndAutoNumber: predecessors follow renumbered IDs (unknown kept)", r.map(t => t.pred || ""), ["", "", "", "1.2", "1.3, 7.7"]);
 }
 
+// ---- 요구사항별 진척 · 단계별 묶음 (모든 유형) ----
+{
+  const { Metrics: M, WBSEngine: E } = load({ projectConfig: { weightMode: "MANUAL", customSdlcTypes: [{ code: "T3", name: "3단계", phases: [{ key: "a", name: "분석" }] }], activeSdlcCodes: ["T3"] },
+    subsystemsMeta: [{ name: "O", type: "REQ" }, { name: "A", type: "SDLC", sdlcCode: "T3" }, { name: "B", type: "SDLC", sdlcCode: "T3" }],
+    ReqPhaseManager: { typeName: () => "개선형", getPhases: () => [{ key: "r", name: "요건" }] } });
+  E.weightMode = () => "MANUAL";
+  const t = (reqId, weight, pProg, aProg, pEnd, aStart) => ({ level: 4, isLeaf: true, reqId, weight, pProg, aProg, pEnd, aStart });
+  const reqs = [["R1", "완료"], ["R2", "진행"], ["R3", "진행"], ["R4", "진행전"], ["R5", "진행"], ["R6", "보류"], ["R7", "삭제"], ["R8", "진행"]].map(x => ({ id: x[0], status: x[1] }));
+  const leaves = [t("R1", 1, 100, 100, "2027-01-31"), t("R2", 3, 100, 50, "2027-02-10"), t("R2", 1, 100, 100, "2027-02-01"), t("R3", 1, 50, 50, "2027-03-31"), t("R4", 1, 0, 0, "2027-04-30"),
+    t("R7", 1, 0, 0, "2027-01-01"), t("", 1, 0, 0, "2027-01-01"), t("X9", 1, 0, 0, ""), t("R8", 1, 0, 0, "2027-04-30", "2027-02-20")];
+  const g = M.reqProgress(reqs, leaves, "2027-03-01");
+  eq("reqProgress: one state each, late first and 'no Task' last", g.rows.map(x => x.req.id + ":" + x.state), ["R2:late", "R3:prog", "R8:prog", "R4:ready", "R6:hold", "R1:done", "R5:none"]);
+  eq("reqProgress: states add up to the total; Tasks of deleted · unknown · empty requirements are unlinked",
+    [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
+  eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 63, null, 69, 50]);
+  eq("reqProgress: nothing to count", [M.reqProgress([], [], "2027-03-01")].map(x => [x.total, x.unlinked, x.p]), [[0, 0, null]]);
+  eq("leafProgress: all weights 0 → equal shares; no Tasks → 0", [E.leafProgress([t("", 0, 100, 40), t("", 0, 0, 20)]), E.leafProgress([])], [{ p: 50, a: 30, w: 0, all: 2 }, { p: 0, a: 0, w: 0, all: 0 }]);
+  eq("phaseGroups: subsystems of the same type together, improvement type included and last", E.phaseGroups(["O", "A", "B"]).map(x => [x.kind, x.spec.name, x.systems.join()]), [["SDLC", "3단계", "A,B"], ["REQ", "개선형", "O"]]);
+}
+
 // ---- Migrate ----
 {
   const { Migrate } = load();

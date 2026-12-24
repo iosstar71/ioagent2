@@ -1305,6 +1305,18 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 .pm-hint { font-size: var(--fs-xs, 11px); font-weight: 400; color: var(--text-muted); }
 .pm-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 6px 10px; background: var(--bg-main); border-radius: 6px; border: 1px solid var(--border-color); }
 .pm-group-head.alt { border-color: var(--tint-info); }
+/* 요구사항별 진척 (ReqProgress): 서브시스템 한 줄 → 누르면 요구사항 목록 */
+.rp-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
+.rp-toggle:hover { color: var(--primary); }
+#enhancementMatrixCard .table-container { max-height: none; }   /* 펼친 목록은 화면 스크롤 하나로 */
+.rp-chev { display: inline-block; width: 12px; color: var(--muted); }
+.rp-detail > td { padding: 6px 10px 10px 34px; background: var(--sub); }
+.rp-list { width: 100%; background: var(--card); }
+.rp-none { background: var(--warn-bg); color: var(--warn); }
+.rp-extra td { color: var(--muted); }
+.form-err { color: var(--bad); min-height: 1em; }
+#phaseDelivCard[hidden] { display: none; }
+.rec-tgt { justify-content: flex-start; gap: 6px; }
 td.pm-cell { cursor: pointer; }
 td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 .pm-iss { display: flex; flex-direction: column; gap: 1px; margin-top: 2px; font-size: var(--fs-2xs, 10px); font-weight: 700; line-height: 1.25; }

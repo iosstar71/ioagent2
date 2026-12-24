@@ -1,12 +1,11 @@
 // [Project Mgmt] 단계별 진척 현황 (SDLC · REQ 매트릭스)
 // -------------------------------------------------------------
-// [요건 8] 단계별 진척 현황 (SDLC 매트릭스 + REQ 매트릭스 + 요구사항·산출물·VOC 종합 진척표)
+// [요건 8] 단계별 진척 현황 (단계별 매트릭스 + 요구사항별 진척 + 요구사항·산출물·VOC 종합 진척표)
 // -------------------------------------------------------------
 function renderPhaseMatrix() {
   const phaseCardContainer = document.getElementById("phaseMatrixContainer");
-  const enhTbody = document.getElementById("enhancementMatrixBody");
   const intTbody = document.getElementById("integratedProgressBody");
-  if (!phaseCardContainer || !enhTbody || !intTbody) return;
+  if (!phaseCardContainer || !intTbody) return;
 
   const dFilterEl = document.getElementById("matrixDomainFilter");
   const sFilterEl = document.getElementById("matrixSubsystemFilter");
@@ -89,7 +88,7 @@ function renderPhaseMatrix() {
     const sysVocs = vocData.filter(v => v && v.system === sys && v.category !== "버그");
     const vs = Metrics.vocStats(sysVocs);
     const vOpen = vs.total - vs.done;
-    const sysDefs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
+    const sysDefs = (defectData || []).filter(d => {
       if (!d || d.system !== sys) return false;
       const st = DefectList._getDefectStatus(d);
       return !Metrics.isDel(st);
@@ -171,33 +170,16 @@ function renderPhaseMatrix() {
   `;
   intTbody.appendChild(sumRow);
 
-  // [요건 1-1, 1-3] Section 2 (Middle): 서브시스템에 매핑되어 있는 SDLC 타입만 진척 표출
-  const mappedSdlcSpecs = [];
-  const seenSdlcCodes = new Set();
-  allSystems.forEach(sys => {
-    const meta = subsystemsMeta.find(m => m.name === sys);
-    if (meta && meta.type === "REQ") return;
-    const curSpec = WBSEngine.getSubsystemSdlcSpec(sys);
-    if (curSpec && !seenSdlcCodes.has(curSpec.code)) {
-      seenSdlcCodes.add(curSpec.code);
-      mappedSdlcSpecs.push(curSpec);
-    }
-  });
+  // 단계별 진척: 서브시스템 유형(SDLC · 개선과제)마다 한 표
+  const groups = WBSEngine.phaseGroups(allSystems);
 
   const sdlcCard = document.getElementById("phaseMatrixCard");
   let sdlcTablesHtml = "";
-  if (mappedSdlcSpecs.length === 0) {
+  if (groups.length === 0) {
     if (sdlcCard) sdlcCard.style.display = "none";
   } else {
     if (sdlcCard) sdlcCard.style.display = "";
-    mappedSdlcSpecs.forEach((spec, sIdx) => {
-      const groupSystems = allSystems.filter(sys => {
-        const meta = subsystemsMeta.find(m => m.name === sys);
-        if (meta && meta.type === "REQ") return false;
-        const curSpec = WBSEngine.getSubsystemSdlcSpec(sys);
-        return curSpec && curSpec.code === spec.code;
-      });
-
+    groups.forEach(({ kind, spec, systems: groupSystems }, sIdx) => {
       const topThs = spec.phases.map(p => `<th colspan="3" class="col-phase sdlc-ph ${sIdx === 0 ? "" : "sdlc-ph-alt"}">${escapeHtml(p.name)} (${p.weight}%)</th>`).join("");
       const subThs = spec.phases.map(() => `<th>계획</th><th>실적</th><th>달성률</th>`).join("");
 
@@ -215,11 +197,8 @@ function renderPhaseMatrix() {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
           let pAvg = 0, aAvg = 0, wSum = 0;
           if (phTasks.length > 0) {
-            wSum = phTasks.reduce((acc, t) => acc + WBSEngine.wOf(t), 0);
-            const ew = t => wSum > 0 ? WBSEngine.wOf(t) : 1;
-            const eSum = wSum > 0 ? wSum : phTasks.length;
-            pAvg = Math.round(phTasks.reduce((acc, t) => acc + (t.pProg * ew(t)), 0) / eSum);
-            aAvg = Math.round(phTasks.reduce((acc, t) => acc + (t.aProg * ew(t)), 0) / eSum);
+            const v = WBSEngine.leafProgress(phTasks), eSum = v.all;
+            wSum = v.w; pAvg = v.p; aAvg = v.a;
             // 단계 합계는 서브시스템 가중치를 곱해 합침 (서브시스템 안은 100 기준 점수) — 아직 계획 전(계획 0 · 실적 0)인 칸은 합계에서 뺌
             if (!(pAvg <= 0 && aAvg <= 0)) {
               const sf = WBSEngine.sysWeight(sys) || 1;
@@ -293,7 +272,7 @@ function renderPhaseMatrix() {
         <div class="u-mb-16">
           <div class="pm-group-head${sIdx === 0 ? "" : " alt"}">
             <span class="u-bold u-fs-sm u-c-primary">
-              📂 <span>SDLC 유형:</span> <span>${escapeHtml(spec.name)}</span> (<span>${escapeHtml(spec.desc || "")}</span>) — <span>${I18N.tf("소속 서브시스템 {n}개", { n: groupSystems.length })}</span>
+              📂 <span>${kind === "REQ" ? "개선과제 유형:" : "SDLC 유형:"}</span> <span>${escapeHtml(spec.name)}</span>${spec.desc ? ` (<span>${escapeHtml(spec.desc)}</span>)` : ""} — <span>${I18N.tf("소속 서브시스템 {n}개", { n: groupSystems.length })}</span>
             </span>
           </div>
           <div class="table-container">
@@ -320,65 +299,14 @@ function renderPhaseMatrix() {
 
   phaseCardContainer.innerHTML = sdlcTablesHtml;
 
-  // Section 3 (Bottom): 개선타입(REQ) 서브시스템 요건별 진척 매트릭스
-  enhTbody.innerHTML = "";
-  const reqSystems = allSystems.filter(sys => {
-    const meta = subsystemsMeta.find(m => m.name === sys);
-    return meta && meta.type === "REQ";
-  });
-
-  const enhCard = enhTbody ? enhTbody.closest(".card") : null;
-  if (reqSystems.length === 0) {
-    if (enhCard) enhCard.style.display = "none";
-  } else {
-    if (enhCard) enhCard.style.display = "";
-    reqSystems.forEach(sys => {
-      const domain = WBSEngine.getSubsystemDomain(sys);
-      const sysReqs = reqMasterData.filter(r => r.system === sys);
-      if (sysReqs.length === 0) {
-        const distinctReqs = [...new Set(wbsData.filter(d => d.system === sys).map(d => d.reqId).filter(Boolean))];
-        distinctReqs.forEach(reqId => {
-          sysReqs.push({ id: reqId, system: sys, name: `${reqId} 개선 요건`, status: "진행" });
-        });
-      }
-
-      sysReqs.forEach(req => {
-        const linkedTasks = wbsData.filter(t => t.system === sys && t.reqId === req.id && t.isLeaf);
-        const taskCount = linkedTasks.length;
-        const pAvg = taskCount > 0 ? Math.round(linkedTasks.reduce((acc, t) => acc + t.pProg, 0) / taskCount) : 0;
-        const aAvg = taskCount > 0 ? Math.round(linkedTasks.reduce((acc, t) => acc + t.aProg, 0) / taskCount) : 0;
-        const rate = Metrics.achv(pAvg, aAvg);
-        const rateNA = pAvg <= 0 && aAvg <= 0;   // 계획 전
-
-        const row = document.createElement("tr");
-        row.innerHTML = `
-          <td><span class="badge pm-dom">${escapeHtml(domain)}</span></td>
-          <td><strong>${escapeHtml(sys)}</strong></td>
-          <td><span class="lvl-badge lvl-3">${escapeHtml(req.id)}</span></td>
-          <td>${escapeHtml(req.name)}</td>
-          <td class="u-tc"><b>${taskCount}</b>개</td>
-          <td class="u-tr">${pAvg}%</td>
-          <td class="u-tr"><strong>${aAvg}%</strong></td>
-          ${rateNA ? `<td class="rate-na u-tr">-</td>` : `<td class="u-tr u-bold ${PhaseView.rateCls(rate)}">${rate}%</td>`}
-          <td class="u-tc"><span class="status-tag ${aAvg >= 100 ? "tag-completed" : (aAvg >= pAvg ? "tag-progress" : "tag-delayed")}">${aAvg >= 100 ? "완료" : (aAvg > 0 ? "진행" : "대기")}</span></td>
-        `;
-        enhTbody.appendChild(row);
-      });
-    });
-  }
+  ReqProgress.render(allSystems);
   PhaseView.renderDeliv(allSystems, activeRounds);
   PhaseView.renderVoc(allSystems, selDomain === "ALL" && selSubsys === "ALL");
-  if (typeof SecFold !== "undefined") {
-    const sdlcSysCnt = allSystems.filter(sys => {
-      const m = subsystemsMeta.find(x => x.name === sys);
-      return !(m && m.type === "REQ");
-    }).length;
-    const enhRowCnt = enhTbody ? enhTbody.querySelectorAll("tr").length : 0;
+  {
     const vocTxt = sumVocOpen ? ` · <span class="wr-brief-warn">미결 VOC ${sumVocOpen}건</span>` : "";
     const defTxt = sumDefOpen ? ` · <span class="wr-brief-warn">미결 결함 ${sumDefOpen}건</span>` : "";
     SecFold.setBrief("pmBrief_integrated", `${allSystems.length}개 서브시스템 · 실적 ${avgWA}% (달성 ${avgWRate}%)${vocTxt}${defTxt}`);
-    SecFold.setBrief("pmBrief_sdlc", `${mappedSdlcSpecs.length}개 유형 · ${sdlcSysCnt}개 서브시스템`);
-    SecFold.setBrief("pmBrief_enh", `${reqSystems.length}개 서브시스템 · REQ ${enhRowCnt}건`);
+    SecFold.setBrief("pmBrief_sdlc", `${groups.length}개 유형 · ${allSystems.length}개 서브시스템`);
     SecFold.applyGroup("pm");
   }
 }

@@ -4,7 +4,7 @@
   "core/week-format.js": 1,
   "modules/dependency/dep-status.js": 1,
   "modules/meeting/meeting-template.js": 1,
-  "modules/progress/phase-matrix.js": 4,
+  "modules/progress/phase-matrix.js": 3,
   "modules/report/deck-template.js": 1,
   "modules/wbs/baseline-ui.js": 1,
   "modules/wbs/wbs-sheet-editor.js": 1,
