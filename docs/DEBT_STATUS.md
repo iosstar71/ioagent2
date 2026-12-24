@@ -27,9 +27,9 @@ A changed file must reduce each of its touch kinds (typeof inline hex oldcolor e
 | static/js/modules/staffing | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/todo | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/wbs | 2 | 0 | 0 | 2 | 0 | 0 | 0 |
-| static/js/modules/weekly | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
+| static/js/modules/weekly | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/simple | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/core | 7 | 7 | 0 | 1 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/board | 3 | 3 | 13 | 0 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/deliverable | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 173 | 285 | 96 | 47 | 0 | 0 | 0 |
+| **total** | 172 | 285 | 96 | 47 | 0 | 0 | 0 |

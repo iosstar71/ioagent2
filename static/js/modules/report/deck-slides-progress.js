@@ -235,8 +235,8 @@ Object.assign(ExecDeck.SLIDES, {
     // 통합 추진 로드맵: 서브시스템 4개씩 장을 나눔 (L2 + L3 를 같은 규칙으로 — drawRoadmapLane full)
     if (on("roadmap")) {
       mark("통합 추진 로드맵 (마스터 일정)");
-      // 한 장에 서브시스템 최대 4개 (L3 까지 보이는 줄 높이) — 넘으면 고르게 나눠 「(계속)」 장 (2026-12-24 사용자)
-      const RM_PER_PAGE = 4, rmChunks = [];
+      // 한 장에 서브시스템 최대 4개 (L3 까지 보이는 줄 높이) · 2레벨이면 8개 — 넘으면 고르게 나눠 「(계속)」 장
+      const RM_PER_PAGE = rmStyle === "gantt" ? 4 : ExecDeck.roadmapLevel(opt.roadmapLevel).per, rmChunks = [];
       const totalRows = rows.length;
       const pages = Math.max(1, Math.ceil(totalRows / RM_PER_PAGE)), perPage = Math.max(1, Math.ceil(totalRows / pages));
       for (let i = 0; i < totalRows; i += perPage) rmChunks.push(rows.slice(i, i + perPage));
@@ -282,8 +282,8 @@ Object.assign(ExecDeck.SLIDES, {
           const ly = laneYs[idx], laneH = laneHs[idx];
           els.push(R(lx, ly, W - 0.72, laneH, "FFFFFF", { line: CLR.LINE }));
           els.push(R(lx, ly, 0.045, laneH, CLR.DIV_R));
-          const titleTop = ly + Math.max(0.12, laneH * 0.22);
-          const domTop = titleTop + 0.28;
+          const low = laneH < 0.76, titleTop = low ? ly + laneH / 2 - 0.22 : ly + Math.max(0.12, laneH * 0.22);
+          const domTop = titleTop + (low ? 0.21 : 0.28);
           els.push(T(lx + 0.10, titleTop, lw - 0.14, 0.26, [p(r[1], TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
           els.push(T(lx + 0.10, domTop, lw - 0.14, 0.24, [p(r[0] || "-", TYPO.CAP, { color: CLR.MUTE })]));
           axis.cells.slice(1).forEach(c2 => els.push(R(tlX + tlW * c2.x0, ly + 0.04, 0.008, laneH - 0.08, "F1F5F9")));

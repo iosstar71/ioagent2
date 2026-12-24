@@ -987,6 +987,14 @@ async function main() {
       return { style: op.roadmapStyle, toc: op.sections.includes("toc") && deck.slides[1].name === "목차", presets: ExecDeck.PRESETS.every(x => x.sections[0] === "toc"), pages, subs, issues: ExecDeck.layoutIssues(deck).length };
     });
     check("Weekly PPT defaults: arch roadmap, agenda slide on, roadmap split to 4 subsystems per slide", rmDef.style === "bracket" && rmDef.toc && rmDef.presets && rmDef.pages === Math.max(1, Math.ceil(rmDef.subs / 4)) && rmDef.issues === 0, JSON.stringify(rmDef));
+    // 로드맵 레벨: 2 = 단계만 (세부 작업 이름이 없음) · 3 = 세부 작업까지, 전체 · 서브시스템별 장 모두, 설정 버튼으로 고름
+    const rmLv = await wc.evaluate(() => {
+      const had = "exportSettings" in projectConfig, keep = JSON.parse(JSON.stringify(projectConfig.exportSettings || {}));
+      const run = lv => { DeckSettings.setRoadmapLevel(lv); const d = ExecDeck.build(ExecDeck.week()); const cnt = re => d.slides.filter(x => re.test(x.name)).reduce((n, x) => n + x.els.filter(e => e.t === "text" && e.tight).length, 0);
+        return { opt: d.opt.roadmapLevel, map: cnt(/^추진 로드맵/), sys: cnt(/^\[/), issues: ExecDeck.layoutIssues(d).length, on: (document.querySelector("#deckRoadmapLevelBox .active b") || {}).textContent }; };
+      const r = { two: run(2), three: run(3) }; projectConfig.exportSettings = keep; if (!had) delete projectConfig.exportSettings; DeckSettings.render(); persistChanges(); return r;
+    });
+    check("Weekly PPT roadmap levels: 2 shows phases only, 3 adds sub-tasks (master and subsystem roadmaps)", rmLv.two.opt === 2 && rmLv.three.opt === 3 && rmLv.two.map < rmLv.three.map && rmLv.two.sys < rmLv.three.sys && !rmLv.two.issues && !rmLv.three.issues && rmLv.two.on !== rmLv.three.on, JSON.stringify(rmLv));
     // 2년 이상 사용성: Gantt 자동 단위 · 분기 · 연도 머리줄 · 보기 범위 / 주 고르기 연도 묶음 · 최근 먼저 / 투입 인력 연도 머리 · 합계 · 접기 / PPT 도메인 요약
     const yr = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

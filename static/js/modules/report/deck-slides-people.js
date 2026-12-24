@@ -140,7 +140,7 @@ Object.assign(ExecDeck.SLIDES, {
       // 첫 장 위: 미니 로드맵 · 단계 진척 표
       //  L3 가 많거나 단계가 겹치면 로드맵을 높임 (dy) — 아래 네 칸은 그만큼 낮아짐
       const many = phasesOf(sys).some(ph => wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".")).length > 4);
-      const dy = rmStyle !== "gantt" && (many || hasCross(sys)) ? 0.56 : 0;
+      const dy = rmStyle !== "gantt" && opt.roadmapLevel !== 2 && (many || hasCross(sys)) ? 0.56 : 0;
       const drawTop = els => {
         const rmx = 0.36, rmy = 0.84, rmw = 6.08, rmh = 1.22 + dy;
         els.push(R(rmx, rmy, rmw, rmh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));

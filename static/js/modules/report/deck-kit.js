@@ -12,7 +12,7 @@ Object.assign(ExecDeck, {
 
   // 그리기 도구 (보고서 종류와 무관 — 주간보고 PPT · 종합보고서가 같이 씀): 색 · 글자 · 글상자 · 도형 · 글자 맞춤 · 프로젝트 기간 눈금 · 로드맵 레인
   //  D = { pal, lv2Pal } (디자인), refDate = 기준일, rmStyle = 로드맵 모양 (trapezoid · round · gantt · bracket)
-  _paint(D, refDate, rmStyle) {
+  _paint(D, refDate, rmStyle, rmLevel) {
     const P = D.pal;
     const lv2Pal = D.lv2Pal;
 
@@ -118,7 +118,7 @@ Object.assign(ExecDeck, {
         els.push(T(sx, sy, lay.w, lay.h, [p(sb.name, lay.sizes[si], { color: st.subFg, align: "ctr" })], { anchor: "ctr", tight: true }));
       });
     };
-    // 서브시스템 한 줄: L2(단계) 도형 + 그 안의 L3. o.full = 주간보고 규칙 — 겹치는 단계도 같은 높이(위아래 반씩), L3 는 모두 (drawSubs)
+    // 서브시스템 한 줄: L2(단계) 도형 + 그 안의 L3. o.full = 주간보고 규칙 — 겹치는 단계도 같은 높이(위아래 반씩), L3 는 모두 (drawSubs), rmLevel 2 = 단계만 (이름을 도형 가운데에)
     //  종합보고서(멈춤)는 예전 기준 그대로. 두 쪽 모두 도형은 줄 안에서만 (다음 줄 배경에 가려 잘리지 않게)
     const drawRoadmapLane = (els, gx, ly, gw, laneH, sys, compact, o) => {
       const full = !!(o && o.full);
@@ -179,12 +179,12 @@ Object.assign(ExecDeck, {
           const st = isActive ? Object.assign({}, stBase, { bg: stBase.actBg || stBase.bg, bd: stBase.actBd || stBase.bd, fg: stBase.actFg || stBase.fg, subBd: stBase.bd }) : stBase;
 
           els.push(R(x1 + 0.01, byPh, bw, bhPh, st.bg, { shape: "round", line: st.bd, lineW: isActive ? 1.6 : 1.0 }));
-          const titleH = bhPh < 0.52 ? 0.16 : (compact ? 0.20 : 0.22);
+          const titleH = rmLevel === 2 ? bhPh - 0.04 : bhPh < 0.52 ? 0.16 : (compact ? 0.20 : 0.22);
           els.push(T(x1 + 0.05, byPh + 0.02, Math.max(0.24, bw - 0.10), titleH, [
             p(ph.name, fitBoxFont(ph.name, bw - 0.10, titleH, 7.5, 5.2), { bold: true, color: st.fg, align: "l" })
           ], { anchor: "ctr", tight: true }));
 
-          const subs = wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
+          const subs = rmLevel === 2 ? [] : wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
           if (subs.length && (full || (bhPh >= 0.36 && bw >= 0.48))) {
             const innerY = byPh + titleH + 0.03, innerH = Math.max(0.20, bhPh - titleH - 0.07);
             const innerL = x1 + 0.05, innerW = Math.max(0.26, bw - 0.10);
@@ -236,14 +236,14 @@ Object.assign(ExecDeck, {
         const adjVal = isBracket ? 32000 : (bw < 0.75 ? 11000 : 8500);
         els.push(R(x1 + 0.01, ty, bw, th, st.bg, { shape: isBracket ? "rightBracket" : "trapezoid", adj: adjVal, flipV: below, line: st.bd, lineW: isActive ? 1.6 : 1.0 }));
 
-        const titleH = th < 0.52 ? 0.16 : (compact ? 0.22 : 0.24);
+        const titleH = rmLevel === 2 ? th - 0.02 : th < 0.52 ? 0.16 : (compact ? 0.22 : 0.24);
         const titleY = below ? (ty + th - titleH - 0.01) : (ty + 0.01);
         const padX = isBracket ? Math.min(0.26, bw * 0.17) : Math.min(0.14, bw * 0.10), titleW = Math.max(0.26, bw - padX * 2);
         els.push(T(x1 + padX, titleY, titleW, titleH, [
           p(ph.name, full ? (wordFit(ph.name, titleW, titleH, TYPO.CAP, SUB_MIN, true) || wordFit(ph.name, titleW, titleH, TYPO.CAP, SUB_MIN) || SUB_MIN) : fitBoxFont(ph.name, titleW, titleH, TYPO.CAP, 5.2), { bold: true, color: st.fg, align: "ctr" })
         ], { anchor: "ctr", tight: true }));
 
-        const subs = wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
+        const subs = rmLevel === 2 ? [] : wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
         if (subs.length && (full || (th >= 0.38 && bw >= 0.50))) {
           const innerY = below ? (ty + (isBracket ? 0.01 : 0.02)) : (ty + titleH + 0.02);
           const innerH = Math.max(0.18, th - titleH - (isBracket ? 0.03 : 0.04));
@@ -305,7 +305,7 @@ Object.assign(ExecDeck, {
     const on = k => opt.sections.indexOf(k) !== -1;
     const rmStyle = opt.roadmapStyle || "bracket";
     const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
-    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace } = this._paint(D, refDate, rmStyle);
+    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace } = this._paint(D, refDate, rmStyle, opt.roadmapLevel);
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const weekRight = `${wkShort} (${rangeFull})`;

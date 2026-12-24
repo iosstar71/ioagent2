@@ -217,7 +217,7 @@ var MilestoneDeck = {
     // 사다리꼴 로드맵 레인 (병행 트랙 자동 감지 시 중심축 아래 반전 사다리꼴 + 날짜 기준 맑은 강조)
     // 로드맵 레인은 주간보고 PPT 와 같은 부품 (ExecDeck._paint — 단계 도형 안에 L3 를 같은 모양의 작은 도형으로, 모양은 [보고] 설정의 로드맵 모양)
     let paintK = null;
-    const paintKit = () => paintK || (paintK = ExecDeck._paint({ pal: P, lv2Pal: lv2Pal.map(st => Object.assign({ subBg: "FFFFFF", subBd: st.bd, subFg: "334155", dot: st.bd }, st)) }, c.refDate, ExecDeck.options().roadmapStyle));
+    const paintKit = () => paintK || (paintK = ExecDeck._paint({ pal: P, lv2Pal: lv2Pal.map(st => Object.assign({ subBg: "FFFFFF", subBd: st.bd, subFg: "334155", dot: st.bd }, st)) }, c.refDate, ExecDeck.options().roadmapStyle, ExecDeck.options().roadmapLevel));
     const drawTrapLane = (els, gx, ly, gw, lh, sys) => paintKit().drawRoadmapLane(els, gx, ly, gw, lh, sys, false);
 
     const slides = [];

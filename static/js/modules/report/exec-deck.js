@@ -136,6 +136,12 @@ var ExecDeck = {
   },
   preset(id) { return this.PRESETS.find(x => x.id === id) || null; },
   roadmapStyle(id) { return this.ROADMAP_STYLES.find(x => x.id === id) || this.ROADMAP_STYLES[0]; },
+  // 로드맵에 보이는 WBS 레벨 (맨 앞 = 기본). 2레벨은 줄이 낮아도 되므로 한 장에 더 많이 — per: 한 장의 서브시스템 수
+  ROADMAP_LEVELS: [
+    { id: 3, name: "3레벨까지", note: "단계 + 세부 작업 · 한 장에 서브시스템 4개 (기본)", per: 4 },
+    { id: 2, name: "2레벨까지", note: "단계만 · 한 장에 서브시스템 8개", per: 8 }
+  ],
+  roadmapLevel(id) { return this.ROADMAP_LEVELS.find(x => x.id === Number(id)) || this.ROADMAP_LEVELS[0]; },
   // 장 크기: 장표는 A4 가로 폭으로 그리고, 16:9 는 위치 · 너비만 넓힘 (deck-kit.js _widen — 글자 크기 그대로)
   SIZES: [
     { id: "a4", name: "A4 가로", note: "인쇄 · 배포용 (기본)" },
@@ -153,6 +159,7 @@ var ExecDeck = {
     return {
       design: this.design(effDesign).id,
       roadmapStyle: this.roadmapStyle(d.roadmapStyle).id,
+      roadmapLevel: this.roadmapLevel(d.roadmapLevel).id,
       size: d.size === "wide" ? "wide" : "a4",   // 장 크기: A4 가로(기본) · 16:9
       preset: pre ? pre.id : (Array.isArray(d.sections) ? "custom" : "detail"),
       sections: all.filter(k => sections.indexOf(k) !== -1)
@@ -609,6 +616,13 @@ var DeckSettings = {
       rb.innerHTML = ExecDeck.ROADMAP_STYLES.map(r => `<button type="button" class="deck-preset${o.roadmapStyle === r.id ? " active" : ""}" data-click="DeckSettings.setRoadmapStyle" data-click-args="${UiEvents.args(r.id)}">
         <b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.note)}</small></button>`).join("");
     }
+    const lb = document.getElementById("deckRoadmapLevelBox");
+    if (lb) {
+      const gantt = o.roadmapStyle === "gantt";   // Gantt 막대는 단계만 그리므로 고를 것이 없음
+      lb.innerHTML = ExecDeck.ROADMAP_LEVELS.map(r => `<button type="button" class="deck-preset${!gantt && o.roadmapLevel === r.id ? " active" : ""}"${gantt ? " disabled" : ""} data-click="DeckSettings.setRoadmapLevel" data-click-args="${UiEvents.args(r.id)}">
+        <b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.note)}</small></button>`).join("");
+      I18N.translateTree(lb);
+    }
     const zb = document.getElementById("deckSizeBox");
     if (zb) {
       zb.innerHTML = ExecDeck.SIZES.map(z => `<button type="button" class="deck-preset${o.size === z.id ? " active" : ""}" data-click="DeckSettings.setSize" data-click-args="${UiEvents.args(z.id)}">
@@ -640,6 +654,11 @@ var DeckSettings = {
     const r = ExecDeck.roadmapStyle(id);
     ExecDeck.saveOptions({ roadmapStyle: r.id });
     this._done(`🗺️ 로드맵 표시 방식: ${r.name}`);
+  },
+  setRoadmapLevel(id) {
+    const r = ExecDeck.roadmapLevel(id);
+    ExecDeck.saveOptions({ roadmapLevel: r.id });
+    this._done(I18N.tf("🗺️ 로드맵 표시 레벨: {s}", { s: I18N.t(r.name) }));
   },
   setSize(id) {
     const z = ExecDeck.SIZES.find(x => x.id === id) || ExecDeck.SIZES[0];

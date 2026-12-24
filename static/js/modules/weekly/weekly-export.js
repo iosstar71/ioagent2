@@ -525,7 +525,7 @@ var ReportTabs = {
     else if (name === "milestone") { MilestoneDeck.renderInfo(); }
   },
   open(name) {
-    if (typeof GShell !== "undefined") GShell.go("tab-weekly-report"); else switchTab("tab-weekly-report");
+    GShell.go("tab-weekly-report");
     setTimeout(() => this.show(name), 0);
   },
   deckWeek() {
@@ -554,11 +554,11 @@ var ReportTabs = {
     const total = f.done.length + f.missing.length;
     if (info) info.innerHTML = `
       <div class="exec-report-line"><b>${escapeHtml(rep.weekLabel || "")}</b> · 장표 ${deck.slides.length}장</div>
-      <div class="exec-report-line">테마: <b>${(DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b> · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
+      <div class="exec-report-line">테마: <b>${(DeckTemplate.hasCustom()) ? `커스텀 PPTX 양식 (${escapeHtml(DeckTemplate.custom().name)})` : escapeHtml(ExecDeck.design(deck.opt.design).name)}</b> · 로드맵: <b>${escapeHtml(ExecDeck.roadmapStyle(deck.opt.roadmapStyle).name)}</b>${deck.opt.roadmapStyle === "gantt" ? "" : ` (<span>${escapeHtml(ExecDeck.roadmapLevel(deck.opt.roadmapLevel).name)}</span>)`} · 선택 항목: <b>${deck.opt.sections.length + 1}개</b> (표지 포함)</div>
       <div class="exec-report-line">주간보고: 서브시스템 ${(f.done || []).length} / ${total} 작성 완료</div>
       <div class="exec-report-line exec-report-file">파일: <code>${escapeHtml(deck.c.fileName)}</code></div>`;
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
-    if (typeof I18N !== "undefined" && I18N.translateTree) { if (info) I18N.translateTree(info); }
+    if (info) I18N.translateTree(info);
   },
   // 주간보고 보기: 작성한 주간보고를 앱 화면으로 (WeeklyView), [HTML 내보내기] 는 그 화면을 파일 하나로
   renderView(forceWeek) {
