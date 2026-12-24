@@ -14,7 +14,7 @@ A changed file must reduce each of its touch kinds (typeof inline hex oldcolor e
 | partials/13_notices.html | 0 | 50 | 10 | 4 | 0 | 0 | 0 |
 | partials/14_master.html | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | partials/16_modals_scripts.html | 0 | 50 | 0 | 0 | 0 | 0 | 0 |
-| static/js/common | 37 | 1 | 0 | 0 | 0 | 0 | 0 |
+| static/js/common | 35 | 1 | 0 | 0 | 0 | 0 | 0 |
 | static/js/core | 64 | 0 | 0 | 0 | 0 | 0 | 0 |
 | static/js/modules/board | 0 | 44 | 29 | 14 | 0 | 0 | 0 |
 | static/js/modules/dataio | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -32,4 +32,4 @@ A changed file must reduce each of its touch kinds (typeof inline hex oldcolor e
 | workgroup/webapp/static/js/core | 7 | 7 | 0 | 1 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/board | 3 | 3 | 13 | 0 | 0 | 0 | 0 |
 | workgroup/webapp/static/js/modules/deliverable | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 177 | 285 | 96 | 47 | 0 | 0 | 0 |
+| **total** | 175 | 285 | 96 | 47 | 0 | 0 | 0 |

@@ -618,12 +618,29 @@ if (phaseIssues.size) { console.error("phase weight issues:", [...phaseIssues].m
 // 계산 값은 앱이 열 때 다시 만듦 — 파일에는 넣지 않음
 W.forEach(t => { delete t._effDays; delete t._sumWeight; delete t._effRawW; delete t._adjPct; });
 
+// 현재 자료 구조로 (앱이 열 때 하는 변환을 미리 — 파일만 봐도 같은 모양)
+// 1) L2 ↔ 표준 단계 연결 (phaseKey) — 모든 서브시스템이 1:1 로 맞아야 함
+E.fillPhaseKeys(W);
+const badMap = [...new Set(W.filter(t => t.level === 2).map(t => t.system))].filter(sys => !E.phaseMapState(sys, W).ok);
+if (badMap.length) { console.error("phase mapping does not fit:", badMap.join(", ")); process.exit(1); }
+// 2) 사람 칸 = 멤버 ID (datasets.js who: owner · requester · host · actionItems[].owner/requester), 진행 기록의 by 는 이름 그대로
+const ID_OF = new Map(USERS.map(u => [u.name, u.empNo]));
+const toId = v => (typeof v === "string" && ID_OF.has(v) ? ID_OF.get(v) : v);
+const PEOPLE = { owner: 1, requester: 1, host: 1 };
+const walk = rows => (rows || []).forEach(r => { if (!r || typeof r !== "object") return;
+  Object.keys(PEOPLE).forEach(k => { if (k in r) r[k] = toId(r[k]); });
+  (r.actionItems || []).forEach(a => { a.owner = toId(a.owner); a.requester = toId(a.requester); }); });
+[W, reqs, deliverablesData, vocs, defects, patches, meetings, dependencyData, riskData].forEach(walk);
+// 3) 기록 시각 = 「YYYY-MM-DD HH:MM:SS」 한 형식 (DayUtil.stamp 와 같음)
+const sec = v => (typeof v === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(v) ? v + ":00" : v);
+[riskData, dependencyData].forEach(list => list.forEach(r => (r.log || []).forEach(l => { l.at = sec(l.at); })));
+
 const data = {
   projectConfig, subsystemsMeta, standardDeliverablesMeta,
   wbsData: W, reqMasterData: reqs, deliverablesData, weeklyReportsData: [], vocData: vocs, defectData: defects, patchData: patches,
   meetingsData: meetings, noticesData, communicationsData, staffingData, dependencyData, riskData
 };
-const payload = { schemaVersion: "IOSTAR_PROJECT_BACKUP_v1", appVersion: "", projectId: "", projectName: projectConfig.projectName, exportedAt: new Date().toISOString(), exportedBy: "generator", data, users: USERS };
+const payload = { schemaVersion: "IOSTAR_PROJECT_BACKUP_v1", appVersion: "", projectId: "", projectName: projectConfig.projectName, exportedAt: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 19).replace("T", " "), exportedBy: "generator", data, users: USERS };
 fs.writeFileSync(OUT, JSON.stringify(payload, null, 1));
 
 const L = W.filter(t => t.isLeaf), st = {};

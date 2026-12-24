@@ -146,7 +146,9 @@ var VList = {
     if (st.o && st.o.text) return String(st.o.text(it) || "").toLowerCase();
     if (st.text) return String(st.text(it) || "").toLowerCase();
     const r = it && it.row ? it.row : it;
-    return Object.keys(r || {}).filter(k => k[0] !== "_").map(k => r[k]).filter(v => typeof v === "string" || typeof v === "number").join(" ").toLowerCase();
+    // 사람 칸은 멤버 ID 로 저장 — 이름으로도 찾게 (Who)
+    return Object.keys(r || {}).filter(k => k[0] !== "_").map(k => r[k]).filter(v => typeof v === "string" || typeof v === "number")
+      .map(v => (typeof v === "string" && Who.user(v) ? `${v} ${Who.name(v)}` : v)).join(" ").toLowerCase();
   },
   keyOf(st, it) { return String(st.ext ? st.key(it) : (st.o.key ? st.o.key(it) : "")); },
   // 그 항목을 보이게 (그려지지 않았으면 그 자리로 스크롤해 그림) 하고 잠깐 강조
@@ -230,7 +232,7 @@ var VFind = {
 window.VFind = VFind;
 // Ctrl+F: 보이는 부분만 그리는 목록이 있는 화면에서만 목록 찾기 (그 밖은 브라우저 찾기)
 document.addEventListener("keydown", e => {
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === "f" && typeof GShell !== "undefined" && VList.wantsFind(GShell.current)) {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key).toLowerCase() === "f" && VList.wantsFind(GShell.current)) {
     e.preventDefault();
     VFind.open();
   }

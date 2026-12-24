@@ -134,15 +134,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/common/list-kit.js": {
-"typeof": 1,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/common/record-panel.js": {
 "typeof": 9,
 "inline": 1,
@@ -163,15 +154,6 @@
 },
 "static/js/common/ui-events.js": {
 "typeof": 14,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/common/vlist.js": {
-"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,

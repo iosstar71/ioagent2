@@ -1181,16 +1181,17 @@ async function main() {
       const u = Who.user(t.owner), old = u.name, id = t.owner;
       const shown = ListKit.val ? Who.name(t.owner) === old : true;
       const typed = Who.id(old) === u.empNo && Who.id("협력사 홍길동") === "협력사 홍길동";
+      const found = VList.textOf({ o: {} }, t).includes(String(old).toLowerCase());   // 찾기(Ctrl+F · WBS)가 이름으로도 찾음
       MemberList.set(u, "name", old + "B");
       const after = { same: t.owner === id, shown: Who.name(t.owner) === old + "B", mine: RowRules.ownsTask(t, wbsData, u) };
       const other = projectUsers.find(x => x !== u && x.name);
       MemberList.set(u, "name", other.name);
       const dup = u.name === other.name && Who.name(u.empNo) === `${other.name}(${u.empNo})`;
       MemberList.set(u, "name", old);
-      return { shown, typed, after, dup, back: Who.name(t.owner) === old };
+      return { shown, typed, found, after, dup, back: Who.name(t.owner) === old };
     });
     check("Owners are stored as member IDs: names shown on screen, typed names become IDs (non-members stay text), renaming a member keeps their tasks, same names are told apart",
-      !mr.none && mr.shown && mr.typed && mr.after.same && mr.after.shown && mr.after.mine && mr.dup && mr.back, JSON.stringify(mr));
+      !mr.none && mr.shown && mr.typed && mr.found && mr.after.same && mr.after.shown && mr.after.mine && mr.dup && mr.back, JSON.stringify(mr));
     // 붙여넣기 엔진보다 먼저 읽히는 설정 화면 파일도 등록이 됨 (예전에는 읽는 순서 때문에 조용히 빠짐)
     const pr = await sx.evaluate(() => ["subsystemsMetaTable", "memberTable", "milestoneTable"].filter(t => !GridPaste._configs[t]));
     check("Excel paste is registered on the subsystem, member and milestone tables", pr.length === 0, JSON.stringify(pr));

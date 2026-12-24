@@ -227,7 +227,7 @@ var ListKit = {
     if (f.test) { const fn = this._fn(f.test); return fn ? !!fn(r, v) : true; }
     if (f.type === "search") {
       const q = String(v).trim().toLowerCase();
-      return !q || f.fields.map(k => r[k] == null ? "" : (Array.isArray(r[k]) ? r[k].join(" ") : String(r[k]))).join(" ").toLowerCase().includes(q);
+      return !q || f.fields.map(k => r[k] == null ? "" : (Array.isArray(r[k]) ? r[k].join(" ") : this._who(key, k) ? `${r[k]} ${Who.name(r[k])}` : String(r[k]))).join(" ").toLowerCase().includes(q);
     }
     const x = this._valOf(key, f, r);
     if (f.type === "month") return String(x).startsWith(v);
@@ -322,8 +322,7 @@ var ListKit = {
   kind(key) { const d = DATASETS[LISTS[key].data]; return d && d.io ? d.io.k : null; },
   byKind(kind) { return Object.keys(LISTS).find(k => LISTS[k].cols && !LISTS[k].grid && this.kind(k) === kind) || null; },
   // 전체 엑셀(ExcelSync) 의 열 · 머리글 별칭을 목록 정의에서 — 비워 둔 자리(null)에 한 번 넣음
-  installExcel() {
-    if (typeof ExcelSync === "undefined") return;
+  installExcel() {   // excel-sync.js 가 먼저 읽힘 (partials/16 순서)
     Object.keys(LISTS).forEach(k => {
       const kind = this.kind(k);
       if (!kind || !LISTS[k].cols || LISTS[k].grid || ExcelSync.TAB_SCHEMAS[kind] !== null) return;

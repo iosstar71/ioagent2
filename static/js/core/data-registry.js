@@ -321,9 +321,7 @@ var Who = {
     let n = 0;
     MemberData._each((k, obj, f) => { const v = obj[f]; if (typeof v === "string" && v) { const w = this.id(v); if (w !== v) { obj[f] = w; n++; } } });
     return n;
-  },
-  // 고르기 목록 (datalist · select): 멤버 이름
-  options() { return (typeof projectUsers !== "undefined" ? projectUsers : []).filter(u => u && u.empNo && (u.name || "").trim()).map(u => this.name(u.empNo)); }
+  }
 };
 window.Who = Who;
 

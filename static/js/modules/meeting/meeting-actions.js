@@ -247,7 +247,8 @@ var ActionList = {
   STATUSES: ["진행", "완료", "삭제"],
   rows() { return MeetingManager.getAllActionItems(); },
   sysOf(a) { return a.system || a.meetingSystem || "ALL"; },
-  ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).sort(); },
+  // 담당자 고르기: 값은 멤버 ID(저장 값), 보이는 글자는 이름
+  ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).map(v => [v, Who.name(v)]).sort((a, b) => a[1].localeCompare(b[1])); },
   chipOf(a) { return [a.status, Metrics.isProg(a) && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
   // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
   set(row, field, value) { MeetingManager.updateActionItemField(row.id, field, value); },

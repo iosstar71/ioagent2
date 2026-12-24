@@ -63,7 +63,7 @@ var CheckList = {
     // 선행 지연 영향: 내(조회 범위) Task 의 선행 Task 가 늦거나 일정이 겹침
     const pw = WBSEngine.predWarnings(wbsData || [], rep);
     const predHit = [...pw.entries()].filter(([t]) => this._inScope(systems, t.system, t.owner)).map(([t, r]) => ({ t, r }));
-    const defects = (Array.isArray(defectData) ? defectData : []).filter(d => d && !Metrics.isDel(d) && !Metrics.isDone(d) && !Metrics.isDone(d) && this._inScope(systems, d.system, d.owner));
+    const defects = (Array.isArray(defectData) ? defectData : []).filter(d => d && !Metrics.isDel(d) && !Metrics.isDone(d) && this._inScope(systems, d.system, d.owner));
     // 외부 의존: 지연 · 주의 · 미확인 (내 담당 = 담당자 이름 또는 관련 서브시스템)
     const deps = DepList.views().filter(v => ["late", "warn", "stale"].indexOf(v.warn.code) !== -1
       && ((v.dep.systems && v.dep.systems.length ? v.dep.systems : [v.dep.system]).some(s => this._inScope(systems, s, v.dep.owner))))
