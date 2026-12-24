@@ -30,16 +30,17 @@ var ExecDeck = {
     { k: "sys", l: "서브시스템별 주간보고 (미니 로드맵 포함)" }
   ],
   PRESETS: [
-    { id: "brief", name: "요약형", note: "표지 · 종합 진척 · 지연/마일스톤", sections: ["summary", "delay", "risks", "deps"] },
-    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps"] },
-    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] },
-    { id: "domain", name: "도메인 요약형", note: "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)", sections: ["summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "domains"] }
+    { id: "brief", name: "요약형", note: "표지 · 목차 · 종합 진척 · 지연/마일스톤", sections: ["toc", "summary", "delay", "risks", "deps"] },
+    { id: "standard", name: "종합형", note: "전체 현황 장표 (서브시스템별 장표 제외)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps"] },
+    { id: "detail", name: "상세형", note: "종합형 + 서브시스템별 주간보고", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "sys"] },
+    { id: "domain", name: "도메인 요약형", note: "종합형 + 도메인별 서브시스템 요약 (서브시스템이 많은 대형 프로젝트 — 서브시스템마다 한 장 대신)", sections: ["toc", "summary", "scurve", "roadmap", "reqvoc", "sdlc", "defect", "patch", "delay", "risks", "deps", "domains"] }
   ],
+  // 맨 앞 = 기본 (고른 적이 없으면 이것)
   ROADMAP_STYLES: [
-    { id: "trapezoid", name: "사다리꼴 방식", note: "L2/L3 사다리꼴 + 병행 트랙 축 아래 반전 (기본)" },
+    { id: "bracket", name: "대괄호 아치 방식", note: "L2/L3 대괄호 아치 + 병행 트랙 축 아래 반전 (기본)" },
+    { id: "trapezoid", name: "사다리꼴 방식", note: "L2/L3 사다리꼴 + 병행 트랙 축 아래 반전" },
     { id: "round", name: "라운드 박스 방식", note: "L2 둥근 외곽 프레임 + L3 둥근 작업 블록" },
-    { id: "gantt", name: "Gantt 막대 방식", note: "단계별 일정 바탕 + 선명한 실적 채움 막대" },
-    { id: "bracket", name: "대괄호 아치 방식", note: "L2/L3 대괄호 아치 + 병행 트랙 축 아래 반전" }
+    { id: "gantt", name: "Gantt 막대 방식", note: "단계별 일정 바탕 + 선명한 실적 채움 막대" }
   ],
   DESIGNS: [
     {
@@ -158,7 +159,7 @@ var ExecDeck = {
     };
   },
   saveOptions(next) {
-    if (typeof HomeScreenManager !== "undefined") HomeScreenManager.ensureConfig();
+    HomeScreenManager.ensureConfig();
     projectConfig.exportSettings = projectConfig.exportSettings || {};
     projectConfig.exportSettings.deck = Object.assign({}, projectConfig.exportSettings.deck || {}, next);
     persistChanges();
@@ -553,7 +554,7 @@ var ExecDeck = {
 </style></head><body><div class="bar">종합보고서 미리보기 (Executive A4 · ${esc(ExecDeck.design(deck.opt.design).name)}) — 인쇄 창에서 [PDF로 저장]으로 저장할 수 있습니다.</div>${slides}</body></html>`;
   },
 
-  week() { return typeof ExecReport !== "undefined" ? ExecReport.week() : null; },
+  week() { return ExecReport.week(); },
   downloadPptx(weekNum) {
     try {
       if (DeckTemplate.hasCustom && DeckTemplate.hasCustom()) {
@@ -645,6 +646,6 @@ var DeckSettings = {
     ExecDeck.saveOptions({ size: z.id });
     this._done(I18N.tf("📐 주간보고 PPT 장 크기: {s}", { s: I18N.t(z.name) }));
   },
-  preview() { if (DeckTemplate.hasCustom()) return DeckTemplate.previewMapping(typeof ReportTabs !== "undefined" ? ReportTabs.deckWeek() : ExecDeck.week()); ExecDeck.openPreview(); }
+  preview() { if (DeckTemplate.hasCustom()) return DeckTemplate.previewMapping(ReportTabs.deckWeek()); ExecDeck.openPreview(); }
 };
 window.DeckSettings = DeckSettings;

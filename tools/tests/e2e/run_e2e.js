@@ -737,6 +737,18 @@ async function main() {
     await typeCell.click(); await wc.keyboard.press("Control+A"); await wc.keyboard.type("TYPED-THEN-SCROLLED");
     const typed = await wc.evaluate(async id => { const box = document.getElementById("wbsTable").closest(".table-container"); box.scrollTop += 3000; await new Promise(x => setTimeout(x, 400)); return (wbsData.find(t => t.id === id) || {}).name; }, typeId);
     check("Large WBS: text typed in a cell is kept when the row scrolls out of view", typed === "TYPED-THEN-SCROLLED", String(typed));
+    // 표 끝에서 휠을 더 굴려도 위 필터 줄 · 표 머리줄이 움직이지 않음 (표 상자만 스크롤 — 바깥 스크롤 칸이 없어야 함), Gantt 도 같음
+    const still = await wc.evaluate(async () => {
+      const wait = ms => new Promise(x => setTimeout(x, ms)), top = s => Math.round(document.querySelector(s).getBoundingClientRect().top * 10) / 10, o = {};
+      GShell.go("tab-wbs"); await wait(300);
+      const box = document.getElementById("wbsTable").closest(".table-container"), pane = document.querySelector("#tab-wbs > .pane-body");
+      box.scrollTop = 0; await wait(200); const a = [top("#tab-wbs .filter-toolbar"), top("#wbsTable thead th")];
+      box.scrollTop = box.scrollHeight; pane.scrollTop = 9999; await wait(300); const b = [top("#tab-wbs .filter-toolbar"), top("#wbsTable thead th")];
+      o.wbs = JSON.stringify(a) === JSON.stringify(b) && pane.scrollHeight <= pane.clientHeight; o.at = [a, b];
+      GShell.go("tab-gantt"); await wait(300); const g = document.querySelector("#tab-gantt > .pane-body"); o.gantt = g.scrollHeight <= g.clientHeight; o.g = [g.scrollHeight, g.clientHeight];
+      return o;
+    });
+    check("WBS / Gantt: only the table scrolls, the filter row and table header above do not move", still.wbs && still.gantt, JSON.stringify(still));
     const vs = await wc.evaluate(async () => {
       const r = { n: wbsData.length };
       GShell.go("tab-wbs"); changeTheme("light"); await new Promise(x => setTimeout(x, 300));
@@ -967,7 +979,14 @@ async function main() {
       RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); ReqList.render();
       return o; });
     check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; tables stay inside the page; detail panel starts under the screen header",
-      ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.layout === "ok" && ph3.dock, JSON.stringify(ph3));
+      ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,목차,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.layout === "ok" && ph3.dock, JSON.stringify(ph3));
+    const rmDef = await wc.evaluate(() => {
+      const had = "exportSettings" in projectConfig, keep = projectConfig.exportSettings; projectConfig.exportSettings = Object.assign({}, keep, { deck: undefined });
+      const op = ExecDeck.options(), deck = ExecDeck.build(ExecDeck.week()); projectConfig.exportSettings = keep; if (!had) delete projectConfig.exportSettings;
+      const subs = new Set(ReportData.week(ExecDeck.week(), { strict: true }).order).size, pages = deck.slides.filter(x => /^추진 로드맵/.test(x.name)).length;
+      return { style: op.roadmapStyle, toc: op.sections.includes("toc") && deck.slides[1].name === "목차", presets: ExecDeck.PRESETS.every(x => x.sections[0] === "toc"), pages, subs, issues: ExecDeck.layoutIssues(deck).length };
+    });
+    check("Weekly PPT defaults: arch roadmap, agenda slide on, roadmap split to 4 subsystems per slide", rmDef.style === "bracket" && rmDef.toc && rmDef.presets && rmDef.pages === Math.max(1, Math.ceil(rmDef.subs / 4)) && rmDef.issues === 0, JSON.stringify(rmDef));
     // 2년 이상 사용성: Gantt 자동 단위 · 분기 · 연도 머리줄 · 보기 범위 / 주 고르기 연도 묶음 · 최근 먼저 / 투입 인력 연도 머리 · 합계 · 접기 / PPT 도메인 요약
     const yr = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

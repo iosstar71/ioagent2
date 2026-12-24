@@ -1470,12 +1470,22 @@ body.app-shell > .main-container { flex: 1 1 auto; min-height: 0; display: flex;
 body.app-shell .main-container > .tab-pane.active { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
 body.app-shell.ui-neo .tab-pane > .sub-header-bar, body.app-shell.ui-neo .master-subtab-bar, body.app-shell.ui-neo .sub-tab-nav { position: relative; top: 0; flex: 0 0 auto; }
 body.app-shell .tab-pane > .pane-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding-bottom: 16px; outline: none; }
+/* 표가 화면 맨 끝인 화면(WBS · 요구사항 · VOC …): 표 상자가 남은 높이를 모두 씀 — 바깥 스크롤 칸이 생기지 않아 휠을 굴릴 때 위 필터 줄이 흔들리지 않음 */
+body.app-shell .tab-pane > .pane-body:has(> .grid-scroll:last-child) { display: flex; flex-direction: column; }
+body.app-shell .tab-pane > .pane-body:has(> .grid-scroll:last-child) > * { flex: none; }
+body.app-shell .tab-pane > .pane-body > .grid-scroll:last-child { flex: 1 1 auto; min-height: 240px; max-height: none; }
+body.app-shell .tab-pane > .pane-body:has(> .card:last-child > .gantt-wrapper) { display: flex; flex-direction: column; }
+body.app-shell .tab-pane > .pane-body:has(> .card:last-child > .gantt-wrapper) > * { flex: none; }
+body.app-shell .tab-pane > .pane-body > .card:last-child:has(> .gantt-wrapper) { flex: 1 1 auto; min-height: 260px; display: flex; flex-direction: column; margin-bottom: 0; }
+body.app-shell .tab-pane > .pane-body > .card:last-child > .gantt-wrapper { flex: 1 1 auto; height: auto; min-height: 0; }
+.grid-scroll, .gantt-wrapper { overscroll-behavior: contain; }   /* 표 끝에서 휠이 바깥으로 넘어가 화면이 움직이지 않게 */
 @media print {
   body.app-shell { height: auto; overflow: visible; display: block; }
   body.app-shell > .main-container, body.app-shell .tab-pane > .pane-body { overflow: visible; display: block; }
 }
 /* 표 머리 고정: 칸 선을 합쳐 그리는 표(border-collapse)는 맨 위 선이 표 몫이라 머리 칸 위에 1~2px 틈이 남음 → 그만큼 위로 붙임 */
 .table-container th { top: -2px; }
+.table-container > table { margin-top: -2.5px; }   /* 처음부터 그 자리에 — 굴리기 시작할 때 머리줄이 2.5px 올라가며 흔들리지 않게 */
 }
 
 /* ---- 투입 인력 (tab-staffing) ---- */

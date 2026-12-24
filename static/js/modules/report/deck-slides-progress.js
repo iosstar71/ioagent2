@@ -231,19 +231,16 @@ Object.assign(ExecDeck.SLIDES, {
   },
   roadmap(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
-    // Slide 4+: 통합 추진 로드맵 (7개까지 단일 1장, 8개 이상 균등 2장 분할 · 우측 진척/상태 열 제거로 큰 Task 시각화 극대화)
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    // 통합 추진 로드맵: 서브시스템 4개씩 장을 나눔 (L2 + L3 를 같은 규칙으로 — drawRoadmapLane full)
     if (on("roadmap")) {
       mark("통합 추진 로드맵 (마스터 일정)");
-      const rmChunks = [];
+      // 한 장에 서브시스템 최대 4개 (L3 까지 보이는 줄 높이) — 넘으면 고르게 나눠 「(계속)」 장 (2026-12-24 사용자)
+      const RM_PER_PAGE = 4, rmChunks = [];
       const totalRows = rows.length;
-      if (totalRows <= 7) {
-        rmChunks.push(rows.slice());
-      } else {
-        const pages = Math.ceil(totalRows / 7);
-        const perPage = Math.ceil(totalRows / pages);
-        for (let i = 0; i < totalRows; i += perPage) rmChunks.push(rows.slice(i, i + perPage));
-      }
+      const pages = Math.max(1, Math.ceil(totalRows / RM_PER_PAGE)), perPage = Math.max(1, Math.ceil(totalRows / pages));
+      for (let i = 0; i < totalRows; i += perPage) rmChunks.push(rows.slice(i, i + perPage));
+      if (!rmChunks.length) rmChunks.push([]);
       const baseRmTitle = `추진 로드맵 — 전체 ${totalRows || c.order.length}개 서브시스템 마스터 일정`;
 
       rmChunks.forEach((laneList, pageIdx) => {
@@ -275,25 +272,27 @@ Object.assign(ExecDeck.SLIDES, {
         const laneTop = 1.38 + msBandH + 0.08, laneArea = Hh - 0.64 - laneTop;
 
         const nLane = Math.max(1, laneList.length);
-        const laneGap = nLane >= 6 ? 0.045 : 0.065;
-        const laneH = Math.min(1.42, (laneArea - laneGap * (nLane - 1)) / nLane);
-        const denseLane = nLane >= 6;
+        const laneGap = 0.065;
+        // 줄 높이: 단계가 겹치는 서브시스템(위아래 두 칸)은 1.5배
+        const wt = laneList.map(r => (rmStyle !== "gantt" && hasCross(r[1]) ? 1.5 : 1)), wtSum = wt.reduce((a, b) => a + b, 0) || 1;
+        const laneHs = wt.map(k => Math.min(1.42 * k, (laneArea - laneGap * (nLane - 1)) * k / wtSum));
+        const laneYs = laneHs.map((h, i) => laneTop + laneHs.slice(0, i).reduce((a, b) => a + b + laneGap, 0));
+        // 배경 · 눈금선 · 이름을 먼저 모두 그리고, 그림은 그 위에 (다음 줄 배경이 위 줄 그림을 덮어 잘려 보이지 않게)
         laneList.forEach((r, idx) => {
-          const ly = laneTop + idx * (laneH + laneGap);
-          const sys = r[1];
+          const ly = laneYs[idx], laneH = laneHs[idx];
           els.push(R(lx, ly, W - 0.72, laneH, "FFFFFF", { line: CLR.LINE }));
           els.push(R(lx, ly, 0.045, laneH, CLR.DIV_R));
-          const titleTop = denseLane ? (ly + 0.08) : (ly + Math.max(0.12, laneH * 0.22));
-          const domTop = denseLane ? (ly + 0.34) : (titleTop + 0.28);
-          els.push(T(lx + 0.10, titleTop, lw - 0.14, 0.26, [p(sys, denseLane ? TYPO.TH : TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
+          const titleTop = ly + Math.max(0.12, laneH * 0.22);
+          const domTop = titleTop + 0.28;
+          els.push(T(lx + 0.10, titleTop, lw - 0.14, 0.26, [p(r[1], TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
           els.push(T(lx + 0.10, domTop, lw - 0.14, 0.24, [p(r[0] || "-", TYPO.CAP, { color: CLR.MUTE })]));
           axis.cells.slice(1).forEach(c2 => els.push(R(tlX + tlW * c2.x0, ly + 0.04, 0.008, laneH - 0.08, "F1F5F9")));
-          drawRoadmapLane(els, gx, ly, gw, laneH, sys, denseLane);
         });
+        laneList.forEach((r, idx) => drawRoadmapLane(els, gx, laneYs[idx], gw, laneHs[idx], r[1], false, { full: true }));
 
         const refX = tlX + tlW * xOf(refDate);
         // 기준일: 월 줄의 빨간 꼬리표 + 아래 끝까지 세로선 (범례를 가리지 않음)
-        const lanesEnd = laneTop + nLane * laneH + (nLane - 1) * laneGap;
+        const lanesEnd = laneTop + laneHs.reduce((a, b) => a + b, 0) + (nLane - 1) * laneGap;
         els.push(R(refX, 1.10, 0.02, lanesEnd - 1.10, CLR.REF));
         els.push(R(refX - 0.46, 1.10, 0.92, 0.2, CLR.REF));
         els.push(T(refX - 0.46, 1.10, 0.92, 0.2, [p(`기준일 ${refDate.slice(5)}`, TYPO.CAP, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));

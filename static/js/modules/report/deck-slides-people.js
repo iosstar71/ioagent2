@@ -122,7 +122,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   sys(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     const sysStart = slides.length + 1;
     if (on("sys") && c.sysReps.length) toc.push(["서브시스템별 주간보고", sysStart]);
     (on("sys") ? c.sysReps : []).forEach(rep => {
@@ -138,8 +138,11 @@ Object.assign(ExecDeck.SLIDES, {
       const hasIssue = rep.issuesNotes && rep.issuesNotes.trim() && rep.issuesNotes.trim() !== "특이사항 없음";
 
       // 첫 장 위: 미니 로드맵 · 단계 진척 표
+      //  L3 가 많거나 단계가 겹치면 로드맵을 높임 (dy) — 아래 네 칸은 그만큼 낮아짐
+      const many = phasesOf(sys).some(ph => wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".")).length > 4);
+      const dy = rmStyle !== "gantt" && (many || hasCross(sys)) ? 0.56 : 0;
       const drawTop = els => {
-        const rmx = 0.36, rmy = 0.84, rmw = 6.08, rmh = 1.22;
+        const rmx = 0.36, rmy = 0.84, rmw = 6.08, rmh = 1.22 + dy;
         els.push(R(rmx, rmy, rmw, rmh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
         const mgx = rmx + 0.10, mgw = rmw - 0.20;
         const mTlX = rmStyle === "gantt" ? (mgx + 1.10) : mgx;
@@ -150,7 +153,7 @@ Object.assign(ExecDeck.SLIDES, {
           if (i > 0) els.push(R(mx, rmy + 0.21, 0.008, rmh - 0.25, CLR.LINE));
         });
         els.push(R(mTlX, rmy + 0.21, mTlW, 0.01, CLR.LINE));
-        drawRoadmapLane(els, mgx, rmy + 0.22, mgw, rmh - 0.36, sys, true);
+        drawRoadmapLane(els, mgx, rmy + 0.22, mgw, rmh - 0.36, sys, true, { full: true });
         const mRefX = mTlX + mTlW * xOf(refDate);
         els.push(R(mRefX, rmy + 0.21, 0.018, rmh - 0.23, CLR.REF));
         els.push(R(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, CLR.REF, { shape: "round", pill: true }));
@@ -224,7 +227,7 @@ Object.assign(ExecDeck.SLIDES, {
       // 쪽 나누기: 첫 장 (로드맵 + 네 칸) → 다 들어가면 한 장. 넘친 글은 다음 장의 두 칸(금주 · 차주)으로, 넘친 회의는 그 칸 뒤에 이어서
       const colW = 5.00, rxCol = 5.48, CW1 = 5.10, CW2 = 4.87;
       const first = issue => {
-        const midH = issue ? 4.14 : 4.62, topH = issue ? 2.86 : 3.24, botH = midH - topH - 0.10;
+        const midH = (issue ? 4.14 : 4.62) - dy, topH = (issue ? 2.86 : 3.24) - dy * 0.7, botH = midH - topH - 0.10;
         return { topH, botH, c: split(curLines, colW, topH), n: split(nxtLines, colW, topH), mc: split(mtgLines, colW, botH), mn: split(mtgNLines, colW, botH) };
       };
       const done = f => !f.c.rest.length && !f.n.rest.length && !f.mc.rest.length && !f.mn.rest.length;
@@ -233,7 +236,7 @@ Object.assign(ExecDeck.SLIDES, {
       if (done(f1)) pages.push({ f1, issue: hasIssue });
       else {
         // 한 장에 안 들어가면: 첫 장은 Task · VOC 칸만 (회의 칸 없이 높이를 다 씀), 회의 일정 · 현안은 다음 장(넘친 글 아래)에 (사용자 요청)
-        const fullH = 4.62, gap = 0.10, TOPY = 1.14, BOTY = 7.04, issH = hasIssue ? 0.48 : 0;
+        const fullH = 4.62 - dy, gap = 0.10, TOPY = 1.14, BOTY = 7.04, issH = hasIssue ? 0.48 : 0;
         const need = (lines, w) => (lines.length ? HEADH + ExecDeck.parasH(lines, inner(w)) + cpd.y * 2 + 0.02 : 0);
         const fA = { topH: fullH, c: split(curLines, colW, fullH), n: split(nxtLines, colW, fullH) };
         pages.push({ f1: fA, issue: false, noMtg: true });
@@ -261,9 +264,9 @@ Object.assign(ExecDeck.SLIDES, {
         const els = headA4(pageTitle(baseSysTitle, pIdx, pages.length)), cont = pages.length > 1 && pIdx < pages.length - 1 ? " (계속)" : "";
         if (pg.f1) {
           drawTop(els);
-          const midTop = 2.42, f = pg.f1;
-          els.push(T(0.36, 2.16, colW, 0.22, [p("■ 금주 실적 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          els.push(T(rxCol, 2.16, colW, 0.22, [p("■ 차주 계획 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+          const midTop = 2.42 + dy, f = pg.f1;
+          els.push(T(0.36, 2.16 + dy, colW, 0.22, [p("■ 금주 실적 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+          els.push(T(rxCol, 2.16 + dy, colW, 0.22, [p("■ 차주 계획 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
           cardTbl(els, 0.36, midTop, colW, f.topH, `Task 진행 및 VOC 현황${cont}`, f.c.head);
           cardTbl(els, rxCol, midTop, colW, f.topH, `Task 계획 및 VOC 조치 계획${cont}`, f.n.head);
           if (!pg.noMtg) {

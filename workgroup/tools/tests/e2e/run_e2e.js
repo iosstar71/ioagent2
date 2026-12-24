@@ -517,7 +517,7 @@ async function localMain() {
     RecordPanel.close(); reqMasterData = reqMasterData.filter(r => r.id !== "REQ-PD"); ReqList.render();
     return o; });
   check("Weekly PPT: default = detailed · Executive Red; presets brief / standard / detailed + per-slide choice; every design set builds PPT and preview; detail panel starts under the screen header",
-    ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
+    ph3.def === "detail/exec_a4" && ph3.ui && ph3.brief === "표지,목차,종합 진척 현황,지연·현안·마일스톤" && ph3.standard && ph3.custom === "custom/true" && ph3.designs.split(",").every(x => x === "true") && ph3.dock, JSON.stringify(ph3));
   // 요건 반영 (0.6.0): 서브메뉴 줄 통일 · 머리글 · Admin 프로젝트/시스템 타이틀(서버 저장) · 자료 묶음 · 설정 탭 이름 · 테마 6종
   const rq = await page.evaluate(async () => {
     const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

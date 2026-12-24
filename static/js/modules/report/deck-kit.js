@@ -75,8 +75,54 @@ Object.assign(ExecDeck, {
       const cols = Math.ceil(n / rowsN);
       return { cols, w: (w - 0.03 * (cols - 1)) / cols, h: Math.max(0.12, (h - 0.03 * (rowsN - 1)) / rowsN) };
     };
-    const drawRoadmapLane = (els, gx, ly, gw, laneH, sys, compact) => {
-      const phases = wbsAll.filter(t => t && t.system === sys && t.level === 2 && t.pStart && t.pEnd);
+    // 기간이 있는 L2(단계) · 기간이 겹치는 단계가 있나 (있으면 위아래 두 칸 → 줄을 더 높게)
+    const phasesOf = sys => wbsAll.filter(t => t && t.system === sys && t.level === 2 && t.pStart && t.pEnd);
+    const hasCross = sys => { const l = phasesOf(sys); return l.some((a, i) => l.some((b, j) => j > i && a.pStart < b.pEnd && b.pStart < a.pEnd)); };
+    // 낱말 단위로 줄을 바꿨을 때 들어가는 가장 큰 글자 크기 (0 = 가장 작은 글자로도 넘침, whole = 낱말을 쪼개지 않을 때만)
+    const wordFit = (text, wIn, hIn, maxPt, minPt, whole) => {
+      const units = t => [...t].reduce((a, ch) => a + (ch.charCodeAt(0) > 0x2E80 ? 1 : 0.58), 0);
+      const words = String(text || "").trim().split(/\s+/).map(units);
+      for (let sz = maxPt; sz >= minPt - 0.01; sz -= 0.2) {
+        const room = Math.max(1, (wIn * 72 - 6) / sz);
+        if (whole && words.some(u => u > room)) continue;
+        let lines = 1, cur = 0;
+        words.forEach(u => {
+          if (cur && cur + 0.35 + u > room) { lines++; cur = 0; }
+          cur += (cur ? 0.35 : 0) + u;
+          while (cur > room) { lines++; cur -= room; }
+        });
+        if (lines * sz * 1.24 <= hIn * 72 + 0.5) return Math.round(sz * 10) / 10;
+      }
+      return 0;
+    };
+    // L3 칸 배치: 모든 이름이 들어가고 글자가 가장 큰 열 수를 고름 (빼거나 줄임표로 자르지 않음). stack = 같은 기간 → 읽을 만하면 한 열로
+    const SUB_MIN = 4.5, SUB_MAX = 6.8, SUB_GAP = 0.02;
+    const subLayout = (names, w, h, stack) => {
+      let best = null;
+      for (let cols = 1; cols <= names.length; cols++) {
+        const rowsN = Math.ceil(names.length / cols), cw = (w - SUB_GAP * (cols - 1)) / cols, ch = (h - SUB_GAP * (rowsN - 1)) / rowsN;
+        if (ch <= 0.03 || (cw < 0.2 && best)) continue;
+        const sizes = names.map(n => wordFit(n, cw, ch, SUB_MAX, SUB_MIN, true));
+        const lay = { cols, w: cw, h: ch, sizes: sizes.map((z, i) => z || wordFit(names[i], cw, ch, SUB_MAX, SUB_MIN) || wordFit(names[i], cw, ch, SUB_MIN, 3.4) || 3.4), over: sizes.filter(z => !z).length, min: Math.min(...sizes) };
+        if (stack && cols === 1 && lay.min >= 6) return lay;
+        if (!best || lay.over < best.over || (lay.over === best.over && lay.min > best.min + 0.1)) best = lay;
+      }
+      return best;
+    };
+    const drawSubs = (els, subs, x, y, w, h, st, shape) => {
+      const lay = subLayout(subs.map(sb => sb.name), w, h, subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd);
+      const look = lay.h < 0.22 ? { shape: "round" } : shape;   // 납작한 칸에 아치 · 사다리꼴을 쓰면 옆 선이 글자를 지나감
+      subs.forEach((sb, si) => {
+        const sx = x + (si % lay.cols) * (lay.w + SUB_GAP), sy = y + Math.floor(si / lay.cols) * (lay.h + SUB_GAP);
+        els.push(R(sx, sy, lay.w, lay.h, st.subBg, Object.assign({ line: st.subBd }, look)));
+        els.push(T(sx, sy, lay.w, lay.h, [p(sb.name, lay.sizes[si], { color: st.subFg, align: "ctr" })], { anchor: "ctr", tight: true }));
+      });
+    };
+    // 서브시스템 한 줄: L2(단계) 도형 + 그 안의 L3. o.full = 주간보고 규칙 — 겹치는 단계도 같은 높이(위아래 반씩), L3 는 모두 (drawSubs)
+    //  종합보고서(멈춤)는 예전 기준 그대로. 두 쪽 모두 도형은 줄 안에서만 (다음 줄 배경에 가려 잘리지 않게)
+    const drawRoadmapLane = (els, gx, ly, gw, laneH, sys, compact, o) => {
+      const full = !!(o && o.full);
+      const phases = phasesOf(sys);
       if (!phases.length) return;
 
       // [방식 3] Gantt 막대 방식 (선명한 상태 색상 + 연한 계획 바탕 + 우측 실적/계획%)
@@ -139,11 +185,13 @@ Object.assign(ExecDeck, {
           ], { anchor: "ctr", tight: true }));
 
           const subs = wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
-          if (subs.length && bhPh >= 0.36 && bw >= 0.48) {
+          if (subs.length && (full || (bhPh >= 0.36 && bw >= 0.48))) {
             const innerY = byPh + titleH + 0.03, innerH = Math.max(0.20, bhPh - titleH - 0.07);
             const innerL = x1 + 0.05, innerW = Math.max(0.26, bw - 0.10);
             const overlapSub = subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd;
-            if (overlapSub) {
+            if (full) {
+              drawSubs(els, subs, innerL, innerY, innerW, innerH, st, { shape: "round" });
+            } else if (overlapSub) {
               const sh = (innerH - 0.03 * (subs.length - 1)) / subs.length;
               subs.forEach((sb, si) => {
                 els.push(R(innerL, innerY + si * (sh + 0.03), innerW, sh, st.subBg, { shape: "round", line: st.subBd }));
@@ -169,8 +217,8 @@ Object.assign(ExecDeck, {
       // [방식 1 / 4] 사다리꼴 방식 또는 대괄호 아치 방식 (Lv2 5색 균일 명도/채도 + 병행 트랙 축 아래 반전)
       const isBracket = rmStyle === "bracket";
       const hasParallel = phases.some((a, ai) => phases.some((b, bi) => bi > ai && a.pStart < b.pEnd && b.pStart < a.pEnd));
-      const axisY = hasParallel ? (ly + laneH * 0.65) : (ly + laneH - 0.12);
-      const topH = axisY - (ly + 0.04), botH = Math.max(0.28, (ly + laneH - 0.04) - axisY);
+      const axisY = hasParallel ? (ly + laneH * (full ? 0.5 : 0.65)) : (ly + laneH - 0.12);
+      const topH = axisY - (ly + 0.04), botH = Math.max(0.12, (ly + laneH - 0.04) - axisY);
       const minX = gx + gw * Math.min(...phases.map(ph => xOf(ph.pStart)));
       const maxX = gx + gw * Math.max(...phases.map(ph => xOf(ph.pEnd)));
       // 그리는 순서: Task 도형 → 기간선 → 시작 · 종료 동그라미 (도형이 선 · 동그라미를 가리지 않게)
@@ -192,17 +240,19 @@ Object.assign(ExecDeck, {
         const titleY = below ? (ty + th - titleH - 0.01) : (ty + 0.01);
         const padX = isBracket ? Math.min(0.26, bw * 0.17) : Math.min(0.14, bw * 0.10), titleW = Math.max(0.26, bw - padX * 2);
         els.push(T(x1 + padX, titleY, titleW, titleH, [
-          p(ph.name, fitBoxFont(ph.name, titleW, titleH, TYPO.CAP, 5.2), { bold: true, color: st.fg, align: "ctr" })
+          p(ph.name, full ? (wordFit(ph.name, titleW, titleH, TYPO.CAP, SUB_MIN, true) || wordFit(ph.name, titleW, titleH, TYPO.CAP, SUB_MIN) || SUB_MIN) : fitBoxFont(ph.name, titleW, titleH, TYPO.CAP, 5.2), { bold: true, color: st.fg, align: "ctr" })
         ], { anchor: "ctr", tight: true }));
 
         const subs = wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".") && t.pStart && t.pEnd);
-        if (subs.length && th >= 0.38 && bw >= 0.50) {
+        if (subs.length && (full || (th >= 0.38 && bw >= 0.50))) {
           const innerY = below ? (ty + (isBracket ? 0.01 : 0.02)) : (ty + titleH + 0.02);
           const innerH = Math.max(0.18, th - titleH - (isBracket ? 0.03 : 0.04));
           const innerPad = isBracket ? Math.min(0.13, bw * 0.095) : Math.min(0.11, bw * 0.08), innerLeft = x1 + innerPad, innerW = Math.max(0.28, bw - innerPad * 2);
           const subAdj = 26000;
           const overlapSub = subs.length >= 2 && subs[0].pStart === subs[1].pStart && subs[0].pEnd === subs[1].pEnd;
-          if (overlapSub) {
+          if (full) {
+            drawSubs(els, subs, innerLeft, innerY, innerW, innerH, st, { shape: isBracket ? "rightBracket" : "trapezoid", adj: isBracket ? 16000 : 7000, flipV: below });
+          } else if (overlapSub) {
             const sh = (innerH - 0.03 * (subs.length - 1)) / subs.length;
             subs.forEach((sb, si) => {
               const sy = innerY + si * (sh + 0.03);
@@ -246,16 +296,16 @@ Object.assign(ExecDeck, {
       });
       return { pos, rows: Math.max(1, used.length) };
     };
-    return { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, msPlace };
+    return { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace };
   },
 
   // 그리기 도구 · 공통 자료 · 표지 · 목차 자리 (장표 부품이 받는 K)
   _kit(c, opt, D) {
     const W = this.AW, Hh = this.AH;   // 부품은 A4 가로 폭으로 그림 — 16:9 는 다 그린 뒤 _widen 이 가로로 넓힘
     const on = k => opt.sections.indexOf(k) !== -1;
-    const rmStyle = opt.roadmapStyle || "trapezoid";
+    const rmStyle = opt.roadmapStyle || "bracket";
     const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
-    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, msPlace } = this._paint(D, refDate, rmStyle);
+    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace } = this._paint(D, refDate, rmStyle);
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const weekRight = `${wkShort} (${rangeFull})`;
@@ -449,7 +499,7 @@ Object.assign(ExecDeck, {
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);
-    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
+    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
   },
 
   // 16:9 로 고르면: A4 폭으로 그린 장을 가로로 넓힘 — 위치 · 너비 · 표 열 폭만 비율대로(글자 크기 · 높이는 그대로, 글자가 들어갈 자리가 넓어짐).
@@ -469,7 +519,7 @@ Object.assign(ExecDeck, {
   _buildExecA4(c, opt, D) {
     const K = this._kit(c, opt, D);
     this.SLIDE_ORDER.forEach(k => this.SLIDES[k].call(this, K));   // 부품 안의 this = ExecDeck (표 엔진 · 글자 맞춤)
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
 
     if (on("toc")) {
       const aEls = headA4("목차");
