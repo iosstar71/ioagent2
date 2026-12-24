@@ -13,6 +13,8 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "조치 담당": "Action owner",
+    "조치자": "Handled by",
     "가이드: L1 = 서브시스템, L2 = 유형의 단계(단계마다 하나씩), 그 아래 L3 ~ L5 = 실제 Task. L2 이름은 자유롭게 써도 되고, 어느 표준 단계인지만 여기서 고릅니다.": "Guide: L1 = subsystem, L2 = the type's phases (one each), L3 ~ L5 below = actual tasks. L2 names are free; just choose which standard phase each one is.",
     "이 서브시스템에는 L2 Task 가 없습니다.": "This subsystem has no L2 tasks.",
     "단계 수가 같은 유형이 없습니다. 관리자에게 새 유형 등록을 요청하세요 (Admin › 공정 유형 라이브러리).": "No type has the same number of phases. Ask an administrator to add a type (Admin › Process type library).",

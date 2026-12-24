@@ -62,6 +62,27 @@ Object.assign(WBSEngine, {
     });
     return n;
   },
+  // 산출물의 단계 = 그 서브시스템 유형의 표준 단계 (phaseKey) — 보이는 단계 이름은 늘 표준 단계 이름
+  //  연결이 있으면 이름을 표준 이름으로 맞추고, 없으면 이름이 단계 하나와만 맞을 때 연결 (같은 이름 → 서로 포함). 맞지 않으면 글자 그대로 → 바꾼 수
+  fillDelivPhases(list) {
+    let n = 0;
+    const low = s => this._low(s);
+    (list || []).forEach(r => {
+      if (!r || !r.system) return;
+      const phases = this.phasesOfSystem(r.system) || [];
+      let p = r.phaseKey ? phases.find(ph => this.phaseKey(ph) === r.phaseKey) : null;
+      if (!p) {
+        const a = low(r.phase), hit = a ? phases.filter(ph => low(ph.name) === a) : [];
+        const near = !hit.length && a ? phases.filter(ph => { const b = low(ph.name); return !!b && (a.includes(b) || b.includes(a)); }) : [];
+        p = hit.length === 1 ? hit[0] : near.length === 1 ? near[0] : null;
+        if (!p) { if (r.phaseKey) { delete r.phaseKey; n++; } return; }
+      }
+      const k = this.phaseKey(p);
+      if (r.phaseKey !== k) { r.phaseKey = k; n++; }
+      if (r.phase !== p.name) { r.phase = p.name; n++; }
+    });
+    return n;
+  },
   // 단계 수가 L2 수와 같은 유형 (이름이 잘 맞는 순) — types: [{ code, name, phases }]
   typesFitting(rows, types) {
     return (types || []).filter(t => (t.phases || []).length === rows.length)

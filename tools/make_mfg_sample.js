@@ -623,6 +623,8 @@ W.forEach(t => { delete t._effDays; delete t._sumWeight; delete t._effRawW; dele
 E.fillPhaseKeys(W);
 const badMap = [...new Set(W.filter(t => t.level === 2).map(t => t.system))].filter(sys => !E.phaseMapState(sys, W).ok);
 if (badMap.length) { console.error("phase mapping does not fit:", badMap.join(", ")); process.exit(1); }
+// 1-1) 산출물 단계 = 그 서브시스템 유형의 표준 단계 (phaseKey — 이름이 하나와 맞는 것만)
+E.fillDelivPhases(deliverablesData);
 // 2) 사람 칸 = 멤버 ID (datasets.js who: owner · requester · host · actionItems[].owner/requester), 진행 기록의 by 는 이름 그대로
 const ID_OF = new Map(USERS.map(u => [u.name, u.empNo]));
 const toId = v => (typeof v === "string" && ID_OF.has(v) ? ID_OF.get(v) : v);

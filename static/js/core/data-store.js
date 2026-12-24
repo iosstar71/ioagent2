@@ -581,7 +581,8 @@ var SyncManager = {
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
       Who.reset(); Who.toIds();   // 사람 칸 → 멤버 ID (예전 자료의 이름 포함, 기준본에 포함)
-      WBSEngine.fillPhaseKeys(wbsData);   // L2 ↔ 표준 단계 연결 — 비어 있으면 확실한 추천으로 (기준본에 포함, phase-map.js)
+      WBSEngine.fillPhaseKeys(wbsData);   // L2 ↔ 표준 단계 연결
+      if (Array.isArray(deliverablesData)) WBSEngine.fillDelivPhases(deliverablesData);   // 산출물 단계 = 그 유형의 표준 단계 — 비어 있으면 확실한 추천으로 (기준본에 포함, phase-map.js)
       if (Array.isArray(vocData)) WBSEngine.fillVocStages(vocData);   // VOC 단계 자동 (기준본에 포함)
     }
     if (!keepBaseline) this.setBaseline(keys, revs, deferBase);

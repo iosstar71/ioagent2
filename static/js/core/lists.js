@@ -665,6 +665,18 @@ var LISTS = /*LIST-JSON*/{
     "w": 14
    },
    {
+    "k": "owner",
+    "label": "담당자",
+    "cls": "lt-c-who",
+    "ph": "담당자",
+    "aliases": [
+     "조치자",
+     "조치 담당",
+     "담당"
+    ],
+    "w": 12
+   },
+   {
     "k": "regDate",
     "label": "등록일",
     "type": "date",

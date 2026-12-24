@@ -278,6 +278,12 @@ function eq(name, got, want) {
   E.fillPhaseKeys(rows);
   eq("phase name from Excel becomes the key; renaming the L2 keeps the link; a L3 Task follows its L2", [rows[3].phaseKey, E.matchTaskToPhase(rows[1], ph[0], rows), E.matchTaskToPhase(rows[4], ph[2], rows), E.matchTaskToPhase(rows[4], ph[0], rows), E.phaseMapState("A", rows).ok], ["p3", true, true, false, true]);
   eq("typesFitting: same phase count only, best name match first", E.typesFitting(rows.slice(1, 4), [{ code: "X", phases: ph.slice(0, 2) }, { code: "Y", phases: [{ name: "가" }, { name: "나" }, { name: "다" }] }, { code: "Z", phases: ph }]).map(t => t.code), ["Z", "Y"]);
+  // 산출물 단계: 이름이 단계 하나와 맞으면 연결 → 표준 이름으로, 단계 이름이 바뀌어도 연결로 따라감, 맞지 않으면 글자 그대로
+  const dv = [{ system: "A", phase: "설계" }, { system: "A", phase: "상세설계 단계" }, { system: "A", phase: "모르는 단계" }];
+  E.fillDelivPhases(dv);
+  const linked = [dv[0].phaseKey, dv[1].phaseKey, dv[1].phase, dv[2].phaseKey || "", dv[2].phase];
+  ph[1].name = "설계 · 상세설계"; E.fillDelivPhases(dv);
+  eq("fillDelivPhases: link by name (one match), standard name shown, follows a renamed phase, unknown stays text", [linked, dv[0].phase], [["p2", "p2", "설계", "", "모르는 단계"], "설계 · 상세설계"]);
 }
 
 // ---- WBSEngine: 산출물 단계 목록 (기본 + 쓰는 유형의 단계, 한 곳) ----

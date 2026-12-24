@@ -103,6 +103,7 @@ var ListKit = {
     const o = this.obj(key);
     if (o && typeof o.set === "function") return o.set(row, field, value);   // 목록 규칙 (연결된 값 · 저장 · 다시 그리기까지)
     row[field] = value;
+    if (o && typeof o.afterSet === "function") o.afterSet(row, field);   // 목록만의 연결 값 (산출물 단계 → 표준 단계 등)
     const c = (LISTS[key].cols || []).find(x => x.k === field);
     if (c && (c.redraw || c.type)) this.redraw(key);   // 고르는 칸(상태 · 날짜 · 서브시스템)은 집계 · 상태 버튼이 바뀜 — 글자 칸은 입력 흐름 유지
     persistChanges();
