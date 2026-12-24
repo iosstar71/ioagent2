@@ -21,7 +21,7 @@ var WeeklyExport = {
       .replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
   },
   fileCode() {
-    const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "";
+    const pid = ProjectContext.current;
     const c = (projectConfig && projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ";
     return this.safe(c).slice(0, 20) || "PRJ";
   },
@@ -65,10 +65,10 @@ var WeeklyExport = {
   },
   _actionsOfWeek(start, end) {
     if (typeof MeetingManager === "undefined") return [];
-    return MeetingManager.getAllActionItems().filter(a => a.status !== "삭제" && (
+    return MeetingManager.getAllActionItems().filter(a => !Metrics.isDel(a) && (
       (a.meetingDate >= start && a.meetingDate <= end) ||
       (a.dueDate && a.dueDate >= start && a.dueDate <= end) ||
-      (a.status === "진행" && a.dueDate && a.dueDate <= end)))
+      (Metrics.isProg(a) && a.dueDate && a.dueDate <= end)))
       .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: Who.name(a.owner) || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
   },
   _meetings(start, end) {
@@ -110,7 +110,7 @@ var WeeklyExport = {
       judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "" };
   },
   _listsAt(at) {
-    const live = r => r && r.status !== "삭제";
+    const live = r => r && !Metrics.isDel(r);
     return {
       reqs: History.rowsAt("reqMasterData", at, reqMasterData || []).filter(live).map(r => this._reqRow(r)),
       vocs: History.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v))
@@ -225,10 +225,10 @@ var WeeklyExport = {
     };
     // 4. 이슈 · 요구사항 · VOC
     const reqBySys = {};
-    (d.reqs || []).filter(r => inScope(r.system) && r.status !== "삭제").forEach(r => {   // 삭제 건은 완료율에서 뺌
+    (d.reqs || []).filter(r => inScope(r.system) && !Metrics.isDel(r)).forEach(r => {   // 삭제 건은 완료율에서 뺌
       const o = reqBySys[r.system] = reqBySys[r.system] || { tot: 0, add: 0, done: 0, prog: 0, hold: 0 };
       o.tot++; if (r.origin === "추가") o.add++;
-      if (r.status === "완료") o.done++; else if (r.status === "진행") o.prog++; else if (r.status === "보류") o.hold++;
+      if (Metrics.isDone(r)) o.done++; else if (Metrics.isProg(r)) o.prog++; else if (Metrics.isHold(r)) o.hold++;
     });
     const scopeVocs = (d.vocs || []).filter(v => inScope(v.system));
     const openVocs = Metrics.vocOpen(scopeVocs);
@@ -270,7 +270,7 @@ var WeeklyExport = {
     const patchWk = typeof PatchList !== "undefined"
       ? PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope])
       : { current: [], planned: [] };
-    const fmtTgt = x => typeof PatchList !== "undefined" ? PatchList.formatTargets(x) : (Array.isArray(x) ? x.join(", ") : (x || "-"));
+    const fmtTgt = x => PatchList.formatTargets(x);
     const s6 = {
       title: "6. 패치 실적 및 계획",
       tables: [
@@ -481,7 +481,7 @@ var ReportTabs = {
     const sel = document.getElementById(selectId);
     if (!sel || typeof WeeklyReportManager === "undefined") return targetWeek;
     sel.innerHTML = WeeklyReportManager.weekOptionsHtml();
-    const wn = parseInt(targetWeek || WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek || (typeof ExecReport !== "undefined" ? ExecReport.week() : 1), 10);
+    const wn = parseInt(targetWeek || WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek || (ExecReport.week()), 10);
     if (wn && sel.querySelector(`option[value="${wn}"]`)) sel.value = String(wn);
     return parseInt(sel.value, 10) || wn;
   },

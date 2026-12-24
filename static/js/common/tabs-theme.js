@@ -23,11 +23,11 @@ function activateTab(tabId) {
   });
   const pane = document.getElementById(tabId);
   if (pane) pane.classList.add("active");
-  if (typeof GShell !== "undefined" && GShell.sync && GShell.current !== tabId) GShell.sync(tabId);
+  if (GShell.sync && GShell.current !== tabId) GShell.sync(tabId);
 
   ScreenRender.onShow(tabId);
-  if (typeof LayoutManager !== "undefined") LayoutManager.adjustSidebar();
-  if (typeof SyncUI !== "undefined") SyncUI.refreshIndicators();
+  LayoutManager.adjustSidebar();
+  SyncUI.refreshIndicators();
 }
 
 // =============================================================================
@@ -45,8 +45,8 @@ var ScreenRender = {
         DashboardChart.renderSCurve("scurveCanvas", wbsData, projectConfig.reportDate, projectConfig.weekStartDay, f ? f.value : "ALL");
       }, 60);
     },
-    "tab-progress-v2": () => { if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderProgress(); },
-    "tab-ops-v2": () => { if (typeof SimpleDashboardV2 !== "undefined") SimpleDashboardV2.renderOps(); },
+    "tab-progress-v2": () => { SimpleDashboardV2.renderProgress(); },
+    "tab-ops-v2": () => { SimpleDashboardV2.renderOps(); },
     "tab-matrix": () => renderPhaseMatrix(),
     "tab-gantt": () => renderGantt(),
     "tab-wbs": () => renderWbsTable(),
@@ -55,8 +55,8 @@ var ScreenRender = {
     // 산출물 · 게시판은 Workgroup 에만 있는 화면
     "tab-deliverables": () => { if (typeof DelivList.render === "function") DelivList.render(); },
     "tab-notices": () => { if (typeof NoticeCommManager !== "undefined" && NoticeCommManager.renderAll) NoticeCommManager.renderAll(); },
-    "tab-defects": () => { if (typeof DefectList !== "undefined") DefectList.render(); },
-    "tab-patch": () => { if (typeof PatchList !== "undefined") PatchList.render(); },
+    "tab-defects": () => { DefectList.render(); },
+    "tab-patch": () => { PatchList.render(); },
     "tab-dep": () => DepList.render(),
     "tab-weekly-report": () => {
       WeeklyReportManager.init();
@@ -65,16 +65,16 @@ var ScreenRender = {
     "tab-meeting": () => MeetingManager.init(),
     "tab-staffing": () => StaffList.render(),
     "tab-merge": () => {
-      if (typeof BackupHistoryManager !== "undefined" && BackupHistoryManager.syncAutoDownloadBox) BackupHistoryManager.syncAutoDownloadBox();
-      if (typeof BackupPane !== "undefined") BackupPane.syncTab();
+      if (BackupHistoryManager.syncAutoDownloadBox) BackupHistoryManager.syncAutoDownloadBox();
+      BackupPane.syncTab();
       SubTabs.restore("merge", "merge");
       updateAllSubsystemFilterDropdowns();
-      ["populateSourceSubsystems", "populateTargetSubsystems"].forEach(m => { if (typeof SmartMergeCenter !== "undefined" && typeof SmartMergeCenter[m] === "function") SmartMergeCenter[m](); });
+      ["populateSourceSubsystems", "populateTargetSubsystems"].forEach(m => { if (typeof SmartMergeCenter[m] === "function") SmartMergeCenter[m](); });
       onDomainFilterChanged("workDataDomainSelect", "workDataSubsysSelect");
       onDomainFilterChanged("mergeSourceDomainSelect", "mergeSourceSubsysSelect");
       onDomainFilterChanged("mergeTargetDomainSelect", "mergeTargetSubsysSelect");
-      if (typeof BackupHistoryManager !== "undefined") BackupHistoryManager.renderBackupHistoryTable();
-      if (typeof StorageManager !== "undefined" && StorageManager.updateUsageInfo) StorageManager.updateUsageInfo();
+      BackupHistoryManager.renderBackupHistoryTable();
+      if (StorageManager.updateUsageInfo) StorageManager.updateUsageInfo();
     },
     "tab-master": () => {
       renderProjectTitles();
@@ -83,13 +83,13 @@ var ScreenRender = {
       renderIdPrefixSettings();
       BaselineUI.render();
       renderSubsystemsMetaTable();
-      if (typeof ReqPhaseManager !== "undefined" && ReqPhaseManager.renderTable) ReqPhaseManager.renderTable();
+      if (ReqPhaseManager.renderTable) ReqPhaseManager.renderTable();
       renderStandardDeliverablesMetaTable();
       renderHolidays();
       MemberList.render();
-      if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
-      if (typeof MasterSubTabs !== "undefined") MasterSubTabs.restore();
-      if (typeof SecFold !== "undefined") SecFold.refreshMasterBriefs();
+      if (ProjectManager.renderPanels) ProjectManager.renderPanels();
+      MasterSubTabs.restore();
+      SecFold.refreshMasterBriefs();
     },
     "tab-config": () => {
       SystemTitle.fill();
@@ -98,8 +98,8 @@ var ScreenRender = {
       HomeScreenManager.syncConfigUi();
       NoticeCommManager.renderSettingsChannelTable();
       SubTabs.restore("config", "users");
-      if (typeof ProjectManager !== "undefined" && ProjectManager.renderPanels) ProjectManager.renderPanels();
-      if (typeof ProjectData !== "undefined") ProjectData.renderConfigTarget();
+      if (ProjectManager.renderPanels) ProjectManager.renderPanels();
+      ProjectData.renderConfigTarget();
       document.querySelectorAll(".lbl-current-project-name").forEach(el => { el.textContent = (ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current; });
     }
   },
@@ -182,7 +182,7 @@ function changeTheme(theme) {
   if (typeof ThemeScope !== "undefined") ThemeScope.apply(); else DataRegistry.set("theme", theme);
   const sel2 = document.getElementById("cfgThemeSelect");
   if (sel2 && sel2.value !== theme) sel2.value = theme;
-  if (typeof LayoutManager !== "undefined") LayoutManager.syncThemeSelect();
+  LayoutManager.syncThemeSelect();
   // 색을 JS 로 칠하는 화면(차트 · Gantt · 달력)은 보이는 것만 다시 그림 — 숨은 화면은 열 때 그려짐.
   //  숨은 Gantt 까지 그리면 큰 프로젝트에서 테마 단추가 몇 초 멈춤
   const cur = ScreenRender.current();
@@ -190,7 +190,7 @@ function changeTheme(theme) {
   else if (ScreenRender.THEME_REDRAW.indexOf(cur) !== -1) ScreenRender.render(cur);
   persistChanges();
   // 저장(프로젝트 자료 전체를 다시 씀)은 바뀐 화면을 먼저 보여 준 뒤
-  if (typeof SyncManager !== "undefined") requestAnimationFrame(() => setTimeout(() => SyncManager.saveSettingsQuiet({ noRender: true }), 0));
+  requestAnimationFrame(() => setTimeout(() => SyncManager.saveSettingsQuiet({ noRender: true }), 0));
 }
 
 // =============================================================================
@@ -281,42 +281,42 @@ var SecFold = {
   },
   refreshMasterBriefs() {
     const esc = escapeHtml;
-    const cfg = (typeof projectConfig !== "undefined" && projectConfig) ? projectConfig : {};
+    const cfg = (projectConfig) ? projectConfig : {};
     // 1) 프로젝트 기본정보 탭
-    const projCnt = (typeof ProjectManager !== "undefined" && typeof ProjectManager.list === "function") ? ProjectManager.list().length : 0;
+    const projCnt = (typeof ProjectManager.list === "function") ? ProjectManager.list().length : 0;
     const curProj = cfg.projectName || "";
     this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || "현재")} · 총 ${projCnt}개` : esc(curProj));
     const pStart = cfg.projectStartDate || "", pEnd = cfg.projectEndDate || "";
     const tz = cfg.timezone || "";
     this.setBrief("msBrief_basic", [pStart && pEnd ? `${esc(pStart)} ~ ${esc(pEnd)}` : "", tz ? esc(tz) : ""].filter(Boolean).join(" · "));
     const miles = Array.isArray(cfg.milestones) ? cfg.milestones : [];
-    const mileDone = miles.filter(m => m && m.status === "완료").length;
+    const mileDone = miles.filter(m => m && Metrics.isDone(m)).length;
     this.setBrief("msBrief_mile", miles.length ? `${miles.length}건${mileDone ? ` · 완료 ${mileDone}` : ""}` : "등록 0건");
     // 2) 서브시스템 탭
     const doms = Array.isArray(cfg.domains) ? cfg.domains : [];
     this.setBrief("msBrief_domain", `${doms.length}개${doms.length ? ` (${esc(doms.slice(0, 3).join(", "))}${doms.length > 3 ? "…" : ""})` : ""}`);
-    const subs = (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
+    const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
     const wSum = Math.round(subs.reduce((a, s) => a + (parseFloat(s && s.weight) || 0), 0) * 10) / 10;
     this.setBrief("msBrief_subsys", `${subs.length}개 · 가중치 합계 ${wSum === 100 ? `${wSum}%` : `<span class="wr-brief-warn">${wSum}%</span>`}`);
-    const procs = (typeof WBSEngine !== "undefined" && typeof WBSEngine.getActiveSdlcList === "function")
+    const procs = (typeof WBSEngine.getActiveSdlcList === "function")
       ? WBSEngine.getActiveSdlcList()
       : (Array.isArray(cfg.customSdlcTypes) ? cfg.customSdlcTypes : []);
     this.setBrief("msBrief_proc", `활성 ${procs.length}개 유형`);
     // 3) 프로젝트 부가정보 탭
     const basis = cfg.progressBasis === "BUSINESS" ? "영업일" : "달력일";
     const wMode = cfg.wbsWeightMode === "MANUAL" ? "수동 가중치" : "자동 보정";
-    const dGap = (typeof WBSEngine !== "undefined" && typeof WBSEngine.delayGap === "function") ? WBSEngine.delayGap() : (cfg.delayGap || 0);
-    const dueD = (typeof WBSEngine !== "undefined" && typeof WBSEngine.dueDays === "function") ? WBSEngine.dueDays() : (cfg.dueDays || 7);
+    const dGap = (typeof WBSEngine.delayGap === "function") ? WBSEngine.delayGap() : (cfg.delayGap || 0);
+    const dueD = (typeof WBSEngine.dueDays === "function") ? WBSEngine.dueDays() : (cfg.dueDays || 7);
     this.setBrief("msBrief_criteria", `${basis} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
-    const blList = (typeof Baseline !== "undefined" && typeof Baseline.list === "function") ? Baseline.list(cfg) : [];
-    const blCur = (typeof Baseline !== "undefined" && typeof Baseline.current === "function") ? Baseline.current(cfg) : null;
+    const blList = (typeof Baseline.list === "function") ? Baseline.list(cfg) : [];
+    const blCur = (typeof Baseline.current === "function") ? Baseline.current(cfg) : null;
     this.setBrief("msBrief_baseline", blCur ? `확정 ${blList.length}회 (최근 ${esc(String(blCur.at || blCur.date || "").slice(0, 10))})` : "미확정");
     const pfTxt = (typeof IdPrefix !== "undefined" && typeof IdPrefix.sample === "function")
       ? [IdPrefix.sample("req"), IdPrefix.sample("voc"), IdPrefix.sample("ai")].filter(Boolean).join(" · ")
       : "기본 규칙";
     this.setBrief("msBrief_idrule", esc(pfTxt));
-    const wkSample = (typeof WeekFmt !== "undefined" && typeof WeekFmt.short === "function")
-      ? WeekFmt.short(typeof DayUtil !== "undefined" ? DayUtil.rep() : (cfg.reportDate || ""))
+    const wkSample = (typeof WeekFmt.short === "function")
+      ? WeekFmt.short(DayUtil.rep())
       : "";
     this.setBrief("msBrief_weekfmt", wkSample ? `예: ${esc(wkSample)}` : "");
     const hols = Array.isArray(cfg.holidays) ? cfg.holidays : [];

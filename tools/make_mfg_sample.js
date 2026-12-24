@@ -44,7 +44,7 @@ const START = "2027-01-04", END = "2027-12-31", REF = "2027-10-15";
 // ---- 앱의 기본 SDLC 유형 (엔진에서 읽음 — 같은 정의는 한 곳) ----
 const eng = { window: {}, console, projectConfig: {}, subsystemsMeta: [] };
 vm.createContext(eng);
-["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js"].forEach(f =>
+["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/phase-map.js"].forEach(f =>
   vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js", f), "utf8").replace(/^(const|let) /mg, "var "), eng));
 const E = eng.WBSEngine;
 const clone = x => JSON.parse(JSON.stringify(x));

@@ -336,12 +336,12 @@ Object.assign(ExecDeck.SLIDES, {
       const tr = c.order.map(sys => {
         const row = rows.find(r => r[1] === sys) || [];
         const wp = num(row[6]), wa = num(row[7]), wr = Metrics.achv(wp, wa);
-        const rq = reqs.filter(r => r.system === sys && r.status !== "삭제");
-        const rd = rq.filter(r => r.status === "완료").length, rr = Metrics.pct(rd, rq.length);
-        const vc = allVocs.filter(v => v.system === sys && v.status !== "삭제" && v.category !== "버그");
+        const rq = reqs.filter(r => r.system === sys && !Metrics.isDel(r));
+        const rd = rq.filter(r => Metrics.isDone(r)).length, rr = Metrics.pct(rd, rq.length);
+        const vc = allVocs.filter(v => v.system === sys && !Metrics.isDel(v) && v.category !== "버그");
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
-        const dfDone = df.filter(d => (DefectList._getDefectStatus(d)) === "완료").length;
+        const dfDone = df.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,

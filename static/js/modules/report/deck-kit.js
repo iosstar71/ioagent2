@@ -445,7 +445,7 @@ Object.assign(ExecDeck, {
     const rows = (c.m.subsystemRows || []);
     const allVocs = c.data.vocs || [];
     const allDefs = (Array.isArray(defectData))
-      ? defectData.filter(d => d && (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) !== "삭제")
+      ? defectData.filter(d => d && !Metrics.isDel((DefectList._getDefectStatus(d))))
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);

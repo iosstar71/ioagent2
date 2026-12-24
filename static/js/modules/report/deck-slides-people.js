@@ -161,7 +161,7 @@ Object.assign(ExecDeck.SLIDES, {
         const allSysPhases = wbsAll.filter(t => t && t.system === sys && t.level === 2);
         const activeSysPhases = allSysPhases.filter(ph => {
           const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
-          return ph.status === "진행" || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
+          return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
         });
         const sysPhases = (activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1)).slice(0, 3);
         const phRows = sysPhases.map(ph => {

@@ -3323,6 +3323,8 @@
 <!--#/sa-->
   <script src="static/js/core/initial-data.js"></script>
   <script src="static/js/modules/wbs/wbs-engine.js"></script>
+  <script src="static/js/modules/wbs/wbs-presets.js"></script>
+  <script src="static/js/modules/wbs/wbs-pred.js"></script>
   <script src="static/js/modules/wbs/phase-map.js"></script>
   <script src="static/js/modules/wbs/metrics.js"></script>
   <script src="static/js/modules/wbs/baseline.js"></script>
@@ -3407,10 +3409,12 @@
   <script src="static/js/modules/weekly/weekly-report-ui.js"></script>
   <script src="static/js/core/data-registry.js"></script>
   <script src="static/js/core/row-merge.js"></script>
+  <script src="static/js/core/project-context.js"></script>
   <script src="static/js/core/data-backends.js"></script>
   <script src="static/js/core/history.js"></script>
   <script src="static/js/core/server-rules.js"></script>
   <script src="static/js/core/data-store.js"></script>
+  <script src="static/js/core/sync-ui.js"></script>
   <script src="static/js/core/body-load.js"></script>
   <script src="static/js/core/migrate.js"></script>
   <script src="static/js/modules/dataio/merge-table.js"></script>
@@ -3446,6 +3450,7 @@
   <script src="static/js/modules/deliverable/deliverables.js"></script>
   <script src="static/js/modules/deliverable/attach.js"></script>
   <script src="static/js/modules/board/notice-comm.js"></script>
+  <script src="static/js/modules/board/comm-views.js"></script>
   <script src="static/js/modules/board/chat.js"></script>
 </template>
   <script src="static/js/core/pwd-hash.js"></script>
@@ -3496,16 +3501,16 @@
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <div>
-          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 제목 *</label>
+          <label class="u-c-sub u-bold u-fs-sm">회의 제목 *</label>
           <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgTitle" placeholder="회의 명칭을 입력하세요" style="border:1px solid var(--line);">
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">서브시스템 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">서브시스템 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgSystem" style="border:1px solid var(--line);"></select>
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 상태 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">회의 상태 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgStatus" style="border:1px solid var(--line);">
               <option value="예정">예정</option>
               <option value="진행">진행</option>
@@ -3516,30 +3521,30 @@
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 날짜 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">회의 날짜 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="date" id="modalMtgDate" style="border:1px solid var(--line);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">시작 시간 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">시작 시간 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="time" id="modalMtgStartTime" value="10:00" style="border:1px solid var(--line);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">종료 시간 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">종료 시간 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="time" id="modalMtgEndTime" value="11:30" style="border:1px solid var(--line);">
           </div>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 장소</label>
+            <label class="u-c-sub u-bold u-fs-sm">회의 장소</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgLocation" placeholder="대회의실 / 온라인 등" style="border:1px solid var(--line);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">주관자 / 발표자</label>
+            <label class="u-c-sub u-bold u-fs-sm">주관자 / 발표자</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgHost" placeholder="성명 및 직책" style="border:1px solid var(--line);">
           </div>
         </div>
         <div>
-          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">회의 개요 및 사전 준비사항</label>
+          <label class="u-c-sub u-bold u-fs-sm">회의 개요 및 사전 준비사항</label>
           <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgNotes" rows="2" style="border:1px solid var(--line); resize:vertical;"></textarea>
         </div>
       </div>
@@ -3560,30 +3565,30 @@
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <input type="hidden" id="modalAiMeetingId">
         <div>
-          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">Action Item 명칭 *</label>
+          <label class="u-c-sub u-bold u-fs-sm">Action Item 명칭 *</label>
           <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭" style="border:1px solid var(--line);">
         </div>
         <div>
-          <label class="u-bold u-fs-sm" style="color:var(--text-sub);">세부 Task 내용 및 조치 기준</label>
+          <label class="u-c-sub u-bold u-fs-sm">세부 Task 내용 및 조치 기준</label>
           <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalAiContent" rows="3" placeholder="구체적인 작업 지침, 테스트 요건, 산출물 연계 기준" style="border:1px solid var(--line); resize:vertical;"></textarea>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">요청자</label>
+            <label class="u-c-sub u-bold u-fs-sm">요청자</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiRequester" placeholder="요청자 성명" style="border:1px solid var(--line);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">담당자 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">담당자 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiAssignee" placeholder="이행 담당자 성명" style="border:1px solid var(--line);">
           </div>
         </div>
         <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">완료 예정일 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">완료 예정일 *</label>
             <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="date" id="modalAiTargetDate" style="border:1px solid var(--line);">
           </div>
           <div>
-            <label class="u-bold u-fs-sm" style="color:var(--text-sub);">이행 상태 *</label>
+            <label class="u-c-sub u-bold u-fs-sm">이행 상태 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalAiStatus" style="border:1px solid var(--line);">
               <option value="진행">진행</option>
               <option value="완료">완료</option>

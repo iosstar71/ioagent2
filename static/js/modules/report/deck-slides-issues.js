@@ -49,7 +49,7 @@ Object.assign(ExecDeck.SLIDES, {
               issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim().replace(/\s*\r?\n\s*/g, " "), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
             }
           });
-          allDefs.filter(d => (DefectList._getDefectStatus(d)) !== "완료").slice(0, 4).forEach(d => {
+          allDefs.filter(d => !Metrics.isDone((DefectList._getDefectStatus(d)))).slice(0, 4).forEach(d => {
             const j = (Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
@@ -137,12 +137,12 @@ Object.assign(ExecDeck.SLIDES, {
               const st = DefectList._getDefectStatus(item);
               const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
               byJudge[j] = (byJudge[j] || 0) + 1;
-              if (st !== "완료") { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
+              if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
             });
             return { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
           })()
         : Metrics.defectStats(allVocs, refDate);
-      const openDefs = allDefs.filter(x => (DefectList._getDefectStatus(x)) !== "완료");
+      const openDefs = allDefs.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))));
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];
@@ -197,7 +197,7 @@ Object.assign(ExecDeck.SLIDES, {
       const drawPatchTbl = (titleTxt, rows, startY, maxY) => {
         els.push(T(0.36, startY, W - 0.72, 0.24, [p(titleTxt, TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
         const list = rows.length ? rows.map(r => [r.patchDate || "-", { text: r.system || "-", bold: true }, r.title || "-",
-          PatchList.formatTargets(r.targets), { text: r.status || "진행전", color: r.status === "완료" ? CLR.OK : CLR.BODY }])
+          PatchList.formatTargets(r.targets), { text: r.status || "진행전", color: Metrics.isDone(r) ? CLR.OK : CLR.BODY }])
           : [[{ text: "해당 패치 항목 없음", span: PCOLS.length, color: CLR.MUTE }]];
         return drawTable(els, 0.36, startY + 0.28, PCOLS, list, 0.30, { maxY, label: titleTxt.replace(/ \(\d+건\)$/, "") }) + 0.14;
       };

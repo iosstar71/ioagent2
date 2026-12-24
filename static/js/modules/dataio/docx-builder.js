@@ -173,7 +173,7 @@ const DocxBuilder = {
     }
 
     // 3. Action item (엑셀 회의록 컬럼 순서/명칭: NO | 내용 | 담당자 | 완료예정일 | 비고 + 마지막 행 굵은 하단 선)
-    const actList = (m.actionItems || []).filter(a => a.status !== "삭제");
+    const actList = (m.actionItems || []).filter(a => !Metrics.isDel(a));
     bodyParts.push(`
       <w:p>
         <w:pPr><w:pStyle w:val="Heading1"/><w:spacing w:before="240" w:after="100"/></w:pPr>
@@ -196,7 +196,7 @@ const DocxBuilder = {
         const isLast = idx === actList.length - 1;
         const bdr = isLast ? thickBottom : "";
         const contentStr = [act.title, act.content].filter(Boolean).join(" — ") || "-";
-        const noteStr = [act.status && act.status !== "대기" ? act.status : "", Who.name(act.requester) ? `요청: ${Who.name(act.requester)}` : ""].filter(Boolean).join(" / ") || "-";
+        const noteStr = [act.status && !Metrics.isReady(act) ? act.status : "", Who.name(act.requester) ? `요청: ${Who.name(act.requester)}` : ""].filter(Boolean).join(" / ") || "-";
         actTrs += `
           <w:tr>
             <w:tc><w:tcPr><w:tcW w:w="700" w:type="dxa"/>${bdr}</w:tcPr><w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="45" w:after="45"/></w:pPr><w:r><w:t>${idx + 1}</w:t></w:r></w:p></w:tc>

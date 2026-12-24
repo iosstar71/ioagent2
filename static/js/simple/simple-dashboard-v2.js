@@ -131,7 +131,7 @@ var SimpleDashboardV2 = {
   },
 
   _scopedSystems(filter) {
-    const allSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
+    const allSys = (getAllSubsystemNames());
     return allSys.filter(s => {
       if (filter.domain !== "ALL" && this._domOf(s) !== filter.domain) return false;
       if (filter.system !== "ALL" && s !== filter.system) return false;
@@ -141,7 +141,7 @@ var SimpleDashboardV2 = {
 
   _filterBarHtml(prefix, filter, extraRightHtml) {
     const domains = (Array.isArray(projectConfig.domains)) ? projectConfig.domains : [];
-    const allSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
+    const allSys = (getAllSubsystemNames());
     const sysOpts = filter.domain === "ALL" ? allSys : allSys.filter(s => this._domOf(s) === filter.domain);
     const esc = this._esc.bind(this);
     return `
@@ -350,39 +350,39 @@ var SimpleDashboardV2 = {
     const inScope = sys => whole || !sys || sys === "ALL" || sys === "공통" || systems.includes(sys);
 
     const reqs = (Array.isArray(reqMasterData) ? reqMasterData : [])
-      .filter(r => r && r.status !== "삭제" && inScope(r.system));
-    const reqDone = reqs.filter(r => r.status === "완료").length;
+      .filter(r => r && !Metrics.isDel(r) && inScope(r.system));
+    const reqDone = reqs.filter(r => Metrics.isDone(r)).length;
     const reqOpen = reqs.length - reqDone;
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const reqDelayed = reqs.filter(r => {
-      if (r.status === "완료") return false;
+      if (Metrics.isDone(r)) return false;
       const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id);
       return linked.some(t => this._isWbsDelayed(t, refDate));
     });
 
     const vocs = (Array.isArray(vocData) ? vocData : [])
-      .filter(v => v && v.status !== "삭제" && v.category !== "버그" && inScope(v.system));
-    const vocDone = vocs.filter(v => v.status === "완료").length;
+      .filter(v => v && !Metrics.isDel(v) && v.category !== "버그" && inScope(v.system));
+    const vocDone = vocs.filter(v => Metrics.isDone(v)).length;
     const vocOpen = vocs.length - vocDone;
-    const vocDelayed = vocs.filter(v => v.status !== "완료" && v.dueDate && v.dueDate < refDate);
+    const vocDelayed = vocs.filter(v => !Metrics.isDone(v) && v.dueDate && v.dueDate < refDate);
 
     const defs = (Array.isArray(defectData) ? defectData : [])
       .filter(d => {
         if (!d || !inScope(d.system)) return false;
-        const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
-        return st !== "삭제";
+        const st = DefectList._getDefectStatus(d);
+        return !Metrics.isDel(st);
       });
-    const defDone = defs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
+    const defDone = defs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
     const defOpen = defs.length - defDone;
     const defSevere = defs.filter(d => {
-      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
+      const st = DefectList._getDefectStatus(d);
       const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
-      return st !== "완료" && j === "결함(심각)";
+      return !Metrics.isDone(st) && j === "결함(심각)";
     }).length;
     const defDelayed = defs.filter(d => {
-      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
+      const st = DefectList._getDefectStatus(d);
       const due = d.dueDate || "";
-      return st !== "완료" && due && due < refDate;
+      return !Metrics.isDone(st) && due && due < refDate;
     });
 
     const acts = (SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : [])
@@ -422,7 +422,7 @@ var SimpleDashboardV2 = {
         title: d.title || d.id, who: Who.name(d.requester) || "-", dueDate: due,
         delayDays: dd, delayLabel: `D+${dd} 지연`,
         judge: (Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정")),
-        status: (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status || "진행전"))
+        status: (DefectList._getDefectStatus(d))
       });
     });
     actDelayed.forEach(a => {
@@ -454,13 +454,13 @@ var SimpleDashboardV2 = {
     let subsysDelayTotal = 0;
     const sysRows = d.systems.map(sys => {
       const sr = d.reqs.filter(x => x.system === sys);
-      const srDone = sr.filter(x => x.status === "완료").length;
+      const srDone = sr.filter(x => Metrics.isDone(x)).length;
       const sv = d.vocs.filter(x => x.system === sys);
-      const svOpen = sv.filter(x => x.status !== "완료").length;
+      const svOpen = sv.filter(x => !Metrics.isDone(x)).length;
       const svDel = d.vocDelayed.filter(x => x.system === sys).length;
       const sd = d.defs.filter(x => x.system === sys);
-      const sdOpen = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료").length;
-      const sdSev = sd.filter(x => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(x) : x.status) !== "완료" && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const sdOpen = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x)))).length;
+      const sdSev = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))) && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
       const sdDel = d.defDelayed.filter(x => x.system === sys).length;
       const sa = d.acts.filter(x => x.system === sys);
       const saOpen = sa.filter(x => !x.done).length;

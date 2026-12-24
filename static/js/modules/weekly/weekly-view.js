@@ -296,7 +296,7 @@ var WeeklyView = {
 
   // ---- 회의 (금주 실적 · 이후 계획) ----
   _meetingRows(d) {
-    const list = d.meetings.filter(m => m && this._in(m.system || "ALL") && m.status !== "삭제").sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const list = d.meetings.filter(m => m && this._in(m.system || "ALL") && !Metrics.isDel(m)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const w = this._week(list, "date");
     return { cur: w.cur, next: w.next.slice(0, 20) };
   },
@@ -323,7 +323,7 @@ var WeeklyView = {
 
   // ---- 패치 (금주 · 이후) ----
   _patchRows(d) {
-    const list = d.patches.filter(x => x && this._in(x.system) && x.status !== "삭제").sort((a, b) => String(a.patchDate).localeCompare(String(b.patchDate)));
+    const list = d.patches.filter(x => x && this._in(x.system) && !Metrics.isDel(x)).sort((a, b) => String(a.patchDate).localeCompare(String(b.patchDate)));
     return this._week(list, "date");
   },
   _patchCols() {
@@ -333,7 +333,7 @@ var WeeklyView = {
   },
   _patches(d) {
     const w = this._patchRows(d), cols = this._patchCols();
-    const pDone = w.cur.filter(x => x.status === "완료").length;
+    const pDone = w.cur.filter(x => Metrics.isDone(x)).length;
     const curTxt = pDone ? I18N.tf("금주 {c}건 · 완료 {d}", { c: w.cur.length, d: pDone }) : I18N.tf("금주 {c}건", { c: w.cur.length });
     const brief = escapeHtml(`${curTxt} · ${I18N.tf("이후 계획 {n}건", { n: w.next.length })}`);
     const body = `<div class="wv-sub">${escapeHtml(I18N.tf("금주 패치 {n}", { n: w.cur.length }))}</div>${this._table(cols, w.cur, I18N.t("금주 패치가 없습니다."))}

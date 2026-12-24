@@ -19,10 +19,10 @@ var DefectList = {
   _getDefectStatus(v) {
     const raw = (v && v.status) || "";
     if (this.STATUSES.indexOf(raw) !== -1) return raw;
-    if (raw === "완료") return "완료";
+    if (Metrics.isDone(raw)) return "완료";
     if (raw === "수정중" || raw === "재테스트" || raw === "진행중") return "진행";
-    if (raw === "보류") return "보류";
-    if (raw === "삭제") return "삭제";
+    if (Metrics.isHold(raw)) return "보류";
+    if (Metrics.isDel(raw)) return "삭제";
     return "진행전";
   },
 
@@ -100,7 +100,7 @@ var DefectList = {
     if (!DefectList._canEdit(item.system)) return;
     item[field] = val;
     if (field === "system") IdRules.renumberOnSystemChange("def", item, val);
-    if (field === "status") item.doneDate = val === "완료" ? (item.doneDate || DayUtil.rep()) : "";
+    if (field === "status") item.doneDate = Metrics.isDone(val) ? (item.doneDate || DayUtil.rep()) : "";
     DefectList._afterChange();
   },
   cellActions(v) {
@@ -114,10 +114,10 @@ var DefectList = {
     const tbody = document.getElementById("defectTableBody");
     if (!tbody) return;
 
-    const all = (typeof GridPaste !== "undefined" ? GridPaste.ensureUids(DefectList.list()) : DefectList.list());
+    const all = (GridPaste.ensureUids(DefectList.list()));
     const f = ListKit.apply("defect", all.filter(Boolean));   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.defect)
-    const active = f.all.filter(v => DefectList._getDefectStatus(v) !== "삭제");
-    const total = active.length, doneCnt = active.filter(v => DefectList._getDefectStatus(v) === "완료").length;
+    const active = f.all.filter(v => !Metrics.isDel(DefectList._getDefectStatus(v)));
+    const total = active.length, doneCnt = active.filter(v => Metrics.isDone(DefectList._getDefectStatus(v))).length;
     const sumEl = document.getElementById("defectListSummary");
     if (sumEl) sumEl.textContent = I18N.tf("전체 {n}건 · 미결 {o}건 · 조치율 {r}%", { n: total, o: total - doneCnt, r: Metrics.pct(doneCnt, total) });
     const filtered = f.rows.slice(), fSort = ListKit.fv("defect", "sort");

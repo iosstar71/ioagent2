@@ -81,7 +81,7 @@ var GridPaste = (function () {
     }
     if (col.type === "enum" && Array.isArray(col.options) && col.options.length) {
       if (!v) return col.defaultVal !== undefined ? col.defaultVal : "";
-      const vNorm = (col.options.includes("진행전") && (v === "대기" || v === "착수전")) ? "진행전" : v;
+      const vNorm = (col.options.includes("진행전") && (Metrics.isReady(v) || v === "착수전")) ? "진행전" : v;
       const hit = col.options.find(o => o === vNorm || o.toLowerCase() === vNorm.toLowerCase());
       return hit !== undefined ? hit : v;
     }
@@ -197,7 +197,7 @@ var GridPaste = (function () {
         if (!tr || tr.classList.contains("gp-new-row")) return;
         const recIdxAttr = tr.getAttribute("data-rec-idx");
         const recIdx = recIdxAttr !== null ? parseInt(recIdxAttr, 10) : -1;
-        if (recIdx < 0 || typeof RecordPanel === "undefined") return;
+        if (recIdx < 0) return;
         e.preventDefault();
         e.stopPropagation();
         const openFn = RecordPanel.openAndFocus ? RecordPanel.openAndFocus.bind(RecordPanel) : RecordPanel.open.bind(RecordPanel);
@@ -516,16 +516,14 @@ var GridPaste = (function () {
       persistChanges();
       if (cfg.onDone) cfg.onDone();
       const dup = this.checkDuplicates(tableId);
-      if (typeof showToast === "function") {
-        if (mode === "upsert") {
-          showToast(`📋 기존 ${updated}건 덮어쓰기 · 신규 ${added}건 추가 완료. Ctrl+Z로 되돌릴 수 있습니다.`);
-        } else if (mode === "append-renumber") {
-          showToast(`📋 신규 ${added}건 추가 완료 (중복 ID ${renumbered}건 자동 채번). Ctrl+Z로 되돌릴 수 있습니다.`);
-        } else if (dup.dupIds.length > 0) {
-          showToast(`⚠️ ${lines.length}행을 붙여넣었지만 중복 ID ${dup.dupIds.length}종이 붉은색으로 표시되었습니다. 정리하거나 Ctrl+Z로 되돌리세요.`, "warning");
-        } else {
-          showToast(`📋 ${lines.length}행 · ${cells}칸을 붙여 넣었습니다${added ? ` (신규 ${added}행 추가)` : ""}. Ctrl+Z로 되돌릴 수 있습니다.`);
-        }
+      if (mode === "upsert") {
+        showToast(`📋 기존 ${updated}건 덮어쓰기 · 신규 ${added}건 추가 완료. Ctrl+Z로 되돌릴 수 있습니다.`);
+      } else if (mode === "append-renumber") {
+        showToast(`📋 신규 ${added}건 추가 완료 (중복 ID ${renumbered}건 자동 채번). Ctrl+Z로 되돌릴 수 있습니다.`);
+      } else if (dup.dupIds.length > 0) {
+        showToast(`⚠️ ${lines.length}행을 붙여넣었지만 중복 ID ${dup.dupIds.length}종이 붉은색으로 표시되었습니다. 정리하거나 Ctrl+Z로 되돌리세요.`, "warning");
+      } else {
+        showToast(`📋 ${lines.length}행 · ${cells}칸을 붙여 넣었습니다${added ? ` (신규 ${added}행 추가)` : ""}. Ctrl+Z로 되돌릴 수 있습니다.`);
       }
       return { rows: lines.length, cells, added, updated, renumbered, dupIds: dup.dupIds };
     },

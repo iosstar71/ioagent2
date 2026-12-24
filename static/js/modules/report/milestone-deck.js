@@ -23,8 +23,8 @@ var MilestoneDeck = {
     const cfg = (projectConfig) ? projectConfig : {};
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
     const wbs = (Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
-    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
+    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && !Metrics.isDel(r)) : [];
+    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && !Metrics.isDel(v)) : [];
     const testDefs = (Array.isArray(defectData)) ? defectData.filter(v => Metrics.isTestDefect(v)) : [];
     const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
@@ -45,13 +45,13 @@ var MilestoneDeck = {
       const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
       const delayed = leaves.filter(t => t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100));
       const sReqs = reqs.filter(r => r.system === sys);
-      const sReqsDone = sReqs.filter(r => r.status === "완료").length;
-      const sReqsProg = sReqs.filter(r => r.status === "진행").length;
+      const sReqsDone = sReqs.filter(r => Metrics.isDone(r)).length;
+      const sReqsProg = sReqs.filter(r => Metrics.isProg(r)).length;
       const sCR = sReqs.filter(r => r.origin === "추가" || String(r.id || "").startsWith("CR-")).length;
       const sVocs = vocs.filter(v => v.system === sys);
       const sDefs = testDefs.filter(v => v.system === sys);   // 결함 = 테스트 결함 목록만
       const sDefsOpen = sDefs.filter(v => !Metrics.defectDone(v)).length;
-      const sVocsDone = sVocs.filter(v => v.status === "완료").length;
+      const sVocsDone = sVocs.filter(v => Metrics.isDone(v)).length;
       const status = (rate < 90 || delayed.length >= 2) ? "지연" : (delayed.length >= 1 || sDefsOpen >= 1) ? "주의" : "정상";
       return {
         code: sys, domain: meta.domain || "-", weight: parseFloat(meta.weight) || Math.round(100 / Math.max(1, order.length)),
@@ -72,8 +72,8 @@ var MilestoneDeck = {
       projName, fileCode, refDate, startDate, endDate, order, subs, subStats, wbs, reqs, vocs, mtgs, milestones,
       totalPlan, totalAct, totalRate, allDelayed, allDefsOpen,
       totalTasks: wbs.length,
-      doneTasks: wbs.filter(t => t.status === "완료").length,
-      progTasks: wbs.filter(t => t.status === "진행").length
+      doneTasks: wbs.filter(t => Metrics.isDone(t)).length,
+      progTasks: wbs.filter(t => Metrics.isProg(t)).length
     };
   },
 
@@ -162,7 +162,7 @@ var MilestoneDeck = {
           if (isMan) fg = CLR.MAN_FG;
           else if (txt.length <= 18 && /지연|높음|치명|긴급/.test(txt)) { fg = CLR.RED; bd = true; }
           else if (txt.length <= 18 && /주의|보완/.test(txt)) { fg = CLR.ORG; bd = true; }
-          else if (txt.length <= 18 && (txt === "정상" || txt === "완료" || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }
+          else if (txt.length <= 18 && (txt === "정상" || Metrics.isDone(txt) || o.highlightCol === ci && /100%|102%/.test(txt))) { fg = CLR.OK_FG; bd = true; }
           return { fill: isMan ? CLR.MAN_BG : rowBg, line: CLR.LINE, lineW: 0.4, paras: linesP(txt, fz, { bold: bd, color: fg, align: al }) };
         });
         return { h: Math.max(o.fixRh || minRh, ...cells.map((cl, ci) => ExecDeck.cellNeed(cl.paras, colW[ci], TBL))), cells };
@@ -386,7 +386,7 @@ var MilestoneDeck = {
         `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
       ]);
       matRows.push(["합계 / 전체", "100%", `${c.totalPlan}%`, `${c.totalAct}%`, `${c.totalRate}%`, `${c.allDelayed.length}건`,
-        `${c.reqs.filter(r => r.status === "완료").length}/${c.reqs.length}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, c.totalRate >= 90 ? "정상" : "주의"]);
+        `${c.reqs.filter(r => Metrics.isDone(r)).length}/${c.reqs.length}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, c.totalRate >= 90 ? "정상" : "주의"]);
       drawTable(els, 6.40, 2.44, 6.58, 3.32, ["서브시스템", "가중치", "계획", "실적", "달성률", "지연", "요건(완/전)", "VOC/결함", "상태"],
         matRows, [1.20, 0.55, 0.52, 0.52, 0.64, 0.52, 0.90, 1.05, 0.68], { size: 7.4, highlightCol: 8 });
 
@@ -458,7 +458,7 @@ var MilestoneDeck = {
     // SLIDE 6: 전사 요구사항 · VOC · 품질(결함) 현황
     // -------------------------------------------------------------------------
     B.reqvoc = () => {
-      const km = `요구사항 ${c.reqs.length}건(완료 ${c.reqs.filter(r => r.status === "완료").length}, 진행 ${c.reqs.filter(r => r.status === "진행").length}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
+      const km = `요구사항 ${c.reqs.length}건(완료 ${c.reqs.filter(r => Metrics.isDone(r)).length}, 진행 ${c.reqs.filter(r => Metrics.isProg(r)).length}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
       const els = head16("5. 전사 요구사항 · 현업 VOC · 품질(결함) 현황", km);
       secHead(els, 0.35, 1.12, 6.15, "서브시스템별 요구사항 및 변경(CR) 현황", { badge: "요구사항 자동" });
       const rRows = c.subStats.slice(0, 6).map(s => [
@@ -466,8 +466,8 @@ var MilestoneDeck = {
         String(Math.max(0, s.reqs.length - s.reqsDone - s.reqsProg)), String(s.crCnt),
         s.reqs.slice(0, 2).map(r => r.name).join(" / ") || "-"
       ]);
-      rRows.push(["합계", String(c.reqs.length), String(c.reqs.filter(r => r.status === "완료").length), String(c.reqs.filter(r => r.status === "진행").length),
-        String(c.reqs.filter(r => r.status !== "완료" && r.status !== "진행").length), String(c.subStats.reduce((a, b) => a + b.crCnt, 0)), "삭제·중복 항목 제외 기준"]);
+      rRows.push(["합계", String(c.reqs.length), String(c.reqs.filter(r => Metrics.isDone(r)).length), String(c.reqs.filter(r => Metrics.isProg(r)).length),
+        String(c.reqs.filter(r => !Metrics.isDone(r) && !Metrics.isProg(r)).length), String(c.subStats.reduce((a, b) => a + b.crCnt, 0)), "삭제·중복 항목 제외 기준"]);
       drawTable(els, 0.35, 1.40, 6.15, 2.35, ["파트", "전체", "완료", "진행", "대기/보류", "CR", "주요 요구사항"],
         rRows, [0.75, 0.45, 0.45, 0.45, 0.68, 0.42, 2.95], { aligns: ["ctr", "ctr", "ctr", "ctr", "ctr", "ctr", "l"], size: 7.4 });
 
@@ -488,7 +488,7 @@ var MilestoneDeck = {
       });
 
       secHead(els, 6.72, 1.12, 6.26, "주요 현업 VOC · 결함 · 이슈 조치 현황", { badge: "VOC/결함 자동" });
-      const topVocs = c.vocs.slice().sort((a, b) => ((a.status === "완료") - (b.status === "완료")) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류"))).slice(0, 8);
+      const topVocs = c.vocs.slice().sort((a, b) => ((Metrics.isDone(a)) - (Metrics.isDone(b))) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류"))).slice(0, 8);
       const vRows = topVocs.length ? topVocs.map(v => [
         v.id || "-", v.system || "-", Metrics.judgeOf(v) === "오류" ? `오류(${v.severity || "보통"})` : (Metrics.judgeOf(v)),
         String(v.title || ""), v.status || "-", String(v.dueDate || "-").slice(5), String(v.action || "-")
@@ -633,13 +633,13 @@ var MilestoneDeck = {
       secHead(els, 6.68, 3.54, 6.30, `${s.code} 주요 지연 · 이슈 · VOC 및 조치 계획`, { badge: "자동 집계" });
       const issRows = [];
       s.delayed.slice(0, 2).forEach(t => issRows.push([`지연 ${t.id}`, t.name, `실적 ${Math.round(parseFloat(t.aProg) || 0)}% · 만회 조치 중`]));
-      s.vocs.filter(v => v.status !== "완료").slice(0, 3 - issRows.length).forEach(v => issRows.push([v.id || "VOC", v.title || "-", v.action || v.status || "-"]));
+      s.vocs.filter(v => !Metrics.isDone(v)).slice(0, 3 - issRows.length).forEach(v => issRows.push([v.id || "VOC", v.title || "-", v.action || v.status || "-"]));
       if (!issRows.length) issRows.push(["정상", "현재 미결 지연·이슈 없음", "계획 일정 정상 추진 중"]);
       drawTable(els, 6.68, 3.82, 6.30, 2.15, ["구분 / ID", "핵심 이슈 · 지연 내용", "조치 계획 / 상태"],
         issRows, [1.35, 2.95, 2.00], { aligns: ["ctr", "l", "l"], size: 7.4, highlightCol: 0 });
 
       secHead(els, 6.68, 6.08, 6.30, "차기 핵심 추진 계획", { badge: "WBS 자동" });
-      const upTasks = c.wbs.filter(t => t.system === s.code && t.isLeaf && t.status !== "완료").slice(0, 3);
+      const upTasks = c.wbs.filter(t => t.system === s.code && t.isLeaf && !Metrics.isDone(t)).slice(0, 3);
       const nextStr = upTasks.length ? upTasks.map(t => `• ${t.name} (${String(t.pEnd || "").slice(5)} 목표, ${Math.round(parseFloat(t.aProg) || 0)}%)`).join("\n") : "• 잔여 과업 완료 및 운영 이관 점검";
       els.push(R(6.68, 6.36, 6.30, 0.66, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
       els.push(T(6.78, 6.39, 6.10, 0.60, linesP(nextStr, 7.3, { color: CLR.BODY }), { tight: true }));

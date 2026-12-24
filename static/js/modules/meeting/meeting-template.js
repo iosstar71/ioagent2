@@ -140,8 +140,8 @@ var MeetingTemplate = {
     const agendaText = mergedAgendas || summaryText;
     const agendaRich = agendaRuns.length ? { __xlsxRich: true, text: agendaText, runs: agendaRuns } : agendaText;
     for (let i = agendas.length; i < this.MIN_AGENDAS; i++) agendas.push({ 번호: "", 제목: "", 논의: "", 결정: "", 내용: "" });   // 빈 자리는 번호도 비움 ("안건 N." 칸이 빈칸)
-    const acts = (m.actionItems || []).filter(a => a.status !== "삭제")
-      .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: Who.name(a.owner) || "", 완료예정일: this.excelDate(a.dueDate), 상태: a.status || "", 비고: a.status && a.status !== "대기" ? a.status : "" }));
+    const acts = (m.actionItems || []).filter(a => !Metrics.isDel(a))
+      .map((a, i) => ({ 번호: i + 1, 내용: [a.title, a.content].filter(Boolean).join(" — "), 담당자: Who.name(a.owner) || "", 완료예정일: this.excelDate(a.dueDate), 상태: a.status || "", 비고: a.status && !Metrics.isReady(a) ? a.status : "" }));
     for (let i = acts.length; i < this.MIN_ACTIONS; i++) acts.push({ 번호: i + 1, 내용: "", 담당자: "", 완료예정일: "", 상태: "", 비고: "" });
     return {
       제목: m.system ? `[${m.system}] ${m.title || ""}` : (m.title || ""), 회의명: m.title || "", 서브시스템: m.system || "", 프로젝트명: projName,

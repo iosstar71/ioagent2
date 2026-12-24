@@ -91,13 +91,13 @@ function renderPhaseMatrix() {
     const vOpen = vs.total - vs.done;
     const sysDefs = (typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d || d.system !== sys) return false;
-      const st = typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status);
-      return st !== "삭제";
+      const st = DefectList._getDefectStatus(d);
+      return !Metrics.isDel(st);
     });
     const dTot = sysDefs.length;
-    const dDone = sysDefs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) === "완료").length;
+    const dDone = sysDefs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
     const dOpen = dTot - dDone;
-    const dSev = sysDefs.filter(d => (typeof DefectList !== "undefined" ? DefectList._getDefectStatus(d) : (d.status)) !== "완료" && Metrics.defectJudgeOf(d) === "결함(심각)").length;
+    const dSev = sysDefs.filter(d => !Metrics.isDone((DefectList._getDefectStatus(d))) && Metrics.defectJudgeOf(d) === "결함(심각)").length;
     const dDefRate = Metrics.pct(dDone, dTot);
     sumVocTot += vs.total; sumVocUnd += vs.undecided; sumVocOpen += vOpen; sumVocDone += vs.done;
     sumDefTot += dTot; sumDefOpen += dOpen; sumDefSev += dSev; sumDefDone += dDone;
@@ -427,7 +427,7 @@ var PhaseView = {
     d.hidden = !Metrics.hasTestStage(scope, projectConfig.reportDate);
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
     if (typeof SecFold !== "undefined") {
-      const vocOpen = scope.filter(v => v && v.status !== "완료" && v.status !== "제외").length;
+      const vocOpen = scope.filter(v => v && !Metrics.isDone(v) && v.status !== "제외").length;
       const defAll = (!d.hidden && typeof Metrics !== "undefined" && typeof Metrics.defectsOf === "function")
         ? Metrics.defectsOf(scope, projectConfig.reportDate) : null;
       const defTxt = defAll ? ` · 결함 ${defAll.length}건` : "";

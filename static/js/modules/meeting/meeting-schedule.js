@@ -146,7 +146,7 @@ Object.assign(MeetingManager, {
       let mtgsHtml = "";
       dayMtgs.forEach(mtg => {
         const sysColor = this.getSubsystemColor(mtg.system);
-        const isDone = mtg.status === "완료";
+        const isDone = Metrics.isDone(mtg);
         const isCanceled = mtg.status === "취소";
         const statusBorder = isDone ? "#16a34a" : (isCanceled ? "#94a3b8" : "var(--primary)");
         const pillBg = isDone ? "#f0fdf4" : (isCanceled ? "#f8fafc" : "var(--lvl-2-bg)");
@@ -166,7 +166,7 @@ Object.assign(MeetingManager, {
 
       cell.innerHTML = `
         <div class="cal-date-header">
-          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "#ffffff !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text, var(--text)) !important"))};">${day}</span>
+          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "var(--on-primary) !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text, var(--text)) !important"))};">${day}</span>
           ${isHoliday ? `<span class="cal-holiday-tag" title="${escapeHtml(holidayName)}" style="background:${isCustomHoliday ? "var(--warn-bg)" : "#fee2e2"}; color:${isCustomHoliday ? "var(--chart-warn-text)" : "var(--chart-bad-text)"}; font-size:var(--fs-2xs, 10px); padding:1px 5px; border-radius:4px; font-weight:bold; margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:68px; display:inline-block;">${escapeHtml(holidayName)}</span>` : ""}
           <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(String(dateStr))}" title="이 날짜에 회의 등록">＋</button>
         </div>
@@ -402,7 +402,7 @@ var MeetingList = {
   cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span>`; },
   cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a>`; },
   cellTime(m) { return `${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}`; },
-  cellStatus(m) { return `<span class="mtg-st ${m.status === "완료" ? "is-done" : (m.status === "취소" ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
+  cellStatus(m) { return `<span class="mtg-st ${Metrics.isDone(m) ? "is-done" : (m.status === "취소" ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
   cellActions(m) {
     const id = UiEvents.args(String(m.id));
     return `<button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${id}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>

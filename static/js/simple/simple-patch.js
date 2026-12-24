@@ -11,7 +11,7 @@ var PatchList = {
   TARGETS: ["BATCH", "UI", "데이터집계"],
   STATUSES: ["완료", "보류", "취소"],
   // 진행전 = 빈 값(예전 자료) 또는 "진행전"
-  pending(r) { return !r.status || r.status === "진행전"; },
+  pending(r) { return !r.status || Metrics.isReady(r); },
 
   _list() {
     if (typeof patchData === "undefined" || !Array.isArray(patchData)) window.patchData = [];
@@ -19,7 +19,7 @@ var PatchList = {
   },
 
   _today() {
-    if (typeof projectConfig !== "undefined" && projectConfig.reportDate) return String(projectConfig.reportDate).slice(0, 10);
+    if (projectConfig.reportDate) return String(projectConfig.reportDate).slice(0, 10);
     return DayUtil.today();
   },
 
@@ -44,7 +44,7 @@ var PatchList = {
       const s = getManagedSubsystems();
       if (s && s.length) return s;
     }
-    if (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) {
+    if (Array.isArray(subsystemsMeta)) {
       return subsystemsMeta.map(s => s.code || s.name).filter(Boolean);
     }
     return [];
@@ -82,7 +82,7 @@ var PatchList = {
   hasTarget(r, v) { return Array.isArray(r.targets) && r.targets.includes(v); },
   chipOf(r) { return [this.pending(r) ? "진행전" : r.status]; },
   get STATUSES_ALL() { return ["진행전"].concat(this.STATUSES); },
-  statusCls(v) { return "patch-st-sel " + (v === "완료" ? "patch-st-done" : v === "보류" ? "patch-st-hold" : v === "취소" ? "patch-st-cancel" : ""); },
+  statusCls(v) { return "patch-st-sel " + (Metrics.isDone(v) ? "patch-st-done" : Metrics.isHold(v) ? "patch-st-hold" : v === "취소" ? "patch-st-cancel" : ""); },
   nextId() { return this._nextId(); },
   newRow(p) {
     const systems = this._systems();
@@ -111,9 +111,9 @@ var PatchList = {
   _resolveSourceId(r) {
     if (!r || !r.sourceUid) return r ? (r.sourceId || "") : "";
     let src = null;
-    if (r.sourceType === "요구사항" && typeof reqMasterData !== "undefined") src = reqMasterData.find(x => x && x._uid === r.sourceUid);
-    else if (r.sourceType === "VOC" && typeof vocData !== "undefined") src = vocData.find(x => x && x._uid === r.sourceUid);
-    else if (r.sourceType === "결함" && typeof defectData !== "undefined") src = defectData.find(x => x && x._uid === r.sourceUid);
+    if (r.sourceType === "요구사항") src = reqMasterData.find(x => x && x._uid === r.sourceUid);
+    else if (r.sourceType === "VOC") src = vocData.find(x => x && x._uid === r.sourceUid);
+    else if (r.sourceType === "결함") src = defectData.find(x => x && x._uid === r.sourceUid);
     if (src && src.id && src.id !== r.sourceId) {
       const oldId = r.sourceId;
       r.sourceId = src.id;
@@ -147,24 +147,24 @@ var PatchList = {
   },
 
   copyFromReq(idx) {
-    const r = (typeof reqMasterData !== "undefined" && reqMasterData[idx]) || null;
+    const r = (reqMasterData[idx]) || null;
     if (!r) return;
-    if (typeof GridPaste !== "undefined" && !r._uid) r._uid = GridPaste.makeUid();
+    if (!r._uid) r._uid = GridPaste.makeUid();
     this.copyFrom("요구사항", r.system, r.id, r.title || r.name || "", r.detail || r.spec || r.desc || "", r._uid || "");
   },
 
   copyFromVoc(idx) {
-    const v = (typeof vocData !== "undefined" && vocData[idx]) || null;
+    const v = (vocData[idx]) || null;
     if (!v) return;
-    if (typeof GridPaste !== "undefined" && !v._uid) v._uid = GridPaste.makeUid();
+    if (!v._uid) v._uid = GridPaste.makeUid();
     this.copyFrom("VOC", v.system, v.id, v.title || "", v.detail || v.action || v.content || "", v._uid || "");
   },
 
   copyFromDefect(id) {
-    const list = typeof defectData !== "undefined" && Array.isArray(defectData) ? defectData : [];
+    const list = Array.isArray(defectData) ? defectData : [];
     const d = list.find(x => x && x._uid && x._uid === id) || list.find(x => String(x.id) === String(id));
     if (!d) return;
-    if (typeof GridPaste !== "undefined" && !d._uid) d._uid = GridPaste.makeUid();
+    if (!d._uid) d._uid = GridPaste.makeUid();
     this.copyFrom("결함", d.system, d.id, d.title || "", d.detail || d.action || d.cause || "", d._uid || "");
   },
 
@@ -180,9 +180,9 @@ var PatchList = {
     const i = r.targets.indexOf(target);
     if (i >= 0) r.targets.splice(i, 1);
     else r.targets.push(target);
-    if (typeof persistChanges === "function") persistChanges();
+    persistChanges();
     this.render();
-    if (typeof RecordPanel !== "undefined" && RecordPanel.isOpen && RecordPanel.isOpen() && RecordPanel._kind === "patch") RecordPanel.render();
+    if (RecordPanel.isOpen && RecordPanel.isOpen() && RecordPanel._kind === "patch") RecordPanel.render();
   },
 
   render() {
@@ -195,7 +195,7 @@ var PatchList = {
     // 정렬: 저장 전 새 행(NEW)은 맨 아래, 그 밖은 패치일 · 서브시스템 · ID — 거르기는 필터 줄(ListKit.apply, 화면을 그린 뒤)
     const sorted = list.slice().sort((a, b) => {
       // 저장 전 신규 추가(NEW) 항목은 저장 누르기 전까지 맨 아래(마지막)에 유지
-      const dirtyRows = (typeof GridPaste !== "undefined" && GridPaste._dirty && GridPaste._dirty.patchTable) ? GridPaste._dirty.patchTable.rows : null;
+      const dirtyRows = (GridPaste._dirty && GridPaste._dirty.patchTable) ? GridPaste._dirty.patchTable.rows : null;
       const aNew = !!(dirtyRows && a._uid && dirtyRows.get(a._uid)?.kind === "new");
       const bNew = !!(dirtyRows && b._uid && dirtyRows.get(b._uid)?.kind === "new");
       if (aNew !== bNew) return aNew ? 1 : -1;
@@ -210,8 +210,8 @@ var PatchList = {
     // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
     const rowHtml = r => ListKit.row("patch", r, list.indexOf(r));
 
-    const refDateStr = (typeof projectConfig !== "undefined" && projectConfig.reportDate) ? projectConfig.reportDate : this._today();
-    const detailOpen = (typeof RecordPanel !== "undefined" && RecordPanel.isDetailOpen) ? RecordPanel.isDetailOpen("patchTable") : false;
+    const refDateStr = (projectConfig.reportDate) ? projectConfig.reportDate : this._today();
+    const detailOpen = (RecordPanel.isDetailOpen) ? RecordPanel.isDetailOpen("patchTable") : false;
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
@@ -255,7 +255,7 @@ var PatchList = {
       key: r => r.id, row: rowHtml,
       empty: `<tr><td colspan="${ListKit.cols("patch", "table").length}" class="u-tc u-c-muted u-p-15">등록된 패치 항목이 없습니다. 상단 <b>[+ 패치 추가]</b> 또는 요구사항·VOC·결함의 <b>🚀</b> 버튼으로 추가해 보세요.</td></tr>`,
       after: () => {
-        if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("patchTable", ListKit.cols("patch", "table").length, "title", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+        GridPaste.appendNewRow("patchTable", ListKit.cols("patch", "table").length, "title", "+ 패치 내용 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
         RecordPanel.decorate("patch");
       }
     });

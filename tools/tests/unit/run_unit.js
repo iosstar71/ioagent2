@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -248,6 +248,13 @@ function eq(name, got, want) {
   eq("phaseWeightsFromType: same name first, then keyword; unknown = average of found",
     E.phaseWeightsFromType([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
   eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
+}
+
+// ---- 상태 판정 한 곳 (Metrics.isDone · isDel · isProg · isHold · isReady — 행이나 값) ----
+{
+  const { Metrics: M } = load();
+  eq("status predicates take a row or a value; 「대기」 is the old name of 진행전", [M.isDone({ status: "완료" }), M.isDone("완료"), M.isDel({ status: "삭제" }), M.isProg("진행"), M.isHold({ status: "보류" }), M.isReady("대기"), M.isReady({ status: "진행전" }), M.isDone(null), M.isDone({ status: "보완완료" })],
+    [true, true, true, true, true, true, true, false, false]);
 }
 
 // ---- 기록 시각: 한 형식 "YYYY-MM-DD HH:MM:SS"(프로젝트 시간대), 예전 ISO 도 같은 형식으로 읽어 비교 (DayUtil.norm) ----
@@ -521,7 +528,7 @@ async function meetingTemplateTests() {
   const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {}, Who: { name: v => (v == null ? "" : String(v)) },
     I18N: { t: x => x, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]) } };
   vm.createContext(ctx);
-  ["common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["modules/wbs/metrics.js", "common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   const MT = ctx.MeetingTemplate, XT = ctx.XlsxTemplate;
   const m = { title: "연계 협의", system: "MES", date: "2027-05-28", startTime: "10:00", endTime: "11:30", attendees: [{ dept: "IT", name: "김", role: "수석" }, { name: "이", attendance: "불참" }],
     agendas: [{ order: 2, title: "B", discussion: "둘째", decision: "" }, { order: 1, title: "A", discussion: "첫째\n둘째 줄", decision: "결정" }],

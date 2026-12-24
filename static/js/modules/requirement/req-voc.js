@@ -57,13 +57,13 @@ ReqList.render = function () {
   const f = ListKit.apply("req", reqMasterData);   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.req)
   ListTable.render("req", f.rows.map(row => ({ row, idx: idx.get(row) })), null, () => {
     RecordPanel.decorate("req");
-    if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("reqTable", ListKit.cols("req", "table").length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+    GridPaste.appendNewRow("reqTable", ListKit.cols("req", "table").length, "name", "+ 새 요구사항 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
   });
   const st = Metrics.reqStats(f.base);
   const sum = document.getElementById("reqListSummary");
   if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}%", { a: st.initial, b: st.added, r: st.rate });
 };
-ReqList.chipOf = r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status];
+ReqList.chipOf = r => [(Metrics.isReady(r) || r.status === "착수전" || !r.status) ? Metrics.ST.READY : r.status];
 
 // -----------------------------------------------------------------------------
 // VOC · 결함
@@ -74,7 +74,7 @@ var VocRules = {
   set(v, field, value) {
     if (!v) return;
     v[field] = value;
-    if (field === "system" && typeof IdRules !== "undefined" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
+    if (field === "system" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
     if (field === "regDate" || field === "system") {
       if (!v.stageManual) v.stage = WBSEngine.vocStageFor(v.system, v.regDate) || v.stage || "";
     } else if (field === "stage") {
@@ -132,15 +132,15 @@ VocList.render = function () {
   const idx = new Map(vocData.map((r, i) => [r, i]));
   const f = ListKit.apply("voc", vocData);   // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.voc)
   ListTable.render("voc", f.rows.map(row => ({ row, idx: idx.get(row) })),
-    r => Metrics.judgeOf(r) === "미판정" && r.status !== "삭제" ? ' class="voc-undecided"' : "", () => {
+    r => Metrics.judgeOf(r) === "미판정" && !Metrics.isDel(r) ? ' class="voc-undecided"' : "", () => {
       RecordPanel.decorate("voc");
-      if (typeof GridPaste !== "undefined") GridPaste.appendNewRow("vocTable", ListKit.cols("voc", "table").length, "title", "+ 새 VOC 요청 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
+      GridPaste.appendNewRow("vocTable", ListKit.cols("voc", "table").length, "title", "+ 새 VOC 요청 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");
     });
   const st = Metrics.vocStats(f.base);
   const sum = document.getElementById("vocListSummary");
   if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}%", { u: st.undecided, r: st.rate });
 };
-VocList.chipOf = r => [(r.status === "대기" || r.status === "착수전" || !r.status) ? "진행전" : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""];
+VocList.chipOf = r => [(Metrics.isReady(r) || r.status === "착수전" || !r.status) ? Metrics.ST.READY : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""];
 
 // 요구사항 · VOC 엑셀 영역 붙여넣기 — 열은 목록 정의 표(LISTS.req · voc.cols)
 ListKit.registerPaste("req");

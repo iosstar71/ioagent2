@@ -2016,3 +2016,4 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
 /* 저장 확인 창 (SyncManager — 예전 인라인 스타일을 옮김) */
 .sync-ask-box { max-width: 520px; width: 92%; background: var(--card); box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 25%, transparent); }
 .sync-ask-msg { white-space: pre-line; line-height: 1.6; }
+.mm-good { color: var(--chart-good-text); }

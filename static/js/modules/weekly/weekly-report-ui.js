@@ -114,7 +114,7 @@ Object.assign(WeeklyReportManager, {
     const curArr = rep.currentWeekTasks || [];
     if (!curArr.length) setB("curTasks", "0건");
     else {
-      const cDone = curArr.filter(x => x.status === "완료").length;
+      const cDone = curArr.filter(x => Metrics.isDone(x)).length;
       const cDel = curArr.filter(x => x.status === "지연").length;
       const sub = [];
       if (cDone) sub.push(`완료 ${cDone}`);
@@ -125,7 +125,7 @@ Object.assign(WeeklyReportManager, {
     const nxtArr = rep.nextWeekTasks || [];
     if (!nxtArr.length) setB("nxtTasks", "0건");
     else {
-      const nIng = nxtArr.filter(x => x.status === "진행").length;
+      const nIng = nxtArr.filter(x => Metrics.isProg(x)).length;
       setB("nxtTasks", nIng ? `${nxtArr.length}건 · 진행 ${nIng}` : `${nxtArr.length}건`);
     }
     // 4~5. 회의
@@ -145,7 +145,7 @@ Object.assign(WeeklyReportManager, {
     }
     // 7~8. 패치
     if (s.curPatch !== undefined) {
-      const pDone = s.curPatch.filter(x => x.status === "완료").length;
+      const pDone = s.curPatch.filter(x => Metrics.isDone(x)).length;
       setB("curPatch", !s.curPatch.length ? "0건" : (pDone ? `${s.curPatch.length}건 · 완료 ${pDone}` : `${s.curPatch.length}건`));
     }
     if (s.planPatch !== undefined) {
@@ -475,14 +475,14 @@ Object.assign(WeeklyReportManager, {
       } else {
         rvdBody.innerHTML = sysList.map(sys => {
           const rS = reqs.filter(x => x.system === sys);
-          const rDone = rS.filter(x => x.status === "완료").length;
-          const rProg = rS.filter(x => x.status === "진행").length;
-          const vS = vocs.filter(x => x.system === sys && x.status !== "삭제");
-          const vDone = vS.filter(x => x.status === "완료" || x.status === "반영완료").length;
-          const vOpen = vS.filter(x => x.status !== "완료" && x.status !== "반영완료");
-          const dS = defs.filter(x => x.system === sys && x.status !== "삭제");
-          const dDone = dS.filter(x => x.status === "완료" || x.status === "종결").length;
-          const dOpen = dS.filter(x => x.status !== "완료" && x.status !== "종결");
+          const rDone = rS.filter(x => Metrics.isDone(x)).length;
+          const rProg = rS.filter(x => Metrics.isProg(x)).length;
+          const vS = vocs.filter(x => x.system === sys && !Metrics.isDel(x));
+          const vDone = vS.filter(x => Metrics.isDone(x) || x.status === "반영완료").length;
+          const vOpen = vS.filter(x => !Metrics.isDone(x) && x.status !== "반영완료");
+          const dS = defs.filter(x => x.system === sys && !Metrics.isDel(x));
+          const dDone = dS.filter(x => Metrics.isDone(x) || x.status === "종결").length;
+          const dOpen = dS.filter(x => !Metrics.isDone(x) && x.status !== "종결");
           briefStats.rvd.reqTotal += rS.length;
           briefStats.rvd.vocOpen += vOpen.length;
           briefStats.rvd.defOpen += dOpen.length;

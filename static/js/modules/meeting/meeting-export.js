@@ -10,7 +10,7 @@ Object.assign(MeetingManager, {
     if (!m) return;
     if (BodyLoad.isLite(m)) { BodyLoad.meetings([m.id]).then(ok => { if (ok) this.exportMeetingDocx(m.id); }); return; }
 
-    if (typeof DocxBuilder === "undefined" || typeof DocxBuilder.buildMeetingMinutesDocx !== "function") {
+    if (typeof DocxBuilder.buildMeetingMinutesDocx !== "function") {
       showToast("⚠️ 워드 생성 엔진을 초기화할 수 없습니다.", "error");
       return;
     }
@@ -29,7 +29,7 @@ Object.assign(MeetingManager, {
   exportMeetingExcel(meetingId) { return MeetingTemplate.exportExcel(meetingId); },
 
   exportActionItemsExcel() {
-    const allActions = this.getAllActionItems().filter(a => a.status !== "삭제");
+    const allActions = this.getAllActionItems().filter(a => !Metrics.isDel(a));
     const projName = (projectConfig.projectName) || "프로젝트";
 
     const rows = [

@@ -25,9 +25,9 @@ var MailReport = {
     const cfg = (projectConfig) ? projectConfig : {};
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
     const wbs = (Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && r.status !== "삭제") : [];
-    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && v.status !== "삭제") : [];
-    const defDirect = (Array.isArray(defectData)) ? defectData.filter(d => d && d.status !== "삭제") : [];
+    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && !Metrics.isDel(r)) : [];
+    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && !Metrics.isDel(v)) : [];
+    const defDirect = (Array.isArray(defectData)) ? defectData.filter(d => d && !Metrics.isDel(d)) : [];
     const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
     const refDate = cfg.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
@@ -65,17 +65,17 @@ var MailReport = {
       const rep = sysReps[sys] || null;
 
       const sReqs = reqs.filter(r => r.system === sys);
-      const reqDone = sReqs.filter(r => r.status === "완료").length;
-      const reqProg = sReqs.filter(r => r.status === "진행").length;
+      const reqDone = sReqs.filter(r => Metrics.isDone(r)).length;
+      const reqProg = sReqs.filter(r => Metrics.isProg(r)).length;
       const reqWait = Math.max(0, sReqs.length - reqDone - reqProg);
 
       const sVocs = vocOnlyAll.filter(v => v.system === sys);
-      const vocDone = sVocs.filter(v => v.status === "완료").length;
-      const vocOpen = sVocs.filter(v => v.status !== "완료" && v.status !== "보류");
+      const vocDone = sVocs.filter(v => Metrics.isDone(v)).length;
+      const vocOpen = sVocs.filter(v => !Metrics.isDone(v) && !Metrics.isHold(v));
 
       const sDefs = allDefects.filter(d => d.system === sys);
-      const defDone = sDefs.filter(d => d.status === "완료").length;
-      const defOpen = sDefs.filter(d => d.status !== "완료");
+      const defDone = sDefs.filter(d => Metrics.isDone(d)).length;
+      const defOpen = sDefs.filter(d => !Metrics.isDone(d));
 
       // 회의: 금주/최근 실적(완료·진행) & 차주 예정(예정)
       const isMyMtg = m => m && (m.system === sys || (sys === "PMO" && m.system === "ALL"));
@@ -89,10 +89,10 @@ var MailReport = {
 
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
         ? rep.currentWeekTasks.map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`)
-        : leaves.filter(t => t.status === "진행" || (t.aEnd && t.aEnd >= recentStart && t.aEnd <= wkEnd)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
+        : leaves.filter(t => Metrics.isProg(t) || (t.aEnd && t.aEnd >= recentStart && t.aEnd <= wkEnd)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
       const nextTasks = (rep && Array.isArray(rep.nextWeekTasks) && rep.nextWeekTasks.length)
         ? rep.nextWeekTasks.map(t => t.name)
-        : leaves.filter(t => t.status !== "완료").slice(0, 3).map(t => t.name);
+        : leaves.filter(t => !Metrics.isDone(t)).slice(0, 3).map(t => t.name);
       const curPhase = this._activePhaseOf(wbs, sys, refDate);
 
       return {
@@ -129,11 +129,11 @@ var MailReport = {
     const totalPhase = Array.from(new Set(subRows.map(s => s.curPhase).filter(Boolean))).slice(0, 3).join(", ") || "진행 중";
 
     const reqTot = reqs.length;
-    const reqDoneTot = reqs.filter(r => r.status === "완료").length;
-    const reqProgTot = reqs.filter(r => r.status === "진행").length;
-    const vocDoneTot = vocOnlyAll.filter(v => v.status === "완료").length;
-    const vocProgTot = vocOnlyAll.filter(v => v.status === "진행").length;
-    const defDoneTot = allDefects.filter(d => d.status === "완료").length;
+    const reqDoneTot = reqs.filter(r => Metrics.isDone(r)).length;
+    const reqProgTot = reqs.filter(r => Metrics.isProg(r)).length;
+    const vocDoneTot = vocOnlyAll.filter(v => Metrics.isDone(v)).length;
+    const vocProgTot = vocOnlyAll.filter(v => Metrics.isProg(v)).length;
+    const defDoneTot = allDefects.filter(d => Metrics.isDone(d)).length;
     const defOpenTot = allDefects.length - defDoneTot;
 
     const pmSrc = pmRep || integ || {};

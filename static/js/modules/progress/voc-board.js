@@ -7,13 +7,13 @@ var VocBoard = {
 
   // VOC 현황 (테스트 결함 현황과 동일한 KPI + 서브시스템별 현황 + 판정별 현황 레이아웃, 단계 제외)
   stageTable(list) {
-    const valid = (list || []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
+    const valid = (list || []).filter(v => v && !Metrics.isDel(v) && v.category !== "버그");
     const st = Metrics.vocStats(valid);
     const open = st.total - st.done;
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
     const bar = (done, tot) => {
       const pct = tot ? Math.round((done / tot) * 100) : 0;
-      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--border-color,#e2e6ec);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--line);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
     };
     const sysNames = Array.from(new Set(valid.map(v => v.system || "공통")));
     const sysRows = sysNames.length
@@ -31,7 +31,7 @@ var VocBoard = {
       </div>
       <div class="df-body" style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;">
         <table class="matrix-table">
-          <thead><tr><th>서브시스템</th><th>전체</th><th>미결</th><th>완료</th><th style="width:160px;">처리율</th></tr></thead>
+          <thead><tr><th>서브시스템</th><th>전체</th><th>미결</th><th>완료</th><th class="lw-160">처리율</th></tr></thead>
           <tbody>${sysRows}</tbody>
         </table>
         <table class="matrix-table df-sev">
@@ -73,11 +73,11 @@ var VocBoard = {
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
     const bar = (done, tot) => {
       const pct = tot ? Math.round((done / tot) * 100) : 0;
-      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--border-color,#e2e6ec);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
+      return `<div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:8px;background:var(--line);border-radius:999px;overflow:hidden;"><div style="width:${pct}%;height:100%;background:${pct >= 80 ? "var(--success,#15803d)" : (pct >= 50 ? "var(--warning,#d97706)" : "var(--danger,#dc2626)")};"></div></div><span style="min-width:34px;text-align:right;font-weight:700;">${pct}%</span></div>`;
     };
     const stageRows = stages.map(st => {
       const sub = allDef.filter(x => (x.testStage || x.stage || "통합테스트") === st);
-      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || x.status === "완료").length;
+      const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || Metrics.isDone(x)).length;
       const open = sub.length - done;
       return `<tr><td class="u-tl"><b>${escapeHtml(st)}</b></td><td>${sub.length}</td><td>${open ? `<b class="u-c-danger">${open}</b>` : 0}</td><td>${done}</td><td>${bar(done, sub.length)}</td></tr>`;
     }).join("");
@@ -88,7 +88,7 @@ var VocBoard = {
       </div>
       <div class="df-body" style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;">
         <table class="matrix-table">
-          <thead><tr><th>테스트 구분</th><th>전체</th><th>미결</th><th>완료</th><th style="width:160px;">조치율</th></tr></thead>
+          <thead><tr><th>테스트 구분</th><th>전체</th><th>미결</th><th>완료</th><th class="lw-160">조치율</th></tr></thead>
           <tbody>${stageRows}</tbody>
         </table>
         <table class="matrix-table df-sev">

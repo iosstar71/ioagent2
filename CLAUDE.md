@@ -40,13 +40,13 @@
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
-  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` · `SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 프로젝트 · 저장소(Local · Server)는 `core/data-backends.js` |
+  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager`) · `core/sync-ui.js` (`SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 현재 프로젝트는 `core/project-context.js` (`ProjectContext`), 저장소(Local · Server)는 `core/data-backends.js` |
   | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
   | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 계산 엔진을 고치면 `npx -p typescript@5.6.3 tsc -p jsconfig.json` (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
-  | 달성률 · 비율 · 건수 기준 | `modules/wbs/metrics.js` (`Metrics`), 시험 `tools/tests/unit/run_unit.js` |
+  | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | VOC 판정 · 단계 · 결함 집계 · 범위 알림 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
 | 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline`), 화면 `baseline-ui.js` (`BaselineUI`) |
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
@@ -72,7 +72,10 @@
 | 외부 의존 · 선행 Task 현황 (현황 › 지연·이슈 「지연 · 미결 현황」 카드의 보기 · 주간보고 자동 수집 · 보기 · PPT · 메일) | `modules/dependency/dep-status.js` (`DepStatus` — `collect` · `depBodyHtml` · `predBodyHtml` · `reportRows`/`reportData` → 스냅샷 `depReport`), 한 줄 배너 `SimpleDashboardV2._lineBanner`, 계산 `WBSEngine.predStatus` · `Metrics.depBuckets` |
 | 변경 이력 (VOC · 요구사항의 바뀌기 전 행 — 주간보고 스냅샷은 시각만, 그 시각 목록을 다시 만듦) | `core/history.js` (`History.changes` · `rowsAt`), 저장 때 서버 역할이 기록 — SimpleL `LocalBackend.save` · Workgroup `server/history.py`(store.save), 보고서 쪽 `WeeklyExport.data` · `_listsAt`, 자료 `historyData` |
 | 리스크 · 이슈 (현황 › 지연·이슈 맨 위 — 직접 등록한 것만 · 보고서) | `modules/risk/risk-issue.js` (`RiskIssue` — `cardHtml` · `addManual` · `reportData` → 스냅샷 `riskReport`, 패널 `RecordPanel.SCHEMAS.risk`), 권한 `write.riskOwn` · 서버 scope `risk`. 지연 · 미결은 여기서 다루지 않음(「지연 · 미결 현황」) |
-| 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`, 패널 `WbsDetail._predHtml` · `setPredOk` |
+| 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `modules/wbs/wbs-pred.js` (`WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`), 패널 `WbsDetail._predHtml` · `setPredOk` |
+| WBS 단계 매핑 (L2 ↔ 유형의 표준 단계, 이름은 자유) · 기본 유형 | 계산 `modules/wbs/phase-map.js` (`WBSEngine.fillPhaseKeys` · `phaseMapState` · `typesFitting`), 창 `wbs-phase-map.js` (`WbsPhaseMap`), 기본 유형 `wbs-presets.js` (`DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS`) |
+| WBS 줄 이동 (순서 · 레벨 · 다른 부모) · 선택된 줄 | `modules/wbs/wbs-move.js` (`WbsMove`, `changeTaskLevel` · `moveTaskOrder`), 선택 `WbsDetail.select` |
+| 사람 칸 (담당자 · 요청자 = 멤버 ID, 화면은 이름) | `core/data-registry.js` (`Who` · `MemberData`), 「나인가」 `RowRules.isMe` = 서버 `permission.is_me` |
 | [Workgroup] 주간보고 · 회의 본문은 열 때만 (로그인 때는 머리 `_lite`) | 서버 `workgroup/server/store.py` (`BODY_FIELDS` · `_split_bodies` · `body_rows`, 표 `TB_WBS_BODY`, API `/api/db/body` · load `full`), 화면 `core/body-load.js` (`BodyLoad` — 받기는 읽기 약속 `SyncManager.backend().body(key, ids)`: Workgroup `/api/db/body` · SimpleL 메모리, 본문이 필요한 곳에서 `if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(다시 부름)`, 받은 본문 이어 쓰기 `carry`) — 본문을 쓰는 새 화면을 만들면 이 문을 거칠 것 |
 | [Workgroup] 회사 공통 로그인(토큰) · DB 한 곳 · 사내 플랫폼 이식 안내 | 로그인 `workgroup/server/sso.py` (설정 app.ini `[sso]`, 직접 작성 `sso_custom.py`, API `/api/auth/sso`), 화면 `workgroup/webapp/static/js/core/auth-server.js` (`_applySso` · `ssoLogin`), DB `workgroup/server/db.py` (연결 · `upsert` · 백업 — sqlite3 를 다른 곳에서 부르지 않음), 안내 `workgroup/docs/porting/` (API 목록 `python tools/list_api.py` 로 다시 만듦), 시험 `test_server_api.py` `SsoTest` |
 | Admin (관리자만 · 모든 프로젝트 공통) | 화면 `partials/15_config.html` — 전체 멤버 · SDLC 유형 · 시스템 설정(시스템 타이틀 `SystemTitle` · 보안) (+ Workgroup 「저장소 · DB · 백업」), 권한 `AuthManager.TAB_POLICY`. 프로젝트 목록은 [프로젝트 설정 > 기본정보] (`ProjectManager.renderPanels`) |

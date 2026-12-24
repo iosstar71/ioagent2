@@ -47,7 +47,7 @@ var DepList = {
     if (field === "status" && before !== value) {
       this._log(r, I18N.tf("상태: {a} → {b}", { a: before || "-", b: value }));
       r.checkedAt = DayUtil.rep();
-      if (value === "완료" && !r.doneDate) r.doneDate = DayUtil.rep();
+      if (Metrics.isDone(value) && !r.doneDate) r.doneDate = DayUtil.rep();
     }
     if (field === "system") IdRules.renumberOnSystemChange("dep", r, value);
     persistChanges();

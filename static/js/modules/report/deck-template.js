@@ -22,7 +22,7 @@ var DeckTemplate = {
   ],
 
   _store() {
-    if (typeof projectConfig === "undefined" || !projectConfig) return null;
+    if (!projectConfig) return null;
     projectConfig.reportTemplates = projectConfig.reportTemplates || {};
     return projectConfig.reportTemplates;
   },
@@ -63,20 +63,20 @@ var DeckTemplate = {
     const aVal = parseFloat(m.totalActual) || 0;
     const gap = Math.round((aVal - pVal) * 10) / 10;
 
-    const reqs = (Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && r.status !== "삭제");
-    const reqDone = reqs.filter(r => r.status === "완료").length;
-    const vocs = (Array.isArray(vocData) ? vocData : []).filter(v => v && v.status !== "삭제" && v.category !== "버그");
-    const vocDone = vocs.filter(v => v.status === "완료").length;
+    const reqs = (Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && !Metrics.isDel(r));
+    const reqDone = reqs.filter(r => Metrics.isDone(r)).length;
+    const vocs = (Array.isArray(vocData) ? vocData : []).filter(v => v && !Metrics.isDel(v) && v.category !== "버그");
+    const vocDone = vocs.filter(v => Metrics.isDone(v)).length;
     const defs = (Array.isArray(defectData) ? defectData : []).filter(d => {
       if (!d) return false;
       const st = DefectList._getDefectStatus(d);
-      return st !== "삭제";
+      return !Metrics.isDel(st);
     });
-    const defDone = defs.filter(d => (DefectList._getDefectStatus(d)) === "완료").length;
+    const defDone = defs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
     const defSev = defs.filter(d => {
       const st = DefectList._getDefectStatus(d);
       const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
-      return st !== "완료" && j === "결함(심각)";
+      return !Metrics.isDone(st) && j === "결함(심각)";
     }).length;
     const acts = (SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
     const actOpen = acts.filter(a => !a.done).length;
@@ -117,7 +117,7 @@ var DeckTemplate = {
     }));
 
     const defRows = defs
-      .filter(d => (DefectList._getDefectStatus(d)) !== "완료")
+      .filter(d => !Metrics.isDone((DefectList._getDefectStatus(d))))
       .map(d => ({
         ID: d.id || "-",
         서브시스템: d.system || "-",

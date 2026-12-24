@@ -72,7 +72,7 @@ Object.assign(MeetingManager, {
     this.currentMeetingId = mtg.id;
     mtg = this._ensureDraft(mtg.id);
     const sysColor = this.getSubsystemColor(mtg.system);
-    const stBadge = mtg.status === "완료"
+    const stBadge = Metrics.isDone(mtg)
       ? `<span class="badge" style="background:var(--chart-good-text); color:white;">완료</span>`
       : `<span class="badge" style="background:var(--primary); color:white;">${mtg.status}</span>`;
 
@@ -106,7 +106,7 @@ Object.assign(MeetingManager, {
             ${typeof AttachManager !== "undefined" ? AttachManager.btnHtml("meeting", String(mtg.id), mtg, "첨부파일") : ""}
             <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(mtg.id))}">✏️ 기본정보 수정</button>
             <button class="btn btn-outline btn-xs" data-click="MeetingManager.toggleMeetingStatus" data-click-args="${UiEvents.args(String(mtg.id))}">
-              ${mtg.status === "완료" ? "🔄 진행중으로 변경" : "✅ 회의 완료 처리"}
+              ${Metrics.isDone(mtg) ? "🔄 진행중으로 변경" : "✅ 회의 완료 처리"}
             </button>
           </div>
         </div>
@@ -175,7 +175,7 @@ Object.assign(MeetingManager, {
                   <textarea class="u-w100 u-fs-xs u-p-6 u-bd u-r-4" rows="4" data-change="MeetingManager.updateAgendaDiscussion" data-change-args="${UiEvents.args(gIdx, "$value")}" style="resize:vertical;" placeholder="회의 중 논의된 기술적 쟁점, 원인 분석, 상호 발언 요점을 상세히 기록하세요.">${escapeHtml(agd.discussion || "")}</textarea>
                 </div>
                 <div>
-                  <label class="u-fs-xs u-bold u-block u-mb-4" style="color:var(--chart-good-text);">
+                  <label class="u-fs-xs u-bold u-block u-mb-4 mm-good">
                     ✅ 결정 사항 및 실행 합의 내용
                   </label>
                   <textarea class="u-w100 u-fs-xs u-p-6 u-bd u-r-4" rows="4" data-change="MeetingManager.updateAgendaDecision" data-change-args="${UiEvents.args(gIdx, "$value")}" style="resize:vertical; background:var(--ok-bg);" placeholder="안건 논의 결과 도출된 합의 사항, 후속 일정, 정책 결정을 구체적으로 기록하세요.">${escapeHtml(agd.decision || "")}</textarea>
@@ -218,10 +218,10 @@ Object.assign(MeetingManager, {
                     <td class="u-tc u-bold u-c-info">${escapeHtml(Who.name(act.owner) || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
-                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(String(act.id), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${act.status === "완료" ? "var(--chart-good-text)" : "var(--primary)"};">
-                        <option value="진행" ${act.status === "진행" ? "selected" : ""}>진행</option>
-                        <option value="완료" ${act.status === "완료" ? "selected" : ""}>완료</option>
-                        <option value="삭제" ${act.status === "삭제" ? "selected" : ""}>삭제</option>
+                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(String(act.id), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">
+                        <option value="진행" ${Metrics.isProg(act) ? "selected" : ""}>진행</option>
+                        <option value="완료" ${Metrics.isDone(act) ? "selected" : ""}>완료</option>
+                        <option value="삭제" ${Metrics.isDel(act) ? "selected" : ""}>삭제</option>
                       </select>
                     </td>
                     <td class="u-tc u-nowrap">
@@ -246,7 +246,7 @@ Object.assign(MeetingManager, {
   toggleMeetingStatus(id) {
     const m = (meetingsData || []).find(x => x.id === id);
     if (!m) return;
-    m.status = (m.status === "완료") ? "진행" : "완료";
+    m.status = (Metrics.isDone(m)) ? "진행" : "완료";
     m.updatedAt = DayUtil.stamp();
     this._syncDraftFields(m, ["status"]);
     this._saveNow();

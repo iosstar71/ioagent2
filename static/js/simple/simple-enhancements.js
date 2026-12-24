@@ -42,8 +42,8 @@ var SimpleEnhancements = {
       if (!m) return;
       const items = Array.isArray(m.actionItems) ? m.actionItems : (Array.isArray(m.actions) ? m.actions : []);
       items.forEach((a, idx) => {
-        if (!a || a.status === "삭제") return;
-        const done = !!(a.done || a.status === "완료" || a.status === "DONE");
+        if (!a || Metrics.isDel(a)) return;
+        const done = !!(a.done || Metrics.isDone(a) || a.status === "DONE");
         const due = a.dueDate || m.date || "";
         const dd = this._dday(due);
         list.push({
@@ -120,10 +120,10 @@ var SimpleEnhancements = {
     }));
     const delayed = wbsAll.filter(t => t && leafSet.has(t) && inScope(t.system) && (t.status === "지연" || (((t.pEnd || t.endDate) && (t.pEnd || t.endDate) < today) && (parseFloat(t.aProg ?? t.pProg) || 0) < 100)));
     const openActs = this.collectAllActions().filter(a => !a.done && inScope(a.system));
-    const openReqs = (reqMasterData).filter(r => r && inScope(r.system) && r.status !== "완료" && r.status !== "삭제");
+    const openReqs = (reqMasterData).filter(r => r && inScope(r.system) && !Metrics.isDone(r) && !Metrics.isDel(r));
     const addedReqs = openReqs.filter(r => r.origin === "추가").length;
-    const openVocs = (vocData).filter(v => v && inScope(v.system) && v.category !== "버그" && v.status !== "완료" && v.status !== "반려");
-    const openDefs = (DefectList.list()).filter(d => d && inScope(d.system) && DefectList._getDefectStatus(d) !== "완료");
+    const openVocs = (vocData).filter(v => v && inScope(v.system) && v.category !== "버그" && !Metrics.isDone(v) && v.status !== "반려");
+    const openDefs = (DefectList.list()).filter(d => d && inScope(d.system) && !Metrics.isDone(DefectList._getDefectStatus(d)));
 
     const lines = [];
     if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${t.aProg ?? t.pProg ?? 0}%)`).join(" / "));
@@ -226,9 +226,9 @@ var SimpleEnhancements = {
     let summaryText = "", summaryColor = "191D24", cols = [], allRows = [];
 
     if (kind === "defects") {
-      const all = DefectList.list().filter(d => DefectList._getDefectStatus(d) !== "삭제");
-      const done = all.filter(d => DefectList._getDefectStatus(d) === "완료").length;
-      const severe = all.filter(d => DefectList._getDefectStatus(d) !== "완료" && DefectList._getJudge(d) === "결함(심각)").length;
+      const all = DefectList.list().filter(d => !Metrics.isDel(DefectList._getDefectStatus(d)));
+      const done = all.filter(d => Metrics.isDone(DefectList._getDefectStatus(d))).length;
+      const severe = all.filter(d => !Metrics.isDone(DefectList._getDefectStatus(d)) && DefectList._getJudge(d) === "결함(심각)").length;
       const rate = all.length ? Math.round((done / all.length) * 100) : 100;
       summaryText = `전체 ${all.length}건  ·  완료 ${done}건  ·  결함(심각) 미결 ${severe}건  ·  조치율 ${rate}%`;
       summaryColor = "EA002C";
@@ -236,7 +236,7 @@ var SimpleEnhancements = {
       allRows = all.map(d => [d.id || "-", d.system || "-", d.testStage || "통합테스트", { t: d.title || "-", a: "l" }, Who.name(d.requester) || "-", d.regDate || "-", DefectList._getJudge(d), DefectList._getDefectStatus(d)]);
     } else if (kind === "patch") {
       const all = (PatchList._list) ? PatchList._list() : (patchData);
-      const done = all.filter(r => r.status === "완료").length;
+      const done = all.filter(r => Metrics.isDone(r)).length;
       const pend = all.filter(r => !r.status).length;
       summaryText = `패치 총 ${all.length}건  ·  완료 ${done}건  ·  진행전 ${pend}건  ·  보류/취소 ${all.length - done - pend}건`;
       cols = [["ID", 1.1], ["패치일자", 1.3], ["파트", 1.0], ["패치 내용", 5.2], ["패치대상", 1.6], ["상태", 1.0], ["출처", 1.0]];
@@ -246,16 +246,16 @@ var SimpleEnhancements = {
         return [r.id || "-", r.patchDate || "-", r.system || "-", { t: r.title || "-", a: "l" }, tgt, r.status || "진행전", r.sourceId || "-"];
       });
     } else if (kind === "req") {
-      const all = (reqMasterData).filter(r => r && r.status !== "삭제");
-      const done = all.filter(r => r.status === "완료").length;
+      const all = (reqMasterData).filter(r => r && !Metrics.isDel(r));
+      const done = all.filter(r => Metrics.isDone(r)).length;
       const added = all.filter(r => r.origin === "추가").length;
       const rate = all.length ? Math.round((done / all.length) * 100) : 0;
       summaryText = `요구사항 총 ${all.length}건 (추가 ${added}건)  ·  완료 ${done}건  ·  완료율 ${rate}%`;
       cols = [["ID", 1.2], ["파트", 1.1], ["구분", 0.9], ["유형", 1.1], ["요구사항 명칭", 5.5], ["중요도", 1.1], ["상태", 1.3]];
       allRows = all.map(r => [r.id || "-", r.system || "-", r.origin === "추가" ? "추가" : "초기", r.type || "-", { t: r.name || "-", a: "l" }, r.priority || "중", r.status || "진행전"]);
     } else if (kind === "voc") {
-      const all = (vocData).filter(v => v && v.category !== "버그" && v.status !== "삭제");
-      const done = all.filter(v => v.status === "완료").length;
+      const all = (vocData).filter(v => v && v.category !== "버그" && !Metrics.isDel(v));
+      const done = all.filter(v => Metrics.isDone(v)).length;
       summaryText = `VOC 총 ${all.length}건  ·  처리 완료 ${done}건  ·  미조치 ${all.length - done}건`;
       cols = [["ID", 1.1], ["파트", 1.1], ["판정", 1.3], ["VOC 내용", 6.0], ["요청자", 1.4], ["상태", 1.3]];
       allRows = all.map(v => [v.id || "-", v.system || "-", v.judge || v.category || "미판정", { t: v.title || "-", a: "l" }, Who.name(v.requester) || Who.name(v.owner) || "-", v.status || "진행전"]);
@@ -267,7 +267,7 @@ var SimpleEnhancements = {
       cols = [["파트", 1.0], ["출처 회의", 3.1], ["Action Item", 4.5], ["담당자", 1.2], ["완료 예정일", 1.2], ["D-Day", 1.2]];
       allRows = (open.length ? open : acts).map(a => [a.system, { t: a.meetingTitle, a: "l" }, { t: a.title, a: "l" }, Who.name(a.owner), a.dueDate || "-", a.done ? "완료" : a.dd.text]);
     } else if (kind === "dashboard") {
-      const sysList = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : []);
+      const sysList = (getAllSubsystemNames());
       const avgP = baseTasks.length ? Math.round(baseTasks.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / baseTasks.length) : 0;
       const avgA = baseTasks.length ? Math.round(baseTasks.reduce((s, t) => s + (parseFloat(t.aProg) || 0), 0) / baseTasks.length) : 0;
       summaryText = `Leaf Task ${baseTasks.length}건  ·  계획 진척 ${avgP}%  ·  실적 진척 ${avgA}%  ·  편차 ${avgA - avgP >= 0 ? "+" : ""}${avgA - avgP}%p`;

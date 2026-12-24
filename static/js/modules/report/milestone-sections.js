@@ -200,12 +200,12 @@ MilestoneDeck.EXTRA = {
       const L = s.reqs, withW = L.filter(r => linked(r).length), avg = L.length ? Math.round(L.reduce((a, r) => { const w = linked(r); return a + (w.length ? w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length : 0); }, 0) / L.length) : 0;
       return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, `${avg}%`, `${this._pct(s.reqsDone, L.length)}%`];
     });
-    const tot = c.reqs.length, tDone = c.reqs.filter(r => r.status === "완료").length;
+    const tot = c.reqs.length, tDone = c.reqs.filter(r => Metrics.isDone(r)).length;
     this._slide(K, MilestoneDeck.label("rtm", K.typeId), `요구사항 ${tot}건 중 완료 ${tDone}건 (${this._pct(tDone, tot)}%) — WBS 연계로 이행 추적`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "서브시스템별 요구사항 이행", { badge: "요구사항 · WBS 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["서브시스템", "요구사항", "완료", "진행", "대기 · 보류", "WBS 연계", "연계 Task 실적", done ? "이행률" : "완료율"], rows, [1.2, 1, 1, 1, 1, 1, 1.2, 1], { size: 7.6 }, 2.6);
       K.secHead(els, 0.35, 4.2, 12.63, "미완료 요구사항", { badge: "요구사항 자동" });
-      const open = c.reqs.filter(r => r.status !== "완료").slice(0, 8);
+      const open = c.reqs.filter(r => !Metrics.isDone(r)).slice(0, 8);
       this._tbl(K, els, 0.35, 4.48, 12.63, ["ID", "서브시스템", "요구사항", "우선순위", "상태", "연계 Task 실적"],
         open.map(r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Math.round(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
         [1.1, 1, 5.2, 0.9, 0.9, 1.3], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.3, rh: 0.27 }, 2.5);
@@ -215,7 +215,7 @@ MilestoneDeck.EXTRA = {
   // ---- 변경 관리 (추가 요구사항) ----
   change(K) {
     const cr = K.c.reqs.filter(r => r.origin === "추가" || String(r.id || "").startsWith("CR-"));
-    this._slide(K, "변경 관리 (추가 요구사항)", `추가 요구사항 ${cr.length}건 — 완료 ${cr.filter(r => r.status === "완료").length}건 · 진행 ${cr.filter(r => r.status === "진행").length}건`, els => {
+    this._slide(K, "변경 관리 (추가 요구사항)", `추가 요구사항 ${cr.length}건 — 완료 ${cr.filter(r => Metrics.isDone(r)).length}건 · 진행 ${cr.filter(r => Metrics.isProg(r)).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "추가 요구사항(CR) 목록", { badge: "요구사항 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "등록일", "수용", "상태"],
         cr.map(r => [r.id, r.system, r.name, r.addedDate || "-", r.accept || "-", r.status || "-"]),
@@ -247,7 +247,7 @@ MilestoneDeck.EXTRA = {
   action(K) {
     const ref = this._ref(K), items = [];
     this._get("meetingsData").forEach(m => (m.actionItems || []).forEach(a => items.push(a)));
-    const open = items.filter(a => a.status !== "완료");
+    const open = items.filter(a => !Metrics.isDone(a));
     this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.dueDate && a.dueDate < ref).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "미완료 Action Item", { badge: "회의 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "내용", "담당자", "완료 예정일", "상태"],
@@ -272,7 +272,7 @@ MilestoneDeck.EXTRA = {
 
   // ---- 테스트 결과 ----
   test(K) {
-    const ref = this._ref(K), all = K.c.vocs.concat(this._get("defectData").filter(d => d.status !== "삭제"));
+    const ref = this._ref(K), all = K.c.vocs.concat(this._get("defectData").filter(d => !Metrics.isDel(d)));
     const d = Metrics.defectStats(all, ref), patches = this._get("patchData");
     const bySys = K.c.order.map(sname => { const s = Metrics.defectStats(all.filter(x => x.system === sname), ref); return [sname, `${s.total}건`, `${s.closed}건`, `${s.open}건`, `${s.severeOpen}건`, `${s.rate}%`]; });
     this._slide(K, "테스트 결과 (단위 · 통합 · 인수)", `결함 ${d.total}건 · 조치 ${d.closed}건 · 미결 ${d.open}건 (심각 ${d.severeOpen}건) · 조치율 ${d.rate}% · 패치 ${patches.length}건`, els => {
@@ -322,7 +322,7 @@ MilestoneDeck.EXTRA = {
 
   // ---- 잔여 이슈 · 하자보수 ----
   residual(K) {
-    const ref = this._ref(K), all = K.c.vocs.concat(this._get("defectData").filter(d => d.status !== "삭제"));
+    const ref = this._ref(K), all = K.c.vocs.concat(this._get("defectData").filter(d => !Metrics.isDel(d)));
     const openDef = Metrics.defectStats(all, ref).list.filter(v => !["완료", "설명 종결", "설명종결"].includes(v.status));
     const openVoc = Metrics.vocOpen(K.c.vocs);
     this._slide(K, "잔여 이슈 · 하자보수 계획", `미결 결함 ${openDef.length}건 · 미결 VOC ${openVoc.length}건 · 지연 Task ${K.c.allDelayed.length}건`, els => {
@@ -349,7 +349,7 @@ MilestoneDeck.EXTRA = {
   // ---- 검수 요청 ----
   accept(K) {
     const list = this._get("deliverablesData"), dn = list.filter(d => Metrics.DELIV_DONE.indexOf(d.status) !== -1).length;
-    const req = K.c.reqs, rDone = req.filter(r => r.status === "완료").length;
+    const req = K.c.reqs, rDone = req.filter(r => Metrics.isDone(r)).length;
     this._slide(K, "검수 요청 · 승인 사항", `요구사항 완료 ${rDone}/${req.length}건 · 산출물 완료 ${dn}/${list.length}건 — 최종 검수 요청`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "검수 대상 · 현황", { badge: "자동 + 작성" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["구분", "현황"], [

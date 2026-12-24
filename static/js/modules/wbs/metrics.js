@@ -21,6 +21,17 @@ var Metrics = {
   // 비율 (%): 전체가 0 이면 0
   pct(done, total, digits) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
 
+  // ---- 상태 판정 (한 곳): 행이나 상태 값을 받음. 화면 · 보고서는 "완료" 같은 글자를 직접 비교하지 않음 (부채 검사 status)
+  //  공통 상태 값 진행전 · 진행 · 완료 · 보류 · 삭제 (docs/DATA_MODEL.md 3-0). 「대기」는 진행전의 예전 이름
+  ST: { READY: "진행전", PROG: "진행", DONE: "완료", HOLD: "보류", DEL: "삭제" },
+  _st(x) { return x && typeof x === "object" ? x.status : x; },
+  isDone(x) { return this._st(x) === this.ST.DONE; },
+  isDel(x) { return this._st(x) === this.ST.DEL; },
+  isProg(x) { return this._st(x) === this.ST.PROG; },
+  isHold(x) { return this._st(x) === this.ST.HOLD; },
+  isReady(x) { const s = this._st(x); return s === this.ST.READY || s === "대기";   // debt-ok: 예전 이름 「대기」도 진행전으로 읽음
+  },
+
   REQ_DONE: ["완료"],
   VOC_DONE: ["완료"],
   VOC_WAIT: ["진행전", "대기", "보류", ""],
@@ -74,17 +85,17 @@ var Metrics = {
   },
 
   reqStats(list) {
-    const v = (list || []).filter(r => r && r.status !== "삭제");
+    const v = (list || []).filter(r => r && !this.isDel(r));
     const done = v.filter(r => this.REQ_DONE.indexOf(r.status) !== -1).length;
-    const prog = v.filter(r => r.status === "진행").length;
+    const prog = v.filter(r => this.isProg(r)).length;
     const added = v.filter(r => r.origin === "추가").length;
     return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), initial: v.length - added, added };
   },
   // byJudge: 판정별, byStage: 단계별 × 판정별 (단계 빈 값은 "")
   vocStats(list) {
-    const v = (list || []).filter(r => r && r.status !== "삭제");
+    const v = (list || []).filter(r => r && !this.isDel(r));
     const done = v.filter(r => this.VOC_DONE.indexOf(r.status) !== -1).length;
-    const prog = v.filter(r => r.status === "진행").length;
+    const prog = v.filter(r => this.isProg(r)).length;
     const wait = v.filter(r => this.VOC_WAIT.indexOf(r.status || "") !== -1).length;
     const byJudge = {}, byStage = {};
     this.VOC_JUDGE.forEach(j => { byJudge[j] = 0; });
@@ -98,7 +109,7 @@ var Metrics = {
       undecided: byJudge["미판정"], improve: byJudge["개선 요청"] };
   },
   // 아직 조치가 끝나지 않은 VOC (삭제 · 완료가 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
-  vocOpen(list) { return (list || []).filter(v => v && v.status !== "삭제" && this.VOC_DONE.indexOf(v.status) === -1); },
+  vocOpen(list) { return (list || []).filter(v => v && !this.isDel(v) && this.VOC_DONE.indexOf(v.status) === -1); },
   // 심각한 VOC: 결함(심각) 판정 또는 우선순위 긴급 · 상
   vocSevere(v) { return !!v && (this.defectJudgeOf(v) === "결함(심각)" || v.priority === "긴급" || v.priority === "상"); },
   // 심각도 순위 (작을수록 먼저): 결함 심각도 · 우선순위 중 높은 쪽
@@ -110,11 +121,11 @@ var Metrics = {
   //  신규(그 주 접수 · 진행 상태가 아닌 것)는 모두, 진행(상태 진행 — 그 주 접수여도)은 심각도 → 지연 순으로 max 건, 미결(차주 조치)도 같은 순서로 max 건
   //  건수: 신규 · 진행 · 잔여(미결 중 진행이 아닌 것 — 진행전 · 보류) · 완료(그 주 종료), total 0 이면 VOC 줄을 적지 않음
   vocWeekly(list, start, end, refDate, max = 3) {
-    const live = (list || []).filter(v => v && v.status !== "삭제");
-    const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.regDate) && v.status !== "진행";
+    const live = (list || []).filter(v => v && !this.isDel(v));
+    const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.regDate) && !this.isProg(v);
     const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.regDate || "").localeCompare(String(b.regDate || ""));
     const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
-    const progAll = open.filter(v => v.status === "진행");
+    const progAll = open.filter(v => this.isProg(v));
     return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
       newN: fresh.length, progN: progAll.length, restN: open.length - progAll.length, doneN: live.filter(v => this.VOC_DONE.indexOf(v.status) !== -1 && inWeek(v.doneDate)).length,
       openN: open.length, total: fresh.length + open.length };
@@ -127,7 +138,7 @@ var Metrics = {
   scopeAlerts(list, cfg) {
     const lim = this.scopeAlertCount(cfg), by = {};
     if (!lim) return [];
-    (list || []).forEach(v => { if (v && v.status !== "삭제" && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
+    (list || []).forEach(v => { if (v && !this.isDel(v) && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
     return Object.keys(by).filter(s => by[s] >= lim).map(s => ({ system: s, count: by[s] }));
   },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
@@ -135,7 +146,7 @@ var Metrics = {
   _byRef(v, refDate) { const d = v && (v.regDate); return !refDate || (!!d && d <= refDate); },
   // 결함 목록(defectData) 의 행 = 시험 구분(testStage)을 가짐 (VOC 는 단계 stage) — 삭제만 빼고 모두 결함 집계 대상
   isDefectRow(v) { return !!v && "testStage" in v; },
-  isTestDefect(v, refDate) { return !!v && v.status !== "삭제" && this.isDefectRow(v) && this._byRef(v, refDate); },
+  isTestDefect(v, refDate) { return !!v && !this.isDel(v) && this.isDefectRow(v) && this._byRef(v, refDate); },
   defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1; },
   // 결함 현황을 보여 줄지: 기준일까지 접수된 테스트 결함이 있을 때만
   hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => this.isTestDefect(v, refDate)); },

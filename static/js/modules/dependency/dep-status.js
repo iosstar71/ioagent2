@@ -29,7 +29,7 @@ var DepStatus = {
     const ps = { rows: preds.length, tasks: new Set(preds.map(r => r.task)).size, delayed: 0, notStarted: 0, chain: 0, started: 0, soon: 0 };
     preds.forEach(r => { ps[r.reason]++; });
     let done = 0, live = 0;
-    views.forEach(v => { if (v.dep.status === "취소") return; live++; if (v.dep.status === "완료") done++; });
+    views.forEach(v => { if (v.dep.status === "취소") return; live++; if (Metrics.isDone(v.dep)) done++; });
     return {
       ref, wk, rules, views, open: DepList._sorted(views.filter(v => v.warn.code !== "none")),
       stats: Metrics.depStats(views), donePct: live ? Math.round(done / live * 100) : 0,
@@ -67,7 +67,7 @@ var DepStatus = {
   // 현황 › 지연·이슈 「지연 · 미결 현황」 카드의 [외부 의존] 보기 (경고 칩 · 필요일 칸 · 표)
   depBodyHtml(c) {
     const s = c.stats, f = this._f.dep, bk = c.buckets;
-    const wl = typeof WeekFmt !== "undefined" ? (iso => WeekFmt.label(iso)) : (() => "");
+    const wl = (iso => WeekFmt.label(iso));
     const nextStart = WBSEngine.addDays(c.wk.end, 1);
     const sub = { thisWeek: wl(c.wk.start), nextWeek: wl(nextStart) };
     let rows = c.open;

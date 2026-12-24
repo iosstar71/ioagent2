@@ -41,7 +41,7 @@ Object.assign(MeetingManager, {
       return;
     }
     hit[field] = field === "dueDate" || field === "status" ? value : String(value || "").trim();
-    if (field === "status") hit.done = value === "완료";
+    if (field === "status") hit.done = Metrics.isDone(value);
     this._saveNow();
     this.render();
   },
@@ -199,11 +199,11 @@ var ActionList = {
     const repDate = (projectConfig.reportDate) || "2027-06-01";
 
     // 1) Calculate KPIs
-    const totalCount = allActions.filter(a => a.status !== "삭제").length;
-    const progCount = allActions.filter(a => a.status === "진행").length;
-    const doneCount = allActions.filter(a => a.status === "완료").length;
+    const totalCount = allActions.filter(a => !Metrics.isDel(a)).length;
+    const progCount = allActions.filter(a => Metrics.isProg(a)).length;
+    const doneCount = allActions.filter(a => Metrics.isDone(a)).length;
     const rate = Metrics.pct(doneCount, totalCount);
-    const delayedCount = allActions.filter(a => a.status === "진행" && a.dueDate && a.dueDate < repDate).length;
+    const delayedCount = allActions.filter(a => Metrics.isProg(a) && a.dueDate && a.dueDate < repDate).length;
 
     // 한 줄 요약 (KPI 카드 대신)
     const line = document.getElementById("aiSummaryLine");
@@ -213,12 +213,12 @@ var ActionList = {
     }
 
     // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.action) — 삭제한 Action Item 은 목록에 없음
-    const filtered = ListKit.apply("action", allActions.filter(a => a.status !== "삭제")).rows;
+    const filtered = ListKit.apply("action", allActions.filter(a => !Metrics.isDel(a))).rows;
 
     // Sort: 진행 first, then dueDate asc
     filtered.sort((a, b) => {
-      if (a.status === "진행" && b.status === "완료") return -1;
-      if (a.status === "완료" && b.status === "진행") return 1;
+      if (Metrics.isProg(a) && Metrics.isDone(b)) return -1;
+      if (Metrics.isDone(a) && Metrics.isProg(b)) return 1;
       return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
     });
 
@@ -248,25 +248,25 @@ var ActionList = {
   rows() { return MeetingManager.getAllActionItems(); },
   sysOf(a) { return a.system || a.meetingSystem || "ALL"; },
   ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).sort(); },
-  chipOf(a) { return [a.status, a.status === "진행" && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
+  chipOf(a) { return [a.status, Metrics.isProg(a) && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
   // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
   set(row, field, value) { MeetingManager.updateActionItemField(row.id, field, value); },
   _mtg(a) { return (meetingsData || []).find(m => (m.actionItems || []).some(x => String(x.id) === String(a.id))); },
   canEdit(a) { const sys = a.system || a.meetingSystem || "ALL"; return (Permission.canEditAllSubsystems() || sys === "ALL" || Permission.canWriteSubsystem(sys)) && Permission.canEditAction(this._mtg(a), a); },
-  late(a) { return a.status === "진행" && a.dueDate && a.dueDate < this._ref; },
+  late(a) { return Metrics.isProg(a) && a.dueDate && a.dueDate < this._ref; },
   cellNo(a) { return this._no ? this._no.get(String(a.id)) || "" : ""; },
   cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}">${escapeHtml(sys)}</span>`; },
   cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}">${escapeHtml(a.meetingTitle || "-")}</a>`; },
   cellDue(a) {
     let dday = "";
-    if (a.status !== "완료" && a.dueDate) {
+    if (!Metrics.isDone(a) && a.dueDate) {
       const diff = DayUtil.daysLeft(String(a.dueDate).slice(0, 10));
       if (diff !== null && !isNaN(diff)) dday = diff < 0 ? ` D+${Math.abs(diff)} ⚠️지연` : (diff === 0 ? " D-Day" : ` D-${diff}`);
     }
     return `<span class="ai-due${this.late(a) ? " is-late" : ""}">${escapeHtml(a.dueDate || "-")}${escapeHtml(dday)}</span>`;
   },
   cellStatus(a) {
-    return `<select class="ai-status"${this.canEdit(a) ? "" : " disabled"} data-state="${a.status === "완료" ? "done" : "open"}" ${ListKit._change("action", a, { k: "status" })}>`
+    return `<select class="ai-status"${this.canEdit(a) ? "" : " disabled"} data-state="${Metrics.isDone(a) ? "done" : "open"}" ${ListKit._change("action", a, { k: "status" })}>`
       + this.STATUSES.map(v => `<option value="${v}"${a.status === v ? " selected" : ""}>${v}</option>`).join("") + `</select>`;
   }
 };
