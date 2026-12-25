@@ -13,6 +13,7 @@ var VList = {
   BUFFER: 20,      // 보이는 줄 위아래로 더 그려 두는 항목 수
   MARGIN: 4,       // 보이는 줄이 그린 범위 가장자리에서 이만큼 안쪽이면 다시 그리지 않음
   _lists: {},      // tbody id → 상태
+  onDraw: [],      // 그린 뒤 부를 것 (fn(st)) — 고른 칸을 다시 칠함 (GridSelect)
   _ext: {},        // 따로 그리는 목록(WBS · Gantt)의 찾기 연결 — 탭 id → { items, text, key, reveal }
 
   // tbody(요소 또는 id) 에 items 를 그림
@@ -35,6 +36,7 @@ var VList = {
     if (!st.on) {
       tbody.innerHTML = st.items.length ? st.items.map((it, i) => this._keyed(st, it, o.row(it, i))).join("") : (o.empty || "");
       if (o.after) o.after(st);
+      this.onDraw.forEach(f => f(st));
       return st;
     }
     // 화면을 통째로 다시 그리는 곳(패치 · 외부 의존)은 표 요소가 새로 생김 — 요소마다 한 번 묶음
@@ -97,6 +99,7 @@ var VList = {
       } else if (!st.h) st.h = h;
     }
     if (st.o.after) st.o.after(st);
+    this.onDraw.forEach(f => f(st));
     if (back && back.cell) {
       const tr = st.tbody.querySelector(`tr[data-vkey="${CSS.escape(back.key)}"]`);
       const cell = tr && Array.prototype.find.call(tr.querySelectorAll("input, select, textarea, .lz-ed[data-ed]"), x => LazyEdit.keyOf(x) === back.cell);

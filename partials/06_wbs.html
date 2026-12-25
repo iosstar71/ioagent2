@@ -12,7 +12,7 @@
           <!-- [요구사항 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
           <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open">📋 서브시스템별 템플릿 추가 · 복사</button>
           
-          <button class="btn btn-sm" data-btn="nav" data-click="WbsSheetEditor.open" title="엑셀에서 복사한 WBS 범위를 붙여넣어 일괄 편집·검증 후 반영합니다">📋 엑셀 복붙 편집 (WBS)</button>
+          <button class="btn btn-sm" data-btn="nav" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["wbs"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (WBS)</button>
           <button class="btn btn-primary btn-sm" data-click="addNewRow">+ Task 추가</button>
@@ -85,7 +85,7 @@
         </div>
       </div>
 
-      <div id="wbsWeightFormulaBar" class="u-fs-xs u-c-muted" style="padding:6px 12px;margin-bottom:6px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:8px;line-height:1.5;">
+      <div id="wbsWeightFormulaBar" class="wbs-formula-bar u-fs-xs u-c-muted">
         📐 <b>가중치 산식 안내:</b> <b>가중치</b> = 최하위 Task 점수 직접 입력(기본 <code>1.00</code> · 제외 <code>0.00</code>, 상위 Task는 하위 합계) &nbsp;|&nbsp; <b>보정가중치(%)</b> = <code>서브시스템 비중 × 단계(L2) 비중 × (소요일수 × 가중치 ÷ 같은 단계 내 합계)</code> (전체 프로젝트 합계 <b>100.00%</b>)
       </div>
       <div class="table-container grid-scroll">

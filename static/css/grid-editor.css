@@ -210,20 +210,6 @@
   color: var(--text-muted);
 }
 
-/* [v1.6.3] 그리드 마우스 드래그 영역 선택 (.gp-sel) */
-table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell; }
-#reqTable td.gp-sel,
-#vocTable td.gp-sel,
-#defectTable td.gp-sel,
-#patchTable td.gp-sel, #depTable td.gp-sel {
-  background: var(--tint-info);
-  position: relative;
-}
-#reqTable td.gp-sel-t, #vocTable td.gp-sel-t, #defectTable td.gp-sel-t, #patchTable td.gp-sel-t, #depTable td.gp-sel-t { border-top: 2px solid var(--primary); }
-#reqTable td.gp-sel-b, #vocTable td.gp-sel-b, #defectTable td.gp-sel-b, #patchTable td.gp-sel-b, #depTable td.gp-sel-b { border-bottom: 2px solid var(--primary); }
-#reqTable td.gp-sel-l, #vocTable td.gp-sel-l, #defectTable td.gp-sel-l, #patchTable td.gp-sel-l, #depTable td.gp-sel-l { border-left: 2px solid var(--primary); }
-#reqTable td.gp-sel-r, #vocTable td.gp-sel-r, #defectTable td.gp-sel-r, #patchTable td.gp-sel-r, #depTable td.gp-sel-r { border-right: 2px solid var(--primary); }
-
 /* [v1.6.3] 중복 ID 실시간 붉은색 경고 표시 */
 #reqTable tr.gp-dup-row td.gp-dup-id,
 #vocTable tr.gp-dup-row td.gp-dup-id,
@@ -413,44 +399,6 @@ tr.gp-filter-hidden {
   font-weight: 700;
 }
 
-/* [v1.6.5] 드래그 선택 영역 우클릭 복사 메뉴 */
-.gp-ctx-menu {
-  position: fixed;
-  z-index: 10000;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 4px;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
-}
-.gp-ctx-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text-main);
-  font-size: var(--fs-sm, 12px);
-  font-weight: 600;
-  padding: 7px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.gp-ctx-item:hover {
-  background: var(--tint-info);
-  color: var(--primary);
-}
-.gp-ctx-item kbd {
-  font-size: var(--fs-xs, 11px);
-  padding: 1px 5px;
-  border-radius: 4px;
-  background: var(--bg-main);
-  border: 1px solid var(--border-color);
-  color: var(--text-muted);
-}
-
 /* [v1.6.9] 여러 줄(
 ) 텍스트 셀 표시 및 상세 패널 바로가기 배지 (6개 테마 자동 대응) */
 #reqTable td.gp-has-multiline,
@@ -464,179 +412,6 @@ tr.gp-filter-hidden {
 #defectTable td.gp-has-multiline input,
 #patchTable td.gp-has-multiline input, #depTable td.gp-has-multiline input {
   padding-right: 26px;
-}
-
-/* [v1.6.9 Phase 2] WBS 전용 엑셀 복붙 서브 UI — 6개 테마 CSS 변수 100% 연동 */
-body.wbs-sheet-open {
-  overflow: hidden;
-}
-.wbs-sheet-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9500;
-  background: rgba(15, 23, 42, 0.58);
-  backdrop-filter: blur(2px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-}
-.wbs-sheet-overlay[hidden] {
-  display: none !important;
-}
-.wbs-sheet-dialog {
-  width: min(1680px, 98vw);
-  height: min(92vh, 960px);
-  background: var(--bg-card);
-  color: var(--text-main);
-  border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.34);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.wbs-sheet-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 16px;
-  background: var(--bg-main);
-  border-bottom: 1px solid var(--border-color);
-  flex-wrap: wrap;
-}
-.wse-scope-sel {
-  padding: 4px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
-  color: var(--text-main);
-  font-size: var(--fs-sm, 12px);
-  font-weight: 700;
-}
-.wbs-sheet-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border-color);
-  flex-wrap: wrap;
-}
-.wbs-sheet-hint {
-  font-size: var(--fs-xs, 11px);
-  color: var(--text-muted);
-}
-.wse-err-chip {
-  color: var(--danger, #dc2626);
-  border-color: rgba(220, 38, 38, 0.45);
-}
-.wbs-sheet-body {
-  flex: 1;
-  overflow: auto;
-  background: var(--bg-card);
-}
-#wbsSheetTable {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-sm, 12px);
-}
-#wbsSheetTable thead th {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  background: var(--bg-main);
-  color: var(--text-main);
-  border-bottom: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
-  padding: 7px 6px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-#wbsSheetTable tbody td {
-  padding: 0;
-  border-bottom: 1px solid var(--border-color);
-  border-right: 1px solid var(--border-color);
-  background: var(--bg-card);
-  color: var(--text-main);
-  height: 32px;
-  vertical-align: middle;
-}
-#wbsSheetTable tbody tr.wse-lv-1 td {
-  background: var(--tint-info);
-  font-weight: 700;
-}
-#wbsSheetTable tbody tr.wse-lv-2 td {
-  background: var(--bg-main);
-  font-weight: 700;
-}
-#wbsSheetTable tbody tr.wse-lv-3.wse-parent td {
-  font-weight: 600;
-}
-#wbsSheetTable td input,
-#wbsSheetTable td select {
-  width: 100%;
-  height: 31px;
-  border: none;
-  background: transparent;
-  color: inherit;
-  padding: 0 6px;
-  font-size: inherit;
-  font-weight: inherit;
-  outline: none;
-  box-sizing: border-box;
-}
-#wbsSheetTable td:focus-within {
-  box-shadow: inset 0 0 0 1.5px var(--primary);
-}
-#wbsSheetTable td.gp-has-tag {
-  position: relative;
-}
-#wbsSheetTable td.gp-has-tag input {
-  padding-right: 38px;
-}
-#wbsSheetTable td.gp-cell-changed {
-  background: var(--tint-info);
-}
-#wbsSheetTable td.gp-cell-invalid {
-  background: rgba(220, 38, 38, 0.14);
-  box-shadow: inset 0 0 0 1.5px var(--danger, #dc2626);
-}
-#wbsSheetTable td.gp-cell-invalid input,
-#wbsSheetTable td.gp-cell-invalid select {
-  color: var(--danger, #dc2626);
-  font-weight: 700;
-}
-.wse-auto-lbl {
-  display: block;
-  text-align: center;
-  font-size: var(--fs-xs, 11px);
-  color: var(--text-muted);
-  user-select: none;
-}
-.wse-act-td {
-  white-space: nowrap;
-  padding: 0 4px;
-}
-.wse-act-btn {
-  border: 1px solid var(--border-color);
-  background: var(--bg-main);
-  color: var(--text-sub);
-  border-radius: 4px;
-  padding: 1px 5px;
-  font-size: var(--fs-xs, 11px);
-  cursor: pointer;
-  margin: 0 1px;
-}
-.wse-act-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-.wse-act-btn.is-del:hover {
-  border-color: var(--danger, #dc2626);
-  color: var(--danger, #dc2626);
 }
 
 /* 통합 컴팩트 여러 줄(...) 배지 (중복 제거 단일 규칙) */
@@ -877,3 +652,83 @@ body.wbs-sheet-open {
     }
   }
 }
+
+@layer state {
+/* WBS 엑셀 편집 창 (#wbsSheetModal) */
+#confirmDialogMessage { white-space: pre-line; }
+.wbs-formula-bar { padding: 6px 12px; margin-bottom: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; line-height: 1.5; }
+body.wbs-sheet-open { overflow: hidden; }
+.wbs-sheet-overlay { position: fixed; inset: 0; z-index: 9500; background: rgba(15, 23, 42, 0.58); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.wbs-sheet-overlay[hidden] { display: none; }
+.wbs-sheet-dialog { width: min(1760px, 100%); height: 100%; background: var(--card); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 20px 56px rgba(0, 0, 0, 0.34); display: flex; flex-direction: column; overflow: hidden; }
+.wbs-sheet-head, .wbs-sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 14px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.wbs-sheet-head { background: var(--bg); padding: 10px 14px; }
+.wse-scope-sel, .wse-search { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font-size: var(--fs-sm); }
+#wseScope { font-weight: 700; }
+#wseSearch { width: 210px; }
+.wbs-sheet-hint { font-size: var(--fs-xs); color: var(--muted); }
+.wse-err-chip { color: var(--bad); border-color: var(--bad); }
+.wse-status { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 14px; font-size: var(--fs-sm); color: var(--text-sub); background: var(--sub); border-bottom: 1px solid var(--line); }
+.wse-status.is-tidy { background: var(--ok-bg); color: var(--text); }
+.wse-status.is-tidy b { color: var(--ok); }
+.wbs-sheet-body { flex: 1; min-height: 0; overflow: auto; background: var(--card); scroll-padding: 34px 0 0; }
+.wse-foot { padding: 8px 14px; border-top: 1px solid var(--line); background: var(--bg); }
+.wse-foot .wse-search { width: 100%; }
+#wbsSheetTable { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: var(--fs-sm); }
+#wbsSheetTable thead th { position: sticky; top: 0; z-index: 4; background: var(--sub); color: var(--text); border-bottom: 1px solid var(--line-strong); border-right: 1px solid var(--line); padding: 7px 6px; font-weight: 700; white-space: nowrap; }
+#wbsSheetTable tbody td { padding: 0; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); background: var(--card); color: var(--text); height: 32px; vertical-align: middle; }
+#wbsSheetTable tbody tr.vl-pad td { height: auto; border: 0; }
+#wbsSheetTable tbody tr:is(.wse-lv-1, .wse-lv-2) td { background: var(--sub); font-weight: 700; }
+#wbsSheetTable tbody tr.wse-lv-3.wse-parent td { font-weight: 600; }
+/* 줄 번호 · ID · 레벨 · Task 는 옆으로 넘겨도 보이게 (자리는 앞 칸들의 실제 너비 — WbsSheetEditor._stick) */
+#wbsSheetTable :is(th, td):is(.wse-no, .wse-c-id, .wse-c-level, .wse-c-system, .wse-c-name) { position: sticky; z-index: 2; }
+#wbsSheetTable thead th:is(.wse-no, .wse-c-id, .wse-c-level, .wse-c-system, .wse-c-name) { z-index: 5; }
+#wbsSheetTable .wse-no { left: 0; }
+#wbsSheetTable .wse-c-id { left: var(--wse-l1); }
+#wbsSheetTable .wse-c-level { left: var(--wse-l2); }
+#wbsSheetTable .wse-c-name { left: var(--wse-l3); border-right-color: var(--line-strong); }
+#wbsSheetTable .wse-c-system { left: var(--wse-l3); }
+#wbsSheetTable.wse-all .wse-c-name { left: var(--wse-l4); }
+#wbsSheetTable tbody td.wse-no { text-align: center; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); background: var(--sub); cursor: pointer; user-select: none; }
+#wbsSheetTable tbody td.wse-no:hover { color: var(--primary); }
+#wbsSheetTable tbody tr.gp-row-sel td.wse-no { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+#wbsSheetTable td:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+#wbsSheetTable tbody td.gp-cell-changed { background: var(--primary-tint); }
+#wbsSheetTable tbody td.gp-cell-invalid { background: var(--bad-bg); color: var(--bad); box-shadow: inset 0 0 0 1px var(--bad); }
+.wse-id, .wse-fixed { display: block; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: none; }
+.wse-id { color: var(--text-sub); }
+.wse-fixed { color: var(--text); }
+.wse-auto-lbl { display: block; text-align: center; font-size: var(--fs-xs); color: var(--muted); user-select: none; }
+.wse-auto-lbl.is-val { font-size: var(--fs-sm); color: var(--text); }
+}
+/* 표 편집 공통 (GridSelect — 모든 목록 · WBS 엑셀 편집): 고른 칸 · 우클릭 메뉴. 표마다 정한 바탕색보다 앞서야 해서 레이어 밖 */
+table.gp-selecting { user-select: none; -webkit-user-select: none; cursor: cell; }
+table[id] tbody tr td.gp-sel { background: var(--primary-tint); }
+table[id] tbody tr td.gp-sel-t { box-shadow: inset 0 2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-b { box-shadow: inset 0 -2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-l { box-shadow: inset 2px 0 0 var(--primary); }
+table[id] tbody tr td.gp-sel-r { box-shadow: inset -2px 0 0 var(--primary); }
+table[id] tbody tr td.gp-sel-t.gp-sel-l { box-shadow: inset 2px 2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-t.gp-sel-r { box-shadow: inset -2px 2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-b.gp-sel-l { box-shadow: inset 2px -2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-b.gp-sel-r { box-shadow: inset -2px -2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-t.gp-sel-b { box-shadow: inset 0 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-t.gp-sel-b.gp-sel-l { box-shadow: inset 2px 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+table[id] tbody tr td.gp-sel-t.gp-sel-b.gp-sel-r { box-shadow: inset -2px 2px 0 var(--primary), inset 0 -2px 0 var(--primary); }
+.gp-ctx-menu { position: fixed; z-index: 10000; min-width: 236px; padding: 4px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22); }
+.gp-ctx-head { padding: 5px 12px; font-size: var(--fs-xs); color: var(--muted); }
+.gp-ctx-item { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.gp-ctx-item:hover:not(:disabled) { background: var(--primary-tint); color: var(--primary); }
+.gp-ctx-item:disabled { opacity: 0.45; cursor: default; }
+.gp-ctx-item kbd { font-size: var(--fs-xs); padding: 1px 5px; border-radius: 4px; background: var(--sub); border: 1px solid var(--line); color: var(--muted); }
+.gp-ctx-menu hr { margin: 4px 6px; border: 0; border-top: 1px solid var(--line); }
+.gp-clip-area { position: fixed; left: -9999px; top: 0; opacity: 0; }
+/* 공통 글자 칸(.lz-ed) · 목록 안내(.vl-hint)를 편집 창 표에 맞춤 — 공통 규칙이 레이어 밖(components.css)이라 여기도 밖 */
+.wbs-sheet-dialog .vl-hint { display: none; }   /* 찾기 칸이 창 안에 따로 있음 */
+#wbsSheetTable td :is(input, select, .lz-ed) { display: block; width: 100%; height: 31px; border: 0; border-radius: 0; background: transparent; color: inherit; padding: 0 6px; font-size: inherit; font-weight: inherit; outline: none; box-sizing: border-box; }
+#wbsSheetTable tbody td .lz-ed[data-ed] { line-height: 31px; border: 0; background: transparent; cursor: cell; }
+#wbsSheetTable tbody td:is(.wse-c-weightScore, .wse-c-pStart, .wse-c-pEnd, .wse-c-aStart, .wse-c-aEnd, .wse-c-aProg) :is(input, .lz-ed) { text-align: center; }
+#wbsSheetTable tr.wse-lv-2 td.wse-c-name :is(input, .lz-ed, .wse-fixed) { padding-left: 18px; }
+#wbsSheetTable tr.wse-lv-3 td.wse-c-name :is(input, .lz-ed, .wse-fixed) { padding-left: 32px; }
+#wbsSheetTable tr.wse-lv-4 td.wse-c-name :is(input, .lz-ed) { padding-left: 46px; }
+#wbsSheetTable tr.wse-lv-5 td.wse-c-name :is(input, .lz-ed) { padding-left: 60px; }

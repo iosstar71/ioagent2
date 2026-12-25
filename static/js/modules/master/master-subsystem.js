@@ -284,7 +284,7 @@ function renderSubsystemsMetaTable() {
   const domains = getProjectDomains();
   const sdlcList = WBSEngine.getActiveSdlcList();
 
-VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x => x.sub.code || x.sub.name, row: ({ sub, idx }) => {
+VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x => x.sub.code || x.sub.name, rowOf: x => x.sub, row: ({ sub, idx }) => {
     const rootTask = wbsData.find(d => d.system === sub.name && d.level === 1);
     const linkedTasks = wbsData.filter(d => d.system === sub.name && d.isLeaf);
     const taskCount = linkedTasks.length;
@@ -515,6 +515,7 @@ document.addEventListener("DOMContentLoaded", function registerSubsystemsPaste()
       { key: "pm", label: "담당자", aliases: ["담당pm", "pm"] },
       { key: "desc", label: "과업개요", aliases: ["개요", "설명", "task개요"] }
     ],
+    rowOps: false,   // 서브시스템 넣기 · 삭제는 화면의 단추로 (WBS · 산출물이 딸림)
     getList: () => subsystemsMeta,
     restoreList: snap => { subsystemsMeta.length = 0; snap.forEach(x => subsystemsMeta.push(x)); },
     newRow: () => {

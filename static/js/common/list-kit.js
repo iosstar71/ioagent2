@@ -126,21 +126,22 @@ var ListKit = {
     if (RecordPanel.SCHEMAS[key] && !(opts && opts.panel === false)) RecordPanel.open(key, arr.length - 1);
     return row;
   },
-  remove(key, rk) {
-    const d = LISTS[key], o = this.obj(key), row = this.find(key, rk);
-    if (!row || !Permission.canDeleteRow(d.data, row)) return;
-    const go = () => {
-      const arr = this.arr(key), i = arr.indexOf(row);
-      if (i === -1) return;
-      arr.splice(i, 1);
-      if (o && o.afterRemove) o.afterRemove(row);
-      if (RecordPanel.isOpen() && RecordPanel._ref === row) RecordPanel.close();
+  remove(key, rk) { const row = this.find(key, rk); if (row) this.removeRows(key, [row]); },
+  // 여러 행 (행마다 지울 권한 · 목록의 삭제 규칙을 확인) — × 단추도 같은 길, 표에서 Ctrl+Z 로 되돌림
+  removeRows(key, rows) {
+    const d = LISTS[key], o = this.obj(key), ask = r => (o && o.removeConfirm ? o.removeConfirm(r) : I18N.tf("{id} 을(를) 삭제할까요?", { id: r.id || r.name || "" }));
+    if (!rows.every(r => Permission.canDeleteRow(d.data, r))) return;
+    const msgs = rows.map(ask);
+    if (msgs.includes(false)) return;
+    openConfirmDialog(rows.length === 1 ? msgs[0] : I18N.tf("선택한 {n}행을 삭제할까요?", { n: rows.length }), () => {
+      const arr = this.arr(key), undo = GridPaste._begin(d.table), gone = new Set(rows.map(r => this.rk(r, key)));
+      const cut = arr.filter(r => gone.has(this.rk(r, key)));
+      cut.forEach(r => { arr.splice(arr.indexOf(r), 1); if (o && o.afterRemove) o.afterRemove(r); });
+      if (RecordPanel.isOpen() && cut.includes(RecordPanel._ref)) RecordPanel.close();
+      GridPaste._end(undo);
       this.redraw(key);
       persistChanges();
-    };
-    const msg = (o && o.removeConfirm) ? o.removeConfirm(row) : I18N.tf("{id} 을(를) 삭제할까요?", { id: row.id || row.name || "" });
-    if (msg === false) return;
-    openConfirmDialog(msg, go);
+    });
   },
 
   // ---- 필터 줄 (목록 정의 filters) ----
@@ -289,7 +290,9 @@ var ListKit = {
       nextId: o.nextId ? (item => o.nextId(item)) : undefined,
       getCell: o.getCell ? ((r, k) => o.getCell(r, k)) : undefined,
       setCell: o.setCell ? ((r, k, v) => o.setCell(r, k, v)) : undefined,
-      newRow: () => { const r = o.newRow({}); this.arr(key).push(r); return r; },
+      newRow: p => { const r = o.newRow(p || {}); this.arr(key).push(r); return r; },
+      rowKey: d.rowKey, rowOps: !d.rowKey,   // 멤버(행 열쇠 = 멤버 ID): 행 넣기 · 삭제는 그 화면의 단추로 (계정 · 배정이 딸림)
+      removeRows: rows => this.removeRows(key, rows),
       afterRow: o.afterPasteRow ? (item => o.afterPasteRow(item)) : undefined,
       onDone: () => { if (o.afterPaste) o.afterPaste(); this.redraw(key); }
     }, extra || {});

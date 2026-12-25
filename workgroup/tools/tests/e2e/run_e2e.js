@@ -821,6 +821,9 @@ async function localMain() {
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
   const preSave = await page.evaluate(async () => { const r = await SyncManager.save(null, { notify: false, force: true }); const d = SyncManager.dirtyCount(); AuthManager.manualLock(); return { ok: r.ok, nothing: r.nothing, err: r.error || r.message || "", dirty: d }; });
   await page.waitForTimeout(300);
+  // 표 편집 공통 모듈(GridSelect) — SimpleL E2E 와 같은 시험 (여기는 산출물까지)
+  const gs = await page.evaluate(require("./grid_check.js"));
+  check("Shared grid module: copy / insert / delete rows, fill down and multi-step undo work on every registered list (deliverables too)", !!gs.deliv && Object.values(gs).every(v => !/false|offered/.test(v)), JSON.stringify(gs));
   await login(page, "lead_lee"); await page.waitForTimeout(800);
   const memberTodo = await page.evaluate(() => ({ mine: TodoCenter.todos().length, all: todosData.length, land: HomeScreenManager.landingTab(), tab: document.querySelector(".tab-pane.active").id }));
   check("To-do: another member does not see admin's to-dos; a PL/member lands on their role first screen", memberTodo.mine === 0 && memberTodo.tab === memberTodo.land, JSON.stringify({ memberTodo, preSave }));
@@ -1378,6 +1381,9 @@ async function lockScenarios() {
     });
     const M = await newPage();
     await M.goto(url); await M.waitForTimeout(1000); await login(M, "wg_m", PWD);
+    // 멤버: 허용 칸만 고치는 목록에서는 복사만 (행 넣기 · 삭제 · 채우기 없음)
+    const gm = await M.evaluate(async () => { GShell.go("tab-req"); await new Promise(r => setTimeout(r, 200)); const g = GridSelect._grids.reqTable, r = g.rows()[0]; if (!r) return "no rows"; GridSelect.selectRows("reqTable", [r._uid]); return ["copy", "above", "paste", "del"].map(x => GridSelect.able("reqTable", x)).join(); });
+    check("Shared grid module: a member can only copy on status-only lists", gm === "true,false,false,false" || gm === "no rows", gm);
     await showW1(M); await M.waitForTimeout(400);
     const mem = await M.evaluate(async () => {
       const g = wbsData.find(t => t.system === "W1" && Who.name(t.owner) === "멤실적"), mine = wbsData.find(k => k.isLeaf && String(k.id).startsWith(g.id + "."));

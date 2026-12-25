@@ -1201,6 +1201,55 @@ async function main() {
     });
     check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged and reset; deleting a parent asks and removes its subtree",
       Object.keys(wp).every(k => k === "kids" ? wp.kids > 0 : wp[k] === true), JSON.stringify(wp));
+    // WBS 엑셀 편집: 삽입 · 삭제 · 복사해 끼워 넣기 · 실행 취소, [정리해 보기] = 반영 결과, 고른 서브시스템만 바뀜, ID 는 못 고침
+    const ws = await sx.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms)), E = WbsSheetEditor;
+      const sys = [...new Set(wbsData.map(t => t.system))].find(s => wbsData.filter(t => t.system === s && t.level === 4).length > 5);
+      const others = () => JSON.stringify(wbsData.filter(t => t.system !== sys).map(t => [t._uid, t.id, t.level, t.name, t.pStart, t.aProg, t.pred || ""]));
+      const mine = () => JSON.stringify(wbsData.filter(t => t.system === sys).map(t => [t._uid, t.id, t.level, t.name, t.pred || ""]));
+      const o0 = others(), m0 = mine(), out = {};
+      E.open(sys); await wait(50);
+      const shown = () => E._rows.map(r => r.id).join(), ids0 = shown(), n0 = E._rows.length;
+      out.idFixed = !document.querySelector('#wbsSheetBody td[data-wse="id"] :is(input, .lz-ed)');
+      E.setCell(E._rows[3]._uid, "id", "9.9.9"); out.idKept = shown() === ids0 && !E.isDirty();
+      const pi = E._rows.findIndex((r, i) => r.level === 3 && !r._isLeaf && E._rows[i + 1].level === 4), p = E._rows[pi], kids = WbsSheetRows.end(E._rows, pi) - pi - 1;
+      E.insertRows(p._uid, true, 2);
+      out.inserted = E._rows.length === n0 + 2 && E._rows[pi + 1].level === 4 && /^N\d+$/.test(E._rows[pi + 1].id) && E.selUids().length === 2;
+      E.undo(); out.undone = shown() === ids0;
+      E.selectRows([p._uid].concat(E._rows.slice(pi + 1, pi + 1 + kids).map(r => r._uid))); E.act("copy");
+      const last = E._rows[pi + kids];
+      E.insertCopied(last._uid, true);
+      const cp = E._rows.slice(pi + kids + 1, pi + 2 * kids + 2);
+      out.copied = cp.length === kids + 1 && cp.every(r => r._dirtyKind === "new" && r.aProg === "" && !r.aStart && !r.reqId) && cp[0].name === p.name && cp[0].level === 3 && cp[1].pStart === E._rows[pi + 1].pStart;
+      cp[0].name = "SHEET COPY";
+      E.removeRows([p._uid]);
+      out.asks = document.getElementById("confirmDialogModal").style.display === "flex" && E._rows.length === n0 + kids + 1;
+      closeConfirmDialog(true);
+      out.removed = E._rows.length === n0 && E.removedCount() === kids + 1;
+      out.wbsUntouched = mine() === m0 && others() === o0;
+      E.tidy(); await wait(50);
+      out.tidied = !!E._tidy && !E._rows.some(r => /^N\d+$/.test(r.id)) && mine() === m0 && others() === o0;
+      const view = JSON.stringify(E._rows.map(r => [r._uid, r.id, r.level, r.name, r.pred]));
+      E.tryClose(); out.closeAsks = document.getElementById("confirmDialogModal").style.display === "flex" && E._open; closeConfirmDialog(false);
+      // 레벨은 저절로 맞추지 않음: 고르기 상자는 그 행만, 정리하지 않으면 반영이 막힘
+      const lp = E._rows.findIndex((r, i) => r.level === 3 && !r._isLeaf && E._rows[i + 1].level === 4), kid = E._rows[lp + 1];
+      E.setCell(E._rows[lp]._uid, "level", 2); await wait(30);
+      out.levelOnly = E._rows[lp].level === 2 && kid.level === 4 && E.needsTidy();
+      E.apply(); out.applyWaits = document.getElementById("confirmDialogModal").style.display !== "flex" && E._open;
+      E.undo(); E.tidy(); await wait(30);
+      out.tidyOk = !E.needsTidy() && JSON.stringify(E._rows.map(r => [r._uid, r.id, r.level, r.name, r.pred])) === view;
+      E._commitApply(); await wait(200);
+      out.same = mine() === view;
+      out.others = others() === o0;
+      out.closed = !E._open && wbsData.some(t => t.name === "SHEET COPY");
+      return out;
+    });
+    check("WBS sheet editor: ID read-only; insert, undo, copy-insert, delete with children; tidy preview equals the applied result; only the chosen subsystem changes",
+      Object.values(ws).every(v => v === true), JSON.stringify(ws));
+    // 표 편집 공통 모듈(GridSelect): 등록된 모든 목록에서 행 복사 · 넣기 · 삭제 · 채우기 · 여러 단계 실행 취소
+    const gs = await sx.evaluate(require("./grid_check.js"));
+    check("Shared grid module: copy / insert / delete rows, fill down and multi-step undo work on every registered list; members offer cells only",
+      Object.values(gs).every(v => !/false|offered/.test(v)), JSON.stringify(gs));
     // 담당자 = 멤버 ID: 열면 이름이 ID 로 바뀌고 화면은 이름, 이름을 바꿔도 자료는 그대로 · 같은 이름 둘도 구분 (Who · RowRules.isMe)
     const mr = await sx.evaluate(() => {
       const t = wbsData.find(x => x.owner && Who.user(x.owner));

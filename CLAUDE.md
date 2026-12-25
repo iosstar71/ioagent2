@@ -60,7 +60,8 @@
 | 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`StaffList`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `deck-slides-people.js` (`ExecDeck.SLIDES.staffing` — 고를 때만) |
 | 내 업무 (이번 주 내 Task · 주간보고 상태 · 확인 알림) | `modules/todo/my-work.js` (`MyWork`), 확인 알림 `check-list.js` · 내 할 일 `todo-center.js` |
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`DefectList` `PatchList` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
-| WBS 엑셀식 편집 (붙여넣기 · NEW/EDIT/DUP) | `core/grid-paste*.js`, `modules/wbs/wbs-sheet-editor.js` |
+| **표 편집 공통 모듈** (고르기 · 복사 · 우클릭 메뉴 · 단축키 · 칸 이동) — 새 표는 `GridSelect.register` 만, 마우스 · 키 · 메뉴 코드를 따로 만들지 않음 | `core/grid-select.js` (`GridSelect` — `MENU` · `able` · `act`), 목록의 행 넣기 · 삭제 · 채우기 · 실행 취소 `core/grid-paste-rows.js` (`GridPaste._begin/_end` · `RowDiff`, 행 기능 없는 표 `rowOps: false`), 붙여넣기 · NEW/EDIT/DUP `core/grid-paste.js` · `grid-paste-view.js`, 시험 `tools/tests/e2e/grid_check.js` |
+| WBS 엑셀 편집 창 (서브시스템 하나 · 레벨 · WBS 정리 → 반영) | 자료 `modules/wbs/wbs-sheet-editor.js` (`tidy` · `needsTidy` · `_commitApply`), 줄 묶음 계산 `wbs-sheet-rows.js` (`WbsSheetRows`), 화면 `wbs-sheet-view.js` |
 | 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
 | PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows` · 점검 `layoutIssues`), 주간보고 `deck-kit.js` (`ExecDeck._kit` 의 `drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
 | 보고서 주차 자료 (한 곳 — PPT · 보기 · HTML · 메일 · 보고 화면) | `modules/report/report-data.js` (`ReportData.week` — 보고서 파일이 주차 · 저장본을 따로 모으면 구조 검사 실패) |

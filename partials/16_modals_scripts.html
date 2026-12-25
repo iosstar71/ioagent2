@@ -285,7 +285,7 @@
       <div class="card-title">
         <span>⚠️ 작업 확인</span>
       </div>
-      <p class="u-mb-18 u-c-main u-fs-base u-lh-15" id="confirmDialogMessage" style="white-space: pre-line;"></p>
+      <p class="u-mb-18 u-c-main u-fs-base u-lh-15" id="confirmDialogMessage"></p>
       <div class="u-flex u-jc-end u-gap-8">
         <button class="btn btn-secondary btn-sm" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
         <button class="btn btn-danger btn-sm" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
@@ -297,7 +297,50 @@
   
   
   
-    <script src="static/js/config/app-config.js"></script>
+    <!-- WBS 엑셀 편집 (WbsSheetEditor) -->
+  <div class="wbs-sheet-overlay" id="wbsSheetModal" hidden>
+    <div class="wbs-sheet-dialog" role="dialog" aria-modal="true" aria-label="WBS 엑셀 편집">
+      <div class="wbs-sheet-head">
+        <div class="u-flex u-ai-center u-gap-10 u-wrap">
+          <span class="sub-title">📋 WBS 엑셀 편집</span>
+          <select id="wseScope" class="wse-scope-sel" title="편집할 서브시스템 — 고른 서브시스템만 바뀝니다" data-change="WbsSheetEditor.setScope" data-change-args='["$value"]'></select>
+        </div>
+        <div class="u-flex u-gap-6 u-ai-center u-wrap">
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="WbsSheetEditor.downloadExcel" title="지금 내용을 엑셀로 받아 고친 뒤 이 화면에 다시 붙여넣을 수 있습니다">📥 엑셀로 받기</button>
+          <button type="button" class="btn btn-sm" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 통째로 바꾸기</button>
+          <button type="button" class="btn btn-sm" id="wseUndo" data-click="WbsSheetEditor.undo" title="Ctrl+Z · 20번까지">↶ 실행 취소</button>
+          <button type="button" class="btn btn-sm" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
+          <button type="button" class="btn btn-primary btn-sm" id="wseApply" data-click="WbsSheetEditor.apply">✅ WBS에 반영</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.tryClose">✕ 닫기</button>
+        </div>
+      </div>
+      <div class="wbs-sheet-bar">
+        <div class="u-flex u-ai-center u-gap-8 u-wrap">
+          <span class="neo-chips" id="wseChips"></span>
+          <select id="wseLevelView" class="wse-scope-sel" title="보이는 레벨" data-change="WbsSheetEditor.setLevelView" data-change-args='["$value"]'><option value="5">모든 레벨</option><option value="2">L2 까지</option><option value="3">L3 까지</option><option value="4">L4 까지</option></select>
+          <input type="search" id="wseSearch" class="wse-search" placeholder="찾기 (Task · 담당자 · 산출물)" data-input="WbsSheetEditor.search" data-input-args='["$value"]'>
+        </div>
+        <div class="u-flex u-ai-center u-gap-6 u-wrap" id="wseRowTools">
+          <span class="wbs-sheet-hint" id="wseSelInfo"></span>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["below"]' title="선택한 행 아래에 같은 수만큼 빈 행" disabled>+ 행 넣기</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["copy"]' title="다른 자리 · 다른 서브시스템에 넣거나 엑셀에 붙여넣기" disabled>선택한 행 복사</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["paste"]' title="복사한 행을 선택한 행 아래에 새 Task 로" disabled>복사한 행 넣기</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["left"]' title="한 레벨 위로 (Alt+←) — 하위 함께" disabled>← 레벨</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["right"]' title="한 레벨 아래로 (Alt+→) — 하위 함께" disabled>레벨 →</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["up"]' title="위로 옮기기 (Alt+↑)" disabled>▲</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["down"]' title="아래로 옮기기 (Alt+↓)" disabled>▼</button>
+          <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.act" data-click-args='["del"]' title="하위 Task 도 함께 (Ctrl+−)" disabled>선택한 행 삭제</button>
+        </div>
+      </div>
+      <div class="wse-status" id="wseStatus"></div>
+      <div class="wbs-sheet-body vl-box" id="wbsSheetBox">
+        <table id="wbsSheetTable" class="list-table"><thead id="wbsSheetHead"></thead><tbody id="wbsSheetBody"></tbody></table>
+      </div>
+      <div class="wse-foot"><input type="text" id="wseNewRow" class="wse-search" placeholder="+ 새 Task 이름을 쓰고 Enter — 맨 끝에 추가 · 엑셀에서 복사한 행도 여기에 붙여넣기(Ctrl+V)"></div>
+    </div>
+  </div>
+
+  <script src="static/js/config/app-config.js"></script>
 <!--#/sa-->
   <script src="static/js/common/compat-guard.js"></script>
   <script src="static/js/core/app-store.js"></script>
@@ -381,8 +424,9 @@
   <script src="static/js/core/app-boot.js"></script>
   <script src="static/js/core/legacy-stubs.js"></script>
   <script src="static/js/core/grid-paste.js"></script>
-  <script src="static/js/core/grid-paste-selection.js"></script>
+  <script src="static/js/core/grid-select.js"></script>
   <script src="static/js/core/grid-paste-view.js"></script>
+  <script src="static/js/core/grid-paste-rows.js"></script>
   <script src="static/js/modules/master/sdlc.js"></script>
   <script src="static/js/modules/master/process-lib.js"></script>
   <script src="static/js/core/app-refresh.js"></script>
@@ -445,7 +489,9 @@
   <script src="static/js/common/page-layout.js"></script>
   <script src="static/js/modules/todo/check-list.js"></script>
   <script src="static/js/modules/wbs/wbs-detail.js"></script>
+  <script src="static/js/modules/wbs/wbs-sheet-rows.js"></script>
   <script src="static/js/modules/wbs/wbs-sheet-editor.js"></script>
+  <script src="static/js/modules/wbs/wbs-sheet-view.js"></script>
   <script src="static/js/common/record-panel.js"></script>
   <script src="static/js/common/col-resize.js"></script>
   <script src="static/js/modules/todo/todo-center.js"></script>

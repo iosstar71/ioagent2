@@ -3,8 +3,8 @@
 // -----------------------------------------------------------------------------
 //  - 100% 오프라인 클립보드 그리드 엔진
 //  - 기능: 엑셀 범위 붙여넣기(Ctrl+V), 헤더·제목줄 자동 인식, 날짜·복수칩 변환,
-//          빈 행 자동 추가, 키보드 화살표/Enter 이동, Ctrl+Z 1단계 실행 취소,
-//          드래그 영역 선택 + Ctrl+C 부분 복사, 중복 ID 실시간 감지 및 붉은색 표시
+//          빈 행 자동 추가, 중복 ID 실시간 감지 및 붉은색 표시
+//  - 고르기 · 복사 · 메뉴 · 단축키는 공통 모듈 grid-select.js, 행 넣기 · 삭제 · 채우기 · 실행 취소는 grid-paste-rows.js
 // =============================================================================
 var GridPaste = (function () {
   "use strict";
@@ -134,19 +134,13 @@ var GridPaste = (function () {
 
   const Engine = {
     _configs: {},
-    _undo: null,
     _dirty: {},
     _ready: false,
-    _sel: null,       // { tableId, r0, c0, r1, c1 }
-    _dragging: false,
-    _dragMoved: false,
-    _suppressClick: false,
 
     init() {
       if (this._ready) return;
       this._ready = true;
       document.addEventListener("paste", e => this.onPaste(e));
-      document.addEventListener("copy", e => this.onCopy(e));
       document.addEventListener("keydown", e => this.onKey(e), true);
       document.addEventListener("focusin", e => {
         const el = e.target;
@@ -172,11 +166,6 @@ var GridPaste = (function () {
       document.addEventListener("drop", e => {
         if (this._findCfg(e.target)) { e.preventDefault(); e.stopPropagation(); }
       }, true);
-      // 엑셀 스타일 마우스 드래그 영역 선택 + 우클릭 복사 메뉴
-      document.addEventListener("mousedown", e => this.onMouseDown(e), true);
-      document.addEventListener("mousemove", e => this.onMouseMove(e));
-      document.addEventListener("mouseup", () => this.onMouseUp());
-      document.addEventListener("contextmenu", e => this.onContextMenu(e));
       // 여러 줄 입력 가능 항목은 1줄이든 여러 줄이든 더블클릭 시 우측 상세 패널로 바로 열기
       document.addEventListener("dblclick", e => {
         const td = e.target && e.target.closest ? e.target.closest("td") : null;
@@ -203,13 +192,6 @@ var GridPaste = (function () {
         const openFn = RecordPanel.openAndFocus ? RecordPanel.openAndFocus.bind(RecordPanel) : RecordPanel.open.bind(RecordPanel);
         openFn(kindMap[found.tbl.id], recIdx, col.key);
       });
-      document.addEventListener("click", e => {
-        if (this._suppressClick) {
-          this._suppressClick = false;
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }, true);
     },
 
     _dirtyBucket(tableId) {
@@ -226,16 +208,24 @@ var GridPaste = (function () {
       };
     },
 
-    _restoreDirty(tableId, snap) {
-      if (!snap) { delete this._dirty[tableId]; return; }
-      const m = new Map();
-      (snap.entries || []).forEach(([k, v]) => m.set(k, v));
-      this._dirty[tableId] = { rows: m, filterOnly: !!snap.filterOnly };
-    },
-
     register(tableId, cfg) {
       this._configs[tableId] = cfg;
       this.init();
+      this._onReady(() => GridSelect.register(tableId, this._grid(tableId)));
+    },
+    // 목록 화면 파일이 grid-select.js 보다 먼저 읽혀도 되게 화면을 다 읽은 뒤에
+    _onReady(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn, { once: true }); else fn(); },
+
+    // Alt+Enter: 지금 칸의 오른쪽 상세 패널 (여러 줄 입력칸) 열기 — 나머지 키는 GridSelect
+    onKey(e) {
+      const el = e.target;
+      if (!e.altKey || e.key !== "Enter" || el.tagName !== "INPUT" || e.isComposing) return;
+      const found = this._findCfg(el), tr = found && el.closest("tr[data-rec-idx]"), kind = found && Object.keys(LISTS).find(k => LISTS[k].table === found.tbl.id);
+      if (!tr || !RecordPanel.SCHEMAS[kind]) return;
+      const col = found.cfg.cols[el.closest("td").cellIndex];
+      e.preventDefault();
+      e.stopPropagation();
+      RecordPanel.openAndFocus(kind, Number(tr.dataset.recIdx), col ? col.key : null);
     },
 
     _findCfg(el) {
@@ -257,17 +247,18 @@ var GridPaste = (function () {
     },
 
     onPaste(e) {
-      const el = e.target;
-      const found = this._findCfg(el);
+      const el = e.target, picked = GridSelect.sel(), pg = picked && this._configs[picked.g.id] ? picked : null;
+      const found = this._findCfg(el) || (pg && !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ? { tbl: document.getElementById(pg.g.id), cfg: this._configs[pg.g.id] } : null);
       if (!found) return;
       const text = (e.clipboardData || window.clipboardData || { getData: () => "" }).getData("text/plain") || "";
       const trimmed = text.replace(/[\r\n]+$/, "");
-      // 단일 셀 일반 텍스트는 브라우저 기본 붙여넣기 유지
-      if (!/[\t\n\r]/.test(trimmed)) return;
-      const { tbl, cfg } = found;
+      const { tbl, cfg } = found, inCell = /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if (!/[\t\n\r]/.test(trimmed)) {   // 값 하나: 고르고 있는 여러 칸에 모두, 아니면 브라우저의 보통 붙여넣기
+        if (!inCell && trimmed && GridSelect.pasteOne(tbl.id, [[trimmed]])) e.preventDefault();
+        return;
+      }
       // 허용 칸만 고치는 역할(멤버의 요구사항 · 외부 의존)은 여러 칸 붙여넣기를 쓰지 않음 (상태 칸은 한 칸씩)
-      const lockDef = Object.values(LISTS).find(d => d.table === tbl.id), lockKey = lockDef && lockDef.data;   // 목록 정의 표의 자료
-      if (lockKey && Permission.fieldOnly(lockKey)) { e.preventDefault(); showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning"); return; }
+      if (this._fieldOnly(tbl.id)) { e.preventDefault(); showToast(I18N.t("⛔ 이 목록은 상태 · 실적 칸만 고칠 수 있습니다 (추가 · 삭제는 PL · PM)."), "warning"); return; }
       const isNewRow = !!(el.dataset && el.dataset.gpNew);
       if (isNewRow) {
         e.preventDefault();
@@ -278,7 +269,7 @@ var GridPaste = (function () {
         this.applyPaste(tbl.id, startR, 0, parseTsv(text));
         return;
       }
-      const pos = this._rowPos(tbl, el);
+      const pos = inCell || !pg ? this._rowPos(tbl, el) : { r: pg.r0, c: pg.rows ? 0 : pg.c0 };
       if (pos.r < 0) return;
       e.preventDefault();
       this.applyPaste(tbl.id, pos.r, pos.c, parseTsv(text));
@@ -416,12 +407,7 @@ var GridPaste = (function () {
         }
       }
 
-      // 실행 취소용 스냅샷 저장
-      this._undo = {
-        tableId,
-        snapshot: JSON.parse(JSON.stringify(listBefore)),
-        dirty: this._snapshotDirty(tableId)
-      };
+      const undo = this._begin(tableId);
 
       const existingById = new Map();
       const usedIds = new Set();
@@ -513,6 +499,7 @@ var GridPaste = (function () {
       });
 
       ensureUids(cfg.getList());
+      this._end(undo);
       persistChanges();
       if (cfg.onDone) cfg.onDone();
       const dup = this.checkDuplicates(tableId);
@@ -526,20 +513,6 @@ var GridPaste = (function () {
         showToast(`📋 ${lines.length}행 · ${cells}칸을 붙여 넣었습니다${added ? ` (신규 ${added}행 추가)` : ""}. Ctrl+Z로 되돌릴 수 있습니다.`);
       }
       return { rows: lines.length, cells, added, updated, renumbered, dupIds: dup.dupIds };
-    },
-
-    undo() {
-      if (!this._undo) return;
-      const { tableId, snapshot, dirty } = this._undo;
-      const cfg = this._configs[tableId];
-      this._undo = null;
-      if (!cfg || !cfg.restoreList) return;
-      cfg.restoreList(snapshot);
-      this._restoreDirty(tableId, dirty);
-      persistChanges();
-      if (cfg.onDone) cfg.onDone();
-      this.checkDuplicates(tableId);
-      showToast("↩️ 방금 붙여넣은 내용을 되돌렸습니다.");
     },
 
     makeUid,

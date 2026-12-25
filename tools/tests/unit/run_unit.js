@@ -767,6 +767,32 @@ async function zipPackTests() {
   eq("dep relink: follows renumbered Tasks by uid, then by old ID; unknown IDs kept", [d1.tasks, d2.tasks, d2.taskUids.join(), d3.tasks], ["2.3.3.1", "2.3.3.1, 4.3.2.1", "u1,u2", "9.9"]);
 }
 
+// ---- WBS 엑셀 편집: 줄 묶음 (순서 + 레벨 = 트리) ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(JS("modules/wbs/wbs-sheet-rows.js"), ctx);
+  const R = ctx.WbsSheetRows, mk = lv => lv.map((l, i) => ({ _uid: "u" + i, level: l, system: "S" })), ids = r => r && r.map(x => x._uid.slice(1)).join("");
+  const T = [1, 2, 3, 4, 4, 3, 2, 3];   // 0 / 1 > 2 > 3 4, 5 / 6 > 7
+  eq("sheet rows: a picked parent brings its children, once", [R.withKids(mk(T), ["u2"]).join(), R.withKids(mk(T), ["u1", "u3"]).join()], ["2,3,4", "1,2,3,4,5"]);
+  eq("sheet rows: insert below a parent becomes its first child, below a leaf a sibling; never above L1", [R.slot(mk(T), 2, true), R.slot(mk(T), 4, true), R.slot(mk(T), 5, false), R.slot(mk(T), 0, false)], [{ at: 3, level: 4 }, { at: 5, level: 4 }, { at: 5, level: 3 }, null]);
+  eq("sheet rows: copied levels stay when they fit, otherwise shift together within L2-L5", [R.fit([3, 4], 4, 4), R.fit([4, 5], 2, 3), R.fit([1, 2], 3, 3)], [[3, 4], [3, 4], [3, 4]]);
+  const a = mk(T), b = mk([1, 2, 3, 4, 5]);
+  eq("sheet rows: level change moves the subtree; refused beyond L5 or for L1", [R.shift(a, ["u2"], 1), a.map(x => x.level).join(""), R.shift(b, ["u3"], 1), R.shift(b, ["u0"], 1), b.map(x => x.level).join("")], [true, "12455323", false, false, "12345"]);
+  eq("sheet rows: move swaps whole blocks under the same parent only", [ids(R.move(mk(T), ["u2"], 1)), ids(R.move(mk(T), ["u5"], -1)), ids(R.move(mk(T), ["u6"], -1)), R.move(mk(T), ["u2"], -1), R.move(mk(T), ["u5"], 1)], ["01523467", "01523467", "06712345", null, null]);
+}
+
+// ---- 목록 표의 실행 취소: 그 일이 바꾼 칸만 되돌림 ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(JS("core/grid-paste-rows.js"), ctx);
+  const D = ctx.RowDiff, cp = x => JSON.parse(JSON.stringify(x)), before = [{ _uid: "a", t: "1", s: "x" }, { _uid: "b", t: "2" }, { _uid: "c", t: "3" }];
+  const now = cp(before); now.splice(1, 1); now[0].t = "9"; now[0].n = 1; now.splice(1, 0, { _uid: "z", t: "new" });
+  const d = D.make(before, now);
+  now[0].s = "typed later"; now[2].t = "typed later";
+  eq("row undo: added, removed and changed cells revert; cells typed afterwards stay", D.revert(now, d), [{ _uid: "a", t: "1", s: "typed later" }, { _uid: "b", t: "2" }, { _uid: "c", t: "typed later" }]);
+  eq("row undo: neighbouring removed rows return in order; no difference = nothing to undo", [D.revert([], D.make(before, [])).map(r => r._uid).join(""), D.make(before, cp(before))], ["abc", null]);
+}
+
 // ---- 영어 사전: 코드의 I18N.t("…") · I18N.tf("…") 한국어 문구는 모두 사전(exact 또는 templates)에 있어야 함 ----
 {
   const ctx = load({});

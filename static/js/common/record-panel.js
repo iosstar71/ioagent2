@@ -152,7 +152,7 @@ var RecordPanel = {
     const L = LISTS[this._kind], gpTable = L && L.table;
     const rowBefore = this.row();
     const prevVal = rowBefore && rowBefore[field] !== undefined && rowBefore[field] !== null ? String(rowBefore[field]) : "";
-    if (gpTable && rowBefore && typeof GridPaste !== "undefined" && typeof GridPaste.markRowEdit === "function") {
+    if (gpTable && rowBefore) {
       GridPaste.markRowEdit(gpTable, rowBefore, field, prevVal, value);
     }
     if (L && L.cols) {
@@ -163,7 +163,7 @@ var RecordPanel = {
     } else {
       UiH.set(s.data, i, field, value, ...s.after);
     }
-    if (gpTable && typeof GridPaste !== "undefined" && typeof GridPaste.checkDuplicates === "function") {
+    if (gpTable) {
       setTimeout(() => GridPaste.checkDuplicates(gpTable), 0);
     }
     this.render();
@@ -232,10 +232,8 @@ var RecordPanel = {
     const next = typeof forceOpen === "boolean" ? forceOpen : !this._detailOpen[tableId];
     this._detailOpen[tableId] = next;
     this.syncDetailCol(tableId);
-    if (typeof GridPaste !== "undefined") {
-      if (GridPaste.clearSelection) GridPaste.clearSelection();
-      if (next && GridPaste.checkDuplicates) GridPaste.checkDuplicates(tableId);
-    }
+    GridSelect.clear();
+    if (next) GridPaste.checkDuplicates(tableId);
   },
   syncDetailCol(tableId) {
     const tbl = document.getElementById(tableId);

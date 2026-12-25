@@ -7,7 +7,6 @@
   "modules/progress/phase-matrix.js": 3,
   "modules/report/deck-template.js": 1,
   "modules/wbs/baseline-ui.js": 1,
-  "modules/wbs/wbs-sheet-editor.js": 1,
   "modules/wbs/wbs-template.js": 1,
   "modules/weekly/weekly-report-ui.js": 4
  },

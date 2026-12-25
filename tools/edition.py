@@ -63,6 +63,7 @@ def assemble_workgroup(dst: Path) -> Path:
             copy_tree(s, web / name)
         elif s.exists():
             shutil.copy2(s, web / name)
+    shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "grid_check.js", dst / "tools" / "tests" / "e2e" / "grid_check.js")   # 두 판의 E2E 가 함께 쓰는 시험
     # Standalone 에만 쓰는 파일은 빼고
     for rel in ["static/js/modules/dataio/local-pkg.js"]:
         f = web / rel

@@ -25,10 +25,10 @@
       const fields = Object.assign({}, prev && prev.fields ? prev.fields : {});
       if (fieldKey) {
         const prevF = fields[fieldKey];
-        const origFrom = prevF ? prevF.from : (fromVal !== undefined ? String(fromVal) : "");
+        const origFrom = prevF ? prevF.oldVal : (fromVal !== undefined ? String(fromVal) : "");
         const nextTo = toVal !== undefined ? String(toVal) : "";
         if (origFrom !== nextTo || prevF) {
-          fields[fieldKey] = { from: origFrom, to: nextTo };
+          fields[fieldKey] = { oldVal: origFrom, newVal: nextTo };
         }
       }
       bucket.rows.set(item._uid, { kind: "edit", fields });
@@ -58,6 +58,7 @@
 
     clearDirty(tableId) {
       const ids = tableId ? [tableId] : Object.keys(this._configs);
+      this._undos = this._undos.filter(u => !ids.includes(u.tableId));   // 저장 · 다시 읽은 뒤의 자료에 예전 차이를 되돌리지 않게
       ids.forEach(tid => {
         const had = !!this._dirty[tid];
         delete this._dirty[tid];
@@ -363,7 +364,7 @@
       e.stopPropagation();
       const { tbl, cfg } = found;
       const key = el.dataset.gpNewKey || "title";
-      this._undo = { tableId: tbl.id, snapshot: JSON.parse(JSON.stringify(cfg.getList())), dirty: this._snapshotDirty(tbl.id) };
+      const undo = this._begin(tbl.id);
       const item = cfg.newRow();
       if (!item._uid) item._uid = makeUid();
       this._dirtyBucket(tbl.id).rows.set(item._uid, { kind: "new", fields: {} });
@@ -371,10 +372,11 @@
       else item[key] = val;
       if (cfg.afterRow) cfg.afterRow(item);
       el.value = "";
-      if (typeof persistChanges === "function") persistChanges();
+      this._end(undo);
+      persistChanges();
       if (cfg.onDone) cfg.onDone();
       this.checkDuplicates(tbl.id);
-      if (typeof showToast === "function") showToast(`➕ 새 항목을 추가했습니다: ${val.slice(0, 36)}`);
+      showToast(`➕ 새 항목을 추가했습니다: ${val.slice(0, 36)}`);
     },
 
     // 테이블 맨 아래에 '+ 새 항목 입력 · 엑셀 붙여넣기(Ctrl+V)' 줄 추가 + 중복 ID 자동 점검

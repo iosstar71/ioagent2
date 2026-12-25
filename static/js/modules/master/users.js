@@ -204,7 +204,7 @@ var MilestoneManager = {
     const subs = getAllSubsystemNames();
     // 행 그리기는 공통 목록 엔진(VList)
     const items = list.map((m, idx) => ({ m, idx })).sort((a, b) => String(a.m.date).localeCompare(String(b.m.date)));
-    VList.render(body, items, { key: x => x.m.id || x.idx, row: ({ m, idx }) => {
+    VList.render(body, items, { key: x => x.m.id || x.idx, rowOf: x => x.m, row: ({ m, idx }) => {
         const opts = [`<option value="ALL" ${!m.scope || m.scope === "ALL" ? "selected" : ""}>🏁 종합 (프로젝트 전체)</option>`]
           .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""}>🔧 ${escapeHtml(s)}</option>`)).join("");
         const passed = m.date && m.date <= rep;
@@ -428,7 +428,7 @@ document.addEventListener("DOMContentLoaded", function registerUsersAndMilestone
     getList: () => MilestoneManager.list(),
     restoreList: snap => { projectConfig.milestones = snap; },
     newRow: () => {
-      const r = { id: `MS-${Date.now().toString(36)}`, scope: "ALL", name: "", date: projectConfig.reportDate || "", desc: "" };
+      const r = { id: `MS-${GridPaste.makeUid()}`, scope: "ALL", name: "", date: projectConfig.reportDate || "", desc: "" };
       MilestoneManager.list().push(r);
       return r;
     },

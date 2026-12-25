@@ -250,7 +250,8 @@ const WBSEngine = {
     return data;
   },
 
-  sortAndAutoNumber(data) {
+  // o.preview: 미리 보기(자료 사본) — 다른 자료(외부 의존)와 번호 바뀜 기록을 건드리지 않음
+  sortAndAutoNumber(data, o) {
     const prevIds = new Map(data.map(it => [it, it.id]));
     const getSystemPriority = (sys) => {
       const s = (sys || "").trim();
@@ -352,7 +353,7 @@ const WBSEngine = {
       const old = prevIds.get(it);
       if (old && old !== it.id) idMap.set(old, it.id);
     });
-    this.lastIdMap = idMap.size ? idMap : null;
+    if (!(o && o.preview)) this.lastIdMap = idMap.size ? idMap : null;
     // 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
     this.ensureUids(data);
     const byOld = new Map();
@@ -412,7 +413,7 @@ const WBSEngine = {
       }
     });
     // 외부 의존의 관련 Task 도 같은 규칙으로 따라감
-    if (typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid);
+    if (!(o && o.preview) && typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid);
   },
 
   // 하위 행 묶음: WBS ID "1.2" 의 하위 = ID 가 "1.2." 로 시작하는 행 (자료 순서 그대로).
