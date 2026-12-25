@@ -5,7 +5,6 @@
 // =============================================================================
 var ReqProgress = {
   LABEL: { late: "지연", prog: "진행", ready: "진행전", done: "완료", hold: "보류", none: "Task 없음" },
-  TAG: { late: "tag-delayed", prog: "tag-progress", ready: "tag-ready", done: "tag-completed", hold: "tag-hold", none: "rp-none" },
   _open: {},
 
   _isReq(sys) { return (subsystemsMeta.find(m => m.name === sys) || {}).type === "REQ"; },
@@ -27,30 +26,39 @@ var ReqProgress = {
   isOpen(sys) { return this._open[sys] === undefined ? this._isReq(sys) : this._open[sys]; },
   toggle(sys) { this._open[sys] = !this.isOpen(sys); this.render(this._systems); },
   _pct(v) { return v === null ? "-" : `${v}%`; },
-  _detail(d, cols) {
-    const line = x => `<tr><td class="u-tl"><b>${escapeHtml(x.req.id)}</b> ${escapeHtml(x.req.name || "")}</td>
-      <td><span class="status-tag ${this.TAG[x.state]}">${I18N.t(this.LABEL[x.state])}</span></td>
-      <td>${x.n ? I18N.tf("{n}개", { n: x.n }) : "-"}</td><td>${this._pct(x.p)}</td><td><b>${this._pct(x.a)}</b></td></tr>`;
-    return `<tr class="rp-detail"><td colspan="${cols}"><table class="rp-list">
-      <thead><tr><th>요구사항</th><th class="pm-w100">상태</th><th class="pm-w90">연결 Task</th><th class="pm-w90">계획</th><th class="pm-w90">실적</th></tr></thead>
-      <tbody>${d.rows.map(line).join("")}
-      ${d.unlinked ? `<tr class="rp-extra"><td class="u-tl">요구사항 없는 Task</td><td></td><td>${I18N.tf("{n}개", { n: d.unlinked })}</td><td></td><td></td></tr>` : ""}</tbody></table></td></tr>`;
+  // 표 하나로 이어서: 서브시스템 줄(rp-sys) 아래 요구사항 줄(rp-req)이 같은 칸을 씀. 서브시스템 줄은 이 화면의 다른 표와 같은 모양, 요구사항 줄만 다르게 — 요구사항의 상태는 그 상태 칸에 점으로
+  _cols(hold) { return ["done", "prog", "late", "ready"].concat(hold ? ["hold"] : []); },
+  _sysRow(d, st) {
+    const open = this.isOpen(d.sys), n = (v, cls) => v ? `<b class="${cls || "rp-num"}">${v}</b>` : `<span class="rp-zero">0</span>`;
+    return `<tr class="rp-sys${open ? " is-open" : ""}">
+      <td><span class="badge pm-dom">${escapeHtml(WBSEngine.getSubsystemDomain(d.sys))}</span></td>
+      <td><button type="button" class="rp-toggle" data-click="ReqProgress.toggle" data-click-args="${UiEvents.args(d.sys)}" aria-expanded="${open}"><span class="rp-chev">${open ? "▾" : "▸"}</span> ${escapeHtml(d.sys)}</button></td>
+      <td><b>${d.total}</b></td>${st.map(k => `<td>${n(d[k], k === "late" ? "u-c-danger" : "")}</td>`).join("")}
+      <td>${this._pct(d.p)}</td><td><strong>${this._pct(d.a)}</strong></td><td>${n(d.none, "u-c-warning")}</td><td class="u-c-muted">${d.unlinked}</td></tr>`;
+  },
+  _reqRow(x, st) {
+    const label = I18N.t(this.LABEL[x.state]), dot = k => x.state === k ? `<span class="rp-dot rp-${k}" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}"></span>` : "";
+    return `<tr class="rp-req"><td class="rp-name" colspan="3"><span class="rp-id">${escapeHtml(x.req.id)}</span>${escapeHtml(x.req.name || "")}${x.n ? ` <span class="rp-dom">Task ${x.n}</span>` : ""}</td>
+      ${st.map(k => `<td>${dot(k)}</td>`).join("")}<td>${this._pct(x.p)}</td><td>${this._pct(x.a)}</td><td>${dot("none")}</td><td></td></tr>`;
+  },
+  // 합계 줄 — 위 표들과 같은 모양. 진척률은 서브시스템마다 기준이 달라 건수만
+  _totalRow(list, st) {
+    const cell = k => `<td><b>${list.reduce((a, d) => a + d[k], 0)}</b></td>`;
+    return `<tr class="matrix-total-row"><td colspan="2"><strong>[<span>합계</span>]</strong></td>${["total"].concat(st).map(cell).join("")}<td>-</td><td>-</td>${["none", "unlinked"].map(cell).join("")}</tr>`;
+  },
+  // 집계 표 (목록 화면이 아님 — 단계별 진척표 phase-matrix.js 와 같은 방식으로 그림)
+  _bodyHtml(list, st) {
+    if (!list.length) return `<tr><td class="u-tc u-c-muted u-p-15" colspan="${st.length + 7}">조회 조건에 해당하는 요구사항이 없습니다.</td></tr>`;
+    return list.map(d => this._sysRow(d, st) + (this.isOpen(d.sys) ? d.rows.map(x => this._reqRow(x, st)).join("") : "")).join("") + this._totalRow(list, st);
   },
   render(systems) {
     this._systems = systems;
-    const list = this.collect(systems), hold = list.some(d => d.hold), n = v => v || `<span class="rate-na">0</span>`;
-    const cols = 10 + (hold ? 1 : 0);
-    const warn = (v, cls) => v ? `<b class="${cls}">${v}</b>` : n(0);
-    document.getElementById("reqProgressTable").innerHTML = `<thead>
-      <tr><th rowspan="2" class="pm-w-dom">도메인</th><th rowspan="2" class="pm-w-sys">서브시스템</th>
-        <th colspan="${hold ? 6 : 5}" class="col-req">요구사항 상태 (건)</th><th colspan="2" class="col-phase">진척률</th><th colspan="2" class="col-total">연결 안 된 것</th></tr>
-      <tr><th>전체</th><th>완료</th><th>진행</th><th>지연</th><th>진행전</th>${hold ? "<th>보류</th>" : ""}<th>계획</th><th>실적</th><th>Task 없는 요구사항</th><th>요구사항 없는 Task</th></tr></thead>
-      <tbody>${list.map(d => { const open = this.isOpen(d.sys); return `<tr>
-        <td><span class="badge pm-dom">${escapeHtml(WBSEngine.getSubsystemDomain(d.sys))}</span></td>
-        <td class="u-tl"><button type="button" class="rp-toggle" data-click="ReqProgress.toggle" data-click-args="${UiEvents.args(d.sys)}" aria-expanded="${open}"><span class="rp-chev">${open ? "▾" : "▸"}</span> ${escapeHtml(d.sys)}</button></td>
-        <td><b>${d.total}</b></td><td>${n(d.done)}</td><td>${n(d.prog)}</td><td>${warn(d.late, "u-c-danger")}</td><td>${n(d.ready)}</td>${hold ? `<td>${n(d.hold)}</td>` : ""}
-        <td>${this._pct(d.p)}</td><td><b>${this._pct(d.a)}</b></td><td>${warn(d.none, "u-c-warning")}</td><td class="u-c-muted">${d.unlinked}</td></tr>${open ? this._detail(d, cols + 1) : ""}`; }).join("")
-        || `<tr><td class="u-tc u-c-muted u-p-15" colspan="${cols + 1}">조회 조건에 해당하는 요구사항이 없습니다.</td></tr>`}</tbody>`;
+    const list = this.collect(systems), hold = list.some(d => d.hold), st = this._cols(hold);
+    document.getElementById("reqProgressTable").innerHTML = `<colgroup><col class="pm-w-dom"><col class="pm-w-sys"><col class="rp-w-tot">${"<col>".repeat(st.length + 4)}</colgroup><thead>
+      <tr><th rowspan="2">도메인</th><th rowspan="2">서브시스템</th>
+        <th colspan="${st.length + 1}" class="col-req">요구사항 상태 (건)</th><th colspan="2" class="col-phase">진척률</th><th colspan="2" class="col-total">연결 안 된 것</th></tr>
+      <tr><th>전체</th>${st.map(k => `<th>${this.LABEL[k]}</th>`).join("")}<th>계획</th><th>실적</th><th>Task 없는 요구사항</th><th>요구사항 없는 Task</th></tr></thead>
+      <tbody>${this._bodyHtml(list, st)}</tbody>`;
     const sum = k => list.reduce((a, d) => a + d[k], 0), none = sum("none"), late = sum("late");
     SecFold.setBrief("pmBrief_enh", `${I18N.tf("요구사항 {n}건", { n: sum("total") })}${late ? ` · <span class="wr-brief-warn">${I18N.tf("지연 {n}", { n: late })}</span>` : ""}${none ? ` · <span class="wr-brief-warn">${I18N.tf("Task 없는 요구사항 {n}건", { n: none })}</span>` : ""}`);
     I18N.translateTree(document.getElementById("enhancementMatrixCard"));

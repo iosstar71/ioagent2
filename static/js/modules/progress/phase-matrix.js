@@ -65,7 +65,8 @@ function renderPhaseMatrix() {
     const wRate = Metrics.achv(wP, wA);
     sumWP += wP; sumWA += wA; sumWCount++;
 
-    const rs = Metrics.reqStats(reqMasterData.filter(r => r.system === sys)), sReqs = rs.list, rPrg = rs.prog, rCmp = rs.done, rRate = rs.rate;
+    const mgmt = WBSEngine.isMgmtSystem(sys);   // 사업관리(PMO)는 요구사항이 없음 → "-" (합계에도 안 넣음)
+    const rs = Metrics.reqStats(mgmt ? [] : reqMasterData.filter(r => r.system === sys)), sReqs = rs.list, rPrg = rs.prog, rCmp = rs.done, rRate = rs.rate;
     sumReqTot += sReqs.length; sumReqAdd += rs.added; sumReqPrg += rPrg; sumReqCmp += rCmp;
 
     let sysDTot = 0, sysDCmp = 0;
@@ -115,11 +116,11 @@ function renderPhaseMatrix() {
       <td>${wP}%</td>
       <td><strong>${wA}%</strong></td>
       <td class="u-bold ${PhaseView.rateCls(wRate)}">${wRate}%</td>
-      <td>${sReqs.length}건</td>
+      ${mgmt ? `<td class="rate-na">-</td>`.repeat(5) : `<td>${sReqs.length}건</td>
       <td>${rs.added ? `<b>${rs.added}건</b>` : "0"}</td>
       <td>${rPrg}건</td>
       <td><strong>${rCmp}건</strong></td>
-      <td class="u-bold u-c-success">${rRate}%</td>
+      <td class="u-bold u-c-success">${rRate}%</td>`}
       <td>${vs.total}건</td>
       <td class="${vs.undecided ? "u-c-warning u-bold" : ""}">${vs.undecided}건</td>
       <td>${vOpen}건</td>
@@ -354,9 +355,9 @@ var PhaseView = {
     const d = document.getElementById("phaseDefectBox");
     d.hidden = !Metrics.hasTestStage(scope, projectConfig.reportDate);
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
-    if (typeof SecFold !== "undefined") {
+    {
       const vocOpen = scope.filter(v => v && !Metrics.isDone(v) && v.status !== "제외").length;
-      const defAll = (!d.hidden && typeof Metrics !== "undefined" && typeof Metrics.defectsOf === "function")
+      const defAll = (!d.hidden && typeof Metrics.defectsOf === "function")
         ? Metrics.defectsOf(scope, projectConfig.reportDate) : null;
       const defTxt = defAll ? ` · 결함 ${defAll.length}건` : "";
       SecFold.setBrief("pmBrief_voc", `VOC ${scope.length}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);

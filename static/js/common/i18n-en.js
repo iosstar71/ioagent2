@@ -4116,7 +4116,6 @@ var I18N_EN = (function () {
     "요구사항별 진척 현황 (모든 유형)": "Progress by requirement (all types)",
     "개선과제 유형:": "Improvement type:",
     "Task 없음": "No Task",
-    "연결 Task": "Linked Tasks",
     "요구사항 상태 (건)": "Requirement status (count)",
     "연결 안 된 것": "Not linked",
     "Task 없는 요구사항": "Requirements without a Task",

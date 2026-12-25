@@ -395,15 +395,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/progress/phase-matrix.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/modules/progress/voc-board.js": {
 "typeof": 0,
 "inline": 8,

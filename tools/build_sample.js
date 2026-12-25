@@ -169,7 +169,6 @@ function build(S) {
 
 const SNAP_REQ_PHASE = {"name": "설비/센서 텔레메트리 연계형 (4단계)", "phases": [{"name": "설비통신 인터페이스설계", "weight": 20}, {"name": "PLC/센서 데이터수집연계", "weight": 35}, {"name": "가동률/미소정지 로직구현", "weight": 30}, {"name": "라인 시운전 및 종합안정화", "weight": 15}], "rows": [["공정개선", "OEE", "100% / 100% (100%)", "57% / 45% (79%)", "3% / 5% (167%)", "0% / 0% (100%)", "40% / 35% (88%)"]]};
 const SNAP_REQ_PROG = [
-  {"sys": "PMO", "total": 3, "unlinked": 6, "late": 0, "prog": 3, "ready": 0, "hold": 0, "done": 0, "none": 0, "p": 39, "a": 39, "domain": "관리공통"},
   {"sys": "MES", "total": 6, "unlinked": 9, "late": 1, "prog": 2, "ready": 2, "hold": 0, "done": 1, "none": 0, "p": 52, "a": 51, "domain": "생산운영"},
   {"sys": "QMS", "total": 6, "unlinked": 10, "late": 1, "prog": 4, "ready": 0, "hold": 0, "done": 0, "none": 1, "p": 53, "a": 50, "domain": "생산운영"},
   {"sys": "OEE", "total": 5, "unlinked": 6, "late": 1, "prog": 2, "ready": 0, "hold": 1, "done": 1, "none": 0, "p": 44, "a": 39, "domain": "공정개선"}

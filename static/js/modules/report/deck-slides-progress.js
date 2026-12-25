@@ -345,7 +345,7 @@ Object.assign(ExecDeck.SLIDES, {
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,
           `${Math.round(wp)}%`, { text: `${Math.round(wa)}%`, bold: true }, { text: `${wr}%`, bold: wr < 90, color: rateColor(wr) },
-          `${rq.length}`, `${rd}`, `${rr}%`,
+          ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, `${rr}%`]),
           `${vs.total}`, `${vs.done}`, `${vs.rate}%`,
           `${df.length}`, { text: `${dfOpen}`, bold: dfOpen > 0, color: dfOpen > 0 ? CLR.RED : CLR.BODY }, `${dfRate}%`
         ];
@@ -403,7 +403,7 @@ Object.assign(ExecDeck.SLIDES, {
   // 요구사항별 진척: 서브시스템 한 줄씩 (작성 시점 자료 reqProg — 이 자료가 없는 예전 보고서에는 장을 만들지 않음)
   reqprog(K) {
     const { c, on, W, TYPO, CLR, T, p, headA4, drawTable, addSlide } = K;
-    const list = c.data.reqProg || [];
+    const list = (c.data.reqProg || []).filter(d => !WBSEngine.isMgmtSystem(d.sys));
     if (!on("reqprog") || !list.length) return;
     const els = headA4("요구사항별 진척 현황"), hold = list.some(d => d.hold), pct = v => v === null ? "-" : `${v}%`;
     const warn = (v, color) => ({ text: `${v}`, bold: v > 0, color: v > 0 ? color : CLR.BODY });

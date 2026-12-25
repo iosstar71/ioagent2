@@ -1354,16 +1354,20 @@ async function main() {
       o.sum = rows.every(d => d.done + d.hold + d.prog + d.late + d.ready + d.none === d.total);
       const isReq = s => subsystemsMeta.find(m => m.name === s).type === "REQ", open = () => [...q('.rp-toggle[aria-expanded="true"]')].map(b => b.textContent.replace(/[▾▸]/g, "").trim());
       o.open = open().length > 0 && open().every(isReq);
+      const wid = () => [...q("thead th")].map(t => Math.round(t.getBoundingClientRect().width)).join(), w0 = wid();
       const b = [...q(".rp-toggle")].find(x => x.getAttribute("aria-expanded") === "false"), name = b.textContent.replace(/[▾▸]/g, "").trim();
-      b.click(); o.opened = open().includes(name); ReqProgress.toggle(name); o.closed = !open().includes(name);
+      b.click(); o.opened = open().includes(name);
+      const bg = c => getComputedStyle(document.querySelector("#reqProgressTable " + c)), y = bg(".rp-sys.is-open td"), z = bg(".rp-req td"), ref = getComputedStyle(document.querySelector("#integratedProgressBody td"));
+      o.look = wid() === w0 && y.backgroundColor !== z.backgroundColor && y.backgroundColor === ref.backgroundColor && y.fontSize === ref.fontSize && document.querySelectorAll("#reqProgressTable table").length === 0;
+      o.pmo = !rows.some(d => WBSEngine.isMgmtSystem(d.sys)) && subsystemsMeta.some(m => WBSEngine.isMgmtSystem(m.name)); ReqProgress.toggle(name); o.closed = !open().includes(name);
       o.phase = subsystemsMeta.every(m => [...document.querySelectorAll("#phaseMatrixContainer tbody td:nth-child(2)")].some(td => td.textContent.trim() === m.name));
       const deck = ExecDeck.build(ExecDeck.week().weekNum || ExecDeck.week());
       o.slide = deck.slides.some(x => x.name === "요구사항별 진척"); o.issues = ExecDeck.layoutIssues(deck).length;
       o.snap = WeeklyExport.takeSnapshot(weeklyReportsData.find(r => r.startDate && r.nextEndDate)).reqProg.length;
       return o;
     });
-    check("Progress by requirement: every type in one table, states add up, improvement type open first, phase table covers every subsystem, weekly PPT slide",
-      rqp.sys > 1 && rqp.sys === rqp.want && rqp.sum && rqp.open && rqp.opened && rqp.closed && rqp.phase && rqp.slide && !rqp.issues && rqp.snap === rqp.want, JSON.stringify(rqp));
+    check("Progress by requirement: every type in one table, states add up, improvement type open first, phase table covers every subsystem, weekly PPT slide; subsystem rows look like the other tables on the page, requirement rows differ, PMO left out",
+      rqp.sys > 1 && rqp.sys === rqp.want && rqp.sum && rqp.open && rqp.opened && rqp.closed && rqp.look && rqp.pmo && rqp.phase && rqp.slide && !rqp.issues && rqp.snap === rqp.want, JSON.stringify(rqp));
     // 투입 인력 (PM 이상): 샘플 9명 · 직접 고친 계획은 [기간으로 계획 채우기] 에도 그대로 · 실적 = 계획은 빈 칸만 · PPT 는 골랐을 때만
     const stf = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};

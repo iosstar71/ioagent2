@@ -1305,15 +1305,24 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 .pm-hint { font-size: var(--fs-xs, 11px); font-weight: 400; color: var(--text-muted); }
 .pm-group-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; padding: 6px 10px; background: var(--bg-main); border-radius: 6px; border: 1px solid var(--border-color); }
 .pm-group-head.alt { border-color: var(--tint-info); }
-/* 요구사항별 진척 (ReqProgress): 서브시스템 한 줄 → 누르면 요구사항 목록 */
-.rp-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--text); cursor: pointer; }
-.rp-toggle:hover { color: var(--primary); }
+/* 요구사항별 진척 (ReqProgress): 서브시스템 줄은 이 화면의 다른 표(.matrix-table)와 같은 모양 그대로 — 안쪽 요구사항 줄만 보조 바탕 · 보통 굵기 · 들여쓰기로 구분 */
 #enhancementMatrixCard .table-container { max-height: none; }   /* 펼친 목록은 화면 스크롤 하나로 */
+#reqProgressTable { table-layout: fixed; }   /* 펼치고 접을 때 칸 너비가 바뀌지 않게 */
+#reqProgressTable .rp-w-tot { width: 220px; }   /* 요구사항 이름이 도메인 ~ 전체 칸에 걸쳐 들어감 */
+#reqProgressTable .rp-req td { background: var(--sub); color: var(--text-sub); font-weight: 400; }
+#reqProgressTable .rp-req .rp-name { text-align: left; white-space: normal; padding-left: 28px; box-shadow: inset 3px 0 0 var(--primary); }
+.rp-toggle { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: inherit; cursor: pointer; }
+.rp-toggle:hover { color: var(--primary); }
 .rp-chev { display: inline-block; width: 12px; color: var(--muted); }
-.rp-detail > td { padding: 6px 10px 10px 34px; background: var(--sub); }
-.rp-list { width: 100%; background: var(--card); }
-.rp-none { background: var(--warn-bg); color: var(--warn); }
-.rp-extra td { color: var(--muted); }
+.rp-id { display: inline-block; min-width: 88px; color: var(--muted); }
+.rp-dom { margin-left: 4px; font-size: var(--fs-xs, 11px); font-weight: 400; color: var(--muted); }
+.rp-zero { font-weight: 400; color: var(--muted); }
+.rp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c1); }
+.rp-dot.rp-late { background: var(--bad); }
+.rp-dot.rp-done { background: var(--ok); }
+.rp-dot.rp-ready { background: var(--line-strong); }
+.rp-dot.rp-hold { background: var(--muted); }
+.rp-dot.rp-none { background: var(--warn); }
 .form-err { color: var(--bad); min-height: 1em; }
 #phaseDelivCard[hidden] { display: none; }
 .rec-tgt { justify-content: flex-start; gap: 6px; }
