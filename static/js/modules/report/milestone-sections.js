@@ -57,7 +57,7 @@ MilestoneDeck.EXTRA = {
       K.secHead(els, 0.35, 1.12, 7.6, "대상 서브시스템 · 업무 범위", { badge: "서브시스템 자동" });
       this._tbl(K, els, 0.35, 1.40, 7.6, ["서브시스템", "업무 영역", "구축 유형", "가중치", "요구사항", "주요 범위"],
         c.subStats.map(s => { const m = metas.find(x => (x.name || x.code) === s.code) || {};
-          return [s.code, s.domain, m.type === "REQ" ? "개선과제" : "신규 구축", `${s.weight}%`, `${s.reqs.length}건`, s.desc || K.man(`scope.${s.code}`, `${s.domain} 주요 기능 · 대상 공장/부서`)]; }),
+          return [s.code, s.domain, m.type === "REQ" ? "개선과제" : "신규 구축", s.weight, `${s.reqs.length}건`, s.desc || K.man(`scope.${s.code}`, `${s.domain} 주요 기능 · 대상 공장/부서`)]; }),
         [0.9, 1.1, 0.9, 0.7, 0.75, 3.25], { aligns: ["ctr", "ctr", "ctr", "ctr", "ctr", "l"], size: 7.4 }, 5.5);
       K.secHead(els, 8.2, 1.12, 4.78, "범위 밖 · 전제 조건", { manual: true });
       this._note(K, els, 8.2, 1.40, 4.78, 2.6, "• " + K.man("scope.out", "HW · 네트워크 인프라 구매는 고객사 별도 발주") + "\n• " + K.man("scope.premise", "기준정보는 고객사가 오픈 4주 전까지 확정"));

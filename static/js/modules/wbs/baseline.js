@@ -84,18 +84,16 @@ var Baseline = {
       const roots = list.filter(t => (parseInt(t.level, 10) || 1) === 1), bySys = new Map();
       roots.forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
       const keys = [...bySys.keys()];
-      let sw = keys.map(k => { const v = sysW && sysW[k] !== undefined && sysW[k] !== null ? parseFloat(sysW[k]) : WBSEngine.sysWeight(k); return isNaN(v) ? 0 : Math.max(0, v); });
-      let st = sw.reduce((a, x) => a + x, 0);
-      if (st <= 0) { sw = keys.map(() => 1); st = keys.length || 1; }
+      const sw = WBSEngine.sysShares(keys, k => { const v = sysW && sysW[k] !== undefined && sysW[k] !== null ? parseFloat(sysW[k]) : WBSEngine.sysWeight(k); return isNaN(v) ? 0 : Math.max(0, v); });
       let p = 0, a = 0;
       keys.forEach((k, i) => {
         const rs = bySys.get(k), rw = rs.map(r => WBSEngine.manualWOf(r)), rt = rw.reduce((x, y) => x + y, 0);
-        rs.forEach((r, j) => { const f = (sw[i] / st) * (rt > 0 ? rw[j] / rt : 1 / rs.length); p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
+        rs.forEach((r, j) => { const f = sw[i] * (rt > 0 ? rw[j] / rt : 1 / rs.length); p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
       });
       return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
     };
     const cur = totals(rows, null);
-    if (!b || typeof WBSEngine === "undefined") return { has: false, cur };
+    if (!b) return { has: false, cur };
     const shadow = rows.map(t => {
       const s = { id: t.id, level: t.level, system: t.system, aProg: t.aProg, aStart: t.aStart, aEnd: t.aEnd, weight: t.weight, weightScore: t.weightScore };
       const h = t.bHist && t.bHist[b.no];
@@ -136,7 +134,7 @@ var Baseline = {
   diffDays(a, b, cfg) {
     if (!a || !b || a === b) return 0;
     const sign = a > b ? 1 : -1, lo = a > b ? b : a, hi = a > b ? a : b;
-    if (cfg && cfg.progressBasis === "BUSINESS" && typeof WBSEngine !== "undefined") {
+    if (cfg && cfg.progressBasis === "BUSINESS") {
       const hs = new Set((cfg.holidays || []).map(h => h.date));
       return sign * WBSEngine.countBusinessDays(lo, hi, hs);   // [lo, hi) 의 영업일 수
     }

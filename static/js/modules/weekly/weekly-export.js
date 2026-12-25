@@ -71,7 +71,6 @@ var WeeklyExport = {
       .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: Who.name(a.owner) || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
   },
   _meetings(start, end) {
-    if (typeof MeetingManager === "undefined") return [];
     return MeetingManager.getWeeklyMeetings(start, end).map(m => ({
       date: m.date, startTime: m.startTime || "", endTime: m.endTime || "", system: m.system || "ALL", title: m.title || "",
       location: m.location || "", host: Who.name(m.host) || "", status: m.status || "",
@@ -185,11 +184,11 @@ var WeeklyExport = {
         ["프로젝트", projName], ["보고 주차", rep.weekLabel || ""],
         ["금주 기간", `${rep.startDate || ""} ~ ${rep.endDate || ""}`], ["차주 기간", `${rep.nextStartDate || ""} ~ ${rep.nextEndDate || ""}`],
         ["보고 범위", scopeLabel], ["공정 기준일", d.reportDate || ""],
-        ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual)], ["계산 방식", "서브시스템별 진척률 × 서브시스템 가중치"],
+        ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual)], ["계산 방식", `서브시스템별 진척률 × 서브시스템 가중치${(m.subsystemRows || []).some(r => r[4] === "제외") ? " (PMO 제외)" : ""}`],
         ["달성률", `${m.achieveRate || rate(m.totalPlan, m.totalActual)}%`], ["지연 Task", `${m.cntDel || 0}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
       tables: [T("서브시스템별 공정 진척", ["도메인", "서브시스템", "SDLC 유형", "담당 PM", "가중치", "Task 수", "계획", "실적", "달성률", "지연"],
         [11, 13, 15, 12, 8, 8, 8, 8, 9, 8],
-        subRows.map(r => [r[0], r[1], r[2], r[3], `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), pct(r[8]), `${r[9]}건`]),
+        subRows.map(r => [r[0], r[1], r[2], r[3], isNaN(r[4]) ? r[4] : `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), pct(r[8]), `${r[9]}건`]),
         r => `[${r[1]}] 가중치 ${r[4]} · 계획 ${r[6]} · 실적 ${r[7]} · 달성률 ${r[8]} · 지연 ${r[9]} (${r[0]}, PM ${r[3]})`)]
     };
     // 2·3. 금주 실적 / 차주 계획

@@ -355,7 +355,7 @@ function eq(name, got, want) {
   // 보는 범위가 담당 서브시스템뿐인 사용자: 다른 서브시스템 요약(WbsRef)으로 번호가 전체 자료와 같게, 선행도 찾음
   {
     const full = [{ id: "", level: 1, system: "PMO", name: "p" }, { id: "", level: 1, system: "MES", name: "m" }, { id: "", level: 2, system: "MES", name: "m1" }, { id: "", level: 1, system: "QMS", name: "q" }, { id: "", level: 2, system: "QMS", name: "q1", pred: "2.1" }];
-    const ctx2 = load({ subsystemsMeta: [{ name: "MES" }, { name: "QMS" }] });
+    const ctx2 = load({ projectConfig: { progressMgmt: true }, subsystemsMeta: [{ name: "MES" }, { name: "QMS" }] });
     ctx2.WbsRef = { rows: [] };
     const E2 = ctx2.WBSEngine;
     E2.sortAndAutoNumber(full);
@@ -368,7 +368,7 @@ function eq(name, got, want) {
     ctx2.wbsData = mine; E2.rollup(mine);
     eq("adjusted weight (whole project = 100%) counts other subsystems' summary rows", mine[0]._adjPct, 33.33);
     // 다른 서브시스템 숫자(_refLite)가 있으면 「프로젝트 전체」 계획을 기준일로 다시 계산 (저장된 오래된 계획% 대신)
-    ctx2.projectConfig = { reportDate: "2027-01-11" };
+    ctx2.projectConfig = { reportDate: "2027-01-11", progressMgmt: true };
     ctx2.WbsRef.rows = [{ id: "1", level: 1, system: "PMO", pProg: 0, aProg: 0, _ref: true }, { id: "1.1", level: 2, system: "PMO", pStart: "2027-01-01", pEnd: "2027-01-21", aProg: 50, _ref: true, _refLite: true },
       { id: "2", level: 1, system: "MES", pProg: 0, aProg: 0, _ref: true }, { id: "2.1", level: 2, system: "MES", pStart: "2026-12-01", pEnd: "2027-01-01", aProg: 100, _ref: true, _refLite: true }];
     mine.forEach(t => { t.pStart = "2027-01-01"; t.pEnd = "2027-01-21"; t.aProg = 0; });
@@ -438,6 +438,12 @@ function eq(name, got, want) {
   const W0 = [{ level: 1, system: "PMO", weight: 0, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 20, pProg: 50, aProg: 40 }];
   const { WBSEngine: Z } = load({ wbsData: W0, subsystemsMeta: [{ name: "PMO", weight: 0 }, { name: "MES", weight: 20 }] });
   eq("weightedProgress: a subsystem with weight 0 does not move the overall rate", [Z.weightedProgress(W0).plan, Z.weightedProgress(W0).actual], [50, 40]);
+  const W1 = [{ level: 1, system: "PMO", weight: 100, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 100, pProg: 50, aProg: 30 }, { level: 1, system: "QMS", weight: 100, pProg: 50, aProg: 60 }];
+  const S1 = [{ name: "PMO", weight: 40 }, { name: "MES", weight: 40 }, { name: "QMS", weight: 20 }], of = c => load({ projectConfig: c, wbsData: W1, subsystemsMeta: S1 });
+  const X = of({}), Y = of({ progressMgmt: true }), wp = (l, r) => { const v = l.WBSEngine.weightedProgress(r); return [v.plan, v.actual]; };
+  eq("weightedProgress: PMO left out by default, counted when progressMgmt is on, PMO alone keeps its own rate", [wp(X, W1), wp(Y, W1), wp(X, W1.slice(0, 1))], [[50, 40], [70, 64], [100, 100]]);
+  eq("sysShares: left-out PMO gets 0 (also when all weights are 0); weight text", [X.WBSEngine.sysShares(["PMO", "MES", "QMS"], () => 0), X.WBSEngine.sysWeightText("PMO"), Y.WBSEngine.sysWeightText("PMO")], [[0, 0.5, 0.5], "제외", "40%"]);
+  eq("Baseline.measure uses the same overall rate as the screen", [X.Baseline.measure(W1, {}).cur, Y.Baseline.measure(W1, {}).cur], [{ plan: 50, actual: 40 }, { plan: 70, actual: 64 }]);
   eq("phaseGroups: subsystems of the same type together, improvement type included and last", E.phaseGroups(["O", "A", "B"]).map(x => [x.kind, x.spec.name, x.systems.join()]), [["SDLC", "3단계", "A,B"], ["REQ", "개선형", "O"]]);
 }
 

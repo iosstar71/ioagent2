@@ -34,11 +34,6 @@ Object.assign(WBSEngine, {
     const avg = k => all ? Math.round(tasks.reduce((s, t, i) => s + (parseFloat(t[k]) || 0) * (w > 0 ? ws[i] : 1), 0) / all) : 0;
     return { p: avg("pProg"), a: avg("aProg"), w, all };
   },
-  // 사업관리(PMO) 서브시스템인가 — 관리 업무라 요구사항이 없음 → 요구사항별 진척에서 뺌
-  isMgmtSystem(sys) {
-    const m = (subsystemsMeta || []).find(x => x.name === sys) || {};
-    return m.sdlcCode === "SDLC_PMO" || String(m.code || sys || "").trim().toUpperCase() === "PMO";
-  },
   // 단계별 진척표의 묶음: 같은 유형(SDLC 유형 · 개선과제 유형)끼리 → [{ kind, spec, systems }], 개선과제형은 맨 뒤
   phaseGroups(systems) {
     const out = new Map();

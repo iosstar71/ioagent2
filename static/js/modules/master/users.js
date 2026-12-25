@@ -15,7 +15,6 @@ MemberList.render = function () {
     const info = document.getElementById("projectUsersScopeInfo");
     if (info) {
       const p = ProjectContext.info();
-      info.style.display = "block";
       info.innerHTML = `🗂️ <b>${escapeHtml(p ? p.name : (projectConfig.projectName || pid))}</b> 프로젝트의 멤버입니다. 역할·담당 서브시스템·부서는 이 프로젝트에만 적용되고, 멤버 ID·이름·암호는 계정 공통입니다. 다른 프로젝트의 멤버는 ${amAdmin ? "[📥 다른 프로젝트에서 복사]로" : "관리자에게 요청하여"} 가져옵니다.`;
     }
     const copyBtn = document.getElementById("btnCopyUsers");
@@ -280,13 +279,14 @@ var ProgressBasisManager = {
   render() {
     const sel = document.getElementById("cfgProgressBasisSelect");
     if (sel) sel.value = this.current();
+    document.getElementById("cfgProgressMgmt").value = projectConfig.progressMgmt ? "IN" : "OUT";
     this.onSelectChanged();
   },
   onSelectChanged() {
     const sel = document.getElementById("cfgProgressBasisSelect");
     const st = document.getElementById("progressBasisStatus");
     if (!sel || !st) return;
-    const pending = sel.value !== this.current();
+    const pending = sel.value !== this.current() || (document.getElementById("cfgProgressMgmt").value === "IN") !== !!projectConfig.progressMgmt;
     st.innerHTML = pending
       ? `<span class="u-bold u-c-chart-warn">⚠️ 변경 대기: [적용]을 눌러야 진척률이 다시 계산됩니다.</span>`
       : `현재 적용: <b>${this.LABELS[this.current()]}</b>`;
@@ -295,6 +295,7 @@ var ProgressBasisManager = {
     const sel = document.getElementById("cfgProgressBasisSelect");
     if (!sel) return;
     projectConfig.progressBasis = sel.value === "BUSINESS" ? "BUSINESS" : "CALENDAR";
+    projectConfig.progressMgmt = document.getElementById("cfgProgressMgmt").value === "IN";
     rebuildAll();
     this.onSelectChanged();
     WeightConfigManager.render();

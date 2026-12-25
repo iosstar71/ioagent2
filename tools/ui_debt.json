@@ -13,10 +13,6 @@
    "inline": 1,
    "inline_hex": 0
   },
-  "tab-master": {
-   "inline": 2,
-   "inline_hex": 0
-  },
   "tab-meeting": {
    "inline": 17,
    "inline_hex": 0
@@ -76,7 +72,7 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 161,
+  "html_inline": 159,
   "html_inline_hex": 0,
   "js_hex": 85,
   "js_inline": 110

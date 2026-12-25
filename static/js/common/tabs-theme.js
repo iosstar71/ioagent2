@@ -179,7 +179,7 @@ function changeTheme(theme) {
   theme = normalizeTheme(theme);
   // 테마는 프로젝트별 (projectConfig.uiTheme)
   projectConfig.uiTheme = theme;
-  if (typeof ThemeScope !== "undefined") ThemeScope.apply(); else DataRegistry.set("theme", theme);
+  ThemeScope.apply();
   const sel2 = document.getElementById("cfgThemeSelect");
   if (sel2 && sel2.value !== theme) sel2.value = theme;
   LayoutManager.syncThemeSelect();
@@ -305,9 +305,9 @@ var SecFold = {
     // 3) 프로젝트 부가정보 탭
     const basis = cfg.progressBasis === "BUSINESS" ? "영업일" : "달력일";
     const wMode = cfg.wbsWeightMode === "MANUAL" ? "수동 가중치" : "자동 보정";
-    const dGap = (typeof WBSEngine.delayGap === "function") ? WBSEngine.delayGap() : (cfg.delayGap || 0);
-    const dueD = (typeof WBSEngine.dueDays === "function") ? WBSEngine.dueDays() : (cfg.dueDays || 7);
-    this.setBrief("msBrief_criteria", `${basis} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
+    const dGap = WBSEngine.delayGap();
+    const dueD = WBSEngine.dueDays();
+    this.setBrief("msBrief_criteria", `${basis} · ${cfg.progressMgmt ? "PMO 포함" : "PMO 제외"} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
     const blList = (typeof Baseline.list === "function") ? Baseline.list(cfg) : [];
     const blCur = (typeof Baseline.current === "function") ? Baseline.current(cfg) : null;
     this.setBrief("msBrief_baseline", blCur ? `확정 ${blList.length}회 (최근 ${esc(String(blCur.at || blCur.date || "").slice(0, 10))})` : "미확정");

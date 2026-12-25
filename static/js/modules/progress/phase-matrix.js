@@ -112,7 +112,7 @@ function renderPhaseMatrix() {
       <td><span class="badge pm-dom">${escapeHtml(domain)}</span></td>
       <td><strong>${escapeHtml(sys)}</strong></td>
       <td>${typeBadge}</td>
-      <td class="ai-c">${WBSEngine.sysWeight(sys)}%</td>
+      <td class="ai-c">${WBSEngine.sysWeightText(sys)}</td>
       <td>${wP}%</td>
       <td><strong>${wA}%</strong></td>
       <td class="u-bold ${PhaseView.rateCls(wRate)}">${wRate}%</td>
@@ -149,7 +149,7 @@ function renderPhaseMatrix() {
   const sumRow = document.createElement("tr");
   sumRow.className = "matrix-total-row";
   sumRow.innerHTML = `
-    <td colspan="4"><strong>[선택 범위 합계 (${allSystems.length}개 서브시스템)]</strong></td>
+    <td colspan="4"><strong>[선택 범위 합계 (${allSystems.length}개 서브시스템)]</strong>${WBSEngine.leftOut(allSystems).length ? ` <span class="u-fs-xs u-c-muted">진척률은 PMO 제외</span>` : ""}</td>
     <td>${avgWP}%</td>
     <td><strong>${avgWA}%</strong></td>
     <td><b>${avgWRate}%</b></td>

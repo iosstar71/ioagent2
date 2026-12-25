@@ -47,6 +47,7 @@
 | `timezone` | 프로젝트 시간대 (`Asia/Seoul` 같은 이름 또는 `+09:00`) — 오늘 · 주차 · 지연 판정과 화면에서 남기는 시각의 기준. 비우면 app.ini `timezone` · 이 PC (`DayUtil.tz`) |
 | `weekNumbering` | 주차 표시 `{ basis: ANNUAL·PROJECT, multiYear: PREFIX·CONTINUE, format }` |
 | `progressBasis` | 계획 진척률 산정 `CALENDAR` · `BUSINESS` |
+| `progressMgmt` | 전체 진척률에 PMO(사업관리) 서브시스템을 넣을지 (기본 false = 제외, `WBSEngine.leftOut` · `sysShares`) |
 | `delayGap` · `dueDays` | 지연 판정 차이(%p) · 마감 임박 일수 |
 | `holidays` | 공휴일 · 비작업일 목록 |
 | `domains` | 도메인 이름 목록 (최대 12 — `DOMAIN_MAX`) |

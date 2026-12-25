@@ -343,7 +343,7 @@ Object.assign(ExecDeck.SLIDES, {
         const dfDone = df.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
-          domainOf(sys), { text: sys, bold: true, color: CLR.INK }, `${WBSEngine.sysWeight(sys)}%`,
+          domainOf(sys), { text: sys, bold: true, color: CLR.INK }, WBSEngine.sysWeightText(sys),
           `${Math.round(wp)}%`, { text: `${Math.round(wa)}%`, bold: true }, { text: `${wr}%`, bold: wr < 90, color: rateColor(wr) },
           ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, `${rr}%`]),
           `${vs.total}`, `${vs.done}`, `${vs.rate}%`,

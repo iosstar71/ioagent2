@@ -46,6 +46,7 @@
   | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 계산 엔진을 고치면 `npx -p typescript@5.6.3 tsc -p jsconfig.json` (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
+  | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
 | VOC 판정 · 단계 · 결함 집계 · 범위 알림 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |

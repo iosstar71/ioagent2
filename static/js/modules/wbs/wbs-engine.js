@@ -488,12 +488,12 @@ const WBSEngine = {
 
   // ---- 가중치 산정 방식 (소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
   weightMode() {
-    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    const cfg = this._cfg();
     return cfg.wbsWeightMode === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
   },
   taskDays(task, basis, holidaySet) {
     if (!task || !task.pStart || !task.pEnd) return 1;
-    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    const cfg = this._cfg();
     const b = basis || cfg.progressBasis || "CALENDAR";
     if (b === "BUSINESS") {
       const hSet = holidaySet || new Set((cfg.holidays || []).map(h => h.date));
@@ -593,7 +593,7 @@ const WBSEngine = {
     const desc = this.descendants(data);
     const under = item => desc.get(String(item.id)) || [];
     this.markLeafNodes(data, desc);
-    const cfg = typeof projectConfig !== "undefined" && projectConfig ? projectConfig : {};
+    const cfg = this._cfg();
     const basis = cfg.progressBasis || "CALENDAR";
     const holidaySet = new Set((cfg.holidays || []).map(h => h.date));
     const isAuto = this.weightMode() !== "MANUAL";
@@ -681,9 +681,31 @@ const WBSEngine = {
     return data;
   },
 
+  _cfg() { return (typeof projectConfig !== "undefined" && projectConfig) || {}; },
+  _subs() { return (typeof subsystemsMeta !== "undefined" && subsystemsMeta) || []; },
+  // 사업관리(PMO) 서브시스템인가 — 관리 업무라 요구사항이 없음 → 요구사항별 진척에서 뺌
+  isMgmtSystem(sys) {
+    const m = this._subs().find(x => x.name === sys) || {};
+    return m.sdlcCode === "SDLC_PMO" || String(m.code || sys || "").trim().toUpperCase() === "PMO";
+  },
+  // 전체 진척률에 넣지 않는 서브시스템: 사업관리(PMO) — 프로젝트 설정 progressMgmt 를 켜면 넣음 (기본 제외, 2026-12 사용자)
+  //  PMO 만 볼 때(서브시스템 하나 조회)는 뺄 상대가 없으므로 그대로 계산
+  leftOut(keys) {
+    if (this._cfg().progressMgmt) return [];
+    const out = keys.filter(k => this.isMgmtSystem(k));
+    return out.length < keys.length ? out : [];
+  },
+  // 서브시스템마다 전체 안의 몫 (합 1) — 화면 · 기준선 · 보고서 · 메일의 전체 진척률이 모두 이것을 씀. 가중치가 모두 0 이면 같은 몫
+  sysShares(keys, weightOf) {
+    const out = this.leftOut(keys), ws = keys.map(k => out.includes(k) ? 0 : weightOf ? weightOf(k) : this.sysWeight(k));
+    const tot = ws.reduce((a, b) => a + b, 0), n = keys.length - out.length;
+    return keys.map((k, i) => tot > 0 ? ws[i] / tot : (out.includes(k) || !n ? 0 : 1 / n));
+  },
+  // 보고서 · 표의 가중치 글자: 전체 진척률에서 뺀 서브시스템은 「제외」
+  sysWeightText(sys) { return this.leftOut(this._subs().map(m => m.name)).includes(sys) ? "제외" : `${this.sysWeight(sys)}%`; },
   // 기준정보의 서브시스템 가중치 (없으면 0)
   sysWeight(sys) {
-    const m = (typeof subsystemsMeta !== "undefined" ? subsystemsMeta : []).find(s => s.name === sys || s.code === sys);
+    const m = this._subs().find(s => s.name === sys || s.code === sys);
     const v = parseFloat(m && m.weight);
     return isNaN(v) ? 0 : Math.max(0, v);
   },
@@ -712,13 +734,11 @@ const WBSEngine = {
     const bySys = new Map();
     (roots || []).forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
     const keys = [...bySys.keys()];
-    let sw = keys.map(k => this.sysWeight(k));
-    let st = sw.reduce((a, b) => a + b, 0);
-    if (st <= 0) { sw = keys.map(() => 1); st = keys.length || 1; }
+    const sw = this.sysShares(keys);
     const out = new Map();
     keys.forEach((k, i) => {
       const rs = bySys.get(k), rw = rs.map(r => this.wOf(r)), rt = rw.reduce((a, b) => a + b, 0);
-      rs.forEach((r, j) => out.set(r, (sw[i] / st) * (rt > 0 ? rw[j] / rt : 1 / rs.length)));
+      rs.forEach((r, j) => out.set(r, sw[i] * (rt > 0 ? rw[j] / rt : 1 / rs.length)));
     });
     return out;
   },
@@ -731,8 +751,8 @@ const WBSEngine = {
   // 판정 기준값 ([기준정보 > 휴일 · 진척 기준 > 판정 기준])
   DELAY_GAP_DEFAULT: 5,
   DUE_DAYS_DEFAULT: 7,
-  delayGap() { const v = parseFloat(typeof projectConfig !== "undefined" && projectConfig ? projectConfig.delayGap : NaN); return isNaN(v) || v < 0 ? this.DELAY_GAP_DEFAULT : v; },
-  dueDays() { const v = parseInt(typeof projectConfig !== "undefined" && projectConfig ? projectConfig.dueDays : NaN, 10); return isNaN(v) || v < 1 ? this.DUE_DAYS_DEFAULT : v; },
+  delayGap() { const v = parseFloat(this._cfg().delayGap); return isNaN(v) || v < 0 ? this.DELAY_GAP_DEFAULT : v; },
+  dueDays() { const v = parseInt(this._cfg().dueDays, 10); return isNaN(v) || v < 1 ? this.DUE_DAYS_DEFAULT : v; },
 
   // 과업 상태 판정
   //  - 완료  : 실적 100%

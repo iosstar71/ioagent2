@@ -159,6 +159,11 @@ function build(S) {
     if (!s || !s.sdlc) return;
     s.sdlc = s.sdlc.filter(g => g.name !== SNAP_REQ_PHASE.name).concat([SNAP_REQ_PHASE]);
     s.reqProg = SNAP_REQ_PROG;
+    // 종합 진척률은 PMO 제외가 기본 (앱의 WBSEngine.sysShares 와 같은 식: 가중치 비율)
+    const m = s.metrics, on = m.subsystemRows.filter(r => r[1] !== "PMO"), w = on.reduce((a, r) => a + r[4], 0);
+    const avg = i => Math.round(on.reduce((a, r) => a + parseFloat(r[i]) * r[4], 0) / w);
+    m.totalPlan = avg(6); m.totalActual = avg(7); m.achieveRate = (Math.round(m.totalActual / m.totalPlan * 1000) / 10).toFixed(1);
+    m.subsystemRows.forEach(r => { if (r[1] === "PMO") r[4] = "제외"; });
   });
   // 예전 판정 값(결함 · 이슈)이 남은 VOC → 지금 판정 (앱의 Migrate 와 같은 규칙)
   const JUDGE = { "결함": "오류", "버그": "오류", "이슈": "미판정" };

@@ -83,7 +83,7 @@ var MailReport = {
       const mtgsNext = mtgs.filter(m => isMyMtg(m) && (m.status === "예정" || (m.date && m.date > wkEnd && (!nxtEnd || m.date <= nxtEnd))));
 
       // 패치: 금주 진행/완료 & 이후 예정
-      const pWk = (typeof PatchList.forWeek === "function")
+      const pWk = (PatchList.forWeek)
         ? PatchList.forWeek(wkStart, wkEnd, [sys])
         : { current: [], planned: [] };
 
@@ -97,7 +97,6 @@ var MailReport = {
 
       return {
         code: sys, domain: meta.domain || "공통", pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "",
-        weight: parseFloat(meta.weight) || Math.round(100 / Math.max(1, order.length)),
         pProg, aProg, rate, curPhase, delayed,
         reqs: sReqs, reqDone, reqProg, reqWait,
         vocs: sVocs, vocDone, vocOpen,
@@ -111,20 +110,18 @@ var MailReport = {
       };
     });
 
+    // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
+    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return Math.round(list.reduce((a, s, i) => a + s[k] * sh[i], 0)); };
     const domainNames = Array.from(new Set(subRows.map(s => s.domain)));
     const domainRows = domainNames.map(dom => {
       const list = subRows.filter(s => s.domain === dom);
-      const dw = list.reduce((a, b) => a + b.weight, 0) || list.length;
-      const pProg = Math.round(list.reduce((a, b) => a + b.pProg * b.weight, 0) / dw);
-      const aProg = Math.round(list.reduce((a, b) => a + b.aProg * b.weight, 0) / dw);
+      const pProg = avgOf(list, "pProg"), aProg = avgOf(list, "aProg");
       const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
       const phases = Array.from(new Set(list.map(s => s.curPhase).filter(Boolean))).join(", ");
       return { domain: dom, pProg, aProg, rate, curPhase: phases || "진행 중", subs: list };
     });
 
-    const wSum = subRows.reduce((s, x) => s + x.weight, 0) || 100;
-    const totalPlan = Math.round(subRows.reduce((s, x) => s + x.pProg * x.weight, 0) / wSum);
-    const totalAct = Math.round(subRows.reduce((s, x) => s + x.aProg * x.weight, 0) / wSum);
+    const totalPlan = avgOf(subRows, "pProg"), totalAct = avgOf(subRows, "aProg");
     const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
     const totalPhase = Array.from(new Set(subRows.map(s => s.curPhase).filter(Boolean))).slice(0, 3).join(", ") || "진행 중";
 

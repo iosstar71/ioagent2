@@ -212,7 +212,7 @@
         </div>
       </div>
 
-      <div class="master-subpane" data-group="master" id="masterSub-deliv" data-subpane="deliv" style="display:none !important;">
+      <div class="master-subpane" data-group="master" id="masterSub-deliv" data-subpane="deliv">
         <div class="ss-pane">
         <div class="card" id="delivRoundCard">
           <div class="card-title"><div><strong>산출물 제출 차수</strong> <span class="lk-hint">산출물을 몇 차까지 나눠 제출하는지</span></div></div>
@@ -286,6 +286,11 @@
                   <select class="u-bold u-minw-300" id="cfgProgressBasisSelect" data-change="ProgressBasisManager.onSelectChanged">
                     <option value="CALENDAR">📅 달력 일수 기준 (주말·공휴일 포함)</option>
                     <option value="BUSINESS">🏢 영업일 기준 (주말·공휴일 제외)</option>
+                  </select>
+                  <label class="u-bold u-fs-sm u-ml-12" for="cfgProgressMgmt" title="사업관리(PMO) 서브시스템은 일정에 따라 실적이 저절로 채워져, 넣으면 개발 지연이 덜 드러납니다. 빼도 PMO 자체의 진척은 그대로 보입니다.">전체 진척률의 PMO:</label>
+                  <select class="u-bold" id="cfgProgressMgmt" data-change="ProgressBasisManager.onSelectChanged">
+                    <option value="OUT">제외 (기본)</option>
+                    <option value="IN">포함 (가중치만큼 반영)</option>
                   </select>
                   <button class="btn btn-primary btn-sm" data-click="ProgressBasisManager.apply">✅ 적용 (진척(%) 재계산)</button>
                   <span class="u-fs-xs u-c-muted" id="progressBasisStatus"></span>
@@ -509,7 +514,7 @@
             <button class="btn btn-primary btn-sm" data-click="addNewProjectUser">+ 신규 멤버 추가</button>
           </div>
         </div>
-        <div id="projectUsersScopeInfo" class="pm-scope-info" style="display:none;"></div>
+        <div id="projectUsersScopeInfo" class="pm-scope-info"></div>
         <div class="table-container u-maxh-460">
           <table id="memberTable">
             <thead></thead>

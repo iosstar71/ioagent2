@@ -181,7 +181,7 @@ const BackupHistoryManager = {
     if (Array.isArray(p.deliverablesData)) deliverablesData = JSON.parse(JSON.stringify(p.deliverablesData));
     if (Array.isArray(p.reqMasterData)) reqMasterData = JSON.parse(JSON.stringify(p.reqMasterData));
     if (Array.isArray(p.vocData)) vocData = JSON.parse(JSON.stringify(p.vocData));
-    if (typeof rebuildAll === "function") rebuildAll(true);
+    rebuildAll(true);
     if (typeof showToast === "function") {
       showToast(`[백업 시점 복원 완료] ${item.createdAt} (${item.filename}) 백업 상태로 복원되었습니다.`);
     }
@@ -302,7 +302,7 @@ const ReportExporter = {
       const delCnt = leafTasks.filter(t => WBSEngine.getTaskStatus(t, repDate).code === "delayed").length;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
       const typeLabel = meta.type === "REQ" ? "개선타입(REQ)" : (sdlcSpec ? sdlcSpec.name : "표준SDLC");
-      return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeight(sys), leafTasks.length, `${pVal}%`, `${aVal}%`, `${rate}%`, delCnt];
+      return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeightText(sys), leafTasks.length, `${pVal}%`, `${aVal}%`, `${rate}%`, delCnt];
     });
 
     // 유형(SDLC · 개선과제)별로 서브시스템 묶음 — 화면의 단계별 진척표와 같은 묶음 · 같은 계산

@@ -1346,6 +1346,18 @@ async function main() {
     });
     check("Phase progress: cells show 지연 n (· 기준선 +N일) and open that phase in WBS; [3] deliverables by phase; [4] VOC by stage",
       /지연 1/.test(s16.cell) && s16.deliv >= 3 && s16.vocStage && s16.wbs.tab === "tab-wbs" && s16.wbs.sys !== "ALL" && s16.wbs.phase !== "ALL" && s16.wbs.rows > 0, JSON.stringify(s16));
+    // 전체 진척률의 PMO: 기본 제외 → 설정에서 포함하면 화면 · 주간보고 · 종합보고서가 같은 숫자로 바뀜
+    const pmo = await sx.evaluate(async () => {
+      const tot = () => { renderPhaseMatrix(); return document.querySelector("#integratedProgressBody .matrix-total-row"); };
+      const nums = () => { const w = WBSEngine.weightedProgress(wbsData.filter(t => t.level === 1)), m = ReportExporter._collectMetrics(), k = MilestoneDeck.collect(), c = [...tot().children].slice(1, 3).map(x => parseInt(x.textContent, 10)); return [[w.plan, w.actual], [m.totalPlan, m.totalActual], [k.totalPlan, k.totalAct], c].map(x => x.join("/")); };
+      const same = a => a.every(x => x === a[0]), set = async v => { document.getElementById("cfgProgressMgmt").value = v; ProgressBasisManager.apply(); await new Promise(r => setTimeout(r, 400)); };
+      const root = wbsData.find(t => t.level === 1 && WBSEngine.isMgmtSystem(t.system)), o = {}; ProgressBasisManager.render();
+      o.def = document.getElementById("cfgProgressMgmt").value; o.out = nums(); o.sameOut = same(o.out); o.note = /PMO 제외/.test(tot().textContent); o.adj = root._adjPct;
+      await set("IN"); o.in = nums(); o.sameIn = same(o.in); o.noteIn = /PMO 제외/.test(tot().textContent); o.adjIn = root._adjPct;
+      await set("OUT"); o.back = nums()[0] === o.out[0]; return o;
+    });
+    check("Overall progress: PMO left out by default, a project setting puts it in; screen · weekly metrics · milestone report agree",
+      pmo.def === "OUT" && pmo.sameOut && pmo.note && pmo.adj === 0 && pmo.sameIn && !pmo.noteIn && pmo.adjIn > 0 && pmo.back, JSON.stringify(pmo));
     // 요구사항별 진척: 모든 유형 · 상태 합 = 전체 · 개선과제형은 처음부터 펼침 · 누르면 펼침/접힘, 단계별 표에 개선과제형 포함, PPT · 스냅샷도 같은 줄
     const rqp = await sx.evaluate(async () => {
       GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 400));

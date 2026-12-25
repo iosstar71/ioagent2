@@ -180,7 +180,7 @@ Object.assign(ExecDeck.SLIDES, {
         const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
         const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;
         drawTable(els, tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, phSize + 0.5), size: phSize, maxY: 99 });
-        els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`가중치 ${WBSEngine.sysWeight(sys)}% · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
+        els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`가중치 ${WBSEngine.sysWeightText(sys)} · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
       };
 
       // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)

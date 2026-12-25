@@ -62,15 +62,6 @@
 "catch": 0,
 "status": 0
 },
-"partials/14_master.html": {
-"typeof": 0,
-"inline": 1,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "partials/16_modals_scripts.html": {
 "typeof": 0,
 "inline": 49,
@@ -127,15 +118,6 @@
 },
 "static/js/common/record-panel.js": {
 "typeof": 8,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/common/tabs-theme.js": {
-"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -405,7 +387,7 @@
 "status": 0
 },
 "static/js/modules/report/report-exporter.js": {
-"typeof": 7,
+"typeof": 6,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -468,7 +450,7 @@
 "status": 0
 },
 "static/js/modules/weekly/weekly-export.js": {
-"typeof": 3,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -477,7 +459,7 @@
 "status": 0
 },
 "static/js/simple/simple-dashboard-v2.js": {
-"typeof": 3,
+"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,

@@ -79,10 +79,8 @@ var SimpleDashboardV2 = {
       if (act === "go-tab") {
         const tab = btn.getAttribute("data-v2-tab");
         const key = btn.getAttribute("data-v2-key") || "";
-        if (typeof GShell !== "undefined") {
-          if (key && typeof GShell.reveal === "function") GShell.reveal(tab, key);
-          else GShell.go(tab);
-        }
+        if (key) GShell.reveal(tab, key);
+        else GShell.go(tab);
       } else if (act === "ops-kind") {
         this._opsFilter.kind = btn.getAttribute("data-v2-val") || "ALL";
         this._opsSecOpen.tracker = true;
@@ -115,7 +113,7 @@ var SimpleDashboardV2 = {
       const visibleKeys = keys.filter(k => !!root.querySelector(`.wr-sec-card[data-ops-sec="${k}"]`));
       const allOpen = visibleKeys.length > 0 && visibleKeys.every(k => !!this._opsSecOpen[k]);
       allBtn.textContent = allOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침";
-      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(allBtn);
+      if (I18N.translateTree) I18N.translateTree(allBtn);
     }
   },
   _toggleOpsSec(k) {
@@ -164,7 +162,7 @@ var SimpleDashboardV2 = {
       </div>`;
   },
 
-  _heroBannerHtml(wp, achv, gap, refDate) {
+  _heroBannerHtml(wp, achv, gap, refDate, left) {
     const esc = this._esc.bind(this);
     const projName = (projectConfig.projectName) || "프로젝트";
     const dayTxt = (WBSEngine.getDayOfWeekText) ? WBSEngine.getDayOfWeekText(refDate) : "";
@@ -188,7 +186,7 @@ var SimpleDashboardV2 = {
           </div>
           <div class="hero-kpi">
             <div class="hero-rate-box">
-              <div class="hero-kpi-label">계획 대비 달성률 <span class="w-note">(서브시스템 가중치 반영)</span></div>
+              <div class="hero-kpi-label">계획 대비 달성률 <span class="w-note">${left ? "(서브시스템 가중치 반영 · PMO 제외)" : "(서브시스템 가중치 반영)"}</span></div>
               <div class="hero-rate">${achv}%</div>
               <div class="hero-gap" data-level="${level}">공정 GAP: ${gapText}</div>
             </div>
@@ -268,11 +266,12 @@ var SimpleDashboardV2 = {
 
     // 담당 서브시스템만 보는 사용자: 아래 숫자는 담당 기준, 맨 위에 프로젝트 전체 공정률 한 줄 (서버 요약)
     const tot = Permission.seesAll() ? null : WBSEngine.projectTotals();
+    const pmoOut = WBSEngine.leftOut(roots.map(t => t.system)).length > 0;
     const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (고객 · PMO 보고 숫자) — 기준선을 확정한 뒤에만
     root.innerHTML = `
       ${bl.has && bl.plan !== null ? `<div class="pv2-scope-note">📐 <span>${esc(BaselineUI.progText(bl))}</span> <span class="u-c-muted">${esc(I18N.tf("(현재 계획 기준 {p}%)", { p: bl.curPlan }))}</span></div>` : ""}
       ${tot ? `<div class="pv2-scope-note"><span>${esc(I18N.tf("프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%", { p: tot.plan, a: tot.actual }))}</span> <span class="u-c-muted">${esc(I18N.t("(아래는 담당 서브시스템 기준)"))}</span></div>` : ""}
-      ${this._heroBannerHtml(wp, achv, gap, refDate)}
+      ${this._heroBannerHtml(wp, achv, gap, refDate, pmoOut)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}
 
       ${this._lineBanner([
@@ -329,7 +328,7 @@ var SimpleDashboardV2 = {
                   </tr>`,
       empty: `<tr><td colspan="7" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 WBS Task가 없습니다.</td></tr>` });
 
-    if (typeof DashboardChart.renderSCurve === "function") {
+    if (DashboardChart.renderSCurve) {
       setTimeout(() => {
         const scSys = (f.system !== "ALL") ? f.system : "ALL";
         const scData = whole ? wbsData : tasks;
@@ -477,11 +476,10 @@ var SimpleDashboardV2 = {
       </tr>`;
     }).join("");
 
-    const hasPatch = typeof PatchList !== "undefined";
     const openTracker = !!this._opsSecOpen.tracker;
     const openSubsys = !!this._opsSecOpen.subsys;
     const openPatch = !!this._opsSecOpen.patch;
-    const allOpsOpen = openTracker && openSubsys && (!hasPatch || openPatch);
+    const allOpsOpen = openTracker && openSubsys && openPatch;
     // 외부 의존 · 선행 Task (DepStatus) — 도메인 · 서브시스템 필터를 그대로
     const dc = DepStatus.collect(f.domain === "ALL" && f.system === "ALL" ? null : d.systems);
     const trackerBrief = d.delayItems.length
@@ -560,7 +558,6 @@ var SimpleDashboardV2 = {
       </div>
 
       ${(() => {
-        if (!hasPatch) return "";
         const wk = PatchList.forWeek(null, null, d.allowedSystems || null);
         const rowFn = arr => arr.length
           ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
@@ -604,7 +601,7 @@ var SimpleDashboardV2 = {
                     </tr>`,
       empty: `<tr><td colspan="9" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 항목이 없습니다.</td></tr>` });
     if (ButtonStandard.apply) ButtonStandard.apply(root);
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(root);
+    if (I18N.translateTree) I18N.translateTree(root);
   },
 
   exportDelayExcel() {

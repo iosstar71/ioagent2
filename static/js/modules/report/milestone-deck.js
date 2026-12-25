@@ -54,16 +54,16 @@ var MilestoneDeck = {
       const sVocsDone = sVocs.filter(v => Metrics.isDone(v)).length;
       const status = (rate < 90 || delayed.length >= 2) ? "지연" : (delayed.length >= 1 || sDefsOpen >= 1) ? "주의" : "정상";
       return {
-        code: sys, domain: meta.domain || "-", weight: parseFloat(meta.weight) || Math.round(100 / Math.max(1, order.length)),
+        code: sys, domain: meta.domain || "-", weight: WBSEngine.sysWeightText(sys),
         pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "-", desc: meta.desc || "",
         pProg, aProg, rate, delayed, reqs: sReqs, reqsDone: sReqsDone, reqsProg: sReqsProg, crCnt: sCR,
         vocs: sVocs, vocsDone: sVocsDone, defs: sDefs, defsOpen: sDefsOpen, status
       };
     });
 
-    const wSum = subStats.reduce((s, x) => s + x.weight, 0) || 100;
-    const totalPlan = Math.round(subStats.reduce((s, x) => s + x.pProg * x.weight, 0) / wSum);
-    const totalAct = Math.round(subStats.reduce((s, x) => s + x.aProg * x.weight, 0) / wSum);
+    const shares = WBSEngine.sysShares(order);   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
+    const totalPlan = Math.round(subStats.reduce((s, x, i) => s + x.pProg * shares[i], 0));
+    const totalAct = Math.round(subStats.reduce((s, x, i) => s + x.aProg * shares[i], 0));
     const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
     const allDelayed = subStats.flatMap(s => s.delayed);
     const allDefsOpen = testDefs.filter(v => !Metrics.defectDone(v));
@@ -272,7 +272,7 @@ var MilestoneDeck = {
         ["사업명", c.projName],
         ["추진 배경/목적", "[직접 작성 필요: 사업 추진 배경 및 핵심 목표 기재]"],
         ["사업 기간", `${c.startDate} ~ ${c.endDate} (기준일: ${c.refDate})`],
-        ["사업 범위", c.subStats.map(s => `${s.code}(${s.weight}%)`).join(" · ") || "-"],
+        ["사업 범위", c.subStats.map(s => `${s.code}(${s.weight})`).join(" · ") || "-"],
         ["계약/매출/예산", "[직접 작성 필요: 총 계약금액 OO억원 / 투입 공수 OO M/M / 기성 집행률 OO%]"],
         ["핵심 목표 KPI", "[직접 작성 필요: 정량 목표 KPI 2~3건 기재]"]
       ], [1.35, 4.80], { aligns: ["ctr", "l"], size: 7.8 });
@@ -287,7 +287,7 @@ var MilestoneDeck = {
 
       secHead(els, 6.72, 1.12, 6.26, "서브시스템별 추진조직 및 R&R", { badge: "수행 담당 자동" });
       drawTable(els, 6.72, 1.40, 6.26, 3.65, ["서브시스템", "가중치", "고객사 담당 (직접작성)", "수행사 PL (자동)", "핵심 역할 및 범위"],
-        c.subStats.slice(0, 7).map(s => [s.code, `${s.weight}%`, `[직접 작성: ${s.domain} 담당]`, s.pm, s.desc || `${s.domain} 영역 구축`]),
+        c.subStats.slice(0, 7).map(s => [s.code, s.weight, `[직접 작성: ${s.domain} 담당]`, s.pm, s.desc || `${s.domain} 영역 구축`]),
         [0.85, 0.55, 1.45, 1.10, 2.31], { aligns: ["ctr", "ctr", "l", "ctr", "l"], size: 7.4 });
 
       secHead(els, 6.72, 5.18, 6.26, `${T_INFO.tag} 시점 거버넌스 핵심 안건`, { manual: true });
@@ -382,7 +382,7 @@ var MilestoneDeck = {
       // Right: Subsystem Integrated Matrix
       secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
       const matRows = c.subStats.slice(0, 6).map(s => [
-        `${s.code} (${s.domain})`, `${s.weight}%`, `${s.pProg}%`, `${s.aProg}%`, `${s.rate}%`, `${s.delayed.length}건`,
+        `${s.code} (${s.domain})`, s.weight, `${s.pProg}%`, `${s.aProg}%`, `${s.rate}%`, `${s.delayed.length}건`,
         `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
       ]);
       matRows.push(["합계 / 전체", "100%", `${c.totalPlan}%`, `${c.totalAct}%`, `${c.totalRate}%`, `${c.allDelayed.length}건`,
@@ -593,7 +593,7 @@ var MilestoneDeck = {
       // Top owner strip + 4 KPIs
       els.push(R(0.35, 1.10, 5.45, 0.62, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
       els.push(T(0.45, 1.13, 5.25, 0.26, [p(`고객사 담당: [직접 작성 필요: ${s.domain} 담당자]`, 7.9, { bold: true, color: CLR.MAN_FG })], { anchor: "ctr", tight: true }));
-      els.push(T(0.45, 1.40, 5.25, 0.26, [p(`수행사 담당: ${s.pm}  |  도메인: ${s.domain} (가중치 ${s.weight}%)`, 7.9, { color: CLR.INK })], { anchor: "ctr", tight: true }));
+      els.push(T(0.45, 1.40, 5.25, 0.26, [p(`수행사 담당: ${s.pm}  |  도메인: ${s.domain} (가중치 ${s.weight})`, 7.9, { color: CLR.INK })], { anchor: "ctr", tight: true }));
       const sKpis = [
         ["계획 / 실적", `${s.pProg}% / ${s.aProg}%`, CLR.INK],
         ["달성률 / 상태", `${s.rate}% (${s.status})`, s.status === "지연" ? CLR.RED : s.status === "주의" ? CLR.ORG : CLR.OK_FG],
