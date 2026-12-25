@@ -9,14 +9,14 @@ var ReqProgress = {
   _open: {},
 
   _isReq(sys) { return (subsystemsMeta.find(m => m.name === sys) || {}).type === "REQ"; },
-  // 서브시스템마다 [{ sys, ...Metrics.reqProgress }] — 요약만 받은 다른 서브시스템(WbsRef)은 Task 를 모르므로 뺌
+  // 서브시스템마다 [{ sys, ...Metrics.reqProgress }] — 사업관리(PMO)와, 요약만 받아 Task 를 모르는 다른 서브시스템(WbsRef)은 뺌
   collect(systems) {
     const ref = projectConfig.reportDate, tasks = new Map(), reqs = new Map();
     const push = (m, k, x) => { if (!m.has(k)) m.set(k, []); m.get(k).push(x); };
     wbsData.forEach(t => { if (t.isLeaf) push(tasks, t.system, t); });
     reqMasterData.forEach(r => { if (r) push(reqs, r.system, r); });
     const refOnly = new Set(WbsRef.rows.map(r => r.system));
-    return systems.filter(s => (tasks.has(s) || reqs.has(s)) && !(refOnly.has(s) && !tasks.has(s)))
+    return systems.filter(s => !WBSEngine.isMgmtSystem(s) && (tasks.has(s) || reqs.has(s)) && !(refOnly.has(s) && !tasks.has(s)))
       .map(sys => Object.assign({ sys }, Metrics.reqProgress(reqs.get(sys) || [], tasks.get(sys) || [], ref)));
   },
   // 주간보고 스냅샷 · PPT: 서브시스템 한 줄 (목록은 넣지 않음)

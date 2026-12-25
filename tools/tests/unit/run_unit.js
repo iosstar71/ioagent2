@@ -433,6 +433,11 @@ function eq(name, got, want) {
   eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 63, null, 69, 50]);
   eq("reqProgress: nothing to count", [M.reqProgress([], [], "2027-03-01")].map(x => [x.total, x.unlinked, x.p]), [[0, 0, null]]);
   eq("leafProgress: all weights 0 → equal shares; no Tasks → 0", [E.leafProgress([t("", 0, 100, 40), t("", 0, 0, 20)]), E.leafProgress([])], [{ p: 50, a: 30, w: 0, all: 2 }, { p: 0, a: 0, w: 0, all: 0 }]);
+  const { WBSEngine: P } = load({ subsystemsMeta: [{ name: "사업관리", type: "SDLC", sdlcCode: "SDLC_PMO" }, { name: "PMO", code: "PMO", sdlcCode: "X1" }, { name: "MES", code: "MES", sdlcCode: "SDLC_WATERFALL" }] });
+  eq("isMgmtSystem: PMO type or PMO code — left out of progress by requirement", ["사업관리", "PMO", "MES"].map(s => P.isMgmtSystem(s)), [true, true, false]);
+  const W0 = [{ level: 1, system: "PMO", weight: 0, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 20, pProg: 50, aProg: 40 }];
+  const { WBSEngine: Z } = load({ wbsData: W0, subsystemsMeta: [{ name: "PMO", weight: 0 }, { name: "MES", weight: 20 }] });
+  eq("weightedProgress: a subsystem with weight 0 does not move the overall rate", [Z.weightedProgress(W0).plan, Z.weightedProgress(W0).actual], [50, 40]);
   eq("phaseGroups: subsystems of the same type together, improvement type included and last", E.phaseGroups(["O", "A", "B"]).map(x => [x.kind, x.spec.name, x.systems.join()]), [["SDLC", "3단계", "A,B"], ["REQ", "개선형", "O"]]);
 }
 
