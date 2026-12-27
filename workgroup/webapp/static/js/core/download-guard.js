@@ -116,12 +116,12 @@ var AuditLogPane = {
           <thead><tr><th>일시</th><th>멤버</th><th>접속 IP</th><th>프로젝트</th><th>종류</th><th>대상</th><th>내용</th></tr></thead>
           <tbody id="auditBody"></tbody></table></div>
       </div>`;
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(pane);
+    ButtonStandard.apply(pane);
     if (typeof I18N !== "undefined") I18N.translateTree(pane);
   },
 
   // 화면에서만 알 수 있는 일(자료 관리 반영)을 서버에 알림 — 사람 · 시각 · IP 는 서버가 정함
-  event(kind, target, detail) { ServerBackend.request("/api/audit/event", { kind, target, detail }).catch(() => {}); },
+  event(kind, target, detail) { ServerBackend.request("/api/audit/event", { kind, target, detail }).then(r => { if (!r.ok) console.error("[Audit] not recorded", kind, target, r.message); }); },
   csv() {
     const q = v => `"${String(v === undefined || v === null ? "" : v).replace(/"/g, '""')}"`;
     const lines = [["일시", "멤버", "접속 IP", "프로젝트", "종류", "대상", "내용"].map(q).join(",")]

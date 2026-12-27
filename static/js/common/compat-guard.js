@@ -137,7 +137,7 @@
       try {
         if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
         return ("ontouchstart" in window) || ((navigator.maxTouchPoints || 0) > 0);
-      } catch (e) {
+      } catch (e) {   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
         return false;
       }
     },

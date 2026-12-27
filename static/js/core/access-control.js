@@ -112,7 +112,7 @@ var AuthManager = {
       try {
         const buf = await window.crypto.subtle.digest("SHA-256", bytes);
         return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      } catch (e) { /* fallthrough */ }
+      } catch (e) { /* fallthrough */ }   // debt-ok: 브라우저 해시를 못 쓰면 JS 로 계산
     }
     return this._sha256PureJs(bytes);
   },

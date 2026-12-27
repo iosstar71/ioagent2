@@ -138,7 +138,7 @@ var MenuBadges = {
   _sig: "",
 
   compute() {
-    try { return CheckList.counts(); } catch (e) { return {}; }
+    try { return CheckList.counts(); } catch (e) { console.error("[MenuBadges]", e); return {}; }
   },
   // GShell.renderNav 끝에서 호출 (메뉴를 다시 그릴 때마다)
   apply(nav) {

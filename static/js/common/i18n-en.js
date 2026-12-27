@@ -13,6 +13,9 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "⛔ 브라우저 저장소를 읽지 못했습니다. 자료가 비어 보여도 저장하지 말고, 브라우저 창을 모두 닫은 뒤 다시 여세요.": "⛔ Browser storage could not be read. Even if the data looks empty, do not save; close all browser windows and open again.",
+    "⚠️ 이 브라우저의 저장 공간이 부족해 화면 설정 · 복원 지점을 남기지 못했습니다. (서버 자료와는 관계없음)": "⚠️ Browser storage is full, so screen settings or restore points were not kept. (Server data is not affected)",
+    "⛔ 이 브라우저의 저장 공간이 부족해 변경을 보류하지 못했습니다. 화면을 닫지 말고 엑셀로 내려받아 두세요.": "⛔ Browser storage is full, so your changes could not be held. Keep this page open and download them to Excel.",
     "⚠️ 같은 상위 Task 안에서만 순서를 바꿀 수 있습니다. 다른 곳으로는 행을 복사해 넣거나 레벨로 옮기세요.": "⚠️ Order can change only within the same parent task. To move elsewhere, copy and insert the rows or change the level.",
     "⚠️ 레벨은 하위 Task 와 함께 L2 ~ L5 안에서만 바꿀 수 있습니다.": "⚠️ Levels (with subtasks) can only change within L2 – L5.",
     "⚠️ 서브시스템(L1) 줄 위에는 넣을 수 없습니다.": "⚠️ You cannot insert above the subsystem (L1) row.",
@@ -5348,6 +5351,16 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "⚠️ 작업을 끝내지 못했습니다: {m}": "⚠️ The action did not finish: {m}",
+    "⚠️ [{f}] 에서 읽지 못해 뺀 자료: {k}": "⚠️ Left out because it could not be read from [{f}]: {k}",
+    "읽지 못한 자료: {k}": "Could not read: {k}",
+    "⚠️ 보고서를 만드는 중 오류가 났습니다: {m}": "⚠️ An error occurred while building the report: {m}",
+    "⚠️ 복원 지점을 서버에 저장하지 못했습니다: {m}": "⚠️ The restore point could not be saved on the server: {m}",
+    "{f} 의 멤버": "members of {f}",
+    "⚠️ 읽지 못한 파일: {f}": "⚠️ Files that could not be read: {f}",
+    "⚠️ 작업 폴더의 파일을 처리하지 못했습니다: {m}": "⚠️ A file in the work folder could not be processed: {m}",
+    "읽지 못한 파일 (손상 또는 프로젝트 파일이 아님): {f}": "unreadable files (damaged or not a project file): {f}",
+    "⛔ 저장 공간이 부족해 {n}개 항목을 복원하지 못했습니다. 브라우저 자료를 정리한 뒤 다시 복원하세요.": "⛔ {n} items could not be restored because browser storage is full. Clear browser data and restore again.",
     "지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다.": "You can download a backup of the current project [{p}]. Only PMs and admins can restore.",
     "[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([반영]을 눌러야 WBS 가 바뀜). 계속할까요?": "Replace the {n} rows of the [{s}] WBS with the {m} pasted rows (the WBS changes when you apply). Continue?",
     "[{s}] WBS 만 바뀌고 다른 서브시스템은 그대로입니다.": "Only the [{s}] WBS changes; other subsystems stay as they are.",

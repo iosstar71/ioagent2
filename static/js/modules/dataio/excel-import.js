@@ -21,10 +21,10 @@ Object.assign(ExcelSync, {
     let text = "";
     try {
       text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
-    } catch (_) {
+    } catch (_) {   // debt-ok: UTF-8 이 아니면 EUC-KR 로 읽음
       try {
         text = new TextDecoder("euc-kr").decode(buffer);
-      } catch (e2) {
+      } catch (e2) {   // debt-ok: 둘 다 아니면 깨진 글자를 빼고 읽음
         text = new TextDecoder("utf-8").decode(buffer);
       }
     }

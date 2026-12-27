@@ -12,7 +12,7 @@ var DayUtil = {
   //  (projectConfig 는 let 이라 만들어지는 중(project-config.js 의 기본 기준일)에는 읽으면 오류 → 그때는 app.ini 값)
   tz() {
     let own = "";
-    try { own = (projectConfig && projectConfig.timezone) || ""; } catch (e) { own = ""; }
+    try { own = (projectConfig && projectConfig.timezone) || ""; } catch (e) { own = ""; }   // debt-ok: 설정을 읽기 전 — 기본 시간대
     return own || (typeof APP_CONFIG !== "undefined" && APP_CONFIG.timezone) || "";
   },
   // 지금(또는 d) → 프로젝트 시간대의 [년, 월, 일, 시, 분, 초]

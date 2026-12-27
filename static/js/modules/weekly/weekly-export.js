@@ -254,9 +254,7 @@ var WeeklyExport = {
       ]
     };
     // 6. 패치 실적 및 계획
-    const patchWk = typeof PatchList !== "undefined"
-      ? PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope])
-      : { current: [], planned: [] };
+    const patchWk = PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope]);
     const fmtTgt = x => PatchList.formatTargets(x);
     const s6 = {
       title: "6. 패치 실적 및 계획",
@@ -530,10 +528,10 @@ var ReportTabs = {
     // [Workgroup] 그 주의 본문(주간보고 · 회의)을 먼저 받음 — 받은 뒤 다시 그림 (BodyLoad)
     if (!BodyLoad.weekReady(wn)) { BodyLoad.week(wn).then(ok => { if (ok && this.cur === "deck") this.renderDeck(wn); }); return; }
     const info = document.getElementById("rpDeckInfo"), list = document.getElementById("rpDeckSlides");
-    let deck = null;
-    try { deck = wn ? ExecDeck.build(wn) : null; } catch (e) { deck = null; }
+    let deck = null, fail = "";
+    try { deck = wn ? ExecDeck.build(wn) : null; } catch (e) { console.error("[ReportTabs] deck", e); fail = e.message; }
     if (!deck) {
-      if (info) info.innerHTML = `<div class="exec-report-line">⚠️ 보고 주차를 찾을 수 없습니다. 프로젝트 기간과 기준일을 확인하세요.</div>`;
+      if (info) info.innerHTML = `<div class="exec-report-line">${escapeHtml(fail ? I18N.tf("⚠️ 보고서를 만드는 중 오류가 났습니다: {m}", { m: fail }) : I18N.t("⚠️ 보고 주차를 찾을 수 없습니다. 프로젝트 기간과 기준일을 확인하세요."))}</div>`;
       if (list) list.innerHTML = "";
       return;
     }

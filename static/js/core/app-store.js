@@ -36,8 +36,8 @@ var AppStore = {
         const tx = this._db.transaction(this.STORE, "readonly"), st = tx.objectStore(this.STORE);
         keys.forEach(k => { st.get(k).onsuccess = e => { if (this._lazy.has(k)) { const v = e.target.result; if (v !== undefined) this._m.set(k, v); this._lazy.delete(k); } }; });
         tx.oncomplete = () => { this._lazyP = null; resolve(); };
-        tx.onerror = tx.onabort = () => { console.error("[AppStore] lazy read failed", tx.error); this._lazyP = null; resolve(); };
-      } catch (e) { console.error("[AppStore] lazy read failed", e); this._lazyP = null; resolve(); }
+        tx.onerror = tx.onabort = () => { console.error("[AppStore] lazy read failed", tx.error); this._warnRead(); this._lazyP = null; resolve(); };
+      } catch (e) { console.error("[AppStore] lazy read failed", e); this._warnRead(); this._lazyP = null; resolve(); }
     });
     return this._lazyP;
   },
@@ -57,8 +57,10 @@ var AppStore = {
     // 보고용 HTML: 메모리에만 (이 PC 의 SimpleL 자료와 섞이지 않게 IndexedDB 를 열지 않음 — ReportView)
     if (typeof ReportView !== "undefined" && ReportView.active) { ReportView.seed(this._m); return (this._readyP = Promise.resolve()); }
     this._readyP = new Promise(resolve => {
-      const useFallback = () => {
+      const useFallback = why => {
         this._fallback = true;
+        console.error("[AppStore] IndexedDB unavailable, using localStorage", why);
+        this._warnRead();
         try {
           for (let i = 0; i < localStorage.length; i++) {
             const k = localStorage.key(i);
@@ -68,11 +70,11 @@ var AppStore = {
         resolve();
       };
       let req;
-      try { req = indexedDB.open(this.DB, 1); } catch (e) { return useFallback(); }
+      try { req = indexedDB.open(this.DB, 1); } catch (e) { return useFallback(e); }
       req.onupgradeneeded = () => { req.result.createObjectStore(this.STORE); };
       // 다른 탭 · 창이 저장소를 잡고 있어 열리지 않음 → 진행 상자에 바로 안내 (AppBoot.openStore)
-      req.onblocked = () => { this.blocked = true; if (typeof FolderTask !== "undefined") FolderTask.stallNow(); };
-      req.onerror = () => useFallback();
+      req.onblocked = () => { this.blocked = true; FolderTask.stallNow(); };
+      req.onerror = () => useFallback(req.error);
       req.onsuccess = () => {
         this._db = req.result;
         try {
@@ -95,8 +97,8 @@ var AppStore = {
             c.continue();
           };
           tx.oncomplete = () => resolve();
-          tx.onerror = () => useFallback();
-        } catch (e) { useFallback(); }
+          tx.onerror = () => useFallback(tx.error);
+        } catch (e) { useFallback(e); }
       };
       // 브라우저가 저장소를 임의로 비우지 않도록 요청 (지원 브라우저만)
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
@@ -116,7 +118,7 @@ var AppStore = {
       tx.oncomplete = done;
       tx.onerror = fail;
       tx.onabort = fail;
-    } catch (e) { this._pending--; console.error("[AppStore] IndexedDB write failed", e); this.writeError = e; }
+    } catch (e) { this._pending--; console.error("[AppStore] IndexedDB write failed", e); this.writeError = e; this._warnWrite(); }
   },
 
   // 쓰기 실패 알림 (몇 초에 한 번) — 저장된 것처럼 보이고 다시 열면 사라지는 일이 없게
@@ -126,6 +128,10 @@ var AppStore = {
     this._lastWriteWarn = now;
     const msg = "⛔ 브라우저 저장소에 저장하지 못했습니다 (자료가 너무 크거나 저장 공간 부족). 다시 열면 이번 변경이 없어질 수 있으니 [프로젝트 파일 저장(JSON)]으로 내려받아 두세요.";
     if (typeof showToast === "function") showToast(msg, "error");
+  },
+  // 읽기 실패 — 자료가 없는 것처럼 보여 빈 상태로 저장하는 일이 없게 (시작 화면이 뜬 뒤에 보임)
+  _warnRead() {
+    setTimeout(() => showToast(I18N.t("⛔ 브라우저 저장소를 읽지 못했습니다. 자료가 비어 보여도 저장하지 말고, 브라우저 창을 모두 닫은 뒤 다시 여세요."), "error"), 1500);
   },
   getItem(k) {
     k = String(k);

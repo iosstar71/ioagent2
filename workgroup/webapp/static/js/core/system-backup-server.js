@@ -15,12 +15,12 @@ var SystemBackup = {
         <td>${b.type === "system" ? (b.withFiles ? `포함 (${b.files})` : "없음") : "-"}</td>
         <td>${this.size(b.size)}</td>
         <td style="font-family:monospace; font-size:var(--fs-xs, 11px);">${escapeHtml(b.name)}</td>
-        <td style="text-align:center; white-space:nowrap;">
+        <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" data-click="SystemBackup.download" data-click-args="${UiEvents.args(b.name)}">📥 다운로드</button>
           ${b.type === "system" ? `<button class="btn btn-warning btn-sm" data-click="SystemBackup.restore" data-click-args="${UiEvents.args(b.name)}">⏪ 복원</button>` : ""}
           <button class="btn btn-danger btn-sm" data-click="SystemBackup.remove" data-click-args="${UiEvents.args(b.name)}">삭제</button>
         </td></tr>`).join("")
-      : `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--text-muted);">아직 시스템 백업이 없습니다.</td></tr>`;
+      : `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--muted);">아직 시스템 백업이 없습니다.</td></tr>`;
     const a = this.auto || {};
     const set = (id, prop, v) => { const el = document.getElementById(id); if (el) el[prop] = v; };
     set("bkAutoOn", "checked", !!a.enabled); set("bkAutoFiles", "checked", !!a.withFiles);
@@ -118,8 +118,10 @@ var SystemBackup = {
     if (!j || j.schemaVersion !== this.LOCAL_SCHEMA || !j.items) return showToast("⚠️ 시스템 전체 백업(JSON) 파일이 아닙니다. 프로젝트 하나는 [프로젝트 백업 · 복원]에서 올리세요.");
     openConfirmDialog(`⚠️ [시스템 전체 복원] ${file.name}\n이 브라우저의 모든 프로젝트(${(j.projects || []).join(", ")}) · 멤버 · 설정을 백업 시점으로 바꿉니다. 지금 상태는 스냅샷에 남깁니다. 계속할까요?`, () => {
       BackupHistoryManager.createBackupSnapshot("시스템복원직전백업", "ALL", false);
+      let bad = 0;
       this._localKeys().forEach(k => localStorage.removeItem(k));
-      Object.keys(j.items).forEach(k => { try { localStorage.setItem(k, j.items[k]); } catch (err) {} });
+      Object.keys(j.items).forEach(k => { try { localStorage.setItem(k, j.items[k]); } catch (err) { console.error("[SystemBackup] restore", k, err); bad++; } });
+      if (bad) return showToast(I18N.tf("⛔ 저장 공간이 부족해 {n}개 항목을 복원하지 못했습니다. 브라우저 자료를 정리한 뒤 다시 복원하세요.", { n: bad }), "error");
       showToast("✅ 시스템 전체를 복원했습니다. 화면을 다시 불러옵니다...");
       setTimeout(() => window.location.reload(), 1200);
     });

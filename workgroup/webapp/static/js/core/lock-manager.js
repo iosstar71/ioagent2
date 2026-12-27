@@ -234,7 +234,12 @@ var LockManager = {
   // ---- 보류 (브라우저 보관) ----
   holdKey() { return `IOSTAR_WG_HOLD::${ProjectContext.current}::${this.me()}`; },
   readHold() { try { return JSON.parse(localStorage.getItem(this.holdKey()) || "{}") || {}; } catch (e) { return {}; } },
-  writeHold(h) { try { if (Object.keys(h).length) localStorage.setItem(this.holdKey(), JSON.stringify(h)); else localStorage.removeItem(this.holdKey()); } catch (e) {} this.renderBadge(); },
+  writeHold(h) {
+    let ok = true;
+    try { if (Object.keys(h).length) localStorage.setItem(this.holdKey(), JSON.stringify(h)); else localStorage.removeItem(this.holdKey()); } catch (e) { console.error("[Lock] hold", e); ok = false; }
+    this.renderBadge();
+    return ok;
+  },
   hold(systems) {
     const h = this.readHold();
     const now = DayUtil.stamp();
@@ -247,7 +252,7 @@ var LockManager = {
         h[k + "|" + p] = { rows: DataRegistry.clone(cur.get(p) || []), base: prev ? prev.base : DataRegistry.clone(base.get(p) || []), at: now };
       });
     });
-    this.writeHold(h);
+    if (!this.writeHold(h)) return showToast(I18N.t("⛔ 이 브라우저의 저장 공간이 부족해 변경을 보류하지 못했습니다. 화면을 닫지 말고 엑셀로 내려받아 두세요."), "error");
     if (systems.every(s => Permission.fieldOnly("wbsData", s))) return showToast(I18N.tf("⏸ {s} 실적 · 상태 입력을 이 브라우저에 보류했습니다. PL 이 체크인한 뒤 [저장]을 누르면 저장됩니다.", { s: systems.join(", ") }));
     showToast(`⏸ ${systems.join(", ")} 변경을 이 브라우저에 보류했습니다. 그 사람이 체크인한 뒤 [📝 체크아웃]하면 비교해서 합칩니다.`);
   },
@@ -333,7 +338,7 @@ var LockManager = {
           <td>${escapeHtml(r.label)}<div class="mt-desc">${desc(r)}</div></td>
           <td><span class="status-badge-chip ${st[r.state][0]}">${st[r.state][1]}</span></td>
           <td><select class="lk-pick" data-i="${i}"><option value="" ${!r.pick ? "selected" : ""}>— 고르세요 —</option><option value="mine" ${r.pick === "mine" ? "selected" : ""}>내 것</option><option value="theirs" ${r.pick === "theirs" ? "selected" : ""}>다른 사람 것</option></select></td>
-        </tr>`).join("") || `<tr><td colspan="4" style="text-align:center;">차이 없음</td></tr>`;
+        </tr>`).join("") || `<tr><td colspan="4" class="u-tc">차이 없음</td></tr>`;
       const n = rows.filter(r => r.state === "conflict").length;
       document.getElementById("lkCmpSum").textContent = `차이 ${rows.length}행 — 내 것만 ${rows.filter(r => r.state === "mine").length} · 다른 사람만 ${rows.filter(r => r.state === "theirs").length} · 둘 다 ${n} (둘 다 바뀐 행은 골라야 반영됩니다)`;
       const m = document.getElementById("lkCompareModal");
@@ -472,7 +477,7 @@ var LockManager = {
 
   // ---- 체크아웃 현황 (스마트 병합 > 🔐 체크아웃 현황) ----
   openBoard() {
-    if (typeof GShell !== "undefined") GShell.go("tab-merge"); else switchTab("tab-merge");
+    GShell.go("tab-merge");
     SubTabs.show("merge", "locks");
     this.refresh(true);
   },
@@ -498,11 +503,11 @@ var LockManager = {
         <td>${h ? escapeHtml(this.who(h)) + (h.memo ? `<div class="mt-desc">${escapeHtml(h.memo)}</div>` : "") : ""}</td>
         <td>${h ? `${escapeHtml(this.hm(h.since))} ~ / 활동 ${escapeHtml(this.hm(h.lastAt))}` : ""}</td>
         <td>${h ? escapeHtml(String(h.expiresAt).slice(5, 16)) : ""}</td>
-        <td style="white-space:nowrap;">${act}</td></tr>`;
+        <td class="u-nowrap">${act}</td></tr>`;
     }).join("");
     const lb = document.getElementById("lkLogBody");
     if (lb) lb.innerHTML = this.log.length ? this.log.map(l => `<tr><td>${escapeHtml(String(l.at).slice(5, 16))}</td><td>${escapeHtml(this.sysOf(l.scope))}</td><td>${escapeHtml(this.ACTIONS[l.action] || l.action)}</td><td>${escapeHtml(l.name || l.empNo)}</td><td>${escapeHtml(l.by && l.by !== l.empNo ? l.by : "")}</td><td>${escapeHtml(l.memo || "")}</td></tr>`).join("")
-      : `<tr><td colspan="6" style="text-align:center;">기록 없음</td></tr>`;
+      : `<tr><td colspan="6" class="u-tc">기록 없음</td></tr>`;
     if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("mergeLocksPane"));
   }
 };

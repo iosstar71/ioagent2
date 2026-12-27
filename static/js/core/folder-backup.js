@@ -156,8 +156,8 @@ var FolderBackup = {
         <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(this._size(w.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button>
         <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업으로 다시 만들기"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
-    } catch (e) { console.error("[FolderBackup] list", e); }
-    if (typeof Icons !== "undefined" && Icons.apply) { Icons.apply(del); Icons.apply(wsc); }
+    } catch (e) { SaveFolder._warnFile("backup list", e); }
+    Icons.apply(del); Icons.apply(wsc);
   },
   async revive(name) {
     try {
@@ -210,7 +210,7 @@ var FolderBackup = {
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
     if (!file) return;
     let b;
-    try { b = JSON.parse(await file.text()); } catch (err) { b = null; }
+    try { b = JSON.parse(await file.text()); } catch (err) { b = null; }   // debt-ok: 바로 아래에서 알림
     if (!b || b.kind !== this.WS_KIND || !b.files) return showToast(I18N.t("⚠️ 작업 공간 전체 백업 파일이 아닙니다."), "warning");
     this.rebuild(b);
   },
@@ -226,7 +226,7 @@ var FolderBackup = {
     try {
       if (c === "here") { h = SaveFolder.handle; ws = await this._ws(); }
       else {
-        try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); } catch (e) { return; }
+        try { h = await window.showDirectoryPicker({ id: "pprjmgmt-save", mode: "readwrite" }); } catch (e) { if (e.name !== "AbortError") SaveFolder._warnFile("pick folder", e); return; }
         ws = await SaveFolder._resolve(h);
         if (await SaveFolder._hasData(ws)) return showToast(I18N.t("⚠️ 자료가 있는 폴더입니다. 빈 폴더를 고르세요."), "warning");
         before = new Set(); for await (const [nm] of ws.entries()) before.add(nm);

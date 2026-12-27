@@ -377,15 +377,17 @@ class Store:
                 {"id": r[0], "system": r[1], "priority": r[2], "title": r[3], "requester": r[4], "regDate": r[5], "dueDate": r[6], "status": r[7], "action": r[8]}
                 for r in cur.fetchall()
             ]
-        except db.Error:
-            pass
+        except db.Error as ex:
+            if "no such table" not in str(ex):   # 예전 표가 없는 것은 정상
+                write_server_log(f"[WARN] Failed to read an old table: {ex}")
         try:
             cur.execute("SELECT DATA_KEY, JSON_TEXT FROM TB_WBS_EXTRA_JSON")
             for k, txt in cur.fetchall():
                 if k in DATASETS and txt:
                     out[k] = json.loads(txt)
-        except db.Error:
-            pass
+        except db.Error as ex:
+            if "no such table" not in str(ex):   # 예전 표가 없는 것은 정상
+                write_server_log(f"[WARN] Failed to read an old table: {ex}")
         return {k: v for k, v in out.items() if v not in (None, [], {})}
 
     # ---- 데이터셋 입출력 ----

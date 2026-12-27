@@ -122,6 +122,7 @@ var SimpleMode = {
     const files = Array.from(fileList || []);
     if (!files.length) return;
     let loaded = 0;
+    const failed = [];
     let lastPid = null;
 
     for (const file of files) {
@@ -183,7 +184,7 @@ var SimpleMode = {
           // 외부 JSON에 포함된 멤버 목록(users / projectUsers)도 함께 로컬 저장소에 반영
           const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
           if (importedUsers && importedUsers.length && typeof ProjectTransfer.writeUsersLocal === "function") {
-            try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.warn("멤버 반영 경고:", ue); }
+            try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.error("[SimpleMode] members", ue); failed.push(I18N.tf("{f} 의 멤버", { f: file.name })); }
           }
 
           if (typeof ProjectContext !== "undefined") {
@@ -203,27 +204,30 @@ var SimpleMode = {
             }
           }
           // 작업 폴더를 쓰면 projects/ 에 바로 파일로 (목록 = 폴더)
-          if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(pid);
+          await SaveFolder.adopt(pid);
         });
         lastPid = pid;
         loaded++;
       } catch (err) {
-        console.error("JSON 파일 로드 실패:", file.name, err);
+        console.error("[SimpleMode] open", file.name, err);
+        failed.push(file.name);
       }
     }
 
     const inp = document.getElementById("simpleProjectJsonInput");
     if (inp) inp.value = "";
+    if (failed.length) {
+      showToast(I18N.tf("⚠️ 읽지 못한 파일: {f}", { f: failed.join(", ") }), "error");
+      if (loaded) await new Promise(r => setTimeout(r, 3000));   // 화면을 다시 열기 전에 읽을 시간
+    }
 
     if (loaded > 0 && lastPid) {
       try {
         const active = document.querySelector(".tab-pane.active");
         sessionStorage.setItem("AX_PMYS_LANDING_TAB", active && active.id !== "tab-home" && active.id !== "tab-dashboard" ? active.id : "tab-progress-v2");
       } catch (e) {}
-      if (typeof SyncManager !== "undefined") {
-        if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
-        SyncManager._suspendAuto = true;
-      }
+      if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
+      SyncManager._suspendAuto = true;
       if (typeof ProjectContext !== "undefined") {
         if (typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(lastPid);
         ProjectContext.set(lastPid);

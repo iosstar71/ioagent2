@@ -16,6 +16,7 @@ const BackupHistoryManager = {
         if (Array.isArray(parsed)) this.snapshots = parsed.slice(0, 15);
       }
     } catch (e) {
+      console.error("[BackupHistory] stored restore points unreadable", e);
       this.snapshots = [];
     }
     this.renderBackupHistoryTable();
@@ -36,9 +37,9 @@ const BackupHistoryManager = {
     const safeCode = String(subCode || "SUB").replace(/[^a-zA-Z0-9가-힣_-]/g, "_");
     const filename = ExcelSync.stdName("백업", [safeCode], "json", String(fileStamp).replace(/[^0-9]/g, ""));
 
-    const pid = opts.projectId || (typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT");
+    const pid = opts.projectId || ProjectContext.current;
     const pname = opts.projectName || (pid === ProjectContext.current ? ProjectData.currentName() : pid);
-    const src = opts.source || (typeof DataRegistry !== "undefined" ? DataRegistry.collect() : {});
+    const src = opts.source || DataRegistry.collect();
     const cp = v => JSON.parse(JSON.stringify(v === undefined ? [] : v));
     const payload = {
       schemaVersion: "2026_v1.2.4",
@@ -86,14 +87,10 @@ const BackupHistoryManager = {
     this.snapshots.unshift(snapEntry);
     if (this.snapshots.length > 12) this.snapshots = this.snapshots.slice(0, 12);
 
-    try {
+    // 용량 초과면 최신 5개만 — 그래도 안 되면 저장소가 알림 (AppStore)
+    if (AppStore.setItem(this.STORAGE_KEY, JSON.stringify(this.snapshots), true) === false) {
+      this.snapshots = this.snapshots.slice(0, 5);
       AppStore.setItem(this.STORAGE_KEY, JSON.stringify(this.snapshots));
-    } catch (e) {
-      // 용량 초과 시 최신 5개만 유지
-      try {
-        this.snapshots = this.snapshots.slice(0, 5);
-        AppStore.setItem(this.STORAGE_KEY, JSON.stringify(this.snapshots));
-      } catch (_) {}
     }
 
     // 업로드 전 자동 백업은 브라우저 스냅샷으로만 남기고, 파일 내려받기는 작업자가 켠 경우에만
@@ -103,7 +100,7 @@ const BackupHistoryManager = {
       const meta = { id: snapEntry.id, filename, createdAt: displayTime, actionType, targetSubsystem, projectId: pid, projectName: pname,
         wbsCount: snapEntry.wbsCount, delivCount: snapEntry.delivCount, reqCount: snapEntry.reqCount, vocCount: snapEntry.vocCount, counts };
       ServerBackend.request("/api/snapshots/save", { projectId: pid, meta, payload }, "POST", 30000).then(res => {
-        if (!res.ok) showToast("⚠️ 스냅샷을 서버에 저장하지 못했습니다 (이 브라우저에는 저장됨): " + (res.message || ""));
+        if (!res.ok) showToast(I18N.tf("⚠️ 복원 지점을 서버에 저장하지 못했습니다: {m}", { m: res.message || "" }), "error");
         this.renderBackupHistoryTable();
       });
     }
@@ -192,7 +189,7 @@ const BackupHistoryManager = {
     const tbody = document.getElementById("backupHistoryTableBody");
     if (!tbody) return;
     if (typeof FolderBackup !== "undefined" && FolderBackup.on() && !this._serverMode()) return FolderBackup.renderPoints();
-    const cur = typeof ProjectContext !== "undefined" ? ProjectContext.current : "DEFAULT";
+    const cur = ProjectContext.current;
     const admin = ProjectData.isAdmin();
     const where = document.getElementById("bkSnapWhere");
     let rows;

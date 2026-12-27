@@ -14,7 +14,7 @@ Kinds (lines containing "debt-ok" are not counted — put the reason after it):
     oldcolor  old colour variable names (--bg-main --bg-card --border-color --text-main --text-muted --success
               --warning --danger --tint-info --tint-ok --tint-warn --chip-bg) -> standard names
     esc       HTML escaping re-implemented in a file (replace / typeof fallback) -> escapeHtml; short aliases are fine
-    catch     silent catch (e) {} outside screen-setting reads/writes (storage, focus, selection)
+    catch     catch blocks that neither report nor use the error (not only empty ones), outside screen-setting reads/writes (storage, focus, selection)
     status    status words compared directly (=== "완료" ...) -> Metrics.isDone / isDel / isProg / isHold / isReady
 
 Usage:
@@ -98,12 +98,36 @@ def count(p, glob_names):
         if js and not re.search(r"function\s+escape(Html|Attr|Xml)\s*\(", line) and re.search(r"\b(const|let|var)\s+esc\w*\s*=|function\s+esc\w*\s*\(|^\s*_?esc\w*\([^)]*\)\s*\{", line) and \
                 (re.search(r"replace\(|typeof escape", line) or re.search(r"function\s+esc\w*\s*\(|^\s*_?esc\w*\([^)]*\)\s*\{\s*$", line)):
             c["esc"] += 1   # HTML 이스케이프를 파일 안에서 다시 만든 것 (escapeHtml · escapeXml 을 가리키는 짧은 이름은 괜찮음)
-        # 화면 설정 읽기 · 쓰기(저장소 · 포커스 · 포인터 · 선택)는 조용히 넘겨도 됨 — try 블록(위 5줄)까지 봄
-        if js and re.search(r"catch\s*(\(\s*\w*\s*\))?\s*\{\s*\}", line) and not SETTING.search("\n".join(lines[max(0, i - 5):i + 1])):
-            c["catch"] += 1
         if js:
             c["status"] += len(STATUS.findall(line))
+    if js:
+        c["catch"] = len(silent_catches("\n".join(lines)))
     return c
+
+
+def silent_catches(text):
+    """line numbers of catch blocks (also .catch(() => ...)) that neither report nor use the error"""
+    out, lines = [], text.split("\n")
+    for m in re.finditer(r"\bcatch\s*(?:\(\s*(\w*)\s*\))?\s*\{|\.catch\(\s*\(?(\w*)\)?\s*=>", text):
+        arrow = m.group(0).startswith(".")
+        op, cl, depth, k = ("(", ")", 1, m.end()) if arrow else ("{", "}", 1, m.end())
+        while depth and k < len(text):
+            depth += (text[k] == op) - (text[k] == cl)
+            k += 1
+        body, name = text[m.end():k - 1], m.group(2) if arrow else m.group(1)
+        if arrow and text[:m.start()].endswith(".json()"):   # JSON 이 아닌 서버 답 — 부른 쪽이 상태 코드로 판단
+            continue
+        if re.search(r"console\.|showToast|\bthrow\b", body) or (name and re.search(rf"\b{name}\b", body)):
+            continue
+        i = text.count("\n", 0, m.start())
+        end = text.count("\n", 0, k)
+        if any("debt-ok" in x for x in lines[i:end + 1]):
+            continue
+        # 화면 설정 읽기 · 쓰기(저장소 · 포커스 · 포인터 · 선택)는 조용히 넘겨도 됨 — try 블록(위 5줄)까지 봄
+        if SETTING.search("\n".join(lines[max(0, i - 5):i + 1])):
+            continue
+        out.append(i + 1)
+    return out
 
 
 def touched(base):

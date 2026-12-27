@@ -6,7 +6,14 @@
 var AppStore = {
   ready() { return Promise.resolve(); },
   getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
-  setItem(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  // 못 쓰면 false + 알림 (quiet: 부른 쪽이 줄여서 다시 씀)
+  setItem(k, v, quiet) {
+    try { localStorage.setItem(k, v); return true; } catch (e) {
+      console.error("[AppStore] write failed", k, e);
+      if (!quiet) showToast(I18N.t("⚠️ 이 브라우저의 저장 공간이 부족해 화면 설정 · 복원 지점을 남기지 못했습니다. (서버 자료와는 관계없음)"), "warning");
+      return false;
+    }
+  },
   removeItem(k) { try { localStorage.removeItem(k); } catch (e) {} },
   key(i) { try { return localStorage.key(i); } catch (e) { return null; } },
   get length() { try { return localStorage.length; } catch (e) { return 0; } },

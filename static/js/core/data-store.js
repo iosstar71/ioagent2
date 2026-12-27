@@ -324,7 +324,7 @@ var SyncManager = {
   // [Standalone] 사람이 누른 저장이면 JSON 파일도 남김 (SaveFolder — Standalone 에만 있음)
   _afterSaveFile(opts) {
     if (!this.backend().files || !(opts.forceFile || opts.notify) || typeof SaveFolder === "undefined") return;
-    SaveFolder.afterSave().catch(e => console.error("[SaveFolder]", e));
+    SaveFolder.afterSave().catch(e => SaveFolder._warnFile("afterSave", e));
   },
 
   async _commit(changes, force, opts) {
@@ -543,7 +543,7 @@ var SyncManager = {
     this.setStatus("불러오는 중...", "busy");
     // [SimpleL] 전체 새로고침 = 폴더의 원본 파일이 더 새로우면 그것부터 읽음 (SaveFolder)
     if (!keys && this.backend().files && typeof SaveFolder !== "undefined") {
-      try { await SaveFolder.loadOriginal(); } catch (e) { console.error("[SaveFolder] original", e); }
+      try { await SaveFolder.loadOriginal(); } catch (e) { SaveFolder._warnFile("original", e); }
     }
     const res = await this.backend().load(scopeKeys);
     if (!res.ok) {

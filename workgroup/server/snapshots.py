@@ -10,6 +10,7 @@ import json
 import re
 
 from .common import AuthError
+from .logger import write_server_log
 from .settings import DATA_DIR
 from .store import Store
 
@@ -38,8 +39,8 @@ def _list(pid):
             try:
                 with open(p, encoding="utf-8") as f:
                     out.append(json.load(f).get("meta") or {})
-            except Exception:
-                continue
+            except Exception as ex:
+                write_server_log(f"[WARN] Unreadable restore point {p.name}: {ex}")
     return sorted(out, key=lambda m: str(m.get("createdAt", "")), reverse=True)
 
 

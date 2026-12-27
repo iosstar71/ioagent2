@@ -20,7 +20,7 @@ var FolderTask = {
     if (this._t) { showToast(I18N.t("ℹ️ 작업 폴더 작업이 진행 중입니다. 끝나거나 취소한 뒤 다시 하세요."), "warning"); return null; }
     let rej;
     const cancelled = new Promise((_, r) => { rej = r; });
-    cancelled.catch(() => {});
+    cancelled.catch(() => {});   // debt-ok: 취소 신호 — 받는 쪽이 처리
     const t = {
       cancelled: false, locked: false, last: Date.now(),
       step: (text, i, n) => { t.check(); t.last = Date.now(); this._render(text, i, n); },

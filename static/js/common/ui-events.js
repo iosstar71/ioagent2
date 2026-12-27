@@ -29,6 +29,7 @@ var UiEvents = {
     if (this._ready) return;
     this._ready = true;
     this.TYPES.forEach(type => document.addEventListener(type, e => this.dispatch(type, e), false));
+    window.addEventListener("unhandledrejection", e => this._failed(e.reason));   // 확인 창 · 타이머에서 시작한 작업
   },
 
   // 전역 이름 해석 (var/function 은 window 에, const/let 은 아래 목록으로)
@@ -92,6 +93,16 @@ var UiEvents = {
     return target.fn.apply(target.owner, args);
   },
 
+  // 처리 중에 난 오류는 조용히 넘기지 않음 — 콘솔 + 알림 (취소는 오류가 아님, 같은 내용은 3초에 한 번)
+  _failed(err) {
+    if (err && err.name === "AbortError") return;
+    console.error("[UiEvents]", err);
+    const m = String((err && err.message) || err || ""), now = Date.now();
+    if (this._lastFail && this._lastFail.m === m && now - this._lastFail.at < 3000) return;
+    this._lastFail = { m, at: now };
+    showToast(I18N.tf("⚠️ 작업을 끝내지 못했습니다: {m}", { m }), "error");
+  },
+
   // 작업 중인 버튼은 다시 눌리지 않음: 결과가 Promise 면 끝날 때까지,
   // 다운로드 · 내보내기 버튼(data-btn="...-down", data-busy)은 최소 0.9초 동안 잠그고 돌아가는 표시
   _busy(el, result) {
@@ -102,7 +113,7 @@ var UiEvents = {
     el.classList.add("is-busy"); el.setAttribute("aria-busy", "true");
     const done = () => { el.classList.remove("is-busy"); el.removeAttribute("aria-busy"); };
     const minWait = new Promise(r => setTimeout(r, 900));
-    Promise.all([isPromise ? result.catch(() => {}) : null, minWait]).then(done);
+    Promise.all([isPromise ? result.catch(err => this._failed(err)) : null, minWait]).then(done);
   },
   // 숫자 칸(min · max)과 필수 칸(required): 벗어나면 빨간 테두리 + 안내 (값은 각 화면 규칙대로 처리)
   _validate(el) {
@@ -113,7 +124,7 @@ var UiEvents = {
       const v = parseFloat(el.value), lo = el.min !== "" ? parseFloat(el.min) : null, hi = el.max !== "" ? parseFloat(el.max) : null;
       if (isNaN(v) || (lo !== null && v < lo) || (hi !== null && v > hi)) msg = `${lo !== null ? lo : ""} ~ ${hi !== null ? hi : ""} 사이 값`;
     }
-    if (typeof UiForm !== "undefined") { if (msg) UiForm.invalid(el, msg); else UiForm.clear(el); }
+    if (msg) UiForm.invalid(el, msg); else UiForm.clear(el);
   },
 
   dispatch(type, e) {
@@ -130,7 +141,7 @@ var UiEvents = {
             const result = this.run(el, type, e);
             if (type === "click") this._busy(el, result);
           } catch (err) {
-            console.error(err);
+            this._failed(err);
           }
           if (el.hasAttribute(`data-${type}-stop`)) break;
         }
@@ -223,7 +234,7 @@ var UiH = {
   },
   goNotice(sub) {
     if (document.getElementById("tab-notices")) switchTab("tab-notices");
-    if (typeof NoticeCommManager !== "undefined") NoticeCommManager.switchSubTab(sub);
+    NoticeCommManager.switchSubTab(sub);
   },
   domainFilter(domainId, subsysId, renderFn) {
     onDomainFilterChanged(domainId, subsysId);

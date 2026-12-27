@@ -613,6 +613,27 @@ async function main() {
     });
     check("Progress: the delayed Task count is the WBS count and follows the delay gap setting (4%p is not delayed at 5%p)",
       late.every(x => x.dash === x.wbs) && !late[0].one && late[1].one && !late[2].one, JSON.stringify(late));
+    // 처리 중 오류는 조용히 넘어가지 않음: 버튼(기다리는 작업 · 바로 실행) · 확인 창 뒤 작업 · 손상된 파일 · 보고서
+    const said = await wc.evaluate(async () => {
+      const real = window.showToast, out = {}, wait = ms => new Promise(r => setTimeout(r, ms));
+      let got = [];
+      window.showToast = (m, k) => got.push(`${k || ""}|${m}`);
+      const step = async (name, fn) => { got = []; await fn(); await wait(80); out[name] = got.join(" / "); };
+      const b = document.createElement("button"); document.body.appendChild(b);
+      window._E2eFail = { later: async () => { throw new Error("E2E-later"); }, now: () => { throw new Error("E2E-now"); }, cancel: async () => { throw new DOMException("x", "AbortError"); } };
+      for (const n of ["later", "now", "cancel"]) await step(n, async () => { b.className = ""; b.setAttribute("data-click", `_E2eFail.${n}`); b.click(); await wait(950); });
+      b.remove(); delete window._E2eFail;
+      await step("confirm", async () => { openConfirmDialog("E2E", async () => { throw new Error("E2E-confirm"); }); closeConfirmDialog(true); });
+      await step("file", () => SimpleMode.importProjectJsonFiles([new File(["{broken"], "damaged.json")]));
+      const ex = MergeTable.extract, k = MergeTable.ITEMS[1].k;
+      MergeTable.extract = () => { throw new Error("E2E-extract"); };
+      await step("merge", async () => { MergeTable._src = { file: { name: "part.xlsx" }, parsed: {}, keys: [k], opts: {}, src: {}, fileScope: "" }; MergeTable._renderPlan("ALL"); });
+      MergeTable.extract = ex;
+      window.showToast = real;
+      return out;
+    });
+    check("Errors are shown, not swallowed: async / sync button, confirm action, damaged file, unreadable sheet (a cancel stays quiet)",
+      /^error\|.*E2E-later$/.test(said.later) && /^error\|.*E2E-now$/.test(said.now) && said.cancel === "" && /^error\|.*E2E-confirm$/.test(said.confirm) && /damaged\.json/.test(said.file) && /^error\|.*part\.xlsx/.test(said.merge), JSON.stringify(said));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

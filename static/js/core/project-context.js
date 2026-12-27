@@ -76,7 +76,7 @@ var ProjectContext = {
   // 로컬 저장소 모드의 프로젝트 목록
   localList() {
     let list = [];
-    try { list = JSON.parse(AppStore.getItem(this.REG_KEY) || "[]") || []; } catch (e) { list = []; }
+    try { list = JSON.parse(AppStore.getItem(this.REG_KEY) || "[]") || []; } catch (e) { console.error("[Storage] project list unreadable", e); }
     if (!list.some(p => p.id === this.DEFAULT)) {
       list.push({ id: this.DEFAULT, name: (projectConfig.projectName) || "기본 프로젝트", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "system" });
     }
@@ -140,7 +140,7 @@ var ProjectContext = {
   effective(u, pid) {
     const id = pid || this.current;
     const out = Object.assign({}, u);
-    const base = (typeof AuthManager !== "undefined") ? AuthManager.normalizeRole(u.baseRole || u.role) : u.role;
+    const base = AuthManager.normalizeRole(u.baseRole || u.role);
     out.baseRole = base;
     out.projectId = id;
     if (base === "SYS_ADMIN") return out;

@@ -562,7 +562,7 @@ const SmartMergeCenter = {
     return sheet.rows.slice(hdrIdx + 1).map(cells => {
       let rec = {};
       if (jsonCol >= 0 && cells[jsonCol]) {
-        try { rec = JSON.parse(cells[jsonCol]); } catch (e) { rec = {}; }
+        try { rec = JSON.parse(cells[jsonCol]); } catch (e) { console.warn("[SmartMerge] row JSON unreadable, using the visible cells", e); rec = {}; }
       }
       def.cols.forEach(([key, label]) => {
         const ci = hdr.indexOf(label);

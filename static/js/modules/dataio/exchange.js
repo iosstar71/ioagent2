@@ -206,7 +206,7 @@ var Exchange = {
     const n = Object.keys(pl).reduce((a, k) => a + pl[k].add + pl[k].upd, 0), del = c.dels.size;
     this.close();
     StorageManager._afterBulkReplace(I18N.tf("📥 받은 파일을 적용했습니다 — 추가 · 수정 {n}건, 삭제 {d}건", { n, d: del }) + (notes.length ? ` · ${notes.join(" · ")}` : ""));
-    SaveFolder.afterSave().catch(e => console.error("[SaveFolder]", e));
+    SaveFolder.afterSave().catch(e => SaveFolder._warnFile("afterSave", e));
   },
 
   // 위에서 온 초기화 표시: 내 PC 의 암호를 바꾼 시각보다 새로우면 초기 암호로 (관리자 · PM 은 파일로 바꾸지 않음)

@@ -34,7 +34,7 @@ var MergeBatch = {
       else if (unknown.length) { row.ok = false; row.notes.push(I18N.tf("이 프로젝트에 없는 서브시스템: {s}", { s: unknown.join(", ") })); }
       keys.forEach(k => {
         let rows = null;
-        try { rows = MergeTable.extract(row.parsed, k, null); } catch (e) { rows = null; }
+        try { rows = MergeTable.extract(row.parsed, k, null); } catch (e) { console.error("[MergeBatch] extract", k, e); row.ok = false; row.notes.push(I18N.tf("읽지 못한 자료: {k}", { k: I18N.t(MergeTable.item(k).label) })); }
         if (rows && rows.length) { row.keys.push(k); row.counts[k] = rows; }
       });
       if (row.cred) { const c = MemberCred.check(row.cred, src); if (!c.ok && !c.same) row.notes.push(I18N.tf("암호 정보 반영 안 함: {w}", { w: c.why })); }

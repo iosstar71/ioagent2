@@ -290,13 +290,14 @@ var MergeTable = {
   _renderPlan(scope) {
     const { file, parsed, keys, opts, src, fileScope } = this._src;
     const only = keys.length === 1 ? keys[0] : null;
-    const plan = [];
+    const plan = [], bad = [];
     keys.forEach(k => {
       let rows = null;
-      try { rows = this.extract(parsed, k, only); } catch (err) { rows = null; }
+      try { rows = this.extract(parsed, k, only); } catch (err) { console.error("[MergeTable] extract", k, err); bad.push(I18N.t(this.item(k).label)); }
       if (rows && rows.length) plan.push(this._planOne(k, rows, scope));
     });
-    if (!plan.length) { showToast(`⚠️ [${file.name}] 에서 올릴 자료를 찾지 못했습니다. 이 화면에서 다운로드한 양식(엑셀 / JSON)을 쓰세요.`); return false; }
+    if (bad.length) showToast(I18N.tf("⚠️ [{f}] 에서 읽지 못해 뺀 자료: {k}", { f: file.name, k: bad.join(", ") }), "error");
+    if (!plan.length) { if (!bad.length) showToast(`⚠️ [${file.name}] 에서 올릴 자료를 찾지 못했습니다. 이 화면에서 다운로드한 양식(엑셀 / JSON)을 쓰세요.`); return false; }
     this._plan = { file: file.name, scope, items: plan, json: !!parsed.json, onDone: opts.onDone, cred: src.memberCredential || null, src };
     // [Local] 오래된 프로젝트 파일을 받아 작업한 파일이면 알림 (그 사이 다른 사람 자료가 바뀌었을 수 있음)
     const based = src.basedOn, cur = projectConfig.packageStamp;

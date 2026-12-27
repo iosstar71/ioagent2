@@ -82,7 +82,7 @@ var LocalBackend = {
     });
   },
   _readRevs(pid = ProjectContext.current) {
-    try { return JSON.parse(AppStore.getItem(this._rkey(pid)) || "{}") || {}; } catch (e) { return {}; }
+    try { return JSON.parse(AppStore.getItem(this._rkey(pid)) || "{}") || {}; } catch (e) { console.error("[LocalBackend] revs", e); return {}; }
   },
   // 프로젝트 전체 쓰기 (처음 자료 · 초기화 · 복원 · 예전 모양 바꾸기) — 평소 저장은 save 가 바뀐 파티션만
   _write(pid, stored, revs) {

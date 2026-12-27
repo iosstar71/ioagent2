@@ -71,7 +71,7 @@ var SaveFolder = {
   },
 
   // ---- 작업 공간 폴더 ----
-  async _has(fn) { try { await fn(); return true; } catch (e) { return false; } },
+  async _has(fn) { try { await fn(); return true; } catch (e) { return false; } },   // debt-ok: 있는지 묻는 함수 — 없으면 false
   // 프로그램 폴더를 골랐거나(index.html + static/) data/ 에 자료가 있으면 그 안의 data/, 아니면 고른 폴더 그대로
   async _resolve(h) {
     if (await this._has(() => h.getFileHandle(this.SETTINGS))) return h;
@@ -87,7 +87,8 @@ var SaveFolder = {
   },
   async _sub(dir, ...path) { let d = dir; for (const p of path) d = await d.getDirectoryHandle(p, { create: true }); return d; },
   async _fileOf(dir, name) {
-    try { return await (await dir.getFileHandle(name)).getFile(); } catch (e) { return null; }   // 아직 없는 파일
+    try { return await (await dir.getFileHandle(name)).getFile(); }
+    catch (e) { if (e.name !== "NotFoundError") console.error("[SaveFolder] file", name, e); return null; }   // 아직 없는 파일
   },
   async _writeText(dir, name, text) {
     const fh = await dir.getFileHandle(name, { create: true });
@@ -96,7 +97,7 @@ var SaveFolder = {
     await w.close();
     return (await fh.getFile()).lastModified;
   },
-  async _readJson(file) { try { return JSON.parse(await file.text()); } catch (e) { return null; } },
+  async _readJson(file) { try { return JSON.parse(await file.text()); } catch (e) { console.warn("[SaveFolder] not JSON", file.name, e); return null; } },
   // 자료가 있는 작업 공간인지 (설정 파일이나 프로젝트 파일)
   async _hasData(ws, t) {
     if (await this._fileOf(ws, this.SETTINGS)) return true;
@@ -187,16 +188,17 @@ var SaveFolder = {
     ws = ws || await this.ws();
     const out = [];
     out.skipped = [];
+    out.unread = [];   // JSON 이 깨졌거나 프로젝트 파일이 아닌 것
     if (!ws) return out;
     let dir;
-    try { dir = await ws.getDirectoryHandle("projects"); } catch (e) { return out; }
+    try { dir = await ws.getDirectoryHandle("projects"); } catch (e) { if (e.name !== "NotFoundError") throw e; return out; }
     const hs = [];
     for await (const [name, h] of dir.entries()) if (h.kind === "file" && /\.json$/i.test(name) && !name.startsWith(".") && !name.startsWith("~$")) hs.push([name, h]);
     for (let i = 0; i < hs.length; i++) {
       const [name, h] = hs[i];
       if (t) t.step(I18N.t("프로젝트 파일 확인"), i + 1, hs.length);
       const f = await (t ? t.wait(h.getFile()) : h.getFile()), p = await this._peek(f, t);
-      if (!p) continue;
+      if (!p) { out.unread.push(name); continue; }
       if (p.exchange) { out.skipped.push(name); continue; }
       out.push(Object.assign({ name, mtime: f.lastModified }, p));
     }
@@ -215,10 +217,15 @@ var SaveFolder = {
     if (!pl) return null;
     return this._writeProject(ws, this.fileNameOf(pl.data.projectConfig, pid), pl, pid);
   },
+  // 폴더 작업 실패는 콘솔 + 알림 (브라우저 사본은 그대로)
+  _warnFile(at, e) {
+    console.error("[SaveFolder]", at, e);
+    showToast(I18N.tf("⚠️ 작업 폴더의 파일을 처리하지 못했습니다: {m}", { m: e.message }), "error");
+  },
   // 새로 만들거나 가져온 프로젝트를 바로 폴더에 (폴더를 쓰지 않으면 아무것도 안 함)
   async adopt(pid) {
     if ((await this.state()) !== "folder") return false;
-    try { return !!(await this._writeStored(await this.ws(), pid)); } catch (e) { console.error("[SaveFolder] adopt", e); return false; }
+    try { return !!(await this._writeStored(await this.ws(), pid)); } catch (e) { this._warnFile("adopt", e); return false; }
   },
 
   // ---- 작업 공간 설정 파일 (= 기본 프로젝트의 공통 자료) ----
@@ -342,7 +349,8 @@ var SaveFolder = {
     else if (ProjectContext.current !== DEF) ProjectContext.set(DEF);
     if (dups.length) msgs.push(I18N.tf("같은 프로젝트의 파일이 둘 이상 있습니다 — 하나만 두세요: {f}", { f: dups.join(", ") }));
     if (files.skipped.length) msgs.push(I18N.tf("projects/ 의 받은 파일 · 보낼 파일 {n}개는 목록에 넣지 않음 ([받은 파일 적용]으로 쓰세요)", { n: files.skipped.length }));
-    if (msgs.length) setTimeout(() => showToast(I18N.tf("📁 작업 폴더 {f}: {m}", { f: this.label(), m: msgs.join(" · ") }), dups.length ? "warning" : undefined), 1500);
+    if (files.unread.length) msgs.push(I18N.tf("읽지 못한 파일 (손상 또는 프로젝트 파일이 아님): {f}", { f: files.unread.join(", ") }));
+    if (msgs.length) setTimeout(() => showToast(I18N.tf("📁 작업 폴더 {f}: {m}", { f: this.label(), m: msgs.join(" · ") }), dups.length || files.unread.length ? "warning" : undefined), 1500);
   },
   // 원본 파일 → 브라우저 사본 (마지막으로 읽거나 쓴 파일과 같으면 그대로)
   async _pull(ws, f, force) {
@@ -548,7 +556,7 @@ var SaveFolder = {
   async reconnect() {
     if (!(await this.permit())) return showToast(I18N.t("⚠️ 폴더 사용을 허락하지 않았습니다."), "warning");
     let r = null;
-    try { r = await FolderTask.run(I18N.t("📂 작업 폴더에서 다시 읽는 중"), t => this.sync(t).then(() => true)); } catch (e) { console.error("[SaveFolder] sync", e); }
+    try { r = await FolderTask.run(I18N.t("📂 작업 폴더에서 다시 읽는 중"), t => this.sync(t).then(() => true)); } catch (e) { return this._warnFile("sync", e); }
     if (r === null) return;   // 취소 — 이 브라우저의 사본 그대로
     this.paused = false;
     showToast(I18N.tf("📁 폴더 다시 연결: {f}", { f: this.label() }));
@@ -670,7 +678,7 @@ var SaveFolder = {
       j.project = this._meta(pid);
       if (j.iostarHead) j.iostarHead.project = j.project;
       await this._writeProject(ws, f.name, j, pid);
-    } catch (e) { console.error("[SaveFolder] meta", e); }
+    } catch (e) { this._warnFile("meta", e); }
   },
 
   // 지운 프로젝트 → backups/deleted/<파일>_deleted_<시각>.json (되살리려면 projects/ 로 다시 옮김)
@@ -687,7 +695,7 @@ var SaveFolder = {
       this._clearSeen(pid);
       return files.length > 0;
     } catch (e) {
-      console.warn("[SaveFolder] moveToDeleted", e);
+      this._warnFile("moveToDeleted", e);
       return false;
     }
   }

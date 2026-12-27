@@ -108,7 +108,7 @@
 "status": 0
 },
 "static/js/common/ui-events.js": {
-"typeof": 14,
+"typeof": 13,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -135,7 +135,7 @@
 "status": 0
 },
 "static/js/core/app-store.js": {
-"typeof": 3,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -161,15 +161,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/core/folder-backup.js": {
-"typeof": 1,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/core/grid-paste-view.js": {
 "typeof": 5,
 "inline": 0,
@@ -181,15 +172,6 @@
 },
 "static/js/core/legacy-stubs.js": {
 "typeof": 5,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/core/project-context.js": {
-"typeof": 1,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -351,7 +333,7 @@
 "status": 0
 },
 "static/js/modules/report/report-exporter.js": {
-"typeof": 6,
+"typeof": 3,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -404,15 +386,6 @@
 "catch": 0,
 "status": 0
 },
-"static/js/modules/weekly/weekly-export.js": {
-"typeof": 1,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
 "static/js/simple/simple-defects.js": {
 "typeof": 2,
 "inline": 0,
@@ -432,7 +405,7 @@
 "status": 0
 },
 "static/js/simple/simple-mode.js": {
-"typeof": 6,
+"typeof": 5,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -450,7 +423,7 @@
 "status": 0
 },
 "workgroup/webapp/static/js/core/download-guard.js": {
-"typeof": 3,
+"typeof": 2,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -459,8 +432,8 @@
 "status": 0
 },
 "workgroup/webapp/static/js/core/lock-manager.js": {
-"typeof": 4,
-"inline": 4,
+"typeof": 3,
+"inline": 1,
 "hex": 0,
 "oldcolor": 0,
 "esc": 0,
@@ -469,9 +442,9 @@
 },
 "workgroup/webapp/static/js/core/system-backup-server.js": {
 "typeof": 0,
-"inline": 3,
+"inline": 2,
 "hex": 0,
-"oldcolor": 1,
+"oldcolor": 0,
 "esc": 0,
 "catch": 0,
 "status": 0
