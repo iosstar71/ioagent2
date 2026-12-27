@@ -173,6 +173,49 @@ out.comm = ORG.communicationsData.map((c0, i) => {
 });
 
 
+// ---- 공장 · 서브시스템마다 다른 진행 상황 (며칠 늦는가, 음수 = 앞섬) ----
+//  이야기: 1공장 확장(2차년도)은 거의 계획대로 · 2공장은 MES · WMS 를 중심으로 지연 · 3공장은 앞 공장 경험으로 조금 앞섬
+const LAG = { MES2: 4, QMS2: -5, WMS2: 10, EMS2: 0, OEE2: -8, EAI2: 6, BI2: 0,
+  MES3: 38, QMS3: 18, WMS3: 48, EMS3: 8, OEE3: 26, EAI3: 32, BI3: 14, MES4: -14, QMS4: -6 };
+const dayNo = d => Math.round(D(d) / 864e5);
+const weekday = d => { const w = D(d).getUTCDay(); return w === 6 ? addDays(d, 2) : w === 0 ? addDays(d, 1) : d; };
+const Y2_START = "2028-01-03";
+const outParents = new Set(out.wbs.map(t => String(t.id).replace(/\.?[^.]+$/, "")));
+out.wbs.filter(t => LAG[t.system] && !outParents.has(String(t.id)) && t.pStart && t.pEnd).forEach((t, i) => {
+  // 늦음 · 앞섬은 사업 초반에는 작고 갈수록 커짐 (7월쯤부터 그대로)
+  const slip = Math.round(LAG[t.system] * Math.min(1, Math.max(0, dayNo(t.pStart) - dayNo(Y2_START)) / 190)) + (LAG[t.system] > 0 ? i % 3 : 0);
+  let from = weekday(addDays(t.pStart, slip)), to = weekday(addDays(t.pEnd, slip));
+  if (from < Y2_START) from = Y2_START;
+  if (to < from) to = from;
+  if (to <= REF) Object.assign(t, { aStart: from, aEnd: to, aProg: 100 });
+  else if (from <= REF) Object.assign(t, { aStart: from, aEnd: "", aProg: Math.min(90, Math.max(10, Math.round((dayNo(REF) - dayNo(from) + 1) / (dayNo(to) - dayNo(from) + 1) * 10) * 10)) });
+  else Object.assign(t, { aStart: "", aEnd: "", aProg: 0 });
+});
+// 산출물 · 결함 · VOC: 늦는 만큼 완료가 밀림(기준일을 넘으면 아직 진행), 앞서면 남은 것도 끝냄
+const lateBy = (r, k, max) => { const lag = LAG[r.system] || 0; return lag > 0 && r[k] ? addDays(r[k], Math.min(max || 99, Math.round(lag / 2))) : r[k]; };
+out.dlv.forEach(d => {
+  if (d.doneDate) { d.doneDate = lateBy(d, "doneDate"); if (d.doneDate > REF) { d.doneDate = ""; d.status = "작성중"; } }
+  else if (LAG[d.system] < 0 && d.dueDate && addDays(d.dueDate, LAG[d.system]) <= REF) { d.doneDate = weekday(addDays(d.dueDate, LAG[d.system])); d.status = "보완완료"; }
+});
+[[out.def, "수정 중", "수정 · 재시험 완료"], [out.voc, "개발 반영 중", "기능 반영 완료"]].forEach(([rows, doing, done]) => rows.forEach(r => {
+  if (r.status === "완료" && r.doneDate) { r.doneDate = lateBy(r, "doneDate", 6); if (r.doneDate > REF) Object.assign(r, { status: "진행", doneDate: "", action: doing }); }
+  else if (LAG[r.system] < 0 && r.status === "진행" && r.regDate && addDays(r.regDate, 5) <= REF) Object.assign(r, { status: "완료", doneDate: weekday(addDays(r.regDate, 5)) > REF ? REF : weekday(addDays(r.regDate, 5)), action: done });
+}));
+// 3공장은 결함이 적음 (패치와 이어진 것은 둠)
+const patched = new Set(out.pat.map(p => p.sourceId));
+out.def = out.def.filter((d, i) => !(d.system.endsWith("4") && i % 2 && !patched.has(d.id)));
+// 결함 · VOC 가 아직 진행이면 그 패치도 배포 전
+const open = new Set(out.def.concat(out.voc).filter(r => r.status === "진행").map(r => r.id));
+out.pat.forEach(p => { if (open.has(p.sourceId) && p.status === "완료") p.status = "진행전"; });
+// 투입 공수: 지연이 큰 곳은 8월부터 초과 투입
+out.staff.forEach(r => { const lag = LAG[r.subsystem] || 0; if (lag >= 18) ["2028-08", "2028-09", "2028-10"].forEach(m => { if (r.actual[m]) r.actual[m] = Math.round((r.actual[m] + (lag >= 38 ? 0.3 : 0.2)) * 100) / 100; }); });
+[["이슈", "MES3", "상", "2공장 MES 구현 지연 — 통합테스트 착수가 밀림", "개발 인력 초과 투입 · 핵심 공정 화면부터 순서 조정", "2028-08-21", "2028-11-03"],
+  ["이슈", "WMS3", "상", "2공장 WMS 재고 이관 기준 미확정으로 구현 지연", "현업 확정 회의 주 2회 · 1공장 기준 먼저 적용", "2028-08-07", "2028-10-27"],
+  ["리스크", "EAI3", "중", "2공장 인터페이스 시험이 오픈 일정에 겹칠 가능성", "1공장 전문 재사용 · 연계 시험 자동화", "2028-09-11", "2028-11-10"]].forEach(([kind, system, impact, title, action, regDate, dueDate]) => {
+  const id = `RSK-Y2-${pad3(out.risk.length + 1)}`;
+  out.risk.push({ _uid: `rsk-${id}`, id, kind, system, impact, title, action, status: "진행", owner: nameMap[system].__plId, regDate, dueDate, log: [{ at: `${regDate} 10:00:00`, by: nameMap[system].__pl, text: "등록" }] });
+});
+
 S.wbsData = S.wbsData.concat(out.wbs);
 S.reqMasterData = S.reqMasterData.concat(out.req);
 S.vocData = S.vocData.concat(out.voc);
