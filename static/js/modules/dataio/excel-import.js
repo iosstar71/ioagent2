@@ -421,6 +421,7 @@ Object.assign(ExcelSync, {
       kinds.forEach(k => {
         if (!bucket[k].length) return;
         if (k === "wbs") Baseline.carry(wbsData, bucket.wbs);   // 엑셀에는 기준선이 없음
+        if (k === "subsystems") bucket[k].forEach(r => { const was = subsystemsMeta.find(m => m.name === r.name); if (was && was._uid && !r._uid) r._uid = was._uid; });   // 고유번호도 없음 — 같은 이름이면 이어 씀
         DataRegistry.set(DataSets.io(k).data, bucket[k]);
         ListKit.afterImport(k);
       });

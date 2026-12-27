@@ -179,6 +179,38 @@ const SmartMergeCenter = {
     return rows;
   },
 
+  // 지금 적용 중인 값(정하지 않았으면 기본값)과 다를 때만 씀 — 내보낸 파일을 그대로 올리면 바뀌는 것이 없게
+  _setIfNew(key, val, now) { if (val !== now) projectConfig[key] = val; },
+
+  _phaseOf(name, weight, output, keywords, defWeight) {
+    const w = parseFloat(weight);
+    return { key: "", name, weight: isNaN(w) ? defWeight : w, output, keywords: String(keywords || "").split(",").map(x => x.trim()).filter(Boolean) };
+  },
+
+  // 같은 이름의 단계는 예전 열쇠를 그대로 (WBS 단계 매핑이 열쇠를 가리킴), 새 단계는 겹치지 않는 열쇠
+  _keepPhaseKeys(phases, before, prefix) {
+    const old = new Map((before || []).map(p => [p.name, p])), used = new Set((before || []).map(p => p.key));
+    let n = 0;
+    const nextKey = () => { do n++; while (used.has(prefix + n)); used.add(prefix + n); return prefix + n; };
+    return phases.map(p => {
+      const was = old.get(p.name) || {};
+      return Object.assign({}, was, p, { key: was.key || nextKey(), keywords: p.keywords.length ? p.keywords : was.keywords || [p.name] });
+    });
+  },
+
+  // 파일의 SDLC 유형(= 사용 중인 것)을 적용 — 파일에 없는 유형은 지우지 않고 「사용 안 함」으로 남김
+  _applySdlcTypes(types) {
+    const list = projectConfig.customSdlcTypes || (projectConfig.customSdlcTypes = []), codes = types.map(t => t.code);
+    types.forEach(t => {
+      const was = list.find(x => x.code === t.code), lib = ProcessLib.findSdlc(t.code);
+      const phases = this._keepPhaseKeys(t.phases, was && was.phases, "p");
+      if (was) Object.assign(was, { name: t.name, phases });
+      else list.push({ code: t.code, name: t.name, desc: (lib && lib.desc) || phases.map(p => p.name).join(" ➔ "), phases });
+    });
+    const now = WBSEngine.getActiveSdlcList().map(x => x.code);
+    if (now.length !== codes.length || now.some(c => !codes.includes(c))) projectConfig.activeSdlcCodes = codes;
+  },
+
   applyConfigRows(rows, opts = {}) {
     if (!Array.isArray(rows) || rows.length === 0) return false;
     const domains = [];
@@ -215,17 +247,10 @@ const SmartMergeCenter = {
           sdlcMap.set(code, { code, name: (sName || code).trim(), desc: "", phases: [] });
         }
         const entry = sdlcMap.get(code);
-        entry.phases.push({
-          key: `p${entry.phases.length + 1}`,
-          name: val,
-          weight: parseFloat(ex1) || 20,
-          output: ex2,
-          keywords: ex3 ? ex3.split(",").map(s => s.trim()).filter(Boolean) : [val]
-        });
+        entry.phases.push(this._phaseOf(val, ex1, ex2, ex3, 20));
       } else if (cat === "REQ_PHASE" && k && val) {
         reqCode = (k.split("|")[0] || "").trim();
-        reqPhases.push({ key: `r${reqPhases.length + 1}`, name: val, weight: parseFloat(ex1) || 25, output: ex2,
-          keywords: ex3 ? ex3.split(",").map(s => s.trim()).filter(Boolean) : [val] });
+        reqPhases.push(this._phaseOf(val, ex1, ex2, ex3, 25));
       } else if (cat === "HOLIDAY" && val && ex1) {
         holidays.push({
           type: k === "CUSTOM" ? "CUSTOM" : "NATIONAL",
@@ -234,31 +259,23 @@ const SmartMergeCenter = {
         });
       } else if (cat === "STD_DELIV" && val) {
         const rSet = ex1.split(",").map(s => s.trim());
-        stdDelivs.push({
+        stdDelivs.push(Object.assign({
           phase: k || "분석설계단계",
           name: val,
           round1: rSet.includes("1"),
           round2: rSet.includes("2"),
           round3: rSet.includes("3"),
           round4: rSet.includes("4"),
-          defaultDate: ExcelSync.normalizeDate(ex2),
           note: ex3
-        });
+        }, ex2 ? { defaultDate: ExcelSync.normalizeDate(ex2) } : {}));
       }
     });
 
     if (domains.length > 0) projectConfig.domains = domains;
-    if (sdlcMap.size > 0) {
-      projectConfig.customSdlcTypes = Array.from(sdlcMap.values()).map(s => {
-        const lib = ProcessLib.findSdlc(s.code);
-        s.desc = (lib && lib.desc) || s.phases.map(p => p.name).join(" ➔ ");
-        return s;
-      });
-      projectConfig.activeSdlcCodes = projectConfig.customSdlcTypes.map(s => s.code);
-    }
+    if (sdlcMap.size > 0) this._applySdlcTypes([...sdlcMap.values()]);
     if (reqPhases.length > 0) {
-      projectConfig.reqSdlcPhases = reqPhases;
-      if (reqCode) projectConfig.activeReqPreset = reqCode;
+      projectConfig.reqSdlcPhases = this._keepPhaseKeys(reqPhases, ReqPhaseManager.getPhases(), "r");
+      if (reqCode && reqCode !== (projectConfig.activeReqPreset || "REQ_CUSTOM")) projectConfig.activeReqPreset = reqCode;
     }
     if (holidays.length > 0) projectConfig.holidays = holidays;
     const milestones = rows.filter(r => r.category === "MILESTONE" && r.value).map((r, i) => ({
@@ -270,8 +287,8 @@ const SmartMergeCenter = {
         projectConfig.progressBasis = r.value.trim() === "BUSINESS" ? "BUSINESS" : "CALENDAR";
       }
       if (r.category === "BASIC" && r.key === "progressMgmt" && r.value) projectConfig.progressMgmt = r.value.trim().toUpperCase() === "IN";
-      if (r.category === "BASIC" && r.key === "delayGap" && r.value !== "" && !isNaN(parseFloat(r.value))) projectConfig.delayGap = Math.max(0, parseFloat(r.value));
-      if (r.category === "BASIC" && r.key === "dueDays" && r.value !== "" && !isNaN(parseInt(r.value, 10))) projectConfig.dueDays = Math.max(1, parseInt(r.value, 10));
+      if (r.category === "BASIC" && r.key === "delayGap" && r.value !== "" && !isNaN(parseFloat(r.value))) this._setIfNew("delayGap", Math.max(0, parseFloat(r.value)), WBSEngine.delayGap());
+      if (r.category === "BASIC" && r.key === "dueDays" && r.value !== "" && !isNaN(parseInt(r.value, 10))) this._setIfNew("dueDays", Math.max(1, parseInt(r.value, 10)), WBSEngine.dueDays());
     });
     const rateOf = k => parseFloat((rows.find(r => r.category === "BASIC" && r.key === k) || {}).value), rOk = rateOf("rateOk"), rWarn = rateOf("rateWarn");
     if (Metrics.rateRuleOk(rOk, rWarn)) projectConfig.rateRule = { ok: rOk, warn: rWarn };
