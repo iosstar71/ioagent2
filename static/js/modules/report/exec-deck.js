@@ -372,34 +372,6 @@ var ExecDeck = {
     });
     return out;
   },
-  // 장표 배치 점검 (시험용): 표 칸 글자가 행 높이를 넘음 · 표가 아래 선을 넘음 · 표가 아래 글자와 겹침
-  layoutIssues(deck) {
-    const H = deck.wide16x9 ? 7.5 : this.AH, out = [];
-    deck.slides.forEach((sl, si) => sl.els.forEach(e => {
-      if (e.t !== "table") return;
-      const pd = this._cellPad(e), bottom = e.y + e.rows.reduce((a, r) => a + r.h, 0);
-      const where = `#${si + 1} ${sl.name}`;
-      if (bottom > H - 0.33) out.push(`${where}: table bottom ${bottom.toFixed(2)}`);
-      e.rows.forEach((r, ri) => r.cells.forEach((c, ci) => {
-        if (c.vMerge || c.hMerge) return;
-        const h = e.rows.slice(ri, ri + (c.rowSpan || 1)).reduce((a, rr) => a + rr.h, 0);
-        const need = this.parasH(c.paras, e.cols.slice(ci, ci + (c.gridSpan || 1)).reduce((a, b) => a + b, 0) - pd.x * 2) + pd.y * 2;
-        if (need > h + 0.005) out.push(`${where}: cell r${ri}c${ci} needs ${need.toFixed(3)} > ${h.toFixed(3)}`);
-      }));
-      const x1 = e.x + e.cols.reduce((a, b) => a + b, 0);
-      sl.els.forEach(o => {
-        if (o.t !== "text" || !(o.paras || []).some(q => q.text.trim())) return;
-        if (o.y > e.y + 0.02 && o.y < bottom - 0.02 && o.x < x1 - 0.02 && o.x + o.w > e.x + 0.02) out.push(`${where}: text "${(o.paras[0].text || "").slice(0, 20)}" overlaps table`);
-      });
-    }));
-    return out;
-  },
-  // 장표 요소의 글자 (표 칸 포함) — 시험 · 쪽 번호 채우기용
-  elText(e) {
-    if (e.t === "table") return e.rows.map(r => r.cells.map(c => (c.paras || []).map(q => q.text).join(" ")).join(" ")).join(" ");
-    return (e.paras || []).map(q => q.text).join(" ");
-  },
-
   // PPTX (OOXML)
   toPptxBlob(deck) {
     // 장 크기: wide16x9 = 16:9 (13.33 × 7.5), 아니면 A4 가로 (10.83 × 7.5) — 장표는 그 크기로 그려져 있음 (늘이거나 줄이지 않음)
@@ -638,11 +610,6 @@ var DeckSettings = {
     if (MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
   },
   _done(msg) { this.render(); if (ReportTabs.cur === "deck") ReportTabs.renderDeck(); showToast(msg); },
-  setPreset(id) {
-    const x = ExecDeck.preset(id); if (!x) return;
-    ExecDeck.saveOptions({ preset: x.id, sections: x.sections.slice() });
-    this._done(`📽 종합보고서 구성: ${x.name}`);
-  },
   toggleSection(k, checked) {
     const cur = ExecDeck.options().sections.filter(s => s !== k);
     if (checked) cur.push(k);

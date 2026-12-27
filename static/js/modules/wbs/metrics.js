@@ -29,8 +29,6 @@ var Metrics = {
     const r = rule || this.rateRule(typeof projectConfig !== "undefined" ? projectConfig : null), v = parseFloat(rate) || 0;
     return v >= r.ok ? "ok" : v >= r.warn ? "warn" : "bad";
   },
-  // 계획 · 실적이 모두 0 → 아직 계획 전 (화면은 "-", 합계에서 뺌)
-  notPlanned(plan, actual) { return (parseFloat(plan) || 0) <= 0 && (parseFloat(actual) || 0) <= 0; },
   // 비율 (%): 전체가 0 이면 0
   pct(done, total, digits) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
 

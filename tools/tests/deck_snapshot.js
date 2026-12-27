@@ -29,6 +29,7 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
   await new Promise(r => setTimeout(r, 1200));
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+  await page.addInitScript({ path: path.join(__dirname, "e2e", "test_kit.js") });
   const errs = [];
   page.on("pageerror", e => errs.push(e.message));
   await page.addInitScript(() => {
@@ -95,7 +96,7 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
       ["a4", "wide"].forEach(size => {
         ExecDeck.options = () => Object.assign(orig(), { size, preset: "custom", sections: all });
         const deck = ExecDeck.build(w);
-        out[size] = { issues: ExecDeck.layoutIssues(deck), htmls: deck.slides.map(sl => ExecDeck.toHtml(Object.assign({}, deck, { slides: [sl] }))) };
+        out[size] = { issues: TestKit.layoutIssues(deck), htmls: deck.slides.map(sl => ExecDeck.toHtml(Object.assign({}, deck, { slides: [sl] }))) };
       });
       ExecDeck.options = orig;
       return out;

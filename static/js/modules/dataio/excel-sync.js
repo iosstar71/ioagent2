@@ -92,12 +92,12 @@ const ExcelSync = {
   },
 
   // 전체 엑셀 통합 파일의 묶음 = 자료 종류(datasets.js io) 중 wb 가 있는 것, 시트 이름도 io 한 곳
-  get SECTION_META() { return DataSets.ioList().filter(io => io.wb).map((io, i) => ({ key: io.k, sheetName: io.sheet, title: `${i + 1}. ${io.wb}` })); },
+  get SECTION_META() { return DataSets.ioList().filter(io => io.wb).map(io => ({ key: io.k, sheetName: io.sheet })); },
   // 시트 한 장의 행: 머리줄 + 자료 줄 — 숫자 칸(num)은 숫자로, 목록 칸은 목록이 정한 값(ListKit.excelValue) · 날짜 꼴(formatExportCell)
   //  모든 엑셀 내려받기(화면별 · 자료 내려받기 · 통합 파일 · 서브시스템 파일)가 이것 하나로 씀
   sheetRows(kind, records, opts = {}) {
     const schema = this.TAB_SCHEMAS[kind] || [];
-    const head = (opts.title ? [{ cells: [opts.title], styleId: 3, height: 26 }] : []).concat([{ cells: schema.map(c => c.label), styleId: 1, height: 24 }]);
+    const head = [{ cells: schema.map(c => c.label), styleId: 1, height: 24 }];
     return head.concat((records || []).map(r => ({
       cells: schema.map(c => c.value ? c.value(r) : c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key))),
       styleId: opts.rootStyle && opts.rootStyle(r) ? 3 : 2, height: 20
@@ -233,31 +233,6 @@ const ExcelSync = {
       if (a.parentNode) a.parentNode.removeChild(a);
       URL.revokeObjectURL(url);
     }, 4000);
-  },
-
-  // ---------------------------------------------------------------------------
-  // 2. 엑셀 내려받기 (단일 탭 & 마스터 통합본 - 표준 .xlsx 워크북 출력)
-  // ---------------------------------------------------------------------------
-  exportMasterWorkbook() {
-    const repDate = DayUtil.rep();
-
-    // 시트 1: 통합 마스터 시트 (묶음마다 제목 + 행) — 묶음별 시트도 함께
-    const masterRows = [];
-    this.SECTION_META.forEach(sec => { masterRows.push(...this.sheetRows(sec.key, this.getTabData(sec.key), { title: sec.title }), { cells: [], styleId: 0, height: 14 }); });
-
-    const sheets = [
-      {
-        name: "0_마스터_통합본",
-        colWidths: this.TAB_SCHEMAS.wbs.map((c) => c.width || 16),
-        rows: masterRows
-      }
-    ];
-
-    // 묶음별 시트 (엑셀에서 시트마다 고쳐 올릴 수 있게)
-    this.SECTION_META.forEach(sec => sheets.push({ name: sec.sheetName, colWidths: (this.TAB_SCHEMAS[sec.key] || []).map(c => c.width || 16), rows: this.sheetRows(sec.key, this.getTabData(sec.key)) }));
-
-    const blob = this._buildXlsxBlob(sheets);
-    this._triggerDownload(blob, this.stdName("전체데이터", [], "xlsx"));
   },
 
   // ---------------------------------------------------------------------------

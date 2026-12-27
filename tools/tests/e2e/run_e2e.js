@@ -32,6 +32,7 @@ function freePort() {
 }
 async function newPage() {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 }, acceptDownloads: true });
+  await ctx.addInitScript({ path: path.join(__dirname, "test_kit.js") });
   const page = await ctx.newPage();
   page.errors = [];
   page.external = [];
@@ -781,7 +782,7 @@ async function main() {
       DataRegistry.set("defectData", keepDef.concat([{ id: "DEF-E2E-001", title: "엑셀 왕복 시험 결함", system: (wbsData[0] || {}).system || "" }]));
       const before = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
       let blob = null; const td = ExcelSync._triggerDownload; ExcelSync._triggerDownload = b => { blob = b; };
-      try { ExcelSync.exportMasterWorkbook(); } finally { ExcelSync._triggerDownload = td; }
+      try { ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob(SmartMergeCenter.buildPackageSheets())); } finally { ExcelSync._triggerDownload = td; }
       const raw = blob.size; blob = await ZipPack.compress(blob);   // 내려받을 때와 같은 압축 파일로 다시 올림
       const toasts = []; const st = window.showToast; window.showToast = m => { toasts.push(String(m)); };
       try { await ExcelSync.importMasterWorkbook(new File([blob], "all.xlsx"), { silent: true }); } finally { window.showToast = st; }
@@ -1043,14 +1044,14 @@ async function main() {
       DeckSettings.render(); await wait(100);
       o.ui = document.querySelectorAll("#deckSectionBox input").length >= ExecDeck.SECTIONS.length && document.querySelectorAll("#deckDesignBox .deck-design").length === ExecDeck.DESIGNS.length;
       const names = () => ExecDeck.build(wn).slides.map(x => x.name);
-      DeckSettings.setPreset("brief"); o.brief = names().join();
-      DeckSettings.setPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
+      TestKit.deckPreset("brief"); o.brief = names().join();
+      TestKit.deckPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
       document.querySelector('#deckSectionBox input[data-change-args*="scurve"]').click(); await wait(100);
       o.custom = ExecDeck.options().preset + "/" + !names().some(n => /S-커브/.test(n));
-      DeckSettings.setPreset("detail");
+      TestKit.deckPreset("detail");
       o.designs = ExecDeck.DESIGNS.map(d => { DeckSettings.setDesign(d.id); const deck = ExecDeck.build(wn); return deck.c.design === d.id && ExecDeck.toPptxBlob(deck).size > 5000 && ExecDeck.toHtml(deck).length > 5000; }).join();
       // 표 배치: 칸 글자가 행 높이 안 · 표가 아래 선 위 · 표 아래 글자와 겹치지 않음 (넘는 행은 (계속) 장)
-      o.layout = ExecDeck.layoutIssues(ExecDeck.build(wn)).join(" / ") || "ok";
+      o.layout = TestKit.layoutIssues(ExecDeck.build(wn)).join(" / ") || "ok";
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       DeckSettings.render();
       reqMasterData = (reqMasterData || []).concat([{ id: "REQ-PD", system: "A", name: "p", type: "기능", priority: "중", accept: "수용", status: "진행전" }]);
@@ -1066,14 +1067,14 @@ async function main() {
       const had = "exportSettings" in projectConfig, keep = projectConfig.exportSettings; projectConfig.exportSettings = Object.assign({}, keep, { deck: undefined });
       const op = ExecDeck.options(), deck = ExecDeck.build(ExecDeck.week()); projectConfig.exportSettings = keep; if (!had) delete projectConfig.exportSettings;
       const subs = new Set(ReportData.week(ExecDeck.week(), { strict: true }).order).size, pages = deck.slides.filter(x => /^추진 로드맵/.test(x.name)).length;
-      return { style: op.roadmapStyle, toc: op.sections.includes("toc") && deck.slides[1].name === "목차", presets: ExecDeck.PRESETS.every(x => x.sections[0] === "toc"), pages, subs, issues: ExecDeck.layoutIssues(deck).length };
+      return { style: op.roadmapStyle, toc: op.sections.includes("toc") && deck.slides[1].name === "목차", presets: ExecDeck.PRESETS.every(x => x.sections[0] === "toc"), pages, subs, issues: TestKit.layoutIssues(deck).length };
     });
     check("Weekly PPT defaults: arch roadmap, agenda slide on, roadmap split to 4 subsystems per slide", rmDef.style === "bracket" && rmDef.toc && rmDef.presets && rmDef.pages === Math.max(1, Math.ceil(rmDef.subs / 4)) && rmDef.issues === 0, JSON.stringify(rmDef));
     // 로드맵 레벨: 2 = 단계만 (세부 작업 이름이 없음) · 3 = 세부 작업까지, 전체 · 서브시스템별 장 모두, 설정 버튼으로 고름
     const rmLv = await wc.evaluate(() => {
       const had = "exportSettings" in projectConfig, keep = JSON.parse(JSON.stringify(projectConfig.exportSettings || {}));
       const run = lv => { DeckSettings.setRoadmapLevel(lv); const d = ExecDeck.build(ExecDeck.week()); const cnt = re => d.slides.filter(x => re.test(x.name)).reduce((n, x) => n + x.els.filter(e => e.t === "text" && e.tight).length, 0);
-        return { opt: d.opt.roadmapLevel, map: cnt(/^추진 로드맵/), sys: cnt(/^\[/), issues: ExecDeck.layoutIssues(d).length, on: (document.querySelector("#deckRoadmapLevelBox .active b") || {}).textContent }; };
+        return { opt: d.opt.roadmapLevel, map: cnt(/^추진 로드맵/), sys: cnt(/^\[/), issues: TestKit.layoutIssues(d).length, on: (document.querySelector("#deckRoadmapLevelBox .active b") || {}).textContent }; };
       const r = { two: run(2), three: run(3) }; projectConfig.exportSettings = keep; if (!had) delete projectConfig.exportSettings; DeckSettings.render(); persistChanges(); return r;
     });
     check("Weekly PPT roadmap levels: 2 shows phases only, 3 adds sub-tasks (master and subsystem roadmaps)", rmLv.two.opt === 2 && rmLv.three.opt === 3 && rmLv.two.map < rmLv.three.map && rmLv.two.sys < rmLv.three.sys && !rmLv.two.issues && !rmLv.three.issues && rmLv.two.on !== rmLv.three.on, JSON.stringify(rmLv));
@@ -1097,10 +1098,10 @@ async function main() {
       o.weeks = groups.join() + "/" + (+first.value === rep) + "/" + /◀/.test(first.textContent) + "/" + box.options.length;
       const ym = Metrics.yearGroups(["2026-12", "2027-01", "2027-02"]), cols = StaffList.columns(["2026-12", "2027-01", "2027-02"], "2027-02");
       o.staff = ym.map(g => g.y + ":" + g.months.length).join() + "/" + cols.cols.map(c => c.m || ("Y" + c.y + (c.folded ? "f" : ""))).join();
-      DeckSettings.setPreset("domain");
+      TestKit.deckPreset("domain");
       const deck = ExecDeck.build(ExecDeck.week()), names = deck.slides.map(x => x.name);
-      o.deck = names.indexOf("도메인별 서브시스템 요약") !== -1 && !names.some(n => / 서브시스템 주간보고/.test(n)) && (ExecDeck.layoutIssues(deck).join(" / ") || "ok");
-      DeckSettings.setPreset("detail");
+      o.deck = names.indexOf("도메인별 서브시스템 요약") !== -1 && !names.some(n => / 서브시스템 주간보고/.test(n)) && (TestKit.layoutIssues(deck).join(" / ") || "ok");
+      TestKit.deckPreset("detail");
       return o;
     });
     check("2-year use: Gantt auto unit · quarter columns · year header row · range (whole · report date ±6 months · year); week picker grouped by year, report week first; staffing year groups with past years folded; PPT domain summary preset",
@@ -1296,7 +1297,7 @@ async function main() {
       E.setCell(E._rows[3]._uid, "id", "9.9.9"); out.idKept = shown() === ids0 && !E.isDirty();
       const pi = E._rows.findIndex((r, i) => r.level === 3 && !r._isLeaf && E._rows[i + 1].level === 4), p = E._rows[pi], kids = WbsSheetRows.end(E._rows, pi) - pi - 1;
       E.insertRows(p._uid, true, 2);
-      out.inserted = E._rows.length === n0 + 2 && E._rows[pi + 1].level === 4 && /^N\d+$/.test(E._rows[pi + 1].id) && E.selUids().length === 2;
+      out.inserted = E._rows.length === n0 + 2 && E._rows[pi + 1].level === 4 && /^N\d+$/.test(E._rows[pi + 1].id) && GridSelect.sel(E.GRID).uids.length === 2;
       E.undo(); out.undone = shown() === ids0;
       E.selectRows([p._uid].concat(E._rows.slice(pi + 1, pi + 1 + kids).map(r => r._uid))); E.act("copy");
       const last = E._rows[pi + kids];
@@ -1509,7 +1510,7 @@ async function main() {
       ReqProgress._open = keep; ReqProgress.render(ReqProgress._systems);
       o.phase = subsystemsMeta.every(m => [...document.querySelectorAll("#phaseMatrixContainer tbody td:nth-child(2)")].some(td => td.textContent.trim() === m.name));
       const deck = ExecDeck.build(ExecDeck.week().weekNum || ExecDeck.week());
-      o.slide = deck.slides.some(x => x.name === "요구사항별 진척"); o.issues = ExecDeck.layoutIssues(deck).length;
+      o.slide = deck.slides.some(x => x.name === "요구사항별 진척"); o.issues = TestKit.layoutIssues(deck).length;
       o.snap = WeeklyExport.takeSnapshot(weeklyReportsData.find(r => r.startDate && r.nextEndDate)).reqProg.length;
       return o;
     });
@@ -1534,7 +1535,7 @@ async function main() {
         && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.full.includes("PMO") && PERMISSIONS.write.staffing.includes("PMO") && !PERMISSIONS.write.master.includes("PMO")
         && RowRules.maskName("김철수 선임") === "김*수 선임";
       const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null), wn = ExecDeck.week();
-      DeckSettings.setPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
+      TestKit.deckPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
       ExecDeck.saveOptions({ preset: "custom", sections: ExecDeck.options().sections.concat(["staffing"]) });
       o.slide = ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
@@ -1548,7 +1549,7 @@ async function main() {
       const keep = JSON.stringify((projectConfig.exportSettings || {}).milestone || null);
       ReportTabs.open ? ReportTabs.open("milestone") : null; await wait(300); ReportTabs.show("milestone"); await wait(400);
       o.ui = document.querySelectorAll("#msDeckOutline input[type=checkbox]").length >= 20 && document.querySelectorAll("#msDeckSlides li").length > 10;
-      const texts = d => d.slides.map(sl => sl.els.map(e => ExecDeck.elText(e)).join(" "));   // 표 칸 글자 포함
+      const texts = d => d.slides.map(sl => sl.els.map(e => TestKit.elText(e)).join(" "));   // 표 칸 글자 포함
       const mid = MilestoneDeck.build("midterm", "exec_red"), tx = texts(mid);
       o.toc = mid.slides[1].name === "목차" && /1\. 사업 개요/.test(tx[1]) && /2\.1/.test(tx[1]);
       o.pages = !tx.some(t => t.indexOf("%%PG%%") !== -1) && tx[2].indexOf(`3 / ${mid.slides.length}`) !== -1 && /1\.1 /.test(tx[2]);
@@ -1563,14 +1564,14 @@ async function main() {
       MilestoneDeck.resetSections(); await wait(100);
       o.reset = MilestoneDeck.build("midterm", "exec_red").slides.length === n0;
       o.types = ["kickoff", "completion"].map(t => { const d = MilestoneDeck.build(t, "mono_gray"); return d.slides.length > 10 && ExecDeck.toPptxBlob(d).size > 20000; }).join();
-      o.layout = ["kickoff", "midterm", "completion"].map(t => ExecDeck.layoutIssues(MilestoneDeck.build(t, "exec_red")).join(" / ")).join("") || "ok";
+      o.layout = ["kickoff", "midterm", "completion"].map(t => TestKit.layoutIssues(MilestoneDeck.build(t, "exec_red")).join(" / ")).join("") || "ok";
       // 장 크기 16:9: 같은 장표를 가로로 넓힘 (표가 장 밖으로 나가지 않음) · 종합보고서 디자인 = 주간보고 디자인 목록 (예전 값 exec_red · mono_gray 도 읽음)
       const ow = ExecDeck.options, wk = ExecDeck.week();
       ExecDeck.options = () => Object.assign(ow.call(ExecDeck), { size: "wide" });
       const wd = ExecDeck.build(wk && wk.weekNum !== undefined ? wk.weekNum : wk);
       ExecDeck.options = ow;
       const right = Math.max(...wd.slides.slice(1).map(sl => Math.max(...sl.els.map(e => (e.x || 0) + (e.w || 0)))));
-      o.wide = wd.wide16x9 && !wd.nativeA4 && right > 12.5 && right <= 13.34 && ExecDeck.layoutIssues(wd).length === 0 && ExecDeck.toPptxBlob(wd).size > 20000;
+      o.wide = wd.wide16x9 && !wd.nativeA4 && right > 12.5 && right <= 13.34 && TestKit.layoutIssues(wd).length === 0 && ExecDeck.toPptxBlob(wd).size > 20000;
       o.themes = MilestoneDeck.THEMES.map(t => t.id).join() === ExecDeck.DESIGNS.filter(d => !d.isCustom).map(d => d.id).join() && MilestoneDeck.themeInfo("mono_gray").id === "minimal";
       projectConfig.exportSettings.milestone = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.milestone) delete projectConfig.exportSettings.milestone;
       return o;

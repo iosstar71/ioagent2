@@ -4,6 +4,7 @@ Counts, per screen and in total:
   - inline style="..." attributes in index.html (per tab pane; everything else = "shell")
   - hard-coded hex colours inside those inline styles
   - !important in static/css/style.css
+  - hard-coded hex colours in CSS files other than themes.css (must be 0), var(--name) nobody defines
   - hard-coded hex colours in JS modules (static/js/modules/<module>, static/js/common, static/js/core)
   - inline style="..." written inside JS (screen pieces built in code), per module
 
@@ -58,6 +59,24 @@ def html_counts():
 def css_counts():
     css = (WEB / "static" / "css" / "style.css").read_text(encoding="utf-8")
     return {"important": css.count("!important")}
+
+
+def css_colour_errors():
+    """Screen CSS: no #colours outside themes.css, no var(--name) that nobody defines (both must stay 0)."""
+    dirs = [WEB / "static" / "css", ROOT / "workgroup" / "webapp" / "static" / "css"]
+    files = sorted({f for d in dirs if d.exists() for f in d.glob("*.css")})
+    blank = lambda s: re.sub(r"/\*.*?\*/", lambda m: m[0] if "debt-ok" in m[0] else re.sub(r"[^\n]", " ", m[0]), s, flags=re.S)
+    css = {f: blank(f.read_text(encoding="utf-8")) for f in files}
+    js = "".join(f.read_text(encoding="utf-8") for d in {WEB, ROOT / "workgroup" / "webapp"} if (d / "static" / "js").exists() for f in (d / "static" / "js").rglob("*.js"))
+    known = set(re.findall(r"(--[\w-]+)[\"']?\s*[:,]", "".join(css.values()) + js + (WEB / "index.html").read_text(encoding="utf-8")))
+    made = tuple(re.findall(r"setProperty\(\s*[`\"'](--[\w-]+)(?:\$\{|[\"']\s*\+)", js)) or ("--?",)   # names built while running (--wse-l1 …)
+    errs = []
+    for f, s in css.items():
+        for i, line in enumerate(s.split("\n")):
+            if f.name != "themes.css" and "debt-ok" not in line and re.search(r"#[0-9a-fA-F]{3,8}\b(?=[^{}]*(?:[;}]|$))(?!\s*\{)", re.sub(r"^[^{}:;]*\{", "", line)) and not re.match(r"\s*#[\w-]+[^:;]*[{,]?\s*$", line):
+                errs.append(f"{f.name}:{i + 1}: fixed colour (use a theme name, or a colour name from the top of themes.css)")
+            errs += [f"{f.name}:{i + 1}: {v} is not defined in any theme" for v in re.findall(r"var\((--[\w-]+)\)", line) if v not in known and not v.startswith(made)]
+    return errs
 
 
 def js_counts():
@@ -156,6 +175,12 @@ def main():
     if menu:
         print("[FAIL] selected-menu colours must live only in themes.css /* @menu-standard */ block:")
         for x in menu:
+            print("   - " + x)
+        return 1
+    colour = css_colour_errors()
+    if colour:
+        print("[FAIL] colours in screen CSS:")
+        for x in colour:
             print("   - " + x)
         return 1
     cur = current()

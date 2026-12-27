@@ -6,6 +6,35 @@
  *  - Light · Dark 색 변수는 맨 끝 한 곳 (PM Hub Cost 와 같은 값)
  * ============================================================================ */
 @layer theme {
+/* =============================================================================
+   고정 색 이름 (세 테마 같은 값) — 화면 CSS 에는 #색 을 직접 쓰지 않고 여기 이름만 (tools/check_ui_debt.py 가 0 을 지킴)
+   새 코드는 뜻이 있는 테마 이름(--ok --warn --bad --line …)을 먼저 쓴다. 여기 이름은 이미 있는 단추 · 배지 · 달력 색을 위한 것
+   ============================================================================= */
+[data-theme] {
+  --white: #FFFFFF;
+  --slate-50: #F8FAFC; --slate-100: #F1F5F9; --slate-200: #E2E8F0; --slate-300: #CBD5E1; --slate-400: #94A3B8; --slate-500: #64748B; --slate-600: #475569; --slate-700: #334155; --slate-800: #1E293B; --slate-900: #0F172A; --slate-950: #0B1120;
+  --ink: #111827;
+  --red-50: #FEF2F2; --red-100: #FEE2E2; --red-200: #FECACA; --red-300: #FCA5A5; --red-400: #F87171; --red-500: #EF4444; --red-600: #DC2626; --red-700: #B91C1C;
+  --rose-50: #FFF1F2; --rose-600: #E11D48; --rose-700: #BE123C;
+  --amber-100: #FEF3C7; --amber-200: #FDE68A; --amber-300: #FCD34D; --amber-500: #F59E0B; --amber-600: #D97706; --amber-700: #B45309; --amber-800: #92400E;
+  --yellow-300: #FDE047;
+  --green-50: #F0FDF4; --green-100: #DCFCE7; --green-200: #BBF7D0; --green-300: #86EFAC; --green-600: #16A34A; --green-700: #15803D; --green-800: #166534;
+  --emerald-500: #10B981; --emerald-600: #059669; --emerald-700: #047857;
+  --teal-600: #0D9488;
+  --sky-100: #E0F2FE; --sky-500: #0EA5E9; --sky-600: #0284C7; --sky-700: #0369A1;
+  --blue-50: #EFF6FF; --blue-200: #BFDBFE; --blue-300: #93C5FD; --blue-500: #3B82F6; --blue-600: #2563EB; --blue-700: #1D4ED8; --blue-800: #1E40AF;
+  --indigo-600: #4F46E5; --indigo-700: #4338CA;
+  --violet-50: #F5F3FF; --violet-600: #7C3AED; --violet-700: #6D28D9; --violet-900: #4C1D95;
+  --gold: #C9A227; --gold-strong: #E0A800;
+  --brand-excel: #1D6F42; --brand-word: #2B579A;
+  --grid-dark-th: #282D36; --grid-dark-th-line: #3E4451; --grid-dark-line: #333945; --grid-dark-hover: #222731;
+  /* 기본값 — 테마가 따로 정하면 아래 테마 블록의 값 */
+  --notice-info: var(--blue-700); --notice-warn: #C2410C; --notice-error: var(--red-700); --notice-error-bg: var(--red-50);
+  --notice-error-line: var(--red-200); --hero-bg-from: #1e3a8a; --hero-bg-mid: var(--blue-800); --hero-bg-to: var(--blue-500);
+  --tint-ok-text: var(--green-800); --tint-warn-text: var(--amber-800); --st-ok-bg: rgba(22,163,74,0.10); --st-ok-fg: var(--green-800);
+  --st-bad-bg: rgba(220,38,38,0.09); --st-bad-fg: var(--red-700); --st-warn-bg: rgba(217,119,6,0.11); --st-warn-fg: var(--amber-800);
+  --st-neutral-bg: rgba(100,116,139,0.10);
+}
 
 [data-theme="dark"] .g-group.active .g-group-count { color: #0b1120; background: rgba(11,17,32,0.18); }
 [data-theme="dark"] [style*="background:#f8fafc"], [data-theme="dark"] [style*="background: #f8fafc"],

@@ -10,8 +10,8 @@
   display: none !important;
 }
 .login-role-pills { display: flex; gap: 6px; margin: 4px 0 10px 0; }
-.login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line, #cbd5e1); background: var(--bg, #f8fafc); color: var(--text-sub, #475569); font-size: var(--fs-sm, 12px); font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
-.login-role-pill.active { background: var(--primary, #335c81); color: #fff; border-color: var(--primary, #335c81); }
+.login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text-sub); font-size: var(--fs-sm, 12px); font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
+.login-role-pill.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
 
 /* 헤더: 프로젝트 열기 버튼 (앱 테마 변수 100% 연동) */
 .simple-proj-btn {
@@ -21,17 +21,17 @@
   padding: 4px 10px;
   margin-left: 4px;
   border-radius: 6px;
-  border: 1px solid var(--line, #d4d4d8);
-  background: var(--card, #ffffff);
-  color: var(--text, #0f172a);
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--text);
   font-size: var(--fs-sm, 12px);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
 .simple-proj-btn:hover {
-  border-color: var(--primary, #335c81);
-  color: var(--primary, #335c81);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* 헤더: PM(Admin) ↔ PL 역할 전환 토글 (앱 테마 변수 100% 연동) */
@@ -41,14 +41,14 @@
   gap: 3px;
   padding: 2px 5px;
   border-radius: 999px;
-  background: var(--bg, #f3f5f8);
-  border: 1px solid var(--line, #e2e6ec);
+  background: var(--bg);
+  border: 1px solid var(--line);
   margin-right: 4px;
 }
 .simple-role-btn {
   border: none;
   background: transparent;
-  color: var(--text-sub, #475569);
+  color: var(--text-sub);
   font-size: var(--fs-xs, 11px);
   font-weight: 700;
   padding: 4px 9px;
@@ -57,17 +57,17 @@
   transition: all 0.15s ease;
 }
 .simple-role-btn.active-pm {
-  background: var(--primary, #335c81);
-  color: #ffffff;
+  background: var(--primary);
+  color: var(--white);
 }
 .simple-role-btn.active-pl {
-  background: var(--warn, #d97706);
-  color: #ffffff;
+  background: var(--warn);
+  color: var(--white);
 }
 .simple-pl-select {
-  border: 1px solid var(--warn, #d97706);
-  background: var(--card, #ffffff);
-  color: var(--text, #0f172a);
+  border: 1px solid var(--warn);
+  background: var(--card);
+  color: var(--text);
   font-size: var(--fs-xs, 11px);
   font-weight: 700;
   border-radius: 6px;
@@ -81,9 +81,9 @@
   gap: 4px;
   padding: 5px 11px;
   border-radius: 6px;
-  border: 1px solid var(--primary, #335c81);
-  background: var(--primary, #335c81);
-  color: #ffffff;
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: var(--white);
   font-size: var(--fs-sm, 12px);
   font-weight: 700;
   cursor: pointer;
@@ -93,8 +93,8 @@
   opacity: 0.9;
 }
 .simple-merge-quick.pl-mode {
-  border-color: var(--warn, #d97706);
-  background: var(--warn, #d97706);
+  border-color: var(--warn);
+  background: var(--warn);
 }
 
 /* 전용 테스트 결함 관리 탭 — 앱 내장 테마 변수(--bg-card, --border-color, --primary, --text-main 등) 100% 연동 */
@@ -105,30 +105,30 @@
   margin-bottom: 14px;
 }
 .defect-kpi-card {
-  background: var(--card, #ffffff);
-  border: 1px solid var(--line, #e2e6ec);
-  border-top: 3px solid var(--primary, #335c81);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--primary);
   border-radius: 10px;
   padding: 12px 14px;
 }
-.defect-kpi-card.kpi-red { border-top-color: var(--bad, #dc2626); }
-.defect-kpi-card.kpi-orange { border-top-color: var(--warn, #d97706); }
-.defect-kpi-card.kpi-green { border-top-color: var(--ok, #15803d); }
+.defect-kpi-card.kpi-red { border-top-color: var(--bad); }
+.defect-kpi-card.kpi-orange { border-top-color: var(--warn); }
+.defect-kpi-card.kpi-green { border-top-color: var(--ok); }
 .defect-kpi-label {
   font-size: var(--fs-sm, 12px);
-  color: var(--muted, #64748b);
+  color: var(--muted);
   font-weight: 600;
   margin-bottom: 4px;
 }
 .defect-kpi-val {
   font-size: var(--fs-2xl, 24px);
   font-weight: 800;
-  color: var(--text, #0f172a);
+  color: var(--text);
   line-height: 1.2;
 }
 .defect-kpi-sub {
   font-size: var(--fs-xs, 11px);
-  color: var(--text-sub, #475569);
+  color: var(--text-sub);
   margin-top: 4px;
 }
 .defect-toolbar {
@@ -136,8 +136,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  background: var(--card, #ffffff);
-  border: 1px solid var(--line, #e2e6ec);
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 10px;
   padding: 10px 12px;
   margin-bottom: 12px;
@@ -145,15 +145,15 @@
 .defect-toolbar select,
 .defect-toolbar input {
   padding: 6px 9px;
-  border: 1px solid var(--line, #d4d4d8);
+  border: 1px solid var(--line);
   border-radius: 6px;
   font-size: var(--fs-sm, 12px);
-  background: var(--bg, #ffffff);
-  color: var(--text, #0f172a);
+  background: var(--bg);
+  color: var(--text);
 }
 .defect-table-wrap {
-  background: var(--card, #ffffff);
-  border: 1px solid var(--line, #e2e6ec);
+  background: var(--card);
+  border: 1px solid var(--line);
   border-radius: 10px;
   overflow-x: auto;
 }
@@ -161,11 +161,11 @@
   width: 100%;
   border-collapse: collapse;
   font-size: var(--fs-sm, 12px);
-  color: var(--text, #0f172a);
+  color: var(--text);
 }
 .defect-table th {
-  background: var(--header-bg, #1e293b);
-  color: #ffffff;
+  background: var(--header-bg);
+  color: var(--white);
   font-weight: 700;
   padding: 9px 10px;
   text-align: center;
@@ -173,11 +173,11 @@
 }
 .defect-table td {
   padding: 8px 10px;
-  border-bottom: 1px solid var(--line, #e2e6ec);
+  border-bottom: 1px solid var(--line);
   vertical-align: middle;
 }
 .defect-table tr:hover td {
-  background: var(--bg, #f8fafc);
+  background: var(--bg);
 }
 .sev-badge {
   display: inline-block;
@@ -186,9 +186,9 @@
   font-size: var(--fs-xs, 11px);
   font-weight: 700;
 }
-.sev-Critical { background: rgba(220, 38, 38, 0.14); color: var(--bad, #dc2626); }
-.sev-Major    { background: rgba(217, 119, 6, 0.15); color: var(--warn, #b45309); }
-.sev-Minor    { background: var(--bg, #f1f5f9); color: var(--text-sub, #475569); }
+.sev-Critical { background: rgba(220, 38, 38, 0.14); color: var(--bad); }
+.sev-Major    { background: rgba(217, 119, 6, 0.15); color: var(--warn); }
+.sev-Minor    { background: var(--bg); color: var(--text-sub); }
 
 
 /* 결함 등록/수정 모달 (테마 변수 연동) */
@@ -204,9 +204,9 @@
 .simple-modal {
   width: 520px;
   max-width: 94vw;
-  background: var(--card, #ffffff);
-  color: var(--text, #0f172a);
-  border: 1px solid var(--line, #e2e6ec);
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--line);
   border-radius: 12px;
   padding: 18px 20px;
   box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
@@ -214,7 +214,7 @@
 .simple-modal h3 {
   margin: 0 0 12px 0;
   font-size: var(--fs-lg, 16px);
-  color: var(--text, #0f172a);
+  color: var(--text);
 }
 .simple-form-grid {
   display: grid;
@@ -232,17 +232,17 @@
 .simple-form-field label {
   font-size: var(--fs-xs, 11px);
   font-weight: 700;
-  color: var(--text-sub, #475569);
+  color: var(--text-sub);
 }
 .simple-form-field input,
 .simple-form-field select,
 .simple-form-field textarea {
   padding: 7px 9px;
-  border: 1px solid var(--line, #d4d4d8);
+  border: 1px solid var(--line);
   border-radius: 6px;
   font-size: var(--fs-sm, 12px);
-  background: var(--bg, #ffffff);
-  color: var(--text, #0f172a);
+  background: var(--bg);
+  color: var(--text);
   font-family: inherit;
 }
 .simple-modal-actions {

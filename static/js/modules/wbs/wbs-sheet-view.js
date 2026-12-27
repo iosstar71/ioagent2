@@ -118,7 +118,6 @@ Object.assign(WbsSheetEditor, {
   // ---- 고르기 · 메뉴 · 단축키 (공통 모듈 GridSelect 에 WBS 에서 할 일을 등록) ----
   clearSel() { GridSelect.clear(); },
   selectRows(uids, focusKey) { GridSelect.selectRows(this.GRID, uids, focusKey); },
-  selUids() { const s = GridSelect.sel(this.GRID); return s ? s.uids : []; },
   act(what) { GridSelect.act(this.GRID, what); },
   _bind() {
     if (this._bound) return;

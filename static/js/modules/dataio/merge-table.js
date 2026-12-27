@@ -112,7 +112,6 @@ var MergeTable = {
       + (no ? `<div class="mt-lock">🔒 ${escapeHtml(I18N.tf("업로드 제한: {w}", { w: no.why }))}</div>` : "");
   },
   toggleAll(checked) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = !!checked; }); },
-  selectUnit(unit) { document.querySelectorAll("#mtBody .mt-chk").forEach(c => { c.checked = this.item(c.value).unit === unit; }); },
   // 자료 묶음: 작업데이터 / 기준정보 · 공지 / 프로젝트 파일(전체)
   // 자료 묶음 단추 — ITEMS 에 있는 것만 (산출물 · 공지 · 게시판은 이 표에 없음)
   get GROUPS() { return { work: DataSets.ioKeys("work").concat(DataSets.ioKeys("collab")), base: DataSets.ioKeys("base") }; },

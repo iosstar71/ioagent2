@@ -35,6 +35,7 @@ async function newPage(opts = {}) {
     ? await chromium.launchPersistentContext(fs.mkdtempSync(path.join(os.tmpdir(), "axpmys_profile_")),
         Object.assign(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}, ctxOpts))
     : await browser.newContext(ctxOpts);
+  await ctx.addInitScript({ path: path.join(__dirname, "test_kit.js") });
   if (opts.init) await ctx.addInitScript(opts.init);
   const page = opts.persistent && ctx.pages().length ? ctx.pages()[0] : await ctx.newPage();
   page.errors = [];
@@ -526,11 +527,11 @@ async function localMain() {
     DeckSettings.render(); await wait(100);
     o.ui = document.querySelectorAll("#deckSectionBox input").length >= ExecDeck.SECTIONS.length && document.querySelectorAll("#deckDesignBox .deck-design").length === ExecDeck.DESIGNS.length;
     const names = () => ExecDeck.build(wn).slides.map(x => x.name);
-    DeckSettings.setPreset("brief"); o.brief = names().join();
-    DeckSettings.setPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
+    TestKit.deckPreset("brief"); o.brief = names().join();
+    TestKit.deckPreset("standard"); const st = names(); o.standard = st.some(n => /S-커브/.test(n)) && !st.some(n => getAllSubsystemNames().indexOf(n) !== -1);
     document.querySelector('#deckSectionBox input[data-change-args*="scurve"]').click(); await wait(100);
     o.custom = ExecDeck.options().preset + "/" + !names().some(n => /S-커브/.test(n));
-    DeckSettings.setPreset("detail");
+    TestKit.deckPreset("detail");
     o.designs = ExecDeck.DESIGNS.map(d => { DeckSettings.setDesign(d.id); const deck = ExecDeck.build(wn); return deck.c.design === d.id && ExecDeck.toPptxBlob(deck).size > 5000 && ExecDeck.toHtml(deck).length > 5000; }).join();
     projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
     DeckSettings.render();
@@ -955,7 +956,7 @@ async function localMain() {
     t.aProg = keep; rebuildAll();
     const deck = ExecDeck.build(ExecDeck.week());
     out.names = deck.slides.map(x => x.name).join(",");
-    const texts = deck.slides.map(sl => sl.els.map(e => ExecDeck.elText(e)).join(" ")).join(" ");   // 표 칸 글자 포함
+    const texts = deck.slides.map(sl => sl.els.map(e => TestKit.elText(e)).join(" ")).join(" ");   // 표 칸 글자 포함
     out.noOldSlide = !/요구사항 · 산출물 · VOC 현황/.test(texts) && !/진행 요약|계획 요약|등록 요약/.test(texts);
     out.hasPoly = deck.slides.some(sl => sl.els.some(e => e.t === "poly"));
     return out;
@@ -990,7 +991,7 @@ async function localMain() {
   await page.evaluate(() => { GShell.go("tab-merge"); SmartMergeCenter.refreshMergeUiPermissions(); }); await page.waitForTimeout(500);
   const sm39 = await page.evaluate(() => { document.getElementById("workDataSubsysSelect").value = "W1"; SmartMergeCenter.updateCountBadges();
     const o = ExcelSync._triggerDownload; let got = null; ExcelSync._triggerDownload = (blob, name) => { got = { name, blob }; };
-    SubTabs.show("merge", "merge"); MergeTable.selectUnit("sys"); MergeTable.download("JSON"); ExcelSync._triggerDownload = o;
+    SubTabs.show("merge", "merge"); TestKit.checkSubsysItems(); MergeTable.download("JSON"); ExcelSync._triggerDownload = o;
     return got.blob.text().then(t => { const j = JSON.parse(t); return { keys: Object.keys(j).filter(k => /Data$/.test(k)), wr: (j.weeklyReportsData || []).every(r => r.scope === "SYS" && r.scopeValue === "W1"),
       mt: (j.meetingsData || []).every(m => m.system === "W1" || m.system === "ALL"), mtN: (j.meetingsData || []).length, badge: document.getElementById("cntBadge_meetings").textContent,
       collabBoxes: ["weekly", "meetings"].filter(k => document.getElementById("chkCollab_" + k)).length }; }); });
@@ -998,7 +999,7 @@ async function localMain() {
     ["wbsData", "reqMasterData", "deliverablesData", "vocData", "weeklyReportsData", "meetingsData"].every(k => sm39.keys.includes(k)) && sm39.wr && sm39.mt && sm39.mtN > 0 && sm39.badge === String(sm39.mtN) && sm39.collabBoxes === 0, JSON.stringify(sm39));
   // [v4.1.0] 공통 미리 보기: 범위 밖 행은 제외, [취소]는 아무것도 바꾸지 않음
   const mp41 = await page.evaluate(async () => {
-    document.getElementById("workDataSubsysSelect").value = "ALL"; SmartMergeCenter.updateCountBadges(); MergeTable.selectUnit("sys");
+    document.getElementById("workDataSubsysSelect").value = "ALL"; SmartMergeCenter.updateCountBadges(); TestKit.checkSubsysItems();
     const o = ExcelSync._triggerDownload; let blob = null; ExcelSync._triggerDownload = b => { blob = b; }; MergeTable.download("EXCEL"); ExcelSync._triggerDownload = o;
     const before = wbsData.length;
     await MergeTable.previewFile(new File([blob], "all.xlsx"), { scope: "W1" });

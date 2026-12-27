@@ -175,8 +175,6 @@ function eq(name, got, want) {
   eq("achv: plan 0 -> 100", M.achv(0, 0), 100);
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
   eq("achv: strings", M.achv("50", "45"), 90);
-  eq("notPlanned: both 0", M.notPlanned(0, 0), true);
-  eq("notPlanned: actual only", M.notPlanned(0, 5), false);
   eq("pct: total 0 -> 0", M.pct(3, 0), 0);
   eq("pct: rounding", M.pct(1, 3), 33);
   const reqs = [{ status: "완료" }, { status: "진행" }, { status: "삭제" }, { status: "대기" }];

@@ -132,7 +132,6 @@ def quality_errors():
     screens = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "partials").glob("*.html")))
     text = screens + "\n".join(src.values())
     words = Counter(re.findall(r"[A-Za-z_$][\w$]*", text))
-    tests = set(re.findall(r"[A-Za-z_$][\w$]*", "".join(p.read_text(encoding="utf-8") for d in ("tools", "workgroup/tools") for p in (ROOT / d).rglob("*.js"))))
     ids = set(re.findall(r"\bid=[\"']([^\"'$]+)[\"']", text)) | set(re.findall(r"(?:\.id\s*=\s*|\"?(?:id|el)\"?:\s*|\"id\",\s*)\"([^\"]+)\"", text))
     heads = tuple(re.findall(r'\bid="([^"$]+)\$\{', text))
     blocks = {}
@@ -145,7 +144,7 @@ def quality_errors():
             if re.search(r'\|\|\s*"20\d\d-\d\d-\d\d"', l): errs.append(f"{rel}:{i + 1}: fixed date as a default (use DayUtil.rep / prjStart / prjEnd)")
             if p.name not in ROLE_OK and ROLE_RE.search(l): errs.append(f"{rel}:{i + 1}: role name compared (use Permission / PERMISSIONS)")
             m = re.match(r"(?:  (?:async )?|(?:async )?function )([A-Za-z_$][\w$]*)\(.*\) \{", l)
-            if m and words[m[1]] == 1 and m[1] not in tests: errs.append(f"{rel}:{i + 1}: nobody calls {m[1]}")
+            if m and words[m[1]] == 1: errs.append(f"{rel}:{i + 1}: nobody calls {m[1]} (test-only helpers go to tools/tests/e2e/test_kit.js)")
         flat = [re.sub(r"\s+", " ", x.strip()) for x in lines]
         for i in range(len(flat) - 9):
             b = flat[i:i + 10]
