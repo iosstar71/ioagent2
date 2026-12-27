@@ -1,8 +1,7 @@
 // =============================================================================
-// IOSTAR-PM Simple — 신규 대시보드 비교용 2종 (SimpleDashboardV2)
+// IOSTAR-PM Simple — 현황 화면 2종 (SimpleDashboardV2)
 //  1) tab-progress-v2 : 공정 · WBS 진척 (대표 히어로 배너 + S-커브 + 서브시스템별 공정 + WBS 기준일 지연 목록)
 //  2) tab-ops-v2      : 통합 현황 · 지연 점검 (요구사항 · VOC · 결함 · Action Item 통합 KPI + 기준일 지연 트래커 + 서브시스템별 요약)
-//  ※ 기존 Summary(tab-home) / Dashboard(tab-dashboard)와 비교할 수 있도록 별도 탭으로 병행 제공
 // =============================================================================
 var SimpleDashboardV2 = {
   _opsFilter: { domain: "ALL", system: "ALL", kind: "ALL" },
@@ -173,14 +172,16 @@ var SimpleDashboardV2 = {
       : null;
     const pmName = (pmUser && pmUser.name) || (projectConfig.pmName) || "-";
     const level = achv >= 90 ? "ok" : (achv >= 80 ? "warn" : "bad");
-    const statusLabel = level === "ok" ? "🟢 정상 공정 궤도" : (level === "warn" ? "🟡 공정 주의 관찰" : "🔴 공정 지연 경보");
-    const gapText = gap >= 0 ? `+${Math.round(gap)}%p (계획 이상 추진)` : `${Math.round(gap)}%p (계획 대비 지연)`;
+    const statusLabel = level === "ok" ? "🟢 정상 범위" : (level === "warn" ? "🟡 공정 주의 관찰" : "🔴 공정 지연 경보");
+    const gapText = gap > 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 높음)", { v: `+${Math.round(gap)}` })
+      : gap < 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 낮음)", { v: Math.round(gap) }) : I18N.t("공정 GAP: 0%p (계획과 같음)");
+    const ruleTip = esc(I18N.t("판정 기준 — 계획 대비 달성률 90% 이상 정상 · 80% 이상 주의 · 그 아래 지연"));
 
     return `
       <div class="card hero-banner u-mb-12">
         <div class="hero-row">
           <div class="hero-main">
-            <span class="hero-status" data-level="${level}">${statusLabel}</span>
+            <span class="hero-status" data-level="${level}" title="${ruleTip}">${statusLabel}</span>
             <h2 class="hero-title">${esc(projName)}</h2>
             <div class="hero-meta">공정 기준일: <b>${esc(refDate)}${dayTxt ? ` (${dayTxt})` : ""}</b> | 대상: <b>${esc(wkLabel)}</b> | 총괄 PM: <b>${esc(pmName)}</b></div>
           </div>
@@ -188,7 +189,7 @@ var SimpleDashboardV2 = {
             <div class="hero-rate-box">
               <div class="hero-kpi-label">계획 대비 달성률 <span class="w-note">${left ? "(서브시스템 가중치 반영 · PMO 제외)" : "(서브시스템 가중치 반영)"}</span></div>
               <div class="hero-rate">${achv}%</div>
-              <div class="hero-gap" data-level="${level}">공정 GAP: ${gapText}</div>
+              <div class="hero-gap" data-level="${level}">${gapText}</div>
             </div>
             <div class="hero-pills">
               <div class="hero-pill">목표 계획: <b>${Math.round(wp.plan)}%</b></div>
@@ -222,7 +223,7 @@ var SimpleDashboardV2 = {
           plan: leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / leaves.length * 10) / 10 : 0,
           actual: leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.aProg) || 0), 0) / leaves.length * 10) / 10 : 0
         };
-    const achv = (Metrics.achv) ? Metrics.achv(wp.plan, wp.actual, 1) : (wp.plan > 0 ? Math.round((wp.actual / wp.plan) * 1000) / 10 : 100);
+    const achv = Metrics.achv(wp.plan, wp.actual, 1);
     const gap = Math.round((wp.actual - wp.plan) * 10) / 10;
 
     // WBS와 동일한 지연 기준 적용

@@ -78,22 +78,10 @@ var WeeklyExport = {
       decisions: (m.agendas || []).map(a => `${a.title}: ${a.decision || "합의"}`).join(" / ") || m.summary || ""
     }));
   },
-  // 주차별 누적 계획 진척률 (L1 과업 가중 평균, 대시보드 S-커브와 같은 계산)
+  // 주차별 누적 계획 진척률 — 화면 S-커브 · 종합보고서와 같은 계산 (최하위 Task 기준)
   _planCurve() {
-    const weeks = WeeklyReportManager.getAllWeeks();
-    const tasks = (wbsData || []).filter(d => d.level === 1);
-    const shares = WBSEngine.rootShares(tasks);   // 서브시스템 가중치 × L1 비율
-    const day = 86400000;
-    return weeks.map(w => {
-      const end = new Date(w.endDate);
-      let sum = 0;
-      tasks.forEach(t => {
-        const s = new Date(t.pStart || projectConfig.projectStartDate), e = new Date(t.pEnd || projectConfig.projectEndDate);
-        const p = end < s ? 0 : end >= e ? 100 : Math.min(100, Math.round((end - s) / day / Math.max(1, (e - s) / day) * 100));
-        sum += p * (shares.get(t) || 0);
-      });
-      return { w: w.weekNum, label: String(w.startDate).slice(5).replace("-", "/"), p: Math.round(sum) };
-    });
+    const weeks = WeeklyReportManager.getAllWeeks(), pts = WbsWeight.curve(weeks.map(w => w.endDate), "");
+    return weeks.map((w, i) => ({ w: w.weekNum, label: String(w.startDate).slice(5).replace("-", "/"), p: pts[i].plan }));
   },
   _sdlc() {
     const m = (ReportExporter._collectMetrics) ? ReportExporter._collectMetrics() : null;
@@ -478,7 +466,7 @@ var ReportTabs = {
   cur: "weekly",
   _populateOutputWeeks(selectId, targetWeek) {
     const sel = document.getElementById(selectId);
-    if (!sel || typeof WeeklyReportManager === "undefined") return targetWeek;
+    if (!sel) return targetWeek;
     sel.innerHTML = WeeklyReportManager.weekOptionsHtml();
     const wn = parseInt(targetWeek || WeeklyReportManager.listWeek || WeeklyReportManager.selectedWeek || (ExecReport.week()), 10);
     if (wn && sel.querySelector(`option[value="${wn}"]`)) sel.value = String(wn);

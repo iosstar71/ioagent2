@@ -50,6 +50,7 @@ def copy_program(dst, lock_mode="off", lock_hours=None):
     text = ini.read_text(encoding="utf-8")
     text = "\n".join(("lock_mode=" + lock_mode) if l.startswith("lock_mode=") else (("lock_hours=" + str(lock_hours)) if lock_hours and l.startswith("lock_hours=") else l)
                      for l in text.split("\n"))
+    text = text.replace("self_password_reset=0", "self_password_reset=1")   # 시험용 경로도 확인 (배포 기본값은 0 — test_45)
     ini.write_text(text, encoding="utf-8")
     (dst / "data").mkdir()
     # the package starts empty; tests start from the sample fixture
@@ -885,6 +886,12 @@ class ServerApiTest(unittest.TestCase):
         self.pwd.pop("pmo_kim", None)
         s, _ = self.call("/api/auth/reset-password", {"empNo": "nobody_x"})
         self.assertEqual(s, 404)
+        # 관리자 계정은 설정이 켜져 있어도 거부 · 암호 그대로 / 배포 기본값은 꺼짐
+        s, d = self.call("/api/auth/reset-password", {"empNo": "ADMIN"})
+        self.assertEqual((s, d.get("code")), (403, "RESET_ADMIN"))
+        s, _ = self.login("admin", self.pwd["admin"])
+        self.assertEqual(s, 200)
+        self.assertIn("\nself_password_reset=0", (ROOT / "conf" / "app.ini").read_text(encoding="utf-8"))
 
     def test_43_chat_per_project(self):
         self.call("/api/chat/send", {"channel": "전체", "message": "only-in-project"}, self.admin, project=self.pid)

@@ -7,7 +7,7 @@
     <div id="tab-progress-v2" class="tab-pane active">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🆕 공정 · WBS 진척</span><span class="neo-ph-desc">종합 공정률, S-커브, 서브시스템별 계획 대비 실적 및 기준일 WBS 지연 작업을 집중 관리합니다. (비교용 신규 화면)</span>
+          <span class="sub-title">📈 공정 · WBS 진척</span><span class="neo-ph-desc">종합 공정률, S-커브, 서브시스템별 계획 대비 실적 및 기준일 WBS 지연 작업을 집중 관리합니다.</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
         </div>
       </div>
@@ -17,7 +17,7 @@
     <div id="tab-ops-v2" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🆕 통합 현황 · 지연 점검</span><span class="neo-ph-desc">요구사항 · VOC · 테스트 결함 · 회의 Action Item의 상태와 기준일 기준 지연 건을 통합 리포트합니다. (비교용 신규 화면)</span>
+          <span class="sub-title">🚨 통합 현황 · 지연 점검</span><span class="neo-ph-desc">요구사항 · VOC · 테스트 결함 · 회의 Action Item의 상태와 기준일 기준 지연 건을 통합 리포트합니다.</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2027-06-04 (금)</b></div>
         </div>
       </div>
@@ -144,13 +144,13 @@
           </div>
           <div class="wr-sec-body">
           <div class="u-grid u-gap-12 u-mb-12" style="grid-template-columns: 1fr 1fr;">
-            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
+            <div class="u-r-6 u-p-10 wr-sum-box">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 금주 중점 추진 실적 총괄 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
             </div>
-            <div class="u-r-6 u-p-10" style="background:var(--bg-main); border:1px solid var(--border-color);">
+            <div class="u-r-6 u-p-10 wr-sum-box">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 차주 중점 추진 목표 및 계획 요약</label>
-              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" style="border:1px solid var(--border-color); resize:vertical;" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
+              <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
             </div>
           </div>
           <div class="u-r-6 u-p-10" style="background:var(--tint-warn); border:1px solid var(--border-color);">

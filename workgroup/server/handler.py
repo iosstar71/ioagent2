@@ -168,7 +168,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         data = {"productName": c["product_name"], "brand": c["product_name"], "displayName": c.get("display_name", ""), "edition": c["edition"], "editionName": c["edition_name"],
                 "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(),
                 "defaultUi": c["default_ui"], "uiSwitch": c["allow_ui_switch"] == "1", "defaultTheme": c["default_theme"],
-                "selfReset": str(c.get("self_password_reset", "1")).strip().lower() not in ("0", "false", "no"), **app_features(c),
+                "selfReset": str(c.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"), **app_features(c),
                 "sso": sso.client_config()}
         try:   # 시스템 타이틀 (Admin > 시스템 설정 에서 정함, 모든 멤버 공통)
             data["systemTitle"] = str(backup._meta_get("system_title", {"title": ""}).get("title") or "")[:40]
@@ -359,9 +359,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
     def api_reset_password(self, req):
-        """[v3.0.2] 멤버 선택 화면 암호 초기화 (테스트 버전: 별도 인증 없음) — app.ini [security] self_password_reset=0 이면 거부"""
+        """[v3.0.2] 멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부"""
         self._no_local_accounts()
-        if str(APP_CONFIG.get("self_password_reset", "1")).strip().lower() in ("0", "false", "no"):
+        if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() in ("0", "false", "no"):
             raise AuthError("암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.", 403, "RESET_DISABLED")
         emp = str(req.get("empNo", "")).strip()
         if not emp:

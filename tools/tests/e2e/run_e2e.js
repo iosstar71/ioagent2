@@ -585,6 +585,16 @@ async function main() {
       return { seen, back };
     });
     check("Week starting on Sunday: S-curve and Excel project file keep Sunday", sun.seen.length === 1 && sun.seen[0] === 0 && sun.back === 0, JSON.stringify(sun));
+    const hero = await wc.evaluate(async () => {
+      const P = CanvasRenderingContext2D.prototype, was = P.fillText, bars = [];
+      P.fillText = function (t, ...a) { if (/^bold/.test(this.font) && /^[\d.]+%$/.test(t)) bars.push(t); return was.call(this, t, ...a); };
+      SimpleDashboardV2.renderProgress(); await new Promise(r => setTimeout(r, 150));
+      P.fillText = was;
+      const q = s => document.querySelector("#tab-progress-v2 " + s).textContent;
+      return { rate: q(".hero-rate"), last: bars[bars.length - 1], gap: q(".hero-gap"), head: document.getElementById("tab-progress-v2").textContent + document.getElementById("tab-ops-v2").textContent };
+    });
+    check("Progress: the S-curve bar of the reference week shows the same rate as the banner; no 'on track' next to 'delayed', no comparison-only wording",
+      hero.rate === hero.last && !/지연/.test(hero.gap) && !/비교용|🆕/.test(hero.head), JSON.stringify({ ...hero, head: 0 }));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

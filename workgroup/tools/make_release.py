@@ -43,7 +43,7 @@ def iter_files():
         yield p, rel
 
 
-def make(out_dir: Path, prod: bool = False) -> Path:
+def make(out_dir: Path) -> Path:
     build_initial_data.build()
     build_legal.build()
     app_config.build()
@@ -55,8 +55,8 @@ def make(out_dir: Path, prod: bool = False) -> Path:
             info.compress_type = zipfile.ZIP_DEFLATED
             with open(path, "rb") as f:
                 data = f.read()
-            # 운영 배포(--prod): 본인 확인 없는 암호 초기화를 끈 설정으로 담음
-            if prod and rel.as_posix() == "conf/app.ini":
+            # 시험하느라 켜 두었어도 배포본에는 본인 확인 없는 암호 초기화를 끈 설정으로 담음
+            if rel.as_posix() == "conf/app.ini":
                 data = re.sub(rb"(?m)^self_password_reset\s*=.*$", b"self_password_reset=0", data)
             zf.writestr(info, data)
     return out
@@ -66,5 +66,5 @@ if __name__ == "__main__":
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     target = Path(args[0]) if args else ROOT.parent
     target.mkdir(parents=True, exist_ok=True)
-    result = make(target, prod="--prod" in sys.argv)
+    result = make(target)
     print(f"[OK] {result} created ({result.stat().st_size:,} bytes)")

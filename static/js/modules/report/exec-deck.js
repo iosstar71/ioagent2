@@ -237,7 +237,11 @@ var ExecDeck = {
       if (next === undefined) return pv;
       return Math.round(pv + (known[next] - pv) * (i - pi) / (next - pi));
     });
-    return { labels, plan: plan.map(x => x.p), actual, known: idx.filter(i => i <= last), repIndex, planNow: plan[last] ? plan[last].p : 0, actNow: Math.round(known[last]) };
+    // 기준 주차의 계획은 보고서의 계획 값(기준일까지) — 실적과 같은 날로 견줌 (화면 S-커브와 같은 규칙)
+    //  누적 값이라 앞은 그보다 크지 않고 뒤는 작지 않게 (예전에 저장한 주간보고에는 다른 계산의 곡선이 들어 있음)
+    const refPlan = parseFloat(c.m.totalPlan), fit = repIndex >= 0 && !isNaN(refPlan), at = Math.round(refPlan);
+    const plans = plan.map((x, i) => !fit ? x.p : i < repIndex ? Math.min(x.p, at) : i > repIndex ? Math.max(x.p, at) : at);
+    return { labels, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: plans[last] || 0, actNow: Math.round(known[last]) };
   },
 
   cleanDetail(t) {

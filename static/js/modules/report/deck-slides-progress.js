@@ -147,6 +147,7 @@ Object.assign(ExecDeck.SLIDES, {
       const step = Math.max(1, Math.ceil(sc.labels.length / 10));
       const achvSeries = sc.actual.map((a, i) => {
         if (a === null) return null;
+        if (i === sc.repIndex) return Math.min(150, achv);   // 기준 주차 = 종합 달성률 그대로
         const pv = sc.plan[i] || 0;
         return pv <= 0 ? (a > 0 ? 150 : 100) : Math.min(150, Math.round((a / pv) * 100));
       });

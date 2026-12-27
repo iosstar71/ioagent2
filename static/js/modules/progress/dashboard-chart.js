@@ -24,7 +24,7 @@ const DashboardChart = {
       if (selDomain === "ALL") {
         targetTasks = wbsData.filter(d => d.level === 1);
       } else {
-        targetTasks = wbsData.filter(d => d.level === 1 && (typeof WBSEngine !== "undefined" ? WBSEngine.getSubsystemDomain(d.system) === selDomain : true));
+        targetTasks = wbsData.filter(d => d.level === 1 && WBSEngine.getSubsystemDomain(d.system) === selDomain);
       }
       if (targetTasks.length === 0) targetTasks = wbsData.filter(d => d.level === 1);
     } else {
@@ -76,32 +76,35 @@ const DashboardChart = {
     const shares = targetTasks.length && targetTasks.every(t => t.level === 1) ? WBSEngine.rootShares(targetTasks) : null;
     const totalW = targetTasks.reduce((acc, d) => acc + WBSEngine.wOf(d), 0);
     const share = d => shares ? (shares.get(d) || 0) : (totalW > 0 ? WBSEngine.wOf(d) / totalW : 1 / (targetTasks.length || 1));
-    let currentActual = 0;
-    targetTasks.forEach(d => { currentActual += (parseFloat(d.aProg) || 0) * share(d); });
-    currentActual = Math.round(currentActual);
+    // 지금 값 = 현황 배너 · 표와 같은 함수 (서브시스템 하나면 그 L1)
+    const roots = shares ? targetTasks : wbsData.filter(d => d.system === selectedSystem && d.level === 1);
+    const now = WBSEngine.weightedProgress(roots.length ? roots : targetTasks);
+    const currentActual = now.actual;
 
     const planCurve = [];
     const actualCurve = [];
     const achieveRates = [];
-    const pastWeeks = weeks.filter(wk => wk.start <= repDate);
 
     // 최하위 Task 기준으로 주차마다 계획 · 실적을 다시 계산 (실적은 실적시작 · 완료일로 되짚음 — 지난 주 실제 흐름)
     const leaves = WbsWeight.leafShares(new Map(targetTasks.map(t => [t, share(t)])));
     const isoOf = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
     const repIso = isoOf(repDate);
-    void pastWeeks;
     const ends = weeks.map(wk => isoOf(wk.end));
+    const repIdx = weeks.reduce((n, wk, i) => (wk.start <= repDate ? i : n), -1);   // 기준일이 든 주 (기간이 지났으면 마지막 주)
+    const liveRef = repIso === projectConfig.reportDate;   // 지난 주차 보기면 Task 의 계획(%)이 그날 값이 아니므로 날짜로 계산
     const ats = weeks.map((wk, i) => wk.start <= repDate ? (ends[i] < repIso ? ends[i] : repIso) : null);
+    const [repPlan] = WbsWeight.planSums(leaves, [repIso]);
     const pSums = WbsWeight.planSums(leaves, ends), aSums = WbsWeight.actualSums(leaves, ats, repIso);
     weeks.forEach((wk, idx) => {
-      const weekPlan = Math.round(pSums[idx]);
+      // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
+      const weekPlan = idx !== repIdx ? Math.round(pSums[idx]) : liveRef ? now.plan : Math.round(repPlan);
       planCurve.push(weekPlan);
 
       if (wk.start <= repDate) {
         const at = ats[idx];
         const actVal = at === repIso ? currentActual : Math.min(currentActual, Math.round(aSums[idx]));
         actualCurve.push(actVal);
-        const rate = weekPlan > 0 ? Math.min(150, Math.round((actVal / weekPlan) * 100)) : 100;
+        const rate = Math.min(150, Metrics.achv(weekPlan, actVal, idx === repIdx ? 1 : 0));
         achieveRates.push(rate);
       } else {
         actualCurve.push(null);
@@ -109,10 +112,10 @@ const DashboardChart = {
       }
     });
 
-    const C = typeof ChartTheme !== "undefined" ? ChartTheme.get() : {};
+    const C = ChartTheme.get();
     // 1. 가로 그리드 라인 & 좌측 Y축 (누적 진척률 0~100%)
-    ctx.strokeStyle = C.grid||"#e2e8f0";
-    ctx.fillStyle = C.axis||"#64748b";
+    ctx.strokeStyle = C.grid;
+    ctx.fillStyle = C.axis;
     ctx.font = "10px sans-serif";
     ctx.textAlign = "right";
     for (let i = 0; i <= 100; i += 25) {
@@ -125,7 +128,7 @@ const DashboardChart = {
     }
 
     // 2. 우측 Y축 (계획 대비 달성률 0~150%)
-    ctx.fillStyle = C.rateText||"#d97706";
+    ctx.fillStyle = C.rateText;
     ctx.textAlign = "left";
     ctx.fillText("150%", pad.left + w + 6, pad.top + 4);
     ctx.fillText("100%", pad.left + w + 6, pad.top + h - (h * (100 / 150)) + 3);
@@ -144,15 +147,15 @@ const DashboardChart = {
         const barH = h * (Math.min(150, rate) / 150);
         const y = pad.top + h - barH;
 
-        ctx.fillStyle = C.rateFill||"rgba(245, 158, 11, 0.38)";
+        ctx.fillStyle = C.rateFill;
         ctx.fillRect(x - barWidth / 2, y, barWidth, barH);
-        ctx.strokeStyle = C.rateLine||"#f59e0b";
+        ctx.strokeStyle = C.rateLine;
         ctx.lineWidth = 0.8;
         ctx.strokeRect(x - barWidth / 2, y, barWidth, barH);
 
         // 막대 상단 달성률 수치 표시 (폭이 좁으면 폰트를 줄이거나 짝수/마지막 주차에 선명하게 표시)
-        if (stepX >= 15 || i % 2 === 0 || i === pastWeeks.length - 1) {
-          ctx.fillStyle = C.rateText||"#b45309";
+        if (stepX >= 15 || i % 2 === 0 || i === repIdx) {
+          ctx.fillStyle = C.rateText;
           ctx.font = `bold ${rateFontSize}px sans-serif`;
           ctx.textAlign = "center";
           ctx.fillText(`${rate}%`, x, Math.max(pad.top + 9, y - 3));
@@ -163,7 +166,7 @@ const DashboardChart = {
     // 4. 누적 계획 진척률 곡선 (전 기간 1월~12월 회색 실선)
     ctx.beginPath();
     ctx.lineWidth = 2.2;
-    ctx.strokeStyle = C.plan||"#64748b";
+    ctx.strokeStyle = C.plan;
     planCurve.forEach((val, i) => {
       const x = pad.left + i * stepX;
       const y = pad.top + h - (h * (val / 100));
@@ -176,7 +179,7 @@ const DashboardChart = {
     planCurve.forEach((val, i) => {
       const x = pad.left + i * stepX;
       const y = pad.top + h - (h * (val / 100));
-      ctx.fillStyle = C.sub||"#94a3b8";
+      ctx.fillStyle = C.sub;
       ctx.beginPath();
       ctx.arc(x, y, stepX < 18 ? 1.8 : 2.5, 0, Math.PI * 2);
       ctx.fill();
@@ -185,7 +188,7 @@ const DashboardChart = {
     // 5. 누적 실적 진척률 곡선 (녹색 실선 및 포인트)
     ctx.beginPath();
     ctx.lineWidth = 2.8;
-    ctx.strokeStyle = C.actual||"#10b981";
+    ctx.strokeStyle = C.actual;
     let firstActual = true;
     actualCurve.forEach((val, i) => {
       if (val !== null) {
@@ -205,7 +208,7 @@ const DashboardChart = {
       if (val !== null) {
         const x = pad.left + i * stepX;
         const y = pad.top + h - (h * (val / 100));
-        ctx.fillStyle = C.actual||"#10b981";
+        ctx.fillStyle = C.actual;
         ctx.beginPath();
         ctx.arc(x, y, stepX < 18 ? 2.5 : 3.5, 0, Math.PI * 2);
         ctx.fill();
@@ -213,7 +216,7 @@ const DashboardChart = {
     });
 
     // 6. X축 전 기간 주차 레이블 표시 (화면에 모자라면 글씨 크기를 자동 축소하고 2줄 교차 배치하여 53주 전 기간 모두 식별 가능)
-    ctx.fillStyle = C.label||"#334155";
+    ctx.fillStyle = C.label;
     ctx.textAlign = "center";
     ctx.font = `${xLabelFontSize}px sans-serif`;
 
@@ -234,7 +237,7 @@ const DashboardChart = {
         return;
       }
       // 눈금 틱 표시
-      ctx.strokeStyle = C.grid||"#cbd5e1";
+      ctx.strokeStyle = C.grid;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(x, pad.top + h);
@@ -247,7 +250,7 @@ const DashboardChart = {
     });
 
     // 하단 전체 기간 요약 캡션
-    ctx.fillStyle = C.axis||"#64748b";
+    ctx.fillStyle = C.axis;
     ctx.font = "9.5px sans-serif";
     ctx.textAlign = "right";
     const pStartStr = (projectConfig && projectConfig.projectStartDate) || "2027-01-01";
@@ -259,7 +262,7 @@ const DashboardChart = {
     if (repIndex < 0) repIndex = weeks.length - 1;
     if (repIndex >= 0) {
       const rx = pad.left + repIndex * stepX;
-      ctx.strokeStyle = C.today||"#ef4444";
+      ctx.strokeStyle = C.today;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([4, 4]);
       ctx.beginPath();
@@ -267,7 +270,7 @@ const DashboardChart = {
       ctx.lineTo(rx, pad.top + h);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillStyle = C.today||"#ef4444";
+      ctx.fillStyle = C.today;
       ctx.font = "bold 10px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(I18N.t(I18N.tf("기준일({d})", { d: reportDateStr || projectConfig.reportDate })), rx, pad.top - 10);

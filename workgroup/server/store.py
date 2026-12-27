@@ -1313,6 +1313,8 @@ class Store:
                 target = next((u for u in (users or []) if str(u.get("empNo", "")).lower() == emp.lower()), None)
                 if not target:
                     raise AuthError(f"등록되지 않은 멤버 ID({emp})입니다.", 404)
+                if is_sys_admin(target):   # 본인 확인이 없는 경로라 관리자 권한을 넘겨주게 됨
+                    raise AuthError("관리자 계정은 이 화면에서 초기화할 수 없습니다. 다른 관리자에게 요청하세요.", 403, "RESET_ADMIN")
                 target["pwdHash"] = ""
                 target["pwdTemp"] = False
                 target["pwdChangedAt"] = now_str()
