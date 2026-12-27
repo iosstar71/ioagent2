@@ -250,7 +250,7 @@ var WbsVirtual = {
   setup(tbody, items, ctx, preserve) {
     this.items = items; this.ctx = ctx; this.tbody = tbody;
     this.box = tbody.closest(".table-container");
-    const t = document.getElementById("wbsTable");
+    const t = /** @type {HTMLTableElement} */ (document.getElementById("wbsTable"));
     this.on = items.length > this.THRESHOLD && !!this.box;
     if (t) { t.classList.toggle("wbs-virtual", this.on); t.classList.toggle("vl-on", this.on); }
     if (this.box) this.box.classList.toggle("wbs-vbox", this.on);
@@ -298,11 +298,11 @@ var WbsVirtual = {
     // 표 안에 포커스가 있으면: 스크롤 재렌더 시 입력 중인 값은 확정(blur → change)하고, 다시 그린 뒤 같은 칸으로 포커스를 돌려줌 (Tab 으로 이동 중에도 이어짐)
     let back = (preserve && preserve.focus) ? preserve.focus : null;
     if (!preserve) {
-      const a = document.activeElement;
+      const a = /** @type {HTMLElement} */ (document.activeElement);
       if (a && a !== document.body && this.tbody.contains(a)) {
         const tr = a.closest("tr[data-wbs-id]");
         back = tr ? { id: tr.getAttribute("data-wbs-id"), key: LazyEdit.keyOf(a) } : null;
-        if (typeof a.blur === "function") a.blur();
+        a.blur();
         if (!this.on || this.items.length !== n) return;
       }
     }

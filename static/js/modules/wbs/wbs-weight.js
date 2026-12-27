@@ -358,7 +358,7 @@ var WbsWeight = {
     const old = document.getElementById("wbsWeightToolsModal");
     if (old) old.remove();
     const threshold = Math.max(1, parseInt(minDays, 10) || 30);
-    const sys = (document.getElementById("wbsSubsystemFilter") || {}).value || "ALL";
+    const sys = /** @type {any} */ (document.getElementById("wbsSubsystemFilter"))?.value || "ALL";
     const scopeLabel = sys === "ALL" ? I18N.t("전체 서브시스템") : I18N.tf("[{s}] 서브시스템", { s: sys });
     const inScope = r => sys === "ALL" || this._sys(r) === sys;
     const data = wbsData || [];
@@ -428,12 +428,13 @@ var WbsWeight = {
     document.body.appendChild(modal);
     if (ButtonStandard.apply) ButtonStandard.apply(modal);
     I18N.translateTree(modal);
+    const $ = /** @type {(sel: string) => any} */ (sel => modal.querySelector(sel));
     const close = () => modal.remove();
     const reopen = () => this.openTools(threshold);
-    modal.querySelector("#wwtClose").onclick = close;
+    $("#wwtClose").onclick = close;
     modal.onclick = e => { if (e.target === modal) close(); };
     const resetLabel = { type: "유형 단계 가중치로 다시 정하기", equal: "모든 단계 같게", ratio: "지금 비율 그대로 합 맞추기" };
-    modal.querySelectorAll("[data-wwt-reset]").forEach(b => {
+    modal.querySelectorAll("[data-wwt-reset]").forEach((/** @type {any} */ b) => {
       b.onclick = () => {
         const how = b.getAttribute("data-wwt-reset");
         openConfirmDialog(I18N.tf("{scope}의 단계(L1 · L2) 가중치를 [{how}] 방식으로 다시 정할까요? (Task 점수 · 일정은 그대로)", { scope: scopeLabel, how: I18N.t(resetLabel[how]) }), () => {
@@ -443,23 +444,23 @@ var WbsWeight = {
         });
       };
     });
-    modal.querySelector("#wwtFillMissing").onclick = () => {
+    $("#wwtFillMissing").onclick = () => {
       const n = this.fillMissingScores(sys);
       close();
       showToast(I18N.tf("⚖️ 빈 가중치 {n}건을 1.00으로 적용했습니다.", { n }));
     };
-    modal.querySelector("#wwtResetAll").onclick = () => {
+    $("#wwtResetAll").onclick = () => {
       leaves.forEach(c => { c.weightScore = 1; });
       rebuildAll(); close();
       showToast(I18N.tf("↩️ {scope} 최하위 Task {n}건의 가중치를 1.00으로 초기화했습니다.", { scope: scopeLabel, n: leaves.length }));
     };
-    modal.querySelector("#wwtRefreshLong").onclick = () => this.openTools(parseInt((modal.querySelector("#wwtDaysThreshold") || {}).value, 10) || 30);
-    const chkAll = modal.querySelector("#wwtChkAll");
-    if (chkAll) chkAll.onchange = () => modal.querySelectorAll(".wwt-long-chk").forEach(c => { c.checked = chkAll.checked; });
-    const bulkBtn = modal.querySelector("#wwtBulkApply");
+    $("#wwtRefreshLong").onclick = () => this.openTools(parseInt($("#wwtDaysThreshold")?.value, 10) || 30);
+    const chkAll = $("#wwtChkAll");
+    if (chkAll) chkAll.onchange = () => modal.querySelectorAll(".wwt-long-chk").forEach((/** @type {any} */ c) => { c.checked = chkAll.checked; });
+    const bulkBtn = $("#wwtBulkApply");
     if (bulkBtn) {
       bulkBtn.onclick = () => {
-        const raw = ((modal.querySelector("#wwtBulkVal") || {}).value || "").trim();
+        const raw = ($("#wwtBulkVal")?.value || "").trim();
         if (raw === "") { showToast(I18N.t("⚠️ 일괄 적용할 가중치 숫자를 입력하세요."), "warning"); return; }
         const v = Math.max(0, Math.round((parseFloat(raw) || 0) * 100) / 100);
         const idxs = [...modal.querySelectorAll(".wwt-long-chk:checked")].map(c => parseInt(c.getAttribute("data-wwt-chk"), 10)).filter(n => !isNaN(n));

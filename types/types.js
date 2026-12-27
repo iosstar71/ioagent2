@@ -17,14 +17,26 @@
  * @property {string} [aEnd]           실적 종료일 (YYYY-MM-DD)
  * @property {number|string} [pProg]   계획 진척률 (0~100)
  * @property {number|string} [aProg]   실적 진척률 (0~100)
- * @property {string} [owner]          담당자명
+ * @property {string} [owner]          담당자 (멤버 ID)
  * @property {string} [output]         산출물 / 조치계획
  * @property {string} [pred]           선행 Task WBS ID (쉼표로 최대 3개)
  * @property {Object<string, string[]>} [bHist] 기준선 번호 → [계획 시작, 계획 종료]
  * @property {string} [bStart]         비교 기준선 시작 (계산값)
  * @property {string} [bEnd]           비교 기준선 종료 (계산값)
  * @property {boolean} [isLeaf]        최하위(Leaf) 노드 여부
- * @property {string} [status]         계산된 상태 ("완료" | "진행중" | "지연" | "대기" 등)
+ * @property {string} [status]         계산된 상태 ("진행전" | "진행" | "완료" | "지연")
+ * @property {string} [_uid]           행 열쇠 (바뀌지 않음)
+ * @property {number|string} [weightScore] 가중치 점수 (빈 칸 = 1, 0 = 상위 진척률에서 뺌)
+ * @property {string} [phaseKey]       L2 만: 유형의 표준 단계 key
+ * @property {string} [reqUid]         연계 요구사항의 행 열쇠
+ * @property {string[]} [predUids]     선행 Task 의 행 열쇠
+ * @property {boolean} [predOk]        의도한 겹침 (선행 일정 겹침 경고를 보지 않음)
+ * @property {string} [aBy]            실적을 적은 사람
+ * @property {string} [aAt]            실적을 적은 시각
+ * @property {number} [_effDays]       계산값: 소요일수
+ * @property {number} [_sumWeight]     계산값: 가중치 점수 (상위는 하위 합)
+ * @property {number} [_effRawW]       계산값: 비중 (소요일수 × 점수)
+ * @property {number} [_adjPct]        계산값: 프로젝트 전체 안의 몫 (%)
  */
 
 /**
@@ -34,25 +46,27 @@
  * @property {string} [name]
  * @property {string} [type]
  * @property {string} [priority]
- * @property {string} [acceptYn]
- * @property {string} [status]         "대기" | "진행" | "완료" | "보류" | "삭제"
+ * @property {string} [accept]         수용 여부
+ * @property {string} [origin]
+ * @property {string} [addedDate]
+ * @property {string} [status]         "진행전" | "진행" | "완료" | "보류" | "삭제"
  */
 
 /**
  * @typedef {Object} VocItem
  * @property {string} [id]
  * @property {string} [system]
- * @property {string} [vocType]        판정: 미판정 · 결함 · 개선 요청 · 설명 종결 · 이슈
+ * @property {string} [judge]          판정: 미판정 · 결함 · 개선 요청 · 설명 종결 · 이슈
  * @property {string} [stage]          단계: 요건분석/설계 · 구현/단위테스트 · 통합테스트 · 안정화
  * @property {boolean} [stageManual]   단계를 직접 정함
  * @property {string} [severity]       심각도 (결함일 때)
  * @property {string} [priority]
  * @property {string} [title]
  * @property {string} [requester]
- * @property {string} [reqDate]
- * @property {string} [targetDate]
+ * @property {string} [regDate]
+ * @property {string} [dueDate]
  * @property {string} [status]         "진행전" | "진행" | "완료" | "보류" | "삭제"
- * @property {string} [closedDate]
+ * @property {string} [doneDate]
  * @property {string} [action]
  */
 
@@ -63,10 +77,10 @@
  * @property {string} [system]
  * @property {string} [phase]
  * @property {string} [name]
- * @property {string} [planDate]
- * @property {string} [actDate]
- * @property {string} [status]         "미작성" | "작성중" | "검토요청" | "보완완료"
- * @property {string} [manager]
+ * @property {string} [dueDate]
+ * @property {string} [doneDate]
+ * @property {string} [status]         "작성전" | "작성중" | "검토요청" | "보완완료"
+ * @property {string} [owner]
  */
 
 /**
@@ -74,10 +88,10 @@
  * @property {string} [code]
  * @property {string} name
  * @property {string} [domain]
- * @property {string} [projType]
+ * @property {string} [type]           "SDLC" | "REQ"
  * @property {string} [sdlcCode]
  * @property {number|string} [weight]
- * @property {string} [pmName]
+ * @property {string} [pm]             담당 PL (멤버 ID)
  */
 
 /**
@@ -97,19 +111,22 @@
 /**
  * @typedef {Object} ProjectConfig
  * @property {string} [projectName]
- * @property {string} [startDate]
- * @property {string} [endDate]
+ * @property {string} [projectCode]
+ * @property {string} [projectStartDate]
+ * @property {string} [projectEndDate]
  * @property {string} [reportDate]
  * @property {number} [weekStartDay]
  * @property {number|string} [delayGap]
  * @property {number|string} [dueDays]
- * @property {string[]} [holidays]
- * @property {string} [theme]
+ * @property {{date: string, name?: string}[]} [holidays]
+ * @property {"CALENDAR"|"BUSINESS"} [progressBasis]
+ * @property {"AUTO_SCORE"|"MANUAL"} [wbsWeightMode]
+ * @property {boolean} [progressMgmt]   전체 진척률에 PMO 넣기
  */
 
 /**
  * @typedef {Object} ProjectRole
- * @property {"SYS_ADMIN"|"PM"|"LEAD"|"MEMBER"} role
+ * @property {"SYS_ADMIN"|"PM"|"PMO"|"LEAD"|"MEMBER"|"VIEWER"} role
  * @property {string} subsystem
  * @property {string} [dept]
  */
@@ -118,7 +135,7 @@
  * @typedef {Object} UserRow
  * @property {string} empNo
  * @property {string} name
- * @property {"SYS_ADMIN"|"PM"|"LEAD"|"MEMBER"} role
+ * @property {"SYS_ADMIN"|"PM"|"PMO"|"LEAD"|"MEMBER"|"VIEWER"} role
  * @property {string} [subsystem]
  * @property {string} [dept]
  * @property {string} [lang]

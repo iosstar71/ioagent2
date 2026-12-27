@@ -144,7 +144,7 @@ var Metrics = {
   vocWeekly(list, start, end, refDate, max = 3) {
     const live = (list || []).filter(v => v && !this.isDel(v));
     const inWeek = d => !!(d && d >= start && d <= end), isNew = v => inWeek(v.regDate) && !this.isProg(v);
-    const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (this.vocLate(b, refDate) - this.vocLate(a, refDate)) || String(a.regDate || "").localeCompare(String(b.regDate || ""));
+    const order = (a, b) => this.vocSevRank(a) - this.vocSevRank(b) || (Number(this.vocLate(b, refDate)) - Number(this.vocLate(a, refDate))) || String(a.regDate || "").localeCompare(String(b.regDate || ""));
     const open = this.vocOpen(live).sort(order), fresh = live.filter(isNew).sort(order);
     const progAll = open.filter(v => this.isProg(v));
     return { fresh, prog: progAll.slice(0, max), progMore: Math.max(0, progAll.length - max), next: open.slice(0, max), nextMore: Math.max(0, open.length - max),
@@ -253,7 +253,7 @@ var Metrics = {
     const hs = new Set(holidays || []);
     let d = new Date(from + "T00:00:00Z"), n = 0;
     const end = new Date(to + "T00:00:00Z");
-    if (isNaN(d) || isNaN(end)) return 0;
+    if (isNaN(d.getTime()) || isNaN(end.getTime())) return 0;
     for (; d <= end; d = new Date(d.getTime() + 86400000)) {
       const w = d.getUTCDay(), iso = d.toISOString().slice(0, 10);
       if (w !== 0 && w !== 6 && !hs.has(iso)) n++;
@@ -346,7 +346,7 @@ var Metrics = {
   _workdaysBefore(iso, n, holidays) {
     const hs = new Set((holidays || []).map(h => typeof h === "string" ? h : h && h.date).filter(Boolean));
     let d = new Date(String(iso).slice(0, 10) + "T00:00:00Z"), left = n;
-    if (isNaN(d)) return "";
+    if (isNaN(d.getTime())) return "";
     while (left > 0) {
       d = new Date(d.getTime() - 86400000);
       const w = d.getUTCDay(), s = d.toISOString().slice(0, 10);
@@ -357,7 +357,7 @@ var Metrics = {
   // 필요일 자동 = (받음만) 관련 Task 중 가장 이른 계획 시작 − 여유 근무일. 관련 Task 가 없으면 ""
   depNeedAuto(dep, byId, rules, holidays) {
     if (!dep || dep.dir === "제공") return { date: "", from: null };
-    let first = null;
+    let first = /** @type {WbsTask} */ (null);
     this.depTaskIds(dep).forEach(id => { const t = byId.get(id); if (t && t.pStart && (!first || t.pStart < first.pStart)) first = t; });
     return first ? { date: this._workdaysBefore(first.pStart, (rules || this.DEP_RULES).leadDays, holidays), from: first } : { date: "", from: null };
   },

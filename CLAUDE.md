@@ -51,7 +51,7 @@
   | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager`) · `core/sync-ui.js` (`SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 현재 프로젝트는 `core/project-context.js` (`ProjectContext`), 저장소(Local · Server)는 `core/data-backends.js` |
   | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
   | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |
-  | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 계산 엔진을 고치면 `npx -p typescript@5.6.3 tsc -p jsconfig.json` (개발 때만, 배포본에 안 들어감) |
+  | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 자료 칸 · 전역 이름을 바꾸면 여기도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
   | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
@@ -136,7 +136,7 @@
 - **Workgroup 덮어쓰기 줄이기**: 그 화면의 덮어쓰기 메서드가 공통과 거의 같으면 공통 코드에 연결 줄(`typeof AttachManager …`)로 넣고 덮어쓰기를 지운다
 - **단위 시험 더하기**: 그 화면의 계산 · 판정 로직을 엔진(`Metrics` 등)으로 옮기며 `tools/tests/unit/run_unit.js` 에 항목을 더한다
 - **조용히 넘기는 오류**: 자료 저장 · 불러오기 쪽 `catch (e) {}` 는 콘솔에 남긴다 (화면 설정값 읽기 · 쓰기는 그대로)
-- **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `npx -p typescript@5.6.3 tsc -p jsconfig.json` 오류 0
+- **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `python tools/check_types.py` 오류 0 (E2E 가 함께 돌림)
 - **큰 파일 나누기**: 800줄이 넘는 파일(파일 Merge `smart-merge.js` · 게시판 `notice-comm.js` 등)은 그 화면을 고칠 때 기능별 파일로(같은 객체에 `Object.assign` 으로 붙임)
 - **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
 - **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 0.9.34 에 끝남 (덮어쓰기 0개)

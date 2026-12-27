@@ -721,10 +721,10 @@ const WBSEngine = {
       this.calculatePlanProgress(shadow, (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "");
       this.rollup(shadow);
       let p = 0, a = 0;
-      this.rootShares(shadow.filter(t => (parseInt(t.level, 10) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
+      this.rootShares(shadow.filter(t => (Number(t.level) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
       return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
     }
-    const own = mine.filter(t => t && (parseInt(t.level, 10) || 1) === 1);
+    const own = mine.filter(t => t && (Number(t.level) || 1) === 1);
     const refs = refAll.filter(t => (parseInt(t.level, 10) || 1) === 1);
     const shares = this.rootShares(own.concat(refs));
     let p = 0, a = 0;
