@@ -11,6 +11,7 @@ const GanttRenderer = {
   _iso(d) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   },
+
   _date(s) { return new Date(String(s).slice(0, 10) + "T00:00:00"); },
 
   // 자동 단위: 보는 기간이 1년 남짓이면 주, 3년까지 월, 그보다 길면 분기
@@ -251,6 +252,7 @@ const GanttRenderer = {
       [trow, row].forEach(el => { el.addEventListener("mouseenter", on); el.addEventListener("mouseleave", off); });
       return [trow, row];
   },
+
   // 보이는 줄만 다시 그림 (스크롤 · 처음 그릴 때)
   _vdraw(force) {
     const v = this._v;
@@ -281,6 +283,106 @@ const GanttRenderer = {
     }
   },
 
+  _isIso(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim()); },
+
+  // 프로젝트 기간 — 기준정보에 없으면 Task 날짜로
+  _projectRange(wbsData) {
+    let minIso = this._isIso(projectConfig.projectStartDate) ? projectConfig.projectStartDate.trim() : "";
+    let maxIso = this._isIso(projectConfig.projectEndDate) ? projectConfig.projectEndDate.trim() : "";
+    (wbsData || []).forEach(t => {
+      if (!t) return;
+      if (this._isIso(t.pStart) && (!minIso || t.pStart < minIso)) minIso = t.pStart;
+      if (this._isIso(t.pEnd) && (!maxIso || t.pEnd > maxIso)) maxIso = t.pEnd;
+      if (this._isIso(t.aStart) && (!minIso || t.aStart < minIso)) minIso = t.aStart;
+      if (this._isIso(t.aEnd) && (!maxIso || t.aEnd > maxIso)) maxIso = t.aEnd;
+    });
+    const yr = new Date().getFullYear();
+    const projStart = this._date(minIso || `${yr}-01-01`);
+    const projEnd = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
+    return { projStart, projEnd };
+  },
+
+  // 왼쪽 목록 머리 · 오른쪽 날짜 머리줄
+  _drawHead(tree, tl, header) {
+    // 목록 머리글 (차트 머리글과 높이를 맞춰 행 위치 정렬)
+    const head = document.createElement("div");
+    head.className = "gantt-tree-head";
+    head.textContent = "📋 WBS 목록";
+    tree.appendChild(head);
+    ColResize.attachGantt(tree.parentElement || document);
+    const pane = document.getElementById("ganttPane");
+    if (pane) pane.style.width = `${tl.totalWidth}px`;
+    const bandRow = document.createElement("div"), colRow = document.createElement("div");
+    bandRow.className = "gantt-hband";
+    colRow.className = "gantt-hcols";
+    this.bands(tl.cols).forEach(b => {
+      const el = document.createElement("div");
+      el.className = "gantt-band";
+      el.style.setProperty("--n", b.n);   // 칸 수 × 칸 폭 (CSS)
+      el.appendChild(document.createElement("span")).textContent = b.key;
+      bandRow.appendChild(el);
+    });
+    colRow.innerHTML = tl.cols.map(c => `<div class="gantt-day-col ${c.cls || ""}" title="${escapeAttr(c.title)}">${c.html}</div>`).join("");
+    header.appendChild(bandRow);
+    header.appendChild(colRow);
+  },
+
+  // 고른 조건(도메인 · 서브시스템 · 레벨 · 기준선 밀림 · 보기 범위)에 맞는 Task
+  _filterTasks(wbsData, win, dFilter, sysFilter, maxLvl) {
+    // 기준선 보기 · 밀린 Task만 (밀린 Task = 계획 종료가 기준선 종료보다 늦은 최하위 Task, 그 상위 Task 도 함께)
+    const chk = id => { const el = document.getElementById(id); return !el || el.checked; };
+    const hasBl = !!Baseline.current(projectConfig);
+    const blShow = hasBl && chk("ganttBlShow");
+    const slipOnly = hasBl && (document.getElementById("ganttBlSlip") || {}).checked;
+    const slipped = slipOnly ? wbsData.filter(t => t.isLeaf && (Baseline.varOf(t, projectConfig) || 0) > 0) : [];
+    const keep = slipOnly ? new Set(wbsData.filter(t => slipped.some(x => x === t || String(x.id).startsWith(t.id + ".")))) : null;
+    BaselineUI.ganttBar();
+    const overlaps = t => {   // 보기 범위와 겹치는 Task 만 (날짜가 없는 Task 는 그대로)
+      const a = [t.pStart, t.aStart].filter(this._isIso).sort()[0], b = [t.pEnd || t.pStart, t.aEnd].filter(this._isIso).sort().pop();
+      return !a || !b || (a <= win[1] && b >= win[0]);
+    };
+    const filtered = wbsData.filter(t => {
+      if (win && !overlaps(t)) return false;
+      if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(t.system) !== dFilter) return false;
+      if (sysFilter !== "ALL" && t.system !== sysFilter) return false;
+      if (keep && !keep.has(t)) return false;
+      return (t.level || 1) <= maxLvl;
+    });
+    return { blShow, filtered };
+  },
+
+  // 보고 기준일 세로선
+  _drawRepLine(tl, rows, header, tree) {
+    // 기준일 세로선 (머리글 + 전체 행)
+    const rep = projectConfig.reportDate;
+    if (rep) {
+      const x = this._x(tl, rep) + Math.round(tl.pxPerDay / 2);
+      if (x >= 0 && x <= tl.totalWidth) {
+        rows.style.position = "relative";
+        const line = document.createElement("div");
+        line.className = "gantt-report-line";
+        line.style.left = `${x}px`;
+        line.title = `기준일: ${rep}`;
+        rows.appendChild(line);
+        const tag = document.createElement("div");
+        tag.className = "gantt-report-tag";
+        tag.style.left = `${x}px`;
+        tag.textContent = `기준일 ${rep.slice(5).replace("-", "/")}`;
+        header.appendChild(tag);
+        // 처음 표시할 때 기준일이 화면 가운데 오도록 자동 스크롤 (목록·차트는 하나의 스크롤 영역)
+        const wrap = tree.parentElement;
+        if (wrap && !wrap.dataset.userScrolled) {
+          wrap.scrollLeft = Math.max(0, x + tree.offsetWidth - wrap.clientWidth / 2);
+          if (!wrap.dataset.scrollBound) {
+            wrap.dataset.scrollBound = "1";
+            wrap.addEventListener("wheel", () => { wrap.dataset.userScrolled = "1"; }, { passive: true });
+            wrap.addEventListener("mousedown", () => { wrap.dataset.userScrolled = "1"; });
+          }
+        }
+      }
+    }
+  },
+
   render(wbsData, holidays) {
     const tree = document.getElementById("ganttTreeList");
     const header = document.getElementById("ganttHeaderDays");
@@ -296,19 +398,7 @@ const GanttRenderer = {
     const maxLvl = parseInt(val("ganttMaxLevelFilter", "5"), 10) || 5;
     const scalePick = val("ganttScaleFilter", "AUTO");
 
-    const isIso = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim());
-    let minIso = isIso(projectConfig.projectStartDate) ? projectConfig.projectStartDate.trim() : "";
-    let maxIso = isIso(projectConfig.projectEndDate) ? projectConfig.projectEndDate.trim() : "";
-    (wbsData || []).forEach(t => {
-      if (!t) return;
-      if (isIso(t.pStart) && (!minIso || t.pStart < minIso)) minIso = t.pStart;
-      if (isIso(t.pEnd) && (!maxIso || t.pEnd > maxIso)) maxIso = t.pEnd;
-      if (isIso(t.aStart) && (!minIso || t.aStart < minIso)) minIso = t.aStart;
-      if (isIso(t.aEnd) && (!maxIso || t.aEnd > maxIso)) maxIso = t.aEnd;
-    });
-    const yr = new Date().getFullYear();
-    const projStart = this._date(minIso || `${yr}-01-01`);
-    const projEnd = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
+    const { projStart, projEnd } = this._projectRange(wbsData);
     // 보기 범위: 연도 목록은 프로젝트 기간에서 (고른 값은 그대로 둠)
     const rangeSel = document.getElementById("ganttRangeFilter");
     if (rangeSel) {
@@ -334,47 +424,9 @@ const GanttRenderer = {
     header.style.setProperty("--gantt-col-w", colW);
     rows.style.setProperty("--gantt-col-w", colW);
     rows.classList.toggle("gantt-clip", !!win);   // 범위 밖으로 나가는 막대는 잘라 보임
-    // 목록 머리글 (차트 머리글과 높이를 맞춰 행 위치 정렬)
-    const head = document.createElement("div");
-    head.className = "gantt-tree-head";
-    head.textContent = "📋 WBS 목록";
-    tree.appendChild(head);
-    ColResize.attachGantt(tree.parentElement || document);
-    const pane = document.getElementById("ganttPane");
-    if (pane) pane.style.width = `${tl.totalWidth}px`;
-    const bandRow = document.createElement("div"), colRow = document.createElement("div");
-    bandRow.className = "gantt-hband";
-    colRow.className = "gantt-hcols";
-    this.bands(tl.cols).forEach(b => {
-      const el = document.createElement("div");
-      el.className = "gantt-band";
-      el.style.setProperty("--n", b.n);   // 칸 수 × 칸 폭 (CSS)
-      el.appendChild(document.createElement("span")).textContent = b.key;
-      bandRow.appendChild(el);
-    });
-    colRow.innerHTML = tl.cols.map(c => `<div class="gantt-day-col ${c.cls || ""}" title="${escapeAttr(c.title)}">${c.html}</div>`).join("");
-    header.appendChild(bandRow);
-    header.appendChild(colRow);
+    this._drawHead(tree, tl, header);
 
-    // 기준선 보기 · 밀린 Task만 (밀린 Task = 계획 종료가 기준선 종료보다 늦은 최하위 Task, 그 상위 Task 도 함께)
-    const chk = id => { const el = document.getElementById(id); return !el || el.checked; };
-    const hasBl = !!Baseline.current(projectConfig);
-    const blShow = hasBl && chk("ganttBlShow");
-    const slipOnly = hasBl && (document.getElementById("ganttBlSlip") || {}).checked;
-    const slipped = slipOnly ? wbsData.filter(t => t.isLeaf && (Baseline.varOf(t, projectConfig) || 0) > 0) : [];
-    const keep = slipOnly ? new Set(wbsData.filter(t => slipped.some(x => x === t || String(x.id).startsWith(t.id + ".")))) : null;
-    BaselineUI.ganttBar();
-    const overlaps = t => {   // 보기 범위와 겹치는 Task 만 (날짜가 없는 Task 는 그대로)
-      const a = [t.pStart, t.aStart].filter(isIso).sort()[0], b = [t.pEnd || t.pStart, t.aEnd].filter(isIso).sort().pop();
-      return !a || !b || (a <= win[1] && b >= win[0]);
-    };
-    const filtered = wbsData.filter(t => {
-      if (win && !overlaps(t)) return false;
-      if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(t.system) !== dFilter) return false;
-      if (sysFilter !== "ALL" && t.system !== sysFilter) return false;
-      if (keep && !keep.has(t)) return false;
-      return (t.level || 1) <= maxLvl;
-    });
+    const { blShow, filtered } = this._filterTasks(wbsData, win, dFilter, sysFilter, maxLvl);
 
     // 마일스톤
     const milestones = (projectConfig.milestones || []).filter(m => m && m.date && m.name);
@@ -420,34 +472,7 @@ const GanttRenderer = {
     }
     if (tree.parentElement) tree.parentElement.classList.toggle("wbs-vbox", v.on);
 
-    // 기준일 세로선 (머리글 + 전체 행)
-    const rep = projectConfig.reportDate;
-    if (rep) {
-      const x = this._x(tl, rep) + Math.round(tl.pxPerDay / 2);
-      if (x >= 0 && x <= tl.totalWidth) {
-        rows.style.position = "relative";
-        const line = document.createElement("div");
-        line.className = "gantt-report-line";
-        line.style.left = `${x}px`;
-        line.title = `기준일: ${rep}`;
-        rows.appendChild(line);
-        const tag = document.createElement("div");
-        tag.className = "gantt-report-tag";
-        tag.style.left = `${x}px`;
-        tag.textContent = `기준일 ${rep.slice(5).replace("-", "/")}`;
-        header.appendChild(tag);
-        // 처음 표시할 때 기준일이 화면 가운데 오도록 자동 스크롤 (목록·차트는 하나의 스크롤 영역)
-        const wrap = tree.parentElement;
-        if (wrap && !wrap.dataset.userScrolled) {
-          wrap.scrollLeft = Math.max(0, x + tree.offsetWidth - wrap.clientWidth / 2);
-          if (!wrap.dataset.scrollBound) {
-            wrap.dataset.scrollBound = "1";
-            wrap.addEventListener("wheel", () => { wrap.dataset.userScrolled = "1"; }, { passive: true });
-            wrap.addEventListener("mousedown", () => { wrap.dataset.userScrolled = "1"; });
-          }
-        }
-      }
-    }
+    this._drawRepLine(tl, rows, header, tree);
   }
 };
 // 목록 찾기(Ctrl+F) 연결 — Gantt 도 줄이 많으면 보이는 줄만 그림: 그 Task 자리로 스크롤해 그린 뒤 강조

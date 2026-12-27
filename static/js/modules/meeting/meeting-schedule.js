@@ -26,158 +26,75 @@ Object.assign(MeetingManager, {
   },
 
 
-  renderCalendar() {
-    const titleEl = document.getElementById("meetingCalTitle");
-    if (titleEl) {
-      titleEl.textContent = `${this.calendarYear}년 ${this.calendarMonth}월 회의 캘린더`;
-    }
-    const monthSel = document.getElementById("meetingCalMonthSelect");
-    if (monthSel) {
-      monthSel.value = String(this.calendarMonth);
-    }
+  // 달력 머리 (요일)
+  _calHeadHtml() {
+    return `<div class="cal-header-row">${["일", "월", "화", "수", "목", "금", "토"].map((name, i) =>
+      `<div class="cal-header-cell${i === 0 ? " sunday" : i === 6 ? " saturday" : ""}">${name}</div>`).join("")}</div>`;
+  },
 
-    const gridEl = document.getElementById("meetingCalendarGrid");
-    if (!gridEl) return;
-    gridEl.innerHTML = "";
-
-    const y = this.calendarYear;
-    const m = this.calendarMonth;
-    const calStatus = StatusChips.get("meeting");
-    const firstDay = new Date(y, m - 1, 1).getDay(); // 0(Sun) ~ 6(Sat)
-    const totalDays = new Date(y, m, 0).getDate();
-
-    // 캘린더 요일 헤더 및 날짜/회의 시인성 100% 보장
-    const calCard = document.getElementById("meetingCalendarCard");
-    if (calCard) {
-      calCard.style.cssText = "background:var(--card); border:1px solid var(--line); border-radius:8px; overflow:hidden; margin-bottom:14px; width:100%; box-sizing:border-box; color:var(--text); box-shadow:0 2px 6px rgba(0,0,0,0.05);";
-      const calNav = calCard.querySelector(".cal-nav-bar");
-      if (calNav) {
-        calNav.style.cssText = "display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:var(--lvl-1-bg, var(--bg)); border-bottom:2px solid var(--primary, var(--tint-info-text)); flex-wrap:wrap; gap:10px; color:var(--text);";
-      }
-      const titleSpan = document.getElementById("meetingCalTitle");
-      if (titleSpan) {
-        titleSpan.style.color = "var(--primary, var(--tint-info-text))";
-        titleSpan.style.fontWeight = "800";
-      }
-    }
-
-    // Days of week header: High-contrast, theme-resilient colors
-    // 평일 요일 타이틀(월,화,수,목,금)이 어떤 테마에서도 100% 선명하게 표시되도록 보장
-    const daysArr = [
-      { name: "일", color: "var(--bad)", bg: "var(--bad-bg)", isSun: true },
-      { name: "월", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "화", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "수", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "목", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "금", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "토", color: "var(--primary)", bg: "var(--primary-tint)", isSat: true }
-    ];
-
-    const headerRow = document.createElement("div");
-    headerRow.className = "cal-header-row";
-    headerRow.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; background:var(--lvl-1-bg, var(--bg)); border-bottom:2px solid var(--line); box-sizing:border-box;";
-    headerRow.innerHTML = daysArr.map((d, idx) => `
-      <div class="cal-header-cell ${d.isSun ? "sunday" : (d.isSat ? "saturday" : "")}" style="padding:10px 4px; text-align:center; font-size:var(--fs-base, 13px); font-weight:800; color:${d.color} !important; background:${d.bg}; border-right:${idx < 6 ? "1px solid var(--line)" : "none"};">${d.name}</div>
-    `).join("");
-    gridEl.appendChild(headerRow);
-
-    // Days container with strict 7-column grid
-    const daysGrid = document.createElement("div");
-    daysGrid.className = "cal-days-grid";
-    daysGrid.style.cssText = "display:grid !important; grid-template-columns:repeat(7, 1fr) !important; width:100%; box-sizing:border-box; background:var(--line); gap:1px;";
-
-    // Blank cells before first day
-    for (let i = 0; i < firstDay; i++) {
-      const blank = document.createElement("div");
-      blank.className = "cal-cell empty";
-      blank.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--bg, var(--bg)); opacity:0.55; cursor:default;";
-      daysGrid.appendChild(blank);
-    }
-
-    // 시스템 설정의 공휴일/작업자휴일 Map 완벽 구축
-    const holidays = (Array.isArray(projectConfig.holidays)) ? projectConfig.holidays : [];
-    const holidayMap = new Map();
-    holidays.forEach(h => {
-      if (!h) return;
-      if (typeof h === "string") {
-        holidayMap.set(h, { name: "공휴일", type: "NATIONAL" });
-      } else if (h.date) {
-        holidayMap.set(h.date, { name: h.name || "휴일", type: h.type || "NATIONAL" });
-      }
+  // 날짜 → { name, custom } (국가 공휴일 · 직접 넣은 작업자 휴일)
+  _holidayMap() {
+    const map = new Map();
+    (Array.isArray(projectConfig.holidays) ? projectConfig.holidays : []).forEach(h => {
+      if (typeof h === "string") map.set(h, { name: "공휴일", custom: false });
+      else if (h && h.date) map.set(h.date, { name: h.name || "휴일", custom: h.type === "CUSTOM" });
     });
+    return map;
+  },
 
-    const repDate = (projectConfig.reportDate) || "";
-    // 캘린더 화면 서브시스템 필터 연동
-    const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";
-
-    for (let day = 1; day <= totalDays; day++) {
-      const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      const dayOfWeek = new Date(y, m - 1, day).getDay();
-      const isSun = (dayOfWeek === 0);
-      const isSat = (dayOfWeek === 6);
-      const holidayInfo = holidayMap.get(dateStr);
-      const isHoliday = Boolean(holidayInfo);
-      const holidayName = holidayInfo ? holidayInfo.name : "";
-      const isCustomHoliday = holidayInfo && holidayInfo.type === "CUSTOM";
-      const isToday = (dateStr === repDate);
-
-      const cell = document.createElement("div");
-      cell.className = `cal-cell ${isSun || isHoliday ? "holiday" : ""} ${isSat ? "saturday" : ""} ${isToday ? "today-cell" : ""}`;
-      if (!cell.dataset) cell.dataset = {}; cell.dataset.date = dateStr; cell.setAttribute("data-date", dateStr);
-      cell.style.cssText = "min-height:96px; padding:6px; box-sizing:border-box; background:var(--card); cursor:pointer; color:var(--text); transition:background 0.15s ease, transform 0.1s ease;";
-      if (isHoliday) {
-        cell.style.backgroundColor = isCustomHoliday ? "rgba(245, 158, 11, 0.12)" : "rgba(239, 68, 68, 0.12)";
-      } else if (isToday) {
-        cell.style.backgroundColor = "var(--lvl-2-bg, var(--primary-tint))";
-        cell.style.outline = "2px solid var(--primary, var(--primary))";
-        cell.style.zIndex = "1";
-      }
-      cell.onmouseenter = () => { if (!isToday) cell.style.backgroundColor = "var(--lvl-3-bg, var(--bg))"; };
-      cell.onmouseleave = () => { if (!isToday) cell.style.backgroundColor = isHoliday ? (isCustomHoliday ? "rgba(245, 158, 11, 0.12)" : "rgba(239, 68, 68, 0.12)") : "var(--card)"; };
-
-      // 서브시스템 필터 적용된 일자별 회의 목록
-      const dayMtgs = (meetingsData || []).filter(item => {
-        if (item.date !== dateStr) return false;
-        if (sysFilter !== "ALL" && item.system !== sysFilter) return false;
-        if (calStatus !== "ALL" && item.status !== calStatus) return false;   // 상태 필터는 캘린더와 목록에 함께 적용
-        return true;
-      });
-
-      let mtgsHtml = "";
-      dayMtgs.forEach(mtg => {
-        const sysColor = this.getSubsystemColor(mtg.system);
-        const isDone = Metrics.isDone(mtg);
-        const isCanceled = mtg.status === "취소";
-        mtgsHtml += `
-          <div class="cal-meeting-pill ${isDone ? 'done' : (isCanceled ? 'canceled' : 'scheduled')}"
-               data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1" 
-               title="[${mtg.system}] ${escapeHtml(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
-            <span class="cal-sys-tag" style="background:${sysColor};">${escapeHtml(mtg.system)}</span>
+  // 달력의 회의 한 건
+  _calPillHtml(mtg) {
+    const state = Metrics.isDone(mtg) ? "done" : mtg.status === "취소" ? "canceled" : "scheduled";
+    return `
+          <div class="cal-meeting-pill ${state}"
+               data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1"
+               title="[${escapeAttr(mtg.system)}] ${escapeAttr(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
+            <span class="cal-sys-tag" style="--sys-color:${this.getSubsystemColor(mtg.system)}">${escapeHtml(mtg.system)}</span>
             <span class="cal-time u-bold u-noshrink">${escapeHtml(mtg.startTime || "")}</span>
             <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1">${escapeHtml(mtg.title)}</span>
-          </div>
-        `;
-      });
+          </div>`;
+  },
 
-      cell.innerHTML = `
+  // 달력의 하루 칸 — 빈 곳을 누르면 그날 회의 등록
+  _calCellHtml(dateStr, meetings, holiday) {
+    const wd = new Date(`${dateStr}T00:00:00`).getDay();
+    const isToday = dateStr === projectConfig.reportDate, isRed = wd === 0 || !!holiday, isSat = wd === 6;
+    const cls = [isRed ? "holiday" : "", isSat ? "saturday" : "", isToday ? "today-cell" : "", holiday ? "is-holiday" : "", holiday && holiday.custom ? "custom" : ""].filter(Boolean);
+    return `
+      <div class="${["cal-cell"].concat(cls).join(" ")}" data-date="${dateStr}" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(dateStr)}">
         <div class="cal-date-header">
-          <span class="cal-day-num${isToday ? " badge-today" : isSun || isHoliday ? " sun" : isSat ? " sat" : ""}">${day}</span>
-          ${isHoliday ? `<span class="cal-holiday-tag${isCustomHoliday ? " custom" : ""}" title="${escapeHtml(holidayName)}">${escapeHtml(holidayName)}</span>` : ""}
-          <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(String(dateStr))}" title="이 날짜에 회의 등록">＋</button>
+          <span class="cal-day-num${isToday ? " badge-today" : isRed ? " sun" : isSat ? " sat" : ""}">${Number(dateStr.slice(8))}</span>
+          ${holiday ? `<span class="cal-holiday-tag${holiday.custom ? " custom" : ""}" title="${escapeAttr(holiday.name)}">${escapeHtml(holiday.name)}</span>` : ""}
+          <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(dateStr)}" data-click-stop="1" title="이 날짜에 회의 등록">＋</button>
         </div>
-        <div class="cal-meetings-list">${mtgsHtml}</div>
-      `;
+        <div class="cal-meetings-list">${meetings.map(m => this._calPillHtml(m)).join("")}</div>
+      </div>`;
+  },
 
-      cell.onclick = (e) => {
-        if (!e.target.closest(".cal-meeting-pill")) {
-          MeetingManager.openNewMeetingModal(dateStr);
-        }
-      };
+  renderCalendar() {
+    const y = this.calendarYear, m = this.calendarMonth;
+    const titleEl = document.getElementById("meetingCalTitle");
+    if (titleEl) titleEl.textContent = `${y}년 ${m}월 회의 캘린더`;
+    const monthSel = document.getElementById("meetingCalMonthSelect");
+    if (monthSel) monthSel.value = String(m);
+    const gridEl = document.getElementById("meetingCalendarGrid");
+    if (!gridEl) return;
 
-      daysGrid.appendChild(cell);
-    }
-
-    gridEl.appendChild(daysGrid);
+    // 서브시스템 · 상태 필터는 캘린더와 목록에 함께 적용
+    const sysEl = document.getElementById("meetingFilterSubsystem"), sys = (sysEl && sysEl.value) || "ALL", status = StatusChips.get("meeting");
+    const byDate = new Map();
+    (meetingsData || []).forEach(x => {
+      if ((sys !== "ALL" && x.system !== sys) || (status !== "ALL" && x.status !== status)) return;
+      if (!byDate.has(x.date)) byDate.set(x.date, []);
+      byDate.get(x.date).push(x);
+    });
+    const holidays = this._holidayMap();
+    const firstDay = new Date(y, m - 1, 1).getDay(), totalDays = new Date(y, m, 0).getDate();
+    const cells = Array.from({ length: totalDays }, (_, i) => {
+      const dateStr = `${y}-${String(m).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`;
+      return this._calCellHtml(dateStr, byDate.get(dateStr) || [], holidays.get(dateStr));
+    });
+    gridEl.innerHTML = `${this._calHeadHtml()}<div class="cal-days-grid">${`<div class="cal-cell empty"></div>`.repeat(firstDay)}${cells.join("")}</div>`;
   },
 
 

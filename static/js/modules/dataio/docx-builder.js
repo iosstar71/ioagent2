@@ -3,73 +3,9 @@
 // 회의록 워드 파일. 주간보고 워드는 modules/weekly/weekly-export.js (WeeklyExport)
 // ===================================================================
 const DocxBuilder = {
-  // 주간보고 워드는 js/weekly-export.js (WeeklyExport) 에서 만듦
-
-  // =========================================================================
-  // 회의록 독립 OpenXML DOCX 생성기
-  // =========================================================================
-  buildMeetingMinutesDocx(m, projName = "프로젝트") {
-    const esc = s => ExcelSync.escapeXml(s);
-    const bodyParts = [];
-
-    const pal = (ExcelSync.getExportThemePalette)
-      ? ExcelSync.getExportThemePalette()
-      : { fontSize: 10, fontName: "맑은 고딕", primary: "1E3A8A", secondary: "2563EB", accent: "0284C7" };
-
-    const docxFont = pal.fontName || "맑은 고딕";
-    const docxFontSize = pal.fontSize || 10;
-    const colorPrimary = pal.primary || "1E3A8A";
-    const colorSecondary = pal.secondary || colorPrimary;
-    const headerBg = pal.headerBg || colorPrimary;
-    const headerTextColor = pal.headerTextColor || "FFFFFF";
-    const subHeaderBg = pal.subHeaderBg || "EFF6FF";
-    const tableBorder = pal.border || "CBD5E1";
-
-    const szBase = docxFontSize * 2;
-    const szH1 = (docxFontSize + 4) * 2;
-    const szH2 = (docxFontSize + 1) * 2;
-    const szTitle = (docxFontSize + 10) * 2;
-
-    const fullTitle = m.system ? `[${m.system}] ${m.title || ""}` : (m.title || "");
-    const timeRange = [m.startTime, m.endTime].filter(Boolean).join("~");
-    const scheduleStr = [m.date, timeRange].filter(Boolean).join(" ") || "-";
-    const thinBorders = `<w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>`;
-    const thickBottom = `<w:tcBorders><w:bottom w:val="single" w:sz="18" w:space="0" w:color="${headerBg}"/></w:tcBorders>`;
-
-    // 문서 제목 (엑셀 회의록 양식 기준: 회의록)
-    bodyParts.push(`
-      <w:p>
-        <w:pPr>
-          <w:jc w:val="center"/>
-          <w:spacing w:before="80" w:after="60"/>
-        </w:pPr>
-        <w:r>
-          <w:rPr>
-            <w:rFonts w:ascii="${docxFont}" w:eastAsia="${docxFont}"/>
-            <w:b/>
-            <w:sz w:val="${szTitle}"/>
-            <w:color w:val="${colorPrimary}"/>
-          </w:rPr>
-          <w:t>회의록</w:t>
-        </w:r>
-      </w:p>
-      <w:p>
-        <w:pPr>
-          <w:jc w:val="center"/>
-          <w:spacing w:before="0" w:after="180"/>
-        </w:pPr>
-        <w:r>
-          <w:rPr>
-            <w:rFonts w:ascii="${docxFont}" w:eastAsia="${docxFont}"/>
-            <w:b/>
-            <w:sz w:val="22"/>
-            <w:color w:val="${colorSecondary}"/>
-          </w:rPr>
-          <w:t>${esc(projName)}  |  ${esc(fullTitle)}</w:t>
-        </w:r>
-      </w:p>
-    `);
-
+  // 회의 정보 표 (일시 · 장소 · 참석자)
+  _minutesInfo(m, bodyParts, st) {
+    const { headerBg, tableBorder, subHeaderBg, colorPrimary, esc, fullTitle, scheduleStr, colorSecondary } = st;
     // 1. 회의 기본 정보 (엑셀 회의록 순서: 제목 → 회의일정 → 회의장소 → 참석자 [+ 주관/상태/요약])
     const attList = m.attendees || [];
     const attText = attList.length
@@ -117,22 +53,11 @@ const DocxBuilder = {
         </w:tr>
       </w:tbl>
     `);
+  },
 
-    if (m.summary) {
-      bodyParts.push(`
-        <w:p>
-          <w:pPr>
-            <w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/>
-            <w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="${headerBg}"/></w:pBdr>
-            <w:ind w:left="200" w:right="200"/>
-            <w:spacing w:before="120" w:after="100"/>
-          </w:pPr>
-          <w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t xml:space="preserve">회의 요약: </w:t></w:r>
-          <w:r><w:t>${esc(m.summary)}</w:t></w:r>
-        </w:p>
-      `);
-    }
-
+  // 안건 · 결정 사항
+  _minutesAgendas(m, bodyParts, st) {
+    const { szH1, colorPrimary, szH2, esc, thinBorders, subHeaderBg, colorSecondary } = st;
     // 2. 회의 내용 (엑셀 회의록 순서/명칭: 회의 내용 → 안건 N. 제목 / 논의 / ▶ 결정)
     const agdList = (m.agendas || []).slice().sort((a, b) => (a.order || 0) - (b.order || 0));
     bodyParts.push(`
@@ -171,7 +96,11 @@ const DocxBuilder = {
         `);
       });
     }
+  },
 
+  // Action Item 표
+  _minutesActions(m, bodyParts, st) {
+    const { szH1, colorPrimary, headerBg, headerTextColor, thickBottom, esc, colorSecondary, tableBorder } = st;
     // 3. Action item (엑셀 회의록 컬럼 순서/명칭: NO | 내용 | 담당자 | 완료예정일 | 비고 + 마지막 행 굵은 하단 선)
     const actList = (m.actionItems || []).filter(a => !Metrics.isDel(a));
     bodyParts.push(`
@@ -231,37 +160,12 @@ const DocxBuilder = {
         </w:tbl>
       `);
     }
+  },
 
-    const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-      <w:body>
-        ${bodyParts.join("")}
-        <w:sectPr>
-          <w:pgSz w:w="11906" w:h="16838"/>
-          <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
-        </w:sectPr>
-      </w:body>
-    </w:document>`;
-
-    const content_types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-      <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-      <Default Extension="xml" ContentType="application/xml"/>
-      <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
-      <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
-    </Types>`;
-
-    const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-    </Relationships>`;
-
-    const doc_rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-    <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-    </Relationships>`;
-
-    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  // 문서 스타일 (글꼴 · 제목 크기)
+  _minutesStyles(st) {
+    const { docxFont, szBase, szH1, colorPrimary, szH2, colorSecondary } = st;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
       <w:docDefaults>
         <w:rPrDefault>
@@ -308,6 +212,127 @@ const DocxBuilder = {
         </w:rPr>
       </w:style>
     </w:styles>`;
+  },
+
+  // 주간보고 워드는 js/weekly-export.js (WeeklyExport) 에서 만듦
+
+  // =========================================================================
+  // 회의록 독립 OpenXML DOCX 생성기
+  // =========================================================================
+  buildMeetingMinutesDocx(m, projName = "프로젝트") {
+    const esc = s => ExcelSync.escapeXml(s);
+    const bodyParts = [];
+
+    const pal = (ExcelSync.getExportThemePalette)
+      ? ExcelSync.getExportThemePalette()
+      : { fontSize: 10, fontName: "맑은 고딕", primary: "1E3A8A", secondary: "2563EB", accent: "0284C7" };
+
+    const docxFont = pal.fontName || "맑은 고딕";
+    const docxFontSize = pal.fontSize || 10;
+    const colorPrimary = pal.primary || "1E3A8A";
+    const colorSecondary = pal.secondary || colorPrimary;
+    const headerBg = pal.headerBg || colorPrimary;
+    const headerTextColor = pal.headerTextColor || "FFFFFF";
+    const subHeaderBg = pal.subHeaderBg || "EFF6FF";
+    const tableBorder = pal.border || "CBD5E1";
+
+    const szBase = docxFontSize * 2;
+    const szH1 = (docxFontSize + 4) * 2;
+    const szH2 = (docxFontSize + 1) * 2;
+    const szTitle = (docxFontSize + 10) * 2;
+
+    const fullTitle = m.system ? `[${m.system}] ${m.title || ""}` : (m.title || "");
+    const timeRange = [m.startTime, m.endTime].filter(Boolean).join("~");
+    const scheduleStr = [m.date, timeRange].filter(Boolean).join(" ") || "-";
+    const thinBorders = `<w:top w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:left w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:bottom w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:right w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/><w:insideV w:val="single" w:sz="4" w:space="0" w:color="${tableBorder}"/>`;
+    const thickBottom = `<w:tcBorders><w:bottom w:val="single" w:sz="18" w:space="0" w:color="${headerBg}"/></w:tcBorders>`;
+    const st = { esc, docxFont, szBase, szH1, szH2, colorPrimary, colorSecondary, headerBg, headerTextColor, subHeaderBg, tableBorder, thinBorders, thickBottom, fullTitle, scheduleStr };
+
+    // 문서 제목 (엑셀 회의록 양식 기준: 회의록)
+    bodyParts.push(`
+      <w:p>
+        <w:pPr>
+          <w:jc w:val="center"/>
+          <w:spacing w:before="80" w:after="60"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="${docxFont}" w:eastAsia="${docxFont}"/>
+            <w:b/>
+            <w:sz w:val="${szTitle}"/>
+            <w:color w:val="${colorPrimary}"/>
+          </w:rPr>
+          <w:t>회의록</w:t>
+        </w:r>
+      </w:p>
+      <w:p>
+        <w:pPr>
+          <w:jc w:val="center"/>
+          <w:spacing w:before="0" w:after="180"/>
+        </w:pPr>
+        <w:r>
+          <w:rPr>
+            <w:rFonts w:ascii="${docxFont}" w:eastAsia="${docxFont}"/>
+            <w:b/>
+            <w:sz w:val="22"/>
+            <w:color w:val="${colorSecondary}"/>
+          </w:rPr>
+          <w:t>${esc(projName)}  |  ${esc(fullTitle)}</w:t>
+        </w:r>
+      </w:p>
+    `);
+
+    this._minutesInfo(m, bodyParts, st);
+
+    if (m.summary) {
+      bodyParts.push(`
+        <w:p>
+          <w:pPr>
+            <w:shd w:val="clear" w:color="auto" w:fill="${subHeaderBg}"/>
+            <w:pBdr><w:left w:val="single" w:sz="24" w:space="8" w:color="${headerBg}"/></w:pBdr>
+            <w:ind w:left="200" w:right="200"/>
+            <w:spacing w:before="120" w:after="100"/>
+          </w:pPr>
+          <w:r><w:rPr><w:b/><w:color w:val="${colorPrimary}"/></w:rPr><w:t xml:space="preserve">회의 요약: </w:t></w:r>
+          <w:r><w:t>${esc(m.summary)}</w:t></w:r>
+        </w:p>
+      `);
+    }
+
+    this._minutesAgendas(m, bodyParts, st);
+
+    this._minutesActions(m, bodyParts, st);
+
+    const docXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+      <w:body>
+        ${bodyParts.join("")}
+        <w:sectPr>
+          <w:pgSz w:w="11906" w:h="16838"/>
+          <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+        </w:sectPr>
+      </w:body>
+    </w:document>`;
+
+    const content_types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+      <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+    </Types>`;
+
+    const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+    </Relationships>`;
+
+    const doc_rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+    <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+      <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+    </Relationships>`;
+
+    const styles = this._minutesStyles(st);
 
     const files = [
       { name: "[Content_Types].xml", content: content_types },

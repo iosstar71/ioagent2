@@ -1,5 +1,5 @@
 const WBSEngine = {
-  // 기본 유형은 wbs-presets.js, 선행 Task 계산은 wbs-pred.js (같은 객체에 붙임)
+  // 기본 유형은 wbs-presets.js, 선행 Task 계산은 wbs-pred.js, 번호 매기기는 wbs-number.js (같은 객체에 붙임)
   // 이 프로젝트가 쓰는 SDLC 유형 (서브시스템들이 고른 유형 — 개수 제한 없음)
   getActiveSdlcList() {
     if (typeof projectConfig !== "undefined" && Array.isArray(projectConfig.customSdlcTypes) && projectConfig.customSdlcTypes.length > 0) {
@@ -56,6 +56,7 @@ const WBSEngine = {
     if (spec) return spec.phases || [];
     return (typeof projectConfig !== "undefined" && projectConfig && projectConfig.reqSdlcPhases) || [];
   },
+
   // Phase 일정 — 계획 일정을 정하지 않은 Phase 는 WBS 의 그 Phase 행(2레벨) 계획 기간으로 채움
   phaseDatesOf(sysName) {
     const data = typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : [];
@@ -66,6 +67,7 @@ const WBSEngine = {
       return Object.assign({}, ph, { pStart: ts.map(t => t.pStart).sort()[0], pEnd: ts.map(t => t.pEnd).sort().pop() });
     });
   },
+
   // VOC 접수일 → 단계 (Metrics.vocStageOf)
   vocStageFor(sysName, date) { return Metrics.vocStageOf(date, this.phaseDatesOf(sysName)); },
   // 단계가 빈 VOC 채우기 (접수 때 정한 · 사람이 고친 단계는 그대로). 채운 건수
@@ -219,6 +221,7 @@ const WBSEngine = {
     this._uidSeq = (this._uidSeq + 1) % 100000;
     return "w_" + Date.now().toString(36) + "_" + this._uidSeq.toString(36) + "_" + Math.random().toString(36).slice(2, 6);
   },
+
   // 예전 행(아직 _uid 없음)의 키: 자료 · 서브시스템 · ID 로 정해진 값 — 여러 PC 가 따로 채워도 같은 값
   //  (Workgroup 체크아웃 3자 비교에서 서로 다른 임의 키 때문에 "둘 다 바뀜"이 생기지 않게). ID 없는 행 · 겹치면 임의 키
   stableUid(seed) {
@@ -231,6 +234,7 @@ const WBSEngine = {
     }
     return "s_" + h1.toString(36) + h2.toString(36);
   },
+
   ensureUids(data) {
     if (!Array.isArray(data)) return data;
     // 이미 있는 키를 먼저 지킴 (겹치는 두 번째부터 새 키) → 그다음 키 없는 행: 비어 있으면 정해진 값, 이미 쓰였으면 임의 키
@@ -248,172 +252,6 @@ const WBSEngine = {
       it._uid = u; seen.add(u);
     });
     return data;
-  },
-
-  // o.preview: 미리 보기(자료 사본) — 다른 자료(외부 의존)와 번호 바뀜 기록을 건드리지 않음
-  sortAndAutoNumber(data, o) {
-    const prevIds = new Map(data.map(it => [it, it.id]));
-    const getSystemPriority = (sys) => {
-      const s = (sys || "").trim();
-      if (s.toUpperCase() === "PMO") return "0000_PMO";
-      if (typeof subsystemsMeta !== "undefined" && Array.isArray(subsystemsMeta)) {
-        const idx = subsystemsMeta.findIndex(m => m.name === s || m.code === s);
-        if (idx >= 0) return String(idx + 1).padStart(4, "0") + "_" + s;
-      }
-      return "0999_" + s;
-    };
-
-    const systemOrder = [...new Set(data.map(d => (d.system || "").trim()))].sort((a, b) => {
-      return getSystemPriority(a).localeCompare(getSystemPriority(b), "ko");
-    });
-    // 번호(맨 앞 자리)는 프로젝트 전체 서브시스템 순서로 — 담당 서브시스템만 받은 사용자도 전체 자료와 같은 번호 (WbsRef = 다른 서브시스템 요약)
-    const refRows = typeof WbsRef !== "undefined" ? WbsRef.rows : [];   // 엔진만 시험할 때는 없음
-    const allOrder = [...new Set(systemOrder.concat(refRows.filter(r => (parseInt(r.level, 10) || 1) === 1).map(r => (r.system || "").trim())))]
-      .sort((a, b) => getSystemPriority(a).localeCompare(getSystemPriority(b), "ko"));
-    const l1Index = new Map(allOrder.map((sy, i) => [sy, i + 1]));
-
-    const sortedData = [];
-    systemOrder.forEach(sys => {
-      const items = data.filter(d => (d.system || "").trim() === sys);
-      if (items.length > 0 && !items.some(it => (parseInt(it.level, 10) || 1) === 1)) {
-        sortedData.push({
-          id: "",
-          level: 1,
-          system: sys,
-          name: `${sys} 총괄`,
-          weight: 20,
-          reqId: "",
-          pStart: items[0].pStart || "",
-          pEnd: items[items.length - 1].pEnd || "",
-          aStart: "",
-          aEnd: "",
-          pProg: 0,
-          aProg: 0,
-          output: ""
-        });
-      }
-      sortedData.push(...items);
-    });
-
-    data.length = 0;
-    sortedData.forEach(item => data.push(item));
-
-    let currentL1Index = 0;
-    let currentSystem = null;
-    let hasL1InSystem = false;
-    let prevLvl = 1;
-    const counters = [0, 0, 0, 0, 0];
-
-    for (let i = 0; i < data.length; i++) {
-      const item = data[i];
-      const sys = (item.system || "").trim();
-
-      if (sys !== currentSystem) {
-        currentSystem = sys;
-        currentL1Index = l1Index.get(sys) || currentL1Index + 1;
-        hasL1InSystem = false;
-        counters[0] = currentL1Index;
-        for (let j = 1; j < 5; j++) counters[j] = 0;
-      }
-
-      let lvl = Math.min(5, Math.max(1, parseInt(item.level, 10) || 1));
-      if (!hasL1InSystem) {
-        lvl = 1;
-        hasL1InSystem = true;
-        prevLvl = 1;
-      } else if (lvl === 1) {
-        lvl = 2;
-      }
-      // 레벨 건너뜀 보정 (예: L2 바로 아래 L4 → L3) — ID 에 존재하지 않는 중간 번호가 생기지 않도록
-      if (lvl > prevLvl + 1) lvl = prevLvl + 1;
-      prevLvl = lvl;
-      item.level = lvl;
-
-      const prefixStr = this.buildWbsIdPrefix(sys);
-
-      if (lvl === 1) {
-        item.id = `${prefixStr}${currentL1Index}`;
-      } else {
-        for (let j = 1; j < lvl - 1; j++) {
-          if (counters[j] === 0) counters[j] = 1;
-        }
-        counters[lvl - 1]++;
-        for (let j = lvl; j < 5; j++) counters[j] = 0;
-        const parts = [currentL1Index];
-        for (let j = 1; j < lvl; j++) {
-          parts.push(counters[j]);
-        }
-        item.id = `${prefixStr}${parts.join(".")}`;
-      }
-    }
-
-    this.markLeafNodes(data);
-    const idMap = new Map();
-    data.forEach(it => {
-      const old = prevIds.get(it);
-      if (old && old !== it.id) idMap.set(old, it.id);
-    });
-    if (!(o && o.preview)) this.lastIdMap = idMap.size ? idMap : null;
-    // 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
-    this.ensureUids(data);
-    const byOld = new Map();
-    const byUid = new Map();
-    prevIds.forEach((old, it) => { if (old) byOld.set(String(old), it); });
-    data.forEach(it => { if (it && it._uid) byUid.set(it._uid, it); });
-
-    // 요구사항 _uid 연동 현행화 (REQ ID 변경 시 WBS reqId 자동 추적)
-    const reqByUid = new Map();
-    const reqById = new Map();
-    if (typeof reqMasterData !== "undefined" && Array.isArray(reqMasterData)) {
-      reqMasterData.forEach(r => {
-        if (!r) return;
-        if (r._uid) reqByUid.set(r._uid, r);
-        if (r.id) reqById.set(String(r.id), r);
-      });
-    }
-
-    data.forEach(it => {
-      if (!it) return;
-      // 1) 요구사항 ID 현행화
-      if (it.reqUid && reqByUid.has(it.reqUid)) {
-        it.reqId = reqByUid.get(it.reqUid).id;
-      } else if (it.reqId && reqById.has(String(it.reqId))) {
-        const hit = reqById.get(String(it.reqId));
-        if (hit && hit._uid) it.reqUid = hit._uid;
-      }
-      // 2) 선행 Task: predUids 우선 해석 → 없으면 기존 pred(이전 ID)로 보완 후 predUids 저장
-      //  관계 종류 · 여유일(SS+3 등)은 번호가 바뀌어도 그대로 붙여 둠
-      const rel = new Map();
-      this.preds(it).forEach(p => { const t = byOld.get(p.id) || byUid.get(p.id); rel.set(t && t._uid ? t._uid : p.id, p); });
-      const withRel = (target, key) => { const p = rel.get(key); return this.predText(Object.assign({}, p || { type: "FS", lag: 0 }, { id: String(target.id) })); };
-      if (Array.isArray(it.predUids) && it.predUids.length) {
-        const aliveUids = [];
-        const resolvedIds = [];
-        it.predUids.forEach(uid => {
-          const target = byUid.get(uid);
-          if (target && target !== it && target.id && !aliveUids.includes(uid)) {
-            aliveUids.push(uid);
-            resolvedIds.push(withRel(target, uid));
-          }
-        });
-        it.predUids = aliveUids;
-        it.pred = resolvedIds.join(", ");
-      } else if (it.pred) {
-        const nextUids = [];
-        const ids = this.preds(it).map(p => {
-          const target = byOld.get(p.id);
-          if (target && target !== it) {
-            if (target._uid && !nextUids.includes(target._uid)) nextUids.push(target._uid);
-            return withRel(target, target._uid || p.id);
-          }
-          return this.predText(p);
-        }).filter(p => p && this.parsePred(p).id !== String(it.id));
-        if (nextUids.length) it.predUids = nextUids;
-        it.pred = ids.join(", ");
-      }
-    });
-    // 외부 의존의 관련 Task 도 같은 규칙으로 따라감
-    if (!(o && o.preview) && typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid);
   },
 
   // 하위 행 묶음: WBS ID "1.2" 의 하위 = ID 가 "1.2." 로 시작하는 행 (자료 순서 그대로).
@@ -492,6 +330,7 @@ const WBSEngine = {
     const cfg = this._cfg();
     return cfg.wbsWeightMode === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
   },
+
   taskDays(task, basis, holidaySet) {
     if (!task || !task.pStart || !task.pEnd) return 1;
     const cfg = this._cfg();
@@ -504,6 +343,7 @@ const WBSEngine = {
     if (isNaN(s.getTime()) || isNaN(e.getTime())) return 1;
     return Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
   },
+
   // 최하위 Task 숫자 가중치 점수 (미입력 시 기본 1, 0은 제외)
   scoreOf(t) {
     if (!t) return 1;
@@ -513,10 +353,12 @@ const WBSEngine = {
     }
     return 1;
   },
+
   manualWOf(t) {
     const v = parseFloat(t && t.weight);
     return isNaN(v) ? 1 : Math.max(0, v);
   },
+
   // 과업 실효 가중치:
   //  - MANUAL 모드 또는 L1·L2(서브시스템/단계): manualWOf(t)
   //  - AUTO_SCORE 모드의 L3~L5: rollup에서 산출된 _effRawW (= 소요일수 × 가중치 점수, 상위 요약행은 하위 합)
@@ -573,6 +415,7 @@ const WBSEngine = {
     });
     return out;
   },
+
   // 단계 행들의 가중치를 유형(SDLC · 개선과제)의 단계 가중치로: 이름이 같은 단계 먼저, 다음 키워드가 맞는 단계 (한 단계는 한 번만)
   //  못 찾은 단계 · 0 인 단계는 찾은 단계의 평균 (하나도 못 찾으면 1)
   phaseWeightsFromType(rows, phases) {
@@ -689,6 +532,7 @@ const WBSEngine = {
     const m = this._subs().find(x => x.name === sys) || {};
     return m.sdlcCode === "SDLC_PMO" || String(m.code || sys || "").trim().toUpperCase() === "PMO";
   },
+
   // 전체 진척률에 넣지 않는 서브시스템: 사업관리(PMO) — 프로젝트 설정 progressMgmt 를 켜면 넣음 (기본 제외, 2026-12 사용자)
   //  PMO 만 볼 때(서브시스템 하나 조회)는 뺄 상대가 없으므로 그대로 계산
   leftOut(keys) {
@@ -696,12 +540,14 @@ const WBSEngine = {
     const out = keys.filter(k => this.isMgmtSystem(k));
     return out.length < keys.length ? out : [];
   },
+
   // 서브시스템마다 전체 안의 몫 (합 1) — 화면 · 기준선 · 보고서 · 메일의 전체 진척률이 모두 이것을 씀. 가중치가 모두 0 이면 같은 몫
   sysShares(keys, weightOf) {
     const out = this.leftOut(keys), ws = keys.map(k => out.includes(k) ? 0 : weightOf ? weightOf(k) : this.sysWeight(k));
     const tot = ws.reduce((a, b) => a + b, 0), n = keys.length - out.length;
     return keys.map((k, i) => tot > 0 ? ws[i] / tot : (out.includes(k) || !n ? 0 : 1 / n));
   },
+
   // 보고서 · 표의 가중치 글자: 전체 진척률에서 뺀 서브시스템은 「제외」
   sysWeightText(sys) { return this.leftOut(this._subs().map(m => m.name)).includes(sys) ? "제외" : `${this.sysWeight(sys)}%`; },
   // 기준정보의 서브시스템 가중치 (없으면 0)
@@ -710,6 +556,7 @@ const WBSEngine = {
     const v = parseFloat(m && m.weight);
     return isNaN(v) ? 0 : Math.max(0, v);
   },
+
   // L1 행마다 전체 안의 비중 (합 1) = 서브시스템 가중치 비율 × 그 서브시스템 안의 L1 가중치 비율
   // 프로젝트 전체 공정률 (서브시스템 최상위 행 + 서버가 보낸 다른 서브시스템 요약 WbsRef) — 담당 서브시스템만 보는 사용자의 「전체」 한 줄
   //  서버가 다른 서브시스템의 숫자(_refLite — 일정 · 실적 · 가중치, 이름 없음)를 보냈으면 기준일로 다시 계산 (저장된 계획%는 그 서브시스템을 마지막 저장한 때 값)
@@ -731,6 +578,7 @@ const WBSEngine = {
     shares.forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
     return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
   },
+
   rootShares(roots) {
     const bySys = new Map();
     (roots || []).forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
@@ -743,6 +591,7 @@ const WBSEngine = {
     });
     return out;
   },
+
   weightedProgress(roots) {
     let p = 0, a = 0;
     this.rootShares(roots).forEach((f, r) => { p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });

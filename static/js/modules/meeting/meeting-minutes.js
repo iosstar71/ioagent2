@@ -15,70 +15,10 @@ Object.assign(MeetingManager, {
   },
 
 
-  renderMinutesEditor(meetingId) {
-    const filteredMtgs = this.getFilteredMinutesMeetings();
-    const selectorEl = document.getElementById("minutesMeetingSelector");
-    const container = document.getElementById("minutesEditorContainer");
-
-    if (filteredMtgs.length === 0) {
-      if (selectorEl) {
-        selectorEl.innerHTML = '<option value="">(선택된 조건에 등록된 회의 없음)</option>';
-      }
-      if (container) {
-        const minSys = (document.getElementById("minutesFilterSubsystem") && document.getElementById("minutesFilterSubsystem").value) || "ALL";
-        const minMonth = (document.getElementById("minutesFilterMonth") && document.getElementById("minutesFilterMonth").value) || "ALL";
-        container.innerHTML = `
-          <div class="u-tc u-c-muted u-bg-main u-r-8 u-p-40 u-bd-1-dashed-line">
-            📅 선택된 조회 조건(서브시스템: <b>${minSys === "ALL" ? "전체" : minSys}</b>, 회의 월: <b>${minMonth === "ALL" ? "전체" : minMonth}</b>)에 해당하는 회의 일정이 없습니다.
-            <br><br>
-            <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 해당 월에 신규 회의 등록</button>
-          </div>
-        `;
-      }
-      this.currentMeetingId = null;
-      return;
-    }
-
-    let mtg = filteredMtgs.find(x => x.id === meetingId);
-    if (!mtg) {
-      mtg = filteredMtgs[0];
-    }
-    this.currentMeetingId = mtg.id;
-    // [Workgroup] 고른 회의의 본문(참석자 · 안건)을 먼저 받음 (BodyLoad)
-    if (BodyLoad.isLite(mtg)) { const id = mtg.id; BodyLoad.meetings([id]).then(ok => { if (ok && this.currentMeetingId === id) this.renderMinutesEditor(id); }); return; }
-
-    if (selectorEl) {
-      selectorEl.innerHTML = filteredMtgs.map(m => `
-        <option value="${m.id}" ${m.id === this.currentMeetingId ? "selected" : ""}>
-          [${escapeHtml(m.date || "")}] [${escapeHtml(m.system || "")}] ${escapeHtml(m.title)} (${escapeHtml(I18N.t(m.status || ""))})
-        </option>
-      `).join("");
-      selectorEl.value = this.currentMeetingId;
-    }
-
-    if (!container) return;
-
-    if (!mtg) {
-      container.innerHTML = `
-        <div class="u-tc u-c-muted u-bg-main u-r-8 u-p-40 u-bd-1-dashed-line">
-          📅 선택된 회의가 없습니다. 상단에서 회의를 선택하거나 신규 회의 일정을 먼저 등록해주세요.
-          <br><br>
-          <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 신규 회의 일정 등록</button>
-        </div>
-      `;
-      return;
-    }
-
-    this.currentMeetingId = mtg.id;
-    mtg = this._ensureDraft(mtg.id);
-    const sysColor = this.getSubsystemColor(mtg.system);
-    const stBadge = Metrics.isDone(mtg)
-      ? `<span class="badge u-bg-cgood u-c-on">완료</span>`
-      : `<span class="badge u-bg-primary u-c-on">${escapeHtml(mtg.status)}</span>`;
-
+  // 저장 · 다운로드 (주간보고와 같은 위쪽 고정 줄)
+  _minutesHeadHtml(mtg) {
     const idArg = UiEvents.args(String(mtg.id));
-    container.innerHTML = `
-      <!-- 저장 · 다운로드 (주간보고와 같은 위쪽 고정 줄) -->
+    return `
       <div class="doc-head">
         <div class="doc-head-title">📝 <b>${escapeHtml(mtg.title)}</b> · ${escapeHtml(mtg.date)}
           <span class="u-fs-xs u-c-muted"> · 💡 [✅ 작성 완료 (저장)]을 눌러야 저장됩니다. 저장하지 않고 다른 회의록을 고르면 저장 여부를 묻습니다.</span></div>
@@ -92,9 +32,16 @@ Object.assign(MeetingManager, {
             <button class="btn btn-sm" data-btn="excel-down" data-click="MeetingManager.exportMeetingExcel" data-click-args="${idArg}">📥 엑셀 다운로드 (회의록)</button>
           </div>
         </div>
-      </div>
+      </div>`;
+  },
 
-      <!-- 1) 회의 기본 정보 카드 -->
+  // 회의 기본 정보 카드
+  _minutesInfoHtml(mtg) {
+    const sysColor = this.getSubsystemColor(mtg.system);
+    const stBadge = Metrics.isDone(mtg)
+      ? `<span class="badge u-bg-cgood u-c-on">완료</span>`
+      : `<span class="badge u-bg-primary u-c-on">${escapeHtml(mtg.status)}</span>`;
+    return `
       <div class="card" style="margin-bottom:14px; border-left:4px solid ${sysColor};">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <div class="u-flex u-ai-center u-gap-8">
@@ -120,9 +67,12 @@ Object.assign(MeetingManager, {
           <b class="u-c-sub">💡 회의 목적 및 총괄 요약:</b>
           <input class="u-w100 u-mt-4 u-fs-sm u-bd u-r-4 u-p-4-8" type="text" id="minutesSummaryInput" value="${escapeHtml(mtg.summary || mtg.title)}" data-change="MeetingManager.updateMinutesSummary" data-change-args='["$value"]'>
         </div>
-      </div>
+      </div>`;
+  },
 
-      <!-- 2) 회의 참석자 카드 -->
+  // 참석자 카드
+  _attendeesHtml(mtg) {
+    return `
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>👥 회의 참석자 명단 (${(mtg.attendees || []).length}명)</span>
@@ -149,9 +99,12 @@ Object.assign(MeetingManager, {
             </div>
           `)).join("")}
         </div>
-      </div>
+      </div>`;
+  },
 
-      <!-- 3) 회의 안건별 상세 논의 및 결정사항 카드 -->
+  // 안건별 논의 · 결정 사항 카드
+  _agendasHtml(mtg) {
+    return `
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>📋 회의 안건별 상세 논의 및 결정 사항 (${(mtg.agendas || []).length}개 안건)</span>
@@ -184,9 +137,12 @@ Object.assign(MeetingManager, {
             </div>
           `)).join("")}
         </div>
-      </div>
+      </div>`;
+  },
 
-      <!-- 4) 회의 결과 도출 Action Item 카드 -->
+  // 도출된 Action Item 카드
+  _minutesActionsHtml(mtg) {
+    return `
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>⚡ 회의 결과 도출 Action Item (${(mtg.actionItems || []).length}건)</span>
@@ -233,9 +189,54 @@ Object.assign(MeetingManager, {
             </tbody>
           </table>
         </div>
-      </div>
+      </div>`;
+  },
 
-    `;
+  renderMinutesEditor(meetingId) {
+    const filteredMtgs = this.getFilteredMinutesMeetings();
+    const selectorEl = document.getElementById("minutesMeetingSelector");
+    const container = document.getElementById("minutesEditorContainer");
+
+    if (filteredMtgs.length === 0) {
+      if (selectorEl) {
+        selectorEl.innerHTML = '<option value="">(선택된 조건에 등록된 회의 없음)</option>';
+      }
+      if (container) {
+        const minSys = (document.getElementById("minutesFilterSubsystem") && document.getElementById("minutesFilterSubsystem").value) || "ALL";
+        const minMonth = (document.getElementById("minutesFilterMonth") && document.getElementById("minutesFilterMonth").value) || "ALL";
+        container.innerHTML = `
+          <div class="u-tc u-c-muted u-bg-main u-r-8 u-p-40 u-bd-1-dashed-line">
+            📅 선택된 조회 조건(서브시스템: <b>${minSys === "ALL" ? "전체" : minSys}</b>, 회의 월: <b>${minMonth === "ALL" ? "전체" : minMonth}</b>)에 해당하는 회의 일정이 없습니다.
+            <br><br>
+            <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 해당 월에 신규 회의 등록</button>
+          </div>
+        `;
+      }
+      this.currentMeetingId = null;
+      return;
+    }
+
+    let mtg = filteredMtgs.find(x => x.id === meetingId);
+    if (!mtg) {
+      mtg = filteredMtgs[0];
+    }
+    this.currentMeetingId = mtg.id;
+    // [Workgroup] 고른 회의의 본문(참석자 · 안건)을 먼저 받음 (BodyLoad)
+    if (BodyLoad.isLite(mtg)) { const id = mtg.id; BodyLoad.meetings([id]).then(ok => { if (ok && this.currentMeetingId === id) this.renderMinutesEditor(id); }); return; }
+
+    if (selectorEl) {
+      selectorEl.innerHTML = filteredMtgs.map(m => `
+        <option value="${m.id}" ${m.id === this.currentMeetingId ? "selected" : ""}>
+          [${escapeHtml(m.date || "")}] [${escapeHtml(m.system || "")}] ${escapeHtml(m.title)} (${escapeHtml(I18N.t(m.status || ""))})
+        </option>
+      `).join("");
+      selectorEl.value = this.currentMeetingId;
+    }
+
+    if (!container) return;
+
+    mtg = this._ensureDraft(mtg.id);
+    container.innerHTML = this._minutesHeadHtml(mtg) + this._minutesInfoHtml(mtg) + this._attendeesHtml(mtg) + this._agendasHtml(mtg) + this._minutesActionsHtml(mtg);
     // 남의 회의(멤버 — 등록 · 주관하지 않은 회의): 화면을 미리 잠금. 내 Action Item 상태는 [Action Item] 목록에서
     if (!Permission.canEditMeeting((meetingsData || []).find(x => x.id === mtg.id) || mtg)) {
       container.innerHTML = `<div class="pv2-scope-note">🔒 <span>${escapeHtml(I18N.t("내가 등록하거나 주관한 회의가 아니어서 읽기만 할 수 있습니다 — 내 Action Item 의 상태는 [Action Item] 목록에서 바꿀 수 있습니다."))}</span></div>` + RowLock.all(container.innerHTML);

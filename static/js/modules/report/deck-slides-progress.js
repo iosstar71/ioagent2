@@ -1,8 +1,8 @@
 // 주간보고 PPT 장표 부품: 진척 · 일정 장표 — 종합 진척 · S-커브 · 로드맵 · 단계별 매트릭스 (ExecDeck.SLIDES — 도구 K 는 deck-kit.js)
 Object.assign(ExecDeck.SLIDES, {
   summary(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c, D } = K;
+    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, statusInfo, refDate, headA4, addSlide, mark, rows, delayedList, milestones } = K;
     // Slide 2: Executive Summary
     if (on("summary")) {
       mark("종합 진척 현황 (Executive Summary)");
@@ -112,8 +112,8 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   scurve(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c } = K;
+    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, headA4, addSlide, mark, rows, delayedList } = K;
     // Slide 3: 공정 S-커브 (주별 달성률 이중축 포함)
     if (on("scurve")) {
       mark("공정 S-커브 (종합 · 주별 달성률 · 서브시스템별)");
@@ -231,8 +231,8 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   roadmap(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c, opt } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, fitBoxFont, pageTitle, refDate, axis, xOf, headA4, addSlide, drawRoadmapLane, hasCross, msPlace, mark, rows, milestones } = K;
     // 통합 추진 로드맵: 서브시스템 4개씩 장을 나눔 (L2 + L3 를 같은 규칙으로 — drawRoadmapLane full)
     if (on("roadmap")) {
       mark("통합 추진 로드맵 (마스터 일정)");
@@ -325,8 +325,8 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   reqvoc(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c } = K;
+    const { W, on, TYPO, CLR, T, p, num, rateLevel, rateColor, headA4, BOT, drawTable, addSlide, mark, rows, allVocs, allDefs } = K;
     // Slide 5: 단계별 공정 · 요구사항 · VOC · 결함 매트릭스
     if (on("reqvoc")) {
       mark("단계별 공정 · 요구사항 · VOC · 결함 매트릭스");

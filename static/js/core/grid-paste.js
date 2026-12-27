@@ -339,11 +339,8 @@ var GridPaste = (function () {
       document.body.appendChild(modal);
     },
 
-    applyPaste(tableId, startDomRow, startColIdx, matrix, mode) {
-      const cfg = this._configs[tableId];
-      if (!cfg || !matrix || !matrix.length) return { rows: 0, cells: 0, added: 0, updated: 0, renumbered: 0, dupIds: [] };
-
-      const cols = cfg.cols;
+    // 붙여넣은 표에서 머리글 줄을 찾아 열을 맞춤 (첫 줄, 또는 제목 한 칸 뒤의 둘째 줄) → { colMap, lines }
+    _readPasted(matrix, cols) {
       let colMap = null, lines = matrix.slice();
       const hm0 = headerMap(lines[0] || [], cols);
       if (hm0) {
@@ -358,42 +355,74 @@ var GridPaste = (function () {
         }
       }
       lines = lines.filter(r => r.some(c => String(c || "").trim() !== ""));
-      if (!lines.length) return { rows: 0, cells: 0, added: 0, updated: 0, renumbered: 0, dupIds: [] };
+      return { colMap, lines };
+    },
+
+    // 화면에 보이는 순서의 행 (필터 · 보이는 부분만 그리는 목록 포함)
+    _visibleItems(tableId, cfg, list) {
+      if (cfg.getVisibleItems) return cfg.getVisibleItems() || list;
+      const tbl = document.getElementById(tableId), tb = tbl && tbl.tBodies && tbl.tBodies[0];
+      const items = VList.rowsOf(tb);
+      if (items && VList._lists[tb.id].on) return items;   // 보이는 부분만 그리는 목록: 화면에 없는 행까지 보이는 순서대로
+      const trs = tb ? [...tb.querySelectorAll("tr[data-rec-idx]")] : [];
+      return trs.length ? trs.map(tr => list[Number(tr.dataset.recIdx)]).filter(Boolean) : list;
+    },
+
+    // 붙여넣는 ID 가 다른 기존 행의 ID 와 겹치는 것 (맨 아래 새 줄에 붙이거나, 다른 행과 겹칠 때)
+    _clashingIds(lines, idPos, byId, itemAt) {
+      const dupIds = [];
+      lines.forEach((line, i) => {
+        const pid = String(line[idPos] || "").trim();
+        const hit = pid && byId.get(pid);
+        if (hit && hit !== itemAt(i) && !dupIds.includes(pid)) dupIds.push(pid);
+      });
+      return dupIds;
+    },
+
+    // 한 줄의 값을 행에 씀 → { cells: 쓴 칸 수, changed: { 칸: { oldVal, newVal } } }
+    _writeCells(cfg, item, line, colAt, keepId) {
+      const norm = v => Array.isArray(v) ? v.join(", ") : String(v === undefined || v === null ? "" : v);
+      const changed = {};
+      let cells = 0;
+      line.forEach((raw, j) => {
+        const col = cfg.cols[colAt(j)];
+        if (!col || col.skip || (col.key === "id" && keepId)) return;
+        const oldVal = norm(cfg.getCell ? cfg.getCell(item, col.key) : item[col.key]), val = parseVal(col, raw), newVal = norm(val);
+        if (cfg.setCell) cfg.setCell(item, col.key, val);
+        else item[col.key] = val;
+        if (oldVal !== newVal) changed[col.key] = { oldVal, newVal };
+        cells++;
+      });
+      return { cells, changed };
+    },
+
+    // 저장 전 NEW / EDIT 표시 기록
+    _markPasted(bucket, item, isNew, changed) {
+      if (!item._uid) return;
+      const prev = bucket.rows.get(item._uid);
+      if (isNew || (prev && prev.kind === "new")) bucket.rows.set(item._uid, { kind: "new", fields: {} });
+      else if (Object.keys(changed).length) bucket.rows.set(item._uid, { kind: "edit", fields: Object.assign({}, prev ? prev.fields : {}, changed) });
+    },
+
+    // mode: "upsert" 같은 ID 는 덮어쓰기 · "append-renumber" 모두 새 행(겹치는 ID 는 새 번호) · 없음 = 누른 자리부터
+    applyPaste(tableId, startDomRow, startColIdx, matrix, mode) {
+      const none = { rows: 0, cells: 0, added: 0, updated: 0, renumbered: 0, dupIds: [] };
+      const cfg = this._configs[tableId];
+      if (!cfg || !matrix || !matrix.length) return none;
+      const cols = cfg.cols, { colMap, lines } = this._readPasted(matrix, cols);
+      if (!lines.length) return none;
 
       const listBefore = ensureUids(cfg.getList());
-      let domRows = null;
-      if (cfg.getVisibleItems) {
-        domRows = cfg.getVisibleItems();
-      } else if (VList.rowsOf(document.getElementById(tableId) && document.getElementById(tableId).tBodies[0]) && VList._lists[document.getElementById(tableId).tBodies[0].id].on) {
-        domRows = VList.rowsOf(document.getElementById(tableId).tBodies[0]);   // 보이는 부분만 그리는 목록: 화면에 없는 행까지 보이는 순서대로
-      } else {
-        const tblEl = document.getElementById(tableId);
-        const tb = tblEl && tblEl.tBodies && tblEl.tBodies[0];
-        if (tb) {
-          const idxTrs = [...tb.querySelectorAll("tr[data-rec-idx]")];
-          if (idxTrs.length) domRows = idxTrs.map(tr => listBefore[Number(tr.dataset.recIdx)]).filter(Boolean);
-        }
-      }
-      if (!domRows) domRows = listBefore;
+      const domRows = this._visibleItems(tableId, cfg, listBefore);
+      const byId = new Map(), usedIds = new Set(), idOf = it => String((it && it.id) || "").trim();
+      const remember = it => { const k = idOf(it); if (!k) return; usedIds.add(k); if (!byId.has(k)) byId.set(k, it); };
+      listBefore.forEach(remember);
 
-      // 붙여넣는 데이터에 ID 열이 포함되어 기존 목록과 충돌하는지 사전 검사
+      // 붙여넣는 자료에 ID 열이 있으면 기존 목록과 겹치는지 먼저 묻기
       const idColIdx = cols.findIndex(c => c.key === "id" && !c.skip);
-      const pastedIdPos = idColIdx >= 0 ? (colMap ? colMap.indexOf(idColIdx) : (startColIdx <= idColIdx ? idColIdx - startColIdx : -1)) : -1;
-      if (!mode && pastedIdPos >= 0) {
-        const existingById = new Map();
-        listBefore.forEach(it => {
-          const k = String((it && it.id) || "").trim();
-          if (k && !existingById.has(k)) existingById.set(k, it);
-        });
-        const dupIds = [];
-        lines.forEach((line, i) => {
-          const pid = String(line[pastedIdPos] || "").trim();
-          if (!pid) return;
-          const hit = existingById.get(pid);
-          const samePosItem = domRows[startDomRow + i];
-          // 맨 아래 새 줄 붙여넣기거나, 다른 기존 행과 ID가 겹치는 경우 중복으로 감지
-          if (hit && hit !== samePosItem && !dupIds.includes(pid)) dupIds.push(pid);
-        });
+      const idPos = idColIdx < 0 ? -1 : colMap ? colMap.indexOf(idColIdx) : startColIdx <= idColIdx ? idColIdx - startColIdx : -1;
+      if (!mode && idPos >= 0) {
+        const dupIds = this._clashingIds(lines, idPos, byId, i => domRows[startDomRow + i]);
         if (dupIds.length > 0) {
           this._openDupModal(dupIds, lines.length, choice => {
             if (choice === "cancel") return;
@@ -403,95 +432,31 @@ var GridPaste = (function () {
         }
       }
 
-      const undo = this._begin(tableId);
+      // 붙여넣은 j 번째 칸 → 열 번호 (상세 열을 접어 둔 표는 보이는 열만 셈)
+      const tblEl = document.getElementById(tableId);
+      const visIdx = !colMap && tblEl && tblEl.classList.contains("detail-collapsed") ? cols.map((_, i) => i).filter(i => cols[i] && cols[i].key !== "detail") : null;
+      const visStart = visIdx ? visIdx.indexOf(startColIdx) : -1;
+      const colAt = j => colMap ? colMap[j] : visStart >= 0 ? visIdx[visStart + j] : startColIdx + j;
 
-      const existingById = new Map();
-      const usedIds = new Set();
-      listBefore.forEach(it => {
-        const k = String((it && it.id) || "").trim();
-        if (k) {
-          usedIds.add(k);
-          if (!existingById.has(k)) existingById.set(k, it);
-        }
-      });
-
+      const undo = this._begin(tableId), bucket = this._dirtyBucket(tableId);
       let cells = 0, added = 0, updated = 0, renumbered = 0;
-
-      const bucket = this._dirtyBucket(tableId);
-      const normCmp = v => Array.isArray(v) ? v.join(", ") : String(v === undefined || v === null ? "" : v);
-
       lines.forEach((line, i) => {
-        const rawId = pastedIdPos >= 0 ? String(line[pastedIdPos] || "").trim() : "";
-        let targetItem = null;
-        let forceNewId = false;
-        let isNewRowItem = false;
-
-        if (mode === "upsert") {
-          if (rawId && existingById.has(rawId)) {
-            targetItem = existingById.get(rawId);
-            updated++;
-          } else {
-            targetItem = cfg.newRow();
-            if (!targetItem._uid) targetItem._uid = makeUid();
-            added++;
-            isNewRowItem = true;
-          }
-        } else if (mode === "append-renumber") {
-          targetItem = cfg.newRow();
-          if (!targetItem._uid) targetItem._uid = makeUid();
+        const rawId = idPos >= 0 ? String(line[idPos] || "").trim() : "";
+        let item = mode === "upsert" ? (rawId && byId.get(rawId)) : mode === "append-renumber" ? null : domRows[startDomRow + i];
+        const isNew = !item;
+        if (isNew) {
+          item = cfg.newRow();
+          if (!item._uid) item._uid = makeUid();
           added++;
-          isNewRowItem = true;
-          if (rawId && usedIds.has(rawId)) forceNewId = true;
-        } else {
-          targetItem = domRows[startDomRow + i];
-          if (!targetItem) {
-            targetItem = cfg.newRow();
-            if (!targetItem._uid) targetItem._uid = makeUid();
-            added++;
-            isNewRowItem = true;
-          }
-        }
+        } else if (mode === "upsert") updated++;
 
-        const tblEl = document.getElementById(tableId);
-        const hideDetail = !colMap && !!(tblEl && tblEl.classList.contains("detail-collapsed"));
-        const visIdx = hideDetail ? cols.map((_, idx) => idx).filter(idx => cols[idx] && cols[idx].key !== "detail") : null;
-        const visStart = visIdx ? visIdx.indexOf(startColIdx) : -1;
-        const changedFields = {};
-        line.forEach((raw, j) => {
-          const ci = colMap ? colMap[j] : ((visIdx && visStart >= 0) ? visIdx[visStart + j] : (startColIdx + j));
-          const col = cols[ci];
-          if (ci === undefined || ci < 0 || !col || col.skip) return;
-          if (col.key === "id" && forceNewId) return;
-          const prevStr = normCmp(cfg.getCell ? cfg.getCell(targetItem, col.key) : targetItem[col.key]);
-          const val = parseVal(col, raw);
-          const nextStr = normCmp(val);
-          if (cfg.setCell) cfg.setCell(targetItem, col.key, val);
-          else targetItem[col.key] = val;
-          if (!isNewRowItem && prevStr !== nextStr) {
-            changedFields[col.key] = { oldVal: prevStr, newVal: nextStr };
-          }
-          cells++;
-        });
-
-        if (forceNewId) {
-          targetItem.id = this._nextUniqueId(cfg, targetItem, usedIds);
-          renumbered++;
-        } else if (targetItem.id) {
-          usedIds.add(String(targetItem.id).trim());
-          if (!existingById.has(String(targetItem.id).trim())) existingById.set(String(targetItem.id).trim(), targetItem);
-        }
-        if (cfg.afterRow) cfg.afterRow(targetItem);
-
-        // 저장 전 NEW / EDIT 변경 추적 기록
-        if (targetItem && targetItem._uid) {
-          const prevEntry = bucket.rows.get(targetItem._uid);
-          if (isNewRowItem || (prevEntry && prevEntry.kind === "new")) {
-            bucket.rows.set(targetItem._uid, { kind: "new", fields: {} });
-          } else if (Object.keys(changedFields).length > 0) {
-            const merged = Object.assign({}, prevEntry ? prevEntry.fields : {}, changedFields);
-            bucket.rows.set(targetItem._uid, { kind: "edit", fields: merged });
-          }
-        }
+        const renumber = mode === "append-renumber" && !!rawId && usedIds.has(rawId);
+        const w = this._writeCells(cfg, item, line, colAt, renumber);
+        cells += w.cells;
+        if (renumber) { item.id = this._nextUniqueId(cfg, item, usedIds); renumbered++; }
+        else remember(item);
+        if (cfg.afterRow) cfg.afterRow(item);
+        this._markPasted(bucket, item, isNew, w.changed);
       });
 
       ensureUids(cfg.getList());

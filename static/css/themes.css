@@ -83,13 +83,6 @@
 [data-theme="dark"] .subtab-btn { background: #0f172a; color: var(--text-sub); border-color: var(--line); }
 [data-theme="dark"] .subtab-btn.active { background: var(--primary); color: #0b1120; }
 [data-theme="dark"] .step-card { background: var(--bg); color: var(--text); }
-[data-theme="dark"] .cal-nav-bar, [data-theme="dark"] .cal-header-row, [data-theme="dark"] .cal-cell.empty { background: #0f172a; color: var(--text); }
-[data-theme="dark"] .cal-cell { background: var(--card); border-color: var(--line); }
-[data-theme="dark"] .cal-cell.saturday { background: rgba(59,130,246,0.06); }
-[data-theme="dark"] .cal-cell.holiday { background: rgba(239,68,68,0.08); }
-[data-theme="dark"] .cal-cell.today-cell { background: rgba(56,189,248,0.14); }
-[data-theme="dark"] .cal-meeting-pill { background: rgba(148,163,184,0.16); color: var(--text); }
-[data-theme="dark"] .cal-meeting-pill.done { background: rgba(34,197,94,0.16); }
 [data-theme="dark"] .phase-summary-box { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.35); }
 [data-theme="dark"] .todo-filter.active { color: #0b1120; }
 [data-theme="dark"] .todo-due.near, [data-theme="dark"] .todo-due.today, [data-theme="dark"] .neo-due.near { background: rgba(245,158,11,0.18); color: #fcd34d; }

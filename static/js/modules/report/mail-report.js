@@ -150,6 +150,165 @@ var MailReport = {
     };
   },
 
+  // [정형 ②] 통합 → 분야별 → 서브시스템별 진척률과 현재 단계, 이어서 리스크 · 이슈와 외부 의존 (현안을 넣을 때만)
+  _progressLines(L, c, incIssues) {
+    L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
+    L.push(`■ 통합 진척률 : 계획 ${c.totalPlan}% / 실적 ${c.totalAct}% / 달성률 ${c.totalRate}% - ${c.totalPhase}`);
+    const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (확정 기준선의 일정 · 가중치)
+    if (bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
+    c.domainRows.forEach(d => {
+      L.push(`■ ${d.domain} 분야 진척률 : 계획 ${d.pProg}% / 실적 ${d.aProg}% / 달성률 ${d.rate}% - ${d.curPhase}`);
+      d.subs.forEach(s => {
+        L.push(`    - ${s.code} : 계획 ${s.pProg}% / 실적 ${s.aProg}% / 달성률 ${s.rate}% - ${s.curPhase}`);
+      });
+    });
+
+    // 공정 진척 다음: 리스크 · 이슈 — 등록한 것 (현안을 넣을 때만)
+    if (incIssues && c.riskReport && c.riskReport.items.length) {
+      const items = c.riskReport.items || [];
+      L.push(`■ 리스크 · 이슈 (등록 ${items.length}건)`);
+      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${Who.name(r.owner) ? ` · ${Who.name(r.owner)}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
+      if (items.length > 10) L.push(`    - 외 ${items.length - 10}건은 첨부 보고서 참조`);
+    }
+
+    // 공정 진척 다음: 외부 의존 · 선행 현안 (현안을 넣을 때만)
+    if (incIssues && c.depReport.length) {
+      L.push(`■ 외부 의존 · 선행 현안 (${c.depReport.length}건)`);
+      c.depReport.slice(0, 10).forEach(r => {
+        const when = [r.date, r.left].filter(Boolean).join(" ");
+        L.push(`    - [${r.warn}] ${DepStatus.kindKo(r.kind)} ${r.id} ${r.title}${r.party ? ` (${r.party})` : ""}${when ? ` · ${when}` : ""}${r.action ? ` → ${r.action}` : ""}`);
+      });
+      if (c.depReport.length > 10) L.push(`    - 외 ${c.depReport.length - 10}건은 첨부 보고서 참조`);
+    }
+  },
+
+  // [정형 ③] 요구사항 · VOC · 테스트 결함 현황
+  _reqVocLines(incReq, incVoc, L, c) {
+    if (incReq || incVoc) {
+      L.push("");
+      L.push("2. 요구사항 · VOC · 테스트 결함 현황");
+      const reqRate = c.reqTot ? Math.round(((c.reqDoneTot + c.reqProgTot) / c.reqTot) * 100) : 0;
+      const vocRate = c.vocTot ? Math.round((c.vocDoneTot / c.vocTot) * 100) : 100;
+      if (incReq) {
+        L.push(`■ 요구사항 진행 현황 : 전체 ${c.reqTot}건 (완료 ${c.reqDoneTot}건 / 진행 ${c.reqProgTot}건 / 대기·보류 ${Math.max(0, c.reqTot - c.reqDoneTot - c.reqProgTot)}건, 착수·완료율 ${reqRate}%)`);
+        c.subRows.forEach(s => {
+          L.push(`    - ${s.code} : 전체 ${s.reqs.length}건 (완료 ${s.reqDone} / 진행 ${s.reqProg} / 대기·보류 ${s.reqWait})`);
+        });
+      }
+      if (incVoc) {
+        L.push(`■ VOC 처리 현황 : 전체 ${c.vocTot}건 (완료·반영 ${c.vocDoneTot}건 / 진행 ${c.vocProgTot}건 / 대기·보류 ${Math.max(0, c.vocTot - c.vocDoneTot - c.vocProgTot)}건, 처리율 ${vocRate}%)`);
+        L.push(`■ 테스트 결함 현황 : 전체 ${c.defTot}건 (조치 완료 ${c.defDoneTot}건 / 미결 ${c.defOpenTot}건)`);
+        c.subRows.forEach(s => {
+          L.push(`    - ${s.code} : VOC ${s.vocs.length}건 (완료·반영 ${s.vocDone} / 미결 ${s.vocOpen.length}) · 결함 ${s.defs.length}건 (완료 ${s.defDone} / 미결 ${s.defOpen.length})`);
+        });
+      }
+    }
+  },
+
+  // [정형 ④] 금주 패치 실적 및 이후 패치 계획
+  _patchLines(incPatch, c, L) {
+    if (incPatch) {
+      const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
+      if (pWk.current.length || pWk.planned.length) {
+        L.push("");
+        L.push("3. 패치 진행 현황 및 향후 계획");
+        L.push(`■ 금주 진행 패치 (${pWk.current.length}건)`);
+        if (pWk.current.length) {
+          pWk.current.forEach(p => {
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
+          });
+        } else {
+          L.push("    - 해당 없음");
+        }
+        L.push(`■ 이후 패치 계획 (${pWk.planned.length}건)`);
+        if (pWk.planned.length) {
+          pWk.planned.forEach(p => {
+            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
+          });
+        } else {
+          L.push("    - 예정된 패치 없음");
+        }
+      }
+    }
+  },
+
+  // [서술형 ⑤] 서브시스템 하나의 금주 실적 문장들
+  _curSentences({ s, isCasual, incIssues, incVoc, incMtg, incPatch }) {
+    const curSents = [];
+    if (s.curSummary && s.curTasks.length) {
+      curSents.push(isCasual
+        ? `${s.curSummary} 중심으로 진행했으며, 주요 WBS 과업으로 ${s.curTasks.slice(0, 3).join(", ")} 등을 수행했습니다.`
+        : `${s.curSummary} 중심으로 추진하였으며, 주요 WBS 과업(${s.curTasks.slice(0, 3).join(", ")})을 수행함.`);
+    } else if (s.curSummary) {
+      curSents.push(isCasual ? `${s.curSummary} 중심으로 진행했습니다.` : `${s.curSummary} 중심으로 추진함.`);
+    } else if (s.curTasks.length) {
+      curSents.push(isCasual ? `WBS 과업은 ${s.curTasks.slice(0, 3).join(", ")} 중심으로 진행했습니다.` : `WBS 과업은 ${s.curTasks.slice(0, 3).join(", ")} 중심으로 추진함.`);
+    } else {
+      curSents.push(isCasual ? `현재 '${s.curPhase}' 단계를 계획 일정에 맞춰 정상 진행했습니다.` : `현재 '${s.curPhase}' 단계를 계획 일정에 따라 정상 추진함.`);
+    }
+
+    if (incIssues && (s.delayed.length || (s.issuesNotes && s.issuesNotes !== "특이사항 없음"))) {
+      const delTxt = (s.issuesNotes && s.issuesNotes !== "특이사항 없음")
+        ? s.issuesNotes
+        : s.delayed.slice(0, 2).map(t => `'${t.name}'(${Math.round(parseFloat(t.aProg) || 0)}%)`).join(", ");
+      curSents.push(isCasual ? `지연·현안 사항으로 ${delTxt} 건이 있어 만회 조치를 병행하고 있습니다.` : `지연·현안 사항인 ${delTxt} 건에 대해 만회 조치를 병행 중임.`);
+    }
+
+    if (incVoc && s.vocs.length) {
+      if (s.vocOpen.length) {
+        const vTop = s.vocOpen.slice(0, 2).map(v => `'${v.title}'(${v.action || v.status})`).join(", ");
+        curSents.push(isCasual ? `VOC는 전체 ${s.vocs.length}건 중 미결 ${s.vocOpen.length}건(${vTop})을 중심으로 처리 중입니다.` : `VOC는 전체 ${s.vocs.length}건 중 미결 ${s.vocOpen.length}건(${vTop})을 조치 중임.`);
+      } else {
+        curSents.push(isCasual ? `접수된 VOC ${s.vocs.length}건은 모두 처리 완료했습니다.` : `접수 VOC ${s.vocs.length}건 전량 처리 완료함.`);
+      }
+    }
+
+    if (incVoc && s.defs.length) {
+      if (s.defOpen.length) {
+        const dTop = s.defOpen.slice(0, 2).map(d => `'${d.title}'(${d.judge || d.severity || "결함"}, ${d.action || d.status || "수정 중"})`).join(", ");
+        curSents.push(isCasual ? `테스트 결함은 총 ${s.defs.length}건 중 ${s.defDone}건을 조치 완료했으며, 미결 ${s.defOpen.length}건(${dTop})을 수정·검증 중입니다.` : `테스트 결함 총 ${s.defs.length}건 중 ${s.defDone}건 조치 완료, 미결 ${s.defOpen.length}건(${dTop}) 수정·검증 중임.`);
+      } else {
+        curSents.push(isCasual ? `테스트 결함 ${s.defs.length}건은 모두 조치 및 검증을 완료했습니다.` : `테스트 결함 ${s.defs.length}건 전량 조치 완료함.`);
+      }
+    }
+
+    if (incMtg && s.mtgsCur.length) {
+      const mCurTxt = s.mtgsCur.slice(0, 2).map(m => `'${m.title}'(${String(m.date || "").slice(5)}${m.summary ? `, ${m.summary}` : ""})`).join(", ");
+      curSents.push(isCasual ? `회의는 ${mCurTxt}를 진행해 주요 협의 사항을 정리했습니다.` : `회의는 ${mCurTxt} 실시하여 주요 사항을 협의함.`);
+    }
+
+    if (incPatch && s.patchesCur.length) {
+      const pcTxt = s.patchesCur.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}(${p.status || "진행"})`).join(", ");
+      curSents.push(isCasual ? `패치는 ${pcTxt} 건을 반영했습니다.` : `패치는 ${pcTxt} 건 반영함.`);
+    }
+    return curSents;
+  },
+
+  // [서술형 ⑤] 서브시스템 하나의 차주 계획 문장들
+  _nextSentences(s, isCasual, incMtg, incPatch) {
+    const nxtSents = [];
+    if (s.nextSummary && s.nextTasks.length) {
+      nxtSents.push(isCasual
+        ? `${s.nextSummary} 중심으로 ${s.nextTasks.slice(0, 3).join(", ")} 과업을 추진할 예정입니다.`
+        : `${s.nextSummary} 중심으로 ${s.nextTasks.slice(0, 3).join(", ")} 과업 추진 예정임.`);
+    } else if (s.nextSummary) {
+      nxtSents.push(isCasual ? `${s.nextSummary} 중심으로 추진할 예정입니다.` : `${s.nextSummary} 추진 예정임.`);
+    } else if (s.nextTasks.length) {
+      nxtSents.push(isCasual ? `${s.nextTasks.slice(0, 3).join(", ")} 과업을 집중 진행할 예정입니다.` : `${s.nextTasks.slice(0, 3).join(", ")} 집중 추진 예정임.`);
+    }
+
+    if (incMtg && s.mtgsNext.length) {
+      const mNxtTxt = s.mtgsNext.slice(0, 2).map(m => `'${m.title}'(${String(m.date || "").slice(5)})`).join(", ");
+      nxtSents.push(isCasual ? `회의는 ${mNxtTxt} 일정이 예정되어 있습니다.` : `회의는 ${mNxtTxt} 예정임.`);
+    }
+
+    if (incPatch && s.patchesPlan.length) {
+      const ppTxt = s.patchesPlan.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}`).join(", ");
+      nxtSents.push(isCasual ? `패치는 ${ppTxt} 배포를 진행할 예정입니다.` : `패치는 ${ppTxt} 배포 예정임.`);
+    }
+    return nxtSents;
+  },
+
   generate(opts = {}) {
     const tone = opts.tone || this._tone || "casual";
     const incIssues = opts.includeIssues !== false;
@@ -181,80 +340,13 @@ var MailReport = {
     L.push("");
 
     // [정형 ②] 통합 → 분야별 → 서브시스템별 진척률 & 현재 진행단계
-    L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
-    L.push(`■ 통합 진척률 : 계획 ${c.totalPlan}% / 실적 ${c.totalAct}% / 달성률 ${c.totalRate}% - ${c.totalPhase}`);
-    const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (확정 기준선의 일정 · 가중치)
-    if (bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
-    c.domainRows.forEach(d => {
-      L.push(`■ ${d.domain} 분야 진척률 : 계획 ${d.pProg}% / 실적 ${d.aProg}% / 달성률 ${d.rate}% - ${d.curPhase}`);
-      d.subs.forEach(s => {
-        L.push(`    - ${s.code} : 계획 ${s.pProg}% / 실적 ${s.aProg}% / 달성률 ${s.rate}% - ${s.curPhase}`);
-      });
-    });
-
-    // 공정 진척 다음: 리스크 · 이슈 — 등록한 것 (현안을 넣을 때만)
-    if (incIssues && c.riskReport && c.riskReport.items.length) {
-      const items = c.riskReport.items || [];
-      L.push(`■ 리스크 · 이슈 (등록 ${items.length}건)`);
-      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${Who.name(r.owner) ? ` · ${Who.name(r.owner)}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
-      if (items.length > 10) L.push(`    - 외 ${items.length - 10}건은 첨부 보고서 참조`);
-    }
-
-    // 공정 진척 다음: 외부 의존 · 선행 현안 (현안을 넣을 때만)
-    if (incIssues && c.depReport.length) {
-      L.push(`■ 외부 의존 · 선행 현안 (${c.depReport.length}건)`);
-      c.depReport.slice(0, 10).forEach(r => {
-        const when = [r.date, r.left].filter(Boolean).join(" ");
-        L.push(`    - [${r.warn}] ${DepStatus.kindKo(r.kind)} ${r.id} ${r.title}${r.party ? ` (${r.party})` : ""}${when ? ` · ${when}` : ""}${r.action ? ` → ${r.action}` : ""}`);
-      });
-      if (c.depReport.length > 10) L.push(`    - 외 ${c.depReport.length - 10}건은 첨부 보고서 참조`);
-    }
+    this._progressLines(L, c, incIssues);
 
     // [정형 ③] 요구사항 · VOC · 테스트 결함 현황
-    if (incReq || incVoc) {
-      L.push("");
-      L.push("2. 요구사항 · VOC · 테스트 결함 현황");
-      const reqRate = c.reqTot ? Math.round(((c.reqDoneTot + c.reqProgTot) / c.reqTot) * 100) : 0;
-      const vocRate = c.vocTot ? Math.round((c.vocDoneTot / c.vocTot) * 100) : 100;
-      if (incReq) {
-        L.push(`■ 요구사항 진행 현황 : 전체 ${c.reqTot}건 (완료 ${c.reqDoneTot}건 / 진행 ${c.reqProgTot}건 / 대기·보류 ${Math.max(0, c.reqTot - c.reqDoneTot - c.reqProgTot)}건, 착수·완료율 ${reqRate}%)`);
-        c.subRows.forEach(s => {
-          L.push(`    - ${s.code} : 전체 ${s.reqs.length}건 (완료 ${s.reqDone} / 진행 ${s.reqProg} / 대기·보류 ${s.reqWait})`);
-        });
-      }
-      if (incVoc) {
-        L.push(`■ VOC 처리 현황 : 전체 ${c.vocTot}건 (완료·반영 ${c.vocDoneTot}건 / 진행 ${c.vocProgTot}건 / 대기·보류 ${Math.max(0, c.vocTot - c.vocDoneTot - c.vocProgTot)}건, 처리율 ${vocRate}%)`);
-        L.push(`■ 테스트 결함 현황 : 전체 ${c.defTot}건 (조치 완료 ${c.defDoneTot}건 / 미결 ${c.defOpenTot}건)`);
-        c.subRows.forEach(s => {
-          L.push(`    - ${s.code} : VOC ${s.vocs.length}건 (완료·반영 ${s.vocDone} / 미결 ${s.vocOpen.length}) · 결함 ${s.defs.length}건 (완료 ${s.defDone} / 미결 ${s.defOpen.length})`);
-        });
-      }
-    }
+    this._reqVocLines(incReq, incVoc, L, c);
 
     // [정형 ④] 금주 패치 실적 및 이후 패치 계획
-    if (incPatch) {
-      const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
-      if (pWk.current.length || pWk.planned.length) {
-        L.push("");
-        L.push("3. 패치 진행 현황 및 향후 계획");
-        L.push(`■ 금주 진행 패치 (${pWk.current.length}건)`);
-        if (pWk.current.length) {
-          pWk.current.forEach(p => {
-            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "진행전"}`);
-          });
-        } else {
-          L.push("    - 해당 없음");
-        }
-        L.push(`■ 이후 패치 계획 (${pWk.planned.length}건)`);
-        if (pWk.planned.length) {
-          pWk.planned.forEach(p => {
-            L.push(`    - [${p.patchDate || "-"}] (${p.system || "-"}) ${p.title || "-"} | 대상: ${PatchList.formatTargets(p.targets)} | 상태: ${p.status || "예정"}`);
-          });
-        } else {
-          L.push("    - 예정된 패치 없음");
-        }
-      }
-    }
+    this._patchLines(incPatch, c, L);
 
     // [서술형 ⑤] 서브시스템별 금주 실적 / 차주 계획 2줄 분리 설명체 보고 (WBS · VOC · 결함 · 회의 · 패치)
     L.push("");
@@ -264,78 +356,13 @@ var MailReport = {
       L.push(`■ ${s.code}${pmTxt}`);
 
       // ── [금주 실적] 문단 ──
-      const curSents = [];
-      if (s.curSummary && s.curTasks.length) {
-        curSents.push(isCasual
-          ? `${s.curSummary} 중심으로 진행했으며, 주요 WBS 과업으로 ${s.curTasks.slice(0, 3).join(", ")} 등을 수행했습니다.`
-          : `${s.curSummary} 중심으로 추진하였으며, 주요 WBS 과업(${s.curTasks.slice(0, 3).join(", ")})을 수행함.`);
-      } else if (s.curSummary) {
-        curSents.push(isCasual ? `${s.curSummary} 중심으로 진행했습니다.` : `${s.curSummary} 중심으로 추진함.`);
-      } else if (s.curTasks.length) {
-        curSents.push(isCasual ? `WBS 과업은 ${s.curTasks.slice(0, 3).join(", ")} 중심으로 진행했습니다.` : `WBS 과업은 ${s.curTasks.slice(0, 3).join(", ")} 중심으로 추진함.`);
-      } else {
-        curSents.push(isCasual ? `현재 '${s.curPhase}' 단계를 계획 일정에 맞춰 정상 진행했습니다.` : `현재 '${s.curPhase}' 단계를 계획 일정에 따라 정상 추진함.`);
-      }
-
-      if (incIssues && (s.delayed.length || (s.issuesNotes && s.issuesNotes !== "특이사항 없음"))) {
-        const delTxt = (s.issuesNotes && s.issuesNotes !== "특이사항 없음")
-          ? s.issuesNotes
-          : s.delayed.slice(0, 2).map(t => `'${t.name}'(${Math.round(parseFloat(t.aProg) || 0)}%)`).join(", ");
-        curSents.push(isCasual ? `지연·현안 사항으로 ${delTxt} 건이 있어 만회 조치를 병행하고 있습니다.` : `지연·현안 사항인 ${delTxt} 건에 대해 만회 조치를 병행 중임.`);
-      }
-
-      if (incVoc && s.vocs.length) {
-        if (s.vocOpen.length) {
-          const vTop = s.vocOpen.slice(0, 2).map(v => `'${v.title}'(${v.action || v.status})`).join(", ");
-          curSents.push(isCasual ? `VOC는 전체 ${s.vocs.length}건 중 미결 ${s.vocOpen.length}건(${vTop})을 중심으로 처리 중입니다.` : `VOC는 전체 ${s.vocs.length}건 중 미결 ${s.vocOpen.length}건(${vTop})을 조치 중임.`);
-        } else {
-          curSents.push(isCasual ? `접수된 VOC ${s.vocs.length}건은 모두 처리 완료했습니다.` : `접수 VOC ${s.vocs.length}건 전량 처리 완료함.`);
-        }
-      }
-
-      if (incVoc && s.defs.length) {
-        if (s.defOpen.length) {
-          const dTop = s.defOpen.slice(0, 2).map(d => `'${d.title}'(${d.judge || d.severity || "결함"}, ${d.action || d.status || "수정 중"})`).join(", ");
-          curSents.push(isCasual ? `테스트 결함은 총 ${s.defs.length}건 중 ${s.defDone}건을 조치 완료했으며, 미결 ${s.defOpen.length}건(${dTop})을 수정·검증 중입니다.` : `테스트 결함 총 ${s.defs.length}건 중 ${s.defDone}건 조치 완료, 미결 ${s.defOpen.length}건(${dTop}) 수정·검증 중임.`);
-        } else {
-          curSents.push(isCasual ? `테스트 결함 ${s.defs.length}건은 모두 조치 및 검증을 완료했습니다.` : `테스트 결함 ${s.defs.length}건 전량 조치 완료함.`);
-        }
-      }
-
-      if (incMtg && s.mtgsCur.length) {
-        const mCurTxt = s.mtgsCur.slice(0, 2).map(m => `'${m.title}'(${String(m.date || "").slice(5)}${m.summary ? `, ${m.summary}` : ""})`).join(", ");
-        curSents.push(isCasual ? `회의는 ${mCurTxt}를 진행해 주요 협의 사항을 정리했습니다.` : `회의는 ${mCurTxt} 실시하여 주요 사항을 협의함.`);
-      }
-
-      if (incPatch && s.patchesCur.length) {
-        const pcTxt = s.patchesCur.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}(${p.status || "진행"})`).join(", ");
-        curSents.push(isCasual ? `패치는 ${pcTxt} 건을 반영했습니다.` : `패치는 ${pcTxt} 건 반영함.`);
-      }
+      const curSents = this._curSentences({ s, isCasual, incIssues, incVoc, incMtg, incPatch });
 
       L.push("  - 금주 실적 : " + curSents.join(" "));
 
       // ── [차주 계획] 문단 (다음 줄 분리) ──
       if (incNext) {
-        const nxtSents = [];
-        if (s.nextSummary && s.nextTasks.length) {
-          nxtSents.push(isCasual
-            ? `${s.nextSummary} 중심으로 ${s.nextTasks.slice(0, 3).join(", ")} 과업을 추진할 예정입니다.`
-            : `${s.nextSummary} 중심으로 ${s.nextTasks.slice(0, 3).join(", ")} 과업 추진 예정임.`);
-        } else if (s.nextSummary) {
-          nxtSents.push(isCasual ? `${s.nextSummary} 중심으로 추진할 예정입니다.` : `${s.nextSummary} 추진 예정임.`);
-        } else if (s.nextTasks.length) {
-          nxtSents.push(isCasual ? `${s.nextTasks.slice(0, 3).join(", ")} 과업을 집중 진행할 예정입니다.` : `${s.nextTasks.slice(0, 3).join(", ")} 집중 추진 예정임.`);
-        }
-
-        if (incMtg && s.mtgsNext.length) {
-          const mNxtTxt = s.mtgsNext.slice(0, 2).map(m => `'${m.title}'(${String(m.date || "").slice(5)})`).join(", ");
-          nxtSents.push(isCasual ? `회의는 ${mNxtTxt} 일정이 예정되어 있습니다.` : `회의는 ${mNxtTxt} 예정임.`);
-        }
-
-        if (incPatch && s.patchesPlan.length) {
-          const ppTxt = s.patchesPlan.slice(0, 2).map(p => `[${String(p.patchDate || "").slice(5)}] ${p.title}`).join(", ");
-          nxtSents.push(isCasual ? `패치는 ${ppTxt} 배포를 진행할 예정입니다.` : `패치는 ${ppTxt} 배포 예정임.`);
-        }
+        const nxtSents = this._nextSentences(s, isCasual, incMtg, incPatch);
 
         if (nxtSents.length) {
           L.push("  - 차주 계획 : " + nxtSents.join(" "));

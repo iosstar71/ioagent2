@@ -1,8 +1,8 @@
 // 주간보고 PPT 장표 부품: 투입 인력 · 도메인 요약 · 서브시스템별 주간보고 장표 (ExecDeck.SLIDES — 도구 K 는 deck-kit.js)
 Object.assign(ExecDeck.SLIDES, {
   staffing(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c } = K;
+    const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, addSlide, mark } = K;
     // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
     const stfRows = Array.isArray(staffingData) ? staffingData : [];
     if (on("staffing") && stfRows.length) {
@@ -83,8 +83,8 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   domains(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c } = K;
+    const { W, on, TYPO, CLR, T, p, num, rateLevel, rateColor, statusInfo, headA4, drawTable, addSlide, mark, rows } = K;
     // 도메인별 서브시스템 요약: 서브시스템 한 줄씩 (진척 · 상태 · 지연 · 금주 요약 · 현안) — 도메인마다 묶음 머리 줄, 넘치면 (계속) 장
     //  서브시스템이 25개면 서브시스템별 장 25장 대신 2 ~ 3장
     if (on("domains") && rows.length) {
@@ -121,8 +121,8 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   sys(K) {
-    const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { c, opt } = K;
+    const { W, on, rmStyle, TYPO, CLR, T, R, p, num, pageTitle, rateLevel, rateColor, refDate, axis, xOf, wbsAll, headA4, drawTable, addSlide, drawRoadmapLane, phasesOf, hasCross, slides, toc, rows } = K;
     const sysStart = slides.length + 1;
     if (on("sys") && c.sysReps.length) toc.push(["서브시스템별 주간보고", sysStart]);
     (on("sys") ? c.sysReps : []).forEach(rep => {

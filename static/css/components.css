@@ -2041,7 +2041,7 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
 .sync-ask-msg { white-space: pre-line; line-height: 1.6; }
 .mm-good { color: var(--chart-good-text); }
 
-/* VOC 현황 막대 · 게시판 칸반 · 공지 · 회의 달력 (예전 인라인 스타일) */
+/* VOC 현황 막대 · 게시판 칸반 · 공지 (예전 인라인 스타일) */
 @layer state {
   .voc-bar { display: flex; align-items: center; gap: 8px; }
   .voc-bar-track { flex: 1; height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
@@ -2062,16 +2062,43 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
   .btn.feed-channel-chip { font-size: var(--fs-xs, 11px); padding: 4px 9px; border-radius: 4px; }
   .step-card.notice-card { border: 1px solid var(--line); background: var(--card); margin-bottom: 12px; padding: 14px 18px; border-radius: 8px; }
   .step-card.notice-card.pinned { border: 2px solid var(--warn); background: var(--warn-bg); }
-  .cal-meeting-pill { --st: var(--primary); display: flex; align-items: center; gap: 4px; padding: 3px 6px; margin-bottom: 4px; border-radius: 4px; border: 1px solid var(--line); border-left: 3.5px solid var(--st); background: var(--lvl-2-bg); cursor: pointer; }
-  .cal-meeting-pill.done { --st: var(--ok); background: var(--ok-bg); }
-  .cal-meeting-pill.canceled { --st: var(--muted); background: var(--sub); }
-  .cal-sys-tag { color: var(--on-primary); padding: 1px 4px; border-radius: 3px; font-size: var(--fs-2xs, 10px); font-weight: 800; flex-shrink: 0; }
-  .cal-day-num { font-size: var(--fs-sm, 12px); font-weight: 800; color: var(--text); }
+}
+/* 회의 달력 (meeting-schedule.js) — 달력 규칙은 여기 한 곳 */
+@layer state {
+  .cal-container { width: 100%; box-sizing: border-box; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); }
+  .cal-nav-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; background: var(--lvl-1-bg); color: var(--text); border-bottom: 2px solid var(--primary); transition: all 0.2s ease; }
+  .cal-month { color: var(--primary); font-weight: 800; }
+  .cal-header-row, .cal-days-grid { display: grid; grid-template-columns: repeat(7, 1fr); width: 100%; box-sizing: border-box; }
+  .cal-header-row { background: var(--lvl-1-bg); border-bottom: 2px solid var(--line); }
+  .cal-header-cell { padding: 10px 4px; text-align: center; font-size: var(--fs-base, 13px); font-weight: 800; color: var(--text); background: var(--lvl-1-bg); border-right: 1px solid var(--line); }
+  .cal-header-cell:last-child { border-right: none; }
+  .cal-header-cell.sunday { color: var(--bad); background: var(--bad-bg); }
+  .cal-header-cell.saturday { color: var(--primary); background: var(--primary-tint); }
+  .cal-days-grid { background: var(--line); gap: 1px; }
+  .cal-cell { display: flex; flex-direction: column; min-height: 96px; padding: 6px; box-sizing: border-box; background: var(--card); color: var(--text); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: pointer; transition: background 0.15s ease, transform 0.1s ease; }
+  .cal-cell:nth-child(7n) { border-right: none; }
+  .cal-cell.empty { background: var(--bg); opacity: 0.55; cursor: default; }
+  .cal-cell.today-cell { background: var(--lvl-2-bg); border: 2px solid var(--primary); outline: 2px solid var(--primary); z-index: 1; }
+  .cal-cell.is-holiday { background: rgba(239, 68, 68, 0.12); }
+  .cal-cell.is-holiday.custom { background: rgba(245, 158, 11, 0.12); }
+  .cal-cell:not(.empty, .today-cell):hover { background: var(--lvl-3-bg); }
+  .cal-date-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .cal-day-num { font-size: var(--fs-sm, 12px); font-weight: 800; color: var(--text); padding: 1px 4px; border-radius: 4px; line-height: 1; }
   .cal-day-num.sun { color: var(--chart-bad-text); }
   .cal-day-num.sat { color: var(--primary); }
-  .cal-day-num.badge-today { color: var(--on-primary); }
-  .cal-holiday-tag { background: var(--bad-bg); color: var(--chart-bad-text); font-size: var(--fs-2xs, 10px); padding: 1px 5px; border-radius: 4px; font-weight: bold; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; display: inline-block; }
+  .cal-day-num.badge-today { width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--blue-600); color: var(--on-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); }
+  .cal-holiday-tag { background: var(--bad-bg); color: var(--chart-bad-text); border: 1px solid var(--red-300); font-size: var(--fs-2xs, 10px); padding: 1px 5px; border-radius: 4px; font-weight: bold; margin-left: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; display: inline-block; }
   .cal-holiday-tag.custom { background: var(--warn-bg); color: var(--chart-warn-text); }
+  .cal-quick-add-btn { opacity: 0; transition: opacity 0.1s; background: transparent; border: none; font-size: var(--fs-base, 13px); font-weight: bold; color: var(--muted); cursor: pointer; padding: 0 4px; line-height: 1; border-radius: 3px; }
+  .cal-cell:hover .cal-quick-add-btn { opacity: 1; color: var(--primary); }
+  .cal-meetings-list { display: flex; flex-direction: column; gap: 3px; overflow-y: auto; max-height: 80px; }
+  .cal-meeting-pill { --st: var(--primary); display: flex; align-items: center; gap: 4px; padding: 3px 6px; margin-bottom: 4px; border-radius: 4px; border: 1px solid var(--line); border-left: 3.5px solid var(--st); background: var(--lvl-2-bg); color: var(--text); font-size: var(--fs-xs, 11px); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); transition: transform 0.1s ease, box-shadow 0.1s ease; }
+  .cal-meeting-pill:hover { transform: translateY(-1px); box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12); }
+  .cal-meeting-pill.done { --st: var(--ok); background: var(--ok-bg); }
+  .cal-meeting-pill.canceled { --st: var(--muted); background: var(--sub); opacity: 0.65; }
+  .cal-sys-tag { background: var(--sys-color); color: var(--on-primary); padding: 1px 4px; border-radius: 3px; font-size: var(--fs-2xs, 10px); font-weight: 800; flex-shrink: 0; }
+  .cal-time { font-size: var(--fs-2xs, 10px); color: var(--text-sub); font-weight: 700; flex-shrink: 0; }
+  .cal-title { font-size: var(--fs-xs, 11px); font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 }
 /* 공통 꾸밈 클래스 2 — 예전 인라인 스타일 (이름: u-<속성>-<값>). 화면별 규칙보다 뒤 레이어라 인라인처럼 이김 */
 @layer state {

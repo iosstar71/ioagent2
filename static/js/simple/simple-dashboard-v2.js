@@ -428,75 +428,14 @@ var SimpleDashboardV2 = {
     return { refDate, systems, reqs, reqDone, reqOpen, reqDelayed, vocs, vocDone, vocOpen, vocDelayed, defs, defDone, defOpen, defSevere, defDelayed, acts, actDone, actOpen, actDelayed, delayItems };
   },
 
-  renderOps() {
-    this._bind();
-    const root = document.getElementById("opsV2Root");
-    if (!root) return;
-    const f = this._opsFilter;
-    const d = this._collectOpsData(f);
-    const esc = this._esc.bind(this);
-    const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
-
-    const filteredDelays = f.kind === "ALL" ? d.delayItems : d.delayItems.filter(x => x.kind === f.kind);   // 외부 의존 · 선행 Task 는 DepStatus 표
+  // 지연 · 미결 현황 카드 (구분 단추 · 표 — 외부 의존 · 선행 Task 는 DepStatus 의 표)
+  _opsTrackerHtml(f, d, dc) {
+    const esc = this._esc.bind(this), openTracker = !!this._opsSecOpen.tracker;
     const chipCls = (k, bad) => `neo-chip${bad ? " bad" : ""}${f.kind === k ? " active" : ""}`;
-
-    let subsysDelayTotal = 0;
-    const sysRows = d.systems.map(sys => {
-      const sr = d.reqs.filter(x => x.system === sys);
-      const srDone = sr.filter(x => Metrics.isDone(x)).length;
-      const sv = d.vocs.filter(x => x.system === sys);
-      const svOpen = sv.filter(x => !Metrics.isDone(x)).length;
-      const svDel = d.vocDelayed.filter(x => x.system === sys).length;
-      const sd = d.defs.filter(x => x.system === sys);
-      const sdOpen = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x)))).length;
-      const sdSev = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))) && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
-      const sdDel = d.defDelayed.filter(x => x.system === sys).length;
-      const sa = d.acts.filter(x => x.system === sys);
-      const saOpen = sa.filter(x => !x.done).length;
-      const saDel = d.actDelayed.filter(x => x.system === sys).length;
-      const totDel = svDel + sdDel + saDel;
-      subsysDelayTotal += totDel;
-      return `<tr>
-        <td class="u-tl"><b>${esc(sys)}</b></td>
-        <td>${srDone}/${sr.length} (${pct(srDone, sr.length)}%)</td>
-        <td>미결 ${svOpen}/${sv.length}${svDel ? ` · <b class="u-c-danger">지연 ${svDel}</b>` : ""}</td>
-        <td>미결 ${sdOpen}/${sd.length}${sdSev ? ` · <b class="u-c-danger">심각 ${sdSev}</b>` : ""}${sdDel ? ` · <b class="u-c-danger">지연 ${sdDel}</b>` : ""}</td>
-        <td>미결 ${saOpen}/${sa.length}${saDel ? ` · <b class="u-c-danger">지연 ${saDel}</b>` : ""}</td>
-        <td>${totDel ? `<b class="u-c-danger">${totDel}건</b>` : "0건"}</td>
-      </tr>`;
-    }).join("");
-
-    const openTracker = !!this._opsSecOpen.tracker;
-    const openSubsys = !!this._opsSecOpen.subsys;
-    const openPatch = !!this._opsSecOpen.patch;
-    const allOpsOpen = openTracker && openSubsys && openPatch;
-    // 외부 의존 · 선행 Task (DepStatus) — 도메인 · 서브시스템 필터를 그대로
-    const dc = DepStatus.collect(f.domain === "ALL" && f.system === "ALL" ? null : d.systems);
     const trackerBrief = d.delayItems.length
       ? `<span class="wr-brief-warn">지연 ${d.delayItems.length}건</span> · REQ ${d.reqDelayed.length} · VOC ${d.vocDelayed.length} · 결함 ${d.defDelayed.length} · AI ${d.actDelayed.length}`
       : "지연 0건";
-    const subsysBrief = `${d.systems.length}개 서브시스템 · 지연 합계 ${subsysDelayTotal ? `<span class="wr-brief-warn">${subsysDelayTotal}건</span>` : "0건"}`;
-
-    root.innerHTML = `
-      ${this._filterBarHtml("ops", f, `
-        <div class="filter-item u-ml-auto u-flex u-gap-8 u-ai-center">
-          <span class="list-summary">기준일 ${esc(d.refDate)} · 통합 지연 <b class="u-c-danger">${d.delayItems.length}건</b></span>
-          <button type="button" class="btn btn-sm" data-btn="neutral" data-v2-act="ops-sec-all">${allOpsOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침"}</button>
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-v2-act="export-delay-xlsx">📥 지연 통합 엑셀</button>
-        </div>
-      `)}
-
-      ${this._lineBanner([
-        { label: "요구사항 미결", n: d.reqOpen, of: d.reqs.length, bad: d.reqDelayed.length, badLabel: "연계 WBS 지연", kind: "요구사항" },
-        { label: "VOC 미결", n: d.vocOpen, of: d.vocs.length, bad: d.vocDelayed.length, badLabel: "목표일 지연", kind: "VOC" },
-        { label: "테스트 결함 미결", n: d.defOpen, of: d.defs.length, bad: d.defSevere, badLabel: "심각", kind: "결함" },
-        { label: "Action Item 미결", n: d.actOpen, of: d.acts.length, bad: d.actDelayed.length, badLabel: "기한 지연", kind: "Action Item" },
-        { label: "외부 의존 미완료", n: dc.stats.open, bad: dc.stats.late, badLabel: "지연", kind: "외부 의존" },
-        { label: "선행 영향 Task", n: dc.predStats.tasks, bad: dc.predStats.delayed, badLabel: "선행 지연", kind: "선행 Task" }
-      ])}
-
-      ${RiskIssue.cardHtml(f.domain === "ALL" && f.system === "ALL" ? null : d.systems)}
-
+    return `
       <div class="card u-mb-12 wr-sec-card${openTracker ? "" : " is-collapsed"}" data-ops-sec="tracker">
         <div class="card-title wr-sec-head u-flex u-jc-between u-ai-center u-wrap u-gap-8">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="tracker" aria-expanded="${openTracker ? "true" : "false"}">
@@ -525,8 +464,40 @@ var SimpleDashboardV2 = {
             </table>
           </div>`}
         </div>
-      </div>
+      </div>`;
+  },
 
+  // 서브시스템별 요구사항 · VOC · 결함 · Action Item 요약 카드
+  _opsSubsysHtml(d) {
+    const esc = this._esc.bind(this), openSubsys = !!this._opsSecOpen.subsys;
+    const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
+    let subsysDelayTotal = 0;
+    const sysRows = d.systems.map(sys => {
+      const sr = d.reqs.filter(x => x.system === sys);
+      const srDone = sr.filter(x => Metrics.isDone(x)).length;
+      const sv = d.vocs.filter(x => x.system === sys);
+      const svOpen = sv.filter(x => !Metrics.isDone(x)).length;
+      const svDel = d.vocDelayed.filter(x => x.system === sys).length;
+      const sd = d.defs.filter(x => x.system === sys);
+      const sdOpen = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x)))).length;
+      const sdSev = sd.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))) && (Metrics.defectJudgeOf(x) === "결함(심각)")).length;
+      const sdDel = d.defDelayed.filter(x => x.system === sys).length;
+      const sa = d.acts.filter(x => x.system === sys);
+      const saOpen = sa.filter(x => !x.done).length;
+      const saDel = d.actDelayed.filter(x => x.system === sys).length;
+      const totDel = svDel + sdDel + saDel;
+      subsysDelayTotal += totDel;
+      return `<tr>
+        <td class="u-tl"><b>${esc(sys)}</b></td>
+        <td>${srDone}/${sr.length} (${pct(srDone, sr.length)}%)</td>
+        <td>미결 ${svOpen}/${sv.length}${svDel ? ` · <b class="u-c-danger">지연 ${svDel}</b>` : ""}</td>
+        <td>미결 ${sdOpen}/${sd.length}${sdSev ? ` · <b class="u-c-danger">심각 ${sdSev}</b>` : ""}${sdDel ? ` · <b class="u-c-danger">지연 ${sdDel}</b>` : ""}</td>
+        <td>미결 ${saOpen}/${sa.length}${saDel ? ` · <b class="u-c-danger">지연 ${saDel}</b>` : ""}</td>
+        <td>${totDel ? `<b class="u-c-danger">${totDel}건</b>` : "0건"}</td>
+      </tr>`;
+    }).join("");
+    const subsysBrief = `${d.systems.length}개 서브시스템 · 지연 합계 ${subsysDelayTotal ? `<span class="wr-brief-warn">${subsysDelayTotal}건</span>` : "0건"}`;
+    return `
       <div class="card u-mt-12 wr-sec-card${openSubsys ? "" : " is-collapsed"}" data-ops-sec="subsys">
         <div class="card-title wr-sec-head">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="subsys" aria-expanded="${openSubsys ? "true" : "false"}">
@@ -545,14 +516,17 @@ var SimpleDashboardV2 = {
             </table>
           </div>
         </div>
-      </div>
+      </div>`;
+  },
 
-      ${(() => {
-        const wk = PatchList.forWeek(null, null, d.allowedSystems || null);
-        const rowFn = arr => arr.length
-          ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
-          : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
-        return `
+  // 패치 카드 (금주 진행 · 이후 계획) — systems: 고른 도메인 · 서브시스템 (null = 전체)
+  _opsPatchHtml(systems) {
+    const esc = this._esc.bind(this), openPatch = !!this._opsSecOpen.patch;
+    const wk = PatchList.forWeek(null, null, systems);
+    const rowFn = arr => arr.length
+      ? arr.slice(0, 8).map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
+    return `
       <div class="card u-mt-12 wr-sec-card${openPatch ? "" : " is-collapsed"}" data-ops-sec="patch">
         <div class="card-title wr-sec-head">
           <button type="button" class="wr-sec-toggle" data-v2-act="ops-sec-toggle" data-v2-sec="patch" aria-expanded="${openPatch ? "true" : "false"}">
@@ -575,8 +549,43 @@ var SimpleDashboardV2 = {
           </div>
         </div>
       </div>`;
-      })()}
+  },
+
+  renderOps() {
+    this._bind();
+    const root = document.getElementById("opsV2Root");
+    if (!root) return;
+    const f = this._opsFilter;
+    const d = this._collectOpsData(f);
+    const esc = this._esc.bind(this);
+    const allOpsOpen = ["tracker", "subsys", "patch"].every(k => this._opsSecOpen[k]);
+    // 외부 의존 · 선행 Task · 리스크 · 패치도 도메인 · 서브시스템 필터를 그대로
+    const systems = f.domain === "ALL" && f.system === "ALL" ? null : d.systems;
+    const dc = DepStatus.collect(systems);
+
+    root.innerHTML = `
+      ${this._filterBarHtml("ops", f, `
+        <div class="filter-item u-ml-auto u-flex u-gap-8 u-ai-center">
+          <span class="list-summary">기준일 ${esc(d.refDate)} · 통합 지연 <b class="u-c-danger">${d.delayItems.length}건</b></span>
+          <button type="button" class="btn btn-sm" data-btn="neutral" data-v2-act="ops-sec-all">${allOpsOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침"}</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-v2-act="export-delay-xlsx">📥 지연 통합 엑셀</button>
+        </div>
+      `)}
+
+      ${this._lineBanner([
+        { label: "요구사항 미결", n: d.reqOpen, of: d.reqs.length, bad: d.reqDelayed.length, badLabel: "연계 WBS 지연", kind: "요구사항" },
+        { label: "VOC 미결", n: d.vocOpen, of: d.vocs.length, bad: d.vocDelayed.length, badLabel: "목표일 지연", kind: "VOC" },
+        { label: "테스트 결함 미결", n: d.defOpen, of: d.defs.length, bad: d.defSevere, badLabel: "심각", kind: "결함" },
+        { label: "Action Item 미결", n: d.actOpen, of: d.acts.length, bad: d.actDelayed.length, badLabel: "기한 지연", kind: "Action Item" },
+        { label: "외부 의존 미완료", n: dc.stats.open, bad: dc.stats.late, badLabel: "지연", kind: "외부 의존" },
+        { label: "선행 영향 Task", n: dc.predStats.tasks, bad: dc.predStats.delayed, badLabel: "선행 지연", kind: "선행 Task" }
+      ])}
+      ${RiskIssue.cardHtml(systems)}
+      ${this._opsTrackerHtml(f, d, dc)}
+      ${this._opsSubsysHtml(d)}
+      ${this._opsPatchHtml(systems)}
     `;
+    const filteredDelays = f.kind === "ALL" ? d.delayItems : d.delayItems.filter(x => x.kind === f.kind);   // 외부 의존 · 선행 Task 는 DepStatus 표
     // 목록 공통 엔진 (줄이 많으면 보이는 부분만 · 찾기)
     if (document.getElementById("v2DelayAllBody")) VList.render("v2DelayAllBody", filteredDelays, { key: x => x.id, row: x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.id)}">
                       <td><b>${esc(x.kind)}</b></td>
