@@ -7,6 +7,7 @@ const ROOT = path.join(__dirname, "..");
 const { chromium } = require("playwright");
 const { startStatic } = require(path.join(ROOT, "tools/measure_speed.js"));
 const RAW = process.argv[2], OUT = process.argv[3], PROBE = process.argv.includes("--probe");
+const NAME = JSON.parse(fs.readFileSync(RAW, "utf8")).projectName;
 (async () => {
   const srv = await startStatic();
   const browser = await chromium.launch();
@@ -30,7 +31,7 @@ const RAW = process.argv[2], OUT = process.argv[3], PROBE = process.argv.include
   await page.evaluate(() => { try { closePromptDialog(true); } catch (e) {} }); await page.waitForTimeout(1500);
   const list = await page.evaluate(() => ProjectContext.localList());
   console.log("projects", JSON.stringify(list.map(x => [x.id, x.name])));
-  const pid = list.find(x => /대형 시험/.test(x.name)).id;
+  const pid = list.find(x => x.name === NAME).id;
   if (await page.evaluate(() => ProjectContext.current) !== pid) { await page.evaluate(pid => ProjectManager.switchTo(pid), pid); await page.waitForTimeout(3000); }
   if (await page.evaluate(() => document.getElementById("securityLockOverlay").style.display !== "none")) await login("Mfg2027x!", pid);
   await page.waitForTimeout(1000);
@@ -46,7 +47,7 @@ const RAW = process.argv[2], OUT = process.argv[3], PROBE = process.argv.include
     const span = {}; wbsData.filter(t => +t.level === 1).forEach(t => { span[t.system] = [t.pStart, t.pEnd]; });
     const from = probe ? idx - 1 : 0;
     for (let i = from; i <= idx; i++) {
-      const w = weeks[i], last = i === idx;
+      const w = weeks[i], last = i === idx && orig < projectConfig.projectEndDate;   // 끝난 사업(기준일 = 종료일)은 마지막 주도 작성 완료
       const active = subsystemsMeta.map(s => s.code).filter(c => span[c] && span[c][0] <= w.endDate && span[c][1] >= w.startDate);
       const scopes = last ? [["ALL", ""]] : active.map(c => ["SYS", c]).concat([["ALL", ""]]);
       for (const [scope, val] of scopes) {
