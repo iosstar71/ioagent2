@@ -595,6 +595,21 @@ async function main() {
     });
     check("Progress: the S-curve bar of the reference week shows the same rate as the banner; no 'on track' next to 'delayed', no comparison-only wording",
       hero.rate === hero.last && !/지연/.test(hero.gap) && !/비교용|🆕/.test(hero.head), JSON.stringify({ ...hero, head: 0 }));
+    // 지연 건수: 진척 현황 = WBS 상태 — 기준값 바로 아래(4%p)는 지연이 아니고, 기준값을 바꾸면 두 화면이 함께 바뀜
+    const late = await wc.evaluate(() => {
+      const t = wbsData.find(x => x.isLeaf && x.pProg >= 20 && x.pProg < 100 && x.pEnd > projectConfig.reportDate);
+      const was = { a: t.aProg, g: projectConfig.delayGap }, ref = projectConfig.reportDate;
+      const at = (a, g) => {
+        t.aProg = a; projectConfig.delayGap = g; WBSEngine.applyStatus(wbsData, ref); SimpleDashboardV2.renderProgress();
+        const seg = [...document.querySelectorAll("#tab-progress-v2 .ops-line-seg")].find(e => /지연 Task/.test(e.textContent));
+        return { one: SimpleDashboardV2._isWbsDelayed(t, ref), dash: +seg.querySelector("b").textContent, wbs: wbsData.filter(x => x.isLeaf && x.status === "지연").length };
+      };
+      const out = [at(t.pProg - 4, 5), at(t.pProg - 5, 5), at(t.pProg - 5, 10)];
+      t.aProg = was.a; projectConfig.delayGap = was.g; WBSEngine.applyStatus(wbsData, ref); SimpleDashboardV2.renderProgress();
+      return out;
+    });
+    check("Progress: the delayed Task count is the WBS count and follows the delay gap setting (4%p is not delayed at 5%p)",
+      late.every(x => x.dash === x.wbs) && !late[0].one && late[1].one && !late[2].one, JSON.stringify(late));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

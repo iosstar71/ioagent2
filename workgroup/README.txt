@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.9.57 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v0.9.58 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -33,7 +33,8 @@ PM Hub — IOSTAR-PM Workgroup v0.9.57 (사내망 서버 판 · SQLite DB · 서
   6) DB 파일(data/)은 서버의 로컬 디스크에 (네트워크 드라이브 금지)
 
 ■ [업그레이드 · 초기화]
-  - 새 버전: 서버를 멈추고 zip 을 같은 폴더에 덮어쓴 뒤 다시 실행. data/ (DB) · conf/app.ini · upload/ 는 그대로
+  - 새 버전: 서버를 멈추고 conf/app.ini 를 따로 복사해 둔 뒤 zip 을 같은 폴더에 덮어씀. data/ (DB) · upload/ 는 그대로
+    ※ conf/app.ini 는 초기값으로 바뀜 — 포트 · 보안 · 회사 로그인 등 바꿔 쓰던 값을 복사본에서 옮긴 뒤 다시 실행
     → 멤버가 화면을 열면(또는 창으로 돌아오면) 서버 버전이 바뀐 것을 알아채고 "새 버전" 을 한 번 알림
   - 덮어쓰기 전 data/wbs_enterprise.db 를 복사해 두면 그대로 되돌릴 수 있음
   - 처음 상태로: 서버를 멈추고 data/wbs_enterprise.db 를 지우고 다시 실행 (admin / 1234 하나만 남음)

@@ -42,17 +42,8 @@ var SimpleDashboardV2 = {
     return `<div class="ops-line u-mb-12">${items.map(seg).join('<span class="ops-line-dot">·</span>')}</div>`;
   },
 
-  // WBS 화면(wbs-engine.js / wbs-table.js)과 100% 동일한 지연 판정 기준
-  _isWbsDelayed(t, refDate) {
-    if (!t) return false;
-    if (t.status === "지연") return true;
-    const p = parseFloat(t.pProg) || 0;
-    const a = parseFloat(t.aProg) || 0;
-    if (a >= 100) return false;
-    if (t.pEnd && t.pEnd < refDate) return true;
-    if (p > 0 && a < p) return true;
-    return false;
-  },
+  // 지연 판정은 WBS 화면과 같은 엔진 하나 — 지연 기준(%p)은 프로젝트 설정을 따름
+  _isWbsDelayed(t, refDate) { return !!t && WBSEngine.getTaskStatus(t, refDate).code === "delayed"; },
 
   _bind() {
     if (this._bound) return;

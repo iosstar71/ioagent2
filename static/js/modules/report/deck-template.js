@@ -84,10 +84,7 @@ var DeckTemplate = {
 
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
-    const isDelayed = t => {
-      if (SimpleDashboardV2._isWbsDelayed) return SimpleDashboardV2._isWbsDelayed(t, refDate);
-      return t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100);
-    };
+    const isDelayed = t => WBSEngine.getTaskStatus(t, refDate).code === "delayed";
     const delayed = leaves.filter(isDelayed);
     const sysList = (getAllSubsystemNames());
 
