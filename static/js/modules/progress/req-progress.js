@@ -25,6 +25,16 @@ var ReqProgress = {
 
   isOpen(sys) { return this._open[sys] === undefined ? this._isReq(sys) : this._open[sys]; },
   toggle(sys) { this._open[sys] = !this.isOpen(sys); this.render(this._systems); },
+  // 머리글 [서브시스템]: 하나라도 펼쳐져 있으면 모두 접고, 다 접혀 있으면 모두 펼침
+  toggleAll() {
+    const list = this.collect(this._systems), open = !list.some(d => this.isOpen(d.sys));
+    list.forEach(d => { this._open[d.sys] = open; });
+    this.render(this._systems);
+  },
+  _allHtml(list) {
+    const open = list.some(d => this.isOpen(d.sys)), tip = escapeAttr(I18N.t(open ? "모두 접기" : "모두 펼치기"));
+    return `<button type="button" class="rp-toggle" data-click="ReqProgress.toggleAll" aria-expanded="${open}" aria-label="${tip}" title="${tip}"><span class="rp-chev">${open ? "▾" : "▸"}</span> <span>서브시스템</span></button>`;
+  },
   _pct(v) { return v === null ? "-" : `${v}%`; },
   // 표 하나로 이어서: 서브시스템 줄(rp-sys) 아래 요구사항 줄(rp-req)이 같은 칸을 씀. 서브시스템 줄은 이 화면의 다른 표와 같은 모양, 요구사항 줄만 다르게 — 요구사항의 상태는 그 상태 칸에 점으로
   _cols(hold) { return ["done", "prog", "late", "ready"].concat(hold ? ["hold"] : []); },
@@ -55,7 +65,7 @@ var ReqProgress = {
     this._systems = systems;
     const list = this.collect(systems), hold = list.some(d => d.hold), st = this._cols(hold);
     document.getElementById("reqProgressTable").innerHTML = `<colgroup><col class="pm-w-dom"><col class="pm-w-sys"><col class="rp-w-tot">${"<col>".repeat(st.length + 4)}</colgroup><thead>
-      <tr><th rowspan="2">도메인</th><th rowspan="2">서브시스템</th>
+      <tr><th rowspan="2">도메인</th><th rowspan="2">${this._allHtml(list)}</th>
         <th colspan="${st.length + 1}" class="col-req">요구사항 상태 (건)</th><th colspan="2" class="col-phase">진척률</th><th colspan="2" class="col-total">연결 안 된 것</th></tr>
       <tr><th>전체</th>${st.map(k => `<th>${this.LABEL[k]}</th>`).join("")}<th>계획</th><th>실적</th><th>Task 없는 요구사항</th><th>요구사항 없는 Task</th></tr></thead>
       <tbody>${this._bodyHtml(list, st)}</tbody>`;

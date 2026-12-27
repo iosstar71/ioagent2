@@ -5035,6 +5035,8 @@ var I18N_EN = (function () {
     "끄면 PM 은 기준선 변경안을 올리고 고객 PMO 가 확정 · 반려합니다 (PMO 멤버가 없으면 PM 이 바로 확정)": "When off, the PM submits baseline changes and the customer PMO confirms or rejects them (without PMO members the PM confirms directly)",
     "담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).": "Only people of your subsystems are shown — you can change actual cells only (people and plans: PM).",
     "모든 인원을 볼 수 있습니다 — 고치기는 PM 이 합니다.": "You can see everyone — only the PM can edit.",
+    "모두 접기": "Collapse all",
+    "모두 펼치기": "Expand all",
     "요약 보기 — 성명은 가리고 고칠 수 없습니다.": "Summary view — names are masked and nothing can be changed.",
     "멤버 입력도 잠금": "Lock member entries too",
     "대규모 재편성(Task 삭제 · 쪼개기 · 이동) 때 — 멤버가 넣는 실적 · 상태도 체크인할 때까지 보류됩니다": "For major re-planning (deleting, splitting, moving Tasks) — members' actual and status entries are held until check-in",
