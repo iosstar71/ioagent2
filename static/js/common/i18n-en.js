@@ -375,7 +375,8 @@ var I18N_EN = (function () {
     "🔄 PM · PL 주고받기": "🔄 PM · PL exchange",
     "🕒 복원 지점 · 점검": "🕒 Restore points · check",
     "🗂️ 프로젝트 백업 · 복원 (엑셀 / JSON)": "🗂️ Project backup · restore (Excel / JSON)",
-    "프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트": "One project at a time — admin: pick any project · PM: current project",
+    "프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트 · PMO: 지금 프로젝트 다운로드만": "One project at a time — admin: pick any project · PM: current project · PMO: download the current project only",
+    "🚫 관리자 · PM · PMO 만 내려받을 수 있습니다.": "🚫 Only admins, PMs and the PMO can download this.",
     "🖥️ 서버 전체 백업 · 복원": "🖥️ Whole-server backup · restore",
     "관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정 (서버 이전 · 장애 복구용)": "Admin only — all projects · members · SDLC types · settings (for server moves · disaster recovery)",
     "되돌리기는": "To roll back, use",
@@ -5342,6 +5343,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다 (투입 인력은 파일에 넣지 않음).": "You can download a backup of the current project [{p}]. Only PMs and admins can restore (staffing is left out of the file).",
     "[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([반영]을 눌러야 WBS 가 바뀜). 계속할까요?": "Replace the {n} rows of the [{s}] WBS with the {m} pasted rows (the WBS changes when you apply). Continue?",
     "[{s}] WBS 만 바뀌고 다른 서브시스템은 그대로입니다.": "Only the [{s}] WBS changes; other subsystems stay as they are.",
     "{n}행 선택": "{n} row(s) selected",

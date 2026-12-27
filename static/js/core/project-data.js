@@ -16,9 +16,10 @@ var ProjectData = {
     meetingsData: "회의", noticesData: "공지", communicationsData: "업무 소통" },
 
   canManage() {
-    const u = typeof AuthManager !== "undefined" ? AuthManager.getCurrentUser() : null;
+    const u = AuthManager.getCurrentUser();
     return !!u && (u.role === "SYS_ADMIN" || u.role === "PM");
   },
+  canDownload() { return Permission.allows("projectDownload"); },   // 백업 내려받기 (PMO 포함) — 복원은 canManage
   isAdmin() { return ProjectManager.isAdmin(); },
   currentName() { return (ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current; },
   projects() {
@@ -92,7 +93,7 @@ var ProjectData = {
     });
   },
   goBackup() {
-    if (typeof GShell !== "undefined") GShell.go("tab-merge"); else switchTab("tab-merge");
+    GShell.go("tab-merge");
     SubTabs.show("merge", document.getElementById("mergeBackupPane") ? "backup" : "points");
   },
 

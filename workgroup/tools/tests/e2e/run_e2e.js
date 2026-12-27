@@ -1473,6 +1473,20 @@ async function lockScenarios() {
       BaselineUI.approve(); await new Promise(r => setTimeout(r, 1500));
       return { names, hasBtn };
     });
+    // PMO: 프로젝트 백업 내려받기만 (복원 · 서버 전체 백업 · 복원 지점은 없음, 가려진 투입 인력은 파일에서 뺌)
+    const pmoDl = await P.evaluate(async () => {
+      const vis = el => !!el && getComputedStyle(el).display !== "none", got = [], o = ExcelSync._triggerDownload;
+      GShell.go("tab-merge"); BackupPane.syncTab(); SubTabs.show("merge", "backup"); await new Promise(r => setTimeout(r, 900));
+      const box = document.querySelectorAll("#mergeBackupPane [data-mgr-only]");
+      ExcelSync._triggerDownload = (bl, n) => got.push({ bl, n });
+      await ProjectTransfer.download("JSON"); await ProjectTransfer.download("EXCEL"); ExcelSync._triggerDownload = o;
+      const j = JSON.parse(await got[0].bl.text());
+      let opened = false; const inp = document.getElementById("ptUpInput"); inp.click = () => { opened = true; }; ProjectTransfer.pick(); delete inp.click;
+      return { tab: vis(document.getElementById("mergeBackupTabBtn")), points: vis(document.getElementById("mergePointsTabBtn")), hidden: box.length === 2 && [...box].every(x => !vis(x)),
+        targets: document.querySelectorAll("#ptDownTarget option").length, files: got.map(x => x.n.split(".").pop()).join(), wbs: j.data.wbsData.length === wbsData.length && wbsData.length > 0, staff: "staffingData" in j.data, opened };
+    });
+    check("Workgroup: PMO downloads the project backup (Excel · JSON) but cannot restore; masked staffing is left out", pmoDl.tab && !pmoDl.points && pmoDl.hidden && pmoDl.targets === 1
+      && pmoDl.files === "json,xlsx" && pmoDl.wbs && !pmoDl.staff && !pmoDl.opened, JSON.stringify(pmoDl));
     const blDb = await adm.evaluate(async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["projectConfig"] }); const b = (r.data.projectConfig.baselines || []).slice(-1)[0] || {}; return { st: b.status, by: b.decidedBy }; });
     check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO sees masked names; PMO confirms the PM's baseline draft from the Gantt bar",
       stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.every(n => n.includes("*"))

@@ -1530,7 +1530,7 @@
 <template data-edition="workgroup">
       <!-- [Workgroup 0.1] 🔐 체크아웃 현황 — 서브시스템별 편집 잠금 (DB 서버 방식, 자동 새로고침 없음) -->
       <div class="master-subpane" data-group="merge" data-subpane="locks" id="mergeLocksPane">
-        <div class="card" style="border-left:4px solid #7c3aed;">
+        <div class="card u-bl4-primary">
           <div class="card-title"><span>🔐 서브시스템 체크아웃 현황</span>
             <span class="u-flex u-gap-6 u-ai-center"><span class="bk-who" id="lkBoardNote"></span>
             <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button></span></div>
@@ -1560,7 +1560,7 @@
         <div class="bk-role" id="bkRoleNote"></div>
 
         <div class="card bk-sec u-bl4-primary" data-need="manager">
-          <div class="card-title"><span>🗂️ 프로젝트 백업 · 복원 (엑셀 / JSON)</span><span class="bk-who">프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트</span></div>
+          <div class="card-title"><span>🗂️ 프로젝트 백업 · 복원 (엑셀 / JSON)</span><span class="bk-who">프로젝트 하나씩 — 관리자: 모든 프로젝트 중 고름 · PM: 지금 프로젝트 · PMO: 지금 프로젝트 다운로드만</span></div>
           <div class="grid-2 u-gap-14">
             <div class="proj-box proj-box-blue">
               <div class="proj-box-title">📥 백업 다운로드</div>
@@ -1571,7 +1571,7 @@
                 <button class="btn btn-sm" data-btn="json-down" data-click="ProjectTransfer.download" data-click-args='["JSON"]'>📥 JSON</button>
               </div>
             </div>
-            <div class="proj-box proj-box-amber">
+            <div class="proj-box proj-box-amber" data-mgr-only>
               <div class="proj-box-title">📤 복원 · 새 프로젝트 추가</div>
               <p>백업 파일로 프로젝트를 되돌리거나(파일 내용으로 바꾸기), 새 프로젝트로 추가합니다. 일부 자료만 합칠 때는 [📋 자료 다운로드·업로드]를 씁니다. 같은 이름의 프로젝트가 있으면 <b>새 이름으로 추가</b> 또는 <b>그 프로젝트에 덮어쓰기</b>를 고릅니다. 바꾸기 전에 스냅샷을 자동으로 만듭니다.</p>
               <div class="proj-box-btns">
@@ -1583,7 +1583,7 @@
           </div>
         </div>
 
-        <div class="card bk-sec u-bl4-danger" data-need="admin">
+        <div class="card bk-sec u-bl4-danger" data-need="admin" data-mgr-only>
           <div class="card-title"><span>🖥️ 서버 전체 백업 · 복원</span><span class="bk-who">관리자 전용 — 모든 프로젝트 · 멤버 · SDLC 유형 · 설정 (서버 이전 · 장애 복구용)</span></div>
           <div id="bkServerBox">
             <div class="proj-box-btns u-mb-10">

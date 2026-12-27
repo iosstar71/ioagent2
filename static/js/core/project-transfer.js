@@ -23,9 +23,9 @@ var ProjectTransfer = {
 
   // ---- 화면 ----
   async render() {
-    if (!ProjectData.canManage()) return;
+    if (!ProjectData.canDownload()) return;
     await ProjectManager.refreshList();
-    // 관리자: 모든 프로젝트 / PM: 지금 프로젝트만
+    // 관리자: 모든 프로젝트 / PM · PMO: 지금 프로젝트만
     const admin = ProjectData.isAdmin();
     const list = admin ? ProjectData.projects() : ProjectData.projects().filter(p => p.id === ProjectContext.current);
     const down = document.getElementById("ptDownTarget"), up = document.getElementById("ptUpTarget");
@@ -91,9 +91,9 @@ var ProjectTransfer = {
 
   // ---- 내려받기 ----
   async download(format) {
-    if (!ProjectData.canManage()) return showToast("🚫 관리자 · PM 만 할 수 있습니다.");
+    if (!ProjectData.canDownload()) return showToast(I18N.t("🚫 관리자 · PM · PMO 만 내려받을 수 있습니다."), "warning");
     let target = (document.getElementById("ptDownTarget") || {}).value || ProjectContext.current;
-    if (!ProjectData.isAdmin()) target = ProjectContext.current;  // PM 은 지금 프로젝트만
+    if (!ProjectData.isAdmin()) target = ProjectContext.current;  // PM · PMO 는 지금 프로젝트만
     const list = ProjectData.projects();
     const ids = [target];
     const stamp = ProjectData._stamp();
@@ -102,6 +102,7 @@ var ProjectTransfer = {
       const full = ProjectData.isAdmin() ? await this.fullUsers() : this.allUsers();
       for (const pid of ids) {
         const { data, users } = await this.load(pid, full);
+        if (Permission.staffView() !== "full") delete data.staffingData;   // 성명이 가려진 투입 인력으로 복원하면 실제 이름을 잃음 → 파일에 넣지 않음
         items.push({ pid, name: (list.find(p => p.id === pid) || {}).name || (data.projectConfig || {}).projectName || pid, data, users });
       }
       if (format === "JSON") {
