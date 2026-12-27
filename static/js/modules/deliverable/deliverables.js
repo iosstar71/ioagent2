@@ -42,24 +42,23 @@ Object.assign(DelivList, {
 ListKit.registerPaste("deliv");
 
 function openBulkDeliverableModal() {
-  updateAllSubsystemFilterDropdowns();
+  updateAllSubsystemFilterDropdowns(); updateDeliverableRoundDropdowns();
   document.getElementById("bulkDeliverableModal").style.display = "flex";
 }
 function closeBulkDeliverableModal() {
   document.getElementById("bulkDeliverableModal").style.display = "none";
 }
 
-// [요건 7] 설정 탭의 표준산출물관리(standardDeliverablesMeta) 정보를 기반으로 서브시스템별·차수별 자동생성
+// 표준 산출물(프로젝트 설정 > 산출물)을 서브시스템 · 차수별로 만들기 — 이미 있는 것은 건너뜀
 function generateStandardDeliverables() {
-  const targetSysVal = document.getElementById("bulkDelivTargetSystem") ? document.getElementById("bulkDelivTargetSystem").value : "ALL";
-  const targetRoundVal = document.getElementById("bulkDelivTargetRound") ? document.getElementById("bulkDelivTargetRound").value : "ALL";
-
-  const systems = targetSysVal === "ALL" ? getAllSubsystemNames() : [targetSysVal];
+  const targetSysVal = document.getElementById("bulkDelivTargetSystem").value, targetRoundVal = document.getElementById("bulkDelivTargetRound").value;
+  const systems = (targetSysVal === "ALL" ? getAllSubsystemNames() : [targetSysVal]).filter(sys => Permission.canWriteSubsystem(sys));
+  if (!systems.length) return showToast("🚫 담당 서브시스템의 산출물만 만들 수 있습니다.", "warning");
   let createdCount = 0;
 
   systems.forEach(sys => {
     const meta = subsystemsMeta.find(m => m.name === sys);
-    const pmName = meta && meta.pm ? meta.pm : `${sys} 담당`;
+    const owner = (meta && meta.pm) || "";
 
     const activeRounds = getActiveDeliverableRounds();
     standardDeliverablesMeta.forEach(std => {
@@ -80,7 +79,7 @@ function generateStandardDeliverables() {
             projectConfig.projectEndDate
           );
           deliverablesData.push({
-            _uid: GridPaste.makeUid(), id: deliverablesData.length + 1,
+            _uid: GridPaste.makeUid(), id: DelivList.nextId(),
             round: rnd,
             system: sys,
             phase: std.phase || (rnd === "2차" ? "구현단계" : "분석설계단계"),
@@ -88,7 +87,7 @@ function generateStandardDeliverables() {
             dueDate: validPDate,
             doneDate: "",
             status: "작성전",
-            owner: pmName,
+            owner,
             note: std.note || `${rnd} 표준 산출물`
           });
           createdCount++;
@@ -102,7 +101,7 @@ function generateStandardDeliverables() {
   renderDashboard();
   renderPhaseMatrix();
   persistChanges();
-  showToast(`설정 탭의 표준산출물 프로젝트 설정을 바탕으로 총 ${createdCount}건의 산출물이 자동 생성되었습니다.`);
+  showToast(createdCount ? I18N.tf("⚡ 표준 산출물 {n}건을 만들었습니다. [저장]을 눌러야 기록됩니다.", { n: createdCount }) : "ℹ️ 새로 만들 산출물이 없습니다 (표준 산출물이 비어 있거나 모두 있습니다).");
 }
 
 // =============================================================================
@@ -136,8 +135,8 @@ var DelivBulkDate = {
     const round = document.getElementById("delivBulkRound").value, sys = document.getElementById("delivBulkSys").value;
     openConfirmDialog(`${round} 산출물 ${list.length}건(${sys === "ALL" ? "전체 서브시스템" : sys})의 제출 계획일을 ${date} 로 바꿉니다. 계속하시겠습니까?`, () => {
       list.forEach(d => { d.dueDate = date; });
-      if (typeof DelivList.render === "function") DelivList.render();
-      if (typeof renderDashboard === "function") renderDashboard();
+      DelivList.render();
+      renderDashboard();
       persistChanges();
       this.info();
       showToast(`📅 ${round} 산출물 ${list.length}건의 제출 계획일을 ${date} 로 바꿨습니다. [저장]을 누르면 기록됩니다.`);

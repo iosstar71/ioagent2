@@ -222,7 +222,7 @@ var ThemeLogo = {
     if (!link) return;
     if (!this._orig) this._orig = link.getAttribute("href");
     const cur = document.body.getAttribute("data-theme");
-    const mono = typeof THEMES !== "undefined" && THEMES.some(t => t.id === cur && t.lightHeader);
+    const mono = THEMES.some(t => t.id === cur && t.lightHeader);
     const want = mono ? "static/img/iostar_mono_32.png" : this._orig;
     if (link.getAttribute("href") !== want) link.setAttribute("href", want);
   },

@@ -16,8 +16,7 @@ var ProjectData = {
     meetingsData: "회의", noticesData: "공지", communicationsData: "업무 소통" },
 
   canManage() {
-    const u = AuthManager.getCurrentUser();
-    return !!u && (u.role === "SYS_ADMIN" || u.role === "PM");
+    return Permission.isManager();
   },
   canDownload() { return Permission.allows("projectDownload"); },   // 백업 내려받기 (PMO 포함) — 복원은 canManage
   isAdmin() { return ProjectManager.isAdmin(); },
@@ -94,10 +93,6 @@ var ProjectData = {
       StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 엑셀 백업 [${file.name}] 으로 복원했습니다. (${this.countText(this.collect())})`);
     });
   },
-  goBackup() {
-    GShell.go("tab-merge");
-    SubTabs.show("merge", document.getElementById("mergeBackupPane") ? "backup" : "points");
-  },
 
   // Task 정보 초기화 (관리자) — 프로젝트 약속 backend().clearTasks: 지우기 전 자료는 서버 역할이 남김
   //  (SimpleL JS 서버: 복원 지점 스냅샷 · Workgroup: 서버 data/backups + 첨부파일 휴지통)
@@ -148,7 +143,7 @@ var ProjectData = {
       subsystemsMeta = [];
       standardDeliverablesMeta = [];
       this.TASK_KEYS.forEach(k => DataRegistry.set(k, []));
-      if (typeof NoticeCommManager !== "undefined") NoticeCommManager.activeChannel = "전체";
+      NoticeCommManager.activeChannel = "전체";
       if (typeof RealtimeChatManager !== "undefined") { RealtimeChatManager.messages = []; ServerBackend.request("/api/chat/clear", {}); }   // [Workgroup] 채팅
       StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 초기 상태로 되돌렸습니다. (이름 · 기간 · 멤버는 그대로)`);
   },
@@ -186,13 +181,13 @@ var SharedPanes = {
     const w = this._wrap(key);
     if (w && w.parentNode !== target) target.appendChild(w);
     document.querySelectorAll(".lbl-project-scope").forEach(el => { el.textContent = ProjectData.currentName(); });
-    if ((key === "screen" || key === "report") && typeof HomeScreenManager !== "undefined") HomeScreenManager.syncConfigUi();
+    if ((key === "screen" || key === "report")) HomeScreenManager.syncConfigUi();
     if (key === "report") {
       DeckSettings.render();
       if (MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
     }
-    if (key === "channel" && typeof NoticeCommManager !== "undefined") NoticeCommManager.renderSettingsChannelTable();
-    if (typeof LayoutManager !== "undefined" && LayoutManager.syncThemeSelect) LayoutManager.syncThemeSelect();
+    if (key === "channel") NoticeCommManager.renderSettingsChannelTable();
+    if (LayoutManager.syncThemeSelect) LayoutManager.syncThemeSelect();
   }
 };
 window.SharedPanes = SharedPanes;
@@ -202,11 +197,10 @@ window.SharedPanes = SharedPanes;
 // =============================================================================
 var ThemeScope = {
   effective() {
-    const pc = typeof projectConfig !== "undefined" ? projectConfig : null;
+    const pc = projectConfig;
     return normalizeTheme((pc && pc.uiTheme) || defaultTheme());
   },
   apply() {
-    if (typeof normalizeTheme !== "function") return;
     const t = this.effective();
     document.body.setAttribute("data-theme", t);
     const sel = document.getElementById("themeSelector");

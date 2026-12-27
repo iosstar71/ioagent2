@@ -153,7 +153,7 @@
     },
     reflowVisuals: function () {
       try {
-        if (WbsVirtual.on && typeof WbsVirtual.draw === "function") {
+        if (WbsVirtual.on) {
           WbsVirtual.draw(true);
         }
       } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
@@ -165,8 +165,8 @@
       } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
       try {
         const dashPane = document.getElementById("tab-progress-v2");
-        if (dashPane && dashPane.classList.contains("active") && typeof SimpleDashboardV2.render === "function") {
-          SimpleDashboardV2.render();
+        if (dashPane && dashPane.classList.contains("active")) {
+          SimpleDashboardV2.renderProgress();
         }
       } catch (e) {}   // debt-ok: 기능 확인 — 없는 브라우저는 대체 코드
       try {

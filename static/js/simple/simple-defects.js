@@ -12,7 +12,7 @@ var DefectList = {
   _delegated: false,
 
   list() {
-    if (typeof defectData === "undefined" || !Array.isArray(defectData)) return [];
+    if (!Array.isArray(defectData)) return [];
     return defectData;
   },
 
@@ -27,7 +27,7 @@ var DefectList = {
   },
 
   _getJudge(v) {
-    if (typeof Metrics.defectJudgeOf === "function") return Metrics.defectJudgeOf(v);
+    return Metrics.defectJudgeOf(v);
     if (v && v.judge && this.JUDGES.indexOf(v.judge) !== -1) return v.judge;
     if (v && (v.severity === "Critical" || v.severity === "치명" || v.severity === "상" || v.severity === "긴급")) return "결함(심각)";
     if (v && (v.severity === "Major" || v.severity === "Minor" || v.severity === "높음" || v.severity === "보통" || v.severity === "중")) return "결함(일반)";
@@ -35,16 +35,16 @@ var DefectList = {
   },
 
   _canEdit(sys) {
-    if (typeof Permission === "undefined" || !Permission.canEditAllSubsystems) return true;
+    if (!Permission.canEditAllSubsystems) return true;
     if (Permission.canEditAllSubsystems()) return true;
-    if (typeof Permission.canWriteSubsystem === "function") return Permission.canWriteSubsystem(sys);
-    const own = typeof Permission.ownSubsystem === "function" ? Permission.ownSubsystem() : "ALL";
+    return Permission.canWriteSubsystem(sys);
+    const own = Permission.ownSubsystem();
     return !own || own === "ALL" || own === sys;
   },
 
   _afterChange() {
     persistChanges();
-    if (typeof renderDashboard === "function") try { renderDashboard(); } catch (e) { console.warn("[simple-defects]", e); }
+    try { renderDashboard(); } catch (e) { console.warn("[simple-defects]", e); }
     try { renderPhaseMatrix(); } catch (e) { console.warn("[simple-defects]", e); }
     DefectList.render();
   },

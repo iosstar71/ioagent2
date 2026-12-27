@@ -571,7 +571,7 @@ require(path.join(__dirname, "..", "sample_coverage.js")).run(load, eq);
 
 // ---- 회의록 엑셀 양식 (XlsxTemplate · MeetingTemplate): 안건마다 B:H 한 줄(제목 굵게) · 최소 자리 · 날짜 ----
 async function meetingTemplateTests() {
-  const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {}, Who: { name: v => (v == null ? "" : String(v)) },
+  const ctx = { window: {}, console, TextEncoder, TextDecoder, Blob, Response, DecompressionStream, atob, btoa, APP_CONFIG: {}, ProjectData: { currentName: () => "시험 프로젝트" }, projectConfig: {}, Who: { name: v => (v == null ? "" : String(v)) },
     I18N: { t: x => x, tf: (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => o[k]) } };
   vm.createContext(ctx);
   ["modules/wbs/metrics.js", "common/day-util.js", "modules/dataio/xlsx-template.js", "modules/meeting/report-templates-default.js", "modules/meeting/meeting-template.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
@@ -608,7 +608,7 @@ async function meetingTemplateTests() {
 
 // ---- 자료 비교 (DataCheck.diff — 같은 행 = _uid, 없으면 ID) · 행 고유 키 채우기 (Migrate "row-uids") ----
 {
-  const ctx = { window: {}, console, I18N: { t: x => x, tf: (x, v) => x.replace(/\{(\w+)\}/g, (m, k) => v[k]) } };
+  const ctx = { window: {}, console, ProjectData: { LABELS: {} }, I18N: { t: x => x, tf: (x, v) => x.replace(/\{(\w+)\}/g, (m, k) => v[k]) } };
   vm.createContext(ctx); vm.runInContext(JS("core/data-check.js"), ctx);
   const D = ctx.DataCheck;
   const old = [{ _uid: "a", id: "R-1", t: 1 }, { _uid: "b", id: "R-2", t: 1 }, { id: "R-3", t: 1 }];

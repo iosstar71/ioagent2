@@ -2,11 +2,11 @@
  "css_important": 0,
  "html": {
   "modals": {
-   "inline": 47,
+   "inline": 4,
    "inline_hex": 0
   },
   "shell": {
-   "inline": 13,
+   "inline": 8,
    "inline_hex": 0
   },
   "tab-config": {
@@ -14,11 +14,11 @@
    "inline_hex": 0
   },
   "tab-meeting": {
-   "inline": 17,
+   "inline": 2,
    "inline_hex": 0
   },
   "tab-merge": {
-   "inline": 7,
+   "inline": 2,
    "inline_hex": 0
   },
   "tab-wbs": {
@@ -26,7 +26,7 @@
    "inline_hex": 0
   },
   "tab-weekly-report": {
-   "inline": 64,
+   "inline": 1,
    "inline_hex": 0
   }
  },
@@ -34,13 +34,13 @@
   "js/common": 2,
   "js/core": 0,
   "js/modules/admin": 0,
-  "js/modules/board": 29,
+  "js/modules/board": 0,
   "js/modules/dataio": 0,
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 0,
-  "js/modules/meeting": 21,
-  "js/modules/progress": 6,
+  "js/modules/meeting": 0,
+  "js/modules/progress": 0,
   "js/modules/report": 13,
   "js/modules/requirement": 0,
   "js/modules/risk": 0,
@@ -54,13 +54,13 @@
   "js/common": 0,
   "js/core": 0,
   "js/modules/admin": 0,
-  "js/modules/board": 47,
+  "js/modules/board": 0,
   "js/modules/dataio": 4,
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 1,
-  "js/modules/meeting": 32,
-  "js/modules/progress": 10,
+  "js/modules/meeting": 6,
+  "js/modules/progress": 1,
   "js/modules/report": 5,
   "js/modules/requirement": 0,
   "js/modules/risk": 0,
@@ -72,9 +72,9 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 153,
+  "html_inline": 22,
   "html_inline_hex": 0,
-  "js_hex": 71,
-  "js_inline": 108
+  "js_hex": 15,
+  "js_inline": 26
  }
 }

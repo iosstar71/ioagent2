@@ -14,11 +14,9 @@ var SimpleMode = {
   onAppReady() {
     this._inited = false;
     this.init();
-    if (typeof ProjectManager !== "undefined") {
-      Promise.resolve(ProjectManager.refreshList && ProjectManager.refreshList()).then(() => {
-        if (ProjectManager.renderSelector) ProjectManager.renderSelector();
-      });
-    }
+    Promise.resolve(ProjectManager.refreshList && ProjectManager.refreshList()).then(() => {
+      if (ProjectManager.renderSelector) ProjectManager.renderSelector();
+    });
     // 기본 PPTX 디자인을 Executive A4로 자동 설정 (기존 classic 저장값 자동 업그레이드)
     if (projectConfig) {
       projectConfig.exportSettings = projectConfig.exportSettings || {};
@@ -38,10 +36,8 @@ var SimpleMode = {
     this._bindGlobalEvents();
 
     setTimeout(() => {
-      if (typeof GShell !== "undefined") {
-        const active = document.querySelector(".tab-pane.active");
-        if (!active || active.id === "tab-home" || active.id === "tab-dashboard") GShell.go(HomeScreenManager.landingTab());
-      }
+      const active = document.querySelector(".tab-pane.active");
+      if (!active || active.id === "tab-home" || active.id === "tab-dashboard") GShell.go(HomeScreenManager.landingTab());
       SimpleEnhancements.init();
     }, 200);
   },
@@ -67,9 +63,6 @@ var SimpleMode = {
       document.body.appendChild(fileIn);
     }
     WorkFile.init().catch(e => console.error("[WorkFile]", e));
-
-    const oldQuick = document.getElementById("simpleMergeQuickBtn");
-    if (oldQuick) oldQuick.remove();
   },
 
   pickJsonFile() {
@@ -152,9 +145,7 @@ var SimpleMode = {
         const rawPid = String(raw.projectId || cfg.projectCode || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
         let pid = rawPid || ("PRJ_" + Math.abs(Array.from(name).reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)).toString(36).toUpperCase());
 
-        const existingList = (typeof ProjectContext !== "undefined")
-          ? (typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []))
-          : [];
+        const existingList = ProjectContext.localList();
         const dupByName = existingList.find(p => String(p.name || "").trim() === name);
         const dupById = existingList.find(p => p.id === pid);
         const dup = dupByName || dupById;
@@ -176,33 +167,23 @@ var SimpleMode = {
         // 브라우저 · 작업 폴더에 넣는 단계는 짧고 되돌릴 수 없으니 취소를 막고 진행만 보여 줌
         await FolderTask.run(I18N.t("📥 작업 폴더에 넣는 중"), async t => {
           t.lock(); t.step(name);
-          if (typeof LocalBackend._write === "function") {
-            LocalBackend._write(pid, payload, {});
-          } else if (AppStore.setItem) {
-            AppStore.setItem(`WBS_ENTERPRISE_SYSTEM_DATA_V164::${pid}`, JSON.stringify(payload));
-          }
+          LocalBackend._write(pid, payload, {});
           // 외부 JSON에 포함된 멤버 목록(users / projectUsers)도 함께 로컬 저장소에 반영
           const importedUsers = Array.isArray(raw.users) ? raw.users : (Array.isArray(payload.projectUsers) ? payload.projectUsers : null);
-          if (importedUsers && importedUsers.length && typeof ProjectTransfer.writeUsersLocal === "function") {
+          if (importedUsers && importedUsers.length) {
             try { ProjectTransfer.writeUsersLocal(pid, importedUsers); } catch (ue) { console.error("[SimpleMode] members", ue); failed.push(I18N.tf("{f} 의 멤버", { f: file.name })); }
           }
 
-          if (typeof ProjectContext !== "undefined") {
-            const list = typeof ProjectContext.localList === "function" ? ProjectContext.localList() : (ProjectContext.projects || []);
-            const ex = list.find(p => p.id === pid);
-            if (!ex) {
-              list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: "simple" });
-            } else {
-              ex.name = name;
-              ex.status = "ACTIVE";
-            }
-            ProjectContext.projects = list;
-            if (typeof ProjectContext.saveLocalList === "function") {
-              ProjectContext.saveLocalList(list);
-            } else if (AppStore.setItem) {
-              AppStore.setItem(ProjectContext.REG_KEY || "AX_PMYS_PROJECTS", JSON.stringify(list));
-            }
+          const list = ProjectContext.localList();
+          const ex = list.find(p => p.id === pid);
+          if (!ex) {
+            list.push({ id: pid, name: name, status: "ACTIVE", restricted: false, members: [], createdAt: DayUtil.today(), createdBy: "simple" });
+          } else {
+            ex.name = name;
+            ex.status = "ACTIVE";
           }
+          ProjectContext.projects = list;
+          ProjectContext.saveLocalList(list);
           // 작업 폴더를 쓰면 projects/ 에 바로 파일로 (목록 = 폴더)
           await SaveFolder.adopt(pid);
         });
@@ -228,19 +209,11 @@ var SimpleMode = {
       } catch (e) {}
       if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
       SyncManager._suspendAuto = true;
-      if (typeof ProjectContext !== "undefined") {
-        if (typeof ProjectContext.rememberProject === "function") await ProjectContext.rememberProject(lastPid);
-        ProjectContext.set(lastPid);
-      }
-      if (typeof ProjectManager.renderSelector === "function") {
-        ProjectManager.renderSelector();
-      }
+      await ProjectContext.rememberProject(lastPid);
+      ProjectContext.set(lastPid);
+      ProjectManager.renderSelector();
       showToast(`프로젝트 JSON ${loaded}건을 불러와 전환합니다...`);
-      if (typeof AppStore.reload === "function") {
-        await AppStore.reload();
-      } else {
-        window.location.reload();
-      }
+      await AppStore.reload();
     } else {
       showToast("유효한 프로젝트 JSON 파일을 찾지 못했습니다.", "error");
     }

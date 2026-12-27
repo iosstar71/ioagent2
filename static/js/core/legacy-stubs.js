@@ -12,12 +12,8 @@ if (typeof window.HomeScreenManager === "undefined") {
     render() {},
     applyRoleMode() {},
     // 첫 화면: PM · 관리자 = 진척 현황, PL 이하 = 내 업무
-    landingTab() { const r = AuthManager.getCurrentRole(); return r === "SYS_ADMIN" || r === "PM" ? "tab-progress-v2" : "tab-mywork"; },
+    landingTab() { return Permission.isManager() ? "tab-progress-v2" : "tab-mywork"; },
     ensureConfig() {
-      if (typeof projectConfig === "undefined" || !projectConfig) return;
-      if (!projectConfig.roleHomeSettings) {
-        projectConfig.roleHomeSettings = { SYS_ADMIN: "EXECUTIVE", PM: "EXECUTIVE", MEMBER: "TODO" };
-      }
       if (!projectConfig.exportSettings) {
         projectConfig.exportSettings = {
           exportTheme: "Navy", unifiedTheme: "Navy", xlsxTheme: "Navy", docxTheme: "Navy",
@@ -28,7 +24,6 @@ if (typeof window.HomeScreenManager === "undefined") {
     },
     syncConfigUi() {
       this.ensureConfig();
-      if (typeof projectConfig === "undefined" || !projectConfig) return;
       const exp = projectConfig.exportSettings || {};
       const selTheme = document.getElementById("cfgExportUnifiedTheme");
       if (selTheme) {
@@ -42,17 +37,9 @@ if (typeof window.HomeScreenManager === "undefined") {
       if (selFont) selFont.value = exp.exportFont || exp.docxFont || exp.xlsxFont || "맑은 고딕";
       const selSize = document.getElementById("cfgExportUnifiedFontSize");
       if (selSize) selSize.value = String(exp.exportFontSize || exp.docxFontSize || exp.xlsxFontSize || 10);
-
-      const rh = projectConfig.roleHomeSettings || {};
-      const map = { cfgRoleHomeSysAdmin: rh.SYS_ADMIN, cfgRoleHomePM: rh.PM, cfgRoleHomeMember: rh.MEMBER };
-      Object.keys(map).forEach(id => {
-        const el = document.getElementById(id);
-        if (el && map[id]) el.value = map[id];
-      });
     },
     onExportSettingChange() {
       this.ensureConfig();
-      if (typeof projectConfig === "undefined" || !projectConfig) return;
       const selTheme = document.getElementById("cfgExportUnifiedTheme");
       const selFont = document.getElementById("cfgExportUnifiedFont");
       const selSize = document.getElementById("cfgExportUnifiedFontSize");
@@ -64,17 +51,8 @@ if (typeof window.HomeScreenManager === "undefined") {
         exportFont: font, docxFont: font, xlsxFont: font,
         exportFontSize: size, docxFontSize: size, xlsxFontSize: size
       });
-      if (typeof saveDataToStorage === "function") saveDataToStorage();
-      if (typeof showToast === "function") {
-        showToast(`📊 문서 내보내기 스타일(${theme} · ${font} ${size}pt)이 저장되었습니다.`);
-      }
-    },
-    onRoleHomeSettingChange(role, val) {
-      this.ensureConfig();
-      if (typeof projectConfig === "undefined" || !projectConfig) return;
-      if (role) projectConfig.roleHomeSettings[role] = val || "EXECUTIVE";
-      if (typeof saveDataToStorage === "function") saveDataToStorage();
-      showToast("🚪 역할별 첫 화면 설정이 저장되었습니다.");
+      persistChanges();
+      showToast(I18N.tf("📊 문서 내보내기 스타일({t} · {f} {n}pt)을 바꿨습니다. [저장]을 눌러야 기록됩니다.", { t: theme, f: font, n: size }));
     }
   };
 }

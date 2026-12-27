@@ -86,7 +86,7 @@ var GShell = {
     if (!document.getElementById(tabId)) return false;
     if (typeof ReportView !== "undefined" && !ReportView.allows(tabId)) return false;   // 보고용 HTML 의 보기 화면
     const ed = this.EDITION_TABS[tabId];
-    if (ed && (typeof APP_CONFIG === "undefined" || String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
+    if (ed && (String(APP_CONFIG.edition).toUpperCase() !== ed)) return false;
     if (AuthManager.TAB_POLICY[tabId] && !AuthManager.canAccessTab(AuthManager.getCurrentRole(), tabId)) return false;
     if (tabId === "tab-staffing" && !Permission.staffView()) return false;   // 조회는 담당 전체(경영진)일 때만
     const b = this._btn(tabId);
@@ -98,7 +98,7 @@ var GShell = {
   go(tabId) {
     if (!tabId) return;
     this.closeMenus();
-    if (tabId === "tab-notices" && typeof NoticeCommManager !== "undefined") NoticeCommManager.goToNotice();
+    if (tabId === "tab-notices") NoticeCommManager.goToNotice();
     else switchTab(tabId);
   },
   goGroup(key) {
@@ -138,7 +138,7 @@ var GShell = {
 `;
     nav.innerHTML = `<div class="g-nav-top">${top}</div><div class="g-nav-side">${side}</div>`;
     MenuBadges.apply(nav); // [Neo 2.1] 메뉴 건수 배지 · 왼쪽 메뉴 접기
-    if (typeof I18N !== "undefined") I18N.translateTree(nav);
+    I18N.translateTree(nav);
   },
 
   renderAdmin() {
@@ -147,7 +147,7 @@ var GShell = {
     const items = this.ADMIN_TABS.filter(t => this.allowed(t)).map(t =>
       `<button type="button" class="g-menu-item" data-click="GShell.go" data-click-args="${UiEvents.args(t)}">${this.ICONS[t]} ${escapeHtml(this.label(t))}</button>`);
     box.innerHTML = items.join("");
-    if (typeof I18N !== "undefined") I18N.translateTree(box);
+    I18N.translateTree(box);
   },
 
   refresh() {
@@ -192,7 +192,7 @@ var GShell = {
     if (open) {
       this.syncSettings();
       if (id === "gAdminMenu") this.renderAdmin();
-      if (typeof I18N !== "undefined") I18N.translateTree(m);
+      I18N.translateTree(m);
     }
   },
   closeMenus() {
@@ -204,45 +204,43 @@ var GShell = {
     set("themeSelector", document.body.getAttribute("data-theme"));
     set("headerLayoutSelector", document.body.getAttribute("data-layout"));
     set("gDensitySelect", document.body.getAttribute("data-density") === "compact" ? "compact" : "standard");
-    set("gLangSelect", typeof I18N !== "undefined" ? I18N.lang : "ko");
+    set("gLangSelect", I18N.lang);
     UiScale.sync();
   },
 
   // 언어: 화면에 바로 적용하고 선택한 작업자 설정으로 저장
   setLanguage(lang) {
     const l = lang === "en" ? "en" : "ko";
-    if (typeof I18N !== "undefined") I18N.setLanguage(l);
+    I18N.setLanguage(l);
     const u = AuthManager.getCurrentUser();
-    if (u && u.empNo && typeof AuthManager._rememberUserLang === "function") AuthManager._rememberUserLang(u.empNo, l);
+    if (u && u.empNo) AuthManager._rememberUserLang(u.empNo, l);
     this.renderNav();
     this.renderAdmin();
   },
 
   goPassword() {
     this.closeMenus();
-    if (typeof AuthManager.showPwdChange === "function") {
-      const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
-      const loginEmp = document.getElementById("inputSecurityEmpNo");
-      if (loginEmp && u && u.empNo) loginEmp.value = u.empNo;
-      AuthManager.showPwdChange(true, false);
-      const pcEmp = document.getElementById("pcEmpNo");
-      if (pcEmp && AuthManager.sessionAuthenticated && u && u.empNo) {
-        pcEmp.value = u.empNo;
-        pcEmp.readOnly = true;
-      }
-      if (typeof AuthManager._overlay === "function") AuthManager._overlay(true);
-      const backBtn = document.querySelector('#pwdChangeFormPane [data-btn="cancel"]');
-      if (backBtn && AuthManager.sessionAuthenticated) {
-        backBtn.textContent = "닫기";
-        backBtn.onclick = (ev) => {
-          ev.preventDefault();
-          ev.stopPropagation();
-          backBtn.textContent = "← 돌아가기";
-          backBtn.onclick = null;
-          if (pcEmp) pcEmp.readOnly = false;
-          AuthManager._overlay(false);
-        };
-      }
+    const u = AuthManager.getCurrentUser ? AuthManager.getCurrentUser() : null;
+    const loginEmp = document.getElementById("inputSecurityEmpNo");
+    if (loginEmp && u && u.empNo) loginEmp.value = u.empNo;
+    AuthManager.showPwdChange(true, false);
+    const pcEmp = document.getElementById("pcEmpNo");
+    if (pcEmp && AuthManager.sessionAuthenticated && u && u.empNo) {
+      pcEmp.value = u.empNo;
+      pcEmp.readOnly = true;
+    }
+    AuthManager._overlay(true);
+    const backBtn = document.querySelector('#pwdChangeFormPane [data-btn="cancel"]');
+    if (backBtn && AuthManager.sessionAuthenticated) {
+      backBtn.textContent = "닫기";
+      backBtn.onclick = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        backBtn.textContent = "← 돌아가기";
+        backBtn.onclick = null;
+        if (pcEmp) pcEmp.readOnly = false;
+        AuthManager._overlay(false);
+      };
     }
   },
 
@@ -275,7 +273,7 @@ var GShell = {
       </div>`;
     p.addEventListener("click", e => { if (e.target === p) this.closePalette(); });
     document.body.appendChild(p);
-    if (typeof I18N !== "undefined") I18N.translateTree(p);
+    I18N.translateTree(p);
     return p;
   },
   openPalette() {
@@ -325,7 +323,7 @@ var GShell = {
     list.innerHTML = found.length
       ? found.map((i, n) => `<button type="button" class="g-palette-item${n === 0 ? " sel" : ""}" data-click="GShell.pickPalette" data-click-args="${UiEvents.args(n)}"><span class="g-kind">${escapeHtml(i.kind)}</span><span class="g-text">${escapeHtml(i.text)}</span><span class="g-subtext">${escapeHtml(i.sub)}</span></button>`).join("")
       : `<div class="g-palette-empty">검색 결과가 없습니다.</div>`;
-    if (typeof I18N !== "undefined") I18N.translateTree(list);
+    I18N.translateTree(list);
   },
   paletteKey(e) {
     const items = document.querySelectorAll("#gPaletteList .g-palette-item");

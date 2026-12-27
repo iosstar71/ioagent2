@@ -85,26 +85,6 @@ var CheckList = {
     };
   },
 
-  // 대시보드에는 한 줄 요약만 — 자세한 목록과 개인 할 일은 홈의 [✅ 내 할 일]
-  render(systems) {
-    this._systems = systems || null;
-    const box = document.getElementById("neoTodoCard");
-    if (!box) return;
-    const c = this.collect(this._systems);
-    const parts = [["🔴", "지연 Task", c.delayed.length], ["⏰", `${this.DUE_DAYS}일 안 마감`, c.dueSoon.length], ["📣", "미조치 VOC", c.vocs.length], ["🐞", "미결 결함", c.defects.length], ["🏷️", "판정 대기 VOC", c.undecided.length], ["⛓", "선행 지연 영향", c.predHit.length], ["🔗", "외부 의존 주의", c.deps.length], ["⚡", "미완료 Action Item", c.actions.length]];
-    const total = parts.reduce((a, p) => a + p[2], 0);
-    const mineOpen = TodoCenter.stats().open;
-    box.innerHTML = `
-      <div class="neo-todo-line">
-        <span class="neo-todo-line-title"><span>✅ 확인 알림</span> <b class="neo-todo-total">${total}</b></span>
-        ${parts.map(p => `<span class="neo-todo-chip${p[2] ? "" : " zero"}">${p[0]} <span>${p[1]}</span> <b>${p[2]}</b></span>`).join("")}
-        <span class="neo-todo-chip mine"><span>📝 내 할 일</span> <b>${mineOpen}</b></span>
-        <button type="button" class="btn btn-sm neo-todo-go" data-btn="nav" data-click="TodoCenter.openHome">내 업무에서 보기 →</button>
-      </div>`;
-    ButtonStandard.apply(box);
-    I18N.translateTree(box);
-    MenuBadges.refresh();
-  },
 
   openTask(id) {
     GShell.go("tab-wbs");

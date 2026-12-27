@@ -40,7 +40,7 @@ var BackupPane = {
     if (sb) sb.style.display = server ? "" : "none";
     if (lb) lb.style.display = server ? "none" : "";
     if (admin && server && typeof SystemBackup !== "undefined" && typeof SystemBackup.refresh === "function") await SystemBackup.refresh();
-    if (typeof I18N !== "undefined") I18N.translateTree(pane);
+    I18N.translateTree(pane);
   },
   // 🕒 복원 지점 · 점검 (두 판)
   renderPoints() {
@@ -48,7 +48,7 @@ var BackupPane = {
     if (!this.isManager()) return;
     if (SyncManager.backend().inBrowser) StorageManager.updateUsageInfo();
     BackupHistoryManager.renderBackupHistoryTable();
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("mergePointsPane"));
+    I18N.translateTree(document.getElementById("mergePointsPane"));
   }
 };
 window.BackupPane = BackupPane;

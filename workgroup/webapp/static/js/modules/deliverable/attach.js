@@ -48,15 +48,14 @@ var AttachManager = {
   },
 
   available() {
-    return typeof DbConnector !== "undefined" && DbConnector.isServerMode() && typeof ServerBackend !== "undefined" && !!ServerBackend.token;
+    return DbConnector.isServerMode() && !!ServerBackend.token;
   },
   rules() { return this.policy || this.FALLBACK; },
   isManager() {
-    const u = typeof AuthManager !== "undefined" ? AuthManager.getCurrentUser() : null;
-    return !!u && (u.role === "SYS_ADMIN" || u.role === "PM");
+    return Permission.isManager();
   },
   canWrite(system) {
-    return typeof Permission === "undefined" || !Permission.canWriteSubsystem || Permission.canWriteSubsystem(system);
+    return !Permission.canWriteSubsystem || Permission.canWriteSubsystem(system);
   },
   fmtSize(n) {
     if (n >= 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + "MB";
@@ -73,7 +72,7 @@ var AttachManager = {
   },
   maxCount(type) { return ((this.rules().maxCount || {})[type]) || (type === "deliverable" ? 0 : 5); },
   isMine(f) {
-    const u = typeof AuthManager !== "undefined" ? AuthManager.getCurrentUser() : null;
+    const u = AuthManager.getCurrentUser();
     return !!u && String(f.uploadedBy || "").toLowerCase() === String(u.empNo || "").toLowerCase();
   },
 
@@ -246,7 +245,7 @@ var AttachManager = {
     }
     if (!c.row.fileKey) {  // 대상 행과 파일을 잇는 열쇠 — 처음 첨부할 때 한 번 부여하고 바로 저장 (저장 전에 화면을 닫아도 연결이 남도록)
       c.row.fileKey = this.newKey();
-      if (c.type === "meeting" && typeof MeetingManager !== "undefined" && MeetingManager._draft && String(MeetingManager._draft.id) === String(c.row.id)) MeetingManager._draft.fileKey = c.row.fileKey;
+      if (c.type === "meeting" && MeetingManager._draft && String(MeetingManager._draft.id) === String(c.row.id)) MeetingManager._draft.fileKey = c.row.fileKey;
       const saved = await SyncManager.save([def.dataset]);
       const live = def.row(c.ref);  // 저장하면서 목록이 새로 바뀌었을 수 있음
       if (!saved || !saved.ok) {
@@ -285,7 +284,7 @@ var AttachManager = {
         cache: "no-store"
       });
       const json = await res.json().catch(() => ({}));
-      if (res.status === 401 && typeof AuthManager !== "undefined" && AuthManager.onServerAuthExpired) AuthManager.onServerAuthExpired();
+      if (res.status === 401 && AuthManager.onServerAuthExpired) AuthManager.onServerAuthExpired();
       return json;
     } catch (err) {
       return { ok: false, message: err.message || "서버 연결 실패" };

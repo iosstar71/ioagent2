@@ -13,7 +13,7 @@ var StorageManager = {
     const el = els[0];
     if (!el) return;
     const kb = (LocalBackend.usageBytes() / 1024).toFixed(2);
-    const storeDesc = (typeof AppStore !== "undefined" && !AppStore._fallback) ? "IndexedDB 전용 저장소 사용 중" : "브라우저 localStorage 허용 최대 ~5MB";
+    const storeDesc = (!AppStore._fallback) ? "IndexedDB 전용 저장소 사용 중" : "브라우저 localStorage 허용 최대 ~5MB";
     el.innerText = `현재 로컬 저장 데이터 크기: ${kb} KB (${storeDesc})`;
   },
 
@@ -28,7 +28,7 @@ var StorageManager = {
 
   _afterBulkReplace(message) {
     normalizeAndDeduplicateSubsystems();
-    if (typeof NoticeCommManager !== "undefined") NoticeCommManager.cleanObsoleteChannelData();
+    NoticeCommManager.cleanObsoleteChannelData();
     this._resetFilters();
     populateConfigInputsFromState();
     SmartMergeCenter.syncConfigInputs();
@@ -167,13 +167,12 @@ function populateConfigInputsFromState() {
   const inStart = document.getElementById("cfgProjectStartDate");
   const inEnd = document.getElementById("cfgProjectEndDate");
   const inWeek = document.getElementById("cfgWeekStartDay");
-  const inReport = document.getElementById("reportDateInput");
   const inMaxR = document.getElementById("cfgMaxDeliverableRounds");
 
   const _isIso = s => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim());
   if (!_isIso(projectConfig.projectStartDate) || !_isIso(projectConfig.projectEndDate)) {
     let mn = "", mx = "";
-    (typeof wbsData !== "undefined" && Array.isArray(wbsData) ? wbsData : []).forEach(t => {
+    (Array.isArray(wbsData) ? wbsData : []).forEach(t => {
       if (!t) return;
       if (_isIso(t.pStart) && (!mn || t.pStart < mn)) mn = t.pStart;
       if (_isIso(t.pEnd) && (!mx || t.pEnd > mx)) mx = t.pEnd;
@@ -193,7 +192,6 @@ function populateConfigInputsFromState() {
   if (inEnd && projectConfig.projectEndDate) inEnd.value = projectConfig.projectEndDate;
   ProjectTimezone.fill();
   if (inWeek && projectConfig.weekStartDay !== undefined) inWeek.value = String(projectConfig.weekStartDay);
-  if (inReport && projectConfig.reportDate) inReport.value = projectConfig.reportDate;
   if (inMaxR && projectConfig.maxDeliverableRounds !== undefined) inMaxR.value = String(projectConfig.maxDeliverableRounds);
 }
 
@@ -213,35 +211,28 @@ var MasterSyncEngine = {
       }
 
       // 2. Rollup and recalculations in WBSEngine
-      if (typeof WBSEngine !== "undefined") {
-        WBSEngine.sortAndAutoNumber(wbsData);
-        if (WBSEngine.lastIdMap && source !== "data-applied") remapWbsReferences(WBSEngine.lastIdMap);
-        WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
-        WBSEngine.rollup(wbsData);
-      }
+      WBSEngine.sortAndAutoNumber(wbsData);
+      if (WBSEngine.lastIdMap && source !== "data-applied") remapWbsReferences(WBSEngine.lastIdMap);
+      WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
+      WBSEngine.rollup(wbsData);
 
       // 3. Sync all dropdowns across DOM
-      if (typeof updateAllSubsystemFilterDropdowns === "function") {
-        updateAllSubsystemFilterDropdowns();
-      }
+      updateAllSubsystemFilterDropdowns();
       this.syncAllDropdowns();
 
       // 4. 머리말 · 공통 표시
       renderReportDateLabels();
-      if (typeof ProjectManager !== "undefined" && typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) ProjectManager.syncLocalName(projectConfig.projectName);
-      if (typeof AuthManager !== "undefined" && typeof AuthManager.syncCurrentUserFromStore === "function") AuthManager.syncCurrentUserFromStore();
-      if (typeof renderProjectTitles === "function") renderProjectTitles();
-      if (typeof NoticeCommManager !== "undefined") NoticeCommManager.updateHeaderBadge();
-      if (typeof RealtimeChatManager !== "undefined" && typeof RealtimeChatManager.renderChannels === "function") RealtimeChatManager.renderChannels();
+      if (projectConfig.projectName) ProjectManager.syncLocalName(projectConfig.projectName);
+      AuthManager.syncCurrentUserFromStore();
+      renderProjectTitles();
+      NoticeCommManager.updateHeaderBadge();
       // 주간보고 상태 (기준일 주차 · 열린 보고) — 다른 화면 · 보고서가 읽음
-      if (typeof WeeklyReportManager !== "undefined" && typeof WeeklyReportManager.init === "function") WeeklyReportManager.init();
+      WeeklyReportManager.init();
       // 5. 화면: 보이는 화면만 다시 그림 (다른 화면은 열 때 그림 — common/tabs-theme.js ScreenRender)
-      if (typeof ScreenRender !== "undefined") ScreenRender.refreshVisible();
+      ScreenRender.refreshVisible();
 
       // 8. Layout & Density
-      if (typeof LayoutManager !== "undefined" && typeof LayoutManager.adjustSidebar === "function") {
-        LayoutManager.adjustSidebar();
-      }
+      LayoutManager.adjustSidebar();
 
       // 9. 변경 알림 (로컬 모드: 자동저장 / 서버 모드: 미저장 표시) — 데이터 적용 직후에는 생략
       if (source !== "data-applied") {
@@ -249,7 +240,7 @@ var MasterSyncEngine = {
       }
 
       // 11. Toast notification
-      if (notify && typeof showToast === "function") {
+      if (notify) {
         showToast("⚡ [실시간 적용 완료] 변경된 프로젝트 설정이 모든 탭(대시보드, WBS, 간트, 요구사항, VOC, 결함관리, 회의, 보고, 자료 관리)에 즉시 반영되었습니다.", "success");
       }
     } finally {
@@ -263,14 +254,12 @@ var MasterSyncEngine = {
     const inStart = document.getElementById("cfgProjectStartDate");
     const inEnd = document.getElementById("cfgProjectEndDate");
     const inWeek = document.getElementById("cfgWeekStartDay");
-    const inReport = document.getElementById("reportDateInput");
     const inMaxR = document.getElementById("cfgMaxDeliverableRounds");
 
     if (inProj && inProj.value.trim()) projectConfig.projectName = inProj.value.trim();
     if (inStart && inStart.value) projectConfig.projectStartDate = inStart.value;
     if (inEnd && inEnd.value) projectConfig.projectEndDate = inEnd.value;
     if (inWeek && inWeek.value) projectConfig.weekStartDay = parseInt(inWeek.value, 10);
-    if (inReport && inReport.value) projectConfig.reportDate = inReport.value;
     if (inMaxR && inMaxR.value) {
       const maxR = parseInt(inMaxR.value, 10);
       projectConfig.maxDeliverableRounds = maxR;

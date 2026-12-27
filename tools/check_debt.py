@@ -80,7 +80,7 @@ def count(p, glob_names):
     c = {k: 0 for k in TOUCH + RATCHET}
     js = p.suffix == ".js"
     short = r.replace("static/js/", "")
-    typeof_re = re.compile(r"typeof\s+([A-Za-z_$][\w$]*)\s*[!=]==\s*\"(undefined|function)\"")
+    typeof_re = re.compile(r"typeof\s+([A-Za-z_$][\w$]*)(?:\.\w+)?\s*[!=]==\s*\"(undefined|function)\"")
     lines = text.split("\n")
     for i, line in enumerate(lines):
         if "debt-ok" in line:

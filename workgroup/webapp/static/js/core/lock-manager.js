@@ -28,7 +28,7 @@ var LockManager = {
   log: [],
   serverTime: "",
 
-  active() { return typeof Features !== "undefined" && Features.lockMode() !== "off" && typeof SyncManager !== "undefined" && !SyncManager.backend().inBrowser; },
+  active() { return typeof Features !== "undefined" && Features.lockMode() !== "off" && !SyncManager.backend().inBrowser; },
   required() { return this.active() && Features.lockMode() === "required"; },
   me() { return String((Permission.user() || {}).empNo || "").toLowerCase(); },
   scope(sys) { return "SUB:" + sys; },
@@ -37,7 +37,7 @@ var LockManager = {
   mine(sys) { const h = this.holder(sys); return !!h && String(h.empNo).toLowerCase() === this.me(); },
   byOther(sys) { const h = this.holder(sys); return !!h && String(h.empNo).toLowerCase() !== this.me(); },
   mySystems() { return this.locks.filter(l => l.scope.startsWith("SUB:") && String(l.empNo).toLowerCase() === this.me()).map(l => this.sysOf(l.scope)); },
-  isManager() { const r = Permission.role(); return r === "SYS_ADMIN" || r === "PM"; },
+  isManager() { return Permission.isManager(); },
   hm(t) { return String(t || "").slice(11, 16); },
   who(h) { return h ? `${h.name || h.empNo}` : ""; },
 
@@ -71,7 +71,7 @@ var LockManager = {
     const got = (res.got || []).map(s => this.sysOf(s));
     if (!got.length) return false;
     if (opts.reload !== false) await this.syncParts(got);
-    if (opts.snapshot !== false && typeof BackupHistoryManager !== "undefined") BackupHistoryManager.createBackupSnapshot(`체크아웃(${got.join("+")})`, got.length === 1 ? got[0] : "ALL", false);
+    if (opts.snapshot !== false) BackupHistoryManager.createBackupSnapshot(`체크아웃(${got.join("+")})`, got.length === 1 ? got[0] : "ALL", false);
     if (!opts.quiet) showToast(`📝 ${got.join(", ")} 체크아웃 — 최신 자료로 편집을 시작합니다. 끝나면 [✅ 체크인]을 누르세요. (${Features.lockHours()}시간 동안 활동이 없으면 자동 해제)`);
     return got.length === systems.length;
   },
@@ -342,7 +342,7 @@ var LockManager = {
       const n = rows.filter(r => r.state === "conflict").length;
       document.getElementById("lkCmpSum").textContent = `차이 ${rows.length}행 — 내 것만 ${rows.filter(r => r.state === "mine").length} · 다른 사람만 ${rows.filter(r => r.state === "theirs").length} · 둘 다 ${n} (둘 다 바뀐 행은 골라야 반영됩니다)`;
       const m = document.getElementById("lkCompareModal");
-      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(m);
+      if (I18N.translateTree) I18N.translateTree(m);
       m.style.display = "flex";
     });
   },
@@ -486,12 +486,12 @@ var LockManager = {
     if (!body) return;
     const note = document.getElementById("lkBoardNote");
     if (!this.active()) {
-      body.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:14px;">${SyncManager.backend().inBrowser ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리으로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
+      body.innerHTML = `<tr><td class="u-tc u-p-14" colspan="6">${SyncManager.backend().inBrowser ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리으로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
       if (note) note.textContent = "";
       return;
     }
     if (note) note.textContent = `방식: ${Features.lockMode() === "required" ? "체크아웃해야 저장" : "남이 잡은 것만 막음"} · 유효 ${Features.lockHours()}시간 (활동하면 연장) · 기준 ${this.serverTime || "-"} (자동으로 새로고침하지 않음 — [🔄])`;
-    const subs = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+    const subs = getAllSubsystemNames();
     body.innerHTML = subs.map(s => {
       const h = this.holder(s);
       const can = Permission.canWriteSubsystem(s);
@@ -508,7 +508,7 @@ var LockManager = {
     const lb = document.getElementById("lkLogBody");
     if (lb) lb.innerHTML = this.log.length ? this.log.map(l => `<tr><td>${escapeHtml(String(l.at).slice(5, 16))}</td><td>${escapeHtml(this.sysOf(l.scope))}</td><td>${escapeHtml(this.ACTIONS[l.action] || l.action)}</td><td>${escapeHtml(l.name || l.empNo)}</td><td>${escapeHtml(l.by && l.by !== l.empNo ? l.by : "")}</td><td>${escapeHtml(l.memo || "")}</td></tr>`).join("")
       : `<tr><td colspan="6" class="u-tc">기록 없음</td></tr>`;
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("mergeLocksPane"));
+    if (I18N.translateTree) I18N.translateTree(document.getElementById("mergeLocksPane"));
   }
 };
 window.LockManager = LockManager;

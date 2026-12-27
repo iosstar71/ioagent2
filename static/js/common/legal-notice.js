@@ -4,7 +4,7 @@
 // =============================================================================
 var LegalNotice = {
   open(key) {
-    const docs = typeof LEGAL_DOCS !== "undefined" ? LEGAL_DOCS : [];
+    const docs = LEGAL_DOCS;
     if (!docs.length) return showToast("법적 고지 문서를 찾을 수 없습니다. (legal 폴더)");
     let m = document.getElementById("legalNoticeModal");
     if (!m) {
@@ -22,11 +22,11 @@ var LegalNotice = {
           <pre id="legalNoticeText" class="legal-text"></pre>
         </div>`;
       document.body.appendChild(m);
-      if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);
+      ButtonStandard.apply(m);
     }
     this.show(key || docs[0].key);
     m.style.display = "flex";
-    if (typeof I18N !== "undefined") I18N.translateTree(m.querySelector(".pm-modal-head"));
+    I18N.translateTree(m.querySelector(".pm-modal-head"));
   },
   show(key) {
     const d = (LEGAL_DOCS || []).find(x => x.key === key) || LEGAL_DOCS[0];

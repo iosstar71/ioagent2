@@ -25,7 +25,6 @@ function renderWbsTable() {
   };
   WbsOwner.fillList();
   WbsFold.apply();
-  let outOfRangeCount = 0;
 
   const dFilter = wbsVal("wbsDomainFilter", "ALL");
   const sysFilter = wbsVal("wbsSubsystemFilter", "ALL");
@@ -66,10 +65,6 @@ function renderWbsTable() {
   const ctx = { view, predWarn, depMarks, wWarn, maxLvl, fo, own };
   const items = [];
   wbsData.forEach((row, idx) => {
-    if (WBSEngine.isDateOutOfRange(row.pStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
-      || WBSEngine.isDateOutOfRange(row.pEnd, projectConfig.projectStartDate, projectConfig.projectEndDate)
-      || WBSEngine.isDateOutOfRange(row.aStart, projectConfig.projectStartDate, projectConfig.projectEndDate)
-      || WBSEngine.isDateOutOfRange(row.aEnd, projectConfig.projectStartDate, projectConfig.projectEndDate)) outOfRangeCount++;
     // 서브시스템 필터 및 레벨 접기 필터 적용 (해당 레벨 이하는 표시 안 함)
     if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(row.system) !== dFilter) return;
     if (sysFilter !== "ALL" && row.system !== sysFilter) return;
@@ -86,18 +81,6 @@ function renderWbsTable() {
   WbsStatusChips.render(); WbsDetail.afterTable();
   { const wt = document.getElementById("wbsTable"); if (wt) ColResize.apply(wt); }
 
-  const errChip = document.getElementById("stat-chip-error");
-  const errCount = document.getElementById("stat-count-error");
-  const kpiErr = document.getElementById("kpi-out-of-range-count");
-  if (kpiErr) kpiErr.innerText = String(outOfRangeCount);
-  if (errChip && errCount) {
-    if (outOfRangeCount > 0) {
-      errChip.style.display = "inline-flex";
-      errCount.innerText = String(outOfRangeCount);
-    } else {
-      errChip.style.display = "none";
-    }
-  }
 }
 
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
@@ -714,66 +697,38 @@ function fillActualFromPlan() {
 }
 
 // -----------------------------------------------------------------------------
-// WBS 담당자 · 산출물 칸 접기 (가중치 · REQ ID 도 함께) — 접으면 표 전체가 한 화면에 들어오고, 펼치면 가로 스크롤
-//  작업자별 기억, 처음에는 화면 폭이 1600px 보다 좁으면 접힌 상태
+// WBS 칸 접기 두 가지 (REQ ID · 담당자 · 산출물 / 가중치 3열) — 접으면 표 전체가 한 화면에 들어오고, 펼치면 가로 스크롤
+//  작업자별 기억, 처음에는 접힌 상태
 // -----------------------------------------------------------------------------
-var WbsFold = {
-  KEY: "IOSTAR_WBS_EXPAND_V2_",
-  _key() { const u = (AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
-  // 기본값: 접힘(false). 클릭하면 펼침(true)
-  isExpanded() {
-    let v = null;
-    try { v = AppStore.getItem(this._key()); } catch (e) {}
-    return v === "1";
-  },
-  isFolded() { return !this.isExpanded(); },
-  toggle() {
-    const next = !this.isExpanded();
-    try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}
-    this.apply();
-  },
-  apply() {
-    const t = document.getElementById("wbsTable");
-    const expanded = this.isExpanded();
-    if (t) { t.classList.toggle("wbs-fold", !expanded); ColResize.syncVisibleWidth(t); }
-    const b = document.getElementById("btnWbsFold");
-    WbsWeightFold.apply();
-    if (b) {
-      b.textContent = expanded ? "✓ REQ/담당자/산출물" : "REQ/담당자/산출물";
-      b.classList.toggle("active", expanded);
-      b.title = expanded ? "REQ ID · 담당자 · 산출물 칸을 다시 접습니다" : "REQ ID · 담당자 · 산출물 칸을 펼쳐 봅니다";
-      b.setAttribute("aria-pressed", expanded ? "true" : "false");
+function wbsColFold(o) {
+  return {
+    _key() { return o.key + ((AuthManager.currentUser || {}).empNo || "_"); },
+    isExpanded() {
+      let v = null;
+      try { v = AppStore.getItem(this._key()); } catch (e) {}
+      return v === "1";
+    },
+    isFolded() { return !this.isExpanded(); },
+    toggle() {
+      const next = !this.isExpanded();
+      try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}
+      this.apply();
+    },
+    apply() {
+      const t = document.getElementById("wbsTable"), b = document.getElementById(o.btn), on = this.isExpanded();
+      if (t) { t.classList.toggle(o.cls, !on); ColResize.syncVisibleWidth(t); }
+      if (o.then) o.then();
+      if (!b) return;
+      b.textContent = (on ? "✓ " : "") + o.label;
+      b.classList.toggle("active", on);
+      b.title = on ? o.tipOn : o.tipOff;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
       I18N.translateTree(b.parentNode);
     }
-  }
-};
-
-// 가중치 3열(소요일수 · 가중치 · 보정가중치%) 항목펼치기 (기본값: 접힘)
-var WbsWeightFold = {
-  KEY: "IOSTAR_WBS_WEXPAND_V2_",
-  _key() { const u = (AuthManager.currentUser) || {}; return this.KEY + (u.empNo || "_"); },
-  isExpanded() {
-    let v = null;
-    try { v = AppStore.getItem(this._key()); } catch (e) {}
-    return v === "1";
-  },
-  isFolded() { return !this.isExpanded(); },
-  toggle() {
-    const next = !this.isExpanded();
-    try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}
-    this.apply();
-  },
-  apply() {
-    const t = document.getElementById("wbsTable");
-    const expanded = this.isExpanded();
-    if (t) { t.classList.toggle("wbs-w-fold", !expanded); ColResize.syncVisibleWidth(t); }
-    const b = document.getElementById("btnWbsWeightFold");
-    if (b) {
-      b.textContent = expanded ? "✓ 가중치" : "가중치";
-      b.classList.toggle("active", expanded);
-      b.title = expanded ? "소요일수 · 가중치 · 보정가중치(%) 3개 열을 다시 접습니다" : "소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다";
-      b.setAttribute("aria-pressed", expanded ? "true" : "false");
-    }
-  }
-};
+  };
+}
+var WbsWeightFold = wbsColFold({ key: "IOSTAR_WBS_WEXPAND_V2_", cls: "wbs-w-fold", btn: "btnWbsWeightFold", label: "가중치",
+  tipOn: "소요일수 · 가중치 · 보정가중치(%) 3개 열을 다시 접습니다", tipOff: "소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다" });
+var WbsFold = wbsColFold({ key: "IOSTAR_WBS_EXPAND_V2_", cls: "wbs-fold", btn: "btnWbsFold", label: "REQ/담당자/산출물", then: () => WbsWeightFold.apply(),
+  tipOn: "REQ ID · 담당자 · 산출물 칸을 다시 접습니다", tipOff: "REQ ID · 담당자 · 산출물 칸을 펼쳐 봅니다" });
 window.WbsWeightFold = WbsWeightFold;

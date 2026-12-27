@@ -111,7 +111,7 @@ var AdminMemberList = {
     this.syncEditRows();
     const m = document.getElementById("userAdminModal");
     m.style.display = "flex";
-    if (typeof I18N !== "undefined") I18N.translateTree(m);
+    I18N.translateTree(m);
   },
   // 관리자는 모든 프로젝트에 들어가므로 프로젝트별 지정을 끔 / 참여하지 않는 프로젝트는 역할 선택을 끔
   syncEditRows() {
@@ -167,7 +167,7 @@ var AdminMemberList = {
       if (err) return showToast("⚠️ " + err);
       this.render();
       showToast(`🗑 멤버 [${u.name || ""}(${u.empNo})] 계정을 삭제했습니다.`);
-      if (typeof MemberList.render === "function") MemberList.render();
+      MemberList.render();
     });
   }
 };

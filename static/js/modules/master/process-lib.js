@@ -22,7 +22,7 @@ var ProcessLib = {
     const add = (list, t) => { if (t && t.code && !list.some(x => x.code === t.code)) list.push(this._stripDates(t)); };
     const sdlc = [], req = [];
     WBSEngine.DEFAULT_SDLC_ORDER.forEach(k => add(sdlc, WBSEngine.DEFAULT_SDLC_PRESETS[k]));
-    const pc = typeof projectConfig !== "undefined" ? projectConfig : {};
+    const pc = projectConfig;
     (pc.customSdlcTypes || []).forEach(t => add(sdlc, t));
     WBSEngine.DEFAULT_REQ_ORDER.forEach(k => add(req, WBSEngine.DEFAULT_REQ_PRESETS[k]));
     Object.keys(pc.customReqPresets || {}).forEach(k => add(req, pc.customReqPresets[k]));
@@ -44,7 +44,7 @@ var ProcessLib = {
   findSdlc(code) { return this.sdlcTypes().find(t => t.code === code) || null; },
   findReq(code) { return this.reqTypes().find(t => t.code === code) || null; },
   isAdmin() { return ProjectManager.isAdmin(); },
-  canManageProject() { const u = AuthManager.getCurrentUser(); return !!u && (u.role === "SYS_ADMIN" || u.role === "PM"); },
+  canManageProject() { return Permission.isManager(); },
 
   // ---- 프로젝트 복사본 ----
   mergeDates(defPhases, oldPhases, keepWeight) {
@@ -143,7 +143,7 @@ var ProcessLib = {
     document.getElementById("editSdlcDesc").value = t.desc || "";
     renderEditSdlcPhasesTable();
     m.style.display = "flex";
-    if (typeof I18N !== "undefined") I18N.translateTree(m);
+    I18N.translateTree(m);
   },
   // saveCustomSdlcFromModal 에서 부름
   saveModal(mode, code, name, desc) {
@@ -228,10 +228,10 @@ var ProcessLib = {
     const st = document.getElementById("plStatus");
     if (st) st.textContent = this.valid(this.raw) ? `SDLC ${lib.sdlc.length}개 · 개선과제 ${lib.req.length}개 (저장된 라이브러리)` : `SDLC ${lib.sdlc.length}개 · 개선과제 ${lib.req.length}개 (기본 유형 — 고치면 저장됩니다)`;
     const pane = document.querySelector('.master-subpane[data-subpane="process"]');
-    if (pane && typeof I18N !== "undefined") I18N.translateTree(pane);
+    if (pane) I18N.translateTree(pane);
   },
   goAdmin() {
-    if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");
+    GShell.go("tab-config");
     SubTabs.show("config", "process");
   }
 };

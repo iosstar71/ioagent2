@@ -20,7 +20,7 @@ var LocalPkg = {
       + item("Exchange.pick", I18N.t("📥 받은 파일 적용"), I18N.t("고른 서브시스템만 내 마스터에 현행화 (적용 전 비교)"))
       + `<div class="g-menu-sep"></div>`
       + item("LocalPkg.toMerge", I18N.t("🗄️ 자료 관리 화면 열기"), I18N.t("엑셀로 주고받기 · 복원 지점"));
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.apply(m);
+    ButtonStandard.apply(m);
   },
 
   toMerge() {

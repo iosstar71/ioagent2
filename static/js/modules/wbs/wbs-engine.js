@@ -789,8 +789,8 @@ const WBSEngine = {
 
   // 프로젝트 주차(Weeks) 목록 생성 헬퍼
   getProjectWeeks(projectStartDate, projectEndDate, weekStartDayArg) {
-    const sDate = new Date(projectStartDate || "2027-01-01");
-    const eDate = new Date(projectEndDate || "2027-12-31");
+    const sDate = new Date(projectStartDate || `${new Date().getFullYear()}-01-01`);
+    const eDate = new Date(projectEndDate || `${new Date().getFullYear()}-12-31`);
     const weekStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : 5, 10);
     const targetStartDay = isNaN(weekStartDay) ? 5 : weekStartDay;
 

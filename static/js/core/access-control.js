@@ -218,8 +218,7 @@ var AuthManager = {
     if (changed) {
       this._saveSession();
       this.updateUserBadge();
-      if (typeof GShell.renderNav === "function") GShell.renderNav();
-      if (typeof this.applyTabPermissions === "function") this.applyTabPermissions();
+      GShell.renderNav();
     }
     return changed;
   },
@@ -473,7 +472,7 @@ var AuthManager = {
       this.sessionAuthenticated = true;
       this._saveSession();
       ProjectContext.set(opts.project);
-      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-progress-v2")); } catch (e) {}
+      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || HomeScreenManager.landingTab()); } catch (e) {}
       showToast("🗂️ 선택한 프로젝트로 들어갑니다...");
       setTimeout(() => AppStore.reload(), 200);
       return;
@@ -486,7 +485,7 @@ var AuthManager = {
       this.currentUser = next;
       this.sessionAuthenticated = true;
       this._saveSession();
-      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || (typeof HomeScreenManager !== "undefined" ? HomeScreenManager.landingTab() : "tab-progress-v2")); } catch (e) {}
+      try { sessionStorage.setItem("AX_PMYS_LANDING_TAB", opts.landing || HomeScreenManager.landingTab()); } catch (e) {}
       showToast(`👤 계정 전환: ${next.name}(${next.empNo}) — 권한을 다시 적용합니다...`);
       setTimeout(() => AppStore.reload(), 300);
       return;
@@ -502,10 +501,8 @@ var AuthManager = {
     this.resetIdleTimer();
 
     // 작업자별 언어 적용 (작업자 선택 시 선택한 언어를 작업자 설정으로 저장)
-    if (typeof I18N !== "undefined") {
-      I18N.setLanguage(next.lang || "ko");
-      if (opts.lang) this._rememberUserLang(next.empNo, opts.lang);
-    }
+    I18N.setLanguage(next.lang || "ko");
+    if (opts.lang) this._rememberUserLang(next.empNo, opts.lang);
     // 작업자별 화면 방식(Standard / Neo): 지금 화면과 다르면 그 방식으로 다시 불러옴
 
     await AppBoot.afterLogin();

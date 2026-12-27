@@ -37,7 +37,7 @@ var LayoutManager = {
     const valid = this.LAYOUT_LABELS[layoutType] ? layoutType : "top-nav";
     document.body.setAttribute("data-layout", valid);
     document.body.classList.add("g-edition");
-    if (typeof GShell !== "undefined" && GShell.renderNav) GShell.renderNav();
+    if (GShell.renderNav) GShell.renderNav();
     try { AppStore.setItem("WBS_LAYOUT_TYPE", valid); } catch (e) {}
 
     // 상단 헤더 드롭다운 및 설정 탭 드롭다운 동기화
@@ -62,15 +62,13 @@ var LayoutManager = {
 
     // 레이아웃 변경 시 대시보드 및 간트차트 폭 재계산
     setTimeout(() => {
-      if (typeof renderDashboard === "function") renderDashboard();
-      if (typeof renderGantt === "function") renderGantt();
+      renderDashboard();
+      renderGantt();
       this.adjustSidebar();
     }, 60);
 
     if (notify) {
-      if (typeof showToast === "function") {
-        showToast(`메뉴 위치를 [${this.LAYOUT_LABELS[valid]}](으)로 바꿨습니다.`);
-      }
+      showToast(`메뉴 위치를 [${this.LAYOUT_LABELS[valid]}](으)로 바꿨습니다.`);
     }
   },
 
@@ -86,9 +84,7 @@ var LayoutManager = {
 
     if (notify) {
       const labelMap = { standard: "기본", compact: "촘촘" };
-      if (typeof showToast === "function") {
-        showToast(`화면 밀도를 [${labelMap[valid]}](으)로 바꿨습니다.`);
-      }
+      showToast(`화면 밀도를 [${labelMap[valid]}](으)로 바꿨습니다.`);
     }
   },
 

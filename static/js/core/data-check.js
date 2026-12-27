@@ -11,7 +11,7 @@ var DataCheck = {
   // 산출물 번호는 화면 순번(합치기 때 다시 매김)이라 ID 중복 점검에서 뺌
   ID_KEYS: ["wbsData", "reqMasterData", "vocData", "defectData", "patchData", "dependencyData", "riskData", "meetingsData", "noticesData", "communicationsData"],
 
-  label(k) { return (typeof ProjectData !== "undefined" && ProjectData.LABELS && ProjectData.LABELS[k]) || k; },
+  label(k) { return (ProjectData.LABELS && ProjectData.LABELS[k]) || k; },
 
   // 행 두 묶음 비교 → { add, change, del }
   diff(oldRows, newRows) {
@@ -54,7 +54,7 @@ var DataCheck = {
       const dup = [...seen].filter(([, n]) => n > 1).map(([id]) => id);
       if (dup.length) out.push({ kind: "dup", key: k, n: dup.length, ids: dup });
     });
-    const subs = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+    const subs = getAllSubsystemNames();
     const known = new Set(subs.concat(subs.map(s => WBSEngine.getSubsystemCode(s))).concat(["PMO", "ALL", "공통"]));
     if (subs.length) this.SYS_KEYS.forEach(k => {
       const bad = get(k).filter(r => !String(r.system || "").trim() || !known.has(String(r.system).trim()));

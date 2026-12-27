@@ -196,9 +196,6 @@ var TodoCenter = {
     if (type === "MTG") return GShell.go("tab-meeting");
     if (type === "DEP") return DepList.openRecord(id);
   },
-  openHome() {
-    GShell.go("tab-mywork");
-  },
 
   // 홈 단추 · 메뉴 배지용: 기한 지남 + 오늘 마감 (내가 등록한 할 일)
   urgent() { const s = this.stats(); return s.late + s.today; },

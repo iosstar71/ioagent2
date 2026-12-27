@@ -137,8 +137,8 @@ function applyBulkUserLanguage() {
 var SubTabs = {
   KEY: "AX_PMYS_SUBTAB_",
   show(group, name) {
-    // 문서양식(구 보고서 설정)은 프로젝트 설정 > 문서양식(doc-format) 탭으로 통합, 산출물(deliv) 탭 제거
-    if (group === "master" && name === "deliv") name = "basic";
+    // 문서양식(구 보고서 설정)은 프로젝트 설정 > 문서양식(doc-format) 탭으로 통합. 산출물(deliv) 탭은 Workgroup 에만 있음 — 기억한 탭이 이 판에 없으면 첫 탭
+    if (group === "master" && name === "deliv" && !document.getElementById("masterSub-deliv")) name = "basic";
     if (group === "master" && (name === "ui-report" || name === "report")) name = "doc-format";
     if (group === "config" && name === "report") {
       GShell.go("tab-master");
@@ -151,7 +151,7 @@ var SubTabs = {
     try { sessionStorage.setItem(this.KEY + group, name); } catch (e) {}
     if (group === "master") {
       if (name === "holiday") { ProgressBasisManager.render(); WeightConfigManager.render(); JudgeRules.render(); WeekFmt.renderSettings(); }
-      if (name === "deliv" && typeof DelivBulkDate !== "undefined") DelivBulkDate.render();
+      if (name === "deliv") DelivBulkDate.render();
       if (name === "phase") { renderDomainChips(); renderSubsystemsMetaTable(); }
       if (name === "users") MemberList.render();
       if (name === "basic") { MilestoneManager.render(); ProjectManager.renderPanels(); }

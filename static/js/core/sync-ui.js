@@ -21,15 +21,13 @@ var SyncUI = {
   injectHeaderButtons() {
     const zone = document.querySelector(".header-zone-action");
     if (!zone || document.getElementById("btnHeaderSaveAll")) return;
-    const old = document.getElementById("btnHeaderManualSave");
     const wrap = document.createElement("span");
     wrap.style.display = "inline-flex";
     wrap.style.gap = "6px";
     wrap.innerHTML = `
       <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다.">💾 전체 저장</button>
       <button id="btnHeaderRefreshAll" class="btn btn-secondary btn-sm" data-click="SyncManager.refresh" data-click-args='[null]' title="저장소(DB 서버/로컬)에서 최신 데이터를 다시 불러와 모든 화면을 새로고침합니다.">🔄 전체 새로고침</button>`;
-    if (old) old.replaceWith(wrap);
-    else zone.prepend(wrap);
+    zone.prepend(wrap);
   },
 
   injectTabToolbars() {
@@ -99,7 +97,7 @@ var SyncUI = {
           </div>`;
         document.body.appendChild(modal);
       }
-      const tr = v => (typeof I18N !== "undefined" ? I18N.t(v, true) : v);
+      const tr = v => I18N.t(v, true);
       modal.querySelector("#syncAskTitle").textContent = tr(title);
       modal.querySelector("#syncAskMsg").textContent = message.split("\n").map(line => tr(line)).join("\n");
       const box = modal.querySelector("#syncAskBtns");
@@ -112,7 +110,7 @@ var SyncUI = {
         box.appendChild(el);
       });
       modal.style.display = "flex";
-      if (typeof I18N !== "undefined") I18N.translateTree(modal);
+      I18N.translateTree(modal);
     });
   },
 

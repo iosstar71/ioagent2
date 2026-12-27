@@ -63,7 +63,7 @@ Object.assign(MeetingManager, {
     document.getElementById("modalAiContent").value = "";
     document.getElementById("modalAiRequester").value = (AuthManager.getCurrentUser() || {}).name || "";
     document.getElementById("modalAiAssignee").value = "";
-    document.getElementById("modalAiTargetDate").value = (projectConfig.reportDate) || "2027-06-15";
+    document.getElementById("modalAiTargetDate").value = DayUtil.rep();
     document.getElementById("modalAiStatus").value = "진행";
     modal.style.display = "flex";
   },
@@ -103,25 +103,6 @@ Object.assign(MeetingManager, {
   },
 
 
-  // 기준정보 Action Item ID 접두사(prefix) 연동 채번기
-  generateActionItemId(meeting) {
-    if (typeof getNextEntityId === "function") {
-      try {
-        return getNextEntityId("ACT", meeting ? meeting.system : "ALL");
-      } catch (e) { console.warn("[meeting-actions]", e); }
-    }
-    const c = (projectConfig.idPrefixConfig) || {};
-    const prefix = (c.actPrefix || "ACT").trim().replace(/-+$/, "");
-    const sCode = meeting ? (WBSEngine.getSubsystemCode(meeting.system)) : "";
-    const allActions = this.getAllActionItems();
-    const count = allActions.length + 1;
-    if (c.actUseSubCode !== false && sCode && sCode !== "ALL") {
-      return `${prefix}-${sCode}-${String(count).padStart(2, "0")}`;
-    }
-    return `${prefix}-${String(count).padStart(2, "0")}`;
-  },
-
-
   saveActionItemModal() {
     const title = (document.getElementById("modalAiTitle").value || "").trim();
     const meetingId = document.getElementById("modalAiMeetingId").value;
@@ -155,7 +136,7 @@ Object.assign(MeetingManager, {
       }
       showToast("✅ Action Item이 수정되었습니다.");
     } else {
-      const newId = this.generateActionItemId(m);
+      const newId = buildNextEntityId("act", m.system);
       m.actionItems.push({
         id: newId,
         meetingId: m.id,
@@ -196,7 +177,7 @@ Object.assign(MeetingManager, {
 var ActionList = {
   render() {
     const allActions = MeetingManager.getAllActionItems();
-    const repDate = (projectConfig.reportDate) || "2027-06-01";
+    const repDate = DayUtil.rep();
 
     // 1) Calculate KPIs
     const totalCount = allActions.filter(a => !Metrics.isDel(a)).length;

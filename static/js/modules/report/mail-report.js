@@ -371,16 +371,14 @@ var MailReport = {
 
 
   open(weekNum) {
-    if (typeof ReportTabs.open === "function") {
-      if (weekNum && typeof ReportTabs.syncWeek === "function") ReportTabs.syncWeek(weekNum);
-      ReportTabs.open("mail");
-      return;
-    }
+    if (weekNum) ReportTabs.syncWeek(weekNum);
+    ReportTabs.open("mail");
+    return;
     this._weekNum = weekNum || null;
     this.refresh();
   },
   close() {
-    if (typeof ReportTabs.show === "function") ReportTabs.show("weekly");
+    ReportTabs.show("weekly");
   },
   setTone(tone) {
     this._tone = tone === "formal" ? "formal" : "casual";

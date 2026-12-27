@@ -17,8 +17,7 @@ var WeeklyReportManager = {
   // -------------------------------------------------------------------------
   defaultScope() {
     const u = AuthManager.getCurrentUser();
-    const role = AuthManager.normalizeRole(u.role);
-    if (role === "MEMBER" && !SubsysList.isAll(u.subsystem)) return { scope: "SYS", value: SubsysList.parse(u.subsystem)[0] };   // 여러 개 담당이면 첫 서브시스템부터
+    if (Permission.allows("subsystemOwn") && !Permission.allows("weeklyOwn") && !SubsysList.isAll(u.subsystem)) return { scope: "SYS", value: SubsysList.parse(u.subsystem)[0] };   // 여러 개 담당이면 첫 서브시스템부터
     return { scope: "ALL", value: "" };
   },
   scopeKey(scope, value) {
@@ -64,8 +63,8 @@ var WeeklyReportManager = {
   },
 
   getAllWeeks() {
-    const sDate = projectConfig.projectStartDate || "2027-01-01";
-    const eDate = projectConfig.projectEndDate || "2027-12-31";
+    const sDate = DayUtil.prjStart();
+    const eDate = DayUtil.prjEnd();
     const wDay = projectConfig.weekStartDay !== undefined ? projectConfig.weekStartDay : 5;
     return WBSEngine.getProjectWeeks(sDate, eDate, wDay);
   },
@@ -393,9 +392,7 @@ var WeeklyReportManager = {
     const all = document.getElementById("wrListShowAll");
     if (all) all.checked = false;
     this.renderSavedList();
-    if (typeof ReportTabs.syncWeek === "function") {
-      ReportTabs.syncWeek(this.listWeek, { fromWeekly: true });
-    }
+    ReportTabs.syncWeek(this.listWeek, { fromWeekly: true });
   },
   shiftWeek(delta) {
     const weeks = this.getAllWeeks();

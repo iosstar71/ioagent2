@@ -11,9 +11,7 @@
 var NoticeCommManager = {
 
   hasNoticePermission(item) {
-    const curUser = (typeof AuthManager.getCurrentUser === "function")
-      ? AuthManager.getCurrentUser()
-      : (AuthManager?.currentUser || { role: "MEMBER", empNo: "unknown", name: "unknown" });
+    const curUser = AuthManager.getCurrentUser();
     if (Permission.isManager()) return true;
     if (item.authorEmpNo && curUser.empNo && String(item.authorEmpNo).trim() === String(curUser.empNo).trim()) return true;
     if (item.author && curUser.name && String(item.author).trim() === String(curUser.name).trim()) return true;
@@ -21,9 +19,7 @@ var NoticeCommManager = {
   },
 
   hasCommPermission(item) {
-    const curUser = (typeof AuthManager.getCurrentUser === "function")
-      ? AuthManager.getCurrentUser()
-      : (AuthManager?.currentUser || { role: "MEMBER", empNo: "unknown", name: "unknown" });
+    const curUser = AuthManager.getCurrentUser();
     if (Permission.isManager()) return true;
     if (item.authorEmpNo && curUser.empNo && String(item.authorEmpNo).trim() === String(curUser.empNo).trim()) return true;
     if (item.author && curUser.name && String(item.author).trim() === String(curUser.name).trim()) return true;
@@ -127,7 +123,7 @@ var NoticeCommManager = {
     switchTab("tab-notices");
     this.switchSubTab("NOTICES", true);
     setTimeout(() => {
-      const el = document.getElementById("noticesContainer") || document.getElementById("subpane_NOTICES");
+      const el = document.getElementById("subpane_NOTICES");
       if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 60);
   },
@@ -268,12 +264,9 @@ var NoticeCommManager = {
           : (Array.isArray(communicationsData) ? communicationsData.filter(p => p.channel === c).length : 0);
         const isActive = (this.activeChannel === c);
         const btnClass = isActive ? "btn btn-sm btn-primary feed-channel-chip active" : "btn btn-sm btn-secondary feed-channel-chip";
-        const activeStyle = isActive
-          ? "background:var(--primary) !important; color:#fff !important; border-color:var(--primary) !important; font-weight:bold; box-shadow:0 2px 5px rgba(0,0,0,0.2); transform:scale(1.02);"
-          : "background:#f1f5f9; color:#334155; border:1px solid #cbd5e1;";
         const label = isActive ? `✓ #${escapeHtml(c)} (${count})` : `#${escapeHtml(c)} (${count})`;
         return `
-          <button class="${btnClass}" style="${activeStyle} font-size:calc(11px * var(--fs-scale, 1)); padding:4px 9px; border-radius:4px; transition:all 0.15s ease;" data-channel="${escapeHtml(c)}" data-click="NoticeCommManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
+          <button class="${btnClass}" data-channel="${escapeHtml(c)}" data-click="NoticeCommManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
             ${label}
           </button>
         `;
@@ -391,7 +384,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     listEl.innerHTML = "";
 
     if (!Array.isArray(noticesData) || noticesData.length === 0) {
-      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base" style="padding:40px;">등록된 공지이 없습니다. 상단 [➕ 신규 공지 등록] 버튼을 눌러 등록하세요.</div>';
+      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-40">등록된 공지이 없습니다. 상단 [➕ 신규 공지 등록] 버튼을 눌러 등록하세요.</div>';
       return;
     }
 
@@ -410,39 +403,34 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     });
 
     if (sorted.length === 0) {
-      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base" style="padding:30px;">검색 조건에 일치하는 공지이 없습니다.</div>';
+      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-30">검색 조건에 일치하는 공지이 없습니다.</div>';
       return;
     }
 
     sorted.forEach(item => {
       const card = document.createElement("div");
-      card.className = "step-card";
-      card.style.border = item.isPinned ? "2px solid #f59e0b" : "1px solid var(--border-color)";
-      card.style.background = item.isPinned ? "var(--tint-warn)" : "var(--bg-card)";
-      card.style.marginBottom = "12px";
-      card.style.padding = "14px 18px";
-      card.style.borderRadius = "8px";
+      card.className = `step-card notice-card${item.isPinned ? " pinned" : ""}`;
       card.style.boxShadow = item.isPinned ? "0 2px 8px rgba(245, 158, 11, 0.15)" : "0 1px 3px rgba(0,0,0,0.04)";
 
       const priorityBadge = item.priority === "긴급"
-        ? '<span class="badge" style="background:var(--chart-bad-text); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">🚨 긴급</span>'
-        : (item.priority === "중요" ? '<span class="badge" style="background:var(--chart-warn-text); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">⚠️ 중요</span>' : '<span class="badge" style="background:var(--primary); color:#fff; font-size:calc(11px * var(--fs-scale, 1));">일반</span>');
+        ? '<span class="badge u-bg-cbad u-c-on u-fs-xs">🚨 긴급</span>'
+        : (item.priority === "중요" ? '<span class="badge u-bg-cwarn u-c-on u-fs-xs">⚠️ 중요</span>' : '<span class="badge u-bg-primary u-c-on u-fs-xs">일반</span>');
 
       const canManage = this.hasNoticePermission(item);
       const actionButtons = canManage ? `
-        <button class="btn btn-sm ${item.isPinned ? 'btn-secondary' : 'btn-primary'} u-fs-xs" style="padding:3px 8px;" data-click="NoticeCommManager.togglePinNotice" data-click-args="${UiEvents.args(String(item.id))}">
+        <button class="btn btn-sm ${item.isPinned ? 'btn-secondary' : 'btn-primary'} u-fs-xs u-pad-3-8" data-click="NoticeCommManager.togglePinNotice" data-click-args="${UiEvents.args(String(item.id))}">
           ${item.isPinned ? '📌 고정해제' : '📌 상단고정'}
         </button>
-        <button class="btn btn-secondary btn-sm u-fs-xs" style="padding:3px 8px;" data-click="NoticeCommManager.openEditNoticeModal" data-click-args="${UiEvents.args(String(item.id))}">✏️ 수정</button>
-        <button class="btn btn-danger btn-sm u-fs-xs" style="padding:3px 8px;" data-click="NoticeCommManager.deleteNotice" data-click-args="${UiEvents.args(String(item.id))}">🗑️ 삭제</button>
-      ` : '<span class="u-c-muted u-bg-main u-r-4" style="font-size:calc(11px * var(--fs-scale, 1)); padding:2px 6px;">🔒 조회전용</span>';
+        <button class="btn btn-secondary btn-sm u-fs-xs u-pad-3-8" data-click="NoticeCommManager.openEditNoticeModal" data-click-args="${UiEvents.args(String(item.id))}">✏️ 수정</button>
+        <button class="btn btn-danger btn-sm u-fs-xs u-pad-3-8" data-click="NoticeCommManager.deleteNotice" data-click-args="${UiEvents.args(String(item.id))}">🗑️ 삭제</button>
+      ` : '<span class="u-c-muted u-bg-main u-r-4 u-fs-xs u-p-2-6">🔒 조회전용</span>';
 
       card.innerHTML = `
         <div class="u-flex u-jc-between u-ai-start u-mb-8">
           <div class="u-flex u-ai-center u-gap-8 u-wrap">
-            ${item.isPinned ? '<span style="font-size:calc(16px * var(--fs-scale, 1));" title="상단 고정 공지">📌</span>' : ''}
+            ${item.isPinned ? '<span class="u-fs-lg" title="상단 고정 공지">📌</span>' : ''}
             ${priorityBadge}
-            <strong class="u-c-main" style="font-size:var(--fs-md, 14px);">${escapeHtml(item.title)}</strong>
+            <strong class="u-c-main u-fs-base">${escapeHtml(item.title)}</strong>
           </div>
           <div class="u-flex u-ai-center u-gap-6">
             <span class="u-fs-xs u-c-muted">작성자: <b>${escapeHtml(item.author)}</b> (${escapeHtml(item.date)})</span>
@@ -450,7 +438,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
             ${actionButtons}
           </div>
         </div>
-        <div class="u-fs-base u-c-sub u-r-6" style="line-height:1.7; white-space:pre-wrap; background:rgba(0,0,0,0.02); padding:10px 14px; border:1px solid rgba(0,0,0,0.05);">${escapeHtml(item.content)}</div>
+        <div class="u-fs-base u-c-sub u-r-6 u-lh-17 u-ws-pre-wrap u-bg-sub u-pad-10-14 u-bd-1-solid-a05">${escapeHtml(item.content)}</div>
       `;
       listEl.appendChild(card);
     });
@@ -463,7 +451,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     container.innerHTML = "";
 
     if (!Array.isArray(communicationsData) || communicationsData.length === 0) {
-      container.innerHTML = '<div class="u-tc u-c-muted" style="padding:40px;">작성된 소통 글이 없습니다. 상단에서 첫 번째 업무 게시판를 게시해보세요.</div>';
+      container.innerHTML = '<div class="u-tc u-c-muted u-p-40">작성된 소통 글이 없습니다. 상단에서 첫 번째 업무 게시판를 게시해보세요.</div>';
       return;
     }
 

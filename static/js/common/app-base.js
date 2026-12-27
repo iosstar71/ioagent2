@@ -4,7 +4,7 @@
 // =============================================================================
 // 제품 이름·버전은 app.ini → js/app-config.js (APP_CONFIG) 에서 읽음
 const APP_VERSION = (function () {
-  const c = typeof APP_CONFIG !== "undefined" ? APP_CONFIG : { brand: "IOSTAR-PM", displayName: "PM Hub", version: "1.0.0", edition: "STANDALONE", editionName: "Standalone" };
+  const c = APP_CONFIG;
   // 사내 표시 이름: PM Hub · 브랜드 · 판: IOSTAR-PM Standalone
   const name = c.displayName || c.productName || "PM Hub";
   const brand = c.brand || "IOSTAR-PM";
@@ -149,7 +149,7 @@ function openPromptDialog(title, value, onOk, opts = {}) {
   if (!opts.checks) f.value = value == null ? "" : String(value);
   m._onOk = onOk;
   m.style.display = "flex";
-  if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(m);
+  if (I18N.translateTree) I18N.translateTree(m);
   setTimeout(() => { if (!f) return; f.focus(); if (f.select && !opts.checks) f.select(); }, 30);
 }
 function closePromptDialog(ok) {
@@ -157,7 +157,7 @@ function closePromptDialog(ok) {
   if (!m) return;
   const f = document.getElementById("promptDialogField");
   const v = m._checks ? [...document.querySelectorAll("#promptDialogChecks input:checked")].map(x => x.value) : (f ? f.value.trim() : "");
-  if (ok && !v.length) { if (m._checks) return showToast("⚠️ 하나 이상 고르세요."); if (typeof UiForm !== "undefined") UiForm.invalid(f, "값을 입력하세요"); return; }
+  if (ok && !v.length) { if (m._checks) return showToast("⚠️ 하나 이상 고르세요."); UiForm.invalid(f, "값을 입력하세요"); return; }
   m.style.display = "none";
   const cb = m._onOk; m._onOk = null;
   if (ok && typeof cb === "function") cb(v);

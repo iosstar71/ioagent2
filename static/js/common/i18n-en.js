@@ -13,6 +13,7 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "⛔ 이 Task 의 가중치를 고칠 권한이 없습니다.": "⛔ You do not have permission to change the weight of this Task.",
     "⛔ 브라우저 저장소를 읽지 못했습니다. 자료가 비어 보여도 저장하지 말고, 브라우저 창을 모두 닫은 뒤 다시 여세요.": "⛔ Browser storage could not be read. Even if the data looks empty, do not save; close all browser windows and open again.",
     "⚠️ 이 브라우저의 저장 공간이 부족해 화면 설정 · 복원 지점을 남기지 못했습니다. (서버 자료와는 관계없음)": "⚠️ Browser storage is full, so screen settings or restore points were not kept. (Server data is not affected)",
     "⛔ 이 브라우저의 저장 공간이 부족해 변경을 보류하지 못했습니다. 화면을 닫지 말고 엑셀로 내려받아 두세요.": "⛔ Browser storage is full, so your changes could not be held. Keep this page open and download them to Excel.",
@@ -1650,6 +1651,10 @@ var I18N_EN = (function () {
     "⚡ 전체 동기화 (기준정보 다시 적용)": "⚡ Sync all (re-apply master data)",
     "⚡ 표준 산출물 서브시스템별 · 회차별 자동 생성": "⚡ Auto-generate standard deliverables by subsystem · round",
     "⚡ 표준 산출물 자동생성": "⚡ Auto-generate Std. Deliv.",
+    "⚡ 산출물 만들기": "⚡ Create deliverables",
+    "[프로젝트 설정 > 산출물]의 단계별 표준 산출물을 서브시스템 · 제출 차수별로 만듭니다. 이미 있는 산출물은 그대로 둡니다.": "Creates the standard deliverables of [Project settings > Deliverables] for each subsystem and submission round. Existing deliverables are kept.",
+    "ℹ️ 새로 만들 산출물이 없습니다 (표준 산출물이 비어 있거나 모두 있습니다).": "ℹ️ Nothing to create (no standard deliverables, or all of them exist).",
+    "🚫 담당 서브시스템의 산출물만 만들 수 있습니다.": "🚫 You can only create deliverables of your own subsystem.",
     "⚡ 회의 결과 도출 Action Item (2건)": "⚡ Action Items from Meeting (2)",
     "⚡ 회의 도출 Action Item 전사 통합 관리 대장": "⚡ Company-wide Action Item Register",
     "⚡실적": "⚡Actual",
@@ -5351,6 +5356,8 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "📊 문서 내보내기 스타일({t} · {f} {n}pt)을 바꿨습니다. [저장]을 눌러야 기록됩니다.": "📊 Document export style changed ({t} · {f} {n}pt). Press [Save] to keep it.",
+    "⚡ 표준 산출물 {n}건을 만들었습니다. [저장]을 눌러야 기록됩니다.": "⚡ Created {n} standard deliverables. Press [Save] to keep them.",
     "⚠️ 작업을 끝내지 못했습니다: {m}": "⚠️ The action did not finish: {m}",
     "⚠️ [{f}] 에서 읽지 못해 뺀 자료: {k}": "⚠️ Left out because it could not be read from [{f}]: {k}",
     "읽지 못한 자료: {k}": "Could not read: {k}",

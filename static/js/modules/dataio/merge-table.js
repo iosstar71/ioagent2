@@ -93,7 +93,7 @@ var MergeTable = {
     body.innerHTML = grp("🏢 서브시스템 단위 — 위에서 고른 범위만 다운로드하고 합칩니다", "sys") + grp("🗂️ 프로젝트 단위 — 범위와 관계없이 프로젝트 전체", "prj");
     const all = document.getElementById("mtAll");
     if (all) all.checked = this.selected().length === this.ITEMS.length;
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(body);
+    if (I18N.translateTree) I18N.translateTree(body);
   },
   selected() {
     if (this._simple()) return this._unit === "prj" ? this.ITEMS.map(i => i.k) : this.GROUPS.work.slice();

@@ -2,9 +2,9 @@
   <!-- 신규 공지 등록 모달 -->
   <!-- 신규 · 샘플 프로젝트 통합 추가 모달 (PM 전용) -->
   <div class="modal-overlay" id="projectCreateModal" style="display: none;">
-    <div class="modal u-p-20" style="width: 90vw; max-width: 560px;">
+    <div class="modal u-p-20 u-w-90vw u-mw-560">
       <div class="card-title">
-        <span class="u-c-primary" style="font-size: calc(13px * var(--fs-scale, 1)); font-weight: 800;">➕ 신규 · 샘플 프로젝트 추가</span>
+        <span class="u-c-primary u-fs-base u-fw-800">➕ 신규 · 샘플 프로젝트 추가</span>
         <button class="btn btn-secondary btn-sm" data-click="ProjectManager.closeCreateWizard">✕</button>
       </div>
       <div class="u-flex u-gap-8 u-mt-12">
@@ -14,7 +14,7 @@
       <div class="u-flex u-col u-gap-10 u-mt-14">
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트명 *</label>
-          <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" style="padding: 8px 10px;" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
+          <input class="u-w100 u-fs-base u-bold u-bd u-r-4 u-p-8-10" type="text" id="pmWizName" placeholder="예: 2027 차세대 ERP 고도화" data-input="ProjectManager.onWizardNameInput" data-input-args='["$value"]'>
         </div>
         <div class="pm-wiz-sample" hidden>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4" for="pmWizPoint">샘플 시점</label>
@@ -33,9 +33,9 @@
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">프로젝트 약칭 * (목록 · 파일 · 보고서 이름에 씀, 영문 · 숫자 · 한글 2~20자)</label>
           <input class="u-w100 u-fs-base u-bd u-r-4 pm-wiz-code" type="text" id="pmWizCode" maxlength="20" placeholder="예: MES27" data-input="ProjectManager.onWizardCodeInput">
         </div>
-        <div id="pmWizNotice" class="u-p-10 u-r-4 u-fs-115" style="background: var(--bg-main); border: 1px solid var(--border-color); line-height: 1.55;"></div>
+        <div id="pmWizNotice" class="u-p-10 u-r-4 u-fs-115 u-bg-page u-bd-1-solid-line u-lh-155"></div>
       </div>
-      <div class="u-flex u-gap-8 u-mt-14" style="justify-content: flex-end;">
+      <div class="u-flex u-gap-8 u-mt-14 u-jc-end">
         <button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.closeCreateWizard">취소</button>
         <button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.submitCreateWizard">✅ 프로젝트 생성</button>
       </div>
@@ -59,15 +59,15 @@
       </div>
 
       <!-- 서브 탭 1: 프로젝트 공지 (NOTICES) -->
-      <div id="subpane_NOTICES" style="display: block;">
+      <div class="u-block" id="subpane_NOTICES">
         <div class="card u-mb-14">
           <div class="card-title">
             <div class="u-flex u-ai-center u-gap-8">
-              <span style="font-size: var(--fs-xl, 18px);">📢</span>
-              <strong class="u-c-primary" style="font-size: calc(16px * var(--fs-scale, 1));">프로젝트 중요 공지 게시판</strong>
+              <span class="u-fs-xl">📢</span>
+              <strong class="u-c-primary u-fs-lg">프로젝트 중요 공지 게시판</strong>
             </div>
             <div class="u-flex u-gap-8 u-ai-center">
-              <input class="u-fs-sm u-bd u-r-4" type="text" placeholder="🔍 공지 제목/내용 검색..." data-input="NoticeCommManager.filterNoticesByKeyword" data-input-args='["$value"]' style="padding: 5px 10px; min-width: 200px;">
+              <input class="u-fs-sm u-bd u-r-4 u-p-5-10 u-minw-200" type="text" placeholder="🔍 공지 제목/내용 검색..." data-input="NoticeCommManager.filterNoticesByKeyword" data-input-args='["$value"]'>
               <div class="u-flex u-gap-4">
                 <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.filterNoticesByPriority" data-click-args='["ALL"]'>전체</button>
                 <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.filterNoticesByPriority" data-click-args='["긴급"]'>🚨 긴급</button>
@@ -85,7 +85,7 @@
         </div>
 
         <div class="card">
-          <div id="noticesListContainer" style="overflow-y: auto; max-height: 700px; padding-right: 4px;">
+          <div class="u-ovy-auto u-mh-700 u-pr-4" id="noticesListContainer">
             <!-- JavaScript 렌더링 -->
           </div>
         </div>
@@ -96,15 +96,15 @@
         <div class="card u-mb-14">
           <div class="card-title">
             <div class="u-flex u-ai-center u-gap-8">
-              <span style="font-size: var(--fs-xl, 18px);">💬</span>
-              <strong class="u-c-primary" style="font-size: calc(16px * var(--fs-scale, 1));">업무 게시판 &amp; WBS Task 연계 토론</strong>
+              <span class="u-fs-xl">💬</span>
+              <strong class="u-c-primary u-fs-lg">업무 게시판 &amp; WBS Task 연계 토론</strong>
             </div>
           </div>
 
           <!-- 빠른 글쓰기 영역 -->
-          <div class="u-bd u-r-8 u-p-12 u-mt-10" style="background: rgba(0,0,0,0.02);">
+          <div class="u-bd u-r-8 u-p-12 u-mt-10 u-bg-sub">
             <div class="u-flex u-gap-8 u-mb-8">
-              <select class="u-fs-115 u-bd u-r-4 u-bold" id="commPostChannelSelect" style="padding: 5px 8px;">
+              <select class="u-fs-115 u-bd u-r-4 u-bold u-pad-5-8" id="commPostChannelSelect">
                 <option value="전체">🌐 전체 채널</option>
                 <option value="PMO">📌 PMO 채널</option>
                 <option value="W1">⚙️ W1 (웨이퍼가공1) 채널</option>
@@ -114,10 +114,10 @@
                 <option value="A2">🔧 A2 (최종검사) 채널</option>
                 <option value="S1">📡 S1 (센서모듈) 채널</option>
               </select>
-              <input class="u-fs-115 u-bd u-r-4" type="text" id="commPostTaskIdInput" placeholder="연관 WBS Task ID (예: 2.3.1.2, 선택사항)" style="width: 220px; padding: 5px 8px;">
-              <input class="u-flex1 u-fs-115 u-bold u-bd u-r-4" type="text" id="commPostTitleInput" placeholder="📌 소통 안건 제목을 입력하세요 (칸반/피드 표시용)" style="padding: 5px 10px;">
+              <input class="u-fs-115 u-bd u-r-4 u-w-220 u-pad-5-8" type="text" id="commPostTaskIdInput" placeholder="연관 WBS Task ID (예: 2.3.1.2, 선택사항)">
+              <input class="u-flex1 u-fs-115 u-bold u-bd u-r-4 u-p-5-10" type="text" id="commPostTitleInput" placeholder="📌 소통 안건 제목을 입력하세요 (칸반/피드 표시용)">
             </div>
-            <textarea class="u-w100 u-fs-sm u-bd u-r-4 u-mb-8" id="commPostContentInput" rows="2" placeholder="팀원들과 공유할 Task 진행사항, 질문, 이슈를 자유롭게 입력하세요... (줄바꿈 지원)" style="padding: 8px 10px; resize: vertical;"></textarea>
+            <textarea class="u-w100 u-fs-sm u-bd u-r-4 u-mb-8 u-p-8-10 u-rs-vertical" id="commPostContentInput" rows="2" placeholder="팀원들과 공유할 Task 진행사항, 질문, 이슈를 자유롭게 입력하세요... (줄바꿈 지원)"></textarea>
             <div class="u-flex u-jc-end">
               <button class="btn btn-primary btn-sm" data-click="NoticeCommManager.submitNewCommPost">
                 🚀 글 게시
@@ -130,11 +130,11 @@
         
 
 <div class="card">
-          <div class="u-mb-12" style="border-bottom: 1px solid var(--border-color); padding-bottom: 10px;">
+          <div class="u-mb-12 u-bdb-1-solid-line u-pb-10">
             <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8 u-mb-8">
               <div class="u-flex u-ai-center u-gap-8">
                 <span class="u-fs-base u-bold u-c-info">📢 채널별 피드 필터링:</span>
-                <span id="feedActiveChannelIndicator" class="badge u-fs-115 u-bold u-r-6" style="background:var(--tint-info-text); color:#fff; padding:4px 10px; box-shadow:0 1px 3px rgba(0,0,0,0.15);">📢 선택된 채널: # 전체</span>
+                <span id="feedActiveChannelIndicator" class="badge u-fs-115 u-bold u-r-6 u-bg-info u-c-on u-p-4-10 u-sh-0-1-3-a15">📢 선택된 채널: # 전체</span>
               </div>
               <div class="feed-view-switch" role="group" aria-label="보기 방식">
                 <span class="feed-view-label">보기:</span>
@@ -143,11 +143,11 @@
                 <button id="btnViewMode_STANDUP" class="btn btn-secondary btn-sm" data-click="NoticeCommManager.setViewMode" data-click-args='["STANDUP"]'>⏱️ 타임라인</button>
               </div>
             </div>
-            <div class="u-gap-6 u-wrap u-ai-center" id="feedChannelFilterContainer" style="display: flex;">
+            <div class="u-gap-6 u-wrap u-ai-center u-flex" id="feedChannelFilterContainer">
               <!-- JavaScript 렌더링 -->
             </div>
           </div>
-          <div id="commMainDisplayArea" style="overflow-y: auto; max-height: 600px; padding-right: 4px;">
+          <div class="u-ovy-auto u-mh-600 u-pr-4" id="commMainDisplayArea">
             <!-- JavaScript 렌더링 -->
           </div>
         </div>
@@ -157,12 +157,12 @@
         <div class="card u-mb-14">
           <div class="card-title">
             <div class="u-flex u-ai-center u-gap-8">
-              <span style="font-size: var(--fs-xl, 18px);">⚡</span>
-              <strong class="u-c-primary" style="font-size: calc(16px * var(--fs-scale, 1));">다중 멤버 실시간 팀 채팅 (Live Chat)</strong>
-              <span class="badge" style="background:var(--primary); color:#fff;">다중 동시접속</span>
+              <span class="u-fs-xl">⚡</span>
+              <strong class="u-c-primary u-fs-lg">다중 멤버 실시간 팀 채팅 (Live Chat)</strong>
+              <span class="badge u-bg-primary u-c-on">다중 동시접속</span>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
-              <span class="u-fs-115 u-bold" id="chatServerStatusText" style="color: #dc2626;">서버 미연결</span>
+              <span class="u-fs-115 u-bold u-c-bad" id="chatServerStatusText">서버 미연결</span>
               <button class="btn btn-secondary btn-sm" data-click="RealtimeChatManager.checkServerConnection" data-click-args='[true]'>
                 🔄 서버 연결 재확인
               </button>
@@ -177,9 +177,9 @@
         <div class="chat-room-container">
           <!-- 오프라인/서버 미연결 안내 배너 (서버 연결 시 display: none 처리됨) -->
           <div id="chatServerOfflineBanner" class="chat-offline-banner">
-            <div class="u-mb-12" style="font-size: calc(42px * var(--fs-scale, 1));">🔌</div>
-            <h3 class="u-mb-8" style="font-size: var(--fs-xl, 18px); color: #f8fafc;">채팅 오프라인</h3>
-            <p class="u-fs-base u-mb-18" style="color: #cbd5e1; max-width: 520px; line-height: 1.6;">
+            <div class="u-mb-12 u-fs-42">🔌</div>
+            <h3 class="u-mb-8 u-fs-xl u-c-on">채팅 오프라인</h3>
+            <p class="u-fs-base u-mb-18 u-c-on u-mw-520 u-lh-16">
               실시간 채팅은 <strong>DB 서버 모드</strong>(run_server.bat 실행 후 http://서버IP:8080 접속, 시스템 설정 &gt; DB 연동에서 SQLite 선택)에서만 사용할 수 있습니다.<br>
               로컬 저장소(LocalStorage) 모드에서는 채팅 기능이 비활성화됩니다.
             </p>
@@ -192,13 +192,13 @@
 
           <!-- 좌측: 채팅 채널 선택 사이드바 -->
           <div class="chat-sidebar">
-            <div class="u-fs-xs u-bold u-mb-8" style="color: #64748b; text-transform: uppercase;">
+            <div class="u-fs-xs u-bold u-mb-8 u-c-muted-x u-tt-uppercase">
               채팅 채널 (# CHANNELS)
             </div>
-            <div class="u-flex1" id="chatChannelListContainer" style="overflow-y: auto;">
+            <div class="u-flex1 u-ovy-auto" id="chatChannelListContainer">
               <!-- JavaScript 렌더링 -->
             </div>
-            <div class="u-fs-xs" style="margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border-color); color: #64748b;">
+            <div class="u-fs-xs u-mt-auto u-pt-10 u-bdt-1-solid-line u-c-muted-x">
               💡 2.5초 간격 자동 동기화
             </div>
           </div>
@@ -207,11 +207,11 @@
           <div id="chatActiveArea" class="chat-main-area">
             <div class="chat-header-bar">
               <div>
-                <strong class="u-c-info" id="chatCurrentChannelTitle" style="font-size: var(--fs-md, 14px);"># 전체 채널</strong>
-                <span class="u-fs-xs u-ml-6" style="color: #64748b;">실시간 팀 채팅 룸</span>
+                <strong class="u-c-info u-fs-base" id="chatCurrentChannelTitle"># 전체 채널</strong>
+                <span class="u-fs-xs u-ml-6 u-c-muted-x">실시간 팀 채팅 룸</span>
               </div>
               <div class="u-flex u-ai-center u-gap-8">
-                <span class="badge" style="background: #10b981; color: #fff; font-size: var(--fs-2xs, 10px);">REST 실시간 소통</span>
+                <span class="badge u-bg-ok u-c-on u-fs-2xs">REST 실시간 소통</span>
 
               </div>
             </div>
@@ -223,8 +223,8 @@
 
             <!-- 하단 입력 바 -->
             <div class="chat-input-bar">
-              <input class="u-flex1 u-fs-base u-bd u-r-6" type="text" id="chatMessageInput" placeholder="메시지를 입력하세요... (Enter 키로 전송)" style="padding: 9px 14px;" data-keydown="RealtimeChatManager.sendMessage" data-keydown-key="Enter" data-keydown-prevent="1">
-              <button id="btnChatSend" class="btn btn-primary" data-click="RealtimeChatManager.sendMessage" style="padding: 9px 18px;">
+              <input class="u-flex1 u-fs-base u-bd u-r-6 u-p-9-14" type="text" id="chatMessageInput" placeholder="메시지를 입력하세요... (Enter 키로 전송)" data-keydown="RealtimeChatManager.sendMessage" data-keydown-key="Enter" data-keydown-prevent="1">
+              <button id="btnChatSend" class="btn btn-primary u-p-9-18" data-click="RealtimeChatManager.sendMessage">
                 전송
               </button>
             </div>
@@ -235,27 +235,27 @@
     </div>
   <!-- 신규 공지 등록 모달 -->
   <div class="modal-overlay" id="newNoticeModal" style="display: none;">
-    <div class="modal u-p-20" style="width: 90vw; max-width: 620px;">
+    <div class="modal u-p-20 u-w-90vw u-mw-620">
       <div class="card-title">
-        <span class="u-c-primary" style="font-size: calc(13px * var(--fs-scale, 1)); font-weight: 800;">📢 신규 프로젝트 공지 등록</span>
+        <span class="u-c-primary u-fs-base u-fw-800">📢 신규 프로젝트 공지 등록</span>
         <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeNewNoticeModal">✕</button>
       </div>
       <div class="u-flex u-col u-gap-12 u-mt-14">
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">공지 제목 *</label>
-          <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="noticeTitleInput" placeholder="예: [필독] 2026년 상반기 감리 수검 일정 안내" style="padding: 8px 12px;">
+          <input class="u-w100 u-fs-base u-bold u-bd u-r-4 u-p-8-12" type="text" id="noticeTitleInput" placeholder="예: [필독] 2026년 상반기 감리 수검 일정 안내">
         </div>
         <div class="u-flex u-gap-12">
           <div class="u-flex1">
             <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">중요도</label>
-            <select class="u-w100 u-fs-sm u-bd u-r-4 u-bold" id="noticePrioritySelect" style="padding: 7px 10px;">
+            <select class="u-w100 u-fs-sm u-bd u-r-4 u-bold u-p-7-10" id="noticePrioritySelect">
               <option value="일반">일반 공지</option>
               <option value="중요">⚠️ 중요 공지</option>
               <option value="긴급">🚨 긴급 공지 (경보)</option>
             </select>
           </div>
-          <div class="u-flex1 u-flex u-ai-end" style="padding-bottom: 6px;">
-            <label class="u-flex u-ai-center u-gap-6 u-pointer" style="font-size: calc(12px * var(--fs-scale, 1));">
+          <div class="u-flex1 u-flex u-ai-end u-pb-6">
+            <label class="u-flex u-ai-center u-gap-6 u-pointer u-fs-sm">
               <input type="checkbox" id="noticePinnedCheckbox" checked>
               <strong>📌 목록 상단에 고정</strong>
             </label>
@@ -263,7 +263,7 @@
         </div>
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">공지 상세 내용 *</label>
-          <textarea class="u-w100 u-p-10 u-bd u-r-4" id="noticeContentInput" rows="6" placeholder="팀원들에게 전달할 상세 일정, 대상 산출물, 지침 사항을 입력하세요..." style="font-size: calc(12px * var(--fs-scale, 1)); resize: vertical; line-height: 1.6;"></textarea>
+          <textarea class="u-w100 u-p-10 u-bd u-r-4 u-fs-sm u-rs-vertical u-lh-16" id="noticeContentInput" rows="6" placeholder="팀원들에게 전달할 상세 일정, 대상 산출물, 지침 사항을 입력하세요..."></textarea>
         </div>
         <div class="u-flex u-jc-end u-gap-8 u-mt-8">
           <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeNewNoticeModal">취소</button>
@@ -274,28 +274,28 @@
   </div>
   <!-- 공지 수정 모달 -->
   <div class="modal-overlay" id="editNoticeModal" style="display: none;">
-    <div class="modal u-p-20" style="width: 90vw; max-width: 620px;">
+    <div class="modal u-p-20 u-w-90vw u-mw-620">
       <div class="card-title">
-        <span class="u-c-primary" style="font-size: calc(13px * var(--fs-scale, 1)); font-weight: 800;">✏️ 공지 수정 (작성자/관리자/PM 전용)</span>
+        <span class="u-c-primary u-fs-base u-fw-800">✏️ 공지 수정 (작성자/관리자/PM 전용)</span>
         <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeEditNoticeModal">✕</button>
       </div>
       <input type="hidden" id="editNoticeId">
       <div class="u-flex u-col u-gap-12 u-mt-14">
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">공지 제목 *</label>
-          <input class="u-w100 u-fs-base u-bold u-bd u-r-4" type="text" id="editNoticeTitleInput" style="padding: 8px 12px;">
+          <input class="u-w100 u-fs-base u-bold u-bd u-r-4 u-p-8-12" type="text" id="editNoticeTitleInput">
         </div>
         <div class="u-flex u-gap-12">
           <div class="u-flex1">
             <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">중요도</label>
-            <select class="u-w100 u-fs-sm u-bd u-r-4 u-bold" id="editNoticePrioritySelect" style="padding: 7px 10px;">
+            <select class="u-w100 u-fs-sm u-bd u-r-4 u-bold u-p-7-10" id="editNoticePrioritySelect">
               <option value="일반">일반 공지</option>
               <option value="중요">⚠️ 중요 공지</option>
               <option value="긴급">🚨 긴급 공지 (경보)</option>
             </select>
           </div>
-          <div class="u-flex1 u-flex u-ai-end" style="padding-bottom: 6px;">
-            <label class="u-flex u-ai-center u-gap-6 u-pointer" style="font-size: calc(12px * var(--fs-scale, 1));">
+          <div class="u-flex1 u-flex u-ai-end u-pb-6">
+            <label class="u-flex u-ai-center u-gap-6 u-pointer u-fs-sm">
               <input type="checkbox" id="editNoticePinnedCheckbox">
               <strong>📌 목록 상단에 고정</strong>
             </label>
@@ -303,7 +303,7 @@
         </div>
         <div>
           <label class="u-fs-115 u-bold u-c-sub u-block u-mb-4">공지 상세 내용 *</label>
-          <textarea class="u-w100 u-p-10 u-bd u-r-4" id="editNoticeContentInput" rows="6" style="font-size: calc(12px * var(--fs-scale, 1)); resize: vertical; line-height: 1.6;"></textarea>
+          <textarea class="u-w100 u-p-10 u-bd u-r-4 u-fs-sm u-rs-vertical u-lh-16" id="editNoticeContentInput" rows="6"></textarea>
         </div>
         <div class="u-flex u-jc-end u-gap-8 u-mt-8">
           <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeEditNoticeModal">취소</button>

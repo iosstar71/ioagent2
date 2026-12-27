@@ -10,17 +10,11 @@ Object.assign(MeetingManager, {
     if (!m) return;
     if (BodyLoad.isLite(m)) { BodyLoad.meetings([m.id]).then(ok => { if (ok) this.exportMeetingDocx(m.id); }); return; }
 
-    if (typeof DocxBuilder.buildMeetingMinutesDocx !== "function") {
-      showToast("⚠️ 워드 생성 엔진을 초기화할 수 없습니다.", "error");
-      return;
-    }
 
     const projName = (projectConfig.projectName) || "프로젝트";
     const blob = DocxBuilder.buildMeetingMinutesDocx(m, projName);
     const filename = ExcelSync.reportName("회의록", [m.system, m.title], "docx", String(m.date || "").replace(/-/g, ""));
-    if (typeof ExcelSync._triggerDownload === "function") {
-      ExcelSync._triggerDownload(blob, filename);
-    }
+    ExcelSync._triggerDownload(blob, filename);
     showToast(`📄 [회의록 워드 다운로드 완료] ${filename} 파일이 저장되었습니다.`);
   },
 

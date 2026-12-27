@@ -357,9 +357,7 @@ var PhaseView = {
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
     {
       const vocOpen = scope.filter(v => v && !Metrics.isDone(v) && v.status !== "제외").length;
-      const defAll = (!d.hidden && typeof Metrics.defectsOf === "function")
-        ? Metrics.defectsOf(scope, projectConfig.reportDate) : null;
-      const defTxt = defAll ? ` · 결함 ${defAll.length}건` : "";
+      const defTxt = d.hidden ? "" : ` · 결함 ${Metrics.defectStats(scope, projectConfig.reportDate).total}건`;
       SecFold.setBrief("pmBrief_voc", `VOC ${scope.length}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);
     }
     I18N.translateTree(document.getElementById("phaseVocCard"));

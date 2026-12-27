@@ -33,7 +33,7 @@ var InitialDataLoader = {
   appliedFromInitial: false,
 
   apply() {
-    const data = (typeof window !== "undefined") ? window.AX_INITIAL_DATA : null;
+    const data = window.AX_INITIAL_DATA;
     if (!data || typeof data !== "object") return false;
     try {
       const clone = JSON.parse(JSON.stringify(data));
@@ -150,8 +150,8 @@ var AppBoot = {
   async _start() {
     ProjectContext.init();
     DbConnector.init();
-    if (typeof ButtonStandard !== "undefined") ButtonStandard.init();
-    if (typeof I18N !== "undefined") I18N.init();
+    ButtonStandard.init();
+    I18N.init();
     await ModeGuard.check();
     SyncUI.init();
     if (typeof ServerHeartbeat !== "undefined") ServerHeartbeat.start();   // [Workgroup] 서버 연결 표시
@@ -163,7 +163,7 @@ var AppBoot = {
 
     this.initUi();
     AuthManager.init();
-    if (typeof WorkerPick !== "undefined") WorkerPick.startMessage();
+    WorkerPick.startMessage();
     if (typeof VersionWatch !== "undefined") VersionWatch.init();   // [Workgroup] 서버가 새 버전이면 알림
     else this.versionNotice();
   },
@@ -185,13 +185,11 @@ var AppBoot = {
       if (SyncManager.backend().quietSave) setTimeout(() => SyncManager.save(null, { notify: false }), 300);
     }   // 예전 자료 형식 변환 (core/migrate.js)
     AuthManager.applyTabPermissions();
-    if (typeof HomeScreenManager !== "undefined") {
-      HomeScreenManager.applyRoleMode();
-      HomeScreenManager.render();
-    }
+    HomeScreenManager.applyRoleMode();
+    HomeScreenManager.render();
     if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.init();   // [Workgroup] 채팅
-    if (typeof GShell !== "undefined") { GShell.refresh(); GShell.syncSettings(); }
-    if (typeof SimpleMode !== "undefined" && SimpleMode.onAppReady) SimpleMode.onAppReady();
+    GShell.refresh(); GShell.syncSettings();
+    if (SimpleMode.onAppReady) SimpleMode.onAppReady();
     if (typeof ReportView !== "undefined" && ReportView.active) return ReportView.ready();   // 보고용 HTML: 보기 · 수정 모드 표시
     this.backupReminder();
   },
@@ -233,8 +231,8 @@ var AppBoot = {
     LayoutManager.init();
     HomeScreenManager.init();
     rebuildAll();
-    if (typeof GShell !== "undefined") GShell.init(); // [Standard] 2단 메뉴·머리글 (G 에서 시작)
-    if (typeof PageHead !== "undefined") PageHead.init(); // [Neo 2.2] 화면 머리줄 통일 · 내려받기/올리기 메뉴
+    GShell.init(); // [Standard] 2단 메뉴·머리글 (G 에서 시작)
+    PageHead.init(); // [Neo 2.2] 화면 머리줄 통일 · 내려받기/올리기 메뉴
     this.uiReady = true;
   }
 };

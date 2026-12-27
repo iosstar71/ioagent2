@@ -201,7 +201,7 @@ const GanttRenderer = {
         const left = Math.max(0, this._x(tl, task.pStart));
         const width = Math.max(18, this._x(tl, pEnd) + Math.round(tl.pxPerDay) - left - 2);
         const st = WBSEngine.getTaskStatus(task, projectConfig.reportDate);
-        const color = st.code === "completed" ? "var(--success)" : st.code === "delayed" ? "var(--danger)" : st.code === "progress" ? "var(--accent)" : "var(--primary)";
+        const color = st.code === "completed" ? "var(--ok)" : st.code === "delayed" ? "var(--bad)" : st.code === "progress" ? "var(--accent)" : "var(--primary)";
         const isPoint = task.isLeaf && task.pStart === pEnd;
         if (isPoint || (task.name || "").includes("마일스톤")) {
           const ms = document.createElement("div");

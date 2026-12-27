@@ -167,11 +167,17 @@ var WbsWeight = {
     return n;
   },
 
+  _may(row) {
+    const ok = Permission.canEditPlan(row) && Permission.canEditUpper(row.level);
+    if (!ok) showToast(I18N.t("⛔ 이 Task 의 가중치를 고칠 권한이 없습니다."), "warning");
+    return ok;
+  },
+
   // 최하위 Task 숫자 가중치 점수 입력 (상위 Task는 자동 합계, 보정가중치 0.00% 자동 재계산)
   setScore(idx, val) {
     const row = wbsData[idx];
     if (!row) return;
-    if (typeof Permission.canWrite === "function" && !Permission.canWrite("wbsData", row.system)) return;
+    if (!this._may(row)) return;
     const raw = String(val === undefined || val === null ? "" : val).trim();
     const v = raw === "" ? 1 : Math.max(0, Math.round((parseFloat(raw) || 0) * 100) / 100);
     row.weightScore = v;
@@ -184,6 +190,7 @@ var WbsWeight = {
   set(idx, value) {
     const row = wbsData[idx];
     if (!row) return;
+    if (!this._may(row)) return;
     const v = this.r1(Math.max(0, parseFloat(value) || 0));
     row.weight = v;
     const n = this.childIdx(wbsData, idx).length ? this.cascade(wbsData, idx) : 0;

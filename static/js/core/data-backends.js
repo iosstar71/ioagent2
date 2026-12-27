@@ -334,7 +334,7 @@ var LocalBackend = {
     ProjectContext.saveLocalList(list);
     if (o.importing) return { ok: true, project };   // 들여오기: 자료 · 참여자는 다음에 importProject 가 씀
     if (typeof SaveFolder !== "undefined") await SaveFolder.adopt(project.id);   // [SimpleL] 작업 폴더
-    if (ProjectManager.baseRole() !== "SYS_ADMIN") {
+    if (!ProjectManager.isSysAdmin()) {
       const row = AuthManager.findUser(u.empNo);
       if (row) {
         row.projectRoles = Object.assign({}, row.projectRoles, { [project.id]: { role: "PM", subsystem: "ALL" } });
@@ -526,7 +526,7 @@ var ServerBackend = {
   keepsSnapshots: true,   // PM · 관리자의 복원 지점을 서버에도 남김 (BackupHistoryManager._serverMode)
   inBrowser: false, files: false, quietSave: false, shortLabel: "DB 서버",   // LocalBackend 와 같은 이름의 표시
   // 설정 약속 — 시스템 타이틀은 서버 한 곳 (로그인 화면에도 보이게 화면 설정 APP_CONFIG 로 받음)
-  systemTitle() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.systemTitle) || ""; },
+  systemTitle() { return (APP_CONFIG.systemTitle) || ""; },
   async setSystemTitle(v) {
     const res = await this.request("/api/admin/system-title", { title: v });
     if (!res.ok) return { ok: false, error: res.message || "" };

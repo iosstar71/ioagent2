@@ -6,8 +6,7 @@
 // =========================================================================
 const SmartMergeCenter = {
   isAdminOrPm() {
-    const norm = AuthManager.getCurrentRole();
-    return norm === "SYS_ADMIN" || norm === "PM";
+    return Permission.isManager();
   },
 
   // 업무·협업 데이터 전체(ALL) 업로드: 관리자·PM·총괄리더
@@ -280,7 +279,7 @@ const SmartMergeCenter = {
   // 1) 항목별 다운로드 (모든 작업자 허용)
   // scopeOverride: 화면 머리줄 [⬇ 내려받기]에서 그 화면의 서브시스템 조회 범위로 내려받을 때
   downloadItem(itemType, format, scopeOverride) {
-    const repDate = projectConfig.reportDate || "2027-06-01";
+    const repDate = DayUtil.rep();
     const scopeSel = document.getElementById("workDataSubsysSelect");
     const scope = (itemType === "config" || itemType === "subsystems")
       ? "ALL"
@@ -424,9 +423,7 @@ const SmartMergeCenter = {
           DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], targetScope); });
         }
         normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
-        NoticeCommManager.cleanObsoleteChannelData();
-      }
+      NoticeCommManager.cleanObsoleteChannelData();
         ExcelSync._ensureWbsAndSubsystemsIntegrity();
         this.syncConfigInputs();
         rebuildAll(true);
@@ -445,16 +442,12 @@ const SmartMergeCenter = {
         } else if (targetScope === "ALL") {
           await ExcelSync.importMasterWorkbook({ target: { files: [file], value: "" } });
           normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
-        NoticeCommManager.cleanObsoleteChannelData();
-      }
+      NoticeCommManager.cleanObsoleteChannelData();
           rebuildAll(true);
         } else {
           await ExcelSync.importSubsystemWorkbook({ target: { files: [file], value: "" } }, targetScope);
           normalizeAndDeduplicateSubsystems();
-      if (typeof NoticeCommManager.cleanObsoleteChannelData === "function") {
-        NoticeCommManager.cleanObsoleteChannelData();
-      }
+      NoticeCommManager.cleanObsoleteChannelData();
           rebuildAll(true);
         }
       }

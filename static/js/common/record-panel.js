@@ -34,13 +34,13 @@ var RecordPanel = {
       extra: () => ""
     },
     patch: {
-      data: "patchData", rows: () => (typeof PatchList !== "undefined" ? PatchList._list() : []), tab: "tab-patch", tbody: "patchTableBody", label: "패치",
+      data: "patchData", rows: () => PatchList._list(), tab: "tab-patch", tbody: "patchTableBody", label: "패치",
       after: ["PatchList.render", "persistChanges"],
       title: r => String(r.title || "").split("\n")[0] || "(패치 내용 없음)",
       get fields() { return ListKit.panelFields("patch"); },
       extra: r => {
         const targets = Array.isArray(r.targets) ? r.targets : [];
-        const allT = (typeof PatchList !== "undefined" && PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
+        const allT = (PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
         const key = r._uid || r.id || "";
         return `<div class="rec-section"><div class="rec-section-title">🏷️ 패치대상 (복수 선택)</div><div class="patch-tgt-wrap rec-tgt">`
           + allT.map(t => `<button type="button" class="patch-tgt-chip${targets.includes(t) ? " is-on" : ""}" data-click="PatchList.toggleTarget" data-click-args="${UiEvents.args(key, t)}">${escapeHtml(t)}</button>`).join("")
@@ -119,7 +119,7 @@ var RecordPanel = {
     const row = s && this._find(kind, idx);
     if (!row) return;
     if (this.isOpen() && this._ref === row) return this.close();   // 같은 행을 다시 누르면 닫기
-    if (typeof WbsDetail !== "undefined" && WbsDetail.isOpen()) WbsDetail.close();
+    if (WbsDetail.isOpen()) WbsDetail.close();
     this._kind = kind; this._ref = row;
     this.render();
   },
@@ -127,7 +127,7 @@ var RecordPanel = {
     const s = this.SCHEMAS[kind];
     const row = s && this._find(kind, idx);
     if (!row) return;
-    if (typeof WbsDetail !== "undefined" && WbsDetail.isOpen()) WbsDetail.close();
+    if (WbsDetail.isOpen()) WbsDetail.close();
     this._kind = kind; this._ref = row;
     this.render();
     if (fieldKey) {
@@ -173,7 +173,7 @@ var RecordPanel = {
     const act = document.activeElement;
     if (act && this._panel().contains(act) && (act.tagName === "INPUT" || act.tagName === "TEXTAREA" || act.tagName === "SELECT")) {
       act.dispatchEvent(new Event("change", { bubbles: true }));
-      if (typeof showToast === "function") showToast("💾 반영했습니다.");
+      showToast("💾 반영했습니다.");
     }
   },
 
@@ -218,7 +218,7 @@ var RecordPanel = {
     p.innerHTML = lock === null ? html : RowLock.html(s.data, html, lock);
     p.hidden = false;
     document.body.classList.add("rec-panel-open");
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(p);
+    if (I18N.translateTree) I18N.translateTree(p);
     if (focusKey) { const el = p.querySelector(`[data-change-args='${focusKey}']`); if (el) el.focus(); }
     this.mark(this._kind);
   },
@@ -240,7 +240,7 @@ var RecordPanel = {
     if (!tbl) return;
     const open = this.isDetailOpen(tableId);
     tbl.classList.toggle("detail-collapsed", !open);
-    const trTxt = s => (typeof I18N !== "undefined" && I18N.lang === "en") ? I18N.t(s) : s;
+    const trTxt = s => (I18N.lang === "en") ? I18N.t(s) : s;
     document.querySelectorAll(`.lt-detail-toggle[data-detail-toggle="${tableId}"]`).forEach(btn => {
       btn.classList.toggle("active", open);
       btn.setAttribute("aria-pressed", open ? "true" : "false");
@@ -287,7 +287,7 @@ var RecordPanel = {
         if (base > 1) td.colSpan = open ? base : Math.max(1, base - 1);
       });
     }
-    if (typeof ColResize !== "undefined") ColResize.syncVisibleWidth(tbl);
+    ColResize.syncVisibleWidth(tbl);
   },
 
   // 표 그리기 끝에서 부름: 행 끝 [▯] 버튼과 열린 행 표시

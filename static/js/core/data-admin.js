@@ -16,10 +16,9 @@ var DataAdmin = {
     factory: { label: "⚠️ 완전 초기화 (멤버 포함)", what: "지금 프로젝트의 프로젝트 설정 · 업무 자료 + 멤버 목록을 처음 상태로 (admin 하나, 암호 1234)", keep: "다른 프로젝트 자료", current: true }
   },
   isAdmin() { return ProjectData.isAdmin(); },
-  isServer() { return !SyncManager.backend().inBrowser; },
   // 서버 자동 백업 설정 (Workgroup) — Admin > 저장소 · DB · 백업
   go() {
-    if (typeof GShell !== "undefined") GShell.go("tab-config"); else switchTab("tab-config");
+    GShell.go("tab-config");
     SubTabs.show("config", "db");
   },
   // 초기화 카드는 관리자(SYS_ADMIN)에게만
@@ -42,7 +41,7 @@ var DataAdmin = {
     ProjectData.renderConfigTarget();
     this.renderActions();
     if (typeof SystemBackup !== "undefined" && SystemBackup.renderAdminPane) await SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("daResetCard"));
+    if (I18N.translateTree) I18N.translateTree(document.getElementById("daResetCard"));
   },
 
   // 대상에 따라 쓸 수 있는 동작만 켬

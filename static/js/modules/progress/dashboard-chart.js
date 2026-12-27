@@ -16,28 +16,17 @@ const DashboardChart = {
     canvas.height = Math.max(210, parentHeight);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const dFilterEl = document.getElementById("dashDomainFilter");
-    const selDomain = dFilterEl ? dFilterEl.value : "ALL";
-
     let targetTasks = [];
     if (selectedSystem === "ALL") {
-      if (selDomain === "ALL") {
-        targetTasks = wbsData.filter(d => d.level === 1);
-      } else {
-        targetTasks = wbsData.filter(d => d.level === 1 && WBSEngine.getSubsystemDomain(d.system) === selDomain);
-      }
-      if (targetTasks.length === 0) targetTasks = wbsData.filter(d => d.level === 1);
+      targetTasks = wbsData.filter(d => d.level === 1);
     } else {
       targetTasks = wbsData.filter(d => d.system === selectedSystem && (d.level === 2 || (d.level === 1 && d.isLeaf)));
       if (targetTasks.length === 0) targetTasks = wbsData.filter(d => d.system === selectedSystem && d.level === 1);
     }
 
-    let minDate = new Date((projectConfig && projectConfig.projectStartDate) || "2027-01-01");
-    let maxDate = new Date((projectConfig && projectConfig.projectEndDate) || "2027-12-31");
-    if (isNaN(minDate.getTime())) minDate = new Date("2027-01-01");
-    if (isNaN(maxDate.getTime())) maxDate = new Date("2027-12-31");
+    let minDate = new Date(DayUtil.prjStart()), maxDate = new Date(DayUtil.prjEnd());
 
-    const repDate = new Date(reportDateStr || (projectConfig && projectConfig.reportDate) || "2027-06-01");
+    const repDate = new Date(reportDateStr || DayUtil.rep());
     const targetStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : (projectConfig && projectConfig.weekStartDay), 10);
     const validStartDay = isNaN(targetStartDay) ? 5 : targetStartDay;
 
@@ -253,8 +242,8 @@ const DashboardChart = {
     ctx.fillStyle = C.axis;
     ctx.font = "9.5px sans-serif";
     ctx.textAlign = "right";
-    const pStartStr = (projectConfig && projectConfig.projectStartDate) || "2027-01-01";
-    const pEndStr = (projectConfig && projectConfig.projectEndDate) || "2027-12-31";
+    const pStartStr = DayUtil.prjStart();
+    const pEndStr = DayUtil.prjEnd();
     ctx.fillText(I18N.t(I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: pStartStr, b: pEndStr, n: totalWeeks })), pad.left + w, pad.top - 10);
 
     // 7. 보고기준일 수직 점선 표시

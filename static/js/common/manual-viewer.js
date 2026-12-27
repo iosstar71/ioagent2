@@ -20,7 +20,7 @@ var ManualViewer = {
       m.id = "manualViewerModal";
       m.className = "modal-overlay";
       m.innerHTML = `<div class="manual-viewer-box">
-        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼 (v${escapeHtml((typeof APP_CONFIG !== "undefined" && APP_CONFIG.version) || "2.1.7")})</b>
+        <div class="manual-viewer-head"><b>❔ 사용자 매뉴얼 (v${escapeHtml((APP_CONFIG.version) || "2.1.7")})</b>
           <span class="u-flex u-gap-6">
             <a class="btn btn-sm" data-btn="neutral" href="${url}" target="_blank" rel="noopener">↗ 새 창</a>
             <button type="button" class="btn btn-sm" data-btn="cancel" data-click="ManualViewer.close">닫기</button>
@@ -29,7 +29,7 @@ var ManualViewer = {
       </div>`;
       m.addEventListener("click", e => { if (e.target === m) this.close(); });
       document.body.appendChild(m);
-      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(m);
+      if (I18N.translateTree) I18N.translateTree(m);
     }
     m.style.display = "flex";
   },

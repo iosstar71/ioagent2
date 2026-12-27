@@ -82,7 +82,7 @@ function rebuildAll(forceImmediateSave = false) {
   const migrated = Migrate.project();   // 예전 자료 형식 변환 (core/migrate.js)
   if (migrated) forceImmediateSave = true;
   MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);
-  if (typeof HomeScreenManager !== "undefined") HomeScreenManager.render();
+  HomeScreenManager.render();
   if (document.getElementById("tab-defects")?.classList.contains("active")) DefectList.render();
   if (document.getElementById("tab-patch")?.classList.contains("active")) PatchList.render();
   if (document.getElementById("tab-meeting")?.classList.contains("active")) SimpleEnhancements.updateActionBadge();

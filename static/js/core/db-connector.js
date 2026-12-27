@@ -17,7 +17,7 @@ const DbConnector = {
 
   // 서버 주소 = 이 화면을 연 주소의 폴더 (예: https://xxx.com/pprjmgmt/index.html → https://xxx.com/pprjmgmt)
   getApiBase() {
-    if (typeof window !== "undefined" && window.location && /^https?:$/.test(window.location.protocol) && window.location.host) {
+    if (window.location && /^https?:$/.test(window.location.protocol) && window.location.host) {
       return window.location.origin + window.location.pathname.replace(/\/[^/]*$/, "");
     }
     return "";

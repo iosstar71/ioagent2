@@ -3,13 +3,13 @@
 //  계산은 modules/wbs/baseline.js (Baseline)
 // =============================================================================
 var BaselineUI = {
-  canEdit() { return typeof ProcessLib === "undefined" || ProcessLib.canManageProject(); },
+  canEdit() { return ProcessLib.canManageProject(); },
   // PM 단독 확정 (프로젝트 설정 ⑤) — 아니면 PM 은 변경안을 올리고 고객 PMO 가 확정 · 반려
   //  고객 PMO 멤버가 없는 프로젝트도 PM 이 바로 확정 (확정할 사람이 없음)
   solo() {
     if (projectConfig.baselinePmSolo) return true;
     const eff = u => (ProjectContext.effective ? ProjectContext.effective(u) : u);
-    return !(typeof projectUsers !== "undefined" ? projectUsers : []).some(u => u && PERMISSIONS.baselineConfirm.indexOf(AuthManager.normalizeRole(eff(u).role)) !== -1);
+    return !projectUsers.some(u => u && PERMISSIONS.baselineConfirm.indexOf(AuthManager.normalizeRole(eff(u).role)) !== -1);
   },
   STATUS: { draft: "확정 대기", confirmed: "확정", rejected: "반려", withdrawn: "거둠" },
   statusText(b) { return I18N.t(this.STATUS[b.status || "confirmed"] || b.status); },
@@ -120,13 +120,6 @@ var BaselineUI = {
     this.render();
   },
 
-  // Summary · 대시보드 한 줄 (기준선이 있을 때만)
-  lineHtml(systems) {
-    const s = Baseline.summary(wbsData, projectConfig, systems);
-    if (!s.has) return "";
-    const last = s.last && s.count > 1 ? ` · ${I18N.tf("최근 재확정: {r}", { r: s.last.reason || "-" })}` : "";
-    return `<span class="svl-item${s.endVar > 0 ? " svl-warn" : ""}">📐 <span>${escapeHtml(this.sumText(s) + last)}</span></span>`;
-  },
 
   // WBS 상세 패널 한 줄
   taskHtml(t) {

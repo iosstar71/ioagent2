@@ -23,9 +23,9 @@ var RealtimeChatManager = {
   renderChannelButtons() {
     const chatContainer = document.getElementById("chatChannelListContainer");
     if (!chatContainer) return;
-    const channels = (typeof NoticeCommManager !== "undefined" && NoticeCommManager.getChannels)
+    const channels = (NoticeCommManager.getChannels)
       ? NoticeCommManager.getChannels()
-      : ["전체", ...((typeof getAllSubsystemNames === "function") ? getAllSubsystemNames() : ["PMO", "W1", "W2", "P1", "A1", "A2", "S1"])];
+      : ["전체", ...(getAllSubsystemNames())];
     
     chatContainer.innerHTML = channels.map(c => `
       <button class="chat-channel-btn ${this.activeChannel === c ? 'active' : ''}" data-channel="${escapeHtml(c)}" data-click="RealtimeChatManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
@@ -63,12 +63,12 @@ var RealtimeChatManager = {
     const input = document.getElementById("chatMessageInput");
     const sendBtn = document.getElementById("btnChatSend");
     if (dot) {
-      dot.style.color = connected ? "#10b981" : "#94a3b8";
+      dot.style.color = connected ? "var(--ok)" : "var(--muted)";
       dot.textContent = connected ? "● 온라인" : "● 오프라인";
     }
     if (indicator) {
       indicator.textContent = statusText;
-      indicator.style.color = connected ? "#059669" : "#64748b";
+      indicator.style.color = connected ? "var(--ok)" : "var(--muted)";
     }
     if (offlineBanner) offlineBanner.style.display = connected ? "none" : "flex";
     if (activeArea) activeArea.classList.toggle("chat-offline-disabled", !connected);
@@ -123,25 +123,25 @@ var RealtimeChatManager = {
     if (!stream) return;
 
     if (!Array.isArray(msgs) || msgs.length === 0) {
-      stream.innerHTML = `<div style="text-align:center; padding:60px 20px; color:#94a3b8; font-size:var(--fs-base, 13px);">
+      stream.innerHTML = `<div class="u-tc u-p-60-20 u-c-muted-x u-fs-base">
         💬 <b>#${escapeHtml(this.activeChannel)}</b> 채널에 등록된 실시간 메시지가 없습니다.<br>
         팀원들에게 첫 메시지를 전송해보세요! (Enter 키로 즉시 전송)
       </div>`;
       return;
     }
 
-    const curUser = (typeof AuthManager !== "undefined" && typeof AuthManager.getCurrentUser === "function" ? AuthManager.getCurrentUser() : (AuthManager?.currentUser || { name: "관리자", empNo: "admin" }));
+    const curUser = AuthManager.getCurrentUser();
     let html = "";
     msgs.forEach(m => {
       const isMe = m.senderEmpNo === curUser.empNo || m.senderName === curUser.name;
       html += `
-        <div style="display:flex; flex-direction:column; align-items:${isMe ? 'flex-end' : 'flex-start'}; margin-bottom:12px;">
-          <div style="display:flex; align-items:center; gap:6px; margin-bottom:4px; font-size:var(--fs-xs, 11px); color:#64748b;">
-            <strong style="color:${isMe ? '#2563eb' : '#1e293b'}; font-size:var(--fs-sm, 12px);">${escapeHtml(m.senderName)}</strong>
+        <div class="chat-msg${isMe ? " me" : ""}">
+          <div class="chat-msg-head">
+            <strong>${escapeHtml(m.senderName)}</strong>
             <span>(${escapeHtml(m.userRole || "MEMBER")})</span>
-            <span style="font-size:var(--fs-2xs, 10px); color:#94a3b8;">${escapeHtml(m.createdAt || "")}</span>
+            <span class="u-fs-2xs u-c-muted-x">${escapeHtml(m.createdAt || "")}</span>
           </div>
-          <div style="max-width:75%; padding:9px 15px; border-radius:${isMe ? '12px 12px 2px 12px' : '12px 12px 12px 2px'}; background:${isMe ? '#2563eb' : '#f1f5f9'}; color:${isMe ? '#ffffff' : '#1e293b'}; font-size:var(--fs-base, 13px); line-height:1.55; word-break:break-word; box-shadow:0 1px 2px rgba(0,0,0,0.06);">
+          <div class="chat-bubble">
             ${escapeHtml(m.message)}
           </div>
         </div>
@@ -195,5 +195,5 @@ window.RealtimeChatManager = RealtimeChatManager;
 
 
 window.addEventListener("resize", () => {
-  if (typeof LayoutManager !== "undefined") LayoutManager.adjustSidebar();
+  LayoutManager.adjustSidebar();
 });

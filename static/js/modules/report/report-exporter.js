@@ -52,7 +52,7 @@ const BackupHistoryManager = {
       projectConfig: cp(src.projectConfig || {}),
       subsystemsMeta: cp(src.subsystemsMeta),
       standardDeliverablesMeta: cp(src.standardDeliverablesMeta),
-      projectUsers: opts.source ? [] : cp(typeof projectUsers !== "undefined" ? projectUsers : []),
+      projectUsers: opts.source ? [] : cp(projectUsers),
       wbsData: cp(src.wbsData),
       deliverablesData: cp(src.deliverablesData),
       reqMasterData: cp(src.reqMasterData),
@@ -179,9 +179,7 @@ const BackupHistoryManager = {
     if (Array.isArray(p.reqMasterData)) reqMasterData = JSON.parse(JSON.stringify(p.reqMasterData));
     if (Array.isArray(p.vocData)) vocData = JSON.parse(JSON.stringify(p.vocData));
     rebuildAll(true);
-    if (typeof showToast === "function") {
-      showToast(`[백업 시점 복원 완료] ${item.createdAt} (${item.filename}) 백업 상태로 복원되었습니다.`);
-    }
+    showToast(`[백업 시점 복원 완료] ${item.createdAt} (${item.filename}) 백업 상태로 복원되었습니다.`);
   },
 
   // 복원 지점 목록 — 관리자: 모든 프로젝트 / PM: 지금 프로젝트 (DB 서버 방식은 서버에 보관된 목록)
@@ -264,7 +262,7 @@ Object.assign(BackupHistoryManager, {
 
 const ReportExporter = {
   _collectMetrics() {
-    const repDate = projectConfig.reportDate || "2026-11-04";
+    const repDate = DayUtil.rep();
     const repDay = WBSEngine.getDayOfWeekText(repDate);
     const projName = projectConfig.projectName || "차세대 통합 시스템 구축 프로젝트";
     const sysTitle = projectConfig.systemTitle || "Enterprise WBS & 프로젝트 통합 관리 시스템";
@@ -286,7 +284,7 @@ const ReportExporter = {
 
     const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
-    const activeRounds = (typeof getActiveDeliverableRounds === "function") ? getActiveDeliverableRounds() : ["1차", "2차"];
+    const activeRounds = getActiveDeliverableRounds();
 
     const subsystemRows = allSystems.map(sys => {
       const meta = subsystemsMeta.find(m => m.name === sys) || { domain: "공통", type: "SDLC", weight: 10, pm: "-" };
@@ -383,16 +381,6 @@ const ReportExporter = {
     };
   },
 
-  // 대시보드 [📥 엑셀 보고서] = 주간보고 탭 상단 [엑셀 주간보고]와 동일한 출력물 (보고 기준일 주차 종합 주간보고, v1.0.9)
-  exportExcelReport() {
-    try {
-      const w = WeeklyReportManager.findWeekForDate(projectConfig.reportDate);
-      WeeklyReportManager.exportWeek(w ? w.weekNum : null);
-    } catch (e) {
-      console.error("주간보고 엑셀 생성 실패:", e);
-      showToast("⚠️ 엑셀 보고서 생성 중 오류가 발생했습니다: " + e.message, "error");
-    }
-  }
 };
 
 // -------------------------------------------------------------
@@ -401,7 +389,5 @@ const ReportExporter = {
 // - 병합 실행 시 업데이트 날짜 및 시간(YYYYMMDD_HHMMSS)으로 백업 JSON 자동 생성!
 // -------------------------------------------------------------
 const JsonCollabManager = {
-
-
 
 };

@@ -104,7 +104,7 @@ var SdlcBoard = {
   _vocStageSel(ph, dis, fn, args) {
     const guess = Metrics.stageGuess(Object.assign({}, ph, { vocStage: "" }));
     const cur = Metrics.VOC_STAGES.indexOf(ph.vocStage) !== -1 ? ph.vocStage : "";
-    const tr = x => (typeof I18N !== "undefined" ? I18N.t(x) : x);
+    const tr = x => I18N.t(x);
     return `<select class="sb-vs"${dis} data-change="${fn}" data-change-args="${args}">
       <option value="">${escapeHtml(tr("자동") + (guess ? ": " + tr(guess) : ""))}</option>
       ${Metrics.VOC_STAGES.map(v => `<option value="${escapeAttr(v)}"${v === cur ? " selected" : ""}>${escapeHtml(v)}</option>`).join("")}</select>`;
@@ -175,7 +175,7 @@ var SdlcBoard = {
       if (k === "SDLC") { const u = usersOf(t.code); if (u.length) st.push("사용 중", `(${u.join(", ")})`); }
       else if (t.code === reqAct) { st.push("적용 중"); if (reqUsers.length) st.push(`(${reqUsers.join(", ")})`); }
       if (this.unplanned(ph)) st.push("일정 미지정");
-      const tr = x => typeof I18N !== "undefined" ? I18N.t(x) : x;   // 선택 상자 글은 한 덩어리라 조각마다 번역
+      const tr = x => I18N.t(x);   // 선택 상자 글은 한 덩어리라 조각마다 번역
       return escapeHtml(tr(t.name)) + (st.length ? " — " + escapeHtml(st.map(tr).join(" · ")) : "");
     };
     const sel = `<select class="ss-proc-pick" data-change="SdlcBoard.show" data-change-args="${UiEvents.args("$value")}">
@@ -203,7 +203,7 @@ var SdlcBoard = {
       ${phases.length ? this.phaseTable(phases, kind === "REQ" ? "SdlcBoard.setReqPhase" : "SdlcBoard.setPhase", code) : `<div class="rec-empty">단계가 없습니다.</div>`}
       <div class="sb-spare"><span class="lk-hint">서브시스템들이 쓰는 SDLC 유형 (서로 다른 유형 최대 ${this.MAX}개 · 숫자 = 쓰는 서브시스템):</span> ${chips || "-"}</div>`;
     ButtonStandard.apply(box);
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(box);
+    if (I18N.translateTree) I18N.translateTree(box);
   }
 };
 window.SdlcBoard = SdlcBoard;

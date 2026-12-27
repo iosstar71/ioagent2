@@ -7,7 +7,7 @@ Object.assign(AuthManager, {
   // ---------------------------------------------------------------------------
   // 회사 공통 로그인 (app.ini [sso] — 서버 server/sso.py). 누구인지는 회사 로그인, 권한은 이 프로그램 안에서
   // ---------------------------------------------------------------------------
-  _sso() { return (typeof APP_CONFIG !== "undefined" && APP_CONFIG.sso && APP_CONFIG.sso.enabled) ? APP_CONFIG.sso : null; },
+  _sso() { return (APP_CONFIG.sso && APP_CONFIG.sso.enabled) ? APP_CONFIG.sso : null; },
   // 멤버 선택 화면: 회사 로그인이면 멤버 ID · 암호 · 가입 대신 [회사 계정으로 시작] (관리자 비상 로그인은 설정에 따라)
   _applySso() {
     const c = this._sso(), pane = document.getElementById("loginFormPane"), row = document.getElementById("ssoLoginRow");
@@ -68,7 +68,7 @@ Object.assign(AuthManager, {
   // 멤버 선택 화면 암호 초기화 (별도 인증 없이 1234 로 초기화, 다음 멤버 선택 때 변경 필수)
   //  DB 서버는 app.ini [security] self_password_reset=0 이면 거부 — 운영 전환 시 끄거나 이 기능을 빼야 함
   selfResetAllowed() {
-    return !(typeof APP_CONFIG !== "undefined" && APP_CONFIG.selfReset === false);
+    return !(APP_CONFIG.selfReset === false);
   },
   selfResetPassword() {
     if (!this.selfResetAllowed()) return this._err("lockErrorMessage", "암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.");
@@ -105,8 +105,8 @@ Object.assign(AuthManager, {
       sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
     }
     const lang = document.getElementById("regLang");
-    if (lang) lang.value = (typeof I18N !== "undefined" ? I18N.lang : "ko");
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
+    if (lang) lang.value = I18N.lang;
+    I18N.translateTree(document.getElementById("securityLockOverlay"));
   },
 
   async register() {
@@ -140,7 +140,7 @@ Object.assign(AuthManager, {
     ["regEmpNo", "regName", "regDept", "regPwd", "regPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
     const emp = document.getElementById("inputSecurityEmpNo");
     if (emp) emp.value = empNo;
-    if (typeof I18N !== "undefined") I18N.preview(lang);
+    I18N.preview(lang);
     this.openLogin();
   },
 });

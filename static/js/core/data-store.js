@@ -271,7 +271,7 @@ var SyncManager = {
     if (this._notLoaded) { showToast(I18N.t("⚠️ 프로젝트를 열지 않은 상태라 저장할 수 없습니다. 다시 로그인해 프로젝트를 여세요."), "warning"); return { ok: false, notLoaded: true }; }
     // 보관된 프로젝트는 관리자 외에는 읽기 전용
     const proj = ProjectContext.info();
-    if (proj && proj.status === "ARCHIVED" && Permission.user().baseRole !== "SYS_ADMIN") {
+    if (proj && proj.status === "ARCHIVED" && !ProjectManager.isSysAdmin()) {
       if (opts.notify || !this._archivedNotified) showToast("📦 사용 중지(보관)된 프로젝트는 읽기 전용입니다. 변경 내용은 저장되지 않습니다.");
       this._archivedNotified = true;
       return { ok: false, archived: true };
@@ -577,7 +577,7 @@ var SyncManager = {
     }
     if (Array.isArray(wbsData)) {
       WBSEngine.sortAndAutoNumber(wbsData);
-      if (typeof WBSEngine.markLeafNodes === "function") WBSEngine.markLeafNodes(wbsData);
+      WBSEngine.markLeafNodes(wbsData);
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
       Who.reset(); Who.toIds();   // 사람 칸 → 멤버 ID (예전 자료의 이름 포함, 기준본에 포함)
@@ -592,7 +592,7 @@ var SyncManager = {
       const rEl = document.getElementById("globalReportDate");
       if (rEl && projectConfig.reportDate) rEl.value = projectConfig.reportDate;
       MasterSyncEngine.syncAll(false, "data-applied");
-      if (typeof HomeScreenManager !== "undefined") HomeScreenManager.render();
+      HomeScreenManager.render();
       if (keys.includes("meetingsData")) MeetingManager.onDataReloaded();
       if (keys.includes("weeklyReportsData")) WeeklyReportManager.onDataReloaded();
     } finally {

@@ -52,7 +52,7 @@ var MyWork = {
     const nDel = rows.filter(x => x.when === "지연").length;
     const nCur = rows.filter(x => x.when === "금주").length;
     const nNxt = rows.filter(x => x.when === "차주").length;
-    const open = (typeof SecFold === "undefined") ? true : SecFold.isOpen("mw:tasks", true);
+    const open = SecFold.isOpen("mw:tasks", true);
     const brief = rows.length
       ? `${rows.length}건 · ${nDel ? `<span class="wr-brief-warn">지연 ${nDel}</span>` : "지연 0"} · 금주 ${nCur} · 차주 ${nNxt}`
       : "0건";

@@ -71,7 +71,6 @@
 | [Workgroup] `_lite` `_body` `_bodyN` `_bodyV` | 주간보고 · 회의 행의 본문 표시 — 서버(`BODY_FIELDS`)가 본문(주간보고 `currentWeekTasks` `nextWeekTasks` `snapshot` / 회의 `attendees` `agendas`)을 파티션 줄의 본문 칸(`TB_WBS_PART.BODY_JSON`)에 따로 저장 (0.9.27 까지는 `TB_WBS_BODY`). `_body` = 본문 있음, `_bodyN` = 본문 목록 건수, `_bodyV` = 본문 내용 표식, `_lite` = 화면이 아직 본문을 받지 않음(서버가 보낼 때만 붙임 — 이 행을 저장해도 서버 본문은 그대로). 화면은 `BodyLoad` 로 그 주 · 그 회의를 열 때 받음 |
 | (샘플 자료만) `_act` `_fut` `_from` | `sample-snapshot.js` 의 행에만 있는 시점 표시 — WBS 기준 뒤 실제 시작 · 종료 / [날짜, 바뀌는 값] / 생기는 날. 샘플을 추가할 때 `SampleTimeline.at` 이 고른 시점으로 자르고 지움 (프로젝트 자료에는 남지 않음) |
 | `reportInputs` | 종합보고서 직접 작성 칸 값 `{ 열쇠: 글 }` (예 `kpi.1.goal`) — 없으면 장표에 「[직접 작성 필요] 예: …」. 입력 화면은 없음(사용자 결정) — 샘플 프로젝트의 작성 예에만 씀 |
-| `roleHomeSettings` | 역할별 첫 화면 |
 | `uiTheme` | 화면 설정 (테마 `light` · `dark` · `pop` — 예전 `urban-slate` · `electric` 은 열 때 새 이름으로) |
 | `packageStamp` · `packageBy` | 마스터 파일 버전 · 만든 사람 |
 | `weightModel` | WBS 가중치 방식 표시 (예전 자료 변환용) |

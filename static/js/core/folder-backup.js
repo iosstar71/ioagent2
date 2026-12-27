@@ -94,7 +94,7 @@ var FolderBackup = {
           <button class="btn btn-danger btn-sm" data-click="FolderBackup.remove" data-click-args="${a}">🗑️ ${escapeHtml(I18N.t("삭제"))}</button>
         </td></tr>`;
     }, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 적용 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`, after: st => I18N.translateTree(st.tbody) });
-    if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(tbody);
+    if (I18N.translateTree) I18N.translateTree(tbody);
     await this.renderExtra();
   },
   async _file(dirPath, name) {

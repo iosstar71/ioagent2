@@ -19,7 +19,7 @@ var ProjectManager = {
   canCreate() { return this.isAdmin(); },
   isAdmin() { return Edition.has("projectAdmin", this.baseRole()); },   // 권한 표 editions.projectAdmin
   // 시스템 관리자 역할을 주거나 빼는 것은 시스템 관리자만 (PM · PL · 멤버 역할은 시스템 관리자 · PM)
-  isSysAdmin() { return this.baseRole() === "SYS_ADMIN"; },
+  isSysAdmin() { return this.baseRole() === "SYS_ADMIN"; },   // debt-ok: 시스템 관리자 여부를 정하는 한 곳
   canManage(p) { return this.isAdmin(); },
   // 프로젝트 작업자 수 (관리자 제외)
   memberCount(p) {
@@ -120,10 +120,6 @@ var ProjectManager = {
         : ((ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current);
       badge.title = "선택한 프로젝트 (다른 프로젝트는 다시 멤버를 선택하여 선택)";
     }
-    const btn = document.getElementById("btnProjectManager");
-    if (btn) btn.style.display = this.canCreate() || this.canManage(ProjectContext.info()) ? "" : "none";
-    const addBtn = document.getElementById("btnHeaderAddProject");
-    if (addBtn) addBtn.style.display = this.canCreate() ? "" : "none";
     if (typeof WorkFile !== "undefined") WorkFile.render();
     const cur = ProjectContext.info();
     const arch = document.getElementById("projectArchivedBar");
@@ -181,7 +177,7 @@ var ProjectManager = {
   async open() {
     if (!this.isAdmin()) return showToast("⚠️ 프로젝트 관리는 PM · 관리자만 할 수 있습니다.");
     // 프로젝트 목록 · 시스템 타이틀은 [프로젝트 설정 > 기본정보]에
-    if (typeof GShell !== "undefined") GShell.go("tab-master"); else switchTab("tab-master");
+    GShell.go("tab-master");
     if (AuthManager.idOnlyLogin && AuthManager.idOnlyLogin() && !AuthManager.pwdVerified) return;
     MasterSubTabs.show("basic");
     await this.renderPanels();
@@ -226,7 +222,7 @@ var ProjectManager = {
           </div>
         </div>${rows}`;
       ButtonStandard.apply(box);
-      if (typeof I18N !== "undefined") I18N.translateTree(box);
+      I18N.translateTree(box);
     });
     this.renderList();
   },
@@ -374,7 +370,7 @@ var ProjectManager = {
     bodies.forEach(b => {
       b.innerHTML = html;
       ButtonStandard.apply(b);
-      if (typeof I18N !== "undefined") I18N.translateTree(b);
+      I18N.translateTree(b);
     });
   },
 
@@ -496,11 +492,6 @@ var ProjectManager = {
   // 기본 프로젝트는 지울 수 없으므로 자료만 처음 상태로
   resetDefault() { ProjectData.resetProject(); },
 
-  closeMembers() {
-    const panel = document.getElementById("pmMembersPanel");
-    if (panel) panel.hidden = true;
-    this._editingMembers = null;
-  },
 
   // ---- 작업자 정보: 프로젝트별 역할 ----
   // 기본 프로젝트가 아니면 역할·담당 서브시스템 변경은 현재 프로젝트에만 적용 (projectRoles)
@@ -582,7 +573,7 @@ var UserCopy = {
     m.style.display = "flex";
     await this.load();
     ButtonStandard.apply(m);
-    if (typeof I18N !== "undefined") I18N.translateTree(m);
+    I18N.translateTree(m);
   },
   close() { const m = document.getElementById("userCopyModal"); if (m) m.style.display = "none"; },
   async load() {
@@ -604,7 +595,7 @@ var UserCopy = {
     const all = document.getElementById("ucAll");
     if (all) all.checked = true;
     document.getElementById("ucSummary").textContent = `멤버 ${members.length}명 · 이미 있음 ${members.filter(m => here.has(String(m.empNo).toLowerCase())).length}명`;
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("userCopyModal"));
+    I18N.translateTree(document.getElementById("userCopyModal"));
   },
   toggleAll() {
     const on = document.getElementById("ucAll").checked;

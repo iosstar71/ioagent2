@@ -13,9 +13,7 @@ var SimpleDashboardV2 = {
   _esc(s) { return escapeHtml(s); },
 
   _refDate() {
-    return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : null)
-      || (projectConfig.reportDate)
-      || DayUtil.today();
+    return DayUtil.rep();
   },
 
   _diffDays(dueDate, refDate) {
@@ -598,7 +596,7 @@ var SimpleDashboardV2 = {
 
   exportDelayExcel() {
     const d = this._collectOpsData(this._opsFilter);
-    const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
+    const san = v => ExcelSync.sanitizeFormulaInjection(v);
     const header = ["구분", "서브시스템", "ID", "내용", "요청/담당자", "완료 예정일", "지연", "판정", "상태"];
     const colWidths = [14, 14, 14, 42, 14, 14, 15, 14, 12];
     const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
@@ -610,11 +608,8 @@ var SimpleDashboardV2 = {
       });
     });
     const blob = ExcelSync._buildXlsxBlob([{ name: "기준일지연통합", colWidths, rows: sheetRows }]);
-    const stamp = String(d.refDate || "").replace(/-/g, "");
-    const fname = typeof ExcelSync.reportName === "function"
-      ? ExcelSync.reportName("기준일지연통합", [], "xlsx")
-      : `기준일지연통합_${stamp}.xlsx`;
-    if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
+    const fname = ExcelSync.reportName("기준일지연통합", [], "xlsx");
+    ExcelSync._triggerDownload(blob, fname);
     showToast(`기준일(${d.refDate}) 지연 통합 엑셀(${fname}, ${d.delayItems.length}건)을 내려받았습니다.`);
   }
 };

@@ -24,7 +24,7 @@ var ReqPhaseManager = {
       ProcessLib.applyReqToProject(presetCode);
       const t = ProcessLib.findReq(presetCode);
       this.renderTable();
-      if (typeof MasterSyncEngine !== "undefined") MasterSyncEngine.syncAll(true, "req-preset"); else rebuildAll(true);
+      MasterSyncEngine.syncAll(true, "req-preset");
       return showToast(`개선과제 단계를 [${t.name}] 유형으로 적용했습니다.`);
     }
     const preset = this.PRESETS[presetCode] || this.PRESETS.REQ_MFG_2027;
@@ -59,23 +59,6 @@ var ReqPhaseManager = {
       MasterSyncEngine.syncAll(false, "req-phase-update");
     }
   },
-
-
-
-  populatePresetSelector(selectedKey) {
-    const sel = document.getElementById("reqPresetSelector");
-    if (!sel) return;
-    const list = ProcessLib.reqTypes();
-    const cur = selectedKey || projectConfig.activeReqPreset || (list[0] || {}).code;
-    sel.innerHTML = list.map(t => `<option value="${escapeAttr(t.code)}" ${t.code === cur ? "selected" : ""}>${escapeHtml(t.name)}</option>`).join("") +
-      (list.some(t => t.code === cur) ? "" : `<option value="${escapeAttr(cur || "")}" selected>${escapeHtml(cur || "")} (이 프로젝트 전용)</option>`);
-    sel.disabled = !ProcessLib.canManageProject();
-    const btn = document.getElementById("reqRefreshBtn");
-    if (btn) btn.style.display = ProcessLib.canManageProject() && ProcessLib.reqDiffers() ? "" : "none";
-  },
-
-
-
 
 };
 

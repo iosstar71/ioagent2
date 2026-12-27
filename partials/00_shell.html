@@ -97,7 +97,7 @@
                  data-keydown="UiH.loginKeys" data-keydown-args='["$event"]'>
         </div>
 
-        <div class="u-fs-xs u-mt-2" id="lockErrorMessage" style="color:var(--danger); display: none;"></div>
+        <div class="u-fs-xs u-mt-2 u-c-bad" id="lockErrorMessage" style="display:none;"></div>
 
 <template data-edition="workgroup">
         <div id="ssoLoginRow" class="sso-login" hidden>
@@ -108,7 +108,7 @@
 </template>
         <div class="login-actions">
           <button id="btnLockCancel" class="btn btn-secondary u-flex1" data-click="AuthManager.cancelUnlock">취소</button>
-          <button id="btnLockSubmit" class="btn btn-primary" style="flex: 1.5;" data-click="AuthManager.unlock">작업 시작 →</button>
+          <button id="btnLockSubmit" class="btn btn-primary u-fx-1-5" data-click="AuthManager.unlock">작업 시작 →</button>
         </div>
 
 <!--#sa-->
@@ -129,10 +129,10 @@
         <div class="u-tc u-mt-12 u-fs-sm" id="registerLinkRow">
           <span class="u-c-muted">계정이 없으신가요?</span>
           <a class="u-bold u-c-primary" href="#" data-click="AuthManager.showRegister" data-click-args='[true]'>👤 신규 멤버 등록</a>
-          <span class="u-c-muted" style="margin:0 6px;">|</span>
+          <span class="u-c-muted u-m-0-6">|</span>
           <a class="u-bold u-c-warning" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
-          <span class="u-c-muted" style="margin:0 6px;">|</span>
-          <a class="u-bold" href="#" id="lnkSelfReset" data-click="AuthManager.selfResetPassword" style="color:#b91c1c;" title="입력한 멤버 ID의 암호를 1234로 초기화 — 사내망에서만 쓰는 임시 기능입니다">🔄 암호 초기화 <small>(사내망용 임시 기능)</small></a>
+          <span class="u-c-muted u-m-0-6">|</span>
+          <a class="u-bold u-c-bad" href="#" id="lnkSelfReset" data-click="AuthManager.selfResetPassword" title="입력한 멤버 ID의 암호를 1234로 초기화 — 사내망에서만 쓰는 임시 기능입니다">🔄 암호 초기화 <small>(사내망용 임시 기능)</small></a>
         </div>
 </template>
       </div>
@@ -155,10 +155,10 @@
           <label class="login-label" for="pcNewPwd2">새 암호 확인 *</label>
           <input type="password" id="pcNewPwd2" class="login-input" autocomplete="new-password" data-keydown="AuthManager.changePasswordFromLogin" data-keydown-key="Enter">
         </div>
-        <div class="u-fs-xs" id="pcErrorMessage" style="color:var(--danger); display: none;"></div>
+        <div class="u-fs-xs u-c-bad" id="pcErrorMessage" style="display:none;"></div>
         <div class="login-actions">
           <button class="btn u-flex1" data-btn="cancel" data-click="AuthManager.showPwdChange" data-click-args='[false]'>← 돌아가기</button>
-          <button class="btn" data-btn="save" style="flex: 1.5;" data-click="AuthManager.changePasswordFromLogin">🔑 암호 변경</button>
+          <button class="btn u-fx-1-5" data-btn="save" data-click="AuthManager.changePasswordFromLogin">🔑 암호 변경</button>
         </div>
       </div>
 <template data-edition="workgroup">
@@ -188,10 +188,10 @@
           <div><label class="login-label">암호 확인 *:</label>
             <input type="password" id="regPwd2" class="login-input" autocomplete="new-password"></div>
         </div>
-        <div class="u-fs-xs" id="regErrorMessage" style="color: #ef4444; display: none;"></div>
+        <div class="u-fs-xs u-c-bad" id="regErrorMessage" style="display:none;"></div>
         <div class="u-flex u-gap-8 u-mt-12">
           <button class="btn btn-secondary u-flex1 u-p-10 u-jc-center" data-click="AuthManager.showRegister" data-click-args='[false]'>← 멤버 선택으로</button>
-          <button class="btn btn-success u-p-10 u-jc-center" style="flex: 1.4;" data-click="AuthManager.register">✅ 등록하기</button>
+          <button class="btn btn-success u-p-10 u-jc-center u-fx-1-4" data-click="AuthManager.register">✅ 등록하기</button>
         </div>
       </div>
 </template>
@@ -343,9 +343,9 @@
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-voc"]' title="현장 VOC 및 개선 이슈 등록 통제">📣 VOC·이슈</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-weekly-report"]' title="서브시스템별 금주 실적 및 차주 계획 주간보고 작성·출력">📝 주간보고</button>
     <button class="tab-btn" data-click="switchTab" data-click-args='["tab-meeting"]' title="회의일정 캘린더, 회의록 작성 및 ActionItem 통합 관리">📅 회의관리</button>
-    <button class="tab-btn u-c-primary" data-click="switchTab" data-click-args='["tab-merge"]' style="font-weight:800;" title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 자료 관리</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-master"]' style="color:var(--primary); font-weight:800;" title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
-    <button class="tab-btn" data-click="switchTab" data-click-args='["tab-config"]' style="color:var(--accent); font-weight:800;" title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
+    <button class="tab-btn u-c-primary u-fw-800" data-click="switchTab" data-click-args='["tab-merge"]' title="서브시스템별 Task데이터 및 마스터 통합 병합 센터">🔀 자료 관리</button>
+    <button class="tab-btn u-c-primary u-fw-800" data-click="switchTab" data-click-args='["tab-master"]' title="프로젝트 기본정보, 도메인/서브시스템, SDLC, REQ, 휴일, ID 규칙">🗂️ 프로젝트 설정</button>
+    <button class="tab-btn u-c-accent u-fw-800" data-click="switchTab" data-click-args='["tab-config"]' title="화면 레이아웃, 보안 인증 정책, DB 연동 및 백업 복원">⚙️ Admin</button>
   </div>
 
   <div class="main-container">

@@ -42,9 +42,8 @@ var SampleProject = {
       }
     }
     if (!made.length) return;
-    if (typeof ProjectManager.refreshList === "function") await ProjectManager.refreshList();
+    await ProjectManager.refreshList();
     showToast(I18N.tf("✅ 샘플 프로젝트 {n}개를 추가했습니다 (처음 암호: 1234). 머리말 프로젝트 목록에서 고르세요.", { n: made.length }));
-    if (typeof ProjectManager.renderSummary === "function") ProjectManager.renderSummary();
   }
 };
 window.SampleProject = SampleProject;

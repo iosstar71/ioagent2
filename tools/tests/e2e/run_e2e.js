@@ -35,7 +35,7 @@ async function newPage() {
   const page = await ctx.newPage();
   page.errors = [];
   page.external = [];
-  page.on("pageerror", e => page.errors.push(e.message));
+  page.on("pageerror", e => { if (!/^E2E-/.test(e.message)) page.errors.push(e.message); });
   page.on("request", r => { if (!r.url().includes("/pprjmgmt/") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) page.external.push(r.url()); });
   return page;
 }
@@ -634,6 +634,23 @@ async function main() {
     });
     check("Errors are shown, not swallowed: async / sync button, confirm action, damaged file, unreadable sheet (a cancel stays quiet)",
       /^error\|.*E2E-later$/.test(said.later) && /^error\|.*E2E-now$/.test(said.now) && said.cancel === "" && /^error\|.*E2E-confirm$/.test(said.confirm) && /damaged\.json/.test(said.file) && /^error\|.*part\.xlsx/.test(said.merge), JSON.stringify(said));
+    const fx = await wc.evaluate(() => {
+      const o = {}, real = window.showToast, msgs = [], keep = { m: meetingsData, dirty: SyncManager.onDataChanged };
+            window.showToast = (t, k) => msgs.push(k + "|" + t); SyncManager.onDataChanged = () => {};
+      try {
+        meetingsData = [{ id: "MTG-20261118-01" }, { id: "MTG-20261118-03" }, { id: "MTG-20261119-09" }]; o.mtg = MeetingManager.nextMeetingId("2026-11-18");
+        meetingsData = [{ id: "M", system: "A", actionItems: [{ id: IdRules.next("act", "A", []) }] }]; const a1 = meetingsData[0].actionItems[0].id, a2 = buildNextEntityId("act", "A");
+        meetingsData[0].actionItems = [{ id: a2 }]; o.act = [a1, a2].indexOf(buildNextEntityId("act", "A")) === -1;   // 하나 지운 뒤에도 겹치지 않음
+        HomeScreenManager.landingTab(); o.landing = HomeScreenManager.landingTab();
+        const user = AuthManager.currentUser, cfg = JSON.stringify(projectConfig), w0 = JSON.stringify(wbsData);
+        AuthManager.currentUser = Object.assign({}, user, { role: "VIEWER", baseRole: "VIEWER" }); msgs.length = 0;
+        WbsWeight.set(wbsData.findIndex(t => t.level === 3), "77"); o.viewer = JSON.stringify(wbsData) === w0 && msgs.length === 1;
+        AuthManager.currentUser = user;
+      } finally { window.showToast = real; SyncManager.onDataChanged = keep.dirty; meetingsData = keep.m; }
+      return o;
+    });
+    check("Meeting numbers never repeat after a delete, a viewer cannot change weights, first screen follows the permission table",
+      fx.mtg === "MTG-20261118-04" && fx.act && fx.landing === "tab-progress-v2" && fx.viewer, JSON.stringify(fx));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

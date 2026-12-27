@@ -15,8 +15,8 @@ var WeekFmt = {
   PRESETS: [
     ['"W"w', "W5"], ['"W"ww', "W05"], ['yy"W"w', "27W5"], ['yyyy"-W"ww', "2027-W05"], ['w"주차"', "5주차"], ['yy"년 "w"주차"', "27년 5주차"]
   ],
-  cfg() { return Object.assign({}, this.DEFAULT, (typeof projectConfig !== "undefined" && projectConfig.weekNumbering) || {}); },
-  wsd() { const v = parseInt(typeof projectConfig !== "undefined" ? projectConfig.weekStartDay : 1, 10); return isNaN(v) ? 1 : v; },
+  cfg() { return Object.assign({}, this.DEFAULT, (projectConfig.weekNumbering) || {}); },
+  wsd() { const v = parseInt(projectConfig.weekStartDay, 10); return isNaN(v) ? 1 : v; },
   _d(s) { return new Date(String(s).slice(0, 10) + "T00:00:00"); },
   _ws(d) { const x = new Date(d); while (x.getDay() !== this.wsd()) x.setDate(x.getDate() - 1); return x; },
   _diffWeeks(a, b) { return Math.round((a - b) / (7 * 86400000)); },
@@ -123,9 +123,9 @@ var WeekFmt = {
   },
   save() {
     projectConfig.weekNumbering = this._form();
-    if (typeof persistChanges === "function") persistChanges();
-    if (typeof renderReportDateLabels === "function") renderReportDateLabels();
-    if (typeof WeeklyReportManager !== "undefined" && WeeklyReportManager.populateWeekDropdown) WeeklyReportManager.populateWeekDropdown();
+    persistChanges();
+    renderReportDateLabels();
+    if (WeeklyReportManager.populateWeekDropdown) WeeklyReportManager.populateWeekDropdown();
     this.preview();
     showToast(`📅 주차 표시 방식을 저장했습니다. 기준일 ${projectConfig.reportDate} = ${this.label(projectConfig.reportDate)}`);
   }

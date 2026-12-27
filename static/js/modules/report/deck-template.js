@@ -318,20 +318,15 @@ var DeckTemplate = {
     let blob = null;
     let slideNote = "";
     // Executive Red 전체 장표(S-커브 그래프 · 통합 로드맵 · 불릿 차트 · 매트릭스 · 서브시스템별 주간보고)를 기본 커스텀 양식으로 생성
-    if (typeof ExecDeck.build === "function" && typeof ExecDeck.toPptxBlob === "function") {
-      try {
-        const wn = (ReportTabs.deckWeek) ? ReportTabs.deckWeek() : ExecDeck.week();
-        const deck = ExecDeck.build(wn);
-        if (deck && deck.slides && deck.slides.length) {
-          blob = ExecDeck.toPptxBlob(deck);
-          slideNote = ` (Executive Red 전체 ${deck.slides.length}장 포함)`;
-        }
-      } catch (e) { console.warn("Executive Red 기본 양식 생성 폴백:", e); }
-    }
+    try {
+      const deck = ExecDeck.build(ReportTabs.deckWeek());
+      if (deck && deck.slides && deck.slides.length) {
+        blob = ExecDeck.toPptxBlob(deck);
+        slideNote = ` (Executive Red 전체 ${deck.slides.length}장 포함)`;
+      }
+    } catch (e) { console.warn("Executive Red 기본 양식 생성 폴백:", e); }
     if (!blob) blob = this.buildDefaultTemplateBlob();
-    if (typeof ExcelSync._triggerDownload === "function") {
-      ExcelSync._triggerDownload(blob, "IOSTAR_주간보고서_커스텀_기본양식.pptx");
-    }
+    ExcelSync._triggerDownload(blob, "IOSTAR_주간보고서_커스텀_기본양식.pptx");
     showToast(`📥 커스텀 기본 양식(IOSTAR_주간보고서_커스텀_기본양식.pptx)${slideNote}을 내려받았습니다. 디자인·로고를 수정하거나 {{키}}를 배치해 커스텀 양식으로 올려보세요.`);
   },
 
@@ -383,9 +378,7 @@ var DeckTemplate = {
       const res = await PptxTemplate.fill(bytes, vals);
       const c = ExecDeck.collect(weekNum);
       const fname = `${String((c && c.fileName) || "주간보고서.pptx").replace(/\.pptx$/i, "")}_커스텀양식.pptx`;
-      if (typeof ExcelSync._triggerDownload === "function") {
-        ExcelSync._triggerDownload(res.blob, fname);
-      }
+      ExcelSync._triggerDownload(res.blob, fname);
       showToast(`📥 커스텀 양식 PPTX(${fname}, ${res.slideCount}장)를 내려받았습니다.`);
     } catch (err) {
       showToast("⚠️ 커스텀 PPTX 양식 채우기 오류: " + (err && err.message || err), "error");

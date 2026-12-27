@@ -32,23 +32,13 @@ var UiEvents = {
     window.addEventListener("unhandledrejection", e => this._failed(e.reason));   // 확인 창 · 타이머에서 시작한 작업
   },
 
+  // const 로 만든 전역은 window 에 없어 이름마다 적음
+  CONST_ROOTS: { BackupHistoryManager: () => BackupHistoryManager, DbConnector: () => DbConnector, ExcelSync: () => ExcelSync, ReportExporter: () => ReportExporter, SmartMergeCenter: () => SmartMergeCenter, JsonCollabManager: () => JsonCollabManager, GanttRenderer: () => GanttRenderer, DashboardChart: () => DashboardChart, WBSEngine: () => WBSEngine, DocxBuilder: () => DocxBuilder },
   // 전역 이름 해석 (var/function 은 window 에, const/let 은 아래 목록으로)
   root(name) {
     if (name in window) return window[name];
-    switch (name) {
-      case "BackupHistoryManager": return typeof BackupHistoryManager !== "undefined" ? BackupHistoryManager : undefined;
-      case "DbConnector": return typeof DbConnector !== "undefined" ? DbConnector : undefined;
-      case "ExcelSync": return typeof ExcelSync !== "undefined" ? ExcelSync : undefined;
-      case "ReportExporter": return typeof ReportExporter !== "undefined" ? ReportExporter : undefined;
-      case "SmartMergeCenter": return typeof SmartMergeCenter !== "undefined" ? SmartMergeCenter : undefined;
-      case "JsonCollabManager": return typeof JsonCollabManager !== "undefined" ? JsonCollabManager : undefined;
-      case "ManualViewer": return typeof ManualViewer !== "undefined" ? ManualViewer : undefined;
-      case "GanttRenderer": return typeof GanttRenderer !== "undefined" ? GanttRenderer : undefined;
-      case "DashboardChart": return typeof DashboardChart !== "undefined" ? DashboardChart : undefined;
-      case "WBSEngine": return typeof WBSEngine !== "undefined" ? WBSEngine : undefined;
-      case "DocxBuilder": return typeof DocxBuilder !== "undefined" ? DocxBuilder : undefined;
-    }
-    return undefined;
+    const get = this.CONST_ROOTS[name];
+    return get ? get() : undefined;
   },
 
   resolve(path) {
@@ -198,14 +188,14 @@ var UiH = {
     // 진척률(계획·실적)은 0~100, 가중치는 0 이상만 — 범위를 벗어나면 저장하지 않고 원래 값으로 되돌림
     const bad = (this.PCT_FIELDS.indexOf(field) !== -1 && !this.validPct(value)) || (field === "weight" && !(Number(value) >= 0));
     if (bad) {
-      if (typeof showToast === "function") showToast(field === "weight" ? "⚠️ 가중치는 0 이상으로 입력하세요." : "⚠️ 진척률은 0 ~ 100 사이로 입력하세요. (마이너스·100 초과 불가)");
+      showToast(field === "weight" ? "⚠️ 가중치는 0 이상으로 입력하세요." : "⚠️ 진척률은 0 ~ 100 사이로 입력하세요. (마이너스·100 초과 불가)");
       const redraw = { wbsData: "renderWbsTable" }[name];
       const t = redraw && UiEvents.resolve(redraw);
       if (t) t.fn.call(t.owner);
       return false;
     }
     arr[idx][field] = value;
-    if (name === "wbsData" && field === "aProg" && typeof fillActualDates === "function") fillActualDates(arr[idx]);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
+    if (name === "wbsData" && field === "aProg") fillActualDates(arr[idx]);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
     this._after(after);
     return true;
   },
@@ -231,10 +221,6 @@ var UiH = {
   loginKeys(e) {
     if (e.key === "Enter") AuthManager.unlock();
     else if (e.key === "Escape") AuthManager.cancelUnlock();
-  },
-  goNotice(sub) {
-    if (document.getElementById("tab-notices")) switchTab("tab-notices");
-    NoticeCommManager.switchSubTab(sub);
   },
   domainFilter(domainId, subsysId, renderFn) {
     onDomainFilterChanged(domainId, subsysId);

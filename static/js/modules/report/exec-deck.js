@@ -605,7 +605,7 @@ var DeckSettings = {
     if (sb) {
       sb.innerHTML = `<label class="deck-section is-fixed"><input type="checkbox" checked disabled> 표지</label>`
         + ExecDeck.SECTIONS.filter(x => !x.pm || AuthManager.canAccessTab(AuthManager.getCurrentRole(), "tab-staffing")).map(x => `<label class="deck-section"><input type="checkbox"${o.sections.indexOf(x.k) !== -1 ? " checked" : ""} data-change="DeckSettings.toggleSection" data-change-args="${UiEvents.args(x.k, "$checked")}"> ${escapeHtml(x.l)}</label>`).join("");
-      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(sb);
+      if (I18N.translateTree) I18N.translateTree(sb);
     }
     if (db) {
       db.innerHTML = ExecDeck.DESIGNS.map(d => `<button type="button" class="deck-design${o.design === d.id ? " active" : ""}" data-design="${d.id}" data-click="DeckSettings.setDesign" data-click-args="${UiEvents.args(d.id)}">
@@ -613,7 +613,7 @@ var DeckSettings = {
           ? `<span class="deck-thumb deck-thumb-custom"><span class="dt-custom-plus">＋</span></span>`
           : `<span class="deck-thumb"><i class="dt-a"></i><i class="dt-b"></i><i class="dt-c"></i><i class="dt-d"></i></span>`}
         <b>${escapeHtml(d.name)}</b><small>${escapeHtml(d.note)}</small></button>`).join("");
-      if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("deckSetCard"));
+      if (I18N.translateTree) I18N.translateTree(document.getElementById("deckSetCard"));
     }
     const cSec = document.getElementById("deckCustomSection");
     if (cSec) cSec.style.display = o.design === "custom" ? "" : "none";

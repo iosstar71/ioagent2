@@ -14,13 +14,13 @@ var SystemBackup = {
         <td><span class="status-badge-chip ${b.kind === "auto" ? "chip-progress" : b.kind === "before-restore" ? "chip-delayed" : "chip-completed"}">${escapeHtml(this.KINDS[b.kind] || b.kind)}</span></td>
         <td>${b.type === "system" ? (b.withFiles ? `포함 (${b.files})` : "없음") : "-"}</td>
         <td>${this.size(b.size)}</td>
-        <td style="font-family:monospace; font-size:var(--fs-xs, 11px);">${escapeHtml(b.name)}</td>
+        <td class="u-ff-monospace u-fs-xs">${escapeHtml(b.name)}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" data-click="SystemBackup.download" data-click-args="${UiEvents.args(b.name)}">📥 다운로드</button>
           ${b.type === "system" ? `<button class="btn btn-warning btn-sm" data-click="SystemBackup.restore" data-click-args="${UiEvents.args(b.name)}">⏪ 복원</button>` : ""}
           <button class="btn btn-danger btn-sm" data-click="SystemBackup.remove" data-click-args="${UiEvents.args(b.name)}">삭제</button>
         </td></tr>`).join("")
-      : `<tr><td colspan="6" style="text-align:center; padding:14px; color:var(--muted);">아직 시스템 백업이 없습니다.</td></tr>`;
+      : `<tr><td class="u-tc u-p-14 u-c-muted-x" colspan="6">아직 시스템 백업이 없습니다.</td></tr>`;
     const a = this.auto || {};
     const set = (id, prop, v) => { const el = document.getElementById(id); if (el) el[prop] = v; };
     set("bkAutoOn", "checked", !!a.enabled); set("bkAutoFiles", "checked", !!a.withFiles);
@@ -138,6 +138,6 @@ SystemBackup.renderAdminPane = async function () {
     tr.innerHTML = `<span>지금 프로젝트 <b>${escapeHtml(ProjectData.currentName())}</b> 휴지통: <b>${n}</b>개 · 지운 파일은 ${pol.trashDays || 30}일 뒤 자동 완전 삭제</span>
       <button class="btn btn-sm" data-btn="neutral" data-click="AttachManager.openTrash">🗑 휴지통 열기</button>`;
   }
-  if (typeof I18N !== "undefined" && I18N.translateTree) I18N.translateTree(document.getElementById("dataAdminPane"));
+  if (I18N.translateTree) I18N.translateTree(document.getElementById("dataAdminPane"));
 };
 window.SystemBackup = SystemBackup;

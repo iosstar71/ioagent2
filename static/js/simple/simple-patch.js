@@ -14,7 +14,7 @@ var PatchList = {
   pending(r) { return !r.status || Metrics.isReady(r); },
 
   _list() {
-    if (typeof patchData === "undefined" || !Array.isArray(patchData)) window.patchData = [];
+    if (!Array.isArray(patchData)) window.patchData = [];
     return patchData;
   },
 
@@ -24,26 +24,10 @@ var PatchList = {
   },
 
   _nextId(sys) {
-    if (typeof buildNextEntityId === "function") {
-      try {
-        const gen = buildNextEntityId("pat", sys || (this._systems()[0] || ""));
-        if (gen) return gen;
-      } catch (e) { console.warn("[simple-patch]", e); }
-    }
-    const list = this._list();
-    let mx = 0;
-    list.forEach(r => {
-      const m = String(r.id || "").match(/(\d+)$/);
-      if (m) mx = Math.max(mx, parseInt(m[1], 10));
-    });
-    return "PAT-" + String(mx + 1).padStart(3, "0");
+    return buildNextEntityId("pat", sys || (this._systems()[0] || ""));
   },
 
   _systems() {
-    if (typeof getManagedSubsystems === "function") {
-      const s = getManagedSubsystems();
-      if (s && s.length) return s;
-    }
     if (Array.isArray(subsystemsMeta)) {
       return subsystemsMeta.map(s => s.code || s.name).filter(Boolean);
     }
@@ -140,9 +124,7 @@ var PatchList = {
       sourceId: sourceId || "",
       sourceUid: sourceUid || ""
     }, { panel: false });
-    if (typeof showToast === "function") {
-      showToast(`🚀 패치 목록(${item.id})에 복사했습니다: ${content.slice(0, 42)}${content.length > 42 ? "…" : ""}`);
-    }
+    showToast(`🚀 패치 목록(${item.id})에 복사했습니다: ${content.slice(0, 42)}${content.length > 42 ? "…" : ""}`);
     return item;
   },
 

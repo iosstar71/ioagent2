@@ -34,13 +34,10 @@ var BodyLoad = {
     const b = await this.ensure("meetingsData", this._weekMeetings(weekNo));
     return a && b;
   },
-  meetingReady(ids) { const set = new Set((ids || []).map(String)); return this.ready(this.rows("meetingsData").filter(m => m && set.has(String(m.id)))); },
   async meetings(ids) {
     const set = new Set((ids || []).map(String));
     return this.ensure("meetingsData", this.rows("meetingsData").filter(m => m && set.has(String(m.id))));
   },
-  // 모두 (프로젝트 내보내기 · 자료 점검처럼 전체가 필요한 곳)
-  allReady() { return this.KEYS.every(k => this.ready(this.rows(k))); },
   async all() {
     let ok = true;
     for (const k of this.KEYS) ok = (await this.ensure(k, this.rows(k))) && ok;

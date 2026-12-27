@@ -11,14 +11,14 @@ let projectUsers = [
 
 // [요건 2 & 7 신규] 단계별 표준산출물관리 마스터 (1차 / 2차 복수 체크 가능)
 const DEFAULT_STANDARD_DELIVERABLES = [
-  { phase: "요구사항정의단계", name: "사업수행계획서 및 WBS 공정표", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-10-15", note: "1차 착수본 / 2차 중간본 / 4차 최종본" },
-  { phase: "요구사항정의단계", name: "요구사항 정의서 및 추적표(RTM)", round1: true, round2: true, round3: true, round4: true, defaultDate: "2026-10-30", note: "전 차수(1~4차) 변경이력 관리 산출물" },
-  { phase: "분석설계단계", name: "UI/UX 화면설계서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-06", note: "1차 초안 / 2차 확정 / 4차 현행화" },
-  { phase: "분석설계단계", name: "데이터베이스 ERD 및 테이블정의서", round1: true, round2: true, round3: false, round4: true, defaultDate: "2026-11-12", note: "1차 논리·물리설계 / 4차 최종본" },
-  { phase: "분석설계단계", name: "인터페이스 API 명세서", round1: true, round2: true, round3: false, round4: false, defaultDate: "2026-11-12", note: "1·2차 대내외 인터페이스 설계" },
-  { phase: "구현단계", name: "단위테스트 시나리오 및 결과보고서", round1: false, round2: true, round3: true, round4: false, defaultDate: "2026-12-10", note: "2·3차 구현단계 검증 산출물" },
-  { phase: "통합테스트단계", name: "통합테스트 결함조치결과서", round1: false, round2: false, round3: true, round4: true, defaultDate: "2026-12-22", note: "3차 통합테스트 / 4차 최종검증" },
-  { phase: "이행안정화단계", name: "시스템 운영자 및 멤버 매뉴얼", round1: false, round2: false, round3: false, round4: true, defaultDate: "2026-12-30", note: "4차 이행 및 안정화 최종 산출물" }
+  { phase: "요구사항정의단계", name: "사업수행계획서 및 WBS 공정표", round1: true, round2: true, round3: false, round4: true, note: "1차 착수본 / 2차 중간본 / 4차 최종본" },
+  { phase: "요구사항정의단계", name: "요구사항 정의서 및 추적표(RTM)", round1: true, round2: true, round3: true, round4: true, note: "전 차수(1~4차) 변경이력 관리 산출물" },
+  { phase: "분석설계단계", name: "UI/UX 화면설계서", round1: true, round2: true, round3: false, round4: true, note: "1차 초안 / 2차 확정 / 4차 현행화" },
+  { phase: "분석설계단계", name: "데이터베이스 ERD 및 테이블정의서", round1: true, round2: true, round3: false, round4: true, note: "1차 논리·물리설계 / 4차 최종본" },
+  { phase: "분석설계단계", name: "인터페이스 API 명세서", round1: true, round2: true, round3: false, round4: false, note: "1·2차 대내외 인터페이스 설계" },
+  { phase: "구현단계", name: "단위테스트 시나리오 및 결과보고서", round1: false, round2: true, round3: true, round4: false, note: "2·3차 구현단계 검증 산출물" },
+  { phase: "통합테스트단계", name: "통합테스트 결함조치결과서", round1: false, round2: false, round3: true, round4: true, note: "3차 통합테스트 / 4차 최종검증" },
+  { phase: "이행안정화단계", name: "시스템 운영자 및 멤버 매뉴얼", round1: false, round2: false, round3: false, round4: true, note: "4차 이행 및 안정화 최종 산출물" }
 ];
 
 let standardDeliverablesMeta = JSON.parse(JSON.stringify(DEFAULT_STANDARD_DELIVERABLES));
@@ -111,7 +111,7 @@ function onDomainFilterChanged(domainSelectId, subsysSelectId) {
     : allSystems.filter(sys => WBSEngine.getSubsystemDomain(sys) === selDomain);
 
   const prevSubVal = sSel.value;
-  const isAllOptNeeded = sSel.id !== "mergeTargetSubsystemSelect" && sSel.id !== "excelSubsysExportSelect" && sSel.id !== "excelSubsysImportSelect";
+  const isAllOptNeeded = sSel.id !== "mergeTargetSubsystemSelect" && sSel.id !== "excelSubsysImportSelect";
 
   sSel.innerHTML = isAllOptNeeded ? `<option value="ALL">전체 서브시스템 (${filteredSystems.length}개)</option>` : "";
   filteredSystems.forEach(sys => {
@@ -227,7 +227,7 @@ function updateAllSubsystemFilterDropdowns() {
   });
 
   // 단일 서브시스템 선택 전용 드롭다운 (JSON 스마트병합 대상, 서브시스템별 엑셀 다운/업로드)
-  const singleSysIds = ["mergeTargetSubsystemSelect", "excelSubsysExportSelect", "excelSubsysImportSelect"];
+  const singleSysIds = ["mergeTargetSubsystemSelect", "excelSubsysImportSelect"];
   singleSysIds.forEach(id => {
     const sel = document.getElementById(id);
     if (!sel) return;
@@ -256,13 +256,6 @@ function getActiveDeliverableRounds() {
 function updateDeliverableRoundDropdowns() {
   const rounds = getActiveDeliverableRounds();
   const roundLabelsStr = rounds.join(" + ");
-
-  const filterEl = document.getElementById("delivRoundFilter");
-  if (filterEl) {
-    const cur = filterEl.value || "ALL";
-    filterEl.innerHTML = `<option value="ALL">전체 차수 (${roundLabelsStr})</option>` +
-      rounds.map(r => `<option value="${r}" ${r === cur ? "selected" : ""}>${r} 제출분만 보기</option>`).join("");
-  }
 
   const bulkEl = document.getElementById("bulkDelivTargetRound");
   if (bulkEl) {
@@ -484,7 +477,7 @@ function addNewStandardDeliverableMeta() {
     name: "신규 표준 산출물",
     round1: true,
     round2: true,
-    defaultDate: projectConfig.reportDate || "2026-11-04",
+    defaultDate: DayUtil.rep(),
     note: "1차 초안 / 2차 최종본 제출"
   });
   renderStandardDeliverablesMetaTable();

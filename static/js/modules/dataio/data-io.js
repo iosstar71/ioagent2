@@ -36,7 +36,7 @@ var DataIO = {
       showToast(`🚫 [${d.label}] 전체 범위 업로드는 관리자 · PM(담당이 ALL 인 PL 포함)만 할 수 있습니다. [서브시스템 조회]에서 담당 서브시스템을 고른 뒤 올리세요.`);
       return;
     }
-    if (scope !== "ALL" && typeof Permission !== "undefined" && Permission.canWriteSubsystem && !Permission.canWriteSubsystem(scope)) {
+    if (scope !== "ALL" && Permission.canWriteSubsystem && !Permission.canWriteSubsystem(scope)) {
       showToast(`🚫 [${d.label}] ${scope} 서브시스템은 담당이 아니어서 올릴 수 없습니다.`);
       return;
     }

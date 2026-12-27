@@ -82,7 +82,7 @@
           <div class="u-flex u-ai-center u-gap-8 u-wrap">
             <span>📅 보고 주차별 보고서 목록</span>
             <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[-1]' title="이전 주차">◀</button>
-            <select class="u-bold" id="wrWeekSelect" data-change="WeeklyReportManager.onListWeekChanged" style="min-width:230px;"></select>
+            <select class="u-bold u-minw-230" id="wrWeekSelect" data-change="WeeklyReportManager.onListWeekChanged"></select>
             <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[1]' title="다음 주차">▶</button>
             <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.goToReportWeek" title="보고 기준일이 속한 주차로 이동">📍 기준일 주차</button>
             <span class="u-fs-xs u-c-muted" id="wrListSummary"></span>
@@ -93,9 +93,9 @@
             </label>
           </div>
         </div>
-        <div style="max-height:260px; overflow:auto;">
+        <div class="u-maxh-260 u-ov-auto">
           <table class="matrix-table u-w100">
-            <thead><tr><th style="width:190px;">보고 주차</th><th>작성 단위</th><th style="width:120px;">작성자</th><th style="width:90px;">상태</th><th style="width:100px;">금주 / 차주 항목</th><th style="width:150px;">저장 일시</th><th style="width:90px;">보기</th></tr></thead>
+            <thead><tr><th class="u-w-190">보고 주차</th><th>작성 단위</th><th class="u-w-120">작성자</th><th class="u-w-90">상태</th><th class="u-w-100">금주 / 차주 항목</th><th class="u-w-150">저장 일시</th><th class="u-w-90">보기</th></tr></thead>
             <tbody id="wrSavedListBody"></tbody>
           </table>
         </div>
@@ -110,7 +110,7 @@
       <!-- ② 보고서 상세 -->
       <div id="wrDetailPanel">
         <div class="wr-detail-head">
-          <div class="u-flex u-gap-8 u-wrap" style="align-items:stretch;">
+          <div class="u-flex u-gap-8 u-wrap u-ai-stretch">
             <div id="wrScopeBanner" class="wr-detail-title u-flex1"></div>
             <div id="wrSizeMeter" class="wr-size-meter"></div>
           </div>
@@ -139,11 +139,11 @@
             </button>
             <div class="u-flex u-gap-8 u-ai-center">
               <span class="u-fs-xs u-c-muted">작성자:</span>
-              <input class="u-fs-xs u-bold" type="text" id="wrAuthorInput" value="" style="padding:3px 8px; width:130px;">
+              <input class="u-fs-xs u-bold u-pad-3-8 u-w-130" type="text" id="wrAuthorInput" value="">
             </div>
           </div>
           <div class="wr-sec-body">
-          <div class="u-grid u-gap-12 u-mb-12" style="grid-template-columns: 1fr 1fr;">
+          <div class="u-grid u-gap-12 u-mb-12 u-cols-2">
             <div class="u-r-6 u-p-10 wr-sum-box">
               <label class="u-bold u-fs-sm u-c-info u-block u-mb-6">🔹 금주 중점 추진 실적 총괄 요약</label>
               <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrCurrentSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" placeholder="금주에 달성한 주요 성과, 공정률 달성 내역, 주요 마일스톤 완료 사항을 서술하세요."></textarea>
@@ -153,9 +153,9 @@
               <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrNextSummary" maxlength="3000" data-input="WeeklyReportManager.onSizeInput" rows="3" placeholder="차주에 착수 또는 완료 예정인 중점 Task, 연계 산출물 검수 목표를 서술하세요."></textarea>
             </div>
           </div>
-          <div class="u-r-6 u-p-10" style="background:var(--tint-warn); border:1px solid var(--border-color);">
-            <label class="u-bold u-fs-sm u-block u-mb-6" style="color:var(--warning);">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
-            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" style="border:1px solid var(--warning); resize:vertical;" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
+          <div class="u-r-6 u-p-10 u-bg-warn-bg u-bd-1-solid-line">
+            <label class="u-bold u-fs-sm u-block u-mb-6 u-c-warn">⚠️ 주요 현안 · 리스크 및 PMO / 유관부서 지원 요청사항 <span class="week-chip lbl-wr-week"></span></label>
+            <textarea class="u-w100 u-fs-xs u-p-6 u-r-4 u-bd-1-solid-warn u-rs-vertical" id="wrIssuesNotes" maxlength="2000" data-input="WeeklyReportManager.onSizeInput" rows="2" placeholder="공정 지연 리스크, 기술적 병목, 대외 협의 지연 등 즉각적인 조치가 필요한 사항을 기록하세요."></textarea>
           </div>
           </div>
         </div>
@@ -168,26 +168,26 @@
               <span id="wrBrief_curTasks" class="wr-sec-brief">0건</span>
             </button>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
-              <select class="u-fs-xs" id="wrAddCurWbsSelect" style="max-width:320px;"></select>
+              <select class="u-fs-xs u-mw-320" id="wrAddCurWbsSelect"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["cur"]'>➕ WBS Task 추가</button>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addManualItem" data-click-args='["cur"]'>➕ 직접 입력 항목 추가</button>
             </div>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:420px;">
+          <div class="table-container u-mh-420">
             <table class="matrix-table" id="wrCurrentTasksTable">
               <thead>
                 <tr>
-                  <th style="width:84px;">서브시스템</th>
-                  <th style="width:76px;">WBS ID</th>
-                  <th style="min-width:200px;">항목명</th>
-                  <th style="width:84px;">담당자</th>
-                  <th style="width:150px;">계획 일정 / 완료일</th>
-                  <th style="width:54px;">계획</th>
-                  <th style="width:54px;">실적</th>
-                  <th style="width:80px;">추진상태</th>
-                  <th style="min-width:280px;">상세 추진실적 및 조치내역</th>
-                  <th style="width:40px;">제외</th>
+                  <th class="u-w-84">서브시스템</th>
+                  <th class="u-w-76">WBS ID</th>
+                  <th class="u-minw-200">항목명</th>
+                  <th class="u-w-84">담당자</th>
+                  <th class="u-w-150">계획 일정 / 완료일</th>
+                  <th class="u-w-54">계획</th>
+                  <th class="u-w-54">실적</th>
+                  <th class="u-w-80">추진상태</th>
+                  <th class="u-minw-280">상세 추진실적 및 조치내역</th>
+                  <th class="u-w-40">제외</th>
                 </tr>
               </thead>
               <tbody id="wrCurrentTasksBody"></tbody>
@@ -204,25 +204,25 @@
               <span id="wrBrief_nxtTasks" class="wr-sec-brief">0건</span>
             </button>
             <div class="u-flex u-gap-6 u-ai-center u-wrap">
-              <select class="u-fs-xs" id="wrAddNxtWbsSelect" style="max-width:320px;"></select>
+              <select class="u-fs-xs u-mw-320" id="wrAddNxtWbsSelect"></select>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addWbsItem" data-click-args='["nxt"]'>➕ WBS Task 추가</button>
               <button class="btn btn-xs" data-btn="add" data-click="WeeklyReportManager.addManualItem" data-click-args='["nxt"]'>➕ 직접 입력 항목 추가</button>
             </div>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:420px;">
+          <div class="table-container u-mh-420">
             <table class="matrix-table" id="wrNextTasksTable">
               <thead>
                 <tr>
-                  <th style="width:84px;">서브시스템</th>
-                  <th style="width:76px;">WBS ID</th>
-                  <th style="min-width:200px;">항목명</th>
-                  <th style="width:84px;">담당자</th>
-                  <th style="width:150px;">계획 일정</th>
-                  <th style="width:60px;">목표</th>
-                  <th style="width:80px;">추진상태</th>
-                  <th style="min-width:280px;">차주 중점 추진계획 및 준비사항</th>
-                  <th style="width:40px;">제외</th>
+                  <th class="u-w-84">서브시스템</th>
+                  <th class="u-w-76">WBS ID</th>
+                  <th class="u-minw-200">항목명</th>
+                  <th class="u-w-84">담당자</th>
+                  <th class="u-w-150">계획 일정</th>
+                  <th class="u-w-60">목표</th>
+                  <th class="u-w-80">추진상태</th>
+                  <th class="u-minw-280">차주 중점 추진계획 및 준비사항</th>
+                  <th class="u-w-40">제외</th>
                 </tr>
               </thead>
               <tbody id="wrNextTasksBody"></tbody>
@@ -266,15 +266,15 @@
             </button>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:220px;">
+          <div class="table-container u-maxh-220">
             <table class="matrix-table" id="wrCurrentMeetingsTable">
               <thead>
                 <tr>
-                  <th style="width:35px;">No</th>
-                  <th style="width:75px;">서브시스템</th>
+                  <th class="u-w-35">No</th>
+                  <th class="u-w-75">서브시스템</th>
                   <th>회의 명칭</th>
-                  <th style="width:100px;">일시</th>
-                  <th style="width:100px;">주관/장소</th>
+                  <th class="u-w-100">일시</th>
+                  <th class="u-w-100">주관/장소</th>
                   <th>주요 결정사항</th>
                 </tr>
               </thead>
@@ -293,15 +293,15 @@
             </button>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:220px;">
+          <div class="table-container u-maxh-220">
             <table class="matrix-table" id="wrNextMeetingsTable">
               <thead>
                 <tr>
-                  <th style="width:35px;">No</th>
-                  <th style="width:75px;">서브시스템</th>
+                  <th class="u-w-35">No</th>
+                  <th class="u-w-75">서브시스템</th>
                   <th>회의 명칭</th>
-                  <th style="width:100px;">일시</th>
-                  <th style="width:100px;">주관/장소</th>
+                  <th class="u-w-100">일시</th>
+                  <th class="u-w-100">주관/장소</th>
                   <th>중점 상정 안건</th>
                 </tr>
               </thead>
@@ -319,11 +319,11 @@
             </button>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:240px;">
+          <div class="table-container u-mh-240">
             <table class="matrix-table" id="wrReqVocDefectTable">
               <thead>
                 <tr>
-                  <th style="width:100px;">서브시스템</th>
+                  <th class="u-w-100">서브시스템</th>
                   <th>요구사항 (완료/진행/전체)</th>
                   <th>VOC (완료/미결/전체)</th>
                   <th>테스트 결함 (완료/미결/전체)</th>
@@ -344,15 +344,15 @@
             </button>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:220px;">
+          <div class="table-container u-maxh-220">
             <table class="matrix-table" id="wrCurPatchTable">
               <thead>
                 <tr>
-                  <th style="width:96px;">패치일자</th>
-                  <th style="width:96px;">서브시스템</th>
+                  <th class="u-w-96">패치일자</th>
+                  <th class="u-w-96">서브시스템</th>
                   <th>패치내용</th>
-                  <th style="width:160px;">패치대상</th>
-                  <th style="width:80px;">상태</th>
+                  <th class="u-w-160">패치대상</th>
+                  <th class="u-w-80">상태</th>
                 </tr>
               </thead>
               <tbody id="wrCurPatchBody"></tbody>
@@ -369,15 +369,15 @@
             </button>
           </div>
           <div class="wr-sec-body">
-          <div class="table-container" style="max-height:220px;">
+          <div class="table-container u-maxh-220">
             <table class="matrix-table" id="wrPlanPatchTable">
               <thead>
                 <tr>
-                  <th style="width:96px;">패치일자</th>
-                  <th style="width:96px;">서브시스템</th>
+                  <th class="u-w-96">패치일자</th>
+                  <th class="u-w-96">서브시스템</th>
                   <th>패치내용</th>
-                  <th style="width:160px;">패치대상</th>
-                  <th style="width:80px;">상태</th>
+                  <th class="u-w-160">패치대상</th>
+                  <th class="u-w-80">상태</th>
                 </tr>
               </thead>
               <tbody id="wrPlanPatchBody"></tbody>
@@ -448,12 +448,12 @@
               <label class="u-iflex u-ai-center u-gap-4 u-pointer"><input type="checkbox" id="mrIncIssues" checked data-change="MailReport.refresh"> 지연 · 현안</label>
             </div>
             <div class="u-flex u-gap-8 u-ai-center u-mb-8">
-              <label class="u-fs-xs u-bold" for="mrSubject" style="min-width:54px;">메일 제목</label>
-              <input type="text" id="mrSubject" class="u-w100" style="padding:7px 10px; border:1px solid var(--border-color); border-radius:8px;">
-              <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copySubject" style="white-space:nowrap;">📋 제목 복사</button>
+              <label class="u-fs-xs u-bold u-minw-54" for="mrSubject">메일 제목</label>
+              <input type="text" id="mrSubject" class="u-w100 u-p-7-10 u-bd-1-solid-line u-r-8">
+              <button type="button" class="btn btn-sm u-nowrap" data-btn="neutral" data-click="MailReport.copySubject">📋 제목 복사</button>
             </div>
             <div class="u-mb-10">
-              <textarea id="mrBody" rows="16" class="u-w100" style="padding:12px 14px; border:1px solid var(--border-color); border-radius:8px; font-family:inherit; line-height:1.6; resize:vertical;"></textarea>
+              <textarea id="mrBody" rows="16" class="u-w100 u-p-12-14 u-bd-1-solid-line u-r-8 u-ff-inherit u-lh-16 u-rs-vertical"></textarea>
             </div>
             <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-8">
               <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>

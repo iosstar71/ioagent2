@@ -55,7 +55,7 @@ Object.assign(ExcelSync, {
 
 
   _normalizeWordXml(xml) {
-    if (typeof DOMParser === "undefined" || typeof XMLSerializer === "undefined") return xml;
+    if (typeof XMLSerializer === "undefined") return xml;
     try {
       const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
       const doc = new DOMParser().parseFromString(xml, "application/xml");

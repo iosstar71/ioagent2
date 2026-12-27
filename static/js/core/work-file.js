@@ -41,7 +41,7 @@ var WorkFile = {
     chip.className = `wf-chip ${parts[0]}`;
     chip.innerHTML = `${parts[1]} ${parts[2]}<span class="wf-car">▾</span>`;
     chip.title = parts[3];
-    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(chip);
+    if (Icons.apply) Icons.apply(chip);
     this.renderNotice(st);
   },
 
@@ -66,7 +66,7 @@ var WorkFile = {
     }
     bar.innerHTML = html;
     bar.hidden = !html;
-    if (html && typeof Icons !== "undefined" && Icons.apply) Icons.apply(bar);
+    if (html && Icons.apply) Icons.apply(bar);
   },
 
   // 멤버 선택 화면: 프로젝트 · 계정이 어디서 오는지, 다시 연결 · 폴더 고르기 (멤버도 브라우저를 비운 뒤 폴더만 고르면 됨)
@@ -81,7 +81,7 @@ var WorkFile = {
       browser: `💻 ${escapeHtml(I18N.t("IOSTAR-PM SimpleL — 이 브라우저는 폴더를 쓸 수 없어 자료를 이 브라우저에만 저장합니다. 프로젝트 파일(.json)로 백업 · 공유합니다."))}`
     }[st];
     el.innerHTML = msg + (notice || "");
-    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(el);
+    if (Icons.apply) Icons.apply(el);
   },
 
   later() {
@@ -119,7 +119,7 @@ var WorkFile = {
     if (st === "lost") return this.connect();
     pop.innerHTML = await this._menuHtml(st);
     pop.hidden = false;
-    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(pop);
+    if (Icons.apply) Icons.apply(pop);
   },
 
   async _menuHtml(st) {

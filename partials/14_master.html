@@ -17,6 +17,9 @@
         <button class="master-subtab-btn" data-subtab="holiday" data-click="MasterSubTabs.show" data-click-args='["holiday"]'>⚙️ 프로젝트 부가정보</button>
         <button class="master-subtab-btn" data-subtab="phase" data-click="MasterSubTabs.show" data-click-args='["phase"]'>🧩 서브시스템</button>
         
+<template data-edition="workgroup">
+        <button class="master-subtab-btn" data-subtab="deliv" data-click="MasterSubTabs.show" data-click-args='["deliv"]'>📑 산출물</button>
+</template>
         <button class="master-subtab-btn" data-subtab="users" data-click="MasterSubTabs.show" data-click-args='["users"]'>👥 멤버 정보</button>
         <button class="master-subtab-btn" data-subtab="ui-screen" data-click="MasterSubTabs.show" data-click-args='["ui-screen"]'>🖥️ 화면·테마</button>
         <button class="master-subtab-btn" data-subtab="doc-format" data-click="MasterSubTabs.show" data-click-args='["doc-format"]'>📄 문서양식</button>
@@ -212,6 +215,7 @@
         </div>
       </div>
 
+<template data-edition="workgroup">
       <div class="master-subpane" data-group="master" id="masterSub-deliv" data-subpane="deliv">
         <div class="ss-pane">
         <div class="card" id="delivRoundCard">
@@ -254,9 +258,20 @@
               <tbody id="standardDeliverablesBody"></tbody>
             </table>
           </div>
+          <!-- 차수별 제출 계획일 일괄 변경 (PM · 관리자) -->
+          <div class="deliv-bulk" id="delivBulkBox">
+            <b class="deliv-bulk-title">📅 차수별 제출일 일괄 변경</b>
+            <label>차수 <select id="delivBulkRound"></select></label>
+            <label>서브시스템 <select id="delivBulkSys"></select></label>
+            <label>새 제출 계획일 <input type="date" id="delivBulkDate"></label>
+            <label class="deliv-bulk-chk"><input type="checkbox" id="delivBulkSkipDone" checked> 이미 제출한 산출물은 그대로</label>
+            <button class="btn btn-sm" data-btn="warn" data-click="DelivBulkDate.apply">일괄 변경</button>
+            <span class="lk-hint" id="delivBulkInfo"></span>
+          </div>
 </div>
         </div>
       </div>
+</template>
 
       <div class="master-subpane" data-group="master" id="masterSub-holiday" data-subpane="holiday">
         <div class="ms-fold-bar">

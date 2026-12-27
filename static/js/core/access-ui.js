@@ -11,12 +11,12 @@ Object.assign(AuthManager, {
     const norm = this.normalizeRole(u.role);
     badge.className = "db-status-pill " + (norm === "MEMBER" ? "local" : "connected");
     // 머리글 · 멤버 메뉴: 이름 — 권한 (ID 는 표시하지 않음)
-    const who = u.empNo ? `${u.name || u.empNo} — ${this.roleLabel(norm)}${norm === "MEMBER" || norm === "LEAD" ? " · " + (u.subsystem || "ALL") : ""}` : "멤버 미선택";
+    const who = u.empNo ? `${u.name || u.empNo} — ${this.roleLabel(norm)}${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + (u.subsystem || "ALL") : ""}` : "멤버 미선택";
     badge.innerHTML = `👤 ${escapeHtml(u.empNo ? (u.name || u.empNo) : who)}`;
     badge.title = who;
     // 이름(자료)과 권한(화면 글)을 나눠 써서 영어 화면에서 권한이 번역되게
     const whoEl = document.getElementById("gUserWho");
-    if (whoEl) whoEl.innerHTML = u.empNo ? `<span>${escapeHtml(u.name || u.empNo)}</span> — <span>${escapeHtml(this.roleLabel(norm))}</span>${norm === "MEMBER" || norm === "LEAD" ? " · " + escapeHtml(u.subsystem || "ALL") : ""}` : `<span>${escapeHtml(who)}</span>`;
+    if (whoEl) whoEl.innerHTML = u.empNo ? `<span>${escapeHtml(u.name || u.empNo)}</span> — <span>${escapeHtml(this.roleLabel(norm))}</span>${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + escapeHtml(u.subsystem || "ALL") : ""}` : `<span>${escapeHtml(who)}</span>`;
   },
 
 
@@ -57,7 +57,7 @@ Object.assign(AuthManager, {
     this._showPane("loginFormPane");
     const server = !SyncManager.backend().inBrowser;
     const idOnly = this.idOnlyLogin();
-    this._showPwdField(!idOnly || (typeof WorkerPick === "undefined" || WorkerPick._roleFilter !== "PL"));
+    this._showPwdField(!idOnly || (WorkerPick._roleFilter !== "PL"));
     this._setText("lockModalTitle", title || "🔐 멤버 선택");
     this._setText("lockModalDesc", idOnly
       ? (desc || "PL 은 멤버 ID 만 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* PM · 관리자는 암호도 입력합니다 (초기 암호 1234 — 처음 들어오면 바꿉니다). 로그인한 뒤에는 다시 묻지 않습니다.</span>`
@@ -65,7 +65,7 @@ Object.assign(AuthManager, {
     const info = document.getElementById("lockServerInfo");
     if (info) {
       info.style.display = "block";
-      const notice = typeof ModeGuard !== "undefined" && ModeGuard.loginNotice ? `<div class="u-mt-4">${ModeGuard.loginNotice}</div>` : "";
+      const notice = ModeGuard.loginNotice ? `<div class="u-mt-4">${ModeGuard.loginNotice}</div>` : "";
       info.innerHTML = (server
         ? `🗄️ 서버 (${escapeHtml(DbConnector.getApiBase())}) — 멤버를 고른 뒤 [💾 저장]으로 저장합니다.`
         : "💻 IOSTAR-PM SimpleL — 자료는 이 PC 브라우저에만 저장됩니다. 프로젝트 파일(.json) 백업·공유 및 엑셀 복사·붙여넣기로 자료를 관리합니다.") + notice;
@@ -81,12 +81,12 @@ Object.assign(AuthManager, {
     if (rst && this.selfResetAllowed) { rst.style.display = this.selfResetAllowed() ? "" : "none"; if (rst.previousElementSibling) rst.previousElementSibling.style.display = rst.style.display; }
     this._setText("btnLockSubmit", "▶ 작업 시작");
     const langSel = document.getElementById("inputLoginLang");
-    if (langSel) langSel.value = (typeof I18N !== "undefined" ? I18N.lang : "ko");
+    if (langSel) langSel.value = I18N.lang;
     const projRow = document.getElementById("loginProjectRow");
     if (projRow) projRow.style.display = "";
     const psel = document.getElementById("inputLoginProject");
     if (psel) psel.disabled = false;
-    this.fillLoginProjects().then(() => { if (typeof WorkerPick !== "undefined") WorkerPick.load(); });
+    this.fillLoginProjects().then(() => { WorkerPick.load(); });
     const emp = document.getElementById("inputSecurityEmpNo");
     if (emp && !emp.value) emp.value = (this._readSession() || {}).empNo || "";
     this._err("lockErrorMessage", "");
@@ -94,7 +94,7 @@ Object.assign(AuthManager, {
     if (pwd) pwd.value = "";
     if (this._applySso) this._applySso();
     this._overlay(true);
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
+    I18N.translateTree(document.getElementById("securityLockOverlay"));
     setTimeout(() => { const f = emp && (!emp.value || idOnly) ? emp : pwd; if (f) f.focus(); }, 80);
   },
 
@@ -138,7 +138,7 @@ Object.assign(AuthManager, {
       const pick = visible.some(p => p.id === prefLast) ? prefLast : visible[0].id;
       sel.innerHTML = `<option value="">— 프로젝트 선택 —</option>` + visible.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === pick ? "selected" : ""}>${escapeHtml(ProjectCode.label(p))}</option>`).join("");
     }
-    if (typeof I18N !== "undefined") I18N.translateTree(sel.parentNode);
+    I18N.translateTree(sel.parentNode);
   },
 
   loginProject() {
@@ -182,7 +182,7 @@ Object.assign(AuthManager, {
       const old = document.getElementById("pcOldPwd");
       if (old) old.value = this._forced.oldPwd;
     }
-    if (typeof I18N !== "undefined") I18N.translateTree(document.getElementById("securityLockOverlay"));
+    I18N.translateTree(document.getElementById("securityLockOverlay"));
     setTimeout(() => { const f = forced ? document.getElementById("pcNewPwd") : (emp && emp.value ? document.getElementById("pcOldPwd") : emp); if (f) f.focus(); }, 60);
   },
 });
@@ -208,7 +208,7 @@ var WorkerPick = {
       workers = users.filter(u => ProjectContext.isAdminUser(u) || (pid && ProjectContext.member(u, pid))).map(u => {
         const eff = ProjectContext.effective(u, pid);
         const r = AuthManager.normalizeRole(eff.role);
-        const isPm = (r === "SYS_ADMIN" || r === "PM");
+        const isPm = PERMISSIONS.write.master.includes(r);
         return { empNo: u.empNo, name: u.name, role: r, isPm, subsystem: eff.subsystem || "ALL" };
       });
       if (this._roleFilter === "PM") workers = workers.filter(w => w.isPm);

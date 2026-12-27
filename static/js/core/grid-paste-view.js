@@ -2,7 +2,7 @@
 // GridPaste 상태 태그 · 값 검증 · 여러 줄(...) 표시 모듈 (grid-paste-view.js) — SimpleL v0.9.1
 // =============================================================================
 (function () {
-  if (typeof GridPaste === "undefined" || !GridPaste._h) return;
+  if (!GridPaste._h) return;
   const { makeUid, ensureUids } = GridPaste._h;
   Object.assign(GridPaste, {
     _savedUids: {},
@@ -63,7 +63,7 @@
         const had = !!this._dirty[tid];
         delete this._dirty[tid];
         this._snapshotSavedUids(tid);
-        if (had && tid === "patchTable" && typeof PatchList !== "undefined" && PatchList.render) {
+        if (had && tid === "patchTable" && PatchList.render) {
           PatchList.render();
         } else {
           this.checkDuplicates(tid);
@@ -127,227 +127,225 @@
         });
       }
 
-      if (typeof document !== "undefined") {
-        const tbl = document.getElementById(tableId);
-        const tbody = tbl && tbl.tBodies && tbl.tBodies[0];
-        if (tbody) {
-          const filterOnly = !!(bucket && bucket.filterOnly && bucket.rows.size > 0);
-          [...tbody.querySelectorAll("tr")].forEach(tr => {
-            if (tr.classList.contains("gp-new-row")) return;
-            const recIdx = tr.dataset && tr.dataset.recIdx !== undefined ? Number(tr.dataset.recIdx) : -1;
-            const item = recIdx >= 0 ? list[recIdx] : null;
-            const idCell = tr.cells[idColIdx >= 0 ? idColIdx : 0];
-            const idVal = item ? String(item.id || "").trim() : (idCell ? (idCell.querySelector("input") ? idCell.querySelector("input").value : idCell.textContent).trim() : "");
-            const isDup = !!(idVal && dupSet.has(idVal));
-            const dirtyInfo = (bucket && item && item._uid) ? bucket.rows.get(item._uid) : null;
+      const tbl = document.getElementById(tableId);
+      const tbody = tbl && tbl.tBodies && tbl.tBodies[0];
+      if (tbody) {
+        const filterOnly = !!(bucket && bucket.filterOnly && bucket.rows.size > 0);
+        [...tbody.querySelectorAll("tr")].forEach(tr => {
+          if (tr.classList.contains("gp-new-row")) return;
+          const recIdx = tr.dataset && tr.dataset.recIdx !== undefined ? Number(tr.dataset.recIdx) : -1;
+          const item = recIdx >= 0 ? list[recIdx] : null;
+          const idCell = tr.cells[idColIdx >= 0 ? idColIdx : 0];
+          const idVal = item ? String(item.id || "").trim() : (idCell ? (idCell.querySelector("input") ? idCell.querySelector("input").value : idCell.textContent).trim() : "");
+          const isDup = !!(idVal && dupSet.has(idVal));
+          const dirtyInfo = (bucket && item && item._uid) ? bucket.rows.get(item._uid) : null;
 
-            tr.classList.toggle("gp-dup-row", isDup);
-            tr.classList.toggle("gp-filter-hidden", filterOnly && !dirtyInfo);
+          tr.classList.toggle("gp-dup-row", isDup);
+          tr.classList.toggle("gp-filter-hidden", filterOnly && !dirtyInfo);
 
-            // 기존 태그 및 바뀐 칸 음영 초기화
-            [...tr.cells].forEach(td => {
-              td.classList.remove("gp-cell-changed", "gp-cell-invalid");
-              if (td.dataset && td.dataset.gpOrigTitle !== undefined) {
-                td.title = td.dataset.gpOrigTitle;
-                delete td.dataset.gpOrigTitle;
-              }
-            });
-
-            if (idCell) {
-              idCell.classList.toggle("gp-dup-id", isDup);
-              const oldTag = idCell.querySelector(".gp-id-tag");
-              if (oldTag) oldTag.remove();
-              idCell.classList.remove("gp-has-tag");
-
-              let tagType = "", tagText = "", tagTitle = "";
-              if (isDup) {
-                tagType = "is-dup";
-                tagText = "DUP";
-                tagTitle = `중복 ID: "${idVal}" (${counts[idVal]}건 중복) — ID를 수정하거나 중복 행을 삭제하세요.`;
-                dupRows++;
-              } else if (dirtyInfo && dirtyInfo.kind === "new") {
-                tagType = "is-new";
-                tagText = "NEW";
-                tagTitle = "저장 전 신규 추가된 항목입니다. [저장]을 누르면 표시가 해제됩니다.";
-              } else if (dirtyInfo && dirtyInfo.kind === "edit") {
-                tagType = "is-edit";
-                tagText = "EDIT";
-                tagTitle = "저장 전 수정된 항목입니다. [저장]을 누르면 표시가 해제됩니다.";
-              }
-
-              if (tagText) {
-                idCell.classList.add("gp-has-tag");
-                const pill = document.createElement("span");
-                pill.className = `gp-id-tag ${tagType}`;
-                pill.textContent = tagText;
-                pill.title = tagTitle;
-                idCell.appendChild(pill);
-                idCell.title = tagTitle;
-              } else if (idCell.title && (idCell.title.startsWith("중복 ID") || idCell.title.startsWith("저장 전"))) {
-                idCell.title = "";
-              }
-            }
-
-            // 수정된 행의 실제 값이 바뀐 칸만 은은하게 표시 + 이전 값 툴팁
-            if (dirtyInfo && dirtyInfo.kind === "edit" && dirtyInfo.fields) {
-              Object.keys(dirtyInfo.fields).forEach(fk => {
-                const cIdx = cfg.cols.findIndex(c => c.key === fk && !c.skip);
-                const td = cIdx >= 0 ? tr.cells[cIdx] : null;
-                if (!td || cIdx === idColIdx) return;
-                const diff = dirtyInfo.fields[fk];
-                td.classList.add("gp-cell-changed");
-                td.dataset.gpOrigTitle = td.title || "";
-                td.title = `변경 전: ${diff.oldVal || "(비어 있음)"} → 변경 후: ${diff.newVal || "(비어 있음)"}`;
-              });
-            }
-
-            // 드롭다운(enum / 서브시스템) 허용 목록 불일치 검사 → 오류 셀 색상 표시
-            if (item) {
-              const validSys = (typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : (typeof subsystemsMeta !== "undefined" ? subsystemsMeta.map(m => m.name) : []));
-              cfg.cols.forEach((col, cIdx) => {
-                if (!col || col.skip) return;
-                const td = tr.cells[cIdx];
-                if (!td) return;
-                const rawCell = cfg.getCell ? cfg.getCell(item, col.key) : item[col.key];
-                const val = String(rawCell === undefined || rawCell === null ? "" : rawCell).trim();
-                if (!val) return;
-                let allowed = null;
-                if (col.type === "enum" && Array.isArray(col.options) && col.options.length) {
-                  allowed = col.options;
-                } else if (col.key === "system" && Array.isArray(validSys) && validSys.length) {
-                  allowed = validSys;
-                }
-                const selEl = td.querySelector("select");
-                const effectiveVal = (selEl && allowed && allowed.includes(selEl.value)) ? selEl.value : val;
-                if (allowed && !allowed.includes(effectiveVal)) {
-                  td.classList.add("gp-cell-invalid");
-                  if (td.dataset.gpOrigTitle === undefined) td.dataset.gpOrigTitle = td.title || "";
-                  td.title = `⚠️ 목록에 없는 값입니다: "${effectiveVal}" (허용 값: ${allowed.filter(Boolean).join(", ")})`;
-                  invalidCells++;
-                }
-                // 여러 줄 텍스트 셀 표시: 첫 줄만 깔끔하게 표시 + 우측 '[...]' 클릭/더블클릭 시 상세 패널 열기
-                const oldMl = td.querySelector(".gp-ml-badge");
-                if (oldMl) oldMl.remove();
-                td.classList.remove("gp-has-multiline");
-                const inpMl = td.querySelector("input[type='text'], input:not([type])");
-                if (inpMl && inpMl.dataset.gpMultiline === "1") {
-                  inpMl.readOnly = false;
-                  delete inpMl.dataset.gpMultiline;
-                }
-                const mlColsMap = { reqTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "action"], patchTable: ["title", "detail"] };
-                const kindMap = { reqTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
-                const isMlCol = !!(mlColsMap[tableId] && mlColsMap[tableId].includes(col.key));
-                if (isMlCol && typeof rawCell === "string" && rawCell.length > 0) {
-                  const hasNewline = rawCell.indexOf("\n") !== -1;
-                  const attachEllipsis = (isMulti) => {
-                    if (td.querySelector(".gp-ml-badge")) return;
-                    td.classList.add("gp-has-multiline");
-                    if (!td.classList.contains("gp-cell-changed") && !td.classList.contains("gp-cell-invalid")) {
-                      td.title = rawCell;
-                    }
-                    const recKind = kindMap[tableId];
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "gp-ml-badge";
-                    btn.textContent = "...";
-                    const lines = rawCell.split("\n");
-                    btn.title = isMulti
-                      ? `여러 줄(${lines.length}줄) — 클릭하거나 더블클릭하면 우측 상세 패널에서 편집합니다\n\n${rawCell}`
-                      : `긴 내용 — 클릭하거나 더블클릭하면 우측 상세 패널에서 전체를 보고 편집합니다\n\n${rawCell}`;
-                    btn.addEventListener("click", ev => {
-                      ev.preventDefault();
-                      ev.stopPropagation();
-                      if (recKind && typeof RecordPanel !== "undefined") {
-                        const openFn = RecordPanel.openAndFocus ? RecordPanel.openAndFocus.bind(RecordPanel) : RecordPanel.open.bind(RecordPanel);
-                        openFn(recKind, recIdx >= 0 ? recIdx : idx, col.key);
-                      }
-                    });
-                    td.appendChild(btn);
-                  };
-                  if (hasNewline) {
-                    const firstLine = rawCell.split("\n")[0] || "";
-                    if (inpMl) {
-                      inpMl.value = firstLine;
-                      inpMl.readOnly = true;
-                      inpMl.dataset.gpMultiline = "1";
-                    }
-                    attachEllipsis(true);
-                  } else if (inpMl) {
-                    // 한 줄이어도 셀 표시 폭보다 길어 잘리는 경우 '...' 표시 (편집은 그대로 가능)
-                    OverflowCheck.add(inpMl, () => attachEllipsis(false));
-                  }
-                }
-              });
+          // 기존 태그 및 바뀐 칸 음영 초기화
+          [...tr.cells].forEach(td => {
+            td.classList.remove("gp-cell-changed", "gp-cell-invalid");
+            if (td.dataset && td.dataset.gpOrigTitle !== undefined) {
+              td.title = td.dataset.gpOrigTitle;
+              delete td.dataset.gpOrigTitle;
             }
           });
+
+          if (idCell) {
+            idCell.classList.toggle("gp-dup-id", isDup);
+            const oldTag = idCell.querySelector(".gp-id-tag");
+            if (oldTag) oldTag.remove();
+            idCell.classList.remove("gp-has-tag");
+
+            let tagType = "", tagText = "", tagTitle = "";
+            if (isDup) {
+              tagType = "is-dup";
+              tagText = "DUP";
+              tagTitle = `중복 ID: "${idVal}" (${counts[idVal]}건 중복) — ID를 수정하거나 중복 행을 삭제하세요.`;
+              dupRows++;
+            } else if (dirtyInfo && dirtyInfo.kind === "new") {
+              tagType = "is-new";
+              tagText = "NEW";
+              tagTitle = "저장 전 신규 추가된 항목입니다. [저장]을 누르면 표시가 해제됩니다.";
+            } else if (dirtyInfo && dirtyInfo.kind === "edit") {
+              tagType = "is-edit";
+              tagText = "EDIT";
+              tagTitle = "저장 전 수정된 항목입니다. [저장]을 누르면 표시가 해제됩니다.";
+            }
+
+            if (tagText) {
+              idCell.classList.add("gp-has-tag");
+              const pill = document.createElement("span");
+              pill.className = `gp-id-tag ${tagType}`;
+              pill.textContent = tagText;
+              pill.title = tagTitle;
+              idCell.appendChild(pill);
+              idCell.title = tagTitle;
+            } else if (idCell.title && (idCell.title.startsWith("중복 ID") || idCell.title.startsWith("저장 전"))) {
+              idCell.title = "";
+            }
+          }
+
+          // 수정된 행의 실제 값이 바뀐 칸만 은은하게 표시 + 이전 값 툴팁
+          if (dirtyInfo && dirtyInfo.kind === "edit" && dirtyInfo.fields) {
+            Object.keys(dirtyInfo.fields).forEach(fk => {
+              const cIdx = cfg.cols.findIndex(c => c.key === fk && !c.skip);
+              const td = cIdx >= 0 ? tr.cells[cIdx] : null;
+              if (!td || cIdx === idColIdx) return;
+              const diff = dirtyInfo.fields[fk];
+              td.classList.add("gp-cell-changed");
+              td.dataset.gpOrigTitle = td.title || "";
+              td.title = `변경 전: ${diff.oldVal || "(비어 있음)"} → 변경 후: ${diff.newVal || "(비어 있음)"}`;
+            });
+          }
+
+          // 드롭다운(enum / 서브시스템) 허용 목록 불일치 검사 → 오류 셀 색상 표시
+          if (item) {
+            const validSys = getAllSubsystemNames();
+            cfg.cols.forEach((col, cIdx) => {
+              if (!col || col.skip) return;
+              const td = tr.cells[cIdx];
+              if (!td) return;
+              const rawCell = cfg.getCell ? cfg.getCell(item, col.key) : item[col.key];
+              const val = String(rawCell === undefined || rawCell === null ? "" : rawCell).trim();
+              if (!val) return;
+              let allowed = null;
+              if (col.type === "enum" && Array.isArray(col.options) && col.options.length) {
+                allowed = col.options;
+              } else if (col.key === "system" && Array.isArray(validSys) && validSys.length) {
+                allowed = validSys;
+              }
+              const selEl = td.querySelector("select");
+              const effectiveVal = (selEl && allowed && allowed.includes(selEl.value)) ? selEl.value : val;
+              if (allowed && !allowed.includes(effectiveVal)) {
+                td.classList.add("gp-cell-invalid");
+                if (td.dataset.gpOrigTitle === undefined) td.dataset.gpOrigTitle = td.title || "";
+                td.title = `⚠️ 목록에 없는 값입니다: "${effectiveVal}" (허용 값: ${allowed.filter(Boolean).join(", ")})`;
+                invalidCells++;
+              }
+              // 여러 줄 텍스트 셀 표시: 첫 줄만 깔끔하게 표시 + 우측 '[...]' 클릭/더블클릭 시 상세 패널 열기
+              const oldMl = td.querySelector(".gp-ml-badge");
+              if (oldMl) oldMl.remove();
+              td.classList.remove("gp-has-multiline");
+              const inpMl = td.querySelector("input[type='text'], input:not([type])");
+              if (inpMl && inpMl.dataset.gpMultiline === "1") {
+                inpMl.readOnly = false;
+                delete inpMl.dataset.gpMultiline;
+              }
+              const mlColsMap = { reqTable: ["name", "detail"], vocTable: ["title", "detail", "action"], defectTable: ["title", "detail", "action"], patchTable: ["title", "detail"] };
+              const kindMap = { reqTable: "req", vocTable: "voc", defectTable: "defect", patchTable: "patch" };
+              const isMlCol = !!(mlColsMap[tableId] && mlColsMap[tableId].includes(col.key));
+              if (isMlCol && typeof rawCell === "string" && rawCell.length > 0) {
+                const hasNewline = rawCell.indexOf("\n") !== -1;
+                const attachEllipsis = (isMulti) => {
+                  if (td.querySelector(".gp-ml-badge")) return;
+                  td.classList.add("gp-has-multiline");
+                  if (!td.classList.contains("gp-cell-changed") && !td.classList.contains("gp-cell-invalid")) {
+                    td.title = rawCell;
+                  }
+                  const recKind = kindMap[tableId];
+                  const btn = document.createElement("button");
+                  btn.type = "button";
+                  btn.className = "gp-ml-badge";
+                  btn.textContent = "...";
+                  const lines = rawCell.split("\n");
+                  btn.title = isMulti
+                    ? `여러 줄(${lines.length}줄) — 클릭하거나 더블클릭하면 우측 상세 패널에서 편집합니다\n\n${rawCell}`
+                    : `긴 내용 — 클릭하거나 더블클릭하면 우측 상세 패널에서 전체를 보고 편집합니다\n\n${rawCell}`;
+                  btn.addEventListener("click", ev => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (recKind) {
+                      const openFn = RecordPanel.openAndFocus ? RecordPanel.openAndFocus.bind(RecordPanel) : RecordPanel.open.bind(RecordPanel);
+                      openFn(recKind, recIdx >= 0 ? recIdx : idx, col.key);
+                    }
+                  });
+                  td.appendChild(btn);
+                };
+                if (hasNewline) {
+                  const firstLine = rawCell.split("\n")[0] || "";
+                  if (inpMl) {
+                    inpMl.value = firstLine;
+                    inpMl.readOnly = true;
+                    inpMl.dataset.gpMultiline = "1";
+                  }
+                  attachEllipsis(true);
+                } else if (inpMl) {
+                  // 한 줄이어도 셀 표시 폭보다 길어 잘리는 경우 '...' 표시 (편집은 그대로 가능)
+                  OverflowCheck.add(inpMl, () => attachEllipsis(false));
+                }
+              }
+            });
+          }
+        });
+      }
+
+      // 상단 요약 영역 배지 갱신 (DUP 경고 배지 + NEW/EDIT 모아보기 배지)
+      const summaryMap = {
+        reqTable: "reqListSummary",
+        vocTable: "vocListSummary",
+        defectTable: "defectListSummary"
+      };
+      const anchor = summaryMap[tableId]
+        ? document.getElementById(summaryMap[tableId])
+        : (tableId === "patchTable" ? document.querySelector("#patchFilterToolbar .list-summary") : null);
+
+      if (anchor && anchor.parentNode) {
+        const dupBadgeId = `gpDupBadge_${tableId}`;
+        let dupBadge = document.getElementById(dupBadgeId);
+        if (dupIds.length > 0) {
+          if (!dupBadge) {
+            dupBadge = document.createElement("span");
+            dupBadge.id = dupBadgeId;
+            dupBadge.className = "gp-dup-badge";
+            anchor.parentNode.insertBefore(dupBadge, anchor);
+          }
+          dupBadge.textContent = `DUP ${dupIds.length}종`;
+          dupBadge.title = `중복된 ID: ${dupIds.join(", ")} (붉은색 표시된 행을 정리하세요)`;
+        } else if (dupBadge) {
+          dupBadge.remove();
         }
 
-        // 상단 요약 영역 배지 갱신 (DUP 경고 배지 + NEW/EDIT 모아보기 배지)
-        const summaryMap = {
-          reqTable: "reqListSummary",
-          vocTable: "vocListSummary",
-          defectTable: "defectListSummary"
-        };
-        const anchor = summaryMap[tableId]
-          ? document.getElementById(summaryMap[tableId])
-          : (tableId === "patchTable" ? document.querySelector("#patchFilterToolbar .list-summary") : null);
-
-        if (anchor && anchor.parentNode) {
-          const dupBadgeId = `gpDupBadge_${tableId}`;
-          let dupBadge = document.getElementById(dupBadgeId);
-          if (dupIds.length > 0) {
-            if (!dupBadge) {
-              dupBadge = document.createElement("span");
-              dupBadge.id = dupBadgeId;
-              dupBadge.className = "gp-dup-badge";
-              anchor.parentNode.insertBefore(dupBadge, anchor);
-            }
-            dupBadge.textContent = `DUP ${dupIds.length}종`;
-            dupBadge.title = `중복된 ID: ${dupIds.join(", ")} (붉은색 표시된 행을 정리하세요)`;
-          } else if (dupBadge) {
-            dupBadge.remove();
+        const dirtyBadgeId = `gpDirtyBadge_${tableId}`;
+        let dirtyBadge = document.getElementById(dirtyBadgeId);
+        const totalDirty = newCount + editCount;
+        if (totalDirty > 0) {
+          if (!dirtyBadge) {
+            dirtyBadge = document.createElement("button");
+            dirtyBadge.type = "button";
+            dirtyBadge.id = dirtyBadgeId;
+            dirtyBadge.className = "gp-dirty-badge";
+            dirtyBadge.addEventListener("click", () => this.toggleDirtyFilter(tableId));
+            anchor.parentNode.insertBefore(dirtyBadge, anchor);
           }
-
-          const dirtyBadgeId = `gpDirtyBadge_${tableId}`;
-          let dirtyBadge = document.getElementById(dirtyBadgeId);
-          const totalDirty = newCount + editCount;
-          if (totalDirty > 0) {
-            if (!dirtyBadge) {
-              dirtyBadge = document.createElement("button");
-              dirtyBadge.type = "button";
-              dirtyBadge.id = dirtyBadgeId;
-              dirtyBadge.className = "gp-dirty-badge";
-              dirtyBadge.addEventListener("click", () => this.toggleDirtyFilter(tableId));
-              anchor.parentNode.insertBefore(dirtyBadge, anchor);
-            }
-            const parts = [];
-            if (newCount > 0) parts.push(`NEW ${newCount}`);
-            if (editCount > 0) parts.push(`EDIT ${editCount}`);
-            const isF = !!(bucket && bucket.filterOnly);
-            dirtyBadge.classList.toggle("is-active", isF);
-            dirtyBadge.textContent = isF ? `${parts.join(" · ")} (모아보는 중)` : `${parts.join(" · ")}`;
-            dirtyBadge.title = isF
-              ? "클릭하면 전체 목록으로 돌아갑니다. ([저장] 시 표시 해제)"
-              : "클릭하면 저장 전 변경된 행만 모아봅니다. ([저장] 시 표시 해제)";
-          } else if (dirtyBadge) {
-            dirtyBadge.remove();
-          }
+          const parts = [];
+          if (newCount > 0) parts.push(`NEW ${newCount}`);
+          if (editCount > 0) parts.push(`EDIT ${editCount}`);
+          const isF = !!(bucket && bucket.filterOnly);
+          dirtyBadge.classList.toggle("is-active", isF);
+          dirtyBadge.textContent = isF ? `${parts.join(" · ")} (모아보는 중)` : `${parts.join(" · ")}`;
+          dirtyBadge.title = isF
+            ? "클릭하면 전체 목록으로 돌아갑니다. ([저장] 시 표시 해제)"
+            : "클릭하면 저장 전 변경된 행만 모아봅니다. ([저장] 시 표시 해제)";
+        } else if (dirtyBadge) {
+          dirtyBadge.remove();
         }
-        if (anchor && anchor.parentNode) {
-          const invBadgeId = `gpInvBadge_${tableId}`;
-          let invBadge = document.getElementById(invBadgeId);
-          if (invalidCells > 0) {
-            if (!invBadge) {
-              invBadge = document.createElement("span");
-              invBadge.id = invBadgeId;
-              invBadge.className = "gp-dup-badge";
-              anchor.parentNode.insertBefore(invBadge, anchor);
-            }
-            invBadge.textContent = `값 오류 ${invalidCells}칸`;
-            invBadge.title = "드롭다운 허용 목록에 없는 값이 입력되었습니다. 붉은색 칸을 선택해 올바른 값으로 고쳐주세요.";
-          } else if (invBadge) {
-            invBadge.remove();
+      }
+      if (anchor && anchor.parentNode) {
+        const invBadgeId = `gpInvBadge_${tableId}`;
+        let invBadge = document.getElementById(invBadgeId);
+        if (invalidCells > 0) {
+          if (!invBadge) {
+            invBadge = document.createElement("span");
+            invBadge.id = invBadgeId;
+            invBadge.className = "gp-dup-badge";
+            anchor.parentNode.insertBefore(invBadge, anchor);
           }
+          invBadge.textContent = `값 오류 ${invalidCells}칸`;
+          invBadge.title = "드롭다운 허용 목록에 없는 값이 입력되었습니다. 붉은색 칸을 선택해 올바른 값으로 고쳐주세요.";
+        } else if (invBadge) {
+          invBadge.remove();
         }
       }
       return { dupIds, dupRows, newCount, editCount, invalidCells };

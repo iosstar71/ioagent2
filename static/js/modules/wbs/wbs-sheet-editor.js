@@ -441,12 +441,8 @@ var WbsSheetEditor = (function () {
 
     // 14개 표준 열 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
     downloadExcel() {
-      if (typeof ExcelSync._buildXlsxBlob !== "function") {
-        showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
-        return;
-      }
       computeLeafFlags(this._rows);
-      const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
+      const san = v => ExcelSync.sanitizeFormulaInjection(v);
       const sheetRows = [
         { cells: COLS.map(c => c.label), styleId: 1, height: 25 }
       ];
@@ -488,9 +484,7 @@ var WbsSheetEditor = (function () {
         { name: "작성가이드", colWidths: [18, 96], rows: guideRows }
       ]);
       const scopeTag = this._scope && this._scope !== "ALL" ? [this._scope] : [];
-      const fname = typeof ExcelSync.stdName === "function"
-        ? ExcelSync.stdName("WBS_입력양식", scopeTag, "xlsx")
-        : `WBS_입력양식_${DayUtil.today().replace(/-/g, "")}.xlsx`;
+      const fname = ExcelSync.stdName("WBS_입력양식", scopeTag, "xlsx");
       ExcelSync._triggerDownload(blob, fname);
       showToast(`📥 WBS 입력양식(${fname})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.`);
     },

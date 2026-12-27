@@ -53,7 +53,7 @@ var ScreenRender = {
     "tab-req": () => ReqList.render(),
     "tab-voc": () => VocList.render(),
     // 산출물 · 게시판은 Workgroup 에만 있는 화면
-    "tab-deliverables": () => { if (typeof DelivList.render === "function") DelivList.render(); },
+    "tab-deliverables": () => { DelivList.render(); },
     "tab-notices": () => { NoticeCommManager.renderAll(); },
     "tab-defects": () => { DefectList.render(); },
     "tab-patch": () => { PatchList.render(); },
@@ -283,7 +283,7 @@ var SecFold = {
     const esc = escapeHtml;
     const cfg = (projectConfig) ? projectConfig : {};
     // 1) 프로젝트 기본정보 탭
-    const projCnt = (typeof ProjectManager.list === "function") ? ProjectManager.list().length : 0;
+    const projCnt = ProjectData.projects().length;
     const curProj = cfg.projectName || "";
     this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || "현재")} · 총 ${projCnt}개` : esc(curProj));
     const pStart = cfg.projectStartDate || "", pEnd = cfg.projectEndDate || "";
@@ -298,9 +298,7 @@ var SecFold = {
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
     const wSum = Math.round(subs.reduce((a, s) => a + (parseFloat(s && s.weight) || 0), 0) * 10) / 10;
     this.setBrief("msBrief_subsys", `${subs.length}개 · 가중치 합계 ${wSum === 100 ? `${wSum}%` : `<span class="wr-brief-warn">${wSum}%</span>`}`);
-    const procs = (typeof WBSEngine.getActiveSdlcList === "function")
-      ? WBSEngine.getActiveSdlcList()
-      : (Array.isArray(cfg.customSdlcTypes) ? cfg.customSdlcTypes : []);
+    const procs = WBSEngine.getActiveSdlcList();
     this.setBrief("msBrief_proc", `활성 ${procs.length}개 유형`);
     // 3) 프로젝트 부가정보 탭
     const basis = cfg.progressBasis === "BUSINESS" ? "영업일" : "달력일";
@@ -308,17 +306,11 @@ var SecFold = {
     const dGap = WBSEngine.delayGap();
     const dueD = WBSEngine.dueDays();
     this.setBrief("msBrief_criteria", `${basis} · ${cfg.progressMgmt ? "PMO 포함" : "PMO 제외"} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
-    const blList = (typeof Baseline.list === "function") ? Baseline.list(cfg) : [];
-    const blCur = (typeof Baseline.current === "function") ? Baseline.current(cfg) : null;
+    const blList = Baseline.list(cfg);
+    const blCur = Baseline.current(cfg);
     this.setBrief("msBrief_baseline", blCur ? `확정 ${blList.length}회 (최근 ${esc(String(blCur.at || blCur.date || "").slice(0, 10))})` : "미확정");
-    const pfTxt = (typeof IdPrefix !== "undefined" && typeof IdPrefix.sample === "function")
-      ? [IdPrefix.sample("req"), IdPrefix.sample("voc"), IdPrefix.sample("ai")].filter(Boolean).join(" · ")
-      : "기본 규칙";
-    this.setBrief("msBrief_idrule", esc(pfTxt));
-    const wkSample = (typeof WeekFmt.short === "function")
-      ? WeekFmt.short(DayUtil.rep())
-      : "";
-    this.setBrief("msBrief_weekfmt", wkSample ? `예: ${esc(wkSample)}` : "");
+    this.setBrief("msBrief_idrule", esc(["req", "voc", "act"].map(k => IdRules.conf(k).prefix).join(" · ")));
+    this.setBrief("msBrief_weekfmt", `예: ${esc(WeekFmt.label(DayUtil.rep()))}`);
     const hols = Array.isArray(cfg.holidays) ? cfg.holidays : [];
     const customHols = hols.filter(h => h && h.type === "CUSTOM").length;
     this.setBrief("msBrief_holiday", `총 ${hols.length}일${customHols ? ` · 사용자 ${customHols}일` : ""}`);

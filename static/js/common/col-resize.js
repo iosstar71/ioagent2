@@ -18,6 +18,32 @@
   const STORAGE_KEY = "IOSTAR_PM_COL_WIDTHS_V1";
   const GANTT_KEY = "IOSTAR_PM_GANTT_TREE_W_V1";
   const MIN_COL_W = 36;
+
+  // 손잡이를 끄는 동안 너비를 바꿈 (표의 열 · 간트 작업목록 공통) — clamp: 허용 범위, apply: 화면 반영(프레임마다 한 번), done: 놓았을 때 기억
+  function dragWidth(e, h, usePointer, w0, clamp, apply, done) {
+    const x0 = e.clientX, ev = usePointer ? ["pointermove", "pointerup", "pointercancel"] : ["mousemove", "mouseup"];
+    let lastW = w0, rafId = 0, pendingX = x0, ended = false;
+    const commit = () => {
+      rafId = 0;
+      const w = clamp(w0 + Math.round(pendingX - x0));
+      if (w !== lastW) { lastW = w; apply(w); }
+    };
+    const onMove = m => { pendingX = m.clientX; if (!rafId) rafId = requestAnimationFrame(commit); };
+    const onEnd = () => {
+      if (ended) return;
+      ended = true;
+      if (rafId) { cancelAnimationFrame(rafId); commit(); }
+      ev.forEach((n, i) => global.removeEventListener(n, i ? onEnd : onMove));
+      if (usePointer) { try { h.releasePointerCapture(e.pointerId); } catch (err) {} }
+      document.body.classList.remove("col-resizing");
+      h.classList.remove("is-dragging");
+      if (Math.abs(lastW - w0) >= 2) done(lastW);
+    };
+    if (usePointer) { try { h.setPointerCapture(e.pointerId); } catch (err) {} }
+    document.body.classList.add("col-resizing");
+    h.classList.add("is-dragging");
+    ev.forEach((n, i) => global.addEventListener(n, i ? onEnd : onMove));
+  }
   const MAX_FIT_W = 520;
 
   let _fitCtx = null;
@@ -208,7 +234,7 @@
       if (el.tagName === "SELECT") {
         str = (el.selectedOptions && el.selectedOptions[0]) ? el.selectedOptions[0].text : "";
       } else if (el.type === "date") {
-        str = el.value || "2026-12-31";
+        str = el.value || "0000-00-00";
       } else {
         str = el.value || el.placeholder || "";
       }
@@ -372,7 +398,7 @@
       e.stopPropagation();
       if (e.shiftKey) {
         resetTable(tbl);
-        if (typeof showToast === "function") showToast("↔ 표의 모든 열 너비를 기본 크기로 초기화했습니다.");
+        showToast("↔ 표의 모든 열 너비를 기본 크기로 초기화했습니다.");
         return;
       }
       autoFitColumn(tbl, leaf);
@@ -389,73 +415,21 @@
         lockTable(tbl, curSaved);
       }
 
-      const x0 = e.clientX;
       const w0 = parseInt(leaf.th.style.width, 10) || Math.round(leaf.th.getBoundingClientRect().width);
       const tblW0 = parseInt(tbl.style.width, 10) || Math.round(tbl.getBoundingClientRect().width);
       const cg = tbl.querySelector(":scope > colgroup.rz-colgroup");
       const colEl = (cg && cg.children[leaf.colIdx]) ? cg.children[leaf.colIdx] : null;
-      let lastW = w0;
-      let rafId = 0;
-      let pendingX = x0;
-
-      if (usePointer && typeof h.setPointerCapture === "function") {
-        try { h.setPointerCapture(e.pointerId); } catch (err) {}
-      }
-      document.body.classList.add("col-resizing");
-      h.classList.add("is-dragging");
-
-      const commitFrame = () => {
-        rafId = 0;
-        const delta = Math.round(pendingX - x0);
-        const nextW = Math.max(MIN_COL_W, w0 + delta);
-        if (nextW === lastW) return;
-        const actualDelta = nextW - w0;
-        lastW = nextW;
+      dragWidth(e, h, usePointer, w0, w => Math.max(MIN_COL_W, w), w => {
         // 헤더(<th>) + (다중행 시 <col>) + 테이블 전체 폭(tbl.style.width)을 같은 프레임에 동시 갱신
-        setThWidth(leaf.th, nextW);
-        if (colEl) colEl.style.width = nextW + "px";
-        tbl.style.width = Math.max(MIN_COL_W, tblW0 + actualDelta) + "px";
-      };
-
-      const onMove = ev => {
-        pendingX = ev.clientX;
-        if (!rafId) rafId = requestAnimationFrame(commitFrame);
-      };
-
-      let ended = false;
-      const onEnd = () => {
-        if (ended) return;
-        ended = true;
-        if (rafId) { cancelAnimationFrame(rafId); commitFrame(); }
-        if (usePointer) {
-          global.removeEventListener("pointermove", onMove);
-          global.removeEventListener("pointerup", onEnd);
-          global.removeEventListener("pointercancel", onEnd);
-          if (typeof h.releasePointerCapture === "function") {
-            try { h.releasePointerCapture(e.pointerId); } catch (err) {}
-          }
-        } else {
-          global.removeEventListener("mousemove", onMove);
-          global.removeEventListener("mouseup", onEnd);
-        }
-        document.body.classList.remove("col-resizing");
-        h.classList.remove("is-dragging");
-
-        if (Math.abs(lastW - w0) < 2) return;
+        setThWidth(leaf.th, w);
+        if (colEl) colEl.style.width = w + "px";
+        tbl.style.width = Math.max(MIN_COL_W, tblW0 + w - w0) + "px";
+      }, w => {
         const all = loadAll();
-        (all[tk] || (all[tk] = {}))[leaf.key] = lastW;
+        (all[tk] || (all[tk] = {}))[leaf.key] = w;
         saveAll(all);
         leaf.th.classList.add("rz-set");
-      };
-
-      if (usePointer) {
-        global.addEventListener("pointermove", onMove);
-        global.addEventListener("pointerup", onEnd);
-        global.addEventListener("pointercancel", onEnd);
-      } else {
-        global.addEventListener("mousemove", onMove);
-        global.addEventListener("mouseup", onEnd);
-      }
+      });
     };
 
     if (typeof global.PointerEvent !== "undefined") {
@@ -534,54 +508,10 @@
       const startGanttDrag = (e, usePointer) => {
         if (e.button !== 0) return;
         e.preventDefault(); e.stopPropagation();
-        const x0 = e.clientX;
         const w0 = Math.round(tree.getBoundingClientRect().width) || 340;
-        let lastW = w0;
-        let rafId = 0;
-        let pendingX = x0;
-        if (usePointer && typeof h.setPointerCapture === "function") {
-          try { h.setPointerCapture(e.pointerId); } catch (err) {}
-        }
-        document.body.classList.add("col-resizing");
-        h.classList.add("is-dragging");
-        const commit = () => {
-          rafId = 0;
-          const nextW = Math.max(180, Math.min(680, w0 + Math.round(pendingX - x0)));
-          if (nextW === lastW) return;
-          lastW = nextW;
-          wrap.style.setProperty("--gantt-tree-w", nextW + "px");
-        };
-        const onMove = ev => { pendingX = ev.clientX; if (!rafId) rafId = requestAnimationFrame(commit); };
-        let ended = false;
-        const onEnd = () => {
-          if (ended) return;
-          ended = true;
-          if (rafId) { cancelAnimationFrame(rafId); commit(); }
-          if (usePointer) {
-            global.removeEventListener("pointermove", onMove);
-            global.removeEventListener("pointerup", onEnd);
-            global.removeEventListener("pointercancel", onEnd);
-            if (typeof h.releasePointerCapture === "function") {
-              try { h.releasePointerCapture(e.pointerId); } catch (err) {}
-            }
-          } else {
-            global.removeEventListener("mousemove", onMove);
-            global.removeEventListener("mouseup", onEnd);
-          }
-          document.body.classList.remove("col-resizing");
-          h.classList.remove("is-dragging");
-          if (Math.abs(lastW - w0) >= 2) {
-            try { localStorage.setItem(GANTT_KEY, String(lastW)); } catch (err) {}
-          }
-        };
-        if (usePointer) {
-          global.addEventListener("pointermove", onMove);
-          global.addEventListener("pointerup", onEnd);
-          global.addEventListener("pointercancel", onEnd);
-        } else {
-          global.addEventListener("mousemove", onMove);
-          global.addEventListener("mouseup", onEnd);
-        }
+        dragWidth(e, h, usePointer, w0, w => Math.max(180, Math.min(680, w)),
+          w => wrap.style.setProperty("--gantt-tree-w", w + "px"),
+          w => { try { localStorage.setItem(GANTT_KEY, String(w)); } catch (err) {} });
       };
       if (typeof global.PointerEvent !== "undefined") {
         h.addEventListener("pointerdown", e => startGanttDrag(e, true));

@@ -52,7 +52,7 @@ var I18N = {
   // 처음 화면(작업자 선택)은 항상 app.ini 의 기본 언어(default_lang, 기본 한국어)로 시작
   //          작업자 선택 후에는 작업자별 언어(projectUsers[].lang)를 적용
   init() {
-    const def = (typeof APP_CONFIG !== "undefined" && APP_CONFIG.defaultLang === "en") ? "en" : "ko";
+    const def = (APP_CONFIG.defaultLang === "en") ? "en" : "ko";
     this._wrapDialogs();
     this.setLanguage(def, true);
   },
@@ -202,7 +202,7 @@ var I18N = {
   },
 
   _observe(on) {
-    if (on && !this._observer && typeof MutationObserver !== "undefined") {
+    if (on && !this._observer) {
       this._observer = new MutationObserver(muts => {
         if (this._busy || this.lang !== "en") return;
         this._busy = true;
@@ -234,17 +234,13 @@ var I18N = {
   _wrapDialogs() {
     if (this._wrapped) return;
     this._wrapped = true;
-    if (typeof showToast === "function") {
-      const orig = showToast;
-      showToast = function (msg, kind) { return orig(I18N.t(msg, true), kind); };
-      window.showToast = showToast;
-      window.alert = showToast;
-    }
-    if (typeof openConfirmDialog === "function") {
-      const origC = openConfirmDialog;
-      openConfirmDialog = function (msg, cb) { return origC(I18N.t(msg, true), cb); };
-      window.openConfirmDialog = openConfirmDialog;
-    }
+    const orig = showToast;
+    showToast = function (msg, kind) { return orig(I18N.t(msg, true), kind); };
+    window.showToast = showToast;
+    window.alert = showToast;
+    const origC = openConfirmDialog;
+    openConfirmDialog = function (msg, cb) { return origC(I18N.t(msg, true), cb); };
+    window.openConfirmDialog = openConfirmDialog;
   }
 };
 window.I18N = I18N;

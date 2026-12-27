@@ -418,7 +418,7 @@ Object.assign(WeeklyReportManager, {
         } else {
           filteredMtgs.forEach((m, mIdx) => {
             const tr = document.createElement("tr");
-            const decs = (m.agendas || []).map(a => `${a.title}: ${a.decision || "합의"}`).join("<br>");
+            const decs = (m.agendas || []).map(a => `${escapeHtml(a.title)}: ${escapeHtml(a.decision || "합의")}`).join("<br>");
             tr.innerHTML = `
               <td class="u-tc">${mIdx + 1}</td>
               <td class="u-tc">

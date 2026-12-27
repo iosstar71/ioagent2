@@ -222,7 +222,7 @@ var StickyTop = {
       //  (큰 WBS 에서 화면 전환이 1초 넘게 멈추던 원인). 높이(--view-h)는 그것을 쓰는 화면(VIEW_H_USERS)의 스크롤 칸에만,
       //  ResizeObserver 가 배치가 끝난 뒤 알려 줌 — 맨 위(html)에 쓰면 모든 화면의 스타일을 다시 계산함
       ["--sticky-top", "--pane-gap", "--pane-head-h", "--pane-sticky-h"].forEach(k => { if (root.getPropertyValue(k) !== "0px") root.setProperty(k, "0px"); });
-      if (!this._bodyRO && typeof ResizeObserver !== "undefined") {
+      if (!this._bodyRO) {
         this._bodyRO = new ResizeObserver(entries => entries.forEach(e => {
           if (!e.target.parentElement || !e.target.parentElement.classList.contains("active")) return;
           const v = e.target.clientHeight + "px";   // 배치가 끝난 뒤라 읽어도 다시 계산하지 않음

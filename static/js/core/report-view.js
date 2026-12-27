@@ -63,12 +63,10 @@ var ReportView = {
       ? `<b>✏️ ${escapeHtml(I18N.t("수정 모드 (PM 권한)"))}</b><span>${escapeHtml(info)}</span><span class="rv-note">${escapeHtml(I18N.t("이 파일에는 저장되지 않습니다 — 고친 것은 내려받아 PM 원본에서 [받은 파일 적용]을 해야 남습니다."))}</span>`
         + btn("ReportView.download", "📤 고친 내용 내려받기", "btn-primary") + btn("ReportView.view", "보기로 돌아가기")
       : `<b>📊 ${escapeHtml(I18N.t("보고용 화면 (읽기 전용)"))}</b><span>${escapeHtml(info)}</span>` + btn("ReportView.edit", "✏️ 수정 모드");
-    if (typeof Icons !== "undefined" && Icons.apply) Icons.apply(bar);
-    if (typeof GShell !== "undefined") {
-      GShell.refresh();
-      const cur = document.querySelector(".tab-pane.active");
-      if (!cur || !this.allows(cur.id)) GShell.go("tab-progress-v2");
-    }
+    if (Icons.apply) Icons.apply(bar);
+    GShell.refresh();
+    const cur = document.querySelector(".tab-pane.active");
+    if (!cur || !this.allows(cur.id)) GShell.go("tab-progress-v2");
     // 고친 내용을 내려받지 않고 닫으면 잃으므로 브라우저가 한 번 묻게 함
     if (!this._unload) {
       this._unload = true;
@@ -152,7 +150,7 @@ var ReportView = {
     const st = LocalBackend._read(ProjectContext.DEFAULT) || {};
     const R = {
       projectId: ProjectContext.current, projectName: ProjectData.currentName(), code: ProjectCode.cur(), reportDate: projectConfig.reportDate || "",
-      createdAt: DayUtil.stamp(16), editHash, data, users: pl.users || [], theme: st.theme || "light", processTypes: typeof ProcessLib !== "undefined" ? ProcessLib.raw : null
+      createdAt: DayUtil.stamp(16), editHash, data, users: pl.users || [], theme: st.theme || "light", processTypes: ProcessLib.raw
     };
     const json = JSON.stringify(R).replace(/</g, "\\u003c");
     const title = escapeHtml(`${ProjectCode.label({ id: R.projectId, name: R.projectName })} — ${I18N.t("보고용")}`);

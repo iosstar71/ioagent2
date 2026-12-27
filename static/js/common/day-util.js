@@ -13,7 +13,7 @@ var DayUtil = {
   tz() {
     let own = "";
     try { own = (projectConfig && projectConfig.timezone) || ""; } catch (e) { own = ""; }   // debt-ok: 설정을 읽기 전 — 기본 시간대
-    return own || (typeof APP_CONFIG !== "undefined" && APP_CONFIG.timezone) || "";
+    return own || (APP_CONFIG.timezone) || "";
   },
   // 지금(또는 d) → 프로젝트 시간대의 [년, 월, 일, 시, 분, 초]
   _fields(d) {
@@ -63,6 +63,10 @@ var DayUtil = {
     return this.iso(d);
   },
   rep() { return (projectConfig.reportDate) || this.today(); },
+  // 프로젝트 시작 · 종료일 — 아직 정하지 않았거나 날짜가 아니면 기준일이 있는 해의 처음 · 끝
+  _iso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || "").trim()) ? String(v).trim() : ""; },
+  prjStart() { return this._iso(projectConfig.projectStartDate) || this.rep().slice(0, 4) + "-01-01"; },
+  prjEnd() { return this._iso(projectConfig.projectEndDate) || this.rep().slice(0, 4) + "-12-31"; },
   status(t) { return WBSEngine.getTaskStatus(t, this.rep()); },
   store(key, val) {
     try {

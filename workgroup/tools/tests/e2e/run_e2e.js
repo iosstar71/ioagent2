@@ -277,6 +277,31 @@ async function localMain() {
   check("Gantt list/chart rows aligned after scroll", g.a === g.b && g.a > 0, `${g.a}/${g.b}`);
   check("Gantt base-date line / milestones shown", g.line && g.ms > 0, `milestones=${g.ms}`);
 
+  const dv = await page.evaluate(() => {
+    const o = {}, keep = { d: deliverablesData, std: standardDeliverablesMeta, dirty: SyncManager.onDataChanged };
+    SyncManager.onDataChanged = () => {};
+    try {
+    GShell.go("tab-deliverables");
+    standardDeliverablesMeta = [{ phase: "분석설계단계", name: "E2E-표준 문서", round1: true, defaultDate: "2026-11-12" }]; deliverablesData = [{ id: 7, round: "1차", system: "X", name: "기존", status: "작성전" }];
+    document.querySelector('[data-click="openBulkDeliverableModal"]').click();
+    o.open = getComputedStyle(document.getElementById("bulkDeliverableModal")).display;
+    const systems = getAllSubsystemNames().length;
+    generateStandardDeliverables(); generateStandardDeliverables();
+    const made = deliverablesData.filter(d => d.name === "E2E-표준 문서");
+    o.made = made.length === systems && systems > 0; o.ids = new Set(deliverablesData.map(d => d.id)).size === deliverablesData.length;
+    o.closed = getComputedStyle(document.getElementById("bulkDeliverableModal")).display;
+    GShell.go("tab-master"); MasterSubTabs.show("deliv");
+    o.tab = document.getElementById("masterSub-deliv").classList.contains("active") && !!document.getElementById("delivBulkBox").offsetParent;
+    document.getElementById("delivBulkRound").value = "1차"; document.getElementById("delivBulkSys").value = "ALL"; document.getElementById("delivBulkDate").value = "2026-12-01";
+    DelivBulkDate.apply(); closeConfirmDialog(true);
+    o.moved = made.every(d => d.dueDate === "2026-12-01");
+    MasterSubTabs.show("basic");
+    } finally { SyncManager.onDataChanged = keep.dirty; deliverablesData = keep.d; standardDeliverablesMeta = keep.std; DelivList.render(); }
+    return o;
+  });
+  check("Deliverables: the standard-deliverables button opens its window, makes one row per subsystem once with unique IDs; settings tab opens and moves the due dates of a round",
+    dv.open === "flex" && dv.closed === "none" && dv.made && dv.ids && dv.tab && dv.moved, JSON.stringify(dv));
+
   // 6) 주간보고: 목록 → 생성 → 항목 제외/추가 → 작성 완료 → 묶음 다운로드
   await page.evaluate(() => activateTab("tab-weekly-report")); await page.waitForTimeout(400);
   const listRows = await page.$$eval("#wrSavedListBody tr", r => r.length);

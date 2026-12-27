@@ -153,9 +153,6 @@ var GridPaste = (function () {
         this.onNewRowInput(e);
         const found = this._findCfg(e.target);
         if (found) {
-          if (!(e.target && e.target.dataset && e.target.dataset.gpNew) && typeof this.onCellDirectEdit === "function") {
-            this.onCellDirectEdit(e, found);
-          }
           setTimeout(() => this.checkDuplicates(found.tbl.id), 0);
         }
       }, true);
@@ -293,7 +290,6 @@ var GridPaste = (function () {
     },
 
     _openDupModal(dupIds, totalRows, onChoice) {
-      if (typeof document === "undefined") { onChoice("upsert"); return; }
       const old = document.getElementById("gpDupChoiceModal");
       if (old) old.remove();
       const esc = escapeHtml;
@@ -368,9 +364,9 @@ var GridPaste = (function () {
       let domRows = null;
       if (cfg.getVisibleItems) {
         domRows = cfg.getVisibleItems();
-      } else if (typeof document !== "undefined" && VList.rowsOf(document.getElementById(tableId) && document.getElementById(tableId).tBodies[0]) && VList._lists[document.getElementById(tableId).tBodies[0].id].on) {
+      } else if (VList.rowsOf(document.getElementById(tableId) && document.getElementById(tableId).tBodies[0]) && VList._lists[document.getElementById(tableId).tBodies[0].id].on) {
         domRows = VList.rowsOf(document.getElementById(tableId).tBodies[0]);   // 보이는 부분만 그리는 목록: 화면에 없는 행까지 보이는 순서대로
-      } else if (typeof document !== "undefined") {
+      } else {
         const tblEl = document.getElementById(tableId);
         const tb = tblEl && tblEl.tBodies && tblEl.tBodies[0];
         if (tb) {
@@ -398,7 +394,7 @@ var GridPaste = (function () {
           // 맨 아래 새 줄 붙여넣기거나, 다른 기존 행과 ID가 겹치는 경우 중복으로 감지
           if (hit && hit !== samePosItem && !dupIds.includes(pid)) dupIds.push(pid);
         });
-        if (dupIds.length > 0 && typeof document !== "undefined") {
+        if (dupIds.length > 0) {
           this._openDupModal(dupIds, lines.length, choice => {
             if (choice === "cancel") return;
             this.applyPaste(tableId, startDomRow, startColIdx, matrix, choice);
@@ -456,7 +452,7 @@ var GridPaste = (function () {
           }
         }
 
-        const tblEl = typeof document !== "undefined" ? document.getElementById(tableId) : null;
+        const tblEl = document.getElementById(tableId);
         const hideDetail = !colMap && !!(tblEl && tblEl.classList.contains("detail-collapsed"));
         const visIdx = hideDetail ? cols.map((_, idx) => idx).filter(idx => cols[idx] && cols[idx].key !== "detail") : null;
         const visStart = visIdx ? visIdx.indexOf(startColIdx) : -1;

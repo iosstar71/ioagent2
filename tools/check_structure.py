@@ -7,12 +7,16 @@ Checks
      counted per file — must not go up (documents · report previews · dialogs that are not lists stay in the count).
   3. Old field names / values that were replaced by the standard (targetDate, closedDate, assignee, "진행중" ...),
      counted per file — must not go up (Excel upload aliases that read old files are the only allowed uses).
+  4. Dead or risky code, always 0: screen ids that no screen has, functions nobody calls, fixed dates used as a default,
+     role names compared outside the files that define roles (read the permission table), same 10 lines written twice.
+     Keep a line on purpose with  debt-ok: reason
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
   python tools/check_structure.py --report   print counts only
 Console output is English only (shared tool rule).
 """
 import json, re, sys
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,9 +116,48 @@ def registry_errors():
     return errs
 
 
+ROLE_RE = re.compile(r"(?:role|Role\(\)|\br|norm)\s*[!=]==\s*\"(?:SYS_ADMIN|PMO|PM|LEAD|MEMBER|VIEWER)\"")
+# 역할을 정하고 · 옮기고 · 부여하는 곳 (시스템 관리자 ↔ 프로젝트 역할) — 권한을 묻는 곳은 권한 표만
+ROLE_OK = {"access-control.js", "access-ui.js", "project-context.js", "project-transfer.js", "project-manager.js", "data-backends.js", "smart-merge.js", "users.js",
+           "user-admin.js", "excel-import.js", "wbs-template.js", "simple-dashboard-v2.js", "milestone-sections.js"}
+
+
+def quality_errors():
+    """Rules that must stay at 0 (whole program, both editions)."""
+    errs, src = [], {}
+    for base in (JS, ROOT / "workgroup" / "webapp" / "static" / "js"):
+        for p in sorted(base.rglob("*.js")):
+            if p.name not in SKIP - {"vlist.js"} and "templates-default" not in p.name: src[p] = p.read_text(encoding="utf-8")
+    if not (ROOT / "partials").exists(): return errs   # 조립한 배포 폴더에서는 저장소 검사를 하지 않음
+    screens = "".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "partials").glob("*.html")))
+    text = screens + "\n".join(src.values())
+    words = Counter(re.findall(r"[A-Za-z_$][\w$]*", text))
+    tests = set(re.findall(r"[A-Za-z_$][\w$]*", "".join(p.read_text(encoding="utf-8") for d in ("tools", "workgroup/tools") for p in (ROOT / d).rglob("*.js"))))
+    ids = set(re.findall(r"\bid=[\"']([^\"'$]+)[\"']", text)) | set(re.findall(r"(?:\.id\s*=\s*|\"?(?:id|el)\"?:\s*|\"id\",\s*)\"([^\"]+)\"", text))
+    heads = tuple(re.findall(r'\bid="([^"$]+)\$\{', text))
+    blocks = {}
+    for p, s in src.items():
+        rel, lines = p.relative_to(ROOT), s.split("\n")
+        for i, l in enumerate(lines):
+            if "debt-ok" in l: continue
+            for x in re.findall(r'getElementById\("([^"]+)"\)', l):
+                if x not in ids and not x.startswith(heads): errs.append(f"{rel}:{i + 1}: no screen has the id {x}")
+            if re.search(r'\|\|\s*"20\d\d-\d\d-\d\d"', l): errs.append(f"{rel}:{i + 1}: fixed date as a default (use DayUtil.rep / prjStart / prjEnd)")
+            if p.name not in ROLE_OK and ROLE_RE.search(l): errs.append(f"{rel}:{i + 1}: role name compared (use Permission / PERMISSIONS)")
+            m = re.match(r"(?:  (?:async )?|(?:async )?function )([A-Za-z_$][\w$]*)\(.*\) \{", l)
+            if m and words[m[1]] == 1 and m[1] not in tests: errs.append(f"{rel}:{i + 1}: nobody calls {m[1]}")
+        flat = [re.sub(r"\s+", " ", x.strip()) for x in lines]
+        for i in range(len(flat) - 9):
+            b = flat[i:i + 10]
+            if sum(len(x) > 12 for x in b) >= 8:
+                at = blocks.setdefault("\n".join(b), (rel, i))
+                if at != (rel, i): errs.append(f"{rel}:{i + 1}: same 10 lines as {at[0]}:{at[1] + 1}")
+    return errs
+
+
 def main():
     cur = counts()
-    errs = registry_errors()
+    errs = registry_errors() + quality_errors()
     if "--report" in sys.argv:
         print(json.dumps(cur, indent=1, ensure_ascii=False)); [print("  -", e) for e in errs]; return 0
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None

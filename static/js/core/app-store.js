@@ -127,7 +127,7 @@ var AppStore = {
     if (this._lastWriteWarn && now - this._lastWriteWarn < 10000) return;
     this._lastWriteWarn = now;
     const msg = "⛔ 브라우저 저장소에 저장하지 못했습니다 (자료가 너무 크거나 저장 공간 부족). 다시 열면 이번 변경이 없어질 수 있으니 [프로젝트 파일 저장(JSON)]으로 내려받아 두세요.";
-    if (typeof showToast === "function") showToast(msg, "error");
+    showToast(msg, "error");
   },
   // 읽기 실패 — 자료가 없는 것처럼 보여 빈 상태로 저장하는 일이 없게 (시작 화면이 뜬 뒤에 보임)
   _warnRead() {
@@ -152,7 +152,7 @@ var AppStore = {
           if (!this._lastQuotaWarn || now - this._lastQuotaWarn > 5000) {
             this._lastQuotaWarn = now;
             const msg = "⚠️ 브라우저 저장소(localStorage) 용량이 가득 찼습니다. [데이터 관리 → 프로젝트 파일 저장(JSON)]으로 즉시 백업한 뒤 불필요한 프로젝트를 정리해 주세요.";
-            if (typeof showToast === "function") showToast(msg, "error");
+            if (typeof showToast === "function") showToast(msg, "error");   // debt-ok: 화면이 뜨기 전에도 부름
             else console.error(msg);   // 화면이 아직 없을 때 (브라우저 alert 는 쓰지 않음)
           }
         }

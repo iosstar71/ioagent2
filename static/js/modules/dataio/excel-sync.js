@@ -24,7 +24,7 @@ const ExcelSync = {
   },
   stdName(kind, parts, ext, stamp) {
     const safe = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
-    const pid = typeof ProjectContext !== "undefined" ? ProjectContext.current : "";
+    const pid = ProjectContext.current;
     const code = safe((projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
     const day = safe(stamp || String((projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
     const mid = (parts || []).map(safe).filter(x => x && x !== "ALL" ? true : x === "ALL").filter(Boolean);
@@ -208,7 +208,7 @@ const ExcelSync = {
     // 윈도우 파일명 금지문자 치환 및 다운로드 안정화
     const safeName = String(filename || "download").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim() || "download";
     // [Local] 자료 파일을 PC 에 받은 때를 기억 (백업 알림용)
-    if (/백업|종합본|마스터|자료|내변경|작업|프로젝트|latest/.test(safeName) && typeof AppStore !== "undefined") { try { AppStore.setItem("PPRJMGMT_LAST_FILE_SAVE", String(Date.now())); } catch (e) {} }
+    if (/백업|종합본|마스터|자료|내변경|작업|프로젝트|latest/.test(safeName)) { try { AppStore.setItem("PPRJMGMT_LAST_FILE_SAVE", String(Date.now())); } catch (e) {} }
     // 엑셀 · 워드 · PPT 는 압축 없이 만들어지므로 내려 주기 직전에 압축 (ZipPack — 모르는 형식이면 그대로)
     if (/\.(xlsx|docx|pptx)$/i.test(safeName) && ZipPack.supported()) {
       ZipPack.compress(blob).then(b => this._saveBlob(b, safeName));
@@ -218,7 +218,7 @@ const ExcelSync = {
   },
 
   _saveBlob(blob, safeName) {
-    if (typeof window !== "undefined" && window.navigator && typeof window.navigator.msSaveOrOpenBlob === "function") {
+    if (window.navigator && typeof window.navigator.msSaveOrOpenBlob === "function") {
       window.navigator.msSaveOrOpenBlob(blob, safeName);
       return;
     }
@@ -239,7 +239,7 @@ const ExcelSync = {
   // 2. 엑셀 내려받기 (단일 탭 & 마스터 통합본 - 표준 .xlsx 워크북 출력)
   // ---------------------------------------------------------------------------
   exportMasterWorkbook() {
-    const repDate = (projectConfig.reportDate) || "2026-11-04";
+    const repDate = DayUtil.rep();
 
     // 시트 1: 통합 마스터 시트 (묶음마다 제목 + 행) — 묶음별 시트도 함께
     const masterRows = [];
@@ -263,29 +263,4 @@ const ExcelSync = {
   // ---------------------------------------------------------------------------
   // 5. 엑셀 올리기 핸들러 (통합 마스터 워크북 & 개별 탭 업로드)
   // ---------------------------------------------------------------------------
-  // 서브시스템별 전용 엑셀(.xlsx) 다운로드
-  exportSubsystemWorkbook(targetSysArg) {
-    const selEl = document.getElementById("excelSubsysExportSelect");
-    const targetSys = targetSysArg || (selEl ? selEl.value : "");
-    if (!targetSys || targetSys === "ALL") {
-      this.exportMasterWorkbook();
-      return;
-    }
-    const repDate = (projectConfig.reportDate) ? projectConfig.reportDate : "2026-11-06";
-    const subCode = (WBSEngine.getSubsystemCode) ? WBSEngine.getSubsystemCode(targetSys) : targetSys;
-
-    // 그 서브시스템의 행만 (자료 종류 io 로 자료 묶음을 찾음)
-    const rowsOf = kind => kind === "subsystems" ? subsystemsMeta.filter(s => s.name === targetSys) : ((DataRegistry.get(DataSets.io(kind).data) || []).filter(d => d.system === targetSys));
-    const sheets = this.SECTION_META.map(sec => ({
-      name: sec.sheetName, colWidths: (this.TAB_SCHEMAS[sec.key] || []).map(c => c.width || 16),
-      rows: this.sheetRows(sec.key, rowsOf(sec.key), { title: `[${targetSys}] ${sec.title} (기준일: ${repDate})`, rootStyle: r => sec.key === "wbs" && Number(r.level) === 1 })
-    }));
-
-    const blob = this._buildXlsxBlob(sheets);
-    const filename = ExcelSync.stdName("서브시스템", [subCode], "xlsx");
-    this._triggerDownload(blob, filename);
-    if (typeof showToast === "function") {
-      showToast(`[${targetSys} 엑셀 다운로드 완료] ${filename} 파일이 생성되었습니다. 엑셀에서 수정 후 업로드하면 해당 서브시스템에 바로 반영됩니다.`);
-    }
-  },
 };

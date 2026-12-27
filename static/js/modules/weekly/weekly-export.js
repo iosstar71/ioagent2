@@ -479,7 +479,7 @@ var ReportTabs = {
       if (!opts.fromWeekly) {
         const wSel = document.getElementById("wrWeekSelect");
         if (wSel && wSel.querySelector(`option[value="${wn}"]`)) wSel.value = String(wn);
-        if (typeof WeeklyReportManager.renderSavedList === "function") WeeklyReportManager.renderSavedList();
+        WeeklyReportManager.renderSavedList();
       }
     }
     ["rpDeckWeek", "rpViewWeek", "rpMailWeek"].forEach(id => {

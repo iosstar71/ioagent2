@@ -43,11 +43,11 @@
 
   <!-- 같은 이름의 프로젝트가 있을 때 (백업 · 복원 > 파일 업로드) -->
   <div class="modal-overlay" id="dupProjectModal">
-    <div class="modal lw-520" style="max-width:94vw;">
+    <div class="modal lw-520 u-mw-94vw">
       <div class="card-title"><span>⚠️ 같은 이름의 프로젝트가 있습니다</span></div>
-      <p class="u-fs-sm" style="margin:4px 0 10px;">올리는 파일의 프로젝트 <b id="dupProjectName"></b> 와(과) 이름이 같은 프로젝트가 이미 있습니다. 어떻게 할까요?</p>
+      <p class="u-fs-sm u-m-4-0-10">올리는 파일의 프로젝트 <b id="dupProjectName"></b> 와(과) 이름이 같은 프로젝트가 이미 있습니다. 어떻게 할까요?</p>
       <label class="ua-check"><input type="radio" name="dupAction" value="new" checked> <b>새 이름으로 추가</b></label>
-      <input class="u-w100" type="text" id="dupNewName" maxlength="100" style="margin:2px 0 8px;">
+      <input class="u-w100 u-m-2-0-8" type="text" id="dupNewName" maxlength="100">
       <label class="ua-check"><input type="radio" name="dupAction" value="overwrite"> <b>그 프로젝트에 덮어쓰기</b> — 기존 프로젝트의 자료를 파일 내용으로 바꿈 (이름 유지, 바꾸기 전 Task 정보는 서버 백업 / 스냅샷에 남김)</label>
       <div class="u-fs-xs form-err" id="dupErr"></div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-8">
@@ -59,14 +59,14 @@
 <template data-edition="workgroup">
   <!-- [Workgroup 0.1] 체크아웃 3자 비교 (받았던 때 · 다른 사람 결과 · 내 것) -->
   <div class="modal-overlay" id="lkCompareModal">
-    <div class="modal lw-960" style="max-width:96vw; max-height:90vh; overflow-y:auto;">
+    <div class="modal lw-960 u-mw-96vw u-mh-90vh u-ovy-auto">
       <div class="card-title"><span>🔀 그 사이 다른 사람이 바꾼 자료와 내 변경 비교</span></div>
       <div class="bk-hint u-mb-8" id="lkCmpSum"></div>
       <div class="u-flex u-gap-6 u-wrap u-mb-8">
         <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.pickAll" data-click-args='["mine"]'>모두 내 것 선택</button>
         <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.pickAll" data-click-args='["theirs"]'>모두 다른 사람 것 선택</button>
       </div>
-      <div class="table-container" style="max-height:52vh;">
+      <div class="table-container u-mh-52vh">
         <table class="m-table">
           <thead><tr><th class="lw-140">자료</th><th>행 · 바뀐 내용 (다른 사람 → 내 것)</th><th class="lw-130">상태</th><th class="lw-150">쓸 것</th></tr></thead>
           <tbody id="lkCmpBody"></tbody>
@@ -82,9 +82,9 @@
 
   <!-- [Workgroup 0.1] 체크인 메모 · 강제 해제 사유 -->
   <div class="modal-overlay" id="lkMemoModal">
-    <div class="modal lw-520" style="max-width:94vw;">
+    <div class="modal lw-520 u-mw-94vw">
       <div class="card-title"><span id="lkMemoTitle">메모</span></div>
-      <p class="u-fs-sm" id="lkMemoText" style="margin:4px 0 8px;"></p>
+      <p class="u-fs-sm u-m-4-0-8" id="lkMemoText"></p>
       <textarea class="u-w100" id="lkMemoInput" rows="3" maxlength="300"></textarea>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="LockManager.memoDone" data-click-args='[false]'>취소</button>
@@ -129,7 +129,7 @@
   </div>
 
   <div class="modal-overlay" id="mergePreviewModal">
-    <div class="modal lw-880" style="max-width:96vw; max-height:90vh; overflow-y:auto;">
+    <div class="modal lw-880 u-mw-96vw u-mh-90vh u-ovy-auto">
       <div class="card-title"><span id="mpTitle">📤 업로드 — 미리 보기</span><button class="btn btn-secondary btn-sm" data-click="MergeTable.close">닫기</button></div>
       <div class="mp-scope-row">
         <label class="u-bold" for="mpScope">🏢 반영할 서브시스템</label>
@@ -143,7 +143,7 @@
           <tbody id="mpBody"></tbody>
         </table>
       </div>
-      <div class="pm-hint" id="mpNote" style="margin:10px 0 0;"></div>
+      <div class="pm-hint u-m-10-0-0" id="mpNote"></div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="MergeTable.close">취소</button>
         <button class="btn btn-primary btn-sm" id="mpOkBtn" data-click="MergeTable.confirm">✅ 반영</button>
@@ -153,9 +153,9 @@
 
   <!-- 초기화 확인 (대상 이름 입력) -->
   <div class="modal-overlay" id="daConfirmModal">
-    <div class="modal lw-560" style="max-width:94vw;">
+    <div class="modal lw-560 u-mw-94vw">
       <div class="card-title"><span id="daConfirmTitle">⚠️ 초기화 확인</span></div>
-      <pre class="u-fs-sm" id="daConfirmMsg" style="white-space:pre-wrap; font-family:inherit; margin:4px 0 10px;"></pre>
+      <pre class="u-fs-sm u-ws-pre-wrap u-ff-inherit u-m-4-0-10" id="daConfirmMsg"></pre>
       <div class="u-fs-sm u-mb-4">입력할 이름: <span class="da-expect" id="daConfirmExpect"></span></div>
       <input class="u-w100" type="text" id="daConfirmInput" autocomplete="off" data-input="DataAdmin.checkInput">
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
@@ -167,7 +167,7 @@
 
   <!-- 멤버 추가 · 편집 창 (관리자(Admin) > 전체 멤버) -->
   <div class="modal-overlay" id="userAdminModal">
-    <div class="modal lw-720" style="max-width: 94vw; max-height: 90vh; overflow-y: auto;">
+    <div class="modal lw-720 u-mw-94vw u-mh-90vh u-ovy-auto">
       <div class="card-title">
         <span id="uaEditTitle">👤 멤버 편집</span>
         <button class="btn btn-secondary btn-sm" data-click="AdminMemberList.closeEdit">닫기</button>
@@ -224,10 +224,33 @@
     </div>
   </div>
 
-  <!-- [bulkDeliverableModal removed in SimpleL v1.0.0] -->
+<template data-edition="workgroup">
+  <div class="modal-overlay" id="bulkDeliverableModal">
+    <div class="modal u-mw-580">
+      <div class="card-title">
+        <span>⚡ 표준 산출물 자동생성</span>
+        <button class="btn btn-secondary btn-sm" data-click="closeBulkDeliverableModal">닫기</button>
+      </div>
+      <p class="u-mb-12 u-c-sub u-fs-sm">[프로젝트 설정 &gt; 산출물]의 단계별 표준 산출물을 서브시스템 · 제출 차수별로 만듭니다. 이미 있는 산출물은 그대로 둡니다.</p>
+      <div class="grid-2 u-gap-12 u-mb-14">
+        <div>
+          <label class="u-block u-bold u-fs-sm u-mb-4" for="bulkDelivTargetSystem">서브시스템</label>
+          <select class="u-w100" id="bulkDelivTargetSystem"></select>
+        </div>
+        <div>
+          <label class="u-block u-bold u-fs-sm u-mb-4" for="bulkDelivTargetRound">제출 차수</label>
+          <select class="u-w100" id="bulkDelivTargetRound"></select>
+        </div>
+      </div>
+      <div class="u-flex u-jc-end">
+        <button class="btn btn-primary" data-click="generateStandardDeliverables">⚡ 산출물 만들기</button>
+      </div>
+    </div>
+  </div>
+</template>
   <!-- SDLC 단계 임의 커스터마이징 편집 모달 -->
   <div class="modal-overlay" id="customSdlcModal">
-    <div class="modal lw-980" style="max-width: 95vw; max-height: 88vh; overflow-y: auto;">
+    <div class="modal lw-980 u-mw-95vw u-mh-88vh u-ovy-auto">
       <div class="card-title">
         <span id="customSdlcModalTitle">🛠️ SDLC 타입 및 단계 커스터마이징</span>
         <button class="btn btn-secondary btn-sm" data-click="closeCustomSdlcModal">닫기</button>
@@ -509,8 +532,8 @@
   <script src="static/js/common/ui-standards.js"></script>
 
 <!-- 주간보고 이전 이력 조회 및 복사 모달 -->
-  <div id="wrHistoryModal" class="modal-overlay u-ai-center u-jc-center" style="display:none; background:rgba(15,23,42,0.65); z-index:9999;">
-    <div class="modal-content u-flex u-col u-r-10" style="max-width:920px; width:94%; max-height:88vh; box-shadow:0 20px 40px rgba(0,0,0,0.25);">
+  <div id="wrHistoryModal" class="modal-overlay u-ai-center u-jc-center u-bg-a65 u-z-9999" style="display:none;">
+    <div class="modal-content u-flex u-col u-r-10 u-mw-920 u-w-94p u-mh-88vh u-sh-0-20-40-a25">
       <div class="modal-header u-flex u-jc-between u-ai-center u-pad-12-18 wr-hist-head">
         <div class="u-flex u-ai-center u-gap-8">
           <span class="u-fs-lg">📋</span>
@@ -519,18 +542,18 @@
         </div>
         <button class="btn btn-outline btn-xs wr-hist-x" data-click="WeeklyReportManager.closeHistoryModal">✕</button>
       </div>
-      <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1" style="grid-template-columns: 320px 1fr; overflow:hidden; background:var(--bg);">
-        <div class="u-r-8 u-p-12" style="background:var(--card); border:1px solid var(--line); overflow-y:auto; max-height:65vh;">
-          <div class="u-bold u-fs-sm u-c-info u-mb-8 u-flex u-jc-between u-ai-center" style="padding-bottom:6px; border-bottom:1px solid var(--line);">
+      <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1 u-cols-320-1 u-ov-hidden u-bg-page">
+        <div class="u-r-8 u-p-12 u-bg-card-x u-bd-1-solid-line u-ovy-auto u-mh-65vh">
+          <div class="u-bold u-fs-sm u-c-info u-mb-8 u-flex u-jc-between u-ai-center u-pb-6 u-bdb-1-solid-line">
             <span>📑 작성된 보고서 목록</span>
-            <span class="u-fs-xs" style="color:var(--muted);">(클릭하여 미리보기)</span>
+            <span class="u-fs-xs u-c-muted-x">(클릭하여 미리보기)</span>
           </div>
           <div id="wrHistoryList"></div>
         </div>
-        <div class="u-r-8 u-p-14" style="background:var(--card); border:1px solid var(--line); overflow-y:auto; max-height:65vh;" id="wrHistoryPreview"></div>
+        <div class="u-r-8 u-p-14 u-bg-card-x u-bd-1-solid-line u-ovy-auto u-mh-65vh" id="wrHistoryPreview"></div>
       </div>
-      <div class="modal-footer u-flex u-jc-between u-ai-center u-pad-10-18" style="border-top:1px solid var(--line); background:var(--bg); border-radius:0 0 10px 10px;">
-        <span class="u-fs-115" style="color:var(--muted);">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
+      <div class="modal-footer u-flex u-jc-between u-ai-center u-pad-10-18 u-bdt-1-solid-line u-bg-page u-r-0-0-10-10">
+        <span class="u-fs-115 u-c-muted-x">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
         <div class="u-flex u-gap-8">
           <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 선택 보고서 내용 복사</button>
           <button class="btn btn-secondary btn-sm" data-click="WeeklyReportManager.closeHistoryModal">닫기</button>
@@ -544,24 +567,24 @@
 
   <!-- 회의 일정 등록 및 수정 모달 -->
   <div id="meetingScheduleModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">
-    <div class="modal-content u-r-8" style="max-width:580px; width:92%; background:var(--card); border:1px solid var(--line); box-shadow:0 25px 50px -12px rgba(0,0,0,0.45); overflow:hidden;">
+    <div class="modal-content u-r-8 u-mw-580 u-w-92p u-bg-card-x u-bd-1-solid-line u-sh-0-25-50-12-a45 u-ov-hidden">
       <div class="modal-header">
-        <h3 class="u-m0 u-c-info" id="meetingModalTitle" style="font-size:calc(16px * var(--fs-scale, 1));">📅 회의 일정 등록</h3>
+        <h3 class="u-m0 u-c-info u-fs-lg" id="meetingModalTitle">📅 회의 일정 등록</h3>
         <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeMeetingModal">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <div>
           <label class="u-c-sub u-bold u-fs-sm">회의 제목 *</label>
-          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgTitle" placeholder="회의 명칭을 입력하세요" style="border:1px solid var(--line);">
+          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalMtgTitle" placeholder="회의 명칭을 입력하세요">
         </div>
-        <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
+        <div class="u-grid u-gap-10 u-cols-2">
           <div>
             <label class="u-c-sub u-bold u-fs-sm">서브시스템 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgSystem" style="border:1px solid var(--line);"></select>
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" id="modalMtgSystem"></select>
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">회의 상태 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgStatus" style="border:1px solid var(--line);">
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" id="modalMtgStatus">
               <option value="예정">예정</option>
               <option value="진행">진행</option>
               <option value="완료">완료</option>
@@ -569,36 +592,36 @@
             </select>
           </div>
         </div>
-        <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr 1fr;">
+        <div class="u-grid u-gap-10 u-cols-3">
           <div>
             <label class="u-c-sub u-bold u-fs-sm">회의 날짜 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="date" id="modalMtgDate" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6 u-bd-1-solid-line" type="date" id="modalMtgDate">
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">시작 시간 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="time" id="modalMtgStartTime" value="10:00" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6 u-bd-1-solid-line" type="time" id="modalMtgStartTime" value="10:00">
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">종료 시간 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="time" id="modalMtgEndTime" value="11:30" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6 u-bd-1-solid-line" type="time" id="modalMtgEndTime" value="11:30">
           </div>
         </div>
-        <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
+        <div class="u-grid u-gap-10 u-cols-2">
           <div>
             <label class="u-c-sub u-bold u-fs-sm">회의 장소</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgLocation" placeholder="대회의실 / 온라인 등" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalMtgLocation" placeholder="대회의실 / 온라인 등">
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">주관자 / 발표자</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalMtgHost" placeholder="성명 및 직책" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalMtgHost" placeholder="성명 및 직책">
           </div>
         </div>
         <div>
           <label class="u-c-sub u-bold u-fs-sm">회의 개요 및 사전 준비사항</label>
-          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalMtgNotes" rows="2" style="border:1px solid var(--line); resize:vertical;"></textarea>
+          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line u-rs-vertical" id="modalMtgNotes" rows="2"></textarea>
         </div>
       </div>
-      <div class="modal-footer u-flex u-jc-end u-gap-8 u-pad-10-14" style="border-top:1px solid var(--line); background:var(--bg);">
+      <div class="modal-footer u-flex u-jc-end u-gap-8 u-pad-10-14 u-bdt-1-solid-line u-bg-page">
         <button class="btn btn-primary btn-sm" data-click="MeetingManager.saveMeetingModal">💾 저장</button>
         <button class="btn btn-secondary btn-sm" data-click="MeetingManager.closeMeetingModal">취소</button>
       </div>
@@ -607,39 +630,39 @@
 
   <!-- Action Item 등록 및 수정 모달 -->
   <div id="actionItemEditModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">
-    <div class="modal-content" style="max-width:540px; width:92%;">
+    <div class="modal-content u-mw-540 u-w-92p">
       <div class="modal-header">
-        <h3 class="u-m0 u-c-info" id="actionItemModalTitle" style="font-size:calc(16px * var(--fs-scale, 1));">⚡ Action Item 등록</h3>
+        <h3 class="u-m0 u-c-info u-fs-lg" id="actionItemModalTitle">⚡ Action Item 등록</h3>
         <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeActionItemModal">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <input type="hidden" id="modalAiMeetingId">
         <div>
           <label class="u-c-sub u-bold u-fs-sm">Action Item 명칭 *</label>
-          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭" style="border:1px solid var(--line);">
+          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭">
         </div>
         <div>
           <label class="u-c-sub u-bold u-fs-sm">세부 Task 내용 및 조치 기준</label>
-          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalAiContent" rows="3" placeholder="구체적인 작업 지침, 테스트 요건, 산출물 연계 기준" style="border:1px solid var(--line); resize:vertical;"></textarea>
+          <textarea class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line u-rs-vertical" id="modalAiContent" rows="3" placeholder="구체적인 작업 지침, 테스트 요건, 산출물 연계 기준"></textarea>
         </div>
-        <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
+        <div class="u-grid u-gap-10 u-cols-2">
           <div>
             <label class="u-c-sub u-bold u-fs-sm">요청자</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiRequester" placeholder="요청자 성명" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalAiRequester" placeholder="요청자 성명">
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">담당자 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" type="text" id="modalAiAssignee" placeholder="이행 담당자 성명" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalAiAssignee" placeholder="이행 담당자 성명">
           </div>
         </div>
-        <div class="u-grid u-gap-10" style="grid-template-columns: 1fr 1fr;">
+        <div class="u-grid u-gap-10 u-cols-2">
           <div>
             <label class="u-c-sub u-bold u-fs-sm">완료 예정일 *</label>
-            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6" type="date" id="modalAiTargetDate" style="border:1px solid var(--line);">
+            <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-4-6 u-bd-1-solid-line" type="date" id="modalAiTargetDate">
           </div>
           <div>
             <label class="u-c-sub u-bold u-fs-sm">이행 상태 *</label>
-            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8" id="modalAiStatus" style="border:1px solid var(--line);">
+            <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" id="modalAiStatus">
               <option value="진행">진행</option>
               <option value="완료">완료</option>
               <option value="삭제">삭제</option>
@@ -647,7 +670,7 @@
           </div>
         </div>
       </div>
-      <div class="modal-footer u-flex u-jc-end u-gap-8 u-pad-10-14" style="border-top:1px solid var(--line); background:var(--bg);">
+      <div class="modal-footer u-flex u-jc-end u-gap-8 u-pad-10-14 u-bdt-1-solid-line u-bg-page">
         <button class="btn btn-primary btn-sm" data-click="MeetingManager.saveActionItemModal">💾 저장</button>
         <button class="btn btn-secondary btn-sm" data-click="MeetingManager.closeActionItemModal">취소</button>
       </div>

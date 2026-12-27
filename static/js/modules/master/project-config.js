@@ -19,11 +19,6 @@ let projectConfig = {
   weekStartDay: 1, // 월요일 시작
   timezone: "",   // 프로젝트 시간대 (비우면 app.ini · 이 PC) — ProjectTimezone
   reportDate: DayUtil.today(),   // 프로젝트 시간대의 오늘
-  roleHomeSettings: {
-    SYS_ADMIN: "EXECUTIVE",
-    PM: "EXECUTIVE",
-    MEMBER: "PORTAL"
-  },
   exportSettings: {
     xlsxTheme: "Navy Classic",
     xlsxFontSize: 10,
@@ -114,7 +109,7 @@ function renderProjectTitles() {
   // 버전은 머리말에서 빼고 사용자 메뉴에 표시
   const uVer = document.getElementById("gUserVer");
   if (uVer) uVer.textContent = `${APP_VERSION.brand || "IOSTAR-PM"} ${APP_VERSION.editionName || APP_VERSION.variant || ""} v${APP_VERSION.version}`;
-  if (typeof document !== "undefined") document.title = `${APP_VERSION.product || "IOSTAR-PM SimpleL"} v${APP_VERSION.version}`;
+  document.title = `${APP_VERSION.product || "IOSTAR-PM SimpleL"} v${APP_VERSION.version}`;
   if (hProj) hProj.textContent = projName;
   if (bTitle) bTitle.textContent = `${SystemTitle.get() || sysTitle} (${projName})`;
 
@@ -151,7 +146,7 @@ function updateMaxDeliverableRounds(newMax) {
 function updateProjectTitles() {
   const inProj = document.getElementById("cfgProjectName");
   if (inProj && inProj.value.trim()) projectConfig.projectName = inProj.value.trim();
-  if (typeof ProjectManager.syncLocalName === "function" && projectConfig.projectName) {
+  if (projectConfig.projectName) {
     ProjectManager.syncLocalName(projectConfig.projectName);
   }
   renderProjectTitles();
@@ -269,7 +264,7 @@ var IdRules = {
         <code class="rule-id-sample">${escapeHtml(this.sample(d.k))}</code>
       </div>`;
     }).join("");
-    if (typeof I18N !== "undefined") I18N.translateTree(box);
+    I18N.translateTree(box);
   },
   read() {
     const c = this._c();
@@ -342,7 +337,6 @@ IdRules.renumberOnSystemChange = function(entityType, row, newSys) {
     ? !!c[cfgKey + "UseSubCode"]
     : (cfgKey === "req" || cfgKey === "cr" || cfgKey === "voc" || cfgKey === "act");
   if (!useSub) return false;
-  if (typeof buildNextEntityId !== "function") return false;
   const nextId = buildNextEntityId(cfgKey, newSys);
   if (nextId && nextId !== row.id) {
     row.id = nextId;
@@ -354,7 +348,7 @@ IdRules.renumberOnSystemChange = function(entityType, row, newSys) {
 function buildNextEntityId(entityType, sysName) {
   const k = String(entityType || "").toLowerCase();
   if (k === "act") {
-    const all = typeof MeetingManager !== "undefined" ? MeetingManager.getAllActionItems() : [];
+    const all = MeetingManager.getAllActionItems();
     return IdRules.next("act", WBSEngine.getSubsystemCode(sysName), all.map(a => a.id));
   }
   if (k === "def" || k === "defect") {

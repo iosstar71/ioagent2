@@ -4,32 +4,4 @@ A changed file must reduce each of its touch kinds (typeof inline hex oldcolor e
 
 | area | typeof | inline | hex | oldcolor | esc | catch | status |
 |---|---|---|---|---|---|---|---|
-| partials/00_shell.html | 0 | 12 | 2 | 2 | 0 | 0 | 0 |
-| partials/04_matrix.html | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| partials/06_wbs.html | 0 | 1 | 0 | 2 | 0 | 0 | 0 |
-| partials/09_deliverables.html | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| partials/10_weekly_report.html | 0 | 67 | 0 | 12 | 0 | 0 | 0 |
-| partials/11_meeting.html | 0 | 15 | 0 | 4 | 0 | 0 | 0 |
-| partials/12_merge.html | 0 | 1 | 1 | 0 | 0 | 0 | 0 |
-| partials/13_notices.html | 0 | 50 | 10 | 4 | 0 | 0 | 0 |
-| partials/14_master.html | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| partials/16_modals_scripts.html | 0 | 50 | 0 | 0 | 0 | 0 | 0 |
-| static/js/common | 35 | 1 | 0 | 0 | 0 | 0 | 0 |
-| static/js/core | 64 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/board | 0 | 44 | 29 | 14 | 0 | 0 | 0 |
-| static/js/modules/dataio | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/master | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/meeting | 3 | 23 | 21 | 0 | 0 | 0 | 0 |
-| static/js/modules/progress | 6 | 8 | 20 | 6 | 0 | 0 | 0 |
-| static/js/modules/report | 8 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/requirement | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/risk | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/staffing | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/todo | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/modules/wbs | 2 | 0 | 0 | 2 | 0 | 0 | 0 |
-| static/js/modules/weekly | 4 | 0 | 0 | 0 | 0 | 0 | 0 |
-| static/js/simple | 18 | 0 | 0 | 0 | 0 | 0 | 0 |
-| workgroup/webapp/static/js/core | 7 | 7 | 0 | 1 | 0 | 0 | 0 |
-| workgroup/webapp/static/js/modules/board | 3 | 3 | 13 | 0 | 0 | 0 | 0 |
-| workgroup/webapp/static/js/modules/deliverable | 7 | 0 | 0 | 0 | 0 | 0 | 0 |
-| **total** | 172 | 285 | 96 | 47 | 0 | 0 | 0 |
+| **total** | 0 | 0 | 0 | 0 | 0 | 0 | 0 |

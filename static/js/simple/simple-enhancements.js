@@ -19,7 +19,7 @@ var SimpleEnhancements = {
   _esc(s) { return escapeHtml(s); },
 
   _today() {
-    return (typeof getGlobalReportDate === "function" ? getGlobalReportDate() : DayUtil.today());
+    return DayUtil.rep();
   },
 
   _dday(dueStr) {
@@ -108,8 +108,8 @@ var SimpleEnhancements = {
 
   autoCollectForWeekly() {
     const today = this._today();
-    const isAll = (typeof Permission === "undefined" || !Permission.canEditAllSubsystems || Permission.canEditAllSubsystems());
-    const ownSet = !isAll && typeof Permission.ownSubsystems === "function" ? new Set(Permission.ownSubsystems()) : null;
+    const isAll = (!Permission.canEditAllSubsystems || Permission.canEditAllSubsystems());
+    const ownSet = !isAll ? new Set(Permission.ownSubsystems()) : null;
     const inScope = (sys) => isAll || !ownSet || !sys || sys === "ALL" || sys === "공통" || ownSet.has(sys);
 
     const wbsAll = (wbsData);
@@ -145,9 +145,7 @@ var SimpleEnhancements = {
         issueEl.dispatchEvent(new Event("change", { bubbles: true }));
       }
     }
-    if (typeof showToast === "function") {
-      showToast(`자동 수집 완료(${scopeLabel}): WBS지연 ${delayed.length} · 요구사항 ${openReqs.length} · Action ${openActs.length} · VOC ${openVocs.length} · 결함 ${openDefs.length}건`);
-    }
+    showToast(`자동 수집 완료(${scopeLabel}): WBS지연 ${delayed.length} · 요구사항 ${openReqs.length} · Action ${openActs.length} · VOC ${openVocs.length} · 결함 ${openDefs.length}건`);
     return { delayed: delayed.length, reqs: openReqs.length, actions: openActs.length, vocs: openVocs.length, defects: openDefs.length, summary };
   },
 
@@ -183,10 +181,6 @@ var SimpleEnhancements = {
   },
 
   exportSingleSlide(kind) {
-    if (typeof ExecDeck === "undefined" || typeof ExecDeck.toPptxBlob !== "function") {
-      showToast("PPTX 출력 엔진을 찾을 수 없습니다.", "error");
-      return;
-    }
     const pal = ExecDeck.design("exec_a4").pal;
     const pName = (projectConfig.projectName) || "프로젝트";
     const today = this._today();
@@ -325,21 +319,10 @@ var SimpleEnhancements = {
     }
 
     const blob = ExecDeck.toPptxBlob({ c, slides });
-    if (typeof ExcelSync._triggerDownload === "function") {
-      ExcelSync._triggerDownload(blob, `${ProjectCode.fileHead()}_${kind}_${DayUtil.today().replace(/-/g, "")}.pptx`);
-    }
+    ExcelSync._triggerDownload(blob, `${ProjectCode.fileHead()}_${kind}_${DayUtil.today().replace(/-/g, "")}.pptx`);
     showToast(`📑 [${titles[kind] || kind}] 파워포인트 장표 총 ${slides.length}장을 다운로드했습니다.`);
   },
 
-  _downloadXlsx(prefix, header, rows) {
-    if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") return;
-    const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
-    const sheetRows = [{ cells: header, styleId: 1, height: 24 }];
-    (rows || []).forEach(r => sheetRows.push({ cells: r.map(san), styleId: 2, height: 20 }));
-    const blob = ExcelSync._buildXlsxBlob([{ name: prefix.slice(0, 31), colWidths: header.map(() => 18), rows: sheetRows }]);
-    const fname = typeof ExcelSync.reportName === "function" ? ExcelSync.reportName(prefix, [], "xlsx") : `${prefix}_${this._today().replace(/-/g, "")}.xlsx`;
-    if (typeof ExcelSync._triggerDownload === "function") ExcelSync._triggerDownload(blob, fname);
-  },
 
   _bindEvents() {
     document.addEventListener("click", (e) => {

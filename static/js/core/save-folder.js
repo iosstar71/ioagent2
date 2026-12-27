@@ -24,7 +24,7 @@ var SaveFolder = {
   SET_SEEN_KEY: "SF_SEEN_SETTINGS", // 설정 파일의 마지막으로 읽거나 쓴 수정 시각
   handle: null,
   _ws: null, _wsOf: null,
-  supported() { return typeof window.showDirectoryPicker === "function" && !(typeof ReportView !== "undefined" && ReportView.active); },
+  supported() { return !(typeof ReportView !== "undefined" && ReportView.active); },
 
   // 폴더 핸들은 문자열이 아니라서 AppStore 가 아닌 별도 IndexedDB 에 둠
   _db() {

@@ -101,7 +101,7 @@
   }
   .login-2col .login-side {
     border-right: none;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--line);
     padding: 18px 16px 14px;
   }
 

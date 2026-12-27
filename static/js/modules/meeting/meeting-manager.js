@@ -129,7 +129,7 @@ var MeetingManager = {
 
   init() {
     this.ensureInitialData();
-    const repDate = (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "2027-06-01";
+    const repDate = DayUtil.rep();
     const d = new Date(repDate);
     if (!isNaN(d.getTime())) {
       this.calendarYear = d.getFullYear();
@@ -180,13 +180,13 @@ var MeetingManager = {
     } else {
       const container = document.getElementById("minutesEditorContainer");
       if (container) {
-        container.innerHTML = `<div class="card u-tc u-c-muted u-fs-sm" style="padding:30px;">ℹ️ 선택된 조회 조건(서브시스템 및 월)에 해당하는 등록된 회의가 없습니다.</div>`;
+        container.innerHTML = `<div class="card u-tc u-c-muted u-fs-sm u-p-30">ℹ️ 선택된 조회 조건(서브시스템 및 월)에 해당하는 등록된 회의가 없습니다.</div>`;
       }
     }
   },
 
   populateSubsystemDropdowns() {
-    const subs = (typeof getAllSubsystemNames === "function") ? getAllSubsystemNames() : [];
+    const subs = getAllSubsystemNames();
     // 회의 · Action Item 목록의 필터 줄은 목록 정의 표(LISTS — ListKit.refreshFilters)
     ListKit.refreshFilters();
     // 2. 신규/수정 회의 모달 서브시스템 선택
@@ -206,15 +206,6 @@ var MeetingManager = {
         subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) minSel.value = curVal;
       else minSel.value = "ALL";
-    }
-    // 5. Action Item 모달 내 서브시스템 선택
-    const actSysSel = document.getElementById("modalActionItemSubsystem");
-    if (actSysSel) {
-      const curVal = actSysSel.value || "ALL";
-      actSysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` +
-        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
-      if (subs.includes(curVal)) actSysSel.value = curVal;
-      else actSysSel.value = "ALL";
     }
   },
 
@@ -243,7 +234,7 @@ var MeetingManager = {
     } else {
       const container = document.getElementById("minutesEditorContainer");
       if (container) {
-        container.innerHTML = `<div class="card u-tc u-c-muted u-fs-sm" style="padding:30px;">ℹ️ 선택된 서브시스템에 등록된 회의가 없습니다. '새 회의 일정 등록'을 통해 일정을 추가하세요.</div>`;
+        container.innerHTML = `<div class="card u-tc u-c-muted u-fs-sm u-p-30">ℹ️ 선택된 서브시스템에 등록된 회의가 없습니다. '새 회의 일정 등록'을 통해 일정을 추가하세요.</div>`;
       }
     }
   },
@@ -295,7 +286,7 @@ var MeetingManager = {
 
 
   switchSubTab(tabName) {
-    if (tabName !== "actionitems" && typeof RecordPanel !== "undefined" && RecordPanel._kind === "action") RecordPanel.close();
+    if (tabName !== "actionitems" && RecordPanel._kind === "action") RecordPanel.close();
     if (this.activeSubTab === "minutes" && tabName !== "minutes" && !this.confirmLeave(() => this.switchSubTab(tabName))) return;
     this.activeSubTab = tabName;
     document.querySelectorAll("#meetingSubTabs [data-subtab]").forEach(btn => {

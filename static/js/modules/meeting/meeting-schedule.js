@@ -64,13 +64,13 @@ Object.assign(MeetingManager, {
     // Days of week header: High-contrast, theme-resilient colors
     // 평일 요일 타이틀(월,화,수,목,금)이 어떤 테마에서도 100% 선명하게 표시되도록 보장
     const daysArr = [
-      { name: "일", color: "#dc2626", bg: "rgba(220, 38, 38, 0.08)", isSun: true },
+      { name: "일", color: "var(--bad)", bg: "var(--bad-bg)", isSun: true },
       { name: "월", color: "var(--text)", bg: "var(--lvl-1-bg)" },
       { name: "화", color: "var(--text)", bg: "var(--lvl-1-bg)" },
       { name: "수", color: "var(--text)", bg: "var(--lvl-1-bg)" },
       { name: "목", color: "var(--text)", bg: "var(--lvl-1-bg)" },
       { name: "금", color: "var(--text)", bg: "var(--lvl-1-bg)" },
-      { name: "토", color: "#0284c7", bg: "rgba(2, 132, 199, 0.08)", isSat: true }
+      { name: "토", color: "var(--primary)", bg: "var(--primary-tint)", isSat: true }
     ];
 
     const headerRow = document.createElement("div");
@@ -148,16 +148,11 @@ Object.assign(MeetingManager, {
         const sysColor = this.getSubsystemColor(mtg.system);
         const isDone = Metrics.isDone(mtg);
         const isCanceled = mtg.status === "취소";
-        const statusBorder = isDone ? "#16a34a" : (isCanceled ? "#94a3b8" : "var(--primary)");
-        const pillBg = isDone ? "#f0fdf4" : (isCanceled ? "#f8fafc" : "var(--lvl-2-bg)");
-        const pillBorder = isDone ? "#bbf7d0" : (isCanceled ? "#e2e8f0" : "var(--line)");
-        
         mtgsHtml += `
-          <div class="cal-meeting-pill ${isDone ? 'done' : (isCanceled ? 'canceled' : 'scheduled')}" 
-               style="display:flex; align-items:center; gap:4px; padding:3px 6px; margin-bottom:4px; border-radius:4px; border:1px solid ${pillBorder}; border-left:3.5px solid ${statusBorder} !important; background:${pillBg}; cursor:pointer;"
+          <div class="cal-meeting-pill ${isDone ? 'done' : (isCanceled ? 'canceled' : 'scheduled')}"
                data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1" 
                title="[${mtg.system}] ${escapeHtml(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
-            <span class="cal-sys-tag" style="background:${sysColor}; color:#ffffff !important; padding:1px 4px; border-radius:3px; font-size:calc(10px * var(--fs-scale, 1)); font-weight:800; flex-shrink:0;">${escapeHtml(mtg.system)}</span>
+            <span class="cal-sys-tag" style="background:${sysColor};">${escapeHtml(mtg.system)}</span>
             <span class="cal-time u-bold u-noshrink">${escapeHtml(mtg.startTime || "")}</span>
             <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1">${escapeHtml(mtg.title)}</span>
           </div>
@@ -166,8 +161,8 @@ Object.assign(MeetingManager, {
 
       cell.innerHTML = `
         <div class="cal-date-header">
-          <span class="cal-day-num ${isToday ? "badge-today" : ""}" style="font-size:calc(12px * var(--fs-scale, 1)); font-weight:800; color:${isToday ? "var(--on-primary) !important" : ((isSun || isHoliday) ? "var(--chart-bad-text) !important" : (isSat ? "var(--primary) !important" : "var(--text, var(--text)) !important"))};">${day}</span>
-          ${isHoliday ? `<span class="cal-holiday-tag" title="${escapeHtml(holidayName)}" style="background:${isCustomHoliday ? "var(--warn-bg)" : "#fee2e2"}; color:${isCustomHoliday ? "var(--chart-warn-text)" : "var(--chart-bad-text)"}; font-size:var(--fs-2xs, 10px); padding:1px 5px; border-radius:4px; font-weight:bold; margin-left:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:68px; display:inline-block;">${escapeHtml(holidayName)}</span>` : ""}
+          <span class="cal-day-num${isToday ? " badge-today" : isSun || isHoliday ? " sun" : isSat ? " sat" : ""}">${day}</span>
+          ${isHoliday ? `<span class="cal-holiday-tag${isCustomHoliday ? " custom" : ""}" title="${escapeHtml(holidayName)}">${escapeHtml(holidayName)}</span>` : ""}
           <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(String(dateStr))}" title="이 날짜에 회의 등록">＋</button>
         </div>
         <div class="cal-meetings-list">${mtgsHtml}</div>
@@ -186,20 +181,18 @@ Object.assign(MeetingManager, {
   },
 
 
+  // 같은 날 회의의 가장 큰 번호 다음 (건수로 세면 하나 지운 뒤 번호가 겹침)
+  nextMeetingId(date) {
+    const head = `MTG-${date.replace(/-/g, "")}-`;
+    const max = meetingsData.reduce((m, x) => String(x.id).startsWith(head) ? Math.max(m, parseInt(String(x.id).slice(head.length), 10) || 0) : m, 0);
+    return head + String(max + 1).padStart(2, "0");
+  },
+
   getSubsystemColor(sys) {
-    const palette = {
-      "ALL": "#1e3a8a",
-      "PMO": "#0f766e",
-      "W1": "#2563eb",
-      "W2": "#4f46e5",
-      "P1": "#7c3aed",
-      "A1": "#059669",
-      "A2": "#d97706",
-      "S1": "#dc2626",
-      "MES": "#2563eb",
-      "QMS": "#059669"
-    };
-    return palette[sys] || "#475569";
+    // 등록된 순서대로 테마 색을 돌려 씀 (다섯째부터는 더 짙게)
+    const i = subsystemsMeta.findIndex(m => m.name === sys || m.code === sys);
+    if (i < 0) return "var(--muted)";
+    return `color-mix(in srgb, var(--${["c1", "c2", "c3", "c5"][i % 4]}) ${i % 8 < 4 ? 85 : 55}%, var(--text))`;
   },
 
 
@@ -211,7 +204,7 @@ Object.assign(MeetingManager, {
     if (!modal) return;
     document.getElementById("meetingModalTitle").textContent = "📅 신규 회의 일정 등록";
     document.getElementById("modalMtgTitle").value = "";
-    document.getElementById("modalMtgDate").value = prefilledDate || (projectConfig.reportDate) || "2027-06-01";
+    document.getElementById("modalMtgDate").value = prefilledDate || DayUtil.rep();
     document.getElementById("modalMtgStartTime").value = "10:00";
     document.getElementById("modalMtgEndTime").value = "11:30";
     document.getElementById("modalMtgLocation").value = "대회의실 (온·오프라인 병행)";
@@ -298,7 +291,7 @@ Object.assign(MeetingManager, {
       }
       showToast("✅ 회의 일정이 성공적으로 수정되었습니다.");
     } else {
-      const newId = `MTG-${date.replace(/-/g, "")}-${String(meetingsData.length + 1).padStart(2, "0")}`;
+      const newId = MeetingManager.nextMeetingId(date);
       const newMtg = {
         id: newId,
         system: sys,

@@ -28,14 +28,14 @@ var RiskIssue = {
     const row = Object.assign({ id: buildNextEntityId("risk", o.system), impact: "중", action: "", owner: (o.system && WbsTemplate.leadOf(o.system)) || who, dueDate: "",
       status: "진행", regDate: DayUtil.rep(), log: [{ at: DayUtil.stamp(), by: who, text: `${o.kind} 등록` }] }, o);
     this.list().push(row);
-    if (typeof riskData === "undefined" || !Array.isArray(riskData)) riskData = this.list();
+    if (!Array.isArray(riskData)) riskData = this.list();
     persistChanges();
     this.refresh();
     RecordPanel.open("risk", this.keyOf(row));
     showToast(I18N.tf("{k} {id} 를 등록했습니다 — 대응 · 담당자 · 완료 예정일을 채우고 [저장]하세요.", { k: I18N.t(row.kind), id: row.id }));
   },
   addManual(kind) {
-    const f = typeof SimpleDashboardV2 !== "undefined" ? SimpleDashboardV2._opsFilter : null;
+    const f = SimpleDashboardV2._opsFilter;
     const own = Permission.firstOwnSubsystem();
     const sys = f && f.system && f.system !== "ALL" ? f.system : (own && own !== "ALL" && own !== "-" ? own : "");
     this._add({ kind: kind === "이슈" ? "이슈" : "리스크", title: I18N.t(kind === "이슈" ? "새 이슈" : "새 리스크"), system: sys });
@@ -53,7 +53,6 @@ var RiskIssue = {
   },
   refresh() {
     if (document.getElementById("tab-ops-v2") && document.getElementById("tab-ops-v2").classList.contains("active")) SimpleDashboardV2.renderOps();
-    if (WeeklyView.refreshIfOpen) WeeklyView.refreshIfOpen();
   },
 
   // ---- 화면 (현황 › 지연·이슈 맨 위 카드) ----

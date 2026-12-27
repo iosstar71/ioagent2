@@ -10,7 +10,7 @@ var DownloadGuard = {
   BTN: '[data-btn="excel-down"], [data-btn="word-down"], [data-btn="json-down"], [data-dl]',
 
   blocked() {
-    const u = typeof AuthManager !== "undefined" ? AuthManager.currentUser : null;
+    const u = AuthManager.currentUser;
     return !!(u && u.noDownload);
   },
   kindOf(name) {
@@ -25,7 +25,7 @@ var DownloadGuard = {
     return false;
   },
   install() {
-    if (this._installed || typeof ExcelSync === "undefined") return;
+    if (this._installed) return;
     this._installed = true;
     const orig = ExcelSync._triggerDownload;
     // opt.logged: 서버가 이미 허가 · 기록한 파일(첨부)
@@ -62,8 +62,8 @@ var DownloadGuard = {
   cell(idx, u) {
     const asg = ProjectManager.userAssignment(u);
     const a = ProjectContext.member(u) || {};
-    const fixed = asg.admin || asg.role === "PM";
-    const can = AuthManager.currentUser && ["SYS_ADMIN", "PM"].indexOf(AuthManager.currentUser.role) !== -1;
+    const fixed = asg.admin || PERMISSIONS.write.master.includes(asg.role);
+    const can = Permission.isManager();
     const v = !fixed && a.noDownload ? "1" : "";
     return `<select class="dl-limit-sel${v ? " on" : ""}" ${fixed || !can ? "disabled" : ""} title="${fixed ? "PM · 관리자는 항상 허용" : "엑셀 · 워드 · PPT · 백업 · 첨부 내려받기"}"
       data-change="ProjectManager.setUserAssignment" data-change-args="${UiEvents.args(idx, "noDownload", "$value")}">
@@ -94,12 +94,12 @@ var AuditLogPane = {
       body.innerHTML = this.rows.length ? this.rows.map(r => `<tr><td>${escapeHtml(r.at)}</td><td>${escapeHtml(r.emp)}</td><td>${escapeHtml(r.ip)}</td><td>${escapeHtml(r.project || "-")}</td>
         <td><span class="status-tag ${/BLOCK|FAIL|DELETE|RESET|LOCK/.test(r.kind) ? "tag-delayed" : "tag-ready"}">${escapeHtml(r.kindName)}</span></td><td>${escapeHtml(r.target)}</td><td class="audit-detail">${escapeHtml(r.detail)}</td></tr>`).join("")
         : `<tr><td colspan="7" class="u-tc u-c-muted">기록이 없습니다.</td></tr>`;
-      if (typeof I18N !== "undefined") I18N.translateTree(body.closest("table"));
+      I18N.translateTree(body.closest("table"));
     }
   },
   _build(pane) {
     pane.dataset.built = "1";
-    const admin = AuthManager.currentUser && AuthManager.currentUser.role === "SYS_ADMIN";
+    const admin = Permission.allows("system");
     pane.innerHTML = `
       <div class="card">
         <div class="card-title">🧾 감사 로그 <span class="neo-ph-desc">자료 삭제 · 초기화 · 복원 · Merge 반영 · 잠금 강제 해제 · 다운로드 · 계정 · 권한 · 기준선 기록 (서버가 남기며 고치거나 지울 수 없음)</span></div>
@@ -117,7 +117,7 @@ var AuditLogPane = {
           <tbody id="auditBody"></tbody></table></div>
       </div>`;
     ButtonStandard.apply(pane);
-    if (typeof I18N !== "undefined") I18N.translateTree(pane);
+    I18N.translateTree(pane);
   },
 
   // 화면에서만 알 수 있는 일(자료 관리 반영)을 서버에 알림 — 사람 · 시각 · IP 는 서버가 정함
