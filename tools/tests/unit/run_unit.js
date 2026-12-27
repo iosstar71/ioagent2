@@ -32,6 +32,15 @@ function eq(name, got, want) {
   eq("subsys: join / label / isAll", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" ")], ["B,A", "A, B", false, true]);
 }
 
+// ---- 주 시작 요일: 일요일(0)도 그대로 (WeekFmt.wsd) — `weekStartDay || 1` 로 읽는 곳이 없어야 함 ----
+{
+  const wsd = v => { const ctx = { window: {}, projectConfig: { weekStartDay: v } }; vm.createContext(ctx); vm.runInContext(JS("core/week-format.js"), ctx); return ctx.WeekFmt.wsd(); };
+  eq("week start: Sunday 0, text, none", [wsd(0), wsd("0"), wsd(5), wsd(undefined)], [0, 0, 5, 1]);
+  const bad = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(f => { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.js$/.test(f.name) && /weekStartDay\)?\s*\|\|\s*\d|weekStartDay = parseInt\([^)]*\) \|\|/.test(fs.readFileSync(p, "utf8"))) bad.push(f.name); });
+  walk(path.join(ROOT, "static/js"));
+  eq("week start: no file turns Sunday into another day", bad, []);
+}
+
 // ---- 자료 묶음 정의 (core/datasets.js — 서버 settings.py 도 같은 JSON 을 읽음) · 판별 기본값 (권한 표 editions) ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);

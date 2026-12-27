@@ -201,7 +201,7 @@ const SmartMergeCenter = {
         if (k === "projectStartDate" && val) projectConfig.projectStartDate = ExcelSync.normalizeDate(val);
         if (k === "projectEndDate" && val) projectConfig.projectEndDate = ExcelSync.normalizeDate(val);
         if (k === "reportDate" && val) projectConfig.reportDate = ExcelSync.normalizeDate(val);
-        if (k === "weekStartDay" && val) projectConfig.weekStartDay = parseInt(val, 10) || 5;
+        if (k === "weekStartDay" && val) { const w = parseInt(val, 10); projectConfig.weekStartDay = isNaN(w) ? 5 : w; }   // 0 = 일요일
         if (k === "packageStamp" && val) { projectConfig.packageStamp = String(val); projectConfig.packageBy = String(r.extra1 || ""); }
         if (k === "weekNumbering" && val) { const [basis, multiYear, ...f] = String(val).split("|"); projectConfig.weekNumbering = { basis: basis === "PROJECT" ? "PROJECT" : "ANNUAL", multiYear: multiYear === "CONTINUE" ? "CONTINUE" : "PREFIX", format: f.join("|") || '"W"w' }; }
         if (k === "maxDeliverableRounds" && val) projectConfig.maxDeliverableRounds = Math.min(4, Math.max(1, parseInt(val, 10) || 2));

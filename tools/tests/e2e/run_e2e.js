@@ -572,6 +572,19 @@ async function main() {
     });
     check("Move box: to another parent at position 1 with its children (preview shows the new ID); ▲▼ move the same Task and the selection follows; L2 cannot move",
       !mv.none && mv.first && mv.prev.includes(mv.id1) && mv.sel1 && mv.moved && mv.second && mv.refused, JSON.stringify(mv));
+    const sun = await wc.evaluate(async () => {
+      const was = projectConfig.weekStartDay, draw = DashboardChart.renderSCurve, seen = [];
+      projectConfig.weekStartDay = 0;
+      const rows = SmartMergeCenter.buildConfigRows ? SmartMergeCenter.buildConfigRows() : [{ category: "BASIC", key: "weekStartDay", value: "0" }];
+      DashboardChart.renderSCurve = (id, w, d, ws) => { seen.push(ws); };
+      SimpleDashboardV2.renderProgress(); await new Promise(r => setTimeout(r, 150));
+      DashboardChart.renderSCurve = draw;
+      const keep = JSON.stringify(projectConfig); projectConfig.weekStartDay = 3;
+      SmartMergeCenter.applyConfigRows(rows.filter(r => r.category === "BASIC")); const back = projectConfig.weekStartDay;
+      Object.assign(projectConfig, JSON.parse(keep)); projectConfig.weekStartDay = was;
+      return { seen, back };
+    });
+    check("Week starting on Sunday: S-curve and Excel project file keep Sunday", sun.seen.length === 1 && sun.seen[0] === 0 && sun.back === 0, JSON.stringify(sun));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

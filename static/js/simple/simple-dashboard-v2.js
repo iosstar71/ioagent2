@@ -333,7 +333,7 @@ var SimpleDashboardV2 = {
         const scSys = (f.system !== "ALL") ? f.system : "ALL";
         const scData = whole ? wbsData : tasks;
         try {
-          DashboardChart.renderSCurve("scurveV2Canvas", scData, refDate, (projectConfig && projectConfig.weekStartDay) || 1, scSys);
+          DashboardChart.renderSCurve("scurveV2Canvas", scData, refDate, WeekFmt.wsd(), scSys);
         } catch (e) { console.warn("[simple-dashboard-v2]", e); }
       }, 40);
     }
@@ -606,10 +606,6 @@ var SimpleDashboardV2 = {
 
   exportDelayExcel() {
     const d = this._collectOpsData(this._opsFilter);
-    if (typeof ExcelSync === "undefined" || typeof ExcelSync._buildXlsxBlob !== "function") {
-      showToast("엑셀 출력 엔진을 찾을 수 없습니다.", "error");
-      return;
-    }
     const san = v => typeof ExcelSync.sanitizeFormulaInjection === "function" ? ExcelSync.sanitizeFormulaInjection(v) : String(v == null ? "" : v);
     const header = ["구분", "서브시스템", "ID", "내용", "요청/담당자", "완료 예정일", "지연", "판정", "상태"];
     const colWidths = [14, 14, 14, 42, 14, 14, 15, 14, 12];
