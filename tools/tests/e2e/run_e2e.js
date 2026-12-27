@@ -1526,9 +1526,9 @@ async function main() {
       StaffList.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
       o.fill = r.actual["2027-05"] === r.plan["2027-05"] && r.actual["2027-06"] === before && r.actual["2027-07"] === undefined;
       o.tbd = staffingData.some(x => x.empNo === "TBD");
-      // 보는 방식: PM 전체 · PL 담당 인원(실적만) · PMO 전체 보기(실명) · 멤버 없음 — 권한 표 PERMISSIONS.staffing
+      // 보는 방식: PM 전체 · PL 담당 인원(실적만) · PMO 전체 · 멤버 없음 — 권한 표 PERMISSIONS.staffing
       o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing")
-        && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.own.includes("LEAD") && PERMISSIONS.staffing.read.includes("PMO")
+        && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.own.includes("LEAD") && PERMISSIONS.staffing.full.includes("PMO") && PERMISSIONS.write.staffing.includes("PMO") && !PERMISSIONS.write.master.includes("PMO")
         && RowRules.maskName("김철수 선임") === "김*수 선임";
       const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null), wn = ExecDeck.week();
       DeckSettings.setPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
@@ -1537,7 +1537,7 @@ async function main() {
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       return o;
     });
-    check("StaffList (PM all · PL own people actuals · PMO reads all by name): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
+    check("StaffList (PM all · PL own people actuals · PMO all): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
       stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
     // 공식 종합보고서: 보고 구분마다 국내 IT 보고서 순서의 목차 · 절 고르기 · 제목 직접 입력 · 장 · 절 · 쪽 번호 자동
     const msd = await sx.evaluate(async () => {
@@ -1789,6 +1789,17 @@ async function main() {
       // 기준 설정: 주의 30일로 → 정상이던 DEP-001(필요일 06-25)이 주의
       GShell.go("tab-master"); MasterSubTabs.show("holiday"); await wait(300);
       JudgeRules.render(); document.getElementById("cfgDepWarn").value = "30"; DepRules.apply();
+      // 달성률 기준: 설정 하나가 화면 · 주간보고 · PPT 에 같이 쓰이고, 스냅샷에는 그때의 기준이 남음. 앞뒤가 바뀐 값은 받지 않음
+      const rk = projectConfig.rateRule, ge = id => document.getElementById(id), lv = () => { SimpleDashboardV2.renderProgress(); return document.querySelector(".hero-status").dataset.level; };
+      const seen = [], wk = Object.assign({}, WeeklyReportManager.buildWeekIntegrated(ReportData.weekNum()), { snapshot: null });   // 작성 중인 보고서
+      const put = (o2, w2) => { ge("cfgRateOk").value = o2; ge("cfgRateWarn").value = w2; JudgeRules.apply(); };
+      SimpleDashboardV2.renderProgress(); const now = parseFloat(document.querySelector(".hero-rate").textContent);
+      const snapOld = { snapshot: WeeklyExport.takeSnapshot(wk) }, was = Metrics.rateLevel(now, WeeklyExport.data(snapOld).rateRule);
+      put(100, 99); seen.push(lv() === Metrics.rateLevel(now)); put(2, 1); seen.push(lv() === "ok" && now >= 2);
+      seen.push(WeeklyExport.data(wk).rateRule.ok === 2, Metrics.rateLevel(now, WeeklyExport.data(snapOld).rateRule) === was, WeeklyExport.data({ snapshot: {} }).rateRule.warn === 80);
+      put(50, 60); seen.push(projectConfig.rateRule.ok === 2, !ge("cfgScopeAlert"));
+      if (rk) projectConfig.rateRule = rk; else delete projectConfig.rateRule; JudgeRules.render();
+      o.rate = seen;
       o.rule = projectConfig.depRules.warnDays === 30 && DepList.views().find(v => v.dep.id === "DEP-001").warn.code === "warn";
       DepRules.reset();
       // 엑셀식 붙여넣기: 서브시스템 문자열 → 배열, 관련 Task 칸의 작업 분류 분리, 대표 서브시스템
@@ -1809,6 +1820,8 @@ async function main() {
     check("External dependencies on the WBS: 🔗 mark + tag + status chip, check from the Task detail panel is logged, done logs the change",
       dp.mark && dp.chip && dp.detail && dp.checked && dp.done, JSON.stringify(dp));
     check("External dependencies: thresholds in project settings, Excel-style paste (subsystems · work category split), detail panel", dp.rule && dp.paste && dp.panel, JSON.stringify(dp));
+    check("Achievement limits: one setting for the screen, weekly report and PPT; a finished report keeps its own limits; reversed limits refused",
+      dp.rate.length === 7 && dp.rate.every(Boolean), JSON.stringify(dp.rate));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

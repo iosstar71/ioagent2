@@ -164,6 +164,9 @@ function eq(name, got, want) {
 // ---- Metrics ----
 {
   const { Metrics: M } = load();
+  eq("achievement level: default 90 / 80", [90, 89.9, 80, 79.9].map(v => M.rateLevel(v, M.rateRule(null))), ["ok", "warn", "warn", "bad"]);
+  eq("achievement level: project limits; reversed or empty limits fall back to the default", [M.rateRule({ rateRule: { ok: 95, warn: 85 } }), M.rateRule({ rateRule: { ok: 70, warn: 80 } }), M.rateRule({ rateRule: {} })],
+    [{ ok: 95, warn: 85 }, { ok: 90, warn: 80 }, { ok: 90, warn: 80 }]);
   const am = t => M.actualMissing(Object.assign({ isLeaf: true, pStart: "2027-03-01" }, t), "2027-03-08", "2027-03-10");
   eq("actualMissing: started & open; aAt before week start or (no aAt) actual 0; not future / done",
     [am({ aProg: 0 }), am({ aProg: 30 }), am({ aProg: 30, aAt: "2027-03-05 10:00" }), am({ aProg: 30, aAt: "2027-03-09 10:00" }), am({ pStart: "2027-03-11" }), am({ aProg: 100 })],

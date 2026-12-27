@@ -168,7 +168,9 @@ const SmartMergeCenter = {
     rows.push({ category: "BASIC", key: "progressMgmt", value: projectConfig.progressMgmt ? "IN" : "OUT", extra1: "OUT=제외, IN=포함", extra2: "전체 진척률에 PMO(사업관리) 서브시스템을 넣을지", extra3: "" });
     rows.push({ category: "BASIC", key: "delayGap", value: String(WBSEngine.delayGap()), extra1: "%p", extra2: "지연 판정: 계획보다 실적이 이 값 이상 적으면 지연", extra3: "" });
     rows.push({ category: "BASIC", key: "dueDays", value: String(WBSEngine.dueDays()), extra1: "일", extra2: "확인 알림: 이 일수 안에 마감되는 Task · 산출물", extra3: "" });
-    rows.push({ category: "BASIC", key: "scopeAlert", value: String(Metrics.scopeAlertCount(projectConfig)), extra1: "건", extra2: "범위 협의 알림: 서브시스템별 VOC 처리 개선 요청 건수 (0 = 끔)", extra3: "" });
+    const rule = Metrics.rateRule(projectConfig);
+    rows.push({ category: "BASIC", key: "rateOk", value: String(rule.ok), extra1: "%", extra2: "달성률 판정: 이 값 이상이면 정상", extra3: "" });
+    rows.push({ category: "BASIC", key: "rateWarn", value: String(rule.warn), extra1: "%", extra2: "달성률 판정: 이 값 이상이면 주의, 그 아래는 지연", extra3: "" });
 
     (projectConfig.milestones || []).forEach(m => {
       rows.push({ category: "MILESTONE", key: m.scope || "ALL", value: m.name || "", extra1: m.date || "", extra2: m.desc || "", extra3: m.id || "" });
@@ -205,7 +207,7 @@ const SmartMergeCenter = {
         if (k === "weekNumbering" && val) { const [basis, multiYear, ...f] = String(val).split("|"); projectConfig.weekNumbering = { basis: basis === "PROJECT" ? "PROJECT" : "ANNUAL", multiYear: multiYear === "CONTINUE" ? "CONTINUE" : "PREFIX", format: f.join("|") || '"W"w' }; }
         if (k === "maxDeliverableRounds" && val) projectConfig.maxDeliverableRounds = Math.min(4, Math.max(1, parseInt(val, 10) || 2));
       } else if (cat === "DOMAIN" && val) {
-        if (!domains.includes(val) && domains.length < 5) domains.push(val);
+        if (!domains.includes(val) && domains.length < DOMAIN_MAX) domains.push(val);
       } else if (cat === "SDLC_PHASE" && k && val) {
         const [sCode, sName] = k.split("|");
         const code = (sCode || "SDLC_CUSTOM").trim();
@@ -270,8 +272,9 @@ const SmartMergeCenter = {
       if (r.category === "BASIC" && r.key === "progressMgmt" && r.value) projectConfig.progressMgmt = r.value.trim().toUpperCase() === "IN";
       if (r.category === "BASIC" && r.key === "delayGap" && r.value !== "" && !isNaN(parseFloat(r.value))) projectConfig.delayGap = Math.max(0, parseFloat(r.value));
       if (r.category === "BASIC" && r.key === "dueDays" && r.value !== "" && !isNaN(parseInt(r.value, 10))) projectConfig.dueDays = Math.max(1, parseInt(r.value, 10));
-      if (r.category === "BASIC" && r.key === "scopeAlert" && r.value !== "" && !isNaN(parseInt(r.value, 10))) projectConfig.scopeAlert = Math.max(0, parseInt(r.value, 10));
     });
+    const rateOf = k => parseFloat((rows.find(r => r.category === "BASIC" && r.key === k) || {}).value), rOk = rateOf("rateOk"), rWarn = rateOf("rateWarn");
+    if (Metrics.rateRuleOk(rOk, rWarn)) projectConfig.rateRule = { ok: rOk, warn: rWarn };
     if (stdDelivs.length > 0) standardDeliverablesMeta = stdDelivs;
     return true;
   },

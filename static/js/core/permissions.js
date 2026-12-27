@@ -16,7 +16,7 @@
 //  - view: 보는 범위 — commonSystems 「공통」으로 보는 서브시스템 값(누구나 봄) · 다른 서브시스템 WBS 요약 칸(1레벨 · 연결 Task = refFields, 나머지 = refLite)
 //  - 관리자 역할(관리자 · PM)은 write.master (화면 Permission.isManager · 서버 common.MANAGER_ROLES)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
-//  - staffing: 투입 인력을 보는 방식 — full 전체 · read 전체를 실명으로 보기만(PMO) · own 담당 서브시스템 인원(실명, 실적만 고침)
+//  - staffing: 투입 인력을 보는 방식 — full 전체를 보고 고침(관리자 · PM · PMO, 저장은 write.staffing) · own 담당 서브시스템 인원(실명, 실적만 고침)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약 = 성명 가림(경영진), 아니면 보지 않음
 //  - editions: 같은 기능이 판마다 다르게 동작하는 것의 판별 기본값 (화면 코드에 isLocal() 분기를 두지 않고 여기를 읽음 — Edition.get)
 //      storage: 저장소 — LOCAL 이 브라우저(JS 서버 LocalBackend) · SQLITE 가 서버(ServerBackend) (DbConnector · ModeGuard 가 읽음)
@@ -39,6 +39,7 @@ var PERMISSIONS = /*PERM-JSON*/{
     "weeklyAll": ["SYS_ADMIN", "PM"],
     "weeklyOwn": ["LEAD"],
     "riskOwn": ["LEAD"],
+    "staffing": ["SYS_ADMIN", "PM", "PMO"],
     "shared": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER"]
   },
   "rows": {
@@ -73,7 +74,7 @@ var PERMISSIONS = /*PERM-JSON*/{
     "tab-master": ["SYS_ADMIN", "PM"],
     "tab-staffing": ["SYS_ADMIN", "PM", "PMO", "LEAD", "VIEWER"]
   },
-  "staffing": {"full": ["SYS_ADMIN", "PM"], "read": ["PMO"], "own": ["LEAD"], "maskedIfAll": ["VIEWER"]},
+  "staffing": {"full": ["SYS_ADMIN", "PM", "PMO"], "own": ["LEAD"], "maskedIfAll": ["VIEWER"]},
   "editions": {
     "STANDALONE": {"storage": "LOCAL", "projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true, "viewScope": false},
     "WORKGROUP": {"storage": "SQLITE", "projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false, "viewScope": true}

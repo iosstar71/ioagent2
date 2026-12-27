@@ -57,9 +57,9 @@
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
   | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
-  | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
+  | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
-| VOC 판정 · 단계 · 결함 집계 · 범위 알림 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
+| VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
 | 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline`), 화면 `baseline-ui.js` (`BaselineUI`) |
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
 | 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |

@@ -2310,7 +2310,7 @@
 
               <!-- 고급 설정: 기본값으로 충분한 것은 접어 둠 (2026-12 사용자 — 설정 항목이 많아 보이지 않게) -->
               <details class="adv-set">
-                <summary>⚙️ 고급 설정 — 가중치 방식 · 지연 판정 · 외부 의존 기준 <span class="u-c-muted u-fs-xs">(대부분 기본값으로 충분)</span></summary>
+                <summary>⚙️ 고급 설정 — 가중치 방식 · 달성률 · 지연 판정 · 외부 의존 기준 <span class="u-c-muted u-fs-xs">(대부분 기본값으로 충분)</span></summary>
               <div class="u-flex u-col u-gap-14 u-mt-8">
               <!-- 2) WBS 가중치 산정 방식 -->
               <div class="u-sep-top" id="wbsWeightConfigCard">
@@ -2328,17 +2328,19 @@
                 </div>
               </div>
 
-              <!-- 3) 판정 기준 (지연 · 마감 임박 · 범위 협의) -->
+              <!-- 3) 판정 기준 (달성률 · 지연 · 마감 임박) -->
               <div class="u-sep-top">
-                <div class="u-bold u-fs-sm u-c-main">③ 🚦 판정 기준 (지연 · 마감 임박 · 범위 협의)</div>
-                <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* <b>지연</b> = 계획 진척(%)보다 실적이 아래 값 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료인 Task. <b>확인 알림</b>은 아래 일수 안에 마감되는 Task를 보여 줍니다. <b>범위 협의</b> = 한 서브시스템에서 VOC 안에서 처리한 개선 요청이 이 건수 이상이면 알림 (0 = 끔).</div>
+                <div class="u-bold u-fs-sm u-c-main">③ 🚦 판정 기준 (달성률 · 지연 · 마감 임박)</div>
+                <div class="u-fs-xs u-c-muted u-mt-3 u-mb-8">* <b>지연</b> = 계획 진척(%)보다 실적이 아래 값 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료인 Task. <b>확인 알림</b>은 아래 일수 안에 마감되는 Task를 보여 줍니다. <b>달성률</b>(계획 대비 실적) 기준은 현황 화면 · 주간보고 · PPT · 종합보고서에 똑같이 쓰이고, 이미 작성 완료한 주간보고는 그때의 기준으로 남습니다.</div>
                 <div class="u-flex u-gap-10 u-ai-center u-wrap">
-                  <label class="u-bold u-fs-sm">지연 판정 차이:</label>
+                  <label class="u-bold u-fs-sm" for="cfgRateOk">달성률 정상:</label>
+                  <input type="number" class="num-in" id="cfgRateOk" min="1" max="100" step="1"> <span>% 이상</span>
+                  <label class="u-bold u-fs-sm u-ml-12" for="cfgRateWarn">달성률 주의:</label>
+                  <input type="number" class="num-in" id="cfgRateWarn" min="1" max="100" step="1"> <span>% 이상 (그 아래 지연)</span>
+                  <label class="u-bold u-fs-sm u-ml-12">지연 판정 차이:</label>
                   <input type="number" class="num-in" id="cfgDelayGap" min="0" max="100" step="0.5"> <span>%p 이상</span>
                   <label class="u-bold u-fs-sm u-ml-12">마감 임박:</label>
                   <input type="number" class="num-in" id="cfgDueDays" min="1" max="90" step="1"> <span>일 안</span>
-                  <label class="u-bold u-fs-sm u-ml-12">범위 협의 알림:</label>
-                  <input type="number" class="num-in" id="cfgScopeAlert" min="0" max="999" step="1"> <span>건 이상</span>
                   <button class="btn btn-primary btn-sm" data-click="JudgeRules.apply">✅ 적용 (다시 계산)</button>
                 </div>
               </div>
@@ -2538,7 +2540,7 @@
 
     </div>
     <!-- =================================================================== -->
-    <!-- 투입 인력 (tab-staffing) — PM 전체 · PMO 전체 보기(실명) · PL 담당 인원 실적 · 경영진 요약(성명 가림) (Permission.staffView). 사람별 투입 기간과 월별 계획 · 실적 MM (StaffList) -->
+    <!-- 투입 인력 (tab-staffing) — PM · PMO 전체 · PL 담당 인원 실적 · 경영진 요약(성명 가림) (Permission.staffView). 사람별 투입 기간과 월별 계획 · 실적 MM (StaffList) -->
     <!-- =================================================================== -->
     <div id="tab-staffing" class="tab-pane">
       <div class="sub-header-bar">

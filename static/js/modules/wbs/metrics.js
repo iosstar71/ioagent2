@@ -16,6 +16,19 @@ var Metrics = {
     const p = parseFloat(plan) || 0, a = parseFloat(actual) || 0;
     return p > 0 ? this._round(a / p * 100, digits) : 100;
   },
+  // 달성률 판정 기준(%) — 정상 ok 이상 · 주의 warn 이상 · 그 아래 지연. 화면 · 주간보고 · PPT · 종합보고서가 모두 이것만 읽음
+  //  프로젝트 설정 projectConfig.rateRule, 작성 완료한 보고서는 그때의 기준(스냅샷 rateRule)
+  RATE_RULE: { ok: 90, warn: 80 },
+  rateRule(cfg) {
+    const r = (cfg && cfg.rateRule) || {}, ok = parseFloat(r.ok), warn = parseFloat(r.warn);
+    return this.rateRuleOk(ok, warn) ? { ok, warn } : Object.assign({}, this.RATE_RULE);
+  },
+  rateRuleOk(ok, warn) { return ok <= 100 && warn >= 1 && warn < ok; },
+  // → "ok" · "warn" · "bad"
+  rateLevel(rate, rule) {
+    const r = rule || this.rateRule(typeof projectConfig !== "undefined" ? projectConfig : null), v = parseFloat(rate) || 0;
+    return v >= r.ok ? "ok" : v >= r.warn ? "warn" : "bad";
+  },
   // 계획 · 실적이 모두 0 → 아직 계획 전 (화면은 "-", 합계에서 뺌)
   notPlanned(plan, actual) { return (parseFloat(plan) || 0) <= 0 && (parseFloat(actual) || 0) <= 0; },
   // 비율 (%): 전체가 0 이면 0
@@ -153,15 +166,6 @@ var Metrics = {
   },
   // 지연: 목표일이 기준일보다 앞 + 끝나지 않음 (보류 제외)
   vocLate(v, refDate) { return !!(v && v.dueDate && refDate && v.dueDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
-  // 범위 협의 알림: 서브시스템별 VOC 안에서 처리한 개선 요청 건수가 기준 이상 (0 = 끔)
-  SCOPE_ALERT_DEFAULT: 10,
-  scopeAlertCount(cfg) { const v = parseInt(cfg && cfg.scopeAlert, 10); return isNaN(v) || v < 0 ? this.SCOPE_ALERT_DEFAULT : v; },
-  scopeAlerts(list, cfg) {
-    const lim = this.scopeAlertCount(cfg), by = {};
-    if (!lim) return [];
-    (list || []).forEach(v => { if (v && !this.isDel(v) && this.judgeOf(v) === "개선 요청") by[v.system] = (by[v.system] || 0) + 1; });
-    return Object.keys(by).filter(s => by[s] >= lim).map(s => ({ system: s, count: by[s] }));
-  },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
   _byRef(v, refDate) { const d = v && (v.regDate); return !refDate || (!!d && d <= refDate); },

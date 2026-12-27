@@ -12,7 +12,7 @@ Object.assign(ExecDeck, {
 
   // 그리기 도구 (보고서 종류와 무관 — 주간보고 PPT · 종합보고서가 같이 씀): 색 · 글자 · 글상자 · 도형 · 글자 맞춤 · 프로젝트 기간 눈금 · 로드맵 레인
   //  D = { pal, lv2Pal } (디자인), refDate = 기준일, rmStyle = 로드맵 모양 (trapezoid · round · gantt · bracket)
-  _paint(D, refDate, rmStyle, rmLevel) {
+  _paint(D, refDate, rmStyle, rmLevel, rateRule) {
     const P = D.pal;
     const lv2Pal = D.lv2Pal;
 
@@ -47,10 +47,12 @@ Object.assign(ExecDeck, {
 
     // 여러 장으로 나뉜 장표: 둘째 장부터 「(계속)」 (표가 넘친 장 addSlide 와 같은 규칙)
     const pageTitle = (baseTitle, pageIdx, totalPages) => (totalPages > 1 && pageIdx > 0) ? `${baseTitle} (계속)` : baseTitle;
-    const rateColor = r => r < 75 ? CLR.RED : r < 90 ? CLR.WARN : CLR.INK;
+    const rateLevel = r => Metrics.rateLevel(r, rateRule);   // 그 보고서의 기준
+    const rateColor = r => ({ bad: CLR.RED, warn: CLR.WARN, ok: CLR.INK })[rateLevel(r)];
     const statusInfo = (rate, delCnt) => {
-      if (rate < 75 || delCnt >= 3) return { label: "지연", fg: CLR.RED, bg: CLR.RED_BG };
-      if (rate < 90 || delCnt >= 1) return { label: "주의", fg: CLR.WARN, bg: CLR.ORG_BG };
+      const lv = rateLevel(rate);
+      if (lv === "bad" || delCnt >= 3) return { label: "지연", fg: CLR.RED, bg: CLR.RED_BG };
+      if (lv === "warn" || delCnt >= 1) return { label: "주의", fg: CLR.WARN, bg: CLR.ORG_BG };
       return { label: "정상", fg: CLR.INK, bg: CLR.OK_BG };
     };
 
@@ -137,8 +139,8 @@ Object.assign(ExecDeck, {
           const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
           const ach = pp > 0 ? Metrics.achv(pp, pa) : 100;
           const isDone = pa >= 100;
-          const isDel = ph.status === "지연" || (ph.pEnd < refDate && !isDone) || (pp > 0 && ach < 75);
-          const isWarn = !isDone && !isDel && pp > 0 && ach < 90;
+          const isDel = ph.status === "지연" || (ph.pEnd < refDate && !isDone) || (pp > 0 && rateLevel(ach) === "bad");
+          const isWarn = !isDone && !isDel && pp > 0 && rateLevel(ach) === "warn";
           // 선명한 UI 스타일 막대 색
           const planBg = isDel ? "FEE2E2" : isWarn ? "FFEDD5" : isDone ? "DCFCE7" : "E0E7FF";
           const actFill = isDel ? "DC2626" : isWarn ? "F47725" : isDone ? "15803D" : (P.ganttMain || "2563EB");
@@ -296,7 +298,7 @@ Object.assign(ExecDeck, {
       });
       return { pos, rows: Math.max(1, used.length) };
     };
-    return { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace };
+    return { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace };
   },
 
   // 그리기 도구 · 공통 자료 · 표지 · 목차 자리 (장표 부품이 받는 K)
@@ -305,7 +307,7 @@ Object.assign(ExecDeck, {
     const on = k => opt.sections.indexOf(k) !== -1;
     const rmStyle = opt.roadmapStyle || "bracket";
     const refDate = c.data.reportDate || (projectConfig.reportDate) || DayUtil.today();
-    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace } = this._paint(D, refDate, rmStyle, opt.roadmapLevel);
+    const { P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, pStart, pEnd, t0, t1, axis, xOf, wbsAll, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace } = this._paint(D, refDate, rmStyle, opt.roadmapLevel, c.data.rateRule);
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const weekRight = `${wkShort} (${rangeFull})`;
@@ -499,7 +501,7 @@ Object.assign(ExecDeck, {
       : [];
     const delayedList = (c.data.delayed || []);
     const milestones = (c.data.milestones || []);
-    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
+    return { c, opt, D, W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones };
   },
 
   // 16:9 로 고르면: A4 폭으로 그린 장을 가로로 넓힘 — 위치 · 너비 · 표 열 폭만 비율대로(글자 크기 · 높이는 그대로, 글자가 들어갈 자리가 넓어짐).
@@ -519,7 +521,7 @@ Object.assign(ExecDeck, {
   _buildExecA4(c, opt, D) {
     const K = this._kit(c, opt, D);
     this.SLIDE_ORDER.forEach(k => this.SLIDES[k].call(this, K));   // 부품 안의 this = ExecDeck (표 엔진 · 글자 맞춤)
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
 
     if (on("toc")) {
       const aEls = headA4("목차");

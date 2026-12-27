@@ -1496,8 +1496,14 @@ async function lockScenarios() {
       const bar = document.getElementById("ganttBaselineBar");
       const hasBtn = !!bar && !!bar.querySelector('[data-click="BaselineUI.approve"]');
       BaselineUI.approve(); await new Promise(r => setTimeout(r, 1500));
-      const ro = [...document.querySelectorAll("#staffTable .stf-mm")].every(x => x.readOnly), tools = [...document.querySelectorAll("#tab-staffing .stf-plan-tool, #tab-staffing .stf-act-tool")].every(x => getComputedStyle(x).display === "none");
-      return { names, hasBtn, ro, tools };
+      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); StaffList.render();
+      const cell = document.querySelector("#staffTable .stf-mm[data-f=plan]"), uid = cell.dataset.u, mon = cell.dataset.m;
+      const ro = cell.readOnly; cell.value = "0.35"; cell.dispatchEvent(new Event("change", { bubbles: true }));
+      await SyncManager.save(); await new Promise(r => setTimeout(r, 800));
+      const db = (await ServerBackend.request("/api/db/load", { keys: ["staffingData"] })).data.staffingData.find(x => x._uid === uid);
+      const saved = !!db && db.plan[mon] === 0.35;
+      const tools = [...document.querySelectorAll("#tab-staffing .stf-plan-tool, #tab-staffing .stf-act-tool")].every(x => getComputedStyle(x).display !== "none");
+      return { names, hasBtn, ro, tools, saved };
     });
     // PMO: 프로젝트 백업 내려받기만 (복원 · 서버 전체 백업 · 복원 지점은 없음, 투입 인력은 실명으로 들어감)
     const pmoDl = await P.evaluate(async () => {
@@ -1517,8 +1523,8 @@ async function lockScenarios() {
     check("Workgroup: PMO downloads the project backup (Excel · JSON) but cannot restore; staffing is included with real names in both files", pmoDl.tab && !pmoDl.points && pmoDl.hidden && pmoDl.targets === 1
       && pmoDl.files === "json,xlsx" && pmoDl.wbs && pmoDl.staff === "김철수 책임,홍길동 선임" && pmoDl.xStaff && !pmoDl.opened, JSON.stringify(pmoDl));
     const blDb = await adm.evaluate(async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["projectConfig"] }); const b = (r.data.projectConfig.baselines || []).slice(-1)[0] || {}; return { st: b.status, by: b.decidedBy }; });
-    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO reads everyone by real name; PMO confirms the PM's baseline draft from the Gantt bar",
-      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && pmo.ro && pmo.tools
+    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO sees everyone by real name and edits the plan (saved on the server); PMO confirms the PM's baseline draft from the Gantt bar",
+      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && !pmo.ro && pmo.tools && pmo.saved
       && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);

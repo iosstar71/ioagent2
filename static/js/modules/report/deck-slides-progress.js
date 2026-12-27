@@ -2,7 +2,7 @@
 Object.assign(ExecDeck.SLIDES, {
   summary(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // Slide 2: Executive Summary
     if (on("summary")) {
       mark("종합 진척 현황 (Executive Summary)");
@@ -10,7 +10,7 @@ Object.assign(ExecDeck.SLIDES, {
       const achv = parseFloat(c.m.achieveRate) || (totalP > 0 ? Math.round((totalA / totalP) * 1000) / 10 : 100);
       const gap = Math.round((totalA - totalP) * 10) / 10;
       const delCnt = delayedList.length || 0;
-      const okSys = rows.filter(r => Metrics.achv(num(r[6]), num(r[7])) >= 90 && (parseInt(r[9], 10) || 0) === 0).length;
+      const okSys = rows.filter(r => rateLevel(Metrics.achv(num(r[6]), num(r[7]))) === "ok" && (parseInt(r[9], 10) || 0) === 0).length;
       const warnSys = Math.max(0, rows.length - okSys);
       const headSt = statusInfo(achv, 0);
       const nextMs = milestones.find(x => x.date && x.date >= refDate) || milestones[0];
@@ -77,7 +77,7 @@ Object.assign(ExecDeck.SLIDES, {
         els.push(T(x + cardW - 0.68, y + 0.11, 0.56, 0.22, [p(st.label, TYPO.CAP, { bold: true, color: st.fg, align: "ctr" })], { anchor: "ctr" }));
         els.push(T(x + 0.14, y + 0.37, cardW - 0.28, 0.20, [p(`${r[0] || "-"}  ·  담당 ${r[3] || "-"}`, TYPO.CAP, { color: CLR.MUTE })]));
         els.push(T(x + 0.14, y + 0.62, 1.2, 0.30, [p(`${Math.round(sa)}%`, TYPO.TITLE - 1, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
-        els.push(T(x + 1.25, y + 0.65, cardW - 1.38, 0.24, [p(`계획 ${Math.round(sp)}% · 달성률 ${sr}%`, TYPO.BODY, { color: rateColor(sr), align: "r", bold: sr < 90 })], { anchor: "ctr" }));
+        els.push(T(x + 1.25, y + 0.65, cardW - 1.38, 0.24, [p(`계획 ${Math.round(sp)}% · 달성률 ${sr}%`, TYPO.BODY, { color: rateColor(sr), align: "r", bold: rateLevel(sr) !== "ok" })], { anchor: "ctr" }));
         els.push(R(x + 0.14, y + 0.98, cardW - 0.28, 0.07, "E5E7EB", { shape: "round", pill: true }));
         els.push(R(x + 0.14, y + 0.98, Math.max(0.08, (cardW - 0.28) * Math.min(100, sa) / 100), 0.07, st.label === "지연" ? CLR.RED : st.label === "주의" ? CLR.ORG : CLR.DIV_L, { shape: "round", pill: true }));
         if (cardH >= 1.5) {
@@ -113,7 +113,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   scurve(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // Slide 3: 공정 S-커브 (주별 달성률 이중축 포함)
     if (on("scurve")) {
       mark("공정 S-커브 (종합 · 주별 달성률 · 서브시스템별)");
@@ -198,7 +198,7 @@ Object.assign(ExecDeck.SLIDES, {
         const sp = num(r[6]), sa = num(r[7]), sr = Metrics.achv(sp, sa);
         dst.push(R(mx, my, mw, mh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
         dst.push(T(mx + 0.12, my + 0.10, 2.2, 0.24, [p(r[1], TYPO.SUB, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
-        dst.push(T(mx + 2.3, my + 0.10, mw - 2.42, 0.24, [p(`${Math.round(sa)}%/${Math.round(sp)}% (${sr}%)`, TYPO.CAP, { bold: sr < 90, color: rateColor(sr), align: "r" })], { anchor: "ctr" }));
+        dst.push(T(mx + 2.3, my + 0.10, mw - 2.42, 0.24, [p(`${Math.round(sa)}%/${Math.round(sp)}% (${sr}%)`, TYPO.CAP, { bold: rateLevel(sr) !== "ok", color: rateColor(sr), align: "r" })], { anchor: "ctr" }));
         const cgx = mx + 0.14, cgy = my + 0.44, cgw = mw - 0.28, cgh = mh - 0.60;
         [0, 50, 100].forEach(v => dst.push(R(cgx, cgy + cgh - cgh * v / 100, cgw, 0.01, CLR.LINE)));
         const ratio = sc.planNow > 0 ? (sp / sc.planNow) : 1, aRatio = sc.actNow > 0 ? (sa / sc.actNow) : 1;
@@ -232,7 +232,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   roadmap(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // 통합 추진 로드맵: 서브시스템 4개씩 장을 나눔 (L2 + L3 를 같은 규칙으로 — drawRoadmapLane full)
     if (on("roadmap")) {
       mark("통합 추진 로드맵 (마스터 일정)");
@@ -326,7 +326,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   reqvoc(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // Slide 5: 단계별 공정 · 요구사항 · VOC · 결함 매트릭스
     if (on("reqvoc")) {
       mark("단계별 공정 · 요구사항 · VOC · 결함 매트릭스");
@@ -345,7 +345,7 @@ Object.assign(ExecDeck.SLIDES, {
         const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, WBSEngine.sysWeightText(sys),
-          `${Math.round(wp)}%`, { text: `${Math.round(wa)}%`, bold: true }, { text: `${wr}%`, bold: wr < 90, color: rateColor(wr) },
+          `${Math.round(wp)}%`, { text: `${Math.round(wa)}%`, bold: true }, { text: `${wr}%`, bold: rateLevel(wr) !== "ok", color: rateColor(wr) },
           ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, `${rr}%`]),
           `${vs.total}`, `${vs.done}`, `${vs.rate}%`,
           `${df.length}`, { text: `${dfOpen}`, bold: dfOpen > 0, color: dfOpen > 0 ? CLR.RED : CLR.BODY }, `${dfRate}%`

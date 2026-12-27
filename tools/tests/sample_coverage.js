@@ -61,7 +61,6 @@ const CASES = [
       && L.some(r => all(r).some(k => r.actual[k] > 1)) && L.every(r => all(r).every(k => k <= ref)) && M.staffSums(L, ref).planToRef > 0;
   }],
   ["patches: this week and later, several targets", ({ S }) => (S.patchData || []).length >= 4 && (S.patchData || []).some(p => (p.targets || []).length > 1)],
-  ["VOC: scope alert (improvement requests handled in VOC)", ({ S, M }) => M.scopeAlerts(S.vocData, S.projectConfig).length >= 1],
   // 산출물 · 회의 · 보고 · 게시판
   ["deliverables: every status and 2 rounds; one past its plan date", ({ S, rep }) => ["작성전", "작성중", "검토요청", "보완완료"].every(st => S.deliverablesData.some(d => d.status === st)) && new Set(S.deliverablesData.map(d => d.round)).size >= 2 && S.deliverablesData.some(d => d.dueDate < rep && d.status !== "보완완료" && !d.doneDate)],
   ["meetings: done and planned, Action Items done / open / overdue", ({ S, rep }) => { const a = [].concat(...S.meetingsData.map(m => m.actionItems || [])); return S.meetingsData.some(m => m.status === "완료") && S.meetingsData.some(m => m.status === "예정") && a.some(x => x.status === "완료") && a.some(x => x.status !== "완료" && x.dueDate < rep); }],

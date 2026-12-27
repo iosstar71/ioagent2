@@ -110,6 +110,7 @@ var WeeklyExport = {
       projectStartDate: projectConfig.projectStartDate || "",
       projectEndDate: projectConfig.projectEndDate || "",
       metrics: this._metrics(),
+      rateRule: Metrics.rateRule(projectConfig),   // 달성률 판정 기준 — 나중에 설정을 바꿔도 이 보고서의 판정은 그대로
       // 요구사항 · VOC 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (History.rowsAt, data())
       hist: 1,
       meetingsCur: this._meetings(rep.startDate, rep.endDate),
@@ -137,7 +138,7 @@ var WeeklyExport = {
   data(rep) {
     if (rep && rep.snapshot) {
       const s = rep.snapshot;
-      return Object.assign({ live: false }, s, s.hist && !s.vocs ? this._listsAt(s.takenAt) : {});
+      return Object.assign({ live: false, rateRule: Metrics.rateRule(null) }, s, s.hist && !s.vocs ? this._listsAt(s.takenAt) : {});
     }
     const cur = this.takeSnapshot(rep || {});
     return Object.assign({ live: true }, cur, this._listsAt("9999"));

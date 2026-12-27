@@ -372,11 +372,10 @@ var Permission = {
     const whole = !(DataRegistry.DEFS[key] || {}).part;   // 통째 자료(투입 인력): 행마다 담당 확인은 RowRules.patch
     return RowRules.fieldOnly(key, this.role()) && (whole || sys === undefined || SubsysList.has(this.ownSubsystem(), sys));
   },
-  // 투입 인력을 보는 방식: "full" · "read"(전체 · 실명, 보기만) · "own"(담당 인원, 실적만) · "masked"(요약 · 성명 가림) · ""(보지 않음)
+  // 투입 인력을 보는 방식: "full" · "own"(담당 인원, 실적만) · "masked"(요약 · 성명 가림) · ""(보지 않음)
   staffView() {
     const s = PERMISSIONS.staffing, r = this.role(), has = k => (s[k] || []).indexOf(r) !== -1;
     if (has("full")) return "full";
-    if (has("read")) return "read";
     if (has("own")) return "own";
     if (has("maskedIfAll") && SubsysList.isAll(this.ownSubsystem())) return "masked";
     return "";
@@ -439,6 +438,7 @@ var Permission = {
     if (!def) return false;
     switch (def.scope) {
       case "master": return this.allows("master");
+      case "staffing": return this.allows("staffing");
       case "pref": return this.allows("pref");
       case "system": return this.allows("system");
       case "users":

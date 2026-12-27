@@ -246,14 +246,15 @@ var MilestoneManager = {
   }
 };
 
-// 판정 기준: 지연 판정 차이(%p) · 확인할 일 마감 임박 일수 — [적용] 시 전체 다시 계산
+// 판정 기준: 달성률(정상 · 주의) · 지연 판정 차이(%p) · 확인할 일 마감 임박 일수 — [적용] 시 전체 다시 계산
 var JudgeRules = {
   render() {
     const g = document.getElementById("cfgDelayGap"), d = document.getElementById("cfgDueDays");
     if (g) g.value = WBSEngine.delayGap();
     if (d) d.value = WBSEngine.dueDays();
-    const sa = document.getElementById("cfgScopeAlert");
-    if (sa) sa.value = Metrics.scopeAlertCount(projectConfig);
+    const r = Metrics.rateRule(projectConfig);
+    document.getElementById("cfgRateOk").value = r.ok;
+    document.getElementById("cfgRateWarn").value = r.warn;
     DepRules.render();
     AccessRules.render();
   },
@@ -262,13 +263,14 @@ var JudgeRules = {
     const d = parseInt((document.getElementById("cfgDueDays") || {}).value, 10);
     if (isNaN(g) || g < 0 || g > 100) return showToast("⚠️ 지연 판정 차이는 0 ~ 100 사이 숫자로 입력하세요.");
     if (isNaN(d) || d < 1 || d > 90) return showToast("⚠️ 마감 임박 일수는 1 ~ 90 사이로 입력하세요.");
+    const ok = parseFloat(document.getElementById("cfgRateOk").value), warn = parseFloat(document.getElementById("cfgRateWarn").value);
+    if (!Metrics.rateRuleOk(ok, warn)) return showToast(I18N.t("⚠️ 달성률 기준은 1 ~ 100 사이로, 정상 기준을 주의 기준보다 크게 입력하세요."), "warning");
     projectConfig.delayGap = Math.round(g * 10) / 10;
     projectConfig.dueDays = d;
-    const sa = parseInt((document.getElementById("cfgScopeAlert") || {}).value, 10);
-    projectConfig.scopeAlert = isNaN(sa) || sa < 0 ? Metrics.SCOPE_ALERT_DEFAULT : sa;
+    projectConfig.rateRule = { ok, warn };
     rebuildAll();
     this.render();
-    showToast(`🚦 판정 기준을 적용했습니다: 지연 = 계획보다 ${projectConfig.delayGap}%p 이상 늦거나 계획종료일 경과 미완료 · 확인 알림 = ${d}일 안 마감`);
+    showToast(I18N.tf("🚦 판정 기준을 적용했습니다: 달성률 {o}% 이상 정상 · {w}% 이상 주의 · Task 지연 {g}%p · 마감 임박 {d}일", { o: ok, w: warn, g: projectConfig.delayGap, d }));
   }
 };
 

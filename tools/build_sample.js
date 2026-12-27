@@ -40,8 +40,6 @@ const set = (list, id, patch) => { const r = byId(list, id); if (!r) throw new E
 
 function build(S) {
   const cfg = S.projectConfig;
-  // ---- 프로젝트 설정: 범위 협의 알림이 보이도록 기준을 낮춤 (MES 개선 요청 3건)
-  cfg.scopeAlert = 3;
 
   // ---- WBS: L5 Task (생산실적 수집 모듈을 둘로 나눔 — 기준선 후 추가된 Task 도 됨)
   const w = S.wbsData;
@@ -77,7 +75,7 @@ function build(S) {
   upsert(r, { id: "CR-QMS-01", system: "QMS", name: "검사 성적서 PDF 일괄 출력", type: "기능", priority: "중", accept: "수용", status: "대기", origin: "추가", addedDate: "2027-05-27" });
 
   r.forEach(x => { delete x.srcVoc; });   // VOC → 요구사항 넘기기는 없앤 기능
-  // ---- VOC: 판정 4종(미판정 · 오류 · 개선 요청 · 설명 종결) · 상태 6종 · 오류(심각도 · 해결일 · 지연) · 범위 협의 알림 · 보류(지연 아님)
+  // ---- VOC: 판정 4종(미판정 · 오류 · 개선 요청 · 설명 종결) · 상태 6종 · 오류(심각도 · 해결일 · 지연) · 보류(지연 아님)
   //  VOC 는 판정이 오류여도 VOC 안에서 끝냄 — 결함 현황은 결함 목록(defectData)만
   const v = S.vocData;
   const base = { requester: "", action: "" };

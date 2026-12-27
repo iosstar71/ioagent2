@@ -118,6 +118,7 @@
  * @property {number} [weekStartDay]
  * @property {number|string} [delayGap]
  * @property {number|string} [dueDays]
+ * @property {{ok: number, warn: number}} [rateRule]   달성률 판정 기준(%)
  * @property {{date: string, name?: string}[]} [holidays]
  * @property {"CALENDAR"|"BUSINESS"} [progressBasis]
  * @property {"AUTO_SCORE"|"MANUAL"} [wbsWeightMode]

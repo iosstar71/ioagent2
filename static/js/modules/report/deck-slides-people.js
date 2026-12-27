@@ -2,7 +2,7 @@
 Object.assign(ExecDeck.SLIDES, {
   staffing(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
     const stfRows = Array.isArray(staffingData) ? staffingData : [];
     if (on("staffing") && stfRows.length) {
@@ -84,7 +84,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   domains(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     // 도메인별 서브시스템 요약: 서브시스템 한 줄씩 (진척 · 상태 · 지연 · 금주 요약 · 현안) — 도메인마다 묶음 머리 줄, 넘치면 (계속) 장
     //  서브시스템이 25개면 서브시스템별 장 25장 대신 2 ~ 3장
     if (on("domains") && rows.length) {
@@ -106,7 +106,7 @@ Object.assign(ExecDeck.SLIDES, {
           nDel += sDel;
           const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
           const iss = firstLine(rep.issuesNotes);
-          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Math.round(sp)}%`, `${Math.round(sa)}%`, { text: `${sr}%`, bold: sr < 90, color: rateColor(sr) },
+          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Math.round(sp)}%`, `${Math.round(sa)}%`, { text: `${sr}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
             { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), color: sDel ? CLR.RED : CLR.MUTE, bold: sDel > 0 },
             { text: firstLine(rep.currentWeekSummary) || "-", color: rep.currentWeekSummary ? CLR.BODY : CLR.MUTE },
             { text: iss && iss !== "특이사항 없음" ? iss : "-", color: iss && iss !== "특이사항 없음" ? CLR.RED : CLR.MUTE }]);
@@ -122,7 +122,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   sys(K) {
     const { c, opt, D } = K;
-    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
+    const { W, Hh, on, rmStyle, P, lv2Pal, TYPO, CLR, T, R, p, num, fitBoxFont, pageTitle, rateLevel, rateColor, statusInfo, refDate, wkShort, rangeFull, weekRight, pStart, pEnd, t0, t1, axis, xOf, wbsAll, headA4, headA4Els, BOT, drawTable, addSlide, subGrid, drawRoadmapLane, phasesOf, hasCross, msPlace, slides, agendaSlide, toc, mark, rows, allVocs, allDefs, delayedList, milestones } = K;
     const sysStart = slides.length + 1;
     if (on("sys") && c.sysReps.length) toc.push(["서브시스템별 주간보고", sysStart]);
     (on("sys") ? c.sysReps : []).forEach(rep => {
@@ -171,7 +171,7 @@ Object.assign(ExecDeck.SLIDES, {
           const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
           const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
           const period = `${String(ph.pStart || "").slice(5).replace(/-/g, ".")}~${String(ph.pEnd || "").slice(5).replace(/-/g, ".")}`;
-          return [{ text: ph.name, align: "l", bold: true }, period, `${pp}%`, `${pa}%`, pr === null ? "-" : { text: `${pr}%`, bold: pr < 90, color: rateColor(pr) }];
+          return [{ text: ph.name, align: "l", bold: true }, period, `${pp}%`, `${pa}%`, pr === null ? "-" : { text: `${pr}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
         });
         const rootWbs = wbsAll.find(t => t && t.system === sys && t.level === 1);
         const totPeriod = rootWbs ? `${String(rootWbs.pStart || "").slice(5).replace(/-/g, ".")}~${String(rootWbs.pEnd || "").slice(5).replace(/-/g, ".")}` : "-";

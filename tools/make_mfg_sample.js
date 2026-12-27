@@ -365,7 +365,7 @@ const projectConfig = Object.assign({}, {
     { id: "MS-06", scope: "ALL", name: "2단계(구현 · 테스트) 감리", date: "2027-11-19", note: "구현 · 테스트 산출물 검수" },
     { id: "MS-07", scope: "ALL", name: "시스템 오픈", date: "2027-12-01", note: "MES · QMS · WMS 운영 전환" }
   ],
-  progressBasis: "CALENDAR", wbsWeightMode: "AUTO_SCORE", scopeAlert: 3, fileCode: "SF27",
+  progressBasis: "CALENDAR", wbsWeightMode: "AUTO_SCORE", fileCode: "SF27",
   baselines: [{ no: 1, date: "2027-02-26", by: U("pm_han"), reason: "착수 단계 완료 — 최초 기준선 확정" }], baselineCompare: "first",
   roleHomeSettings: { SYS_ADMIN: "EXECUTIVE", PM: "EXECUTIVE", MEMBER: "TODO" }
 });

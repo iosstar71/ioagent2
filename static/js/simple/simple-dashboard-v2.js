@@ -160,11 +160,11 @@ var SimpleDashboardV2 = {
       ? projectUsers.find(u => u && (u.role === "PM" || (u.projectRoles && u.projectRoles[ProjectContext?.current]?.role === "PM")))
       : null;
     const pmName = (pmUser && pmUser.name) || (projectConfig.pmName) || "-";
-    const level = achv >= 90 ? "ok" : (achv >= 80 ? "warn" : "bad");
+    const rule = Metrics.rateRule(projectConfig), level = Metrics.rateLevel(achv, rule);
     const statusLabel = level === "ok" ? "🟢 정상 범위" : (level === "warn" ? "🟡 공정 주의 관찰" : "🔴 공정 지연 경보");
     const gapText = gap > 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 높음)", { v: `+${Math.round(gap)}` })
       : gap < 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 낮음)", { v: Math.round(gap) }) : I18N.t("공정 GAP: 0%p (계획과 같음)");
-    const ruleTip = esc(I18N.t("판정 기준 — 계획 대비 달성률 90% 이상 정상 · 80% 이상 주의 · 그 아래 지연"));
+    const ruleTip = esc(I18N.tf("판정 기준 — 계획 대비 달성률 {o}% 이상 정상 · {w}% 이상 주의 · 그 아래 지연", { o: rule.ok, w: rule.warn }));
 
     return `
       <div class="card hero-banner u-mb-12">

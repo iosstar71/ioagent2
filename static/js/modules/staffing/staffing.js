@@ -1,5 +1,5 @@
 // =============================================================================
-// 투입 인력 (tab-staffing) — PM · 관리자 (보는 방식은 Permission.staffView)
+// 투입 인력 (tab-staffing) — 관리자 · PM · PMO (보는 방식은 Permission.staffView)
 // -----------------------------------------------------------------------------
 //  한 사람 = 한 행 (staffingData), 표에는 사람마다 [계획] · [실적] 두 줄 × 프로젝트 기간의 달
 //  계획: 투입일 · 철수일로 근무일 비율 계산 (Metrics.staffPlan) — 사람이 고친 칸은 manual 로 표시해 다시 계산해도 그대로
@@ -38,7 +38,7 @@ var StaffList = {
   changed() { persistChanges(); this.render(); },
 
   // ---- 그리기 ----
-  // 보는 방식(Permission.staffView): read = 전체를 보기만 · own = 담당 서브시스템 인원만 · masked = 성명 가림 (Workgroup 은 서버가 이미 거른 자료)
+  // 보는 방식(Permission.staffView): full = 전체 · own = 담당 서브시스템 인원만 · masked = 성명 가림 (Workgroup 은 서버가 이미 거른 자료)
   visible() {
     const view = Permission.staffView(), own = Permission.ownSubsystem();
     const rows = view === "own" ? this.rows().filter(r => r.subsystem && SubsysList.has(own, r.subsystem)) : this.rows();
@@ -51,7 +51,6 @@ var StaffList = {
     if (note) {
       note.hidden = view === "full";
       note.textContent = view === "own" ? I18N.t("담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).")
-        : view === "read" ? I18N.t("모든 인원을 볼 수 있습니다 — 고치기는 PM 이 합니다.")
         : view === "masked" ? I18N.t("요약 보기 — 성명은 가리고 고칠 수 없습니다.") : "";
     }
     const rows = this.visible(), months = this.months(), ref = this.refMonth();

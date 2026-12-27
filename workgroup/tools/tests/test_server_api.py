@@ -497,7 +497,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertIn("projectConfig[*]", r["blocked"])
 
     def test_14_staffing_by_role(self):
-        """투입 인력: PM 전체 · PL 담당 인원(실명, 실적 칸만 행 단위) · PMO 전체(실명, 저장은 막힘) · 경영진(조회 + 전체) 요약(성명 가림) · 멤버 · 조회(담당) 없음"""
+        """투입 인력: PM 전체 · PL 담당 인원(실명, 실적 칸만 행 단위) · PMO 전체(실명, 고침 — 프로젝트 설정은 막힘) · 경영진(조회 + 전체) 요약(성명 가림) · 멤버 · 조회(담당) 없음"""
         data, revs = self.load(["staffingData"])
         rows = [{"_uid": "stf-t1", "empNo": "TBD", "name": "TBD", "subsystem": "W2", "plan": {"2026-01": 0.5}, "actual": {}, "manual": {}},
                 {"_uid": "stf-t2", "empNo": "w1_dev", "name": "홍길동 선임", "subsystem": "W1", "plan": {"2026-01": 1}, "actual": {}, "manual": {}}]
@@ -518,12 +518,18 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((full["stf-t2"]["actual"], full["stf-t1"]["actual"], full["stf-t2"]["plan"]), ({"2026-01": 0.9}, {}, {"2026-01": 1}))
         s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": []}, "base": {"*": 99}}}}, lead)
         self.assertIn("staffingData[*]", r.get("blocked") or [])
-        # PMO: 담당과 관계없이 전체 · 실명 (저장은 막힘) / 경영진: 요약(성명 가림) / 멤버 · 조회(담당 W1): 없음
+        # PMO: 담당과 관계없이 전체 · 실명 · 저장 / 경영진: 요약(성명 가림) / 멤버 · 조회(담당 W1): 없음
         names = lambda tok: sorted((x["name"], x["empNo"]) for x in self.load(["staffingData"], tok)[0]["staffingData"])
         pmo = self._user("st_pmo", "PMO", "W1")
         self.assertEqual(names(pmo), [("TBD", "TBD"), ("홍길동 선임", "w1_dev")])
-        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": []}, "base": {"*": 99}}}}, pmo)
-        self.assertIn("staffingData[*]", r.get("blocked") or [])
+        data, revs = self.load(["staffingData"], pmo)
+        rows = [dict(x, plan={"2026-01": 0.8}) if x["_uid"] == "stf-t1" else x for x in data["staffingData"]]
+        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": rows}, "base": {"*": revs["staffingData"]["*"]["rev"]}}}}, pmo)
+        self.assertEqual((s, r.get("blocked") or []), (200, []), r)
+        got = {x["_uid"]: x for x in self.load(["staffingData"])[0]["staffingData"]}
+        self.assertEqual((got["stf-t1"]["plan"], got["stf-t2"]["actual"]), ({"2026-01": 0.8}, {"2026-01": 0.9}))
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": {"x": 1}}, "base": {"*": 1}}}}, pmo)
+        self.assertIn("projectConfig[*]", r.get("blocked") or [])
         self.assertEqual(names(self._user("st_exec", "VIEWER", "ALL")), [("TBD", "TBD"), ("홍*동 선임", "***")])
         for tok in (self._user("st_mem", "MEMBER", "W1"), self._user("st_view", "VIEWER", "W1")):
             self.assertEqual(self.load(["staffingData"], tok)[0]["staffingData"], [])

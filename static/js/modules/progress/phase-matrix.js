@@ -252,7 +252,7 @@ function renderPhaseMatrix() {
         const totP = Math.round(totalStats[ph.key].p / totW);
         const totA = Math.round(totalStats[ph.key].a / totW);
         const totRate = Metrics.achv(totP, totA);
-        sumPhTds += `<td>${totP}%</td><td><strong>${totA}%</strong></td><td class="u-bold rate-warn">${totRate}%</td>`;
+        sumPhTds += `<td>${totP}%</td><td><strong>${totA}%</strong></td><td class="u-bold ${PhaseView.rateCls(totRate)}">${totRate}%</td>`;
       });
       const allW = totalStats.all.w || 1;
       const allP = Math.round(totalStats.all.p / allW);
@@ -314,7 +314,7 @@ function renderPhaseMatrix() {
 
 // Phase 진척 [2] 칸 표시 · [3] 단계별 산출물 · [4] 단계별 VOC · 테스트 결함 (셈은 WBSEngine · Metrics · VocBoard)
 var PhaseView = {
-  rateCls(r) { return r >= 90 ? "rate-good" : (r >= 70 ? "rate-warn" : "rate-bad"); },
+  rateCls(r) { return { ok: "rate-good", warn: "rate-warn", bad: "rate-bad" }[Metrics.rateLevel(r)]; },
   issueHtml(iss) {
     const parts = [];
     if (iss.delayed) parts.push(`<span class="pm-iss-del">${escapeHtml(I18N.tf("지연 {n}", { n: iss.delayed }))}</span>`);

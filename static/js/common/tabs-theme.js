@@ -303,9 +303,9 @@ var SecFold = {
     // 3) 프로젝트 부가정보 탭
     const basis = cfg.progressBasis === "BUSINESS" ? "영업일" : "달력일";
     const wMode = cfg.wbsWeightMode === "MANUAL" ? "수동 가중치" : "자동 보정";
-    const dGap = WBSEngine.delayGap();
+    const dGap = WBSEngine.delayGap(), rule = Metrics.rateRule(cfg);
     const dueD = WBSEngine.dueDays();
-    this.setBrief("msBrief_criteria", `${basis} · ${cfg.progressMgmt ? "PMO 포함" : "PMO 제외"} · ${wMode} · 지연 ${dGap}%p · 임박 ${dueD}일`);
+    this.setBrief("msBrief_criteria", I18N.tf(`${basis} · ${cfg.progressMgmt ? "PMO 포함" : "PMO 제외"} · ${wMode} · 달성률 {o}/{w}% · 지연 {g}%p · 임박 {d}일`, { o: rule.ok, w: rule.warn, g: dGap, d: dueD }));
     const blList = Baseline.list(cfg);
     const blCur = Baseline.current(cfg);
     this.setBrief("msBrief_baseline", blCur ? `확정 ${blList.length}회 (최근 ${esc(String(blCur.at || blCur.date || "").slice(0, 10))})` : "미확정");

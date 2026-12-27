@@ -373,7 +373,7 @@ def can_write(user, key, part, row):
     role = user["role"]
     scope = DATASETS[key]["scope"]
     own = str(user.get("subsystem") or "ALL")
-    if scope in ("master", "pref", "system"):
+    if scope in ("master", "pref", "system", "staffing"):
         return allows(role, scope)
     if scope == "users":
         return allows(role, "users") or str(part).lower() == str(user["empNo"]).lower()
@@ -493,7 +493,7 @@ def mask_name(n):
 
 def staff_view(user):
     s, role = PERM.get("staffing") or {}, user.get("role")
-    if role in s.get("full", []) or role in s.get("read", []):   # read(PMO): 실명 전체 — 고치기는 저장 권한(master)이 막음
+    if role in s.get("full", []):
         return "full"
     if role in s.get("own", []):
         return "own"
