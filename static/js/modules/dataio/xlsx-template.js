@@ -448,11 +448,13 @@ var XlsxTemplate = (function () {
     }, 0);
   };
 
-  // 양식(xlsx)을 채워 새 파일(Blob)로. → { blob, used, unknown, empty, check }
-  //  {{이름}} 값 하나 · {{묶음.이름}} 묶음 값 · {{목록.이름}} 반복 — 같은 목록을 쓰는 이웃 줄들은 한 묶음으로 항목마다 복사
-  //  글과 섞인 칸의 자리표시가 모두 빈 값이면 칸을 비움 (예: "▶ {{안건.결정}}")
-  //  채운 긴 글 · 여러 줄 글은 칸(병합 포함) 너비에 맞춰 줄 높이를 늘림
-  async function fill(src, vals) {
+  const encText = t => new TextEncoder().encode(t);
+  const has = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k);
+  const MAX_ROW_HT = 409;   // Excel 단일 행 최대 높이 한도 (409.5pt)
+
+  // 양식을 풀어 채울 준비 — X: 파일들 · 공유 글자 · 칸 글꼴 · 시트 이름 · 넣을 값 · 쓴/모르는/빈 이름
+  //  X.quiet = 검증 시트를 채우는 중 (빈 이름을 알리지 않음), X.filled = 이번 줄에서 글로 채운 칸 [열, 글, 스타일] (줄 높이 맞춤)
+  async function openForm(src, vals) {
     const buf = src instanceof ArrayBuffer ? src : ArrayBuffer.isView(src) ? src.buffer.slice(src.byteOffset, src.byteOffset + src.byteLength) : await src.arrayBuffer();
     const files = await unzip(buf);
     const names = Object.keys(files);
@@ -471,78 +473,6 @@ var XlsxTemplate = (function () {
         cellFonts.push(fontsXml[fid] || "");
       });
     }
-    const buildRunRPr = (sIdx, run) => {
-      const fXml = cellFonts[sIdx] || "";
-      const pick = re => (re.exec(fXml) || [])[0] || "";
-      const nameTag = pick(/<name\b[^>]*\/>/);
-      const rFont = run.font ? `<rFont val="${xmlEsc(run.font)}"/>` : (nameTag ? nameTag.replace(/^<name\b/, "<rFont") : `<rFont val="맑은 고딕"/>`);
-      const charset = pick(/<charset\b[^>]*\/>/);
-      const family = pick(/<family\b[^>]*\/>/);
-      const bold = run.bold === true ? "<b/>" : (run.bold === false ? "" : pick(/<b(?:\s[^>]*)?\/>/));
-      const italic = run.italic === true ? "<i/>" : (run.italic === false ? "" : pick(/<i(?:\s[^>]*)?\/>/));
-      const color = pick(/<color\b[^>]*\/>/);
-      const sz = run.sz ? `<sz val="${run.sz}"/>` : (pick(/<sz\b[^>]*\/>/) || `<sz val="9"/>`);
-      const scheme = pick(/<scheme\b[^>]*\/>/);
-      return `<rPr>${rFont}${charset}${family}${bold}${italic}${color}${sz}${scheme}</rPr>`;
-    };
-    const used = new Set(), unknown = new Set(), empty = new Set();
-    const has = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k);
-    let quiet = false;
-    const resolve = (key, list, item) => {
-      used.add(key);
-      const dotAt = key.indexOf(".");
-      let v, known = true;
-      if (dotAt > 0) {
-        const a = key.slice(0, dotAt), b = key.slice(dotAt + 1);
-        if (list && a === list) { known = !item || has(item, b) || has((vals[list] || [])[0], b) || !(vals[list] || []).length; v = item ? item[b] : ""; }
-        else if (has(vals, a) && vals[a] && typeof vals[a] === "object" && !Array.isArray(vals[a])) { known = has(vals[a], b); v = vals[a][b]; }
-        else known = false;
-      } else if (has(vals, key)) v = vals[key];
-      else known = false;
-      if (!known) { unknown.add(key); return ""; }
-      const isEmpty = v === "" || v === null || v === undefined || (typeof v === "object" && v.__xlsxRich && !v.text);
-      if (!quiet && isEmpty && !(list && key.startsWith(list + "."))) empty.add(key);
-      return v === null || v === undefined ? "" : v;
-    };
-    let filled = [];   // 이번 줄에서 글로 채운 칸 [열, 글] — 줄 높이 맞춤
-    const fillCell = (cXml, list, item, moveF) => {
-      const tag = /^<c\b[^>]*?\/?>/.exec(cXml)[0];
-      if (/<f\b/.test(cXml)) return moveF ? cXml.replace(/(<f\b[^>]*>)([\s\S]*?)(<\/f>)/, (m, a, f, z) => a + xmlEsc(moveF(xmlUnesc(f))) + z) : cXml;
-      const type = (/\st="([^"]*)"/.exec(tag) || [])[1];
-      const t = cellText(cXml, type, shared);
-      if (t === null || t === undefined || !t.includes("{{")) return cXml;
-      const head = tag.replace(/\s+t="[^"]*"/, "").replace(/\/?>$/, "");
-      const only = /^\s*\{\{\s*([^{}]+?)\s*\}\}\s*$/.exec(t);
-      let v;
-      if (only) v = resolve(only[1], list, item);
-      else {
-        let any = false;
-        v = t.replace(PH, (m, k) => { const x = resolve(k, list, item); const sx = asText(x); if (x !== "" && x !== null && x !== undefined && sx !== "") any = true; return sx; });
-        if (!any) v = "";
-      }
-      if (v === "" || v === null || v === undefined) return `${head}/>`;
-      if (typeof v === "object" && v.__xlsxRich && Array.isArray(v.runs)) {
-        const plain = String(v.text || "");
-        if (!plain) return `${head}/>`;
-        const sIdx = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
-        const runsXml = v.runs.filter(r => r && r.text !== "" && r.text !== undefined && r.text !== null)
-          .map(r => `<r>${buildRunRPr(sIdx, r)}<t xml:space="preserve">${xmlEsc(r.text)}</t></r>`).join("");
-        filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], plain, sIdx]);
-        return `${head} t="inlineStr"><is>${runsXml}</is></c>`;
-      }
-      if (typeof v === "number" && Number.isFinite(v)) return `${head}><v>${v}</v></c>`;
-      const sIdx2 = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
-      filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], String(v), sIdx2]);
-      return `${head} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
-    };
-    const repeatList = rowXml => {
-      for (const cXml of rowXml.match(CELL) || []) {
-        const tag = /^<c\b[^>]*?\/?>/.exec(cXml)[0], t = cellText(cXml, (/\st="([^"]*)"/.exec(tag) || [])[1], shared);
-        if (!t) continue;
-        for (const m of t.matchAll(PH)) { const a = m[1].split(".")[0]; if (m[1].includes(".") && Array.isArray(vals[a])) return a; }
-      }
-      return null;
-    };
     const wbName = find("xl/workbook.xml"), relName = find("xl/_rels/workbook.xml.rels");
     const rels = {};
     if (relName) (text(relName).match(/<Relationship\b[^>]*>/g) || []).forEach(r => { const id = (/\bId="([^"]+)"/.exec(r) || [])[1], tg = (/\bTarget="([^"]+)"/.exec(r) || [])[1]; if (id && tg) rels[id] = tg.replace(/^\/?xl\//, ""); });
@@ -550,112 +480,209 @@ var XlsxTemplate = (function () {
     if (wbName) (text(wbName).match(/<sheet\b[^>]*>/g) || []).forEach(t => { const nm = xmlUnesc((/\bname="([^"]*)"/.exec(t) || [])[1] || ""), id = (/\br:id="([^"]+)"/.exec(t) || [])[1]; if (id && rels[id]) sheetOf[`xl/${rels[id]}`.toLowerCase()] = nm; });
     const sheetFiles = names.filter(n => /^xl\/worksheets\/[^/]+\.xml$/i.test(n));
     const nameOf = n => sheetOf[n.toLowerCase()] || n;
-    // 1) 시트마다 반복 묶음 (같은 목록을 쓰는 이웃 줄)
-    const blocksOf = {};
-    sheetFiles.forEach(n => {
+    return { files, names, text, find, shared, cellFonts, vals, wbName, relName, sheetFiles, nameOf, blocksOf: {}, used: new Set(), unknown: new Set(), empty: new Set(), quiet: false, filled: [] };
+  }
+
+  // 글자마다 다른 꾸밈(굵게 · 크기)의 글꼴 — 칸의 글꼴을 바탕으로
+  function buildRunRPr(X, sIdx, run) {
+    const fXml = X.cellFonts[sIdx] || "";
+    const pick = re => (re.exec(fXml) || [])[0] || "";
+    const nameTag = pick(/<name\b[^>]*\/>/);
+    const rFont = run.font ? `<rFont val="${xmlEsc(run.font)}"/>` : (nameTag ? nameTag.replace(/^<name\b/, "<rFont") : `<rFont val="맑은 고딕"/>`);
+    const charset = pick(/<charset\b[^>]*\/>/);
+    const family = pick(/<family\b[^>]*\/>/);
+    const bold = run.bold === true ? "<b/>" : (run.bold === false ? "" : pick(/<b(?:\s[^>]*)?\/>/));
+    const italic = run.italic === true ? "<i/>" : (run.italic === false ? "" : pick(/<i(?:\s[^>]*)?\/>/));
+    const color = pick(/<color\b[^>]*\/>/);
+    const sz = run.sz ? `<sz val="${run.sz}"/>` : (pick(/<sz\b[^>]*\/>/) || `<sz val="9"/>`);
+    const scheme = pick(/<scheme\b[^>]*\/>/);
+    return `<rPr>${rFont}${charset}${family}${bold}${italic}${color}${sz}${scheme}</rPr>`;
+  }
+
+  // 자리표시 이름 → 값 (list · item = 반복 중인 목록과 항목)
+  function resolve(X, key, list, item) {
+    X.used.add(key);
+    const dotAt = key.indexOf(".");
+    let v, known = true;
+    if (dotAt > 0) {
+      const a = key.slice(0, dotAt), b = key.slice(dotAt + 1);
+      if (list && a === list) { known = !item || has(item, b) || has((X.vals[list] || [])[0], b) || !(X.vals[list] || []).length; v = item ? item[b] : ""; }
+      else if (has(X.vals, a) && X.vals[a] && typeof X.vals[a] === "object" && !Array.isArray(X.vals[a])) { known = has(X.vals[a], b); v = X.vals[a][b]; }
+      else known = false;
+    } else if (has(X.vals, key)) v = X.vals[key];
+    else known = false;
+    if (!known) { X.unknown.add(key); return ""; }
+    const isEmpty = v === "" || v === null || v === undefined || (typeof v === "object" && v.__xlsxRich && !v.text);
+    if (!X.quiet && isEmpty && !(list && key.startsWith(list + "."))) X.empty.add(key);
+    return v === null || v === undefined ? "" : v;
+  }
+
+  // 칸 하나 채우기 (moveF = 옮긴 줄의 수식 참조를 맞춤)
+  function fillCell(X, cXml, list, item, moveF) {
+    const tag = /^<c\b[^>]*?\/?>/.exec(cXml)[0];
+    if (/<f\b/.test(cXml)) return moveF ? cXml.replace(/(<f\b[^>]*>)([\s\S]*?)(<\/f>)/, (m, a, f, z) => a + xmlEsc(moveF(xmlUnesc(f))) + z) : cXml;
+    const type = (/\st="([^"]*)"/.exec(tag) || [])[1];
+    const t = cellText(cXml, type, X.shared);
+    if (t === null || t === undefined || !t.includes("{{")) return cXml;
+    const head = tag.replace(/\s+t="[^"]*"/, "").replace(/\/?>$/, "");
+    const only = /^\s*\{\{\s*([^{}]+?)\s*\}\}\s*$/.exec(t);
+    let v;
+    if (only) v = resolve(X, only[1], list, item);
+    else {
+      let any = false;
+      v = t.replace(PH, (m, k) => { const x = resolve(X, k, list, item); const sx = asText(x); if (x !== "" && x !== null && x !== undefined && sx !== "") any = true; return sx; });
+      if (!any) v = "";
+    }
+    if (v === "" || v === null || v === undefined) return `${head}/>`;
+    if (typeof v === "object" && v.__xlsxRich && Array.isArray(v.runs)) {
+      const plain = String(v.text || "");
+      if (!plain) return `${head}/>`;
+      const sIdx = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
+      const runsXml = v.runs.filter(r => r && r.text !== "" && r.text !== undefined && r.text !== null)
+        .map(r => `<r>${buildRunRPr(X, sIdx, r)}<t xml:space="preserve">${xmlEsc(r.text)}</t></r>`).join("");
+      X.filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], plain, sIdx]);
+      return `${head} t="inlineStr"><is>${runsXml}</is></c>`;
+    }
+    if (typeof v === "number" && Number.isFinite(v)) return `${head}><v>${v}</v></c>`;
+    const sIdx2 = Number((/\bs="(\d+)"/.exec(tag) || [])[1] || 0);
+    X.filled.push([(/\br="([A-Z]+)\d+"/.exec(tag) || [])[1], String(v), sIdx2]);
+    return `${head} t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }
+
+  // 그 줄이 쓰는 반복 목록 (없으면 null)
+  function repeatList(X, rowXml) {
+    for (const cXml of rowXml.match(CELL) || []) {
+      const tag = /^<c\b[^>]*?\/?>/.exec(cXml)[0], t = cellText(cXml, (/\st="([^"]*)"/.exec(tag) || [])[1], X.shared);
+      if (!t) continue;
+      for (const m of t.matchAll(PH)) { const a = m[1].split(".")[0]; if (m[1].includes(".") && Array.isArray(X.vals[a])) return a; }
+    }
+    return null;
+  }
+
+  // 시트마다 반복 묶음 (같은 목록을 쓰는 이웃 줄)
+  function findBlocks(X) {
+    X.sheetFiles.forEach(n => {
       const blocks = [];
-      (text(n).match(ROW) || []).forEach(rowXml => {
-        const list = repeatList(rowXml), r = rowNo(rowXml);
+      (X.text(n).match(ROW) || []).forEach(rowXml => {
+        const list = repeatList(X, rowXml), r = rowNo(rowXml);
         if (!list) return;
         const last = blocks[blocks.length - 1];
         if (last && last.list === list && last.end === r - 1) last.end = r;
-        else blocks.push({ list, start: r, end: r, n: Math.max((vals[list] || []).length, 1) });
+        else blocks.push({ list, start: r, end: r, n: Math.max((X.vals[list] || []).length, 1) });
       });
-      blocksOf[nameOf(n)] = blocks;
+      X.blocksOf[X.nameOf(n)] = blocks;
     });
-    // 2) 채우기
-    sheetFiles.forEach(n => {
-      const sname = nameOf(n), blocks = blocksOf[sname];
-      quiet = sname === CHECK_SHEET;
-      let xml = unshare(text(n));
-      const newRow = newRowOf(blocks);
-      const widths = {};
-      ((/<cols>([\s\S]*?)<\/cols>/.exec(xml) || [])[1] || "").replace(/<col\b[^>]*\/>/g, t => {
-        const a = Number((/\bmin="(\d+)"/.exec(t) || [])[1]), b = Number((/\bmax="(\d+)"/.exec(t) || [])[1]), w = Number((/\bwidth="([\d.]+)"/.exec(t) || [])[1] || 9);
-        for (let c = a; c <= b; c++) widths[c] = w;
-        return t;
-      });
-      const merges = ((/<mergeCells\b[^>]*>([\s\S]*?)<\/mergeCells>/.exec(xml) || [])[1] || "").match(/ref="[^"]+"/g) || [];
-      const mergeWidth = (col, r) => {   // 템플릿 좌표의 칸 너비 (병합이면 합)
-        const c = colNo(col);
-        for (const m of merges) {
-          const [, a, ra, b, rb] = /ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(m) || [];
-          if (a && r >= +ra && r <= +rb && c >= colNo(a) && c <= colNo(b)) { let w = 0; for (let k = colNo(a); k <= colNo(b); k++) w += widths[k] || 9; return w; }
-        }
-        return widths[c] || 9;
-      };
-      const MAX_ROW_HT = 409;   // Excel 단일 행 최대 높이 한도 (409.5pt)
-      const fontSzOf = sIdx => {
-        const m = /<sz\b[^>]*\bval="([\d.]+)"/.exec(cellFonts[sIdx] || "");
-        return m ? Number(m[1]) : 11;
-      };
-      const fitHeight = (rowXml, r) => {
-        let need = 1, maxSz = 11;
-        let estPt = 0;
-        for (const [col, t, sIdx] of filled) {
-          const sz = fontSzOf(sIdx);
-          // Excel 열 너비는 기본 11pt 기준이므로 9pt 등 작은 폰트는 보수적 비율(최대 1.18배)로 유효 폭 보정
-          const scale = sz > 0 && sz < 11 ? Math.min(1.18, 11 / sz * 0.96) : (sz > 11 ? 11 / sz : 1);
-          const lines = textLines(t, mergeWidth(col, r) * scale);
-          if (lines > need) { need = lines; maxSz = sz; }
-          const linePt = sz <= 9 ? 13.5 : (sz <= 10 ? 14.2 : 15);
-          estPt = Math.max(estPt, lines * linePt + 8);
-        }
-        filled = [];
-        if (need <= 1) return rowXml;
-        const cur = Number((/^<row\b[^>]*\bht="([\d.]+)"/.exec(rowXml) || [])[1] || 15);
-        const est = estPt > cur * 0.92 ? estPt + (cur >= 60 ? 12 : 4) : estPt;
-        const ht = Math.min(MAX_ROW_HT, Math.max(cur, Math.ceil(est * 4) / 4));
-        if (ht <= cur) return rowXml;
-        return rowXml.replace(/^<row\b[^>]*>/, tag => tag.replace(/\s+(ht|customHeight)="[^"]*"/g, "").replace(/>$/, ` ht="${ht}" customHeight="1">`));
-      };
-      xml = xml.replace(/<sheetData>([\s\S]*?)<\/sheetData>/, (m, body) => {
-        const rows = body.match(ROW) || [], out = [];
-        for (let i = 0; i < rows.length; i++) {
-          const r = rowNo(rows[i]), b = blockOf(blocks, r);
-          if (!b) { filled = []; out.push(fitHeight(renumber(rows[i], newRow(r)).replace(CELL, c => fillCell(c, null, null, f => shiftFormula(f, sname, r, 0, blocksOf))), r)); continue; }
-          const group = [];
-          while (i < rows.length && rowNo(rows[i]) <= b.end) group.push(rows[i++]);
-          i--;
-          const items = vals[b.list].length ? vals[b.list] : [null], h = b.end - b.start + 1;
-          items.forEach((it, j) => group.forEach(rowXml => {
-            const rr = rowNo(rowXml);
-            filled = [];
-            out.push(fitHeight(renumber(rowXml, newRow(rr) + j * h).replace(CELL, c => fillCell(c, b.list, it, f => shiftFormula(f, sname, rr, j, blocksOf))), rr));
-          }));
-        }
-        return `<sheetData>${out.join("")}</sheetData>`;
-      });
-      const shiftRef = ref => ref.replace(/(\$?[A-Z]+\$?)(\d+)/g, (m, col, row) => `${col}${newRow(Number(row))}`);
-      if (blocks.some(b => b.n > 1)) {
-        xml = xml.replace(/<mergeCells\b[^>]*>([\s\S]*?)<\/mergeCells>/, (m, body) => {
-          const refs = (body.match(/<mergeCell\b[^>]*\bref="([^"]+)"/g) || []).map(t => /ref="([^"]+)"/.exec(t)[1]);
-          const out = [];
-          refs.forEach(ref => {
-            const [a, b] = ref.split(":"), ra = Number(/\d+/.exec(a)[0]), rb = Number(/\d+/.exec(b || a)[0]);
-            const bl = blockOf(blocks, ra);
-            if (bl && rb <= bl.end) { const h = bl.end - bl.start + 1; for (let j = 0; j < bl.n; j++) out.push(`${a.replace(/\d+/, newRow(ra) + j * h)}:${(b || a).replace(/\d+/, newRow(rb) + j * h)}`); }
-            else { const be = blockOf(blocks, rb), grow = be && ra < be.start ? extraOf(be) : 0; out.push(`${a.replace(/\d+/, newRow(ra))}:${(b || a).replace(/\d+/, newRow(rb) + grow)}`); }
-          });
-          return `<mergeCells count="${out.length}">${out.map(r => `<mergeCell ref="${r}"/>`).join("")}</mergeCells>`;
-        });
-        xml = xml.replace(/<dimension\b[^>]*\/>/, "").replace(/\bsqref="([^"]+)"/g, (m, v) => `sqref="${shiftRef(v)}"`);
+  }
+
+  // 템플릿 좌표의 칸 너비를 알려 주는 함수 (병합이면 합)
+  function widthReader(xml) {
+    const widths = {};
+    ((/<cols>([\s\S]*?)<\/cols>/.exec(xml) || [])[1] || "").replace(/<col\b[^>]*\/>/g, t => {
+      const a = Number((/\bmin="(\d+)"/.exec(t) || [])[1]), b = Number((/\bmax="(\d+)"/.exec(t) || [])[1]), w = Number((/\bwidth="([\d.]+)"/.exec(t) || [])[1] || 9);
+      for (let c = a; c <= b; c++) widths[c] = w;
+      return t;
+    });
+    const merges = ((/<mergeCells\b[^>]*>([\s\S]*?)<\/mergeCells>/.exec(xml) || [])[1] || "").match(/ref="[^"]+"/g) || [];
+    return (col, r) => {
+      const c = colNo(col);
+      for (const m of merges) {
+        const [, a, ra, b, rb] = /ref="([A-Z]+)(\d+):([A-Z]+)(\d+)"/.exec(m) || [];
+        if (a && r >= +ra && r <= +rb && c >= colNo(a) && c <= colNo(b)) { let w = 0; for (let k = colNo(a); k <= colNo(b); k++) w += widths[k] || 9; return w; }
       }
-      blocksOf[sname].shiftRef = shiftRef;
-      files[n] = new TextEncoder().encode(xml);
+      return widths[c] || 9;
+    };
+  }
+
+  function fontSize(X, sIdx) {
+    const m = /<sz\b[^>]*\bval="([\d.]+)"/.exec(X.cellFonts[sIdx] || "");
+    return m ? Number(m[1]) : 11;
+  }
+
+  // 채운 긴 글이 다 보이게 줄 높이를 늘림
+  function fitHeight(X, widthOf, rowXml, r) {
+    let need = 1, estPt = 0;
+    for (const [col, t, sIdx] of X.filled) {
+      const sz = fontSize(X, sIdx);
+      // Excel 열 너비는 기본 11pt 기준이므로 9pt 등 작은 폰트는 보수적 비율(최대 1.18배)로 유효 폭 보정
+      const scale = sz > 0 && sz < 11 ? Math.min(1.18, 11 / sz * 0.96) : (sz > 11 ? 11 / sz : 1);
+      const lines = textLines(t, widthOf(col, r) * scale);
+      need = Math.max(need, lines);
+      const linePt = sz <= 9 ? 13.5 : (sz <= 10 ? 14.2 : 15);
+      estPt = Math.max(estPt, lines * linePt + 8);
+    }
+    X.filled = [];
+    if (need <= 1) return rowXml;
+    const cur = Number((/^<row\b[^>]*\bht="([\d.]+)"/.exec(rowXml) || [])[1] || 15);
+    const est = estPt > cur * 0.92 ? estPt + (cur >= 60 ? 12 : 4) : estPt;
+    const ht = Math.min(MAX_ROW_HT, Math.max(cur, Math.ceil(est * 4) / 4));
+    if (ht <= cur) return rowXml;
+    return rowXml.replace(/^<row\b[^>]*>/, tag => tag.replace(/\s+(ht|customHeight)="[^"]*"/g, "").replace(/>$/, ` ht="${ht}" customHeight="1">`));
+  }
+
+  // 병합 칸을 복사 · 이동한 줄에 맞춤
+  function moveMerges(xml, blocks, newRow) {
+    return xml.replace(/<mergeCells\b[^>]*>([\s\S]*?)<\/mergeCells>/, (m, body) => {
+      const refs = (body.match(/<mergeCell\b[^>]*\bref="([^"]+)"/g) || []).map(t => /ref="([^"]+)"/.exec(t)[1]);
+      const out = [];
+      refs.forEach(ref => {
+        const [a, b] = ref.split(":"), ra = Number(/\d+/.exec(a)[0]), rb = Number(/\d+/.exec(b || a)[0]);
+        const bl = blockOf(blocks, ra);
+        if (bl && rb <= bl.end) { const h = bl.end - bl.start + 1; for (let j = 0; j < bl.n; j++) out.push(`${a.replace(/\d+/, newRow(ra) + j * h)}:${(b || a).replace(/\d+/, newRow(rb) + j * h)}`); }
+        else { const be = blockOf(blocks, rb), grow = be && ra < be.start ? extraOf(be) : 0; out.push(`${a.replace(/\d+/, newRow(ra))}:${(b || a).replace(/\d+/, newRow(rb) + grow)}`); }
+      });
+      return `<mergeCells count="${out.length}">${out.map(r => `<mergeCell ref="${r}"/>`).join("")}</mergeCells>`;
     });
-    // 3) 수식 계산 → 수식 칸에 값 · 검증 시트
+  }
+
+  // 시트 하나 채우기
+  function fillSheet(X, n) {
+    const sname = X.nameOf(n), blocks = X.blocksOf[sname], newRow = newRowOf(blocks);
+    X.quiet = sname === CHECK_SHEET;
+    let xml = unshare(X.text(n));
+    const widthOf = widthReader(xml);
+    xml = xml.replace(/<sheetData>([\s\S]*?)<\/sheetData>/, (m, body) => {
+      const rows = body.match(ROW) || [], out = [];
+      for (let i = 0; i < rows.length; i++) {
+        const r = rowNo(rows[i]), b = blockOf(blocks, r);
+        if (!b) { X.filled = []; out.push(fitHeight(X, widthOf, renumber(rows[i], newRow(r)).replace(CELL, c => fillCell(X, c, null, null, f => shiftFormula(f, sname, r, 0, X.blocksOf))), r)); continue; }
+        const group = [];
+        while (i < rows.length && rowNo(rows[i]) <= b.end) group.push(rows[i++]);
+        i--;
+        const items = X.vals[b.list].length ? X.vals[b.list] : [null], h = b.end - b.start + 1;
+        items.forEach((it, j) => group.forEach(rowXml => {
+          const rr = rowNo(rowXml);
+          X.filled = [];
+          out.push(fitHeight(X, widthOf, renumber(rowXml, newRow(rr) + j * h).replace(CELL, c => fillCell(X, c, b.list, it, f => shiftFormula(f, sname, rr, j, X.blocksOf))), rr));
+        }));
+      }
+      return `<sheetData>${out.join("")}</sheetData>`;
+    });
+    const shiftRef = ref => ref.replace(/(\$?[A-Z]+\$?)(\d+)/g, (m, col, row) => `${col}${newRow(Number(row))}`);
+    if (blocks.some(b => b.n > 1)) {
+      xml = moveMerges(xml, blocks, newRow).replace(/<dimension\b[^>]*\/>/, "").replace(/\bsqref="([^"]+)"/g, (m, v) => `sqref="${shiftRef(v)}"`);
+    }
+    blocks.shiftRef = shiftRef;
+    X.files[n] = encText(xml);
+  }
+
+  // 수식을 계산해 수식 칸에 값을 넣음 → { book, ev }
+  function writeFormulas(X) {
     const book = {};
-    sheetFiles.forEach(n => { book[nameOf(n)] = sheetCells(text(n), shared); });
+    X.sheetFiles.forEach(n => { book[X.nameOf(n)] = sheetCells(X.text(n), X.shared); });
     const ev = Fm.evaluate(book);
-    sheetFiles.forEach(n => {
-      const got = ev.values[nameOf(n)];
+    X.sheetFiles.forEach(n => {
+      const got = ev.values[X.nameOf(n)];
       if (!got) return;
-      files[n] = new TextEncoder().encode(text(n).replace(CELL, cXml => {
+      X.files[n] = encText(X.text(n).replace(CELL, cXml => {
         const ref = (/^<c\b[^>]*?\br="([A-Z]+\d+)"/.exec(cXml) || [])[1];
         return ref && has(got, ref) && /<f\b/.test(cXml) ? withValue(cXml, got[ref]) : cXml;
       }));
     });
+    return { book, ev };
+  }
+
+  // 숨긴 검증 시트: 양식 수식 값(B)과 프로그램 값(C) 비교
+  function checkSheet(book, ev) {
     const items = [];
     const cs = book[CHECK_SHEET];
     if (cs) Object.keys(cs).filter(ref => /^B\d+$/.test(ref) && cs[ref].f !== undefined).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1))).forEach(ref => {
@@ -664,26 +691,47 @@ var XlsxTemplate = (function () {
       const ok = typeof got === "number" && (want === null || want === undefined || want === "" || typeof want === "number") && near(got, prog);
       items.push({ name, sheet: got === undefined ? null : Fm.isErr(got) ? got.v : got, program: want === undefined ? null : want, ok });
     });
-    const check = { items, failed: items.filter(x => !x.ok), problems: ev.problems };
-    if (wbName) {
-      let w = text(wbName);
-      w = w.replace(/(<definedName\b[^>]*>)([\s\S]*?)(<\/definedName>)/g, (m, a, body, c) => {
-        const val = xmlUnesc(body).replace(/('?)([^'!,]+)\1!([^,]+)/g, (mm, q, sh, ref) => (blocksOf[sh] && blocksOf[sh].shiftRef ? `${q}${sh}${q}!${blocksOf[sh].shiftRef(ref)}` : mm));
-        return `${a}${xmlEsc(val)}${c}`;
-      });
-      if (/<calcPr\b/.test(w)) w = w.replace(/<calcPr\b([^>]*?)(\/?)>/, (m, a, sl) => `<calcPr${a.replace(/\s+fullCalcOnLoad="[^"]*"/, "")} fullCalcOnLoad="1"${sl}>`);
-      else if (/<\/definedNames>/.test(w)) w = w.replace("</definedNames>", `</definedNames><calcPr fullCalcOnLoad="1"/>`);
-      else w = w.replace("</sheets>", `</sheets><calcPr fullCalcOnLoad="1"/>`);
-      files[wbName] = new TextEncoder().encode(w);
-    }
-    const chain = find("xl/calcChain.xml");
-    const keep = names.filter(n => n !== chain);
+    return { items, failed: items.filter(x => !x.ok), problems: ev.problems };
+  }
+
+  // 통합 문서: 이름 정의(인쇄 영역)를 옮긴 줄에 맞추고, 열 때 다시 계산하게
+  function fixWorkbook(X) {
+    if (!X.wbName) return;
+    let w = X.text(X.wbName);
+    w = w.replace(/(<definedName\b[^>]*>)([\s\S]*?)(<\/definedName>)/g, (m, a, body, c) => {
+      const val = xmlUnesc(body).replace(/('?)([^'!,]+)\1!([^,]+)/g, (mm, q, sh, ref) => (X.blocksOf[sh] && X.blocksOf[sh].shiftRef ? `${q}${sh}${q}!${X.blocksOf[sh].shiftRef(ref)}` : mm));
+      return `${a}${xmlEsc(val)}${c}`;
+    });
+    if (/<calcPr\b/.test(w)) w = w.replace(/<calcPr\b([^>]*?)(\/?)>/, (m, a, sl) => `<calcPr${a.replace(/\s+fullCalcOnLoad="[^"]*"/, "")} fullCalcOnLoad="1"${sl}>`);
+    else if (/<\/definedNames>/.test(w)) w = w.replace("</definedNames>", `</definedNames><calcPr fullCalcOnLoad="1"/>`);
+    else w = w.replace("</sheets>", `</sheets><calcPr fullCalcOnLoad="1"/>`);
+    X.files[X.wbName] = encText(w);
+  }
+
+  // 예전 계산 순서 표는 뺌 (Excel 이 다시 만듦) → 남길 파일 이름
+  function dropCalcChain(X) {
+    const chain = X.find("xl/calcChain.xml");
+    const keep = X.names.filter(n => n !== chain);
     if (chain) {
-      const ct = find("[Content_Types].xml");
-      if (ct) files[ct] = new TextEncoder().encode(text(ct).replace(/<Override\b[^>]*calcChain[^>]*\/>/, ""));
-      if (relName) files[relName] = new TextEncoder().encode(text(relName).replace(/<Relationship\b[^>]*calcChain[^>]*\/>/, ""));
+      const ct = X.find("[Content_Types].xml");
+      if (ct) X.files[ct] = encText(X.text(ct).replace(/<Override\b[^>]*calcChain[^>]*\/>/, ""));
+      if (X.relName) X.files[X.relName] = encText(X.text(X.relName).replace(/<Relationship\b[^>]*calcChain[^>]*\/>/, ""));
     }
-    return { blob: zip(keep.map(n => ({ name: n, data: files[n] }))), used: [...used], unknown: [...unknown], empty: [...empty], check };
+    return keep;
+  }
+
+  // 양식(xlsx)을 채워 새 파일(Blob)로. → { blob, used, unknown, empty, check }
+  //  {{이름}} 값 하나 · {{묶음.이름}} 묶음 값 · {{목록.이름}} 반복 — 같은 목록을 쓰는 이웃 줄들은 한 묶음으로 항목마다 복사
+  //  글과 섞인 칸의 자리표시가 모두 빈 값이면 칸을 비움 (예: "▶ {{안건.결정}}")
+  //  채운 긴 글 · 여러 줄 글은 칸(병합 포함) 너비에 맞춰 줄 높이를 늘림
+  async function fill(src, vals) {
+    const X = await openForm(src, vals);
+    findBlocks(X);
+    X.sheetFiles.forEach(n => fillSheet(X, n));
+    const { book, ev } = writeFormulas(X), check = checkSheet(book, ev);
+    fixWorkbook(X);
+    const keep = dropCalcChain(X);
+    return { blob: zip(keep.map(n => ({ name: n, data: X.files[n] }))), used: [...X.used], unknown: [...X.unknown], empty: [...X.empty], check };
   }
 
   return { fill, zip, unzip, xmlEsc, xmlUnesc, Formula: Fm, CHECK_SHEET };

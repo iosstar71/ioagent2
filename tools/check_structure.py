@@ -8,7 +8,8 @@ Checks
   3. Old field names / values that were replaced by the standard (targetDate, closedDate, assignee, "진행중" ...),
      counted per file — must not go up (Excel upload aliases that read old files are the only allowed uses).
   4. Dead or risky code, always 0: screen ids that no screen has, functions nobody calls, fixed dates used as a default,
-     role names compared outside the files that define roles (read the permission table), same 10 lines written twice.
+     role names compared outside the files that define roles (read the permission table), same 10 lines written twice,
+     a named function longer than 150 lines, a source file longer than 800 lines (split by meaning, same object).
      Keep a line on purpose with  debt-ok: reason
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
@@ -122,6 +123,21 @@ ROLE_OK = {"access-control.js", "access-ui.js", "project-context.js", "project-t
            "user-admin.js", "excel-import.js", "wbs-template.js", "simple-dashboard-v2.js", "milestone-sections.js"}
 
 
+LONG_FN, LONG_FILE = 150, 800
+FN_HEAD = re.compile(r"^( *)(?:async )?(?:function\s+)?(?:const |let |var )?(?:B\.)?(?!if\b|for\b|while\b|switch\b|catch\b|with\b)([A-Za-z_$][\w$.]*)(?:\(.*\) \{|\s*[=:]\s*(?:async )?(?:function\b.*\{|\([^()]*(?:\([^()]*\)[^()]*)*\) => \{|[\w$]+ => \{))\s*(?://.*)?$")
+
+
+def long_functions(rel, lines):
+    """Named functions over LONG_FN lines: from the head to the first closing brace at the same indent (module wrappers have no name)."""
+    out = []
+    for i, l in enumerate(lines):
+        m = FN_HEAD.match(l)
+        if not m or "debt-ok" in l: continue
+        end = next((j for j in range(i + 1, len(lines)) if lines[j].startswith(m[1] + "}")), i)
+        if end - i + 1 > LONG_FN: out.append(f"{rel}:{i + 1}: {m[2]} is {end - i + 1} lines long (over {LONG_FN} - split it by meaning)")
+    return out
+
+
 def quality_errors():
     """Rules that must stay at 0 (whole program, both editions)."""
     errs, src = [], {}
@@ -137,6 +153,9 @@ def quality_errors():
     blocks = {}
     for p, s in src.items():
         rel, lines = p.relative_to(ROOT), s.split("\n")
+        errs += long_functions(rel, lines)
+        if len(lines) > LONG_FILE and p.name != "lists.js":   # lists.js = 목록 정의 표(자료)
+             errs.append(f"{rel}: {len(lines)} lines (over {LONG_FILE} - split it by feature)")
         for i, l in enumerate(lines):
             if "debt-ok" in l: continue
             for x in re.findall(r'getElementById\("([^"]+)"\)', l):

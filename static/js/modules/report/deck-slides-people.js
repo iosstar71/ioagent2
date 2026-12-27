@@ -120,174 +120,219 @@ Object.assign(ExecDeck.SLIDES, {
       addSlide({ name: "도메인별 서브시스템 요약", els });
     }
   },
+  // 서브시스템별 주간보고 (한 서브시스템 = 한 장, 넘치면 (계속) 장)
   sys(K) {
-    const { c, opt } = K;
-    const { W, on, rmStyle, TYPO, CLR, T, R, p, num, pageTitle, rateLevel, rateColor, refDate, axis, xOf, wbsAll, headA4, drawTable, addSlide, drawRoadmapLane, phasesOf, hasCross, slides, toc, rows } = K;
-    const sysStart = slides.length + 1;
-    if (on("sys") && c.sysReps.length) toc.push(["서브시스템별 주간보고", sysStart]);
-    (on("sys") ? c.sysReps : []).forEach(rep => {
-      const sys = rep.scopeValue, snap = rep.snapshot || c.data;
-      const row = rows.find(r => r[1] === sys) || [];
-      const sp = num(row[6]), sa = num(row[7]), sr = Metrics.achv(sp, sa), sDel = parseInt(row[9], 10) || 0;
-      const baseSysTitle = `[${sys}] 서브시스템 주간보고`;
-      const curAll = rep.currentWeekTasks || [], nxtAll = rep.nextWeekTasks || [];
-      const cnt = (list, s) => list.filter(t => t.status === s).length;
-      const mtgCur = (snap.meetingsCur || []).filter(x => x.system === sys);
-      const vocs = (snap.vocs || []).filter(v => v.system === sys);
-      const mtgNxt = (snap.meetingsNext || []).filter(x => x.system === sys);
-      const hasIssue = rep.issuesNotes && rep.issuesNotes.trim() && rep.issuesNotes.trim() !== "특이사항 없음";
-
-      // 첫 장 위: 미니 로드맵 · 단계 진척 표
-      //  L3 가 많거나 단계가 겹치면 로드맵을 높임 (dy) — 아래 네 칸은 그만큼 낮아짐
-      const many = phasesOf(sys).some(ph => wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".")).length > 4);
-      const dy = rmStyle !== "gantt" && opt.roadmapLevel !== 2 && (many || hasCross(sys)) ? 0.56 : 0;
-      const drawTop = els => {
-        const rmx = 0.36, rmy = 0.84, rmw = 6.08, rmh = 1.22 + dy;
-        els.push(R(rmx, rmy, rmw, rmh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
-        const mgx = rmx + 0.10, mgw = rmw - 0.20;
-        const mTlX = rmStyle === "gantt" ? (mgx + 1.10) : mgx;
-        const mTlW = rmStyle === "gantt" ? (mgw - 1.10 - 0.68) : mgw;
-        axis.cells.forEach((c2, i) => {
-          const mx = mTlX + mTlW * c2.x0;
-          if (c2.label) els.push(T(mx, rmy + 0.02, mTlW * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.6, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
-          if (i > 0) els.push(R(mx, rmy + 0.21, 0.008, rmh - 0.25, CLR.LINE));
-        });
-        els.push(R(mTlX, rmy + 0.21, mTlW, 0.01, CLR.LINE));
-        drawRoadmapLane(els, mgx, rmy + 0.22, mgw, rmh - 0.36, sys, true, { full: true });
-        const mRefX = mTlX + mTlW * xOf(refDate);
-        els.push(R(mRefX, rmy + 0.21, 0.018, rmh - 0.23, CLR.REF));
-        els.push(R(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, CLR.REF, { shape: "round", pill: true }));
-        els.push(T(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, [p(`기준일 ${refDate.slice(5)}`, 6.5, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
-
-        // 우측 단계별 진척률: 현재 진행 또는 지연(계획상 완료/착수이나 실적 < 100%) 단계만 표시
-        const tx = 6.58, tw = W - tx - 0.36;
-        const allSysPhases = wbsAll.filter(t => t && t.system === sys && t.level === 2);
-        const activeSysPhases = allSysPhases.filter(ph => {
-          const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
-          return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
-        });
-        const sysPhases = (activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1)).slice(0, 3);
-        const phRows = sysPhases.map(ph => {
-          const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
-          const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
-          const period = `${String(ph.pStart || "").slice(5).replace(/-/g, ".")}~${String(ph.pEnd || "").slice(5).replace(/-/g, ".")}`;
-          return [{ text: ph.name, align: "l", bold: true }, period, `${pp}%`, `${pa}%`, pr === null ? "-" : { text: `${pr}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
-        });
-        const rootWbs = wbsAll.find(t => t && t.system === sys && t.level === 1);
-        const totPeriod = rootWbs ? `${String(rootWbs.pStart || "").slice(5).replace(/-/g, ".")}~${String(rootWbs.pEnd || "").slice(5).replace(/-/g, ".")}` : "-";
-        phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: `${sr}%`, bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
-        // 단계 이름이 길어 줄이 늘면 글자를 한 단계씩 작게 (자르지 않음) — 로드맵 상자 높이 안에 들도록
-        const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
-        const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;
-        drawTable(els, tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, phSize + 0.5), size: phSize, maxY: 99 });
-        els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`가중치 ${WBSEngine.sysWeightText(sys)} · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
-      };
-
-      // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)
-      //  칸 높이는 고정, 글이 넘치면 넘친 줄부터 다음 장의 같은 칸으로 (글자는 줄이거나 자르지 않음)
-      // VOC (Metrics.vocWeekly): 건수 줄은 늘 적고(VOC 가 하나도 없으면 VOC 줄 자체를 적지 않음), 신규(진행 상태 제외)는 모두,
-      //  진행(그 주 접수여도)은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
-      const vw = Metrics.vocWeekly(vocs, rep.startDate, rep.endDate, refDate);
-      const vocTag = v => `${Metrics.vocSevere(v) ? "[심각] " : ""}${Metrics.vocLate(v, refDate) ? "[지연] " : ""}`;
-      const vocColor = v => (Metrics.vocSevere(v) || Metrics.vocLate(v, refDate) ? CLR.RED : CLR.BODY);
-      const more = n => (n > 0 ? [p(`외 ${n}건 생략`, TYPO.BODY, { color: CLR.MUTE })] : []);
-      const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
-      const gap = () => p(" ", B);   // Task 묶음과 VOC 묶음 사이 빈 줄 (사용자 요청)
-      const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
-        .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행")} · 지연 ${cnt(curAll, "지연")}`)])
-        .concat(curAll.map(t => { const d = this.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
-        .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
-          .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
-          .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
-          .concat(more(vw.progMore)) : []);
-      const nxtLines = (rep.nextWeekSummary && rep.nextWeekSummary.trim() ? [p(`[담당자 요약] ${rep.nextWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
-        .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
-        .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
-        .concat(vw.openN ? [gap(), head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
-          .concat(vw.next.map(v => item(`${vocTag(v)}${v.title}${v.dueDate ? ` (목표 ${String(v.dueDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`, { color: vocColor(v) })))
-          .concat(more(vw.nextMore)) : []);
-      const mtgLines = [head(`금주 회의 ${mtgCur.length}건`)]
-        .concat(mtgCur.length ? mtgCur.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.status ? ` (${x.status})` : ""}`)) : [item("금주 진행 회의 없음", { color: CLR.MUTE })]);
-      const mtgNLines = [head(`차주 예정 회의 ${mtgNxt.length}건`)]
-        .concat(mtgNxt.length ? mtgNxt.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.startTime ? ` (${x.startTime})` : ""}`)) : [item("차주 예정 회의 없음", { color: CLR.MUTE })]);
-
-      const CT = { pad: 0.06 }, cpd = ExecDeck._cellPad(CT), HEADH = 0.28;
-      const room = h => h - HEADH - cpd.y * 2 - 0.01, inner = w => w - cpd.x * 2;
-      const split = (lines, w, h) => ExecDeck.splitParas(lines, inner(w), room(h));
-      const cardTbl = (els, x, y, w, h, title, lines) => els.push(ExecDeck.table(x, y, [w], [
-        { h: HEADH, cells: [{ fill: CLR.BG_TH, line: CLR.LINE_D, paras: [p(title, TYPO.TH, { bold: true, color: CLR.INK })] }] },
-        { h: h - HEADH, cells: [{ fill: "FFFFFF", line: CLR.LINE_D, anchor: "t", paras: lines.length ? lines : [p("추가 항목 없음", B, { color: CLR.MUTE })] }] }
-      ], CT));
-      const issueBar = els => {
-        els.push(R(0.36, 6.66, W - 0.72, 0.38, CLR.ORG_BG, { shape: "round", line: CLR.ORG }));
-        els.push(R(0.36, 6.66, 0.06, 0.38, CLR.RED));
-        els.push(T(0.50, 6.66, W - 0.94, 0.38, this.fit([p(`⚠ 현안 · 지원 요청 : ${rep.issuesNotes}`, B, { bold: true, color: CLR.WARN })], W - 0.94, 0.34), { anchor: "ctr" }));
-      };
-
-      // 쪽 나누기: 첫 장 (로드맵 + 네 칸) → 다 들어가면 한 장. 넘친 글은 다음 장의 두 칸(금주 · 차주)으로, 넘친 회의는 그 칸 뒤에 이어서
-      const colW = 5.00, rxCol = 5.48, CW1 = 5.10, CW2 = 4.87;
-      const first = issue => {
-        const midH = (issue ? 4.14 : 4.62) - dy, topH = (issue ? 2.86 : 3.24) - dy * 0.7, botH = midH - topH - 0.10;
-        return { topH, botH, c: split(curLines, colW, topH), n: split(nxtLines, colW, topH), mc: split(mtgLines, colW, botH), mn: split(mtgNLines, colW, botH) };
-      };
-      const done = f => !f.c.rest.length && !f.n.rest.length && !f.mc.rest.length && !f.mn.rest.length;
-      let f1 = first(hasIssue);
-      const pages = [];
-      if (done(f1)) pages.push({ f1, issue: hasIssue });
-      else {
-        // 한 장에 안 들어가면: 첫 장은 Task · VOC 칸만 (회의 칸 없이 높이를 다 씀), 회의 일정 · 현안은 다음 장(넘친 글 아래)에 (사용자 요청)
-        const fullH = 4.62 - dy, gap = 0.10, TOPY = 1.14, BOTY = 7.04, issH = hasIssue ? 0.48 : 0;
-        const need = (lines, w) => (lines.length ? HEADH + ExecDeck.parasH(lines, inner(w)) + cpd.y * 2 + 0.02 : 0);
-        const fA = { topH: fullH, c: split(curLines, colW, fullH), n: split(nxtLines, colW, fullH) };
-        pages.push({ f1: fA, issue: false, noMtg: true });
-        let rc = fA.c.rest, rn = fA.n.rest;
-        const mH = Math.max(need(mtgLines, CW1), need(mtgNLines, CW2));
-        const avail = BOTY - TOPY - issH;
-        if (mH > avail) {
-          // 회의가 한 장보다 길면 예전처럼 넘친 글 뒤에 이어 씀
-          rc = rc.concat([head("회의 일정 (금주 실적)")], mtgLines); rn = rn.concat([head("회의 일정 (차주 계획)")], mtgNLines);
-        }
-        for (let guard = 0; guard < 30 && (rc.length || rn.length || mH <= avail); guard++) {
-          const tH = Math.max(need(rc, CW1), need(rn, CW2));
-          if (mH <= avail && tH + (tH ? gap : 0) + mH <= avail) {
-            pages.push({ c: rc, n: rn, h: tH, mtg: { y: TOPY + tH + (tH ? gap : 0), h: avail - tH - (tH ? gap : 0) }, issue: hasIssue });
-            break;
-          }
-          if (!rc.length && !rn.length) { pages.push({ c: [], n: [], h: 0, issue: hasIssue }); break; }
-          const fullC = BOTY - TOPY - (mH > avail ? issH : 0), a = split(rc, CW1, fullC), b = split(rn, CW2, fullC);
-          if (!a.rest.length && !b.rest.length && mH > avail) { pages.push({ c: a.head, n: b.head, h: fullC, issue: hasIssue }); break; }
-          pages.push({ c: a.head, n: b.head, h: fullC, issue: false });
-          rc = a.rest; rn = b.rest;
-        }
-      }
-      pages.forEach((pg, pIdx) => {
-        const els = headA4(pageTitle(baseSysTitle, pIdx, pages.length)), cont = pages.length > 1 && pIdx < pages.length - 1 ? " (계속)" : "";
-        if (pg.f1) {
-          drawTop(els);
-          const midTop = 2.42 + dy, f = pg.f1;
-          els.push(T(0.36, 2.16 + dy, colW, 0.22, [p("■ 금주 실적 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          els.push(T(rxCol, 2.16 + dy, colW, 0.22, [p("■ 차주 계획 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          cardTbl(els, 0.36, midTop, colW, f.topH, `Task 진행 및 VOC 현황${cont}`, f.c.head);
-          cardTbl(els, rxCol, midTop, colW, f.topH, `Task 계획 및 VOC 조치 계획${cont}`, f.n.head);
-          if (!pg.noMtg) {
-            cardTbl(els, 0.36, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (금주 실적)${f.mc.rest.length ? " (계속)" : ""}`, f.mc.head);
-            cardTbl(els, rxCol, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (차주 계획)${f.mn.rest.length ? " (계속)" : ""}`, f.mn.head);
-          }
-        } else {
-          els.push(T(0.36, 0.86, CW1, 0.24, [p("■ 금주 실적 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          els.push(T(5.60, 0.86, CW2, 0.24, [p("■ 차주 계획 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
-          if (pg.h > 0) {
-            cardTbl(els, 0.36, 1.14, CW1, pg.h, `Task 진행 및 VOC 현황${cont || " (계속)"}`, pg.c);
-            cardTbl(els, 5.60, 1.14, CW2, pg.h, `Task 계획 및 VOC 조치 계획${cont || " (계속)"}`, pg.n);
-          }
-          if (pg.mtg) {
-            cardTbl(els, 0.36, pg.mtg.y, CW1, pg.mtg.h, "회의 일정 (금주 실적)", mtgLines);
-            cardTbl(els, 5.60, pg.mtg.y, CW2, pg.mtg.h, "회의 일정 (차주 계획)", mtgNLines);
-          }
-        }
-        if (pg.issue) issueBar(els);
-        addSlide({ name: pageTitle(`[${sys}] 주간보고`, pIdx, pages.length), els });
-      });
+    const { c, on, toc, slides, rows, num } = K;
+    if (!on("sys")) return;
+    if (c.sysReps.length) toc.push(["서브시스템별 주간보고", slides.length + 1]);
+    c.sysReps.forEach(rep => {
+      const sys = rep.scopeValue, row = rows.find(r => r[1] === sys) || [];
+      const sp = num(row[6]), sa = num(row[7]), issues = String(rep.issuesNotes || "").trim();
+      const S = { rep, sys, row, sp, sa, sr: Metrics.achv(sp, sa), sDel: parseInt(row[9], 10) || 0, dy: SysPage.extraH(K, sys), hasIssue: issues && issues !== "특이사항 없음" };
+      const L = SysPage.lines(K, S), G = SysPage.boxes(K);
+      SysPage.draw(K, S, L, G, SysPage.pages(K, S, L, G));
     });
   }
 });
+
+// 서브시스템 장의 부품: 로드맵 · 단계 표(위), 글 줄 모으기, 쪽 나누기, 그리기. S = 그 서브시스템의 값, L = 네 칸의 글, G = 칸 그리기 도구
+const SysPage = {
+  // L3 가 많거나 단계가 겹치면 로드맵을 높임 — 아래 네 칸은 그만큼 낮아짐
+  extraH(K, sys) {
+    const { opt, rmStyle, wbsAll, phasesOf, hasCross } = K;
+    const many = phasesOf(sys).some(ph => wbsAll.filter(t => t && t.system === sys && t.level === 3 && String(t.id || "").startsWith(ph.id + ".")).length > 4);
+    return rmStyle !== "gantt" && opt.roadmapLevel !== 2 && (many || hasCross(sys)) ? 0.56 : 0;
+  },
+
+  // 왼쪽 위: 미니 로드맵
+  roadmap(K, S, els) {
+    const { rmStyle, CLR, T, R, p, refDate, axis, xOf, drawRoadmapLane } = K;
+    const { sys, dy } = S;
+    const rmx = 0.36, rmy = 0.84, rmw = 6.08, rmh = 1.22 + dy;
+    els.push(R(rmx, rmy, rmw, rmh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
+    const mgx = rmx + 0.10, mgw = rmw - 0.20;
+    const mTlX = rmStyle === "gantt" ? (mgx + 1.10) : mgx;
+    const mTlW = rmStyle === "gantt" ? (mgw - 1.10 - 0.68) : mgw;
+    axis.cells.forEach((c2, i) => {
+      const mx = mTlX + mTlW * c2.x0;
+      if (c2.label) els.push(T(mx, rmy + 0.02, mTlW * (c2.x1 - c2.x0), 0.18, [p(c2.label, 6.6, { color: CLR.MUTE, align: "ctr" })], { anchor: "ctr" }));
+      if (i > 0) els.push(R(mx, rmy + 0.21, 0.008, rmh - 0.25, CLR.LINE));
+    });
+    els.push(R(mTlX, rmy + 0.21, mTlW, 0.01, CLR.LINE));
+    drawRoadmapLane(els, mgx, rmy + 0.22, mgw, rmh - 0.36, sys, true, { full: true });
+    const mRefX = mTlX + mTlW * xOf(refDate);
+    els.push(R(mRefX, rmy + 0.21, 0.018, rmh - 0.23, CLR.REF));
+    els.push(R(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, CLR.REF, { shape: "round", pill: true }));
+    els.push(T(mRefX - 0.42, rmy + rmh - 0.13, 0.84, 0.18, [p(`기준일 ${refDate.slice(5)}`, 6.5, { bold: true, color: "FFFFFF", align: "ctr" })], { anchor: "ctr" }));
+  },
+
+  // 오른쪽 위: 단계 진척 표
+  phaseTable(K, S, els) {
+    const rmy = 0.84;
+    const { W, TYPO, CLR, T, p, rateLevel, rateColor, wbsAll, drawTable } = K;
+    const { rep, sys, row, sp, sa, sr, sDel } = S;
+    // 우측 단계별 진척률: 현재 진행 또는 지연(계획상 완료/착수이나 실적 < 100%) 단계만 표시
+    const tx = 6.58, tw = W - tx - 0.36;
+    const allSysPhases = wbsAll.filter(t => t && t.system === sys && t.level === 2);
+    const activeSysPhases = allSysPhases.filter(ph => {
+      const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
+      return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
+    });
+    const sysPhases = (activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1)).slice(0, 3);
+    const phRows = sysPhases.map(ph => {
+      const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
+      const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
+      const period = `${String(ph.pStart || "").slice(5).replace(/-/g, ".")}~${String(ph.pEnd || "").slice(5).replace(/-/g, ".")}`;
+      return [{ text: ph.name, align: "l", bold: true }, period, `${pp}%`, `${pa}%`, pr === null ? "-" : { text: `${pr}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
+    });
+    const rootWbs = wbsAll.find(t => t && t.system === sys && t.level === 1);
+    const totPeriod = rootWbs ? `${String(rootWbs.pStart || "").slice(5).replace(/-/g, ".")}~${String(rootWbs.pEnd || "").slice(5).replace(/-/g, ".")}` : "-";
+    phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: `${sr}%`, bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
+    // 단계 이름이 길어 줄이 늘면 글자를 한 단계씩 작게 (자르지 않음) — 로드맵 상자 높이 안에 들도록
+    const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
+    const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;
+    drawTable(els, tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, phSize + 0.5), size: phSize, maxY: 99 });
+    els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`가중치 ${WBSEngine.sysWeightText(sys)} · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
+  },
+
+  // 네 칸의 글 (금주 실적 · 차주 계획 · 회의 금주 · 회의 차주)
+  lines(K, S) {
+    const { c, TYPO, CLR, p, refDate } = K;
+    const { rep, sys } = S, snap = rep.snapshot || c.data;
+    const curAll = rep.currentWeekTasks || [], nxtAll = rep.nextWeekTasks || [];
+    const cnt = (list, s) => list.filter(t => t.status === s).length;
+    const mtgCur = (snap.meetingsCur || []).filter(x => x.system === sys);
+    const vocs = (snap.vocs || []).filter(v => v.system === sys);
+    const mtgNxt = (snap.meetingsNext || []).filter(x => x.system === sys);
+    // VOC (Metrics.vocWeekly): 건수 줄은 늘 적고(VOC 가 하나도 없으면 VOC 줄 자체를 적지 않음), 신규(진행 상태 제외)는 모두,
+    //  진행(그 주 접수여도)은 심각도 → 지연 순 3건까지 + 「외 N건 생략」. 차주 계획 = 미결을 같은 순서로 3건까지
+    const vw = Metrics.vocWeekly(vocs, rep.startDate, rep.endDate, refDate);
+    const vocTag = v => `${Metrics.vocSevere(v) ? "[심각] " : ""}${Metrics.vocLate(v, refDate) ? "[지연] " : ""}`;
+    const vocColor = v => (Metrics.vocSevere(v) || Metrics.vocLate(v, refDate) ? CLR.RED : CLR.BODY);
+    const more = n => (n > 0 ? [p(`외 ${n}건 생략`, TYPO.BODY, { color: CLR.MUTE })] : []);
+    const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
+    const gap = () => p(" ", B);   // Task 묶음과 VOC 묶음 사이 빈 줄 (사용자 요청)
+    const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
+      .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행")} · 지연 ${cnt(curAll, "지연")}`)])
+      .concat(curAll.map(t => { const d = ExecDeck.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
+      .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
+        .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
+        .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
+        .concat(more(vw.progMore)) : []);
+    const nxtLines = (rep.nextWeekSummary && rep.nextWeekSummary.trim() ? [p(`[담당자 요약] ${rep.nextWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
+      .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
+      .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
+      .concat(vw.openN ? [gap(), head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
+        .concat(vw.next.map(v => item(`${vocTag(v)}${v.title}${v.dueDate ? ` (목표 ${String(v.dueDate).slice(5)})` : ""}${v.action ? ` — ${v.action}` : ""}`, { color: vocColor(v) })))
+        .concat(more(vw.nextMore)) : []);
+    const mtgLines = [head(`금주 회의 ${mtgCur.length}건`)]
+      .concat(mtgCur.length ? mtgCur.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.status ? ` (${x.status})` : ""}`)) : [item("금주 진행 회의 없음", { color: CLR.MUTE })]);
+    const mtgNLines = [head(`차주 예정 회의 ${mtgNxt.length}건`)]
+      .concat(mtgNxt.length ? mtgNxt.map(x => item(`${String(x.date || "").slice(5)} ${x.title}${x.startTime ? ` (${x.startTime})` : ""}`)) : [item("차주 예정 회의 없음", { color: CLR.MUTE })]);
+    return { curLines, nxtLines, mtgLines, mtgNLines };
+  },
+
+  // 아래: 금주 실적 · 차주 계획 · 회의 일정 칸 — 칸마다 머리 행 + 여러 줄 글 한 칸의 표 (예전 모양 그대로)
+  //  칸 높이는 고정, 글이 넘치면 넘친 줄부터 다음 장의 같은 칸으로 (글자는 줄이거나 자르지 않음)
+  boxes(K) {
+    const { TYPO, CLR, p } = K;
+    const B = TYPO.BODY;
+    const CT = { pad: 0.06 }, cpd = ExecDeck._cellPad(CT), HEADH = 0.28;
+    const room = h => h - HEADH - cpd.y * 2 - 0.01, inner = w => w - cpd.x * 2;
+    const split = (lines, w, h) => ExecDeck.splitParas(lines, inner(w), room(h));
+    const cardTbl = (els, x, y, w, h, title, lines) => els.push(ExecDeck.table(x, y, [w], [
+      { h: HEADH, cells: [{ fill: CLR.BG_TH, line: CLR.LINE_D, paras: [p(title, TYPO.TH, { bold: true, color: CLR.INK })] }] },
+      { h: h - HEADH, cells: [{ fill: "FFFFFF", line: CLR.LINE_D, anchor: "t", paras: lines.length ? lines : [p("추가 항목 없음", B, { color: CLR.MUTE })] }] }
+    ], CT));
+    return { cardTbl, split, inner, cpd, HEADH, colW: 5.00, rxCol: 5.48, CW1: 5.10, CW2: 4.87 };
+  },
+
+  // 현안 · 지원 요청 띠 (맨 아래)
+  issueBar(K, S, els) {
+    const { W, TYPO, CLR, T, R, p } = K;
+    const { rep } = S;
+    els.push(R(0.36, 6.66, W - 0.72, 0.38, CLR.ORG_BG, { shape: "round", line: CLR.ORG }));
+    els.push(R(0.36, 6.66, 0.06, 0.38, CLR.RED));
+    els.push(T(0.50, 6.66, W - 0.94, 0.38, ExecDeck.fit([p(`⚠ 현안 · 지원 요청 : ${rep.issuesNotes}`, TYPO.BODY, { bold: true, color: CLR.WARN })], W - 0.94, 0.34), { anchor: "ctr" }));
+  },
+
+  // 쪽 나누기: 첫 장 (로드맵 + 네 칸) → 다 들어가면 한 장. 넘친 글은 다음 장의 두 칸(금주 · 차주)으로, 넘친 회의는 그 칸 뒤에 이어서
+  pages(K, S, L, G) {
+    const { p, TYPO, CLR } = K, head = text => p(text, TYPO.BODY, { bold: true, color: CLR.INK });
+    const { dy, hasIssue } = S;
+    const { curLines, nxtLines, mtgLines, mtgNLines } = L;
+    const { split, inner, cpd, HEADH, colW, CW1, CW2 } = G;
+    const first = issue => {
+      const midH = (issue ? 4.14 : 4.62) - dy, topH = (issue ? 2.86 : 3.24) - dy * 0.7, botH = midH - topH - 0.10;
+      return { topH, botH, c: split(curLines, colW, topH), n: split(nxtLines, colW, topH), mc: split(mtgLines, colW, botH), mn: split(mtgNLines, colW, botH) };
+    };
+    const done = f => !f.c.rest.length && !f.n.rest.length && !f.mc.rest.length && !f.mn.rest.length;
+    let f1 = first(hasIssue);
+    const pages = [];
+    if (done(f1)) pages.push({ f1, issue: hasIssue });
+    else {
+      // 한 장에 안 들어가면: 첫 장은 Task · VOC 칸만 (회의 칸 없이 높이를 다 씀), 회의 일정 · 현안은 다음 장(넘친 글 아래)에 (사용자 요청)
+      const fullH = 4.62 - dy, gap = 0.10, TOPY = 1.14, BOTY = 7.04, issH = hasIssue ? 0.48 : 0;
+      const need = (lines, w) => (lines.length ? HEADH + ExecDeck.parasH(lines, inner(w)) + cpd.y * 2 + 0.02 : 0);
+      const fA = { topH: fullH, c: split(curLines, colW, fullH), n: split(nxtLines, colW, fullH) };
+      pages.push({ f1: fA, issue: false, noMtg: true });
+      let rc = fA.c.rest, rn = fA.n.rest;
+      const mH = Math.max(need(mtgLines, CW1), need(mtgNLines, CW2));
+      const avail = BOTY - TOPY - issH;
+      if (mH > avail) {
+        // 회의가 한 장보다 길면 예전처럼 넘친 글 뒤에 이어 씀
+        rc = rc.concat([head("회의 일정 (금주 실적)")], mtgLines); rn = rn.concat([head("회의 일정 (차주 계획)")], mtgNLines);
+      }
+      for (let guard = 0; guard < 30 && (rc.length || rn.length || mH <= avail); guard++) {
+        const tH = Math.max(need(rc, CW1), need(rn, CW2));
+        if (mH <= avail && tH + (tH ? gap : 0) + mH <= avail) {
+          pages.push({ c: rc, n: rn, h: tH, mtg: { y: TOPY + tH + (tH ? gap : 0), h: avail - tH - (tH ? gap : 0) }, issue: hasIssue });
+          break;
+        }
+        if (!rc.length && !rn.length) { pages.push({ c: [], n: [], h: 0, issue: hasIssue }); break; }
+        const fullC = BOTY - TOPY - (mH > avail ? issH : 0), a = split(rc, CW1, fullC), b = split(rn, CW2, fullC);
+        if (!a.rest.length && !b.rest.length && mH > avail) { pages.push({ c: a.head, n: b.head, h: fullC, issue: hasIssue }); break; }
+        pages.push({ c: a.head, n: b.head, h: fullC, issue: false });
+        rc = a.rest; rn = b.rest;
+      }
+    }
+    return pages;
+  },
+
+  draw(K, S, L, G, pages) {
+    const { TYPO, CLR, T, p, pageTitle, headA4, addSlide } = K;
+    const { sys, dy } = S;
+    const { mtgLines, mtgNLines } = L;
+    const { cardTbl, colW, CW1, CW2, rxCol } = G;
+    const baseSysTitle = `[${sys}] 서브시스템 주간보고`;
+    pages.forEach((pg, pIdx) => {
+      const els = headA4(pageTitle(baseSysTitle, pIdx, pages.length)), cont = pages.length > 1 && pIdx < pages.length - 1 ? " (계속)" : "";
+      if (pg.f1) {
+        this.roadmap(K, S, els);
+        this.phaseTable(K, S, els);
+        const midTop = 2.42 + dy, f = pg.f1;
+        els.push(T(0.36, 2.16 + dy, colW, 0.22, [p("■ 금주 실적 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(rxCol, 2.16 + dy, colW, 0.22, [p("■ 차주 계획 (Task · VOC)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+        cardTbl(els, 0.36, midTop, colW, f.topH, `Task 진행 및 VOC 현황${cont}`, f.c.head);
+        cardTbl(els, rxCol, midTop, colW, f.topH, `Task 계획 및 VOC 조치 계획${cont}`, f.n.head);
+        if (!pg.noMtg) {
+          cardTbl(els, 0.36, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (금주 실적)${f.mc.rest.length ? " (계속)" : ""}`, f.mc.head);
+          cardTbl(els, rxCol, midTop + f.topH + 0.10, colW, f.botH, `회의 일정 (차주 계획)${f.mn.rest.length ? " (계속)" : ""}`, f.mn.head);
+        }
+      } else {
+        els.push(T(0.36, 0.86, CW1, 0.24, [p("■ 금주 실적 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(5.60, 0.86, CW2, 0.24, [p("■ 차주 계획 (상세 계속)", TYPO.SUB, { bold: true, color: CLR.INK })]));
+        if (pg.h > 0) {
+          cardTbl(els, 0.36, 1.14, CW1, pg.h, `Task 진행 및 VOC 현황${cont || " (계속)"}`, pg.c);
+          cardTbl(els, 5.60, 1.14, CW2, pg.h, `Task 계획 및 VOC 조치 계획${cont || " (계속)"}`, pg.n);
+        }
+        if (pg.mtg) {
+          cardTbl(els, 0.36, pg.mtg.y, CW1, pg.mtg.h, "회의 일정 (금주 실적)", mtgLines);
+          cardTbl(els, 5.60, pg.mtg.y, CW2, pg.mtg.h, "회의 일정 (차주 계획)", mtgNLines);
+        }
+      }
+      if (pg.issue) this.issueBar(K, S, els);
+      addSlide({ name: pageTitle(`[${sys}] 주간보고`, pIdx, pages.length), els });
+    });
+  }
+};

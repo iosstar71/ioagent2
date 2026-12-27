@@ -40,7 +40,7 @@
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
   | 다시 적용될 일 없는 CSS 선언 지우기 | `python tools/css_dedupe.py` (같은 선택자가 뒤에서 같은 속성을 다시 정하면 앞의 것을 지움 — 화면 그대로) |
   | 화면 그리기 표(탭을 열 때 · 자료가 바뀔 때) | `common/tabs-theme.js` (`ScreenRender.MAP`) — 자료가 바뀌면 보이는 화면만 다시 그림(`MasterSyncEngine.syncAll`) |
-  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록 |
+  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록. 색 값(#hex)은 `themes.css` 의 색 이름 블록(`--slate-50` …)에만 — 다른 CSS 에 쓰면 화면 부채 검사 실패 |
   | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
   | WBS 칸 이름 · 별칭 (한 곳 — 표 머리글 · 상세 패널 · 엑셀 · 엑셀식 편집) | `modules/wbs/wbs-cols.js` (`WbsCols` — 다른 곳에서 열을 정의하면 구조 검사 실패) |
@@ -58,6 +58,8 @@
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
   | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
+| WBS 번호 다시 매기기 (선행 · 연결 따라감) | `modules/wbs/wbs-number.js` (`WBSEngine.sortAndAutoNumber`) |
+| 시험에서만 쓰는 도움 함수 | `tools/tests/e2e/test_kit.js` (`TestKit`) — 프로그램 소스에 두지 않음 |
 | 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
 | VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
 | 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline`), 화면 `baseline-ui.js` (`BaselineUI`) |
@@ -72,11 +74,11 @@
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`DefectList` `PatchList` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | **표 편집 공통 모듈** (고르기 · 복사 · 우클릭 메뉴 · 단축키 · 칸 이동) — 새 표는 `GridSelect.register` 만, 마우스 · 키 · 메뉴 코드를 따로 만들지 않음 | `core/grid-select.js` (`GridSelect` — `MENU` · `able` · `act`), 목록의 행 넣기 · 삭제 · 채우기 · 실행 취소 `core/grid-paste-rows.js` (`GridPaste._begin/_end` · `RowDiff`, 행 기능 없는 표 `rowOps: false`), 붙여넣기 · NEW/EDIT/DUP `core/grid-paste.js` · `grid-paste-view.js`, 시험 `tools/tests/e2e/grid_check.js` |
 | WBS 엑셀 편집 창 (서브시스템 하나 · 레벨 · WBS 정리 → 반영) | 자료 `modules/wbs/wbs-sheet-editor.js` (`tidy` · `needsTidy` · `_commitApply`), 줄 묶음 계산 `wbs-sheet-rows.js` (`WbsSheetRows`), 화면 `wbs-sheet-view.js` |
-| 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 예전 절 · 표지 `milestone-deck.js` (`build` 안의 `B.*`) |
+| 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 기본 장 `milestone-slides.js` (`MilestoneDeck.BASE`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 그리기 도구 · 조립 `milestone-deck.js` (`_tools` · `build`) |
 | PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows`), 주간보고 `deck-kit.js` (`ExecDeck._kit` 의 `drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
 | 보고서 주차 자료 (한 곳 — PPT · 보기 · HTML · 메일 · 보고 화면) | `modules/report/report-data.js` (`ReportData.week` — 보고서 파일이 주차 · 저장본을 따로 모으면 구조 검사 실패) |
 | 엑셀 시트 한 장 (모든 내려받기) · 통합 · 서브시스템 엑셀 올리기 | `ExcelSync.sheetRows` (숫자 칸 `num` · 목록 값 `ListKit.excelValue`), 읽기 `ExcelSync._readBuckets` (종류 · 시트 · 묶음 제목 = `datasets.js` io · `io.wb`) |
-| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | 그리기 도구 · 조립 `modules/report/deck-kit.js` (`ExecDeck._kit` — 표 · 글상자 · 머리줄 · `drawRoadmapLane`, `SLIDE_ORDER`), 장표 부품 `deck-slides-progress/issues/people.js` (`ExecDeck.SLIDES.<장표>(K)` — 자료를 직접 모으지 않음), 결과물 비교 `node tools/tests/deck_snapshot.js --save/--check <f.json>` · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
+| 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | 그리기 도구 · 조립 `modules/report/deck-kit.js` (`ExecDeck._kit` — 표 · 글상자 · 머리줄 · 표지 `COVERS`, `SLIDE_ORDER`), 로드맵 `deck-roadmap.js`, 장표 부품 `deck-slides-progress/issues/people.js` (`ExecDeck.SLIDES.<장표>(K)` — 자료를 직접 모으지 않음), 결과물 비교 `node tools/tests/deck_snapshot.js --save/--check <f.json>` · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
 | [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 내려받기) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
@@ -139,7 +141,7 @@
 - **단위 시험 더하기**: 그 화면의 계산 · 판정 로직을 엔진(`Metrics` 등)으로 옮기며 `tools/tests/unit/run_unit.js` 에 항목을 더한다
 - **조용히 넘기는 오류 금지** (0.9.59 에 0, `check_debt.py` catch): 사용자가 시작한 일은 알림까지 — 그냥 던지면 `UiEvents._failed` 가 알림, 작업 폴더는 `SaveFolder._warnFile`. 배경 작업은 콘솔. 화면 설정값 읽기 · 쓰기는 그대로, 꼭 넘길 곳은 `debt-ok: 이유`
 - **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `python tools/check_types.py` 오류 0 (E2E 가 함께 돌림)
-- **큰 파일 나누기**: 800줄이 넘는 파일(파일 Merge `smart-merge.js` · 게시판 `notice-comm.js` 등)은 그 화면을 고칠 때 기능별 파일로(같은 객체에 `Object.assign` 으로 붙임)
+- **긴 함수 · 큰 파일 금지** (0.9.63 에 0, `check_structure.py`): 이름 있는 함수 150줄 · 파일 800줄을 넘으면 실패 — 뜻 단위로 나눔(같은 객체에 메서드로, 파일은 `Object.assign`)
 - **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
 - **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 0.9.34 에 끝남 (덮어쓰기 0개)
 
