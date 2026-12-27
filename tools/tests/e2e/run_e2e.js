@@ -172,7 +172,7 @@ async function main() {
       for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await AdminMemberList._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
     });
     // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
-    await pm.evaluate(() => SyncManager.save(null, { notify: false }));
+    await pm.evaluate(() => { staffingData.push(StaffList.newRow({ name: "인력시험", subsystem: "W1" })); persistChanges(true); return SyncManager.save(null, { notify: false }); });
     const today = await pm.evaluate(() => DayUtil.today().replace(/-/g, ""));
     const pkg1 = await grab(pm, 'Exchange.send()');
     const j1 = JSON.parse(pkg1.text);
@@ -189,7 +189,7 @@ async function main() {
     const wl = await wa.evaluate(() => (async () => { WorkerPick.setRoleFilter("PL"); await new Promise(r => setTimeout(r, 300)); return { workers: [...document.querySelectorAll("#workerPickList option")].map(o => o.value).join(), proj: document.getElementById("inputLoginProject").selectedOptions[0].textContent }; })());
     check("Member PC: [start from a received file] brings in the project and the member list", wl.workers.includes("wg_a") && wl.proj.includes(j1.projectName), JSON.stringify(wl));
     await pickWorker(wa, "wg_a", PWD);
-    const wst = await wa.evaluate(() => ({ subs: subsystemsMeta.length, wbs: wbsData.length, own: Permission.ownSubsystem() }));
+    const wst = await wa.evaluate(() => ({ subs: subsystemsMeta.length, wbs: wbsData.length, own: Permission.ownSubsystem(), staff: staffingData.length, staffMenu: AuthManager.canAccessTab("LEAD", "tab-staffing") || !!Permission.staffView() }));
     check("Member sees the same project data (own subsystem W1)", wst.subs === 2 && wst.wbs === 4 && wst.own === "W1", JSON.stringify(wst));
     const menuOf = async pg => { await pg.click("#gPkgBtn"); await pg.waitForTimeout(200); const m = await pg.evaluate(() => [...document.querySelectorAll("#gPkgMenu .g-menu-item")].map(b => b.getAttribute("data-click")).join()); await pg.click("#gPkgBtn"); return m; };
     const pmMenu = await menuOf(pm), waMenu = await menuOf(wa);
@@ -213,9 +213,12 @@ async function main() {
     await pm.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (PM 나중 수정)"; wbsData.push({ id: "1.2", level: 2, system: "W1", name: "W1 PM 추가", weight: 0, pProg: 0, aProg: 0 }); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     const kp = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const pl = Exchange.plan(); const r = { keep: pl.wbsData.keep, upd: pl.wbsData.upd, dels: pl.wbsData.dels.map(d => d.label).join() };
       await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.w1 = wbsData.find(t => t.id === "1.1").name; r.kept = !!wbsData.find(t => t.id === "1.2");
-      await Exchange.open(new File([t], "wg_a.json")); Exchange.toggleDel(Exchange.plan().wbsData.dels[0].id, true); await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.gone = !wbsData.find(t => t.id === "1.2"); return r; }, mine.text);
+      await Exchange.open(new File([t], "wg_a.json")); Exchange.toggleDel(Exchange.plan().wbsData.dels[0].id, true); Exchange.toggleSettings(true); await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.gone = !wbsData.find(t => t.id === "1.2");
+      r.staff = staffingData.map(x => x.name).join(); staffingData.length = 0; persistChanges(true); await SyncManager.save(null, { notify: false }); return r; }, mine.text);
     check("Applying an older file keeps my newer rows; my extra rows are deletion candidates, kept unless ticked (ticked = removed)",
       kp.keep >= 1 && kp.upd === 0 && /1\.2/.test(kp.dels) && kp.w1 === "W1 설계 (PM 나중 수정)" && kp.kept && kp.gone, JSON.stringify(kp));
+    check("Staffing stays with PM · PMO: not in the sent file, PL has neither the data nor the menu, applying a PL file with project settings keeps the PM's rows",
+      j1.data.staffingData === undefined && wst.staff === 0 && !wst.staffMenu && kp.staff === "인력시험", JSON.stringify({ wst, kp }));
     // PM → 멤버: W2 · 프로젝트 설정을 고치고 wg_b 암호를 초기화한 파일 → 멤버 PC 는 내 담당 W1 만 빼고 받음, 초기화 표시도 받음
     await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; projectConfig.xchTest = "PM 설정"; const b = projectUsers.find(x => x.empNo === "wg_b"); b.pwdHash = ""; b.pwdTemp = false; b.pwdReset = true; b.pwdAt = AuthManager.pwdStamp(); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
     const pkgDown = await grab(pm, 'Exchange.send()');
@@ -1526,9 +1529,9 @@ async function main() {
       StaffList.actualFromPlan(); await wait(100); closePromptDialog(true); await wait(200);
       o.fill = r.actual["2027-05"] === r.plan["2027-05"] && r.actual["2027-06"] === before && r.actual["2027-07"] === undefined;
       o.tbd = staffingData.some(x => x.empNo === "TBD");
-      // 보는 방식: PM 전체 · PL 담당 인원(실적만) · PMO 전체 · 멤버 없음 — 권한 표 PERMISSIONS.staffing
-      o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing")
-        && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.own.includes("LEAD") && PERMISSIONS.staffing.full.includes("PMO") && PERMISSIONS.write.staffing.includes("PMO") && !PERMISSIONS.write.master.includes("PMO")
+      // 보는 방식: PM · PMO 전체 · PL · 멤버 없음 — 권한 표 PERMISSIONS.staffing
+      o.pmOnly = AuthManager.canAccessTab("PM", "tab-staffing") && !AuthManager.canAccessTab("LEAD", "tab-staffing") && !AuthManager.canAccessTab("MEMBER", "tab-staffing")
+        && PERMISSIONS.staffing.full.includes("PM") && PERMISSIONS.staffing.full.includes("PMO") && PERMISSIONS.write.staffing.includes("PMO") && !PERMISSIONS.write.master.includes("PMO")
         && RowRules.maskName("김철수 선임") === "김*수 선임";
       const keep = JSON.stringify((projectConfig.exportSettings || {}).deck || null), wn = ExecDeck.week();
       DeckSettings.setPreset("detail"); o.notInPreset = !ExecDeck.build(wn).slides.some(x => /투입 인력/.test(x.name));
@@ -1537,7 +1540,7 @@ async function main() {
       projectConfig.exportSettings.deck = JSON.parse(keep) || undefined; if (!projectConfig.exportSettings.deck) delete projectConfig.exportSettings.deck;
       return o;
     });
-    check("StaffList (PM all · PL own people actuals · PMO all): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
+    check("StaffList (PM · PMO all, PL none): sample 9 people, hand-edited plan kept by [Fill plan], [Actual = plan] fills empty months only, PPT slide only when selected",
       stf.rows === 9 && stf.kpi === 5 && stf.manual && stf.fill && stf.tbd && stf.pmOnly && stf.notInPreset && stf.slide, JSON.stringify(stf));
     // 공식 종합보고서: 보고 구분마다 국내 IT 보고서 순서의 목차 · 절 고르기 · 제목 직접 입력 · 장 · 절 · 쪽 번호 자동
     const msd = await sx.evaluate(async () => {

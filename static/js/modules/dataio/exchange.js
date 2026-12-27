@@ -1,7 +1,7 @@
 // =============================================================================
 // [SimpleL] 팀과 주고받기 (Exchange) — [📤 보낼 파일 만들기] · [📥 받은 파일 적용] 두 단추
 // -----------------------------------------------------------------------------
-//  모두(PM · PL · 멤버) 같은 이름의 마스터 파일을 자기 폴더에 둠 (SaveFolder). 주고받는 것은 늘 마스터 전체 사본
+//  모두(PM · PL · 멤버) 같은 이름의 마스터 파일을 자기 폴더에 둠 (SaveFolder). 주고받는 것은 늘 마스터 사본 (투입 인력만 뺌 — PM · PMO 만 보는 자료라 PL · 멤버에게 가지 않게)
 //   - 보낼 파일: <마스터 이름>_<아이디>_<YYYYMMDD>.json — 보낸 사람 · 역할 · 담당 서브시스템을 파일 안(exchange)에 적음
 //       암호: 보낸 사람 본인 암호 해시(memberCredential — 위로 갈 때 쓰임) + 초기화 표시(pwdResets — 아래로 갈 때 쓰임, 해시 없음)
 //   - 받은 파일 적용: 내 마스터에 현행화 (받은 파일로 바꾸지 않음). 고른 서브시스템만
@@ -15,7 +15,7 @@ var Exchange = {
   // 서브시스템마다 나뉘는 자료 (행의 서브시스템 칸)
   SYS_KEYS: { historyData: "system", wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", dependencyData: "system", riskData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
   // 프로젝트 설정 묶음 (위에서 온 파일에서만 기본으로 받음)
-  SETTING_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "staffingData", "noticesData", "communicationsData"],
+  SETTING_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "noticesData", "communicationsData"],
   LABELS: { historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", riskData: "리스크 · 이슈", meetingsData: "회의", weeklyReportsData: "주간보고" },
   _ctx: null,
 
@@ -55,6 +55,7 @@ var Exchange = {
     };
     // 보고용 HTML 에서 고친 것: 원본에서 PM 이 보낸 것처럼 전체 범위 · 프로젝트 설정까지 미리 체크, 암호 정보는 넣지 않음
     if (typeof ReportView !== "undefined" && ReportView.active) { p.exchange.report = true; return p; }
+    delete p.data.staffingData;
     const cred = MemberCred.mine();
     if (cred) p.memberCredential = cred;
     p.pwdResets = (projectUsers || []).filter(x => x && x.pwdReset && x.pwdAt && !ProjectContext.isAdminUser(x)).map(x => ({ empNo: x.empNo, at: x.pwdAt }));
@@ -166,7 +167,7 @@ var Exchange = {
       + (otherName ? `<div class="xch-warn">⚠️ ${escapeHtml(I18N.tf("다른 이름의 프로젝트 파일입니다 ({p}). 같은 프로젝트인지 확인하세요.", { p: c.json.projectName }))}</div>` : "") + `</div>`;
     html += `<div class="g-menu-title">${I18N.t("반영할 서브시스템")}</div><div class="xch-picks">`
       + c.subs.map(s => `<label class="xch-pick"><input type="checkbox" ${c.picks.has(s) ? "checked" : ""} data-change="Exchange.togglePick" data-change-args='${escapeAttr(JSON.stringify([s, "$checked"]))}'> ${escapeHtml(s)}</label>`).join("")
-      + `<label class="xch-pick xch-set"><input type="checkbox" ${c.settings ? "checked" : ""} data-change="Exchange.toggleSettings" data-change-args='["$checked"]'> ${I18N.t("프로젝트 설정 · 멤버 · 공지 · 투입 인력")}</label></div>`;
+      + `<label class="xch-pick xch-set"><input type="checkbox" ${c.settings ? "checked" : ""} data-change="Exchange.toggleSettings" data-change-args='["$checked"]'> ${I18N.t("프로젝트 설정 · 멤버 · 공지")}</label></div>`;
     const rows = Object.keys(pl).filter(k => pl[k].add || pl[k].upd || pl[k].keep || pl[k].dels.length);
     html += `<div class="g-menu-title">${I18N.t("바뀌는 것")}</div>` + (rows.length
       ? `<table class="m-table xch-table"><thead><tr><th>${I18N.t("자료")}</th><th class="u-tr">${I18N.t("추가")}</th><th class="u-tr">${I18N.t("수정")}</th><th class="u-tr">${I18N.t("내 것 유지(더 새로움)")}</th><th class="u-tr">${I18N.t("삭제 후보")}</th></tr></thead><tbody>`
@@ -191,7 +192,9 @@ var Exchange = {
       const keepName = projectConfig.projectName;
       if (c.data.projectConfig) projectConfig = Object.assign({}, projectConfig, c.data.projectConfig, { projectName: keepName });
       if (Array.isArray(c.data.subsystemsMeta) && c.data.subsystemsMeta.length) subsystemsMeta = c.data.subsystemsMeta;
-      ["standardDeliverablesMeta", "staffingData", "noticesData", "communicationsData"].forEach(k => { if (Array.isArray(c.data[k])) DataRegistry.set(k, c.data[k]); });
+      ["standardDeliverablesMeta", "noticesData", "communicationsData"].forEach(k => { if (Array.isArray(c.data[k])) DataRegistry.set(k, c.data[k]); });
+      // 투입 인력: 보고용 HTML 에서 PM 이 고친 것만 받음. 그 밖에는 내 것을 그대로 둠
+      if (c.x.report && Array.isArray(c.data.staffingData)) DataRegistry.set("staffingData", c.data.staffingData);
       // 종합 주간보고 · 전체 회의 (서브시스템에 속하지 않는 행)
       ["weeklyReportsData", "meetingsData"].forEach(k => {
         const common = (c.data[k] || []).filter(r => !this._sysOf(k, r));

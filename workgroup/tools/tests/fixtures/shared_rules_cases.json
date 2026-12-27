@@ -851,7 +851,7 @@
   },
   {
    "fn": "ownRows",
-   "name": "staffing: PL sees own subsystem",
+   "name": "staffing: PL sees none",
    "args": {
     "key": "staffingData",
     "value": [
@@ -880,13 +880,7 @@
     }
    },
    "want": [
-    [
-     {
-      "empNo": "e1",
-      "name": "김철수",
-      "subsystem": "A"
-     }
-    ],
+    [],
     {}
    ]
   },

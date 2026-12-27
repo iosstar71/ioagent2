@@ -105,9 +105,8 @@ var ServerRules = {
   ownRows(key, value, revs, user) {
     if (key === "staffingData" && user) {
       const s = PERMISSIONS.staffing || {}, has = k => (s[k] || []).indexOf(user.role) !== -1;
-      const view = has("full") ? "full" : has("own") ? "own" : has("maskedIfAll") && SubsysList.isAll(user.subsystem) ? "masked" : "";
+      const view = has("full") ? "full" : has("maskedIfAll") && SubsysList.isAll(user.subsystem) ? "masked" : "";
       if (view === "full") return [value, revs];
-      if (view === "own") return [(value || []).filter(r => r && r.subsystem && SubsysList.has(user.subsystem, r.subsystem)), revs];
       if (view === "masked") return [(value || []).filter(r => r && typeof r === "object").map(r => ["", "TBD"].indexOf(String(r.empNo || "").toUpperCase()) !== -1 ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })), revs];
       return [[], {}];
     }

@@ -497,7 +497,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertIn("projectConfig[*]", r["blocked"])
 
     def test_14_staffing_by_role(self):
-        """투입 인력: PM 전체 · PL 담당 인원(실명, 실적 칸만 행 단위) · PMO 전체(실명, 고침 — 프로젝트 설정은 막힘) · 경영진(조회 + 전체) 요약(성명 가림) · 멤버 · 조회(담당) 없음"""
+        """투입 인력: PM 전체 · PMO 전체(실명, 고침 — 프로젝트 설정은 막힘) · 경영진(조회 + 전체) 요약(성명 가림) · PL · 멤버 · 조회(담당) 없음"""
         data, revs = self.load(["staffingData"])
         rows = [{"_uid": "stf-t1", "empNo": "TBD", "name": "TBD", "subsystem": "W2", "plan": {"2026-01": 0.5}, "actual": {}, "manual": {}},
                 {"_uid": "stf-t2", "empNo": "w1_dev", "name": "홍길동 선임", "subsystem": "W1", "plan": {"2026-01": 1}, "actual": {}, "manual": {}}]
@@ -505,19 +505,14 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200, r)
         self.assertEqual(len(self.load(["staffingData"])[0]["staffingData"]), 2)
         lead = self.ready("lead_lee")   # LEAD / W1
-        d, _ = self.load(["staffingData"], lead)
-        self.assertEqual([(x["_uid"], x["name"]) for x in d["staffingData"]], [("stf-t2", "홍길동 선임")])
-        # PL: 담당 인원의 실적만 (남의 인원 · 계획 칸은 거부), 통째 저장은 막힘
-        patch = [{"id": "stf-t2", "set": {"actual": {"2026-01": 0.9}}, "was": {"actual": {}}},
-                 {"id": "stf-t1", "set": {"actual": {"2026-01": 0.5}}, "was": {"actual": {}}},
-                 {"id": "stf-t2", "set": {"plan": {}}, "was": {"plan": {"2026-01": 1}}}]
-        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"patch": {"*": patch}}}}, lead)
-        self.assertEqual(s, 200, r)
-        self.assertIn("staffingData[*] (2행: 담당 Task · 허용 칸 아님)", r["blocked"])
+        # PL: 보지 않음 · 실적 고치기도 통째 저장도 막힘
+        self.assertEqual(self.load(["staffingData"], lead)[0]["staffingData"], [])
+        patch = [{"id": "stf-t2", "set": {"actual": {"2026-01": 0.9}}, "was": {"actual": {}}}]
+        for ch in ({"patch": {"*": patch}}, {"parts": {"*": []}, "base": {"*": 99}}):
+            s, r = self.call("/api/db/save", {"changes": {"staffingData": ch}}, lead)
+            self.assertIn("staffingData[*]", " ".join(r.get("blocked") or []))
         full = {x["_uid"]: x for x in self.load(["staffingData"])[0]["staffingData"]}
-        self.assertEqual((full["stf-t2"]["actual"], full["stf-t1"]["actual"], full["stf-t2"]["plan"]), ({"2026-01": 0.9}, {}, {"2026-01": 1}))
-        s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": []}, "base": {"*": 99}}}}, lead)
-        self.assertIn("staffingData[*]", r.get("blocked") or [])
+        self.assertEqual((len(full), full["stf-t2"]["actual"]), (2, {}))
         # PMO: 담당과 관계없이 전체 · 실명 · 저장 / 경영진: 요약(성명 가림) / 멤버 · 조회(담당 W1): 없음
         names = lambda tok: sorted((x["name"], x["empNo"]) for x in self.load(["staffingData"], tok)[0]["staffingData"])
         pmo = self._user("st_pmo", "PMO", "W1")
@@ -527,7 +522,7 @@ class ServerApiTest(unittest.TestCase):
         s, r = self.call("/api/db/save", {"changes": {"staffingData": {"parts": {"*": rows}, "base": {"*": revs["staffingData"]["*"]["rev"]}}}}, pmo)
         self.assertEqual((s, r.get("blocked") or []), (200, []), r)
         got = {x["_uid"]: x for x in self.load(["staffingData"])[0]["staffingData"]}
-        self.assertEqual((got["stf-t1"]["plan"], got["stf-t2"]["actual"]), ({"2026-01": 0.8}, {"2026-01": 0.9}))
+        self.assertEqual((got["stf-t1"]["plan"], got["stf-t2"]["actual"]), ({"2026-01": 0.8}, {}))
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": {"x": 1}}, "base": {"*": 1}}}}, pmo)
         self.assertIn("projectConfig[*]", r.get("blocked") or [])
         self.assertEqual(names(self._user("st_exec", "VIEWER", "ALL")), [("TBD", "TBD"), ("홍*동 선임", "***")])

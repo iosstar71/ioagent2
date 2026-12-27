@@ -1479,13 +1479,11 @@ async function lockScenarios() {
     });
     check("Workgroup: member sees others' meeting read-only (notice) and may change only own Action Items",
       mtg.note && mtg.inputsLocked && mtg.mine && !mtg.other && !mtg.whole, JSON.stringify(mtg));
-    // 투입 인력: PL(B=wg_b, LEAD W1) 담당 인원 실명 · 실적 칸만 / PMO 전체를 실명으로 보기만
+    // 투입 인력: PL(B=wg_b, LEAD W1)은 메뉴도 자료도 없음 / PMO 전체를 보고 고침
     await B.reload(); await B.waitForTimeout(1200); await waitApp(B);
     const stfLead = await B.evaluate(async () => {
-      GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); StaffList.render();
-      const t = document.getElementById("staffTable");
-      return { names: [...t.querySelectorAll(".stf-txt[data-f=name]")].map(x => x.value), planLocked: [...t.querySelectorAll('.stf-mm[data-f=plan]')].every(x => x.readOnly),
-        actOpen: [...t.querySelectorAll('.stf-mm[data-f=actual]')].some(x => !x.readOnly), view: document.getElementById("tab-staffing").dataset.view };
+      const r = await ServerBackend.request("/api/db/load", { keys: ["staffingData"] });
+      return { view: Permission.staffView(), menu: AuthManager.canAccessTab("LEAD", "tab-staffing"), mem: staffingData.length, srv: r.data.staffingData.length };
     });
     const P = await newPage();
     await P.goto(url); await P.waitForTimeout(1000); await login(P, "wg_p", PWD);
@@ -1523,8 +1521,8 @@ async function lockScenarios() {
     check("Workgroup: PMO downloads the project backup (Excel · JSON) but cannot restore; staffing is included with real names in both files", pmoDl.tab && !pmoDl.points && pmoDl.hidden && pmoDl.targets === 1
       && pmoDl.files === "json,xlsx" && pmoDl.wbs && pmoDl.staff === "김철수 책임,홍길동 선임" && pmoDl.xStaff && !pmoDl.opened, JSON.stringify(pmoDl));
     const blDb = await adm.evaluate(async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["projectConfig"] }); const b = (r.data.projectConfig.baselines || []).slice(-1)[0] || {}; return { st: b.status, by: b.decidedBy }; });
-    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO sees everyone by real name and edits the plan (saved on the server); PMO confirms the PM's baseline draft from the Gantt bar",
-      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && !pmo.ro && pmo.tools && pmo.saved
+    check("Workgroup: staffing — PL gets neither the menu nor the data; PMO sees everyone by real name and edits the plan (saved on the server); PMO confirms the PM's baseline draft from the Gantt bar",
+      stfLead.view === "" && !stfLead.menu && stfLead.mem === 0 && stfLead.srv === 0 && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && !pmo.ro && pmo.tools && pmo.saved
       && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);

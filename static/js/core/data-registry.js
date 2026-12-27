@@ -369,14 +369,12 @@ var Permission = {
 
   // 허용 칸만 고치는 자료인가 (멤버: WBS 실적 · 요구사항 · 산출물 · 외부 의존 상태) — 담당 서브시스템 안에서
   fieldOnly(key, sys) {
-    const whole = !(DataRegistry.DEFS[key] || {}).part;   // 통째 자료(투입 인력): 행마다 담당 확인은 RowRules.patch
-    return RowRules.fieldOnly(key, this.role()) && (whole || sys === undefined || SubsysList.has(this.ownSubsystem(), sys));
+    return RowRules.fieldOnly(key, this.role()) && (sys === undefined || SubsysList.has(this.ownSubsystem(), sys));
   },
-  // 투입 인력을 보는 방식: "full" · "own"(담당 인원, 실적만) · "masked"(요약 · 성명 가림) · ""(보지 않음)
+  // 투입 인력을 보는 방식: "full"(관리자 · PM · PMO) · "masked"(요약 · 성명 가림) · ""(보지 않음)
   staffView() {
     const s = PERMISSIONS.staffing, r = this.role(), has = k => (s[k] || []).indexOf(r) !== -1;
     if (has("full")) return "full";
-    if (has("own")) return "own";
     if (has("maskedIfAll") && SubsysList.isAll(this.ownSubsystem())) return "masked";
     return "";
   },

@@ -9,14 +9,13 @@
 //      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
-//      ownSysRow: fieldOnly 중 담당 서브시스템 행만 (투입 인력: PL 은 담당 인원의 실적만)
 //  - baselineConfirm: PM 의 기준선 변경안을 확정 · 반려하는 역할 (프로젝트 설정 「PM 단독 기준선 확정」이면 PM 이 바로 확정)
 //  - projectDownload: 프로젝트 하나를 백업 파일(엑셀 · JSON)로 내려받는 역할 — 복원(올리기)은 관리자 역할(master)만
 //  - actualFields: WBS 실적 칸 (실적만 바뀐 행은 실적 기록 시각 — 서버 역할 stamp)
 //  - view: 보는 범위 — commonSystems 「공통」으로 보는 서브시스템 값(누구나 봄) · 다른 서브시스템 WBS 요약 칸(1레벨 · 연결 Task = refFields, 나머지 = refLite)
 //  - 관리자 역할(관리자 · PM)은 write.master (화면 Permission.isManager · 서버 common.MANAGER_ROLES)
 //  - tabs: 이 역할만 여는 메뉴 (없는 메뉴는 모두)
-//  - staffing: 투입 인력을 보는 방식 — full 전체를 보고 고침(관리자 · PM · PMO, 저장은 write.staffing) · own 담당 서브시스템 인원(실명, 실적만 고침)
+//  - staffing: 투입 인력을 보는 방식 — full 전체를 보고 고침(관리자 · PM · PMO, 저장은 write.staffing)
 //      maskedIfAll: 담당이 전체(ALL)일 때만 요약 = 성명 가림(경영진), 아니면 보지 않음
 //  - editions: 같은 기능이 판마다 다르게 동작하는 것의 판별 기본값 (화면 코드에 isLocal() 분기를 두지 않고 여기를 읽음 — Edition.get)
 //      storage: 저장소 — LOCAL 이 브라우저(JS 서버 LocalBackend) · SQLITE 가 서버(ServerBackend) (DbConnector · ModeGuard 가 읽음)
@@ -43,18 +42,16 @@ var PERMISSIONS = /*PERM-JSON*/{
     "shared": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER"]
   },
   "rows": {
-    "fieldOnly": {"wbsData": ["MEMBER"], "reqMasterData": ["MEMBER"], "deliverablesData": ["MEMBER"], "dependencyData": ["MEMBER"], "staffingData": ["LEAD"]},
+    "fieldOnly": {"wbsData": ["MEMBER"], "reqMasterData": ["MEMBER"], "deliverablesData": ["MEMBER"], "dependencyData": ["MEMBER"]},
     "fields": {
       "wbsData": ["aStart", "aEnd", "aProg"],
       "reqMasterData": ["status"],
       "deliverablesData": ["status", "doneDate", "note"],
       "dependencyData": ["status", "promiseDate", "doneDate", "checkedAt", "log"],
       "noticesData": ["viewCount"],
-      "communicationsData": ["replies", "status", "viewCount"],
-      "staffingData": ["actual"]
+      "communicationsData": ["replies", "status", "viewCount"]
     },
     "ownTaskOnly": ["wbsData"],
-    "ownSysRow": ["staffingData"],
     "deleteOwn": {"vocData": ["MEMBER"], "defectData": ["MEMBER"], "patchData": ["MEMBER"]},
     "createOwn": {"vocData": ["VIEWER"]},
     "editOwn": {"meetingsData": ["MEMBER"], "noticesData": ["PMO", "LEAD", "MEMBER"], "communicationsData": ["PMO", "LEAD", "MEMBER"]}
@@ -72,9 +69,9 @@ var PERMISSIONS = /*PERM-JSON*/{
   "tabs": {
     "tab-config": ["SYS_ADMIN"],
     "tab-master": ["SYS_ADMIN", "PM"],
-    "tab-staffing": ["SYS_ADMIN", "PM", "PMO", "LEAD", "VIEWER"]
+    "tab-staffing": ["SYS_ADMIN", "PM", "PMO", "VIEWER"]
   },
-  "staffing": {"full": ["SYS_ADMIN", "PM", "PMO"], "own": ["LEAD"], "maskedIfAll": ["VIEWER"]},
+  "staffing": {"full": ["SYS_ADMIN", "PM", "PMO"], "maskedIfAll": ["VIEWER"]},
   "editions": {
     "STANDALONE": {"storage": "LOCAL", "projectAdmin": ["SYS_ADMIN", "PM"], "login": ["ID_ONLY", "STARTUP_ONLY"], "hideDefaultProject": true, "viewScope": false},
     "WORKGROUP": {"storage": "SQLITE", "projectAdmin": ["SYS_ADMIN"], "login": ["STARTUP_ONLY"], "hideDefaultProject": false, "viewScope": true}
@@ -169,13 +166,12 @@ var RowRules = {
   // 허용 칸만 고치는 역할: 바뀐 칸 목록 [{id, set, was}] (행 추가 · 삭제 · 다른 칸은 버림)
   patch(key, u, cur, base) {
     const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
-    const ownSys = (PERMISSIONS.rows.ownSysRow || []).indexOf(key) !== -1;
     // 행은 고유 키(_uid)로 맞춤 — WBS 번호는 PL 이 Task 를 끼워 넣으면 바뀜. 서버는 uid → (없으면) 번호 + 이름(nm)으로 찾음
     const uk = r => (r && r._uid ? "u:" + r._uid : "i:" + this.rowKey(r));
     const C = new Map(this._list(cur).map(r => [uk(r), r])), baseRows = this._list(base), out = [], byId = own ? this.idMap(baseRows) : null;
     baseRows.forEach(b => {
       const c = C.get(uk(b));
-      if (!c || (own && !this.ownsTask(b, baseRows, u, byId)) || (ownSys && !(b.subsystem && SubsysList.has(u.subsystem, b.subsystem)))) return;
+      if (!c || (own && !this.ownsTask(b, baseRows, u, byId))) return;
       const set = {}, was = {};
       f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
       if (Object.keys(set).length) out.push(Object.assign({ id: this.rowKey(b), set, was }, b._uid ? { uid: String(b._uid) } : {}, b.name !== undefined ? { nm: String(b.name || "") } : {}));

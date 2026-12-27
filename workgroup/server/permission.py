@@ -326,7 +326,6 @@ def apply_patch(key, user, rows, items, stamp):
     거부 why: missing(지워짐 · 옮겨짐) · notleaf(하위 Task 가 생김) · owner(담당이 아님) · field(허용 칸이 아님)"""
     fields = set(row_fields(key))
     own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
-    own_sys = key in ((PERM.get("rows") or {}).get("ownSysRow") or [])
     name = str(user.get("name") or "").strip()   # 최종 수정 · 실적 입력 표시 (사람이 읽는 이름)
     out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
     conflicts, refused = [], []
@@ -337,7 +336,7 @@ def apply_patch(key, user, rows, items, stamp):
         st, was = it.get("set") or {}, it.get("was") or {}
         why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields for f in st)
                else "notleaf" if key == "wbsData" and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
-               else "owner" if (own and not is_me(owner_of(r, out), user)) or (own_sys and not (r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])))
+               else "owner" if own and not is_me(owner_of(r, out), user)
                else "")
         if why:
             refused.append({"id": str(it.get("id") or ""), "why": why})
@@ -495,8 +494,6 @@ def staff_view(user):
     s, role = PERM.get("staffing") or {}, user.get("role")
     if role in s.get("full", []):
         return "full"
-    if role in s.get("own", []):
-        return "own"
     if role in s.get("maskedIfAll", []) and owns_all(user.get("subsystem")):
         return "masked"
     return ""
@@ -505,13 +502,11 @@ def staff_view(user):
 def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
     """[v2.4.0] 개인 데이터(todosData)는 본인 항목과 그 버전 정보만 돌려줌
     [v3.0.0] 사용자 목록은 이 프로젝트의 사용자(관리자 + 참여자)만"""
-    # 투입 인력: PM · PMO 전체(실명) · PL 담당 인원(실명) · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음
+    # 투입 인력: PM · PMO 전체(실명) · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음
     if key == "staffingData" and user:
         view = staff_view(user)
         if view == "full":
             return value, revs
-        if view == "own":
-            return [r for r in value or [] if isinstance(r, dict) and r.get("subsystem") and owns(user.get("subsystem"), r["subsystem"])], revs
         if view == "masked":
             tbd = lambda r: str(r.get("empNo") or "").upper() in ("", "TBD")  # noqa: E731 — 정해지지 않은 자리는 가릴 이름이 없음
             return [r if tbd(r) else dict(r, name=mask_name(r.get("name")), empNo="***") for r in value or [] if isinstance(r, dict)], revs
