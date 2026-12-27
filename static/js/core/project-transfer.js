@@ -102,7 +102,6 @@ var ProjectTransfer = {
       const full = ProjectData.isAdmin() ? await this.fullUsers() : this.allUsers();
       for (const pid of ids) {
         const { data, users } = await this.load(pid, full);
-        if (Permission.staffView() !== "full") delete data.staffingData;   // 성명이 가려진 투입 인력으로 복원하면 실제 이름을 잃음 → 파일에 넣지 않음
         items.push({ pid, name: (list.find(p => p.id === pid) || {}).name || (data.projectConfig || {}).projectName || pid, data, users });
       }
       if (format === "JSON") {
@@ -140,6 +139,7 @@ var ProjectTransfer = {
     const result = this.withProject("__IMPORT__", tmpl, [], () => {
       SmartMergeCenter._applyCollabSheets(sheets, "ALL");
       ExcelSync.importMasterWorkbook(null, { sheets, silent: true, noRebuild: true });
+      DataRegistry.set("staffingData", StaffList.fromBackup(sheets) || []);
       const data = ProjectData.collect();
       const users = (projectUsers || []).filter(u => !ProjectContext.isAdminUser(u)).map(u => {
         const a = (u.projectRoles || {}).__IMPORT__ || {};

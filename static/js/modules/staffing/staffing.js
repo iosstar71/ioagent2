@@ -1,5 +1,5 @@
 // =============================================================================
-// 투입 인력 (tab-staffing) — PM · 관리자만
+// 투입 인력 (tab-staffing) — PM · 관리자 (보는 방식은 Permission.staffView)
 // -----------------------------------------------------------------------------
 //  한 사람 = 한 행 (staffingData), 표에는 사람마다 [계획] · [실적] 두 줄 × 프로젝트 기간의 달
 //  계획: 투입일 · 철수일로 근무일 비율 계산 (Metrics.staffPlan) — 사람이 고친 칸은 manual 로 표시해 다시 계산해도 그대로
@@ -38,7 +38,7 @@ var StaffList = {
   changed() { persistChanges(); this.render(); },
 
   // ---- 그리기 ----
-  // 보는 방식(Permission.staffView): own = 담당 서브시스템 인원만 · masked = 성명 가림 (Workgroup 은 서버가 이미 거른 자료)
+  // 보는 방식(Permission.staffView): read = 전체를 보기만 · own = 담당 서브시스템 인원만 · masked = 성명 가림 (Workgroup 은 서버가 이미 거른 자료)
   visible() {
     const view = Permission.staffView(), own = Permission.ownSubsystem();
     const rows = view === "own" ? this.rows().filter(r => r.subsystem && SubsysList.has(own, r.subsystem)) : this.rows();
@@ -51,6 +51,7 @@ var StaffList = {
     if (note) {
       note.hidden = view === "full";
       note.textContent = view === "own" ? I18N.t("담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).")
+        : view === "read" ? I18N.t("모든 인원을 볼 수 있습니다 — 고치기는 PM 이 합니다.")
         : view === "masked" ? I18N.t("요약 보기 — 성명은 가리고 고칠 수 없습니다.") : "";
     }
     const rows = this.visible(), months = this.months(), ref = this.refMonth();
@@ -98,7 +99,7 @@ var StaffList = {
 
   // 보이는 순서: 서브시스템(프로젝트 설정의 순서, 없으면 끝) → 등록 순서 — 화면 · 엑셀 · PPT 공통
   ordered(rows) {
-    const order = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+    const order = getAllSubsystemNames();
     const rank = s => { const i = order.indexOf(s); return i < 0 ? order.length + (s ? 0 : 1) : i; };
     return (rows || this.rows()).map((r, i) => ({ r, i }))
       .sort((a, b) => rank(a.r.subsystem) - rank(b.r.subsystem) || String(a.r.subsystem || "").localeCompare(String(b.r.subsystem || "")) || a.i - b.i)
@@ -126,7 +127,7 @@ var StaffList = {
   },
 
   renderTable(rows, months, ref, sums) {
-    const subs = typeof getAllSubsystemNames === "function" ? getAllSubsystemNames() : [];
+    const subs = getAllSubsystemNames();
     const { cols, groups } = this.columns(months, ref);
     const two = groups.length > 0, rs = two ? ` rowspan="2"` : "";
     const yLabel = y => I18N.tf("{y}년", { y });
@@ -312,7 +313,8 @@ var StaffList = {
   // ---- 엑셀 ----
   KIND: { plan: "계획", actual: "실적" },
   //  여러 해면 맨 위에 연도 줄 + 연도마다 [YYYY 합계] 열 (모든 달을 펼침 — 올리기는 YYYY-MM 열만 읽음)
-  download() {
+  // 엑셀 시트 한 장 — 엑셀 다운로드 · 프로젝트 엑셀 백업 공통
+  sheet() {
     const months = this.months(), { cols, groups } = this.columns(months, this.refMonth(), true);
     const ic = ListKit.cols("staff", "excel"), info = ic.map(c => c.label).concat(["구분"]);   // 사람 정보 열 = 목록 정의 표
     const head = info.concat(cols.map(c => c.m || I18N.tf("{y} 합계", { y: c.y }))).concat(["합계"]);
@@ -324,8 +326,16 @@ var StaffList = {
       rows.push({ cells: ic.map(c => c.k === "empNo" ? (r.empNo || this.TBD) : (r[c.k] || "")).concat([this.KIND[f]])
         .concat(vals).concat([this.fmt(Metrics.mmSum(r[f], months))]), styleId: 2, height: 20 });
     }));
+    return { name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(cols.map(c => c.m ? 8 : 10)).concat([9]), rows };
+  },
+  // 프로젝트 엑셀 백업의 투입 인력 시트 읽기 — 시트가 없는 예전 파일이면 null (있던 자료를 그대로 둠)
+  fromBackup(sheets) {
+    const sh = (sheets || []).find(s => String(s.name || "").trim() === this.SHEET);
+    return sh ? this.parse([sh]) : null;
+  },
+  download() {
     const name = ExcelSync.reportName("투입인력", [], "xlsx");
-    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([{ name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(cols.map(c => c.m ? 8 : 10)).concat([9]), rows }]), name);
+    ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob([this.sheet()]), name);
     showToast(I18N.tf("📥 투입 인력 엑셀 다운로드: {name}", { name }));
   },
   // 파일 → 행 목록 (멤버 ID · 이름이 같은 두 줄 = 한 사람)
@@ -356,12 +366,13 @@ var StaffList = {
       mcols.forEach(([k, i]) => { const v = String(c[i] === undefined || c[i] === null ? "" : c[i]).trim(); if (v !== "" && !isNaN(parseFloat(v))) r[f][k] = Metrics.mm(v); });
     });
     // 기간으로 계산한 값과 다른 계획 칸 = 사람이 고친 칸
-    const g = this.range(), hol = this.holidays();
+    const g = this.range(), hol = this.holidays(), used = new Set();   // used: TBD 가 여러 줄이어도 같은 _uid 를 두 번 쓰지 않음
     out.forEach(r => {
       delete r.plan_seen; delete r.actual_seen;
       const calc = Metrics.staffPlan({ inDate: r.inDate, outDate: r.outDate }, g.s, g.e, hol);
       Object.keys(r.plan).forEach(k => { if (Metrics.mm(calc[k]) !== r.plan[k]) r.manual[k] = true; });
-      const old = this.rows().find(o => (!this.isTbd(o) && !this.isTbd(r) && String(o.empNo).toLowerCase() === r.empNo.toLowerCase()) || (this.isTbd(o) && this.isTbd(r) && o.name === r.name));
+      const old = this.rows().find(o => !used.has(o) && ((!this.isTbd(o) && !this.isTbd(r) && String(o.empNo).toLowerCase() === r.empNo.toLowerCase()) || (this.isTbd(o) && this.isTbd(r) && o.name === r.name)));
+      if (old) used.add(old);
       r._uid = old ? old._uid : WBSEngine.makeUid();
     });
     return out;

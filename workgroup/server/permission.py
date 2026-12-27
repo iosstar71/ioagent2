@@ -493,11 +493,11 @@ def mask_name(n):
 
 def staff_view(user):
     s, role = PERM.get("staffing") or {}, user.get("role")
-    if role in s.get("full", []):
+    if role in s.get("full", []) or role in s.get("read", []):   # read(PMO): 실명 전체 — 고치기는 저장 권한(master)이 막음
         return "full"
     if role in s.get("own", []):
         return "own"
-    if role in s.get("masked", []) or (role in s.get("maskedIfAll", []) and owns_all(user.get("subsystem"))):
+    if role in s.get("maskedIfAll", []) and owns_all(user.get("subsystem")):
         return "masked"
     return ""
 
@@ -505,7 +505,7 @@ def staff_view(user):
 def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
     """[v2.4.0] 개인 데이터(todosData)는 본인 항목과 그 버전 정보만 돌려줌
     [v3.0.0] 사용자 목록은 이 프로젝트의 사용자(관리자 + 참여자)만"""
-    # 투입 인력: PM 전체 · PL 담당 인원(실명) · PMO · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음
+    # 투입 인력: PM · PMO 전체(실명) · PL 담당 인원(실명) · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음
     if key == "staffingData" and user:
         view = staff_view(user)
         if view == "full":

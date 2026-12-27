@@ -26,7 +26,7 @@ var BackupPane = {
     const note = document.getElementById("bkRoleNote");
     if (note) note.innerHTML = admin
       ? "👑 <b>관리자</b> — 모든 프로젝트의 백업 · 복원과 서버 전체 백업을 쓸 수 있습니다."
-      : !mgr ? `📥 <b>PMO</b> — ${escapeHtml(I18N.tf("지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다 (투입 인력은 파일에 넣지 않음).", { p: ProjectData.currentName() }))}`
+      : !mgr ? `📥 <b>PMO</b> — ${escapeHtml(I18N.tf("지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다.", { p: ProjectData.currentName() }))}`
       : `🛡️ <b>PM</b> — 지금 프로젝트 <b>${escapeHtml(ProjectData.currentName())}</b> 의 백업 · 복원을 쓸 수 있습니다. (서버 전체 백업은 관리자)`;
     // 권한 없는 부분은 비활성 (data-need="admin")
     pane.querySelectorAll('[data-need="admin"]').forEach(el => {

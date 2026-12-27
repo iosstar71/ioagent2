@@ -84,10 +84,12 @@ var ProjectData = {
       `· 바뀌는 것: 프로젝트 설정 + ${summary}\n· 그대로: 프로젝트 이름, 다른 프로젝트 (엑셀의 멤버는 이 프로젝트 참여자로 추가 · 갱신)\n바꾸기 전에 자동 스냅샷을 만듭니다. 계속할까요?`, async () => {
       BackupHistoryManager.createBackupSnapshot("프로젝트복원직전백업", "ALL", false);
       const keepName = projectConfig.projectName;
-      this.TASK_KEYS.forEach(k => DataRegistry.set(k, []));
+      this.TASK_KEYS.filter(k => k !== "staffingData").forEach(k => DataRegistry.set(k, []));   // 투입 인력은 파일에 시트가 있을 때만 바꿈
       subsystemsMeta = [];
       SmartMergeCenter._applyCollabSheets(sheets, "ALL");
       await ExcelSync.importMasterWorkbook(file, { silent: true });
+      const staff = StaffList.fromBackup(sheets);
+      if (staff) DataRegistry.set("staffingData", staff);
       projectConfig.projectName = keepName;
       StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 엑셀 백업 [${file.name}] 으로 복원했습니다. (${this.countText(this.collect())})`);
     });
@@ -186,7 +188,7 @@ var SharedPanes = {
     document.querySelectorAll(".lbl-project-scope").forEach(el => { el.textContent = ProjectData.currentName(); });
     if ((key === "screen" || key === "report") && typeof HomeScreenManager !== "undefined") HomeScreenManager.syncConfigUi();
     if (key === "report") {
-      if (typeof DeckSettings !== "undefined" && DeckSettings.render) DeckSettings.render();
+      DeckSettings.render();
       if (MeetingTemplate.renderSettings) MeetingTemplate.renderSettings();
     }
     if (key === "channel" && typeof NoticeCommManager !== "undefined") NoticeCommManager.renderSettingsChannelTable();

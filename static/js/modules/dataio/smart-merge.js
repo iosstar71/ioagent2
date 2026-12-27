@@ -642,6 +642,7 @@ const SmartMergeCenter = {
     // 공유 자료 시트: 주간보고 · 회의록, 게시판이 있는 판(Workgroup)은 공지 · 게시판도 (엑셀 백업으로 되살릴 때 빠지지 않게)
     const board = !!document.getElementById("tab-notices");
     Object.keys(this.COLLAB_DEFS).filter(k => board || ["weekly", "meetings"].includes(k)).forEach(k => sheets.push(this._collabSheet(k, "ALL")));
+    sheets.push(StaffList.sheet());
     return sheets;
   },
 

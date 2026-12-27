@@ -892,7 +892,7 @@
   },
   {
    "fn": "ownRows",
-   "name": "staffing: PMO sees masked names",
+   "name": "staffing: PMO sees everyone by real name",
    "args": {
     "key": "staffingData",
     "value": [
@@ -916,6 +916,56 @@
     "user": {
      "empNo": "o",
      "role": "PMO",
+     "subsystem": "ALL"
+    }
+   },
+   "want": [
+    [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "e2",
+      "name": "박영희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "ownRows",
+   "name": "staffing: executive (VIEWER, ALL) sees masked names",
+   "args": {
+    "key": "staffingData",
+    "value": [
+     {
+      "empNo": "e1",
+      "name": "김철수",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "e2",
+      "name": "박영희",
+      "subsystem": "B"
+     },
+     {
+      "empNo": "TBD",
+      "name": "미정",
+      "subsystem": "B"
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "o",
+     "role": "VIEWER",
      "subsystem": "ALL"
     }
    },

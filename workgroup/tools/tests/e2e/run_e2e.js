@@ -1454,7 +1454,7 @@ async function lockScenarios() {
     });
     check("Workgroup: member sees others' meeting read-only (notice) and may change only own Action Items",
       mtg.note && mtg.inputsLocked && mtg.mine && !mtg.other && !mtg.whole, JSON.stringify(mtg));
-    // 투입 인력: PL(B=wg_b, LEAD W1) 담당 인원 실명 · 실적 칸만 / PMO 요약(성명 가림)
+    // 투입 인력: PL(B=wg_b, LEAD W1) 담당 인원 실명 · 실적 칸만 / PMO 전체를 실명으로 보기만
     await B.reload(); await B.waitForTimeout(1200); await waitApp(B);
     const stfLead = await B.evaluate(async () => {
       GShell.go("tab-staffing"); await new Promise(r => setTimeout(r, 300)); StaffList.render();
@@ -1471,9 +1471,10 @@ async function lockScenarios() {
       const bar = document.getElementById("ganttBaselineBar");
       const hasBtn = !!bar && !!bar.querySelector('[data-click="BaselineUI.approve"]');
       BaselineUI.approve(); await new Promise(r => setTimeout(r, 1500));
-      return { names, hasBtn };
+      const ro = [...document.querySelectorAll("#staffTable .stf-mm")].every(x => x.readOnly), tools = [...document.querySelectorAll("#tab-staffing .stf-plan-tool, #tab-staffing .stf-act-tool")].every(x => getComputedStyle(x).display === "none");
+      return { names, hasBtn, ro, tools };
     });
-    // PMO: 프로젝트 백업 내려받기만 (복원 · 서버 전체 백업 · 복원 지점은 없음, 가려진 투입 인력은 파일에서 뺌)
+    // PMO: 프로젝트 백업 내려받기만 (복원 · 서버 전체 백업 · 복원 지점은 없음, 투입 인력은 실명으로 들어감)
     const pmoDl = await P.evaluate(async () => {
       const vis = el => !!el && getComputedStyle(el).display !== "none", got = [], o = ExcelSync._triggerDownload;
       GShell.go("tab-merge"); BackupPane.syncTab(); SubTabs.show("merge", "backup"); await new Promise(r => setTimeout(r, 900));
@@ -1481,15 +1482,18 @@ async function lockScenarios() {
       ExcelSync._triggerDownload = (bl, n) => got.push({ bl, n });
       await ProjectTransfer.download("JSON"); await ProjectTransfer.download("EXCEL"); ExcelSync._triggerDownload = o;
       const j = JSON.parse(await got[0].bl.text());
+      // 엑셀 파일의 투입 인력 시트 → 다시 읽으면 화면 자료와 같음 (복원 때 이름 · 계획이 남음)
+      const back = await ProjectTransfer.parse(new File([got[1].bl], got[1].n));
+      const xStaff = back[0].data.staffingData.map(x => `${x.name}|${x.empNo}|${JSON.stringify(x.plan)}|${JSON.stringify(x.actual)}`).sort().join() === staffingData.map(x => `${x.name}|${x.empNo}|${JSON.stringify(x.plan)}|${JSON.stringify(x.actual)}`).sort().join();
       let opened = false; const inp = document.getElementById("ptUpInput"); inp.click = () => { opened = true; }; ProjectTransfer.pick(); delete inp.click;
       return { tab: vis(document.getElementById("mergeBackupTabBtn")), points: vis(document.getElementById("mergePointsTabBtn")), hidden: box.length === 2 && [...box].every(x => !vis(x)),
-        targets: document.querySelectorAll("#ptDownTarget option").length, files: got.map(x => x.n.split(".").pop()).join(), wbs: j.data.wbsData.length === wbsData.length && wbsData.length > 0, staff: "staffingData" in j.data, opened };
+        targets: document.querySelectorAll("#ptDownTarget option").length, files: got.map(x => x.n.split(".").pop()).join(), wbs: j.data.wbsData.length === wbsData.length && wbsData.length > 0, staff: j.data.staffingData.map(x => x.name).sort().join(), xStaff, opened };
     });
-    check("Workgroup: PMO downloads the project backup (Excel · JSON) but cannot restore; masked staffing is left out", pmoDl.tab && !pmoDl.points && pmoDl.hidden && pmoDl.targets === 1
-      && pmoDl.files === "json,xlsx" && pmoDl.wbs && !pmoDl.staff && !pmoDl.opened, JSON.stringify(pmoDl));
+    check("Workgroup: PMO downloads the project backup (Excel · JSON) but cannot restore; staffing is included with real names in both files", pmoDl.tab && !pmoDl.points && pmoDl.hidden && pmoDl.targets === 1
+      && pmoDl.files === "json,xlsx" && pmoDl.wbs && pmoDl.staff === "김철수 책임,홍길동 선임" && pmoDl.xStaff && !pmoDl.opened, JSON.stringify(pmoDl));
     const blDb = await adm.evaluate(async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["projectConfig"] }); const b = (r.data.projectConfig.baselines || []).slice(-1)[0] || {}; return { st: b.status, by: b.decidedBy }; });
-    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO sees masked names; PMO confirms the PM's baseline draft from the Gantt bar",
-      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.every(n => n.includes("*"))
+    check("Workgroup: staffing — PL sees own subsystem people by name with actual cells only; PMO reads everyone by real name; PMO confirms the PM's baseline draft from the Gantt bar",
+      stfLead.view === "own" && stfLead.names.join() === "홍길동 선임" && stfLead.planLocked && stfLead.actOpen && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && pmo.ro && pmo.tools
       && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);

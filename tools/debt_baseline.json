@@ -198,7 +198,7 @@
 "status": 0
 },
 "static/js/core/project-data.js": {
-"typeof": 4,
+"typeof": 3,
 "inline": 0,
 "hex": 0,
 "oldcolor": 0,
@@ -378,15 +378,6 @@
 "status": 0
 },
 "static/js/modules/risk/risk-issue.js": {
-"typeof": 2,
-"inline": 0,
-"hex": 0,
-"oldcolor": 0,
-"esc": 0,
-"catch": 0,
-"status": 0
-},
-"static/js/modules/staffing/staffing.js": {
 "typeof": 2,
 "inline": 0,
 "hex": 0,

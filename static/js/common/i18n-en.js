@@ -5034,6 +5034,7 @@ var I18N_EN = (function () {
     "PM 단독 기준선 확정": "PM confirms baselines alone",
     "끄면 PM 은 기준선 변경안을 올리고 고객 PMO 가 확정 · 반려합니다 (PMO 멤버가 없으면 PM 이 바로 확정)": "When off, the PM submits baseline changes and the customer PMO confirms or rejects them (without PMO members the PM confirms directly)",
     "담당 서브시스템 인원만 보입니다 — 실적 칸만 고칠 수 있습니다 (인원 · 계획은 PM).": "Only people of your subsystems are shown — you can change actual cells only (people and plans: PM).",
+    "모든 인원을 볼 수 있습니다 — 고치기는 PM 이 합니다.": "You can see everyone — only the PM can edit.",
     "요약 보기 — 성명은 가리고 고칠 수 없습니다.": "Summary view — names are masked and nothing can be changed.",
     "멤버 입력도 잠금": "Lock member entries too",
     "대규모 재편성(Task 삭제 · 쪼개기 · 이동) 때 — 멤버가 넣는 실적 · 상태도 체크인할 때까지 보류됩니다": "For major re-planning (deleting, splitting, moving Tasks) — members' actual and status entries are held until check-in",
@@ -5343,7 +5344,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
-    "지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다 (투입 인력은 파일에 넣지 않음).": "You can download a backup of the current project [{p}]. Only PMs and admins can restore (staffing is left out of the file).",
+    "지금 프로젝트 [{p}] 의 백업 파일을 내려받을 수 있습니다. 복원은 PM · 관리자만 합니다.": "You can download a backup of the current project [{p}]. Only PMs and admins can restore.",
     "[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([반영]을 눌러야 WBS 가 바뀜). 계속할까요?": "Replace the {n} rows of the [{s}] WBS with the {m} pasted rows (the WBS changes when you apply). Continue?",
     "[{s}] WBS 만 바뀌고 다른 서브시스템은 그대로입니다.": "Only the [{s}] WBS changes; other subsystems stay as they are.",
     "{n}행 선택": "{n} row(s) selected",
