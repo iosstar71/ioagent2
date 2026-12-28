@@ -20,6 +20,8 @@ var I18N_EN = (function () {
     "% 이상 (그 아래 지연)": "% or more (below = delayed)",
     "⚠️ 달성률 기준은 1 ~ 100 사이로, 정상 기준을 주의 기준보다 크게 입력하세요.": "⚠️ Enter achievement limits between 1 and 100, with normal higher than caution.",
     "⛔ 이 Task 의 가중치를 고칠 권한이 없습니다.": "⛔ You do not have permission to change the weight of this Task.",
+    "브라우저 저장소에 쓰지 못했습니다": "Could not write to browser storage",
+    "⛔ 브라우저 저장소에 저장하지 못했습니다 (자료가 너무 크거나 저장 공간 부족). 다시 열면 이번 변경이 없어질 수 있으니 [프로젝트 파일 저장(JSON)]으로 내려받아 두세요.": "⛔ Could not save to browser storage (data too large or not enough space). This change may be lost when you reopen, so download it with [Save project file (JSON)].",
     "⛔ 브라우저 저장소를 읽지 못했습니다. 자료가 비어 보여도 저장하지 말고, 브라우저 창을 모두 닫은 뒤 다시 여세요.": "⛔ Browser storage could not be read. Even if the data looks empty, do not save; close all browser windows and open again.",
     "⚠️ 이 브라우저의 저장 공간이 부족해 화면 설정 · 복원 지점을 남기지 못했습니다. (서버 자료와는 관계없음)": "⚠️ Browser storage is full, so screen settings or restore points were not kept. (Server data is not affected)",
     "⛔ 이 브라우저의 저장 공간이 부족해 변경을 보류하지 못했습니다. 화면을 닫지 말고 엑셀로 내려받아 두세요.": "⛔ Browser storage is full, so your changes could not be held. Keep this page open and download them to Excel.",

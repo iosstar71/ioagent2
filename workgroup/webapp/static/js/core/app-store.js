@@ -18,7 +18,7 @@ var AppStore = {
   key(i) { try { return localStorage.key(i); } catch (e) { return null; } },
   get length() { try { return localStorage.length; } catch (e) { return 0; } },
   keys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i)); } catch (e) {} return out; },
-  flush() { return Promise.resolve(); },
+  flush() { return Promise.resolve(true); },
   loadLazy() { return Promise.resolve(); },
   setMany(puts, dels) { Object.keys(puts || {}).forEach(k => this.setItem(k, puts[k])); (dels || []).forEach(k => this.removeItem(k)); },
   reload() { location.reload(); },

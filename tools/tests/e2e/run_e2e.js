@@ -828,6 +828,27 @@ async function main() {
     });
     check("Excel round trip: every list keeps every value, also when a column is missing in the file; weight 0 and milestones stay; a compressed PPT template and the meeting list export work",
       !rt.bad.length && rt.zero === 0 && rt.ms && rt.ppt > 10 && rt.mtg, JSON.stringify(rt));
+    // 브라우저 저장소에 쓰지 못한 저장: 「저장됨」으로 보이지 않고, 기다리는 쪽이 멈추지 않으며, 다시 저장하면 놓친 것까지 쓰임
+    const wf = await wc.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(() => r("timeout"), ms)), flush = () => Promise.race([AppStore.flush(), wait(3000)]);
+      const put = IDBObjectStore.prototype.put, key = LocalBackend._kkey(ProjectContext.current, "projectConfig"), old = projectConfig.projectName;
+      const read = k => new Promise(r => { const q = AppStore._db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => r(String(q.result)); });
+      await flush(); await SyncManager.save(["projectConfig"], { notify: false });
+      IDBObjectStore.prototype.put = function (v, k) { return this.add(v, k); };   // 이미 있는 열쇠라 요청이 실패하고 쓰기 전체가 취소됨
+      projectConfig.projectName = "쓰기 실패 시험"; Partition.touch();
+      const r1 = await SyncManager.save(["projectConfig"], { notify: false }), dirty1 = SyncManager.isDirty(["projectConfig"]), f1 = await flush(), p1 = AppStore._pending;
+      AppStore.setItem("t_flush", "1");
+      IDBObjectStore.prototype.put = function () { throw new Error("mid"); }; AppStore.setItem("t_flush2", "1"); const f2 = await flush();
+      IDBObjectStore.prototype.put = put;
+      const db1 = (await read(key)).includes("쓰기 실패 시험"), r2 = await SyncManager.save(["projectConfig"], { notify: false }), f3 = await flush(), dirty2 = SyncManager.isDirty(["projectConfig"]);
+      const db2 = (await read(key)).includes("쓰기 실패 시험"), late = await read("t_flush2");
+      AppStore.setItem("t_flush", "x".repeat(3e6)); const during = AppStore._pending; await flush(); const stored = (await read("t_flush")).length;
+      ["t_flush", "t_flush2"].forEach(k => AppStore.removeItem(k));
+      projectConfig.projectName = old; Partition.touch(); await SyncManager.save(["projectConfig"], { notify: false });
+      return { r1: r1.ok, dirty1, f1, p1, f2, db1, r2: r2.ok, f3, dirty2, db2, late, during, stored, end: AppStore._pending };
+    });
+    check("A failed browser write is reported as not saved, never blocks waiting (project switch, reload), and the next save writes what was missed",
+      wf.r1 === false && wf.dirty1 && wf.f1 === false && wf.p1 === 0 && wf.f2 === false && !wf.db1 && wf.r2 && wf.f3 === true && !wf.dirty2 && wf.db2 && wf.late === "1" && wf.during === 1 && wf.stored === 3e6 && wf.end === 0, JSON.stringify(wf));
     // 큰 프로젝트 (WBS 약 1,000줄 — 현장 소규모 규모): 보이는 줄만 그리기 · 편집할 때만 입력칸 · 화면 전환 속도
     //  자료는 이 화면에서만 늘렸다가 되돌림 (저장하지 않음)
     const bigSet = await wc.evaluate(async () => {

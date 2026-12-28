@@ -16,6 +16,7 @@ var AppStore = {
   _fallback: false,
   _pending: 0,
   _waiters: [],
+  _unwritten: new Set(),   // 메모리에는 있지만 저장소에 쓰지 못한 열쇠
 
   _lazy: new Set(),
   CUR_KEY: "AX_PMYS_CURRENT_PROJECT",   // ProjectContext.KEY — 지금 프로젝트 (그 자료만 먼저 읽음)
@@ -48,9 +49,14 @@ var AppStore = {
     const P = puts || {}, D = dels || [];
     Object.keys(P).forEach(k => { this._m.set(k, String(P[k])); this._lazy.delete(k); });
     D.forEach(k => { this._m.delete(k); this._lazy.delete(k); });
-    if (this._fallback) { Object.keys(P).forEach(k => this.setItem(k, P[k])); D.forEach(k => this.removeItem(k)); return; }
-    if (!Object.keys(P).length && !D.length) return;
-    this._tx(st => { Object.keys(P).forEach(k => st.put(String(P[k]), k)); D.forEach(k => st.delete(k)); });
+    const keys = [...new Set([...Object.keys(P), ...D, ...this._unwritten])];
+    if (!this._fallback) { if (keys.length) this._tx(keys); return; }
+    keys.forEach(k => {
+      try {
+        if (this._m.has(k)) localStorage.setItem(this.PREFIX + k, this._m.get(k)); else localStorage.removeItem(this.PREFIX + k);
+        this._unwritten.delete(k);
+      } catch (e) { console.error("[AppStore] localStorage write failed", k, e); this._unwritten.add(k); this._warnWrite(); }
+    });
   },
   ready() {
     if (this._readyP) return this._readyP;
@@ -106,19 +112,32 @@ var AppStore = {
     return this._readyP;
   },
 
-  _tx(fn) {
+  // 열쇠들의 지금 값을 IndexedDB 에 (메모리에 없으면 지움). 쓰지 못한 열쇠는 _unwritten 에 두고 다음 자료 저장(setMany)이 함께 다시 씀
+  _tx(keys, clear) {
     if (this._fallback || !this._db) return;
     this._pending++;
+    let ended = false, tx = null;
+    // 쓰기 하나는 한 번만 끝냄 (두 번 세면 flush 가 끝없이 기다리거나 쓰는 중에 끝난 것으로 봄).
+    //  요청이 실패하면 onerror 다음에 onabort 도 오므로 완전히 취소된 onabort 만 봄
+    const end = err => {
+      if (ended) return;
+      ended = true;
+      keys.forEach(k => { if (err) this._unwritten.add(k); else this._unwritten.delete(k); });
+      if (err) { console.error("[AppStore] IndexedDB write failed", err); this._warnWrite(); }
+      this._pending--;
+      if (!this._pending) { const w = this._waiters; this._waiters = []; w.forEach(f => f()); }
+    };
     try {
-      const tx = this._db.transaction(this.STORE, "readwrite");
-      fn(tx.objectStore(this.STORE));
-      const done = () => { this._pending--; if (!this._pending) { const w = this._waiters; this._waiters = []; w.forEach(f => f()); } };
-      // 쓰기 실패(용량 부족 · 값이 너무 큼 등)는 조용히 넘기지 않음 — 콘솔 + 알림
-      const fail = () => { console.error("[AppStore] IndexedDB write failed", tx.error); this.writeError = tx.error || true; this._warnWrite(); done(); };
-      tx.oncomplete = done;
-      tx.onerror = fail;
-      tx.onabort = fail;
-    } catch (e) { this._pending--; console.error("[AppStore] IndexedDB write failed", e); this.writeError = e; this._warnWrite(); }
+      tx = this._db.transaction(this.STORE, "readwrite");
+      tx.oncomplete = () => end(null);
+      tx.onabort = () => end(tx.error || new Error("aborted"));
+      const st = tx.objectStore(this.STORE);
+      if (clear) st.clear();
+      keys.forEach(k => { if (this._m.has(k)) st.put(this._m.get(k), k); else st.delete(k); });
+    } catch (e) {
+      if (tx) { try { tx.abort(); } catch (x) { console.warn("[AppStore] abort", x); } }   // 일부만 쓰인 채로 끝나지 않게
+      end(e);
+    }
   },
 
   // 쓰기 실패 알림 (몇 초에 한 번) — 저장된 것처럼 보이고 다시 열면 사라지는 일이 없게
@@ -160,14 +179,14 @@ var AppStore = {
       }
       return;
     }
-    this._tx(st => st.put(v, k));
+    this._tx([k]);
   },
   removeItem(k) {
     k = String(k);
     this._m.delete(k);
     this._lazy.delete(k);
     if (this._fallback) { try { localStorage.removeItem(this.PREFIX + k); } catch (e) { console.warn("[AppStore] remove failed", e); } return; }
-    this._tx(st => st.delete(k));
+    this._tx([k]);
   },
   key(i) { return [...this._m.keys()][i] ?? null; },
   get length() { return this._m.size; },
@@ -176,10 +195,10 @@ var AppStore = {
     const keys = [...this._m.keys()];
     this._m.clear();
     if (this._fallback) { keys.forEach(k => { try { localStorage.removeItem(this.PREFIX + k); } catch (e) { console.warn("[AppStore] remove failed", e); } }); return; }
-    this._tx(st => st.clear());
+    this._tx(keys, true);
   },
-  // 쓰기가 모두 끝날 때까지 기다림
-  flush() { return this._pending ? new Promise(r => this._waiters.push(r)) : Promise.resolve(); },
+  // 쓰기가 모두 끝날 때까지 기다림 → 저장소에 다 쓰였으면 true, 쓰지 못한 것이 남았으면 false
+  async flush() { if (this._pending) await new Promise(r => this._waiters.push(r)); return !this._unwritten.size; },
   async reload() { await this.flush(); window.location.reload(); },
   // 사용량 (바이트, 대략)
   usageBytes() {

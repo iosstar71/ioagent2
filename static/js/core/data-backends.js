@@ -271,8 +271,11 @@ var LocalBackend = {
     }
     if (out.projectConfig && out.projectConfig.projectName) ProjectManager.syncLocalName(out.projectConfig.projectName);
     this._view(out, outRevs);
-    return { ok: true, data: out, revs: outRevs, blocked };
+    return { ok: true, data: out, revs: outRevs, blocked, written: AppStore.flush() };   // written: 브라우저 저장소에 실제로 쓰였는지 (SyncManager 가 기다림)
   },
+
+  // 지난번에 쓰지 못한 것을 다시 씀 → 다 쓰였으면 true
+  retryWrites() { AppStore.setMany(); return AppStore.flush(); },
 
   // ---- 로그인 약속 (Workgroup /api/auth/* 의 JS 서버 쪽) ----
   // 저장할 암호 값: 1차 해시를 PBKDF2 로 감쌈 (Workgroup 은 서버 security.make_pwd_record)
@@ -462,8 +465,9 @@ var LocalBackend = {
 
   // 계정 한 줄 쓰기 — 로그인 약속(암호 바꾸기 · 예전 형식 암호 올리기 · 가입)의 JS 서버 쪽 (Workgroup /api/auth/*)
   //  로그인 전이라 자료 저장 권한으로 보지 않음 — 부르는 곳이 암호를 먼저 확인함
-  setAccount(row, who, base) {
-    return this.save({ projectUsers: { parts: { [row.empNo]: row }, base: base !== undefined ? { [row.empNo]: base } : {} } }, base === undefined, who, { _account: true });
+  async setAccount(row, who, base) {
+    const r = await this.save({ projectUsers: { parts: { [row.empNo]: row }, base: base !== undefined ? { [row.empNo]: base } : {} } }, base === undefined, who, { _account: true });
+    return r.ok && !(await r.written) ? { ok: false, error: I18N.t("브라우저 저장소에 쓰지 못했습니다") } : r;
   },
 
   // 전체 덮어쓰기 (초기화/샘플 복원/백업 복원 전용) — 공통 데이터는 기본 프로젝트 위치에 저장

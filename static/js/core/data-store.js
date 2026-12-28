@@ -302,6 +302,8 @@ var SyncManager = {
     }
     if (!Object.keys(changes).length) {
       if (blockedList.length) this.afterDataApplied(Object.keys(d), true);
+      const failed = opts.notify && this.backend().retryWrites && await this._written(this.backend().retryWrites(), []);
+      if (failed) return failed;
       if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
       if (GridPaste.clearDirty) GridPaste.clearDirty();
       if (typeof ReportView !== "undefined") ReportView.noteSaved();
@@ -356,6 +358,8 @@ var SyncManager = {
     DataRegistry.apply(res.data, savedKeys);
     if (opts.noRender) { this.setBaseline(savedKeys, res.revs); this.updateIndicators(); }
     else this.afterDataApplied(savedKeys, false, res.revs);
+    const failed = await this._written(res.written, Object.keys(changes), changes);
+    if (failed) return failed;
     if (typeof LockManager === "object" && LockManager.active()) LockManager.afterSave();
     if (res.blocked && res.blocked.length) {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
@@ -481,9 +485,28 @@ var SyncManager = {
     if (!keys.length || !this.backend().quietSave || this._notLoaded || !AuthManager.currentUser) return;
     Migrate.pending.clear();
     this.ensureBaseline();
-    keys.forEach(k => { const b = this._base[k]; if (b) b.forEach((v, p) => b.set(p, "\u0000migrated")); });
+    this._markUnsaved(keys);
     const r = await this.save(keys, { notify: false });
     if (!r || !r.ok) keys.forEach(k => Migrate.pending.add(k));
+  },
+  // 묶음(또는 그 파티션만)을 「저장 안 한 변경」으로 — 화면에서 고친 것이 없어도 다음 저장이 다시 씀
+  _markUnsaved(keys, changes) {
+    keys.forEach(k => {
+      const b = this._base[k], ch = changes && changes[k];
+      if (b) (ch ? Object.keys(ch.parts || {}).concat(Object.keys(ch.patch || {})) : [...b.keys()]).forEach(p => b.set(p, "\u0000unsaved"));
+    });
+  },
+  // 저장소에 실제로 쓰였는지 기다림 — 못 썼으면 저장 안 한 상태로 되돌려 [저장]을 다시 누를 수 있게 (이유 알림은 저장소가)
+  async _written(done, keys, changes) {
+    if (!done) return null;
+    this._busy = true;
+    const ok = await done;
+    this._busy = false;
+    if (ok) return null;
+    this._markUnsaved(keys, changes);
+    this.updateIndicators();
+    this.setStatus("저장 실패", "error");
+    return { ok: false, error: I18N.t("브라우저 저장소에 쓰지 못했습니다") };
   },
   async saveSettingsQuiet(opts = {}) {
     if (!this.backend().quietSave || this._busy || this._suspendAuto) return;
@@ -672,6 +695,8 @@ var SyncManager = {
     if (this.backend().inBrowser) {   // 이 브라우저의 자료를 통째로 바꿈 (서버는 덮어쓰기 저장 — 관리자 · PM)
       const revs = LocalBackend.replaceAll(DataRegistry.collect());
       this.afterDataApplied(DataRegistry.KEYS, false, revs);
+      const failed = await this._written(AppStore.flush(), DataRegistry.KEYS);
+      if (failed) return failed;
       this._afterSaveFile({ forceFile: true });   // [SimpleL] 복원 · 초기화 · 가져오기도 작업 폴더의 원본 파일에
       if (notifyText) showToast(notifyText);
       return { ok: true };
