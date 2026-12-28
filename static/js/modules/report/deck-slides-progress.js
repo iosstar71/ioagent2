@@ -1,7 +1,7 @@
 // 주간보고 PPT 장표 부품: 진척 · 일정 장표 — 종합 진척 · S-커브 · 로드맵 · 단계별 매트릭스 (ExecDeck.SLIDES — 도구 K 는 deck-kit.js)
 Object.assign(ExecDeck.SLIDES, {
   summary(K) {
-    const { c, D } = K;
+    const { c } = K;
     const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, statusInfo, refDate, headA4, addSlide, mark, rows, delayedList, milestones } = K;
     // Slide 2: Executive Summary
     if (on("summary")) {

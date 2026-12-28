@@ -56,7 +56,6 @@ var Migrate = {
       keys: [],
       desc: "목록 자료의 모든 행에 바뀌지 않는 고유 키 _uid (ID 를 고쳐도 같은 행으로 알아봄 — 산출물 · 공지 · 게시판 · 댓글 포함)",
       run: () => {
-        let n = 0;
         // 여러 PC 가 따로 채워도 같은 키가 되도록 ID 가 있으면 정해진 값 (WBSEngine.stableUid), 겹치거나 ID 가 없으면 임의 키
         const fill = (list, k) => {
           const seen = new Set(list.map(r => r && r._uid).filter(Boolean));
@@ -64,7 +63,7 @@ var Migrate = {
             if (!r || typeof r !== "object" || r._uid) return;
             let u = (r.id !== undefined && r.id !== "") ? WBSEngine.stableUid(`${k}|${r.system || ""}|${r.id}`) : GridPaste.makeUid();
             if (seen.has(u)) u = GridPaste.makeUid();
-            r._uid = u; seen.add(u); n++;
+            r._uid = u; seen.add(u);
           });
         };
         Migrate.UID_KEYS.forEach(k => {

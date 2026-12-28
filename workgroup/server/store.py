@@ -6,11 +6,10 @@ import contextlib
 import json
 import time
 
-from . import db, history, settings
+from . import db, history
 from .settings import (
     BODY_FIELDS,
     DATASETS,
-    DATA_DIR,
     DB_LOCK,
     DEFAULT_PROJECT,
     INITIAL_DATA_PATH,
@@ -20,7 +19,6 @@ from .settings import (
     dataset_keys,
 )
 from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
-from .permission import PERM
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
     split_groups,

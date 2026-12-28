@@ -357,13 +357,13 @@ const projectConfig = Object.assign({}, {
   idPrefixConfig: { wbsPrefix: "", wbsUseSubCode: false, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true, actPrefix: "ACT", actUseSubCode: true },
   holidays: [["신정", "2027-01-01"], ["설날 연휴", "2027-02-06"], ["설날", "2027-02-07"], ["설날 연휴", "2027-02-08"], ["대체공휴일(설날)", "2027-02-09"], ["삼일절", "2027-03-01"], ["어린이날", "2027-05-05"], ["부처님오신날", "2027-05-13"], ["현충일", "2027-06-06"], ["광복절", "2027-08-15"], ["대체공휴일(광복절)", "2027-08-16"], ["추석 연휴", "2027-09-14"], ["추석", "2027-09-15"], ["추석 연휴", "2027-09-16"], ["개천절", "2027-10-03"], ["대체공휴일(개천절)", "2027-10-04"], ["한글날", "2027-10-09"], ["대체공휴일(한글날)", "2027-10-11"], ["성탄절", "2027-12-25"]].map(([name, date]) => ({ type: "NATIONAL", name, date })),
   milestones: [
-    { id: "MS-01", scope: "ALL", name: "착수보고", date: "2027-01-29", note: "사업수행계획 승인" },
-    { id: "MS-02", scope: "ALL", name: "1단계(분석설계) 감리", date: "2027-05-21", note: "분석 · 설계 산출물 검수" },
-    { id: "MS-03", scope: "ALL", name: "개발 완료", date: "2027-09-17", note: "단위테스트 완료 · 통합테스트 착수" },
-    { id: "MS-04", scope: "OEE", name: "1 · 2라인 시운전", date: "2027-10-22", note: "가동률 데이터 현장 검증" },
-    { id: "MS-05", scope: "ALL", name: "통합테스트 완료", date: "2027-11-05", note: "2차 통합테스트 결함 조치 완료" },
-    { id: "MS-06", scope: "ALL", name: "2단계(구현 · 테스트) 감리", date: "2027-11-19", note: "구현 · 테스트 산출물 검수" },
-    { id: "MS-07", scope: "ALL", name: "시스템 오픈", date: "2027-12-01", note: "MES · QMS · WMS 운영 전환" }
+    { id: "MS-01", scope: "ALL", name: "착수보고", date: "2027-01-29", desc: "사업수행계획 승인" },
+    { id: "MS-02", scope: "ALL", name: "1단계(분석설계) 감리", date: "2027-05-21", desc: "분석 · 설계 산출물 검수" },
+    { id: "MS-03", scope: "ALL", name: "개발 완료", date: "2027-09-17", desc: "단위테스트 완료 · 통합테스트 착수" },
+    { id: "MS-04", scope: "OEE", name: "1 · 2라인 시운전", date: "2027-10-22", desc: "가동률 데이터 현장 검증" },
+    { id: "MS-05", scope: "ALL", name: "통합테스트 완료", date: "2027-11-05", desc: "2차 통합테스트 결함 조치 완료" },
+    { id: "MS-06", scope: "ALL", name: "2단계(구현 · 테스트) 감리", date: "2027-11-19", desc: "구현 · 테스트 산출물 검수" },
+    { id: "MS-07", scope: "ALL", name: "시스템 오픈", date: "2027-12-01", desc: "MES · QMS · WMS 운영 전환" }
   ],
   progressBasis: "CALENDAR", wbsWeightMode: "AUTO_SCORE", fileCode: "SF27",
   baselines: [{ no: 1, date: "2027-02-26", by: U("pm_han"), reason: "착수 단계 완료 — 최초 기준선 확정" }], baselineCompare: "first",

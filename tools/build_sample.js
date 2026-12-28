@@ -40,6 +40,7 @@ const set = (list, id, patch) => { const r = byId(list, id); if (!r) throw new E
 
 function build(S) {
   const cfg = S.projectConfig;
+  (cfg.milestones || []).forEach(m => { if (m.note !== undefined) { m.desc = m.desc || m.note; delete m.note; } });   // 마일스톤 설명 칸 = desc (자료 정의)
 
   // ---- WBS: L5 Task (생산실적 수집 모듈을 둘로 나눔 — 기준선 후 추가된 Task 도 됨)
   const w = S.wbsData;
@@ -72,7 +73,7 @@ function build(S) {
   const r = S.reqMasterData;
   set(r, "REQ-OEE-05", { status: "보류" });
   upsert(r, { id: "REQ-PMO-04", system: "PMO", name: "(중복 등록) 주간 보고 양식 통합", type: "관리", priority: "하", accept: "수용", status: "삭제" });
-  upsert(r, { id: "CR-QMS-01", system: "QMS", name: "검사 성적서 PDF 일괄 출력", type: "기능", priority: "중", accept: "수용", status: "대기", origin: "추가", addedDate: "2027-05-27" });
+  upsert(r, { id: "CR-QMS-01", system: "QMS", name: "검사 성적서 PDF 일괄 출력", type: "기능", priority: "중", accept: "수용", status: "진행전", origin: "추가", addedDate: "2027-05-27" });
 
   r.forEach(x => { delete x.srcVoc; });   // VOC → 요구사항 넘기기는 없앤 기능
   // ---- VOC: 판정 4종(미판정 · 오류 · 개선 요청 · 설명 종결) · 상태 6종 · 오류(심각도 · 해결일 · 지연) · 보류(지연 아님)
@@ -87,7 +88,7 @@ function build(S) {
   ["VOC-OEE-03", "VOC-OEE-04", "VOC-OEE-05"].forEach(id => { const i = v.findIndex(x => x.id === id); if (i !== -1) v.splice(i, 1); });
   upsert(v, Object.assign({}, base, { id: "VOC-MES-06", system: "MES", priority: "긴급", judge: "오류", severity: "치명", title: "작업지시 확정 시 LOT 번호 중복 발번", requester: "생산1팀 반장", regDate: "2027-09-17", dueDate: "2027-09-22", status: "완료", doneDate: "2027-09-21", action: "LOT 채번 잠금 처리" }));
   upsert(v, Object.assign({}, base, { id: "VOC-MES-07", system: "MES", priority: "상", judge: "오류", stage: "통합테스트", stageManual: true, severity: "보통", title: "실적 보정 승인 후 화면이 갱신되지 않음", requester: "생산2팀 대리", regDate: "2027-09-20", dueDate: "2027-09-24", status: "진행", action: "승인 후 목록 다시 불러오기 수정 중" }));
-  upsert(v, Object.assign({}, base, { id: "VOC-QMS-04", system: "QMS", priority: "중", judge: "미판정", title: "SPC 관리도 한계선이 두 번 그려짐", requester: "품질팀 사원", regDate: "2027-09-28", dueDate: "2027-10-06", status: "대기" }));
+  upsert(v, Object.assign({}, base, { id: "VOC-QMS-04", system: "QMS", priority: "중", judge: "미판정", title: "SPC 관리도 한계선이 두 번 그려짐", requester: "품질팀 사원", regDate: "2027-09-28", dueDate: "2027-10-06", status: "진행전" }));
   upsert(v, Object.assign({}, base, { id: "VOC-PMO-02", system: "PMO", priority: "중", judge: "개선 요청", title: "주간보고 자동 메일 발송", requester: "경영지원팀", regDate: "2027-04-20", dueDate: "2027-05-20", status: "보류", action: "2단계에서 검토 (보류는 지연으로 세지 않음)" }));
   upsert(v, Object.assign({}, base, { id: "VOC-PMO-03", system: "PMO", priority: "중", judge: "미판정", title: "(중복 접수) 주간보고 메일", requester: "경영지원팀", regDate: "2027-04-21", dueDate: "2027-05-20", status: "삭제" }));
 

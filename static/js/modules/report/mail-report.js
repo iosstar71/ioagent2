@@ -400,9 +400,6 @@ var MailReport = {
   open(weekNum) {
     if (weekNum) ReportTabs.syncWeek(weekNum);
     ReportTabs.open("mail");
-    return;
-    this._weekNum = weekNum || null;
-    this.refresh();
   },
   close() {
     ReportTabs.show("weekly");

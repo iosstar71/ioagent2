@@ -50,7 +50,7 @@ def top_rules(css):
 
 def decls(body):
     """[(prop, important, start, end)] — positions inside body; skips nested blocks and comments"""
-    out, pos = [], 0
+    out = []
     clean = re.sub(r"/\*.*?\*/", lambda m: " " * len(m.group(0)), body, flags=re.S)
     for part in re.finditer(r"[^;]+;?", clean):
         txt = part.group(0)
@@ -98,7 +98,6 @@ def main():
             empty_rules.append((rs, re_)); cuts[:] = [x for x in cuts if not (bs <= x[0] < be)]
         else:
             cuts.extend(dead2)
-    removed_decl = len(cuts) + sum(1 for _ in empty_rules)
     imp_before = css.count("!important")
     out = css
     for s, e in sorted(cuts + empty_rules, reverse=True):

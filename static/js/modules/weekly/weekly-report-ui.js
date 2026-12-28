@@ -377,7 +377,6 @@ Object.assign(WeeklyReportManager, {
     if (!this.currentWeekReport) return;
     const rep = this.currentWeekReport;
     const scopeSystems = this.scopeSystems(this.scope, this.scopeValue);
-    const filterSys = "ALL"; // 보고서 자체가 작성 단위로 구성됨
     const inScope = sys => this.scope === "ALL" || scopeSystems.includes(sys);
     this.renderScopeBanner();
     this.renderSavedList();

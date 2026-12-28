@@ -10,8 +10,6 @@ var ReportData = {
     if (weekNum) return parseInt(weekNum, 10);
     if (WeeklyReportManager.listWeek) return parseInt(WeeklyReportManager.listWeek, 10);
     return ExecReport.week();
-    const ws = WeeklyReportManager.getAllWeeks() || [];
-    return ws.length ? ws[ws.length - 1].weekNum : 1;
   },
   // opts.strict: 그 주차가 없으면 null (PPT) — 아니면 마지막 주차 · 기준일로 채움
   week(weekNum, opts = {}) {

@@ -793,6 +793,40 @@ async function main() {
     });
     check("Whole-data Excel: the exported workbook (with the test-defects sheet, compressed as downloaded) uploads again with the same row counts and leaves the project settings (unused SDLC types, phase keys) as they were",
       !xl.err.length && xl.conf && JSON.stringify(xl.before) === JSON.stringify(xl.after) && xl.before.wbs > 0 && xl.before.def > 0 && xl.packed < xl.raw / 3, JSON.stringify(xl));
+    // 엑셀 왕복: 자료를 받아 그대로(또는 열 하나를 지우고) 올려도 사라지거나 바뀌는 칸이 없음 · 압축된 PPT 양식 읽기 · 회의 일정 엑셀
+    const rt = await wc.evaluate(async () => {
+      const kinds = ["wbs", "req", "voc", "defects", "patch", "dep"], keep = {}, bad = [], cfg0 = JSON.stringify(projectConfig);
+      kinds.forEach(k => { keep[k] = JSON.stringify(DataRegistry.get(DataSets.io(k).data)); });
+      const S = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT)), subs = JSON.stringify(subsystemsMeta), td = ExcelSync._triggerDownload;
+      const val = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? "" : JSON.stringify(v));
+      const read = async sheet => { const f = await ZipPack.compress(ExcelSync._buildXlsxBlob([sheet])); return { sheets: await ExcelSync._parseXlsxBuffer(await f.arrayBuffer()) }; };
+      subsystemsMeta = S.subsystemsMeta; subsystemsMeta[1].weight = 0; projectConfig.milestones = S.projectConfig.milestones;
+      const ms0 = JSON.stringify(projectConfig.milestones);
+      kinds.forEach(k => DataRegistry.set(DataSets.io(k).data, S[DataSets.io(k).data]));
+      rebuildAll();
+      for (const k of kinds) {
+        const key = DataSets.io(k).data, before = JSON.stringify(DataRegistry.get(key));
+        for (const drop of [-1, 2, 4, 6]) {
+          const sheet = MergeTable.sheetFor(k, "ALL"), label = drop < 0 ? "" : sheet.rows[0].cells[drop];
+          if (drop >= 0) sheet.rows.forEach(r => r.cells.splice(drop, 1));
+          MergeTable.apply([{ k, rows: MergeTable.extract(await read(sheet), k, true), scope: "ALL" }], false);
+          const a = JSON.parse(before), b = DataRegistry.get(key);
+          if (a.length !== b.length) bad.push(`${k} rows ${a.length} -> ${b.length}`);
+          a.forEach((x, i) => Object.keys(x).forEach(f => { if (val(x[f]) !== val((b[i] || {})[f]) && f !== "origin" && bad.length < 8) bad.push(`${k}${label ? ` without [${label}]` : ""} ${x.id}.${f}: ${val(x[f])} -> ${val((b[i] || {})[f])}`); }));
+          DataRegistry.set(key, JSON.parse(before));
+        }
+      }
+      for (const k of ["config", "subsystems"]) MergeTable.apply([{ k, rows: MergeTable.extract(await read(MergeTable.sheetFor(k, "ALL")), k, true), scope: "ALL" }], false);
+      const zero = subsystemsMeta[1].weight, ms = JSON.stringify(projectConfig.milestones) === ms0;
+      const tpl = await ZipPack.compress(await DeckTemplate.buildDefaultTemplateBlob()), pptKeys = await PptxTemplate.inspectKeys(await tpl.arrayBuffer());
+      let mtg = null; ExcelSync._triggerDownload = b => { mtg = b; };
+      try { MeetingManager.exportScheduleListExcel(); } catch (e) { bad.push(e.message); } finally { ExcelSync._triggerDownload = td; }
+      kinds.forEach(k => DataRegistry.set(DataSets.io(k).data, JSON.parse(keep[k])));
+      subsystemsMeta = JSON.parse(subs); projectConfig = JSON.parse(cfg0); rebuildAll();
+      return { bad, zero, ms, ppt: pptKeys.length || pptKeys.size, mtg: !!mtg && mtg.size > 1000 };
+    });
+    check("Excel round trip: every list keeps every value, also when a column is missing in the file; weight 0 and milestones stay; a compressed PPT template and the meeting list export work",
+      !rt.bad.length && rt.zero === 0 && rt.ms && rt.ppt > 10 && rt.mtg, JSON.stringify(rt));
     // 큰 프로젝트 (WBS 약 1,000줄 — 현장 소규모 규모): 보이는 줄만 그리기 · 편집할 때만 입력칸 · 화면 전환 속도
     //  자료는 이 화면에서만 늘렸다가 되돌림 (저장하지 않음)
     const bigSet = await wc.evaluate(async () => {

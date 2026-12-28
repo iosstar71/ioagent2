@@ -382,6 +382,7 @@ var MergeTable = {
       const pw = plan.cred && typeof MemberCred !== "undefined" ? MemberCred.apply(plan.cred, plan.src) : "";
       if (pw) done.push(pw);
       if (typeof plan.onDone === "function") plan.onDone(done);
+      if (picks.some(p => p.k === "wbs")) WbsPhaseMap.check();   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창 (다른 엑셀 올리기와 같이)
       showToast(`✅ [업로드 반영 완료] ${done.join(", ")} · 스냅샷: ${backup}`);
       if (typeof AuditLogPane !== "undefined") AuditLogPane.event("MERGE", `${plan.scope} · ${done.join(", ")}`, `스냅샷 ${backup}`);
     } catch (err) {

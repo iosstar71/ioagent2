@@ -177,7 +177,6 @@ var WbsTemplate = {
   build(sys, type, withRoot) {
     if (String(type).startsWith("COPY:")) return this.buildCopy(sys, String(type).slice(5), withRoot);
     if (String(type).startsWith("LOW:")) return this.buildLow(sys, String(type).slice(4)).rows;
-    const meta = this.metas().find(m => this.sysKey(m) === sys) || {};
     const t = this.phases(type);
     const slots = this.schedule(t.phases);
     const owner = this.leadOf(sys);
@@ -189,7 +188,7 @@ var WbsTemplate = {
         pStart: starts[0] || "", pEnd: ends[ends.length - 1] || "" }));
     }
     // 가중치: 서브시스템 100 기준 — 단계(L2)는 단계 가중치 비율로 100 을 나누고, 세부 과업(L3)은 단계 가중치를 반씩
-    const l2w = WbsWeight._split(100, t.phases.map(p => parseFloat(p.weight) || 1));
+    const l2w = WbsWeight._split(100, t.phases.map(p => isNaN(parseFloat(p.weight)) ? 1 : parseFloat(p.weight)));
     t.phases.forEach((p, i) => {
       const name = p.name || p.taskName || `단계 ${i + 1}`;
       rows.push(Object.assign({}, base, { level: 2, name, weight: l2w[i], pStart: slots[i][0], pEnd: slots[i][1] }));

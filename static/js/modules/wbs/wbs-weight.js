@@ -263,7 +263,6 @@ var WbsWeight = {
     const walk = (i, share) => {
       const kids = this.childIdx(data, i);
       if (!kids.length) { out.set(data[i], (out.get(data[i]) || 0) + share); return; }
-      const isAutoW = WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
       const ws = kids.map(j => (WBSEngine.wOf) ? WBSEngine.wOf(data[j]) : this.wOf(data[j])), tot = ws.reduce((a, b) => a + b, 0);
       kids.forEach((j, k) => walk(j, share * (tot > 0 ? ws[k] / tot : 1 / kids.length)));
     };

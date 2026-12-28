@@ -59,6 +59,7 @@ Object.assign(MeetingManager, {
     const filtered = ListKit.apply("meeting", meetingsData || []).rows;   // 화면의 필터 줄 · 상태 버튼 그대로
 
     const projName = (projectConfig.projectName) || "프로젝트";
+    const sysFilter = ListKit.fv("meeting", "system");
     const scopeLabel = sysFilter === "ALL" ? "전체 서브시스템" : `${sysFilter} 서브시스템`;
 
     const rows = [

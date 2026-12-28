@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 권한 · 프로젝트 역할 · 저장 단위(파티션) 규칙"""
 
-import json
 import re
 
 from .settings import DATASETS, DEFAULT_PROJECT, WHOLE, dataset_keys, shared_json
-from .common import MANAGER_ROLES
 
 
 # 권한 표 — 화면과 같은 파일(static/js/core/permissions.js)의 /*PERM-JSON*/ 사이 JSON (한 곳)

@@ -1,7 +1,7 @@
 // 주간보고 PPT 장표 부품: 현안 장표 — 지연 · 리스크 · 외부 의존 · 테스트 결함 · 패치 (ExecDeck.SLIDES — 도구 K 는 deck-kit.js)
 Object.assign(ExecDeck.SLIDES, {
   delay(K) {
-    const { c, D } = K;
+    const { c } = K;
     const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, drawTable, addSlide, mark, allDefs, delayedList, milestones } = K;
     // Slide 6+: 지연 Task · 주요 현안 · 마일스톤 (자동 페이지 분할)
     if (on("delay")) {
@@ -81,7 +81,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   risks(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, p, headA4, drawTable, addSlide, mark, rows } = K;
+    const { W, on, TYPO, CLR, T, p, headA4, drawTable, addSlide, mark } = K;
     // 지연 · 현안 다음: 리스크 · 이슈 (등록한 것)
     const risk = c.data.riskReport;
     if (on("risks") && risk && risk.items.length) {
@@ -183,7 +183,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   patch(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, p, headA4, BOT, drawTable, addSlide, slides, toc, rows } = K;
+    const { W, on, TYPO, CLR, T, p, headA4, BOT, drawTable, addSlide, slides, toc } = K;
     // Slides 8+: 서브시스템별 주간보고 (미니 로드맵 3종 지원 + 자동 페이지 분할)
 
     // ── 패치 실적 및 계획 (금주 진행 · 이후 계획) ──────────────────────────

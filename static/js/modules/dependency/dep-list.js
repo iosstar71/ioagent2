@@ -55,7 +55,22 @@ var DepList = {
   },
   removeConfirm(r) { return I18N.tf("외부 의존 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
   afterPaste() { this.list().forEach(r => this.normalize(r)); },
-  fromExcel(row) { this.normalize(row); return row; },
+  // 엑셀에서 읽은 행: 내보낼 때 적은 자동 필요일은 그대로면 계속 자동 (진행 기록 · 확인일은 지금 자료에서, 나머지 정리는 afterPaste)
+  fromExcel(row, raw) {
+    if ("systems" in raw) this._setSystems(row, row.systems);
+    const was = this.list().find(x => x && x.id === row.id);
+    if ("needDate" in raw && was && !was.needManual && row.needDate === (this.viewOf(was).need || "")) { row.needDate = ""; row.needManual = false; }
+    else if ("needDate" in raw) row.needManual = !!row.needDate;
+    this._takeCat(row);
+    return row;
+  },
+  // 관련 Task 칸에 함께 적힌 작업 분류(「계정 · 권한」)를 떼어 냄
+  _takeCat(r) {
+    const text = Array.isArray(r.tasks) ? r.tasks.join(", ") : String(r.tasks || ""), cat = this.rules().cats.find(c => text.includes(c));
+    if (!cat) return;
+    r.tasks = text.replace(cat, "").replace("🧾", "");
+    if (!r.cat) { r.cat = cat; r.type = "일반작업"; }
+  },
   excelValue(r, k, v) {
     if (k === "needDate") return this.viewOf(r).need || "";
     if (k === "tasks") return (r.tasks || "") + (r.cat ? (r.tasks ? ", " : "") + r.cat : "");
@@ -236,10 +251,8 @@ var DepList = {
   normalize(r) {
     if (!r) return;
     if (!Array.isArray(r.systems)) this._setSystems(r, r.systems || r.system);
-    const ids = Metrics.depTaskIds(r), cats = this.rules().cats;
-    const cat = ids.find(x => cats.indexOf(x.replace(/^🧾\s*/, "")) !== -1);
-    if (cat && !r.cat) { r.cat = cat.replace(/^🧾\s*/, ""); r.type = "일반작업"; }
-    this._setTasks(r, ids.filter(x => x !== cat));
+    this._takeCat(r);
+    this._setTasks(r, Metrics.depTaskIds(r));
     if (!String(r.id || "").trim()) r.id = this.nextId(r.system);
     if (!r.createdAt) r.createdAt = DayUtil.rep();
     if (!Array.isArray(r.log)) r.log = [{ at: DayUtil.stamp(), by: this.userName(), text: "등록" }];

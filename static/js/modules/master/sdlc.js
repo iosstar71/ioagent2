@@ -162,7 +162,7 @@ var SdlcBoard = {
     const box = document.getElementById("customSdlcCardsContainer");
     if (!box) return;
     this.syncActive();
-    const types = this.types(), act = this.active(), ed = this.canEdit(), dis = ed ? "" : " disabled";
+    const types = this.types(), act = this.active(), ed = this.canEdit();
     const reqs = this._reqLib(), reqAct = this._reqActive();
     if (!this.view || !/^(SDLC|REQ):./.test(this.view)) this.view = this._defaultView();
     let [kind, code] = [this.view.slice(0, this.view.indexOf(":")), this.view.slice(this.view.indexOf(":") + 1)];

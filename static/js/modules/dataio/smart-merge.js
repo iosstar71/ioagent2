@@ -278,20 +278,21 @@ const SmartMergeCenter = {
       if (reqCode && reqCode !== (projectConfig.activeReqPreset || "REQ_CUSTOM")) projectConfig.activeReqPreset = reqCode;
     }
     if (holidays.length > 0) projectConfig.holidays = holidays;
-    const milestones = rows.filter(r => r.category === "MILESTONE" && r.value).map((r, i) => ({
-      id: r.extra3 || `MS-${Date.now().toString(36)}-${i}`, scope: r.key || "ALL", name: r.value, date: r.extra1 || "", desc: r.extra2 || ""
-    }));
+    const milestones = rows.filter(r => r.category === "MILESTONE" && r.value).map((r, i) => Object.assign({},
+      (projectConfig.milestones || []).find(m => m.id && m.id === r.extra3),
+      { id: r.extra3 || `MS-${Date.now().toString(36)}-${i}`, scope: r.key || "ALL", name: r.value, date: ExcelSync.normalizeDate(r.extra1), desc: r.extra2 || "" }));
     if (milestones.length > 0) projectConfig.milestones = milestones;
     rows.forEach(r => {
       if (r.category === "BASIC" && r.key === "progressBasis" && r.value) {
         projectConfig.progressBasis = r.value.trim() === "BUSINESS" ? "BUSINESS" : "CALENDAR";
       }
-      if (r.category === "BASIC" && r.key === "progressMgmt" && r.value) projectConfig.progressMgmt = r.value.trim().toUpperCase() === "IN";
+      if (r.category === "BASIC" && r.key === "progressMgmt" && r.value) this._setIfNew("progressMgmt", r.value.trim().toUpperCase() === "IN", !!projectConfig.progressMgmt);
       if (r.category === "BASIC" && r.key === "delayGap" && r.value !== "" && !isNaN(parseFloat(r.value))) this._setIfNew("delayGap", Math.max(0, parseFloat(r.value)), WBSEngine.delayGap());
       if (r.category === "BASIC" && r.key === "dueDays" && r.value !== "" && !isNaN(parseInt(r.value, 10))) this._setIfNew("dueDays", Math.max(1, parseInt(r.value, 10)), WBSEngine.dueDays());
     });
     const rateOf = k => parseFloat((rows.find(r => r.category === "BASIC" && r.key === k) || {}).value), rOk = rateOf("rateOk"), rWarn = rateOf("rateWarn");
-    if (Metrics.rateRuleOk(rOk, rWarn)) projectConfig.rateRule = { ok: rOk, warn: rWarn };
+    const now = Metrics.rateRule(projectConfig);
+    if (Metrics.rateRuleOk(rOk, rWarn) && (rOk !== now.ok || rWarn !== now.warn)) projectConfig.rateRule = { ok: rOk, warn: rWarn };
     if (stdDelivs.length > 0) standardDeliverablesMeta = stdDelivs;
     return true;
   },
@@ -299,7 +300,6 @@ const SmartMergeCenter = {
   // 1) 항목별 다운로드 (모든 작업자 허용)
   // scopeOverride: 화면 머리줄 [⬇ 내려받기]에서 그 화면의 서브시스템 조회 범위로 내려받을 때
   downloadItem(itemType, format, scopeOverride) {
-    const repDate = DayUtil.rep();
     const scopeSel = document.getElementById("workDataSubsysSelect");
     const scope = (itemType === "config" || itemType === "subsystems")
       ? "ALL"
@@ -349,7 +349,7 @@ const SmartMergeCenter = {
   },
 
   _extractRowsFromSheets(sheets, targetTabKey) {
-    const results = [];
+    const results = [], read = ExcelSync._rowReader(targetTabKey);
     sheets.forEach(sheet => {
       let colMap = null;
       let matchedSection = false;
@@ -374,11 +374,8 @@ const SmartMergeCenter = {
           return;
         }
         if (matchedSection) {
-          const rawObj = ExcelSync._extractRowObject(targetTabKey, cells, colMap);
-          if (rawObj) {
-            const norm = ExcelSync._normalizeRowData(targetTabKey, rawObj, results.length);
-            if (norm) results.push(norm);
-          }
+          const row = read(cells, colMap, results.length);
+          if (row) results.push(row);
         }
       });
     });
@@ -409,6 +406,7 @@ const SmartMergeCenter = {
       DataRegistry.set(io.data, (DataRegistry.get(io.data) || []).filter(d => d.system !== targetScope).concat(finalRows));
     }
     if (itemType === "deliverables") deliverablesData.forEach((d, idx) => { d.id = idx + 1; });
+    if (itemType === "wbs") WBSEngine.fillPhaseKeys(wbsData);
     ListKit.afterImport(itemType);   // 목록의 정리 규칙 (외부 의존: 서브시스템 · 관련 Task)
   },
 
@@ -696,7 +694,7 @@ const SmartMergeCenter = {
   },
 
   _extractMasterSheetRows(sheets, targetKey) {
-    const results = [];
+    const results = [], read = ExcelSync._rowReader(targetKey);
     sheets.forEach(sheet => {
       const sName = (sheet.name || "").toLowerCase();
       let matched = false;
@@ -720,11 +718,8 @@ const SmartMergeCenter = {
           return;
         }
         if (matched) {
-          const rawObj = ExcelSync._extractRowObject(targetKey, cells, colMap);
-          if (rawObj) {
-            const norm = ExcelSync._normalizeRowData(targetKey, rawObj, results.length);
-            if (norm) results.push(norm);
-          }
+          const row = read(cells, colMap, results.length);
+          if (row) results.push(row);
         }
       });
     });

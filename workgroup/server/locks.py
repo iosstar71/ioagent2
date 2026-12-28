@@ -26,7 +26,7 @@ from .common import AuthError, MANAGER_ROLES, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
 from .permission import can_write, owns_all
-from .settings import APP_CONFIG, DB_LOCK, app_features, load_app_config, BASE_DIR, dataset_keys
+from .settings import DB_LOCK, app_features, load_app_config, BASE_DIR, dataset_keys
 
 # 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (WBS · 요구사항 · 산출물). VOC · 결함 · 패치 · 회의 · 멤버 실적은 체크아웃 없이
 #  행 단위로 저장하고, 부딪히면 화면이 행 단위로 합침 (SyncManager._autoMerge)

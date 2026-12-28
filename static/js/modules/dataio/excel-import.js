@@ -110,8 +110,9 @@ Object.assign(ExcelSync, {
     const raw = {};
     let nonEmptyCount = 0;
 
-    schema.forEach((col, defaultIdx) => {
-      const cIdx = activeMap[col.key] !== undefined ? activeMap[col.key] : defaultIdx;
+    schema.forEach(col => {
+      const cIdx = activeMap[col.key];
+      if (cIdx === undefined) return;   // 파일에 없는 열: 자리를 짐작해 다른 열의 값을 읽지 않음 (지금 값은 _rowReader 가 이어 받음)
       const val = cells[cIdx] !== undefined ? String(cells[cIdx]).trim() : "";
       raw[col.key] = val;
       if (val !== "") nonEmptyCount++;
@@ -121,6 +122,30 @@ Object.assign(ExcelSync, {
     return raw;
   },
 
+
+  // 한 줄 → 자료 행 (모든 엑셀 올리기가 같은 규칙). 파일에 없는 칸 — 지운 열, 엑셀에 내보내지 않는 연결 · 표시 — 은 지금 자료의 같은 행에서 이어 받음
+  //  같은 행 = 서브시스템 이름 / ID (여러 서브시스템에 같은 ID 가 있으면 서브시스템까지, 번호가 밀릴 수 있는 WBS · 산출물은 이름까지 같아야 함)
+  _rowReader(kind) {
+    const keys = new Set((this.TAB_SCHEMAS[kind] || []).map(c => c.key)), io = DataSets.io(kind), used = new Set(), byId = new Map();
+    const idOf = r => String((kind === "subsystems" ? r.name : r.id) || ""), named = kind === "wbs" || kind === "deliverables";
+    const now = ["config", "users"].includes(kind) ? [] : (io && DataRegistry.get(io.data)) || [];
+    now.filter(Boolean).forEach(r => { const k = idOf(r); if (k) byId.set(k, (byId.get(k) || []).concat(r)); });
+    const same = (row, raw) => {
+      const list = (byId.get(idOf(row)) || []).filter(r => !used.has(r) && (!named || !("name" in raw) || r.name === row.name));
+      return list.length > 1 ? list.find(r => r.system === row.system) : list[0];
+    };
+    return (cells, colMap, index) => {
+      const raw = this._extractRowObject(kind, cells, colMap), row = raw && this._normalizeRowData(kind, raw, index);
+      if (!row) return null;
+      const unseen = f => keys.has(f) ? !(f in raw) : !(f in row);
+      if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
+      const was = same(row, raw);
+      if (!was) return row;
+      used.add(was);
+      Object.keys(was).filter(unseen).forEach(f => { row[f] = was[f]; });
+      return row;
+    };
+  },
 
   _normalizeRowData(tabKey, raw, index) {
     if (tabKey === "users") {
@@ -185,6 +210,7 @@ Object.assign(ExcelSync, {
         aProg: isNaN(aProgNum) ? 0 : Math.min(100, Math.max(0, aProgNum)),
         owner: String(raw.owner || "").split(/[,;/|]/)[0].trim().slice(0, 40),
         output: String(raw.output || "").trim(),
+        ...(level === 2 && raw.phaseKey ? { phaseKey: raw.phaseKey } : {}),   // 표준 단계 이름 → key 는 WBSEngine.fillPhaseKeys
         pred: WBSEngine.preds({ pred: raw.pred }).map(p => WBSEngine.predText(p)).join(", "),
         ...(String(raw.weightScore ?? "").trim() !== "" && !isNaN(parseFloat(raw.weightScore)) ? { weightScore: Math.max(0, Math.round(parseFloat(raw.weightScore) * 100) / 100) } : {})
       };
@@ -226,7 +252,6 @@ Object.assign(ExcelSync, {
     distinctSystems.forEach((sys) => {
       const hasL1 = wbsData.some((d) => (d.system || "").trim() === sys && d.level === 1);
       if (!hasL1) {
-        const meta = subsystemsMeta.find((m) => m.name === sys);
         wbsData.unshift({
           id: "",
           level: 1,
@@ -245,7 +270,6 @@ Object.assign(ExcelSync, {
       }
       // 2. subsystemsMeta에 없는 신규 서브시스템이면 자동 등록
       if (!subsystemsMeta.some((m) => m.name === sys)) {
-        const l1 = wbsData.find((d) => (d.system || "").trim() === sys && d.level === 1);
         subsystemsMeta.push({
           code: sys,
           name: sys,
@@ -267,7 +291,7 @@ Object.assign(ExcelSync, {
   _uploadKinds() { return DataSets.ioList().filter(io => (io.group === "work" || io.k === "subsystems") && this.TAB_SCHEMAS[io.k]).map(io => io.k); },
   _readBuckets(sheets, skip) {
     const kinds = this._uploadKinds(), newBucket = () => { const o = {}; kinds.forEach(k => { o[k] = []; }); return o; };
-    const bucket = newBucket();
+    const bucket = newBucket(), readers = {};
     sheets.forEach((sheet, sIdx) => {
       const sName = (sheet.name || "").toLowerCase();
       if (skip && skip(sheet, sName)) return;
@@ -282,9 +306,7 @@ Object.assign(ExcelSync, {
         if (headerMatch) { currentSection = headerMatch.tabKey; currentColMap = headerMatch.colMap; return; }
         if (!currentSection && sIdx === 0 && sheets.length === 1) { currentSection = "wbs"; currentColMap = this._buildDefaultColMap("wbs"); }
         if (!currentSection || !local[currentSection]) return;
-        const rawObj = this._extractRowObject(currentSection, cells, currentColMap);
-        if (!rawObj) return;
-        const norm = this._normalizeRowData(currentSection, rawObj, local[currentSection].length);
+        const norm = (readers[currentSection] = readers[currentSection] || this._rowReader(currentSection))(cells, currentColMap, local[currentSection].length);
         if (norm) local[currentSection].push(norm);
       });
       kinds.forEach(k => { if (!bucket[k].length && local[k].length) bucket[k] = local[k]; });
@@ -381,7 +403,7 @@ Object.assign(ExcelSync, {
       // 전체 일괄 파일의 프로젝트 기준정보 · 작업자 시트 (서브시스템 시트로 잘못 읽지 않게 따로 처리)
       const configRows = [], userRows = [];
       const sheetRowsOf = (sheet, tabKey) => {
-        const out = [];
+        const out = [], read = this._rowReader(tabKey);
         let colMap = null;
         sheet.rows.forEach(cells => {
           const labels = (this.TAB_SCHEMAS[tabKey] || []).map(c => c.label);
@@ -391,8 +413,8 @@ Object.assign(ExcelSync, {
             return;
           }
           if (!colMap) return;
-          const raw = this._extractRowObject(tabKey, cells, colMap);
-          if (raw) out.push(raw);
+          const row = read(cells, colMap, out.length);
+          if (row) out.push(row);
         });
         return out;
       };
@@ -416,12 +438,11 @@ Object.assign(ExcelSync, {
       }
       if (configRows.length) SmartMergeCenter.applyConfigRows(configRows, { noUi: !!opts.noRebuild });
       if (userRows.length) {
-        SmartMergeCenter._mergeUsersList(userRows.map((r, i) => this._normalizeRowData("users", r, i)).filter(Boolean));
+        SmartMergeCenter._mergeUsersList(userRows);
       }
       kinds.forEach(k => {
         if (!bucket[k].length) return;
         if (k === "wbs") Baseline.carry(wbsData, bucket.wbs);   // 엑셀에는 기준선이 없음
-        if (k === "subsystems") bucket[k].forEach(r => { const was = subsystemsMeta.find(m => m.name === r.name); if (was && was._uid && !r._uid) r._uid = was._uid; });   // 고유번호도 없음 — 같은 이름이면 이어 씀
         DataRegistry.set(DataSets.io(k).data, bucket[k]);
         ListKit.afterImport(k);
       });

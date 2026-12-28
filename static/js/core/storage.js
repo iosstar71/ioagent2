@@ -124,16 +124,16 @@ function normalizeAndDeduplicateSubsystems() {
     if (rawFull) canonicalKeyMap.set(rawFull, key);
 
     if (!mapByKey.has(key)) {
-      mapByKey.set(key, {
+      mapByKey.set(key, Object.assign({}, raw, {
         domain: String(raw.domain || "관리공통").trim(),
         code: key,
         name: key,
         type: raw.type === "REQ" ? "REQ" : "SDLC",
         sdlcCode: String(raw.sdlcCode || (key === "PMO" ? "SDLC_PMO" : "SDLC_STD6")).trim(),
-        weight: parseFloat(raw.weight) || 15,
+        weight: isNaN(parseFloat(raw.weight)) ? 15 : parseFloat(raw.weight),   // 0 은 「빠짐」이라 그대로
         pm: String(raw.pm || "담당PM").trim(),
         desc: displayDesc
-      });
+      }));
     } else {
       const existing = mapByKey.get(key);
       if (existing.pm === "담당PM" && raw.pm && raw.pm !== "담당PM") existing.pm = raw.pm;
@@ -162,7 +162,6 @@ function normalizeAndDeduplicateSubsystems() {
 // =============================================================================
 
 function populateConfigInputsFromState() {
-  const inSys = document.getElementById("cfgSystemTitle");
   const inProj = document.getElementById("cfgProjectName");
   const inStart = document.getElementById("cfgProjectStartDate");
   const inEnd = document.getElementById("cfgProjectEndDate");
@@ -249,7 +248,6 @@ var MasterSyncEngine = {
   },
 
   readAllDomInputs() {
-    const inSys = document.getElementById("cfgSystemTitle");
     const inProj = document.getElementById("cfgProjectName");
     const inStart = document.getElementById("cfgProjectStartDate");
     const inEnd = document.getElementById("cfgProjectEndDate");

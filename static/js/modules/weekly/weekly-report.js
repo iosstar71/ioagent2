@@ -477,7 +477,6 @@ var WeeklyReportManager = {
     showToast(`➖ [${t.wbsId || "직접입력"}] ${t.name} 항목을 ${kind === "cur" ? "금주 실적" : "차주 계획"}에서 제외했습니다. (작성 완료 시 저장)`);
   },
   _candidateTasks(kind) {
-    const rep = this.currentWeekReport;
     const systems = this.scopeSystems(this.scope, this.scopeValue);
     const used = new Set(this._listOf(kind).map(t => t.wbsId).filter(Boolean));
     return wbsData.filter(t => t.isLeaf && systems.includes(t.system) && !used.has(t.id));

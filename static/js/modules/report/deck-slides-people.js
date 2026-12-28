@@ -1,7 +1,6 @@
 // 주간보고 PPT 장표 부품: 투입 인력 · 도메인 요약 · 서브시스템별 주간보고 장표 (ExecDeck.SLIDES — 도구 K 는 deck-kit.js)
 Object.assign(ExecDeck.SLIDES, {
   staffing(K) {
-    const { c } = K;
     const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, addSlide, mark } = K;
     // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
     const stfRows = Array.isArray(staffingData) ? staffingData : [];

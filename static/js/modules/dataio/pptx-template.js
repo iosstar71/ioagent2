@@ -12,40 +12,10 @@ var PptxTemplate = (function () {
 
   const zip = files => new Blob([XlsxTemplate.zip(files)], { type: "application/vnd.openxmlformats-officedocument.presentationml.presentation" });   // 압축 묶기는 엑셀 양식 엔진과 한 벌
 
+  // 압축 풀기도 엑셀 양식 엔진과 한 벌 → [{ name, data }]
   async function unzip(buf) {
-    const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
-    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    let eocd = -1;
-    for (let i = b.length - 22; i >= Math.max(0, b.length - 65558); i--) {
-      if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    }
-    if (eocd === -1) throw new Error("유효한 PPTX(ZIP) 파일이 아닙니다.");
-    const cdSize = v.getUint32(eocd + 12, true);
-    const cdOff = v.getUint32(eocd + 16, true);
-    const entries = [];
-    let p = cdOff;
-    const end = cdOff + cdSize;
-    while (p < end) {
-      if (v.getUint32(p, true) !== 0x02014b50) break;
-      const method = v.getUint16(p + 10, true);
-      const compSize = v.getUint32(p + 20, true);
-      const nameLen = v.getUint16(p + 28, true);
-      const extraLen = v.getUint16(p + 30, true);
-      const commLen = v.getUint16(p + 32, true);
-      const locOff = v.getUint32(p + 42, true);
-      const name = dec.decode(b.subarray(p + 46, p + 46 + nameLen));
-      const locNameLen = v.getUint16(locOff + 26, true);
-      const locExtraLen = v.getUint16(locOff + 28, true);
-      const dataStart = locOff + 30 + locNameLen + locExtraLen;
-      const raw = b.subarray(dataStart, dataStart + compSize);
-      let data;
-      if (method === 0) data = raw.slice();
-      else if (method === 8) data = await inflateRaw(raw);
-      else throw new Error("지원하지 않는 압축 방식입니다: " + method);
-      entries.push({ name, data });
-      p += 46 + nameLen + extraLen + commLen;
-    }
-    return entries;
+    const files = await XlsxTemplate.unzip(buf).catch(() => { throw new Error("유효한 PPTX(ZIP) 파일이 아닙니다."); });
+    return Object.keys(files).map(name => ({ name, data: files[name] }));
   }
 
   const xmlEsc = s => String(s == null ? "" : s)
