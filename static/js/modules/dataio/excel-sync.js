@@ -107,7 +107,7 @@ const ExcelSync = {
   // 헤더 별칭 매핑 (화면 테이블 복사본이나 변형된 헤더도 자동 인식)
   HEADER_ALIASES: {
     users: {
-      empNo: ["멤버 ID(id)", "멤버 ID", "멤버 ID (멤버 선택 id)", "작업자 ID(id)", "작업자 ID", "작업자 ID (작업자 선택 id)", "id", "empno"],
+      empNo: ["멤버 ID(id)", "멤버 ID", "멤버 ID (멤버 선택 id)", "작업자 ID(id)", "작업자 ID", "작업자 ID (작업자 선택 id)", "사번(id)", "사번", "id", "empno"],
       name: ["성명", "이름", "작업자명", "사용자명", "name"],
       role: ["권한 등급(sys_admin/pm/lead/member)", "권한 등급(sys_admin/pm/member)", "권한 등급", "권한", "시스템 권한 등급", "role"],
       subsystem: ["담당서브시스템", "담당 서브시스템", "서브시스템", "subsystem"],

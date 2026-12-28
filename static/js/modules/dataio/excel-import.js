@@ -53,7 +53,8 @@ Object.assign(ExcelSync, {
 
 
   _matchHeaderToSchema(cells, targetTabKey = null) {
-    const normCells = cells.map((c) => String(c || "").toLowerCase().replace(/\s+/g, " ").trim());
+    const norm = c => String(c || "").toLowerCase().replace(/\s+/g, "");   // 띄어쓰기만 다른 머리글은 같은 것
+    const normCells = cells.map(norm), ignored = new Set([...this.IGNORED_HEADERS].map(norm));
     // 자동으로 알아볼 자료: WBS · 서브시스템 + 열 정의가 있는 목록 (엑셀 열이 들어간 것 — ListKit.installExcel)
     const candidates = targetTabKey ? [targetTabKey] : ["wbs", "subsystems"].concat(DataSets.ioKeys("work").filter(k => ListKit.byKind(k) && this.TAB_SCHEMAS[k]));
 
@@ -64,14 +65,14 @@ Object.assign(ExcelSync, {
     candidates.forEach((tabKey) => {
       const aliases = this.HEADER_ALIASES[tabKey];
       if (!aliases) return;
-      const colMap = {};
+      const colMap = {}, labels = new Map((this.TAB_SCHEMAS[tabKey] || []).map(c => [c.key, c.label]));   // 내보낼 때 쓰는 이름은 늘 알아봄
       let matchCount = 0;
 
       normCells.forEach((cellText, colIdx) => {
-        if (!cellText || this.IGNORED_HEADERS.has(cellText)) return;
+        if (!cellText || ignored.has(cellText)) return;
         for (const [fieldKey, aliasList] of Object.entries(aliases)) {
           if (colMap[fieldKey] !== undefined) continue;
-          const matched = aliasList.some((a) => a.toLowerCase() === cellText);
+          const matched = aliasList.concat(labels.get(fieldKey) || []).some(a => norm(a) === cellText);
           if (matched) {
             colMap[fieldKey] = colIdx;
             matchCount++;
@@ -137,7 +138,7 @@ Object.assign(ExcelSync, {
     return (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap), row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
-      const unseen = f => keys.has(f) ? !(f in raw) : !(f in row);
+      const unseen = f => !(f in row) || (keys.has(f) && !(f in raw));
       if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
       const was = same(row, raw);
       if (!was) return row;
@@ -406,13 +407,9 @@ Object.assign(ExcelSync, {
         const out = [], read = this._rowReader(tabKey);
         let colMap = null;
         sheet.rows.forEach(cells => {
-          const labels = (this.TAB_SCHEMAS[tabKey] || []).map(c => c.label);
-          if (!colMap && cells.some(c => labels.includes(String(c || "").trim()))) {
-            colMap = {};
-            (this.TAB_SCHEMAS[tabKey] || []).forEach(c => { const i = cells.findIndex(x => String(x || "").trim() === c.label); if (i >= 0) colMap[c.key] = i; });
-            return;
-          }
-          if (!colMap) return;
+          const head = colMap ? null : this._matchHeaderToSchema(cells, tabKey);
+          if (head) colMap = head.colMap;
+          if (head || !colMap) return;
           const row = read(cells, colMap, out.length);
           if (row) out.push(row);
         });

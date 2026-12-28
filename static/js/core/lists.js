@@ -1452,7 +1452,7 @@ var LISTS = /*LIST-JSON*/{
     "opts": "getActiveDeliverableRounds",
     "redraw": true,
     "aliases": [
-     "제출차수",
+     "제출차수", "제출회차",
      "차수"
     ],
     "w": 12

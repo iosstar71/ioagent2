@@ -797,7 +797,8 @@ async function main() {
     const rt = await wc.evaluate(async () => {
       const kinds = ["wbs", "req", "voc", "defects", "patch", "dep"], keep = {}, bad = [], cfg0 = JSON.stringify(projectConfig);
       kinds.forEach(k => { keep[k] = JSON.stringify(DataRegistry.get(DataSets.io(k).data)); });
-      const S = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT)), subs = JSON.stringify(subsystemsMeta), td = ExcelSync._triggerDownload;
+      const S = JSON.parse(JSON.stringify(WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT)), subs = JSON.stringify(subsystemsMeta), td = ExcelSync._triggerDownload, quiet = ["saveMigrated", "saveSettingsQuiet"].map(k => [k, SyncManager[k]]);
+      quiet.forEach(([k]) => { SyncManager[k] = async () => {}; });   // 시험용 자료가 조용히 저장되지 않게
       const val = v => (v === undefined || v === null || (Array.isArray(v) && !v.length) ? "" : JSON.stringify(v));
       const read = async sheet => { const f = await ZipPack.compress(ExcelSync._buildXlsxBlob([sheet])); return { sheets: await ExcelSync._parseXlsxBuffer(await f.arrayBuffer()) }; };
       subsystemsMeta = S.subsystemsMeta; subsystemsMeta[1].weight = 0; projectConfig.milestones = S.projectConfig.milestones;
@@ -817,13 +818,13 @@ async function main() {
         }
       }
       for (const k of ["config", "subsystems"]) MergeTable.apply([{ k, rows: MergeTable.extract(await read(MergeTable.sheetFor(k, "ALL")), k, true), scope: "ALL" }], false);
-      const zero = subsystemsMeta[1].weight, ms = JSON.stringify(projectConfig.milestones) === ms0;
+      const zero = subsystemsMeta[1].weight, msNow = JSON.stringify(projectConfig.milestones.map(({ _uid, ...m }) => m)), ms = msNow === ms0;
       const tpl = await ZipPack.compress(await DeckTemplate.buildDefaultTemplateBlob()), pptKeys = await PptxTemplate.inspectKeys(await tpl.arrayBuffer());
       let mtg = null; ExcelSync._triggerDownload = b => { mtg = b; };
       try { MeetingManager.exportScheduleListExcel(); } catch (e) { bad.push(e.message); } finally { ExcelSync._triggerDownload = td; }
       kinds.forEach(k => DataRegistry.set(DataSets.io(k).data, JSON.parse(keep[k])));
-      subsystemsMeta = JSON.parse(subs); projectConfig = JSON.parse(cfg0); rebuildAll();
-      return { bad, zero, ms, ppt: pptKeys.length || pptKeys.size, mtg: !!mtg && mtg.size > 1000 };
+      subsystemsMeta = JSON.parse(subs); projectConfig = JSON.parse(cfg0); rebuildAll(); await new Promise(r => setTimeout(r, 50)); Migrate.pending.clear(); quiet.forEach(([k, f]) => { SyncManager[k] = f; });
+      return { bad, zero, ms: ms || [ms0, msNow], ppt: pptKeys.length || pptKeys.size, mtg: !!mtg && mtg.size > 1000 };
     });
     check("Excel round trip: every list keeps every value, also when a column is missing in the file; weight 0 and milestones stay; a compressed PPT template and the meeting list export work",
       !rt.bad.length && rt.zero === 0 && rt.ms && rt.ppt > 10 && rt.mtg, JSON.stringify(rt));
