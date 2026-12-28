@@ -1027,6 +1027,19 @@ async function localMain() {
   check("v3.9: 2027 manufacturing sample Excel (PMO 1 · waterfall 2 · improvement 1, 4-level WBS) uploads into the project (meetings · weekly reports are added to the ones already there)",
     up39.name.includes("2027") && up39.wbs === 126 && up39.l4 === 72 && up39.req === 19 && up39.voc === 8 && up39.deliv === 17 && up39.mtg >= 6 && up39.wr >= 10
     && up39.subs === "PMO:SDLC_PMO,MES:SDLC_WATERFALL,QMS:SDLC_WATERFALL,OEE:REQ" && up39.sdlc === "SDLC_PMO,SDLC_WATERFALL" && up39.req0 === "설비통신 인터페이스설계" && up39.lead === "박품질 책임", JSON.stringify(up39));
+  // WBS 엑셀 편집 창: 서버판에서도 열려 고친 이름이 반영됨 (되돌려 둠)
+  const wse = await page.evaluate(async () => {
+    const t = wbsData.find(x => x.system === "MES" && x.isLeaf), old = t.name, uid = t._uid, n = wbsData.length;
+    WbsSheetEditor.open("MES");
+    const shown = !document.getElementById("wbsSheetModal").hidden && document.querySelectorAll("#wbsSheetBody tr").length > 5;
+    const r = WbsSheetEditor._rows.find(x => x._uid === uid); r.name = "편집 창 시험"; r._dirtyKind = "edit"; r._changedFields.name = true;
+    WbsSheetEditor._commitApply();
+    const now = wbsData.find(x => x._uid === uid), ok = !!now && now.name === "편집 창 시험" && wbsData.length === n;
+    if (now) now.name = old;
+    rebuildAll(); if (document.getElementById("wbsPhaseMapModal")) closePromptDialog(false);
+    return { shown, ok, closed: document.getElementById("wbsSheetModal").hidden };
+  });
+  check("WBS Excel editor opens on the server edition and its edit reaches the WBS", wse.shown && wse.ok && wse.closed, JSON.stringify(wse));
   // [v3.9.1] 올리기 때 자동 백업 파일을 내려받지 않음 (기본) / 기준정보 > 백업·초기화 엑셀 백업 → 복원
   const dlBefore = page.downloads.length;
   const xr = await page.evaluate(async () => {
