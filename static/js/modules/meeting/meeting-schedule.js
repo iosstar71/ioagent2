@@ -44,11 +44,11 @@ Object.assign(MeetingManager, {
 
   // 달력의 회의 한 건
   _calPillHtml(mtg) {
-    const state = Metrics.isDone(mtg) ? "done" : mtg.status === "취소" ? "canceled" : "scheduled";
+    const state = Metrics.isDone(mtg) ? "done" : Metrics.isCancel(mtg) ? "canceled" : "scheduled";
     return `
           <div class="cal-meeting-pill ${state}"
                data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1"
-               title="[${escapeAttr(mtg.system)}] ${escapeAttr(mtg.title)} (${mtg.startTime}~${mtg.endTime})">
+               title="[${escapeAttr(mtg.system)}] ${escapeAttr(mtg.title)} (${escapeAttr(mtg.startTime || "")}~${escapeAttr(mtg.endTime || "")})">
             <span class="cal-sys-tag" style="--sys-color:${this.getSubsystemColor(mtg.system)}">${escapeHtml(mtg.system)}</span>
             <span class="cal-time u-bold u-noshrink">${escapeHtml(mtg.startTime || "")}</span>
             <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1">${escapeHtml(mtg.title)}</span>
@@ -84,10 +84,11 @@ Object.assign(MeetingManager, {
     const sysEl = document.getElementById("meetingFilterSubsystem"), sys = (sysEl && sysEl.value) || "ALL", status = StatusChips.get("meeting");
     const byDate = new Map();
     (meetingsData || []).forEach(x => {
-      if ((sys !== "ALL" && x.system !== sys) || (status !== "ALL" && x.status !== status)) return;
+      if ((sys !== "ALL" && x.system !== sys) || (status !== "ALL" && !MeetingList.chipOf(x).includes(status))) return;
       if (!byDate.has(x.date)) byDate.set(x.date, []);
       byDate.get(x.date).push(x);
     });
+    byDate.forEach(l => l.sort((a, b) => String(a.startTime || "").localeCompare(String(b.startTime || ""))));
     const holidays = this._holidayMap();
     const firstDay = new Date(y, m - 1, 1).getDay(), totalDays = new Date(y, m, 0).getDate();
     const cells = Array.from({ length: totalDays }, (_, i) => {
@@ -98,11 +99,12 @@ Object.assign(MeetingManager, {
   },
 
 
-  // 같은 날 회의의 가장 큰 번호 다음 (건수로 세면 하나 지운 뒤 번호가 겹침)
+  // 같은 날 회의의 가장 큰 번호 다음 (건수로 세면 하나 지운 뒤 번호가 겹침) + 겹치지 않는 꼬리 —
+  //  두 사람이 따로 같은 날 회의를 만들면 순번이 같아져, 합칠 때 · 저장할 때 한 건이 사라짐
   nextMeetingId(date) {
     const head = `MTG-${date.replace(/-/g, "")}-`;
     const max = meetingsData.reduce((m, x) => String(x.id).startsWith(head) ? Math.max(m, parseInt(String(x.id).slice(head.length), 10) || 0) : m, 0);
-    return head + String(max + 1).padStart(2, "0");
+    return RowMerge.newId(head + String(max + 1).padStart(2, "0"));
   },
 
   getSubsystemColor(sys) {
@@ -116,6 +118,8 @@ Object.assign(MeetingManager, {
 
 
   openNewMeetingModal(prefilledDate = "") {
+    // 등록하면 새 회의록으로 넘어가므로, 쓰던 회의록을 먼저 물음
+    if (!this.confirmLeave(() => this.openNewMeetingModal(prefilledDate))) return;
     this.editingMeetingId = null;
     const modal = document.getElementById("meetingScheduleModal");
     if (!modal) return;
@@ -184,16 +188,26 @@ Object.assign(MeetingManager, {
     }
 
     const sys = document.getElementById("modalMtgSystem").value || "ALL";
+    let done = "✅ 회의 일정이 성공적으로 수정되었습니다.";
     const startTime = document.getElementById("modalMtgStartTime").value || "10:00";
     const endTime = document.getElementById("modalMtgEndTime").value || "11:30";
     const location = (document.getElementById("modalMtgLocation").value || "").trim();
     const host = (document.getElementById("modalMtgHost").value || "").trim();
     const status = document.getElementById("modalMtgStatus").value || "예정";
     const notes = (document.getElementById("modalMtgNotes").value || "").trim();
+    if (endTime <= startTime) {
+      showToast("⚠️ 종료 시간은 시작 시간보다 늦어야 합니다.", "warning");
+      return;
+    }
 
     if (this.editingMeetingId) {
       const target = meetingsData.find(x => x.id === this.editingMeetingId);
       if (target) {
+        // Action Item 의 서브시스템 · 회의일자는 회의를 따라감
+        (target.actionItems || []).forEach(a => {
+          if (!a.system || a.system === target.system) a.system = sys;
+          a.meetingDate = date;
+        });
         target.title = title;
         target.system = sys;
         target.date = date;
@@ -206,10 +220,10 @@ Object.assign(MeetingManager, {
         target.updatedAt = DayUtil.stamp();
         this._syncDraftFields(target, ["title", "system", "date", "startTime", "endTime", "location", "host", "status", "notes"]);
       }
-      showToast("✅ 회의 일정이 성공적으로 수정되었습니다.");
     } else {
       const newId = MeetingManager.nextMeetingId(date);
       const newMtg = {
+        _uid: GridPaste.makeUid(),
         id: newId,
         system: sys,
         title: title,
@@ -217,19 +231,17 @@ Object.assign(MeetingManager, {
         startTime: startTime,
         endTime: endTime,
         location: location,
-        host: host,
+        host: Who.id(host),
         status: status,
         notes: notes,
-        attendees: [
-          { name: host, dept: "주관부서", role: "주관/발표", attendance: "참석" }
-        ],
+        attendees: host ? [{ name: host, dept: (Who.user(Who.id(host)) || {}).dept || "", role: "주관/발표", attendance: "참석" }] : [],
         agendas: [
           {
             id: `AGD-${Date.now().toString().slice(-4)}`,
             order: 1,
             title: `${title} - 주요 안건 협의`,
-            discussion: "회의 상세 논의 내용 및 발언 요지 기록",
-            decision: "합의 사항 및 결정 내역 기록"
+            discussion: "",   // 안내 글을 값으로 넣지 않음 — 회의록 · 주간보고에 그대로 나감 (빈칸이면 입력칸이 안내를 보임)
+            decision: ""
           }
         ],
         actionItems: [],
@@ -238,12 +250,12 @@ Object.assign(MeetingManager, {
       };
       meetingsData.push(newMtg);
       this.currentMeetingId = newId;
-      showToast("✅ 신규 회의 일정이 성공적으로 등록되었습니다.");
+      done = "✅ 신규 회의 일정이 성공적으로 등록되었습니다.";
     }
 
     if (SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
     this.closeMeetingModal();
-    this._saveNow();
+    this._saveNow(done);
     this.render();
   },
 
@@ -257,9 +269,8 @@ Object.assign(MeetingManager, {
         if (this.currentMeetingId === id) {
           this.currentMeetingId = meetingsData[0] ? meetingsData[0].id : null;
         }
-        this._saveNow();
+        this._saveNow("🗑️ 회의 일정이 삭제되었습니다.");
         this.render();
-        showToast("🗑️ 회의 일정이 삭제되었습니다.");
         if (SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
       }
     });
@@ -269,14 +280,13 @@ Object.assign(MeetingManager, {
   // =========================================================================
   // 4. 주간보고 및 파일 내보내기 연동 (Weekly Report & Export Integration)
   // =========================================================================
+  // 그 기간의 회의 (취소한 회의는 뺌), 일시 순서
   getWeeklyMeetings(startDate, endDate) {
-    return (meetingsData || []).filter(m => m.date >= startDate && m.date <= endDate);
+    const at = m => `${m.date} ${m.startTime || ""}`;
+    return (meetingsData || []).filter(m => !Metrics.isCancel(m) && m.date >= startDate && m.date <= endDate).sort((a, b) => at(a).localeCompare(at(b)));
   },
-
-
-  getNextWeekMeetings(startDate, endDate) {
-    return (meetingsData || []).filter(m => m.date >= startDate && m.date <= endDate);
-  },
+  // 결정한 안건만 「안건: 결정」 (결정을 적지 않은 안건에 「합의」를 지어내지 않음)
+  decisionsOf(m) { return (m.agendas || []).filter(a => String(a.decision || "").trim()).map(a => `${a.title}: ${a.decision}`); },
 });
 
 // 목록 공통 이름: MeetingList.render() — 행 그리기는 공통 목록 엔진(VList)
@@ -301,7 +311,7 @@ var MeetingList = {
       key: m => m.id, text: m => `${m.title} ${m.date} ${m.location} ${Who.name(m.host)} ${m.system} ${m.status} ${m.notes || ""}`,
       empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="${ListKit.cols("meeting", "table").length}">ℹ️ 등록된 회의 일정이 없습니다. 새 회의를 등록해주세요.</td></tr>`,
       row: (m, idx) => ListKit.row("meeting", m, idx),
-      after: st => st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); })
+      after: st => this.paintSys(st)
     });
   },
 
@@ -309,15 +319,16 @@ var MeetingList = {
   monthOpts() { return [...new Set((meetingsData || []).map(m => String(m.date || "").slice(0, 7)).filter(Boolean))].sort().map(ym => [ym, I18N.tf("{y}년 {m}월", { y: ym.slice(0, 4), m: parseInt(ym.slice(5), 10) })]); },
   chipOf(m) { return [m.status || "예정"]; },
   cellNo(m) { return this._no ? this._no.get(String(m.id)) || "" : ""; },
+  paintSys(st) { st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); }); },
   cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span>`; },
   cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a>`; },
   cellTime(m) { return `${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}`; },
-  cellStatus(m) { return `<span class="mtg-st ${Metrics.isDone(m) ? "is-done" : (m.status === "취소" ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
+  cellStatus(m) { return `<span class="mtg-st ${Metrics.isDone(m) ? "is-done" : (Metrics.isCancel(m) ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
   cellActions(m) {
     const id = UiEvents.args(String(m.id));
     return `<button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${id}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
           <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${id}" title="회의 일정 기본정보 수정">✏️ 수정</button>
-          <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteMeeting" data-click-args="${id}" title="회의 삭제">🗑️ 삭제</button>`;
+          <button class="btn btn-outline btn-xs" data-click="MeetingManager.deleteMeeting" data-click-args="${id}" title="회의 삭제">🗑️ 삭제</button>`;
   }
 };
 window.MeetingList = MeetingList;

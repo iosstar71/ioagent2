@@ -6,7 +6,7 @@ Object.assign(MeetingManager, {
 
   // 회의록 단독 워드 생성
   exportMeetingDocx(meetingId) {
-    const m = (meetingsData || []).find(x => x.id === meetingId) || meetingsData[0];
+    const m = this._shown(meetingId);
     if (!m) return;
     if (BodyLoad.isLite(m)) { BodyLoad.meetings([m.id]).then(ok => { if (ok) this.exportMeetingDocx(m.id); }); return; }
 
@@ -15,7 +15,7 @@ Object.assign(MeetingManager, {
     const blob = DocxBuilder.buildMeetingMinutesDocx(m, projName);
     const filename = ExcelSync.reportName("회의록", [m.system, m.title], "docx", String(m.date || "").replace(/-/g, ""));
     ExcelSync._triggerDownload(blob, filename);
-    showToast(`📄 [회의록 워드 다운로드 완료] ${filename} 파일이 저장되었습니다.`);
+    showToast(`📄 [회의록 워드 다운로드 완료] ${filename} 파일이 저장되었습니다.` + this.unsavedNote(meetingId));
   },
 
 
@@ -23,7 +23,7 @@ Object.assign(MeetingManager, {
   exportMeetingExcel(meetingId) { return MeetingTemplate.exportExcel(meetingId); },
 
   exportActionItemsExcel() {
-    const allActions = this.getAllActionItems().filter(a => !Metrics.isDel(a));
+    const allActions = ListKit.apply("action", this.getAllActionItems().filter(a => !Metrics.isDel(a))).rows;   // 화면의 필터 줄 · 상태 버튼 그대로
     const projName = (projectConfig.projectName) || "프로젝트";
 
     const rows = [

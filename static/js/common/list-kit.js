@@ -269,6 +269,7 @@ var ListKit = {
     }
   },
   afterFilter(key) {
+    VList.toTop(LISTS[key].table);
     const t = UiEvents.resolve(LISTS[key].onFilter || LISTS[key].obj + ".render");
     if (t) t.fn.call(t.owner);
   },

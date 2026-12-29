@@ -99,23 +99,51 @@ var MeetingManager = {
     if (pane && pane.classList.contains("active")) this.render();
   },
 
-  // [✅ 작성 완료] 편집본을 확정하여 저장
-  async completeMinutes(notify = true) {
+  // [✅ 작성 완료] 편집본을 확정하여 저장. done = false: [저장]을 눌러 쓰던 내용만 기록 — 회의 상태는 그대로
+  async completeMinutes(notify = true, done = true) {
     const d = this._draft;
-    if (!d) return;
+    if (!d || !(await BodyLoad.meetings([d.id]))) return;
     const target = this._findMeeting(d.id);
-    if (!target) return;
-    const actionItems = target.actionItems || [];
-    Object.assign(target, this._clone(d), { actionItems, status: "완료", minutesCompleted: true, updatedAt: this._now() });
+    if (!target || !(await this._applyDraft(target))) return;
+    if (done) Object.assign(target, { minutesCompleted: true }, Metrics.isCancel(target) ? {} : { status: "완료" });
+    target.updatedAt = this._now();
     this.discardDraft();
     const res = await SyncManager.save(["meetingsData"], { notify: false });
-    if (notify && (res.ok || res.nothing)) showToast(`✅ [회의록 작성 완료] '${target.title}' 회의록이 저장되었습니다.`);
+    if (notify && res.ok && !res.blocked) showToast(`✅ [회의록 작성 완료] '${target.title}' 회의록이 저장되었습니다.`);
     this.render();
+    return !!res.ok;
   },
 
-  // 회의 일정·Action Item 등 모달 저장 시 즉시 저장
-  _saveNow() {
-    return SyncManager.save(["meetingsData"], { notify: false });
+  // 편집본에서 내가 고친 칸만 지금 자료에 반영 — 쓰는 동안 다른 사람이 저장한 칸은 그대로.
+  //  같은 칸을 둘 다 고쳤으면 물음 → false = 반영하지 않음
+  async _applyDraft(target) {
+    const obj = s => (s ? JSON.parse(s) : {}), base = obj(this._draftBase), mine = obj(this._canon(this._draft)), now = obj(this._canon(target));
+    const changed = Object.keys(mine).filter(f => !RowMerge.same(mine[f], base[f]));
+    const clash = changed.filter(f => !RowMerge.same(now[f], base[f]) && !RowMerge.same(now[f], mine[f]));
+    if (clash.length) {
+      const choice = await SyncUI.ask("📝 회의록이 그 사이 바뀜", I18N.tf("회의록 [{t}] 을(를) 쓰는 동안 다른 멤버가 같은 내용을 고쳐 저장했습니다.\n어느 내용으로 저장하시겠습니까?", { t: target.title }), [
+        { id: "mine", label: "내가 쓴 내용으로 저장", cls: "btn-primary" },
+        { id: "theirs", label: "내 내용을 버리고 최신 내용 보기", cls: "btn-danger" },
+        { id: "cancel", label: "계속 작성", cls: "btn-secondary" }
+      ]);
+      if (choice === "theirs") { this.discardDraft(); this.render(); }
+      if (choice !== "mine") return false;
+    }
+    changed.forEach(f => { target[f] = mine[f]; });
+    return true;
+  },
+
+  // 내려받을 회의록: 화면에 보이는 그대로 (저장하지 않은 편집본이 있으면 그것)
+  _shown(id) {
+    return this._draft && this._draft.id === id && this.isDraftDirty() ? this._draft : this._findMeeting(id);
+  },
+  unsavedNote(id) { return this._draft && this._draft.id === id && this.isDraftDirty() ? " — " + I18N.t("아직 저장하지 않은 내용이 들어 있습니다") : ""; },
+
+  // 회의 일정·Action Item 등 모달 저장 시 즉시 저장 — 저장된 뒤에만 완료 알림
+  async _saveNow(msg) {
+    const res = await SyncManager.save(["meetingsData"], { notify: false });
+    if (msg && res.ok && !res.blocked) showToast(msg);
+    return res;
   },
 
   // 모달에서 회의 기본정보가 바뀐 경우 작성 중인 편집본에도 반영 (편집본의 다른 변경은 유지)

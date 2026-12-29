@@ -286,7 +286,7 @@ var SyncManager = {
     // 작업자를 고르기 전에는 저장하지 않음 (화면 기본값 정리 등) — 작업자를 고른 뒤 저장
     if (!AuthManager.currentUser) return { ok: false, notPicked: true };
     const scopeKeys = keys || DataRegistry.KEYS;
-    if (opts.notify) await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
+    const drafts = opts.notify && await this._saveDrafts(scopeKeys);   // [저장] 단추: 작성 중인 주간보고 · 회의록도 함께
     Partition.touch();   // 저장은 늘 지금 값으로 비교
     // 등록자 · 최종 수정 표시 · 변경 이력 · 허용 칸 반영은 서버 역할(LocalBackend.save · Workgroup store.save)이 함
     const d = this.diff(scopeKeys);
@@ -312,12 +312,12 @@ var SyncManager = {
       const failed = opts.notify && this.backend().retryWrites && await this._written(this.backend().retryWrites(), []);
       this._runPending();
       if (failed) return failed;
-      if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
+      if (opts.notify) showToast(I18N.t(drafts ? "💾 작성 중이던 내용을 저장했습니다." : "💾 저장할 변경 내용이 없습니다. (최신 상태)"));
       if (GridPaste.clearDirty) GridPaste.clearDirty();
       if (typeof ReportView !== "undefined") ReportView.noteSaved();
       this._afterSaveFile(opts);
       this.updateIndicators();
-      return { ok: true, nothing: true };
+      return { ok: true, nothing: true, blocked: blockedList.length };
     }
     return this._commit(changes, !!opts.force, opts);
   },
@@ -439,7 +439,7 @@ var SyncManager = {
       showToast(`💾 저장 완료: ${labels} (${cnt}개 단위 변경 · ${this.backend().shortLabel})`);
     }
     if (hasLate) showToast(I18N.t("✏️ 저장하는 동안 고친 내용은 화면에 그대로 두었습니다 — [저장]을 한 번 더 누르면 기록됩니다."), "warning");
-    return { ok: true };
+    return { ok: true, blocked: (res.blocked || []).length };   // blocked: 권한이 없어 저장하지 않은 건수 (이미 알림)
   },
 
   // 다른 사람이 먼저 저장한 서브시스템: 서버 최신본에 내가 바꾼 행만 다시 얹어 저장 (RowMerge) → 합친 결과 · 못 합치면 null
@@ -571,11 +571,11 @@ var SyncManager = {
     if (this.isDirty(["projectConfig"])) await this.save(["projectConfig"], { notify: false, noRender: !!opts.noRender });
   },
   // [저장]을 누르면 작성 중인 주간보고 · 회의록 초안도 저장 (그대로 두면 화면을 옮길 때마다 "미저장"을 물음)
+  //  실패해도 이어서 다른 자료는 저장 (초안은 화면에 남음). → 저장한 초안이 있는가
   async _saveDrafts(scopeKeys) {
-    try {
-      if (scopeKeys.indexOf("weeklyReportsData") !== -1 && WeeklyReportManager.currentWeekReport && WeeklyReportManager.isDirty()) await WeeklyReportManager.completeReport(false);
-      if (scopeKeys.indexOf("meetingsData") !== -1 && MeetingManager.isDraftDirty && MeetingManager.isDraftDirty()) await MeetingManager.completeMinutes(false);
-    } catch (e) { console.warn("[SyncManager] draft save failed", e); }
+    const W = WeeklyReportManager, has = k => scopeKeys.indexOf(k) !== -1, bad = e => console.warn("[SyncManager] draft save failed", e);
+    const wr = has("weeklyReportsData") && W.currentWeekReport && W.isDirty() && await W.completeReport(false).catch(bad);
+    return (has("meetingsData") && MeetingManager.isDraftDirty() && await MeetingManager.completeMinutes(false, false).catch(bad)) || wr;
   },
   // 새로고침 때 화면에서 고른 조건(필터 · 검색어)은 그대로 둠: 다시 그린 뒤 같은 값으로 되돌림
   _captureUiState() {
@@ -708,7 +708,7 @@ var SyncManager = {
       this.setBaseline(DataRegistry.KEYS, {});
       return res;
     }
-    if (typeof LockManager !== "undefined" && LockManager.restoreHeld) LockManager.restoreHeld();   // [Workgroup] 체크아웃 중 보류한 변경 다시 올림
+    if (typeof LockManager === "object" && LockManager.restoreHeld) LockManager.restoreHeld();   // [Workgroup] 체크아웃 중 보류한 변경 다시 올림
     return { ok: true };
   },
 

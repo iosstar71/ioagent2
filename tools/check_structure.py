@@ -161,6 +161,8 @@ def quality_errors():
             for x in re.findall(r'getElementById\("([^"]+)"\)', l):
                 if x not in ids and not x.startswith(heads): errs.append(f"{rel}:{i + 1}: no screen has the id {x}")
             if re.search(r'\|\|\s*"20\d\d-\d\d-\d\d"', l): errs.append(f"{rel}:{i + 1}: fixed date as a default (use DayUtil.rep / prjStart / prjEnd)")
+            # 브라우저에도 LockManager 라는 함수가 있음 — "undefined" 로 확인하면 SimpleL 에서 Workgroup 체크아웃으로 잘못 봄
+            if re.search(r'typeof LockManager [!=]==? "(?!object")', l): errs.append(f"{rel}:{i + 1}: browsers have their own LockManager (use typeof LockManager === \"object\")")
             if p.name not in ROLE_OK and ROLE_RE.search(l): errs.append(f"{rel}:{i + 1}: role name compared (use Permission / PERMISSIONS)")
             m = re.match(r"(?:  (?:async )?|(?:async )?function )([A-Za-z_$][\w$]*)\(.*\) \{", l)
             if m and words[m[1]] == 1: errs.append(f"{rel}:{i + 1}: nobody calls {m[1]} (test-only helpers go to tools/tests/e2e/test_kit.js)")

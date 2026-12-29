@@ -200,6 +200,10 @@ module.exports = async () => {
   const gCols = () => { const x0 = document.getElementById("ganttHeaderDays").getBoundingClientRect().left; return [...document.querySelectorAll("#ganttHeaderDays .gantt-day-col")].map(c => { const r = c.getBoundingClientRect(), m = c.title.match(/\d{4}-\d\d-\d\d/g); return { title: c.title, a: m[0], b: m[1] || m[0], x: r.left - x0, w: r.width }; }); };
   const px = (el, k) => parseFloat(el.style[k]);
   GShell.go("tab-gantt"); await wait(200);
+  await W("the baseline is confirmed with the button: reason window, then every Task has a baseline", async () => {
+    Baseline.clear(wbsData, projectConfig); rebuildAll(); await BaselineUI.confirm(); await wait(100); const m = document.getElementById("promptDialogModal"), shown = m && m.style.display; closePromptDialog(true); await wait(200);
+    if (shown !== "flex" || Baseline.list(projectConfig).length !== 1) return [shown, Baseline.list(projectConfig).length];
+  });
   await W("splitting Tasks after the baseline keeps the baseline plan · actual % and the slipped days", () => {
     Baseline.clear(wbsData, projectConfig); Baseline.confirm(wbsData, projectConfig, "a", "b", projectConfig.reportDate); rebuildAll();
     const m = () => { const r = Baseline.summary(wbsData, projectConfig); return [r.plan, r.actual, r.shifted, r.added].join(); }, b = m(), first = sample(t => t.aProg > 0), d = [first.bStart, first.bEnd].join();
@@ -241,6 +245,73 @@ module.exports = async () => {
     const w = document.querySelector(".gantt-wrapper"); w.scrollTop = 4000; await wait(150); renderGantt(); await wait(150); if (!GanttRenderer._v.on || w.scrollTop !== 4000) return [GanttRenderer._v.on, w.scrollTop];
   });
   gantt();
+
+  // 회의 · Action Item · 게시판
+  const setV = (id, v) => { const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); };
+  const mt0 = cp(meetingsData), MM = MeetingManager;
+  const M = async (name, f) => { await T(name, f); const a = document.getElementById("syncAskModal"); if (a) a.style.display = "none"; closeConfirmDialog(false); MM.discardDraft(); ["meetingScheduleModal", "actionItemEditModal"].forEach(id => { document.getElementById(id).style.display = "none"; }); DataRegistry.set("meetingsData", cp(mt0)); await save(); };
+  const sheet = mut => { const sh = SmartMergeCenter._collabSheet("meetings", "ALL"), rows = sh.rows.map(r => r.cells.slice()); mut(rows, k => rows[0].indexOf(k)); return SmartMergeCenter._collabRecordsFromSheets("meetings", [{ name: sh.name, rows }]); };
+  GShell.go("tab-meeting"); await wait(200);
+  await M("minutes being written are not thrown away by registering another meeting", async () => {
+    const m = meetingsData[0]; MM.openMinutesForMeeting(m.id); await wait(100); MM.updateMinutesSummary("쓰던 글"); MM.openNewMeetingModal("2027-06-15"); await wait(100);
+    const d = MM._draft && MM._draft.summary, shown = document.getElementById("meetingScheduleModal").style.display, ask = (document.getElementById("syncAskModal") || { style: {} }).style.display;
+    if (d !== "쓰던 글" || shown === "flex" || ask !== "flex") return [d, shown, ask];
+  });
+  await M("[저장] while writing minutes keeps the meeting's own status and says it was saved", async () => {
+    const m = meetingsData.find(x => x.status === "예정"); MM.openMinutesForMeeting(m.id); await wait(100); MM.updateMinutesSummary("미리 적은 안건"); await save({ notify: true }); await wait(100);
+    const x = meetingsData.find(y => y.id === m.id); if (x.status !== "예정" || x.summary !== "미리 적은 안건") return [x.status, x.summary];
+  });
+  await M("finishing minutes writes only what I changed, over what others saved meanwhile", async () => {
+    const id = meetingsData[0].id; MM.openMinutesForMeeting(id); await wait(100); MM.updateMinutesSummary("내 요약"); meetingsData = cp(meetingsData); const x = () => meetingsData.find(m => m.id === id); x().location = "남이 바꾼 장소"; Partition.touch();
+    await MM.completeMinutes(false); if (x().summary !== "내 요약" || x().location !== "남이 바꾼 장소") return [x().summary, x().location];
+  });
+  await M("the workbook of meetings goes back in unchanged; edited dates and times stay dates and times; a cleared cell is cleared", async () => {
+    const sh = SmartMergeCenter._collabSheet("meetings", "ALL"), back = SmartMergeCenter._collabRecordsFromSheets("meetings", await ExcelSync._parseUploadedFile(new File([ExcelSync._buildXlsxBlob([sh])], "m.xlsx")));
+    const d = DataCheck.diff(meetingsData, back); if (d.add || d.change || d.del) return [d, back[0].date];
+    const r = sheet((rows, c) => { rows[1][c("회의일자")] = "46542"; rows[1][c("시작")] = "0.4166666666666667"; rows[1][c("장소")] = ""; rows[2][c("회의일자")] = "2027/6/3"; });
+    if ([r[0].date, r[0].startTime, r[0].location, r[1].date].join() !== "2027-06-04,10:00,,2027-06-03") return [r[0].date, r[0].startTime, r[0].location, r[1].date];
+  });
+  await M("two people's meetings with the same number are both kept (file merge · new numbers)", async () => {
+    const mk = (u, t) => Object.assign(cp(mt0[0]), { id: "MTG-20270610-01", _uid: u, title: t, date: "2027-06-10" }); meetingsData.push(mk("uA", "A 회의"));
+    SmartMergeCenter._upsertCollab("meetings", [mk("uB", "B 회의")], "ALL"); await save(); await SyncManager.refresh(null, { skipConfirm: true, silent: true });
+    const t = meetingsData.filter(m => m.date === "2027-06-10").map(m => m.title).sort().join(), n = [MM.nextMeetingId("2027-06-20"), MM.nextMeetingId("2027-06-20")]; if (t !== "A 회의,B 회의" || n[0] === n[1]) return [t, n];
+  });
+  await M("notices and posts made one after another never share a number", async () => {
+    const now = Date.now, ids = new Set(); Date.now = () => 1800000001234;
+    try { for (let k = 0; k < 40; k++) { ids.add(RowMerge.newId("NOT")); } } finally { Date.now = now; }
+    if (ids.size !== 40 || /slice\(-4\)/.test(Object.values(NoticeCommManager).join(""))) return ids.size;
+  });
+  await M("two action items with the same number: only the chosen one is changed or deleted", async () => {
+    const mk = t => ({ id: "ACT-DUP", title: t, status: "진행", owner: "", dueDate: "2027-06-10" }), [a, b] = meetingsData; a.actionItems.push(mk("A의 일")); b.actionItems.push(mk("B의 일"));
+    MM.openMinutesForMeeting(a.id); await wait(150); const sel = [...document.querySelectorAll("#minutesEditorContainer tr")].find(t => t.innerText.includes("A의 일")).querySelector("select"); sel.value = "완료"; sel.dispatchEvent(new Event("change", { bubbles: true })); await wait(300);
+    const st = () => meetingsData.slice(0, 2).map(m => (m.actionItems.find(x => x.id === "ACT-DUP") || {}).status).join(); if (st() !== "완료,진행") return st();
+    [...document.querySelectorAll("#minutesEditorContainer tr")].find(t => t.innerText.includes("A의 일")).querySelector('[data-click="MeetingManager.deleteActionItemDirect"]').click(); await wait(100); closeConfirmDialog(true); await wait(300); if (st() !== ",진행") return st();
+  });
+  await M("opening a meeting outside the minutes filter opens that meeting", async () => {
+    MM.switchSubTab("minutes"); setV("minutesFilterSubsystem", "MES"); await wait(100); const m = meetingsData.find(x => x.system === "QMS"); MM.openMinutesForMeeting(m.id); await wait(150);
+    if (MM.currentMeetingId !== m.id || !document.getElementById("minutesEditorContainer").innerText.includes(m.title)) return [MM.currentMeetingId, m.id];
+  });
+  await M("deleted action items are not counted; cancelled meetings and blank decisions are not reported", () => {
+    const n = () => CheckList.collect().actions.length, k = n(), a = meetingsData.flatMap(m => m.actionItems || []).find(x => !Metrics.isDone(x)); a.status = "삭제"; if (n() !== k - 1) return [k, n()];
+    const m = meetingsData.find(x => x.date === "2027-06-04"), w = () => MM.getWeeklyMeetings("2027-06-04", "2027-06-04"); m.agendas = [{ title: "안건", decision: "" }]; m.summary = "";
+    const dec = WeeklyExport._meetings("2027-06-04", "2027-06-04").map(x => x.decisions).join(); m.status = "취소"; if (/합의/.test(dec) || w().includes(m)) return [dec, w().length];
+  });
+  await M("an end time before the start time is refused; a new meeting has no made-up text; one day's meetings are in time order", async () => {
+    const reg = async (t, s, e) => { MM.openNewMeetingModal("2027-06-16"); setV("modalMtgTitle", t); setV("modalMtgStartTime", s); setV("modalMtgEndTime", e); MM.saveMeetingModal(); await wait(200); return meetingsData.find(m => m.title === t); };
+    if (await reg("거꾸로", "15:00", "11:00")) return "saved"; document.getElementById("meetingScheduleModal").style.display = "none";
+    const a = await reg("오후", "14:00", "15:00"), b = await reg("오전", "08:00", "09:00"); if (!a || !b || JSON.stringify(a.agendas).includes("기록")) return [!!a, !!b, a && a.agendas];
+    MM.switchSubTab("schedule"); MM.calendarYear = 2027; MM.calendarMonth = 5; MM.render(); await wait(100); const x = document.getElementById("tab-meeting").innerHTML; if (x.indexOf("(08:00~") > x.indexOf("(14:00~")) return "order";
+  });
+
+  // 목록이 짧아졌을 때의 스크롤 자리 (보이는 줄만 그리는 표)
+  await W("a long table scrolled down, then filtered to fewer rows, never shows a blank table", async () => {
+    GShell.go("tab-wbs"); const sys = wbsData.find(x => x.level === 1 && x.system !== wbsData[0].system).system, base = wbsData.filter(t => t.system === sys).map(cp);
+    for (let k = 0; k < 20; k++) base.forEach(t => wbsData.push(Object.assign(cp(t), { _uid: GridPaste.makeUid(), id: (10 + k) + t.id.slice(t.id.split(".")[0].length), system: "S" + k }))); rebuildAll();
+     ["wbsDomainFilter", "wbsSubsystemFilter", "wbsStatusFilter", "wbsPhaseFilter"].forEach(id => { if (document.getElementById(id)) setV(id, "ALL"); }); setV("wbsMaxLevelFilter", "5"); await wait(150); if (WbsVirtual.items.length < 800) return ["not long", WbsVirtual.items.length];
+    const box = document.getElementById("wbsTableBody").closest(".table-container"), vis = () => { const r = box.getBoundingClientRect(), h = document.querySelector("#wbsTable thead").getBoundingClientRect().bottom; return [...document.querySelectorAll("#wbsTableBody tr[data-wbs-id]")].filter(t => { const q = t.getBoundingClientRect(); return q.bottom > h && q.top < r.bottom; }).length; };
+    const out = []; for (const [id, v] of [["wbsMaxLevelFilter", "2"], ["wbsStatusFilter", document.querySelector("#wbsStatusFilter").options[2].value]]) { box.scrollTop = 9000; await wait(120); setV(id, v); await wait(150); out.push(vis()); }
+    setV("wbsStatusFilter", "ALL"); setV("wbsMaxLevelFilter", "5"); if (out.some(n => !n)) return out;
+  });
 
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];

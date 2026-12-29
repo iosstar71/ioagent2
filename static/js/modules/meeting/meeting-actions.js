@@ -14,6 +14,8 @@ Object.assign(MeetingManager, {
       (m.actionItems || []).forEach(act => {
         list.push({
           ...act,
+          _key: this.actionKey(act, m),
+          meetingId: m.id,
           meetingTitle: m.title,
           meetingDate: m.date,
           meetingSystem: m.system,
@@ -27,15 +29,29 @@ Object.assign(MeetingManager, {
 
 
 
+  // Action Item 의 행 열쇠 — ID 는 서브시스템별 순번이라 두 사람이 따로 만들면 같을 수 있어 _uid, 없으면 회의 ID 와 함께
+  actionKey(a, m) {
+    if (!a || a._key || a._uid) return String((a && (a._key || a._uid)) || "");
+    const own = m || (meetingsData || []).find(x => (x.actionItems || []).includes(a));
+    return `${own ? own.id : a.meetingId || ""}|${a.id}`;
+  },
+  _findAction(key) {
+    for (const m of meetingsData || []) {
+      const a = (m.actionItems || []).find(x => this.actionKey(x, m) === String(key));
+      if (a) return { m, a };
+    }
+    return null;
+  },
+
   // 오른쪽 패널에서 고친 값 반영 (Action Item 목록 · 회의록 화면 공통)
   updateActionItemField(actionId, field, value) {
     const ok = ["title", "content", "requester", "owner", "dueDate", "status"];
     if (ok.indexOf(field) === -1) return;
     if (field === "title" && !String(value || "").trim()) { showToast("⚠️ Action Item 명칭은 비울 수 없습니다.", "warning"); return; }
-    let hit = null, hitSys = "ALL";
-    (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => { if (String(a.id) === String(actionId)) { hit = a; hitSys = a.system || m.system || "ALL"; } }));
-    if (!hit) return;
-    if (!Permission.canEditAction((meetingsData || []).find(m => (m.actionItems || []).includes(hit)), hit)) { showToast(I18N.t("⛔ 내가 등록 · 주관한 회의이거나 내가 담당인 Action Item 만 고칠 수 있습니다."), "warning"); return; }
+    const f = this._findAction(actionId);
+    if (!f) return;
+    const hit = f.a, hitSys = hit.system || f.m.system || "ALL";
+    if (!this._mayEditAction(f.m, hit)) return;
     if (Permission.canWriteSubsystem && !Permission.canEditAllSubsystems() && hitSys !== "ALL" && !Permission.canWriteSubsystem(hitSys)) {
       showToast(`🚫 ${hitSys} 서브시스템 Action Item은 수정 권한이 없습니다.`, "warning");
       return;
@@ -54,6 +70,7 @@ Object.assign(MeetingManager, {
 
 
   openAddActionItemModal(meetingId) {
+    if (!this._mayEditMeeting(this._findMeeting(meetingId || this.currentMeetingId))) return;
     this.editingActionItemId = null;
     const modal = document.getElementById("actionItemEditModal");
     if (!modal) return;
@@ -70,17 +87,8 @@ Object.assign(MeetingManager, {
 
 
   openEditActionItemModal(actionId) {
-    let targetAct = null;
-    let targetMtg = null;
-    (meetingsData || []).forEach(m => {
-      (m.actionItems || []).forEach(a => {
-        if (a.id === actionId) {
-          targetAct = a;
-          targetMtg = m;
-        }
-      });
-    });
-    if (!targetAct) return;
+    const { m: targetMtg, a: targetAct } = this._findAction(actionId) || {};
+    if (!targetAct || !this._mayEditAction(targetMtg, targetAct)) return;
 
     this.editingActionItemId = actionId;
     const modal = document.getElementById("actionItemEditModal");
@@ -118,6 +126,7 @@ Object.assign(MeetingManager, {
     }
     if (!Array.isArray(m.actionItems)) m.actionItems = [];
 
+    let done = "✅ 신규 Action Item이 성공적으로 등록되었습니다.";
     const content = (document.getElementById("modalAiContent").value || "").trim();
     const requester = (document.getElementById("modalAiRequester").value || "").trim();
     const owner = (document.getElementById("modalAiAssignee").value || "").trim();
@@ -125,50 +134,63 @@ Object.assign(MeetingManager, {
     const status = document.getElementById("modalAiStatus").value || "진행";
 
     if (this.editingActionItemId) {
-      const act = m.actionItems.find(x => x.id === this.editingActionItemId);
-      if (act) {
-        act.title = title;
-        act.content = content;
-        act.requester = Who.id(requester);
-        act.owner = Who.id(owner);
-        act.dueDate = dueDate;
-        act.status = status;
+      const act = m.actionItems.find(x => this.actionKey(x, m) === this.editingActionItemId);
+      if (!act) {
+        showToast(I18N.t("⚠️ 고치던 Action Item 을 찾을 수 없습니다. 다른 멤버가 지웠을 수 있습니다."), "warning");
+        return;
       }
-      showToast("✅ Action Item이 수정되었습니다.");
+      act.title = title;
+      act.content = content;
+      act.requester = Who.id(requester);
+      act.owner = Who.id(owner);
+      act.dueDate = dueDate;
+      act.status = status;
+      if ("done" in act) act.done = Metrics.isDone(status);
+      done = "✅ Action Item이 수정되었습니다.";
     } else {
       const newId = buildNextEntityId("act", m.system);
       m.actionItems.push({
+        _uid: GridPaste.makeUid(),
         id: newId,
         meetingId: m.id,
         title: title,
         content: content,
-        requester: requester,
-        owner: owner,
+        requester: Who.id(requester),
+        owner: Who.id(owner),
         system: m.system,
         meetingDate: m.date,
         dueDate: dueDate,
         status: status
       });
-      showToast("✅ 신규 Action Item이 성공적으로 등록되었습니다.");
     }
 
     this.closeActionItemModal();
-    this._saveNow();
+    this._saveNow(done);
     this.render();
   },
 
 
+  // 고칠 수 있는가 (아니면 알림) — 서버도 같은 기준으로 막음
+  _mayEditAction(m, a) {
+    if (Permission.canEditAction(m, a)) return true;
+    showToast(I18N.t("⛔ 내가 등록 · 주관한 회의이거나 내가 담당인 Action Item 만 고칠 수 있습니다."), "warning");
+    return false;
+  },
+  // 넣기 · 지우기는 회의를 고칠 수 있는 사람만 (담당자는 자기 것의 내용 · 상태만)
+  _mayEditMeeting(m) {
+    if (Permission.canEditMeeting(m)) return true;
+    showToast(I18N.t("⛔ 내가 등록 · 주관한 회의만 Action Item 을 넣거나 지울 수 있습니다."), "warning");
+    return false;
+  },
   deleteActionItemDirect(actionId) {
+    const cur = this._findAction(actionId);
+    if (!cur || !this._mayEditMeeting(cur.m)) return;
     openConfirmDialog("🗑️ 해당 Action Item을 삭제 처리하시겠습니까?", () => {
-      (meetingsData || []).forEach(m => {
-        const idx = (m.actionItems || []).findIndex(a => a.id === actionId);
-        if (idx !== -1) {
-          m.actionItems.splice(idx, 1);
-        }
-      });
-      this._saveNow();
+      const f = this._findAction(actionId);
+      if (!f) return;
+      f.m.actionItems.splice(f.m.actionItems.indexOf(f.a), 1);
+      this._saveNow("🗑️ Action Item이 삭제되었습니다.");
       this.render();
-      showToast("🗑️ Action Item이 삭제되었습니다.");
     });
   },
 });
@@ -206,16 +228,16 @@ var ActionList = {
     const tbody = document.getElementById("actionTableBody");
     if (!tbody) return;
 
-    const flatAll = [];
+    const flatAll = [], keyOf = a => MeetingManager.actionKey(a);
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => flatAll.push(a)));
     // 행 그리기는 공통 목록 엔진(VList), 칸은 목록 정의 표의 열 정의(ListKit)
-    this._no = new Map(filtered.map((a, i) => [String(a.id), i + 1]));
+    this._no = new Map(filtered.map((a, i) => [keyOf(a), i + 1]));
     this._ref = repDate;
     ListKit.paintHead("action", document.getElementById("actionTable"));
     VList.render(tbody, filtered, {
-      key: a => a.id,
-      row: act => ListKit.row("action", act, flatAll.findIndex(a => a && String(a.id) === String(act.id)),
-        ` class="ai-row" data-rec-key="${escapeAttr(String(act.id))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}"`),
+      key: keyOf,
+      row: act => ListKit.row("action", act, flatAll.findIndex(a => a && keyOf(a) === keyOf(act)),
+        ` class="ai-row" data-rec-key="${escapeAttr(keyOf(act))}" title="${escapeAttr(I18N.t("행을 누르면 오른쪽에서 봅니다 (수정은 회의록에서)"))}"`),
       empty: `<tr><td class="u-tc u-p-24 u-c-muted" colspan="${ListKit.cols("action", "table").length}">ℹ️ 조회 조건에 부합하는 Action Item이 없습니다.</td></tr>`,
       after: st => {
         st.tbody.querySelectorAll(".ai-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); });
@@ -232,11 +254,11 @@ var ActionList = {
   ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).map(v => [v, Who.name(v)]).sort((a, b) => a[1].localeCompare(b[1])); },
   chipOf(a) { return [a.status, Metrics.isProg(a) && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
   // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
-  set(row, field, value) { MeetingManager.updateActionItemField(row.id, field, value); },
-  _mtg(a) { return (meetingsData || []).find(m => (m.actionItems || []).some(x => String(x.id) === String(a.id))); },
+  set(row, field, value) { MeetingManager.updateActionItemField(MeetingManager.actionKey(row), field, value); },
+  _mtg(a) { return (MeetingManager._findAction(MeetingManager.actionKey(a)) || {}).m; },
   canEdit(a) { const sys = a.system || a.meetingSystem || "ALL"; return (Permission.canEditAllSubsystems() || sys === "ALL" || Permission.canWriteSubsystem(sys)) && Permission.canEditAction(this._mtg(a), a); },
   late(a) { return Metrics.isProg(a) && a.dueDate && a.dueDate < this._ref; },
-  cellNo(a) { return this._no ? this._no.get(String(a.id)) || "" : ""; },
+  cellNo(a) { return this._no ? this._no.get(MeetingManager.actionKey(a)) || "" : ""; },
   cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}">${escapeHtml(sys)}</span>`; },
   cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}">${escapeHtml(a.meetingTitle || "-")}</a>`; },
   cellDue(a) {

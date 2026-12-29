@@ -40,6 +40,7 @@ var Metrics = {
   isDel(x) { return this._st(x) === this.ST.DEL; },
   isProg(x) { return this._st(x) === this.ST.PROG; },
   isHold(x) { return this._st(x) === this.ST.HOLD; },
+  isCancel(x) { return this._st(x) === "취소"; },   // 회의 · 외부 의존 · 패치
   isReady(x) { const s = this._st(x); return s === this.ST.READY || s === "대기";   // debt-ok: 예전 이름 「대기」도 진행전으로 읽음
   },
 

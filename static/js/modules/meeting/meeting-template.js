@@ -170,9 +170,9 @@ var MeetingTemplate = {
 
   // 회의록 엑셀 내려받기 (회의록 화면의 [📥 엑셀 다운로드])
   async exportExcel(meetingId) {
-    const m = (meetingsData || []).find(x => x.id === meetingId) || meetingsData[0];
+    if (!(await BodyLoad.meetings([meetingId]))) return;
+    const m = MeetingManager._shown(meetingId);
     if (!m) return;
-    if (!(await BodyLoad.meetings([m.id]))) return;
     const tpl = this.current();
     let r;
     let bytes = tpl.bytes;
@@ -182,7 +182,7 @@ var MeetingTemplate = {
     const filename = ExcelSync.reportName("회의록", [m.system, m.title], "xlsx", String(m.date || "").replace(/-/g, ""));
     ExcelSync._triggerDownload(r.blob, filename);
     const warn = r.unknown.length ? I18N.tf(" · 모르는 자리표시 {k} — 빈칸으로 둠", { k: r.unknown.map(k => `{{${k}}}`).join(", ") }) : "";
-    showToast(I18N.tf("📄 [회의록 엑셀] {f} ({t}){w}", { f: filename, t: tpl.custom ? I18N.t("올린 양식") : I18N.t("기본 양식"), w: warn }));
+    showToast(I18N.tf("📄 [회의록 엑셀] {f} ({t}){w}", { f: filename, t: tpl.custom ? I18N.t("올린 양식") : I18N.t("기본 양식"), w: warn + MeetingManager.unsavedNote(meetingId) }));
   },
 
   // Action Item 표 아래 굵은 선 — 올린 양식에 없어도 붙임: Action 줄 다음 줄의 칸에 굵은 윗선을 줌

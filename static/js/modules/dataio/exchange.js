@@ -128,7 +128,7 @@ var Exchange = {
       const ix = RowMerge.index(myRows);   // 같은 행 = _uid, 한쪽에 없으면 ID (두 PC 자동 합치기와 같은 기준)
       (c.data[k] || []).filter(inPick).forEach(f => {
         const m = RowMerge.find(ix, f);
-        if (!m || seen.has(m)) { r.add++; block.push(DataRegistry.clone(f)); return; }
+        if (!m || seen.has(m)) { r.add++; block.push(RowMerge.freshId(k, ix, DataRegistry.clone(f))); return; }
         let row = m;
         if (this._canon(k, f) !== this._canon(k, m)) {
           if (this._when(m) > this._when(f)) r.keep++;

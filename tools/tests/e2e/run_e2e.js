@@ -656,7 +656,7 @@ async function main() {
       return o;
     });
     check("Meeting numbers never repeat after a delete, a viewer cannot change weights, first screen follows the permission table",
-      fx.mtg === "MTG-20261118-04" && fx.act && fx.landing === "tab-progress-v2" && fx.viewer, JSON.stringify(fx));
+      fx.mtg.startsWith("MTG-20261118-04-") && fx.act && fx.landing === "tab-progress-v2" && fx.viewer, JSON.stringify(fx));
     // 실적 일괄 반영 규칙 · 일정 역전 색 · 단계별 조회 · 판정 기준
     console.log("\n[Actual apply rules, stage filter, judgement rules]");
     await wc.evaluate(() => {

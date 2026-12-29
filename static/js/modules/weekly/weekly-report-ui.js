@@ -406,59 +406,13 @@ Object.assign(WeeklyReportManager, {
     {
       // 작성 완료본은 작성 시점의 회의 목록
       const snapMtg = list => (list || []).map(m => Object.assign({}, m, { agendas: null, summary: m.decisions }));
-      const curMtgs = rep.snapshot ? snapMtg(rep.snapshot.meetingsCur) : MeetingManager.getWeeklyMeetings(rep.startDate, rep.endDate);
-      const curMtgsBody = document.getElementById("wrCurrentMeetingsBody");
-      if (curMtgsBody) {
-        curMtgsBody.innerHTML = "";
-        const filteredMtgs = curMtgs.filter(m => m.system === "ALL" || inScope(m.system));
-        briefStats.curMtgs = filteredMtgs;
-        if (filteredMtgs.length === 0) {
-          curMtgsBody.innerHTML = `<tr><td class="u-tc u-p-16 u-c-muted" colspan="6">ℹ️ 금주 진행된 회의 일정이 없습니다.</td></tr>`;
-        } else {
-          filteredMtgs.forEach((m, mIdx) => {
-            const tr = document.createElement("tr");
-            const decs = (m.agendas || []).map(a => `${escapeHtml(a.title)}: ${escapeHtml(a.decision || "합의")}`).join("<br>");
-            tr.innerHTML = `
-              <td class="u-tc">${mIdx + 1}</td>
-              <td class="u-tc">
-                <span class="badge" style="background:${MeetingManager.getSubsystemColor(m.system)}; color:white; font-size:var(--fs-2xs, 10px);">${escapeHtml(m.system)}</span>
-              </td>
-              <td><strong>${escapeHtml(m.title)}</strong></td>
-              <td class="u-tc u-fs-xs">${m.date} (${m.startTime}~${m.endTime})</td>
-              <td class="u-tc u-fs-xs">${escapeHtml(m.host || "-")} / ${escapeHtml(m.location || "-")}</td>
-              <td class="u-fs-xs u-c-main">${decs || escapeHtml(m.summary || "정상 완료")}</td>
-            `;
-            curMtgsBody.appendChild(tr);
-          });
-        }
-      }
-
-      const nxtMtgs = rep.snapshot ? snapMtg(rep.snapshot.meetingsNext) : MeetingManager.getNextWeekMeetings(rep.nextStartDate, rep.nextEndDate);
-      const nxtMtgsBody = document.getElementById("wrNextMeetingsBody");
-      if (nxtMtgsBody) {
-        nxtMtgsBody.innerHTML = "";
-        const filteredNxt = nxtMtgs.filter(m => m.system === "ALL" || inScope(m.system));
-        briefStats.nxtMtgs = filteredNxt;
-        if (filteredNxt.length === 0) {
-          nxtMtgsBody.innerHTML = `<tr><td class="u-tc u-p-16 u-c-muted" colspan="6">ℹ️ 차주 예정된 회의 일정이 없습니다.</td></tr>`;
-        } else {
-          filteredNxt.forEach((m, mIdx) => {
-            const tr = document.createElement("tr");
-            const agds = (m.agendas || []).map(a => a.title).join(", ");
-            tr.innerHTML = `
-              <td class="u-tc">${mIdx + 1}</td>
-              <td class="u-tc">
-                <span class="badge" style="background:${MeetingManager.getSubsystemColor(m.system)}; color:white; font-size:var(--fs-2xs, 10px);">${escapeHtml(m.system)}</span>
-              </td>
-              <td><strong>${escapeHtml(m.title)}</strong></td>
-              <td class="u-tc u-fs-xs">${m.date} (${m.startTime}~${m.endTime})</td>
-              <td class="u-tc u-fs-xs">${escapeHtml(m.host || "-")} / ${escapeHtml(m.location || "-")}</td>
-              <td class="u-fs-xs u-c-sub">${escapeHtml(agds || m.summary || "공정 협의")}</td>
-            `;
-            nxtMtgsBody.appendChild(tr);
-          });
-        }
-      }
+      const mine = l => l.filter(m => m.system === "ALL" || inScope(m.system)), live = (s, e) => MeetingManager.getWeeklyMeetings(s, e);
+      briefStats.curMtgs = mine(rep.snapshot ? snapMtg(rep.snapshot.meetingsCur) : live(rep.startDate, rep.endDate));
+      briefStats.nxtMtgs = mine(rep.snapshot ? snapMtg(rep.snapshot.meetingsNext) : live(rep.nextStartDate, rep.nextEndDate));
+      this._meetingTable("wrCurrentMeetingsBody", briefStats.curMtgs, "금주 진행된 회의 일정이 없습니다.", "u-c-main",
+        m => MeetingManager.decisionsOf(m).map(x => escapeHtml(x)).join("<br>") || escapeHtml(m.summary || "-"));
+      this._meetingTable("wrNextMeetingsBody", briefStats.nxtMtgs, "차주 예정된 회의 일정이 없습니다.", "u-c-sub",
+        m => escapeHtml((m.agendas || []).map(a => a.title).filter(Boolean).join(", ") || m.summary || "-"));
     }
 
     // 요구사항 · VOC · 결함 현황 및 금주/이후 패치 목록 자동 표시
@@ -473,7 +427,7 @@ Object.assign(WeeklyReportManager, {
         rvdBody.innerHTML = `<tr><td colspan="5" class="u-tc u-p-12 u-c-muted">조회할 서브시스템이 없습니다.</td></tr>`;
       } else {
         rvdBody.innerHTML = sysList.map(sys => {
-          const rS = reqs.filter(x => x.system === sys);
+          const rS = reqs.filter(x => x.system === sys && !Metrics.isDel(x));
           const rDone = rS.filter(x => Metrics.isDone(x)).length;
           const rProg = rS.filter(x => Metrics.isProg(x)).length;
           const vS = vocs.filter(x => x.system === sys && !Metrics.isDel(x));
@@ -521,6 +475,23 @@ Object.assign(WeeklyReportManager, {
     this.updateSectionBriefs(briefStats);
   },
 
+
+  // 금주 · 차주 회의 표 (cell: 마지막 칸 HTML)
+  _meetingTable(bodyId, list, empty, cls, cell) {
+    VList.render(bodyId, list, {
+      all: true, key: (m) => m.id || `${m.date} ${m.title}`,
+      empty: `<tr><td class="u-tc u-p-16 u-c-muted" colspan="6">ℹ️ ${escapeHtml(I18N.t(empty))}</td></tr>`,
+      row: (m, i) => `<tr>
+        <td class="u-tc">${i + 1}</td>
+        <td class="u-tc">${MeetingList.cellSys(m)}</td>
+        <td><strong>${escapeHtml(m.title || "")}</strong></td>
+        <td class="u-tc u-fs-xs">${escapeHtml(`${m.date || ""} (${m.startTime || ""}~${m.endTime || ""})`)}</td>
+        <td class="u-tc u-fs-xs">${escapeHtml(`${Who.name(m.host) || "-"} / ${m.location || "-"}`)}</td>
+        <td class="u-fs-xs ${cls}">${cell(m)}</td>
+      </tr>`,
+      after: st => MeetingList.paintSys(st)
+    });
+  },
 
   readInputsIntoCurrentReport() {
     if (!this.currentWeekReport) return;

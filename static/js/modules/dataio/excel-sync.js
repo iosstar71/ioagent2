@@ -172,6 +172,18 @@ const ExcelSync = {
     return val;
   },
 
+  // 읽은 칸의 글 — 내보낼 때 앞에 붙인 안전 표시(')는 뗌 (그대로 두면 내려받아 올릴 때 글자가 하나 늘어남)
+  cellText(v) { return String(v === undefined || v === null ? "" : v).trim().replace(/^'(?=[=+@]|-[a-zA-Z])/, ""); },
+  // 시각 칸 → "HH:MM" (엑셀에서 고치면 하루의 비율 0.4166… 로 바뀜), 읽을 수 없으면 undefined
+  readTime(v) {
+    const s = this.cellText(v);
+    if (!s) return "";
+    const p = /^(\d{1,2}):(\d{2})/.exec(s);
+    if (!p && !/^0?\.\d+$|^0$/.test(s)) return undefined;
+    const min = p ? +p[1] * 60 + +p[2] : Math.round(parseFloat(s) * 1440);
+    return min < 1440 ? `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}` : undefined;
+  },
+
   formatExportCell(tabKey, colKey, rawVal) {
     let val = rawVal !== undefined && rawVal !== null ? rawVal : "";
     // 엑셀에서 진짜 날짜 칸이 되도록 YYYY-MM-DD 로 (날짜가 아닌 글자는 그대로 보임)

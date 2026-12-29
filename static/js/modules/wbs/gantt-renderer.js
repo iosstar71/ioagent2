@@ -274,7 +274,7 @@ const GanttRenderer = {
     const headH = v.tree.firstElementChild ? v.tree.firstElementChild.offsetHeight : 36;
     const top = Math.max(0, v.wrap.scrollTop - headH);
     const n = v.list.length;
-    const vFirst = Math.floor(top / rowH), vLast = Math.min(n, Math.ceil((top + (v.wrap.clientHeight || window.innerHeight)) / rowH));
+    const [vFirst, vLast] = VList.view(top, v.wrap.clientHeight || window.innerHeight, rowH, n);
     const [f0, l0] = v.range;
     // 보이는 줄이 이미 그린 범위 안쪽이면 다시 그리지 않음 (휠 한 칸마다 다시 그리면 스크롤이 끊김)
     if (!force && f0 >= 0 && vFirst >= (f0 === 0 ? 0 : f0 + 4) && vLast <= (l0 === n ? n : l0 - 4)) return;

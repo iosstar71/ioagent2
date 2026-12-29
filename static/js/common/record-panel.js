@@ -56,7 +56,7 @@ var RecordPanel = {
     action: {
       tab: "tab-meeting", tbody: "actionTableBody", label: "Action Item",
       rows: () => (meetingsData || []).reduce((a, m) => a.concat(m.actionItems || []), []),
-      keyOf: r => String(r.id),
+      keyOf: r => MeetingManager.actionKey(r),
       title: r => r.title, get fields() { return ListKit.panelFields("action"); },
       extra: r => {
         const m = (meetingsData || []).find(x => (x.actionItems || []).indexOf(r) !== -1);

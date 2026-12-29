@@ -75,7 +75,7 @@ var WeeklyExport = {
       date: m.date, startTime: m.startTime || "", endTime: m.endTime || "", system: m.system || "ALL", title: m.title || "",
       location: m.location || "", host: Who.name(m.host) || "", status: m.status || "",
       agendaTitles: (m.agendas || []).map(a => a.title).filter(Boolean),
-      decisions: (m.agendas || []).map(a => `${a.title}: ${a.decision || "합의"}`).join(" / ") || m.summary || ""
+      decisions: MeetingManager.decisionsOf(m).join(" / ") || m.summary || ""
     }));
   },
   // 주차별 누적 계획 진척률 — 화면 S-커브 · 종합보고서와 같은 계산 (최하위 Task 기준)

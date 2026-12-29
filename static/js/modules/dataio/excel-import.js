@@ -114,7 +114,7 @@ Object.assign(ExcelSync, {
     schema.forEach(col => {
       const cIdx = activeMap[col.key];
       if (cIdx === undefined) return;   // 파일에 없는 열: 자리를 짐작해 다른 열의 값을 읽지 않음 (지금 값은 _rowReader 가 이어 받음)
-      const val = cells[cIdx] !== undefined ? String(cells[cIdx]).trim() : "";
+      const val = this.cellText(cells[cIdx]);
       raw[col.key] = val;
       if (val !== "") nonEmptyCount++;
     });

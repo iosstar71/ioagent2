@@ -55,7 +55,7 @@ var CheckList = {
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     const actions = [];
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => {
-      if (Metrics.isDone(a) || !this._inScope(systems, a.system || m.system, a.owner)) return;
+      if (Metrics.isDone(a) || Metrics.isDel(a) || !this._inScope(systems, a.system || m.system, a.owner)) return;
       actions.push(Object.assign({ _mtg: m.id }, a));
     }));
     actions.sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));

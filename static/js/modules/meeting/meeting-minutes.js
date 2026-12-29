@@ -9,6 +9,10 @@ Object.assign(MeetingManager, {
   // =========================================================================
   openMinutesForMeeting(id) {
     if (this._draft && this._draft.id !== id && !this.confirmLeave(() => this.openMinutesForMeeting(id))) return;
+    // 목록 · 달력에서 연 회의가 회의록 화면의 조회 조건 밖이면 조건을 풂 (그대로 두면 다른 회의록이 열림)
+    if (this._findMeeting(id) && !this.getFilteredMinutesMeetings().some(m => m.id === id)) {
+      ["minutesFilterSubsystem", "minutesFilterMonth"].forEach(f => { const el = document.getElementById(f); if (el) el.value = "ALL"; });
+    }
     this._rememberFilterSelections();
     this.currentMeetingId = id;
     this.switchSubTab("minutes");
@@ -58,14 +62,14 @@ Object.assign(MeetingManager, {
           </div>
         </div>
         <div class="grid-4 u-mt-8 u-fs-sm u-bg-main u-p-10 u-r-6 u-bd">
-          <div><b class="u-c-muted">📅 회의 일자:</b> <strong>${mtg.date}</strong></div>
-          <div><b class="u-c-muted">⏰ 회의 시간:</b> ${mtg.startTime} ~ ${mtg.endTime}</div>
+          <div><b class="u-c-muted">📅 회의 일자:</b> <strong>${escapeHtml(mtg.date || "")}</strong></div>
+          <div><b class="u-c-muted">⏰ 회의 시간:</b> ${escapeHtml(mtg.startTime || "")} ~ ${escapeHtml(mtg.endTime || "")}</div>
           <div><b class="u-c-muted">📍 회의 장소:</b> ${escapeHtml(mtg.location || "-")}</div>
           <div><b class="u-c-muted">👤 주관/발표:</b> <strong>${escapeHtml(Who.name(mtg.host) || "-")}</strong></div>
         </div>
         <div class="u-mt-8 u-fs-sm">
           <b class="u-c-sub">💡 회의 목적 및 총괄 요약:</b>
-          <input class="u-w100 u-mt-4 u-fs-sm u-bd u-r-4 u-p-4-8" type="text" id="minutesSummaryInput" value="${escapeHtml(mtg.summary || mtg.title)}" data-change="MeetingManager.updateMinutesSummary" data-change-args='["$value"]'>
+          <input class="u-w100 u-mt-4 u-fs-sm u-bd u-r-4 u-p-4-8" type="text" id="minutesSummaryInput" value="${escapeHtml(mtg.summary || "")}" data-change="MeetingManager.updateMinutesSummary" data-change-args='["$value"]'>
         </div>
       </div>`;
   },
@@ -118,7 +122,7 @@ Object.assign(MeetingManager, {
                   <span class="u-fs-xs u-bold u-r-10 u-bg-info u-c-on u-p-2-8">안건 #${gIdx + 1}</span>
                   <input class="u-bold u-fs-base u-w100 u-bd u-r-4 u-pad-3-8" type="text" value="${escapeHtml(agd.title)}" data-change="MeetingManager.updateAgendaTitle" data-change-args="${UiEvents.args(gIdx, "$value")}" placeholder="안건 명칭을 입력하세요">
                 </div>
-                <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.removeAgenda" data-click-args="${UiEvents.args(gIdx)}" title="안건 삭제">🗑️ 안건 삭제</button>
+                <button class="btn btn-outline btn-xs" data-click="MeetingManager.removeAgenda" data-click-args="${UiEvents.args(gIdx)}" title="안건 삭제">🗑️ 안건 삭제</button>
               </div>
               <div class="u-grid u-gap-12 u-cols-2">
                 <div>
@@ -174,15 +178,15 @@ Object.assign(MeetingManager, {
                     <td class="u-tc u-bold u-c-info">${escapeHtml(Who.name(act.owner) || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
-                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(String(act.id), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">
+                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(this.actionKey(act), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">
                         <option value="진행" ${Metrics.isProg(act) ? "selected" : ""}>진행</option>
                         <option value="완료" ${Metrics.isDone(act) ? "selected" : ""}>완료</option>
                         <option value="삭제" ${Metrics.isDel(act) ? "selected" : ""}>삭제</option>
                       </select>
                     </td>
                     <td class="u-tc u-nowrap">
-                      <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditActionItemModal" data-click-args="${UiEvents.args(String(act.id))}">✏️ 수정</button>
-                      <button class="btn btn-outline btn-xs u-c-danger" data-click="MeetingManager.deleteActionItemDirect" data-click-args="${UiEvents.args(String(act.id))}">🗑️</button>
+                      <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditActionItemModal" data-click-args="${UiEvents.args(this.actionKey(act))}">✏️ 수정</button>
+                      <button class="btn btn-outline btn-xs" data-click="MeetingManager.deleteActionItemDirect" data-click-args="${UiEvents.args(this.actionKey(act))}">🗑️</button>
                     </td>
                   </tr>
                 `).join("")}
@@ -250,9 +254,8 @@ Object.assign(MeetingManager, {
     m.status = (Metrics.isDone(m)) ? "진행" : "완료";
     m.updatedAt = DayUtil.stamp();
     this._syncDraftFields(m, ["status"]);
-    this._saveNow();
+    this._saveNow(`회의 상태가 [${m.status}]로 갱신되었습니다.`);
     this.render();
-    showToast(`회의 상태가 [${m.status}]로 갱신되었습니다.`);
   },
 
 
@@ -291,6 +294,10 @@ Object.assign(MeetingManager, {
     }
 
     if (!Array.isArray(m.attendees)) m.attendees = [];
+    if (m.attendees.some(a => a && a.name === name && (a.dept || "") === dept)) {
+      showToast(I18N.tf("⚠️ [{n}] 은(는) 이미 참석자 명단에 있습니다.", { n: name }), "warning");
+      return;
+    }
     m.attendees.push({ name, dept, role, attendance: "참석" });
     this.renderMinutesEditor(this.currentMeetingId);
     showToast(`[${name}] 참석자가 명단에 추가되었습니다.`);

@@ -17,15 +17,10 @@ var DataCheck = {
   diff(oldRows, newRows) {
     const olds = (Array.isArray(oldRows) ? oldRows : []).filter(r => r && typeof r === "object");
     const news = (Array.isArray(newRows) ? newRows : []).filter(r => r && typeof r === "object");
-    const byUid = new Map(), byId = new Map(), used = new Set();
-    olds.forEach(r => {
-      if (r._uid) byUid.set(r._uid, r);
-      if (r.id !== undefined && r.id !== "" && !byId.has(String(r.id))) byId.set(String(r.id), r);
-    });
+    const used = new Set(), ix = RowMerge.index(olds);   // 반영(SmartMerge · Exchange)과 같은 기준
     let add = 0, change = 0;
     news.forEach(r => {
-      let o = r._uid ? byUid.get(r._uid) : null;
-      if (!o && r.id !== undefined && r.id !== "") o = byId.get(String(r.id));
+      const o = RowMerge.find(ix, r);
       if (!o || used.has(o)) { add++; return; }
       used.add(o);
       if (JSON.stringify(r) !== JSON.stringify(o)) change++;

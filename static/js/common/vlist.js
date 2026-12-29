@@ -60,13 +60,24 @@ var VList = {
     const k = escapeAttr(String(st.o.key(it)));
     return html.replace(/<tr\b/g, `<tr data-vkey="${k}"`);
   },
+  // 스크롤 자리(top) · 상자 높이 → 보이는 항목 [처음, 끝) — WBS 표 · Gantt 도 이것을 씀
+  //  필터로 목록이 짧아졌으면 앞 목록의 스크롤 자리가 새 목록의 끝을 넘음 → 끝 항목들이 보이게 (그대로 두면 빈 화면)
+  view(top, height, h, n) {
+    const first = Math.min(Math.floor(top / h), Math.max(0, n - Math.floor(height / h)));
+    return [first, Math.min(n, Math.max(first, Math.ceil((top + height) / h)))];
+  },
+  // 필터를 바꾼 목록은 맨 위부터
+  toTop(tableId) {
+    const t = document.getElementById(tableId), box = t && t.closest(".table-container, .vl-box");
+    if (box) box.scrollTop = 0;
+  },
   // 지금 스크롤 위치에서 보일 항목만 그림 (입력 중인 칸은 확정한 뒤 다시 그리고 같은 칸으로 돌아옴)
   draw(st, force) {
     if (!st.on) return;
     const box = st.box, n = st.items.length, head = st.tbody.closest("table").tHead;
     const h = st.h || 34, headH = head ? head.offsetHeight : 0;
     const top = Math.max(0, box.scrollTop - headH);
-    const vFirst = Math.floor(top / h), vLast = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / h));
+    const [vFirst, vLast] = this.view(top, box.clientHeight || window.innerHeight, h, n);
     const [f0, l0] = st.range;
     if (!force && f0 >= 0 && vFirst >= Math.min(f0 + this.MARGIN, f0 === 0 ? 0 : n) && vLast <= Math.max(l0 - this.MARGIN, l0 === n ? n : 0)) return;
     const first = Math.max(0, vFirst - this.BUFFER), last = Math.min(n, vLast + this.BUFFER);

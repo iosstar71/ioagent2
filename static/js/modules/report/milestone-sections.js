@@ -158,7 +158,7 @@ MilestoneDeck.EXTRA = {
 
   // ---- 보고 · 회의 체계 (회의 목록 자동) ----
   comm(K) {
-    const ref = this._ref(K), mt = this._get("meetingsData").slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const ref = this._ref(K), mt = this._get("meetingsData").filter(m => !Metrics.isCancel(m)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const recent = mt.filter(m => m.date <= ref).slice(-6).concat(mt.filter(m => m.date > ref).slice(0, 4));
     this._slide(K, "보고 · 회의 체계", `정례 보고 체계와 최근 · 예정 회의 ${recent.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "보고 · 회의 체계", { manual: true });
@@ -246,7 +246,7 @@ MilestoneDeck.EXTRA = {
   // ---- 이슈 · Action Item (중간보고) ----
   action(K) {
     const ref = this._ref(K), items = [];
-    this._get("meetingsData").forEach(m => (m.actionItems || []).forEach(a => items.push(a)));
+    this._get("meetingsData").forEach(m => (m.actionItems || []).forEach(a => { if (!Metrics.isDel(a)) items.push(a); }));
     const open = items.filter(a => !Metrics.isDone(a));
     this._slide(K, "이슈 · Action Item 현황", `회의 Action Item ${items.length}건 중 미완료 ${open.length}건 · 기한 지남 ${open.filter(a => a.dueDate && a.dueDate < ref).length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "미완료 Action Item", { badge: "회의 자동" });

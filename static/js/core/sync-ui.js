@@ -10,7 +10,9 @@ var SyncUI = {
     this.injectHeaderButtons();
     this.refreshIndicators();
     window.addEventListener("beforeunload", e => {
-      if (SyncManager.isDirty()) {
+      // 작성 중인 회의록 · 주간보고 초안은 아직 자료에 없으므로 따로 봄
+      const wr = WeeklyReportManager.currentWeekReport && WeeklyReportManager.isDirty();
+      if (SyncManager.isDirty() || wr || MeetingManager.isDraftDirty()) {
         e.preventDefault();
         e.returnValue = "저장하지 않은 변경 내용이 있습니다.";
         return e.returnValue;

@@ -30,6 +30,10 @@ function renderWbsTable() {
   const sysFilter = wbsVal("wbsSubsystemFilter", "ALL");
   const maxLvl = parseInt(wbsVal("wbsMaxLevelFilter", "5"), 10) || 5;
   const stFilter = wbsVal("wbsStatusFilter", "ALL");
+  // 조회 조건을 바꾸면 맨 위부터 — 앞 목록의 스크롤 자리를 그대로 쓰면 목록 중간이나 끝이 보임
+  const _sig = [dFilter, sysFilter, maxLvl, stFilter, wbsVal("wbsPhaseFilter", "ALL")].join("|");
+  if (WbsVirtual.sig !== undefined && WbsVirtual.sig !== _sig) _preserve.scrollTop = 0;
+  WbsVirtual.sig = _sig;
   // 상태 조회: 해당 상태의 최하위 Task(선행 지연은 경고가 있는 Task) + 고른 레벨까지의 상위 Task 를 묶음 머리로
   const predWarn = WBSEngine.predWarnings(wbsData, projectConfig.reportDate);
   const depMarks = DepList.taskMarks();
@@ -229,6 +233,7 @@ var WbsVirtual = {
   BUFFER: 20,   // 보이는 줄 위아래로 더 그려 두는 줄
   MARGIN: 4,    // 보이는 줄이 그린 범위 가장자리에서 이만큼 안쪽에 있으면 다시 그리지 않음
   items: [],
+  sig: undefined,   // 마지막으로 그린 조회 조건
   ctx: null,
   on: false,
   rowH: 0,
@@ -276,7 +281,7 @@ var WbsVirtual = {
     const savedTop = (preserve && typeof preserve.scrollTop === "number") ? preserve.scrollTop : box.scrollTop;
     const savedLeft = (preserve && typeof preserve.scrollLeft === "number") ? preserve.scrollLeft : box.scrollLeft;
     const top = Math.max(0, savedTop - (head ? head.offsetHeight : 0));
-    const vFirst = Math.floor(top / rowH), vLast = Math.min(n, Math.ceil((top + (box.clientHeight || window.innerHeight)) / rowH));   // 숨은 상태에서 그리면 높이가 0
+    const [vFirst, vLast] = VList.view(top, box.clientHeight || window.innerHeight, rowH, n);   // 숨은 상태에서 그리면 높이가 0
     const [f0, l0] = this._range;
     if (!force && f0 >= 0 && vFirst >= Math.min(f0 + this.MARGIN, f0 === 0 ? 0 : n) && vLast <= Math.max(l0 - this.MARGIN, l0 === n ? n : 0)) return;
     const first = Math.max(0, vFirst - this.BUFFER), last = Math.min(n, vLast + this.BUFFER);

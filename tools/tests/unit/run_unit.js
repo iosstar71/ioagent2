@@ -621,7 +621,7 @@ async function meetingTemplateTests() {
 // ---- 자료 비교 (DataCheck.diff — 같은 행 = _uid, 없으면 ID) · 행 고유 키 채우기 (Migrate "row-uids") ----
 {
   const ctx = { window: {}, console, ProjectData: { LABELS: {} }, I18N: { t: x => x, tf: (x, v) => x.replace(/\{(\w+)\}/g, (m, k) => v[k]) } };
-  vm.createContext(ctx); vm.runInContext(JS("core/data-check.js"), ctx);
+  vm.createContext(ctx); vm.runInContext(JS("core/row-merge.js"), ctx); vm.runInContext(JS("core/data-check.js"), ctx);
   const D = ctx.DataCheck;
   const old = [{ _uid: "a", id: "R-1", t: 1 }, { _uid: "b", id: "R-2", t: 1 }, { id: "R-3", t: 1 }];
   eq("diff: renamed ID with same _uid = change, not add+delete", D.diff(old, [{ _uid: "a", id: "R-9", t: 1 }, { _uid: "b", id: "R-2", t: 1 }, { id: "R-3", t: 1 }]), { add: 0, change: 1, del: 0 });

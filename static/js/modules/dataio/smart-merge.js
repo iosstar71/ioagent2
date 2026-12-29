@@ -499,6 +499,7 @@ const SmartMergeCenter = {
     meetings: {
       dataKey: "meetingsData", sheet: "8_회의록", label: "회의록",
       cols: [["id", "회의ID"], ["system", "서브시스템"], ["title", "회의명"], ["date", "회의일자"], ["startTime", "시작"], ["endTime", "종료"], ["location", "장소"], ["host", "주관"], ["status", "상태"], ["summary", "요약"]],
+      fresh: { system: "ALL", status: "예정" },
       inScope: (r, sc) => SubsysList.has(sc, r.system) || r.system === "ALL"
     },
     notices: {
@@ -532,17 +533,19 @@ const SmartMergeCenter = {
   // 같은 행(_uid · ID)은 갱신, 새 행은 추가 (범위 밖 항목은 제외)
   _upsertCollab(k, records, scope) {
     const def = this.COLLAB_DEFS[k];
-    const list = DataRegistry.get(def.dataKey) || [];
+    const list = DataRegistry.get(def.dataKey) || [], ix = RowMerge.index(list);
     let added = 0, updated = 0;
     (records || []).forEach(r => {
       if (!r || typeof r !== "object") return;
       if (scope && scope !== "ALL" && !def.inScope(r, scope)) return;
       if (!r.id) r.id = `${k.toUpperCase()}-${Date.now().toString(36)}-${added + updated}`;
-      // 같은 행 찾기: 바뀌지 않는 _uid 먼저, 없으면 ID (ID 를 고친 행도 같은 행으로)
-      let idx = r._uid ? list.findIndex(x => x && x._uid === r._uid) : -1;
-      if (idx < 0) idx = list.findIndex(x => x && x.id === r.id);
-      if (idx >= 0) { list[idx] = Object.assign({}, list[idx], r); updated++; }
-      else { list.push(r); added++; }
+      // 같은 행 찾기 = RowMerge.find (바뀌지 않는 _uid, 한쪽에 없으면 ID) — ID 만 같은 남의 행은 새 행으로
+      const old = RowMerge.find(ix, r);
+      let row = r;
+      if (old) { Object.assign(old, r); row = old; updated++; }
+      else { list.push(RowMerge.freshId(def.dataKey, ix, r)); added++; }
+      if (row._uid) ix.byU.set(String(row._uid), row);
+      ix.byI.set(String(row.id), row);
     });
     DataRegistry.set(def.dataKey, list);
     return added + updated ? `${def.label}(추가 ${added} · 갱신 ${updated})` : "";
@@ -560,6 +563,17 @@ const SmartMergeCenter = {
     return applied;
   },
 
+  // 보이는 칸 → 값 (undefined = 원본데이터의 값 그대로). 날짜 · 시각은 엑셀의 숫자를 되돌리고, 지운 칸은 비움 — 행을 알아보는 칸은 지워도 그대로
+  COLLAB_MUST: ["id", "title", "date", "status", "system", "scope", "scopeValue", "weekLabel", "channel", "priority", "updatedAt"],
+  _collabCell(key, cell, rec) {
+    const s = ExcelSync.cellText(cell);
+    if (!s) return this.COLLAB_MUST.includes(key) || rec[key] === undefined ? undefined : key === "isPinned" ? false : "";
+    if (key === "isPinned") return s.toLowerCase() === "true";
+    if (key === "date") return ExcelSync.readDate(s);
+    if (/Time$/.test(key)) return ExcelSync.readTime(s);
+    return s;
+  },
+
   // 협업 시트 → 레코드 (반영하지 않음 — 올리기 미리 보기용)
   _collabRecordsFromSheets(k, sheets) {
     const def = this.COLLAB_DEFS[k];
@@ -571,13 +585,14 @@ const SmartMergeCenter = {
     const hdr = sheet.rows[hdrIdx].map(c => String(c || "").trim());
     const jsonCol = hdr.indexOf(this.COLLAB_JSON_COL);
     return sheet.rows.slice(hdrIdx + 1).map(cells => {
-      let rec = {};
+      let rec = Object.assign({}, def.fresh);
       if (jsonCol >= 0 && cells[jsonCol]) {
-        try { rec = JSON.parse(cells[jsonCol]); } catch (e) { console.warn("[SmartMerge] row JSON unreadable, using the visible cells", e); rec = {}; }
+        try { rec = JSON.parse(cells[jsonCol]); } catch (e) { console.warn("[SmartMerge] row JSON unreadable, using the visible cells", e); }
       }
       def.cols.forEach(([key, label]) => {
         const ci = hdr.indexOf(label);
-        if (ci >= 0 && cells[ci] !== undefined && cells[ci] !== "") rec[key] = key === "isPinned" ? String(cells[ci]) === "true" : cells[ci];
+        const v = ci >= 0 ? this._collabCell(key, cells[ci], rec) : undefined;
+        if (v !== undefined) rec[key] = v;
       });
       return rec.id || rec.title || rec.name ? rec : null;
     }).filter(Boolean);

@@ -60,6 +60,7 @@
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | WBS 번호 다시 매기기 (선행 · 연결 따라감) | `modules/wbs/wbs-number.js` (`WBSEngine.sortAndAutoNumber`) |
 | 고친 오류의 재현 시험 (**오류를 고치면 하나씩 더함**) · 무작위 자료로 규칙 확인 | 화면 · 저장 · 폴더 `tools/tests/e2e/regress_check.js`, 규칙 `tools/tests/unit/invariants.js` (`node … [씨앗] [횟수]`), 서버 모든 API 의 로그인 · 권한 `test_server_api.py` `test_67` |
+| 겹치지 않는 행 번호 (회의 · 공지 · 게시글 — 시각 끝자리 · 건수로 만들지 않음) · 받은 새 행의 번호가 겹칠 때 | `core/row-merge.js` (`RowMerge.newId` · `freshId`), Action Item 한 건 찾기 `MeetingManager.actionKey` · `_findAction` |
 | 프로젝트 내부 번호 · 임시 약칭 (겹치지 않게) | `ProjectContext.newId` (서버 `store.new_project_id`) · `ProjectCode.next` |
 | 폴더 파일에 쓰지 못한 수정 표시 (다음에 이어 씀 · 복원 지점) | `core/save-folder.js` (`SaveFolder._markLocal` · `_isLocal` · `_flushLocal`) |
 | 시험에서만 쓰는 도움 함수 | `tools/tests/e2e/test_kit.js` (`TestKit`) — 프로그램 소스에 두지 않음 |

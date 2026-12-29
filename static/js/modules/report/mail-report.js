@@ -78,9 +78,9 @@ var MailReport = {
       const defOpen = sDefs.filter(d => !Metrics.isDone(d));
 
       // 회의: 금주/최근 실적(완료·진행) & 차주 예정(예정)
-      const isMyMtg = m => m && (m.system === sys || (sys === "PMO" && m.system === "ALL"));
+      const isMyMtg = m => m && !Metrics.isCancel(m) && (m.system === sys || (sys === "PMO" && m.system === "ALL"));
       const mtgsCur = mtgs.filter(m => isMyMtg(m) && m.status !== "예정" && (!recentStart || (m.date && m.date >= recentStart && m.date <= wkEnd)));
-      const mtgsNext = mtgs.filter(m => isMyMtg(m) && (m.status === "예정" || (m.date && m.date > wkEnd && (!nxtEnd || m.date <= nxtEnd))));
+      const mtgsNext = mtgs.filter(m => isMyMtg(m) && m.date && (!nxtEnd || m.date <= nxtEnd) && (m.date > wkEnd || (m.status === "예정" && m.date >= wkStart)));
 
       // 패치: 금주 진행/완료 & 이후 예정
       const pWk = (PatchList.forWeek)

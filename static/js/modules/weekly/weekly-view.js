@@ -296,7 +296,7 @@ var WeeklyView = {
 
   // ---- 회의 (금주 실적 · 이후 계획) ----
   _meetingRows(d) {
-    const list = d.meetings.filter(m => m && this._in(m.system || "ALL") && !Metrics.isDel(m)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const list = d.meetings.filter(m => m && this._in(m.system || "ALL") && !Metrics.isDel(m) && !Metrics.isCancel(m)).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const w = this._week(list, "date");
     return { cur: w.cur, next: w.next.slice(0, 20) };
   },

@@ -498,7 +498,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     const today = (projectConfig && projectConfig.reportDate) || DayUtil.today();
 
     const newNotice = {
-      _uid: GridPaste.makeUid(), id: "NOT-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: RowMerge.newId("NOT"),
       title: title,
       content: content,
       author: curUser.name || "관리자",
@@ -557,7 +557,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     const nowStr = ((projectConfig && projectConfig.reportDate) || DayUtil.today()) + " " + new Date().toTimeString().slice(0, 5);
 
     const newPost = {
-      _uid: GridPaste.makeUid(), id: "COMM-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: RowMerge.newId("COMM"),
       title: titleVal || (content.length > 25 ? content.slice(0, 25) + "..." : content),
       channel: channel,
       taskId: taskId,
@@ -596,7 +596,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
 
     if (!Array.isArray(target.replies)) target.replies = [];
     target.replies.push({
-      _uid: GridPaste.makeUid(), id: "REP-" + Date.now().toString().slice(-4),
+      _uid: GridPaste.makeUid(), id: RowMerge.newId("REP"),
       author: curUser.name || "팀원",
       authorEmpNo: curUser.empNo || "user",
       role: curUser.subsystem || curUser.role || "MEMBER",
