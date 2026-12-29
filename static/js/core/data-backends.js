@@ -287,7 +287,9 @@ var LocalBackend = {
   storedHash(clientHash) { return PwdHash.make(clientHash); },
   // 암호 확인: 1차 해시(clientHash)를 저장 형식(PBKDF2)과 맞춰 봄 — 예전 형식이면 맞은 김에 새 형식으로 (Workgroup security.verify_pwd)
   async verifyPassword(empNo, clientHash) {
-    const u = ProjectContext.findAny(empNo) || AuthManager.findUser(empNo);
+    // 저장된 계정으로 확인 (Workgroup 서버가 DB 를 읽는 것과 같음) — 화면의 계정 목록은 다른 프로젝트 목록을 들고 있으면 방금 저장한 암호보다 낡을 수 있음
+    const k = String(empNo || "").toLowerCase(), stored = this._accounts().list.find(x => String(x.empNo || "").toLowerCase() === k);
+    const u = stored || ProjectContext.findAny(empNo) || AuthManager.findUser(empNo);
     if (!u) return { ok: false, message: `등록되지 않은 멤버 ID(${empNo})입니다. 관리자 · PM 에게 등록을 요청하세요.` };
     const target = u.pwdHash;
     if (!target) return clientHash === await AuthManager.hashPassword(AuthManager.initialPassword(u.empNo)) ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };

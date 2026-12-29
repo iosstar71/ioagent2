@@ -707,8 +707,15 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200)
         self.assertEqual(self.call("/api/auth/me", {}, t3)[0], 401)    # 관리자가 초기화해도 끊김
         self.pwd["qa_pw"] = "1234"
+        # 처음 들어와 로그인 화면에서 암호를 바꾸는 창(그 멤버의 토큰)은 그대로, 다른 PC 의 로그인은 끊김
+        t4, t5 = self.login("qa_pw", "1234")[1]["token"], self.login("qa_pw", "1234")[1]["token"]
+        s, d = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h("1234"), "newHash": h("Qa2026pw#")}, t4)
+        self.assertEqual(s, 200, d)
+        self.pwd["qa_pw"] = "Qa2026pw#"
+        self.assertEqual(self.call("/api/auth/me", {}, t4)[0], 200)
+        self.assertEqual(self.call("/api/auth/me", {}, t5)[0], 401)
         # PWD-04: 자주 쓰는 약한 암호는 서버도 막음 / PWD-03: 없는 ID 도 「현재 암호 불일치」로 같은 답
-        s, d = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h("1234"), "newHash": h("12345678")})
+        s, d = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h("Qa2026pw#"), "newHash": h("12345678")})
         self.assertEqual(s, 400, d)
         self.assertEqual(self.call("/api/auth/change-password", {"empNo": "no_such_id", "oldHash": h("x"), "newHash": h("Abcd2026x")})[0], 403)
         # PWD-07: 관리자가 초기화하면 감사 로그에 계정 하나 한 건

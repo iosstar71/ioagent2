@@ -138,14 +138,20 @@ module.exports = async () => {
     } finally { Scope.set(was, true); }
   });
   await W("a PL starts with their own subsystems in view and may view the others (allowed unless the project turns it off)", () => {
-    const sub = asPl(), l = Scope.list(), seen = Permission.seesAll();
-    projectConfig.viewAllSubsystems = false; const off = Permission.seesAll(); delete projectConfig.viewAllSubsystems;
+    const base = AuthManager.currentUser, sub = asPl(), l = Scope.list(), seen = Permission.seesAll();
+    projectConfig.viewAllSubsystems = false; const off = Permission.seesAll(); delete projectConfig.viewAllSubsystems; AuthManager.currentUser = base;
     if (l.join() !== SubsysList.parse(sub).join() || !seen || off) return { l, sub, seen, off };
   });
 
   // 검토서 9 A1 · A2 · A11 (0.9.85): PL 은 담당 밖 행을 못 고치고, 새 행은 담당으로, 담당 밖으로 옮기면 거절 — 저장해도 행이 사라지지 않음
   await W("a PL: other subsystems' rows are read-only, new rows go to their own, a row cannot be moved out and a moved row is not lost on save", async () => {
-    const own = SubsysList.parse(asPl())[0], mine = vocData.find(v => v.system === own), other = vocData.find(v => v.system !== own && v.system !== "PMO");
+    const base = AuthManager.currentUser;
+    // VOC 가 있는 담당 서브시스템 하나(공통 PMO 아님)를 가진 PL 로 — 앞 시험이 PL 의 담당을 바꿔 두어도 같게
+    const pl = projectUsers.find(x => { const m = ProjectContext.member(x) || {}, l = SubsysList.parse(m.subsystem); return m.role === "LEAD" && l.length === 1 && l[0] !== "PMO" && vocData.some(v => v.system === l[0]); });
+    if (!pl) return "no PL with VOC rows in one own subsystem";
+    AuthManager.currentUser = AuthManager._buildSessionUser(pl);
+    try {
+    const own = SubsysList.parse(ProjectContext.member(pl).subsystem)[0], mine = vocData.find(v => v.system === own), other = vocData.find(v => v.system !== own && v.system !== "PMO");
     const ro = Permission.rowEditMode("vocData", other) === false && / disabled/.test(ListKit.row("voc", other, vocData.indexOf(other)));
     const opts = Permission.writableSystems("vocData");
     const added = ListKit.add("voc", { system: other.system }, { panel: false }), addedSys = added && added.system;
@@ -156,6 +162,7 @@ module.exports = async () => {
     const r = await SyncManager.save(["vocData"], { notify: false });
     const stored = (LocalBackend._read(ProjectContext.current).vocData || []).find(v => v.id === mine.id);
     if (!ro || opts.join() !== own || addedSys !== own || kept !== own || !stored || stored.system !== own) return { ro, opts, addedSys, kept, stored: stored && stored.system, r: r && (r.blocked || r.error) };
+    } finally { AuthManager.currentUser = base; }
   });
 
   // 검토서 9 A4 · A7 · PERM-03 (0.9.85)
@@ -170,13 +177,23 @@ module.exports = async () => {
       const discard = await AuthManager._confirmSwitch();
       if (asked !== "discard,cancel" || cancel !== false || discard !== true) return { asked, cancel, discard };
     } finally { SyncUI.ask = ask; SyncManager.isDirty = dirty; }
+    // 관리자로 (앞 시험이 PM · PL 로 바꿔 두었거나, 고를 멤버가 다른 프로젝트에도 있으면 PM 은 못 바꿈)
+    const base = AuthManager.currentUser, adm = projectUsers.find(x => ProjectContext.isAdminUser(x));
+    if (adm) AuthManager.currentUser = AuthManager._buildSessionUser(adm);
+    try {
     const i = projectUsers.findIndex(u => !ProjectContext.isAdminUser(u) && ProjectContext.member(u)), u = projectUsers[i];
-    const box = document.createElement("input"); box.id = `userNewPwd_${i}`; box.value = "Regress2026!"; document.body.appendChild(box);
-    try { await updateProjectUserPassword(i); } finally { box.remove(); }
-    const ok = await AuthManager._verifyLocal(u.empNo, "Regress2026!");
+    const had = document.getElementById(`userNewPwd_${i}`), box = had || document.createElement("input");   // 멤버 표가 그려져 있으면 그 칸에
+    box.id = `userNewPwd_${i}`; box.value = "Regress2026!"; if (!had) document.body.appendChild(box);
+    // 다른 프로젝트 목록까지 든 화면의 계정 목록은 따로 된 사본 — 로그인 확인은 저장본으로 (예전: 다시 열 때까지 새 암호가 「일치하지 않음」)
+    const all = ProjectContext.allUsers; ProjectContext.allUsers = DataRegistry.clone(all.length ? all : projectUsers);
+    const sv = SyncManager.save; let saved = null;
+    SyncManager.save = async function (...a) { const r = await sv.apply(this, a); saved = r; return r; };
+    try { await updateProjectUserPassword(i); } finally { if (had) box.value = ""; else box.remove(); SyncManager.save = sv; }
+    const ok = await AuthManager._verifyLocal(u.empNo, "Regress2026!"); ProjectContext.allUsers = all;
     const me = projectUsers.find(x => ProjectContext.isAdminUser(x) && String(x.empNo).toLowerCase() === String(AuthManager.getCurrentUser().empNo).toLowerCase());
     const self = me ? ProjectManager.assign(me, "role", "PM") : "no admin";
-    if (!ok.ok || !self || !ProjectContext.isAdminUser(me)) return { ok, self };
+    if (!ok.ok || !self || !ProjectContext.isAdminUser(me)) return { ok, self, role: AuthManager.getCurrentRole(), who: u.empNo, saved, stored: !!LocalBackend._accounts().list.find(x => x.empNo === u.empNo), hash: String(u.pwdHash).slice(0, 12) };
+    } finally { AuthManager.currentUser = base; }
   });
 
   await W("a child added under a Task with actuals takes the actuals over", () => {

@@ -372,7 +372,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise AuthError("현재 암호가 일치하지 않습니다.", 403)
         self._local_password_only(emp)
         self._change_password(emp, req)
-        Sessions.drop_user(emp)   # 다른 PC 에 남은 로그인도 끊음
+        # 다른 PC 에 남은 로그인은 끊음 — 처음 들어와 암호를 바꾸는 이 창의 로그인(같은 멤버의 토큰)은 그대로
+        mine = Sessions.get(self._token())
+        Sessions.drop_user(emp, keep=self._token() if mine and str(mine.get("empNo", "")).lower() == emp.lower() else None)
         write_server_log(f"[AUTH] Password changed (login screen): {emp}")
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 

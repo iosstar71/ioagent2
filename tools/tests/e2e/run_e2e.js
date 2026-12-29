@@ -1668,10 +1668,11 @@ async function main() {
     const pw = await sx.evaluate(async () => {
       const o = {}, admin = ProjectContext.findAny("admin") || AuthManager.findUser("admin");
       o.adminNew = /^pbkdf2\$/.test(String(admin && admin.pwdHash));
-      const u = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
-      u.pwdHash = await AuthManager.hashPassword("Legacy2026x!");
+      // 예전 형식은 저장된 계정에 넣어 봄 — 로그인 확인은 JS 서버가 저장본으로 함
+      const stored = () => LocalBackend._accounts().list.find(x => x.empNo === "pmo_kim");
+      await LocalBackend.setAccount(Object.assign({}, stored(), { pwdHash: await AuthManager.hashPassword("Legacy2026x!") }), "test-legacy");
       o.legacyOk = (await AuthManager._verifyLocal("pmo_kim", "Legacy2026x!")).ok;
-      const after = ProjectContext.findAny("pmo_kim") || AuthManager.findUser("pmo_kim");
+      const after = stored();
       o.upgraded = /^pbkdf2\$100000\$/.test(String(after.pwdHash));
       o.againOk = (await AuthManager._verifyLocal("pmo_kim", "Legacy2026x!")).ok;
       o.wrongNo = !(await AuthManager._verifyLocal("pmo_kim", "Wrong2026x!")).ok;
