@@ -417,7 +417,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
             <strong class="u-c-main u-fs-base">${escapeHtml(item.title)}</strong>
           </div>
           <div class="u-flex u-ai-center u-gap-6">
-            <span class="u-fs-xs u-c-muted">작성자: <b>${escapeHtml(item.author)}</b> (${escapeHtml(item.date)})</span>
+            <span class="u-fs-xs u-c-sub">작성자: <b>${escapeHtml(item.author)}</b> (${escapeHtml(item.date)})</span>
             ${typeof AttachManager !== "undefined" ? AttachManager.btnHtml("notice", String(item.id), item) : ""}
             ${actionButtons}
           </div>

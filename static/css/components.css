@@ -377,7 +377,7 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .proj-box-blue { background: rgba(59, 130, 246, 0.05); border-color: var(--blue-200); }
 .proj-box-blue .proj-box-title { color: var(--primary); }
 .proj-box-amber { background: rgba(245, 158, 11, 0.07); border-color: var(--amber-200); }
-.proj-box-amber .proj-box-title { color: var(--amber-700); }
+.proj-box-amber .proj-box-title { color: var(--warn); }
 .proj-scope-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; font-size: var(--fs-sm); background: var(--card); background: color-mix(in srgb, var(--primary) 8%, var(--card)); border: 1px solid rgba(100,116,139,0.30); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); color: var(--text); }
 /* ---------- 공정 유형 라이브러리 / 프로젝트 단계 일정 창 ---------- */
 .pl-head { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; font-size: var(--fs-base); }
@@ -437,7 +437,7 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 .mt-table td { vertical-align: middle; }
 .mt-table tr.mt-group td { background: rgba(100,116,139,0.10); font-weight: 800; font-size: var(--fs-sm); }
 .mt-desc { font-size: var(--fs-xs); color: var(--text-sub); font-weight: normal; }
-.mt-ok { color: var(--emerald-600); font-weight: 700; font-size: var(--fs-sm); }
+.mt-ok { color: var(--ok); font-weight: 700; font-size: var(--fs-sm); }
 .mt-lock { color: var(--amber-700); font-weight: 700; font-size: var(--fs-xs); }
 .mt-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0,0,0,0.02); }
 .mt-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1896,7 +1896,7 @@ tbody > tr.row-flash > td { animation: row-flash 0.9s ease-out; }
   :is(.u-bg-card-x, #u_) { background: var(--card); }
   :is(.u-bg-cbad, #u_) { background: var(--chart-bad-text); }
   :is(.u-bg-cgood, #u_) { background: var(--chart-good-text); }
-  :is(.u-bg-cwarn, #u_) { background: var(--chart-warn-text); }
+  :is(.u-bg-cwarn, #u_) { background: var(--warn); }
   :is(.u-bg-info, #u_) { background: var(--tint-info-text); }
   :is(.u-bg-ok, #u_) { background: var(--ok); }
   :is(.u-bg-ok-bg, #u_) { background: var(--ok-bg); }
