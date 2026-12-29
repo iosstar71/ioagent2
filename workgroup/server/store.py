@@ -309,7 +309,7 @@ class Store:
         if n:
             cls._write_dataset(cur, "projectUsers", users, revs, "security-upgrade")
             conn.commit()
-            write_server_log(f"[SECURITY] Upgraded {n} password record(s) to PBKDF2-SHA256")
+            write_server_log(f"[SECURITY] Upgraded {n} password record(s) to PBKDF2-SHA256", level="INFO")
 
     # ---- 최초 기동: 초기 데이터 적재 ----
     @classmethod

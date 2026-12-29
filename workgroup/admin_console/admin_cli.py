@@ -6,7 +6,9 @@ IOSTAR-PM Workgroup 서버 관리 — 명령줄(cmd) 판. 화면(app.py)과 같�
 사용 예 (admin_console 폴더에서):
     python admin_cli.py status                       서버 켜짐/꺼짐 · 버전 · 주소
     python admin_cli.py start | stop | restart       서버 시작 · 중지 · 다시 시작 (stop 은 이 도구로 시작한 서버만)
-    python admin_cli.py logs --lines 100 --problems  서버 로그 끝부분 (문제 줄만)
+    python admin_cli.py logs --lines 100 --problems  서버 로그 끝부분 (WARN · ERROR 줄만)
+    python admin_cli.py logs --kind access --follow  요청 로그를 이어서 보기 (Ctrl+C 로 끝)
+    python admin_cli.py logs --level ERROR --file server_20261229.log
     python admin_cli.py settings                     app.ini 값 모두 보기
     python admin_cli.py settings server.port=8081    app.ini 값 바꾸기 (여러 개 가능)
     python admin_cli.py users                        계정 목록                  ┐
@@ -19,6 +21,8 @@ IOSTAR-PM Workgroup 서버 관리 — 명령줄(cmd) 판. 화면(app.py)과 같�
 import argparse
 import getpass
 import sys
+import time
+import unicodedata
 
 import config
 from services import log_files, server_process
@@ -33,11 +37,20 @@ def print_table(rows: list, columns: list):
         print("(없음)")
         return
     cells = [[str(row.get(key, "")) for _, key in columns] for row in rows]
-    widths = [max(len(title), *(len(c[i]) for c in cells)) for i, (title, _) in enumerate(columns)]
-    print("  ".join(title.ljust(w) for (title, _), w in zip(columns, widths)))
+    widths = [max(text_width(title), *(text_width(c[i]) for c in cells)) for i, (title, _) in enumerate(columns)]
+    print("  ".join(pad(title, w) for (title, _), w in zip(columns, widths)))
     print("  ".join("-" * w for w in widths))
     for cell_row in cells:
-        print("  ".join(value.ljust(w) for value, w in zip(cell_row, widths)))
+        print("  ".join(pad(value, w) for value, w in zip(cell_row, widths)))
+
+
+def text_width(text: str) -> int:
+    """화면에서 차지하는 칸 수 (한글 · 한자 등은 두 칸)"""
+    return sum(2 if unicodedata.east_asian_width(ch) in ("W", "F") else 1 for ch in text)
+
+
+def pad(text: str, width: int) -> str:
+    return text + " " * max(0, width - text_width(text))
 
 
 def logged_in_api(args) -> ServerApi:
@@ -71,12 +84,40 @@ def command_restart(args):
 
 
 def command_logs(args):
-    files = log_files.list_log_files()
-    if not files:
-        print(f"로그 파일이 없습니다 ({log_files.log_folder()}).")
-        return
-    for line in log_files.read_last_lines(files[0], args.lines, args.grep, args.problems):
+    if args.file:
+        path = log_files.log_folder() / args.file
+        if not path.is_file():
+            raise SystemExit(f"[오류] 파일이 없습니다: {path}")
+    else:
+        files = log_files.list_log_files(args.kind)
+        if not files:
+            print(f"로그 파일이 없습니다 ({log_files.log_folder()}).")
+            return
+        path = files[0]
+    level = args.level or ("WARN" if args.problems else "")
+    print(f"# {path}")
+    for line in log_files.read_last_lines(path, args.lines, args.grep, min_level=level):
         print(line)
+    if args.follow:
+        follow(path, args.grep, level)
+
+
+def follow(path, keyword: str, level: str):
+    """파일 끝에 새로 붙는 줄을 이어서 보여 줌 (Ctrl+C 로 끝)"""
+    keyword = keyword.strip().lower()
+    try:
+        with path.open(encoding="utf-8", errors="replace") as file:
+            file.seek(0, 2)
+            while True:
+                line = file.readline()
+                if not line:
+                    time.sleep(0.5)
+                    continue
+                if (keyword and keyword not in line.lower()) or (level and not log_files.is_problem(line, level)):
+                    continue
+                print(line.rstrip("\n"), flush=True)
+    except KeyboardInterrupt:
+        print()
 
 
 def command_settings(args):
@@ -150,9 +191,13 @@ def build_parser() -> argparse.ArgumentParser:
     add("stop", command_stop, "서버 중지 (이 도구로 시작한 서버만)")
     add("restart", command_restart, "서버 다시 시작")
     logs = add("logs", command_logs, "서버 로그 끝부분")
-    logs.add_argument("--lines", type=int, default=config.LOG_LINES_DEFAULT)
+    logs.add_argument("--lines", type=int, default=config.LOG_LINES_DEFAULT, help=f"보여 줄 줄 수 (기본 {config.LOG_LINES_DEFAULT})")
+    logs.add_argument("--kind", choices=["server", "access"], default="server", help="server 서버 기록 (기본) · access 요청 한 줄씩")
+    logs.add_argument("--file", default="", metavar="파일", help="로그 폴더 안의 파일 이름 (비우면 가장 최근 파일)")
     logs.add_argument("--grep", default="", help="이 글자가 있는 줄만")
-    logs.add_argument("--problems", action="store_true", help="ERROR · SECURITY · TLS 줄만")
+    logs.add_argument("--level", choices=list(log_files.LEVELS), default="", help="이 수준 이상만 (예: WARN · ERROR)")
+    logs.add_argument("--problems", action="store_true", help="WARN · ERROR 줄만 (--level WARN 과 같음)")
+    logs.add_argument("--follow", action="store_true", help="새로 붙는 줄을 이어서 보기 (Ctrl+C 로 끝)")
     settings = add("settings", command_settings, "app.ini 보기 · 바꾸기")
     settings.add_argument("changes", nargs="*", help="구역.키=값 (예: server.port=8081)")
     add("users", command_users, "계정 목록", needs_login=True)

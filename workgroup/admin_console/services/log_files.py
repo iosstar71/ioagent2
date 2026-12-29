@@ -2,15 +2,17 @@
 """
 서버 로그 파일 읽기 — 서버는 logs/server_YYYYMMDD.log(서버 기록) · access_YYYYMMDD.log(요청) 에 날짜별로 기록합니다
 (크기가 넘으면 _2 · _3, 보관 기간 · 크기 · 수준은 app.ini [log] — server/logger.py).
+파일 이름 · 줄의 수준을 읽는 규칙은 서버와 같은 것(server/admin_shared.py — config.SHARED)을 씀.
 """
+import os
 from collections import deque
 from pathlib import Path
 
 import config
 from services.ini_file import read_ini_values
 
-# 문제를 알리는 줄의 표시 (server 코드가 쓰는 머리말)
-PROBLEM_MARKERS = ("[ERROR]", "[SECURITY", "[TLS]", "[WARN", "[AUDIT] write failed", "[LOG ERROR]")
+LEVELS = config.SHARED.LEVELS
+_BLOCK = 64 * 1024
 
 
 def log_folder() -> Path:
@@ -20,11 +22,12 @@ def log_folder() -> Path:
 
 
 def list_log_files(kind: str = "server") -> list:
-    """최근 파일 먼저 (kind: server 서버 기록 · access 요청)"""
+    """최근 파일 먼저 (kind: server 서버 기록 · access 요청). 이름 규칙에 맞지 않는 파일(server_old.log …)은 뺌"""
     folder = log_folder()
     if not folder.exists():
         return []
-    return sorted(folder.glob(f"{kind}_*.log"), key=lambda p: (p.stem.split("_")[1], int(p.stem.split("_")[2]) if p.stem.count("_") > 1 else 1), reverse=True)
+    keyed = [(config.SHARED.file_key(p.name), p) for p in folder.glob(f"{kind}_*.log")]
+    return [p for key, p in sorted(((k, p) for k, p in keyed if k and k[0] == kind), key=lambda x: x[0][1:], reverse=True)]
 
 
 def folder_summary() -> dict:
@@ -36,20 +39,48 @@ def folder_summary() -> dict:
             "level": ini.get(("log", "log_level"), "INFO")}
 
 
-def read_last_lines(path: Path, line_count: int, contains: str = "", problems_only: bool = False) -> list:
-    """파일 끝에서 line_count 줄 (거른 뒤 기준). 큰 파일도 한 줄씩 읽어 메모리를 적게 씀"""
+def line_level(line: str) -> str:
+    return config.SHARED.line_level(line)
+
+
+def is_problem(line: str, min_level: str = "WARN") -> bool:
+    return LEVELS.get(line_level(line), 20) >= LEVELS.get(min_level, 30)
+
+
+def _lines_from_end(path: Path):
+    """파일 끝에서부터 한 줄씩 (큰 파일도 끝부분만 읽음)"""
+    with path.open("rb") as file:
+        file.seek(0, os.SEEK_END)
+        pos, rest = file.tell(), b""
+        while pos > 0:
+            step = min(_BLOCK, pos)
+            pos -= step
+            file.seek(pos)
+            parts = (file.read(step) + rest).split(b"\n")
+            rest = parts.pop(0)
+            for raw in reversed(parts):
+                if raw.strip():
+                    yield raw.decode("utf-8", errors="replace").rstrip("\r")
+        if rest.strip():
+            yield rest.decode("utf-8", errors="replace").rstrip("\r")
+
+
+def read_last_lines(path: Path, line_count: int, contains: str = "", problems_only: bool = False, min_level: str = "") -> list:
+    """파일 끝에서 line_count 줄 (거른 뒤 기준, 오래된 줄이 위). problems_only = WARN 이상, min_level 로 수준을 직접 정함"""
     keyword = contains.strip().lower()
-    last_lines = deque(maxlen=line_count)
-    with path.open(encoding="utf-8", errors="replace") as file:
-        for line in file:
-            if keyword and keyword not in line.lower():
-                continue
-            if problems_only and not any(marker in line for marker in PROBLEM_MARKERS):
-                continue
-            last_lines.append(line.rstrip("\n"))
-    return list(last_lines)
+    level = min_level or ("WARN" if problems_only else "")
+    picked = deque()
+    for line in _lines_from_end(path):
+        if keyword and keyword not in line.lower():
+            continue
+        if level and not is_problem(line, level):
+            continue
+        picked.appendleft(line)
+        if len(picked) >= line_count:
+            break
+    return list(picked)
 
 
 def count_problem_lines(path: Path) -> int:
     with path.open(encoding="utf-8", errors="replace") as file:
-        return sum(1 for line in file if any(marker in line for marker in PROBLEM_MARKERS))
+        return sum(1 for line in file if is_problem(line))

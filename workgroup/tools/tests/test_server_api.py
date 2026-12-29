@@ -12,6 +12,7 @@ import base64
 import hmac
 import hashlib
 import json
+import os
 import shutil
 import socket
 import sqlite3
@@ -87,6 +88,8 @@ class ServerApiTest(unittest.TestCase):
         self.assertIn("[START]", srv[0].read_text(encoding="utf-8"))
         self.assertIn("/api/", "".join(p.read_text(encoding="utf-8") for p in acc))
         self.assertNotIn("/api/db/ping", srv[0].read_text(encoding="utf-8"))
+        # 접속 로그 한 줄: 주소 · 멤버 · 요청 · 코드 · 크기 · 걸린 시간 · 프로젝트
+        self.assertRegex("".join(p.read_text(encoding="utf-8") for p in acc), r'127\.0\.0\.1 \S+ "POST /api/[^"]+" 200 \d+ \d+ms project=')
 
     @classmethod
     def tearDownClass(cls):
@@ -1954,7 +1957,7 @@ class LoggerTest(unittest.TestCase):
             acc = sorted(tmp.glob("access_*.log"))
             self.assertEqual((len(srv), len(acc)), (1, 1))
             text = srv[0].read_text(encoding="utf-8")
-            self.assertIn("[INFO] hello", text)
+            self.assertRegex(text, r"\] INFO  hello\n")                       # 줄마다 수준 (같은 머리말은 한 번만)
             self.assertNotIn("dropped", text)
             self.assertIn("    ValueError: x", text)
             self.assertNotIn("GET /api", text)
@@ -1967,13 +1970,95 @@ class LoggerTest(unittest.TestCase):
             parts = sorted(p.name for p in tmp.glob("server_*.log"))
             self.assertEqual(len(parts), 2, parts)
             self.assertTrue(parts[1].endswith("_2.log"), parts)
-            self.assertEqual(logger.level_of("[SECURITY WARNING] x"), "ERROR")
+            self.assertEqual(logger.level_of("[SECURITY WARNING] x"), "WARN")
             self.assertEqual(logger.level_of("[TLS] x"), "WARN")
+            # 부르는 곳이 정한 수준이 머리말보다 먼저: [log] level=WARN 이어도 백업 실패(ERROR)는 남고, 정상 기록(INFO)은 빠짐
+            settings.APP_CONFIG.update({"log_max_mb": "0", "log_level": "WARN"})
+            logger.write_server_log("[BACKUP] auto backup failed: disk", level="ERROR")
+            logger.write_server_log("[SECURITY] Upgraded 1 password record(s)", level="INFO")
+            logger.close_all()
+            text = "".join(p.read_text(encoding="utf-8") for p in tmp.glob("server_*.log"))
+            self.assertIn("ERROR [BACKUP] auto backup failed", text)
+            self.assertNotIn("Upgraded", text)
+            # 관리 프로그램이 읽는 규칙 (admin_shared — 예전 모양 줄도)
+            from server import admin_shared as sh
+            self.assertEqual([sh.line_level("[2026-01-01 00:00:00] WARN  [AUTH] Login failed: x"), sh.line_level("[2026-01-01 00:00:00] [ERROR] old"),
+                              sh.line_level("[2026-01-01 00:00:00] [AUDIT] write failed (x)"), sh.line_level("[2026-01-01 00:00:00] [START] up")], ["WARN", "ERROR", "ERROR", "INFO"])
+            self.assertEqual([sh.file_key("server_20261229_2.log"), sh.file_key("server_old.log")], [("server", "20261229", 2), None])
         finally:
             sys.path.remove(str(ROOT))
             for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
                 sys.modules.pop(m, None)
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class StartupTest(unittest.TestCase):
+    """서버 시작 · 끝: 쓰고 있는 포트면 이유 한 줄로 끝남(DB 를 만들지 않음) · 중지 신호 파일 · 종료 신호는 기록을 남기고 끝남"""
+
+    def _run(self, tmp, port):
+        return subprocess.Popen([sys.executable, "wbs_db_server.py", "--port", str(port), "--host", "127.0.0.1", "--silent"],
+                                cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+
+    def _log(self, tmp):
+        return "".join(p.read_text(encoding="utf-8") for p in (tmp / "logs").glob("server_*.log"))
+
+    def _wait_up(self, port):
+        for _ in range(50):
+            try:
+                urllib.request.urlopen(f"http://127.0.0.1:{port}/api/db/ping", timeout=1)
+                return True
+            except Exception:
+                time.sleep(0.2)
+        return False
+
+    def test_port_in_use_stop_file_and_signal(self):
+        tmp = Path(tempfile.mkdtemp(prefix="axpmys_start_"))
+        blocker = socket.socket()
+        try:
+            copy_program(tmp)
+            blocker.bind(("127.0.0.1", 0))
+            blocker.listen(1)
+            port = blocker.getsockname()[1]
+            p = self._run(tmp, port)
+            out, _ = p.communicate(timeout=30)
+            self.assertEqual(p.returncode, 2, out)
+            self.assertIn("already in use", out)
+            self.assertNotIn("Traceback", out)
+            self.assertRegex(self._log(tmp), r"ERROR Port \d+ is already in use")
+            self.assertFalse((tmp / "data" / "wbs_enterprise.db").exists(), "the port is taken first, before the DB is made")
+            blocker.close()
+            port = free_port()
+            p = self._run(tmp, port)
+            self.assertTrue(self._wait_up(port))
+            (tmp / "data" / "server.stop").write_text("stop")
+            p.communicate(timeout=20)
+            self.assertEqual(p.returncode, 0)
+            self.assertIn("[SHUTDOWN] Stop requested by the admin console.", self._log(tmp))
+            self.assertFalse((tmp / "data" / "server.stop").exists())
+            self.assertIn("still on the initial password 1234: admin", self._log(tmp))
+            if os.name != "nt":
+                p = self._run(tmp, port)
+                self.assertTrue(self._wait_up(port))
+                p.terminate()
+                p.communicate(timeout=20)
+                self.assertIn("[SHUTDOWN] Server stopped by signal SIGTERM.", self._log(tmp))
+        finally:
+            blocker.close()
+            shutil.rmtree(tmp, ignore_errors=True)
+
+
+class ProgramFilesTest(unittest.TestCase):
+    """배치 파일은 CRLF (LF 면 cmd 가 레이블 · goto 를 잘못 읽음), run_server.bat 이 읽는 app.ini 이름은 한 번만"""
+
+    def test_batch_files(self):
+        bats = sorted(ROOT.rglob("*.bat"))
+        self.assertTrue(bats)
+        for b in bats:
+            data = b.read_bytes()
+            self.assertNotRegex(data, rb"(?<!\r)\n", f"{b.name} has LF-only lines")
+        keys = [l.split("=", 1)[0].strip() for l in (ROOT / "conf" / "app.ini").read_text(encoding="utf-8").splitlines() if "=" in l and not l.lstrip().startswith(";")]
+        for k in ("product_name", "edition_name", "version", "port"):
+            self.assertLessEqual(keys.count(k), 1, f"app.ini has '{k}' more than once - run_server.bat reads keys without sections")
 
 
 if __name__ == "__main__":

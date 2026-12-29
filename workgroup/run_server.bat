@@ -3,12 +3,15 @@ rem ============================================================================
 rem [IOSTAR-PM shared] Multi-User DB Server Launcher (all editions share this file)
 rem  - Product name, port, DB file, HTTPS certificate paths: conf\app.ini
 rem  - HTTPS starts automatically when the certificate files in conf\app.ini exist (make_cert.bat)
+rem  - run_server.bat 1 : console mode   run_server.bat 2 (or --silent) : silent mode (3 = old shortcut, same as 2)
+rem  - The server itself prints the real protocol (HTTP/HTTPS) and why it stopped; the window stays open only on an error
 rem ============================================================================
 chcp 65001 > nul
 setlocal
 cd /d "%~dp0"
+set "PYTHONUTF8=1"
 
-rem --- read app.ini (key=value) ---
+rem --- read app.ini (key=value) - only names that appear once in app.ini (product_name, edition_name, version, port; checked by test_server_api) ---
 set "CFG_product_name=IOSTAR-PM"
 set "CFG_edition=KR"
 set "CFG_edition_name="
@@ -21,6 +24,7 @@ if exist "%INI%" (
 )
 set "TITLE_ED="
 if defined CFG_edition_name set "TITLE_ED= %CFG_edition_name%"
+title %CFG_product_name%%TITLE_ED% server - port %CFG_port%
 
 echo ============================================================================
 echo [%CFG_product_name%%TITLE_ED% ver%CFG_version%] Multi-User DB Web Server (Port: %CFG_port%)
@@ -50,11 +54,6 @@ if not defined PY_CMD (
     exit /b 1
 )
 echo [*] Python  : %PY_CMD%
-if exist "certs\server.crt" (
-    echo [*] Protocol: HTTPS ^(certificate found in certs folder^)
-) else (
-    echo [*] Protocol: HTTP  ^(run make_cert.bat to enable HTTPS^)
-)
 
 if "%~1"=="--silent" goto RUN_SILENT
 if "%~1"=="--log-date" goto RUN_STANDARD
@@ -76,7 +75,7 @@ if "%CHOICE%"=="3" goto RUN_SILENT
 goto RUN_STANDARD
 
 :RUN_STANDARD
-echo [*] Starting server... (login required: default admin / 1234)
+echo [*] Starting server...
 %PY_CMD% "%TARGET_PY%"
 goto END
 
@@ -87,5 +86,6 @@ echo [*] Press Ctrl+C in this window to stop the server.
 goto END
 
 :END
+rem keep the window open only when the server stopped with an error (port in use, certificate ...)
+if errorlevel 1 pause
 endlocal
-pause

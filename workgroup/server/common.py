@@ -72,10 +72,12 @@ def project_tz(name=None):
     except Exception:
         if v in FIXED_ZONES:
             return datetime.timezone(datetime.timedelta(minutes=FIXED_ZONES[v]), v)
-        print(f"[WARN] app.ini timezone '{v}' unknown on this PC (install tzdata or use +09:00 form) - using server PC time")
+        global TZ_WARNING
+        TZ_WARNING = f"[WARN] app.ini timezone '{v}' unknown on this PC (install tzdata or use +09:00 form) - using server PC time"
         return None
 
 
+TZ_WARNING = ""   # 시간대를 읽지 못했을 때의 알림 — 로그 폴더가 정해진 뒤 서버가 기록 (main.py)
 TZ = project_tz()
 
 

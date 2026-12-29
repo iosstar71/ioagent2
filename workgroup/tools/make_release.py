@@ -56,6 +56,9 @@ def make(out_dir: Path) -> Path:
             with open(path, "rb") as f:
                 data = f.read()
             # 시험하느라 켜 두었어도 배포본에는 본인 확인 없는 암호 초기화를 끈 설정으로 담음
+            # Windows 배치 파일은 CRLF 로 (LF 면 cmd 가 레이블 · goto 를 잘못 읽음 — 저장소 설정과 상관없이)
+            if path.suffix.lower() in (".bat", ".cmd"):
+                data = re.sub(rb"\r?\n", b"\r\n", data)
             if rel.as_posix() == "conf/app.ini":
                 data = re.sub(rb"(?m)^self_password_reset\s*=.*$", b"self_password_reset=0", data)
             zf.writestr(info, data)

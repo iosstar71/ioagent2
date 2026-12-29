@@ -4,7 +4,9 @@
 
 - 시작: 이 관리 프로그램이 wbs_db_server.py 를 따로 띄움 (관리 화면을 닫아도 서버는 계속 돎)
 - 중지: 이 관리 프로그램이 시작한 서버만 멈출 수 있음 (프로세스 번호를 data/admin_console_server.pid 에 적어 둠)
+        먼저 중지 신호 파일(data/server.stop)로 서버가 기록을 남기고 스스로 멈추게 하고, 그래도 안 멈추면 강제로 끝냄.
         run_server.bat 으로 띄운 서버는 그 창에서 Ctrl+C 로 멈춥니다.
+- 창 출력: 이 프로그램이 띄운 서버의 창 출력은 로그 폴더의 startup_console.log 에 (로그를 쓰기도 전에 멈춘 원인)
 - 상태: 서버에 /api/db/ping 을 물어 봄 (프로세스가 살아 있어도 응답이 없으면 "응답 없음")
 """
 import os
@@ -15,6 +17,7 @@ import time
 from dataclasses import dataclass
 
 import config
+from services import log_files
 from services.server_api import ServerApi
 
 
@@ -96,14 +99,14 @@ def start_server(api: ServerApi) -> str:
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     # --silent: 콘솔 대신 logs 폴더의 날짜별 파일에 기록 (서버 로그 화면에서 봄)
     command = [sys.executable, str(config.SERVER_SCRIPT_PATH), "--silent"]
-    if os.name == "nt":
-        # 관리 화면을 닫아도 서버가 함께 꺼지지 않게 + 검은 창을 띄우지 않음
-        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW
-        process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, creationflags=flags,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    else:
-        process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, start_new_session=True,
-                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    console = _console_file()
+    with console.open("w", encoding="utf-8") as out:   # 창 출력(로그를 쓰기 전의 오류 포함)은 버리지 않고 파일로
+        if os.name == "nt":
+            # 관리 화면을 닫아도 서버가 함께 꺼지지 않게 + 검은 창을 띄우지 않음
+            flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW
+            process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, creationflags=flags, stdout=out, stderr=subprocess.STDOUT)
+        else:
+            process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, start_new_session=True, stdout=out, stderr=subprocess.STDOUT)
     _started[process.pid] = process
     config.SERVER_PID_FILE.write_text(f"{process.pid} {_process_mark(process.pid)}")
     for _ in range(config.SERVER_START_WAIT_SECONDS * 2):
@@ -112,7 +115,8 @@ def start_server(api: ServerApi) -> str:
             return f"서버를 시작했습니다 (프로세스 {process.pid})."
         if not _process_alive(process.pid):
             config.SERVER_PID_FILE.unlink(missing_ok=True)
-            return "서버가 시작되자마자 멈췄습니다. [서버 로그] 화면에서 원인을 확인하세요 (포트를 다른 프로그램이 쓰는 경우가 많음)."
+            reason = _last_console_line(console)
+            return "서버가 시작되자마자 멈췄습니다." + (f" 원인: {reason}" if reason else f" {console} 를 확인하세요.")
     return "서버 프로세스는 떴지만 아직 응답이 없습니다. 잠시 뒤 상태를 다시 확인하세요."
 
 
@@ -122,17 +126,48 @@ def stop_server(api: ServerApi) -> str:
         if api.ping():
             return "이 관리 프로그램이 시작한 서버가 아니라 멈출 수 없습니다. 서버를 띄운 창(run_server.bat)에서 Ctrl+C 로 멈추세요."
         return "서버가 이미 꺼져 있습니다."
-    if os.name == "nt":
-        subprocess.run(["taskkill", "/PID", str(process_id), "/T", "/F"], capture_output=True)
-    else:
-        os.kill(process_id, signal.SIGTERM)
-    for _ in range(20):
-        time.sleep(0.25)
-        if not _process_alive(process_id):
-            break
+    forced = not _wait_end(process_id, _ask_stop)
+    if forced:   # 신호 파일에 답하지 않으면 (멈춘 서버) 강제로 — 이때는 서버 로그에 종료 기록이 남지 않음
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(process_id), "/T", "/F"], capture_output=True)
+        else:
+            os.kill(process_id, signal.SIGTERM)
+        _wait_end(process_id)
+    config.SERVER_STOP_FILE.unlink(missing_ok=True)
     config.SERVER_PID_FILE.unlink(missing_ok=True)
     api.token = ""   # 서버가 다시 뜨면 예전 로그인은 무효
-    return "서버를 멈췄습니다."
+    return "서버를 강제로 멈췄습니다 (중지 요청에 답하지 않음)." if forced else "서버를 멈췄습니다."
+
+
+def _ask_stop():
+    config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    config.SERVER_STOP_FILE.write_text("stop")
+
+
+def _wait_end(process_id: int, start=None, seconds: float = 8) -> bool:
+    """프로세스가 끝날 때까지 기다림 → 끝났으면 True"""
+    if start:
+        start()
+    for _ in range(int(seconds * 4)):
+        if not _process_alive(process_id):
+            return True
+        time.sleep(0.25)
+    return not _process_alive(process_id)
+
+
+def _console_file():
+    folder = log_files.log_folder()
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder / config.STARTUP_CONSOLE_FILE
+
+
+def _last_console_line(path) -> str:
+    """창 출력의 마지막 줄 (파이썬 오류면 맨 끝의 오류 한 줄)"""
+    try:
+        lines = [x.strip() for x in path.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
+    except OSError:
+        return ""
+    return lines[-1][:300] if lines else ""
 
 
 def restart_server(api: ServerApi) -> str:

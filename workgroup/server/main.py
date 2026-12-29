@@ -1,12 +1,19 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 서버 기동 (HTTP/HTTPS)"""
 import argparse
+import errno
 import pathlib
+import signal
 import ssl
+import sys
+import threading
+import time
 from http.server import ThreadingHTTPServer
 
 from . import settings
 from .settings import APP_CONFIG, APP_NAME, BASE_DIR, DATA_DIR, EXTRA_ALLOWED_ORIGINS, FILE_MAX_BYTES, UPLOAD_DIR, WEB_DIR
+from . import common
+from .admin_shared import STOP_FILE_NAME
 from .logger import cleanup as cleanup_logs, close_all as close_logs, write_server_log
 from . import backup, user_admin
 from .files import FileStore
@@ -22,7 +29,6 @@ class WbsServer(ThreadingHTTPServer):
 
     def handle_error(self, request, client_address):
         """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 콘솔에 한 줄 · 로그 파일에 원인 전체"""
-        import sys
         import traceback
         etype, e = sys.exc_info()[:2]
         if etype and issubclass(etype, (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, TimeoutError)):
@@ -59,6 +65,73 @@ def make_tls_context(cert_file, key_file):
     return ctx
 
 
+class _Stop(Exception):
+    """종료 신호(SIGTERM · Ctrl+Break)를 받음 — 대기 루프를 빠져나와 기록을 남기고 끝냄"""
+
+
+def _fail(msg, code=2):
+    """시작할 수 없음: 로그 파일과 창에 이유를 남기고 끝냄 (파이썬 오류 원문 대신)"""
+    write_server_log(msg, level="ERROR")
+    if settings.LOG_SILENT_MODE:
+        sys.stderr.write(msg + "\n")
+    close_logs()
+    raise SystemExit(code)
+
+
+def _bind(host, port):
+    """포트를 가장 먼저 잡음 — 이미 쓰는 포트면 DB 준비 · 계정 만들기 · 자동 백업을 하지 않고 끝냄"""
+    try:
+        return WbsServer((host, port), WbsHttpHandler)
+    except OSError as e:
+        if e.errno in (errno.EADDRINUSE, 10048):
+            _fail(f"[ERROR] Port {port} is already in use - another server (or program) is running on it. Stop it, or change [server] port in conf/app.ini.")
+        if e.errno in (errno.EACCES, 10013):
+            _fail(f"[ERROR] No permission to open port {port} on {host} - use a port above 1024 or ask the PC administrator.")
+        _fail(f"[ERROR] Cannot open {host}:{port}: {e}")
+
+
+def _watch_stop(server):
+    """관리 프로그램이 data/server.stop 을 만들면 기록을 남기고 멈춤 (창 없이 띄운 서버도 깨끗하게 끄기 — 강제 종료는 기록이 남지 않음)"""
+    flag = DATA_DIR / STOP_FILE_NAME
+    flag.unlink(missing_ok=True)
+
+    def loop():
+        while True:
+            time.sleep(1)
+            if flag.exists():
+                flag.unlink(missing_ok=True)
+                write_server_log("[SHUTDOWN] Stop requested by the admin console.")
+                server.shutdown()
+                return
+    threading.Thread(target=loop, name="stop-watch", daemon=True).start()
+
+
+def _on_signal(signum, frame):
+    raise _Stop(signal.Signals(signum).name)
+
+
+def _banner(scheme, port):
+    """시작 안내: 창에는 표, 로그 파일에는 한 줄. 초기 암호(1234)는 아직 그 암호인 관리자 계정이 있을 때만 알림"""
+    from .permission import is_sys_admin
+    default = [u.get("empNo") for u in Store.get_users() if is_sys_admin(u) and not u.get("pwdHash")]
+    tls = "ON (TLS 1.2+)" if settings.TLS_ACTIVE else "OFF - use --cert/--key to enable HTTPS"
+    write_server_log(f"[START] Listening on {scheme}://<server-ip>:{port} (TLS {'ON' if settings.TLS_ACTIVE else 'OFF'}, DB {settings.DB_PATH.name}, web {WEB_DIR})")
+    if default:
+        write_server_log(f"[SECURITY WARNING] Administrator account(s) still on the initial password 1234: {', '.join(default)} - change it after the first login.")
+    if settings.LOG_SILENT_MODE:
+        return
+    rows = [f"  * Browser URL        : {scheme}://127.0.0.1:{port}  (LAN: {scheme}://<server-ip>:{port})",
+            f"  * Encryption (TLS)   : {tls}",
+            f"  * Web root directory : {WEB_DIR}",
+            f"  * Attachment folder  : {UPLOAD_DIR}  (max {FILE_MAX_BYTES // 1024 // 1024}MB per file)",
+            f"  * SQLite DB file     : {settings.DB_PATH}",
+            f"  * Log folder         : {settings.LOG_DIR}"]
+    if default:
+        rows.append(f"  * Initial password   : {', '.join(default)} / 1234  (change it after the first login)")
+    line = "=" * 76
+    print("\n".join([line, f"[{APP_NAME}] Multi-user DB server started (login authentication required)"] + rows + [line]), flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=f"{APP_NAME} Secure Multi-User DB Server")
     cfg = APP_CONFIG
@@ -77,56 +150,69 @@ def main():
     args = parser.parse_args()
     settings.PBKDF2_ITERATIONS = max(1000, int(args.pbkdf2_iterations))
     EXTRA_ALLOWED_ORIGINS.update(o.rstrip("/") for o in args.allow_origin if o)
-
-    db_name = pathlib.Path(args.db).name
-    if not db_name.lower().endswith((".db", ".sqlite", ".sqlite3")):
-        raise SystemExit("[ERROR] --db accepts only a .db/.sqlite/.sqlite3 file name.")
-    settings.DB_PATH = DATA_DIR / db_name
     settings.LOG_SILENT_MODE = args.silent or args.no_console
     settings.LOG_DIR = BASE_DIR / args.log_dir if not pathlib.Path(args.log_dir).is_absolute() else pathlib.Path(args.log_dir)
 
+    db_name = pathlib.Path(args.db).name
+    if not db_name.lower().endswith((".db", ".sqlite", ".sqlite3")):
+        _fail("[ERROR] --db accepts only a .db/.sqlite/.sqlite3 file name.")
+    settings.DB_PATH = DATA_DIR / db_name
+
     removed = cleanup_logs()
     write_server_log(f"[START] {APP_NAME} server starting on {args.host}:{args.port} (log dir {settings.LOG_DIR}{f', removed {removed} old log file(s)' if removed else ''})")
-    Store.init_schema()
-    FileStore.init_schema()
-    user_admin.ensure_second_admin()
-    # 멤버 선택 화면의 [암호 초기화](본인 확인 없이 1234 로)가 켜져 있으면 운영 서버에서는 위험하므로 알림
-    if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"):
-        msg = "[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server."
-        write_server_log(msg)
-    backup.start_auto()
-    server = WbsServer((args.host, args.port), WbsHttpHandler)
+    if common.TZ_WARNING:
+        write_server_log(common.TZ_WARNING, level="WARN")
+    server = _bind(args.host, args.port)
     scheme = "http"
     resolve = lambda v: pathlib.Path(v) if pathlib.Path(v).is_absolute() else BASE_DIR / v  # noqa: E731
     if not (args.cert or args.key) and not args.no_tls and resolve(cfg["cert_file"]).exists() and resolve(cfg["key_file"]).exists():
         args.cert, args.key = cfg["cert_file"], cfg["key_file"]  # 인증서가 있으면 자동 HTTPS
     if (args.cert or args.key) and not args.no_tls:
-        cert = resolve(args.cert)
-        key = resolve(args.key)
+        cert, key = resolve(args.cert), resolve(args.key)
         if not cert.exists() or not key.exists():
-            raise SystemExit(f"[ERROR] Certificate or key file not found: {cert} / {key}")
-        server.ssl_context = make_tls_context(cert, key)
+            server.server_close()
+            _fail(f"[ERROR] Certificate or key file not found: {cert} / {key}")
+        try:
+            server.ssl_context = make_tls_context(cert, key)
+        except (ssl.SSLError, OSError) as e:
+            server.server_close()
+            _fail(f"[ERROR] Cannot read the certificate or key ({cert.name} / {key.name}): {e}")
         settings.TLS_ACTIVE = True
         scheme = "https"
-    print("============================================================================")
-    print(f"[{APP_NAME}] Multi-user DB server started (login authentication required)")
-    print(f"  * Browser URL        : {scheme}://127.0.0.1:{args.port}  (LAN: {scheme}://<server-ip>:{args.port})")
-    print(f"  * Encryption (TLS)   : {'ON (TLS 1.2+)' if settings.TLS_ACTIVE else 'OFF - use --cert/--key to enable HTTPS'}")
-    print(f"  * Web root directory : {WEB_DIR}")
-    print(f"  * Attachment folder  : {UPLOAD_DIR}  (max {FILE_MAX_BYTES // 1024 // 1024}MB per file)")
-    print(f"  * SQLite DB file     : {settings.DB_PATH}")
-    print("  * Initial admin      : admin / 1234  (change the password after first login)")
-    print("============================================================================")
+    Store.init_schema()
+    FileStore.init_schema()
+    user_admin.ensure_second_admin()
+    # 멤버 선택 화면의 [암호 초기화](본인 확인 없이 1234 로)가 켜져 있으면 운영 서버에서는 위험하므로 알림
+    if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"):
+        write_server_log("[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server.")
+    backup.start_auto()
+    _watch_stop(server)
+    for name in ("SIGTERM", "SIGBREAK"):   # SIGBREAK = Windows 창의 Ctrl+Break
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), _on_signal)
+    _banner(scheme, args.port)
+    _serve(server)
+
+
+def _serve(server):
+    """요청 대기. Ctrl+C · 종료 신호 · 관리 프로그램의 중지 요청이면 기록을 남기고 끝냄"""
+    errors = 0
     while True:
         try:
             server.serve_forever()
-            break
+            break   # shutdown() — 관리 프로그램의 중지 요청 (기록은 _watch_stop 이 남김)
         except KeyboardInterrupt:
-            write_server_log("[SHUTDOWN] Server stopped by user request.")
-            close_logs()
+            write_server_log("[SHUTDOWN] Server stopped by user request (Ctrl+C).")
             break
-        except Exception as e:   # 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게)
+        except _Stop as e:
+            write_server_log(f"[SHUTDOWN] Server stopped by signal {e}.")
+            break
+        except Exception as e:   # 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게) — 같은 오류가 이어지면 조금씩 쉼
+            errors += 1
             write_server_log(f"[ERROR] Server loop error, resuming: {e.__class__.__name__}: {e}")
+            time.sleep(min(30, errors))
+    server.server_close()
+    close_logs()
 
 
 if __name__ == "__main__":

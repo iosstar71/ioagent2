@@ -8,6 +8,14 @@ rem ============================================================================
 chcp 65001 > nul
 setlocal
 cd /d "%~dp0"
+set "PYTHONUTF8=1"
+rem bundled Python of the Windows package first (..\python\python.exe), then the installed one - also for commands typed in option 3
+if exist "%~dp0..\python\python.exe" set "PATH=%~dp0..\python;%PATH%"
+where python >nul 2>nul || (
+    echo [ERROR] Python 3 was not found. Use the Windows package that includes the 'python' folder, or install Python 3.
+    pause
+    exit /b 1
+)
 
 set "CHOICE=%~1"
 if /i "%CHOICE%"=="cli" goto CLI_ARGS
@@ -25,7 +33,7 @@ set /p "CHOICE=Select 1-3: "
 :RUN
 if "%CHOICE%"=="1" (
     call "..\run_server.bat"
-    goto END
+    exit /b %ERRORLEVEL%
 )
 if "%CHOICE%"=="2" (
     python -c "import streamlit" 2>nul || (

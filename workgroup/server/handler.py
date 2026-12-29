@@ -4,6 +4,7 @@ import urllib.parse
 import gzip
 import json
 import pathlib
+import time
 from http.server import SimpleHTTPRequestHandler
 
 from . import settings
@@ -44,9 +45,30 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
+    # 요청 한 줄은 접속 로그 파일(access_YYYYMMDD.log)에만 — 서버 기록 · 콘솔에 섞지 않음
+    #  줄: 주소 · 멤버 · 요청 · 결과 코드 · 보낸 크기 · 걸린 시간 · 프로젝트 (응답을 다 보낸 뒤 한 번)
+    def handle_one_request(self):
+        self._acc = {"t0": time.monotonic(), "code": None, "bytes": "-", "who": "-"}
+        try:
+            super().handle_one_request()
+        finally:
+            a = self._acc
+            if a["code"] is not None:
+                ms = int((time.monotonic() - a["t0"]) * 1000)
+                pid = (self.headers.get("X-Project-Id") if getattr(self, "headers", None) else "") or "-"
+                write_access_log(f'{audit.ip_of(self)} {a["who"]} "{self.requestline}" {a["code"]} {a["bytes"]} {ms}ms project={pid}')
+
+    def log_request(self, code="-", size="-"):
+        self._acc["code"] = getattr(code, "value", code)
+
+    def send_header(self, keyword, value):
+        if keyword.lower() == "content-length":
+            self._acc["bytes"] = value
+        super().send_header(keyword, value)
+
     def log_message(self, fmt, *args):
-        # 요청 한 줄은 접속 로그 파일(access_YYYYMMDD.log)에만 — 서버 기록 · 콘솔에 섞지 않음
-        write_access_log(f"{self.address_string()} {fmt % args}")
+        # 응답 전에 끊긴 요청 · 잘못된 요청 (send_error) — 그 내용 그대로
+        write_access_log(f"{audit.ip_of(self)} {fmt % args}")
 
     def _origin_allowed(self, origin):
         """같은 서버 주소(Host)에서 연 화면만 API 호출 허용 (+ --allow-origin 으로 지정한 주소)"""
@@ -121,6 +143,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise AuthError("멤버 선택한 프로젝트에서만 작업할 수 있습니다. 다른 프로젝트는 다시 멤버 선택하세요.", 403, "PROJECT_LOCKED")
         info = effective_user(base, project)
         info["projectStatus"] = project["status"]
+        self._acc["who"] = info.get("empNo") or "-"
         if roles and info["role"] not in roles:
             raise AuthError("이 작업에 대한 권한이 없습니다.", 403)
         return info
@@ -246,7 +269,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         if not row or not verify_pwd(row.get("pwdHash"), pwd_hash):
             if LoginThrottle.fail(emp):
                 audit.write("LOGIN_FAIL", emp, audit.ip_of(self), "", emp, "5회 연속 실패 — 60초 잠금")
-            write_server_log(f"[AUTH] Login failed: {emp} ({self.address_string()})")
+            write_server_log(f"[AUTH] Login failed: {emp} ({audit.ip_of(self)})", level="WARN")
             raise AuthError("멤버 ID 또는 암호가 일치하지 않습니다.", 401)
         if not sso.local_login_allowed(row):
             LoginThrottle.ok(emp)
@@ -390,7 +413,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         Store.self_reset_password(emp)
         Sessions.drop_user(emp)
         audit.write("PASSWORD", emp, audit.ip_of(self), "", emp, "멤버 선택 화면에서 기본 암호(1234)로 초기화")
-        write_server_log(f"[AUTH] Password reset to default (login screen, no auth): {emp}")
+        write_server_log(f"[AUTH] Password reset to default (login screen, no auth): {emp} ({audit.ip_of(self)})", level="WARN")
         self._send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
 
     def api_password(self, req):
@@ -473,7 +496,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             self._send_json(409, result)
             return
         if result.get("blocked"):
-            write_server_log(f"[AUTH] Unauthorized save rejected: {info['empNo']} -> {result['blocked']}")
+            write_server_log(f"[AUTH] Unauthorized save rejected: {info['empNo']} ({audit.ip_of(self)}) -> {result['blocked']}", level="WARN")
         # 멤버 화면에서 암호를 초기화 · 지정하면 그 사람의 다른 로그인을 끊음 (거절된 줄은 빼고)
         refused = " ".join(result.get("blocked") or [])
         for emp, row in ((changes.get("projectUsers") or {}).get("parts") or {}).items():

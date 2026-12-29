@@ -63,8 +63,11 @@ class ServerTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         begin = time.time()
-        print(server_process.stop_server(cls.api))
+        message = server_process.stop_server(cls.api)
+        print(message)
         assert time.time() - begin < 4, "a stopped server must be noticed at once (no finished process left behind)"
+        assert message == "서버를 멈췄습니다.", "the server stops itself on the stop file (forced kill leaves no log line)"
+        assert "[SHUTDOWN] Stop requested by the admin console." in log_files.list_log_files()[0].read_text(encoding="utf-8")
 
     def test_1_status(self):
         status = server_process.get_status(self.api)
@@ -120,6 +123,23 @@ class ServerTest(unittest.TestCase):
         files = log_files.list_log_files()
         self.assertTrue(files, "server started with --silent writes logs/server_YYYYMMDD.log")
         self.assertTrue(log_files.read_last_lines(files[0], 50))
+        # 이름 규칙에 맞지 않는 파일은 목록에서 뺌 (예전에는 목록을 만들다 멈춤) · 수준으로 거르기 · 끝에서부터 읽기
+        stray = log_files.log_folder() / "server_old.log"
+        stray.write_text("x")
+        try:
+            self.assertNotIn(stray, log_files.list_log_files())
+        finally:
+            stray.unlink()
+        sample = log_files.log_folder() / "access_20000101_3.log"
+        sample.write_text("".join(f"[2000-01-01 00:00:{i:02d}] {'WARN ' if i % 3 == 0 else 'INFO '} line {i}\n" for i in range(30)), encoding="utf-8")
+        try:
+            self.assertEqual(log_files.read_last_lines(sample, 2), ["[2000-01-01 00:00:28] INFO  line 28", "[2000-01-01 00:00:29] INFO  line 29"])
+            self.assertEqual(len(log_files.read_last_lines(sample, 100, min_level="WARN")), 10)
+            self.assertEqual(log_files.read_last_lines(sample, 1, problems_only=True), ["[2000-01-01 00:00:27] WARN  line 27"])
+        finally:
+            sample.unlink()
+        import admin_cli
+        self.assertEqual((admin_cli.text_width("멤버 ID"), admin_cli.pad("가", 4)), (7, "가  "))
 
     def test_6b_command_line(self):
         def run(*arguments):

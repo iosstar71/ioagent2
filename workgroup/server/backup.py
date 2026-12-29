@@ -204,7 +204,7 @@ def auto_loop():
                         _meta_set("auto_backup", cfg)
                         prune(cfg.get("keep", 14))
         except Exception as e:  # pragma: no cover
-            write_server_log(f"[BACKUP] auto backup failed: {e}")
+            write_server_log(f"[BACKUP] auto backup failed: {e}", level="ERROR")
         time.sleep(300)
 
 

@@ -7,22 +7,22 @@
   크기가 [log] max_mb 를 넘으면 같은 날 _2 · _3 … 로 이어 씀
   [log] keep_days 지난 파일은 서버가 지움 (시작할 때 · 날짜가 바뀔 때)
 이름에 날짜를 넣는 방식: 열려 있는 파일의 이름을 바꾸지 않으므로 Windows 에서도 안전 (TimedRotatingFileHandler 는 이름 바꾸기가 실패함)
-수준: 줄 머리말로 정함 — [ERROR] [SECURITY…] [LOG ERROR] = ERROR · [WARN…] [TLS] = WARN · [NET] = DEBUG · 그 밖 INFO. [log] level 아래는 남기지 않음
+수준: 부르는 곳이 level= 로 줌 (주지 않으면 줄 머리말로 — admin_shared.level_of). [log] level 아래는 남기지 않음
+줄 모양 · 파일 이름은 admin_shared.py 한 곳 (관리 프로그램이 같은 규칙으로 읽음)
 """
-import re
+import datetime
 import shutil
 import sys
 import threading
 import time
 
 from . import settings
+from .admin_shared import LEVELS, file_key, format_line, level_of
 from .common import now_dt, now_str
 
-LEVELS = {"DEBUG": 10, "INFO": 20, "WARN": 30, "ERROR": 40}
-_FILE_RE = re.compile(r"^(server|access)_(\d{8})(?:_(\d+))?\.log$")
 _state = {}            # kind -> {"file", "date", "part", "size"}
 _lock = threading.Lock()
-_last_disk_check = [0.0]
+_disk = {"checked": 0.0, "warned": ""}   # 마지막으로 잰 시각 · 알린 날
 
 
 def _cfg():
@@ -35,17 +35,6 @@ def _cfg():
     lvl = str(c.get("log_level", "INFO")).strip().upper()
     return {"keep_days": num("log_keep_days", 30), "max_mb": num("log_max_mb", 100), "min_free_mb": num("log_min_free_mb", 1024),
             "level": LEVELS.get(lvl, 20), "access": str(c.get("access_log", "1")).strip().lower() not in ("0", "false", "no")}
-
-
-def level_of(msg):
-    m = msg.lstrip()
-    if m.startswith(("[ERROR]", "[SECURITY", "[LOG ERROR]")):
-        return "ERROR"
-    if m.startswith(("[WARN", "[TLS]")):
-        return "WARN"
-    if m.startswith("[NET]"):
-        return "DEBUG"
-    return "INFO"
 
 
 def _name(kind, day, part):
@@ -75,11 +64,11 @@ def cleanup(keep_days=None):
     keep = _cfg()["keep_days"] if keep_days is None else keep_days
     if not keep:
         return 0
-    cut = time.strftime("%Y%m%d", time.localtime(time.time() - keep * 86400))
+    cut = (now_dt() - datetime.timedelta(days=keep)).strftime("%Y%m%d")   # 파일 이름과 같은 프로젝트 시간대
     n = 0
     for p in settings.LOG_DIR.iterdir():
-        m = _FILE_RE.match(p.name)
-        if m and m.group(2) < cut:
+        k = file_key(p.name)
+        if k and k[1] < cut:
             try:
                 p.unlink()
                 n += 1
@@ -89,16 +78,20 @@ def cleanup(keep_days=None):
 
 
 def _disk_check(cfg):
-    """남은 디스크가 적으면 하루 한 번 알림 (로그 · DB · 백업이 같은 디스크)"""
+    """남은 디스크를 한 시간마다 재고, 적으면 하루 한 번 알림 (로그 · DB · 백업이 같은 디스크)"""
     now = time.time()
-    if now - _last_disk_check[0] < 3600:
+    if now - _disk["checked"] < 3600:
         return None
-    _last_disk_check[0] = now
+    _disk["checked"] = now
     try:
         free = shutil.disk_usage(settings.LOG_DIR).free // (1024 * 1024)
     except OSError:
         return None
-    return f"[WARN] Low disk space: {free:,}MB free in {settings.LOG_DIR} (app.ini [log] min_free_mb={cfg['min_free_mb']})" if free < cfg["min_free_mb"] else None
+    day = now_dt().strftime("%Y%m%d")
+    if free >= cfg["min_free_mb"] or _disk["warned"] == day:
+        return None
+    _disk["warned"] = day
+    return f"Low disk space: {free:,}MB free in {settings.LOG_DIR} (app.ini [log] min_free_mb={cfg['min_free_mb']})"
 
 
 def _write(kind, line, cfg):
@@ -116,20 +109,20 @@ def _write(kind, line, cfg):
     st["size"] += len(line.encode("utf-8"))
 
 
-def write_server_log(msg, detail=""):
-    """서버 기록 한 줄 (detail: 파일에만 남기는 여러 줄 — 오류의 원인 전체)"""
+def write_server_log(msg, detail="", level=None):
+    """서버 기록 한 줄 (detail: 파일에만 남기는 여러 줄 — 오류의 원인 전체, level: DEBUG · INFO · WARN · ERROR)"""
     cfg = _cfg()
-    level = level_of(msg)
+    level = level if level in LEVELS else level_of(msg)
     if LEVELS[level] < cfg["level"]:
         return
-    formatted = f"[{now_str()}] {msg.rstrip()}\n"
+    formatted = format_line(now_str(), level, msg)
     if settings.LOG_DIR:
         try:
             with _lock:
                 _write("server", formatted + "".join("    " + x + "\n" for x in detail.rstrip().splitlines()), cfg)
                 warn = _disk_check(cfg)
                 if warn:
-                    _write("server", f"[{now_str()}] {warn}\n", cfg)
+                    _write("server", format_line(now_str(), "WARN", warn), cfg)
         except Exception as e:
             sys.stderr.write(f"[LOG ERROR] {e}\n")
     if not settings.LOG_SILENT_MODE:

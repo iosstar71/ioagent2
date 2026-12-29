@@ -74,7 +74,7 @@ def write(kind, emp="", ip="", pid="", target="", detail=""):
             finally:
                 conn.close()
     except db.Error as e:
-        write_server_log(f"[AUDIT] write failed ({kind} {target}): {e}")
+        write_server_log(f"[AUDIT] write failed ({kind} {target}): {e}", level="ERROR")
 
 
 def by(h, info, kind, target="", detail="", pid=None):
