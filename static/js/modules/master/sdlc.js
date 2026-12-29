@@ -2,7 +2,6 @@
 // -------------------------------------------------------------
 // 프로젝트가 쓰는 SDLC 유형 = 서브시스템들이 고른 유형 (개수 제한 없음)
 // -------------------------------------------------------------
-let _editingSdlcIndex = -1;
 let _editingSdlcPhasesTemp = [];
 
 function getProjectActiveSdlcCodes() {
@@ -45,22 +44,17 @@ var SdlcBoard = {
   _changed() { this.syncActive(); rebuildAll(); persistChanges(); this.render(); renderSubsystemsMetaTable(); },
   setType(idx, type) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
-    if (type !== "REQ") {
-      const code = m.sdlcCode || this.active()[0];
-      m.sdlcCode = code; this._proj(code);
-    }
-    const was = m.type === "REQ" ? "REQ" : "SDLC";
-    m.type = type === "REQ" ? "REQ" : "SDLC";
-    this._changed();
-    if (was !== m.type) WbsPhaseMap.typeChanged(m.name);   // 단계가 바뀜 → L2 다시 연결
+    WbsPhaseMap.change(() => {
+      if (type !== "REQ") {
+        const code = m.sdlcCode || this.active()[0];
+        m.sdlcCode = code; this._proj(code);
+      }
+      m.type = type === "REQ" ? "REQ" : "SDLC";
+    }, () => this._changed());
   },
   assign(idx, code) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
-    this._proj(code);
-    const was = m.sdlcCode;
-    m.sdlcCode = code;
-    this._changed();
-    if (was !== code) WbsPhaseMap.typeChanged(m.name);
+    WbsPhaseMap.change(() => { this._proj(code); m.sdlcCode = code; }, () => this._changed());
   },
   setPhase(code, i, field, value) {
     if (!this.canEdit()) return;
@@ -221,16 +215,13 @@ function renderEditSdlcPhasesTable() {
   const tbody = document.getElementById("editSdlcPhasesBody");
   if (!tbody) return;
 
-  const ro = _editingSdlcMode && _editingSdlcMode.target === "dates" ? " disabled" : "";  // 프로젝트에서는 계획 일정만
 VList.render(tbody, _editingSdlcPhasesTemp.map((p, pIdx) => ({ p, pIdx })), { key: x => x.pIdx, row: ({ p, pIdx }) => {
     return `<tr>
       <td class="u-tc"><b>${pIdx + 1}</b></td>
-      <td><input class="u-w100 u-bold" type="text"${ro} value="${escapeHtml(p.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "name", "$trim")}"></td>
+      <td><input class="u-w100 u-bold" type="text" value="${escapeHtml(p.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "name", "$trim")}"></td>
       <td><input class="u-w100" type="number" min="0" max="100" step="1" value="${p.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "weight", "$num")}"></td>
-      <td class="col-date"><input class="u-w100" type="date" value="${escapeHtml(p.pStart || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "pStart", "$value")}"></td>
-      <td class="col-date"><input class="u-w100" type="date" value="${escapeHtml(p.pEnd || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "pEnd", "$value")}"></td>
-      <td><input class="u-w100" type="text"${ro} value="${escapeHtml(p.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "output", "$trim")}"></td>
-      <td><input class="u-w100 u-fs-xs" type="text"${ro} value="${escapeHtml((p.keywords || []).join(", "))}" placeholder="Task명 매칭 키워드" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "keywords", "$split")}"></td>
+      <td><input class="u-w100" type="text" value="${escapeHtml(p.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "output", "$trim")}"></td>
+      <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml((p.keywords || []).join(", "))}" placeholder="Task명 매칭 키워드" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "keywords", "$split")}"></td>
       <td class="col-del"><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "renderEditSdlcPhasesTable")}">×</button></td>
     </tr>`;
   } });
@@ -239,7 +230,7 @@ VList.render(tbody, _editingSdlcPhasesTemp.map((p, pIdx) => ({ p, pIdx })), { ke
 function addPhaseToEditSdlc() {
   const nextNum = _editingSdlcPhasesTemp.length + 1;
   _editingSdlcPhasesTemp.push({
-    key: `p${nextNum}`,
+    key: RowMerge.newId("p"),   // 단계의 ID — 순서로 붙이면 지운 단계 · 남은 단계와 겹쳐 Task 가 엉뚱한 단계에 연결됨
     name: `신규단계${nextNum}`,
     weight: 20,
     output: "단계보고서",
@@ -252,42 +243,5 @@ function saveCustomSdlcFromModal() {
   const codeVal = document.getElementById("editSdlcCode").value.trim();
   const nameVal = document.getElementById("editSdlcName").value.trim();
   const descVal = document.getElementById("editSdlcDesc").value.trim();
-  // 시스템 설정의 공정 유형 편집 / 프로젝트 단계 일정 편집
   if (_editingSdlcMode) return ProcessLib.saveModal(_editingSdlcMode, codeVal, nameVal, descVal);
-
-  if (!codeVal || !nameVal) {
-    showToast("SDLC 타입 코드와 명칭을 모두 입력해주세요.");
-    return;
-  }
-  if (_editingSdlcPhasesTemp.length === 0) {
-    showToast("최소 1개 이상의 단계를 등록해야 합니다.");
-    return;
-  }
-  const badDate = _editingSdlcPhasesTemp.find(p => p.pStart && p.pEnd && p.pStart > p.pEnd);
-  if (badDate) {
-    showToast(`[${badDate.name}] 단계의 계획 종료일이 시작일보다 빠릅니다.`);
-    return;
-  }
-
-  if (!projectConfig.customSdlcTypes || !Array.isArray(projectConfig.customSdlcTypes)) {
-    projectConfig.customSdlcTypes = WBSEngine.getActiveSdlcList();
-  }
-
-  const newSdlcObj = {
-    code: codeVal,
-    name: nameVal,
-    desc: descVal,
-    phases: _editingSdlcPhasesTemp
-  };
-
-  if (_editingSdlcIndex >= 0 && _editingSdlcIndex < projectConfig.customSdlcTypes.length) {
-    projectConfig.customSdlcTypes[_editingSdlcIndex] = newSdlcObj;
-  } else {
-    projectConfig.customSdlcTypes.push(newSdlcObj);
-  }
-
-  closeCustomSdlcModal();
-  renderCustomSdlcCards();
-  rebuildAll();
-  showToast(`[${nameVal}] SDLC 설정이 저장되었습니다.`);
 }

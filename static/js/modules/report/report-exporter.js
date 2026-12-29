@@ -280,10 +280,8 @@ const ReportExporter = {
     const subsystemRows = allSystems.map(sys => {
       const meta = subsystemsMeta.find(m => m.name === sys) || { domain: "공통", type: "SDLC", weight: 10, pm: "-" };
       const domain = meta.domain || WBSEngine.getSubsystemDomain(sys);
-      const root = wbsData.find(d => d.system === sys && d.level === 1);
+      const { plan: pVal, actual: aVal } = WBSEngine.sysProgress(sys);
       const leafTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
-      const pVal = root ? root.pProg : 0;
-      const aVal = root ? root.aProg : 0;
       const rate = Metrics.achv(pVal, aVal);
       const delCnt = leafTasks.filter(t => WBSEngine.getTaskStatus(t, repDate).code === "delayed").length;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
@@ -303,9 +301,7 @@ const ReportExporter = {
           const r = Metrics.achv(pAvg, aAvg);
           row.push(`${pAvg}% / ${aAvg}% (${r}%)`);
         });
-        const root = wbsData.find(d => d.system === sys && d.level === 1);
-        const rp = root ? root.pProg : 0;
-        const ra = root ? root.aProg : 0;
+        const { plan: rp, actual: ra } = WBSEngine.sysProgress(sys);
         const rr = Metrics.achv(rp, ra);
         row.push(`${rp}% / ${ra}% (${rr}%)`);
         return row;

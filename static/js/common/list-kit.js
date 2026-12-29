@@ -224,13 +224,28 @@ var ListKit = {
       el.value = [...el.options].some(o => o.value === keep) ? keep : "ALL";
     }));
   },
-  // 모든 목록의 필터를 「전체」로 (프로젝트를 바꿀 때 · 자료를 통째로 바꿀 때)
-  resetFilters() {
-    this._f = {};
-    Object.keys(LISTS).forEach(key => this.filters(key).forEach(f => {
+  // 다른 화면에서 이 행으로 올 때: 필터 · 상태 단추에 가려져 있으면 그 목록의 조건만 풂 (true = 풀었음)
+  unhide(tabId, key) {
+    const pane = document.getElementById(tabId), k = Object.keys(LISTS).find(x => {
+      const t = document.getElementById(LISTS[x].table);
+      return t && t.offsetParent && pane && pane.contains(t) && this.arr(x).some(r => [this.rk(r, x), String(r.id)].includes(String(key)));
+    });
+    if (!k) return false;
+    this._clear(k);
+    if (StatusChips.def(k)) StatusChips._v[k] = "ALL";
+    this.afterFilter(k);
+    return true;
+  },
+  _clear(key) {
+    delete this._f[key];
+    this.filters(key).forEach(f => {
       const el = document.getElementById(f.el);
       if (el && f.type !== "sort") el.value = f.type === "search" ? "" : "ALL";
-    }));
+    });
+  },
+  // 모든 목록의 필터를 「전체」로 (프로젝트를 바꿀 때 · 자료를 통째로 바꿀 때)
+  resetFilters() {
+    Object.keys(LISTS).forEach(key => this._clear(key));
   },
   _valOf(key, f, r) {
     if (f.of) { const fn = this._fn(f.of); return fn ? fn(r) : ""; }

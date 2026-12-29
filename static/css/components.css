@@ -465,9 +465,6 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .proj-box-amber .proj-box-title { color: var(--amber-700); }
 .proj-scope-note { margin: 0 0 12px; padding: 8px 12px; border-radius: 8px; font-size: var(--fs-sm, 12px); background: var(--card); background: color-mix(in srgb, var(--primary) 8%, var(--card)); border: 1px solid rgba(100,116,139,0.30); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent); color: var(--text); }
 /* ---------- 공정 유형 라이브러리 / 프로젝트 단계 일정 창 ---------- */
-#customSdlcModal.pl-lib .col-date { display: none; }
-#customSdlcModal.pl-dates .col-del, #customSdlcModal.pl-dates .col-add { display: none; }
-#customSdlcModal.pl-dates input[readonly], #customSdlcModal.pl-dates input:disabled { background: var(--bg); color: var(--text-sub); }
 .pl-head { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 8px; font-size: var(--fs-md, 13px); }
 .pl-card { padding: 10px 12px; }
 .pl-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }

@@ -435,9 +435,11 @@ const SmartMergeCenter = {
 
         this._applyCollabPayload(data, targetScope);
         if (targetScope === "ALL" && isPrivileged) {
+          const was = WBSEngine.phasesNow();
           if (data.projectConfig) projectConfig = Object.assign({}, projectConfig, Baseline.keepConfig(projectConfig, data.projectConfig));
           if (Array.isArray(data.standardDeliverablesMeta)) standardDeliverablesMeta = data.standardDeliverablesMeta;
           if (Array.isArray(data.subsystemsMeta) && data.subsystemsMeta.length > 0) subsystemsMeta = data.subsystemsMeta;
+          WBSEngine.movePhaseLinks(was, wbsData, deliverablesData);
           DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], "ALL"); });
         } else {
           DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], targetScope); });

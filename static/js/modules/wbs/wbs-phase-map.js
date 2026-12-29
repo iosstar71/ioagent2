@@ -1,13 +1,13 @@
 // =============================================================================
 // 단계 매핑 창 — 서브시스템의 L2 Task 마다 유형의 표준 단계를 고름 (1:1). 계산은 phase-map.js (WBSEngine)
-//  - 여는 곳: 엑셀 올리기 · 붙여넣기 · 유형 바꾸기 뒤(맞지 않을 때만 — check / typeChanged), [⚖️ 가중치 정리], L2 상세 패널
+//  - 여는 곳: 엑셀 올리기 · 붙여넣기 · 유형 바꾸기 뒤(맞지 않을 때만 — check / change), [⚖️ 가중치 정리], L2 상세 패널
 //  - 단계 수가 다르면 그 유형으로는 맞출 수 없음 → 단계 수가 같은 다른 유형을 추천하고 여기서 바로 바꿈
 //  - 단계를 L2 로 만드는 가이드: 「L1 = 서브시스템, L2 = 유형의 단계(하나씩, 순서대로), 그 아래 L3~L5 = 실제 Task」
 // =============================================================================
 var WbsPhaseMap = {
   _sys: null,
   _keys: [],
-  _busy: false,   // 창 안에서 유형을 바꾸는 중 (typeChanged 가 창을 다시 열지 않게)
+  _busy: false,   // 창 안에서 유형을 바꾸는 중 (change 가 창을 다시 열지 않게)
 
   // 고를 수 있는 유형: SDLC 유형들 + 이 프로젝트의 개선과제 유형
   types() {
@@ -32,12 +32,15 @@ var WbsPhaseMap = {
     this.open(bad[0]);
     return true;
   },
-  // 유형이 바뀜: 예전 연결을 풀고 새 유형 단계로 추천 → 맞지 않으면 창
-  typeChanged(sys) {
-    wbsData.forEach(t => { if (t.system === sys && t.level === 2) delete t.phaseKey; });
-    if (WbsWeight.linkPhases([sys])) rebuildAll();
-    if (this._busy) return;
-    if (!WBSEngine.phaseMapState(sys, wbsData).ok) this.open(sys);
+  // 유형 · 단계 구성을 바꾸는 화면은 모두 이것으로: 설정을 바꾸고(edit) → 연결 · 단계 가중치를 새 단계로 → 그린(draw) 뒤 맞지 않는 곳의 창
+  change(edit, draw) {
+    const was = WBSEngine.phasesNow();
+    edit();
+    const moved = WBSEngine.movePhaseLinks(was, wbsData, deliverablesData);
+    if (moved.length) WbsWeight.linkPhases(moved);
+    draw();
+    if (moved.length && !this._busy) this.check(moved);
+    return moved.length;
   },
 
   open(sys) {

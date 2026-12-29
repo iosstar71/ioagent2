@@ -407,11 +407,12 @@ Object.assign(ExcelSync, {
       let backupFilename = "";
       backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
 
-      const subMeta = sub.subsystems || [];
+      const subMeta = sub.subsystems || [], was = WBSEngine.phasesNow();
       if (subMeta.length > 0) {
         const idx = subsystemsMeta.findIndex(s => s.name === targetSys);
         if (idx >= 0) subsystemsMeta[idx] = Object.assign({}, subsystemsMeta[idx], subMeta[0], { name: targetSys });
         else subsystemsMeta.push(Object.assign({}, subMeta[0], { name: targetSys }));
+        WBSEngine.movePhaseLinks(was, wbsData.concat(sub.wbs), deliverablesData.concat(sub.deliverables));
       }
       const wbsBefore = wbsData;
       // 그 서브시스템의 행만 바꿈 — 자료 종류마다 같은 규칙 (SmartMergeCenter._mergeWorkArrayData: 기준선 이어 받기 · 목록 정리 규칙)
@@ -493,10 +494,14 @@ Object.assign(ExcelSync, {
       if (!opts.silent) {
         BackupHistoryManager.createBackupSnapshot("전체엑셀통합로드", "ALL", true);
       }
+      const was = WBSEngine.phasesNow();
       if (configRows.length) SmartMergeCenter.applyConfigRows(configRows, { noUi: !!opts.noRebuild });
       if (userRows.length) {
         SmartMergeCenter._mergeUsersList(userRows);
       }
+      if (bucket.subsystems.length) subsystemsMeta = bucket.subsystems;
+      // 유형 · 단계가 바뀐 서브시스템의 연결 — 파일에서 읽은 행도 바뀌기 전 단계를 가리킴
+      WBSEngine.movePhaseLinks(was, wbsData.concat(bucket.wbs), deliverablesData.concat(bucket.deliverables));
       const wbsBefore = wbsData;
       kinds.forEach(k => {
         if (!bucket[k].length) return;

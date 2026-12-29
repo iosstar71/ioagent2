@@ -186,7 +186,8 @@ var VList = {
   revealKey(tabId, key) {
     const k = String(key);
     for (const st of this.inTab(tabId)) {
-      const it = (st.ext ? st.items() : st.items).find(x => this.keyOf(st, x) === k);
+      const items = st.ext ? st.items() : st.items, idOf = x => String(((x && x.row) || x || {}).id);
+      const it = items.find(x => this.keyOf(st, x) === k) || items.find(x => idOf(x) === k);   // 행 열쇠, 없으면 ID (산출물은 열쇠가 _uid)
       if (it) return this.reveal(st, it) !== false;
     }
     return false;

@@ -28,6 +28,42 @@ Object.assign(WBSEngine, {
     if (byOrder) pass(() => true);
     return out;
   },
+  // 새 단계 구성(now)의 단계마다 예전(was)의 어느 단계인가 → Map(예전 단계 → 새 단계)
+  //  같은 이름 먼저, 같은 유형(same)이면 이름만 바뀐 단계도 key 로. 유형이 다르면 key 는 우연히 같은 번호(p1 · r1)라 보지 않음
+  matchPhases(was, now, same) {
+    const out = new Map(), used = new Set();
+    const pass = test => (was || []).forEach(o => {
+      const p = out.has(o) ? null : (now || []).find(x => !used.has(x) && test(o, x));
+      if (p) { used.add(p); out.set(o, p); }
+    });
+    pass((o, p) => this._low(o.name) === this._low(p.name));
+    if (same) pass((o, p) => this.phaseKey(o) === this.phaseKey(p));
+    return out;
+  },
+  // 지금 서브시스템마다 쓰는 유형 · 단계 (설정을 바꾸기 전에 받아 둠 → movePhaseLinks)
+  phasesNow() {
+    return new Map((subsystemsMeta || []).map(m => {
+      const spec = this.getSubsystemSdlcSpec(m.name);
+      return [m.name, { type: spec ? spec.code : "REQ:" + (projectConfig.activeReqPreset || ""), phases: JSON.parse(JSON.stringify(this.phasesOfSystem(m.name) || [])) }];
+    }));
+  },
+  // 유형 · 단계 구성이 바뀐 서브시스템의 연결(L2 Task · 산출물)을 새 단계로 옮김 (바꾸기 한 번에 한 번만) → 단계가 바뀐 서브시스템 이름들
+  //  없어진 단계의 연결은 지움 (뜻이 다른 단계에 붙여 두지 않음 — 확실한 것은 fillPhaseKeys 가 다시 찾고, 나머지는 단계 매핑 창에서)
+  movePhaseLinks(was, wbs, delivs) {
+    const now = this.phasesNow(), moved = [], sig = x => JSON.stringify(x.phases.map(p => [this.phaseKey(p), p.name]));
+    was.forEach((w, sys) => {
+      const n = now.get(sys);
+      if (!n || (w.type === n.type && sig(w) === sig(n))) return;
+      moved.push(sys);
+      const to = this.matchPhases(w.phases, n.phases, w.type === n.type);
+      new Set((wbs || []).filter(t => t.level === 2).concat(delivs || [])).forEach(r => {
+        const o = r && r.system === sys && r.phaseKey ? this.phaseOfL2(r, w.phases) : null;
+        if (!o) return;
+        if (to.has(o)) r.phaseKey = this.phaseKey(to.get(o)); else delete r.phaseKey;
+      });
+    });
+    return moved;
+  },
   // 최하위 Task 묶음의 가중 평균 계획 · 실적 (가중치가 모두 0 이면 같은 몫) — 단계별 · 요구사항별 진척 공통
   leafProgress(tasks) {
     const ws = tasks.map(t => this.wOf(t)), w = ws.reduce((a, x) => a + x, 0), all = w > 0 ? w : tasks.length;

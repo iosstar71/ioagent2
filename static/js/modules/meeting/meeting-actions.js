@@ -35,6 +35,12 @@ Object.assign(MeetingManager, {
     const own = m || (meetingsData || []).find(x => (x.actionItems || []).includes(a));
     return `${own ? own.id : a.meetingId || ""}|${a.id}`;
   },
+  // 다른 화면에서 Action Item 한 건으로 (목록 서브탭을 열고 그 줄로)
+  openAction(key) {
+    GShell.go("tab-meeting");
+    this.switchSubTab("actionitems");
+    GShell.reveal("tab-meeting", key);
+  },
   _findAction(key) {
     for (const m of meetingsData || []) {
       const a = (m.actionItems || []).find(x => this.actionKey(x, m) === String(key));

@@ -91,14 +91,7 @@ var CheckList = {
     setTimeout(() => {
       const idx = wbsData.findIndex(t => t.id === id);
       if (idx === -1) return;
-      const st = document.getElementById("wbsStatusFilter");
-      // 접혀서(레벨 필터) 안 보이는 과업이면 전체 표시로 바꾼 뒤 상세 패널 열기
-      if (!WbsVirtual.has(id)) {
-        if (st) st.value = "ALL";
-        const lv = document.getElementById("wbsMaxLevelFilter");
-        if (lv) lv.value = "5";
-        renderWbsTable();
-      }
+      GShell.showWbs(id);   // 조회 조건에 가려진 Task 면 조건을 푼 뒤 상세 패널
       WbsDetail.open(idx);
     }, 200);
   },

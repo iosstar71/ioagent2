@@ -424,6 +424,62 @@ module.exports = async () => {
     wbsData.splice(at, 0, row); [W.currentWeekReport, W._draftBase, W.selectedWeek, W.scope, W.scopeValue] = was;
     if (!id || dirty || left) return { id, dirty, left };
   });
+  // 유형 · 단계 바꾸기 (0.9.74)
+  await T("a phase added after deleting another gets a number of its own", () => {
+    ProcessLib.openEdit("sdlc", ProcessLib.sdlcTypes().findIndex(t => t.code === "SDLC_STAB")); const had = _editingSdlcPhasesTemp.map(p => p.key);
+    _editingSdlcPhasesTemp.splice(0, 1); addPhaseToEditSdlc(); const k = _editingSdlcPhasesTemp.map(p => p.key); closeCustomSdlcModal();
+    if (new Set(k).size !== k.length || had.includes(k[k.length - 1])) return { had, k };
+  });
+  await T("switching the improvement type links Tasks by phase name, not by phase number", async () => {
+    const q = subsystemsMeta.find(m => m.type === "REQ") || subsystemsMeta[1], m0 = cp(q), c0 = cp(projectConfig), w0 = cp(wbsData); q.type = "REQ";
+    const L2 = () => wbsData.filter(t => t.system === q.name && t.level === 2), a = ReqPhaseManager.getPhases(); L2().forEach((t, i) => { if (a[i]) t.phaseKey = a[i].key; else delete t.phaseKey; });
+    const was = new Map(L2().map(t => [t._uid, (a.find(p => p.key === t.phaseKey) || {}).name])), to = ProcessLib.reqTypes().find(t => t.code !== (projectConfig.activeReqPreset || "REQ_MFG_2027"));
+    ReqPhaseManager.applyPreset(to.code); await wait(100); const now = ReqPhaseManager.getPhases(), names = now.map(p => p.name);
+    const bad = L2().filter(t => t.phaseKey && was.get(t._uid) && was.get(t._uid) !== (now.find(p => p.key === t.phaseKey) || {}).name && !names.includes(was.get(t._uid))
+      && WBSEngine.suggestPhaseMap([t], now, false)[0] !== t.phaseKey).map(t => [was.get(t._uid), t.phaseKey]);
+    const mm = document.getElementById("wbsPhaseMapModal"); if (mm) mm.style.display = "none";
+    Object.assign(q, m0); projectConfig = c0; wbsData = w0; rebuildAll(); if (bad.length) return bad;
+  });
+  // 현황 화면 (0.9.74)
+  WeeklyReportManager.currentWeekReport = null; GShell.go("tab-progress-v2");   // 앞 시험의 작성 중 보고가 화면 이동을 막지 않게
+  const until = async f => { for (let i = 0; i < 30; i++) { if (f()) return true; await wait(100); } return false; };
+  const D2 = SimpleDashboardV2, ops = () => D2._collectOpsData({ domain: "ALL", system: "ALL", kind: "ALL" }), ref = () => DayUtil.rep(), txt = id => document.getElementById(id).textContent.replace(/\s+/g, " ");
+  await T("status screen: every delayed Task is in the list, and a row opens that very Task", async () => {
+    const k = cp(wbsData), src = wbsData.find(t => t.isLeaf), n0 = wbsData.length; for (let i = 0; i < 60; i++) wbsData.push(Object.assign(cp(src), { id: src.id + ".9" + i, _uid: "dl" + i, aProg: 0, pStart: "2027-01-04", pEnd: "2027-02-01" }));
+    GShell.go("tab-progress-v2"); await wait(150); D2.renderProgress(); const n = wbsData.filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, ref()).code === "delayed").length, shown = VList._lists.v2DelayTaskBody.items.length;
+    const key = document.querySelector("#v2DelayTaskBody tr[data-v2-key]").getAttribute("data-v2-key"); wbsData = k; rebuildAll(); if (shown !== n || n < 60 || !/^\d+(\.\d+)*$/.test(key)) return { n, shown, key, n0 };
+  });
+  await T("status screen: a project manager of another project is not shown as this one's", () => {
+    projectUsers.unshift({ empNo: "zz1", name: "남의피엠", role: "PM", projectRoles: { OTHER: { role: "PM", subsystem: "ALL" } } });
+    try { D2.renderProgress(); if (txt("progressV2Root").includes("남의피엠")) return "shown"; } finally { projectUsers.shift(); }
+  });
+  await T("status screen: work on hold is not late, and defects received after the report date are not counted — same as the lists and the reports", () => {
+    const kv = cp(vocData), kd = cp(defectData), v = vocData.find(x => !Metrics.isDone(x) && !Metrics.isDel(x)), d = Object.assign(cp(defectData[0]), { id: "DF-ZZ", _uid: "dfzz", status: "보류", dueDate: "2027-01-01", regDate: "2027-01-01" });
+    v.status = "보류"; v.dueDate = "2027-01-01"; defectData.push(d, Object.assign(cp(d), { id: "DF-ZF", _uid: "dfzf", regDate: "2027-12-01" }));
+    const o = ops(), r = [o.vocDelayed.some(x => x.id === v.id), o.defDelayed.some(x => x.id === "DF-ZZ"), o.defs.length === Metrics.defectStats(defectData, ref()).total]; vocData = kv; defectData = kd;
+    if (r.join() !== "false,false,true") return r;
+  });
+  await T("status screen: the subsystem rows add up to the total delays above them", () => {
+    const k = cp(meetingsData), m = meetingsData.find(x => (x.actionItems || []).length); m.actionItems.push({ id: "ACT-ZZ", _uid: "actzz", title: "공통 일", system: "ALL", status: "진행", dueDate: "2027-01-01" });
+    GShell.go("tab-ops-v2"); D2.renderOps(); const n = ops().delayItems.length, sum = (txt("opsV2Root").match(/지연 합계 (\d+)건/) || [])[1]; meetingsData = k; if (String(n) !== sum) return { n, sum };
+  });
+  await T("status screen: a filter left on a subsystem that is gone falls back to all", () => {
+    D2._opsFilter.system = D2._progFilter.system = "없는 이름"; D2.renderOps(); D2.renderProgress(); const r = [D2._opsFilter.system, D2._progFilter.system]; D2._opsFilter.system = D2._progFilter.system = "ALL"; if (r.join() !== "ALL,ALL") return r;
+  });
+  await T("progress by phase: the VOC count in the heading is the same as on the card (deleted ones left out)", () => {
+    const k = cp(vocData); vocData.filter(x => !Metrics.isDone(x)).slice(0, 2).forEach(x => { x.status = "삭제"; }); renderPhaseMatrix();
+    const t = txt("pmBrief_voc"), want = `VOC ${Metrics.vocStats(vocData).total}건 · 미결 ${Metrics.vocOpen(vocData).length}건`; vocData = k; renderPhaseMatrix(); if (!t.startsWith(want)) return { t, want };
+  });
+  await T("going to a record or a Task hidden by a filter clears that filter", async () => {
+    GShell.go("tab-voc"); await wait(100); const s = vocData[0].system, v = vocData.find(x => x.system !== s), f = ListKit.filters("voc").find(x => x.type === "system"), el = document.getElementById(f.el);
+    el.value = s; ListKit.filter("voc", f.k, s); GShell.reveal("tab-voc", v.id); const a = await until(() => document.querySelector("#tab-voc tr.g-flash")); el.value = "ALL"; ListKit.filter("voc", f.k, "ALL");
+    GShell.go("tab-wbs"); await wait(100); const w = document.getElementById("wbsSubsystemFilter"), t = wbsData.find(x => x.isLeaf && x.system !== wbsData[0].system); w.value = wbsData[0].system; renderWbsTable();
+    CheckList.openTask(t.id); const b = await until(() => WbsVirtual.has(t.id)); w.value = "ALL"; renderWbsTable(); RecordPanel.close(); if (!a || !b) return { a, b };
+  });
+  await T("a late Action Item on the status screen opens the Action Item list at that row", async () => {
+    GShell.go("tab-ops-v2"); D2._opsFilter.kind = "Action Item"; D2.renderOps(); document.querySelector("#v2DelayAllBody tr[data-v2-tab]").click(); const hit = await until(() => document.querySelector("#actionTableBody tr.g-flash")); D2._opsFilter.kind = "ALL";
+    const r = [MeetingManager.activeSubTab, hit]; MeetingManager.switchSubTab("schedule"); if (r.join() !== "actionitems,true") return r;
+  });
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

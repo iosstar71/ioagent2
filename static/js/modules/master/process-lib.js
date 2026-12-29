@@ -5,7 +5,7 @@
 //    [시스템 설정 > 🔄 공정 유형]에서 관리자가 관리 → 모든 프로젝트 공통 (processTypes)
 //  - 프로젝트는 [기준정보 > 공정단계정보]에서 쓸 유형만 활성화하고, 단계별 계획 일정만 정함
 //    활성화하면 그 정의를 프로젝트에 복사해 둠 (projectConfig.customSdlcTypes / reqSdlcPhases)
-//    → 라이브러리가 바뀌어도 진행 중인 프로젝트는 그대로, [🔄 최신 반영]을 눌러야 바뀜 (계획 일정은 단계 이름으로 이어 받음)
+//    → 라이브러리가 바뀌어도 진행 중인 프로젝트는 그대로, [🔄 최신 반영]을 눌러야 바뀜 (계획 일정 · WBS 연결은 같은 단계로 이어 받음 — WbsPhaseMap.change)
 // =============================================================================
 var ProcessLib = {
   raw: null,
@@ -47,16 +47,17 @@ var ProcessLib = {
   canManageProject() { return Permission.isManager(); },
 
   // ---- 프로젝트 복사본 ----
-  mergeDates(defPhases, oldPhases, keepWeight) {
-    const old = {};
-    (oldPhases || []).forEach(p => { if (p && p.name) old[p.name] = p; });
-    return this._c(defPhases || []).map(p => {
-      const o = old[p.name];
-      if (o && o.pStart) p.pStart = o.pStart;
-      if (o && o.pEnd) p.pEnd = o.pEnd;
-      if (keepWeight && o && o.weight !== undefined) p.weight = o.weight;
-      return p;
+  //  계획 일정 · 사람이 고른 VOC 단계는 같은 단계로 이어 받음. 같은 유형(same)이고 단계 구성이 그대로면 프로젝트가 정한 가중치도
+  //  (단계가 늘거나 줄면 합이 맞지 않으므로 Admin 의 가중치로)
+  mergeDates(defPhases, oldPhases, same) {
+    const now = this._c(defPhases || []), old = (oldPhases || []).filter(Boolean), to = WBSEngine.matchPhases(old, now, same);
+    const keepWeight = same && to.size === now.length && to.size === old.length;
+    to.forEach((p, o) => {
+      ["pStart", "pEnd"].forEach(k => { if (o[k]) p[k] = o[k]; });
+      if (same && o.vocStage) p.vocStage = o.vocStage;
+      if (keepWeight && o.weight !== undefined) p.weight = o.weight;
     });
+    return now;
   },
   // 단계 구성 비교 (가중치는 프로젝트마다 바꿀 수 있으므로 비교에서 뺌 — Admin 의 가중치는 처음 값)
   _shape(phases) { return JSON.stringify((phases || []).map(p => [p.name, p.output || "", (p.keywords || []).join(",")])); },
@@ -76,7 +77,7 @@ var ProcessLib = {
     const list = projectConfig.customSdlcTypes;
     const i = list.findIndex(t => t.code === code);
     const copy = this._c(lib);
-    copy.phases = this.mergeDates(lib.phases, i !== -1 ? list[i].phases : []);
+    copy.phases = this.mergeDates(lib.phases, i !== -1 ? list[i].phases : [], i !== -1);
     if (i !== -1) list[i] = copy; else list.push(copy);
     return true;
   },
@@ -94,10 +95,12 @@ var ProcessLib = {
   },
   refreshSdlc(code) {
     if (!this.canManageProject()) return showToast("🚫 PM · 관리자만 바꿀 수 있습니다.");
-    if (!this.applySdlcToProject(code)) return;
-    renderCustomSdlcCards();
-    rebuildAll();
-    showToast(`🔄 [${(this.findSdlc(code) || {}).name || code}] 공정 템플릿의 최신 단계 구성을 이 프로젝트에 반영했습니다. (계획 일정은 단계 이름이 같으면 유지)`);
+    if (!this.findSdlc(code)) return;
+    WbsPhaseMap.change(() => this.applySdlcToProject(code), () => {
+      renderCustomSdlcCards();
+      rebuildAll();
+      showToast(I18N.tf("🔄 [{s}] 의 최신 단계 구성을 이 프로젝트에 반영했습니다. (계획 일정과 WBS 연결은 같은 단계로 이어짐)", { s: this.findSdlc(code).name }));
+    });
   },
 
 
@@ -121,7 +124,7 @@ var ProcessLib = {
          { key: "p3", name: "구현", weight: 35, output: "프로그램", keywords: ["구현", "개발"] },
          { key: "p4", name: "검증이행", weight: 15, output: "검증보고서", keywords: ["검증", "테스트", "이행"] }];
     const code = `${kind === "req" ? "REQ" : "SDLC"}_CUSTOM_${Date.now().toString().slice(-4)}`;
-    this._openModal(`🛠️ 새 ${this.KIND[kind]} 등록`, { code, name: `새 ${this.KIND[kind]}`, desc: "" }, false, true);
+    this._openModal(`🛠️ 새 ${this.KIND[kind]} 등록`, { code, name: `새 ${this.KIND[kind]}`, desc: "" }, true);
   },
   openEdit(kind, idx) {
     if (!this.isAdmin()) return;
@@ -129,16 +132,13 @@ var ProcessLib = {
     if (!t) return;
     _editingSdlcMode = { target: "lib", kind, idx };
     _editingSdlcPhasesTemp = this._c(t.phases || []);
-    this._openModal(`🛠️ [${t.name}] ${this.KIND[kind]} 편집`, t, false, false);
+    this._openModal(`🛠️ [${t.name}] ${this.KIND[kind]} 편집`, t, false);
   },
-  _openModal(title, t, datesOnly, codeEditable) {
+  _openModal(title, t, codeEditable) {
     const m = document.getElementById("customSdlcModal");
-    m.classList.toggle("pl-lib", !datesOnly);
-    m.classList.toggle("pl-dates", !!datesOnly);
     document.getElementById("customSdlcModalTitle").textContent = title;
     const code = document.getElementById("editSdlcCode");
     code.value = t.code; code.readOnly = !codeEditable;
-    ["editSdlcName", "editSdlcDesc"].forEach(id => { document.getElementById(id).readOnly = !!datesOnly; });
     document.getElementById("editSdlcName").value = t.name || "";
     document.getElementById("editSdlcDesc").value = t.desc || "";
     renderEditSdlcPhasesTable();
@@ -147,25 +147,14 @@ var ProcessLib = {
   },
   // saveCustomSdlcFromModal 에서 부름
   saveModal(mode, code, name, desc) {
-    if (mode.target === "dates") {
-      if (!this.canManageProject()) return showToast("🚫 PM · 관리자만 바꿀 수 있습니다.");
-      const bad = _editingSdlcPhasesTemp.find(p => p.pStart && p.pEnd && p.pStart > p.pEnd);
-      if (bad) return showToast(`[${bad.name}] 단계의 계획 종료일이 시작일보다 빠릅니다.`);
-      const wSum = Math.round(_editingSdlcPhasesTemp.reduce((a, p) => a + (parseFloat(p.weight) || 0), 0) * 10) / 10;
-      if (wSum > 100) return showToast(`⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (지금 ${wSum}).`, "warning");
-      if (!this.projectSdlc(mode.code)) this.applySdlcToProject(mode.code);
-      const t = this.projectSdlc(mode.code);
-      t.phases.forEach((p, i) => { const e = _editingSdlcPhasesTemp[i] || {}; p.weight = parseFloat(e.weight) || 0; if (e.pStart) p.pStart = e.pStart; else delete p.pStart; if (e.pEnd) p.pEnd = e.pEnd; else delete p.pEnd; });
-      closeCustomSdlcModal();
-      renderCustomSdlcCards();
-      rebuildAll();
-      WbsWeight.typeWeightChanged();
-      return showToast(`📅 [${t.name}] 단계별 가중치 · 계획 일정을 바꿨습니다. [저장]을 누르면 기록됩니다.`);
-    }
     if (!this.isAdmin()) return showToast("🚫 SDLC 유형은 관리자만 바꿀 수 있습니다.");
     if (!/^[A-Za-z0-9_-]{2,40}$/.test(code)) return showToast("⚠️ 유형 코드는 영문 · 숫자 · _ - 로 2~40자여야 합니다.");
     if (!name) return showToast("⚠️ 유형 이름을 입력하세요.");
-    if (!_editingSdlcPhasesTemp.length) return showToast("⚠️ 단계를 1개 이상 등록하세요.");
+    const names = _editingSdlcPhasesTemp.map(p => String(p.name || "").trim()), sum = SdlcBoard.sumOf(_editingSdlcPhasesTemp);
+    if (!names.length) return showToast("⚠️ 단계를 1개 이상 등록하세요.");
+    // 단계 이름은 엑셀에서 어느 단계인지 가리키는 글이라 비거나 겹칠 수 없음
+    if (names.some((n, i) => !n || names.findIndex(x => WBSEngine._low(x) === WBSEngine._low(n)) !== i)) return showToast(I18N.t("⚠️ 단계 이름이 비어 있거나 같은 이름이 둘 이상입니다."), "warning");
+    if (sum > 100) return showToast(I18N.tf("⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (지금 {n}).", { n: sum }), "warning");
     const lib = this.editable();
     const list = lib[mode.kind];
     const other = (mode.kind === "sdlc" ? lib.req : lib.sdlc).concat(list.filter((t, i) => i !== mode.idx));

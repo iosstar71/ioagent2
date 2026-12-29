@@ -394,7 +394,7 @@ var MergeTable = {
 
   // 반영 (기준정보 → 서브시스템 → 작업자 → 업무 → 협업 순서)
   apply(picks, isJson) {
-    const done = [];
+    const done = [], was = WBSEngine.phasesNow();
     const by = k => picks.find(p => p.k === k);
     const cfg = by("config");
     if (cfg) {
@@ -414,6 +414,8 @@ var MergeTable = {
       if (NoticeCommManager.cleanObsoleteChannelData) NoticeCommManager.cleanObsoleteChannelData();
       done.push(`서브시스템 ${subsystemsMeta.length}개`);
     }
+    // 유형 · 단계가 바뀐 서브시스템의 연결 — 엑셀에서 읽은 행도 바뀌기 전 단계를 가리킴 (JSON 의 행은 그 파일의 설정과 이미 맞음)
+    const inFile = k => (isJson || !by(k) ? [] : by(k).rows), moved = WBSEngine.movePhaseLinks(was, wbsData.concat(inFile("wbs")), deliverablesData.concat(inFile("deliverables")));
     const users = by("users");
     if (users) { SmartMergeCenter._mergeUsersList(users.rows); done.push(`멤버 ${users.rows.length}명`); }
     const wbsBefore = wbsData;
@@ -439,7 +441,8 @@ var MergeTable = {
     });
     if (by("wbs") && !isJson) ExcelSync._fillActualDates(wbsBefore);   // 실적(%)을 고친 Task 의 실제 시작 · 종료일
     ExcelSync._ensureWbsAndSubsystemsIntegrity();
-    if (by("wbs")) WbsWeight.linkPhases([...new Set(by("wbs").rows.map(r => this._sysOf(r)))]);
+    const link = [...new Set((by("wbs") ? by("wbs").rows.map(r => this._sysOf(r)) : []).concat(moved))];
+    if (link.length) WbsWeight.linkPhases(link);
     if (cfg) SmartMergeCenter.syncConfigInputs();
     rebuildAll();
     NoticeCommManager.renderAll();

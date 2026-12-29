@@ -273,10 +273,9 @@ function renderSubsystemsMetaTable() {
   const domains = getProjectDomains();
 
   VList.render(tbody, subsystemsMeta.map((sub, idx) => ({ sub, idx })), { key: x => x.sub.code || x.sub.name, rowOf: x => x.sub, row: ({ sub, idx }) => {
-    const rootTask = wbsData.find(d => d.system === sub.name && d.level === 1);
     const linkedTasks = wbsData.filter(d => d.system === sub.name && d.isLeaf);
     const taskCount = linkedTasks.length;
-    const aProg = rootTask ? rootTask.aProg : (taskCount > 0 ? Math.round(linkedTasks.reduce((acc, t) => acc + t.aProg, 0) / taskCount) : 0);
+    const aProg = WBSEngine.sysProgress(sub.name).actual;
 
     const domainOptionsHtml = domains
       .map(d => `<option value="${escapeHtml(d)}" ${sub.domain === d ? "selected" : ""}>${escapeHtml(d)}</option>`)

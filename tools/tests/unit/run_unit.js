@@ -433,6 +433,28 @@ function eq(name, got, want) {
   eq("sortAndAutoNumber: predecessors follow renumbered IDs (unknown kept)", r.map(t => t.pred || ""), ["", "", "", "1.2", "1.3, 7.7"]);
 }
 
+// ---- 유형을 바꾸거나 단계 구성을 고칠 때: 연결은 같은 단계로만 (다른 유형의 같은 번호 p1 은 뜻이 다름) ----
+{
+  const P = (key, name, weight) => ({ key, name, weight }), T1 = [P("p1", "분석", 20), P("p2", "설계", 30), P("p3", "구현", 50)];
+  const ctx = load({ subsystemsMeta: [{ name: "A", type: "SDLC", sdlcCode: "T1" }],
+    projectConfig: { customSdlcTypes: [{ code: "T1", name: "하나", phases: T1 }, { code: "T2", name: "둘", phases: [P("p1", "설계", 60), P("p2", "안정화", 40)] }], activeSdlcCodes: ["T1", "T2"] } });
+  const E = ctx.WBSEngine, L2 = () => ["p1", "p2", "p3"].map(k => ({ level: 2, system: "A", name: "x", phaseKey: k })), key = l => l.map(r => r.phaseKey || "");
+  const pairs = m => [...m].map(([o, p]) => o.key + ">" + p.key);
+  eq("matchPhases: name first; the same number counts only inside one type", [pairs(E.matchPhases(T1, [P("p2", "분석"), P("p3", "개발")], true)), pairs(E.matchPhases(T1, [P("p1", "설계"), P("p3", "다름")], false))], [["p1>p2", "p3>p3"], ["p2>p1"]]);
+  let rows = L2(), dv = [{ system: "A", phaseKey: "p2" }], was = E.phasesNow();
+  eq("movePhaseLinks: nothing changed → nothing moved", [E.movePhaseLinks(was, rows, dv), key(rows)], [[], ["p1", "p2", "p3"]]);
+  ctx.subsystemsMeta[0].sdlcCode = "T2";
+  eq("movePhaseLinks: other type → by name, the rest is unlinked; deliverables follow", [E.movePhaseLinks(was, rows, dv), key(rows), key(dv)], [["A"], ["", "p1", ""], ["p1"]]);
+  ctx.subsystemsMeta[0].sdlcCode = "T1"; rows = L2(); was = E.phasesNow(); T1[0].name = "요건"; T1.splice(1, 1);
+  eq("movePhaseLinks: same type → a renamed phase keeps its Tasks, a removed one lets go", [E.movePhaseLinks(was, rows, []), key(rows)], [["A"], ["p1", "", "p3"]]);
+  const D = E.DEFAULT_SDLC_PRESETS, all = Object.values(D).concat(Object.values(E.DEFAULT_REQ_PRESETS));
+  eq("default types: weights add up to 100, phase keys · names are not repeated", all.filter(t => t.phases.reduce((n, p) => n + p.weight, 0) !== 100 || ["key", "name"].some(k => new Set(t.phases.map(p => p[k])).size !== t.phases.length)).map(t => t.code || t.name), []);
+  eq("stabilization type: VOC inside stabilization, then performance · data consistency, then close", [D.SDLC_STAB.phases.map(p => [p.key, p.name, p.weight]), D.SDLC_STAB.phases.slice(0, 2).map(p => ctx.Metrics.stageGuess(p))],
+    [[["p1", "안정화", 45], ["p4", "성능·데이터 정합성 개선", 35], ["p3", "운영 확정", 20]], ["안정화", "안정화"]]);
+  const W = [{ level: 1, system: "A", isLeaf: false, weight: 1, pProg: 60, aProg: 40 }, { level: 1, system: "A", isLeaf: false, weight: 1, pProg: 20, aProg: 0 }, { level: 3, system: "B", isLeaf: true, weight: 1, pProg: 30, aProg: 10 }];
+  eq("sysProgress: every top row of the subsystem counts; without one the Tasks do", [E.sysProgress("A", W), E.sysProgress("B", W), E.sysProgress("C", W)], [{ plan: 40, actual: 20 }, { plan: 30, actual: 10 }, { plan: 0, actual: 0 }]);
+}
+
 // ---- 요구사항별 진척 · 단계별 묶음 (모든 유형) ----
 {
   const { Metrics: M, WBSEngine: E } = load({ projectConfig: { weightMode: "MANUAL", customSdlcTypes: [{ code: "T3", name: "3단계", phases: [{ key: "a", name: "분석" }] }], activeSdlcCodes: ["T3"] },

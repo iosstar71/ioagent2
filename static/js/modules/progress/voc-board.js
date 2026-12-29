@@ -5,8 +5,8 @@
 // =============================================================================
 var VocBoard = {
   _bar(done, tot) {
-    const pct = tot ? Math.round((done / tot) * 100) : 0;
-    return `<div class="voc-bar"><div class="voc-bar-track"><div class="${pct >= 80 ? "ok" : pct >= 50 ? "warn" : "bad"}" style="width:${pct}%;"></div></div><span>${pct}%</span></div>`;
+    const pct = Metrics.pct(done, tot);
+    return `<div class="voc-bar"><div class="voc-bar-track"><div class="${Metrics.rateLevel(pct)}" style="width:${pct}%;"></div></div><span>${pct}%</span></div>`;
   },
 
   // VOC 현황 (테스트 결함 현황과 동일한 KPI + 서브시스템별 현황 + 판정별 현황 레이아웃, 단계 제외)
@@ -50,11 +50,12 @@ var VocBoard = {
   defectHtml(list, refDate) {
     const d = Metrics.defectStats(list, refDate);
     const allDef = d.list || [];
-    const stages = ["단위테스트", "통합테스트", "UAT(현업)", "시운전"];
+    const stageOf = x => x.testStage || x.stage || "통합테스트";
+    const stages = [...new Set(DefectList.STAGES.concat(allDef.map(stageOf)))];   // 목록에 없는 구분(엑셀 · 예전 자료)도 한 줄로 — 줄의 합 = 전체
     const judges = Metrics.DEFECT_JUDGES;
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;
     const stageRows = stages.map(st => {
-      const sub = allDef.filter(x => (x.testStage || x.stage || "통합테스트") === st);
+      const sub = allDef.filter(x => stageOf(x) === st);
       const done = sub.filter(x => Metrics.VOC_DONE.indexOf(x.status) !== -1 || Metrics.isDone(x)).length;
       const open = sub.length - done;
       return `<tr><td class="u-tl"><b>${escapeHtml(st)}</b></td><td>${sub.length}</td><td>${open ? `<b class="u-c-danger">${open}</b>` : 0}</td><td>${done}</td><td>${this._bar(done, sub.length)}</td></tr>`;

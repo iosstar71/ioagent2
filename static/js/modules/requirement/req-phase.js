@@ -18,21 +18,15 @@ var ReqPhaseManager = {
   },
 
   applyPreset(presetCode) {
-    // 개선과제 유형은 시스템 설정의 공정 유형 라이브러리에서 고름 (계획 일정은 단계 이름이 같으면 유지)
+    // 개선과제 유형은 시스템 설정의 공정 유형 라이브러리에서 고름 (계획 일정 · WBS 연결은 같은 단계로 이어짐)
     if (ProcessLib.findReq(presetCode)) {
       if (!ProcessLib.canManageProject()) return showToast("🚫 PM · 관리자만 바꿀 수 있습니다.");
-      ProcessLib.applyReqToProject(presetCode);
-      const t = ProcessLib.findReq(presetCode);
-      this.renderTable();
-      MasterSyncEngine.syncAll(true, "req-preset");
-      return showToast(`개선과제 단계를 [${t.name}] 유형으로 적용했습니다.`);
+      WbsPhaseMap.change(() => ProcessLib.applyReqToProject(presetCode), () => {
+        this.renderTable();
+        rebuildAll();
+        showToast(I18N.tf("개선과제 단계를 [{s}] 유형으로 적용했습니다.", { s: ProcessLib.findReq(presetCode).name }));
+      });
     }
-    const preset = this.PRESETS[presetCode] || this.PRESETS.REQ_MFG_2027;
-    projectConfig.reqSdlcPhases = JSON.parse(JSON.stringify(preset.phases));
-    projectConfig.activeReqPreset = presetCode;
-    this.renderTable();
-    MasterSyncEngine.syncAll(true, "req-preset");
-    showToast(`개선과제 단계가 [${preset.name}] 프리셋으로 전환 적용되었습니다.`);
   },
 
   // 화면은 [프로젝트 설정 > Phase · 산출물] 한 판(SdlcBoard)에서 SDLC 유형과 함께 그림

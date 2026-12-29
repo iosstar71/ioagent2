@@ -199,6 +199,7 @@ var Exchange = {
     if (!c.picks.size && !c.settings) return showToast(I18N.t("⚠️ 반영할 서브시스템이나 프로젝트 설정을 고르세요."), "warning");
     const pl = this.plan();
     BackupHistoryManager.createBackupSnapshot("받은파일적용직전", "ALL", false);
+    const was = WBSEngine.phasesNow(), kept = r => !c.picks.has(r.system);
     const gone = this._goneMembers().filter(u => c.dels.has(`projectUsers::${u.empNo}`));
     Object.keys(pl).filter(k => pl[k].rows).forEach(k => DataRegistry.set(k, pl[k].rows));
     const notes = [];
@@ -210,6 +211,7 @@ var Exchange = {
         const got = new Set(c.data.subsystemsMeta.map(m => m.name));
         subsystemsMeta = c.data.subsystemsMeta.concat((subsystemsMeta || []).filter(m => !got.has(m.name) && Object.keys(SubsysData.usage(m.name)).length));
       }
+      WBSEngine.movePhaseLinks(was, wbsData.filter(kept), deliverablesData.filter(kept));   // 받지 않은 서브시스템의 연결 (받은 행은 보낸 쪽 유형과 이미 맞음)
       if (Array.isArray(c.data.standardDeliverablesMeta)) standardDeliverablesMeta = c.data.standardDeliverablesMeta;
       // 투입 인력: 보고용 HTML 에서 PM 이 고친 것만 받음. 그 밖에는 내 것을 그대로 둠
       if (c.x.report && Array.isArray(c.data.staffingData)) DataRegistry.set("staffingData", c.data.staffingData);

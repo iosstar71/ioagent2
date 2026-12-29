@@ -589,6 +589,13 @@ const WBSEngine = {
     this.rootShares(roots).forEach((f, r) => { p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
     return { plan: this.roundProg(p), actual: this.roundProg(a) };
   },
+  // 서브시스템 하나의 진척률 — 최상위(L1) 행이 여러 개여도 모두 (화면 · 보고서가 모두 이것만, 첫 행만 읽지 않음). L1 이 없으면 최하위 Task 의 가중 평균
+  sysProgress(sys, data) {
+    const rows = (data || wbsData || []).filter(t => t && t.system === sys), roots = rows.filter(t => (Number(t.level) || 1) === 1);
+    if (roots.length) return this.weightedProgress(roots);
+    const v = this.leafProgress(rows.filter(t => t.isLeaf));
+    return { plan: v.p, actual: v.a };
+  },
 
   // 판정 기준값 ([기준정보 > 휴일 · 진척 기준 > 판정 기준])
   DELAY_GAP_DEFAULT: 5,

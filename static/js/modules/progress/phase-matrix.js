@@ -30,9 +30,7 @@ const PhaseMatrix = {
   _sysRowHtml(sys, sum) {
     const meta = subsystemsMeta.find(m => m.name === sys) || { type: "SDLC" };
     const domain = WBSEngine.getSubsystemDomain(sys);
-    const sysRoot = wbsData.find(d => d.system === sys && d.level === 1);
-    const wP = sysRoot ? sysRoot.pProg : 0;
-    const wA = sysRoot ? sysRoot.aProg : 0;
+    const { plan: wP, actual: wA } = WBSEngine.sysProgress(sys);
     const wRate = Metrics.achv(wP, wA);
 
     const mgmt = WBSEngine.isMgmtSystem(sys);   // 사업관리(PMO)는 요구사항이 없음 → "-" (합계에도 안 넣음)
@@ -43,16 +41,8 @@ const PhaseMatrix = {
     const sysVocs = vocData.filter(v => v && v.system === sys);
     const vs = Metrics.vocStats(sysVocs);
     const vOpen = vs.total - vs.done;
-    const sysDefs = (defectData || []).filter(d => {
-      if (!d || d.system !== sys) return false;
-      const st = DefectList._getDefectStatus(d);
-      return !Metrics.isDel(st);
-    });
-    const dTot = sysDefs.length;
-    const dDone = sysDefs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
-    const dOpen = dTot - dDone;
-    const dSev = sysDefs.filter(d => !Metrics.isDone((DefectList._getDefectStatus(d))) && Metrics.defectJudgeOf(d) === "결함(심각)").length;
-    const dDefRate = Metrics.pct(dDone, dTot);
+    const ds = Metrics.defectStats((defectData || []).filter(d => d && d.system === sys), projectConfig.reportDate);   // 기준일까지 접수된 것 (아래 결함 카드 · 보고서와 같음)
+    const dTot = ds.total, dDone = ds.closed, dOpen = ds.open, dSev = ds.severeOpen, dDefRate = ds.rate;
     sum.voc += vs.total; sum.vocUnd += vs.undecided; sum.vocOpen += vOpen; sum.vocDone += vs.done;
     sum.def += dTot; sum.defOpen += dOpen; sum.defSev += dSev; sum.defDone += dDone;
 
@@ -112,24 +102,22 @@ const PhaseMatrix = {
   },
 
   // 단계별 진척표의 서브시스템 한 줄 — 단계 합계 · 전체 합계는 totalStats 에 더함
-  _phaseRowHtml(sys, phases, totalStats) {
+  _phaseRowHtml(sys, phases, totalStats, sysW) {
     const domain = WBSEngine.getSubsystemDomain(sys);
     const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
-    let sysTotalP = 0, sysTotalA = 0, sysTotalW = 0;
 
     let phTds = "";
     phases.forEach(ph => {
       const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
-      let pAvg = 0, aAvg = 0, wSum = 0;
+      let pAvg = 0, aAvg = 0;
       if (phTasks.length > 0) {
         const v = WBSEngine.leafProgress(phTasks), eSum = v.all;
-        wSum = v.w; pAvg = v.p; aAvg = v.a;
+        pAvg = v.p; aAvg = v.a;
         // 단계 합계는 서브시스템 가중치를 곱해 합침 (서브시스템 안은 100 기준 점수) — 아직 계획 전(계획 0 · 실적 0)인 칸은 합계에서 뺌
         if (!(pAvg <= 0 && aAvg <= 0)) {
-          const sf = WBSEngine.sysWeight(sys) || 1;
-          totalStats[ph.key].p += pAvg * eSum * sf;
-          totalStats[ph.key].a += aAvg * eSum * sf;
-          totalStats[ph.key].w += eSum * sf;
+          totalStats[ph.key].p += pAvg * eSum * sysW;
+          totalStats[ph.key].a += aAvg * eSum * sysW;
+          totalStats[ph.key].w += eSum * sysW;
         }
       }
       if (pAvg <= 0 && aAvg <= 0) { phTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }   // 계획 전
@@ -137,19 +125,13 @@ const PhaseMatrix = {
       // 칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 (누르면 그 단계 Task 를 WBS 에서)
       const iss = WBSEngine.phaseIssues(phTasks, projectConfig.reportDate, t => Baseline.varOf(t, projectConfig));
       phTds += `<td>${pAvg}%</td><td><strong>${aAvg}%</strong></td><td class="pm-cell ${PhaseView.rateCls(rate)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${rate}%${PhaseView.issueHtml(iss)}</td>`;
-      sysTotalP += pAvg * wSum;
-      sysTotalA += aAvg * wSum;
-      sysTotalW += wSum;
     });
 
-    const sysRoot = wbsData.find(d => d.system === sys && d.level === 1);
-    const rootP = sysRoot ? sysRoot.pProg : (sysTotalW > 0 ? Math.round(sysTotalP / sysTotalW) : 0);
-    const rootA = sysRoot ? sysRoot.aProg : (sysTotalW > 0 ? Math.round(sysTotalA / sysTotalW) : 0);
+    const { plan: rootP, actual: rootA } = WBSEngine.sysProgress(sys);
     const rootRate = Metrics.achv(rootP, rootA);
     const rootNA = rootP <= 0 && rootA <= 0;   // 계획 전: "-" 로 표시하고 합계에서 뺌
 
     // 전체 = 서브시스템 진척률 × 서브시스템 가중치 (기준정보)
-    const sysW = WBSEngine.sysWeight(sys) || 1;
     if (!rootNA) {
       totalStats.all.p += rootP * sysW;
       totalStats.all.a += rootA * sysW;
@@ -174,14 +156,14 @@ const PhaseMatrix = {
     spec.phases.forEach(ph => {
       if (!totalStats[ph.key].w) { sumPhTds += `<td class="rate-na">-</td><td class="rate-na">-</td><td class="rate-na">-</td>`; return; }
       const totW = totalStats[ph.key].w || 1;
-      const totP = Math.round(totalStats[ph.key].p / totW);
-      const totA = Math.round(totalStats[ph.key].a / totW);
+      const totP = WBSEngine.roundProg(totalStats[ph.key].p / totW);
+      const totA = WBSEngine.roundProg(totalStats[ph.key].a / totW);
       const totRate = Metrics.achv(totP, totA);
       sumPhTds += `<td>${totP}%</td><td><strong>${totA}%</strong></td><td class="u-bold ${PhaseView.rateCls(totRate)}">${totRate}%</td>`;
     });
     const allW = totalStats.all.w || 1;
-    const allP = Math.round(totalStats.all.p / allW);
-    const allA = Math.round(totalStats.all.a / allW);
+    const allP = WBSEngine.roundProg(totalStats.all.p / allW);
+    const allA = WBSEngine.roundProg(totalStats.all.a / allW);
     const allRate = Metrics.achv(allP, allA);
 
     return `
@@ -201,7 +183,8 @@ const PhaseMatrix = {
     const subThs = spec.phases.map(() => `<th>계획</th><th>실적</th><th>달성률</th>`).join("");
     const totalStats = { all: { p: 0, a: 0, w: 0 } };
     spec.phases.forEach(ph => { totalStats[ph.key] = { p: 0, a: 0, w: 0 }; });
-    const rowsHtml = systems.map(sys => this._phaseRowHtml(sys, spec.phases, totalStats)).join("") + this._phaseTotalHtml(spec, totalStats);
+    const shares = WBSEngine.sysShares(systems);   // 묶음 안에서의 몫 — 종합 진척률과 같은 계산 (가중치 0 · 사업관리 제외 설정)
+    const rowsHtml = systems.map((sys, i) => this._phaseRowHtml(sys, spec.phases, totalStats, shares[i])).join("") + this._phaseTotalHtml(spec, totalStats);
     return `
       <div class="u-mb-16">
         <div class="pm-group-head${sIdx === 0 ? "" : " alt"}">
@@ -318,9 +301,9 @@ var PhaseView = {
     d.hidden = !Metrics.hasTestStage(defs, projectConfig.reportDate);
     if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(defs, projectConfig.reportDate);
     {
-      const vocOpen = scope.filter(v => v && !Metrics.isDone(v) && v.status !== "제외").length;
+      const vocN = Metrics.vocStats(scope).total, vocOpen = Metrics.vocOpen(scope).length;   // 아래 카드와 같은 건수 (삭제 제외)
       const defTxt = d.hidden ? "" : ` · 결함 ${Metrics.defectStats(defs, projectConfig.reportDate).total}건`;
-      SecFold.setBrief("pmBrief_voc", `VOC ${scope.length}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);
+      SecFold.setBrief("pmBrief_voc", `VOC ${vocN}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);
     }
     I18N.translateTree(document.getElementById("phaseVocCard"));
   }

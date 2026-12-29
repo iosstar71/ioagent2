@@ -40,8 +40,7 @@ var MilestoneDeck = {
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
-      const pProg = lv1 ? Math.round(parseFloat(lv1.pProg) || 0) : (leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.pProg) || 0), 0) / leaves.length) : 0);
-      const aProg = lv1 ? Math.round(parseFloat(lv1.aProg) || 0) : (leaves.length ? Math.round(leaves.reduce((s, t) => s + (parseFloat(t.aProg) || 0), 0) / leaves.length) : 0);
+      const { plan: pProg, actual: aProg } = WBSEngine.sysProgress(sys, wbs);
       const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
       const delayed = leaves.filter(t => t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100));
       const sReqs = reqs.filter(r => r.system === sys);

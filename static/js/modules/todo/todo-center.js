@@ -60,7 +60,7 @@ var TodoCenter = {
       { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), dueDate: x.t.pStart, tag: "⛓" })) },
       { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep._uid || v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, dueDate: v.need, tag: DepList.warnLabel(v.warn.code) })) },
       { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, dueDate: v.dueDate })) },
-      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d.id}`, type: "DLV", id: d.name, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, dueDate: d.dueDate })) },
+      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d.id}`, type: "DLV", id: d.id, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, dueDate: d.dueDate })) },
       { key: "act", icon: "⚡", title: "미완료 Action Item", items: c.actions.map(a => ({ k: `ACT:${a._mtg}:${a.id || a.title}`, type: "MTG", id: a._mtg, title: a.title || "", sub: `${a.owner || ""} · ${a.system || ""}`, dueDate: a.dueDate })) }
     ];
     let hidden = 0;
@@ -193,7 +193,7 @@ var TodoCenter = {
     if (type === "VOC") return GShell.reveal("tab-voc", id);
     if (type === "REQ") return GShell.reveal("tab-req", id);
     if (type === "DLV") return GShell.reveal("tab-deliverables", id);
-    if (type === "MTG") return GShell.go("tab-meeting");
+    if (type === "MTG") { GShell.go("tab-meeting"); return MeetingManager.openMinutesForMeeting(id); }
     if (type === "DEP") return DepList.openRecord(id);
   },
 

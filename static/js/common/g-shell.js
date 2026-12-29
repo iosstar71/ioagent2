@@ -345,9 +345,17 @@ var GShell = {
   },
   // 해당 화면으로 이동한 뒤 글자가 들어 있는 행을 찾아 강조
   // WBS Task 로 가기 — 줄이 많아 보이는 줄만 그릴 때(WbsVirtual)는 그려지지 않은 줄이라 표에서 찾을 수 없으므로 자료 순서로 그 자리까지 스크롤해 그린 뒤 표시
+  //  조회 조건(도메인 · 서브시스템 · 단계 · 상태 · 레벨)에 가려진 Task 면 조건을 풀고
+  showWbs(id) {
+    if (WbsVirtual.has(id) || !wbsData.some(t => t.id === id)) return;
+    ["wbsDomainFilter", "wbsSubsystemFilter", "wbsPhaseFilter", "wbsStatusFilter"].forEach(f => { document.getElementById(f).value = "ALL"; });
+    document.getElementById("wbsMaxLevelFilter").value = "5";
+    renderWbsTable();
+  },
   revealWbs(id) {
     this.go("tab-wbs");
     setTimeout(() => {
+      this.showWbs(id);
       const virt = WbsVirtual.reveal(id);
       requestAnimationFrame(() => {
         const row = document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(String(id))}"]`);
@@ -361,7 +369,9 @@ var GShell = {
   reveal(tabId, text) {
     if (tabId) this.go(tabId);
     setTimeout(() => {
-      if (text && VList.revealKey(tabId || this.current, text)) return;   // 공통 목록: 화면 밖 행도 그 자리로 (행 열쇠 = ID)
+      const tab = tabId || this.current;
+      if (text && VList.revealKey(tab, text)) return;   // 공통 목록: 화면 밖 행도 그 자리로 (행 열쇠 = ID)
+      if (text && ListKit.unhide(tab, text) && VList.revealKey(tab, text)) return;   // 필터 · 상태 단추에 가려진 행이면 풀고 다시
       const pane = document.querySelector(".tab-pane.active");
       if (!pane || !text) return;
       const rows = pane.querySelectorAll("tr");

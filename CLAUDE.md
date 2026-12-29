@@ -99,6 +99,8 @@
 | 변경 이력 (VOC · 요구사항 · 결함 · 패치의 바뀌기 전 행 — 주간보고 스냅샷은 시각만, 그 시각 목록을 다시 만듦) | `core/history.js` (`History.changes` · `rowsAt`), 저장 때 서버 역할이 기록 — SimpleL `LocalBackend.save` · Workgroup `server/history.py`(store.save), 보고서 쪽 `WeeklyExport.data` · `_listsAt`, 자료 `historyData` |
 | 리스크 · 이슈 (현황 › 지연·이슈 맨 위 — 직접 등록한 것만 · 보고서) | `modules/risk/risk-issue.js` (`RiskIssue` — `cardHtml` · `addManual` · `reportData` → 스냅샷 `riskReport`, 패널 `RecordPanel.SCHEMAS.risk`), 권한 `write.riskOwn` · 서버 scope `risk`. 지연 · 미결은 여기서 다루지 않음(「지연 · 미결 현황」) |
 | 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `modules/wbs/wbs-pred.js` (`WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`), 패널 `WbsDetail._predHtml` · `setPredOk` |
+| 유형 · 단계 구성을 바꿀 때 WBS · 산출물 연결 옮기기 (바꾸기 한 번에 한 번) | 화면 `WbsPhaseMap.change(바꾸는 일, 그리기)`, 파일로 들어올 때 `WBSEngine.phasesNow` → `movePhaseLinks` (`phase-map.js`) |
+| 서브시스템 하나의 진척률 (L1 이 여럿이어도) · 다른 화면에서 한 건으로 가기 (필터에 가려져 있으면 풀고) | `WBSEngine.sysProgress` · `GShell.reveal` / `CheckList.openTask` / `MeetingManager.openAction` |
 | WBS 단계 매핑 (L2 ↔ 유형의 표준 단계, 이름은 자유) · 기본 유형 | 계산 `modules/wbs/phase-map.js` (`WBSEngine.fillPhaseKeys` · `phaseMapState` · `typesFitting`), 창 `wbs-phase-map.js` (`WbsPhaseMap`), 기본 유형 `wbs-presets.js` (`DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS`) |
 | 영역별 점검표 (출시 전 · 기능마다 한 줄, 결과 · 출시 뒤 정리할 목록) | `docs/check/NN_영역.md`, WBS 편집을 무작위로 섞는 시험 `tools/tests/e2e/wbs_fuzz.js` |
 | 지운 Task 의 연결 빼기 (선행 · 외부 의존 · 게시판 · 작성 중 주간보고) | `core/app-refresh.js` (`forgetWbsTasks` — Task 를 지우는 곳은 번호를 다시 매기기 전에 부름) |
