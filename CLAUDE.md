@@ -3,7 +3,7 @@
 브랜드 IOSTAR-PM · 판: **SimpleL**(로컬 — DB · 서버 없음, 예전 Standalone) / **Workgroup**(서버 DB) / Enterprise(계획).
 **두 판이 이 브랜치(`iostar-pm-standalone`) 한 코드에 있다** — 화면은 맨 위 `index.html` · `static/` 한 벌, Workgroup 만의 것은 `workgroup/` (구조: `docs/EDITIONS.md`).
 사용자와는 **한국어**로 답한다. 커밋 메시지 · 도구 콘솔 출력은 영어.
-**새 대화를 시작하면 `docs/HANDOFF.md` 를 먼저 읽는다** (사용자가 정한 것 · 지금 버전 · 다음 할 일). 결정이 생기면 그 파일도 고친다.
+**새 대화를 시작하면 `docs/HANDOFF.md` 를 먼저 읽는다** (사용자가 정한 것 · 지금 버전 · 다음 할 일). 「사용자에게 알릴 것」이 있으면 첫 답에서 먼저 말한다. 결정이 생기면 그 파일도 고친다.
 
 ## 최우선 원칙 (사용자 지시 2026-12 — 모든 프로그램 공통)
 1. **기존 소스를 그대로 재활용한다. 겉모습이나 기능을 흉내 내어 다시 만들지 않는다.** 유지보수성을 가장 높이기 위한 규칙이다.
@@ -182,10 +182,10 @@
 ## 3. 테마 (3가지, 확정 — 2026-12 사용자: 관리 부담 · 사용량으로 6 → 3)
 | 화면 이름 | 저장 값 | 성격 |
 |---|---|---|
-| Light (기본) | `light` | PM Hub Cost 의 Light 와 같은 색 · 선 두 단계 · 그라데이션 단추 |
+| Light (기본) | `light` | **SimpleL 기준 색(예전 Urban Slate) — PM Hub Cost 의 Light 가 이것을 따름** (2026-12-29 사용자) · 선 두 단계 · 그라데이션 단추 |
 | Dark | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
 | Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
-- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름 · 값) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). Cost(`prjcost/static/css/themes.css`)의 값을 바꾸면 여기도 같은 값으로. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
+- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). **Light 값은 SimpleL 이 기준**(Cost 가 따라옴 — 아직 안 맞춘 것은 HANDOFF 「사용자에게 알릴 것」), Dark 는 Cost(`prjcost/static/css/themes.css`)와 같은 값. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
 - 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
 - 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
 - 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).

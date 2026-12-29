@@ -278,38 +278,39 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="dark"] { --notice-warn: #B43C0A; --notice-bg: #E3E6EB; --notice-line: #AEB5C0; --notice-error-bg: var(--notice-bg); --notice-error-line: var(--notice-line); }
 
 /* =============================================================================
-   Light · Dark 색 (PM Hub Cost 와 같은 값) — 두 테마의 색 변수는 여기 한 곳
+   Light · Dark 색 — Light 는 SimpleL 기준 색(예전 Urban Slate), Dark 는 PM Hub Cost 와 같은 값 — 두 테마의 색 변수는 여기 한 곳
    선은 두 단계(보통 --border-color · 진한 --border-strong), 입력칸 테두리 --input-border,
    단추는 옅은 그라데이션 + 진한 테두리 + 그림자(--btn-*) 로 누를 곳이 바로 보이게
    ============================================================================= */
 [data-theme="light"] {
-  /* 제품군 표준 이름 (PM Hub Cost 와 같은 이름 · 값) */
-  --bg: #EFEFF1; --card: #FFFFFF; --sub: #F6F6F8; --line: #DCDDE2; --line-strong: #9CA0AB;
-  --text: #111318; --text-sub: #363A45; --muted: #646975;
-  --primary: #1F5185; --primary-hover: #173E68; --primary-tint: #E6EFF9; --on-primary: #FFFFFF;
-  --ok: #1E6B52; --ok-bg: #E4F2EC; --warn: #8A5A1C; --warn-bg: #F7ECDC; --bad: #B83A3A; --bad-bg: #F9E6E6;
-  --chip: #EAEBED; --focus: rgba(31, 81, 133, 0.34);
-  --c1: #1F5185; --c2: #4E79A7; --c3: #94601E; --c5: #8E95A2;
+  /* SimpleL 의 기준 색 (예전 Urban Slate) — PM Hub Cost 의 Light 가 이 값을 따라야 함 (HANDOFF 「알릴 것」)
+     예전 값에서 글자 대비(4.5:1) · 입력칸 테두리 대비(3:1)에 못 미치던 흐린 글자 · 주의 · 입력칸 · 계획선만 같은 색 계열로 조금 진하게 */
+  --bg: #F3F5F8; --card: #FFFFFF; --sub: #F8FAFC; --line: #E2E6EC; --line-strong: #94A3B8;
+  --text: #0F172A; --text-sub: #334155; --muted: #5E6D82;
+  --primary: #335C81; --primary-hover: #2A4D6D; --primary-tint: #E8EEF5; --on-primary: #FFFFFF;
+  --ok: #2E6F5E; --ok-bg: #E7F0EC; --warn: #8E632B; --warn-bg: #F4ECDF; --bad: #A64B4B; --bad-bg: #F3E3E3;
+  --chip: #EEF2F6; --focus: rgba(51, 92, 129, 0.34);
+  --c1: #335C81; --c2: #4A78A3; --c3: #B08A55; --c5: #94A3B8;
   /* SimpleL 만의 이름 */
-  --input-border: #858A95;
-  --primary-light: #255D96; --accent: #1F5185; --header-bg: #1F5185;
-  --hero-bg-from: #1F5185;
-  --tint-info-text: #1F5185;
-  --chip-text: #363A45; --track: #DCDDE2; --th-bg: #E8EAEE;
-  --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #F6F7F9 100%); --btn-border: #9CA0AB;
-  --btn-shadow: 0 1px 2px rgba(17, 19, 24, 0.10), inset 0 -1px 0 rgba(17, 19, 24, 0.09);
-  --btn-primary-bg: linear-gradient(180deg, #255D96 0%, #1B4878 100%); --btn-primary-border: #173E68;
-  --btn-primary-shadow: 0 1px 3px rgba(23, 62, 104, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --chart-grid: #DCDDE2; --chart-axis: #646975; --chart-label: #363A45; --chart-sub: #8E95A2;
-  --chart-plan: #8E95A2; --chart-actual: #1F5185; --chart-today: #B83A3A;
-  --chart-rate-fill: rgba(148, 96, 30, 0.22); --chart-rate-line: #94601E; --chart-rate-text: #8A5A1C;
+  --input-border: #8092AB;
+  --primary-light: #4A78A3; --accent: #335C81; --header-bg: #1E293B;
+  --hero-bg-from: #1E293B;
+  --tint-info-text: #335C81;
+  --chip-text: #334155; --track: #E2E6EC; --th-bg: #F1F5F9;
+  --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%); --btn-border: #94A3B8;
+  --btn-shadow: 0 1px 2px rgba(15, 23, 42, 0.08), inset 0 -1px 0 rgba(15, 23, 42, 0.07);
+  --btn-primary-bg: linear-gradient(180deg, #3D6890 0%, #2E5476 100%); --btn-primary-border: #2A4D6D;
+  --btn-primary-shadow: 0 1px 3px rgba(42, 77, 109, 0.30), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --chart-grid: #E2E6EC; --chart-axis: #5E6D82; --chart-label: #334155; --chart-sub: #94A3B8;
+  --chart-plan: #8596AE; --chart-actual: #335C81; --chart-today: #A64B4B;
+  --chart-rate-fill: rgba(154, 107, 47, 0.22); --chart-rate-line: #B08A55; --chart-rate-text: #8A5F28;
 
-  --chart-good-text: #1E6B52; --chart-warn-text: #8A5A1C; --chart-bad-text: #B83A3A;
-  --lvl-1-bg: #E6EFF9; --lvl-1-border: #1F5185; --lvl-1-text: #111318;
-  --lvl-2-bg: #EEF3FA; --lvl-2-border: #4E79A7; --lvl-2-text: #111318;
-  --lvl-3-bg: #F3F4F6; --lvl-3-border: #9CA0AB; --lvl-3-text: #111318;
-  --lvl-4-bg: #F6F6F8; --lvl-4-border: #C4C7CE; --lvl-4-text: #363A45;
-  --lvl-5-bg: #FFFFFF; --lvl-5-border: #DCDDE2;
+  --chart-good-text: #2E6F5E; --chart-warn-text: #8E632B; --chart-bad-text: #A64B4B;
+  --lvl-1-bg: #E8EEF5; --lvl-1-border: #335C81; --lvl-1-text: #0F172A;
+  --lvl-2-bg: #EFF3F8; --lvl-2-border: #5C80A1; --lvl-2-text: #0F172A;
+  --lvl-3-bg: #F5F7FA; --lvl-3-border: #94A3B8; --lvl-3-text: #1E293B;
+  --lvl-4-bg: #F8FAFC; --lvl-4-border: #CBD5E1; --lvl-4-text: #334155;
+  --lvl-5-bg: #FFFFFF; --lvl-5-border: #E2E8F0;
 }
 [data-theme="dark"] {
   /* 제품군 표준 이름 (PM Hub Cost 와 같은 이름 · 값) */

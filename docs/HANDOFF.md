@@ -3,6 +3,9 @@
 새 대화 · 새 세션 · 다른 도구로 옮겨도 같은 기준으로 이어 가기 위한 메모. **규칙은 `CLAUDE.md`**, 여기는 그 밖의 결정 · 선호 · 진행 상황.
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
+## 사용자에게 알릴 것 (새 대화를 시작하면 먼저 사용자에게 말한다 — 끝나면 지움)
+- **PM Hub Cost 의 Light 색을 SimpleL 에 맞추기** (2026-12-29 사용자): 1.9.21 때 「SimpleL 색을 Cost 에 맞추고 이름만 Light」로 잘못 알아들어 SimpleL Light 를 Cost 값으로 바꿨었음. 사용자가 원한 것은 **SimpleL 색(예전 Urban Slate)이 기준이고 Cost 가 그것을 따르는 것**. 0.9.83 에서 SimpleL Light 를 되돌림(`themes.css` Light 블록). **Cost(`iosstar71/prjcost`)의 Light 는 아직 예전 값** — 사용자가 Cost 를 고칠 세션을 열 때 이 블록 값을 넘겨줄 것. Dark 를 어느 쪽 기준으로 할지는 사용자에게 물어볼 것
+
 ## 지금 상태
 - **저작권 · 사용권 (2026-12-22 사용자)**: 저작권은 **개발자 개인(Iostar)** — 허락받은 사람 · 기관은 무상 자유 사용, 판매 · 재판매 · 대여 · 유상 배포 · 유상 서비스 금지. 계약서 `legal/LICENSE_ko.txt`(SimpleL — [법적 고지]에도 추가) · `workgroup/legal/LICENSE_ko.txt` 같은 글, 귀속 기록 · 증거 목록 · 사내 사용 확인서 문안은 `docs/legal/AUTHORSHIP_ko.md`(배포본에 넣지 않음). 다툼이 생기면 변호사 검토
 - **배포본 (2026-12-22 사용자)**: 서버 · 체크아웃 · 로그인 등 Workgroup 고유 기능을 바꾼 버전은 Workgroup zip 도 함께 보냄
@@ -132,7 +135,7 @@
 ## 제품군 표준 (2026-12 사용자 결정, 1.9.22) — SimpleL · Workgroup · PM Hub Cost
 기준 문서: `prjcost` 저장소 `v5-serverless` 브랜치의 `docs/LINKED_APP_STANDARD.md`(연계 프로그램 공통 규칙) · `docs/PRISM_STANDARD.md` §7(색 변수 이름 · 값). Cost 의 코드가 기준이고 문서가 다르면 문서를 고침
 - **테마 저장 값 `light` · `dark` · `pop`** (Cost 는 `light` · `dark` 두 가지, **Pop 은 SimpleL 계열만의 테마**로 유지). 예전 값 `urban-slate` → light, `electric` → pop, 그 밖의 예전 · 모르는 값 → light 를 **열 때** 바꿔 읽음 (`tabs-theme.js` `THEME_ALIASES`, 서버 · 설정 도구 `theme_name`). 자료를 따로 바꿔 쓰지 않음 — 다음 [저장] 때 새 값으로
-- **색 변수 이름은 Cost 이름이 표준**: `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5`. `themes.css` 의 Light · Dark · Pop 세 블록 모두 정의 (Light · Dark 는 Cost 와 같은 값). **새 코드는 표준 이름만**, 새 색이 필요하면 세 테마 모두에 같은 이름으로
+- **색 변수 이름은 Cost 이름이 표준**: `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5`. `themes.css` 의 Light · Dark · Pop 세 블록 모두 정의 (Dark 는 Cost 와 같은 값, **Light 는 SimpleL 기준 색 — Cost 가 따라야 함, 2026-12-29 사용자**). **새 코드는 표준 이름만**, 새 색이 필요하면 세 테마 모두에 같은 이름으로
 - **예전 SimpleL 이름 = 별명** (`themes.css` 별명 블록 한 곳, 쓰는 곳 약 760곳은 그 화면을 고칠 때 표준 이름으로 — 한꺼번에 바꾸지 않음):
 
   | 예전 이름 | 표준 이름 | 테마 |
@@ -184,6 +187,7 @@
 - 1.4 에서 한 것: 요구사항 · VOC 목록 열 정의 배열(`ListTable`), 대시보드 VOC 집계를 `Metrics` 로, Workgroup 덮어쓰기 2개(엑셀 열 이름 · Merge 목록) 공통으로 합침, ID 규칙 표 한 곳(`IdRules`)
 
 ## 다음 할 일 (로드맵)
+- **글자 대비 4.5:1 미달 (0.9.83 점검, Light — 예전 · Cost 색 모두 같은 곳, 약 170곳)**: WBS · 간트 레벨 배지 L3~L5 흰 글자(134), 저장됨 초록 #059669, 하드코딩 빨강 #DC2626(지남 · 일요일 · 간트 표시), 간트 기준일 태그, 보고서 상태 태그, 회의 달력 날짜 — 다음 화면 표준 버전(0.9.84)에서 테마 변수로 옮기며 고침. 점검 도구로 굳힐 것(화면을 돌며 글자 · 바탕 대비 측정)
 - **0.9.66 = 점검 목록 정리 (2026-12-29 사용자)**: 바깥에서 받은 점검 목록 31건 + 낮은 항목을 실제로 돌려 확인하고 고침. 결정 — 종료일 당일은 지연 아님(다음 날부터) · 지연 기준 0 은 계획보다 늦은 것만 · 산출물 차수를 줄일 때 건수를 보이고 확인 · 내부 번호는 다시 쓰지 않음(`ProjectContext.newId` · 서버 `new_project_id`). 프로젝트를 지워도 서버의 복원 지점 · 감사 기록은 남김(되살리기 · 증거)
 - **0.9.79 = 출시 전 오류 21건 (2026-12-29 사용자)**: `docs/check/08_출시전_오류목록.md` 모두 고침. 새 공통 — 숫자 읽기 `NumUtil`, 비율 글자 `Metrics.pctText`(0건이면 「-」), 접속 주소 `sso.client_ip`, 길이 확인 `common.fit`(말없이 자르지 않음)
 - **0.9.80 = 예전 이름 · 쓰지 않는 정의 정리 (2026-12-29 사용자)**: `ui-neo` 조건 · `neo-*` 이름을 하는 일의 이름으로, 쓰지 않는 CSS · 번역 · 함수 · 서버 설정 삭제. 다시 쌓이지 않게 `tools/check_unused.py`(구조 검사가 함께 돌림)가 0 이 아니면 실패. 새 프로젝트 설정의 처음 값은 `ProjectDefaults.config()` 한 곳
