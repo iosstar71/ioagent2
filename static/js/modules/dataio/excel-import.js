@@ -182,8 +182,8 @@ Object.assign(ExcelSync, {
       if (kind !== "wbs") return;
       // 가중치 점수는 최하위 Task 만 — 상위 · 단계 줄에 적힌 값은 쓰지 않음 (붙여넣기와 같음)
       read.rows.forEach((x, i) => { const n = read.rows[i + 1]; if (n && n.row.system === x.row.system && n.row.level > x.row.level && "weightScore" in x.raw) { if (x.was && "weightScore" in x.was) x.row.weightScore = x.was.weightScore; else delete x.row.weightScore; } });
-      // 하위를 모두 지워 최하위가 된 줄: 비어 있는 일정은 계산돼 있던 값을 이어 씀 (양식은 상위 줄의 일정을 비워 내려받음)
-      read.rows.forEach((x, i) => { const n = read.rows[i + 1], leaf = !(n && n.row.system === x.row.system && n.row.level > x.row.level); if (leaf && x.was && !x.was.isLeaf) ["pStart", "pEnd", "aStart"].forEach(f => { if (!x.row[f]) x.row[f] = x.was[f] || ""; }); });
+      // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함 — WBS 엑셀 편집과 같음)
+      read.rows.forEach((x, i) => { const n = read.rows[i + 1], leaf = !(n && n.row.system === x.row.system && n.row.level > x.row.level); if (leaf && x.was && !x.was.isLeaf && !("aProg" in x.raw) && !x.row.aStart) x.row.aStart = x.was.aStart || ""; });
       const isNew = new Set(fresh.filter(x => !x.was && x.row.level <= 2 && !("weight" in x.raw)).map(x => x.row)), known = read.rows.map(x => x.row).filter(r => !isNew.has(r));
       isNew.forEach(r => { r.weight = WbsWeight.phaseDefault(known, r); });
     };

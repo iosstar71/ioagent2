@@ -1202,17 +1202,19 @@ async function serverScenarios() {
     await a.evaluate(() => ProjectManager.open()); await a.waitForTimeout(500);
     await a.evaluate(() => ProjectManager.openCreateWizard("blank")); await a.waitForTimeout(300);
     await a.fill("#pmWizName", "서버 신규 프로젝트"); await a.fill("#pmWizStart", "2028-01-01"); await a.fill("#pmWizEnd", "2028-12-31");
+    const subsOff = await a.evaluate(() => !document.getElementById("pmWizCopySubs").checked);
+    await a.check("#pmWizCopySubs");   // 서브시스템 목록은 골라야 가져감
     await a.click('#projectCreateModal [data-click="ProjectManager.submitCreateWizard"]'); await a.waitForTimeout(800);
     const newPid = await pidOf(a, "서버 신규 프로젝트");
     await switchProject(a, newPid);
-    const sp = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, name: projectConfig.projectName, opts: document.querySelectorAll("#headerProjectSelect option").length }));
+    const sp = await a.evaluate(() => ({ subs: subsystemsMeta.length, pid: ProjectContext.current, wbs: wbsData.length, name: projectConfig.projectName, opts: document.querySelectorAll("#headerProjectSelect option").length }));
     await a.evaluate(() => { wbsData.push({ id: "1", level: 1, system: subsystemsMeta[0].name, name: "SERVER-P001-TASK", isLeaf: true, pStart: "2028-01-03", pEnd: "2028-02-01", weight: 1, aProg: 0 }); return SyncManager.save(["wbsData"]); });
     await a.waitForTimeout(800);
     await switchProject(a, "DEFAULT");
     const sb = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, leak: wbsData.some(t => t.name === "SERVER-P001-TASK") }));
     const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display, inline: document.getElementById("headerProjectSelect").style.display, admin: ProjectManager.isAdmin(), role: AuthManager.getCurrentRole(), who: AuthManager.currentUser.empNo, base: AuthManager.currentUser.baseRole }; });
     check("Server v3: PM sees only the project they logged into (new project hidden, no project switch)", bView.list === "DEFAULT" && bView.sel === "none", JSON.stringify(bView));
-    check("Server: create project + switch + save stays in that project", sp.pid === newPid && /^PRJ_/.test(newPid) && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
+    check("Server: create project (the subsystem list only when chosen) + switch + save stays in that project", subsOff && sp.subs > 0 && sp.pid === newPid && /^PRJ_/.test(newPid) && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
 
     // [v3.6.0] 첨부파일 (산출물 📎): 올리기 → 새 버전 → 유형 제한 → 내려받기 → 삭제(휴지통) → 되살리기
     await a.evaluate(() => switchTab("tab-deliverables")); await a.waitForTimeout(500);

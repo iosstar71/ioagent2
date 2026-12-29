@@ -362,6 +362,16 @@ module.exports = async () => {
     try { const r = [n("PM"), n("SUB_LEAD"), n("MEMBER")]; if (r.join() !== "true,false,false") return r; } finally { AuthManager.currentUser = base; }
   });
 
+  await W("a lowest Task pasted with blank plan dates stays blank, also on a row that had sub-tasks before", async () => {
+    const E = WbsSheetEditor, sys = sample(() => true).system, l2 = wbsData.find(t => t.system === sys && t.level === 2);
+    const old = wbsData.slice(wbsData.indexOf(l2)).find((t, i, a) => t.level === 3 && !t.isLeaf && a[i + 1].level === 4 && t.pStart), dates = () => wbsData.filter(t => t.isLeaf && /^빈일정/.test(t.name)).map(t => [t.name, t.pStart, t.pEnd].join()).filter(x => /\d{4}-/.test(x));
+    E.open(sys);
+    const at = E._rows.findIndex(r => r._uid === old._uid), n = getSubtreeEndIndex(wbsData.indexOf(old)) - wbsData.indexOf(old);
+    E.applyPaste(at, 0, Array.from({ length: n }, (_, i) => E.COLS.map(c => (c.key === "level" ? "3" : c.key === "name" ? "빈일정" + i : ""))));
+    if (E.needsTidy()) E.tidy();
+    E.apply(); closeConfirmDialog(true); WbsPhaseMap.close();
+    if (wbsData.filter(t => /^빈일정/.test(t.name)).length !== n || dates().length) return [n, dates()];
+  });
   // WBS 엑셀 편집: 사람마다 정한 열 순서
   await W("sheet editor: with my own column order, rows pasted without a header land in the right fields; skipped columns are ignored and copied as blanks", async () => {
     const E = WbsSheetEditor, C = WbsSheetCols, sys = sample(() => true).system, was = C.load();
@@ -499,8 +509,8 @@ module.exports = async () => {
     });
     await T("staffing: a renamed member shows the new name", () => { const u = Who.user(staffingData[0].empNo), n = u.name; u.name = "새 이름"; const v = S.visible()[0].name; u.name = n; if (v !== "새 이름") return v; });
     await T("staffing Excel: unchanged file changes nothing; missing columns · months keep the current values; MM are numbers", async () => {
-      const same = DataCheck.diff(S.rows(), await read(S.sheet())), sh = S.sheet(), num = typeof sh.rows[hi(sh) + 1].cells[9];
-      const less = await read(drop(S.sheet(), h => h === "역할" || h === "투입일" || (/^\d{4}-\d{2}$/.test(h) && h !== ref))), d = DataCheck.diff(S.rows(), less);
+      const u = Who.user(S.rows()[0].empNo), nm = u.name; u.name = "바꾼 이름"; Object.assign(S.rows()[0], { _upd: "2027-06-01 09:00:00", _updBy: "김" }); const same = S.diff(await read(S.sheet())); u.name = nm; const sh = S.sheet(), num = typeof sh.rows[hi(sh) + 1].cells[9];
+      const less = await read(drop(S.sheet(), h => h === "역할" || h === "투입일" || (/^\d{4}-\d{2}$/.test(h) && h !== ref))), d = S.diff(less);
       if (num !== "number" || same.add + same.change + same.del || d.add + d.change + d.del) return { num, same, d };
     });
     await T("staffing Excel: a new start date recalculates the plan months nobody edited", async () => {

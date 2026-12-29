@@ -493,8 +493,8 @@ var WbsSheetEditor = (function () {
           //  읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둠 (빈 칸은 비움)
           const num = (v, was, blank) => { const n = parseFloat(v); return !isNaN(n) ? n : v !== "" && !isNaN(parseFloat(was)) ? parseFloat(was) : blank; };
           next.weightScore = Math.max(0, num(r.weightScore !== "" ? r.weightScore : prev.weightScore === undefined ? "" : prev.weightScore, prev.weightScore, 1));
-          const wasParent = prev._uid && !prev.isLeaf;
-          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && wasParent && k !== "aEnd") ? prev[k] || "" : d; });   // 하위를 모두 지워 최하위가 된 줄: 계산돼 있던 실적을 이어 씀 (WBS 표에서 지울 때와 같음)
+          const keepStart = prev._uid && !prev.isLeaf && r.aProg === "";   // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함)
+          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && k === "aStart" && keepStart) ? prev[k] || "" : d; });
           next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, parseFloat(prev.aProg) || 0)));   // 빈 칸 = 적지 않음 → 지금 값
           if (prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         } else if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
@@ -531,7 +531,7 @@ var WbsSheetEditor = (function () {
         const orig = this._origMap.get(r._uid);
         if (orig && orig.id !== t.id) renum++;
         r.id = t.id; r.level = t.level; r.pred = t.pred || "";
-        if (r._isLeaf && r.aProg === "" && t.aProg) this._put(r, "aProg", t.aProg);   // 하위를 모두 지운 줄에 이어 쓴 실적을 보임
+        if (r._isLeaf && r.aProg === "" && t.aProg) ["aProg", "aStart"].forEach(k => this._put(r, k, t[k]));   // 하위를 모두 지운 줄에 이어 쓴 실적을 보임
         r._calc = { pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, aProg: t.aProg };   // 상위 Task 칸에 보일 값
         return r;
       });

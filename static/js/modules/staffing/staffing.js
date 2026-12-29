@@ -414,7 +414,8 @@ var StaffList = {
   // 파일의 한 사람 + 지금 행 → 새 행. 사람이 고친 계획 = 기간으로 계산한 값과 다르게 새로 적은 칸 (고치지 않은 칸은 지금 표시 그대로)
   _merge(r, cells, old, exact) {
     const base = exact ? null : old, g = this.range();
-    Object.keys(r).forEach(k => { if (r[k] === undefined) r[k] = (base && base[k]) || ""; });
+    Object.keys(base || {}).forEach(k => { if (r[k] === undefined) r[k] = base[k]; });   // 파일에 없는 칸 · 저장할 때 붙은 표시(최종 수정)도 이어 받음
+    Object.keys(r).forEach(k => { if (r[k] === undefined) r[k] = ""; });
     const calc = Metrics.staffPlan({ inDate: r.inDate, outDate: r.outDate }, g.s, g.e, this.holidays());
     const had = (base && base.plan) || {};
     r.plan = Object.assign({}, had); r.actual = Object.assign({}, base && base.actual); r.manual = Object.assign({}, base && base.manual);
@@ -434,6 +435,8 @@ var StaffList = {
     r._uid = old ? old._uid : WBSEngine.makeUid();
     return r;
   },
+  // 지금 자료와 파일의 차이 — 이름은 멤버 목록을 따라 보이므로 보이는 이름으로 비교 (멤버 이름을 바꾼 것은 이 파일의 수정이 아님)
+  diff(rows) { return DataCheck.diff(this.rows().map(r => Object.assign({}, r, { name: this.nameOf(r) })), rows); },
   async upload(e) {
     const file = e && e.target && e.target.files && e.target.files[0];
     if (e && e.target) e.target.value = "";
@@ -442,7 +445,7 @@ var StaffList = {
     try { rows = this.parse(await ExcelSync._parseUploadedFile(file)); }
     catch (err) { console.error(err); return showToast(I18N.tf("⚠️ 투입 인력 파일을 읽지 못했습니다: {msg}", { msg: err.message || err }), "error"); }
     if (!rows.length) return showToast(I18N.t("⚠️ 파일에 투입 인력 행이 없습니다."), "warning");
-    const d = DataCheck.diff(this.rows(), rows);
+    const d = this.diff(rows);
     openConfirmDialog(I18N.tf("투입 인력을 파일 내용으로 바꿉니다.\n추가 {a} · 수정 {c} · 삭제 {d} (파일에 없는 사람은 지워짐)\n계속할까요?", { a: d.add, c: d.change, d: d.del }), () => {
       staffingData.length = 0;
       rows.forEach(r => staffingData.push(r));

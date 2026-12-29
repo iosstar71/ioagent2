@@ -48,6 +48,7 @@ module.exports = async () => {
   const both = (n, k, col, v) => [() => ui(n, k, v), cell(n, col, v)];
   const pred = (n, v) => () => { WbsDetail.open(wbsData.indexOf(by(n))); WbsDetail.setPred(0, v()); };
   const topOf = (list, i, lv) => { let p = i; while (lv(list[p]) >= lv(list[i])) p--; return p; }, endOf = (list, p, lv) => { let e = p + 1; while (list[e] && lv(list[e]) > lv(list[p])) e++; return e; };
+  const oneKid = () => { const p = wbsData[topOf(wbsData, wbsData.indexOf(by(N.A)), t => t.level)], gone = wbsData.slice(wbsData.indexOf(p) + 1, getSubtreeEndIndex(wbsData.indexOf(p))).filter(t => t.name !== N.A); wbsData = wbsData.filter(t => !gone.includes(t)); rebuildAll(); return p; };   // 하위가 A 하나만 남은 상위 Task
   const EDITS = {
     "nothing": [() => {}, () => {}],
     "a date nobody can read, blank numbers": [() => {}, x => { cell(N.Z, "계획 종료", "미정")(x); cell(N.A, "실적(%)", "")(x); cell(N.A, "가중치 점수", "")(x); }],
@@ -61,6 +62,8 @@ module.exports = async () => {
     "predecessor cleared": [pred(N.Z, () => ""), cell(N.Z, "선행 Task", "")],
     "Task deleted": [() => deleteWbsRow(wbsData.indexOf(by(N.A))), x => { x.rows.splice(x.rows.indexOf(x.find(N.A)), 1); }],
     "parent deleted": [() => deleteWbsRow(topOf(wbsData, wbsData.indexOf(by(N.A)), t => t.level)), x => { const lv = r => +r[x.H["레벨"]], p = topOf(x.rows, x.rows.indexOf(x.find(N.A)), lv); x.rows.splice(p, endOf(x.rows, p, lv) - p); }],
+    "the last sub-task deleted, plan dates left blank": [async () => { const p = oneKid(), u = p._uid, at = () => wbsData.findIndex(t => t._uid === u); deleteWbsRow(at() + 1); await ask(); for (const k of ["pStart", "pEnd"]) { WbsDetail.open(at()); WbsDetail.set(k, ""); await ask(); } },
+      x => { const p = topOf(x.rows, x.rows.indexOf(x.find(N.A)), r => +r[x.H["레벨"]]); x.rows.splice(p + 1, 1); ["계획 시작", "계획 종료", "실제 시작", "실적(%)"].forEach(c => { x.rows[p][x.H[c]] = ""; }); }, () => oneKid()],
     "Task moved down": [() => moveTaskOrder(wbsData.indexOf(by(N.D)), 1), x => { const lv = r => +r[x.H["레벨"]], i = x.rows.indexOf(x.find(N.D)); if (lv(x.rows[i + 1]) === lv(x.rows[i])) x.rows.splice(i, 2, x.rows[i + 1], x.rows[i]); }]
   };
   // 유형 설정의 단계 가중치를 바꾼 뒤 — 설정만으로는 표시만 하고, 가중치 정리 · 붙여넣기 · 올리기가 똑같이 맞춤 (Task 점수는 적은 그대로)
@@ -73,7 +76,7 @@ module.exports = async () => {
     for (const how of ["screen", "paste", "upload"]) { back(); if (EDITS[name][2]) EDITS[name][2](); try { if (how === "screen") { await EDITS[name][0](); await ask(); } else await viaFile(how, EDITS[name][1]); res[how] = snap(); } catch (e) { res[how] = { threw: { m: e.message } }; } confBack(); }
     const dif = [], a = res.screen;
     ["paste", "upload"].forEach(h => { const b = res[h]; new Set(Object.keys(a).concat(Object.keys(b))).forEach(n => { if (!a[n] || !b[n]) return dif.push([h, n, a[n] ? "gone" : "extra"]); Object.keys(a[n]).filter(f => String(a[n][f]) !== String(b[n][f])).forEach(f => dif.push([h, n, f, a[n][f], b[n][f]])); }); });
-    if (EDITS[name][2]) { const first = Object.values(a).find(v => v.level === "2"), was = w0[0].find(t => t.system === sys && t.level === 2); if (!first || String(first.w) === String(was.weight)) dif.push(["phase weight not applied", first && first.w]); }
+    if (EDITS[name][2] === typeSet) { const first = Object.values(a).find(v => v.level === "2"), was = w0[0].find(t => t.system === sys && t.level === 2); if (!first || String(first.w) === String(was.weight)) dif.push(["phase weight not applied", first && first.w]); }
     out[`WBS — ${name}: screen = paste = upload`] = dif.length ? dif.slice(0, 6) : true;
   }
   back();
