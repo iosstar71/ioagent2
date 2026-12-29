@@ -673,12 +673,17 @@ module.exports = async () => {
     const r = [M.isOverdue(half, wk[0]), M.isTaskInWeek(half, ...wk), M.isNextWeekTask(half, "2027-06-07", "2027-06-13", wk[1]), M.isTaskInWeek(full, ...wk), M.isNextWeekTask(full, "2027-06-07", "2027-06-13", wk[1])];
     if (r.join() !== "true,true,true,false,false") return r;
   });
-  await T("a type weight changed in the settings is flagged in the WBS and applied only by the tidy button", () => {
+  await T("a type weight changed in the settings is flagged in the WBS, previewed in the weight window and applied only by its match button", () => {
     const m = subsystemsMeta.find(s => WBSEngine.phaseTypeWeights(wbsData.filter(t => t.system === s.name && t.level === 2), WBSEngine.phasesOfSystem(s.name))), n = m.name, L2 = () => wbsData.filter(t => t.system === n && t.level === 2).map(t => parseFloat(t.weight)).join();
     WbsWeight.linkPhases([n]); const p = WBSEngine.phasesOfSystem(n), a = [p[0].weight, p[1].weight], w = L2(), n0 = WbsWeight.phaseIssues(wbsData).size;
     p[0].weight = 1; p[1].weight = 60; const flagged = WbsWeight.phaseIssues(wbsData).size > n0, same = L2() === w;
-    WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove(); const after = L2(); [p[0].weight, p[1].weight] = a; WbsWeight.linkPhases([n]);
-    if (!flagged || !same || after === w || L2() !== w) return { flagged, same, w, after, end: L2() };
+    // 창을 열기만 해서는 바뀌지 않음 (A12) · 미리 보인 전체 진척률 = 맞춘 뒤 실제 값
+    const tot = WBSEngine.phasePlanTotals(wbsData, WbsWeight.matchPlan([n]).plan), was = WBSEngine.projectTotals();
+    WbsWeight.tidy(); const opened = L2() === w && !!document.querySelector('#wbsWeightToolsModal [data-wwt="match"]');
+    document.querySelector('#wbsWeightToolsModal [data-wwt="match"]')?.click(); const closed = !document.getElementById("wbsWeightToolsModal"), after = L2(), now = WBSEngine.projectTotals();
+    const preview = tot.before.actual === was.actual && tot.after.actual === now.actual && tot.after.plan === now.plan;
+    [p[0].weight, p[1].weight] = a; WbsWeight.linkPhases([n]); rebuildAll();
+    if (!flagged || !same || !opened || !closed || !preview || after === w || L2() !== w) return { flagged, same, opened, closed, preview, tot, was, now, w, after, end: L2() };
   });
   await T("deleting a Task does not turn a weekly report nobody touched into an unsaved one", () => {
     const W = WeeklyReportManager, was = [W.currentWeekReport, W._draftBase, W.selectedWeek, W.scope, W.scopeValue];

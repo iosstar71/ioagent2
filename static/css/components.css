@@ -1658,8 +1658,13 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .wwt-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0; font-size: var(--fs-sm); }
 .wwt-scroll { max-height: 240px; overflow: auto; }
 .wwt-table { font-size: var(--fs-sm); }
-.wwt-table tr.wwt-l1 td { font-weight: 700; }
-.wwt-msg { color: var(--bad); font-size: var(--fs-xs); }
+.wwt-lead { font-weight: 700; margin-bottom: 8px; }
+.wwt-total { margin-top: 8px; font-weight: 700; }
+.wwt-warn { color: var(--bad); }
+.wwt-foot { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+.wwt-box > summary { cursor: pointer; }
+.wwt-box[open] > summary { margin-bottom: 8px; }
+.wwt-tools .wwt-row { padding: 6px 0; border-top: 1px solid var(--line); }
 .wwt-bad { color: var(--bad); font-size: var(--fs-xs); font-weight: 700; }
 .wwt-ok { color: var(--ok); font-size: var(--fs-xs); }
 .wwt-num { width: 64px; text-align: right; }

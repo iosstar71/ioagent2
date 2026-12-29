@@ -277,6 +277,7 @@ function eq(name, got, want) {
   const d = rows([1, 1, 1]); d[1].name = "요구사항정의"; d[2].name = "과제요구사항 개발"; d[3].name = "이행 준비";
   eq("phaseWeightIssues: differs from the type weight", kinds(d, () => ph), ["", "type", "type", "type"]);
   E.phasesOfSystem = () => ph;
+  eq("phaseWeightPlan: shows the rows and values that would change without changing them", [E.phaseWeightPlan(d, "A").map(x => [x.now, x.want]), d.map(t => t.weight)], [[[1, 20], [1, 40], [1, 15]], [100, 1, 1, 1]]);
   eq("applyPhaseWeights: takes the type weights, the second time nothing changes", [E.applyPhaseWeights(d, "A"), d.map(t => t.weight), E.applyPhaseWeights(d, "A"), kinds(d, () => ph)], [3, [100, 20, 40, 15], 0, ["", "", "", ""]]);
 }
 

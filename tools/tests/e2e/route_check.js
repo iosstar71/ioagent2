@@ -68,10 +68,10 @@ module.exports = async () => {
       x => { const p = topOf(x.rows, x.rows.indexOf(x.find(N.A)), r => +r[x.H["레벨"]]); x.rows.splice(p + 1, 1); ["계획 시작", "계획 종료", "실제 시작", "실적(%)"].forEach(c => { x.rows[p][x.H[c]] = ""; }); }, () => oneKid()],
     "Task moved down": [() => moveTaskOrder(wbsData.indexOf(by(N.D)), 1), x => { const lv = r => +r[x.H["레벨"]], i = x.rows.indexOf(x.find(N.D)); if (lv(x.rows[i + 1]) === lv(x.rows[i])) x.rows.splice(i, 2, x.rows[i + 1], x.rows[i]); }]
   };
-  // 유형 설정의 단계 가중치를 바꾼 뒤 — 설정만으로는 표시만 하고, 가중치 정리 · 붙여넣기 · 올리기가 똑같이 맞춤 (Task 점수는 적은 그대로)
+  // 유형 설정의 단계 가중치를 바꾼 뒤 — 설정만으로는 표시만 하고, 가중치 맞추기 · 붙여넣기 · 올리기가 똑같이 맞춤 (Task 점수는 적은 그대로)
   const sub = subsystemsMeta.find(x => x.name === sys), typeSet = () => { const p = SdlcBoard._proj(sub.sdlcCode).phases, last = p.length - 1; p[last].weight = (parseFloat(p[last].weight) || 0) + (parseFloat(p[0].weight) || 0) - 1; p[0].weight = 1; };
   const conf0 = cp(projectConfig.customSdlcTypes || null), confBack = () => { projectConfig.customSdlcTypes = cp(conf0); };
-  EDITS["phase weights changed in the type settings"] = [async () => { await ui(N.A, "weightScore", "3"); WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove(); }, cell(N.A, "가중치 점수", "3"), typeSet];
+  EDITS["phase weights changed in the type settings"] = [async () => { await ui(N.A, "weightScore", "3"); WbsWeight.tidy(); document.querySelector('#wbsWeightToolsModal [data-wwt="match"]')?.click(); document.getElementById("wbsWeightToolsModal")?.remove(); }, cell(N.A, "가중치 점수", "3"), typeSet];
   EDITS["the score column named just 가중치"] = [() => ui(N.A, "weightScore", "3"), x => { cell(N.A, "가중치 점수", "3")(x); x.rows.find(r => r.includes("가중치 점수"))[x.H["가중치 점수"]] = "가중치"; }];
   for (const name of Object.keys(EDITS)) {
     blankKeeps = /blank/.test(name);

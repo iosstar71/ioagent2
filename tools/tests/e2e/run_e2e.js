@@ -1340,8 +1340,8 @@ async function main() {
       const l2 = wbsData.filter(t => t.system === sys && t.level === 2);
       l2.forEach(t => { t.weight = 1; }); l2[0].weight = 0; rebuildAll();
       const zero = (WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).some(x => x.k === "zero");
-      const std = WBSEngine.phasesOfSystem(sys); l2.forEach((t, i) => { if (std[i]) t.name = std[i].name; delete t.phaseKey; });   // 표준 단계 이름이면 [가중치 정리] 버튼이 유형 설정 값으로
-      WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove();
+      const std = WBSEngine.phasesOfSystem(sys); l2.forEach((t, i) => { if (std[i]) t.name = std[i].name; delete t.phaseKey; });   // 표준 단계 이름이면 [가중치 맞추기] 버튼이 유형 설정 값으로
+      WbsWeight.tidy(); document.querySelector('#wbsWeightToolsModal [data-wwt="match"]')?.click(); document.getElementById("wbsWeightToolsModal")?.remove();
       const n = Math.min(l2.length, std.length), fixed = l2.slice(0, n).map(t => t.weight).join() === std.slice(0, n).map(p => p.weight).join(), typed = !(WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).length;
       const pi = wbsData.findIndex(t => t.system === sys && t.level === 3 && !t.isLeaf), kids = getSubtreeEndIndex(pi) - pi - 1, n1 = wbsData.length;
       deleteWbsRow(pi);

@@ -89,7 +89,7 @@ var WbsWeight = {
     return (list || []).map(x => x.k === "zero" ? I18N.t("⚠️ 가중치 0 — 이 단계는 진척 계산에서 빠지고 다른 단계가 몫을 가져갑니다")
       : x.k === "allZero" ? I18N.t("⚠️ 단계 가중치가 모두 0 — 계획 기간 비율로 나눕니다")
       : x.k === "big" ? I18N.tf("⚠️ 다른 단계보다 {n}배 큼", { n: x.n })
-      : x.k === "type" ? I18N.tf("⚠️ 유형 설정의 단계 가중치({n})와 다름 — [⚖️ 가중치 정리]로 맞춤", { n: x.w })
+      : x.k === "type" ? I18N.tf("⚠️ 유형 설정의 단계 가중치({n})와 다름 — [⚖️ 가중치 맞추기]로 맞춤", { n: x.w })
       : I18N.tf("⚠️ 단계 {n}개 — 서브시스템 유형의 단계는 {m}개", { n: x.n, m: x.m })).join(" · ");
   },
   // 새 단계(L1 · L2) 행의 가중치: 같은 서브시스템 · 같은 레벨 형제의 평균 (없으면 1)
@@ -108,8 +108,8 @@ var WbsWeight = {
     rebuildAll();
     showToast(I18N.tf("⚖️ [{id}] 단계 가중치 {w} · 보정가중치 {adj}%", { id: row.id, w: row.weight, adj: (row._adjPct || 0).toFixed(2) }));
   },
-  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 정리] 때 WBS 에 반영)"); },
-  // 단계(L2)가 생기거나 연결 · 유형이 바뀌는 모든 길(엑셀 올리기 · 붙여넣기 · 양식 · 이동 · 매핑 · 유형 바꾸기 · 가중치 정리)이 부르는 한 곳:
+  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 맞추기] 때 WBS 에 반영)"); },
+  // 단계(L2)가 생기거나 연결 · 유형이 바뀌는 모든 길(엑셀 올리기 · 붙여넣기 · 양식 · 이동 · 매핑 · 유형 바꾸기 · 가중치 맞추기)이 부르는 한 곳:
   //  표준 단계 연결 → 단계 가중치 = 유형 설정 값. 고칠 수 없는 서브시스템(담당 밖 · 체크아웃 안 함)은 그대로. 돌려줌: 가중치가 바뀐 단계 수
   linkPhases(systems, data) {
     const rows = data || wbsData;
@@ -120,17 +120,34 @@ var WbsWeight = {
     if (n && !data) showToast(I18N.tf("⚖️ 단계 가중치 {n}건을 프로젝트 설정의 유형 값으로 맞췄습니다.", { n }));
     return n;
   },
-  // 유형 설정의 단계 가중치를 고친 뒤: WBS 와 달라졌으면 알림 (진척률은 [가중치 정리] · 엑셀 업로드 때 바뀜)
+  // 유형 설정의 단계 가중치를 고친 뒤: WBS 와 달라졌으면 알림 (진척률은 [가중치 맞추기] · 엑셀 업로드 때 바뀜)
   typeWeightChanged() {
     const n = [...this.phaseIssues(wbsData).values()].filter(l => l.some(x => x.k === "type")).length;
-    if (n) showToast(I18N.tf("⚖️ WBS 의 단계 가중치 {n}건이 설정과 다릅니다. [WBS › ⚖️ 가중치 정리]를 누르면 진척률에 반영됩니다.", { n }), "warning");
+    if (n) showToast(I18N.tf("⚖️ WBS 의 단계 가중치 {n}건이 설정과 다릅니다. [WBS › ⚖️ 가중치 맞추기]를 누르면 진척률에 반영됩니다.", { n }), "warning");
   },
-  // [⚖️ 가중치 정리] 버튼: 단계 가중치를 유형 설정 값으로 맞추고 정리 창을 엶
+  // [⚖️ 가중치 맞추기] 버튼: 창만 엶 — 무엇이 바뀌는지 먼저 보이고, [N건 맞추기]를 눌러야 바뀜
   tidy() {
     if (WBSEngine.weightMode() === "MANUAL") return this.runFix();
-    const sys = wbsVal("wbsSubsystemFilter", "ALL");
-    if (this.linkPhases(sys === "ALL" ? null : [sys])) rebuildAll();
     this.openTools();
+  },
+  // 창이 다루는 서브시스템 = 맨 위 조회 범위 · WBS 화면 필터 안
+  _scope() {
+    const d = wbsVal("wbsDomainFilter", "ALL"), f = wbsVal("wbsSubsystemFilter", "ALL");
+    const systems = [...new Set((wbsData || []).map(t => String(t.system || "").trim()))].filter(s => s && Scope.match(s, d, f));
+    const label = f !== "ALL" ? I18N.tf("[{s}] 서브시스템", { s: f }) : Scope.isAll() && d === "ALL" ? I18N.t("전체 서브시스템") : I18N.tf("서브시스템 {n}개", { n: systems.length });
+    return { systems, label, has: s => systems.includes(String(s || "").trim()) };
+  },
+  // 맞출 단계 (고칠 수 있는 서브시스템) · 맞출 수 없는 단계 (담당 밖 · 체크아웃 안 함)
+  matchPlan(systems) {
+    const plan = [], blocked = [];
+    (systems || []).forEach(s => { const p = WBSEngine.phaseWeightPlan(wbsData, s); (Permission.canEditPlan({ system: s }) && MergeTable.holds(s) ? plan : blocked).push(...p); });
+    return { plan, blocked };
+  },
+  // [N건 맞추기]
+  matchPhases(systems) {
+    const n = this.linkPhases(systems);
+    if (n) rebuildAll();
+    return n;
   },
   count(data) { return this.check(data).groups.length; },
 
@@ -361,124 +378,123 @@ var WbsWeight = {
     el.style.display = c ? "inline-flex" : "none";
     el.textContent = `가중치 ${c}건`;
   },
-  // [⚖️ 가중치 정리] (자동 보정 모드 — 수동 모드는 runFix): 단계 가중치 점검 · 다시 정하기, Task 점수 채우기 · 초기화, 장기 Task
+  // [⚖️ 가중치 맞추기] 창 (자동 보정 모드 — 수동 모드는 runFix): 위 = 단계 가중치를 설정에 맞추기(바뀔 값 → 누르면 바뀜), 아래 접힘 = 단계 연결 · Task 가중치 도구
   openTools(minDays) {
     if (WBSEngine.weightMode() === "MANUAL") return this.runFix();
     const old = document.getElementById("wbsWeightToolsModal");
     if (old) old.remove();
-    const threshold = Math.max(1, parseInt(minDays, 10) || 30);
-    const sys = /** @type {any} */ (document.getElementById("wbsSubsystemFilter"))?.value || "ALL";
-    const scopeLabel = sys === "ALL" ? I18N.t("전체 서브시스템") : I18N.tf("[{s}] 서브시스템", { s: sys });
-    const inScope = r => sys === "ALL" || this._sys(r) === sys;
-    const data = wbsData || [];
-    const leaves = data.filter(r => r.isLeaf && (r.level || 1) > 2 && inScope(r));
-    const missingCnt = leaves.filter(r => r.weightScore === undefined || r.weightScore === null || r.weightScore === "").length;
-    const longTasks = leaves.filter(r => (r._effDays || 0) >= threshold).sort((a, b) => (b._effDays || 0) - (a._effDays || 0));
-    const issues = this.phaseIssues(data), warn = this.warnMap(data);
-    const phases = data.filter(r => (r.level || 1) <= 2 && inScope(r));
-    const esc = escapeHtml;
-    const phaseRows = phases.map(t => {
-      const idx = data.indexOf(t), msg = warn.get(t) || "";
-      return `<tr class="${(t.level || 1) === 1 ? "wwt-l1" : ""}">
-        <td class="u-tc" data-i18n-skip>${esc(t.system)}</td><td class="u-tc">L${t.level || 1}</td><td data-i18n-skip>${esc(t.name)}</td>
-        <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.1" value="${esc(t.weight)}" placeholder="1" data-wwt-phase="${idx}"${(t.level || 1) === 1 ? "" : ` readonly title="${escapeAttr(this.phaseTip())}"`} class="wbs-in-w${msg ? " weight-warn" : ""}"></td>
-        <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td>
-        <td class="wwt-msg">${esc(msg)}</td></tr>`;
-    }).join("") || `<tr><td colspan="6" class="u-tc u-c-muted">${esc(I18N.t("단계 행이 없습니다."))}</td></tr>`;
-    let issueCnt = 0;
-    issues.forEach((l, t) => { if (inScope(t)) issueCnt++; });
-    const longRows = longTasks.length ? longTasks.map(t => {
-      const idx = data.indexOf(t);
-      return `<tr>
-        <td class="u-tc"><input type="checkbox" class="wwt-long-chk" data-wwt-chk="${idx}" checked></td>
-        <td class="u-tc"><b data-i18n-skip>${esc(t.system)}</b></td><td class="u-tc"><code>${esc(t.id)}</code></td><td data-i18n-skip>${esc(t.name)}</td>
-        <td class="u-tr wbs-num-cell">${t._effDays || 1}</td>
-        <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(t).toFixed(2)}" data-wwt-idx="${idx}" class="wbs-in-w wbs-in-score"></td>
-        <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td></tr>`;
-    }).join("") : `<tr><td colspan="7" class="u-tc u-c-muted">${esc(I18N.tf("{n}일 이상인 장기 최하위 Task가 없습니다.", { n: threshold }))}</td></tr>`;
-
+    const threshold = Math.max(1, parseInt(minDays, 10) || 30), sc = this._scope();
     const modal = document.createElement("div");
     modal.id = "wbsWeightToolsModal";
     modal.className = "wwt-overlay";
     modal.innerHTML = `
       <div class="wwt-dialog" role="dialog" aria-modal="true">
-        <div class="wwt-head"><b class="wwt-title">⚖️ 가중치 정리 (${esc(scopeLabel)})</b><button type="button" class="btn btn-sm btn-ico" data-btn="close" id="wwtClose" title="닫기" aria-label="닫기">✕</button></div>
-        <div class="wwt-body">
-          <div class="wwt-box wwt-row"><div><b>0. 단계 매핑 (L2 ↔ 유형의 표준 단계)</b><div class="wwt-note">단계 가중치 · 단계 진척은 이 연결로 계산합니다. ⚠️ 표시는 연결이 맞지 않는 서브시스템 — 눌러서 고르세요.</div></div>
-            <div class="wwt-actions">${WbsPhaseMap.summaryHtml()}</div></div>
-          <div class="wwt-box">
-            <div class="wwt-row"><div><b>1. 단계(L1 · L2) 가중치</b> ${issueCnt ? `<span class="wwt-bad">${esc(I18N.tf("점검 {n}건", { n: issueCnt }))}</span>` : `<span class="wwt-ok">${esc(I18N.t("문제 없음"))}</span>`}
-              <div class="wwt-note">단계(L2)의 몫은 [프로젝트 설정 › Phase · 산출물]에서 정한 유형의 단계 가중치입니다. 이 창을 열 때와 엑셀을 올릴 때 WBS 에 맞춥니다 (Task 가중치 · 일정은 그대로).</div></div></div>
-            <div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th>서브시스템</th><th>레벨</th><th>이름</th><th>가중치</th><th>보정가중치</th><th>점검</th></tr></thead><tbody>${phaseRows}</tbody></table></div>
-          </div>
-          <div class="wwt-box wwt-row">
-            <div><b>2. 빈 Task 가중치 1.00으로 채우기</b><div class="wwt-note">${esc(I18N.tf("미입력 최하위 Task {n}건을 기본값 1.00으로 채웁니다.", { n: missingCnt }))}</div></div>
-            <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtFillMissing">적용</button>
-          </div>
-          <div class="wwt-box wwt-row">
-            <div><b>3. Task 가중치 전체 1.00 초기화</b><div class="wwt-note">${esc(I18N.tf("최하위 Task {n}건의 가중치를 모두 1.00으로 되돌립니다 (단계 가중치는 1번에서).", { n: leaves.length }))}</div></div>
-            <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtResetAll">적용</button>
-          </div>
-          <div class="wwt-box">
-            <div class="wwt-row"><div><b>${esc(I18N.tf("4. 장기 Task 점검 목록 ({n}건)", { n: longTasks.length }))}</b><div class="wwt-note">소요일수가 긴 Task를 확인하고 개별 수정하거나, 체크한 항목에 일괄 가중치를 적용합니다.</div></div>
-              <div class="wwt-actions"><label>기준:</label><input type="number" id="wwtDaysThreshold" min="1" step="5" value="${threshold}" class="wwt-num"><span>일 이상</span>
-                <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtRefreshLong">조회</button>
-                <label>일괄 가중치:</label><input type="number" id="wwtBulkVal" min="0" step="0.25" placeholder="0.50" class="wwt-num">
-                <button type="button" class="btn btn-sm" data-btn="refresh" id="wwtBulkApply"${longTasks.length ? "" : " disabled"}>적용</button></div></div>
-            <div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th><input type="checkbox" id="wwtChkAll" checked title="전체 선택"></th><th>서브시스템</th><th>ID</th><th>작업명</th><th>소요일수</th><th>가중치</th><th>보정가중치</th></tr></thead><tbody>${longRows}</tbody></table></div>
-          </div>
-        </div>
+        <div class="wwt-head"><b class="wwt-title">${escapeHtml(I18N.tf("⚖️ 가중치 맞추기 ({s})", { s: sc.label }))}</b><button type="button" class="btn btn-sm btn-ico" data-btn="close" data-wwt="close" title="닫기" aria-label="닫기">✕</button></div>
+        <div class="wwt-body">${this._matchHtml(sc)}${this._mapHtml(sc)}${this._taskToolsHtml(sc, threshold)}</div>
       </div>`;
     document.body.appendChild(modal);
-    if (ButtonStandard.apply) ButtonStandard.apply(modal);
+    ButtonStandard.apply(modal);
     I18N.translateTree(modal);
-    const $ = /** @type {(sel: string) => any} */ (sel => modal.querySelector(sel));
     const close = () => modal.remove();
-    const reopen = () => this.openTools(threshold);
-    $("#wwtClose").onclick = close;
-    modal.onclick = e => { if (e.target === modal) close(); };
-    $("#wwtFillMissing").onclick = () => {
-      const n = this.fillMissingScores(sys);
-      close();
-      showToast(I18N.tf("⚖️ 빈 가중치 {n}건을 1.00으로 적용했습니다.", { n }));
-    };
-    $("#wwtResetAll").onclick = () => {
-      leaves.forEach(c => { c.weightScore = 1; });
-      rebuildAll(); close();
-      showToast(I18N.tf("↩️ {scope} 최하위 Task {n}건의 가중치를 1.00으로 초기화했습니다.", { scope: scopeLabel, n: leaves.length }));
-    };
-    $("#wwtRefreshLong").onclick = () => this.openTools(parseInt($("#wwtDaysThreshold")?.value, 10) || 30);
-    const chkAll = $("#wwtChkAll");
-    if (chkAll) chkAll.onchange = () => modal.querySelectorAll(".wwt-long-chk").forEach((/** @type {any} */ c) => { c.checked = chkAll.checked; });
-    const bulkBtn = $("#wwtBulkApply");
-    if (bulkBtn) {
-      bulkBtn.onclick = () => {
-        const raw = ($("#wwtBulkVal")?.value || "").trim();
-        if (raw === "") { showToast(I18N.t("⚠️ 일괄 적용할 가중치 숫자를 입력하세요."), "warning"); return; }
-        const v = Math.max(0, Math.round((parseFloat(raw) || 0) * 100) / 100);
-        const idxs = [...modal.querySelectorAll(".wwt-long-chk:checked")].map(c => parseInt(c.getAttribute("data-wwt-chk"), 10)).filter(n => !isNaN(n));
-        if (!idxs.length) { showToast(I18N.t("⚠️ 적용할 장기 Task를 1건 이상 선택하세요."), "warning"); return; }
-        idxs.forEach(i => { if (wbsData[i]) wbsData[i].weightScore = v; });
+    const done = msg => { close(); if (msg) showToast(msg); };
+    const leaves = this._scopeLeaves(sc);
+    const acts = {
+      close,
+      match: () => { const n = this.matchPhases(sc.systems); done(n ? "" : I18N.t("바꿀 단계 가중치가 없습니다.")); },
+      fill: () => { const n = this.fillMissingScores(leaves); done(I18N.tf("⚖️ 빈 가중치 {n}건을 1.00으로 채웠습니다.", { n })); },
+      reset: () => openConfirmDialog(I18N.tf("{scope} 최하위 Task {n}건의 가중치를 모두 1.00으로 바꿉니다. 직접 정한 가중치가 사라집니다.", { scope: sc.label, n: leaves.length }), () => {
+        leaves.forEach(c => { c.weightScore = 1; });
         rebuildAll();
-        showToast(I18N.tf("⚖️ 선택한 장기 Task {n}건의 가중치를 {v}로 일괄 적용했습니다.", { n: idxs.length, v: v.toFixed(2) }));
-        reopen();
-      };
-    }
+        done(I18N.tf("↩️ {scope} 최하위 Task {n}건의 가중치를 1.00으로 바꿨습니다.", { scope: sc.label, n: leaves.length }));
+      }, { ok: I18N.t("모두 1.00으로"), kind: "danger" }),
+      long: () => this.openTools(parseInt(/** @type {any} */ (modal.querySelector("#wwtDaysThreshold"))?.value, 10) || 30),
+      bulk: () => this._bulkLong(modal, threshold)
+    };
+    modal.onclick = e => {
+      if (e.target === modal) return close();
+      const b = /** @type {HTMLElement} */ (e.target).closest("[data-wwt]");
+      const f = b && acts[b.getAttribute("data-wwt")];
+      if (f) f();
+    };
+    const all = /** @type {any} */ (modal.querySelector("#wwtChkAll"));
+    if (all) all.onchange = () => modal.querySelectorAll(".wwt-long-chk").forEach((/** @type {any} */ c) => { c.checked = all.checked; });
     modal.addEventListener("change", e => {
-      const t = /** @type {HTMLInputElement} */ (e.target);
-      const ph = t && t.getAttribute && t.getAttribute("data-wwt-phase");
-      if (ph !== null && ph !== "") { this.setPhase(parseInt(ph, 10), t.value); return reopen(); }
-      const idxAttr = t && t.getAttribute && t.getAttribute("data-wwt-idx");
-      if (idxAttr !== null && idxAttr !== "") { this.setScore(parseInt(idxAttr, 10), t.value); reopen(); }
+      const t = /** @type {HTMLInputElement} */ (e.target), i = t.getAttribute && t.getAttribute("data-wwt-idx");
+      if (i !== null && i !== "") { this.setScore(parseInt(i, 10), t.value); this._keepOpen(modal, threshold); }
     });
   },
-  fillMissingScores(sys) {
+  _keepOpen(modal, threshold) {
+    const open = modal.querySelector("details.wwt-tools[open]");
+    this.openTools(threshold);
+    if (open) document.querySelector("#wbsWeightToolsModal details.wwt-tools")?.setAttribute("open", "");
+  },
+  _scopeLeaves(sc) { return (wbsData || []).filter(r => r.isLeaf && (r.level || 1) > 2 && sc.has(r.system)); },
+  // 위: 다른 단계 → 바뀔 값 · 전체 진척률 전/후 · 바뀌지 않는 것 · [N건 맞추기]
+  _matchHtml(sc) {
+    const esc = escapeHtml, { plan, blocked } = this.matchPlan(sc.systems), n = plan.length;
+    let other = 0;
+    this.phaseIssues(wbsData).forEach((l, t) => { if (sc.has(t.system) && l.some(x => x.k !== "type")) other++; });
+    const rows = plan.map(x => `<tr><td class="u-tc" data-i18n-skip>${esc(x.sys)}</td><td data-i18n-skip>${esc(x.row.name)}</td>
+      <td class="u-tr wbs-num-cell">${esc(x.now === undefined || x.now === "" ? "-" : x.now)}</td><td class="u-tc">→</td><td class="u-tr wbs-num-cell"><b>${esc(x.want)}</b></td></tr>`).join("");
+    const tot = n ? WBSEngine.phasePlanTotals(wbsData, plan) : null;
+    const fmt = v => `${v.toFixed(1)}%`;
+    return `<div class="wwt-box">
+      <div class="wwt-lead">${n ? esc(I18N.tf("WBS 의 단계 가중치 {n}건이 프로젝트 설정과 다릅니다.", { n })) : `<span class="wwt-ok">${esc(I18N.t("✅ 단계 가중치가 모두 프로젝트 설정과 같습니다."))}</span>`}</div>
+      ${n ? `<div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th>서브시스템</th><th>단계</th><th>지금 값</th><th></th><th>바뀔 값</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="wwt-total">${esc(I18N.tf("전체 진척률 — 계획 {a} → {b} · 실적 {c} → {d}", { a: fmt(tot.before.plan), b: fmt(tot.after.plan), c: fmt(tot.before.actual), d: fmt(tot.after.actual) }))}</div>` : ""}
+      ${blocked.length ? `<div class="wwt-note wwt-warn">${esc(I18N.tf("⛔ 담당 밖이거나 체크아웃하지 않은 서브시스템의 {n}건은 맞출 수 없습니다.", { n: blocked.length }))}</div>` : ""}
+      ${other ? `<div class="wwt-note">${esc(I18N.tf("그 밖의 점검 {n}건(가중치 0 · 단계 수)은 WBS 표의 ⚠️ 표시에서 확인하세요.", { n: other }))}</div>` : ""}
+      <div class="wwt-note">${esc(I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다. 바뀌지 않음: Task 이름 · 일정 · 실적 · Task 가중치"))}</div>
+      <div class="wwt-foot">${n ? `<button type="button" class="btn btn-sm" data-btn="save" data-wwt="match">${esc(I18N.tf("{n}건 맞추기", { n }))}</button>` : ""}<button type="button" class="btn btn-sm" data-btn="cancel" data-wwt="close">닫기</button></div>
+    </div>`;
+  },
+  // 접힘: 단계 연결 (맞지 않는 서브시스템이 있으면 펼쳐 둠)
+  _mapHtml(sc) {
+    const bad = sc.systems.filter(s => wbsData.some(t => t.system === s && t.level === 2) && !WBSEngine.phaseMapState(s, wbsData).ok).length;
+    return `<details class="wwt-box"${bad ? " open" : ""}><summary><b>단계 연결 (L2 ↔ 유형의 표준 단계)</b> ${bad ? `<span class="wwt-bad">${escapeHtml(I18N.tf("맞지 않음 {n}", { n: bad }))}</span>` : `<span class="wwt-ok">${escapeHtml(I18N.t("문제 없음"))}</span>`}</summary>
+      <div class="wwt-note">단계 가중치 · 단계 진척은 이 연결로 계산합니다. ⚠️ 표시는 연결이 맞지 않는 서브시스템 — 눌러서 고르세요.</div>
+      <div class="wwt-actions">${WbsPhaseMap.summaryHtml(sc.systems)}</div></details>`;
+  },
+  // 접힘: Task 가중치 도구 (빈 칸 채우기 · 모두 1.00 · 긴 Task 점검)
+  _taskToolsHtml(sc, threshold) {
+    const esc = escapeHtml, data = wbsData || [], leaves = this._scopeLeaves(sc);
+    const missing = leaves.filter(r => r.weightScore === undefined || r.weightScore === null || r.weightScore === "").length;
+    const longTasks = leaves.filter(r => (r._effDays || 0) >= threshold).sort((a, b) => (b._effDays || 0) - (a._effDays || 0));
+    const longRows = longTasks.length ? longTasks.map(t => `<tr>
+        <td class="u-tc"><input type="checkbox" class="wwt-long-chk" data-wwt-chk="${data.indexOf(t)}" checked></td>
+        <td class="u-tc"><b data-i18n-skip>${esc(t.system)}</b></td><td class="u-tc"><code>${esc(t.id)}</code></td><td data-i18n-skip>${esc(t.name)}</td>
+        <td class="u-tr wbs-num-cell">${t._effDays || 1}</td>
+        <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(t).toFixed(2)}" data-wwt-idx="${data.indexOf(t)}" class="wbs-in-w wbs-in-score"></td>
+        <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td></tr>`).join("")
+      : `<tr><td colspan="7" class="u-tc u-c-muted">${esc(I18N.tf("{n}일 이상인 장기 최하위 Task가 없습니다.", { n: threshold }))}</td></tr>`;
+    return `<details class="wwt-box wwt-tools"><summary><b>Task 가중치 도구</b> <span class="wwt-note">${esc(I18N.tf("최하위 Task {n}건", { n: leaves.length }))}</span></summary>
+      <div class="wwt-row"><div>빈 Task 가중치 채우기<div class="wwt-note">${esc(I18N.tf("가중치를 적지 않은 최하위 Task {n}건에 기본값 1.00을 넣습니다.", { n: missing }))}</div></div>
+        <button type="button" class="btn btn-sm" data-btn="neutral" data-wwt="fill"${missing ? "" : " disabled"}>${esc(I18N.tf("{n}건 1.00으로 채우기", { n: missing }))}</button></div>
+      <div class="wwt-row"><div>Task 가중치 모두 1.00으로<div class="wwt-note">직접 정한 Task 가중치를 모두 기본값으로 되돌립니다 (단계 가중치는 그대로).</div></div>
+        <button type="button" class="btn btn-sm" data-btn="danger" data-wwt="reset"${leaves.length ? "" : " disabled"}>${esc(I18N.tf("{n}건 모두 1.00으로", { n: leaves.length }))}</button></div>
+      <div class="wwt-row"><div>${esc(I18N.tf("긴 Task 점검 ({n}건)", { n: longTasks.length }))}<div class="wwt-note">소요일수가 긴 Task를 확인하고 하나씩 고치거나, 체크한 Task 에 같은 가중치를 넣습니다.</div></div>
+        <div class="wwt-actions"><label>기준:</label><input type="number" id="wwtDaysThreshold" min="1" step="5" value="${threshold}" class="wwt-num"><span>일 이상</span>
+          <button type="button" class="btn btn-sm" data-btn="refresh" data-wwt="long">조회</button>
+          <label>가중치:</label><input type="number" id="wwtBulkVal" min="0" step="0.25" placeholder="0.50" class="wwt-num">
+          <button type="button" class="btn btn-sm" data-btn="neutral" data-wwt="bulk"${longTasks.length ? "" : " disabled"}>체크한 Task 에 넣기</button></div></div>
+      <div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th><input type="checkbox" id="wwtChkAll" checked title="전체 선택"></th><th>서브시스템</th><th>ID</th><th>작업명</th><th>소요일수</th><th>가중치</th><th>보정가중치</th></tr></thead><tbody>${longRows}</tbody></table></div>
+    </details>`;
+  },
+  _bulkLong(modal, threshold) {
+    const raw = String(/** @type {any} */ (modal.querySelector("#wwtBulkVal"))?.value || "").trim();
+    if (raw === "") return showToast(I18N.t("⚠️ 일괄 적용할 가중치 숫자를 입력하세요."), "warning");
+    const v = Math.max(0, Math.round((NumUtil.or(raw, 0)) * 100) / 100);
+    const idxs = [...modal.querySelectorAll(".wwt-long-chk:checked")].map(c => parseInt(c.getAttribute("data-wwt-chk"), 10)).filter(n => !isNaN(n));
+    if (!idxs.length) return showToast(I18N.t("⚠️ 적용할 장기 Task를 1건 이상 선택하세요."), "warning");
+    idxs.forEach(i => { if (wbsData[i]) wbsData[i].weightScore = v; });
+    rebuildAll();
+    showToast(I18N.tf("⚖️ 선택한 장기 Task {n}건의 가중치를 {v}로 일괄 적용했습니다.", { n: idxs.length, v: v.toFixed(2) }));
+    this._keepOpen(modal, threshold);
+  },
+  // 가중치를 적지 않은 최하위 Task → 1.00 (rows: 창의 범위) → 채운 수
+  fillMissingScores(rows) {
     let n = 0;
-    (wbsData || []).forEach(r => {
-      if (!r.isLeaf) return;
-      if (sys && sys !== "ALL" && String(r.system || "").trim() !== sys) return;
-      if (r.weightScore === undefined || r.weightScore === null || r.weightScore === "") { r.weightScore = 1; n++; }
-    });
+    (rows || []).forEach(r => { if (r.isLeaf && (r.weightScore === undefined || r.weightScore === null || r.weightScore === "")) { r.weightScore = 1; n++; } });
     if (n) rebuildAll();
     return n;
   }

@@ -1,6 +1,6 @@
 // =============================================================================
 // 단계 매핑 창 — 서브시스템의 L2 Task 마다 유형의 표준 단계를 고름 (1:1). 계산은 phase-map.js (WBSEngine)
-//  - 여는 곳: 엑셀 올리기 · 붙여넣기 · 유형 바꾸기 뒤(맞지 않을 때만 — check / change), [⚖️ 가중치 정리], L2 상세 패널
+//  - 여는 곳: 엑셀 올리기 · 붙여넣기 · 유형 바꾸기 뒤(맞지 않을 때만 — check / change), [⚖️ 가중치 맞추기], L2 상세 패널
 //  - 단계 수가 다르면 그 유형으로는 맞출 수 없음 → 단계 수가 같은 다른 유형을 추천하고 여기서 바로 바꿈
 //  - 단계를 L2 로 만드는 가이드: 「L1 = 서브시스템, L2 = 유형의 단계(하나씩, 순서대로), 그 아래 L3~L5 = 실제 Task」
 // =============================================================================
@@ -123,9 +123,9 @@ var WbsPhaseMap = {
     } finally { this._busy = false; }
     this.open(this._sys);
   },
-  // [⚖️ 가중치 정리] 안의 한 줄 요약: 서브시스템별 상태 + [매핑]
-  summaryHtml() {
-    const systems = [...new Set(wbsData.filter(t => t.level === 2).map(t => t.system))];
+  // [⚖️ 가중치 맞추기] 창 안의 한 줄 요약: 서브시스템별 상태 + [매핑]
+  summaryHtml(within) {
+    const systems = [...new Set(wbsData.filter(t => t.level === 2 && (!within || within.includes(t.system))).map(t => t.system))];
     return systems.map(s => {
       const st = WBSEngine.phaseMapState(s, wbsData);
       return `<button type="button" class="btn btn-sm${st.ok ? "" : " pmap-bad"}" data-click="WbsPhaseMap.open" data-click-args="${UiEvents.args(s)}">${st.ok ? "✅" : "⚠️"} ${escapeHtml(s)}</button>`;

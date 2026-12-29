@@ -146,8 +146,9 @@ Object.assign(WBSEngine, {
     });
     return out;
   },
-  // 그 서브시스템의 단계 가중치를 유형 설정 값으로 → 바뀐 단계 수 (비율이 같은 묶음은 그대로)
-  applyPhaseWeights(data, sys) {
+  // 단계 가중치를 유형 설정에 맞추면 바뀌는 줄 (보여 주기만 — 자료는 그대로) → [{ row, sys, now, want }]
+  //  비율이 다른 L1 묶음만 그 묶음의 단계를 모두 설정 값으로 (비율이 같은 묶음은 그대로)
+  phaseWeightPlan(data, sys) {
     const groups = [];
     let l1 = null;
     (data || []).forEach(t => {
@@ -156,11 +157,34 @@ Object.assign(WBSEngine, {
       if (lv === 1) { l1 = []; groups.push(l1); }
       else if (lv === 2) { if (!l1) { l1 = []; groups.push(l1); } l1.push(t); }
     });
-    const ws = this.phaseTypeWeights(groups.flat(), this.phasesOfSystem(sys)), gap = this.phaseWeightGap(groups, ws);
-    if (!gap.size) return 0;
+    const ws = this.phaseTypeWeights(groups.flat(), this.phasesOfSystem(sys)), gap = this.phaseWeightGap(groups, ws), out = [];
+    if (!gap.size) return out;
     let at = 0;
-    groups.forEach(rows => { const want = ws.slice(at, at += rows.length); if (rows.some(t => gap.has(t))) rows.forEach((t, i) => { t.weight = want[i]; }); });
-    return gap.size;
+    groups.forEach(rows => {
+      const want = ws.slice(at, at += rows.length);
+      if (rows.some(t => gap.has(t))) rows.forEach((t, i) => { if (this.manualWOf(t) !== want[i]) out.push({ row: t, sys, now: t.weight, want: want[i] }); });
+    });
+    return out;
+  },
+  // 그 서브시스템의 단계 가중치를 유형 설정 값으로 → 바뀐 단계 수
+  applyPhaseWeights(data, sys) {
+    const plan = this.phaseWeightPlan(data, sys);
+    plan.forEach(x => { x.row.weight = x.want; });
+    return plan.length;
+  },
+  // 맞추기 전 · 뒤의 전체 진척률 (계획 · 실적) — 자료를 고치지 않고 사본으로 셈. plan = phaseWeightPlan 들을 이은 목록
+  phasePlanTotals(data, plan) {
+    const want = new Map((plan || []).map(x => [x.row, x.want]));
+    const run = apply => {
+      const copy = (data || []).filter(Boolean).map(t => Object.assign({}, t, apply && want.has(t) ? { weight: want.get(t) } : {}));
+      this.markLeafNodes(copy);
+      this.calculatePlanProgress(copy, (this._cfg() || {}).reportDate || "");
+      this.rollup(copy);
+      let p = 0, a = 0;
+      this.rootShares(copy.filter(t => (parseInt(t.level, 10) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
+      return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+    };
+    return { before: run(false), after: run(true) };
   },
   // 산출물의 단계 = 그 서브시스템 유형의 표준 단계 (phaseKey) — 보이는 단계 이름은 늘 표준 단계 이름
   //  연결이 있으면 이름을 표준 이름으로 맞추고, 없으면 이름이 단계 하나와만 맞을 때 연결 (같은 이름 → 서로 포함). 맞지 않으면 글자 그대로 → 바꾼 수
