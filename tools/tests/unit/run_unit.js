@@ -255,9 +255,16 @@ function eq(name, got, want) {
   eq("phaseWeightIssues: phase count differs from the type", kinds(rows([1, 1]), () => [{}, {}, {}, {}])[0], "count2/4");
   eq("phaseWeightIssues: each subsystem is its own group", kinds(rows([1, 1]).concat(rows([0, 1], "B")))[4], "zero");
   const ph = [{ name: "요구사항정의", weight: 20, keywords: ["요구사항", "정의"] }, { name: "과제요구사항 개발", weight: 40, keywords: ["개발"] }, { name: "이행/안정화", weight: 15, keywords: ["이행"] }];
-  eq("phaseWeightsFromType: same name first, then keyword; unknown = average of found",
-    E.phaseWeightsFromType([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
-  eq("phaseWeightsFromType: nothing found -> 1", E.phaseWeightsFromType([{ name: "x" }, { name: "y" }], ph), [1, 1]);
+  eq("phaseTypeWeights: same name first, then keyword; unknown = average of found",
+    E.phaseTypeWeights([{ name: "과제요구사항 개발" }, { name: "요구사항정의" }, { name: "이행 준비" }, { name: "기타" }], ph), [40, 20, 15, 25]);
+  eq("phaseTypeWeights: nothing found or no weight in the type -> null", [E.phaseTypeWeights([{ name: "x" }, { name: "y" }], ph), E.phaseTypeWeights([{ name: "a" }], [{ name: "a" }])], [null, null]);
+  eq("phaseTypeWeights: a phase set to 0 in the type stays 0", E.phaseTypeWeights([{ name: "요구사항정의" }, { name: "보증" }], ph.concat({ name: "보증", weight: 0 })), [20, 0]);
+  const gap = (gs, ws) => [...E.phaseWeightGap(gs.map(g => g.map(w => ({ weight: w }))), ws).values()];
+  eq("phaseWeightGap: same ratio is no gap (sum 100, 50 or two L1), a changed type is", [gap([[20, 40, 25, 15]], [20, 40, 25, 15]), gap([[10, 20, 12.5, 7.5]], [20, 40, 25, 15]), gap([[20, 40], [25, 15]], [20, 40, 25, 15]), gap([[1, 1]], [30, 70]), gap([[1, 1]], null)], [[], [], [], [30, 70], []]);
+  const d = rows([1, 1, 1]); d[1].name = "요구사항정의"; d[2].name = "과제요구사항 개발"; d[3].name = "이행 준비";
+  eq("phaseWeightIssues: differs from the type weight", kinds(d, () => ph), ["", "type", "type", "type"]);
+  E.phasesOfSystem = () => ph;
+  eq("applyPhaseWeights: takes the type weights, the second time nothing changes", [E.applyPhaseWeights(d, "A"), d.map(t => t.weight), E.applyPhaseWeights(d, "A"), kinds(d, () => ph)], [3, [100, 20, 40, 15], 0, ["", "", "", ""]]);
 }
 
 // ---- 상태 판정 한 곳 (Metrics.isDone · isDel · isProg · isHold · isReady — 행이나 값) ----

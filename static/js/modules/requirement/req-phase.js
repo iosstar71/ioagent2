@@ -57,6 +57,7 @@ var ReqPhaseManager = {
       else projectConfig.reqSdlcPhases[idx][field] = val;
       this.renderTable();
       MasterSyncEngine.syncAll(false, "req-phase-update");
+      if (field === "weight") WbsWeight.typeWeightChanged();
     }
   },
 

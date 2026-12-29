@@ -16,10 +16,10 @@ DelivList.render = function () {
 
 // ---- 목록 규칙 (공통 기능 ListKit 이 부름 — 열 · 칸 · 붙여넣기 · 패널은 목록 정의 표 LISTS.deliv) ----
 Object.assign(DelivList, {
-  chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, r.status === "보완완료" || !!r.doneDate) ? "지연" : ""]; },
+  chipOf(r) { return [r.status || "작성전", StatusChips._late(r.dueDate, !Metrics.delivWaiting(r)) ? "지연" : ""]; },
   PHASES() { return WBSEngine.delivPhaseOptions(); },   // 표준 산출물과 같은 단계 목록 (한 곳)
   // 단계 · 서브시스템을 고치면 그 유형의 표준 단계로 다시 연결 (고른 이름이 기준)
-  afterSet(r, k) { if (k === "phase" || k === "system") { delete r.phaseKey; WBSEngine.fillDelivPhases([r]); } },
+  put(r, k, v) { r[k] = v; if (k === "phase" || k === "system") { delete r.phaseKey; WBSEngine.fillDelivPhases([r]); } },
   nextId() { return deliverablesData.reduce((m, d) => Math.max(m, parseInt(d.id, 10) || 0), 0) + 1; },
   // 엑셀에서 읽은 행: 차수는 「N차」로, Phase 가 없으면 차수에 맞춰
   fromExcel(r) {

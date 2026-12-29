@@ -79,6 +79,54 @@ Object.assign(WBSEngine, {
     });
     return n;
   },
+  // 단계(L2) 행 → 유형의 단계: 연결(phaseKey) 먼저, 연결이 없는 줄만 같은 이름 → 키워드 (한 단계는 한 번만, 없으면 null)
+  _phaseHits(rows, phases) {
+    const used = new Set(), nm = x => String((x && x.name) || "").trim(), hit = rows.map(() => null);
+    const pass = test => rows.forEach((t, i) => {
+      const p = hit[i] ? null : (phases || []).find(ph => !used.has(ph) && test(t, ph));
+      if (p) { used.add(p); hit[i] = p; }
+    });
+    pass((t, ph) => !!t.phaseKey && (this.phaseKey(ph) === t.phaseKey || ph.name === t.phaseKey));
+    pass((t, ph) => !t.phaseKey && nm(ph) === nm(t));
+    pass((t, ph) => !t.phaseKey && this.matchTaskToPhase({ name: t.name, level: 2 }, ph, []));
+    return hit;
+  },
+  // 단계 행들의 가중치 = 유형(SDLC · 개선과제) 설정의 단계 가중치 — 단계 가중치를 정하는 곳은 유형 설정 하나 (WBS 는 받아 씀)
+  //  설정에서 0 인 단계는 0(진척에서 뺌), 어느 단계인지 모르는 줄은 찾은 단계의 평균. 정할 수 없으면(하나도 못 찾음 · 모두 0) null
+  phaseTypeWeights(rows, phases) {
+    const ws = this._phaseHits(rows, phases).map(p => (p ? Math.max(0, parseFloat(p.weight) || 0) : null)), pos = ws.filter(w => w > 0);
+    if (!pos.length) return null;
+    const avg = Math.round(pos.reduce((a, b) => a + b, 0) / pos.length * 10) / 10;
+    return ws.map(w => (w === null ? avg : w));
+  },
+  // 비율이 설정과 다른 단계 행 → Map(행 → 설정 가중치). groups = L1 마다의 L2 행, ws = 모든 행의 설정 가중치(순서대로)
+  //  몫은 형제끼리 비율이므로 합이 달라도(100 · 50) 비율이 같으면 같은 것
+  phaseWeightGap(groups, ws) {
+    const out = new Map();
+    if (!ws) return out;
+    let at = 0;
+    groups.forEach(rows => {
+      const want = ws.slice(at, at += rows.length), now = rows.map(t => this.manualWOf(t)), sum = a => a.reduce((x, y) => x + y, 0), a = sum(now), b = sum(want);
+      if (b > 0) rows.forEach((t, i) => { if (!a || Math.abs(now[i] / a - want[i] / b) > 0.0015) out.set(t, want[i]); });
+    });
+    return out;
+  },
+  // 그 서브시스템의 단계 가중치를 유형 설정 값으로 → 바뀐 단계 수 (비율이 같은 묶음은 그대로)
+  applyPhaseWeights(data, sys) {
+    const groups = [];
+    let l1 = null;
+    (data || []).forEach(t => {
+      if (!t || t.system !== sys) return;
+      const lv = parseInt(t.level, 10) || 1;
+      if (lv === 1) { l1 = []; groups.push(l1); }
+      else if (lv === 2) { if (!l1) { l1 = []; groups.push(l1); } l1.push(t); }
+    });
+    const ws = this.phaseTypeWeights(groups.flat(), this.phasesOfSystem(sys)), gap = this.phaseWeightGap(groups, ws);
+    if (!gap.size) return 0;
+    let at = 0;
+    groups.forEach(rows => { const want = ws.slice(at, at += rows.length); if (rows.some(t => gap.has(t))) rows.forEach((t, i) => { t.weight = want[i]; }); });
+    return gap.size;
+  },
   // 산출물의 단계 = 그 서브시스템 유형의 표준 단계 (phaseKey) — 보이는 단계 이름은 늘 표준 단계 이름
   //  연결이 있으면 이름을 표준 이름으로 맞추고, 없으면 이름이 단계 하나와만 맞을 때 연결 (같은 이름 → 서로 포함). 맞지 않으면 글자 그대로 → 바꾼 수
   fillDelivPhases(list) {

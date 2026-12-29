@@ -233,6 +233,7 @@ var UiH = {
     const before = arr[idx][field];
     arr[idx][field] = value;
     if (name === "wbsData" && field === "aProg") fillActualDates(arr[idx], before);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
+    if (name === "wbsData" && field === "aEnd" && value && !Metrics.taskDoneDay(arr[idx])) showToast(I18N.tf("ℹ️ 실제 종료일을 넣었지만 실적이 {p}% 라 아직 완료가 아닙니다. 끝난 Task 면 실적을 100% 로 넣으세요.", { p: parseFloat(arr[idx].aProg) || 0 }));
     this._after(after);
     return true;
   },

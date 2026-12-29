@@ -80,9 +80,10 @@ var MailReport = {
       // 패치: 금주 진행/완료 & 이후 예정
       const pWk = PatchList.forWeek(wkStart, wkEnd, [sys], data.patches);
 
+      const doneInWeek = t => { const d = Metrics.taskDoneDay(t); return !!d && d >= recentStart && d <= wkEnd; };
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
         ? rep.currentWeekTasks.map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`)
-        : leaves.filter(t => Metrics.isProg(t) || (t.aEnd && t.aEnd >= recentStart && t.aEnd <= wkEnd)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
+        : leaves.filter(t => Metrics.isProg(t) || doneInWeek(t)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
       const nextTasks = (rep && Array.isArray(rep.nextWeekTasks) && rep.nextWeekTasks.length)
         ? rep.nextWeekTasks.map(t => t.name)
         : leaves.filter(t => !Metrics.isDone(t)).slice(0, 3).map(t => t.name);

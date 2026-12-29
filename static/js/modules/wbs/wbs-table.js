@@ -154,8 +154,8 @@ function wbsRowHtmlRaw(row, idx, ctx) {
           return `<input type="number" min="0" step="0.1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" ${wWarn.has(row) ? ` class="wbs-in-w weight-warn" title="${escapeAttr(wWarn.get(row))}"` : ` class="wbs-in-w" title="수동 가중치 (%)"`} data-change="WbsWeight.set" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
         if (row.level <= 2) {   // 서브시스템 · 단계의 몫 = 이 가중치(같은 묶음끼리 비율) — 하위 Task 점수 합은 툴팁으로
-          const sumTip = I18N.tf("단계 가중치 (같은 서브시스템 · 같은 레벨끼리 비율) · 하위 Task 가중치 합 {n}", { n: (row._sumWeight || 0).toFixed(2) });
-          return `<input type="number" min="0" step="0.1" placeholder="1"${Permission.canEditUpper(row.level) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" class="wbs-in-w wbs-in-phase${wWarn.has(row) ? " weight-warn" : ""}" title="${escapeAttr(wWarn.has(row) ? wWarn.get(row) : sumTip)}" data-change="WbsWeight.setPhase" data-change-args="${UiEvents.args(idx, "$value")}">`;
+          const sumTip = I18N.tf("단계 가중치 (같은 서브시스템 · 같은 레벨끼리 비율) · 하위 Task 가중치 합 {n}", { n: (row._sumWeight || 0).toFixed(2) }) + (row.level === 2 ? "\n" + WbsWeight.phaseTip() : "");
+          return `<input type="number" min="0" step="0.1" placeholder="1"${row.level === 1 && Permission.canEditUpper(1) ? "" : " readonly"} value="${row.weight === undefined || row.weight === null ? "" : row.weight}" class="wbs-in-w wbs-in-phase${wWarn.has(row) ? " weight-warn" : ""}" title="${escapeAttr(wWarn.has(row) ? wWarn.get(row) : sumTip)}" data-change="WbsWeight.setPhase" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
         if (isLeaf) {
           const sc = WBSEngine.scoreOf(row);

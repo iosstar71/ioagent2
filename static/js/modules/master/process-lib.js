@@ -159,6 +159,7 @@ var ProcessLib = {
       closeCustomSdlcModal();
       renderCustomSdlcCards();
       rebuildAll();
+      WbsWeight.typeWeightChanged();
       return showToast(`📅 [${t.name}] 단계별 가중치 · 계획 일정을 바꿨습니다. [저장]을 누르면 기록됩니다.`);
     }
     if (!this.isAdmin()) return showToast("🚫 SDLC 유형은 관리자만 바꿀 수 있습니다.");

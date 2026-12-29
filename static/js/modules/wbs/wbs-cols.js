@@ -14,7 +14,7 @@ var WbsCols = {
     { k: "level", label: "레벨", aliases: ["레벨 / 단계이동", "level", "lvl", "단계레벨", "계층", "레벨15"], num: true, excel: 8, sheet: { w: 60, xw: 8, type: "level" } },
     { k: "system", label: "서브시스템", aliases: ["서브시스템 (l1)", "서브시스템(l1)", "서브시스템명", "시스템", "파트", "system", "subsystem"], excel: 16, sheet: { w: 110, xw: 14, type: "system" } },
     { k: "name", label: "Task", aliases: ["작업명", "Task명", "태스크명", "task", "name", "과업명", "작업내용", "내용", "제목", "taskname"], excel: 34, sheet: { w: 260, xw: 36 } },
-    { k: "weight", label: "가중치(%)", aliases: ["가중치", "weight"], num: true, excel: 12 },
+    { k: "weight", label: "가중치(%)", aliases: ["weight"], num: true, excel: 12, value: t => (WbsCols._auto() && (parseInt(t.level, 10) || 1) > 2 ? "" : t.weight) },
     { k: "importance", label: "중요도", excel: 12 },
     { k: "reqId", label: "요구사항 ID", aliases: ["요구사항id", "req id", "reqid", "req", "요구사항", "REQ ID"], excel: 16, sheet: { w: 110, xw: 15 } },
     { k: "pStart", label: "계획 시작", aliases: ["계획시작일", "계획시작", "계획 시작일", "pstart", "시작일", "planstart"], excel: 16, sheet: { w: 105, xw: 13, type: "date" } },
@@ -41,7 +41,9 @@ var WbsCols = {
   label(k) { const c = this.col(k); return c ? c.label : k; },
   // 엑셀 열 (ExcelSync.sheetRows 모양)
   excelCols() { return this.COLS.filter(c => c.excel).map(c => Object.assign({ key: c.k, label: c.label, width: c.excel }, c.num ? { num: true } : {}, c.value ? { value: c.value } : {})); },
-  excelAliases() { const o = {}; this.COLS.filter(c => c.excel).forEach(c => { o[c.k] = [c.label].concat(c.aliases || []).map(a => a.toLowerCase()); }); return o; },
+  _auto() { return typeof projectConfig === "undefined" || WBSEngine.weightMode() !== "MANUAL"; },   // debt-ok: 파일을 읽을 때(install)는 프로젝트 자료가 아직 없음
+  //  「가중치」만 적힌 열: 자동 보정이면 Task 가중치(점수) — 붙여넣기와 같음, 수동이면 가중치(%)
+  excelAliases() { const o = {}; this.COLS.filter(c => c.excel).forEach(c => { o[c.k] = [c.label].concat(c.aliases || []).map(a => a.toLowerCase()); }); o[this._auto() ? "weightScore" : "weight"].push("가중치"); return o; },
   // 엑셀식 편집 열 (WbsSheetEditor 모양)
   sheetCols() {
     return this.SHEET.map(k => {

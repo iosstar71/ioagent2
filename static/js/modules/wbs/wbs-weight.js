@@ -89,6 +89,7 @@ var WbsWeight = {
     return (list || []).map(x => x.k === "zero" ? I18N.t("⚠️ 가중치 0 — 이 단계는 진척 계산에서 빠지고 다른 단계가 몫을 가져갑니다")
       : x.k === "allZero" ? I18N.t("⚠️ 단계 가중치가 모두 0 — 계획 기간 비율로 나눕니다")
       : x.k === "big" ? I18N.tf("⚠️ 다른 단계보다 {n}배 큼", { n: x.n })
+      : x.k === "type" ? I18N.tf("⚠️ 유형 설정의 단계 가중치({n})와 다름 — [⚖️ 가중치 정리]로 맞춤", { n: x.w })
       : I18N.tf("⚠️ 단계 {n}개 — 서브시스템 유형의 단계는 {m}개", { n: x.n, m: x.m })).join(" · ");
   },
   // 새 단계(L1 · L2) 행의 가중치: 같은 서브시스템 · 같은 레벨 형제의 평균 (없으면 1)
@@ -96,38 +97,40 @@ var WbsWeight = {
     const sib = (data || []).filter(t => t && t !== row && this._sys(t) === this._sys(row) && (t.level || 1) === (row.level || 1)).map(t => this.wOf(t)).filter(w => w > 0);
     return sib.length ? this.r1(sib.reduce((a, b) => a + b, 0) / sib.length) : 1;
   },
-  // 자동 모드의 L1 · L2 가중치 입력 (형제끼리 비율 — 하위 Task 점수에는 영향 없음). 빈 칸 = 1
+  // 자동 모드의 L1 가중치 입력 (한 서브시스템에 L1 이 여럿일 때의 비율). 빈 칸 = 1. 단계(L2)는 유형 설정에서만 정함
   setPhase(idx, value) {
     const row = wbsData[idx];
     if (!row || !Permission.canEditUpper(row.level)) return;
     if (WBSEngine.weightMode() === "MANUAL") return this.set(idx, value);
+    if (row.level !== 1) return showToast(this.phaseTip(), "warning");
     const raw = String(value === undefined || value === null ? "" : value).trim();
     row.weight = raw === "" ? 1 : this.r1(Math.max(0, parseFloat(raw) || 0));
     rebuildAll();
     showToast(I18N.tf("⚖️ [{id}] 단계 가중치 {w} · 보정가중치 {adj}%", { id: row.id, w: row.weight, adj: (row._adjPct || 0).toFixed(2) }));
   },
-  // 서브시스템의 L1 · L2 가중치 다시 정하기 — how: "type"(유형의 단계 가중치) · "equal"(모두 같게) · "ratio"(지금 비율 그대로)
-  //  L1 묶음은 100 을 나누고, L2 는 그 L1 가중치를 나눔 (합 검사와 맞음). 돌려줌: 바꾼 행 수
-  resetPhases(sys, how) {
-    const data = wbsData || [];
-    const systems = [...new Set(data.map(t => this._sys(t)))].filter(k => !sys || sys === "ALL" || k === sys);
-    let n = 0;
-    const put = (t, v) => { if (this.wOf(t) !== v || t.weight === "" || t.weight === undefined) n++; t.weight = v; };
-    systems.forEach(k => {
-      const roots = [];
-      data.forEach((t, i) => { if (this._sys(t) === k && (t.level || 1) === 1) roots.push(i); });
-      const rv = this._split(this.ROOT_TOTAL, how === "ratio" ? roots.map(j => this.wOf(data[j])) : roots.map(() => 1));
-      roots.forEach((j, r) => {
-        put(data[j], rv[r]);
-        const kids = this.childIdx(data, j);
-        if (!kids.length) return;
-        const basis = how === "type" ? WBSEngine.phaseWeightsFromType(kids.map(i => data[i]), WBSEngine.phasesOfSystem(k))
-          : how === "ratio" ? kids.map(i => this.wOf(data[i])) : kids.map(() => 1);
-        this._split(rv[r], basis).forEach((v, q) => put(data[kids[q]], v));
-      });
-    });
-    if (n) rebuildAll();
+  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 정리] 때 WBS 에 반영)"); },
+  // 단계(L2)가 생기거나 연결 · 유형이 바뀌는 모든 길(엑셀 올리기 · 붙여넣기 · 양식 · 이동 · 매핑 · 유형 바꾸기 · 가중치 정리)이 부르는 한 곳:
+  //  표준 단계 연결 → 단계 가중치 = 유형 설정 값. 고칠 수 없는 서브시스템(담당 밖 · 체크아웃 안 함)은 그대로. 돌려줌: 가중치가 바뀐 단계 수
+  linkPhases(systems, data) {
+    const rows = data || wbsData;
+    WBSEngine.fillPhaseKeys(rows);
+    if (WBSEngine.weightMode() === "MANUAL") return 0;
+    const list = systems && systems.length ? systems : [...new Set(rows.map(t => t.system))];
+    const n = list.filter(s => s && Permission.canEditPlan({ system: s }) && MergeTable.holds(s)).reduce((a, s) => a + WBSEngine.applyPhaseWeights(rows, s), 0);
+    if (n && !data) showToast(I18N.tf("⚖️ 단계 가중치 {n}건을 프로젝트 설정의 유형 값으로 맞췄습니다.", { n }));
     return n;
+  },
+  // 유형 설정의 단계 가중치를 고친 뒤: WBS 와 달라졌으면 알림 (진척률은 [가중치 정리] · 엑셀 업로드 때 바뀜)
+  typeWeightChanged() {
+    const n = [...this.phaseIssues(wbsData).values()].filter(l => l.some(x => x.k === "type")).length;
+    if (n) showToast(I18N.tf("⚖️ WBS 의 단계 가중치 {n}건이 설정과 다릅니다. [WBS › ⚖️ 가중치 정리]를 누르면 진척률에 반영됩니다.", { n }), "warning");
+  },
+  // [⚖️ 가중치 정리] 버튼: 단계 가중치를 유형 설정 값으로 맞추고 정리 창을 엶
+  tidy() {
+    if (WBSEngine.weightMode() === "MANUAL") return this.runFix();
+    const sys = wbsVal("wbsSubsystemFilter", "ALL");
+    if (this.linkPhases(sys === "ALL" ? null : [sys])) rebuildAll();
+    this.openTools();
   },
   count(data) { return this.check(data).groups.length; },
 
@@ -378,7 +381,7 @@ var WbsWeight = {
       const idx = data.indexOf(t), msg = warn.get(t) || "";
       return `<tr class="${(t.level || 1) === 1 ? "wwt-l1" : ""}">
         <td class="u-tc">${esc(t.system)}</td><td class="u-tc">L${t.level || 1}</td><td>${esc(t.name)}</td>
-        <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.1" value="${esc(t.weight)}" placeholder="1" data-wwt-phase="${idx}" class="wbs-in-w${msg ? " weight-warn" : ""}"></td>
+        <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.1" value="${esc(t.weight)}" placeholder="1" data-wwt-phase="${idx}"${(t.level || 1) === 1 ? "" : ` readonly title="${escapeAttr(this.phaseTip())}"`} class="wbs-in-w${msg ? " weight-warn" : ""}"></td>
         <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td>
         <td class="wwt-msg">${esc(msg)}</td></tr>`;
     }).join("") || `<tr><td colspan="6" class="u-tc u-c-muted">${esc(I18N.t("단계 행이 없습니다."))}</td></tr>`;
@@ -405,12 +408,7 @@ var WbsWeight = {
             <div class="wwt-actions">${WbsPhaseMap.summaryHtml()}</div></div>
           <div class="wwt-box">
             <div class="wwt-row"><div><b>1. 단계(L1 · L2) 가중치</b> ${issueCnt ? `<span class="wwt-bad">${esc(I18N.tf("점검 {n}건", { n: issueCnt }))}</span>` : `<span class="wwt-ok">${esc(I18N.t("문제 없음"))}</span>`}
-              <div class="wwt-note">서브시스템 · 단계의 몫은 이 값(같은 묶음끼리 비율)으로 정해집니다. 표에서 직접 고치거나, 잘못됐으면 아래 버튼으로 다시 정하세요 (Task 점수 · 일정은 그대로).</div></div></div>
-            <div class="wwt-actions">
-              <button type="button" class="btn btn-sm" data-btn="refresh" data-wwt-reset="type">유형 단계 가중치로 다시 정하기</button>
-              <button type="button" class="btn btn-sm" data-btn="refresh" data-wwt-reset="equal">모든 단계 같게</button>
-              <button type="button" class="btn btn-sm" data-btn="refresh" data-wwt-reset="ratio">지금 비율 그대로 합 맞추기</button>
-            </div>
+              <div class="wwt-note">단계(L2)의 몫은 [프로젝트 설정 › Phase · 산출물]에서 정한 유형의 단계 가중치입니다. 이 창을 열 때와 엑셀을 올릴 때 WBS 에 맞춥니다 (Task 가중치 · 일정은 그대로).</div></div></div>
             <div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th>서브시스템</th><th>레벨</th><th>이름</th><th>가중치</th><th>보정가중치</th><th>점검</th></tr></thead><tbody>${phaseRows}</tbody></table></div>
           </div>
           <div class="wwt-box wwt-row">
@@ -439,17 +437,6 @@ var WbsWeight = {
     const reopen = () => this.openTools(threshold);
     $("#wwtClose").onclick = close;
     modal.onclick = e => { if (e.target === modal) close(); };
-    const resetLabel = { type: "유형 단계 가중치로 다시 정하기", equal: "모든 단계 같게", ratio: "지금 비율 그대로 합 맞추기" };
-    modal.querySelectorAll("[data-wwt-reset]").forEach((/** @type {any} */ b) => {
-      b.onclick = () => {
-        const how = b.getAttribute("data-wwt-reset");
-        openConfirmDialog(I18N.tf("{scope}의 단계(L1 · L2) 가중치를 [{how}] 방식으로 다시 정할까요? (Task 점수 · 일정은 그대로)", { scope: scopeLabel, how: I18N.t(resetLabel[how]) }), () => {
-          const n = this.resetPhases(sys, how);
-          showToast(I18N.tf("⚖️ 단계 가중치 {n}건을 다시 정했습니다.", { n }));
-          reopen();
-        });
-      };
-    });
     $("#wwtFillMissing").onclick = () => {
       const n = this.fillMissingScores(sys);
       close();

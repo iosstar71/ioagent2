@@ -35,7 +35,7 @@ var WbsPhaseMap = {
   // 유형이 바뀜: 예전 연결을 풀고 새 유형 단계로 추천 → 맞지 않으면 창
   typeChanged(sys) {
     wbsData.forEach(t => { if (t.system === sys && t.level === 2) delete t.phaseKey; });
-    WBSEngine.fillPhaseKeys(wbsData);
+    if (WbsWeight.linkPhases([sys])) rebuildAll();
     if (this._busy) return;
     if (!WBSEngine.phaseMapState(sys, wbsData).ok) this.open(sys);
   },
@@ -101,6 +101,7 @@ var WbsPhaseMap = {
     const st = WBSEngine.phaseMapState(this._sys, wbsData);
     if (wbsUpperBlocked(2)) return;
     st.rows.forEach((r, i) => { if (this._keys[i]) r.phaseKey = this._keys[i]; else delete r.phaseKey; });
+    WbsWeight.linkPhases([this._sys]);
     rebuildAll();
     persistChanges();
     const after = WBSEngine.phaseMapState(this._sys, wbsData);

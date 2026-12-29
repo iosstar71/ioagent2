@@ -394,6 +394,7 @@ const SmartMergeCenter = {
 
     const io = DataSets.io(itemType);
     if (!io) return;
+    const before = wbsData;
     if (itemType === "wbs") Baseline.carry(wbsData, arr);   // 기준선은 지금 자료 쪽을 이어 받음
     if (targetScope === "ALL") {
       DataRegistry.set(io.data, arr);
@@ -407,7 +408,7 @@ const SmartMergeCenter = {
       DataRegistry.set(io.data, (DataRegistry.get(io.data) || []).filter(d => d.system !== targetScope).concat(finalRows));
     }
     if (itemType === "deliverables") deliverablesData.forEach((d, idx) => { d.id = idx + 1; });
-    if (itemType === "wbs") WBSEngine.fillPhaseKeys(wbsData);
+    if (itemType === "wbs") { forgetWbsTasks(ExcelSync._wbsGone(before)); WBSEngine.fillPhaseKeys(wbsData); }   // 파일에 없어 지워진 Task 의 연결 — 표에서 지울 때와 같음
     ListKit.afterImport(itemType);   // 목록의 정리 규칙 (외부 의존: 서브시스템 · 관련 Task)
   },
 
@@ -444,6 +445,7 @@ const SmartMergeCenter = {
         normalizeAndDeduplicateSubsystems();
       NoticeCommManager.cleanObsoleteChannelData();
         ExcelSync._ensureWbsAndSubsystemsIntegrity();
+        WbsWeight.linkPhases(targetScope === "ALL" ? null : [targetScope]);
         this.syncConfigInputs();
         rebuildAll();
         showToast(`[통합 JSON(${targetScope}) 병합 완료]\n• 백업 생성: ${backupName}`);
@@ -457,6 +459,7 @@ const SmartMergeCenter = {
             const rows = this._extractRowsFromSheets(sheets, k);
             if (rows.length) this._mergeWorkArrayData(k, rows, "ALL");
           });
+          WbsWeight.linkPhases();
           rebuildAll();
         } else if (targetScope === "ALL") {
           await ExcelSync.importMasterWorkbook({ target: { files: [file], value: "" } });

@@ -32,20 +32,21 @@ function remapWbsReferences(idMap) {
     const k = strip(c.taskId);
     if (k && idMap.has(k)) c.taskId = idMap.get(k);
   });
-  const WRM = WeeklyReportManager;
-  const rep = WRM ? WRM.currentWeekReport : null;
-  if (rep) {
-    const remap = r => {
-      ["currentWeekTasks", "nextWeekTasks"].forEach(key => (r[key] || []).forEach(t => { if (t.wbsId && idMap.has(t.wbsId)) t.wbsId = idMap.get(t.wbsId); }));
-      ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(key => { if (Array.isArray(r[key])) r[key] = r[key].map(id => idMap.get(id) || id); });
-    };
-    remap(rep);
-    // 기준본에도 같은 변환을 적용하여, ID 변경만으로 "미저장"이 되지 않도록 함
-    try {
-      const base = JSON.parse(WRM._draftBase || "null");
-      if (base) { remap(base); WRM._draftBase = WRM._canon(base); }
-    } catch (e) { console.warn("[app-refresh]", e); }
-  }
+  changeWeeklyDraft(r => {
+    ["currentWeekTasks", "nextWeekTasks"].forEach(key => (r[key] || []).forEach(t => { if (t.wbsId && idMap.has(t.wbsId)) t.wbsId = idMap.get(t.wbsId); }));
+    ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(key => { if (Array.isArray(r[key])) r[key] = r[key].map(id => idMap.get(id) || id); });
+  });
+}
+
+// WBS 가 바뀌어 열어 둔 주간보고의 Task 연결을 맞춤 — 사람이 고친 것이 아니므로 비교 기준에도 같게 (안 그러면 손대지 않은 보고서가 「미저장」)
+function changeWeeklyDraft(fn) {
+  const W = WeeklyReportManager;
+  if (!W.currentWeekReport) return;
+  fn(W.currentWeekReport);
+  if (!W._draftBase) return;
+  const base = JSON.parse(W._draftBase);
+  fn(base);
+  W._draftBase = W._canon(base);
 }
 
 // 지운 Task 를 가리키던 연결을 뺌 (번호를 다시 매기기 전에 부름 — 남겨 두면 그 번호를 이어받은 다른 Task 에 붙음)
@@ -53,8 +54,9 @@ function remapWbsReferences(idMap) {
 function forgetWbsTasks(removed) {
   const ids = new Set((removed || []).map(t => String(t.id))), uids = new Set((removed || []).map(t => t._uid).filter(Boolean));
   if (!ids.size) return;
+  const live = new Set(wbsData.map(t => String(t.id)));   // 엑셀에서 번호를 다시 매겨 올리면 지운 번호를 다른 Task 가 이미 씀 — 그 선행은 파일의 뜻대로 둠
   wbsData.forEach(t => {
-    if (t.pred) t.pred = WBSEngine.preds(t).filter(p => !ids.has(p.id)).map(p => WBSEngine.predText(p)).join(", ");
+    if (t.pred) t.pred = WBSEngine.preds(t).filter(p => !ids.has(p.id) || live.has(p.id)).map(p => WBSEngine.predText(p)).join(", ");
     if (Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => !uids.has(u));
   });
   (dependencyData || []).forEach(d => {
@@ -63,10 +65,10 @@ function forgetWbsTasks(removed) {
     if (Array.isArray(d.taskUids)) d.taskUids = d.taskUids.filter(u => !uids.has(u));
   });
   (communicationsData || []).forEach(c => { if (c.taskId && ids.has(String(c.taskId).replace(/^#/, ""))) c.taskId = ""; });
-  const rep = WeeklyReportManager.currentWeekReport;
-  if (!rep) return;
-  ["currentWeekTasks", "nextWeekTasks"].forEach(k => (rep[k] || []).forEach(t => { if (t.wbsId && ids.has(String(t.wbsId))) { t.wbsId = ""; t.manual = true; delete t.added; } }));
-  ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(k => { if (Array.isArray(rep[k])) rep[k] = rep[k].filter(id => !ids.has(String(id))); });
+  changeWeeklyDraft(rep => {
+    ["currentWeekTasks", "nextWeekTasks"].forEach(k => (rep[k] || []).forEach(t => { if (t.wbsId && ids.has(String(t.wbsId))) { t.wbsId = ""; t.manual = true; delete t.added; } }));
+    ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(k => { if (Array.isArray(rep[k])) rep[k] = rep[k].filter(id => !ids.has(String(id))); });
+  });
 }
 
 // 화면 곳곳의 기준일 표시 갱신

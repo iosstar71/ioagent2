@@ -99,14 +99,28 @@ var ListKit = {
   set(key, rk, field, value) {
     const row = this.find(key, rk);
     if (!row) return;
-    if (this._who(key, field)) value = Who.id(value);
     const o = this.obj(key);
-    if (o && typeof o.set === "function") return o.set(row, field, value);   // 목록 규칙 (연결된 값 · 저장 · 다시 그리기까지)
-    row[field] = value;
-    if (o && typeof o.afterSet === "function") o.afterSet(row, field);   // 목록만의 연결 값 (산출물 단계 → 표준 단계 등)
+    if (o && typeof o.set === "function") return o.set(row, field, this._who(key, field) ? Who.id(value) : value);   // 목록 규칙 (put + 저장 · 다시 그리기까지)
+    this.put(key, row, field, value);
     const c = (LISTS[key].cols || []).find(x => x.k === field);
     if (c && (c.redraw || c.type)) this.redraw(key);   // 고르는 칸(상태 · 날짜 · 서브시스템)은 집계 · 상태 버튼이 바뀜 — 글자 칸은 입력 흐름 유지
     persistChanges();
+  },
+  // 칸 하나의 값 + 그 칸에 딸린 값(완료 → 완료일, 접수일 → 단계, 관련 Task → 연결 키 …) — 화면 · 붙여넣기 · 엑셀 올리기가 모두 이 규칙 하나를 씀
+  //  저장 · 그리기 · 번호 바꾸기는 하지 않음. 목록만의 규칙은 그 목록의 put(row, 칸, 값)
+  put(key, row, field, value) {
+    const o = this.obj(key), v = this._who(key, field) ? Who.id(value) : value;
+    if (o && typeof o.put === "function") o.put(row, field, v); else row[field] = v;
+  },
+  // 엑셀에서 읽은 행: 지금 값과 달라진 칸만 화면에서 고친 것처럼 (row = 읽은 행, raw = 파일에 있던 칸, was = 지금 행)
+  putChanges(kind, row, raw, was) {
+    const key = this.byKind(kind);
+    if (!key) return;
+    const text = (k, v) => (Array.isArray(v) ? v.join(",") : String((this._who(key, k) ? Who.id(v) : v) ?? "").trim());
+    const late = { stage: 1, status: 2 };   // 접수일 · 완료일을 먼저 넣고 단계 · 상태의 규칙
+    const ch = this.cols(key, "excel").map(c => c.k).filter(k => k in raw && k !== "id" && text(k, row[k]) !== text(k, was[k])).sort((a, b) => (late[a] || 0) - (late[b] || 0)), val = ch.map(k => row[k]);
+    ch.forEach(k => { row[k] = was[k]; });
+    ch.forEach((k, i) => this.put(key, row, k, val[i]));
   },
   redraw(key) {
     (LISTS[key].redraw || []).forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
@@ -290,7 +304,7 @@ var ListKit = {
       restoreList: snap => DataRegistry.set(d.data, snap),
       nextId: o.nextId ? (item => o.nextId(item)) : undefined,
       getCell: o.getCell ? ((r, k) => o.getCell(r, k)) : undefined,
-      setCell: o.setCell ? ((r, k, v) => o.setCell(r, k, v)) : undefined,
+      setCell: o.setCell ? ((r, k, v) => o.setCell(r, k, v)) : ((r, k, v) => this.put(key, r, k, v)),
       newRow: p => { const r = o.newRow(p || {}); this.arr(key).push(r); return r; },
       rowKey: d.rowKey, rowOps: !d.rowKey,   // 멤버(행 열쇠 = 멤버 ID): 행 넣기 · 삭제는 그 화면의 단추로 (계정 · 배정이 딸림)
       removeRows: rows => this.removeRows(key, rows),

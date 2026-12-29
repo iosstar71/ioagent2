@@ -98,7 +98,7 @@ var WeeklyReportManager = {
   //  c) 실적 진행 중 (금주까지 시작, 미완료)  d) 금주에 실적 완료
   isTaskInWeek(task, wStart, wEnd) {
     if (!task || !task.isLeaf) return false;
-    const aE = (task.aEnd || "").trim();
+    const aE = Metrics.taskDoneDay(task);
     const doneBefore = Boolean(aE && aE < wStart);
     const condA = Boolean(task.pStart && task.pEnd && task.pStart <= wEnd && task.pEnd >= wStart && !doneBefore);
     const condB = Boolean(!aE && (task.status === "지연" || this.isOverdue(task, wStart)));
@@ -109,7 +109,7 @@ var WeeklyReportManager = {
 
   // 오래 밀린 Task: 계획종료일이 그 주 시작보다 앞인데 미완료
   isOverdue(task, wStart) {
-    return Boolean(task && !String(task.aEnd || "").trim() && (parseFloat(task.aProg) || 0) < 100 && task.pEnd && wStart && task.pEnd < wStart);
+    return Boolean(task && (parseFloat(task.aProg) || 0) < 100 && task.pEnd && wStart && task.pEnd < wStart);
   },
   // 계획 종료일을 지난 날 수 — 그 주차의 마지막 날까지, 아직 끝나지 않은 주차는 기준일까지 (화면의 D+N 과 같음)
   overdueDays(task, weekEnd) {
@@ -120,7 +120,7 @@ var WeeklyReportManager = {
   // 차주 표시 태스크: 계획시작일이 차주까지이고 금주까지 실적 미완료
   isNextWeekTask(task, nStart, nEnd, wEnd) {
     if (!task || !task.isLeaf) return false;
-    const aE = (task.aEnd || "").trim();
+    const aE = Metrics.taskDoneDay(task);
     const cutoff = wEnd || (nStart ? WBSEngine.addDays(nStart, -1) : "");
     return Boolean(task.pStart && task.pStart <= nEnd && (!aE || (cutoff ? aE > cutoff : true)));
   },

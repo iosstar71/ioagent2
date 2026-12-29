@@ -75,8 +75,12 @@ var PatchList = {
       title: "", detail: "", targets: ["UI"], status: "진행전", sourceType: "", sourceId: "", sourceUid: "" }, p, { targets: Array.isArray(p.targets) ? p.targets.slice() : ["UI"] });
   },
   add(prefill) { return ListKit.add("patch", prefill || {}); },
-  set(r, field, val) {
+  put(r, field, val) {
     r[field] = val;
+    if (field === "sourceType" || field === "sourceId") r.sourceUid = "";   // 출처를 바꾸면 예전 원본의 키를 버리고 새 번호로 다시 연결
+  },
+  set(r, field, val) {
+    this.put(r, field, val);
     if (field === "system") IdRules.renumberOnSystemChange("pat", r, val);
     persistChanges();
     if (field === "status" || field === "patchDate" || field === "system") this.render();

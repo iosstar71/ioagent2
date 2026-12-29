@@ -38,6 +38,12 @@ var DepList = {
   get catOpts() { return [""].concat(this.rules().cats); },
   // 고칠 때 규칙 (표 · 패널 · 붙여넣기 같은 길) — 뜻이 있는 칸은 함께 정리 (상태 기록 · 필요일 직접 · 관련 Task uid)
   set(r, field, value) {
+    this.put(r, field, value);
+    if (field === "system") IdRules.renumberOnSystemChange("dep", r, value);
+    persistChanges();
+    this.refresh();
+  },
+  put(r, field, value) {
     const before = r[field];
     if (field === "systems") this._setSystems(r, value);
     else if (field === "tasks") this._setTasks(r, value);
@@ -47,11 +53,8 @@ var DepList = {
     if (field === "status" && before !== value) {
       this._log(r, I18N.tf("상태: {a} → {b}", { a: before || "-", b: value }));
       r.checkedAt = DayUtil.rep();
-      if (Metrics.isDone(value) && !r.doneDate) r.doneDate = DayUtil.rep();
+      r.doneDate = Metrics.isDone(value) ? r.doneDate || DayUtil.rep() : "";
     }
-    if (field === "system") IdRules.renumberOnSystemChange("dep", r, value);
-    persistChanges();
-    this.refresh();
   },
   removeConfirm(r) { return I18N.tf("외부 의존 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
   afterPaste() { this.list().forEach(r => this.normalize(r)); },

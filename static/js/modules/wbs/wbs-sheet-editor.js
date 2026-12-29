@@ -493,9 +493,9 @@ var WbsSheetEditor = (function () {
           //  읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둠 (빈 칸은 비움)
           const num = (v, was, blank) => { const n = parseFloat(v); return !isNaN(n) ? n : v !== "" && !isNaN(parseFloat(was)) ? parseFloat(was) : blank; };
           next.weightScore = Math.max(0, num(r.weightScore !== "" ? r.weightScore : prev.weightScore === undefined ? "" : prev.weightScore, prev.weightScore, 1));
-          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null ? prev[k] || "" : d; });
-          const wasParent = prev._uid && !prev.isLeaf;   // 하위를 모두 지워 최하위가 된 줄: 계산돼 있던 실적을 이어 씀 (WBS 표에서 지울 때와 같음)
-          next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, wasParent ? parseFloat(prev.aProg) || 0 : 0)));
+          const wasParent = prev._uid && !prev.isLeaf;
+          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && wasParent && k !== "aEnd") ? prev[k] || "" : d; });   // 하위를 모두 지워 최하위가 된 줄: 계산돼 있던 실적을 이어 씀 (WBS 표에서 지울 때와 같음)
+          next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, parseFloat(prev.aProg) || 0)));   // 빈 칸 = 적지 않음 → 지금 값
           if (prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         } else if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
           next._newPhase = true;   // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
@@ -518,6 +518,7 @@ var WbsSheetEditor = (function () {
       const mine = t => this._scope === "ALL" || t.system === this._scope;
       const next = this._build(true);
       WBSEngine.sortAndAutoNumber(next, { preview: true });
+      WbsWeight.linkPhases(this._scope !== "ALL" ? [this._scope] : null, next);
       WBSEngine.calculatePlanProgress(next, projectConfig.reportDate);
       WBSEngine.rollup(next);
       const keep = this._undoStack, byUid = new Map(this._rows.map(r => [r._uid, r]));
@@ -561,7 +562,7 @@ var WbsSheetEditor = (function () {
       next.forEach(t => wbsData.push(t));
       forgetWbsTasks(gone);                // 지운 Task 를 가리키던 연결 (번호를 다시 매기기 전에)
       Who.toIds();                         // 담당자 이름 → 멤버 ID
-      WBSEngine.fillPhaseKeys(wbsData);    // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
+      WbsWeight.linkPhases(scope !== "ALL" ? [scope] : null);    // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
       rebuildAll();                        // 번호 · 계산 · 번호를 쓰는 다른 자료(산출물 · 회의 …) 따라감 · 화면 — WBS 표에서 고칠 때와 같은 길
       this.close();
       showToast(scope === "ALL" ? I18N.tf("✅ WBS {n}행을 반영했습니다. [저장]을 눌러야 저장됩니다.", { n }) : I18N.tf("✅ [{s}] WBS {n}행을 반영했습니다. 다른 서브시스템은 그대로입니다. [저장]을 눌러야 저장됩니다.", { s: scope, n }));

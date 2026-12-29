@@ -51,7 +51,7 @@ var CheckList = {
       .sort((a, b) => a.pEnd.localeCompare(b.pEnd));
     const vocs = Metrics.vocOpen(vocData).filter(v => this._inScope(systems, v.system, v.requester))
       .sort((a, b) => (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
-    const delivs = (deliverablesData || []).filter(d => d.status !== "보완완료" && d.dueDate && d.dueDate <= soon && this._inScope(systems, d.system, d.manager))
+    const delivs = (deliverablesData || []).filter(d => Metrics.delivWaiting(d) && d.dueDate && d.dueDate <= soon && this._inScope(systems, d.system, d.owner))
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
     const actions = [];
     (meetingsData || []).forEach(m => (m.actionItems || []).forEach(a => {

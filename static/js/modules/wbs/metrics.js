@@ -48,6 +48,10 @@ var Metrics = {
   VOC_DONE: ["완료"],
   VOC_WAIT: ["진행전", "대기", "보류", ""],
   DELIV_DONE: ["보완완료"],
+  // 아직 내지 않은 산출물 (지연 · 임박 알림의 대상) — 실제 제출일이 있으면 검토 중이어도 낸 것
+  delivWaiting(d) { return this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate; },
+  // Task 가 끝난 날 — 완료는 실적 100% 하나로 판정 (100% 가 아니면 실제 종료일이 적혀 있어도 "", 100% 인데 종료일이 비면 계획 종료일)
+  taskDoneDay(t) { return (parseFloat(t && t.aProg) || 0) >= 100 ? String(t.aEnd || t.pEnd || "").trim() : ""; },
   DELIV_ING: ["작성중", "검토요청"],
 
   // ---- VOC 판정 · 단계 · 심각도 (화면 · 엑셀 · 상세 패널이 이 목록을 읽어 씀) ----
@@ -231,7 +235,7 @@ var Metrics = {
       const byRound = {};
       (rounds || []).forEach(r => { const rr = rows.filter(d => d.round === r); byRound[r] = { total: rr.length, done: rr.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length }; });
       const done = rows.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
-      const late = rows.filter(d => d.dueDate && refDate && d.dueDate < refDate && this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate).length;
+      const late = rows.filter(d => d.dueDate && refDate && d.dueDate < refDate && this.delivWaiting(d)).length;
       return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), byRound };
     });
   },

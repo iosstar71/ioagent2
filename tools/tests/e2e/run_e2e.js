@@ -1330,18 +1330,19 @@ async function main() {
       const repl = E._rows.map(r => r.level).join() === "1,2,3,2,3" && E._rows.map(r => r.name).join() === "R,P1,T1,P2,T2";
       E.close();
       const l2 = wbsData.filter(t => t.system === sys && t.level === 2);
-      l2[0].weight = 0; rebuildAll();
+      l2.forEach(t => { t.weight = 1; }); l2[0].weight = 0; rebuildAll();
       const zero = (WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).some(x => x.k === "zero");
-      const fixed = WbsWeight.resetPhases(sys, "equal") > 0;
-      const adj = l2.map(t => t._adjPct), equal = Math.max(...adj) / Math.min(...adj) < 1.02 && !WbsWeight.phaseIssues(wbsData).get(l2[0]);
+      const std = WBSEngine.phasesOfSystem(sys); l2.forEach((t, i) => { if (std[i]) t.name = std[i].name; delete t.phaseKey; });   // 표준 단계 이름이면 [가중치 정리] 버튼이 유형 설정 값으로
+      WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove();
+      const n = Math.min(l2.length, std.length), fixed = l2.slice(0, n).map(t => t.weight).join() === std.slice(0, n).map(p => p.weight).join(), typed = !(WbsWeight.phaseIssues(wbsData).get(l2[0]) || []).length;
       const pi = wbsData.findIndex(t => t.system === sys && t.level === 3 && !t.isLeaf), kids = getSubtreeEndIndex(pi) - pi - 1, n1 = wbsData.length;
       deleteWbsRow(pi);
       const asked = document.getElementById("confirmDialogModal").style.display === "flex" && wbsData.length === n1;
       closeConfirmDialog(true); await wait(100);
       const gone = wbsData.length === n1 - kids - 1;
-      return { order, levels, allNew, otherSame, phaseW, over, repl, zero, fixed, equal, asked, gone, kids };
+      return { order, levels, allNew, otherSame, phaseW, over, repl, zero, fixed, typed, asked, gone, kids };
     });
-    check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged and reset; deleting a parent asks and removes its subtree",
+    check("WBS sheet paste: pasted order and levels make the tree, other subsystems' rows are never matched (new phase gets a weight); overwrite · replace-all; phase weight 0 flagged, [Tidy weights] takes the weights of the type; deleting a parent asks and removes its subtree",
       Object.keys(wp).every(k => k === "kids" ? wp.kids > 0 : wp[k] === true), JSON.stringify(wp));
     // WBS 엑셀 편집: 삽입 · 삭제 · 복사해 끼워 넣기 · 실행 취소, [정리해 보기] = 반영 결과, 고른 서브시스템만 바뀜, ID 는 못 고침
     const ws = await sx.evaluate(async () => {
@@ -1888,6 +1889,9 @@ async function main() {
     // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
     const rg = await sx.evaluate(require("./regress_check.js"));
     Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));
+    // 같은 수정을 화면 · 붙여넣기 · 엑셀 올리기로 했을 때 결과가 같은지
+    const rt = await sx.evaluate(require("./route_check.js"));
+    Object.keys(rt).forEach(k => check("Same result by every route: " + k, rt[k] === true, JSON.stringify(rt[k])));
     // 날짜 칸을 실제 자판으로: 한 글자마다 저장 · 다시 그리기를 하면 쓰던 칸이 사라져 엉뚱한 날짜가 됨 → 칸을 떠날 때 한 번 (상세 패널 · 목록 표)
     {
       const out = {}, typed = async (sel, text, get) => {

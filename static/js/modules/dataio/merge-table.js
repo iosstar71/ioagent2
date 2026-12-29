@@ -22,6 +22,8 @@ var MergeTable = {
   item(k) { return this.ITEMS.find(i => i.k === k); },
   // [Workgroup] 체크아웃 중이면 올리기를 막음 (SimpleL 은 체크아웃이 없어 담당 서브시스템 배정으로 대신)
   _lockOn() { return typeof LockManager === "object" && LockManager.active(); },
+  // 지금 이 서브시스템을 바꿀 수 있나 (체크아웃을 쓰는 판은 내가 체크아웃한 곳만)
+  holds(sys) { return !this._lockOn() || LockManager.mine(sys); },
   // [SimpleL] 항목 표 없이 단위만 고름: "sys" = 고른 서브시스템의 작업 자료 전부 · "prj" = 프로젝트 전체 (모든 자료)
   _unit: "sys",
   _simple() { return !document.getElementById("mtBody"); },
@@ -414,6 +416,7 @@ var MergeTable = {
     }
     const users = by("users");
     if (users) { SmartMergeCenter._mergeUsersList(users.rows); done.push(`멤버 ${users.rows.length}명`); }
+    const wbsBefore = wbsData;
     this.WORK.forEach(k => {
       const p = by(k);
       if (!p) return;
@@ -434,7 +437,9 @@ var MergeTable = {
       const r = SmartMergeCenter._upsertCollab(k, p.rows, p.scope);
       if (r) done.push(r);
     });
+    if (by("wbs") && !isJson) ExcelSync._fillActualDates(wbsBefore);   // 실적(%)을 고친 Task 의 실제 시작 · 종료일
     ExcelSync._ensureWbsAndSubsystemsIntegrity();
+    if (by("wbs")) WbsWeight.linkPhases([...new Set(by("wbs").rows.map(r => this._sysOf(r)))]);
     if (cfg) SmartMergeCenter.syncConfigInputs();
     rebuildAll();
     NoticeCommManager.renderAll();

@@ -403,6 +403,27 @@ module.exports = async () => {
     const a = rows.find(r => r.name === "이름 고침"), b = rows.find(r => r.name === "단계 이름 고침"), c = rows.find(r => r.name === "새 단계");
     if (a._uid !== "made-by-hand" || b._uid !== l2._uid || b.weight !== l2.weight || !(c.weight > 1) || c._uid) return [a._uid, b._uid === l2._uid, b.weight, l2.weight, c.weight, c._uid];
   });
+  await T("a Task is finished only at 100%: a typed end date does not hide it from the weekly report, and 100% without a date is not listed for ever", () => {
+    const M = WeeklyReportManager, base = { isLeaf: true, pStart: "2027-05-03", pEnd: "2027-05-07", aStart: "2027-05-03", status: "지연" };
+    const half = Object.assign({}, base, { aProg: 60, aEnd: "2027-05-07" }), full = Object.assign({}, base, { aProg: 100, aEnd: "", status: "완료" }), wk = ["2027-05-31", "2027-06-06"];
+    const r = [M.isOverdue(half, wk[0]), M.isTaskInWeek(half, ...wk), M.isNextWeekTask(half, "2027-06-07", "2027-06-13", wk[1]), M.isTaskInWeek(full, ...wk), M.isNextWeekTask(full, "2027-06-07", "2027-06-13", wk[1])];
+    if (r.join() !== "true,true,true,false,false") return r;
+  });
+  await T("a type weight changed in the settings is flagged in the WBS and applied only by the tidy button", () => {
+    const m = subsystemsMeta.find(s => WBSEngine.phaseTypeWeights(wbsData.filter(t => t.system === s.name && t.level === 2), WBSEngine.phasesOfSystem(s.name))), n = m.name, L2 = () => wbsData.filter(t => t.system === n && t.level === 2).map(t => parseFloat(t.weight)).join();
+    WbsWeight.linkPhases([n]); const p = WBSEngine.phasesOfSystem(n), a = [p[0].weight, p[1].weight], w = L2(), n0 = WbsWeight.phaseIssues(wbsData).size;
+    p[0].weight = 1; p[1].weight = 60; const flagged = WbsWeight.phaseIssues(wbsData).size > n0, same = L2() === w;
+    WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove(); const after = L2(); [p[0].weight, p[1].weight] = a; WbsWeight.linkPhases([n]);
+    if (!flagged || !same || after === w || L2() !== w) return { flagged, same, w, after, end: L2() };
+  });
+  await T("deleting a Task does not turn a weekly report nobody touched into an unsaved one", () => {
+    const W = WeeklyReportManager, was = [W.currentWeekReport, W._draftBase, W.selectedWeek, W.scope, W.scopeValue];
+    const wk = W.findWeekForDate(projectConfig.reportDate); W.currentWeekReport = W.buildReport(wk, "ALL", ""); W._draftBase = W._canon(W.currentWeekReport);
+    const id = (W.currentWeekReport.currentWeekTasks[0] || {}).wbsId, row = wbsData.find(t => t.id === id), at = wbsData.indexOf(row);
+    wbsData.splice(at, 1); forgetWbsTasks([row]); const dirty = W._canon(W.currentWeekReport) !== W._draftBase, left = W.currentWeekReport.currentWeekTasks.some(t => t.wbsId === id);
+    wbsData.splice(at, 0, row); [W.currentWeekReport, W._draftBase, W.selectedWeek, W.scope, W.scopeValue] = was;
+    if (!id || dirty || left) return { id, dirty, left };
+  });
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

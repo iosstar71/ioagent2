@@ -251,7 +251,7 @@ function changeTaskSystem(idx, sys) {
     if ((wbsData[i].system || "").trim() === sys) { insertAt = i + 1; break; }
   }
   wbsData.splice(insertAt, 0, ...block);
-  WBSEngine.fillPhaseKeys(wbsData);
+  WbsWeight.linkPhases([sys]);
   rebuildAll();
   showToast(`🔀 Task(하위 ${block.length - 1}건 포함)을 [${sys}] 서브시스템 마지막으로 이동하고 WBS ID 를 다시 매기기했습니다.`);
 }

@@ -75,6 +75,7 @@ var SdlcBoard = {
     else if (value) ph[field] = value; else delete ph[field];
     if (ph.pStart && ph.pEnd && ph.pStart > ph.pEnd) showToast(`⚠️ [${ph.name}] 계획 종료일이 시작일보다 빠릅니다.`, "warning");
     this._changed();
+    if (field === "weight") WbsWeight.typeWeightChanged();
   },
   _bar(ph) {   // 프로젝트 기간 안에서 단계 일정의 위치
     const ps = projectConfig.projectStartDate, pe = projectConfig.projectEndDate;

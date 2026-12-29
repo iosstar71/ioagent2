@@ -66,7 +66,7 @@ Object.assign(ExcelSync, {
     let bestMatchCount = 0;
 
     candidates.forEach((tabKey) => {
-      const aliases = this.HEADER_ALIASES[tabKey];
+      const aliases = tabKey === "wbs" ? WbsCols.excelAliases() : this.HEADER_ALIASES[tabKey];
       if (!aliases) return;
       const colMap = {}, labels = new Map((this.TAB_SCHEMAS[tabKey] || []).map(c => [c.key, c.label]));   // 내보낼 때 쓰는 이름은 늘 알아봄
       let matchCount = 0;
@@ -130,6 +130,7 @@ Object.assign(ExcelSync, {
   //  같은 행 = 서브시스템 이름 / ID (여러 서브시스템에 같은 ID 가 있으면 서브시스템까지, 번호가 밀릴 수 있는 WBS · 산출물은 이름까지 같아야 함)
   _rowReader(kind) {
     const keys = new Set((this.TAB_SCHEMAS[kind] || []).map(c => c.key)), io = DataSets.io(kind), used = new Set(), byId = new Map(), shifted = new Set();
+    const listObj = ListKit.byKind(kind) ? ListKit.obj(ListKit.byKind(kind)) : null;
     const idOf = r => String((kind === "subsystems" ? r.name : r.id) || ""), named = kind === "wbs" || kind === "deliverables";
     const now = ["config", "users"].includes(kind) ? [] : (io && DataRegistry.get(io.data)) || [];
     now.filter(Boolean).forEach(r => { const k = idOf(r); if (k) byId.set(k, (byId.get(k) || []).concat(r)); });
@@ -146,17 +147,27 @@ Object.assign(ExcelSync, {
       return moved;
     };
     const unseen = (row, raw) => f => !(f in row) || (keys.has(f) && !(f in raw));
-    const take = (row, raw, was) => { used.add(was); Object.keys(was).filter(unseen(row, raw)).forEach(f => { row[f] = was[f]; }); };
+    const take = (row, raw, was) => {
+      used.add(was);
+      Object.keys(was).filter(unseen(row, raw)).forEach(f => { row[f] = was[f]; });
+      // 파일에서 고친 칸은 화면에서 고칠 때와 같은 규칙으로 — 보이는 번호를 고쳤으면 숨은 연결 키도 버림 (남기면 예전 것으로 되돌아감)
+      if (kind !== "wbs") return ListKit.putChanges(kind, row, raw, was);
+      const txt = t => WBSEngine.preds(t).map(p => WBSEngine.predText(p)).join();
+      if ("pred" in raw && txt(row) !== txt(was)) row.predUids = [];
+      if ("reqId" in raw && row.reqId !== String(was.reqId || "")) row.reqUid = "";
+    };
     const read = (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap);
       Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
       if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { const v = String((raw && raw[f]) ?? "").trim(); if (v && !/\d/.test(v) && v !== "-") delete raw[f]; });   // 읽을 수 없는 숫자도 같게
+      if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { if (raw && String(raw[f] ?? "x").trim() === "") delete raw[f]; });   // 비운 숫자 칸 = 적지 않음 → 지금 값 (0 은 0 이라고 적음)
       const row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
       if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(row, raw)(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
       const was = same(row, raw);
       if (named) read.rows.push({ row, raw, was });
       if (was) take(row, raw, was);
+      else if (listObj && listObj.newFromExcel) listObj.newFromExcel(row);
       return row;
     };
     read.rows = [];
@@ -169,6 +180,10 @@ Object.assign(ExcelSync, {
         if (x.was) take(x.row, x.raw, x.was);
       });
       if (kind !== "wbs") return;
+      // 가중치 점수는 최하위 Task 만 — 상위 · 단계 줄에 적힌 값은 쓰지 않음 (붙여넣기와 같음)
+      read.rows.forEach((x, i) => { const n = read.rows[i + 1]; if (n && n.row.system === x.row.system && n.row.level > x.row.level && "weightScore" in x.raw) { if (x.was && "weightScore" in x.was) x.row.weightScore = x.was.weightScore; else delete x.row.weightScore; } });
+      // 하위를 모두 지워 최하위가 된 줄: 비어 있는 일정은 계산돼 있던 값을 이어 씀 (양식은 상위 줄의 일정을 비워 내려받음)
+      read.rows.forEach((x, i) => { const n = read.rows[i + 1], leaf = !(n && n.row.system === x.row.system && n.row.level > x.row.level); if (leaf && x.was && !x.was.isLeaf) ["pStart", "pEnd", "aStart"].forEach(f => { if (!x.row[f]) x.row[f] = x.was[f] || ""; }); });
       const isNew = new Set(fresh.filter(x => !x.was && x.row.level <= 2 && !("weight" in x.raw)).map(x => x.row)), known = read.rows.map(x => x.row).filter(r => !isNew.has(r));
       isNew.forEach(r => { r.weight = WbsWeight.phaseDefault(known, r); });
     };
@@ -404,7 +419,7 @@ Object.assign(ExcelSync, {
       this._fillActualDates(wbsBefore);
 
       this._ensureWbsAndSubsystemsIntegrity();
-      WBSEngine.fillPhaseKeys(wbsData);
+      WbsWeight.linkPhases([targetSys]);
       rebuildAll();
       WbsPhaseMap.check([targetSys]);   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창
       BackupHistoryManager.renderBackupHistoryTable();
@@ -420,6 +435,12 @@ Object.assign(ExcelSync, {
     }
   },
 
+
+  // 올리기 전에는 있고 지금은 없는 Task (고유 키로)
+  _wbsGone(before) {
+    const left = new Set(wbsData.map(t => t._uid).filter(Boolean));
+    return (before || []).filter(t => t._uid && !left.has(t._uid));
+  },
 
   // 올린 엑셀에서 실적(%)이 바뀐 기존 Task: 실제 시작 · 종료일을 WBS 표에서 고칠 때와 같은 규칙으로 (fillActualDates) — before: 올리기 전 행
   _fillActualDates(before) {
@@ -483,10 +504,11 @@ Object.assign(ExcelSync, {
         DataRegistry.set(DataSets.io(k).data, bucket[k]);
         ListKit.afterImport(k);
       });
+      forgetWbsTasks(this._wbsGone(wbsBefore));
       this._fillActualDates(wbsBefore);
 
       this._ensureWbsAndSubsystemsIntegrity();
-      WBSEngine.fillPhaseKeys(wbsData);
+      WbsWeight.linkPhases();
       if (!opts.noRebuild) { rebuildAll(); if (!opts.silent) WbsPhaseMap.check(); }
 
       if (!opts.silent) showToast(

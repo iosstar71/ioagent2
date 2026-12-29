@@ -307,7 +307,7 @@ var WbsTemplate = {
       wbsData.forEach((t, i) => { if (String(t.system || "").trim() === plan.sys) at = i; });
       if (at === -1) wbsData.push(...plan.rows); else wbsData.splice(at + 1, 0, ...plan.rows);
       this.close();
-      WBSEngine.fillPhaseKeys(wbsData);   // 새 단계(L2) ↔ 표준 단계 — 엑셀 올리기와 같게
+      WbsWeight.linkPhases([plan.sys]);   // 새 단계(L2) ↔ 표준 단계 — 엑셀 올리기와 같게
       rebuildAll();
       WbsPhaseMap.check([plan.sys]);
       const fl = document.getElementById("wbsSubsystemFilter");

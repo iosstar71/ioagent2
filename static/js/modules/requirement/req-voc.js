@@ -70,11 +70,16 @@ ReqList.chipOf = r => [(Metrics.isReady(r) || r.status === "착수전" || !r.sta
 // -----------------------------------------------------------------------------
 var VocRules = {
   REDRAW: ["VocList.render", "renderDashboard", "renderPhaseMatrix"],
-  // 표 · 상세 패널이 같은 길로 고침. 연결된 값(단계 · 종료일 · 심각도)도 여기서 맞춤
+  // 표 · 상세 패널에서 고침 (엑셀 · 붙여넣기는 put 만 — 번호는 적힌 그대로)
   set(v, field, value) {
     if (!v) return;
-    v[field] = value;
+    this.put(v, field, value);
     if (field === "system" && IdRules.renumberOnSystemChange) IdRules.renumberOnSystemChange("voc", v, value);
+    this._after(["title", "detail", "requester", "action"].indexOf(field) === -1);
+  },
+  // 연결된 값(단계 · 완료일 · 심각도)도 여기서 맞춤
+  put(v, field, value) {
+    v[field] = value;
     if (field === "regDate" || field === "system") {
       if (!v.stageManual) v.stage = WBSEngine.vocStageFor(v.system, v.regDate) || v.stage || "";
     } else if (field === "stage") {
@@ -86,7 +91,6 @@ var VocRules = {
       if (Metrics.VOC_DONE.indexOf(value) !== -1) { if (!v.doneDate) v.doneDate = projectConfig.reportDate; }
       else delete v.doneDate;
     }
-    this._after(["title", "detail", "requester", "action"].indexOf(field) === -1);
   },
   _after(redraw) {
     if (redraw) this.REDRAW.forEach(n => { const t = UiEvents.resolve(n); if (t) t.fn.call(t.owner); });
@@ -109,6 +113,7 @@ var VocList = {
       requester: "", regDate, dueDate: "", status: "진행전", action: "" }, o);
   },
   set(row, field, value) { VocRules.set(row, field, value); },
+  put(row, field, value) { VocRules.put(row, field, value); },
   // 엑셀에서 읽은 행: 판정 · 단계 · 심각도는 정한 값만, 예전 말도 받음 (접수 → 진행전, 제외 → 완료 + 설명 종결, 높음 · 보통 · 낮음 → 상 · 중 · 하)
   fromExcel(v, raw) {
     if (/^(접수|대기\(접수\)|착수전\(접수\))$/.test(v.status)) v.status = "진행전";
@@ -117,8 +122,13 @@ var VocList = {
     v.severity = Metrics.VOC_SEVERITY.indexOf(String(raw.severity || "").trim()) !== -1 ? String(raw.severity).trim() : "";
     if (v.status === "제외") { v.status = "완료"; if (v.judge === "미판정") v.judge = "설명 종결"; }
     v.priority = ({ "높음": "상", "보통": "중", "낮음": "하" })[v.priority] || v.priority;
-    if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.doneDate && v.dueDate) v.doneDate = v.dueDate;
     return v;
+  },
+  // 엑셀에만 있는 새 행: 파일에 적힌 단계는 그대로(자동 단계와 다르면 직접 지정), 끝난 건의 완료일이 비면 완료 예정일 — 기준일보다 뒤일 수는 없음
+  newFromExcel(v) {
+    if (v.stage && v.stage !== WBSEngine.vocStageFor(v.system, v.regDate)) v.stageManual = true;
+    const rep = projectConfig.reportDate;
+    if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.doneDate) v.doneDate = v.dueDate && v.dueDate < rep ? v.dueDate : rep;
   },
   afterPasteRow(item) { if (item && !item.stageManual) item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || ""; },
   cellActions(r, idx) {

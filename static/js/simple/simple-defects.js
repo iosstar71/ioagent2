@@ -92,10 +92,13 @@ var DefectList = {
   // 고칠 때 규칙: 서브시스템 → ID 접두 다시 매김, 완료 → 완료일 (기준일)
   set(item, field, val) {
     if (!DefectList._canEdit(item.system)) return;
-    item[field] = val;
+    DefectList.put(item, field, val);
     if (field === "system") IdRules.renumberOnSystemChange("def", item, val);
-    if (field === "status") item.doneDate = Metrics.isDone(val) ? (item.doneDate || DayUtil.rep()) : "";
     DefectList._afterChange();
+  },
+  put(item, field, val) {
+    item[field] = val;
+    if (field === "status") item.doneDate = Metrics.isDone(val) ? (item.doneDate || DayUtil.rep()) : "";
   },
   cellActions(v) {
     const dis = DefectList._canEdit(v.system) ? "" : " disabled";
