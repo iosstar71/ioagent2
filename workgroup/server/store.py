@@ -972,6 +972,8 @@ class Store:
         if incoming is None:
             if not manager or str(part).lower() == "admin" or not stored:
                 return "BLOCK"
+            if str(part).lower() == str(user.get("empNo", "")).lower():
+                return "BLOCK:자기 자신은 뺄 수 없습니다"
             if stored_admin:
                 return None if is_admin else "BLOCK"
             pr = Store._clean_project_roles(stored.get("projectRoles"))
@@ -985,6 +987,10 @@ class Store:
             return "BLOCK:관리자 계정은 관리자만 고칩니다"
         if stored and not stored_admin and not membership(stored, pid) and not is_admin:
             return "BLOCK"  # 다른 프로젝트 사용자를 이 프로젝트에서 덮어쓰기 방지
+        if own and manager and not is_admin and isinstance(row.get("projectRoles"), dict):   # 자기 역할 바꾸기 · 자기 빼기 (PM 이 없는 프로젝트가 되지 않게)
+            mine = Store._clean_project_roles(row["projectRoles"]).get(pid) or {}
+            if mine.get("role") != normalize_role((membership(stored, pid) or {}).get("role")):
+                return "BLOCK:자기 역할은 스스로 바꿀 수 없습니다"
         # 관리자 지정·해제는 관리자만
         want_admin = normalize_role(row.get("role")) == "SYS_ADMIN"
         if not is_admin:
@@ -1210,16 +1216,18 @@ class Store:
                     src_cfg = cls._read_dataset(cur, dkey(copy_from, "projectConfig"))[0] or {}
                     src_subs = cls._read_dataset(cur, dkey(copy_from, "subsystemsMeta"))[0] or []
                     src_std = cls._read_dataset(cur, dkey(copy_from, "standardDeliverablesMeta"))[0]
-                cfg = {k: v for k, v in src_cfg.items() if k not in DATASETS["projectConfig"]["copyDrop"]}
+                with_subs = bool(req.get("copySubsystems", True))   # 도메인 · 서브시스템 목록은 고를 때만 (화면 ProjectManager._template 과 같음)
+                drop = DATASETS["projectConfig"]["copyDrop"] + ([] if with_subs else DATASETS["projectConfig"]["copySubs"])
+                cfg = {k: v for k, v in src_cfg.items() if k not in drop}
                 cfg.update({"projectName": name, "projectStartDate": start, "projectEndDate": end, "reportDate": start})
                 if req.get("code"):
                     cfg["fileCode"] = str(req["code"]).strip()[:20]
                 # [v3.0.0] 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
-                subs_for_ch = src_subs if req.get("copySubsystems", True) else []
+                subs_for_ch = src_subs if with_subs else []
                 cfg["channels"] = ["전체"] + [str(x.get("code") or x.get("name")) for x in subs_for_ch if isinstance(x, dict) and (x.get("code") or x.get("name"))]
                 data = {
                     "projectConfig": cfg,
-                    "subsystemsMeta": src_subs if req.get("copySubsystems", True) else [],
+                    "subsystemsMeta": subs_for_ch,
                     "wbsData": [], "deliverablesData": [], "reqMasterData": [], "vocData": [], "defectData": [], "patchData": [], "dependencyData": [], "riskData": [], "historyData": [], "staffingData": [],
                     "noticesData": [], "communicationsData": [], "meetingsData": [], "weeklyReportsData": [], "todosData": [],
                 }

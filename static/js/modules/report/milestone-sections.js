@@ -125,11 +125,11 @@ MilestoneDeck.EXTRA = {
     const rows = StaffList.visible(), ref = Metrics.monthKey(this._ref(K)), sums = Metrics.staffSums(rows, ref), f2 = v => Metrics.mm(v).toFixed(2);
     const done = K.typeId === "completion", kick = K.typeId === "kickoff";
     const title = MilestoneDeck.label("staffing", K.typeId);
-    const months = Metrics.months(K.c.startDate, K.c.endDate).slice(0, 24);
+    const { all, mon: months } = StaffList.monthsAround(ref, 24);
     this._slide(K, title, kick ? `${sums.people}명 · 총 계획 ${f2(sums.plan)} MM` : `${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`, els => {
       if (!rows.length) { this._note(K, els, 0.35, 1.40, 12.63, 1.0, "[직접 작성 필요] 투입 인력 메뉴에 등록된 인력이 없습니다 — [관리 > 투입 인력] 에서 등록하면 자동으로 채워집니다."); return; }
       K.secHead(els, 0.35, 1.12, 12.63, "월별 투입 공수 (MM)", { badge: "투입 인력 자동" });
-      const head = ["구분"].concat(months.map(k => k.slice(2).replace("-", "."))).concat(["합계"]);
+      const head = ["구분"].concat(months.map(k => k.slice(2).replace("-", "."))).concat([months.length < all.length ? "전체 합계" : "합계"]);
       const mrow = (label, f) => [label].concat(months.map(k => (f === "actual" && k > ref) ? "" : f2((sums.byMonth[k] || {})[f] || 0))).concat([f2(sums[f])]);
       const mr = kick ? [mrow("계획", "plan")] : [mrow("계획", "plan"), mrow("실적", "actual")];
       this._tbl(K, els, 0.35, 1.40, 12.63, head, mr, [1.0].concat(months.map(() => 0.62)).concat([0.8]), { size: months.length > 14 ? 6.2 : 7.0 }, 1.2);
@@ -137,8 +137,8 @@ MilestoneDeck.EXTRA = {
       const subs = [...new Set(StaffList.ordered(rows).map(r => r.subsystem || "-"))];
       const sr = subs.map(sname => {
         const L = rows.filter(r => (r.subsystem || "-") === sname), s = Metrics.staffSums(L, ref);
-        return kick ? [sname, `${L.length}명`, L.map(r => r.name).join(", "), f2(s.plan)]
-          : [sname, `${L.length}명`, L.map(r => r.name).join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : `${s.planToRef ? Metrics.achv(s.planToRef, s.actualToRef) : 0}%`];
+        return kick ? [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan)]
+          : [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : `${s.planToRef ? Metrics.achv(s.planToRef, s.actualToRef) : 0}%`];
       });
       this._tbl(K, els, 0.35, 2.83, 12.63, kick ? ["서브시스템", "인원", "투입 인력", "총 계획 MM"] : ["서브시스템", "인원", "투입 인력", "총 계획", "누계 계획", "누계 실적", done ? "최종 실적" : "실적/계획"],
         sr, kick ? [1.0, 0.7, 6.0, 1.2] : [1.0, 0.6, 4.6, 0.9, 0.9, 0.9, 0.9], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr", "ctr"], size: 7.4 }, 4.1);

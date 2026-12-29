@@ -31,17 +31,29 @@ var AdminMemberList = {
   },
 
   async _save(req) {
+    const was = projectUsers.find(u => u.empNo === req.empNo);
     const res = await SyncManager.backend().saveAdminUser(req);
     if (!res.ok) return res.error || "저장하지 못했습니다.";
-    await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
+    await this._reload(was);
     this._apply(res);
     return "";
   },
 
+  // 멤버 목록을 다시 받음. 이 프로젝트에서 빠졌으면 이름을 남긴 프로젝트 설정도 (고치던 설정이 있으면 화면 값에 더함)
+  async _reload(was) {
+    await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
+    if (!was || projectUsers.some(u => u.empNo === was.empNo)) return;
+    if (SyncManager.isDirty(["projectConfig"])) Who.left(was);
+    else await SyncManager.refresh(["projectConfig"], { silent: true, skipConfirm: true });
+    Who.reset();
+    rebuildAll();
+  },
+
   async _delete(empNo) {
+    const was = projectUsers.find(u => u.empNo === empNo);
     const res = await SyncManager.backend().deleteAdminUser(empNo);
     if (!res.ok) return res.error || "삭제하지 못했습니다.";
-    await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
+    await this._reload(was);
     this._apply(res);
     return "";
   },

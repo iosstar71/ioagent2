@@ -99,6 +99,8 @@ var RowRules = {
     const m = w.length <= 1 ? w : w.length === 2 ? w[0] + "*" : w[0] + "*".repeat(w.length - 2) + w[w.length - 1];
     return m + rest;
   },
+  // 투입 인력에서 아직 사람이 정해지지 않은 자리 (멤버 ID 가 없어도 이름을 적었으면 사람 — 협력사 등) — 서버 permission.staff_open 과 같음
+  staffOpen(r) { return ["", "TBD"].includes(String(r.empNo || "").trim().toUpperCase()) && /^\s*($|tbd|미정)/i.test(String(r.name || "")); },
   // 사람 칸(담당자 · 요청자 · 주관)이 이 사용자인가 — 멤버 ID 로 저장 (예전 자료의 이름 글자도 받음). 서버 permission.is_me 와 같은 규칙
   isMe(v, u) {
     const s = String(v == null ? "" : v).trim();

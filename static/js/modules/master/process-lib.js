@@ -154,7 +154,7 @@ var ProcessLib = {
     if (!names.length) return showToast("⚠️ 단계를 1개 이상 등록하세요.");
     // 단계 이름은 엑셀에서 어느 단계인지 가리키는 글이라 비거나 겹칠 수 없음
     if (names.some((n, i) => !n || names.findIndex(x => WBSEngine._low(x) === WBSEngine._low(n)) !== i)) return showToast(I18N.t("⚠️ 단계 이름이 비어 있거나 같은 이름이 둘 이상입니다."), "warning");
-    if (sum > 100) return showToast(I18N.tf("⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (지금 {n}).", { n: sum }), "warning");
+    if (sum > 100) return showToast(I18N.tf("⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (지금 {n}) — 줄이거나 [100으로 맞춤]을 누르세요.", { n: sum }), "warning");
     const lib = this.editable();
     const list = lib[mode.kind];
     const other = (mode.kind === "sdlc" ? lib.req : lib.sdlc).concat(list.filter((t, i) => i !== mode.idx));

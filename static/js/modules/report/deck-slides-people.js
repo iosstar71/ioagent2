@@ -9,9 +9,7 @@ Object.assign(ExecDeck.SLIDES, {
       const ref = Metrics.monthKey(refDate), sums = Metrics.staffSums(stfRows, ref), f2 = v => Metrics.mm(v).toFixed(2);
       // 표 하나: 서브시스템(병합) · 이름 · 역할 · 구분(위 계획 / 아래 실적) · 달 열 · 합계 — 맨 위 두 줄은 전체 합계 (소속 · 투입 기간은 넣지 않음)
       //  달 열은 프로젝트 기간 전부 (18개월이 넘으면 기준 월 둘레 18개월), 글자를 줄여 가로로 모두 보임
-      const allM = Metrics.months(projectConfig.projectStartDate || ref + "-01", projectConfig.projectEndDate || ref + "-01");
-      const MAXM = 18, ri = Math.max(0, allM.filter(k => k < ref).length);
-      const m0 = allM.length <= MAXM ? 0 : Math.max(0, Math.min(ri - 8, allM.length - MAXM)), mon = allM.slice(m0, m0 + MAXM);
+      const { all: allM, mon } = StaffList.monthsAround(ref, 18);
       const X0 = 0.36, FIX = [["서브시스템", 0.85], ["이름", 1.05], ["역할", 0.75], ["구분", 0.45]], TOTW = 0.62;
       const mw = (W - 0.72 - FIX.reduce((a, c) => a + c[1], 0) - TOTW) / Math.max(1, mon.length);
       const FS = mon.length > 14 ? 5.5 : 6.5, TO = { pad: 0.02, tight: true };
@@ -47,7 +45,7 @@ Object.assign(ExecDeck.SLIDES, {
           const v = val(src[k], k, f, plan[k], !!o.bold);
           cells.push(C(v.text, { fill: o.fill && !(k < ref && f === "actual") ? o.fill : (monFill(k, f) || o.fill), color: v.color, bold: !!o.bold || k === ref }));
         });
-        cells.push(C(f2(Object.keys(src).reduce((a, k) => a + Metrics.mm(src[k]), 0)), { fill: o.fill || CLR.BG_SUB, bold: true }));
+        cells.push(C(f2(Metrics.mmSum(src, Object.keys(src), f === "actual" ? ref : "")), { fill: o.fill || CLR.BG_SUB, bold: true }));
         return { h: RH, cells };
       });
       const totPlan = {}, totAct = {};
@@ -59,7 +57,7 @@ Object.assign(ExecDeck.SLIDES, {
       const title = `투입 인력 현황 — ${sums.people}명 · ${ref} 까지 계획 ${f2(sums.planToRef)} · 실적 ${f2(sums.actualToRef)} MM`;
       pages.forEach((chunk, pIdx) => {
         const els = headA4(pageTitle(pIdx ? "투입 인력 현황" : title, pIdx, pages.length));   // 이어지는 장은 짧은 제목 (긴 제목 + (계속)이 두 줄로 넘침)
-        els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적 · 파란 바탕 = 지난 달 실적${m0 || mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(X0, 0.86, W - 0.72, 0.24, [p(`■ 월별 투입 현황 (MM · 사람마다 위 = 계획, 아래 = 실적 · 파란 바탕 = 지난 달 실적${mon.length < allM.length ? ` · ${mon[0]} ~ ${mon[mon.length - 1]}` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
         // 맨 위: 전체 합계
         const tRows = [headRow].concat(pairRows([C(`합계 (${sums.people}명)`, { fill: CLR.BG_TH, bold: true, color: CLR.INK, rowSpan: 2, gridSpan: 3 }), H, H],
           [Object.assign({ gridSpan: 3 }, V), VH, VH], totPlan, totAct, { fill: CLR.BG_TH, bold: true }));
@@ -68,7 +66,7 @@ Object.assign(ExecDeck.SLIDES, {
           const sname = chunk[i].subsystem || "";
           let j = i; while (j < chunk.length && (chunk[j].subsystem || "") === sname) j++;
           for (let k = i; k < j; k++) {
-            const r = chunk[k], tbd = !r.empNo || String(r.empNo).toUpperCase() === "TBD";
+            const r = chunk[k], tbd = StaffList.isTbd(r);
             const sysCell = k === i ? C(sname || "-", { bold: true, color: CLR.INK, fill: CLR.BG_SUB, rowSpan: 2 * (j - i) }) : V;
             tRows.push(...pairRows([sysCell, C(r.name || "TBD", { bold: true, align: "l", color: tbd ? CLR.WARN : CLR.INK, rowSpan: 2 }), C(r.role || "-", { rowSpan: 2 })],
               [V, V, V], r.plan || {}, r.actual || {}));

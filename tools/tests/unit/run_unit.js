@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["common/day-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -121,6 +121,12 @@ function eq(name, got, want) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/row-merge.js"), "utf8"), ctx);
   const RM = ctx.RowMerge;
   const C = o => JSON.parse(JSON.stringify(o));
+  {
+    const v = [{ _uid: "a", id: "V1", status: "진행", note: "" }], put = o => [Object.assign({}, v[0], o)];
+    eq("merge: another person's status is kept in lists where people set it (only WBS calculates it); both changed it = clash",
+      [RM.merge("vocData", v, put({ note: "메모" }), put({ status: "완료" })).rows[0].status, RM.merge("vocData", v, put({ status: "보류" }), put({ status: "완료" })).clashes.length, RM.merge("vocData", v, [], put({ status: "완료" })).clashes.length], ["완료", 1, 1]);
+    eq("same value written in another key order is the same", [RM.same({ a: 1, b: { x: 1, y: 2 } }, { b: { y: 2, x: 1 }, a: 1 }), RM.same({ a: 1 }, { a: 2 }), RM.same([1, 2], [2, 1])], [true, false, false]);
+  }
   const base = [{ _uid: "a", id: "1", level: 1, isLeaf: false, name: "P", aProg: 10 }, { _uid: "b", id: "1.1", level: 2, isLeaf: true, name: "T1", aProg: 0, pEnd: "2027-01-10" },
     { _uid: "c", id: "1.2", level: 2, isLeaf: true, name: "T2", aProg: 0, pEnd: "2027-01-20" }];
   // PL(나): T2 계획 바꾸고 새 Task 추가, 상위 진척은 다시 계산됨 / 멤버(서버): T1 실적
@@ -685,6 +691,8 @@ async function meetingTemplateTests() {
   eq("staff: MM keeps two decimals", [M.mm("1.234"), M.mm("0.005"), M.mm(""), M.mm(-1)], [1.23, 0.01, 0, 0]);
   const sums = M.staffSums([{ plan: { "2027-01": 1, "2027-02": 1 }, actual: { "2027-01": 0.8 } }, { plan: { "2027-02": 0.5 }, actual: { "2027-02": 0.5 } }], "2027-01");
   eq("staff: totals, to the reference month and rate", [sums.plan, sums.planToRef, sums.actualToRef, sums.rate, sums.byMonth["2027-02"].plan], [2.5, 1, 0.8, 80, 1.5]);
+  eq("staff: actual total stops at the reference month like the rows and the chart", [sums.actual, M.staffSums([{ plan: {}, actual: { "2027-01": 0.8, "2027-02": 1 } }], "2027-02").actual], [0.8, 1.8]);
+  eq("staff: one person on two rows counts once, open seats count one by one, outside people by name", M.staffPeople([{ empNo: "e1", name: "A" }, { empNo: "E1", name: "A" }, { empNo: "TBD", name: "TBD" }, { empNo: "TBD", name: "TBD" }, { empNo: "", name: "외주" }, { empNo: "", name: "외주" }]), 4);
   eq("staff: months grouped by year for the year header", M.yearGroups(["2026-11", "2026-12", "2027-01"]), [{ y: "2026", months: ["2026-11", "2026-12"] }, { y: "2027", months: ["2027-01"] }]);
   eq("staff: year total, and actual only up to the reference month", [M.mmSum({ "2027-01": 0.5, "2027-02": 1.25, "2027-03": 1 }, ["2027-01", "2027-02", "2027-03"]), M.mmSum({ "2027-01": 0.5, "2027-02": 1 }, ["2027-01", "2027-02"], "2027-01")], [2.75, 0.5]);
 }

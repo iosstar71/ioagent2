@@ -209,6 +209,7 @@ var LocalBackend = {
           // ④ 충돌 ⑤ 표시
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);
+          if (k === "projectUsers" && ok[p]) { ok[p] = Object.assign({}, ok[p]); delete ok[p]._new; }   // 저장한 멤버 ID 는 더 바꾸지 않음 (Python _sanitize_user_row)
         });
         // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 저장본 행에 얹음 (파티션 버전 없이 행 단위)
         Object.keys(ch.patch || {}).forEach(p => {
@@ -431,6 +432,7 @@ var LocalBackend = {
     const admin = key === "admin" ? true : (ProjectManager.isSysAdmin() ? req.sysAdmin : !!(row && ProjectContext.isAdminUser(row)));
     if (key === me && !admin) return { ok: false, error: "자기 자신의 관리자 권한은 해제할 수 없습니다." };
     if (!row) { row = { empNo: req.empNo, pwdHash: "", lang: "ko" }; list.push(row); }
+    await this._leave(Object.assign({}, row), Object.keys(row.projectRoles || {}).filter(p => !req.projectRoles[p]));
     const first = Object.values(req.projectRoles)[0];
     Object.assign(row, { name: req.name, dept: req.dept, projectRoles: req.projectRoles,
       role: admin ? "SYS_ADMIN" : (first ? first.role : "MEMBER"), subsystem: admin ? "ALL" : (first ? first.subsystem : "ALL") });
@@ -444,16 +446,24 @@ var LocalBackend = {
     const key = String(empNo).toLowerCase();
     if (key === "admin") return { ok: false, error: "기본 관리자(admin) 계정은 삭제할 수 없습니다." };
     if (key === String(AuthManager.getCurrentUser().empNo).toLowerCase()) return { ok: false, error: "지금 선택한 계정은 삭제할 수 없습니다." };
-    st.projectUsers = list.filter(u => String(u.empNo || "").toLowerCase() !== key);
+    const gone = list.find(u => String(u.empNo || "").toLowerCase() === key);
+    if (gone) await this._leave(gone, Object.keys(gone.projectRoles || {}));
+    st.projectUsers = list.filter(u => u !== gone);
     this._accountsWrite(st, empNo);
     return this.adminUsers();
   },
   // 다른 프로젝트의 이름 (프로젝트 설정의 projectName 만 고침)
-  async setStoredName(pid, name) {
+  setStoredName(pid, name) { return this._patchConfig(pid, () => ({ projectName: name })); },
+  // 프로젝트에서 빠진 멤버의 이름을 그 프로젝트 설정에 남김 (Who.left 와 같은 칸 — Workgroup user_admin.note_left)
+  async _leave(u, pids) {
+    if (!String(u.name || "").trim()) return;
+    for (const pid of pids) await this._patchConfig(pid, cfg => ({ pastMembers: Object.assign({}, cfg.pastMembers, { [u.empNo]: u.name }) }));
+  },
+  async _patchConfig(pid, make) {
     await AppStore.loadLazy();
     const rd = this._reader(pid);
     if (!rd.has("projectConfig")) return;
-    const cfg = Object.assign({}, rd.get("projectConfig") || {}, { projectName: name });
+    const now = rd.get("projectConfig") || {}, cfg = Object.assign({}, now, make(now));
     if (!this._marker(pid)) { const full = this._read(pid) || {}; full.projectConfig = cfg; this._write(pid, full, this._readRevs(pid)); return; }
     AppStore.setItem(this._kkey(pid, "projectConfig"), JSON.stringify({ w: cfg }));
   },
@@ -613,7 +623,7 @@ var ServerBackend = {
     return { ok: true, projects: res.projects };
   },
   async createProject(o) {
-    const res = await this.request("/api/projects/create", { name: o.name, startDate: o.start, endDate: o.end, copyFrom: o.copy ? ProjectContext.current : "", copySubsystems: o.copy, code: o.code || "", restricted: !!o.restricted });
+    const res = await this.request("/api/projects/create", { name: o.name, startDate: o.start, endDate: o.end, copyFrom: o.copy ? ProjectContext.current : "", copySubsystems: !!o.subs, code: o.code || "", restricted: !!o.restricted });
     return res.ok ? { ok: true, project: res.project } : { ok: false, error: res.message || "" };
   },
   async updateProject(pid, patch) {

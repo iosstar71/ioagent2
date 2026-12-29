@@ -1984,15 +1984,14 @@ var LISTS = /*LIST-JSON*/{
    },
    {
     "k": "role",
-    "label": "시스템 권한 등급 (4단계 RBAC)",
+    "label": "권한 등급",
     "aliases": [
-     "권한 등급",
+     "시스템 권한 등급 (4단계 RBAC)",
      "권한",
      "역할"
     ],
     "type": "select",
     "opts": "AuthManager.ROLES",
-    "default": "MEMBER",
     "cell": "MemberList.cellRole",
     "hw": 260
    },

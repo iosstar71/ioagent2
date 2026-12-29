@@ -381,7 +381,7 @@ var GridPaste = (function () {
       let cells = 0;
       line.forEach((raw, j) => {
         const col = cfg.cols[colAt(j)];
-        if (!col || col.skip || (col.key === "id" && keepId)) return;
+        if (!col || col.skip || (col.key === "id" && keepId) || col.key === cfg.rowKey) return;   // 행 열쇠(멤버 ID)는 붙여넣기로 바꾸지 않음
         const oldVal = norm(cfg.getCell ? cfg.getCell(item, col.key) : item[col.key]), val = parseVal(col, raw), newVal = norm(val);
         if (val === undefined) return;
         if (cfg.setCell) cfg.setCell(item, col.key, val);
@@ -400,6 +400,7 @@ var GridPaste = (function () {
       else if (Object.keys(changed).length) bucket.rows.set(item._uid, { kind: "edit", fields: Object.assign({}, prev ? prev.fields : {}, changed) });
     },
 
+    //  행 열쇠가 있는 표(멤버 — rowKey): 열쇠 열이 있으면 늘 같은 열쇠끼리 (누른 자리의 다른 사람을 덮지 않음), 새 열쇠는 cfg.newKeyError 로 확인
     // mode: "upsert" 같은 ID 는 덮어쓰기 · "append-renumber" 모두 새 행(겹치는 ID 는 새 번호) · 없음 = 누른 자리부터
     applyPaste(tableId, startDomRow, startColIdx, matrix, mode) {
       const none = { rows: 0, cells: 0, added: 0, updated: 0, renumbered: 0, dupIds: [] };
@@ -410,13 +411,15 @@ var GridPaste = (function () {
 
       const listBefore = ensureUids(cfg.getList());
       const domRows = this._visibleItems(tableId, cfg, listBefore);
-      const byId = new Map(), usedIds = new Set(), idOf = it => String((it && it.id) || "").trim();
+      const byId = new Map(), usedIds = new Set(), keyName = cfg.rowKey || "id";
+      const norm = v => { const s = String(v || "").trim(); return cfg.rowKey ? s.toLowerCase() : s; }, idOf = it => norm(it && it[keyName]);
       const remember = it => { const k = idOf(it); if (!k) return; usedIds.add(k); if (!byId.has(k)) byId.set(k, it); };
       listBefore.forEach(remember);
 
       // 붙여넣는 자료에 ID 열이 있으면 기존 목록과 겹치는지 먼저 묻기
-      const idColIdx = cols.findIndex(c => c.key === "id" && !c.skip);
+      const idColIdx = cols.findIndex(c => c.key === keyName && !c.skip);
       const idPos = idColIdx < 0 ? -1 : colMap ? colMap.indexOf(idColIdx) : startColIdx <= idColIdx ? idColIdx - startColIdx : -1;
+      if (cfg.rowKey && idPos >= 0) mode = "upsert";
       if (!mode && idPos >= 0) {
         const dupIds = this._clashingIds(lines, idPos, byId, i => domRows[startDomRow + i]);
         if (dupIds.length > 0) {
@@ -435,13 +438,16 @@ var GridPaste = (function () {
       const colAt = j => colMap ? colMap[j] : visStart >= 0 ? visIdx[visStart + j] : startColIdx + j;
 
       const undo = this._begin(tableId), bucket = this._dirtyBucket(tableId);
+      const refused = [];
       let cells = 0, added = 0, updated = 0, renumbered = 0;
       lines.forEach((line, i) => {
         const rawId = idPos >= 0 ? String(line[idPos] || "").trim() : "";
-        let item = mode === "upsert" ? (rawId && byId.get(rawId)) : mode === "append-renumber" ? null : domRows[startDomRow + i];
+        let item = mode === "upsert" ? (rawId && byId.get(norm(rawId))) : mode === "append-renumber" ? null : domRows[startDomRow + i];
         const isNew = !item;
+        const bad = isNew && cfg.rowKey ? cfg.newKeyError(rawId) : "";
+        if (bad) { refused.push(bad); return; }
         if (isNew) {
-          item = cfg.newRow();
+          item = cfg.newRow(cfg.rowKey ? { [cfg.rowKey]: rawId } : undefined);
           if (!item._uid) item._uid = makeUid();
           added++;
         } else if (mode === "upsert") updated++;
@@ -469,7 +475,9 @@ var GridPaste = (function () {
       } else {
         showToast(`📋 ${lines.length}행 · ${cells}칸을 붙여 넣었습니다${added ? ` (신규 ${added}행 추가)` : ""}. Ctrl+Z로 되돌릴 수 있습니다.`);
       }
-      return { rows: lines.length, cells, added, updated, renumbered, dupIds: dup.dupIds };
+      const notes = [...new Set(refused)].concat(cfg.notes ? cfg.notes() : []);
+      if (notes.length) showToast(I18N.tf("⚠️ 붙여넣지 못한 것 {n}가지: {list}", { n: notes.length, list: notes.slice(0, 5).map(x => x.replace(/^⚠️ /, "")).join(" · ") }), "warning");
+      return { rows: lines.length, cells, added, updated, renumbered, dupIds: dup.dupIds, refused: refused.length };
     },
 
     makeUid,

@@ -986,6 +986,60 @@
   },
   {
    "fn": "ownRows",
+   "name": "staffing: an outside person without a member ID is masked, an open seat is not",
+   "args": {
+    "key": "staffingData",
+    "value": [
+     {
+      "empNo": "",
+      "name": "최외주 차장",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "TBD",
+      "name": "홍길동"
+     },
+     {
+      "empNo": "",
+      "name": "TBD 개발"
+     },
+     {
+      "empNo": "TBD",
+      "name": ""
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "o",
+     "role": "VIEWER",
+     "subsystem": "ALL"
+    }
+   },
+   "want": [
+    [
+     {
+      "empNo": "***",
+      "name": "최*주 차장",
+      "subsystem": "A"
+     },
+     {
+      "empNo": "***",
+      "name": "홍*동"
+     },
+     {
+      "empNo": "",
+      "name": "TBD 개발"
+     },
+     {
+      "empNo": "TBD",
+      "name": ""
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "ownRows",
    "name": "staffing: member sees none",
    "args": {
     "key": "staffingData",

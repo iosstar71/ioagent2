@@ -65,10 +65,10 @@ const RULES = {
     }
   },
   "merge: nobody's added row or single-sided edit disappears; one side unchanged = the other side as is"(r, ctx) {
-    const M = ctx.RowMerge, base = Array.from({ length: 3 + r.int(8) }, (_, i) => ({ _uid: "u" + i, id: "V" + i, title: "t" + i, owner: "o" + i, note: "" }));
+    const M = ctx.RowMerge, base = Array.from({ length: 3 + r.int(8) }, (_, i) => ({ _uid: "u" + i, id: "V" + i, title: "t" + i, owner: "o" + i, note: "", status: "진행" }));
     const edit = (rows, who) => {
       const out = cp(rows);
-      for (let n = r.int(4); n--;) out[r.int(out.length)][r.pick(["title", "owner", "note"])] = who + r.int(99);
+      for (let n = r.int(4); n--;) out[r.int(out.length)][r.pick(["title", "owner", "note", "status"])] = who + r.int(99);
       if (r.int(2)) out.splice(r.int(out.length + 1), 0, { _uid: who + "new", id: "V" + who, title: "new " + who, owner: "", note: "" });
       if (!r.int(3) && out.length > 2) out.splice(r.int(out.length), 1);
       return out;
@@ -82,7 +82,7 @@ const RULES = {
     for (const [side, l] of [["mine", mine], ["theirs", theirs]]) for (const x of l) {
       const b = B.get(x._uid), got = R.get(x._uid);
       if (!b && !got) return `${side} added ${x._uid} lost`;
-      if (b) for (const f of ["title", "owner", "note"]) if (x[f] !== b[f] && (!got || got[f] !== x[f])) return `${side} edit ${x._uid}.${f} lost`;
+      if (b) for (const f of ["title", "owner", "note", "status"]) if (x[f] !== b[f] && (!got || got[f] !== x[f])) return `${side} edit ${x._uid}.${f} lost`;
     }
     for (const b of base) if ((!A.has(b._uid) || !S.has(b._uid)) && R.has(b._uid)) return `deleted ${b._uid} came back`;
   },

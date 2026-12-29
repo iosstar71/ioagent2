@@ -495,6 +495,11 @@ def mask_name(n):
     return m + sep + rest
 
 
+def staff_open(r):
+    """투입 인력에서 아직 사람이 정해지지 않은 자리 (화면 RowRules.staffOpen 과 같음)"""
+    return str(r.get("empNo") or "").strip().upper() in ("", "TBD") and re.match(r"\s*($|tbd|미정)", str(r.get("name") or ""), re.I) is not None
+
+
 def staff_view(user):
     s, role = PERM.get("staffing") or {}, user.get("role")
     if role in s.get("full", []):
@@ -513,8 +518,7 @@ def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
         if view == "full":
             return value, revs
         if view == "masked":
-            tbd = lambda r: str(r.get("empNo") or "").upper() in ("", "TBD")  # noqa: E731 — 정해지지 않은 자리는 가릴 이름이 없음
-            return [r if tbd(r) else dict(r, name=mask_name(r.get("name")), empNo="***") for r in value or [] if isinstance(r, dict)], revs
+            return [r if staff_open(r) else dict(r, name=mask_name(r.get("name")), empNo="***") for r in value or [] if isinstance(r, dict)], revs
         return [], {}
     if key == "projectUsers" and value is not None:
         rows = project_users_view(value, pid)

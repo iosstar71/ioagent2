@@ -7,11 +7,11 @@
 
 계정(멤버 ID · 이름 · 암호)은 하나이고, 프로젝트마다 참여 정보(역할 · 담당 서브시스템 · 부서)를 따로 둡니다.
 """
-from .common import EMP_NO_RE, AuthError, now_str
+from .common import EMP_NO_RE, AuthError, dkey, now_str
 from .logger import write_server_log
 from . import audit
 from .permission import PERM, is_sys_admin, normalize_role
-from .settings import DB_LOCK, DEFAULT_PROJECT
+from .settings import DB_LOCK, DEFAULT_PROJECT, WHOLE
 from .store import Store
 
 SECOND_ADMIN = {"empNo": "admin2", "name": "관리자2", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "시스템 총괄관리자",
@@ -32,6 +32,20 @@ def list_all():
     return {"users": [_public(u) for u in Store.get_users() if isinstance(u, dict)], "projects": projects}
 
 
+def note_left(cur, emp, name, pids, who):
+    """프로젝트에서 빠진 멤버의 이름을 그 프로젝트 설정(pastMembers)에 남김 — 그 사람이 한 일의 담당자가 이름으로 보이게 (화면 Who.left 와 같은 칸)"""
+    if not str(name or "").strip():
+        return
+    for pid in pids:
+        cfg, revs = Store._read_dataset(cur, dkey(pid, "projectConfig"))
+        if not isinstance(cfg, dict):
+            continue
+        cfg = dict(cfg, pastMembers=dict(cfg.get("pastMembers") or {}, **{emp: str(name).strip()}))
+        revs = dict(revs or {})
+        revs[WHOLE] = {"rev": int((revs.get(WHOLE) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
+        Store._write_dataset(cur, dkey(pid, "projectConfig"), cfg, revs, who)
+
+
 def _update(mutator, who):
     """사용자 목록을 읽어 고친 뒤 저장 (고친 멤버 ID의 버전을 올려 다른 화면의 저장 충돌 감지와 맞춤)"""
     with DB_LOCK:
@@ -40,7 +54,11 @@ def _update(mutator, who):
             cur = conn.cursor()
             users, revs = Store._read_dataset(cur, "projectUsers")
             users = users or []
+            before = {str(u.get("empNo", "")): (u.get("name"), set(Store._clean_project_roles(u.get("projectRoles")))) for u in users if isinstance(u, dict)}
             part = mutator(users)
+            row = next((u for u in users if u.get("empNo") == part), {})
+            name, was = before.get(part, ("", set()))
+            note_left(cur, part, name, was - set(Store._clean_project_roles(row.get("projectRoles"))), who)
             revs[part] = {"rev": int((revs.get(part) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
             Store._write_dataset(cur, "projectUsers", users, revs, who)
             Store._write_mirror(cur, ["projectUsers"], DEFAULT_PROJECT)

@@ -234,6 +234,8 @@ var ProjectManager = {
     const modal = document.getElementById("projectCreateModal");
     if (!modal) return;
     modal.style.display = "flex";
+    document.getElementById("pmWizCopySubs").checked = false;
+    this.onWizardCopy();
     this.setWizardMode(this._wizMode);
   },
   closeCreateWizard() {
@@ -261,6 +263,12 @@ var ProjectManager = {
     } else if (nameEl) nameEl.value = "";
     if (codeEl) codeEl.value = ProjectCode.next();   // 임시 약칭 (만든 날-시각) — 정식 등록되면 바꿈
     this.updateWizardPreview();
+  },
+  // 서브시스템 목록은 설정(SDLC 유형)을 함께 복사할 때만 고를 수 있음
+  onWizardCopy() {
+    const subs = document.getElementById("pmWizCopySubs");
+    subs.disabled = !document.getElementById("pmWizCopy").checked;
+    if (subs.disabled) subs.checked = false;
   },
   onWizardNameInput() { this.updateWizardPreview(); },
   onWizardCodeInput() {
@@ -312,7 +320,8 @@ var ProjectManager = {
       } else {
         // 빈 프로젝트: 이름 · 기간 · 설정 복사로 만듦 (서버판은 서버에서) — create
         const v = id => (document.getElementById(id) ? document.getElementById(id).value : "");
-        const made = await this.create({ name, start: v("pmWizStart"), end: v("pmWizEnd"), copy: !!(document.getElementById("pmWizCopy") || {}).checked, code });
+        const on = id => document.getElementById(id).checked;
+        const made = await this.create({ name, start: v("pmWizStart"), end: v("pmWizEnd"), copy: on("pmWizCopy"), subs: on("pmWizCopySubs"), code });
         if (!made) return;
         this.closeCreateWizard();
         return;
@@ -372,17 +381,18 @@ var ProjectManager = {
   },
 
   // ---- 만들기 ----
-  _template(name, start, end, copy) {
+  // copy: 설정 복사, subs: 도메인 · 서브시스템 목록도 (설정을 복사할 때만)
+  _template(name, start, end, copy, subs) {
     const cfg = copy ? JSON.parse(JSON.stringify(projectConfig)) : {
       weekStartDay: projectConfig.weekStartDay, holidays: [], domains: [], idPrefixConfig: projectConfig.idPrefixConfig
     };
-    DATASETS.projectConfig.copyDrop.forEach(f => { delete cfg[f]; });   // Workgroup 서버(store.create_project)와 같은 정의
+    DATASETS.projectConfig.copyDrop.concat(subs ? [] : DATASETS.projectConfig.copySubs).forEach(f => { delete cfg[f]; });   // Workgroup 서버(store.create_project)와 같은 정의
     Object.assign(cfg, { projectName: name, projectStartDate: start, projectEndDate: end, reportDate: start });
     // 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
-    cfg.channels = ["전체"].concat(copy ? (subsystemsMeta || []).map(m => m.code || m.name).filter(Boolean) : []);
+    cfg.channels = ["전체"].concat(subs ? (subsystemsMeta || []).map(m => m.code || m.name).filter(Boolean) : []);
     const data = {
       projectConfig: cfg,
-      subsystemsMeta: copy ? JSON.parse(JSON.stringify(subsystemsMeta)) : [],
+      subsystemsMeta: subs ? JSON.parse(JSON.stringify(subsystemsMeta)) : [],
       standardDeliverablesMeta: copy ? JSON.parse(JSON.stringify(standardDeliverablesMeta)) : JSON.parse(JSON.stringify(DEFAULT_STANDARD_DELIVERABLES)),
       wbsData: [], deliverablesData: [], reqMasterData: [], vocData: [], todosData: [],
       noticesData: [], communicationsData: [], meetingsData: [], weeklyReportsData: []
@@ -390,14 +400,14 @@ var ProjectManager = {
     return data;
   },
 
-  // opts: { name, start, end, copy, code(약칭) } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
+  // opts: { name, start, end, copy, subs, code(약칭) } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
   async create(opts) {
-    const { name, start, end, copy, code } = opts || {};
+    const { name, start, end, copy, code } = opts || {}, subs = !!(copy && opts.subs);
     const restricted = false;
     if (!name) { showToast("⚠️ 프로젝트명을 입력해 주세요."); return null; }
     if (!start || !end || start > end) { showToast("⚠️ 프로젝트 시작일과 종료일을 확인하세요."); return null; }
     // 프로젝트 약속 — 빈 프로젝트의 처음 자료(설정 · SDLC · 공휴일)는 SimpleL JS 서버가 이 틀로, Workgroup 은 서버가 만듦
-    const res = await SyncManager.backend().createProject({ name, start, end, copy, code, restricted, template: () => this._template(name, start, end, copy) });
+    const res = await SyncManager.backend().createProject({ name, start, end, copy, subs, code, restricted, template: () => this._template(name, start, end, copy, subs) });
     if (!res.ok) { showToast("❌ 프로젝트 만들기 실패: " + (res.error || "")); return null; }
     const project = res.project;
     showToast(`✅ 새 프로젝트 [${project.name}] (${code || project.code || project.id})를 만들었습니다.`);
@@ -500,18 +510,26 @@ var ProjectManager = {
   setUserAssignment(idx, field, value) {
     const u = projectUsers[idx];
     if (!u) return;
+    const why = this.assign(u, field, value);
+    if (why) showToast(why, "warning");
+    MemberList.render();
+    if (!why) persistChanges();
+  },
+  // 값만 바꿈 (화면 · 붙여넣기 공통) → 못 바꾸는 까닭 (바꿨으면 "")
+  assign(u, field, value) {
     const pid = ProjectContext.current;
-    if (!Permission.isManager()) { showToast(I18N.t("⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다."), "warning"); return MemberList.render(); }   // 이 프로젝트의 PM 포함
+    if (!Permission.isManager()) return I18N.t("⚠️ 역할 · 담당은 시스템 관리자와 PM 만 정할 수 있습니다.");   // 이 프로젝트의 PM 포함
+    if (field === "role" && !this.isAdmin() && this.isMe(u) && value !== this.userAssignment(u).role) return I18N.t("⚠️ 자기 역할은 스스로 바꿀 수 없습니다 — 다른 PM 이나 관리자에게 요청하세요.");
     if (ProjectContext.isAdminUser(u)) {
       if (field === "dept") u.dept = value;
-      else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다."), "warning"); return MemberList.render(); }
+      else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) return I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다.");
       else if (field === "role" && value !== "SYS_ADMIN" && String(u.empNo).toLowerCase() !== "admin") {
         // 관리자 해제 → 이 프로젝트의 작업자로
         u.role = value;
         u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: { role: value, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
       }
     } else if (field === "role" && value === "SYS_ADMIN") {
-      if (!this.isSysAdmin()) { showToast(I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다."), "warning"); return MemberList.render(); }
+      if (!this.isSysAdmin()) return I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다.");
       u.role = "SYS_ADMIN";
     } else {
       const cur = this.userAssignment(u);
@@ -522,9 +540,9 @@ var ProjectManager = {
       if (!next.noDownload || next.role === "PM") delete next.noDownload;
       u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: next });
     }
-    MemberList.render();
-    persistChanges();
-  }
+    return "";
+  },
+  isMe(u) { return String((u && u.empNo) || "").toLowerCase() === String(AuthManager.getCurrentUser().empNo || "").toLowerCase(); }
 };
 
 // =============================================================================

@@ -195,19 +195,13 @@ Object.assign(ExcelSync, {
       const empNo = String(raw.empNo || "").trim();
       const name = String(raw.name || "").trim();
       if (!empNo && !name) return null;
-      const rawRole = String(raw.role || "MEMBER").toUpperCase();
-      let role = "MEMBER";
-      if (rawRole.includes("SYS_ADMIN") || rawRole.includes("시스템") || empNo.toLowerCase() === "admin") role = "SYS_ADMIN";
-      else if (rawRole.includes("LEAD") || rawRole.includes("총괄리더") || /^PL$/i.test(rawRole.trim())) role = "LEAD";
-      else if (/^PMO$/i.test(rawRole.trim())) role = "PMO";
-      else if (rawRole.includes("VIEWER") || rawRole.includes("EXEC") || rawRole.includes("조회") || rawRole.includes("경영")) role = "VIEWER";
-      else if (rawRole.includes("PM") || rawRole.includes("프로젝트")) role = "PM";
+      const role = empNo.toLowerCase() === "admin" ? "SYS_ADMIN" : AuthManager.parseRole(raw.role) || undefined;   // 빈칸 · 모르는 글자: 있는 멤버는 지금 값 (_mergeUsersList)
       const lang = String(raw.lang || "ko").trim().toLowerCase() === "en" ? "en" : "ko";
       return {
         empNo: empNo || `user${index + 1}`,
         name: name || empNo,
         role,
-        subsystem: String(raw.subsystem || "ALL").trim() || "ALL",
+        subsystem: String(raw.subsystem || "").trim() || undefined,
         dept: String(raw.dept || "").trim(),
         lang,
         pwdHash: ""

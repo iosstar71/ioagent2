@@ -3,6 +3,7 @@
 //  (권한 표 permissions.js 의 PERM-JSON 과 같은 방식 — 두 언어에 따로 적지 않음)
 //
 //  copyDrop 프로젝트를 복사해 만들 때 새 프로젝트로 가져가지 않는 칸 (그 프로젝트만의 이력 · 이름 · 기간 · 번호)
+//  copySubs 서브시스템 목록과 한 묶음인 칸 — 새 프로젝트에 「도메인 · 서브시스템 목록도 복사」를 골랐을 때만 가져감
 //  part     나눠 저장 · 비교하는 단위: "system"(서브시스템) · "id" · "empNo" · null(통째)
 //  scope    권한 · 보는 범위의 종류 (permissions.js write · 서버 permission.can_write / scope_view)
 //  label    화면 이름
@@ -25,7 +26,7 @@
 //           wb 전체 엑셀 통합 파일(마스터 워크북)의 묶음 제목 — 괄호 안 영어로 예전 파일의 묶음도 알아봄
 // =============================================================================
 var DATASETS = /*DATA-JSON*/{
-  "projectConfig":           {"copyDrop": ["milestones", "baselines", "baselineCompare", "projectName", "projectStartDate", "projectEndDate", "reportDate", "fileCode", "customFileName"], "part": null, "scope": "master", "label": "프로젝트 설정", "io": {"k": "config", "n": 10, "group": "base", "unit": "prj", "icon": "🗂️", "label": "프로젝트 설정", "file": "프로젝트 설정", "desc": "기본정보 · 도메인 · SDLC · 공휴일 · ID 채번 · 보고서 양식", "sheet": "0_프로젝트기준정보", "rx": "프로젝트\\s*기준|기본\\s*정보|config"}, "base": true},
+  "projectConfig":           {"copySubs": ["domains", "activeSdlcCodes"], "copyDrop": ["milestones", "baselines", "baselineCompare", "projectName", "projectStartDate", "projectEndDate", "reportDate", "fileCode", "customFileName", "pastMembers"], "part": null, "scope": "master", "label": "프로젝트 설정", "io": {"k": "config", "n": 10, "group": "base", "unit": "prj", "icon": "🗂️", "label": "프로젝트 설정", "file": "프로젝트 설정", "desc": "기본정보 · 도메인 · SDLC · 공휴일 · ID 채번 · 보고서 양식", "sheet": "0_프로젝트기준정보", "rx": "프로젝트\\s*기준|기본\\s*정보|config"}, "base": true},
   "subsystemsMeta":          {"part": null, "scope": "master", "label": "도메인/서브시스템", "io": {"k": "subsystems", "n": 11, "group": "base", "unit": "prj", "icon": "🏢", "label": "서브시스템 설정", "file": "서브시스템", "desc": "도메인 · 코드/명 · SDLC 모델 · 가중치 · 담당", "sheet": "2_서브시스템기준정보", "rx": "서브시스템", "wb": "서브시스템 기준정보 (Subsystems Meta)"}, "base": true},
   "standardDeliverablesMeta":  {"part": null, "scope": "master", "label": "표준 산출물", "base": true},
   "projectUsers":            {"sys": ["subsystem"], "part": "empNo", "scope": "users", "label": "멤버", "global": true, "io": {"k": "users", "n": 12, "group": "base", "unit": "prj", "icon": "👥", "label": "멤버(참여자)", "file": "멤버", "desc": "멤버 ID · 이름 · 역할(PM/PL) · 복수 담당 서브시스템", "sheet": "6_멤버목록", "rx": "작업자|사용자|멤버|인력|user"}},
@@ -38,7 +39,7 @@ var DATASETS = /*DATA-JSON*/{
   "dependencyData":          {"who": ["owner"], "sys": ["system", "systems"], "part": "system", "scope": "subsystem", "label": "외부 의존", "stamp": true, "reg": true, "view": true, "task": true, "io": {"k": "dep", "n": 7, "group": "work", "unit": "sys", "icon": "🔗", "label": "외부 의존", "file": "외부의존", "desc": "부서 · 시스템 · 협력사 협조, 필요일 · 관련 Task · 상태", "sheet": "13_외부의존", "rx": "외부\\s*의존|dependency"}},
   "riskData":                {"who": ["owner"], "part": "system", "scope": "risk", "label": "리스크 · 이슈", "stamp": true, "reg": true, "view": true, "task": true},
   "historyData":             {"part": "system", "scope": "history", "label": "변경 이력", "view": true, "task": true},
-  "staffingData":            {"sys": ["subsystem"], "part": null, "scope": "staffing", "label": "투입 인력", "stamp": true, "task": true},
+  "staffingData":            {"who": ["empNo"], "sys": ["subsystem"], "part": null, "scope": "staffing", "label": "투입 인력", "stamp": true, "task": true},
   "noticesData":             {"part": "id", "scope": "shared", "label": "공지", "stamp": true, "task": true, "io": {"k": "notices", "n": 13, "group": "none", "unit": "prj", "label": "공지", "rx": "공지"}},
   "communicationsData":      {"part": "id", "scope": "shared", "label": "게시판", "stamp": true, "task": true, "io": {"k": "comms", "n": 14, "group": "none", "unit": "prj", "label": "게시판", "rx": "소통"}},
   "meetingsData":            {"who": ["host", "actionItems[].owner", "actionItems[].requester"], "sys": ["system"], "part": "id", "scope": "shared", "label": "회의", "stamp": true, "reg": true, "body": ["attendees", "agendas"], "view": true, "task": true, "io": {"k": "meetings", "n": 9, "group": "collab", "unit": "sys", "icon": "📅", "label": "회의록 · Action Item", "file": "회의", "desc": "서브시스템 회의 (+ 종합 회의)", "rx": "회의"}},

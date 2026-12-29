@@ -707,7 +707,7 @@ const SmartMergeCenter = {
       const role = AuthManager.normalizeRole(inU.role || cur.role || "MEMBER");
       row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: {
         role: role === "SYS_ADMIN" ? "PM" : role,
-        subsystem: inU.subsystem || cur.subsystem || "ALL",
+        subsystem: inU.subsystem || cur.subsystem || MemberList.firstSystem(),
         dept: inU.dept !== undefined ? inU.dept : (cur.dept || row.dept || "")
       } });
     });

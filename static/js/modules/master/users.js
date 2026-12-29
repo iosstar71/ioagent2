@@ -7,6 +7,7 @@
 var MemberList = {};
 window.MemberList = MemberList;
 MemberList.render = function () {
+  Who.reset();   // 이름 · 사람이 바뀌었을 수 있음 (붙여넣기 · 실행 취소)
   const tbody = document.getElementById("memberTableBody");
   const pid = ProjectContext.current;
   const rows = projectUsers.map((u, idx) => ({ u, idx })).filter(x => ProjectContext.isAdminUser(x.u) || ProjectContext.member(x.u, pid));
@@ -43,15 +44,33 @@ MemberList.render = function () {
 Object.assign(MemberList, {
   PROJECT_FIELDS: ["role", "subsystem", "dept"],
   getCell(u, k) { return this.PROJECT_FIELDS.includes(k) ? (ProjectManager.userAssignment(u) || {})[k] || "" : u[k]; },
+  // 칸 값 (화면 · 붙여넣기). 읽을 수 없는 값은 지금 값을 두고 까닭을 모아 붙여넣기 끝에 한 번 알림
+  _notes: [],
   setCell(u, k, v) {
-    const idx = projectUsers.indexOf(u);
-    if (this.PROJECT_FIELDS.includes(k) && idx >= 0) ProjectManager.setUserAssignment(idx, k, v);
-    else u[k] = v;
+    if (k === "empNo" || (k === "name" && !String(v || "").trim())) return;   // ID 는 setProjectUserEmpNo 만, 이름은 비우지 않음
+    if (k === "role") {
+      const role = AuthManager.parseRole(v);
+      if (!role) { if (v) this._notes.push(I18N.tf("모르는 권한 [{v}]", { v })); return; }
+      v = role;
+    }
+    if (k === "subsystem") {
+      const bad = SubsysList.parse(v).filter(x => x !== "ALL" && !(subsystemsMeta || []).some(m => m.name === x));
+      if (bad.length) { this._notes.push(I18N.tf("없는 서브시스템 [{v}]", { v: bad.join(", ") })); return; }
+      if (!String(v || "").trim()) return;
+      v = SubsysList.join(SubsysList.parse(v));
+    }
+    if (!this.PROJECT_FIELDS.includes(k)) { u[k] = v; return; }
+    const why = ProjectManager.assign(u, k, v);
+    if (why) this._notes.push(why.replace(/^⚠️ /, ""));
   },
+  takeNotes() { const n = [...new Set(this._notes)]; this._notes = []; return n; },
   set(u, k, v) {
     if (k === "empNo") return setProjectUserEmpNo(projectUsers.indexOf(u), v);
     if (k === "name") return this.rename(u, v);
     this.setCell(u, k, v);
+    const notes = this.takeNotes();
+    if (notes.length) showToast("⚠️ " + notes.join(" · "), "warning");
+    if (this.PROJECT_FIELDS.includes(k)) this.render();
     persistChanges();
   },
   // 이름: 자료에는 멤버 ID 가 저장되므로 이름만 바꾸면 모든 화면 · 보고서에 바로 (같은 이름이 둘이면 「이름(ID)」로 보임)
@@ -63,9 +82,20 @@ Object.assign(MemberList, {
     persistChanges();
     rebuildAll();
   },
-  newRow() {
-    const pid = ProjectContext.current;
-    return { empNo: `user${projectUsers.length + 1}`, name: "", role: "MEMBER", subsystem: "ALL", dept: "", lang: "ko", _new: true, projects: { [pid]: { role: "MEMBER", subsystem: "ALL", dept: "" } } };
+  // 새 멤버의 처음 담당 = 첫 서브시스템 (전체를 보는 ALL 은 사람이 골라서 줌)
+  firstSystem() { return subsystemsMeta[0] ? subsystemsMeta[0].name : "ALL"; },
+  // 새 멤버 한 줄 — [+ 신규 멤버 추가] · 맨 아래 새 줄 · 붙여넣기 공통 (초기 암호 1234, 저장하기 전까지 ID 를 바꿀 수 있음)
+  newRow(o) {
+    const a = { role: "MEMBER", subsystem: this.firstSystem(), dept: "" }, empNo = String(o.empNo || "").trim();
+    return Object.assign({ name: o.name || empNo, lang: "ko", pwdHash: "", _new: true }, a, { empNo, projectRoles: { [ProjectContext.current]: a } });
+  },
+  // 새 멤버 ID 로 쓸 수 없는 까닭 (쓸 수 있으면 "") — u: 지금 그 ID 를 바꾸는 행
+  idError(v, u) {
+    if (!/^[A-Za-z0-9_.-]{2,30}$/.test(v)) return I18N.tf("⚠️ 멤버 ID 는 영문 · 숫자 · _ . - 로 2~30자여야 합니다: {v}", { v: v || "-" });
+    const same = x => x !== u && String(x.empNo || "").toLowerCase() === v.toLowerCase(), any = ProjectContext.findAny(v);
+    if (projectUsers.some(same)) return I18N.tf("⚠️ 이미 이 프로젝트에 있는 멤버 ID 입니다: {v}", { v });
+    if (!any || any === u) return "";
+    return I18N.tf(ProjectManager.isAdmin() ? "⚠️ 다른 프로젝트에 있는 멤버 ID 입니다: {v} — [📥 다른 프로젝트에서 복사]를 쓰세요." : "⚠️ 다른 프로젝트에 있는 멤버 ID 입니다: {v} — 시스템 관리자에게 이 프로젝트로 복사해 달라고 하세요.", { v });
   },
   _admin(u) { return (u.empNo || "").toLowerCase() === "admin"; },
   cellEmpNo(u, idx) {
@@ -109,15 +139,13 @@ function pickProjectUserSubsystems(idx) {
 function setProjectUserEmpNo(idx, value) {
   const u = projectUsers[idx];
   if (!u || !u._new) return;
-  const v = String(value || "").trim();
-  if (!/^[A-Za-z0-9_.-]{2,30}$/.test(v)) { showToast("⚠️ 멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요."); return MemberList.render(); }
-  const other = ProjectContext.findAny(v) || projectUsers.find((x, i) => i !== idx && String(x.empNo || "").toLowerCase() === v.toLowerCase());
-  if (other && other !== u) {
-    showToast(ProjectManager.isAdmin() ? `⚠️ 이미 있는 멤버 ID(${v})입니다. 다른 프로젝트 멤버라면 [📥 다른 프로젝트에서 복사]를 쓰세요.` : `⚠️ 이미 있는 멤버 ID(${v})입니다. 다른 프로젝트 멤버는 관리자에게 복사를 요청하세요.`);
-    return MemberList.render();
-  }
+  const v = String(value || "").trim(), was = u.empNo, bad = v === was ? "" : MemberList.idError(v, u);
+  if (bad) showToast(bad, "warning");
+  if (bad || v === was) return MemberList.render();
   u.empNo = v;
+  MemberData.rename(was, v);   // 저장하기 전에 담당자로 골라 둔 Task · 회의도 새 ID 로
   MemberList.render();
+  rebuildAll();
   persistChanges();
 }
 
@@ -331,18 +359,10 @@ var WeightConfigManager = {
 window.WeightConfigManager = WeightConfigManager;
 
 function addNewProjectUser() {
-  const pid = ProjectContext.current;
   let seq = projectUsers.length;
-  const taken = e => !!(ProjectContext.findAny(e) || projectUsers.some(u => String(u.empNo || "").toLowerCase() === e.toLowerCase()));
-  while (taken(`emp0${seq}`)) seq++;
+  while (MemberList.idError(`emp0${seq}`)) seq++;
   const newEmpNo = `emp0${seq}`;
-  const sub = subsystemsMeta[0] ? subsystemsMeta[0].name : "ALL";
-  projectUsers.push({
-    empNo: newEmpNo, name: `신규담당자${seq}`, role: "MEMBER", subsystem: sub, dept: "", lang: "ko",
-    pwdHash: "", // 초기 암호: 1234
-    projectRoles: { [pid]: { role: "MEMBER", subsystem: sub, dept: "프로젝트 수행팀" } },
-    _new: true
-  });
+  projectUsers.push(MemberList.newRow({ empNo: newEmpNo, name: `신규담당자${seq}` }));
   MemberList.render();
   persistChanges();
   showToast(`신규 멤버 [${newEmpNo}] 을(를) 이 프로젝트에 추가했습니다. 멤버 ID을 바꿀 수 있습니다. (초기 암호: 1234)`);
@@ -399,6 +419,7 @@ function resetProjectUserPassword(idx) {
 // 멤버를 지금 프로젝트에서 뺌 — 다른 프로젝트에도 참여하면 계정은 남김
 function dropProjectMember(u) {
   const pid = ProjectContext.current;
+  Who.left(u);   // 그 사람이 한 일의 담당자가 이름으로 남게
   if (!ProjectContext.isAdminUser(u) && otherProjectsOf(u).length) {
     u.projectRoles = Object.assign({}, u.projectRoles);
     delete u.projectRoles[pid];
@@ -412,6 +433,7 @@ function deleteProjectUser(idx) {
     showToast("기본 관리자(admin) 계정은 삭제할 수 없습니다.");
     return;
   }
+  if (ProjectManager.isMe(u)) return showToast(I18N.t("⚠️ 자기 자신은 뺄 수 없습니다 — 다른 PM 이나 관리자에게 요청하세요."), "warning");
   const adminRow = ProjectContext.isAdminUser(u);
   if (adminRow && !ProjectManager.isAdmin()) return showToast("관리자 계정은 관리자만 삭제할 수 있습니다.");
   const others = otherProjectsOf(u);
@@ -432,7 +454,8 @@ function deleteProjectUser(idx) {
 // 멤버 정보(memberTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동
 // 붙여넣기 엔진(grid-paste.js)이 이 파일보다 뒤에 읽히므로 화면을 다 읽은 뒤 등록
 document.addEventListener("DOMContentLoaded", function registerUsersAndMilestonesPaste() {
-  ListKit.registerPaste("member");   // 열은 목록 정의 표(LISTS.member.cols)
+  // 열은 목록 정의 표(LISTS.member.cols). 되돌리기는 이 프로젝트의 목록만 (다른 프로젝트 멤버까지 든 전체 목록은 그대로)
+  ListKit.registerPaste("member", { restoreList: snap => { projectUsers = snap; }, newKeyError: v => MemberList.idError(v), notes: () => MemberList.takeNotes() });
 
   GridPaste.register("milestoneTable", {
     cols: [

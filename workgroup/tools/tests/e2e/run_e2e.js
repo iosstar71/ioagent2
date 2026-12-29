@@ -5,7 +5,8 @@
 //        npm install playwright      (폐쇄망은 사전 반입한 node_modules / 브라우저 사용)
 //  실행: node tools/tests/e2e/run_e2e.js            (프로그램 폴더에서)
 //        node tools/tests/e2e/run_e2e.js --local     (서버 모드 시나리오 제외)
-//        node tools/tests/e2e/run_e2e.js --lock      (체크아웃 시나리오만)
+//        node tools/tests/e2e/run_e2e.js --server    (서버 모드 시나리오만)
+//        node tools/tests/e2e/run_e2e.js --lock      (체크아웃 시나리오만) — 셋을 동시에 돌리면 빠름
 //  - 로컬 저장소 모드: file:// 로 index.html 을 열어 검증
 //  - 서버 모드: 프로그램 폴더를 임시 폴더로 복사하여 빈 DB 로 wbs_db_server.py 를 기동 후 검증
 // =============================================================================
@@ -1611,9 +1612,10 @@ async function lockScenarios() {
     try { await fn(); } catch (e) { check(`Runner error in [${name}]`, false, e.message + " @ " + ((e.stack || "").split("\n").find(l => l.includes("run_e2e.js")) || "")); }
   };
   try {
-    if (!process.argv.includes("--lock")) await run("local scenarios", localScenarios);
-    if (!process.argv.includes("--local") && !process.argv.includes("--lock")) await run("server scenarios", serverScenarios);
-    if (!process.argv.includes("--local")) await run("checkout lock scenarios", lockScenarios);
+    const has = a => process.argv.includes(a);
+    if (!has("--lock") && !has("--server")) await run("local scenarios", localScenarios);
+    if (!has("--local") && !has("--lock")) await run("server scenarios", serverScenarios);
+    if (!has("--local") && !has("--server")) await run("checkout lock scenarios", lockScenarios);
   } finally {
     await browser.close();
   }

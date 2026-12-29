@@ -275,7 +275,9 @@
 
       <div class="u-flex u-jc-between u-ai-center u-mb-8">
         <label class="u-bold u-fs-sm u-c-primary">📋 커스텀 공정 단계 목록:</label>
-        <button class="btn btn-primary btn-sm col-add" data-click="addPhaseToEditSdlc">+ 단계 추가</button>
+        <span class="u-flex u-ai-center u-gap-8"><span id="editSdlcSum"></span>
+          <button class="btn btn-sm" data-btn="apply" data-click="fitEditSdlcWeights" title="지금 비율 그대로 합계를 100 으로 맞춥니다">⚖️ 100으로 맞춤</button>
+          <button class="btn btn-primary btn-sm col-add" data-click="addPhaseToEditSdlc">+ 단계 추가</button></span>
       </div>
       <div class="table-container u-mb-14 u-maxh-280">
         <table id="editSdlcPhasesTable">

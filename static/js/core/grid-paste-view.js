@@ -300,11 +300,13 @@
       e.stopPropagation();
       const { tbl, cfg } = found;
       const key = el.dataset.gpNewKey || "title";
+      const isKey = cfg.rowKey === key, bad = isKey ? cfg.newKeyError(val) : "";
+      if (bad) return showToast(bad, "warning");
       const undo = this._begin(tbl.id);
-      const item = cfg.newRow();
+      const item = cfg.newRow(isKey ? { [key]: val } : undefined);
       if (!item._uid) item._uid = makeUid();
       this._dirtyBucket(tbl.id).rows.set(item._uid, { kind: "new", fields: {} });
-      if (cfg.setCell) cfg.setCell(item, key, val);
+      if (cfg.setCell && !isKey) cfg.setCell(item, key, val);
       else item[key] = val;
       if (cfg.afterRow) cfg.afterRow(item);
       el.value = "";

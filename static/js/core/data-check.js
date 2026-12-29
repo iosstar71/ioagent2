@@ -23,7 +23,7 @@ var DataCheck = {
       const o = RowMerge.find(ix, r);
       if (!o || used.has(o)) { add++; return; }
       used.add(o);
-      if (JSON.stringify(r) !== JSON.stringify(o)) change++;
+      if (!RowMerge.same(r, o)) change++;
     });
     return { add, change, del: olds.length - used.size };
   },

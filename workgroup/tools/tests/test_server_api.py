@@ -1033,6 +1033,10 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/admin/users/delete", {"empNo": "admin"}, self.admin)[0], 400)
         s, d = self.call("/api/admin/users/delete", {"empNo": "ua_new"}, self.admin)
         self.assertEqual((s, any(u["empNo"] == "ua_new" for u in d["users"])), (200, False))
+        # 뺀 멤버의 이름은 그 프로젝트 설정에 남음 (담당자가 ID 글자로 바뀌지 않게) — 역할 바꾸기로 빠진 프로젝트 · 계정 삭제 둘 다
+        for p in ("DEFAULT", self.pid):
+            cfg = self.load(["projectConfig"], project=p)[0]["projectConfig"]
+            self.assertEqual((cfg.get("pastMembers") or {}).get("ua_new"), "통합관리 시험", p)
 
     def test_53_clear_project_tasks(self):
         """[v3.8.0] 프로젝트 Task 정보 초기화: 기준정보 유지 · 서버 백업 파일 · 권한 (PM 은 자기 프로젝트 1개, 여러 개는 관리자)"""
@@ -1161,6 +1165,16 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.login("q_one", "1234")[0], 200)
         self.assertEqual(self._save_user("q_two", self.admin, pwdReset=True)[1].get("blocked"), [])   # 관리자는 누구나
 
+    def test_60b_pm_cannot_demote_or_remove_oneself(self):
+        self._member("q_self", {"DEFAULT": {"role": "PM", "subsystem": "ALL"}})
+        pm = self.ready("q_self")
+        for change in ({"projectRoles": {"DEFAULT": {"role": "MEMBER", "subsystem": "ALL"}}}, {"projectRoles": {}}):
+            s, r = self._save_user("q_self", pm, **change)
+            self.assertTrue(r.get("blocked"), (change, r))
+        self.assertEqual(self._save_user("q_self", pm, name="이름만")[1].get("blocked"), [])
+        s, r = self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {"q_self": None}, "base": {}}}, "force": True}, pm)
+        self.assertTrue(r.get("blocked"), r)
+
     def test_61_project_number_never_reused(self):
         ids = []
         for i in range(4):
@@ -1182,6 +1196,14 @@ class ServerApiTest(unittest.TestCase):
         s, r = self.call("/api/projects/create", {"name": "복사본", "startDate": "2028-01-01", "endDate": "2028-06-30", "copyFrom": "DEFAULT"}, self.admin)
         new = self.load(["projectConfig"], project=r["project"]["id"])[0]["projectConfig"]
         self.assertFalse(new.get("baselines") or new.get("milestones") or new.get("fileCode") == "SRC-1", new)
+
+    def test_62b_copy_without_the_subsystem_list(self):
+        s, r = self.call("/api/projects/create", {"name": "목록 없이", "startDate": "2028-01-01", "endDate": "2028-06-30", "copyFrom": "DEFAULT", "copySubsystems": False}, self.admin)
+        self.assertEqual(s, 200, r)
+        d = self.load(["subsystemsMeta", "projectConfig"], project=r["project"]["id"])[0]
+        src = self.load(["projectConfig"])[0]["projectConfig"]
+        self.assertEqual((d["subsystemsMeta"], "domains" in d["projectConfig"], d["projectConfig"]["channels"]), ([], False, ["전체"]))
+        self.assertEqual(d["projectConfig"].get("idPrefixConfig"), src.get("idPrefixConfig"))
 
     def test_63_odd_values_do_not_stop_later_saves(self):
         s, r = self.call("/api/projects/create", {"name": "빈 값", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)

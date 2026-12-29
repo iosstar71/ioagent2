@@ -199,6 +199,18 @@ var AuthManager = {
     if (r === "VIEWER" || r === "EXEC") return "VIEWER";
     return "MEMBER";
   },
+  // 글자(엑셀 · 붙여넣기 — 이름 · 설명 · 코드) → 역할. 모르는 글자는 "" (조용히 멤버로 바꾸지 않음)
+  parseRole(text) {
+    const s = String(text || "").trim(), up = s.toUpperCase();
+    const hit = this.ROLES.find(r => r === up || this.ROLE_LABELS[r] === s || this.ROLE_DESCS[r] === s);
+    if (hit || !s) return hit || "";
+    if (up.includes("SYS_ADMIN") || s.includes("시스템")) return "SYS_ADMIN";
+    if (up.includes("LEAD") || s.includes("총괄리더") || up === "PL") return "LEAD";
+    if (up.startsWith("PMO")) return "PMO";
+    if (up.includes("VIEWER") || up.includes("EXEC") || s.includes("조회") || s.includes("경영")) return "VIEWER";
+    if (up.includes("PM") || s.includes("프로젝트")) return "PM";
+    return up.includes("MEMBER") || s.includes("멤버") || s.includes("작업자") ? "MEMBER" : "";
+  },
   roleLabel(role) { return this.ROLE_LABELS[this.normalizeRole(role)]; },
 
   _guestUser() { return { empNo: "", name: "멤버 미선택", role: "MEMBER", subsystem: "", dept: "", lang: "ko" }; },

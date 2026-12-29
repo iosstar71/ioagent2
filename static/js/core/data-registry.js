@@ -285,24 +285,33 @@ window.MemberData = MemberData;
 var Who = {
   _by: null,
   reset() { this._by = null; },
+  // 이 프로젝트에서 뺀 멤버의 이름 (프로젝트 설정 pastMembers: 멤버 ID → 이름) — 뺀 뒤에도 그 사람이 한 일의 담당자가 이름으로 보임
+  _pastOf() { return (typeof projectConfig !== "undefined" && projectConfig && projectConfig.pastMembers) || null; },   // debt-ok: 단위 시험 · 화면을 읽는 순서에서 아직 없을 수 있음
+  left(u) {
+    if (!u || !u.empNo || !String(u.name || "").trim()) return;
+    projectConfig.pastMembers = Object.assign({}, projectConfig.pastMembers, { [u.empNo]: String(u.name).trim() });
+    this.reset();
+  },
   _idx() {
     const src = typeof projectUsers !== "undefined" && Array.isArray(projectUsers) ? projectUsers : [];
-    if (this._by && this._src === src && this._n === src.length) return this._by;
-    this._src = src; this._n = src.length;
-    const id = new Map(), nm = new Map();
+    const old = this._pastOf();
+    if (this._by && this._src === src && this._n === src.length && this._old === old) return this._by;
+    this._src = src; this._n = src.length; this._old = old;
+    const id = new Map(), nm = new Map(), past = new Map();
+    Object.keys(old || {}).forEach(e => past.set(e.toLowerCase(), { empNo: e, name: old[e] }));
     src.forEach(u => {
       if (!u || !u.empNo) return;
       id.set(String(u.empNo).toLowerCase(), u);
       const n = String(u.name || "").trim();
       if (n) { if (!nm.has(n)) nm.set(n, []); nm.get(n).push(u); }
     });
-    return (this._by = { id, nm });
+    return (this._by = { id, nm, past });
   },
   user(v) { return this._idx().id.get(String(v == null ? "" : v).trim().toLowerCase()) || null; },
   // 보이는 이름 (같은 이름이 둘이면 「이름(ID)」)
   name(v) {
     const u = this.user(v);
-    if (!u) return String(v == null ? "" : v);
+    if (!u) { const p = this._idx().past.get(String(v == null ? "" : v).trim().toLowerCase()); return p ? p.name : String(v == null ? "" : v); }
     const n = String(u.name || "").trim() || u.empNo, dup = (this._idx().nm.get(n) || []).length > 1;
     return dup ? `${n}(${u.empNo})` : n;
   },
@@ -315,7 +324,9 @@ var Who = {
     const m = /\(([^()]+)\)\s*$/.exec(s), mu = m ? this.user(m[1]) : null;
     if (mu) return mu.empNo;
     const l = this._idx().nm.get(s);
-    return l && l.length === 1 ? l[0].empNo : s;
+    if (l) return l.length === 1 ? l[0].empNo : s;
+    const gone = [...this._idx().past.values()].filter(p => p.name === s && !this.user(p.empNo));   // 뺀 멤버 (엑셀로 받아 다시 올려도 같은 사람)
+    return gone.length === 1 ? gone[0].empNo : s;
   },
   // 모든 사람 칸을 멤버 ID 로 (열 때 · 엑셀 올리기 · 붙여넣기 뒤 — 이미 ID 면 그대로) → 바꾼 칸 수
   toIds() {

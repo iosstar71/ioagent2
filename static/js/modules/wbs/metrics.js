@@ -287,7 +287,7 @@ var Metrics = {
     });
     return plan;
   },
-  // 합계: 월별 · 전체 · 기준 월까지 (refMonth 포함), 집행률 = 기준 월까지 실적 / 계획
+  // 합계: 월별 · 전체 · 기준 월까지 (refMonth 포함), 실적 합계도 기준 월까지, 집행률 = 기준 월까지 실적 / 계획
   // 달 목록(YYYY-MM) → 연도 묶음 [{y, months}] (투입 인력 표 · 엑셀의 연도 머리줄)
   yearGroups(months) {
     const out = [];
@@ -303,13 +303,24 @@ var Metrics = {
   },
   staffSums(rows, refMonth) {
     const byMonth = {}, add = (k, f, v) => { byMonth[k] = byMonth[k] || { plan: 0, actual: 0 }; byMonth[k][f] = this.mm(byMonth[k][f] + this.mm(v)); };
-    let plan = 0, actual = 0, planToRef = 0, actualToRef = 0;
+    let plan = 0, planToRef = 0, actualToRef = 0;
     (rows || []).forEach(r => {
       Object.keys(r.plan || {}).forEach(k => { const v = this.mm(r.plan[k]); add(k, "plan", v); plan += v; if (!refMonth || k <= refMonth) planToRef += v; });
-      Object.keys(r.actual || {}).forEach(k => { const v = this.mm(r.actual[k]); add(k, "actual", v); actual += v; if (!refMonth || k <= refMonth) actualToRef += v; });
+      Object.keys(r.actual || {}).forEach(k => { const v = this.mm(r.actual[k]); add(k, "actual", v); if (!refMonth || k <= refMonth) actualToRef += v; });
     });
-    plan = this.mm(plan); actual = this.mm(actual); planToRef = this.mm(planToRef); actualToRef = this.mm(actualToRef);
-    return { byMonth, plan, actual, planToRef, actualToRef, rate: planToRef > 0 ? this.achv(planToRef, actualToRef, 1) : 0, people: (rows || []).length };
+    plan = this.mm(plan); planToRef = this.mm(planToRef); actualToRef = this.mm(actualToRef);
+    return { byMonth, plan, actual: actualToRef, planToRef, actualToRef, rate: planToRef > 0 ? this.achv(planToRef, actualToRef, 1) : 0, people: this.staffPeople(rows) };
+  },
+  // 인원 — 한 사람이 두 줄(서브시스템마다)이어도 한 명, 정해지지 않은 자리(TBD)는 자리마다
+  staffPeople(rows) {
+    const seen = new Set();
+    let open = 0;
+    (rows || []).forEach(r => {
+      const id = String(r.empNo || "").toLowerCase();
+      if (RowRules.staffOpen(r) || (id === "***")) open++;   // 성명을 가린 자료는 같은 사람인지 알 수 없음
+      else seen.add(id && id !== "tbd" ? id : "name:" + (r.name || ""));
+    });
+    return seen.size + open;
   },
   delivStats(list, rounds) {
     const v = (list || []).filter(d => d && (!rounds || rounds.indexOf(d.round) !== -1));

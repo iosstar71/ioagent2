@@ -480,6 +480,98 @@ module.exports = async () => {
     GShell.go("tab-ops-v2"); D2._opsFilter.kind = "Action Item"; D2.renderOps(); document.querySelector("#v2DelayAllBody tr[data-v2-tab]").click(); const hit = await until(() => document.querySelector("#actionTableBody tr.g-flash")); D2._opsFilter.kind = "ALL";
     const r = [MeetingManager.activeSubTab, hit]; MeetingManager.switchSubTab("schedule"); if (r.join() !== "actionitems,true") return r;
   });
+  // 투입 인력 (docs/check/06)
+  {
+    const S = StaffList, keepS = cp(staffingData), cfg = cp(projectConfig), back = () => { staffingData = cp(keepS); projectConfig = cp(cfg); }, ref = S.refMonth();
+    const read = async sh => S.parse(await ExcelSync._parseUploadedFile(new File([ExcelSync._buildXlsxBlob([sh])], "a.xlsx"))), hi = sh => sh.rows.findIndex(r => r.cells.includes("구분"));
+    const drop = (sh, bad) => { const h = sh.rows[hi(sh)].cells.map(bad); sh.rows.forEach(r => { r.cells = r.cells.filter((_, i) => !h[i]); }); return sh; };
+    const foot = i => document.querySelector("#staffTable tfoot").rows[i], onName = (r, v) => S.onInfo({ dataset: { u: r._uid, f: "name" }, value: v });
+    GShell.go("tab-staffing"); await wait(150);
+    await T("staffing: the total row equals the month cells after the project period got shorter", () => {
+      projectConfig.projectEndDate = ref.slice(0, 5) + "09-30"; S.render(); const sum = Metrics.mm([...foot(0).querySelectorAll("td.stf-m")].reduce((a, c) => a + (+c.innerText || 0), 0)), tot = +foot(0).querySelector(".col-total").innerText; back(); if (sum !== tot) return { sum, tot };
+    });
+    await T("staffing: an actual entered after the reference month is not in the total", () => {
+      const was = Metrics.staffSums(S.rows(), ref).actual; S.rows()[0].actual[ref.slice(0, 5) + "11"] = 1; S.render(); const t = [Metrics.staffSums(S.rows(), ref).actual, +foot(1).querySelector(".col-total").innerText]; back(); if (t[0] !== was || t[1] !== was) return { was, t };
+    });
+    await T("staffing: writing a member name links that member, another name drops the old member ID", () => {
+      const u = projectUsers.find(x => x.empNo === "qms_han"), r = S.newRow(); staffingData.push(r); onName(r, u.name); const a = r.empNo, first = S.rows()[0]; onName(first, u.name); const b = first.empNo; onName(first, "외부 홍길동"); const c = [first.empNo, S.isTbd(first)]; back();
+      if (a !== u.empNo || b !== u.empNo || c.join() !== ",false") return { a, b, c };
+    });
+    await T("staffing: a renamed member shows the new name", () => { const u = Who.user(staffingData[0].empNo), n = u.name; u.name = "새 이름"; const v = S.visible()[0].name; u.name = n; if (v !== "새 이름") return v; });
+    await T("staffing Excel: unchanged file changes nothing; missing columns · months keep the current values; MM are numbers", async () => {
+      const same = DataCheck.diff(S.rows(), await read(S.sheet())), sh = S.sheet(), num = typeof sh.rows[hi(sh) + 1].cells[9];
+      const less = await read(drop(S.sheet(), h => h === "역할" || h === "투입일" || (/^\d{4}-\d{2}$/.test(h) && h !== ref))), d = DataCheck.diff(S.rows(), less);
+      if (num !== "number" || same.add + same.change + same.del || d.add + d.change + d.del) return { num, same, d };
+    });
+    await T("staffing Excel: a new start date recalculates the plan months nobody edited", async () => {
+      const r = S.rows().find(x => !S.isTbd(x) && !Object.keys(x.manual || {}).length && x.plan[ref]), sh = S.sheet(), i = sh.rows[hi(sh)].cells.indexOf("투입일"), id = sh.rows[hi(sh)].cells.indexOf("멤버 ID");
+      sh.rows.filter(x => x.cells[id] === r.empNo).forEach(x => { x.cells[i] = ref.slice(0, 5) + "09-01"; }); const o = (await read(sh)).find(x => x._uid === r._uid); if (o.plan[ref] !== undefined || Object.keys(o.manual).length) return { p: o.plan, m: o.manual };
+    });
+    await T("staffing: [Actual = plan] with nothing chosen fills nothing", () => {
+      const od = window.openPromptDialog; let cb = null; window.openPromptDialog = (t, v, f) => { cb = f; }; S.rows().forEach(r => { delete r.actual[ref]; }); S.actualFromPlan(); cb([]); window.openPromptDialog = od; const n = S.rows().filter(r => r.actual[ref] !== undefined).length; back(); if (n) return n;
+    });
+    await T("staffing: the summary view (masked names) downloads masked names, outside people too", () => {
+      staffingData.push(S.newRow({ empNo: "", name: "최외주 차장" })); const o = Permission.staffView; Permission.staffView = () => "masked"; const t = JSON.stringify(S.sheet()); Permission.staffView = o; back(); if (t.includes("최외주") || t.includes(S.nameOf(keepS[0]))) return "real name in the file";
+    });
+  }
+  // 새 프로젝트 · 유형의 단계 가중치
+  {
+    const oc = window.openConfirmDialog, cfg = cp(projectConfig), w = cp(wbsData), sum = l => Metrics.mm(l.reduce((a, p) => a + p.weight, 0));
+    window.openConfirmDialog = (m, f) => f();
+    await T("new project: the subsystem list is not copied unless it is chosen", async () => {
+      const get = async id => (await SyncManager.backend().loadProject(id, ["subsystemsMeta", "projectConfig"])).data, make = async (name, subs) => {
+        ProjectManager.openCreateWizard("blank"); const box = document.getElementById("pmWizCopySubs"); if (subs) box.checked = true;
+        const p = await ProjectManager.create({ name, start: "2028-01-01", end: "2028-12-31", copy: document.getElementById("pmWizCopy").checked, subs: !!box && box.checked, code: ProjectCode.next() }); ProjectManager.closeCreateWizard();
+        const d = await get(p.id); await SyncManager.backend().removeProject(p.id); return [d.subsystemsMeta.length, (d.projectConfig.domains || []).length, (d.projectConfig.customSdlcTypes || []).length > 0];
+      };
+      const a = await make("시험 하나", false), b = await make("시험 둘", true); if (a[0] || a[1] || !a[2] || b[0] !== subsystemsMeta.length || !b[2]) return { a, b };
+    });
+    GShell.go("tab-master"); MasterSubTabs.show("phase"); await wait(100);
+    const code = subsystemsMeta.find(m => m.type !== "REQ").sdlcCode, ph = () => ProcessLib.projectSdlc(code).phases, over = l => { l.forEach(p => { p.weight = 20; }); l[0].weight = 60; l[1].weight = 60; };
+    await T("phase weights over 100 can be lowered one by one; raising over 100 is refused", () => {
+      over(ph()); SdlcBoard.setPhase(code, 0, "weight", 50); const a = ph()[0].weight; SdlcBoard.setPhase(code, 1, "weight", 70); const b = ph()[1].weight;
+      projectConfig.reqSdlcPhases = ReqPhaseManager.getPhases(); over(projectConfig.reqSdlcPhases); ReqPhaseManager.updatePhase(0, "weight", 50); const c = projectConfig.reqSdlcPhases[0].weight;
+      projectConfig = cp(cfg); wbsData = cp(w); if (a !== 50 || b !== 60 || c !== 50) return { a, b, c };
+    });
+    await T("phase weights: [Fit to 100] keeps the ratio, in the project and in the type editor; a new phase takes only what is left", () => {
+      over(ph()); SdlcBoard.fit("SDLC", code); const a = [sum(ph()), Math.abs(ph()[0].weight - ph()[1].weight) < 0.3]; projectConfig = cp(cfg); wbsData = cp(w);
+      ProcessLib.openNew("sdlc"); addPhaseToEditSdlc(); const b = sum(_editingSdlcPhasesTemp); _editingSdlcPhasesTemp[4].weight = 25; fitEditSdlcWeights(); const c = [sum(_editingSdlcPhasesTemp), _editingSdlcPhasesTemp[0].weight], t = document.getElementById("editSdlcSum").textContent; closeCustomSdlcModal();
+      if (a.join() !== "100,true" || b !== 100 || c[0] !== 100 || c[1] !== 20 || !t.includes("100")) return { a, b, c, t };
+    });
+    window.openConfirmDialog = oc; rebuildAll();
+  }
+  // 멤버 관리 (docs/check/07)
+  {
+    const keepU = cp(projectUsers), cfg = cp(projectConfig), back = () => { projectUsers = cp(keepU); ProjectContext.allUsers = projectUsers.slice(); projectConfig = cp(cfg); MemberList.render(); }, L = k => LISTS.member.cols.find(c => c.k === k).label;
+    const oc = window.openConfirmDialog; window.openConfirmDialog = (m, f) => f();
+    GShell.go("tab-master"); MasterSubTabs.show("users"); await wait(150);
+    const type = async v => { const el = document.querySelector("#memberTable [data-gp-new]"); el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); await wait(60); };
+    await T("members: a new line at the bottom shows up as a member of this project", async () => { await type("newbie1"); const ok = [...document.querySelectorAll("#memberTableBody .mem-in-id")].some(x => x.value === "newbie1"); back(); if (!ok) return "not on the screen"; });
+    await T("members: a bad or taken member ID is refused", async () => { await type("한글 아이디"); await type("PMO_YOON"); const n = projectUsers.length; back(); if (n !== keepU.length) return n; });
+    await T("members: pasting never changes another person's ID, and an ID already there updates that person", () => {
+      GridPaste.applyPaste("memberTable", 4, 0, [["over_new", "김새로"], ["pmo_yoon", "윤이름"]]);
+      const lost = keepU.filter(u => !projectUsers.some(x => x.empNo === u.empNo)).map(u => u.empNo), same = projectUsers.filter(x => x.empNo === "pmo_yoon"), added = projectUsers.length - keepU.length; back(); if (lost.length || same.length !== 1 || same[0].name !== "윤이름" || added !== 1) return { lost, same, added };
+    });
+    await T("members: a pasted role name is understood, an unknown role or subsystem keeps the current value", () => {
+      const e = "oee_choi", was = JSON.stringify(ProjectContext.member(projectUsers.find(u => u.empNo === e)));
+      GridPaste.applyPaste("memberTable", 99, 0, [["empNo", "role", "subsystem"].map(L), ["p_new1", "총괄리더", "MES"], [e, "이상한 권한", "없는 서브"], [e, "", ""]]);
+      const a = ProjectContext.member(projectUsers.find(u => u.empNo === "p_new1")), now = JSON.stringify(ProjectContext.member(projectUsers.find(u => u.empNo === e))); back(); if (a.role !== "LEAD" || a.subsystem !== "MES" || now !== was) return { a, now, was };
+    });
+    await T("members Excel: an empty or unknown role · subsystem keeps the current value", () => {
+      const m = () => JSON.stringify(ProjectContext.member(projectUsers.find(u => u.empNo === "oee_choi"))), was = m(), d = ProjectContext.member(projectUsers.find(u => u.empNo === "oee_choi")).dept;
+      ["", "이상한 권한"].forEach(role => SmartMergeCenter._mergeUsersList([ExcelSync._normalizeRowData("users", { empNo: "oee_choi", name: "x", role, subsystem: "", dept: d }, 0)])); const now = m(); back(); if (now !== was) return { was, now };
+    });
+    await T("members: changing a new member's ID moves the Tasks already given to it; after saving the ID is fixed", async () => {
+      const w = cp(wbsData), t = wbsData.find(x => x.isLeaf); addNewProjectUser(); t.owner = projectUsers[projectUsers.length - 1].empNo; setProjectUserEmpNo(projectUsers.length - 1, "han_new"); const o = wbsData.find(x => x._uid === t._uid).owner; wbsData = w;
+      await SyncManager.save(["projectUsers"], { notify: false }); const u = projectUsers.find(x => x.empNo === "han_new"), i = projectUsers.indexOf(u), open = u && u._new; if (u) deleteProjectUser(i); await SyncManager.save(["projectUsers"], { notify: false }); back(); if (o !== "han_new" || !u || open) return { o, open };
+    });
+    await T("members: a removed member's work still shows the name (Excel too)", () => { deleteProjectUser(projectUsers.findIndex(u => u.empNo === "mes_jung")); const n = keepU.find(u => u.empNo === "mes_jung").name, r = [Who.name("mes_jung"), Who.id(n)]; back(); if (r[0] !== n || r[1] !== "mes_jung") return r; });
+    await T("members: a PM cannot remove or demote oneself", () => {
+      const base = AuthManager.currentUser, i = projectUsers.findIndex(u => u.empNo === "pmo_kim"), pm = projectUsers[i]; AuthManager.currentUser = AuthManager._buildSessionUser(pm);
+      deleteProjectUser(i); const here = projectUsers.includes(pm) && !!ProjectContext.member(pm); ProjectManager.setUserAssignment(projectUsers.findIndex(u => u.empNo === "pmo_kim"), "role", "MEMBER"); const role = ProjectManager.userAssignment(projectUsers.find(u => u.empNo === "pmo_kim") || pm).role; AuthManager.currentUser = base; back(); if (!here || role !== "PM") return { here, role };
+    });
+    window.openConfirmDialog = oc;
+  }
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

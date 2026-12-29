@@ -1009,7 +1009,7 @@ body.g-edition #tab-gantt .sub-header-bar { border-top: 3px solid var(--header-b
 .pm-wiz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .pm-wiz-grid > label { display: grid; gap: 4px; font-size: var(--fs-sm, 12px); font-weight: 700; color: var(--text-sub); }
 .pm-wiz-grid input[type="date"] { width: 100%; padding: 7px 8px; }
-.pm-wiz-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 400; }
+.pm-wiz-grid > .pm-wiz-check { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 400; }
 .pm-wiz-check > input { margin: 0; }
 .pm-wiz-blank[hidden] { display: none; }
 /* 어두운 화면(Graphite): 화면 곳곳에 고정된 밝은 배경·어두운 글자 보정 */

@@ -7,13 +7,17 @@
 //  부르는 곳: SyncManager._autoMerge (core/data-store.js)
 // =============================================================================
 var RowMerge = {
-  SKIP: ["pProg", "status"],
+  SKIP: ["pProg", "status"],   // WBS 에서만 계산 값 — 다른 목록의 상태는 사람이 넣는 값이라 비교함
   ROLLUP: ["pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "status", "isLeaf", "aBy", "aAt"],   // 가중치는 상위 Task 도 사람이 넣는 값이라 비교함
-  same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
+  // 값이 같은가 — 칸을 넣은 순서만 다른 것(파일에서 읽은 월별 MM 등)은 같은 값
+  same(a, b) { return a === b || this._text(a) === this._text(b); },
+  _text(v) {
+    return JSON.stringify(v === undefined ? null : v, (k, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map(f => [f, x[f]])) : x));
+  },
   // 비교할 칸: 프로그램이 붙이는 값("_" 로 시작) · 계산 값은 빼고, WBS 상위 Task 는 하위에서 계산되는 칸도 뺌
   fields(key, rows) {
     const leaf = rows.every(r => !r || r.isLeaf !== false);
-    const skip = this.SKIP.concat(key === "wbsData" && !leaf ? this.ROLLUP : []);
+    const skip = key !== "wbsData" ? [] : leaf ? this.SKIP : this.ROLLUP;
     const out = new Set();
     rows.forEach(r => Object.keys(r || {}).forEach(f => { if (f[0] !== "_" && skip.indexOf(f) === -1) out.add(f); }));
     return [...out];

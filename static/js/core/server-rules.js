@@ -132,7 +132,7 @@ var ServerRules = {
       const s = PERMISSIONS.staffing || {}, has = k => (s[k] || []).indexOf(user.role) !== -1;
       const view = has("full") ? "full" : has("maskedIfAll") && SubsysList.isAll(user.subsystem) ? "masked" : "";
       if (view === "full") return [value, revs];
-      if (view === "masked") return [(value || []).filter(r => r && typeof r === "object").map(r => ["", "TBD"].indexOf(String(r.empNo || "").toUpperCase()) !== -1 ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })), revs];
+      if (view === "masked") return [(value || []).filter(r => r && typeof r === "object").map(r => RowRules.staffOpen(r) ? r : Object.assign({}, r, { name: RowRules.maskName(r.name), empNo: "***" })), revs];
       return [[], {}];
     }
     if ((DATASETS[key] || {}).scope !== "personal" || !user) return [value, revs];

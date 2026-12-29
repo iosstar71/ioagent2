@@ -60,12 +60,7 @@ var SdlcBoard = {
     if (!this.canEdit()) return;
     const t = this._proj(code); const ph = t && t.phases && t.phases[i];
     if (!ph) return;
-    if (field === "weight") {
-      const w = Math.max(0, Math.min(100, parseFloat(value) || 0));
-      const others = t.phases.reduce((a, x, j) => a + (j === i ? 0 : (parseFloat(x.weight) || 0)), 0);
-      if (others + w > 100) { showToast(`⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (다른 단계 합 ${others} → 이 단계는 ${100 - others} 까지).`, "warning"); return this.render(); }
-      ph.weight = w;
-    }
+    if (field === "weight") { if (!this.putWeight(t.phases, i, value)) return this.render(); }
     else if (value) ph[field] = value; else delete ph[field];
     if (ph.pStart && ph.pEnd && ph.pStart > ph.pEnd) showToast(`⚠️ [${ph.name}] 계획 종료일이 시작일보다 빠릅니다.`, "warning");
     this._changed();
@@ -79,6 +74,40 @@ var SdlcBoard = {
     const l = Math.max(0, Math.min(100, (t(ph.pStart) - a) / (z - a) * 100)), r = Math.max(0, Math.min(100, (t(ph.pEnd) - a) / (z - a) * 100));
     return `<span class="sb-bar" style="left:${l.toFixed(1)}%; width:${Math.max(1, r - l).toFixed(1)}%"></span>`;
   },
+  // 단계 하나의 가중치 (SDLC · 개선과제 공통) → 바꿨으면 true
+  //  합계가 100 을 넘게 올리는 것만 막음 — 이미 넘은 유형은 한 단계씩 낮춰 고칠 수 있어야 함
+  putWeight(phases, i, value) {
+    const w = Math.max(0, Math.min(100, parseFloat(value) || 0)), was = parseFloat(phases[i].weight) || 0;
+    const others = this.sumOf(phases.filter((x, j) => j !== i)), sum = WbsWeight.r1(others + w);
+    if (sum > 100 && w > was) {
+      showToast(I18N.tf("⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (다른 단계 합 {o} → 이 단계는 {m} 까지).", { o: others, m: Math.max(0, WbsWeight.r1(100 - others)) }), "warning");
+      return false;
+    }
+    phases[i].weight = w;
+    if (sum > 100) showToast(I18N.tf("⚠️ 단계 가중치 합계가 아직 {n} 입니다 — {m} 을 더 줄이거나 [100으로 맞춤]을 누르세요.", { n: sum, m: WbsWeight.r1(sum - 100) }), "warning");
+    return true;
+  },
+  // 지금 비율 그대로 합계를 100 으로 (모두 0 이면 똑같이 나눔)
+  fitWeights(phases) {
+    const v = WbsWeight._split(100, phases.map(p => parseFloat(p.weight) || 0));
+    phases.forEach((p, i) => { p.weight = v[i]; });
+  },
+  // [100으로 맞춤] — 보고 있는 유형
+  fit(kind, code) {
+    if (!this.canEdit()) return;
+    const active = kind === "REQ" && code === this._reqActive();
+    if (active && !projectConfig.reqSdlcPhases) projectConfig.reqSdlcPhases = ReqPhaseManager.getPhases();
+    const list = kind === "SDLC" ? (this._proj(code) || {}).phases : active ? projectConfig.reqSdlcPhases : this._reqCopy(code);
+    if (!list || !list.length) return;
+    const next = JSON.parse(JSON.stringify(list));
+    this.fitWeights(next);
+    openConfirmDialog(I18N.t("단계 가중치를 지금 비율 그대로 합계 100 으로 맞춥니다.") + "\n" + list.map((p, i) => `· ${p.name}: ${p.weight} → ${next[i].weight}`).join("\n"), () => {
+      list.forEach((p, i) => { p.weight = next[i].weight; });
+      this._changed();
+      if (kind === "SDLC" || active) WbsWeight.typeWeightChanged();
+    });
+  },
+  sumHtml(phases) { const n = this.sumOf(phases); return `<span class="sb-sum ${n === 100 ? "is-ok" : "is-bad"}">${I18N.tf("가중치 합계 {n}%", { n })}</span>`; },
   sumOf(phases) { return Math.round((phases || []).reduce((a, ph) => a + (parseFloat(ph.weight) || 0), 0) * 10) / 10; },
   // 단계 표 (SDLC · 개선과제 같은 모양): 단계 · 가중치 · 계획 시작 · 계획 종료 · 프로젝트 기간 안 위치
   //  compact = 오른쪽 패널용 (위치 막대를 단계 이름 아래에)
@@ -105,7 +134,7 @@ var SdlcBoard = {
       ${Metrics.VOC_STAGES.map(v => `<option value="${escapeAttr(v)}"${v === cur ? " selected" : ""}>${escapeHtml(v)}</option>`).join("")}</select>`;
   },
   // ---- [공정 유형]: 서브시스템과 따로, 시스템 설정의 모든 유형(SDLC · 개선과제)의 가중치 · 계획 일정 ----
-  //  (서브시스템이 고를 수 있는 SDLC 유형은 이 프로젝트의 사용 유형, 최대 MAX 개)
+  //  (서브시스템이 고를 수 있는 SDLC 유형은 이 프로젝트의 사용 유형)
   view: null,   // "SDLC:<code>" | "REQ:<code>"
   _reqLib() { return ProcessLib.reqTypes(); },
   _reqActive() { return projectConfig.activeReqPreset || "REQ_MFG_2027"; },
@@ -130,20 +159,21 @@ var SdlcBoard = {
     const card = document.getElementById("ssProcCard");
     if (card && card.scrollIntoView) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
   },
+  // 적용하지 않은 개선과제 유형의 이 프로젝트 사본 (없으면 Admin 정의를 복사해 만듦)
+  _reqCopy(code) {
+    if (!projectConfig.reqTypeCopies || typeof projectConfig.reqTypeCopies !== "object") projectConfig.reqTypeCopies = {};
+    const t = this._reqLib().find(x => x.code === code), all = projectConfig.reqTypeCopies;
+    if (!all[code] && t) all[code] = JSON.parse(JSON.stringify(t.phases));
+    return all[code] || null;
+  },
   // 쓰지 않는 개선과제 유형의 가중치 · 일정 (적용 중인 유형은 ReqPhaseManager.updatePhase)
   setReqPhase(code, i, field, value) {
     if (!this.canEdit()) return;
     if (code === this._reqActive()) return ReqPhaseManager.updatePhase(i, field, value);
-    if (!projectConfig.reqTypeCopies || typeof projectConfig.reqTypeCopies !== "object") projectConfig.reqTypeCopies = {};
-    let ph = projectConfig.reqTypeCopies[code];
-    if (!ph) { const t = this._reqLib().find(x => x.code === code); if (!t) return; ph = projectConfig.reqTypeCopies[code] = JSON.parse(JSON.stringify(t.phases)); }
-    const row = ph[i]; if (!row) return;
-    if (field === "weight") {
-      const w = Math.max(0, Math.min(100, parseFloat(value) || 0));
-      const others = ph.reduce((a, x, j) => a + (j === i ? 0 : (parseFloat(x.weight) || 0)), 0);
-      if (others + w > 100) { showToast(`⚠️ 단계 가중치 합계가 100 을 넘을 수 없습니다 (이 단계는 ${100 - others} 까지).`, "warning"); return this.render(); }
-      row.weight = w;
-    } else if (value) row[field] = value; else delete row[field];
+    const ph = this._reqCopy(code), row = ph && ph[i];
+    if (!row) return;
+    if (field === "weight") { if (!this.putWeight(ph, i, value)) return this.render(); }
+    else if (value) row[field] = value; else delete row[field];
     if (row.pStart && row.pEnd && row.pStart > row.pEnd) showToast(`⚠️ [${row.name}] 계획 종료일이 시작일보다 빠릅니다.`, "warning");
     this._changed();
   },
@@ -176,7 +206,8 @@ var SdlcBoard = {
     const sel = `<select class="ss-proc-pick" data-change="SdlcBoard.show" data-change-args="${UiEvents.args("$value")}">
       <optgroup label="SDLC 유형">${types.map(t => `<option value="SDLC:${escapeAttr(t.code)}"${kind === "SDLC" && t.code === code ? " selected" : ""}>${label("SDLC", t)}</option>`).join("")}</optgroup>
       <optgroup label="개선과제 유형">${reqs.map(t => `<option value="REQ:${escapeAttr(t.code)}"${kind === "REQ" && t.code === code ? " selected" : ""}>${label("REQ", t)}</option>`).join("")}</optgroup></select>`;
-    const phases = this.phasesOf(kind, code), sum = this.sumOf(phases);
+    const phases = this.phasesOf(kind, code);
+    const fit = ed && phases.length && this.sumOf(phases) !== 100 ? `<button class="btn btn-sm" data-btn="apply" data-click="SdlcBoard.fit" data-click-args="${UiEvents.args(kind, code)}" title="지금 비율 그대로 합계를 100 으로 맞춥니다">⚖️ 100으로 맞춤</button>` : "";
     let note, extra = "";
     if (kind === "SDLC") {
       const u = usersOf(code);
@@ -193,10 +224,10 @@ var SdlcBoard = {
     const chips = used.map(c => `<span class="sb-chip">${escapeHtml((types.find(x => x.code === c) || { name: c }).name)} <b>${usersOf(c).length}</b></span>`).join("");
     box.className = "ss-proc";
     box.innerHTML = `<div class="ss-proc-head">${sel}
-        <span class="sb-sum ${sum === 100 ? "is-ok" : "is-bad"}">가중치 합계 ${sum}%</span>${extra}</div>
+        ${this.sumHtml(phases)}${fit}${extra}</div>
       <div class="lk-hint"><span>${note}</span> · <span>단계 이름 · 산출물 · 키워드는 Admin 에서</span></div>
       ${phases.length ? this.phaseTable(phases, kind === "REQ" ? "SdlcBoard.setReqPhase" : "SdlcBoard.setPhase", code) : `<div class="rec-empty">단계가 없습니다.</div>`}
-      <div class="sb-spare"><span class="lk-hint">서브시스템들이 쓰는 SDLC 유형 (서로 다른 유형 최대 ${this.MAX}개 · 숫자 = 쓰는 서브시스템):</span> ${chips || "-"}</div>`;
+      <div class="sb-spare"><span class="lk-hint">서브시스템들이 쓰는 SDLC 유형 (숫자 = 쓰는 서브시스템):</span> ${chips || "-"}</div>`;
     ButtonStandard.apply(box);
     if (I18N.translateTree) I18N.translateTree(box);
   }
@@ -219,24 +250,29 @@ VList.render(tbody, _editingSdlcPhasesTemp.map((p, pIdx) => ({ p, pIdx })), { ke
     return `<tr>
       <td class="u-tc"><b>${pIdx + 1}</b></td>
       <td><input class="u-w100 u-bold" type="text" value="${escapeHtml(p.name)}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "name", "$trim")}"></td>
-      <td><input class="u-w100" type="number" min="0" max="100" step="1" value="${p.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "weight", "$num")}"></td>
+      <td><input class="u-w100" type="number" min="0" max="100" step="1" value="${p.weight}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "weight", "$num", "paintEditSdlcSum")}"></td>
       <td><input class="u-w100" type="text" value="${escapeHtml(p.output || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "output", "$trim")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml((p.keywords || []).join(", "))}" placeholder="Task명 매칭 키워드" data-change="UiH.set" data-change-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "keywords", "$split")}"></td>
       <td class="col-del"><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("_editingSdlcPhasesTemp", pIdx, "renderEditSdlcPhasesTable")}">×</button></td>
     </tr>`;
   } });
+  paintEditSdlcSum();
 }
+// 유형 편집 창의 합계 (고치는 동안 바로 보임)
+function paintEditSdlcSum() { document.getElementById("editSdlcSum").innerHTML = SdlcBoard.sumHtml(_editingSdlcPhasesTemp); }
+function fitEditSdlcWeights() { SdlcBoard.fitWeights(_editingSdlcPhasesTemp); renderEditSdlcPhasesTable(); }
 
 function addPhaseToEditSdlc() {
-  const nextNum = _editingSdlcPhasesTemp.length + 1;
+  const nextNum = _editingSdlcPhasesTemp.length + 1, left = Math.max(0, WbsWeight.r1(100 - SdlcBoard.sumOf(_editingSdlcPhasesTemp)));   // 남은 만큼만 (합계가 100 을 넘지 않게)
   _editingSdlcPhasesTemp.push({
     key: RowMerge.newId("p"),   // 단계의 ID — 순서로 붙이면 지운 단계 · 남은 단계와 겹쳐 Task 가 엉뚱한 단계에 연결됨
     name: `신규단계${nextNum}`,
-    weight: 20,
+    weight: left,
     output: "단계보고서",
     keywords: [`단계${nextNum}`]
   });
   renderEditSdlcPhasesTable();
+  if (!left) showToast(I18N.t("새 단계의 가중치는 0 입니다 — 다른 단계를 줄여 나눠 주세요."), "warning");
 }
 
 function saveCustomSdlcFromModal() {
