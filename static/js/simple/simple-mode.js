@@ -143,7 +143,7 @@ var SimpleMode = {
         const cfg = payload.projectConfig || {};
         let name = String(cfg.projectName || raw.projectName || file.name.replace(/\.json$/i, "")).trim() || "가져온 프로젝트";
         const rawPid = String(raw.projectId || cfg.projectCode || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 32);
-        let pid = rawPid || ("PRJ_" + Math.abs(Array.from(name).reduce((h, c) => ((h << 5) - h + c.charCodeAt(0)) | 0, 0)).toString(36).toUpperCase());
+        let pid = rawPid || ProjectContext.newId();
 
         const existingList = ProjectContext.localList();
         const dupByName = existingList.find(p => String(p.name || "").trim() === name);
@@ -158,7 +158,7 @@ var SimpleMode = {
             name = choice.name || name;
           } else if (choice.action === "rename") {
             name = String(choice.name || (name + " (사본)")).trim();
-            pid = "PRJ_" + Date.now().toString(36).toUpperCase() + "_" + Math.random().toString(36).slice(2, 5).toUpperCase();
+            pid = ProjectContext.newId();
           }
           if (!payload.projectConfig) payload.projectConfig = {};
           payload.projectConfig.projectName = name;
@@ -207,7 +207,6 @@ var SimpleMode = {
         const active = document.querySelector(".tab-pane.active");
         sessionStorage.setItem("AX_PMYS_LANDING_TAB", active && active.id !== "tab-home" && active.id !== "tab-dashboard" ? active.id : "tab-progress-v2");
       } catch (e) {}
-      if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
       SyncManager._suspendAuto = true;
       await ProjectContext.rememberProject(lastPid);
       ProjectContext.set(lastPid);

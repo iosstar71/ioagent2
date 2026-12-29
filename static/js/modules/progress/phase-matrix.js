@@ -314,12 +314,12 @@ var PhaseView = {
     if (!box) return;
     const scope = whole ? vocData : vocData.filter(v => systems.includes(v.system));
     box.innerHTML = VocBoard.stageTable(scope);
-    const d = document.getElementById("phaseDefectBox");
-    d.hidden = !Metrics.hasTestStage(scope, projectConfig.reportDate);
-    if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(scope, projectConfig.reportDate);
+    const d = document.getElementById("phaseDefectBox"), defs = whole ? defectData : defectData.filter(x => systems.includes(x.system));
+    d.hidden = !Metrics.hasTestStage(defs, projectConfig.reportDate);
+    if (!d.hidden) document.getElementById("phaseDefectBody").innerHTML = VocBoard.defectHtml(defs, projectConfig.reportDate);
     {
       const vocOpen = scope.filter(v => v && !Metrics.isDone(v) && v.status !== "제외").length;
-      const defTxt = d.hidden ? "" : ` · 결함 ${Metrics.defectStats(scope, projectConfig.reportDate).total}건`;
+      const defTxt = d.hidden ? "" : ` · 결함 ${Metrics.defectStats(defs, projectConfig.reportDate).total}건`;
       SecFold.setBrief("pmBrief_voc", `VOC ${scope.length}건 · ${vocOpen ? `<span class="wr-brief-warn">미결 ${vocOpen}건</span>` : "미결 0건"}${defTxt}`);
     }
     I18N.translateTree(document.getElementById("phaseVocCard"));

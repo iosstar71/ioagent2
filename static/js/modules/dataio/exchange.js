@@ -8,15 +8,13 @@
 //       미리 체크: 보낸 사람이 위(PM→PL · PL→멤버)면 「내 담당 빼고 전부 + 프로젝트 설정」, 아래면 「보낸 사람 담당」만
 //       행 규칙: 받은 파일에만 있는 행 = 추가 · 다른 행 = 받은 쪽(내 행의 수정 시각 _upd 가 더 새로우면 내 것 유지) ·
 //               내 쪽에만 있는 행 = 「삭제 후보」(체크해야 지움). 적용 직전 복원 지점
-//  같은 행 = 바뀌지 않는 키 _uid (없으면 ID)
+//  같은 행 = 바뀌지 않는 키 _uid (한쪽에 없으면 ID — RowMerge.find)
 // =============================================================================
 var Exchange = {
-  RANK: { SYS_ADMIN: 3, PM: 3, LEAD: 2, MEMBER: 1 },
+  RANK: { SYS_ADMIN: 3, PM: 3, PMO: 3, LEAD: 2, MEMBER: 1 },
   // 서브시스템마다 나뉘는 자료 (행의 서브시스템 칸)
   SYS_KEYS: { historyData: "system", wbsData: "system", reqMasterData: "system", deliverablesData: "system", vocData: "system", defectData: "system", patchData: "system", dependencyData: "system", riskData: "system", meetingsData: "system", weeklyReportsData: "scopeValue" },
-  // 프로젝트 설정 묶음 (위에서 온 파일에서만 기본으로 받음)
-  SETTING_KEYS: ["projectConfig", "subsystemsMeta", "standardDeliverablesMeta", "noticesData", "communicationsData"],
-  LABELS: { historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", riskData: "리스크 · 이슈", meetingsData: "회의", weeklyReportsData: "주간보고" },
+  LABELS: { historyData: "변경 이력", wbsData: "WBS", reqMasterData: "요구사항", deliverablesData: "산출물", vocData: "VOC", defectData: "테스트 결함", patchData: "패치", dependencyData: "외부 의존", riskData: "리스크 · 이슈", meetingsData: "회의", weeklyReportsData: "주간보고", noticesData: "공지", communicationsData: "소통", projectUsers: "멤버" },
   _ctx: null,
 
   _rank(role) { return this.RANK[AuthManager.normalizeRole(role)] || 1; },
@@ -112,35 +110,42 @@ var Exchange = {
   toggleSettings(on) { if (!this._ctx) return; this._ctx.settings = !!on; this.render(); },
   toggleDel(id, on) { if (!this._ctx) return; if (on) this._ctx.dels.add(id); else this._ctx.dels.delete(id); },
 
+  // 받을 행인가: 고른 서브시스템의 행 + 「프로젝트 설정」을 골랐으면 서브시스템에 속하지 않는 행(종합 주간보고 · 전체 회의 · 공지 …)
+  _inPick(k, row) { const s = this._sysOf(k, row); return s ? this._ctx.picks.has(s) : this._ctx.settings; },
+  _when(r) { return DayUtil.norm(r._upd || r.updatedAt || r.savedAt || ""); },
   // 자료마다 { rows(적용 뒤), add, upd, keep, dels:[{ id, k, label }] }
   plan() {
     const c = this._ctx, out = {};
-    Object.keys(this.SYS_KEYS).forEach(k => {
-      const mine = DataRegistry.get(k) || [], theirs = c.data[k] || [];
-      const r = { add: 0, upd: 0, keep: 0, dels: [] };
-      const inPick = row => c.picks.has(this._sysOf(k, row));
-      const mineBy = new Map(mine.filter(inPick).map(m => [this._rowKey(m), m]));
-      const block = [];
-      const seen = new Set();
-      theirs.filter(inPick).forEach(f => {
-        const id = this._rowKey(f), m = mineBy.get(id);
-        seen.add(id);
-        if (!m) { r.add++; block.push(DataRegistry.clone(f)); return; }
-        if (this._canon(k, f) === this._canon(k, m)) { block.push(m); return; }
-        if (String(m._upd || "") > String(f._upd || "")) { r.keep++; block.push(m); return; }
-        r.upd++; block.push(DataRegistry.clone(f));
+    Object.keys(this.LABELS).filter(k => k !== "projectUsers").forEach(k => {
+      const mine = DataRegistry.get(k) || [], inPick = row => this._inPick(k, row), myRows = mine.filter(inPick);
+      const r = { add: 0, upd: 0, keep: 0, dels: [] }, block = [], seen = new Map();   // seen: 내 행 → 묶음에 들어간 행
+      if (c.data[k] === undefined) { out[k] = Object.assign(r, { rows: mine }); return; }   // 파일에 없는 자료는 건드리지 않음
+      if (k === "historyData") {   // 이력은 쌓기만 하는 기록 — 내 것에 없는 줄만 더함 (지울 것을 묻지 않음)
+        const more = History.missing(mine, c.data[k].filter(inPick));
+        out[k] = Object.assign(r, { add: more.length, rows: mine.concat(DataRegistry.clone(more)) });
+        return;
+      }
+      const ix = RowMerge.index(myRows);   // 같은 행 = _uid, 한쪽에 없으면 ID (두 PC 자동 합치기와 같은 기준)
+      (c.data[k] || []).filter(inPick).forEach(f => {
+        const m = RowMerge.find(ix, f);
+        if (!m || seen.has(m)) { r.add++; block.push(DataRegistry.clone(f)); return; }
+        let row = m;
+        if (this._canon(k, f) !== this._canon(k, m)) {
+          if (this._when(m) > this._when(f)) r.keep++;
+          else { r.upd++; row = DataRegistry.clone(f); }
+        }
+        seen.set(m, row);
+        block.push(row);
       });
       // 내 쪽에만 있는 행: 「삭제 후보」 — 지우기로 고르지 않으면 내 순서의 바로 앞 행 뒤에 남김
       let prev = null;
-      mine.filter(inPick).forEach(m => {
-        const id = this._rowKey(m);
-        if (seen.has(id)) { prev = id; return; }
-        const delId = `${k}::${id}`;
-        r.dels.push({ id: delId, k, label: `${this.LABELS[k]} · ${this._sysOf(k, m)} · ${m.id || ""} ${m.name || m.title || m.reqName || m.weekLabel || ""}`.trim() });
+      myRows.forEach(m => {
+        if (seen.has(m)) { prev = seen.get(m); return; }
+        const delId = `${k}::${this._rowKey(m)}`;
+        r.dels.push({ id: delId, k, label: `${I18N.t(this.LABELS[k])} · ${this._sysOf(k, m) || I18N.t("전체")} · ${m.id || ""} ${m.name || m.title || m.reqName || m.weekLabel || ""}`.trim() });
         if (c.dels.has(delId)) return;
-        const at = prev ? block.findIndex(b => this._rowKey(b) === prev) : -1;
-        block.splice(at + 1, 0, m);
-        prev = id;
+        block.splice(prev ? block.indexOf(prev) + 1 : 0, 0, m);
+        prev = m;
       });
       // 고른 서브시스템의 행은 내 배열의 그 자리(처음 나온 곳)에 묶음으로, 나머지는 그대로
       const rows = [];
@@ -153,7 +158,15 @@ var Exchange = {
       r.rows = rows;
       out[k] = r;
     });
+    out.projectUsers = { add: 0, upd: 0, keep: 0, dels: this._goneMembers().map(u => ({ id: `projectUsers::${u.empNo}`, k: "projectUsers", label: `${I18N.t("멤버")} · ${u.name || ""}(${u.empNo})` })) };
     return out;
+  },
+  // 받은 파일의 멤버 목록에 없는 내 쪽 멤버 (지우기로 고른 사람만 이 프로젝트에서 뺌 — 나 · 관리자 제외)
+  _goneMembers() {
+    const c = this._ctx, low = v => String(v || "").toLowerCase(), users = Array.isArray(c.json.users) ? c.json.users : [];
+    if (!c.settings || !users.length) return [];
+    const got = new Set(users.map(u => low(u.empNo))), me = low((AuthManager.getCurrentUser() || {}).empNo);
+    return (projectUsers || []).filter(u => u && !ProjectContext.isAdminUser(u) && ProjectContext.member(u) && !got.has(low(u.empNo)) && low(u.empNo) !== me);
   },
 
   render() {
@@ -186,22 +199,23 @@ var Exchange = {
     if (!c.picks.size && !c.settings) return showToast(I18N.t("⚠️ 반영할 서브시스템이나 프로젝트 설정을 고르세요."), "warning");
     const pl = this.plan();
     BackupHistoryManager.createBackupSnapshot("받은파일적용직전", "ALL", false);
-    Object.keys(pl).forEach(k => DataRegistry.set(k, pl[k].rows));
+    const gone = this._goneMembers().filter(u => c.dels.has(`projectUsers::${u.empNo}`));
+    Object.keys(pl).filter(k => pl[k].rows).forEach(k => DataRegistry.set(k, pl[k].rows));
     const notes = [];
     if (c.settings) {
       const keepName = projectConfig.projectName;
       if (c.data.projectConfig) projectConfig = Object.assign({}, projectConfig, c.data.projectConfig, { projectName: keepName });
-      if (Array.isArray(c.data.subsystemsMeta) && c.data.subsystemsMeta.length) subsystemsMeta = c.data.subsystemsMeta;
-      ["standardDeliverablesMeta", "noticesData", "communicationsData"].forEach(k => { if (Array.isArray(c.data[k])) DataRegistry.set(k, c.data[k]); });
+      // 서브시스템 목록은 받은 것으로 — 내 자료가 아직 쓰는 서브시스템은 남김 (빼면 그 자료가 화면에서 사라짐)
+      if (Array.isArray(c.data.subsystemsMeta) && c.data.subsystemsMeta.length) {
+        const got = new Set(c.data.subsystemsMeta.map(m => m.name));
+        subsystemsMeta = c.data.subsystemsMeta.concat((subsystemsMeta || []).filter(m => !got.has(m.name) && Object.keys(SubsysData.usage(m.name)).length));
+      }
+      if (Array.isArray(c.data.standardDeliverablesMeta)) standardDeliverablesMeta = c.data.standardDeliverablesMeta;
       // 투입 인력: 보고용 HTML 에서 PM 이 고친 것만 받음. 그 밖에는 내 것을 그대로 둠
       if (c.x.report && Array.isArray(c.data.staffingData)) DataRegistry.set("staffingData", c.data.staffingData);
-      // 종합 주간보고 · 전체 회의 (서브시스템에 속하지 않는 행)
-      ["weeklyReportsData", "meetingsData"].forEach(k => {
-        const common = (c.data[k] || []).filter(r => !this._sysOf(k, r));
-        DataRegistry.set(k, (DataRegistry.get(k) || []).filter(r => this._sysOf(k, r)).concat(common));
-      });
       // 멤버 · 역할 · 담당 (암호는 건드리지 않음) — 화면의 목록을 고쳐야 아래의 일괄 저장이 예전 목록으로 덮어쓰지 않음
       if (Array.isArray(c.json.users) && c.json.users.length) SmartMergeCenter._mergeUsersList(c.json.users);
+      gone.forEach(dropProjectMember);
     }
     // 암호: 아래에서 온 파일 = 보낸 사람 본인 암호 (더 새 것만), 위에서 온 파일 = 초기화 표시
     if (!c.down && c.json.memberCredential) { const t = MemberCred.apply(c.json.memberCredential, { exportedByEmpNo: c.x.by, targetScope: c.x.own }); if (t) notes.push(t); }

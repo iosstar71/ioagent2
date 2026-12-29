@@ -111,7 +111,7 @@ var MailReport = {
     });
 
     // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return Math.round(list.reduce((a, s, i) => a + s[k] * sh[i], 0)); };
+    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return WBSEngine.roundProg(list.reduce((a, s, i) => a + s[k] * sh[i], 0)); };
     const domainNames = Array.from(new Set(subRows.map(s => s.domain)));
     const domainRows = domainNames.map(dom => {
       const list = subRows.filter(s => s.domain === dom);

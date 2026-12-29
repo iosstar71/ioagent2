@@ -26,11 +26,35 @@ class ServerStatus:
     process_id: int = 0
 
 
-def _read_pid() -> int:
+def _process_mark(process_id: int) -> str:
+    """그 프로세스가 시작한 때 (같은 번호를 나중에 받은 다른 프로그램과 가르는 표시). 없는 프로세스 · 알 수 없으면 ''"""
     try:
-        return int(config.SERVER_PID_FILE.read_text().strip())
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.OpenProcess.restype = wintypes.HANDLE
+            handle = kernel.OpenProcess(0x1000, False, process_id)   # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return ""
+            times = [wintypes.FILETIME() for _ in range(4)]
+            ok = kernel.GetProcessTimes(wintypes.HANDLE(handle), *[ctypes.byref(t) for t in times])
+            kernel.CloseHandle(wintypes.HANDLE(handle))
+            return f"{times[0].dwHighDateTime}.{times[0].dwLowDateTime}" if ok else ""
+        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(process_id)], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+        return "_".join(out.stdout.split())
+    except OSError:
+        return ""
+
+
+def _read_pid() -> int:
+    """이 관리 프로그램이 띄운 서버의 프로세스 번호. PC 를 다시 켠 뒤 같은 번호를 다른 프로그램이 받았으면 0 (그 프로그램을 끄지 않게)"""
+    try:
+        number, _, mark = config.SERVER_PID_FILE.read_text().strip().partition(" ")
+        process_id = int(number)
     except (OSError, ValueError):
         return 0
+    return process_id if mark and mark == _process_mark(process_id) else 0
 
 
 def _process_alive(process_id: int) -> bool:
@@ -51,7 +75,7 @@ def get_status(api: ServerApi) -> ServerStatus:
     ping = api.ping()
     process_id = _read_pid()
     started_by_console = _process_alive(process_id)
-    if not started_by_console and process_id:
+    if not started_by_console:
         config.SERVER_PID_FILE.unlink(missing_ok=True)   # 이미 끝난 프로세스 번호는 지움
     return ServerStatus(is_responding=bool(ping), version=(ping or {}).get("version", ""),
                         started_by_console=started_by_console, process_id=process_id if started_by_console else 0)
@@ -72,7 +96,7 @@ def start_server(api: ServerApi) -> str:
     else:
         process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, start_new_session=True,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    config.SERVER_PID_FILE.write_text(str(process.pid))
+    config.SERVER_PID_FILE.write_text(f"{process.pid} {_process_mark(process.pid)}")
     for _ in range(config.SERVER_START_WAIT_SECONDS * 2):
         time.sleep(0.5)
         if api.ping():

@@ -34,6 +34,11 @@ var History = {
     (oldRows || []).forEach(o => { if (o && !used.has(o)) out.push({ k: key, u: this.keyOf(o), system: String(o.system || ""), until: at, by, row: JSON.parse(JSON.stringify(o)) }); });
     return out;
   },
+  // got 가운데 have 에 없는 이력 줄 (줄에는 고유 키가 없음 — 자료 묶음 · 행 · 시각이 같으면 같은 줄)
+  missing(have, got) {
+    const key = e => [e.k, e.u, e.until].join("|"), seen = new Set((have || []).filter(Boolean).map(key));
+    return (got || []).filter(e => e && !seen.has(key(e)) && seen.add(key(e)));
+  },
   // 그 시각(at)의 행 목록: 행마다 「until 이 at 보다 뒤인 첫 이력」의 값, 없으면 지금 행
   rowsAt(key, at, live) {
     const by = new Map();

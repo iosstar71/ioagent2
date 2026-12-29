@@ -102,58 +102,35 @@ var StorageManager = {
 function normalizeAndDeduplicateSubsystems() {
   if (!Array.isArray(subsystemsMeta)) subsystemsMeta = [];
 
-  const mapByKey = new Map();
-  const canonicalKeyMap = new Map();
-
+  // 같은 이름이 둘이면 하나로 (먼저 나온 것에 빈 칸만 채움). 이름은 사람이 정한 그대로 — 코드로 바꾸지 않음
+  const byName = new Map();
   subsystemsMeta.forEach(raw => {
-    if (!raw) return;
-    const rawCode = String(raw.code || "").trim();
-    const rawName = String(raw.name || "").trim();
-    const rawFull = String(raw.fullName || "").trim();
-
-    const key = rawCode || rawName;
-    if (!key) return;
-
-    let displayDesc = String(raw.desc || "").trim();
-    if (rawName && rawName !== key && !displayDesc.includes(rawName)) {
-      displayDesc = `[${rawName}] ` + displayDesc;
-    }
-
-    if (rawCode) canonicalKeyMap.set(rawCode, key);
-    if (rawName) canonicalKeyMap.set(rawName, key);
-    if (rawFull) canonicalKeyMap.set(rawFull, key);
-
-    if (!mapByKey.has(key)) {
-      mapByKey.set(key, Object.assign({}, raw, {
+    const name = String((raw && (raw.name || raw.code)) || "").trim();
+    if (!name) return;
+    const had = byName.get(name);
+    if (!had) {
+      byName.set(name, Object.assign({}, raw, {
         domain: String(raw.domain || "관리공통").trim(),
-        code: key,
-        name: key,
+        code: String(raw.code || name).trim(),
+        name,
         type: raw.type === "REQ" ? "REQ" : "SDLC",
-        sdlcCode: String(raw.sdlcCode || (key === "PMO" ? "SDLC_PMO" : "SDLC_STD6")).trim(),
+        sdlcCode: String(raw.sdlcCode || (name === "PMO" ? "SDLC_PMO" : "SDLC_STD6")).trim(),
         weight: isNaN(parseFloat(raw.weight)) ? 15 : parseFloat(raw.weight),   // 0 은 「빠짐」이라 그대로
         pm: String(raw.pm || "담당PM").trim(),
-        desc: displayDesc
+        desc: String(raw.desc || "").trim()
       }));
-    } else {
-      const existing = mapByKey.get(key);
-      if (existing.pm === "담당PM" && raw.pm && raw.pm !== "담당PM") existing.pm = raw.pm;
-      if (existing.desc.endsWith("Task") && displayDesc && !displayDesc.endsWith("Task")) existing.desc = displayDesc;
-      if ((!existing.domain || existing.domain === "미지정분야") && raw.domain) existing.domain = raw.domain;
+      return;
     }
+    if (had.pm === "담당PM" && raw.pm) had.pm = raw.pm;
+    if (!had.desc && raw.desc) had.desc = String(raw.desc).trim();
+    if ((!had.domain || had.domain === "미지정분야") && raw.domain) had.domain = raw.domain;
   });
-
-  subsystemsMeta = Array.from(mapByKey.values());
-
-  const normSys = (s) => {
-    const clean = String(s || "").trim();
-    return canonicalKeyMap.get(clean) || clean;
-  };
-  if (Array.isArray(wbsData)) wbsData.forEach(d => { d.system = normSys(d.system); });
-  if (Array.isArray(deliverablesData)) deliverablesData.forEach(d => { d.system = normSys(d.system); });
-  if (Array.isArray(patchData)) patchData.forEach(d => { d.system = normSys(d.system); });
-  if (Array.isArray(dependencyData)) dependencyData.forEach(d => { d.system = normSys(d.system); if (Array.isArray(d.systems)) d.systems = d.systems.map(normSys); });
-  if (Array.isArray(reqMasterData)) reqMasterData.forEach(r => { r.system = normSys(r.system); });
-  if (Array.isArray(vocData)) vocData.forEach(v => { v.system = normSys(v.system); });
+  subsystemsMeta = [...byName.values()];
+  // 자료가 서브시스템을 코드 · 정식 명칭으로 적었으면 이름으로 — 모든 자료에서 함께 (SubsysData, 그 글자가 다른 서브시스템의 이름이면 그대로)
+  subsystemsMeta.forEach(m => [m.code, m.fullName].forEach(alias => {
+    const a = String(alias || "").trim();
+    if (a && a !== m.name && !byName.has(a)) SubsysData.rename(a, m.name);
+  }));
 }
 
 
@@ -197,7 +174,7 @@ function populateConfigInputsFromState() {
 var MasterSyncEngine = {
   _isSyncing: false,
 
-  syncAll(notify = true, source = "manual", immediateSave = false) {
+  syncAll(notify = true, source = "manual") {
     if (this._isSyncing) return;
     this._isSyncing = true;
     try {
@@ -233,9 +210,9 @@ var MasterSyncEngine = {
       // 8. Layout & Density
       LayoutManager.adjustSidebar();
 
-      // 9. 변경 알림 (로컬 모드: 자동저장 / 서버 모드: 미저장 표시) — 데이터 적용 직후에는 생략
+      // 9. 변경 알림 (미저장 표시) — 데이터 적용 직후에는 생략
       if (source !== "data-applied") {
-        persistChanges(immediateSave);
+        persistChanges();
       }
 
       // 11. Toast notification
@@ -258,19 +235,7 @@ var MasterSyncEngine = {
     if (inStart && inStart.value) projectConfig.projectStartDate = inStart.value;
     if (inEnd && inEnd.value) projectConfig.projectEndDate = inEnd.value;
     if (inWeek && inWeek.value) projectConfig.weekStartDay = parseInt(inWeek.value, 10);
-    if (inMaxR && inMaxR.value) {
-      const maxR = parseInt(inMaxR.value, 10);
-      projectConfig.maxDeliverableRounds = maxR;
-      if (Array.isArray(standardDeliverablesMeta)) {
-        standardDeliverablesMeta.forEach(item => {
-          for (let r = maxR + 1; r <= 4; r++) item[`round${r}`] = false;
-        });
-      }
-      const activeRounds = getActiveDeliverableRounds();
-      if (Array.isArray(deliverablesData)) {
-        deliverablesData = deliverablesData.filter(d => activeRounds.includes(d.round));
-      }
-    }
+    if (inMaxR && inMaxR.value) updateMaxDeliverableRounds(inMaxR.value);   // 줄이면 지워질 산출물 건수를 보이고 물음
   },
 
   syncAllDropdowns() {

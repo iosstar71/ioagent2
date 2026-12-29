@@ -9,7 +9,6 @@
 var GridPaste = (function () {
   "use strict";
 
-  const DATE_RE = /^(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/;
 
   // RFC-4180 호환 탭/줄바꿈 파서 (셀 내부 줄바꿈 · 따옴표 처리)
   function parseTsv(text) {
@@ -59,11 +58,7 @@ var GridPaste = (function () {
 
   function parseVal(col, raw) {
     const v = String(raw === undefined || raw === null ? "" : raw).trim();
-    if (col.type === "date") {
-      if (!v) return "";
-      const m = DATE_RE.exec(v);
-      return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : v;
-    }
+    if (col.type === "date") return ExcelSync.readDate(v);   // 읽을 수 없으면 undefined — 그 칸은 그대로
     if (col.type === "targets") {
       if (!v || v === "-") return [];
       const allowed = (PatchList.TARGETS) ? PatchList.TARGETS : ["BATCH", "UI", "데이터집계"];
@@ -388,6 +383,7 @@ var GridPaste = (function () {
         const col = cfg.cols[colAt(j)];
         if (!col || col.skip || (col.key === "id" && keepId)) return;
         const oldVal = norm(cfg.getCell ? cfg.getCell(item, col.key) : item[col.key]), val = parseVal(col, raw), newVal = norm(val);
+        if (val === undefined) return;
         if (cfg.setCell) cfg.setCell(item, col.key, val);
         else item[col.key] = val;
         if (oldVal !== newVal) changed[col.key] = { oldVal, newVal };

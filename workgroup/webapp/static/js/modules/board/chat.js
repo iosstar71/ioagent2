@@ -161,7 +161,7 @@ var RealtimeChatManager = {
     const input = document.getElementById("chatMessageInput");
     const msg = (input && input.value || "").trim();
     if (!msg) return;
-    const res = await ServerBackend.request("/api/chat/send", { id: Date.now().toString(), channel: this.activeChannel, message: msg });
+    const res = await ServerBackend.request("/api/chat/send", { channel: this.activeChannel, message: msg });
     if (res.ok) {
       input.value = "";
       await this.fetchMessages(true);

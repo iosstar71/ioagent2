@@ -46,7 +46,7 @@
   | WBS 칸 이름 · 별칭 (한 곳 — 표 머리글 · 상세 패널 · 엑셀 · 엑셀식 편집) | `modules/wbs/wbs-cols.js` (`WbsCols` — 다른 곳에서 열을 정의하면 구조 검사 실패) |
 | WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 60줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw` · 단위 `autoScale` · 보기 범위 `rangeOf` · 연도 머리줄 `bands`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
-  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
+  | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`, 날짜 읽기 `parse(v)` — 빈칸 `""` · 읽을 수 없으면 `null`(지금 값을 둠), 다른 곳에서 날짜 글을 직접 풀지 않음; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
@@ -59,6 +59,9 @@
   | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
 | WBS 번호 다시 매기기 (선행 · 연결 따라감) | `modules/wbs/wbs-number.js` (`WBSEngine.sortAndAutoNumber`) |
+| 고친 오류의 재현 시험 (**오류를 고치면 하나씩 더함**) · 무작위 자료로 규칙 확인 | 화면 · 저장 · 폴더 `tools/tests/e2e/regress_check.js`, 규칙 `tools/tests/unit/invariants.js` (`node … [씨앗] [횟수]`), 서버 모든 API 의 로그인 · 권한 `test_server_api.py` `test_67` |
+| 프로젝트 내부 번호 · 임시 약칭 (겹치지 않게) | `ProjectContext.newId` (서버 `store.new_project_id`) · `ProjectCode.next` |
+| 폴더 파일에 쓰지 못한 수정 표시 (다음에 이어 씀 · 복원 지점) | `core/save-folder.js` (`SaveFolder._markLocal` · `_isLocal` · `_flushLocal`) |
 | 시험에서만 쓰는 도움 함수 | `tools/tests/e2e/test_kit.js` (`TestKit`) — 프로그램 소스에 두지 않음 |
 | 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
 | VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |

@@ -121,14 +121,25 @@ function renderProjectTitles() {
 
   // SDLC는 1-2-B 커스텀 SDLC 카드로 관리됨
 
-  const maxR = Math.min(4, Math.max(1, parseInt(projectConfig.maxDeliverableRounds || 2, 10)));
-  const maxRSel = document.getElementById("cfgMaxDeliverableRounds");
-  if (maxRSel) maxRSel.value = String(maxR);
+  populateDeliverableRoundSelect();
+}
+function populateDeliverableRoundSelect() {
+  const el = document.getElementById("cfgMaxDeliverableRounds");
+  if (el) el.value = String(getActiveDeliverableRounds().length);
 }
 
+// 산출물 제출 차수: 줄이면 그 뒤 차수의 산출물이 지워지므로 건수를 보이고 물음
 function updateMaxDeliverableRounds(newMax) {
-  const maxR = Math.min(4, Math.max(1, parseInt(newMax, 10) || 2));
+  const maxR = Math.min(4, Math.max(1, parseInt(newMax, 10) || 2)), was = getActiveDeliverableRounds().length;
+  if (maxR === was) return;
+  const over = (deliverablesData || []).filter(d => (parseInt(d.round, 10) || 1) > maxR);
+  if (!over.length) return applyMaxDeliverableRounds(maxR);
+  populateDeliverableRoundSelect();   // 확인할 때까지 화면은 지금 값
+  openConfirmDialog(I18N.tf("산출물 제출을 {n}차까지로 줄이면 {n}차 뒤의 산출물 {c}건이 지워집니다 (첨부 · 링크 포함).\n계속할까요?", { n: maxR, c: over.length }), () => applyMaxDeliverableRounds(maxR));
+}
+function applyMaxDeliverableRounds(maxR) {
   projectConfig.maxDeliverableRounds = maxR;
+  deliverablesData = (deliverablesData || []).filter(d => (parseInt(d.round, 10) || 1) <= maxR);
   if (Array.isArray(standardDeliverablesMeta)) {
     standardDeliverablesMeta.forEach(item => {
       for (let r = maxR + 1; r <= 4; r++) {
@@ -136,6 +147,7 @@ function updateMaxDeliverableRounds(newMax) {
       }
     });
   }
+  populateDeliverableRoundSelect();
   updateDeliverableRoundDropdowns();
   renderStandardDeliverablesMetaTable();
   DelivList.render();
@@ -156,7 +168,7 @@ function updateProjectTitles() {
 }
 
 // =============================================================================
-// 프로젝트 약칭 (ProjectCode) — 눈에 보이는 ID. 내부 ID(P001 · PRJ_…)는 저장 열쇠라 바꾸지 않고 숨김
+// 프로젝트 약칭 (ProjectCode) — 눈에 보이는 ID. 내부 ID(PRJ_…)는 저장 열쇠라 바꾸지 않고 숨김
 //  projectConfig.fileCode 에 둠 (예전 「파일 이름 약칭」과 같은 값). 쓰는 곳:
 //   원본 파일 <약칭>_<프로젝트명>.json (SaveFolder) · 보낼 파일 <약칭>_<아이디>_<날짜>.json (Exchange) ·
 //   남에게 보내는 보고서 파일(주간보고 · 회의록 · 종합보고서 …) 「[약칭] 프로젝트명_…_<내려받은 날>」 (fileHead → ExcelSync.reportName) ·
@@ -175,21 +187,24 @@ var ProjectCode = {
     const name = clean(projectConfig && projectConfig.projectName).slice(0, 60), code = clean(this.cur()).slice(0, 20);
     return (code ? `[${code}] ${name}` : name).trim() || "PRJ";
   },
-  // 새 프로젝트의 임시 약칭: 만든 날 + 일련번호 (예: 20271215-02) — 정식 등록되면 [프로젝트 기본정보]에서 바꿈
+  // 새 프로젝트의 임시 약칭: 만든 날-시각 (예: 271215-143052) — 다른 PC 에서 같은 날 만든 것 · 지운 프로젝트의 것과 겹치지 않음.
+  //  업무 절차에서 정식 번호가 정해지면 [프로젝트 기본정보]에서 바꿈
   next() {
-    const d = DayUtil.today().replace(/-/g, "");
-    const used = ProjectContext.localList().map(p => String(p.code || "")).concat([this.cur()])
-      .filter(c => c.startsWith(d + "-")).map(c => parseInt(c.slice(d.length + 1), 10) || 0);
-    return `${d}-${String((used.length ? Math.max(...used) : 0) + 1).padStart(2, "0")}`;
+    const used = new Set(this._list().map(p => String(p.code || "")).concat([this.cur()]));
+    for (let t = Date.now(); ; t += 1000) {
+      const s = DayUtil.stamp(19, new Date(t)).replace(/[-: ]/g, ""), code = `${s.slice(2, 8)}-${s.slice(8)}`;
+      if (!used.has(code)) return code;
+    }
   },
   // 약칭 · 프로젝트명을 바꾸면 바로 저장 — 원본 파일 이름도 곧바로 바뀜 (예전 파일은 backups/renamed/)
   commit() {
     if (SyncManager.backend().files && typeof SaveFolder !== "undefined") SyncManager.save(["projectConfig"], { notify: true });
   },
-  // 같은 PC 의 다른 프로젝트가 같은 약칭을 쓰는지 (경고만)
+  // 이 PC(서버)의 프로젝트 목록
+  _list() { return SyncManager.backend().inBrowser ? ProjectContext.localList() : (ProjectContext.projects || []); },
+  // 다른 프로젝트가 같은 약칭을 쓰는지 (경고만)
   dupOf(code, pid) {
-    if (!SyncManager.backend().inBrowser) return null;
-    return ProjectContext.localList().find(p => p.id !== pid && p.id !== ProjectContext.DEFAULT && String(p.code || "").toLowerCase() === String(code).toLowerCase()) || null;
+    return this._list().find(p => p.id !== pid && p.id !== ProjectContext.DEFAULT && String(p.code || "").toLowerCase() === String(code).toLowerCase()) || null;
   },
   // 로컬 목록 항목의 code 를 맞춤 (지금 프로젝트)
   syncList() {

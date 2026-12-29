@@ -24,7 +24,7 @@ def load(root=None):
     cfg = dict(DEFAULTS)
     path = Path(root or ROOT) / "conf" / "app.ini"
     if path.exists():
-        cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        cp = configparser.ConfigParser(interpolation=None)   # 값 안의 % · # · ; 는 글자 그대로 (설명은 줄 처음의 ; 만)
         cp.read(path, encoding="utf-8-sig")
         for section in cp.sections():
             for k, v in cp.items(section):

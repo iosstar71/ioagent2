@@ -123,9 +123,12 @@ def list_backups():
     return out
 
 
-def prune(keep):
-    autos = [b for b in list_backups() if b["type"] == "system" and b["kind"] == "auto"]
-    for b in autos[max(1, int(keep)):]:
+KEEP_BEFORE_RESTORE = 5   # 복원 직전에 저절로 만든 백업은 최근 이만큼만 (사람이 만든 수동 백업은 지우지 않음)
+
+
+def prune(keep, kind="auto"):
+    made = [b for b in list_backups() if b["type"] == "system" and b["kind"] == kind]
+    for b in made[max(1, int(keep)):]:
         (BACKUP_DIR / b["name"]).unlink(missing_ok=True)
 
 
@@ -162,6 +165,7 @@ def restore(name, who):
                 shutil.rmtree(old, ignore_errors=True)
     Store.init_schema()  # 이전 버전 백업이면 표 구조를 맞춤
     _clear_locks(who)
+    prune(KEEP_BEFORE_RESTORE, "before-restore")
     write_server_log(f"[BACKUP] restored {name} by {who} (before-restore backup: {before})")
     return before
 

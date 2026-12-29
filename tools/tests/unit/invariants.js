@@ -1,0 +1,111 @@
+// 규칙 시험 — 무작위로 만든 자료 수백 벌에서 「늘 지켜져야 하는 것」만 확인 (기능 하나하나가 아니라 규칙이 깨지는 경우를 찾음)
+//   node tools/tests/unit/invariants.js [시작 번호]   (run_unit.js 가 함께 돌림. 실패하면 그 번호가 나오고, 같은 번호로 다시 재현됨)
+// 오류를 고칠 때마다 그 오류가 어긴 규칙을 여기에 한 줄로 더한다.
+"use strict";
+process.env.TZ = process.env.TZ || "Asia/Seoul";
+const fs = require("fs"), path = require("path"), vm = require("vm");
+const ROOT = path.join(__dirname, "..", "..", "..");
+const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace(/^(const|let) /mg, "var ");
+const cp = v => JSON.parse(JSON.stringify(v));
+
+function rnd(seed) { let s = seed >>> 0 || 1; const f = () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; f.int = n => Math.floor(f() * n); f.pick = a => a[f.int(a.length)]; return f; }
+
+function engine() {
+  const ctx = { window: {}, console, projectConfig: { reportDate: "2027-06-15", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [{ date: "2027-05-05" }] }, subsystemsMeta: [{ name: "A", code: "A" }, { name: "B", code: "B" }], APP_CONFIG: {} };
+  vm.createContext(ctx);
+  ["common/day-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  return ctx;
+}
+
+// 무작위 WBS: 서브시스템 둘 · 레벨 1~5 · 일정 · 실적
+function makeWbs(r, ctx) {
+  const rows = [];
+  ["A", "B"].forEach(sys => {
+    let level = 1;
+    for (let i = 0, n = 5 + r.int(25); i < n; i++) {
+      level = i === 0 ? 1 : Math.min(5, Math.max(1, r.pick([level, level, level + 1, level + 1, level - 1, 2, 3])));
+      const s = ctx.DayUtil.addDays("2027-01-01", r.int(300));
+      rows.push({ _uid: `${sys}${i}`, id: "", level, system: sys, name: `${sys} ${i}`, weight: r.pick([0, 1, 5, 10, 33.3]), pStart: r.int(12) ? s : "", pEnd: r.int(12) ? ctx.DayUtil.addDays(s, r.int(60)) : "", aProg: r.pick([0, 0, 30, 99, 100, 100]) });
+    }
+  });
+  return rows;
+}
+function calc(ctx, rows) {
+  const E = ctx.WBSEngine;
+  E.sortAndAutoNumber(rows); E.markLeafNodes(rows); E.calculatePlanProgress(rows, ctx.projectConfig.reportDate); E.rollup(rows);
+  return rows;
+}
+const childrenOf = (rows, i) => { const out = []; for (let j = i + 1; j < rows.length && rows[j].system === rows[i].system && rows[j].level > rows[i].level; j++) out.push(rows[j]); return out; };
+
+const RULES = {
+  "WBS: numbers are unique, recalculating changes nothing, no row is lost"(r, ctx) {
+    const src = makeWbs(r, ctx), a = calc(ctx, cp(src)), b = calc(ctx, cp(a)), strip = l => l.map(t => [t._uid, t.id, t.pProg, t.aProg, t.pStart, t.pEnd]);
+    if (a.length !== src.length || new Set(a.map(t => t._uid)).size !== src.length) return "rows lost";
+    if (new Set(a.map(t => t.system + "|" + t.id)).size !== a.length) return "duplicate number";
+    if (JSON.stringify(strip(a)) !== JSON.stringify(strip(b))) return "second calculation differs";
+  },
+  "WBS: a parent is 100% only when every counted child is, and stays between its children"(r, ctx) {
+    const a = calc(ctx, makeWbs(r, ctx));
+    for (let i = 0; i < a.length; i++) {
+      const kids = childrenOf(a, i).filter(t => t.isLeaf);
+      if (!kids.length) continue;
+      const v = kids.map(t => +t.aProg || 0), p = +a[i].aProg || 0;
+      if (p < Math.min(...v) - 1 || p > Math.max(...v)) return `${a[i].id} ${p} not within ${v}`;
+      if (p === 100 && kids.some(t => (+t.aProg || 0) < 100 && t._adjPct > 0)) return `${a[i].id} shows 100 with an unfinished counted child`;   // 가중치 0 은 「빠짐」이라 셈하지 않음
+      if (!Number.isFinite(p) || !Number.isFinite(+a[i].pProg)) return `${a[i].id} not a number`;
+    }
+  },
+  "status: done is never delayed; past the end date and not done is always delayed; the end date itself is not late when the day before was on plan"(r, ctx) {
+    const a = calc(ctx, makeWbs(r, ctx)), D = ctx.projectConfig.reportDate;
+    for (const t of a.filter(x => x.isLeaf)) {
+      const s = ctx.WBSEngine.getTaskStatus(t, D).code, p = +t.aProg || 0;
+      if (p >= 100 && s !== "completed") return `${t.id} 100 is ${s}`;
+      if (p < 100 && t.pEnd && t.pEnd < D && s !== "delayed") return `${t.id} past end is ${s}`;
+      if (t.pEnd === D && p < 100 && p >= t._dueProg && s === "delayed") return `${t.id} due today is late`;
+    }
+  },
+  "merge: nobody's added row or single-sided edit disappears; one side unchanged = the other side as is"(r, ctx) {
+    const M = ctx.RowMerge, base = Array.from({ length: 3 + r.int(8) }, (_, i) => ({ _uid: "u" + i, id: "V" + i, title: "t" + i, owner: "o" + i, note: "" }));
+    const edit = (rows, who) => {
+      const out = cp(rows);
+      for (let n = r.int(4); n--;) out[r.int(out.length)][r.pick(["title", "owner", "note"])] = who + r.int(99);
+      if (r.int(2)) out.splice(r.int(out.length + 1), 0, { _uid: who + "new", id: "V" + who, title: "new " + who, owner: "", note: "" });
+      if (!r.int(3) && out.length > 2) out.splice(r.int(out.length), 1);
+      return out;
+    };
+    const mine = edit(base, "m"), theirs = edit(base, "s"), by = l => new Map(l.map(x => [x._uid, x]));
+    if (JSON.stringify(M.merge("vocData", base, base, theirs).rows) !== JSON.stringify(theirs)) return "mine unchanged, result differs from theirs";
+    if (JSON.stringify(M.merge("vocData", base, mine, base).rows) !== JSON.stringify(mine)) return "theirs unchanged, result differs from mine";
+    const res = M.merge("vocData", base, mine, theirs);
+    if (res.clashes.length) return;   // 같은 칸을 둘이 고침 → 사람이 고름
+    const B = by(base), R = by(res.rows), A = by(mine), S = by(theirs);
+    for (const [side, l] of [["mine", mine], ["theirs", theirs]]) for (const x of l) {
+      const b = B.get(x._uid), got = R.get(x._uid);
+      if (!b && !got) return `${side} added ${x._uid} lost`;
+      if (b) for (const f of ["title", "owner", "note"]) if (x[f] !== b[f] && (!got || got[f] !== x[f])) return `${side} edit ${x._uid}.${f} lost`;
+    }
+    for (const b of base) if ((!A.has(b._uid) || !S.has(b._uid)) && R.has(b._uid)) return `deleted ${b._uid} came back`;
+  },
+  "dates: written in any accepted way they read back as the same day; impossible dates are refused"(r, ctx) {
+    const U = ctx.DayUtil, d = U.addDays("2024-01-01", r.int(2500)), [y, m, dd] = d.split("-");
+    for (const s of [d, `${y}.${+m}.${+dd}`, `${y}년 ${+m}월 ${+dd}일`, y + m + dd, `${y.slice(2)}-${m}-${dd}`, `${d} (월)`, `${d} 09:00`]) if (U.parse(s) !== d) return `${s} -> ${U.parse(s)}`;
+    if (U.addDays(U.addDays(d, 45), -45) !== d) return `${d} +45 -45`;
+    for (const s of ["미정", "2026-02-31", "2026-13-01", "06/01/26", "12345678"]) if (U.parse(s) !== null) return `${s} accepted as ${U.parse(s)}`;
+  }
+};
+
+function run(from = 1, rounds = 300) {
+  const ctx = engine(), out = [];
+  Object.keys(RULES).forEach(name => {
+    let bad = null;
+    for (let s = from; s < from + rounds && !bad; s++) { let why; try { why = RULES[name](rnd(s * 7919), ctx); } catch (e) { why = e.stack.split("\n").slice(0, 3).join(" "); } if (why) bad = `seed ${s}: ${why}`; }
+    out.push({ name, bad });
+  });
+  return out;
+}
+module.exports = { run };
+if (require.main === module) {
+  const res = run(parseInt(process.argv[2], 10) || 1, parseInt(process.argv[3], 10) || 300);
+  res.forEach(x => console.log(x.bad ? `[FAIL] ${x.name}\n       ${x.bad}` : `[OK] ${x.name}`));
+  process.exit(res.some(x => x.bad) ? 1 : 0);
+}

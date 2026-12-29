@@ -521,10 +521,6 @@ var AuthManager = {
 
   // 계정 전환 전 미저장 변경 처리
   async _flushBeforeSwitch() {
-    if (SyncManager.isAutoSave()) {
-      await SyncManager.flushAutoSave();
-      return true;
-    }
     if (!SyncManager.isDirty()) return true;
     const choice = await SyncUI.ask("계정 전환", `저장하지 않은 변경 ${SyncManager.dirtyCount()}건이 있습니다.`, [
       { id: "save", label: "💾 저장 후 전환", cls: "btn-primary" },

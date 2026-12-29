@@ -178,7 +178,7 @@ const BackupHistoryManager = {
     if (Array.isArray(p.deliverablesData)) deliverablesData = JSON.parse(JSON.stringify(p.deliverablesData));
     if (Array.isArray(p.reqMasterData)) reqMasterData = JSON.parse(JSON.stringify(p.reqMasterData));
     if (Array.isArray(p.vocData)) vocData = JSON.parse(JSON.stringify(p.vocData));
-    rebuildAll(true);
+    rebuildAll();
     showToast(`[백업 시점 복원 완료] ${item.createdAt} (${item.filename}) 백업 상태로 복원되었습니다.`);
   },
 

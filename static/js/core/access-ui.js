@@ -249,9 +249,8 @@ var WorkerPick = {
   },
   _box() { return document.getElementById("localPkgChoice"); },
   _suspend() {
-    // 화면의 자료가 자동 저장되어 덮어쓰지 않도록 자동 저장을 멈추고 저장소에만 씀 → 다시 불러옴
+    // 화면 설정을 조용히 기록하는 저장을 멈추고 저장소에만 씀 → 다시 불러옴
     SyncManager._suspendAuto = true;
-    if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
   },
   async _replaceAll(it, pid, label) {
     // 기본 프로젝트(DEFAULT)는 관리자 계정 · 공통 설정 자리라 쓰지 않음 — 받은 프로젝트는 늘 새 프로젝트로

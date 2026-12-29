@@ -73,6 +73,12 @@ var ProjectContext = {
     } catch (e) {}
   },
 
+  // 새 프로젝트의 내부 번호: 지운 번호를 다시 쓰지 않고, 다른 PC 에서 만든 프로젝트와도 겹치지 않음 (서버 store.new_project_id 와 같은 꼴)
+  //  사람이 보고 업무에 맞게 바꾸는 번호는 약칭(ProjectCode) — 내부 번호는 저장 열쇠라 바꾸지 않음
+  newId() {
+    const hex = crypto.getRandomValues(new Uint8Array(3)).reduce((s, b) => s + b.toString(16).padStart(2, "0"), "");
+    return `PRJ_${Date.now().toString(16)}_${hex}`.toUpperCase();
+  },
   // 로컬 저장소 모드의 프로젝트 목록
   localList() {
     let list = [];

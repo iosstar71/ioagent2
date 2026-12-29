@@ -63,8 +63,8 @@ var MilestoneDeck = {
     });
 
     const shares = WBSEngine.sysShares(order);   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const totalPlan = Math.round(subStats.reduce((s, x, i) => s + x.pProg * shares[i], 0));
-    const totalAct = Math.round(subStats.reduce((s, x, i) => s + x.aProg * shares[i], 0));
+    const totalPlan = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.pProg * shares[i], 0));
+    const totalAct = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.aProg * shares[i], 0));
     const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
     const allDelayed = subStats.flatMap(s => s.delayed);
     const allDefsOpen = testDefs.filter(v => !Metrics.defectDone(v));

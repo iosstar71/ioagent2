@@ -41,8 +41,7 @@ var ScreenRender = {
       updateAllSubsystemFilterDropdowns();
       renderDashboard();
       setTimeout(() => {
-        const f = document.getElementById("scurveSystemFilter");
-        DashboardChart.renderSCurve("scurveCanvas", wbsData, projectConfig.reportDate, WeekFmt.wsd(), f ? f.value : "ALL");
+        DashboardChart.renderSCurve("scurveCanvas", wbsData, projectConfig.reportDate, WeekFmt.wsd(), "ALL");
       }, 60);
     },
     "tab-progress-v2": () => { SimpleDashboardV2.renderProgress(); },

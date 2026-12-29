@@ -219,13 +219,13 @@ var WeeklyExport = {
       if (Metrics.isDone(r)) o.done++; else if (Metrics.isProg(r)) o.prog++; else if (Metrics.isHold(r)) o.hold++;
     });
     const scopeVocs = (d.vocs || []).filter(v => inScope(v.system));
-    const openVocs = Metrics.vocOpen(scopeVocs);
+    const openVocs = Metrics.vocOpen(scopeVocs), scopeDefs = (defectData || []).filter(x => x && inScope(x.system));
     const judged = scopeVocs.some(v => "judge" in v);   // 예전 보고서 스냅샷에는 판정이 없음
-    const df = Metrics.defectStats(scopeVocs, rep.endDate);
+    const df = Metrics.defectStats(scopeDefs, rep.endDate);
     const newV = scopeVocs.filter(v => v.regDate && v.regDate >= rep.startDate && v.regDate <= rep.endDate);
     const nvs = Metrics.vocStats(newV);
     const vocTexts = judged ? [["VOC · 결함", I18N.tf("금주 신규 {n}건 (오류 {a} · 개선 요청 {b} · 판정 대기 {c}) · 미결 {m}건", { n: newV.length, a: nvs.byJudge["오류"], b: nvs.byJudge["개선 요청"], c: nvs.undecided, m: openVocs.length })
-      + (Metrics.hasTestStage(scopeVocs, rep.endDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
+      + (Metrics.hasTestStage(scopeDefs, rep.endDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
     const s4 = {
       title: "4. 이슈 · 요구사항 · VOC",
       texts: [["주요 현안 및 지원 요청", rep.issuesNotes || "특이사항 없음"]].concat(vocTexts),

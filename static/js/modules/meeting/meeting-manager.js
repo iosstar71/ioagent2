@@ -130,7 +130,7 @@ var MeetingManager = {
   init() {
     this.ensureInitialData();
     const repDate = DayUtil.rep();
-    const d = new Date(repDate);
+    const d = DayUtil.day(repDate);
     if (!isNaN(d.getTime())) {
       this.calendarYear = d.getFullYear();
       this.calendarMonth = d.getMonth() + 1;

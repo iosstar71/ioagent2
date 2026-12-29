@@ -7,16 +7,13 @@
 
 계정(멤버 ID · 이름 · 암호)은 하나이고, 프로젝트마다 참여 정보(역할 · 담당 서브시스템 · 부서)를 따로 둡니다.
 """
-import re
-
-from .common import AuthError, now_str
+from .common import EMP_NO_RE, AuthError, now_str
 from .logger import write_server_log
 from . import audit
 from .permission import PERM, is_sys_admin, normalize_role
 from .settings import DB_LOCK, DEFAULT_PROJECT
 from .store import Store
 
-EMP_NO_RE = re.compile(r"^[A-Za-z0-9_.\-]{2,30}$")
 SECOND_ADMIN = {"empNo": "admin2", "name": "관리자2", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "시스템 총괄관리자",
                 "pwdHash": "", "lang": "ko", "projectRoles": {}}
 
@@ -135,7 +132,8 @@ def ensure_sso_user(ident, auto_register):
     def mutate(users):
         r = next((u for u in users if str(u.get("empNo", "")).lower() == key), None)
         if r is None:
-            r = {"empNo": emp, "role": "VIEWER", "subsystem": "-",   # 담당 미지정: PM 이 역할 · 담당을 정할 때까지 공통 자료만 "pwdHash": "", "lang": "ko", "projectRoles": {},
+            r = {"empNo": emp, "role": "VIEWER", "subsystem": "-",   # 담당 미지정: PM 이 역할 · 담당을 정할 때까지 공통 자료만
+                 "pwdHash": "", "lang": "ko", "projectRoles": {},
                  "registeredAt": now_str(), "sso": True}
             users.append(r)
         if name:

@@ -59,6 +59,7 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
     let currentSystem = null;
     let hasL1InSystem = false;
     let prevLvl = 1;
+    let down = 0;   // 둘째 최상위 행부터는 그 아래 줄도 함께 한 단계 내림 (안 내리면 하위 Task 가 형제로 올라옴)
     const counters = [0, 0, 0, 0, 0];
 
     for (let i = 0; i < data.length; i++) {
@@ -69,6 +70,7 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
         currentSystem = sys;
         currentL1Index = l1Index.get(sys) || currentL1Index + 1;
         hasL1InSystem = false;
+        down = 0;
         counters[0] = currentL1Index;
         for (let j = 1; j < 5; j++) counters[j] = 0;
       }
@@ -78,8 +80,9 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
         lvl = 1;
         hasL1InSystem = true;
         prevLvl = 1;
-      } else if (lvl === 1) {
-        lvl = 2;
+      } else {
+        if (lvl === 1) down = 1;
+        lvl = Math.min(5, lvl + down);
       }
       // 레벨 건너뜀 보정 (예: L2 바로 아래 L4 → L3) — ID 에 존재하지 않는 중간 번호가 생기지 않도록
       if (lvl > prevLvl + 1) lvl = prevLvl + 1;

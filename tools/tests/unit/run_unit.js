@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -802,6 +802,46 @@ async function zipPackTests() {
   eq("row undo: added, removed and changed cells revert; cells typed afterwards stay", D.revert(now, d), [{ _uid: "a", t: "1", s: "typed later" }, { _uid: "b", t: "2" }, { _uid: "c", t: "typed later" }]);
   eq("row undo: neighbouring removed rows return in order; no difference = nothing to undo", [D.revert([], D.make(before, [])).map(r => r._uid).join(""), D.make(before, cp(before))], ["abc", null]);
 }
+
+// ---- 0.9.66 점검에서 찾은 계산 오류 (고친 뒤 다시 생기지 않게) ----
+{
+  const T = (id, level, o) => Object.assign({ _uid: id + (o && o.system || "A"), id, level, system: "A", name: id, weight: 1, pStart: "2027-01-01", pEnd: "2027-01-10", aProg: 0 }, o);
+  const cfg = o => Object.assign({ reportDate: "2027-01-10", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [] }, o);
+  const calc = (rows, o) => { const c = load({ projectConfig: cfg(o), subsystemsMeta: [{ name: "A", code: "A" }] }), E = c.WBSEngine; E.markLeafNodes(rows); E.calculatePlanProgress(rows, c.projectConfig.reportDate); E.rollup(rows); return { c, E, rows }; };
+  const st = (o, gap, rep) => { const r = calc([T("1", 1, o)], { delayGap: gap, reportDate: rep || "2027-01-10" }); return r.E.getTaskStatus(r.rows[0], r.c.projectConfig.reportDate).code; };
+  eq("due day: on plan until yesterday is not late today; late the next day; far behind is late even today",
+    [st({ aProg: 90 }), st({ aProg: 90 }, 5, "2027-01-11"), st({ aProg: 50 })], ["progress", "delayed", "delayed"]);
+  eq("due day: the plan itself still shows 100%", calc([T("1", 1)]).rows[0].pProg, 100);
+  eq("gap 0: behind by any amount is late, on plan and not started yet are not",
+    [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 44 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
+  const r300 = calc([T("1", 1)].concat(Array.from({ length: 300 }, (_, i) => T(`1.${i + 1}`, 2, { aProg: i ? 100 : 0 }))), {});
+  eq("rounding: 299 of 300 done is 99%, not 100%", [r300.rows[0].aProg, r300.E.getTaskStatus(r300.rows[0], "2026-12-01").code], [99, "progress"]);
+  const E = load({ projectConfig: cfg({ progressBasis: "BUSINESS" }) }).WBSEngine;
+  eq("business days: Mon-Fri is 5 days, one Friday is 1, a weekend counts as at least 1",
+    [["2027-01-04", "2027-01-08"], ["2027-01-08", "2027-01-08"], ["2027-01-09", "2027-01-10"]].map(([a, b]) => E.taskDays({ pStart: a, pEnd: b })), [5, 1, 1]);
+  eq("id prefix: spaces and commas cannot split a predecessor list", ["MES 01", "A,B", " X- "].map(v => E.idCode(v)), ["MES_01", "A_B", "X"]);
+  const l2 = [T("V1.2-1", 1), T("V1.2-1.1", 2), T("V1.2-1.1.3", 3)];
+  eq("phase of a task whose code contains a dot", (E._l2Of(l2[2], l2) || {}).id, "V1.2-1.1");
+  const two = [T("", 1), T("", 2, { _uid: "b" }), T("", 1, { _uid: "c" }), T("", 2, { _uid: "d" }), T("", 3, { _uid: "e" })];
+  E.sortAndAutoNumber(two);
+  eq("second level-1 row of a subsystem moves down with everything below it", two.map(t => t.level), [1, 2, 2, 3, 4]);
+  eq("weeks: a ten-year project is not cut at 280 weeks", E.getProjectWeeks("2027-01-01", "2036-12-31", 1).length > 520, true);
+  const nb = calc([T("1", 1, { name: 2027 }), T("1.1", 2, { name: 100 })]);
+  eq("numeric names from Excel do not stop the calculation", nb.E.sortAndAutoNumber(nb.rows) !== null && nb.rows.length, 2);
+  const M = load({ projectConfig: cfg() }).Metrics;
+  eq("defects: only the list that was passed is counted", M.hasTestStage([], "2027-01-10"), false);
+  // 시간대: 미국 · 뉴질랜드 PC 에서도 같은 요일 · 같은 진척 (예전에는 하루 밀림)
+  const was = process.env.TZ, per = ["Asia/Seoul", "America/New_York", "Pacific/Auckland"].map(z => {
+    process.env.TZ = z;
+    const x = calc([T("1", 1, { pStart: "2027-03-01", pEnd: "2027-04-30" })], { reportDate: "2027-04-01", progressBasis: "BUSINESS" });
+    return JSON.stringify([x.rows[0].pProg, x.rows[0]._effDays, x.E.getProjectWeeks("2027-03-01", "2027-03-31", 1).map(w => [w.start, w.end])]);
+  });
+  process.env.TZ = was;
+  eq("time zone: plan, days and weeks are the same on a PC in Korea, the US and New Zealand", [per[1] === per[0], per[2] === per[0]], [true, true]);
+}
+
+// ---- 규칙 시험: 무작위 자료 300벌씩 (tools/tests/unit/invariants.js) ----
+require("./invariants.js").run().forEach(x => eq("rule: " + x.name, x.bad, null));
 
 // ---- 영어 사전: 코드의 I18N.t("…") · I18N.tf("…") 한국어 문구는 모두 사전(exact 또는 templates)에 있어야 함 ----
 {

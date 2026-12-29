@@ -172,8 +172,8 @@ var Metrics = {
   isTestDefect(v, refDate) { return !!v && !this.isDel(v) && this.isDefectRow(v) && this._byRef(v, refDate); },
   defectDone(v) { return this.VOC_DONE.indexOf(v && v.status) !== -1; },
   // 결함 현황을 보여 줄지: 기준일까지 접수된 테스트 결함이 있을 때만
-  hasTestStage(list, refDate) { const src = (typeof defectData !== "undefined" && Array.isArray(defectData) && defectData.length) ? (list || []).concat(defectData) : (list || []); return src.some(v => this.isTestDefect(v, refDate)); },
-  // 결함 현황 + 소진 추이 (일별 누적 발생 · 해결 · 잔여). 해결일(doneDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
+  hasTestStage(list, refDate) { return (list || []).some(v => this.isTestDefect(v, refDate)); },
+  // 결함 현황 + 소진 추이 — 준 목록만 셈 (서브시스템을 고른 화면에 전체 건수가 섞이지 않게) (일별 누적 발생 · 해결 · 잔여). 해결일(doneDate)이 없는 끝난 건은 추이에서 빼고 noDate 로 셈
   DEFECT_JUDGES: ["미판정", "결함(심각)", "결함(일반)", "결함 아님"],
   defectJudgeOf(v) {
     if (!v) return "미판정";
@@ -194,8 +194,7 @@ var Metrics = {
     return t.aAt ? String(t.aAt).slice(0, 10) < weekStart : !((parseFloat(t.aProg) || 0) > 0);
   },
   defectStats(list, refDate) {
-    const combined = (typeof defectData !== "undefined" && Array.isArray(defectData)) ? (list || []).concat(defectData.filter(x => (list || []).indexOf(x) === -1)) : (list || []);
-    const d = combined.filter(v => this.isTestDefect(v, refDate));
+    const d = (list || []).filter(v => this.isTestDefect(v, refDate));
     const isDone = v => this.defectDone(v);
     const open = d.filter(v => !isDone(v));
     const byJudge = {}, openByJudge = {};

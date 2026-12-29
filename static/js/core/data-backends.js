@@ -322,12 +322,10 @@ var LocalBackend = {
     const u = AuthManager.getCurrentUser(), list = ProjectContext.localList();
     return { ok: true, projects: admin ? list : list.filter(p => p.id === ProjectContext.current && ProjectContext.canAccess(Object.assign({}, u, { role: u.baseRole || u.role }), p)) };
   },
-  // 새 프로젝트: 다음 번호 P001… · 처음 자료는 화면이 준 틀(o.template) · 작업 폴더 projects/ 에 바로 · 만든 PM 은 그 프로젝트의 PM
+  // 새 프로젝트: 겹치지 않는 내부 번호 · 처음 자료는 화면이 준 틀(o.template) · 작업 폴더 projects/ 에 바로 · 만든 PM 은 그 프로젝트의 PM
   async createProject(o) {
     const list = ProjectContext.localList(), u = AuthManager.getCurrentUser();
-    let seq = 1;
-    while (list.some(p => p.id === `P${String(seq).padStart(3, "0")}`)) seq++;
-    const project = { id: `P${String(seq).padStart(3, "0")}`, name: o.name, status: "ACTIVE", restricted: !!o.restricted,
+    const project = { id: ProjectContext.newId(), name: o.name, status: "ACTIVE", restricted: !!o.restricted,
       members: o.restricted ? [u.empNo] : [], createdAt: DayUtil.stamp(), createdBy: u.empNo };
     const tpl = o.template();
     delete tpl.projectConfig.customFileName;   // 파일 이름은 약칭 + 프로젝트명 (SaveFolder.fileName)
@@ -362,9 +360,17 @@ var LocalBackend = {
     if (typeof SaveFolder !== "undefined" && SaveFolder.moveToDeleted) { try { await SaveFolder.moveToDeleted(pid); } catch (e) { console.warn("[LocalBackend] move to deleted folder failed", e); } }
     this.removeProjectStore(pid);
     ProjectContext.saveLocalList(ProjectContext.localList().filter(x => x.id !== pid));
-    let changed = false;
-    projectUsers.forEach(u => { if (u.projectRoles && u.projectRoles[pid]) { delete u.projectRoles[pid]; changed = true; } });
-    if (changed && !isCur) await SyncManager.save(["projectUsers"], { notify: false });
+    // 참여 정보는 저장된 모든 계정에서 뺌 (지금 화면의 목록은 이 프로젝트 멤버뿐이라 다른 사람 것이 남았음)
+    await AppStore.loadLazy();
+    const { st, list } = this._accounts(), had = u => !!(u && u.projectRoles && u.projectRoles[pid]), hit = list.filter(had);
+    const drop = u => { u.projectRoles = Object.assign({}, u.projectRoles); delete u.projectRoles[pid]; };
+    hit.forEach(drop);
+    if (hit.length) this._accountsWrite(st, hit.map(u => u.empNo));
+    [projectUsers, ProjectContext.allUsers].forEach(l => (l || []).filter(had).forEach(drop));
+    if (hit.length && !isCur) {   // 화면의 비교 기준도 새 저장본으로 (저장 안 한 변경 · 거짓 충돌이 되지 않게)
+      const cur = await this.load(["projectUsers"]);
+      if (cur.ok) SyncManager.syncAccounts(cur.data.projectUsers, cur.revs);
+    }
     return { ok: true };
   },
   async projectMembers(src) {
@@ -399,8 +405,10 @@ var LocalBackend = {
   _accountsWrite(st, emp) {
     const revs = this._readRevs(ProjectContext.DEFAULT);
     revs.projectUsers = revs.projectUsers || {};
-    const cur = revs.projectUsers[emp];
-    revs.projectUsers[emp] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: DayUtil.stamp() };
+    [].concat(emp).forEach(e => {
+      const cur = revs.projectUsers[e];
+      revs.projectUsers[e] = { rev: ((cur && cur.rev) || 0) + 1, by: AuthManager.getCurrentUser().empNo, at: DayUtil.stamp() };
+    });
     this._write(ProjectContext.DEFAULT, st, revs);
   },
   async adminUsers() {
@@ -519,7 +527,7 @@ var LocalBackend = {
       let n = 0;
       for (let i = 0; i < AppStore.length; i++) {
         const k = AppStore.key(i);
-        if (k && k.indexOf(this.STORAGE_KEY) === 0) n += new Blob([AppStore.getItem(k) || ""]).size;
+        if (k && (k.indexOf("PS::") === 0 || k.indexOf(this.STORAGE_KEY) === 0)) n += new Blob([AppStore.getItem(k) || ""]).size;
       }
       return n;
     } catch (e) { return 0; }
@@ -605,7 +613,7 @@ var ServerBackend = {
     return { ok: true, projects: res.projects };
   },
   async createProject(o) {
-    const res = await this.request("/api/projects/create", { name: o.name, startDate: o.start, endDate: o.end, copyFrom: o.copy ? ProjectContext.current : "", copySubsystems: o.copy, restricted: !!o.restricted });
+    const res = await this.request("/api/projects/create", { name: o.name, startDate: o.start, endDate: o.end, copyFrom: o.copy ? ProjectContext.current : "", copySubsystems: o.copy, code: o.code || "", restricted: !!o.restricted });
     return res.ok ? { ok: true, project: res.project } : { ok: false, error: res.message || "" };
   },
   async updateProject(pid, patch) {

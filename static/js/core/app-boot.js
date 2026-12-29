@@ -180,7 +180,7 @@ var AppBoot = {
     WeeklyReportManager.currentWeekReport = null;
     if (document.getElementById("tab-weekly-report").classList.contains("active")) WeeklyReportManager.init();
     if (Migrate.project()) {
-      rebuildAll(true);
+      rebuildAll();
       // 프로그램이 자료 형식을 바꾼 것(사용자가 고친 것이 아님)은 묻지 않고 바로 기록
       if (SyncManager.backend().quietSave) setTimeout(() => SyncManager.save(null, { notify: false }), 300);
     }   // 예전 자료 형식 변환 (core/migrate.js)

@@ -291,7 +291,7 @@ var WbsTemplate = {
         [...plan.low.groups.entries()].map(([a, rows]) => [wbsData.indexOf(a), rows]).filter(x => x[0] !== -1).sort((x, y) => y[0] - x[0])
           .forEach(([i, rows]) => wbsData.splice(getSubtreeEndIndex(i), 0, ...rows));   // 그 단계의 하위 묶음 끝 (getSubtreeEndIndex = 끝 다음 칸)
         this.close();
-        rebuildAll(true);
+        rebuildAll();
         showToast(I18N.tf("✅ [{s}] 단계 {a}곳 아래에 [{src}] 하위 Task {n}개를 복사했습니다.", { s: plan.sys, a: plan.low.groups.size, src: String(plan.type).slice(4), n: plan.rows.length }));
         // 수동 가중치: 형제 합이 상위와 맞지 않게 되면 바로 알림 (자동 모드는 소요일수 × 점수라 맞출 것이 없음)
         const bad = WbsWeight.check(wbsData.filter(t => t.system === plan.sys)).groups.length;
@@ -306,7 +306,7 @@ var WbsTemplate = {
       wbsData.forEach((t, i) => { if (String(t.system || "").trim() === plan.sys) at = i; });
       if (at === -1) wbsData.push(...plan.rows); else wbsData.splice(at + 1, 0, ...plan.rows);
       this.close();
-      rebuildAll(true);
+      rebuildAll();
       const fl = document.getElementById("wbsSubsystemFilter");
       if (fl && [...fl.options].some(o => o.value === plan.sys)) { fl.value = plan.sys; renderWbsTable(); }
       const what = String(plan.type).startsWith("COPY:") ? `[${String(plan.type).slice(5)}] WBS 복사본` : "템플릿";

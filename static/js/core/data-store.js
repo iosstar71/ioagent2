@@ -6,7 +6,7 @@
 //  - Partition    : 데이터셋을 "파티션" 단위로 분할 (서브시스템 단위 / 행 ID 단위 / 전체)
 //                   → 충돌 감지와 담당 서브시스템 저장 권한을 같은 단위로 처리
 //  - Permission   : 역할(SYS_ADMIN / PM / LEAD / MEMBER)별 파티션 쓰기 권한
-//  - LocalBackend : 브라우저 LocalStorage 저장소 (실시간 자동저장 지원)
+//  - LocalBackend : 브라우저 LocalStorage 저장소 ([저장]을 눌러야 기록)
 //  - ServerBackend: 다중 작업자 DB 서버 (토큰 인증, 저장 버튼 방식)
 //  - SyncManager  : 변경 감지(기준본 대비), 저장/새로고침, 충돌 경고(덮어쓰기/무시하기), 화면별 툴바
 //
@@ -43,7 +43,6 @@ var SyncManager = {
   _pendingBase: null,
   _baseJob: null,
   baseRevs: {},     // key → {part: rev}
-  _autoTimer: null,
   _busy: false,
 
   // 화면(탭)별 저장/새로고침 대상 데이터셋
@@ -75,8 +74,6 @@ var SyncManager = {
   backend() {
     return (DbConnector.isServerMode()) ? ServerBackend : LocalBackend;
   },
-  // 자동저장은 쓰지 않음: 두 판 모두 [저장]을 눌러야 기록 → [새로고침]으로 마지막 저장 상태로 되돌릴 수 있음
-  isAutoSave() { return false; },
 
   whoAmI() {
     const u = Permission.user();
@@ -162,6 +159,16 @@ var SyncManager = {
         this.baseRevs[k] = {};
       }
     });
+  },
+
+  // 저장소가 계정을 고친 뒤(프로젝트 삭제): 화면 목록 · 비교 기준을 새 저장본으로 — 화면에서 고치던 멤버는 그대로
+  syncAccounts(users, revs) {
+    const mark = new Map([["projectUsers", new Map([...(this.baselineVal.projectUsers || new Map())].map(([p, v]) => [p, { canon: Partition.canon("projectUsers", v), json: JSON.stringify(v) }]))]]);
+    const mine = this._editsSince(mark);
+    DataRegistry.set("projectUsers", users);
+    this.setBaseline(["projectUsers"], revs);
+    this._putBack(mine);
+    this.updateIndicators();
   },
 
   // ---- 변경 감지 ----
@@ -303,6 +310,7 @@ var SyncManager = {
     if (!Object.keys(changes).length) {
       if (blockedList.length) this.afterDataApplied(Object.keys(d), true);
       const failed = opts.notify && this.backend().retryWrites && await this._written(this.backend().retryWrites(), []);
+      this._runPending();
       if (failed) return failed;
       if (opts.notify) showToast("💾 저장할 변경 내용이 없습니다. (최신 상태)");
       if (GridPaste.clearDirty) GridPaste.clearDirty();
@@ -330,7 +338,54 @@ var SyncManager = {
   },
 
   async _commit(changes, force, opts) {
+    try { return await this._send(changes, force, opts); }
+    finally { this._runPending(); }
+  },
+  // 저장하는 동안 다시 누른 저장 — 앞 저장이 어떻게 끝나든(성공 · 실패 · 합치기) 이어서 한 번 함
+  _runPending() {
+    const p = this._pendingSave;
+    if (!p || this._busy) return;
+    this._pendingSave = null;
+    setTimeout(() => this.save(p.keys, p.opts), 50);
+  },
+
+  // 저장 · 새로고침을 기다리는 동안 화면에서 고친 내용 지키기 —
+  //  _mark: 보내기(받기) 직전의 화면 값을 기억, _editsSince: 그 뒤 달라진 단위(파티션), _putBack: 받은 자료 위에 그 변경만 다시 얹음(행 단위, 저장 안 한 변경으로 남음)
+  _mark(keys) {
+    Partition.touch();
+    return new Map(keys.map(k => [k, new Map([...Partition.split(k, DataRegistry.get(k))].map(([p, v]) => [p, { canon: Partition.canon(k, v), json: JSON.stringify(v) }]))]));
+  },
+  _editsSince(mark) {
+    const el = document.activeElement;   // 아직 칸을 떠나지 않은 글자도 반영
+    if (el instanceof HTMLElement && el.matches("input, textarea") && el.closest(".tab-pane, .rec-panel")) el.blur();
+    Partition.touch();
+    const out = {};
+    mark.forEach((old, k) => {
+      const now = Partition.split(k, DataRegistry.get(k));
+      new Set([...old.keys(), ...now.keys()]).forEach(p => {
+        const was = old.get(p), v = now.get(p);
+        if (v && !Array.isArray(v) && !v._lite && was && /"_lite":true/.test(was.json || "")) return;   // 기다리는 사이 본문을 받은 것 — 고친 것이 아님
+        if ((was && was.canon) === (now.has(p) ? Partition.canon(k, v) : undefined)) return;
+        (out[k] = out[k] || {})[p] = { base: was && was.json !== undefined ? JSON.parse(was.json) : null, mine: v === undefined ? null : DataRegistry.clone(v) };
+      });
+    });
+    return out;
+  },
+  _putBack(edits) {
+    Object.keys(edits).forEach(k => {
+      const latest = Partition.split(k, DataRegistry.get(k)), parts = {};
+      Object.keys(edits[k]).forEach(p => {
+        const e = edits[k][p], cur = latest.get(p);
+        parts[p] = Array.isArray(e.mine) && Array.isArray(cur) ? RowMerge.merge(k, e.base, e.mine, cur).rows
+          : e.mine && cur && !Array.isArray(e.mine) ? RowMerge.overlay(e.base, e.mine, cur) : e.mine;
+      });
+      DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), parts));
+    });
+  },
+
+  async _send(changes, force, opts) {
     this._busy = true;
+    const mark = this._mark(Object.keys(changes));
     this.setStatus("저장 중...", "busy");
     let res;
     try {
@@ -355,8 +410,13 @@ var SyncManager = {
     }
     const savedKeys = Object.keys(res.data || {});
     BodyLoad.markSaved(changes);
+    const late = this._editsSince(mark), hasLate = Object.keys(late).length > 0;
     DataRegistry.apply(res.data, savedKeys);
-    if (opts.noRender) { this.setBaseline(savedKeys, res.revs); this.updateIndicators(); }
+    if (hasLate) {
+      this.setBaseline(savedKeys, res.revs);
+      this._putBack(late);
+      this.afterDataApplied(savedKeys, true);
+    } else if (opts.noRender) { this.setBaseline(savedKeys, res.revs); this.updateIndicators(); }
     else this.afterDataApplied(savedKeys, false, res.revs);
     const failed = await this._written(res.written, Object.keys(changes), changes);
     if (failed) return failed;
@@ -372,17 +432,13 @@ var SyncManager = {
       showToast(I18N.tf("⚠️ 다른 사람이 먼저 고친 Task {n}건은 저장하지 않고 최신 값으로 바꿨습니다: {ids}", { n: res.rowConflicts.length, ids: res.rowConflicts.map(c => c.id).join(", ") }), "warning");
     }
     this.setStatus(`저장됨 (${DayUtil.clock()})`, "ok");
-    if (GridPaste.clearDirty) GridPaste.clearDirty();
+    if (GridPaste.clearDirty && !hasLate) GridPaste.clearDirty();
     this._afterSaveFile(opts);
     if (opts.notify) {
       const labels = Object.keys(changes).map(k => DataRegistry.DEFS[k].label).join(", ");
       showToast(`💾 저장 완료: ${labels} (${cnt}개 단위 변경 · ${this.backend().shortLabel})`);
     }
-    if (this._pendingSave) {
-      const p = this._pendingSave;
-      this._pendingSave = null;
-      setTimeout(() => this.save(p.keys, p.opts), 50);
-    }
+    if (hasLate) showToast(I18N.t("✏️ 저장하는 동안 고친 내용은 화면에 그대로 두었습니다 — [저장]을 한 번 더 누르면 기록됩니다."), "warning");
     return { ok: true };
   },
 
@@ -438,7 +494,8 @@ var SyncManager = {
             Object.keys(changes[k].parts).forEach(p => {
               if (!conflictSet.has(k + "\u0000" + p)) { parts[p] = changes[k].parts[p]; base[p] = changes[k].base[p]; }
             });
-            if (Object.keys(parts).length) remaining[k] = { parts, base };
+            // 허용 칸만 고치는 변경(patch — 멤버 실적)은 행 단위라 충돌 단위에 들지 않음 → 그대로 보냄
+            if (Object.keys(parts).length || changes[k].patch) remaining[k] = Object.assign({ parts, base }, changes[k].patch ? { patch: changes[k].patch } : {});
           });
           const conflictKeys = [...new Set(conflicts.map(c => c.key))];
           await this.reloadParts(conflictKeys, conflictSet);
@@ -500,8 +557,8 @@ var SyncManager = {
   async _written(done, keys, changes) {
     if (!done) return null;
     this._busy = true;
-    const ok = await done;
-    this._busy = false;
+    let ok = false;
+    try { ok = await done; } finally { this._busy = false; }
     if (ok) return null;
     this._markUnsaved(keys, changes);
     this.updateIndicators();
@@ -564,6 +621,7 @@ var SyncManager = {
       }
     }
     this.setStatus("불러오는 중...", "busy");
+    const mark = this._mark(scopeKeys);
     // [SimpleL] 전체 새로고침 = 폴더의 원본 파일이 더 새로우면 그것부터 읽음 (SaveFolder)
     if (!keys && this.backend().files && typeof SaveFolder !== "undefined") {
       try { await SaveFolder.loadOriginal(); } catch (e) { SaveFolder._warnFile("original", e); }
@@ -575,10 +633,14 @@ var SyncManager = {
       return res;
     }
     const loadedKeys = scopeKeys.filter(k => k in res.data);
-    const uiState = this._captureUiState();
+    const uiState = this._captureUiState(), late = this._editsSince(mark);
     DataRegistry.apply(res.data, loadedKeys);
     if (!keys) this._notLoaded = false;
-    this.afterDataApplied(loadedKeys, false, res.revs, !keys);
+    if (Object.keys(late).length) {
+      this.setBaseline(loadedKeys, res.revs);
+      this._putBack(late);
+      this.afterDataApplied(loadedKeys, true);
+    } else this.afterDataApplied(loadedKeys, false, res.revs, !keys);
     this._restoreUiState(uiState);
     // [전체 새로고침]은 프로젝트 목록(머리줄 선택 상자 · 프로젝트 관리 표)도 다시 받음 — 다른 사람이 추가 · 삭제한 프로젝트
     if (!keys) {
@@ -595,9 +657,6 @@ var SyncManager = {
 
   // 데이터 적용 후 공통 처리: 재계산 → 기준본 갱신 → 화면 재렌더
   afterDataApplied(keys, keepBaseline, revs, deferBase) {
-    if ((keys.includes("subsystemsMeta") || keys.includes("wbsData"))) {
-      // 서브시스템 명칭 정규화는 기준정보 편집 시에만 수행 (조회 데이터는 그대로 사용)
-    }
     if (Array.isArray(wbsData)) {
       WBSEngine.sortAndAutoNumber(wbsData);
       WBSEngine.markLeafNodes(wbsData);
@@ -708,24 +767,10 @@ var SyncManager = {
     return r;
   },
 
-  // ---- persistChanges() 진입점 ----
-  onDataChanged(immediate) {
+  // ---- persistChanges() 진입점 (자동저장 없음 — 두 판 모두 [저장]을 눌러야 기록) ----
+  onDataChanged() {
     Partition.touch();   // 자료가 바뀜 → 「저장 안 한 변경」 비교 글을 새로
     this.updateIndicators();
-    if (!this.isAutoSave() || this._suspendAuto) return;
-    if (this._autoTimer) clearTimeout(this._autoTimer);
-    const run = () => { this._autoTimer = null; this.save(null, { notify: false }); };
-    if (immediate) run();
-    else this._autoTimer = setTimeout(run, 400);
-  },
-
-  flushAutoSave() {
-    if (this._autoTimer) {
-      clearTimeout(this._autoTimer);
-      this._autoTimer = null;
-      return this.save(null, { notify: false });
-    }
-    return Promise.resolve({ ok: true });
   },
 
   // ---- 표시 ----

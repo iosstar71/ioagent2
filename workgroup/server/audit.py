@@ -30,7 +30,7 @@ KINDS = {
     "PASSWORD": "암호 초기화",
     "PERMISSION": "권한 · 다운로드 제한 변경",
     "MEMBER": "멤버 추가 · 삭제",
-    "BASELINE": "기준선 확정",
+    "BASELINE": "기준선 변경",
 }
 _LOCK = threading.Lock()
 _last_purge = [0.0]
@@ -85,10 +85,11 @@ def by(h, info, kind, target="", detail="", pid=None):
     write(kind, (info or {}).get("empNo", ""), ip_of(h), pid if pid is not None else (info or {}).get("projectId", ""), target, detail)
 
 
-def query(pid=None, date_from="", date_to="", emp="", kind=""):
+def query(pid=None, date_from="", date_to="", emp="", kind="", common=False):
+    """pid 를 주면 그 프로젝트 기록만 — common(관리자)이면 프로젝트가 없는 기록(계정 · 서버 설정 · 로그인 실패)도 함께"""
     sql, args = "SELECT LOGGED_AT, EMP_NO, IP, PROJECT_ID, KIND, TARGET, DETAIL FROM TB_AUDIT_LOG WHERE 1=1", []
     if pid is not None:
-        sql += " AND (PROJECT_ID = ? OR PROJECT_ID = '')"
+        sql += " AND (PROJECT_ID = ? OR PROJECT_ID = '')" if common else " AND PROJECT_ID = ?"
         args.append(pid)
     if date_from:
         sql += " AND LOGGED_AT >= ?"
@@ -144,9 +145,13 @@ def diff_events(key, before, after, pid):
         bl_a = after.get("baselines")
         if bl_b and not bl_a:
             out.append(("BASELINE", "기준선 지우기", f"지운 기준선 {len(bl_b)}개"))
-        elif isinstance(bl_a, list) and len(bl_a) > len(bl_b or []):
-            last = bl_a[-1] if isinstance(bl_a[-1], dict) else {}
-            out.append(("BASELINE", f"기준선 {last.get('no', len(bl_a))}", str(last.get("reason") or "")))
+        elif isinstance(bl_a, list):   # 차수마다 새로 생긴 것 · 상태(변경안 → 확정 · 반려)가 바뀐 것을 기록
+            state = {"draft": "변경안 등록", "confirmed": "확정", "rejected": "반려", "withdrawn": "거둠"}
+            old = {str(x.get("no")): x for x in (bl_b or []) if isinstance(x, dict)}
+            for x in (r for r in bl_a if isinstance(r, dict)):
+                was, now = old.get(str(x.get("no"))), x.get("status") or "confirmed"   # 상태가 없는 기준선 = 확정
+                if was is None or (was.get("status") or "confirmed") != now:
+                    out.append(("BASELINE", f"기준선 {x.get('no', '')} {state.get(now, now)}", str(x.get("reason") or "")))
     elif key == "projectUsers":
         bm = {str(u.get("empNo", "")).lower(): u for u in (before or []) if isinstance(u, dict)}
         am = {str(u.get("empNo", "")).lower(): u for u in (after or []) if isinstance(u, dict)}
@@ -192,9 +197,10 @@ def api_list(h, req):
     info = h._require_user(req=req)
     if info["role"] not in MANAGER_ROLES:
         raise AuthError("감사 로그는 Admin · PM 만 볼 수 있습니다.", 403)
-    pid = None if (info.get("baseRole") == "SYS_ADMIN" and req.get("allProjects")) else info["projectId"]
+    admin = info.get("baseRole") == "SYS_ADMIN"
+    pid = None if (admin and req.get("allProjects")) else info["projectId"]
     kind = req.get("kind") or ""
-    rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", kind)
+    rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", kind, common=admin)
     out = {"ok": True, "rows": rows, "kinds": KINDS, "keepDays": keep_days(), "max": MAX_ROWS}
     h._send_json(200, out)
 

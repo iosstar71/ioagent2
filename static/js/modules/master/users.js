@@ -348,6 +348,18 @@ function addNewProjectUser() {
   showToast(`신규 멤버 [${newEmpNo}] 을(를) 이 프로젝트에 추가했습니다. 멤버 ID을 바꿀 수 있습니다. (초기 암호: 1234)`);
 }
 
+// 그 멤버가 함께 참여하는 다른 프로젝트들
+function otherProjectsOf(u) {
+  return Object.keys((ProjectContext.findAny(u.empNo) || u).projectRoles || {}).filter(p => p !== ProjectContext.current);
+}
+// 암호는 계정 하나에 하나 — 관리자 계정과 다른 프로젝트에도 참여하는 멤버의 암호는 관리자만 바꿈 (서버 store._save 와 같은 규칙)
+function mayResetPassword(u) {
+  if (ProjectManager.isAdmin()) return true;
+  if (!ProjectContext.isAdminUser(u) && !otherProjectsOf(u).length) return true;
+  showToast(I18N.tf("⚠️ [{n}] 은 관리자이거나 다른 프로젝트에도 참여하는 멤버라 암호를 바꿀 수 없습니다. 관리자에게 요청하세요.", { n: u.name || u.empNo }), "warning");
+  return false;
+}
+
 async function updateProjectUserPassword(idx) {
   const input = document.getElementById(`userNewPwd_${idx}`);
   if (!input || !input.value) {
@@ -355,7 +367,8 @@ async function updateProjectUserPassword(idx) {
     return;
   }
   const u = projectUsers[idx];
-  const rule = AuthManager.validateNewPassword(input.value, u && u.empNo);
+  if (!u || !mayResetPassword(u)) return;
+  const rule = AuthManager.validateNewPassword(input.value, u.empNo);
   if (rule) {
     showToast(rule);
     return;
@@ -371,7 +384,7 @@ async function updateProjectUserPassword(idx) {
 // 멤버별 암호 초기화 (초기 암호: 1234)
 function resetProjectUserPassword(idx) {
   const u = projectUsers[idx];
-  if (!u) return;
+  if (!u || !mayResetPassword(u)) return;
   openConfirmDialog(`[${u.name}(${u.empNo})] 멤버의 암호를 초기값(1234)으로 초기화하시겠습니까?`, () => {
     u.pwdHash = "";
     u.pwdTemp = false;
@@ -383,6 +396,15 @@ function resetProjectUserPassword(idx) {
   });
 }
 
+// 멤버를 지금 프로젝트에서 뺌 — 다른 프로젝트에도 참여하면 계정은 남김
+function dropProjectMember(u) {
+  const pid = ProjectContext.current;
+  if (!ProjectContext.isAdminUser(u) && otherProjectsOf(u).length) {
+    u.projectRoles = Object.assign({}, u.projectRoles);
+    delete u.projectRoles[pid];
+  } else projectUsers = projectUsers.filter(x => x !== u);
+}
+
 // 멤버 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정도 삭제)
 function deleteProjectUser(idx) {
   const u = projectUsers[idx];
@@ -390,11 +412,9 @@ function deleteProjectUser(idx) {
     showToast("기본 관리자(admin) 계정은 삭제할 수 없습니다.");
     return;
   }
-  const pid = ProjectContext.current;
   const adminRow = ProjectContext.isAdminUser(u);
   if (adminRow && !ProjectManager.isAdmin()) return showToast("관리자 계정은 관리자만 삭제할 수 있습니다.");
-  const full = ProjectContext.findAny(u.empNo) || u;
-  const others = Object.keys(full.projectRoles || {}).filter(k => k !== pid);
+  const others = otherProjectsOf(u);
   const msg = adminRow ? `[${u.name}(${u.empNo})] 관리자 계정을 삭제하시겠습니까?`
     : others.length ? `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? (다른 프로젝트 ${others.length}곳의 참여는 유지됩니다)`
     : `[${u.name}(${u.empNo})] 멤버를 이 프로젝트에서 뺄까요? 다른 프로젝트 참여가 없어 계정도 삭제됩니다.`;
@@ -403,13 +423,7 @@ function deleteProjectUser(idx) {
   Object.keys(byId).forEach(k => { use[k] = (use[k] || 0) + byId[k]; });
   const uses = Object.keys(use).map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
   openConfirmDialog(uses ? msg + "\n" + I18N.tf("이 멤버가 담당자 · 요청자인 자료가 남습니다 ({list}) — 담당자를 다른 사람으로 바꾸세요.", { list: uses }) : msg, () => {
-    if (!adminRow && others.length) {
-      const pr = Object.assign({}, u.projectRoles);
-      delete pr[pid];
-      u.projectRoles = pr;
-    } else {
-      projectUsers.splice(idx, 1);
-    }
+    dropProjectMember(u);
     MemberList.render();
     persistChanges();
   });

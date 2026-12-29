@@ -122,25 +122,21 @@ Object.assign(ExecDeck.SLIDES, {
     }
   },
   defect(K) {
-    const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, drawTable, addSlide, mark, allVocs, allDefs } = K;
+    const { W, on, TYPO, CLR, T, R, p, pageTitle, headA4, drawTable, addSlide, mark, allDefs } = K;
     // Slide 7+: 테스트 결함 현황
-    if (on("defect") && (allDefs.length > 0 || Metrics.hasTestStage(allVocs, refDate))) {
+    if (on("defect") && allDefs.length > 0) {
       mark("테스트 결함 현황 (판정별 · 조치율)");
-      const d = allDefs.length
-        ? (() => {
-            const byJudge = {}, openByJudge = {};
-            const judges = Metrics.DEFECT_JUDGES;
-            judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
-            let open = 0, severeOpen = 0;
-            allDefs.forEach(item => {
-              const st = DefectList._getDefectStatus(item);
-              const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
-              byJudge[j] = (byJudge[j] || 0) + 1;
-              if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
-            });
-            return { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
-          })()
-        : Metrics.defectStats(allVocs, refDate);
+      const byJudge = {}, openByJudge = {};
+      const judges = Metrics.DEFECT_JUDGES;
+      judges.forEach(j => { byJudge[j] = 0; openByJudge[j] = 0; });
+      let open = 0, severeOpen = 0;
+      allDefs.forEach(item => {
+        const st = DefectList._getDefectStatus(item);
+        const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
+        byJudge[j] = (byJudge[j] || 0) + 1;
+        if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
+      });
+      const d = { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
       const openDefs = allDefs.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))));
       const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄

@@ -147,24 +147,21 @@ const ExcelSync = {
   ]),
 
 
-  normalizeDate(val) {
-    if (val === null || val === undefined) return "";
-    const str = String(val).trim();
-    if (!str || str === "-") return "";
-    const m = str.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
-    if (m) {
-      return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
-    }
-    if (/^\d{5}(\.\d+)?$/.test(str)) {
-      const serial = parseFloat(str);
-      if (serial > 30000 && serial < 70000) {
-        const utcDays = Math.floor(serial - 25569);
-        const d = new Date(utcDays * 86400 * 1000);
-        if (!isNaN(d.getTime())) return d.toISOString().split("T")[0];
-      }
-    }
-    return str;
+  // 날짜 칸 읽기: 읽을 수 없는 값이면 undefined — 있던 값을 두고(없으면 비움), 어떤 값이었는지 한 번에 모아 알림
+  readDate(val) {
+    const d = DayUtil.parse(val);
+    if (d !== null) return d;
+    this._badDates = (this._badDates || []).concat(String(val).trim().slice(0, 20));
+    clearTimeout(this._badTimer);
+    this._badTimer = setTimeout(() => {
+      const list = this._badDates;
+      this._badDates = [];
+      showToast(I18N.tf("⚠️ 날짜로 읽을 수 없는 값 {n}개는 넣지 않았습니다: {v} — 2026-06-01 꼴로 고쳐 다시 올려 주세요.", { n: list.length, v: [...new Set(list)].slice(0, 5).join(", ") }), "warning");
+    }, 800);
+    return undefined;
   },
+  normalizeDate(val) { return this.readDate(val) || ""; },
+  isDateCol(k) { return /Date/.test(k) || ["pStart", "pEnd", "aStart", "aEnd", "bStart", "bEnd"].includes(k); },
 
   // [보안 강화] 엑셀 수식/DDE 인젝션(=, +, -, @로 시작하는 악성 명령어) 방어
   sanitizeFormulaInjection(val) {
@@ -177,19 +174,8 @@ const ExcelSync = {
 
   formatExportCell(tabKey, colKey, rawVal) {
     let val = rawVal !== undefined && rawVal !== null ? rawVal : "";
-    if (
-      (colKey.includes("Date") ||
-        colKey === "pStart" ||
-        colKey === "pEnd" ||
-        colKey === "aStart" ||
-        colKey === "aEnd" ||
-        colKey === "bStart" ||
-        colKey === "bEnd") &&
-      val
-    ) {
-      // 엑셀에서 진짜 날짜(Date) 셀로 인식되도록 요일 제거 후 YYYY-MM-DD 순수 날짜 반환
-      val = this.normalizeDate(val);
-    }
+    // 엑셀에서 진짜 날짜 칸이 되도록 YYYY-MM-DD 로 (날짜가 아닌 글자는 그대로 보임)
+    if (this.isDateCol(colKey) && val) val = DayUtil.parse(val) || val;
     return this.sanitizeFormulaInjection(val);
   },
 

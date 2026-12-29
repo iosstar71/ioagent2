@@ -144,9 +144,7 @@ var ProjectManager = {
     const retry = () => this.switchTo(pid, onCancel);
     if (WeeklyReportManager.currentWeekReport && !WeeklyReportManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
     if (MeetingManager.confirmLeave && !MeetingManager.confirmLeave(retry)) { if (onCancel) onCancel(); return; }
-    if (SyncManager.isAutoSave()) {
-      await SyncManager.flushAutoSave();
-    } else if (SyncManager.isDirty()) {
+    if (SyncManager.isDirty()) {
       const choice = await SyncUI.ask("🗂️ 프로젝트 전환", `저장하지 않은 변경 ${SyncManager.dirtyCount()}건이 있습니다.\n프로젝트를 전환하기 전에 저장하시겠습니까?`, [
         { id: "save", label: "💾 저장 후 전환", cls: "btn-primary" },
         { id: "discard", label: "🗑️ 변경 버리고 전환", cls: "btn-danger" },
@@ -158,9 +156,8 @@ var ProjectManager = {
         if (!r.ok && !r.nothing) { if (onCancel) onCancel(); return; }
       }
     }
-    // 전환 중에는 저장 금지 (대기 중인 자동저장이 새 프로젝트 저장 위치에 이전 프로젝트 데이터를 쓰지 않도록)
+    // 전환 중에는 저장 금지 (뒤늦은 저장이 새 프로젝트 저장 위치에 이전 프로젝트 데이터를 쓰지 않도록)
     this._switching = true;
-    if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
     SyncManager._suspendAuto = true;
     try {
       const active = document.querySelector(".tab-pane.active");
@@ -262,7 +259,7 @@ var ProjectManager = {
     if (this._wizMode === "sample") {
       if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
     } else if (nameEl) nameEl.value = "";
-    if (codeEl) codeEl.value = ProjectCode.next();   // 임시 약칭 (만든 날 + 일련번호) — 정식 등록되면 바꿈
+    if (codeEl) codeEl.value = ProjectCode.next();   // 임시 약칭 (만든 날-시각) — 정식 등록되면 바꿈
     this.updateWizardPreview();
   },
   onWizardNameInput() { this.updateWizardPreview(); },
@@ -354,8 +351,8 @@ var ProjectManager = {
       const manage = this.canManage(p);
       const btn = (label, fn, type, args, extra = "") => `<button class="btn btn-xs" data-btn="${type}" data-click="ProjectManager.${fn}" data-click-args="${UiEvents.args(...args)}" ${extra}>${label}</button>`;
       return `<tr class="${cur ? "pm-current" : ""}">
-        <td><code>${escapeHtml(p.id)}</code></td>
-        <td><b>${escapeHtml(ProjectCode.label(p))}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
+        <td title="${escapeAttr(I18N.tf("내부 번호 {id}", { id: p.id }))}"><code>${escapeHtml(ProjectCode.of(p) || "-")}</code></td>
+        <td><b>${escapeHtml(p.name || p.id)}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
         <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
         <td>${I18N.tf("멤버 {n}명", { n: this.memberCount(p) })}</td>
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
@@ -379,7 +376,7 @@ var ProjectManager = {
     const cfg = copy ? JSON.parse(JSON.stringify(projectConfig)) : {
       weekStartDay: projectConfig.weekStartDay, holidays: [], domains: [], idPrefixConfig: projectConfig.idPrefixConfig
     };
-    delete cfg.milestones;
+    DATASETS.projectConfig.copyDrop.forEach(f => { delete cfg[f]; });   // Workgroup 서버(store.create_project)와 같은 정의
     Object.assign(cfg, { projectName: name, projectStartDate: start, projectEndDate: end, reportDate: start });
     // 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
     cfg.channels = ["전체"].concat(copy ? (subsystemsMeta || []).map(m => m.code || m.name).filter(Boolean) : []);
@@ -403,7 +400,7 @@ var ProjectManager = {
     const res = await SyncManager.backend().createProject({ name, start, end, copy, code, restricted, template: () => this._template(name, start, end, copy) });
     if (!res.ok) { showToast("❌ 프로젝트 만들기 실패: " + (res.error || "")); return null; }
     const project = res.project;
-    showToast(`✅ 새 프로젝트 [${project.name}] (${project.id})를 만들었습니다.`);
+    showToast(`✅ 새 프로젝트 [${project.name}] (${code || project.code || project.id})를 만들었습니다.`);
     await ProjectContext.rememberProject(project.id);
     if ((ProjectContext.isDefault() && ProjectContext.hidesDefault())) {
       ProjectContext.set(project.id);
@@ -468,9 +465,8 @@ var ProjectManager = {
     if (!p || pid === ProjectContext.DEFAULT || !this.isAdmin()) return;
     const isCur = pid === ProjectContext.current;
     {
-      if (isCur) {   // 지우는 동안 자동저장이 지운 자료를 다시 쓰지 않게 멈춤
+      if (isCur) {   // 지우는 동안 다른 저장이 지운 자료를 다시 쓰지 않게 멈춤
         this._switching = true;
-        if (SyncManager._autoTimer) { clearTimeout(SyncManager._autoTimer); SyncManager._autoTimer = null; }
         SyncManager._suspendAuto = true;
       }
       const res = await SyncManager.backend().removeProject(pid, isCur);   // 프로젝트 약속
@@ -569,7 +565,7 @@ var UserCopy = {
     await ProjectManager.refreshList();
     const others = (ProjectContext.projects || []).filter(p => p.id !== ProjectContext.current);
     const sel = document.getElementById("ucSource");
-    sel.innerHTML = others.length ? others.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name || p.id)} (${escapeHtml(p.id)})</option>`).join("") : `<option value="">다른 프로젝트가 없습니다</option>`;
+    sel.innerHTML = others.length ? others.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(ProjectCode.label(p))}</option>`).join("") : `<option value="">다른 프로젝트가 없습니다</option>`;
     m.style.display = "flex";
     await this.load();
     ButtonStandard.apply(m);

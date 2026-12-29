@@ -10,7 +10,7 @@ var SyncUI = {
     this.injectHeaderButtons();
     this.refreshIndicators();
     window.addEventListener("beforeunload", e => {
-      if (!SyncManager.isAutoSave() && SyncManager.isDirty()) {
+      if (SyncManager.isDirty()) {
         e.preventDefault();
         e.returnValue = "저장하지 않은 변경 내용이 있습니다.";
         return e.returnValue;
@@ -53,22 +53,21 @@ var SyncUI = {
   //  ③ 바뀐 것이 없으면 쓰지 않음 (쓰면 스타일을 다시 계산함)
   refreshIndicators() {
     if (SyncManager._pendingBase || SyncManager._baseJob) return;   // 기준본을 다 만들면 다시 불림
-    const local = SyncManager.isAutoSave();
     const d = SyncManager.diff();
-    const count = keys => (keys || Object.keys(d)).reduce((n, k) => n + (d[k] ? Object.keys(d[k].parts).length : 0), 0);
+    const count = keys => (keys || Object.keys(d)).reduce((n, k) => n + (d[k] ? Object.keys(d[k].parts).length + Object.keys(d[k].patch || {}).length : 0), 0);
     const put = (el, cls, text) => { if (el.className !== cls) el.className = cls; if (el.textContent !== text) el.textContent = text; };
     document.querySelectorAll(".sync-toolbar-state").forEach(el => {
       const ks = el.getAttribute("data-keys");
       const n = count(ks ? ks.split(",") : null);
       put(el, "sync-toolbar-state " + (n > 0 ? "dirty" : "clean"), n > 0
-        ? `● 미저장 변경 ${n}건${local ? " (자동저장 대기)" : ""}`
-        : (local ? "✓ 실시간 자동저장" : "✓ 저장됨"));
+        ? `● 미저장 변경 ${n}건`
+        : "✓ 저장됨");
     });
     const all = count(null);
     const btn = document.getElementById("btnHeaderSaveAll");
     if (btn) put(btn, all > 0 ? "btn btn-warning btn-sm manual-save-dirty" : "btn btn-primary btn-sm", all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장");
     const mode = document.getElementById("storageStatusText");
-    if (mode && all > 0 && !SyncManager._busy) { const t = local ? "자동저장 대기" : `미저장 ${all}건`; if (mode.textContent !== t) mode.textContent = t; }
+    if (mode && all > 0 && !SyncManager._busy) { const t = `미저장 ${all}건`; if (mode.textContent !== t) mode.textContent = t; }
     // 머리말 저장 상태는 점 하나 (변경 대기 = 주의 색), 글자는 마우스를 올리면 보임
     const sbox = document.getElementById("storageStatusBox");
     if (sbox) {

@@ -704,7 +704,7 @@ class ServerApiTest(unittest.TestCase):
     def test_27_app_ini_config(self):
         """[v1.2.0] app.ini 의 제품 이름·버전·기본 언어가 서버와 화면 설정에 그대로 반영"""
         import configparser
-        cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        cp = configparser.ConfigParser(interpolation=None)
         cp.read(self.tmp / "conf" / "app.ini", encoding="utf-8")
         s, d = self.call("/api/db/ping", method="GET")
         self.assertEqual(d["version"], "ver" + cp["app"]["version"])
@@ -1129,12 +1129,124 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/snapshots/delete", {"projectId": "DEFAULT", "id": "BKP-T1"}, pm)[0], 200)
 
     # ---------------------------------------------------------------- 채팅
+    # ---------------------------------------------------------------- 0.9.66 점검에서 찾은 오류 (다시 생기지 않게)
+    def _member(self, emp, roles):
+        s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": emp, "name": emp, "dept": "", "sysAdmin": False, "projectRoles": roles}, self.admin)
+        self.assertEqual(s, 200, d)
+
+    def _save_user(self, emp, token, **change):
+        data, revs = self.load(["projectUsers"], token)
+        row = next(u for u in data["projectUsers"] if u["empNo"] == emp)
+        return self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {emp: dict(row, **change)}, "base": {emp: revs["projectUsers"][emp]["rev"]}}}}, token)
+
+    def test_60_pm_cannot_take_over_admin_or_other_project_accounts(self):
+        s, r = self.call("/api/projects/create", {"name": "옆 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        other = r["project"]["id"]
+        self._member("q_pm", {"DEFAULT": {"role": "PM", "subsystem": "ALL"}})
+        self._member("q_two", {"DEFAULT": {"role": "MEMBER", "subsystem": "W1"}, other: {"role": "PM", "subsystem": "ALL"}})
+        self._member("q_one", {"DEFAULT": {"role": "MEMBER", "subsystem": "W1"}})
+        pm = self.ready("q_pm")
+        for emp in ("q_two", "q_one"):
+            self.ready(emp)
+        for change in ({"pwdReset": True}, {"pwdHash": h("Hijack2026")}):   # 다른 프로젝트의 PM 이기도 한 멤버
+            s, r = self._save_user("q_two", pm, **change)
+            self.assertTrue(r.get("blocked"), (change, r))
+            self.assertEqual(self.login("q_two", self.pwd["q_two"])[0], 200)
+        for change in ({"pwdReset": True}, {"name": "바뀐 관리자"}, {"pwdHash": h("Hijack2026")}):
+            s, r = self._save_user("admin", pm, **change)
+            self.assertTrue(r.get("blocked"), (change, r))
+        self.assertEqual(self.login("admin", self.pwd["admin"])[0], 200)
+        s, r = self._save_user("q_one", pm, pwdReset=True)   # 이 프로젝트에만 있는 멤버는 PM 이 초기화
+        self.assertEqual((s, r.get("blocked")), (200, []))
+        self.assertEqual(self.login("q_one", "1234")[0], 200)
+        self.assertEqual(self._save_user("q_two", self.admin, pwdReset=True)[1].get("blocked"), [])   # 관리자는 누구나
+
+    def test_61_project_number_never_reused(self):
+        ids = []
+        for i in range(4):
+            s, r = self.call("/api/projects/create", {"name": f"번호 {i}", "code": f"T-{i}", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+            self.assertEqual(s, 200, r)
+            pid = r["project"]["id"]
+            self.assertNotIn(pid, ids)
+            self.assertRegex(pid, r"^[A-Za-z0-9_-]{1,32}$")   # 화면이 받아들이는 꼴 (project-context.js)
+            ids.append(pid)
+            lst = self.call("/api/projects/list", {}, self.admin)[1]["projects"]
+            self.assertEqual(next(p for p in lst if p["id"] == pid)["code"], f"T-{i}")   # 눈에 보이는 번호 = 약칭
+            self.assertEqual(self.call("/api/projects/delete", {"id": pid}, self.admin)[0], 200)
+
+    def test_62_copy_leaves_out_what_belongs_to_the_source(self):
+        cfg, revs = self.load(["projectConfig"])
+        conf = dict(cfg["projectConfig"], fileCode="SRC-1", baselines=[{"no": 1, "status": "confirmed"}], milestones=[{"id": "m", "name": "x"}])
+        s, _ = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": conf}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200)
+        s, r = self.call("/api/projects/create", {"name": "복사본", "startDate": "2028-01-01", "endDate": "2028-06-30", "copyFrom": "DEFAULT"}, self.admin)
+        new = self.load(["projectConfig"], project=r["project"]["id"])[0]["projectConfig"]
+        self.assertFalse(new.get("baselines") or new.get("milestones") or new.get("fileCode") == "SRC-1", new)
+
+    def test_63_odd_values_do_not_stop_later_saves(self):
+        s, r = self.call("/api/projects/create", {"name": "빈 값", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        pid = r["project"]["id"]
+        row = {"_uid": "u1", "id": "1", "level": "abc", "name": None, "system": "S", "pStart": None}
+        s, r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"S": [row]}, "base": {"S": 0}}}}, self.admin, project=pid)
+        self.assertEqual(s, 200, r)
+        cfg, revs = self.load(["projectConfig"], project=pid)
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": dict(cfg["projectConfig"], weekStartDay="월")}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin, project=pid)
+        self.assertEqual(s, 200, r)
+
+    def test_64_archived_project_is_read_only(self):
+        s, r = self.call("/api/projects/create", {"name": "끝난 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        pid = r["project"]["id"]
+        self._member("q_arc", {pid: {"role": "PM", "subsystem": "ALL"}})
+        pm = self.ready("q_arc", pid)
+        self.assertEqual(self.call("/api/projects/update", {"id": pid, "status": "ARCHIVED"}, self.admin)[0], 200)
+        row = {"_uid": "u1", "id": "1", "level": 1, "name": "t", "system": "S"}
+        for path, body in (("/api/db/save", {"changes": {"wbsData": {"parts": {"S": [row]}, "base": {"S": 0}}}}), ("/api/chat/send", {"channel": "전체", "message": "x"}),
+                           ("/api/chat/clear", {}), ("/api/projects/update", {"id": pid, "name": "바꿈"})):
+            self.assertEqual(self.call(path, body, pm, project=pid)[0], 403, path)
+        self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, pm, project=pid)[0], 200)
+
+    def test_65_self_registration_uses_one_id_rule(self):
+        for emp in ("홍길동", "x", "a:b", "a" * 31):
+            s, _ = self.call("/api/auth/register", {"user": {"empNo": emp, "name": emp, "pwdHash": h("Ghost2026")}, "projectId": "DEFAULT"})
+            self.assertEqual(s, 400, emp)
+
+    def test_66_audit_log_shows_only_that_project(self):
+        s, r = self.call("/api/projects/create", {"name": "감사 옆 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        pid = r["project"]["id"]
+        self._member("q_aud", {pid: {"role": "PM", "subsystem": "ALL"}})
+        self.call("/api/audit/download", {"kind": "excel", "target": "WBS"}, self.admin, project="DEFAULT")
+        self.call("/api/audit/download", {"kind": "ppt", "target": "WBS"}, self.admin, project=pid)
+        s, d = self.call("/api/audit/list", {}, self.ready("q_aud", pid), project=pid)
+        self.assertEqual(s, 200, d)
+        self.assertTrue(d["rows"])
+        self.assertEqual({r.get("project") for r in d["rows"]} - {pid}, set())
+
+    def test_67_every_api_checks_who_is_asking(self):
+        """모든 API 전수: 로그인 없이는 공개된 것만, 조회 권한(VIEWER)으로는 관리 API 를 하나도 못 씀 — 새 API 를 만들고 확인을 빠뜨리면 여기서 실패"""
+        import re
+        src = "".join(f.read_text(encoding="utf-8") for f in (self.tmp / "server").glob("*.py"))
+        paths = sorted(set(re.findall(r'^\s+"(/api/[a-z/_-]+)":', src, re.M)) | set(re.findall(r'ROUTES = \{"(/api/[a-z/_-]+)"', src)))
+        self.assertGreater(len(paths), 40)
+        public = {"/api/db/ping", "/api/db/test", "/api/db/init", "/api/auth/bootstrap", "/api/auth/login", "/api/auth/sso", "/api/auth/register", "/api/auth/logout",
+                  "/api/auth/change-password", "/api/auth/reset-password", "/api/projects/public"}
+        self._member("q_view", {"DEFAULT": {"role": "VIEWER", "subsystem": "W1"}})
+        view = self.ready("q_view")
+        for p in paths:
+            if p not in public:
+                self.assertEqual(self.call(p, {})[0], 401, "no login: " + p)
+            if re.match(r"/api/(admin|snapshots|audit/list|projects/(create|update|delete|clear-tasks|copy-users|members)|locks/force-release|chat/clear)", p):
+                self.assertEqual(self.call(p, {"id": "DEFAULT", "projectId": "DEFAULT", "ids": ["DEFAULT"], "empNo": "admin", "scopes": ["SUB:W1"], "reason": "x"}, view)[0], 403, "viewer: " + p)
+
     def test_30_chat(self):
         s, _ = self.call("/api/chat/send", {"channel": "전체", "message": "hello"}, self.admin)
         self.assertEqual(s, 200)
         s, d = self.call("/api/chat/messages?channel=%EC%A0%84%EC%B2%B4", token=self.admin, method="GET")
         self.assertEqual(s, 200)
         self.assertTrue(any(m["message"] == "hello" for m in d["messages"]))
+        for m in ("first", "second"):   # 화면이 같은 번호를 보내도 앞 글을 덮지 않음
+            self.assertEqual(self.call("/api/chat/send", {"channel": "전체", "message": m, "id": "same"}, self.admin)[0], 200)
+        d = self.call("/api/chat/messages?channel=%EC%A0%84%EC%B2%B4", token=self.admin, method="GET")[1]
+        self.assertEqual({"first", "second"} - {m["message"] for m in d["messages"]}, set())
 
 
 class LockApiTest(unittest.TestCase):
@@ -1595,6 +1707,8 @@ class SsoTest(unittest.TestCase):
         self.assertEqual(self.login("admin", self.admin_pwd())[0], 200)
         s, d = self.call("/api/auth/register", {"user": {"empNo": "x_reg", "pwdHash": h("Abcd1234x")}, "projectId": "DEFAULT"})
         self.assertEqual((s, d.get("code")), (403, "SSO_ONLY"))
+        for path, body in (("/api/auth/change-password", {"empNo": "pmo_kim", "oldHash": h("1234"), "newHash": h("Abcd1234x")}), ("/api/auth/reset-password", {"empNo": "pmo_kim"})):
+            self.assertEqual(self.call(path, body)[0], 403, path)   # 암호를 쓰지 않는 계정에 암호를 만들지 못함
         set_ini(self.tmp, sso_local_login="off")
         self.assertEqual(self.login("admin", self.admin_pwd())[0], 403)
         set_ini(self.tmp, sso_local_login="all")

@@ -436,7 +436,7 @@ var MergeTable = {
     });
     ExcelSync._ensureWbsAndSubsystemsIntegrity();
     if (cfg) SmartMergeCenter.syncConfigInputs();
-    rebuildAll(true);
+    rebuildAll();
     NoticeCommManager.renderAll();
     if (by("meetings")) MeetingManager.onDataReloaded();
     if (by("weekly")) WeeklyReportManager.onDataReloaded();

@@ -96,7 +96,7 @@ var ProcessLib = {
     if (!this.canManageProject()) return showToast("🚫 PM · 관리자만 바꿀 수 있습니다.");
     if (!this.applySdlcToProject(code)) return;
     renderCustomSdlcCards();
-    rebuildAll(true);
+    rebuildAll();
     showToast(`🔄 [${(this.findSdlc(code) || {}).name || code}] 공정 템플릿의 최신 단계 구성을 이 프로젝트에 반영했습니다. (계획 일정은 단계 이름이 같으면 유지)`);
   },
 
@@ -158,7 +158,7 @@ var ProcessLib = {
       t.phases.forEach((p, i) => { const e = _editingSdlcPhasesTemp[i] || {}; p.weight = parseFloat(e.weight) || 0; if (e.pStart) p.pStart = e.pStart; else delete p.pStart; if (e.pEnd) p.pEnd = e.pEnd; else delete p.pEnd; });
       closeCustomSdlcModal();
       renderCustomSdlcCards();
-      rebuildAll(true);
+      rebuildAll();
       return showToast(`📅 [${t.name}] 단계별 가중치 · 계획 일정을 바꿨습니다. [저장]을 누르면 기록됩니다.`);
     }
     if (!this.isAdmin()) return showToast("🚫 SDLC 유형은 관리자만 바꿀 수 있습니다.");

@@ -94,14 +94,15 @@ const WBSEngine = {
       list.forEach(d => { if (d && d.level === 2) c.map.set(d.system + "|" + d.id, d); });
       if (typeof setTimeout === "function") setTimeout(() => { if (this._l2Cache === c) this._l2Cache = null; }, 0);
     }
-    return c.map.get(task.system + "|" + String(task.id).split(".").slice(0, 2).join("."));
+    const m = /^(.*?)(\d+\.\d+)(?:\.\d+)*$/.exec(String(task.id));   // 번호 앞 글자(코드)에 점이 있어도 끝의 숫자 부분만 봄
+    return m ? c.map.get(task.system + "|" + m[1] + m[2]) : undefined;
   },
 
   // 과업이 특정 SDLC 단계에 매칭되는지 판별
   matchTaskToPhase(task, phase, allData) {
     if (!task || !phase) return false;
     const list = allData || (typeof wbsData !== "undefined" ? wbsData : []);
-    let searchText = (task.name || "").toLowerCase();
+    let searchText = String(task.name || "").toLowerCase();
     // 단계 매핑(L2 의 phaseKey)이 있으면 그것으로만 — 이름은 자유 (phase-map.js). 없을 때만 이름 · 키워드로 추측
     const l2 = task.level === 2 ? task : (task.id && task.level > 2 ? this._l2Of(task, list) : null);
     if (l2 && l2.phaseKey) return l2.phaseKey === String(phase.key || phase.name || "") || l2.phaseKey === phase.name;
@@ -141,22 +142,22 @@ const WBSEngine = {
   getDayOfWeekText(dateStr) {
     if (!dateStr) return "";
     const days = ["일", "월", "화", "수", "목", "금", "토"];
-    const d = new Date(dateStr);
+    const d = DayUtil.day(dateStr);
     if (isNaN(d.getTime())) return "";
     return days[d.getDay()];
   },
 
   isDateOutOfRange(dateStr, startDateStr, endDateStr) {
     if (!dateStr || !startDateStr || !endDateStr) return false;
-    const d = new Date(dateStr);
-    const start = new Date(startDateStr);
-    const end = new Date(endDateStr);
+    const d = DayUtil.day(dateStr);
+    const start = DayUtil.day(startDateStr);
+    const end = DayUtil.day(endDateStr);
     return d < start || d > end;
   },
 
   isHoliday(dateStr, holidays) {
     if (!dateStr) return false;
-    const d = new Date(dateStr);
+    const d = DayUtil.day(dateStr);
     if (isNaN(d.getTime())) return false;
     const day = d.getDay();
     if (day === 0 || day === 6) return true;
@@ -165,12 +166,12 @@ const WBSEngine = {
 
   getNextWorkingDay(dateStr, holidays, maxDateStr = null) {
     if (!dateStr) return "";
-    const d = new Date(dateStr);
+    const d = DayUtil.day(dateStr);
     if (isNaN(d.getTime())) return dateStr;
 
     let guard = 0;
     while (guard < 60) {
-      const iso = d.toISOString().split("T")[0];
+      const iso = DayUtil.iso(d);
       if (!this.isHoliday(iso, holidays)) {
         if (maxDateStr && iso > maxDateStr) break;
         return iso;
@@ -179,10 +180,10 @@ const WBSEngine = {
       guard++;
     }
 
-    const dBack = new Date(dateStr);
+    const dBack = DayUtil.day(dateStr);
     guard = 0;
     while (guard < 60) {
-      const iso = dBack.toISOString().split("T")[0];
+      const iso = DayUtil.iso(dBack);
       if (!this.isHoliday(iso, holidays)) return iso;
       dBack.setDate(dBack.getDate() - 1);
       guard++;
@@ -201,14 +202,16 @@ const WBSEngine = {
   },
 
   // WBS ID Prefix 조합 생성기 (기본 Prefix + 서브시스템 코드 연동 옵션)
+  // 번호 앞 글자: 띄어쓰기 · 쉼표는 선행 Task 를 여러 개 적을 때 나누는 글자라 번호에는 _ 로
+  idCode(v) { return String(v || "").trim().replace(/[\s,;]+/g, "_").replace(/-+$/, ""); },
   buildWbsIdPrefix(sysName) {
     if (typeof projectConfig === "undefined" || !projectConfig.idPrefixConfig) return "";
     const cfg = projectConfig.idPrefixConfig;
     const parts = [];
-    const basePref = (cfg.wbsPrefix || "").trim().replace(/-+$/, "");
+    const basePref = this.idCode(cfg.wbsPrefix);
     if (basePref) parts.push(basePref);
     if (cfg.wbsUseSubCode) {
-      const subCode = this.getSubsystemCode(sysName).replace(/-+$/, "");
+      const subCode = this.idCode(this.getSubsystemCode(sysName));
       if (subCode) parts.push(subCode);
     }
     return parts.length > 0 ? parts.join("-") + "-" : "";
@@ -285,7 +288,7 @@ const WBSEngine = {
     while (d < end) {
       const day = d.getDay();
       if (day !== 0 && day !== 6) {
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        const iso = DayUtil.iso(d);
         if (!holidaySet.has(iso)) n++;
       }
       d.setDate(d.getDate() + 1);
@@ -296,34 +299,30 @@ const WBSEngine = {
   // 계획 진척률 계산
   //  - basis "CALENDAR": 주말·공휴일 포함 달력 일수 기준 (기본)
   //  - basis "BUSINESS": 주말·공휴일 제외 영업일 기준 ([기준정보 > 휴일정보]에서 선택 후 [적용])
+  //  계획 종료일 당일의 계획은 100% 이지만, 그날 안에 끝내면 되므로 지연 판정에는 전날까지의 계획(_dueProg)을 씀
   calculatePlanProgress(data, reportDateStr, opts) {
-    const cfg = typeof projectConfig !== "undefined" ? projectConfig : {};
+    const cfg = this._cfg();
     const basis = (opts && opts.basis) || cfg.progressBasis || "CALENDAR";
     const holidaySet = new Set(((opts && opts.holidays) || cfg.holidays || []).map(h => h.date));
-    const repDate = new Date(reportDateStr);
     data.forEach(task => {
       if (!task.isLeaf) return;
-      if (!task.pStart || !task.pEnd) {
-        task.pProg = 0;
-        return;
-      }
-      const start = new Date(task.pStart);
-      const end = new Date(task.pEnd);
-      if (repDate < start) {
-        task.pProg = 0;
-      } else if (repDate >= end) {
-        task.pProg = 100;
-      } else if (basis === "BUSINESS") {
-        const total = this.countBusinessDays(task.pStart, task.pEnd, holidaySet);
-        const elapsed = this.countBusinessDays(task.pStart, reportDateStr, holidaySet);
-        task.pProg = total <= 0 ? 0 : Math.min(100, Math.round((elapsed / total) * 100));
-      } else {
-        const total = Math.max(1, (end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-        const elapsed = Math.max(0, (repDate.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-        task.pProg = Math.min(100, Math.round((elapsed / total) * 100));
-      }
+      task.pProg = this.planAt(task, reportDateStr, basis, holidaySet);
+      task._dueProg = task.pEnd && task.pEnd === reportDateStr ? this.planAt(task, this.addDays(reportDateStr, -1), basis, holidaySet) : task.pProg;
     });
   },
+  // 최하위 Task 하나의 그날 계획 진척률
+  planAt(task, dateStr, basis, holidaySet) {
+    if (!task.pStart || !task.pEnd) return 0;
+    const start = DayUtil.day(task.pStart), end = DayUtil.day(task.pEnd), rep = DayUtil.day(dateStr);
+    if (rep < start) return 0;
+    if (rep >= end) return 100;
+    const business = basis === "BUSINESS", days = (x, y) => Math.round((y.getTime() - x.getTime()) / 86400000);   // 서머타임이 있는 곳도 하루 = 1
+    const total = business ? this.countBusinessDays(task.pStart, task.pEnd, holidaySet) : Math.max(1, days(start, end));
+    const elapsed = business ? this.countBusinessDays(task.pStart, dateStr, holidaySet) : Math.max(0, days(start, rep));
+    return total > 0 ? this.roundProg(elapsed / total * 100) : 0;
+  },
+  // 진척률 반올림 — 하나라도 덜 끝났으면 99.6% 도 99 (100% = 완료 로 읽는 곳이 많아 반올림으로 완료가 되지 않게)
+  roundProg(v) { return v > 99.9999 ? 100 : Math.min(99, Math.round(v)); },
 
   // ---- 가중치 산정 방식 (소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
   weightMode() {
@@ -337,9 +336,9 @@ const WBSEngine = {
     const b = basis || cfg.progressBasis || "CALENDAR";
     if (b === "BUSINESS") {
       const hSet = holidaySet || new Set((cfg.holidays || []).map(h => h.date));
-      return Math.max(1, this.countBusinessDays(task.pStart, task.pEnd, hSet));
+      return Math.max(1, this.countBusinessDays(task.pStart, this.addDays(task.pEnd, 1), hSet));   // 종료일도 일하는 날 (달력 기준과 같음)
     }
-    const s = new Date(task.pStart), e = new Date(task.pEnd);
+    const s = DayUtil.day(task.pStart), e = DayUtil.day(task.pEnd);
     if (isNaN(s.getTime()) || isNaN(e.getTime())) return 1;
     return Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
   },
@@ -487,8 +486,10 @@ const WBSEngine = {
               item._effRawW = Math.round(totalW * 100) / 100;
             }
             const wf = (idx) => totalW > 0 ? ws[idx] / totalW : (isAuto ? 0 : 1 / children.length);
-            item.pProg = Math.round(children.reduce((acc, c, idx) => acc + (parseFloat(c.pProg) || 0) * wf(idx), 0));
-            item.aProg = Math.round(children.reduce((acc, c, idx) => acc + (parseFloat(c.aProg) || 0) * wf(idx), 0));
+            const avg = of => this.roundProg(children.reduce((acc, c, idx) => acc + (parseFloat(of(c)) || 0) * wf(idx), 0));
+            item.pProg = avg(c => c.pProg);
+            item._dueProg = avg(c => c._dueProg ?? c.pProg);
+            item.aProg = avg(c => c.aProg);
           }
         }
       }
@@ -595,7 +596,7 @@ const WBSEngine = {
   weightedProgress(roots) {
     let p = 0, a = 0;
     this.rootShares(roots).forEach((f, r) => { p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
-    return { plan: Math.round(p), actual: Math.round(a) };
+    return { plan: this.roundProg(p), actual: this.roundProg(a) };
   },
 
   // 판정 기준값 ([기준정보 > 휴일 · 진척 기준 > 판정 기준])
@@ -606,14 +607,15 @@ const WBSEngine = {
 
   // 과업 상태 판정
   //  - 완료  : 실적 100%
-  //  - 지연  : 계획 진척률보다 실적이 지연 기준(기본 5%p) 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료
+  //  - 지연  : 계획 진척률보다 실적이 지연 기준(기본 5%p · 0 이면 조금이라도) 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료
+  //            (계획종료일 당일은 전날까지의 계획과 견줌 — _dueProg)
   //  - 진행: 실적이 있거나 실적시작일이 기준일 이전
   //  - 대기: 그 외
   getTaskStatus(task, reportDateStr) {
     const aProg = parseFloat(task.aProg) || 0;
-    const pProg = parseFloat(task.pProg) || 0;
+    const behind = (parseFloat(task._dueProg ?? task.pProg) || 0) - aProg;
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
-    if (pProg - aProg >= this.delayGap() || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
+    if ((behind > 0 && behind >= this.delayGap()) || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
     if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행", cssClass: "tag-progress" };
     return { code: "ready", label: "진행전", cssClass: "tag-ready" };
   },
@@ -632,14 +634,13 @@ const WBSEngine = {
     while (start.getDay() !== target) start.setDate(start.getDate() - 1);
     const end = new Date(start);
     end.setDate(end.getDate() + 6);
-    const iso = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
-    return { start: iso(start), end: iso(end) };
+    return { start: DayUtil.iso(start), end: DayUtil.iso(end) };
   },
 
   // 프로젝트 주차(Weeks) 목록 생성 헬퍼
   getProjectWeeks(projectStartDate, projectEndDate, weekStartDayArg) {
-    const sDate = new Date(projectStartDate || `${new Date().getFullYear()}-01-01`);
-    const eDate = new Date(projectEndDate || `${new Date().getFullYear()}-12-31`);
+    const sDate = DayUtil.day(projectStartDate || `${DayUtil.today().slice(0, 4)}-01-01`);
+    const eDate = DayUtil.day(projectEndDate || `${DayUtil.today().slice(0, 4)}-12-31`);
     const weekStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : 5, 10);
     const targetStartDay = isNaN(weekStartDay) ? 5 : weekStartDay;
 
@@ -651,11 +652,12 @@ const WBSEngine = {
     const weeks = [];
     const cur = new Date(firstWeekStart);
     let wIdx = 1;
-    while ((cur <= eDate || weeks.length < 4) && wIdx <= 280) {
+    // 한도는 날짜를 잘못 넣었을 때 화면이 멈추지 않게 (약 20년)
+    while ((cur <= eDate || weeks.length < 4) && wIdx <= 1100) {
       const curEnd = new Date(cur);
       curEnd.setDate(curEnd.getDate() + 6);
-      const isoStart = cur.toISOString().split("T")[0];
-      const isoEnd = curEnd.toISOString().split("T")[0];
+      const isoStart = DayUtil.iso(cur);
+      const isoEnd = DayUtil.iso(curEnd);
       weeks.push({
         weekNum: wIdx,
         // [Workgroup] 주차 표시는 기준정보의 주차 표시 방식(WeekFmt)을 따름 — weekNum 은 프로젝트 순번 그대로 (주간보고 ID)
@@ -672,8 +674,6 @@ const WBSEngine = {
   },
 
   addDays(dateStr, days) {
-    const d = new Date(dateStr);
-    d.setDate(d.getDate() + days);
-    return d.toISOString().split("T")[0];
+    return DayUtil.addDays(dateStr, days);
   },
 };

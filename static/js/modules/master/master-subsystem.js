@@ -184,9 +184,8 @@ function updateAllSubsystemFilterDropdowns() {
   // 전 화면 분야(Domain) 드롭다운 채우기
   const domains = getProjectDomains();
   const domainFilterIds = [
-    "dashDomainFilter", "scurveDomainFilter", "matrixDomainFilter", "ganttDomainFilter",
-    "wbsDomainFilter",
-    "mergeTargetDomainSelect", "workDataDomainSelect", "excelExportDomainSelect", "excelImportDomainSelect"
+    "matrixDomainFilter", "ganttDomainFilter",
+    "wbsDomainFilter", "workDataDomainSelect"
   ];
   domainFilterIds.forEach(dId => {
     const dSel = document.getElementById(dId);
@@ -197,13 +196,10 @@ function updateAllSubsystemFilterDropdowns() {
   });
 
   const filterConfigs = [
-    { id: "dashSubsystemFilter", allLabel: "전체 서브시스템 (종합)" },
-    { id: "scurveSystemFilter", allLabel: "프로젝트 전체 (종합)" },
     { id: "matrixSubsystemFilter", allLabel: "전체 서브시스템 보기" },
     { id: "ganttSubsystemFilter", allLabel: "전체 서브시스템" },
     { id: "wbsSubsystemFilter", allLabel: "전체 서브시스템 보기" },
-    { id: "bulkDelivTargetSystem", allLabel: "전체 서브시스템 일괄 생성" },
-    { id: "collabExportSubsystemSelect", allLabel: "전체 서브시스템 통합 JSON 내보내기" }
+    { id: "bulkDelivTargetSystem", allLabel: "전체 서브시스템 일괄 생성" }
   ];
 
   filterConfigs.forEach(cfg => {
@@ -265,9 +261,9 @@ function updateDeliverableRoundDropdowns() {
   }
 }
 
-// 데이터 변경 알림: 로컬 저장소 모드는 실시간 자동저장, DB 서버 모드는 미저장 표시만 갱신
-function persistChanges(immediate = false) {
-  SyncManager.onDataChanged(immediate);
+// 데이터 변경 알림: 「저장 안 한 변경」 표시만 갱신 (기록은 [저장]을 누를 때 — 자동저장 없음)
+function persistChanges() {
+  SyncManager.onDataChanged();
 }
 
 function renderSubsystemsMetaTable() {

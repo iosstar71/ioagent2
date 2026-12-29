@@ -8,7 +8,7 @@
 // =============================================================================
 var RowMerge = {
   SKIP: ["pProg", "status"],
-  ROLLUP: ["pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "status", "isLeaf", "aBy", "aAt", "weight"],
+  ROLLUP: ["pStart", "pEnd", "aStart", "aEnd", "pProg", "aProg", "status", "isLeaf", "aBy", "aAt"],   // 가중치는 상위 Task 도 사람이 넣는 값이라 비교함
   same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
   // 비교할 칸: 프로그램이 붙이는 값("_" 로 시작) · 계산 값은 빼고, WBS 상위 Task 는 하위에서 계산되는 칸도 뺌
   fields(key, rows) {
@@ -31,6 +31,12 @@ var RowMerge = {
     if (u) return u;
     const i = r.id != null ? ix.byI.get(String(r.id)) : null;
     return i && (!i._uid || !r._uid) ? i : null;
+  },
+  // 한 덩어리 자료(설정): 내가 바꾼 칸만 최신 것 위에
+  overlay(base, mine, server) {
+    const out = Object.assign({}, server), b = base || {};
+    new Set(Object.keys(b).concat(Object.keys(mine))).forEach(f => { if (this.same(mine[f], b[f])) return; if (mine[f] === undefined) delete out[f]; else out[f] = mine[f]; });
+    return out;
   },
   merge(key, base, mine, server) {
     base = base || []; mine = mine || []; server = server || [];

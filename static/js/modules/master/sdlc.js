@@ -42,7 +42,7 @@ var SdlcBoard = {
     projectConfig.activeSdlcCodes = used;
     if (!noSave && SyncManager.saveSettingsQuiet) SyncManager.saveSettingsQuiet();
   },
-  _changed() { this.syncActive(); rebuildAll(true); persistChanges(); this.render(); renderSubsystemsMetaTable(); },
+  _changed() { this.syncActive(); rebuildAll(); persistChanges(); this.render(); renderSubsystemsMetaTable(); },
   setType(idx, type) {
     const m = subsystemsMeta[idx]; if (!m || !this.canEdit()) return;
     if (type !== "REQ") {

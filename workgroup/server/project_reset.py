@@ -55,6 +55,7 @@ def clear_tasks(pid, who):
 
 
 def api_clear_tasks(h, req):
+    h._require_user(req=req)   # 누가 부르는지 먼저 — 프로젝트가 있는지 없는지도 로그인한 사람에게만
     ids = [str(x) for x in (req.get("ids") or []) if str(x)]
     if not ids:
         raise AuthError("초기화할 프로젝트를 고르세요.", 400)

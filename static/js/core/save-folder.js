@@ -110,9 +110,26 @@ var SaveFolder = {
   _seenOf(pid = ProjectContext.current) { try { return JSON.parse(AppStore.getItem(this.SEEN_KEY + pid) || "null"); } catch (e) { return null; } },
   _setSeen(name, mtime, pid = ProjectContext.current) { try { AppStore.setItem(this.SEEN_KEY + pid, JSON.stringify({ name, mtime })); } catch (e) { console.warn("[SaveFolder] seen", e); } },
   _clearSeen(pid) { try { AppStore.removeItem(this.SEEN_KEY + pid); } catch (e) { console.warn("[SaveFolder] seen", e); } },
+  // ---- 이 브라우저에만 저장되고 원본 파일에는 아직 못 쓴 프로젝트 (권한 없음 · 쓰기 실패 · 「이번에는 쓰지 않음」) ----
+  LOCAL_KEY: "SF_LOCAL::",
+  _markLocal(pid, on) { try { if (on) AppStore.setItem(this.LOCAL_KEY + pid, DayUtil.stamp()); else AppStore.removeItem(this.LOCAL_KEY + pid); } catch (e) { console.warn("[SaveFolder] local mark", e); } },
+  _isLocal(pid) { return !!AppStore.getItem(this.LOCAL_KEY + pid); },
+  // 폴더 내용으로 바꾸기 전에: 파일이 그대로면 못 쓴 자료를 이제 쓰고, 밖에서 바뀌었으면 복원 지점(backups/)으로 남김 → 남긴 프로젝트 이름들
+  async _flushLocal(ws, files) {
+    const kept = [];
+    for (const p of ProjectContext.localList()) {
+      const pl = this._isLocal(p.id) ? this._storedPayload(p.id) : null, f = files.find(x => x.pid === p.id), s = this._seenOf(p.id);
+      if (!pl || !f) continue;
+      if (s && s.name === f.name && s.mtime === f.mtime) { await this._writeProject(ws, f.name, pl, p.id); this._markLocal(p.id, false); continue; }
+      await this._writeText(await this._sub(ws, "backups"), `${f.name.replace(/\.json$/i, "")}_${this._stamp()}_${this.LOCAL_TAG}.json`, JSON.stringify(pl, null, 2));
+      this._markLocal(p.id, false);
+      kept.push(pl.projectName);
+    }
+    return kept;
+  },
   _clearAllSeen() {
     const keys = [];
-    for (let i = 0; ; i++) { const k = AppStore.key(i); if (k === null) break; if (k.startsWith(this.SEEN_KEY) || k === this.SET_SEEN_KEY) keys.push(k); }
+    for (let i = 0; ; i++) { const k = AppStore.key(i); if (k === null) break; if (k.startsWith(this.SEEN_KEY) || k.startsWith(this.LOCAL_KEY) || k === this.SET_SEEN_KEY) keys.push(k); }
     keys.forEach(k => AppStore.removeItem(k));
   },
 
@@ -322,23 +339,30 @@ var SaveFolder = {
     // 파일로 쓴 적 없는 브라우저 프로젝트(폴더를 쓰기 전에 만든 것)는 지금 파일로 씀 — 잃지 않게
     let wrote = 0;
     for (const p of list) {
-      if (p.id === DEF || files.some(f => f.pid === p.id) || this._seenOf(p.id) || !LocalBackend._read(p.id)) continue;
+      if (p.id === DEF || files.some(f => f.pid === p.id) || files.unread.includes(p.file) || this._seenOf(p.id) || !LocalBackend._read(p.id)) continue;
       if (await this._writeStored(ws, p.id)) wrote++;
     }
-    if (wrote) { msgs.push(I18N.tf("폴더에 파일이 없던 프로젝트 {n}개를 파일로 저장", { n: wrote })); files = await this.list(ws); }
+    if (wrote) msgs.push(I18N.tf("폴더에 파일이 없던 프로젝트 {n}개를 파일로 저장", { n: wrote }));
+    const kept = await this._flushLocal(ws, files);
+    if (kept.length) msgs.push(I18N.tf("파일에 못 쓰고 이 브라우저에만 있던 자료를 복원 지점으로 남기고 파일 내용으로 열었습니다: {p}", { p: kept.join(", ") }));
+    files = await this.list(ws);
     const pick = new Map(), dups = [];
     files.forEach(f => {
       const s = this._seenOf(f.pid), had = pick.get(f.pid);
       if (!had) pick.set(f.pid, f);
-      else { dups.push(f.name); if (s && s.name === f.name) pick.set(f.pid, f); }
+      else { dups.push(f.name + (f.pname !== had.pname ? ` (${f.pname} ≠ ${had.pname})` : "")); if (s && s.name === f.name) pick.set(f.pid, f); }
     });
+    // 파일이 지워진 것이 아니라 못 읽은 것(손상 · 다른 프로그램이 쓰는 중)이면 목록과 브라우저 사본을 그대로 둠
+    const lost = p => files.unread.includes(p.file) || files.unread.includes((this._seenOf(p.id) || {}).name);
+    const gone = p => p.id !== DEF && !pick.has(p.id) && !lost(p);
     const next = [list.find(p => p.id === DEF)].filter(Boolean);
     pick.forEach(f => {
       const old = list.find(p => p.id === f.pid) || {};
       next.push(Object.assign({ status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "folder" }, old, f.meta, { id: f.pid, name: f.pname || old.name || f.pid, code: f.code, file: f.name }));
     });
+    next.push(...list.filter(p => p.id !== DEF && !pick.has(p.id) && lost(p)));
     // 폴더에 없는 프로젝트는 목록에서 빼고 브라우저 사본도 지움, 브라우저에는 지금 프로젝트 하나만
-    list.forEach(p => { if (p.id !== DEF && !pick.has(p.id)) { LocalBackend.removeProjectStore(p.id); this._clearSeen(p.id); } });
+    list.forEach(p => { if (gone(p)) { LocalBackend.removeProjectStore(p.id); this._clearSeen(p.id); } });
     pick.forEach((f, pid) => { if (pid !== ProjectContext.current && LocalBackend._read(pid)) { LocalBackend.removeProjectStore(pid); this._clearSeen(pid); } });
     ProjectContext.saveLocalList(next);
     ProjectContext.projects = next;
@@ -346,10 +370,10 @@ var SaveFolder = {
     step(I18N.t("지금 프로젝트 읽기"));
     const cur = pick.get(ProjectContext.current);
     if (cur) await this._pull(ws, cur);
-    else if (ProjectContext.current !== DEF) ProjectContext.set(DEF);
+    else if (!next.some(p => p.id === ProjectContext.current)) ProjectContext.set(DEF);
     if (dups.length) msgs.push(I18N.tf("같은 프로젝트의 파일이 둘 이상 있습니다 — 하나만 두세요: {f}", { f: dups.join(", ") }));
     if (files.skipped.length) msgs.push(I18N.tf("projects/ 의 받은 파일 · 보낼 파일 {n}개는 목록에 넣지 않음 ([받은 파일 적용]으로 쓰세요)", { n: files.skipped.length }));
-    if (files.unread.length) msgs.push(I18N.tf("읽지 못한 파일 (손상 또는 프로젝트 파일이 아님): {f}", { f: files.unread.join(", ") }));
+    if (files.unread.length) msgs.push(I18N.tf("읽지 못한 파일 (손상 또는 프로젝트 파일이 아님 — 그 프로젝트는 이 브라우저의 사본으로 엽니다): {f}", { f: files.unread.join(", ") }));
     if (msgs.length) setTimeout(() => showToast(I18N.tf("📁 작업 폴더 {f}: {m}", { f: this.label(), m: msgs.join(" · ") }), dups.length || files.unread.length ? "warning" : undefined), 1500);
   },
   // 원본 파일 → 브라우저 사본 (마지막으로 읽거나 쓴 파일과 같으면 그대로)
@@ -363,6 +387,7 @@ var SaveFolder = {
     LocalBackend._write(f.pid, Object.assign({}, stored, data, { savedAt: j.exportedAt || DayUtil.stamp() }), LocalBackend._readRevs(f.pid));
     if (Array.isArray(j.users) && j.users.length) ProjectTransfer.writeUsersLocal(f.pid, j.users);
     this._setSeen(f.name, file.lastModified, f.pid);
+    this._markLocal(f.pid, false);
     return true;
   },
   // 예전(2.5 까지) 폴더 바로 아래에 두던 원본 파일을 projects/ 로 옮김
@@ -572,6 +597,7 @@ var SaveFolder = {
   // [저장] 뒤 (SyncManager._afterSaveFile) — 폴더가 연결돼 있으면 원본 파일에 씀
   async afterSave() {
     const st = await this.state();
+    if (st === "folder" || st === "reconnect") this._markLocal(ProjectContext.current, true);   // 파일에 쓰면 지움 (write)
     if (st === "reconnect" && !(await this.permit())) {
       showToast(I18N.t("⚠️ 폴더 권한이 없어 이 브라우저에만 저장했습니다. 머리줄의 노란 칩을 눌러 다시 연결하세요."), "warning");
       if (typeof WorkFile !== "undefined") WorkFile.render();
@@ -602,6 +628,7 @@ var SaveFolder = {
       if (seen && seen.name && seen.name !== name && (await this._fileOf(dir, seen.name))) await this._retire(ws, dir, seen.name, name);
       const mtime = await this._writeText(dir, name, JSON.stringify(this.payload(), null, 2));
       this._setSeen(name, mtime);
+      this._markLocal(ProjectContext.current, false);
       this._listFile(ProjectContext.current, name);
       if (typeof WorkFile !== "undefined") WorkFile.render();
       return true;
@@ -638,11 +665,12 @@ var SaveFolder = {
   },
   // 복원 지점(<이름>_<시각>[_<구분>].json): 직접 만든 것(구분 「수동백업」)은 최근 KEEP 개, 자동은 최근 KEEP_AUTO 개
   MANUAL_TAG: "수동백업",
+  LOCAL_TAG: "파일에못쓴자료",   // 자동이지만 하나뿐인 자료라 직접 만든 것처럼 오래 둠
   async _prune(bdir, base) {
     const man = [], auto = [];
     for await (const [n] of bdir.entries()) {
       const rest = n.startsWith(base + "_") ? n.slice(base.length + 1) : "", m = rest.match(/^(\d{14})(?:_([^.]*))?\.json$/);
-      if (m) (m[2] === this.MANUAL_TAG ? man : auto).push(n);
+      if (m) ([this.MANUAL_TAG, this.LOCAL_TAG].includes(m[2]) ? man : auto).push(n);
     }
     const drop = (list, keep) => list.sort().slice(0, Math.max(0, list.length - keep));
     for (const n of drop(man, this.KEEP).concat(drop(auto, this.KEEP_AUTO))) { try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] prune", e); } }
@@ -660,7 +688,7 @@ var SaveFolder = {
     if (!opts.force && seen && seen.name === name && seen.mtime === file.lastModified) return false;
     const stored = LocalBackend._read(pid) || {};
     // 내 자료를 버리고 파일 내용으로 바꿀 때만 복원 지점 (그냥 다시 읽기는 원본 파일이 곧 그 자료)
-    if (opts.force && Array.isArray(stored.wbsData) && stored.wbsData.length) BackupHistoryManager.createBackupSnapshot("원본파일로바꾸기직전", "ALL", false);
+    if ((opts.force || this._isLocal(pid)) && Array.isArray(stored.wbsData) && stored.wbsData.length) BackupHistoryManager.createBackupSnapshot("원본파일로바꾸기직전", "ALL", false);
     if (!(await this._pull(ws, { pid, name, mtime: file.lastModified }, true))) return false;
     showToast(I18N.tf("📂 폴더의 원본 파일({n})이 바뀌어 그 내용으로 열었습니다.", { n: name }));
     return true;

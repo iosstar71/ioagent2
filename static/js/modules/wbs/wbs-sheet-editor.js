@@ -14,35 +14,17 @@ var WbsSheetEditor = (function () {
   const AUTO = ["weightScore", "pStart", "pEnd", "aStart", "aEnd", "aProg"];   // 상위 Task 에서는 하위로 계산하는 칸
   const UNDO_MAX = 20;
 
-  const DATE_RE = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/;
-
   function normHdr(s) {
     return String(s || "").replace(/\s+/g, "").replace(/[()·_/\-:%]/g, "").toLowerCase();
   }
 
   function normDate(raw) {
     const v = String(raw === undefined || raw === null ? "" : raw).trim();
-    if (!v) return "";
-    // 엑셀 날짜 시리얼 숫자 대응 (예: 46510)
-    if (/^\d{5}$/.test(v)) {
-      const n = parseInt(v, 10);
-      if (n >= 20000 && n <= 80000) {
-        const dt = new Date(Date.UTC(1899, 11, 30) + n * 86400000);
-        return dt.toISOString().slice(0, 10);
-      }
-    }
-    if (/^(19|20)\d{6}$/.test(v)) return `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6)}`;   // 20270104
-    const m = DATE_RE.exec(v);
-    return m ? `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}` : v;
+    const d = DayUtil.parse(v);
+    return d === null ? v : d;   // 읽을 수 없는 글자는 그대로 두고 오류 칸으로 보임 (isValidDate)
   }
 
-  function isValidDate(s) {
-    if (!s) return true;
-    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-    if (!m) return false;
-    const d = new Date(`${s}T00:00:00`);
-    return !isNaN(d.getTime()) && d.getFullYear() === +m[1] && (d.getMonth() + 1) === +m[2] && d.getDate() === +m[3];
-  }
+  function isValidDate(s) { return !s || DayUtil.parse(s) === s; }
 
   function mapHeader(firstRow) {
     const idx = firstRow.map(h => {

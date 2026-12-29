@@ -336,6 +336,12 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         if c["enabled"] and c["local_login"] != "all":
             raise AuthError("회사 공통 로그인을 사용합니다 — 암호 · 가입은 회사 계정에서 합니다.", 403, "SSO_ONLY")
 
+    def _local_password_only(self, emp):
+        """암호 바꾸기: 회사 공통 로그인을 켜면 이 프로그램의 암호로 들어올 수 있는 계정(관리자 비상용)만"""
+        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(emp).lower()), None)
+        if not sso.local_login_allowed(row):
+            raise AuthError("회사 공통 로그인을 사용합니다 — 암호 · 가입은 회사 계정에서 합니다.", 403, "SSO_ONLY")
+
     def api_register(self, req):
         """새 멤버 스스로 등록 (회사 공통 로그인을 켜면 쓰지 않음)"""
         self._no_local_accounts()
@@ -348,6 +354,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         emp = str(req.get("empNo", "")).strip()
         if not emp:
             raise AuthError("멤버 ID을 입력하세요.", 400)
+        self._local_password_only(emp)
         LoginThrottle.check(emp)
         try:
             Store.change_password(emp, str(req.get("oldHash", "")), str(req.get("newHash", "")))
@@ -375,6 +382,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_password(self, req):
         """로그인한 뒤 내 암호 바꾸기"""
         info = self._require_user(allow_must_change=True)
+        self._local_password_only(info["empNo"])
         Store.change_password(info["empNo"], str(req.get("oldHash", "")), str(req.get("newHash", "")))
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
@@ -422,8 +430,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_db_save(self, req):
         """자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림"""
         info = self._require_user(req=req)
-        if info.get("projectStatus") == "ARCHIVED" and info.get("baseRole") != "SYS_ADMIN":
-            raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
+        self._not_archived(info)
         changes = req.get("changes") or {}
         pid = info["projectId"]
         result = Store.save(info, changes, bool(req.get("force")), pid,
@@ -443,20 +450,28 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             write_server_log(f"[AUTH] Unauthorized save rejected: {info['empNo']} -> {result['blocked']}")
         self._send_json(200, result)
 
+    @staticmethod
+    def _not_archived(info):
+        """보관한 프로젝트에 쓰는 요청은 관리자만 (자료 저장 · 채팅)"""
+        if info.get("projectStatus") == "ARCHIVED" and info.get("baseRole") != "SYS_ADMIN":
+            raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
+
     # ---- 채팅 API ----
     def api_chat_send(self, req):
         """채팅 글 쓰기"""
         info = self._require_user()
+        self._not_archived(info)
         message = str(req.get("message", "")).strip()
         if not message:
             self._send_json(400, {"ok": False, "message": "채팅 메시지 내용을 입력해주세요."})
             return
-        msg = Store.chat_send(info, str(req.get("channel") or "전체"), message[:2000], req.get("id"), info["projectId"])
+        msg = Store.chat_send(info, str(req.get("channel") or "전체"), message[:2000], info["projectId"])
         self._send_json(200, {"ok": True, "message": msg})
 
     def api_chat_clear(self, req):
         """채팅 글 지우기 (PM 이상)"""
         info = self._require_user(roles=MANAGER_ROLES)
+        self._not_archived(info)
         Store.chat_clear(info["projectId"])
         self._send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
 
@@ -465,6 +480,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         """내가 볼 수 있는 프로젝트 목록"""
         base = self._require_user()
         projects = self._visible_projects(base)
+        codes = Store.project_codes([p["id"] for p in projects])
+        for p in projects:
+            p["code"] = codes.get(p["id"], "")
         if base.get("baseRole") == "SYS_ADMIN":
             users = Store.get_users()
             for p in projects:

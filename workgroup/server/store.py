@@ -5,6 +5,7 @@ import hmac
 import contextlib
 import json
 import time
+import uuid
 
 from . import db, history
 from .settings import (
@@ -18,7 +19,7 @@ from .settings import (
     WHOLE,
     dataset_keys,
 )
-from .common import AuthError, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str
+from .common import AuthError, EMP_NO_RE, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str, to_int
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
     split_groups,
@@ -799,7 +800,7 @@ class Store:
                             continue
                         # WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · (수동) 가중치는 PM 만 — 일정은 하위에서 계산되어 보지 않음
                         if key == "wbsData" and allows(user["role"], "upperLock") and not (user["role"] == "LEAD" and cfg_now.get("leadUpperEdit")):
-                            n = int(cfg_now.get("upperLevel") or PERM["upperLevel"])
+                            n = to_int(cfg_now.get("upperLevel")) or PERM["upperLevel"]
                             if upper_changed(incoming if isinstance(incoming, list) else [], server_parts.get(p) or [], n,
                                              cfg_now.get("wbsWeightMode") == "MANUAL"):
                                 blocked.append(f"{key}[{p}] (상위 레벨)")
@@ -824,8 +825,8 @@ class Store:
                             continue
                         if key == "projectUsers":
                             incoming = cls._sanitize_user_row(user, p, incoming, server_parts.get(p), pid)
-                            if incoming == "BLOCK":
-                                blocked.append(f"{key}[{p}]")
+                            if isinstance(incoming, str):   # 막은 까닭
+                                blocked.append(f"{key}[{p}]" + (f" ({incoming[6:]})" if incoming.startswith("BLOCK:") else ""))
                                 continue
                         # 행 단위 규칙: 자기 등록만 지우기 · 남의 회의는 내 Action Item 만 · 남의 글은 댓글만 … — 남의 행은 서버 값 그대로
                         incoming, reverted = row_filter(key, user, incoming, server_parts.get(p))
@@ -920,7 +921,9 @@ class Store:
         """[v3.0.0] 사용자 정보는 프로젝트별 (계정·암호는 하나):
         - 이 프로젝트에서 바뀌는 것은 그 프로젝트의 참여 정보(projectRoles[pid] = 역할·담당·부서)와 이름·언어·암호 초기화뿐
         - 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정 삭제)
-        - 다른 프로젝트에만 있는 멤버 ID은 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)"""
+        - 다른 프로젝트에만 있는 멤버 ID은 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
+        - 관리자 계정은 관리자만 고침 · 암호는 계정 하나를 여러 프로젝트가 함께 쓰므로, 다른 프로젝트에도 참여하는 멤버는 관리자만 바꿈
+          (PM 이 남의 암호를 정해 관리자나 다른 프로젝트 PM 으로 들어가지 못하게)"""
         is_admin = user.get("baseRole", user["role"]) == "SYS_ADMIN"
         manager = user["role"] in MANAGER_ROLES
         stored_admin = is_sys_admin(stored)
@@ -935,6 +938,9 @@ class Store:
                 return None  # 마지막 프로젝트에서 빠지면 계정 삭제
             return dict(stored, projectRoles=pr)
         row = dict(incoming)
+        own = str(part).lower() == str(user.get("empNo", "")).lower()
+        if stored_admin and not is_admin:
+            return "BLOCK:관리자 계정은 관리자만 고칩니다"
         if stored and not stored_admin and not membership(stored, pid) and not is_admin:
             return "BLOCK"  # 다른 프로젝트 사용자를 이 프로젝트에서 덮어쓰기 방지
         # 관리자 지정·해제는 관리자만
@@ -960,6 +966,9 @@ class Store:
         reset = bool(row.pop("pwdReset", False)) and manager
         incoming_pwd = str(row.pop("pwdHash", "") or "")
         row.pop("pwdTemp", None)
+        if (reset or is_client_hash(incoming_pwd)) and manager and not is_admin and not own \
+                and [k for k in Store._clean_project_roles((stored or {}).get("projectRoles")) if k != pid]:
+            return "BLOCK:다른 프로젝트에도 참여하는 멤버라 암호는 관리자만 바꿉니다"
         if reset:
             row["pwdHash"] = ""  # 관리자/PM 암호 초기화 → 기본값(1234), 다음 멤버 선택 시 변경 필수
             row["pwdTemp"] = False
@@ -1030,6 +1039,7 @@ class Store:
                     cls._write_mirror(cur, {"projectConfig"}, other)
             keys.add("projectConfig")
         get = lambda k: (cls._read_dataset(cur, dkey(pid, k))[0] or [])  # noqa: E731
+        txt = lambda r, f: "" if r.get(f) is None else r.get(f)  # noqa: E731 — 빈 값(null)이 NOT NULL 칸 · 다음 저장을 막지 않게
         num = lambda v: float(v or 0) if str(v or "0").replace(".", "", 1).replace("-", "", 1).isdigit() else 0.0  # noqa: E731
         if keys & {"projectConfig", "standardDeliverablesMeta"}:
             cfg = cls._read_dataset(cur, dkey(pid, "projectConfig"))[0] or {}
@@ -1038,7 +1048,7 @@ class Store:
             cur.execute(
                 "INSERT INTO TB_WBS_CONFIG VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (pid, cfg.get("projectStartDate", ""), cfg.get("projectEndDate", ""), cfg.get("reportDate", ""),
-                 int(cfg.get("weekStartDay", 5) or 5), theme, json.dumps(cfg.get("holidays", []), ensure_ascii=False),
+                 to_int(cfg.get("weekStartDay"), 5), theme, json.dumps(cfg.get("holidays", []), ensure_ascii=False),
                  json.dumps(get("standardDeliverablesMeta"), ensure_ascii=False), json.dumps(cfg, ensure_ascii=False),
                  json.dumps(Store.public_value("projectUsers", cls._read_dataset(cur, "projectUsers")[0] or []), ensure_ascii=False), now_str()),
             )
@@ -1053,18 +1063,18 @@ class Store:
         # 서브시스템으로 나눈 표 — 저장한 파티션(서브시스템)만 지우고 다시 넣음. 순서 번호 = 파티션 순서 × 100000 + 그 안 순서
         mirrors = {
             "wbsData": ("TB_WBS_TASK", lambda seq, t: "INSERT INTO TB_WBS_TASK VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        lambda seq, t: (pid, seq, t.get("id", ""), int(t.get("level") or 1), t.get("system", ""), t.get("name", ""),
-                                        num(t.get("weight")), t.get("reqId", ""), t.get("pStart", ""), t.get("pEnd", ""),
-                                        t.get("aStart", ""), t.get("aEnd", ""), num(t.get("pProg")), num(t.get("aProg")), t.get("output", ""), t.get("status", ""))),
+                        lambda seq, t: (pid, seq, txt(t, "id"), to_int(t.get("level")) or 1, txt(t, "system"), txt(t, "name"),
+                                        num(t.get("weight")), txt(t, "reqId"), txt(t, "pStart"), txt(t, "pEnd"),
+                                        txt(t, "aStart"), txt(t, "aEnd"), num(t.get("pProg")), num(t.get("aProg")), txt(t, "output"), txt(t, "status"))),
             "deliverablesData": ("TB_WBS_DELIVERABLE", lambda seq, d: "INSERT INTO TB_WBS_DELIVERABLE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                                 lambda seq, d: (pid, seq, d.get("round", ""), d.get("system", ""), d.get("phase", ""), d.get("name", ""), d.get("dueDate", ""),
-                                                 d.get("doneDate", ""), d.get("status", ""), d.get("owner", ""), d.get("note", ""))),
+                                 lambda seq, d: (pid, seq, txt(d, "round"), txt(d, "system"), txt(d, "phase"), txt(d, "name"), txt(d, "dueDate"),
+                                                 txt(d, "doneDate"), txt(d, "status"), txt(d, "owner"), txt(d, "note"))),
             "reqMasterData": ("TB_WBS_REQ", lambda seq, r: "INSERT INTO TB_WBS_REQ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                              lambda seq, r: (pid, r.get("id", ""), r.get("system", ""), r.get("name", ""), r.get("type", ""), r.get("priority", ""),
-                                              r.get("accept", ""), r.get("status", ""), seq)),
+                              lambda seq, r: (pid, txt(r, "id"), txt(r, "system"), txt(r, "name"), txt(r, "type"), txt(r, "priority"),
+                                              txt(r, "accept"), txt(r, "status"), seq)),
             "vocData": ("TB_WBS_VOC", lambda seq, v: "INSERT INTO TB_WBS_VOC VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        lambda seq, v: (pid, v.get("id", ""), v.get("system", ""), v.get("priority", ""), v.get("title", ""), v.get("requester", ""),
-                                        v.get("regDate", ""), v.get("dueDate", ""), v.get("status", ""), v.get("action", ""), seq)),
+                        lambda seq, v: (pid, txt(v, "id"), txt(v, "system"), txt(v, "priority"), txt(v, "title"), txt(v, "requester"),
+                                        txt(v, "regDate"), txt(v, "dueDate"), txt(v, "status"), txt(v, "action"), seq)),
         }
         for k, (table, sql, vals) in mirrors.items():
             if k not in keys:
@@ -1116,6 +1126,27 @@ class Store:
     def get_project(cls, pid):
         return next((p for p in cls.list_projects() if p["id"] == pid), None)
 
+    @staticmethod
+    def new_project_id(used):
+        """내부 번호: 다시 쓰지 않고 다른 PC · 서버에서 만든 것과도 겹치지 않음 (화면 ProjectContext.newId 와 같은 꼴).
+        사람이 보고 바꾸는 번호는 약칭(projectConfig.fileCode) — 내부 번호는 저장 열쇠라 바꾸지 않음"""
+        while True:
+            pid = f"PRJ_{format(int(time.time() * 1000), 'X')}_{uuid.uuid4().hex[:6].upper()}"
+            if pid not in used:
+                return pid
+
+    @classmethod
+    def project_codes(cls, pids):
+        """{프로젝트: 약칭} — 프로젝트 목록 표시용"""
+        with READ_NO_LOCK:
+            conn = cls.connect()
+            conn.execute("BEGIN")
+            try:
+                cur = conn.cursor()
+                return {p: str((cls._read_view(cur, dkey(p, "projectConfig"))[0] or {}).get("fileCode") or "") for p in pids}
+            finally:
+                conn.close()
+
     @classmethod
     def create_project(cls, user, req):
         name = str(req.get("name") or "").strip()[:100]
@@ -1131,17 +1162,16 @@ class Store:
             try:
                 cur = conn.cursor()
                 ids = [r[0] for r in cur.execute("SELECT PROJECT_ID FROM TB_PROJECT").fetchall()]
-                seq = 1
-                while f"P{seq:03d}" in ids:
-                    seq += 1
-                pid = f"P{seq:03d}"
+                pid = cls.new_project_id(ids)
                 src_cfg, src_subs, src_std = {}, [], None
                 if copy_from and copy_from in ids:
                     src_cfg = cls._read_dataset(cur, dkey(copy_from, "projectConfig"))[0] or {}
                     src_subs = cls._read_dataset(cur, dkey(copy_from, "subsystemsMeta"))[0] or []
                     src_std = cls._read_dataset(cur, dkey(copy_from, "standardDeliverablesMeta"))[0]
-                cfg = {k: v for k, v in src_cfg.items() if k not in ("milestones", "projectName", "projectStartDate", "projectEndDate", "reportDate")}
+                cfg = {k: v for k, v in src_cfg.items() if k not in DATASETS["projectConfig"]["copyDrop"]}
                 cfg.update({"projectName": name, "projectStartDate": start, "projectEndDate": end, "reportDate": start})
+                if req.get("code"):
+                    cfg["fileCode"] = str(req["code"]).strip()[:20]
                 # [v3.0.0] 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
                 subs_for_ch = src_subs if req.get("copySubsystems", True) else []
                 cfg["channels"] = ["전체"] + [str(x.get("code") or x.get("name")) for x in subs_for_ch if isinstance(x, dict) and (x.get("code") or x.get("name"))]
@@ -1185,6 +1215,8 @@ class Store:
         members = [str(m)[:30] for m in members][:500]
         if pid == DEFAULT_PROJECT:
             restricted, status = False, "ACTIVE"  # 기본 프로젝트는 항상 공개·사용 중
+        if not is_admin and p["status"] == "ARCHIVED":
+            raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
         if status != p["status"] and not is_admin:
             raise AuthError("보관/복원은 관리자만 할 수 있습니다.", 403)
         with DB_LOCK:
@@ -1237,7 +1269,7 @@ class Store:
     @classmethod
     def register_user(cls, new_user, pid=None):
         emp = str(new_user.get("empNo", "")).strip()
-        if not emp or len(emp) > 30 or not all(ch.isalnum() or ch in "_.-" for ch in emp):
+        if not EMP_NO_RE.match(emp):
             raise AuthError("멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요.", 400)
         pwd = str(new_user.get("pwdHash", "")).lower()
         if not is_client_hash(pwd) or hmac.compare_digest(pwd, DEFAULT_PWD_HASH):
@@ -1344,13 +1376,13 @@ class Store:
         return [{"id": r[0], "channel": r[1], "senderName": r[2], "senderEmpNo": r[3], "userRole": r[4], "message": r[5], "createdAt": r[6]} for r in rows]
 
     @classmethod
-    def chat_send(cls, user, channel, message, client_id, pid=DEFAULT_PROJECT):
-        msg_id = "CHAT-" + str(client_id or int(time.time() * 1000))
+    def chat_send(cls, user, channel, message, pid=DEFAULT_PROJECT):
+        msg_id = "CHAT-" + uuid.uuid4().hex   # 서버가 붙임 — 같은 때 보낸 글 · 다른 프로젝트 글을 덮지 않게
         created = now_str()
         with DB_LOCK:
             conn = cls.connect()
             try:
-                conn.execute("INSERT OR REPLACE INTO TB_WBS_CHAT (MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT, PROJECT_ID) "
+                conn.execute("INSERT INTO TB_WBS_CHAT (MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT, PROJECT_ID) "
                              "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (msg_id, channel, user["name"], user["empNo"], user["role"], message, created, pid))
                 conn.commit()
             finally:

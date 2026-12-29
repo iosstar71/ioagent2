@@ -31,7 +31,7 @@ Object.assign(WBSEngine, {
   // 최하위 Task 묶음의 가중 평균 계획 · 실적 (가중치가 모두 0 이면 같은 몫) — 단계별 · 요구사항별 진척 공통
   leafProgress(tasks) {
     const ws = tasks.map(t => this.wOf(t)), w = ws.reduce((a, x) => a + x, 0), all = w > 0 ? w : tasks.length;
-    const avg = k => all ? Math.round(tasks.reduce((s, t, i) => s + (parseFloat(t[k]) || 0) * (w > 0 ? ws[i] : 1), 0) / all) : 0;
+    const avg = k => all ? this.roundProg(tasks.reduce((s, t, i) => s + (parseFloat(t[k]) || 0) * (w > 0 ? ws[i] : 1), 0) / all) : 0;
     return { p: avg("pProg"), a: avg("aProg"), w, all };
   },
   // 단계별 진척표의 묶음: 같은 유형(SDLC 유형 · 개선과제 유형)끼리 → [{ kind, spec, systems }], 개선과제형은 맨 뒤

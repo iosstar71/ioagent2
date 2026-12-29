@@ -16,6 +16,18 @@ MANAGER_ROLES = set(shared_json("permissions.js", "PERM-JSON")["write"]["master"
 USER_SELF_FIELDS = {"name", "dept", "lang"}
 
 
+# 멤버 ID 규칙 — 가입 · 관리 화면 · 회사 로그인이 모두 이것만 씀
+EMP_NO_RE = re.compile(r"^[A-Za-z0-9_.\-]{2,30}$")
+
+
+def to_int(v, default=0):
+    """화면 · 파일에서 온 값 → 정수 (숫자가 아니면 default — 한 행의 잘못된 값으로 저장 전체가 멈추지 않게)"""
+    try:
+        return int(float(v))
+    except (TypeError, ValueError, OverflowError):
+        return default
+
+
 class SecurityError(Exception):
     """보안 정책 위반"""
 

@@ -231,9 +231,9 @@ const SmartMergeCenter = {
       if (cat === "BASIC") {
         if (k === "systemTitle" && val) projectConfig.systemTitle = val;
         if (k === "projectName" && val) projectConfig.projectName = val;
-        if (k === "projectStartDate" && val) projectConfig.projectStartDate = ExcelSync.normalizeDate(val);
-        if (k === "projectEndDate" && val) projectConfig.projectEndDate = ExcelSync.normalizeDate(val);
-        if (k === "reportDate" && val) projectConfig.reportDate = ExcelSync.normalizeDate(val);
+        if (k === "projectStartDate" && val) projectConfig.projectStartDate = ExcelSync.readDate(val) || projectConfig.projectStartDate;
+        if (k === "projectEndDate" && val) projectConfig.projectEndDate = ExcelSync.readDate(val) || projectConfig.projectEndDate;
+        if (k === "reportDate" && val) projectConfig.reportDate = ExcelSync.readDate(val) || projectConfig.reportDate;
         if (k === "weekStartDay" && val) { const w = parseInt(val, 10); projectConfig.weekStartDay = isNaN(w) ? 5 : w; }   // 0 = 일요일
         if (k === "packageStamp" && val) { projectConfig.packageStamp = String(val); projectConfig.packageBy = String(r.extra1 || ""); }
         if (k === "weekNumbering" && val) { const [basis, multiYear, ...f] = String(val).split("|"); projectConfig.weekNumbering = { basis: basis === "PROJECT" ? "PROJECT" : "ANNUAL", multiYear: multiYear === "CONTINUE" ? "CONTINUE" : "PREFIX", format: f.join("|") || '"W"w' }; }
@@ -444,7 +444,7 @@ const SmartMergeCenter = {
       NoticeCommManager.cleanObsoleteChannelData();
         ExcelSync._ensureWbsAndSubsystemsIntegrity();
         this.syncConfigInputs();
-        rebuildAll(true);
+        rebuildAll();
         showToast(`[통합 JSON(${targetScope}) 병합 완료]\n• 백업 생성: ${backupName}`);
       } else {
         const collabApplied = this._applyCollabSheets(await ExcelSync._parseUploadedFile(file), targetScope);
@@ -456,17 +456,17 @@ const SmartMergeCenter = {
             const rows = this._extractRowsFromSheets(sheets, k);
             if (rows.length) this._mergeWorkArrayData(k, rows, "ALL");
           });
-          rebuildAll(true);
+          rebuildAll();
         } else if (targetScope === "ALL") {
           await ExcelSync.importMasterWorkbook({ target: { files: [file], value: "" } });
           normalizeAndDeduplicateSubsystems();
       NoticeCommManager.cleanObsoleteChannelData();
-          rebuildAll(true);
+          rebuildAll();
         } else {
           await ExcelSync.importSubsystemWorkbook({ target: { files: [file], value: "" } }, targetScope);
           normalizeAndDeduplicateSubsystems();
       NoticeCommManager.cleanObsoleteChannelData();
-          rebuildAll(true);
+          rebuildAll();
         }
       }
       this.refreshMergeUiPermissions();

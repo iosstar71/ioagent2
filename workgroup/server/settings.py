@@ -58,7 +58,7 @@ def _read_app_config(base_dir):
     if not path.exists():
         path = pathlib.Path(base_dir) / "app.ini"  # v3.5.0 이하 위치
     if path.exists():
-        cp = configparser.ConfigParser(inline_comment_prefixes=(";", "#"))
+        cp = configparser.ConfigParser(interpolation=None)   # 값 안의 % · # · ; 는 글자 그대로 (설명은 줄 처음의 ; 만)
         cp.read(path, encoding="utf-8-sig")
         for section in cp.sections():
             for k, v in cp.items(section):

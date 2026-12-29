@@ -49,8 +49,9 @@ var DataRegistry = {
     switch (key) {
       case "projectConfig":
         if (typeof val === "object") {
-          projectConfig = Object.assign({}, projectConfig, val);
-          if (!val.uiTheme) delete projectConfig.uiTheme;  // 다른 프로젝트의 테마가 남지 않게
+          // 처음 기본값 + 받은 값 — 지금 화면 값에 얹으면 저장본에서 지운 칸 · 다른 프로젝트의 칸이 남음
+          if (!this._configDefault) this._configDefault = this.clone(projectConfig);
+          projectConfig = Object.assign(this.clone(this._configDefault), val);
           if (typeof ThemeScope !== "undefined") ThemeScope.apply();
         }
         break;

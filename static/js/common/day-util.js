@@ -6,6 +6,19 @@
 var DayUtil = {
   // 날짜 → "YYYY-MM-DD" (이 PC 의 날짜 그대로 — toISOString 은 세계 표준시라 한국에서는 오전 9시 전에 하루 밀림)
   iso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
+  // "YYYY-MM-DD" → 그날 0시 (이 PC 의 날짜) — new Date("YYYY-MM-DD") 는 세계 표준시 0시라 미국 등에서는 전날 · 요일이 달라짐
+  day(iso) { return new Date(String(iso || "").slice(0, 10) + "T00:00:00"); },
+  // 사람이 쓴 날짜 글자(엑셀 · 붙여넣기) → "YYYY-MM-DD", 빈 값 · "-" → "", 읽을 수 없거나 없는 날짜(2월 31일 · 미정) → null
+  //  2026-06-01 · 2026.6.1 · 2026년 6월 1일 · 20260601 · 26-06-01 · 엑셀 날짜 숫자(46174). 뒤에 요일 · 시각이 붙어도 됨
+  parse(v) {
+    const s = String(v === null || v === undefined ? "" : v).trim();
+    if (!s || s === "-") return "";
+    if (/^\d{5}(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000) return new Date((Math.floor(+s) - 25569) * 86400000).toISOString().slice(0, 10);
+    const m = /^(\d{4})(\d{2})(\d{2})$/.exec(s) || /^(\d{4}|[2-9]\d)\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})(?!\d)/.exec(s);
+    if (!m) return null;
+    const p = n => String(+n).padStart(2, "0"), iso = `${m[1].length === 2 ? "20" + m[1] : m[1]}-${p(m[2])}-${p(m[3])}`, d = this.day(iso);
+    return !isNaN(d.getTime()) && this.iso(d) === iso ? iso : null;
+  },
   // 프로젝트 시간대 (app.ini 의 timezone: "Asia/Seoul" 또는 "+09:00") — 비우면 이 PC 의 시간대.
   // 해외 멤버도 같은 '오늘' · 주차 · 지연 판정을 보도록 '지금'은 모두 여기서 얻음 (날짜 더하기 등 계산은 시간대와 무관)
   //  프로젝트마다 고를 수 있음(프로젝트 설정 > 기본정보 — projectConfig.timezone), 비우면 app.ini 값
@@ -58,7 +71,7 @@ var DayUtil = {
   clock() { return this.stamp().slice(11); },
   addDays(iso, n) {
     if (!iso) return "";
-    const d = new Date(iso + "T00:00:00");
+    const d = this.day(iso);
     d.setDate(d.getDate() + n);
     return this.iso(d);
   },

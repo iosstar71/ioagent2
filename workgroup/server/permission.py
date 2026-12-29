@@ -3,6 +3,7 @@
 
 import re
 
+from .common import to_int
 from .settings import DATASETS, DEFAULT_PROJECT, WHOLE, dataset_keys, shared_json
 
 
@@ -460,7 +461,7 @@ def scope_view(key, rows, revs, user, cfg, deps=None):
         for r in rows:
             if not isinstance(r, dict) or str(r.get("id")) in mine_ids:
                 continue
-            if int(r.get("level") or 0) == 1 or str(r.get("id")) in want:
+            if to_int(r.get("level")) == 1 or str(r.get("id")) in want:
                 refs.append(dict({f: r[f] for f in REF_FIELDS if f in r}, _ref=True))
             else:   # 「프로젝트 전체 공정률」을 기준일로 다시 계산할 숫자만 (이름 · 담당자 없이)
                 refs.append(dict({f: r[f] for f in REF_LITE if f in r}, _ref=True, _refLite=True))
@@ -473,7 +474,7 @@ def upper_changed(rows_in, rows_db, level, check_weight) -> bool:
     def pick(rows):
         out = {}
         for r in rows or []:
-            if isinstance(r, dict) and not r.get("_ref") and 1 <= int(r.get("level") or 0) <= level:
+            if isinstance(r, dict) and not r.get("_ref") and 1 <= to_int(r.get("level")) <= level:
                 # WBS 번호로 맞춤 — _uid 는 화면이 붙이는 값이라 예전에 저장된 행(엑셀 · 초기 자료)에는 없을 수 있음
                 out[str(r.get("id"))] = (str(r.get("name") or ""), float(r.get("weight") or 0) if check_weight else 0)
         return out

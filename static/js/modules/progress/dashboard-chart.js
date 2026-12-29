@@ -252,9 +252,9 @@ const DashboardChart = {
       if (targetTasks.length === 0) targetTasks = wbsData.filter(d => d.system === selectedSystem && d.level === 1);
     }
 
-    let minDate = new Date(DayUtil.prjStart()), maxDate = new Date(DayUtil.prjEnd());
+    let minDate = DayUtil.day(DayUtil.prjStart()), maxDate = DayUtil.day(DayUtil.prjEnd());
 
-    const repDate = new Date(reportDateStr || DayUtil.rep());
+    const repDate = DayUtil.day(reportDateStr || DayUtil.rep());
     const targetStartDay = parseInt(weekStartDayArg !== undefined ? weekStartDayArg : (projectConfig && projectConfig.weekStartDay), 10);
     const validStartDay = isNaN(targetStartDay) ? 5 : targetStartDay;
 

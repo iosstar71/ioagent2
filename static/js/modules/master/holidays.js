@@ -74,8 +74,8 @@ function getKoreanNationalHolidays(startYear, endYear) {
 
 function updateKoreanHolidays(showAlert = false) {
   const customHolidays = projectConfig.holidays.filter(h => h.type === "CUSTOM");
-  const startY = new Date(projectConfig.projectStartDate).getFullYear() || 2026;
-  const endY = new Date(projectConfig.projectEndDate).getFullYear() || 2026;
+  const startY = DayUtil.day(projectConfig.projectStartDate).getFullYear() || 2026;
+  const endY = DayUtil.day(projectConfig.projectEndDate).getFullYear() || 2026;
 
   const national = getKoreanNationalHolidays(Math.min(startY, endY), Math.max(startY, endY));
   if (Math.max(startY, endY) > HOLIDAY_BUILTIN_UNTIL) {

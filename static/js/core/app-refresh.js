@@ -75,13 +75,12 @@ function syncGlobalDate(newDate) {
 }
 
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)
-function rebuildAll(forceImmediateSave = false) {
+function rebuildAll() {
   Partition.touch();   // 다시 계산하며 행을 고침 → 비교 글을 새로
   Who.toIds();   // 입력 · 붙여넣기 · 엑셀로 들어온 사람 이름 → 멤버 ID (이미 ID 면 그대로)
   WBSEngine.fillDelivPhases(deliverablesData);   // 산출물 단계 ↔ 표준 단계 (붙여넣기 · 엑셀 · 유형 바꾸기 뒤)
   const migrated = Migrate.project();   // 예전 자료 형식 변환 (core/migrate.js)
-  if (migrated) forceImmediateSave = true;
-  MasterSyncEngine.syncAll(false, "rebuildAll", forceImmediateSave);
+  MasterSyncEngine.syncAll(false, "rebuildAll");
   HomeScreenManager.render();
   if (document.getElementById("tab-defects")?.classList.contains("active")) DefectList.render();
   if (document.getElementById("tab-patch")?.classList.contains("active")) PatchList.render();

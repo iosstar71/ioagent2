@@ -168,12 +168,12 @@ async function main() {
       subsystemsMeta = [{ domain: "기본분야", code: "W1", name: "W1", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }, { domain: "기본분야", code: "W2", name: "W2", type: "SDLC", sdlcCode: "SDLC_COMPACT", weight: 50, pm: "" }];
       wbsData = [{ id: "1", level: 1, system: "W1", name: "W1 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "1.1", level: 2, system: "W1", name: "W1 설계", weight: 100, pProg: 0, aProg: 0 },
                  { id: "2", level: 1, system: "W2", name: "W2 공정", weight: 100, pProg: 0, aProg: 0 }, { id: "2.1", level: 2, system: "W2", name: "W2 설계", weight: 100, pProg: 0, aProg: 0 }];
-      rebuildAll(true); persistChanges(true);
+      rebuildAll(); persistChanges();
       await new Promise(r => setTimeout(r, 300));
       for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await AdminMemberList._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
     });
     // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
-    await pm.evaluate(() => { staffingData.push(StaffList.newRow({ name: "인력시험", subsystem: "W1" })); persistChanges(true); return SyncManager.save(null, { notify: false }); });
+    await pm.evaluate(() => { staffingData.push(StaffList.newRow({ name: "인력시험", subsystem: "W1" })); persistChanges(); return SyncManager.save(null, { notify: false }); });
     const today = await pm.evaluate(() => DayUtil.today().replace(/-/g, ""));
     const pkg1 = await grab(pm, 'Exchange.send()');
     const j1 = JSON.parse(pkg1.text);
@@ -196,7 +196,7 @@ async function main() {
     const pmMenu = await menuOf(pm), waMenu = await menuOf(wa);
     check("[🤝 주고받기] menu is the same for PM and member: send file · apply received file · data management", pmMenu === "Exchange.send,Exchange.pick,LocalPkg.toMerge" && waMenu === pmMenu, JSON.stringify({ pmMenu, waMenu }));
     // 멤버: 담당 W1 을 고쳐 보낼 파일
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 수정)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 수정)"; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); });
     const mine = await grab(wa, 'Exchange.send()');
     const jm = JSON.parse(mine.text);
     check("Member's file: master copy from PL · own W1 with the member's own password info; the edited row carries a newer change time",
@@ -211,19 +211,19 @@ async function main() {
       ap.shown === "flex" && ap.picks === "W1" && !ap.settings && !ap.down && ap.upd === 1 && ap.add === 0 && ap.dels === 0 && pa.w1 === "W1 설계 (가작업 수정)" && pa.w2 === "W2 설계" && pa.pwd, JSON.stringify({ ap, pa }));
     // PM 이 나중에 W1 을 고치고 행을 더함 → 예전 멤버 파일을 다시 적용: 내 것이 더 새로운 행은 유지, 내 쪽에만 있는 행은 삭제 후보 (체크해야 지움)
     await pm.waitForTimeout(1100);
-    await pm.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (PM 나중 수정)"; wbsData.push({ id: "1.2", level: 2, system: "W1", name: "W1 PM 추가", weight: 0, pProg: 0, aProg: 0 }); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    await pm.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (PM 나중 수정)"; wbsData.push({ id: "1.2", level: 2, system: "W1", name: "W1 PM 추가", weight: 0, pProg: 0, aProg: 0 }); rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); });
     const kp = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const pl = Exchange.plan(); const r = { keep: pl.wbsData.keep, upd: pl.wbsData.upd, dels: pl.wbsData.dels.map(d => d.label).join() };
       await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.w1 = wbsData.find(t => t.id === "1.1").name; r.kept = !!wbsData.find(t => t.id === "1.2");
       await Exchange.open(new File([t], "wg_a.json")); Exchange.toggleDel(Exchange.plan().wbsData.dels[0].id, true); Exchange.toggleSettings(true); await Exchange.apply(); await new Promise(x => setTimeout(x, 700)); r.gone = !wbsData.find(t => t.id === "1.2");
-      r.staff = staffingData.map(x => x.name).join(); staffingData.length = 0; persistChanges(true); await SyncManager.save(null, { notify: false }); return r; }, mine.text);
+      r.staff = staffingData.map(x => x.name).join(); staffingData.length = 0; persistChanges(); await SyncManager.save(null, { notify: false }); return r; }, mine.text);
     check("Applying an older file keeps my newer rows; my extra rows are deletion candidates, kept unless ticked (ticked = removed)",
       kp.keep >= 1 && kp.upd === 0 && /1\.2/.test(kp.dels) && kp.w1 === "W1 설계 (PM 나중 수정)" && kp.kept && kp.gone, JSON.stringify(kp));
     check("Staffing stays with PM · PMO: not in the sent file, PL has neither the data nor the menu, applying a PL file with project settings keeps the PM's rows",
       j1.data.staffingData === undefined && wst.staff === 0 && !wst.staffMenu && kp.staff === "인력시험", JSON.stringify({ wst, kp }));
     // PM → 멤버: W2 · 프로젝트 설정을 고치고 wg_b 암호를 초기화한 파일 → 멤버 PC 는 내 담당 W1 만 빼고 받음, 초기화 표시도 받음
-    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; projectConfig.xchTest = "PM 설정"; const b = projectUsers.find(x => x.empNo === "wg_b"); b.pwdHash = ""; b.pwdTemp = false; b.pwdReset = true; b.pwdAt = AuthManager.pwdStamp(); rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    await pm.evaluate(async () => { wbsData.find(t => t.id === "2.1").name = "W2 설계 (PM 수정)"; projectConfig.xchTest = "PM 설정"; const b = projectUsers.find(x => x.empNo === "wg_b"); b.pwdHash = ""; b.pwdTemp = false; b.pwdReset = true; b.pwdAt = AuthManager.pwdStamp(); rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); });
     const pkgDown = await grab(pm, 'Exchange.send()');
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 2차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 2차)"; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); });
     const wd = await wa.evaluate(async t => { await Exchange.open(new File([t], "pm.json")); const c = Exchange._ctx, r = { picks: [...c.picks].join(), settings: c.settings, down: c.down };
       await Exchange.apply(); await new Promise(x => setTimeout(x, 900)); const b = projectUsers.find(x => x.empNo === "wg_b");
       return Object.assign(r, { w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, cfg: projectConfig.xchTest, resetB: !!(b && b.pwdReset) }); }, pkgDown.text);
@@ -247,7 +247,7 @@ async function main() {
     await assignW1W2();
     const perm = await wa.evaluate(() => ({ own: Permission.ownSubsystems().join(), w1: Permission.canWriteSubsystem("W1"), w2: Permission.canWriteSubsystem("W2"), w3: Permission.canWriteSubsystem("W3") }));
     check("A member can own several subsystems (W1,W2): both writable, others not", pmA === "W1,W2" && perm.own === "W1,W2" && perm.w1 && perm.w2 && !perm.w3, JSON.stringify({ pmA, perm }));
-    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 5차)"; wbsData.find(t => t.id === "2.1").name = "W2 설계 (가작업 5차)"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); });
+    await wa.evaluate(async () => { wbsData.find(t => t.id === "1.1").name = "W1 설계 (가작업 5차)"; wbsData.find(t => t.id === "2.1").name = "W2 설계 (가작업 5차)"; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); });
     const multi = await grab(wa, 'Exchange.send()');
     const jmu = JSON.parse(multi.text);
     const mu = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a_W1W2.json")); const r = { picks: [...Exchange._ctx.picks].sort().join() }; await Exchange.apply(); await new Promise(x => setTimeout(x, 900));
@@ -265,9 +265,9 @@ async function main() {
       const root = await navigator.storage.getDirectory();
       for await (const [n] of root.entries()) await root.removeEntry(n, { recursive: true });
       SaveFolder._loaded = true; SaveFolder.handle = root; SaveFolder._wsOf = null; await SaveFolder._put(root);
-      wbsData.find(t => t.id === "2.1").name = "W2 저장 1"; rebuildAll(true); persistChanges(true);
+      wbsData.find(t => t.id === "2.1").name = "W2 저장 1"; rebuildAll(); persistChanges();
       await SyncManager.save(null, { notify: true, forceFile: true }); await new Promise(r => setTimeout(r, 600));
-      wbsData.find(t => t.id === "2.1").name = "W2 저장 2"; rebuildAll(true); persistChanges(true);
+      wbsData.find(t => t.id === "2.1").name = "W2 저장 2"; rebuildAll(); persistChanges();
       await SyncManager.save(null, { notify: true, forceFile: true }); await new Promise(r => setTimeout(r, 600));
       const name = SaveFolder.fileName(), pd = await root.getDirectoryHandle("projects");
       const j = JSON.parse(await (await (await pd.getFileHandle(name)).getFile()).text());
@@ -284,13 +284,13 @@ async function main() {
       const edit = async v => { const fh = await root.getFileHandle(name), j = JSON.parse(await (await fh.getFile()).text()); j.data.wbsData.find(x => x.id === "2.1").name = v; j.exportedAt = new Date().toISOString(); await wait(20); const w = await fh.createWritable(); await w.write(JSON.stringify(j)); await w.close(); };
       await edit("밖에서 고침 1"); await SyncManager.refresh(null, { skipConfirm: true, silent: true }); await wait(300);
       o.read = wbsData.find(x => x.id === "2.1").name;
-      wbsData.find(x => x.id === "2.1").name = "W2 저장 3"; rebuildAll(true); persistChanges(true);
+      wbsData.find(x => x.id === "2.1").name = "W2 저장 3"; rebuildAll(); persistChanges();
       await SyncManager.save(null, { notify: true }); await wait(600);
       const shown = () => { const m = document.getElementById("syncAskModal"); return !!m && getComputedStyle(m).display === "flex"; };
       o.askedAfterRead = shown();
       o.file = JSON.parse(await (await (await root.getFileHandle(name)).getFile()).text()).data.wbsData.find(x => x.id === "2.1").name;
       await edit("밖에서 고침 2");
-      wbsData.find(x => x.id === "2.1").name = "W2 저장 4"; rebuildAll(true); persistChanges(true);
+      wbsData.find(x => x.id === "2.1").name = "W2 저장 4"; rebuildAll(); persistChanges();
       await SyncManager.save(null, { notify: true }); await wait(600);
       o.asked = shown() && /밖에서 바뀌었/.test(document.getElementById("syncAskModal").textContent);
       const keep = [...document.querySelectorAll("#syncAskBtns button")].find(b => /덮어쓰기/.test(b.textContent)); if (keep) keep.click(); await wait(600);
@@ -364,7 +364,7 @@ async function main() {
       const rows = [...document.querySelectorAll("#backupHistoryTableBody tr")];
       o.listed = rows.some(r => /시험지점/.test(r.textContent));
       o.notInBrowser = !(BackupHistoryManager.snapshots || []).some(x => x.actionType === "시험지점");
-      t.name = "복원 전 고침"; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: true }); await wait(900);
+      t.name = "복원 전 고침"; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: true }); await wait(900);
       const pts = await FolderBackup.points(), snap = pts.find(x => x.reason === "시험지점");
       o.noPerSave = !pts.some(x => !/_\d{14}_/.test(x.name));
       FolderBackup.restore(snap.name); await wait(400);
@@ -457,7 +457,7 @@ async function main() {
           const o = { wrongStays: AuthManager.getCurrentUser().empNo === "viewer" };
           ReportView.edit(); await wait(300); document.getElementById("promptDialogField").value = "보고E2E1"; closePromptDialog(true); await wait(2500);
           o.edit = AuthManager.getCurrentUser().empNo === "report" && Permission.role() === "PM" && GShell.allowed("tab-master") && getComputedStyle(document.getElementById("btnHeaderSaveAll")).display !== "none";
-          wbsData.find(t => t.id === id).name = "보고 중 고친 Task"; rebuildAll(true); persistChanges(true);
+          wbsData.find(t => t.id === id).name = "보고 중 고친 Task"; rebuildAll(); persistChanges();
           await SyncManager.save(null, { notify: true }); await wait(800);
           let got = null; const og = ExcelSync._triggerDownload; ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
           await ReportView.download(); for (let i = 0; i < 50 && !got; i++) await wait(100); ExcelSync._triggerDownload = og;
@@ -472,7 +472,7 @@ async function main() {
           const o = { allPicked: Exchange._ctx.picks.size === Exchange._ctx.subs.length && Exchange._ctx.settings };
           const b = [...document.querySelectorAll("#xchModal button")].find(x => /적용/.test(x.textContent) && x.className.includes("primary")); if (b) b.click(); await wait(1500);
           o.applied = wbsData.find(t => t.id === id).name === "보고 중 고친 Task";
-          wbsData.find(t => t.id === id).name = keep; rebuildAll(true); persistChanges(true); await SyncManager.save(null, { notify: false }); await wait(500);
+          wbsData.find(t => t.id === id).name = keep; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); await wait(500);
           return o;
         }, [ed.json, ex.leaf, ex.keep]));
       }
@@ -509,7 +509,7 @@ async function main() {
         { level: 3, system: "A", name: "a11", weight: 30, pStart: "2026-11-01", pEnd: "2026-11-10", aProg: 100 }, { level: 3, system: "A", name: "a12", weight: 30, pStart: "2026-11-11", pEnd: "2026-11-30", aProg: 0 },
         { level: 2, system: "A", name: "a2", weight: 40, pStart: "2026-11-01", pEnd: "2026-11-30", aProg: 50 },
         { level: 1, system: "B", name: "B", weight: 100 }, { level: 2, system: "B", name: "b1", weight: 100, pStart: "2026-11-01", pEnd: "2026-11-30", aProg: 0 }];
-      rebuildAll(true); GShell.go("tab-wbs");
+      rebuildAll(); GShell.go("tab-wbs");
     });
     await wc.waitForTimeout(600);
     const W = () => wc.evaluate(() => { const g = n => wbsData.find(t => t.name === n); return { a1: g("a1").weight, a11: g("a11").weight, a12: g("a12").weight, a2: g("a2").weight,
@@ -669,7 +669,7 @@ async function main() {
         { level: 3, system: "A", name: "t3", weight: 20, pStart: "2026-11-10", pEnd: "2026-11-17" },
         { level: 3, system: "A", name: "t4", weight: 15, pStart: "2026-11-25", pEnd: "2026-11-30" },
         { level: 3, system: "A", name: "t5", weight: 15, pStart: "2026-11-01", pEnd: "2026-11-12", aStart: "2026-11-20" }];
-      rebuildAll(true); GShell.go("tab-wbs");
+      rebuildAll(); GShell.go("tab-wbs");
       const f = document.getElementById("wbsSubsystemFilter"); if (f) f.value = "ALL";
     });
     await wc.waitForTimeout(800);
@@ -683,7 +683,7 @@ async function main() {
     const chips = await wc.evaluate(() => {
       wbsData.find(t => t.name === "t4").pStart = "2026-11-28";   // 토요일 → 휴일
       wbsData.find(t => t.name === "t3").weight = 25;              // 가중치 합 오류
-      rebuildAll(true);
+      rebuildAll();
       const c = id => { const e = document.getElementById(id); return getComputedStyle(e).display === "none" ? "" : e.textContent; };
       const col = sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).borderTopColor : ""; };
       const g = document.getElementById("wbsErrGroup");
@@ -1169,7 +1169,7 @@ async function main() {
     const rq = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
       o.subTabs = ["meetingSubTabs", "rpTabs"].every(id => { const e = document.getElementById(id); return e && e.classList.contains("master-subtab-bar") && !e.closest(".sub-header-bar"); });
-      o.noAuto = SyncManager.isAutoSave() === false;
+      { const v = wbsData[0].name; wbsData[0].name = v + "!"; persistChanges(); await new Promise(r => setTimeout(r, 600)); o.noAuto = SyncManager.isDirty(["wbsData"]); wbsData[0].name = v; persistChanges(); }
       await SyncManager.save(null, { notify: false });
       const before = JSON.stringify(reqMasterData || []);
       reqMasterData = (reqMasterData || []).concat([{ id: "REQ-RV", system: "A", name: "revert me", status: "대기" }]); persistChanges();
@@ -1652,7 +1652,7 @@ async function main() {
       return o;
     });
     check("Meeting form escapes subsystem names; [new project] in the work-file chip menu opens the new / sample project window",
-      esc.opt && esc.noTag && esc.wizard === true && /^\d{8}-\d{2}$/.test(esc.code) && esc.code.startsWith(esc.today), JSON.stringify(esc));
+      esc.opt && esc.noTag && esc.wizard === true && /^\d{6}-\d{6}$/.test(esc.code) && esc.code.startsWith(esc.today.slice(2)), JSON.stringify(esc));
     // 암호 저장 형식: 새로 정한 암호는 PBKDF2 형식, 예전 형식(1차 해시 그대로)은 맞게 들어오면 그 자리에서 PBKDF2 로 바뀜
     const pw = await sx.evaluate(async () => {
       const o = {}, admin = ProjectContext.findAny("admin") || AuthManager.findUser("admin");
@@ -1883,6 +1883,9 @@ async function main() {
     check("External dependencies: thresholds in project settings, Excel-style paste (subsystems · work category split), detail panel", dp.rule && dp.paste && dp.panel, JSON.stringify(dp));
     check("Achievement limits: one setting for the screen, weekly report and PPT; a finished report keeps its own limits; reversed limits refused",
       dp.rate.length === 7 && dp.rate.every(Boolean), JSON.stringify(dp.rate));
+    // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
+    const rg = await sx.evaluate(require("./regress_check.js"));
+    Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

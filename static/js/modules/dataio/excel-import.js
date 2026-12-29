@@ -136,7 +136,9 @@ Object.assign(ExcelSync, {
       return list.length > 1 ? list.find(r => r.system === row.system) : list[0];
     };
     return (cells, colMap, index) => {
-      const raw = this._extractRowObject(kind, cells, colMap), row = raw && this._normalizeRowData(kind, raw, index);
+      const raw = this._extractRowObject(kind, cells, colMap);
+      Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
+      const row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
       const unseen = f => !(f in row) || (keys.has(f) && !(f in raw));
       if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
@@ -375,7 +377,7 @@ Object.assign(ExcelSync, {
 
       this._ensureWbsAndSubsystemsIntegrity();
       WBSEngine.fillPhaseKeys(wbsData);
-      rebuildAll(true);
+      rebuildAll();
       WbsPhaseMap.check([targetSys]);   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창
       BackupHistoryManager.renderBackupHistoryTable();
 

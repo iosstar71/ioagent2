@@ -71,6 +71,10 @@ function readZipEntry(file, name) {
 
 // 화면 준비 완료(멤버 선택 완료·잠금 화면 닫힘)까지 대기 — 계정 전환·프로젝트 전환은 화면을 다시 불러오므로 고정 대기 대신 사용
 // 프로젝트 전환은 페이지를 다시 읽음 — 고정 시간을 기다리면 다시 읽기가 늦을 때 옛 페이지에서 "준비됨"으로 보고 다음 단계가 깨짐
+// 이름으로 프로젝트의 내부 번호 (번호는 겹치지 않게 만들어져 미리 알 수 없음). 이름이 없으면 기본 프로젝트가 아닌 첫 번째
+async function pidOf(page, name) {
+  return page.evaluate(async name => { await ProjectManager.refreshList(); return ((ProjectContext.projects || []).find(p => p.id !== "DEFAULT" && (!name || p.name === name)) || {}).id; }, name);
+}
 async function switchProject(page, pid) {
   const nav = page.waitForNavigation({ timeout: 20000 }).catch(() => {});
   await page.evaluate(async pid => { if (!SyncManager.backend().inBrowser && SyncManager.isDirty()) await SyncManager.save(null, { notify: false }); await ProjectManager.switchTo(pid); }, pid).catch(() => {});
@@ -1012,7 +1016,7 @@ async function localMain() {
   check("v4.1: upload preview — rows outside the chosen subsystem are listed as excluded, [취소] changes nothing",
     mp41.file === mp41.before && mp41.apply === mp41.w1 && mp41.ign === mp41.file - mp41.w1 && mp41.after === mp41.before && mp41.closed === "none" && mp41.lockPrj, JSON.stringify(mp41));
   // [v3.9.0] 2027 제조 샘플 엑셀(전체 일괄)을 빈 프로젝트에 올리기
-  await switchProject(page, "P001");
+  await switchProject(page, await pidOf(page));
   const xb64 = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "sample_manufacturing_2027.xlsx")).toString("base64");
   const up39 = await page.evaluate(async (b64) => {
     GShell.go("tab-merge"); SmartMergeCenter.refreshMergeUiPermissions();
@@ -1048,7 +1052,7 @@ async function localMain() {
     // 프로젝트 백업 엑셀 = 백업 · 복원 화면의 엑셀과 같은 양식 (ProjectTransfer — 자료 관리 [④ 전체 일괄])
     ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob(SmartMergeCenter.buildPackageSheets()), ExcelSync.stdName("프로젝트백업", [], "xlsx")); ExcelSync._triggerDownload = o;
     const before = { wbs: wbsData.length, wr: weeklyReportsData.length, mtg: meetingsData.length, notice: noticesData.length, subs: subsystemsMeta.length, users: projectUsers.length };
-    ProjectData.TASK_KEYS.forEach(k => DataRegistry.set(k, [])); rebuildAll(true);
+    ProjectData.TASK_KEYS.forEach(k => DataRegistry.set(k, [])); rebuildAll();
     await ProjectData.importProject({ target: { files: [new File([blob], name)], value: "" } });
     return { name, before };
   });
@@ -1178,7 +1182,8 @@ async function serverScenarios() {
     await a.evaluate(() => ProjectManager.openCreateWizard("blank")); await a.waitForTimeout(300);
     await a.fill("#pmWizName", "서버 신규 프로젝트"); await a.fill("#pmWizStart", "2028-01-01"); await a.fill("#pmWizEnd", "2028-12-31");
     await a.click('#projectCreateModal [data-click="ProjectManager.submitCreateWizard"]'); await a.waitForTimeout(800);
-    await switchProject(a, "P001");
+    const newPid = await pidOf(a, "서버 신규 프로젝트");
+    await switchProject(a, newPid);
     const sp = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, name: projectConfig.projectName, opts: document.querySelectorAll("#headerProjectSelect option").length }));
     await a.evaluate(() => { wbsData.push({ id: "1", level: 1, system: subsystemsMeta[0].name, name: "SERVER-P001-TASK", isLeaf: true, pStart: "2028-01-03", pEnd: "2028-02-01", weight: 1, aProg: 0 }); return SyncManager.save(["wbsData"]); });
     await a.waitForTimeout(800);
@@ -1186,7 +1191,7 @@ async function serverScenarios() {
     const sb = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, leak: wbsData.some(t => t.name === "SERVER-P001-TASK") }));
     const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display, inline: document.getElementById("headerProjectSelect").style.display, admin: ProjectManager.isAdmin(), role: AuthManager.getCurrentRole(), who: AuthManager.currentUser.empNo, base: AuthManager.currentUser.baseRole }; });
     check("Server v3: PM sees only the project they logged into (new project hidden, no project switch)", bView.list === "DEFAULT" && bView.sel === "none", JSON.stringify(bView));
-    check("Server: create project + switch + save stays in that project", sp.pid === "P001" && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
+    check("Server: create project + switch + save stays in that project", sp.pid === newPid && /^PRJ_/.test(newPid) && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
 
     // [v3.6.0] 첨부파일 (산출물 📎): 올리기 → 새 버전 → 유형 제한 → 내려받기 → 삭제(휴지통) → 되살리기
     await a.evaluate(() => switchTab("tab-deliverables")); await a.waitForTimeout(500);
@@ -1238,14 +1243,14 @@ async function serverScenarios() {
     // [v3.8.0] 시스템 설정 > 백업·복원·초기화: 고른 프로젝트의 Task 정보만 초기화 (서버)
     await a.evaluate(() => { GShell.go("tab-merge"); SubTabs.show("merge", "points"); }); await a.waitForTimeout(900);
     const tgt = await a.evaluate(() => [...document.querySelectorAll("#cfgClearTarget option")].map(o => o.value));
-    await a.selectOption("#cfgClearTarget", "P001"); await a.waitForTimeout(200);
+    await a.selectOption("#cfgClearTarget", newPid); await a.waitForTimeout(200);
     await a.click('#daActions [data-click="DataAdmin.run"][data-click-args*="tasks"]'); await a.waitForTimeout(300);
     await a.fill("#daConfirmInput", await a.evaluate(() => document.getElementById("daConfirmExpect").textContent));
     await a.click("#daConfirmOk"); await a.waitForTimeout(1500);
-    const clr = await a.evaluate(async () => { const p1 = await ServerBackend.request("/api/db/load", { keys: ["wbsData", "subsystemsMeta", "projectConfig"], projectId: "P001" });
-      return { p1wbs: (p1.data.wbsData || []).length, p1cfg: !!(p1.data.projectConfig || {}).projectName, cur: ProjectContext.current, curWbs: wbsData.length }; });
+    const clr = await a.evaluate(async newPid => { const p1 = await ServerBackend.request("/api/db/load", { keys: ["wbsData", "subsystemsMeta", "projectConfig"], projectId: newPid });
+      return { p1wbs: (p1.data.wbsData || []).length, p1cfg: !!(p1.data.projectConfig || {}).projectName, cur: ProjectContext.current, curWbs: wbsData.length }; }, newPid);
     check("v3.8 server: System settings Task reset of a chosen project clears only its tasks (project info kept, current project untouched)",
-      tgt.includes("P001") && tgt.includes("__ALL__") && clr.p1wbs === 0 && clr.p1cfg && clr.cur === "DEFAULT" && clr.curWbs > 0, JSON.stringify({ tgt, clr }));
+      tgt.includes(newPid) && tgt.includes("__ALL__") && clr.p1wbs === 0 && clr.p1cfg && clr.cur === "DEFAULT" && clr.curWbs > 0, JSON.stringify({ tgt, clr }));
 
     // 샘플 프로젝트 추가 (두 판 같은 기능 — 서버에 새 프로젝트로) → 그 프로젝트 전체 초기화 (지금 프로젝트는 그대로)
     const da41s = await a.evaluate(async () => {
@@ -1312,12 +1317,12 @@ async function serverScenarios() {
       !!sa.pid && sa.wbs === sa.src && sa.req > 0 && sa.voc > 0 && sa.members >= 8, JSON.stringify(sa));
     // 같은 이름 → [그 프로젝트에 덮어쓰기]: 새 프로젝트가 늘지 않음
     const nBefore = await a.evaluate(() => ProjectData.projects().length);
-    await a.evaluate(async () => {
+    await a.evaluate(async newPid => {
       const o = ExcelSync._triggerDownload; let got = null; ExcelSync._triggerDownload = (bl, n) => { got = { bl, n }; };
-      document.getElementById("ptDownTarget").value = "P001"; await ProjectTransfer.download("JSON"); ExcelSync._triggerDownload = o;
+      document.getElementById("ptDownTarget").value = newPid; await ProjectTransfer.download("JSON"); ExcelSync._triggerDownload = o;
       document.getElementById("ptUpTarget").value = "__NEW__";
       window.__up2 = ProjectTransfer.upload({ target: { files: [new File([got.bl], got.n)], value: "" } });
-    });
+    }, newPid);
     await a.waitForTimeout(1200);
     await a.check('input[name="dupAction"][value="overwrite"]'); await a.click("#dupOkBtn");
     const ow = await a.evaluate(async () => { await window.__up2; await new Promise(r => setTimeout(r, 600)); return { n: ProjectData.projects().length }; });
