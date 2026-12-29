@@ -26,9 +26,6 @@ Object.assign(MeetingManager, {
     return list;
   },
 
-
-
-
   // Action Item 의 행 열쇠 — ID 는 서브시스템별 순번이라 두 사람이 따로 만들면 같을 수 있어 _uid, 없으면 회의 ID 와 함께
   actionKey(a, m) {
     if (!a || a._key || a._uid) return String((a && (a._key || a._uid)) || "");

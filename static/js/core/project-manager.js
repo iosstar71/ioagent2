@@ -9,7 +9,6 @@
 //  - 로컬 저장소 모드: 브라우저 저장소에 프로젝트별 저장 / DB 서버 모드: 서버 API (/api/projects/*)
 // =============================================================================
 var ProjectManager = {
-  _editingMembers: null,
 
   baseRole() {
     const u = AuthManager.getCurrentUser();

@@ -410,7 +410,6 @@ function resetProjectUserPassword(idx) {
     u.pwdTemp = false;
     u.pwdReset = true;
     u.pwdAt = AuthManager.pwdStamp();
-    if (String(u.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     persistChanges();
     showToast(`🔄 [${u.name}(${u.empNo})] 암호가 1234 로 초기화되었습니다. (저장 버튼을 눌러 반영하세요)`);
   }, { ok: "암호 초기화", kind: "warn" });

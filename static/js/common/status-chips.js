@@ -17,7 +17,7 @@ var WbsStatusChips = {
   },
   // renderWbsTable 끝에서 호출: 분야·서브시스템 조회 범위의 최하위 Task 상태별 건수
   render() {
-    const box = document.getElementById("neoStatusChips");
+    const box = document.getElementById("wbsStatusChips");
     if (!box) return;
     const val = id => { const el = document.getElementById(id); return el ? el.value : "ALL"; };
     const dF = val("wbsDomainFilter"), sF = val("wbsSubsystemFilter"), cur = val("wbsStatusFilter") || "ALL";
@@ -29,7 +29,7 @@ var WbsStatusChips = {
     const dm = DepList.taskMarks();
     cnt[WbsStatusView.DEP] = wbsData.filter(t => DepList.isRisk(dm.get(String(t.id))) && (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF)).length;
     box.innerHTML = this.LIST.map(([v, label, cls]) =>
-      `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="WbsStatusChips.set" data-click-args="${UiEvents.args(v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
+      `<button type="button" class="filter-chip ${cls}${cur === v ? " active" : ""}" data-click="WbsStatusChips.set" data-click-args="${UiEvents.args(v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
     I18N.translateTree(box);
   }
 };
@@ -65,6 +65,6 @@ var StatusChips = {
       if (!(d.allHides && t.some(x => d.allHides.includes(x)))) cnt.ALL++;
     });
     box.innerHTML = d.list.filter(([v]) => v === "ALL" || v === cur || cnt[v] || ["삭제", "보류", "취소"].indexOf(v) === -1)
-      .map(([v, label, cls]) => `<button type="button" class="neo-chip ${cls}${cur === v ? " active" : ""}" data-click="StatusChips.set" data-click-args="${UiEvents.args(k, v)}" aria-pressed="${cur === v ? "true" : "false"}">${escapeHtml(I18N.t(label))} <b>${cnt[v] || 0}</b></button>`).join("");
+      .map(([v, label, cls]) => `<button type="button" class="filter-chip ${cls}${cur === v ? " active" : ""}" data-click="StatusChips.set" data-click-args="${UiEvents.args(k, v)}" aria-pressed="${cur === v ? "true" : "false"}">${escapeHtml(I18N.t(label))} <b>${cnt[v] || 0}</b></button>`).join("");
   }
 };

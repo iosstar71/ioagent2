@@ -2,44 +2,36 @@
 // -------------------------------------------------------------
 // 프로젝트 기본 설정 및 대한민국 공휴일 생성기
 // -------------------------------------------------------------
-let projectConfig = {
-  systemTitle: APP_VERSION.title,
-  projectName: "기본 프로젝트",
-  domains: ["기본분야"],
-  channels: [], // 게시판 채널은 프로젝트별 (없으면 전체 + 이 프로젝트의 서브시스템)
-  customSdlcTypes: WBSEngine.DEFAULT_SDLC_ORDER.map(k => JSON.parse(JSON.stringify(WBSEngine.DEFAULT_SDLC_PRESETS[k]))),   // 기본 유형 정의는 WBSEngine 한 곳
-  activeSdlcCodes: ["SDLC_STD6"],
-  activeReqPreset: "",
-  // 개선과제형(REQ) 서브시스템 공정 단계 기준정보 (4단계)
-  reqSdlcPhases: JSON.parse(JSON.stringify(WBSEngine.DEFAULT_REQ_PRESETS.REQ_MFG_2027.phases)),
-  maxDeliverableRounds: 2,
-  // 처음 값: 올해 1월 1일 ~ 12월 31일, 기준일 = 오늘 (기준정보에서 바꿈)
-  projectStartDate: `${new Date().getFullYear()}-01-01`,
-  projectEndDate: `${new Date().getFullYear()}-12-31`,
-  weekStartDay: 1, // 월요일 시작
-  timezone: "",   // 프로젝트 시간대 (비우면 app.ini · 이 PC) — ProjectTimezone
-  reportDate: DayUtil.today(),   // 프로젝트 시간대의 오늘
-  exportSettings: {
-    xlsxTheme: "Navy Classic",
-    xlsxFontSize: 10,
-    docxTheme: "Official Navy",
-    docxFontSize: 10,
-    docxFont: "맑은 고딕"
-  },
-  idPrefixConfig: {
-    wbsPrefix: "",
-    wbsUseSubCode: false,
-    reqPrefix: "REQ",
-    reqUseSubCode: true,
-    crPrefix: "CR",
-    crUseSubCode: true,
-    vocPrefix: "VOC",
-    vocUseSubCode: true,
-    actPrefix: "ACT",
-    actUseSubCode: true
-  },
-  holidays: []
+// 새 프로젝트 설정의 처음 값은 여기 한 곳 — 처음 실행 · 프로젝트 초기화 · 완전 초기화가 같은 값에서 시작
+//  ID 규칙(idPrefixConfig)은 비워 둠: 고르지 않은 칸은 IdRules.KINDS 의 기본값
+var ProjectDefaults = {
+  config() {
+    const year = new Date().getFullYear(), copy = v => JSON.parse(JSON.stringify(v));
+    return {
+      systemTitle: APP_VERSION.title,
+      projectName: "기본 프로젝트",
+      domains: ["기본분야"],
+      channels: [],   // 게시판 채널은 프로젝트별 (없으면 전체 + 이 프로젝트의 서브시스템)
+      customSdlcTypes: WBSEngine.DEFAULT_SDLC_ORDER.map(k => copy(WBSEngine.DEFAULT_SDLC_PRESETS[k])),
+      activeSdlcCodes: ["SDLC_STD6"],
+      activeReqPreset: "",
+      reqSdlcPhases: copy(WBSEngine.DEFAULT_REQ_PRESETS.REQ_MFG_2027.phases),
+      maxDeliverableRounds: 2,
+      projectStartDate: `${year}-01-01`,
+      projectEndDate: `${year}-12-31`,
+      weekStartDay: 1,   // 월요일
+      timezone: "",      // 비우면 app.ini · 이 PC (ProjectTimezone)
+      reportDate: DayUtil.today(),
+      progressBasis: "CALENDAR",
+      exportSettings: { xlsxTheme: "Navy Classic", xlsxFontSize: 10, docxTheme: "Official Navy", docxFontSize: 10, docxFont: "맑은 고딕" },
+      idPrefixConfig: {},
+      holidays: [],
+      milestones: []
+    };
+  }
 };
+window.ProjectDefaults = ProjectDefaults;
+let projectConfig = ProjectDefaults.config();
 
 // 시스템 타이틀: 화면 왼쪽 위 · 멤버 선택 화면 · 브라우저 탭 이름 — 프로젝트와 무관하게 하나 (Admin > 시스템 설정, 비우면 프로그램 이름)
 var SystemTitle = {
@@ -102,7 +94,7 @@ function renderProjectTitles() {
   const hSys = document.getElementById("headerSystemTitleText");
   const hProj = document.getElementById("headerProjectNameBadge");
   const bTitle = document.getElementById("pageBrowserTitle");
-  // Standard·Neo: 머리글 제목은 제품 이름만 (버전은 옆 배지에 표시)
+  // 머리글 제목은 제품 이름만 (버전은 옆 배지에 표시)
   if (hSys) hSys.textContent = SystemTitle.text();
   const hVer = document.getElementById("headerVersionBadge");
   if (hVer) hVer.textContent = (APP_VERSION.variant ? APP_VERSION.variant + " " : "") + "v" + APP_VERSION.version;

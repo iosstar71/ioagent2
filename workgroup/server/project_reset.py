@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM 서버] 프로젝트 Task 정보 초기화 (v3.8.0)
+"""[IOSTAR-PM 서버] 프로젝트 Task 정보 초기화
 
   POST /api/projects/clear-tasks   {ids: [프로젝트 ID, ...]}
 

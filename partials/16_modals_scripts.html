@@ -57,7 +57,7 @@
     </div>
   </div>
 <template data-edition="workgroup">
-  <!-- [Workgroup 0.1] 체크아웃 3자 비교 (받았던 때 · 다른 사람 결과 · 내 것) -->
+  <!-- [Workgroup] 체크아웃 3자 비교 (받았던 때 · 다른 사람 결과 · 내 것) -->
   <div class="modal-overlay" id="lkCompareModal">
     <div class="modal lw-960 u-mw-96vw u-mh-90vh u-ovy-auto">
       <div class="card-title"><span>🔀 그 사이 다른 사람이 바꾼 자료와 내 변경 비교</span></div>
@@ -80,7 +80,7 @@
     </div>
   </div>
 
-  <!-- [Workgroup 0.1] 체크인 메모 · 강제 해제 사유 -->
+  <!-- [Workgroup] 체크인 메모 · 강제 해제 사유 -->
   <div class="modal-overlay" id="lkMemoModal">
     <div class="modal lw-520 u-mw-94vw">
       <div class="card-title"><span id="lkMemoTitle">메모</span></div>
@@ -196,7 +196,7 @@
     </div>
   </div>
 
-  <!-- [v3.6.0] 첨부파일 창 (산출물 관리의 📎) -->
+  <!-- 첨부파일 창 (산출물 관리의 📎) -->
   <div class="modal-overlay" id="attachModal">
     <div class="modal attach-modal">
       <div class="card-title">
@@ -338,7 +338,7 @@
       </div>
       <div class="wbs-sheet-bar">
         <div class="u-flex u-ai-center u-gap-8 u-wrap">
-          <span class="neo-chips" id="wseChips"></span>
+          <span class="filter-chips" id="wseChips"></span>
           <select id="wseLevelView" class="wse-scope-sel" title="보이는 레벨" data-change="WbsSheetEditor.setLevelView" data-change-args='["$value"]'><option value="5">모든 레벨</option><option value="2">L2 까지</option><option value="3">L3 까지</option><option value="4">L4 까지</option></select>
           <input type="search" id="wseSearch" class="wse-search" placeholder="찾기 (Task · 담당자 · 산출물)" data-input="WbsSheetEditor.search" data-input-args='["$value"]'>
         </div>
@@ -567,9 +567,6 @@
       </div>
     </div>
   </div>
-
-
-
 
   <!-- 회의 일정 등록 및 수정 모달 -->
   <div id="meetingScheduleModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">

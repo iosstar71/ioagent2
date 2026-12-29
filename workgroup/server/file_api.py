@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM 서버] 첨부파일 API (v3.6.0)
+"""[IOSTAR-PM 서버] 첨부파일 API
 
   POST /api/files/upload?ownerType=&ownerId=&system=&name=   본문 = 파일 내용 그대로 (JSON 아님)
   GET  /api/files/download?id=                               내려받기

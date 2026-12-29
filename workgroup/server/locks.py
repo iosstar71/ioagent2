@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM Workgroup 0.1] 서브시스템 체크아웃 · 체크인 (편집 잠금)
+"""[Workgroup] 서브시스템 체크아웃 · 체크인 (편집 잠금)
 
   범위(scope)
     SUB:<서브시스템>  그 서브시스템의 WBS · 요구사항 · 산출물 · VOC (DATASETS 의 part == "system")

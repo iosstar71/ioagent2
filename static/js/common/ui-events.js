@@ -265,11 +265,6 @@ var UiH = {
     this._after([renderFn]);
   },
   rebuildToast(msg) { rebuildAll(); showToast(msg); },
-  setValueRun(id, value, fn) {
-    const el = document.getElementById(id);
-    if (el) el.value = value;
-    this._after([fn]);
-  },
   meetingDiscard() {
     MeetingManager.discardDraft();
     MeetingManager.render();

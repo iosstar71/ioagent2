@@ -206,14 +206,14 @@ var PatchList = {
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🚀 패치 목록 (Patch)</span><span class="neo-ph-desc">주차별 진행 패치 실적과 향후 패치 계획을 관리합니다. (요구사항·VOC·결함의 🚀 버튼으로 바로 복사 · 주간보고/대시보드 자동 반영)</span>
+          <span class="sub-title">🚀 패치 목록 (Patch)</span><span class="page-head-desc">주차별 진행 패치 실적과 향후 패치 계획을 관리합니다. (요구사항·VOC·결함의 🚀 버튼으로 바로 복사 · 주간보고/대시보드 자동 반영)</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(refDateStr)}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["patch"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 내려받습니다">📥 엑셀 다운로드 (패치)</button>
           <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["patch"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (패치)</button>
           <button type="button" class="btn btn-primary btn-sm" data-click="PatchList.add">+ 패치 추가</button>
-          <div class="sync-toolbar neo-ph-sync" data-sync-keys="patchData" data-sync-label="패치">
+          <div class="sync-toolbar page-head-sync" data-sync-keys="patchData" data-sync-label="패치">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
             <button type="button" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[["patchData"]]' title="패치 목록 변경사항을 저장합니다">💾 저장</button>
             <button type="button" class="btn btn-sm" data-btn="refresh" data-click="PatchList.render" title="패치 목록을 새로고침합니다">🔄 새로고침</button>
@@ -224,8 +224,8 @@ var PatchList = {
 
       <div class="filter-toolbar" id="patchFilterToolbar">
         ${ListKit.filterBar("patch")}
-        <div class="filter-item"><span class="neo-chips" id="patchStatusChips" role="group" aria-label="상태 필터"></span></div>
-        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="patchTable" aria-pressed="${detailOpen ? "true" : "false"}" title="${detailOpen ? "제목 옆 상세 내역 열을 다시 접습니다" : "제목 옆 상세 내역 열을 펼쳐 봅니다"}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
+        <div class="filter-item"><span class="filter-chips" id="patchStatusChips" role="group" aria-label="상태 필터"></span></div>
+        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="filter-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="patchTable" aria-pressed="${detailOpen ? "true" : "false"}" title="${detailOpen ? "제목 옆 상세 내역 열을 다시 접습니다" : "제목 옆 상세 내역 열을 펼쳐 봅니다"}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
         <div class="filter-item u-ml-auto">
           <span class="list-summary">금주(${esc(wk.range.start)}~${esc(wk.range.end)}) <b>${wk.current.length}건</b> · 이후 계획 <b>${wk.planned.length}건</b></span>
         </div>

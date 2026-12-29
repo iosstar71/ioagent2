@@ -1,7 +1,7 @@
 // =============================================================================
 // IOSTAR-PM — 그리드 열 너비 마우스 드래그 조절 (ColResize)
 // -----------------------------------------------------------------------------
-//  - IOSTAR-PM Cost v1.9.0 Grid.resizable 패턴 참조 + SimpleL · Workgroup 전용 보강:
+//  - PM Hub Cost 의 Grid.resizable 패턴 참조 + SimpleL · Workgroup 전용 보강:
 //    1) table-layout: fixed + 보이는 열 너비 합계(tbl.style.width) 동시 갱신으로
 //       드래그 시 헤더(<th>)와 데이터 행(<td>, WBS 가상 스크롤 포함)이 1px 오차 없이 동시 이동
 //    2) 다중 행 <thead>(colSpan/rowSpan) 표는 논리 열 인덱스 기반 <colgroup>과 동시 연동
@@ -622,12 +622,7 @@
     attachTable,
     attachGantt,
     syncVisibleWidth,
-    resetTable,
-    resetAll() {
-      try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(GANTT_KEY); } catch (e) {}
-      document.querySelectorAll("table.rz-fixed").forEach(tbl => resetTable(tbl));
-      document.querySelectorAll(".gantt-wrapper").forEach(w => w.style.removeProperty("--gantt-tree-w"));
-    }
+    resetTable
   };
 
   global.ColResize = ColResize;

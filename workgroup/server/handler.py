@@ -116,7 +116,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         project = Store.get_project(self._project_id(req))
         if not project or not can_access_project(base, project):
             raise AuthError("이 프로젝트에 접근할 권한이 없습니다.", 403, "PROJECT_FORBIDDEN")
-        # [v3.0.0] 관리자가 아니면 멤버 선택한 프로젝트에서만 작업
+        # 관리자가 아니면 멤버 선택한 프로젝트에서만 작업
         if base.get("role") != "SYS_ADMIN" and base.get("loginProject") and project["id"] != base["loginProject"]:
             raise AuthError("멤버 선택한 프로젝트에서만 작업할 수 있습니다. 다른 프로젝트는 다시 멤버 선택하세요.", 403, "PROJECT_LOCKED")
         info = effective_user(base, project)
@@ -159,7 +159,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             self._send_app_config()
             return
         self._csp = path in CSP_PAGES
-        self._static = True  # [v3.0.1] 화면 파일은 매번 서버에 확인 (업그레이드 후 이전 화면이 캐시로 남지 않게)
+        self._static = True  # 화면 파일은 매번 서버에 확인 (업그레이드 후 이전 화면이 캐시로 남지 않게)
         super().do_GET()
 
     def _send_app_config(self):
@@ -167,7 +167,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         c = load_app_config(BASE_DIR)
         data = {"productName": c["product_name"], "brand": c["product_name"], "displayName": c.get("display_name", ""), "edition": c["edition"], "editionName": c["edition_name"],
                 "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(),
-                "defaultUi": c["default_ui"], "uiSwitch": c["allow_ui_switch"] == "1", "defaultTheme": c["default_theme"],
+                "defaultTheme": c["default_theme"],
                 "selfReset": str(c.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"), **app_features(c),
                 "sso": sso.client_config()}
         try:   # 시스템 타이틀 (Admin > 시스템 설정 에서 정함, 모든 멤버 공통)
@@ -260,7 +260,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._finish_login(row, req, row["empNo"], via_sso=True)
 
     def _finish_login(self, row, req, emp, via_sso=False):
-        # [v3.0.0] 멤버 선택할 프로젝트: 관리자는 선택하지 않아도 됨, 그 밖에는 참여 중인 프로젝트를 반드시 선택
+        # 멤버 선택할 프로젝트: 관리자는 선택하지 않아도 됨, 그 밖에는 참여 중인 프로젝트를 반드시 선택
         login_pid = str(req.get("loginProject") or "").strip()
         project = Store.get_project(login_pid) if login_pid else None
         if is_sys_admin(row):
@@ -286,11 +286,11 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                               "projects": self._visible_projects(info)})
 
     def api_projects_public(self, req):
-        """[v3.0.0] 멤버 선택 화면의 프로젝트 선택 목록 (이름만, 보관된 프로젝트 제외)"""
+        """멤버 선택 화면의 프로젝트 선택 목록 (이름만, 보관된 프로젝트 제외)"""
         self._send_json(200, {"ok": True, "projects": [{"id": p["id"], "name": p["name"]} for p in Store.list_projects() if p.get("status") != "ARCHIVED"]})
 
     def api_projects_copy_users(self, req):
-        """[v3.0.0] 다른 프로젝트의 사용자를 지금 프로젝트로 복사 (관리자)"""
+        """다른 프로젝트의 사용자를 지금 프로젝트로 복사 (관리자)"""
         info = self._require_user(roles={"SYS_ADMIN"}, req=req)
         src = str(req.get("fromProject") or "")
         if not Store.get_project(src):
@@ -300,13 +300,13 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "copied": copied, "skipped": skipped})
 
     def api_projects_members(self, req):
-        """[v3.0.0] 다른 프로젝트의 사용자 목록 (복사할 사용자 고르기, 관리자)"""
+        """다른 프로젝트의 사용자 목록 (복사할 사용자 고르기, 관리자)"""
         self._require_user(roles={"SYS_ADMIN"}, req=req)
         src = str(req.get("fromProject") or "")
         self._send_json(200, {"ok": True, "members": Store.project_members(src)})
 
     def _visible_projects(self, base):
-        # [v3.0.0] 관리자가 아니면 멤버 선택한 프로젝트만 (프로젝트 바꾸기 불가)
+        # 관리자가 아니면 멤버 선택한 프로젝트만 (프로젝트 바꾸기 불가)
         if base.get("role") != "SYS_ADMIN" and base.get("loginProject"):
             return [p for p in Store.list_projects() if p["id"] == base["loginProject"] and can_access_project(base, p)]
         return [p for p in Store.list_projects() if can_access_project(base, p)]
@@ -366,7 +366,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
     def api_reset_password(self, req):
-        """[v3.0.2] 멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부"""
+        """멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부"""
         self._no_local_accounts()
         if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() in ("0", "false", "no"):
             raise AuthError("암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.", 403, "RESET_DISABLED")
@@ -475,7 +475,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         Store.chat_clear(info["projectId"])
         self._send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
 
-    # ---- [v1.0.10] 프로젝트 API ----
+    # ---- 프로젝트 API ----
     def api_projects_list(self, req):
         """내가 볼 수 있는 프로젝트 목록"""
         base = self._require_user()

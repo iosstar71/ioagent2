@@ -177,44 +177,8 @@ class Store:
                       SENDER_EMP_NO TEXT,
                       USER_ROLE TEXT,
                       MESSAGE TEXT NOT NULL,
-                      CREATED_AT TEXT
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_CONFIG (
-                      PROJECT_ID TEXT PRIMARY KEY DEFAULT 'DEFAULT_PROJ',
-                      PROJECT_START_DATE TEXT, PROJECT_END_DATE TEXT, REPORT_DATE TEXT,
-                      WEEK_START_DAY INTEGER DEFAULT 5, THEME TEXT DEFAULT 'light',
-                      HOLIDAYS_JSON TEXT, STD_DELIV_JSON TEXT, FULL_CONFIG_JSON TEXT, USERS_JSON TEXT,
-                      UPDATED_AT TEXT
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_SUBSYSTEM (
-                      SUBSYSTEM_CODE TEXT PRIMARY KEY, SUBSYSTEM_NAME TEXT NOT NULL,
-                      DOMAIN_NAME TEXT, PROJ_TYPE TEXT, SDLC_CODE TEXT, WEIGHT REAL,
-                      PM_NAME TEXT, DESCRIPTION TEXT, SORT_ORDER INTEGER DEFAULT 0
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_TASK (
-                      ROW_SEQ INTEGER PRIMARY KEY, WBS_ID TEXT, LVL INTEGER, SUBSYSTEM_NAME TEXT,
-                      TASK_NAME TEXT, WEIGHT REAL, REQ_ID TEXT, PLAN_START TEXT, PLAN_END TEXT,
-                      ACT_START TEXT, ACT_END TEXT, PLAN_PROG REAL, ACT_PROG REAL, OUTPUT_NOTE TEXT
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_DELIVERABLE (
-                      DELIV_ID INTEGER PRIMARY KEY, SUBMIT_ROUND TEXT, SUBSYSTEM_NAME TEXT, PHASE_NAME TEXT,
-                      DELIV_NAME TEXT, PLAN_DATE TEXT, ACT_DATE TEXT, STATUS TEXT, MANAGER_NAME TEXT, REMARKS TEXT
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_REQ (
-                      REQ_ID TEXT, SUBSYSTEM_NAME TEXT, REQ_NAME TEXT, REQ_TYPE TEXT,
-                      PRIORITY TEXT, ACCEPT_YN TEXT, STATUS TEXT, SORT_ORDER INTEGER DEFAULT 0
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_VOC (
-                      VOC_ID TEXT, SUBSYSTEM_NAME TEXT, PRIORITY TEXT, VOC_TITLE TEXT, REQUESTER TEXT,
-                      REQ_DATE TEXT, TARGET_DATE TEXT, STATUS TEXT, ACTION_NOTE TEXT, SORT_ORDER INTEGER DEFAULT 0
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_NOTICE (
-                      NOTICE_ID TEXT, TITLE TEXT, CONTENT TEXT, AUTHOR TEXT, AUTHOR_EMP_NO TEXT,
-                      NOTICE_DATE TEXT, PRIORITY TEXT, IS_PINNED INTEGER DEFAULT 0, VIEW_COUNT INTEGER DEFAULT 0
-                    );
-                    CREATE TABLE IF NOT EXISTS TB_WBS_COMMUNICATION (
-                      COMM_ID TEXT, CHANNEL TEXT, TASK_ID TEXT, AUTHOR TEXT, AUTHOR_EMP_NO TEXT,
-                      USER_ROLE TEXT, CONTENT TEXT, POST_DATE TEXT, REPLIES_JSON TEXT
+                      CREATED_AT TEXT,
+                      PROJECT_ID TEXT DEFAULT 'DEFAULT'
                     );
                     """
                 )
@@ -232,7 +196,7 @@ class Store:
                 conn.close()
         return "SQLite 표준 테이블(TB_WBS_DATASET 외) 확인 및 초기화가 완료되었습니다."
 
-    # ---- [v3.0.0] 사용자 정보 프로젝트별: 지금 접근할 수 있던 프로젝트마다 참여 정보(역할·담당·부서)를 만들어 둠 (1회) ----
+    # ---- 사용자 정보 프로젝트별: 지금 접근할 수 있던 프로젝트마다 참여 정보(역할·담당·부서)를 만들어 둠 (1회) ----
     @classmethod
     def _upgrade_memberships(cls, conn):
         cur = conn.cursor()
@@ -261,7 +225,7 @@ class Store:
         db.upsert(cur, "TB_META", {"META_KEY": "membership_v3", "META_VALUE": now_str()}, ["META_KEY"])
         conn.commit()
 
-    # ---- [v1.0.10] 여러 프로젝트: 프로젝트 목록 테이블, 채팅 프로젝트 구분, 조회용 미러 테이블에 PROJECT_ID 추가 ----
+    # ---- 여러 프로젝트: 프로젝트 목록 · 외부 조회용 미러 테이블 (정의가 바뀌면 자료에서 다시 만듦) ----
     @classmethod
     def _upgrade_multi_project(cls, conn):
         cur = conn.cursor()
@@ -275,9 +239,6 @@ class Store:
             CREATE TABLE IF NOT EXISTS TB_META (META_KEY TEXT PRIMARY KEY, META_VALUE TEXT);
             """
         )
-        cols = db.columns(cur, "TB_WBS_CHAT")
-        if "PROJECT_ID" not in cols:
-            cur.execute("ALTER TABLE TB_WBS_CHAT ADD COLUMN PROJECT_ID TEXT DEFAULT 'DEFAULT'")
         if not cur.execute("SELECT 1 FROM TB_PROJECT WHERE PROJECT_ID = ?", (DEFAULT_PROJECT,)).fetchone():
             cfg = cls._read_dataset(cur, "projectConfig")[0] or {}
             cur.execute("INSERT INTO TB_PROJECT VALUES (?, ?, 'ACTIVE', 0, '[]', ?, 'system', 0)",
@@ -332,7 +293,7 @@ class Store:
             db.upsert(cur, "TB_META", {"META_KEY": "mirror_schema", "META_VALUE": MIRROR_SCHEMA_VERSION}, ["META_KEY"])
         conn.commit()
 
-    # ---- [v1.0.10] v1.0.9 이하 SHA-256 암호 → PBKDF2 레코드로 일괄 전환 (같은 암호로 계속 멤버 선택 가능) ----
+    # ---- 예전 SHA-256 암호 → PBKDF2 레코드로 일괄 전환 (같은 암호로 계속 멤버 선택 가능) ----
     @classmethod
     def _upgrade_password_records(cls, conn):
         cur = conn.cursor()
@@ -349,22 +310,19 @@ class Store:
             conn.commit()
             write_server_log(f"[SECURITY] Upgraded {n} password record(s) to PBKDF2-SHA256")
 
-    # ---- 최초 기동: v1.0.5 관계형 데이터 이관 또는 초기 데이터 적재 ----
+    # ---- 최초 기동: 초기 데이터 적재 ----
     @classmethod
     def _bootstrap_datasets(cls, conn):
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM TB_WBS_DATASET")
         if cur.fetchone()[0] > 0:
             return
-        data = cls._legacy_load(conn)
-        source = "migrated from v1.0.5 relational tables"
-        if not data.get("wbsData") and not data.get("projectConfig"):
-            data, source = {}, "initial_data.json"
-            if INITIAL_DATA_PATH.exists():
-                try:
-                    data = json.loads(INITIAL_DATA_PATH.read_text(encoding="utf-8"))
-                except Exception as ex:
-                    write_server_log(f"[WARN] Failed to read initial_data.json: {ex}")
+        data = {}
+        if INITIAL_DATA_PATH.exists():
+            try:
+                data = json.loads(INITIAL_DATA_PATH.read_text(encoding="utf-8"))
+            except Exception as ex:
+                write_server_log(f"[WARN] Failed to read initial_data.json: {ex}")
         users = data.get("projectUsers") or []
         if not any(str(u.get("empNo", "")).lower() == "admin" for u in users):
             users.insert(0, {"empNo": "admin", "name": "관리자", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "", "pwdHash": "", "lang": "ko"})
@@ -373,63 +331,7 @@ class Store:
             if key in data:
                 cls._write_dataset(cur, key, data[key], {p: {"rev": 1, "by": "bootstrap", "at": now_str()} for p in split_parts(key, data[key])}, "bootstrap")
         conn.commit()
-        write_server_log(f"[INIT] Datasets initialized ({source})")
-
-    @staticmethod
-    def _legacy_load(conn):
-        """v1.0.5 이하 관계형 테이블 + TB_WBS_EXTRA_JSON 에서 데이터 복원"""
-        out = {}
-        cur = conn.cursor()
-        try:
-            cur.execute("SELECT FULL_CONFIG_JSON, USERS_JSON, STD_DELIV_JSON, THEME FROM TB_WBS_CONFIG LIMIT 1")
-            row = cur.fetchone()
-            if row:
-                if row[0]:
-                    out["projectConfig"] = json.loads(row[0])
-                if row[1]:
-                    out["projectUsers"] = json.loads(row[1])
-                if row[2]:
-                    out["standardDeliverablesMeta"] = json.loads(row[2])
-                if row[3]:
-                    out["theme"] = row[3]
-            cur.execute("SELECT SUBSYSTEM_CODE, SUBSYSTEM_NAME, DOMAIN_NAME, PROJ_TYPE, SDLC_CODE, WEIGHT, PM_NAME, DESCRIPTION FROM TB_WBS_SUBSYSTEM ORDER BY SORT_ORDER")
-            out["subsystemsMeta"] = [
-                {"code": r[0], "name": r[1], "domain": r[2], "type": r[3], "sdlcCode": r[4], "weight": r[5], "pm": r[6], "desc": r[7]}
-                for r in cur.fetchall()
-            ]
-            cur.execute("SELECT WBS_ID, LVL, SUBSYSTEM_NAME, TASK_NAME, WEIGHT, REQ_ID, PLAN_START, PLAN_END, ACT_START, ACT_END, PLAN_PROG, ACT_PROG, OUTPUT_NOTE FROM TB_WBS_TASK ORDER BY ROW_SEQ")
-            out["wbsData"] = [
-                {"id": r[0], "level": r[1], "system": r[2], "name": r[3], "weight": r[4], "reqId": r[5], "pStart": r[6],
-                 "pEnd": r[7], "aStart": r[8], "aEnd": r[9], "pProg": r[10], "aProg": r[11], "output": r[12]}
-                for r in cur.fetchall()
-            ]
-            cur.execute("SELECT DELIV_ID, SUBMIT_ROUND, SUBSYSTEM_NAME, PHASE_NAME, DELIV_NAME, PLAN_DATE, ACT_DATE, STATUS, MANAGER_NAME, REMARKS FROM TB_WBS_DELIVERABLE ORDER BY DELIV_ID")
-            out["deliverablesData"] = [
-                {"id": r[0], "round": r[1], "system": r[2], "phase": r[3], "name": r[4], "dueDate": r[5], "doneDate": r[6], "status": r[7], "owner": r[8], "note": r[9]}
-                for r in cur.fetchall()
-            ]
-            cur.execute("SELECT REQ_ID, SUBSYSTEM_NAME, REQ_NAME, REQ_TYPE, PRIORITY, ACCEPT_YN, STATUS FROM TB_WBS_REQ ORDER BY SORT_ORDER")
-            out["reqMasterData"] = [
-                {"id": r[0], "system": r[1], "name": r[2], "type": r[3], "priority": r[4], "accept": r[5], "status": r[6]}
-                for r in cur.fetchall()
-            ]
-            cur.execute("SELECT VOC_ID, SUBSYSTEM_NAME, PRIORITY, VOC_TITLE, REQUESTER, REQ_DATE, TARGET_DATE, STATUS, ACTION_NOTE FROM TB_WBS_VOC ORDER BY SORT_ORDER")
-            out["vocData"] = [
-                {"id": r[0], "system": r[1], "priority": r[2], "title": r[3], "requester": r[4], "regDate": r[5], "dueDate": r[6], "status": r[7], "action": r[8]}
-                for r in cur.fetchall()
-            ]
-        except db.Error as ex:
-            if "no such table" not in str(ex):   # 예전 표가 없는 것은 정상
-                write_server_log(f"[WARN] Failed to read an old table: {ex}")
-        try:
-            cur.execute("SELECT DATA_KEY, JSON_TEXT FROM TB_WBS_EXTRA_JSON")
-            for k, txt in cur.fetchall():
-                if k in DATASETS and txt:
-                    out[k] = json.loads(txt)
-        except db.Error as ex:
-            if "no such table" not in str(ex):   # 예전 표가 없는 것은 정상
-                write_server_log(f"[WARN] Failed to read an old table: {ex}")
-        return {k: v for k, v in out.items() if v not in (None, [], {})}
+        write_server_log("[INIT] Datasets initialized (initial_data.json)")
 
     # ---- 데이터셋 입출력 ----
     # 저장 모양: 나눠 저장하는 자료 묶음(정의의 part — 서브시스템 · 행 ID · 사번)은 TB_WBS_PART 에 파티션마다 한 줄
@@ -960,7 +862,7 @@ class Store:
 
     @staticmethod
     def _sanitize_user_row(user, part, incoming, stored, pid=DEFAULT_PROJECT):
-        """[v3.0.0] 사용자 정보는 프로젝트별 (계정·암호는 하나):
+        """사용자 정보는 프로젝트별 (계정·암호는 하나):
         - 이 프로젝트에서 바뀌는 것은 그 프로젝트의 참여 정보(projectRoles[pid] = 역할·담당·부서)와 이름·언어·암호 초기화뿐
         - 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정 삭제)
         - 다른 프로젝트에만 있는 멤버 ID는 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
@@ -1040,7 +942,7 @@ class Store:
 
     @classmethod
     def copy_users(cls, user, src, dst, emp_nos=None):
-        """[v3.0.0] 다른 프로젝트의 사용자(참여 정보: 역할·담당·부서)를 이 프로젝트로 복사. 이미 참여 중인 사용자는 건너뜀"""
+        """다른 프로젝트의 사용자(참여 정보: 역할·담당·부서)를 이 프로젝트로 복사. 이미 참여 중인 사용자는 건너뜀"""
         if src == dst:
             raise AuthError("같은 프로젝트에서는 복사할 수 없습니다.", 400)
         wanted = {str(e).lower() for e in emp_nos} if isinstance(emp_nos, list) else None
@@ -1152,7 +1054,7 @@ class Store:
                             (pid, str(c.get("id", "")), c.get("channel", ""), str(c.get("taskId", "")), c.get("author", ""), c.get("authorEmpNo", ""),
                              c.get("role", ""), c.get("content", ""), c.get("date", ""), json.dumps(c.get("replies", []), ensure_ascii=False)))
 
-    # ---- [v1.0.10] 프로젝트 목록 / 생성 / 수정 / 삭제 ----
+    # ---- 프로젝트 목록 / 생성 / 수정 / 삭제 ----
     @staticmethod
     def _project_row(r):
         return {"id": r[0], "name": r[1] or r[0], "status": r[2] or "ACTIVE", "restricted": bool(r[3]),
@@ -1222,7 +1124,7 @@ class Store:
                 cfg.update({"projectName": name, "projectStartDate": start, "projectEndDate": end, "reportDate": start})
                 if req.get("code"):
                     cfg["fileCode"] = str(req["code"]).strip()[:20]
-                # [v3.0.0] 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
+                # 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
                 subs_for_ch = src_subs if with_subs else []
                 cfg["channels"] = ["전체"] + [str(x.get("code") or x.get("name")) for x in subs_for_ch if isinstance(x, dict) and (x.get("code") or x.get("name"))]
                 data = {
@@ -1335,7 +1237,7 @@ class Store:
             "lang": "en" if new_user.get("lang") == "en" else "ko",
             "registeredAt": now_str(),
         }
-        # [v3.0.0] 자가 등록은 멤버 선택 화면에서 고른 프로젝트의 일반 사용자로
+        # 자가 등록은 멤버 선택 화면에서 고른 프로젝트의 일반 사용자로
         project = cls.get_project(pid) if pid else None
         if not project or project.get("status") == "ARCHIVED":
             raise AuthError("가입할 프로젝트를 선택하세요.", 400)
@@ -1386,7 +1288,7 @@ class Store:
 
     @classmethod
     def self_reset_password(cls, emp):
-        """[v3.0.2] 멤버 선택 화면 암호 초기화 → 기본값(1234), 다음 멤버 선택 때 변경 필수"""
+        """멤버 선택 화면 암호 초기화 → 기본값(1234), 다음 멤버 선택 때 변경 필수"""
         with DB_LOCK:
             conn = cls.connect()
             try:

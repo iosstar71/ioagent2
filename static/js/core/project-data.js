@@ -130,12 +130,7 @@ var ProjectData = {
     const keep = { projectName: c.projectName, projectStartDate: c.projectStartDate, projectEndDate: c.projectEndDate, reportDate: c.reportDate || c.projectStartDate,
       fileCode: c.fileCode, uiTheme: c.uiTheme, systemTitle: c.systemTitle };
     Object.keys(keep).forEach(k => { if (keep[k] === undefined) delete keep[k]; });
-    return Object.assign({
-      domains: ["기본분야"],
-      customSdlcTypes: [DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.SDLC_STD6), DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT)],
-      maxDeliverableRounds: 2, weekStartDay: 1, progressBasis: "CALENDAR", holidays: [], milestones: [], channels: ["전체"],
-      idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true }
-    }, keep);
+    return Object.assign(ProjectDefaults.config(), keep);
   },
   _resetCurrent() {
       BackupHistoryManager.createBackupSnapshot("프로젝트초기화직전백업", "ALL", false);

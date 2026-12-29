@@ -42,9 +42,6 @@ function renderWbsTable() {
   const scopeSystems = (subsystemsMeta || []).map(m => m.name).filter(n => (sysFilter === "ALL" || n === sysFilter) && (dFilter === "ALL" || WBSEngine.getSubsystemDomain(n) === dFilter));
   const phase = WbsPhase.fill(scopeSystems);
   const phaseSet = phase !== "ALL" ? WbsPhase.matchSet(wbsData, phase) : null;
-  const delayCnt = wbsData.filter(t => t.isLeaf && t.status === "지연" && (sysFilter === "ALL" || t.system === sysFilter)).length;
-  const dc = document.getElementById("wbsDelayedCount");
-  if (dc) dc.textContent = String(delayCnt);
   // 가중치 경고 (하위 합 ≠ 상위) — 자료에서 매번 계산하므로 고칠 때까지 계속 표시
   const wWarn = WbsWeight.warnMap(wbsData);
   // 오류 건수 (조회 범위): 가중치 · 휴일 · 날짜(역전 · 기간 이탈) — 알림 대신 단추 앞에 건수로
@@ -81,7 +78,7 @@ function renderWbsTable() {
   });
   WbsVirtual.setup(tbody, items, ctx, _preserve);
 
-  // [Neo 2.1] 상태 칩 필터 건수 · 상세 패널 선택 행 표시
+  // 상태 칩 필터 건수 · 상세 패널 선택 행 표시
   WbsStatusChips.render(); WbsDetail.afterTable();
   { const wt = document.getElementById("wbsTable"); if (wt) ColResize.apply(wt); }
 
@@ -748,7 +745,6 @@ function wbsColFold(o) {
       try { v = AppStore.getItem(this._key()); } catch (e) {}
       return v === "1";
     },
-    isFolded() { return !this.isExpanded(); },
     toggle() {
       const next = !this.isExpanded();
       try { AppStore.setItem(this._key(), next ? "1" : "0"); } catch (e) {}

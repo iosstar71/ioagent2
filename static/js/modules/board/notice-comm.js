@@ -75,7 +75,6 @@ var NoticeCommManager = {
 
     this.closeEditNoticeModal();
     this.renderNotices();
-    this.updateHeaderBadge();
     persistChanges();
     showToast("✅ 공지가 성공적으로 수정되었습니다.");
   },
@@ -110,8 +109,6 @@ var NoticeCommManager = {
     }, { ok: "삭제", kind: "danger" });
   },
 
-
-
   currentSubTab: "NOTICES", // NOTICES | FEED
   viewMode: "FEED",         // FEED | KANBAN | STANDUP
   activeChannel: "전체",
@@ -134,7 +131,6 @@ var NoticeCommManager = {
     const savedMode = AppStore.getItem("WBS_COMM_VIEW_MODE");
     if (savedMode) this.viewMode = savedMode;
     this.switchSubTab(this.currentSubTab, false);
-    this.updateHeaderBadge();
   },
 
   switchSubTab(tabName, persist = true) {
@@ -201,16 +197,6 @@ var NoticeCommManager = {
   filterNoticesByKeyword(kw) {
     this.noticeSearchKeyword = (kw || "").trim().toLowerCase();
     this.renderNotices();
-  },
-
-  updateHeaderBadge() {
-    const badge = document.getElementById("headerNoticeCountBadge");
-    if (badge && Array.isArray(noticesData)) {
-      const urgentCount = noticesData.filter(n => n.priority === "긴급").length;
-      badge.textContent = urgentCount > 0 ? `🚨 ${urgentCount}` : `📢 ${noticesData.length}`;   // 아이콘 + 숫자만 (이름은 마우스를 올리면)
-      badge.title = urgentCount > 0 ? `긴급 공지 ${urgentCount}건` : `공지 ${noticesData.length}건`;
-      badge.style.display = noticesData.length > 0 ? "inline-flex" : "none";
-    }
   },
 
   updateModeButtons() {
@@ -362,7 +348,6 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     openConfirmDialog("⚠️ 공지를 모두 삭제할까요? 삭제하면 되돌릴 수 없습니다.", () => {
       noticesData = [];
       this.renderNotices();
-      this.updateHeaderBadge();
       persistChanges();
       showToast("🗑️ 공지를 모두 삭제했습니다.");
     }, { ok: "전체 삭제", kind: "danger" });
@@ -371,7 +356,6 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
   renderAll() {
     if (typeof AttachManager !== "undefined") AttachManager.refreshSummary();   // [Workgroup] 첨부파일 수
     this.renderChannelOptions();
-    this.updateHeaderBadge();
     this.renderNotices();
     this.renderCommunications();
     this.updateModeButtons();
@@ -514,7 +498,6 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
 
     this.closeNewNoticeModal();
     this.renderNotices();
-    this.updateHeaderBadge();
     persistChanges();
     showToast("📢 신규 공지가 등록되었습니다.");
   },
@@ -524,7 +507,6 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     if (target) {
       target.isPinned = !target.isPinned;
       this.renderNotices();
-      this.updateHeaderBadge();
       persistChanges();
       showToast(target.isPinned ? "📌 공지가 상단에 고정되었습니다." : "공지 상단 고정이 해제되었습니다.");
     }
@@ -535,7 +517,6 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     openConfirmDialog("해당 공지를 삭제하시겠습니까?", () => {
       noticesData = noticesData.filter(n => n.id !== id);
       this.renderNotices();
-      this.updateHeaderBadge();
       persistChanges();
       showToast("공지가 삭제되었습니다.");
     }, { ok: "삭제", kind: "danger" });

@@ -73,7 +73,6 @@ var WeeklyExport = {
     return MeetingManager.getWeeklyMeetings(start, end).map(m => ({
       date: m.date, startTime: m.startTime || "", endTime: m.endTime || "", system: m.system || "ALL", title: m.title || "",
       location: m.location || "", host: Who.name(m.host) || "", status: m.status || "",
-      agendaTitles: (m.agendas || []).map(a => a.title).filter(Boolean),
       decisions: MeetingManager.decisionsOf(m).join(" / ") || m.summary || ""
     }));
   },

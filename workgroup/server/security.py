@@ -32,7 +32,7 @@ def make_pwd_record(client_hash: str, iterations: int = None) -> str:
 
 
 def verify_pwd(stored, client_hash) -> bool:
-    """저장값(빈 값=초기 암호 / PBKDF2 레코드 / v1.0.9 이하 SHA-256)과 브라우저 1차 해시 비교 (상수 시간)"""
+    """저장값(빈 값=초기 암호 / PBKDF2 레코드 / 예전 SHA-256)과 브라우저 1차 해시 비교 (상수 시간)"""
     ch = str(client_hash or "").lower()
     if not is_client_hash(ch):
         return False

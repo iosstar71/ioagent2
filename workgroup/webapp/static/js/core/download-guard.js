@@ -102,7 +102,7 @@ var AuditLogPane = {
     const admin = Permission.allows("system");
     pane.innerHTML = `
       <div class="card">
-        <div class="card-title">🧾 감사 로그 <span class="neo-ph-desc">자료 삭제 · 초기화 · 복원 · Merge 반영 · 잠금 강제 해제 · 다운로드 · 계정 · 권한 · 기준선 기록 (서버가 남기며 고치거나 지울 수 없음)</span></div>
+        <div class="card-title">🧾 감사 로그 <span class="page-head-desc">자료 삭제 · 초기화 · 복원 · Merge 반영 · 잠금 강제 해제 · 다운로드 · 계정 · 권한 · 기준선 기록 (서버가 남기며 고치거나 지울 수 없음)</span></div>
         <div class="filter-toolbar">
           <label class="filter-item">기간 <input type="date" id="auditFrom"> ~ <input type="date" id="auditTo"></label>
           <label class="filter-item">멤버 ID <input type="text" id="auditEmp" maxlength="30"></label>

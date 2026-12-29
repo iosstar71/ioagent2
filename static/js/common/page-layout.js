@@ -7,7 +7,7 @@
 // 5. 왼쪽 메뉴 접기
 // -----------------------------------------------------------------------------
 var SideMenu = {
-  KEY: "IOSTAR_NEO_SIDE_COLLAPSED",
+  KEY: "IOSTAR_SIDE_COLLAPSED",
   collapsed() { return DayUtil.store(this.KEY) === "1"; },
   toggle() {
     DayUtil.store(this.KEY, this.collapsed() ? "0" : "1");
@@ -15,8 +15,8 @@ var SideMenu = {
     setTimeout(renderGantt, 60);
   },
   sync() {
-    document.body.classList.toggle("neo-side-collapsed", this.collapsed());
-    const b = document.getElementById("neoSideToggle");
+    document.body.classList.toggle("side-collapsed", this.collapsed());
+    const b = document.getElementById("sideToggle");
     if (b) {
       b.textContent = this.collapsed() ? "»" : "« 메뉴 접기";
       b.title = this.collapsed() ? "메뉴 펼치기" : "메뉴 접기 (아이콘만 표시)";
@@ -27,8 +27,8 @@ var SideMenu = {
     nav = nav || document.getElementById("gNav");
     const side = nav && nav.querySelector(".g-nav-side");
     if (!side) return;
-    if (!side.querySelector("#neoSideToggle")) {
-      side.insertAdjacentHTML("afterbegin", '<button type="button" id="neoSideToggle" class="neo-side-toggle" data-click="SideMenu.toggle"></button>');
+    if (!side.querySelector("#sideToggle")) {
+      side.insertAdjacentHTML("afterbegin", '<button type="button" id="sideToggle" class="side-toggle" data-click="SideMenu.toggle"></button>');
     }
     // 접었을 때 아이콘만 보이므로 이름을 말풍선으로
     side.querySelectorAll(".g-side-item").forEach(b => { if (!b.title) b.title = GShell.LABELS[b.getAttribute("data-tab")] || b.textContent.trim(); });
@@ -56,7 +56,7 @@ document.addEventListener("keydown", e => {
 })();
 
 // -----------------------------------------------------------------------------
-// 6. [Neo 2.2] 화면 머리줄 통일 · 다운로드/업로드 메뉴
+// 6. 화면 머리줄 통일 · 다운로드/업로드 메뉴
 //  - 모든 화면 맨 위: 왼쪽 [제목 + 한 줄 설명], 오른쪽 [화면 버튼 · ⬇ 다운로드 ▾ · ⬆ 업로드 ▾ · 저장 상태/저장/새로고침]
 //  - 화면마다 따로 있던 저장 줄(.sync-toolbar)은 머리줄 오른쪽 끝으로 옮김
 //  - 머리줄의 다운로드(엑셀·워드·JSON·PPT) 버튼은 [⬇ 다운로드] 메뉴로, 업로드 버튼은 [⬆ 업로드] 메뉴로 묶음
@@ -67,24 +67,24 @@ var PageHead = {
     this._ready = true;
     document.querySelectorAll(".tab-pane").forEach(pane => this.normalize(pane));
     document.addEventListener("click", e => {
-      if (!e.target.closest(".neo-dd")) this.closeMenus();
+      if (!e.target.closest(".drop-menu")) this.closeMenus();
     });
     document.addEventListener("keydown", e => { if (e.key === "Escape") this.closeMenus(); });
   },
 
   normalize(pane) {
     const head = pane.querySelector(":scope > .sub-header-bar");
-    if (!head || head.classList.contains("neo-ph")) return;
-    head.classList.add("neo-ph");
+    if (!head || head.classList.contains("page-head")) return;
+    head.classList.add("page-head");
     head.removeAttribute("style");
     const title = head.querySelector(".sub-title");
-    const desc = head.querySelector(".neo-ph-desc");
+    const desc = head.querySelector(".page-head-desc");
     const main = document.createElement("div");
-    main.className = "neo-ph-main";
+    main.className = "page-head-main";
     if (title) main.appendChild(title);
     if (desc) main.appendChild(desc);
     const actions = document.createElement("div");
-    actions.className = "neo-ph-actions";
+    actions.className = "page-head-actions";
     // 제목 외의 요소(배지·버튼 등)는 순서대로 오른쪽으로 (기준일 배지는 머리글에 있으므로 숨김)
     Array.prototype.slice.call(head.childNodes).forEach(n => {
       if (n.nodeType !== 1) return;
@@ -94,7 +94,7 @@ var PageHead = {
       });
       if (n !== main) n.remove();
     });
-    actions.querySelectorAll(".current-date-badge").forEach(b => { if (b.querySelector(".lbl-current-date")) b.classList.add("neo-hide"); });
+    actions.querySelectorAll(".current-date-badge").forEach(b => { if (b.querySelector(".lbl-current-date")) b.classList.add("u-hidden"); });
     head.innerHTML = "";
     head.appendChild(main);
     head.appendChild(actions);
@@ -103,12 +103,12 @@ var PageHead = {
     const bar = pane.querySelector(":scope > .sync-toolbar");
     if (bar) {
       const holder = document.createElement("div");
-      holder.className = "sync-toolbar neo-hide";
+      holder.className = "sync-toolbar u-hidden";
       holder.setAttribute("aria-hidden", "true");
       bar.parentNode.insertBefore(holder, bar);
-      bar.classList.add("neo-ph-sync");
+      bar.classList.add("page-head-sync");
       const scope = bar.querySelector(".sync-toolbar-scope");
-      if (scope) { bar.title = "저장 범위: " + scope.textContent.replace(/^🗂️\s*/, ""); scope.classList.add("neo-hide"); }
+      if (scope) { bar.title = "저장 범위: " + scope.textContent.replace(/^🗂️\s*/, ""); scope.classList.add("u-hidden"); }
       actions.appendChild(bar);
     }
     I18N.translateTree(head);
@@ -122,18 +122,16 @@ var PageHead = {
     const make = (list, key, label) => {
       if (list.length < 2) return;
       const wrap = document.createElement("div");
-      wrap.className = "neo-dd";
+      wrap.className = "drop-menu";
       wrap.setAttribute("data-dd", key);
-      wrap.innerHTML = `<button type="button" class="btn btn-sm neo-dd-btn" data-btn="${key === "down" ? "excel-down" : "json-up"}" data-click="PageHead.toggle" data-click-args="${UiEvents.args(key)}" aria-haspopup="true" aria-expanded="false">${label} ▾</button><div class="neo-dd-menu" role="menu" hidden></div>`;
-      const menu = wrap.querySelector(".neo-dd-menu");
-      const lbl = actions.querySelector(".neo-dd-label");
-      if (lbl && key === "down") { lbl.classList.add("neo-dd-title"); menu.appendChild(lbl); }
+      wrap.innerHTML = `<button type="button" class="btn btn-sm drop-menu-btn" data-btn="${key === "down" ? "excel-down" : "json-up"}" data-click="PageHead.toggle" data-click-args="${UiEvents.args(key)}" aria-haspopup="true" aria-expanded="false">${label} ▾</button><div class="drop-menu-list" role="menu" hidden></div>`;
+      const menu = wrap.querySelector(".drop-menu-list");
       // 버튼을 놓여 있던 자리에 메뉴를 둠
       list[0].parentNode.insertBefore(wrap, list[0]);
-      list.forEach(b => { b.classList.add("neo-dd-item"); b.setAttribute("role", "menuitem"); menu.appendChild(b); });
+      list.forEach(b => { b.classList.add("drop-menu-item"); b.setAttribute("role", "menuitem"); menu.appendChild(b); });
       // 빈 묶음 상자(버튼만 담고 있던 div) 정리
       Array.prototype.slice.call(actions.querySelectorAll("div")).forEach(d => {
-        if (!d.closest(".neo-dd") && !d.classList.contains("sync-toolbar") && !d.children.length && !d.textContent.trim()) d.remove();
+        if (!d.closest(".drop-menu") && !d.classList.contains("sync-toolbar") && !d.children.length && !d.textContent.trim()) d.remove();
       });
     };
     make(btns.filter(isDown), "down", "⬇ 다운로드");
@@ -142,26 +140,26 @@ var PageHead = {
 
   toggle(key, ev) {
     const pane = document.querySelector(".tab-pane.active");
-    const wrap = pane && pane.querySelector(`.neo-ph .neo-dd[data-dd="${key}"]`);
+    const wrap = pane && pane.querySelector(`.page-head .drop-menu[data-dd="${key}"]`);
     if (!wrap) return;
-    const menu = wrap.querySelector(".neo-dd-menu");
+    const menu = wrap.querySelector(".drop-menu-list");
     const open = menu.hidden;
     this.closeMenus();
     menu.hidden = !open;
-    wrap.querySelector(".neo-dd-btn").setAttribute("aria-expanded", open ? "true" : "false");
+    wrap.querySelector(".drop-menu-btn").setAttribute("aria-expanded", open ? "true" : "false");
     if (open) {
       const first = menu.querySelector("button:not([disabled])");
       if (first) first.focus();
     }
   },
   closeMenus() {
-    document.querySelectorAll(".neo-dd-menu").forEach(m => { m.hidden = true; });
-    document.querySelectorAll(".neo-dd-btn").forEach(b => b.setAttribute("aria-expanded", "false"));
+    document.querySelectorAll(".drop-menu-list").forEach(m => { m.hidden = true; });
+    document.querySelectorAll(".drop-menu-btn").forEach(b => b.setAttribute("aria-expanded", "false"));
   }
 };
 // 메뉴 항목을 누르면 메뉴 닫기 (항목 동작은 원래 버튼의 data-click 그대로)
 document.addEventListener("click", e => {
-  if (e.target.closest(".neo-dd-item")) setTimeout(() => PageHead.closeMenus(), 0);
+  if (e.target.closest(".drop-menu-item")) setTimeout(() => PageHead.closeMenus(), 0);
 }, true);
 
 // -----------------------------------------------------------------------------
@@ -247,7 +245,7 @@ var StickyTop = {
     const pane = document.querySelector(".tab-pane.active");
     const head = pane && pane.querySelector(":scope > .sub-header-bar");
     const headH = head ? head.offsetHeight + (parseFloat(getComputedStyle(head).marginBottom) || 0) : 0;
-    const tabs = pane && pane.querySelector(":scope > .master-subtab-bar, :scope > .sub-tab-nav");
+    const tabs = pane && pane.querySelector(":scope > .master-subtab-bar");
     // 메뉴 줄과 화면 이름 줄 사이의 틈: 그 틈만큼 아래에 고정해야 스크롤할 때 이름 줄이 위로 밀려 올라가지 않음
     //  (화면 틀은 고정되지 않으므로 그 위치 = 이름 줄의 원래 자리)
     const gap = pane && head ? Math.max(0, Math.min(40, pane.getBoundingClientRect().top + window.scrollY - top)) : 0;
@@ -278,7 +276,7 @@ window.StickyTop = StickyTop;
 // -----------------------------------------------------------------------------
 var AppShell = {
   MIN_H: 600,
-  HEAD: ".sub-header-bar, .master-subtab-bar, .sub-tab-nav",
+  HEAD: ".sub-header-bar, .master-subtab-bar",
   // 화면 맨 앞에 이어진 제목 줄 · 서브탭 줄은 고정 칸에 남기고, 그 뒤 모두를 스크롤 칸으로
   wrap(pane) {
     if (!pane || pane.querySelector(":scope > .pane-body")) return;
@@ -335,7 +333,7 @@ document.addEventListener("click", e => {
 // =============================================================================
 var PanelDock = {
   _raf: 0,
-  isOpen() { return document.body.classList.contains("neo-detail-open") || document.body.classList.contains("rec-panel-open"); },
+  isOpen() { return document.body.classList.contains("wbs-detail-open") || document.body.classList.contains("rec-panel-open"); },
   place() {
     if (!this.isOpen()) return;
     const pane = document.querySelector(".tab-pane.active");

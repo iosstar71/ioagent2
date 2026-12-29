@@ -100,19 +100,19 @@ var RecordPanel = {
     let p = document.getElementById("recPanel");
     if (p) return p;
     p = document.createElement("aside");
-    p.id = "recPanel"; p.className = "neo-detail rec-panel"; p.hidden = true;
+    p.id = "recPanel"; p.className = "detail-panel rec-panel"; p.hidden = true;
     document.body.appendChild(p);
     return p;
   },
 
   // 칸: more = true 인 칸은 「더 보기」 아래에 접어 둠 (고르는 칸 말고 적는 칸에 값이 있으면 펼친 채로)
   _fieldsHtml(s, row) {
-    const one = f => `<label class="neo-field${f.wide ? " neo-field-wide" : ""}"><span>${f.l}</span>${this._input(s, f, row)}</label>`;
+    const one = f => `<label class="panel-field${f.wide ? " panel-field-wide" : ""}"><span>${f.l}</span>${this._input(s, f, row)}</label>`;
     const vis = s.fields.filter(f => !f.show || f.show(row));
     const main = vis.filter(f => !f.more), more = vis.filter(f => f.more);
     const filled = more.some(f => !f.opts && row[f.k] !== undefined && row[f.k] !== null && String(row[f.k]) !== "");
-    return `<div class="neo-grid2">${main.map(one).join("")}</div>`
-      + (more.length ? `<details class="rec-more"${filled ? " open" : ""}><summary>${escapeHtml(I18N.t("더 보기"))}</summary><div class="neo-grid2">${more.map(one).join("")}</div></details>` : "");
+    return `<div class="panel-grid2">${main.map(one).join("")}</div>`
+      + (more.length ? `<details class="rec-more"${filled ? " open" : ""}><summary>${escapeHtml(I18N.t("더 보기"))}</summary><div class="panel-grid2">${more.map(one).join("")}</div></details>` : "");
   },
   open(kind, idx) {
     const s = this.SCHEMAS[kind];
@@ -204,12 +204,12 @@ var RecordPanel = {
     const focusKey = act && p.contains(act) ? act.getAttribute("data-change-args") : null;
     const lock = s.data ? Permission.rowEditMode(s.data, row) : null;   // 멤버: 상태 칸만 · 못 고치는 행: 모두 잠금
     const html = `
-      <div class="neo-detail-head">
-        <div class="neo-detail-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
+      <div class="detail-panel-head">
+        <div class="detail-panel-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
           ${(row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.status)}</span>` : ""}</div>
-        <div class="neo-detail-nav"><button type="button" class="btn btn-xs btn-ico" data-btn="close" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
+        <div class="detail-panel-nav"><button type="button" class="btn btn-xs btn-ico" data-btn="close" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
       </div>
-      <div class="neo-detail-body">
+      <div class="detail-panel-body">
         ${this._fieldsHtml(s, row)}
         ${s.extra ? s.extra(row) : ""}
         ${this.updHtml(row)}
@@ -328,7 +328,7 @@ var RecordPanel = {
     const s = this.SCHEMAS[kind];
     const tb = s && document.getElementById(s.tbody);
     if (!tb) return;
-    tb.querySelectorAll(":scope > tr").forEach(tr => tr.classList.toggle("neo-sel", this._isRow(kind, tr)));
+    tb.querySelectorAll(":scope > tr").forEach(tr => tr.classList.toggle("row-selected", this._isRow(kind, tr)));
   }
 };
 window.RecordPanel = RecordPanel;

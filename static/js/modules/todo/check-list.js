@@ -10,8 +10,7 @@
 // -----------------------------------------------------------------------------
 var CheckList = {
   get DUE_DAYS() { return WBSEngine.dueDays ? WBSEngine.dueDays() : 7; },   // 기준정보의 마감 임박 일수
-  SHOW: 5,
-  KEY_MINE: "IOSTAR_NEO_TODO_MINE",
+  KEY_MINE: "IOSTAR_CHECK_LIST_MINE",
   _systems: null,
 
   mine() { return DayUtil.store(this.KEY_MINE) === "1"; },
@@ -133,23 +132,12 @@ var MenuBadges = {
     const c = this._counts;
     nav.querySelectorAll("[data-tab]").forEach(b => {
       const t = b.getAttribute("data-tab");
-      let s = b.querySelector(".neo-badge");
+      let s = b.querySelector(".menu-badge");
       const n = c[t] || 0;
       if (!n) { if (s) s.remove(); return; }
-      if (!s) { s = document.createElement("span"); s.className = "neo-badge"; b.appendChild(s); }
+      if (!s) { s = document.createElement("span"); s.className = "menu-badge"; b.appendChild(s); }
       s.textContent = n > 99 ? "99+" : String(n);
       s.title = I18N.tf("{t}: {n}건", { t: I18N.t(this.TIPS[t] || ""), n });
-    });
-    // 1단 메뉴(묶음): 하위 화면 수 대신 확인할 건수 합계 (없으면 숨김)
-    nav.querySelectorAll(".g-group[data-group]").forEach(g => {
-      const grp = GShell.GROUPS.find(x => x.key === g.getAttribute("data-group"));
-      const sum = grp ? grp.tabs.filter(t => GShell.allowed(t)).reduce((a, t) => a + (c[t] || 0), 0) : 0;
-      const s = g.querySelector(".g-group-count");
-      if (!s) return;
-      s.textContent = sum > 99 ? "99+" : String(sum);
-      s.classList.add("neo-alert");
-      s.hidden = !sum;
-      s.title = sum ? I18N.tf("확인 알림 {n}건", { n: sum }) : "";
     });
   }
 };

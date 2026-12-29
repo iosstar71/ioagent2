@@ -46,7 +46,7 @@ Object.assign(WeeklyReportManager, {
   },
 
   applyListPanelState() {
-    const split = document.querySelector("#tab-weekly-report .neo-wr-split");
+    const split = document.querySelector("#tab-weekly-report .wr-split");
     if (!split) return;
     let collapsed = false;
     try { collapsed = localStorage.getItem("iostar_wr_list_collapsed") === "1"; } catch (e) {}
@@ -60,7 +60,7 @@ Object.assign(WeeklyReportManager, {
   },
 
   toggleListPanel() {
-    const split = document.querySelector("#tab-weekly-report .neo-wr-split");
+    const split = document.querySelector("#tab-weekly-report .wr-split");
     if (!split) return;
     const next = !split.classList.contains("wr-list-collapsed");
     try { localStorage.setItem("iostar_wr_list_collapsed", next ? "1" : "0"); } catch (e) {}
@@ -196,7 +196,7 @@ Object.assign(WeeklyReportManager, {
     const cur = this.currentWeekReport;
     const isCurRow = (weekNum, sc) => !!cur && cur.weekNo === weekNum && (cur.scope || "ALL") === sc.scope && (cur.scopeValue || "") === (sc.value || "");
     const showAll = !!(document.getElementById("wrListShowAll") && document.getElementById("wrListShowAll").checked);
-    const splitEl = body.closest(".neo-wr-split");
+    const splitEl = body.closest(".wr-split");
     if (splitEl) splitEl.classList.toggle("wr-show-all", showAll);
     const summary = document.getElementById("wrListSummary");
     if (showAll) {

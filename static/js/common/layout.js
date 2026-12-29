@@ -17,26 +17,11 @@ var LayoutManager = {
     this.setLayout(savedLayout, false);
     this.setDensity(savedDensity, false);
     this.syncThemeSelect();
-    this.adjustSidebar();
-  },
-
-  adjustSidebar() {
-    const header = document.querySelector("header");
-    const tabBar = document.querySelector(".tab-bar");
-    if (document.body.getAttribute("data-layout") === "sidebar-left") {
-      if (header && tabBar) {
-        const h = Math.max(header.offsetHeight || 0, 75);
-        tabBar.style.top = h + "px";
-      }
-    } else {
-      if (tabBar) tabBar.style.top = "";
-    }
   },
 
   setLayout(layoutType, notify = false) {
     const valid = this.LAYOUT_LABELS[layoutType] ? layoutType : "top-nav";
     document.body.setAttribute("data-layout", valid);
-    document.body.classList.add("g-edition");
     if (GShell.renderNav) GShell.renderNav();
     try { AppStore.setItem("WBS_LAYOUT_TYPE", valid); } catch (e) {}
 
@@ -58,13 +43,10 @@ var LayoutManager = {
     const badge = document.getElementById("currentLayoutStatusBadge");
     if (badge) badge.textContent = `현재 메뉴 위치: ${this.LAYOUT_LABELS[valid]}`;
 
-    this.adjustSidebar();
-
     // 레이아웃 변경 시 대시보드 및 간트차트 폭 재계산
     setTimeout(() => {
       renderDashboard();
       renderGantt();
-      this.adjustSidebar();
     }, 60);
 
     if (notify) {

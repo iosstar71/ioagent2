@@ -476,7 +476,7 @@ var WeeklyView = {
       try { Array.prototype.forEach.call(sh.cssRules, r => { if (!/^@font-face/.test(r.cssText)) css += r.cssText + "\n"; }); } catch (e) { console.warn("[WeeklyView] css", e); }
     });
     const theme = document.body.getAttribute("data-theme") || "light";
-    const cls = document.body.className.split(/\s+/).filter(c => c && c !== "app-shell" && c !== "neo-detail-open" && c !== "rec-panel-open").join(" ");
+    const cls = document.body.className.split(/\s+/).filter(c => c && c !== "app-shell" && c !== "wbs-detail-open" && c !== "rec-panel-open").join(" ");
     const foldScript = `(function(){document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest(".wr-sec-toggle"):null;if(!b)return;var c=b.closest(".wr-sec-card");if(!c)return;var col=c.classList.toggle("is-collapsed");b.setAttribute("aria-expanded",col?"false":"true");});})();`;
     const html = `<!DOCTYPE html>
 <html lang="${I18N.lang === "en" ? "en" : "ko"}"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">

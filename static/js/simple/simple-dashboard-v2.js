@@ -411,7 +411,7 @@ var SimpleDashboardV2 = {
   // 지연 · 미결 현황 카드 (구분 단추 · 표 — 외부 의존 · 선행 Task 는 DepStatus 의 표)
   _opsTrackerHtml(f, d, dc) {
     const esc = this._esc.bind(this), openTracker = !!this._opsSecOpen.tracker;
-    const chipCls = (k, bad) => `neo-chip${bad ? " bad" : ""}${f.kind === k ? " active" : ""}`;
+    const chipCls = (k, bad) => `filter-chip${bad ? " bad" : ""}${f.kind === k ? " active" : ""}`;
     const trackerBrief = d.delayItems.length
       ? `<span class="wr-brief-warn">지연 ${d.delayItems.length}건</span> · REQ ${d.reqDelayed.length} · VOC ${d.vocDelayed.length} · 결함 ${d.defDelayed.length} · AI ${d.actDelayed.length}`
       : "지연 0건";
@@ -423,7 +423,7 @@ var SimpleDashboardV2 = {
             <span class="wr-sec-title">🚨 지연 · 미결 현황 (기준일 ${esc(d.refDate)})</span>
             <span class="wr-sec-brief">${trackerBrief}</span>
           </button>
-          <span class="neo-chips" role="group">
+          <span class="filter-chips" role="group">
             <button type="button" class="${chipCls("ALL", d.delayItems.length > 0)}" data-v2-act="ops-kind" data-v2-val="ALL">전체 지연 <b>${d.delayItems.length}</b></button>
             <button type="button" class="${chipCls("요구사항", d.reqDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="요구사항">요구사항 <b>${d.reqDelayed.length}</b></button>
             <button type="button" class="${chipCls("VOC", d.vocDelayed.length > 0)}" data-v2-act="ops-kind" data-v2-val="VOC">VOC <b>${d.vocDelayed.length}</b></button>

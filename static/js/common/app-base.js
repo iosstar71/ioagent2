@@ -46,13 +46,13 @@ var Notice = {
   // 자리: 지금 화면의 고정 칸(제목 줄 · 서브탭) 바로 아래, 제목 시작 자리. 대화 상자 · 로그인 화면처럼 제목 줄이 안 보이면 화면 위 왼쪽
   _place(c) {
     const pane = document.querySelector(".tab-pane.active");
-    const heads = pane ? Array.prototype.filter.call(pane.querySelectorAll(":scope > .sub-header-bar, :scope > .master-subtab-bar, :scope > .sub-tab-nav"), e => e.offsetParent !== null) : [];
+    const heads = pane ? Array.prototype.filter.call(pane.querySelectorAll(":scope > .sub-header-bar, :scope > .master-subtab-bar"), e => e.offsetParent !== null) : [];
     const modal = Array.prototype.some.call(document.querySelectorAll(".modal-overlay, .security-lock-overlay"), m => getComputedStyle(m).display !== "none" && m.offsetParent !== null);
     const last = heads.length && !modal ? heads[heads.length - 1].getBoundingClientRect() : null;
     const box = pane && !modal ? pane.getBoundingClientRect() : null;
     c.style.setProperty("--nt-top", (last && last.bottom > 0 ? Math.round(last.bottom + 6) : 16) + "px");
     // 가로: 화면 제목이 시작하는 자리(제목 줄의 첫 글자)에 맞춤. 제목 줄이 없으면 화면 왼쪽 + 여백
-    const title = heads.length && !modal ? (heads[0].querySelector("h1, h2, h3, .sub-header-title") || heads[0].firstElementChild || heads[0]) : null;
+    const title = heads.length && !modal ? (heads[0].querySelector("h1, h2, h3") || heads[0].firstElementChild || heads[0]) : null;
     const left = title ? title.getBoundingClientRect().left : (box ? box.left + 16 : 16);
     c.style.setProperty("--nt-left", Math.round(Math.max(8, left)) + "px");
     c.style.setProperty("--nt-maxw", Math.round(Math.max(240, (box ? box.right : window.innerWidth) - left - 24)) + "px");

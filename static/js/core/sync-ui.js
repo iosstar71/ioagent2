@@ -7,7 +7,6 @@
 var SyncUI = {
   init() {
     this.injectTabToolbars();
-    this.injectHeaderButtons();
     this.refreshIndicators();
     window.addEventListener("beforeunload", e => {
       // 작성 중인 회의록 · 주간보고 초안은 아직 자료에 없으므로 따로 봄
@@ -18,18 +17,6 @@ var SyncUI = {
         return e.returnValue;
       }
     });
-  },
-
-  injectHeaderButtons() {
-    const zone = document.querySelector(".header-zone-action");
-    if (!zone || document.getElementById("btnHeaderSaveAll")) return;
-    const wrap = document.createElement("span");
-    wrap.style.display = "inline-flex";
-    wrap.style.gap = "6px";
-    wrap.innerHTML = `
-      <button id="btnHeaderSaveAll" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다.">💾 전체 저장</button>
-      <button id="btnHeaderRefreshAll" class="btn btn-secondary btn-sm" data-click="SyncManager.refresh" data-click-args='[null]' title="저장소(DB 서버/로컬)에서 최신 데이터를 다시 불러와 모든 화면을 새로고침합니다.">🔄 전체 새로고침</button>`;
-    zone.prepend(wrap);
   },
 
   injectTabToolbars() {

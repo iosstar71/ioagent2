@@ -73,6 +73,8 @@
 | VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
 | 날짜 칸 자판 입력 (다 쓰고 떠날 때 한 번 저장 — 모든 화면 공통) | `common/ui-events.js` (`DateTyping`) |
 | 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline` — 확정 뒤 나눈 Task 는 `splitFrom`), 화면 `baseline-ui.js` (`BaselineUI`) |
+| 새 프로젝트 설정의 처음 값 (처음 실행 · 프로젝트 초기화 · 완전 초기화 공통) | `modules/master/project-config.js` (`ProjectDefaults.config`) |
+| 쓰지 않는 정의 검사 (CSS 클래스 · 변수 · 영어 사전 · 예전 이름 — 0 이어야 통과, 구조 검사가 함께 돌림) | `tools/check_unused.py` |
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
 | 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js` (중간 시점 자료 + 1년 시나리오 `_act` · `_fut` · `_from`), 시점 자르기 `core/sample-timeline.js` (`SampleTimeline.at` — 착수 · 중간 · 완료), 담긴 경우 `tools/tests/sample_coverage.js` · 제조 샘플 JSON 파일(앱 밖, 1,000줄) `tools/make_mfg_sample.js` → `make_mfg_sample_app.js` |

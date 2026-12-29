@@ -1,5 +1,5 @@
 // =============================================================================
-// GridPaste 상태 태그 · 값 검증 · 여러 줄(...) 표시 모듈 (grid-paste-view.js) — SimpleL v0.9.1
+// GridPaste 상태 태그 · 값 검증 · 여러 줄(...) 표시 모듈 (grid-paste-view.js)
 // =============================================================================
 (function () {
   if (!GridPaste._h) return;
@@ -32,28 +32,6 @@
         }
       }
       bucket.rows.set(item._uid, { kind: "edit", fields });
-    },
-
-    onCellDirectEdit(e, found) {
-      const el = e.target;
-      if (!el || !found) return;
-      if (el.tagName !== "INPUT" && el.tagName !== "SELECT" && el.tagName !== "TEXTAREA") return;
-      const tr = el.closest("tr");
-      const td = el.closest("td");
-      if (!tr || !td || tr.classList.contains("gp-new-row")) return;
-      const recIdx = tr.dataset && tr.dataset.recIdx !== undefined ? Number(tr.dataset.recIdx) : -1;
-      const list = ensureUids(found.cfg.getList() || []);
-      const item = recIdx >= 0 ? list[recIdx] : null;
-      if (!item) return;
-      const col = found.cfg.cols[td.cellIndex];
-      const fk = (col && !col.skip) ? col.key : null;
-      const fromVal = el.dataset.gpPrevVal !== undefined ? el.dataset.gpPrevVal : "";
-      const toVal = String(el.value ?? "");
-      el.dataset.gpPrevVal = toVal;
-      if (fromVal === toVal && el.dataset.gpPrevVal !== undefined) {
-        // 그래도 사용자가 값을 바꿨으면(예: focusin 없이 select 변경) edit 기록
-      }
-      this.markRowEdit(found.tbl.id, item, fk, fromVal, toVal);
     },
 
     clearDirty(tableId) {

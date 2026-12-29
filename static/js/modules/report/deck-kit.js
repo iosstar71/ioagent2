@@ -73,7 +73,6 @@ Object.assign(ExecDeck, {
     return Object.assign(Q, {
       phasesOf: sys => this._phasesOf(Q, sys),
       hasCross: sys => this._crossed(this._phasesOf(Q, sys)),
-      subGrid: (n, w, h) => this._subGrid(n, w, h),
       drawRoadmapLane: (...a) => this._roadmapLane(Q, ...a),
       msPlace: (...a) => this._msPlace(Q, ...a)
     });

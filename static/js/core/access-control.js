@@ -11,7 +11,6 @@
 // =============================================================================
 var AuthManager = {
   SALT: "WBS_OFFLINE_SECURITY_SALT_2026",
-  LEGACY_ADMIN_HASH_KEY: "WBS_SECURITY_PASSWORD_HASH", // 이하 admin 암호 보관 위치 (이관용)
   STORAGE_POLICY_KEY: "WBS_SECURITY_AUTH_POLICY_2026",
   STORAGE_AUTOLOCK_KEY: "WBS_SECURITY_AUTOLOCK_MIN_2026",
   SESSION_USER_KEY: "AX_PMYS_SESSION_USER",
@@ -119,7 +118,6 @@ var AuthManager = {
 
   // 초기 암호 = 1234 (두 판 공통) — 암호를 정하지 않았거나 초기화한 멤버. 처음 들어올 때 반드시 바꿈
   INITIAL_PWD: "1234",
-  INITIAL_PWD_HINT: "1234",
   initialPassword(empNo) { void empNo; return this.INITIAL_PWD; },
   // 암호를 바꾼 시각 (pwdAt) — 멤버 PC 에서 바꾼 암호를 PM 이 합칠 때 더 새 것만 반영 (MemberCred)
   pwdStamp() { return DayUtil.stamp(); },
@@ -137,7 +135,6 @@ var AuthManager = {
   mustChangeLocal(u) {
     if (!u) return false;
     if (u.pwdHash && !u.pwdTemp) return false;
-    if (!u.pwdHash && String(u.empNo).toLowerCase() === "admin") { try { if (AppStore.getItem(this.LEGACY_ADMIN_HASH_KEY)) return false; } catch (e) {} }
     return true;
   },
 
@@ -370,7 +367,7 @@ var AuthManager = {
   },
   // 저장할 암호 값 — 서버 역할이 정함 (SimpleL JS 서버: 1차 해시를 PBKDF2 로 감쌈 · Workgroup: 1차 해시를 보내면 서버가 감쌈)
   async storedHash(clientHash) { return SyncManager.backend().storedHash(clientHash); },
-  async _upgradeLocalHash(u, clientHash, fromLegacyKey) {
+  async _upgradeLocalHash(u, clientHash) {
     try {
       const row = Object.assign({}, u, { pwdHash: await PwdHash.make(clientHash) });
       const res = await LocalBackend.setAccount(row, `password-upgrade(${row.empNo})`);
@@ -378,7 +375,6 @@ var AuthManager = {
       u.pwdHash = row.pwdHash;
       if (res.data && res.data.projectUsers) DataRegistry.set("projectUsers", res.data.projectUsers);
       if (res.revs) SyncManager.setBaseline(["projectUsers"], res.revs);
-      if (fromLegacyKey) { try { AppStore.removeItem(this.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     } catch (e) { console.warn("[Auth] password format upgrade failed:", e); }
   },
 
@@ -515,7 +511,6 @@ var AuthManager = {
     // 작업자별 언어 적용 (작업자 선택 시 선택한 언어를 작업자 설정으로 저장)
     I18N.setLanguage(next.lang || "ko");
     if (opts.lang) this._rememberUserLang(next.empNo, opts.lang);
-    // 작업자별 화면 방식(Standard / Neo): 지금 화면과 다르면 그 방식으로 다시 불러옴
 
     await AppBoot.afterLogin();
 
@@ -648,7 +643,7 @@ var AuthManager = {
       if (!ok && !mark) {
         mark = document.createElement("span");
         mark.className = "tab-lock-mark";
-        mark.style.cssText = "margin-left:3px; font-size:var(--fs-2xs, 10px);";
+        mark.style.cssText = "margin-left:3px; font-size:var(--fs-2xs);";
         mark.textContent = "🔒";
         btn.appendChild(mark);
       } else if (ok && mark) {

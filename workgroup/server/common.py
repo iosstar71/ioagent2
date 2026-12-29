@@ -7,7 +7,7 @@ from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS, shared_json
 
 
 def dkey(pid, key):
-    """데이터셋 저장 키: 기본 프로젝트·공통 데이터는 기존 키 그대로 (v1.0.9 이하 DB 호환), 그 밖은 '프로젝트ID::키'"""
+    """데이터셋 저장 키: 기본 프로젝트·공통 데이터는 키 그대로, 그 밖은 '프로젝트ID::키'"""
     return key if (key in GLOBAL_KEYS or pid == DEFAULT_PROJECT) else f"{pid}::{key}"
 
 

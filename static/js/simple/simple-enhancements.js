@@ -94,7 +94,7 @@ var SimpleEnhancements = {
   _injectWeeklyAutoCollectBtn() {
     const pane = document.getElementById("tab-weekly-report");
     if (!pane || document.getElementById("smWeeklyAutoBtn")) return;
-    const bar = pane.querySelector(".neo-ph-actions") || pane.querySelector(".sub-header-bar .u-flex:last-child") || pane.querySelector(".sub-header-bar");
+    const bar = pane.querySelector(".page-head-actions") || pane.querySelector(".sub-header-bar .u-flex:last-child") || pane.querySelector(".sub-header-bar");
     if (!bar) return;
     const btn = document.createElement("button");
     btn.type = "button";
@@ -163,7 +163,7 @@ var SimpleEnhancements = {
     targets.forEach(t => {
       const pane = document.getElementById(t.tab);
       if (!pane || pane.querySelector(`[data-se-export="${t.kind}"]`)) return;
-      const bar = pane.querySelector(".neo-ph-actions") || pane.querySelector(".sub-header-bar .u-flex:last-child") || pane.querySelector(".page-head") || pane.querySelector(".sub-header-bar");
+      const bar = pane.querySelector(".page-head-actions") || pane.querySelector(".sub-header-bar .u-flex:last-child") || pane.querySelector(".sub-header-bar");
       if (!bar) return;
       const btn = document.createElement("button");
       btn.type = "button";

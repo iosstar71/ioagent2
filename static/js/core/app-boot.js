@@ -79,7 +79,6 @@ var ModeGuard = {
   // 저장소는 판이 정함 (권한 표 editions.storage) — 서버 판은 서버 주소로 열었는지 · 서버가 살아 있는지 확인해 멤버 선택 화면에 알림
   accessType() { return /^https?:$/.test(window.location.protocol) ? "SERVER_URL" : "FILE"; },
   async check() {
-    DbConnector.selectMode(Edition.get("storage") || "LOCAL");
     this.loginNotice = "";
     if (!DbConnector.isServerMode()) return;
     if (this.accessType() === "FILE") {
@@ -232,7 +231,7 @@ var AppBoot = {
     HomeScreenManager.init();
     rebuildAll();
     GShell.init(); // [Standard] 2단 메뉴·머리글 (G 에서 시작)
-    PageHead.init(); // [Neo 2.2] 화면 머리줄 통일 · 내려받기/올리기 메뉴
+    PageHead.init(); // 화면 머리줄 통일 · 내려받기/올리기 메뉴
     this.uiReady = true;
   }
 };

@@ -156,7 +156,8 @@ async function openApp() {
         const e = all[k];
         if (e.tagName === "SCRIPT" || e.tagName === "STYLE" || e.tagName === "OPTION") continue;
         const cs = getComputedStyle(e); if (cs.display === "none") continue;
-        if (!e.offsetParent && cs.position !== "fixed" && !(e instanceof SVGElement)) continue;
+        const box = e instanceof SVGElement ? e.closest("svg").parentElement : e;   // an icon is visible when the element holding it is
+        if (!box.offsetParent && getComputedStyle(box).position !== "fixed") continue;
         for (let j = 0; j < P.length; j++) mix(cs[P[j]]);
         if (window.__DUMP) window.__DUMP.push(e.tagName + "." + (typeof e.className === "string" ? e.className : "") + " | " + P.map(p => p + "=" + cs[p]).join(" "));
         n++;

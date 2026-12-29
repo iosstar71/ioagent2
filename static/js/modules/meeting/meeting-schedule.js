@@ -114,9 +114,6 @@ Object.assign(MeetingManager, {
     return `color-mix(in srgb, var(--${["c1", "c2", "c3", "c5"][i % 4]}) ${i % 8 < 4 ? 85 : 55}%, var(--text))`;
   },
 
-
-
-
   openNewMeetingModal(prefilledDate = "") {
     // 등록하면 새 회의록으로 넘어가므로, 쓰던 회의록을 먼저 물음
     if (!this.confirmLeave(() => this.openNewMeetingModal(prefilledDate))) return;

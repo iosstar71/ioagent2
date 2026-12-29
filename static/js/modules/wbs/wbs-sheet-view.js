@@ -59,7 +59,7 @@ Object.assign(WbsSheetEditor, {
     document.getElementById("wseLevelView").value = String(this._maxLv);
     const q = document.getElementById("wseSearch");
     if (document.activeElement !== q) q.value = this._q;
-    const chip = (f, txt, cls) => `<button type="button" class="neo-chip${cls || ""}${this._filter === f ? " active" : ""}" data-click="WbsSheetEditor.setFilter" data-click-args='["${f}"]'>${escapeHtml(txt)}</button>`;
+    const chip = (f, txt, cls) => `<button type="button" class="filter-chip${cls || ""}${this._filter === f ? " active" : ""}" data-click="WbsSheetEditor.setFilter" data-click-args='["${f}"]'>${escapeHtml(txt)}</button>`;
     const gone = this.removedCount();
     set("wseChips", chip("ALL", I18N.tf("모든 행 {n}", { n: this._rows.length })) + chip("DIRTY", I18N.tf("고친 행 {n}", { n: v.newCount + v.editCount }))
       + (v.errorCells ? chip("ERROR", I18N.tf("⚠️ 확인할 칸 {n}", { n: v.errorCells }), " wse-err-chip") : ""));

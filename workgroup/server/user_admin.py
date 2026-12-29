@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM 서버] 전체 사용자 통합 관리 (v3.7.0) — 관리자 전용
+"""[IOSTAR-PM 서버] 전체 사용자 통합 관리 — 관리자 전용
 
   POST /api/admin/users/list     전체 사용자 + 프로젝트(서브시스템 목록) — 암호 정보는 내보내지 않음
   POST /api/admin/users/save     {empNo, name, dept, lang, sysAdmin, projectRoles:{프로젝트:{role, subsystem, dept}}, pwdReset, isNew}
@@ -167,7 +167,7 @@ def ensure_sso_user(ident, auto_register):
 
 
 def ensure_second_admin():
-    """[v3.7.0] 관리자 계정을 하나 더 둠 (admin2 / 초기 암호 1234) — 없을 때 한 번만 만듦"""
+    """관리자 계정을 하나 더 둠 (admin2 / 초기 암호 1234) — 없을 때 한 번만 만듦"""
     with DB_LOCK:
         conn = Store.connect()
         try:

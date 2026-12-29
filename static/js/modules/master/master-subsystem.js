@@ -47,7 +47,7 @@ function renderDomainChips() {
     chip.style.alignItems = "center";
     chip.style.gap = "4px";
     chip.style.padding = "3px 8px";
-    chip.style.fontSize = "var(--fs-xs, 11px)";
+    chip.style.fontSize = "var(--fs-xs)";
     chip.innerHTML = `
       <b>${escapeHtml(d)}</b>
       ${ButtonStandard.takeOff("deleteDomain", UiEvents.args(idx), "도메인 빼기")}

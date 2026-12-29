@@ -26,7 +26,6 @@ function activateTab(tabId) {
   if (GShell.sync && GShell.current !== tabId) GShell.sync(tabId);
 
   ScreenRender.onShow(tabId);
-  LayoutManager.adjustSidebar();
   SyncUI.refreshIndicators();
 }
 

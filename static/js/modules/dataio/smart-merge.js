@@ -87,13 +87,6 @@ const SmartMergeCenter = {
       }
     });
 
-    // 기준정보/서브시스템 업로드 버튼 상태 표시
-    document.querySelectorAll(".btn-admin-pm-only").forEach(btn => {
-      btn.style.opacity = isPrivileged ? "1" : "0.55";
-      btn.title = isPrivileged
-        ? "클릭하여 업로드"
-        : "관리자(SYS_ADMIN) 또는 프로젝트 관리자(PM)만 업로드할 수 있습니다.";
-    });
     // Task 데이터 건수 배지 갱신 및 서브시스템 선택 변경 이벤트 연결
     this.updateCountBadges();
     const sSel = document.getElementById("workDataSubsysSelect");
@@ -617,12 +610,8 @@ const SmartMergeCenter = {
     return applied;
   },
 
-  // ---- 다중선택(Multi-select) 기준정보 & Task데이터 입출력 ----
-  MASTER_KEYS: ["config", "subsystems", "users"],
-  // 서브시스템별 내려받기 · 올리기에 주간보고 · 회의록 포함 (공지 · 소통 · 기준정보는 프로젝트 전체 단위, 올리기는 PM 이상)
-  get WORK_KEYS() { return DataSets.ioKeys("work").concat(DataSets.ioKeys("collab")); },
+  // 서브시스템별 내려받기 · 올리기에 들어가는 협업 자료 (공지 · 소통은 프로젝트 전체 단위)
   WORK_COLLAB: ["weekly", "meetings"],
-
 
   updateCountBadges() {
     MergeTable.render();

@@ -13,7 +13,7 @@ var LocalBackend = {
   quietSave: true,     // 프로그램이 한 자료 변환 · 화면 설정을 묻지 않고 기록
   shortLabel: "로컬 저장소",
   resetNote: "바꾸기 전 자료는 스냅샷(이 브라우저)에 남깁니다. 오래 보관하려면 먼저 💾 백업 · 복원에서 다운로드하세요.",
-  STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164", // 이하 저장 데이터와 호환 (기본 프로젝트)
+  STORAGE_KEY: "WBS_ENTERPRISE_SYSTEM_DATA_V164",   // 기본 프로젝트의 저장 이름
   REVS_KEY: "AX_PMYS_LOCAL_PART_REVS",
   name: "LOCAL",
 
@@ -285,13 +285,10 @@ var LocalBackend = {
   async verifyPassword(empNo, clientHash) {
     const u = ProjectContext.findAny(empNo) || AuthManager.findUser(empNo);
     if (!u) return { ok: false, message: `등록되지 않은 멤버 ID(${empNo})입니다. 관리자 · PM 에게 등록을 요청하세요.` };
-    let target = u.pwdHash, fromLegacyKey = false;
-    if (!target && String(u.empNo).toLowerCase() === "admin") {
-      try { target = AppStore.getItem(AuthManager.LEGACY_ADMIN_HASH_KEY) || ""; fromLegacyKey = !!target; } catch (e) {}
-    }
+    const target = u.pwdHash;
     if (!target) return clientHash === await AuthManager.hashPassword(AuthManager.initialPassword(u.empNo)) ? { ok: true, user: u } : { ok: false, message: "암호가 일치하지 않습니다." };
     if (!(await PwdHash.match(clientHash, target))) return { ok: false, message: "암호가 일치하지 않습니다." };
-    if (PwdHash.isLegacy(target)) await AuthManager._upgradeLocalHash(u, clientHash, fromLegacyKey);
+    if (PwdHash.isLegacy(target)) await AuthManager._upgradeLocalHash(u, clientHash);
     return { ok: true, user: u };
   },
   // 암호 바꾸기 (현재 암호 확인 → 새 암호, 임시 암호 · 초기화 표시 지움) — Workgroup /api/auth/change-password
@@ -302,7 +299,6 @@ var LocalBackend = {
     delete row.pwdReset;
     const res = await this.setAccount(row, `password(${row.empNo})`);
     if (!res.ok) return { ok: false, error: res.error || "변경 실패" };
-    if (String(row.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     return { ok: true, data: res.data, revs: res.revs, accountsHere: true };
   },
 

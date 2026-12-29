@@ -456,7 +456,6 @@ var WeeklyReportManager = {
   // ---- 엑셀 셀 한도(32,767자) 대비 보고서 크기 제한 ----
   //  협업 데이터 엑셀 내보내기는 보고서 1건을 원본(JSON) 1개 셀에 담으므로, 보고서 전체 크기를 32,000자 이내로 제한
   MAX_REPORT_CHARS: 32000,
-  FIELD_LIMITS: { summary: 3000, issues: 2000, detail: 1000, name: 200 },
   reportSize(rep) {
     const r = Object.assign({}, rep || this.currentWeekReport || {});
     delete r.snapshot; // 작성 시점 자료는 크기 계산에서 제외

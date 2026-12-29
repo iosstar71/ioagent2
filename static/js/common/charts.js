@@ -5,7 +5,7 @@
 
 // 테마 차트 색 — CSS 의 --chart-* 값을 읽음 (canvas 처럼 CSS 변수를 못 쓰는 그림용)
 var ChartTheme = {
-  KEYS: ["grid", "axis", "label", "sub", "plan", "actual", "today", "rate-fill", "rate-line", "rate-text", "ok", "warn", "bad"],
+  KEYS: ["grid", "axis", "label", "sub", "plan", "actual", "today", "rate-fill", "rate-line", "rate-text"],
   get() {
     const cs = getComputedStyle(document.body);
     const out = {};

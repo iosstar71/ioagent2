@@ -52,7 +52,7 @@ class WbsServer(ThreadingHTTPServer):
 
 
 def make_tls_context(cert_file, key_file):
-    """[v1.0.10] HTTPS: TLS 1.2 이상, 인증서(PEM)와 개인키(PEM) 파일 사용"""
+    """HTTPS: TLS 1.2 이상, 인증서(PEM)와 개인키(PEM) 파일 사용"""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(certfile=str(cert_file), keyfile=str(key_file))
@@ -99,7 +99,7 @@ def main():
     scheme = "http"
     resolve = lambda v: pathlib.Path(v) if pathlib.Path(v).is_absolute() else BASE_DIR / v  # noqa: E731
     if not (args.cert or args.key) and not args.no_tls and resolve(cfg["cert_file"]).exists() and resolve(cfg["key_file"]).exists():
-        args.cert, args.key = cfg["cert_file"], cfg["key_file"]  # [v1.2.0] 인증서가 있으면 자동 HTTPS
+        args.cert, args.key = cfg["cert_file"], cfg["key_file"]  # 인증서가 있으면 자동 HTTPS
     if (args.cert or args.key) and not args.no_tls:
         cert = resolve(args.cert)
         key = resolve(args.key)

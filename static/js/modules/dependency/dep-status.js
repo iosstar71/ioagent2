@@ -62,7 +62,7 @@ var DepStatus = {
   },
   _chip(which, val, label, n, bad) {
     const on = this._f[which] === val;
-    return `<button type="button" class="neo-chip${bad && n ? " bad" : ""}${on ? " active" : ""}" data-click="DepStatus.setFilter" data-click-args='${UiEvents.args(which, val)}'><span>${this._esc(I18N.t(label))}</span> <b>${n}</b></button>`;
+    return `<button type="button" class="filter-chip${bad && n ? " bad" : ""}${on ? " active" : ""}" data-click="DepStatus.setFilter" data-click-args='${UiEvents.args(which, val)}'><span>${this._esc(I18N.t(label))}</span> <b>${n}</b></button>`;
   },
   // 현황 › 지연·이슈 「지연 · 미결 현황」 카드의 [외부 의존] 보기 (경고 칩 · 필요일 칸 · 표)
   depBodyHtml(c) {
@@ -102,7 +102,7 @@ var DepStatus = {
           <td class="${v.warn.code === "stale" ? "u-c-warning u-bold" : ""}">${this._esc(d.checkedAt ? this._md(d.checkedAt) : "-")}</td>
         </tr>`;
     }).join("");
-    return `<div class="neo-chips u-mb-8" role="group">${chips}</div>
+    return `<div class="filter-chips u-mb-8" role="group">${chips}</div>
           <div class="dep-bk-row">${boxes}</div>
           <div class="table-container"><table class="matrix-table dep-st-table">
             <thead><tr><th>경고</th><th>ID</th><th>방향</th><th>유형 · 분류</th><th>서브시스템</th><th>내용</th><th>상대 부서 · 업체</th><th>관련 Task (시작)</th><th>담당자</th><th>필요일</th><th>남은 날</th><th>상태</th><th>최근 확인일</th></tr></thead>
@@ -129,7 +129,7 @@ var DepStatus = {
           <td>${this._esc(Who.name(t.owner) || "-")}</td>
         </tr>`;
     }).join("");
-    return `<div class="neo-chips u-mb-8" role="group">${chips}</div>
+    return `<div class="filter-chips u-mb-8" role="group">${chips}</div>
           <div class="table-container"><table class="matrix-table dep-st-table">
             <thead><tr><th>서브시스템</th><th>영향 받는 Task</th><th>계획 시작</th><th>선행 Task</th><th>선행 상태</th><th>선행 계획 종료</th><th>사유</th><th>영향</th><th>담당자</th></tr></thead>
             <tbody>${body || `<tr><td colspan="9" class="u-tc u-c-muted u-p-15">${this._esc(I18N.t("선행 때문에 시작이 위험한 Task 가 없습니다."))}</td></tr>`}</tbody>

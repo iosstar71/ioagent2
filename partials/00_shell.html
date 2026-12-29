@@ -19,14 +19,13 @@
   <link rel="stylesheet" href="static/css/components.css">
   <link rel="stylesheet" href="static/css/themes.css">
   <link rel="stylesheet" href="static/css/grid-editor.css">
-  <link rel="stylesheet" href="static/css/simple-theme.css">
   <link rel="stylesheet" href="static/css/login.css">
   <link rel="stylesheet" href="static/css/tablet-responsive.css">
 <template data-edition="workgroup">
   <link rel="stylesheet" href="static/css/workgroup.css">
 </template>
 </head>
-<body class="ui-neo" data-theme="light" data-layout="top-nav" data-density="standard">
+<body data-theme="light" data-layout="top-nav" data-density="standard">
   <!-- 멤버 선택 / 시스템 대문 / 권한 인증 오버레이 (안 2 · 미니멀 중앙 카드형) -->
   <div id="securityLockOverlay" class="security-lock-overlay" style="display: none;">
     <div class="security-lock-modal login-card">
@@ -247,7 +246,6 @@
       <span class="storage-icon" id="storageIcon">💾</span>
       <span class="storage-text" id="storageStatusText">저장됨</span>
     </span>
-    <span hidden><span id="headerDbStatusBadge" class="status-badge-chip chip-hold"></span><span id="fileSyncBadge" class="status-badge-chip chip-ready"></span></span>
 <!--#sa-->
     <!-- [Local] 프로젝트 파일(최신 자료 파일) 다운로드 · 가져오기 — 자주 쓰므로 상단에 -->
     <div class="g-menu-wrap">
@@ -301,8 +299,6 @@
         <button type="button" class="g-menu-item" data-click="LegalNotice.open">⚖️ 오픈소스 고지</button>
       </div>
     </div>
-    <!-- 공지: 아이콘 + 건수 (멤버 메뉴 바로 앞) -->
-    <span id="headerNoticeCountBadge" class="g-icon-btn g-notice" data-click="NoticeCommManager.goToNotice" title="긴급 공지">🔔 1</span>
     <div class="g-menu-wrap">
       <button type="button" class="g-user" data-click="GShell.toggleMenu" data-click-args='["gUserMenu"]' data-click-stop="1" title="멤버 (언어 · 암호 · 잠금)">
         <span id="headerCurrentUserBadge" class="status-badge-chip chip-progress">👤 admin</span> ▾

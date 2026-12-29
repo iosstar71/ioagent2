@@ -79,7 +79,6 @@ if (typeof window.NoticeCommManager === "undefined") {
     renderSettingsChannelTable() {},
     switchSubTab() {},
     updateBadges() {},
-    updateHeaderBadge() {},
     goToNotice() {},
     cleanObsoleteChannelData() {}
   };

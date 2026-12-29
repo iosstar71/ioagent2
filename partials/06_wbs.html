@@ -5,7 +5,7 @@
     <div id="tab-wbs" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10">
-          <span class="sub-title">📋 WBS</span><span class="neo-ph-desc">해야 할 일을 단계별로 나누고 일정 · 담당자 · 실적을 입력합니다.</span>
+          <span class="sub-title">📋 WBS</span><span class="page-head-desc">해야 할 일을 단계별로 나누고 일정 · 담당자 · 실적을 입력합니다.</span>
         </div>
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
@@ -50,7 +50,7 @@
         </div>
         <div class="filter-item">
           <label class="u-bold">🚦 상태 조회 (최하위 Task):</label>
-          <select id="wbsStatusFilter" class="neo-std-only" data-change="renderWbsTable" title="상태를 고르면 그 상태의 최하위 Task 와, 레벨 보기에서 고른 레벨까지의 상위 Task 를 묶음 머리로 함께 표시합니다.">
+          <select id="wbsStatusFilter" hidden data-change="renderWbsTable" title="상태를 고르면 그 상태의 최하위 Task 와, 레벨 보기에서 고른 레벨까지의 상위 Task 를 묶음 머리로 함께 표시합니다.">
             <option value="ALL">전체 (계층 표시)</option>
             <option value="지연">🔴 지연 Task만</option>
             <option value="진행">🔵 진행 Task만</option>
@@ -59,9 +59,8 @@
             <option value="선행 지연">⛓ 선행 지연 Task만</option>
             <option value="외부 의존 주의">🔗 외부 의존 주의 Task만</option>
           </select>
-          <span class="status-badge-chip chip-delayed neo-std-only u-pointer" data-click="UiH.setValueRun" data-click-args='["wbsStatusFilter", "지연", "renderWbsTable"]' title="지연 최하위 Task 조회">지연 <b id="wbsDelayedCount">0</b>건</span>
-          <!-- [Neo 2.1] 상태 칩 필터 (최하위 Task 상태별 건수, 누르면 해당 상태만 표시) -->
-          <span class="neo-chips" id="neoStatusChips" role="group" aria-label="상태 필터"></span>
+          <!-- 상태 칩 필터 (최하위 Task 상태별 건수, 누르면 해당 상태만 표시) -->
+          <span class="filter-chips" id="wbsStatusChips" role="group" aria-label="상태 필터"></span>
           <span class="wbs-err-group" id="wbsErrGroup" style="display:none;" title="오류 칸은 표에서 같은 색으로 표시됩니다">
             <span class="wbs-err-label">⚠️ 오류</span>
             <span id="wbsWeightErrChip" class="wbs-err-chip" style="display:none;" title="하위 가중치 합이 상위와 다른 묶음"></span>
@@ -72,8 +71,8 @@
         <div class="u-flex u-gap-6 u-wrap u-ml-auto">
           <span class="wbs-fold-group" role="group" aria-label="항목접기">
             <span class="wbs-fold-lbl">항목펼치기 :</span>
-            <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
-            <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
+            <button type="button" class="filter-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
+            <button type="button" class="filter-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
           </span>
           <button class="btn btn-sm" data-btn="neutral" data-click="WbsWeight.tidy" title="단계 가중치를 유형 설정 값으로 맞춤 · 빈 가중치 1.00 채우기 · 1.00 초기화">⚖️ 가중치 정리</button>
           <button class="btn btn-sm" data-btn="neutral" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">

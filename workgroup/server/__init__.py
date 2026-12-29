@@ -1,8 +1,7 @@
 # -*- coding: utf-8 -*-
 """
-IOSTAR-PM ver1.2.0 - 다중 사용자 DB 웹 서버 (인증 + 충돌 감지)
+IOSTAR-PM Workgroup — 다중 사용자 DB 웹 서버 (인증 + 충돌 감지)
 ================================================================================
-[v1.0.6 주요 변경]
 1) 인증(Authentication)
    - /api/auth/login 으로 멤버 ID + 암호(SHA-256 해시) 검증 후 세션 토큰 발급
    - 모든 데이터·채팅 API 는 "Authorization: Bearer <token>" 필수 (미인증 401)
@@ -17,6 +16,6 @@ IOSTAR-PM ver1.2.0 - 다중 사용자 DB 웹 서버 (인증 + 충돌 감지)
    - force=true(덮어쓰기) 일 때만 강제 저장
 4) 데이터 무손실 저장: 데이터셋 원본 JSON(TB_WBS_DATASET) 기준 저장/조회
    - 외부 조회용 관계형 테이블(TB_WBS_TASK 등)은 저장 시 자동 미러링
-   - v1.0.5 이하 DB(관계형 테이블)는 최초 기동 시 자동 이관, 빈 DB는 data/initial_data.json 으로 초기화
+   - 빈 DB는 data/initial_data.json 으로 초기화
 5) 보안: 경로 탐색 차단, 서버/DB 파일 직접 다운로드 차단, 보안 헤더, 요청 크기 제한
 """

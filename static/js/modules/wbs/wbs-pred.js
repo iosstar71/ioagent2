@@ -7,7 +7,6 @@ Object.assign(WBSEngine, {
   PRED_MAX: 3,
   // 관계 종류 (MS Project 와 같은 표기): FS 앞이 끝난 뒤 시작(기본) · SS 앞이 시작한 뒤 시작 · FF 앞이 끝난 뒤 끝남
   //  여유일(lag): "1.2SS+3" = 1.2 가 시작하고 3일 뒤부터, "1.2FS-2" = 1.2 끝나기 2일 전부터 (계획 겹침)
-  PRED_TYPES: ["FS", "SS", "FF"],
   PRED_TYPE_LABEL: { FS: "끝-시작", SS: "시작-시작", FF: "끝-끝" },
   // "1.2SS+3" → { id: "1.2", type: "SS", lag: 3 } — 종류를 쓰지 않으면 FS · 여유 0
   parsePred(x) {

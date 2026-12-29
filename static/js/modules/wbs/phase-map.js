@@ -88,7 +88,6 @@ Object.assign(WBSEngine, {
     of.forEach(p => { if (p) count.set(p, (count.get(p) || 0) + 1); });
     return {
       rows, phases, of,
-      unmapped: rows.filter((r, i) => !of[i]),
       dup: rows.filter((r, i) => of[i] && count.get(of[i]) > 1),
       missing: phases.filter(p => !count.has(p)),
       fit: rows.length === phases.length,

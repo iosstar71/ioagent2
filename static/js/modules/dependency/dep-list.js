@@ -191,14 +191,14 @@ var DepList = {
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🔗 외부 의존</span><span class="neo-ph-desc">다른 부서 · 시스템 · 협력사에게 받거나 넘겨줄 것, WBS 에 넣지 않는 일반작업(발주 · 방화벽 · 설비 정지 …)을 관련 Task 에 묶어 챙깁니다. (진척률은 바꾸지 않고 경고만)</span>
+          <span class="sub-title">🔗 외부 의존</span><span class="page-head-desc">다른 부서 · 시스템 · 협력사에게 받거나 넘겨줄 것, WBS 에 넣지 않는 일반작업(발주 · 방화벽 · 설비 정지 …)을 관련 Task 에 묶어 챙깁니다. (진척률은 바꾸지 않고 경고만)</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(DayUtil.rep())}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["dep"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 내려받습니다">📥 엑셀 다운로드 (외부 의존)</button>
           <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["dep"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (외부 의존)</button>
           <button type="button" class="btn btn-primary btn-sm" data-click="DepList.add">+ 외부 의존 추가</button>
-          <div class="sync-toolbar neo-ph-sync" data-sync-keys="dependencyData" data-sync-label="외부 의존">
+          <div class="sync-toolbar page-head-sync" data-sync-keys="dependencyData" data-sync-label="외부 의존">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
             <button type="button" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[["dependencyData"]]' title="외부 의존 변경사항을 저장합니다">💾 저장</button>
             <button type="button" class="btn btn-sm" data-btn="refresh" data-click="DepList.render" title="다시 그리기">🔄 새로고침</button>
@@ -207,8 +207,8 @@ var DepList = {
       </div>
       <div class="filter-toolbar">
         ${ListKit.filterBar("dep")}
-        <div class="filter-item"><span class="neo-chips" id="depStatusChips" role="group" aria-label="상태 필터"></span></div>
-        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="neo-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="${this.TABLE}" aria-pressed="${detailOpen}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
+        <div class="filter-item"><span class="filter-chips" id="depStatusChips" role="group" aria-label="상태 필터"></span></div>
+        <div class="filter-item"><span class="wbs-fold-group lt-fold-group" role="group" aria-label="항목펼치기"><span class="wbs-fold-lbl">항목펼치기 :</span><button type="button" class="filter-chip wbs-fold-chip lt-detail-toggle${detailOpen ? " active" : ""}" data-detail-toggle="${this.TABLE}" aria-pressed="${detailOpen}">${detailOpen ? "✓ 상세 내역" : "상세 내역"}</button></span></div>
         <div class="filter-item u-ml-auto"><span class="list-summary">${I18N.tf("미완료 {a} · 필요일 2주 내 {b} · 지연 {c}", { a: stat.open, b: soon, c: stat.late })}</span></div>
       </div>
       <div class="table-container grid-scroll">
@@ -295,9 +295,9 @@ var DepList = {
           <button type="button" class="btn btn-xs" data-click="DepList.openRecord" data-click-args="${UiEvents.args(k)}">${I18N.t("열기")}</button></div>
       </div>`;
     }).join("");
-    return `<div class="neo-detail-sec">
-      <div class="neo-detail-sec-title">🔗 외부 의존 <span class="neo-muted">${I18N.tf("({n}건 · 이 Task 에 필요한 외부 일)", { n: items.length })}</span></div>
-      ${cards || `<div class="neo-muted">${I18N.t("다른 부서 · 시스템 · 협력사에게 받아야 할 것이 있으면 등록합니다. 늦어지면 경고만 표시합니다.")}</div>`}
+    return `<div class="detail-panel-sec">
+      <div class="detail-panel-sec-title">🔗 외부 의존 <span class="muted-text">${I18N.tf("({n}건 · 이 Task 에 필요한 외부 일)", { n: items.length })}</span></div>
+      ${cards || `<div class="muted-text">${I18N.t("다른 부서 · 시스템 · 협력사에게 받아야 할 것이 있으면 등록합니다. 늦어지면 경고만 표시합니다.")}</div>`}
       <div class="u-flex u-gap-8 u-mt-4"><button type="button" class="btn btn-xs" data-click="DepList.addForTask" data-click-args="${UiEvents.args(id)}">+ ${I18N.t("새 외부 의존")}</button></div>
     </div>`;
   },
@@ -364,14 +364,14 @@ RecordPanel.SCHEMAS.dep = {
     const v = DepList.viewOf(r), k = r._uid || r.id, esc = s => escapeHtml(String(s == null ? "" : s));
     const syss = (r.systems && r.systems.length ? r.systems : [r.system]).filter(Boolean);
     const auto = !r.needManual && v.auto.date;
-    const need = `<div class="rec-section"><div class="rec-section-title">📅 ${I18N.t("필요일")} ${v.warn.code !== "none" ? `<span class="status-tag ${DepList.WARN_CLS[v.warn.code]}">${DepList.warnLabel(v.warn.code)}</span> <span class="neo-muted">${esc(DepList.why(v.warn))}</span>` : ""}</div>
+    const need = `<div class="rec-section"><div class="rec-section-title">📅 ${I18N.t("필요일")} ${v.warn.code !== "none" ? `<span class="status-tag ${DepList.WARN_CLS[v.warn.code]}">${DepList.warnLabel(v.warn.code)}</span> <span class="muted-text">${esc(DepList.why(v.warn))}</span>` : ""}</div>
       <div class="u-flex u-gap-8 u-ai-center"><input type="date" value="${esc(v.need)}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", k, "needDate", "$value")}">
-      ${auto ? `<span class="neo-muted">${I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: DepList.rules().leadDays })}</span>`
-        : (r.needManual && v.auto.date ? `<button type="button" class="btn btn-xs" data-click="DepList.autoNeed" data-click-args="${UiEvents.args(k)}">${I18N.tf("자동으로 ({d})", { d: v.auto.date })}</button>` : `<span class="neo-muted">${I18N.t(r.dir === "제공" ? "제공: 상대가 필요한 날을 직접 입력" : "관련 Task 를 연결하면 자동으로 계산")}</span>`)}</div></div>`;
-    const sys = `<div class="rec-section"><div class="rec-section-title">🏢 ${I18N.t("관련 서브시스템")} <span class="neo-muted">${I18N.t("(첫 번째 = 대표 — 저장 · 권한 단위)")}</span></div>
+      ${auto ? `<span class="muted-text">${I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: DepList.rules().leadDays })}</span>`
+        : (r.needManual && v.auto.date ? `<button type="button" class="btn btn-xs" data-click="DepList.autoNeed" data-click-args="${UiEvents.args(k)}">${I18N.tf("자동으로 ({d})", { d: v.auto.date })}</button>` : `<span class="muted-text">${I18N.t(r.dir === "제공" ? "제공: 상대가 필요한 날을 직접 입력" : "관련 Task 를 연결하면 자동으로 계산")}</span>`)}</div></div>`;
+    const sys = `<div class="rec-section"><div class="rec-section-title">🏢 ${I18N.t("관련 서브시스템")} <span class="muted-text">${I18N.t("(첫 번째 = 대표 — 저장 · 권한 단위)")}</span></div>
       <div class="dep-chips">${syss.map(s => `<span class="dep-chip">${esc(s)}</span>`).join("")}<button type="button" class="btn btn-xs" data-click="DepList.pickSystems" data-click-args="${UiEvents.args(k)}">${I18N.t("고르기")}</button></div></div>`;
-    const tasks = `<div class="rec-section"><div class="rec-section-title">📌 ${I18N.t("관련 Task")} <span class="neo-muted">${I18N.t("(필요일 계산 기준)")}</span></div>
-      ${v.tasks.map(x => `<div class="dep-task"><span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}">${esc(x.id)}</span> ${x.task ? `${esc(x.task.name || "")} <span class="status-tag ${DayUtil.status(x.task).cssClass}">${DayUtil.status(x.task).label}</span> <span class="neo-muted">${I18N.tf("계획 시작 {d}", { d: x.task.pStart || "-" })}</span>` : `<span class="neo-muted">${I18N.t("찾을 수 없는 Task")}</span>`}
+    const tasks = `<div class="rec-section"><div class="rec-section-title">📌 ${I18N.t("관련 Task")} <span class="muted-text">${I18N.t("(필요일 계산 기준)")}</span></div>
+      ${v.tasks.map(x => `<div class="dep-task"><span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}">${esc(x.id)}</span> ${x.task ? `${esc(x.task.name || "")} <span class="status-tag ${DayUtil.status(x.task).cssClass}">${DayUtil.status(x.task).label}</span> <span class="muted-text">${I18N.tf("계획 시작 {d}", { d: x.task.pStart || "-" })}</span>` : `<span class="muted-text">${I18N.t("찾을 수 없는 Task")}</span>`}
         ${ButtonStandard.takeOff("DepList.removeTask", UiEvents.args(k, x.id), "연결 끊기")}</div>`).join("") || `<div class="rec-empty">${I18N.t("연결된 Task 가 없습니다.")}</div>`}
       <div class="u-flex u-gap-8 u-mt-4"><input type="text" class="dep-task-in" list="depTaskList" placeholder="${esc(I18N.t("WBS ID"))}" data-change="DepList.addTask" data-change-args="${UiEvents.args(k, "$value")}">
       <datalist id="depTaskList">${(wbsData || []).filter(t => t.isLeaf).map(t => `<option value="${esc(t.id)}">${esc(t.name || "")}</option>`).join("")}</datalist></div></div>`;

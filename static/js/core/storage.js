@@ -1,4 +1,4 @@
-// [Project Mgmt] 저장소 관리 · 기준정보 동기화
+// 저장소 관리 · 기준정보 동기화
 // =========================================================================
 // 저장소 관리자: 백업/복원, 샘플 복원, 초기화 (저장은 SyncManager 로 일원화)
 // =========================================================================
@@ -35,63 +35,39 @@ var StorageManager = {
     SyncManager.replaceAllAndSave(message);
   },
 
-
-
-
-
-
-
+  // 완전 초기화: 처음 설치했을 때와 같은 빈 상태로
   _factoryBlank() {
-      {
-        BackupHistoryManager.createBackupSnapshot("완전초기화직전백업", "ALL", false);
-        const curYear = new Date().getFullYear();
-        projectConfig = {
-          systemTitle: APP_VERSION.title,
-          projectName: "신규 프로젝트",
-          domains: ["기본분야"],
-          customSdlcTypes: [
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.SDLC_STD6),
-            DataRegistry.clone(WBSEngine.DEFAULT_SDLC_PRESETS.COMPACT)
-          ],
-          maxDeliverableRounds: 2,
-          projectStartDate: `${curYear}-01-01`,
-          projectEndDate: `${curYear}-12-31`,
-          weekStartDay: 1,
-          reportDate: `${curYear}-01-01`,
-          progressBasis: "CALENDAR",
-          idPrefixConfig: { wbsPrefix: "WBS", wbsUseSubCode: true, reqPrefix: "REQ", reqUseSubCode: true, vocPrefix: "VOC", vocUseSubCode: true, defPrefix: "DEF", defUseSubCode: true },
-          holidays: []
-        };
-        subsystemsMeta = [];
-        standardDeliverablesMeta = [];
-        wbsData = [];
-        deliverablesData = [];
-        reqMasterData = [];
-        vocData = [];
-        defectData = [];
-  patchData = [];
-  dependencyData = [];
-  riskData = [];
-  historyData = [];
-  staffingData = [];
-        noticesData = [];
-        communicationsData = [];
-        meetingsData = [];
-        weeklyReportsData = [];
-        NoticeCommManager.activeChannel = "전체";
-        if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.messages = [];   // [Workgroup] 채팅
-        // 관리자 계정 둘 (admin · admin2, 처음 암호 1234) — 새로 설치했을 때와 같음
-        DataRegistry.set("projectUsers", [
-          { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" },
-          { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
-        ]);
-        try {
-          AppStore.removeItem(AuthManager.STORAGE_POLICY_KEY);
-          AppStore.removeItem(AuthManager.STORAGE_AUTOLOCK_KEY);
-        } catch (e) {}
-        DataRegistry.set("theme", defaultTheme());
-        this._afterBulkReplace("✅ [완전 초기화 완료] 모든 설정, 프로젝트 설정 및 업무 데이터가 초기 상태로 초기화되었습니다.");
-      }
+    BackupHistoryManager.createBackupSnapshot("완전초기화직전백업", "ALL", false);
+    projectConfig = Object.assign(ProjectDefaults.config(), { projectName: "신규 프로젝트" });
+    subsystemsMeta = [];
+    standardDeliverablesMeta = [];
+    wbsData = [];
+    deliverablesData = [];
+    reqMasterData = [];
+    vocData = [];
+    defectData = [];
+    patchData = [];
+    dependencyData = [];
+    riskData = [];
+    historyData = [];
+    staffingData = [];
+    noticesData = [];
+    communicationsData = [];
+    meetingsData = [];
+    weeklyReportsData = [];
+    NoticeCommManager.activeChannel = "전체";
+    if (typeof RealtimeChatManager !== "undefined") RealtimeChatManager.messages = [];   // [Workgroup] 채팅
+    // 관리자 계정 둘 (admin · admin2, 처음 암호 1234) — 새로 설치했을 때와 같음
+    DataRegistry.set("projectUsers", [
+      { empNo: "admin", name: "관리자", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" },
+      { empNo: "admin2", name: "관리자2", role: "SYS_ADMIN", subsystem: "ALL", dept: "시스템 총괄관리자", pwdHash: "", lang: "ko" }
+    ]);
+    try {
+      AppStore.removeItem(AuthManager.STORAGE_POLICY_KEY);
+      AppStore.removeItem(AuthManager.STORAGE_AUTOLOCK_KEY);
+    } catch (e) {}
+    DataRegistry.set("theme", defaultTheme());
+    this._afterBulkReplace("✅ [완전 초기화 완료] 모든 설정, 프로젝트 설정 및 업무 데이터가 초기 상태로 초기화되었습니다.");
   }
 };
 
@@ -202,14 +178,12 @@ var MasterSyncEngine = {
       if (projectConfig.projectName) ProjectManager.syncLocalName(projectConfig.projectName);
       AuthManager.syncCurrentUserFromStore();
       renderProjectTitles();
-      NoticeCommManager.updateHeaderBadge();
       // 주간보고 상태 (기준일 주차 · 열린 보고) — 다른 화면 · 보고서가 읽음
       WeeklyReportManager.init();
       // 5. 화면: 보이는 화면만 다시 그림 (다른 화면은 열 때 그림 — common/tabs-theme.js ScreenRender)
       ScreenRender.refreshVisible();
 
       // 8. Layout & Density
-      LayoutManager.adjustSidebar();
 
       // 9. 변경 알림 (미저장 표시) — 데이터 적용 직후에는 생략
       if (source !== "data-applied") {

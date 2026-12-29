@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""[IOSTAR-PM 서버] 첨부파일 저장소 (v3.6.0)
+"""[IOSTAR-PM 서버] 첨부파일 저장소
 
 정책 (conf/app.ini [files] 에서 바꿀 수 있음)
   - 크기      : 파일 1개 최대 20MB, 프로젝트별 합계 5GB
@@ -290,7 +290,7 @@ class FileStore:
 
     @classmethod
     def trash_project(cls, pid, who):
-        """[v3.8.0] 프로젝트 Task 정보 초기화: 그 프로젝트의 첨부파일을 모두 휴지통으로 (보존 기간 뒤 자동 삭제)"""
+        """프로젝트 Task 정보 초기화: 그 프로젝트의 첨부파일을 모두 휴지통으로 (보존 기간 뒤 자동 삭제)"""
         with DB_LOCK:
             conn = Store.connect()
             try:

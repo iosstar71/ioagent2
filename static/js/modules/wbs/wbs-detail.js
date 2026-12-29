@@ -20,11 +20,11 @@ var WbsDetail = {
   },
   row() { const i = this.idx(); return i === -1 ? null : wbsData[i]; },
   _panel() {
-    let p = document.getElementById("neoDetail");
+    let p = document.getElementById("wbsDetailPanel");
     if (p) return p;
     p = document.createElement("aside");
-    p.id = "neoDetail";
-    p.className = "neo-detail";
+    p.id = "wbsDetailPanel";
+    p.className = "detail-panel";
     p.hidden = true;
     p.setAttribute("aria-label", "WBS Task 상세");
     document.body.appendChild(p);
@@ -48,12 +48,12 @@ var WbsDetail = {
   clearSel() { this._id = null; this._uid = null; this._ref = null; this.markRow(); },
   // 패널만 닫음 — 선택된 줄은 그대로 (Esc 로 풂)
   close() {
-    const p = document.getElementById("neoDetail");
+    const p = document.getElementById("wbsDetailPanel");
     if (p) p.hidden = true;
-    document.body.classList.remove("neo-detail-open");
+    document.body.classList.remove("wbs-detail-open");
     this.markRow();
   },
-  isOpen() { const p = document.getElementById("neoDetail"); return !!(p && !p.hidden); },
+  isOpen() { const p = document.getElementById("wbsDetailPanel"); return !!(p && !p.hidden); },
 
   // 표에서 현재 보이는 과업 순서대로 이전/다음
   step(dir) {
@@ -119,21 +119,21 @@ var WbsDetail = {
   _predHtml(row) {
     const chk = WBSEngine.predCheck(row, wbsData, DayUtil.rep());
     const rels = WBSEngine.preds(row);
-    const inputs = [0, 1, 2].map(i => `<input type="text" class="neo-pred-in" list="neoPredList" value="${escapeAttr(rels[i] ? WBSEngine.predText(rels[i]) : "")}" placeholder="${i === 0 ? escapeAttr(I18N.t("WBS ID (예: 1.2 · 1.2SS+3)")) : ""}" data-change="WbsDetail.setPred" data-change-args="${UiEvents.args(i, "$value")}">`).join("");
-    const relTxt = x => x.type !== "FS" || x.lag ? ` <span class="neo-muted">${escapeHtml(I18N.t(WBSEngine.PRED_TYPE_LABEL[x.type]))}${x.lag ? escapeHtml(I18N.tf(" · 여유 {n}일", { n: x.lag > 0 ? "+" + x.lag : x.lag })) : ""}</span>` : "";
+    const inputs = [0, 1, 2].map(i => `<input type="text" class="pred-in" list="wbsPredList" value="${escapeAttr(rels[i] ? WBSEngine.predText(rels[i]) : "")}" placeholder="${i === 0 ? escapeAttr(I18N.t("WBS ID (예: 1.2 · 1.2SS+3)")) : ""}" data-change="WbsDetail.setPred" data-change-args="${UiEvents.args(i, "$value")}">`).join("");
+    const relTxt = x => x.type !== "FS" || x.lag ? ` <span class="muted-text">${escapeHtml(I18N.t(WBSEngine.PRED_TYPE_LABEL[x.type]))}${x.lag ? escapeHtml(I18N.tf(" · 여유 {n}일", { n: x.lag > 0 ? "+" + x.lag : x.lag })) : ""}</span>` : "";
     const opts = wbsData.filter(t => t !== row).map(t => `<option value="${escapeAttr(t.id)}">${escapeHtml(t.name || "")}</option>`).join("");
     const lines = chk.list.map(x => {
-      if (x.missing) return `<div class="neo-pred-line warn"><code>${escapeHtml(x.id)}</code> <span>${I18N.t("찾을 수 없는 Task")}</span></div>`;
+      if (x.missing) return `<div class="pred-line warn"><code>${escapeHtml(x.id)}</code> <span>${I18N.t("찾을 수 없는 Task")}</span></div>`;
       const st = DayUtil.status(x.task);
-      const why = x.reasons.map(r => `<span class="neo-pred-why">${WBSEngine.PRED_REASON[r]}</span>`).join("");
-      return `<div class="neo-pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code>${relTxt(x)} <span class="neo-pred-name">${escapeHtml(x.task.name || "")}</span>
-        <span class="status-tag ${st.cssClass}">${st.label}</span> <span class="neo-muted">${I18N.tf("계획 종료 {d}", { d: x.task.pEnd || "-" })}</span>${why}</div>`;
+      const why = x.reasons.map(r => `<span class="pred-why">${WBSEngine.PRED_REASON[r]}</span>`).join("");
+      return `<div class="pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code>${relTxt(x)} <span class="pred-name">${escapeHtml(x.task.name || "")}</span>
+        <span class="status-tag ${st.cssClass}">${st.label}</span> <span class="muted-text">${I18N.tf("계획 종료 {d}", { d: x.task.pEnd || "-" })}</span>${why}</div>`;
     }).join("");
-    return `<div class="neo-detail-sec">
-          <div class="neo-detail-sec-title">⛓ 선행 Task <span class="neo-muted">(${I18N.tf("최대 {n}개 · 선택", { n: WBSEngine.PRED_MAX })})</span></div>
-          <div class="neo-pred-ins">${inputs}</div><datalist id="neoPredList">${opts}</datalist>
-          ${rels.length ? `<label class="neo-pred-ok"><input type="checkbox"${row.predOk ? " checked" : ""} data-change="WbsDetail.setPredOk" data-change-args='["$checked"]'> ${escapeHtml(I18N.t("의도한 겹침 — 일정 단축을 위해 일부러 겹친 것 (일정 겹침 경고를 끔)"))}</label>` : ""}
-          ${lines || '<div class="neo-muted">먼저 끝나야 하는 Task 가 있으면 지정합니다. 늦어지면 경고만 표시합니다.</div>'}
+    return `<div class="detail-panel-sec">
+          <div class="detail-panel-sec-title">⛓ 선행 Task <span class="muted-text">(${I18N.tf("최대 {n}개 · 선택", { n: WBSEngine.PRED_MAX })})</span></div>
+          <div class="pred-ins">${inputs}</div><datalist id="wbsPredList">${opts}</datalist>
+          ${rels.length ? `<label class="pred-ok"><input type="checkbox"${row.predOk ? " checked" : ""} data-change="WbsDetail.setPredOk" data-change-args='["$checked"]'> ${escapeHtml(I18N.t("의도한 겹침 — 일정 단축을 위해 일부러 겹친 것 (일정 겹침 경고를 끔)"))}</label>` : ""}
+          ${lines || '<div class="muted-text">먼저 끝나야 하는 Task 가 있으면 지정합니다. 늦어지면 경고만 표시합니다.</div>'}
         </div>`;
   },
   run(fnName) {
@@ -161,7 +161,7 @@ var WbsDetail = {
     const leaf = !!row.isLeaf;
     const ro = leaf ? "" : "readonly";
     const field = (label, key, type, extra = "") => `
-      <label class="neo-field"><span>${label}</span>
+      <label class="panel-field"><span>${label}</span>
         <input type="${type}"${RowRules.fields("wbsData").indexOf(key) !== -1 ? ' class="wbs-act"' : ""} value="${escapeAttr(row[key] === undefined || row[key] === null ? "" : String(row[key]))}" ${extra} data-change="WbsDetail.set" data-change-args="${UiEvents.args(key, "$value")}"></label>`;
     const req = (reqMasterData || []).find(r => r.id && r.id === row.reqId);
     const posts = (communicationsData || []).filter(c => c.taskId === row.id);
@@ -169,31 +169,31 @@ var WbsDetail = {
     const pp = Math.max(0, Math.min(100, parseFloat(String(row.pProg)) || 0)), ap = Math.max(0, Math.min(100, parseFloat(String(row.aProg)) || 0));
     const due = row.pEnd && ap < 100 ? DayUtil.dueText(row.pEnd) : "";
     const html = `
-      <div class="neo-detail-head">
-        <div class="neo-detail-title">
+      <div class="detail-panel-head">
+        <div class="detail-panel-title">
           <span class="lvl-badge lvl-${row.level}">L${row.level}</span>
           <code>${escapeHtml(row.id)}</code>
           <span class="status-tag ${st.cssClass}">${st.label}</span>
         </div>
-        <div class="neo-detail-nav">
+        <div class="detail-panel-nav">
           <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(-1)}" title="이전 Task">▲</button>
           <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(1)}" title="다음 Task">▼</button>
           <button type="button" class="btn btn-xs btn-ico lock-keep" data-btn="close" data-click="WbsDetail.close" title="닫기 (Esc)">✕</button>
         </div>
       </div>
-      <div class="neo-detail-body">
-        <label class="neo-field neo-field-wide"><span>Task명</span>
+      <div class="detail-panel-body">
+        <label class="panel-field panel-field-wide"><span>Task명</span>
           <textarea rows="2"${Permission.canEditUpper(row.level) ? "" : " readonly"} data-change="WbsDetail.set" data-change-args="${UiEvents.args("name", "$value")}">${escapeHtml(row.name || "")}</textarea></label>
-        <div class="neo-detail-meta">
+        <div class="detail-panel-meta">
           <span>🏢 ${escapeHtml(row.system || "-")}</span>
           <span>${leaf ? "최하위 Task" : `상위 Task · 하위 ${kids}개`}</span>
-          ${due ? `<span class="neo-due${DayUtil.daysLeft(row.pEnd) < 0 ? " late" : ""}">계획종료 ${due}</span>` : ""}
+          ${due ? `<span class="due-tag${DayUtil.daysLeft(row.pEnd) < 0 ? " late" : ""}">계획종료 ${due}</span>` : ""}
         </div>
-        <div class="neo-progress">
-          <div class="neo-progress-row"><span>계획</span><div class="neo-bar"><i style="width:${pp}%"></i></div><b>${pp}%</b></div>
-          <div class="neo-progress-row actual"><span>실적</span><div class="neo-bar"><i style="width:${ap}%"></i></div><b>${ap}%</b></div>
+        <div class="panel-progress">
+          <div class="panel-progress-row"><span>계획</span><div class="panel-bar"><i style="width:${pp}%"></i></div><b>${pp}%</b></div>
+          <div class="panel-progress-row actual"><span>실적</span><div class="panel-bar"><i style="width:${ap}%"></i></div><b>${ap}%</b></div>
         </div>
-        <div class="neo-grid2">
+        <div class="panel-grid2">
           ${field(WbsCols.label("pStart"), "pStart", "date", ro)}
           ${field(WbsCols.label("pEnd"), "pEnd", "date", ro)}
           ${field(WbsCols.label("aStart"), "aStart", "date", ro)}
@@ -226,28 +226,28 @@ var WbsDetail = {
         ${RecordPanel.updHtml(row)}
         ${this._predHtml(row)}
         ${DepList.taskSection(row)}
-        ${leaf ? "" : '<div class="neo-note">상위 Task 의 일정·진척률은 하위 Task 에서 자동으로 합산됩니다.</div>'}
-        <div class="neo-detail-actions">
+        ${leaf ? "" : '<div class="panel-note">상위 Task 의 일정·진척률은 하위 Task 에서 자동으로 합산됩니다.</div>'}
+        <div class="detail-panel-actions">
           <button type="button" class="btn btn-sm wbs-fill-btn" data-btn="warn" data-click="WbsDetail.run" data-click-args="${UiEvents.args("fillRowActualFromPlan")}" ${leaf ? "" : "disabled"}>⚡ 계획을 실적에 반영</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addChildTask")}" ${row.level >= 5 ? "disabled" : ""}>+ 하위</button>
           <button type="button" class="btn btn-sm" data-btn="add" data-click="WbsDetail.run" data-click-args="${UiEvents.args("addSiblingTask")}">+ 동위</button>
           <button type="button" class="btn btn-sm" data-click="WbsDetail.move" title="순서 · 레벨 · 다른 부모 (하위 Task 함께, Alt+↑↓ · Alt+←→)" ${WbsMove.movable(row) ? "" : "disabled"}>↕ 이동</button>
         </div>
-        <div class="neo-detail-sec">
-          <div class="neo-detail-sec-title">🔗 연결된 요구사항</div>
-          ${req ? `<button type="button" class="neo-link" data-click="CheckList.reveal" data-click-args="${UiEvents.args("tab-req", req.id)}"><span><code>${escapeHtml(req.id)}</code> · ${escapeHtml(req.status || "")}</span><span>${escapeHtml(req.name || "")}</span></button>`
-            : `<div class="neo-muted">${row.reqId ? `요구사항 [${escapeHtml(row.reqId)}] 을 찾을 수 없습니다.` : "REQ ID 를 입력하면 연결됩니다."}</div>`}
+        <div class="detail-panel-sec">
+          <div class="detail-panel-sec-title">🔗 연결된 요구사항</div>
+          ${req ? `<button type="button" class="panel-link" data-click="CheckList.reveal" data-click-args="${UiEvents.args("tab-req", req.id)}"><span><code>${escapeHtml(req.id)}</code> · ${escapeHtml(req.status || "")}</span><span>${escapeHtml(req.name || "")}</span></button>`
+            : `<div class="muted-text">${row.reqId ? `요구사항 [${escapeHtml(row.reqId)}] 을 찾을 수 없습니다.` : "REQ ID 를 입력하면 연결됩니다."}</div>`}
         </div>
-        <div class="neo-detail-sec">
-          <div class="neo-detail-sec-title">💬 이 Task 소통 글 (${posts.length})</div>
-          ${posts.length ? posts.slice(0, 5).map(c => `<div class="neo-post"><b>${escapeHtml(c.author || "")}</b> <span class="neo-muted">${escapeHtml(c.date || "")}</span><div>${escapeHtml((c.title || c.content || "").slice(0, 80))}</div></div>`).join("")
-            : '<div class="neo-muted">등록된 글이 없습니다.</div>'}
+        <div class="detail-panel-sec">
+          <div class="detail-panel-sec-title">💬 이 Task 소통 글 (${posts.length})</div>
+          ${posts.length ? posts.slice(0, 5).map(c => `<div class="panel-post"><b>${escapeHtml(c.author || "")}</b> <span class="muted-text">${escapeHtml(c.date || "")}</span><div>${escapeHtml((c.title || c.content || "").slice(0, 80))}</div></div>`).join("")
+            : '<div class="muted-text">등록된 글이 없습니다.</div>'}
         </div>
       </div>`;
     // 멤버(허용 칸만): 계획 · 구조 칸과 단추는 잠그고, 자기 담당 Task 의 실적 칸만 열어 둠 (WBS 표와 같은 규칙 — wbsLockRow)
     p.innerHTML = Permission.canEditPlan(row) ? html : wbsLockRow(html, Permission.canEditActual(row));
     p.hidden = false;
-    document.body.classList.add("neo-detail-open");
+    document.body.classList.add("wbs-detail-open");
     ButtonStandard.apply(p);
     I18N.translateTree(p);
     if (focusKey) {
@@ -258,15 +258,15 @@ var WbsDetail = {
   },
   // fromDraw: 보이는 줄을 다시 그린 직후 표시만 다시 (스크롤은 건드리지 않음)
   markRow(fromDraw) {
-    document.querySelectorAll("#wbsTableBody tr.neo-sel").forEach(r => r.classList.remove("neo-sel"));
+    document.querySelectorAll("#wbsTableBody tr.row-selected").forEach(r => r.classList.remove("row-selected"));
     if (this._id === null) return;
     const tr = /** @type {HTMLElement} */ (document.querySelector(`#wbsTableBody tr[data-wbs-id="${CSS.escape(this._id)}"]`));
     if (!tr && !fromDraw) { WbsVirtual.reveal(this._id); return; }   // 화면 밖 줄 — 그 줄로 스크롤하면 다시 그려지며 표시됨
-    if (tr && Date.now() - (this._flashAt || 0) < 900) tr.classList.add("neo-flash");
-    else document.querySelectorAll("#wbsTableBody tr.neo-flash").forEach(r => r.classList.remove("neo-flash"));
-    if (tr && fromDraw) { tr.classList.add("neo-sel"); return; }
+    if (tr && Date.now() - (this._flashAt || 0) < 900) tr.classList.add("row-flash");
+    else document.querySelectorAll("#wbsTableBody tr.row-flash").forEach(r => r.classList.remove("row-flash"));
+    if (tr && fromDraw) { tr.classList.add("row-selected"); return; }
     if (tr) {
-      tr.classList.add("neo-sel");
+      tr.classList.add("row-selected");
       const box = tr.closest(".table-container");
       if (box) {
         const top = tr.offsetTop, h = box.clientHeight;

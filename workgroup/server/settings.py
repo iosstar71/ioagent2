@@ -8,7 +8,7 @@ import threading
 
 
 
-# 폴더 구성 (v3.6.0)
+# 폴더 구성
 #   conf/    설정(app.ini)            server/  서버 프로그램(이 패키지)
 #   webapp/  화면 파일(웹 루트)        data/    DB
 #   upload/  첨부파일(웹 루트 밖)      logs/    서버 로그        certs/  HTTPS 인증서
@@ -50,13 +50,11 @@ def load_app_config(base_dir):
 
 
 def _read_app_config(base_dir):
-    cfg = {"product_name": "IOSTAR-PM", "edition": "KR", "version": "1.2.0", "default_lang": "ko",
-           "default_ui": "standard", "allow_ui_switch": "1", "default_theme": "light",
+    cfg = {"product_name": "IOSTAR-PM", "edition": "WORKGROUP", "version": "1.2.0", "default_lang": "ko",
+           "default_theme": "light",
            "host": "0.0.0.0", "port": "8080", "db_file": "wbs_enterprise.db", "log_dir": "logs",
            "cert_file": "certs/server.crt", "key_file": "certs/server.key"}
     path = pathlib.Path(base_dir) / "conf" / "app.ini"
-    if not path.exists():
-        path = pathlib.Path(base_dir) / "app.ini"  # v3.5.0 이하 위치
     if path.exists():
         cp = configparser.ConfigParser(interpolation=None)   # 값 안의 % · # · ; 는 글자 그대로 (설명은 줄 처음의 ; 만)
         cp.read(path, encoding="utf-8-sig")
@@ -66,15 +64,13 @@ def _read_app_config(base_dir):
     cfg["default_lang"] = "en" if cfg["default_lang"].lower() == "en" else "ko"
     cfg["edition"] = cfg["edition"].upper()
     if not cfg.get("edition_name"):
-        cfg["edition_name"] = {"KR": "", "MAIN": "", "STANDARD": "Standard", "NEO": "Neo"}.get(cfg["edition"], cfg["edition"]) if cfg["edition"] not in ("WORKGROUP", "ENTERPRISE") else cfg["edition"].title()
-    cfg["default_ui"] = "neo" if str(cfg.get("default_ui", "")).lower() == "neo" else "standard"
-    cfg["allow_ui_switch"] = "0" if str(cfg.get("allow_ui_switch", "1")).strip() in ("0", "false", "no") else "1"
+        cfg["edition_name"] = cfg["edition"].title()
     cfg["default_theme"] = theme_name(cfg.get("default_theme", ""))
     return cfg
 
 
 
-FEATURE_KEYS = ("chat", "server_heartbeat", "db_oracle", "local_file_sync")
+FEATURE_KEYS = ("chat", "server_heartbeat")
 
 
 def _on(v, default="0"):
@@ -119,7 +115,7 @@ def _cfg_int(key, default, low, high):
 
 
 # ---------------------------------------------------------------------------
-# [v3.6.0] 첨부파일 정책 (conf/app.ini [files])
+# 첨부파일 정책 (conf/app.ini [files])
 #   - 파일 1개 최대 20MB, 프로젝트별 합계 한도, 허용 확장자만 올리기
 #   - 삭제하면 휴지통에 보관했다가 보존 기간이 지나면 자동으로 완전 삭제
 #   - 같은 이름으로 다시 올리면 새 버전, 이전 버전은 정해진 개수까지 보관
@@ -146,11 +142,11 @@ BLOCKED_URL_PREFIXES = ("/server", "/data", "/logs", "/tools", "/certs", "/pytho
 BLOCKED_URL_EXTENSIONS = {".py", ".db", ".sqlite", ".sqlite3", ".accdb", ".mdb", ".sql", ".bat", ".sh", ".env", ".log", ".pem", ".key", ".crt", ".pfx"}
 
 PWD_SALT = "WBS_OFFLINE_SECURITY_SALT_2026"  # js/access-control.js 와 동일 (브라우저 1차 해시용)
-# [v1.0.10] 서버 저장 암호: 브라우저가 보낸 1차 해시(SHA-256)를 사용자별 솔트 + PBKDF2-SHA256 으로 다시 해시하여 저장
+# 서버 저장 암호: 브라우저가 보낸 1차 해시(SHA-256)를 사용자별 솔트 + PBKDF2-SHA256 으로 다시 해시하여 저장
 #   저장 형식: pbkdf2_sha256$<반복 횟수>$<솔트 hex>$<해시 hex>
 PBKDF2_ITERATIONS = 600_000
 PWD_RECORD_PREFIX = "pbkdf2_sha256$"
-# [v1.0.10] 콘텐츠 보안 정책: 프로그램 폴더의 스크립트만 실행 (인라인 스크립트·외부 스크립트 차단)
+# 콘텐츠 보안 정책: 프로그램 폴더의 스크립트만 실행 (인라인 스크립트·외부 스크립트 차단)
 CSP_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
               "font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; "
               "frame-ancestors 'self'; worker-src 'self' blob:")
@@ -196,7 +192,7 @@ def dataset_keys(flag):
 
 # 본문(열 때만 불러옴): 주간보고 · 회의는 쓸수록 쌓이므로 로그인 · 저장 때 본문이 통째로 오가지 않게 따로 저장 (TB_WBS_BODY, 본문 없는 행은 _lite)
 BODY_FIELDS = {k: tuple(d["body"]) for k, d in DATASETS.items() if d.get("body")}
-# [v1.0.10] 여러 프로젝트: 사용자 계정·화면 테마는 모든 프로젝트 공통, 그 밖의 데이터는 프로젝트별 저장
+# 여러 프로젝트: 사용자 계정·화면 테마는 모든 프로젝트 공통, 그 밖의 데이터는 프로젝트별 저장
 DEFAULT_PROJECT = "DEFAULT"
 GLOBAL_KEYS = set(dataset_keys("global"))
 PROJECT_ID_CHARS = set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")

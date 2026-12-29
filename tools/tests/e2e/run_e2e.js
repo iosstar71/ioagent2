@@ -145,7 +145,7 @@ async function main() {
     check("Initial password is 1234 for every member (old ID+123! rejected; cannot be kept as the new password)", /일치하지/.test(pw.err) && pw.hint.includes("1234") && pw.noReuse && pw.ok, JSON.stringify(pw));
     await pickWorker(pm, "admin", PWD);
     check("First login with the initial password forces a password change (same as Workgroup)", !!PWD.admin && await pm.evaluate(() => !!(AuthManager.currentUser && AuthManager.currentUser.empNo === "admin")), JSON.stringify(PWD));
-    const st = await pm.evaluate(() => ({ ver: document.getElementById("headerVersionBadge").textContent, title: document.title, mode: DbConnector.config.mode, wbs: wbsData.length, subs: subsystemsMeta.length,
+    const st = await pm.evaluate(() => ({ ver: document.getElementById("headerVersionBadge").textContent, title: document.title, mode: DbConnector.mode, wbs: wbsData.length, subs: subsystemsMeta.length,
       users: (ProjectContext.allUsers || projectUsers).map(u => u.empNo).join(), ls: Object.keys(localStorage).join(), idb: AppStore.length > 0 && !AppStore._fallback,
       gone: [typeof RealtimeChatManager, typeof AttachManager, typeof Features, typeof ServerHeartbeat].every(t => t === "undefined") && !document.getElementById("subtabBtn_CHAT") && !document.querySelector('[data-subtab="locks"]') }));
     check("Starts empty in Local mode; data in IndexedDB only (the enterprise system's localStorage untouched); chat / attachments / samples / server features gone",
@@ -573,7 +573,7 @@ async function main() {
         WbsMove.moveTo(other, parent, 1);
         const wasSecond = WbsMove._kids(parent)[1] === row;
         WbsMove.open(wbsData.indexOf(row)); WbsMove.order(-1);
-        second = wasSecond && WbsMove._kids(parent)[0] === row && WbsDetail._ref === row && document.querySelector("#wbsTableBody tr.neo-sel")?.getAttribute("data-wbs-id") === String(row.id);
+        second = wasSecond && WbsMove._kids(parent)[0] === row && WbsDetail._ref === row && document.querySelector("#wbsTableBody tr.row-selected")?.getAttribute("data-wbs-id") === String(row.id);
         WbsMove.close();
       }
       const l2 = wbsData.find(t => t.level === 2), refused = WbsMove.check(l2, parent) !== "";
@@ -903,7 +903,7 @@ async function main() {
       const inp = document.activeElement; r.swap = inp.tagName === "INPUT"; inp.value = "BIG-EDIT"; inp.dispatchEvent(new Event("change", { bubbles: true }));
       await new Promise(x => setTimeout(x, 300)); r.saved = (wbsData.find(t => t.id === id) || {}).name === "BIG-EDIT";
       const far = WbsVirtual.items[600]; box.scrollTop = 0; await new Promise(x => setTimeout(x, 200)); WbsDetail.open(far.idx); await new Promise(x => setTimeout(x, 300));
-      r.reveal = ((document.querySelector("#wbsTableBody tr.neo-sel") || {}).dataset || {}).wbsId === far.row.id; WbsDetail.close();
+      r.reveal = ((document.querySelector("#wbsTableBody tr.row-selected") || {}).dataset || {}).wbsId === far.row.id; WbsDetail.close();
       // 검색(Ctrl+K)에서 고른 화면 밖 Task: 그 자리로 스크롤해 그린 뒤 표시
       const far2 = WbsVirtual.items[800].row.id; box.scrollTop = 0; await new Promise(x => setTimeout(x, 200));
       GShell.revealWbs(far2); await new Promise(x => setTimeout(x, 600));
@@ -1028,7 +1028,7 @@ async function main() {
       const tr = document.querySelectorAll("#wbsTableBody tr")[2]; const td = tr && tr.querySelector("td:nth-child(6)");
       if (td) td.dispatchEvent(new MouseEvent("click", { bubbles: true }));
       await new Promise(r => setTimeout(r, 300));
-      r.panel = WbsDetail.isOpen() && tr.classList.contains("neo-sel"); WbsDetail.close();
+      r.panel = WbsDetail.isOpen() && tr.classList.contains("row-selected"); WbsDetail.close();
       return r;
     });
     check("UX: version in the member menu (not the header), save status is a dot with a tooltip, My Work greeting, WBS open button + row click opens the detail panel",
@@ -1256,7 +1256,7 @@ async function main() {
       // 표 전체 줄 (큰 표는 보이는 줄만 그리므로 보일 줄 목록을 같은 함수로 그려서 셈)
       const all = document.createElement("tbody"); all.innerHTML = WbsVirtual.items.map(it => wbsRowHtml(it.row, it.idx, WbsVirtual.ctx)).join("");
       const icons = [...all.querySelectorAll(".wbs-pred")];
-      const chip = [...document.querySelectorAll("#neoStatusChips .neo-chip")].find(b => /선행/.test(b.textContent));
+      const chip = [...document.querySelectorAll("#wbsStatusChips .filter-chip")].find(b => /선행/.test(b.textContent));
       const tip = (all.querySelector('tr[data-wbs-id="2.3.2.1"] .wbs-pred') || {}).title || "";
       return { icons: icons.length, warn: icons.filter(i => i.classList.contains("warn")).length, tags: all.querySelectorAll(".status-tag.tag-pred").length, chip: chip ? chip.textContent.replace(/\s+/g, " ").trim() : "", tip };
     });
@@ -1280,10 +1280,10 @@ async function main() {
     const pd = await sx.evaluate(async () => {
       const idx = wbsData.findIndex(t => t.id === "2.4.1.1");
       WbsDetail.open(idx); await new Promise(r => setTimeout(r, 150));
-      const ins = [...document.querySelectorAll("#neoDetail .neo-pred-in")].map(i => i.value);
-      const lines = [...document.querySelectorAll("#neoDetail .neo-pred-line")].length;
+      const ins = [...document.querySelectorAll("#wbsDetailPanel .pred-in")].map(i => i.value);
+      const lines = [...document.querySelectorAll("#wbsDetailPanel .pred-line")].length;
       WbsDetail.open(wbsData.findIndex(t => t.id === "2.3.2.1")); await new Promise(r => setTimeout(r, 150));
-      const warnLine = (document.querySelector("#neoDetail .neo-pred-line.warn") || {}).textContent || "";
+      const warnLine = (document.querySelector("#wbsDetailPanel .pred-line.warn") || {}).textContent || "";
       WbsDetail.setPred(1, "2.3"); await new Promise(r => setTimeout(r, 150));          // 자기 상위 Task → 거부
       const afterBad = wbsData.find(t => t.id === "2.3.2.1").pred;
       WbsDetail.setPred(1, "2.3.1.1"); await new Promise(r => setTimeout(r, 150));
@@ -1467,7 +1467,7 @@ async function main() {
       return out;
     });
     check("Check-in button: the ✅ icon takes the button text colour in every theme (no green on blue)", Object.values(ci).every(v => v === true), JSON.stringify(ci));
-    console.log("\n[v1.5.1 fixes on the sample project]");
+    console.log("\n[fixes on the sample project]");
     // VOC 단계 필터는 SimpleL 화면에 없음 (1.9.0) — 그 필터로 추가하는 시험은 지움
     const v2 = await sx.evaluate(async () => {
       GShell.go("tab-matrix"); await new Promise(r => setTimeout(r, 400));
@@ -1844,9 +1844,9 @@ async function main() {
       const tr = document.querySelector('#wbsTableBody tr[data-wbs-id="2.3.2.2"]');
       o.row = !!tr;
       o.mark = !!tr && !!tr.querySelector(".wbs-dep-mark") && /외부 의존/.test(tr.children[4].textContent);
-      o.chip = [...document.querySelectorAll("#neoStatusChips .neo-chip")].some(c => /외부 의존 주의/.test(c.textContent));
+      o.chip = [...document.querySelectorAll("#wbsStatusChips .filter-chip")].some(c => /외부 의존 주의/.test(c.textContent));
       WbsDetail.open(wbsData.findIndex(t => t.id === "2.3.2.2")); await wait(300);
-      const sec = [...document.querySelectorAll(".neo-detail-sec")].find(x => /DEP-002/.test(x.textContent));
+      const sec = [...document.querySelectorAll(".detail-panel-sec")].find(x => /DEP-002/.test(x.textContent));
       o.detail = !!sec;
       sec.querySelector('[data-click="DepList.check"]').click(); await wait(200);
       o.checked = /확인/.test(DepList._find("dep-DEP-002").log[0].text);   // 확인 기록만 (「미확인」 경고는 기본 꺼짐)
@@ -1904,7 +1904,7 @@ async function main() {
         await sx.keyboard.press("Tab"); await sx.keyboard.press("Tab"); await sx.waitForTimeout(250); return [mid, await sx.evaluate(get)];
       };
       const first = await sx.evaluate(() => { GShell.go("tab-wbs"); const i = wbsData.findIndex(t => t.isLeaf && t.pEnd); window.__d = wbsData[i]._uid; WbsDetail.open(i); return wbsData[i].pEnd; }); await sx.waitForTimeout(300);
-      const pEnd = () => wbsData.find(t => t._uid === window.__d).pEnd, box = '#neoDetail input[type=date][data-change-args*="pEnd"]';
+      const pEnd = () => wbsData.find(t => t._uid === window.__d).pEnd, box = '#wbsDetailPanel input[type=date][data-change-args*="pEnd"]';
       out.panel = await typed(box, "05142028", pEnd);
       out.half = await typed(box, "06150002", pEnd);
       await sx.evaluate(() => { WbsDetail.close(); GShell.go("tab-voc"); }); await sx.waitForTimeout(300);

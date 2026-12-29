@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-[IOSTAR-PM v2.3.0] DB 서버 API 자동 테스트 (Python 표준 라이브러리만 사용)
+DB 서버 API 자동 테스트 (Python 표준 라이브러리만 사용)
 
 프로그램 폴더를 임시 폴더로 복사한 뒤 빈 DB 로 wbs_db_server.py 를 기동하여 검증합니다.
 (실제 운영 DB data/wbs_enterprise.db 는 건드리지 않음)
@@ -580,7 +580,7 @@ class ServerApiTest(unittest.TestCase):
     # ---------------------------------------------------------------- 사용자
     def test_20_register_and_login(self):
         s, _ = self.call("/api/auth/register", {"user": {"empNo": "t_user", "name": "테스터", "subsystem": "W1", "pwdHash": h("abcd"), "lang": "en"}})
-        self.assertEqual(s, 400)  # [v3.0.0] 가입할 프로젝트 필수
+        self.assertEqual(s, 400)  # 가입할 프로젝트 필수
         s, _ = self.call("/api/auth/register", {"user": {"empNo": "t_user", "name": "테스터", "subsystem": "W1", "pwdHash": h("abcd"), "lang": "en"}, "projectId": "DEFAULT"})
         self.assertEqual(s, 200)
         s, d = self.login("t_user", "abcd")
@@ -702,7 +702,7 @@ class ServerApiTest(unittest.TestCase):
             self.assertIsNone(r.headers.get("Access-Control-Allow-Origin"))
 
     def test_27_app_ini_config(self):
-        """[v1.2.0] app.ini 의 제품 이름·버전·기본 언어가 서버와 화면 설정에 그대로 반영"""
+        """app.ini 의 제품 이름·버전·기본 언어가 서버와 화면 설정에 그대로 반영"""
         import configparser
         cp = configparser.ConfigParser(interpolation=None)
         cp.read(self.tmp / "conf" / "app.ini", encoding="utf-8")
@@ -712,13 +712,8 @@ class ServerApiTest(unittest.TestCase):
             js = r.read().decode("utf-8")
         self.assertIn('"defaultLang": "ko"', js)
         self.assertIn('"productName": "%s"' % cp["app"]["product_name"], js)
-        # [Standard v1.0.1] 판 표시 이름 (STANDARD → Standard)
-        if cp["app"].get("edition", "").upper() == "STANDARD":
-            self.assertIn('"editionName": "Standard"', js)
-        # [v2.3.0] 화면 방식·기본 테마 ([ui] 섹션) 이 화면 설정에 전달
+        # 기본 테마 ([ui] 섹션) 이 화면 설정에 전달
         if cp.has_section("ui"):
-            self.assertIn('"defaultUi": "%s"' % cp["ui"].get("default_ui", "standard"), js)
-            self.assertIn('"uiSwitch": %s' % ("false" if cp["ui"].get("allow_ui_switch", "1") == "0" else "true"), js)
             th = cp["ui"].get("default_theme", "light").strip().lower()
             th = {"urban-slate": "light", "electric": "pop"}.get(th, th)
             self.assertIn('"defaultTheme": "%s"' % (th if th in ("light", "dark", "pop") else "light"), js)
@@ -728,7 +723,7 @@ class ServerApiTest(unittest.TestCase):
             self.assertGreater(len(r.read()), 200000)
 
     def test_28_personal_todos_private(self):
-        """[v2.4.0] 내 할 일(todosData)은 본인 항목만 내려받고, 다른 사람 항목은 읽기·고치기·지우기 모두 불가"""
+        """내 할 일(todosData)은 본인 항목만 내려받고, 다른 사람 항목은 읽기·고치기·지우기 모두 불가"""
         member = self.ready("lead_lee")
         mine = {"id": "TD-admin-1", "owner": "admin", "kind": "todo", "title": "ADMIN-PRIVATE", "done": False}
         s, r = self.call("/api/db/save", {"changes": {"todosData": {"parts": {"TD-admin-1": mine}, "base": {}}}}, self.admin)
@@ -781,7 +776,7 @@ class ServerApiTest(unittest.TestCase):
         type(self).pid = pid
 
     def test_41_project_users_and_login(self):
-        """[v3.0.0] 사용자 정보는 프로젝트별 · 멤버 선택 시 프로젝트 선택 · 관리자 외에는 멤버 선택한 프로젝트만"""
+        """사용자 정보는 프로젝트별 · 멤버 선택 시 프로젝트 선택 · 관리자 외에는 멤버 선택한 프로젝트만"""
         pid = self.pid
         self.ready("lead_park")  # 초기 암호 변경
         # 멤버 선택: 프로젝트 미선택 → 400 (관리자는 미선택 가능), 참여하지 않은 프로젝트 → 403
@@ -865,7 +860,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 403)
 
     def test_44_progress_range(self):
-        """[v3.0.0] 진척률은 0~100 만 저장"""
+        """진척률은 0~100 만 저장"""
         data, revs = self.load(["wbsData"])
         rows = [dict(r) for r in data["wbsData"] if r["system"] == "A1"]
         rows[-1]["aProg"] = 150
@@ -878,7 +873,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((a1[-1]["aProg"], a1[-2]["aProg"], a1[-3]["weight"]), (100, 0, 0))
 
     def test_45_self_password_reset(self):
-        """[v3.0.2] 멤버 선택 화면 암호 초기화 → 1234 로 멤버 선택되고 변경 필수"""
+        """멤버 선택 화면 암호 초기화 → 1234 로 멤버 선택되고 변경 필수"""
         s, d = self.call("/api/auth/reset-password", {"empNo": "pmo_kim"})
         self.assertEqual(s, 200, d)
         s, d = self.login("pmo_kim", "1234")
@@ -920,7 +915,7 @@ class ServerApiTest(unittest.TestCase):
             conn.close()
 
     def test_50_attachments(self):
-        """[v3.6.0] 첨부파일: 올리기(버전) · 유형/크기 제한 · 권한 · 내려받기 · 휴지통 · 되살리기 · 완전 삭제"""
+        """첨부파일: 올리기(버전) · 유형/크기 제한 · 권한 · 내려받기 · 휴지통 · 되살리기 · 완전 삭제"""
         lee, park = self.ready("lead_lee"), self.ready("lead_park")  # W1 담당 / W2 담당
         pdf = b"%PDF-1.4 iostar attachment test"
         s, d = self.upload(lee, "화면설계서.pdf", pdf)
@@ -982,7 +977,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((s, d["files"]), (200, []))
 
     def test_51_post_attachments_limit(self):
-        """[v3.7.0] 공지 · 게시물 · 회의록 첨부: 한 건에 5개까지, 같은 이름은 새 버전, 삭제는 올린 사람과 PM · 관리자"""
+        """공지 · 게시물 · 회의록 첨부: 한 건에 5개까지, 같은 이름은 새 버전, 삭제는 올린 사람과 PM · 관리자"""
         lee, park = self.ready("lead_lee"), self.ready("lead_park")
         for kind in ("notice", "post", "meeting"):
             owner = "Fpost" + kind
@@ -1001,7 +996,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.upload(lee, "a.pdf", b"%PDF", kind="wbs", owner="Fx")[0], 400)
 
     def test_52_admin_users(self):
-        """[v3.7.0] 전체 사용자 통합 관리(관리자 전용) + 두 번째 관리자 admin2"""
+        """전체 사용자 통합 관리(관리자 전용) + 두 번째 관리자 admin2"""
         self.assertEqual(self.call("/api/admin/users/list", {}, self.ready("lead_lee"))[0], 403)
         s, d = self.call("/api/admin/users/list", {}, self.admin)
         self.assertEqual(s, 200, d)
@@ -1039,7 +1034,7 @@ class ServerApiTest(unittest.TestCase):
             self.assertEqual((cfg.get("pastMembers") or {}).get("ua_new"), "통합관리 시험", p)
 
     def test_53_clear_project_tasks(self):
-        """[v3.8.0] 프로젝트 Task 정보 초기화: 기준정보 유지 · 서버 백업 파일 · 권한 (PM 은 자기 프로젝트 1개, 여러 개는 관리자)"""
+        """프로젝트 Task 정보 초기화: 기준정보 유지 · 서버 백업 파일 · 권한 (PM 은 자기 프로젝트 1개, 여러 개는 관리자)"""
         pid = self.pid
         row = {"id": "9.9", "level": 1, "system": "W1", "name": "CLEAR-ME", "pProg": 0, "aProg": 0}
         _, revs = self.load(["wbsData"], project=pid)
@@ -1069,7 +1064,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 409, d)
 
     def test_54_lead_scope(self):
-        """[v4.0.0] 총괄리더는 담당 서브시스템만 (담당 ALL 이면 전체)"""
+        """총괄리더는 담당 서브시스템만 (담당 ALL 이면 전체)"""
         for emp, sub in (("lead_w1", "W1"), ("lead_all", "ALL")):
             s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": emp, "name": emp, "sysAdmin": False,
                                                        "projectRoles": {"DEFAULT": {"role": "LEAD", "subsystem": sub}}}, self.admin)
@@ -1086,7 +1081,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual((s, d.get("blocked")), (200, []), d)
 
     def test_55_system_backup_restore(self):
-        """[v4.0.0] 시스템 전체 백업(첨부 선택) · 목록 · 내려받기 · 올리기 · 복원 · 자동 백업 설정 — 관리자 전용"""
+        """시스템 전체 백업(첨부 선택) · 목록 · 내려받기 · 올리기 · 복원 · 자동 백업 설정 — 관리자 전용"""
         self.assertEqual(self.call("/api/admin/backup/list", {}, self.ready("pmo_kim"))[0], 403)
         s, d = self.call("/api/admin/backup/create", {"withFiles": False}, self.admin)
         self.assertEqual(s, 200, d)
@@ -1117,7 +1112,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/admin/backup/restore", {"name": "../x.zip"}, admin)[0], 400)
 
     def test_56_server_snapshots(self):
-        """[v4.0.0] 복원 지점(스냅샷)을 서버에 보관 — PM 은 자기 프로젝트, 관리자는 모두"""
+        """복원 지점(스냅샷)을 서버에 보관 — PM 은 자기 프로젝트, 관리자는 모두"""
         pm = self.ready("pmo_kim")
         meta = {"id": "BKP-T1", "createdAt": "2027-06-04 10:00:00", "actionType": "시험", "wbsCount": 1}
         s, d = self.call("/api/snapshots/save", {"projectId": "DEFAULT", "meta": meta, "payload": {"wbsData": [{"id": "1"}]}}, pm)
@@ -1292,7 +1287,7 @@ class ServerApiTest(unittest.TestCase):
 
 
 class LockApiTest(unittest.TestCase):
-    """[Workgroup 0.1] 서브시스템 체크아웃 · 체크인 (lock_mode=required)"""
+    """[Workgroup] 서브시스템 체크아웃 · 체크인 (lock_mode=required)"""
     call = ServerApiTest.__dict__["call"]
     login = ServerApiTest.__dict__["login"]
     ready = ServerApiTest.__dict__["ready"]
@@ -1457,7 +1452,7 @@ class SharedFilesTest(unittest.TestCase):
 
 
 class TlsAndUpgradeTest(unittest.TestCase):
-    """[v1.0.10] HTTPS(사내 CA 인증서 검증) + v1.0.9 이하 SHA-256 암호 → PBKDF2 자동 전환"""
+    """HTTPS(사내 CA 인증서 검증) + v1.0.9 이하 SHA-256 암호 → PBKDF2 자동 전환"""
 
     def test_https_and_legacy_upgrade(self):
         tmp = Path(tempfile.mkdtemp(prefix="axpmys_tls_"))

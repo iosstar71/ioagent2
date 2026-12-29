@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-[IOSTAR-PM 공용] 배포용 zip 생성기 (국내판·Standard·Neo 공용 — 이름·버전은 app.ini)
+[IOSTAR-PM 공용] 배포용 zip 생성기 (이름 · 버전은 app.ini)
 
 - js/initial-data.js · 매뉴얼 · 법적 고지 · 화면 설정을 최신으로 다시 빌드한 뒤
   <제품>[-판]_v<버전>.zip 을 생성합니다. (예: IOSTAR-PM_v1.2.0.zip, IOSTAR-PM-Standard_v1.0.1.zip)
@@ -24,7 +24,7 @@ import app_config  # noqa: E402
 import build_initial_data  # noqa: E402
 import build_legal  # noqa: E402
 
-# [v1.2.0] 제품 이름·판·버전은 app.ini 에서 읽음 (국내판·Standard·Neo 공용 파일)
+# 제품 이름·판·버전은 app.ini 에서 읽음
 CFG = app_config.load()
 VERSION = CFG["version"]
 PKG = app_config.package_name(CFG)

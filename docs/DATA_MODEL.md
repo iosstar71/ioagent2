@@ -59,7 +59,7 @@
 | `activeReqPreset` · `reqSdlcPhases` | 적용한 개선과제 유형 코드 · 그 단계(가중치 · 계획 일정) |
 | `reqTypeCopies` | 적용하지 않은 개선과제 유형별 가중치 · 계획 일정 `{ 코드: phases }` |
 | `customReqPresets` | 예전 사용자 정의 개선과제 유형 (읽기만) |
-| `idPrefixConfig` | WBS · REQ · 추가 요구사항(CR) · VOC · Action Item ID 접두사 (`<k>Prefix` · `<k>UseSubCode`, k = wbs·req·cr·voc·act) |
+| `idPrefixConfig` | WBS · REQ · 추가 요구사항(CR) · VOC · Action Item ID 접두사 (`<k>Prefix` · `<k>UseSubCode`, k = `IdRules.KINDS`). 비어 있으면 그 표의 기본값 |
 | `baselines` · `baselineCompare` · `baselinePmSolo` | 기준선 이력 `[{ no, date, by, reason, sysW(서브시스템 가중치 `{이름: 가중치}`), status, decidedBy, decidedAt, decideReason }]` — `status` 없음 · `confirmed` = 확정(비교에 씀), `draft` = PM 의 변경안(고객 PMO 확정 대기), `rejected` 반려, `withdrawn` PM 이 거둠 · 비교 기준 `first`(기본) · `last` · `baselinePmSolo` = PM 이 바로 확정(PMO 멤버가 없어도 바로 확정) |
 | `rateRule` | 달성률 판정 기준 `{ ok, warn }` (%) — ok 이상 정상 · warn 이상 주의 · 그 아래 지연 (기본 90 · 80, `Metrics.rateLevel`). 주간보고 스냅샷에도 같은 칸 — 작성 완료 때의 기준 |
 | `upperLevel` · `leadUpperEdit` · `viewAllSubsystems` | 권한 · 보는 범위 (프로젝트 설정 ⑤): WBS 상위 레벨 N(기본 2 — 레벨 1 ~ N 행의 추가 · 삭제 · 이름 · 가중치는 PM 만), PL 도 담당 서브시스템의 상위 레벨 편집(소형 프로젝트), PL · 멤버 · 조회도 담당 외 서브시스템을 봄. 행 단위 규칙(멤버의 실적 · 상태 칸만, 자기 등록만 지우기, 조회의 VOC 등록 …)과 역할 × 자료 표는 `static/js/core/permissions.js` (서버도 읽음) |

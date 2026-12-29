@@ -1,5 +1,5 @@
 // =============================================================================
-// [Project Mgmt Standard v1.0.1] 화면 틀 (B2 레이아웃, G 에서 이름 변경 — 내부 이름 GShell·g-edition 은 호환을 위해 유지)
+// 화면 틀 (GShell) — 위쪽 머리글 · 메뉴 묶음 · 찾기
 // -----------------------------------------------------------------------------
 //  - 2단 메뉴: 업무 묶음 4개 + 선택한 묶음의 하위 메뉴 (위쪽 메뉴가 가로로 넘치지 않음)
 //  - ⚙ 관리 메뉴: 기준정보 · 스마트 병합 · 시스템 설정 · 프로젝트 관리 · 법적 고지 (권한 없으면 숨김)
@@ -43,7 +43,6 @@ var GShell = {
   init() {
     if (this._ready) return;
     this._ready = true;
-    document.body.classList.add("g-edition");
     // 메뉴 위치는 위쪽/왼쪽 2가지만 사용 (이전 레이아웃 값은 위쪽 메뉴로)
     const layout = document.body.getAttribute("data-layout");
     if (layout !== "top-nav" && layout !== "sidebar-left") LayoutManager.setLayout("top-nav", false);
@@ -125,8 +124,7 @@ var GShell = {
     const top = `
       <div class="g-groups" role="tablist" aria-label="업무 묶음">${groups.map(g => {
         const on = curGroup && curGroup.key === g.key;
-        const n = g.tabs.filter(t => this.allowed(t)).length;
-        return `<button type="button" class="g-group${on ? " active" : ""}" role="tab" aria-selected="${on ? "true" : "false"}" data-group="${g.key}" data-click="GShell.goGroup" data-click-args="${UiEvents.args(g.key)}"><span class="g-gico">${g.icon || ""}</span>${escapeHtml(g.label)}<span class="g-group-count">${n}</span></button>`;
+        return `<button type="button" class="g-group${on ? " active" : ""}" role="tab" aria-selected="${on ? "true" : "false"}" data-group="${g.key}" data-click="GShell.goGroup" data-click-args="${UiEvents.args(g.key)}"><span class="g-gico">${g.icon || ""}</span>${escapeHtml(g.label)}</button>`;
       }).join("")}</div>
       <span class="g-crumb" aria-hidden="true">›</span>
       <div class="g-subs">${curGroup ? `<span class="g-sub-label">${escapeHtml(curGroup.label)}</span>` + subTabs.map(t => btn(t, "g-sub")).join("") : `<span class="g-sub-title">${this.ICONS[cur] || ""} ${escapeHtml(this.label(cur))}</span>`}
@@ -137,7 +135,7 @@ var GShell = {
       ${groups.map(g => `<div class="g-side-group${curGroup && curGroup.key === g.key ? " cur" : ""}"><div class="g-side-title"><span>${g.icon || ""}</span>${escapeHtml(g.label)}</div>${g.tabs.filter(t => this.allowed(t)).map(t => btn(t, "g-side-item")).join("")}</div>`).join("")}
 `;
     nav.innerHTML = `<div class="g-nav-top">${top}</div><div class="g-nav-side">${side}</div>`;
-    MenuBadges.apply(nav); // [Neo 2.1] 메뉴 건수 배지 · 왼쪽 메뉴 접기
+    MenuBadges.apply(nav); // 메뉴 건수 배지 · 왼쪽 메뉴 접기
     I18N.translateTree(nav);
   },
 

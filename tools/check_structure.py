@@ -12,6 +12,7 @@ Checks
      a named function longer than 150 lines, a source file longer than 800 lines (split by meaning, same object).
      Keep a line on purpose with  debt-ok: reason
   5. Button names (docs/BUTTON_NAMES.md), always 0: one word per use — no retired words on a button.
+  6. Definitions nothing uses (check_unused.py), always 0: CSS classes and variables, English dictionary entries, old names.
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
   python tools/check_structure.py --report   print counts only
@@ -20,6 +21,8 @@ Console output is English only (shared tool rule).
 import json, re, sys
 from collections import Counter
 from pathlib import Path
+
+import check_unused
 
 ROOT = Path(__file__).resolve().parent.parent
 JS = ROOT / "static" / "js"
@@ -250,7 +253,7 @@ def button_errors():
 
 def main():
     cur = counts()
-    errs = registry_errors() + quality_errors() + button_errors()
+    errs = registry_errors() + quality_errors() + button_errors() + check_unused.errors()
     if "--report" in sys.argv:
         print(json.dumps(cur, indent=1, ensure_ascii=False)); [print("  -", e) for e in errs]; return 0
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None

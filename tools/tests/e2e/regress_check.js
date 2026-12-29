@@ -161,7 +161,7 @@ module.exports = async () => {
   await W("WBS rows of a subsystem that is not theirs are locked for a PL (table · panel · keys), own rows stay open", () => {
     const mine = asPl(), a = wbsData.find(t => t.system === mine && t.isLeaf), o = wbsData.find(t => t.system !== mine && t.isLeaf && t.level > 2 && t.pred), n = wbsData.length, lv = o.level;
     const open = r => { GShell.go("tab-wbs"); renderWbsTable(); const d = document.createElement("table"); d.innerHTML = wbsRowHtml(r, at(r), WbsVirtual.ctx); WbsDetail.open(at(r));
-      const c = el => [...el.querySelectorAll("input,textarea")].filter(x => !x.disabled && !x.readOnly).length, z = [c(d), c(document.getElementById("neoDetail"))]; WbsDetail.close(); return z; };
+      const c = el => [...el.querySelectorAll("input,textarea")].filter(x => !x.disabled && !x.readOnly).length, z = [c(d), c(document.getElementById("wbsDetailPanel"))]; WbsDetail.close(); return z; };
     const x = open(a), y = open(o); deleteWbsRow(at(o)); addSiblingTask(at(o)); changeTaskLevel(at(o), -1); if (!x[0] || !x[1] || y[0] || y[1] || wbsData.length !== n || o.level !== lv) return [x, y, wbsData.length - n, o.level - lv];
   });
   await W("bulk fill changes only the Tasks shown and allowed", () => {
@@ -363,6 +363,11 @@ module.exports = async () => {
   await T("the control characters Office refuses are taken out of every file", () => {
     const x = ExcelSync.escapeXml("가\u000b나\u0001다\ud83d라😀<"); if (x !== "가\n나다라😀&lt;" || PptxTemplate.xmlEsc("\u0001가") !== "가") return x;
   });
+  await T("a reset project starts with the same settings as a first install (ID rules, SDLC types)", () => {
+    const first = ProjectDefaults.config(), reset = ProjectData.blankConfig({ projectName: "p" }), was = projectConfig, codes = c => c.customSdlcTypes.map(t => t.code).join();
+    let ids; try { projectConfig = reset; ids = IdRules.KINDS.map(d => [IdRules.conf(d.k).prefix, d.def]).filter(x => x[0] !== x[1]); } finally { projectConfig = was; }
+    if (ids.length || codes(first) !== codes(reset) || reset.projectName !== "p" || first.customSdlcTypes === ProjectDefaults.config().customSdlcTypes) return { ids, first: codes(first), reset: codes(reset) };
+  });
   await T("minutes in Word keep the line breaks people typed", () => {
     const o = ExcelSync._createZipBlob; let xml = ""; ExcelSync._createZipBlob = fs => { xml = fs.find(x => x.name === "word/document.xml").content; return new Blob([]); };
     try { DocxBuilder.buildMeetingMinutesDocx({ title: "t", agendas: [{ title: "a", discussion: "첫 줄\n둘째 줄" }] }, "p"); } finally { ExcelSync._createZipBlob = o; }
@@ -373,6 +378,13 @@ module.exports = async () => {
     const xl = WeeklyExport.model(WeeklyReportManager.buildWeekIntegrated(RW)).sections[0].info.find(x => x[0] === "지연 Task")[1], pw = PatchList.forWeek(c.wObj.startDate, c.wObj.endDate), mail = MailReport._collect(RW);
     GShell.go("tab-weekly-report"); WeeklyView.render(RW); await wait(200); const v = WeeklyView._patchRows(WeeklyView._col.payload);
     if (!late || xl !== late + "건" || !pw.current.length || v.cur.length !== pw.current.length || v.next.length !== pw.planned.length || mail.totalPlan !== parseFloat(c.m.totalPlan) || mail.totalRate !== parseFloat(c.m.achieveRate)) return [late, xl, pw.current.length, v.cur.length, pw.planned.length, v.next.length, mail.totalPlan, c.m.totalPlan];
+  });
+  await W("the PM's plan for next week is in the mail when next-week plans are included", async () => {
+    const o = MailReport._collect; MailReport._collect = w => Object.assign(o.call(MailReport, w), { overallNext: "다음 주\n인수 시험 준비" });
+    try {
+      const on = MailReport.generate({ weekNum: RW }).body, off = MailReport.generate({ weekNum: RW, includeNext: false }).body;
+      if (!on.includes("PM 차주 계획 : 다음 주 / 인수 시험 준비") || off.includes("인수 시험 준비")) return [on.slice(0, 300), off.slice(0, 300)];
+    } finally { MailReport._collect = o; }
   });
   await W("a completed week keeps its own defects, patches and VOC lines after later changes", async () => {
     const WM = WeeklyReportManager; weeklyReportsData = weeklyReportsData.filter(r => r.weekNo !== RW); await save();

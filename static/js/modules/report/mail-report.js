@@ -327,6 +327,7 @@ var MailReport = {
     L.push(`■ 사업 기간  : ${c.startDate} ~ ${c.endDate}`);
     L.push(`■ 보고 주차  : ${c.wkLabel} (기준일: ${c.refDate})`);
     if (c.overallSummary) L.push(`■ PM 총괄 요약 : ${lines(c.overallSummary)}`);
+    if (incNext && c.overallNext) L.push(`■ PM 차주 계획 : ${lines(c.overallNext)}`);
     if (incIssues && c.overallIssues && c.overallIssues !== "특이사항 없음") {
       L.push(`■ 핵심 현안  : ${lines(c.overallIssues)}`);
     }

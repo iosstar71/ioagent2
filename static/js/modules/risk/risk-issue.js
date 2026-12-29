@@ -69,7 +69,7 @@ var RiskIssue = {
       : `<tr><td colspan="8" class="u-tc u-c-muted">${this._esc(I18N.t("등록한 리스크 · 이슈가 없습니다."))}</td></tr>`;
     return `<div class="card u-mb-12 risk-card">
       <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">
-        <span>⚠️ ${this._esc(I18N.t("리스크 · 이슈"))} <span class="neo-ph-desc">${this._esc(I18N.tf("등록 {n}건 (리스크 {r} · 이슈 {i})", { n: reg.length, r: nK("리스크"), i: nK("이슈") }))}</span></span>
+        <span>⚠️ ${this._esc(I18N.t("리스크 · 이슈"))} <span class="page-head-desc">${this._esc(I18N.tf("등록 {n}건 (리스크 {r} · 이슈 {i})", { n: reg.length, r: nK("리스크"), i: nK("이슈") }))}</span></span>
         ${canAny ? `<span class="u-flex u-gap-6"><button type="button" class="btn btn-xs" data-btn="add" data-click="RiskIssue.addManual" data-click-args='${UiEvents.args("리스크")}'>${this._esc(I18N.t("+ 리스크 등록"))}</button>
           <button type="button" class="btn btn-xs" data-btn="add" data-click="RiskIssue.addManual" data-click-args='${UiEvents.args("이슈")}'>${this._esc(I18N.t("+ 이슈 등록"))}</button></span>` : ""}
       </div>
