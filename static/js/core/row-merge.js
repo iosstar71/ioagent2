@@ -33,7 +33,14 @@ var RowMerge = {
     return i && (!i._uid || !r._uid) ? i : null;
   },
   // 겹치지 않는 ID — 여러 사람이 따로 만들어 나중에 합치는 자료(회의 · 공지 · 게시글)는 순번이나 시각 끝자리로 만들면 겹쳐 한 건이 사라짐
-  newId(prefix) { return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; },
+  //  같은 순간에 여러 건을 만들어도 겹치지 않게 이 화면에서 준 번호는 다시 주지 않음
+  _given: new Set(),
+  newId(prefix) {
+    let id;
+    do { id = `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`; } while (this._given.has(id));
+    this._given.add(id);
+    return id;
+  },
   // 받은 새 행의 ID 를 다른 행이 이미 쓰면 새 ID 로 — 행 하나가 저장 단위인 자료는 같은 ID 두 행 중 하나만 저장됨
   freshId(key, ix, r) {
     if ((DataRegistry.DEFS[key] || {}).part === "id" && r.id != null && ix.byI.has(String(r.id))) {

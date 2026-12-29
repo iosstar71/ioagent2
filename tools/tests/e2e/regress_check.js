@@ -278,8 +278,8 @@ module.exports = async () => {
   });
   await M("notices and posts made one after another never share a number", async () => {
     const now = Date.now, ids = new Set(); Date.now = () => 1800000001234;
-    try { for (let k = 0; k < 40; k++) { ids.add(RowMerge.newId("NOT")); } } finally { Date.now = now; }
-    if (ids.size !== 40 || /slice\(-4\)/.test(Object.values(NoticeCommManager).join(""))) return ids.size;
+    try { for (let k = 0; k < 2000; k++) { ids.add(RowMerge.newId("NOT")); } } finally { Date.now = now; }
+    if (ids.size !== 2000 || /slice\(-4\)/.test(Object.values(NoticeCommManager).join(""))) return ids.size;
   });
   await M("two action items with the same number: only the chosen one is changed or deleted", async () => {
     const mk = t => ({ id: "ACT-DUP", title: t, status: "진행", owner: "", dueDate: "2027-06-10" }), [a, b] = meetingsData; a.actionItems.push(mk("A의 일")); b.actionItems.push(mk("B의 일"));
@@ -362,6 +362,23 @@ module.exports = async () => {
     try { const r = [n("PM"), n("SUB_LEAD"), n("MEMBER")]; if (r.join() !== "true,false,false") return r; } finally { AuthManager.currentUser = base; }
   });
 
+  // WBS 엑셀 편집: 사람마다 정한 열 순서
+  await W("sheet editor: with my own column order, rows pasted without a header land in the right fields; skipped columns are ignored and copied as blanks", async () => {
+    const E = WbsSheetEditor, C = WbsSheetCols, sys = sample(() => true).system, was = C.load();
+    try {
+      E.open(sys); C.open(); C.paste("2027 일정\t\t\nNo\t업무명\t담당자\t시작일\t종료일\t검토의견\t산출물"); C.assign(1, "name"); C.save();
+      const n = E._rows.length; E.applyPaste(n, 0, [["1", "내 양식 A", "", "2027-07-01", "2027-07-05", "메모", "결과서"]]);
+      E.applyPaste(n + 1, 0, [["No", "업무명", "담당자", "시작일", "종료일", "검토의견", "산출물"], ["2", "내 양식 B", "", "2027-07-06", "2027-07-07", "메모", "문서"]]);
+      const got = E._rows.slice(n).map(r => [r.name, r.pStart, r.pEnd, r.output].join()).join("|"), g = GridSelect._grids[E.GRID];
+      const copy = g.cols().slice(0, 7).map((c, i) => g.text(E._rows[n], n, i)).join("/"), head = [...document.querySelectorAll("#wbsSheetHead th")].slice(1, 4).map(x => x.textContent.trim()).join();
+      if (got !== "내 양식 A,2027-07-01,2027-07-05,결과서|내 양식 B,2027-07-06,2027-07-07,문서" || copy !== "/내 양식 A//2027-07-01/2027-07-05//결과서" || head !== "No,Task,담당자") return [got, copy, head];
+    } finally { C.store(was); E.useCols(); }
+  });
+  await W("sheet editor: two headers with the same meaning (산출물 · 비고) — the second no longer overwrites the first", () => {
+    const E = WbsSheetEditor; E.open(sample(() => true).system); const n = E._rows.length;
+    E.applyPaste(n, 0, [["Task", "산출물", "비고"], ["새 업무", "결과서", "참고 글"]]);
+    if (E._rows[n].output !== "결과서") return E._rows[n].output;
+  });
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

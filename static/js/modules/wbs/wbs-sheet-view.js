@@ -42,7 +42,7 @@ Object.assign(WbsSheetEditor, {
     this._paintBar(v);
     const box = document.getElementById("wbsSheetBox"), top = box.scrollTop, back = GridSelect.focused(this.GRID);
     const head = document.getElementById("wbsSheetHead"), cols = this._cols();
-    const h = `<tr><th class="wse-no lw-45" title="${escapeAttr(I18N.t("줄 번호 — 누르거나 끌면 줄 전체를 고름"))}">#</th>${cols.map(c => `<th class="wse-c-${c.key} lw-${c.width}">${escapeHtml(I18N.t(c.label))}</th>`).join("")}</tr>`;
+    const h = `<tr><th class="wse-no lw-45" title="${escapeAttr(I18N.t("줄 번호 — 누르거나 끌면 줄 전체를 고름"))}">#</th>${cols.map(c => `<th class="${c.skip ? "wse-skip" : "wse-c-" + c.key} lw-${c.width}"${c.skip ? ` title="${escapeAttr(I18N.t("건너뛸 칸 — 내 엑셀에만 있는 열 (값을 넣지 않음)"))}"` : ""}>${escapeHtml(I18N.t(c.label))}</th>`).join("")}</tr>`;
     if (head.dataset.sig !== h) { head.innerHTML = h; head.dataset.sig = h; }
     VList.render(this.BODY, this._view, {
       key: r => r._uid, row: (r, i) => this._rowHtml(r, i, cols), after: () => this._stick(),
@@ -79,7 +79,7 @@ Object.assign(WbsSheetEditor, {
   _rowHtml(r, i, cols) {
     const errs = this._errs.get(r._uid) || {}, orig = this._origMap.get(r._uid);
     const cells = cols.map(c => {
-      const k = c.key, ch = r._changedFields[k], cls = ["wse-c-" + k];
+      const k = c.key, ch = r._changedFields[k], cls = [c.skip ? "wse-skip" : "wse-c-" + k];
       let tip = "";
       if (errs[k]) { cls.push("gp-cell-invalid"); tip = "⚠️ " + errs[k]; }
       else if (ch) { cls.push("gp-cell-changed"); tip = I18N.tf("바꾸기 전: {v}", { v: ch.oldVal || "-" }); }
@@ -89,6 +89,7 @@ Object.assign(WbsSheetEditor, {
     return `<tr class="wse-lv-${r.level}${r._isLeaf ? "" : " wse-parent"}"><td class="wse-no">${i + 1}</td>${cells}</tr>`;
   },
   _cellHtml(r, c, orig) {
+    if (c.skip) return "";
     const k = c.key, args = UiEvents.args(r._uid, k, "$value"), on = `data-change="WbsSheetEditor.setCell" data-change-args="${args}"`;
     if (k === "id") {
       const tag = r._dirtyKind === "new" ? "new" : r._dirtyKind === "edit" ? "edit" : "";
@@ -107,12 +108,13 @@ Object.assign(WbsSheetEditor, {
     const extra = k === "owner" ? ` list="wbsOwnerList"` : "";
     return `<input type="text" value="${escapeAttr(r[k])}"${extra} ${on}>`;
   },
-  // 왼쪽 고정 칸(줄 번호 · ID · 레벨 · Task)의 자리 = 앞 칸들의 실제 너비 (열 너비를 끌어 바꿔도 맞음)
+  // 옆으로 넘겨도 남는 칸(줄 번호 · ID · 레벨 · 서브시스템 · Task)의 자리 = 그 앞에 남는 칸들의 실제 너비 (열 순서 · 너비를 바꿔도 맞음)
+  STICKY: ["id", "level", "system", "name"],
   _stick() {
-    const t = document.getElementById("wbsSheetTable"), ths = [...document.querySelectorAll("#wbsSheetHead th")].slice(0, this._scope === "ALL" ? 4 : 3), w = ths.map(x => x.offsetWidth);
-    let left = 0;
-    w.forEach((x, i) => { left += x; t.style.setProperty(`--wse-l${i + 1}`, left + "px"); });
-    t.classList.toggle("wse-all", this._scope === "ALL");
+    const t = document.getElementById("wbsSheetTable"), ths = [...document.querySelectorAll("#wbsSheetHead th")];
+    const keep = this._cols().map((c, i) => ({ k: c.key, th: ths[i + 1] })).filter(x => this.STICKY.includes(x.k)), w = keep.map(x => x.th.offsetWidth);
+    let left = ths[0].offsetWidth;
+    keep.forEach((x, i) => { t.style.setProperty(`--wse-l-${x.k}`, left + "px"); left += w[i]; });
   },
 
   // ---- 고르기 · 메뉴 · 단축키 (공통 모듈 GridSelect 에 WBS 에서 할 일을 등록) ----
@@ -127,7 +129,7 @@ Object.assign(WbsSheetEditor, {
       body: this.BODY, modal: "wbsSheetModal", single: true,
       rows: () => this._view, cols: () => this.COLS, rowHead: td => !td.dataset.wse, colOf: td => this.COLS.findIndex(c => c.key === td.dataset.wse),
       locked: (r, k) => this.locked(r, k),
-      text: (r, i, c) => { const k = this.COLS[c].key; return (!r._isLeaf && this.AUTO.includes(k)) || (k === "id" && r.id === r._tmp) ? "" : r[k]; },
+      text: (r, i, c) => { const k = this.COLS[c].key; return !(k in r) || (!r._isLeaf && this.AUTO.includes(k)) || (k === "id" && r.id === r._tmp) ? "" : r[k]; },
       labels: { paste: "복사한 행 넣기 (아래에 새 Task 로)", days: "계획 일정 옮기기 (일)" },
       acts: {
         above: s => this.insertRows(s.uids[0], false, s.n), below: s => this.insertRows(s.uids[s.n - 1], true, s.n),

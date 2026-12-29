@@ -46,4 +46,5 @@ declare var DepList: any;
 declare var WbsCols: any;
 declare var WbsRef: any;
 declare var WbsMove: any;
+declare var WbsSheetCols: any;
 declare var WbsPhaseMap: any;

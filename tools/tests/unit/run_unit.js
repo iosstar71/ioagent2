@@ -805,6 +805,26 @@ async function zipPackTests() {
   eq("sheet rows: move swaps whole blocks under the same parent only", [ids(R.move(mk(T), ["u2"], 1)), ids(R.move(mk(T), ["u5"], -1)), ids(R.move(mk(T), ["u6"], -1)), R.move(mk(T), ["u2"], -1), R.move(mk(T), ["u5"], 1)], ["01523467", "01523467", "06712345", null, null]);
 }
 
+// ---- WBS 엑셀 편집: 사람마다 정한 열 순서 ----
+{
+  const store = {}, ctx = { window: {}, console, document: { querySelectorAll: () => [] }, ExcelSync: { TAB_SCHEMAS: { wbs: null }, HEADER_ALIASES: {} }, I18N: { t: x => x },
+    AuthManager: { currentUser: { empNo: "p1" } }, AppStore: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } } };
+  vm.createContext(ctx);
+  vm.runInContext(JS("modules/wbs/wbs-cols.js") + ";" + JS("modules/wbs/wbs-sheet-cols.js"), ctx);
+  const C = ctx.WbsSheetCols, show = l => l.map(x => x.k || "(" + x.as + ")").join(" "), all = ctx.WbsCols.SHEET;
+  const r = C.fromHeader([["2027 사업 WBS", "", ""], ["No", "Level", "작업명", "담당", "시작일", "종료일", "산출물", "비고", "", "진척률", ""]], C.base());
+  eq("column order: header row of the user's form (below a title row) sets the order; unknown · second same-meaning columns are skipped, missing fields go last",
+    [show(r.list), r.found, r.total], ["(No) level name owner pStart pEnd output (비고) () aProg id system weightScore reqId aStart aEnd pred", 7, 10]);
+  eq("column order: fewer than two known names = not a header", C.fromHeader([["a", "Task", "b"]], C.base()), null);
+  C._list = [{ k: "", as: "업무명" }].concat(C.base()); C.render = () => {}; C.assign(0, "name");
+  const cols = C.cols(C._list);
+  eq("column order: a skipped column chosen as a field takes its place, and its own name is recognised later", [show(C._list).startsWith("name id level system weightScore"), C._list.length, C.match(["ID", "업무명"], cols)], [true, 14, [1, 0]]);
+  C.store(C._list); const mine = show(C.load()); ctx.AuthManager.currentUser = { empNo: "p2" }; const other = C.isBase(C.load());
+  ctx.AuthManager.currentUser = { empNo: "p1" }; C.store(C.base());
+  eq("column order: kept per person; the default order leaves nothing stored", [mine.split(" ")[0], other, Object.keys(store)], ["name", true, []]);
+  eq("column order: a damaged setting still has every field once", [show(C.clean([{ k: "pred" }, { k: "zz" }, { k: "pred" }, null, { k: "", as: "x" }])), C.clean("bad").length], ["pred () (x) " + all.filter(k => k !== "pred").join(" "), 14]);
+}
+
 // ---- 목록 표의 실행 취소: 그 일이 바꾼 칸만 되돌림 ----
 {
   const ctx = { window: {} }; vm.createContext(ctx);

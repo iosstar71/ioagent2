@@ -34,7 +34,7 @@ var WbsCols = {
     { k: "bStart", label: "Baseline 시작일", excel: 16 },
     { k: "bEnd", label: "Baseline 종료일", excel: 16 }
   ],
-  // 엑셀식 편집의 열 순서
+  // 엑셀식 편집의 기본 열 순서 (사람마다 바꾼 순서는 wbs-sheet-cols.js)
   SHEET: ["id", "level", "system", "name", "weightScore", "reqId", "pStart", "pEnd", "aStart", "aEnd", "aProg", "owner", "output", "pred"],
 
   col(k) { return this.COLS.find(c => c.k === k) || null; },

@@ -2033,6 +2033,10 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
 .pmap-table { max-height: 46vh; overflow-y: auto; margin: 8px 0; }
 .pmap-table select { width: 100%; }
 .pmap-table select.is-invalid { border-color: var(--bad); background: var(--bad-bg); }
+.wsc-modal { width: 720px; }
+.wsc-msg { font-size: var(--fs-sm); color: var(--text); min-height: 18px; margin: 4px 0; }
+.pmap-table input { width: 100%; box-sizing: border-box; }
+.wsc-skip td { background: var(--sub); }
 .pmap-warn { color: var(--bad); font-size: var(--fs-sm, 12px); margin: 6px 0; }
 .pmap-types { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .wwt-actions .pmap-bad { border-color: var(--bad); color: var(--bad); }

@@ -5,18 +5,14 @@
 //  - ID 는 고치지 않음: 트리는 순서 + 레벨이 정하고, 번호는 [레벨 · WBS 정리] · [반영] 때 WBS 와 같은 계산(WBSEngine)으로 다시 매김
 //    새 줄은 정리하기 전까지 임시 번호 N1 · N2 … (선행 Task 칸에 써도 됨 — 정리하면 실제 번호로 바뀜)
 //  - 가중치 점수는 최하위 Task 만, 단계(L2) 비중은 기존 값 그대로 (한 열에 두 가지 뜻이 섞이지 않게)
-//  - 열은 WbsCols(SHEET 순서), 줄 묶음 계산은 wbs-sheet-rows.js, 화면은 wbs-sheet-view.js (같은 객체), 고르기 · 메뉴 · 단축키는 공통 모듈 core/grid-select.js
+//  - 열은 WbsCols, 순서는 사람마다 정한 것(wbs-sheet-cols.js), 줄 묶음 계산은 wbs-sheet-rows.js, 화면은 wbs-sheet-view.js (같은 객체), 고르기 · 메뉴 · 단축키는 공통 모듈 core/grid-select.js
 // =============================================================================
 var WbsSheetEditor = (function () {
   "use strict";
 
-  const COLS = WbsCols.sheetCols();   // 열 이름 · 별칭은 WBS 칸 정의 한 곳 (modules/wbs/wbs-cols.js)
+  const COLS = WbsCols.sheetCols();   // 열 이름 · 별칭은 WBS 칸 정의 한 곳 (modules/wbs/wbs-cols.js), 순서는 창을 열 때 useCols
   const AUTO = ["weightScore", "pStart", "pEnd", "aStart", "aEnd", "aProg"];   // 상위 Task 에서는 하위로 계산하는 칸
   const UNDO_MAX = 20;
-
-  function normHdr(s) {
-    return String(s || "").replace(/\s+/g, "").replace(/[()·_/\-:%]/g, "").toLowerCase();
-  }
 
   function normDate(raw) {
     const v = String(raw === undefined || raw === null ? "" : raw).trim();
@@ -26,15 +22,9 @@ var WbsSheetEditor = (function () {
 
   function isValidDate(s) { return !s || DayUtil.parse(s) === s; }
 
+  // 첫 줄이 머리글이면 칸마다 열 번호, 아니면 null (이름 맞추기는 열 순서 창과 같은 함수)
   function mapHeader(firstRow) {
-    const idx = firstRow.map(h => {
-      const n = normHdr(h);
-      if (!n) return -1;
-      return COLS.findIndex(c => {
-        if (normHdr(c.label) === n || normHdr(c.key) === n) return true;
-        return (c.aliases || []).some(a => normHdr(a) === n);
-      });
-    });
+    const idx = WbsSheetCols.match(firstRow, COLS);
     const matched = idx.filter(i => i >= 0).length;
     const nonEmpty = firstRow.filter(x => String(x || "").trim() !== "").length;
     return matched >= Math.max(2, Math.ceil(nonEmpty / 2)) ? idx : null;
@@ -99,6 +89,13 @@ var WbsSheetEditor = (function () {
       this.resetView();
     },
 
+    // 이 사람이 정한 열 순서로 (고친 내용은 그대로 — 줄은 칸 이름으로 들고 있음)
+    useCols() {
+      COLS.splice(0, COLS.length, ...WbsSheetCols.cols(WbsSheetCols.load()));
+      this.clearSel();
+      this.render();
+    },
+
     // 처음 여는 범위: WBS 화면에서 고른 서브시스템 → 고른 Task 의 서브시스템 → WBS 가 있는 첫 서브시스템
     open(scopeArg) {
       // 멤버(허용 칸만)는 엑셀식 편집을 쓰지 않음 — 자기 Task 실적은 WBS 표 · 상세 패널에서
@@ -109,7 +106,7 @@ var WbsSheetEditor = (function () {
       this._loadFromWbs(want || list.find(s => wbsData.some(t => t.system === s)) || list[0]);
       this._open = true;
       this.showModal(true);
-      this.render();
+      this.useCols();
     },
     close() {
       this._open = false;
@@ -295,8 +292,8 @@ var WbsSheetEditor = (function () {
       WbsSheetRows.withKids(this._rows, uids).map(i => this._rows[i]).filter(r => r._isLeaf).forEach(r => ["pStart", "pEnd"].forEach(k => { if (isValidDate(r[k]) && r[k]) this._put(r, k, DayUtil.addDays(r[k], n)); }));
       this._changed();
     },
-    // 고칠 수 없는 칸: ID · 상위 Task 의 계산 칸 · PM 만 고치는 상위 레벨의 이름
-    locked(r, key) { return key === "id" || (!r._isLeaf && AUTO.includes(key)) || (key === "name" && r._dirtyKind !== "new" && !Permission.canEditUpper(r.level)); },
+    // 고칠 수 없는 칸: 건너뛸 칸 · ID · 상위 Task 의 계산 칸 · PM 만 고치는 상위 레벨의 이름
+    locked(r, key) { return key === "id" || !(key in r) || (!r._isLeaf && AUTO.includes(key)) || (key === "name" && r._dirtyKind !== "new" && !Permission.canEditUpper(r.level)); },
 
     _validateAll() {
       computeLeafFlags(this._rows);
@@ -385,7 +382,7 @@ var WbsSheetEditor = (function () {
       if (!dataRows.length) return;
       this._pushUndo();
       const colOf = cOff => (hdrMap ? hdrMap[cOff] : startColIdx + cOff);
-      const read = cells => { const o = {}; cells.forEach((raw, c) => { const col = COLS[colOf(c)]; if (col) o[col.key] = String(raw === undefined || raw === null ? "" : raw).trim(); }); return o; };
+      const read = cells => { const o = {}; cells.forEach((raw, c) => { const col = COLS[colOf(c)]; if (col && !col.skip) o[col.key] = String(raw === undefined || raw === null ? "" : raw).trim(); }); return o; };
       const rows = this._rows, anchor = rows[startRowIdx] || null;
       const overwrite = !hdrMap && !opts.replace && anchor ? Math.min(dataRows.length, rows.length - startRowIdx) : 0;   // A: 덮어쓸 행 수
       const block = [], moved = new Set(), pasted = [], ids = new Map();
@@ -435,7 +432,7 @@ var WbsSheetEditor = (function () {
       if (this._replaceNext) showToast(I18N.tf("♻️ 이제 붙여넣으면(Ctrl+V) [{s}] WBS 를 붙인 내용으로 통째로 바꿉니다.", { s: this._scope }));
     },
 
-    // 14개 표준 열 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
+    // 지금 열 순서 그대로 .xlsx 다운로드 (L2 가중치(%) 완전 제외 — 최하위 작업 가중치 점수만 출력!)
     downloadExcel() {
       computeLeafFlags(this._rows);
       const san = v => ExcelSync.sanitizeFormulaInjection(v);
@@ -446,23 +443,14 @@ var WbsSheetEditor = (function () {
         const isLeaf = !!r._isLeaf;
         const wNum = isLeaf && r.weightScore !== "" && !isNaN(parseFloat(r.weightScore)) ? parseFloat(r.weightScore) : "";
         const pNum = isLeaf && r.aProg !== "" && !isNaN(parseFloat(r.aProg)) ? parseFloat(r.aProg) : "";
-        const cells = [
-          san(r.id === r._tmp ? "" : r.id),   // 임시 번호는 쓰지 않음
-          parseInt(r.level, 10) || 1,
-          san(r.system || ""),
-          san(r.name || ""),
-          wNum,
-          san(r.reqId || ""),
-          isLeaf ? normDate(r.pStart) : "",
-          isLeaf ? normDate(r.pEnd) : "",
-          isLeaf ? normDate(r.aStart) : "",
-          isLeaf ? normDate(r.aEnd) : "",
-          pNum,
-          san(r.owner || ""),
-          san(r.output || ""),
-          san(r.pred || "")
-        ];
-        sheetRows.push({ cells, styleId: 2, height: 21, indentCol: 3, indentLevel: Math.max(0, (parseInt(r.level, 10) || 1) - 1) });
+        const day = k => (isLeaf ? normDate(r[k]) : "");
+        const val = {
+          id: san(r.id === r._tmp ? "" : r.id),   // 임시 번호는 쓰지 않음
+          level: parseInt(r.level, 10) || 1, weightScore: wNum, aProg: pNum,
+          pStart: day("pStart"), pEnd: day("pEnd"), aStart: day("aStart"), aEnd: day("aEnd")
+        };
+        const cells = COLS.map(c => (c.skip ? "" : c.key in val ? val[c.key] : san(r[c.key] || "")));
+        sheetRows.push({ cells, styleId: 2, height: 21, indentCol: COLS.findIndex(c => c.key === "name"), indentLevel: Math.max(0, (parseInt(r.level, 10) || 1) - 1) });
       });
 
       const guideRows = [
@@ -482,7 +470,7 @@ var WbsSheetEditor = (function () {
       const scopeTag = this._scope && this._scope !== "ALL" ? [this._scope] : [];
       const fname = ExcelSync.stdName("WBS_입력양식", scopeTag, "xlsx");
       ExcelSync._triggerDownload(blob, fname);
-      showToast(`📥 WBS 입력양식(${fname})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.`);
+      showToast(I18N.tf("📥 WBS 입력양식({f})을 다운로드했습니다. 편집 후 이 화면에 Ctrl+V로 붙여넣으세요.", { f: fname }));
     },
 
     // ---- 레벨 · WBS 정리 · 반영 (같은 계산) ----

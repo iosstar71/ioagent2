@@ -684,11 +684,11 @@ body.wbs-sheet-open { overflow: hidden; }
 #wbsSheetTable :is(th, td):is(.wse-no, .wse-c-id, .wse-c-level, .wse-c-system, .wse-c-name) { position: sticky; z-index: 2; }
 #wbsSheetTable thead th:is(.wse-no, .wse-c-id, .wse-c-level, .wse-c-system, .wse-c-name) { z-index: 5; }
 #wbsSheetTable .wse-no { left: 0; }
-#wbsSheetTable .wse-c-id { left: var(--wse-l1); }
-#wbsSheetTable .wse-c-level { left: var(--wse-l2); }
-#wbsSheetTable .wse-c-name { left: var(--wse-l3); border-right-color: var(--line-strong); }
-#wbsSheetTable .wse-c-system { left: var(--wse-l3); }
-#wbsSheetTable.wse-all .wse-c-name { left: var(--wse-l4); }
+#wbsSheetTable .wse-c-id { left: var(--wse-l-id); }
+#wbsSheetTable .wse-c-level { left: var(--wse-l-level); }
+#wbsSheetTable .wse-c-name { left: var(--wse-l-name); border-right-color: var(--line-strong); }
+#wbsSheetTable .wse-c-system { left: var(--wse-l-system); }
+#wbsSheetTable :is(thead, tbody) tr :is(th, td).wse-skip { background: var(--chip); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 #wbsSheetTable tbody td.wse-no { text-align: center; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); background: var(--sub); cursor: pointer; user-select: none; }
 #wbsSheetTable tbody td.wse-no:hover { color: var(--primary); }
 #wbsSheetTable tbody tr.gp-row-sel td.wse-no { background: var(--primary); color: var(--on-primary); font-weight: 700; }

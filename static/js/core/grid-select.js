@@ -219,7 +219,7 @@ var GridSelect = {
   },
 
   // ---- 마우스 · 키 ----
-  _dialogOpen() { return ["confirmDialogModal", "promptDialogModal"].some(id => { const m = document.getElementById(id); return !!m && m.style.display === "flex"; }); },
+  _dialogOpen() { return ["confirmDialogModal", "promptDialogModal", "wbsSheetColsModal"].some(id => { const m = document.getElementById(id); return !!m && m.style.display === "flex"; }); },
   _bind() {
     if (this._ready) return;
     this._ready = true;
