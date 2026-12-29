@@ -2162,6 +2162,10176 @@
     "sys": "C"
    },
    "want": true
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · add in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · add in another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · edit own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · edit a row of another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · delete own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · wbsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · add in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · add in another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · edit own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · edit a row of another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · delete own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · deliverablesData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · add in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · add in another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · edit own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · edit a row of another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · delete own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · reqMasterData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · add in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · add in another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · edit own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · edit a row of another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · delete own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · vocData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · add in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · add in another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · edit own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · edit a row of another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · delete own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · defectData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · add in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · add in another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · edit own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · edit a row of another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · delete own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · patchData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · add in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · add in another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · edit own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · edit a row of another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · delete own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · dependencyData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · add in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · add in another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · edit own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · edit a row of another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · delete own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · riskData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · meetingsData · add in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · meetingsData · edit own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · meetingsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · meetingsData · delete own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · meetingsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · communicationsData · add in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · communicationsData · edit own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · communicationsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · communicationsData · delete own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PM · communicationsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PM",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · add in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · add in another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · edit own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · edit a row of another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · delete own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · wbsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · add in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · add in another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · edit own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · edit a row of another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · delete own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · deliverablesData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · add in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · add in another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · edit own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · edit a row of another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · delete own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · reqMasterData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · add in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · add in another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · edit own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · edit a row of another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · delete own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · vocData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · add in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · add in another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · edit own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · edit a row of another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · delete own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · defectData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · add in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · add in another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · edit own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · edit a row of another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · delete own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · patchData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · add in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · add in another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · edit own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · edit a row of another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · delete own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · dependencyData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · add in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · add in another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · edit own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · edit a row of another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · delete own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · riskData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · meetingsData · add in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · meetingsData · edit own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · meetingsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · meetingsData · delete own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · meetingsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · communicationsData · add in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · communicationsData · edit own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · communicationsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · communicationsData · delete own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "PMO · communicationsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "PMO",
+     "subsystem": "ALL"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · add in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · add in another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · edit own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · edit a row of another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · delete own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · wbsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · add in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · add in another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · edit own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · edit a row of another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · delete own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · deliverablesData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · add in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · add in another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · edit own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · edit a row of another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · delete own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · reqMasterData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · add in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · add in another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · edit own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · edit a row of another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · delete own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · vocData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · add in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · add in another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · edit own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · edit a row of another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · delete own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · defectData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · add in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · add in another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · edit own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · edit a row of another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · delete own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · patchData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · add in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · add in another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · edit own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · edit a row of another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · delete own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · dependencyData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · add in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · add in another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · edit own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · edit a row of another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · delete own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · riskData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · meetingsData · add in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · meetingsData · edit own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · meetingsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · meetingsData · delete own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · meetingsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · communicationsData · add in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · communicationsData · edit own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · communicationsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · communicationsData · delete own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "LEAD · communicationsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · add in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · add in another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · edit own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · edit a row of another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · delete own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · wbsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · add in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · add in another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · edit own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · edit a row of another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · delete own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · deliverablesData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · add in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · add in another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · edit own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · edit a row of another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · delete own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · reqMasterData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · add in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · add in another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · edit own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · edit a row of another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · delete own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · vocData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · add in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · add in another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · edit own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · edit a row of another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · delete own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · defectData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · add in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · add in another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · edit own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · edit a row of another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · delete own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · patchData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · add in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · add in another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · edit own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · edit a row of another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · delete own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · dependencyData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · add in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · add in another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · edit own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · edit a row of another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · delete own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · riskData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · meetingsData · add in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · meetingsData · edit own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · meetingsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · meetingsData · delete own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · meetingsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · communicationsData · add in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · communicationsData · edit own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · communicationsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · communicationsData · delete own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "MEMBER · communicationsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · add in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · add in another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · edit own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · edit a row of another subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · delete own row",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · wbsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · add in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · add in another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · edit own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · edit a row of another subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · delete own row",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · deliverablesData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "deliverablesData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · add in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · add in another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · edit own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · edit a row of another subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · delete own row",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · reqMasterData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "reqMasterData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · add in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · add in another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · edit own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · edit a row of another subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · delete own row",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "saved"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · vocData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "vocData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "kept"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · add in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · add in another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · edit own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · edit a row of another subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · delete own row",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · defectData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "defectData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · add in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · add in another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · edit own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · edit a row of another subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · delete own row",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · patchData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · add in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · add in another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · edit own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · edit a row of another subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · delete own row",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · dependencyData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · add in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · add in another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": []
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · edit own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · edit a row of another subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "B",
+    "incoming": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "b",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "B",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · delete own row",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "me",
+      "authorEmpNo": "me",
+      "host": "me"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · riskData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "riskData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "A",
+    "incoming": [],
+    "stored": [
+     {
+      "id": "R1",
+      "_uid": "u1",
+      "system": "A",
+      "title": "a",
+      "regBy": "you",
+      "authorEmpNo": "you",
+      "host": "you"
+     }
+    ]
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · meetingsData · add in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · meetingsData · edit own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · meetingsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · meetingsData · delete own row",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · meetingsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "meetingsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · communicationsData · add in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": null
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · communicationsData · edit own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · communicationsData · edit someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "b",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    },
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · communicationsData · delete own row",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "me",
+     "authorEmpNo": "me",
+     "host": "me"
+    }
+   },
+   "want": "refused"
+  },
+  {
+   "fn": "saveRow",
+   "name": "VIEWER · communicationsData · delete someone else's row in own subsystem",
+   "args": {
+    "key": "communicationsData",
+    "user": {
+     "empNo": "me",
+     "name": "나",
+     "role": "VIEWER",
+     "subsystem": "A"
+    },
+    "part": "R1",
+    "incoming": null,
+    "stored": {
+     "id": "R1",
+     "_uid": "u1",
+     "system": "A",
+     "title": "a",
+     "regBy": "you",
+     "authorEmpNo": "you",
+     "host": "you"
+    }
+   },
+   "want": "refused"
   }
  ]
 }

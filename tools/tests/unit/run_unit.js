@@ -64,7 +64,8 @@ function eq(name, got, want) {
   const ctx = { window: {}, console }; vm.createContext(ctx);
   const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
   vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["datasets.js", "permissions.js", "server-rules.js", "history.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
-    + ";this.S = ServerRules; this.H = History; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
+    + ";" + /var Permission = \{[\s\S]*?\n\};/.exec(reg)[0] + ";this.P = Permission; this.DataRegistry = { DEFS: DATASETS }; this.AuthManager = { getCurrentUser: () => this.U, normalizeRole: r => r };"
+    + "this.S = ServerRules; this.H = History; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
   const C = JSON.parse(fs.readFileSync(path.join(ROOT, "workgroup/tools/tests/fixtures/shared_rules_cases.json"), "utf8")).cases;
   const run = (fn, a) => {
     switch (fn) {
@@ -78,6 +79,11 @@ function eq(name, got, want) {
       case "owns": return ctx.L.has(a.own, a.sys);
       case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
+      case "saveRow": {   // 역할 × 목록 × 동작: 저장 단계 ① 권한 ③ 행 규칙 (LocalBackend.save = store.save) → refused · kept(남의 행은 그대로) · saved
+        ctx.U = a.user;
+        if (!ctx.P.canWritePart(a.key, a.part, a.row || (Array.isArray(a.incoming) ? a.incoming[0] : a.incoming) || (Array.isArray(a.stored) ? a.stored[0] : a.stored))) return "refused";
+        return ctx.RowRules.check(a.key, a.user.role, a.user, a.incoming, a.stored) ? "kept" : "saved";
+      }
     }
     throw new Error("unknown " + fn);
   };

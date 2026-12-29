@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.9.84 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v0.9.85 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -122,7 +122,7 @@ PM Hub — IOSTAR-PM Workgroup v0.9.84 (사내망 서버 판 · SQLite DB · 서
 7. WBS 오른쪽 상세 패널: [+ 하위 / + 동위] 하면 새 Task 를 바로 열고, [◀ 레벨 올리기 / 레벨 내리기 ▶] 추가 (최하위 L5)
 
 ■ [Workgroup v0.1.0] — 서브시스템 체크아웃 · 체크인, 주기 통신 제거, 주차 표시
-1. 서브시스템 체크아웃 · 체크인 (DB 서버 방식, conf/app.ini [lock] lock_mode=required · lock_hours=4)
+1. 서브시스템 체크아웃 · 체크인 (DB 서버 방식, conf/app.ini [lock] lock_mode=required · lock_hours=0 — 0 = 자동으로 풀지 않음, 사람이 체크인할 때까지)
    - 업무 화면(WBS · 요구사항 · VOC · 산출물)에서 서브시스템을 고르면 잠금 줄이 보임
      🟢 비어 있음 [📝 체크아웃] / 📝 내가 편집 중 [✅ 체크인] [↩️ 체크아웃 취소] / ⛔ 홍길동 님 편집 중 (읽기 전용, PM · 관리자는 [🔓 강제 해제])
    - 체크아웃하면 그 서브시스템을 최신 자료로 다시 받고 복원 지점을 남김. 체크인 = 저장 + 잠금 해제 (작업 메모 선택)

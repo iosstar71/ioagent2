@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PM Hub (IOSTAR-PM Workgroup) v0.9.84 — 사용자 매뉴얼</title>
+  <title>PM Hub (IOSTAR-PM Workgroup) v0.9.85 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
   </style>
 </head>
 <body>
-  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.9.84 · 멤버 · PL · PM · 관리자용 사용 안내</p></div>
+  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.9.85 · 멤버 · PL · PM · 관리자용 사용 안내</p></div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 PDF로 내보내기</button></header>
   <nav><a href="#start">1. 시작하기</a><a href="#roles">2. 권한별 기능</a><a href="#save">3. 저장 · 새로고침 · 체크아웃</a><a href="#menus">4. 메뉴별 사용법</a><a href="#screen">5. 화면 설정</a><a href="#faq">6. 자주 묻는 것</a><a href="#release">릴리즈 노트</a></nav>
   <main>
@@ -41,7 +41,8 @@
 <section id="save"><h2>3. 저장 · 새로고침 · 체크아웃</h2>
 <ul><li><b>저장</b>: 고친 내용은 <b>[저장]</b>(화면별) 또는 <b>[전체 저장]</b>(Ctrl+S)을 눌러야 기록됩니다. 작성 중인 주간보고 · 회의록도 함께 저장됩니다.</li>
 <li><b>새로고침</b>: DB에 저장된 최신 자료를 다시 읽습니다. 화면에서 고른 조건(필터 · 검색어)은 그대로 둡니다. 저장하지 않은 변경이 있으면 먼저 물어봅니다.</li>
-<li><b>체크아웃</b>: 서브시스템의 WBS · 요구사항 · 산출물 · VOC 를 고치려면 먼저 [체크아웃]으로 편집을 잡습니다. 끝나면 [체크인](저장하고 놓기)합니다. 다른 사람이 잡고 있으면 고칠 수 없습니다.</li>
+<li><b>체크아웃</b>: 서브시스템의 WBS · 요구사항 · 산출물 · VOC 를 고치려면 먼저 [체크아웃]으로 편집을 잡습니다. 끝나면 [체크인](저장하고 놓기)합니다. 다른 사람이 잡고 있으면 고칠 수 없습니다. 체크아웃은 사람의 것이라 로그아웃 · 잠금 · 새로고침 · 사용자 전환으로 풀리지 않고, 다시 들어오면 이어서 고칩니다(자동 해제는 관리자 설정 — 처음 값은 풀지 않음).</li>
+<li><b>사용자 전환</b>: 저장하지 않은 변경이 있을 때 다른 멤버로 들어오면 [버리고 전환] · [취소]를 묻습니다. 변경을 남기려면 [취소]하고 이전 멤버로 저장한 뒤 바꿉니다.</li>
 <li>화면을 닫을 때 저장하지 않은 변경이 있으면 브라우저가 한 번 더 묻습니다.</li></ul></section>
 <section id="menus"><h2>4. 메뉴별 사용법</h2>
 <h3>My Work</h3><p>내가 체크할 일(지연 · 이번 주 마감 · 내 Action Item 등)과 내 담당 Task 를 봅니다. 항목을 누르면 해당 화면으로 갑니다.</p>

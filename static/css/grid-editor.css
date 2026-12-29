@@ -289,7 +289,7 @@
 .gp-dup-opt-desc { font-size: var(--fs-xs); color: var(--text-sub); line-height: 1.45; }
 .gp-dup-rec {
   font-size: var(--fs-xs); font-weight: 700; padding: 1px 7px; border-radius: 999px;
-  background: var(--primary); color: var(--white);
+  background: var(--primary); color: var(--on-primary);
 }
 .gp-dup-foot { margin: 12px 0 0; font-size: var(--fs-xs); color: var(--muted); }
 

@@ -108,10 +108,10 @@ Object.assign(MeetingManager, {
   },
 
   getSubsystemColor(sys) {
-    // 등록된 순서대로 테마 색을 돌려 씀 (다섯째부터는 더 짙게)
+    // 등록된 순서대로 테마 색을 돌려 씀 (다섯째부터는 더 짙게) — 옅은 바탕 + 보통 글자색 (흰 글자는 세 테마 모두 대비 미달)
     const i = subsystemsMeta.findIndex(m => m.name === sys || m.code === sys);
-    if (i < 0) return "var(--muted)";
-    return `color-mix(in srgb, var(--${["c1", "c2", "c3", "c5"][i % 4]}) ${i % 8 < 4 ? 85 : 55}%, var(--text))`;
+    if (i < 0) return "var(--chip)";
+    return `color-mix(in srgb, var(--${["c1", "c2", "c3", "c5"][i % 4]}) ${i % 8 < 4 ? 28 : 45}%, var(--card))`;
   },
 
   openNewMeetingModal(prefilledDate = "") {

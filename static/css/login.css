@@ -193,7 +193,7 @@
   }
   .login-card .login-role-pill.active {
     background: var(--primary);
-    color: var(--white);
+    color: var(--on-primary);
   }
   [data-theme="dark"] .login-card .login-role-pill.active {
     color: var(--slate-950);
@@ -287,5 +287,5 @@
   /* 멤버 선택 화면의 역할(PM · PL) 고르기 */
   .login-role-pills { display: flex; gap: 6px; margin: 4px 0 10px 0; }
   .login-role-pill { flex: 1; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--text-sub); font-size: var(--fs-sm); font-weight: 700; cursor: pointer; text-align: center; transition: all 0.15s; }
-  .login-role-pill.active { background: var(--primary); color: var(--white); border-color: var(--primary); }
+  .login-role-pill.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
 }

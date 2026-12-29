@@ -34,6 +34,12 @@ def run(fn, a):
         return permission.owns(a["own"], a["sys"])
     if fn == "movedOut":
         return permission.moved_out(a["refused"], a["kept"])
+    if fn == "saveRow":   # 역할 × 목록 × 동작: store.save 의 ① 권한 ③ 행 규칙 → refused · kept(남의 행은 서버 값) · saved
+        inc, st = a["incoming"], a["stored"]
+        first = lambda v: (v[0] if v else None) if isinstance(v, list) else v
+        if not permission.can_write(a["user"], a["key"], a["part"], a.get("row") or first(inc) or first(st)):
+            return "refused"
+        return "kept" if permission.row_filter(a["key"], a["user"], inc, st)[1] else "saved"
     if fn == "isMe":
         return bool(permission.is_me(a["v"], a["user"]))
     raise KeyError(fn)

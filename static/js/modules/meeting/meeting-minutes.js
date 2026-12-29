@@ -25,7 +25,7 @@ Object.assign(MeetingManager, {
     return `
       <div class="doc-head">
         <div class="doc-head-title">📝 <b data-i18n-skip>${escapeHtml(mtg.title)}</b> · ${escapeHtml(mtg.date)}
-          <span class="u-fs-xs u-c-muted"> · 💡 [✅ 작성 완료 (저장)]을 눌러야 저장됩니다. 저장하지 않고 다른 회의록을 고르면 저장 여부를 묻습니다.</span></div>
+          <span class="u-fs-xs u-c-sub"> · 💡 [✅ 작성 완료 (저장)]을 눌러야 저장됩니다. 저장하지 않고 다른 회의록을 고르면 저장 여부를 묻습니다.</span></div>
         <div class="doc-toolbar">
           <div class="doc-toolbar-group">
             <button class="btn btn-sm" data-btn="save" data-click="MeetingManager.completeMinutes" data-click-args='[true]' title="작성한 회의록을 저장합니다.">✅ 작성 완료 (저장)</button>
@@ -49,7 +49,7 @@ Object.assign(MeetingManager, {
       <div class="card" style="margin-bottom:14px; border-left:4px solid ${sysColor};">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <div class="u-flex u-ai-center u-gap-8">
-            <span class="badge" style="background:${sysColor}; color:var(--on-primary); font-size:var(--fs-sm);" data-i18n-skip>${escapeHtml(mtg.system)}</span>
+            <span class="badge" style="background:${sysColor}; color:var(--text); font-size:var(--fs-sm);" data-i18n-skip>${escapeHtml(mtg.system)}</span>
             <span class="u-bold u-c-main u-fs-lg" data-i18n-skip>${escapeHtml(mtg.title)}</span>
             ${stBadge}
           </div>

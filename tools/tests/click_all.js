@@ -28,7 +28,8 @@ function appFolder() {
   return path.join(tmp, "pprjmgmt");
 }
 
-async function worker(app, part, parts) {
+// 앱 열기 (서버 · 브라우저 · 화면 이동) — contrast_check.js 도 씀
+async function openApp(app) {
   const port = await freePort(), server = fs.existsSync(path.join(app, "wbs_db_server.py"));
   let cwd = app;
   if (server) {   // 서버판은 작업자마다 빈 DB 사본
@@ -41,11 +42,6 @@ async function worker(app, part, parts) {
   await sleep(1500);
   const browser = await chromium.launch(), page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
   await page.addInitScript({ path: path.join(__dirname, "e2e", "test_kit.js") });
-  const found = new Set(), done = new Set();
-  let cur = "start", pressed = 0, missRow = 0;
-  const log = (kind, m) => { const x = `${kind} ${String(m).replace(/\s+/g, " ").slice(0, 260)}`; if (!found.has(x)) { found.add(x); console.log(`  [FAIL] ${cur} -- ${x}`); } };
-  page.on("pageerror", e => log("page error", (e.stack || e.message).split("\n").slice(0, 2).join(" ")));
-  page.on("console", m => { if (m.type() === "error" && !/404|Failed to load/.test(m.text())) log("console", m.text()); });
   page.on("dialog", d => d.accept().catch(() => {}));
 
   const login = async pwd => {
@@ -60,6 +56,39 @@ async function worker(app, part, parts) {
       await page.click('#pwdChangeFormPane [data-click="AuthManager.changePasswordFromLogin"]'); await page.waitForTimeout(1300);
     }
   };
+  const go = async st => {
+    await page.evaluate(([k, n]) => {
+      document.querySelectorAll(".modal-overlay").forEach(m => { m.style.display = ""; });
+      const sub = { master: "tab-master", config: "tab-config", merge: "tab-merge", meeting: "tab-meeting", detail: "tab-wbs" };
+      GShell.go(k === "tab" ? n : sub[k]);
+      if (k === "master") MasterSubTabs.show(n); else if (k === "config" || k === "merge") SubTabs.show(k, n);
+      else if (k === "meeting") MeetingManager.switchSubTab(n); else if (k === "detail") WbsDetail.open(wbsData.findIndex(t => t.isLeaf));
+    }, st);
+    await page.waitForTimeout(120);
+  };
+  // 샘플 프로젝트로 들어가 화면 목록(메뉴 · 서브탭)을 돌려줌
+  const sample = async () => {
+    await login("1234");
+    await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1500);
+    const pid = await page.evaluate(() => (ProjectContext.projects || []).concat(ProjectContext.localList ? ProjectContext.localList() : []).filter(x => /샘플/.test(x.name)).map(x => x.id)[0]);
+    await page.evaluate(async pid => { await ProjectManager.switchTo(pid); }, pid).catch(() => {}); await page.waitForTimeout(2200);
+    return page.evaluate(() => {
+      const subs = (k, list) => list.map(n => [k, n]);
+      return [...new Set(GShell.GROUPS.flatMap(g => g.tabs))].filter(t => GShell.allowed(t) && document.getElementById(t)).map(t => ["tab", t])
+        .concat(subs("master", ["basic", "holiday", "phase", "deliv", "users", "ui-screen", "ui-channel"]), subs("config", ["project", "users", "process", "security"]), subs("meeting", ["minutes", "actionitems"]), [["merge", "backup"], ["detail", "wbs"]]);
+    });
+  };
+  const close = async () => { await browser.close(); srv.kill(); };
+  return { page, login, go, sample, close };
+}
+
+async function worker(app, part, parts) {
+  const { page, login, go, sample, close } = await openApp(app);
+  const found = new Set(), done = new Set();
+  let cur = "start", pressed = 0, missRow = 0;
+  const log = (kind, m) => { const x = `${kind} ${String(m).replace(/\s+/g, " ").slice(0, 260)}`; if (!found.has(x)) { found.add(x); console.log(`  [FAIL] ${cur} -- ${x}`); } };
+  page.on("pageerror", e => log("page error", (e.stack || e.message).split("\n").slice(0, 2).join(" ")));
+  page.on("console", m => { if (m.type() === "error" && !/404|Failed to load/.test(m.text())) log("console", m.text()); });
   // 파일 고르기 · 인쇄 · 새 창은 열리지 않게, 알림은 모아 보고, 자료는 누를 때마다 되돌림
   const hook = () => page.evaluate(() => {
     window.print = () => {}; window.open = () => null;
@@ -71,16 +100,6 @@ async function worker(app, part, parts) {
     window.__reset = () => { if (now() === keep) return; JSON.parse(keep).forEach((v, i) => DataRegistry.set(keys[i], v)); rebuildAll(); };   // 화면도 되돌린 자료로 다시 그림
     window.__T = []; const toast = window.showToast; window.showToast = function (m, t) { window.__T.push([t || "", String(m)]); return toast.apply(this, arguments); };
   });
-  const go = async st => {
-    await page.evaluate(([k, n]) => {
-      document.querySelectorAll(".modal-overlay").forEach(m => { m.style.display = ""; });
-      const sub = { master: "tab-master", config: "tab-config", merge: "tab-merge", meeting: "tab-meeting", detail: "tab-wbs" };
-      GShell.go(k === "tab" ? n : sub[k]);
-      if (k === "master") MasterSubTabs.show(n); else if (k === "config" || k === "merge") SubTabs.show(k, n);
-      else if (k === "meeting") MeetingManager.switchSubTab(n); else if (k === "detail") WbsDetail.open(wbsData.findIndex(t => t.isLeaf));
-    }, st);
-    await page.waitForTimeout(120);
-  };
   const collect = inModal => page.evaluate(inModal => [...document.querySelectorAll(inModal ? ".modal-overlay [data-click], .modal-overlay [data-change]" : "[data-click],[data-change]")].filter(e => e.offsetParent && !e.disabled)
     .map(e => [e.getAttribute("data-click") || "", e.getAttribute("data-change") || "", (e.getAttribute("data-click-args") || "").slice(0, 80)]), inModal);
   const press = sig => page.evaluate(([c, ch, a]) => {
@@ -99,16 +118,8 @@ async function worker(app, part, parts) {
   const openModals = () => page.evaluate(() => [...document.querySelectorAll(".modal-overlay")].filter(m => getComputedStyle(m).display !== "none").map(m => m.id).join());
   const key = s => `${s[0]}|${s[1]}|${(s[2].match(/"[A-Za-z][\w-]*"/g) || []).join().slice(0, 60)}`;   // 행마다 같은 단추는 한 번만
 
-  await login("1234");
-  await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1500);
-  const pid = await page.evaluate(() => (ProjectContext.projects || []).concat(ProjectContext.localList ? ProjectContext.localList() : []).filter(x => /샘플/.test(x.name)).map(x => x.id)[0]);
-  await page.evaluate(async pid => { await ProjectManager.switchTo(pid); }, pid).catch(() => {}); await page.waitForTimeout(2200);
+  const states = await sample();
   await hook();
-  const states = await page.evaluate(() => {
-    const subs = (k, list) => list.map(n => [k, n]);
-    return [...new Set(GShell.GROUPS.flatMap(g => g.tabs))].filter(t => GShell.allowed(t) && document.getElementById(t)).map(t => ["tab", t])
-      .concat(subs("master", ["basic", "holiday", "phase", "deliv", "users", "ui-screen", "ui-channel"]), subs("config", ["project", "users", "process", "security"]), subs("meeting", ["minutes", "actionitems"]), [["merge", "backup"], ["detail", "wbs"]]);
-  });
   for (const st of states.filter((_, i) => i % parts === part)) {
     cur = st.join(":"); await login(PWD); await hook(); await go(st); await badText("main, .tab-content.active");
     const p0 = pressed;
@@ -143,12 +154,13 @@ async function worker(app, part, parts) {
     console.log(`  ${cur}: ${pressed - p0} pressed`);
     if (pressed === p0) log("coverage", "nothing could be pressed on this screen");
   }
-  await browser.close(); srv.kill();
+  await close();
   console.log(`part ${part + 1}/${parts}: ${pressed} pressed, ${found.size} problem(s)`);
   return found.size;
 }
 
-(async () => {
+module.exports = { appFolder, openApp, PWD };
+if (require.main === module) (async () => {
   if (arg("--part") !== null) process.exit(await worker(process.argv[2], Number(arg("--part")), Number(arg("--parts"))) ? 1 : 0);
   const app = appFolder(), n = Number(arg("--workers")) || 4;
   const codes = await Promise.all([...Array(n)].map((_, i) => new Promise(r => spawn(process.execPath, [__filename, app, "--part", String(i), "--parts", String(n)], { stdio: "inherit" }).on("exit", r))));

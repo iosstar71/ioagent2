@@ -64,7 +64,7 @@
 [data-theme="dark"] .gantt-pbar .gp-mark { border-left-color: #F8FAFC; }
 [data-theme="dark"] .gantt-pbar .gp-mark::before { border-top-color: #F8FAFC; }
 [data-theme="dark"] .gantt-pbar.summary .gp-fill { background: #60A5FA; }
-[data-theme="dark"] .gantt-pbar.summary .gp-label { color: #93C5FD; }
+[data-theme="dark"] .gantt-pbar.summary .gp-label { color: var(--text); }
 [data-theme="dark"] .proj-box-title { filter: brightness(1.4); }
 [data-theme="dark"] .week-chip { background: var(--primary-tint); color: var(--tint-info-text); border-color: var(--line); }
 [data-theme="dark"] .lk-bar { background: rgba(148,163,184,0.08); }
@@ -206,7 +206,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="pop"] .lvl-2 { background-color: #D61F6B; }
 [data-theme="pop"] .lvl-3 { background-color: #0B7FA3; }
 [data-theme="pop"] .lvl-4 { background-color: #5C5C5C; }
-[data-theme="pop"] .lvl-5 { background-color: #9A9A9A; }
+[data-theme="pop"] .lvl-5 { background-color: #707070; }
 [data-theme="pop"] .g-pin { color: #D61F6B; }
 [data-theme="pop"] .mw-hello { border-color: #1F1F1F; }
 [data-theme="pop"] input, [data-theme="pop"] select, [data-theme="pop"] textarea, [data-theme="pop"] td, [data-theme="pop"] th { border-color: #D4D4D4; }
@@ -254,7 +254,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
 }
 [data-theme="pop"] #tab-matrix .matrix-table thead th.col-voc {
   background: #FEF3C7;
-  color: #B26B00;
+  color: var(--warn);
 }
 [data-theme="pop"] #tab-matrix .matrix-table thead th.col-deliv {
   background: #FFE3EF;
@@ -387,3 +387,9 @@ body[data-theme="pop"] { background: #FFFDF7; }
 /* 여럿 중 하나를 고르는 단추 묶음에서 고른 것 (프로젝트 만들기 · 메일 말투 · 고지 문서) — 세 테마 공통 */
 [data-theme] .btn.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 }
+
+/* 글자 대비 4.5:1 (tools/tests/contrast_check.js) — 테마마다 밝기가 반대인 곳 */
+[data-theme="dark"] .day-sat { color: var(--blue-300); }
+[data-theme="dark"] .day-sun { color: var(--red-300); }
+[data-theme="dark"] .gantt-tree .gantt-ms-title { color: var(--violet-50); }
+[data-theme="pop"] .btn[data-btn="refresh"], [data-theme="pop"] .wbs-id-link, [data-theme="pop"] .dep-chip-task { color: var(--primary-hover); }
