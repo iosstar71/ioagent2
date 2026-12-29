@@ -121,12 +121,12 @@ var WbsDetail = {
     const rels = WBSEngine.preds(row);
     const inputs = [0, 1, 2].map(i => `<input type="text" class="pred-in" list="wbsPredList" value="${escapeAttr(rels[i] ? WBSEngine.predText(rels[i]) : "")}" placeholder="${i === 0 ? escapeAttr(I18N.t("WBS ID (예: 1.2 · 1.2SS+3)")) : ""}" data-change="WbsDetail.setPred" data-change-args="${UiEvents.args(i, "$value")}">`).join("");
     const relTxt = x => x.type !== "FS" || x.lag ? ` <span class="muted-text">${escapeHtml(I18N.t(WBSEngine.PRED_TYPE_LABEL[x.type]))}${x.lag ? escapeHtml(I18N.tf(" · 여유 {n}일", { n: x.lag > 0 ? "+" + x.lag : x.lag })) : ""}</span>` : "";
-    const opts = wbsData.filter(t => t !== row).map(t => `<option value="${escapeAttr(t.id)}">${escapeHtml(t.name || "")}</option>`).join("");
+    const opts = wbsData.filter(t => t !== row).map(t => `<option value="${escapeAttr(t.id)}" data-i18n-skip>${escapeHtml(t.name || "")}</option>`).join("");
     const lines = chk.list.map(x => {
       if (x.missing) return `<div class="pred-line warn"><code>${escapeHtml(x.id)}</code> <span>${I18N.t("찾을 수 없는 Task")}</span></div>`;
       const st = DayUtil.status(x.task);
       const why = x.reasons.map(r => `<span class="pred-why">${WBSEngine.PRED_REASON[r]}</span>`).join("");
-      return `<div class="pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code>${relTxt(x)} <span class="pred-name">${escapeHtml(x.task.name || "")}</span>
+      return `<div class="pred-line${x.reasons.length ? " warn" : ""}"><code>${escapeHtml(x.id)}</code>${relTxt(x)} <span class="pred-name" data-i18n-skip>${escapeHtml(x.task.name || "")}</span>
         <span class="status-tag ${st.cssClass}">${st.label}</span> <span class="muted-text">${I18N.tf("계획 종료 {d}", { d: x.task.pEnd || "-" })}</span>${why}</div>`;
     }).join("");
     return `<div class="detail-panel-sec">
@@ -185,7 +185,7 @@ var WbsDetail = {
         <label class="panel-field panel-field-wide"><span>Task명</span>
           <textarea rows="2"${Permission.canEditUpper(row.level) ? "" : " readonly"} data-change="WbsDetail.set" data-change-args="${UiEvents.args("name", "$value")}">${escapeHtml(row.name || "")}</textarea></label>
         <div class="detail-panel-meta">
-          <span>🏢 ${escapeHtml(row.system || "-")}</span>
+          <span data-i18n-skip>🏢 ${escapeHtml(row.system || "-")}</span>
           <span>${leaf ? "최하위 Task" : `상위 Task · 하위 ${kids}개`}</span>
           ${due ? `<span class="due-tag${DayUtil.daysLeft(row.pEnd) < 0 ? " late" : ""}">계획종료 ${due}</span>` : ""}
         </div>
@@ -235,12 +235,12 @@ var WbsDetail = {
         </div>
         <div class="detail-panel-sec">
           <div class="detail-panel-sec-title">🔗 연결된 요구사항</div>
-          ${req ? `<button type="button" class="panel-link" data-click="CheckList.reveal" data-click-args="${UiEvents.args("tab-req", req.id)}"><span><code>${escapeHtml(req.id)}</code> · ${escapeHtml(req.status || "")}</span><span>${escapeHtml(req.name || "")}</span></button>`
+          ${req ? `<button type="button" class="panel-link" data-click="CheckList.reveal" data-click-args="${UiEvents.args("tab-req", req.id)}"><span><code>${escapeHtml(req.id)}</code> · ${escapeHtml(req.status || "")}</span><span data-i18n-skip>${escapeHtml(req.name || "")}</span></button>`
             : `<div class="muted-text">${row.reqId ? `요구사항 [${escapeHtml(row.reqId)}] 을 찾을 수 없습니다.` : "REQ ID 를 입력하면 연결됩니다."}</div>`}
         </div>
         <div class="detail-panel-sec">
           <div class="detail-panel-sec-title">💬 이 Task 소통 글 (${posts.length})</div>
-          ${posts.length ? posts.slice(0, 5).map(c => `<div class="panel-post"><b>${escapeHtml(c.author || "")}</b> <span class="muted-text">${escapeHtml(c.date || "")}</span><div>${escapeHtml((c.title || c.content || "").slice(0, 80))}</div></div>`).join("")
+          ${posts.length ? posts.slice(0, 5).map(c => `<div class="panel-post"><b data-i18n-skip>${escapeHtml(c.author || "")}</b> <span class="muted-text">${escapeHtml(c.date || "")}</span><div data-i18n-skip>${escapeHtml((c.title || c.content || "").slice(0, 80))}</div></div>`).join("")
             : '<div class="muted-text">등록된 글이 없습니다.</div>'}
         </div>
       </div>`;

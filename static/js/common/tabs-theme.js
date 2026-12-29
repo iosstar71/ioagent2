@@ -203,15 +203,15 @@ var SecFold = {
     "pm:sdlc": true,
     "pm:enh": true,
     "pm:voc": false,
-    // 프로젝트 설정 (#tab-master)
+    // 프로젝트 설정 (#tab-master): 계산 · 보고에 쓰는 기준은 펼치고, 한 번 정하면 거의 안 바꾸는 것(도메인 · ID · 주차 · 공휴일)만 접음
     "ms:proj": true,
     "ms:basic": true,
-    "ms:mile": false,
+    "ms:mile": true,
     "ms:domain": false,
     "ms:subsys": true,
-    "ms:proc": false,
+    "ms:proc": true,
     "ms:criteria": true,
-    "ms:baseline": false,
+    "ms:baseline": true,
     "ms:idrule": false,
     "ms:weekfmt": false,
     "ms:holiday": false,
@@ -283,7 +283,7 @@ var SecFold = {
     // 1) 프로젝트 기본정보 탭
     const projCnt = ProjectContext.visibleList(ProjectData.projects()).length;   // 아래 목록과 같은 수
     const curProj = cfg.projectName || "";
-    this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || I18N.t("현재"))} · <span>${I18N.tf("총 {n}개", { n: projCnt })}</span>` : esc(curProj));
+    this.setBrief("msBrief_proj", projCnt ? `<span data-i18n-skip>${esc(curProj || I18N.t("현재"))}</span> · <span>${I18N.tf("총 {n}개", { n: projCnt })}</span>` : esc(curProj));
     const pStart = cfg.projectStartDate || "", pEnd = cfg.projectEndDate || "";
     const tz = cfg.timezone || "";
     this.setBrief("msBrief_basic", [pStart && pEnd ? `${esc(pStart)} ~ ${esc(pEnd)}` : "", tz ? esc(tz) : ""].filter(Boolean).join(" · "));

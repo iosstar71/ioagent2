@@ -31,13 +31,13 @@ var ProjectTransfer = {
     const down = document.getElementById("ptDownTarget"), up = document.getElementById("ptUpTarget");
     if (down) {
       const keep = down.value;
-      down.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}${p.id === ProjectContext.current ? " (지금 프로젝트)" : ""}</option>`).join("");
+      down.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(p.name)}${p.id === ProjectContext.current ? " " + I18N.t("(지금 프로젝트)") : ""}</option>`).join("");
       if ([...down.options].some(o => o.value === keep)) down.value = keep;
       else down.value = ProjectContext.current;
     }
     if (up) {
       const keep = up.value;
-      up.innerHTML = (admin ? `<option value="${this.NEW}">➕ 새 프로젝트로 추가</option>` : "") + list.map(p => `<option value="${escapeAttr(p.id)}">♻️ [${escapeHtml(p.name)}] 프로젝트를 파일 내용으로 바꾸기</option>`).join("");
+      up.innerHTML = (admin ? `<option value="${this.NEW}">➕ 새 프로젝트로 추가</option>` : "") + list.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(I18N.tf("♻️ [{a}] 프로젝트를 파일 내용으로 바꾸기", { a: p.name }))}</option>`).join("");
       if ([...up.options].some(o => o.value === keep)) up.value = keep;
     }
   },

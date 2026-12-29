@@ -102,7 +102,7 @@ Object.assign(AuthManager, {
       let subs = (subsystemsMeta || []).map(s => s.name);
       const info = await ServerBackend.request("/api/auth/bootstrap", { projectId: pid }, "POST");
       if (info.ok && Array.isArray(info.subsystems)) subs = info.subsystems;
-      sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join("");
+      sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
     }
     const lang = document.getElementById("regLang");
     if (lang) lang.value = I18N.lang;

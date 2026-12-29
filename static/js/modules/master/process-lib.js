@@ -197,17 +197,17 @@ var ProcessLib = {
   },
   renderAdmin() {
     const card = (t, kind, idx) => {
-      const ph = (t.phases || []).map((p, i) => `${i + 1}.<span>${escapeHtml(p.name)}</span>(${p.weight}%)`).join(" ➔ ");   // 단계 이름을 따로 감싸 영어 화면에서도 번역
+      const ph = (t.phases || []).map((p, i) => `${i + 1}.<span data-i18n-skip>${escapeHtml(p.name)}</span>(${p.weight}%)`).join(" ➔ ");
       const sum = (t.phases || []).reduce((a, p) => a + (parseFloat(p.weight) || 0), 0);
       return `<div class="step-card pl-card">
         <div class="pl-card-head">
-          <div><strong>${escapeHtml(t.name)}</strong> <code>${escapeHtml(t.code)}</code></div>
+          <div><strong data-i18n-skip>${escapeHtml(t.name)}</strong> <code>${escapeHtml(t.code)}</code></div>
           <div class="u-flex u-gap-6">
             <button class="btn btn-secondary btn-sm" data-click="ProcessLib.openEdit" data-click-args="${UiEvents.args(kind, idx)}">✏️ 편집</button>
             ${ButtonStandard.del("ProcessLib.remove", UiEvents.args(kind, idx), { text: true })}
           </div>
         </div>
-        <p>${escapeHtml(t.desc || "")}</p>
+        <p data-i18n-skip>${escapeHtml(t.desc || "")}</p>
         <div class="pl-phases"><b>${I18N.tf("단계 {n}개", { n: (t.phases || []).length })}</b> (<span>가중치 합계</span> <span class="${Math.round(sum) === 100 ? "pl-sum-ok" : "pl-sum-bad"}">${sum}%</span>) — ${ph}</div>
       </div>`;
     };

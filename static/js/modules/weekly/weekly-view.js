@@ -97,11 +97,11 @@ var WeeklyView = {
     const info = document.getElementById("rpViewInfo");
     if (info) info.textContent = I18N.tf("서브시스템 {d} / {t} 작성 완료", { d: col.doneCnt, t: col.totalSys });
     const opts = [`<option value="ALL">${escapeHtml(I18N.t("전체 서브시스템"))}</option>`]
-      .concat(d.sysReports.map(r => `<option value="${escapeHtml(r.system)}"${this.sys === r.system ? " selected" : ""}>${escapeHtml(r.system)}</option>`)).join("");
+      .concat(d.sysReports.map(r => `<option value="${escapeHtml(r.system)}"${this.sys === r.system ? " selected" : ""} data-i18n-skip>${escapeHtml(r.system)}</option>`)).join("");
     box.innerHTML = `
       <div class="card wv-head">
         <div class="wv-head-main">
-          <div class="wv-title">${escapeHtml(p.name)} · ${escapeHtml(p.weekLabel)}</div>
+          <div class="wv-title"><span data-i18n-skip>${escapeHtml(p.name)}</span> · ${escapeHtml(p.weekLabel)}</div>
           <div class="wv-meta">${escapeHtml(I18N.tf("보고 기간 {a} ~ {b} · 기준일 {r} · 작성 {w}", { a: p.startDate, b: p.endDate, r: p.refDate, w: p.author }))}</div>
         </div>
         <label class="wv-filter" data-wv-noexport>${escapeHtml(I18N.t("서브시스템"))}
@@ -175,7 +175,7 @@ var WeeklyView = {
   },
   _narr(d) {
     const rep = this._narrRep(d);
-    const box = (cls, t, body) => `<div class="wv-narr-box ${cls}"><div class="wv-narr-label">${escapeHtml(t)}</div><div class="wv-narr-text">${escapeHtml(body)}</div></div>`;
+    const box = (cls, t, body) => `<div class="wv-narr-box ${cls}"><div class="wv-narr-label">${escapeHtml(t)}</div><div class="wv-narr-text" data-i18n-skip>${escapeHtml(body)}</div></div>`;
     const body = `<div class="wv-narr">
       ${box("wv-ok", I18N.t("금주 실적"), rep.currentWeekSummary || I18N.t("작성된 내용이 없습니다."))}
       ${box("wv-plan", I18N.t("차주 계획"), rep.nextWeekSummary || I18N.t("작성된 내용이 없습니다."))}
@@ -203,11 +203,12 @@ var WeeklyView = {
     );
   },
 
-  // 표 한 개: cols = [[머리글, 행 → 칸 글, 칸 class, 상태 표시]] (머리글 칸 수 = 행 칸 수, Word 도 같은 열)
+  // 표 한 개: cols = [[머리글, 행 → 칸 글, 칸 class, 상태 표시, 번역할 열]] — 다섯째는 프로그램이 정한 말(구분 · 유형 …)인 열만, 나머지는 사람이 적은 값이라 그대로 (머리글 칸 수 = 행 칸 수, Word 도 같은 열)
   _table(cols, rows, empty) {
     if (!rows.length) return `<div class="wv-empty">${escapeHtml(empty)}</div>`;
     return `<div class="table-container wv-table"><table class="m-table"><thead><tr>${cols.map(c => `<th>${escapeHtml(c[0])}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map(r => `<tr>${cols.map(c => { const v = c[1](r); return `<td class="${c[2] || ""}">${c[3] ? this._tag(v, typeof c[3] === "function" ? c[3](r) : "") : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
+      <tbody>${rows.map(r => `<tr>${cols.map(c => { const v = c[1](r), own = !c[3] && !(typeof c[4] === "function" ? c[4](r) : c[4]);
+        return `<td class="${c[2] || ""}"${own ? " data-i18n-skip" : ""}>${c[3] ? this._tag(v, typeof c[3] === "function" ? c[3](r) : "") : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
   },
   _pct(v) { return `${Math.round(parseFloat(v) || 0)}%`; },
   // cls 를 주면 그 색 (상태 칸 정의의 4번째가 함수일 때 — 글자로 색을 짐작하지 않음)
@@ -249,14 +250,14 @@ var WeeklyView = {
     const body = reps.map(r => {
       const cDel = (r.currentWeekTasks || []).filter(t => t.status === "지연").length;
       const sysBrief = `${escapeHtml(I18N.tf("금주 {c}건 · 차주 {n}건", { c: r.currentWeekTasks.length, n: r.nextWeekTasks.length }))}${cDel ? ` · <span class="wr-brief-warn">${escapeHtml(I18N.tf("지연 {n}", { n: cDel }))}</span>` : ""}`;
-      return `<details class="wv-sys" open><summary><b>${escapeHtml(r.system)}</b>
+      return `<details class="wv-sys" open><summary><b data-i18n-skip>${escapeHtml(r.system)}</b>
         ${this._tag(r.status === "DONE" ? I18N.t("작성 완료") : I18N.t("작성 중"))}
         <span class="wr-sec-brief">${sysBrief}</span>
         <span class="wv-sys-prog">${escapeHtml(I18N.tf("작성 {who}", { who: r.author }))} · ${escapeHtml(this._sysProg(d, r))}</span></summary>
         <div class="wv-narr wv-sys-narr">
-          <div class="wv-narr-box wv-ok"><div class="wv-narr-label">${escapeHtml(I18N.t("금주 실적"))}</div><div class="wv-narr-text">${escapeHtml(r.currentWeekSummary || "-")}</div></div>
-          <div class="wv-narr-box wv-plan"><div class="wv-narr-label">${escapeHtml(I18N.t("차주 계획"))}</div><div class="wv-narr-text">${escapeHtml(r.nextWeekSummary || "-")}</div></div>
-          <div class="wv-narr-box wv-issue"><div class="wv-narr-label">${escapeHtml(I18N.t("현안 · 리스크 · 지원 요청"))}</div><div class="wv-narr-text">${escapeHtml(r.issuesNotes || I18N.t("특이사항 없음"))}</div></div>
+          <div class="wv-narr-box wv-ok"><div class="wv-narr-label">${escapeHtml(I18N.t("금주 실적"))}</div><div class="wv-narr-text" data-i18n-skip>${escapeHtml(r.currentWeekSummary || "-")}</div></div>
+          <div class="wv-narr-box wv-plan"><div class="wv-narr-label">${escapeHtml(I18N.t("차주 계획"))}</div><div class="wv-narr-text" data-i18n-skip>${escapeHtml(r.nextWeekSummary || "-")}</div></div>
+          <div class="wv-narr-box wv-issue"><div class="wv-narr-label">${escapeHtml(I18N.t("현안 · 리스크 · 지원 요청"))}</div><div class="wv-narr-text"${r.issuesNotes ? " data-i18n-skip" : ""}>${escapeHtml(r.issuesNotes || I18N.t("특이사항 없음"))}</div></div>
         </div>
         <div class="wv-sub">${escapeHtml(I18N.tf("금주 Task {n}", { n: r.currentWeekTasks.length }))}</div>
         ${this._table(taskCols, r.currentWeekTasks, I18N.t("금주 Task 가 없습니다."))}
@@ -271,7 +272,7 @@ var WeeklyView = {
   _riskRows(d) { return ((d.riskReport && d.riskReport.items) || []).filter(r => this.sys === "ALL" || !r.system || r.system === this.sys); },
   _riskCols() {
     return [[I18N.t("구분"), r => I18N.t(r.kind), "u-tc", r => r.kind === "이슈" ? "tag-delayed" : "tag-ready"], ["ID", r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system || I18N.t("공통"), "u-tc"],
-      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc"], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"], [I18N.t("완료 예정일"), r => r.dueDate || "-", "u-tc"]];
+      [I18N.t("제목"), r => r.title], [I18N.t("영향"), r => I18N.t(r.impact || "-"), "u-tc", false, true], [I18N.t("대응"), r => r.action || "-"], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"], [I18N.t("완료 예정일"), r => r.dueDate || "-", "u-tc"]];
   },
   _risks(d) {
     if (!d.riskReport) return "";
@@ -282,9 +283,9 @@ var WeeklyView = {
   // ---- 외부 의존 · 선행 현안 (Task 진척 다음, 작성 화면에서 체크한 줄) ----
   _depRows(d) { return (d.depReport || []).filter(r => this.sys === "ALL" || String(r.system || "").split(/,\s*/).indexOf(this.sys) !== -1); },
   _depCols() {
-    return [[I18N.t("경고"), r => r.warn, "u-tc", r => DepList.WARN_CLS[r.warnCode] || "tag-ready"], [I18N.t("구분"), r => DepStatus.kindLabel(r.kind), "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"],
-      [I18N.t("내용"), r => r.title + (r.cat ? ` (${DepStatus.catLabel(r.cat)})` : "")], [I18N.t("상대 · 선행"), r => r.party || "-"],
-      [I18N.t("필요일 · 시작"), r => [r.date, r.left].filter(Boolean).join(" "), "u-tc"], [I18N.t("최근 진행 기록"), r => r.action || "-"], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"]];
+    return [[I18N.t("경고"), r => r.warn, "u-tc", r => DepList.WARN_CLS[r.warnCode] || "tag-ready"], [I18N.t("구분"), r => DepStatus.kindLabel(r.kind), "u-tc", false, true], [I18N.t("서브시스템"), r => r.system, "u-tc"],
+      [I18N.t("내용"), r => r.title + (r.cat ? ` (${DepStatus.catLabel(r.cat)})` : "")], [I18N.t("상대 · 선행"), r => r.party || "-", "", false, r => r.kind !== "dep"],
+      [I18N.t("필요일 · 시작"), r => [r.date, r.left].filter(Boolean).join(" "), "u-tc", false, true], [I18N.t("최근 진행 기록"), r => r.action || "-", "", false, true], [I18N.t("담당자"), r => Who.name(r.owner) || "-", "u-tc"]];
   },
   _depBrief(rows) {
     const dep = rows.filter(r => r.kind === "dep"), cnt = c => dep.filter(r => r.warnCode === c).length;
@@ -314,7 +315,7 @@ var WeeklyView = {
       const t0 = String(firstList[0].title || "").trim();
       const shortT = t0.length > 20 ? t0.slice(0, 20) + "…" : t0;
       const total = w.cur.length + w.next.length;
-      if (shortT) preview = total > 1 ? ` · ${escapeHtml(shortT)} ${escapeHtml(I18N.tf("외 {n}", { n: total - 1 }))}` : ` · ${escapeHtml(shortT)}`;
+      if (shortT) preview = total > 1 ? ` · <span data-i18n-skip>${escapeHtml(shortT)}</span> ${escapeHtml(I18N.tf("외 {n}", { n: total - 1 }))}` : ` · <span data-i18n-skip>${escapeHtml(shortT)}</span>`;
     }
     const brief = `${escapeHtml(I18N.tf("금주 {c}건 · 이후 {n}건", { c: w.cur.length, n: w.next.length }))}${preview}`;
     const body = `<div class="wv-sub">${escapeHtml(I18N.tf("금주 회의 {n}", { n: w.cur.length }))}</div>${this._table(cols, w.cur, I18N.t("금주 회의가 없습니다."))}
@@ -330,7 +331,7 @@ var WeeklyView = {
   _patchCols() {
     return [[I18N.t("ID"), x => x.id || "", "u-tc"], [I18N.t("패치일자"), x => x.patchDate || "", "u-tc"],
       [I18N.t("서브시스템"), x => x.system || "", "u-tc"], [I18N.t("패치 내용"), x => x.title || ""],
-      [I18N.t("패치대상"), x => (x.targets || []).join(", "), "u-tc"], [I18N.t("상태"), x => x.status || "진행전", "u-tc", true]];
+      [I18N.t("패치대상"), x => (x.targets || []).join(", "), "u-tc", false, true], [I18N.t("상태"), x => x.status || "진행전", "u-tc", true]];
   },
   _patches(d) {
     const w = this._patchRows(d), cols = this._patchCols();
@@ -356,13 +357,13 @@ var WeeklyView = {
         [I18N.t("담당"), t => Who.name(t.owner), "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${t.pProg}% / ${t.aProg}%`, "u-tc"]],
         delayed, true, delCnt ? `<b class="wr-brief-warn">${delCnt}건</b>` : "0건"],
       [I18N.t("요구사항"), [[I18N.t("ID"), r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"], [I18N.t("요구사항"), r => r.name],
-        [I18N.t("유형"), r => r.type || "", "u-tc"], [I18N.t("우선순위"), r => r.priority || "", "u-tc"], [I18N.t("상태"), r => r.status, "u-tc", true]],
+        [I18N.t("유형"), r => r.type || "", "u-tc", false, true], [I18N.t("우선순위"), r => r.priority || "", "u-tc", false, true], [I18N.t("상태"), r => r.status, "u-tc", true]],
         reqS.list, false, escapeHtml(I18N.tf("전체 {t}건 · 완료 {d} · 진행 {p}", { t: reqS.total, d: reqS.done, p: reqS.prog }))],
       [I18N.t("테스트 결함"), [[I18N.t("ID"), x => x.id, "u-tc"], [I18N.t("서브시스템"), x => x.system, "u-tc"], [I18N.t("결함 제목"), x => x.title || ""],
-        [I18N.t("판정"), x => Metrics.defectJudgeOf(x), "u-tc"], [I18N.t("목표일"), x => x.dueDate || "", "u-tc"], [I18N.t("상태"), x => x.status, "u-tc", true]],
+        [I18N.t("판정"), x => Metrics.defectJudgeOf(x), "u-tc", false, true], [I18N.t("목표일"), x => x.dueDate || "", "u-tc"], [I18N.t("상태"), x => x.status, "u-tc", true]],
         defS.list, false, `${escapeHtml(I18N.tf("전체 {t}건 · 미결 ", { t: defS.total }))}<b${defS.open ? ' class="wr-brief-warn"' : ""}>${defS.open}</b>`],
       [I18N.t("VOC"), [[I18N.t("ID"), v => v.id, "u-tc"], [I18N.t("서브시스템"), v => v.system, "u-tc"], [I18N.t("요청 제목"), v => v.title || ""],
-        [I18N.t("판정"), v => Metrics.judgeOf(v), "u-tc"], [I18N.t("목표일"), v => v.dueDate || "", "u-tc"], [I18N.t("상태"), v => v.status, "u-tc", true]],
+        [I18N.t("판정"), v => Metrics.judgeOf(v), "u-tc", false, true], [I18N.t("목표일"), v => v.dueDate || "", "u-tc"], [I18N.t("상태"), v => v.status, "u-tc", true]],
         vocS.list, false, `${escapeHtml(I18N.tf("전체 {t}건 · 미결 ", { t: vocS.total }))}<b${vocOpen ? ' class="wr-brief-warn"' : ""}>${vocOpen}</b>`]
     ];
   },

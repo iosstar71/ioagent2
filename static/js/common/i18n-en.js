@@ -12,6 +12,12 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "(이전 버전)": "(earlier version)",
+    "(지금 프로젝트)": "(this project)",
+    "(사용 중지)": "(not in use)",
+    "조회 범위:": "Scope:",
+    "⚙️ 고급 설정 — 외부 의존 · 선행 경고 기준": "⚙️ Advanced settings — external dependency · predecessor warning rules",
+    "긴 내용 — 클릭하거나 더블클릭하면 우측 상세 패널에서 전체를 보고 편집합니다": "Long text — click or double-click to view and edit it in the right panel",
     "사용 중지(보관)": "Archived",
     "업무 게시판 & WBS Task 연계 토론": "Work board & WBS Task discussion",
     "공지 & 소통 탭의 피드 채널을 등록·삭제하고 데이터를 초기화합니다.": "Add or remove feed channels of the Notices & Talk tab and reset its data.",
@@ -4088,6 +4094,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "여러 줄({n}줄) — 클릭하거나 더블클릭하면 우측 상세 패널에서 편집합니다": "{n} lines — click or double-click to edit in the right panel",
     "{a} (서브시스템 설정)": "{a} (subsystem setting)",
     "👤 하위 Task {n}건에 담당자 [{who}]를 자동 지정했습니다.{k_}": "👤 Owner [{who}] set on {n} child Tasks.{k_}",
     "(다른 담당자가 지정된 {n}건은 그대로)": "({n} with another owner kept)",

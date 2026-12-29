@@ -268,11 +268,11 @@ var LazyEdit = {
     const open = isSelect ? tag.slice(0, tag.indexOf(">") + 1) : tag;
     const attr = n => { const r = new RegExp("\\s" + n + "=\"([^\"]*)\"").exec(open); return r ? r[1] : ""; };
     const kind = isSelect ? "select" : (attr("type") || "text");
-    let shown = attr("value");
-    if (isSelect) { const o = /<option[^>]*\sselected[^>]*>([\s\S]*?)<\/option>/.exec(tag); shown = o ? o[1] : ""; }
+    let shown = attr("value"), own = kind === "text";   // 글자 입력칸의 값은 사람이 적은 것 — 영어 화면에서도 그대로 (설명 title 은 번역)
+    if (isSelect) { const o = /<option([^>]*\sselected[^>]*)>([\s\S]*?)<\/option>/.exec(tag); shown = o ? o[2] : ""; own = !!o && o[1].includes("data-i18n-skip"); }
     const ro = /\s(readonly|disabled)(\s|>|=)/.test(open);
     const cls = attr("class"), title = attr("title"), dow = attr("data-dow");
-    return `<span class="lz-ed lz-ed-${kind}${cls ? " " + cls : ""}"${dow ? ` data-dow="${dow}"` : ""}${title ? ` title="${title}"` : ""}${ro ? "" : ` tabindex="0" data-ed="${escapeAttr(tag)}"`}>${shown}</span>`;
+    return `<span class="lz-ed lz-ed-${kind}${cls ? " " + cls : ""}"${own ? ' data-i18n-skip="text"' : ""}${dow ? ` data-dow="${dow}"` : ""}${title ? ` title="${title}"` : ""}${ro ? "" : ` tabindex="0" data-ed="${escapeAttr(tag)}"`}>${shown}</span>`;
   },
   // 글자 칸 → 원래 입력칸 (누르면 날짜는 달력도 바로). noFocus: 입력칸으로만 바꿈
   open(span, byPointer, noFocus) {

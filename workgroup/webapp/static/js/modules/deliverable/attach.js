@@ -201,7 +201,7 @@ var AttachManager = {
         : `<button class="btn btn-sm btn-primary" data-click="AttachManager.download" data-click-args="${UiEvents.args(f.id)}">다운로드</button>
            ${writable && (c.type === "deliverable" || this.isManager() || this.isMine(f)) ? `${ButtonStandard.del("AttachManager.remove", UiEvents.args(f.id), { text: true })}` : ""}`;
       return `<tr class="${isLatest ? "" : "attach-old"}">
-        <td class="attach-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
+        <td class="attach-name" title="${escapeHtml(f.name)}" data-i18n-skip>${escapeHtml(f.name)}</td>
         <td>v${f.version}</td>
         <td>${this.fmtSize(f.size)}</td>
         <td>${escapeHtml(f.uploadedName || f.uploadedBy || "")}<br><span class="attach-date">${escapeHtml(c.trash ? "삭제 " + f.deletedAt : f.uploadedAt || "")}</span></td>

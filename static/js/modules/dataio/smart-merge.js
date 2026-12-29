@@ -41,7 +41,7 @@ const SmartMergeCenter = {
       if (!dSel) return;
       const curD = dSel.value || "ALL";
       dSel.innerHTML = `<option value="ALL">전체 도메인 (${domains.length}개)</option>` +
-        domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""}>🗂️ ${escapeHtml(d)}</option>`).join("");
+        domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""} data-i18n-skip>🗂️ ${escapeHtml(d)}</option>`).join("");
     });
 
     // 대상 서브시스템 드롭다운 갱신 (PM/관리자는 ALL 포함, 일반 작업자는 다운로드를 위해 ALL 선택 가능하되 업로드 시에는 개별 서브시스템 강제)

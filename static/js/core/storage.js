@@ -238,7 +238,7 @@ var MasterSyncEngine = {
         optsHtml += `<option value="${hasAll.value}">${hasAll.textContent}</option>`;
       }
       allSubs.forEach(s => {
-        optsHtml += `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`;
+        optsHtml += `<option value="${escapeHtml(s)}" data-i18n-skip>${escapeHtml(s)}</option>`;
       });
       if (isChannel && projectConfig.channels) {
         projectConfig.channels.filter(c => !allSubs.includes(c) && c !== "전체").forEach(c => {

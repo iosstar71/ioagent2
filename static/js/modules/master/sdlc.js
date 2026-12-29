@@ -116,7 +116,7 @@ var SdlcBoard = {
     const a = (i, f, v) => code == null ? UiEvents.args(i, f, v) : UiEvents.args(code, i, f, v);
     const bar = ph => `<span class="sb-track">${this._bar(ph)}</span>`;
     return `<table class="m-table sb-table${compact ? " sb-compact" : ""}"><thead><tr><th class="sb-c-no">No</th><th>단계</th><th class="sb-c-w">가중치(%)</th><th class="sb-c-d">계획 시작</th><th class="sb-c-d">계획 종료</th><th class="sb-c-vs" title="이 Phase 기간에 접수된 VOC 의 단계 (비우면 Phase 이름으로 자동)">VOC 단계</th>${compact ? "" : "<th>프로젝트 기간 안 위치</th>"}</tr></thead><tbody>
-      ${(phases || []).map((ph, i) => `<tr><td class="ai-c">${i + 1}</td><td><b>${escapeHtml(ph.name)}</b>${compact ? bar(ph) : ""}</td>
+      ${(phases || []).map((ph, i) => `<tr><td class="ai-c">${i + 1}</td><td><b data-i18n-skip>${escapeHtml(ph.name)}</b>${compact ? bar(ph) : ""}</td>
         <td><input type="number" class="phase-w" min="0" max="100" step="1"${dis} value="${escapeAttr(String(ph.weight))}" data-change="${fn}" data-change-args="${a(i, "weight", "$value")}"></td>
         <td><input type="date"${dis} value="${escapeAttr(ph.pStart || "")}" data-change="${fn}" data-change-args="${a(i, "pStart", "$value")}"></td>
         <td><input type="date"${dis} value="${escapeAttr(ph.pEnd || "")}" data-change="${fn}" data-change-args="${a(i, "pEnd", "$value")}"></td>
@@ -201,27 +201,27 @@ var SdlcBoard = {
       else if (t.code === reqAct) { st.push("적용 중"); if (reqUsers.length) st.push(`(${reqUsers.join(", ")})`); }
       if (this.unplanned(ph)) st.push("일정 미지정");
       const tr = x => I18N.t(x);   // 선택 상자 글은 한 덩어리라 조각마다 번역
-      return escapeHtml(tr(t.name)) + (st.length ? " — " + escapeHtml(st.map(tr).join(" · ")) : "");
+      return escapeHtml(t.name) + (st.length ? " — " + escapeHtml(st.map(x => x[0] === "(" ? x : tr(x)).join(" · ")) : "");
     };
     const sel = `<select class="ss-proc-pick" data-change="SdlcBoard.show" data-change-args="${UiEvents.args("$value")}">
-      <optgroup label="SDLC 유형">${types.map(t => `<option value="SDLC:${escapeAttr(t.code)}"${kind === "SDLC" && t.code === code ? " selected" : ""}>${label("SDLC", t)}</option>`).join("")}</optgroup>
-      <optgroup label="개선과제 유형">${reqs.map(t => `<option value="REQ:${escapeAttr(t.code)}"${kind === "REQ" && t.code === code ? " selected" : ""}>${label("REQ", t)}</option>`).join("")}</optgroup></select>`;
+      <optgroup label="SDLC 유형">${types.map(t => `<option data-i18n-skip value="SDLC:${escapeAttr(t.code)}"${kind === "SDLC" && t.code === code ? " selected" : ""}>${label("SDLC", t)}</option>`).join("")}</optgroup>
+      <optgroup label="개선과제 유형">${reqs.map(t => `<option data-i18n-skip value="REQ:${escapeAttr(t.code)}"${kind === "REQ" && t.code === code ? " selected" : ""}>${label("REQ", t)}</option>`).join("")}</optgroup></select>`;
     const phases = this.phasesOf(kind, code);
     const fit = ed && phases.length && this.sumOf(phases) !== 100 ? `<button class="btn btn-sm" data-btn="apply" data-click="SdlcBoard.fit" data-click-args="${UiEvents.args(kind, code)}" title="지금 비율 그대로 합계를 100 으로 맞춥니다">⚖️ 100으로 맞춤</button>` : "";
     let note, extra = "";
     if (kind === "SDLC") {
       const u = usersOf(code);
-      note = u.length ? `쓰는 서브시스템: <b>${escapeHtml(u.join(", "))}</b>` : "아직 쓰는 서브시스템이 없는 유형 — 일정을 미리 정해 둘 수 있습니다";
+      note = u.length ? `쓰는 서브시스템: <b data-i18n-skip>${escapeHtml(u.join(", "))}</b>` : "아직 쓰는 서브시스템이 없는 유형 — 일정을 미리 정해 둘 수 있습니다";
       if (ed && ProcessLib.sdlcDiffers(code)) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ProcessLib.refreshSdlc" data-click-args="${UiEvents.args(code)}" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
     } else if (code === reqAct) {
-      note = `이 프로젝트에 적용 중인 개선과제 유형${reqUsers.length ? ` — 쓰는 서브시스템: <b>${escapeHtml(reqUsers.join(", "))}</b>` : ""}`;
+      note = `이 프로젝트에 적용 중인 개선과제 유형${reqUsers.length ? ` — 쓰는 서브시스템: <b data-i18n-skip>${escapeHtml(reqUsers.join(", "))}</b>` : ""}`;
       if (ed && ProcessLib.reqDiffers()) extra = `<button class="btn btn-sm" data-btn="warn" data-click="ReqPhaseManager.refreshFromLib" title="Admin 에서 단계 구성이 바뀌었습니다">🔄 최신 반영</button>`;
     } else {
       note = "적용하지 않은 개선과제 유형 (개선과제형 서브시스템은 프로젝트에 적용한 유형 하나를 씁니다)";
       if (ed) extra = `<button class="btn btn-sm" data-btn="apply" data-click="ReqPhaseManager.applyPreset" data-click-args="${UiEvents.args(code)}">이 유형을 개선과제에 적용</button>`;
     }
     const used = this._usedCodes();
-    const chips = used.map(c => `<span class="sb-chip">${escapeHtml((types.find(x => x.code === c) || { name: c }).name)} <b>${usersOf(c).length}</b></span>`).join("");
+    const chips = used.map(c => `<span class="sb-chip" data-i18n-skip>${escapeHtml((types.find(x => x.code === c) || { name: c }).name)} <b>${usersOf(c).length}</b></span>`).join("");
     box.className = "ss-proc";
     box.innerHTML = `<div class="ss-proc-head">${sel}
         ${this.sumHtml(phases)}${fit}${extra}</div>

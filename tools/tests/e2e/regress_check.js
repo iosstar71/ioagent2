@@ -413,6 +413,28 @@ module.exports = async () => {
     const thin = d.slides.filter(s => /계속/.test(s.name) && s.els.filter(e => e.t === "table").every(e => e.rows.length < 3)).map(s => s.name), lay = TestKit.layoutIssues(d);
     if (bad.length || thin.length || lay.length) return { bad, thin, lay };
   });
+  await W("names a person typed (Task, project, meeting, member ...) stay as typed on English screens", async () => {
+    // every typed value gets a dictionary entry of its own: wherever it shows up, that place translates data
+    const w = ms => new Promise(r => setTimeout(r, ms)), D = I18N_EN.exact, had = Object.assign({}, D), bad = new Set(), lang = I18N.lang;
+    OwnText._at = 0; OwnText.all().forEach(v => { if (v.length < 120 && !(v in had)) D[v] = "TYPED<" + v + ">"; });   // a word the program also uses (test stage ...) is translated where the program shows it
+    I18N._bareMap = null; I18N.setLanguage("en", true);
+    try {
+      for (const pane of document.querySelectorAll(".tab-pane")) {
+        const t = pane.id; if (!AuthManager.canAccessTab(AuthManager.getCurrentRole(), t)) continue;
+        GShell.go(t); await w(120);
+        const tw = document.createTreeWalker(pane, NodeFilter.SHOW_TEXT); let n;
+        while ((n = tw.nextNode())) if (n.nodeValue.includes("TYPED<")) bad.add(t + ": " + n.nodeValue.trim().slice(0, 60));
+        pane.querySelectorAll("[title*='TYPED<']").forEach(e => bad.add(t + " title: " + e.title.slice(0, 60)));
+      }
+    } finally { Object.keys(D).forEach(k => { if (!(k in had)) delete D[k]; else D[k] = had[k]; }); I18N._bareMap = null; I18N.setLanguage(lang, true); }
+    if (bad.size) return [...bad].slice(0, 8);
+  });
+  await W("the progress rules are open in the project settings; only rarely changed cards start folded", async () => {
+    GShell.go("tab-master"); SecFold._state = {}; SecFold.refreshMasterBriefs();
+    const shut = [...document.querySelectorAll("#tab-master .wr-sec-card.is-collapsed")].map(c => c.dataset.foldKey).sort().join();
+    const inFold = ["cfgWbsWeightMode", "cfgRateOk", "cfgDelayGap"].filter(id => document.getElementById(id).closest("details"));
+    if (shut !== "ms:domain,ms:holiday,ms:idrule,ms:weekfmt" || inFold.length) return [shut, inFold];
+  });
   await W("the project count in the settings heading is the number of projects in the list below it", async () => {
     GShell.go("tab-master"); await ProjectManager.renderPanels(); SecFold.refreshMasterBriefs();
     const rows = document.querySelectorAll(".pm-list-body tr, #pmListBody tr").length, txt = document.getElementById("msBrief_proj").textContent;

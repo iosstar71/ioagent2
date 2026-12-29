@@ -24,7 +24,7 @@ Object.assign(MeetingManager, {
     const idArg = UiEvents.args(String(mtg.id));
     return `
       <div class="doc-head">
-        <div class="doc-head-title">📝 <b>${escapeHtml(mtg.title)}</b> · ${escapeHtml(mtg.date)}
+        <div class="doc-head-title">📝 <b data-i18n-skip>${escapeHtml(mtg.title)}</b> · ${escapeHtml(mtg.date)}
           <span class="u-fs-xs u-c-muted"> · 💡 [✅ 작성 완료 (저장)]을 눌러야 저장됩니다. 저장하지 않고 다른 회의록을 고르면 저장 여부를 묻습니다.</span></div>
         <div class="doc-toolbar">
           <div class="doc-toolbar-group">
@@ -49,8 +49,8 @@ Object.assign(MeetingManager, {
       <div class="card" style="margin-bottom:14px; border-left:4px solid ${sysColor};">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <div class="u-flex u-ai-center u-gap-8">
-            <span class="badge" style="background:${sysColor}; color:var(--on-primary); font-size:var(--fs-sm);">${escapeHtml(mtg.system)}</span>
-            <span class="u-bold u-c-main u-fs-lg">${escapeHtml(mtg.title)}</span>
+            <span class="badge" style="background:${sysColor}; color:var(--on-primary); font-size:var(--fs-sm);" data-i18n-skip>${escapeHtml(mtg.system)}</span>
+            <span class="u-bold u-c-main u-fs-lg" data-i18n-skip>${escapeHtml(mtg.title)}</span>
             ${stBadge}
           </div>
           <div class="u-flex u-gap-6">
@@ -64,8 +64,8 @@ Object.assign(MeetingManager, {
         <div class="grid-4 u-mt-8 u-fs-sm u-bg-main u-p-10 u-r-6 u-bd">
           <div><b class="u-c-muted">📅 회의 일자:</b> <strong>${escapeHtml(mtg.date || "")}</strong></div>
           <div><b class="u-c-muted">⏰ 회의 시간:</b> ${escapeHtml(mtg.startTime || "")} ~ ${escapeHtml(mtg.endTime || "")}</div>
-          <div><b class="u-c-muted">📍 회의 장소:</b> ${escapeHtml(mtg.location || "-")}</div>
-          <div><b class="u-c-muted">👤 주관/발표:</b> <strong>${escapeHtml(Who.name(mtg.host) || "-")}</strong></div>
+          <div><b class="u-c-muted">📍 회의 장소:</b> <span data-i18n-skip>${escapeHtml(mtg.location || "-")}</span></div>
+          <div><b class="u-c-muted">👤 주관/발표:</b> <strong data-i18n-skip>${escapeHtml(Who.name(mtg.host) || "-")}</strong></div>
         </div>
         <div class="u-mt-8 u-fs-sm">
           <b class="u-c-sub">💡 회의 목적 및 총괄 요약:</b>
@@ -83,7 +83,7 @@ Object.assign(MeetingManager, {
           <div class="u-flex u-gap-6 u-ai-center">
             <select class="u-fs-xs u-p-2-6" id="selQuickAddUser">
               <option value="">-- 등록된 멤버 빠른 선택 --</option>
-              ${((Array.isArray(projectUsers)) ? projectUsers : []).map(u => `<option value="${escapeHtml(u.name)}|${escapeHtml(u.dept)}">${escapeHtml(u.name)} (${escapeHtml(u.dept || u.role)})</option>`).join("")}
+              ${((Array.isArray(projectUsers)) ? projectUsers : []).map(u => `<option value="${escapeHtml(u.name)}|${escapeHtml(u.dept)}" data-i18n-skip>${escapeHtml(u.name)} (${escapeHtml(u.dept || AuthManager.roleLabel(u.role))})</option>`).join("")}
             </select>
             <input class="u-fs-xs u-p-2-6 u-w-130" type="text" id="inCustomAttendee" placeholder="성명(소속/역할)">
             <button class="btn btn-secondary btn-xs" data-click="MeetingManager.addAttendee">+ 참석자 추가</button>
@@ -92,8 +92,8 @@ Object.assign(MeetingManager, {
         <div class="u-wrap u-gap-8 u-flex u-pt-6" id="attendeesChipsContainer">
           ${((mtg.attendees || []).map((att, aIdx) => `
             <div class="attendee-chip u-bd u-r-20 u-fs-xs u-iflex u-ai-center u-gap-6 u-bg-tint u-p-4-10">
-              <span class="u-bold u-c-info">${escapeHtml(att.name)}</span>
-              <span class="u-c-muted u-fs-2xs">(<span>${escapeHtml(att.dept || "부서")}</span>/<span>${escapeHtml(att.role || "참석")}</span>)</span>
+              <span class="u-bold u-c-info" data-i18n-skip>${escapeHtml(att.name)}</span>
+              <span class="u-c-muted u-fs-2xs">(<span data-i18n-skip>${escapeHtml(att.dept || "부서")}</span>/<span>${escapeHtml(att.role || "참석")}</span>)</span>
               <select data-change="MeetingManager.updateAttendance" data-change-args="${UiEvents.args(aIdx, "$value")}" style="font-size:var(--fs-2xs); padding:1px 3px; border:none; background:transparent; font-weight:bold; color:${att.attendance === "불참" ? "var(--chart-bad-text)" : "var(--chart-good-text)"};">
                 <option value="참석" ${att.attendance !== "불참" && att.attendance !== "위임" ? "selected" : ""}>참석</option>
                 <option value="불참" ${att.attendance === "불참" ? "selected" : ""}>불참</option>
@@ -172,10 +172,10 @@ Object.assign(MeetingManager, {
                 : (mtg.actionItems || []).map((act, actIdx) => `
                   <tr>
                     <td class="u-tc u-bold u-c-info">${escapeHtml(act.id)}</td>
-                    <td class="u-bold">${escapeHtml(act.title)}</td>
-                    <td>${escapeHtml(act.content || "-")}</td>
-                    <td class="u-tc">${escapeHtml(Who.name(act.requester) || "-")}</td>
-                    <td class="u-tc u-bold u-c-info">${escapeHtml(Who.name(act.owner) || "-")}</td>
+                    <td class="u-bold" data-i18n-skip>${escapeHtml(act.title)}</td>
+                    <td data-i18n-skip>${escapeHtml(act.content || "-")}</td>
+                    <td class="u-tc" data-i18n-skip>${escapeHtml(Who.name(act.requester) || "-")}</td>
+                    <td class="u-tc u-bold u-c-info" data-i18n-skip>${escapeHtml(Who.name(act.owner) || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
                       <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(this.actionKey(act), "status", "$value")}" style="font-size:var(--fs-xs); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">${ActionList.statusOptions(act)}</select>

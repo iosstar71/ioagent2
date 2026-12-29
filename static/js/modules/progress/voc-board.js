@@ -22,7 +22,7 @@ var VocBoard = {
           const sub = valid.filter(v => (v.system || "공통") === sys);
           const done = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) !== -1).length;
           const op = sub.length - done;
-          return `<tr><td class="u-tl"><b>${escapeHtml(sys)}</b></td><td>${sub.length}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${done}</td><td>${this._bar(done, sub.length)}</td></tr>`;
+          return `<tr><td class="u-tl"><b data-i18n-skip>${escapeHtml(sys)}</b></td><td>${sub.length}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${done}</td><td>${this._bar(done, sub.length)}</td></tr>`;
         }).join("")
       : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">등록된 VOC가 없습니다.</td></tr>`;
 

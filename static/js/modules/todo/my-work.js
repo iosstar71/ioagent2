@@ -78,7 +78,7 @@ var MyWork = {
       count.set(o, (count.get(o) || 0) + 1);
     });
     if (!count.size) return "";
-    const items = [...count].sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="mw-week-item"><b>${escapeHtml(o)}</b><span class="status-tag tag-delayed">${n}</span></span>`).join("");
+    const items = [...count].sort((a, b) => b[1] - a[1]).map(([o, n]) => `<span class="mw-week-item"><b data-i18n-skip>${escapeHtml(o)}</b><span class="status-tag tag-delayed">${n}</span></span>`).join("");
     return `<div class="card mw-sec mw-week"><span class="mw-week-title">${escapeHtml(I18N.t("이번 주 실적 미입력 (담당자별 Task 수)"))}</span>${items}</div>`;
   },
   // 이번 주 주간보고 작성 상태 — 한 줄 (PM 은 종합 보고서부터)
@@ -89,7 +89,7 @@ var MyWork = {
     const stOf = r => !r ? ["미작성", "tag-delayed"] : (r.status || "DONE") === "DONE" ? ["작성 완료", "tag-completed"] : ["작성 중", "tag-progress"];
     const units = (this.isPm() ? [["종합", W._findSaved(cur, "ALL", "")]] : []).concat(this.systems().map(sy => [sy, W._findSaved(cur, "SYS", sy)]));
     const items = units.map(([label, r]) => { const [txt, cls] = stOf(r);
-      return `<span class="mw-week-item"><b>${escapeHtml(label)}</b><span class="status-tag ${cls}">${txt}</span></span>`; }).join("");
+      return `<span class="mw-week-item"><b${label === "종합" ? "" : " data-i18n-skip"}>${escapeHtml(label)}</b><span class="status-tag ${cls}">${txt}</span></span>`; }).join("");
     return `<div class="card mw-sec mw-week"><span class="mw-week-title">이번 주 주간보고 · ${escapeHtml(cur.label || "")}</span>${items}
       <button type="button" class="btn btn-sm mw-week-go" data-btn="nav" data-click="GShell.go" data-click-args='["tab-weekly-report"]'>주간보고 작성 →</button></div>`;
   }

@@ -41,14 +41,14 @@ var ReqProgress = {
   _sysRow(d, st) {
     const open = this.isOpen(d.sys), n = (v, cls) => v ? `<b class="${cls || "rp-num"}">${v}</b>` : `<span class="rp-zero">0</span>`;
     return `<tr class="rp-sys${open ? " is-open" : ""}">
-      <td><span class="badge pm-dom">${escapeHtml(WBSEngine.getSubsystemDomain(d.sys))}</span></td>
-      <td><button type="button" class="rp-toggle" data-click="ReqProgress.toggle" data-click-args="${UiEvents.args(d.sys)}" aria-expanded="${open}"><span class="rp-chev">${open ? "▾" : "▸"}</span> ${escapeHtml(d.sys)}</button></td>
+      <td><span class="badge pm-dom" data-i18n-skip>${escapeHtml(WBSEngine.getSubsystemDomain(d.sys))}</span></td>
+      <td><button type="button" class="rp-toggle" data-click="ReqProgress.toggle" data-click-args="${UiEvents.args(d.sys)}" aria-expanded="${open}"><span class="rp-chev">${open ? "▾" : "▸"}</span> <span data-i18n-skip>${escapeHtml(d.sys)}</span></button></td>
       <td><b>${d.total}</b></td>${st.map(k => `<td>${n(d[k], k === "late" ? "u-c-danger" : "")}</td>`).join("")}
       <td>${this._pct(d.p)}</td><td><strong>${this._pct(d.a)}</strong></td><td>${n(d.none, "u-c-warning")}</td><td class="u-c-muted">${d.unlinked}</td></tr>`;
   },
   _reqRow(x, st) {
     const label = I18N.t(this.LABEL[x.state]), dot = k => x.state === k ? `<span class="rp-dot rp-${k}" role="img" aria-label="${escapeAttr(label)}" title="${escapeAttr(label)}"></span>` : "";
-    return `<tr class="rp-req"><td class="rp-name" colspan="3"><span class="rp-id">${escapeHtml(x.req.id)}</span>${escapeHtml(x.req.name || "")}${x.n ? ` <span class="rp-dom">Task ${x.n}</span>` : ""}</td>
+    return `<tr class="rp-req"><td class="rp-name" colspan="3"><span class="rp-id">${escapeHtml(x.req.id)}</span><span data-i18n-skip>${escapeHtml(x.req.name || "")}</span>${x.n ? ` <span class="rp-dom">Task ${x.n}</span>` : ""}</td>
       ${st.map(k => `<td>${dot(k)}</td>`).join("")}<td>${this._pct(x.p)}</td><td>${this._pct(x.a)}</td><td>${dot("none")}</td><td></td></tr>`;
   },
   // 합계 줄 — 위 표들과 같은 모양. 진척률은 서브시스템마다 기준이 달라 건수만

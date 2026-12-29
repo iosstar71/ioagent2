@@ -75,7 +75,7 @@ var FolderBackup = {
       if (admin) {
         const ps = ProjectContext.visibleList(ProjectContext.projects || []);
         if (BackupHistoryManager._pickPid === undefined) BackupHistoryManager._pickPid = cur;
-        pick.innerHTML = `<option value="__ALL__">${escapeHtml(I18N.t("모든 프로젝트"))}</option>` + ps.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(ProjectCode.label(p))}</option>`).join("");
+        pick.innerHTML = `<option value="__ALL__">${escapeHtml(I18N.t("모든 프로젝트"))}</option>` + ps.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(ProjectCode.label(p))}</option>`).join("");
         pick.value = ps.some(p => p.id === BackupHistoryManager._pickPid) ? BackupHistoryManager._pickPid : "__ALL__";
         if (pick.value !== "__ALL__") rows = rows.filter(r => r.pid === pick.value);
       }

@@ -63,9 +63,9 @@ var RiskIssue = {
     const canAny = this.canWrite(Permission.firstOwnSubsystem()) || this.canWrite("");
     const nK = k => reg.filter(r => r.kind === k).length;
     const regBody = reg.length ? reg.map(r => `<tr class="u-pointer" data-rec-key="${this._esc(this.keyOf(r))}" data-click="RecordPanel.open" data-click-args='${UiEvents.args("risk", this.keyOf(r))}'>
-        <td class="u-tc">${this.kindTag(r.kind)}</td><td><b class="u-c-primary">${this._esc(r.id)}</b></td><td class="u-tc">${this._esc(r.system || I18N.t("공통"))}</td>
-        <td>${this._esc(r.title)}</td><td class="u-tc">${this._esc(I18N.t(r.impact || "-"))}</td><td>${this._esc(r.action || "-")}</td>
-        <td class="u-tc">${this._esc(Who.name(r.owner) || "-")}</td><td class="u-tc">${this._esc(r.dueDate || "-")}</td></tr>`).join("")
+        <td class="u-tc">${this.kindTag(r.kind)}</td><td><b class="u-c-primary">${this._esc(r.id)}</b></td><td class="u-tc"${r.system ? " data-i18n-skip" : ""}>${this._esc(r.system || I18N.t("공통"))}</td>
+        <td data-i18n-skip>${this._esc(r.title)}</td><td class="u-tc">${this._esc(I18N.t(r.impact || "-"))}</td><td data-i18n-skip>${this._esc(r.action || "-")}</td>
+        <td class="u-tc" data-i18n-skip>${this._esc(Who.name(r.owner) || "-")}</td><td class="u-tc">${this._esc(r.dueDate || "-")}</td></tr>`).join("")
       : `<tr><td colspan="8" class="u-tc u-c-muted">${this._esc(I18N.t("등록한 리스크 · 이슈가 없습니다."))}</td></tr>`;
     return `<div class="card u-mb-12 risk-card">
       <div class="card-title u-flex u-jc-between u-ai-center u-wrap u-gap-8">

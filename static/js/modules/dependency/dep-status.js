@@ -91,11 +91,11 @@ var DepStatus = {
           <td><b class="u-c-primary">${this._esc(d.id)}</b></td>
           <td>${this._esc(I18N.t(d.dir || "받음"))}</td>
           <td>${this._esc(I18N.t(d.type || ""))}${d.type === "일반작업" && d.cat ? ` · ${this._esc(I18N.t(d.cat))}` : ""}</td>
-          <td>${this._esc(this._sysOf(d).join(", "))}</td>
-          <td class="u-tl" title="${this._esc(DepList.why(v.warn))}">${this._esc(d.title)}</td>
-          <td>${this._esc(d.party || "-")}</td>
+          <td data-i18n-skip>${this._esc(this._sysOf(d).join(", "))}</td>
+          <td class="u-tl" title="${this._esc(DepList.why(v.warn))}"><span data-i18n-skip>${this._esc(d.title)}</span></td>
+          <td data-i18n-skip>${this._esc(d.party || "-")}</td>
           <td>${taskTxt}</td>
-          <td>${this._esc(Who.name(d.owner) || "-")}</td>
+          <td data-i18n-skip>${this._esc(Who.name(d.owner) || "-")}</td>
           <td>${this._esc(this._md(v.need))}</td>
           <td class="${v.warn.code === "late" ? "u-c-danger u-bold" : v.warn.code === "warn" ? "u-c-warning u-bold" : ""}">${left || "-"}</td>
           <td><span class="status-tag ${DepList.STATUS_CLS[d.status || "요청전"] || ""}">${this._esc(I18N.t(d.status || "요청전"))}</span></td>
@@ -118,15 +118,15 @@ var DepStatus = {
     const body = rows.map(r => {
       const t = r.task, q = r.pred;
       return `<tr>
-          <td>${this._esc(t.system || "-")}</td>
-          <td class="u-tl"><button type="button" class="wbs-id-link" data-click="CheckList.openTask" data-click-args='${UiEvents.args(t.id)}'>${this._esc(t.id)}</button> ${this._esc(t.name)}</td>
+          <td data-i18n-skip>${this._esc(t.system || "-")}</td>
+          <td class="u-tl"><button type="button" class="wbs-id-link" data-click="CheckList.openTask" data-click-args='${UiEvents.args(t.id)}'>${this._esc(t.id)}</button> <span data-i18n-skip>${this._esc(t.name)}</span></td>
           <td>${this._esc(this._md(t.pStart))}</td>
-          <td class="u-tl"><button type="button" class="wbs-id-link" data-click="CheckList.openTask" data-click-args='${UiEvents.args(q.id)}'>${this._esc(q.id)}</button> ${this._esc(q.name)}</td>
+          <td class="u-tl"><button type="button" class="wbs-id-link" data-click="CheckList.openTask" data-click-args='${UiEvents.args(q.id)}'>${this._esc(q.id)}</button> <span data-i18n-skip>${this._esc(q.name)}</span></td>
           <td>${this._esc(this.predState(q, c.ref))}</td>
           <td>${this._esc(this._md(q.pEnd))}</td>
           <td><span class="status-tag ${this.REASON_CLS[r.reason]}">${this._esc(this.reasonLabel(r.reason))}</span></td>
           <td class="${r.reason === "delayed" ? "u-c-danger u-bold" : "u-c-warning u-bold"}">${this._esc(this.startText(r))}</td>
-          <td>${this._esc(Who.name(t.owner) || "-")}</td>
+          <td data-i18n-skip>${this._esc(Who.name(t.owner) || "-")}</td>
         </tr>`;
     }).join("");
     return `<div class="filter-chips u-mb-8" role="group">${chips}</div>
@@ -187,10 +187,10 @@ var DepStatus = {
     if (crit) crit.textContent = I18N.tf("수집 기준: 보고 범위의 미완료 외부 의존 중 지연 · 주의, 필요일 {n}일 이내 + 선행 지연 · 미착수 Task (모두 보고서에 실림)", { n: R.reportDays });
     box.innerHTML = rows.length ? rows.map(r => `<tr>
         <td>${r.kind === "dep" ? "🔗" : "⛓"} ${this._esc(this.kindLabel(r.kind))}</td>
-        <td class="u-tc">${this._esc(r.system)}</td>
+        <td class="u-tc" data-i18n-skip>${this._esc(r.system)}</td>
         <td class="u-tc"><b class="u-c-primary">${this._esc(r.id)}</b></td>
-        <td>${this._esc(r.title)}${r.cat ? ` <span class="u-c-muted u-fs-xs">(${this._esc(this.catLabel(r.cat))})</span>` : ""}</td>
-        <td class="u-fs-xs">${this._esc(r.party || "-")}</td>
+        <td><span data-i18n-skip>${this._esc(r.title)}</span>${r.cat ? ` <span class="u-c-muted u-fs-xs">(${this._esc(this.catLabel(r.cat))})</span>` : ""}</td>
+        <td class="u-fs-xs"${r.kind === "dep" ? " data-i18n-skip" : ""}>${this._esc(r.party || "-")}</td>
         <td class="u-tc">${this._esc(r.date)}${r.left ? ` <b class="${r.warnCode === "late" ? "u-c-danger" : "u-c-warning"}">${this._esc(r.left)}</b>` : ""}</td>
         <td class="u-tc">${this.warnTag(r.warnCode, I18N.t(r.warn))}</td>
         <td class="u-fs-xs">${this._esc(r.action || "-")}</td>

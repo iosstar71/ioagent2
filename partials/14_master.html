@@ -106,9 +106,9 @@
         </div>
 
         <!-- 주요 마일스톤 (종합 / 서브시스템별) — Gantt에 ◆ 로 표시 -->
-        <div class="card wr-sec-card is-collapsed u-bl4-accent" data-fold-group="ms-basic" data-fold-key="ms:mile">
+        <div class="card wr-sec-card u-bl4-accent" data-fold-group="ms-basic" data-fold-key="ms:mile">
           <div class="card-title wr-sec-head">
-            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:mile"]' aria-expanded="false">
+            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:mile"]' aria-expanded="true">
               <span class="wr-sec-chev">▾</span>
               <span class="wr-sec-title">주요 마일스톤</span>
               <span class="wr-sec-brief" id="msBrief_mile"></span>
@@ -195,9 +195,9 @@
         </div>
 
         <!-- [1-3] SDLC 생명주기 공정 프로젝트 설정 -->
-        <div class="card wr-sec-card is-collapsed" id="ssProcCard" data-fold-group="ms-phase" data-fold-key="ms:proc">
+        <div class="card wr-sec-card" id="ssProcCard" data-fold-group="ms-phase" data-fold-key="ms:proc">
           <div class="card-title wr-sec-head">
-            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:proc"]' aria-expanded="false">
+            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:proc"]' aria-expanded="true">
               <span class="wr-sec-chev">▾</span>
               <span class="wr-sec-title">공정 유형</span>
               <span class="wr-sec-brief" id="msBrief_proc"></span>
@@ -312,10 +312,6 @@
                 </div>
               </div>
 
-              <!-- 고급 설정: 기본값으로 충분한 것은 접어 둠 (2026-12 사용자 — 설정 항목이 많아 보이지 않게) -->
-              <details class="adv-set">
-                <summary>⚙️ 고급 설정 — 가중치 방식 · 달성률 · 지연 판정 · 외부 의존 기준 <span class="u-c-muted u-fs-xs">(대부분 기본값으로 충분)</span></summary>
-              <div class="u-flex u-col u-gap-14 u-mt-8">
               <!-- 2) WBS 가중치 산정 방식 -->
               <div class="u-sep-top" id="wbsWeightConfigCard">
                 <div class="u-bold u-fs-sm u-c-main">② ⚖️ WBS 가중치 산정 방식</div>
@@ -349,6 +345,10 @@
                 </div>
               </div>
 
+              <!-- 진척 · 가중치 · 판정 기준은 늘 보이고, 기본값으로 충분한 외부 의존 기준만 접어 둠 (2026-12-29 사용자) -->
+              <details class="adv-set">
+                <summary>⚙️ 고급 설정 — 외부 의존 · 선행 경고 기준 <span class="u-c-muted u-fs-xs">(대부분 기본값으로 충분)</span></summary>
+              <div class="u-flex u-col u-gap-14 u-mt-8">
               <!-- 4) 외부 의존 · 선행 경고 기준 (Metrics.depRules — 프로젝트마다) -->
               <div class="dep-rule-sec">
                 <div class="u-bold u-fs-sm u-c-main">④ 🔗 외부 의존 · 선행 경고 기준</div>
@@ -397,9 +397,9 @@
         </div>
 
         <!-- Baseline: 확정 순간의 계획 일정을 복사해 두고 지금 계획과 비교 (modules/wbs/baseline-ui.js) -->
-        <div class="card pg-wide wr-sec-card is-collapsed" id="baselineCard" data-fold-group="ms-holiday" data-fold-key="ms:baseline">
+        <div class="card pg-wide wr-sec-card" id="baselineCard" data-fold-group="ms-holiday" data-fold-key="ms:baseline">
           <div class="card-title wr-sec-head">
-            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:baseline"]' aria-expanded="false">
+            <button type="button" class="wr-sec-toggle" data-click="SecFold.toggle" data-click-args='["ms:baseline"]' aria-expanded="true">
               <span class="wr-sec-chev">▾</span>
               <span class="wr-sec-title">📐 Baseline</span>
               <span class="wr-sec-brief" id="msBrief_baseline"></span>

@@ -28,7 +28,7 @@ var RealtimeChatManager = {
     
     chatContainer.innerHTML = channels.map(c => `
       <button class="chat-channel-btn ${this.activeChannel === c ? 'active' : ''}" data-channel="${escapeHtml(c)}" data-click="RealtimeChatManager.setChannel" data-click-args="${UiEvents.args(String(c))}">
-        <span># ${escapeHtml(c)}</span>
+        <span data-i18n-skip># ${escapeHtml(c)}</span>
       </button>
     `).join("");
   },
@@ -123,7 +123,7 @@ var RealtimeChatManager = {
 
     if (!Array.isArray(msgs) || msgs.length === 0) {
       stream.innerHTML = `<div class="u-tc u-p-60-20 u-c-muted-x u-fs-base">
-        💬 <b>#${escapeHtml(this.activeChannel)}</b> 채널에 등록된 실시간 메시지가 없습니다.<br>
+        💬 <b data-i18n-skip>#${escapeHtml(this.activeChannel)}</b> 채널에 등록된 실시간 메시지가 없습니다.<br>
         팀원들에게 첫 메시지를 전송해보세요! (Enter 키로 즉시 전송)
       </div>`;
       return;
@@ -136,7 +136,7 @@ var RealtimeChatManager = {
       html += `
         <div class="chat-msg${isMe ? " me" : ""}">
           <div class="chat-msg-head">
-            <strong>${escapeHtml(m.senderName)}</strong>
+            <strong data-i18n-skip>${escapeHtml(m.senderName)}</strong>
             <span>(${escapeHtml(m.userRole || "MEMBER")})</span>
             <span class="u-fs-2xs u-c-muted-x">${escapeHtml(m.createdAt || "")}</span>
           </div>

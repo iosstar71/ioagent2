@@ -49,7 +49,7 @@ function renderDomainChips() {
     chip.style.padding = "3px 8px";
     chip.style.fontSize = "var(--fs-xs)";
     chip.innerHTML = `
-      <b>${escapeHtml(d)}</b>
+      <b data-i18n-skip>${escapeHtml(d)}</b>
       ${ButtonStandard.takeOff("deleteDomain", UiEvents.args(idx), "도메인 빼기")}
     `;
     container.appendChild(chip);
@@ -117,6 +117,7 @@ function onDomainFilterChanged(domainSelectId, subsysSelectId) {
   filteredSystems.forEach(sys => {
     const opt = document.createElement("option");
     opt.value = sys;
+    opt.dataset.i18nSkip = "";
     opt.textContent = isAllOptNeeded ? sys : `${sys} (${WBSEngine.getSubsystemCode(sys)})`;
     sSel.appendChild(opt);
   });
@@ -153,7 +154,7 @@ function getSubsystemOptionsHtml(selectedVal) {
   const sel = (selectedVal || "").trim();
   if (sel && !list.includes(sel)) list.push(sel);
   return list
-    .map(sys => `<option value="${escapeHtml(sys)}" ${sys === sel ? "selected" : ""}>${escapeHtml(sys)}</option>`)
+    .map(sys => `<option value="${escapeHtml(sys)}" ${sys === sel ? "selected" : ""} data-i18n-skip>${escapeHtml(sys)}</option>`)
     .join("");
 }
 
@@ -192,7 +193,7 @@ function updateAllSubsystemFilterDropdowns() {
     if (!dSel) return;
     const curD = dSel.value || "ALL";
     dSel.innerHTML = `<option value="ALL">${escapeHtml(I18N.tf("전체 도메인 ({n}개)", { n: domains.length }))}</option>` +
-      domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""}>🗂️ ${escapeHtml(d)}</option>`).join("");
+      domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""} data-i18n-skip>🗂️ ${escapeHtml(d)}</option>`).join("");
   });
 
   const filterConfigs = [
@@ -217,6 +218,7 @@ function updateAllSubsystemFilterDropdowns() {
       const opt = document.createElement("option");
       opt.value = sys;
       opt.textContent = sys;
+      opt.dataset.i18nSkip = "";
       if (sys === curVal) opt.selected = true;
       sel.appendChild(opt);
     });
@@ -233,6 +235,7 @@ function updateAllSubsystemFilterDropdowns() {
       const opt = document.createElement("option");
       opt.value = sys;
       opt.textContent = `${sys} (${WBSEngine.getSubsystemCode(sys)})`;
+      opt.dataset.i18nSkip = "";
       if (sys === curVal || (!curVal && i === 0)) opt.selected = true;
       sel.appendChild(opt);
     });
@@ -278,11 +281,11 @@ function renderSubsystemsMetaTable() {
     const aProg = WBSEngine.sysProgress(sub.name).actual;
 
     const domainOptionsHtml = domains
-      .map(d => `<option value="${escapeHtml(d)}" ${sub.domain === d ? "selected" : ""}>${escapeHtml(d)}</option>`)
+      .map(d => `<option value="${escapeHtml(d)}" ${sub.domain === d ? "selected" : ""} data-i18n-skip>${escapeHtml(d)}</option>`)
       .join("");
 
     const sdlcOptionsHtml = SdlcBoard.types()
-      .map(s => `<option value="${escapeAttr(s.code)}" ${sub.sdlcCode === s.code ? "selected" : ""}>${escapeHtml(s.name)}</option>`)
+      .map(s => `<option value="${escapeAttr(s.code)}" ${sub.sdlcCode === s.code ? "selected" : ""} data-i18n-skip>${escapeHtml(s.name)}</option>`)
       .join("");
 
     return `<tr data-rec-idx="${String(idx)}">

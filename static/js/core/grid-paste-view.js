@@ -144,6 +144,7 @@
       const old = td.querySelector(".gp-ml-badge");
       if (old) old.remove();
       td.classList.remove("gp-has-multiline");
+      delete td.dataset.i18nSkip;
       const inp = td.querySelector("input[type='text'], input:not([type])");
       if (inp && inp.dataset.gpMultiline === "1") {
         inp.readOnly = false;
@@ -154,14 +155,15 @@
       const attach = () => {
         if (td.querySelector(".gp-ml-badge")) return;
         td.classList.add("gp-has-multiline");
+        td.dataset.i18nSkip = "";   // 풍선말 · 글자가 모두 사람이 적은 것 (아래 안내 문구만 직접 번역)
         if (!td.classList.contains("gp-cell-changed") && !td.classList.contains("gp-cell-invalid")) td.title = raw;
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "gp-ml-badge";
         btn.textContent = "...";
         btn.title = lines.length > 1
-          ? `여러 줄(${lines.length}줄) — 클릭하거나 더블클릭하면 우측 상세 패널에서 편집합니다\n\n${raw}`
-          : `긴 내용 — 클릭하거나 더블클릭하면 우측 상세 패널에서 전체를 보고 편집합니다\n\n${raw}`;
+          ? I18N.t(I18N.tf("여러 줄({n}줄) — 클릭하거나 더블클릭하면 우측 상세 패널에서 편집합니다", { n: lines.length })) + "\n\n" + raw
+          : I18N.t("긴 내용 — 클릭하거나 더블클릭하면 우측 상세 패널에서 전체를 보고 편집합니다") + "\n\n" + raw;
         btn.addEventListener("click", ev => {
           ev.preventDefault();
           ev.stopPropagation();

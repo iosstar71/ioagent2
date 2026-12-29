@@ -49,10 +49,10 @@ const PhaseMatrix = {
     const curSpec = WBSEngine.getSubsystemSdlcSpec(sys);
     const typeBadge = meta.type === "REQ"
       ? `<span class="status-tag tag-completed">개선타입(REQ)</span>`
-      : `<span class="status-tag tag-progress">${escapeHtml(curSpec ? curSpec.name : "SDLC")}</span>`;
+      : `<span class="status-tag tag-progress" data-i18n-skip>${escapeHtml(curSpec ? curSpec.name : "SDLC")}</span>`;
     return `<tr>
-      <td><span class="badge pm-dom">${escapeHtml(domain)}</span></td>
-      <td><strong>${escapeHtml(sys)}</strong></td>
+      <td><span class="badge pm-dom" data-i18n-skip>${escapeHtml(domain)}</span></td>
+      <td><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
       <td>${typeBadge}</td>
       <td class="ai-c">${WBSEngine.sysWeightText(sys)}</td>
       <td>${wP}%</td>
@@ -140,8 +140,8 @@ const PhaseMatrix = {
 
     return `
       <tr>
-        <td><span class="badge pm-dom">${escapeHtml(domain)}</span></td>
-        <td><strong>${escapeHtml(sys)}</strong></td>
+        <td><span class="badge pm-dom" data-i18n-skip>${escapeHtml(domain)}</span></td>
+        <td><strong data-i18n-skip>${escapeHtml(sys)}</strong></td>
         ${phTds}
         ${rootNA ? `<td class="col-total rate-na">-</td><td class="col-total rate-na">-</td><td class="col-total rate-na">-</td>` : `<td class="col-total">${rootP}%</td>
         <td class="col-total"><strong>${rootA}%</strong></td>
@@ -168,7 +168,7 @@ const PhaseMatrix = {
 
     return `
       <tr class="matrix-total-row">
-        <td colspan="2"><strong>[<span>${escapeHtml(spec.name)}</span> <span>그룹 소계</span>]</strong></td>
+        <td colspan="2"><strong>[<span data-i18n-skip>${escapeHtml(spec.name)}</span> <span>그룹 소계</span>]</strong></td>
         ${sumPhTds}
         <td class="col-total sdlc-sum">${allP}%</td>
         <td class="col-total sdlc-sum"><strong>${allA}%</strong></td>
@@ -179,7 +179,7 @@ const PhaseMatrix = {
 
   // 유형 하나의 표 (머리 · 서브시스템 줄 · 소계)
   _groupHtml({ kind, spec, systems }, sIdx) {
-    const topThs = spec.phases.map(p => `<th colspan="3" class="col-phase sdlc-ph ${sIdx === 0 ? "" : "sdlc-ph-alt"}">${escapeHtml(p.name)} (${p.weight}%)</th>`).join("");
+    const topThs = spec.phases.map(p => `<th colspan="3" class="col-phase sdlc-ph ${sIdx === 0 ? "" : "sdlc-ph-alt"}" data-i18n-skip>${escapeHtml(p.name)} (${p.weight}%)</th>`).join("");
     const subThs = spec.phases.map(() => `<th>계획</th><th>실적</th><th>달성률</th>`).join("");
     const totalStats = { all: { p: 0, a: 0, w: 0 } };
     spec.phases.forEach(ph => { totalStats[ph.key] = { p: 0, a: 0, w: 0 }; });
@@ -189,7 +189,7 @@ const PhaseMatrix = {
       <div class="u-mb-16">
         <div class="pm-group-head${sIdx === 0 ? "" : " alt"}">
           <span class="u-bold u-fs-sm u-c-primary">
-            📂 <span>${kind === "REQ" ? "개선과제 유형:" : "SDLC 유형:"}</span> <span>${escapeHtml(spec.name)}</span>${spec.desc ? ` (<span>${escapeHtml(spec.desc)}</span>)` : ""} — <span>${I18N.tf("소속 서브시스템 {n}개", { n: systems.length })}</span>
+            📂 <span>${kind === "REQ" ? "개선과제 유형:" : "SDLC 유형:"}</span> <span data-i18n-skip>${escapeHtml(spec.name)}</span>${spec.desc ? ` (<span data-i18n-skip>${escapeHtml(spec.desc)}</span>)` : ""} — <span>${I18N.tf("소속 서브시스템 {n}개", { n: systems.length })}</span>
           </span>
         </div>
         <div class="table-container">
@@ -285,7 +285,7 @@ var PhaseView = {
     const tot = Metrics.delivStats(deliverablesData.filter(d => systems.includes(d.system)), rounds);
     const late = rows.reduce((a, r) => a + r.late, 0);
     t.innerHTML = `<thead><tr><th class="pm-w-phase">단계</th>${rounds.map(r => `<th>${escapeHtml(r)} (완료/전체)</th>`).join("")}<th>완료 / 전체</th><th>계획 제출일 지남</th><th>완료율</th></tr></thead>
-      <tbody>${rows.length ? rows.map(r => `<tr><td class="u-tl"><b>${escapeHtml(r.phase || "미지정")}</b></td>${rounds.map(x => `<td>${r.byRound[x].done} / ${r.byRound[x].total}</td>`).join("")}
+      <tbody>${rows.length ? rows.map(r => `<tr><td class="u-tl"><b${r.phase ? " data-i18n-skip" : ""}>${escapeHtml(r.phase || "미지정")}</b></td>${rounds.map(x => `<td>${r.byRound[x].done} / ${r.byRound[x].total}</td>`).join("")}
         <td>${r.done} / ${r.total}</td><td>${r.late ? `<b class="u-c-danger">${r.late}</b>` : 0}</td><td class="u-bold ${r.total ? this.rateCls(r.rate) : ""}">${r.rateText}</td></tr>`).join("")
         : `<tr><td class="u-tc u-c-muted u-p-15" colspan="${rounds.length + 4}">${I18N.t("조회 조건에 해당하는 산출물이 없습니다.")}</td></tr>`}
         ${rows.length ? `<tr class="matrix-total-row"><td class="u-tl"><b>${I18N.t("합계")}</b></td>${rounds.map(x => `<td><b>${rows.reduce((a, r) => a + r.byRound[x].done, 0)} / ${rows.reduce((a, r) => a + r.byRound[x].total, 0)}</b></td>`).join("")}

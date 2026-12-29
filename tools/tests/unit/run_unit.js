@@ -620,11 +620,16 @@ function eq(name, got, want) {
   vm.createContext(ctx);
   ["common/i18n-en.js", "common/i18n.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   const I = ctx.I18N; I.lang = "en";
+  const O = ctx.OwnText; O._set = new Set(); O._at = Infinity;   // names typed in the project data (collected from DataRegistry in the app)
   eq("tf fills Korean template", I.tf("가중치 {n}%", { n: 30 }), "가중치 30%");
   eq("template translates in English", I.t(I.tf("가중치 {n}%", { n: 30 })), "weight 30%");
   eq("typed names are not half translated", ["실적 수집 API 개발", "완료 보고서 작성", "진행 요원 교육"].map(x => I.t(x)), ["실적 수집 API 개발", "완료 보고서 작성", "진행 요원 교육"]);
   eq("pieces split by an icon, joined with a dot, or on several lines", [I.t("금주 2건 · 차주 3건 ·"), I.t("⛓ 선행 1.2 일정 겹침 (계획 종료 05/30)\n선행 1.3 선행 지연 (계획 종료 06/01)"), I.t("요구사항 17건 ·")],
     ["This week 2 · next week 3 ·", "⛓ Pred. 1.2 Dates overlap (plan end 05/30)\nPred. 1.3 Predecessor late (plan end 06/01)", "17 requirements ·"]);
+  O._set = new Set(["통합테스트", "분석", "완료 보고"]);
+  eq("typed names inside a sentence stay as typed", [I.t("선행 진행 62% · 종료 06-11"), I.t("분석 · 계획 100% / 실적 70%"), I._phraseTranslate("[완료 보고] 서브시스템")],
+    ["Predecessor In progress 62% · ends 06-11", "분석 · plan 100% / actual 70%", "[완료 보고] Subsystem"]);
+  O._set = new Set();
   eq("count patterns", [I.t("전체 저장 (2)"), I.t("단계 4개")], ["Save all (2)", "4 phases"]);
 }
 

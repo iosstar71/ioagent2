@@ -49,9 +49,9 @@ Object.assign(MeetingManager, {
           <div class="cal-meeting-pill ${state}"
                data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(mtg.id))}" data-click-stop="1"
                title="[${escapeAttr(mtg.system)}] ${escapeAttr(mtg.title)} (${escapeAttr(mtg.startTime || "")}~${escapeAttr(mtg.endTime || "")})">
-            <span class="cal-sys-tag" style="--sys-color:${this.getSubsystemColor(mtg.system)}">${escapeHtml(mtg.system)}</span>
+            <span class="cal-sys-tag" style="--sys-color:${this.getSubsystemColor(mtg.system)}" data-i18n-skip>${escapeHtml(mtg.system)}</span>
             <span class="cal-time u-bold u-noshrink">${escapeHtml(mtg.startTime || "")}</span>
-            <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1">${escapeHtml(mtg.title)}</span>
+            <span class="cal-title u-fs-xs u-bold u-nowrap u-flex1" data-i18n-skip>${escapeHtml(mtg.title)}</span>
           </div>`;
   },
 
@@ -64,7 +64,7 @@ Object.assign(MeetingManager, {
       <div class="${["cal-cell"].concat(cls).join(" ")}" data-date="${dateStr}" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(dateStr)}">
         <div class="cal-date-header">
           <span class="cal-day-num${isToday ? " badge-today" : isRed ? " sun" : isSat ? " sat" : ""}">${Number(dateStr.slice(8))}</span>
-          ${holiday ? `<span class="cal-holiday-tag${holiday.custom ? " custom" : ""}" title="${escapeAttr(holiday.name)}">${escapeHtml(holiday.name)}</span>` : ""}
+          ${holiday ? `<span class="cal-holiday-tag${holiday.custom ? " custom" : ""}" title="${escapeAttr(holiday.name)}" data-i18n-skip>${escapeHtml(holiday.name)}</span>` : ""}
           <button class="cal-quick-add-btn" data-click="MeetingManager.openNewMeetingModal" data-click-args="${UiEvents.args(dateStr)}" data-click-stop="1" title="이 날짜에 회의 등록">＋</button>
         </div>
         <div class="cal-meetings-list">${meetings.map(m => this._calPillHtml(m)).join("")}</div>
@@ -134,7 +134,7 @@ Object.assign(MeetingManager, {
     const sysSel = document.getElementById("modalMtgSystem");
     if (sysSel) {
       const subs = getAllSubsystemNames();
-      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
+      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
       sysSel.value = "ALL";
     }
 
@@ -162,7 +162,7 @@ Object.assign(MeetingManager, {
     const sysSel = document.getElementById("modalMtgSystem");
     if (sysSel) {
       const subs = getAllSubsystemNames();
-      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
+      sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
       sysSel.value = m.system || "ALL";
     }
 
@@ -317,8 +317,8 @@ var MeetingList = {
   chipOf(m) { return [m.status || "예정"]; },
   cellNo(m) { return this._no ? this._no.get(String(m.id)) || "" : ""; },
   paintSys(st) { st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); }); },
-  cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}">${escapeHtml(m.system)}</span>`; },
-  cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}">${escapeHtml(m.title)}</a>`; },
+  cellSys(m) { return `<span class="badge mtg-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(m.system))}" data-i18n-skip>${escapeHtml(m.system)}</span>`; },
+  cellTitle(m) { return `<a class="u-bold u-c-info mtg-link" href="#" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(m.id))}" data-i18n-skip>${escapeHtml(m.title)}</a>`; },
   cellTime(m) { return `${escapeHtml(m.startTime || "")} ~ ${escapeHtml(m.endTime || "")}`; },
   cellStatus(m) { return `<span class="mtg-st ${Metrics.isDone(m) ? "is-done" : (Metrics.isCancel(m) ? "is-cancel" : "is-plan")}">${escapeHtml(m.status || "")}</span>`; },
   cellActions(m) {

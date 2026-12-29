@@ -260,8 +260,8 @@ var ActionList = {
   canEdit(a) { const sys = a.system || a.meetingSystem || "ALL"; return (Permission.canEditAllSubsystems() || sys === "ALL" || Permission.canWriteSubsystem(sys)) && Permission.canEditAction(this._mtg(a), a); },
   late(a) { return this._open(a) && a.dueDate && a.dueDate < this._ref; },
   cellNo(a) { return this._no ? this._no.get(MeetingManager.actionKey(a)) || "" : ""; },
-  cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}">${escapeHtml(sys)}</span>`; },
-  cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}">${escapeHtml(a.meetingTitle || "-")}</a>`; },
+  cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}" data-i18n-skip>${escapeHtml(sys)}</span>`; },
+  cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}" data-i18n-skip>${escapeHtml(a.meetingTitle || "-")}</a>`; },
   cellDue(a) {
     let dday = "";
     if (!Metrics.isDone(a) && a.dueDate) {

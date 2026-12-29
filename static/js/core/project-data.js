@@ -112,7 +112,7 @@ var ProjectData = {
     const keep = sel.value;
     // 초기화는 관리자만 — 모든 프로젝트
     const list = this.projects();
-    sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(p.name)}${p.id === ProjectContext.current ? " (지금 프로젝트)" : ""}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("") +
+    sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(p.name)}${p.id === ProjectContext.current ? " " + I18N.t("(지금 프로젝트)") : ""}${p.status === "ARCHIVED" ? " " + I18N.t("(사용 중지)") : ""}</option>`).join("") +
       `<option value="__ALL__">모든 프로젝트 일괄 (Task 정보 초기화만)</option>`;
     sel.value = [...sel.options].some(o => o.value === keep) ? keep : ProjectContext.current;
   },
@@ -161,7 +161,7 @@ var SharedPanes = {
     if (!host) return null;
     w = document.createElement("div");
     w.id = "shared-" + name;
-    w.innerHTML = `<div class="proj-scope-note">🗂️ <b>프로젝트별 설정</b> — 지금 프로젝트 <b class="lbl-project-scope"></b> 에만 적용됩니다. 다른 프로젝트는 그 프로젝트에서 따로 정합니다.</div>`;
+    w.innerHTML = `<div class="proj-scope-note">🗂️ <b>프로젝트별 설정</b> — 지금 프로젝트 <b class="lbl-project-scope" data-i18n-skip></b> 에만 적용됩니다. 다른 프로젝트는 그 프로젝트에서 따로 정합니다.</div>`;
     while (host.firstChild) w.appendChild(host.firstChild);
     host.appendChild(w);
     return w;

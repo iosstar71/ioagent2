@@ -44,7 +44,7 @@ var BaselineUI = {
         ${this.draftHtml()}
       </div>
       ${Baseline.all(projectConfig).length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>작성일</th><th>작성한 사람</th><th>사유</th><th>상태</th><th>확정 · 반려</th><th>비교</th></tr></thead><tbody>
-        ${Baseline.all(projectConfig).map(b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td>${escapeHtml(b.by || "")}</td><td>${escapeHtml(b.reason || "")}</td>
+        ${Baseline.all(projectConfig).map(b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td data-i18n-skip>${escapeHtml(b.by || "")}</td><td data-i18n-skip>${escapeHtml(b.reason || "")}</td>
           <td class="u-tc">${escapeHtml(this.statusText(b))}</td><td>${escapeHtml([b.decidedBy, b.decidedAt, b.decideReason].filter(Boolean).join(" · "))}</td>
           <td class="u-tc">${cur && cur.no === b.no ? "✔" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
     I18N.translateTree(box);

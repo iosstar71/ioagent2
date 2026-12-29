@@ -106,7 +106,7 @@ var ProjectManager = {
     if (!list.length) {
       sel.innerHTML = `<option value="" selected>첫 프로젝트 생성 필요</option>`;
     } else {
-      sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}>${escapeHtml(ProjectCode.label(p))}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
+      sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}${p.status === "ARCHIVED" ? "" : " data-i18n-skip"}>${escapeHtml(ProjectCode.label(p))}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
     }
     // 프로젝트 전환은 관리자만 — 그 밖의 작업자는 프로젝트 이름만 표시
     const badge = document.getElementById("headerProjectNameBadge");
@@ -207,7 +207,7 @@ var ProjectManager = {
         `;
       box.innerHTML = `
         <div class="pm-summary">
-          <div class="pm-summary-item"><span>현재 프로젝트</span><b>${escapeHtml(cur ? (cur.name || cur.id) : "-")}</b><code>${escapeHtml(cur ? cur.id : "")}</code></div>
+          <div class="pm-summary-item"><span>현재 프로젝트</span><b data-i18n-skip>${escapeHtml(cur ? (cur.name || cur.id) : "-")}</b><code>${escapeHtml(cur ? cur.id : "")}</code></div>
           <div class="pm-summary-item"><span>프로젝트 수</span><b>${list.length}개</b><small><span>사용 중 ${active}</span> · <span>사용 중지 ${list.length - active}</span></small></div>
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
@@ -363,7 +363,7 @@ var ProjectManager = {
       const btn = (label, fn, type, args, extra = "") => `<button class="btn btn-xs" data-btn="${type}" data-click="ProjectManager.${fn}" data-click-args="${UiEvents.args(...args)}" ${extra}>${label}</button>`;
       return `<tr class="${cur ? "pm-current" : ""}">
         <td title="${escapeAttr(I18N.tf("내부 번호 {id}", { id: p.id }))}"><code>${escapeHtml(ProjectCode.of(p) || "-")}</code></td>
-        <td><b>${escapeHtml(p.name || p.id)}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
+        <td><b data-i18n-skip>${escapeHtml(p.name || p.id)}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
         <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지(보관)</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
         <td>${I18N.tf("멤버 {n}명", { n: this.memberCount(p) })}</td>
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
@@ -585,7 +585,7 @@ var UserCopy = {
     await ProjectManager.refreshList();
     const others = (ProjectContext.projects || []).filter(p => p.id !== ProjectContext.current);
     const sel = document.getElementById("ucSource");
-    sel.innerHTML = others.length ? others.map(p => `<option value="${escapeAttr(p.id)}">${escapeHtml(ProjectCode.label(p))}</option>`).join("") : `<option value="">다른 프로젝트가 없습니다</option>`;
+    sel.innerHTML = others.length ? others.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(ProjectCode.label(p))}</option>`).join("") : `<option value="">다른 프로젝트가 없습니다</option>`;
     m.style.display = "flex";
     await this.load();
     ButtonStandard.apply(m);
@@ -605,8 +605,8 @@ var UserCopy = {
     VList.render(body, members, { all: true, key: m => m.empNo, row: m => {
       const has = here.has(String(m.empNo).toLowerCase());
       return `<tr><td><input type="checkbox" class="uc-pick" value="${escapeAttr(m.empNo)}" ${has ? "disabled" : "checked"} aria-label="${escapeAttr(m.empNo)} 선택"></td>
-        <td><code>${escapeHtml(m.empNo)}</code></td><td>${escapeHtml(m.name || "")}</td><td>${escapeHtml(AuthManager.roleLabel(AuthManager.normalizeRole(m.role)))}</td>
-        <td>${escapeHtml(m.subsystem || "ALL")}</td><td>${escapeHtml(m.dept || "")}</td><td>${has ? '<span class="status-tag tag-completed">이미 있음</span>' : '<span class="status-tag tag-ready">복사 대상</span>'}</td></tr>`;
+        <td><code>${escapeHtml(m.empNo)}</code></td><td data-i18n-skip>${escapeHtml(m.name || "")}</td><td>${escapeHtml(AuthManager.roleLabel(AuthManager.normalizeRole(m.role)))}</td>
+        <td data-i18n-skip>${escapeHtml(m.subsystem || "ALL")}</td><td data-i18n-skip>${escapeHtml(m.dept || "")}</td><td>${has ? '<span class="status-tag tag-completed">이미 있음</span>' : '<span class="status-tag tag-ready">복사 대상</span>'}</td></tr>`;
     }, empty: `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">이 프로젝트에 멤버가 없습니다.</td></tr>` });
     const all = document.getElementById("ucAll");
     if (all) all.checked = true;

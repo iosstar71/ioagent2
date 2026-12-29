@@ -77,10 +77,10 @@ var WbsPhaseMap = {
     document.getElementById("pmapType").textContent = I18N.tf("유형: {t} ({n}단계: {list}) · 이 서브시스템의 L2 Task {m}개", { t: this._typeName(sys), n: phases.length, list: phases.map(p => p.name).join(" · "), m: st.rows.length });
     const cnt = new Map();
     this._keys.forEach(k => { if (k) cnt.set(k, (cnt.get(k) || 0) + 1); });
-    const opt = k => `<option value="">— 고르세요 —</option>` + phases.map(p => `<option value="${escapeAttr(WBSEngine.phaseKey(p))}"${WBSEngine.phaseKey(p) === k ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
+    const opt = k => `<option value="">— 고르세요 —</option>` + phases.map(p => `<option value="${escapeAttr(WBSEngine.phaseKey(p))}" data-i18n-skip${WBSEngine.phaseKey(p) === k ? " selected" : ""}>${escapeHtml(p.name)}</option>`).join("");
     VList.render("pmapBody", st.rows.map((r, i) => ({ r, i })), {
       key: x => x.r.id, all: true,
-      row: ({ r, i }) => `<tr><td><b>${escapeHtml(r.id)}</b></td><td class="u-tl">${escapeHtml(r.name || "")}</td>
+      row: ({ r, i }) => `<tr><td><b>${escapeHtml(r.id)}</b></td><td class="u-tl" data-i18n-skip>${escapeHtml(r.name || "")}</td>
         <td><select class="${!this._keys[i] || cnt.get(this._keys[i]) > 1 ? "is-invalid" : ""}" data-change="WbsPhaseMap.set" data-change-args="${UiEvents.args(i, "$value")}">${opt(this._keys[i])}</select></td></tr>`,
       empty: `<tr><td colspan="3" class="u-tc u-c-muted">${escapeHtml(I18N.t("이 서브시스템에는 L2 Task 가 없습니다."))}</td></tr>`
     });

@@ -16,7 +16,7 @@ MemberList.render = function () {
     const info = document.getElementById("projectUsersScopeInfo");
     if (info) {
       const p = ProjectContext.info();
-      info.innerHTML = `🗂️ <b>${escapeHtml(p ? p.name : (projectConfig.projectName || pid))}</b> 프로젝트의 멤버입니다. 역할·담당 서브시스템·부서는 이 프로젝트에만 적용되고, 멤버 ID·이름·암호는 계정 공통입니다. <span>${amAdmin ? "다른 프로젝트의 멤버는 [📥 다른 프로젝트에서 복사]로 가져옵니다." : "다른 프로젝트의 멤버는 관리자에게 요청하여 가져옵니다."}</span>`;
+      info.innerHTML = `🗂️ <b data-i18n-skip>${escapeHtml(p ? p.name : (projectConfig.projectName || pid))}</b> 프로젝트의 멤버입니다. 역할·담당 서브시스템·부서는 이 프로젝트에만 적용되고, 멤버 ID·이름·암호는 계정 공통입니다. <span>${amAdmin ? "다른 프로젝트의 멤버는 [📥 다른 프로젝트에서 복사]로 가져옵니다." : "다른 프로젝트의 멤버는 관리자에게 요청하여 가져옵니다."}</span>`;
     }
     const copyBtn = document.getElementById("btnCopyUsers");
     if (copyBtn) copyBtn.style.display = amAdmin ? "" : "none";
@@ -234,7 +234,7 @@ var MilestoneManager = {
     const items = list.map((m, idx) => ({ m, idx })).sort((a, b) => String(a.m.date).localeCompare(String(b.m.date)));
     VList.render(body, items, { key: x => x.m.id || x.idx, rowOf: x => x.m, row: ({ m, idx }) => {
         const opts = [`<option value="ALL" ${!m.scope || m.scope === "ALL" ? "selected" : ""}>🏁 종합 (프로젝트 전체)</option>`]
-          .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""}>🔧 ${escapeHtml(s)}</option>`)).join("");
+          .concat(subs.map(s => `<option value="${escapeHtml(s)}" ${m.scope === s ? "selected" : ""} data-i18n-skip>🔧 ${escapeHtml(s)}</option>`)).join("");
         const passed = m.date && m.date <= rep;
         return `<tr data-rec-idx="${idx}">
           <td><select class="lw-150" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "scope", "$value")}">${opts}</select></td>

@@ -1759,6 +1759,7 @@ var LISTS = /*LIST-JSON*/{
     "type": "select",
     "label": "담당자",
     "opts": "ActionList.ownerOpts",
+    "own": true,
     "all": "전체 담당자",
     "el": "aiFilterAssignee"
    },
@@ -2127,6 +2128,7 @@ var LISTS = /*LIST-JSON*/{
     "type": "select",
     "label": "프로젝트",
     "opts": "AdminMemberList.projectOpts",
+    "own": true,
     "test": "AdminMemberList.projectHit",
     "all": "전체 프로젝트",
     "el": "uaProjectFilter"

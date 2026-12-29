@@ -406,7 +406,7 @@ var WbsPhase = {
     if (!sel) return "ALL";
     const keep = sel.value || "ALL";
     const names = this.names(systems);
-    sel.innerHTML = `<option value="ALL">전체 단계</option>` + names.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`).join("");
+    sel.innerHTML = `<option value="ALL">전체 단계</option>` + names.map(n => `<option value="${escapeAttr(n)}" data-i18n-skip>${escapeHtml(n)}</option>`).join("");
     sel.value = names.includes(keep) ? keep : "ALL";
     return sel.value;
   },

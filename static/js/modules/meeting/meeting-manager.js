@@ -222,7 +222,7 @@ var MeetingManager = {
     if (mSel) {
       const curVal = mSel.value || "ALL";
       mSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` +
-        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) mSel.value = curVal;
       else mSel.value = "ALL";
     }
@@ -231,7 +231,7 @@ var MeetingManager = {
     if (minSel) {
       const curVal = minSel.value || "ALL";
       minSel.innerHTML = `<option value="ALL">전체 서브시스템</option>` +
-        subs.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`).join("");
+        subs.map(s => `<option value="${escapeAttr(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
       if (subs.includes(curVal)) minSel.value = curVal;
       else minSel.value = "ALL";
     }

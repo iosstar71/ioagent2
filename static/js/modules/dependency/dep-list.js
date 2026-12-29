@@ -157,14 +157,14 @@ var DepList = {
   },
   _chips(v) {
     const d = v.dep;
-    const tasks = v.tasks.map(x => `<span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}" title="${this._esc(x.task ? x.task.name : I18N.t("찾을 수 없는 Task"))}">${this._esc(x.id)}</span>`).join("");
+    const tasks = v.tasks.map(x => `<span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}" title="${this._esc(x.task ? x.task.name : I18N.t("찾을 수 없는 Task"))}"${x.task ? " data-i18n-skip" : ""}>${this._esc(x.id)}</span>`).join("");
     const cat = d.type === "일반작업" && d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${this._esc(d.cat)}</span>` : "";
     return tasks + cat || `<span class="u-c-muted">-</span>`;
   },
   // 표의 직접 그리는 칸 (목록 정의 표 cols 의 cell)
   cellSystems(d) {
     const k = d._uid || d.id, syss = (d.systems && d.systems.length ? d.systems : [d.system]).filter(Boolean);
-    return `<button type="button" class="dep-chips dep-sys-btn" data-dep-act="sys" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("눌러서 관련 서브시스템 고르기 (여러 개)"))}">${syss.map(s => `<span class="dep-chip">${this._esc(s)}</span>`).join("") || "-"}</button>`;
+    return `<button type="button" class="dep-chips dep-sys-btn" data-dep-act="sys" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("눌러서 관련 서브시스템 고르기 (여러 개)"))}">${syss.map(s => `<span class="dep-chip" data-i18n-skip>${this._esc(s)}</span>`).join("") || "-"}</button>`;
   },
   // 그리는 동안은 render 가 계산해 둔 보기(경고 · 필요일)를 씀
   _view(d) { return (this._vmap && this._vmap.get(d)) || this.viewOf(d); },
@@ -286,9 +286,9 @@ var DepList = {
     const cards = items.map(v => {
       const d = v.dep, k = d._uid || d.id, st = d.status || "요청전";
       return `<div class="dep-card">
-        <div class="dep-card-r1"><code>${esc(d.id)}</code><b>${esc(d.title || "-")}</b>${d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${esc(d.cat)}</span>` : ""}
+        <div class="dep-card-r1"><code>${esc(d.id)}</code><b data-i18n-skip>${esc(d.title || "-")}</b>${d.cat ? `<span class="dep-chip dep-chip-cat">🧾 ${esc(d.cat)}</span>` : ""}
           ${v.warn.code !== "none" ? `<span class="status-tag ${this.WARN_CLS[v.warn.code]}" title="${esc(DepList.why(v.warn))}">${this.warnLabel(v.warn.code)}</span>` : ""}</div>
-        <div class="dep-card-r2">${esc(d.party || "-")} · ${I18N.tf("필요일 {d}", { d: v.need || "-" })} · ${esc(Who.name(d.owner) || "-")}
+        <div class="dep-card-r2"><span data-i18n-skip>${esc(d.party || "-")}</span> · ${I18N.tf("필요일 {d}", { d: v.need || "-" })} · <span data-i18n-skip>${esc(Who.name(d.owner) || "-")}</span>
           <select class="status-tag ${this.STATUS_CLS[st] || ""}" data-change="ListKit.set" data-change-args="${UiEvents.args("dep", k, "status", "$value")}">${Metrics.DEP_STATUS.map(s => `<option${s === st ? " selected" : ""}>${s}</option>`).join("")}</select>
           <span class="dep-check${v.warn.code === "stale" ? " is-stale" : ""}">${I18N.tf("확인 {d}", { d: d.checkedAt ? d.checkedAt.slice(5) : "-" })}</span>
           <button type="button" class="btn btn-xs" data-click="DepList.check" data-click-args="${UiEvents.args(k)}">✓ ${I18N.t("오늘 확인")}</button>
@@ -369,15 +369,15 @@ RecordPanel.SCHEMAS.dep = {
       ${auto ? `<span class="muted-text">${I18N.tf("자동: 관련 Task {id} 시작({d}) − 여유 {n}일", { id: v.auto.from.id, d: v.auto.from.pStart, n: DepList.rules().leadDays })}</span>`
         : (r.needManual && v.auto.date ? `<button type="button" class="btn btn-xs" data-click="DepList.autoNeed" data-click-args="${UiEvents.args(k)}">${I18N.tf("자동으로 ({d})", { d: v.auto.date })}</button>` : `<span class="muted-text">${I18N.t(r.dir === "제공" ? "제공: 상대가 필요한 날을 직접 입력" : "관련 Task 를 연결하면 자동으로 계산")}</span>`)}</div></div>`;
     const sys = `<div class="rec-section"><div class="rec-section-title">🏢 ${I18N.t("관련 서브시스템")} <span class="muted-text">${I18N.t("(첫 번째 = 대표 — 저장 · 권한 단위)")}</span></div>
-      <div class="dep-chips">${syss.map(s => `<span class="dep-chip">${esc(s)}</span>`).join("")}<button type="button" class="btn btn-xs" data-click="DepList.pickSystems" data-click-args="${UiEvents.args(k)}">${I18N.t("고르기")}</button></div></div>`;
+      <div class="dep-chips">${syss.map(s => `<span class="dep-chip" data-i18n-skip>${esc(s)}</span>`).join("")}<button type="button" class="btn btn-xs" data-click="DepList.pickSystems" data-click-args="${UiEvents.args(k)}">${I18N.t("고르기")}</button></div></div>`;
     const tasks = `<div class="rec-section"><div class="rec-section-title">📌 ${I18N.t("관련 Task")} <span class="muted-text">${I18N.t("(필요일 계산 기준)")}</span></div>
-      ${v.tasks.map(x => `<div class="dep-task"><span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}">${esc(x.id)}</span> ${x.task ? `${esc(x.task.name || "")} <span class="status-tag ${DayUtil.status(x.task).cssClass}">${DayUtil.status(x.task).label}</span> <span class="muted-text">${I18N.tf("계획 시작 {d}", { d: x.task.pStart || "-" })}</span>` : `<span class="muted-text">${I18N.t("찾을 수 없는 Task")}</span>`}
+      ${v.tasks.map(x => `<div class="dep-task"><span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}">${esc(x.id)}</span> ${x.task ? `<span data-i18n-skip>${esc(x.task.name || "")}</span> <span class="status-tag ${DayUtil.status(x.task).cssClass}">${DayUtil.status(x.task).label}</span> <span class="muted-text">${I18N.tf("계획 시작 {d}", { d: x.task.pStart || "-" })}</span>` : `<span class="muted-text">${I18N.t("찾을 수 없는 Task")}</span>`}
         ${ButtonStandard.takeOff("DepList.removeTask", UiEvents.args(k, x.id), "연결 끊기")}</div>`).join("") || `<div class="rec-empty">${I18N.t("연결된 Task 가 없습니다.")}</div>`}
       <div class="u-flex u-gap-8 u-mt-4"><input type="text" class="dep-task-in" list="depTaskList" placeholder="${esc(I18N.t("WBS ID"))}" data-change="DepList.addTask" data-change-args="${UiEvents.args(k, "$value")}">
-      <datalist id="depTaskList">${(wbsData || []).filter(t => t.isLeaf).map(t => `<option value="${esc(t.id)}">${esc(t.name || "")}</option>`).join("")}</datalist></div></div>`;
+      <datalist id="depTaskList">${(wbsData || []).filter(t => t.isLeaf).map(t => `<option value="${esc(t.id)}" data-i18n-skip>${esc(t.name || "")}</option>`).join("")}</datalist></div></div>`;
     const log = `<div class="rec-section"><div class="rec-section-title">🕒 ${I18N.t("진행 기록")} <span class="dep-check${v.warn.code === "stale" ? " is-stale" : ""}">${I18N.tf("최근 확인 {d}", { d: r.checkedAt || "-" })}</span></div>
       <div class="u-flex u-gap-8 u-ai-center"><input type="text" id="depMemoInput" class="u-flex1" placeholder="${esc(I18N.t("오늘 확인한 내용 (예: 보안 심의 6/10 상정 예정)"))}"><button type="button" class="btn btn-primary btn-sm" data-click="DepList.checkFromPanel" data-click-args="${UiEvents.args(k)}">✓ ${I18N.t("오늘 확인")}</button></div>
-      <div class="dep-log">${(r.log || []).slice(0, 20).map(x => `<div><b>${esc(String(x.at || "").slice(5, 16))}</b> ${esc(x.by || "")} · ${esc(x.text || "")}</div>`).join("")}</div></div>`;
+      <div class="dep-log">${(r.log || []).slice(0, 20).map(x => `<div><b>${esc(String(x.at || "").slice(5, 16))}</b> <span data-i18n-skip>${esc(x.by || "")} · ${esc(x.text || "")}</span></div>`).join("")}</div></div>`;
     return need + sys + tasks + log;
   }
 };

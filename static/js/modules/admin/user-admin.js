@@ -84,7 +84,7 @@ var AdminMemberList = {
     if (u.sysAdmin) return `<span class="ua-chip ua-admin">모든 프로젝트 · 관리자</span>`;
     return Object.keys(u.projectRoles || {}).filter(pid => this.projects.some(p => p.id === pid)).map(pid => {
       const a = u.projectRoles[pid];
-      return `<span class="ua-chip" title="${escapeAttr(pid)}">${escapeHtml(this.projectName(pid))} · <b>${escapeHtml(this.roleLabel(a.role))}</b> · ${escapeHtml(a.subsystem || "ALL")}</span>`;
+      return `<span class="ua-chip" title="${escapeAttr(pid)}"><span data-i18n-skip>${escapeHtml(this.projectName(pid))}</span> · <b>${escapeHtml(this.roleLabel(a.role))}</b> · <span data-i18n-skip>${escapeHtml(a.subsystem || "ALL")}</span></span>`;
     }).join("") || `<span class="ua-chip ua-none">참여 프로젝트 없음</span>`;
   },
   cellPwd(u) { return u.pwdDefault ? '<span class="status-tag tag-ready">초기(1234)</span>' : '<span class="status-tag tag-completed">변경함</span>'; },
@@ -115,7 +115,7 @@ var AdminMemberList = {
       const a = (u.projectRoles || {})[p.id];
       return `<tr data-pid="${escapeAttr(p.id)}">
         <td class="u-tc"><input type="checkbox" class="ua-join" ${a ? "checked" : ""} data-change="AdminMemberList.syncEditRows"></td>
-        <td>${escapeHtml(p.name)}${p.status === "ARCHIVED" ? ' <span class="status-tag tag-ready">사용 중지</span>' : ""}</td>
+        <td><span data-i18n-skip>${escapeHtml(p.name)}</span>${p.status === "ARCHIVED" ? ' <span class="status-tag tag-ready">사용 중지</span>' : ""}</td>
         <td><select class="ua-role">${this.ROLES.map(r => `<option value="${r}" ${(a ? a.role : "MEMBER") === r ? "selected" : ""}>${escapeHtml(this.roleLabel(r))}</option>`).join("")}</select></td>
         <td>${SubsysPicker.buttonHtml(a ? a.subsystem || "ALL" : "ALL", `data-click="AdminMemberList.pickSub" data-click-args="${UiEvents.args(p.id)}"`).replace("subsys-pick", "subsys-pick ua-sub")}</td>
       </tr>`;

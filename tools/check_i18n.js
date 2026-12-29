@@ -19,6 +19,7 @@ const KO = /[가-힣]/;
 const box = { console, window: {}, document: {}, NodeFilter: {}, WeakMap, AppStore: {}, APP_CONFIG: {} };
 vm.createContext(box);
 for (const f of ["i18n-en.js", "i18n.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/common", f), "utf-8"), box);
+box.OwnText._set = new Set(); box.OwnText._at = Infinity;   // no project data here: only texts of the program
 const I18N = vm.runInContext("I18N.lang = 'en'; I18N", box), DICT = vm.runInContext("I18N_EN", box);
 
 // 파일(보고서 · 엑셀 …)에 쓰는 글은 한국어 — 화면이 아닌 소스

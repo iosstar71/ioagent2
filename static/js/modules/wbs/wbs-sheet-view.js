@@ -55,7 +55,7 @@ Object.assign(WbsSheetEditor, {
     const set = (id, html) => { document.getElementById(id).innerHTML = html; };
     const systems = this.systems(), one = this._scope !== "ALL";
     set("wseScope", (Permission.canEditAllSubsystems() ? `<option value="ALL"${one ? "" : " selected"}>${escapeHtml(I18N.t("전체 서브시스템"))}</option>` : "")
-      + systems.map(s => `<option value="${escapeAttr(s)}"${this._scope === s ? " selected" : ""}>${escapeHtml(s)}</option>`).join(""));
+      + systems.map(s => `<option value="${escapeAttr(s)}"${this._scope === s ? " selected" : ""} data-i18n-skip>${escapeHtml(s)}</option>`).join(""));
     document.getElementById("wseLevelView").value = String(this._maxLv);
     const q = document.getElementById("wseSearch");
     if (document.activeElement !== q) q.value = this._q;
@@ -99,7 +99,7 @@ Object.assign(WbsSheetEditor, {
       if (r.level === 1 && (orig || r === this._rows[0])) return `<span class="wse-fixed">L1</span>`;
       return `<select ${on}>${[r.level === 1 ? 1 : 0, 2, 3, 4, 5].filter(Boolean).map(n => `<option value="${n}"${r.level === n ? " selected" : ""}>L${n}</option>`).join("")}</select>`;
     }
-    if (k === "system") return `<select ${on}>${this.systems().concat(this.systems().includes(r.system) ? [] : [r.system]).map(s => `<option value="${escapeAttr(s)}"${s === r.system ? " selected" : ""}>${escapeHtml(s)}</option>`).join("")}</select>`;
+    if (k === "system") return `<select ${on}>${this.systems().concat(this.systems().includes(r.system) ? [] : [r.system]).map(s => `<option value="${escapeAttr(s)}"${s === r.system ? " selected" : ""} data-i18n-skip>${escapeHtml(s)}</option>`).join("")}</select>`;
     if (!r._isLeaf && this.AUTO.includes(k)) {   // 하위로 계산하는 칸: 정리해 본 뒤에는 계산한 값, 그 전에는 「자동」
       const v = this._tidy && r._calc ? r._calc[k] : "";
       return `<span class="wse-auto-lbl${v || v === 0 ? " is-val" : ""}">${k === "weightScore" ? "-" : (v || v === 0 ? escapeHtml(String(v)) : escapeHtml(I18N.t("자동")))}</span>`;

@@ -196,7 +196,7 @@ const GanttRenderer = {
     el.className = "gantt-pm-milestone" + (isIntegrated ? " integrated" : "");
     el.style.left = `${x - 7}px`;
     el.title = I18N.tf("[{s} 마일스톤] {n} ({d})", { s: isIntegrated ? I18N.t("종합") : ms.scope, n: ms.name, d: ms.date }) + (ms.desc ? "\n" + ms.desc : "");
-    el.innerHTML = `<span class="gantt-pm-diamond${done ? " passed" : ""}">◆</span><span class="gantt-pm-label">${escapeHtml(ms.name)}</span>`;
+    el.innerHTML = `<span class="gantt-pm-diamond${done ? " passed" : ""}">◆</span><span class="gantt-pm-label" data-i18n-skip>${escapeHtml(ms.name)}</span>`;
     return el;
   },
 
@@ -208,7 +208,7 @@ const GanttRenderer = {
       const trow = this._treeRow(`
         <span class="lvl-badge lvl-${task.level}" data-gid="${escapeAttr(task.id)}">L${task.level}</span>
         <span class="u-fs-xs u-c-muted u-mr-4">[${escapeHtml(task.id)}]</span>
-        <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}">${escapeHtml(task.name)}</span>`, task.level);
+        <span class="gantt-tree-name${task.level <= 2 ? " strong" : ""}" title="${escapeHtml(task.name)}" data-i18n-skip>${escapeHtml(task.name)}</span>`, task.level);
 
       const row = this._chartRow(tl);
       if (task.pStart) {

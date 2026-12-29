@@ -72,7 +72,7 @@ var ListKit = {
     const cls = c.cls || "";
     if (c.cell) { const f = UiEvents.resolve(c.cell); return `<td class="${cls}">${f ? f.fn.call(f.owner, row, idx, key) : ""}</td>`; }
     const raw = this.val(key, row, c.k), v = raw == null ? "" : String(raw);
-    if (c.ro) { const t = escapeHtml(v || (c.dash ? "-" : "")); return `<td class="${cls}">${c.bold ? `<b>${t}</b>` : t}</td>`; }
+    if (c.ro) { const t = escapeHtml(v || (c.dash ? "-" : "")); return `<td class="${cls}" data-i18n-skip>${c.bold ? `<b>${t}</b>` : t}</td>`; }
     const dis = ro ? " disabled" : "", ch = this._change(key, row, c);
     if (c.type === "select" || c.type === "system") {
       const inner = c.type === "system" ? getSubsystemOptionsHtml(v)
@@ -176,18 +176,18 @@ var ListKit = {
     return !d || d === "ALL" || !this.filters(key).some(f => f.type === "domain") ? all : all.filter(x => WBSEngine.getSubsystemDomain(x) === d);
   },
   _options(key, f, rows) {
-    const cur = this.fv(key, f.k);
+    const cur = this.fv(key, f.k), own = f.type === "domain" || f.type === "system" || !!f.own;   // 사람이 지은 이름(도메인 · 서브시스템 · 사람)은 영어 화면에서도 그대로
     let pairs;
     if (f.type === "domain") pairs = [["ALL", I18N.t("전체 도메인")]].concat(getProjectDomains().map(x => [x, x]));
     else if (f.type === "system") pairs = [["ALL", I18N.t("전체 서브시스템 보기")]].concat(this._systems(key).map(x => [x, x]));
     else {
       const vals = this._pairs(this.opts(f)), cnt = {};
       if (f.count && rows) rows.forEach(r => { const v = this._valOf(key, f, r); cnt[v] = (cnt[v] || 0) + 1; });
-      const lab = (v, l) => I18N.t(l || "미지정") + (f.count && rows ? ` (${v === "ALL" ? rows.length : cnt[v] || 0})` : "");
+      const lab = (v, l) => (own && v !== "ALL" && l ? l : I18N.t(l || "미지정")) + (f.count && rows ? ` (${v === "ALL" ? rows.length : cnt[v] || 0})` : "");
       pairs = (f.type === "sort" ? [] : [["ALL", f.all || "전체"]]).concat(vals).map(([v, l]) => [v, lab(v, l)]);
     }
     if (cur && cur !== "ALL" && !pairs.some(([v]) => v === cur) && f.type !== "system") pairs.push([cur, cur]);
-    return pairs.map(([v, l]) => `<option value="${escapeAttr(v)}"${v === cur ? " selected" : ""}>${escapeHtml(l)}</option>`).join("");
+    return pairs.map(([v, l]) => `<option value="${escapeAttr(v)}"${v === cur ? " selected" : ""}${own && v !== "ALL" ? " data-i18n-skip" : ""}>${escapeHtml(l)}</option>`).join("");
   },
   ICON: { domain: "🗂️", system: "🏢", select: "🏷️", month: "📅", sort: "↕️" },
   LABEL: { domain: "도메인별 조회", system: "서브시스템별 조회" },

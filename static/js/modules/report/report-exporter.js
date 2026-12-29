@@ -207,7 +207,7 @@ const BackupHistoryManager = {
         const ids = [...new Set(rows.map(({ s }) => s.projectId || "DEFAULT"))];
         const label = id => { const r = rows.find(({ s }) => (s.projectId || "DEFAULT") === id); return (r && r.s.projectName) || id; };
         if (this._pickPid === undefined) this._pickPid = cur;
-        pick.innerHTML = `<option value="__ALL__">${escapeHtml(I18N.t("모든 프로젝트"))}</option>` + ids.map(id => `<option value="${escapeAttr(id)}">${escapeHtml(label(id))}</option>`).join("");
+        pick.innerHTML = `<option value="__ALL__">${escapeHtml(I18N.t("모든 프로젝트"))}</option>` + ids.map(id => `<option value="${escapeAttr(id)}" data-i18n-skip>${escapeHtml(label(id))}</option>`).join("");
         pick.value = ids.includes(this._pickPid) || this._pickPid === "__ALL__" ? this._pickPid : "__ALL__";
         if (pick.value !== "__ALL__") rows = rows.filter(({ s }) => (s.projectId || "DEFAULT") === pick.value);
       }
@@ -227,7 +227,7 @@ const BackupHistoryManager = {
       return `<tr>
         <td class="u-bold u-c-primary">${escapeHtml(s.createdAt || "")}</td>
         <td><span class="status-badge-chip chip-progress">${escapeHtml(s.actionType || "")}</span></td>
-        <td><b>${escapeHtml(s.projectName || s.projectId || "(이전 버전)")}</b>${s.targetSubsystem && s.targetSubsystem !== "ALL" ? " · " + escapeHtml(s.targetSubsystem) : ""}</td>
+        <td data-i18n-skip><b>${escapeHtml(s.projectName || s.projectId || I18N.t("(이전 버전)"))}</b>${s.targetSubsystem && s.targetSubsystem !== "ALL" ? " · " + escapeHtml(s.targetSubsystem) : ""}</td>
         <td class="u-fs-xs u-mono">${escapeHtml(s.filename || "")}</td>
         <td class="u-fs-xs">WBS ${s.wbsCount}건 · 산출물 ${s.delivCount}건 · REQ ${s.reqCount}건 · VOC ${s.vocCount}건${extra}</td>
         <td class="u-tc u-nowrap">

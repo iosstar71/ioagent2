@@ -425,19 +425,19 @@ var LockManager = {
     }
     const h = this.holder(sys);
     if (this.noCheckout(kind, sys)) return this.strictByOther(sys)
-      ? `⛔ <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.tf("{who} 님이 재편성 중 (멤버 입력도 잠금, {since}~) — 넣은 실적 · 상태는 이 브라우저에 보류했다가 체크인 뒤 저장합니다.", { who: this.who(h), since: this.hm(h.since) }))}
+      ? `⛔ <b data-i18n-skip>${escapeHtml(sys)}</b> ${escapeHtml(I18N.tf("{who} 님이 재편성 중 (멤버 입력도 잠금, {since}~) — 넣은 실적 · 상태는 이 브라우저에 보류했다가 체크인 뒤 저장합니다.", { who: this.who(h), since: this.hm(h.since) }))}
         <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`
-      : `🟢 <b>${escapeHtml(sys)}</b> ${escapeHtml(I18N.t("내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위)."))}${h ? ` · ${escapeHtml(this.who(h))} ${escapeHtml(I18N.t("편집 중"))}` : ""}
+      : `🟢 <b data-i18n-skip>${escapeHtml(sys)}</b> ${escapeHtml(I18N.t("내 담당 Task 의 실적 · 상태 칸은 체크아웃 없이 저장합니다 (행 단위)."))}${h ? ` · ${escapeHtml(this.who(h))} ${escapeHtml(I18N.t("편집 중"))}` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
     const can = Permission.canWriteSubsystem(sys);
-    if (!h) return `🟢 <b>${escapeHtml(sys)}</b> 비어 있음 ${can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(sys)}">📝 체크아웃 (편집 시작)</button>
+    if (!h) return `🟢 <b data-i18n-skip>${escapeHtml(sys)}</b> 비어 있음 ${can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(sys)}">📝 체크아웃 (편집 시작)</button>
         <label class="lk-hint" title="${escapeAttr(I18N.t("대규모 재편성(Task 삭제 · 쪼개기 · 이동) 때 — 멤버가 넣는 실적 · 상태도 체크인할 때까지 보류됩니다"))}"><input type="checkbox" class="lk-strict"> ${escapeHtml(I18N.t("멤버 입력도 잠금"))}</label>` : `<span class="lk-hint">담당이 아니어서 읽기만 할 수 있습니다.</span>`}
       ${this.required() && can ? `<span class="lk-hint">체크아웃해야 저장할 수 있습니다.</span>` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
-    if (this.mine(sys)) return `📝 <b>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
+    if (this.mine(sys)) return `📝 <b data-i18n-skip>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
       <button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([sys])}">✅ 체크인 (저장 · 잠금 해제)</button>
       <button class="btn btn-sm" data-btn="warn" data-click="LockManager.cancel" data-click-args="${UiEvents.args([sys])}">↩️ 체크아웃 취소</button>`;
-    return `⛔ <b>${escapeHtml(sys)}</b> ${escapeHtml(this.who(h))} 님이 편집 중 (${this.hm(h.since)}~ · 마지막 활동 ${this.hm(h.lastAt)}) — 읽기만 할 수 있습니다.
+    return `⛔ <b data-i18n-skip>${escapeHtml(sys)}</b> ${escapeHtml(this.who(h))} 님이 편집 중 (${this.hm(h.since)}~ · 마지막 활동 ${this.hm(h.lastAt)}) — 읽기만 할 수 있습니다.
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>
       ${this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="LockManager.forceRelease" data-click-args="${UiEvents.args(sys)}">🔓 강제 해제</button>` : ""}`;
   },
@@ -500,7 +500,7 @@ var LockManager = {
       const act = !h ? (can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(s)}">📝 체크아웃</button>` : "-")
         : this.mine(s) ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([s])}">✅ 체크인</button> <button class="btn btn-sm" data-btn="warn" data-click="LockManager.cancel" data-click-args="${UiEvents.args([s])}">↩️ 취소</button>`
         : (this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="LockManager.forceRelease" data-click-args="${UiEvents.args(s)}">🔓 강제 해제</button>` : "-");
-      return `<tr><td><b>${escapeHtml(s)}</b></td>
+      return `<tr><td><b data-i18n-skip>${escapeHtml(s)}</b></td>
         <td>${!h ? `<span class="status-badge-chip chip-ready">비어 있음</span>` : this.mine(s) ? `<span class="status-badge-chip chip-progress">내가 편집 중</span>` : `<span class="status-badge-chip chip-delayed">편집 중</span>`}</td>
         <td>${h ? escapeHtml(this.who(h)) + (h.memo ? `<div class="mt-desc">${escapeHtml(h.memo)}</div>` : "") : ""}</td>
         <td>${h ? `${escapeHtml(this.hm(h.since))} ~ / 활동 ${escapeHtml(this.hm(h.lastAt))}` : ""}</td>

@@ -143,14 +143,14 @@ var SimpleDashboardV2 = {
           <label class="u-bold">🗂️ 도메인:</label>
           <select data-v2-${prefix}-filter="domain">
             <option value="ALL">전체 도메인</option>
-            ${domains.map(d => `<option value="${esc(d)}"${filter.domain === d ? " selected" : ""}>${esc(d)}</option>`).join("")}
+            ${domains.map(d => `<option value="${esc(d)}"${filter.domain === d ? " selected" : ""} data-i18n-skip>${esc(d)}</option>`).join("")}
           </select>
         </div>` : ""}
         <div class="filter-item">
           <label class="u-bold">🏢 서브시스템:</label>
           <select data-v2-${prefix}-filter="system">
             <option value="ALL">전체 서브시스템 (${sysOpts.length})</option>
-            ${sysOpts.map(s => `<option value="${esc(s)}"${filter.system === s ? " selected" : ""}>${esc(s)}</option>`).join("")}
+            ${sysOpts.map(s => `<option value="${esc(s)}"${filter.system === s ? " selected" : ""} data-i18n-skip>${esc(s)}</option>`).join("")}
           </select>
         </div>
         ${extraRightHtml || ""}
@@ -176,8 +176,8 @@ var SimpleDashboardV2 = {
         <div class="hero-row">
           <div class="hero-main">
             <span class="hero-status" data-level="${level}" title="${ruleTip}">${statusLabel}</span>
-            <h2 class="hero-title">${esc(projName)}</h2>
-            <div class="hero-meta">공정 기준일: <b>${esc(refDate)}${dayTxt ? ` (${dayTxt})` : ""}</b> | 대상: <b>${esc(wkLabel)}</b> | 총괄 PM: <b>${esc(pmName)}</b></div>
+            <h2 class="hero-title" data-i18n-skip>${esc(projName)}</h2>
+            <div class="hero-meta">공정 기준일: <b>${esc(refDate)}${dayTxt ? ` (${dayTxt})` : ""}</b> | 대상: <b>${esc(wkLabel)}</b> | 총괄 PM: <b data-i18n-skip>${esc(pmName)}</b></div>
           </div>
           <div class="hero-kpi">
             <div class="hero-rate-box">
@@ -237,8 +237,8 @@ var SimpleDashboardV2 = {
       const sDel = sLeaves.filter(t => this._isWbsDelayed(t, refDate)).length;
       const sDone = sLeaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length;
       return `<tr>
-        <td class="u-tl"><b>${esc(this._domOf(sys) || "-")}</b></td>
-        <td class="u-tl"><b>${esc(sys)}</b></td>
+        <td class="u-tl" data-i18n-skip><b>${esc(this._domOf(sys) || "-")}</b></td>
+        <td class="u-tl"><b data-i18n-skip>${esc(sys)}</b></td>
         <td>${sLeaves.length}건 (완료 ${sDone})</td>
         <td>${swp.plan}%</td>
         <td><b>${swp.actual}%</b></td>
@@ -266,7 +266,7 @@ var SimpleDashboardV2 = {
       <div class="card u-mb-12">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>📈 공정 S-커브 (계획 vs 실적 추이)</span>
-          <span class="u-fs-xs u-c-muted">조회 범위: ${whole ? "프로젝트 전체" : esc(f.system !== "ALL" ? f.system : f.domain)}</span>
+          <span class="u-fs-xs u-c-muted"><span>조회 범위:</span> ${whole ? "<span>프로젝트 전체</span>" : `<span data-i18n-skip>${esc(f.system !== "ALL" ? f.system : f.domain)}</span>`}</span>
         </div>
         <div class="sd-chart-box">
           <canvas class="sd-chart-canvas" id="scurveV2Canvas"></canvas>
@@ -302,10 +302,10 @@ var SimpleDashboardV2 = {
     `;
     // 목록 공통 엔진 (줄이 많으면 보이는 부분만 · 찾기)
     if (document.getElementById("v2DelayTaskBody")) VList.render("v2DelayTaskBody", delayed, { key: t => t.id, row: t => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="tab-wbs" data-v2-key="${esc(t.id)}">
-                    <td><b>${esc(t.system || "-")}</b></td>
+                    <td data-i18n-skip><b>${esc(t.system || "-")}</b></td>
                     <td><code>${esc(t.id || "-")}</code></td>
-                    <td class="u-tl">${esc(t.name || "-")}</td>
-                    <td>${esc(Who.name(t.owner) || "-")}</td>
+                    <td class="u-tl" data-i18n-skip>${esc(t.name || "-")}</td>
+                    <td data-i18n-skip>${esc(Who.name(t.owner) || "-")}</td>
                     <td>${esc(t.pEnd || "-")}</td>
                     <td><span class="ai-due is-late">${t.overdueDays > 0 ? `D+${t.overdueDays} 종료초과` : `진척 ${t.progGap}%p 지연`}</span></td>
                     <td>${Math.round(parseFloat(t.pProg) || 0)}% / <b>${Math.round(parseFloat(t.aProg) || 0)}%</b></td>
@@ -471,7 +471,7 @@ var SimpleDashboardV2 = {
       const totDel = srDel + svDel + sdDel + saDel;
       subsysDelayTotal += totDel;
       return `<tr>
-        <td class="u-tl"><b>${esc(sys)}</b></td>
+        <td class="u-tl"><b data-i18n-skip>${esc(sys)}</b></td>
         <td>${srDone}/${sr.length} (${pct(srDone, sr.length)}%)${srDel ? ` · <b class="u-c-danger">지연 ${srDel}</b>` : ""}</td>
         <td>미결 ${svOpen}/${sv.length}${svDel ? ` · <b class="u-c-danger">지연 ${svDel}</b>` : ""}</td>
         <td>미결 ${sdOpen}/${sd.length}${sdSev ? ` · <b class="u-c-danger">심각 ${sdSev}</b>` : ""}${sdDel ? ` · <b class="u-c-danger">지연 ${sdDel}</b>` : ""}</td>
@@ -507,7 +507,7 @@ var SimpleDashboardV2 = {
     const esc = this._esc.bind(this), openPatch = !!this._opsSecOpen.patch;
     const wk = PatchList.forWeek(null, null, systems);
     const rowFn = arr => arr.length
-      ? arr.map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b>${esc(r.system || "-")}</b></td><td class="u-tl">${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
+      ? arr.map(r => `<tr><td class="u-tc">${esc(r.patchDate || "-")}</td><td class="u-tc"><b data-i18n-skip>${esc(r.system || "-")}</b></td><td class="u-tl" data-i18n-skip>${esc(r.title || "-")}</td><td class="u-tc">${esc(PatchList.formatTargets(r.targets))}</td><td class="u-tc">${esc(r.status || "진행전")}</td></tr>`).join("")
       : `<tr><td colspan="5" class="u-tc u-c-muted u-p-12">해당 패치 항목이 없습니다.</td></tr>`;
     return `
       <div class="card u-mt-12 wr-sec-card${openPatch ? "" : " is-collapsed"}" data-ops-sec="patch">
@@ -572,10 +572,10 @@ var SimpleDashboardV2 = {
     // 목록 공통 엔진 (줄이 많으면 보이는 부분만 · 찾기)
     if (document.getElementById("v2DelayAllBody")) VList.render("v2DelayAllBody", filteredDelays, { key: x => `${x.kind}:${x.key || x.id}`, row: x => `<tr class="u-pointer" data-v2-act="go-tab" data-v2-tab="${esc(x.tab)}" data-v2-key="${esc(x.key || x.id)}">
                       <td><b>${esc(x.kind)}</b></td>
-                      <td>${esc(x.system)}</td>
+                      <td data-i18n-skip>${esc(x.system)}</td>
                       <td><code>${esc(x.id)}</code></td>
-                      <td class="u-tl">${esc(x.title)}</td>
-                      <td>${esc(x.who)}</td>
+                      <td class="u-tl" data-i18n-skip>${esc(x.title)}</td>
+                      <td data-i18n-skip>${esc(x.who)}</td>
                       <td>${esc(x.dueDate)}</td>
                       <td><span class="ai-due is-late">${esc(x.delayLabel)}</span></td>
                       <td>${esc(x.judge)}</td>

@@ -108,7 +108,7 @@ Object.assign(WeeklyReportManager, {
     const firstSum = String(rep.currentWeekSummary || rep.nextWeekSummary || rep.issuesNotes || "").trim().split(/\r?\n/)[0] || "";
     const shortSum = firstSum.length > 36 ? firstSum.slice(0, 36) + "…" : firstSum;
     setB("summary", sumParts.length
-      ? `${sumParts.join("·")} (${sumParts.length}/3)${shortSum ? ` · ${escapeHtml(shortSum)}` : ""}`
+      ? `${sumParts.join("·")} (${sumParts.length}/3)${shortSum ? ` · <span data-i18n-skip>${escapeHtml(shortSum)}</span>` : ""}`
       : "미작성");
     // 2. 금주 실적
     const curArr = rep.currentWeekTasks || [];
@@ -133,7 +133,7 @@ Object.assign(WeeklyReportManager, {
       if (!list || !list.length) return "0건";
       const t0 = String(list[0].title || "").trim();
       const shortT = t0.length > 18 ? t0.slice(0, 18) + "…" : t0;
-      return list.length === 1 ? `1건 · ${escapeHtml(shortT)}` : `${list.length}건 · ${escapeHtml(shortT)} 외 ${list.length - 1}`;
+      return list.length === 1 ? `1건 · <span data-i18n-skip>${escapeHtml(shortT)}</span>` : `${list.length}건 · <span data-i18n-skip>${escapeHtml(shortT)}</span> ${I18N.tf("외 {n}", { n: list.length - 1 })}`;
     };
     if (s.curMtgs !== undefined) setB("curMeetings", fmtMtg(s.curMtgs));
     if (s.nxtMtgs !== undefined) setB("nxtMeetings", fmtMtg(s.nxtMtgs));
@@ -169,7 +169,7 @@ Object.assign(WeeklyReportManager, {
     const opt = (v, label) => `<option value="${escapeHtml(v)}">${escapeHtml(label)}</option>`;
     sel.innerHTML =
       opt("ALL|", "📊 종합 (전체)") +
-      `<optgroup label="서브시스템별">${getAllSubsystemNames().map(s => opt(`SYS|${s}`, `🔧 ${s}`)).join("")}</optgroup>`;
+      `<optgroup label="서브시스템별">${getAllSubsystemNames().map(s => `<option value="${escapeHtml(`SYS|${s}`)}" data-i18n-skip>🔧 ${escapeHtml(s)}</option>`).join("")}</optgroup>`;
     sel.value = `${this.scope || "ALL"}|${this.scopeValue || ""}`;
   },
 
@@ -180,7 +180,7 @@ Object.assign(WeeklyReportManager, {
     return `<tr class="wr-list-row ${isCur ? "active" : ""}" data-click="WeeklyReportManager.openUnit" data-click-args="${arg}">
       <td>${escapeHtml(weekLabel)}</td>
       <td>${sc.scope === "ALL" ? "📊 " : sc.scope === "DOMAIN" ? "🏢 " : "🔧 "}${escapeHtml(this.scopeLabel(sc.scope, sc.value))}${mine ? " ⭐" : ""}</td>
-      <td>${escapeHtml(r ? (r.author || "-") : "-")}</td>
+      <td data-i18n-skip>${escapeHtml(r ? (r.author || "-") : "-")}</td>
       <td class="u-tc">${status}</td>
       <td class="u-tc">${r ? `${(r.currentWeekTasks || []).length} / ${(r.nextWeekTasks || []).length}` : "-"}</td>
       <td class="u-fs-xs">${escapeHtml(r ? (r.updatedAt || "-") : "-")}</td>
@@ -289,11 +289,11 @@ Object.assign(WeeklyReportManager, {
     const isMulti = lines.length > 1;
     const firstLine = lines[0] || "";
     const sysCell = t.manual
-      ? `<select class="u-fs-xs wr-sel-sys" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""}>${escapeHtml(sy)}</option>`).join("")}</select>`
-      : `<span class="badge u-bg-main u-c-sub">${escapeHtml(t.system)}</span>`;
+      ? `<select class="u-fs-xs wr-sel-sys" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "system", "$value")}">${this.scopeSystems(this.scope, this.scopeValue).map(sy => `<option value="${escapeHtml(sy)}" ${sy === t.system ? "selected" : ""} data-i18n-skip>${escapeHtml(sy)}</option>`).join("")}</select>`
+      : `<span class="badge u-bg-main u-c-sub" data-i18n-skip>${escapeHtml(t.system)}</span>`;
     const nameCell = t.manual
       ? `<input type="text" class="wr-manual-name u-w100 u-fs-xs u-bold" maxlength="200" value="${escapeHtml(t.name || "")}" placeholder="보고 항목명 입력" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "name", "$value")}">`
-      : escapeHtml(t.name);
+      : `<span data-i18n-skip>${escapeHtml(t.name)}</span>`;
     const sched = t.manual
       ? `<input type="date" class="wr-in-date" value="${escapeHtml(t.pEnd || "")}" title="목표일 (선택)" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "pEnd", "$value")}">`
       : `<span class="u-c-sub u-nowrap u-bg-main u-r-3 u-bd wr-date-chip">📅 ${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}</span>`;
@@ -309,7 +309,7 @@ Object.assign(WeeklyReportManager, {
     // 담당자: WBS 과업은 WBS 담당자(보고서에 함께 저장), 직접 입력 항목은 입력
     const ownerCell = t.manual
       ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(Who.name(t.owner) || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "owner", "$value")}">`
-      : `<span class="wr-owner">${escapeHtml(Who.name(t.owner) || "-")}</span>`;
+      : `<span class="wr-owner" data-i18n-skip>${escapeHtml(Who.name(t.owner) || "-")}</span>`;
     const remove = ButtonStandard.takeOff("WeeklyReportManager.removeItem", UiEvents.args(kind, t.id), "이 항목을 보고서에서 빼기");
     const wbsCell = t.manual ? `<span class="wr-manual-tag">직접입력</span>` : `<strong>${escapeHtml(t.wbsId)}</strong>`;
     const lvl = t.manual ? "-" : `L${t.level || 4}`;
@@ -442,7 +442,7 @@ Object.assign(WeeklyReportManager, {
           const openList = vOpen.slice(0, 2).map(x => `[VOC] ${x.title || x.id}`)
             .concat(dOpen.slice(0, 2).map(x => `[결함] ${x.title || x.id}`));
           return `<tr>
-            <td class="u-tc"><b>${escapeHtml(sys)}</b></td>
+            <td class="u-tc"><b data-i18n-skip>${escapeHtml(sys)}</b></td>
             <td class="u-tc">${rDone} / ${rProg} / ${rS.length}건</td>
             <td class="u-tc">${vDone} / <b class="${vOpen.length ? "u-c-danger" : ""}">${vOpen.length}</b> / ${vS.length}건</td>
             <td class="u-tc">${dDone} / <b class="${dOpen.length ? "u-c-danger" : ""}">${dOpen.length}</b> / ${dS.length}건</td>
@@ -460,8 +460,8 @@ Object.assign(WeeklyReportManager, {
       const mkRows = (arr, emptyMsg) => arr.length
         ? arr.map(p => `<tr>
             <td class="u-tc">${escapeHtml(p.patchDate || "-")}</td>
-            <td class="u-tc"><b>${escapeHtml(p.system || "-")}</b></td>
-            <td class="u-tl">${escapeHtml(p.title || "-")}</td>
+            <td class="u-tc"><b data-i18n-skip>${escapeHtml(p.system || "-")}</b></td>
+            <td class="u-tl" data-i18n-skip>${escapeHtml(p.title || "-")}</td>
             <td class="u-tc">${escapeHtml(PatchList.formatTargets(p.targets))}</td>
             <td class="u-tc">${escapeHtml(p.status || "진행전")}</td>
           </tr>`).join("")
@@ -484,10 +484,10 @@ Object.assign(WeeklyReportManager, {
       row: (m, i) => `<tr>
         <td class="u-tc">${i + 1}</td>
         <td class="u-tc">${MeetingList.cellSys(m)}</td>
-        <td><strong>${escapeHtml(m.title || "")}</strong></td>
+        <td><strong data-i18n-skip>${escapeHtml(m.title || "")}</strong></td>
         <td class="u-tc u-fs-xs">${escapeHtml(`${m.date || ""} (${m.startTime || ""}~${m.endTime || ""})`)}</td>
-        <td class="u-tc u-fs-xs">${escapeHtml(`${Who.name(m.host) || "-"} / ${m.location || "-"}`)}</td>
-        <td class="u-fs-xs ${cls}">${cell(m)}</td>
+        <td class="u-tc u-fs-xs" data-i18n-skip>${escapeHtml(`${Who.name(m.host) || "-"} / ${m.location || "-"}`)}</td>
+        <td class="u-fs-xs ${cls}" data-i18n-skip>${cell(m)}</td>
       </tr>`,
       after: st => MeetingList.paintSys(st)
     });

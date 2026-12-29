@@ -380,7 +380,7 @@ var WbsWeight = {
     const phaseRows = phases.map(t => {
       const idx = data.indexOf(t), msg = warn.get(t) || "";
       return `<tr class="${(t.level || 1) === 1 ? "wwt-l1" : ""}">
-        <td class="u-tc">${esc(t.system)}</td><td class="u-tc">L${t.level || 1}</td><td>${esc(t.name)}</td>
+        <td class="u-tc" data-i18n-skip>${esc(t.system)}</td><td class="u-tc">L${t.level || 1}</td><td data-i18n-skip>${esc(t.name)}</td>
         <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.1" value="${esc(t.weight)}" placeholder="1" data-wwt-phase="${idx}"${(t.level || 1) === 1 ? "" : ` readonly title="${escapeAttr(this.phaseTip())}"`} class="wbs-in-w${msg ? " weight-warn" : ""}"></td>
         <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td>
         <td class="wwt-msg">${esc(msg)}</td></tr>`;
@@ -391,7 +391,7 @@ var WbsWeight = {
       const idx = data.indexOf(t);
       return `<tr>
         <td class="u-tc"><input type="checkbox" class="wwt-long-chk" data-wwt-chk="${idx}" checked></td>
-        <td class="u-tc"><b>${esc(t.system)}</b></td><td class="u-tc"><code>${esc(t.id)}</code></td><td>${esc(t.name)}</td>
+        <td class="u-tc"><b data-i18n-skip>${esc(t.system)}</b></td><td class="u-tc"><code>${esc(t.id)}</code></td><td data-i18n-skip>${esc(t.name)}</td>
         <td class="u-tr wbs-num-cell">${t._effDays || 1}</td>
         <td class="u-tr wbs-num-cell"><input type="number" min="0" step="0.25" value="${WBSEngine.scoreOf(t).toFixed(2)}" data-wwt-idx="${idx}" class="wbs-in-w wbs-in-score"></td>
         <td class="u-tr wbs-num-cell">${(t._adjPct || 0).toFixed(2)}%</td></tr>`;

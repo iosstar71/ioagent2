@@ -169,7 +169,7 @@ var StaffList = {
       const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="StaffList.onInfo" data-change-args='["$this"]'`;
       if (c.k === "subsystem") {
         const opts = [""].concat(subs.includes(r.subsystem) || !r.subsystem ? [] : [r.subsystem]).concat(subs);
-        return `<td rowspan="2" class="stf-info"><select class="stf-sel" ${a}>${opts.map(o => `<option value="${escapeAttr(o)}"${o === (r.subsystem || "") ? " selected" : ""}>${escapeHtml(o || "-")}</option>`).join("")}</select></td>`;
+        return `<td rowspan="2" class="stf-info"><select class="stf-sel" ${a}>${opts.map(o => `<option value="${escapeAttr(o)}"${o === (r.subsystem || "") ? " selected" : ""} data-i18n-skip>${escapeHtml(o || "-")}</option>`).join("")}</select></td>`;
       }
       if (c.k === "inDate" || c.k === "outDate") return `<td rowspan="2" class="stf-info"><input type="date" class="stf-date" value="${escapeAttr(r[c.k] || "")}" ${a}></td>`;
       const extra = c.k === "name" ? `<div class="stf-emp${this.isTbd(r) ? " is-tbd" : ""}">${escapeHtml(this.isTbd(r) ? this.TBD : r.empNo || I18N.t("멤버 아님"))}</div>` : "";

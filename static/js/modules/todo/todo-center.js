@@ -242,7 +242,7 @@ var TodoCenter = {
       return `<li class="todo-item${t.done ? " done" : ""}">
         <input type="checkbox" class="todo-check" ${t.done ? "checked" : ""} data-change="TodoCenter.toggle" data-change-args="${A(t.id)}" aria-label="완료">
         <span class="todo-pri pri-${escapeAttr(t.priority || "M")}" title="중요도 ${escapeAttr(this.PRI[t.priority] || "보통")}"></span>
-        <span class="todo-title">${escapeHtml(t.title).replace(/\n/g, "<br>")}</span>
+        <span class="todo-title" data-i18n-skip>${escapeHtml(t.title).replace(/\n/g, "<br>")}</span>
         ${link}
         ${t.done ? `<span class="todo-due none">${escapeHtml(t.doneAt || "")} 완료</span>` : this.due(t.dueDate)}
         <span class="todo-actions">
@@ -316,7 +316,7 @@ var TodoCenter = {
                   ${g.items.length ? `<ul class="todo-auto-list">${g.items.slice(0, 6).map(i => `
                     <li>
                       <button type="button" class="todo-auto-main" data-click="TodoCenter.openLink" data-click-args="${A(i.type, String(i.id))}">
-                        <span class="todo-auto-name">${escapeHtml(i.title)}</span><span class="todo-auto-sub">${escapeHtml(i.sub)}</span></button>
+                        <span class="todo-auto-name" data-i18n-skip>${escapeHtml(i.title)}</span><span class="todo-auto-sub">${escapeHtml(i.sub)}</span></button>
                       ${i.tag ? `<span class="todo-gap">${escapeHtml(i.tag)}</span>` : this.due(i.dueDate)}
                       <button type="button" class="todo-icon" data-click="TodoCenter.fromAuto" data-click-args="${A(i.k)}" title="내 할 일로 담기" aria-label="내 할 일로 담기">＋</button>
                       <button type="button" class="todo-icon" data-click="TodoCenter.hide" data-click-args="${A(i.k)}" title="7일 동안 숨기기" aria-label="7일 동안 숨기기">⤫</button>

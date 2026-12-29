@@ -4,7 +4,9 @@
 //  - 화면의 메뉴·제목·설명·버튼·안내 문구를 사전(I18N_EN) 기반으로 번역합니다.
 //  - 작업 데이터(WBS 과업명, 요구사항, 회의록 등 작업자가 입력한 값)는 번역하지 않습니다.
 //      · 입력 상자(input/textarea)의 값은 번역 대상이 아님
-//      · data-i18n-skip 속성이 있는 영역은 번역 제외
+//      · data-i18n-skip 속성이 있는 영역은 번역 제외 — 사람이 입력한 값을 그리는 자리에는 꼭 붙임
+//        (값이 "text" 이면 글자만 제외하고 title · placeholder 는 번역: 글자 입력칸)
+//      · 문장 속에 낀 값(알림 · 풍선말)은 OwnText 가 자료에 있는 이름인지 보고 그대로 둠
 //  - 동적으로 그려지는 화면은 MutationObserver 로 자동 번역
 //  - 언어는 작업자별 설정(projectUsers[].lang)이며 작업자 선택 화면에서 선택합니다.
 //  ※ 사전은 js/i18n-en.js (I18N_EN) 에 정의
@@ -50,7 +52,8 @@ var I18N = {
   // 틀에 채운 값: 사전에 그대로 있는 말(상태 · 사유 · 유형 이름 등)이면 영어로 — " · " 로 이은 값은 조각마다. 자료(이름 · 제목)는 그대로
   _fill(v) {
     const d = this.dict();
-    const has = x => Object.prototype.hasOwnProperty.call(d, x);
+    const has = x => Object.prototype.hasOwnProperty.call(d, x) && !OwnText.has(x);
+    if (OwnText.has(v)) return v;
     if (has(v)) return d[v];
     // "지연 40%" 처럼 사전의 말 + 숫자도 (선행 Task 상태 등)
     return String(v).split(" · ").map(x => has(x) ? d[x] : x.replace(/^(.+) (-?\d+(?:\.\d+)?%)$/, (m, w, n) => has(w) ? `${d[w]} ${n}` : m)).join(" · ");
@@ -98,11 +101,11 @@ var I18N = {
     const trimmed = raw.replace(/\s+/g, " ").trim();
     let out = this.dict()[trimmed];
     if (out === undefined && /\S\s*\n\s*\S/.test(raw)) {   // 여러 줄 설명은 줄마다 (줄이 모두 번역되지 않으면 한 문장인지 먼저 봄)
-      const src = raw.trim().split("\n"), lines = src.map(l => this.t(l, usePhrases));
-      if (lines.every((l, i) => l !== src[i] || !/[가-힣]/.test(l))) out = lines.join("\n");
+      const src = raw.trim().split("\n"), lines = src.map(l => OwnText.has(l.trim()) ? l : this.t(l, usePhrases));
+      if (lines.every((l, i) => l !== src[i] || !/[가-힣]/.test(l) || OwnText.has(l.trim()))) out = lines.join("\n");
       else { out = this._lookup(trimmed); if (out === undefined) out = lines.join("\n"); }
     }
-    if (out === undefined) out = this._lookup(trimmed);
+    if (out === undefined) out = this._lookup(trimmed, usePhrases);
     if (out === undefined && usePhrases) out = this._phraseTranslate(trimmed);
     if (out === undefined || out === trimmed) return raw;
     const lead = raw.match(/^\s*/)[0];
@@ -126,7 +129,7 @@ var I18N = {
     return (this._bareMap = out);
   },
 
-  _lookup(s) {
+  _lookup(s, usePhrases) {
     const d = this.dict();
     if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
     const b = this._bare();
@@ -144,24 +147,26 @@ var I18N = {
     // "오류 메시지: 상세" 형태 → 앞부분만 사전 번역
     const idx = s.indexOf(": ");
     if (idx > 0) {
-      const head = s.slice(0, idx + 1), word = s.slice(0, idx), rest = () => " " + this.t(s.slice(idx + 2), true);
+      const head = s.slice(0, idx + 1), word = s.slice(0, idx), rest = () => { const r = s.slice(idx + 2); return " " + (OwnText.has(r) ? r : this.t(r, usePhrases)); };
       if (Object.prototype.hasOwnProperty.call(d, head)) return d[head] + rest();
       if (Object.prototype.hasOwnProperty.call(d, word)) return d[word] + ":" + rest();
     }
     // " · " 로 이은 말 — 조각이 모두 사전에 있을 때만 (입력한 이름을 반쯤 번역하지 않게)
     if (s.includes(" · ")) {
-      const parts = s.split(" · ").map(x => /[가-힣]/.test(x) ? this._lookup(x) : x);
-      if (parts.every(x => x !== undefined && !/[가-힣]/.test(x))) return parts.join(" · ");
+      const own = x => OwnText.has(x), src = s.split(" · "), parts = src.map(x => /[가-힣]/.test(x) && !own(x) ? this._lookup(x) : x);
+      if (!src.every(own) && parts.every((x, i) => own(src[i]) || (x !== undefined && !/[가-힣]/.test(x)))) return parts.join(" · ");
     }
     return undefined;
   },
 
   _phraseTranslate(text) {
-    let out = text;
+    // 문장 속에 낀 이름(Task · 산출물 …)은 자리표로 바꿔 두었다가 되돌림 — 이름의 낱말이 용어로 바뀌지 않게
+    const own = OwnText.within(text);
+    let out = own.reduce((s, x, i) => s.split(x).join(`\u0001${i}\u0002`), text);
     for (const [ko, en] of this.phrases()) {
       if (out.indexOf(ko) !== -1) out = out.split(ko).join(en);
     }
-    return out;
+    return own.length ? out.replace(/\u0001(\d+)\u0002/g, (m, i) => own[i]) : out;
   },
 
   // ---- DOM 번역 ----
@@ -200,7 +205,7 @@ var I18N = {
   },
 
   _translateAttrs(el) {
-    if (el.closest && el.closest("[data-i18n-skip]")) return;
+    if (el.closest && el.closest('[data-i18n-skip]:not([data-i18n-skip="text"])')) return;
     this.ATTRS.forEach(a => {
       const v = el.getAttribute && el.getAttribute(a);
       if (!v || !/[가-힣]/.test(v)) return;
@@ -278,3 +283,34 @@ var I18N = {
   }
 };
 window.I18N = I18N;
+
+// 사람이 입력한 이름 · 제목 · 글 (문장 속에 낀 값이 사전의 말과 같아도 번역하지 않게). 상태 · 역할처럼 프로그램이 정한 말은 뺌
+//  번역할 때만 쓰므로 영어 화면에서 처음 필요할 때 모으고, 2초가 지나면 다시 모음 (고칠 때마다 알릴 필요가 없게)
+var OwnText = {
+  FIELDS: ["name", "title", "desc", "detail", "domain", "domains", "projectName", "system", "subsystem", "pm", "owner", "requester", "host", "author", "dept", "company",
+    "location", "output", "content", "action", "note", "reason", "cause", "party", "partyContact", "summary", "decision", "discussion"],
+  _at: 0, _set: null,
+  _codes() { return new Set(Object.keys(STATUS_TAG).concat(Object.keys(AuthManager.ROLE_LABELS || {}).map(r => AuthManager.roleLabel(r)))); },
+  all() {
+    if (this._set && Date.now() - this._at < 2000) return this._set;
+    const set = new Set(), codes = this._codes();
+    const add = v => { const t = v.replace(/\s+/g, " ").trim(); if (t.length > 1 && /[가-힣]/.test(t) && !codes.has(t)) set.add(t); };
+    const walk = v => {
+      if (Array.isArray(v)) return v.forEach(walk);
+      if (!v || typeof v !== "object") return;
+      Object.keys(v).forEach(k => {
+        const x = v[k];
+        if (x && typeof x === "object" && !(Array.isArray(x) && typeof x[0] === "string")) return walk(x);
+        if (this.FIELDS.indexOf(k) !== -1) [].concat(x).forEach(y => { if (typeof y === "string") add(y); });
+      });
+    };
+    // 주간보고 스냅샷은 프로그램이 만든 문장이 섞여 있고 이름은 모두 원본 자료에 있음
+    DataRegistry.KEYS.filter(k => k !== "weeklyReportsData" && k !== "historyData").forEach(k => walk(DataRegistry.get(k)));
+    ProjectContext.localList().forEach(p => add(String(p.name || "")));
+    this._at = Date.now();
+    return (this._set = set);
+  },
+  has(v) { return typeof v === "string" && /[가-힣]/.test(v) && this.all().has(v); },
+  within(text) { return [...this.all()].filter(x => text.indexOf(x) !== -1).sort((a, b) => b.length - a.length); }
+};
+window.OwnText = OwnText;
