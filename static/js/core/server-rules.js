@@ -13,22 +13,33 @@ var ServerRules = {
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
 
   // 저장 때 붙이는 값: 새 행의 등록자(regBy, 바꿀 수 없음) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
-  //  바뀜 = "_" 로 시작하지 않는 칸이 하나라도 다름 (새 행 포함, 계산 값 volatile · 다시 매긴 WBS 번호는 빼고). 안 바뀐 행은 저장본의 _upd · _updBy 그대로
+  //  바뀜 = "_" 로 시작하지 않는 칸이 하나라도 다름 (새 행 포함, 계산 값 volatile · 프로그램이 채우는 연결 키 · 다시 매긴 WBS 번호는 빼고 — 선행 · 관련 Task 는 _linkSig). 안 바뀐 행은 저장본의 _upd · _updBy 그대로
   stamp(key, user, incoming, stored, now) {
     if (!incoming || typeof incoming !== "object") return incoming;
     const def = DATASETS[key] || {}, name = String(user.name || ""), emp = String(user.empNo || "");
-    const prevOf = this._prevRow(this._list(incoming), this._list(stored)), skip = new Set((def.volatile || []).concat(key === "wbsData" ? ["id"] : []));
+    const prevOf = this._prevRow(this._list(incoming), this._list(stored)), link = this.LINKS[key] || [];
+    const skip = new Set((def.volatile || []).concat(this.AUTO, key === "wbsData" ? ["id"] : [], link[0] || []));
     this._list(incoming).forEach(r => {
       if (!r || typeof r !== "object") return;
       const prev = prevOf(r);
       if (!prev && !r.regBy && def.reg) r.regBy = emp;
       else if (prev && prev.regBy && r.regBy !== prev.regBy) r.regBy = prev.regBy;
       if (key === "wbsData" && prev && this.ACTUAL_FIELDS.some(f => !this._same(r[f], prev[f]))) { r.aBy = name; r.aAt = now; }
-      const changed = !prev || [...new Set(Object.keys(r).concat(Object.keys(prev)))].some(f => f[0] !== "_" && !skip.has(f) && !this._same(r[f], prev[f]));
+      const changed = !prev || [...new Set(Object.keys(r).concat(Object.keys(prev)))].some(f => f[0] !== "_" && !skip.has(f) && !this._same(r[f], prev[f])) || !this._sameLink(r, prev, link);
       if (def.stamp && changed) { r._upd = now; r._updBy = name || emp; }
       else if (prev) ["_upd", "_updBy"].forEach(f => { if (f in prev) r[f] = prev[f]; else delete r[f]; });
     });
     return incoming;
+  },
+
+  AUTO: ["reqUid", "predUids", "taskUids"],                                   // 프로그램이 채우는 연결 키 (서버 store.AUTO_LINK_KEYS)
+  LINKS: { wbsData: ["pred", "predUids"], dependencyData: ["tasks", "taskUids"] },   // Task 를 번호로 적는 칸 · 그 고유 키 (서버 store.LINKS)
+  // 번호가 밀려 글자만 바뀐 연결은 같은 것: 두 쪽 모두 고유 키가 있으면 키 + 관계 종류 · 여유일로, 없으면 글자로 견줌
+  _sameLink(a, b, link) {
+    if (!link.length) return true;
+    const parts = r => String(r[link[0]] || "").split(/[,;\s]+/).filter(Boolean), keyed = r => Array.isArray(r[link[1]]) && r[link[1]].length === parts(r).length;
+    const byKey = keyed(a) && keyed(b), sig = r => { const ids = this._ids(r[link[0]]); return parts(r).map((p, i) => byKey ? r[link[1]][i] + p.slice(ids[i].length) : p).join(); };
+    return sig(a) === sig(b);
   },
 
   // 저장본의 같은 행: 고유 키(_uid) 먼저, 없으면 번호 — WBS 번호는 줄을 끼우면 밀리므로 번호만 보면 다른 Task 와 비교됨

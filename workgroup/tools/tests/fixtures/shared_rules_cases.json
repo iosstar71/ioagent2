@@ -1499,6 +1499,238 @@
      "A": 1
     }
    ]
+  },
+  {
+   "fn": "stamp",
+   "name": "a predecessor whose number only moved, or a link key filled in by the program, is not an edit; another Task, relation or lag is",
+   "args": {
+    "key": "wbsData",
+    "user": {
+     "empNo": "m1",
+     "name": "김리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "1.2",
+      "_uid": "a",
+      "name": "a",
+      "pred": "1.4SS+3",
+      "predUids": [
+       "x"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.3",
+      "_uid": "b",
+      "name": "b",
+      "reqId": "R1",
+      "reqUid": "r1",
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.5",
+      "_uid": "c",
+      "name": "c",
+      "pred": "1.4SS+5",
+      "predUids": [
+       "x"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.6",
+      "_uid": "d",
+      "name": "d",
+      "pred": "1.4",
+      "predUids": [
+       "y"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     }
+    ],
+    "stored": [
+     {
+      "id": "1.1",
+      "_uid": "a",
+      "name": "a",
+      "pred": "1.3SS+3",
+      "predUids": [
+       "x"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.2",
+      "_uid": "b",
+      "name": "b",
+      "reqId": "R1",
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.4",
+      "_uid": "c",
+      "name": "c",
+      "pred": "1.3SS+3",
+      "predUids": [
+       "x"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "1.5",
+      "_uid": "d",
+      "name": "d",
+      "pred": "1.4",
+      "predUids": [
+       "x"
+      ],
+      "_upd": "old",
+      "_updBy": "박"
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "1.2",
+     "_uid": "a",
+     "name": "a",
+     "pred": "1.4SS+3",
+     "predUids": [
+      "x"
+     ],
+     "_upd": "old",
+     "_updBy": "박"
+    },
+    {
+     "id": "1.3",
+     "_uid": "b",
+     "name": "b",
+     "reqId": "R1",
+     "reqUid": "r1",
+     "_upd": "old",
+     "_updBy": "박"
+    },
+    {
+     "id": "1.5",
+     "_uid": "c",
+     "name": "c",
+     "pred": "1.4SS+5",
+     "predUids": [
+      "x"
+     ],
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김리더"
+    },
+    {
+     "id": "1.6",
+     "_uid": "d",
+     "name": "d",
+     "pred": "1.4",
+     "predUids": [
+      "y"
+     ],
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김리더"
+    }
+   ]
+  },
+  {
+   "fn": "stamp",
+   "name": "dependencies: a related Task whose number moved is not an edit, a different Task is",
+   "args": {
+    "key": "dependencyData",
+    "user": {
+     "empNo": "m1",
+     "name": "김리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "D1",
+      "_uid": "p",
+      "tasks": "1.4, 2.1",
+      "taskUids": [
+       "x",
+       "y"
+      ],
+      "regBy": "z",
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "D2",
+      "_uid": "q",
+      "tasks": "1.4",
+      "taskUids": [
+       "x"
+      ],
+      "regBy": "z",
+      "_upd": "old",
+      "_updBy": "박"
+     }
+    ],
+    "stored": [
+     {
+      "id": "D1",
+      "_uid": "p",
+      "tasks": "1.3, 2.1",
+      "taskUids": [
+       "x",
+       "y"
+      ],
+      "regBy": "z",
+      "_upd": "old",
+      "_updBy": "박"
+     },
+     {
+      "id": "D2",
+      "_uid": "q",
+      "tasks": "",
+      "taskUids": [],
+      "regBy": "z",
+      "_upd": "old",
+      "_updBy": "박"
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "D1",
+     "_uid": "p",
+     "tasks": "1.4, 2.1",
+     "taskUids": [
+      "x",
+      "y"
+     ],
+     "regBy": "z",
+     "_upd": "old",
+     "_updBy": "박"
+    },
+    {
+     "id": "D2",
+     "_uid": "q",
+     "tasks": "1.4",
+     "taskUids": [
+      "x"
+     ],
+     "regBy": "z",
+     "_upd": "2027-03-01 10:00:00",
+     "_updBy": "김리더"
+    }
+   ]
   }
  ]
 }

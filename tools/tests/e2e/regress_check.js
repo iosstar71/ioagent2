@@ -191,7 +191,7 @@ module.exports = async () => {
   });
   await W("inserting a row does not mark the untouched Tasks after it as 「actuals entered」", async () => {
     await save(); const l = () => LocalBackend._read(pid).wbsData, b = new Map(l().map(t => [t._uid, [t.aAt, t.aBy, t._updBy].join()])), x = sample(t => t.aProg > 0); AuthManager.currentUser = Object.assign({}, AuthManager.currentUser, { name: "다른 사람" });
-    addSiblingTask(at(x)); await save(); const bad = l().filter(t => t.isLeaf && b.has(t._uid) && !t.pred && b.get(t._uid) !== [t.aAt, t.aBy, t._updBy].join()).map(t => t.id); if (bad.length) return bad;
+    addSiblingTask(at(x)); await save(); const bad = l().filter(t => t.isLeaf && b.has(t._uid) && b.get(t._uid) !== [t.aAt, t.aBy, t._updBy].join()).map(t => t.id); if (bad.length) return bad;
   });
 
   // 작업 폴더 (브라우저 안 폴더로)

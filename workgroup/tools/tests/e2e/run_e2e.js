@@ -713,6 +713,9 @@ async function localMain() {
     const w1b = await page.evaluate(() => ({ n: wbsData.filter(t => t.system === "W1").length, l1: wbsData.filter(t => t.system === "W1" && t.level === 1).length,
       ok: wbsData.filter(t => t.system === "W1").slice(-4).every(t => (t.level === 2 || t.level === 3) && t.pStart >= projectConfig.projectStartDate && t.pEnd <= projectConfig.projectEndDate && !WBSEngine.isHoliday(t.pStart, projectConfig.holidays) && !WBSEngine.isHoliday(t.pEnd, projectConfig.holidays) && /^\d+(\.\d+){1,2}$/.test(t.id)) }));
     check("Template append: existing WBS kept, phase tasks added under the same L1 (business-day dates, renumbered)", w1.shown && w1.rows >= 2 && w1b.l1 === 1 && w1b.n === w1.n + w1.rows && w1b.ok, JSON.stringify({ w1, w1b }));
+    // 이미 단계가 있는 서브시스템에 덧붙이면 단계가 두 벌 → 매핑 창이 열려 알려 줌 (맞는 상태면 열리지 않음)
+    const mapAsk = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("wbsPhaseMapModal")).display !== "none", ok = WBSEngine.phaseMapState("W1", wbsData).ok; WbsPhaseMap.close(); return { o, ok }; });
+    check("Template append: the phase mapping window opens exactly when the phases no longer match the type", mapAsk.o === !mapAsk.ok, JSON.stringify(mapAsk));
     await page.click('#tab-wbs [data-click="WbsTemplate.open"]'); await page.waitForTimeout(300);
     await page.selectOption("#tplSystemSelect", "PMO"); await page.waitForTimeout(200);
     await page.check('input[name="tplMode"][value="replace"]'); await page.waitForTimeout(200);
@@ -1473,6 +1476,21 @@ async function lockScenarios() {
       return { a: w.find(t => t.id === q.id).aProg, n: w.find(t => t.id === q.tid).name }; }, { id: mem.id, tid: plMerge.tid });
     check("Workgroup: PL saves after a member's actual entry — merged row by row (no conflict dialog), member's actual kept, PL's change saved",
       plMerge.ok && plMerge.modal !== "flex" && plDb.a === mem.v && /_PL$/.test(plDb.n), JSON.stringify({ plMerge, plDb }));
+    // 다른 서브시스템의 Task 를 선행으로 둔 줄: 자기 것만 받는 PL 이 줄을 끼우고 저장해도 서버의 연결이 그대로 (전에는 지워짐)
+    const far = await adm.evaluate(async () => {
+      await SyncManager.reloadParts(["wbsData"], new Set(["wbsData\u0000W1"]));
+      const own = wbsData.filter(t => t.system === "W1" && t.isLeaf && !t.pred).pop(), x = wbsData.filter(t => t.system === "W2" && t.isLeaf).pop();
+      own.pred = x.id + "SS+3"; own.predUids = [x._uid]; persistChanges();
+      const r = await SyncManager.save(["wbsData"], { notify: false, lockBypass: true }); return { own: own._uid, pred: own.pred, other: x._uid, ok: r.ok };
+    });
+    const farB = await B.evaluate(async far => {
+      await SyncManager.reloadParts(["wbsData"], new Set(["wbsData\u0000W1"]));
+      const i = wbsData.findIndex(t => t._uid === far.own), n = wbsData.length, sees = wbsData.some(t => t._uid === far.other); addSiblingTask(i); const shown = wbsData.find(t => t._uid === far.own).pred;
+      const r = await SyncManager.save(["wbsData"], { notify: false }); return { sees, shown, added: wbsData.length - n, ok: r.ok };
+    }, far);
+    const farDb = await adm.evaluate(async far => { const w = (await ServerBackend.request("/api/db/load", { keys: ["wbsData"] })).data.wbsData, o = w.find(t => t._uid === far.own); return { pred: o.pred, uids: o.predUids }; }, far);
+    check("Workgroup: a PL who receives only the own subsystem saves — predecessor in another subsystem stays on the server",
+      far.ok && !farB.sees && farB.added === 1 && farB.ok && farB.shown === far.pred && farDb.pred === far.pred && (farDb.uids || [])[0] === far.other, JSON.stringify({ far, farB, farDb }));
     // 행 규칙 화면: 조회의 VOC 등록 · 남의 회의 잠금(멤버) · 투입 인력 보는 방식 · PMO 기준선 확정 (서버 규칙은 test_server_api)
     await adm.evaluate(async () => {
       for (const [emp, nm, role, sub] of [["wg_v", "조회자", "VIEWER", "W1"], ["wg_p", "고객PMO", "PMO", "ALL"]])

@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import contextlib
 import json
+import re
 import time
 import uuid
 
@@ -22,6 +23,7 @@ from .settings import (
 from .common import AuthError, EMP_NO_RE, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str, to_int
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
+    _ids as link_ids,
     split_groups,
     PERM,
     allows,
@@ -79,6 +81,28 @@ def _prev_row(rows, stored):
     return find
 
 
+AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
+LINKS = {"wbsData": ("pred", "predUids"), "dependencyData": ("tasks", "taskUids")}   # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
+
+
+def _same_link(a, b, link):
+    """번호가 밀려 글자만 바뀐 연결은 같은 것: 두 쪽 모두 고유 키가 있으면 키 + 관계 종류 · 여유일로, 없으면 글자로 견줌 (화면 ServerRules._sameLink)"""
+    if not link:
+        return True
+
+    def parts(r):
+        return [x for x in re.split(r"[,;\s]+", str(r.get(link[0]) or "")) if x]
+
+    def keyed(r):
+        return isinstance(r.get(link[1]), list) and len(r[link[1]]) == len(parts(r))
+    by_key = keyed(a) and keyed(b)
+
+    def sig(r):
+        ids = link_ids(r.get(link[0]))
+        return [str(r[link[1]][i]) + p[len(ids[i]):] if by_key else p for i, p in enumerate(parts(r))]
+    return sig(a) == sig(b)
+
+
 def self_stamp(key, user, incoming, stored):
     """저장 때 서버가 붙이는 값: 새 행의 등록자(regBy) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
     SimpleL 의 JS 서버도 같은 규칙 (static/js/core/server-rules.js ServerRules.stamp)"""
@@ -86,7 +110,8 @@ def self_stamp(key, user, incoming, stored):
         return incoming
     rows = incoming if isinstance(incoming, list) else [incoming]
     prev_of = _prev_row(rows, stored if isinstance(stored, list) else [stored] if isinstance(stored, dict) else [])
-    skip = set(DATASETS[key].get("volatile") or []) | ({"id"} if key == "wbsData" else set())   # 계산 값 · 다시 매긴 WBS 번호는 고친 것이 아님
+    link = LINKS.get(key)
+    skip = set(DATASETS[key].get("volatile") or []) | AUTO_LINK_KEYS | ({"id"} if key == "wbsData" else set()) | ({link[0]} if link else set())   # 계산 값 · 연결 키 · 다시 매긴 WBS 번호는 고친 것이 아님
     name = str(user.get("name") or "")
     for r in rows:
         if not isinstance(r, dict):
@@ -99,7 +124,7 @@ def self_stamp(key, user, incoming, stored):
         if key == "wbsData" and prev is not None and any(r.get(f) != prev.get(f) for f in ACTUAL_FIELDS):
             r["aBy"], r["aAt"] = name, now_str()
         # 최종 수정한 사람 · 시각 — 누가 고치든 (화면의 값보다 서버 값이 우선)
-        if key in STAMP_KEYS and (prev is None or any(r.get(f) != prev.get(f) for f in set(r) | set(prev) if not str(f).startswith("_") and f not in skip)):
+        if key in STAMP_KEYS and (prev is None or any(r.get(f) != prev.get(f) for f in set(r) | set(prev) if not str(f).startswith("_") and f not in skip) or not _same_link(r, prev, link)):
             r["_upd"], r["_updBy"] = now_str(), name or user["empNo"]
         elif prev is not None:
             for f in ("_upd", "_updBy"):
