@@ -180,9 +180,7 @@ var SyncManager = {
       const base = this._base[k];
       if (!base) return;
       const cur = Partition.split(k, DataRegistry.get(k));
-      const parts = {};
-      const blocked = [], blockedIn = {};
-      const patch = {};
+      const parts = {}, patch = {}, blocked = [], blockedIn = {};
       const baseVals = this._baseVal[k] || new Map();
       const u = Permission.user(), role = Permission.role();
       const consider = (p, val, row) => {
@@ -205,8 +203,7 @@ var SyncManager = {
       base.forEach((_, p) => {
         if (!cur.has(p)) consider(p, null, baseVals.get(p));
       });
-      // 담당 밖으로 옮긴 행: 빠지는 쪽도 보내지 않음 — 보내면 그 행이 저장본에서 사라짐 (두 서버도 같은 규칙 ServerRules.movedOut)
-      ServerRules.movedOut(blockedIn, Object.fromEntries(Object.keys(parts).map(p => [p, baseVals.get(p)]))).forEach(p => { delete parts[p]; blocked.push(p); });
+      ServerRules.movedOut(blockedIn, Object.fromEntries(Object.keys(parts).map(p => [p, baseVals.get(p)]))).forEach(p => { delete parts[p]; blocked.push(p); });   // 담당 밖으로 옮긴 행: 빠지는 쪽도 안 보냄 (두 서버도 같은 규칙)
       if (Object.keys(parts).length || blocked.length || Object.keys(patch).length) {
         const b = {};
         Object.keys(parts).forEach(p => { b[p] = (this.baseRevs[k] || {})[p] || 0; });
