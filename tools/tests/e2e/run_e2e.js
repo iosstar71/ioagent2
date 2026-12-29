@@ -764,7 +764,7 @@ async function main() {
     check("Themes: 3 (Light default · Dark · Pop); saved values light · dark · pop; old values (Urban Slate · Walnut · Navy · Classic · unknown) map to Light, Electric to Pop; logo · chart colours follow the theme; emoji drawn as line icons",
       th.opts === "light,dark,pop" && th.def === "light" && th.legacy === "light,light,light,light,light,dark,light,pop,light"
       && th.body === "light" && th.chart && th.chart !== th.chartDark && /iostar_mono/.test(th.logo) && !/iostar_mono/.test(th.logoDark) && th.icons > 20 && !th.btnEmoji, JSON.stringify(th));
-    // 선택된 서브메뉴 색 (표준: Light · Dark 옅은 주색 바탕, Pop 투명 + 분홍 밑줄) — 예전에 패치 때마다 검은 바탕으로 되돌아가던 것
+    // 선택된 서브메뉴 (표준: 칸 없이 글자 + 밑줄 — 1단의 채운 칸과 모양이 다르게) — 예전에 패치 때마다 검은 바탕으로 되돌아가던 것
     //  + 화면 옮길 때 미저장 건수 비교는 한 번 · 화면 배치를 강제로 다시 계산하지 않음 (큰 WBS 에서 1초 가까이 멈추던 것)
     const menu = await wc.evaluate(async () => {
       const out = {};
