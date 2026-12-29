@@ -771,16 +771,16 @@ async function main() {
       GShell.go("tab-wbs");
       for (const t of ["light", "dark", "pop"]) {
         changeTheme(t); await new Promise(r => setTimeout(r, 60));
-        const a = document.querySelector(".g-sub.active"); const probe = document.createElement("i"); probe.style.background = "var(--primary-tint)"; document.body.appendChild(probe);
-        out[t] = { bg: a ? getComputedStyle(a).backgroundColor : "none", tint: getComputedStyle(probe).backgroundColor }; probe.remove();
+        const a = document.querySelector(".g-sub.active"), cs = a && getComputedStyle(a);
+        out[t] = { bg: cs ? cs.backgroundColor : "none", line: cs ? /inset/.test(cs.boxShadow) : false };
       }
       changeTheme("light");
       let n = 0; const d = SyncManager.diff; SyncManager.diff = function (...x) { n++; return d.apply(this, x); };
       SyncUI.refreshIndicators(); SyncManager.diff = d; out.diffCalls = n;
       return out;
     });
-    check("Selected sub-menu: Light · Dark light primary tint, Pop transparent (never the dark fill); save indicators compare data once per refresh",
-      menu.light.bg === menu.light.tint && menu.dark.bg === menu.dark.tint && menu.pop.bg === "rgba(0, 0, 0, 0)" && menu.diffCalls === 1, JSON.stringify(menu));
+    check("Selected sub-menu: no fill + underline in every theme (top menu = filled box, so the two levels differ in shape); save indicators compare data once per refresh",
+      ["light", "dark", "pop"].every(t => menu[t].bg === "rgba(0, 0, 0, 0)" && menu[t].line) && menu.diffCalls === 1, JSON.stringify(menu));
     // 전체 데이터 엑셀: 내보낸 파일을 그대로 다시 올릴 수 있어야 함 (결함 시트가 있으면 읽기가 멈추던 것)
     const xl = await wc.evaluate(async () => {
       const keepDef = DataRegistry.get("defectData") || [];
