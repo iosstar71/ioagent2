@@ -121,9 +121,10 @@ var SimpleDashboardV2 = {
   },
 
   // 이름이 바뀌었거나 지워진 도메인 · 서브시스템이 필터에 남아 있으면 「전체」로 (남겨 두면 고르기는 「전체」인데 0건)
+  // 맨 위 조회 범위(Scope) 안에서만 — 숫자 · 표 · 차트 모두
   _scopedSystems(filter) {
-    const allSys = (getAllSubsystemNames());
-    if (filter.domain !== "ALL" && !getProjectDomains().includes(filter.domain)) filter.domain = "ALL";
+    const allSys = Scope.systems();
+    if (filter.domain !== "ALL" && !Scope.domains().includes(filter.domain)) filter.domain = "ALL";
     if (filter.system !== "ALL" && !allSys.includes(filter.system)) filter.system = "ALL";
     return allSys.filter(s => {
       if (filter.domain !== "ALL" && this._domOf(s) !== filter.domain) return false;
@@ -133,8 +134,8 @@ var SimpleDashboardV2 = {
   },
 
   _filterBarHtml(prefix, filter, extraRightHtml) {
-    const domains = (Array.isArray(projectConfig.domains)) ? projectConfig.domains : [];
-    const allSys = (getAllSubsystemNames());
+    const domains = Scope.domains();
+    const allSys = Scope.systems();
     const sysOpts = filter.domain === "ALL" ? allSys : allSys.filter(s => this._domOf(s) === filter.domain);
     const esc = this._esc.bind(this);
     return `
@@ -177,7 +178,7 @@ var SimpleDashboardV2 = {
           <div class="hero-main">
             <span class="hero-status" data-level="${level}" title="${ruleTip}">${statusLabel}</span>
             <h2 class="hero-title" data-i18n-skip>${esc(projName)}</h2>
-            <div class="hero-meta">공정 기준일: <b>${esc(refDate)}${dayTxt ? ` (${dayTxt})` : ""}</b> | 대상: <b>${esc(wkLabel)}</b> | 총괄 PM: <b data-i18n-skip>${esc(pmName)}</b></div>
+            <div class="hero-meta">공정 기준일: <b>${esc(refDate)}${dayTxt ? ` (${dayTxt})` : ""}</b> | 대상: <b>${esc(wkLabel)}</b> | 총괄 PM: <b data-i18n-skip>${esc(pmName)}</b>${Scope.isAll() ? "" : ` | <b title="${esc(ScopePick.label())}">${esc(I18N.tf("선택 {n}개 기준", { n: Scope.list().length }))}</b>`}</div>
           </div>
           <div class="hero-kpi">
             <div class="hero-rate-box">
@@ -204,7 +205,7 @@ var SimpleDashboardV2 = {
     const refDate = this._refDate();
     const f = this._progFilter;
     const systems = this._scopedSystems(f);
-    const whole = (f.domain === "ALL" && f.system === "ALL");
+    const whole = f.domain === "ALL" && f.system === "ALL" && Scope.isAll();
     const inScope = sys => whole || systems.includes(sys);
     const esc = this._esc.bind(this);
 
@@ -266,7 +267,7 @@ var SimpleDashboardV2 = {
       <div class="card u-mb-12">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>📈 공정 S-커브 (계획 vs 실적 추이)</span>
-          <span class="u-fs-xs u-c-muted"><span>조회 범위:</span> ${whole ? "<span>프로젝트 전체</span>" : `<span data-i18n-skip>${esc(f.system !== "ALL" ? f.system : f.domain)}</span>`}</span>
+          <span class="u-fs-xs u-c-muted"><span>조회 범위:</span> ${whole ? "<span>프로젝트 전체</span>" : `<span data-i18n-skip>${esc(f.system !== "ALL" ? f.system : f.domain !== "ALL" ? f.domain : ScopePick.label())}</span>`}</span>
         </div>
         <div class="sd-chart-box">
           <canvas class="sd-chart-canvas" id="scurveV2Canvas"></canvas>
@@ -329,7 +330,7 @@ var SimpleDashboardV2 = {
   _collectOpsData(filter) {
     const refDate = this._refDate();
     const systems = this._scopedSystems(filter);
-    const whole = (filter.domain === "ALL" && filter.system === "ALL");
+    const whole = filter.domain === "ALL" && filter.system === "ALL" && Scope.isAll();
     const inScope = sys => whole || !sys || sys === "ALL" || sys === "공통" || systems.includes(sys);
 
     const reqs = (Array.isArray(reqMasterData) ? reqMasterData : [])
@@ -543,13 +544,13 @@ var SimpleDashboardV2 = {
     const esc = this._esc.bind(this);
     const allOpsOpen = ["tracker", "subsys", "patch"].every(k => this._opsSecOpen[k]);
     // 외부 의존 · 선행 Task · 리스크 · 패치도 도메인 · 서브시스템 필터를 그대로
-    const systems = f.domain === "ALL" && f.system === "ALL" ? null : d.systems;
+    const systems = f.domain === "ALL" && f.system === "ALL" && Scope.isAll() ? null : d.systems;
     const dc = DepStatus.collect(systems);
 
     root.innerHTML = `
       ${this._filterBarHtml("ops", f, `
         <div class="filter-item u-ml-auto u-flex u-gap-8 u-ai-center">
-          <span class="list-summary">기준일 ${esc(d.refDate)} · 통합 지연 <b class="u-c-danger">${d.delayItems.length}건</b></span>
+          <span class="list-summary">기준일 ${esc(d.refDate)} · 통합 지연 <b class="u-c-danger">${d.delayItems.length}건</b>${Scope.isAll() ? "" : ` · <b title="${esc(ScopePick.label())}">${esc(I18N.tf("선택 {n}개 기준", { n: Scope.list().length }))}</b>`}</span>
           <button type="button" class="btn btn-sm" data-btn="neutral" data-v2-act="ops-sec-all">${allOpsOpen ? "▴ 핵심만 보기" : "▾ 전체 펼침"}</button>
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-v2-act="export-delay-xlsx">📥 지연 통합 엑셀</button>
         </div>

@@ -43,6 +43,9 @@ ListKit.registerPaste("deliv");
 
 function openBulkDeliverableModal() {
   updateAllSubsystemFilterDropdowns(); updateDeliverableRoundDropdowns();
+  // 처음 값: 맨 위 조회 범위 안의 고칠 수 있는 서브시스템이 하나면 그것, 아니면 전체 (만들 때 담당만)
+  const w = Permission.writableSystems("deliverablesData"), sel = document.getElementById("bulkDelivTargetSystem");
+  sel.value = w.length === 1 ? w[0] : Scope.list().length === 1 && w.includes(Scope.first()) ? Scope.first() : "ALL";
   document.getElementById("bulkDeliverableModal").style.display = "flex";
 }
 function closeBulkDeliverableModal() {

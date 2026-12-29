@@ -135,7 +135,9 @@ Object.assign(MeetingManager, {
     if (sysSel) {
       const subs = getAllSubsystemNames();
       sysSel.innerHTML = `<option value="ALL">ALL (전체 공통)</option>` + subs.map(s => `<option value="${escapeAttr(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
-      sysSel.value = "ALL";
+      // 처음 값: 회의 화면 필터 → 맨 위 조회 범위가 서브시스템 하나면 그것 → 전체 공통
+      const f = document.getElementById("meetingFilterSubsystem"), pick = f && f.value && f.value !== "ALL" ? f.value : Scope.list().length === 1 ? Scope.first() : "ALL";
+      sysSel.value = subs.includes(pick) ? pick : "ALL";
     }
 
     modal.style.display = "flex";

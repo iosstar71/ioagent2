@@ -15,9 +15,16 @@ var WeeklyReportManager = {
   // -------------------------------------------------------------------------
   // 작성 단위(Scope): 일반 작업자 = 담당 서브시스템, PM·관리자·총괄리더 = 통합
   // -------------------------------------------------------------------------
+  // 처음 값은 맨 위 조회 범위(Scope)를 따름: 서브시스템 하나면 그것, 한 도메인 안이면 그 도메인
   defaultScope() {
-    const u = AuthManager.getCurrentUser();
-    if (Permission.allows("subsystemOwn") && !Permission.allows("weeklyOwn") && !SubsysList.isAll(u.subsystem)) return { scope: "SYS", value: SubsysList.parse(u.subsystem)[0] };   // 여러 개 담당이면 첫 서브시스템부터
+    const u = AuthManager.getCurrentUser(), sel = Scope.list();
+    if (Permission.allows("subsystemOwn") && !Permission.allows("weeklyOwn") && !SubsysList.isAll(u.subsystem)) {
+      const own = SubsysList.parse(u.subsystem);
+      return { scope: "SYS", value: sel.find(x => own.includes(x)) || own[0] };   // 여러 개 담당이면 범위 안의 첫 담당부터
+    }
+    if (sel.length === 1) return { scope: "SYS", value: sel[0] };
+    const doms = [...new Set(sel.map(x => WBSEngine.getSubsystemDomain(x)))];
+    if (doms.length === 1 && doms[0]) return { scope: "DOMAIN", value: doms[0] };
     return { scope: "ALL", value: "" };
   },
   scopeKey(scope, value) {

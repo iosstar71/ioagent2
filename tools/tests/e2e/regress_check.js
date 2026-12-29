@@ -125,6 +125,18 @@ module.exports = async () => {
       if (lbl !== d || opts.join() !== inD.join() || leaves.some(x => !inD.includes(x)) || !req || !added) return { lbl, d, opts, leaves, req, added };
     } finally { Scope.set(was, true); }
   });
+  await W("the dashboard counts only the top view and says so; weekly unit and meeting subsystem start from it", async () => {
+    const was = Scope.list(), one = getAllSubsystemNames()[1];
+    try {
+      Scope.set([one], true);
+      const sys = SimpleDashboardV2._scopedSystems({ domain: "ALL", system: "ALL" });
+      SimpleDashboardV2.renderProgress();
+      const said = document.getElementById("progressV2Root").textContent.includes(I18N.tf("선택 {n}개 기준", { n: 1 }));
+      const wk = WeeklyReportManager.defaultScope();
+      MeetingManager.openNewMeetingModal("2027-01-04"); const mtg = document.getElementById("modalMtgSystem").value; document.getElementById("meetingScheduleModal").style.display = "none";
+      if (sys.join() !== one || !said || wk.scope !== "SYS" || wk.value !== one || mtg !== one) return { sys, said, wk, mtg };
+    } finally { Scope.set(was, true); }
+  });
   await W("a PL starts with their own subsystems in view and may view the others (allowed unless the project turns it off)", () => {
     const sub = asPl(), l = Scope.list(), seen = Permission.seesAll();
     projectConfig.viewAllSubsystems = false; const off = Permission.seesAll(); delete projectConfig.viewAllSubsystems;

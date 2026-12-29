@@ -4127,6 +4127,7 @@ var I18N_EN = (function () {
 
   // 문구 틀 — 화면 코드는 I18N.tf(틀, 값) 으로 한국어 문장을 만들고, 영어 화면은 이 틀로 번역됨 ({이름} 자리는 그대로 옮김)
   const templates = {
+    "선택 {n}개 기준": "Based on {n} selected",
     "✅ [{n}] 등록 완료 — 조회 권한({s})으로 들어갈 수 있습니다. 고칠 권한은 PM 에게 요청하세요.": "✅ [{n}] registered — you can sign in with view rights ({s}). Ask the PM for edit rights.",
     "📝 {s} 체크아웃 — 최신 자료로 편집을 시작합니다. 끝나면 [✅ 체크인]을 누르세요.": "📝 {s} checked out — editing starts from the latest data. Press [✅ Check in] when done.",
     "({h}시간 동안 활동이 없으면 자동 해제)": "(released automatically after {h} hours without activity)",
