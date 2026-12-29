@@ -341,9 +341,11 @@ function addNewSubsystemMeta() {
   showToast(I18N.tf("[{s}] 신규 서브시스템이 등록되었습니다. (총 {n}개)", { s: name, n: subsystemsMeta.length }));
 }
 
-function updateSubsystemName(idx, newName) {
+async function updateSubsystemName(idx, newName) {
   const cleanNew = (newName || "").trim();
   if (!cleanNew) return;
+  // [Workgroup] 주간보고 · 회의 본문은 열 때만 받음 — 받지 않은 본문의 서브시스템 이름이 옛 이름으로 남지 않게 먼저 모두 받음
+  if (!(await BodyLoad.all())) { showToast(I18N.t("주간보고 · 회의 본문을 받지 못해 이름을 바꾸지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요."), "error"); renderSubsystemsMetaTable(); return; }
   const oldName = subsystemsMeta[idx].name;
   if (!subsystemsMeta[idx].code || subsystemsMeta[idx].code === oldName) {
     subsystemsMeta[idx].code = cleanNew;

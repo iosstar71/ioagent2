@@ -170,12 +170,16 @@ document.addEventListener("click", e => {
 // 화면 폭 · 글자 크기 · 언어 · 맨 위 줄 내용이 바뀔 때만 부름 — 탭 전환 경로에서는 부르지 않음
 var HeaderFit = {
   STEPS: ["hs1", "hs2", "hs3", "hs4", "hs5", "hs6", "hs7"],
+  SLACK: 12,
   _q: 0,
   apply() {
     const h = document.querySelector("header.g-header");
     if (!h || !h.offsetWidth) return;
     h.classList.remove(...this.STEPS);
-    for (const c of this.STEPS) { if (h.scrollWidth <= h.clientWidth) break; h.classList.add(c); }
+    // 빈 칸(.g-grow)이 12px 이상 남아야 맞음 — 저장 건수 · 단추 꾸밈이 몇 px 바뀌어도 넘치지 않게 (딱 맞게 두면 줄였다 늘렸다 함)
+    const grow = h.querySelector(":scope > .g-grow");
+    const fits = () => h.scrollWidth <= h.clientWidth && (!grow || grow.offsetWidth >= this.SLACK);
+    for (const c of this.STEPS) { if (fits()) break; h.classList.add(c); }
   },
   later() {
     if (this._q) return;
@@ -185,7 +189,13 @@ var HeaderFit = {
     const h = document.querySelector("header.g-header");
     if (!h) return;
     window.addEventListener("resize", () => this.later());
-    new MutationObserver(() => this.later()).observe(h, { childList: true, characterData: true, subtree: true });
+    const mo = new MutationObserver(() => this.later());
+    mo.observe(h, { childList: true, characterData: true, subtree: true });
+    // 테마 · 언어가 바뀌면 글자 · 테두리 폭이 달라짐 (Pop 의 굵은 선), 글꼴을 늦게 받아도 다시 잼
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    mo.observe(document.body, { attributes: true, attributeFilter: ["data-theme"] });
+    if (document.fonts) document.fonts.addEventListener("loadingdone", () => this.later());
+    h.addEventListener("transitionend", e => { if (/width|padding|font|gap|margin/.test(e.propertyName)) this.later(); });   // 단추 꾸밈이 천천히 바뀌면 다 바뀐 뒤 다시 잼
     this.apply();
   }
 };

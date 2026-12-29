@@ -839,7 +839,7 @@ async function localMain() {
     const i = subsystemsMeta.findIndex(m => SubsysData.usage(m.name).wbsData && !["W1", "W2"].includes(m.name));
     if (i < 0) return { none: true };
     const old = subsystemsMeta[i].name, use = SubsysData.usage(old);
-    updateSubsystemName(i, old + "R");
+    await updateSubsystemName(i, old + "R");
     const r = await SyncManager.save(null, { notify: false, force: true });
     return { i, old, use, ok: r.ok !== false, err: r.error || r.message || "" };
   });
@@ -847,7 +847,7 @@ async function localMain() {
   const ren2 = await page.evaluate(async x => {
     const after = SubsysData.usage(x.old + "R"), left = Object.keys(SubsysData.usage(x.old)).filter(k => k !== "historyData");
     const same = Object.keys(x.use).filter(k => k !== "historyData").every(k => after[k] === x.use[k]);
-    updateSubsystemName(x.i, x.old);
+    await updateSubsystemName(x.i, x.old);
     await SyncManager.save(null, { notify: false, force: true });
     return { left, same, after };
   }, ren);

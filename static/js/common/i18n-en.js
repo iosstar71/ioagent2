@@ -12,6 +12,7 @@ var I18N_EN = (function () {
   const tr = (s, p) => (typeof I18N !== "undefined" ? I18N.t(s, p) : s);
 
   const exact = {
+    "주간보고 · 회의 본문을 받지 못해 이름을 바꾸지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요.": "Could not fetch weekly report · meeting bodies, so the name was not changed. Check the server connection and try again.",
     "전체 저장": "Save all",
     "주고받기 ▾": "Exchange ▾",
     "멤버 (언어 · 테마 · 글자 크기 · 암호 · 전환)": "Member (language · theme · text size · password · switch)",

@@ -1423,18 +1423,18 @@ async function main() {
     const pr = await sx.evaluate(() => ["subsystemsMetaTable", "memberTable", "milestoneTable"].filter(t => !GridPaste._configs[t]));
     check("Excel paste is registered on the subsystem, member and milestone tables", pr.length === 0, JSON.stringify(pr));
     // 서브시스템 이름 바꾸기 = 그 이름을 쓰는 모든 자료(멤버 담당 · 결함 · 회의 · 주간보고 · 외부 의존 …)를 함께 / 자료가 있으면 지우기 막음 (datasets.js sys)
-    const sr = await sx.evaluate(() => {
+    const sr = await sx.evaluate(async () => {
       const old = subsystemsMeta[1].name, nu = old + "_NEW";
       const before = SubsysData.usage(old), kinds = Object.keys(before);
       const users = projectUsers.filter(u => !SubsysList.isAll(u.subsystem) && SubsysList.has(u.subsystem, old)).length;
-      updateSubsystemName(1, nu);
+      await updateSubsystemName(1, nu);
       const after = SubsysData.usage(nu), gone = Object.keys(SubsysData.usage(old)).length === 0;
       const same = kinds.every(k => after[k] === before[k]);
       const usersAfter = projectUsers.filter(u => !SubsysList.isAll(u.subsystem) && SubsysList.has(u.subsystem, nu)).length;
       const n0 = subsystemsMeta.length;
       deleteSubsystemMeta(1);
       const blocked = subsystemsMeta.length === n0 && document.getElementById("confirmDialogModal").style.display !== "flex";
-      updateSubsystemName(1, old);
+      await updateSubsystemName(1, old);
       return { kinds: kinds.length, gone, same, users, usersAfter, blocked, back: !Object.keys(SubsysData.usage(nu)).length };
     });
     check("Renaming a subsystem renames it in every dataset (members' assignment, defects, meetings, weekly reports, dependencies ...); a subsystem with data cannot be deleted",

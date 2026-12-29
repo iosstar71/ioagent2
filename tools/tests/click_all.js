@@ -49,7 +49,9 @@ async function worker(app, part, parts) {
   page.on("dialog", d => d.accept().catch(() => {}));
 
   const login = async pwd => {
-    await page.goto(url); await page.waitForTimeout(1200);
+    // 앞 화면이 스스로 다시 여는 중이면 goto 가 끊김 — 한 번 더
+    await page.goto(url).catch(e => { if (!/interrupted by another navigation/.test(e.message)) throw e; return page.waitForLoadState("load"); });
+    await page.waitForTimeout(1200);
     if (await page.$eval("#inputSecurityEmpNo", e => !!e.offsetParent).catch(() => false)) {
       await page.fill("#inputSecurityEmpNo", "admin"); await page.fill("#inputSecurityPassword", pwd); await page.click("#btnLockSubmit"); await page.waitForTimeout(1200);
     }
