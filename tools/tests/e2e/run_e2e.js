@@ -310,7 +310,7 @@ async function main() {
     });
     check("Project code: changing it renames the original file at once to <code>_<name>.json and the old-named file moves to backups/renamed/; send file <code>_<ID>_<date>; lists show [code] name; an invalid code is refused",
       pc.now === "XCH01_협업_시험_프로젝트.json" && pc.names.includes(pc.now) && pc.oldGone && pc.oldBacked && pc.send.startsWith("XCH01_admin_") && pc.label === "[XCH01] 협업 시험 프로젝트" && pc.bad === "XCH01", JSON.stringify(pc));
-    // 작업 폴더 = 작업 공간: projects/ = 프로젝트 목록 · 설정 파일 = 계정 · 받은 파일은 목록에 없음 · 브라우저에는 지금 프로젝트만 · 폴더 바꾸기
+    // 작업 폴더 = 작업 공간: projects/ = 프로젝트 목록 · 설정 파일 = 계정 · 받은 파일은 목록에 없음 · 브라우저에는 지금 프로젝트만 · 폴더 변경
     const wsx = await pm.evaluate(async () => { const o = {}; try {
       const wait = ms => new Promise(r => setTimeout(r, ms)), root = SaveFolder.handle, pd = await root.getDirectoryHandle("projects");
       await SaveFolder.writeSettings();
@@ -337,7 +337,7 @@ async function main() {
       st.projectUsers.find(u => u.empNo === "admin").pwdHash = ""; SaveFolder._applying = true; LocalBackend._write(ProjectContext.DEFAULT, st, LocalBackend._readRevs(ProjectContext.DEFAULT)); SaveFolder._applying = false;
       AppStore.setItem(SaveFolder.SET_SEEN_KEY, ""); await SaveFolder.sync();
       o.step = "restored"; o.restored = LocalBackend._read(ProjectContext.DEFAULT).projectUsers.find(u => u.empNo === "admin").pwdHash === keep;
-      // 폴더 바꾸기: 빈 폴더 → [지금 프로젝트와 계정만 가져가기]
+      // 폴더 변경: 빈 폴더 → [지금 프로젝트와 계정만 가져가기]
       const nd = await root.getDirectoryHandle("ws2", { create: true }), rl = AppStore.reload, cs = AuthManager._clearSession; AppStore.reload = () => {}; AuthManager._clearSession = () => { o.loginReset = true; };
       const click = async re => { for (let i = 0; i < 40; i++) { const b = [...document.querySelectorAll("#syncAskBtns button")].find(x => re.test(x.textContent)); if (b) { b.click(); return true; } await wait(100); } return false; };
       const run = SaveFolder.switchTo(nd); o.asked = await click(/지금 프로젝트와 계정만/); await run; await wait(800);
@@ -470,7 +470,7 @@ async function main() {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           await Exchange.open(new File([txt], "report_change.json")); await wait(500);
           const o = { allPicked: Exchange._ctx.picks.size === Exchange._ctx.subs.length && Exchange._ctx.settings };
-          const b = [...document.querySelectorAll("#xchModal button")].find(x => /반영/.test(x.textContent) && x.className.includes("primary")); if (b) b.click(); await wait(1500);
+          const b = [...document.querySelectorAll("#xchModal button")].find(x => /반영/.test(x.textContent) && x.dataset.btn === "save"); if (b) b.click(); await wait(1500);
           o.applied = wbsData.find(t => t.id === id).name === "보고 중 고친 Task";
           wbsData.find(t => t.id === id).name = keep; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); await wait(500);
           return o;
@@ -1303,7 +1303,7 @@ async function main() {
       return { moved, follows, afterDel };
     });
     check("Predecessors follow renumbered WBS IDs, and a deleted predecessor is removed", rn.moved === "2.2.2.3" && rn.follows && rn.afterDel === "", JSON.stringify(rn));
-    // WBS 엑셀식 편집 붙여넣기: 붙인 순서 · 레벨 = 트리, 다른 서브시스템 행과 맞추지 않음 / 덮어쓰기 · 통째로 바꾸기 / 단계 가중치 점검 · 다시 정하기 / 상위 행 삭제는 하위까지 묻고
+    // WBS 엑셀식 편집 붙여넣기: 붙인 순서 · 레벨 = 트리, 다른 서브시스템 행과 맞추지 않음 / 덮어쓰기 · 전체 교체 / 단계 가중치 점검 · 다시 정하기 / 상위 행 삭제는 하위까지 묻고
     const wp = await sx.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms));
       const systems = [...new Set(wbsData.map(t => t.system))];

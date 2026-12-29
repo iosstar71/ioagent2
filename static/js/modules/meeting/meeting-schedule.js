@@ -328,7 +328,7 @@ var MeetingList = {
     const id = UiEvents.args(String(m.id));
     return `<button class="btn btn-primary btn-xs" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${id}" title="회의록 작성 및 안건/ActionItem 편집">📝 회의록</button>
           <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${id}" title="회의 일정 기본정보 수정">✏️ 수정</button>
-          <button class="btn btn-outline btn-xs" data-click="MeetingManager.deleteMeeting" data-click-args="${id}" title="회의 삭제">🗑️ 삭제</button>`;
+          ${ButtonStandard.del("MeetingManager.deleteMeeting", id, { title: "회의 삭제", text: true, xs: true })}`;
   }
 };
 window.MeetingList = MeetingList;

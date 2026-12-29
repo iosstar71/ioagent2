@@ -294,7 +294,7 @@ var GShell = {
     const items = [];
     const screens = Array.from(new Set(this.GROUPS.reduce((a, g) => a.concat(g.tabs), [])));
     screens.filter(t => this.allowed(t)).forEach(t => items.push({ kind: "화면", text: this.label(t), sub: "", act: () => this.go(t) }));
-    if (typeof WorkFile !== "undefined") items.push({ kind: "관리", text: "작업 폴더 연결 · 바꾸기", sub: "", act: () => WorkFile.connect() });
+    if (typeof WorkFile !== "undefined") items.push({ kind: "관리", text: "작업 폴더 연결 · 변경", sub: "", act: () => WorkFile.connect() });
     if (ProjectManager.canCreate()) items.push({ kind: "관리", text: "새 · 샘플 프로젝트 만들기", sub: "", act: () => ProjectManager.openCreateWizard() });
     items.push({ kind: "보고", text: "주간보고 메일 본문 생성 · 복사", sub: "", act: () => MailReport.open() });
     items.push({ kind: "보고", text: "공식 종합보고서 (착수 · 중간 · 완료 16:9 PPT)", sub: "", act: () => { this.go("tab-weekly-report"); setTimeout(() => { try { ReportTabs.show("milestone"); } catch (e) { console.warn("[g-shell]", e); } }, 120); } });

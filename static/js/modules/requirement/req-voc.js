@@ -48,7 +48,7 @@ var ReqList = {
   cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${WBSEngine.leafProgress(t).a}%</b>` : "-"; },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
-      + `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("req", ListKit.rk(r))}" title="삭제">×</button></div>`;
+      + ButtonStandard.del("ListKit.remove", UiEvents.args("req", ListKit.rk(r))) + `</div>`;
   }
 };
 
@@ -134,7 +134,7 @@ var VocList = {
   afterPasteRow(item) { if (item && !item.stageManual) item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || ""; },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
-      + `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("voc", ListKit.rk(r))}" title="삭제">×</button></div>`;
+      + ButtonStandard.del("ListKit.remove", UiEvents.args("voc", ListKit.rk(r))) + `</div>`;
   },
 };
 

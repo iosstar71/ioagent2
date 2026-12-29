@@ -177,7 +177,7 @@ var AttachManager = {
     document.getElementById("attachReadonly").style.display = (!c.trash && !writable) ? "" : "none";
     const trashBtn = document.getElementById("attachTrashBtn");
     trashBtn.style.display = (!c.trash && this.isManager()) ? "" : "none";
-    trashBtn.textContent = `🗑 휴지통${this.trashCount ? " (" + this.trashCount + ")" : ""}`;
+    trashBtn.textContent = `📂 휴지통${this.trashCount ? " (" + this.trashCount + ")" : ""}`;
 
     // 같은 이름은 최신 버전만 먼저 보이고, [이전 버전] 을 누르면 모두 표시
     const latest = {};
@@ -197,9 +197,9 @@ var AttachManager = {
       const isLatest = c.trash || latest[f.ownerId + "|" + f.name.toLowerCase()] === f;
       const acts = c.trash
         ? `<button class="btn btn-sm btn-secondary" data-click="AttachManager.restore" data-click-args="${UiEvents.args(f.id)}">되살리기</button>
-           <button class="btn btn-sm btn-danger" data-click="AttachManager.purge" data-click-args="${UiEvents.args(f.id)}">완전 삭제</button>`
+           <button class="btn btn-sm" data-btn="danger" data-click="AttachManager.purge" data-click-args="${UiEvents.args(f.id)}">완전 삭제</button>`
         : `<button class="btn btn-sm btn-primary" data-click="AttachManager.download" data-click-args="${UiEvents.args(f.id)}">다운로드</button>
-           ${writable && (c.type === "deliverable" || this.isManager() || this.isMine(f)) ? `<button class="btn btn-sm btn-danger" data-click="AttachManager.remove" data-click-args="${UiEvents.args(f.id)}">삭제</button>` : ""}`;
+           ${writable && (c.type === "deliverable" || this.isManager() || this.isMine(f)) ? `${ButtonStandard.del("AttachManager.remove", UiEvents.args(f.id), { text: true })}` : ""}`;
       return `<tr class="${isLatest ? "" : "attach-old"}">
         <td class="attach-name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</td>
         <td>v${f.version}</td>

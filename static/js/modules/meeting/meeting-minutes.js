@@ -56,7 +56,7 @@ Object.assign(MeetingManager, {
           <div class="u-flex u-gap-6">
             ${typeof AttachManager !== "undefined" ? AttachManager.btnHtml("meeting", String(mtg.id), mtg, "첨부파일") : ""}
             <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditMeetingModal" data-click-args="${UiEvents.args(String(mtg.id))}">✏️ 기본정보 수정</button>
-            <button class="btn btn-outline btn-xs" data-click="MeetingManager.toggleMeetingStatus" data-click-args="${UiEvents.args(String(mtg.id))}">
+            <button class="btn btn-xs" data-btn="neutral" data-click="MeetingManager.toggleMeetingStatus" data-click-args="${UiEvents.args(String(mtg.id))}">
               ${Metrics.isDone(mtg) ? "🔄 진행중으로 변경" : "✅ 회의 완료 처리"}
             </button>
           </div>
@@ -99,7 +99,7 @@ Object.assign(MeetingManager, {
                 <option value="불참" ${att.attendance === "불참" ? "selected" : ""}>불참</option>
                 <option value="위임" ${att.attendance === "위임" ? "selected" : ""}>위임</option>
               </select>
-              <span class="u-pointer u-c-muted u-bold u-ml-2" data-click="MeetingManager.removeAttendee" data-click-args="${UiEvents.args(aIdx)}" title="참석자 삭제">✕</span>
+              ${ButtonStandard.takeOff("MeetingManager.removeAttendee", UiEvents.args(aIdx), "참석자 빼기")}
             </div>
           `)).join("")}
         </div>
@@ -122,7 +122,7 @@ Object.assign(MeetingManager, {
                   <span class="u-fs-xs u-bold u-r-10 u-bg-info u-c-on u-p-2-8">안건 #${gIdx + 1}</span>
                   <input class="u-bold u-fs-base u-w100 u-bd u-r-4 u-pad-3-8" type="text" value="${escapeHtml(agd.title)}" data-change="MeetingManager.updateAgendaTitle" data-change-args="${UiEvents.args(gIdx, "$value")}" placeholder="안건 명칭을 입력하세요">
                 </div>
-                <button class="btn btn-outline btn-xs" data-click="MeetingManager.removeAgenda" data-click-args="${UiEvents.args(gIdx)}" title="안건 삭제">🗑️ 안건 삭제</button>
+                ${ButtonStandard.del("MeetingManager.removeAgenda", UiEvents.args(gIdx), { title: "안건 삭제", text: true, xs: true })}
               </div>
               <div class="u-grid u-gap-12 u-cols-2">
                 <div>
@@ -185,8 +185,8 @@ Object.assign(MeetingManager, {
                       </select>
                     </td>
                     <td class="u-tc u-nowrap">
-                      <button class="btn btn-outline btn-xs" data-click="MeetingManager.openEditActionItemModal" data-click-args="${UiEvents.args(this.actionKey(act))}">✏️ 수정</button>
-                      <button class="btn btn-outline btn-xs" data-click="MeetingManager.deleteActionItemDirect" data-click-args="${UiEvents.args(this.actionKey(act))}">🗑️</button>
+                      <button class="btn btn-xs" data-btn="neutral" data-click="MeetingManager.openEditActionItemModal" data-click-args="${UiEvents.args(this.actionKey(act))}">✏️ 수정</button>
+                      ${ButtonStandard.del("MeetingManager.deleteActionItemDirect", UiEvents.args(this.actionKey(act)), { xs: true })}
                     </td>
                   </tr>
                 `).join("")}

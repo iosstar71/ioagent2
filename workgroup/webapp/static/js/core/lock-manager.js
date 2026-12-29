@@ -199,7 +199,7 @@ var LockManager = {
     const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).filter(p => others.includes(p)).length, 0);
     const c = await SyncUI.ask("⛔ 다른 사람이 체크아웃 중 — 저장할 수 없습니다", `${lines}\n\n내 변경: ${cnt}개 단위 (저장되지 않음). 어떻게 할까요?\n· 보류: 내 변경을 이 브라우저에 보관하고(새로고침해도 남음) 잠기지 않은 변경만 저장합니다. 그 사람이 체크인한 뒤 체크아웃하면 비교 화면에서 합칩니다.`,
       [{ id: "hold", label: "⏸ 보류 (나머지만 저장)", cls: "btn-primary" }, { id: "backup", label: "💾 내 변경 백업 다운로드", cls: "btn-secondary" },
-       { id: "discard", label: "🗑 내 변경 버리고 새로고침", cls: "btn-danger" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
+       { id: "discard", label: "↩️ 내 변경 버리고 새로고침", cls: "btn-danger" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
     if (c === "backup") { this.downloadMine(others); this.hold(others); }
     if (c === "hold") this.hold(others);
     if (c === "discard") {

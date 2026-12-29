@@ -37,7 +37,7 @@ Object.assign(DelivList, {
       dueDate: WBSEngine.getNextWorkingDay(projectConfig.reportDate, projectConfig.holidays, projectConfig.projectEndDate), doneDate: "", status: "작성전", owner: "", note: "" }, o);
   },
   cellAttach(row, idx) { return AttachManager.cellHtml(idx, row); },
-  cellActions(row) { return `<button class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("deliv", ListKit.rk(row))}">×</button>`; }
+  cellActions(row) { return ButtonStandard.del("ListKit.remove", UiEvents.args("deliv", ListKit.rk(row))); }
 });
 ListKit.registerPaste("deliv");
 

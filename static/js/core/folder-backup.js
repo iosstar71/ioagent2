@@ -90,8 +90,8 @@ var FolderBackup = {
         <td class="u-fs-xs">${escapeHtml(this._size(r.size))}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups", r.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
-          <button class="btn btn-warning btn-sm" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
-          <button class="btn btn-danger btn-sm" data-click="FolderBackup.remove" data-click-args="${a}">🗑️ ${escapeHtml(I18N.t("삭제"))}</button>
+          <button class="btn btn-sm" data-btn="warn" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
+          ${ButtonStandard.del("FolderBackup.remove", a, { text: true })}
         </td></tr>`;
     }, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 반영 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`, after: st => I18N.translateTree(st.tbody) });
     if (I18N.translateTree) I18N.translateTree(tbody);
@@ -155,7 +155,7 @@ var FolderBackup = {
       VList.render(document.getElementById("fbWsBody"), wl, { key: w => w.name, row: w => `<tr>
         <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(this._size(w.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
-        <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업에서 복원"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
+        <button class="btn btn-sm" data-btn="warn" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업에서 복원"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
     } catch (e) { SaveFolder._warnFile("backup list", e); }
     Icons.apply(del); Icons.apply(wsc);
   },

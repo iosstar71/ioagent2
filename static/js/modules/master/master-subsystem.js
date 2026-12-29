@@ -50,7 +50,7 @@ function renderDomainChips() {
     chip.style.fontSize = "var(--fs-xs, 11px)";
     chip.innerHTML = `
       <b>${escapeHtml(d)}</b>
-      <button class="u-pointer u-bold u-fs-sm u-btn-bare-bad" type="button" data-click="deleteDomain" data-click-args="${UiEvents.args(idx)}" title="도메인 삭제">×</button>
+      ${ButtonStandard.takeOff("deleteDomain", UiEvents.args(idx), "도메인 빼기")}
     `;
     container.appendChild(chip);
   });
@@ -310,7 +310,7 @@ function renderSubsystemsMetaTable() {
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>
       <td class="u-tr"><b class="u-c-success">${aProg}%</b></td>
-      <td><button class="btn btn-danger btn-sm" data-click="deleteSubsystemMeta" data-click-args="${UiEvents.args(idx)}">×</button></td>
+      <td>${ButtonStandard.del("deleteSubsystemMeta", UiEvents.args(idx))}</td>
     </tr>`;
   }, after: () => { GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
 }
@@ -459,7 +459,7 @@ VList.render(tbody, order.map((idx, no) => ({ idx, no })), { key: x => x.idx, ro
         <input class="u-w100" type="text" value="${escapeHtml(item.note || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("standardDeliverablesMeta", idx, "note", "$value", "persistChanges")}">
       </td>
       <td class="u-tc">
-        <button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("standardDeliverablesMeta", idx, "renderStandardDeliverablesMetaTable", "persistChanges")}">×</button>
+        ${ButtonStandard.del("UiH.removeAt", UiEvents.args("standardDeliverablesMeta", idx, "renderStandardDeliverablesMetaTable", "persistChanges"))}
       </td>
     </tr>`;
   } });

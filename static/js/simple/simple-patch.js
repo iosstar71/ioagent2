@@ -93,7 +93,7 @@ var PatchList = {
     this._resolveSourceId(r);
     return r.sourceType ? `<span class="patch-src-badge" title="${escapeAttr(r.sourceType + " " + (r.sourceId || ""))}">${escapeHtml(r.sourceType)}${r.sourceId ? ` · ${escapeHtml(r.sourceId)}` : ""}</span>` : `<span class="u-c-muted">-</span>`;
   },
-  cellActions(r) { return `<button type="button" class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("patch", ListKit.rk(r))}" title="삭제">×</button>`; },
+  cellActions(r) { return ButtonStandard.del("ListKit.remove", UiEvents.args("patch", ListKit.rk(r))); },
   removeConfirm(r) { return I18N.tf("패치 항목 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
 
   // 원본(요구사항 · VOC · 결함)의 번호를 바꿔도 따라가게: 원본의 고유 키(sourceUid)로 찾음.

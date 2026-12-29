@@ -73,7 +73,7 @@ var DataAdmin = {
         <td class="mt-desc">다른 프로젝트 · 멤버 계정</td>
         <td class="da-run">${why
           ? `<span class="mt-lock">🔒 ${escapeHtml(why)}</span>`
-          : `<button class="btn btn-sm" data-btn="danger" data-click="DataAdmin.removeProject">삭제</button>`}</td>
+          : `<button class="btn btn-sm" data-btn="danger" data-click="DataAdmin.removeProject">🗑️ 프로젝트 삭제</button>`}</td>
       </tr>`;
   },
   removeProject() {

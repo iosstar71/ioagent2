@@ -72,8 +72,8 @@ Object.assign(WbsSheetEditor, {
         : `<span>${escapeHtml(I18N.t("칸을 눌러 고치고, 행은 왼쪽 번호를 눌러 고릅니다. 우클릭하면 행 넣기 · 복사 · 삭제 메뉴가 나옵니다."))}</span>`);
     document.getElementById("wseStatus").classList.toggle("is-tidy", !!t);
     document.getElementById("wseUndo").disabled = !this._undoStack.length;
-    document.getElementById("wseTidy").classList.toggle("btn-warning", need);
-    document.getElementById("wseReplace").classList.toggle("btn-warning", !!this._replaceNext);
+    document.getElementById("wseTidy").dataset.btn = need ? "save" : "neutral";   // 다음에 누를 단추를 강조
+    document.getElementById("wseReplace").dataset.btn = this._replaceNext ? "danger" : "neutral";
     document.getElementById("wseApply").textContent = one ? I18N.tf("✅ [{s}]에만 반영", { s: this._scope }) : I18N.t("✅ 전체 WBS 에 반영");
   },
   _rowHtml(r, i, cols) {

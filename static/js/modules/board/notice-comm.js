@@ -307,7 +307,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
         <td><strong class="u-c-main"># ${escapeHtml(c)}</strong></td>
         <td class="u-fs-115 u-c-muted">${c === "전체" ? "전사 공통 기본 채널 (고정)" : "프로젝트 커스텀 소통 채널"}</td>
         <td class="u-tc">
-          ${c === "전체" ? '<span class="u-fs-xs u-c-muted u-bold">고정</span>' : `<button class="btn btn-danger btn-sm" data-click="NoticeCommManager.deleteChannel" data-click-args="${UiEvents.args(String(c))}">삭제</button>`}
+          ${c === "전체" ? '<span class="u-fs-xs u-c-muted u-bold">고정</span>' : `${ButtonStandard.del("NoticeCommManager.deleteChannel", UiEvents.args(String(c)), { text: true })}`}
         </td>
       </tr>`;
     } });
@@ -422,7 +422,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
           ${item.isPinned ? '📌 고정해제' : '📌 상단고정'}
         </button>
         <button class="btn btn-secondary btn-sm u-fs-xs u-pad-3-8" data-click="NoticeCommManager.openEditNoticeModal" data-click-args="${UiEvents.args(String(item.id))}">✏️ 수정</button>
-        <button class="btn btn-danger btn-sm u-fs-xs u-pad-3-8" data-click="NoticeCommManager.deleteNotice" data-click-args="${UiEvents.args(String(item.id))}">🗑️ 삭제</button>
+        ${ButtonStandard.del("NoticeCommManager.deleteNotice", UiEvents.args(String(item.id)), { text: true })}
       ` : '<span class="u-c-muted u-bg-main u-r-4 u-fs-xs u-p-2-6">🔒 조회전용</span>';
 
       card.innerHTML = `

@@ -296,7 +296,7 @@ var GridPaste = (function () {
         <div class="gp-dup-dialog" role="dialog" aria-modal="true" aria-label="중복 ID 처리 방식 선택">
           <div class="gp-dup-head">
             <span>⚠️ 중복 ID ${dupIds.length}건이 감지되었습니다</span>
-            <button type="button" class="gp-dup-x" data-gp-choice="cancel" aria-label="닫기">×</button>
+            <button type="button" class="btn btn-sm btn-ico" data-btn="close" data-gp-choice="cancel" title="닫기" aria-label="닫기">✕</button>
           </div>
           <div class="gp-dup-body">
             <p class="gp-dup-lead">붙여넣으려는 ${totalRows}행 중 이미 등록된 ID가 포함되어 있습니다.</p>

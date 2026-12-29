@@ -6,7 +6,7 @@
 //   - reconnect (노랑) 다시 연결 필요  — 브라우저가 폴더 권한을 다시 물어야 함 (한 번 누르면 됨)
 //   - none      (노랑) 폴더 연결       — 폴더를 고르기 전 (브라우저에만 저장)
 //   - browser   (회색) 브라우저 저장    — 폴더를 쓸 수 없는 브라우저 · 태블릿 (마스터 파일은 내려받기로)
-//  칩을 누르면: 작업 폴더 · 그 폴더의 프로젝트(projects/ = 목록, 눌러서 전환) · 폴더 바꾸기 · 다른 파일 열기 · 새 프로젝트 · 연결 끊기
+//  칩을 누르면: 작업 폴더 · 그 폴더의 프로젝트(projects/ = 목록, 눌러서 전환) · 폴더 변경 · 다른 파일 열기 · 새 프로젝트 · 연결 끊기
 //  조치가 필요할 때만(reconnect · none) 머리줄 아래 안내 한 줄 — none 은 [나중에]로 이번 세션 동안 숨김
 // =============================================================================
 var WorkFile = {
@@ -57,12 +57,12 @@ var WorkFile = {
         + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.reconnect">📁 ${I18N.t("폴더 다시 연결")}</button>`;
     } else if (st === "lost") {
       html = `⚠️ <span>${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐). 다른 폴더를 고르거나 전체 백업에서 다시 만드세요.", { f: `<b>${folder}</b>` })}</span>`
-        + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("작업 폴더 고르기")}</button>`
+        + `<button type="button" class="btn btn-xs" data-btn="save" data-click="WorkFile.connect">📁 ${I18N.t("작업 폴더 고르기")}</button>`
         + `<button type="button" class="btn btn-xs" data-click="FolderBackup.pickFile">📦 ${I18N.t("전체 백업에서 복원")}</button>`;
     } else if (st === "none" && !later) {
       html = `📁 <span>${I18N.t("프로젝트 파일을 저장할 폴더를 연결하세요. 연결하면 [저장]할 때 그 폴더의 파일이 원본이 됩니다.")}</span>`
-        + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`
-        + `<button type="button" class="btn btn-xs" data-click="WorkFile.later">${I18N.t("나중에")}</button>`;
+        + `<button type="button" class="btn btn-xs" data-btn="save" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`
+        + `<button type="button" class="btn btn-xs" data-btn="cancel" data-click="WorkFile.later">${I18N.t("나중에")}</button>`;
     }
     bar.innerHTML = html;
     bar.hidden = !html;
@@ -142,8 +142,8 @@ var WorkFile = {
     if (!admin) html += `<div class="wf-hint">${I18N.t("다른 프로젝트는 멤버 선택 화면에서 골라 들어갑니다")}</div>`;
 
     const acts = [];
-    if (st === "folder") acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.connect">📂 ${I18N.t("폴더 바꾸기")}</button>`);
-    if (st === "none") acts.push(`<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`);
+    if (st === "folder") acts.push(`<button type="button" class="btn btn-xs" data-btn="neutral" data-click="WorkFile.connect">📂 ${I18N.t("폴더 변경")}</button>`);
+    if (st === "none") acts.push(`<button type="button" class="btn btn-xs" data-btn="save" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`);
     acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.pickFile">📄 ${I18N.t("다른 파일 열기")}</button>`);
     if (admin) acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.newProject">➕ ${I18N.t("새 프로젝트")}</button>`);
     if (st !== "folder") acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.download">💾 ${I18N.t("마스터 파일 다운로드")}</button>`);

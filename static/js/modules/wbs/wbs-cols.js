@@ -31,8 +31,6 @@ var WbsCols = {
     { k: "pProg", label: "계획(%)", aliases: ["계획진척율", "계획진척률", "계획", "pprog"], num: true, excel: 11 },
     // L2(단계) Task 가 연결된 표준 단계 — 엑셀 왕복에서 빠지지 않게 이름으로 쓰고, 읽을 때 key 로 (WBSEngine.fillPhaseKeys)
     { k: "phaseKey", label: "표준 단계", aliases: ["표준단계", "단계 매핑", "phasekey"], excel: 14, value: t => ((parseInt(t.level, 10) || 1) === 2 ? ((WBSEngine.phaseOfL2(t) || {}).name || "") : "") },
-    { k: "bStart", label: "Baseline 시작일", excel: 16 },
-    { k: "bEnd", label: "Baseline 종료일", excel: 16 }
   ],
   // 엑셀식 편집의 기본 열 순서 (사람마다 바꾼 순서는 wbs-sheet-cols.js)
   SHEET: ["id", "level", "system", "name", "weightScore", "reqId", "pStart", "pEnd", "aStart", "aEnd", "aProg", "owner", "output", "pred"],

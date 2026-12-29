@@ -103,7 +103,7 @@ var DefectList = {
   cellActions(v) {
     const dis = DefectList._canEdit(v.system) ? "" : " disabled";
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-df-act="patch" data-df-id="${escapeAttr(v.id)}" data-df-uid="${escapeAttr(v._uid || "")}" title="패치 목록으로 복사">🚀</button>`
-      + `<button type="button" class="btn btn-danger btn-sm"${dis} data-click="ListKit.remove" data-click-args="${UiEvents.args("defect", ListKit.rk(v))}" title="삭제">×</button></div>`;
+      + ButtonStandard.del("ListKit.remove", UiEvents.args("defect", ListKit.rk(v)), { off: !!dis }) + `</div>`;
   },
 
   render() {

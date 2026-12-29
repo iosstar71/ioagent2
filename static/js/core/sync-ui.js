@@ -27,7 +27,7 @@ var SyncUI = {
     wrap.style.display = "inline-flex";
     wrap.style.gap = "6px";
     wrap.innerHTML = `
-      <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다.">💾 전체 저장</button>
+      <button id="btnHeaderSaveAll" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다.">💾 전체 저장</button>
       <button id="btnHeaderRefreshAll" class="btn btn-secondary btn-sm" data-click="SyncManager.refresh" data-click-args='[null]' title="저장소(DB 서버/로컬)에서 최신 데이터를 다시 불러와 모든 화면을 새로고침합니다.">🔄 전체 새로고침</button>`;
     zone.prepend(wrap);
   },
@@ -67,7 +67,7 @@ var SyncUI = {
     });
     const all = count(null);
     const btn = document.getElementById("btnHeaderSaveAll");
-    if (btn) put(btn, all > 0 ? "btn btn-warning btn-sm manual-save-dirty" : "btn btn-primary btn-sm", all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장");
+    if (btn) put(btn, all > 0 ? "btn btn-sm manual-save-dirty" : "btn btn-sm", all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장");
     const mode = document.getElementById("storageStatusText");
     if (mode && all > 0 && !SyncManager._busy) { const t = `미저장 ${all}건`; if (mode.textContent !== t) mode.textContent = t; }
     // 머리말 저장 상태는 점 하나 (변경 대기 = 주의 색), 글자는 마우스를 올리면 보임
@@ -105,7 +105,8 @@ var SyncUI = {
       box.innerHTML = "";
       buttons.forEach(b => {
         const el = document.createElement("button");
-        el.className = "btn btn-sm " + (b.cls || "btn-secondary");
+        el.className = "btn btn-sm";
+        el.dataset.btn = ButtonStandard.COLORS[b.cls || "btn-secondary"] || "neutral";   // 묻는 창은 글자가 아니라 부른 곳이 정한 강조로
         el.textContent = tr(b.label);
         el.onclick = () => { modal.style.display = "none"; resolve(b.id); };
         box.appendChild(el);

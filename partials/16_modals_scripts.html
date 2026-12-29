@@ -73,8 +73,8 @@
         </table>
       </div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10 u-wrap">
-        <button class="btn btn-sm btn-danger" data-click="LockManager.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
-        <button class="btn btn-sm btn-warning" data-click="LockManager.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
+        <button class="btn btn-sm" data-btn="danger" data-click="LockManager.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
+        <button class="btn btn-sm" data-btn="warn" data-click="LockManager.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
         <button class="btn btn-sm btn-primary" id="lkCmpOk" data-click="LockManager.compareDone" data-click-args='["rows"]'>✅ 고른 대로 반영</button>
       </div>
     </div>
@@ -161,7 +161,7 @@
       <input class="u-w100" type="text" id="daConfirmInput" autocomplete="off" data-input="DataAdmin.checkInput">
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="DataAdmin.closeAsk" data-click-args='[false]'>취소</button>
-        <button class="btn btn-danger btn-sm" id="daConfirmOk" data-click="DataAdmin.closeAsk" data-click-args='[true]' disabled>실행</button>
+        <button class="btn btn-sm" data-btn="danger" id="daConfirmOk" data-click="DataAdmin.closeAsk" data-click-args='[true]' disabled>실행</button>
       </div>
     </div>
   </div>
@@ -202,7 +202,7 @@
       <div class="card-title">
         <span id="attachTitle">📎 첨부파일</span>
         <span class="u-flex u-gap-6">
-          <button class="btn btn-secondary btn-sm" id="attachTrashBtn" data-click="AttachManager.openTrash" title="삭제한 첨부파일 보기 · 되살리기 (PM · 관리자)">🗑 휴지통</button>
+          <button class="btn btn-sm" data-btn="nav" id="attachTrashBtn" data-click="AttachManager.openTrash" title="삭제한 첨부파일 보기 · 되살리기 (PM · 관리자)">📂 휴지통</button>
           <button class="btn btn-secondary btn-sm" data-click="AttachManager.close">닫기</button>
         </span>
       </div>
@@ -313,7 +313,7 @@
       <div id="confirmDialogExtra" hidden></div>
       <div class="u-flex u-jc-end u-gap-8">
         <button class="btn btn-secondary btn-sm" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
-        <button class="btn btn-danger btn-sm" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
+        <button class="btn btn-sm" data-btn="danger" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
       </div>
     </div>
   </div>
@@ -329,9 +329,9 @@
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="WbsSheetEditor.downloadExcel" title="지금 내용을 엑셀로 받아 고친 뒤 이 화면에 다시 붙여넣을 수 있습니다">📥 엑셀 다운로드</button>
           <button type="button" class="btn btn-sm" id="wseCols" data-click="WbsSheetCols.open" title="쓰는 엑셀 양식과 같은 열 순서로 — 화면 · 붙여넣기 · 복사 · 엑셀 다운로드에 함께 쓰임 (나만)">🔀 열 순서</button>
-          <button type="button" class="btn btn-sm" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 통째로 바꾸기</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 전체 교체</button>
           <button type="button" class="btn btn-sm" id="wseUndo" data-click="WbsSheetEditor.undo" title="Ctrl+Z · 20번까지">↶ 실행 취소</button>
-          <button type="button" class="btn btn-sm" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
           <button type="button" class="btn btn-primary btn-sm" id="wseApply" data-click="WbsSheetEditor.apply">✅ WBS에 반영</button>
           <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.tryClose">✕ 닫기</button>
         </div>
@@ -545,7 +545,7 @@
           <h3 class="u-m0 u-bold wr-hist-title">이전 주간보고 이력 조회 및 복사</h3>
           <span class="badge u-fs-xs wr-hist-badge">원클릭 복사</span>
         </div>
-        <button class="btn btn-outline btn-xs wr-hist-x" data-click="WeeklyReportManager.closeHistoryModal">✕</button>
+        <button class="btn btn-sm btn-ico wr-hist-x" data-btn="close" data-click="WeeklyReportManager.closeHistoryModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1 u-cols-320-1 u-ov-hidden u-bg-page">
         <div class="u-r-8 u-p-12 u-bg-card-x u-bd-1-solid-line u-ovy-auto u-mh-65vh">
@@ -560,7 +560,7 @@
       <div class="modal-footer u-flex u-jc-between u-ai-center u-pad-10-18 u-bdt-1-solid-line u-bg-page u-r-0-0-10-10">
         <span class="u-fs-115 u-c-muted-x">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
         <div class="u-flex u-gap-8">
-          <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 이 보고서 내용을 이번 주로 복사</button>
+          <button class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 이 보고서 내용을 이번 주로 복사</button>
           <button class="btn btn-secondary btn-sm" data-click="WeeklyReportManager.closeHistoryModal">닫기</button>
         </div>
       </div>
@@ -575,7 +575,7 @@
     <div class="modal-content u-r-8 u-mw-580 u-w-92p u-bg-card-x u-bd-1-solid-line u-sh-0-25-50-12-a45 u-ov-hidden">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="meetingModalTitle">📅 회의 일정 등록</h3>
-        <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeMeetingModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="MeetingManager.closeMeetingModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <div>
@@ -638,7 +638,7 @@
     <div class="modal-content u-mw-540 u-w-92p">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="actionItemModalTitle">⚡ Action Item 등록</h3>
-        <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeActionItemModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="MeetingManager.closeActionItemModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <input type="hidden" id="modalAiMeetingId">

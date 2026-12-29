@@ -402,7 +402,7 @@ var WbsWeight = {
     modal.className = "wwt-overlay";
     modal.innerHTML = `
       <div class="wwt-dialog" role="dialog" aria-modal="true">
-        <div class="wwt-head"><b class="wwt-title">⚖️ 가중치 정리 (${esc(scopeLabel)})</b><button type="button" class="btn btn-sm" data-btn="cancel" id="wwtClose">✕</button></div>
+        <div class="wwt-head"><b class="wwt-title">⚖️ 가중치 정리 (${esc(scopeLabel)})</b><button type="button" class="btn btn-sm btn-ico" data-btn="close" id="wwtClose" title="닫기" aria-label="닫기">✕</button></div>
         <div class="wwt-body">
           <div class="wwt-box wwt-row"><div><b>0. 단계 매핑 (L2 ↔ 유형의 표준 단계)</b><div class="wwt-note">단계 가중치 · 단계 진척은 이 연결로 계산합니다. ⚠️ 표시는 연결이 맞지 않는 서브시스템 — 눌러서 고르세요.</div></div>
             <div class="wwt-actions">${WbsPhaseMap.summaryHtml()}</div></div>

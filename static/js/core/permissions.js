@@ -196,7 +196,7 @@ var RowLock = {
     const ok = a => f.some(x => a.indexOf(`&quot;${x}&quot;`) !== -1 || a.indexOf(`-field="${x}"`) !== -1 || a.indexOf(` data-f="${x}"`) !== -1);
     return html
       .replace(/<(input|select|textarea)\b([^>]*)>/g, (m, t, a) => /\s(readonly|disabled)(\s|>|=|$)/.test(a) || ok(a) ? m : `<${t} ${t === "select" ? "disabled" : "readonly"}${a}>`)
-      .replace(/<button\b([^>]*(?:\bbtn-danger\b|data-btn="delete")[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
+      .replace(/<button\b([^>]*data-btn="(?:delete|danger)"[^>]*)>/g, (m, a) => /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`);
   },
   // 화면 조각 전체를 읽기 전용으로 (입력칸 · 선택 · 단추) — lock-keep 표시가 있는 단추(닫기 · 이동)만 남김
   all(html) {

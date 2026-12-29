@@ -179,7 +179,7 @@ var DepList = {
     const k = d._uid || d.id, stale = this._view(d).warn.code === "stale";
     return `<span class="dep-check${stale ? " is-stale" : ""}">${this._esc(d.checkedAt ? d.checkedAt.slice(5) : "-")}</span><button type="button" class="btn btn-xs" data-dep-act="check" data-dep-key="${this._esc(k)}" title="${this._esc(I18N.t("오늘 확인함 — 상태가 그대로여도 누르면 남김"))}">✓</button>`;
   },
-  cellActions(d) { return `<div class="lt-act-pair"><button type="button" class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("dep", ListKit.rk(d))}" title="${this._esc(I18N.t("삭제"))}">×</button></div>`; },
+  cellActions(d) { return `<div class="lt-act-pair">${ButtonStandard.del("ListKit.remove", UiEvents.args("dep", ListKit.rk(d)))}</div>`; },
   render() {
     const pane = document.getElementById("tab-dep");
     if (!pane) return;
@@ -372,7 +372,7 @@ RecordPanel.SCHEMAS.dep = {
       <div class="dep-chips">${syss.map(s => `<span class="dep-chip">${esc(s)}</span>`).join("")}<button type="button" class="btn btn-xs" data-click="DepList.pickSystems" data-click-args="${UiEvents.args(k)}">${I18N.t("고르기")}</button></div></div>`;
     const tasks = `<div class="rec-section"><div class="rec-section-title">📌 ${I18N.t("관련 Task")} <span class="neo-muted">${I18N.t("(필요일 계산 기준)")}</span></div>
       ${v.tasks.map(x => `<div class="dep-task"><span class="dep-chip dep-chip-task${x.task ? "" : " is-missing"}">${esc(x.id)}</span> ${x.task ? `${esc(x.task.name || "")} <span class="status-tag ${DayUtil.status(x.task).cssClass}">${DayUtil.status(x.task).label}</span> <span class="neo-muted">${I18N.tf("계획 시작 {d}", { d: x.task.pStart || "-" })}</span>` : `<span class="neo-muted">${I18N.t("찾을 수 없는 Task")}</span>`}
-        <button type="button" class="btn btn-xs" data-click="DepList.removeTask" data-click-args="${UiEvents.args(k, x.id)}" title="${esc(I18N.t("연결 끊기"))}">✕</button></div>`).join("") || `<div class="rec-empty">${I18N.t("연결된 Task 가 없습니다.")}</div>`}
+        ${ButtonStandard.takeOff("DepList.removeTask", UiEvents.args(k, x.id), "연결 끊기")}</div>`).join("") || `<div class="rec-empty">${I18N.t("연결된 Task 가 없습니다.")}</div>`}
       <div class="u-flex u-gap-8 u-mt-4"><input type="text" class="dep-task-in" list="depTaskList" placeholder="${esc(I18N.t("WBS ID"))}" data-change="DepList.addTask" data-change-args="${UiEvents.args(k, "$value")}">
       <datalist id="depTaskList">${(wbsData || []).filter(t => t.isLeaf).map(t => `<option value="${esc(t.id)}">${esc(t.name || "")}</option>`).join("")}</datalist></div></div>`;
     const log = `<div class="rec-section"><div class="rec-section-title">🕒 ${I18N.t("진행 기록")} <span class="dep-check${v.warn.code === "stale" ? " is-stale" : ""}">${I18N.tf("최근 확인 {d}", { d: r.checkedAt || "-" })}</span></div>

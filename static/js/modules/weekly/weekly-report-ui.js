@@ -310,7 +310,7 @@ Object.assign(WeeklyReportManager, {
     const ownerCell = t.manual
       ? `<input class="u-w100 u-fs-xs" type="text" maxlength="40" list="wbsOwnerList" value="${escapeHtml(Who.name(t.owner) || "")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "owner", "$value")}">`
       : `<span class="wr-owner">${escapeHtml(Who.name(t.owner) || "-")}</span>`;
-    const remove = `<button class="btn btn-xs" data-btn="danger" title="이 항목을 보고서에서 제외" data-click="WeeklyReportManager.removeItem" data-click-args="${UiEvents.args(kind, t.id)}">✕</button>`;
+    const remove = ButtonStandard.takeOff("WeeklyReportManager.removeItem", UiEvents.args(kind, t.id), "이 항목을 보고서에서 빼기");
     const wbsCell = t.manual ? `<span class="wr-manual-tag">직접입력</span>` : `<strong>${escapeHtml(t.wbsId)}</strong>`;
     const lvl = t.manual ? "-" : `L${t.level || 4}`;
     const done = t.manual ? "" : Metrics.taskDoneDay(t);
@@ -631,7 +631,7 @@ Object.assign(WeeklyReportManager, {
       </div>
 
       <div class="u-mt-14 u-tc">
-        <button class="btn btn-primary btn-sm u-bold wr-btn-wide" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(this.selectedHistoryIdx)}">
+        <button class="btn btn-sm wr-btn-wide" data-btn="save" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(this.selectedHistoryIdx)}">
           📋 [${escapeHtml(r.weekLabel)}] 보고서 내용을 이번 주로 복사
         </button>
       </div>

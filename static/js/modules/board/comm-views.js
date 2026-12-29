@@ -51,7 +51,7 @@ Object.assign(NoticeCommManager, {
       const canManagePost = this.hasCommPermission(post);
       const postActionButtons = canManagePost ? `
         <button class="btn btn-secondary btn-sm u-p-2-7 u-fs-xs" data-click="NoticeCommManager.openEditCommPost" data-click-args="${UiEvents.args(String(post.id))}">✏️ 수정</button>
-        <button class="btn btn-danger btn-sm u-p-2-7 u-fs-xs" data-click="NoticeCommManager.deleteCommPost" data-click-args="${UiEvents.args(String(post.id))}">🗑️ 삭제</button>
+        ${ButtonStandard.del("NoticeCommManager.deleteCommPost", UiEvents.args(String(post.id)), { text: true })}
       ` : "";
 
       const displayTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${post.content.slice(0, 30)}...` : (post.content.length > 30 ? post.content.slice(0, 30) + "..." : post.content));

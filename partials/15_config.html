@@ -67,8 +67,12 @@
           <div class="btn-legend">
             <button class="btn btn-sm" data-btn="save" type="button">💾 저장 · 적용 · 반영</button>
             <button class="btn btn-sm" data-btn="refresh" type="button">🔄 새로고침 · 동기화</button>
-            <button class="btn btn-sm" data-btn="add" type="button">➕ 추가 · 등록</button>
-            <button class="btn btn-sm" data-btn="danger" type="button">🗑️ 삭제 · 초기화</button>
+            <button class="btn btn-sm" data-btn="add" type="button">➕ 추가 · 등록 · 만들기</button>
+            <button class="btn btn-sm btn-ico" data-btn="delete" type="button" title="줄 안의 한 건 삭제">🗑️</button>
+            <button class="btn btn-sm" data-btn="delete" type="button">🗑️ 삭제 (한 건)</button>
+            <button class="btn btn-sm" data-btn="danger" type="button">🗑️ 전체 삭제 · 초기화</button>
+            <button class="btn btn-sm btn-ico" data-btn="close" type="button" title="창 닫기 · 목록에서 빼기">✕</button>
+            <button class="btn btn-sm" data-btn="neutral" type="button">✏️ 수정 · 편집 · 변경</button>
             <button class="btn btn-sm" data-btn="warn" type="button">🔒 주의 동작</button>
             <button class="btn btn-sm" data-btn="cancel" type="button">↩️ 취소 · 닫기</button>
             <button class="btn btn-sm" data-btn="nav" type="button">➡️ 이동 · 보기</button>
@@ -86,7 +90,7 @@
               <span>🎨 메뉴 위치 · 화면 밀도 · 테마</span>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
-              <button class="btn btn-success btn-sm u-bold u-fs-115 u-pad-4-12" data-click="MasterSyncEngine.syncAll" data-click-args='[true]'>⚡ 설정 동기화</button>
+              <button class="btn btn-sm" data-btn="refresh" data-click="MasterSyncEngine.syncAll" data-click-args='[true]'>⚡ 설정 동기화</button>
               <span id="currentLayoutStatusBadge" class="status-badge-chip chip-progress">현재 메뉴 위치: ⬆️ 위쪽 메뉴 (기본)</span>
             </div>
           </div>
@@ -369,7 +373,7 @@
                       <strong class="u-fs-sm u-c-bad">⚡ 채팅 대화내역 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">SQLite TB_WBS_CHAT 테이블 및 실시간 메시지 스트림 영구 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="RealtimeChatManager.clearAllChat">
+                    <button class="btn btn-sm" data-btn="danger" data-click="RealtimeChatManager.clearAllChat">
                       채팅 전체 삭제
                     </button>
                   </div>
@@ -378,7 +382,7 @@
                       <strong class="u-fs-sm u-c-warn">💬 업무 게시판(게시글) 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">작성된 게시판 포스트, Task 매핑 이슈, 답글 스레드 전체 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="NoticeCommManager.clearAllCommunications">
+                    <button class="btn btn-sm" data-btn="danger" data-click="NoticeCommManager.clearAllCommunications">
                       게시글 전체 삭제
                     </button>
                   </div>
@@ -387,7 +391,7 @@
                       <strong class="u-fs-sm u-c-sub">📢 프로젝트 공지 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">등록된 모든 공지 목록 및 상단 고정 핀 전체 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="NoticeCommManager.clearAllNotices">
+                    <button class="btn btn-sm" data-btn="danger" data-click="NoticeCommManager.clearAllNotices">
                       공지 전체 삭제
                     </button>
                   </div>

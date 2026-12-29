@@ -216,7 +216,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
           <button class="btn-xs btn-xs-child" title="하위 레벨(L${Math.min(5, row.level + 1)}) 자식 Task 추가" data-click="addChildTask" data-click-args="${UiEvents.args(idx)}" ${row.level >= 5 ? "disabled" : ""}>↳</button>
           <button class="btn-xs btn-xs-sibling" title="동일 레벨(L${row.level === 1 ? 2 : row.level}) 동위 Task 추가" data-click="addSiblingTask" data-click-args="${UiEvents.args(idx)}">＋</button>
           ${WbsMove.button(row, idx)}
-          <button class="btn btn-danger btn-sm wbs-del-btn" title="Task 삭제" data-click="deleteWbsRow" data-click-args="${UiEvents.args(idx)}">×</button>
+          ${ButtonStandard.del("deleteWbsRow", UiEvents.args(idx), { title: "Task 삭제", cls: "wbs-del-btn" })}
         </div>
       </td>
     </tr>`;

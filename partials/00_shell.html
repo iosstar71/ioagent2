@@ -108,7 +108,7 @@
 </template>
         <div class="login-actions">
           <button id="btnLockCancel" class="btn btn-secondary u-flex1" data-click="AuthManager.cancelUnlock">취소</button>
-          <button id="btnLockSubmit" class="btn btn-primary u-fx-1-5" data-click="AuthManager.unlock">작업 시작 →</button>
+          <button id="btnLockSubmit" class="btn u-fx-1-5" data-btn="save" data-click="AuthManager.unlock">작업 시작 →</button>
         </div>
 
 <!--#sa-->
@@ -191,7 +191,7 @@
         <div class="u-fs-xs u-c-bad" id="regErrorMessage" style="display:none;"></div>
         <div class="u-flex u-gap-8 u-mt-12">
           <button class="btn btn-secondary u-flex1 u-p-10 u-jc-center" data-click="AuthManager.showRegister" data-click-args='[false]'>← 멤버 선택으로</button>
-          <button class="btn btn-success u-p-10 u-jc-center u-fx-1-4" data-click="AuthManager.register">✅ 등록하기</button>
+          <button class="btn u-p-10 u-jc-center u-fx-1-4" data-btn="add" data-click="AuthManager.register">✅ 등록하기</button>
         </div>
       </div>
 </template>
@@ -255,7 +255,7 @@
       <div class="g-menu g-menu-right g-pkg-menu" id="gPkgMenu" hidden></div>
     </div>
 <!--#/sa-->
-    <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
+    <button id="btnHeaderSaveAll" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
     <button type="button" id="btnHeaderRefreshAll" class="btn btn-sm g-refresh-btn" data-btn="refresh" data-click="SyncManager.refresh" data-click-args='[null]' title="저장된 자료를 다시 읽어 모든 화면을 새로 그립니다 (고른 조건은 그대로)">🔄 전체 새로고침</button>
 <template data-edition="workgroup">
 </template>

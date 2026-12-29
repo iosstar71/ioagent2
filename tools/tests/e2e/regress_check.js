@@ -204,6 +204,24 @@ module.exports = async () => {
     Baseline.clear(wbsData, projectConfig); rebuildAll(); await BaselineUI.confirm(); await wait(100); const m = document.getElementById("promptDialogModal"), shown = m && m.style.display; closePromptDialog(true); await wait(200);
     if (shown !== "flex" || Baseline.list(projectConfig).length !== 1) return [shown, Baseline.list(projectConfig).length];
   });
+  await W("standard buttons: one kind (data-btn) decides the colour in every theme, a locked row locks its delete button", async () => {
+    const COL = Object.keys(ButtonStandard.COLORS), theme = document.body.getAttribute("data-theme"), bad = [];
+    for (const tab of ["tab-wbs", "tab-voc", "tab-meeting", "tab-master"]) { GShell.go(tab); await wait(120); }
+    document.querySelectorAll(".btn[data-btn]").forEach(b => { if (COL.some(c => b.classList.contains(c))) bad.push(b.className); });
+    const box = document.createElement("div"); box.innerHTML = ButtonStandard.del("x", "[]") + '<i style="color:var(--bad)"></i>'; document.body.appendChild(box);
+    for (const t of ["light", "dark", "pop"]) {
+      document.body.setAttribute("data-theme", t); const b = getComputedStyle(box.firstChild), i = getComputedStyle(box.lastChild);
+      if (b.color !== i.color || b.backgroundColor !== "rgba(0, 0, 0, 0)" || b.backgroundImage !== "none") bad.push([t, b.color, b.backgroundColor]);
+    }
+    document.body.setAttribute("data-theme", theme); box.innerHTML = RowLock.html("voc", ButtonStandard.del("x", "[]"), false);
+    if (!box.firstChild.disabled) bad.push("delete is not locked");
+    box.remove(); GShell.go("tab-gantt"); await wait(150);
+    if (bad.length) return bad.slice(0, 5);
+  });
+  await W("WBS Excel has no baseline columns; an older file that still has them reads as before", () => {
+    const heads = ExcelSync.outCols("wbs").map(c => c.header || c.label || c.name), old = ExcelSync.IGNORED_HEADERS;
+    if (heads.some(h => /Baseline/.test(String(h))) || !old.has("Baseline 시작일") || !old.has("Baseline 종료일")) return heads;
+  });
   await W("splitting Tasks after the baseline keeps the baseline plan · actual % and the slipped days", () => {
     Baseline.clear(wbsData, projectConfig); Baseline.confirm(wbsData, projectConfig, "a", "b", projectConfig.reportDate); rebuildAll();
     const m = () => { const r = Baseline.summary(wbsData, projectConfig); return [r.plan, r.actual, r.shifted, r.added].join(); }, b = m(), first = sample(t => t.aProg > 0), d = [first.bStart, first.bEnd].join();

@@ -147,7 +147,7 @@ var ProjectManager = {
     if (SyncManager.isDirty()) {
       const choice = await SyncUI.ask("🗂️ 프로젝트 전환", `저장하지 않은 변경 ${SyncManager.dirtyCount()}건이 있습니다.\n프로젝트를 전환하기 전에 저장하시겠습니까?`, [
         { id: "save", label: "💾 저장 후 전환", cls: "btn-primary" },
-        { id: "discard", label: "🗑️ 변경 버리고 전환", cls: "btn-danger" },
+        { id: "discard", label: "↩️ 변경 버리고 전환", cls: "btn-danger" },
         { id: "cancel", label: "취소", cls: "btn-secondary" }
       ]);
       if (choice === "cancel") { if (onCancel) onCancel(); return; }
@@ -213,7 +213,7 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
             ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 새 · 샘플 프로젝트 만들기</button>' : ""}
-            ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 바꾸기</button>' : ""}
+            ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 변경</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
           </div>

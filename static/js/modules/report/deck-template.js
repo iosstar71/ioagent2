@@ -422,7 +422,7 @@ var DeckTemplate = {
           <input type="file" id="deckTemplateUploadInput" accept=".pptx" hidden data-change="DeckTemplate.upload" data-change-args='["$event"]'>
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DeckTemplate.downloadSampleTemplate">📥 커스텀 기본 양식 (파워포인트) 다운로드</button>
           <button type="button" class="btn btn-sm btn-primary" data-click="UiH.clickEl" data-click-args='["deckTemplateUploadInput"]'>📤 커스텀 PPTX 양식 업로드</button>
-          ${cur ? `<button type="button" class="btn btn-sm" data-btn="cancel" data-click="DeckTemplate.reset">🗑️ 커스텀 양식 삭제</button>` : ""}
+          ${cur ? ButtonStandard.del("DeckTemplate.reset", UiEvents.args(), { title: "커스텀 양식 삭제", text: true }) : ""}
         </div>
       </div>
       <div class="lk-hint u-mb-8">커스텀 PPTX 양식에 아래 <code>{{이름}}</code>을 적어 올리세요 (3MB 이하 권장 · 파워포인트 저장 시 '글꼴 포함' 해제 권장). 표 행에 <code>{{목록.필드}}</code>를 넣으면 항목 수만큼 자동 복제됩니다.</div>

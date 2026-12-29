@@ -59,7 +59,7 @@
           <span class="sub-title">📝 보고</span><span class="neo-ph-desc">주간보고를 작성 · 출력하고, 종합보고서를 내려받습니다.</span>
           <div class="current-date-badge">보고 기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
 <!--#sa-->
-          <button type="button" class="btn btn-sm rv-export" data-btn="nav" data-click="ReportView.exportHtml" title="고객에게 실제 화면으로 보여 줄 그 주 스냅샷 파일 하나 (보기 · PM 수정 모드)">📤 보고용 HTML 만들기</button>
+          <button type="button" class="btn btn-sm rv-export" data-btn="file-down" data-click="ReportView.exportHtml" title="고객에게 실제 화면으로 보여 줄 그 주 스냅샷 파일 하나 (보기 · PM 수정 모드)">📤 보고용 HTML 만들기</button>
 <!--#/sa-->
         </div>
       </div>
@@ -81,9 +81,9 @@
         <div class="card-title">
           <div class="u-flex u-ai-center u-gap-8 u-wrap">
             <span>📅 보고 주차별 보고서 목록</span>
-            <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[-1]' title="이전 주차">◀</button>
+            <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.shiftWeek" data-click-args='[-1]' title="이전 주차">◀</button>
             <select class="u-bold u-minw-230" id="wrWeekSelect" data-change="WeeklyReportManager.onListWeekChanged"></select>
-            <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[1]' title="다음 주차">▶</button>
+            <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.shiftWeek" data-click-args='[1]' title="다음 주차">▶</button>
             <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.goToReportWeek" title="보고 기준일이 속한 주차로 이동">📍 기준일 주차</button>
             <span class="u-fs-xs u-c-muted" id="wrListSummary"></span>
           </div>
@@ -397,7 +397,7 @@
           <div class="rp-deck-row">
             <label class="rp-deck-label" for="rpDeckWeek">보고 주차</label>
             <select id="rpDeckWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpDeckWeek"]'></select>
-            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
+            <button class="btn" data-btn="file-down" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
             <button class="btn btn-sm" data-btn="neutral" data-click="DeckSettings.preview" title="선택된 주차와 항목으로 주간보고 장표를 새 창에서 미리 봅니다">🔍 장표 미리보기</button>
           </div>
           <div class="rp-scroll-body">
@@ -421,7 +421,7 @@
           <span id="rpViewInfo" class="rp-view-info"></span>
           <span class="u-flex1"></span>
           <button id="btnWvSecAllToggle" type="button" class="btn btn-sm" data-btn="neutral" data-click="WeeklyView.toggleAllSections" title="전체 영역을 펼치거나 핵심 영역만 펼친 상태로 전환합니다">▾ 전체 펼침</button>
-          <button class="btn btn-sm" data-btn="nav" data-click="WeeklyView.exportHtml">📥 HTML 다운로드</button>
+          <button class="btn btn-sm" data-btn="file-down" data-click="WeeklyView.exportHtml">📥 HTML 다운로드</button>
           <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyView.exportWord">📥 워드 다운로드</button>
         </div>
         <div id="rpViewBody" class="wv-root"></div>
@@ -459,7 +459,7 @@
               <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>
               <div class="u-flex u-gap-8 u-wrap">
                 <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAll">📋 제목+본문 복사</button>
-                <button type="button" class="btn" data-btn="nav" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
+                <button type="button" class="btn" data-btn="neutral" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
               </div>
             </div>
             <div class="exec-report-note u-mt-8">💡 각 서브시스템 설명체 문단에 <b>WBS Task(금주·차주) · VOC · 테스트 결함 · 회의(실적·계획) · 패치(실적·계획)</b>가 금주/차주 2줄로 분리 반영됩니다.</div>
@@ -480,7 +480,7 @@
             </select>
             <label class="rp-deck-label" for="msDeckTheme">디자인</label>
             <select id="msDeckTheme" data-change="MilestoneDeck.onTheme"></select>
-            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
+            <button class="btn" data-btn="file-down" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
           </div>
           <div class="rp-scroll-body">
             <div id="msDeckInfo" class="exec-report-info"></div>

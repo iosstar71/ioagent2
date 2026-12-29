@@ -7,7 +7,7 @@
 // =============================================================================
 var DownloadGuard = {
   TIP: "다운로드가 제한된 계정입니다 — PM 에게 요청하세요.",
-  BTN: '[data-btn="excel-down"], [data-btn="word-down"], [data-btn="json-down"], [data-dl]',
+  BTN: '[data-btn="excel-down"], [data-btn="word-down"], [data-btn="json-down"], [data-btn="file-down"], [data-dl]',
 
   blocked() {
     const u = AuthManager.currentUser;

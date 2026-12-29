@@ -1362,7 +1362,7 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 }
 /* [v1.4.0] 패치 목록 & 요구사항/VOC/결함 패치 복사 버튼 스타일 */
 .lt-act-pair { display: inline-flex; align-items: center; gap: 4px; justify-content: center; }
-.patch-copy-btn { padding: 2px 6px; font-size: var(--fs-sm, 12px); line-height: 1.2; background: var(--card); border: 1px solid var(--line); }
+.patch-copy-btn { padding: 2px 6px; font-size: var(--fs-xs, 11px); line-height: 1.2; background: var(--card); border: 1px solid var(--line); }
 .patch-copy-btn:hover { background: var(--primary-tint); border-color: var(--primary); }
 .patch-tgt-wrap { display: inline-flex; gap: 4px; flex-wrap: nowrap; justify-content: center; }
 .patch-tgt-chip { padding: 3px 7px; font-size: var(--fs-xs, 11px); font-weight: 600; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--muted); cursor: pointer; transition: all .12s ease; }
@@ -1965,7 +1965,6 @@ table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 /* 관리 · 설정 화면 JS (예전 인라인 스타일을 옮김) */
 :is(.lw-125, #u_) { width: 125px; }
 :is(.lw-36, #u_) { width: 36px; }
-:is(.u-btn-bare-bad, #u_) { background: none; border: none; color: var(--chart-bad-text); }
 :is(.u-c-chart-warn, #u_) { color: var(--chart-warn-text); }
 :is(.u-dim, #u_) { opacity: 0.38; }
 :is(.u-no-drop, #u_) { cursor: not-allowed; }
@@ -2024,7 +2023,7 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
 .wr-hist-head { background: var(--tint-info-text); color: var(--on-primary); border-radius: 10px 10px 0 0; }
 .wr-hist-title { font-size: calc(16px * var(--fs-scale, 1)); color: var(--on-primary); }
 .wr-hist-badge { background: var(--primary); color: var(--on-primary); }
-.wr-hist-x { color: var(--on-primary); border-color: color-mix(in srgb, var(--on-primary) 40%, transparent); }
+.btn[data-btn="close"].wr-hist-x { color: var(--on-primary); border-color: color-mix(in srgb, var(--on-primary) 40%, transparent); }
 /* 단계 매핑 창 (WbsPhaseMap) */
 .pmap-modal { width: 640px; }
 .pmap-table { max-height: 46vh; overflow-y: auto; margin: 8px 0; }

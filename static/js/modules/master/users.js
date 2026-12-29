@@ -117,14 +117,14 @@ Object.assign(MemberList, {
   },
   cellPwd(u, idx) {
     return `<div class="u-flex u-gap-4 u-ai-center"><input class="u-fs-xs mem-in-pwd" type="password" id="userNewPwd_${idx}" placeholder="새 암호 입력" autocomplete="off">`
-      + `<button class="btn btn-sm" data-btn="save" data-click="updateProjectUserPassword" data-click-args="${UiEvents.args(idx)}">변경</button>`
-      + `<button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 초기화</button></div>`;
+      + `<button class="btn btn-sm" data-btn="save" data-click="updateProjectUserPassword" data-click-args="${UiEvents.args(idx)}">🔑 암호 변경</button>`
+      + `<button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 암호 초기화</button></div>`;
   },
   cellDownload(u, idx) { return DownloadGuard.cell(idx, u); },
   cellActions(u, idx) {
     const asg = ProjectManager.userAssignment(u);
-    const dis = this._admin(u) || (asg.admin && !ProjectManager.isAdmin()) ? " disabled title='기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다.'" : " title='이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)'";
-    return `<button class="btn btn-danger btn-sm" data-click="deleteProjectUser" data-click-args="${UiEvents.args(idx)}"${dis}>×</button>`;
+    const off = this._admin(u) || (asg.admin && !ProjectManager.isAdmin());
+    return ButtonStandard.del("deleteProjectUser", UiEvents.args(idx), { off, title: off ? "기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다." : "이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)" });
   }
 });
 
@@ -242,7 +242,7 @@ var MilestoneManager = {
           <td><input type="date" value="${escapeHtml(m.date || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "date", "$value")}"></td>
           <td><input class="u-w100" type="text" value="${escapeHtml(m.desc || "")}" data-change="MilestoneManager.update" data-change-args="${UiEvents.args(idx, "desc", "$value")}"></td>
           <td class="u-tc">${passed ? '<span class="status-tag tag-completed">경과</span>' : '<span class="status-tag tag-ready">예정</span>'}</td>
-          <td class="u-tc"><button class="btn btn-sm" data-btn="danger" data-click="MilestoneManager.remove" data-click-args="${UiEvents.args(idx)}">×</button></td>
+          <td class="u-tc">${ButtonStandard.del("MilestoneManager.remove", UiEvents.args(idx))}</td>
         </tr>`;
       }, after: () => { GridPaste.appendNewRow("milestoneTable", 6, "name", "+ 새 마일스톤명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
   },

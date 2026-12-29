@@ -55,7 +55,7 @@
               <span class="wr-sec-title">프로젝트 기본정보</span>
               <span class="wr-sec-brief" id="msBrief_basic"></span>
             </button>
-            <button class="btn btn-success btn-sm u-bold u-fs-115 u-pad-4-12" data-click="MasterSyncEngine.syncAll" data-click-args='[true]' title="변경된 프로젝트 설정을 모든 탭에 즉시 실시간 동기화">⚡ 프로젝트 설정 적용</button>
+            <button class="btn btn-sm" data-btn="save" data-click="MasterSyncEngine.syncAll" data-click-args='[true]' title="변경된 프로젝트 설정을 모든 탭에 즉시 실시간 동기화">⚡ 프로젝트 설정 적용</button>
           </div>
           <div class="wr-sec-body">
             <div class="u-flex u-col u-gap-10">
@@ -265,7 +265,7 @@
             <label>서브시스템 <select id="delivBulkSys"></select></label>
             <label>새 제출 계획일 <input type="date" id="delivBulkDate"></label>
             <label class="deliv-bulk-chk"><input type="checkbox" id="delivBulkSkipDone" checked> 이미 제출한 산출물은 그대로</label>
-            <button class="btn btn-sm" data-btn="warn" data-click="DelivBulkDate.apply">일괄 변경</button>
+            <button class="btn btn-sm" data-btn="save" data-click="DelivBulkDate.apply">✅ 적용</button>
             <span class="lk-hint" id="delivBulkInfo"></span>
           </div>
 </div>
@@ -420,7 +420,7 @@
               <span class="wr-sec-brief" id="msBrief_idrule"></span>
             </button>
             <span class="lk-hint">WBS · REQ · 추가 요구사항 · VOC · Action Item 의 ID 접두사 (새로 만드는 것부터 적용)</span>
-            <button class="btn btn-warning btn-sm" data-click="applyIdPrefixSettings" data-click-args='[true]'>🔄 ID 다시 매기기</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="applyIdPrefixSettings" data-click-args='[true]'>🔄 ID 다시 매기기</button>
           </div>
           <div class="wr-sec-body">
             <div class="rule-id-grid" id="idRuleGrid"></div>
@@ -468,7 +468,7 @@
               <span class="wr-sec-brief" id="msBrief_holiday"></span>
             </button>
             <div class="u-flex u-gap-6">
-              <button class="btn btn-primary btn-sm" data-click="updateKoreanHolidays" data-click-args='[true]'>🔄 공휴일 업데이트</button>
+              <button class="btn btn-sm" data-btn="refresh" data-click="updateKoreanHolidays" data-click-args='[true]'>🔄 공휴일 업데이트</button>
               <button class="btn btn-secondary btn-sm" data-click="addCustomHolidayRow">+ 휴일 추가</button>
             </div>
           </div>
@@ -527,7 +527,7 @@
               <option value="en">English</option>
             </select>
             <button class="btn btn-secondary btn-sm" data-click="applyBulkUserLanguage">전체 멤버에 적용</button>
-            <button class="btn btn-sm" data-btn="nav" id="btnCopyUsers" data-click="UserCopy.open" title="다른 프로젝트의 멤버(역할·담당·부서)를 이 프로젝트로 복사 (관리자)">📥 다른 프로젝트에서 복사</button>
+            <button class="btn btn-sm" data-btn="neutral" id="btnCopyUsers" data-click="UserCopy.open" title="다른 프로젝트의 멤버(역할·담당·부서)를 이 프로젝트로 복사 (관리자)">📥 다른 프로젝트에서 복사</button>
             <button class="btn btn-primary btn-sm" data-click="addNewProjectUser">+ 멤버 추가</button>
           </div>
         </div>

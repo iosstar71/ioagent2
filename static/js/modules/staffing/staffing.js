@@ -188,7 +188,7 @@ var StaffList = {
     const total = (r, f) => this.fmt(this.sumOf(r, f));
     const view = Permission.staffView(), lock = h => view === "full" ? h : RowLock.html("staffingData", h, false);   // 요약(경영진): 모두 잠금
     const person = r => lock(`<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${cells(r, "plan")}`
-      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del"><button type="button" class="btn btn-sm" data-btn="delete" data-click="StaffList.remove" data-click-args='${UiEvents.args(r._uid)}' title="${escapeAttr(I18N.t("삭제"))}">🗑️</button></td></tr>`
+      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del">${ButtonStandard.del("StaffList.remove", UiEvents.args(r._uid))}</td></tr>`
       + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${cells(r, "actual")}<td class="col-total">${total(r, "actual")}</td></tr>`);
     const month = f => { const o = {}; months.forEach(k => { o[k] = (sums.byMonth[k] || {})[f] || 0; }); return o; };
     const sumRow = (f, label) => {

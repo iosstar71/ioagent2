@@ -263,11 +263,6 @@
   font-weight: 800; font-size: var(--fs-md, 13px);
   color: var(--text);
 }
-.gp-dup-x {
-  background: transparent; border: none; color: var(--muted);
-  font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px;
-}
-.gp-dup-x:hover { color: var(--text); }
 .gp-dup-body { padding: 16px 18px 18px; }
 .gp-dup-lead { margin: 0 0 10px; font-size: var(--fs-sm, 12px); color: var(--text-sub); }
 .gp-dup-list {

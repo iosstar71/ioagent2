@@ -354,6 +354,7 @@ body[data-density="spacious"] table td {
 .wr-toolbar-group, .doc-toolbar-group { display:flex; gap:6px; flex-wrap:wrap; padding:0 8px 0 0; border-right:1px solid var(--line); }
 .wr-toolbar-group:last-child, .doc-toolbar-group:last-child { border-right:none; }
 .wr-manual-tag { background:var(--amber-100); color:var(--amber-800); font-size:var(--fs-2xs, 10px); font-weight:bold; padding:1px 5px; border-radius:3px; }
+.btn:not([data-btn]) { background:var(--card); border:1px solid var(--line); color:var(--text); }
 .btn[data-btn] { border-width:1px; border-style:solid; font-weight:600; transition:filter .15s, box-shadow .15s; }
 .btn[data-btn]:hover:not(:disabled) { filter:brightness(0.95); box-shadow:0 1px 4px rgba(15,23,42,0.18); }
 .btn[data-btn]:disabled { opacity:0.5; cursor:not-allowed; }
@@ -361,15 +362,23 @@ body[data-density="spacious"] table td {
 .btn[data-btn="refresh"] { background:var(--card); border-color:var(--primary); color:var(--primary); }
 .btn[data-btn="add"] { background:var(--btn-add-bg, var(--text)); border-color:var(--btn-add-bg, var(--text)); color:var(--btn-add-fg, var(--card)); }
 .btn[data-btn="danger"] { background:var(--red-600); border-color:var(--red-700); color:var(--white); }
+.btn[data-btn="delete"] { background:var(--card); border-color:var(--line-strong); color:var(--bad); }
+.btn[data-btn="delete"]:hover:not(:disabled) { background:var(--bad-bg); border-color:var(--bad); }
+.btn[data-btn="close"], .btn.btn-ico[data-btn="delete"] { background:transparent; border-color:transparent; box-shadow:none; }
+.btn[data-btn="close"] { color:var(--text-sub); }
+.btn[data-btn="close"]:hover:not(:disabled) { background:var(--chip); color:var(--text); box-shadow:none; }
+.btn.btn-ico[data-btn="delete"]:hover:not(:disabled) { background:var(--bad-bg); box-shadow:none; }
+.btn.btn-ico { padding:3px 6px; }
+.btn.btn-ico > svg.iostar-ico { width:15px; height:15px; }
 .btn[data-btn="warn"] { background:var(--btn-warn-bg, var(--card)); border-color:var(--btn-warn-bg, var(--line)); color:var(--btn-warn-fg, var(--chart-warn-text)); }
-.btn[data-btn="cancel"] { background:var(--white); border-color:var(--slate-300); color:var(--slate-600); }
-.btn[data-btn="neutral"] { background:var(--slate-50); border-color:var(--slate-300); color:var(--slate-700); }
+.btn[data-btn="cancel"] { background:var(--card); border-color:var(--line); color:var(--text-sub); }
+.btn[data-btn="neutral"] { background:var(--card); border-color:var(--line); color:var(--text); }
 .btn[data-btn="nav"] { background:var(--primary-tint); border-color:var(--line); color:var(--tint-info-text); }
 .btn[data-btn="excel-down"] { background:var(--btn-excel-bg, var(--card)); border-color:var(--btn-excel-bg, var(--line)); color:var(--btn-excel-fg, var(--text)); }
 .btn[data-btn="excel-up"] { background:var(--btn-excel-bg, var(--card)); border-color:var(--btn-excel-bg, var(--line)); color:var(--btn-excel-fg, var(--text)); }
 .btn[data-btn="word-down"] { background:var(--btn-word-bg, var(--card)); border-color:var(--btn-word-bg, var(--line)); color:var(--btn-word-fg, var(--text)); }
 .btn[data-btn="word-up"] { background:var(--btn-word-bg, var(--card)); border-color:var(--btn-word-bg, var(--line)); color:var(--btn-word-fg, var(--text)); }
-.btn[data-btn="json-down"] { background:var(--btn-json-bg, var(--card)); border-color:var(--btn-json-bg, var(--line)); color:var(--btn-json-fg, var(--text)); }
+.btn:is([data-btn="json-down"], [data-btn="file-down"]) { background:var(--btn-json-bg, var(--card)); border-color:var(--btn-json-bg, var(--line)); color:var(--btn-json-fg, var(--text)); }
 .btn[data-btn="json-up"] { background:var(--btn-json-bg, var(--card)); border-color:var(--btn-json-bg, var(--line)); color:var(--btn-json-fg, var(--text)); }
 header .btn[data-btn="refresh"], header .btn[data-btn="cancel"], header .btn[data-btn="neutral"] { background:rgba(255,255,255,0.92); }
 .btn-legend { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:var(--fs-xs, 11px); }

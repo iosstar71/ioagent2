@@ -232,8 +232,8 @@ const BackupHistoryManager = {
         <td class="u-fs-xs">WBS ${s.wbsCount}건 · 산출물 ${s.delivCount}건 · REQ ${s.reqCount}건 · VOC ${s.vocCount}건${extra}</td>
         <td class="u-tc u-nowrap">
           <button class="btn btn-primary btn-sm" ${dl}>📥 JSON 다운로드</button>
-          <button class="btn btn-warning btn-sm" ${other ? "disabled title=\"다른 프로젝트의 스냅샷입니다. 그 프로젝트로 들어가서 복원하세요.\"" : ""} ${rs}>⏪ 이 시점으로 복원</button>
-          <button class="btn btn-danger btn-sm" data-click="BackupHistoryManager.remove" data-click-args="${server ? UiEvents.args(-1, s.projectId, s.id) : UiEvents.args(idx)}">🗑️ 삭제</button>
+          <button class="btn btn-sm" data-btn="warn" ${other ? "disabled title=\"다른 프로젝트의 스냅샷입니다. 그 프로젝트로 들어가서 복원하세요.\"" : ""} ${rs}>⏪ 이 시점으로 복원</button>
+          ${ButtonStandard.del("BackupHistoryManager.remove", server ? UiEvents.args(-1, s.projectId, s.id) : UiEvents.args(idx), { text: true })}
         </td>
       </tr>`;
     } });

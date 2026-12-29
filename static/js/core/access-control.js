@@ -536,7 +536,7 @@ var AuthManager = {
     if (!SyncManager.isDirty()) return true;
     const choice = await SyncUI.ask("계정 전환", `저장하지 않은 변경 ${SyncManager.dirtyCount()}건이 있습니다.`, [
       { id: "save", label: "💾 저장 후 전환", cls: "btn-primary" },
-      { id: "discard", label: "🗑️ 저장하지 않고 전환", cls: "btn-danger" },
+      { id: "discard", label: "↩️ 저장하지 않고 전환", cls: "btn-danger" },
       { id: "cancel", label: "취소", cls: "btn-secondary" }
     ]);
     if (choice === "cancel") return false;

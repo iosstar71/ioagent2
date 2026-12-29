@@ -610,7 +610,7 @@ var SyncManager = {
         `저장하지 않은 변경 ${this.dirtyCount(scopeKeys)}건이 있습니다.\n새로고침하면 마지막으로 저장된 자료로 화면이 바뀝니다 (저장하지 않은 변경은 사라짐).`,
         [
           { id: "save", label: "💾 저장 후 새로고침", cls: "btn-primary" },
-          { id: "discard", label: "🗑️ 변경 버리고 새로고침", cls: "btn-danger" },
+          { id: "discard", label: "↩️ 변경 버리고 새로고침", cls: "btn-danger" },
           { id: "cancel", label: "취소", cls: "btn-secondary" }
         ]
       );

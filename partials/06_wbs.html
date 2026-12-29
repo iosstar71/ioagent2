@@ -12,11 +12,11 @@
           <!-- [요구사항 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
           <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open">📋 서브시스템별 템플릿 추가 · 복사</button>
           
-          <button class="btn btn-sm" data-btn="nav" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
+          <button class="btn btn-sm" data-btn="neutral" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["wbs"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (WBS)</button>
           <button class="btn btn-primary btn-sm" data-click="addNewRow">+ Task 추가</button>
-          <button class="btn btn-success btn-sm" data-click="UiH.rebuildToast" data-click-args='["WBS 재정렬, 기간검증 및 롤업이 완료되었습니다."]'>📐 다시 계산</button>
+          <button class="btn btn-sm" data-btn="refresh" data-click="UiH.rebuildToast" data-click-args='["WBS 재정렬, 기간검증 및 롤업이 완료되었습니다."]'>📐 다시 계산</button>
         </div>
       </div>
 
@@ -75,11 +75,11 @@
             <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
             <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
           </span>
-          <button class="btn btn-secondary btn-sm" data-btn="refresh" data-click="WbsWeight.tidy" title="단계 가중치를 유형 설정 값으로 맞춤 · 빈 가중치 1.00 채우기 · 1.00 초기화">⚖️ 가중치 정리</button>
-          <button class="btn btn-secondary btn-sm" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
+          <button class="btn btn-sm" data-btn="neutral" data-click="WbsWeight.tidy" title="단계 가중치를 유형 설정 값으로 맞춤 · 빈 가중치 1.00 채우기 · 1.00 초기화">⚖️ 가중치 정리</button>
+          <button class="btn btn-sm" data-btn="neutral" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
             🗓️ 휴일 날짜 옮기기
           </button>
-          <button class="btn btn-warning btn-sm" data-click="fillActualFromPlan" title="지금 조회한 Task 중 계획 진척(%)이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
+          <button class="btn btn-sm" data-btn="neutral" data-click="fillActualFromPlan" title="지금 조회한 Task 중 계획 진척(%)이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
             ⚡ 계획 → 실적 채우기
           </button>
         </div>

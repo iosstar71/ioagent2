@@ -181,6 +181,14 @@ BUTTON_RE = re.compile(r"<button\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>(.*?)</button>
 RETIRED = {"내려받기": "다운로드", "내보내기": "다운로드", "올리기": "업로드", "불러오기": "가져오기", "생성": "만들기", "지우기": "삭제", "비우기": "삭제"}
 
 
+# 모양: 삭제 · 빼기 단추는 ButtonStandard.del · takeOff 만 만들고, 색은 data-btn 종류로만 (색 클래스를 직접 쓰지 않음)
+BUTTON_LOOK = [
+    (re.compile(r'<button\b[^`]{0,200}?class="[^"]*\bbtn-(?:danger|warning|success|info)\b'), "colour class on a button - use data-btn"),
+    (re.compile(r'<(?:button|span)\b(?=[^`>]*data-click)(?![^`]{0,300}?data-btn="close")[^`]{0,400}?>\s*[✕×]\s*</(?:button|span)>'), "✕ without data-btn=\"close\" - delete is ButtonStandard.del"),
+    (re.compile(r'<button\b(?:(?!</button>|data-btn="(?:delete|danger)")[^`]){0,500}?>\s*🗑'), "🗑 is for deleting only - ButtonStandard.del or data-btn=\"danger\""),
+]
+
+
 def button_errors():
     out = []
     pages = sorted((ROOT / "partials").glob("*.html"))
@@ -188,9 +196,14 @@ def button_errors():
         s = f.read_text(encoding="utf-8")
         for m in BUTTON_RE.finditer(s):
             text = re.sub(r"<[^>]*>", "", m.group(1))
+            if "다운로드" in text and re.search(r'data-btn="(?:nav|neutral|save|add)"', m.group(0)):
+                out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: download button with another kind of data-btn (docs/BUTTON_NAMES.md)")
             for old, new in RETIRED.items():
                 if old in text:
                     out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: button says '{old}' - use '{new}' (docs/BUTTON_NAMES.md)")
+        for rx, why in BUTTON_LOOK:
+            for m in rx.finditer(s):
+                out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: {why} (docs/BUTTON_NAMES.md)")
     return out
 
 

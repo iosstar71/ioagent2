@@ -108,7 +108,7 @@
 </template>
         <div class="login-actions">
           <button id="btnLockCancel" class="btn btn-secondary u-flex1" data-click="AuthManager.cancelUnlock">취소</button>
-          <button id="btnLockSubmit" class="btn btn-primary u-fx-1-5" data-click="AuthManager.unlock">작업 시작 →</button>
+          <button id="btnLockSubmit" class="btn u-fx-1-5" data-btn="save" data-click="AuthManager.unlock">작업 시작 →</button>
         </div>
 
 <!--#sa-->
@@ -191,7 +191,7 @@
         <div class="u-fs-xs u-c-bad" id="regErrorMessage" style="display:none;"></div>
         <div class="u-flex u-gap-8 u-mt-12">
           <button class="btn btn-secondary u-flex1 u-p-10 u-jc-center" data-click="AuthManager.showRegister" data-click-args='[false]'>← 멤버 선택으로</button>
-          <button class="btn btn-success u-p-10 u-jc-center u-fx-1-4" data-click="AuthManager.register">✅ 등록하기</button>
+          <button class="btn u-p-10 u-jc-center u-fx-1-4" data-btn="add" data-click="AuthManager.register">✅ 등록하기</button>
         </div>
       </div>
 </template>
@@ -255,7 +255,7 @@
       <div class="g-menu g-menu-right g-pkg-menu" id="gPkgMenu" hidden></div>
     </div>
 <!--#/sa-->
-    <button id="btnHeaderSaveAll" class="btn btn-primary btn-sm" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
+    <button id="btnHeaderSaveAll" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[null, {"notify": true, "forceFile": true}]' title="모든 화면의 변경 내용을 한 번에 저장합니다. (Ctrl+S)">💾 전체 저장</button>
     <button type="button" id="btnHeaderRefreshAll" class="btn btn-sm g-refresh-btn" data-btn="refresh" data-click="SyncManager.refresh" data-click-args='[null]' title="저장된 자료를 다시 읽어 모든 화면을 새로 그립니다 (고른 조건은 그대로)">🔄 전체 새로고침</button>
 <template data-edition="workgroup">
 </template>
@@ -559,11 +559,11 @@
           <!-- [요구사항 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
           <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open">📋 서브시스템별 템플릿 추가 · 복사</button>
           
-          <button class="btn btn-sm" data-btn="nav" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
+          <button class="btn btn-sm" data-btn="neutral" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["wbs"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (WBS)</button>
           <button class="btn btn-primary btn-sm" data-click="addNewRow">+ Task 추가</button>
-          <button class="btn btn-success btn-sm" data-click="UiH.rebuildToast" data-click-args='["WBS 재정렬, 기간검증 및 롤업이 완료되었습니다."]'>📐 다시 계산</button>
+          <button class="btn btn-sm" data-btn="refresh" data-click="UiH.rebuildToast" data-click-args='["WBS 재정렬, 기간검증 및 롤업이 완료되었습니다."]'>📐 다시 계산</button>
         </div>
       </div>
 
@@ -622,11 +622,11 @@
             <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsWeightFold" data-click="WbsWeightFold.toggle" title="소요일수 · 가중치 · 보정가중치(%) 3개 열을 펼쳐 봅니다">가중치</button>
             <button type="button" class="neo-chip wbs-fold-chip" id="btnWbsFold" data-click="WbsFold.toggle" title="REQ ID · 담당자 · 산출물 칸 접기/펼치기">REQ/담당자/산출물</button>
           </span>
-          <button class="btn btn-secondary btn-sm" data-btn="refresh" data-click="WbsWeight.tidy" title="단계 가중치를 유형 설정 값으로 맞춤 · 빈 가중치 1.00 채우기 · 1.00 초기화">⚖️ 가중치 정리</button>
-          <button class="btn btn-secondary btn-sm" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
+          <button class="btn btn-sm" data-btn="neutral" data-click="WbsWeight.tidy" title="단계 가중치를 유형 설정 값으로 맞춤 · 빈 가중치 1.00 채우기 · 1.00 초기화">⚖️ 가중치 정리</button>
+          <button class="btn btn-sm" data-btn="neutral" data-click="autoAdjustWbsHolidays" title="계획시작일/종료일이 주말 또는 공휴일인 경우 가장 가까운 평일(영업일)로 자동 보정합니다.">
             🗓️ 휴일 날짜 옮기기
           </button>
-          <button class="btn btn-warning btn-sm" data-click="fillActualFromPlan" title="지금 조회한 Task 중 계획 진척(%)이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
+          <button class="btn btn-sm" data-btn="neutral" data-click="fillActualFromPlan" title="지금 조회한 Task 중 계획 진척(%)이 있는 최하위 Task 를 모두 실적에 반영합니다. 실제 시작일: 계획시작이 기준 주차보다 앞이면 주차 시작일, 주차 안이면 계획시작일. 실제 종료일(100%): 계획종료가 기준 주차 안이면 계획종료일, 앞이면 기준일. 이미 입력된 실적일은 그대로 둡니다.">
             ⚡ 계획 → 실적 채우기
           </button>
         </div>
@@ -750,7 +750,7 @@
         </div>
         <div class="u-flex u-gap-8 u-ai-center">
           
-          <button class="btn btn-warning btn-sm" data-click="openBulkDeliverableModal">⚡ 표준 산출물 만들기</button>
+          <button class="btn btn-sm" data-btn="add" data-click="openBulkDeliverableModal">⚡ 표준 산출물 만들기</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["deliverables"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (산출물)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["deliverables"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (산출물)</button>
           <button class="btn btn-primary btn-sm" data-click="ListKit.add" data-click-args='["deliv"]'>+ 산출물 직접 추가</button>
@@ -835,7 +835,7 @@
           <span class="sub-title">📝 보고</span><span class="neo-ph-desc">주간보고를 작성 · 출력하고, 종합보고서를 내려받습니다.</span>
           <div class="current-date-badge">보고 기준일: <b class="lbl-current-date">2027-06-01 (화)</b></div>
 <!--#sa-->
-          <button type="button" class="btn btn-sm rv-export" data-btn="nav" data-click="ReportView.exportHtml" title="고객에게 실제 화면으로 보여 줄 그 주 스냅샷 파일 하나 (보기 · PM 수정 모드)">📤 보고용 HTML 만들기</button>
+          <button type="button" class="btn btn-sm rv-export" data-btn="file-down" data-click="ReportView.exportHtml" title="고객에게 실제 화면으로 보여 줄 그 주 스냅샷 파일 하나 (보기 · PM 수정 모드)">📤 보고용 HTML 만들기</button>
 <!--#/sa-->
         </div>
       </div>
@@ -857,9 +857,9 @@
         <div class="card-title">
           <div class="u-flex u-ai-center u-gap-8 u-wrap">
             <span>📅 보고 주차별 보고서 목록</span>
-            <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[-1]' title="이전 주차">◀</button>
+            <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.shiftWeek" data-click-args='[-1]' title="이전 주차">◀</button>
             <select class="u-bold u-minw-230" id="wrWeekSelect" data-change="WeeklyReportManager.onListWeekChanged"></select>
-            <button class="btn btn-xs" data-btn="neutral" data-click="WeeklyReportManager.shiftWeek" data-click-args='[1]' title="다음 주차">▶</button>
+            <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.shiftWeek" data-click-args='[1]' title="다음 주차">▶</button>
             <button class="btn btn-xs" data-btn="nav" data-click="WeeklyReportManager.goToReportWeek" title="보고 기준일이 속한 주차로 이동">📍 기준일 주차</button>
             <span class="u-fs-xs u-c-muted" id="wrListSummary"></span>
           </div>
@@ -1173,7 +1173,7 @@
           <div class="rp-deck-row">
             <label class="rp-deck-label" for="rpDeckWeek">보고 주차</label>
             <select id="rpDeckWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpDeckWeek"]'></select>
-            <button class="btn" data-btn="nav" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
+            <button class="btn" data-btn="file-down" data-click="ReportTabs.downloadDeck">📥 주간보고 파워포인트 다운로드</button>
             <button class="btn btn-sm" data-btn="neutral" data-click="DeckSettings.preview" title="선택된 주차와 항목으로 주간보고 장표를 새 창에서 미리 봅니다">🔍 장표 미리보기</button>
           </div>
           <div class="rp-scroll-body">
@@ -1197,7 +1197,7 @@
           <span id="rpViewInfo" class="rp-view-info"></span>
           <span class="u-flex1"></span>
           <button id="btnWvSecAllToggle" type="button" class="btn btn-sm" data-btn="neutral" data-click="WeeklyView.toggleAllSections" title="전체 영역을 펼치거나 핵심 영역만 펼친 상태로 전환합니다">▾ 전체 펼침</button>
-          <button class="btn btn-sm" data-btn="nav" data-click="WeeklyView.exportHtml">📥 HTML 다운로드</button>
+          <button class="btn btn-sm" data-btn="file-down" data-click="WeeklyView.exportHtml">📥 HTML 다운로드</button>
           <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyView.exportWord">📥 워드 다운로드</button>
         </div>
         <div id="rpViewBody" class="wv-root"></div>
@@ -1235,7 +1235,7 @@
               <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAiPrompt" title="현재 초안과 수정 지침을 복사해 AI에 붙여넣으면 수치 유지 상태로 문장만 자연스럽게 다듬어 줍니다.">✨ AI 문장 다듬기 프롬프트 복사</button>
               <div class="u-flex u-gap-8 u-wrap">
                 <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.copyAll">📋 제목+본문 복사</button>
-                <button type="button" class="btn" data-btn="nav" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
+                <button type="button" class="btn" data-btn="neutral" data-click="MailReport.copyBody">📋 메일 본문 복사</button>
               </div>
             </div>
             <div class="exec-report-note u-mt-8">💡 각 서브시스템 설명체 문단에 <b>WBS Task(금주·차주) · VOC · 테스트 결함 · 회의(실적·계획) · 패치(실적·계획)</b>가 금주/차주 2줄로 분리 반영됩니다.</div>
@@ -1256,7 +1256,7 @@
             </select>
             <label class="rp-deck-label" for="msDeckTheme">디자인</label>
             <select id="msDeckTheme" data-change="MilestoneDeck.onTheme"></select>
-            <button class="btn" data-btn="nav" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
+            <button class="btn" data-btn="file-down" data-click="MilestoneDeck.downloadFromUI">📥 종합보고서 파워포인트 다운로드</button>
           </div>
           <div class="rp-scroll-body">
             <div id="msDeckInfo" class="exec-report-info"></div>
@@ -1686,7 +1686,7 @@
     <div class="modal u-p-20 u-w-90vw u-mw-560">
       <div class="card-title">
         <span class="u-c-primary u-fs-base u-fw-800">➕ 새 · 샘플 프로젝트 만들기</span>
-        <button class="btn btn-secondary btn-sm" data-click="ProjectManager.closeCreateWizard">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="ProjectManager.closeCreateWizard" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="u-flex u-gap-8 u-mt-12">
         <button type="button" class="btn btn-sm active u-flex1" data-pm-wiz-mode="blank" data-click="ProjectManager.setWizardMode" data-click-args='["blank"]'>📄 빈 프로젝트 (신규)</button>
@@ -1920,7 +1920,7 @@
     <div class="modal u-p-20 u-w-90vw u-mw-620">
       <div class="card-title">
         <span class="u-c-primary u-fs-base u-fw-800">📢 신규 프로젝트 공지 등록</span>
-        <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeNewNoticeModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="NoticeCommManager.closeNewNoticeModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="u-flex u-col u-gap-12 u-mt-14">
         <div>
@@ -1959,7 +1959,7 @@
     <div class="modal u-p-20 u-w-90vw u-mw-620">
       <div class="card-title">
         <span class="u-c-primary u-fs-base u-fw-800">✏️ 공지 수정 (작성자/관리자/PM 전용)</span>
-        <button class="btn btn-secondary btn-sm" data-click="NoticeCommManager.closeEditNoticeModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="NoticeCommManager.closeEditNoticeModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <input type="hidden" id="editNoticeId">
       <div class="u-flex u-col u-gap-12 u-mt-14">
@@ -2052,7 +2052,7 @@
               <span class="wr-sec-title">프로젝트 기본정보</span>
               <span class="wr-sec-brief" id="msBrief_basic"></span>
             </button>
-            <button class="btn btn-success btn-sm u-bold u-fs-115 u-pad-4-12" data-click="MasterSyncEngine.syncAll" data-click-args='[true]' title="변경된 프로젝트 설정을 모든 탭에 즉시 실시간 동기화">⚡ 프로젝트 설정 적용</button>
+            <button class="btn btn-sm" data-btn="save" data-click="MasterSyncEngine.syncAll" data-click-args='[true]' title="변경된 프로젝트 설정을 모든 탭에 즉시 실시간 동기화">⚡ 프로젝트 설정 적용</button>
           </div>
           <div class="wr-sec-body">
             <div class="u-flex u-col u-gap-10">
@@ -2262,7 +2262,7 @@
             <label>서브시스템 <select id="delivBulkSys"></select></label>
             <label>새 제출 계획일 <input type="date" id="delivBulkDate"></label>
             <label class="deliv-bulk-chk"><input type="checkbox" id="delivBulkSkipDone" checked> 이미 제출한 산출물은 그대로</label>
-            <button class="btn btn-sm" data-btn="warn" data-click="DelivBulkDate.apply">일괄 변경</button>
+            <button class="btn btn-sm" data-btn="save" data-click="DelivBulkDate.apply">✅ 적용</button>
             <span class="lk-hint" id="delivBulkInfo"></span>
           </div>
 </div>
@@ -2417,7 +2417,7 @@
               <span class="wr-sec-brief" id="msBrief_idrule"></span>
             </button>
             <span class="lk-hint">WBS · REQ · 추가 요구사항 · VOC · Action Item 의 ID 접두사 (새로 만드는 것부터 적용)</span>
-            <button class="btn btn-warning btn-sm" data-click="applyIdPrefixSettings" data-click-args='[true]'>🔄 ID 다시 매기기</button>
+            <button class="btn btn-sm" data-btn="neutral" data-click="applyIdPrefixSettings" data-click-args='[true]'>🔄 ID 다시 매기기</button>
           </div>
           <div class="wr-sec-body">
             <div class="rule-id-grid" id="idRuleGrid"></div>
@@ -2465,7 +2465,7 @@
               <span class="wr-sec-brief" id="msBrief_holiday"></span>
             </button>
             <div class="u-flex u-gap-6">
-              <button class="btn btn-primary btn-sm" data-click="updateKoreanHolidays" data-click-args='[true]'>🔄 공휴일 업데이트</button>
+              <button class="btn btn-sm" data-btn="refresh" data-click="updateKoreanHolidays" data-click-args='[true]'>🔄 공휴일 업데이트</button>
               <button class="btn btn-secondary btn-sm" data-click="addCustomHolidayRow">+ 휴일 추가</button>
             </div>
           </div>
@@ -2524,7 +2524,7 @@
               <option value="en">English</option>
             </select>
             <button class="btn btn-secondary btn-sm" data-click="applyBulkUserLanguage">전체 멤버에 적용</button>
-            <button class="btn btn-sm" data-btn="nav" id="btnCopyUsers" data-click="UserCopy.open" title="다른 프로젝트의 멤버(역할·담당·부서)를 이 프로젝트로 복사 (관리자)">📥 다른 프로젝트에서 복사</button>
+            <button class="btn btn-sm" data-btn="neutral" id="btnCopyUsers" data-click="UserCopy.open" title="다른 프로젝트의 멤버(역할·담당·부서)를 이 프로젝트로 복사 (관리자)">📥 다른 프로젝트에서 복사</button>
             <button class="btn btn-primary btn-sm" data-click="addNewProjectUser">+ 멤버 추가</button>
           </div>
         </div>
@@ -2649,8 +2649,12 @@
           <div class="btn-legend">
             <button class="btn btn-sm" data-btn="save" type="button">💾 저장 · 적용 · 반영</button>
             <button class="btn btn-sm" data-btn="refresh" type="button">🔄 새로고침 · 동기화</button>
-            <button class="btn btn-sm" data-btn="add" type="button">➕ 추가 · 등록</button>
-            <button class="btn btn-sm" data-btn="danger" type="button">🗑️ 삭제 · 초기화</button>
+            <button class="btn btn-sm" data-btn="add" type="button">➕ 추가 · 등록 · 만들기</button>
+            <button class="btn btn-sm btn-ico" data-btn="delete" type="button" title="줄 안의 한 건 삭제">🗑️</button>
+            <button class="btn btn-sm" data-btn="delete" type="button">🗑️ 삭제 (한 건)</button>
+            <button class="btn btn-sm" data-btn="danger" type="button">🗑️ 전체 삭제 · 초기화</button>
+            <button class="btn btn-sm btn-ico" data-btn="close" type="button" title="창 닫기 · 목록에서 빼기">✕</button>
+            <button class="btn btn-sm" data-btn="neutral" type="button">✏️ 수정 · 편집 · 변경</button>
             <button class="btn btn-sm" data-btn="warn" type="button">🔒 주의 동작</button>
             <button class="btn btn-sm" data-btn="cancel" type="button">↩️ 취소 · 닫기</button>
             <button class="btn btn-sm" data-btn="nav" type="button">➡️ 이동 · 보기</button>
@@ -2668,7 +2672,7 @@
               <span>🎨 메뉴 위치 · 화면 밀도 · 테마</span>
             </div>
             <div class="u-flex u-ai-center u-gap-8">
-              <button class="btn btn-success btn-sm u-bold u-fs-115 u-pad-4-12" data-click="MasterSyncEngine.syncAll" data-click-args='[true]'>⚡ 설정 동기화</button>
+              <button class="btn btn-sm" data-btn="refresh" data-click="MasterSyncEngine.syncAll" data-click-args='[true]'>⚡ 설정 동기화</button>
               <span id="currentLayoutStatusBadge" class="status-badge-chip chip-progress">현재 메뉴 위치: ⬆️ 위쪽 메뉴 (기본)</span>
             </div>
           </div>
@@ -2951,7 +2955,7 @@
                       <strong class="u-fs-sm u-c-bad">⚡ 채팅 대화내역 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">SQLite TB_WBS_CHAT 테이블 및 실시간 메시지 스트림 영구 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="RealtimeChatManager.clearAllChat">
+                    <button class="btn btn-sm" data-btn="danger" data-click="RealtimeChatManager.clearAllChat">
                       채팅 전체 삭제
                     </button>
                   </div>
@@ -2960,7 +2964,7 @@
                       <strong class="u-fs-sm u-c-warn">💬 업무 게시판(게시글) 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">작성된 게시판 포스트, Task 매핑 이슈, 답글 스레드 전체 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="NoticeCommManager.clearAllCommunications">
+                    <button class="btn btn-sm" data-btn="danger" data-click="NoticeCommManager.clearAllCommunications">
                       게시글 전체 삭제
                     </button>
                   </div>
@@ -2969,7 +2973,7 @@
                       <strong class="u-fs-sm u-c-sub">📢 프로젝트 공지 전체 삭제</strong>
                       <div class="u-fs-xs u-c-muted">등록된 모든 공지 목록 및 상단 고정 핀 전체 삭제</div>
                     </div>
-                    <button class="btn btn-danger btn-sm" data-click="NoticeCommManager.clearAllNotices">
+                    <button class="btn btn-sm" data-btn="danger" data-click="NoticeCommManager.clearAllNotices">
                       공지 전체 삭제
                     </button>
                   </div>
@@ -3059,8 +3063,8 @@
         </table>
       </div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10 u-wrap">
-        <button class="btn btn-sm btn-danger" data-click="LockManager.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
-        <button class="btn btn-sm btn-warning" data-click="LockManager.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
+        <button class="btn btn-sm" data-btn="danger" data-click="LockManager.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
+        <button class="btn btn-sm" data-btn="warn" data-click="LockManager.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
         <button class="btn btn-sm btn-primary" id="lkCmpOk" data-click="LockManager.compareDone" data-click-args='["rows"]'>✅ 고른 대로 반영</button>
       </div>
     </div>
@@ -3147,7 +3151,7 @@
       <input class="u-w100" type="text" id="daConfirmInput" autocomplete="off" data-input="DataAdmin.checkInput">
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="DataAdmin.closeAsk" data-click-args='[false]'>취소</button>
-        <button class="btn btn-danger btn-sm" id="daConfirmOk" data-click="DataAdmin.closeAsk" data-click-args='[true]' disabled>실행</button>
+        <button class="btn btn-sm" data-btn="danger" id="daConfirmOk" data-click="DataAdmin.closeAsk" data-click-args='[true]' disabled>실행</button>
       </div>
     </div>
   </div>
@@ -3188,7 +3192,7 @@
       <div class="card-title">
         <span id="attachTitle">📎 첨부파일</span>
         <span class="u-flex u-gap-6">
-          <button class="btn btn-secondary btn-sm" id="attachTrashBtn" data-click="AttachManager.openTrash" title="삭제한 첨부파일 보기 · 되살리기 (PM · 관리자)">🗑 휴지통</button>
+          <button class="btn btn-sm" data-btn="nav" id="attachTrashBtn" data-click="AttachManager.openTrash" title="삭제한 첨부파일 보기 · 되살리기 (PM · 관리자)">📂 휴지통</button>
           <button class="btn btn-secondary btn-sm" data-click="AttachManager.close">닫기</button>
         </span>
       </div>
@@ -3299,7 +3303,7 @@
       <div id="confirmDialogExtra" hidden></div>
       <div class="u-flex u-jc-end u-gap-8">
         <button class="btn btn-secondary btn-sm" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
-        <button class="btn btn-danger btn-sm" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
+        <button class="btn btn-sm" data-btn="danger" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
       </div>
     </div>
   </div>
@@ -3315,9 +3319,9 @@
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="WbsSheetEditor.downloadExcel" title="지금 내용을 엑셀로 받아 고친 뒤 이 화면에 다시 붙여넣을 수 있습니다">📥 엑셀 다운로드</button>
           <button type="button" class="btn btn-sm" id="wseCols" data-click="WbsSheetCols.open" title="쓰는 엑셀 양식과 같은 열 순서로 — 화면 · 붙여넣기 · 복사 · 엑셀 다운로드에 함께 쓰임 (나만)">🔀 열 순서</button>
-          <button type="button" class="btn btn-sm" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 통째로 바꾸기</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 전체 교체</button>
           <button type="button" class="btn btn-sm" id="wseUndo" data-click="WbsSheetEditor.undo" title="Ctrl+Z · 20번까지">↶ 실행 취소</button>
-          <button type="button" class="btn btn-sm" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
+          <button type="button" class="btn btn-sm" data-btn="neutral" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
           <button type="button" class="btn btn-primary btn-sm" id="wseApply" data-click="WbsSheetEditor.apply">✅ WBS에 반영</button>
           <button type="button" class="btn btn-sm" data-click="WbsSheetEditor.tryClose">✕ 닫기</button>
         </div>
@@ -3531,7 +3535,7 @@
           <h3 class="u-m0 u-bold wr-hist-title">이전 주간보고 이력 조회 및 복사</h3>
           <span class="badge u-fs-xs wr-hist-badge">원클릭 복사</span>
         </div>
-        <button class="btn btn-outline btn-xs wr-hist-x" data-click="WeeklyReportManager.closeHistoryModal">✕</button>
+        <button class="btn btn-sm btn-ico wr-hist-x" data-btn="close" data-click="WeeklyReportManager.closeHistoryModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-grid u-gap-16 u-p-16 u-flex1 u-cols-320-1 u-ov-hidden u-bg-page">
         <div class="u-r-8 u-p-12 u-bg-card-x u-bd-1-solid-line u-ovy-auto u-mh-65vh">
@@ -3546,7 +3550,7 @@
       <div class="modal-footer u-flex u-jc-between u-ai-center u-pad-10-18 u-bdt-1-solid-line u-bg-page u-r-0-0-10-10">
         <span class="u-fs-115 u-c-muted-x">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
         <div class="u-flex u-gap-8">
-          <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 이 보고서 내용을 이번 주로 복사</button>
+          <button class="btn btn-sm" data-btn="save" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 이 보고서 내용을 이번 주로 복사</button>
           <button class="btn btn-secondary btn-sm" data-click="WeeklyReportManager.closeHistoryModal">닫기</button>
         </div>
       </div>
@@ -3561,7 +3565,7 @@
     <div class="modal-content u-r-8 u-mw-580 u-w-92p u-bg-card-x u-bd-1-solid-line u-sh-0-25-50-12-a45 u-ov-hidden">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="meetingModalTitle">📅 회의 일정 등록</h3>
-        <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeMeetingModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="MeetingManager.closeMeetingModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <div>
@@ -3624,7 +3628,7 @@
     <div class="modal-content u-mw-540 u-w-92p">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="actionItemModalTitle">⚡ Action Item 등록</h3>
-        <button class="btn btn-outline btn-xs" data-click="MeetingManager.closeActionItemModal">✕</button>
+        <button class="btn btn-sm btn-ico" data-btn="close" data-click="MeetingManager.closeActionItemModal" title="닫기" aria-label="닫기">✕</button>
       </div>
       <div class="modal-body u-p-14 u-flex u-col u-gap-10">
         <input type="hidden" id="modalAiMeetingId">

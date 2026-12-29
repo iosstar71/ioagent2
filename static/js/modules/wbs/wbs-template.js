@@ -29,7 +29,7 @@ function renderHolidays() {
             <span class="day-of-week-tag ${dayName === "토" ? "day-sat" : (dayName === "일" ? "day-sun" : "")}">(${dayName})</span>
           </div>
         </td>
-        <td><button class="btn btn-danger btn-sm" data-click="UiH.removeAt" data-click-args="${UiEvents.args("projectConfig.holidays", i, "renderHolidays", "rebuildAll")}">×</button></td>
+        <td>${ButtonStandard.del("UiH.removeAt", UiEvents.args("projectConfig.holidays", i, "renderHolidays", "rebuildAll"))}</td>
       </tr>
     `;
   } });

@@ -209,7 +209,7 @@ var VFind = {
     el.hidden = true;
     el.innerHTML = `<span class="vfind-ico">🔍</span><input type="search" id="vFindInput" autocomplete="off" placeholder="${escapeAttr(I18N.t("이 목록 전체에서 찾기 (모든 칸)"))}" data-input="VFind.search" data-keydown="VFind.key" data-keydown-args='["$event"]'>`
       + `<span class="vfind-count" id="vFindCount"></span><button type="button" class="btn btn-sm" data-click="VFind.move" data-click-args="[-1]" title="${escapeAttr(I18N.t("이전"))}">▲</button>`
-      + `<button type="button" class="btn btn-sm" data-click="VFind.move" data-click-args="[1]" title="${escapeAttr(I18N.t("다음"))}">▼</button><button type="button" class="btn btn-sm" data-click="VFind.close" title="${escapeAttr(I18N.t("닫기"))}">✕</button>`;
+      + `<button type="button" class="btn btn-sm" data-click="VFind.move" data-click-args="[1]" title="${escapeAttr(I18N.t("다음"))}">▼</button><button type="button" class="btn btn-sm btn-ico" data-btn="close" data-click="VFind.close" title="${escapeAttr(I18N.t("닫기"))}">✕</button>`;
     document.body.appendChild(el);
     return el;
   },

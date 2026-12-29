@@ -207,7 +207,7 @@ var RecordPanel = {
       <div class="neo-detail-head">
         <div class="neo-detail-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
           ${(row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.status)}</span>` : ""}</div>
-        <div class="neo-detail-nav"><button type="button" class="btn btn-xs" data-btn="cancel" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
+        <div class="neo-detail-nav"><button type="button" class="btn btn-xs btn-ico" data-btn="close" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
       </div>
       <div class="neo-detail-body">
         ${this._fieldsHtml(s, row)}

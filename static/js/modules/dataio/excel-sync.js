@@ -93,7 +93,7 @@ const ExcelSync = {
   cellOf(kind, c, r) { return c.value ? c.value(r) : c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key)); },
   // 두 행이 엑셀에서 같은 줄인가 — 계산 칸은 빼고 보이는 값으로 (담당자는 이름, 빈칸과 없는 칸은 같음). 올리기 미리 보기의 「수정 N건」
   sameLine(kind, a, was) {
-    const skip = kind !== "wbs" ? [] : ["bStart", "bEnd"].concat(was.isLeaf ? RowMerge.SKIP : RowMerge.ROLLUP), text = v => String(v === undefined || v === null ? "" : v).trim();
+    const skip = kind !== "wbs" ? [] : was.isLeaf ? RowMerge.SKIP : RowMerge.ROLLUP, text = v => String(v === undefined || v === null ? "" : v).trim();
     return (this.TAB_SCHEMAS[kind] || []).filter(c => !skip.includes(c.key)).every(c => text(this.cellOf(kind, c, a)) === text(this.cellOf(kind, c, was)));
   },
 
@@ -170,7 +170,7 @@ const ExcelSync = {
     return undefined;
   },
   normalizeDate(val) { return this.readDate(val) || ""; },
-  isDateCol(k) { return /Date/.test(k) || ["pStart", "pEnd", "aStart", "aEnd", "bStart", "bEnd"].includes(k); },
+  isDateCol(k) { return /Date/.test(k) || ["pStart", "pEnd", "aStart", "aEnd"].includes(k); },
 
   // [보안 강화] 엑셀 수식/DDE 인젝션(=, +, -, @로 시작하는 악성 명령어) 방어
   sanitizeFormulaInjection(val) {

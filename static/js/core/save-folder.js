@@ -9,7 +9,7 @@
 //   - 시작할 때(boot → sync): 설정 파일 → 계정, projects/ → 프로젝트 목록, 지금 프로젝트 → 파일이 원본
 //   - [저장]: 원본 파일에 씀 (저장마다 사본은 남기지 않음). 쓰기 전에 밖에서 바뀌었으면 덮어쓸지 · 다시 읽을지 물음
 //     약칭 · 프로젝트명이 바뀌어 파일 이름이 바뀌면 예전 파일은 backups/renamed/, 그 복원 지점은 새 이름으로
-//   - 폴더 바꾸기(connect): 새 폴더가 비었으면 옮겨 오기 · 지금 프로젝트만 · 빈 상태, 자료가 있으면 그 폴더 열기 · 지금 프로젝트 넣기
+//   - 폴더 변경(connect): 새 폴더가 비었으면 옮겨 오기 · 지금 프로젝트만 · 빈 상태, 자료가 있으면 그 폴더 열기 · 지금 프로젝트 넣기
 //   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 원본 파일은 칩 메뉴의 [마스터 파일 다운로드]
 //   - 받은 파일 · 보낼 파일(exchange 표시)은 projects/ 에 있어도 목록에 넣지 않음 — [받은 파일 반영]으로 씀
 //  화면(머리줄 칩 · 안내 줄)은 WorkFile
@@ -421,9 +421,9 @@ var SaveFolder = {
   async connect() {
     if (!this.supported()) return showToast(I18N.t("ℹ️ 이 브라우저는 폴더 저장을 지원하지 않습니다. PC 의 Chrome · Edge 를 쓰세요."), "warning");
     if (SyncManager.isDirty()) {
-      const c = await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("저장하지 않은 변경 {n}건이 있습니다.", { n: SyncManager.dirtyCount() }), [
+      const c = await SyncUI.ask(I18N.t("📁 작업 폴더 변경"), I18N.tf("저장하지 않은 변경 {n}건이 있습니다.", { n: SyncManager.dirtyCount() }), [
         { id: "save", label: I18N.t("💾 저장하고 계속"), cls: "btn-primary" },
-        { id: "discard", label: I18N.t("🗑️ 버리고 계속"), cls: "btn-danger" },
+        { id: "discard", label: I18N.t("↩️ 버리고 계속"), cls: "btn-danger" },
         { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }
       ]);
       if (c === "cancel" || !c) return;
@@ -454,11 +454,11 @@ var SaveFolder = {
     const curName = ProjectContext.current !== ProjectContext.DEFAULT ? ProjectCode.label(ProjectContext.info() || { name: ProjectData.currentName() }) : "";
     const btn = (id, label, cls) => ({ id, label: I18N.t(label), cls: cls || "btn-secondary" });
     const choice = has
-      ? await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("{f} 에는 이미 프로젝트 · 계정이 있습니다. 어떻게 할까요?", { f: where }), [
+      ? await SyncUI.ask(I18N.t("📁 작업 폴더 변경"), I18N.tf("{f} 에는 이미 프로젝트 · 계정이 있습니다. 어떻게 할까요?", { f: where }), [
         btn("open", "📂 그 폴더 열기 (지금 폴더는 그대로)", "btn-primary"),
         curName ? btn("put", "➕ 지금 프로젝트를 그 폴더에 넣고 열기") : null,
         btn("cancel", "취소")].filter(Boolean))
-      : await SyncUI.ask(I18N.t("📁 작업 폴더 바꾸기"), I18N.tf("{f} 는 빈 폴더입니다. 무엇으로 시작할까요?", { f: where }), [
+      : await SyncUI.ask(I18N.t("📁 작업 폴더 변경"), I18N.tf("{f} 는 빈 폴더입니다. 무엇으로 시작할까요?", { f: where }), [
         btn("move", oldWs ? "📦 지금 작업 공간 옮겨 오기 (설정 · 모든 프로젝트 · 사본)" : "📦 이 브라우저의 프로젝트 · 계정 모두 옮겨 오기", "btn-primary"),
         curName ? btn("cur", "📄 지금 프로젝트와 계정만 가져가기") : null,
         btn("empty", "🆕 빈 상태로 시작"),
@@ -654,7 +654,7 @@ var SaveFolder = {
       try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] rename point", e); }
     }
   },
-  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (폴더 바꾸기 · 전체 백업에서 복원 때 — 자동 복원 지점으로 셈)
+  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (폴더 변경 · 전체 백업에서 복원 때 — 자동 복원 지점으로 셈)
   async _backupOld(ws, dir, name) {
     const old = await this._fileOf(dir, name);
     if (!old) return;

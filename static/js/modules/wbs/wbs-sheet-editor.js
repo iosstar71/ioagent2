@@ -374,7 +374,7 @@ var WbsSheetEditor = (function () {
     // 붙여넣기 — 붙인 순서 + 레벨이 곧 트리 (부모 = 바로 위의 한 단계 낮은 행)
     //  A 머리줄 없이 기존 행 위에: 그 칸들을 덮어쓰고, 남는 행은 마지막으로 덮어쓴 행 바로 아래에 차례로 끼워 넣음
     //  B 머리줄 포함: 붙인 행 바로 아래에 묶음째 끼워 넣음 (맨 아래 입력칸이면 끝에)
-    //  C 통째로 바꾸기(opts.replace): 편집 중인 서브시스템의 행을 붙인 묶음으로 바꿈
+    //  C 전체 교체(opts.replace): 편집 중인 서브시스템의 행을 붙인 묶음으로 바꿈
     //  기존 행은 머리줄의 ID 가 같은 서브시스템의 행과 같을 때만 그 행으로 봄 (실적 · 기준선 · 선행 연결을 이어 쓰고, 자리는 붙인 순서로)
     //  — 다른 서브시스템 행과는 맞추지 않음. 레벨: 레벨 열 → ID 깊이(2.1.3 → L3) → 바로 위 행
     //  ID 칸은 줄을 맞추고 레벨을 짐작하는 데만 씀 — 새 줄은 임시 번호(N1 …), 함께 붙인 줄끼리의 선행 Task 는 그 임시 번호로 이어 줌
@@ -432,9 +432,9 @@ var WbsSheetEditor = (function () {
       showToast(I18N.tf("📋 엑셀 붙여넣기 완료: 수정 {u}건 · 신규 {a}건 — [레벨 · WBS 정리]로 번호와 상위 값을 확인하세요.", { u: updated, a: added }));
     },
 
-    // [♻️ 붙여넣어 통째로 바꾸기]: 다음 붙여넣기 한 번을 C 방식으로
+    // [♻️ 붙여넣어 전체 교체]: 다음 붙여넣기 한 번을 C 방식으로
     armReplace() {
-      if (this._scope === "ALL") return showToast(I18N.t("⚠️ 통째로 바꾸기는 서브시스템 하나를 골라 편집할 때만 쓸 수 있습니다."), "warning");
+      if (this._scope === "ALL") return showToast(I18N.t("⚠️ 전체 교체는 서브시스템 하나를 골라 편집할 때만 쓸 수 있습니다."), "warning");
       this._replaceNext = !this._replaceNext;
       this.render();
       if (this._replaceNext) showToast(I18N.tf("♻️ 이제 붙여넣으면(Ctrl+V) [{s}] WBS 를 붙인 내용으로 통째로 바꿉니다.", { s: this._scope }));

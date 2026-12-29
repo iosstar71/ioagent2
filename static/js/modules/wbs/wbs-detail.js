@@ -178,7 +178,7 @@ var WbsDetail = {
         <div class="neo-detail-nav">
           <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(-1)}" title="이전 Task">▲</button>
           <button type="button" class="btn btn-xs lock-keep" data-click="WbsDetail.step" data-click-args="${UiEvents.args(1)}" title="다음 Task">▼</button>
-          <button type="button" class="btn btn-xs lock-keep" data-btn="cancel" data-click="WbsDetail.close" title="닫기 (Esc)">✕</button>
+          <button type="button" class="btn btn-xs btn-ico lock-keep" data-btn="close" data-click="WbsDetail.close" title="닫기 (Esc)">✕</button>
         </div>
       </div>
       <div class="neo-detail-body">
