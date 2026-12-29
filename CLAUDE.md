@@ -103,7 +103,7 @@
 | 유형 · 단계 구성을 바꿀 때 WBS · 산출물 연결 옮기기 (바꾸기 한 번에 한 번) | 화면 `WbsPhaseMap.change(바꾸는 일, 그리기)`, 파일로 들어올 때 `WBSEngine.phasesNow` → `movePhaseLinks` (`phase-map.js`) |
 | 서브시스템 하나의 진척률 (L1 이 여럿이어도) · 다른 화면에서 한 건으로 가기 (필터에 가려져 있으면 풀고) | `WBSEngine.sysProgress` · `GShell.reveal` / `CheckList.openTask` / `MeetingManager.openAction` |
 | WBS 단계 매핑 (L2 ↔ 유형의 표준 단계, 이름은 자유) · 기본 유형 | 계산 `modules/wbs/phase-map.js` (`WBSEngine.fillPhaseKeys` · `phaseMapState` · `typesFitting`), 창 `wbs-phase-map.js` (`WbsPhaseMap`), 기본 유형 `wbs-presets.js` (`DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS`) |
-| 영역별 점검표 (출시 전 · 기능마다 한 줄, 결과 · 출시 뒤 정리할 목록) | `docs/check/NN_영역.md`, WBS 편집을 무작위로 섞는 시험 `tools/tests/e2e/wbs_fuzz.js` |
+| 영역별 점검표 (출시 전 · 기능마다 한 줄, 결과 · 출시 전에 고칠 목록) | `docs/check/NN_영역.md`, WBS 편집을 무작위로 섞는 시험 `tools/tests/e2e/wbs_fuzz.js` |
 | 지운 Task 의 연결 빼기 (선행 · 외부 의존 · 게시판 · 작성 중 주간보고) | `core/app-refresh.js` (`forgetWbsTasks` — Task 를 지우는 곳은 번호를 다시 매기기 전에 부름) |
 | WBS 를 고칠 수 있나 (담당 밖 서브시스템 · 상위 레벨 · 실적이 지워지는지 묻기) · 지금 조회한 Task | `modules/wbs/wbs-table.js` (`wbsRowBlocked` · `wbsUpperBlocked` · `wbsAskActualLost` · `wbsShownLeaves` · 잠긴 줄 `wbsLockRow`) |
 | WBS 줄 이동 (순서 · 레벨 · 다른 부모) · 선택된 줄 | `modules/wbs/wbs-move.js` (`WbsMove`, `changeTaskLevel` · `moveTaskOrder`), 선택 `WbsDetail.select` |
@@ -195,6 +195,7 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
 엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
 
 **단추 이름**: `docs/BUTTON_NAMES.md` 의 표에서 고름 (저장 = 바로 기록될 때만 · 적용 = 화면 자료에, 저장 필요 · 반영 = 밖에서 온 자료 · 확인 = 묻는 창의 답). 쓰지 않는 말은 구조 검사가 막음.
+**묻는 창**: `openConfirmDialog(글, 할 일, { ok: "삭제", kind: "danger" })` · `openPromptDialog(…, { ok })` — 「확인」 대신 할 일 이름 (구조 검사).
 **단추 모양**: 종류 `data-btn` 하나로만 (색 클래스 `btn-danger` · `btn-primary` … 를 새로 쓰지 않음). 한 건 삭제는 `ButtonStandard.del`, 목록에서 빼기는 `ButtonStandard.takeOff` 만 부름 — 삭제 단추를 직접 그리면 구조 검사 실패.
 
 ## 5-1. 두 판 구조 원칙 (2026-12-22 사용자와 확정 — 새 코드는 반드시 이대로)

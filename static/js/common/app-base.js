@@ -98,16 +98,22 @@ window.Notice = Notice;
 function showToast(message, kind) { Notice.show(message, kind); }
 window.alert = showToast;
 
-// extra: 글 아래에 놓을 고르기 칸 (HTML — 값은 그 칸의 모듈이 들고 있음, 예: WbsKeep)
-function openConfirmDialog(message, onConfirm, extra) {
+// 묻는 창: opts = { ok, kind, extra }
+//  ok = 단추에 쓸 「할 일」(삭제 · 복원 · 적용 … — 「확인」은 쓰지 않음, docs/BUTTON_NAMES.md)
+//  kind = 단추 색: danger(자료가 없어짐) · warn(지금 자료가 바뀜, 되돌릴 수 있음) · 없으면 save
+//  extra = 글 아래에 놓을 고르기 칸 (HTML — 값은 그 칸의 모듈이 들고 있음, 예: WbsKeep)
+function openConfirmDialog(message, onConfirm, opts) {
   const modal = document.getElementById("confirmDialogModal");
   const msgEl = document.getElementById("confirmDialogMessage");
   if (modal && msgEl) {
     msgEl.textContent = message;
     const box = document.getElementById("confirmDialogExtra");
-    box.innerHTML = extra || "";
-    box.hidden = !extra;
-    if (extra) I18N.translateTree(box);
+    box.innerHTML = opts.extra || "";
+    box.hidden = !opts.extra;
+    if (opts.extra) I18N.translateTree(box);
+    const ok = document.getElementById("confirmDialogOkBtn");
+    ok.textContent = I18N.t(opts.ok);
+    ok.dataset.btn = opts.kind || "save";
     _confirmCallback = onConfirm;
     modal.style.display = "flex";
   } else if (typeof onConfirm === "function") {
@@ -122,17 +128,17 @@ function closeConfirmDialog(confirmed) {
   if (confirmed && typeof cb === "function") cb();
 }
 
-// 앱 안 입력 대화상자 (브라우저 prompt() 대신): openPromptDialog("제목", "처음 값", 값 => {...}, { multiline: true })
-//  Enter(여러 줄은 Ctrl+Enter) = 확인, Esc = 취소. 빈 값은 확인되지 않음
-function openPromptDialog(title, value, onOk, opts = {}) {
+// 앱 안 입력 대화상자 (브라우저 prompt() 대신): openPromptDialog("제목", "처음 값", 값 => {...}, { ok: "적용", multiline: true })
+//  opts.ok = 단추에 쓸 「할 일」 (openConfirmDialog 와 같음). Enter(여러 줄은 Ctrl+Enter) = 그 단추, Esc = 취소. 빈 값은 확인되지 않음
+function openPromptDialog(title, value, onOk, opts) {
   let m = document.getElementById("promptDialogModal");
   if (!m) {
     m = document.createElement("div");
     m.className = "modal-overlay"; m.id = "promptDialogModal";
     m.innerHTML = `<div class="modal prompt-modal"><div class="card-title"><span id="promptDialogTitle"></span></div>
       <div id="promptDialogBody"></div><div class="prompt-hint" id="promptDialogHint"></div>
-      <div class="prompt-actions"><button type="button" class="btn btn-secondary btn-sm" data-click="closePromptDialog" data-click-args='[false]'>취소</button>
-      <button type="button" class="btn btn-primary btn-sm" data-click="closePromptDialog" data-click-args='[true]'>확인</button></div></div>`;
+      <div class="prompt-actions"><button type="button" class="btn btn-sm" data-btn="cancel" data-click="closePromptDialog" data-click-args='[false]'>취소</button>
+      <button type="button" class="btn btn-sm" data-btn="save" id="promptDialogOkBtn" data-click="closePromptDialog" data-click-args='[true]'></button></div></div>`;
     document.body.appendChild(m);
     m.addEventListener("keydown", e => {
       const f = document.getElementById("promptDialogField");
@@ -141,15 +147,15 @@ function openPromptDialog(title, value, onOk, opts = {}) {
     });
   }
   document.getElementById("promptDialogTitle").textContent = title;
-  document.getElementById("promptDialogHint").textContent = opts.multiline ? "Ctrl+Enter 확인 · Esc 취소" : "Enter 확인 · Esc 취소";
+  const okText = I18N.t(opts.ok);
+  document.getElementById("promptDialogOkBtn").textContent = okText;
+  document.getElementById("promptDialogHint").textContent = opts.hint ? I18N.t(opts.hint) : I18N.tf("{key} {ok} · Esc 취소", { key: opts.multiline ? "Ctrl+Enter" : "Enter", ok: okText });
   const body = document.getElementById("promptDialogBody");
   m._checks = !!opts.checks;
   // opts.checks: [{ v, t, checked }] — 여러 개 고르기 (확인하면 고른 값 배열, 하나 이상)
   if (opts.checks) {
     body.innerHTML = `<div class="prompt-checks" id="promptDialogChecks">${opts.checks.map(c => `<label class="prompt-check"><input type="checkbox" value="${escapeAttr(c.v)}" ${c.checked ? "checked" : ""}> <span>${escapeHtml(c.t)}</span></label>`).join("")}</div>`;
-    if (opts.hint) document.getElementById("promptDialogHint").textContent = opts.hint;
   } else body.innerHTML = opts.multiline ? `<textarea id="promptDialogField" class="prompt-field" rows="5"></textarea>` : `<input id="promptDialogField" class="prompt-field" type="${opts.password ? "password" : "text"}" autocomplete="off">`;
-  if (opts.hint && !opts.checks) document.getElementById("promptDialogHint").textContent = opts.hint;
   const f = document.getElementById("promptDialogField") || body.querySelector("input");
   if (!opts.checks) f.value = value == null ? "" : String(value);
   m._onOk = onOk;

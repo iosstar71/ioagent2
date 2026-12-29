@@ -1,6 +1,15 @@
 // 시험에서만 쓰는 도구 — 화면(페이지) 안에 window.TestKit 으로 넣음 (addInitScript). 프로그램 소스에는 시험용 함수를 두지 않음
 //  두 판의 E2E 와 deck_snapshot.js 가 함께 씀 (Workgroup 조립 때 tools/edition.py 가 복사)
 window.TestKit = {
+  // 샘플 프로젝트를 더하고 지금 프로젝트에 머묾 ([프로젝트 만들기] 창은 만든 프로젝트로 옮겨 갈 수 있음 — 창은 E2E 가 따로 시험)
+  async addSample() {
+    const snap = SampleProject.data("midterm"), users = (snap.projectUsers || []).filter(u => u && u.empNo && !ProjectContext.isAdminUser(u));
+    delete snap.projectUsers;
+    snap.projectConfig = Object.assign({}, snap.projectConfig, { projectName: SampleProject.NAME });
+    const p = await ProjectTransfer.importAsNew(SampleProject.NAME, snap, users);
+    await ProjectManager.refreshList();
+    return p.id;
+  },
   // 장표 배치 점검: 표 칸 글자가 행 높이를 넘음 · 표가 아래 선을 넘음 · 표가 아래 글자와 겹침
   layoutIssues(deck) {
     const H = deck.wide16x9 ? 7.5 : ExecDeck.AH, out = [];

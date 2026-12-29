@@ -152,7 +152,7 @@ var AdminMemberList = {
     const val = id => document.getElementById(id).value.trim();
     const req = { isNew: this.editing.isNew, empNo: this.editing.isNew ? val("uaEmpNo") : this.editing.empNo, name: val("uaName"), dept: val("uaDept"),
       sysAdmin: document.getElementById("uaSysAdmin").checked, pwdReset: document.getElementById("uaPwdReset").checked, projectRoles: {} };
-    if (!/^[A-Za-z0-9_.\-]{2,30}$/.test(req.empNo)) return showToast("⚠️ 멤버 ID은 영문 · 숫자 · _ . - 로 2~30자여야 합니다.");
+    if (!/^[A-Za-z0-9_.\-]{2,30}$/.test(req.empNo)) return showToast("⚠️ 멤버 ID는 영문 · 숫자 · _ . - 로 2~30자여야 합니다.");
     if (!req.name) return showToast("⚠️ 이름을 입력하세요.");
     const prev = this.users.find(x => x.empNo === req.empNo);
     document.querySelectorAll("#uaProjectRows tr").forEach(tr => {
@@ -180,7 +180,7 @@ var AdminMemberList = {
       this.render();
       showToast(`🗑 멤버 [${u.name || ""}(${u.empNo})] 계정을 삭제했습니다.`);
       MemberList.render();
-    });
+    }, { ok: "삭제", kind: "danger" });
   }
 };
 window.AdminMemberList = AdminMemberList;

@@ -222,7 +222,7 @@ var WbsSheetEditor = (function () {
         this._changed();
       };
       const more = idx.length - uids.length;
-      if (more > 0) return openConfirmDialog(I18N.tf("선택한 {n}행의 하위 Task {m}행도 함께 지웁니다. 계속할까요?", { n: uids.length, m: more }), go);
+      if (more > 0) return openConfirmDialog(I18N.tf("선택한 {n}행의 하위 Task {m}행도 함께 지웁니다. 계속할까요?", { n: uids.length, m: more }), go, { ok: "함께 삭제", kind: "danger" });
       go();
     },
     shiftLevel(uids, d) {
@@ -558,7 +558,7 @@ var WbsSheetEditor = (function () {
       const bad = v.errorCells ? "\n\n" + I18N.tf("⚠️ 확인할 칸이 {n}칸 있습니다. 읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둡니다.", { n: v.errorCells }) : "";
       const now = new Map(wbsData.map(t => [t._uid, t])), lost = wbsActualLost(this._rows.map(r => ({ t: now.get(r._uid), level: r.level, system: r.system })));
       WbsKeep.begin(this._rows.filter(r => r._paste).map(r => ({ prev: now.get(r._uid), paste: r._paste, leaf: r._isLeaf })));
-      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply(WbsKeep.choice), WbsKeep.html());
+      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply(WbsKeep.choice), { ok: "반영", extra: WbsKeep.html() });
     },
     _commitApply(choice) {
       // 상위 레벨(서브시스템 · 단계)을 못 바꾸는 역할이면 서버가 저장을 거절하므로 미리 막음 (서버와 같은 규칙)

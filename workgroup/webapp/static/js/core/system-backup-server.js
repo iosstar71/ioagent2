@@ -58,7 +58,7 @@ var SystemBackup = {
       if (!res.ok) return showToast("❌ 복원 실패: " + (res.message || ""));
       showToast(`✅ 시스템을 복원했습니다. (복원 직전 백업: ${res.before}) 화면을 다시 불러옵니다...`);
       setTimeout(() => window.location.reload(), 1500);
-    });
+    }, { ok: "복원", kind: "warn" });
   },
   remove(name) {
     openConfirmDialog(`백업 파일 [${name}] 을(를) 삭제할까요? 되돌릴 수 없습니다.`, async () => {
@@ -66,7 +66,7 @@ var SystemBackup = {
       if (!res.ok) return showToast("❌ 삭제 실패: " + (res.message || ""));
       this._apply(res);
       showToast("🗑 백업 파일을 삭제했습니다.");
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
   async upload(e) {
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
@@ -124,7 +124,7 @@ var SystemBackup = {
       if (bad) return showToast(I18N.tf("⛔ 저장 공간이 부족해 {n}개 항목을 복원하지 못했습니다. 브라우저 자료를 정리한 뒤 다시 복원하세요.", { n: bad }), "error");
       showToast("✅ 시스템 전체를 복원했습니다. 화면을 다시 불러옵니다...");
       setTimeout(() => window.location.reload(), 1200);
-    });
+    }, { ok: "복원", kind: "warn" });
   }
 };
 // [Admin > 저장소 · DB · 백업] 서버 자동 백업 설정 · 첨부파일 휴지통 — 공통 DataAdmin.render 가 부름

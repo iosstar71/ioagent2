@@ -88,7 +88,7 @@ function deleteDomain(idx) {
     return;
   }
   const delName = domains[idx];
-  openConfirmDialog(`[${delName}] 도메인을 삭제하시겠습니까?\n(소속된 서브시스템은 '미지정도메인'로 변경됩니다)`, () => {
+  openConfirmDialog(I18N.tf("[{d}] 도메인을 삭제할까요?\n이 도메인의 서브시스템은 [{n}] 도메인으로 옮겨집니다.", { d: delName, n: domains.find((x, i) => i !== idx) }), () => {
     projectConfig.domains.splice(idx, 1);
     subsystemsMeta.forEach(s => {
       if (s.domain === delName) s.domain = projectConfig.domains[0] || "공통";
@@ -96,7 +96,7 @@ function deleteDomain(idx) {
     renderDomainChips();
     rebuildAll();
     showToast(`[${delName}] 도메인이 삭제되었습니다.`);
-  });
+  }, { ok: "삭제", kind: "danger" });
 }
 
 function onDomainFilterChanged(domainSelectId, subsysSelectId) {
@@ -173,7 +173,7 @@ var SubsysPicker = {
     const cur = SubsysList.parse(value);
     cur.filter(x => x !== "ALL" && !list.includes(x)).forEach(x => list.push(x));
     const checks = [{ v: "ALL", t: "전체 서브시스템", checked: cur[0] === "ALL" }].concat(list.map(x => ({ v: x, t: x, checked: cur.includes(x) })));
-    openPromptDialog("담당 서브시스템 (여러 개 고를 수 있음)", "", picked => onDone(SubsysList.join(picked)), { checks, hint: "'전체'를 고르면 모든 서브시스템 · Enter 확인 · Esc 취소" });
+    openPromptDialog("담당 서브시스템 (여러 개 고를 수 있음)", "", picked => onDone(SubsysList.join(picked)), { ok: "선택", checks, hint: "'전체'를 고르면 모든 서브시스템 · Enter 선택 · Esc 취소" });
   }
 };
 window.SubsysPicker = SubsysPicker;
@@ -366,11 +366,11 @@ function deleteSubsystemMeta(idx) {
     const list = keys.map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
     return showToast(I18N.tf("⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 자료를 다른 서브시스템으로 옮기거나 지운 뒤, 또는 이름 바꾸기를 쓰세요.", { s: name, list }), "warning");
   }
-  openConfirmDialog(`[${subsystemsMeta[idx].name}] 프로젝트 설정을 삭제하시겠습니까?`, () => {
+  openConfirmDialog(I18N.tf("[{s}] 서브시스템을 삭제할까요?", { s: name }), () => {
     subsystemsMeta.splice(idx, 1);
     renderSubsystemsMetaTable();
     rebuildAll();
-  });
+  }, { ok: "삭제", kind: "danger" });
 }
 
 // [요건 2 신규] 설정 탭 1-4: 단계별 표준산출물관리 렌더링 및 조작
@@ -480,12 +480,12 @@ function addNewStandardDeliverableMeta() {
 }
 
 function resetStandardDeliverablesMeta() {
-  openConfirmDialog("표준산출물 프로젝트 설정을 초기 기본 목록(8종)으로 복원하시겠습니까?", () => {
+  openConfirmDialog("표준 산출물 목록을 기본 목록(8종)으로 되돌릴까요?", () => {
     standardDeliverablesMeta = JSON.parse(JSON.stringify(DEFAULT_STANDARD_DELIVERABLES));
     renderStandardDeliverablesMetaTable();
     persistChanges();
     showToast("표준산출물 관리 목록이 초기 기본값으로 복원되었습니다.");
-  });
+  }, { ok: "기본값으로", kind: "warn" });
 }
 
 // 서브시스템 설정(subsystemsMetaTable) 엑셀 영역 복사/붙여넣기 연동

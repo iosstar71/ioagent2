@@ -261,7 +261,7 @@ var StaffList = {
           out.forEach(k => { delete r.actual[k]; delete r.manual[k]; });
           this.recalc(r);
           this.changed();
-        });
+        }, { ok: "삭제", kind: "danger" });
       }
     }
     persistChanges();
@@ -293,7 +293,7 @@ var StaffList = {
       const i = this.rows().indexOf(r);
       if (i >= 0) this.rows().splice(i, 1);
       this.changed();
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
   // ---- 편의 기능 ----
@@ -312,7 +312,7 @@ var StaffList = {
       })));
       this.changed();
       showToast(I18N.tf("👥 {n}명을 등록했습니다. 투입일 · 철수일을 고치면 월 계획이 다시 계산됩니다.", { n: pick.size }));
-    }, { checks: list.map(u => ({ v: u.empNo, t: `${u.name || ""} (${u.empNo}) · ${u.subsystem || "-"}`, checked: true })), hint: I18N.t("투입 기간은 프로젝트 기간으로 넣습니다 (나중에 고침)") });
+    }, { checks: list.map(u => ({ v: u.empNo, t: `${u.name || ""} (${u.empNo}) · ${u.subsystem || "-"}`, checked: true })), ok: "등록", hint: I18N.t("투입 기간은 프로젝트 기간으로 넣습니다 (나중에 고침)") });
   },
   fillPlan() {
     if (!this.rows().length) return showToast(I18N.t("등록된 인력이 없습니다."), "warning");
@@ -337,7 +337,7 @@ var StaffList = {
       this.changed();
       showToast(I18N.tf("✅ 비어 있던 실적 {n}칸을 계획 값으로 채웠습니다.", { n }));
     }, { checks: [{ v: "all", t: I18N.tf("기준일 월({m})까지 모든 달", { m: ref }), checked: true }, { v: "cur", t: I18N.tf("이번 달({m})만", { m: ref }) }],
-      hint: I18N.t("이미 넣은 실적은 그대로 둡니다 · 둘 다 고르면 모든 달") });
+      ok: "채우기", hint: I18N.t("이미 넣은 실적은 그대로 둡니다 · 둘 다 고르면 모든 달") });
   },
 
   // ---- 엑셀 ----
@@ -452,7 +452,7 @@ var StaffList = {
       this.changed();
       showToast(I18N.tf("📤 투입 인력 {n}명을 반영했습니다. [저장] 을 눌러 기록하세요.", { n: rows.length }));
       if (this._badMm) showToast(I18N.tf("⚠️ 숫자로 읽을 수 없는 MM {n}칸은 지금 값을 그대로 두었습니다.", { n: this._badMm }), "warning");
-    });
+    }, { ok: "반영" });
   }
 };
 window.StaffList = StaffList;

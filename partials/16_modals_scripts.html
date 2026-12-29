@@ -46,13 +46,13 @@
     <div class="modal lw-520 u-mw-94vw">
       <div class="card-title"><span>⚠️ 같은 이름의 프로젝트가 있습니다</span></div>
       <p class="u-fs-sm u-m-4-0-10">올리는 파일의 프로젝트 <b id="dupProjectName"></b> 와(과) 이름이 같은 프로젝트가 이미 있습니다. 어떻게 할까요?</p>
-      <label class="ua-check"><input type="radio" name="dupAction" value="new" checked> <b>새 이름으로 추가</b></label>
+      <label class="ua-check"><input type="radio" name="dupAction" value="new" checked data-change="ProjectTransfer.dupMode"> <b>새 이름으로 추가</b></label>
       <input class="u-w100 u-m-2-0-8" type="text" id="dupNewName" maxlength="100">
-      <label class="ua-check"><input type="radio" name="dupAction" value="overwrite"> <b>그 프로젝트에 덮어쓰기</b> — 기존 프로젝트의 자료를 파일 내용으로 바꿈 (이름 유지, 바꾸기 전 Task 정보는 서버 백업 / 스냅샷에 남김)</label>
+      <label class="ua-check"><input type="radio" name="dupAction" value="overwrite" data-change="ProjectTransfer.dupMode"> <b>그 프로젝트에 덮어쓰기</b> — 기존 프로젝트의 자료를 파일 내용으로 바꿈 (이름 유지, 바꾸기 전 Task 정보는 서버 백업 / 스냅샷에 남김)</label>
       <div class="u-fs-xs form-err" id="dupErr"></div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-8">
         <button class="btn btn-secondary btn-sm" data-click="ProjectTransfer.dupDone" data-click-args='[false]'>건너뛰기</button>
-        <button class="btn btn-primary btn-sm" id="dupOkBtn" data-click="ProjectTransfer.dupDone" data-click-args='[true]'>확인</button>
+        <button class="btn btn-sm" data-btn="add" id="dupOkBtn" data-click="ProjectTransfer.dupDone" data-click-args='[true]'>추가</button>
       </div>
     </div>
   </div>
@@ -88,7 +88,7 @@
       <textarea class="u-w100" id="lkMemoInput" rows="3" maxlength="300"></textarea>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="LockManager.memoDone" data-click-args='[false]'>취소</button>
-        <button class="btn btn-primary btn-sm" id="lkMemoOk" data-click="LockManager.memoDone" data-click-args='[true]'>확인</button>
+        <button class="btn btn-sm" data-btn="save" id="lkMemoOk" data-click="LockManager.memoDone" data-click-args='[true]'></button>
       </div>
     </div>
   </div>
@@ -312,8 +312,8 @@
       <p class="u-mb-18 u-c-main u-fs-base u-lh-15" id="confirmDialogMessage"></p>
       <div id="confirmDialogExtra" hidden></div>
       <div class="u-flex u-jc-end u-gap-8">
-        <button class="btn btn-secondary btn-sm" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
-        <button class="btn btn-sm" data-btn="danger" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
+        <button class="btn btn-sm" data-btn="cancel" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
+        <button class="btn btn-sm" data-btn="save" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'></button>
       </div>
     </div>
   </div>

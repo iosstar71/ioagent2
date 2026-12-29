@@ -177,7 +177,7 @@ var ProcessLib = {
       this.renderAdmin();
       persistChanges();
       showToast(`🗑 [${t.name}] ${this.KIND[kind]}을 삭제했습니다.`);
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
   resetDefaults() {
     if (!this.isAdmin()) return;
@@ -193,7 +193,7 @@ var ProcessLib = {
       this.renderAdmin();
       persistChanges();
       showToast("🔄 SDLC 유형 라이브러리를 기본 유형으로 되돌렸습니다.");
-    });
+    }, { ok: "기본값으로", kind: "warn" });
   },
   renderAdmin() {
     const card = (t, kind, idx) => {

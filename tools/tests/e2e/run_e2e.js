@@ -629,7 +629,7 @@ async function main() {
       window._E2eFail = { later: async () => { throw new Error("E2E-later"); }, now: () => { throw new Error("E2E-now"); }, cancel: async () => { throw new DOMException("x", "AbortError"); } };
       for (const n of ["later", "now", "cancel"]) await step(n, async () => { b.className = ""; b.setAttribute("data-click", `_E2eFail.${n}`); b.click(); await wait(950); });
       b.remove(); delete window._E2eFail;
-      await step("confirm", async () => { openConfirmDialog("E2E", async () => { throw new Error("E2E-confirm"); }); closeConfirmDialog(true); });
+      await step("confirm", async () => { openConfirmDialog("E2E", async () => { throw new Error("E2E-confirm"); }, { ok: "적용" }); closeConfirmDialog(true); });
       await step("file", () => SimpleMode.importProjectJsonFiles([new File(["{broken"], "damaged.json")]));
       const ex = MergeTable.extract, k = MergeTable.ITEMS[1].k;
       MergeTable.extract = () => { throw new Error("E2E-extract"); };
@@ -740,10 +740,10 @@ async function main() {
     await wc.selectOption("#vocJudgeFilter", "ALL");
     check("VOC 판정 filter shows only that judgement; header and row cells from one column list",
       vt.rows === 1 && vt.st === "진행전" && vt.judge === "오류" && vt.old === "미판정" && vt.heads === vt.cells, JSON.stringify(vt));
-    await wc.evaluate(() => SampleProject.add()); await wc.waitForTimeout(300); await wc.evaluate(() => closePromptDialog(true)); await wc.waitForTimeout(1200);
+    await wc.evaluate(() => TestKit.addSample()); await wc.waitForTimeout(1200);
     const sp = await wc.evaluate(() => { const p = ProjectContext.localList().find(x => /샘플/.test(x.name)); const st = p ? LocalBackend._read(p.id) : null;
       return { has: !!p, wbs: st ? (st.wbsData || []).length : 0, members: p ? ProjectTransfer._usersOf(p.id, ProjectContext.allUsers).length : 0 }; });
-    check("[🧪 샘플 프로젝트 추가] adds a separate sample project with its members (no reload needed)", sp.has && sp.wbs > 20 && sp.members >= 8, JSON.stringify(sp));
+    check("sample data adds a separate sample project with its members (no reload needed)", sp.has && sp.wbs > 20 && sp.members >= 8, JSON.stringify(sp));
     const th = await wc.evaluate(() => {
       const r = { opts: [...document.querySelectorAll("#cfgThemeSelect option")].map(o => o.value).join(","), def: defaultTheme(),
         legacy: ["green", "navy", "classic", "brown", "mocha", "graphite", "urban-slate", "electric", "no-such-theme"].map(normalizeTheme).join(",") };
@@ -1048,7 +1048,7 @@ async function main() {
         document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
         out[kind] = [rows > 0, open, saved, !RecordPanel.isOpen()].join();
       }
-      openPromptDialog("t", "abc", v => { window.__pv = v; }); await new Promise(r => setTimeout(r, 100));
+      openPromptDialog("t", "abc", v => { window.__pv = v; }, { ok: "적용" }); await new Promise(r => setTimeout(r, 100));
       document.getElementById("promptDialogField").value = "xyz"; closePromptDialog(true); out.prompt = window.__pv;
       const b = document.createElement("button"); b.setAttribute("data-btn", "excel-down"); b.setAttribute("data-click", "GShell.closeMenus"); document.body.appendChild(b); b.click();
       out.busy = b.classList.contains("is-busy"); b.remove();
@@ -1205,7 +1205,7 @@ async function main() {
     const lang = await wc.evaluate(() => { const slot = document.querySelector(".login-lang-slot"); return !slot || slot.hidden; });
     check("SimpleL shows no language picker (Korean only; English is a Workgroup option)", lang);
     // ---------------------------------------------------------------------------------------------
-    // 샘플 프로젝트로 시험 — 1.5 부터 화면 시험은 [🧪 샘플 프로젝트 추가] 로 만든 자료를 씀 (담긴 경우: tools/tests/sample_coverage.js)
+    // 샘플 프로젝트로 시험 — 1.5 부터 화면 시험은 [프로젝트 만들기 > 샘플 프로젝트] 로 만든 자료를 씀 (담긴 경우: tools/tests/sample_coverage.js)
     // ---------------------------------------------------------------------------------------------
     } catch (e) { stepError("WBS weights · apply rules · menus · English", e); }
     try {
@@ -1214,7 +1214,12 @@ async function main() {
     await sx.goto(web.url); await sx.waitForTimeout(1500);
     const SPW = {};
     await pickWorker(sx, "admin", SPW);
-    await sx.evaluate(() => SampleProject.add()); await sx.waitForTimeout(300); await sx.evaluate(() => closePromptDialog(true)); await sx.waitForTimeout(1200);
+    // 실제 화면대로: [프로젝트 만들기] 창 → 샘플 고르기 → 만들기 (단추 이름이 고른 것을 따라감)
+    await sx.evaluate(() => ProjectManager.openCreateWizard()); await sx.waitForTimeout(200);
+    const wz = [await sx.textContent("#pmWizSubmit")];
+    await sx.click('#projectCreateModal [data-pm-wiz-mode="sample"]'); wz.push(await sx.textContent("#pmWizSubmit"), await sx.$$eval("#pmWizPoint option", o => o.length), await sx.$eval("#pmWizPoint", e => e.value));
+    await sx.click("#pmWizSubmit"); await sx.waitForTimeout(3000);
+    check("Create-project window: the last button names the chosen kind, sample points come from SampleTimeline", wz.join() === "빈 프로젝트 만들기,샘플 프로젝트 만들기,3,midterm", wz.join());
     const spid = await sx.evaluate(() => { const p = ProjectContext.localList().find(x => /샘플/.test(x.name)); return p && p.id; });
     await sx.evaluate(pid => ProjectManager.switchTo(pid), spid);
     await sx.waitForTimeout(2500);

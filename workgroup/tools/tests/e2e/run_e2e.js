@@ -1224,7 +1224,8 @@ async function serverScenarios() {
     if (!dv.btn) throw new Error("no attach button on the deliverables table: " + JSON.stringify(dv));
     await a.click("#delivTableBody .attach-btn"); await a.waitForTimeout(600);
     const pdf = Buffer.from("%PDF-1.4 e2e attachment");
-    await a.setInputFiles("#attachFileInput", { name: "e2e_설계서.pdf", mimeType: "application/pdf", buffer: pdf }); await a.waitForTimeout(1200);
+    await a.setInputFiles("#attachFileInput", { name: "e2e_설계서.pdf", mimeType: "application/pdf", buffer: pdf });
+    await a.waitForFunction(() => document.querySelector("#attachListBody .attach-name") && document.querySelector("#delivTableBody .attach-btn b"), null, { timeout: 15000 }).catch(() => {});   // 정한 시간만 기다리면 느린 PC 에서 아직 올라가지 않은 목록을 봄
     const at1 = await a.evaluate(() => ({ rows: document.querySelectorAll("#attachListBody tr").length, name: (document.querySelector("#attachListBody .attach-name") || {}).textContent,
       key: /^F[0-9a-f]{18}$/.test(AttachManager.cur.row.fileKey || ""), policy: document.getElementById("attachPolicy").textContent, badge: (document.querySelector("#delivTableBody .attach-btn b") || {}).textContent }));
     check("Attachment: upload from the deliverables screen -> listed, row linked, count badge, policy text (20MB)", at1.rows === 1 && at1.name === "e2e_설계서.pdf" && at1.key && at1.policy.includes("20MB") && at1.badge === "1", JSON.stringify(at1));
@@ -1278,8 +1279,7 @@ async function serverScenarios() {
     // 샘플 프로젝트 추가 (두 판 같은 기능 — 서버에 새 프로젝트로) → 그 프로젝트 전체 초기화 (지금 프로젝트는 그대로)
     const da41s = await a.evaluate(async () => {
       const before = ProjectData.projects().length;
-      SampleProject.add(); await new Promise(r => setTimeout(r, 300));
-      closePromptDialog(true);
+      await TestKit.addSample();
       for (let i = 0; i < 60 && ProjectData.projects().length === before; i++) await new Promise(r => setTimeout(r, 250));
       const sp = ProjectData.projects().find(p => /샘플/.test(p.name)) || {};
       const load = async () => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData", "subsystemsMeta", "projectConfig"], projectId: sp.id }); return { wbs: (r.data.wbsData || []).length, subs: (r.data.subsystemsMeta || []).length, name: (r.data.projectConfig || {}).projectName }; };

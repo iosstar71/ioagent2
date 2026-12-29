@@ -204,6 +204,18 @@ module.exports = async () => {
     Baseline.clear(wbsData, projectConfig); rebuildAll(); await BaselineUI.confirm(); await wait(100); const m = document.getElementById("promptDialogModal"), shown = m && m.style.display; closePromptDialog(true); await wait(200);
     if (shown !== "flex" || Baseline.list(projectConfig).length !== 1) return [shown, Baseline.list(projectConfig).length];
   });
+  await W("asking windows: the button says what it does and its colour follows (delete red, restore warn, apply normal), the next question does not keep the old one", async () => {
+    const ok = document.getElementById("confirmDialogOkBtn"), out = [];
+    const see = () => { out.push(ok.textContent + ":" + ok.dataset.btn); closeConfirmDialog(false); };
+    const dom = cp(projectConfig.domains), rounds = projectConfig.maxDeliverableRounds;
+    projectConfig.domains = ["가", "나"]; deleteDomain(0); const says = document.getElementById("confirmDialogMessage").textContent; see();
+    resetStandardDeliverablesMeta(); see();
+    applyBulkUserLanguage(); see();
+    projectConfig.domains = dom; projectConfig.maxDeliverableRounds = rounds;
+    openPromptDialog("t", "", () => {}, { ok: "반려", multiline: true });
+    const p = [document.getElementById("promptDialogOkBtn").textContent, document.getElementById("promptDialogHint").textContent]; closePromptDialog(false);
+    if (out.join() !== "삭제:danger,기본값으로:warn,적용:save" || !says.includes("[나]") || p[0] !== "반려" || !p[1].startsWith("Ctrl+Enter 반려")) return { out, says, p };
+  });
   await W("standard buttons: one kind (data-btn) decides the colour in every theme, a locked row locks its delete button", async () => {
     const COL = Object.keys(ButtonStandard.COLORS), theme = document.body.getAttribute("data-theme"), bad = [];
     for (const tab of ["tab-wbs", "tab-voc", "tab-meeting", "tab-master"]) { GShell.go(tab); await wait(120); }

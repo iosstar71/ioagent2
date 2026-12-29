@@ -134,12 +134,12 @@ async function traced(page, what) {
 async function openSample(browser, url) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const page = await ctx.newPage();
+  await page.addInitScript({ path: path.join(ROOT, "tools/tests/e2e/test_kit.js") });
   page.errs = []; page.on("pageerror", e => page.errs.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" | ")));
   await page.goto(url); await page.waitForTimeout(1500);
   await page.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"); AuthManager.openLogin(); });
   await login(page, "1234");
-  await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300);
-  await page.evaluate(() => closePromptDialog(true)); await page.waitForTimeout(1200);
+  await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1200);
   const pid = await page.evaluate(() => ProjectContext.localList().find(x => /샘플/.test(x.name)).id);
   await page.evaluate(pid => ProjectManager.switchTo(pid), pid); await page.waitForTimeout(2500);
   if (await page.evaluate(() => document.getElementById("securityLockOverlay").style.display !== "none")) await login(page, "Speed2026x!", pid);
@@ -151,6 +151,7 @@ async function openSample(browser, url) {
 async function openProject(browser, url, file) {
   const ctx = await browser.newContext({ viewport: { width: 1500, height: 950 } });
   const page = await ctx.newPage();
+  await page.addInitScript({ path: path.join(ROOT, "tools/tests/e2e/test_kit.js") });
   page.errs = []; page.on("pageerror", e => page.errs.push(e.message + " @ " + String(e.stack || "").split("\n").slice(1, 3).join(" | ")));
   await page.goto(url); await page.waitForTimeout(1500);
   await page.evaluate(() => { AppStore.setItem(AuthManager.STORAGE_POLICY_KEY, "STARTUP_ONLY"); AuthManager.openLogin(); });

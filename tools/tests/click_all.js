@@ -40,6 +40,7 @@ async function worker(app, part, parts) {
   const url = `http://127.0.0.1:${port}/${server ? "" : path.basename(app) + "/"}index.html`;
   await sleep(1500);
   const browser = await chromium.launch(), page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
+  await page.addInitScript({ path: path.join(__dirname, "e2e", "test_kit.js") });
   const found = new Set(), done = new Set();
   let cur = "start", pressed = 0, missRow = 0;
   const log = (kind, m) => { const x = `${kind} ${String(m).replace(/\s+/g, " ").slice(0, 260)}`; if (!found.has(x)) { found.add(x); console.log(`  [FAIL] ${cur} -- ${x}`); } };
@@ -97,7 +98,7 @@ async function worker(app, part, parts) {
   const key = s => `${s[0]}|${s[1]}|${(s[2].match(/"[A-Za-z][\w-]*"/g) || []).join().slice(0, 60)}`;   // 행마다 같은 단추는 한 번만
 
   await login("1234");
-  await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300); await page.evaluate(() => closePromptDialog(true)); await page.waitForTimeout(1500);
+  await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1500);
   const pid = await page.evaluate(() => (ProjectContext.projects || []).concat(ProjectContext.localList ? ProjectContext.localList() : []).filter(x => /샘플/.test(x.name)).map(x => x.id)[0]);
   await page.evaluate(async pid => { await ProjectManager.switchTo(pid); }, pid).catch(() => {}); await page.waitForTimeout(2200);
   await hook();

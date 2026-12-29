@@ -99,7 +99,7 @@ Object.assign(MemberList, {
   },
   _admin(u) { return (u.empNo || "").toLowerCase() === "admin"; },
   cellEmpNo(u, idx) {
-    return `<input class="u-bold mem-in-id" type="text" value="${escapeHtml(u.empNo)}" ${u._new ? "" : "readonly title='저장된 멤버 ID은 바꿀 수 없습니다.'"} ${ListKit._change("member", u, { k: "empNo" })}>`;
+    return `<input class="u-bold mem-in-id" type="text" value="${escapeHtml(u.empNo)}" ${u._new ? "" : "readonly title='저장된 멤버 ID는 바꿀 수 없습니다.'"} ${ListKit._change("member", u, { k: "empNo" })}>`;
   },
   cellRole(u, idx) {
     const asg = ProjectManager.userAssignment(u), sysAdm = ProjectManager.isSysAdmin();
@@ -135,7 +135,7 @@ function pickProjectUserSubsystems(idx) {
   SubsysPicker.open(ProjectManager.userAssignment(u).subsystem, v => ProjectManager.setUserAssignment(idx, "subsystem", v));
 }
 
-// 새로 추가한 행의 멤버 ID 변경 (다른 프로젝트·이 프로젝트에 이미 있는 멤버 ID은 불가)
+// 새로 추가한 행의 멤버 ID 변경 (다른 프로젝트·이 프로젝트에 이미 있는 멤버 ID는 불가)
 function setProjectUserEmpNo(idx, value) {
   const u = projectUsers[idx];
   if (!u || !u._new) return;
@@ -158,7 +158,7 @@ function applyBulkUserLanguage() {
     MemberList.render();
     persistChanges();
     showToast(`🌐 전체 멤버 언어가 [${lang === "en" ? "English" : "한국어"}]로 설정되었습니다. 저장 후 다음 멤버 선택부터 적용됩니다.`);
-  });
+  }, { ok: "적용" });
 }
 
 // 서브탭 공통 관리자 (기준정보 / 시스템 설정)
@@ -265,7 +265,7 @@ var MilestoneManager = {
     openConfirmDialog(`[${m.name}] 마일스톤을 삭제하시겠습니까?`, () => {
       this.list().splice(idx, 1);
       this.changed();
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
   changed() {
     this.render();
@@ -365,7 +365,7 @@ function addNewProjectUser() {
   projectUsers.push(MemberList.newRow({ empNo: newEmpNo, name: `신규담당자${seq}` }));
   MemberList.render();
   persistChanges();
-  showToast(`신규 멤버 [${newEmpNo}] 을(를) 이 프로젝트에 추가했습니다. 멤버 ID을 바꿀 수 있습니다. (초기 암호: 1234)`);
+  showToast(`신규 멤버 [${newEmpNo}] 을(를) 이 프로젝트에 추가했습니다. 멤버 ID를 바꿀 수 있습니다. (초기 암호: 1234)`);
 }
 
 // 그 멤버가 함께 참여하는 다른 프로젝트들
@@ -413,7 +413,7 @@ function resetProjectUserPassword(idx) {
     if (String(u.empNo).toLowerCase() === "admin") { try { AppStore.removeItem(AuthManager.LEGACY_ADMIN_HASH_KEY); } catch (e) {} }
     persistChanges();
     showToast(`🔄 [${u.name}(${u.empNo})] 암호가 1234 로 초기화되었습니다. (저장 버튼을 눌러 반영하세요)`);
-  });
+  }, { ok: "암호 초기화", kind: "warn" });
 }
 
 // 멤버를 지금 프로젝트에서 뺌 — 다른 프로젝트에도 참여하면 계정은 남김
@@ -448,7 +448,7 @@ function deleteProjectUser(idx) {
     dropProjectMember(u);
     MemberList.render();
     persistChanges();
-  });
+  }, adminRow ? { ok: "삭제", kind: "danger" } : others.length ? { ok: "프로젝트에서 빼기", kind: "warn" } : { ok: "빼고 계정 삭제", kind: "danger" });
 }
 
 // 멤버 정보(memberTable) & 주요 마일스톤(milestoneTable) 엑셀 복붙 연동

@@ -74,8 +74,8 @@ Object.assign(AuthManager, {
     if (!this.selfResetAllowed()) return this._err("lockErrorMessage", "암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.");
     const empInput = document.getElementById("inputSecurityEmpNo");
     const empNo = empInput ? empInput.value.trim() : "";
-    if (!empNo) { this._err("lockErrorMessage", "초기화할 멤버 ID을 먼저 입력하세요."); if (empInput) empInput.focus(); return; }
-    openConfirmDialog(`[${empNo}] 암호를 초기값(1234)으로 초기화할까요? 다음 멤버 선택 때 새 암호로 바꿔야 합니다.`, () => this._doSelfReset(empNo));
+    if (!empNo) { this._err("lockErrorMessage", "초기화할 멤버 ID를 먼저 입력하세요."); if (empInput) empInput.focus(); return; }
+    openConfirmDialog(`[${empNo}] 암호를 초기값(1234)으로 초기화할까요? 다음 멤버 선택 때 새 암호로 바꿔야 합니다.`, () => this._doSelfReset(empNo), { ok: "암호 초기화", kind: "warn" });
   },
   async _doSelfReset(empNo) {
     const res = await ServerBackend.request("/api/auth/reset-password", { empNo });
@@ -118,7 +118,7 @@ Object.assign(AuthManager, {
     const p1 = document.getElementById("regPwd").value;
     const p2 = document.getElementById("regPwd2").value;
     const lang = v("regLang") || "ko";
-    if (!/^[A-Za-z0-9_.-]{2,30}$/.test(empNo)) return this._err("regErrorMessage", "멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요.");
+    if (!/^[A-Za-z0-9_.-]{2,30}$/.test(empNo)) return this._err("regErrorMessage", "멤버 ID는 영문/숫자/_.- 2~30자로 입력하세요.");
     if (!name) return this._err("regErrorMessage", "성명을 입력하세요.");
     if (!subsystem) return this._err("regErrorMessage", "담당 서브시스템을 선택하세요.");
     const rule = this.validateNewPassword(p1);

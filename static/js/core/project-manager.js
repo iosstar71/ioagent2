@@ -51,7 +51,7 @@ var ProjectManager = {
       `<span class="empty-proj-msg">📂 <b>새 작업 공간이 준비되었습니다.</b> 첫 프로젝트를 만들면 바로 작업을 시작할 수 있습니다. (프로젝트 생성 전까지 업무 화면은 읽기 전용입니다)</span>` +
       (canAdd
         ? `<div class="empty-proj-actions">` +
-          `<button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 새 프로젝트 만들기</button>` +
+          `<button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 빈 프로젝트 만들기</button>` +
           `<button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 만들기</button>` +
           `</div>`
         : `<span class="empty-proj-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
@@ -179,7 +179,7 @@ var ProjectManager = {
     MasterSubTabs.show("basic");
     await this.renderPanels();
   },
-  // 새 프로젝트는 한 곳([새 · 샘플 프로젝트 만들기] 창)에서만 — 이름 · 기간 · 설정 복사
+  // 새 프로젝트는 한 곳([프로젝트 만들기] 창)에서만 — 이름 · 기간 · 설정 복사
   openNew() { this.openCreateWizard("blank"); },
 
   // 시스템 설정 > 🗂️ 프로젝트, 기준정보 > 기본정보의 프로젝트 요약 카드
@@ -212,7 +212,7 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>프로젝트 수</span><b>${list.length}개</b><small><span>사용 중 ${active}</span> · <span>사용 중지 ${list.length - active}</span></small></div>
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
-            ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 새 · 샘플 프로젝트 만들기</button>' : ""}
+            ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 프로젝트나 연습 · 시연용 샘플 프로젝트를 만듭니다">➕ 프로젝트 만들기</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 변경</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
@@ -235,6 +235,8 @@ var ProjectManager = {
     if (!modal) return;
     modal.style.display = "flex";
     document.getElementById("pmWizCopySubs").checked = false;
+    document.getElementById("pmWizPoint").innerHTML = SampleTimeline.POINTS.map(p =>
+      `<option value="${p.id}"${p.id === "midterm" ? " selected" : ""}>${escapeHtml(`${I18N.t(p.name)} (${p.date || WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT.projectConfig.reportDate}) — ${I18N.t(p.note)}`)}</option>`).join("");
     this.onWizardCopy();
     this.setWizardMode(this._wizMode);
   },
@@ -259,8 +261,9 @@ var ProjectManager = {
     if (en && !en.value) en.value = projectConfig.projectEndDate || "";
     if (codeEl) codeEl._userEdited = false;
     if (this._wizMode === "sample") {
-      if (nameEl) nameEl.value = "🧪 샘플 프로젝트 (스마트공장)";
+      if (nameEl) nameEl.value = SampleProject.NAME;
     } else if (nameEl) nameEl.value = "";
+    document.getElementById("pmWizSubmit").textContent = I18N.t(this._wizMode === "sample" ? "샘플 프로젝트 만들기" : "빈 프로젝트 만들기");
     if (codeEl) codeEl.value = ProjectCode.next();   // 임시 약칭 (만든 날-시각) — 정식 등록되면 바꿈
     this.updateWizardPreview();
   },
@@ -354,7 +357,7 @@ var ProjectManager = {
     const raw = (ProjectContext.projects && ProjectContext.projects.length) ? ProjectContext.projects : ProjectContext.localList();
     const list = ProjectContext.visibleList ? ProjectContext.visibleList(raw) : raw;
     const html = !list.length
-      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 새 · 샘플 프로젝트 만들기] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
+      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 프로젝트 만들기] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
       : list.map(p => {
       const cur = p.id === ProjectContext.current;
       const manage = this.canManage(p);
@@ -400,7 +403,7 @@ var ProjectManager = {
     return data;
   },
 
-  // opts: { name, start, end, copy, subs, code(약칭) } — [새 · 샘플 프로젝트 만들기] 창의 빈 프로젝트
+  // opts: { name, start, end, copy, subs, code(약칭) } — [프로젝트 만들기] 창의 빈 프로젝트
   async create(opts) {
     const { name, start, end, copy, code } = opts || {}, subs = !!(copy && opts.subs);
     const restricted = false;
@@ -459,7 +462,7 @@ var ProjectManager = {
     const next = p.status === "ARCHIVED" ? "ACTIVE" : "ARCHIVED";
     openConfirmDialog(next === "ARCHIVED"
       ? `[${p.name}] 프로젝트를 사용 중지(보관)하시겠습니까?\n사용 중지한 프로젝트는 멤버 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용이 됩니다. (자료는 그대로 남고 [다시 사용]으로 되돌릴 수 있습니다)`
-      : `[${p.name}] 프로젝트를 다시 사용 중으로 바꾸시겠습니까?`, () => this._update(pid, { status: next }));
+      : `[${p.name}] 프로젝트를 다시 사용 중으로 바꾸시겠습니까?`, () => this._update(pid, { status: next }), next === "ARCHIVED" ? { ok: "사용 중지", kind: "warn" } : { ok: "다시 사용" });
   },
 
   // 프로젝트 삭제: 프로젝트와 그 안의 자료를 모두 지움 (지금 열려 있는 프로젝트면 지운 뒤 기본 프로젝트로 이동)
@@ -467,7 +470,7 @@ var ProjectManager = {
     const p = ProjectContext.info(pid) || ProjectContext.localList().find(x => x.id === pid);
     if (!p || pid === ProjectContext.DEFAULT || !this.isAdmin()) return;
     const isCur = pid === ProjectContext.current;
-    openConfirmDialog(`[${p.name}] 프로젝트와 그 안의 모든 데이터(WBS·요구사항·VOC·결함·회의·주간보고)를 삭제합니다. 되돌릴 수 없습니다.${isCur ? "\n지금 열려 있는 프로젝트입니다 — 삭제한 뒤 기본 프로젝트로 이동합니다." : ""}\n계속하시겠습니까?`, () => this.removeNow(pid));
+    openConfirmDialog(`[${p.name}] 프로젝트와 그 안의 모든 데이터(WBS·요구사항·VOC·결함·회의·주간보고)를 삭제합니다. 되돌릴 수 없습니다.${isCur ? "\n지금 열려 있는 프로젝트입니다 — 삭제한 뒤 기본 프로젝트로 이동합니다." : ""}\n계속하시겠습니까?`, () => this.removeNow(pid), { ok: "프로젝트 삭제", kind: "danger" });
   },
   // 확인을 마친 뒤 실제 삭제 (Admin > 프로젝트 목록 · 데이터 관리에서 함께 씀)
   async removeNow(pid) {

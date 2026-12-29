@@ -70,7 +70,7 @@ def _update(mutator, who):
 def save_user(admin, req):
     emp = str(req.get("empNo") or "").strip()
     if not EMP_NO_RE.match(emp):
-        raise AuthError("멤버 ID은 영문 · 숫자 · _ . - 로 2~30자여야 합니다.", 400)
+        raise AuthError("멤버 ID는 영문 · 숫자 · _ . - 로 2~30자여야 합니다.", 400)
     name = str(req.get("name") or "").strip()[:50]
     if not name:
         raise AuthError("이름을 입력하세요.", 400)

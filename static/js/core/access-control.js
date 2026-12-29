@@ -405,7 +405,7 @@ var AuthManager = {
       }
     }
     if (!empNo || (!pwd && !idOnly)) {
-      this._err("lockErrorMessage", idOnly ? "멤버 ID을 입력하세요." : "멤버 ID과 암호를 입력하세요.");
+      this._err("lockErrorMessage", idOnly ? "멤버 ID를 입력하세요." : "멤버 ID와 암호를 입력하세요.");
       return;
     }
 

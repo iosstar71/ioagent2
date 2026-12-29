@@ -292,7 +292,7 @@ var MeetingTemplate = {
       persistChanges();
       this.renderSettings();
       showToast("↩️ 기본 회의록 양식으로 되돌렸습니다.");
-    });
+    }, { ok: "기본값으로", kind: "warn" });
   },
   // 양식 확인용 예시 회의
   _sample() {

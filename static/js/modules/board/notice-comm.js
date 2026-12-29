@@ -77,7 +77,7 @@ var NoticeCommManager = {
     this.renderNotices();
     this.updateHeaderBadge();
     persistChanges();
-    showToast("✅ 공지이 성공적으로 수정되었습니다.");
+    showToast("✅ 공지가 성공적으로 수정되었습니다.");
   },
 
   openEditCommPost(id) {
@@ -92,7 +92,7 @@ var NoticeCommManager = {
       persistChanges();
       this.renderCommunications();
       showToast("✅ 소통 게시글이 수정되었습니다.");
-    }, { multiline: true });
+    }, { ok: "적용", multiline: true });
   },
 
   deleteCommPost(id) {
@@ -107,7 +107,7 @@ var NoticeCommManager = {
       persistChanges();
       this.renderCommunications();
       showToast("소통 게시글이 삭제되었습니다.");
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
 
@@ -346,26 +346,26 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
       this.renderCommunications();
       persistChanges();
       showToast(`[# ${name}] 채널이 삭제되었습니다.`);
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
   clearAllCommunications() {
-    openConfirmDialog("⚠️ 작성된 모든 업무 게시판 및 답글을 완전히 초기화하시겠습니까? (삭제된 데이터는 복구할 수 없습니다)", () => {
+    openConfirmDialog("⚠️ 게시글과 답글을 모두 삭제할까요? 삭제하면 되돌릴 수 없습니다.", () => {
       communicationsData = [];
       this.renderCommunications();
       persistChanges();
-      showToast("🧹 모든 업무 게시판가 초기화(삭제)되었습니다.");
-    });
+      showToast("🗑️ 게시글과 답글을 모두 삭제했습니다.");
+    }, { ok: "전체 삭제", kind: "danger" });
   },
 
   clearAllNotices() {
-    openConfirmDialog("⚠️ 등록된 모든 프로젝트 공지을 완전히 초기화하시겠습니까?", () => {
+    openConfirmDialog("⚠️ 공지를 모두 삭제할까요? 삭제하면 되돌릴 수 없습니다.", () => {
       noticesData = [];
       this.renderNotices();
       this.updateHeaderBadge();
       persistChanges();
-      showToast("🧹 모든 공지이 초기화(삭제)되었습니다.");
-    });
+      showToast("🗑️ 공지를 모두 삭제했습니다.");
+    }, { ok: "전체 삭제", kind: "danger" });
   },
 
   renderAll() {
@@ -384,7 +384,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     listEl.innerHTML = "";
 
     if (!Array.isArray(noticesData) || noticesData.length === 0) {
-      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-40">등록된 공지이 없습니다. 상단 [➕ 신규 공지 등록] 버튼을 눌러 등록하세요.</div>';
+      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-40">등록된 공지가 없습니다. 상단 [➕ 신규 공지 등록] 버튼을 눌러 등록하세요.</div>';
       return;
     }
 
@@ -403,7 +403,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     });
 
     if (sorted.length === 0) {
-      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-30">검색 조건에 일치하는 공지이 없습니다.</div>';
+      listEl.innerHTML = '<div class="u-tc u-c-muted u-fs-base u-p-30">검색 조건에 일치하는 공지가 없습니다.</div>';
       return;
     }
 
@@ -451,7 +451,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     container.innerHTML = "";
 
     if (!Array.isArray(communicationsData) || communicationsData.length === 0) {
-      container.innerHTML = '<div class="u-tc u-c-muted u-p-40">작성된 소통 글이 없습니다. 상단에서 첫 번째 업무 게시판를 게시해보세요.</div>';
+      container.innerHTML = '<div class="u-tc u-c-muted u-p-40">작성된 소통 글이 없습니다. 상단에서 첫 번째 업무 게시판을 게시해보세요.</div>';
       return;
     }
 
@@ -516,7 +516,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     this.renderNotices();
     this.updateHeaderBadge();
     persistChanges();
-    showToast("📢 신규 공지이 등록되었습니다.");
+    showToast("📢 신규 공지가 등록되었습니다.");
   },
 
   togglePinNotice(id) {
@@ -526,19 +526,19 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
       this.renderNotices();
       this.updateHeaderBadge();
       persistChanges();
-      showToast(target.isPinned ? "📌 공지이 상단에 고정되었습니다." : "공지 상단 고정이 해제되었습니다.");
+      showToast(target.isPinned ? "📌 공지가 상단에 고정되었습니다." : "공지 상단 고정이 해제되었습니다.");
     }
   },
 
   deleteNotice(id) {
     if (!Permission.canDeleteRow("noticesData", noticesData.find(n => n.id === id))) return;
-    openConfirmDialog("해당 공지을 삭제하시겠습니까?", () => {
+    openConfirmDialog("해당 공지를 삭제하시겠습니까?", () => {
       noticesData = noticesData.filter(n => n.id !== id);
       this.renderNotices();
       this.updateHeaderBadge();
       persistChanges();
-      showToast("공지이 삭제되었습니다.");
-    });
+      showToast("공지가 삭제되었습니다.");
+    }, { ok: "삭제", kind: "danger" });
   },
 
   submitNewCommPost() {
@@ -577,7 +577,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
     if (input) input.value = "";
     this.renderCommunications();
     persistChanges();
-    showToast("💬 게시판가 게시되었습니다.");
+    showToast("💬 게시글을 등록했습니다.");
   },
 
   addReply(postId) {

@@ -189,6 +189,45 @@ BUTTON_LOOK = [
 ]
 
 
+# 묻는 창(openConfirmDialog · openPromptDialog)의 단추는 「확인」이 아니라 할 일 이름 — { ok: "삭제", kind: "danger" }
+ASK_RE = re.compile(r"\b(openConfirmDialog|openPromptDialog)\(")
+ASK_DEF = {"app-base.js", "i18n.js"}
+
+
+def call_text(s, i):
+    """The text of a call from just after its opening parenthesis to the closing one (strings and template literals skipped)."""
+    j, depth, q = i, 1, []
+    while depth and j < len(s):
+        c = s[j]
+        if q and q[-1] in "\"'`":
+            if c == "\\": j += 1
+            elif c == q[-1]: q.pop()
+            elif q[-1] == "`" and s.startswith("${", j): q.append("{"); j += 1
+        elif c in "\"'`": q.append(c)
+        elif c == "{": q.append("{")
+        elif c == "}" and q: q.pop()
+        elif s.startswith("//", j): j = s.index("\n", j)
+        elif c == "(": depth += 1
+        elif c == ")": depth -= 1
+        j += 1
+    return s[i:j - 1]
+
+
+def ask_errors(f, s):
+    out = []
+    if f.name in ASK_DEF: return out
+    for m in ASK_RE.finditer(s):
+        opts = call_text(s, m.end())
+        where = f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}"
+        names = [x for t in re.findall(r"\bok: ([^,}]+)", opts) for x in re.findall(r'"([^"]+)"', t)]
+        if not names: out.append(f"{where}: {m[1]} without {{ ok: \"what it does\" }} (docs/BUTTON_NAMES.md)")
+        if "확인" in names: out.append(f"{where}: the button says '확인' - name what it does (docs/BUTTON_NAMES.md)")
+        if m[1] == "openConfirmDialog":
+            for t in re.findall(r"\{ ok: \"[^\"]*(?:삭제|버리고)[^\"]*\"[^}]*\}", opts):
+                if 'kind: "danger"' not in t: out.append(f"{where}: a deleting button needs kind: \"danger\" (docs/BUTTON_NAMES.md)")
+    return out
+
+
 def button_errors():
     out = []
     pages = sorted((ROOT / "partials").glob("*.html"))
@@ -201,6 +240,7 @@ def button_errors():
             for old, new in RETIRED.items():
                 if old in text:
                     out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: button says '{old}' - use '{new}' (docs/BUTTON_NAMES.md)")
+        if f.suffix == ".js": out += ask_errors(f, s)
         for rx, why in BUTTON_LOOK:
             for m in rx.finditer(s):
                 out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: {why} (docs/BUTTON_NAMES.md)")

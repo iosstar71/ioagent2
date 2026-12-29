@@ -824,7 +824,7 @@ class ServerApiTest(unittest.TestCase):
         # 기본 프로젝트에서는 원래 역할(LEAD) 그대로
         _, d = self.login("lead_park", self.pwd["lead_park"], "DEFAULT")
         self.assertEqual(d["user"]["role"], "LEAD")
-        # PM 은 자기 프로젝트 기준정보 수정 가능, 다른 프로젝트에만 있는 멤버 ID을 덮어쓰기는 불가
+        # PM 은 자기 프로젝트 기준정보 수정 가능, 다른 프로젝트에만 있는 멤버 ID를 덮어쓰기는 불가
         cfg, revs = self.load(["projectConfig"], token, project=pid)
         cfg["projectConfig"]["projectName"] = "2차 확산 과제(수정)"
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": cfg["projectConfig"]}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, token, project=pid)

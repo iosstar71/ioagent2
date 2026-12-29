@@ -105,7 +105,7 @@ var SdlcBoard = {
       list.forEach((p, i) => { p.weight = next[i].weight; });
       this._changed();
       if (kind === "SDLC" || active) WbsWeight.typeWeightChanged();
-    });
+    }, { ok: "100으로 맞춤" });
   },
   sumHtml(phases) { const n = this.sumOf(phases); return `<span class="sb-sum ${n === 100 ? "is-ok" : "is-bad"}">${I18N.tf("가중치 합계 {n}%", { n })}</span>`; },
   sumOf(phases) { return Math.round((phases || []).reduce((a, ph) => a + (parseFloat(ph.weight) || 0), 0) * 10) / 10; },

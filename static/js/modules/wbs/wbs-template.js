@@ -317,7 +317,7 @@ var WbsTemplate = {
         : `✅ [${plan.sys}] WBS 에 ${what} Task ${plan.rows.length}개를 추가했습니다.`);
     };
     if (plan.mode === "replace") {
-      openConfirmDialog(`⚠️ [${plan.sys}] 서브시스템의 기존 WBS Task ${plan.ex.length}개(입력한 실적·진척률 포함)를 모두 지우고 템플릿 Task ${plan.rows.length}개로 교체합니다.\n계속하시겠습니까?`, run);
+      openConfirmDialog(`⚠️ [${plan.sys}] 서브시스템의 기존 WBS Task ${plan.ex.length}개(입력한 실적·진척률 포함)를 모두 지우고 템플릿 Task ${plan.rows.length}개로 교체합니다.\n계속하시겠습니까?`, run, { ok: "삭제하고 교체", kind: "danger" });
     } else run();
   }
 };

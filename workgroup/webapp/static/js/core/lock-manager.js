@@ -80,7 +80,7 @@ var LockManager = {
   async checkin(systems) {
     systems = [].concat(systems || this.mySystems()).filter(s => this.mine(s));
     if (!systems.length) return showToast("ℹ️ 체크인할 내 체크아웃이 없습니다.");
-    const memo = await this.askMemo(`✅ 체크인 — ${systems.join(", ")}`, "저장하고 잠금을 풉니다. 작업 메모(선택)는 체크아웃 현황 기록에 남습니다.");
+    const memo = await this.askMemo(`✅ 체크인 — ${systems.join(", ")}`, "저장하고 잠금을 풉니다. 작업 메모(선택)는 체크아웃 현황 기록에 남습니다.", "체크인");
     if (memo === null) return;
     const only = this.partsFilter(systems);
     if (SyncManager.dirtyCount(this.KEYS) && this.dirtySystems().some(s => systems.includes(s))) {
@@ -115,7 +115,7 @@ var LockManager = {
     if (!this.isManager()) return;
     const h = this.holder(sys);
     if (!h) return;
-    const reason = await this.askMemo(`🔓 강제 해제 — ${sys} (${this.who(h)})`, `${this.who(h)} 님의 체크아웃(${this.hm(h.since)}~)을 풉니다. 그 사람의 저장하지 않은 변경은 저장할 때 막히고 백업 안내를 받습니다. 사유를 입력하세요. (필수)`, true);
+    const reason = await this.askMemo(`🔓 강제 해제 — ${sys} (${this.who(h)})`, `${this.who(h)} 님의 체크아웃(${this.hm(h.since)}~)을 풉니다. 그 사람의 저장하지 않은 변경은 저장할 때 막히고 백업 안내를 받습니다. 사유를 입력하세요. (필수)`, "강제 해제", true);
     if (!reason) return;
     const res = await ServerBackend.request("/api/locks/force-release", { scopes: [this.scope(sys)], reason });
     if (!res.ok) return showToast("❌ " + (res.message || "강제 해제 실패"));
@@ -373,12 +373,14 @@ var LockManager = {
   },
 
   // ---- 메모 · 사유 입력 창 ----
-  askMemo(title, text, required) {
+  // ok = 단추에 쓸 「할 일」, required = 사유를 꼭 씀
+  askMemo(title, text, ok, required) {
     return new Promise(resolve => {
       this._memo = { resolve, required };
       document.getElementById("lkMemoTitle").textContent = title;
       document.getElementById("lkMemoText").textContent = text;
       document.getElementById("lkMemoInput").value = "";
+      document.getElementById("lkMemoOk").textContent = I18N.t(ok);
       document.getElementById("lkMemoModal").style.display = "flex";
       setTimeout(() => document.getElementById("lkMemoInput").focus(), 50);
     });
@@ -486,7 +488,7 @@ var LockManager = {
     if (!body) return;
     const note = document.getElementById("lkBoardNote");
     if (!this.active()) {
-      body.innerHTML = `<tr><td class="u-tc u-p-14" colspan="6">${SyncManager.backend().inBrowser ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리으로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
+      body.innerHTML = `<tr><td class="u-tc u-p-14" colspan="6">${SyncManager.backend().inBrowser ? "로컬 저장소 방식에서는 체크아웃을 쓰지 않습니다. 담당 서브시스템만 자료 관리로 올릴 수 있습니다." : "체크아웃 기능이 꺼져 있습니다. (conf/app.ini [lock] lock_mode)"}</td></tr>`;
       if (note) note.textContent = "";
       return;
     }

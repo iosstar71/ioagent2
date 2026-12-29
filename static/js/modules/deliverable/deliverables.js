@@ -140,7 +140,7 @@ var DelivBulkDate = {
       persistChanges();
       this.info();
       showToast(`📅 ${round} 산출물 ${list.length}건의 제출 계획일을 ${date} 로 바꿨습니다. [저장]을 누르면 기록됩니다.`);
-    });
+    }, { ok: "적용" });
   }
 };
 window.DelivBulkDate = DelivBulkDate;

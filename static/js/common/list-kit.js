@@ -155,7 +155,7 @@ var ListKit = {
       GridPaste._end(undo);
       this.redraw(key);
       persistChanges();
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
   // ---- 필터 줄 (목록 정의 filters) ----

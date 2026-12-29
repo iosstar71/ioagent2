@@ -181,7 +181,7 @@ var RealtimeChatManager = {
       this.messages = [];
       this.renderMessages([], true);
       showToast("🧹 채팅 대화기록이 모두 초기화되었습니다.");
-    });
+    }, { ok: "전체 삭제", kind: "danger" });
   },
   // [Admin > 데이터 관리] 채팅 기록 초기화 (DataAdmin 의 chat 동작)
   async clearProject(t) {

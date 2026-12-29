@@ -18,7 +18,7 @@ Object.assign(WbsSheetEditor, {
     if (on) { this._bind(); WbsOwner.fillList(); }
   },
   resetView() { this._filter = "ALL"; this._maxLv = 5; this._q = ""; this.clearSel(); },
-  _guard(go) { if (this.isDirty()) openConfirmDialog(I18N.t("아직 반영하지 않은 내용이 있습니다. 버리고 계속할까요?"), go); else go(); },
+  _guard(go) { if (this.isDirty()) openConfirmDialog(I18N.t("아직 반영하지 않은 내용이 있습니다. 버리고 계속할까요?"), go, { ok: "버리고 계속", kind: "danger" }); else go(); },
   tryClose() { this._guard(() => this.close()); },
   setScope(s) {
     this.render();   // 취소하면 고르기 상자가 원래 서브시스템으로
@@ -181,7 +181,7 @@ Object.assign(WbsSheetEditor, {
       this._replaceNext = false;
       this.render();
       return openConfirmDialog(I18N.tf("[{s}] WBS {n}행을 붙인 {m}행으로 통째로 바꿉니다 ([반영]을 눌러야 WBS 가 바뀜). 계속할까요?", { s: this._scope, n: this._rows.length, m: matrix.length }),
-        () => this.applyPaste(0, 0, matrix, { replace: true }));
+        () => this.applyPaste(0, 0, matrix, { replace: true }), { ok: "전체 교체", kind: "danger" });
     }
     if (isNew || (!s && !at)) return this.applyPaste(this._rows.length, 0, matrix);
     if (this._narrowed() && matrix.length > 1) return showToast(I18N.t("⚠️ 일부 줄만 보이는 상태입니다 — 숨은 줄을 덮어쓰지 않게 [전체] · 모든 레벨로 바꾼 뒤 붙여넣으세요."), "warning");

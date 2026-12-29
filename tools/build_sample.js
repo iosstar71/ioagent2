@@ -1,7 +1,7 @@
 // =============================================================================
 // 샘플 프로젝트 자료 다듬기 — static/js/core/sample-snapshot.js 를 고쳐 씀 (몇 번 돌려도 결과가 같음)
 //   node tools/build_sample.js
-// 샘플은 교육 · 시연용이면서 시험의 기준 자료다. [🧪 샘플 프로젝트 추가] 로 만든 프로젝트 하나로
+// 샘플은 교육 · 시연용이면서 시험의 기준 자료다. [프로젝트 만들기 > 샘플 프로젝트] 로 만든 프로젝트 하나로
 // 모든 화면 · 상태 · 경고를 볼 수 있도록 경우를 빠짐없이 넣는다. 넣어야 할 경우의 목록과 검사는
 // tools/tests/sample_coverage.js (단위 시험에서 함께 돌고, E2E 는 이 샘플로 화면을 시험한다).
 // 새 기능을 만들면: ① 여기에 그 기능의 경우를 넣고 ② sample_coverage.js 에 검사를 더하고 ③ 이 스크립트를 돌린다.
@@ -12,7 +12,7 @@ const FILE = path.join(__dirname, "..", "static/js/core/sample-snapshot.js");
 const VAR = "WATERFALL_MANUFACTURING_SAMPLE_SNAPSHOT";
 const HEAD = [
   "// 샘플 프로젝트 자료 (2027 스마트공장 제조: PMO 1 · 폭포수 표준형 2 · 개선과제형 1, 레벨 5 WBS, 주간보고 · 회의록 포함)",
-  "//  두 판의 [🧪 샘플 프로젝트 추가](core/sample-project.js)가 이 자료로 새 프로젝트를 만든다. 샘플 자료는 이 파일 한 곳에만 둔다",
+  "//  두 판의 [프로젝트 만들기 > 샘플 프로젝트](core/sample-project.js)가 이 자료로 새 프로젝트를 만든다. 샘플 자료는 이 파일 한 곳에만 둔다",
   "//  시험 기준 자료이기도 하다: 고칠 때는 tools/build_sample.js 를 고쳐 돌리고, 담긴 경우는 tools/tests/sample_coverage.js 로 확인한다",
   "//  엑셀로 보려면 샘플 프로젝트를 추가한 뒤 [다운로드 > 전체 자료]로 받는다"
 ];

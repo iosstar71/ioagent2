@@ -353,7 +353,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         """멤버 선택 화면 암호 변경 (토큰 없이 멤버 ID + 현재 암호 검증)"""
         emp = str(req.get("empNo", "")).strip()
         if not emp:
-            raise AuthError("멤버 ID을 입력하세요.", 400)
+            raise AuthError("멤버 ID를 입력하세요.", 400)
         self._local_password_only(emp)
         LoginThrottle.check(emp)
         try:
@@ -372,7 +372,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise AuthError("암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.", 403, "RESET_DISABLED")
         emp = str(req.get("empNo", "")).strip()
         if not emp:
-            raise AuthError("멤버 ID을 입력하세요.", 400)
+            raise AuthError("멤버 ID를 입력하세요.", 400)
         LoginThrottle.check(emp)
         Store.self_reset_password(emp)
         audit.write("PASSWORD", emp, audit.ip_of(self), "", emp, "멤버 선택 화면에서 기본 암호(1234)로 초기화")

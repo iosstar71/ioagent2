@@ -877,7 +877,6 @@ header {
 .login-legal-links a { color: var(--muted); text-decoration: underline; }
 .legal-box { width: min(860px, 94vw); }
 .legal-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
-.legal-tabs .btn.active { outline: 2px solid var(--primary); font-weight: 700; }
 .legal-text { white-space: pre-wrap; font-family: "Pretendard", "Malgun Gothic", -apple-system, sans-serif; font-size: var(--fs-sm, 12px); line-height: 1.7; max-height: 58vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; margin: 0; }
 /* =============================================================================
    B2 레이아웃: 한 줄 머리글 + 2단 메뉴 + ⚙ 관리·사용자 메뉴 + 검색(Ctrl+K) + 저장 줄

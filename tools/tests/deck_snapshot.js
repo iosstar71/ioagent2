@@ -43,7 +43,7 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
     await page.fill("#pcNewPwd", "Pmadmin2026x"); await page.fill("#pcNewPwd2", "Pmadmin2026x");
     await page.click('#pwdChangeFormPane [data-click="AuthManager.changePasswordFromLogin"]'); await page.waitForTimeout(1500);
   }
-  await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300); await page.evaluate(() => closePromptDialog(true)); await page.waitForTimeout(1200);
+  await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1200);
   await page.evaluate(async () => { const x = ProjectContext.localList().find(x => /샘플/.test(x.name)); if (x) await ProjectManager.switchTo(x.id); }); await page.waitForTimeout(2500);
 
   const out = await page.evaluate(async () => {

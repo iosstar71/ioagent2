@@ -97,6 +97,7 @@ async function openApp() {
   const browser = await chromium.launch();
   const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   // 실행마다 같은 화면이 되도록: 무작위 값 고정, 시계는 오늘 정오에서 시작
+  await page.addInitScript({ path: path.join(__dirname, "e2e", "test_kit.js") });
   await page.addInitScript(() => {
     let seed = 12345; Math.random = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
     const RealDate = Date, t0 = new RealDate(); t0.setHours(12, 0, 0, 0); const start = RealDate.now(), base = t0.getTime();
@@ -110,7 +111,7 @@ async function openApp() {
     await page.click('#pwdChangeFormPane [data-click="AuthManager.changePasswordFromLogin"]'); await page.waitForTimeout(1500);
   }
   if (await page.evaluate(() => typeof SampleProject !== "undefined")) {
-    await page.evaluate(() => SampleProject.add()); await page.waitForTimeout(300); await page.evaluate(() => closePromptDialog(true)); await page.waitForTimeout(1200);
+    await page.evaluate(() => TestKit.addSample()); await page.waitForTimeout(1200);
     await page.evaluate(async () => { const x = ProjectContext.localList().find(x => /샘플/.test(x.name)); if (x) await ProjectManager.switchTo(x.id); }); await page.waitForTimeout(2000);
   }
   // 시험용 스타일시트로 바꿔 끼울 자리 (원래 link 는 끔)

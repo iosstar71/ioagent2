@@ -156,7 +156,7 @@ if (typeof GridPaste !== "undefined") Object.assign(GridPaste, {   // debt-ok: �
       const b = this._begin(tableId), gone = new Set(recs), list = cfg.getList();
       for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i])) list.splice(i, 1);
       this._commit(b);
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
   // ---- 공통 모듈(GridSelect)에 등록할 것 ----

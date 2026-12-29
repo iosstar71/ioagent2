@@ -317,7 +317,7 @@ var AttachManager = {
       showToast(res.ok ? "🗑 첨부파일을 휴지통으로 옮겼습니다." : "⚠️ " + (res.message || "삭제하지 못했습니다."));
       await this.reload();
       await this.refreshSummary(true);
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
   async restore(id) {
     const res = await ServerBackend.request("/api/files/restore", { id });
@@ -333,7 +333,7 @@ var AttachManager = {
       showToast(res.ok ? "🗑 첨부파일을 완전히 삭제했습니다." : "⚠️ " + (res.message || "삭제하지 못했습니다."));
       await this.refreshSummary(true);
       await this.reload();
-    });
+    }, { ok: "완전 삭제", kind: "danger" });
   },
 
   // 엑셀 올리기로 산출물 행이 바뀌어도 첨부 연결(fileKey)이 끊기지 않게 (서브시스템 + 차수 + 산출물명으로 이어 붙임)

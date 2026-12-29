@@ -161,9 +161,16 @@ var ProjectTransfer = {
       inp.value = n;
       document.querySelector('input[name="dupAction"][value="new"]').checked = true;
       document.getElementById("dupErr").textContent = "";
+      this.dupMode();
       m.style.display = "flex";
       this._dup = { resolve, taken, same };
     });
+  },
+  // 고른 것에 맞춰 단추 이름 · 색
+  dupMode() {
+    const over = document.querySelector('input[name="dupAction"][value="overwrite"]').checked, b = document.getElementById("dupOkBtn");
+    b.textContent = I18N.t(over ? "덮어쓰기" : "추가");
+    b.dataset.btn = over ? "warn" : "add";
   },
   dupDone(ok) {
     const d = this._dup;
@@ -208,7 +215,7 @@ var ProjectTransfer = {
           showToast(`✅ [${p.name}] 프로젝트를 [${file.name}] 내용으로 바꿨습니다.`);
           await this.afterChange();
         } catch (err) { showToast("❌ 업로드 실패: " + err.message); }
-      });
+      }, { ok: "덮어쓰기", kind: "warn" });
     }
     const added = [], replaced = [];
     for (const it of items) {
@@ -248,7 +255,7 @@ var ProjectTransfer = {
     await this.render();
   },
 
-  // 새 프로젝트 생성 + 데이터·멤버 일괄 기록 (신규/샘플 프로젝트 마법사 전용)
+  // 새 프로젝트 생성 + 데이터·멤버 일괄 기록 ([프로젝트 만들기] 창의 샘플 프로젝트)
   async importAsNew(name, data, users) {
     const cfg = (data && data.projectConfig) ? data.projectConfig : {};
     const pid = await this.create(name, cfg);

@@ -82,7 +82,7 @@ var BaselineUI = {
       this.render(); this.ganttBar();
       showToast(solo ? I18N.tf("📐 기준선 {no} 을 확정했습니다 (Task {n}건의 계획 일정). [저장] 을 눌러 기록하세요.", { no, n: leaves })
         : I18N.tf("📐 기준선 변경안 {no} 을 올렸습니다 (Task {n}건). [저장] 하면 PMO 가 확정 · 반려합니다 — 확정 전에는 예전 기준선으로 비교합니다.", { no, n: leaves }));
-    }, { multiline: true });
+    }, { ok: solo ? "확정" : "변경안 올리기", multiline: true });
   },
   // 변경안 결정 — PMO 확정 · 반려, PM 거두기. 바로 저장 (프로젝트 설정의 기준선 이력만 바뀜)
   _decide(status, reason) {
@@ -99,7 +99,7 @@ var BaselineUI = {
     openPromptDialog(I18N.t("기준선 변경안 반려 — 사유 (필수)"), "", r => {
       if (!String(r || "").trim()) return showToast(I18N.t("⚠️ 사유를 입력하세요."), "warning");
       this._decide("rejected", r);
-    }, { multiline: true });
+    }, { ok: "반려", multiline: true });
   },
   withdraw() { if (this.canEdit()) this._decide("withdrawn"); },
   clear() {
@@ -109,7 +109,7 @@ var BaselineUI = {
       rebuildAll();
       this.render();
       showToast(I18N.t("🗑️ 기준선을 지웠습니다. [저장] 을 눌러 기록하세요."));
-    });
+    }, { ok: "기준선 삭제", kind: "danger" });
   },
   // Gantt 위쪽 줄: 기준선 요약 + 확정 · 지우기 버튼 (프로젝트 설정의 카드와 같은 동작)
   ganttBar() {

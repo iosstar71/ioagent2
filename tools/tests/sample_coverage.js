@@ -1,7 +1,7 @@
 // =============================================================================
 // 샘플 프로젝트가 담아야 할 경우 (tools/build_sample.js 가 만드는 static/js/core/sample-snapshot.js)
 //  - 단위 시험(run_unit.js)이 이 목록을 돌린다. 경우 하나가 빠지면 실패
-//  - E2E 는 [🧪 샘플 프로젝트 추가] 로 같은 자료를 열어 화면을 시험한다
+//  - E2E 는 [프로젝트 만들기 > 샘플 프로젝트] 로 같은 자료를 열어 화면을 시험한다
 //  새 기능을 만들면 그 기능이 보여 줄 경우를 CASES 에 더하고, build_sample.js 에서 자료를 넣는다
 // =============================================================================
 "use strict";
@@ -10,7 +10,7 @@ const Sample = require(path.join(__dirname, "..", "build_sample.js"));
 const Timeline = require(path.join(__dirname, "..", "..", "static", "js", "core", "sample-timeline.js"));
 
 // 앱이 프로젝트를 열 때와 같은 순서로 계산 (load = run_unit.js 의 엔진 불러오기)
-//  point: 샘플 시점 (kickoff · midterm(기본) · completion) — 앱의 [🧪 샘플 프로젝트 추가] 와 같이 SampleTimeline 으로 자름
+//  point: 샘플 시점 (kickoff · midterm(기본) · completion) — 앱의 [프로젝트 만들기 > 샘플 프로젝트] 와 같이 SampleTimeline 으로 자름
 function open(load, point) {
   const S = Timeline.at(Sample.load(), point || "midterm");
   const ctx = load({ projectConfig: S.projectConfig, subsystemsMeta: S.subsystemsMeta, vocData: S.vocData, wbsData: S.wbsData });

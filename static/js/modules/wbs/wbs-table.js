@@ -527,7 +527,7 @@ function wbsAskActualLost(rows, run) {
   const lost = wbsActualLost(rows);
   if (!lost.length) return run();
   renderWbsTable();   // 취소하면 화면의 칸(레벨 고르기)이 지금 값으로 남게
-  openConfirmDialog(wbsLostText(lost) + "\n" + I18N.t("계속할까요?"), run);
+  openConfirmDialog(wbsLostText(lost) + "\n" + I18N.t("계속할까요?"), run, { ok: "실적 삭제하고 변경", kind: "danger" });
 }
 
 // 이 줄의 구조(추가 · 삭제 · 순서 · 레벨 · 자리)를 바꿀 수 없으면 알리고 true — 담당 밖 서브시스템 · 실적만 넣는 멤버 (단축키 · 패널 단추도 여기서 막음)
@@ -612,8 +612,8 @@ function deleteWbsRow(idx) {
     forgetWbsTasks(wbsData.splice(idx, end - idx));
     rebuildAll();
   };
-  if (end - idx > 1) return openConfirmDialog(I18N.tf("[{id} {name}] 아래 하위 Task {n}개도 함께 지웁니다. 계속할까요?", { id: row.id, name: row.name || "", n: end - idx - 1 }), go);
-  if ((parseFloat(String(row.aProg)) || 0) > 0) return openConfirmDialog(I18N.tf("[{id} {name}] 에 넣은 실적({p}%)도 함께 지워집니다. 계속할까요?", { id: row.id, name: row.name || "", p: parseFloat(String(row.aProg)) }), go);
+  if (end - idx > 1) return openConfirmDialog(I18N.tf("[{id} {name}] 아래 하위 Task {n}개도 함께 지웁니다. 계속할까요?", { id: row.id, name: row.name || "", n: end - idx - 1 }), go, { ok: "함께 삭제", kind: "danger" });
+  if ((parseFloat(String(row.aProg)) || 0) > 0) return openConfirmDialog(I18N.tf("[{id} {name}] 에 넣은 실적({p}%)도 함께 지워집니다. 계속할까요?", { id: row.id, name: row.name || "", p: parseFloat(String(row.aProg)) }), go, { ok: "삭제", kind: "danger" });
   go();
 }
 

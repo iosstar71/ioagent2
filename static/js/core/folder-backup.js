@@ -123,14 +123,14 @@ var FolderBackup = {
       projectConfig.projectName = keepName;
       StorageManager._afterBulkReplace(I18N.tf("⏪ [{n}] 시점으로 복원했습니다.", { n: name }));
       setTimeout(() => BackupHistoryManager.renderBackupHistoryTable(), 1500);
-    });
+    }, { ok: "복원", kind: "warn" });
   },
   remove(name) {
     openConfirmDialog(I18N.tf("복원 지점 [{w}] 을 지웁니다. 지운 복원 지점으로는 되돌릴 수 없습니다. 계속할까요?", { w: name }), async () => {
       try { const { dir } = await this._file("backups", name); await dir.removeEntry(name); } catch (e) { return this._fail(e); }
       showToast(I18N.t("🗑️ 복원 지점을 지웠습니다."));
       BackupHistoryManager.renderBackupHistoryTable();
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
   // ---- ② 지운 프로젝트 · ③ 전체 백업 (관리자) ----

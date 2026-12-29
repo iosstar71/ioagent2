@@ -151,7 +151,7 @@ const BackupHistoryManager = {
     if (item) openConfirmDialog(`[${item.projectName || pid}] ${item.createdAt} 시점으로 되돌릴까요? 지금 상태는 스냅샷으로 먼저 남깁니다.`, () => {
       this.createBackupSnapshot("시점복원직전백업", "ALL", false);
       this._restore(item);
-    });
+    }, { ok: "복원", kind: "warn" });
   },
   _download(item) {
     const blob = new Blob([JSON.stringify(item.payload, null, 2)], { type: "application/json;charset=utf-8" });
@@ -256,7 +256,7 @@ Object.assign(BackupHistoryManager, {
       }
       showToast(I18N.t("🗑️ 복원 지점을 지웠습니다."));
       this.renderBackupHistoryTable();
-    });
+    }, { ok: "삭제", kind: "danger" });
   }
 });
 

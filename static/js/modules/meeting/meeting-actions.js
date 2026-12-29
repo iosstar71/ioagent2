@@ -197,7 +197,7 @@ Object.assign(MeetingManager, {
       f.m.actionItems.splice(f.m.actionItems.indexOf(f.a), 1);
       this._saveNow("🗑️ Action Item이 삭제되었습니다.");
       this.render();
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 });
 

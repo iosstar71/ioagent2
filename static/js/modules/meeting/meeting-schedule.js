@@ -273,7 +273,7 @@ Object.assign(MeetingManager, {
         this.render();
         if (SimpleEnhancements.updateActionBadge) SimpleEnhancements.updateActionBadge();
       }
-    });
+    }, { ok: "삭제", kind: "danger" });
   },
 
 

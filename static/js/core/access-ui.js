@@ -61,7 +61,7 @@ Object.assign(AuthManager, {
     this._setText("lockModalTitle", title || "🔐 멤버 선택");
     this._setText("lockModalDesc", idOnly
       ? (desc || "PL 은 멤버 ID 만 고르면 바로 시작합니다.") + `<br><span class="u-fs-xs u-c-muted">* PM · 관리자는 암호도 입력합니다 (초기 암호 1234 — 처음 들어오면 바꿉니다). 로그인한 뒤에는 다시 묻지 않습니다.</span>`
-      : (desc || "멤버 ID과 암호를 입력하여 멤버를 선택하세요.") + `<br><span class="u-fs-xs u-c-muted">* 초기 암호: <b>1234</b></span>`, true);
+      : (desc || "멤버 ID와 암호를 입력하여 멤버를 선택하세요.") + `<br><span class="u-fs-xs u-c-muted">* 초기 암호: <b>1234</b></span>`, true);
     const info = document.getElementById("lockServerInfo");
     if (info) {
       info.style.display = "block";
@@ -171,7 +171,7 @@ Object.assign(AuthManager, {
     this._setText("lockModalTitle", forced ? "🔑 암호 변경 필요" : "🔑 암호 변경");
     this._setText("lockModalDesc", forced
       ? "초기 암호 또는 관리자가 지정한 임시 암호로 멤버를 선택했습니다. 새 암호로 변경해야 계속 사용할 수 있습니다. (8자 이상, 영문+숫자)"
-      : "멤버 ID과 현재 암호를 확인한 후 새 암호로 변경합니다. (8자 이상, 영문+숫자)");
+      : "멤버 ID와 현재 암호를 확인한 후 새 암호로 변경합니다. (8자 이상, 영문+숫자)");
     this._err("pcErrorMessage", "");
     const emp = document.getElementById("pcEmpNo");
     const loginEmp = document.getElementById("inputSecurityEmpNo");

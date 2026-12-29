@@ -963,7 +963,7 @@ class Store:
         """[v3.0.0] 사용자 정보는 프로젝트별 (계정·암호는 하나):
         - 이 프로젝트에서 바뀌는 것은 그 프로젝트의 참여 정보(projectRoles[pid] = 역할·담당·부서)와 이름·언어·암호 초기화뿐
         - 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정 삭제)
-        - 다른 프로젝트에만 있는 멤버 ID은 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
+        - 다른 프로젝트에만 있는 멤버 ID는 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
         - 관리자 계정은 관리자만 고침 · 암호는 계정 하나를 여러 프로젝트가 함께 쓰므로, 다른 프로젝트에도 참여하는 멤버는 관리자만 바꿈
           (PM 이 남의 암호를 정해 관리자나 다른 프로젝트 PM 으로 들어가지 못하게)"""
         is_admin = user.get("baseRole", user["role"]) == "SYS_ADMIN"
@@ -1320,7 +1320,7 @@ class Store:
     def register_user(cls, new_user, pid=None):
         emp = str(new_user.get("empNo", "")).strip()
         if not EMP_NO_RE.match(emp):
-            raise AuthError("멤버 ID은 영문/숫자/_.- 2~30자로 입력하세요.", 400)
+            raise AuthError("멤버 ID는 영문/숫자/_.- 2~30자로 입력하세요.", 400)
         pwd = str(new_user.get("pwdHash", "")).lower()
         if not is_client_hash(pwd) or hmac.compare_digest(pwd, DEFAULT_PWD_HASH):
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)

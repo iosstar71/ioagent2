@@ -135,7 +135,7 @@ function updateMaxDeliverableRounds(newMax) {
   const over = (deliverablesData || []).filter(d => (parseInt(d.round, 10) || 1) > maxR);
   if (!over.length) return applyMaxDeliverableRounds(maxR);
   populateDeliverableRoundSelect();   // 확인할 때까지 화면은 지금 값
-  openConfirmDialog(I18N.tf("산출물 제출을 {n}차까지로 줄이면 {n}차 뒤의 산출물 {c}건이 지워집니다 (첨부 · 링크 포함).\n계속할까요?", { n: maxR, c: over.length }), () => applyMaxDeliverableRounds(maxR));
+  openConfirmDialog(I18N.tf("산출물 제출을 {n}차까지로 줄이면 {n}차 뒤의 산출물 {c}건이 지워집니다 (첨부 · 링크 포함).\n계속할까요?", { n: maxR, c: over.length }), () => applyMaxDeliverableRounds(maxR), { ok: "삭제", kind: "danger" });
 }
 function applyMaxDeliverableRounds(maxR) {
   projectConfig.maxDeliverableRounds = maxR;

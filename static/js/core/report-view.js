@@ -82,7 +82,7 @@ var ReportView = {
       if (!r.ok) return showToast(I18N.t("⚠️ 보고용 편집 암호가 맞지 않습니다."), "warning");
       await this._switch(r.user, true);
       showToast(I18N.t("✏️ 수정 모드입니다 — PM 권한으로 모든 화면을 고칠 수 있습니다. 끝나면 [📤 고친 내용 다운로드]."));
-    }, { password: true });
+    }, { ok: "수정 시작", password: true });
   },
   async view() {
     if (SyncManager.isDirty()) {
@@ -143,7 +143,7 @@ var ReportView = {
       const name = ExcelSync.reportName("보고용", [WeekFmt.label(projectConfig.reportDate)], "html");
       ExcelSync._triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), name);
       showToast(I18N.tf("📤 {n} 을 만들었습니다 — 통째로 올리면 됩니다 (index.html 이어야 하는 곳이면 이름만 바꿔서). 편집 암호는 PM 만 아세요.", { n: name }));
-    }, { password: true, hint: I18N.t("보고용 파일에서 [수정 모드]에 들어갈 때 쓰는 암호 — 실제 계정 암호와 따로 정하세요") });
+    }, { ok: "만들기", password: true, hint: I18N.t("보고용 파일에서 [수정 모드]에 들어갈 때 쓰는 암호 — 실제 계정 암호와 따로 정하세요") });
   },
   _build(tpl, editHash) {
     const pl = SaveFolder.payload(), data = Object.assign({}, pl.data, { noticesData: [], communicationsData: [] });

@@ -571,7 +571,7 @@ var WeeklyReportManager = {
     if (!this.currentWeekReport) return;
     const wasDone = (this.currentWeekReport.status || "DRAFT") === "DONE" && (weeklyReportsData || []).some(r => r.id === this.currentWeekReport.id);
     if (wasDone && confirmed !== true) {
-      openConfirmDialog("이 주간보고는 작성 완료 상태입니다.\n최신 데이터를 가져오면 작성 완료가 취소되고, Task · 회의 · Action Item · 지표를 지금 자료로 다시 가져옵니다.\n(직접 쓴 요약 · 현안 · 상세 내용과 직접 입력 항목은 그대로 둡니다)\n\n내용을 확인 · 수정한 뒤 [작성 완료]를 다시 눌러 주세요. 계속하시겠습니까?", () => this.syncWbsTasks(true));
+      openConfirmDialog("이 주간보고는 작성 완료 상태입니다.\n최신 데이터를 가져오면 작성 완료가 취소되고, Task · 회의 · Action Item · 지표를 지금 자료로 다시 가져옵니다.\n(직접 쓴 요약 · 현안 · 상세 내용과 직접 입력 항목은 그대로 둡니다)\n\n내용을 확인 · 수정한 뒤 [작성 완료]를 다시 눌러 주세요. 계속하시겠습니까?", () => this.syncWbsTasks(true), { ok: "최신 데이터 가져오기" });
       return;
     }
     this.readInputsIntoCurrentReport();

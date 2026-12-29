@@ -129,7 +129,7 @@ var GridSelect = {
       const n = parseInt(v, 10);
       if (!n) return showToast(I18N.t("⚠️ 옮길 날 수를 숫자로 입력하세요 (앞으로 당기면 -7)."), "warning");
       g.acts.days(s, n);
-    }, { hint: I18N.t("뒤로 7일이면 7, 앞으로 7일이면 -7 · 주말 · 공휴일은 따로 확인하세요") });
+    }, { ok: "옮기기", hint: I18N.t("뒤로 7일이면 7, 앞으로 7일이면 -7 · 주말 · 공휴일은 따로 확인하세요") });
     g.acts[act](s);
   },
   // 엑셀에 붙일 수 있는 글로 + 행 전체면 [복사한 행 넣기]용으로도 기억
