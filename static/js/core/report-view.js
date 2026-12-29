@@ -9,7 +9,7 @@
 //   - 저장소는 메모리만 (IndexedDB · 작업 폴더를 건드리지 않음 — 같은 PC 의 SimpleL 자료와 섞이지 않게)
 //   - 로그인 없이 「보기」 계정으로 열고 보고 화면만 (VIEW_TABS). 저장 · 주고받기 · 폴더 · 새로고침 단추는 숨김
 //   - [✏️ 수정 모드] = 보고용 편집 암호 → 「보고용(PM)」 계정으로 PM 권한의 모든 화면 (저장하면 이 화면의 메모리에만)
-//   - [📤 고친 내용 내려받기] = 주고받기의 보낼 파일(exchange.report) → PM 이 원본에서 [📥 받은 파일 적용]
+//   - [📤 고친 내용 다운로드] = 주고받기의 보낼 파일(exchange.report) → PM 이 원본에서 [📥 받은 파일 반영]
 //  보안: 정적 파일이라 암호는 「실수로 고치지 않게 하는 잠금」 정도. 실제 반영은 PM 이 원본에서 적용할 때만
 // =============================================================================
 var ReportView = {
@@ -60,8 +60,8 @@ var ReportView = {
     const info = I18N.tf("{p} · 기준일 {d} · 만든 때 {t}", { p: ProjectCode.label({ id: R.projectId, name: R.projectName }), d: R.reportDate || "", t: R.createdAt || "" });
     const btn = (act, label, cls) => `<button type="button" class="btn btn-xs ${cls || ""}" data-click="${act}">${escapeHtml(I18N.t(label))}</button>`;
     bar.innerHTML = this.editing
-      ? `<b>✏️ ${escapeHtml(I18N.t("수정 모드 (PM 권한)"))}</b><span>${escapeHtml(info)}</span><span class="rv-note">${escapeHtml(I18N.t("이 파일에는 저장되지 않습니다 — 고친 것은 내려받아 PM 원본에서 [받은 파일 적용]을 해야 남습니다."))}</span>`
-        + btn("ReportView.download", "📤 고친 내용 내려받기", "btn-primary") + btn("ReportView.view", "보기로 돌아가기")
+      ? `<b>✏️ ${escapeHtml(I18N.t("수정 모드 (PM 권한)"))}</b><span>${escapeHtml(info)}</span><span class="rv-note">${escapeHtml(I18N.t("이 파일에는 저장되지 않습니다 — 고친 것은 내려받아 PM 원본에서 [받은 파일 반영]을 해야 남습니다."))}</span>`
+        + btn("ReportView.download", "📤 고친 내용 다운로드", "btn-primary") + btn("ReportView.view", "보기로 돌아가기")
       : `<b>📊 ${escapeHtml(I18N.t("보고용 화면 (읽기 전용)"))}</b><span>${escapeHtml(info)}</span>` + btn("ReportView.edit", "✏️ 수정 모드");
     if (Icons.apply) Icons.apply(bar);
     GShell.refresh();
@@ -81,7 +81,7 @@ var ReportView = {
       const r = await AuthManager._verifyLocal(this.EDITOR, pw);
       if (!r.ok) return showToast(I18N.t("⚠️ 보고용 편집 암호가 맞지 않습니다."), "warning");
       await this._switch(r.user, true);
-      showToast(I18N.t("✏️ 수정 모드입니다 — PM 권한으로 모든 화면을 고칠 수 있습니다. 끝나면 [📤 고친 내용 내려받기]."));
+      showToast(I18N.t("✏️ 수정 모드입니다 — PM 권한으로 모든 화면을 고칠 수 있습니다. 끝나면 [📤 고친 내용 다운로드]."));
     }, { password: true });
   },
   async view() {
@@ -101,7 +101,7 @@ var ReportView = {
   async download() {
     await Exchange.send();
     this._downloadedAt = Date.now();
-    showToast(I18N.t("📤 고친 내용을 내려받았습니다 — PM 원본 프로그램에서 [🤝 주고받기 > 📥 받은 파일 적용]으로 반영하세요."));
+    showToast(I18N.t("📤 고친 내용을 내려받았습니다 — PM 원본 프로그램에서 [🤝 주고받기 > 📥 받은 파일 반영]으로 반영하세요."));
   },
 
   // ---- 원본 프로그램: 보고용 HTML 만들기 ----

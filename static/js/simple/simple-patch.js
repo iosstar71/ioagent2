@@ -218,7 +218,7 @@ var PatchList = {
             <button type="button" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[["patchData"]]' title="패치 목록 변경사항을 저장합니다">💾 저장</button>
             <button type="button" class="btn btn-sm" data-btn="refresh" data-click="PatchList.render" title="패치 목록을 새로고침합니다">🔄 새로고침</button>
           </div>
-          <button type="button" class="btn btn-sm" data-se-act="export-slide" data-se-val="patch" data-se-export="patch" title="패치 목록 전체를 페이지 자동 분할(9행/장) 파워포인트 장표로 내려받습니다">📑 장표 내보내기 (파워포인트)</button>
+          <button type="button" class="btn btn-sm" data-se-act="export-slide" data-se-val="patch" data-se-export="patch" title="패치 목록 전체를 페이지 자동 분할(9행/장) 파워포인트 장표로 내려받습니다">📑 장표 다운로드 (파워포인트)</button>
         </div>
       </div>
 

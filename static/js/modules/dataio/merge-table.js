@@ -127,8 +127,8 @@ var MergeTable = {
   sheetFor(k, scope) {
     const it = this.item(k);
     if (this.COLLAB.includes(k)) return SmartMergeCenter._collabSheet(k, it.unit === "prj" ? "ALL" : scope);
-    const schema = ExcelSync.TAB_SCHEMAS[k];
-    if (!schema) return null;
+    const schema = ExcelSync.outCols(k);
+    if (!schema.length) return null;
     const recs = k === "users" ? SmartMergeCenter._projectUserRows(true) : this.records(k, scope);
     const rows = ExcelSync.sheetRows(k, recs);   // 엑셀 시트 한 장 (모든 내려받기가 같은 꼴)
     return { name: (DataSets.io(k) || {}).sheet || k.toUpperCase(), colWidths: schema.map(c => c.width || 16), rows };
@@ -259,7 +259,7 @@ var MergeTable = {
     else if (this.COLLAB.includes(k)) how = "같은 행은 고치고 새 행은 추가";
     // 바뀌는 행 수 (같은 행 = _uid, 없으면 ID) — 전체 바꾸기는 삭제도, 고치고 추가하는 자료는 추가 · 수정만
     if ((this.WORK.includes(k) || this.COLLAB.includes(k)) && apply.length) {
-      const d = DataCheck.diff(this.records(k, sc), apply);
+      const d = DataCheck.diff(this.records(k, sc), apply, this._src.parsed.sheets && ExcelSync.TAB_SCHEMAS[k] ? (a, was) => ExcelSync.sameLine(k, a, was) : null);
       how += " — " + I18N.tf("추가 {a} · 수정 {c}", { a: d.add, c: d.change }) + (this.WORK.includes(k) ? " · " + I18N.tf("삭제 {d}", { d: d.del }) : "");
     }
     else if (k === "config") how = "프로젝트 설정을 파일 내용으로 바꾸기";
@@ -323,6 +323,9 @@ var MergeTable = {
       </tr>` });
     const auto = BackupHistoryManager.autoDownload && BackupHistoryManager.autoDownload();
     document.getElementById("mpNote").textContent = `${stale}${who}[반영]을 누르면 지금 상태를 스냅샷으로 먼저 남깁니다${auto ? " (백업 JSON 파일도 다운로드음)" : ""}. 체크한 자료만 반영합니다.`;
+    const wbs = plan.find(p => p.k === "wbs");
+    WbsKeep.beginFile(wbs ? wbs.rows : []);
+    document.getElementById("mpKeep").innerHTML = WbsKeep.html();
     this.renderImpact();
     I18N.translateTree(document.getElementById("mergePreviewModal"));
     return true;
@@ -338,6 +341,7 @@ var MergeTable = {
     const others = picks.filter(p => !this.WORK.includes(p.k)).map(p => p.label);
     const all = plan.scope === "ALL";
     box.hidden = !picks.length;
+    document.getElementById("mpKeep").hidden = !picks.some(p => p.k === "wbs");
     box.classList.toggle("all", all);
     const partial = work.some(p => p.lockedOut && p.lockedOut.length);   // [Workgroup] 체크아웃된 곳을 빼면 파일에 있는 서브시스템만 바꿈
     const head = all && partial
@@ -380,12 +384,14 @@ var MergeTable = {
     }
     try {
       const backup = BackupHistoryManager.createBackupSnapshot(`자료업로드(${picks.map(p => p.k).join("+")}:${plan.scope})`, plan.scope, true);
+      const wbs = picks.find(p => p.k === "wbs");
+      if (wbs) WbsKeep.settleFile(wbs.rows);
       const done = this.apply(picks, plan.json);
       const pw = plan.cred && typeof MemberCred !== "undefined" ? MemberCred.apply(plan.cred, plan.src) : "";
       if (pw) done.push(pw);
       if (typeof plan.onDone === "function") plan.onDone(done);
       if (picks.some(p => p.k === "wbs")) WbsPhaseMap.check();   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창 (다른 엑셀 올리기와 같이)
-      showToast(`✅ [업로드 반영 완료] ${done.join(", ")} · 스냅샷: ${backup}`);
+      showToast(`✅ [업로드 반영 완료] ${done.join(", ")} · 스냅샷: ${backup}${wbs ? WbsKeep.note() : ""}`);
       if (typeof AuditLogPane !== "undefined") AuditLogPane.event("MERGE", `${plan.scope} · ${done.join(", ")}`, `스냅샷 ${backup}`);
     } catch (err) {
       showToast("⚠️ 업로드 반영 오류: " + err.message);

@@ -377,7 +377,7 @@ var WeeklyReportManager = {
     return rep;
   },
 
-  // 선택 주차 종합 주간보고 엑셀 (Dashboard [엑셀 보고서]). Word 는 [보고 > 주간보고 보기]의 [Word 내보내기] (WeeklyView)
+  // 선택 주차 종합 주간보고 엑셀 (Dashboard [엑셀 보고서]). Word 는 [보고 > 주간보고 보기]의 [워드 다운로드] (WeeklyView)
   exportWeek(weekNum) {
     const wNum = weekNum || this.listWeek || this.selectedWeek || (this.findWeekForDate(projectConfig.reportDate) || {}).weekNum;
     if (!BodyLoad.weekReady(wNum)) { BodyLoad.week(wNum).then(ok => { if (ok) this.exportWeek(wNum); }); return; }

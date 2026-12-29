@@ -26,6 +26,7 @@ const STATUS_TAG = { "진행전": "tag-ready", "대기": "tag-ready", "진행": 
 var ReqList = {
   ORIGINS: ["초기", "추가"],
   originOf: r => (r.origin === "추가" ? "추가" : "초기"),
+  excelValue(r, k, v) { return k === "origin" ? this.originOf(r) : v; },   // 비어 있으면 화면처럼 「초기」
   defaultSystem() { const f = ListKit.fv("req", "system"); return f !== "ALL" ? f : (subsystemsMeta[0] ? subsystemsMeta[0].name : "서브시스템A"); },
   nextId(item) { return buildNextEntityId("REQ", (item && item.system) || this.defaultSystem()); },
   newRow(o) {

@@ -11,6 +11,7 @@ Checks
      role names compared outside the files that define roles (read the permission table), same 10 lines written twice,
      a named function longer than 150 lines, a source file longer than 800 lines (split by meaning, same object).
      Keep a line on purpose with  debt-ok: reason
+  5. Button names (docs/BUTTON_NAMES.md), always 0: one word per use — no retired words on a button.
 Usage
   python tools/check_structure.py            check (counts that went down are written back as the new baseline)
   python tools/check_structure.py --report   print counts only
@@ -175,9 +176,27 @@ def quality_errors():
     return errs
 
 
+BUTTON_RE = re.compile(r"<button\b(?:[^>\"']|\"[^\"]*\"|'[^']*')*>(.*?)</button>", re.S)
+# 단추 이름에 쓰지 않는 말 → 쓰는 말
+RETIRED = {"내려받기": "다운로드", "내보내기": "다운로드", "올리기": "업로드", "불러오기": "가져오기", "생성": "만들기", "지우기": "삭제", "비우기": "삭제"}
+
+
+def button_errors():
+    out = []
+    pages = sorted((ROOT / "partials").glob("*.html"))
+    for f in pages + list(js_files()) + sorted((ROOT / "workgroup" / "webapp" / "static" / "js").rglob("*.js")):
+        s = f.read_text(encoding="utf-8")
+        for m in BUTTON_RE.finditer(s):
+            text = re.sub(r"<[^>]*>", "", m.group(1))
+            for old, new in RETIRED.items():
+                if old in text:
+                    out.append(f"{f.relative_to(ROOT)}:{s.count(chr(10), 0, m.start()) + 1}: button says '{old}' - use '{new}' (docs/BUTTON_NAMES.md)")
+    return out
+
+
 def main():
     cur = counts()
-    errs = registry_errors() + quality_errors()
+    errs = registry_errors() + quality_errors() + button_errors()
     if "--report" in sys.argv:
         print(json.dumps(cur, indent=1, ensure_ascii=False)); [print("  -", e) for e in errs]; return 0
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None

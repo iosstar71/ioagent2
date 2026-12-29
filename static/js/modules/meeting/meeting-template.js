@@ -251,8 +251,8 @@ var MeetingTemplate = {
     const who = t.custom ? I18N.tf("올린 양식: {n} · {a}{b}", { n: t.name, a: DayUtil.show(t.at), b: t.by ? ` · ${t.by}` : "" }) : I18N.tf("기본 양식: {n}", { n: t.name });
     box.innerHTML = `<div class="mtpl-now"><b>${escapeHtml(who)}</b></div>
       <div class="mtpl-btns">
-        ${edit ? `<button type="button" class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["mtplInput"]'>📤 양식 올리기</button>` : ""}
-        <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MeetingTemplate.downloadCurrent">📥 지금 양식 내려받기</button>
+        ${edit ? `<button type="button" class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["mtplInput"]'>📤 양식 업로드</button>` : ""}
+        <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MeetingTemplate.downloadCurrent">📥 지금 양식 다운로드</button>
         ${edit && t.custom ? `<button type="button" class="btn btn-sm" data-btn="cancel" data-click="MeetingTemplate.reset">↩️ 기본 양식으로</button>` : ""}
       </div>
       <div class="lk-hint">${escapeHtml(I18N.t("회사 회의록 양식(xlsx)의 값이 들어갈 칸에 아래 이름을 {{이름}} 으로 적어 올립니다. 올린 양식은 [💾 저장]하면 기록되고 팀에 함께 전달됩니다 (프로젝트 백업 파일에 함께 저장됩니다). 올리기 · 되돌리기는 PM · 관리자만."))}</div>

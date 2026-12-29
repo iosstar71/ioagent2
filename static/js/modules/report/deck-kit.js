@@ -376,7 +376,7 @@ Object.assign(ExecDeck, {
     if (opt.size === "wide") this._widen(slides);
     return { c, slides, opt, nativeA4: opt.size !== "wide", wide16x9: opt.size === "wide" };
   },
-  // 표 하나짜리 보고서 (화면별 [장표 내보내기]): { title, sum, cols: [머리글, 폭 비율, 정렬], rows, empty } — 칸은 글 또는 { text, bold, bad(빨강), rate(달성률 색) }
+  // 표 하나짜리 보고서 (화면별 [장표 다운로드]): { title, sum, cols: [머리글, 폭 비율, 정렬], rows, empty } — 칸은 글 또는 { text, bold, bad(빨강), rate(달성률 색) }
   buildTable(weekNum, def) {
     const c = this.collect(weekNum);
     if (!c) return null;

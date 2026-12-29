@@ -86,7 +86,7 @@ Object.assign(MeetingManager, {
               ${((Array.isArray(projectUsers)) ? projectUsers : []).map(u => `<option value="${escapeHtml(u.name)}|${escapeHtml(u.dept)}">${escapeHtml(u.name)} (${escapeHtml(u.dept || u.role)})</option>`).join("")}
             </select>
             <input class="u-fs-xs u-p-2-6 u-w-130" type="text" id="inCustomAttendee" placeholder="성명(소속/역할)">
-            <button class="btn btn-secondary btn-xs" data-click="MeetingManager.addAttendee">＋ 참석자 추가</button>
+            <button class="btn btn-secondary btn-xs" data-click="MeetingManager.addAttendee">+ 참석자 추가</button>
           </div>
         </div>
         <div class="u-wrap u-gap-8 u-flex u-pt-6" id="attendeesChipsContainer">
@@ -112,7 +112,7 @@ Object.assign(MeetingManager, {
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>📋 회의 안건별 상세 논의 및 결정 사항 (${(mtg.agendas || []).length}개 안건)</span>
-          <button class="btn btn-primary btn-xs" data-click="MeetingManager.addAgenda">➕ 신규 안건 추가</button>
+          <button class="btn btn-primary btn-xs" data-click="MeetingManager.addAgenda">➕ 안건 추가</button>
         </div>
         <div class="u-col u-gap-12 u-mt-8 u-flex" id="agendasContainer">
           ${((mtg.agendas || []).map((agd, gIdx) => `
@@ -150,7 +150,7 @@ Object.assign(MeetingManager, {
       <div class="card u-mb-14">
         <div class="card-title u-flex u-jc-between u-ai-center">
           <span>⚡ 회의 결과 도출 Action Item (${(mtg.actionItems || []).length}건)</span>
-          <span class="u-flex u-gap-6">          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openAddActionItemModal" data-click-args="${UiEvents.args(String(mtg.id))}">➕ Action Item 도출 등록</button></span>
+          <span class="u-flex u-gap-6">          <button class="btn btn-primary btn-xs" data-click="MeetingManager.openAddActionItemModal" data-click-args="${UiEvents.args(String(mtg.id))}">➕ Action Item 등록</button></span>
         </div>
         <div class="table-container u-mt-8 u-maxh-260">
           <table class="matrix-table" id="meetingMinutesActionTable">
@@ -212,7 +212,7 @@ Object.assign(MeetingManager, {
           <div class="u-tc u-c-muted u-bg-main u-r-8 u-p-40 u-bd-1-dashed-line">
             📅 선택된 조회 조건(서브시스템: <b>${minSys === "ALL" ? "전체" : minSys}</b>, 회의 월: <b>${minMonth === "ALL" ? "전체" : minMonth}</b>)에 해당하는 회의 일정이 없습니다.
             <br><br>
-            <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 해당 월에 신규 회의 등록</button>
+            <button class="btn btn-primary btn-sm" data-click="MeetingManager.openNewMeetingModal">➕ 이 달에 회의 일정 등록</button>
           </div>
         `;
       }

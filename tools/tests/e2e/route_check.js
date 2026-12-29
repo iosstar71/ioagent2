@@ -5,9 +5,11 @@ module.exports = async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms)), cp = v => JSON.parse(JSON.stringify(v)), out = {};
   const ask = async () => { for (let i = 0; i < 3; i++) { const m = document.getElementById("confirmDialogModal"); if (m && m.style.display === "flex") { closeConfirmDialog(true); await wait(5); } } };
   const keep = {}; DataRegistry.KEYS.forEach(k => { keep[k] = cp(DataRegistry.get(k) === undefined ? null : DataRegistry.get(k)); });
+  let blankKeeps = false;   // 붙인 값과 지금 값이 다를 때: 비운 숫자를 다루는 항목은 유지, 나머지는 덮어쓰기, 이름만 고친 Task 의 기준선은 유지 (WbsKeep)
+  const answer = () => Object.keys(WbsKeep.choice).forEach(k => WbsKeep.set(k, blankKeeps || k === "base" ? "keep" : "over"));
   const upload = async (kind, sheets) => {
     const read = ExcelSync._parseUploadedFile; ExcelSync._parseUploadedFile = async () => sheets;
-    try { await DataIO.upload(kind, new File(["x"], "a.xlsx")); await MergeTable.confirm(); await wait(5); await ask(); WbsPhaseMap.close(); } finally { ExcelSync._parseUploadedFile = read; }
+    try { await DataIO.upload(kind, new File(["x"], "a.xlsx")); answer(); await MergeTable.confirm(); await wait(5); await ask(); WbsPhaseMap.close(); } finally { ExcelSync._parseUploadedFile = read; }
   };
   const fileOf = async make => { const o = ExcelSync._triggerDownload; let b; ExcelSync._triggerDownload = x => { b = x; }; try { await make(); } finally { ExcelSync._triggerDownload = o; } return ExcelSync._parseUploadedFile(new File([b], "a.xlsx")); };
 
@@ -40,7 +42,7 @@ module.exports = async () => {
     if (how === "upload") return upload("wbs", [sh]);
     WbsSheetEditor.open(sys); WbsSheetEditor.applyPaste(0, 0, rows.slice(h).map(r => rows[h].map((c, i) => String(r[i] ?? ""))), { replace: true });
     if (WbsSheetEditor.needsTidy()) WbsSheetEditor.tidy();
-    WbsSheetEditor.apply(); await ask(); WbsPhaseMap.close();
+    WbsSheetEditor.apply(); answer(); await ask(); WbsPhaseMap.close();
   };
   const N = { A: A.name, D: D.name, Z: Z.name, Y: Y.name, P: P.name };
   const ui = async (n, k, v) => { WbsDetail.open(wbsData.indexOf(by(n))); WbsDetail.set(k, v); await ask(); };
@@ -72,6 +74,7 @@ module.exports = async () => {
   EDITS["phase weights changed in the type settings"] = [async () => { await ui(N.A, "weightScore", "3"); WbsWeight.tidy(); document.getElementById("wbsWeightToolsModal").remove(); }, cell(N.A, "가중치 점수", "3"), typeSet];
   EDITS["the score column named just 가중치"] = [() => ui(N.A, "weightScore", "3"), x => { cell(N.A, "가중치 점수", "3")(x); x.rows.find(r => r.includes("가중치 점수"))[x.H["가중치 점수"]] = "가중치"; }];
   for (const name of Object.keys(EDITS)) {
+    blankKeeps = /blank/.test(name);
     const res = {};
     for (const how of ["screen", "paste", "upload"]) { back(); if (EDITS[name][2]) EDITS[name][2](); try { if (how === "screen") { await EDITS[name][0](); await ask(); } else await viaFile(how, EDITS[name][1]); res[how] = snap(); } catch (e) { res[how] = { threw: { m: e.message } }; } confBack(); }
     const dif = [], a = res.screen;

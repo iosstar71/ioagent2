@@ -52,7 +52,7 @@ var ProjectManager = {
       (canAdd
         ? `<div class="empty-proj-actions">` +
           `<button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 새 프로젝트 만들기</button>` +
-          `<button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 생성</button>` +
+          `<button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 만들기</button>` +
           `</div>`
         : `<span class="empty-proj-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
   },
@@ -179,7 +179,7 @@ var ProjectManager = {
     MasterSubTabs.show("basic");
     await this.renderPanels();
   },
-  // 새 프로젝트는 한 곳([신규 · 샘플 프로젝트 추가] 창)에서만 — 이름 · 기간 · 설정 복사
+  // 새 프로젝트는 한 곳([새 · 샘플 프로젝트 만들기] 창)에서만 — 이름 · 기간 · 설정 복사
   openNew() { this.openCreateWizard("blank"); },
 
   // 시스템 설정 > 🗂️ 프로젝트, 기준정보 > 기본정보의 프로젝트 요약 카드
@@ -212,7 +212,7 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>프로젝트 수</span><b>${list.length}개</b><small><span>사용 중 ${active}</span> · <span>사용 중지 ${list.length - active}</span></small></div>
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
-            ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 신규 · 샘플 프로젝트 추가</button>' : ""}
+            ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 신규 프로젝트 또는 스마트공장 샘플 프로젝트를 추가합니다">➕ 새 · 샘플 프로젝트 만들기</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="nav" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 바꾸기</button>' : ""}
             ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
@@ -354,7 +354,7 @@ var ProjectManager = {
     const raw = (ProjectContext.projects && ProjectContext.projects.length) ? ProjectContext.projects : ProjectContext.localList();
     const list = ProjectContext.visibleList ? ProjectContext.visibleList(raw) : raw;
     const html = !list.length
-      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 신규 · 샘플 프로젝트 추가] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
+      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 새 · 샘플 프로젝트 만들기] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
       : list.map(p => {
       const cur = p.id === ProjectContext.current;
       const manage = this.canManage(p);
@@ -400,7 +400,7 @@ var ProjectManager = {
     return data;
   },
 
-  // opts: { name, start, end, copy, subs, code(약칭) } — [신규 · 샘플 프로젝트 추가] 창의 빈 프로젝트
+  // opts: { name, start, end, copy, subs, code(약칭) } — [새 · 샘플 프로젝트 만들기] 창의 빈 프로젝트
   async create(opts) {
     const { name, start, end, copy, code } = opts || {}, subs = !!(copy && opts.subs);
     const restricted = false;

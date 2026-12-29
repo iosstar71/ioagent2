@@ -2251,3 +2251,13 @@ tbody > tr.neo-flash > td { animation: neo-flash 0.9s ease-out; }
   :is(.u-ws-pre-wrap, #u_) { white-space: pre-wrap; }
   :is(.u-z-9999, #u_) { z-index: 9999; }
 }
+/* 붙인 값 · 지금 값 고르기 (WbsKeep) — 확인 창 · 올리기 미리 보기 안 */
+.modal:has(> #confirmDialogExtra:not([hidden])) { width: 640px; max-width: 96vw; }
+.keep-box { margin: 10px 0 14px; border: 1px solid var(--line); border-radius: 6px; font-size: var(--fs-sm); color: var(--text); }
+.keep-head { padding: 8px 12px; background: var(--sub); font-weight: 700; border-radius: 6px 6px 0 0; }
+.keep-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-top: 1px solid var(--line); }
+.keep-row > :first-child { min-width: 0; }
+.keep-n { color: var(--warn); font-weight: 700; }
+.keep-ex { margin-top: 2px; font-size: var(--fs-xs); color: var(--text-sub); overflow-wrap: anywhere; }
+.keep-pick { flex: none; display: grid; gap: 4px; align-content: start; }
+.keep-pick label { display: flex; align-items: center; gap: 6px; cursor: pointer; }

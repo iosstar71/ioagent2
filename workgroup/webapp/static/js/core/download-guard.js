@@ -3,7 +3,7 @@
 //  - 화면에서 만드는 파일(엑셀 · 워드 · PPT · JSON · CSV)은 내려받기 전에 서버에 허가를 받음 → 서버가 기록 · 제한된 멤버는 거부
 //    (첨부 · 시스템 백업처럼 서버가 보내는 파일은 서버가 직접 막고 기록)
 //  - 제한된 멤버: 다운로드 버튼 비활성 + 말풍선, 멤버 메뉴에 "다운로드 제한 계정"
-//  - 감사 로그: 프로젝트 설정 > 감사 로그 (Admin · PM) — 걸러 보기 · CSV 내려받기(이것도 기록)
+//  - 감사 로그: 프로젝트 설정 > 감사 로그 (Admin · PM) — 걸러 보기 · CSV 다운로드(이것도 기록)
 // =============================================================================
 var DownloadGuard = {
   TIP: "다운로드가 제한된 계정입니다 — PM 에게 요청하세요.",
@@ -109,7 +109,7 @@ var AuditLogPane = {
           <label class="filter-item">종류 <select id="auditKind"><option value="">전체</option></select></label>
           ${admin ? '<label class="filter-item"><input type="checkbox" id="auditAll"> 모든 프로젝트</label>' : ""}
           <button type="button" class="btn btn-sm" data-btn="refresh" data-click="AuditLogPane.load">🔍 조회</button>
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="AuditLogPane.csv">📥 CSV 내려받기</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="AuditLogPane.csv">📥 CSV 다운로드</button>
           <span class="u-c-muted" id="auditInfo"></span>
         </div>
         <div class="table-container"><table class="audit-table">

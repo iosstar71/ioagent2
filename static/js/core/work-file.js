@@ -58,7 +58,7 @@ var WorkFile = {
     } else if (st === "lost") {
       html = `⚠️ <span>${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐). 다른 폴더를 고르거나 전체 백업에서 다시 만드세요.", { f: `<b>${folder}</b>` })}</span>`
         + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("작업 폴더 고르기")}</button>`
-        + `<button type="button" class="btn btn-xs" data-click="FolderBackup.pickFile">📦 ${I18N.t("전체 백업에서 다시 만들기")}</button>`;
+        + `<button type="button" class="btn btn-xs" data-click="FolderBackup.pickFile">📦 ${I18N.t("전체 백업에서 복원")}</button>`;
     } else if (st === "none" && !later) {
       html = `📁 <span>${I18N.t("프로젝트 파일을 저장할 폴더를 연결하세요. 연결하면 [저장]할 때 그 폴더의 파일이 원본이 됩니다.")}</span>`
         + `<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`
@@ -76,8 +76,8 @@ var WorkFile = {
     const msg = {
       folder: `📁 ${I18N.tf("작업 폴더 {f} — 프로젝트 · 계정은 이 폴더의 파일에 저장됩니다.", { f: `<b>${f}</b>` })}`,
       reconnect: `⚠️ ${I18N.tf("작업 폴더 {f} 에 다시 연결해야 그 폴더의 프로젝트 · 계정이 보입니다.", { f: `<b>${f}</b>` })}` + btn("SaveFolder.reconnect", "📁 폴더 다시 연결"),
-      none: `💻 ${escapeHtml(I18N.t("작업 폴더가 없습니다 — 자료는 이 브라우저에만 저장됩니다. 쓰던 작업 폴더가 있으면 고르세요."))}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 다시 만들기"),
-      lost: `⚠️ ${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐).", { f: `<b>${f}</b>` })}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 다시 만들기"),
+      none: `💻 ${escapeHtml(I18N.t("작업 폴더가 없습니다 — 자료는 이 브라우저에만 저장됩니다. 쓰던 작업 폴더가 있으면 고르세요."))}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 복원"),
+      lost: `⚠️ ${I18N.tf("작업 폴더 {f} 를 찾을 수 없습니다 (지워졌거나 옮겨짐).", { f: `<b>${f}</b>` })}` + btn("SaveFolder.connect", "📁 작업 폴더 고르기") + btn("FolderBackup.pickFile", "📦 전체 백업에서 복원"),
       browser: `💻 ${escapeHtml(I18N.t("IOSTAR-PM SimpleL — 이 브라우저는 폴더를 쓸 수 없어 자료를 이 브라우저에만 저장합니다. 프로젝트 파일(.json)로 백업 · 공유합니다."))}`
     }[st];
     el.innerHTML = msg + (notice || "");
@@ -146,7 +146,7 @@ var WorkFile = {
     if (st === "none") acts.push(`<button type="button" class="btn btn-primary btn-xs" data-click="WorkFile.connect">📁 ${I18N.t("폴더 연결")}</button>`);
     acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.pickFile">📄 ${I18N.t("다른 파일 열기")}</button>`);
     if (admin) acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.newProject">➕ ${I18N.t("새 프로젝트")}</button>`);
-    if (st !== "folder") acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.download">💾 ${I18N.t("마스터 파일 내려받기")}</button>`);
+    if (st !== "folder") acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.download">💾 ${I18N.t("마스터 파일 다운로드")}</button>`);
     if (st === "folder") acts.push(`<button type="button" class="btn btn-xs" data-click="WorkFile.disconnect">${I18N.t("연결 끊기")}</button>`);
     html += `<div class="wf-acts">${acts.join("")}</div>`;
     return html;

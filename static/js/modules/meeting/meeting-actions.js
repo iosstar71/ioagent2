@@ -80,7 +80,7 @@ Object.assign(MeetingManager, {
     this.editingActionItemId = null;
     const modal = document.getElementById("actionItemEditModal");
     if (!modal) return;
-    document.getElementById("actionItemModalTitle").textContent = "⚡ 신규 Action Item 도출 등록";
+    document.getElementById("actionItemModalTitle").textContent = "⚡ 신규 Action Item 등록";
     document.getElementById("modalAiMeetingId").value = meetingId || this.currentMeetingId || "";
     document.getElementById("modalAiTitle").value = "";
     document.getElementById("modalAiContent").value = "";

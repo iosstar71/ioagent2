@@ -473,6 +473,7 @@ function eq(name, got, want) {
     t("R7", 1, 0, 0, "2027-01-01"), t("", 1, 0, 0, "2027-01-01"), t("X9", 1, 0, 0, ""), t("R8", 1, 0, 0, "2027-04-30", "2027-02-20")];
   const g = M.reqProgress(reqs, leaves, "2027-03-01");
   eq("reqProgress: one state each, late first and 'no Task' last", g.rows.map(x => x.req.id + ":" + x.state), ["R2:late", "R3:prog", "R8:prog", "R4:ready", "R6:hold", "R1:done", "R5:none"]);
+  eq("reqProgress: late = the WBS delay (5%p behind counts before the due day, 4%p does not)", M.reqProgress(reqs, [t("R3", 1, 50, 45, "2027-03-31"), t("R5", 1, 50, 46, "2027-03-31")], "2027-03-01").rows.filter(x => ["R3", "R5"].includes(x.req.id)).map(x => x.req.id + ":" + x.state).sort(), ["R3:late", "R5:prog"]);
   eq("reqProgress: states add up to the total; Tasks of deleted · unknown · empty requirements are unlinked",
     [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
   eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 63, null, 69, 50]);

@@ -127,7 +127,7 @@ var WeekFmt = {
     renderReportDateLabels();
     if (WeeklyReportManager.populateWeekDropdown) WeeklyReportManager.populateWeekDropdown();
     this.preview();
-    showToast(`📅 주차 표시 방식을 저장했습니다. 기준일 ${projectConfig.reportDate} = ${this.label(projectConfig.reportDate)}`);
+    showToast(`📅 주차 표시 방식을 적용했습니다. [저장]을 눌러야 저장됩니다. 기준일 ${projectConfig.reportDate} = ${this.label(projectConfig.reportDate)}`);
   }
 };
 window.WeekFmt = WeekFmt;

@@ -169,6 +169,7 @@ var WbsSheetEditor = (function () {
       if (key === "level" && wbsUpperBlocked(Math.min(r.level, parseInt(val, 10) || r.level))) return this.render();
       const from = r.system;
       this._pushUndo();
+      if (r._paste) delete r._paste[key];   // 직접 고친 칸은 고른 값과 상관없이 그대로 반영
       if (!this._put(r, key, val)) this._undoStack.pop();
       else if (key === "system") this._toSystemEnd(r, from);
       this._later();   // 칸을 옮기는 중일 수 있음 — 초점이 옮겨진 뒤에 그림
@@ -281,7 +282,9 @@ var WbsSheetEditor = (function () {
       let n = 0;
       rows.forEach((r, i) => keys.forEach(k => {
         if (k === "level" || k === "system" || this.locked(r, k) || (value === undefined && (i === 0 || this.locked(first, k)))) return;
-        if (this._put(r, k, value === undefined ? first[k] : value)) n++;
+        if (!this._put(r, k, value === undefined ? first[k] : value)) return;
+        if (r._paste) delete r._paste[k];
+        n++;
       }));
       if (!n) this._undoStack.pop();
       this._changed();
@@ -404,6 +407,11 @@ var WbsSheetEditor = (function () {
           block.push(target);
         }
         Object.keys(v).forEach(key => this._put(target, key, v[key]));
+        // 줄째 붙인 것(Task 열 포함)은 지금 값과 다르면 [반영] 때 고름 (WbsKeep), 몇 칸만 붙인 것은 그대로 반영
+        if (target._dirtyKind !== "new") {
+          if ("name" in v) target._paste = Object.assign(target._paste || {}, WbsKeep.pick(v));
+          else if (target._paste) Object.keys(v).forEach(key => delete target._paste[key]);
+        }
         if (v.id) ids.set(v.id, target.id);
         if (v.pred) pasted.push(target);
       });
@@ -474,8 +482,8 @@ var WbsSheetEditor = (function () {
     },
 
     // ---- 레벨 · WBS 정리 · 반영 (같은 계산) ----
-    // 고친 줄을 끼운 WBS 전체. preview: 사본으로 (지금 WBS 는 그대로)
-    _build(preview) {
+    // 고친 줄을 끼운 WBS 전체. preview: 사본으로 (지금 WBS 는 그대로), choice: 붙인 값과 다른 줄에서 고른 것 (WbsKeep)
+    _build(preview, choice) {
       computeLeafFlags(this._rows);
       const all = preview ? wbsData.map(t => Object.assign({}, t)) : wbsData;
       const oldByUid = new Map(all.map(t => [t._uid, t]));
@@ -496,13 +504,14 @@ var WbsSheetEditor = (function () {
           const keepStart = prev._uid && !prev.isLeaf && r.aProg === "";   // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함)
           ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && k === "aStart" && keepStart) ? prev[k] || "" : d; });
           next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, parseFloat(prev.aProg) || 0)));   // 빈 칸 = 적지 않음 → 지금 값
-          if (prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         } else if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
           next._newPhase = true;   // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
         }
+        WbsKeep.settle(next, prev, r._paste, r._isLeaf, choice);
+        if (r._isLeaf && prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         // 선행 Task · 요구사항이 바뀌었으면 고유번호 연결을 지워 새 번호로 다시 잇게 함
-        if (String(prev.pred || "").trim() !== next.pred) next.predUids = [];
-        if (String(prev.reqId || "").trim() !== r.reqId) next.reqUid = "";
+        if (String(prev.pred || "").trim() !== String(next.pred || "").trim()) next.predUids = [];
+        if (String(prev.reqId || "").trim() !== String(next.reqId || "").trim()) next.reqUid = "";
         if (prev._uid) ["pred", "reqId", "owner", "output"].forEach(k => { if (!(k in prev) && next[k] === "") delete next[k]; });   // 없던 칸을 빈 값으로 만들지 않음 (고친 행으로 보임)
         return next;
       });
@@ -548,16 +557,17 @@ var WbsSheetEditor = (function () {
       const what = I18N.tf("신규 {n}행 · 수정 {e}행 · 삭제 {d}행을 반영합니다.", { n: v.newCount, e: v.editCount, d: gone });
       const bad = v.errorCells ? "\n\n" + I18N.tf("⚠️ 확인할 칸이 {n}칸 있습니다. 읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둡니다.", { n: v.errorCells }) : "";
       const now = new Map(wbsData.map(t => [t._uid, t])), lost = wbsActualLost(this._rows.map(r => ({ t: now.get(r._uid), level: r.level, system: r.system })));
-      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply());
+      WbsKeep.begin(this._rows.filter(r => r._paste).map(r => ({ prev: now.get(r._uid), paste: r._paste, leaf: r._isLeaf })));
+      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply(WbsKeep.choice), WbsKeep.html());
     },
-    _commitApply() {
+    _commitApply(choice) {
       // 상위 레벨(서브시스템 · 단계)을 못 바꾸는 역할이면 서버가 저장을 거절하므로 미리 막음 (서버와 같은 규칙)
       if (!Permission.canEditUpper(1)) {
-        const next = this._build(true);
+        const next = this._build(true, choice);
         WBSEngine.sortAndAutoNumber(next, { preview: true });
         if (ServerRules.upperChanged(next, wbsData, Permission.upperLevel(), false)) return wbsUpperBlocked(1);
       }
-      const next = this._build(false), scope = this._scope, n = this._rows.length, left = new Set(next.map(t => t._uid)), gone = wbsData.filter(t => !left.has(t._uid));
+      const next = this._build(false, choice), scope = this._scope, n = this._rows.length, left = new Set(next.map(t => t._uid)), gone = wbsData.filter(t => !left.has(t._uid));
       wbsData.length = 0;
       next.forEach(t => wbsData.push(t));
       forgetWbsTasks(gone);                // 지운 Task 를 가리키던 연결 (번호를 다시 매기기 전에)
@@ -565,7 +575,7 @@ var WbsSheetEditor = (function () {
       WbsWeight.linkPhases(scope !== "ALL" ? [scope] : null);    // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
       rebuildAll();                        // 번호 · 계산 · 번호를 쓰는 다른 자료(산출물 · 회의 …) 따라감 · 화면 — WBS 표에서 고칠 때와 같은 길
       this.close();
-      showToast(scope === "ALL" ? I18N.tf("✅ WBS {n}행을 반영했습니다. [저장]을 눌러야 저장됩니다.", { n }) : I18N.tf("✅ [{s}] WBS {n}행을 반영했습니다. 다른 서브시스템은 그대로입니다. [저장]을 눌러야 저장됩니다.", { s: scope, n }));
+      showToast((scope === "ALL" ? I18N.tf("✅ WBS {n}행을 반영했습니다. [저장]을 눌러야 저장됩니다.", { n }) : I18N.tf("✅ [{s}] WBS {n}행을 반영했습니다. 다른 서브시스템은 그대로입니다. [저장]을 눌러야 저장됩니다.", { s: scope, n })) + WbsKeep.note());
       WbsPhaseMap.check(scope !== "ALL" ? [scope] : null);
     },
 

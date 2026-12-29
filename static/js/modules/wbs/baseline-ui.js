@@ -32,7 +32,7 @@ var BaselineUI = {
     box.innerHTML = `
       <div class="u-flex u-gap-10 u-ai-center u-wrap">
         <button class="btn btn-primary btn-sm" data-click="BaselineUI.confirm"${ed ? "" : " disabled"}>📐 ${this.confirmLabel(l)}</button>
-        ${l.length ? `<button class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear"${ed ? "" : " disabled"} title="기준선 이력을 모두 지우고 처음부터 다시 확정합니다">🗑️ 기준선 지우기</button>` : ""}
+        ${l.length ? `<button class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear"${ed ? "" : " disabled"} title="기준선 이력을 모두 지우고 처음부터 다시 확정합니다">🗑️ 기준선 삭제</button>` : ""}
         <label class="u-bold u-fs-sm">비교 기준:</label>
         <select id="baselineCompareSel" data-change="BaselineUI.setCompare" data-change-args='["$value"]'${ed && l.length > 1 ? "" : " disabled"}>
           <option value="first"${projectConfig.baselineCompare !== "last" ? " selected" : ""}>최초 기준선</option>
@@ -57,7 +57,7 @@ var BaselineUI = {
   sumHtml(s) { return this._sumParts(s).map(x => `<span>${escapeHtml(x)}</span>`).join(" · "); },
   // 기준선 대비 진척 (T1): 기준선 일정 · 가중치로 잰 계획 · 실적 · SPI (실적 ÷ 계획)
   progText(s) { return I18N.tf("기준선 계획 {p}% · 실적 {a}% (SPI {s})", { p: s.plan, a: s.actual, s: s.spi === null || s.spi === undefined ? "-" : s.spi.toFixed(2) }); },
-  confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경안 올리기"); },
+  confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경안 제출"); },
   // 다른 사람이 체크아웃한 서브시스템이 있으면 막음 — 그 서브시스템의 Task 만 기준선 없이 저장돼 기준선 계획 · 실적 % 가 틀리게 됨
   async confirm() {
     if (!this.canEdit()) return;
@@ -122,7 +122,7 @@ var BaselineUI = {
       <span class="gl-sum">${s.has ? this.sumHtml(s) : I18N.t("기준선 없음")}</span>
       ${this.draftHtml()}
       ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${escapeHtml(this.confirmLabel(l))}</button>` : ""}
-      ${ed && l.length ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 지우기")}</button>` : ""}`;
+      ${ed && l.length ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 삭제")}</button>` : ""}`;
     ButtonStandard.apply(box);
     I18N.translateTree(box);
   },

@@ -130,7 +130,7 @@ var DefectList = {
     const rowHtml = v => ListKit.row("defect", v, all.indexOf(v), DefectList._getJudge(v) === "미판정" ? ' class="voc-undecided"' : "");
     VList.render(tbody, filtered, {
       key: v => v.id, row: rowHtml,
-      empty: `<tr><td colspan="${ListKit.cols("defect", "table").length}" class="u-tc u-c-muted u-p-24">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 등록] 버튼을 눌러 추가하세요.</td></tr>`,
+      empty: `<tr><td colspan="${ListKit.cols("defect", "table").length}" class="u-tc u-c-muted u-p-24">등록된 테스트 결함이 없습니다. 상단의 [+ 결함 추가] 버튼을 눌러 추가하세요.</td></tr>`,
       after: () => {
         RecordPanel.decorate("defect");
         GridPaste.appendNewRow("defectTable", ListKit.cols("defect", "table").length, "title", "+ 새 결함 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)");

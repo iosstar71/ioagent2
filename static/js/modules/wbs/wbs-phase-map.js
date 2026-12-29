@@ -63,7 +63,7 @@ var WbsPhaseMap = {
         <div class="table-container pmap-table"><table class="matrix-table"><thead><tr><th class="lw-85">WBS ID</th><th>L2 Task (단계) 이름</th><th class="lw-180">표준 단계</th></tr></thead><tbody id="pmapBody"></tbody></table></div>
         <div id="pmapMsg"></div>
         <div class="prompt-hint">${escapeHtml(I18N.t("가이드: L1 = 서브시스템, L2 = 유형의 단계(단계마다 하나씩), 그 아래 L3 ~ L5 = 실제 Task. L2 이름은 자유롭게 써도 되고, 어느 표준 단계인지만 여기서 고릅니다."))}</div>
-        <div class="prompt-actions"><button type="button" class="btn btn-sm" data-click="WbsPhaseMap.close">닫기</button><button type="button" class="btn btn-sm btn-primary" data-click="WbsPhaseMap.apply">확인</button></div></div>`;
+        <div class="prompt-actions"><button type="button" class="btn btn-sm" data-click="WbsPhaseMap.close">취소</button><button type="button" class="btn btn-sm btn-primary" data-click="WbsPhaseMap.apply">적용</button></div></div>`;
       document.body.appendChild(m);
     }
     m.style.display = "flex";
@@ -109,7 +109,7 @@ var WbsPhaseMap = {
     persistChanges();
     const after = WBSEngine.phaseMapState(this._sys, wbsData);
     this.close();
-    showToast(after.ok ? I18N.tf("✅ [{s}] 단계 매핑을 저장했습니다 (L2 {n}개 = 표준 단계 {n}개).", { s: this._sys, n: after.rows.length })
+    showToast(after.ok ? I18N.tf("✅ [{s}] 단계 매핑을 적용했습니다 (L2 {n}개 = 표준 단계 {n}개). [저장]을 눌러야 저장됩니다.", { s: this._sys, n: after.rows.length })
       : I18N.tf("⚠️ [{s}] 단계 매핑이 아직 맞지 않습니다 — 가중치 · 단계 진척이 어긋날 수 있습니다.", { s: this._sys }), after.ok ? undefined : "warning");
   },
   // 창에서 유형 바꾸기 (그 서브시스템만) → 새 유형으로 다시 추천

@@ -225,7 +225,7 @@ var WorkerPick = {
 
   // [Local] 멤버 선택 화면에서 받은 프로젝트 파일로 시작 (새 PC)
   //   - 이 PC 에 그 프로젝트 자료가 없으면: 받은 파일로 바로 시작 (새 프로젝트로)
-  //   - 이미 있으면: 바꾸지 않고 안내 — 로그인한 뒤 [🤝 주고받기 > 📥 받은 파일 적용]으로 현행화 (Exchange)
+  //   - 이미 있으면: 바꾸지 않고 안내 — 로그인한 뒤 [🤝 주고받기 > 📥 받은 파일 반영]으로 현행화 (Exchange)
   _norm(s) { return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); },
   async startFromPackage(e) {
     await AppStore.loadLazy();
@@ -243,7 +243,7 @@ var WorkerPick = {
     if (!has) return this._replaceAll(it, pid);
     const box = this._box();
     if (box) {
-      box.innerHTML = `<div class="pkg-info">📥 ${escapeHtml(I18N.tf("이 PC 에 [{p}] 프로젝트가 이미 있습니다. 멤버를 골라 들어간 뒤 [🤝 주고받기 > 📥 받은 파일 적용]으로 이 파일({f})을 현행화하세요.", { p: it.name, f: file.name }))}</div>`;
+      box.innerHTML = `<div class="pkg-info">📥 ${escapeHtml(I18N.tf("이 PC 에 [{p}] 프로젝트가 이미 있습니다. 멤버를 골라 들어간 뒤 [🤝 주고받기 > 📥 받은 파일 반영]으로 이 파일({f})을 현행화하세요.", { p: it.name, f: file.name }))}</div>`;
       box.style.display = "block";
     }
   },

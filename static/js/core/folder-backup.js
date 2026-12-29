@@ -2,12 +2,12 @@
 // [SimpleL] 작업 폴더의 백업 · 복원 (FolderBackup) — 세 단계, 모두 작업 폴더 안 (브라우저를 비워도 남음)
 // -----------------------------------------------------------------------------
 //  ① 복원 지점: backups/<파일>_<yyyyMMddHHmmss>_<구분>.json — [+ 지금 복원 지점 만들기](구분 「수동백업」, 최근 SaveFolder.KEEP 개)
-//     + 받은 파일 적용 · 복원 · 초기화 · 가져오기처럼 한꺼번에 바꾸기 직전 자동(최근 SaveFolder.KEEP_AUTO 개). [저장]마다 사본은 남기지 않음
+//     + 받은 파일 반영 · 복원 · 초기화 · 가져오기처럼 한꺼번에 바꾸기 직전 자동(최근 SaveFolder.KEEP_AUTO 개). [저장]마다 사본은 남기지 않음
 //     [⏪ 복원] = 지금 것을 자동 복원 지점으로 남긴 뒤 그 내용을 화면에 넣고 저장 (되돌릴 수 있음)
 //  ② 지운 프로젝트: backups/deleted/<파일>_deleted_<시각>.json → [되살리기] = projects/ 로 다시
 //  ③ 작업 공간 전체 백업: backups/workspace/<시각>_작업공간.json (설정 · projects/ · 지운 프로젝트를 파일 하나로, 내려받기 가능)
 //     → [다시 만들기] 지금 폴더(지금 것은 먼저 전체 백업) 또는 빈 폴더에. 폴더를 잃었을 때 · 다른 PC 로 옮길 때도 같은 길
-//  화면: [관리 > 자료 관리 > 🕒 복원 지점] (BackupHistoryManager 가 작업 폴더를 쓰면 여기로 넘김), 멤버 선택 화면의 [전체 백업에서 다시 만들기]
+//  화면: [관리 > 자료 관리 > 🕒 복원 지점] (BackupHistoryManager 가 작업 폴더를 쓰면 여기로 넘김), 멤버 선택 화면의 [전체 백업에서 복원]
 // =============================================================================
 var FolderBackup = {
   WS_KIND: "IOSTAR_PM_WORKSPACE_BACKUP_v1",
@@ -89,11 +89,11 @@ var FolderBackup = {
         <td class="u-fs-xs fb-file">${escapeHtml(r.name)}</td>
         <td class="u-fs-xs">${escapeHtml(this._size(r.size))}</td>
         <td class="u-tc u-nowrap">
-          <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups", r.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button>
+          <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups", r.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
           <button class="btn btn-warning btn-sm" ${other ? `disabled title="${escapeAttr(I18N.t("다른 프로젝트의 복원 지점입니다. 그 프로젝트로 들어가서 복원하세요."))}"` : ""} data-click="FolderBackup.restore" data-click-args="${a}">⏪ ${escapeHtml(I18N.t("이 시점으로 복원"))}</button>
           <button class="btn btn-danger btn-sm" data-click="FolderBackup.remove" data-click-args="${a}">🗑️ ${escapeHtml(I18N.t("삭제"))}</button>
         </td></tr>`;
-    }, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 적용 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`, after: st => I18N.translateTree(st.tbody) });
+    }, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="6">${escapeHtml(I18N.t("아직 복원 지점이 없습니다. [+ 지금 복원 지점 만들기]로 만들고, 받은 파일 반영 · 복원처럼 한꺼번에 바꾸기 직전에는 자동으로 남습니다."))}</td></tr>`, after: st => I18N.translateTree(st.tbody) });
     if (I18N.translateTree) I18N.translateTree(tbody);
     await this.renderExtra();
   },
@@ -150,12 +150,12 @@ var FolderBackup = {
       VList.render(document.getElementById("fbDeletedBody"), dl, { key: d => d.name, row: d => `<tr>
         <td class="u-bold">${escapeHtml(this._when(d.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(d.m[1])}.json</td><td class="u-fs-xs">${escapeHtml(this._size(d.size))}</td>
         <td class="u-tc u-nowrap"><button class="btn btn-sm" data-btn="add" data-click="FolderBackup.revive" data-click-args="${UiEvents.args(d.name)}">♻️ ${escapeHtml(I18N.t("되살리기"))}</button>
-        <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/deleted", d.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("지운 프로젝트가 없습니다."))}</td></tr>` });
+        <button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/deleted", d.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("지운 프로젝트가 없습니다."))}</td></tr>` });
       const wl = await this._entries("backups/workspace", /^((\d{14})_작업공간)\.json$/);
       VList.render(document.getElementById("fbWsBody"), wl, { key: w => w.name, row: w => `<tr>
         <td class="u-bold">${escapeHtml(this._when(w.m[2]))}</td><td class="u-fs-xs fb-file">${escapeHtml(w.name)}</td><td class="u-fs-xs">${escapeHtml(this._size(w.size))}</td>
-        <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("내려받기"))}</button>
-        <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업으로 다시 만들기"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
+        <td class="u-tc u-nowrap"><button class="btn btn-primary btn-sm" data-click="FolderBackup.download" data-click-args="${UiEvents.args("backups/workspace", w.name)}">📥 ${escapeHtml(I18N.t("다운로드"))}</button>
+        <button class="btn btn-warning btn-sm" data-click="FolderBackup.rebuildFrom" data-click-args="${UiEvents.args(w.name)}">⏪ ${escapeHtml(I18N.t("이 백업에서 복원"))}</button></td></tr>`, empty: `<tr><td class="u-tc u-c-muted u-p-14" colspan="4">${escapeHtml(I18N.t("아직 전체 백업이 없습니다."))}</td></tr>` });
     } catch (e) { SaveFolder._warnFile("backup list", e); }
     Icons.apply(del); Icons.apply(wsc);
   },
@@ -198,7 +198,7 @@ var FolderBackup = {
       return name;
     } catch (e) { this._fail(e); return null; }
   },
-  // 폴더의 전체 백업으로 다시 만들기
+  // 폴더의 전체 백업에서 복원
   async rebuildFrom(name) {
     let b;
     try { const { f } = await this._file("backups/workspace", name); b = JSON.parse(await f.text()); } catch (e) { return this._fail(e); }
@@ -217,7 +217,7 @@ var FolderBackup = {
   async rebuild(b) {
     const n = Object.keys(b.files).filter(k => k.startsWith("projects/")).length;
     const here = this.on() && (await SaveFolder.state()) === "folder";
-    const c = await SyncUI.ask(I18N.t("📦 전체 백업으로 다시 만들기"), I18N.tf("{t} 에 만든 전체 백업 (프로젝트 {n}개 · 설정 · 지운 프로젝트)을 어디에 되살릴까요?", { t: b.createdAt || "", n }), [
+    const c = await SyncUI.ask(I18N.t("📦 전체 백업에서 복원"), I18N.tf("{t} 에 만든 전체 백업 (프로젝트 {n}개 · 설정 · 지운 프로젝트)을 어디에 되살릴까요?", { t: b.createdAt || "", n }), [
       here ? { id: "here", label: I18N.t("📁 지금 작업 폴더에 (지금 것은 먼저 전체 백업)"), cls: "btn-warning" } : null,
       { id: "other", label: I18N.t("📂 빈 폴더를 골라 그곳에"), cls: here ? "btn-secondary" : "btn-primary" },
       { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }].filter(Boolean));

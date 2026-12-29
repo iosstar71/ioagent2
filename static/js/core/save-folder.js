@@ -10,8 +10,8 @@
 //   - [저장]: 원본 파일에 씀 (저장마다 사본은 남기지 않음). 쓰기 전에 밖에서 바뀌었으면 덮어쓸지 · 다시 읽을지 물음
 //     약칭 · 프로젝트명이 바뀌어 파일 이름이 바뀌면 예전 파일은 backups/renamed/, 그 복원 지점은 새 이름으로
 //   - 폴더 바꾸기(connect): 새 폴더가 비었으면 옮겨 오기 · 지금 프로젝트만 · 빈 상태, 자료가 있으면 그 폴더 열기 · 지금 프로젝트 넣기
-//   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 원본 파일은 칩 메뉴의 [마스터 파일 내려받기]
-//   - 받은 파일 · 보낼 파일(exchange 표시)은 projects/ 에 있어도 목록에 넣지 않음 — [받은 파일 적용]으로 씀
+//   - 폴더를 쓸 수 없는 브라우저 · 태블릿: 브라우저에만 저장, 원본 파일은 칩 메뉴의 [마스터 파일 다운로드]
+//   - 받은 파일 · 보낼 파일(exchange 표시)은 projects/ 에 있어도 목록에 넣지 않음 — [받은 파일 반영]으로 씀
 //  화면(머리줄 칩 · 안내 줄)은 WorkFile
 // =============================================================================
 var SaveFolder = {
@@ -315,7 +315,7 @@ var SaveFolder = {
       if (r === null) this.paused = true;
     } catch (e) {
       console.error("[SaveFolder] sync", e);
-      if (e && e.name === "NotFoundError") this.lost = true;   // 멤버 선택 화면에 [다른 폴더 고르기] · [전체 백업에서 다시 만들기]
+      if (e && e.name === "NotFoundError") this.lost = true;   // 멤버 선택 화면에 [다른 폴더 고르기] · [전체 백업에서 복원]
     }
   },
   // 폴더 → 브라우저 (t = FolderTask 작업: 진행 표시 · 취소. 파일과 파일 사이에서 멈출 수 있고, 멈춰도 폴더는 그대로)
@@ -372,7 +372,7 @@ var SaveFolder = {
     if (cur) await this._pull(ws, cur);
     else if (!next.some(p => p.id === ProjectContext.current)) ProjectContext.set(DEF);
     if (dups.length) msgs.push(I18N.tf("같은 프로젝트의 파일이 둘 이상 있습니다 — 하나만 두세요: {f}", { f: dups.join(", ") }));
-    if (files.skipped.length) msgs.push(I18N.tf("projects/ 의 받은 파일 · 보낼 파일 {n}개는 목록에 넣지 않음 ([받은 파일 적용]으로 쓰세요)", { n: files.skipped.length }));
+    if (files.skipped.length) msgs.push(I18N.tf("projects/ 의 받은 파일 · 보낼 파일 {n}개는 목록에 넣지 않음 ([받은 파일 반영]으로 쓰세요)", { n: files.skipped.length }));
     if (files.unread.length) msgs.push(I18N.tf("읽지 못한 파일 (손상 또는 프로젝트 파일이 아님 — 그 프로젝트는 이 브라우저의 사본으로 엽니다): {f}", { f: files.unread.join(", ") }));
     if (msgs.length) setTimeout(() => showToast(I18N.tf("📁 작업 폴더 {f}: {m}", { f: this.label(), m: msgs.join(" · ") }), dups.length || files.unread.length ? "warning" : undefined), 1500);
   },
@@ -654,7 +654,7 @@ var SaveFolder = {
       try { await bdir.removeEntry(n); } catch (e) { console.warn("[SaveFolder] rename point", e); }
     }
   },
-  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (폴더 바꾸기 · 전체 백업으로 다시 만들기 때 — 자동 복원 지점으로 셈)
+  // 덮어쓰기 전 파일 → backups/<이름>_<시각>.json (폴더 바꾸기 · 전체 백업에서 복원 때 — 자동 복원 지점으로 셈)
   async _backupOld(ws, dir, name) {
     const old = await this._fileOf(dir, name);
     if (!old) return;

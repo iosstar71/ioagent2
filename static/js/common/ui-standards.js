@@ -34,9 +34,9 @@ var ButtonStandard = {
     if (has(/삭제|초기화|✕|×|🗑️|비우기|Delete|Reset|Clear|delete|remove|clearAll/) && !/선택 해제/.test(text)) return "danger";
     if (has(/잠금|Lock/)) return "warn";
     if (/취소|닫기|작업자 선택으로|멤버 선택으로|Cancel|Close|Back to/i.test(text)) return "cancel";
-    if (/저장|작성 완료|적용|작업자 선택|멤버 선택|확인|변경$|전송|완료$|Save|Apply|Login|Complete|Send|Done|^OK$/i.test(text)) return "save";
+    if (/저장|작성 완료|적용|반영|작업자 선택|멤버 선택|확인|변경$|전송|완료$|Save|Apply|Login|Complete|Send|Done|^OK$/i.test(text)) return "save";
     if (/새로고침|동기화|다시 불러|재계산|다시 계산|재채번|다시 매기기|재확인|재연결|연결 테스트|자동반영|자동보정|채우기|옮기기|맞추기|Refresh|Sync|Recalc|Renumber|Reconnect|Test Connection|Auto-/i.test(text)) return "refresh";
-    if (/^[➕+＋]|추가|등록|생성|작성|게시|Add|Register|Generate|Post|New/i.test(text)) return "add";
+    if (/^[➕+＋]|추가|등록|만들기|작성|게시|Add|Register|Generate|Post|New/i.test(text)) return "add";
     if (/이동|보기|열기|바로가기|미리보기|📍|도움말|◀|▶|Go to|View|Open|Preview|Help/i.test(text)) return "nav";
     if (/설정|회의록|Settings|Minutes/i.test(text)) return "nav";
     if (/전체 선택|선택 해제|수정|편집|✏️|PPT|Select|Edit/i.test(text)) return "neutral";
@@ -57,7 +57,7 @@ var ButtonStandard = {
       }
       if (btn.getAttribute("data-btn-styled") === "1") return;
       // 내려받기 · 올리기 단추는 모양을 data-btn 표준 하나로 (개별 색 클래스 제거)
-      if (/-(down|up)$/.test(type) && /📥|📤|내려받기|올리기|다운로드|업로드/.test(btn.textContent)) ["btn-success", "btn-warning", "btn-outline", "btn-primary", "btn-secondary", "btn-info"].forEach(c => btn.classList.remove(c));
+      if (/-(down|up)$/.test(type) && /📥|📤|다운로드|업로드/.test(btn.textContent)) ["btn-success", "btn-warning", "btn-outline", "btn-primary", "btn-secondary", "btn-info"].forEach(c => btn.classList.remove(c));
       // 기능 색상이 적용되도록 개별 인라인 색상 지정 제거 (크기·여백은 유지)
       this.STYLE_PROPS.forEach(p => btn.style.removeProperty(p));
       btn.setAttribute("data-btn-styled", "1");

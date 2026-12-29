@@ -14,21 +14,21 @@ var WbsCols = {
     { k: "level", label: "레벨", aliases: ["레벨 / 단계이동", "level", "lvl", "단계레벨", "계층", "레벨15"], num: true, excel: 8, sheet: { w: 60, xw: 8, type: "level" } },
     { k: "system", label: "서브시스템", aliases: ["서브시스템 (l1)", "서브시스템(l1)", "서브시스템명", "시스템", "파트", "system", "subsystem"], excel: 16, sheet: { w: 110, xw: 14, type: "system" } },
     { k: "name", label: "Task", aliases: ["작업명", "Task명", "태스크명", "task", "name", "과업명", "작업내용", "내용", "제목", "taskname"], excel: 34, sheet: { w: 260, xw: 36 } },
-    { k: "weight", label: "가중치(%)", aliases: ["weight"], num: true, excel: 12, value: t => (WbsCols._auto() && (parseInt(t.level, 10) || 1) > 2 ? "" : t.weight) },
-    { k: "importance", label: "중요도", excel: 12 },
+    // 최하위 Task 의 점수 (자동 보정 모드, 빈 칸 = 1). 상위 Task 는 비움
+    { k: "weightScore", label: "가중치 점수", aliases: ["점수", "weightscore"], excel: 12, value: t => (t.isLeaf && (parseInt(t.level, 10) || 1) > 2 ? WBSEngine.scoreOf(t) : ""),
+      sheet: { w: 80, xw: 12, type: "weight", aliases: ["가중치", "weight"] } },
     { k: "reqId", label: "요구사항 ID", aliases: ["요구사항id", "req id", "reqid", "req", "요구사항", "REQ ID"], excel: 16, sheet: { w: 110, xw: 15 } },
     { k: "pStart", label: "계획 시작", aliases: ["계획시작일", "계획시작", "계획 시작일", "pstart", "시작일", "planstart"], excel: 16, sheet: { w: 105, xw: 13, type: "date" } },
     { k: "pEnd", label: "계획 종료", aliases: ["계획종료일", "계획종료", "계획 종료일", "pend", "종료일", "planend"], excel: 16, sheet: { w: 105, xw: 13, type: "date" } },
     { k: "aStart", label: "실제 시작", aliases: ["실제 시작일", "실제시작일", "실제시작", "실적시작일", "실적시작", "실적 시작일", "astart", "actualstart"], excel: 16, sheet: { w: 105, xw: 13, type: "date" } },
     { k: "aEnd", label: "실제 종료", aliases: ["실제 종료일", "실제종료일", "실제종료", "실적종료일", "실적종료", "실적 종료일", "aend", "actualend"], excel: 16, sheet: { w: 105, xw: 13, type: "date" } },
-    { k: "pProg", label: "계획(%)", aliases: ["계획진척율", "계획진척률", "계획", "pprog"], num: true, excel: 11 },
     { k: "aProg", label: "실적(%)", aliases: ["실적진척율", "실적진척률", "실적", "진척률", "진도율", "progress", "aprog"], num: true, excel: 11, sheet: { w: 70, xw: 10, type: "prog" } },
     { k: "owner", label: "담당자", aliases: ["담당", "작업자", "owner"], excel: 14, value: t => Who.name(t.owner), sheet: { w: 90, xw: 13 } },
     { k: "output", label: "산출물", aliases: ["산출물 / 조치계획", "산출물/조치계획", "산출물/조치", "조치계획", "비고", "산출물조치", "산출물조치계획", "deliverable", "output"], excel: 24, sheet: { w: 150, xw: 24 } },
     { k: "pred", label: "선행 Task", aliases: ["선행task", "선행", "선행 작업", "선행작업", "predecessor", "pred"], excel: 16, sheet: { w: 105, xw: 14 } },
-    // 최하위 Task 가중치 점수 (자동 보정 모드) — 엑셀 왕복에서 빠지지 않게 (빈 칸 = 1). 상위 Task 는 비움
-    { k: "weightScore", label: "가중치 점수", aliases: ["점수", "weightscore"], excel: 12, value: t => (t.isLeaf && (parseInt(t.level, 10) || 1) > 2 ? WBSEngine.scoreOf(t) : ""),
-      sheet: { w: 80, xw: 12, type: "weight", label: "가중치", aliases: ["가중치", "weight"] } },
+    // 여기부터는 엑셀 편집(붙여넣기)에 없는 칸 — 내려받은 엑셀에서도 맨 뒤 (앞쪽은 SHEET 와 같은 순서 · 같은 이름)
+    { k: "weight", label: "가중치(%)", aliases: ["weight"], num: true, excel: 12, value: t => (WbsCols._auto() && (parseInt(t.level, 10) || 1) > 2 ? "" : t.weight) },
+    { k: "pProg", label: "계획(%)", aliases: ["계획진척율", "계획진척률", "계획", "pprog"], num: true, excel: 11 },
     // L2(단계) Task 가 연결된 표준 단계 — 엑셀 왕복에서 빠지지 않게 이름으로 쓰고, 읽을 때 key 로 (WBSEngine.fillPhaseKeys)
     { k: "phaseKey", label: "표준 단계", aliases: ["표준단계", "단계 매핑", "phasekey"], excel: 14, value: t => ((parseInt(t.level, 10) || 1) === 2 ? ((WBSEngine.phaseOfL2(t) || {}).name || "") : "") },
     { k: "bStart", label: "Baseline 시작일", excel: 16 },

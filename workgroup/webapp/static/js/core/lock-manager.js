@@ -4,7 +4,7 @@
 //  체크아웃 = 편집 시작(잠금) · 체크인 = 저장하고 잠금 해제 · 체크아웃 취소 = 변경 버리고 해제 · 강제 해제 = PM · 관리자
 //  범위: 서브시스템의 WBS · 요구사항 · 산출물 · VOC (주간보고 · 회의록 · 공지 · 소통은 지금처럼 문서별 동시수정 검사)
 //  주기 통신 없음: 잠금 현황은 불러오기 · 저장 · 체크아웃/체크인 · [🔄 상태 확인] 때 서버가 함께 알려 줌
-//  저장이 막히면(423): 내 변경 백업 받기 / 보류(브라우저에 보관, 잠기지 않은 변경만 저장) / 버리고 최신 받기
+//  저장이 막히면(423): 내 변경 백업 다운로드 / 보류(브라우저에 보관, 잠기지 않은 변경만 저장) / 버리고 최신 받기
 //  다시 체크아웃할 때 그 사이 다른 사람이 바꿨으면 3자 비교(받았던 때 · 다른 사람 결과 · 내 것)로 합침
 //  서버 규칙: server/locks.py · 설정: conf/app.ini [lock] · Enterprise 확장: docs/ENTERPRISE_ROADMAP.md
 // =============================================================================
@@ -188,7 +188,7 @@ var LockManager = {
     const rest = this._without(changes, systems);
     if (!others.length) {
       const c = await SyncUI.ask("📝 체크아웃 필요", `${free.join(", ")} 은(는) 체크아웃하지 않아 저장하지 않았습니다.\n체크아웃(편집 잠금)하고 저장할까요? 다른 사람이 그 사이 저장했으면 비교 화면을 보여 줍니다.`,
-        [{ id: "co", label: "📝 체크아웃하고 저장", cls: "btn-primary" }, { id: "backup", label: "💾 내 변경 백업 받기", cls: "btn-secondary" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
+        [{ id: "co", label: "📝 체크아웃하고 저장", cls: "btn-primary" }, { id: "backup", label: "💾 내 변경 백업 다운로드", cls: "btn-secondary" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
       if (c === "backup") this.downloadMine(free);
       if (c !== "co") { SyncManager.setStatus("저장 안 됨 (체크아웃 필요)", "warn"); return { ok: false, locked: true }; }
       const ok = await this.checkout(free, { reload: false, quiet: true });
@@ -198,8 +198,8 @@ var LockManager = {
     const lines = others.map(s => { const l = byScope[s]; return `• ${s} — ${l.name || l.empNo} 님이 ${this.hm(l.since)}부터 편집 중 (마지막 활동 ${this.hm(l.lastAt)})`; }).join("\n");
     const cnt = Object.keys(changes).reduce((a, k) => a + Object.keys(changes[k].parts).filter(p => others.includes(p)).length, 0);
     const c = await SyncUI.ask("⛔ 다른 사람이 체크아웃 중 — 저장할 수 없습니다", `${lines}\n\n내 변경: ${cnt}개 단위 (저장되지 않음). 어떻게 할까요?\n· 보류: 내 변경을 이 브라우저에 보관하고(새로고침해도 남음) 잠기지 않은 변경만 저장합니다. 그 사람이 체크인한 뒤 체크아웃하면 비교 화면에서 합칩니다.`,
-      [{ id: "hold", label: "⏸ 보류 (나머지만 저장)", cls: "btn-primary" }, { id: "backup", label: "💾 내 변경 백업 받기", cls: "btn-secondary" },
-       { id: "discard", label: "🗑 내 변경 버리고 최신 받기", cls: "btn-danger" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
+      [{ id: "hold", label: "⏸ 보류 (나머지만 저장)", cls: "btn-primary" }, { id: "backup", label: "💾 내 변경 백업 다운로드", cls: "btn-secondary" },
+       { id: "discard", label: "🗑 내 변경 버리고 새로고침", cls: "btn-danger" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
     if (c === "backup") { this.downloadMine(others); this.hold(others); }
     if (c === "hold") this.hold(others);
     if (c === "discard") {

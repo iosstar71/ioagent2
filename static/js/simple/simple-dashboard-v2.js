@@ -341,7 +341,7 @@ var SimpleDashboardV2 = {
     const reqDelayed = reqs.filter(r => {
       if (Metrics.isDone(r) || Metrics.isHold(r)) return false;
       const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id);
-      return linked.some(t => this._isWbsDelayed(t, refDate));
+      return linked.some(t => Metrics.reqLateTask(t, refDate));
     });
 
     const vocs = (Array.isArray(vocData) ? vocData : [])
@@ -362,7 +362,7 @@ var SimpleDashboardV2 = {
 
     const delayItems = [];
     reqDelayed.forEach(r => {
-      const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id && this._isWbsDelayed(t, refDate));
+      const linked = wbsAll.filter(t => t && t.isLeaf !== false && t.reqId === r.id && Metrics.reqLateTask(t, refDate));
       const earliest = linked.map(t => t.pEnd).filter(Boolean).sort()[0] || "";
       const diff = earliest ? this._diffDays(earliest, refDate) : null;
       delayItems.push({

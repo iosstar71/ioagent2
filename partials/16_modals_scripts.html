@@ -95,17 +95,17 @@
 </template>
 
 <!--#sa-->
-  <!-- [SimpleL] 받은 파일 적용 (modules/dataio/exchange.js) -->
+  <!-- [SimpleL] 받은 파일 반영 (modules/dataio/exchange.js) -->
   <input type="file" id="xchInput" hidden accept=".json" data-change="Exchange.onFile" data-change-args='["$event"]'>
   <input type="file" id="fbWsInput" hidden accept=".json" data-change="FolderBackup.onFile" data-change-args='["$event"]'>
   <div class="modal-overlay" id="xchModal">
     <div class="modal xch-modal">
-      <div class="card-title"><span>📥 받은 파일 적용</span><button class="btn btn-secondary btn-sm" data-click="Exchange.close">닫기</button></div>
+      <div class="card-title"><span>📥 받은 파일 반영</span><button class="btn btn-secondary btn-sm" data-click="Exchange.close">닫기</button></div>
       <div id="xchBody"></div>
-      <div class="pm-hint">적용하기 전에 지금 상태를 복원 지점으로 남깁니다. 고른 서브시스템만 내 마스터에 현행화하고, 받은 파일로 통째로 바꾸지 않습니다.</div>
+      <div class="pm-hint">반영하기 전에 지금 상태를 복원 지점으로 남깁니다. 고른 서브시스템만 내 마스터에 현행화하고, 받은 파일로 통째로 바꾸지 않습니다.</div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
         <button class="btn btn-secondary btn-sm" data-click="Exchange.close">취소</button>
-        <button class="btn btn-primary btn-sm" data-click="Exchange.apply">✅ 적용</button>
+        <button class="btn btn-primary btn-sm" data-click="Exchange.apply">✅ 반영</button>
       </div>
     </div>
   </div>
@@ -137,6 +137,7 @@
         <span class="bk-hint" id="mpFile"></span>
       </div>
       <div class="mp-impact" id="mpImpact" hidden></div>
+      <div id="mpKeep" hidden></div>
       <div class="table-container u-maxh-none">
         <table class="m-table">
           <thead><tr><th class="u-tc lw-44">반영</th><th>자료</th><th class="u-tr lw-80">파일 행</th><th class="u-tr lw-90">반영할 행</th><th class="u-tr lw-150">제외할 행</th><th class="lw-300">반영 방법</th></tr></thead>
@@ -207,7 +208,7 @@
       </div>
       <div class="attach-target" id="attachTarget"></div>
       <div class="attach-drop" id="attachDrop">
-        <div><b>여기에 파일을 끌어다 놓거나</b> <button class="btn btn-primary btn-sm" data-click="AttachManager.pick">📤 파일 선택</button></div>
+        <div><b>여기에 파일을 끌어다 놓거나</b> <button class="btn btn-primary btn-sm" data-click="AttachManager.pick">📤 파일 업로드</button></div>
         <div class="attach-policy" id="attachPolicy"></div>
         <div class="attach-status" id="attachStatus"></div>
         <input type="file" id="attachFileInput" multiple style="display:none;" data-change="AttachManager.onPicked" data-change-args='["$this"]'>
@@ -228,7 +229,7 @@
   <div class="modal-overlay" id="bulkDeliverableModal">
     <div class="modal u-mw-580">
       <div class="card-title">
-        <span>⚡ 표준 산출물 자동생성</span>
+        <span>⚡ 표준 산출물 만들기</span>
         <button class="btn btn-secondary btn-sm" data-click="closeBulkDeliverableModal">닫기</button>
       </div>
       <p class="u-mb-12 u-c-sub u-fs-sm">[프로젝트 설정 &gt; 산출물]의 단계별 표준 산출물을 서브시스템 · 제출 차수별로 만듭니다. 이미 있는 산출물은 그대로 둡니다.</p>
@@ -296,7 +297,7 @@
       </div>
       <div class="u-flex u-jc-end u-gap-8">
         <button class="btn btn-secondary btn-sm" data-click="closeCustomSdlcModal">취소</button>
-        <button class="btn btn-primary btn-sm" data-click="saveCustomSdlcFromModal">💾 저장</button>
+        <button class="btn btn-primary btn-sm" data-click="saveCustomSdlcFromModal">✅ 적용</button>
       </div>
     </div>
   </div>
@@ -309,6 +310,7 @@
         <span>⚠️ 작업 확인</span>
       </div>
       <p class="u-mb-18 u-c-main u-fs-base u-lh-15" id="confirmDialogMessage"></p>
+      <div id="confirmDialogExtra" hidden></div>
       <div class="u-flex u-jc-end u-gap-8">
         <button class="btn btn-secondary btn-sm" id="confirmDialogCancelBtn" data-click="closeConfirmDialog" data-click-args='[false]'>취소</button>
         <button class="btn btn-danger btn-sm" id="confirmDialogOkBtn" data-click="closeConfirmDialog" data-click-args='[true]'>확인</button>
@@ -325,8 +327,8 @@
           <select id="wseScope" class="wse-scope-sel" title="편집할 서브시스템 — 고른 서브시스템만 바뀝니다" data-change="WbsSheetEditor.setScope" data-change-args='["$value"]'></select>
         </div>
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
-          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="WbsSheetEditor.downloadExcel" title="지금 내용을 엑셀로 받아 고친 뒤 이 화면에 다시 붙여넣을 수 있습니다">📥 엑셀로 받기</button>
-          <button type="button" class="btn btn-sm" id="wseCols" data-click="WbsSheetCols.open" title="쓰는 엑셀 양식과 같은 열 순서로 — 화면 · 붙여넣기 · 복사 · 엑셀로 받기에 함께 쓰임 (나만)">🔀 열 순서</button>
+          <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="WbsSheetEditor.downloadExcel" title="지금 내용을 엑셀로 받아 고친 뒤 이 화면에 다시 붙여넣을 수 있습니다">📥 엑셀 다운로드</button>
+          <button type="button" class="btn btn-sm" id="wseCols" data-click="WbsSheetCols.open" title="쓰는 엑셀 양식과 같은 열 순서로 — 화면 · 붙여넣기 · 복사 · 엑셀 다운로드에 함께 쓰임 (나만)">🔀 열 순서</button>
           <button type="button" class="btn btn-sm" id="wseReplace" data-click="WbsSheetEditor.armReplace" title="다음 붙여넣기 한 번으로 이 서브시스템 WBS 를 통째로 바꿉니다">♻️ 붙여넣어 통째로 바꾸기</button>
           <button type="button" class="btn btn-sm" id="wseUndo" data-click="WbsSheetEditor.undo" title="Ctrl+Z · 20번까지">↶ 실행 취소</button>
           <button type="button" class="btn btn-sm" id="wseTidy" data-click="WbsSheetEditor.tidy" title="순서와 레벨대로 번호 · 상위 일정 · 진척률을 정리해 이 창에서 보여 줍니다 (실제 WBS 는 [반영]을 눌러야 바뀜)">📐 레벨 · WBS 정리</button>
@@ -515,6 +517,7 @@
   <script src="static/js/modules/wbs/wbs-detail.js"></script>
   <script src="static/js/modules/wbs/wbs-sheet-rows.js"></script>
   <script src="static/js/modules/wbs/wbs-sheet-cols.js"></script>
+  <script src="static/js/modules/wbs/wbs-keep.js"></script>
   <script src="static/js/modules/wbs/wbs-sheet-editor.js"></script>
   <script src="static/js/modules/wbs/wbs-sheet-view.js"></script>
   <script src="static/js/common/record-panel.js"></script>
@@ -557,7 +560,7 @@
       <div class="modal-footer u-flex u-jc-between u-ai-center u-pad-10-18 u-bdt-1-solid-line u-bg-page u-r-0-0-10-10">
         <span class="u-fs-115 u-c-muted-x">💡 원하는 보고서를 선택 후 복사 버튼을 누르면 요약 및 현안 내용이 현재 주차로 즉시 복사됩니다.</span>
         <div class="u-flex u-gap-8">
-          <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 선택 보고서 내용 복사</button>
+          <button class="btn btn-primary btn-sm u-bold" data-click="WeeklyReportManager.copyHistoryToCurrent">📋 이 보고서 내용을 이번 주로 복사</button>
           <button class="btn btn-secondary btn-sm" data-click="WeeklyReportManager.closeHistoryModal">닫기</button>
         </div>
       </div>

@@ -109,9 +109,11 @@ var Metrics = {
     return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), initial: v.length - added, added };
   },
   // 요구사항별 진척 (한 서브시스템): 요구사항 하나는 위에서부터 처음 맞는 한 상태에만 — 삭제는 세지 않음
-  //  완료(요구사항 상태) → 보류(요구사항 상태) → none 연결 Task 없음 → late 계획 종료일이 지났는데 안 끝난 Task 있음 → prog 시작한 Task 있음 → ready
+  //  완료(요구사항 상태) → 보류(요구사항 상태) → none 연결 Task 없음 → late 지연 Task 있음 (WBS 와 같은 지연 — reqLateTask) → prog 시작한 Task 있음 → ready
   //  p · a: 연결된 Task 의 가중 평균 (없으면 null), unlinked: (살아 있는) 요구사항에 연결되지 않은 Task 수
   REQ_STATES: ["late", "prog", "ready", "hold", "done", "none"],
+  // 요구사항을 지연으로 만드는 Task = WBS 의 지연 (계획보다 기준 이상 뒤처짐 · 종료일 지남) — 지연·이슈 · 단계별 진척 · PPT 가 같은 건수 (2026-12-29 사용자)
+  reqLateTask(t, refDate) { return !!t && WBSEngine.getTaskStatus(t, refDate).code === "delayed"; },
   reqProgress(reqs, leaves, refDate) {
     const live = (reqs || []).filter(r => r && !this.isDel(r)), by = new Map(live.map(r => [r.id, []]));
     let unlinked = 0;
@@ -120,7 +122,7 @@ var Metrics = {
     const rows = live.map(req => {
       const ts = by.get(req.id);
       const state = this.REQ_DONE.indexOf(req.status) !== -1 ? "done" : this.isHold(req) ? "hold" : !ts.length ? "none"
-        : ts.some(t => (parseFloat(t.aProg) || 0) < 100 && t.pEnd && refDate && t.pEnd < refDate) ? "late"
+        : ts.some(t => this.reqLateTask(t, refDate)) ? "late"
         : ts.some(t => (parseFloat(t.aProg) || 0) > 0 || t.aStart) ? "prog" : "ready";
       return Object.assign({ req, state, n: ts.length }, part(ts));
     });

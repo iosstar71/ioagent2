@@ -294,7 +294,7 @@ var TodoCenter = {
               </div>
               ${list.length ? `<ul class="todo-list">${list.map(row).join("")}</ul>`
                 : `<div class="todo-empty">${this.filter === "done" ? "완료한 할 일이 없습니다." : "등록한 할 일이 없습니다. 위에 입력하거나, 오른쪽 확인할 일에서 [할 일로 담기]를 누르세요."}</div>`}
-              ${all.some(t => t.done) ? `<div class="todo-foot"><button type="button" class="btn btn-xs" data-btn="neutral" data-click="TodoCenter.clearDone">완료 항목 지우기</button><span>내 할 일은 본인만 볼 수 있습니다.</span></div>` : `<div class="todo-foot"><span>내 할 일은 본인만 볼 수 있습니다.</span></div>`}
+              ${all.some(t => t.done) ? `<div class="todo-foot"><button type="button" class="btn btn-xs" data-btn="neutral" data-click="TodoCenter.clearDone">완료 항목 삭제</button><span>내 할 일은 본인만 볼 수 있습니다.</span></div>` : `<div class="todo-foot"><span>내 할 일은 본인만 볼 수 있습니다.</span></div>`}
             </div>
           </section>
           <section class="card todo-panel wr-sec-card${openAuto ? "" : " is-collapsed"}" data-fold-group="mw" data-fold-key="mw:auto">

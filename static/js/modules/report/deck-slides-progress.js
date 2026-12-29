@@ -434,7 +434,7 @@ Object.assign(ExecDeck.SLIDES, {
     const end = drawTable(els, 0.36, 1.00, [["도메인", 1.25, "l"], ["파트", 1.20, "l"], ["전체", cw], ["완료", cw], ["진행", cw], ["지연", cw], ["진행전", cw]]
       .concat(hold ? [["보류", cw]] : [], [["계획", 0.84], ["실적", 0.84], ["Task 없는 요구사항", 1.0], ["요구사항 없는 Task", 0.98]]), list.map(row), 0.32,
       { groups: [["구분", 2], ["요구사항 상태 (건)", hold ? 6 : 5], ["진척률", 2], ["연결 안 된 것", 2]], label: "요구사항별 진척 현황" });
-    els.push(T(0.36, end + 0.08, W - 0.72, 0.36, [p("※ 지연 = 계획 종료일이 지났는데 끝나지 않은 Task 가 있는 요구사항 · 진척률 = 요구사항에 연결된 Task 만 계산", TYPO.CAP, { color: CLR.SUB })]));
+    els.push(T(0.36, end + 0.08, W - 0.72, 0.36, [p("※ 지연 = 연결된 Task 가 WBS 에서 지연인 요구사항 (종료일 지남 · 계획보다 뒤처짐) · 진척률 = 요구사항에 연결된 Task 만 계산", TYPO.CAP, { color: CLR.SUB })]));
     addSlide({ name: "요구사항별 진척", els });
   }
 });

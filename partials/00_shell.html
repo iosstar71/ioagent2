@@ -119,7 +119,7 @@
         <div class="local-start">
           <input type="file" id="localStartInput" style="display:none;" accept=".json,.xlsx" data-change="WorkerPick.startFromPackage" data-change-args='["$event"]'>
           <div class="login-util-row">
-            <button type="button" class="login-util-btn" data-click="UiH.clickEl" data-click-args='["localStartInput"]'>📥 프로젝트 파일 불러오기</button>
+            <button type="button" class="login-util-btn" data-click="UiH.clickEl" data-click-args='["localStartInput"]'>📥 프로젝트 파일 가져오기</button>
             <a class="login-util-btn" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
           </div>
           <div id="localPkgChoice" class="pkg-choice" style="display:none;"></div>
@@ -251,7 +251,7 @@
 <!--#sa-->
     <!-- [Local] 프로젝트 파일(최신 자료 파일) 다운로드 · 가져오기 — 자주 쓰므로 상단에 -->
     <div class="g-menu-wrap">
-      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="보낼 파일 만들기 · 받은 파일 적용">🤝 주고받기 ▾</button>
+      <button type="button" class="btn btn-sm g-pkg-btn" id="gPkgBtn" data-click="LocalPkg.toggle" data-click-stop="1" title="보낼 파일 만들기 · 받은 파일 반영">🤝 주고받기 ▾</button>
       <div class="g-menu g-menu-right g-pkg-menu" id="gPkgMenu" hidden></div>
     </div>
 <!--#/sa-->

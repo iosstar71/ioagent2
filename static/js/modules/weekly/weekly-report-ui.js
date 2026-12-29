@@ -184,7 +184,7 @@ Object.assign(WeeklyReportManager, {
       <td class="u-tc">${status}</td>
       <td class="u-tc">${r ? `${(r.currentWeekTasks || []).length} / ${(r.nextWeekTasks || []).length}` : "-"}</td>
       <td class="u-fs-xs">${escapeHtml(r ? (r.updatedAt || "-") : "-")}</td>
-      <td class="u-tc"><button class="btn btn-xs" data-btn="${r ? "nav" : "add"}" data-click="WeeklyReportManager.openUnit" data-click-args="${arg}" data-click-stop="1" title="${r ? "저장된 보고서 보기" : "이 단위의 주간보고를 생성합니다 (WBS 기준 자동 편성)"}">${r ? "보기" : "📝 생성"}</button></td>
+      <td class="u-tc"><button class="btn btn-xs" data-btn="${r ? "nav" : "add"}" data-click="WeeklyReportManager.openUnit" data-click-args="${arg}" data-click-stop="1" title="${r ? "저장된 보고서 보기" : "이 단위의 주간보고를 만듭니다 (WBS 기준 자동 편성)"}">${r ? "보기" : "📝 만들기"}</button></td>
     </tr>`;
   },
 
@@ -632,7 +632,7 @@ Object.assign(WeeklyReportManager, {
 
       <div class="u-mt-14 u-tc">
         <button class="btn btn-primary btn-sm u-bold wr-btn-wide" data-click="WeeklyReportManager.copyHistoryToCurrent" data-click-args="${UiEvents.args(this.selectedHistoryIdx)}">
-          📋 위 [${escapeHtml(r.weekLabel)}] 보고서 내용을 이번 주로 복사 적용하기
+          📋 [${escapeHtml(r.weekLabel)}] 보고서 내용을 이번 주로 복사
         </button>
       </div>
     `;

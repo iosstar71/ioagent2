@@ -82,16 +82,17 @@
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`DefectList` `PatchList` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
 | **표 편집 공통 모듈** (고르기 · 복사 · 우클릭 메뉴 · 단축키 · 칸 이동) — 새 표는 `GridSelect.register` 만, 마우스 · 키 · 메뉴 코드를 따로 만들지 않음 | `core/grid-select.js` (`GridSelect` — `MENU` · `able` · `act`), 목록의 행 넣기 · 삭제 · 채우기 · 실행 취소 `core/grid-paste-rows.js` (`GridPaste._begin/_end` · `RowDiff`, 행 기능 없는 표 `rowOps: false`), 붙여넣기 · NEW/EDIT/DUP `core/grid-paste.js` · `grid-paste-view.js`, 시험 `tools/tests/e2e/grid_check.js` |
 | WBS 엑셀 편집 창 (서브시스템 하나 · 레벨 · WBS 정리 → 반영) | 자료 `modules/wbs/wbs-sheet-editor.js` (`tidy` · `needsTidy` · `_commitApply`), 줄 묶음 계산 `wbs-sheet-rows.js` (`WbsSheetRows`), 사람마다 정한 열 순서 · 머리글 맞추기 `wbs-sheet-cols.js` (`WbsSheetCols` — 열을 자리 번호로 쓰지 말고 칸 이름으로), 화면 `wbs-sheet-view.js` |
+| 붙인 값과 지금 값이 다를 때 유지 · 덮어쓰기 고르기 (붙여넣기 · 올리기 공통) · 내려받는 열 순서 | 고르기 `modules/wbs/wbs-keep.js` (`WbsKeep.kinds` 규칙 · `settle` 맞추기 · `html` 창), 열 `ExcelSync.outCols` → `WbsSheetCols.outCols`, 미리 보기의 같은 줄 판정 `ExcelSync.sameLine` |
 | 공식 종합보고서 (착수 · 중간 · 완료) 목차 · 제목 · 새 절 | 목차 · 설정 화면 `modules/report/milestone-outline.js` (`MilestoneDeck.OUTLINE` · `CATALOG`), 기본 장 `milestone-slides.js` (`MilestoneDeck.BASE`), 새 절 · 목차 장 `milestone-sections.js` (`MilestoneDeck.EXTRA`, 직접 작성 칸 `K.man(열쇠, 작성 예)`), 그리기 도구 · 조립 `milestone-deck.js` (`_tools` · `build`) |
 | PPT 표 (글자 자르지 않음 · 행 높이 = 글자 높이 · 넘으면 (계속) 장) | `modules/report/exec-deck.js` (`table` · `cellNeed` · `splitParas` · `rowMin` · `fitRows`), 주간보고 `deck-kit.js` (`ExecDeck._kit` 의 `drawTable` · `addSlide`), 종합보고서 `milestone-deck.js` (`drawTable` · `expandCont`) |
-| 화면별 [장표 내보내기] (목록 → PPT) | 정의 `simple/simple-enhancements.js` (`SLIDE_TABLES` — 제목 · 요약 · 열 · 행), 그리기 `ExecDeck.buildTable` (`deck-kit.js`), 긴 칸 나누기 `_splitTall` · 요약 칸 `_brief` |
+| 화면별 [장표 다운로드] (목록 → PPT) | 정의 `simple/simple-enhancements.js` (`SLIDE_TABLES` — 제목 · 요약 · 열 · 행), 그리기 `ExecDeck.buildTable` (`deck-kit.js`), 긴 칸 나누기 `_splitTall` · 요약 칸 `_brief` |
 | 보고서 주차 자료 (한 곳 — PPT · 보기 · HTML · 메일 · 보고 화면) | `modules/report/report-data.js` (`ReportData.week` — 보고서 파일이 주차 · 저장본을 따로 모으면 구조 검사 실패) |
 | 엑셀 한 줄 읽기 (모든 올리기 — 없는 열 · 내보내지 않는 칸은 지금 값을 이어 받음) | `modules/dataio/excel-import.js` (`ExcelSync._rowReader`) — 다 읽은 뒤 `read.finish()`(이름만 고친 줄 · 새 단계 가중치)를 꼭 부름, `_extractRowObject` · `_normalizeRowData` 를 직접 부르지 않음 |
 | 모든 화면의 단추를 눌러 보는 점검 | `node tools/tests/click_all.js [배포 폴더 또는 Workgroup 조립 폴더]` (버전을 마칠 때) |
 | 엑셀 시트 한 장 (모든 내려받기) · 통합 · 서브시스템 엑셀 올리기 | `ExcelSync.sheetRows` (숫자 칸 `num` · 목록 값 `ListKit.excelValue`), 읽기 `ExcelSync._readBuckets` (종류 · 시트 · 묶음 제목 = `datasets.js` io · `io.wb`) |
 | 주간보고 PPT 장표 · 로드맵 · 공식 종합보고서 · HTML 보고서 · 메일 | 그리기 도구 · 조립 `modules/report/deck-kit.js` (`ExecDeck._kit` — 표 · 글상자 · 머리줄 · 표지 `COVERS`, `SLIDE_ORDER`), 로드맵 `deck-roadmap.js`, 장표 부품 `deck-slides-progress/issues/people.js` (`ExecDeck.SLIDES.<장표>(K)` — 자료를 직접 모으지 않음), 결과물 비교 `node tools/tests/deck_snapshot.js --save/--check <f.json>` · `exec-deck.js`(SECTIONS · 설정) · `milestone-deck.js` · `mail-report.js`, 주간보고 보기 · HTML · Word 내보내기 `modules/weekly/weekly-view.js` (`WeeklyView` — 화면과 Word 가 같은 열 정의, Word 양식 틀 `WeeklyExport.toDocxBlob`, 자료 `HtmlWeeklyReport.collect`) |
 | 태블릿용 단일 HTML (시험용) | `tools/make_single_html.py` — **사용자가 요청할 때만** `make_release.py <폴더> --tablet` |
-| [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 내려받기) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
+| [SimpleL] 보고용 HTML (고객 보고용 그 주 스냅샷 · 보기 / 보고용 암호로 PM 수정 → 고친 내용 다운로드) | `core/report-view.js` (`ReportView` — 메모리 저장소 `seed` · 보기 화면 `VIEW_TABS` · 만들기 `exportHtml`), 틀 `tools/make_single_html.py` (`report_template_js`, 영어 사전 · 샘플 뺌) → `make_release.py` 가 `static/js/report-viewer-template.js` 를 zip 에만 넣음 |
 | 지운 화면을 부르는 곳의 호환 | `core/legacy-stubs.js` (HomeScreenManager 첫 화면 · 화면이 없을 때의 빈 함수) |
 | [관리 > 자료 관리] 서브탭 · 백업 · 복원 지점 | 화면 `partials/12_merge.html`, 서브탭 그리기 `core/system-backup.js` (`BackupPane` — 백업 · 복원은 Workgroup 만, 서버 전체 백업 `SystemBackup` 은 `workgroup/webapp/static/js/core/system-backup-server.js`), 프로젝트 하나 백업 `core/project-transfer.js`, 프로젝트 초기화(관리자) `core/data-admin.js` (`DataAdmin` — 복원 지점 · 점검 아래) |
 | 외부 의존 (일정 › WBS 옆 · 부서/시스템/협력사/일반작업) | 화면 · 패널 · WBS 칸 · 엑셀 `modules/dependency/dep-list.js` (`DepList` · `DepRules` 설정 · `RecordPanel.SCHEMAS.dep`), 계산 `Metrics.depView` · `depWarn` · `depRelink`(WBS 번호 따라감), 기준 `projectConfig.depRules` |
@@ -192,6 +193,8 @@
 Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업 파일 · 프로젝트 설정 · 도메인 · 스냅샷 · Phase · 실제 시작/종료 ·
 진행전(예전 대기 · 착수전) · N차(예전 N회차) · 프로젝트 파일(예전 마스터 파일) · 파일 병합 · 보고 · 게시판 · 확인 알림(예전 체크할 일) · Admin · Dashboard · Gantt.
 엑셀 시트 이름(`0_프로젝트기준정보` 등)과 읽기 규칙은 예전 이름도 받아야 한다(멤버 시트: 사용자/작업자/멤버).
+
+**단추 이름**: `docs/BUTTON_NAMES.md` 의 표에서 고름 (저장 = 바로 기록될 때만 · 적용 = 화면 자료에, 저장 필요 · 반영 = 밖에서 온 자료 · 확인 = 묻는 창의 답). 쓰지 않는 말은 구조 검사가 막음.
 
 ## 5-1. 두 판 구조 원칙 (2026-12-22 사용자와 확정 — 새 코드는 반드시 이대로)
 **두 판은 같은 구조다. 「서버 역할」을 SimpleL 은 JS 서버(브라우저 안 `LocalBackend`)가, Workgroup 은 Python 서버가 할 뿐이다.**

@@ -98,11 +98,16 @@ window.Notice = Notice;
 function showToast(message, kind) { Notice.show(message, kind); }
 window.alert = showToast;
 
-function openConfirmDialog(message, onConfirm) {
+// extra: 글 아래에 놓을 고르기 칸 (HTML — 값은 그 칸의 모듈이 들고 있음, 예: WbsKeep)
+function openConfirmDialog(message, onConfirm, extra) {
   const modal = document.getElementById("confirmDialogModal");
   const msgEl = document.getElementById("confirmDialogMessage");
   if (modal && msgEl) {
     msgEl.textContent = message;
+    const box = document.getElementById("confirmDialogExtra");
+    box.innerHTML = extra || "";
+    box.hidden = !extra;
+    if (extra) I18N.translateTree(box);
     _confirmCallback = onConfirm;
     modal.style.display = "flex";
   } else if (typeof onConfirm === "function") {

@@ -1,8 +1,8 @@
 // =============================================================================
 // 주간보고 보기 (WeeklyView) — [보고 > 주간보고 보기] 탭: 작성한 주간보고를 앱 화면 그대로 (진척 현황처럼)
 //  - 앱 테마 · 글자 크기 4단계 · 앱 표 · 앱 S-커브 · 주간보고 작성과 동일한 접기/요약 카드(.wr-sec-card) 적용
-//  - [HTML 내보내기] = 지금 보이는 이 화면을 파일 하나로 (꾸밈 CSS 와 접기/펴기 스크립트를 파일 안에 넣음)
-//  - [Word 내보내기] = 이 화면과 같은 내용을 Word 문서 양식으로 (WeeklyExport.toDocxBlob — 표 · 제목 · S-커브 그림)
+//  - [HTML 다운로드] = 지금 보이는 이 화면을 파일 하나로 (꾸밈 CSS 와 접기/펴기 스크립트를 파일 안에 넣음)
+//  - [워드 다운로드] = 이 화면과 같은 내용을 Word 문서 양식으로 (WeeklyExport.toDocxBlob — 표 · 제목 · S-커브 그림)
 //    화면의 서브시스템 고르기와 상관없이 늘 전체. 그림은 쪽을 넘겨 나뉘지 않아 남은 자리가 모자라면 앞 쪽이 비므로,
 //    S-커브는 핵심 숫자 바로 아래(첫 쪽 위 — 늘 들어감)에 두고 나머지 순서는 화면과 같음
 //    화면과 Word 가 같은 열 정의(_taskCols 등 — [머리글, 행 → 글, class, 상태 표시])와 같은 행 고르기를 씀
@@ -396,7 +396,7 @@ var WeeklyView = {
     finally { host.remove(); }
   },
 
-  // ---- [Word 내보내기]: 이 화면과 같은 내용을 Word 문서 양식으로 (A4 세로 · 엑셀/워드 양식 색) — 늘 전체 서브시스템 ----
+  // ---- [워드 다운로드]: 이 화면과 같은 내용을 Word 문서 양식으로 (A4 세로 · 엑셀/워드 양식 색) — 늘 전체 서브시스템 ----
   exportWord() {
     if (!this._col) return;
     const keepSys = this.sys;
@@ -444,10 +444,10 @@ var WeeklyView = {
       basis: I18N.tf("보고 기간 {a} ~ {b} · 기준일 {r}", { a: p.startDate, b: p.endDate, r: p.refDate }), sections };
     const name = this._col.fileName.replace(/\.html?$/i, "") + ".docx";
     ExcelSync._triggerDownload(WeeklyExport.toDocxBlob(model, true), name);
-    showToast(I18N.tf("📄 [Word 내보내기] {f} — 주간보고 보기와 같은 내용입니다.", { f: name }));
+    showToast(I18N.tf("📄 [워드 다운로드] {f} — 주간보고 보기와 같은 내용입니다.", { f: name }));
   },
 
-  // ---- [HTML 내보내기]: 지금 보이는 화면을 파일 하나로 ----
+  // ---- [HTML 다운로드]: 지금 보이는 화면을 파일 하나로 ----
   exportHtml() {
     const box = document.getElementById("rpViewBody");
     if (!box || !this._col) return;
@@ -490,7 +490,7 @@ var WeeklyView = {
 </body></html>`;
     const name = this._col.fileName;
     ExcelSync._triggerDownload(new Blob([html], { type: "text/html;charset=utf-8" }), name);
-    showToast(I18N.tf("🌐 [HTML 내보내기] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.", { f: name }));
+    showToast(I18N.tf("🌐 [HTML 다운로드] {f} — 받은 파일 하나를 브라우저로 열면 이 화면과 같습니다.", { f: name }));
   }
 };
 window.WeeklyView = WeeklyView;

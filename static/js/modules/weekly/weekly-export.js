@@ -551,7 +551,7 @@ var ReportTabs = {
     if (list) list.innerHTML = deck.slides.map(s => `<li>${escapeHtml(s.title || s.name || "장표")}</li>`).join("");
     if (info) I18N.translateTree(info);
   },
-  // 주간보고 보기: 작성한 주간보고를 앱 화면으로 (WeeklyView), [HTML 내보내기] 는 그 화면을 파일 하나로
+  // 주간보고 보기: 작성한 주간보고를 앱 화면으로 (WeeklyView), [HTML 다운로드] 는 그 화면을 파일 하나로
   renderView(forceWeek) {
     const wn = this._populateOutputWeeks("rpViewWeek", forceWeek || WeeklyReportManager.listWeek || ExecReport.week());
     WeeklyView.render(wn);

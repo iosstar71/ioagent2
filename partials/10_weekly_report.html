@@ -413,7 +413,7 @@
         </div>
       </div>
 
-      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 내보내기] = 이 화면을 파일 하나로, [Word 내보내기] = 같은 내용을 Word 문서 양식으로 -->
+      <!-- 주간보고 보기 — 작성한 주간보고를 앱 화면 그대로 (WeeklyView). [HTML 다운로드] = 이 화면을 파일 하나로, [워드 다운로드] = 같은 내용을 Word 문서 양식으로 -->
       <div class="rp-pane" data-rp-pane="view">
         <div class="rp-view-bar">
           <label class="rp-deck-label" for="rpViewWeek">보고 주차</label>
@@ -421,8 +421,8 @@
           <span id="rpViewInfo" class="rp-view-info"></span>
           <span class="u-flex1"></span>
           <button id="btnWvSecAllToggle" type="button" class="btn btn-sm" data-btn="neutral" data-click="WeeklyView.toggleAllSections" title="전체 영역을 펼치거나 핵심 영역만 펼친 상태로 전환합니다">▾ 전체 펼침</button>
-          <button class="btn btn-sm" data-btn="nav" data-click="WeeklyView.exportHtml">🌐 HTML 내보내기</button>
-          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyView.exportWord">📄 Word 내보내기</button>
+          <button class="btn btn-sm" data-btn="nav" data-click="WeeklyView.exportHtml">📥 HTML 다운로드</button>
+          <button class="btn btn-sm" data-btn="word-down" data-click="WeeklyView.exportWord">📥 워드 다운로드</button>
         </div>
         <div id="rpViewBody" class="wv-root"></div>
       </div>
@@ -436,7 +436,7 @@
             <select id="rpMailWeek" data-change="ReportTabs.onOutputWeekChanged" data-change-args='["rpMailWeek"]'></select>
             <button type="button" class="btn btn-sm active" data-mr-tone="casual" data-click="MailReport.setTone" data-click-args='["casual"]'>💬 일상 메일체 (~했습니다)</button>
             <button type="button" class="btn btn-sm" data-mr-tone="formal" data-click="MailReport.setTone" data-click-args='["formal"]'>📋 간결 보고체 (~함/추진)</button>
-            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.refresh">🔄 다시 생성</button>
+            <button type="button" class="btn btn-sm" data-btn="neutral" data-click="MailReport.refresh">🔄 다시 만들기</button>
           </div>
           <div class="rp-scroll-body">
             <div class="u-flex u-gap-12 u-wrap u-mt-6 u-mb-10 u-fs-xs">

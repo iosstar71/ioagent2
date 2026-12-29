@@ -78,7 +78,6 @@ const ExcelSync = {
       { key: "type", label: "프로젝트유형(SDLC/REQ)", width: 22 },
       { key: "sdlcCode", label: "SDLC타입코드", width: 16 },
       { key: "weight", label: "가중치(%)", width: 12, num: true },
-      { key: "importance", label: "중요도", width: 12 },
       { key: "pm", label: "담당자", width: 14 },
       { key: "desc", label: "Task개요", width: 42 }
     ],
@@ -91,15 +90,25 @@ const ExcelSync = {
     dep: null,
   },
 
+  cellOf(kind, c, r) { return c.value ? c.value(r) : c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key)); },
+  // 두 행이 엑셀에서 같은 줄인가 — 계산 칸은 빼고 보이는 값으로 (담당자는 이름, 빈칸과 없는 칸은 같음). 올리기 미리 보기의 「수정 N건」
+  sameLine(kind, a, was) {
+    const skip = kind !== "wbs" ? [] : ["bStart", "bEnd"].concat(was.isLeaf ? RowMerge.SKIP : RowMerge.ROLLUP), text = v => String(v === undefined || v === null ? "" : v).trim();
+    return (this.TAB_SCHEMAS[kind] || []).filter(c => !skip.includes(c.key)).every(c => text(this.cellOf(kind, c, a)) === text(this.cellOf(kind, c, was)));
+  },
+
   // 전체 엑셀 통합 파일의 묶음 = 자료 종류(datasets.js io) 중 wb 가 있는 것, 시트 이름도 io 한 곳
   get SECTION_META() { return DataSets.ioList().filter(io => io.wb).map(io => ({ key: io.k, sheetName: io.sheet })); },
+
+  // 내보낼 열 — WBS 는 엑셀 편집 창과 같은 순서 (사람마다 정한 순서 포함), 받은 파일을 그대로 복사해 붙일 수 있게
+  outCols(kind) { const s = this.TAB_SCHEMAS[kind] || []; return kind === "wbs" ? WbsSheetCols.outCols(s) : s; },
   // 시트 한 장의 행: 머리줄 + 자료 줄 — 숫자 칸(num)은 숫자로, 목록 칸은 목록이 정한 값(ListKit.excelValue) · 날짜 꼴(formatExportCell)
   //  모든 엑셀 내려받기(화면별 · 자료 내려받기 · 통합 파일 · 서브시스템 파일)가 이것 하나로 씀
   sheetRows(kind, records, opts = {}) {
-    const schema = this.TAB_SCHEMAS[kind] || [];
+    const schema = this.outCols(kind);
     const head = [{ cells: schema.map(c => c.label), styleId: 1, height: 24 }];
     return head.concat((records || []).map(r => ({
-      cells: schema.map(c => c.value ? c.value(r) : c.num ? (isNaN(parseFloat(r[c.key])) ? 0 : parseFloat(r[c.key])) : this.formatExportCell(kind, c.key, ListKit.excelValue(kind, r, c.key))),
+      cells: schema.map(c => this.cellOf(kind, c, r)),
       styleId: opts.rootStyle && opts.rootStyle(r) ? 3 : 2, height: 20
     })));
   },

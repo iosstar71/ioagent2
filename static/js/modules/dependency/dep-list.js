@@ -197,7 +197,7 @@ var DepList = {
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["dep"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 내려받습니다">📥 엑셀 다운로드 (외부 의존)</button>
           <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["dep"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인)">📤 엑셀 업로드 (외부 의존)</button>
-          <button type="button" class="btn btn-primary btn-sm" data-click="DepList.add">+ 외부 의존 등록</button>
+          <button type="button" class="btn btn-primary btn-sm" data-click="DepList.add">+ 외부 의존 추가</button>
           <div class="sync-toolbar neo-ph-sync" data-sync-keys="dependencyData" data-sync-label="외부 의존">
             <span class="sync-state" data-sync-state>✓ 저장됨</span>
             <button type="button" class="btn btn-sm" data-btn="save" data-click="SyncManager.save" data-click-args='[["dependencyData"]]' title="외부 의존 변경사항을 저장합니다">💾 저장</button>
@@ -225,7 +225,7 @@ var DepList = {
     const rows = ListKit.apply("dep", this._sorted(all).map(v => v.dep)).rows.map(d => this._vmap.get(d));   // 필터 줄 · 상태 버튼 (LISTS.dep)
     VList.render("depTableBody", rows, {
       key: v => v.dep.id, rowOf: v => v.dep, row: v => ListKit.row("dep", v.dep, this.list().indexOf(v.dep)), text: v => Object.values(v.dep).filter(x => typeof x === "string").join(" "),
-      empty: `<tr><td colspan="${ListKit.cols("dep", "table").length}" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 등록] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
+      empty: `<tr><td colspan="${ListKit.cols("dep", "table").length}" class="u-tc u-c-muted u-p-15">${esc(I18N.t("등록된 외부 의존이 없습니다. [+ 외부 의존 추가] 또는 WBS 상세 패널의 [+ 새 외부 의존]으로 추가하세요."))}</td></tr>`,
       after: st => {
         GridPaste.appendNewRow(this.TABLE, ListKit.cols("dep", "table").length, "title", I18N.t("+ 새 외부 의존 입력 (Enter 로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V 로 붙여넣기)"));
         RecordPanel.decorate("dep");

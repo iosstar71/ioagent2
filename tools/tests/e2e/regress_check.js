@@ -33,7 +33,7 @@ module.exports = async () => {
     if (r[0] !== n || r[1] !== cnt) return r;
   });
 
-  // 받은 파일 적용
+  // 받은 파일 반영
   const plan = (data, users) => { Exchange._ctx = { data, json: { users: users || [] }, x: {}, settings: true, picks: new Set(subsystemsMeta.map(s => s.name)), dels: new Set(), subs: [] }; const p = Exchange.plan(); return p; };
   const all = () => { const d = {}; Object.keys(Exchange.LABELS).filter(k => k !== "projectUsers").forEach(k => { d[k] = cp(DataRegistry.get(k) || []); }); return d; };
   await T("received file without row keys: same rows, no duplicates", () => {
@@ -372,6 +372,79 @@ module.exports = async () => {
     E.apply(); closeConfirmDialog(true); WbsPhaseMap.close();
     if (wbsData.filter(t => /^빈일정/.test(t.name)).length !== n || dates().length) return [n, dates()];
   });
+  // 붙인 값과 지금 값이 다를 때 고르기 (WbsKeep)
+  await W("a pasted row that differs: keep holds the current actuals · score · links · baseline, overwrite takes the pasted ones, a cell typed after that always counts", async () => {
+    const E = WbsSheetEditor, bad = [], keepBl = cp(projectConfig.baselines || null);
+    if (!Baseline.current(projectConfig)) Baseline.confirm(wbsData, projectConfig, "t", "t", "2027-06-01");
+    const t = sample(x => x.aProg === 100 && x.aStart && x.aEnd && x.owner && x.output && x.bHist), u = t._uid; t.weightScore = 3; rebuildAll();
+    const F = ["aProg", "aStart", "aEnd", "weightScore", "owner", "output"], was = F.map(f => byUid(u)[f]).join(), saved = cp(wbsData);
+    const paste = (how, typed) => {
+      wbsData.splice(0, wbsData.length, ...cp(saved)); rebuildAll(); E.open(t.system);
+      const i = E._rows.findIndex(r => r._uid === u);
+      E.applyPaste(i, 0, [E.COLS.map(c => (c.key === "level" ? "4" : c.key === "name" ? "다른 Task" : ""))]);
+      if (typed) E.setCell(u, "aProg", "40");
+      if (E.needsTidy()) E.tidy();
+      E.apply(); const kinds = Object.keys(WbsKeep.choice).sort().join(), shown = !document.getElementById("confirmDialogExtra").hidden;
+      kinds.split(",").forEach(k => WbsKeep.set(k, how)); closeConfirmDialog(true); WbsPhaseMap.close();
+      const n = byUid(u); return { v: F.map(f => n[f]).join(), p: n.pStart + n.pEnd, a: n.aProg, base: !!n.bHist, kinds, shown };
+    };
+    const k = paste("keep"), o = paste("over"), y = paste("keep", true);
+    if (k.kinds !== "actual,base,link,score" || !k.shown || k.v !== was || !k.base || k.p) bad.push(["keep", k, was]);
+    if (o.v !== "0,,,1,," || o.base || o.p) bad.push(["over", o]);
+    if (y.a !== 40) bad.push(["typed", y]);
+    projectConfig.baselines = keepBl || [];
+    return bad.length ? bad : undefined;
+  });
+  await W("the downloaded WBS Excel has the columns in the sheet editor's order (also my own order); pasted back or uploaded it changes and asks nothing, and an edited score counts", async () => {
+    const E = WbsSheetEditor, C = WbsSheetCols, was = C.load(), td = ExcelSync._triggerDownload, bad = [], sys = sample(() => true).system, d = sample(x => x.system === sys && x.isLeaf);
+    d.weightScore = 2; rebuildAll();
+    const file = async () => { let b; ExcelSync._triggerDownload = x => { b = x; }; document.getElementById("wbsSubsystemFilter").value = sys; try { await DataIO.download("wbs"); } finally { ExcelSync._triggerDownload = td; } return new File([b], "a.xlsx"); };
+    try {
+      for (const own of [false, true]) {
+        if (own) C.store(C.clean([{ k: "name" }, { k: "", as: "비고" }, { k: "pStart" }, { k: "id" }])); else C.store(C.base());
+        const f = await file(), rows = (await ExcelSync._parseUploadedFile(f))[0].rows, h = rows.findIndex(r => r.includes("Task") && r.includes("ID"));
+        E.open(sys);
+        const want = E.COLS.map(c => (c.skip ? "" : WbsCols.label(c.key))), got = want.map((_, i) => String(rows[h][i] ?? ""));
+        if (got.join("|") !== want.join("|")) bad.push([own, "order", got]);
+        const m = rows.slice(h).map(r => rows[h].map((_, i) => String(r[i] ?? ""))), before = JSON.stringify(wbsData.map(t => [t._uid, t.weightScore, t.weight, t.pStart, t.aProg, t.aStart, t.aEnd, t.owner, t.output, t.pred]));
+        E.applyPaste(0, 0, m, { replace: true }); if (E.needsTidy()) E.tidy();
+        WbsKeep.begin(E._rows.filter(r => r._paste).map(r => ({ prev: byUid(r._uid), paste: r._paste, leaf: r._isLeaf })));
+        if (E._rows.filter(r => r._paste).length < 5 || WbsKeep.html()) bad.push([own, "asked on paste", WbsKeep.choice]);
+        const at = m[0].indexOf("가중치 점수"), row = m.find(r => r[m[0].indexOf("Task")] === d.name); row[at] = "5";
+        E.applyPaste(0, 0, m, { replace: true }); if (E.needsTidy()) E.tidy(); E.apply(); WbsKeep.set("score", "over"); closeConfirmDialog(true); WbsPhaseMap.close();
+        if (byUid(d._uid).weightScore !== 5) bad.push([own, "score", byUid(d._uid).weightScore]);
+        byUid(d._uid).weightScore = 2; rebuildAll();
+        const after = JSON.stringify(wbsData.map(t => [t._uid, t.weightScore, t.weight, t.pStart, t.aProg, t.aStart, t.aEnd, t.owner, t.output, t.pred]));
+        if (after !== before) bad.push([own, "changed"]);
+        await DataIO.upload("wbs", f); if (WbsKeep.html() || document.getElementById("mpKeep").innerHTML) bad.push([own, "asked on upload", WbsKeep.choice]); MergeTable.close();
+      }
+    } finally { C.store(was); }
+    return bad.length ? bad : undefined;
+  });
+  await W("uploading a file just downloaded: the preview counts 0 changed rows, one edited row = 1 (every list with an Excel form)", async () => {
+    const td = ExcelSync._triggerDownload, bad = [], seen = [];
+    document.getElementById("wbsSubsystemFilter").value = "ALL";
+    try {
+      for (const k of DataSets.ioKeys("work")) {
+        let b = null; ExcelSync._triggerDownload = x => { b = x; };
+        await SmartMergeCenter.downloadItem(k, "EXCEL", "ALL");
+        if (!b) { bad.push([k, "no file"]); continue; }
+        const data = DataRegistry.get(DataSets.io(k).data), row = data.find(r => r.isLeaf !== false), f = "name" in row ? "name" : "title", old = row[f];
+        const text = () => (document.getElementById("mpBody").textContent.match(/추가 \d+ · 수정 \d+ · 삭제 \d+/) || [""])[0];
+        await DataIO.upload(k, new File([b], "a.xlsx")); const same = text(); MergeTable.close();
+        row[f] = old + " x"; await DataIO.upload(k, new File([b], "a.xlsx")); const one = text(); MergeTable.close(); row[f] = old;
+        seen.push(k);
+        if (same !== "추가 0 · 수정 0 · 삭제 0" || one !== "추가 0 · 수정 1 · 삭제 0") bad.push([k, same, one]);
+      }
+    } finally { ExcelSync._triggerDownload = td; }
+    return bad.length ? bad : undefined;
+  });
+  await W("late requirements: the same number on the delay screen, the phase progress table and the weekly report", () => {
+    const D = SimpleDashboardV2, late = ReqProgress.collect(getAllSubsystemNames()).flatMap(d => d.rows).filter(x => x.state === "late").map(x => x.req.id).sort();
+    const ops = D._collectOpsData({ domain: "ALL", system: "ALL" }).reqDelayed.filter(r => !WBSEngine.isMgmtSystem(r.system)).map(r => r.id).sort(), rep = ReqProgress.reportRows().reduce((a, d) => a + d.late, 0);
+    if (!late.length || late.join() !== ops.join() || rep !== late.length) return { late, ops, rep };
+  });
+
   // WBS 엑셀 편집: 사람마다 정한 열 순서
   await W("sheet editor: with my own column order, rows pasted without a header land in the right fields; skipped columns are ignored and copied as blanks", async () => {
     const E = WbsSheetEditor, C = WbsSheetCols, sys = sample(() => true).system, was = C.load();

@@ -13,8 +13,8 @@ var DataCheck = {
 
   label(k) { return (ProjectData.LABELS && ProjectData.LABELS[k]) || k; },
 
-  // 행 두 묶음 비교 → { add, change, del }
-  diff(oldRows, newRows) {
+  // 행 두 묶음 비교 → { add, change, del }. same(새 행, 예전 행): 같은 값인가 (없으면 모든 칸)
+  diff(oldRows, newRows, same) {
     const olds = (Array.isArray(oldRows) ? oldRows : []).filter(r => r && typeof r === "object");
     const news = (Array.isArray(newRows) ? newRows : []).filter(r => r && typeof r === "object");
     const used = new Set(), ix = RowMerge.index(olds);   // 반영(SmartMerge · Exchange)과 같은 기준
@@ -23,7 +23,7 @@ var DataCheck = {
       const o = RowMerge.find(ix, r);
       if (!o || used.has(o)) { add++; return; }
       used.add(o);
-      if (!RowMerge.same(r, o)) change++;
+      if (!(same || RowMerge.same).call(RowMerge, r, o)) change++;
     });
     return { add, change, del: olds.length - used.size };
   },

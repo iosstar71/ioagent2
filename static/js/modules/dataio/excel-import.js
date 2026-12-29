@@ -160,12 +160,13 @@ Object.assign(ExcelSync, {
       const raw = this._extractRowObject(kind, cells, colMap);
       Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
       if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { const v = String((raw && raw[f]) ?? "").trim(); if (v && !/\d/.test(v) && v !== "-") delete raw[f]; });   // 읽을 수 없는 숫자도 같게
+      const paste = kind === "wbs" && raw ? WbsKeep.pick(raw) : null;   // 적힌 칸 (빈칸 포함) — 지금 값과 다르면 고르게 함
       if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { if (raw && String(raw[f] ?? "x").trim() === "") delete raw[f]; });   // 비운 숫자 칸 = 적지 않음 → 지금 값 (0 은 0 이라고 적음)
       const row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
       if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(row, raw)(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
       const was = same(row, raw);
-      if (named) read.rows.push({ row, raw, was });
+      if (named) read.rows.push({ row, raw, was, paste });
       if (was) take(row, raw, was);
       else if (listObj && listObj.newFromExcel) listObj.newFromExcel(row);
       return row;
@@ -184,6 +185,7 @@ Object.assign(ExcelSync, {
       read.rows.forEach((x, i) => { const n = read.rows[i + 1]; if (n && n.row.system === x.row.system && n.row.level > x.row.level && "weightScore" in x.raw) { if (x.was && "weightScore" in x.was) x.row.weightScore = x.was.weightScore; else delete x.row.weightScore; } });
       // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함 — WBS 엑셀 편집과 같음)
       read.rows.forEach((x, i) => { const n = read.rows[i + 1], leaf = !(n && n.row.system === x.row.system && n.row.level > x.row.level); if (leaf && x.was && !x.was.isLeaf && !("aProg" in x.raw) && !x.row.aStart) x.row.aStart = x.was.aStart || ""; });
+      read.rows.forEach((x, i) => { const n = read.rows[i + 1]; if (x.was) WbsKeep.seen(x.row, x.paste, !(n && n.row.system === x.row.system && n.row.level > x.row.level)); });
       const isNew = new Set(fresh.filter(x => !x.was && x.row.level <= 2 && !("weight" in x.raw)).map(x => x.row)), known = read.rows.map(x => x.row).filter(r => !isNew.has(r));
       isNew.forEach(r => { r.weight = WbsWeight.phaseDefault(known, r); });
     };

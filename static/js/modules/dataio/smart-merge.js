@@ -298,7 +298,7 @@ const SmartMergeCenter = {
   },
 
   // 1) 항목별 다운로드 (모든 작업자 허용)
-  // scopeOverride: 화면 머리줄 [⬇ 내려받기]에서 그 화면의 서브시스템 조회 범위로 내려받을 때
+  // scopeOverride: 화면 머리줄 [⬇ 다운로드]에서 그 화면의 서브시스템 조회 범위로 내려받을 때
   downloadItem(itemType, format, scopeOverride) {
     const scopeSel = document.getElementById("workDataSubsysSelect");
     const scope = (itemType === "config" || itemType === "subsystems")
@@ -331,8 +331,8 @@ const SmartMergeCenter = {
     }
 
     // EXCEL 다운로드
-    const schema = ExcelSync.TAB_SCHEMAS[itemType];
-    if (!schema) return;
+    const schema = ExcelSync.outCols(itemType);
+    if (!schema.length) return;
     let records = [];
     if (itemType === "config") records = this.buildConfigRows();
     else if (itemType === "subsystems") records = subsystemsMeta;
@@ -661,7 +661,7 @@ const SmartMergeCenter = {
       { name: "0_프로젝트기준정보", colWidths: cfgSchema.map(c => c.width || 20), rows: cfgRows }
     ];
     ExcelSync.SECTION_META.forEach(sec => {
-      const schema = ExcelSync.TAB_SCHEMAS[sec.key];
+      const schema = ExcelSync.outCols(sec.key);
       const data = ExcelSync.getTabData(sec.key);
       const sRows = ExcelSync.sheetRows(sec.key, data);
       sheets.push({ name: sec.sheetName, colWidths: schema.map(c => c.width || 16), rows: sRows });

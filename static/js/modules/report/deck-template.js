@@ -421,7 +421,7 @@ var DeckTemplate = {
         <div class="u-flex u-gap-6 u-wrap">
           <input type="file" id="deckTemplateUploadInput" accept=".pptx" hidden data-change="DeckTemplate.upload" data-change-args='["$event"]'>
           <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="DeckTemplate.downloadSampleTemplate">📥 커스텀 기본 양식 (파워포인트) 다운로드</button>
-          <button type="button" class="btn btn-sm btn-primary" data-click="UiH.clickEl" data-click-args='["deckTemplateUploadInput"]'>📤 커스텀 PPTX 양식 올리기</button>
+          <button type="button" class="btn btn-sm btn-primary" data-click="UiH.clickEl" data-click-args='["deckTemplateUploadInput"]'>📤 커스텀 PPTX 양식 업로드</button>
           ${cur ? `<button type="button" class="btn btn-sm" data-btn="cancel" data-click="DeckTemplate.reset">🗑️ 커스텀 양식 삭제</button>` : ""}
         </div>
       </div>

@@ -164,7 +164,7 @@ var ProcessLib = {
     closeCustomSdlcModal();
     this.renderAdmin();
     persistChanges();
-    showToast(`💾 [${name}] ${this.KIND[mode.kind]}을 저장했습니다. 프로젝트에는 [프로젝트 설정 > Phase 설정]에서 활성화하거나 [🔄 최신 반영]으로 적용됩니다.`);
+    showToast(`✅ [${name}] ${this.KIND[mode.kind]}을 적용했습니다. [저장]을 눌러야 저장됩니다. 프로젝트에는 [프로젝트 설정 > Phase 설정]에서 활성화하거나 [🔄 최신 반영]으로 적용됩니다.`);
   },
   remove(kind, idx) {
     if (!this.isAdmin()) return;

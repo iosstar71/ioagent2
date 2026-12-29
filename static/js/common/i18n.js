@@ -239,7 +239,7 @@ var I18N = {
     window.showToast = showToast;
     window.alert = showToast;
     const origC = openConfirmDialog;
-    openConfirmDialog = function (msg, cb) { return origC(I18N.t(msg, true), cb); };
+    openConfirmDialog = function (msg, cb, extra) { return origC(I18N.t(msg, true), cb, extra); };
     window.openConfirmDialog = openConfirmDialog;
   }
 };

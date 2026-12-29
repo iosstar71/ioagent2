@@ -84,7 +84,7 @@ Object.assign(MemberList, {
   },
   // 새 멤버의 처음 담당 = 첫 서브시스템 (전체를 보는 ALL 은 사람이 골라서 줌)
   firstSystem() { return subsystemsMeta[0] ? subsystemsMeta[0].name : "ALL"; },
-  // 새 멤버 한 줄 — [+ 신규 멤버 추가] · 맨 아래 새 줄 · 붙여넣기 공통 (초기 암호 1234, 저장하기 전까지 ID 를 바꿀 수 있음)
+  // 새 멤버 한 줄 — [+ 멤버 추가] · 맨 아래 새 줄 · 붙여넣기 공통 (초기 암호 1234, 저장하기 전까지 ID 를 바꿀 수 있음)
   newRow(o) {
     const a = { role: "MEMBER", subsystem: this.firstSystem(), dept: "" }, empNo = String(o.empNo || "").trim();
     return Object.assign({ name: o.name || empNo, lang: "ko", pwdHash: "", _new: true }, a, { empNo, projectRoles: { [ProjectContext.current]: a } });

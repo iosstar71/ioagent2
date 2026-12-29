@@ -1,5 +1,5 @@
 // =============================================================================
-// WBS 엑셀 편집 — 열 순서 (WbsSheetCols): 쓰는 엑셀 양식과 같은 순서로 화면 · 붙여넣기 · 복사 · [엑셀로 받기]
+// WBS 엑셀 편집 — 열 순서 (WbsSheetCols): 쓰는 엑셀 양식과 같은 순서로 화면 · 붙여넣기 · 복사 · [엑셀 다운로드]
 // -----------------------------------------------------------------------------
 //  - 사람마다 따로, 이 브라우저에 (AppStore — 프로젝트 자료가 아님). 기본 순서면 저장하지 않음
 //  - 목록 한 줄 { k: WBS 칸(WbsCols), as: 내 엑셀의 머리글 이름 }, k 가 비면 「건너뛸 칸」(양식에만 있는 열 — 자리만 차지하고 값은 넣지 않음)
@@ -42,15 +42,23 @@ var WbsSheetCols = {
     return list.map((x, i) => (x.k ? Object.assign({}, of.get(x.k), { as: x.as }) : { key: "_x" + i, label: x.as, as: x.as, skip: true, width: 80, excelW: 12, aliases: [] }));
   },
 
+  // 내려받는 엑셀의 열: 내 순서 그대로 + 편집 창에 없는 칸은 맨 뒤. 이름은 늘 표준 이름 (올릴 때 머리글로 읽음), 건너뛸 칸은 머리글 없는 빈 열
+  outCols(schema) {
+    const of = new Map(schema.map(c => [c.key, c]));
+    return this.load().map(x => (x.k ? of.get(x.k) : { key: "", label: "", width: 12, value: () => "" })).concat(schema.filter(c => !WbsCols.SHEET.includes(c.key)));
+  },
+
   // 머리글 줄의 칸마다 어느 열인가 (없으면 -1) — 내가 적은 이름 → 칸 이름 → 다른 이름 순서로, 한 열은 한 번만
   match(cells, cols) {
-    const idx = cells.map(() => -1), used = new Set(), names = cells.map(c => this.norm(c));
-    const pass = hit => names.forEach((n, i) => {
-      if (!n || idx[i] >= 0) return;
+    //  편집 창에 없는 칸(가중치(%) · 계획(%) …)의 이름은 비슷한 다른 칸으로 읽지 않음 — 내 엑셀의 이름으로 적어 둔 것만
+    const text = c => String(c || "").replace(/\s+/g, ""), other = new Set(WbsCols.COLS.filter(c => !WbsCols.SHEET.includes(c.k)).map(c => text(c.label)));
+    const idx = cells.map(() => -1), used = new Set(), names = cells.map(c => this.norm(c)), foreign = cells.map(c => other.has(text(c)));
+    const pass = (hit, mine) => names.forEach((n, i) => {
+      if (!n || idx[i] >= 0 || (foreign[i] && !mine)) return;
       const j = cols.findIndex((c, q) => !used.has(q) && hit(c, n));
       if (j >= 0) { idx[i] = j; used.add(j); }
     });
-    pass((c, n) => this.norm(c.as) === n);
+    pass((c, n) => this.norm(c.as) === n, true);
     pass((c, n) => !c.skip && (this.norm(c.label) === n || this.norm(c.key) === n));
     pass((c, n) => (c.aliases || []).some(a => this.norm(a) === n));
     return idx;
@@ -87,8 +95,8 @@ var WbsSheetCols = {
         <input type="text" id="wscPaste" class="prompt-field" placeholder="여기에 엑셀 머리글 줄 붙여넣기 (Ctrl+V)">
         <div class="wsc-msg" id="wscMsg"></div>
         <div class="table-container pmap-table"><table class="matrix-table" id="wscTable"><thead><tr><th class="lw-60">엑셀 열</th><th class="lw-150">WBS 항목</th><th>내 엑셀의 머리글 이름</th><th class="lw-180">옮기기</th></tr></thead><tbody id="wscBody"></tbody></table></div>
-        <div class="prompt-hint">내 엑셀에만 있는 열은 「건너뜀」으로 두면 자리만 맞추고 값은 넣지 않습니다. 내 엑셀에 없는 항목은 맨 뒤에 둡니다. 이 순서는 이 창의 표 · 붙여넣기 · 복사 · [엑셀로 받기]에 함께 쓰이고, 다른 사람의 화면은 바뀌지 않습니다.</div>
-        <div class="prompt-actions"><button type="button" class="btn btn-sm" data-click="WbsSheetCols.reset">기본 순서로</button><button type="button" class="btn btn-sm" data-click="WbsSheetCols.close">취소</button><button type="button" class="btn btn-sm btn-primary" data-click="WbsSheetCols.save">확인</button></div></div>`;
+        <div class="prompt-hint">내 엑셀에만 있는 열은 「건너뜀」으로 두면 자리만 맞추고 값은 넣지 않습니다. 내 엑셀에 없는 항목은 맨 뒤에 둡니다. 이 순서는 이 창의 표 · 붙여넣기 · 복사 · [엑셀 다운로드]에 함께 쓰이고, 다른 사람의 화면은 바뀌지 않습니다.</div>
+        <div class="prompt-actions"><button type="button" class="btn btn-sm" data-click="WbsSheetCols.reset">기본 순서로</button><button type="button" class="btn btn-sm" data-click="WbsSheetCols.close">취소</button><button type="button" class="btn btn-sm btn-primary" data-click="WbsSheetCols.save">적용</button></div></div>`;
       document.body.appendChild(m);
       m.addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); this.close(); } });
       document.getElementById("wscPaste").addEventListener("paste", e => { e.preventDefault(); this.paste(e.clipboardData.getData("text/plain")); });

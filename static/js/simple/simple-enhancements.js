@@ -2,7 +2,7 @@
 // IOSTAR-PM Simple — 고도화 모듈 (SimpleEnhancements)
 //  1) 회의 탭 표준 서브탭([⚡ Action Item 현황])에 미결 건수 배지 연동 (중복 바 제거)
 //  2) 주간보고 1-클릭 자동 수집: WBS 지연 Task + 회의 Action Item + VOC + 테스트 결함 (PL 범위 자동 반영)
-//  3) 화면별 장표 내보내기(PPTX): 대시보드 · WBS · Gantt · 요구사항 · 회의 · VOC · 결함 · 패치 목록
+//  3) 화면별 장표 다운로드(PPTX): 대시보드 · WBS · Gantt · 요구사항 · 회의 · VOC · 결함 · 패치 목록
 // =============================================================================
 var SimpleEnhancements = {
   _inited: false,
@@ -172,7 +172,7 @@ var SimpleEnhancements = {
       btn.setAttribute("data-se-val", t.kind);
       btn.setAttribute("data-se-export", t.kind);
       btn.title = `${t.label} 화면의 전체 목록을 페이지 자동 분할 파워포인트 장표로 내보냅니다`;
-      btn.textContent = "📑 장표 내보내기 (파워포인트)";
+      btn.textContent = "📑 장표 다운로드 (파워포인트)";
       bar.appendChild(btn);
     });
   },

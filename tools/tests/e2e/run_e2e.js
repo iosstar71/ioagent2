@@ -172,7 +172,7 @@ async function main() {
       await new Promise(r => setTimeout(r, 300));
       for (const [emp, sys] of [["wg_a", "W1"], ["wg_b", "W2"]]) await AdminMemberList._save({ isNew: true, empNo: emp, name: emp === "wg_a" ? "가작업" : "나작업", dept: "", sysAdmin: false, projectRoles: { [ProjectContext.current]: { role: "LEAD", subsystem: sys } } });   // 서브시스템 리더(PL) — 멤버는 실적 칸만
     });
-    // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 적용 = 고른 서브시스템만 내 마스터에 현행화
+    // 주고받기 (2.4 — 두 단추): 보낼 파일 = 마스터 전체 사본, 받은 파일 반영 = 고른 서브시스템만 내 마스터에 현행화
     await pm.evaluate(() => { staffingData.push(StaffList.newRow({ name: "인력시험", subsystem: "W1" })); persistChanges(); return SyncManager.save(null, { notify: false }); });
     const today = await pm.evaluate(() => DayUtil.today().replace(/-/g, ""));
     const pkg1 = await grab(pm, 'Exchange.send()');
@@ -202,7 +202,7 @@ async function main() {
     check("Member's file: master copy from PL · own W1 with the member's own password info; the edited row carries a newer change time",
       mine.name.endsWith(`_wg_a_${today}.json`) && jm.exchange.role === "LEAD" && jm.exchange.own === "W1" && !!jm.memberCredential && jm.memberCredential.empNo === "wg_a"
       && String(jm.data.wbsData.find(x => x.id === "1.1")._upd || "") > String(j1.data.wbsData.find(x => x.id === "1.1")._upd || ""), JSON.stringify({ n: mine.name, x: jm.exchange }));
-    // PM: 받은 파일 적용 — 보낸 사람 담당(W1)만 미리 체크, 프로젝트 설정은 안 받음
+    // PM: 받은 파일 반영 — 보낸 사람 담당(W1)만 미리 체크, 프로젝트 설정은 안 받음
     const ap = await pm.evaluate(async t => { await Exchange.open(new File([t], "wg_a.json")); const c = Exchange._ctx, pl = Exchange.plan();
       return { picks: [...c.picks].join(), settings: c.settings, down: c.down, upd: pl.wbsData.upd, add: pl.wbsData.add, dels: pl.wbsData.dels.length, shown: getComputedStyle(document.getElementById("xchModal")).display }; }, mine.text);
     await pm.evaluate(() => Exchange.apply()); await pm.waitForTimeout(900);
@@ -229,11 +229,11 @@ async function main() {
       return Object.assign(r, { w1: wbsData.find(t => t.id === "1.1").name, w2: wbsData.find(t => t.id === "2.1").name, cfg: projectConfig.xchTest, resetB: !!(b && b.pwdReset) }); }, pkgDown.text);
     check("Member applies the PM's file: all but own W1 plus project settings pre-checked; own W1 work kept, W2 and settings updated; the PM's password reset reaches the member PC (no hashes sent down)",
       wd.down && wd.picks === "W2" && wd.settings && wd.w1 === "W1 설계 (가작업 2차)" && wd.w2 === "W2 설계 (PM 수정)" && wd.cfg === "PM 설정" && wd.resetB && !/pwdHash/.test(JSON.stringify(JSON.parse(pkgDown.text).users)), JSON.stringify(wd));
-    // 이미 이 프로젝트가 있는 PC 에서 로그인 화면에 받은 파일을 넣으면 바꾸지 않고 [받은 파일 적용]을 안내
+    // 이미 이 프로젝트가 있는 PC 에서 로그인 화면에 받은 파일을 넣으면 바꾸지 않고 [받은 파일 반영]을 안내
     await wa.evaluate(() => { AuthManager._clearSession(); return AppStore.reload(); }); await wa.waitForTimeout(1800);
     await wa.setInputFiles("#localStartInput", tmpFile(pkgDown.name, pkgDown.text)); await wa.waitForTimeout(1200);
     const lg = await wa.evaluate(() => document.getElementById("localPkgChoice").textContent);
-    check("Login screen on a PC that already has the project: points to [받은 파일 적용] instead of replacing", /이미 있습니다/.test(lg) && /받은 파일 적용/.test(lg), lg.slice(0, 160));
+    check("Login screen on a PC that already has the project: points to [받은 파일 반영] instead of replacing", /이미 있습니다/.test(lg) && /받은 파일 반영/.test(lg), lg.slice(0, 160));
 
     console.log("\n[Multi-subsystem members, password sync, save JSON, ID-only login (v1.7)]");
     await pickWorker(wa, "wg_a", PWD);
@@ -429,7 +429,7 @@ async function main() {
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
     check("Folder work shows a progress box with [Cancel]; cancelling a move removes what was made in the new folder and keeps the current folder; files start with a small head for fast listing; menu position is per browser (top by default)",
       ftx.asked && ftx.shown && ftx.undone && ftx.head && ftx.layout, JSON.stringify(ftx));
-    // 보고용 HTML: 원본에서 만들기 → 파일을 열면 보기 화면만(메모리 저장) → 수정 모드(보고용 암호, PM 권한) → 고친 내용 내려받기 → 원본에서 [받은 파일 적용]
+    // 보고용 HTML: 원본에서 만들기 → 파일을 열면 보기 화면만(메모리 저장) → 수정 모드(보고용 암호, PM 권한) → 고친 내용 다운로드 → 원본에서 [받은 파일 반영]
     const rvx = {};
     {
       const ex = await pm.evaluate(async () => {
@@ -470,7 +470,7 @@ async function main() {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           await Exchange.open(new File([txt], "report_change.json")); await wait(500);
           const o = { allPicked: Exchange._ctx.picks.size === Exchange._ctx.subs.length && Exchange._ctx.settings };
-          const b = [...document.querySelectorAll("#xchModal button")].find(x => /적용/.test(x.textContent) && x.className.includes("primary")); if (b) b.click(); await wait(1500);
+          const b = [...document.querySelectorAll("#xchModal button")].find(x => /반영/.test(x.textContent) && x.className.includes("primary")); if (b) b.click(); await wait(1500);
           o.applied = wbsData.find(t => t.id === id).name === "보고 중 고친 Task";
           wbsData.find(t => t.id === id).name = keep; rebuildAll(); persistChanges(); await SyncManager.save(null, { notify: false }); await wait(500);
           return o;
@@ -1227,7 +1227,7 @@ async function main() {
       await sx.evaluate(t => { try { GShell.go(t); } catch (e) {} }, t); await sx.waitForTimeout(200);
     }
     check("Every screen opens on the sample project without page errors", sx.errors.length === 0, sx.errors.slice(0, 3).join(" | "));
-    // 회의록 엑셀: 회사 회의록 양식(기본 양식)에 채움 — 안건 최소 5개 자리 · Action Item 최소 4줄. 보고서 설정에서 양식 올리기 · 되돌리기
+    // 회의록 엑셀: 회사 회의록 양식(기본 양식)에 채움 — 안건 최소 5개 자리 · Action Item 최소 4줄. 보고서 설정에서 양식 업로드 · 되돌리기
     const mx = await sx.evaluate(async () => {
       const m = meetingsData.find(x => (x.agendas || []).length && (x.actionItems || []).length) || meetingsData[0];
       const o = ExcelSync._triggerDownload; let got = null; ExcelSync._triggerDownload = (b, n) => { got = { b, n }; };
@@ -1509,8 +1509,8 @@ async function main() {
         btn: /기준선 확정/.test(document.getElementById("ganttBaselineBar").textContent) };
       return { slips, legend, cleared };
     });
-    check("Gantt: baseline legend + buttons, slipped days in red (+7일), [밀린 Task만]; [기준선 지우기] clears the history",
-      v4.slips.length >= 2 && v4.slips.every(x => x === "+7일") && /기준선 다시 확정/.test(v4.legend) && /기준선 지우기/.test(v4.legend) && v4.cleared.list === 0 && v4.cleared.bHist === 0 && v4.cleared.lines === 0 && v4.cleared.btn, JSON.stringify(v4));
+    check("Gantt: baseline legend + buttons, slipped days in red (+7일), [밀린 Task만]; [기준선 삭제] clears the history",
+      v4.slips.length >= 2 && v4.slips.every(x => x === "+7일") && /기준선 다시 확정/.test(v4.legend) && /기준선 삭제/.test(v4.legend) && v4.cleared.list === 0 && v4.cleared.bHist === 0 && v4.cleared.lines === 0 && v4.cleared.btn, JSON.stringify(v4));
     const v5 = await sx.evaluate(async () => {
       GShell.go("tab-master"); MasterSubTabs.show("holiday"); await new Promise(r => setTimeout(r, 400));
       const cards = [...document.querySelectorAll("#masterSub-holiday .pane-grid-2 > .card")];
