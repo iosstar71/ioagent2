@@ -149,8 +149,9 @@ function getAllSubsystemNames() {
   return Array.from(names).filter(Boolean);
 }
 
-function getSubsystemOptionsHtml(selectedVal) {
-  const list = getAllSubsystemNames();
+// only: 고를 수 있는 이름만 (담당 서브시스템 — 지금 값은 그대로 보임)
+function getSubsystemOptionsHtml(selectedVal, only) {
+  const list = only ? only.slice() : getAllSubsystemNames();
   const sel = (selectedVal || "").trim();
   if (sel && !list.includes(sel)) list.push(sel);
   return list
@@ -158,10 +159,10 @@ function getSubsystemOptionsHtml(selectedVal) {
     .join("");
 }
 
-// 담당 서브시스템 고르기 (여러 개) — 버튼에 지금 값을 보이고, 누르면 체크 창. onDone(새 값 "ALL" | "A,B")
+// 담당 서브시스템 고르기 (여러 개) — 버튼에 지금 값을 보이고, 누르면 체크 창. onDone(새 값 "ALL" | "A,B" | "" = 담당 없음)
 var SubsysPicker = {
   buttonHtml(value, attrs) {
-    return `<button type="button" class="btn btn-sm subsys-pick" data-value="${escapeAttr(value || "ALL")}" ${attrs || ""} title="눌러서 담당 서브시스템 고르기 (여러 개 가능)">${escapeHtml(SubsysList.isAll(value) ? "전체 서브시스템" : SubsysList.label(value))}</button>`;
+    return `<button type="button" class="btn btn-sm subsys-pick" data-value="${escapeAttr(value || "")}" ${attrs || ""} title="눌러서 담당 서브시스템 고르기 (여러 개 가능)">${escapeHtml(SubsysList.isAll(value) ? "전체 서브시스템" : (SubsysList.label(value) || I18N.t("담당 없음")))}</button>`;
   },
   // 지금 멤버가 서브시스템을 2개 이상 맡았으면 { value: "A,B", label } (관리자 · PM · 전체 담당 리더는 없음)
   mineOption(names) {

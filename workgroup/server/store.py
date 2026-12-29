@@ -31,6 +31,7 @@ from .permission import (
     baseline_only,
     can_write,
     field_only,
+    moved_out,
     owns,
     row_filter,
     row_visible,
@@ -215,7 +216,7 @@ class Store:
                 old_access = not p["restricted"] or emp in {str(m).lower() for m in p["members"]}
                 if old_access and p["id"] not in pr:
                     role = normalize_role(u.get("role"))
-                    pr[p["id"]] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(u.get("subsystem") or "ALL"),
+                    pr[p["id"]] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(u.get("subsystem") or ""),
                                    "dept": str(u.get("dept") or "")}
             if pr != u.get("projectRoles"):
                 u["projectRoles"] = pr
@@ -732,7 +733,7 @@ class Store:
                     server_parts = split_parts(key, value) if value is not None else {}
                     parts = ch.get("parts") or {}
                     base = ch.get("base") or {}
-                    ok_parts = {}
+                    ok_parts, refused_in = {}, {}
                     cfg_now = (cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}) if key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
                     for p, incoming in parts.items():
                         if isinstance(incoming, list):
@@ -762,6 +763,7 @@ class Store:
                             row_for_perm = server_parts.get(p)
                         if not can_write(user, key, p, row_for_perm if isinstance(row_for_perm, dict) else None):
                             blocked.append(f"{key}[{p}]")
+                            refused_in[p] = incoming
                             continue
                         # 주간보고: 다른 서브시스템 보고서로 바꿔 쓰기 방지 / 할 일: 다른 사람 항목을 내 것으로 덮어쓰기 방지
                         if DATASETS[key]["scope"] in ("weekly", "personal") and isinstance(server_parts.get(p), dict) and not can_write(user, key, p, server_parts.get(p)):
@@ -783,6 +785,10 @@ class Store:
                             info = revs.get(p) or {}
                             conflicts.append({"key": key, "part": p, "by": info.get("by", ""), "at": info.get("at", "")})
                         ok_parts[p] = self_stamp(key, user, incoming, server_parts.get(p))
+                    # 담당 밖으로 옮긴 행이 있으면 빠지는 쪽도 저장하지 않음 (옮겨 간 쪽이 거절되어 행이 사라지지 않게)
+                    for p in moved_out(refused_in, {p: server_parts.get(p) for p in ok_parts}):
+                        ok_parts.pop(p, None)
+                        blocked.append(f"{key}[{p}] (담당 밖으로 옮긴 행)")
                     # 허용 칸만 고치는 역할(멤버: WBS 실적 · 상태 칸) — 체크아웃 · 파티션 버전 없이 행 단위로 반영
                     for p, items in (ch.get("patch") or {}).items():
                         whole = DATASETS[key]["part"] is None   # 통째 자료(투입 인력): 행마다 담당 확인은 apply_patch
@@ -854,7 +860,7 @@ class Store:
             for k, v in value.items():
                 if isinstance(v, dict) and str(k) and set(str(k)) <= PROJECT_ID_CHARS:
                     role = normalize_role(v.get("role"))
-                    out[str(k)] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(v.get("subsystem") or "ALL"),
+                    out[str(k)] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(v.get("subsystem") or ""),
                                    "dept": str(v.get("dept") or "")}
                     if v.get("noDownload") and out[str(k)]["role"] != "PM":
                         out[str(k)]["noDownload"] = True   # 다운로드 제한 (프로젝트별)
@@ -897,6 +903,8 @@ class Store:
         want_admin = normalize_role(row.get("role")) == "SYS_ADMIN"
         if not is_admin:
             want_admin = stored_admin
+        elif own and stored_admin and not want_admin:
+            return "BLOCK:자기 관리자 권한은 스스로 해제할 수 없습니다"   # 관리자가 없어지지 않게 (다른 관리자가 해제)
         # 참여 정보: 다른 프로젝트 항목은 보존하고 이 프로젝트 항목만 반영
         pr = dict(Store._clean_project_roles((stored or {}).get("projectRoles")))
         new_pr = Store._clean_project_roles(row.get("projectRoles"))
@@ -908,9 +916,10 @@ class Store:
                 pr.pop(pid)  # 이 프로젝트에서 빼기 (참여 정보를 지운 채 저장)
             elif not stored or pid not in pr:
                 pr[pid] = {"role": normalize_role(row.get("role")) if normalize_role(row.get("role")) != "SYS_ADMIN" else "MEMBER",
-                           "subsystem": str(row.get("subsystem") or "ALL"), "dept": str(row.get("dept") or "")}
+                           "subsystem": str(row.get("subsystem") or ""), "dept": str(row.get("dept") or "")}
         row["projectRoles"] = pr
-        row["role"] = "SYS_ADMIN" if want_admin else (normalize_role(row.get("role")) if is_admin and stored is None else normalize_role((stored or row).get("role")))
+        # 관리자가 새로 만들거나 관리자 계정을 낮출 때는 고른 역할 그대로 (예전: 저장본의 SYS_ADMIN 을 읽어 MEMBER 로 바뀜)
+        row["role"] = "SYS_ADMIN" if want_admin else (normalize_role(row.get("role")) if is_admin and (stored is None or stored_admin) else normalize_role((stored or row).get("role")))
         if row["role"] == "SYS_ADMIN" and not want_admin:
             row["role"] = "MEMBER"
         reset = bool(row.pop("pwdReset", False)) and manager
@@ -935,6 +944,9 @@ class Store:
             for f in USER_SELF_FIELDS:
                 if f in row:
                     safe[f] = row[f]
+            # 부서는 프로젝트별 참여 정보에도 있음 — 화면은 그쪽을 읽으므로 함께 (예전: 계정 부서만 바뀌어 화면에 안 보임)
+            if "dept" in USER_SELF_FIELDS and "dept" in row and pid in (safe.get("projectRoles") or {}):
+                safe["projectRoles"] = dict(safe["projectRoles"], **{pid: dict(safe["projectRoles"][pid], dept=str(row.get("dept") or ""))})
             row = safe
         if str(part).lower() == "admin":
             row["role"] = "SYS_ADMIN"
@@ -1241,6 +1253,8 @@ class Store:
         project = cls.get_project(pid) if pid else None
         if not project or project.get("status") == "ARCHIVED":
             raise AuthError("가입할 프로젝트를 선택하세요.", 400)
+        if project.get("restricted") and emp.lower() not in {str(m).lower() for m in project.get("members") or []}:
+            raise AuthError("비공개 프로젝트에는 스스로 가입할 수 없습니다. 관리자 · PM 에게 등록을 요청하세요.", 403, "RESTRICTED")
         row["projectRoles"] = {project["id"]: {"role": "VIEWER", "subsystem": row["subsystem"], "dept": row["dept"]}}
         with DB_LOCK:
             conn = cls.connect()

@@ -25,7 +25,7 @@ var ReportView = {
     const R = window.IOSTAR_REPORT, pid = R.projectId, put = (k, v) => m.set(k, typeof v === "string" ? v : JSON.stringify(v));
     const role = (u, r, sub) => Object.assign({ dept: "", lang: "ko", pwdHash: "" }, u, { role: "MEMBER", projectRoles: { [pid]: { role: r, subsystem: sub } } });
     // 프로젝트 멤버(이름 · 역할만) 다음에 보기 · 보고용 계정 — 화면의 「총괄 PM」 등은 실제 PM 이 먼저 잡히게
-    const users = (R.users || []).map(u => role({ empNo: u.empNo, name: u.name, dept: u.dept || "" }, u.role || "MEMBER", u.subsystem || "ALL")).concat([
+    const users = (R.users || []).map(u => role({ empNo: u.empNo, name: u.name, dept: u.dept || "" }, u.role || "MEMBER", u.subsystem || "")).concat([
       role({ empNo: this.VIEWER, name: "보기" }, "MEMBER", "-"),
       role({ empNo: this.EDITOR, name: "보고용(PM)", pwdHash: R.editHash, pwdAt: R.createdAt }, "PM", "ALL")]);
     put(ProjectContext.REG_KEY, [{ id: pid, name: R.projectName, code: R.code || "", status: "ACTIVE", restricted: false, members: [], createdAt: "", createdBy: "report" }]);

@@ -68,6 +68,15 @@ var ServerRules = {
     return ka.join("\u0001") !== kb.join("\u0001") || ka.some(k => !this._same(a[k], b[k]));
   },
 
+  // 담당 밖으로 옮긴 행: 거절한 파티션(refused — 들어온 행)에 있는 행이 받아 줄 파티션(kept — 저장본 행)에 있던 행이면
+  //  받아 줄 파티션도 저장하지 않음 (옮겨 간 쪽은 거절, 빠진 쪽만 저장되어 행이 사라지던 것) → 그 파티션 이름들 (Python store.moved_out)
+  movedOut(refused, kept) {
+    const keyOf = r => (r && (r._uid || (r.id != null && r.id !== "" ? "#" + r.id : ""))) || "";
+    const gone = new Set();
+    Object.keys(refused || {}).forEach(p => this._list(refused[p]).forEach(r => { const k = keyOf(r); if (k) gone.add(k); }));
+    return Object.keys(kept || {}).filter(p => this._list(kept[p]).some(r => gone.has(keyOf(r)))).sort();
+  },
+
   clampProgress(key, value) {
     if (key !== "wbsData" || !Array.isArray(value)) return value;
     value.forEach(t => {

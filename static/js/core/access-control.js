@@ -247,7 +247,7 @@ var AuthManager = {
       role: this.normalizeRole(eff.role),
       baseRole: this.normalizeRole(eff.baseRole || u.role),
       projectId: eff.projectId || ProjectContext.current,
-      subsystem: eff.subsystem || "ALL",
+      subsystem: eff.subsystem || "",
       dept: eff.dept || "",
       lang: eff.lang || "ko",
       noDownload: !!eff.noDownload   // [Workgroup] 다운로드 제한 (서버가 정함)

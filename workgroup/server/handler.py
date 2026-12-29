@@ -27,7 +27,7 @@ from .settings import (
 )
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
 from .security import verify_pwd
-from .permission import allows, can_access_project, effective_user, is_sys_admin, membership, project_admin
+from .permission import allows, can_access_project, effective_user, field_only, is_sys_admin, membership, project_admin
 from . import audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_access_log, write_server_log
@@ -345,7 +345,15 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_register(self, req):
         """새 멤버 스스로 등록 (회사 공통 로그인을 켜면 쓰지 않음)"""
         self._no_local_accounts()
-        row = Store.register_user(req.get("user") or {}, str(req.get("projectId") or "").strip() or None)
+        pid = str(req.get("projectId") or "").strip() or None
+        emp = str((req.get("user") or {}).get("empNo", "")).strip()
+        try:
+            row = Store.register_user(req.get("user") or {}, pid)
+        except AuthError as e:
+            if e.status == 403:   # 비공개 프로젝트 가입 거부도 기록
+                audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, f"스스로 가입 거부: {e}")
+            raise
+        audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, "스스로 가입 (조회)")
         write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']})")
         self._send_json(200, {"ok": True, "user": Store.public_value("projectUsers", [row])[0]})
 
@@ -412,8 +420,8 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         """다른 서브시스템 WBS 구조 {system} → {rows} — 복사용: 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만 (실적 · 담당자 · 선행 없음)
         보는 범위가 담당 서브시스템뿐인 PL 도 「단계가 같은 서브시스템의 하위 Task 복사」를 쓰게. WBS 를 저장할 수 있는 역할만"""
         info = self._require_user(req=req)
-        if not (allows(info["role"], "subsystemAll") or allows(info["role"], "subsystemOwn")):
-            raise AuthError("WBS 를 저장할 수 있는 역할만 구조를 받을 수 있습니다.", 403)
+        if not (allows(info["role"], "subsystemAll") or (allows(info["role"], "subsystemOwn") and not field_only(info["role"], "wbsData"))):
+            raise AuthError("WBS 를 저장할 수 있는 역할만 구조를 받을 수 있습니다.", 403)   # 멤버(실적 칸만)는 받지 않음
         sys_ = str(req.get("system") or "").strip()
         data, _ = Store.load(["wbsData"], info["projectId"])
         keep = ("level", "name", "weight", "pStart", "pEnd", "output")

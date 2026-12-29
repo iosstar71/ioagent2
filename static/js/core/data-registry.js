@@ -223,9 +223,10 @@ var Partition = {
 // 담당 서브시스템 값: "ALL"(전체) 또는 "A" · "A,B"(여러 개, 쉼표) — 멤버 정보의 subsystem 한 칸에 저장 (서버 permission.py 와 같은 규칙)
 // -----------------------------------------------------------------------------
 var SubsysList = {
+  // 빈 값 = 담당 없음 (전체가 아님 — 전체는 「ALL」 이라고 적은 것만, 서버 permission.owns 와 같음)
   parse(v) {
     const list = String(v == null ? "" : v).split(",").map(x => x.trim()).filter(Boolean);
-    return !list.length || list.includes("ALL") ? ["ALL"] : [...new Set(list)];
+    return list.includes("ALL") ? ["ALL"] : [...new Set(list)];
   },
   join(list) { const l = this.parse((list || []).join(",")); return l.join(","); },
   isAll(v) { return this.parse(v)[0] === "ALL"; },
@@ -374,7 +375,7 @@ var Permission = {
     return this.role() === "LEAD" && !!(typeof projectConfig !== "undefined" && projectConfig && projectConfig.leadUpperEdit);   // 소형 프로젝트: PL 도 담당의 상위 레벨
   },
   // 담당 서브시스템 원래 값 ("ALL" · "A" · "A,B") — 목록은 ownSubsystems(), 화면 표시는 SubsysList.label
-  ownSubsystem() { return String(this.user().subsystem || "ALL"); },
+  ownSubsystem() { return String(this.user().subsystem || ""); },
   ownSubsystems() { return SubsysList.parse(this.ownSubsystem()); },
   // 담당 중 첫 서브시스템 (기본 선택값) — 전체 담당이면 "ALL"
   firstOwnSubsystem() { return this.ownSubsystems()[0]; },
@@ -437,6 +438,16 @@ var Permission = {
   // 기준선 변경안 확정 · 반려 (고객 PMO) — 「PM 단독 기준선 확정」이면 PM 이 바로 확정하므로 변경안이 없음
   canConfirmBaseline() { return this.allows("baselineConfirm"); },
 
+  // 그 자료에서 행을 만들 · 옮길 수 있는 서브시스템 (맨 위 조회 범위 순서 먼저)
+  writableSystems(key) {
+    const all = getAllSubsystemNames(), first = Scope.systems().filter(s => all.includes(s));
+    return first.concat(all.filter(s => !first.includes(s))).filter(s => this.canWritePart(key, s, { system: s }));
+  },
+  // 새 행의 서브시스템: 원하는 곳을 고칠 수 있으면 그대로, 아니면 고칠 수 있는 첫 서브시스템 (없으면 "")
+  newRowSystem(key, want) {
+    const ok = this.writableSystems(key);
+    return ok.includes(want) ? want : (ok[0] || "");
+  },
   canWriteSubsystem(sys) {
     if (this.canEditAllSubsystems()) return true;
     return this.allows("subsystemOwn") && SubsysList.has(this.ownSubsystem(), sys);

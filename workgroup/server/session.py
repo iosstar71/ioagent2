@@ -25,7 +25,7 @@ class Sessions:
             "empNo": user_row["empNo"],
             "name": user_row.get("name") or user_row["empNo"],
             "role": normalize_role(user_row.get("role")),
-            "subsystem": user_row.get("subsystem") or "ALL",
+            "subsystem": user_row.get("subsystem") or "",
             "dept": user_row.get("dept", ""),
             "lang": user_row.get("lang", "ko"),
             "mustChange": False if via_sso else must_change_password(user_row),   # 회사 로그인은 이 프로그램의 암호를 쓰지 않음
@@ -65,7 +65,7 @@ class Sessions:
             cls.drop(token)
             return None
         info.update({"name": row.get("name") or info["name"], "role": normalize_role(row.get("role")), "dept": row.get("dept", ""),
-                     "subsystem": row.get("subsystem") or "ALL", "lang": row.get("lang", info.get("lang", "ko")),
+                     "subsystem": row.get("subsystem") or "", "lang": row.get("lang", info.get("lang", "ko")),
                      "mustChange": False if info.get("sso") else must_change_password(row), "projectRoles": row.get("projectRoles") or {}})
         return info
 

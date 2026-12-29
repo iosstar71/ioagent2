@@ -11,12 +11,12 @@ Object.assign(AuthManager, {
     const norm = this.normalizeRole(u.role);
     badge.className = "db-status-pill " + (norm === "MEMBER" ? "local" : "connected");
     // 머리글 · 멤버 메뉴: 이름 — 권한 (ID 는 표시하지 않음)
-    const who = u.empNo ? `${u.name || u.empNo} — ${this.roleLabel(norm)}${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + (u.subsystem || "ALL") : ""}` : "멤버 미선택";
+    const who = u.empNo ? `${u.name || u.empNo} — ${this.roleLabel(norm)}${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + (u.subsystem || "") : ""}` : "멤버 미선택";
     badge.innerHTML = `👤 ${escapeHtml(u.empNo ? (u.name || u.empNo) : who)}`;
     badge.title = who;
     // 이름(자료)과 권한(화면 글)을 나눠 써서 영어 화면에서 권한이 번역되게
     const whoEl = document.getElementById("gUserWho");
-    if (whoEl) whoEl.innerHTML = u.empNo ? `<span>${escapeHtml(u.name || u.empNo)}</span> — <span>${escapeHtml(this.roleLabel(norm))}</span>${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + escapeHtml(u.subsystem || "ALL") : ""}` : `<span>${escapeHtml(who)}</span>`;
+    if (whoEl) whoEl.innerHTML = u.empNo ? `<span>${escapeHtml(u.name || u.empNo)}</span> — <span>${escapeHtml(this.roleLabel(norm))}</span>${PERMISSIONS.write.subsystemOwn.includes(norm) ? " · " + escapeHtml(u.subsystem || "") : ""}` : `<span>${escapeHtml(who)}</span>`;
   },
 
 
@@ -209,7 +209,7 @@ var WorkerPick = {
         const eff = ProjectContext.effective(u, pid);
         const r = AuthManager.normalizeRole(eff.role);
         const isPm = PERMISSIONS.write.master.includes(r);
-        return { empNo: u.empNo, name: u.name, role: r, isPm, subsystem: eff.subsystem || "ALL" };
+        return { empNo: u.empNo, name: u.name, role: r, isPm, subsystem: eff.subsystem || "" };
       });
       if (this._roleFilter === "PM") workers = workers.filter(w => w.isPm);
       else if (this._roleFilter === "PL") workers = workers.filter(w => !w.isPm);

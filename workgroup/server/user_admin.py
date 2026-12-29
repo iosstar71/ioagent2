@@ -107,7 +107,7 @@ def save_user(admin, req):
         else:
             first = next(iter(roles.values()), None)
             row["role"] = first["role"] if first else "MEMBER"
-            row["subsystem"] = first["subsystem"] if first else "ALL"
+            row["subsystem"] = first["subsystem"] if first else ""
         if req.get("pwdReset"):
             row["pwdHash"], row["pwdTemp"] = "", False
         return row["empNo"]

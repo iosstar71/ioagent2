@@ -75,7 +75,7 @@ var ListKit = {
     if (c.ro) { const t = escapeHtml(v || (c.dash ? "-" : "")); return `<td class="${cls}" data-i18n-skip>${c.bold ? `<b>${t}</b>` : t}</td>`; }
     const dis = ro ? " disabled" : "", ch = this._change(key, row, c);
     if (c.type === "select" || c.type === "system") {
-      const inner = c.type === "system" ? getSubsystemOptionsHtml(v)
+      const inner = c.type === "system" ? getSubsystemOptionsHtml(v, ro ? null : Permission.writableSystems(LISTS[key].data))   // 옮길 곳 = 고칠 수 있는 서브시스템만
         : (() => { const o = this.opts(c); return (v && o.indexOf(v) === -1 ? [v].concat(o) : o).map(x => `<option value="${escapeAttr(x)}"${x === v ? " selected" : ""}>${escapeHtml(x || "-")}</option>`).join(""); })();
       return `<td class="${cls}"><select class="u-w100${this._tagCls(c, v)}"${dis} ${ch}>${inner}</select></td>`;
     }
@@ -88,10 +88,9 @@ var ListKit = {
   },
   // 행 한 줄: 행 규칙(RowLock — 멤버는 허용 칸만)과 목록의 editable(row)
   row(key, row, idx, attrs) {
-    const d = LISTS[key], o = this.obj(key);
-    const ro = !!(o && o.editable && !o.editable(row));
+    const d = LISTS[key], o = this.obj(key), m = Permission.rowEditMode(d.data, row);   // 담당 밖 서브시스템 · 남의 행 = 모두 잠금, 멤버 = 허용 칸만
+    const ro = m === false || !!(o && o.editable && !o.editable(row));
     const tr = `<tr data-rec-idx="${idx}"${attrs || ""}>${this.cols(key, "table").map(c => this.cell(key, c, row, idx, ro)).join("")}</tr>`;
-    const m = RowLock.mode(d.data, row);
     return m === null ? tr : RowLock.html(d.data, tr, m);
   },
 
@@ -100,6 +99,7 @@ var ListKit = {
     const row = this.find(key, rk);
     if (!row) return;
     const o = this.obj(key);
+    if (Permission.rowEditMode(LISTS[key].data, row) === false || !this._canMove(key, field, value)) { this.redraw(key); return; }   // 화면이 잠그지만 한 번 더 (지난 그림 · 단축키)
     if (o && typeof o.set === "function") return o.set(row, field, this._who(key, field) ? Who.id(value) : value);   // 목록 규칙 (put + 저장 · 다시 그리기까지)
     this.put(key, row, field, value);
     const c = (LISTS[key].cols || []).find(x => x.k === field);
@@ -109,6 +109,7 @@ var ListKit = {
   // 칸 하나의 값 + 그 칸에 딸린 값(완료 → 완료일, 접수일 → 단계, 관련 Task → 연결 키 …) — 화면 · 붙여넣기 · 엑셀 올리기가 모두 이 규칙 하나를 씀
   //  저장 · 그리기 · 번호 바꾸기는 하지 않음. 목록만의 규칙은 그 목록의 put(row, 칸, 값)
   put(key, row, field, value) {
+    if (!this._canMove(key, field, value)) return;
     const o = this.obj(key), v = this._who(key, field) ? Who.id(value) : value;
     if (o && typeof o.put === "function") o.put(row, field, v); else row[field] = v;
   },
@@ -131,7 +132,9 @@ var ListKit = {
   add(key, preset, opts) {
     const o = this.obj(key), arr = this.arr(key);
     if (!o || !o.newRow) return null;
-    const row = o.newRow(preset || {});
+    const p = this._preset(key, preset);
+    if (!p) return null;
+    const row = o.newRow(p);
     if (!row) return null;
     if (!row._uid) row._uid = GridPaste.makeUid();
     arr.push(row);
@@ -139,6 +142,21 @@ var ListKit = {
     persistChanges();
     if (RecordPanel.SCHEMAS[key] && !(opts && opts.panel === false)) RecordPanel.open(key, arr.length - 1);
     return row;
+  },
+  // 행을 다른 서브시스템으로 옮기기: 고칠 수 없는 서브시스템으로는 못 옮김 (옮기면 저장 때 그 행이 사라짐 — 두 서버도 거절)
+  _canMove(key, field, value) {
+    if (field !== "system" || Permission.canEditAllSubsystems() || Permission.writableSystems(LISTS[key].data).includes(value)) return true;
+    showToast(I18N.tf("⛔ [{s}] 는 담당 서브시스템이 아니라 옮길 수 없습니다.", { s: value }), "warning");
+    return false;
+  },
+  // 새 행의 서브시스템: 고칠 수 없는 서브시스템(필터 · 복사한 행)이면 내 담당으로 — 담당이 없으면 만들지 않음(null)
+  _preset(key, preset) {
+    const p = Object.assign({}, preset || {}), d = LISTS[key];
+    if (!(this.cols(key, "table").some(c => c.type === "system")) || Permission.canEditAllSubsystems()) return p;
+    const f = this.fv(key, "system"), sys = Permission.newRowSystem(d.data, p.system || (f && f !== "ALL" ? f : Scope.first()));
+    if (!sys) { showToast(I18N.t("⛔ 고칠 수 있는 담당 서브시스템이 없어 새 행을 만들 수 없습니다."), "warning"); return null; }
+    p.system = sys;
+    return p;
   },
   remove(key, rk) { const row = this.find(key, rk); if (row) this.removeRows(key, [row]); },
   // 여러 행 (행마다 지울 권한 · 목록의 삭제 규칙을 확인) — × 단추도 같은 길, 표에서 Ctrl+Z 로 되돌림
@@ -318,7 +336,7 @@ var ListKit = {
       nextId: o.nextId ? (item => o.nextId(item)) : undefined,
       getCell: o.getCell ? ((r, k) => o.getCell(r, k)) : undefined,
       setCell: o.setCell ? ((r, k, v) => o.setCell(r, k, v)) : ((r, k, v) => this.put(key, r, k, v)),
-      newRow: p => { const r = o.newRow(p || {}); this.arr(key).push(r); return r; },
+      newRow: p => { const q = this._preset(key, p); if (!q) return null; const r = o.newRow(q); this.arr(key).push(r); return r; },
       rowKey: d.rowKey, rowOps: !d.rowKey,   // 멤버(행 열쇠 = 멤버 ID): 행 넣기 · 삭제는 그 화면의 단추로 (계정 · 배정이 딸림)
       removeRows: rows => this.removeRows(key, rows),
       afterRow: o.afterPasteRow ? (item => o.afterPasteRow(item)) : undefined,

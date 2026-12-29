@@ -1326,12 +1326,12 @@
   },
   {
    "fn": "owns",
-   "name": "ALL / empty owns everything",
+   "name": "empty owns nothing (only ALL means everything)",
    "args": {
     "own": "",
     "sys": "C"
    },
-   "want": true
+   "want": false
   },
   {
    "fn": "clampProgress",
@@ -2069,6 +2069,99 @@
      }
     }
    ]
+  },
+  {
+   "fn": "movedOut",
+   "name": "a row moved from own A to refused B: A is not saved either",
+   "args": {
+    "refused": {
+     "B": [
+      {
+       "id": "V2",
+       "_uid": "u2",
+       "system": "B"
+      }
+     ]
+    },
+    "kept": {
+     "A": [
+      {
+       "id": "V1",
+       "_uid": "u1"
+      },
+      {
+       "id": "V2",
+       "_uid": "u2"
+      }
+     ],
+     "C": [
+      {
+       "id": "V3",
+       "_uid": "u3"
+      }
+     ]
+    }
+   },
+   "want": [
+    "A"
+   ]
+  },
+  {
+   "fn": "movedOut",
+   "name": "refused part with only new rows keeps the other parts",
+   "args": {
+    "refused": {
+     "B": [
+      {
+       "id": "V9",
+       "_uid": "u9"
+      }
+     ]
+    },
+    "kept": {
+     "A": [
+      {
+       "id": "V1",
+       "_uid": "u1"
+      }
+     ]
+    }
+   },
+   "want": []
+  },
+  {
+   "fn": "movedOut",
+   "name": "rows without _uid match by id",
+   "args": {
+    "refused": {
+     "B": [
+      {
+       "id": "R7",
+       "system": "B"
+      }
+     ]
+    },
+    "kept": {
+     "A": [
+      {
+       "id": "R7",
+       "system": "A"
+      }
+     ]
+    }
+   },
+   "want": [
+    "A"
+   ]
+  },
+  {
+   "fn": "owns",
+   "name": "ALL owns everything",
+   "args": {
+    "own": "ALL",
+    "sys": "C"
+   },
+   "want": true
   }
  ]
 }

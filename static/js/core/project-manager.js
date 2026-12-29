@@ -507,7 +507,7 @@ var ProjectManager = {
   userAssignment(u) {
     if (ProjectContext.isAdminUser(u)) return { role: "SYS_ADMIN", subsystem: "ALL", dept: u.dept || "", own: false, admin: true };
     const a = ProjectContext.member(u) || {};
-    return { role: AuthManager.normalizeRole(a.role || "MEMBER"), subsystem: a.subsystem || "ALL", dept: a.dept !== undefined ? a.dept : (u.dept || ""), own: true };
+    return { role: AuthManager.normalizeRole(a.role || "MEMBER"), subsystem: a.subsystem || "", dept: a.dept !== undefined ? a.dept : (u.dept || ""), own: true };
   },
   setUserAssignment(idx, field, value) {
     const u = projectUsers[idx];
@@ -525,10 +525,11 @@ var ProjectManager = {
     if (ProjectContext.isAdminUser(u)) {
       if (field === "dept") u.dept = value;
       else if (field === "role" && value !== "SYS_ADMIN" && !this.isSysAdmin()) return I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 해제할 수 있습니다.");
+      else if (field === "role" && value !== "SYS_ADMIN" && this.isMe(u)) return I18N.t("⚠️ 자기 관리자 권한은 스스로 해제할 수 없습니다 — 다른 관리자에게 요청하세요.");
       else if (field === "role" && value !== "SYS_ADMIN" && String(u.empNo).toLowerCase() !== "admin") {
         // 관리자 해제 → 이 프로젝트의 작업자로
         u.role = value;
-        u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: { role: value, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
+        u.projectRoles = Object.assign({}, u.projectRoles, { [pid]: { role: value, subsystem: u.subsystem || "", dept: u.dept || "" } });
       }
     } else if (field === "role" && value === "SYS_ADMIN") {
       if (!this.isSysAdmin()) return I18N.t("⚠️ 시스템 관리자 권한은 시스템 관리자만 줄 수 있습니다.");
@@ -606,7 +607,7 @@ var UserCopy = {
       const has = here.has(String(m.empNo).toLowerCase());
       return `<tr><td><input type="checkbox" class="uc-pick" value="${escapeAttr(m.empNo)}" ${has ? "disabled" : "checked"} aria-label="${escapeAttr(m.empNo)} 선택"></td>
         <td><code>${escapeHtml(m.empNo)}</code></td><td data-i18n-skip>${escapeHtml(m.name || "")}</td><td>${escapeHtml(AuthManager.roleLabel(AuthManager.normalizeRole(m.role)))}</td>
-        <td data-i18n-skip>${escapeHtml(m.subsystem || "ALL")}</td><td data-i18n-skip>${escapeHtml(m.dept || "")}</td><td>${has ? '<span class="status-tag tag-completed">이미 있음</span>' : '<span class="status-tag tag-ready">복사 대상</span>'}</td></tr>`;
+        <td data-i18n-skip>${escapeHtml(m.subsystem || "-")}</td><td data-i18n-skip>${escapeHtml(m.dept || "")}</td><td>${has ? '<span class="status-tag tag-completed">이미 있음</span>' : '<span class="status-tag tag-ready">복사 대상</span>'}</td></tr>`;
     }, empty: `<tr><td class="u-tc u-p-14 u-c-muted" colspan="7">이 프로젝트에 멤버가 없습니다.</td></tr>` });
     const all = document.getElementById("ucAll");
     if (all) all.checked = true;

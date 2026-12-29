@@ -181,7 +181,7 @@ var SyncManager = {
       if (!base) return;
       const cur = Partition.split(k, DataRegistry.get(k));
       const parts = {};
-      const blocked = [];
+      const blocked = [], blockedIn = {};
       const patch = {};
       const baseVals = this._baseVal[k] || new Map();
       const u = Permission.user(), role = Permission.role();
@@ -197,7 +197,7 @@ var SyncManager = {
           const items = RowRules.patch(k, u, val, baseVals.get(p));
           if (items.length) patch[p] = items;
           else blocked.push(p);
-        } else blocked.push(p);
+        } else { blocked.push(p); blockedIn[p] = val; }
       };
       cur.forEach((v, p) => {
         if (base.get(p) !== Partition.canon(k, v)) consider(p, v, Array.isArray(v) ? null : v);
@@ -205,6 +205,8 @@ var SyncManager = {
       base.forEach((_, p) => {
         if (!cur.has(p)) consider(p, null, baseVals.get(p));
       });
+      // 담당 밖으로 옮긴 행: 빠지는 쪽도 보내지 않음 — 보내면 그 행이 저장본에서 사라짐 (두 서버도 같은 규칙 ServerRules.movedOut)
+      ServerRules.movedOut(blockedIn, Object.fromEntries(Object.keys(parts).map(p => [p, baseVals.get(p)]))).forEach(p => { delete parts[p]; blocked.push(p); });
       if (Object.keys(parts).length || blocked.length || Object.keys(patch).length) {
         const b = {};
         Object.keys(parts).forEach(p => { b[p] = (this.baseRevs[k] || {})[p] || 0; });

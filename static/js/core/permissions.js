@@ -204,11 +204,6 @@ var RowLock = {
       .replace(/<(input|textarea)\b(?![^>]*\breadonly\b)([^>]*)>/g, "<$1 readonly$2>")
       .replace(/<select\b(?![^>]*\bdisabled\b)/g, "<select disabled")
       .replace(/<button\b(?![^>]*\b(?:lock-keep|disabled)\b)([^>]*)>/g, "<button disabled$1>");
-  },
-  // 이 행을 잠가야 하나 → null(잠그지 않음) · true(허용 칸만) · false(모두)
-  mode(key, row) {
-    if (!Permission.fieldOnly(key)) return null;
-    return Permission.fieldOnly(key, row && row.system);
   }
 };
 window.RowLock = RowLock;

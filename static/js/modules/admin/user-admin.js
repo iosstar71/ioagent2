@@ -117,7 +117,7 @@ var AdminMemberList = {
         <td class="u-tc"><input type="checkbox" class="ua-join" ${a ? "checked" : ""} data-change="AdminMemberList.syncEditRows"></td>
         <td><span data-i18n-skip>${escapeHtml(p.name)}</span>${p.status === "ARCHIVED" ? ' <span class="status-tag tag-ready">사용 중지</span>' : ""}</td>
         <td><select class="ua-role">${this.ROLES.map(r => `<option value="${r}" ${(a ? a.role : "MEMBER") === r ? "selected" : ""}>${escapeHtml(this.roleLabel(r))}</option>`).join("")}</select></td>
-        <td>${SubsysPicker.buttonHtml(a ? a.subsystem || "ALL" : "ALL", `data-click="AdminMemberList.pickSub" data-click-args="${UiEvents.args(p.id)}"`).replace("subsys-pick", "subsys-pick ua-sub")}</td>
+        <td>${SubsysPicker.buttonHtml(a ? a.subsystem || "" : "ALL", `data-click="AdminMemberList.pickSub" data-click-args="${UiEvents.args(p.id)}"`).replace("subsys-pick", "subsys-pick ua-sub")}</td>
       </tr>`;
     }).join("");
     this.syncEditRows();

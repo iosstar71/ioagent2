@@ -296,6 +296,58 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200, d)
         return self.ready(emp)
 
+    def test_11k_permission_review_fixes(self):
+        """검토서 9 (0.9.85): A1 담당 밖으로 옮긴 행은 빠지는 쪽도 저장 안 함 · A9 빈 담당 = 담당 없음 · PERM-02 멤버는 다른 구조 못 받음"""
+        tok = self._user("pk_lead", "LEAD", "W1")
+        data, revs = self.load(["vocData"], tok)
+        w1 = [dict(v) for v in data["vocData"] if v["system"] == "W1"]
+        w2 = [dict(v) for v in data["vocData"] if v["system"] == "W2"]
+        self.assertTrue(w1, "sample has W1 VOC")
+        moved = dict(w1[0], system="W2")
+        base = {k: (revs["vocData"].get(k) or {}).get("rev", 0) for k in ("W1", "W2")}
+        s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": w1[1:], "W2": w2 + [moved]}, "base": base}}}, tok)
+        self.assertEqual(s, 200, r)
+        self.assertIn("vocData[W1] (담당 밖으로 옮긴 행)", r.get("blocked") or [], r)
+        data, _ = self.load(["vocData"], self.admin)
+        self.assertTrue(any(v["id"] == w1[0]["id"] and v["system"] == "W1" for v in data["vocData"]), "row kept in W1")
+        # A9: 담당이 빈 PL 은 아무 서브시스템도 고치지 못함 (예전: 전체 담당)
+        none = self._user("pk_none", "LEAD", "")
+        data, revs = self.load(["vocData"], self.admin)
+        w2 = [dict(v) for v in data["vocData"] if v["system"] == "W2"]
+        if w2:
+            w2[0]["title"] = str(w2[0].get("title") or "") + "_x"
+            s, r = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W2": w2}, "base": {"W2": revs["vocData"]["W2"]["rev"]}}}}, none)
+            self.assertIn("vocData[W2]", r.get("blocked") or [], r)
+        # PERM-02: 멤버(실적 칸만)는 다른 서브시스템 WBS 구조를 받지 못함, PL 은 받음
+        mem = self._user("pk_mem", "MEMBER", "W1")
+        s, _ = self.call("/api/wbs/structure", {"system": "W2"}, mem)
+        self.assertEqual(s, 403)
+        s, r = self.call("/api/wbs/structure", {"system": "W2"}, tok)
+        self.assertEqual(s, 200, r)
+
+    def test_11l_member_rows_self_admin_dept_restricted(self):
+        """PERM-03 관리자 스스로 해제 막음 · 관리자 계정을 낮추면 고른 역할 · PERM-04 본인 부서 · PERM-05 비공개 프로젝트 스스로 가입 막음"""
+        users, revs = self.load(["projectUsers"])
+        me = next(u for u in users["projectUsers"] if u["empNo"] == "admin")
+        row = dict(me, role="PM", projectRoles={"DEFAULT": {"role": "PM", "subsystem": "ALL"}})
+        s, r = self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {"admin": row}, "base": {"admin": revs["projectUsers"]["admin"]["rev"]}}}}, self.admin)
+        self.assertTrue(any("admin" in b for b in r.get("blocked") or []), r)
+        # 본인 부서: 프로젝트별 참여 정보에도 반영
+        tok = self._user("pk_dept", "MEMBER", "W1")
+        users, revs = self.load(["projectUsers"], tok)
+        mine = dict(next(u for u in users["projectUsers"] if u["empNo"] == "pk_dept"), dept="새부서")
+        s, r = self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {"pk_dept": mine}, "base": {"pk_dept": revs["projectUsers"]["pk_dept"]["rev"]}}}}, tok)
+        self.assertEqual(s, 200, r)
+        users, _ = self.load(["projectUsers"])
+        got = next(u for u in users["projectUsers"] if u["empNo"] == "pk_dept")
+        self.assertEqual(got.get("dept"), "새부서", got)
+        # 비공개 프로젝트에는 스스로 가입하지 못함
+        s, r = self.call("/api/projects/create", {"name": "비공개시험", "startDate": "2028-01-01", "endDate": "2028-06-30", "restricted": True}, self.admin)
+        self.assertEqual(s, 200, r)
+        pid = r["project"]["id"]
+        s, r = self.call("/api/auth/register", {"user": {"empNo": "pk_self", "name": "pk_self", "pwdHash": h("Abcd2026")}, "projectId": pid})
+        self.assertEqual(s, 403, r)
+
     def test_11j_risk_issue_by_role(self):
         """리스크 · 이슈(riskData): 서브시스템 단위 — PM 전체, PL 담당 서브시스템만, 프로젝트 공통("")은 PM 만, 멤버 · 조회는 못 고침. 보는 범위는 담당 + 공통"""
         row = lambda rid, sys_: {"_uid": "rsk-" + rid, "id": rid, "kind": "리스크", "title": "위험 " + rid, "system": sys_, "impact": "중", "action": "",

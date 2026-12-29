@@ -113,7 +113,7 @@ var ProjectContext = {
     (list || []).forEach(u => {
       if (!u || this.isAdminUser(u) || (u.projectRoles && typeof u.projectRoles === "object")) return;
       const role = AuthManager.normalizeRole(u.role);
-      u.projectRoles = { [this.DEFAULT]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "ALL", dept: u.dept || "" } };
+      u.projectRoles = { [this.DEFAULT]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "", dept: u.dept || "" } };
     });
     return list;
   },
@@ -133,7 +133,7 @@ var ProjectContext = {
         const old = !p.restricted || (p.members || []).some(m => String(m).toLowerCase() === emp);
         if (old && !pr[p.id]) {
           const role = AuthManager.normalizeRole(u.role);
-          pr[p.id] = { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "ALL", dept: u.dept || "" };
+          pr[p.id] = { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "", dept: u.dept || "" };
           changed = true;
         }
       });
@@ -154,7 +154,7 @@ var ProjectContext = {
     if (a) {
       const r = AuthManager.normalizeRole(a.role);
       out.role = r === "SYS_ADMIN" ? "PM" : r;
-      out.subsystem = a.subsystem || "ALL";
+      out.subsystem = a.subsystem || "";
       if (a.dept) out.dept = a.dept;
     } else {
       out.role = "MEMBER";

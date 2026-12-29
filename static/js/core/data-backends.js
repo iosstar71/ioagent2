@@ -179,7 +179,7 @@ var LocalBackend = {
       g.keys.forEach(k => {
         const ch = changes[k], kRevs = g.revs[k] || {};
         const sp = Partition.split(k, g.rd.has(k) ? g.rd.get(k) : DataRegistry.get(k));
-        const ok = {};
+        const ok = {}, refusedIn = {};
         const conflict = p => {
           const cur = kRevs[p] ? kRevs[p].rev : 0;
           if (cur !== (ch.base[p] || 0)) conflicts.push({ key: k, part: p, by: kRevs[p] ? kRevs[p].by : "", at: kRevs[p] ? kRevs[p].at : "" });
@@ -198,7 +198,7 @@ var LocalBackend = {
           if (trusted) { conflict(p); ok[p] = inc; return; }   // 계정 약속(setAccount): 암호 확인은 그쪽에서 끝남
           if (!Permission.canWritePart(k, p, row)) {
             if (k === "projectConfig" && Permission.canConfirmBaseline() && RowRules.baselineOnly(inc, prev)) { conflict(p); ok[p] = Object.assign({}, prev, { baselines: inc.baselines }); }
-            else refuse(p);
+            else { refuse(p); refusedIn[p] = inc; }
             return;
           }
           // ② WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · (수동) 가중치
@@ -209,8 +209,12 @@ var LocalBackend = {
           // ④ 충돌 ⑤ 표시
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);
-          if (k === "projectUsers" && ok[p]) { ok[p] = Object.assign({}, ok[p]); delete ok[p]._new; }   // 저장한 멤버 ID 는 더 바꾸지 않음 (Python _sanitize_user_row)
+          if (k === "projectUsers" && ok[p]) { ok[p] = Object.assign({}, ok[p]); delete ok[p]._new; }
+          // 관리자가 자기 관리자 권한을 해제하지 못함 (Python store._sanitize_user_row 와 같음)
+          if (k === "projectUsers" && String(p).toLowerCase() === String(user.empNo || "").toLowerCase() && prev && ProjectContext.isAdminUser(prev) && !(inc && ProjectContext.isAdminUser(inc))) { delete ok[p]; refuse(p, I18N.t("자기 관리자 권한은 스스로 해제할 수 없습니다")); }   // 저장한 멤버 ID 는 더 바꾸지 않음 (Python _sanitize_user_row)
         });
+        // 담당 밖으로 옮긴 행이 있으면 빠지는 쪽도 저장하지 않음 (옮겨 간 쪽이 거절되어 행이 사라지지 않게 — Python store.save 와 같음)
+        ServerRules.movedOut(refusedIn, Object.fromEntries(Object.keys(ok).map(p => [p, sp.get(p)]))).forEach(p => { delete ok[p]; refuse(p, I18N.t("담당 밖으로 옮긴 행")); });
         // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 저장본 행에 얹음 (파티션 버전 없이 행 단위)
         Object.keys(ch.patch || {}).forEach(p => {
           const prev = sp.get(p);
@@ -381,7 +385,7 @@ var LocalBackend = {
       if (!a || ProjectContext.member(full, pid)) return;
       let row = projectUsers.find(u => String(u.empNo).toLowerCase() === String(e).toLowerCase());
       if (!row) { row = full; projectUsers.push(row); }
-      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: a.role, subsystem: a.subsystem || "ALL", dept: a.dept || "" } });
+      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: a.role, subsystem: a.subsystem || "", dept: a.dept || "" } });
       copied.push(e);
     });
     await SyncManager.save(["projectUsers"], { notify: false });
@@ -663,10 +667,10 @@ var ServerBackend = {
     (item.users || []).forEach(u => {
       const cur = ProjectTransfer.allUsers().find(x => String(x.empNo).toLowerCase() === String(u.empNo).toLowerCase());
       if (cur && ProjectContext.isAdminUser(cur)) return;
-      const row = cur ? ProjectTransfer._c(cur) : { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "ALL", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" };
+      const row = cur ? ProjectTransfer._c(cur) : { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" };
       delete row.pwdHash;
       const role = AuthManager.normalizeRole(u.role);
-      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
+      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "", dept: u.dept || "" } });
       urows[row.empNo] = row;
     });
     if (Object.keys(urows).length) {

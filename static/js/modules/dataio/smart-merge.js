@@ -671,7 +671,7 @@ const SmartMergeCenter = {
   _projectUserRows(withAdmins) {
     return (projectUsers || []).filter(u => withAdmins || !ProjectContext.isAdminUser(u)).map(u => {
       const e = ProjectContext.effective ? ProjectContext.effective(u) : u;
-      return { empNo: u.empNo, name: u.name, role: e.role, subsystem: e.subsystem || "ALL", dept: e.dept || u.dept || "", lang: u.lang || "ko" };
+      return { empNo: u.empNo, name: u.name, role: e.role, subsystem: e.subsystem || "", dept: e.dept || u.dept || "", lang: u.lang || "ko" };
     });
   },
 

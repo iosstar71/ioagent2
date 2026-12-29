@@ -27,9 +27,9 @@ function eq(name, got, want) {
   const m = /var SubsysList = \{[\s\S]*?\n\};/.exec(src);
   const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(m[0], ctx);
   const L = ctx.SubsysList;
-  eq("subsys: parse list / ALL / empty", [L.parse("A, B,A").join(), L.parse("ALL").join(), L.parse("").join(), L.parse("A,ALL").join()], ["A,B", "ALL", "ALL", "ALL"]);
+  eq("subsys: parse list / ALL / empty = none", [L.parse("A, B,A").join(), L.parse("ALL").join(), L.parse("").join(), L.parse("A,ALL").join()], ["A,B", "ALL", "", "ALL"]);
   eq("subsys: has", [L.has("A,B", "B"), L.has("A,B", "C"), L.has("ALL", "C"), L.has("A", "A")], [true, false, true, true]);
-  eq("subsys: join / label / isAll", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" ")], ["B,A", "A, B", false, true]);
+  eq("subsys: join / label / isAll (empty is not all)", [L.join(["B", "A", "B"]), L.label("A,B"), L.isAll("A"), L.isAll(" "), L.has("", "A")], ["B,A", "A, B", false, false, false]);
 }
 
 // ---- 주 시작 요일: 일요일(0)도 그대로 (WeekFmt.wsd) — `weekStartDay || 1` 로 읽는 곳이 없어야 함 ----
@@ -77,6 +77,7 @@ function eq(name, got, want) {
       case "historyChanges": return ctx.H.changes(a.key, a.old, a.new, a.at, a.by);
       case "owns": return ctx.L.has(a.own, a.sys);
       case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
+      case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
     }
     throw new Error("unknown " + fn);
   };

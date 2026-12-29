@@ -46,7 +46,7 @@ var ProjectTransfer = {
   _usersOf(pid, list) {
     return (list || this.allUsers()).filter(u => u && !ProjectContext.isAdminUser(u) && ProjectContext.member(u, pid)).map(u => {
       const a = ProjectContext.member(u, pid);
-      return { empNo: u.empNo, name: u.name, role: a.role || "MEMBER", subsystem: a.subsystem || "ALL", dept: a.dept !== undefined ? a.dept : (u.dept || ""), lang: u.lang || "ko" };
+      return { empNo: u.empNo, name: u.name, role: a.role || "MEMBER", subsystem: a.subsystem || "", dept: a.dept !== undefined ? a.dept : (u.dept || ""), lang: u.lang || "ko" };
     });
   },
   async load(pid, users) {
@@ -143,7 +143,7 @@ var ProjectTransfer = {
       const data = ProjectData.collect();
       const users = (projectUsers || []).filter(u => !ProjectContext.isAdminUser(u)).map(u => {
         const a = (u.projectRoles || {}).__IMPORT__ || {};
-        return { empNo: u.empNo, name: u.name, role: a.role || "MEMBER", subsystem: a.subsystem || "ALL", dept: a.dept || "", lang: u.lang || "ko" };
+        return { empNo: u.empNo, name: u.name, role: a.role || "MEMBER", subsystem: a.subsystem || "", dept: a.dept || "", lang: u.lang || "ko" };
       });
       return { data, users };
     });
@@ -313,9 +313,9 @@ var ProjectTransfer = {
     (item.users || []).forEach(u => {
       let row = users.find(x => String(x.empNo).toLowerCase() === String(u.empNo).toLowerCase());
       if (row && ProjectContext.isAdminUser(row)) return;
-      if (!row) { row = { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "ALL", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" }; users.push(row); }
+      if (!row) { row = { empNo: u.empNo, name: u.name || u.empNo, role: "MEMBER", subsystem: u.subsystem || "", dept: u.dept || "", lang: u.lang || "ko", pwdHash: "" }; users.push(row); }
       const role = AuthManager.normalizeRole(u.role);
-      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "ALL", dept: u.dept || "" } });
+      row.projectRoles = Object.assign({}, row.projectRoles, { [pid]: { role: role === "SYS_ADMIN" ? "PM" : role, subsystem: u.subsystem || "", dept: u.dept || "" } });
     });
     dst.projectUsers = users;
     const drevs = LocalBackend._readRevs(ProjectContext.DEFAULT);

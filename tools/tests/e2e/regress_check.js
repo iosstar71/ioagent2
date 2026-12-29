@@ -131,6 +131,21 @@ module.exports = async () => {
     if (l.join() !== SubsysList.parse(sub).join() || !seen || off) return { l, sub, seen, off };
   });
 
+  // 검토서 9 A1 · A2 · A11 (0.9.85): PL 은 담당 밖 행을 못 고치고, 새 행은 담당으로, 담당 밖으로 옮기면 거절 — 저장해도 행이 사라지지 않음
+  await W("a PL: other subsystems' rows are read-only, new rows go to their own, a row cannot be moved out and a moved row is not lost on save", async () => {
+    const own = SubsysList.parse(asPl())[0], mine = vocData.find(v => v.system === own), other = vocData.find(v => v.system !== own && v.system !== "PMO");
+    const ro = Permission.rowEditMode("vocData", other) === false && / disabled/.test(ListKit.row("voc", other, vocData.indexOf(other)));
+    const opts = Permission.writableSystems("vocData");
+    const added = ListKit.add("voc", { system: other.system }, { panel: false }), addedSys = added && added.system;
+    ListKit.set("voc", ListKit.rk(mine, "voc"), "system", other.system);
+    const kept = mine.system;
+    if (added) vocData.splice(vocData.indexOf(added), 1);
+    mine.system = other.system; Partition.touch();   // 화면을 거치지 않고 옮긴 경우 — JS 서버가 빠지는 쪽도 저장하지 않음
+    const r = await SyncManager.save(["vocData"], { notify: false });
+    const stored = (LocalBackend._read(ProjectContext.current).vocData || []).find(v => v.id === mine.id);
+    if (!ro || opts.join() !== own || addedSys !== own || kept !== own || !stored || stored.system !== own) return { ro, opts, addedSys, kept, stored: stored && stored.system, r: r && (r.blocked || r.error) };
+  });
+
   await W("a child added under a Task with actuals takes the actuals over", () => {
     const t = sample(x => x.aProg === 100 && x.aEnd), b = actual(t), top = wbsData.filter(x => x.level === 1).map(x => x.aProg).join(); addChildTask(at(t));
     const c = wbsData[at(t) + 1], now = wbsData.filter(x => x.level === 1).map(x => x.aProg).join();

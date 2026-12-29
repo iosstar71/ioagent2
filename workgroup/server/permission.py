@@ -62,7 +62,7 @@ def effective_user(base, project, row=None):
     if a:
         role = normalize_role(a.get("role"))
         out["role"] = "PM" if role == "SYS_ADMIN" else role
-        out["subsystem"] = str(a.get("subsystem") or "ALL")
+        out["subsystem"] = str(a.get("subsystem") or "")
         if a.get("dept"):
             out["dept"] = a.get("dept")
         # 다운로드 제한은 PM 이 아닌 멤버에게만 (server/audit.py)
@@ -92,6 +92,19 @@ def project_users_view(users, pid):
         elif membership(u, pid):
             out.append(dict(u, projectRoles={pid: membership(u, pid)}))
     return out
+
+
+def moved_out(refused, kept):
+    """담당 밖으로 옮긴 행: 거절한 파티션의 행이 받아 줄 파티션의 저장본에 있던 행이면 받아 줄 파티션도 저장하지 않음
+    (옮겨 간 쪽은 거절, 빠진 쪽만 저장되어 행이 사라지던 것) — JS ServerRules.movedOut 과 같음"""
+    def key_of(r):
+        if not isinstance(r, dict):
+            return ""
+        if r.get("_uid"):
+            return str(r["_uid"])
+        return "#" + str(r["id"]) if r.get("id") not in (None, "") else ""
+    gone = {key_of(r) for rows in (refused or {}).values() for r in _as_list(rows)} - {""}
+    return sorted(p for p, rows in (kept or {}).items() if any(key_of(r) in gone for r in _as_list(rows)))
 
 
 def clamp_progress(key, value):
@@ -185,14 +198,13 @@ def merge_parts(key, base, changed):
 
 
 def owns(own, sys):
-    """담당 서브시스템 값: "ALL" 또는 "A" · "A,B" (쉼표로 여러 개) — 화면 SubsysList 와 같은 규칙"""
-    items = [x.strip() for x in str(own or "ALL").split(",") if x.strip()]
-    return not items or "ALL" in items or str(sys or "").strip() in items
+    """담당 서브시스템 값: "ALL" 또는 "A" · "A,B" (쉼표로 여러 개) — 화면 SubsysList 와 같은 규칙. 빈 값 = 담당 없음 (전체 아님)"""
+    items = [x.strip() for x in str(own or "").split(",") if x.strip()]
+    return "ALL" in items or str(sys or "").strip() in items
 
 
 def owns_all(own):
-    items = [x.strip() for x in str(own or "ALL").split(",") if x.strip()]
-    return not items or "ALL" in items
+    return "ALL" in [x.strip() for x in str(own or "").split(",")]
 
 
 # ---------------------------------------------------------------------------
@@ -370,7 +382,7 @@ def can_write(user, key, part, row):
     """저장 권한 — 권한 표(PERM["write"]) 대로 (화면 Permission.canWritePart 와 같은 규칙)"""
     role = user["role"]
     scope = DATASETS[key]["scope"]
-    own = str(user.get("subsystem") or "ALL")
+    own = str(user.get("subsystem") or "")
     if scope in ("master", "pref", "system", "staffing"):
         return allows(role, scope)
     if scope == "users":

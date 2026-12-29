@@ -30,11 +30,7 @@ var DefectList = {
     return Metrics.defectJudgeOf(v);
   },
 
-  _canEdit(sys) {
-    if (!Permission.canEditAllSubsystems) return true;
-    if (Permission.canEditAllSubsystems()) return true;
-    return Permission.canWriteSubsystem(sys);
-  },
+  _canEdit(sys) { return Permission.canWritePart("defectData", sys, { system: sys }); },
 
   _afterChange() {
     persistChanges();
@@ -75,7 +71,6 @@ var DefectList = {
     return v;
   },
   chipOf(v) { return [DefectList._getDefectStatus(v)]; },
-  editable(row) { return DefectList._canEdit(row.system); },
   defaultSystem() {
     const systems = getAllSubsystemNames().length ? getAllSubsystemNames() : ["공통"];
     const sel = ListKit.fv("defect", "system");
@@ -91,7 +86,6 @@ var DefectList = {
   },
   // 고칠 때 규칙: 서브시스템 → ID 접두 다시 매김, 완료 → 완료일 (기준일)
   set(item, field, val) {
-    if (!DefectList._canEdit(item.system)) return;
     DefectList.put(item, field, val);
     if (field === "system") IdRules.renumberOnSystemChange("def", item, val);
     DefectList._afterChange();
