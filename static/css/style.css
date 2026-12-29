@@ -613,6 +613,11 @@ header {
   align-items: center;
   gap: 5px;
 }
+/* 상태 버튼은 늘 둘째 줄 (필터 = 첫 줄) — 창 너비에 따라 자리가 바뀌지 않게. 줄 바꿈 칸(::after)이 빈 줄 간격을 만들지 않도록 줄 간격은 칸 위아래 여백으로 */
+.filter-toolbar:has(> .filter-item > .filter-chips) { row-gap: 0; padding-block: 3px; }
+.filter-toolbar:has(> .filter-item > .filter-chips) > * { margin-block: 4px; }
+.filter-toolbar:has(> .filter-item > .filter-chips)::after { content: ""; flex-basis: 100%; order: 1; height: 0; }
+.filter-toolbar > .filter-item:has(> .filter-chips), .filter-toolbar > .filter-item:has(> .filter-chips) ~ * { order: 2; }
 .feed-channel-chip.active {
   background-color: var(--primary);
   color: var(--white);
@@ -762,12 +767,11 @@ header.g-header > .g-brand { flex: 0 1 auto; min-width: 0; }
 /* 선택한 묶음 → 하위 메뉴 연결 표시 */
 .g-crumb { display: inline-flex; align-items: center; padding: 0 6px 0 10px; color: var(--muted); font-size: var(--fs-xl); font-weight: 300; }
 .g-subs { gap: 0; padding: 0 6px; margin: 6px 0; border-radius: 8px; background: rgba(100,116,139,0.07); background: color-mix(in srgb, var(--primary) 6%, transparent); }
-.g-sub-label { align-self: center; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.05em; color: var(--muted); padding: 0 8px 0 4px; white-space: nowrap; }
 .g-sub { font-size: var(--fs-sm); font-weight: 600; padding: 0 11px; border-bottom-width: 3px; margin-bottom: -0px; }
 .g-sub.active { border-radius: 6px 6px 0 0; }
 .g-sub .g-ico { font-size: var(--fs-sm); opacity: 0.85; }
 .g-sub-title { font-size: var(--fs-sm); }
-@media (max-width: 1180px) { .g-sub-label { display: none; } .g-group { padding: 0 10px; } }
+@media (max-width: 1180px) { .g-group { padding: 0 10px; } }
 /* 왼쪽 메뉴: 묶음 제목 = 굵은 머리 + 왼쪽 색 막대, 하위 메뉴 = 들여쓰기 */
 body[data-layout="sidebar-left"] .g-nav-side { gap: 12px; }
 .g-side-title { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sm); letter-spacing: 0.02em; color: var(--text); padding: 6px 10px; margin-bottom: 2px; border-left: 3px solid var(--primary); background: var(--bg); border-radius: 0 6px 6px 0; }

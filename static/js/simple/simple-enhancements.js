@@ -173,7 +173,9 @@ var SimpleEnhancements = {
       btn.setAttribute("data-se-export", t.kind);
       btn.title = I18N.tf("{a} 화면의 전체 목록을 페이지 자동 분할 파워포인트 장표로 내보냅니다", { a: I18N.t(t.label) });
       btn.textContent = "📑 장표 다운로드 (파워포인트)";
+      btn.setAttribute("data-btn", "file-down");
       bar.appendChild(btn);
+      if (bar.classList.contains("page-head-actions")) PageHead.groupIO(bar);   // 엑셀 다운로드와 한 메뉴로
     });
   },
 

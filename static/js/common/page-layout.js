@@ -79,6 +79,7 @@ var PageHead = {
     head.removeAttribute("style");
     const title = head.querySelector(".sub-title");
     const desc = head.querySelector(".page-head-desc");
+    if (desc && !desc.title) desc.title = desc.textContent.trim();   // 한 줄로 자른 설명의 전체 글
     const main = document.createElement("div");
     main.className = "page-head-main";
     if (title) main.appendChild(title);
@@ -114,12 +115,16 @@ var PageHead = {
     I18N.translateTree(head);
   },
 
-  // 다운로드(-down, 📥) · 업로드(-up, 📤) 버튼을 메뉴로 묶음
+  // 다운로드(-down, 📥) · 업로드(-up, 📤) 버튼을 메뉴로 묶음 — 나중에 더한 단추(장표 다운로드)도 다시 불러 같은 메뉴에 넣음
   groupIO(actions) {
-    const btns = Array.prototype.slice.call(actions.querySelectorAll("button"));
+    const btns = Array.prototype.slice.call(actions.querySelectorAll("button")).filter(b => !b.classList.contains("drop-menu-btn"));
     const isDown = b => /-down$/.test(b.getAttribute("data-btn") || "") || /^\s*📥/.test(b.textContent);
     const isUp = b => /-up$/.test(b.getAttribute("data-btn") || "") || /^\s*📤/.test(b.textContent);
     const make = (list, key, label) => {
+      const have = actions.querySelector(`.drop-menu[data-dd="${key}"] .drop-menu-list`);
+      const loose = list.filter(b => !b.closest(".drop-menu-list"));
+      if (have) { loose.forEach(b => { b.classList.add("drop-menu-item"); b.setAttribute("role", "menuitem"); have.appendChild(b); }); return; }
+      list = loose;
       if (list.length < 2) return;
       const wrap = document.createElement("div");
       wrap.className = "drop-menu";

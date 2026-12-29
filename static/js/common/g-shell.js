@@ -127,7 +127,7 @@ var GShell = {
         return `<button type="button" class="g-group${on ? " active" : ""}" role="tab" aria-selected="${on ? "true" : "false"}" data-group="${g.key}" data-click="GShell.goGroup" data-click-args="${UiEvents.args(g.key)}"><span class="g-gico">${g.icon || ""}</span>${escapeHtml(g.label)}</button>`;
       }).join("")}</div>
       <span class="g-crumb" aria-hidden="true">›</span>
-      <div class="g-subs">${curGroup ? `<span class="g-sub-label">${escapeHtml(curGroup.label)}</span>` + subTabs.map(t => btn(t, "g-sub")).join("") : `<span class="g-sub-title">${this.ICONS[cur] || ""} ${escapeHtml(this.label(cur))}</span>`}
+      <div class="g-subs">${curGroup ? subTabs.map(t => btn(t, "g-sub")).join("") : `<span class="g-sub-title">${this.ICONS[cur] || ""} ${escapeHtml(this.label(cur))}</span>`}
         <button type="button" class="g-pin${favs.indexOf(cur) !== -1 ? " on" : ""}" data-click="GShell.toggleFavorite" title="현재 화면 즐겨찾기 (최대 ${this.MAX_FAV}개)">${favs.indexOf(cur) !== -1 ? "★" : "☆"}</button>
       </div>
       <div class="g-favs">${favs.length ? `<span class="g-fav-label">★ 즐겨찾기</span>` + favs.map(t => btn(t, "g-fav")).join("") : ""}</div>`;

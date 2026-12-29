@@ -92,7 +92,8 @@
 [data-theme="light"] .storage-status-box { background: transparent; border-color: var(--border-strong); color: var(--text-sub); }
 [data-theme="light"] .storage-status-box.saved { border-color: #94B8AD; color: #2E6F5E; }
 [data-theme="light"] .g-nav { background: var(--card); border-bottom-color: var(--line); }
-[data-theme="light"] .g-groups { background: transparent; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 0 14px 0 0; margin: 0; gap: 12px; }
+/* 1단 메뉴 줄: Slate · Obsidian 같은 모양 — 고른 메뉴가 줄 전체 높이를 채움 (Pop 은 따로) */
+:is([data-theme="light"], [data-theme="dark"]) .g-groups { background: transparent; border: 0; border-right: 1px solid var(--line); border-radius: 0; padding: 0 14px 0 0; margin: 0; gap: 12px; }
 [data-theme="light"] .g-group { border-radius: 6px; color: var(--muted); }
 [data-theme="light"] .g-group:hover { background: var(--bg-sub); color: var(--text); box-shadow: none; }
 [data-theme="light"] .g-subs { background: transparent; gap: 4px; }
@@ -110,7 +111,6 @@
 [data-theme="dark"] .g-icon-btn { background: var(--bg-sub); color: var(--text); }
 [data-theme="dark"] .g-icon-btn:hover, [data-theme="dark"] .g-search:hover { background: var(--border-strong); }
 [data-theme="dark"] .g-nav { background: var(--card); border-bottom-color: var(--line); }
-[data-theme="dark"] .g-groups { background: var(--bg); border-color: var(--line); }
 [data-theme="dark"] .g-group { color: var(--muted); }
 [data-theme="dark"] .g-group:hover { background: var(--bg-sub); color: #F1F5F9; box-shadow: none; }
 [data-theme="dark"] .g-subs { background: transparent; gap: 4px; }
@@ -190,7 +190,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="pop"] .g-header .g-ver { background: #2A2A2A; color: #FFFDF7; }
 [data-theme="pop"] .g-header .g-pkg-btn { background: #FFD60A; color: #121212; border-color: #FFD60A; }
 [data-theme="pop"] .btn-primary, [data-theme="pop"] .btn[data-btn="save"] { background: var(--primary); border: 1.5px solid #121212; color: #fff; box-shadow: 1.5px 1.5px 0 #121212; }
-[data-theme="pop"] .g-groups { background: transparent; border: 0; }
+[data-theme="pop"] .g-groups { background: transparent; border: 0; margin: 4px 0; padding: 2px 4px; }   /* 메뉴 줄 38 안에서 고른 칸 높이는 예전 모양 그대로 */
 [data-theme="pop"] .g-group { color: #121212; font-weight: 700; }
 [data-theme="pop"] .g-group.active svg.iostar-ico { color: #121212; opacity: 1; }
 [data-theme="pop"] .card, [data-theme="pop"] .kpi-card, [data-theme="pop"] .sub-header-bar { border: 1px solid #1F1F1F; border-radius: 10px; box-shadow: none; }
@@ -353,8 +353,8 @@ body[data-theme="pop"] { background: #FFFDF7; }
 [data-theme="light"] .g-group.active, [data-theme="light"] .g-group.active:hover { background: var(--primary); color: var(--on-primary); box-shadow: none; }
 [data-theme="dark"] .g-group.active, [data-theme="dark"] .g-group.active:hover { background: var(--sub); color: #F1F5F9; box-shadow: inset 0 -2px 0 #849CB0; }
 [data-theme="pop"] .g-group.active, [data-theme="pop"] .g-group.active:hover { background: #FFD60A; color: #121212; border: 1.5px solid #121212; box-shadow: 2px 2px 0 #121212; }
-[data-theme="light"] .g-sub.active { background: var(--primary-tint); color: var(--tint-info-text); border-bottom: 0; }
-[data-theme="dark"] .g-sub.active { background: var(--primary-tint); color: var(--tint-info-text); border-bottom-color: transparent; }
+/* 2단은 1단(채운 칸)과 모양이 다름: 칸 없이 글자 + 밑줄 (색만 다르게 하면 Dark · 색약에서 구분이 약함) */
+:is([data-theme="light"], [data-theme="dark"]) .g-sub.active { background: transparent; color: var(--tint-info-text); border-bottom-color: transparent; box-shadow: inset 0 -2px 0 var(--primary); font-weight: 800; }
 [data-theme="pop"] .g-sub.active { background: transparent; color: #121212; box-shadow: inset 0 -3px 0 #FF3D8B; font-weight: 800; }
 [data-theme="light"] .g-side-item.active { background: var(--primary-tint); color: var(--text); border-left-color: var(--primary); }
 [data-theme="dark"] .g-side-item.active { background: var(--sub); color: #F1F5F9; border-left-color: #849CB0; }

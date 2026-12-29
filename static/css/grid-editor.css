@@ -19,7 +19,7 @@
 /* th 배경·글자색은 각 테마(Light · Dark · Pop)의 기본 규칙을 덮어쓰지 않고 그대로 유지 */
 #reqTable th, #vocTable th, #defectTable th, #patchTable th, #depTable th {
   border: 1px solid var(--line);
-  padding: 7px 8px;
+  padding: 0 8px;
   font-size: var(--fs-base);
   font-weight: 700;
   text-align: left;
@@ -29,7 +29,6 @@
 #reqTable td, #vocTable td, #defectTable td, #patchTable td, #depTable td {
   border: 1px solid var(--line);
   padding: 0;
-  height: 34px;
   vertical-align: middle;
   background: var(--card);
   color: var(--text);
@@ -55,7 +54,7 @@
 #depTable td input[type="date"],
 #patchTable td select, #depTable td select {
   width: 100%;
-  height: 34px;
+  height: var(--row-in);
   border: none;
   border-radius: 0;
   background: transparent;
@@ -65,7 +64,7 @@
   box-shadow: none;
   box-sizing: border-box;
   font-size: var(--fs-sm);
-  line-height: 34px;
+  line-height: var(--row-in);
 }
 #reqTable td input[type="text"],
 #reqTable td input[type="date"],
@@ -123,7 +122,7 @@
 #vocTable td .date-input-wrap,
 #defectTable td .date-input-wrap {
   width: 100%;
-  height: 34px;
+  height: var(--row-in);
   display: flex;
   align-items: center;
   padding-right: 6px;
@@ -726,3 +725,9 @@ table[id] tbody tr td.gp-sel-t.gp-sel-b.gp-sel-r { box-shadow: inset -2px 2px 0 
 #wbsSheetTable tr.wse-lv-3 td.wse-c-name :is(input, .lz-ed, .wse-fixed) { padding-left: 32px; }
 #wbsSheetTable tr.wse-lv-4 td.wse-c-name :is(input, .lz-ed) { padding-left: 46px; }
 #wbsSheetTable tr.wse-lv-5 td.wse-c-name :is(input, .lz-ed) { padding-left: 60px; }
+
+/* 모든 목록 표: 한 줄 · 머리글 34 (선 1 포함 — 칸 안 입력은 --row-in 33), 칸이 넘치면 줄을 늘리지 않고 자름. 검사 tools/tests/layout_check.js */
+.list-table, #wbsTable { --row-in: 33px; }
+.list-table > thead > tr > th, #wbsTable > thead > tr > th { height: 34px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
+.list-table > tbody > tr > td { height: 34px; padding-top: 0; padding-bottom: 0; box-sizing: border-box; }
+.list-table .dep-chips { flex-wrap: nowrap; overflow: hidden; }

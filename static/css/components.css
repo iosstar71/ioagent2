@@ -90,11 +90,10 @@ body.side-collapsed .g-side-item.active { border-left: 0; }
 /* =============================================================================
    화면 머리줄 통일 · 내려받기/올리기 메뉴 · 주간보고 2단 화면
    ============================================================================= */
-.sub-header-bar.page-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
-.page-head-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 320px; }
+.sub-header-bar.page-head { display: flex; align-items: center; justify-content: space-between; gap: 6px 16px; flex-wrap: nowrap; box-sizing: border-box; min-height: 48px; padding: 6px 14px; margin-bottom: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: none; }
 .page-head .sub-title { font-size: var(--fs-lg); font-weight: 800; color: var(--text); white-space: nowrap; line-height: 1.3; }
 .page-head-desc { font-size: var(--fs-xs); color: var(--muted); line-height: 1.4; }
-.page-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; flex: 0 1 auto; }
+.page-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; }
 .page-head-actions > * { flex: 0 0 auto; }
 /* 머리줄 오른쪽 끝 저장 상태 */
 .sync-toolbar.page-head-sync { margin: 0 0 0 4px; padding: 3px 4px 3px 10px; border: 1px solid var(--line); border-style: solid; border-radius: 16px; background: var(--bg); gap: 6px; flex-wrap: nowrap; }
@@ -298,7 +297,7 @@ body[data-layout="sidebar-left"] .wr-split > .wr-list-rail { top: 12px; }
 /* 알림(토스트)은 머리글 아래에 — 머리글 오른쪽 단추(도움말 · 화면 · 관리 · 사용자)를 가리지 않게 */
 /* 큰 글씨 1단계: 공통 요소(머리글 · 메뉴 · 단추 · 입력 칸)가 글자 크기에 맞춰 높이를 늘림 */
 .g-icon-btn, .g-header .g-icon-btn.g-labeled { height: auto; min-height: calc(30px * var(--fs-scale)); }
-.g-nav-top { height: calc(44px * var(--fs-scale)); }
+.g-nav-top { height: calc(38px * var(--fs-scale)); }   /* 메뉴 줄 38 — 검사 tools/tests/layout_check.js */
 .g-search, .g-status, .g-user, .global-report-date-box input[type="date"], .header-project-select { min-height: calc(28px * var(--fs-scale)); }
 select, input[type="text"], input[type="date"], input[type="number"], input[type="password"], textarea { line-height: 1.3; }
 :root[style*="--fs-scale"] .btn-xs { padding-top: 3px; padding-bottom: 3px; }
@@ -459,6 +458,7 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 .lk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 6px 0 8px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--line); font-size: var(--fs-sm); background: rgba(100,116,139,0.06); }
 /* 화면 이름 줄 안의 맨 아래 한 줄 — 이름 줄과 함께 고정 */
 .sub-header-bar > .lk-bar { flex: 1 0 100%; margin: 2px 0 0; }
+.sub-header-bar.page-head:has(> .lk-bar) { flex-wrap: wrap; }   /* 체크아웃 줄이 있는 배너 = 두 줄 (이름 · 단추 / 체크아웃) */
 .lk-bar[data-state="free"] { border-color: var(--green-300); background: rgba(16,185,129,0.06); }
 .lk-bar[data-state="mine"] { border-color: var(--blue-300); background: rgba(59,130,246,0.08); }
 .lk-bar[data-state="other"] { border-color: var(--red-300); background: rgba(220,38,38,0.07); }
@@ -532,9 +532,9 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
   background: var(--rose-50); border: 1.5px solid var(--rose-600); color: var(--rose-700); font-weight: bold;
 }
 .wbs-err-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 9px; border-radius: 999px; background: var(--rose-50); color: var(--rose-700); border: 1px solid var(--rose-600); font-size: var(--fs-xs); font-weight: bold; white-space: nowrap; align-self: center; }
-/* 화면 제목 옆 한 줄 설명 */
-.page-head-main { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
-.page-head-main .page-head-desc { flex: 1 1 280px; min-width: 0; }
+/* 화면 제목 옆 한 줄 설명 — 배너는 한 줄(48) : 설명은 남는 폭만큼, 넘치면 … (전체 글은 title) */
+.page-head-main { display: flex; align-items: baseline; flex-wrap: nowrap; gap: 14px; flex: 1 1 0; }
+.page-head-main .page-head-desc { flex: 1 1 0; min-width: 0; contain: inline-size; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* WBS 오류 건수 묶음 (단추와 따로) */
 .wbs-err-group { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; padding: 3px 8px 3px 10px; border-left: 2px solid var(--rose-600); }
 .wbs-err-label { font-size: var(--fs-xs); font-weight: 800; color: var(--rose-700); white-space: nowrap; }
