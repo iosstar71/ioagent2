@@ -658,7 +658,7 @@ var SyncManager = {
   // 데이터 적용 후 공통 처리: 재계산 → 기준본 갱신 → 화면 재렌더
   afterDataApplied(keys, keepBaseline, revs, deferBase) {
     if (Array.isArray(wbsData)) {
-      WBSEngine.sortAndAutoNumber(wbsData);
+      WBSEngine.sortAndAutoNumber(wbsData); PatchList.relink();   // 패치의 원본(요구사항 · VOC · 결함) 번호도 따라감
       WBSEngine.markLeafNodes(wbsData);
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);

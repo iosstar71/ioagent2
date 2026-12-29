@@ -63,37 +63,32 @@ var DeckTemplate = {
     const aVal = parseFloat(m.totalActual) || 0;
     const gap = Math.round((aVal - pVal) * 10) / 10;
 
-    const reqs = (Array.isArray(reqMasterData) ? reqMasterData : []).filter(r => r && !Metrics.isDel(r));
-    const reqDone = reqs.filter(r => Metrics.isDone(r)).length;
-    const vocs = (Array.isArray(vocData) ? vocData : []).filter(v => v && !Metrics.isDel(v) && v.category !== "버그");
-    const vocDone = vocs.filter(v => Metrics.isDone(v)).length;
-    const defs = (Array.isArray(defectData) ? defectData : []).filter(d => {
-      if (!d) return false;
-      const st = DefectList._getDefectStatus(d);
-      return !Metrics.isDel(st);
-    });
+    // 목록 · 건수는 다른 보고서와 같은 그 주차의 자료 (작성 완료한 주는 그때의 것)
+    const data = c ? c.data : WeeklyExport.data({});
+    const reqs = data.reqs;
+    const reqDone = Metrics.reqStats(reqs).done;
+    const vocs = data.vocs;
+    const vocDone = Metrics.vocStats(vocs).done;
+    const defs = Metrics.defectStats(data.defects, refDate).list;
     const defDone = defs.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
     const defSev = defs.filter(d => {
       const st = DefectList._getDefectStatus(d);
-      const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정");
+      const j = Metrics.defectJudgeOf(d);
       return !Metrics.isDone(st) && j === "결함(심각)";
     }).length;
-    const acts = (SimpleEnhancements.collectAllActions ? SimpleEnhancements.collectAllActions() : []);
+    const acts = SimpleEnhancements.collectAllActions();
     const actOpen = acts.filter(a => !a.done).length;
     const actDel = acts.filter(a => !a.done && a.dueDate && a.dueDate < refDate).length;
 
     const wbsAll = (Array.isArray(wbsData) ? wbsData : []);
     const leaves = wbsAll.filter(t => t && t.isLeaf !== false);
-    const isDelayed = t => WBSEngine.getTaskStatus(t, refDate).code === "delayed";
-    const delayed = leaves.filter(isDelayed);
+    const delayed = data.delayed || [];
     const sysList = (getAllSubsystemNames());
 
     const subRows = sysList.map(sys => {
-      const root = wbsAll.find(t => t && t.system === sys && t.level === 1);
-      const sp = root ? (parseFloat(root.pProg) || 0) : 0;
-      const sa = root ? (parseFloat(root.aProg) || 0) : 0;
-      const sRate = Metrics.achv ? Metrics.achv(sp, sa, 1) : 100;
-      const sDel = leaves.filter(t => t.system === sys && isDelayed(t)).length;
+      const row = (m.subsystemRows || []).find(r => r[1] === sys) || [], sp = parseFloat(row[6]) || 0, sa = parseFloat(row[7]) || 0;
+      const sRate = Metrics.achv(sp, sa, 1);
+      const sDel = WeeklyExport.delayedCount(m, sys);
       return {
         이름: sys,
         도메인: (WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "-",
@@ -109,7 +104,7 @@ var DeckTemplate = {
       ID: t.id || "-",
       작업명: t.name || "-",
       담당자: Who.name(t.owner) || "-",
-      종료일: t.pEnd || "-",
+      종료일: t.pEnd || (wbsAll.find(x => x.id === t.id) || {}).pEnd || "-",
       실적: `${Math.round(parseFloat(t.aProg) || 0)}%`
     }));
 
@@ -119,12 +114,12 @@ var DeckTemplate = {
         ID: d.id || "-",
         서브시스템: d.system || "-",
         제목: d.title || "-",
-        판정: Metrics.defectJudgeOf ? Metrics.defectJudgeOf(d) : (d.judge || "미판정"),
+        판정: Metrics.defectJudgeOf(d),
         상태: DefectList._getDefectStatus(d),
         목표일: d.dueDate || "-"
       }));
 
-    const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
+    const pct = (a, b) => Metrics.pct(a, b);
     const integ = (c && c.integ) || {};
     return {
       프로젝트명: (c && c.projName) || (projectConfig.projectName) || "프로젝트",
@@ -137,12 +132,12 @@ var DeckTemplate = {
       공정차이: `${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%p`,
       전체작업수: `${leaves.length}건`,
       완료작업수: `${leaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length}건`,
-      지연건수: `${delayed.length}건`,
+      지연건수: `${WeeklyExport.delayedCount(m)}건`,
       요구사항전체: `${reqs.length}건`,
       요구사항완료: `${reqDone}건`,
       요구사항완료율: `${pct(reqDone, reqs.length)}%`,
       VOC전체: `${vocs.length}건`,
-      VOC미결: `${vocs.length - vocDone}건`,
+      VOC미결: `${Metrics.vocOpen(vocs).length}건`,
       VOC처리율: `${pct(vocDone, vocs.length)}%`,
       결함전체: `${defs.length}건`,
       결함미결: `${defs.length - defDone}건`,

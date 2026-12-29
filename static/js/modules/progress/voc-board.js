@@ -11,7 +11,7 @@ var VocBoard = {
 
   // VOC 현황 (테스트 결함 현황과 동일한 KPI + 서브시스템별 현황 + 판정별 현황 레이아웃, 단계 제외)
   stageTable(list) {
-    const valid = (list || []).filter(v => v && !Metrics.isDel(v) && v.category !== "버그");
+    const valid = (list || []).filter(v => v && !Metrics.isDel(v));
     const st = Metrics.vocStats(valid);
     const open = st.total - st.done;
     const kpi = (label, val, cls) => `<div class="df-kpi${cls ? " " + cls : ""}"><span>${label}</span><b>${val}</b></div>`;

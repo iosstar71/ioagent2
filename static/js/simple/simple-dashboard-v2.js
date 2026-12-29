@@ -350,7 +350,7 @@ var SimpleDashboardV2 = {
     });
 
     const vocs = (Array.isArray(vocData) ? vocData : [])
-      .filter(v => v && !Metrics.isDel(v) && v.category !== "버그" && inScope(v.system));
+      .filter(v => v && !Metrics.isDel(v) && inScope(v.system));
     const vocDone = vocs.filter(v => Metrics.isDone(v)).length;
     const vocOpen = vocs.length - vocDone;
     const vocDelayed = vocs.filter(v => !Metrics.isDone(v) && v.dueDate && v.dueDate < refDate);

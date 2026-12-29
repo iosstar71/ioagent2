@@ -81,7 +81,7 @@ def _prev_row(rows, stored):
     return find
 
 
-AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
+AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids", "sourceUid"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
 LINKS = {"wbsData": ("pred", "predUids"), "dependencyData": ("tasks", "taskUids")}   # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
 
 

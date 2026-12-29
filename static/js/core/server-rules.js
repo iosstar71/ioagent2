@@ -32,7 +32,7 @@ var ServerRules = {
     return incoming;
   },
 
-  AUTO: ["reqUid", "predUids", "taskUids"],                                   // 프로그램이 채우는 연결 키 (서버 store.AUTO_LINK_KEYS)
+  AUTO: ["reqUid", "predUids", "taskUids", "sourceUid"],                                   // 프로그램이 채우는 연결 키 (서버 store.AUTO_LINK_KEYS)
   LINKS: { wbsData: ["pred", "predUids"], dependencyData: ["tasks", "taskUids"] },   // Task 를 번호로 적는 칸 · 그 고유 키 (서버 store.LINKS)
   // 번호가 밀려 글자만 바뀐 연결은 같은 것: 두 쪽 모두 고유 키가 있으면 키 + 관계 종류 · 여유일로, 없으면 글자로 견줌
   _sameLink(a, b, link) {

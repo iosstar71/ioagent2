@@ -122,7 +122,7 @@ MilestoneDeck.EXTRA = {
 
   // ---- 투입 인력 (월별 MM, 서브시스템별) ----
   staffing(K) {
-    const rows = this._get("staffingData"), ref = Metrics.monthKey(this._ref(K)), sums = Metrics.staffSums(rows, ref), f2 = v => Metrics.mm(v).toFixed(2);
+    const rows = StaffList.visible(), ref = Metrics.monthKey(this._ref(K)), sums = Metrics.staffSums(rows, ref), f2 = v => Metrics.mm(v).toFixed(2);
     const done = K.typeId === "completion", kick = K.typeId === "kickoff";
     const title = MilestoneDeck.label("staffing", K.typeId);
     const months = Metrics.months(K.c.startDate, K.c.endDate).slice(0, 24);

@@ -1731,6 +1731,101 @@
      "_updBy": "김리더"
     }
    ]
+  },
+  {
+   "fn": "stamp",
+   "name": "a patch whose source key was filled in by the program is not a change",
+   "args": {
+    "key": "patchData",
+    "user": {
+     "empNo": "m1",
+     "name": "김멤버",
+     "role": "MEMBER",
+     "subsystem": "A"
+    },
+    "incoming": [
+     {
+      "id": "P1",
+      "title": "a",
+      "sourceType": "VOC",
+      "sourceId": "V1",
+      "sourceUid": "u1"
+     }
+    ],
+    "stored": [
+     {
+      "id": "P1",
+      "title": "a",
+      "sourceType": "VOC",
+      "sourceId": "V1",
+      "_upd": "old",
+      "_updBy": "x"
+     }
+    ],
+    "now": "2027-03-01 10:00:00"
+   },
+   "want": [
+    {
+     "id": "P1",
+     "title": "a",
+     "sourceType": "VOC",
+     "sourceId": "V1",
+     "sourceUid": "u1",
+     "_upd": "old",
+     "_updBy": "x"
+    }
+   ]
+  },
+  {
+   "fn": "historyChanges",
+   "name": "defects are kept like VOC; a filled source key of a patch is no change",
+   "args": {
+    "key": "defectData",
+    "old": [
+     {
+      "_uid": "a",
+      "id": "D1",
+      "system": "S",
+      "status": "진행"
+     },
+     {
+      "_uid": "b",
+      "id": "D2",
+      "system": "S"
+     }
+    ],
+    "new": [
+     {
+      "_uid": "a",
+      "id": "D1",
+      "system": "S",
+      "status": "완료"
+     },
+     {
+      "_uid": "b",
+      "id": "D2",
+      "system": "S",
+      "sourceUid": "u1"
+     }
+    ],
+    "at": "2027-03-01 10:00:00",
+    "by": "pm"
+   },
+   "want": [
+    {
+     "k": "defectData",
+     "u": "a",
+     "system": "S",
+     "until": "2027-03-01 10:00:00",
+     "by": "pm",
+     "row": {
+      "_uid": "a",
+      "id": "D1",
+      "system": "S",
+      "status": "진행"
+     }
+    }
+   ]
   }
  ]
 }

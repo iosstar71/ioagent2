@@ -18,9 +18,7 @@ var PptxTemplate = (function () {
     return Object.keys(files).map(name => ({ name, data: files[name] }));
   }
 
-  const xmlEsc = s => String(s == null ? "" : s)
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  const xmlEsc = s => ExcelSync.escapeXml(s);   // 파일이 받지 않는 글자 빼기까지 한 벌
   const xmlUnesc = s => String(s == null ? "" : s)
     .replace(/&apos;/g, "'").replace(/&quot;/g, '"').replace(/&gt;/g, ">")
     .replace(/&lt;/g, "<").replace(/&amp;/g, "&");
@@ -38,11 +36,9 @@ var PptxTemplate = (function () {
     if (replaced === joined) return paraXml;
     // 첫 번째 <a:t>에 치환된 전체 텍스트를 넣고, 나머지 <a:t>는 비워 첫 런의 <a:rPr> 서식을 100% 유지
     let idx = 0;
-    return paraXml.replace(/<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g, (full) => {
-      const i = idx++;
-      if (i === 0) return `<a:t xml:space="preserve">${xmlEsc(replaced)}</a:t>`;
-      return `<a:t></a:t>`;
-    });
+    const one = paraXml.replace(/<a:t(?:\s[^>]*)?>([\s\S]*?)<\/a:t>/g, () => (idx++ === 0 ? "<a:t>\u0000</a:t>" : "<a:t></a:t>"));
+    // 여러 줄로 쓴 글(요약 · 현안)은 문단을 줄 수만큼 — 서식은 그대로, 줄마다 넣음
+    return replaced.split(/\r?\n/).map(l => one.replace("\u0000", () => xmlEsc(l))).join("");
   }
 
   function replaceXmlText(xml, resolver) {

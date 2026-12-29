@@ -7,12 +7,7 @@ var HtmlWeeklyReport = {
   collect(weekNum) {
     const cfg = (projectConfig) ? projectConfig : {};
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
-    const wbs = (Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData : [];
-    const vocs = (Array.isArray(vocData)) ? vocData : [];
-    const defects = (Array.isArray(defectData)) ? defectData : [];
     const meetings = (Array.isArray(meetingsData)) ? meetingsData : [];
-    const patches = (Array.isArray(patchData)) ? patchData : [];
 
     // 주차 자료는 ReportData 한 곳 (PPT · 메일과 같은 자료)
     const d = ReportData.week(weekNum);
@@ -42,7 +37,7 @@ var HtmlWeeklyReport = {
           name: cfg.projectName || "프로젝트",
           start: cfg.projectStartDate || `${yr}-01-01`,
           end: cfg.projectEndDate || `${yr}-12-31`,
-          refDate: cfg.reportDate || wObj.startDate || DayUtil.today(),
+          refDate: expData.reportDate || wObj.startDate || DayUtil.today(),
           weekLabel: (integ && integ.weekLabel) || wObj.fullLabel || `${yr}년 ${wObj.weekNum}주차`,
           weekNo: wObj.weekNum || wn,
           startDate: wObj.startDate || "",
@@ -73,18 +68,11 @@ var HtmlWeeklyReport = {
         // 외부 의존 · 선행 현안 (종합 보고서 기준, PPT 와 같은 자료) — 작성 완료본은 그때 실린 줄, 아니면 지금 자료
         rateRule: expData.rateRule,
         depReport: expData.depReport || [],
-        wbs: wbs.map(t => ({
-          id: t.id, level: t.level, system: t.system, name: t.name, reqId: t.reqId || "",
-          pStart: t.pStart || "", pEnd: t.pEnd || "", aStart: t.aStart || "", aEnd: t.aEnd || "",
-          pProg: Math.round(parseFloat(t.pProg) || 0), aProg: Math.round(parseFloat(t.aProg) || 0),
-          owner: Who.name(t.owner) || "", output: t.output || "", pred: t.pred || "",
-          isLeaf: !!t.isLeaf, status: t.status || ""
-        })),
-        reqs,
-        vocs,
-        defects,
-        meetings,
-        patches
+        riskReport: expData.riskReport,
+        // 요구사항 · VOC · 결함 · 패치 · 지연 Task: 그 보고서 시점의 것 (작성 완료본은 작성 때, PPT · 엑셀과 같은 자료)
+        reqs: expData.reqs, vocs: expData.vocs, defects: expData.defects, patches: expData.patches,
+        delayed: expData.delayed || [],
+        meetings
       }
     };
   }

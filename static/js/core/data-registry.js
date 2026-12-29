@@ -157,7 +157,7 @@ var Partition = {
   // 비교용 정규화 문자열 (계산 필드 제외)
   // 바뀜 비교용 문자열 — 계산 값(volatile)과 프로그램이 채우는 행 키는 빼고 비교
   //  (_uid · reqUid · predUids: 예전 행은 열 때 서브시스템 · ID 로 정해진 값을 채움 — 사용자가 고친 것이 아님. 저장하면 함께 기록됨)
-  AUTO_KEYS: ["_uid", "reqUid", "predUids", "_upd", "_updBy"],   // _upd · _updBy: 저장할 때 붙이는 최종 수정 시각 · 사람 (SyncManager._stampRows, 서버 store.self_stamp)
+  AUTO_KEYS: ["_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy"],   // _upd · _updBy: 저장할 때 붙이는 최종 수정 시각 · 사람 (SyncManager._stampRows, 서버 store.self_stamp)
   //  행마다 글을 기억해 둠(행 객체 기준) — 화면을 바꿀 때마다 「저장 안 한 변경」을 비교해도 고친 것이 없으면 다시 글로 바꾸지 않음
   //  (대형: 주간보고 2년치를 화면 전환마다 글로 바꾸느라 1초 가까이 걸림). 자료를 고치면(persistChanges) · 저장 · 기준본을 새로 잡으면 touch() 로 비움
   _canonCache: new WeakMap(),

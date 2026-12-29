@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""변경 이력 — VOC · 요구사항이 저장될 때 바뀌기 전 행을 historyData 에 남김 (화면 static/js/core/history.js 와 같은 규칙)
+"""변경 이력 — VOC · 요구사항 · 결함 · 패치가 저장될 때 바뀌기 전 행을 historyData 에 남김 (화면 static/js/core/history.js 와 같은 규칙)
 
   이력 한 줄 {k: 자료 묶음, u: 행 열쇠(_uid), system, until: 이 시각 전까지 이 값, by, row: 그때의 행 | None(아직 없던 행)}
   주간보고 작성 완료 스냅샷은 목록 대신 시각만 두고, 보고서를 볼 때 화면이 이력 + 지금 자료로 그 시각의 목록을 다시 만듦
@@ -16,7 +16,7 @@ def _key(r):
     return str((r.get("_uid") or r.get("id") or "") if isinstance(r, dict) else "")
 
 
-AUTO = ("_uid", "reqUid", "predUids", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
+AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
 
 
 def _canon(r):

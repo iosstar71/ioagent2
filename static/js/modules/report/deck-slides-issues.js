@@ -2,13 +2,13 @@
 Object.assign(ExecDeck.SLIDES, {
   delay(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, drawTable, addSlide, mark, allDefs, delayedList, milestones } = K;
+    const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, drawTable, addSlide, mark, allDefs, delayedList, delayedCnt, gapOf, milestones } = K;
     // Slide 6+: 지연 Task · 주요 현안 · 마일스톤 (자동 페이지 분할)
     if (on("delay")) {
       mark("지연 Task · 주요 현안 · 마일스톤");
-      const baseDelayTitle = `지연 Task · 현안 · 주요 마일스톤 (지연 ${delayedList.length}건)`;
+      const baseDelayTitle = `지연 Task · 현안 · 주요 마일스톤 (지연 ${delayedCnt}건)`;
       const makeDelayRows = (list, offset) => list.map((t, idx) => {
-        const diff = (parseFloat(t.aProg) || 0) - (parseFloat(t.pProg) || 0);
+        const diff = gapOf(t);
         return [
           String(offset + idx + 1), { text: t.system || "-", bold: true, color: CLR.INK }, t.id || "-",
           { text: t.name || "-", align: "l", bold: true }, Who.name(t.owner) || "-", `${t.pProg}% / ${t.aProg}%`,
@@ -30,7 +30,7 @@ Object.assign(ExecDeck.SLIDES, {
       }
       delPages.forEach((pg, pIdx) => {
         const els = headA4(pageTitle(baseDelayTitle, pIdx, delPages.length));
-        els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 지연 Task 현황 및 조치 관리 (${delayedList.length}건${delPages.length > 1 ? ` 중 ${pg.offset + 1}~${pg.offset + pg.tasks.length}번` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
+        els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 지연 Task 현황 및 조치 관리 (${delayedCnt}건${delPages.length > 1 ? ` 중 ${pg.offset + 1}~${pg.offset + pg.tasks.length}번` : ""}${delayedCnt > delayedList.length ? ` · 목록 ${delayedList.length}건` : ""})`, TYPO.SUB, { bold: true, color: CLR.INK })]));
         let tblEnd = 1.76;
         if (!pg.tasks.length) {
           els.push(R(0.36, 1.16, W - 0.72, 0.60, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -46,14 +46,17 @@ Object.assign(ExecDeck.SLIDES, {
           const issueRows = [];
           c.sysReps.forEach(rep => {
             if (rep.issuesNotes && rep.issuesNotes.trim() && rep.issuesNotes.trim() !== "특이사항 없음") {
-              issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim().replace(/\s*\r?\n\s*/g, " "), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
+              issueRows.push([{ text: rep.scopeValue, bold: true }, { text: rep.issuesNotes.trim(), align: "l" }, { text: "현안", pill: true, pillBg: CLR.BG_TH, color: CLR.INK }]);
             }
           });
-          allDefs.filter(d => !Metrics.isDone((DefectList._getDefectStatus(d)))).slice(0, 4).forEach(d => {
-            const j = (Metrics.defectJudgeOf) ? Metrics.defectJudgeOf(d) : (d.judge || "결함");
+          // 미결 결함은 심각한 것부터 4건 (전체 목록은 테스트 결함 현황 장)
+          const openDefs = allDefs.filter(d => !Metrics.defectDone(d)).sort((a, b) => (Metrics.defectJudgeOf(b) === "결함(심각)") - (Metrics.defectJudgeOf(a) === "결함(심각)"));
+          openDefs.slice(0, 4).forEach(d => {
+            const j = Metrics.defectJudgeOf(d);
             const isSev = j === "결함(심각)";
             issueRows.push([{ text: d.system || "-", bold: true }, { text: `[${d.id}] ${d.title}`, align: "l" }, { text: j, pill: true, pillBg: isSev ? CLR.RED_BG : CLR.BG_TH, color: isSev ? CLR.RED : CLR.INK }]);
           });
+          if (openDefs.length > 4) issueRows.push([{ text: "결함", bold: true }, { text: `외 미결 결함 ${openDefs.length - 4}건 생략${on("defect") ? " (테스트 결함 현황 장)" : ""}`, align: "l", color: CLR.MUTE }, "-"]);
           if (issueRows.length) drawTable(els, 0.36, by + 0.28, [["파트", 0.80], ["주요 현안 / 미결 결함 내용", 4.15, "l"], ["구분", 1.00]], issueRows, 0.32, { label: issLabel });
           else {
             els.push(R(0.36, by + 0.28, 5.95, 2.50, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -62,16 +65,16 @@ Object.assign(ExecDeck.SLIDES, {
           const mx = 6.52, mw = W - mx - 0.36;
           els.push(T(mx, by, mw, 0.24, [p("■ 주요 마일스톤 일정 (D-Day)", TYPO.SUB, { bold: true, color: CLR.INK })]));
           els.push(R(mx, by + 0.28, mw, 2.56, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
-          const msList = milestones.slice(0, 5);
+          const msList = milestones, msH = Math.min(0.46, 2.36 / Math.max(1, msList.length));   // 모두 표시 — 많으면 줄 간격을 줄임
           if (msList.length) {
-            els.push(R(mx + 0.34, by + 0.54, 0.018, Math.max(0.3, (msList.length - 1) * 0.46), CLR.LINE_D));
+            els.push(R(mx + 0.34, by + 0.54, 0.018, Math.max(0.2, (msList.length - 1) * msH), CLR.LINE_D));
             msList.forEach((ms, i) => {
-              const my = by + 0.44 + i * 0.46, dd = ms.date ? Math.ceil((new Date(ms.date) - new Date(refDate)) / 86400000) : 0, done = dd < 0;
+              const my = by + 0.44 + i * msH - (msH < 0.3 ? 0.08 : 0), dd = ms.date ? Math.ceil((new Date(ms.date) - new Date(refDate)) / 86400000) : 0, done = dd < 0;
               els.push(R(mx + 0.28, my + 0.09, 0.14, 0.14, done ? "6B7280" : (dd <= 14 ? CLR.RED : CLR.DIV_L), { shape: "ellipse", line: "FFFFFF" }));
               els.push(T(mx + 0.50, my + 0.02, 0.90, 0.28, [p(String(ms.date || "").slice(2).replace(/-/g, "."), TYPO.BODY, { color: CLR.SUB })], { anchor: "ctr" }));
-              els.push(T(mx + 1.38, my + 0.02, 1.78, 0.28, this.fit([p(ms.name, TYPO.BODY, { bold: true, color: CLR.INK })], 1.78, 0.28), { anchor: "ctr" }));
+              els.push(T(mx + 1.18, my + 0.02, mw - 1.96, 0.28, this.fit([p(ms.name, TYPO.BODY, { bold: true, color: CLR.INK })], mw - 1.96, 0.28), { anchor: "ctr" }));
               els.push(R(mx + mw - 0.74, my + 0.05, 0.62, 0.22, done ? CLR.BG_TH : (dd <= 14 ? CLR.RED_BG : CLR.BG_TH), { shape: "round", pill: true }));
-              els.push(T(mx + mw - 0.74, my + 0.05, 0.62, 0.22, [p(done ? "완료" : `D-${dd}`, TYPO.CAP, { bold: !done && dd <= 14, color: done ? CLR.MUTE : (dd <= 14 ? CLR.RED : CLR.INK), align: "ctr" })], { anchor: "ctr" }));
+              els.push(T(mx + mw - 0.74, my + 0.05, 0.62, 0.22, [p(done ? `D+${-dd}` : `D-${dd}`, TYPO.CAP, { bold: !done && dd <= 14, color: done ? CLR.MUTE : (dd <= 14 ? CLR.RED : CLR.INK), align: "ctr" })], { anchor: "ctr" }));
             });
           }
         }
@@ -132,7 +135,7 @@ Object.assign(ExecDeck.SLIDES, {
       let open = 0, severeOpen = 0;
       allDefs.forEach(item => {
         const st = DefectList._getDefectStatus(item);
-        const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(item) : (item.judge || "미판정");
+        const j = Metrics.defectJudgeOf(item);
         byJudge[j] = (byJudge[j] || 0) + 1;
         if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
       });
@@ -154,7 +157,7 @@ Object.assign(ExecDeck.SLIDES, {
           if (chunk.length) {
             drawTable(els, 4.62, 1.16, [["ID", 0.90], ["파트", 0.70], ["결함 제목", 2.50, "l"], ["판정", 0.95], ["처리상태", 0.80]],
               chunk.map(x => {
-                const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
+                const j = Metrics.defectJudgeOf(x);
                 return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                   { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
                   DefectList._getDefectStatus(x)];
@@ -167,7 +170,7 @@ Object.assign(ExecDeck.SLIDES, {
           els.push(T(0.36, 0.86, W - 0.72, 0.24, [p(`■ 미결 결함 상세 목록 (${pIdx * DEF_ROWS + 1}~${pIdx * DEF_ROWS + chunk.length}번)`, TYPO.SUB, { bold: true, color: CLR.INK })]));
           drawTable(els, 0.36, 1.16, [["ID", 1.10], ["파트", 0.90], ["결함 제목", 5.61, "l"], ["판정", 1.30], ["처리상태", 1.20]],
             chunk.map(x => {
-              const j = Metrics.defectJudgeOf ? Metrics.defectJudgeOf(x) : (x.judge || "미판정");
+              const j = Metrics.defectJudgeOf(x);
               return [x.id || "-", x.system || "-", { text: x.title || "-", align: "l" },
                 { text: j, color: j === "결함(심각)" ? CLR.RED : CLR.INK, bold: j === "결함(심각)" },
                 DefectList._getDefectStatus(x)];
@@ -184,7 +187,7 @@ Object.assign(ExecDeck.SLIDES, {
 
     // ── 패치 실적 및 계획 (금주 진행 · 이후 계획) ──────────────────────────
     if (on("patch")) {
-      const pWk = PatchList.forWeek(c.wObj && c.wObj.startDate, c.wObj && c.wObj.endDate);
+      const pWk = PatchList.forWeek(c.wObj.startDate, c.wObj.endDate, null, c.data.patches);
       toc.push(["패치 실적 및 계획", slides.length + 1]);
       const els = headA4(`패치 실적 및 계획 — 금주 ${pWk.current.length}건 · 이후 계획 ${pWk.planned.length}건`);
       // 다른 쪽의 표와 같은 drawTable (머리 색 · 선 · 강조선 · 제목 모양 통일)

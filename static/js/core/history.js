@@ -1,5 +1,5 @@
 // =============================================================================
-// 변경 이력 (History) — VOC · 요구사항이 바뀔 때마다 「바뀌기 전 행」을 남김 (historyData)
+// 변경 이력 (History) — VOC · 요구사항 · 결함 · 패치가 바뀔 때마다 「바뀌기 전 행」을 남김 (historyData)
 //  - 주간보고 작성 완료 스냅샷에 목록을 통째로 넣지 않고 작성 완료 시각(takenAt)만 둠 →
 //    보고서를 볼 때 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 (rowsAt). 크기는 주 수가 아니라 실제로 바뀐 횟수만큼
 //  - 이력 한 줄 { k: 자료 묶음, u: 행 열쇠(_uid), system, until: 이 시각 전까지 이 값, by, row: 그때의 행 | null(아직 없던 행) }
@@ -11,7 +11,7 @@ var History = {
   list() { return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : []; },
   keyOf(r) { return String((r && (r._uid || r.id)) || ""); },
   // 비교에서 뺄 칸: 프로그램이 붙이는 칸 (고유 키 · 최종 수정 시각 · 사람 …) — 사람이 고친 것이 아님 (서버 history.py 와 같은 목록)
-  AUTO: ["_uid", "reqUid", "predUids", "_upd", "_updBy"],
+  AUTO: ["_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy"],
   _canon(r) {
     if (!r || typeof r !== "object") return JSON.stringify(r);
     const o = {};

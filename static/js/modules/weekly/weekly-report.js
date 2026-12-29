@@ -111,7 +111,9 @@ var WeeklyReportManager = {
   isOverdue(task, wStart) {
     return Boolean(task && !String(task.aEnd || "").trim() && (parseFloat(task.aProg) || 0) < 100 && task.pEnd && wStart && task.pEnd < wStart);
   },
-  overdueDays(task, wEnd) {
+  // 계획 종료일을 지난 날 수 — 그 주차의 마지막 날까지, 아직 끝나지 않은 주차는 기준일까지 (화면의 D+N 과 같음)
+  overdueDays(task, weekEnd) {
+    const wEnd = weekEnd > DayUtil.rep() ? DayUtil.rep() : weekEnd;
     return Math.max(0, Math.round((new Date(wEnd + "T00:00:00") - new Date(task.pEnd + "T00:00:00")) / 86400000));
   },
 
@@ -363,10 +365,11 @@ var WeeklyReportManager = {
     rep.coverageNote = `종합 보고서: ${allRep ? "작성 완료" : "미작성"} / 작성 완료 서브시스템 ${doneSys.length}개${doneSys.length ? ` (${doneSys.join(", ")})` : ""}`
       + (missing.length ? ` / 미작성 ${missing.length}개 (${missing.join(", ")})` : " / 미작성 없음");
     rep.integratedFrom = { done: doneSys, missing, auto: false, allDone: !!allRep };
-    // 작성 시점 자료: 종합 보고서의 것, 없으면 가장 최근에 작성 완료된 서브시스템 보고서의 것
+    // 작성 시점 자료: 종합 보고서의 것. 종합 보고서가 없는 지난 주차는 가장 최근에 작성 완료된 서브시스템 보고서의 것
+    //  (지금 주차는 지금 자료 — 먼저 끝낸 서브시스템 시각의 숫자에 멈춰 화면과 달라지지 않게)
     const snaps = (allRep && allRep.snapshot ? [allRep.snapshot] : []).concat(sysReps.map(r => r.snapshot).filter(Boolean)).sort((a, b) => String(b.takenAt).localeCompare(String(a.takenAt)));
     if (allRep && allRep.snapshot) rep.snapshot = allRep.snapshot;
-    else if (snaps.length) rep.snapshot = snaps[0];
+    else if (snaps.length && rep.endDate < projectConfig.reportDate) rep.snapshot = snaps[0];
     // 외부 의존 · 선행 현안 · 리스크 · 이슈: 종합 보고서 스냅샷이 없으면 지금 자료로 (서브시스템 스냅샷은 그 범위뿐이라)
     if (rep.snapshot && !(allRep && allRep.snapshot)) rep.snapshot = Object.assign({}, rep.snapshot, { depReport: DepStatus.reportData(rep), riskReport: RiskIssue.reportData(rep) });
     rep.revision = allRep ? (allRep.revision || 1) : 0;

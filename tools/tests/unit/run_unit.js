@@ -50,7 +50,7 @@ function eq(name, got, want) {
   eq("datasets: the JSON block parses as strict JSON (the server reads it) and equals DATASETS", JSON.stringify(json), JSON.stringify(ctx.DS));
   eq("datasets: body · history · lock · global from one definition",
     [ctx.D.keys("body").join(), ctx.D.keys("history").join(), ctx.D.keys("lock").join(), ctx.D.keys("global").join()],
-    ["meetingsData,weeklyReportsData", "reqMasterData,vocData", "wbsData,deliverablesData,reqMasterData", "projectUsers,theme,processTypes"]);
+    ["meetingsData,weeklyReportsData", "reqMasterData,vocData,defectData,patchData", "wbsData,deliverablesData,reqMasterData", "projectUsers,theme,processTypes"]);
   ctx.APP_CONFIG = { edition: "STANDALONE" };
   const sa = [ctx.E.get("login")[0], ctx.E.has("projectAdmin", "PM"), ctx.E.get("hideDefaultProject")];
   ctx.APP_CONFIG = { edition: "WORKGROUP" };

@@ -42,8 +42,9 @@ var PatchList = {
   },
 
   // 기준 주차(start~end)에 따른 금주 진행 패치 / 이후 패치 계획 분리
-  forWeek(weekStart, weekEnd, allowedSystems) {
-    const list = this._list().slice();
+  //  rows: 그 보고서 시점의 패치 목록 (없으면 지금 목록)
+  forWeek(weekStart, weekEnd, allowedSystems, rows) {
+    const list = (rows || this._list()).slice();
     const hasScope = Array.isArray(allowedSystems) && allowedSystems.length > 0;
     const inScope = r => !hasScope || !r.system || allowedSystems.includes(r.system);
     const range = (weekStart && weekEnd) ? { start: String(weekStart).slice(0, 10), end: String(weekEnd).slice(0, 10) } : this._weekRange();
@@ -91,13 +92,13 @@ var PatchList = {
   cellActions(r) { return `<button type="button" class="btn btn-danger btn-sm" data-click="ListKit.remove" data-click-args="${UiEvents.args("patch", ListKit.rk(r))}" title="삭제">×</button>`; },
   removeConfirm(r) { return I18N.tf("패치 항목 [{id}]을(를) 삭제하시겠습니까?", { id: r.id }); },
 
-  // 요구사항 / VOC / 결함 → 패치 목록 복사 편의 기능
+  // 원본(요구사항 · VOC · 결함)의 번호를 바꿔도 따라가게: 원본의 고유 키(sourceUid)로 찾음.
+  //  엑셀 · 샘플로 들어와 고유 키가 없는 패치는 번호가 맞는 원본의 키를 채워 둠 (WBS reqUid 와 같은 규칙)
   _resolveSourceId(r) {
-    if (!r || !r.sourceUid) return r ? (r.sourceId || "") : "";
-    let src = null;
-    if (r.sourceType === "요구사항") src = reqMasterData.find(x => x && x._uid === r.sourceUid);
-    else if (r.sourceType === "VOC") src = vocData.find(x => x && x._uid === r.sourceUid);
-    else if (r.sourceType === "결함") src = defectData.find(x => x && x._uid === r.sourceUid);
+    if (!r || !r.sourceType) return r ? (r.sourceId || "") : "";
+    const list = { "요구사항": reqMasterData, "VOC": vocData, "결함": defectData }[r.sourceType] || [];
+    const src = r.sourceUid ? list.find(x => x && x._uid === r.sourceUid) : r.sourceId ? list.find(x => x && x.id === r.sourceId) : null;
+    if (src && src._uid) r.sourceUid = src._uid;
     if (src && src.id && src.id !== r.sourceId) {
       const oldId = r.sourceId;
       r.sourceId = src.id;
@@ -108,6 +109,10 @@ var PatchList = {
     return r.sourceId || "";
   },
 
+  // 모든 패치의 원본 연결 맞추기 — 번호를 다시 매길 때 WBS · 외부 의존과 함께 (WBSEngine.sortAndAutoNumber)
+  relink() { patchData.forEach(r => this._resolveSourceId(r)); },
+
+  // 요구사항 / VOC / 결함 → 패치 목록 복사 편의 기능
   copyFrom(sourceType, system, sourceId, title, detail, sourceUid) {
     const prefix = sourceId ? `[${sourceId}] ` : "";
     const mainTitle = (title || "").trim() || (detail || "").trim();

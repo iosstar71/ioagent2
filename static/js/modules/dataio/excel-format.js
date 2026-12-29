@@ -6,7 +6,11 @@ Object.assign(ExcelSync, {
 
   escapeXml(str) {   // debt-ok: XML 이스케이프 (엑셀 · 워드 · PPT 파일 — 공용 하나)
     if (str === null || str === undefined) return "";
+    // 파일 형식이 받지 않는 글자는 뺌 — 하나라도 있으면 엑셀 · 워드 · PPT 가 「복구」를 묻거나 열지 못함
+    //  (엑셀 · PPT 에서 복사한 글의 줄바꿈 표시 \v, 붙여넣기에 섞인 제어 문자, 반쪽만 남은 이모지)
     return String(str)
+      .replace(/\u000B/g, "\n")
+      .replace(/[\u0000-\u0008\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "")
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")

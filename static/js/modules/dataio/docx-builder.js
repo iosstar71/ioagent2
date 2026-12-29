@@ -3,6 +3,8 @@
 // 회의록 워드 파일. 주간보고 워드는 modules/weekly/weekly-export.js (WeeklyExport)
 // ===================================================================
 const DocxBuilder = {
+  // <w:t> 안에 넣는 글: 여러 줄로 쓴 글은 줄바꿈 그대로 (앞의 빈칸도)
+  _text(s) { return ExcelSync.escapeXml(s).replace(/\r?\n/g, '</w:t><w:br/><w:t xml:space="preserve">'); },
   // 회의 정보 표 (일시 · 장소 · 참석자)
   _minutesInfo(m, bodyParts, st) {
     const { headerBg, tableBorder, subHeaderBg, colorPrimary, esc, fullTitle, scheduleStr, colorSecondary } = st;
@@ -220,7 +222,7 @@ const DocxBuilder = {
   // 회의록 독립 OpenXML DOCX 생성기
   // =========================================================================
   buildMeetingMinutesDocx(m, projName = "프로젝트") {
-    const esc = s => ExcelSync.escapeXml(s);
+    const esc = s => this._text(s);
     const bodyParts = [];
 
     const pal = (ExcelSync.getExportThemePalette)
@@ -309,7 +311,7 @@ const DocxBuilder = {
         ${bodyParts.join("")}
         <w:sectPr>
           <w:pgSz w:w="11906" w:h="16838"/>
-          <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+          <w:pgMar w:top="1440" w:right="1253" w:bottom="1440" w:left="1253" w:header="708" w:footer="708" w:gutter="0"/>
         </w:sectPr>
       </w:body>
     </w:document>`;

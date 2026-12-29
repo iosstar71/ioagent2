@@ -1768,8 +1768,8 @@ async function main() {
       if (all) all.snapshot = WeeklyExport.takeSnapshot(all);
       const deck = ExecDeck.build(wk);
       o.ppt = deck.slides.some(x => /리스크·이슈/.test(x.name));
-      if (all) all.snapshot = keepSnap;
       o.mail = /■ 리스크 · 이슈 \(등록 1건\)/.test(MailReport.generate({}).body) && !/자동 도출/.test(MailReport.generate({}).body);
+      if (all) all.snapshot = keepSnap;
       riskData.splice(riskData.indexOf(row), 1);
       return o;
     });

@@ -273,15 +273,6 @@ const ReportExporter = {
     const totalActual = wp.actual;
     const achieveRate = Metrics.achv(totalPlan, totalActual, 1).toFixed(1);
 
-    let cntTotal = wbsData.length, cntComp = 0, cntProg = 0, cntDel = 0, cntReady = 0;
-    wbsData.forEach(t => {
-      const st = WBSEngine.getTaskStatus(t, repDate).code;
-      if (st === "completed") cntComp++;
-      else if (st === "delayed") cntDel++;
-      else if (st === "progress") cntProg++;
-      else cntReady++;
-    });
-
     const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
     const activeRounds = getActiveDeliverableRounds();
@@ -370,11 +361,6 @@ const ReportExporter = {
       totalPlan,
       totalActual,
       achieveRate,
-      cntTotal,
-      cntComp,
-      cntProg,
-      cntDel,
-      cntReady,
       subsystemRows,
       integratedRows,
       delivStats

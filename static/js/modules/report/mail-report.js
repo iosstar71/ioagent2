@@ -25,16 +25,13 @@ var MailReport = {
     const cfg = (projectConfig) ? projectConfig : {};
     const subs = (Array.isArray(subsystemsMeta)) ? subsystemsMeta : [];
     const wbs = (Array.isArray(wbsData)) ? wbsData : [];
-    const reqs = (Array.isArray(reqMasterData)) ? reqMasterData.filter(r => r && !Metrics.isDel(r)) : [];
-    const vocs = (Array.isArray(vocData)) ? vocData.filter(v => v && !Metrics.isDel(v)) : [];
-    const defDirect = (Array.isArray(defectData)) ? defectData.filter(d => d && !Metrics.isDel(d)) : [];
     const mtgs = (Array.isArray(meetingsData)) ? meetingsData : [];
-    const refDate = cfg.reportDate || DayUtil.today();
+    // 주차 자료는 ReportData 한 곳 (PPT · 보기와 같은 자료 — 작성 완료한 주는 그때의 숫자 · 목록) — 서술은 저장한 보고만
+    const d = ReportData.week(weekNum), data = d.data;
+    const refDate = data.reportDate || DayUtil.today();
     const startDate = cfg.projectStartDate || `${refDate.slice(0, 4)}-01-01`;
     const endDate = cfg.projectEndDate || `${refDate.slice(0, 4)}-12-31`;
     const projName = cfg.projectName || "프로젝트";
-    // 주차 자료는 ReportData 한 곳 (PPT · 보기와 같은 자료) — 메일은 저장한 보고만
-    const d = ReportData.week(weekNum);
     const wn = d.weekNum, wObj = d.wObj, nextWObj = d.nextWObj, integ = d.integ, pmRep = d.saved.ALL, sysReps = {};
     Object.keys(d.saved.SYS).forEach(nm => { if (d.saved.SYS[nm]) sysReps[nm] = d.saved.SYS[nm]; });
     const wkStart = (wObj && wObj.startDate) || refDate;
@@ -50,18 +47,16 @@ var MailReport = {
     const recentStart = isFinite(refMs) ? DayUtil.addDays(String(wkEnd || refDate).slice(0, 10), -14) : "";
 
     // 테스트 결함 = 결함 목록만 (VOC 는 판정이 오류여도 VOC 로 셈)
-    const allDefects = defDirect.filter(d => d);
-    const vocOnlyAll = vocs;
+    const reqs = data.reqs, vocOnlyAll = data.vocs, allDefects = Metrics.defectStats(data.defects, refDate).list;
+    const pct = v => parseFloat(v) || 0;
 
-    const order = subs.length ? subs.map(s => s.name || s.code) : Array.from(new Set(wbs.map(t => t.system).filter(Boolean)));
-    const subRows = order.map(sys => {
+    const subRows = d.order.map(sys => {
+      const row = (d.metrics.subsystemRows || []).find(r => r[1] === sys) || [];   // 서브시스템별 진척 (PPT · 보기와 같은 값)
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
-      const pProg = lv1 ? Math.round(parseFloat(lv1.pProg) || 0) : (leaves.length ? Math.round(leaves.reduce((a, t) => a + (parseFloat(t.pProg) || 0), 0) / leaves.length) : 0);
-      const aProg = lv1 ? Math.round(parseFloat(lv1.aProg) || 0) : (leaves.length ? Math.round(leaves.reduce((a, t) => a + (parseFloat(t.aProg) || 0), 0) / leaves.length) : 0);
-      const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
-      const delayed = leaves.filter(t => t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100));
+      const pProg = pct(row[6]), aProg = pct(row[7]), rate = row[8] === undefined ? Metrics.achv(pProg, aProg) : pct(row[8]);
+      const delayed = (data.delayed || []).filter(t => t.system === sys);
       const rep = sysReps[sys] || null;
 
       const sReqs = reqs.filter(r => r.system === sys);
@@ -83,9 +78,7 @@ var MailReport = {
       const mtgsNext = mtgs.filter(m => isMyMtg(m) && m.date && (!nxtEnd || m.date <= nxtEnd) && (m.date > wkEnd || (m.status === "예정" && m.date >= wkStart)));
 
       // 패치: 금주 진행/완료 & 이후 예정
-      const pWk = (PatchList.forWeek)
-        ? PatchList.forWeek(wkStart, wkEnd, [sys])
-        : { current: [], planned: [] };
+      const pWk = PatchList.forWeek(wkStart, wkEnd, [sys], data.patches);
 
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
         ? rep.currentWeekTasks.map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`)
@@ -116,13 +109,12 @@ var MailReport = {
     const domainRows = domainNames.map(dom => {
       const list = subRows.filter(s => s.domain === dom);
       const pProg = avgOf(list, "pProg"), aProg = avgOf(list, "aProg");
-      const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
+      const rate = Metrics.achv(pProg, aProg);
       const phases = Array.from(new Set(list.map(s => s.curPhase).filter(Boolean))).join(", ");
       return { domain: dom, pProg, aProg, rate, curPhase: phases || "진행 중", subs: list };
     });
 
-    const totalPlan = avgOf(subRows, "pProg"), totalAct = avgOf(subRows, "aProg");
-    const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
+    const totalPlan = pct(d.metrics.totalPlan), totalAct = pct(d.metrics.totalActual), totalRate = pct(d.metrics.achieveRate);
     const totalPhase = Array.from(new Set(subRows.map(s => s.curPhase).filter(Boolean))).slice(0, 3).join(", ") || "진행 중";
 
     const reqTot = reqs.length;
@@ -145,8 +137,8 @@ var MailReport = {
       vocTot: vocOnlyAll.length, vocDoneTot, vocProgTot,
       defTot: allDefects.length, defDoneTot, defOpenTot,
       // 외부 의존 · 선행 현안 (PPT · 보기와 같은 자료 — 종합 보고서에서 고른 줄)
-      depReport: (integ && integ.snapshot && Array.isArray(integ.snapshot.depReport)) ? integ.snapshot.depReport : DepStatus.reportData(integ || { scope: "ALL" }),
-      riskReport: (integ && integ.snapshot && integ.snapshot.riskReport) ? integ.snapshot.riskReport : RiskIssue.reportData(integ || { scope: "ALL" })
+      patches: data.patches, baseline: data.baseline,
+      depReport: data.depReport || [], riskReport: data.riskReport
     };
   },
 
@@ -154,8 +146,8 @@ var MailReport = {
   _progressLines(L, c, incIssues) {
     L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
     L.push(`■ 통합 진척률 : 계획 ${c.totalPlan}% / 실적 ${c.totalAct}% / 달성률 ${c.totalRate}% - ${c.totalPhase}`);
-    const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (확정 기준선의 일정 · 가중치)
-    if (bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
+    const bl = c.baseline;   // 기준선 대비 (확정 기준선의 일정 · 가중치)
+    if (bl && bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
     c.domainRows.forEach(d => {
       L.push(`■ ${d.domain} 분야 진척률 : 계획 ${d.pProg}% / 실적 ${d.aProg}% / 달성률 ${d.rate}% - ${d.curPhase}`);
       d.subs.forEach(s => {
@@ -167,7 +159,7 @@ var MailReport = {
     if (incIssues && c.riskReport && c.riskReport.items.length) {
       const items = c.riskReport.items || [];
       L.push(`■ 리스크 · 이슈 (등록 ${items.length}건)`);
-      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${Who.name(r.owner) ? ` · ${Who.name(r.owner)}` : ""}${r.due ? ` · ~${r.due}` : ""}${r.action ? ` → ${r.action}` : ""}`));
+      items.slice(0, 10).forEach(r => L.push(`    - [${r.kind}] ${r.id} ${r.title}${r.system ? ` (${r.system})` : ""}${r.impact ? ` · 영향 ${r.impact}` : ""}${Who.name(r.owner) ? ` · ${Who.name(r.owner)}` : ""}${r.dueDate ? ` · ~${r.dueDate}` : ""}${r.action ? ` → ${r.action}` : ""}`));
       if (items.length > 10) L.push(`    - 외 ${items.length - 10}건은 첨부 보고서 참조`);
     }
 
@@ -188,7 +180,7 @@ var MailReport = {
       L.push("");
       L.push("2. 요구사항 · VOC · 테스트 결함 현황");
       const reqRate = c.reqTot ? Math.round(((c.reqDoneTot + c.reqProgTot) / c.reqTot) * 100) : 0;
-      const vocRate = c.vocTot ? Math.round((c.vocDoneTot / c.vocTot) * 100) : 100;
+      const vocRate = Metrics.pct(c.vocDoneTot, c.vocTot);
       if (incReq) {
         L.push(`■ 요구사항 진행 현황 : 전체 ${c.reqTot}건 (완료 ${c.reqDoneTot}건 / 진행 ${c.reqProgTot}건 / 대기·보류 ${Math.max(0, c.reqTot - c.reqDoneTot - c.reqProgTot)}건, 착수·완료율 ${reqRate}%)`);
         c.subRows.forEach(s => {
@@ -208,7 +200,7 @@ var MailReport = {
   // [정형 ④] 금주 패치 실적 및 이후 패치 계획
   _patchLines(incPatch, c, L) {
     if (incPatch) {
-      const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, c.subRows.map(s => s.code));
+      const pWk = PatchList.forWeek(c.weekStart, c.weekEnd, null, c.patches);
       if (pWk.current.length || pWk.planned.length) {
         L.push("");
         L.push("3. 패치 진행 현황 및 향후 계획");
@@ -321,7 +313,7 @@ var MailReport = {
     const isCasual = tone === "casual";
 
     const subject = `[주간보고] ${c.projName} ${c.wkShort} 진행 현황 공유 (실적 ${c.totalAct}% / 달성률 ${c.totalRate}%)`;
-    const L = [];
+    const L = [], lines = s => String(s).split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(" / ");   // 여러 줄로 쓴 글도 모두
 
     if (isCasual) {
       L.push("안녕하세요.");
@@ -333,9 +325,9 @@ var MailReport = {
     L.push(`■ 프로젝트명 : ${c.projName}`);
     L.push(`■ 사업 기간  : ${c.startDate} ~ ${c.endDate}`);
     L.push(`■ 보고 주차  : ${c.wkLabel} (기준일: ${c.refDate})`);
-    if (c.overallSummary) L.push(`■ PM 총괄 요약 : ${c.overallSummary.split(/\r?\n/)[0]}`);
+    if (c.overallSummary) L.push(`■ PM 총괄 요약 : ${lines(c.overallSummary)}`);
     if (incIssues && c.overallIssues && c.overallIssues !== "특이사항 없음") {
-      L.push(`■ 핵심 현안  : ${c.overallIssues.split(/\r?\n/)[0]}`);
+      L.push(`■ 핵심 현안  : ${lines(c.overallIssues)}`);
     }
     L.push("");
 

@@ -167,7 +167,7 @@ var Metrics = {
   vocLate(v, refDate) { return !!(v && v.dueDate && refDate && v.dueDate < refDate && this.VOC_DONE.concat(["삭제", "보류"]).indexOf(v.status) === -1); },
   // 테스트 결함 = 결함 목록(defectData)의 행만 — 테스트에서 찾은 것. VOC 는 판정이 오류여도 넣지 않음
   //  refDate(기준일)를 주면 그날까지 접수된 것만 — 다른 지표처럼 "기준일 시점" (지난 주를 다시 볼 때 뒤에 들어온 결함이 섞이지 않게)
-  _byRef(v, refDate) { const d = v && (v.regDate); return !refDate || (!!d && d <= refDate); },
+  _byRef(v, refDate) { const d = v && v.regDate; return !refDate || !d || d <= refDate; },   // 접수일을 적지 않은 결함은 셈 (빼면 어디에도 안 나옴)
   // 결함 목록(defectData) 의 행 = 시험 구분(testStage)을 가짐 (VOC 는 단계 stage) — 삭제만 빼고 모두 결함 집계 대상
   isDefectRow(v) { return !!v && "testStage" in v; },
   isTestDefect(v, refDate) { return !!v && !this.isDel(v) && this.isDefectRow(v) && this._byRef(v, refDate); },
@@ -212,7 +212,7 @@ var Metrics = {
       const t = s => new Date(s + "T00:00:00"), f = x => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;   // 이 PC 날짜 (toISOString 은 하루 밀림)
       for (let x = t(dates[0]); f(x) <= refDate && series.length < 1000; x.setDate(x.getDate() + 1)) {
         const day = f(x);
-        const opened = d.filter(v => (v.regDate) && (v.regDate) <= day).length;
+        const opened = d.filter(v => !v.regDate || v.regDate <= day).length;
         const closed = d.filter(v => isDone(v) && v.doneDate && v.doneDate <= day).length;
         series.push({ date: day, opened, closed, remain: opened - closed });
       }

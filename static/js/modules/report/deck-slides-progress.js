@@ -2,27 +2,28 @@
 Object.assign(ExecDeck.SLIDES, {
   summary(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, statusInfo, refDate, headA4, addSlide, mark, rows, delayedList, milestones } = K;
+    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, statusInfo, refDate, headA4, drawTable, addSlide, mark, rows, worst, delayedCnt, gapOf, brief, milestones } = K;
     // Slide 2: Executive Summary
     if (on("summary")) {
       mark("종합 진척 현황 (Executive Summary)");
       const totalP = num(c.m.totalPlan), totalA = num(c.m.totalActual);
       const achv = parseFloat(c.m.achieveRate) || (totalP > 0 ? Math.round((totalA / totalP) * 1000) / 10 : 100);
       const gap = Math.round((totalA - totalP) * 10) / 10;
-      const delCnt = delayedList.length || 0;
+      const delCnt = delayedCnt;
       const okSys = rows.filter(r => rateLevel(Metrics.achv(num(r[6]), num(r[7]))) === "ok" && (parseInt(r[9], 10) || 0) === 0).length;
       const warnSys = Math.max(0, rows.length - okSys);
       const headSt = statusInfo(achv, 0);
-      const nextMs = milestones.find(x => x.date && x.date >= refDate) || milestones[0];
+      const nextMs = milestones.find(x => x.date && x.date >= refDate);
       const dDay = nextMs && nextMs.date ? Math.ceil((new Date(nextMs.date) - new Date(refDate)) / 86400000) : null;
       const bl = c.data.baseline;   // 기준선 대비 (주간보고 스냅샷 — 작성 완료 시점 값)
 
       const els = headA4(`종합 진척 현황 — 전사 달성률 ${achv}% (${headSt.label}), 계획 ${Math.round(totalP)}% 대비 실적 ${Math.round(totalA)}%`);
+      const more = (list, n, total = list.length) => list.slice(0, n).join(" · ") + (total > n ? ` 외 ${total - n}` : "");
       const kpis = [
         { title: "종합 공정 진척률", pill: headSt.label, pFg: headSt.fg, pBg: headSt.bg, valCol: CLR.INK, val: `${Math.round(totalA)}%`, sub: `계획 ${Math.round(totalP)}% 대비 ${gap >= 0 ? "+" : ""}${gap}%p · 달성률 ${achv}%` + (bl && bl.has && bl.plan !== null && bl.plan !== undefined ? ` · 기준선 계획 ${bl.plan}% (SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)})` : ""), prog: Math.min(100, totalA), barCol: CLR.DIV_L },
-        { title: "서브시스템 상태", pill: warnSys ? `주의 ${warnSys}` : "정상", pFg: warnSys ? CLR.WARN : CLR.INK, pBg: warnSys ? CLR.ORG_BG : CLR.OK_BG, valCol: CLR.INK, val: `${okSys}/${rows.length || c.order.length} 정상`, sub: rows.map(r => `${r[1]}(${r[8] || "-"})`).slice(0, 4).join(" · ") || "-", prog: rows.length ? Math.round((okSys / rows.length) * 100) : 100, barCol: "374151" },
-        { title: "지연 Task 현황", pill: delCnt > 0 ? "관리 필요" : "지연 없음", pFg: delCnt > 0 ? CLR.RED : CLR.INK, pBg: delCnt > 0 ? CLR.RED_BG : CLR.OK_BG, valCol: delCnt > 0 ? CLR.RED : CLR.INK, val: `${delCnt}건`, sub: delayedList.slice(0, 3).map(d => `${d.system}(${d.aProg - d.pProg}%p)`).join(" · ") || "지연 과업 없음", prog: null },
-        { title: "다음 주요 마일스톤", pill: dDay !== null ? (dDay <= 14 ? "임박" : "예정") : "미등록", pFg: dDay !== null && dDay <= 14 ? CLR.WARN : CLR.SUB, pBg: CLR.BG_TH, valCol: CLR.INK, val: dDay !== null ? (dDay >= 0 ? `D-${dDay}` : `D+${Math.abs(dDay)}`) : "-", sub: nextMs ? `${String(nextMs.date || "").slice(2).replace(/-/g, ".")} ${nextMs.name}` : "마일스톤 없음", prog: null }
+        { title: "서브시스템 상태", pill: warnSys ? `주의 ${warnSys}` : "정상", pFg: warnSys ? CLR.WARN : CLR.INK, pBg: warnSys ? CLR.ORG_BG : CLR.OK_BG, valCol: CLR.INK, val: `${okSys}/${rows.length || c.order.length} 정상`, sub: more(rows.map(r => `${r[1]}(${r[8] || "-"})`), 4) || "-", prog: rows.length ? Math.round((okSys / rows.length) * 100) : 100, barCol: "374151" },
+        { title: "지연 Task 현황", pill: delCnt > 0 ? "관리 필요" : "지연 없음", pFg: delCnt > 0 ? CLR.RED : CLR.INK, pBg: delCnt > 0 ? CLR.RED_BG : CLR.OK_BG, valCol: delCnt > 0 ? CLR.RED : CLR.INK, val: `${delCnt}건`, sub: more(worst.map(d => `${d.system}(${gapOf(d)}%p)`), 3, delCnt) || "지연 과업 없음", prog: null },
+        { title: "다음 주요 마일스톤", pill: dDay !== null ? (dDay <= 14 ? "임박" : "예정") : milestones.length ? "모두 지남" : "미등록", pFg: dDay !== null && dDay <= 14 ? CLR.WARN : CLR.SUB, pBg: CLR.BG_TH, valCol: CLR.INK, val: dDay !== null ? `D-${dDay}` : "-", sub: nextMs ? `${String(nextMs.date || "").slice(2).replace(/-/g, ".")} ${nextMs.name}` : "예정된 마일스톤 없음", prog: null }
       ];
       kpis.forEach((k, i) => {
         const x = 0.36 + i * 2.58, y = 0.84, cw = 2.44, ch = 1.16;
@@ -40,10 +41,10 @@ Object.assign(ExecDeck.SLIDES, {
 
       // PM 총괄 주간보고 요약 배너 (금주 요약 · 차주 계획 · 주요 현안)
       const pmSrc = c.pmRep || c.integ || {};
-      const firstLine = s => String(s || "").split(/\r?\n/).map(v => v.trim()).filter(Boolean)[0] || "";
-      const pmCur = firstLine(pmSrc.currentWeekSummary) || firstLine(c.integ && c.integ.currentWeekSummary) || "금주 종합 실적 요약 미작성";
-      const pmNxt = firstLine(pmSrc.nextWeekSummary) || firstLine(c.integ && c.integ.nextWeekSummary) || "차주 종합 계획 미작성";
-      const pmIssRaw = firstLine(pmSrc.issuesNotes) || firstLine(c.integ && c.integ.issuesNotes) || "";
+      const pmText = f => String(pmSrc[f] || "").trim() || String((c.integ && c.integ[f]) || "").trim();
+      const pmCur = pmText("currentWeekSummary") || "금주 종합 실적 요약 미작성";
+      const pmNxt = pmText("nextWeekSummary") || "차주 종합 계획 미작성";
+      const pmIssRaw = pmText("issuesNotes");
       const pmIss = (pmIssRaw && pmIssRaw !== "특이사항 없음") ? pmIssRaw : "특이 현안 없음";
       const pmBoxY = 2.08, pmBoxH = 0.84, pmBoxW = W - 0.72;
       els.push(R(0.36, pmBoxY, pmBoxW, pmBoxH, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
@@ -54,15 +55,20 @@ Object.assign(ExecDeck.SLIDES, {
         { lbl: "⚠ 주요 현안 · 지원 요청", val: pmIss, col: (pmIss !== "특이 현안 없음") ? CLR.RED : CLR.MUTE }
       ];
       const pmColW = (pmBoxW - 0.30) / 3;
+      let pmCut = false;   // 칸에 다 들어가지 않으면 다음 장에 전체 글
       pmCols.forEach((colObj, ci) => {
         const cx = 0.50 + ci * pmColW;
         if (ci > 0) els.push(R(cx - 0.08, pmBoxY + 0.12, 0.01, pmBoxH - 0.24, CLR.LINE_D));
         els.push(T(cx, pmBoxY + 0.07, pmColW - 0.16, 0.20, [p(colObj.lbl, TYPO.CAP, { bold: true, color: ci === 2 && pmIss !== "특이 현안 없음" ? CLR.RED : CLR.DIV_L })]));
-        els.push(T(cx, pmBoxY + 0.28, pmColW - 0.16, 0.50, this.fit([p(colObj.val, TYPO.BODY, { color: colObj.col })], pmColW - 0.16, 0.50)));
+        const b = brief(colObj.val, TYPO.BODY, pmColW - 0.16, 0.50, { color: colObj.col, more: "→ 전체는 다음 장", moreColor: CLR.MUTE });
+        pmCut = pmCut || b.cut;
+        els.push(T(cx, pmBoxY + 0.28, pmColW - 0.16, 0.50, b.paras, { tight: true }));
       });
 
       els.push(T(0.36, 3.00, 6.2, 0.24, [p("■ 서브시스템별 진척 및 상태 요약", TYPO.SUB, { bold: true, color: CLR.INK })]));
-      const showRows = rows.slice(0, 6);
+      // 6개까지 카드, 넘으면 표 (모두 표시 — 넘친 줄은 (계속) 장)
+      const showRows = rows.length > 6 ? [] : rows;
+      if (rows.length > 6) this.SLIDES.subsysTable(K, els);
       const rowsN = Math.max(2, Math.ceil(showRows.length / 2));
       const cardW = 3.04, cardH = rowsN <= 2 ? 1.76 : 1.14, gapX = 0.16, gapY = 0.12;
       showRows.forEach((r, idx) => {
@@ -83,19 +89,19 @@ Object.assign(ExecDeck.SLIDES, {
         if (cardH >= 1.5) {
           const rep = c.sysReps.find(xRep => xRep.scopeValue === r[1]);
           const note = (rep && rep.currentWeekSummary) ? rep.currentWeekSummary : `지연 Task ${sDel}건 · Leaf Task ${r[5] || 0}건`;
-          els.push(T(x + 0.14, y + 1.14, cardW - 0.28, 0.54, this.fit([p(note, TYPO.BODY, { color: CLR.SUB })], cardW - 0.28, 0.54)));
+          els.push(T(x + 0.14, y + 1.14, cardW - 0.28, 0.54, brief(note, TYPO.BODY, cardW - 0.28, 0.54, { color: CLR.SUB, more: on("sys") ? `→ 전체는 [${r[1]}] 주간보고 장` : "→ 전체는 주간보고 보기", moreColor: CLR.MUTE }).paras, { tight: true }));
         }
       });
 
       const rx = 6.78, rw = W - rx - 0.36;
       els.push(T(rx, 3.00, rw, 0.24, [p("■ 주요 현안 및 핵심 조치 (Top 3)", TYPO.SUB, { bold: true, color: CLR.INK })]));
       els.push(R(rx, 3.28, rw, 3.64, CLR.BG_SUB, { shape: "round", line: CLR.LINE_D }));
-      const actions = delayedList.slice(0, 3).map(d => ({
+      const actions = worst.slice(0, 3).map(d => ({
         tag: d.system || "WBS", title: `${d.id} ${d.name}`,
-        desc: `계획 ${d.pProg}% / 실적 ${d.aProg}% (${d.aProg - d.pProg}%p) · ${Who.name(d.owner) || "-"}`, urgent: (d.aProg - d.pProg) <= -20
+        desc: `계획 ${d.pProg}% / 실적 ${d.aProg}% (${gapOf(d)}%p) · ${Who.name(d.owner) || "-"}`, urgent: gapOf(d) <= -20
       }));
       if (actions.length < 3 && pmIss !== "특이 현안 없음") {
-        actions.push({ tag: "현안", title: "주간보고 핵심 이슈", desc: pmIss, urgent: true });
+        actions.push({ tag: "현안", title: "주간보고 핵심 이슈", desc: pmIss, urgent: true, more: pmCut ? "→ 전체는 다음 장" : "" });
       }
       if (!actions.length) actions.push({ tag: "정상", title: "주요 지연 · 특이 현안 없음", desc: "전 서브시스템 정상 진행 중입니다.", urgent: false });
       actions.slice(0, 3).forEach((a, i) => {
@@ -106,14 +112,28 @@ Object.assign(ExecDeck.SLIDES, {
         els.push(R(rx + 0.56, ay + 0.13, 0.54, 0.20, CLR.BG_TH, { shape: "round", pill: true }));
         els.push(T(rx + 0.56, ay + 0.13, 0.54, 0.20, [p(a.tag, TYPO.CAP, { bold: true, color: CLR.INK, align: "ctr" })], { anchor: "ctr" }));
         els.push(T(rx + 0.24, ay + 0.42, rw - 0.48, 0.26, this.fit([p(a.title, TYPO.TH, { bold: true, color: CLR.INK })], rw - 0.48, 0.26)));
-        els.push(T(rx + 0.24, ay + 0.70, rw - 0.48, 0.28, this.fit([p(a.desc, TYPO.CAP, { color: a.urgent ? CLR.RED : CLR.SUB })], rw - 0.48, 0.28)));
+        els.push(T(rx + 0.24, ay + 0.70, rw - 0.48, 0.30, brief(a.desc, TYPO.CAP, rw - 0.48, 0.30, { color: a.urgent ? CLR.RED : CLR.SUB, more: a.more || "→ 전체는 왼쪽 위 「주요 현안」", moreColor: CLR.MUTE }).paras, { tight: true }));
       });
       addSlide({ name: "종합 진척 현황", els });
+      if (pmCut) {
+        const full = headA4("PM 총괄 요약 · 현안 (전체)");
+        drawTable(full, 0.36, 0.90, [["구분", 1.40], ["내용", W - 0.72 - 1.40, "l"]], [["금주 총괄 요약", pmCur], ["차주 추진 계획", pmNxt], ["주요 현안 · 지원 요청", pmIss]].map(([k, v]) => [{ text: k, bold: true }, v]), 0.40);
+        addSlide({ name: "PM 총괄 요약 (전체)", els: full });
+      }
     }
+  },
+  // 종합 진척 장 왼쪽 아래: 서브시스템이 많을 때의 요약 표 (장표가 아니라 summary 의 부품)
+  subsysTable(K, els) {
+    const { CLR, num, rateLevel, rateColor, statusInfo, drawTable, rows } = K;
+    drawTable(els, 0.36, 3.28, [["서브시스템", 1.75, "l"], ["담당", 1.05], ["계획", 0.65], ["실적", 0.65], ["달성률", 0.75], ["상태", 0.70], ["지연", 0.65]], rows.map(r => {
+      const sr = Metrics.achv(num(r[6]), num(r[7])), sDel = parseInt(r[9], 10) || 0, st = statusInfo(sr, sDel);
+      return [{ text: r[1], bold: true }, r[3] || "-", `${Math.round(num(r[6]))}%`, `${Math.round(num(r[7]))}%`, { text: `${sr}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
+        { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), bold: sDel > 0, color: sDel ? CLR.RED : CLR.MUTE }];
+    }), 0.28, { label: "■ 서브시스템별 진척 및 상태 요약" });
   },
   scurve(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, headA4, addSlide, mark, rows, delayedList } = K;
+    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, headA4, addSlide, mark, rows, delayedCnt } = K;
     // Slide 3: 공정 S-커브 (주별 달성률 이중축 포함)
     if (on("scurve")) {
       mark("공정 S-커브 (종합 · 주별 달성률 · 서브시스템별)");
@@ -182,7 +202,7 @@ Object.assign(ExecDeck.SLIDES, {
         ["계획 / 실적", `${Math.round(totalP)}% / ${Math.round(totalA)}%`, CLR.INK],
         ["종합 달성률", `${achv}%`, rateColor(achv)],
         ["계획 대비 편차", `${totalA - totalP >= 0 ? "+" : ""}${Math.round((totalA - totalP) * 10) / 10}%p`, totalA >= totalP ? CLR.INK : CLR.RED],
-        ["지연 Task", `${delayedList.length || 0}건`, delayedList.length > 0 ? CLR.RED : CLR.INK],
+        ["지연 Task", `${delayedCnt}건`, delayedCnt > 0 ? CLR.RED : CLR.INK],
         ["주간보고 작성", `${c.done.length} / ${c.order.length} 완료`, CLR.INK]
       ].forEach(([k, v, col], i) => {
         const my = 1.34 + i * 0.62;
@@ -212,7 +232,7 @@ Object.assign(ExecDeck.SLIDES, {
         const pPts = sc.plan.map((v, i) => [i / n, 1 - Math.min(100, Math.round(v * ratio)) / 100]);
         const aPts = sc.actual.map((v, i) => v === null ? null : [i / n, 1 - Math.min(100, Math.round(v * aRatio)) / 100]).filter(Boolean);
         if (pPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: "9CA3AF", width: 1.3, pts: pPts });
-        if (aPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: sr < 90 ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
+        if (aPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: rateLevel(sr) !== "ok" ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
         if (sc.repIndex >= 0) dst.push(R(cgx + cgw * sc.repIndex / n, cgy, 0.015, cgh, CLR.REF));
       };
       els.push(T(0.36, 4.72, W - 0.72, 0.24, [p(miniTitle, TYPO.SUB, { bold: true, color: CLR.INK })]));
@@ -338,7 +358,7 @@ Object.assign(ExecDeck.SLIDES, {
         const wp = num(row[6]), wa = num(row[7]), wr = Metrics.achv(wp, wa);
         const rq = reqs.filter(r => r.system === sys && !Metrics.isDel(r));
         const rd = rq.filter(r => Metrics.isDone(r)).length, rr = Metrics.pct(rd, rq.length);
-        const vc = allVocs.filter(v => v.system === sys && !Metrics.isDel(v) && v.category !== "버그");
+        const vc = allVocs.filter(v => v.system === sys && !Metrics.isDel(v));
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
         const dfDone = df.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;

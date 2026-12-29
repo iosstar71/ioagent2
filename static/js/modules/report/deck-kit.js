@@ -110,6 +110,45 @@ Object.assign(ExecDeck, {
     ];
   },
 
+  // 칸 글의 줄: 사람이 쓴 줄바꿈은 문단으로 (빈 줄은 뺌)
+  _cellLines(text) {
+    const lines = String(text === undefined || text === null ? "" : text).split(/\r?\n/).filter(s => s.trim() !== "");
+    return lines.length ? lines : [""];
+  },
+  // 한 장(room)보다 긴 행은 글을 나눠 여러 행으로 — 나누지 않으면 어느 장에도 들어가지 않아 (계속) 장을 끝없이 만듦
+  _splitTall(rows, widths, size, room) {
+    const val = c => (typeof c === "object" && c !== null ? c : { text: c });
+    const paras = v => this._cellLines(v.text).map(text => ({ text, size, bold: !!v.bold }));
+    const pd = this._cellPad({ pad: 0.04 }), out = [];
+    rows.forEach(r => {
+      let cur = r;
+      while (!cur.some(c => val(c).span > 1) && cur.some((c, j) => this.cellNeed(paras(val(c)), widths[j], { pad: 0.04 }) > room)) {
+        const head = cur.slice(), rest = cur.slice();
+        cur.forEach((c, j) => {
+          const v = val(c);
+          if (this.cellNeed(paras(v), widths[j], { pad: 0.04 }) <= room) return;   // 짧은 칸(파트 · 구분)은 이어지는 행에도 그대로
+          const s = this.splitParas(paras(v), widths[j] - pd.x * 2, room - pd.y * 2 - 0.02);
+          head[j] = Object.assign({}, v, { text: s.head.map(q => q.text).join("\n") });
+          rest[j] = Object.assign({}, v, { text: s.rest.map(q => q.text).join("\n") });
+        });
+        out.push(head);
+        cur = rest;
+      }
+      out.push(cur);
+    });
+    return out;
+  },
+  // 정해진 칸(w × h)에 넣는 요약 글: 줄바꿈은 「 · 」로 잇고, 넘치면 글자를 7.2pt 까지 줄임. 그래도 넘치면 앞부분 + more(전체가 있는 곳) — cut: 잘렸나
+  _brief(p, text, size, w, h, o = {}) {
+    const all = this._cellLines(text).map(s => s.trim()).join(" · "), iw = w - 0.08;
+    for (let sz = size; sz >= 7.2; sz -= 0.4) {
+      const q = [p(all, sz, o)];
+      if (this.parasH(q, iw) <= h) return { paras: q, cut: false };
+    }
+    const s = this.splitParas([p(all, 7.2, o)], iw, h - this.lineH(7.2));
+    return { paras: s.head.concat([p(o.more || "", 7.2, { color: o.moreColor })]), cut: true };
+  },
+
   // 본문 표는 모두 이 함수로 — 머리 칸(연회색 · 진한 글자 · 굵게 · TH 크기) · 선(머리 LINE_D, 칸 LINE, 0.75pt) · 맨 위 강조선이 같음.
   //  행 높이는 rh(한 줄 글자가 들어가는 높이 이상), 글자가 길면 그 행만 글자가 다 들어가는 높이로 — 글자는 줄이거나 자르지 않음
   //  o.maxY(기본: 아래 선 위)를 넘는 행은 다음 장(같은 제목 + (계속))으로 — o.label 은 다음 장의 표 위 소제목
@@ -131,6 +170,8 @@ Object.assign(ExecDeck, {
     }
     const hc = cols.map(([h], j) => headCell(h, widths[j]));
     heads.push({ h: headH(hc), cells: hc });
+    const top = heads.reduce((a, r) => a + r.h, 0);
+    rows = this._splitTall(rows, widths, size, BOT - 1.14 - top - 0.02);
     // PowerPoint 표 칸에는 둥근 상태 표시를 넣을 수 없어 상태 칸은 칸 바탕색 + 굵은 색 글자 (표에 맞는 네모 모양)
     const body = rows.map((r, i) => {
       const cells = [];
@@ -138,7 +179,7 @@ Object.assign(ExecDeck, {
         const cell = r[k], v = (typeof cell === "object" && cell !== null) ? cell : { text: cell === undefined ? "" : cell };
         const span = Math.max(1, Math.min(v.span || 1, cols.length - j)), al = cols[j][2];
         const paras = v.pill ? [p(v.text, o.size || TYPO.CAP, { bold: true, color: v.color || CLR.INK, align: "ctr" })]
-          : [p(v.text, size, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY })]
+          : this._cellLines(v.text).map(s => p(s, size, { align: v.align || al || "ctr", bold: !!v.bold, color: v.color || CLR.BODY }))
             .concat(v.sub ? [p(v.sub, TYPO.CAP, { align: v.align || al || "ctr", color: v.subColor || CLR.SUB })] : []);
         cells.push({ fill: v.pill ? (v.pillBg || CLR.BG_TH) : (v.fill || (i % 2 ? CLR.BG_SUB : "FFFFFF")), line: CLR.LINE, gridSpan: span, paras, _w: widths.slice(j, j + span).reduce((a, b) => a + b, 0) });
         for (let s2 = 1; s2 < span; s2++) cells.push({ hMerge: true });
@@ -146,7 +187,6 @@ Object.assign(ExecDeck, {
       }
       return { h: Math.max(r.h || rh, ...cells.filter(c => c.paras).map(c => ExecDeck.cellNeed(c.paras, c._w, { pad: 0.04 }))), cells };
     });
-    const top = heads.reduce((a, r) => a + r.h, 0);
     const n = ExecDeck.fitRows(y, top, body, o.maxY || BOT);
     if (n < body.length) (els.cont || (els.cont = [])).push({ x, cols, rows: rows.slice(n), rh, o, label: o.label });
     if (!n && body.length) return y;
@@ -263,10 +303,11 @@ Object.assign(ExecDeck, {
     const wkShort = `W${String(c.wObj.weekNum).padStart(2, "0")}`;
     const rangeFull = `${c.wObj.startDate || ""} ~ ${c.wObj.endDate || ""}`;
     const slides = [], toc = [], agendaSlide = { name: "목차", els: [] };
-    const K = Object.assign(this._paint(D, refDate, opt.roadmapStyle || "bracket", opt.roadmapLevel, c.data.rateRule), {
+    const K = { gapOf: t => Math.round(((parseFloat(t.aProg) || 0) - (parseFloat(t.pProg) || 0)) * 10) / 10 };   // 실적 − 계획 (%p)
+    Object.assign(K, this._paint(D, refDate, opt.roadmapStyle || "bracket", opt.roadmapLevel, c.data.rateRule), {
       c, opt, D, W: this.AW, Hh: this.AH,   // 부품은 A4 가로 폭으로 그림 — 16:9 는 다 그린 뒤 _widen 이 가로로 넓힘
       BOT: this.AH - 0.42,
-      on: k => opt.sections.indexOf(k) !== -1,
+      on: k => opt.sections.indexOf(k) !== -1 && this.sectionAllowed(k),
       wkShort, rangeFull, weekRight: `${wkShort} (${rangeFull})`,
       slides, toc, agendaSlide,
       mark: title => toc.push([title, slides.length + 1]),
@@ -275,8 +316,12 @@ Object.assign(ExecDeck, {
       addSlide: sl => this._addSlide(K, sl),
       rows: c.m.subsystemRows || [],
       allVocs: c.data.vocs || [],
-      allDefs: Array.isArray(defectData) ? defectData.filter(d => d && !Metrics.isDel((DefectList._getDefectStatus(d)))) : [],
+      allDefs: Metrics.defectStats(c.data.defects, refDate).list,   // 그 보고서 시점의 테스트 결함 (화면 · 엑셀과 같은 기준)
+      // 지연 Task: worst = 편차가 큰 순, 건수는 서브시스템별 진척의 합 (예전 자료 · 서브시스템 보고서 자료는 목록이 40건까지)
       delayedList: c.data.delayed || [],
+      worst: (c.data.delayed || []).slice().sort((a, b) => K.gapOf(a) - K.gapOf(b)),
+      delayedCnt: Math.max(WeeklyExport.delayedCount(c.m), (c.data.delayed || []).length),
+      brief: (...a) => this._brief(K.p, ...a),
       milestones: c.data.milestones || []
     });
     slides.push({ name: "표지", isCover: true, els: (this.COVERS[D.coverStyle] || this.COVERS.strip)(K) });
@@ -301,7 +346,7 @@ Object.assign(ExecDeck, {
   _buildExecA4(c, opt, D) {
     const K = this._kit(c, opt, D);
     this.SLIDE_ORDER.forEach(k => this.SLIDES[k].call(this, K));   // 부품 안의 this = ExecDeck (표 엔진 · 글자 맞춤)
-    const { W, Hh, on, TYPO, CLR, T, R, p, headA4, slides, agendaSlide, toc } = K;
+    const { W, Hh, on, TYPO, CLR, T, R, p, headA4, agendaSlide, toc } = K;
 
     if (on("toc")) {
       const aEls = headA4("목차");
@@ -319,16 +364,32 @@ Object.assign(ExecDeck, {
       agendaSlide.els = aEls;
     }
 
-    const totalSlides = slides.length;
+    return this._finishDeck(K);
+  },
+  // 쪽 번호 · 장 크기
+  _finishDeck(K) {
+    const { c, opt, slides, W, Hh, T, p, TYPO, CLR } = K, totalSlides = slides.length;
     slides.forEach((sl, idx) => {
       if (sl.isCover) return;
       sl.els.push(T(W - 3.60, Hh - 0.29, 3.24, 0.26, [p(`${c.docNo}   |   ${idx + 1} / ${totalSlides}`, TYPO.CAP, { color: CLR.MUTE, align: "r" })], { anchor: "ctr" }));
     });
-
     if (opt.size === "wide") this._widen(slides);
     return { c, slides, opt, nativeA4: opt.size !== "wide", wide16x9: opt.size === "wide" };
   },
-
-  // 단건 PPTX 내보내기(simple-enhancements.js) 호환 헤더
+  // 표 하나짜리 보고서 (화면별 [장표 내보내기]): { title, sum, cols: [머리글, 폭 비율, 정렬], rows, empty } — 칸은 글 또는 { text, bold, bad(빨강), rate(달성률 색) }
+  buildTable(weekNum, def) {
+    const c = this.collect(weekNum);
+    if (!c) return null;
+    const opt = Object.assign(this.options(), { sections: [] }), K = this._kit(c, opt, this.design(opt.design));
+    const { W, CLR, TYPO, T, p, headA4, drawTable, addSlide, rateColor, rateLevel, slides } = K;
+    slides.length = 0;
+    const els = headA4(def.title), room = W - 0.72, sum = def.cols.reduce((a, x) => a + x[1], 0);
+    els.push(T(0.40, 0.86, room, 0.26, [p(def.sum, TYPO.SUB, { bold: true, color: CLR.INK })]));
+    const cell = v => (!v || typeof v !== "object" ? v : Object.assign({}, v, v.bad ? { bold: true, color: CLR.RED } : v.rate !== undefined ? { bold: rateLevel(v.rate) !== "ok", color: rateColor(v.rate) } : {}));
+    if (def.rows.length) drawTable(els, 0.36, 1.16, def.cols.map(([h, w, al]) => [h, w / sum * room, al]), def.rows.map(r => r.map(cell)), 0.34);
+    else els.push(T(0.40, 1.30, room, 0.30, [p(def.empty || "자료가 없습니다.", TYPO.BODY, { color: CLR.MUTE })]));
+    addSlide({ name: def.title, els });
+    return this._finishDeck(K);
+  },
 });
 

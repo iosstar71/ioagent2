@@ -59,7 +59,6 @@ var WeeklyExport = {
     if (!m) return null;
     return {
       totalPlan: m.totalPlan, totalActual: m.totalActual, achieveRate: m.achieveRate,
-      cntTotal: m.cntTotal, cntComp: m.cntComp, cntProg: m.cntProg, cntDel: m.cntDel, cntReady: m.cntReady,
       subsystemRows: m.subsystemRows, integratedRows: m.integratedRows, delivStats: m.delivStats, activeRounds: m.activeRounds
     };
   },
@@ -90,16 +89,19 @@ var WeeklyExport = {
     }));
   },
   // 스냅샷 · 보고서가 쓰는 요구사항 · VOC 칸 (지금 자료 · 변경 이력 · 예전 스냅샷 모두 이 모양으로)
-  _reqRow(r) { return { id: r.id, system: r.system, name: r.name, status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
+  _reqRow(r) { return { id: r.id, system: r.system, name: r.name, type: r.type || "", status: r.status || "", priority: r.priority || "", origin: r.origin || "" }; },
   _vocRow(v) {
     return { id: v.id, system: v.system, priority: v.priority || "", title: v.title || "", requester: Who.name(v.requester) || "", regDate: v.regDate || "", dueDate: v.dueDate || "", status: v.status || "",
-      judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "" };
+      judge: Metrics.judgeOf(v), stage: v.stage || "", severity: v.severity || "", doneDate: v.doneDate || "", action: v.action || "" };
   },
+  // 그 시각의 요구사항 · VOC · 결함 · 패치 목록 (변경 이력으로 되돌림)
   _listsAt(at) {
     const live = r => r && !Metrics.isDel(r);
     return {
       reqs: History.rowsAt("reqMasterData", at, reqMasterData || []).filter(live).map(r => this._reqRow(r)),
-      vocs: History.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v))
+      vocs: History.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v)),
+      defects: History.rowsAt("defectData", at, defectData || []).filter(live),
+      patches: History.rowsAt("patchData", at, patchData || []).filter(live)
     };
   },
   takeSnapshot(rep) {
@@ -111,7 +113,7 @@ var WeeklyExport = {
       projectEndDate: projectConfig.projectEndDate || "",
       metrics: this._metrics(),
       rateRule: Metrics.rateRule(projectConfig),   // 달성률 판정 기준 — 나중에 설정을 바꿔도 이 보고서의 판정은 그대로
-      // 요구사항 · VOC 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (History.rowsAt, data())
+      // 요구사항 · VOC · 결함 · 패치 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (History.rowsAt, data())
       hist: 1,
       meetingsCur: this._meetings(rep.startDate, rep.endDate),
       meetingsNext: this._meetings(rep.nextStartDate, rep.nextEndDate),
@@ -120,9 +122,9 @@ var WeeklyExport = {
       planCurve: this._planCurve(),
       sdlc: this._sdlc(),
       reqProg: ReqProgress.reportRows(),
-      // 경영 보고 장표용: 지연 과업 · 마일스톤
+      // 경영 보고 장표용: 지연 과업 · 마일스톤 — 목록은 종합 보고서에만 모두 (서브시스템 보고서는 크기 때문에 40건, 전체 건수는 delayedCount)
       delayed: (wbsData || []).filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed")
-        .slice(0, 40).map(t => ({ id: t.id, system: t.system, name: t.name, pProg: t.pProg, aProg: t.aProg, owner: Who.name(t.owner) || "", bVar: Baseline.varOf(t, projectConfig) })),
+        .slice(0, rep.scope === "SYS" ? 40 : undefined).map(t => ({ id: t.id, system: t.system, name: t.name, pEnd: t.pEnd || "", pProg: t.pProg, aProg: t.aProg, owner: Who.name(t.owner) || "", bVar: Baseline.varOf(t, projectConfig) })),
       // 외부 의존 · 선행 현안 — 작성 화면에서 체크한 줄 + 한 줄 조치 (DepStatus.reportData)
       depReport: DepStatus.reportData(rep),
       // 리스크 · 이슈 — 등록한 것 (보기 · PPT · 메일 공통)
@@ -133,12 +135,15 @@ var WeeklyExport = {
         .sort((a, b) => String(a.date).localeCompare(String(b.date))).slice(0, 12).map(x => ({ date: x.date, name: x.name, scope: x.scope || "ALL" }))
     };
   },
+  // 지연 Task 건수 (최하위 Task) — 서브시스템별 진척의 지연 합. sys 를 주면 그 서브시스템만
+  delayedCount(m, sys) { return ((m && m.subsystemRows) || []).filter(r => !sys || r[1] === sys).reduce((a, r) => a + (parseInt(r[9], 10) || 0), 0); },
   // 보고서에 쓸 자료: 작성 완료본은 저장된 snapshot, 아니면 지금 자료(live)
   //  작성 완료본의 요구사항 · VOC 목록은 그 시각(takenAt) 기준으로 변경 이력에서 다시 만듦 (예전 스냅샷은 목록을 그대로 가짐)
   data(rep) {
     if (rep && rep.snapshot) {
       const s = rep.snapshot;
-      return Object.assign({ live: false, rateRule: Metrics.rateRule(null) }, s, s.hist && !s.vocs ? this._listsAt(s.takenAt) : {});
+      // 목록을 그대로 가진 예전 스냅샷은 그 요구사항 · VOC 를, 나머지는 그 시각으로 되돌린 것을
+      return Object.assign({ live: false, rateRule: Metrics.rateRule(null) }, this._listsAt(s.takenAt), s);
     }
     const cur = this.takeSnapshot(rep || {});
     return Object.assign({ live: true }, cur, this._listsAt("9999"));
@@ -174,7 +179,7 @@ var WeeklyExport = {
         ["금주 기간", `${rep.startDate || ""} ~ ${rep.endDate || ""}`], ["차주 기간", `${rep.nextStartDate || ""} ~ ${rep.nextEndDate || ""}`],
         ["보고 범위", scopeLabel], ["공정 기준일", d.reportDate || ""],
         ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual)], ["계산 방식", `서브시스템별 진척률 × 서브시스템 가중치${(m.subsystemRows || []).some(r => r[4] === "제외") ? " (PMO 제외)" : ""}`],
-        ["달성률", `${m.achieveRate || rate(m.totalPlan, m.totalActual)}%`], ["지연 Task", `${m.cntDel || 0}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
+        ["달성률", `${m.achieveRate || rate(m.totalPlan, m.totalActual)}%`], ["지연 Task", `${this.delayedCount(m, sc.scope === "SYS" ? sc.value : "")}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
       tables: [T("서브시스템별 공정 진척", ["도메인", "서브시스템", "SDLC 유형", "담당 PM", "가중치", "Task 수", "계획", "실적", "달성률", "지연"],
         [11, 13, 15, 12, 8, 8, 8, 8, 9, 8],
         subRows.map(r => [r[0], r[1], r[2], r[3], isNaN(r[4]) ? r[4] : `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), pct(r[8]), `${r[9]}건`]),
@@ -219,13 +224,13 @@ var WeeklyExport = {
       if (Metrics.isDone(r)) o.done++; else if (Metrics.isProg(r)) o.prog++; else if (Metrics.isHold(r)) o.hold++;
     });
     const scopeVocs = (d.vocs || []).filter(v => inScope(v.system));
-    const openVocs = Metrics.vocOpen(scopeVocs), scopeDefs = (defectData || []).filter(x => x && inScope(x.system));
+    const openVocs = Metrics.vocOpen(scopeVocs), scopeDefs = d.defects.filter(x => inScope(x.system));
     const judged = scopeVocs.some(v => "judge" in v);   // 예전 보고서 스냅샷에는 판정이 없음
-    const df = Metrics.defectStats(scopeDefs, rep.endDate);
+    const df = Metrics.defectStats(scopeDefs, d.reportDate);
     const newV = scopeVocs.filter(v => v.regDate && v.regDate >= rep.startDate && v.regDate <= rep.endDate);
     const nvs = Metrics.vocStats(newV);
     const vocTexts = judged ? [["VOC · 결함", I18N.tf("금주 신규 {n}건 (오류 {a} · 개선 요청 {b} · 판정 대기 {c}) · 미결 {m}건", { n: newV.length, a: nvs.byJudge["오류"], b: nvs.byJudge["개선 요청"], c: nvs.undecided, m: openVocs.length })
-      + (Metrics.hasTestStage(scopeDefs, rep.endDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
+      + (Metrics.hasTestStage(scopeDefs, d.reportDate) ? " / " + I18N.tf("테스트 결함 {t}건 중 미결 {o}건 (치명 · 높음 {k})", { t: df.total, o: df.open, k: df.critOpen }) : "")]] : [];
     const s4 = {
       title: "4. 이슈 · 요구사항 · VOC",
       texts: [["주요 현안 및 지원 요청", rep.issuesNotes || "특이사항 없음"]].concat(vocTexts),
@@ -255,7 +260,7 @@ var WeeklyExport = {
       ]
     };
     // 6. 패치 실적 및 계획
-    const patchWk = PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope]);
+    const patchWk = PatchList.forWeek(rep.startDate, rep.endDate, (rep.scope || "ALL") === "ALL" ? null : [rep.scopeValue || rep.scope], d.patches);
     const fmtTgt = x => PatchList.formatTargets(x);
     const s6 = {
       title: "6. 패치 실적 및 계획",
@@ -409,7 +414,7 @@ var WeeklyExport = {
         }
       });
       (sec.tables || []).forEach(t => {
-        body.push(para(run(`□ ${t.title}`, { b: true, sz: (pal.fontSize + 1) * 2, color: C }), { before: 140, after: 60 }));
+        body.push(para(run(`□ ${t.title}`, { b: true, sz: (pal.fontSize + 1) * 2, color: C }), { keep: true, before: 140, after: 60 }));
         body.push(table(t));
       });
     });

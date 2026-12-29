@@ -3,7 +3,7 @@ Object.assign(ExecDeck.SLIDES, {
   staffing(K) {
     const { W, on, TYPO, CLR, T, R, p, pageTitle, refDate, headA4, BOT, addSlide, mark } = K;
     // ── 투입 인력 현황 (PM 이상이 골랐을 때만 · 자료가 있을 때만) ──────────────
-    const stfRows = Array.isArray(staffingData) ? staffingData : [];
+    const stfRows = StaffList.visible();   // 화면과 같이 — 성명을 가려 보는 사람은 PPT 도 가림
     if (on("staffing") && stfRows.length) {
       mark("투입 인력 현황");
       const ref = Metrics.monthKey(refDate), sums = Metrics.staffSums(stfRows, ref), f2 = v => Metrics.mm(v).toFixed(2);
@@ -128,6 +128,10 @@ Object.assign(ExecDeck.SLIDES, {
       const sys = rep.scopeValue, row = rows.find(r => r[1] === sys) || [];
       const sp = num(row[6]), sa = num(row[7]), issues = String(rep.issuesNotes || "").trim();
       const S = { rep, sys, row, sp, sa, sr: Metrics.achv(sp, sa), sDel: parseInt(row[9], 10) || 0, dy: SysPage.extraH(K, sys), hasIssue: issues && issues !== "특이사항 없음" };
+      // 현안이 맨 아래 띠에 다 들어가지 않으면 금주 실적 칸의 글로 (넘친 줄은 (계속) 장에)
+      S.issue = S.hasIssue ? K.brief(`⚠ 현안 · 지원 요청 : ${issues}`, K.TYPO.BODY, K.W - 0.94, 0.34, { bold: true, color: K.CLR.WARN }) : null;
+      if (S.issue && S.issue.cut) S.longIssue = issues;
+      S.hasIssue = S.hasIssue && !S.longIssue;
       const L = SysPage.lines(K, S), G = SysPage.boxes(K);
       SysPage.draw(K, S, L, G, SysPage.pages(K, S, L, G));
     });
@@ -177,7 +181,10 @@ const SysPage = {
       const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
       return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
     });
-    const sysPhases = (activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1)).slice(0, 3);
+    // 자리가 세 줄뿐이라 넘으면 많이 밀린 단계부터 셋 (순서는 WBS 순서 그대로), 나머지는 건수로
+    const lag = ph => (parseFloat(ph.aProg) || 0) - (parseFloat(ph.pProg) || 0);
+    const phAll = activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1), phTop = phAll.slice().sort((a, b) => lag(a) - lag(b)).slice(0, 3);
+    const sysPhases = phAll.filter(ph => phTop.indexOf(ph) !== -1), phMore = phAll.length - sysPhases.length;
     const phRows = sysPhases.map(ph => {
       const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
       const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
@@ -191,13 +198,13 @@ const SysPage = {
     const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
     const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;
     drawTable(els, tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, phSize + 0.5), size: phSize, maxY: 99 });
-    els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`가중치 ${WBSEngine.sysWeightText(sys)} · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
+    els.push(T(tx, rmy + 1.04, tw, 0.20, [p(`${phMore ? `외 진행 · 지연 단계 ${phMore}개 · ` : ""}가중치 ${WBSEngine.sysWeightText(sys)} · 담당 ${row[3] || rep.author || "-"} · 지연 ${sDel}건`, TYPO.CAP, { color: sDel > 0 ? CLR.RED : CLR.MUTE, align: "r" })], { anchor: "ctr" }));
   },
 
   // 네 칸의 글 (금주 실적 · 차주 계획 · 회의 금주 · 회의 차주)
   lines(K, S) {
     const { c, TYPO, CLR, p, refDate } = K;
-    const { rep, sys } = S, snap = rep.snapshot || c.data;
+    const { rep, sys } = S, snap = rep.snapshot ? WeeklyExport.data(rep) : c.data;
     const curAll = rep.currentWeekTasks || [], nxtAll = rep.nextWeekTasks || [];
     const cnt = (list, s) => list.filter(t => t.status === s).length;
     const mtgCur = (snap.meetingsCur || []).filter(x => x.system === sys);
@@ -211,14 +218,17 @@ const SysPage = {
     const more = n => (n > 0 ? [p(`외 ${n}건 생략`, TYPO.BODY, { color: CLR.MUTE })] : []);
     const B = TYPO.BODY, item = (text, o = {}) => p(text, B, Object.assign({ bullet: true }, o)), head = text => p(text, B, { bold: true, color: CLR.INK });
     const gap = () => p(" ", B);   // Task 묶음과 VOC 묶음 사이 빈 줄 (사용자 요청)
-    const curLines = (rep.currentWeekSummary && rep.currentWeekSummary.trim() ? [p(`[담당자 요약] ${rep.currentWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
+    // 담당자가 나눠 쓴 줄은 줄마다 문단으로 (한 문단에 넣으면 PPT 에서 줄바꿈이 사라져 붙어 나옴)
+    const own = text => String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).map((s, i) => p(i ? s : `[담당자 요약] ${s}`, B, { bold: true, color: CLR.DIV_L }));
+    const curLines = own(rep.currentWeekSummary)
       .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행")} · 지연 ${cnt(curAll, "지연")}`)])
       .concat(curAll.map(t => { const d = ExecDeck.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
       .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
         .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
         .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
-        .concat(more(vw.progMore)) : []);
-    const nxtLines = (rep.nextWeekSummary && rep.nextWeekSummary.trim() ? [p(`[담당자 요약] ${rep.nextWeekSummary.trim()}`, B, { bold: true, color: CLR.DIV_L })] : [])
+        .concat(more(vw.progMore)) : [])
+      .concat(S.longIssue ? [gap(), p("⚠ 현안 · 지원 요청", B, { bold: true, color: CLR.WARN })].concat(S.longIssue.split(/\r?\n/).filter(s => s.trim()).map(s => item(s.trim(), { color: CLR.WARN }))) : []);
+    const nxtLines = own(rep.nextWeekSummary)
       .concat([head(`[Task 계획] 차주 계획 ${nxtAll.length}건`)])
       .concat(nxtAll.map(t => item(`${t.name}${t.pEnd ? ` (~${String(t.pEnd).slice(5)})` : ""}`)))
       .concat(vw.openN ? [gap(), head(`[VOC 조치 계획] 미결 ${vw.openN}건`)]
@@ -248,11 +258,10 @@ const SysPage = {
 
   // 현안 · 지원 요청 띠 (맨 아래)
   issueBar(K, S, els) {
-    const { W, TYPO, CLR, T, R, p } = K;
-    const { rep } = S;
+    const { W, CLR, T, R } = K;
     els.push(R(0.36, 6.66, W - 0.72, 0.38, CLR.ORG_BG, { shape: "round", line: CLR.ORG }));
     els.push(R(0.36, 6.66, 0.06, 0.38, CLR.RED));
-    els.push(T(0.50, 6.66, W - 0.94, 0.38, ExecDeck.fit([p(`⚠ 현안 · 지원 요청 : ${rep.issuesNotes}`, TYPO.BODY, { bold: true, color: CLR.WARN })], W - 0.94, 0.34), { anchor: "ctr" }));
+    els.push(T(0.50, 6.66, W - 0.94, 0.38, S.issue.paras, { anchor: "ctr", tight: true }));
   },
 
   // 쪽 나누기: 첫 장 (로드맵 + 네 칸) → 다 들어가면 한 장. 넘친 글은 다음 장의 두 칸(금주 · 차주)으로, 넘친 회의는 그 칸 뒤에 이어서

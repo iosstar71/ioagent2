@@ -155,6 +155,14 @@ function build(S) {
   // 작성 완료 스냅샷: 단계별 표의 개선과제형 · 요구사항별 진척 (앱의 WeeklyExport._sdlc · ReqProgress.reportRows 로 만든 것을 그대로)
   S.weeklyReportsData.forEach(r => {
     const s = r.snapshot;
+    // 요구사항 · VOC 목록은 넣지 않음 (앱의 스냅샷과 같은 모양 — 볼 때 변경 이력으로 되돌림). 밀린 Task 의 상태 · 문구는 앱의 buildReport 와 같게
+    if (s) { delete s.reqs; delete s.vocs; s.hist = 1; }
+    const asOf = r.endDate < S.projectConfig.reportDate ? r.endDate : S.projectConfig.reportDate;
+    (r.currentWeekTasks || []).forEach(t => {
+      if (t.status !== "진행" || !(t.pEnd < r.startDate) || t.aProg >= 100) return;
+      t.status = "지연";
+      t.detail = `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${Math.round((new Date(asOf) - new Date(t.pEnd)) / 86400000)}일 경과), 현재 진척률 ${t.aProg}%`;
+    });
     if (!s || !s.sdlc) return;
     s.sdlc = s.sdlc.filter(g => g.name !== SNAP_REQ_PHASE.name).concat([SNAP_REQ_PHASE]);
     s.reqProg = SNAP_REQ_PROG;

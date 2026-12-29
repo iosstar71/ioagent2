@@ -135,6 +135,8 @@ var ExecDeck = {
     const norm = map[id] || id;
     return this.DESIGNS.find(d => d.id === norm) || this.DESIGNS[0];
   },
+  // 투입 인력 장은 그 메뉴를 볼 수 있는 사람만 — 고른 목차는 이 PC 에 남으므로 만들 때도 확인 (PM 이 고른 뒤 PL 이 같은 PC 에서 만드는 경우)
+  sectionAllowed(k) { const x = this.SECTIONS.find(s => s.k === k); return !(x && x.pm) || AuthManager.canAccessTab(AuthManager.getCurrentRole(), "tab-staffing"); },
   preset(id) { return this.PRESETS.find(x => x.id === id) || null; },
   roadmapStyle(id) { return this.ROADMAP_STYLES.find(x => x.id === id) || this.ROADMAP_STYLES[0]; },
   // 로드맵에 보이는 WBS 레벨 (맨 앞 = 기본). 2레벨은 줄이 낮아도 되므로 한 장에 더 많이 — per: 한 장의 서브시스템 수
@@ -200,22 +202,6 @@ var ExecDeck = {
   // ===========================================================================
   // _buildExecA4(c, opt, D) — 그리기 도구 · 조립은 deck-kit.js, 장표는 deck-slides-*.js (ExecDeck.SLIDES)
 
-  _head(id, c, title, sub, T, R, p) {
-    const D = this.design(id), P = D.pal, W = this.W, Hh = this.H, subT = sub || c.wObj.fullLabel, foot = `${c.projName} · 종합보고서`;
-    return [
-      R(0, 0, W, Hh, "FFFFFF"),
-      R(0.45, 0.18, 0.06, 0.24, P.divL),
-      R(0.45, 0.42, 0.06, 0.20, P.divR),
-      T(0.62, 0.14, 9.2, 0.54, [p(title, 20, { bold: true, color: "111827" })], { anchor: "ctr" }),
-      T(W - 3.6, 0.14, 3.15, 0.54, [p(subT, 10, { color: "4B5563", align: "r" })], { anchor: "ctr" }),
-      R(0, 0.78, W * 0.68, 0.04, P.divL),
-      R(W * 0.68, 0.78, W * 0.32, 0.04, P.divR),
-      R(0, Hh - 0.34, W * 0.68, 0.02, P.divL),
-      R(W * 0.68, Hh - 0.34, W * 0.32, 0.02, P.divR),
-      T(0.45, Hh - 0.31, 8, 0.28, [p(foot, 9, { color: "6B7280" })], { anchor: "ctr" }),
-      T(W - 3.2, Hh - 0.31, 2.75, 0.28, [p(c.docNo, 9, { color: "6B7280", align: "r" })], { anchor: "ctr" })];
-  },
-
   scurve(c) {
     const plan = (c.data.planCurve && c.data.planCurve.length ? c.data.planCurve : WeeklyExport._planCurve());
     const labels = plan.map(x => x.label);
@@ -244,11 +230,16 @@ var ExecDeck = {
     return { labels, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: plans[last] || 0, actNow: Math.round(known[last]) };
   },
 
+  // Task 내용에서 프로그램이 넣은 문구는 빼고 사람이 쓴 글만
   cleanDetail(t) {
-    let d = String(t.detail || "").trim().replace(/\s*\([^()]*\)\s*$/, "").trim();
+    let d = String(t.detail || "").trim();
     const nm = String(t.name || "").trim();
+    if (d.indexOf("⚠") === 0) d = d.replace(/^⚠\uFE0F?\s*/, "");   // 「⚠️ (Task 이름) 지연 — 계획종료 …, 현재 진척률 …」 → 이름 · 진척률은 앞에 이미 있음
     if (nm && d.indexOf(nm) === 0) d = d.slice(nm.length).trim();
-    return /^(완료|진행 중|착수 준비|추진 예정)?$/.test(d) || /^차주 .* 추진 예정$/.test(d) ? "" : d;
+    const over = /^지연 — (계획종료 .*경과\)), 현재 진척률 [\d.]+%$/.exec(d);
+    if (over) return over[1];
+    const auto = d.replace(/\s*\([^()]*\)\s*$/, "").trim();   // 자동 문구 「완료 (산출물)」 「지연 (계획 · 실적)」 — 사람이 쓴 글의 괄호는 그대로 둠
+    return /^(완료|진행 중|착수 준비|추진 예정|지연)?$/.test(auto) || /^차주 .* 추진 예정$/.test(auto) ? "" : d;
   },
 
   fit(paras, wIn, hIn) {
@@ -576,7 +567,7 @@ var DeckSettings = {
     const o = ExecDeck.options();
     if (sb) {
       sb.innerHTML = `<label class="deck-section is-fixed"><input type="checkbox" checked disabled> 표지</label>`
-        + ExecDeck.SECTIONS.filter(x => !x.pm || AuthManager.canAccessTab(AuthManager.getCurrentRole(), "tab-staffing")).map(x => `<label class="deck-section"><input type="checkbox"${o.sections.indexOf(x.k) !== -1 ? " checked" : ""} data-change="DeckSettings.toggleSection" data-change-args="${UiEvents.args(x.k, "$checked")}"> ${escapeHtml(x.l)}</label>`).join("");
+        + ExecDeck.SECTIONS.filter(x => ExecDeck.sectionAllowed(x.k)).map(x => `<label class="deck-section"><input type="checkbox"${o.sections.indexOf(x.k) !== -1 ? " checked" : ""} data-change="DeckSettings.toggleSection" data-change-args="${UiEvents.args(x.k, "$checked")}"> ${escapeHtml(x.l)}</label>`).join("");
       if (I18N.translateTree) I18N.translateTree(sb);
     }
     if (db) {

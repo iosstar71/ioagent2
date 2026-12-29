@@ -313,6 +313,55 @@ module.exports = async () => {
     setV("wbsStatusFilter", "ALL"); setV("wbsMaxLevelFilter", "5"); if (out.some(n => !n)) return out;
   });
 
+  // PPT · Word · 엑셀 · 메일 (보고서끼리 · 화면과 같은 숫자, 글이 빠지거나 파일이 깨지지 않게)
+  const RW = ReportTabs.deckWeek ? ReportTabs.deckWeek() : ExecDeck.week(), deckText = d => d.slides.map(sl => [sl.name, sl.els.flatMap(e => (e.paras || []).concat((e.rows || []).flatMap(r => (r.cells || []).flatMap(c => c.paras || []))).map(q => q.text))]);
+  await T("the control characters Office refuses are taken out of every file", () => {
+    const x = ExcelSync.escapeXml("가\u000b나\u0001다\ud83d라😀<"); if (x !== "가\n나다라😀&lt;" || PptxTemplate.xmlEsc("\u0001가") !== "가") return x;
+  });
+  await T("minutes in Word keep the line breaks people typed", () => {
+    const o = ExcelSync._createZipBlob; let xml = ""; ExcelSync._createZipBlob = fs => { xml = fs.find(x => x.name === "word/document.xml").content; return new Blob([]); };
+    try { DocxBuilder.buildMeetingMinutesDocx({ title: "t", agendas: [{ title: "a", discussion: "첫 줄\n둘째 줄" }] }, "p"); } finally { ExcelSync._createZipBlob = o; }
+    if (!/첫 줄<\/w:t><w:br\/><w:t[^>]*>둘째 줄/.test(xml)) return "joined";
+  });
+  await W("delayed Task · patch counts are the same in the view, Excel, PPT and mail", async () => {
+    weeklyReportsData = weeklyReportsData.filter(r => r.weekNo !== RW); const c = ExecDeck.collect(RW), late = wbsData.filter(t => t.isLeaf && WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed").length;
+    const xl = WeeklyExport.model(WeeklyReportManager.buildWeekIntegrated(RW)).sections[0].info.find(x => x[0] === "지연 Task")[1], pw = PatchList.forWeek(c.wObj.startDate, c.wObj.endDate), mail = MailReport._collect(RW);
+    GShell.go("tab-weekly-report"); WeeklyView.render(RW); await wait(200); const v = WeeklyView._patchRows(WeeklyView._col.payload);
+    if (!late || xl !== late + "건" || !pw.current.length || v.cur.length !== pw.current.length || v.next.length !== pw.planned.length || mail.totalPlan !== parseFloat(c.m.totalPlan) || mail.totalRate !== parseFloat(c.m.achieveRate)) return [late, xl, pw.current.length, v.cur.length, pw.planned.length, v.next.length, mail.totalPlan, c.m.totalPlan];
+  });
+  await W("a completed week keeps its own defects, patches and VOC lines after later changes", async () => {
+    const WM = WeeklyReportManager; weeklyReportsData = weeklyReportsData.filter(r => r.weekNo !== RW); await save();
+    const v = Metrics.vocOpen(vocData).find(x => x.system === "MES"); v.action = "조치 내용 글"; const def = defectData.find(x => x.system === "MES" && !Metrics.defectDone(x)), pat = patchData[0], was = [def.title, pat.title]; await save();
+    WM.init(); for (const [a, b] of [["SYS", "MES"], ["ALL", ""]]) { WM.openReport(RW, a, b); await WM.completeReport(false); } await wait(1200);
+    def.title = "뒤에 고친 결함"; pat.title = "뒤에 고친 패치"; await save();
+    const c = ExecDeck.collect(RW), page = deckText(ExecDeck.build(RW)).find(x => x[0].startsWith("[MES]")), xv = WeeklyExport.data(c.integ).vocs.find(x => x.id === v.id);
+    const got = [c.data.defects.find(x => x.id === def.id).title, c.data.patches.find(x => x.id === pat.id).title];
+    if (got.join() !== was.join() || !page || !page[1].some(t => t.startsWith("[VOC 현황]")) || xv.action !== "조치 내용 글") return [got, was, page && page[1].slice(0, 6), xv];
+  });
+  await W("a cell longer than a page is split over pages instead of never ending; every line of the PM summary is in the deck", async () => {
+    const long = Array.from({ length: 90 }, (_, i) => `${i + 1}번째 줄 내용`).join("\n"), rows = ExecDeck._splitTall([["MES", long, "현안"]], [1, 4, 1], 8.5, 5);
+    if (rows.length < 2 || rows.some(r => ExecDeck.cellNeed(ExecDeck._cellLines(r[1].text).map(text => ({ text, size: 8.5 })), 4, { pad: 0.04 }) > 5)) return rows.length;
+    const WM = WeeklyReportManager; WM.init(); WM.openReport(RW, "ALL", ""); document.getElementById("wrIssuesNotes").value = long; WM.currentWeekReport.issuesNotes = long; await WM.completeReport(false);
+    const all = deckText(ExecDeck.build(RW)).flatMap(x => x[1]).join("\n"); const miss = [1, 45, 90].filter(n => !all.includes(`${n}번째 줄 내용`)); if (miss.length) return miss;
+  });
+  await W("the slide of a list screen fits the page and has the numbers of the screen", async () => {
+    const m = ReportExporter._collectMetrics(), bad = [];
+    Object.keys(SimpleEnhancements.SLIDE_TABLES).forEach(k => { const d = ExecDeck.buildTable(RW, SimpleEnhancements.SLIDE_TABLES[k]()); if (d.slides.some(sl => sl.els.some(e => e.cols && e.x + e.cols.reduce((a, b) => a + (b.w || b), 0) > ExecDeck.W + 0.01))) bad.push(k); });
+    const sum = SimpleEnhancements.SLIDE_TABLES.dashboard().sum; if (bad.length || !sum.includes(`실적 진척 ${m.totalActual}%`)) return [bad, sum];
+  });
+  await W("auto collection adds to the issues a person wrote and replaces only its own old lines", async () => {
+    const WM = WeeklyReportManager; WM.init(); WM.openReport(RW, "ALL", ""); WM.render && WM.render(); const el = document.getElementById("wrIssuesNotes"); el.value = "사람이 쓴 현안"; SimpleEnhancements.autoCollectForWeekly(); SimpleEnhancements.autoCollectForWeekly();
+    const l = el.value.split("\n"); if (l[0] !== "사람이 쓴 현안" || l.filter(x => x.startsWith("[WBS 지연")).length !== 1) return l;
+  });
+  await W("a patch made from a VOC in Excel follows when the VOC number changes", async () => {
+    const v = vocData.find(x => x && !Metrics.isDel(x)), p = patchData[0]; p.sourceType = "VOC"; p.sourceId = v.id; delete p.sourceUid; rebuildAll(); v.id = "VOC-NEW-77"; rebuildAll();
+    if (p.sourceId !== "VOC-NEW-77") return [p.sourceId, p.sourceUid];
+  });
+  await W("the staffing slide is only for people who may see staffing", async () => {
+    const base = AuthManager.currentUser, n = role => { AuthManager.currentUser = Object.assign({}, base, { role, subsystem: "MES" }); return ExecDeck.sectionAllowed("staffing"); };
+    try { const r = [n("PM"), n("SUB_LEAD"), n("MEMBER")]; if (r.join() !== "true,false,false") return r; } finally { AuthManager.currentUser = base; }
+  });
+
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

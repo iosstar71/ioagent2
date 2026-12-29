@@ -124,6 +124,7 @@ var WeeklyView = {
   setSys(v) { this.sys = v || "ALL"; this.render(ReportTabs.viewWeek()); },
   _in(sys) { return this.sys === "ALL" || sys === this.sys || sys === "ALL"; },
 
+  _delayedCnt(d) { return WeeklyExport.delayedCount(d.metrics, this.sys === "ALL" ? "" : this.sys); },
   _progNums(d) {
     const rows = (d.metrics && d.metrics.subsystemRows) || [];
     let plan, act, achv;
@@ -144,14 +145,14 @@ var WeeklyView = {
   _kpiData(d) {
     const { plan, act, achv } = this._progNums(d);
     const req = Metrics.reqStats(d.reqs.filter(r => r && this._in(r.system)));
-    const delayed = d.wbs.filter(t => t.isLeaf && t.status === "지연" && this._in(t.system));
+    const delayed = this._delayedCnt(d);
     const defOpen = Metrics.defectStats(d.defects.filter(x => this._in(x.system)), d.project.refDate).open;
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     const wk = this._week(d.patches.filter(x => this._in(x.system)), "patchDate");
     return [
       { t: I18N.t("공정 진척률 (실적)"), v: `${act}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: plan, a: achv }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}%", { n: req.prog, r: req.rate }), cls: "kpi-b-primary" },
-      { t: I18N.t("미결 현안"), v: `${delayed.length + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed.length, b: defOpen, c: vocOpen }), cls: delayed.length + defOpen ? "kpi-b-danger" : "kpi-b-success" },
+      { t: I18N.t("미결 현안"), v: `${delayed + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed, b: defOpen, c: vocOpen }), cls: delayed + defOpen ? "kpi-b-danger" : "kpi-b-success" },
       { t: I18N.t("금주 패치"), v: `${wk.cur.length}`, sub: I18N.tf("이후 계획 {n}건", { n: wk.next.length }), cls: "kpi-b-accent" }
     ];
   },
@@ -323,8 +324,8 @@ var WeeklyView = {
 
   // ---- 패치 (금주 · 이후) ----
   _patchRows(d) {
-    const list = d.patches.filter(x => x && this._in(x.system) && !Metrics.isDel(x)).sort((a, b) => String(a.patchDate).localeCompare(String(b.patchDate)));
-    return this._week(list, "date");
+    const w = PatchList.forWeek(d.project.startDate, d.project.endDate, null, d.patches.filter(x => x && this._in(x.system) && !Metrics.isDel(x)));   // PPT · 메일과 같은 기준
+    return { cur: w.current, next: w.planned };
   },
   _patchCols() {
     return [[I18N.t("ID"), x => x.id || "", "u-tc"], [I18N.t("패치일자"), x => x.patchDate || "", "u-tc"],
@@ -344,7 +345,8 @@ var WeeklyView = {
   // ---- 상세: 지연 Task · 요구사항 · 결함 · VOC (접고 펴기 + 주간보고 작성과 동일한 축약 요약) ----
   _detailDefs(d) {
     const ref = d.project.refDate;
-    const delayed = d.wbs.filter(t => t.isLeaf && t.status === "지연" && this._in(t.system));
+    // 예전 자료에는 계획 종료일이 없음 → 지금 WBS 에서
+    const delayed = d.delayed.filter(t => this._in(t.system)).map(t => (t.pEnd ? t : Object.assign({ pEnd: (wbsData.find(x => x.id === t.id) || {}).pEnd }, t))), delCnt = this._delayedCnt(d);
     const reqS = Metrics.reqStats(d.reqs.filter(r => r && this._in(r.system)));
     const defS = Metrics.defectStats(d.defects.filter(x => this._in(x.system)), ref);
     const vocS = Metrics.vocStats(d.vocs.filter(v => this._in(v.system)));
@@ -352,7 +354,7 @@ var WeeklyView = {
     return [
       [I18N.t("지연 Task"), [[I18N.t("서브시스템"), t => t.system, "u-tc"], [I18N.t("WBS ID"), t => t.id, "u-tc"], [I18N.t("Task"), t => t.name],
         [I18N.t("담당"), t => Who.name(t.owner), "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${t.pProg}% / ${t.aProg}%`, "u-tc"]],
-        delayed, true, delayed.length ? `<b class="wr-brief-warn">${delayed.length}건</b>` : "0건"],
+        delayed, true, delCnt ? `<b class="wr-brief-warn">${delCnt}건</b>` : "0건"],
       [I18N.t("요구사항"), [[I18N.t("ID"), r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"], [I18N.t("요구사항"), r => r.name],
         [I18N.t("유형"), r => r.type || "", "u-tc"], [I18N.t("우선순위"), r => r.priority || "", "u-tc"], [I18N.t("상태"), r => r.status, "u-tc", true]],
         reqS.list, false, escapeHtml(I18N.tf("전체 {t}건 · 완료 {d} · 진행 {p}", { t: reqS.total, d: reqS.done, p: reqS.prog }))],
@@ -366,7 +368,7 @@ var WeeklyView = {
   },
   _details(d) {
     const ref = d.project.refDate;
-    const delCnt = d.wbs.filter(t => t.isLeaf && t.status === "지연" && this._in(t.system)).length;
+    const delCnt = this._delayedCnt(d);
     const reqTotal = Metrics.reqStats(d.reqs.filter(r => r && this._in(r.system))).total;
     const defOpen = Metrics.defectStats(d.defects.filter(x => this._in(x.system)), ref).open;
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
@@ -394,7 +396,7 @@ var WeeklyView = {
     finally { host.remove(); }
   },
 
-  // ---- [Word 내보내기]: 이 화면과 같은 내용을 Word 문서 양식으로 (A4 가로 · 엑셀/워드 양식 색) — 늘 전체 서브시스템 ----
+  // ---- [Word 내보내기]: 이 화면과 같은 내용을 Word 문서 양식으로 (A4 세로 · 엑셀/워드 양식 색) — 늘 전체 서브시스템 ----
   exportWord() {
     if (!this._col) return;
     const keepSys = this.sys;

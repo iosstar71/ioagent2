@@ -40,7 +40,7 @@ const PhaseMatrix = {
     sum.req += sReqs.length; sum.reqAdd += rs.added; sum.reqProg += rPrg; sum.reqDone += rCmp;
 
     // VOC와 테스트 결함 분리 집계
-    const sysVocs = vocData.filter(v => v && v.system === sys && v.category !== "버그");
+    const sysVocs = vocData.filter(v => v && v.system === sys);
     const vs = Metrics.vocStats(sysVocs);
     const vOpen = vs.total - vs.done;
     const sysDefs = (defectData || []).filter(d => {
