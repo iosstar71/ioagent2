@@ -138,6 +138,7 @@ Object.assign(ExcelSync, {
     return (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap);
       Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
+      if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { const v = String((raw && raw[f]) ?? "").trim(); if (v && !/\d/.test(v) && v !== "-") delete raw[f]; });   // 읽을 수 없는 숫자도 같게
       const row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
       const unseen = f => !(f in row) || (keys.has(f) && !(f in raw));
@@ -372,8 +373,10 @@ Object.assign(ExcelSync, {
         if (idx >= 0) subsystemsMeta[idx] = Object.assign({}, subsystemsMeta[idx], subMeta[0], { name: targetSys });
         else subsystemsMeta.push(Object.assign({}, subMeta[0], { name: targetSys }));
       }
+      const wbsBefore = wbsData;
       // 그 서브시스템의 행만 바꿈 — 자료 종류마다 같은 규칙 (SmartMergeCenter._mergeWorkArrayData: 기준선 이어 받기 · 목록 정리 규칙)
       kinds.filter(k => k !== "subsystems" && sub[k].length).forEach(k => SmartMergeCenter._mergeWorkArrayData(k, sub[k], targetSys));
+      this._fillActualDates(wbsBefore);
 
       this._ensureWbsAndSubsystemsIntegrity();
       WBSEngine.fillPhaseKeys(wbsData);
@@ -392,6 +395,15 @@ Object.assign(ExcelSync, {
     }
   },
 
+
+  // 올린 엑셀에서 실적(%)이 바뀐 기존 Task: 실제 시작 · 종료일을 WBS 표에서 고칠 때와 같은 규칙으로 (fillActualDates) — before: 올리기 전 행
+  _fillActualDates(before) {
+    const old = new Map(before.filter(t => t.isLeaf && t._uid).map(t => [t._uid, t]));
+    wbsData.forEach(t => {
+      const p = old.get(t._uid);
+      if (p && p !== t && (parseFloat(p.aProg) || 0) !== (parseFloat(t.aProg) || 0)) fillActualDates(t, (t.aEnd || "") === (p.aEnd || "") ? p.aProg : 0);
+    });
+  },
 
   // opts.sheets: 이미 읽은 시트 (그러면 기다림 없이 바로 처리) · opts.silent: 알림 · 자동 백업 없음 · opts.noRebuild: 화면 다시 그리지 않음
   async importMasterWorkbook(e, opts = {}) {
@@ -439,12 +451,14 @@ Object.assign(ExcelSync, {
       if (userRows.length) {
         SmartMergeCenter._mergeUsersList(userRows);
       }
+      const wbsBefore = wbsData;
       kinds.forEach(k => {
         if (!bucket[k].length) return;
         if (k === "wbs") Baseline.carry(wbsData, bucket.wbs);   // 엑셀에는 기준선이 없음
         DataRegistry.set(DataSets.io(k).data, bucket[k]);
         ListKit.afterImport(k);
       });
+      this._fillActualDates(wbsBefore);
 
       this._ensureWbsAndSubsystemsIntegrity();
       WBSEngine.fillPhaseKeys(wbsData);

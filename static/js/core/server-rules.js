@@ -13,22 +13,35 @@ var ServerRules = {
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
 
   // 저장 때 붙이는 값: 새 행의 등록자(regBy, 바꿀 수 없음) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
-  //  바뀜 = "_" 로 시작하지 않는 칸이 하나라도 다름 (새 행 포함). 안 바뀐 행은 저장본의 _upd · _updBy 그대로
+  //  바뀜 = "_" 로 시작하지 않는 칸이 하나라도 다름 (새 행 포함, 계산 값 volatile · 다시 매긴 WBS 번호는 빼고). 안 바뀐 행은 저장본의 _upd · _updBy 그대로
   stamp(key, user, incoming, stored, now) {
     if (!incoming || typeof incoming !== "object") return incoming;
     const def = DATASETS[key] || {}, name = String(user.name || ""), emp = String(user.empNo || "");
-    const old = new Map(this._list(stored).map(r => [String(r.id), r]));
+    const prevOf = this._prevRow(this._list(incoming), this._list(stored)), skip = new Set((def.volatile || []).concat(key === "wbsData" ? ["id"] : []));
     this._list(incoming).forEach(r => {
       if (!r || typeof r !== "object") return;
-      const prev = old.get(String(r.id));
+      const prev = prevOf(r);
       if (!prev && !r.regBy && def.reg) r.regBy = emp;
       else if (prev && prev.regBy && r.regBy !== prev.regBy) r.regBy = prev.regBy;
       if (key === "wbsData" && prev && this.ACTUAL_FIELDS.some(f => !this._same(r[f], prev[f]))) { r.aBy = name; r.aAt = now; }
-      const changed = !prev || [...new Set(Object.keys(r).concat(Object.keys(prev)))].some(f => f[0] !== "_" && !this._same(r[f], prev[f]));
+      const changed = !prev || [...new Set(Object.keys(r).concat(Object.keys(prev)))].some(f => f[0] !== "_" && !skip.has(f) && !this._same(r[f], prev[f]));
       if (def.stamp && changed) { r._upd = now; r._updBy = name || emp; }
       else if (prev) ["_upd", "_updBy"].forEach(f => { if (f in prev) r[f] = prev[f]; else delete r[f]; });
     });
     return incoming;
+  },
+
+  // 저장본의 같은 행: 고유 키(_uid) 먼저, 없으면 번호 — WBS 번호는 줄을 끼우면 밀리므로 번호만 보면 다른 Task 와 비교됨
+  //  (번호가 같아도 그 저장본 행이 다른 자리에 살아 있으면 다른 행)
+  _prevRow(incoming, stored) {
+    const byU = new Map(), byI = new Map(), alive = new Set(incoming.map(r => r && r._uid && String(r._uid)).filter(Boolean));
+    stored.forEach(r => { if (!r || typeof r !== "object") return; if (r._uid) byU.set(String(r._uid), r); byI.set(String(r.id), r); });
+    return r => {
+      const u = r._uid && byU.get(String(r._uid));
+      if (u) return u;
+      const i = byI.get(String(r.id));
+      return i && !(i._uid && alive.has(String(i._uid))) ? i : undefined;
+    };
   },
 
   upperChanged(rowsIn, rowsDb, level, checkWeight) {
@@ -69,7 +82,7 @@ var ServerRules = {
     return this._allows(user.role, "seeAll") || SubsysList.isAll(user.subsystem) || !!(cfg && cfg.viewAllSubsystems);
   },
   _mine(user, sys) { return this.COMMON_SYS.indexOf(String(sys == null ? "" : sys).trim()) !== -1 || SubsysList.has(user.subsystem, sys); },
-  _ids(text) { return String(text == null ? "" : text).split(/[,;\s]+/).filter(Boolean); },
+  _ids(text) { return String(text == null ? "" : text).split(/[,;\s]+/).filter(Boolean).map(x => x.replace(/(.)(FS|SS|FF)([+-]\d+)?$/i, "$1")); },   // "1.2SS+3" → 1.2 (관계 종류 · 여유일은 뗌)
   rowVisible(key, r, user) {
     if (!r || typeof r !== "object") return true;
     if (key === "dependencyData") return this._mine(user, r.system) || (r.systems || []).some(s => SubsysList.has(user.subsystem, s));
@@ -86,14 +99,15 @@ var ServerRules = {
     const parts = new Set(Partition.split(key, kept).keys()), outRevs = {};
     Object.keys(revs || {}).forEach(p => { if (parts.has(p)) outRevs[p] = revs[p]; });
     if (key === "wbsData") {
-      const mineIds = new Set(kept.filter(r => r && typeof r === "object").map(r => String(r.id))), want = new Set();
-      kept.forEach(r => { if (r && typeof r === "object") this._ids(r.pred).forEach(x => want.add(x)); });
-      (deps || []).forEach(d => { if (d && typeof d === "object" && this.rowVisible("dependencyData", d, user)) this._ids(d.tasks).forEach(x => want.add(x)); });
+      const mineIds = new Set(kept.filter(r => r && typeof r === "object").map(r => String(r.id))), want = new Set(), wantU = new Set();
+      const link = (ids, uids) => { if (Array.isArray(uids) && uids.length) uids.forEach(u => wantU.add(String(u))); else this._ids(ids).forEach(x => want.add(x)); };   // 고유 키로 — 번호는 다른 PL 이 줄을 끼우면 바뀜
+      kept.forEach(r => { if (r && typeof r === "object") link(r.pred, r.predUids); });
+      (deps || []).forEach(d => { if (d && typeof d === "object" && this.rowVisible("dependencyData", d, user)) link(d.tasks, d.taskUids); });
       const pick = (r, fields) => { const o = {}; fields.forEach(f => { if (f in r) o[f] = r[f]; }); return o; };
       const refs = [];
       rows.forEach(r => {
         if (!r || typeof r !== "object" || mineIds.has(String(r.id))) return;
-        if ((parseInt(r.level, 10) || 0) === 1 || want.has(String(r.id))) refs.push(Object.assign(pick(r, this.REF_FIELDS), { _ref: true }));
+        if ((parseInt(r.level, 10) || 0) === 1 || want.has(String(r.id)) || (r._uid && wantU.has(String(r._uid)))) refs.push(Object.assign(pick(r, this.REF_FIELDS), { _ref: true }));
         else refs.push(Object.assign(pick(r, this.REF_LITE), { _ref: true, _refLite: true }));   // 전체 공정률을 다시 계산할 숫자만
       });
       kept = kept.concat(refs);

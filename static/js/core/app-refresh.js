@@ -48,6 +48,27 @@ function remapWbsReferences(idMap) {
   }
 }
 
+// 지운 Task 를 가리키던 연결을 뺌 (번호를 다시 매기기 전에 부름 — 남겨 두면 그 번호를 이어받은 다른 Task 에 붙음)
+//  - 선행 Task · 외부 의존의 관련 Task · 게시판의 연계 Task, 작성 중인 주간보고의 줄은 적은 내용이 남게 「직접입력」 줄로
+function forgetWbsTasks(removed) {
+  const ids = new Set((removed || []).map(t => String(t.id))), uids = new Set((removed || []).map(t => t._uid).filter(Boolean));
+  if (!ids.size) return;
+  wbsData.forEach(t => {
+    if (t.pred) t.pred = WBSEngine.preds(t).filter(p => !ids.has(p.id)).map(p => WBSEngine.predText(p)).join(", ");
+    if (Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => !uids.has(u));
+  });
+  (dependencyData || []).forEach(d => {
+    if (!d || !d.tasks) return;
+    d.tasks = Metrics.depTaskIds(d).filter(id => !ids.has(id)).join(", ");
+    if (Array.isArray(d.taskUids)) d.taskUids = d.taskUids.filter(u => !uids.has(u));
+  });
+  (communicationsData || []).forEach(c => { if (c.taskId && ids.has(String(c.taskId).replace(/^#/, ""))) c.taskId = ""; });
+  const rep = WeeklyReportManager.currentWeekReport;
+  if (!rep) return;
+  ["currentWeekTasks", "nextWeekTasks"].forEach(k => (rep[k] || []).forEach(t => { if (t.wbsId && ids.has(String(t.wbsId))) { t.wbsId = ""; t.manual = true; delete t.added; } }));
+  ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(k => { if (Array.isArray(rep[k])) rep[k] = rep[k].filter(id => !ids.has(String(id))); });
+}
+
 // 화면 곳곳의 기준일 표시 갱신
 function renderReportDateLabels() {
   const d = projectConfig.reportDate;

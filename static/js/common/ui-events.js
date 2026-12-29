@@ -194,8 +194,9 @@ var UiH = {
       if (t) t.fn.call(t.owner);
       return false;
     }
+    const before = arr[idx][field];
     arr[idx][field] = value;
-    if (name === "wbsData" && field === "aProg") fillActualDates(arr[idx]);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
+    if (name === "wbsData" && field === "aProg") fillActualDates(arr[idx], before);   // 실적 > 0 → 실제 시작일, 100% → 실제 종료일
     this._after(after);
     return true;
   },

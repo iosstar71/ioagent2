@@ -70,7 +70,12 @@ var WbsMove = {
   moveTo(row, parent, pos) {
     const err = this.check(row, parent);
     if (err) return showToast("⚠️ " + err, "warning");
-    if (wbsUpperBlocked(Math.min(row.level, parent.level + 1))) return;
+    if (wbsRowBlocked(row) || wbsUpperBlocked(Math.min(row.level, parent.level + 1))) return;
+    const next = wbsData.map(t => ({ t, level: t.level, system: t.system })), pi = wbsData.indexOf(parent);
+    if (getSubtreeEndIndex(pi) === pi + 1) next.splice(pi + 1, 0, { level: parent.level + 1, system: parent.system });   // 하위가 없던 부모가 상위 Task 가 됨
+    wbsAskActualLost(next, () => this._moveNow(row, parent, pos));
+  },
+  _moveNow(row, parent, pos) {
     const { kids, k } = this.place(row, parent, pos);
     const oldId = row.id, [s0, s1] = this._span(row), d = parent.level + 1 - row.level;
     const block = wbsData.splice(s0, s1 - s0);
@@ -197,7 +202,7 @@ window.addEventListener("resize", () => WbsMove._paint());
 // -----------------------------------------------------------------------------
 function changeTaskLevel(idx, delta) {
   const row = wbsData[idx];
-  if (!row || !delta) return;
+  if (!row || !delta || wbsRowBlocked(row)) return;
   if (!WbsMove.movable(row)) return showToast("서브시스템(L1) · 단계(L2)의 레벨은 고정되어 있습니다.");
   if (wbsUpperBlocked(Math.min(row.level, row.level + delta))) return;
   const end = getSubtreeEndIndex(idx);
@@ -215,10 +220,13 @@ function changeTaskLevel(idx, delta) {
       return renderWbsTable();
     }
   }
-  const oldId = row.id;
-  subtree.forEach(t => { t.level = (t.level || 1) + delta; });
-  rebuildAll();
-  showToast(`🔢 [${oldId} → ${row.id}] 레벨 L${nextLvl - delta} → L${nextLvl} 변경 (하위 ${subtree.length - 1}건 포함) · WBS ID 자동 다시 매기기 완료`);
+  const oldId = row.id, block = new Set(subtree);
+  wbsAskActualLost(wbsData.map(t => ({ t, level: (t.level || 1) + (block.has(t) ? delta : 0), system: t.system })), () => {
+    subtree.forEach(t => { t.level = (t.level || 1) + delta; });
+    rebuildAll();
+    WbsMove._paint();
+    showToast(`🔢 [${oldId} → ${row.id}] 레벨 L${nextLvl - delta} → L${nextLvl} 변경 (하위 ${subtree.length - 1}건 포함) · WBS ID 자동 다시 매기기 완료`);
+  });
 }
 
 // 서브시스템 변경: 하위 과업을 함께 대상 서브시스템 마지막으로 이동 후 재채번
@@ -230,15 +238,20 @@ function changeTaskSystem(idx, sys) {
     renderWbsTable();
     return;
   }
+  // 옮기면 그 서브시스템의 단계(L2)가 됨 — 권한이 없는 곳으로 옮기면 저장할 때 원래 서브시스템에서만 빠져 Task 가 사라짐
+  if (wbsRowBlocked(row) || wbsRowBlocked(row, sys) || wbsUpperBlocked(2)) return renderWbsTable();
   const end = getSubtreeEndIndex(idx);
   const block = wbsData.splice(idx, end - idx);
   const baseLvl = block[0].level;
   block.forEach(t => { t.system = sys; t.level = Math.max(2, t.level - baseLvl + 2); });
+  delete block[0].phaseKey;   // 표준 단계 연결은 새 서브시스템의 단계로 다시
+  if (baseLvl > 2) block[0].weight = WbsWeight.phaseDefault(wbsData, block[0]);   // 하위 Task 의 점수 · 몫이 단계 비중이 되지 않게
   let insertAt = wbsData.length;
   for (let i = wbsData.length - 1; i >= 0; i--) {
     if ((wbsData[i].system || "").trim() === sys) { insertAt = i + 1; break; }
   }
   wbsData.splice(insertAt, 0, ...block);
+  WBSEngine.fillPhaseKeys(wbsData);
   rebuildAll();
   showToast(`🔀 Task(하위 ${block.length - 1}건 포함)을 [${sys}] 서브시스템 마지막으로 이동하고 WBS ID 를 다시 매기기했습니다.`);
 }
@@ -246,7 +259,7 @@ function changeTaskSystem(idx, sys) {
 // 같은 부모 안에서 한 칸 위 · 아래 (하위 함께)
 function moveTaskOrder(idx, direction) {
   const row = wbsData[idx];
-  if (!WbsMove.movable(row) || wbsUpperBlocked(row.level)) return;
+  if (!WbsMove.movable(row) || wbsRowBlocked(row) || wbsUpperBlocked(row.level)) return;
   const sys = (row.system || "").trim();
   const lvl = row.level;
   const blockStart = idx;

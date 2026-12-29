@@ -109,7 +109,8 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
   },
 
   // 번호가 바뀐 뒤 요구사항 ID · 선행 Task 를 따라가게 (_uid 기준)
-  _relinkRows(data, byOld, byUid) {
+  //  partial: 다른 서브시스템은 요약만 받은 사용자 — 거기서 찾지 못한 선행은 지워진 것인지 알 수 없으므로 그대로 둠
+  _relinkRows(data, byOld, byUid, partial) {
     // 요구사항 _uid 연동 현행화 (REQ ID 변경 시 WBS reqId 자동 추적)
     const reqByUid = new Map();
     const reqById = new Map();
@@ -132,17 +133,20 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
       }
       // 2) 선행 Task: predUids 우선 해석 → 없으면 기존 pred(이전 ID)로 보완 후 predUids 저장
       //  관계 종류 · 여유일(SS+3 등)은 번호가 바뀌어도 그대로 붙여 둠
-      const rel = new Map();
-      this.preds(it).forEach(p => { const t = byOld.get(p.id) || byUid.get(p.id); rel.set(t && t._uid ? t._uid : p.id, p); });
-      const withRel = (target, key) => { const p = rel.get(key); return this.predText(Object.assign({}, p || { type: "FS", lag: 0 }, { id: String(target.id) })); };
+      const rel = new Map(), was = this.preds(it);
+      was.forEach(p => { const t = byOld.get(p.id) || byUid.get(p.id); rel.set(t && t._uid ? t._uid : p.id, p); });
+      const withRel = (target, key, k) => { const p = rel.get(key) || (k === undefined ? null : was[k]); return this.predText(Object.assign({}, p || { type: "FS", lag: 0 }, { id: String(target.id) })); };
       if (Array.isArray(it.predUids) && it.predUids.length) {
         const aliveUids = [];
-        const resolvedIds = [];
-        it.predUids.forEach(uid => {
+        const resolvedIds = [], lined = was.length === it.predUids.length;
+        it.predUids.forEach((uid, k) => {
           const target = byUid.get(uid);
           if (target && target !== it && target.id && !aliveUids.includes(uid)) {
             aliveUids.push(uid);
-            resolvedIds.push(withRel(target, uid));
+            resolvedIds.push(withRel(target, uid, lined ? k : undefined));   // 번호가 밀려 글자로 못 찾으면 같은 자리의 관계 종류 · 여유일
+          } else if (!target && partial && lined) {
+            aliveUids.push(uid);
+            resolvedIds.push(this.predText(was[k]));
           }
         });
         it.predUids = aliveUids;
@@ -183,9 +187,12 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
     const byUid = new Map();
     prevIds.forEach((old, it) => { if (old) byOld.set(String(old), it); });
     data.forEach(it => { if (it && it._uid) byUid.set(it._uid, it); });
+    // 다른 서브시스템 요약 행(WbsRef)도 연결 대상 — 없으면 담당 서브시스템만 받은 사용자의 계산에서 다른 서브시스템 선행 · 외부 의존 연결이 지워짐
+    const refs = (typeof WbsRef !== "undefined" ? WbsRef.rows : []).filter(Boolean);
+    refs.forEach(r => { if (!byOld.has(String(r.id))) byOld.set(String(r.id), r); if (r._uid && !byUid.has(r._uid)) byUid.set(r._uid, r); });
 
-    this._relinkRows(data, byOld, byUid);
+    this._relinkRows(data, byOld, byUid, refs.length > 0);
     // 외부 의존의 관련 Task 도 같은 규칙으로 따라감
-    if (!(o && o.preview) && typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid);
+    if (!(o && o.preview) && typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid, refs.length > 0);
   }
 }));

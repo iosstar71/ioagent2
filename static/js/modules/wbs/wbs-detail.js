@@ -183,7 +183,7 @@ var WbsDetail = {
       </div>
       <div class="neo-detail-body">
         <label class="neo-field neo-field-wide"><span>Task명</span>
-          <textarea rows="2" data-change="WbsDetail.set" data-change-args="${UiEvents.args("name", "$value")}">${escapeHtml(row.name || "")}</textarea></label>
+          <textarea rows="2"${Permission.canEditUpper(row.level) ? "" : " readonly"} data-change="WbsDetail.set" data-change-args="${UiEvents.args("name", "$value")}">${escapeHtml(row.name || "")}</textarea></label>
         <div class="neo-detail-meta">
           <span>🏢 ${escapeHtml(row.system || "-")}</span>
           <span>${leaf ? "최하위 Task" : `상위 Task · 하위 ${kids}개`}</span>
@@ -245,7 +245,7 @@ var WbsDetail = {
         </div>
       </div>`;
     // 멤버(허용 칸만): 계획 · 구조 칸과 단추는 잠그고, 자기 담당 Task 의 실적 칸만 열어 둠 (WBS 표와 같은 규칙 — wbsLockRow)
-    p.innerHTML = Permission.fieldOnly("wbsData") ? wbsLockRow(html, Permission.canEditActual(row)) : html;
+    p.innerHTML = Permission.canEditPlan(row) ? html : wbsLockRow(html, Permission.canEditActual(row));
     p.hidden = false;
     document.body.classList.add("neo-detail-open");
     ButtonStandard.apply(p);

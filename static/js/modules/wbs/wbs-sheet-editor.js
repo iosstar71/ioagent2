@@ -124,7 +124,7 @@ var WbsSheetEditor = (function () {
       return this._rows.some((r, i) => r._uid !== old[i]);   // 순서만 바뀜
     },
     // 순서 · 레벨을 바꾼 뒤 아직 정리하지 않았나 — 레벨 맞춤 · 번호는 저절로 하지 않고 단추를 눌렀을 때만
-    _shape() { return this._rows.map(r => r._uid + ":" + r.level).join(); },
+    _shape() { return this._rows.map(r => r._uid + ":" + r.level + ":" + r.system).join(); },
     needsTidy() { return !this._settled.has(this._shape()); },
     // 고치기 직전 상태를 쌓음 (정리해 본 결과는 다시 정리하기 전까지 무효)
     _pushUndo() {
@@ -170,9 +170,23 @@ var WbsSheetEditor = (function () {
       if (!r) return;
       // 레벨 고르기 상자는 그 행만 (엑셀처럼) — 하위까지 함께는 [← 레벨] [레벨 →], 어긋난 레벨은 [레벨 · WBS 정리]
       if (key === "level" && wbsUpperBlocked(Math.min(r.level, parseInt(val, 10) || r.level))) return this.render();
+      const from = r.system;
       this._pushUndo();
       if (!this._put(r, key, val)) this._undoStack.pop();
+      else if (key === "system") this._toSystemEnd(r, from);
       this._later();   // 칸을 옮기는 중일 수 있음 — 초점이 옮겨진 뒤에 그림
+    },
+
+    // 서브시스템을 바꾼 줄은 하위와 함께 그 서브시스템의 끝으로 (WBS 표의 changeTaskSystem 과 같은 자리 — 제자리에 두면 그 서브시스템의 첫 줄이 되어 구조가 어긋남)
+    _toSystemEnd(r, from) {
+      const i = this._rows.indexOf(r);
+      let e = i + 1;
+      while (e < this._rows.length && this._rows[e].level > r.level && this._rows[e].system === from) e++;
+      const block = this._rows.splice(i, e - i), d = 2 - r.level;
+      block.forEach(x => { this._put(x, "system", r.system); this._put(x, "level", x.level + d); });
+      let at = this._rows.length;
+      while (at > 0 && this._rows[at - 1].system !== r.system) at--;
+      this._rows.splice(at || this._rows.length, 0, ...block);
     },
 
     // ---- 줄 넣기 · 지우기 · 레벨 · 순서 (uids = 고른 줄) ----
@@ -488,16 +502,20 @@ var WbsSheetEditor = (function () {
         });
         if (r._isLeaf) {
           // 최하위 Task 만 가중치 점수 · 일정 · 실적을 씀 (상위는 하위로 계산)
-          const w = parseFloat(r.weightScore !== "" ? r.weightScore : prev.weightScore), prog = parseFloat(r.aProg);
-          next.weightScore = isNaN(w) ? 1 : Math.max(0, w);
-          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { next[k] = normDate(r[k]); });
-          next.aProg = isNaN(prog) ? 0 : Math.max(0, Math.min(100, prog));
+          //  읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둠 (빈 칸은 비움)
+          const num = (v, was, blank) => { const n = parseFloat(v); return !isNaN(n) ? n : v !== "" && !isNaN(parseFloat(was)) ? parseFloat(was) : blank; };
+          next.weightScore = Math.max(0, num(r.weightScore !== "" ? r.weightScore : prev.weightScore === undefined ? "" : prev.weightScore, prev.weightScore, 1));
+          ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null ? prev[k] || "" : d; });
+          const wasParent = prev._uid && !prev.isLeaf;   // 하위를 모두 지워 최하위가 된 줄: 계산돼 있던 실적을 이어 씀 (WBS 표에서 지울 때와 같음)
+          next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, wasParent ? parseFloat(prev.aProg) || 0 : 0)));
+          if (prev._uid && prev.isLeaf && (parseFloat(prev.aProg) || 0) !== next.aProg) fillActualDates(next, next.aEnd === prev.aEnd ? prev.aProg : 0);   // WBS 표에서 고칠 때와 같은 실제 날짜 규칙
         } else if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
           next._newPhase = true;   // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
         }
         // 선행 Task · 요구사항이 바뀌었으면 고유번호 연결을 지워 새 번호로 다시 잇게 함
         if (String(prev.pred || "").trim() !== next.pred) next.predUids = [];
         if (String(prev.reqId || "").trim() !== r.reqId) next.reqUid = "";
+        if (prev._uid) ["pred", "reqId", "owner", "output"].forEach(k => { if (!(k in prev) && next[k] === "") delete next[k]; });   // 없던 칸을 빈 값으로 만들지 않음 (고친 행으로 보임)
         return next;
       });
       rebuilt.filter(x => x._newPhase).forEach(x => { delete x._newPhase; x.weight = WbsWeight.phaseDefault(rebuilt.filter(y => !y._newPhase), x); });
@@ -524,6 +542,7 @@ var WbsSheetEditor = (function () {
         const orig = this._origMap.get(r._uid);
         if (orig && orig.id !== t.id) renum++;
         r.id = t.id; r.level = t.level; r.pred = t.pred || "";
+        if (r._isLeaf && r.aProg === "" && t.aProg) this._put(r, "aProg", t.aProg);   // 하위를 모두 지운 줄에 이어 쓴 실적을 보임
         r._calc = { pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, aProg: t.aProg };   // 상위 Task 칸에 보일 값
         return r;
       });
@@ -538,8 +557,9 @@ var WbsSheetEditor = (function () {
       if (this.needsTidy()) return showToast(I18N.t("⚠️ 순서 · 레벨이 바뀌었습니다. 먼저 [레벨 · WBS 정리]를 눌러 정리된 모습을 확인하세요."), "warning");
       const where = this._scope === "ALL" ? I18N.t("모든 서브시스템의 WBS 를 고칩니다.") : I18N.tf("[{s}] WBS 만 바뀌고 다른 서브시스템은 그대로입니다.", { s: this._scope });
       const what = I18N.tf("신규 {n}행 · 수정 {e}행 · 삭제 {d}행을 반영합니다.", { n: v.newCount, e: v.editCount, d: gone });
-      const bad = v.errorCells ? "\n\n" + I18N.tf("⚠️ 확인할 칸이 {n}칸 있습니다. 그대로 들어갑니다.", { n: v.errorCells }) : "";
-      openConfirmDialog(`${what}\n${where}${bad}`, () => this._commitApply());
+      const bad = v.errorCells ? "\n\n" + I18N.tf("⚠️ 확인할 칸이 {n}칸 있습니다. 읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둡니다.", { n: v.errorCells }) : "";
+      const now = new Map(wbsData.map(t => [t._uid, t])), lost = wbsActualLost(this._rows.map(r => ({ t: now.get(r._uid), level: r.level, system: r.system })));
+      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply());
     },
     _commitApply() {
       // 상위 레벨(서브시스템 · 단계)을 못 바꾸는 역할이면 서버가 저장을 거절하므로 미리 막음 (서버와 같은 규칙)
@@ -548,9 +568,10 @@ var WbsSheetEditor = (function () {
         WBSEngine.sortAndAutoNumber(next, { preview: true });
         if (ServerRules.upperChanged(next, wbsData, Permission.upperLevel(), false)) return wbsUpperBlocked(1);
       }
-      const next = this._build(false), scope = this._scope, n = this._rows.length;
+      const next = this._build(false), scope = this._scope, n = this._rows.length, left = new Set(next.map(t => t._uid)), gone = wbsData.filter(t => !left.has(t._uid));
       wbsData.length = 0;
       next.forEach(t => wbsData.push(t));
+      forgetWbsTasks(gone);                // 지운 Task 를 가리키던 연결 (번호를 다시 매기기 전에)
       Who.toIds();                         // 담당자 이름 → 멤버 ID
       WBSEngine.fillPhaseKeys(wbsData);    // 붙인 L2 ↔ 표준 단계 (확실한 것만 — 나머지는 아래 매핑 창)
       rebuildAll();                        // 번호 · 계산 · 번호를 쓰는 다른 자료(산출물 · 회의 …) 따라감 · 화면 — WBS 표에서 고칠 때와 같은 길

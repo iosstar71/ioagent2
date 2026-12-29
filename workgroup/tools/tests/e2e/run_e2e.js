@@ -259,7 +259,7 @@ async function localMain() {
   // [v3.0.2] WBS 담당자: 상위에 지정 → 하위 자동 지정(다른 담당자는 유지), 새 하위 Task 는 상위 담당자, 표 폭은 화면 안
   const own = await page.evaluate(() => {
     activateTab("tab-wbs");
-    const i = wbsData.findIndex(t => t.id === "1.2"), end = WbsOwner.subtreeEnd(i);
+    const i = wbsData.findIndex(t => t.id === "1.2"), end = getSubtreeEndIndex(i);
     wbsData[i + 2].owner = "다른 담당";
     WbsOwner.set(i, "김총괄, 이순신");
     const kids = wbsData.slice(i + 1, end);
@@ -849,6 +849,12 @@ async function localMain() {
     !ren.none && ren.ok && ren2.same && ren2.left.length === 0, JSON.stringify({ ren, ren2 }));
 
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
+  // 다른 서브시스템의 Task 를 선행으로 둔 W1 Task 를 준비 (아래에서 W1 멤버가 저장해도 그대로인지)
+  const link = await page.evaluate(() => {
+    const w1 = wbsData.filter(t => t.system === "W1" && t.isLeaf && !t.pred), own = w1[0], x = wbsData.filter(t => t.system === "W2" && t.isLeaf).pop();
+    own.pred = x.id + "SS+3"; own.predUids = [x._uid]; persistChanges();
+    return { own: own._uid, other: x._uid, pred: own.pred, rest: w1.slice(1, 4).map(t => t._uid) };
+  });
   const preSave = await page.evaluate(async () => { const r = await SyncManager.save(null, { notify: false, force: true }); const d = SyncManager.dirtyCount(); AuthManager.manualLock(); return { ok: r.ok, nothing: r.nothing, err: r.error || r.message || "", dirty: d }; });
   await page.waitForTimeout(300);
   // 표 편집 공통 모듈(GridSelect) — SimpleL E2E 와 같은 시험 (여기는 산출물까지)
@@ -873,6 +879,17 @@ async function localMain() {
     return JSON.stringify(Object.assign(seen, { after: wbsData.filter(t => t.system === "W2").length }));
   });
   check("Member: sees only own subsystem rows (+ other L1 summaries); other subsystem changes reverted", perm === true, String(perm));
+  // 자기 것만 받은 사람이 줄을 끼우고 저장해도: 다른 서브시스템과의 선행 연결 · 손대지 않은 줄의 최종 수정 표시가 그대로 (서버에 저장된 것으로 확인)
+  const scoped = await page.evaluate(async link => {
+    const by = u => wbsData.find(t => t._uid === u), read = async () => { const r = await SyncManager.backend().load(["wbsData"]); return new Map((r.data || r).wbsData.map(t => [t._uid, t])); };
+    const mark = m => link.rest.map(u => { const t = m.get(u); return [t._upd, t._updBy, t.aAt, t.aBy].join(); }).join("|");
+    const before = await read(), n = wbsData.length; rebuildAll(); const shown = by(link.own).pred;
+    addSiblingTask(wbsData.indexOf(by(link.own))); const added = wbsData.length - n;
+    const r = await SyncManager.save(null, { notify: false }), after = await read();
+    return { shown, added, ok: r.ok, err: r.error || "", pred: after.get(link.own).pred, uids: after.get(link.own).predUids, same: mark(before) === mark(after), moved: link.rest.some(u => before.get(u).id !== after.get(u).id) };
+  }, link);
+  check("Scoped user saves own WBS: links to other subsystems stay, renumbered but untouched rows keep their last-edit marks",
+    scoped.shown === link.pred && scoped.added === 1 && scoped.ok !== false && scoped.pred === link.pred && (scoped.uids || [])[0] === link.other && scoped.same && scoped.moved, JSON.stringify({ link, scoped }));
   // [v3.0.2] 요구사항 · VOC · 산출물 · Action Item 상태 칩 필터
   const chips = await page.evaluate(() => {
     const out = {};

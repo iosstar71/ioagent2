@@ -560,7 +560,9 @@ async function main() {
       WbsMove.open(wbsData.indexOf(row));
       document.getElementById("wmbParent").value = parent.id; document.getElementById("wmbPos").value = "1"; WbsMove.preview();
       const prev = document.getElementById("wmbPrev").textContent;
+      const lost = parent.isLeaf && parseFloat(parent.aProg) > 0;   // 실적을 넣은 Task 아래로 옮기면 먼저 물어봄
       WbsMove.go();
+      const asked = document.getElementById("confirmDialogModal").style.display === "flex"; if (asked) closeConfirmDialog(true);
       const first = WbsMove._kids(parent)[0] === row, id1 = row.id, sel1 = WbsDetail._ref === row;
       const moved = getSubtreeEndIndex(wbsData.indexOf(row)) - wbsData.indexOf(row) === sub;
       WbsMove.close();
@@ -575,7 +577,7 @@ async function main() {
         WbsMove.close();
       }
       const l2 = wbsData.find(t => t.level === 2), refused = WbsMove.check(l2, parent) !== "";
-      return { first, id1, prev, sel1, moved, second, refused, kids0 };
+      return { first: first && asked === lost, id1, prev, sel1, moved, second, refused, kids0, asked, lost };
     });
     check("Move box: to another parent at position 1 with its children (preview shows the new ID); ▲▼ move the same Task and the selection follows; L2 cannot move",
       !mv.none && mv.first && mv.prev.includes(mv.id1) && mv.sel1 && mv.moved && mv.second && mv.refused, JSON.stringify(mv));
@@ -1296,7 +1298,7 @@ async function main() {
       addSiblingTask(wbsData.findIndex(t => t.id === "2.2.2.1"));        // 2.2.2.2 앞에 Task 가 생겨 번호가 밀림
       const moved = wbsData.find(t => t.name === "ERP 생산계획 연계 개발").pred;
       const follows = name(moved) === target;
-      deleteWbsRow(wbsData.findIndex(t => t.name === target));            // 선행 Task 를 지우면 선행 지정도 빠짐
+      deleteWbsRow(wbsData.findIndex(t => t.name === target)); closeConfirmDialog(true);   // 선행 Task 를 지우면 선행 지정도 빠짐 (실적이 있으면 먼저 물어봄)
       const afterDel = wbsData.find(t => t.name === "ERP 생산계획 연계 개발").pred || "";
       return { moved, follows, afterDel };
     });
@@ -1886,6 +1888,11 @@ async function main() {
     // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
     const rg = await sx.evaluate(require("./regress_check.js"));
     Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));
+    // WBS 편집을 무작위로 섞어도 번호 · 선행 · 실적 · 저장이 어긋나지 않는지 (자료를 바꾸므로 맨 끝)
+    for (const seed of [5, 17]) {
+      const fz = await sx.evaluate(require("./wbs_fuzz.js"), { seed, n: 80, ms: 12000 });
+      check(`WBS edits mixed at random (${seed}): numbers, predecessors, dependencies, actuals and the saved data stay consistent`, fz.n >= 40 && !fz.bad.length && fz.saved && fz.same, JSON.stringify(fz));
+    }
     check("Sample project tests ran without page errors", sx.errors.length === 0 && sx.external.length === 0, sx.errors.concat(sx.external).slice(0, 3).join(" | "));
 
     } catch (e) { stepError("Sample project · predecessor · 1.5.1 · 1.6 screens", e); }

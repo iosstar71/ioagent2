@@ -97,6 +97,103 @@ module.exports = async () => {
   });
   await T("storage size counts the data that is really stored", () => { const n = be.usageBytes(); if (n < JSON.stringify(wbsData).length) return n; });
 
+  // WBS 편집 (2026-12-29 점검에서 찾은 것) — 항목마다 자료를 되돌림
+  const W = (name, f) => T(name, async () => {
+    const s = {}; DataRegistry.KEYS.forEach(k => { s[k] = JSON.stringify(DataRegistry.get(k) === undefined ? null : DataRegistry.get(k)); });
+    const u = AuthManager.currentUser, ref = WbsRef.rows;
+    try { return await f(); } finally {
+      AuthManager.currentUser = u; WbsRef.rows = ref; closeConfirmDialog(false);
+      if (WbsSheetEditor._open) WbsSheetEditor.close();
+      WbsPhaseMap.close(); DataRegistry.KEYS.forEach(k => { if (s[k] !== "null") DataRegistry.set(k, JSON.parse(s[k])); }); rebuildAll();
+    }
+  });
+  const at = r => wbsData.indexOf(r), byUid = u => wbsData.find(t => t._uid === u), asked = () => document.getElementById("confirmDialogModal").style.display === "flex";
+  const actual = t => [t.aProg, t.aStart, t.aEnd].join(), sample = f => wbsData.find(t => t.isLeaf && t.level === 4 && f(t));
+  const asPl = () => { const pl = projectUsers.find(x => (ProjectContext.member(x) || {}).role === "LEAD"); AuthManager.currentUser = AuthManager._buildSessionUser(pl); return ProjectContext.member(pl).subsystem; };
+
+  await W("a child added under a Task with actuals takes the actuals over", () => {
+    const t = sample(x => x.aProg === 100 && x.aEnd), b = actual(t), top = wbsData.filter(x => x.level === 1).map(x => x.aProg).join(); addChildTask(at(t));
+    const c = wbsData[at(t) + 1], now = wbsData.filter(x => x.level === 1).map(x => x.aProg).join();
+    if (actual(c) !== b || actual(t) !== b || now !== top) return [b, actual(c), actual(t), top, now];
+  });
+  await W("indent · move that would wipe entered actuals asks first", () => {
+    const i = wbsData.findIndex((x, j) => j && x.isLeaf && x.level === 4 && wbsData[j - 1].isLeaf && wbsData[j - 1].level === 4 && wbsData[j - 1].aProg > 0), a = wbsData[i - 1], x = wbsData[i], b = actual(a);
+    changeTaskLevel(i, 1); const q1 = asked(), k1 = x.level === 4 && actual(a) === b; closeConfirmDialog(false);
+    WbsMove.moveTo(x, a, ""); const q2 = asked(), k2 = x.level === 4 && actual(a) === b; closeConfirmDialog(true);
+    if (!q1 || !k1 || !q2 || !k2 || x.level !== 5) return [q1, k1, q2, k2, x.level];
+  });
+  await W("deleting a Task: links to it go away instead of jumping to the Task that takes its number", () => {
+    const t = sample(x => wbsData[at(x) + 1] && wbsData[at(x) + 1].level === 4 && !x.aProg), d = dependencyData[0], o = wbsData.find(x => x.isLeaf && x.system !== t.system);
+    d.tasks = `${t.id}, ${o.id}`; d.taskUids = [t._uid, o._uid]; communicationsData.push({ id: "ZZ", taskId: t.id, content: "x" });
+    const rep = WeeklyReportManager.currentWeekReport; if (rep) rep.currentWeekTasks = [{ id: "z", wbsId: t.id, name: "지울 Task", detail: "적은 글" }];
+    deleteWbsRow(at(t)); rebuildAll(); const c = communicationsData.find(x => x.id === "ZZ"), r = rep && rep.currentWeekTasks[0];
+    if (d.tasks !== o.id || d.taskUids.join() !== o._uid || c.taskId || (r && (r.wbsId || !r.manual || r.detail !== "적은 글"))) return [d.tasks, d.taskUids, c.taskId, r];
+    d.tasks = o.id; d.taskUids = ["gone"]; rebuildAll(); if (d.tasks) return ["dead key", d.tasks];
+  });
+  await W("a PL cannot move a Task to a subsystem that is not theirs (it disappeared on save)", async () => {
+    const mine = asPl(), x = wbsData.find(t => t.system === mine && t.isLeaf), other = subsystemsMeta.find(m => m.name !== mine).name, n = wbsData.length;
+    changeTaskSystem(at(x), other); addNewRow(); const r = [x.system === mine, wbsData.length === n]; await save();
+    const stored = LocalBackend._read(pid).wbsData.some(t => t._uid === x._uid);
+    if (!r[0] || !r[1] || !stored) return [r, stored];
+  });
+  await W("+ Task puts in no made-up requirement; an owner with the same name as another member is kept as the member ID", () => {
+    const n = new Set(wbsData.map(t => t._uid)); addNewRow(); const x = wbsData.find(t => !n.has(t._uid));
+    const a = Object.assign({}, cp(projectUsers.find(u => (ProjectContext.member(u) || {}).role === "MEMBER")), { empNo: "zz_same" }); projectUsers.push(a);
+    try {
+      const t = sample(() => true), v = (WbsOwner.options().find(o => o.join().includes("zz_same")) || [])[0]; WbsOwner.set(at(t), v || ""); if (!x || x.reqId || !v || t.owner !== "zz_same") return [x && x.reqId, v, t.owner];
+    } finally { projectUsers.splice(projectUsers.indexOf(a), 1); }
+  });
+  await W("WBS rows of a subsystem that is not theirs are locked for a PL (table · panel · keys), own rows stay open", () => {
+    const mine = asPl(), a = wbsData.find(t => t.system === mine && t.isLeaf), o = wbsData.find(t => t.system !== mine && t.isLeaf && t.level > 2 && t.pred), n = wbsData.length, lv = o.level;
+    const open = r => { GShell.go("tab-wbs"); renderWbsTable(); const d = document.createElement("table"); d.innerHTML = wbsRowHtml(r, at(r), WbsVirtual.ctx); WbsDetail.open(at(r));
+      const c = el => [...el.querySelectorAll("input,textarea")].filter(x => !x.disabled && !x.readOnly).length, z = [c(d), c(document.getElementById("neoDetail"))]; WbsDetail.close(); return z; };
+    const x = open(a), y = open(o); deleteWbsRow(at(o)); addSiblingTask(at(o)); changeTaskLevel(at(o), -1); if (!x[0] || !x[1] || y[0] || y[1] || wbsData.length !== n || o.level !== lv) return [x, y, wbsData.length - n, o.level - lv];
+  });
+  await W("bulk fill changes only the Tasks shown and allowed", () => {
+    const el = document.getElementById("wbsDomainFilter"), sysOf = f => { const b = new Map(wbsData.map(t => [t._uid, actual(t)])); f(); return [...new Set(wbsData.filter(t => t.isLeaf && b.get(t._uid) !== actual(t)).map(t => t.system))]; };
+    GShell.go("tab-wbs"); const dom = [...el.options].map(o => o.value).filter(v => v !== "ALL").pop(); el.value = dom; projectConfig.reportDate = "2027-12-31"; rebuildAll();
+    const a = sysOf(() => fillActualFromPlan()); el.value = "ALL"; const mine = asPl(), b = sysOf(() => fillActualFromPlan());
+    if (!a.length || a.some(s => WBSEngine.getSubsystemDomain(s) !== dom) || b.some(s => s !== mine)) return [dom, a, mine, b];
+  });
+  await W("progress lowered below 100% clears the actual end date", () => {
+    const t = sample(x => x.aProg === 100 && x.aEnd); UiH.set("wbsData", at(t), "aProg", 60, "rebuildAll"); if (t.aEnd || !t.aStart) return actual(t);
+  });
+  await W("sheet editor: unreadable date · number keeps the present value; only edited rows change; 100% gets its end date", () => {
+    const E = WbsSheetEditor, t = sample(x => x.aProg > 0 && x.pStart), z = sample(x => x.system === t.system && x !== t && x.aProg < 100), b = new Map(wbsData.map(x => [x._uid, JSON.stringify(x)])), v = [t.pStart, t.aProg].join();
+    E.open(t.system); E.setCell(t._uid, "pStart", "미정"); E.setCell(t._uid, "aProg", "abc"); E.setCell(z._uid, "aProg", "100"); E._commitApply();
+    const n = byUid(t._uid), y = byUid(z._uid), ch = wbsData.filter(x => x.isLeaf && x !== y && JSON.stringify(x) !== b.get(x._uid)).map(x => x.id);
+    if ([n.pStart, n.aProg].join() !== v || !y.aEnd || !y.aStart || ch.length) return [n.pStart, n.aProg, actual(y), ch.slice(0, 5)];
+  });
+  await W("sheet editor: a Task moved to another subsystem goes to its end and keeps that subsystem's structure", () => {
+    const E = WbsSheetEditor, x = sample(() => true), to = wbsData.find(t => t.level === 1 && t.system !== x.system), n = wbsData.filter(t => t.system === to.system).map(t => t.id + t.name).join(), u = x._uid;
+    E.open("ALL"); E.setCell(u, "system", to.system); const need = E.needsTidy(); E.tidy(); E._commitApply();
+    const l = wbsData.filter(t => t.system === to.system), last = l.pop();
+    if (!need || last._uid !== u || last.level !== 2 || l.map(t => t.id + t.name).join() !== n) return [need, last.id, last.level, l[0].id];
+  });
+  await W("WBS from a template is linked to the standard phases at once", () => {
+    const s = wbsData.find(t => t.level === 1 && (subsystemsMeta.find(m => m.name === t.system) || {}).type !== "REQ").system;
+    WbsTemplate.open(s); document.querySelector('input[name="tplMode"][value="replace"]').checked = true; WbsTemplate.renderPreview(); WbsTemplate.apply(); closeConfirmDialog(true);
+    const st = WBSEngine.phaseMapState(s, wbsData); if (!st.ok) return [s, st.rows.map(r => r.phaseKey)];
+  });
+  await W("Excel upload: a Task raised to 100% gets its actual end date (same rule as the table), others stay", async () => {
+    const t = sample(x => x.aProg > 0 && x.aProg < 100), p = t.aProg; t.aProg = 100; const sh = ExcelSync.sheetRows("wbs", wbsData), rows = (sh.rows || sh).map(r => (r.cells || r).slice()); t.aProg = p;
+    const b = wbsData.filter(x => x !== t && x.isLeaf).map(actual).join("|"); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows }], silent: true });
+    const n = byUid(t._uid), a = wbsData.filter(x => x !== n && x.isLeaf).map(actual).join("|"); if (n.aProg !== 100 || !n.aEnd || a !== b) return [actual(n), a === b];
+  });
+  await W("a user who gets only their own subsystem keeps links to other subsystems", () => {
+    const own = sample(t => t.system !== wbsData[0].system), oth = wbsData.find(t => t.isLeaf && !ServerRules.rowVisible("wbsData", t, { empNo: "zz", role: "LEAD", subsystem: own.system })), d = dependencyData[0];
+    own.pred = oth.id + "SS+3"; own.predUids = [oth._uid]; d.system = own.system; d.tasks = `${own.id}, ${oth.id}`; d.taskUids = [own._uid, oth._uid]; rebuildAll(); const b = [own.pred, d.tasks].join(" / ");
+    const user = { empNo: "zz", name: "zz", role: "LEAD", subsystem: own.system }, see = () => { const [rows] = ServerRules.scopeView("wbsData", wbsData, {}, user, {}, dependencyData); WbsRef.rows = rows.filter(r => r._ref); DataRegistry.set("wbsData", rows.filter(r => !r._ref)); rebuildAll(); const o = byUid(own._uid); return [o.pred, dependencyData[0].tasks].join(" / "); };
+    const all = wbsData.slice(), a = see(); if (a !== b) return [b, a];
+    WbsRef.rows = []; DataRegistry.set("wbsData", all); const k = at(oth); wbsData.splice(k, 0, { id: "", level: oth.level, system: oth.system, name: "끼운 줄", aProg: 0 }); byUid(own._uid).pred = b.split(" / ")[0];   // 다른 PL 이 줄을 끼워 번호가 밀린 뒤 (저장된 글자는 예전 번호)
+    WBSEngine.sortAndAutoNumber(wbsData); byUid(own._uid).pred = b.split(" / ")[0]; dependencyData[0].tasks = b.split(" / ")[1]; const now = `${byUid(oth._uid).id}SS+3 / ${own.id}, ${byUid(oth._uid).id}`, c = see();
+    if (c !== now) return [now, c];
+  });
+  await W("inserting a row does not mark the untouched Tasks after it as 「actuals entered」", async () => {
+    await save(); const l = () => LocalBackend._read(pid).wbsData, b = new Map(l().map(t => [t._uid, [t.aAt, t.aBy, t._updBy].join()])), x = sample(t => t.aProg > 0); AuthManager.currentUser = Object.assign({}, AuthManager.currentUser, { name: "다른 사람" });
+    addSiblingTask(at(x)); await save(); const bad = l().filter(t => t.isLeaf && b.has(t._uid) && !t.pred && b.get(t._uid) !== [t.aAt, t.aBy, t._updBy].join()).map(t => t.id); if (bad.length) return bad;
+  });
+
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

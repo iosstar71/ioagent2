@@ -86,12 +86,15 @@ function renderWbsTable() {
 // WBS 표 한 줄 (전체를 그릴 때와 보이는 줄만 그릴 때 같은 함수)
 function wbsRowHtml(row, idx, ctx) {
     const html = wbsRowHtmlRaw(row, idx, ctx);
-    return ctx.fo ? wbsLockRow(html, ctx.own.has(row)) : html;
+    if (ctx.fo) return wbsLockRow(html, ctx.own.has(row));
+    return Permission.canEditPlan(row) ? html : wbsLockRow(html, false);   // 담당 밖 서브시스템: 고쳐도 저장할 때 되돌아가므로 미리 잠금
 }
 // 허용 칸만 고치는 역할: 행의 입력칸 · 단추를 잠금 — 실적 칸(wbs-act)은 내 담당 Task 만 열어 둠
 function wbsLockRow(html, actOpen) {
   return html
     .replace(/<input(?![^>]*\breadonly\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-act\b/.test(a)) ? m : `<input readonly${a}>`)
+    .replace(/<input readonly( type="checkbox")/g, "<input disabled$1")   // 체크 칸은 readonly 로 잠기지 않음
+    .replace(/<textarea\b/g, "<textarea readonly")
     .replace(/<select\b/g, "<select disabled")
     .replace(/<button(?![^>]*\b(?:wbs-id-link|wbs-open-btn|lock-keep)\b)([^>]*)>/g, (m, a) => (actOpen && /\bwbs-fill-btn\b/.test(a)) || /\bdisabled\b/.test(a) ? m : `<button disabled${a}>`)
     .replace(/<tr class="/, `<tr class="${actOpen ? "wbs-mine " : ""}`);
@@ -449,13 +452,6 @@ var WbsOwner = {
     if (multi) t = t.split(/[,;/|]/)[0].trim();
     return { value: t.slice(0, this.MAX), multi };
   },
-  // idx 다음부터 같은 하위 묶음(레벨이 더 깊은 행)의 끝
-  subtreeEnd(idx) {
-    const lv = wbsData[idx].level;
-    let i = idx + 1;
-    while (i < wbsData.length && wbsData[i].level > lv) i++;
-    return i;
-  },
   // 새 동위 Task 의 상위 담당자 (idx 행 위쪽에서 레벨이 더 낮은 가장 가까운 행)
   parentOwner(idx, level) {
     for (let i = idx; i >= 0; i--) { if (wbsData[i] && wbsData[i].level < level) return wbsData[i].owner || ""; }
@@ -469,7 +465,7 @@ var WbsOwner = {
     const prev = row.owner || "", val = Who.id(c.value);   // 저장은 멤버 ID (멤버가 아니면 글자)
     row.owner = val;
     let changed = 0, kept = 0;
-    const end = this.subtreeEnd(idx);
+    const end = getSubtreeEndIndex(idx);
     for (let i = idx + 1; i < end; i++) {
       const t = wbsData[i];
       const cur = t.owner || "";
@@ -491,7 +487,7 @@ var WbsOwner = {
     (projectUsers || []).forEach(u => {
       if (!u || !u.name) return;
       if (ProjectContext.member && !ProjectContext.isAdminUser(u) && !ProjectContext.member(u)) return;
-      names.set(u.name, `${u.empNo}${u.dept ? " · " + u.dept : ""}`);
+      names.set(Who.name(u.empNo), `${u.empNo}${u.dept ? " · " + u.dept : ""}`);
     });
     (wbsData || []).forEach(t => { const n = Who.name(t.owner); if (n && !names.has(n)) names.set(n, "직접 입력"); });
     return [...names.entries()].sort((a, b) => a[0].localeCompare(b[0], "ko"));
@@ -510,9 +506,35 @@ function wbsUpperBlocked(level) {
   return true;
 }
 
+// 실적을 넣은 최하위 Task 가 상위 Task 로 바뀌는 줄 — 상위의 실적은 하위에서 다시 계산되므로 넣은 실적이 지워짐
+//  rows = 바꾼 뒤의 순서 [{ t: 지금 WBS 의 행, level, system }]
+function wbsActualLost(rows) {
+  return rows.filter((x, i) => {
+    const n = rows[i + 1];
+    return x.t && x.t.isLeaf && ((parseFloat(x.t.aProg) || 0) > 0 || x.t.aStart) && n && n.system === x.system && n.level > x.level;
+  }).map(x => x.t);
+}
+function wbsLostText(list) {
+  return I18N.tf("⚠️ 실적을 넣은 Task {n}건이 상위 Task 가 되어, 넣은 실적이 지워지고 하위 Task 의 실적으로 다시 계산됩니다: {list}", { n: list.length, list: list.slice(0, 5).map(t => `${t.id} ${t.name || ""} (${parseFloat(t.aProg) || 0}%)`).join(", ") + (list.length > 5 ? " …" : "") });
+}
+// 지워지는 실적이 있으면 묻고, 없으면 바로
+function wbsAskActualLost(rows, run) {
+  const lost = wbsActualLost(rows);
+  if (!lost.length) return run();
+  renderWbsTable();   // 취소하면 화면의 칸(레벨 고르기)이 지금 값으로 남게
+  openConfirmDialog(wbsLostText(lost) + "\n" + I18N.t("계속할까요?"), run);
+}
+
+// 이 줄의 구조(추가 · 삭제 · 순서 · 레벨 · 자리)를 바꿀 수 없으면 알리고 true — 담당 밖 서브시스템 · 실적만 넣는 멤버 (단축키 · 패널 단추도 여기서 막음)
+function wbsRowBlocked(row, sys) {
+  if (Permission.canEditPlan(sys ? { system: sys } : row)) return false;
+  showToast(I18N.tf("⚠️ [{s}] 서브시스템의 WBS 를 바꿀 권한이 없습니다.", { s: sys || row.system }), "warning");
+  return true;
+}
+
 function addChildTask(idx) {
   const parent = wbsData[idx];
-  if (!parent || wbsUpperBlocked(parent.level + 1)) return;
+  if (!parent || wbsRowBlocked(parent) || wbsUpperBlocked(parent.level + 1)) return;
   if (parent.level >= 5) {
     showToast("최대 하위 레벨(L5) 이하로는 자식 Task를 추가할 수 없습니다.");
     return;
@@ -536,6 +558,11 @@ function addChildTask(idx) {
     aProg: 0,
     output: ""
   };
+  // 실적을 넣은 Task 를 하위로 나누면 첫 하위가 실적 · 점수를 이어 받음 (상위의 실적은 하위에서 계산되므로 안 넘기면 사라짐)
+  if (parent.isLeaf) {
+    ["aProg", "aStart", "aEnd"].forEach(k => { if (parent[k]) newTask[k] = parent[k]; });
+    if (parent.weightScore !== undefined && parent.weightScore !== "") newTask.weightScore = parent.weightScore;
+  }
   wbsData.splice(insertPos, 0, newTask);
   rebuildAll();
   showToast(`[${parent.id} ${parent.name}] 하위에 L${childLevel} 자식 Task가 추가되었습니다.`);
@@ -543,7 +570,7 @@ function addChildTask(idx) {
 
 function addSiblingTask(idx) {
   const target = wbsData[idx];
-  if (!target) return;
+  if (!target || wbsRowBlocked(target)) return;
   const sibLevel = target.level === 1 ? 2 : target.level;
   if (wbsUpperBlocked(sibLevel)) return;
   const insertPos = getSubtreeEndIndex(idx);
@@ -574,25 +601,23 @@ function addSiblingTask(idx) {
 // 하위 Task 가 있으면 함께 지움 (묻고) — 하위만 남기면 바로 위 다른 단계의 하위로 붙어 버림
 function deleteWbsRow(idx) {
   const row = wbsData[idx];
-  if (!row || wbsUpperBlocked(row.level)) return;
+  if (!row || wbsRowBlocked(row) || wbsUpperBlocked(row.level)) return;
   const end = getSubtreeEndIndex(idx);
   const go = () => {
-    const removed = wbsData.splice(idx, end - idx);
-    // 지운 Task 를 선행으로 둔 Task 에서 뺌 (다시 매긴 번호와 섞이지 않게)
-    const goneIds = new Set(removed.map(t => String(t.id))), goneUids = new Set(removed.map(t => t._uid).filter(Boolean));
-    wbsData.forEach(t => {
-      if (t.pred) t.pred = WBSEngine.preds(t).filter(p => !goneIds.has(p.id)).map(p => WBSEngine.predText(p)).join(", ");
-      if (Array.isArray(t.predUids)) t.predUids = t.predUids.filter(u => !goneUids.has(u));
-    });
+    forgetWbsTasks(wbsData.splice(idx, end - idx));
     rebuildAll();
   };
   if (end - idx > 1) return openConfirmDialog(I18N.tf("[{id} {name}] 아래 하위 Task {n}개도 함께 지웁니다. 계속할까요?", { id: row.id, name: row.name || "", n: end - idx - 1 }), go);
+  if ((parseFloat(String(row.aProg)) || 0) > 0) return openConfirmDialog(I18N.tf("[{id} {name}] 에 넣은 실적({p}%)도 함께 지워집니다. 계속할까요?", { id: row.id, name: row.name || "", p: parseFloat(String(row.aProg)) }), go);
   go();
 }
 
 function addNewRow() {
-  const sf = wbsVal("wbsSubsystemFilter", "ALL");
-  const defaultSys = sf !== "ALL" ? sf : (subsystemsMeta[0] ? subsystemsMeta[0].name : "PMO");
+  if (wbsUpperBlocked(2)) return;   // 단계(L2)를 더함
+  const sf = wbsVal("wbsSubsystemFilter", "ALL"), df = wbsVal("wbsDomainFilter", "ALL");
+  const first = subsystemsMeta.find(m => (df === "ALL" || WBSEngine.getSubsystemDomain(m.name) === df) && Permission.canWriteSubsystem(m.name));   // 조회한 도메인 안에서
+  const defaultSys = sf !== "ALL" ? sf : (first ? first.name : "PMO");
+  if (wbsRowBlocked(null, defaultSys)) return;
   const validStart = WBSEngine.getNextWorkingDay(projectConfig.projectStartDate, projectConfig.holidays, projectConfig.projectEndDate);
   const validEnd = WBSEngine.getNextWorkingDay(projectConfig.projectEndDate, projectConfig.holidays, projectConfig.projectEndDate);
 
@@ -604,7 +629,8 @@ function addNewRow() {
     system: defaultSys,
     name: "신규 Task",
     weight: newW,
-    reqId: "REQ-NEW",
+    reqId: "",
+    owner: rootIdx >= 0 ? wbsData[rootIdx].owner || "" : "",
     pStart: validStart,
     pEnd: validEnd,
     aStart: "",
@@ -616,15 +642,19 @@ function addNewRow() {
   rebuildAll();
 }
 
+// 지금 조회한 최하위 Task (도메인 · 서브시스템 · 단계 · 상태 조회와 같게, 레벨 접기는 보지 않음) — 한꺼번에 고치는 단추가 보이지 않는 Task 를 바꾸지 않게
+function wbsShownLeaves() {
+  const d = wbsVal("wbsDomainFilter", "ALL"), s = wbsVal("wbsSubsystemFilter", "ALL"), st = wbsVal("wbsStatusFilter", "ALL"), ph = wbsVal("wbsPhaseFilter", "ALL");
+  const inPhase = ph === "ALL" ? null : WbsPhase.matchSet(wbsData, ph);
+  const view = st === "ALL" ? null : WbsStatusView.rows(wbsData, st, 5, WBSEngine.predWarnings(wbsData, projectConfig.reportDate), DepList.taskMarks());
+  return wbsData.filter(t => t.isLeaf && (s === "ALL" || t.system === s) && (d === "ALL" || WBSEngine.getSubsystemDomain(t.system) === d) && (!inPhase || inPhase.has(t)) && (!view || view.match.has(t)));
+}
+
 // [요건 5 신규] WBS 계획일자 휴일 자동보정 기능
 function autoAdjustWbsHolidays() {
-  const sysFilter = wbsVal("wbsSubsystemFilter", "ALL");
   let adjustedCount = 0;
 
-  wbsData.forEach(task => {
-    if (!task.isLeaf) return;
-    if (sysFilter !== "ALL" && task.system !== sysFilter) return;
-
+  wbsShownLeaves().filter(t => Permission.canEditPlan(t)).forEach(task => {
     let changed = false;
     if (task.pStart && WBSEngine.isHoliday(task.pStart, projectConfig.holidays)) {
       task.pStart = WBSEngine.getNextWorkingDay(task.pStart, projectConfig.holidays, projectConfig.projectEndDate);
@@ -660,11 +690,16 @@ function applyPlanToActual(task) {
   fillActualDates(task);
 }
 // 실적 입력 규칙: 실적이 0 보다 크면 실제 시작일, 100% 면 실제 종료일 (비어 있을 때만 기준 주차로 채움)
-function fillActualDates(task) {
+//  before = 고치기 전 실적(%): 100% 에서 내려가면 실제 종료일을 비움 (남겨 두면 주간보고가 끝난 Task 로 봄)
+function fillActualDates(task, before) {
   const rep = projectConfig.reportDate;
   const wk = WBSEngine.getWeekRange(rep, projectConfig.weekStartDay);
   const a = parseFloat(task.aProg) || 0;
   if (a > 0 && !task.aStart) task.aStart = task.pStart && task.pStart >= wk.start && task.pStart <= rep ? task.pStart : (task.pStart && task.pStart < wk.start ? wk.start : rep);
+  if (a < 100 && (parseFloat(before) || 0) >= 100 && task.aEnd) {
+    showToast(I18N.tf("ℹ️ [{id}] 실적이 100% 아래로 내려가 실제 종료일({d})을 비웠습니다.", { id: task.id, d: task.aEnd }));
+    task.aEnd = "";
+  }
   if (a >= 100 && !task.aEnd) task.aEnd = task.pEnd && task.pEnd >= wk.start && task.pEnd <= wk.end ? task.pEnd : rep;
 }
 // 시작일이 종료일보다 늦은 (뒤집힌) 일정
@@ -678,22 +713,18 @@ function fillRowActualFromPlan(idx) {
   showToast(`[${task.id} ${task.name}] 계획 진척률(${task.pProg}%)을 실적에 반영했습니다.${Number(task.aProg) >= 100 ? ` (실제 종료일 ${task.aEnd})` : ""}`);
 }
 
-// [실적 일괄 반영] 서브시스템(또는 전체)에서 계획 진척률이 0 보다 큰 최하위 Task 를 모두 반영 (규칙은 applyPlanToActual)
+// [실적 일괄 반영] 지금 조회한 Task 중 고칠 수 있는 것에서 계획 진척률이 0 보다 큰 최하위 Task 를 모두 반영 (규칙은 applyPlanToActual)
 function fillActualFromPlan() {
   const repDateStr = projectConfig.reportDate;
-  const sysFilter = wbsVal("wbsSubsystemFilter", "ALL");
   let updatedCount = 0;
-  wbsData.forEach(task => {
-    if (!task.isLeaf) return;
-    if (sysFilter !== "ALL" && task.system !== sysFilter) return;
+  wbsShownLeaves().filter(t => Permission.canEditActual(t)).forEach(task => {
     if (!((parseFloat(String(task.pProg)) || 0) > 0)) return;
     const before = [task.aProg, task.aStart, task.aEnd].join("|");
     applyPlanToActual(task);
     if ([task.aProg, task.aStart, task.aEnd].join("|") !== before) updatedCount++;
   });
   rebuildAll();
-  const scopeLabel = sysFilter === "ALL" ? "전체 서브시스템" : `[${sysFilter}]`;
-  showToast(`${scopeLabel} Task ${updatedCount}건의 실적을 반영했습니다 (기준일 ${repDateStr} 주차 기준).`);
+  showToast(I18N.tf("조회한 Task 중 {n}건의 실적을 반영했습니다 (기준일 {d} 주차 기준).", { n: updatedCount, d: repDateStr }));
 }
 
 // -----------------------------------------------------------------------------

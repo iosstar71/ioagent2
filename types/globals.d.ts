@@ -11,6 +11,7 @@ declare var AuthManager: any;
 declare var Permission: any;
 declare var SyncManager: any;
 declare function rebuildAll(forceImmediateSave?: boolean): void;
+declare function forgetWbsTasks(removed: any[]): void;
 declare function showToast(msg: string, type?: string): void;
 // 화면 공통 (WBS 표 · 상세 패널 · 날짜 도움 함수 검사용)
 declare var UiEvents: any;

@@ -424,7 +424,7 @@ def _mine(user, sys) -> bool:
 
 
 def _ids(text):
-    return [x for x in re.split(r"[,;\s]+", str(text or "")) if x]
+    return [re.sub(r"(.)(FS|SS|FF)([+-]\d+)?$", r"\1", x, flags=re.I) for x in re.split(r"[,;\s]+", str(text or "")) if x]   # "1.2SS+3" → 1.2
 
 
 def row_visible(key, r, user) -> bool:
@@ -450,18 +450,24 @@ def scope_view(key, rows, revs, user, cfg, deps=None):
     out_revs = {p: v for p, v in (revs or {}).items() if p in parts}
     if key == "wbsData":
         mine_ids = {str(r.get("id")) for r in kept if isinstance(r, dict)}
-        want = set()
+        want, want_u = set(), set()
+
+        def link(ids, uids):   # 고유 키로 — 번호는 다른 PL 이 줄을 끼우면 바뀜
+            if isinstance(uids, list) and uids:
+                want_u.update(str(u) for u in uids)
+            else:
+                want.update(_ids(ids))
         for r in kept:
             if isinstance(r, dict):
-                want.update(_ids(r.get("pred")))
+                link(r.get("pred"), r.get("predUids"))
         for d in deps or []:
             if isinstance(d, dict) and row_visible("dependencyData", d, user):
-                want.update(_ids(d.get("tasks")))
+                link(d.get("tasks"), d.get("taskUids"))
         refs = []
         for r in rows:
             if not isinstance(r, dict) or str(r.get("id")) in mine_ids:
                 continue
-            if to_int(r.get("level")) == 1 or str(r.get("id")) in want:
+            if to_int(r.get("level")) == 1 or str(r.get("id")) in want or (r.get("_uid") and str(r["_uid"]) in want_u):
                 refs.append(dict({f: r[f] for f in REF_FIELDS if f in r}, _ref=True))
             else:   # 「프로젝트 전체 공정률」을 기준일로 다시 계산할 숫자만 (이름 · 담당자 없이)
                 refs.append(dict({f: r[f] for f in REF_LITE if f in r}, _ref=True, _refLite=True))

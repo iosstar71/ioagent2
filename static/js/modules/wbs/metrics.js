@@ -410,14 +410,15 @@ var Metrics = {
     });
     return out;
   },
-  // WBS 번호가 바뀌면 관련 Task ID 를 따라 바꿈 (taskUids 우선, 없으면 예전 ID → 새 Task)
-  depRelink(list, byOld, byUid) {
+  // WBS 번호가 바뀌면 관련 Task ID 를 따라 바꿈: 고유 키(taskUids)가 있으면 그것만 (지워진 Task 는 뺌 — 번호로 찾으면 그 번호를 이어받은 다른 Task 에 붙음),
+  //  없으면 예전 ID → 새 Task. partial: 다른 서브시스템은 요약만 받은 사용자 — 찾지 못한 연결은 그대로 둠
+  depRelink(list, byOld, byUid, partial) {
     (list || []).forEach(dep => {
       if (!dep) return;
-      const ids = [], uids = [];
-      const add = t => { const id = String(t.id); if (ids.indexOf(id) !== -1) return; ids.push(id); if (t._uid) uids.push(t._uid); };
-      (Array.isArray(dep.taskUids) ? dep.taskUids : []).forEach(u => { const t = byUid.get(u); if (t) add(t); });
-      if (!ids.length) this.depTaskIds(dep).forEach(id => { const t = byOld.get(id) || byUid.get(id); if (t) add(t); else if (ids.indexOf(id) === -1) ids.push(id); });
+      const ids = [], uids = [], was = this.depTaskIds(dep), keys = Array.isArray(dep.taskUids) ? dep.taskUids : [];
+      const add = (id, uid) => { if (ids.indexOf(id) !== -1) return; ids.push(id); if (uid) uids.push(uid); };
+      if (keys.length) keys.forEach((u, k) => { const t = byUid.get(u); if (t) add(String(t.id), u); else if (partial && was.length === keys.length) add(was[k], u); });
+      else was.forEach(id => { const t = byOld.get(id) || byUid.get(id); if (t) add(String(t.id), t._uid); else add(id); });
       dep.tasks = ids.join(", ");
       dep.taskUids = uids;
     });

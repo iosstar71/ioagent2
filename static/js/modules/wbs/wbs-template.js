@@ -191,7 +191,7 @@ var WbsTemplate = {
     const l2w = WbsWeight._split(100, t.phases.map(p => isNaN(parseFloat(p.weight)) ? 1 : parseFloat(p.weight)));
     t.phases.forEach((p, i) => {
       const name = p.name || p.taskName || `단계 ${i + 1}`;
-      rows.push(Object.assign({}, base, { level: 2, name, weight: l2w[i], pStart: slots[i][0], pEnd: slots[i][1] }));
+      rows.push(Object.assign({}, base, { level: 2, name, phaseKey: WBSEngine.phaseKey(p), weight: l2w[i], pStart: slots[i][0], pEnd: slots[i][1] }));
       // 단계(L2)마다 세부 과업(L3) 2개 — 계획 일정은 단계와 같게
       const l3w = WbsWeight._split(l2w[i], [1, 1]);
       [1, 2].forEach(n => rows.push(Object.assign({}, base, { level: 3, name: `${name} 세부 Task ${n}`, weight: l3w[n - 1], pStart: slots[i][0], pEnd: slots[i][1] })));
@@ -300,13 +300,16 @@ var WbsTemplate = {
       }
       if (plan.mode === "replace") {
         for (let i = wbsData.length - 1; i >= 0; i--) if (String(wbsData[i].system || "").trim() === plan.sys) wbsData.splice(i, 1);
+        forgetWbsTasks(plan.ex);
       }
       // 같은 서브시스템 과업 묶음의 끝에 넣음 (정렬·재채번은 rebuildAll 에서 처리)
       let at = -1;
       wbsData.forEach((t, i) => { if (String(t.system || "").trim() === plan.sys) at = i; });
       if (at === -1) wbsData.push(...plan.rows); else wbsData.splice(at + 1, 0, ...plan.rows);
       this.close();
+      WBSEngine.fillPhaseKeys(wbsData);   // 새 단계(L2) ↔ 표준 단계 — 엑셀 올리기와 같게
       rebuildAll();
+      WbsPhaseMap.check([plan.sys]);
       const fl = document.getElementById("wbsSubsystemFilter");
       if (fl && [...fl.options].some(o => o.value === plan.sys)) { fl.value = plan.sys; renderWbsTable(); }
       const what = String(plan.type).startsWith("COPY:") ? `[${String(plan.type).slice(5)}] WBS 복사본` : "템플릿";

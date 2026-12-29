@@ -94,6 +94,9 @@
 | 리스크 · 이슈 (현황 › 지연·이슈 맨 위 — 직접 등록한 것만 · 보고서) | `modules/risk/risk-issue.js` (`RiskIssue` — `cardHtml` · `addManual` · `reportData` → 스냅샷 `riskReport`, 패널 `RecordPanel.SCHEMAS.risk`), 권한 `write.riskOwn` · 서버 scope `risk`. 지연 · 미결은 여기서 다루지 않음(「지연 · 미결 현황」) |
 | 선행 Task 관계 종류 (`1.2SS+3` FS · SS · FF · 여유일) · 의도한 겹침 `predOk` | `modules/wbs/wbs-pred.js` (`WBSEngine.preds` · `parsePred` · `predText` · `predCheck` · `predStatus`), 패널 `WbsDetail._predHtml` · `setPredOk` |
 | WBS 단계 매핑 (L2 ↔ 유형의 표준 단계, 이름은 자유) · 기본 유형 | 계산 `modules/wbs/phase-map.js` (`WBSEngine.fillPhaseKeys` · `phaseMapState` · `typesFitting`), 창 `wbs-phase-map.js` (`WbsPhaseMap`), 기본 유형 `wbs-presets.js` (`DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS`) |
+| 영역별 점검표 (출시 전 · 기능마다 한 줄, 결과 · 출시 뒤 정리할 목록) | `docs/check/NN_영역.md`, WBS 편집을 무작위로 섞는 시험 `tools/tests/e2e/wbs_fuzz.js` |
+| 지운 Task 의 연결 빼기 (선행 · 외부 의존 · 게시판 · 작성 중 주간보고) | `core/app-refresh.js` (`forgetWbsTasks` — Task 를 지우는 곳은 번호를 다시 매기기 전에 부름) |
+| WBS 를 고칠 수 있나 (담당 밖 서브시스템 · 상위 레벨 · 실적이 지워지는지 묻기) · 지금 조회한 Task | `modules/wbs/wbs-table.js` (`wbsRowBlocked` · `wbsUpperBlocked` · `wbsAskActualLost` · `wbsShownLeaves` · 잠긴 줄 `wbsLockRow`) |
 | WBS 줄 이동 (순서 · 레벨 · 다른 부모) · 선택된 줄 | `modules/wbs/wbs-move.js` (`WbsMove`, `changeTaskLevel` · `moveTaskOrder`), 선택 `WbsDetail.select` |
 | 사람 칸 (담당자 · 요청자 = 멤버 ID, 화면은 이름) | `core/data-registry.js` (`Who` · `MemberData`), 「나인가」 `RowRules.isMe` = 서버 `permission.is_me` |
 | [Workgroup] 주간보고 · 회의 본문은 열 때만 (로그인 때는 머리 `_lite`) | 서버 `workgroup/server/store.py` (`BODY_FIELDS` · `_split_bodies` · `body_rows`, 표 `TB_WBS_BODY`, API `/api/db/body` · load `full`), 화면 `core/body-load.js` (`BodyLoad` — 받기는 읽기 약속 `SyncManager.backend().body(key, ids)`: Workgroup `/api/db/body` · SimpleL 메모리, 본문이 필요한 곳에서 `if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(다시 부름)`, 받은 본문 이어 쓰기 `carry`) — 본문을 쓰는 새 화면을 만들면 이 문을 거칠 것 |

@@ -774,7 +774,10 @@ async function zipPackTests() {
   const byOld = new Map([["2.3.2.2", t1], ["4.3.2.1", t2]]), byUid = new Map([["u1", t1], ["u2", t2]]);
   const d1 = { tasks: "2.3.2.2", taskUids: ["u1"] }, d2 = { tasks: "2.3.2.2, 4.3.2.1" }, d3 = { tasks: "9.9", taskUids: ["gone"] };
   M.depRelink([d1, d2, d3], byOld, byUid);
-  eq("dep relink: follows renumbered Tasks by uid, then by old ID; unknown IDs kept", [d1.tasks, d2.tasks, d2.taskUids.join(), d3.tasks], ["2.3.3.1", "2.3.3.1, 4.3.2.1", "u1,u2", "9.9"]);
+  const d4 = { tasks: "9.9" }, d5 = { tasks: "2.3.3.1, 7.1", taskUids: ["u1", "far"] };
+  M.depRelink([d4], byOld, byUid); M.depRelink([d5], byOld, byUid, true);
+  eq("dep relink: follows renumbered Tasks by uid, then by old ID; a deleted Task is dropped, an unknown number without key kept, and with a partial view nothing is dropped",
+    [d1.tasks, d2.tasks, d2.taskUids.join(), d3.tasks, d4.tasks, d5.tasks, d5.taskUids.join()], ["2.3.3.1", "2.3.3.1, 4.3.2.1", "u1,u2", "", "9.9", "2.3.3.1, 7.1", "u1,far"]);
 }
 
 // ---- WBS 엑셀 편집: 줄 묶음 (순서 + 레벨 = 트리) ----
