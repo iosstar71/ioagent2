@@ -265,7 +265,7 @@ var IdRules = {
     box.innerHTML = this.KINDS.map((d, i) => {
       const c = this.conf(d.k);
       return `<div class="rule-id-box">
-        <strong class="rule-id-name">${i + 1}. ${d.label}</strong>${d.hint ? `<span class="lk-hint">${d.hint}</span>` : ""}
+        <strong class="rule-id-name">${i + 1}. <span>${d.label}</span></strong>${d.hint ? `<span class="lk-hint">${d.hint}</span>` : ""}
         <input type="text" id="cfgIdPrefix_${d.k}" value="${escapeAttr(c.prefix)}" placeholder="${escapeAttr(d.ph || d.def)}" data-change="updateIdPrefixConfig">
         <label class="rule-id-check"><input type="checkbox" id="cfgIdSub_${d.k}"${c.sub ? " checked" : ""} data-change="updateIdPrefixConfig"> 서브시스템 코드 결합</label>
         <code class="rule-id-sample">${escapeHtml(this.sample(d.k))}</code>

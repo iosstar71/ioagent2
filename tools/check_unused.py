@@ -50,9 +50,18 @@ def css_errors(src):
                 yield f"{p.name}: nobody reads {var}"
 
 
+# patterns written with a choice of words inside, so the pieces above are not found as they stand
+KEEP_PATTERNS = ()
+
+
 def dictionary_errors(src):
-    flat = re.sub(r"\s+", " ", src)
+    flat = re.sub(r"(?:\s|\\n)+", " ", src.replace("&amp;", "&"))   # "\\n" in a string is a blank on the screen
     words = set(re.findall(r"[A-Za-z]+", src))
+    for pat in re.findall(r"^    \[/(.*?)/[a-z]*, ", read(DICT), re.M):
+        plain = re.sub(r"\(\?[:!=]|\(\[[^\]]*\]\+?\)|\([^()]*\)\??|\[[^\]]*\]|\\[dswSD]\+?|\\(.)", lambda m: m.group(1) or "\0", pat)
+        runs = [r.strip() for r in re.split(r"[\0^$?*+|]|\.\*|\.\+", plain) if re.search("[가-힣]", r)]
+        if any(r not in flat for r in runs) and not any(x in pat for x in KEEP_PATTERNS):
+            yield f"i18n-en.js: no screen matches the pattern /{pat[:60]}/"
     for key in re.findall(r'^    ("(?:[^"\\]|\\.)*"):', read(DICT), re.M):
         ko = re.sub(r"\s+", " ", json.loads(key))
         gone = [x.strip() for x in SEPARATOR.split(ko) if x and re.search("[가-힣]", x) and x.strip() not in flat]

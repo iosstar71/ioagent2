@@ -49,7 +49,7 @@
   | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`, 날짜 읽기 `parse(v)` — 빈칸 `""` · 읽을 수 없으면 `null`(지금 값을 둠), 다른 곳에서 날짜 글을 직접 풀지 않음; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
-  | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어 추가) |
+  | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어, 값이 든 문장은 `templates`) — 빠진 문구 검사 `node tools/check_i18n.js --list` (두 판 화면 + 서버 문구 `server_texts.py`, 0 이어야 통과, 자료 · 파일에 들어가는 글은 그 줄이나 묶음 첫 줄에 `i18n-ok: 이유`) |
   | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager`) · `core/sync-ui.js` (`SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 현재 프로젝트는 `core/project-context.js` (`ProjectContext`), 저장소(Local · Server)는 `core/data-backends.js` |
   | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
   | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |

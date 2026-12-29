@@ -108,7 +108,7 @@ var MergeTable = {
     const sel = document.getElementById("workDataSubsysSelect");
     if (sel) sel.disabled = this._unit === "prj";
     const scope = this.scope();
-    const parts = this.selected().map(k => { const it = this.item(k); return `${it.label} ${k === "config" ? "" : this.count(k, scope)}`.trim(); });
+    const parts = this.selected().map(k => { const it = this.item(k); return `${I18N.t(it.label)} ${k === "config" ? "" : this.count(k, scope)}`.trim(); });
     const no = this.selected().map(k => this.canUpload(k, scope)).find(x => !x.ok);
     box.innerHTML = `<b>${escapeHtml(this._unit === "prj" ? I18N.t("프로젝트 전체") : I18N.tf("서브시스템 {s}", { s: this._scopeLabel(scope) }))}</b> — ${escapeHtml(parts.join(" · "))}`
       + (no ? `<div class="mt-lock">🔒 ${escapeHtml(I18N.tf("업로드 제한: {w}", { w: no.why }))}</div>` : "");

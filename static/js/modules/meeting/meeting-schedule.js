@@ -236,7 +236,7 @@ Object.assign(MeetingManager, {
           {
             id: `AGD-${Date.now().toString().slice(-4)}`,
             order: 1,
-            title: `${title} - 주요 안건 협의`,
+            title: `${title} - 주요 안건 협의`,   // i18n-ok: 자료 값
             discussion: "",   // 안내 글을 값으로 넣지 않음 — 회의록 · 주간보고에 그대로 나감 (빈칸이면 입력칸이 안내를 보임)
             decision: ""
           }

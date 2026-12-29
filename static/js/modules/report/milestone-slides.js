@@ -40,7 +40,7 @@ MilestoneDeck.BASE = {
 
   // 사업 개요 · 거버넌스 · 추진체계
   overview(K) {
-    const { c, CLR, R, T, linesP, secHead, head16, drawTable, slides, typeId, T_INFO } = K;
+    const { c, CLR, R, T, linesP, secHead, head16, drawTable, slides, typeId, T_INFO, cut } = K;
     const km = typeId === "kickoff" ? `${c.projName} 공식 착수 — ${c.order.length}개 서브시스템별 고객-수행 전담 R&R 및 거버넌스 체계 수립`
       : typeId === "completion" ? `${c.projName} 최종 사업 성과 총괄 및 운영 조직 전환·거버넌스 종결 매핑`
       : `${c.projName} 12개월 통합 추진 — ${c.order.length}개 서브시스템별 고객-수행 전담 R&R 및 보고 체계 운영 중`;
@@ -65,7 +65,7 @@ MilestoneDeck.BASE = {
 
     secHead(els, 6.72, 1.12, 6.26, "서브시스템별 추진조직 및 R&R", { badge: "수행 담당 자동" });
     drawTable(els, 6.72, 1.40, 6.26, 3.65, ["서브시스템", "가중치", "고객사 담당 (직접작성)", "수행사 PL (자동)", "핵심 역할 및 범위"],
-      c.subStats.slice(0, 7).map(s => [s.code, s.weight, `[직접 작성: ${s.domain} 담당]`, s.pm, s.desc || `${s.domain} 영역 구축`]),
+      cut(c.subStats, 7, s => [s.code, s.weight, `[직접 작성: ${s.domain} 담당]`, s.pm, s.desc || `${s.domain} 영역 구축`], "개 서브시스템"),
       [0.85, 0.55, 1.45, 1.10, 2.31], { aligns: ["ctr", "ctr", "l", "ctr", "l"], size: 7.4 });
 
     secHead(els, 6.72, 5.18, 6.26, `${T_INFO.tag} 시점 거버넌스 핵심 안건`, { manual: true });
@@ -79,24 +79,24 @@ MilestoneDeck.BASE = {
 
   // As-Is vs To-Be 핵심 변화 비교 (착수/중간/완료 전 단계 유지)
   asis(K) {
-    const { c, W, CLR, R, T, p, secHead, head16, drawTable, slides, typeId, T_INFO } = K;
+    const { c, W, CLR, R, T, p, secHead, head16, drawTable, slides, typeId, T_INFO, cut, restHead } = K;
     const stageCol = typeId === "kickoff" ? "착수 목표 검증 기준" : typeId === "completion" ? "최종 개선 성과 (검증 결과)" : "중간 반영 현황 (설계·구현)";
     const km = typeId === "kickoff" ? "전사 영역별 현행 문제점(As-Is)을 진단하고 목표 모델(To-Be) 및 핵심 개선 KPI 기준을 정의함"
       : typeId === "completion" ? "As-Is 대비 To-Be 목표 모델 최종 구현 및 정량·정성 개선 성과 검증 완료"
       : "전사 영역별 목표 모델(To-Be) 설계·구현 반영 현황 및 현장 협의 Gap을 중간 점검함";
     const els = head16(`2. As-Is vs To-Be 핵심 변화 비교 (${T_INFO.tag})`, km);
     secHead(els, 0.35, 1.12, W - 0.70, "서브시스템별 As-Is(현행) vs To-Be(목표) 비교 매트릭스", { manual: true });
-    const rows3 = c.subStats.slice(0, 5).map(s => [
+    const rows3 = cut(c.subStats, 5, s => [
       `${s.code}\n(${s.domain})`,
       `[직접 작성: ${s.code} 현행 업무·시스템 Pain Point 기재]`,
       s.desc ? `${s.desc}\n[직접 작성: 목표 개선 효과 보완]` : `[직접 작성: ${s.code} 목표 모델(To-Be) 기재]`,
       `• 공정 실적 ${s.aProg}% (계획 ${s.pProg}%, 달성 ${s.rate}%)\n• 요건 완료 ${s.reqsDone} / 진행 ${s.reqsProg} / 전체 ${s.reqs.length}건`,
       `[직접 작성: ${s.code} 현장 협의 Gap · 의사결정 사항]`
-    ]);
+    ], "개 서브시스템");
     drawTable(els, 0.35, 1.40, W - 0.70, 3.85, ["영역", "As-Is (현행 문제점)", "To-Be (목표 변화 모습)", stageCol, "협의 Gap / 검증 의견"],
       rows3, [0.95, 2.75, 3.05, 2.85, 3.03], { aligns: ["ctr", "l", "l", "l", "l"], size: 7.4 });
 
-    secHead(els, 0.35, 5.38, W - 0.70, `핵심 정량 개선 목표(KPI) ${T_INFO.tag} 기준`, { manual: true });
+    secHead(els, 0.35, 5.38, W - 0.70, `핵심 정량 개선 목표(KPI) ${T_INFO.tag} 기준${restHead(c.subStats, 3)}`, { manual: true });
     c.subStats.slice(0, 3).forEach((s, i) => {
       const kx = 0.35 + i * 4.25;
       els.push(R(kx, 5.66, 4.12, 1.36, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
@@ -110,7 +110,7 @@ MilestoneDeck.BASE = {
 
   // 종합 현황 대시보드 (Executive Summary)
   dashboard(K) {
-    const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, slides } = K;
+    const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, slides, cut } = K;
     const totalLv = Metrics.rateLevel(c.totalRate);
     const km = `기준일(${c.refDate}) 전체 공정 실적 ${c.totalAct}%(계획 ${c.totalPlan}%, 달성률 ${c.totalRate}%) · 지연 과업 ${c.allDelayed.length}건 · 미결 결함 ${c.allDefsOpen.length}건`;
     const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km);
@@ -158,10 +158,10 @@ MilestoneDeck.BASE = {
 
     // Right: Subsystem Integrated Matrix
     secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
-    const matRows = c.subStats.slice(0, 6).map(s => [
+    const matRows = cut(c.subStats, 6, s => [
       `${s.code} (${s.domain})`, s.weight, `${s.pProg}%`, `${s.aProg}%`, `${s.rate}%`, `${s.delayed.length}건`,
       `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
-    ]);
+    ], "개 서브시스템");
     matRows.push(["합계 / 전체", "100%", `${c.totalPlan}%`, `${c.totalAct}%`, `${c.totalRate}%`, `${c.allDelayed.length}건`,
       `${c.reqs.filter(r => Metrics.isDone(r)).length}/${c.reqs.length}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, { ok: "정상", warn: "주의", bad: "지연" }[totalLv]]);
     drawTable(els, 6.40, 2.44, 6.58, 3.32, ["서브시스템", "가중치", "계획", "실적", "달성률", "지연", "요건(완/전)", "VOC/결함", "상태"],
@@ -178,7 +178,7 @@ MilestoneDeck.BASE = {
 
   // 마스터 로드맵 및 주요 마일스톤
   roadmap(K) {
-    const { c, W, CLR, R, T, p, linesP, badge, head16, fitPt, axis, xOf, paintKit, drawTrapLane, slides, lv2Pal } = K;
+    const { c, W, CLR, R, T, p, linesP, badge, head16, fitPt, axis, xOf, paintKit, drawTrapLane, slides, lv2Pal, restText } = K;
     const els = head16("4. 마스터 로드맵 및 주요 마일스톤",
       `전체 ${c.subStats.length}개 서브시스템 WBS 마스터 일정 — 기준일(${c.refDate}) 진행 단계 맑은 강조 및 병행 트랙 반전 사다리꼴 적용`);
     const lx = 0.35, lw = 1.30, gx = lx + lw + 0.08, gw = 9.75, rx = gx + gw + 0.10, rw = W - rx - 0.35;
@@ -226,28 +226,30 @@ MilestoneDeck.BASE = {
       els.push(R(bx, 6.82, 0.15, 0.12, st.bg, { line: st.bd, lineW: 0.8 }));
       els.push(T(bx + 0.19, 6.79, 0.82, 0.18, [p(`Lv2 ${i + 1}단계`, 7.0, { color: CLR.SUB })], { anchor: "ctr", tight: true }));
     });
-    els.push(T(5.90, 6.79, 5.2, 0.18, [p("※ 기준일 진행 단계는 맑은 채도 1톤 강조 + 1.6pt 테두리 적용", 7.0, { color: CLR.MUTE })], { anchor: "ctr", tight: true }));
+    const laneRest = restText(c.subStats, 5, "개 서브시스템");
+    if (laneRest) els.push(T(W - 2.55, 6.79, 2.20, 0.18, [p(laneRest, 7.4, { color: CLR.MUTE, align: "r" })], { anchor: "ctr", tight: true }));
+    els.push(T(5.90, 6.79, 4.8, 0.18, [p("※ 기준일 진행 단계는 맑은 채도 1톤 강조 + 1.6pt 테두리 적용", 7.0, { color: CLR.MUTE })], { anchor: "ctr", tight: true }));
     slides.push({ name: "마스터 로드맵", els });
   },
 
   // 전사 요구사항 · VOC · 품질(결함) 현황
   reqvoc(K) {
-    const { c, CLR, R, T, p, linesP, secHead, head16, drawTable, slides } = K;
+    const { c, CLR, R, T, p, linesP, secHead, head16, drawTable, slides, cut, restText, restHead } = K;
     const km = `요구사항 ${c.reqs.length}건(완료 ${c.reqs.filter(r => Metrics.isDone(r)).length}, 진행 ${c.reqs.filter(r => Metrics.isProg(r)).length}) · 현업 VOC ${c.vocs.length}건 · 미결 결함 ${c.allDefsOpen.length}건 관리 현황`;
     const els = head16("5. 전사 요구사항 · 현업 VOC · 품질(결함) 현황", km);
     secHead(els, 0.35, 1.12, 6.15, "서브시스템별 요구사항 및 변경(CR) 현황", { badge: "요구사항 자동" });
-    const rRows = c.subStats.slice(0, 6).map(s => [
+    const rRows = cut(c.subStats, 6, s => [
       s.code, String(s.reqs.length), String(s.reqsDone), String(s.reqsProg),
       String(Math.max(0, s.reqs.length - s.reqsDone - s.reqsProg)), String(s.crCnt),
-      s.reqs.slice(0, 2).map(r => r.name).join(" / ") || "-"
-    ]);
+      s.reqs.slice(0, 2).map(r => r.name).concat(restText(s.reqs, 2) || []).join(" / ") || "-"
+    ], "개 서브시스템");
     rRows.push(["합계", String(c.reqs.length), String(c.reqs.filter(r => Metrics.isDone(r)).length), String(c.reqs.filter(r => Metrics.isProg(r)).length),
       String(c.reqs.filter(r => !Metrics.isDone(r) && !Metrics.isProg(r)).length), String(c.subStats.reduce((a, b) => a + b.crCnt, 0)), "삭제·중복 항목 제외 기준"]);
     drawTable(els, 0.35, 1.40, 6.15, 2.35, ["파트", "전체", "완료", "진행", "대기/보류", "CR", "주요 요구사항"],
       rRows, [0.75, 0.45, 0.45, 0.45, 0.68, 0.42, 2.95], { aligns: ["ctr", "ctr", "ctr", "ctr", "ctr", "ctr", "l"], size: 7.4 });
 
     // Visual horizontal progress bars for Req/VOC
-    secHead(els, 0.35, 3.88, 6.15, "서브시스템별 요구사항 착수·완료율 및 VOC 처리 현황", { badge: "자동 시각화" });
+    secHead(els, 0.35, 3.88, 6.15, `서브시스템별 요구사항 착수·완료율 및 VOC 처리 현황${restHead(c.subStats, 5)}`, { badge: "자동 시각화" });
     els.push(R(0.35, 4.16, 6.15, 2.86, CLR.WHITE, { line: CLR.LINE, lineW: 0.7 }));
     c.subStats.slice(0, 5).forEach((s, i) => {
       const by = 4.30 + i * 0.52;
@@ -263,8 +265,8 @@ MilestoneDeck.BASE = {
     });
 
     secHead(els, 6.72, 1.12, 6.26, "주요 현업 VOC · 결함 · 이슈 조치 현황", { badge: "VOC/결함 자동" });
-    const topVocs = c.vocs.slice().sort((a, b) => ((Metrics.isDone(a)) - (Metrics.isDone(b))) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류"))).slice(0, 8);
-    const vRows = topVocs.length ? topVocs.map(v => [
+    const topVocs = c.vocs.slice().sort((a, b) => ((Metrics.isDone(a)) - (Metrics.isDone(b))) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류")));
+    const vRows = topVocs.length ? cut(topVocs, 8, v => [
       v.id || "-", v.system || "-", Metrics.judgeOf(v) === "오류" ? `오류(${v.severity || "보통"})` : (Metrics.judgeOf(v)),
       String(v.title || ""), v.status || "-", String(v.dueDate || "-").slice(5), String(v.action || "-")
     ]) : [["-", "-", "-", "등록된 VOC/결함 항목 없음", "정상", "-", "-"]];
@@ -281,12 +283,12 @@ MilestoneDeck.BASE = {
 
   // 지연 · 핵심 이슈 · 리스크 및 만회 대책
   risk(K) {
-    const { c, W, CLR, R, T, p, secHead, head16, drawTable, slides } = K;
+    const { c, W, CLR, R, T, p, secHead, head16, drawTable, slides, cut } = K;
     const km = c.allDelayed.length ? `핵심 지연 과업 ${c.allDelayed.length}건 식별 — 원인 분석 및 단기 만회 대책 수립 완료, 경영진 의사결정 안건 병행 보고`
       : "현재 기준일 대비 지연 과업 0건 — 하반기 주요 리스크 사전 예방 및 경영진 의사결정 안건 중심 관리";
     const els = head16("6. 지연 과업 · 핵심 리스크 및 만회 대책", km);
     secHead(els, 0.35, 1.12, W - 0.70, "핵심 지연 과업 상세 및 만회 대책 (WBS 자동 집계)", { badge: "지연 과업 자동" });
-    const dRows = c.allDelayed.length ? c.allDelayed.slice(0, 6).map(t => [
+    const dRows = c.allDelayed.length ? cut(c.allDelayed, 6, t => [
       t.id || "-", t.system || "-", t.name || "-", `${Math.round(parseFloat(t.pProg) || 0)}% / ${Math.round(parseFloat(t.aProg) || 0)}%`,
       "[직접 작성: 지연 원인 요약]", "[직접 작성: 만회 대책 및 인력/일정 조치]", t.pEnd || "-", Who.name(t.owner) || "-"
     ]) : [["-", "전체", "현재 기준일 대비 지연 과업 없음", "정상", "-", "계획 일정 준수 관리 중", "-", "-"]];
@@ -358,7 +360,7 @@ MilestoneDeck.BASE = {
 
   // 서브시스템별 상세 현황 (담당자별 1장)
   subsys(K) {
-    const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, drawTrapLane, slides, T_INFO } = K;
+    const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, drawTrapLane, slides, T_INFO, moreRow, restText } = K;
     c.subStats.forEach((s, sIdx) => {
       const km = `계획 ${s.pProg}% 대비 실적 ${s.aProg}%(달성률 ${s.rate}%, ${s.status}) · 지연 ${s.delayed.length}건 · 요건 ${s.reqsDone}/${s.reqs.length}건 · 미결 결함 ${s.defsOpen}건`;
       const els = head16(`8-${sIdx + 1}. 서브시스템 상세 현황 — ${s.code} (${s.domain})`, km);
@@ -407,13 +409,15 @@ MilestoneDeck.BASE = {
       const issRows = [];
       s.delayed.slice(0, 2).forEach(t => issRows.push([`지연 ${t.id}`, t.name, `실적 ${Math.round(parseFloat(t.aProg) || 0)}% · 만회 조치 중`]));
       s.vocs.filter(v => !Metrics.isDone(v)).slice(0, 3 - issRows.length).forEach(v => issRows.push([v.id || "VOC", v.title || "-", v.action || v.status || "-"]));
+      const openVocs = s.vocs.filter(v => !Metrics.isDone(v)), late = Math.min(2, s.delayed.length);
+      issRows.push(...moreRow([["지연 Task", s.delayed.length - late], ["VOC", openVocs.length - (issRows.length - late)]]));
       if (!issRows.length) issRows.push(["정상", "현재 미결 지연·이슈 없음", "계획 일정 정상 추진 중"]);
       drawTable(els, 6.68, 3.82, 6.30, 2.15, ["구분 / ID", "핵심 이슈 · 지연 내용", "조치 계획 / 상태"],
         issRows, [1.35, 2.95, 2.00], { aligns: ["ctr", "l", "l"], size: 7.4, highlightCol: 0 });
 
       secHead(els, 6.68, 6.08, 6.30, "차기 핵심 추진 계획", { badge: "WBS 자동" });
-      const upTasks = c.wbs.filter(t => t.system === s.code && t.isLeaf && !Metrics.isDone(t)).slice(0, 3);
-      const nextStr = upTasks.length ? upTasks.map(t => `• ${t.name} (${String(t.pEnd || "").slice(5)} 목표, ${Math.round(parseFloat(t.aProg) || 0)}%)`).join("\n") : "• 잔여 과업 완료 및 운영 이관 점검";
+      const upTasks = c.wbs.filter(t => t.system === s.code && t.isLeaf && !Metrics.isDone(t));
+      const nextStr = upTasks.length ? upTasks.slice(0, 3).map(t => `• ${t.name} (${String(t.pEnd || "").slice(5)} 목표, ${Math.round(parseFloat(t.aProg) || 0)}%)`).concat(restText(upTasks, 3) || []).join("\n") : "• 잔여 과업 완료 및 운영 이관 점검";
       els.push(R(6.68, 6.36, 6.30, 0.66, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
       els.push(T(6.78, 6.39, 6.10, 0.60, linesP(nextStr, 7.3, { color: CLR.BODY }), { tight: true }));
 
@@ -423,15 +427,17 @@ MilestoneDeck.BASE = {
 
   // 향후 추진 일정 및 고객사 협조 요청사항
   next(K) {
-    const { c, CLR, R, T, linesP, secHead, head16, drawTable, slides, typeId, T_INFO, TH } = K;
+    const { c, CLR, R, T, linesP, secHead, head16, drawTable, slides, typeId, T_INFO, TH, moreRow } = K;
     const km = typeId === "completion" ? "시스템 오픈 후 집중 안정화(1~3개월) 및 운영팀 완전 이관, 향후 고도화(Phase 2) 과제 제언"
       : `잔여 마일스톤(${c.milestones.filter(m => m.date >= c.refDate).length}건) 준수를 위한 단계별 집중 일정 및 고객사 협조 요청사항`;
     const els = head16("9. 향후 추진 일정 및 고객사 협조 요청사항", km);
 
     secHead(els, 0.35, 1.12, 6.35, "주요 마일스톤 및 단계별 향후 추진 일정", { badge: "마일스톤 자동" });
-    const msRows = c.milestones.length ? c.milestones.slice(0, 7).map(m => [
+    // 7건이 넘으면 지난 마일스톤부터 뺌 (향후 일정 장이므로 앞으로의 것이 먼저 보이게)
+    const upFrom = c.milestones.filter(m => m.date < c.refDate).length, msList = c.milestones.slice(Math.max(0, Math.min(upFrom, c.milestones.length - 7)));
+    const msRows = c.milestones.length ? msList.slice(0, 7).map(m => [
       m.date || "-", m.scope || "전체", m.name || "-", m.note || (m.date <= c.refDate ? "완료 / 점검" : "추진 예정")
-    ]) : [[c.endDate, "전체", "최종 오픈 및 안정화", "목표 일정 준수"]];
+    ]).concat(moreRow([["지난 마일스톤", c.milestones.length - msList.length], ["이후 마일스톤", msList.length - 7]])) : [[c.endDate, "전체", "최종 오픈 및 안정화", "목표 일정 준수"]];
     drawTable(els, 0.35, 1.40, 6.35, 5.62, ["목표 일자", "범위", "마일스톤 / 관문", "핵심 추진 내용"],
       msRows, [1.05, 0.75, 1.95, 2.60], { aligns: ["ctr", "ctr", "l", "l"], size: 7.6 });
 

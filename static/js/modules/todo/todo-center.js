@@ -309,7 +309,7 @@ var TodoCenter = {
             </div>
             <div class="wr-sec-body">
               <div class="todo-auto-hint">기준일 ${escapeHtml(this.rep())} · 마감 ${CheckList.DUE_DAYS}일 이내 · 원본 데이터가 처리되면 자동으로 사라집니다.
-                ${auto.hidden ? `<span> · 숨긴 항목 ${auto.hidden}건</span> <button type="button" class="todo-linkbtn" data-click="TodoCenter.unhideAll">다시 보기</button>` : ""}</div>
+                ${auto.hidden ? ` · <span>숨긴 항목 ${auto.hidden}건</span> <button type="button" class="todo-linkbtn" data-click="TodoCenter.unhideAll">다시 보기</button>` : ""}</div>
               ${auto.groups.map(g => `
                 <div class="todo-auto-group">
                   <div class="todo-auto-title"><span>${g.icon} <span>${g.title}</span></span><b>${g.items.length}</b></div>

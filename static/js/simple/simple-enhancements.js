@@ -171,7 +171,7 @@ var SimpleEnhancements = {
       btn.setAttribute("data-se-act", "export-slide");
       btn.setAttribute("data-se-val", t.kind);
       btn.setAttribute("data-se-export", t.kind);
-      btn.title = `${t.label} 화면의 전체 목록을 페이지 자동 분할 파워포인트 장표로 내보냅니다`;
+      btn.title = I18N.tf("{a} 화면의 전체 목록을 페이지 자동 분할 파워포인트 장표로 내보냅니다", { a: I18N.t(t.label) });
       btn.textContent = "📑 장표 다운로드 (파워포인트)";
       bar.appendChild(btn);
     });
@@ -189,7 +189,7 @@ var SimpleEnhancements = {
   },
 
   // 화면마다의 장표: { title, sum(한 줄 요약), cols: [머리글, 폭 비율, 정렬], rows }
-  SLIDE_TABLES: {
+  SLIDE_TABLES: {   // i18n-ok: PPT 파일에 들어가는 글
     dashboard() {
       const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Math.round(v * 10) / 10}%p`;
       return {

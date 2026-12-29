@@ -26,14 +26,24 @@ var I18N = {
     const esc = s => s.replace(/[.*+?^$()|[\]\\]/g, "\\$&");   // debt-ok: 정규식 글자 이스케이프 (HTML 아님)
     // 고정 글자가 많은 틀(더 구체적인 틀)부터 — 짧은 틀("{a} {b}건")이 긴 틀을 가로채지 않게
     const lit = ko => ko.replace(/\{\w+\}/g, "").length;
-    const fromTpl = Object.keys(tpl).sort((a, b) => lit(b) - lit(a)).map(ko => {
+    // 앞 이모지는 화면에서 아이콘(SVG)으로 바뀌어 떨어지므로 없는 모양도 받음
+    const all = Object.assign({}, tpl);
+    Object.keys(tpl).forEach(k => { const b = k.replace(this._EMO, ""); if (b !== k && !(b in all)) all[b] = String(tpl[k]).replace(this._EMO, ""); });
+    const fromTpl = Object.keys(all).sort((a, b) => lit(b) - lit(a)).map(ko => {
       const names = [];
       const re = new RegExp("^" + ko.split(/(\{\w+\})/).map(part => {
         const m = part.match(/^\{(\w+)\}$/);
-        if (m) { names.push(m[1]); return "(.+?)"; }
+        if (m) { names.push(m[1]); return m[1].endsWith("_") ? "(.*?)" : "(.+?)"; }   // 이름이 _ 로 끝나는 자리는 비어도 됨
         return esc(part);
       }).join("") + "$");
-      return [re, (...g) => tpl[ko].replace(/\{(\w+)\}/g, (x, k) => { const i = names.indexOf(k); return i === -1 ? x : this._fill(g[i + 1]); })];
+      // 「실적 {n}」처럼 낱말 하나 + 값 하나인 틀은 입력한 이름(「실적 수집 API 개발」)도 맞아 버림 — 값에 한국어가 남으면 번역하지 않음 (사람 이름 {who} 만 예외)
+      const loose = names.length === 1 && names[0] !== "who" && /^[가-힣 ]*(Task )?\{\w+\}[가-힣 ]*$/.test(ko);
+      return [re, (...g) => {
+        // 이름이 _ 로 끝나는 자리는 프로그램이 붙인 덧말, 나머지는 값
+        const v = names.map((k, i) => k.endsWith("_") && g[i + 1].trim() ? g[i + 1].replace(/\S[\s\S]*\S|\S/, x => this.t(x)) : this._fill(g[i + 1]));
+        if (loose && /[가-힣]/.test(v[0])) return g[0];
+        return all[ko].replace(/\{(\w+)\}/g, (x, k) => { const i = names.indexOf(k); return i === -1 ? x : v[i]; });
+      }];
     });
     return (this._pat = fromTpl.concat((typeof I18N_EN !== "undefined" && I18N_EN.patterns) || []));   // debt-ok: 보고용 HTML 에는 영어 사전이 없음
   },
@@ -41,6 +51,7 @@ var I18N = {
   _fill(v) {
     const d = this.dict();
     const has = x => Object.prototype.hasOwnProperty.call(d, x);
+    if (has(v)) return d[v];
     // "지연 40%" 처럼 사전의 말 + 숫자도 (선행 Task 상태 등)
     return String(v).split(" · ").map(x => has(x) ? d[x] : x.replace(/^(.+) (-?\d+(?:\.\d+)?%)$/, (m, w, n) => has(w) ? `${d[w]} ${n}` : m)).join(" · ");
   },
@@ -85,7 +96,13 @@ var I18N = {
     const raw = String(text);
     if (!/[가-힣]/.test(raw)) return raw;
     const trimmed = raw.replace(/\s+/g, " ").trim();
-    let out = this._lookup(trimmed);
+    let out = this.dict()[trimmed];
+    if (out === undefined && /\S\s*\n\s*\S/.test(raw)) {   // 여러 줄 설명은 줄마다 (줄이 모두 번역되지 않으면 한 문장인지 먼저 봄)
+      const src = raw.trim().split("\n"), lines = src.map(l => this.t(l, usePhrases));
+      if (lines.every((l, i) => l !== src[i] || !/[가-힣]/.test(l))) out = lines.join("\n");
+      else { out = this._lookup(trimmed); if (out === undefined) out = lines.join("\n"); }
+    }
+    if (out === undefined) out = this._lookup(trimmed);
     if (out === undefined && usePhrases) out = this._phraseTranslate(trimmed);
     if (out === undefined || out === trimmed) return raw;
     const lead = raw.match(/^\s*/)[0];
@@ -95,12 +112,16 @@ var I18N = {
 
   // 아이콘(Icons)이 맨 앞 이모지를 SVG 로 바꾼 뒤 남는 글자도 찾도록, 이모지를 뺀 사전
   _EMO: /^(?:[\u2190-\u2BFF\u2600-\u27BF\u2B00-\u2BFF\u2713\u2714\u2716]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDFFF])[\uFE0F\u200D]*\s*/,
+  _EMO_G: /(?:[\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDD00-\uDFFF])[\uFE0F\u200D]*/,
   _bare() {
     if (this._bareMap) return this._bareMap;
     const d = this.dict(), out = Object.create(null);
     Object.keys(d).forEach(k => {
       const kb = k.replace(this._EMO, "");
       if (kb !== k && kb && !(kb in out)) out[kb] = String(d[k]).replace(this._EMO, "");
+      // 글 가운데의 이모지도 아이콘(SVG)으로 바뀌며 글이 나뉨 → 나뉜 조각끼리 짝지음
+      const pk = k.split(this._EMO_G), pe = String(d[k]).split(this._EMO_G);
+      if (pk.length > 1 && pk.length === pe.length) pk.forEach((x, i) => { const a = x.trim(); if (/[가-힣]/.test(a) && !(a in d) && !(a in out)) out[a] = pe[i].trim(); });
     });
     return (this._bareMap = out);
   },
@@ -110,14 +131,27 @@ var I18N = {
     if (Object.prototype.hasOwnProperty.call(d, s)) return d[s];
     const b = this._bare();
     if (b[s] !== undefined && !/^[\s\S]*[가-힣][\s\S]*$/.test(b[s])) return b[s];
+    const emo = s.match(this._EMO), bare = emo && s.slice(emo[0].length);
+    if (emo && Object.prototype.hasOwnProperty.call(d, bare)) return emo[0] + d[bare];   // 앞 이모지만 다르게 붙은 같은 말
+    if (emo && /[가-힣]/.test(bare)) { const rest = this._lookup(bare); if (rest !== undefined && !/[가-힣]/.test(rest)) return emo[0] + rest; }
+    const edge = s.match(/^(· )?(.+?)( ·)?$/);   // 앞뒤에 이음표만 더 붙은 말
+    if (edge && (edge[1] || edge[3])) { const mid = this._lookup(edge[2]); if (mid !== undefined) return (edge[1] || "") + mid + (edge[3] || ""); }
     for (const [re, rep] of this.patterns()) {
-      if (re.test(s)) return s.replace(re, rep);
+      if (!re.test(s)) continue;
+      const out = s.replace(re, rep);
+      if (out !== s) return out;
     }
     // "오류 메시지: 상세" 형태 → 앞부분만 사전 번역
     const idx = s.indexOf(": ");
     if (idx > 0) {
-      const head = s.slice(0, idx + 1);
-      if (Object.prototype.hasOwnProperty.call(d, head)) return d[head] + " " + this.t(s.slice(idx + 2), true);
+      const head = s.slice(0, idx + 1), word = s.slice(0, idx), rest = () => " " + this.t(s.slice(idx + 2), true);
+      if (Object.prototype.hasOwnProperty.call(d, head)) return d[head] + rest();
+      if (Object.prototype.hasOwnProperty.call(d, word)) return d[word] + ":" + rest();
+    }
+    // " · " 로 이은 말 — 조각이 모두 사전에 있을 때만 (입력한 이름을 반쯤 번역하지 않게)
+    if (s.includes(" · ")) {
+      const parts = s.split(" · ").map(x => /[가-힣]/.test(x) ? this._lookup(x) : x);
+      if (parts.every(x => x !== undefined && !/[가-힣]/.test(x))) return parts.join(" · ");
     }
     return undefined;
   },

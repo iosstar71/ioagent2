@@ -110,7 +110,7 @@ var WbsTemplate = {
     const others = this.metas().map(m => this.sysKey(m)).filter(k => k !== sys && this.hasWbs(k));
     const copies = upper ? others.map(k => [`COPY:${k}`, I18N.tf("{s} 의 WBS 복사", { s: k })]) : [];
     const lows = others.map(k => [`LOW:${k}`, I18N.tf("{s} 의 하위 Task 만 복사 (단계 이름이 같은 곳에)", { s: k })]);
-    const optHtml = list => list.map(([v, l]) => `<option value="${escapeAttr(v)}" ${v === def ? "selected" : ""}>${escapeHtml(l)}${v === def ? " (서브시스템 설정)" : ""}</option>`).join("");
+    const optHtml = list => list.map(([v, l]) => `<option value="${escapeAttr(v)}" ${v === def ? "selected" : ""}>${escapeHtml(v === def ? I18N.tf("{a} (서브시스템 설정)", { a: I18N.t(l) }) : I18N.t(l))}</option>`).join("");
     tsel.innerHTML = (upper ? `<optgroup label="표준 단계 템플릿 (프로젝트 설정)">${optHtml(opts)}</optgroup>` : "")
       + (copies.length ? `<optgroup label="다른 서브시스템 WBS 복사">${optHtml(copies)}</optgroup>` : "")
       + (lows.length ? `<optgroup label="다른 서브시스템 하위 Task 복사">${optHtml(lows)}</optgroup>` : "");

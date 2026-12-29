@@ -151,7 +151,7 @@ var WeeklyExport = {
   // ---------------------------------------------------------------------------
   // 보고서 모델 — 엑셀·워드 공통
   // ---------------------------------------------------------------------------
-  model(rep) {
+  model(rep) {   // i18n-ok: Word · 엑셀 파일에 들어가는 글
     const W = WeeklyReportManager;
     const sc = W.reportScope(rep);
     const allSys = W.scopeSystems(sc.scope, sc.value);

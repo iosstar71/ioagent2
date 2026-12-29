@@ -113,6 +113,9 @@ async function main() {
     // 파일별 유지보수 부채: 늘지 않음 + 이번에 고친 파일은 줄어야 함 (CLAUDE.md 1-2 를 도구로 — tools/check_debt.py)
     { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_debt.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Maintenance debt per file did not go up, and every changed file got cleaner", ok, out.trim().split("\n").slice(-6).join(" | ")); }
+    // 영어 사전에 없는 화면 문구 · 서버 문구 0 (두 판 모두 — tools/check_i18n.js)
+    { let out = "", ok = true; try { out = execFileSync(process.execPath, [path.join(ROOT, "tools", "check_i18n.js"), "--list"], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
+      check("English: every Korean screen and server text has an English entry (both editions)", ok, out.trim().split("\n").slice(-6).join(" | ")); }
     // 자료형 검사 오류 0 (types/ 의 정의와 실제 칸 · 전역 이름이 어긋나면 실패 — tools/check_types.py)
     { let out = "", ok = true; try { out = execFileSync(PY, [path.join(ROOT, "tools", "check_types.py")], { encoding: "utf8" }); } catch (e) { ok = false; out = String(e.stdout || e.message); }
       check("Type check has no errors (types/ matches the data fields and global names)", ok, out.trim().split("\n").slice(-4).join(" | ")); }

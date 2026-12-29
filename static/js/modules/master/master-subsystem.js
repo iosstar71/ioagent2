@@ -10,7 +10,7 @@ let projectUsers = [
 ];
 
 // [요건 2 & 7 신규] 단계별 표준산출물관리 마스터 (1차 / 2차 복수 체크 가능)
-const DEFAULT_STANDARD_DELIVERABLES = [
+const DEFAULT_STANDARD_DELIVERABLES = [   // i18n-ok: 프로젝트 자료의 처음 값
   { phase: "요구사항정의단계", name: "사업수행계획서 및 WBS 공정표", round1: true, round2: true, round3: false, round4: true, note: "1차 착수본 / 2차 중간본 / 4차 최종본" },
   { phase: "요구사항정의단계", name: "요구사항 정의서 및 추적표(RTM)", round1: true, round2: true, round3: true, round4: true, note: "전 차수(1~4차) 변경이력 관리 산출물" },
   { phase: "분석설계단계", name: "UI/UX 화면설계서", round1: true, round2: true, round3: false, round4: true, note: "1차 초안 / 2차 확정 / 4차 현행화" },
@@ -472,7 +472,7 @@ function addNewStandardDeliverableMeta() {
     round1: true,
     round2: true,
     defaultDate: DayUtil.rep(),
-    note: "1차 초안 / 2차 최종본 제출"
+    note: "1차 초안 / 2차 최종본 제출"   // i18n-ok: 자료 값
   });
   renderStandardDeliverablesMetaTable();
   persistChanges();
@@ -500,7 +500,7 @@ document.addEventListener("DOMContentLoaded", function registerSubsystemsPaste()
       { key: "sdlcCode", label: "SDLC코드", aliases: ["sdlc타입", "sdlc타입코드"] },
       { key: "weight", label: "가중치", aliases: ["가중치%"], type: "num" },
       { key: "pm", label: "담당자", aliases: ["담당pm", "pm"] },
-      { key: "desc", label: "과업개요", aliases: ["개요", "설명", "task개요"] }
+      { key: "desc", label: "개요", aliases: ["과업개요", "설명", "task개요"] }
     ],
     rowOps: false,   // 서브시스템 넣기 · 삭제는 화면의 단추로 (WBS · 산출물이 딸림)
     getList: () => subsystemsMeta,

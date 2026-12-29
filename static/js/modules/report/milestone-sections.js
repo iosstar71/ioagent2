@@ -15,7 +15,7 @@ MilestoneDeck.EXTRA = {
   // 줄 수에 맞춘 높이의 표 (maxH 를 넘는 행은 다음 장 (계속) 으로) — 그린 표의 아래 y 를 돌려줌
   _tbl(K, els, x, y, w, headers, rows, ratios, o = {}, maxH = 5.6) {
     const list = rows.length ? rows : [["-"].concat(headers.slice(1).map((h, i) => (i === 0 ? "등록된 자료가 없습니다" : "")))];
-    return K.drawTable(els, x, y, w, Math.min(maxH, 0.32 + list.length * (o.rh || 0.30)), headers, list, ratios, o);
+    return K.drawTable(els, x, y, w, Math.min(maxH, 0.32 + list.length * (o.rh || 0.30)), headers, list, ratios, Object.assign({}, o, { maxH }));
   },
   _note(K, els, x, y, w, h, text) {
     els.push(K.R(x, y, w, h, K.CLR.MAN_BG, { line: K.CLR.MAN_BD, lineW: 0.8 }));
@@ -96,7 +96,7 @@ MilestoneDeck.EXTRA = {
       K.secHead(els, 0.35, 1.12, 8.3, "단계(Phase) · 기간 · 주요 산출물", { badge: "WBS · 산출물 자동" });
       this._tbl(K, els, 0.35, 1.40, 8.3, ["단계", "기간", "서브시스템", "주요 산출물"],
         phases.map(ph => [ph.name, `${ph.s.slice(5)} ~ ${ph.e.slice(5)}`, [...ph.sys].join(" · "),
-          std.filter(d => d.phase === ph.name || String(d.phase || "").indexOf(ph.name.replace(/단계$/, "")) === 0).map(d => d.name).slice(0, 3).join(", ") || "-"]),
+          std.filter(d => d.phase === ph.name || String(d.phase || "").indexOf(ph.name.replace(/단계$/, "")) === 0).map(d => d.name)]).map(r => r.slice(0, 3).concat(r[3].slice(0, 3).concat(K.restText(r[3], 3) || []).join(", ") || "-")),
         [1.6, 1.3, 1.6, 3.8], { aligns: ["l", "ctr", "ctr", "l"], size: 7.3 }, 5.5);
       K.secHead(els, 8.9, 1.12, 4.08, "추진 전략", { manual: true });
       this._note(K, els, 8.9, 1.40, 4.08, 5.5, "• " + K.man("method.s1", "핵심 라인(1공장) 시범 적용 후 전 공장 확산") + "\n\n• " + K.man("method.s2", "표준 패키지 우선 · 커스터마이징 최소화") + "\n\n• " + K.man("method.s3", "현업 Key-User 상주 참여로 요건 조기 확정"));
@@ -168,7 +168,7 @@ MilestoneDeck.EXTRA = {
         ["실무 협의", "수시", "서브시스템 PL · 현업", "요건 · 설계 확정"]], [1.3, 1.1, 1.9, 1.85], { aligns: ["ctr", "ctr", "l", "l"], size: 7.4, rh: 0.40 }, 3.0);
       K.secHead(els, 6.72, 1.12, 6.26, "최근 · 예정 회의", { badge: "회의 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["일자", "회의", "서브시스템", "상태"],
-        recent.map(m => [m.date || "-", m.title || "-", m.system || "-", m.date > ref ? "예정" : "완료"]), [0.9, 3.4, 1.0, 0.8], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.3 }, 5.5);
+        recent.map(m => [m.date || "-", m.title || "-", m.system || "-", m.date > ref ? "예정" : "완료"]).concat(K.moreRow([["", mt.length - recent.length]])), [0.9, 3.4, 1.0, 0.8], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.3 }, 5.5);
     });
   },
 
@@ -187,7 +187,7 @@ MilestoneDeck.EXTRA = {
         [0.9, 1.9, 1.3, 0.7, 0.7], { aligns: ["ctr", "l", "ctr", "ctr", "ctr"], size: 7.0, rh: 0.27 }, 5.5);
       K.secHead(els, 0.35, 4.85, 6.15, "기준선 대비 늦어진 Task", { badge: "기준선 자동" });
       this._tbl(K, els, 0.35, 5.13, 6.15, ["WBS ID", "Task", "기준선 종료", "현재 계획 종료"],
-        shifted.slice(0, 5).map(t => [t.id, t.name, t.bEnd, t.pEnd]), [0.9, 2.9, 1.15, 1.2], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.2, rh: 0.28 }, 1.85);
+        K.cut(shifted, 5, t => [t.id, t.name, t.bEnd, t.pEnd]), [0.9, 2.9, 1.15, 1.2], { aligns: ["ctr", "l", "ctr", "ctr"], size: 7.2, rh: 0.28 }, 1.85);
     });
   },
 
@@ -204,9 +204,9 @@ MilestoneDeck.EXTRA = {
       K.secHead(els, 0.35, 1.12, 12.63, "서브시스템별 요구사항 이행", { badge: "요구사항 · WBS 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["서브시스템", "요구사항", "완료", "진행", "대기 · 보류", "WBS 연계", "연계 Task 실적", done ? "이행률" : "완료율"], rows, [1.2, 1, 1, 1, 1, 1, 1.2, 1], { size: 7.6 }, 2.6);
       K.secHead(els, 0.35, 4.2, 12.63, "미완료 요구사항", { badge: "요구사항 자동" });
-      const open = c.reqs.filter(r => !Metrics.isDone(r)).slice(0, 8);
+      const open = c.reqs.filter(r => !Metrics.isDone(r));
       this._tbl(K, els, 0.35, 4.48, 12.63, ["ID", "서브시스템", "요구사항", "우선순위", "상태", "연계 Task 실적"],
-        open.map(r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Math.round(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
+        K.cut(open, 8, r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Math.round(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
         [1.1, 1, 5.2, 0.9, 0.9, 1.3], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.3, rh: 0.27 }, 2.5);
     });
   },
@@ -326,9 +326,11 @@ MilestoneDeck.EXTRA = {
     const openVoc = Metrics.vocOpen(K.c.vocs);
     this._slide(K, "잔여 이슈 · 하자보수 계획", `미결 결함 ${openDef.length}건 · 미결 VOC ${openVoc.length}건 · 지연 Task ${K.c.allDelayed.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "잔여 이슈", { badge: "결함 · VOC · WBS 자동" });
+      const vocs = openVoc.filter(v => !openDef.includes(v)), late = K.c.allDelayed;
       const rows = openDef.slice(0, 6).map(v => [v.id, v.system, "결함", v.title || "-", v.dueDate || "-"])
-        .concat(openVoc.filter(v => !openDef.includes(v)).slice(0, 4).map(v => [v.id, v.system, "VOC", v.title || "-", v.dueDate || "-"]))
-        .concat(K.c.allDelayed.slice(0, 3).map(t => [t.id, t.system, "지연 Task", t.name, t.pEnd || "-"]));
+        .concat(vocs.slice(0, 4).map(v => [v.id, v.system, "VOC", v.title || "-", v.dueDate || "-"]))
+        .concat(late.slice(0, 3).map(t => [t.id, t.system, "지연 Task", t.name, t.pEnd || "-"]))
+        .concat(K.moreRow([["결함", openDef.length - 6], ["VOC", vocs.length - 4], ["지연 Task", late.length - 3]]));
       this._tbl(K, els, 0.35, 1.40, 12.63, ["ID", "서브시스템", "구분", "내용", "목표일"], rows, [1.2, 1, 1, 7, 1.2], { aligns: ["ctr", "ctr", "ctr", "l", "ctr"], size: 7.3, rh: 0.27 }, 3.9);
       K.secHead(els, 0.35, 5.5, 12.63, "하자보수 계획", { manual: true });
       this._note(K, els, 0.35, 5.78, 12.63, 1.15, "• 기간: " + K.man("res.period", "검수 후 12개월 무상 하자보수") + "\n• 창구 · 대응: " + K.man("res.sla", "전용 창구 · 장애 등급별 4시간 / 1일 / 3일 내 조치"));

@@ -186,7 +186,7 @@ var WeeklyView = {
       `📝 ${escapeHtml(this._narrTitle())}`,
       this._narrBrief(rep),
       body,
-      `<span class="wv-muted wv-head-right">${escapeHtml(I18N.tf("작성 {a}", { a: rep.author || "-" }))}</span>`
+      `<span class="wv-muted wv-head-right">${escapeHtml(I18N.tf("작성 {who}", { who: rep.author || "-" }))}</span>`
     );
   },
 
@@ -252,7 +252,7 @@ var WeeklyView = {
       return `<details class="wv-sys" open><summary><b>${escapeHtml(r.system)}</b>
         ${this._tag(r.status === "DONE" ? I18N.t("작성 완료") : I18N.t("작성 중"))}
         <span class="wr-sec-brief">${sysBrief}</span>
-        <span class="wv-sys-prog">${escapeHtml(I18N.tf("작성 {a}", { a: r.author }))} · ${escapeHtml(this._sysProg(d, r))}</span></summary>
+        <span class="wv-sys-prog">${escapeHtml(I18N.tf("작성 {who}", { who: r.author }))} · ${escapeHtml(this._sysProg(d, r))}</span></summary>
         <div class="wv-narr wv-sys-narr">
           <div class="wv-narr-box wv-ok"><div class="wv-narr-label">${escapeHtml(I18N.t("금주 실적"))}</div><div class="wv-narr-text">${escapeHtml(r.currentWeekSummary || "-")}</div></div>
           <div class="wv-narr-box wv-plan"><div class="wv-narr-label">${escapeHtml(I18N.t("차주 계획"))}</div><div class="wv-narr-text">${escapeHtml(r.nextWeekSummary || "-")}</div></div>

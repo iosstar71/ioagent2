@@ -401,6 +401,23 @@ module.exports = async () => {
     const WM = WeeklyReportManager; WM.init(); WM.openReport(RW, "ALL", ""); document.getElementById("wrIssuesNotes").value = long; WM.currentWeekReport.issuesNotes = long; await WM.completeReport(false);
     const all = deckText(ExecDeck.build(RW)).flatMap(x => x[1]).join("\n"); const miss = [1, 45, 90].filter(n => !all.includes(`${n}번째 줄 내용`)); if (miss.length) return miss;
   });
+  await W("milestone report: rows that do not fit in a list are counted in 「외 N건」, coming milestones are shown before past ones, and no slide is made for one leftover line", () => {
+    const sys = subsystemsMeta[1].name || subsystemsMeta[1].code, ref = projectConfig.reportDate; let n = 0;
+    wbsData.filter(t => t.isLeaf && t.system === sys).forEach(t => { if (n++ < 9) Object.assign(t, { pEnd: DayUtil.addDays(ref, -9), aProg: 30, aEnd: "" }); });
+    projectConfig.milestones = Array.from({ length: 12 }, (_, i) => ({ name: `관문 ${i + 1}`, date: DayUtil.addDays(ref, (i - 5) * 30 + 1), scope: "ALL" }));
+    for (let i = 0; i < 5; i++) subsystemsMeta.push({ name: `추가${i}`, code: `추가${i}`, domain: "이름이 아주 긴 업무 영역 이름", weight: 0 });
+    const d = MilestoneDeck.build("midterm"), c = MilestoneDeck.collect(), of = k => deckText(d).filter(x => x[0].startsWith(k)).flatMap(x => x[1]).join("\n");
+    const past = c.milestones.filter(m => m.date < ref).length, bad = [
+      [`외 ${c.allDelayed.length - 6}건`, of("지연")], [`외 지난 마일스톤 ${Math.min(past, 5)}건`, of("향후일정")], ["관문 12", of("향후일정")], [`외 ${c.subStats.length - 6}개 서브시스템`, of("종합 대시보드")], [`외 ${c.subStats.length - 5}개 서브시스템`, of("마스터 로드맵")]
+    ].filter(([w, t]) => !t.includes(w)).map(x => x[0]);
+    const thin = d.slides.filter(s => /계속/.test(s.name) && s.els.filter(e => e.t === "table").every(e => e.rows.length < 3)).map(s => s.name), lay = TestKit.layoutIssues(d);
+    if (bad.length || thin.length || lay.length) return { bad, thin, lay };
+  });
+  await W("the project count in the settings heading is the number of projects in the list below it", async () => {
+    GShell.go("tab-master"); await ProjectManager.renderPanels(); SecFold.refreshMasterBriefs();
+    const rows = document.querySelectorAll(".pm-list-body tr, #pmListBody tr").length, txt = document.getElementById("msBrief_proj").textContent;
+    if (!new RegExp(`(총 |· )${rows}(개| in total)`).test(txt)) return [rows, txt];
+  });
   await W("the slide of a list screen fits the page and has the numbers of the screen", async () => {
     const m = ReportExporter._collectMetrics(), bad = [];
     Object.keys(SimpleEnhancements.SLIDE_TABLES).forEach(k => { const d = ExecDeck.buildTable(RW, SimpleEnhancements.SLIDE_TABLES[k]()); if (d.slides.some(sl => sl.els.some(e => e.cols && e.x + e.cols.reduce((a, b) => a + (b.w || b), 0) > ExecDeck.W + 0.01))) bad.push(k); });

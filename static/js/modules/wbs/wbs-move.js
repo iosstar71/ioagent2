@@ -15,7 +15,7 @@ var WbsMove = {
   // 줄의 레벨 칸: L3~L5 고르기 (L1 · L2 는 고정 글자)
   levelCell(row, idx) {
     const lv = parseInt(row.level, 10) || 1;
-    if (!this.movable(row)) return `<span class="wbs-lvl-fixed" title="${lv === 1 ? "서브시스템(L1)" : "단계(L2)"}는 레벨 고정">L${lv} 고정</span>`;
+    if (!this.movable(row)) return `<span class="wbs-lvl-fixed" title="${lv === 1 ? "서브시스템(L1)은 레벨 고정" : "단계(L2)는 레벨 고정"}">L${lv} 고정</span>`;
     const opts = [];
     for (let n = this.MIN; n <= this.MAX; n++) opts.push(`<option value="${n}"${n === lv ? " selected" : ""}>L${n}</option>`);
     return `<select class="wbs-lvl-sel" title="레벨 (하위 Task 함께 · Alt+←→)" data-change="WbsMove.setLevel" data-change-args="${UiEvents.args(idx, "$value")}">${opts.join("")}</select>`;

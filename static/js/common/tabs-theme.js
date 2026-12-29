@@ -281,9 +281,9 @@ var SecFold = {
     const esc = escapeHtml;
     const cfg = (projectConfig) ? projectConfig : {};
     // 1) 프로젝트 기본정보 탭
-    const projCnt = ProjectData.projects().length;
+    const projCnt = ProjectContext.visibleList(ProjectData.projects()).length;   // 아래 목록과 같은 수
     const curProj = cfg.projectName || "";
-    this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || "현재")} · 총 ${projCnt}개` : esc(curProj));
+    this.setBrief("msBrief_proj", projCnt ? `${esc(curProj || I18N.t("현재"))} · <span>${I18N.tf("총 {n}개", { n: projCnt })}</span>` : esc(curProj));
     const pStart = cfg.projectStartDate || "", pEnd = cfg.projectEndDate || "";
     const tz = cfg.timezone || "";
     this.setBrief("msBrief_basic", [pStart && pEnd ? `${esc(pStart)} ~ ${esc(pEnd)}` : "", tz ? esc(tz) : ""].filter(Boolean).join(" · "));

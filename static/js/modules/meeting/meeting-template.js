@@ -295,7 +295,7 @@ var MeetingTemplate = {
     }, { ok: "기본값으로", kind: "warn" });
   },
   // 양식 확인용 예시 회의
-  _sample() {
+  _sample() {   // i18n-ok: 엑셀 파일에 들어가는 글
     return { title: "예시 회의", system: "", date: "2027-01-01", startTime: "10:00", endTime: "11:00", location: "회의실", attendees: [{ dept: "PMO", name: "홍길동", role: "PM" }],
       agendas: [{ order: 1, title: "안건", discussion: "논의", decision: "결정" }], actionItems: [{ title: "할 일", owner: "홍길동", dueDate: "2027-01-08", status: "대기" }] };
   }

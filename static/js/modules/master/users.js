@@ -16,7 +16,7 @@ MemberList.render = function () {
     const info = document.getElementById("projectUsersScopeInfo");
     if (info) {
       const p = ProjectContext.info();
-      info.innerHTML = `🗂️ <b>${escapeHtml(p ? p.name : (projectConfig.projectName || pid))}</b> 프로젝트의 멤버입니다. 역할·담당 서브시스템·부서는 이 프로젝트에만 적용되고, 멤버 ID·이름·암호는 계정 공통입니다. 다른 프로젝트의 멤버는 ${amAdmin ? "[📥 다른 프로젝트에서 복사]로" : "관리자에게 요청하여"} 가져옵니다.`;
+      info.innerHTML = `🗂️ <b>${escapeHtml(p ? p.name : (projectConfig.projectName || pid))}</b> 프로젝트의 멤버입니다. 역할·담당 서브시스템·부서는 이 프로젝트에만 적용되고, 멤버 ID·이름·암호는 계정 공통입니다. <span>${amAdmin ? "다른 프로젝트의 멤버는 [📥 다른 프로젝트에서 복사]로 가져옵니다." : "다른 프로젝트의 멤버는 관리자에게 요청하여 가져옵니다."}</span>`;
     }
     const copyBtn = document.getElementById("btnCopyUsers");
     if (copyBtn) copyBtn.style.display = amAdmin ? "" : "none";
