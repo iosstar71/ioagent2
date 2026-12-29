@@ -313,8 +313,8 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --lvl-5-bg: #FFFFFF; --lvl-5-border: #E2E8F0;
 }
 [data-theme="dark"] {
-  /* 제품군 표준 이름 (PM Hub Cost 와 같은 이름 · 값) */
-  --bg: #0E1116; --card: #161A22; --sub: #1F2530; --line: #2F3644; --line-strong: #475266;
+  /* 제품군 표준 이름 (PM Hub Cost 와 같은 이름 · 값 — 바탕 · 카드만 구분이 조금 더 크게: SimpleL 기준, Cost 가 따름 2026-12-30 사용자) */
+  --bg: #090B0F; --card: #171B24; --sub: #1F2530; --line: #2F3644; --line-strong: #475266;
   --text: #F0F2F5; --text-sub: #BCC5D3; --muted: #8692A6;
   --primary: #5899D6; --primary-hover: #70ACE3; --primary-tint: #1B2A3D; --on-primary: #0B121E;
   --ok: #8FD3B3; --ok-bg: #1B2A24; --warn: #E3C35A; --warn-bg: #2C2618; --bad: #FCA5A5; --bad-bg: #2E1D1F;
@@ -322,8 +322,8 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --c1: #5899D6; --c2: #4474A3; --c3: #D9AE3F; --c5: #64748B;
   /* SimpleL 만의 이름 */
   --input-border: #66738A;
-  --primary-light: #70ACE3; --accent: #5899D6; --header-bg: #161A22;
-  --hero-bg-from: #161A22;
+  --primary-light: #70ACE3; --accent: #5899D6; --header-bg: #171B24;
+  --hero-bg-from: #171B24;
   --tint-info-text: #9CC3EA;
   --chip-text: #BCC5D3; --track: #2F3644; --th-bg: #1F2530;
   --btn-bg: linear-gradient(180deg, #272F3D 0%, #202632 100%); --btn-border: #475266;
@@ -339,7 +339,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --lvl-2-bg: #1A2230; --lvl-2-border: #4474A3; --lvl-2-text: #F0F2F5;
   --lvl-3-bg: #1F2530; --lvl-3-border: #475266; --lvl-3-text: #E3E7ED;
   --lvl-4-bg: #1A1F28; --lvl-4-border: #3A4252; --lvl-4-text: #BCC5D3;
-  --lvl-5-bg: #161A22; --lvl-5-border: #2F3644;
+  --lvl-5-bg: #171B24; --lvl-5-border: #2F3644;
 }
 /* =============================================================================
    선택된 메뉴 — 색은 여기 한 곳에만 (tools/check_ui_debt.py 가 다른 곳의 배경 · 글자색 규칙을 막음)

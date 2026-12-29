@@ -719,17 +719,23 @@ function fillRowActualFromPlan(idx) {
 }
 
 // [실적 일괄 반영] 지금 조회한 Task 중 고칠 수 있는 것에서 계획 진척률이 0 보다 큰 최하위 Task 를 모두 반영 (규칙은 applyPlanToActual)
-function fillActualFromPlan() {
+//  바뀔 Task 를 먼저 세어 묻고 (몇 건 · 기준 주차), [반영] 을 누를 때만 고침 — 화면 자료에만, [저장] 을 눌러야 기록
+function fillActualFromPlan(ask = true) {
   const repDateStr = projectConfig.reportDate;
-  let updatedCount = 0;
-  wbsShownLeaves().filter(t => Permission.canEditActual(t)).forEach(task => {
-    if (!((parseFloat(String(task.pProg)) || 0) > 0)) return;
-    const before = [task.aProg, task.aStart, task.aEnd].join("|");
-    applyPlanToActual(task);
-    if ([task.aProg, task.aStart, task.aEnd].join("|") !== before) updatedCount++;
+  const key = t => [t.aProg, t.aStart, t.aEnd].join("|");
+  const todo = wbsShownLeaves().filter(t => Permission.canEditActual(t) && (NumUtil.parse(t.pProg) || 0) > 0).filter(t => {
+    const copy = Object.assign({}, t);
+    applyPlanToActual(copy);
+    return key(copy) !== key(t);
   });
-  rebuildAll();
-  showToast(I18N.tf("조회한 Task 중 {n}건의 실적을 반영했습니다 (기준일 {d} 주차 기준).", { n: updatedCount, d: repDateStr }));
+  if (!todo.length) return showToast(I18N.tf("조회한 Task 중 계획보다 실적이 뒤진 Task 가 없습니다 (기준일 {d} 주차 기준).", { d: repDateStr }));
+  const go = () => {
+    todo.forEach(applyPlanToActual);
+    rebuildAll();
+    showToast(I18N.tf("조회한 Task 중 {n}건의 실적을 반영했습니다 (기준일 {d} 주차 기준).", { n: todo.length, d: repDateStr }));
+  };
+  if (!ask) return go();
+  openConfirmDialog(I18N.tf("조회한 Task 중 {n}건의 실적을 계획 진척률로 올립니다 (기준일 {d} 주차 기준). 비어 있는 실제 시작 · 종료일도 채웁니다. 화면 자료에만 반영되고 [저장] 을 눌러야 기록됩니다.", { n: todo.length, d: repDateStr }), go, { ok: "반영" });
 }
 
 // -----------------------------------------------------------------------------

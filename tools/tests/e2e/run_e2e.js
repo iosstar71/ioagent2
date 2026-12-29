@@ -678,7 +678,7 @@ async function main() {
       const f = document.getElementById("wbsSubsystemFilter"); if (f) f.value = "ALL";
     });
     await wc.waitForTimeout(800);
-    await wc.evaluate(() => fillActualFromPlan());
+    await wc.evaluate(() => fillActualFromPlan(false));
     await wc.waitForTimeout(500);
     const ap = await wc.evaluate(() => { const g = n => { const t = wbsData.find(x => x.name === n); return [t.aProg, t.aStart || "", t.aEnd || ""].join("|"); };
       return { t1: g("t1"), t2: g("t2"), t3: g("t3"), t4: g("t4"), t5: g("t5"), rev: document.querySelectorAll("#wbsTableBody input.date-reversed").length }; });

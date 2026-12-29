@@ -612,7 +612,7 @@ vm.runInContext("projectConfig = this.projectConfig; subsystemsMeta = this.subsy
 E.calculatePlanProgress(W, REF);
 E.rollup(W);
 
-// 단계(L1 · L2) 가중치 점검 — 샘플은 점검에 걸리는 것이 없어야 함 (앱의 [⚖️ 가중치 정리] 와 같은 규칙)
+// 단계(L1 · L2) 가중치 점검 — 샘플은 점검에 걸리는 것이 없어야 함 (앱의 [⚖️ 가중치 맞추기] 와 같은 규칙)
 const phaseIssues = E.phaseWeightIssues(W, sys => { const m = subsystemsMeta.find(x => x.code === sys || x.name === sys); return m && m.type === "REQ" ? REQP.phases : (E.getSdlcSpecByCode(m && m.sdlcCode) || {}).phases || []; });
 if (phaseIssues.size) { console.error("phase weight issues:", [...phaseIssues].map(([t, l]) => `${t.system} ${t.id} ${t.name}: ${l.map(x => x.k).join(",")}`).join(" | ")); process.exit(1); }
 // 계산 값은 앱이 열 때 다시 만듦 — 파일에는 넣지 않음

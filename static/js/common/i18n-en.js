@@ -4448,6 +4448,8 @@ var I18N_EN = (function () {
     "⚠️ 실적을 넣은 Task {n}건이 상위 Task 가 되어, 넣은 실적이 지워지고 하위 Task 의 실적으로 다시 계산됩니다: {list}": "⚠️ {n} Task(s) with actuals become parent Tasks. The actuals you entered are replaced by the roll-up of their sub-Tasks: {list}",
     "계속할까요?": "Continue?",
     "조회한 Task 중 {n}건의 실적을 반영했습니다 (기준일 {d} 주차 기준).": "Actuals filled for {n} of the Tasks shown (week of report date {d}).",
+    "조회한 Task 중 계획보다 실적이 뒤진 Task 가 없습니다 (기준일 {d} 주차 기준).": "No Task shown has actuals behind plan (week of report date {d}).",
+    "조회한 Task 중 {n}건의 실적을 계획 진척률로 올립니다 (기준일 {d} 주차 기준). 비어 있는 실제 시작 · 종료일도 채웁니다. 화면 자료에만 반영되고 [저장] 을 눌러야 기록됩니다.": "Raise the actuals of {n} of the Tasks shown to the planned progress (week of report date {d}). Empty actual start / end dates are filled too. This changes the screen data only; press [Save] to record it.",
     "⚠️ [{s}] 서브시스템의 WBS 를 바꿀 권한이 없습니다.": "⚠️ You are not allowed to change the WBS of [{s}].",
     "[{id} {name}] 에 넣은 실적({p}%)도 함께 지워집니다. 계속할까요?": "The actuals ({p}%) entered on [{id} {name}] will be deleted too. Continue?",
     "ℹ️ 실제 종료일을 넣었지만 실적이 {p}% 라 아직 완료가 아닙니다. 끝난 Task 면 실적을 100% 로 넣으세요.": "ℹ️ The actual end date is set, but progress is {p}%, so this Task is not finished yet. If it is done, set progress to 100%.",

@@ -4,7 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 사용자에게 알릴 것 (새 대화를 시작하면 먼저 사용자에게 말한다 — 끝나면 지움)
-- **PM Hub Cost 의 Light 색을 SimpleL 에 맞추기** (2026-12-29 사용자): 1.9.21 때 「SimpleL 색을 Cost 에 맞추고 이름만 Light」로 잘못 알아들어 SimpleL Light 를 Cost 값으로 바꿨었음. 사용자가 원한 것은 **SimpleL 색(예전 Urban Slate)이 기준이고 Cost 가 그것을 따르는 것**. 0.9.83 에서 SimpleL Light 를 되돌림(`themes.css` Light 블록). **Cost(`iosstar71/prjcost`)의 Light 는 아직 예전 값** — 사용자가 Cost 를 고칠 세션을 열 때 이 블록 값을 넘겨줄 것. Dark 를 어느 쪽 기준으로 할지는 사용자에게 물어볼 것
+- **PM Hub Cost 의 Light 색을 SimpleL 에 맞추기** (2026-12-29 사용자): 1.9.21 때 「SimpleL 색을 Cost 에 맞추고 이름만 Light」로 잘못 알아들어 SimpleL Light 를 Cost 값으로 바꿨었음. 사용자가 원한 것은 **SimpleL 색(예전 Urban Slate)이 기준이고 Cost 가 그것을 따르는 것**. 0.9.83 에서 SimpleL Light 를 되돌림(`themes.css` Light 블록). **Cost(`iosstar71/prjcost`)의 Light 는 아직 예전 값** — 사용자가 Cost 를 고칠 세션을 열 때 이 블록 값을 넘겨줄 것. **Dark 는 Cost 값이 기준으로 확정 (2026-12-30 사용자) — 바탕 · 카드 구분만 조금 크게: SimpleL `--bg #090B0F` · `--card #171B24` (`--header-bg` · `--hero-bg-from` · `--lvl-5-bg` 도 카드 값, 0.9.87). Cost 의 Dark 도 이 두 값으로 맞출 것** (prjcost 는 이 세션에서 고치지 않음)
 
 ## 지금 상태
 - **저작권 · 사용권 (2026-12-22 사용자)**: 저작권은 **개발자 개인(Iostar)** — 허락받은 사람 · 기관은 무상 자유 사용, 판매 · 재판매 · 대여 · 유상 배포 · 유상 서비스 금지. 계약서 `legal/LICENSE_ko.txt`(SimpleL — [법적 고지]에도 추가) · `workgroup/legal/LICENSE_ko.txt` 같은 글, 귀속 기록 · 증거 목록 · 사내 사용 확인서 문안은 `docs/legal/AUTHORSHIP_ko.md`(배포본에 넣지 않음). 다툼이 생기면 변호사 검토
@@ -156,7 +156,7 @@
 - 확인 방법: 바꾸기 전 `css_safety_net.js --save`, 바꾼 뒤 `--check` (1.9.22: 153 상태 × 3 테마 같음 — 성공 · 주의 · 위험을 Cost 값으로 맞춘 뒤에는 Dark 51 상태만 달라짐(의도), 테마 값이 바뀐 경우 저장 파일의 키 `|urban-slate` · `|electric` 을 새 이름으로 바꿔 비교)
 
 ## 선택된 메뉴 색 · 화면 전환 속도 (2026-12 사용자 지적, 1.9.23)
-- **선택된 메뉴 표준**: 1단 메뉴 = Light 주색 채움 · Dark 한 단계 밝은 칸 + 밑줄 · Pop 노랑 / 2단 서브메뉴 · 옆 메뉴 = Light · Dark 옅은 주색 바탕(`--primary-tint`) + 주색 글자 · Pop 분홍 밑줄. **검은 바탕 금지**
+- **선택된 메뉴 표준** (0.9.86 에 바뀜): 1단 메뉴 = Light 주색 채움 · Dark 한 단계 밝은 칸(`--sub`) + 밑줄 · Pop 노랑 / 2단 서브메뉴 = 세 테마 모두 바탕 없음 + 글자 + 안쪽 밑줄(Light · Dark 주색, Pop 분홍) / 옆 메뉴 = Light 옅은 주색 바탕(`--primary-tint`) · Dark `--sub` · Pop 연노랑 + 왼쪽 띠. **검은 바탕 금지**
 - 색은 `themes.css` 의 `/* @menu-standard */` 블록 한 곳 — `check_ui_debt.py` 가 다른 곳의 배경 · 글자색 규칙을 막고, E2E 가 세 테마의 실제 색을 봄. (되풀이된 원인: 세 파일 · 두 레이어에 규칙이 나뉘어 이기는 규칙이 패치마다 바뀜, 화면 비교 시험은 "지금 그대로"만 봐서 잘못된 모양도 통과)
 - **화면 전환 경로(탭 열기 · 테마 · 저장 표시)에서 지킬 것**: ⓪ `document.querySelectorAll` 로 문서 전체를 훑지 않음 — 숨은 WBS · Gantt 까지 훑어 가벼운 화면도 느려짐(1.9.25). 정해진 요소는 한 번 찾아 두기(`TabDom`), 범위를 좁혀 찾기 ① `innerText` · `offsetHeight` · `getBoundingClientRect` 같은 배치 읽기를 하지 않음(읽는 순간 전체 화면을 다시 계산 — 큰 WBS 에서 1초) ② 숨은 화면을 그리지 않음(열 때 그림 — `ScreenRender`) ③ 같은 비교 · 계산을 화면 조각마다 반복하지 않음
 - **정리 문서 `docs/PERF_GUIDE.md`** — 원인 · 기법 · 재는 법 · Cost 에 옮길 곳 (2026-12-09 사용자 요청)
@@ -195,9 +195,15 @@
   - 현황 · 새 주간보고 · 회의 · 산출물 일괄의 처음 대상 = 맨 위 조회 범위
   - 글자 대비: `node tools/tests/contrast_check.js [폴더]` — 세 테마 × 모든 화면, 4.5:1(큰 글자 3:1) 미만이 있으면 실패. 0.9.85 에 0 (주 색 바탕의 글자 = `--on-primary`, 서브시스템 배지 = 옅은 바탕 + `--text`). **버전을 마칠 때 click_all 과 함께 돌림**
   - 역할 × 목록 × 동작 330건 = 공통 사례 `saveRow` (두 판 저장 규칙 같은 결과)
-  - **남은 것 (사용자에게 물을 것)**: 보관 프로젝트를 관리자 · PM 만 보기(AUTH-07), 승인 결정 3가지(`PLAN_approval.md` 8장), 「PL 은 서브시스템 하나씩 보기」 설정을 둘지, Dark 색 기준(SimpleL · Cost), Cost Light 를 SimpleL 에 맞추기
+  - **남은 것 (사용자에게 물을 것)**: 보관 프로젝트를 관리자 · PM 만 보기(AUTH-07), 승인 결정(`PLAN_approval.md` 8장 — 지금 7가지), 「PL 은 서브시스템 하나씩 보기」 설정을 둘지, Cost Light · Dark 를 SimpleL 에 맞추기 (Dark 기준은 0.9.87 에 정함 — Cost 값 + 바탕 · 카드 구분)
 - **0.9.86 = 화면 표준 (2026-12-29 사용자 「다음해」 — 검토서 9 3 · 4장)**: 배너 한 줄 48(설명 「…」, 체크아웃 줄이 있으면 두 줄 한 가지 — `components.css` `.page-head`), 모든 목록 표 한 줄 · 머리글 34 = 클래스 `.list-table` 한 규칙(`grid-editor.css` 끝, 칸 안 입력 `--row-in` 33 — 새 목록 표는 이 클래스만 붙임), 상태 버튼은 필터 아래 둘째 줄(`style.css` `.filter-toolbar:has(.filter-chips)` — 필터 줄 마크업은 `lf-slot` · `filter-item` 을 바로 아래에), 메뉴 줄 38(Slate · Obsidian 같은 모양, 2단 = 글자 + 밑줄, 1단 이름 반복 없앰), 레벨 보기 말, 다운로드 메뉴 하나(`PageHead.groupIO` 는 다시 불러도 됨). 점검 `node tools/tests/layout_check.js [폴더] [--list]` — **버전을 마칠 때 click_all · contrast 와 함께**. 투입 인력 표(월별 MM 칸)는 목록 줄 기준에서 뺌(촘촘한 표)
-  - **남은 것**: 가중치 맞추기 창(검토서 5장 — 모양을 사용자에게 먼저 보임), 「PL 은 서브시스템 하나씩 보기」 설정(6장 — 둘지 사용자 결정)
+  - **남은 것**: 「PL 은 서브시스템 하나씩 보기」 설정(6장 — 둘지 사용자 결정) — 가중치 맞추기 창은 0.9.87 에 끝남
+- **0.9.87 = 가중치 맞추기 창 · 서버 로그 · 관리 프로그램 · Dark (2026-12-30 사용자 「0.9.87 진행해줘」)**:
+  - 가중치 맞추기 창(검토서 9 5장 · A12, 사용자 「니 제안대로」): 여는 것만으로는 고치지 않음 — 바뀔 단계 가중치(서브시스템 · 단계 · 지금 값 → 바뀔 값)와 전체 진척률 변화(계획 · 실적)를 먼저 보이고 [N건 맞추기] 를 누를 때만 적용. 범위 = 맨 위 조회 범위 + WBS 화면 필터(`Scope.match`), 고칠 수 없는 서브시스템은 따로 알림. 단계 연결 · Task 가중치 도구(빈 점수 채우기 · 모두 1.00 · 긴 Task)는 접어 둠. 계산 `WBSEngine.phaseWeightPlan` · `phasePlanTotals` (`phase-map.js`), 창 `WbsWeight.openTools` (`wbs-weight.js`)
+  - [계획 → 실적 채우기] 는 바뀔 건수를 먼저 묻고 [반영] 때만 고침 (`01_WBS.md` 남은 것)
+  - [Workgroup] 서버(요청서 v0.9.77 SRV · LOG · CLI 12건 + 더 찾은 것): 포트를 DB 보다 먼저 잡고 쓰고 있으면 이유 한 줄로 끝남(종료 코드 2), 관리 프로그램 [중지] = 신호 파일 `data/server.stop`(서버가 스스로 끝내며 기록, 8초 안에 안 끝나면 강제), 종료 신호(SIGTERM · Ctrl+Break) 기록, 오류가 이어지면 쉬며 다시. 로그 수준은 부르는 곳이 정함(감사 기록 · 자동 백업 실패 = ERROR, 로그인 실패 · 권한 없는 저장 = WARN + 실제 주소), 줄 모양 `[시각] 수준 글`, 접속 로그 한 줄 = 주소 · 멤버 · 요청 · 코드 · 크기 · 걸린 시간 · 프로젝트. 로그 이름 · 수준 규칙은 `server/admin_shared.py` 한 곳(관리 프로그램이 같은 파일을 읽음). 시작 안내에 초기 암호 그대로인 관리자(admin · admin2) 표시
+  - [Workgroup] 관리 프로그램: 서버 콘솔 출력을 `logs/startup_console.log` 에 남겨 바로 멈추면 원인을 보임, 로그는 끝에서부터 읽음(큰 파일), 이름 규칙에 맞지 않는 파일은 목록에서 뺌, cmd `logs --kind access --level WARN --follow --file`, 한글 표 칸 맞춤. 배치 파일은 CRLF(`.gitattributes` + 배포 도구가 다시 맞춤), `run_server.bat` 은 오류일 때만 창을 멈춤 · 묶음 Python 을 먼저
+  - Dark: Cost 값 기준 확정, 바탕 `#090B0F` · 카드 `#171B24` 로 구분만 조금 크게 (대비 1.09 → 1.14, 글자 대비는 그대로 통과)
 - **0.9.66 = 점검 목록 정리 (2026-12-29 사용자)**: 바깥에서 받은 점검 목록 31건 + 낮은 항목을 실제로 돌려 확인하고 고침. 결정 — 종료일 당일은 지연 아님(다음 날부터) · 지연 기준 0 은 계획보다 늦은 것만 · 산출물 차수를 줄일 때 건수를 보이고 확인 · 내부 번호는 다시 쓰지 않음(`ProjectContext.newId` · 서버 `new_project_id`). 프로젝트를 지워도 서버의 복원 지점 · 감사 기록은 남김(되살리기 · 증거)
 - **0.9.79 = 출시 전 오류 21건 (2026-12-29 사용자)**: `docs/check/08_출시전_오류목록.md` 모두 고침. 새 공통 — 숫자 읽기 `NumUtil`, 비율 글자 `Metrics.pctText`(0건이면 「-」), 접속 주소 `sso.client_ip`, 길이 확인 `common.fit`(말없이 자르지 않음)
 - **0.9.80 = 예전 이름 · 쓰지 않는 정의 정리 (2026-12-29 사용자)**: `ui-neo` 조건 · `neo-*` 이름을 하는 일의 이름으로, 쓰지 않는 CSS · 번역 · 함수 · 서버 설정 삭제. 다시 쌓이지 않게 `tools/check_unused.py`(구조 검사가 함께 돌림)가 0 이 아니면 실패. 새 프로젝트 설정의 처음 값은 `ProjectDefaults.config()` 한 곳

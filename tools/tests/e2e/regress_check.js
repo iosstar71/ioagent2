@@ -252,8 +252,16 @@ module.exports = async () => {
   await W("bulk fill changes only the Tasks shown and allowed", () => {
     const el = document.getElementById("wbsDomainFilter"), sysOf = f => { const b = new Map(wbsData.map(t => [t._uid, actual(t)])); f(); return [...new Set(wbsData.filter(t => t.isLeaf && b.get(t._uid) !== actual(t)).map(t => t.system))]; };
     GShell.go("tab-wbs"); const dom = [...el.options].map(o => o.value).filter(v => v !== "ALL").pop(); el.value = dom; projectConfig.reportDate = "2027-12-31"; rebuildAll();
-    const a = sysOf(() => fillActualFromPlan()); el.value = "ALL"; const mine = asPl(), b = sysOf(() => fillActualFromPlan());
+    const a = sysOf(() => fillActualFromPlan(false)); el.value = "ALL"; const mine = asPl(), b = sysOf(() => fillActualFromPlan(false));
     if (!a.length || a.some(s => WBSEngine.getSubsystemDomain(s) !== dom) || b.some(s => s !== mine)) return [dom, a, mine, b];
+  });
+  await W("bulk fill asks first with the count and changes nothing until its [반영] button", () => {
+    GShell.go("tab-wbs"); projectConfig.reportDate = "2027-12-31"; rebuildAll(); const before = wbsData.map(actual);
+    fillActualFromPlan(); const box = [...document.querySelectorAll(".modal, [role=dialog]")].find(m => /실적을 계획 진척률로 올립니다/.test(m.textContent));
+    const quiet = wbsData.every((t, i) => actual(t) === before[i]), n = Number((box?.textContent.match(/(\d+)건의 실적을/) || [])[1]);
+    [...(box?.querySelectorAll("button") || [])].find(x => x.textContent.trim() === "반영")?.click();
+    const changed = wbsData.filter((t, i) => t.isLeaf && actual(t) !== before[i]).length;   // 상위 줄은 다시 모아 계산되어 함께 바뀜
+    if (!box || !quiet || !(n > 0) || changed !== n) return [!!box, quiet, n, changed];
   });
   await W("progress lowered below 100% clears the actual end date", () => {
     const t = sample(x => x.aProg === 100 && x.aEnd); UiH.set("wbsData", at(t), "aProg", 60, "rebuildAll"); if (t.aEnd || !t.aStart) return actual(t);
