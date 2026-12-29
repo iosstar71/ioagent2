@@ -25,9 +25,11 @@ const GanttRenderer = {
     if (/^Y\d{4}$/.test(range || "")) return [`${range.slice(1)}-01-01`, `${range.slice(1)}-12-31`];
     if (range === "NEAR") {
       const base = this._date(reportDate || this._iso(new Date()));
-      const a = new Date(base), b = new Date(base);
-      a.setMonth(a.getMonth() - 6); b.setMonth(b.getMonth() + 6);
-      return [this._iso(a), this._iso(b)];
+      const move = n => {   // 없는 날짜(2월 31일)는 그 달의 마지막 날로
+        const y = base.getFullYear(), m = base.getMonth() + n;
+        return this._iso(new Date(y, m, Math.min(base.getDate(), new Date(y, m + 1, 0).getDate())));
+      };
+      return [move(-6), move(6)];
     }
     return null;
   },
@@ -43,16 +45,17 @@ const GanttRenderer = {
     return out;
   },
 
-  // 표시 단위별 머리글 열과 픽셀 환산 정보 (weekBase: 주차 번호를 세는 첫 날 — 보기 범위를 좁혀도 프로젝트 기준 N주차)
-  buildTimeline(scaleMode, startDate, endDate, holidays, weekBase) {
+  // 표시 단위별 머리글 열과 픽셀 환산 정보 (starts: 월 · 분기 칸이 시작하는 날들 — 칸마다 날 수가 달라 칸 안에서 비례로 놓음)
+  buildTimeline(scaleMode, startDate, endDate, holidays) {
     const cols = [];
     let origin, pxPerDay;
     if (scaleMode === "QUARTER") {
       origin = new Date(startDate.getFullYear(), Math.floor(startDate.getMonth() / 3) * 3, 1);
       const last = new Date(endDate.getFullYear(), Math.floor(endDate.getMonth() / 3) * 3 + 3, 0);
       const colW = 120;
-      const cur = new Date(origin);
+      const cur = new Date(origin), starts = [];
       while (cur <= last && cols.length < 200) {   // 안전 한도만 (50년)
+        starts.push(new Date(cur));
         const y = cur.getFullYear(), q = Math.floor(cur.getMonth() / 3) + 1;
         const qEnd = new Date(y, q * 3, 0);
         cols.push({
@@ -64,14 +67,16 @@ const GanttRenderer = {
       }
       const totalDays = Math.round((last - origin) / this.DAY_MS) + 1;
       const totalWidth = cols.length * colW;
-      return { cols, origin, pxPerDay: totalWidth / totalDays, totalWidth };
+      starts.push(cur);
+      return { cols, origin, pxPerDay: totalWidth / totalDays, totalWidth, starts, colW };
     }
     if (scaleMode === "MONTH") {
       origin = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
       const last = new Date(endDate.getFullYear(), endDate.getMonth() + 1, 0);
       const colW = 96;
-      const cur = new Date(origin);
+      const cur = new Date(origin), starts = [];
       while (cur <= last && cols.length < 600) {   // 안전 한도만 (50년)
+        starts.push(new Date(cur));
         const y = cur.getFullYear(), m = cur.getMonth() + 1;
         const mEnd = new Date(y, m, 0);
         cols.push({
@@ -84,7 +89,8 @@ const GanttRenderer = {
       const totalDays = Math.round((last - origin) / this.DAY_MS) + 1;
       const totalWidth = cols.length * colW;
       pxPerDay = totalWidth / totalDays;
-      return { cols, origin, pxPerDay, totalWidth };
+      starts.push(cur);
+      return { cols, origin, pxPerDay, totalWidth, starts, colW };
     }
     if (scaleMode === "WEEK") {
       const wsd = parseInt(projectConfig.weekStartDay, 10);
@@ -93,20 +99,16 @@ const GanttRenderer = {
       while (origin.getDay() !== target) origin.setDate(origin.getDate() - 1);
       const colW = 72;
       const cur = new Date(origin);
-      const base = new Date(weekBase && weekBase < origin ? weekBase : origin);
-      while (base.getDay() !== target) base.setDate(base.getDate() - 1);
-      let w = Math.round((origin - base) / this.DAY_MS / 7) + 1;
       while ((cur <= endDate || cols.length < 6) && cols.length < 1100) {   // 안전 한도만 (약 20년)
         const end = new Date(cur);
         end.setDate(end.getDate() + 6);
-        const iso = this._iso(cur);
+        const iso = this._iso(cur), w = WeekFmt.label(iso);   // 주차 표시는 다른 화면 · 보고서와 같은 설정(기본정보 > 주차 표시 방식)
         cols.push({
           width: colW, days: 7, band: I18N.tf("{y}년", { y: cur.getFullYear() }),
-          html: `<span class="gh-main u-fs-xs">${w}주차</span><span class="gh-sub">${String(cur.getMonth() + 1).padStart(2, "0")}/${String(cur.getDate()).padStart(2, "0")}(${WBSEngine.getDayOfWeekText(iso)})</span>`,
-          title: `${w}주차: ${iso} ~ ${this._iso(end)}`
+          html: `<span class="gh-main u-fs-xs">${escapeHtml(w)}</span><span class="gh-sub">${String(cur.getMonth() + 1).padStart(2, "0")}/${String(cur.getDate()).padStart(2, "0")}(${WBSEngine.getDayOfWeekText(iso)})</span>`,
+          title: `${w}: ${iso} ~ ${this._iso(end)}`
         });
         cur.setDate(cur.getDate() + 7);
-        w++;
       }
       pxPerDay = colW / 7;
       return { cols, origin, pxPerDay, totalWidth: cols.length * colW };
@@ -114,7 +116,7 @@ const GanttRenderer = {
     // DAY
     origin = new Date(startDate);
     const dayW = 26;
-    const totalDays = Math.max(30, Math.floor((endDate - startDate) / this.DAY_MS) + 1);
+    const totalDays = Math.max(30, Math.round((endDate - startDate) / this.DAY_MS) + 1);
     for (let i = 0; i < totalDays; i++) {
       const d = new Date(origin);
       d.setDate(d.getDate() + i);
@@ -132,9 +134,20 @@ const GanttRenderer = {
     return { cols, origin, pxPerDay: dayW, totalWidth: totalDays * dayW };
   },
 
+  // 그날이 시작하는 자리 (px) — 월 · 분기 단위는 그 칸의 날 수로 나눠, 7월 1일이 6월 칸에 걸치지 않게
   _x(tl, dateStr) {
+    const d = this._date(dateStr), st = tl.starts;
+    if (st && d >= st[0] && d < st[st.length - 1]) {
+      let i = Math.min(st.length - 2, Math.floor((d - st[0]) / this.DAY_MS / (tl.colW / tl.pxPerDay)));
+      while (d < st[i]) i--;
+      while (d >= st[i + 1]) i++;
+      return Math.round((i + (d - st[i]) / (st[i + 1] - st[i])) * tl.colW);
+    }
     return Math.round(((this._date(dateStr) - tl.origin) / this.DAY_MS) * tl.pxPerDay);
   },
+
+  // 그날이 끝나는 자리 (px) = 다음 날이 시작하는 자리
+  _xEnd(tl, dateStr) { return this._x(tl, DayUtil.addDays(dateStr, 1)); },
 
   _treeRow(html, level, extraStyle) {
     const row = document.createElement("div");
@@ -150,17 +163,17 @@ const GanttRenderer = {
   _progressBar(task, left, width, st) {
     const p = Math.max(0, Math.min(100, Number(task.pProg) || 0));
     const a = Math.max(0, Math.min(100, Number(task.aProg) || 0));
-    const late = st.code === "delayed" || a + 0.5 < p;
+    const late = st.code === "delayed", lack = a + 0.5 < p;   // 빨강은 지연 판정만 (WBS 표 · 현황과 같게), 계획보다 모자란 구간은 빗금으로
     const done = a >= 100;
     const wrap = document.createElement("div");
     wrap.className = "gantt-pbar" + (task.isLeaf ? "" : " summary") + (late ? " late" : "") + (done ? " done" : "");
     wrap.style.left = `${left}px`;
     wrap.style.width = `${width}px`;
-    wrap.title = `[${task.system}] ${task.name} (${task.pStart} ~ ${task.pEnd || task.pStart})\n계획: ${p}% | 실적: ${a}% | 상태: ${st.label}${late ? ` (계획보다 ${Math.round(p - a)}%p 부족)` : ""}`;
+    wrap.title = `[${task.system}] ${task.name} (${task.pStart} ~ ${task.pEnd || task.pStart})\n계획: ${p}% | 실적: ${a}% | 상태: ${st.label}${lack ? ` (계획보다 ${Math.round(p - a)}%p 부족)` : ""}`;
     wrap.innerHTML = `<i class="gp-fill" style="width:${a}%"></i>` +
-      (task.isLeaf && late ? `<i class="gp-gap" style="left:${a}%; width:${p - a}%"></i>` : "") +
+      (task.isLeaf && lack ? `<i class="gp-gap" style="left:${a}%; width:${p - a}%"></i>` : "") +
       (task.isLeaf && p > 0 && p < 100 ? `<i class="gp-mark" style="left:${p}%"></i>` : "") +
-      `<span class="gp-label">${a}%${task.isLeaf ? ` / 계획 ${p}%${late ? ` (−${Math.round(p - a)}%p)` : ""}` : ""}</span>`;
+      `<span class="gp-label">${a}%${task.isLeaf ? ` / 계획 ${p}%${lack ? ` (−${Math.round(p - a)}%p)` : ""}` : ""}</span>`;
     return wrap;
   },
 
@@ -198,16 +211,17 @@ const GanttRenderer = {
 
       const row = this._chartRow(tl);
       if (task.pStart) {
+        // 보기 범위보다 먼저 시작한 막대도 제자리(왼쪽 바깥)부터 그림 — 줄이 범위 밖을 잘라 보임. 0 에 맞추면 실적 % 위치가 틀어짐
         const pEnd = task.pEnd || task.pStart;
-        const left = Math.max(0, this._x(tl, task.pStart));
-        const width = Math.max(18, this._x(tl, pEnd) + Math.round(tl.pxPerDay) - left - 2);
+        const left = this._x(tl, task.pStart);
+        const width = Math.max(18, this._xEnd(tl, pEnd) - left - 2);
         const st = WBSEngine.getTaskStatus(task, projectConfig.reportDate);
         const isPoint = task.isLeaf && task.pStart === pEnd;
-        if (isPoint || (task.name || "").includes("마일스톤")) {
+        if (isPoint) {   // 하루짜리 Task 는 ◆
           const ms = document.createElement("div");
-          ms.className = "gantt-milestone";
+          ms.className = "gantt-milestone" + (st.code === "delayed" ? " late" : st.code === "completed" ? " done" : "");
           ms.style.left = `${left + 3}px`;
-          ms.title = `[마일스톤 Task] ${task.name} (${task.pStart})`;
+          ms.title = `[마일스톤 Task] ${task.name} (${task.pStart}) · ${st.label}`;
           row.appendChild(ms);
         } else {
           row.appendChild(this._progressBar(task, left, width, st));
@@ -215,19 +229,19 @@ const GanttRenderer = {
         if (predWarn.has(task)) {
           const dot = document.createElement("div");
           dot.className = "gantt-pred-dot";
-          dot.style.left = `${Math.max(0, left - 5)}px`;
+          dot.style.left = `${left < 0 ? left - 5 : Math.max(0, left - 5)}px`;
           dot.title = "⛓ " + WbsStatusView.tip(predWarn.get(task));
           row.appendChild(dot);
         }
         // 기준선: 계획 막대 아래 얇은 선 (기준선 확정 뒤에만 — modules/wbs/baseline.js)
         //  기준선 일정은 연한 막대, 기준선 종료 뒤로 밀린 기간은 빨간 막대 + "+N일"
         if (blShow && task.bStart && task.bEnd) {
-          const bl = document.createElement("div"), bx = Math.max(0, this._x(tl, task.bStart));
+          const bl = document.createElement("div"), bx = this._x(tl, task.bStart);
           const v = Baseline.varOf(task, projectConfig);
           const tip = I18N.tf("기준선 {s} ~ {e}", { s: task.bStart, e: task.bEnd }) + (v ? ` (${v > 0 ? "+" : ""}${v}${I18N.t("일")})` : "");
           bl.className = "gantt-bline";
           bl.style.left = `${bx}px`;
-          const bEndX = this._x(tl, task.bEnd) + Math.round(tl.pxPerDay);
+          const bEndX = this._xEnd(tl, task.bEnd);
           bl.style.width = `${Math.max(4, bEndX - bx - 2)}px`;
           bl.title = tip;
           row.appendChild(bl);
@@ -235,7 +249,7 @@ const GanttRenderer = {
             const sl = document.createElement("div");
             sl.className = "gantt-bslip";
             sl.style.left = `${bEndX - 2}px`;
-            sl.style.width = `${Math.max(3, this._x(tl, task.pEnd) + Math.round(tl.pxPerDay) - bEndX)}px`;
+            sl.style.width = `${Math.max(3, this._xEnd(tl, task.pEnd) - bEndX)}px`;
             sl.title = tip;
             sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
             row.appendChild(sl);
@@ -284,17 +298,22 @@ const GanttRenderer = {
 
   _isIso(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.trim()); },
 
-  // 프로젝트 기간 — 기준정보에 없으면 Task 날짜로
+  // 차트가 담을 기간 — 프로젝트 기간 + 그 밖으로 나간 Task · 기준선 · 마일스톤, 끝을 넘긴 기준일 (빼면 차트 밖에 그려져 보이지 않음)
   _projectRange(wbsData) {
     let minIso = this._isIso(projectConfig.projectStartDate) ? projectConfig.projectStartDate.trim() : "";
     let maxIso = this._isIso(projectConfig.projectEndDate) ? projectConfig.projectEndDate.trim() : "";
     (wbsData || []).forEach(t => {
       if (!t) return;
-      if (this._isIso(t.pStart) && (!minIso || t.pStart < minIso)) minIso = t.pStart;
-      if (this._isIso(t.pEnd) && (!maxIso || t.pEnd > maxIso)) maxIso = t.pEnd;
-      if (this._isIso(t.aStart) && (!minIso || t.aStart < minIso)) minIso = t.aStart;
-      if (this._isIso(t.aEnd) && (!maxIso || t.aEnd > maxIso)) maxIso = t.aEnd;
+      [t.pStart, t.aStart, t.bStart].forEach(d => { if (this._isIso(d) && (!minIso || d < minIso)) minIso = d; });
+      [t.pStart, t.pEnd, t.aEnd, t.bEnd].forEach(d => { if (this._isIso(d) && (!maxIso || d > maxIso)) maxIso = d; });
     });
+    (projectConfig.milestones || []).forEach(m => {
+      if (!m || !m.name || !this._isIso(m.date)) return;
+      if (!minIso || m.date < minIso) minIso = m.date;
+      if (!maxIso || m.date > maxIso) maxIso = m.date;
+    });
+    const rep = projectConfig.reportDate;
+    if (maxIso && this._isIso(rep) && rep > maxIso) maxIso = rep;
     const yr = new Date().getFullYear();
     const projStart = this._date(minIso || `${yr}-01-01`);
     const projEnd = this._date(maxIso && (!minIso || maxIso >= minIso) ? maxIso : `${yr}-12-31`);
@@ -387,6 +406,7 @@ const GanttRenderer = {
     const header = document.getElementById("ganttHeaderDays");
     const rows = document.getElementById("ganttRowsContainer");
     if (!tree || !header || !rows) return;
+    const topWas = tree.parentElement ? tree.parentElement.scrollTop : 0;
     tree.innerHTML = "";
     header.innerHTML = "";
     rows.innerHTML = "";
@@ -412,7 +432,7 @@ const GanttRenderer = {
     const startDate = win ? this._date(win[0]) : projStart;
     const endDate = win ? this._date(win[1]) : projEnd;
     const scaleMode = scalePick === "AUTO" ? this.autoScale(startDate, endDate) : scalePick;
-    const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays, projStart);
+    const tl = this.buildTimeline(scaleMode, startDate, endDate, holidays);
     this.lastScale = scaleMode;
     const viewKey = `${scaleMode}|${rangeSel ? rangeSel.value : "ALL"}`;   // 단위 · 범위를 바꾸면 다시 기준일로
     if (this._viewKey !== viewKey && tree.parentElement) delete tree.parentElement.dataset.userScrolled;
@@ -467,6 +487,9 @@ const GanttRenderer = {
           this._raf = requestAnimationFrame(() => { this._raf = 0; this._vdraw(); });
         }, { passive: true });
       }
+      // 줄을 비우면 스크롤이 맨 위로 가므로, 전체 높이를 먼저 잡고 보던 자리로 되돌린 뒤 그 줄을 그림
+      v.padB.forEach(p => { p.style.height = (filtered.length * 30) + "px"; });
+      v.wrap.scrollTop = topWas;
       this._vdraw(true);
     }
     if (tree.parentElement) tree.parentElement.classList.toggle("wbs-vbox", v.on);

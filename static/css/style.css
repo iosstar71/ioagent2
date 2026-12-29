@@ -606,6 +606,8 @@ tr.wbs-row-lvl-5 > td:first-child { box-shadow: inset 4px 0 0 var(--lvl-5-border
 .gantt-day-col.holiday { background: rgba(239, 68, 68, 0.12); color: var(--red-500); font-weight: bold; }
 .gantt-row { display: flex; height: 30px; border-bottom: 1px solid var(--line); position: relative; align-items: center; }
 .gantt-milestone { position: absolute; width: 13px; height: 13px; transform: rotate(45deg); background: var(--amber-500); top: 8px; border: 1px solid var(--amber-700); cursor: pointer; }
+.gantt-milestone.late { background: var(--bad); border-color: var(--bad); }
+.gantt-milestone.done { background: var(--ok); border-color: var(--ok); }
 .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; justify-content: center; align-items: center; }
 .modal { background: var(--card); border-radius: 8px; width: 550px; max-width: 90%; padding: 18px; border: 1px solid var(--line); }
 .storage-status-box {

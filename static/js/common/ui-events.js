@@ -17,6 +17,41 @@
 //
 //  ※ 이 파일은 다른 js 파일보다 먼저 로드합니다. (index.html 스크립트 목록 첫 줄)
 // =============================================================================
+// 날짜 칸에 자판으로 쓸 때: 브라우저는 월 · 일 · 연도 한 자리를 칠 때마다 "바뀜"을 알림 — 그때마다 저장하고 화면을 다시 그리면
+//  쓰던 칸이 사라져 "05" 만 쳐도 5월로 저장되고 나머지는 들어가지 않음(연도 첫 자리에서는 0002년). 다 쓰고 칸을 떠날 때(또는 Enter · 단축키) 한 번만 알림
+//  자판을 쓰지 않고 달력에서 고른 값은 그대로 바로 반영
+var DateTyping = {
+  _el: null, _from: "", _changed: false,
+  _isDate(el) { return !!el && el.tagName === "INPUT" && /^(date|month|week|time|datetime-local)$/.test(el.type); },
+  init() {
+    window.addEventListener("keydown", e => this._key(e), true);
+    window.addEventListener("change", e => {
+      if (!e.isTrusted || e.target !== this._el) return;
+      this._changed = true;
+      e.stopImmediatePropagation();
+    }, true);
+    window.addEventListener("focusout", e => { if (e.target === this._el) this.done(); }, true);
+  },
+  _key(e) {
+    if (["Control", "Shift", "Alt", "Meta", "Tab", "Escape"].indexOf(e.key) !== -1) return;   // Tab · Esc 는 칸을 떠날 때 처리
+    if (e.key === "Enter" || e.ctrlKey || e.metaKey || e.altKey) { if (e.target === this._el) this.done(); return; }
+    if (!this._isDate(e.target) || e.target === this._el) return;
+    this._el = e.target; this._from = e.target.value; this._changed = false;
+  },
+  // 다 썼음: 온전한 날짜(또는 모두 지움)면 "바뀜"을 한 번 알리고, 쓰다 만 날짜 · 있을 수 없는 연도면 원래 값으로
+  done() {
+    const el = this._el, changed = this._changed;
+    this._el = null;
+    if (!el) return;
+    const bad = el.validity.badInput || (/^date/.test(el.type) && el.value && !/^(19|20|21)\d\d-/.test(el.value));
+    if (bad) {
+      el.value = this._from;
+      showToast(I18N.t("⚠️ 날짜를 끝까지 쓰지 않았거나 연도가 맞지 않아 원래 값으로 되돌렸습니다."), "warning");
+    } else if (changed && el.value !== this._from) el.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+};
+window.DateTyping = DateTyping;
+
 var UiEvents = {
   TYPES: ["click", "change", "input", "keydown", "keyup", "keypress"],
 
@@ -28,6 +63,7 @@ var UiEvents = {
   init() {
     if (this._ready) return;
     this._ready = true;
+    DateTyping.init();
     this.TYPES.forEach(type => document.addEventListener(type, e => this.dispatch(type, e), false));
     window.addEventListener("unhandledrejection", e => this._failed(e.reason));   // 확인 창 · 타이머에서 시작한 작업
   },

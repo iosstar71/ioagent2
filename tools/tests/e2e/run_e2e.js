@@ -1888,6 +1888,21 @@ async function main() {
     // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
     const rg = await sx.evaluate(require("./regress_check.js"));
     Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));
+    // 날짜 칸을 실제 자판으로: 한 글자마다 저장 · 다시 그리기를 하면 쓰던 칸이 사라져 엉뚱한 날짜가 됨 → 칸을 떠날 때 한 번 (상세 패널 · 목록 표)
+    {
+      const out = {}, typed = async (sel, text, get) => {
+        await sx.locator(sel).first().focus(); await sx.keyboard.type(text, { delay: 30 }); const mid = await sx.evaluate(get);
+        await sx.keyboard.press("Tab"); await sx.keyboard.press("Tab"); await sx.waitForTimeout(250); return [mid, await sx.evaluate(get)];
+      };
+      const first = await sx.evaluate(() => { GShell.go("tab-wbs"); const i = wbsData.findIndex(t => t.isLeaf && t.pEnd); window.__d = wbsData[i]._uid; WbsDetail.open(i); return wbsData[i].pEnd; }); await sx.waitForTimeout(300);
+      const pEnd = () => wbsData.find(t => t._uid === window.__d).pEnd, box = '#neoDetail input[type=date][data-change-args*="pEnd"]';
+      out.panel = await typed(box, "05142028", pEnd);
+      out.half = await typed(box, "06150002", pEnd);
+      await sx.evaluate(() => { WbsDetail.close(); GShell.go("tab-voc"); }); await sx.waitForTimeout(300);
+      out.voc = await typed("#vocTableBody input[type=date], #vocTableBody .lz-ed-date", "07202028", () => vocData.filter(r => [r.regDate, r.dueDate, r.doneDate].includes("2028-07-20")).length);
+      check("Date cells typed on the keyboard: saved once when leaving the cell, an impossible year goes back to the old value",
+        JSON.stringify(out) === JSON.stringify({ panel: [first, "2028-05-14"], half: ["2028-05-14", "2028-05-14"], voc: [0, 1] }), JSON.stringify([first, out]));
+    }
     // WBS 편집을 무작위로 섞어도 번호 · 선행 · 실적 · 저장이 어긋나지 않는지 (자료를 바꾸므로 맨 끝)
     for (const seed of [5, 17]) {
       const fz = await sx.evaluate(require("./wbs_fuzz.js"), { seed, n: 80, ms: 12000 });

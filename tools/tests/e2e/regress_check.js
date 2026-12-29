@@ -194,6 +194,54 @@ module.exports = async () => {
     addSiblingTask(at(x)); await save(); const bad = l().filter(t => t.isLeaf && b.has(t._uid) && b.get(t._uid) !== [t.aAt, t.aBy, t._updBy].join()).map(t => t.id); if (bad.length) return bad;
   });
 
+  // Gantt · 기준선
+  const gantt = o => { const set = Object.assign({ ganttScaleFilter: "AUTO", ganttRangeFilter: "ALL", ganttDomainFilter: "ALL", ganttSubsystemFilter: "ALL", ganttMaxLevelFilter: "5" }, o); Object.keys(set).forEach(k => { document.getElementById(k).value = set[k]; }); renderGantt(); };
+  const gRow = t => { const b = document.querySelector(`#ganttTreeList [data-gid="${CSS.escape(t.id)}"]`); return document.querySelectorAll("#ganttRowsContainer .gantt-row")[[...document.querySelectorAll("#ganttTreeList .gantt-row")].indexOf(b.closest(".gantt-row"))]; };
+  const gCols = () => { const x0 = document.getElementById("ganttHeaderDays").getBoundingClientRect().left; return [...document.querySelectorAll("#ganttHeaderDays .gantt-day-col")].map(c => { const r = c.getBoundingClientRect(), m = c.title.match(/\d{4}-\d\d-\d\d/g); return { title: c.title, a: m[0], b: m[1] || m[0], x: r.left - x0, w: r.width }; }); };
+  const px = (el, k) => parseFloat(el.style[k]);
+  GShell.go("tab-gantt"); await wait(200);
+  await W("splitting Tasks after the baseline keeps the baseline plan · actual % and the slipped days", () => {
+    Baseline.clear(wbsData, projectConfig); Baseline.confirm(wbsData, projectConfig, "a", "b", projectConfig.reportDate); rebuildAll();
+    const m = () => { const r = Baseline.summary(wbsData, projectConfig); return [r.plan, r.actual, r.shifted, r.added].join(); }, b = m(), first = sample(t => t.aProg > 0), d = [first.bStart, first.bEnd].join();
+    for (let k = 0; k < 12; k++) addChildTask(at(sample(t => t.bHist && t.aProg > 0)));
+    if (m() !== b || [first.bStart, first.bEnd].join() !== d) return [b, m(), d, first.bEnd];
+    const c = wbsData[at(first) + 1]; c.pEnd = DayUtil.addDays(c.pEnd, 7); rebuildAll(); const r = Baseline.summary(wbsData, projectConfig); if (r.shifted !== 1) return r;
+  });
+  await W("Excel upload with a row put in between: Tasks whose number moved keep their own key and baseline", async () => {
+    Baseline.clear(wbsData, projectConfig); Baseline.confirm(wbsData, projectConfig, "a", "b", projectConfig.reportDate); rebuildAll();
+    const t = sample(x => x.bHist), i = at(t), own = new Map(wbsData.filter(x => x.isLeaf).map(x => [x._uid, JSON.stringify(x.bHist || 0)]));
+    const file = cp(wbsData); file.splice(i, 0, Object.assign(cp(t), { name: "엑셀에서 끼운 줄", _uid: "x" }));
+    const pre = t.id.slice(0, t.id.lastIndexOf(".") + 1); let n = 0; file.forEach(x => { if (x.level === t.level && x.id.startsWith(pre)) x.id = pre + (++n); });
+    const sh = ExcelSync.sheetRows("wbs", file); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows: (sh.rows || sh).map(r => (r.cells || r).slice()) }], silent: true });
+    const bad = wbsData.filter(x => x.isLeaf && (x.name === "엑셀에서 끼운 줄" ? x.bHist : own.get(x._uid) !== JSON.stringify(x.bHist || 0))).map(x => [x.id, x.name, x._uid]); if (bad.length || wbsData.length !== file.length) return bad;
+  });
+  await W("Gantt: every bar starts inside the month · quarter · week it belongs to", () => {
+    const bad = []; ["QUARTER", "MONTH", "WEEK"].forEach(u => { gantt({ ganttScaleFilter: u }); const cs = gCols(); wbsData.filter(t => t.pStart && t.pEnd > t.pStart).forEach(t => { const x = px(gRow(t).querySelector(".gantt-pbar"), "left"), c = cs.find(k => t.pStart >= k.a && t.pStart <= k.b); if (x < c.x - 1 || x >= c.x + c.w) bad.push([u, t.id, t.pStart, x, c.x]); }); });
+    if (bad.length) return bad.slice(0, 4);
+  });
+  await W("Gantt: week names are the ones the other screens use, also when a Task starts before the project", () => {
+    const L = wbsData.filter(t => t.isLeaf)[0]; L.pStart = DayUtil.addDays(projectConfig.projectStartDate, -25); rebuildAll(); gantt({ ganttScaleFilter: "WEEK" }); const r = projectConfig.reportDate, c = gCols().find(k => r >= k.a && r <= k.b);
+    if (!c.title.startsWith(WeekFmt.label(c.a) + ":")) return [c.title, WeekFmt.label(c.a)];
+  });
+  await W("Gantt: a bar is red only when the Task is delayed; a one-day Task shows its state too; a long Task named 마일스톤 stays a bar", () => {
+    const L = wbsData.filter(t => t.isLeaf && t.pStart && t.pEnd > t.pStart); L[0].name = "마일스톤 관리 체계 수립"; L[1].pEnd = L[1].pStart; L[1].aProg = 0; L[1].aEnd = ""; rebuildAll(); gantt();
+    const bad = wbsData.filter(t => t.pStart).filter(t => { const b = gRow(t).querySelector(".gantt-pbar, .gantt-milestone"); return !b || b.classList.contains("late") !== (WBSEngine.getTaskStatus(t, projectConfig.reportDate).code === "delayed"); }).map(t => [t.id, t.status, t.pProg, t.aProg]);
+    if (bad.length || !gRow(L[0]).querySelector(".gantt-pbar") || !gRow(L[1]).querySelector(".gantt-milestone")) return bad;
+  });
+  await W("Gantt: in a narrowed range a bar keeps its whole length (the actual % sits at the right day), nothing is drawn for a period outside it", () => {
+    const L = wbsData.filter(t => t.isLeaf), a = L[0], b = L[3]; Object.assign(a, { pStart: "2027-01-04", pEnd: "2027-07-30", aProg: 50, aEnd: "" }); Object.assign(b, { pStart: "2027-01-04", pEnd: "2027-01-20", aEnd: "2027-08-10" }); projectConfig.reportDate = "2027-12-10"; rebuildAll(); gantt({ ganttRangeFilter: "NEAR" });
+    const w = 208 / 7 * 72, x = gRow(a).querySelector(".gantt-pbar"), y = gRow(b).querySelector(".gantt-pbar"); if (Math.abs(px(x, "width") - w) > 4 || px(y, "left") + px(y, "width") > 0) return [px(x, "left"), px(x, "width"), w, px(y, "left"), px(y, "width")];
+  });
+  await W("Gantt: milestones and the report date outside the project period are still on the chart", () => {
+    projectConfig.milestones = (projectConfig.milestones || []).concat([{ name: "늦은MS", date: "2028-06-30", scope: "ALL" }, { name: "이른MS", date: "2026-06-05", scope: "ALL" }]); projectConfig.reportDate = "2028-08-10"; rebuildAll(); gantt();
+    const w = px(document.getElementById("ganttHeaderDays"), "width"), ms = [...document.querySelectorAll(".gantt-pm-milestone")].filter(m => /늦은MS|이른MS/.test(m.title)).map(m => px(m, "left") + 7); if (ms.length !== 2 || ms.some(x => x < 0 || x > w) || !document.querySelector(".gantt-report-line")) return [w, ms];
+  });
+  await W("Gantt over 200 rows: redrawing keeps the place that was being looked at", async () => {
+    const base = wbsData.filter(t => t.system === wbsData.find(x => x.level === 1 && x.system !== wbsData[0].system).system).map(cp); for (let k = 0; k < 8; k++) base.forEach(t => wbsData.push(Object.assign(cp(t), { _uid: `z${k}${t._uid}`, id: t.id.replace(/^\d+/, 20 + k) }))); rebuildAll(); gantt();
+    const w = document.querySelector(".gantt-wrapper"); w.scrollTop = 4000; await wait(150); renderGantt(); await wait(150); if (!GanttRenderer._v.on || w.scrollTop !== 4000) return [GanttRenderer._v.on, w.scrollTop];
+  });
+  gantt();
+
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

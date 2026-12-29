@@ -1405,6 +1405,12 @@ async function lockScenarios() {
     const bState = await B.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, ro: document.getElementById("tab-wbs").classList.contains("lk-readonly"), text: document.querySelector("#tab-wbs .lk-bar").textContent }));
     check("Workgroup: A checks out W1 (free → mine, header badge); B sees '편집 중' and the W1 screen is read-only",
       free === "free" && aState.st === "mine" && aState.badge.includes("W1") && bState.st === "other" && bState.ro && bState.text.includes("가작업"), JSON.stringify({ free, aState, bState }));
+    // 다른 사람이 잡고 있을 때 PM 이 기준선을 확정하면 그 서브시스템만 기준선 없이 저장됨 → 확정 자체를 막음
+    const blk = await adm.evaluate(async () => {
+      closePromptDialog(false); const o = window.openPromptDialog, t = window.showToast; let asked = false, msg = ""; window.openPromptDialog = () => { asked = true; }; window.showToast = m => { msg = m; };
+      try { await BaselineUI.confirm(); } finally { window.openPromptDialog = o; window.showToast = t; } return { asked, msg };
+    });
+    check("Workgroup: the baseline cannot be confirmed while someone else has a subsystem checked out", !blk.asked && blk.msg.includes("W1(가작업)"), JSON.stringify(blk));
     // B 가 (모르고) 고친 뒤 저장 → 막힘 → 보류
     const ids = await A.evaluate(() => wbsData.filter(t => t.system === "W1" && t.isLeaf).slice(0, 2).map(t => t.id));
     await B.evaluate(id => { wbsData.find(t => t.id === id).name += "_B"; SyncManager.save(["wbsData"]); }, ids[0]);

@@ -38,7 +38,7 @@ var BaselineUI = {
           <option value="first"${projectConfig.baselineCompare !== "last" ? " selected" : ""}>최초 기준선</option>
           <option value="last"${projectConfig.baselineCompare === "last" ? " selected" : ""}>직전 기준선</option>
         </select>
-        ${s.has ? `<span class="bl-sum">${this.sumText(s)}</span>` : `<span class="u-c-muted u-fs-sm">${I18N.t("아직 기준선이 없습니다. 계획 일정이 정해지면 [기준선 확정] 을 누르세요.")}</span>`}
+        ${s.has ? `<span class="bl-sum">${this.sumHtml(s)}</span>` : `<span class="u-c-muted u-fs-sm">${I18N.t("아직 기준선이 없습니다. 계획 일정이 정해지면 [기준선 확정] 을 누르세요.")}</span>`}
         ${this.draftHtml()}
       </div>
       ${Baseline.all(projectConfig).length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>작성일</th><th>작성한 사람</th><th>사유</th><th>상태</th><th>확정 · 반려</th><th>비교</th></tr></thead><tbody>
@@ -47,16 +47,28 @@ var BaselineUI = {
           <td class="u-tc">${cur && cur.no === b.no ? "✔" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
     I18N.translateTree(box);
   },
-  sumText(s) {
+  _sumParts(s) {
     const v = s.endVar > 0 ? `+${s.endVar}` : String(s.endVar);
-    return I18N.tf("기준선 {no} 대비 종료 예정 {v}일 · 밀린 Task {n}건{a}", { no: s.no, v, n: s.shifted, a: s.added ? " · " + I18N.tf("기준선 후 추가 {k}건", { k: s.added }) : "" })
-      + (s.plan !== undefined && s.plan !== null ? " · " + this.progText(s) : "");
+    return [I18N.tf("기준선 {no} 대비 종료 예정 {v}일 · 밀린 Task {n}건", { no: s.no, v, n: s.shifted }), s.added ? I18N.tf("기준선 후 추가 {k}건", { k: s.added }) : "",
+      s.plan !== undefined && s.plan !== null ? this.progText(s) : ""].filter(Boolean);
   },
+  sumText(s) { return this._sumParts(s).join(" · "); },   // 보고서 파일
+  // 화면은 조각마다 <span> — 한 줄로 이으면 영어 화면에서 앞 틀이 뒤 글까지 삼켜 섞여 나옴
+  sumHtml(s) { return this._sumParts(s).map(x => `<span>${escapeHtml(x)}</span>`).join(" · "); },
   // 기준선 대비 진척 (T1): 기준선 일정 · 가중치로 잰 계획 · 실적 · SPI (실적 ÷ 계획)
   progText(s) { return I18N.tf("기준선 계획 {p}% · 실적 {a}% (SPI {s})", { p: s.plan, a: s.actual, s: s.spi === null || s.spi === undefined ? "-" : s.spi.toFixed(2) }); },
   confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경안 올리기"); },
-  confirm() {
+  // 다른 사람이 체크아웃한 서브시스템이 있으면 막음 — 그 서브시스템의 Task 만 기준선 없이 저장돼 기준선 계획 · 실적 % 가 틀리게 됨
+  async confirm() {
     if (!this.canEdit()) return;
+    if (typeof LockManager !== "undefined" && LockManager.active()) {   // debt-ok: Workgroup 에만 있는 체크아웃
+      await LockManager.refresh(true);
+      const held = [...new Set(wbsData.map(t => t.system))].filter(s => LockManager.byOther(s));
+      if (held.length) return showToast(I18N.tf("⛔ 다른 사람이 체크아웃 중인 서브시스템이 있어 기준선을 확정할 수 없습니다: {s} — 체크인한 뒤 다시 누르세요.", { s: held.map(x => `${x}(${LockManager.who(LockManager.holder(x))})`).join(", ") }), "warning");
+    }
+    this._confirm();
+  },
+  _confirm() {
     const re = Baseline.list(projectConfig).length > 0, solo = this.solo();
     const leaves = wbsData.filter(t => t.isLeaf && t.pStart && t.pEnd).length;
     if (!leaves) return showToast("⚠️ 계획 시작 · 종료일이 있는 Task 가 없어 기준선을 확정할 수 없습니다.", "warning");
@@ -107,7 +119,7 @@ var BaselineUI = {
     box.innerHTML = `<span class="gl-key"><i class="gl-plan"></i>${I18N.t("계획 (실적 채움)")}</span>
       <span class="gl-key"><i class="gl-base"></i>${I18N.t("기준선")}</span><span class="gl-key"><i class="gl-slip"></i>${I18N.t("기준선보다 밀린 기간")}</span>
       <span class="gl-key"><i class="gl-pred"></i>${I18N.t("선행 경고")}</span>
-      <span class="gl-sum">${s.has ? escapeHtml(this.sumText(s)) : I18N.t("기준선 없음")}</span>
+      <span class="gl-sum">${s.has ? this.sumHtml(s) : I18N.t("기준선 없음")}</span>
       ${this.draftHtml()}
       ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${escapeHtml(this.confirmLabel(l))}</button>` : ""}
       ${ed && l.length ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 지우기")}</button>` : ""}`;

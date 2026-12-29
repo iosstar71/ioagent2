@@ -131,9 +131,15 @@ Object.assign(ExcelSync, {
     const idOf = r => String((kind === "subsystems" ? r.name : r.id) || ""), named = kind === "wbs" || kind === "deliverables";
     const now = ["config", "users"].includes(kind) ? [] : (io && DataRegistry.get(io.data)) || [];
     now.filter(Boolean).forEach(r => { const k = idOf(r); if (k) byId.set(k, (byId.get(k) || []).concat(r)); });
+    //  파일에서 줄을 넣거나 지워 번호가 밀린 WBS · 산출물은 서브시스템 + 이름이 하나뿐인 행으로 찾음 — 고유 키 · 연결 · 기준선이 끊기거나 옆 Task 로 옮겨 가지 않게
+    const byName = new Map(), nameOf = r => `${r.system || ""}\u0001${String(r.name || "").trim()}`;
+    if (named) now.filter(r => r && r.name).forEach(r => byName.set(nameOf(r), byName.has(nameOf(r)) ? null : r));
     const same = (row, raw) => {
       const list = (byId.get(idOf(row)) || []).filter(r => !used.has(r) && (!named || !("name" in raw) || r.name === row.name));
-      return list.length > 1 ? list.find(r => r.system === row.system) : list[0];
+      const hit = list.length > 1 ? list.find(r => r.system === row.system) : list[0];
+      if (hit || !named || !("name" in raw)) return hit;
+      const moved = byName.get(nameOf(row));
+      return moved && !used.has(moved) ? moved : undefined;
     };
     return (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap);

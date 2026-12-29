@@ -516,6 +516,17 @@ function eq(name, got, want) {
     E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
     const m1 = B3.measure(d3, pc, pc.reportDate);
     eq("measure: plan slip + reweight + Task added later don't move the baseline plan; current plan does", [m1.plan, m1.cur.plan !== m0.cur.plan], [m0.plan, true]);
+    // 확정 뒤 하위로 나눔: 기준선은 나누기 전 Task 에 남아 있음 — 기준선 계획 · 실적은 그대로, 하위도 그 기준선과 비교
+    d3.splice(3, 0, { id: "1.1.1.1", level: 4, system: "A", pStart: "2026-03-01", pEnd: "2026-03-15", aProg: 50 }, { id: "1.1.1.2", level: 4, system: "A", pStart: "2026-03-16", pEnd: "2026-04-30", aProg: 50 });
+    E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
+    const m2 = B3.measure(d3, pc, pc.reportDate), sm = B3.summary(d3, pc);
+    eq("measure: splitting a Task after the baseline keeps the baseline plan and actual; the parts compare with the Task they came from",
+      [m2.plan, m2.actual, d3[2].bEnd, d3[3].bEnd, d3[4].bEnd, sm.shifted, sm.added], [m1.plan, m1.actual, "2026-03-20", "2026-03-20", "2026-03-20", 1, 1]);
+    d3.splice(3, 2); E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
+    // 번호가 밀린 자료(엑셀에 줄을 끼움): 고유 키가 있는 행은 자기 기준선, 새 행은 옆 Task 의 기준선을 받지 않음
+    const nw = [{ id: "1.1", system: "A" }, { id: "1.2", system: "A", _uid: "a" }, { id: "1.3", system: "A" }];
+    B3.carry([{ id: "1.1", system: "A", _uid: "a", bHist: { 1: ["x"] } }, { id: "1.3", system: "A", _uid: "c", bHist: { 1: ["z"] } }], nw);
+    eq("carry: by row key first; the number only when the old row is gone", nw.map(r => r.bHist && r.bHist[1][0]), [undefined, "x", "z"]);
     eq("baseline stores score and upper weights; draft not used", [d3[2].bHist[1].length, d3[1].bW[1], B3.all(pc)[0].sysW.A], [3, 50, 1]);
   }
   B.clear(data, cfg);

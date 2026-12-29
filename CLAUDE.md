@@ -65,7 +65,8 @@
 | 시험에서만 쓰는 도움 함수 | `tools/tests/e2e/test_kit.js` (`TestKit`) — 프로그램 소스에 두지 않음 |
 | 단계별 진척표 묶음 · 요구사항별 진척 (모든 유형) | 묶음 `WBSEngine.phaseGroups` · 가중 평균 `leafProgress` (`phase-map.js`), 상태 `Metrics.reqProgress`, 화면 · 스냅샷 `modules/progress/req-progress.js` (`ReqProgress`), 단계별 표 `phase-matrix.js` |
 | VOC 판정 · 단계 · 결함 집계 | `Metrics` (`VOC_JUDGE` `VOC_STAGES` `defectStats` …), 목록 · 등록 `modules/requirement/req-voc.js` (`ListTable` `VocRules`), 현황 그리기 `modules/progress/voc-board.js` |
-| 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline`), 화면 `baseline-ui.js` (`BaselineUI`) |
+| 날짜 칸 자판 입력 (다 쓰고 떠날 때 한 번 저장 — 모든 화면 공통) | `common/ui-events.js` (`DateTyping`) |
+| 기준선 | 계산 `modules/wbs/baseline.js` (`Baseline` — 확정 뒤 나눈 Task 는 `splitFrom`), 화면 `baseline-ui.js` (`BaselineUI`) |
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
 | 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js` (중간 시점 자료 + 1년 시나리오 `_act` · `_fut` · `_from`), 시점 자르기 `core/sample-timeline.js` (`SampleTimeline.at` — 착수 · 중간 · 완료), 담긴 경우 `tools/tests/sample_coverage.js` · 제조 샘플 JSON 파일(앱 밖, 1,000줄) `tools/make_mfg_sample.js` → `make_mfg_sample_app.js` |

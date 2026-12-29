@@ -40,12 +40,28 @@ var Baseline = {
     return no;
   },
 
+  // 확정한 뒤 하위로 나눈 Task: 기준선 일정(bHist)은 나누기 전 Task 에 남아 있으므로, 새로 생긴 하위 → 그 일정을 가진 가장 가까운 상위
+  //  이것이 없으면 나눈 Task 의 기준선이 통째로 사라져 기준선 계획 · 실적 % 와 밀린 일수가 달라짐
+  splitFrom(rows, no) {
+    const own = t => t.bHist && t.bHist[no], out = new Map();
+    const heads = new Map(rows.filter(t => !t.isLeaf && own(t)).map(t => [String(t.id), t]));
+    if (heads.size) rows.forEach(t => {
+      if (!t.isLeaf || own(t)) return;
+      const id = String(t.id);
+      for (let k = id.lastIndexOf("."); k > 0; k = id.lastIndexOf(".", k - 1)) {
+        const u = heads.get(id.slice(0, k));
+        if (u) { out.set(t, u); return; }
+      }
+    });
+    return out;
+  },
+
   // bStart · bEnd 채우기 (Leaf = bHist, 상위 = 하위의 가장 이른 시작 · 가장 늦은 종료). rollup 끝에서 부름
   annotate(data, cfg, desc) {
-    const b = this.current(cfg);
+    const b = this.current(cfg), split = b ? this.splitFrom((data || []).filter(Boolean), b.no) : new Map();
     (data || []).forEach(t => {
       if (!t) return;
-      const h = b && t.isLeaf && t.bHist && t.bHist[b.no];
+      const src = split.get(t) || t, h = b && t.isLeaf && src.bHist && src.bHist[b.no];
       if (h) { t.bStart = h[0]; t.bEnd = h[1]; } else { delete t.bStart; delete t.bEnd; }
     });
     if (!b) return;
@@ -101,6 +117,13 @@ var Baseline = {
       if (t.bW && t.bW[b.no] !== undefined) s.weight = t.bW[b.no];
       return s;
     });
+    // 확정 뒤 나눈 Task: 하위들을 나누기 전 Task 한 건(기준선 일정 · 점수, 하위 실적의 가중 평균)으로 묶어 잼
+    const parts = new Map();
+    this.splitFrom(rows, b.no).forEach((u, leaf) => { if (!parts.has(u)) parts.set(u, []); parts.get(u).push(leaf); });
+    parts.forEach((list, u) => {
+      const h = u.bHist[b.no], s = shadow[rows.indexOf(list[0])];
+      Object.assign(s, { pStart: h[0], pEnd: h[1], weight: 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(list).a });
+    });
     WBSEngine.markLeafNodes(shadow);
     shadow.forEach(s => { if (s.isLeaf && !s.pStart) { s.weightScore = 0; s.weight = 0; } });   // 기준선 뒤에 더한 Task
     WBSEngine.calculatePlanProgress(shadow, rep || cfg.reportDate);
@@ -112,10 +135,11 @@ var Baseline = {
   // 엑셀 업로드 · 자료 관리로 행을 바꿀 때: 같은 서브시스템 · 같은 WBS ID 의 기준선을 이어 받음
   //  (기준선은 PM 이 확정하는 것이라 지금 자료에 있는 기준선이 우선)
   carry(oldRows, newRows) {
-    const key = t => `${t.system}\u0001${t.id}`;
+    //  번호로 이어 받는 것은 그 번호의 예전 행이 새 자료에 (다른 번호로도) 없을 때만 — 줄을 끼워 넣어 번호가 밀리면 옆 Task 의 기준선이 붙음
+    const key = t => `${t.system}\u0001${t.id}`, here = new Set((newRows || []).filter(t => t && t._uid).map(t => t._uid));
     ["bHist", "bW"].forEach(f => {
       const byUid = new Map((oldRows || []).filter(t => t && t._uid && t[f]).map(t => [t._uid, t[f]]));
-      const byKey = new Map((oldRows || []).filter(t => t && t[f]).map(t => [key(t), t[f]]));
+      const byKey = new Map((oldRows || []).filter(t => t && t[f] && !here.has(t._uid)).map(t => [key(t), t[f]]));
       (newRows || []).forEach(t => {
         if (!t) return;
         const hist = (t._uid && byUid.has(t._uid)) ? byUid.get(t._uid) : byKey.get(key(t));
