@@ -27,7 +27,7 @@ KINDS = {
     "DOWNLOAD": "다운로드",
     "DOWNLOAD_BLOCKED": "다운로드 거부",
     "LOGIN_FAIL": "로그인 실패 연속",
-    "PASSWORD": "암호 초기화",
+    "PASSWORD": "암호 초기화 · 지정",
     "PERMISSION": "권한 · 다운로드 제한 변경",
     "MEMBER": "멤버 추가 · 삭제",
     "BASELINE": "기준선 변경",
@@ -170,9 +170,21 @@ def diff_events(key, before, after, pid):
                     ch.append("다운로드 " + ("금지" if n.get("noDownload") else "허용"))
                 if ch:
                     out.append(("PERMISSION", k, " · ".join(ch)))
-            if (bm.get(k) or {}).get("pwdHash") and am.get(k) is not None and not (am.get(k) or {}).get("pwdHash"):
-                out.append(("PASSWORD", k, "기본 암호(1234)로 초기화"))
+            p = pwd_event(bm.get(k), am.get(k))
+            if p:
+                out.append(("PASSWORD", k, p))
     return out
+
+
+def pwd_event(before, after):
+    """관리자 · PM 이 바꾼 암호 (초기화 · 임시 암호 지정) — 계정 하나에 한 건 (프로젝트마다 남기지 않음)"""
+    if after is None or not before:
+        return ""
+    if before.get("pwdHash") and not after.get("pwdHash"):
+        return "기본 암호(1234)로 초기화"
+    if after.get("pwdHash") and after.get("pwdHash") != before.get("pwdHash") and after.get("pwdTemp"):
+        return "임시 암호 지정"
+    return ""
 
 
 # ---- 다운로드 제한 ----

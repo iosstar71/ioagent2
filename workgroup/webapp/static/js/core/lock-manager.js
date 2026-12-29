@@ -72,8 +72,14 @@ var LockManager = {
     if (!got.length) return false;
     if (opts.reload !== false) await this.syncParts(got);
     if (opts.snapshot !== false) BackupHistoryManager.createBackupSnapshot(`체크아웃(${got.join("+")})`, got.length === 1 ? got[0] : "ALL", false);
-    if (!opts.quiet) showToast(`📝 ${got.join(", ")} 체크아웃 — 최신 자료로 편집을 시작합니다. 끝나면 [✅ 체크인]을 누르세요. (${Features.lockHours()}시간 동안 활동이 없으면 자동 해제)`);
+    if (!opts.quiet) showToast(I18N.tf("📝 {s} 체크아웃 — 최신 자료로 편집을 시작합니다. 끝나면 [✅ 체크인]을 누르세요.", { s: got.join(", ") }) + " " + this.expiryText());
     return got.length === systems.length;
+  },
+
+  // 자동 해제 안내 — 기본은 풀지 않음 (app.ini [lock] lock_hours = 0)
+  expiryText() {
+    const h = Features.lockHours();
+    return h ? I18N.tf("({h}시간 동안 활동이 없으면 자동 해제)", { h }) : I18N.t("(체크인할 때까지 유지 — 로그아웃 · 전환해도 풀리지 않음)");
   },
 
   // ---- 체크인 (잠금 해제) — 저장하지 않은 변경이 있으면 저장하고 / 버리고 고름 (따로 「체크아웃 취소」 단추 없음) ----
@@ -143,7 +149,7 @@ var LockManager = {
     if (!res.ok) { showToast("⚠️ 최신 자료를 받지 못했습니다: " + (res.error || "")); return; }
     if (Array.isArray(res.data.wbsData)) WbsRef.take(res.data);   // 다른 서브시스템 요약(_ref)은 표에 넣지 않음
     const holds = this.readHold();
-    const compare = [];
+    const compare = [], fresh = [];
     this.KEYS.forEach(k => {
       const server = Partition.split(k, res.data[k] || []);
       const cur = Partition.split(k, DataRegistry.get(k));
@@ -156,13 +162,17 @@ var LockManager = {
         const canon = v => Partition.canon(k, v || []);
         const myDirty = canon(mv) !== canon(bv);
         const theirs = canon(sv) !== canon(bv);
-        if (!myDirty) DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), { [p]: sv === undefined ? null : sv }));
+        if (!myDirty) { DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), { [p]: sv === undefined ? null : sv })); fresh.push([k, p, rev]); }
         else if (theirs && canon(sv) !== canon(mv)) compare.push({ k, p, base: bv || [], theirs: sv || [], mine: mv || [] });
         this._setPartBase(k, p, sv, rev);
       });
     });
     if (compare.length) await this.openCompare(compare);
     SyncManager.afterDataApplied(this.KEYS, true);
+    // 비교 기준 = 화면이 다시 계산한 뒤의 값 (서버 원본으로 두면 조회만 해도 「저장하지 않은 변경」이 됨)
+    const now = {};
+    fresh.forEach(([k, p, rev]) => { const m = now[k] || (now[k] = Partition.split(k, DataRegistry.get(k))); this._setPartBase(k, p, m.get(p), rev); });
+    SyncManager.updateIndicators();
   },
 
   // ---- 저장이 막혔을 때 (서버 423) ----
@@ -479,7 +489,7 @@ var LockManager = {
       if (note) note.textContent = "";
       return;
     }
-    if (note) note.textContent = `방식: ${Features.lockMode() === "required" ? "체크아웃해야 저장" : "남이 잡은 것만 막음"} · 유효 ${Features.lockHours()}시간 (활동하면 연장) · 기준 ${this.serverTime || "-"} (자동으로 새로고침하지 않음 — [🔄])`;
+    if (note) note.textContent = [I18N.t(Features.lockMode() === "required" ? "방식: 체크아웃해야 저장" : "방식: 남이 잡은 것만 막음"), this.expiryText(), I18N.tf("기준 {t} (자동으로 새로고침하지 않음 — [🔄])", { t: this.serverTime || "-" })].join(" · ");
     const subs = getAllSubsystemNames();
     body.innerHTML = subs.map(s => {
       const h = this.holder(s);

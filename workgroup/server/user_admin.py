@@ -12,6 +12,7 @@ from .logger import write_server_log
 from . import audit, db
 from .permission import PERM, is_sys_admin, normalize_role
 from .settings import DB_LOCK, DEFAULT_PROJECT, WHOLE
+from .session import Sessions
 from .store import Store
 
 SECOND_ADMIN = {"empNo": "admin2", "name": "관리자2", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "시스템 총괄관리자",
@@ -200,11 +201,17 @@ def api_save(h, req):
     admin = h._require_user(roles={"SYS_ADMIN"}, req=req)
     before = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
     save_user(admin, req)
+    if req.get("pwdReset"):
+        Sessions.drop_user(str(req.get("empNo") or "").strip())   # 초기화한 사람의 다른 로그인은 끊음
     after = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
     for pid in sorted(set(((before or {}).get("projectRoles") or {})) | set(((after or {}).get("projectRoles") or {}))):
         for kind, target, detail in audit.diff_events("projectUsers", [before] if before else [], [after] if after else [], pid):
-            audit.by(h, admin, kind, target, detail, pid)
-    if before is None or bool(before.get("role") == "SYS_ADMIN") != bool(req.get("sysAdmin")):
+            if kind != "PASSWORD":   # 암호는 계정 하나에 한 건 — 아래
+                audit.by(h, admin, kind, target, detail, pid)
+    pwd = audit.pwd_event(before, after)
+    if pwd:
+        audit.by(h, admin, "PASSWORD", str(req.get("empNo") or ""), pwd, "")
+    if before is None or is_sys_admin(before) != bool(req.get("sysAdmin")):
         audit.by(h, admin, "PERMISSION" if before else "MEMBER", str(req.get("empNo") or ""), ("새 계정" if before is None else "") + (" · 관리자" if req.get("sysAdmin") else ""), "")
     h._send_json(200, dict(list_all(), ok=True))
 

@@ -21,7 +21,7 @@ from .settings import (
     dataset_keys,
 )
 from .common import AuthError, EMP_NO_RE, MANAGER_ROLES, USER_SELF_FIELDS, dkey, fit, now_str, to_int
-from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
+from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd, weak_pwd
 from .permission import (
     _ids as link_ids,
     split_groups,
@@ -890,6 +890,7 @@ class Store:
                 return None  # 마지막 프로젝트에서 빠지면 계정 삭제
             return dict(stored, projectRoles=pr)
         row = dict(incoming)
+        row.pop("otherProjects", None)   # 보기용 건수 (project_users_view) — 저장하지 않음
         own = str(part).lower() == str(user.get("empNo", "")).lower()
         if stored_admin and not is_admin:
             return "BLOCK:관리자 계정은 관리자만 고칩니다"
@@ -928,12 +929,14 @@ class Store:
         if (reset or is_client_hash(incoming_pwd)) and manager and not is_admin and not own \
                 and [k for k in Store._clean_project_roles((stored or {}).get("projectRoles")) if k != pid]:
             return "BLOCK:다른 프로젝트에도 참여하는 멤버라 암호는 관리자만 바꿉니다"
+        if is_client_hash(incoming_pwd) and weak_pwd(incoming_pwd) and not reset:
+            return "BLOCK:추측하기 쉬운 암호는 사용할 수 없습니다"
         if reset:
             row["pwdHash"] = ""  # 관리자/PM 암호 초기화 → 기본값(1234), 다음 멤버 선택 시 변경 필수
             row["pwdTemp"] = False
         elif manager and is_client_hash(incoming_pwd):
-            row["pwdHash"] = make_pwd_record(incoming_pwd)  # 관리자가 지정한 임시 암호
-            row["pwdTemp"] = True
+            row["pwdHash"] = make_pwd_record(incoming_pwd)  # 관리자가 지정한 임시 암호 (본인 암호면 임시가 아님)
+            row["pwdTemp"] = not own
         else:
             row["pwdHash"] = (stored or {}).get("pwdHash", "")
             row["pwdTemp"] = bool((stored or {}).get("pwdTemp", False))
@@ -1222,6 +1225,8 @@ class Store:
                 for u in users or []:
                     if isinstance(u.get("projectRoles"), dict) and pid in u["projectRoles"]:
                         u["projectRoles"].pop(pid)
+                        key = u["empNo"]   # 판(rev)도 올림 — 화면이 가진 예전 판으로 덮어쓰지 않게
+                        revs[key] = {"rev": int((revs.get(key) or {}).get("rev", 0)) + 1, "by": "delete-project", "at": now_str()}
                         changed = True
                 if changed:
                     cls._write_dataset(cur, "projectUsers", users, revs, "delete-project")
@@ -1238,6 +1243,8 @@ class Store:
         pwd = str(new_user.get("pwdHash", "")).lower()
         if not is_client_hash(pwd) or hmac.compare_digest(pwd, DEFAULT_PWD_HASH):
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)
+        if weak_pwd(pwd):
+            raise AuthError("추측하기 쉬운 암호는 사용할 수 없습니다.", 400)
         row = {
             "empNo": emp,
             "name": fit(new_user.get("name"), 50, "이름") or emp,
@@ -1280,6 +1287,8 @@ class Store:
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)
         if hmac.compare_digest(new_hash, DEFAULT_PWD_HASH) or hmac.compare_digest(new_hash, str(old_hash or "").lower()):
             raise AuthError("초기 암호나 현재 암호와 다른 새 암호를 입력하세요.", 400)
+        if weak_pwd(new_hash):
+            raise AuthError("추측하기 쉬운 암호는 사용할 수 없습니다.", 400)
         with DB_LOCK:
             conn = cls.connect()
             try:

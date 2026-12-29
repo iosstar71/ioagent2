@@ -7,7 +7,7 @@
 
   규칙 (conf/app.ini [lock])
     lock_mode = required : 서브시스템 자료는 내가 체크아웃해야 저장 / advisory : 남이 잡은 것만 막음 / off : 사용 안 함
-    lock_hours = 4       : 유효 시간. 그 사람이 저장 · 불러오기 · 잠금 조회를 할 때마다 다시 연장
+    lock_hours = 0       : 0 = 자동으로 풀지 않음(기본 — 체크인 · 강제 해제로만). 숫자면 유효 시간 — 그 사람이 저장 · 불러오기 · 잠금 조회를 할 때마다 다시 연장
   주기 신호(heartbeat) 없음 — 만료는 누군가 요청할 때 계산(lazy). 백그라운드 작업도 없음.
 
   API (POST)
@@ -100,12 +100,19 @@ def active(cur, pid):
     return out
 
 
+NEVER_SEC = 100 * 365 * 86400   # lock_hours = 0: 사실상 끝없음 (표의 EXPIRES 칸 모양은 그대로)
+
+
+def _until():
+    hours = settings()["hours"]
+    return time.time() + (hours * 3600 if hours > 0 else NEVER_SEC)
+
+
 def touch(cur, user, pid):
     """이 사용자가 활동함 → 그 사람의 잠금 유효 시간 연장"""
     _schema(cur)
-    hours = settings()["hours"]
     cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND lower(EMP_NO) = lower(?) AND EXPIRES >= ?",
-                (now_str(), time.time() + hours * 3600, pid, user["empNo"], time.time()))
+                (now_str(), _until(), pid, user["empNo"], time.time()))
 
 
 def listing(cur, pid, with_log=True):
@@ -217,7 +224,7 @@ def api_checkout(h, req):
     def go(cur):
         locks = active(cur, pid)
         got, taken, denied = [], [], []
-        exp = time.time() + settings()["hours"] * 3600
+        exp = _until()
         for s in scopes:
             if not can_take(info, s):
                 denied.append(s)

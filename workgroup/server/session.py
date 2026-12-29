@@ -74,6 +74,13 @@ class Sessions:
         with cls._lock:
             cls._items.pop(token or "", None)
 
+    @classmethod
+    def drop_user(cls, emp, keep=None):
+        """암호를 바꾸거나 초기화하면 그 사람의 다른 로그인을 모두 끊음 (keep: 지금 이 창의 토큰은 남김)"""
+        key = str(emp or "").lower()
+        with cls._lock:
+            cls._items = {t: x for t, x in cls._items.items() if t == keep or str(x.get("empNo", "")).lower() != key}
+
 
 class LoginThrottle:
     """멤버 ID별 연속 실패 5회 시 60초간 멤버 선택/암호 변경 차단 (무차별 대입 방지)"""

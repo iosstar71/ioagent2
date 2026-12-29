@@ -370,7 +370,8 @@ function addNewProjectUser() {
 
 // 그 멤버가 함께 참여하는 다른 프로젝트들
 function otherProjectsOf(u) {
-  return Object.keys((ProjectContext.findAny(u.empNo) || u).projectRoles || {}).filter(p => p !== ProjectContext.current);
+  const known = Object.keys((ProjectContext.findAny(u.empNo) || u).projectRoles || {}).filter(p => p !== ProjectContext.current);
+  return known.length ? known : Array.from({ length: Number(u.otherProjects) || 0 }, (_, i) => "#" + (i + 1));   // Workgroup: 서버가 건수만 보냄
 }
 // 암호는 계정 하나에 하나 — 관리자 계정과 다른 프로젝트에도 참여하는 멤버의 암호는 관리자만 바꿈 (서버 store._save 와 같은 규칙)
 function mayResetPassword(u) {
@@ -394,24 +395,32 @@ async function updateProjectUserPassword(idx) {
     return;
   }
   u.pwdHash = await AuthManager.storedHash(await AuthManager.hashPassword(input.value));
-  u.pwdTemp = true; // 관리자가 지정한 임시 암호 → 멤버가 첫 멤버 선택 때 변경
+  u.pwdTemp = !ProjectManager.isMe(u); // 관리자가 지정한 임시 암호 → 멤버가 첫 멤버 선택 때 변경 (본인 암호는 임시가 아님)
   u.pwdAt = AuthManager.pwdStamp();
   input.value = "";
   persistChanges();
-  showToast(`[${u.name}(${u.empNo})] 인력의 암호가 변경되었습니다. (저장 버튼을 눌러 반영하세요)`);
+  if (await savePasswordNow(u)) showToast(I18N.tf("🔑 [{n}] 의 암호를 바꾸고 저장했습니다. 다음 로그인 때 새 암호로 바꾸게 됩니다.", { n: `${u.name}(${u.empNo})` }));
+}
+
+// 암호 변경 · 초기화는 누르면 바로 저장 — 그 사람 한 줄만 (다른 미저장 변경은 그대로 둠)
+async function savePasswordNow(u) {
+  const r = await SyncManager.save(["projectUsers"], { notify: false, onlyParts: { projectUsers: new Set([u.empNo]) } });
+  if (r && (r.ok || r.nothing) && !(r.blocked > 0)) return true;
+  showToast(I18N.t("⚠️ 암호를 저장하지 못했습니다. 저장 상태를 확인한 뒤 다시 하세요."), "warning");
+  return false;
 }
 
 // 멤버별 암호 초기화 (초기 암호: 1234)
 function resetProjectUserPassword(idx) {
   const u = projectUsers[idx];
   if (!u || !mayResetPassword(u)) return;
-  openConfirmDialog(`[${u.name}(${u.empNo})] 멤버의 암호를 초기값(1234)으로 초기화하시겠습니까?`, () => {
+  openConfirmDialog(`[${u.name}(${u.empNo})] 멤버의 암호를 초기값(1234)으로 초기화하시겠습니까?`, async () => {
     u.pwdHash = "";
     u.pwdTemp = false;
     u.pwdReset = true;
     u.pwdAt = AuthManager.pwdStamp();
     persistChanges();
-    showToast(`🔄 [${u.name}(${u.empNo})] 암호가 1234 로 초기화되었습니다. (저장 버튼을 눌러 반영하세요)`);
+    if (await savePasswordNow(u)) showToast(I18N.tf("🔄 [{n}] 의 암호를 1234 로 초기화하고 저장했습니다.", { n: `${u.name}(${u.empNo})` }));
   }, { ok: "암호 초기화", kind: "warn" });
 }
 

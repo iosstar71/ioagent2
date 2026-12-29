@@ -168,15 +168,18 @@ var AppBoot = {
   },
 
   // 작업자 선택 성공 후 호출 (DB 서버 모드: 서버 데이터 로드)
-  async afterLogin() {
+  // same: 같은 사람이 잠금 · 만료 뒤 다시 들어옴 — 작성 중 주간보고를 그대로 둠
+  async afterLogin(opts = {}) {
     if (!(await ProjectManager.afterLogin())) return;
     if (SyncManager.needsLoad()) {
       const r = await SyncManager.initialLoad();
       if (r && r.cancelled) return AuthManager.openLogin(I18N.t("📂 프로젝트 열기를 취소했습니다"), I18N.t("다른 프로젝트를 고르거나 다시 로그인하세요."));
     }
     // 작업자 권한에 맞는 주간보고 작성 단위로 초기화 (일반: 담당 서브시스템 / PM: 통합)
-    WeeklyReportManager.scope = null;
-    WeeklyReportManager.currentWeekReport = null;
+    if (!opts.same) {
+      WeeklyReportManager.scope = null;
+      WeeklyReportManager.currentWeekReport = null;
+    }
     if (document.getElementById("tab-weekly-report").classList.contains("active")) WeeklyReportManager.init();
     if (Migrate.project()) {
       rebuildAll();

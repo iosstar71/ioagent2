@@ -29,7 +29,7 @@ var AuthManager = {
   ROLE_DESCS: {
     SYS_ADMIN: "👑 관리자 (전체 메뉴·시스템설정)",
     PM: "🛡️ 프로젝트 관리자 (프로젝트 설정·자료 관리·전체 데이터) — 수행사 PMO 포함",
-    PMO: "🏛️ PMO (고객 PMO — 전체 조회 · 회의 · 공지, 자료는 고치지 않음)",
+    PMO: "🏛️ PMO (고객 PMO — 전체 조회 · 회의 · 공지 · 투입 인력 · 기준선 변경 확정, 그 밖의 자료는 고치지 않음)",
     LEAD: "⭐ PL (담당 서브시스템 — 담당을 ALL 로 지정하면 프로젝트 전체)",
     MEMBER: "👤 멤버 (대표 개발자 — 담당 서브시스템 데이터)",
     VIEWER: "👁️ 조회 (일반 개발자 · 현업 · 경영진 — 담당 서브시스템만 봄, 담당 ALL = 전체)"
@@ -220,9 +220,10 @@ var AuthManager = {
     if (!fresh) return false;
     // 역할 · 담당은 이 프로젝트의 참여 정보(projectRoles)로 — 로그인 때와 같은 _buildSessionUser (계정 기본값으로 되돌리지 않음)
     const eff = this._buildSessionUser(fresh);
-    const changed = (eff.role !== this.currentUser.role) || (eff.subsystem !== this.currentUser.subsystem) || (eff.name !== this.currentUser.name) || (eff.dept !== this.currentUser.dept);
+    // 계정을 지우면 서버가 다음 요청에서 로그인을 끝냄 (refresh_user → 401)
+    const changed = ["role", "subsystem", "name", "dept", "noDownload"].some(k => eff[k] !== this.currentUser[k]);
     this.currentUser = Object.assign({}, this.currentUser, {
-      name: eff.name, role: eff.role, subsystem: eff.subsystem, dept: eff.dept, lang: this.currentUser.lang || eff.lang
+      name: eff.name, role: eff.role, subsystem: eff.subsystem, dept: eff.dept, noDownload: eff.noDownload, lang: this.currentUser.lang || eff.lang
     });
     if (changed) {
       this._saveSession();
@@ -259,13 +260,10 @@ var AuthManager = {
     return !allowed || allowed.indexOf(this.normalizeRole(role)) !== -1;
   },
 
+  // 쓸 수 있는 역할 안내는 권한 표(TAB_POLICY)에서 — 문구를 따로 적지 않음
   getTabMeta(tabId) {
-    const metas = {
-      "tab-config": { name: "⚙️ Admin", reqRoleLabel: "관리자(SYS_ADMIN)", defaultEmpNo: "admin" },
-      "tab-master": { name: "🗂️ 프로젝트 설정", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" },
-      "tab-staffing": { name: "👥 투입 인력", reqRoleLabel: "프로젝트 관리자(PM) 또는 관리자(SYS_ADMIN)", defaultEmpNo: "pm" }
-    };
-    return metas[tabId] || { name: "관리 메뉴", reqRoleLabel: "관리자", defaultEmpNo: "admin" };
+    const names = { "tab-config": "⚙️ Admin", "tab-master": "🗂️ 프로젝트 설정", "tab-staffing": "👥 투입 인력" };
+    return { name: I18N.t(names[tabId] || "관리 메뉴"), reqRoleLabel: (this.TAB_POLICY[tabId] || ["SYS_ADMIN"]).map(r => this.roleLabel(r)).join(" · ") };
   },
 
   // ---------------------------------------------------------------------------
@@ -309,6 +307,7 @@ var AuthManager = {
           return;
         }
         ServerBackend.setToken("");
+        if (me.ok && me.user && me.user.mustChangePassword) return this.openLogin(I18N.t("🔑 암호가 초기화되었습니다"), I18N.t("암호가 초기화되었습니다. 다시 로그인한 뒤 새 암호로 바꾸세요."));
       }
       this.openLogin();
       return;
@@ -343,14 +342,22 @@ var AuthManager = {
     this.sessionAuthenticated = false;
     this.pwdVerified = false;
     this._saveSession();
+    this._serverLogout();   // 잠근 뒤 새로고침해도 이전 사람으로 들어가지 않게 — 화면의 편집은 그대로 (같은 사람이 열면 이어 씀)
     this.openLogin(
       isIdle ? "⏱️ 자리 비움 자동 잠금" : "🔒 화면 잠금 / 계정 전환",
       isIdle ? "일정 시간 동안 입력이 없어 자동 잠금되었습니다. 다시 멤버를 선택하세요." : "계속 작업하거나 다른 계정으로 전환하려면 멤버를 선택하세요."
     );
   },
 
+  // 서버 로그인 끝내기 (계정이 브라우저에 있는 SimpleL 은 할 일 없음)
+  _serverLogout() {
+    if (SyncManager.backend().accountsInBrowser || !ServerBackend.token) return;
+    ServerBackend.request("/api/auth/logout", {});
+    ServerBackend.setToken("");
+  },
+
   onServerAuthExpired() {
-    if (this._expiredNotified) return;
+    if (this._expiredNotified || !this.sessionAuthenticated) return;   // 잠근 화면에서 온 응답은 만료가 아님
     this._expiredNotified = true;
     this.sessionAuthenticated = false;
     ServerBackend.setToken("");
@@ -458,7 +465,7 @@ var AuthManager = {
     if (project) { try { AppStore.setItem(this.LOGIN_PROJECT_KEY, project); } catch (e) {} }
     const pwdVerified = !idOnly;
     if (result.mustChange) {
-      this._forced = { user: result.user, lang, landing, oldPwd: pwd, project, pwdVerified };
+      this._forced = { user: result.user, lang, landing, oldHash: await this.hashPassword(pwd), project, pwdVerified };   // 원문은 남기지 않음
       this.showPwdChange(true, true);
       return;
     }
@@ -471,10 +478,12 @@ var AuthManager = {
     if (opts.lang) next.lang = opts.lang;
     this.pwdVerified = !!opts.pwdVerified;
 
+    // 다른 사람 · 다른 프로젝트로 들어가면 = 시스템을 새로 여는 것: 저장하지 않은 변경은 이전 사람의 것이라 버림 (묻고 나서)
+    const other = prev && prev.toLowerCase() !== String(next.empNo).toLowerCase();
+    if ((other || (prev && opts.project && opts.project !== ProjectContext.current)) && !(await this._confirmSwitch())) return;
+
     // 고른 프로젝트가 지금 화면의 프로젝트와 다르면: 그 프로젝트로 바꿔 다시 불러옴
     if (opts.project && opts.project !== ProjectContext.current) {
-      const ok = prev ? await this._flushBeforeSwitch() : true;
-      if (!ok) return;
       ProjectManager._switching = true;
       this.currentUser = next;
       this.sessionAuthenticated = true;
@@ -486,10 +495,8 @@ var AuthManager = {
       return;
     }
 
-    // 이미 다른 계정으로 작업 중이었다면: 미저장 변경 처리 후 화면을 다시 불러옴 (권한 재적용)
-    if (prev && prev.toLowerCase() !== String(next.empNo).toLowerCase()) {
-      const ok = await this._flushBeforeSwitch();
-      if (!ok) return;
+    // 이미 다른 계정으로 작업 중이었다면: 화면을 다시 불러옴 (권한 재적용)
+    if (other) {
       this.currentUser = next;
       this.sessionAuthenticated = true;
       this._saveSession();
@@ -512,7 +519,7 @@ var AuthManager = {
     I18N.setLanguage(next.lang || "ko");
     if (opts.lang) this._rememberUserLang(next.empNo, opts.lang);
 
-    await AppBoot.afterLogin();
+    await AppBoot.afterLogin({ same: !!prev });
 
     let landing = opts.landing;
     try {
@@ -526,20 +533,18 @@ var AuthManager = {
     }
   },
 
-  // 계정 전환 전 미저장 변경 처리
-  async _flushBeforeSwitch() {
+  // 전환 전 확인 — 저장은 이전 사람이 해야 하므로 여기서 하지 않음 (새 로그인으로 저장하면 이름 · 권한이 바뀜)
+  // [취소]: 새 로그인을 버리고 잠금 화면에 남음 → 이전 사람이 다시 들어와 저장할 수 있음
+  async _confirmSwitch() {
     if (!SyncManager.isDirty()) return true;
-    const choice = await SyncUI.ask("계정 전환", `저장하지 않은 변경 ${SyncManager.dirtyCount()}건이 있습니다.`, [
-      { id: "save", label: "💾 저장 후 전환", cls: "btn-primary" },
-      { id: "discard", label: "↩️ 저장하지 않고 전환", cls: "btn-danger" },
-      { id: "cancel", label: "취소", cls: "btn-secondary" }
+    const choice = await SyncUI.ask(I18N.t("멤버 전환"), I18N.tf("저장하지 않은 변경 {n}건이 있습니다. 전환하려면 먼저 저장을 하세요. 아니면 변경 데이터가 버려집니다.", { n: SyncManager.dirtyCount() }), [
+      { id: "discard", label: I18N.t("버리고 전환"), cls: "btn-danger" },
+      { id: "cancel", label: I18N.t("취소"), cls: "btn-secondary" }
     ]);
-    if (choice === "cancel") return false;
-    if (choice === "save") {
-      const r = await SyncManager.save(null, { notify: false });
-      return !!(r.ok || r.nothing);
-    }
-    return true;
+    if (choice === "discard") return true;
+    this._serverLogout();
+    this._err("lockErrorMessage", I18N.t("ℹ️ 전환하지 않았습니다. 이전 멤버로 다시 들어와 저장하세요."));
+    return false;
   },
 
   // 작업자 언어 설정 저장 (본인 계정)
@@ -555,14 +560,17 @@ var AuthManager = {
     const v = id => (document.getElementById(id) ? document.getElementById(id).value : "");
     const empNo = v("pcEmpNo").trim();
     const oldPwd = v("pcOldPwd"), n1 = v("pcNewPwd"), n2 = v("pcNewPwd2");
-    if (!empNo || !oldPwd || !n1 || !n2) return this._err("pcErrorMessage", "모든 항목을 입력하세요.");
+    const same = this._forced && String(this._forced.user.empNo).toLowerCase() === empNo.toLowerCase();
+    if (!empNo || (!oldPwd && !same) || !n1 || !n2) return this._err("pcErrorMessage", "모든 항목을 입력하세요.");
     const rule = this.validateNewPassword(n1, empNo);
     if (rule) return this._err("pcErrorMessage", rule);
     if (n1 !== n2) return this._err("pcErrorMessage", "새 암호와 확인 입력이 일치하지 않습니다.");
-    if (n1 === oldPwd) return this._err("pcErrorMessage", "현재 암호와 다른 암호를 입력하세요.");
+    const oldHash = oldPwd ? await this.hashPassword(oldPwd) : this._forced.oldHash, newHash = await this.hashPassword(n1);   // 강제 변경: 방금 넣은 암호(해시)로
+    if (newHash === oldHash) return this._err("pcErrorMessage", "현재 암호와 다른 암호를 입력하세요.");
     // 로그인 약속: 현재 암호 확인 · 새 암호 저장은 서버 역할 (SimpleL JS 서버 · Workgroup /api/auth/change-password)
-    const res = await SyncManager.backend().changePassword(empNo, await this.hashPassword(oldPwd), await this.hashPassword(n1));
+    const res = await SyncManager.backend().changePassword(empNo, oldHash, newHash);
     if (!res.ok) return this._err("pcErrorMessage", res.error);
+    ["pcOldPwd", "pcNewPwd", "pcNewPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
     this._applyAccounts(res);
     const forced = this._forced;
     this._forced = null;
@@ -572,6 +580,7 @@ var AuthManager = {
       await this._completeLogin(user, { lang: forced.lang, landing: forced.landing, project: forced.project, pwdVerified: true });
       return;
     }
+    if (forced) this._serverLogout();   // 다른 ID 의 암호를 바꿨으면 처음 로그인(암호 변경 필요)한 토큰은 버림
     showToast(`🔑 [${empNo}] 암호가 변경되었습니다. 새 암호로 멤버를 선택하세요.`);
     const emp = document.getElementById("inputSecurityEmpNo");
     if (emp) emp.value = empNo;
@@ -587,6 +596,7 @@ var AuthManager = {
     const n2 = document.getElementById("cfgConfirmPassword").value;
     if (!cur || !n1 || !n2) return showToast("모든 암호 필드를 입력해주세요.");
     if (n1 !== n2) return showToast("새 암호와 확인 입력이 일치하지 않습니다.");
+    if (n1 === cur) return showToast(I18N.t("현재 암호와 다른 암호를 입력하세요."));
     const me = this.getCurrentUser();
     const rule = this.validateNewPassword(n1, me.empNo);
     if (rule) return showToast(rule);

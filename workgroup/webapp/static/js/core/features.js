@@ -15,7 +15,7 @@ var Features = {
     return !!this.DEFAULTS[name];
   },
   lockMode() { const l = this.cfg().lock; return l && l.mode ? l.mode : "off"; },
-  lockHours() { const l = this.cfg().lock; return l && l.hours ? l.hours : 4; },
+  lockHours() { const l = this.cfg().lock; return l && l.hours > 0 ? l.hours : 0; },   // 0 = 자동으로 풀지 않음
   // 꺼진 기능 안내 문구 (화면 공통)
   offText(name) { return `${this.LABELS[name] || name} 기능은 Workgroup 판에서 쓰지 않습니다. (Enterprise 판 예정)`; }
 };

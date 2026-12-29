@@ -296,6 +296,8 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         if not Store.get_project(src):
             raise AuthError("복사할 프로젝트를 찾을 수 없습니다.", 404)
         copied, skipped = Store.copy_users(info, src, info["projectId"], req.get("empNos"))
+        if copied:
+            audit.by(self, info, "MEMBER", ", ".join(str(x) for x in copied)[:200], f"다른 프로젝트({src})에서 복사", info["projectId"])
         write_server_log(f"[PROJECT] Users copied {src} -> {info['projectId']}: {len(copied)} by {info['empNo']}")
         self._send_json(200, {"ok": True, "copied": copied, "skipped": skipped})
 
@@ -362,14 +364,15 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         emp = str(req.get("empNo", "")).strip()
         if not emp:
             raise AuthError("멤버 ID를 입력하세요.", 400)
-        self._local_password_only(emp)
+        # 현재 암호를 먼저 확인 — 회사 로그인을 켠 때 관리자 계정만 다른 답을 받아 드러나지 않게 (없는 ID 도 같은 답)
         LoginThrottle.check(emp)
-        try:
-            Store.change_password(emp, str(req.get("oldHash", "")), str(req.get("newHash", "")))
-        except AuthError:
+        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == emp.lower()), None)
+        if not row or not verify_pwd(row.get("pwdHash"), str(req.get("oldHash", ""))):
             LoginThrottle.fail(emp)
-            raise
-        LoginThrottle.ok(emp)
+            raise AuthError("현재 암호가 일치하지 않습니다.", 403)
+        self._local_password_only(emp)
+        self._change_password(emp, req)
+        Sessions.drop_user(emp)   # 다른 PC 에 남은 로그인도 끊음
         write_server_log(f"[AUTH] Password changed (login screen): {emp}")
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
@@ -383,6 +386,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise AuthError("멤버 ID를 입력하세요.", 400)
         LoginThrottle.check(emp)
         Store.self_reset_password(emp)
+        Sessions.drop_user(emp)
         audit.write("PASSWORD", emp, audit.ip_of(self), "", emp, "멤버 선택 화면에서 기본 암호(1234)로 초기화")
         write_server_log(f"[AUTH] Password reset to default (login screen, no auth): {emp}")
         self._send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
@@ -391,8 +395,20 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         """로그인한 뒤 내 암호 바꾸기"""
         info = self._require_user(allow_must_change=True)
         self._local_password_only(info["empNo"])
-        Store.change_password(info["empNo"], str(req.get("oldHash", "")), str(req.get("newHash", "")))
+        self._change_password(info["empNo"], req)
+        Sessions.drop_user(info["empNo"], keep=self._token())   # 이 창은 그대로, 다른 PC 의 로그인은 끊음
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
+
+    def _change_password(self, emp, req):
+        """암호 바꾸기 — 현재 암호가 틀린 때만 실패로 셈 (새 암호 규칙 · 같은 암호는 세지 않음: 5번이면 맞는 암호로도 못 들어가던 것)"""
+        LoginThrottle.check(emp)
+        try:
+            Store.change_password(emp, str(req.get("oldHash", "")), str(req.get("newHash", "")))
+        except AuthError as e:
+            if e.status == 403:
+                LoginThrottle.fail(emp)
+            raise
+        LoginThrottle.ok(emp)
 
     # ---- 데이터 API ----
     def api_db_test(self, req):
@@ -456,6 +472,11 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             return
         if result.get("blocked"):
             write_server_log(f"[AUTH] Unauthorized save rejected: {info['empNo']} -> {result['blocked']}")
+        # 멤버 화면에서 암호를 초기화 · 지정하면 그 사람의 다른 로그인을 끊음 (거절된 줄은 빼고)
+        refused = " ".join(result.get("blocked") or [])
+        for emp, row in ((changes.get("projectUsers") or {}).get("parts") or {}).items():
+            if isinstance(row, dict) and (row.get("pwdReset") or row.get("pwdHash")) and f"projectUsers[{emp}]" not in refused:
+                Sessions.drop_user(emp, keep=self._token())
         self._send_json(200, result)
 
     @staticmethod
@@ -537,9 +558,10 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     def api_projects_delete(self, req):
         """프로젝트 지우기 (관리자)"""
-        self._require_user(roles={"SYS_ADMIN"})
+        info = self._require_user(roles={"SYS_ADMIN"})
         Store.delete_project(str(req.get("id") or ""))
-        locks.release_all(str(req.get("id") or ""), "admin", "프로젝트 삭제")
+        locks.release_all(str(req.get("id") or ""), info["empNo"], "프로젝트 삭제")
+        audit.by(self, info, "DELETE", str(req.get("id") or ""), "프로젝트 삭제", "")
         FileStore.drop_project(str(req.get("id") or ""))
         write_server_log(f"[PROJECT] Deleted {req.get('id')}")
         self._send_json(200, {"ok": True})

@@ -680,6 +680,41 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(s, 200)
         self.assertTrue(d["user"]["mustChangePassword"])  # 초기화 후 첫 멤버 선택 → 변경 필수
 
+    def test_21b_password_rules_logout_and_other_sessions(self):
+        """검토서 9 A5 · A6 · A8: 현재 암호가 틀린 때만 실패로 셈, 로그아웃한 토큰은 못 씀, 암호를 바꾸면 다른 로그인이 끊김"""
+        s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": "qa_pw", "name": "PW", "sysAdmin": False,
+                                                   "projectRoles": {"DEFAULT": {"role": "MEMBER", "subsystem": "W1"}}}, self.admin)
+        self.assertEqual(s, 200, d)
+        t1 = self.ready("qa_pw")
+        cur = self.pwd["qa_pw"]
+        for _ in range(6):   # 규칙에 안 맞는 새 암호(지금 암호와 같음) — 실패로 세지 않음
+            s, _ = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h(cur), "newHash": h(cur)})
+            self.assertEqual(s, 400)
+        self.assertEqual(self.login("qa_pw", cur)[0], 200)
+        t2 = self.login("qa_pw", cur)[1]["token"]
+        s, _ = self.call("/api/auth/password", {"oldHash": h(cur), "newHash": h("Qa2026pw!")}, t1)
+        self.assertEqual(s, 200)
+        self.pwd["qa_pw"] = "Qa2026pw!"
+        self.assertEqual(self.call("/api/auth/me", {}, t1)[0], 200)    # 바꾼 창은 그대로
+        self.assertEqual(self.call("/api/auth/me", {}, t2)[0], 401)    # 다른 PC 의 로그인은 끊김
+        self.assertEqual(self.call("/api/auth/logout", {}, t1)[0], 200)
+        self.assertEqual(self.call("/api/auth/me", {}, t1)[0], 401)    # 잠금 · 로그아웃 뒤 새로고침해도 못 들어감
+        t3 = self.login("qa_pw", "Qa2026pw!")[1]["token"]
+        data, revs = self.load(["projectUsers"])
+        row = next(u for u in data["projectUsers"] if u["empNo"] == "qa_pw")
+        row.update({"pwdHash": "", "pwdReset": True})
+        s, _ = self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {"qa_pw": row}, "base": {"qa_pw": revs["projectUsers"]["qa_pw"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200)
+        self.assertEqual(self.call("/api/auth/me", {}, t3)[0], 401)    # 관리자가 초기화해도 끊김
+        self.pwd["qa_pw"] = "1234"
+        # PWD-04: 자주 쓰는 약한 암호는 서버도 막음 / PWD-03: 없는 ID 도 「현재 암호 불일치」로 같은 답
+        s, d = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h("1234"), "newHash": h("12345678")})
+        self.assertEqual(s, 400, d)
+        self.assertEqual(self.call("/api/auth/change-password", {"empNo": "no_such_id", "oldHash": h("x"), "newHash": h("Abcd2026x")})[0], 403)
+        # PWD-07: 관리자가 초기화하면 감사 로그에 계정 하나 한 건
+        rows = self.call("/api/audit/list", {"kind": "PASSWORD"}, self.admin)[1]["rows"]
+        self.assertEqual(len([r for r in rows if r["target"] == "qa_pw"]), 1, rows)
+
     def test_22_login_throttle(self):
         last = None
         for _ in range(6):
@@ -1435,6 +1470,17 @@ class LockApiTest(unittest.TestCase):
         s, d = self.call("/api/locks/list", {}, self.admin)
         self.assertEqual(d["log"][0]["action"], "FORCE")
         self.assertEqual(d["log"][0]["memo"], "퇴근")
+
+    def test_3b_checkout_is_kept_by_default(self):
+        """체크아웃은 그 사람의 것 — 기본은 시간이 지나도 풀지 않음 (lock_hours = 0)"""
+        self.call("/api/locks/checkout", {"scopes": ["SUB:W1"]}, self.a)
+        s, d = self.call("/api/locks/list", {}, self.b)
+        self.assertEqual(d["hours"], 0)
+        con = sqlite3.connect(str(self.tmp / "data" / "wbs_enterprise.db"))
+        left = con.execute("SELECT EXPIRES FROM TB_LOCK WHERE SCOPE = 'SUB:W1'").fetchone()[0] - time.time()
+        con.close()
+        self.assertGreater(left, 50 * 365 * 86400)
+        self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.a)
 
     def test_4_expiry(self):
         self.call("/api/locks/checkout", {"scopes": ["SUB:W1"]}, self.a)

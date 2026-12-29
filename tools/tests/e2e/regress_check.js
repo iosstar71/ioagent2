@@ -146,6 +146,27 @@ module.exports = async () => {
     if (!ro || opts.join() !== own || addedSys !== own || kept !== own || !stored || stored.system !== own) return { ro, opts, addedSys, kept, stored: stored && stored.system, r: r && (r.blocked || r.error) };
   });
 
+  // 검토서 9 A4 · A7 · PERM-03 (0.9.85)
+  await W("switching member with unsaved work asks discard or cancel and never saves as the new member; a password change is saved at once; an admin cannot drop their own admin right", async () => {
+    const ask = SyncUI.ask, dirty = SyncManager.isDirty;
+    let asked = null;
+    try {
+      SyncManager.isDirty = () => true;
+      SyncUI.ask = async (t, m, btns) => { asked = btns.map(b => b.id).join(); return "cancel"; };
+      const cancel = await AuthManager._confirmSwitch();
+      SyncUI.ask = async () => "discard";
+      const discard = await AuthManager._confirmSwitch();
+      if (asked !== "discard,cancel" || cancel !== false || discard !== true) return { asked, cancel, discard };
+    } finally { SyncUI.ask = ask; SyncManager.isDirty = dirty; }
+    const i = projectUsers.findIndex(u => !ProjectContext.isAdminUser(u) && ProjectContext.member(u)), u = projectUsers[i];
+    const box = document.createElement("input"); box.id = `userNewPwd_${i}`; box.value = "Regress2026!"; document.body.appendChild(box);
+    try { await updateProjectUserPassword(i); } finally { box.remove(); }
+    const ok = await AuthManager._verifyLocal(u.empNo, "Regress2026!");
+    const me = projectUsers.find(x => ProjectContext.isAdminUser(x) && String(x.empNo).toLowerCase() === String(AuthManager.getCurrentUser().empNo).toLowerCase());
+    const self = me ? ProjectManager.assign(me, "role", "PM") : "no admin";
+    if (!ok.ok || !self || !ProjectContext.isAdminUser(me)) return { ok, self };
+  });
+
   await W("a child added under a Task with actuals takes the actuals over", () => {
     const t = sample(x => x.aProg === 100 && x.aEnd), b = actual(t), top = wbsData.filter(x => x.level === 1).map(x => x.aProg).join(); addChildTask(at(t));
     const c = wbsData[at(t) + 1], now = wbsData.filter(x => x.level === 1).map(x => x.aProg).join();

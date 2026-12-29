@@ -112,7 +112,7 @@ async function login(page, emp, store = LOCAL_PWD, project) {
   await page.fill("#inputSecurityEmpNo", emp);
   await page.fill("#inputSecurityPassword", store[emp] || "1234");
   await page.click("#btnLockSubmit");
-  // 서버 방식: 저장하지 않은 변경이 있으면 계정 전환 전에 "저장 후 전환" 질문
+  // 저장하지 않은 변경이 있으면 멤버 전환 전에 [버리고 전환] · [취소] 질문 — 첫 단추(버리고 전환)
   for (let k = 0; k < 6; k++) {
     await page.waitForTimeout(250);
     const askOn = await page.$eval("#syncAskModal", e => e.style.display === "flex").catch(() => false);

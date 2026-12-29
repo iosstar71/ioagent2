@@ -593,7 +593,7 @@ var ServerBackend = {
       if (!ConnState.online) ConnState.setOnline(true);
       if (res.status === 401) {
         json.authRequired = true;
-        if (AuthManager.onServerAuthExpired) AuthManager.onServerAuthExpired();
+        if (!/^\/api\/auth\//.test(path)) AuthManager.onServerAuthExpired();   // 로그인 · 암호 요청의 실패는 「만료」가 아님 (그 창이 이유를 보임)
       }
       return json;
     } catch (err) {

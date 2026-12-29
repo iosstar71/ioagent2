@@ -177,11 +177,7 @@ Object.assign(AuthManager, {
     const loginEmp = document.getElementById("inputSecurityEmpNo");
     if (emp) emp.value = loginEmp ? loginEmp.value : "";
     ["pcOldPwd", "pcNewPwd", "pcNewPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
-    if (forced && this._forced) {
-      if (emp) emp.value = this._forced.user.empNo;
-      const old = document.getElementById("pcOldPwd");
-      if (old) old.value = this._forced.oldPwd;
-    }
+    if (forced && this._forced && emp) emp.value = this._forced.user.empNo;   // 현재 암호는 방금 넣은 것(해시)으로 확인 — 칸에 다시 채우지 않음
     I18N.translateTree(document.getElementById("securityLockOverlay"));
     setTimeout(() => { const f = forced ? document.getElementById("pcNewPwd") : (emp && emp.value ? document.getElementById("pcOldPwd") : emp); if (f) f.focus(); }, 60);
   },
@@ -203,7 +199,7 @@ var WorkerPick = {
     if (!list) return;
     const pid = AuthManager.loginProject();
     let workers = [];
-    if (SyncManager.backend().accountsInBrowser) {   // 브라우저에 계정이 있으면 고를 수 있는 멤버 목록 (서버 판은 ID 입력)
+    if (SyncManager.backend().accountsInBrowser) {   // 브라우저에 계정이 있으면 고를 수 있는 멤버 목록 (서버 판은 ID 입력 — 목록을 받지 않음)
       const users = (ProjectContext.allUsers && ProjectContext.allUsers.length ? ProjectContext.allUsers : (DataRegistry.get("projectUsers") || []));
       workers = users.filter(u => ProjectContext.isAdminUser(u) || (pid && ProjectContext.member(u, pid))).map(u => {
         const eff = ProjectContext.effective(u, pid);
@@ -213,9 +209,6 @@ var WorkerPick = {
       });
       if (this._roleFilter === "PM") workers = workers.filter(w => w.isPm);
       else if (this._roleFilter === "PL") workers = workers.filter(w => !w.isPm);
-    } else {
-      const res = await ServerBackend.request("/api/projects/workers", { projectId: pid });
-      if (res.ok && Array.isArray(res.workers)) workers = res.workers;
     }
     list.innerHTML = workers.map(w => {
       const tag = w.role ? ` (${AuthManager.roleLabel(w.role)}${!w.isPm && w.subsystem ? " · " + w.subsystem : ""})` : "";

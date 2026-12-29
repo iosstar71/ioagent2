@@ -89,8 +89,9 @@ def project_users_view(users, pid):
             continue
         if is_sys_admin(u):
             out.append(dict(u, projectRoles={}))
-        elif membership(u, pid):
-            out.append(dict(u, projectRoles={pid: membership(u, pid)}))
+        elif membership(u, pid):   # 다른 프로젝트는 이름 없이 건수만 — 화면이 「다른 프로젝트에도 참여」를 알게 (암호 · 빼기 안내)
+            others = len([k for k in (u.get("projectRoles") or {}) if k != pid])
+            out.append(dict(u, projectRoles={pid: membership(u, pid)}, **({"otherProjects": others} if others else {})))
     return out
 
 
