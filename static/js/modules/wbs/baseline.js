@@ -56,23 +56,30 @@ var Baseline = {
     return out;
   },
 
+  // 확정 뒤 다른 Task 를 아래로 옮겨 상위가 된 Task: 하위마다 자기 기준선이 있어 나눈 것이 아님 — 상위가 된 Task 의 기준선은 따로 셈
+  heads(rows, no, split) {
+    const used = new Set(split.values());
+    return rows.filter(t => !t.isLeaf && t.bHist && t.bHist[no] && !used.has(t));
+  },
+
   // bStart · bEnd 채우기 (Leaf = bHist, 상위 = 하위의 가장 이른 시작 · 가장 늦은 종료). rollup 끝에서 부름
   annotate(data, cfg, desc) {
-    const b = this.current(cfg), split = b ? this.splitFrom((data || []).filter(Boolean), b.no) : new Map();
+    const rows = (data || []).filter(Boolean), b = this.current(cfg), split = b ? this.splitFrom(rows, b.no) : new Map();
     (data || []).forEach(t => {
       if (!t) return;
       const src = split.get(t) || t, h = b && t.isLeaf && src.bHist && src.bHist[b.no];
       if (h) { t.bStart = h[0]; t.bEnd = h[1]; } else { delete t.bStart; delete t.bEnd; }
     });
     if (!b) return;
-    const idx = desc || WBSEngine.descendants((data || []).filter(Boolean));
+    const idx = desc || WBSEngine.descendants(rows), heads = new Set(this.heads(rows, b.no, split));
     for (let lvl = 4; lvl >= 1; lvl--) {
       (data || []).forEach(t => {
         if (!t || t.isLeaf || t.level !== lvl) return;
-        const kids = (idx.get(String(t.id)) || []).filter(d => d.level > lvl && d.isLeaf && d.bStart);
+        const kids = (idx.get(String(t.id)) || []).filter(d => d.level > lvl && (d.isLeaf || heads.has(d)) && d.bStart).map(d => [d.bStart, d.bEnd]);
+        if (heads.has(t)) kids.push(t.bHist[b.no]);
         if (!kids.length) return;
-        t.bStart = kids.map(k => k.bStart).sort()[0];
-        t.bEnd = kids.map(k => k.bEnd).sort().pop();
+        t.bStart = kids.map(k => k[0]).sort()[0];
+        t.bEnd = kids.map(k => k[1]).sort().pop();
       });
     }
   },
@@ -118,14 +125,19 @@ var Baseline = {
       return s;
     });
     // 확정 뒤 나눈 Task: 하위들을 나누기 전 Task 한 건(기준선 일정 · 점수, 하위 실적의 가중 평균)으로 묶어 잼
-    const parts = new Map();
-    this.splitFrom(rows, b.no).forEach((u, leaf) => { if (!parts.has(u)) parts.set(u, []); parts.get(u).push(leaf); });
+    const parts = new Map(), split = this.splitFrom(rows, b.no);
+    split.forEach((u, leaf) => { if (!parts.has(u)) parts.set(u, []); parts.get(u).push(leaf); });
     parts.forEach((list, u) => {
       const h = u.bHist[b.no], s = shadow[rows.indexOf(list[0])];
       Object.assign(s, { pStart: h[0], pEnd: h[1], weight: 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(list).a });
     });
+    // 다른 Task 를 받아 상위가 된 Task: 그 기준선 한 건을 하위에 더해 잼 (실적은 지금 하위들의 가중 평균)
+    this.heads(rows, b.no, split).forEach(u => {
+      const h = u.bHist[b.no], under = rows.filter(t => t.isLeaf && String(t.id).startsWith(`${u.id}.`));
+      shadow.push({ id: `${u.id}.0`, level: (parseInt(u.level, 10) || 1) + 1, system: u.system, pStart: h[0], pEnd: h[1], weight: u.bW && u.bW[b.no] !== undefined ? u.bW[b.no] : 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(under).a });
+    });
     WBSEngine.markLeafNodes(shadow);
-    shadow.forEach(s => { if (s.isLeaf && !s.pStart) { s.weightScore = 0; s.weight = 0; } });   // 기준선 뒤에 더한 Task
+    shadow.forEach(s => { if (s.isLeaf && !s.pStart) { s.weightScore = 0; s.weight = 0; s._added = true; } });   // 기준선 뒤에 더한 Task
     WBSEngine.calculatePlanProgress(shadow, rep || cfg.reportDate);
     WBSEngine.rollup(shadow);
     const base = totals(shadow, b.sysW);
@@ -173,7 +185,7 @@ var Baseline = {
     if (!b) return { has: false };
     const leaves = (data || []).filter(t => t && t.isLeaf && (!systems || systems.indexOf(t.system) !== -1));
     const based = leaves.filter(t => t.bEnd);
-    const ends = based.map(t => t.pEnd).filter(Boolean).sort(), bends = based.map(t => t.bEnd).sort();
+    const ends = based.map(t => t.pEnd).filter(Boolean).sort(), bends = (data || []).filter(t => t && t.bEnd && (!systems || systems.indexOf(t.system) !== -1)).map(t => t.bEnd).sort();   // 상위가 된 Task 의 기준선도
     const endVar = ends.length && bends.length ? this.diffDays(ends[ends.length - 1], bends[bends.length - 1], cfg) : 0;
     const shifted = based.filter(t => (this.varOf(t, cfg) || 0) > 0).length;
     const l = this.list(cfg), m = this.measure(data, cfg, cfg.reportDate, systems);

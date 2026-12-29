@@ -1243,6 +1243,26 @@ class ServerApiTest(unittest.TestCase):
         self.assertTrue(d["rows"])
         self.assertEqual({r.get("project") for r in d["rows"]} - {pid}, set())
 
+    def test_66b_long_values_are_refused_not_cut(self):
+        s, d = self.call("/api/projects/create", {"name": "가" * 101, "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        self.assertEqual(s, 400, d)
+        self.assertIn("100자", json.dumps(d, ensure_ascii=False))
+        many = ",".join(f"SUBSYS{i:02d}" for i in range(40))   # 350자 남짓 — 담당이 많은 사람도 끝까지 남아야 함
+        roles = {"DEFAULT": {"role": "LEAD", "subsystem": many, "dept": ""}}
+        s, d = self.call("/api/admin/users/save", {"empNo": "q_many", "name": "많은담당", "isNew": True, "projectRoles": roles}, self.admin)
+        self.assertEqual(s, 200, d)
+        s, d = self.call("/api/admin/users/list", {}, self.admin)
+        row = next(u for u in d["users"] if u["empNo"] == "q_many")
+        self.assertEqual(row["projectRoles"]["DEFAULT"]["subsystem"], many)
+
+    def test_66c_audit_log_keeps_the_pc_address_behind_a_proxy(self):
+        req = urllib.request.Request(self.base + "/api/audit/download", data=json.dumps({"kind": "excel", "target": "프록시"}).encode(), method="POST",
+                                     headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.admin, "X-Forwarded-For": "8.8.8.8, 10.1.2.3"})
+        urllib.request.urlopen(req, timeout=10).read()
+        s, d = self.call("/api/audit/list", {}, self.admin)
+        self.assertIn("10.1.2.3", json.dumps(d))
+        self.assertNotIn("8.8.8.8", json.dumps(d))   # 앞단이 적은 것이 아닌 앞쪽 값은 누구나 지어낼 수 있음
+
     def test_67_every_api_checks_who_is_asking(self):
         """모든 API 전수: 로그인 없이는 공개된 것만, 조회 권한(VIEWER)으로는 관리 API 를 하나도 못 씀 — 새 API 를 만들고 확인을 빠뜨리면 여기서 실패"""
         import re
@@ -1767,6 +1787,31 @@ class SsoTest(unittest.TestCase):
             self.__class__._admin_pwd = "Ssoadmin2026x"
             s, d = self.login("admin", "Ssoadmin2026x")
         return d["token"]
+
+
+class SessionMemoryTest(unittest.TestCase):
+    """로그아웃 없이 닫은 창의 세션 · 없는 ID 의 로그인 실패가 서버 메모리에 쌓이지 않음"""
+
+    def test_old_sessions_and_failures_are_dropped(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from server.session import LoginThrottle, Sessions
+            old, info = Sessions.create({"empNo": "a1", "role": "MEMBER"})
+            info["exp"] = 0
+            new, _ = Sessions.create({"empNo": "a2", "role": "MEMBER"})
+            self.assertNotIn(old, Sessions._items)
+            self.assertIn(new, Sessions._items)
+            LoginThrottle.MAX_NAMES = 10
+            for _ in range(5):
+                LoginThrottle.fail("locked")
+            for i in range(30):
+                LoginThrottle.fail(f"nobody{i}")
+            self.assertLessEqual(len(LoginThrottle._fails), 12)
+            self.assertIn("locked", LoginThrottle._fails)
+        finally:
+            sys.path.remove(str(ROOT))
+            for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                sys.modules.pop(m, None)
 
 
 class LoggerTest(unittest.TestCase):

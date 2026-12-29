@@ -30,6 +30,8 @@ var Metrics = {
     return v >= r.ok ? "ok" : v >= r.warn ? "warn" : "bad";
   },
   // 비율 (%): 전체가 0 이면 0
+  //  화면 · 보고서에 쓸 글자는 pctText — 셀 것이 없으면(전체 0) 0% 가 아니라 「-」 (아무것도 못 한 것처럼 보이지 않게)
+  pctText(done, total, digits) { return total > 0 ? `${this.pct(done, total, digits)}%` : "-"; },
   pct(done, total, digits) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
 
   // ---- 상태 판정 (한 곳): 행이나 상태 값을 받음. 화면 · 보고서는 "완료" 같은 글자를 직접 비교하지 않음 (부채 검사 status)
@@ -106,7 +108,7 @@ var Metrics = {
     const done = v.filter(r => this.REQ_DONE.indexOf(r.status) !== -1).length;
     const prog = v.filter(r => this.isProg(r)).length;
     const added = v.filter(r => r.origin === "추가").length;
-    return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), initial: v.length - added, added };
+    return { list: v, total: v.length, done, prog, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length), initial: v.length - added, added };
   },
   // 요구사항별 진척 (한 서브시스템): 요구사항 하나는 위에서부터 처음 맞는 한 상태에만 — 삭제는 세지 않음
   //  완료(요구사항 상태) → 보류(요구사항 상태) → none 연결 Task 없음 → late 지연 Task 있음 (WBS 와 같은 지연 — reqLateTask) → prog 시작한 Task 있음 → ready
@@ -145,7 +147,7 @@ var Metrics = {
       const row = byStage[st] || (byStage[st] = Object.assign({ total: 0 }, ...this.VOC_JUDGE.map(x => ({ [x]: 0 }))));
       row.total++; row[j]++;
     });
-    return { list: v, total: v.length, done, prog, wait, rate: this.pct(done, v.length), byJudge, byStage,
+    return { list: v, total: v.length, done, prog, wait, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length), byJudge, byStage,
       undecided: byJudge["미판정"], improve: byJudge["개선 요청"] };
   },
   // 아직 조치가 끝나지 않은 VOC (삭제 · 완료가 아닌 것) — My Work · 주간보고 · 종합보고서가 같은 기준으로 셈
@@ -224,7 +226,7 @@ var Metrics = {
         series.push({ date: day, opened, closed, remain: opened - closed });
       }
     }
-    return { list: d, total: d.length, open: open.length, closed: d.length - open.length, rate: this.pct(d.length - open.length, d.length),
+    return { list: d, total: d.length, open: open.length, closed: d.length - open.length, rate: this.pct(d.length - open.length, d.length), rateText: this.pctText(d.length - open.length, d.length),
       byJudge, openByJudge, severeOpen, normalOpen, critOpen: severeOpen, undecided, series, noDate };
   },
   // 단계별 산출물 제출 (Phase 진척): 단계 순서는 order(표준 산출물 단계 순서)를 따르고 그 밖은 뒤에
@@ -239,7 +241,7 @@ var Metrics = {
       (rounds || []).forEach(r => { const rr = rows.filter(d => d.round === r); byRound[r] = { total: rr.length, done: rr.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length }; });
       const done = rows.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
       const late = rows.filter(d => d.dueDate && refDate && d.dueDate < refDate && this.delivWaiting(d)).length;
-      return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), byRound };
+      return { phase, total: rows.length, done, late, rate: this.pct(done, rows.length), rateText: this.pctText(done, rows.length), byRound };
     });
   },
   // ---- 투입 인력 (MM: 월 단위, 소수 둘째 자리) ----
@@ -328,7 +330,7 @@ var Metrics = {
     const v = (list || []).filter(d => d && (!rounds || rounds.indexOf(d.round) !== -1));
     const done = v.filter(d => this.DELIV_DONE.indexOf(d.status) !== -1).length;
     const ing = v.filter(d => this.DELIV_ING.indexOf(d.status) !== -1).length;
-    return { list: v, total: v.length, done, ing, rate: this.pct(done, v.length) };
+    return { list: v, total: v.length, done, ing, rate: this.pct(done, v.length), rateText: this.pctText(done, v.length) };
   },
 
   // ---- 외부 의존 (부서 · 시스템 · 협력사 · 일반작업) — 경고만. Task 진척률 · 지연 계산은 바꾸지 않는다 ----
@@ -431,14 +433,15 @@ var Metrics = {
   },
   // WBS 번호가 바뀌면 관련 Task ID 를 따라 바꿈: 고유 키(taskUids)가 있으면 그것만 (지워진 Task 는 뺌 — 번호로 찾으면 그 번호를 이어받은 다른 Task 에 붙음),
   //  없으면 예전 ID → 새 Task. partial: 다른 서브시스템은 요약만 받은 사용자 — 찾지 못한 연결은 그대로 둠
-  depRelink(list, byOld, byUid, partial) {
+  //  field = 번호를 적는 칸 (외부 의존 tasks · 게시글 taskId)
+  depRelink(list, byOld, byUid, partial, field = "tasks") {
     (list || []).forEach(dep => {
-      if (!dep) return;
-      const ids = [], uids = [], was = this.depTaskIds(dep), keys = Array.isArray(dep.taskUids) ? dep.taskUids : [];
+      if (!dep || !(dep[field] || (dep.taskUids || []).length)) return;
+      const ids = [], uids = [], was = this.depTaskIds({ tasks: dep[field] }), keys = Array.isArray(dep.taskUids) ? dep.taskUids : [];
       const add = (id, uid) => { if (ids.indexOf(id) !== -1) return; ids.push(id); if (uid) uids.push(uid); };
       if (keys.length) keys.forEach((u, k) => { const t = byUid.get(u); if (t) add(String(t.id), u); else if (partial && was.length === keys.length) add(was[k], u); });
       else was.forEach(id => { const t = byOld.get(id) || byUid.get(id); if (t) add(String(t.id), t._uid); else add(id); });
-      dep.tasks = ids.join(", ");
+      dep[field] = ids.join(", ");
       dep.taskUids = uids;
     });
   }

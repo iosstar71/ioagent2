@@ -21,6 +21,7 @@
     "static/js/core/migrate.js",
     "static/js/modules/wbs/baseline.js",
     "static/js/common/day-util.js",
+    "static/js/common/num-util.js",
     "static/js/modules/wbs/wbs-detail.js",
     "static/js/modules/wbs/wbs-table.js"
   ]

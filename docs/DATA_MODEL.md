@@ -31,7 +31,7 @@
 | `communicationsData` | 게시판 글 | `id` | 프로젝트 공유 |
 | `meetingsData` | 회의 · 회의록 · Action Item | `id` | 프로젝트 공유 |
 | `weeklyReportsData` | 주간보고 | `id` | 주간보고 |
-| `todosData` | 내 할 일 (본인만) | `id` | 개인 |
+| `todosData` | 내 할 일 (본인만) — 연결 `link` `{type, id, uid}` 는 `uid`(그 기록의 `_uid`)로 찾음 | `id` | 개인 |
 | `theme` | 화면 테마 (`light` · `dark` · `pop`) | 없음 | 개인 설정 |
 | `processTypes` | SDLC · 개선과제 유형 라이브러리 (Admin) `{ sdlc: [], req: [], seen: [나중에 기본으로 더한 유형 중 이미 보여 준 코드] }` — 처음 값은 `WBSEngine.DEFAULT_SDLC_ORDER` · `DEFAULT_REQ_ORDER` | 없음 | 시스템 공통 |
 
@@ -126,9 +126,9 @@
 | `historyData` | `k`(vocData · reqMasterData · defectData · patchData) `u`(행 열쇠 `_uid`) `system` `until`(이 시각 전까지 이 값 — 저장 시각) `by` `row`(그때의 행 · null = 아직 없던 행) — [저장]할 때 바뀐 행 · 지운 행 · 새 행만 (`History.changes`, 서버 `server/history.py` — 같은 행 = `_uid`, 한쪽에 없으면 ID · 프로그램이 붙이는 칸 `_uid reqUid predUids _upd _updBy` 는 비교에서 뺌). 그 시각의 목록 = 행마다 until 이 그 시각보다 뒤인 첫 줄, 없으면 지금 행 (`History.rowsAt`) |
 | `staffingData` | (보는 방식 `Permission.staffView` — PM 전체 · PMO 전체 · 경영진 성명 가림 요약) `_uid` `empNo`(멤버 ID, 정해지지 않으면 `TBD`, 비어 있고 이름이 있으면 멤버가 아닌 외부 인력) `name` `company`(소속 — 화면 · 엑셀 이름 「소속」, PPT 에는 넣지 않음) `role`(자유 글) `subsystem` `inDate` `outDate` `plan`(`{ "YYYY-MM": MM }`, 소수 둘째 자리) `actual`(같은 꼴) `manual`(`{ "YYYY-MM": true }` = 사람이 고친 계획 칸 — 기간으로 다시 계산해도 그대로). 계획 = 투입 기간 안 근무일 비율(주말 · 공휴일 제외) `Metrics.staffPlan`, 합계 · 집행률 `Metrics.staffSums` |
 | `noticesData` | `id` `title` `content` `author` `authorEmpNo` `date` `priority`(긴급·중요·일반) `isPinned` `viewCount` |
-| `communicationsData` | `id` `title` `channel` `taskId` `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
+| `communicationsData` | `id` `title` `channel` `taskId`(연결한 Task 의 지금 번호 — 보이기용) `taskUids`[그 Task 의 `_uid`, 번호가 밀려도 따라감] `author` `authorEmpNo` `role` `content` `date` `replies` `status`(OPEN·PROGRESS·RESOLVED) |
 | `meetingsData` | `id`(`MTG-날짜-순번-꼬리` — 꼬리는 두 사람이 따로 만들어도 겹치지 않게, `RowMerge.newId`. 공지 · 게시글 · 댓글도 같은 방식) `system` `title` `date` `startTime` `endTime` `location` `host` `status`(예정·진행·완료·취소) `notes` `summary` `attendees[]` `agendas[]` `actionItems[]`(`id` `title` `content` `requester` `owner` `dueDate` `status` 진행·완료·삭제) `updatedAt` |
-| `weeklyReportsData` | `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — 요구사항 · VOC 목록은 넣지 않고 `hist: 1` + `takenAt`, 볼 때 변경 이력으로 그 시각의 목록을 다시 만듦(`WeeklyExport.data`) · `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `reqProg`[{sys, domain, total, done, hold, prog, late, ready, none(Task 없는 요구사항), unlinked(요구사항 없는 Task), p, a}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
+| `weeklyReportsData` | (행의 `wbsUid` = 그 Task 의 `_uid` — 작성 중 보고는 번호가 밀려도 따라감, 빼 둔 Task 는 `excludedCurTasks` · `excludedNxtTasks` 도 `_uid`) `id` `scope`(ALL·DOMAIN·SYS) `scopeValue` `status`(DRAFT·DONE) `year` `weekNo` `weekLabel` `startDate` `endDate` `nextStartDate` `nextEndDate` `reportDate` `author` `authorEmpNo` `currentWeekSummary` `nextWeekSummary` `issuesNotes` `currentWeekTasks[]` `nextWeekTasks[]` `updatedAt` `updatedBy` `revision` `snapshot`(작성 완료 시점 자료 — 요구사항 · VOC 목록은 넣지 않고 `hist: 1` + `takenAt`, 볼 때 변경 이력으로 그 시각의 목록을 다시 만듦(`WeeklyExport.data`) · `depReport`[{kind(dep · pred), system, id, title, cat, party, date, left, warnCode, warn, owner, action}] · `reqProg`[{sys, domain, total, done, hold, prog, late, ready, none(Task 없는 요구사항), unlinked(요구사항 없는 Task), p, a}] · `riskReport`{items[{kind, id, system, title, impact, action, owner, due, status}]} 포함. 예전 `predHit` 은 Migrate `weekly-dep-report` 가 `depReport` 선행 줄로) |
 
 ## 4. 예전 자료 변환 · 평소 자료 정리
 

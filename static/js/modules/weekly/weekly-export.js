@@ -66,7 +66,7 @@ var WeeklyExport = {
     return MeetingManager.getAllActionItems().filter(a => !Metrics.isDel(a) && (
       (a.meetingDate >= start && a.meetingDate <= end) ||
       (a.dueDate && a.dueDate >= start && a.dueDate <= end) ||
-      (Metrics.isProg(a) && a.dueDate && a.dueDate <= end)))
+      (!Metrics.isDone(a) && a.dueDate && a.dueDate <= end)))
       .map(a => ({ id: a.id, system: a.system || a.meetingSystem || "", title: a.title, owner: Who.name(a.owner) || "", dueDate: a.dueDate || "", status: a.status || "", meetingTitle: a.meetingTitle || "", meetingDate: a.meetingDate || "" }));
   },
   _meetings(start, end) {
@@ -236,7 +236,7 @@ var WeeklyExport = {
       texts: [["주요 현안 및 지원 요청", rep.issuesNotes || "특이사항 없음"]].concat(vocTexts),
       tables: [
         T("서브시스템별 요구사항 진척", ["서브시스템", "전체", "추가", "진행", "완료", "보류", "완료율"], [16, 10, 10, 10, 10, 10, 10],
-          Object.keys(reqBySys).map(s => { const o = reqBySys[s]; return [s, `${o.tot}건`, `${o.add}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, `${Metrics.pct(o.done, o.tot)}%`]; }),
+          Object.keys(reqBySys).map(s => { const o = reqBySys[s]; return [s, `${o.tot}건`, `${o.add}건`, `${o.prog}건`, `${o.done}건`, `${o.hold}건`, Metrics.pctText(o.done, o.tot)]; }),
           r => `[${r[0]}] 요구사항 ${r[1]} (추가 ${r[2]}) 중 완료 ${r[4]} (완료율 ${r[6]}), 진행 ${r[3]}, 보류 ${r[5]}`, "요구사항 없음"),
         T("미완료 VOC · 결함", ["VOC ID", "서브시스템", "단계", "판정", "우선순위", "제목", "요청자", "목표일", "상태", "조치 내용"], [10, 11, 11, 9, 8, 30, 10, 11, 8, 32],
           openVocs.map(v => [v.id, v.system, v.stage || "", judged ? Metrics.judgeOf(v) : "", v.priority, v.title, Who.name(v.requester), v.dueDate, v.status, v.action]),

@@ -23,8 +23,8 @@ var WbsKeep = {
   _file: new WeakMap(),  // 엑셀에서 읽은 행 → { paste, leaf }
 
   get FIELDS() { return ["name", "weightScore"].concat(this.ACTUAL, this.LINK); },
-  _pct(v) { return Math.max(0, Math.min(100, parseFloat(String(v === undefined || v === null ? "" : v).replace(/[^0-9.-]/g, "")) || 0)); },
-  _score(v) { const n = parseFloat(v); return isNaN(n) ? 1 : Math.max(0, n); },
+  _pct(v) { return Math.max(0, Math.min(100, NumUtil.or(v, 0))); },
+  _score(v) { return Math.max(0, NumUtil.or(v, 1)); },
   _text(v) { return String(v === undefined || v === null ? "" : v).trim(); },
   // 붙인 칸의 값 (빈칸 = 덮어쓸 때의 값)
   value(k, v) { return k === "aProg" ? this._pct(v) : k === "weightScore" ? this._score(v) : k === "aStart" || k === "aEnd" ? DayUtil.parse(v) || "" : this._text(v); },
@@ -33,7 +33,7 @@ var WbsKeep = {
     const out = {};
     this.FIELDS.filter(k => k in raw).forEach(k => {
       const v = this._text(raw[k]);
-      if (v && ((k === "aStart" || k === "aEnd") ? DayUtil.parse(v) === null : (k === "aProg" || k === "weightScore") && !/\d/.test(v))) return;
+      if (v && ((k === "aStart" || k === "aEnd") ? DayUtil.parse(v) === null : (k === "aProg" || k === "weightScore") && NumUtil.parse(v) === null)) return;
       out[k] = v;
     });
     return out;

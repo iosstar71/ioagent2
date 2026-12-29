@@ -189,7 +189,7 @@ var MasterSyncEngine = {
       // 2. Rollup and recalculations in WBSEngine
       WBSEngine.sortAndAutoNumber(wbsData);
       PatchList.relink();   // 패치의 원본(요구사항 · VOC · 결함) 번호도 따라감
-      if (WBSEngine.lastIdMap && source !== "data-applied") remapWbsReferences(WBSEngine.lastIdMap);
+      WeeklyReportManager.changeDraft(r => WeeklyReportManager.followNumbers(r));   // 작성 중인 주간보고의 Task 번호도
       WBSEngine.calculatePlanProgress(wbsData, projectConfig.reportDate);
       WBSEngine.rollup(wbsData);
 

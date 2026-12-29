@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -61,7 +62,9 @@ class ServerTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        begin = time.time()
         print(server_process.stop_server(cls.api))
+        assert time.time() - begin < 4, "a stopped server must be noticed at once (no finished process left behind)"
 
     def test_1_status(self):
         status = server_process.get_status(self.api)

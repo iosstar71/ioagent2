@@ -347,9 +347,12 @@ var GShell = {
   // WBS Task 로 가기 — 줄이 많아 보이는 줄만 그릴 때(WbsVirtual)는 그려지지 않은 줄이라 표에서 찾을 수 없으므로 자료 순서로 그 자리까지 스크롤해 그린 뒤 표시
   //  조회 조건(도메인 · 서브시스템 · 단계 · 상태 · 레벨)에 가려진 Task 면 조건을 풀고
   showWbs(id) {
-    if (WbsVirtual.has(id) || !wbsData.some(t => t.id === id)) return;
+    const row = wbsData.find(t => t.id === id), lv = document.getElementById("wbsMaxLevelFilter");
+    if (!row || WbsVirtual.has(id)) return;
+    if (+lv.value < row.level) { lv.value = String(row.level); renderWbsTable(); }   // 레벨 접기에만 가려졌으면 그 레벨까지만 폄
+    if (WbsVirtual.has(id)) return;
     ["wbsDomainFilter", "wbsSubsystemFilter", "wbsPhaseFilter", "wbsStatusFilter"].forEach(f => { document.getElementById(f).value = "ALL"; });
-    document.getElementById("wbsMaxLevelFilter").value = "5";
+    lv.value = "5";
     renderWbsTable();
   },
   revealWbs(id) {

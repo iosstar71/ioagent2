@@ -248,8 +248,20 @@ var WbsTemplate = {
     }
     const mode = ex.length ? this.mode() : "new";
     const hasRoot = ex.some(t => (parseInt(t.level, 10) || 1) === 1);
-    const rows = this.build(sys, type, mode !== "append" || !hasRoot);
-    return { sys, type, ex, mode, rows };
+    const all = this.build(sys, type, mode !== "append" || !hasRoot), add = mode === "append" ? this._newPhases(all, ex) : { rows: all, had: [] };
+    return { sys, type, ex, mode, rows: add.rows, had: add.had };
+  },
+  // 덧붙일 때 이미 있는 단계(같은 표준 단계이거나 같은 이름)는 하위까지 뺌 — 단계는 표준 단계와 1:1 이라 두 벌이 되면 안 됨
+  _newPhases(rows, ex) {
+    const text = v => String(v || "").replace(/\s/g, ""), l2 = ex.filter(t => (parseInt(t.level, 10) || 1) === 2);
+    const names = new Set(l2.map(t => text(t.name))), keys = new Set(l2.map(t => t.phaseKey).filter(Boolean)), had = [];
+    let skip = false;
+    const out = rows.filter(r => {
+      if (r.level <= 2) skip = r.level === 2 && (names.has(text(r.name)) || keys.has(r.phaseKey));
+      if (skip && r.level === 2) had.push(r.name);
+      return !skip;
+    });
+    return { rows: out, had };
   },
 
   // 복사 원본이 화면에 없으면(담당 서브시스템만 보는 사용자) 서버에서 구조를 받은 뒤 미리 보기
@@ -268,6 +280,7 @@ var WbsTemplate = {
     note.textContent = plan.mode === "low" ? I18N.tf("— 단계 {a}곳 아래에 하위 Task {n}개 추가 (이름이 맞지 않는 단계 {m}곳은 건너뜀)", { a: plan.low.groups.size, n: plan.rows.length, m: plan.low.missed.length })
       : plan.mode === "replace" ? `— 기존 ${plan.ex.length}개 삭제 후 ${plan.rows.length}개 생성`
       : plan.mode === "append" ? `— 기존 ${plan.ex.length}개 뒤에 ${plan.rows.length}개 추가` : `— ${plan.rows.length}개 생성`;
+    if (plan.had && plan.had.length) note.textContent += " · " + I18N.tf("이미 있는 단계 {n}개는 건너뜀: {v}", { n: plan.had.length, v: plan.had.join(", ") });
     const copy = String(plan.type).startsWith("COPY:");
     const lead = this.leadOf(plan.sys);
     note.textContent += ` · 담당자: ${lead ? Who.name(lead) : "(지정할 PL 없음 — 비워 둠)"}`;

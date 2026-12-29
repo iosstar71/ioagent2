@@ -5,6 +5,7 @@
 // =============================================================================
 var VocBoard = {
   _bar(done, tot) {
+    if (!tot) return "-";
     const pct = Metrics.pct(done, tot);
     return `<div class="voc-bar"><div class="voc-bar-track"><div class="${Metrics.rateLevel(pct)}" style="width:${pct}%;"></div></div><span>${pct}%</span></div>`;
   },
@@ -27,7 +28,7 @@ var VocBoard = {
 
     return `<div class="df-kpis">
         ${kpi("전체 VOC", st.total)}${kpi("미결", open, open ? "df-warn" : "")}${kpi("미판정", st.undecided, st.undecided ? "df-bad" : "")}
-        ${kpi("처리율", st.rate + "%")}${kpi("완료", st.done)}
+        ${kpi("처리율", st.rateText)}${kpi("완료", st.done)}
       </div>
       <div class="df-body u-grid u-cols-15-1 u-gap-14 u-ai-start-x">
         <table class="matrix-table">
@@ -40,7 +41,7 @@ var VocBoard = {
             const sub = valid.filter(v => Metrics.judgeOf(v) === j);
             const tot = sub.length;
             const op = sub.filter(v => Metrics.VOC_DONE.indexOf(v.status) === -1).length;
-            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${tot ? Math.round(((tot - op) / tot) * 100) + "%" : "-"}</td></tr>`;
+            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${Metrics.pctText(tot - op, tot)}</td></tr>`;
           }).join("")}</tbody>
         </table>
       </div>`;
@@ -63,7 +64,7 @@ var VocBoard = {
 
     return `<div class="df-kpis">
         ${kpi("전체 결함", d.total)}${kpi("미결", d.open, d.open ? "df-warn" : "")}${kpi("결함(심각) 미결", d.severeOpen, d.severeOpen ? "df-bad" : "")}
-        ${kpi("해결률", d.rate + "%")}${kpi("미판정", d.undecided, d.undecided ? "df-warn" : "")}
+        ${kpi("해결률", d.rateText)}${kpi("미판정", d.undecided, d.undecided ? "df-warn" : "")}
       </div>
       <div class="df-body u-grid u-cols-15-1 u-gap-14 u-ai-start-x">
         <table class="matrix-table">
@@ -74,7 +75,7 @@ var VocBoard = {
           <thead><tr><th>판정</th><th>전체</th><th>미결</th><th>조치율</th></tr></thead>
           <tbody>${judges.map(j => {
             const tot = (d.byJudge && d.byJudge[j]) || 0, op = (d.openByJudge && d.openByJudge[j]) || 0;
-            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${tot ? Math.round(((tot - op) / tot) * 100) + "%" : "-"}</td></tr>`;
+            return `<tr><td class="u-tl">${escapeHtml(j)}</td><td>${tot}</td><td>${op ? `<b class="u-c-danger">${op}</b>` : 0}</td><td>${Metrics.pctText(tot - op, tot)}</td></tr>`;
           }).join("")}</tbody>
         </table>
       </div>`;

@@ -14,7 +14,7 @@ import datetime
 import threading
 import time
 
-from . import db, settings
+from . import db, settings, sso
 from .common import AuthError, MANAGER_ROLES, now_dt, now_str
 from .logger import write_server_log
 
@@ -54,10 +54,7 @@ def _connect():
 
 
 def ip_of(h):
-    try:
-        return str(h.client_address[0])
-    except Exception:
-        return ""
+    return sso.client_ip(h)
 
 
 def write(kind, emp="", ip="", pid="", target="", detail=""):

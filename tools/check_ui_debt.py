@@ -3,7 +3,7 @@
 Counts, per screen and in total:
   - inline style="..." attributes in index.html (per tab pane; everything else = "shell")
   - hard-coded hex colours inside those inline styles
-  - !important in static/css/style.css
+  - !important in every static/css/*.css
   - hard-coded hex colours in CSS files other than themes.css (must be 0), var(--name) nobody defines
   - hard-coded hex colours in JS modules (static/js/modules/<module>, static/js/common, static/js/core)
   - inline style="..." written inside JS (screen pieces built in code), per module
@@ -57,8 +57,7 @@ def html_counts():
 
 
 def css_counts():
-    css = (WEB / "static" / "css" / "style.css").read_text(encoding="utf-8")
-    return {"important": css.count("!important")}
+    return {"important": sum(f.read_text(encoding="utf-8").count("!important") for f in (WEB / "static" / "css").glob("*.css"))}
 
 
 def css_colour_errors():

@@ -159,7 +159,8 @@ Object.assign(ExcelSync, {
     const read = (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap);
       Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
-      if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { const v = String((raw && raw[f]) ?? "").trim(); if (v && !/\d/.test(v) && v !== "-") delete raw[f]; });   // 읽을 수 없는 숫자도 같게
+      Object.keys(raw || {}).filter(f => this.isNumCol(kind, f) && this.readNum(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 숫자도 같게
+      if (kind === "wbs" && raw && raw.level && this.readLevel(raw.level) === undefined) delete raw.level;
       const paste = kind === "wbs" && raw ? WbsKeep.pick(raw) : null;   // 적힌 칸 (빈칸 포함) — 지금 값과 다르면 고르게 함
       if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { if (raw && String(raw[f] ?? "x").trim() === "") delete raw[f]; });   // 비운 숫자 칸 = 적지 않음 → 지금 값 (0 은 0 이라고 적음)
       const row = raw && this._normalizeRowData(kind, raw, index);
@@ -227,31 +228,27 @@ Object.assign(ExcelSync, {
       const sys = String(raw.system || "").trim();
       if (!name && !sys) return null;
 
-      const lvlNum = parseInt(String(raw.level || "1").replace(/[^0-9]/g, ""), 10);
-      const level = Math.min(5, Math.max(1, isNaN(lvlNum) ? 1 : lvlNum));
-      const weightNum = parseFloat(String(raw.weight ?? "1").replace(/[^0-9.-]/g, ""));
-      const pProgNum = parseFloat(String(raw.pProg ?? "0").replace(/[^0-9.-]/g, ""));
-      const aProgNum = parseFloat(String(raw.aProg ?? "0").replace(/[^0-9.-]/g, ""));
+      const level = WbsCols.level(raw.level) || 1, num = NumUtil.or.bind(NumUtil);
 
       return {
         id: String(raw.id || "").trim(),
         level: level,
         system: sys || "미분류",
         name: name || "Task",
-        weight: isNaN(weightNum) ? 1 : Math.round(Math.max(0, weightNum) * 10) / 10,
+        weight: Math.round(Math.max(0, num(raw.weight, 1)) * 10) / 10,
         reqId: String(raw.reqId || "").trim(),
         pStart: this.normalizeDate(raw.pStart),
         pEnd: this.normalizeDate(raw.pEnd),
         aStart: this.normalizeDate(raw.aStart),
         aEnd: this.normalizeDate(raw.aEnd),
         // 진척률은 0~100 으로 보정 (엑셀에 범위를 벗어난 값이 있어도 그대로 들어가지 않음)
-        pProg: isNaN(pProgNum) ? 0 : Math.min(100, Math.max(0, pProgNum)),
-        aProg: isNaN(aProgNum) ? 0 : Math.min(100, Math.max(0, aProgNum)),
+        pProg: Math.min(100, Math.max(0, num(raw.pProg, 0))),
+        aProg: Math.min(100, Math.max(0, num(raw.aProg, 0))),
         owner: String(raw.owner || "").split(/[,;/|]/)[0].trim().slice(0, 40),
         output: String(raw.output || "").trim(),
         ...(level === 2 && raw.phaseKey ? { phaseKey: raw.phaseKey } : {}),   // 표준 단계 이름 → key 는 WBSEngine.fillPhaseKeys
         pred: WBSEngine.preds({ pred: raw.pred }).map(p => WBSEngine.predText(p)).join(", "),
-        ...(String(raw.weightScore ?? "").trim() !== "" && !isNaN(parseFloat(raw.weightScore)) ? { weightScore: Math.max(0, Math.round(parseFloat(raw.weightScore) * 100) / 100) } : {})
+        ...(typeof NumUtil.parse(raw.weightScore) === "number" ? { weightScore: Math.max(0, Math.round(num(raw.weightScore, 1) * 100) / 100) } : {})
       };
     }
 
@@ -263,7 +260,6 @@ Object.assign(ExcelSync, {
       const rawType = String(raw.type || "SDLC").toUpperCase();
       const type = rawType.includes("REQ") || rawType.includes("개선") || rawType.includes("요건") ? "REQ" : "SDLC";
       const sdlcCode = String(raw.sdlcCode || (type === "REQ" ? "" : "SDLC_A")).trim();
-      const weightNum = parseFloat(String(raw.weight ?? "10").replace(/[^0-9.-]/g, ""));
 
       return {
         domain: domain || "공통/인프라",
@@ -271,7 +267,7 @@ Object.assign(ExcelSync, {
         name: name,
         type: type,
         sdlcCode: sdlcCode,
-        weight: isNaN(weightNum) ? 10 : weightNum,
+        weight: NumUtil.or(raw.weight, 10),
         pm: String(raw.pm || "").trim(),
         desc: String(raw.desc || "").trim()
       };

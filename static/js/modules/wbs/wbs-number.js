@@ -167,7 +167,7 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
     });
   },
 
-  // o.preview: 미리 보기(자료 사본) — 다른 자료(외부 의존)와 번호 바뀜 기록을 건드리지 않음
+  // o.preview: 미리 보기(자료 사본) — 다른 자료(외부 의존 · 게시글)를 건드리지 않음
   sortAndAutoNumber(data, o) {
     const prevIds = new Map(data.map(it => [it, it.id]));
     const l1Index = this._orderBySystem(data);
@@ -175,12 +175,6 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
     this._numberRows(data, l1Index);
 
     this.markLeafNodes(data);
-    const idMap = new Map();
-    data.forEach(it => {
-      const old = prevIds.get(it);
-      if (old && old !== it.id) idMap.set(old, it.id);
-    });
-    if (!(o && o.preview)) this.lastIdMap = idMap.size ? idMap : null;
     // 모든 WBS 행에 불변 _uid 부여 + 선행 Task(_uid 기반 predUids) 및 요구사항(reqUid) 자동 현행화
     this.ensureUids(data);
     const byOld = new Map();
@@ -192,7 +186,9 @@ Object.assign(WBSEngine, /** @type {ThisType<typeof WBSEngine>} */ ({
     refs.forEach(r => { if (!byOld.has(String(r.id))) byOld.set(String(r.id), r); if (r._uid && !byUid.has(r._uid)) byUid.set(r._uid, r); });
 
     this._relinkRows(data, byOld, byUid, refs.length > 0);
-    // 외부 의존의 관련 Task 도 같은 규칙으로 따라감
-    if (!(o && o.preview) && typeof dependencyData !== "undefined" && Array.isArray(dependencyData)) Metrics.depRelink(dependencyData, byOld, byUid, refs.length > 0);
+    if (o && o.preview) return;
+    // 외부 의존의 관련 Task · 게시글의 연계 Task 도 같은 규칙으로 따라감
+    if (typeof dependencyData !== "undefined") Metrics.depRelink(dependencyData, byOld, byUid, refs.length > 0);   // debt-ok: 엔진만 시험할 때는 없음
+    if (typeof communicationsData !== "undefined") Metrics.depRelink(communicationsData, byOld, byUid, refs.length > 0, "taskId");   // debt-ok: 위와 같음
   }
 }));

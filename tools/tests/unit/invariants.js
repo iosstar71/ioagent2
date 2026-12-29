@@ -13,7 +13,7 @@ function rnd(seed) { let s = seed >>> 0 || 1; const f = () => { s ^= s << 13; s 
 function engine() {
   const ctx = { window: {}, console, projectConfig: { reportDate: "2027-06-15", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [{ date: "2027-05-05" }] }, subsystemsMeta: [{ name: "A", code: "A" }, { name: "B", code: "B" }], APP_CONFIG: {} };
   vm.createContext(ctx);
-  ["common/day-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "common/num-util.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/row-merge.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 

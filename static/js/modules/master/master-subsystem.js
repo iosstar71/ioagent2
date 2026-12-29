@@ -191,7 +191,7 @@ function updateAllSubsystemFilterDropdowns() {
     const dSel = document.getElementById(dId);
     if (!dSel) return;
     const curD = dSel.value || "ALL";
-    dSel.innerHTML = `<option value="ALL">전체 도메인 (5개중 ${domains.length}개 운영)</option>` +
+    dSel.innerHTML = `<option value="ALL">${escapeHtml(I18N.tf("전체 도메인 ({n}개)", { n: domains.length }))}</option>` +
       domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""}>🗂️ ${escapeHtml(d)}</option>`).join("");
   });
 

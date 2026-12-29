@@ -169,7 +169,8 @@ const GanttRenderer = {
     wrap.className = "gantt-pbar" + (task.isLeaf ? "" : " summary") + (late ? " late" : "") + (done ? " done" : "");
     wrap.style.left = `${left}px`;
     wrap.style.width = `${width}px`;
-    wrap.title = `[${task.system}] ${task.name} (${task.pStart} ~ ${task.pEnd || task.pStart})\n계획: ${p}% | 실적: ${a}% | 상태: ${st.label}${lack ? ` (계획보다 ${Math.round(p - a)}%p 부족)` : ""}`;
+    wrap.title = `[${task.system}] ${task.name} (${task.pStart} ~ ${task.pEnd || task.pStart})\n`
+      + I18N.tf("계획: {p}% | 실적: {a}% | 상태: {s}", { p, a, s: I18N.t(st.label) }) + (lack ? ` (${I18N.tf("계획보다 {n}%p 부족", { n: Math.round(p - a) })})` : "");
     wrap.innerHTML = `<i class="gp-fill" style="width:${a}%"></i>` +
       (task.isLeaf && lack ? `<i class="gp-gap" style="left:${a}%; width:${p - a}%"></i>` : "") +
       (task.isLeaf && p > 0 && p < 100 ? `<i class="gp-mark" style="left:${p}%"></i>` : "") +
@@ -194,7 +195,7 @@ const GanttRenderer = {
     const done = ms.date <= (projectConfig.reportDate || "");
     el.className = "gantt-pm-milestone" + (isIntegrated ? " integrated" : "");
     el.style.left = `${x - 7}px`;
-    el.title = `[${isIntegrated ? "종합" : ms.scope} 마일스톤] ${ms.name} (${ms.date})${ms.desc ? "\n" + ms.desc : ""}`;
+    el.title = I18N.tf("[{s} 마일스톤] {n} ({d})", { s: isIntegrated ? I18N.t("종합") : ms.scope, n: ms.name, d: ms.date }) + (ms.desc ? "\n" + ms.desc : "");
     el.innerHTML = `<span class="gantt-pm-diamond${done ? " passed" : ""}">◆</span><span class="gantt-pm-label">${escapeHtml(ms.name)}</span>`;
     return el;
   },

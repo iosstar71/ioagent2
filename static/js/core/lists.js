@@ -1790,6 +1790,11 @@ var LISTS = /*LIST-JSON*/{
      "chip-delayed"
     ],
     [
+     "진행전",
+     "진행전",
+     "chip-ready"
+    ],
+    [
      "진행",
      "진행",
      "chip-progress"

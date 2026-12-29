@@ -419,6 +419,18 @@ Object.assign(ExcelSync, {
   },
 
 
+  // 백분율 서식(0% · 0.00% …)인 칸 모양 번호 — 엑셀은 50% 를 0.5 로 저장하므로 읽을 때 보이는 대로 「50%」로 되돌림
+  _percentStyles(xml) {
+    const out = new Set(), fmt = new Set(["9", "10"]);
+    (String(xml || "").match(/<numFmt\b[^>]*>/gi) || []).forEach(t => {
+      const id = /\bnumFmtId="(\d+)"/i.exec(t), code = /\bformatCode="([^"]*)"/i.exec(t);
+      if (id && code && this._unescapeXml(code[1]).replace(/"[^"]*"|\\./g, "").includes("%")) fmt.add(id[1]);
+    });
+    const xfs = /<cellXfs\b[\s\S]*?<\/cellXfs>/i.exec(String(xml || ""));
+    ((xfs && xfs[0].match(/<xf\b[^>]*>/gi)) || []).forEach((t, i) => { const id = /\bnumFmtId="(\d+)"/i.exec(t); if (id && fmt.has(id[1])) out.add(String(i)); });
+    return out;
+  },
+
   async _parseXlsxBuffer(buffer) {
     const entries = await this._unzipEntries(buffer);
     const decoder = new TextDecoder("utf-8");
@@ -426,6 +438,8 @@ Object.assign(ExcelSync, {
       const clean = path.replace(/^\/+/, "");
       return entries[clean] ? decoder.decode(entries[clean]) : null;
     };
+
+    const percent = this._percentStyles(getXmlText("xl/styles.xml"));
 
     // sharedStrings.xml 파싱
     const sharedStrings = [];
@@ -510,7 +524,8 @@ Object.assign(ExcelSync, {
               const sIdx = parseInt(rawV, 10);
               val = !isNaN(sIdx) && sharedStrings[sIdx] !== undefined ? sharedStrings[sIdx] : rawV;
             } else {
-              val = rawV;
+              const style = /^<c\b[^>]*?\bs="(\d+)"/i.exec(cellXml);
+              val = cellType === "n" && rawV !== "" && style && percent.has(style[1]) && !isNaN(+rawV) ? `${+(+rawV * 100).toFixed(6)}%` : rawV;
             }
           }
           while (rowCells.length < colIdx) rowCells.push("");

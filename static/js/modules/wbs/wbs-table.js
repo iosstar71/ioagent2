@@ -570,6 +570,7 @@ function addChildTask(idx) {
   }
   wbsData.splice(insertPos, 0, newTask);
   rebuildAll();
+  GShell.showWbs(newTask.id);   // 레벨 접기 · 조회 조건에 가려 안 더해진 것처럼 보이지 않게
   showToast(`[${parent.id} ${parent.name}] 하위에 L${childLevel} 자식 Task가 추가되었습니다.`);
 }
 
@@ -599,6 +600,7 @@ function addSiblingTask(idx) {
   };
   wbsData.splice(insertPos, 0, newTask);
   rebuildAll();
+  GShell.showWbs(newTask.id);
   showToast(`[${target.id}] 다음에 L${sibLevel} 동위 Task가 추가되었습니다.`);
 }
 
@@ -628,7 +630,7 @@ function addNewRow() {
 
   const rootIdx = wbsData.findIndex(t => (t.system || "").trim() === defaultSys && t.level === 1);
   const newW = rootIdx >= 0 ? WbsWeight.newWeight(wbsData, rootIdx, WbsWeight.childIdx(wbsData, rootIdx)) : 0;
-  wbsData.push({
+  const newTask = {
     id: "",
     level: 2,
     system: defaultSys,
@@ -643,8 +645,10 @@ function addNewRow() {
     pProg: 0,
     aProg: 0,
     output: ""
-  });
+  };
+  wbsData.push(newTask);
   rebuildAll();
+  GShell.showWbs(newTask.id);
 }
 
 // 지금 조회한 최하위 Task (도메인 · 서브시스템 · 단계 · 상태 조회와 같게, 레벨 접기는 보지 않음) — 한꺼번에 고치는 단추가 보이지 않는 Task 를 바꾸지 않게

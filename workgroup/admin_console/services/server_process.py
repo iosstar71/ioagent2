@@ -26,6 +26,9 @@ class ServerStatus:
     process_id: int = 0
 
 
+_started: dict[int, subprocess.Popen] = {}   # 이 관리 프로그램이 이번에 띄운 서버 (끝났는지 poll 로 거둬야 리눅스에 끝난 프로세스가 남지 않음)
+
+
 def _process_mark(process_id: int) -> str:
     """그 프로세스가 시작한 때 (같은 번호를 나중에 받은 다른 프로그램과 가르는 표시). 없는 프로세스 · 알 수 없으면 ''"""
     try:
@@ -59,6 +62,11 @@ def _read_pid() -> int:
 
 def _process_alive(process_id: int) -> bool:
     if process_id <= 0:
+        return False
+    if process_id in _started:
+        if _started[process_id].poll() is None:
+            return True
+        del _started[process_id]
         return False
     if os.name == "nt":
         # Windows: tasklist 에 그 번호가 있는지 확인 (os.kill(pid, 0) 은 Windows 에서 프로세스를 끝내 버림)
@@ -96,12 +104,13 @@ def start_server(api: ServerApi) -> str:
     else:
         process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, start_new_session=True,
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _started[process.pid] = process
     config.SERVER_PID_FILE.write_text(f"{process.pid} {_process_mark(process.pid)}")
     for _ in range(config.SERVER_START_WAIT_SECONDS * 2):
         time.sleep(0.5)
         if api.ping():
             return f"서버를 시작했습니다 (프로세스 {process.pid})."
-        if process.poll() is not None:
+        if not _process_alive(process.pid):
             config.SERVER_PID_FILE.unlink(missing_ok=True)
             return "서버가 시작되자마자 멈췄습니다. [서버 로그] 화면에서 원인을 확인하세요 (포트를 다른 프로그램이 쓰는 경우가 많음)."
     return "서버 프로세스는 떴지만 아직 응답이 없습니다. 잠시 뒤 상태를 다시 확인하세요."

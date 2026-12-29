@@ -229,8 +229,8 @@ var StaffList = {
       delete r[f][k];
       if (f === "plan") { delete r.manual[k]; this.recalc(r); }
     } else {
-      const n = parseFloat(raw.replace(",", "."));
-      if (isNaN(n) || n < 0) { showToast(I18N.t("⚠️ MM 은 0 이상의 숫자로 넣으세요 (예: 0.50)."), "warning"); el.value = this.fmt(r[f][k]); return; }
+      const n = NumUtil.or(raw, -1);
+      if (n < 0) { showToast(I18N.t("⚠️ MM 은 0 이상의 숫자로 넣으세요 (예: 0.50)."), "warning"); el.value = this.fmt(r[f][k]); return; }
       r[f][k] = Metrics.mm(n);
       if (f === "plan") r.manual[k] = true;
       if (f === "actual" && k > this.refMonth()) showToast(I18N.tf("⚠️ {m} 은 기준 월({ref}) 뒤입니다 — 기준일이 그 달이 될 때까지 합계에 넣지 않습니다.", { m: k, ref: this.refMonth() }), "warning");
@@ -420,13 +420,13 @@ var StaffList = {
     const had = (base && base.plan) || {};
     r.plan = Object.assign({}, had); r.actual = Object.assign({}, base && base.actual); r.manual = Object.assign({}, base && base.manual);
     ["plan", "actual"].forEach(f => Object.keys(cells[f] || {}).forEach(k => {
-      const v = cells[f][k], n = parseFloat(v.replace(",", "."));
+      const v = cells[f][k], n = NumUtil.or(v, -1);
       if (v === "") {   // 비운 칸 — 화면과 같이 계획은 기간으로 다시 계산
         delete r[f][k];
         if (f === "plan") { delete r.manual[k]; if (!exact && calc[k] && !(base && had[k] === undefined)) r.plan[k] = calc[k]; }
         return;
       }
-      if (isNaN(n) || n < 0) { this._badMm++; return; }
+      if (n < 0) { this._badMm++; return; }
       r[f][k] = Metrics.mm(n);
       if (f !== "plan" || (had[k] !== undefined && Metrics.mm(had[k]) === r.plan[k])) return;
       if (Metrics.mm(calc[k]) === r.plan[k]) delete r.manual[k]; else r.manual[k] = true;

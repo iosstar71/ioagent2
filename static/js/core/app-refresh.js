@@ -22,33 +22,6 @@ function updateProjectPeriod(triggerAlert = true) {
   if (triggerAlert) showToast(`프로젝트 기간이 [${periodStr}] 로 설정되었습니다.`);
 }
 
-// WBS ID 재채번 시 다른 데이터의 WBS 참조를 새 ID 로 갱신
-//  - 소통 피드 연계 Task(taskId), 작성 중인 주간보고 편집본(wbsId / 제외 목록)
-//  - 저장 완료된 과거 주간보고는 작성 시점 기록이므로 변경하지 않음
-function remapWbsReferences(idMap) {
-  if (!idMap || !idMap.size) return;
-  const strip = v => String(v || "").replace(/^#/, "");
-  (communicationsData || []).forEach(c => {
-    const k = strip(c.taskId);
-    if (k && idMap.has(k)) c.taskId = idMap.get(k);
-  });
-  changeWeeklyDraft(r => {
-    ["currentWeekTasks", "nextWeekTasks"].forEach(key => (r[key] || []).forEach(t => { if (t.wbsId && idMap.has(t.wbsId)) t.wbsId = idMap.get(t.wbsId); }));
-    ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(key => { if (Array.isArray(r[key])) r[key] = r[key].map(id => idMap.get(id) || id); });
-  });
-}
-
-// WBS 가 바뀌어 열어 둔 주간보고의 Task 연결을 맞춤 — 사람이 고친 것이 아니므로 비교 기준에도 같게 (안 그러면 손대지 않은 보고서가 「미저장」)
-function changeWeeklyDraft(fn) {
-  const W = WeeklyReportManager;
-  if (!W.currentWeekReport) return;
-  fn(W.currentWeekReport);
-  if (!W._draftBase) return;
-  const base = JSON.parse(W._draftBase);
-  fn(base);
-  W._draftBase = W._canon(base);
-}
-
 // 지운 Task 를 가리키던 연결을 뺌 (번호를 다시 매기기 전에 부름 — 남겨 두면 그 번호를 이어받은 다른 Task 에 붙음)
 //  - 선행 Task · 외부 의존의 관련 Task · 게시판의 연계 Task, 작성 중인 주간보고의 줄은 적은 내용이 남게 「직접입력」 줄로
 function forgetWbsTasks(removed) {
@@ -64,10 +37,9 @@ function forgetWbsTasks(removed) {
     d.tasks = Metrics.depTaskIds(d).filter(id => !ids.has(id)).join(", ");
     if (Array.isArray(d.taskUids)) d.taskUids = d.taskUids.filter(u => !uids.has(u));
   });
-  (communicationsData || []).forEach(c => { if (c.taskId && ids.has(String(c.taskId).replace(/^#/, ""))) c.taskId = ""; });
-  changeWeeklyDraft(rep => {
+  (communicationsData || []).forEach(c => { if (c.taskId && ids.has(c.taskId)) { c.taskId = ""; c.taskUids = []; } });
+  WeeklyReportManager.changeDraft(rep => {
     ["currentWeekTasks", "nextWeekTasks"].forEach(k => (rep[k] || []).forEach(t => { if (t.wbsId && ids.has(String(t.wbsId))) { t.wbsId = ""; t.manual = true; delete t.added; } }));
-    ["excludedCurWbsIds", "excludedNxtWbsIds"].forEach(k => { if (Array.isArray(rep[k])) rep[k] = rep[k].filter(id => !ids.has(String(id))); });
   });
 }
 

@@ -20,7 +20,7 @@ from .settings import (
     WHOLE,
     dataset_keys,
 )
-from .common import AuthError, EMP_NO_RE, MANAGER_ROLES, USER_SELF_FIELDS, dkey, now_str, to_int
+from .common import AuthError, EMP_NO_RE, MANAGER_ROLES, USER_SELF_FIELDS, dkey, fit, now_str, to_int
 from .security import DEFAULT_PWD_HASH, is_client_hash, is_pwd_record, make_pwd_record, verify_pwd
 from .permission import (
     _ids as link_ids,
@@ -82,7 +82,7 @@ def _prev_row(rows, stored):
 
 
 AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids", "sourceUid"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
-LINKS = {"wbsData": ("pred", "predUids"), "dependencyData": ("tasks", "taskUids")}   # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
+LINKS = {"wbsData": ("pred", "predUids"), "dependencyData": ("tasks", "taskUids"), "communicationsData": ("taskId", "taskUids")}   # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
 
 
 def _same_link(a, b, link):
@@ -251,8 +251,8 @@ class Store:
                 old_access = not p["restricted"] or emp in {str(m).lower() for m in p["members"]}
                 if old_access and p["id"] not in pr:
                     role = normalize_role(u.get("role"))
-                    pr[p["id"]] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(u.get("subsystem") or "ALL")[:200],
-                                   "dept": str(u.get("dept") or "")[:100]}
+                    pr[p["id"]] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(u.get("subsystem") or "ALL"),
+                                   "dept": str(u.get("dept") or "")}
             if pr != u.get("projectRoles"):
                 u["projectRoles"] = pr
                 changed = True
@@ -926,7 +926,7 @@ class Store:
                     deps_out = cls._read_view(cur, dkey(pid, "dependencyData"))[0] if key == "wbsData" else None
                     out_data[key], out_revs[key] = scope_view(key, out_data[key], out_revs[key], user, cfg_out, deps_out)
                     if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
-                        cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"])[:100], pid))
+                        cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"]), pid))
                 if hist_add:
                     hv, hr = cls._read_view(cur, dkey(pid, "historyData"))
                     hv, hr = (hv if isinstance(hv, list) else []) + hist_add, dict(hr or {})
@@ -952,8 +952,8 @@ class Store:
             for k, v in value.items():
                 if isinstance(v, dict) and str(k) and set(str(k)) <= PROJECT_ID_CHARS:
                     role = normalize_role(v.get("role"))
-                    out[str(k)] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(v.get("subsystem") or "ALL")[:200],
-                                   "dept": str(v.get("dept") or "")[:100]}
+                    out[str(k)] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(v.get("subsystem") or "ALL"),
+                                   "dept": str(v.get("dept") or "")}
                     if v.get("noDownload") and out[str(k)]["role"] != "PM":
                         out[str(k)]["noDownload"] = True   # 다운로드 제한 (프로젝트별)
         return out
@@ -1006,7 +1006,7 @@ class Store:
                 pr.pop(pid)  # 이 프로젝트에서 빼기 (참여 정보를 지운 채 저장)
             elif not stored or pid not in pr:
                 pr[pid] = {"role": normalize_role(row.get("role")) if normalize_role(row.get("role")) != "SYS_ADMIN" else "MEMBER",
-                           "subsystem": str(row.get("subsystem") or "ALL")[:200], "dept": str(row.get("dept") or "")[:100]}
+                           "subsystem": str(row.get("subsystem") or "ALL"), "dept": str(row.get("dept") or "")}
         row["projectRoles"] = pr
         row["role"] = "SYS_ADMIN" if want_admin else (normalize_role(row.get("role")) if is_admin and stored is None else normalize_role((stored or row).get("role")))
         if row["role"] == "SYS_ADMIN" and not want_admin:
@@ -1197,7 +1197,7 @@ class Store:
 
     @classmethod
     def create_project(cls, user, req):
-        name = str(req.get("name") or "").strip()[:100]
+        name = fit(req.get("name"), 100, "프로젝트 이름")
         if not name:
             raise AuthError("프로젝트 이름을 입력하세요.", 400)
         start = str(req.get("startDate") or "")[:10]
@@ -1258,7 +1258,7 @@ class Store:
         p = cls.get_project(pid)
         if not p:
             raise AuthError("프로젝트를 찾을 수 없습니다.", 404)
-        name = str(req.get("name") if req.get("name") is not None else p["name"]).strip()[:100] or p["name"]
+        name = fit(req.get("name"), 100, "프로젝트 이름") or p["name"]
         status = req.get("status") if req.get("status") in ("ACTIVE", "ARCHIVED") else p["status"]
         restricted = bool(req.get("restricted")) if "restricted" in req else p["restricted"]
         members = req.get("members") if isinstance(req.get("members"), list) else p["members"]
@@ -1326,11 +1326,11 @@ class Store:
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)
         row = {
             "empNo": emp,
-            "name": str(new_user.get("name", "")).strip()[:50] or emp,
+            "name": fit(new_user.get("name"), 50, "이름") or emp,
             "role": "VIEWER",  # 자가 등록은 조회만 — 관리자 · PM 이 역할을 올려 줌
             # 스스로 고른 담당은 하나만 · 전체(ALL)는 안 됨 — 비우면 미지정("-": 공통 자료와 다른 서브시스템 요약만 봄)
-            "subsystem": next((x.strip() for x in str(new_user.get("subsystem", "")).split(",") if x.strip() and x.strip() != "ALL"), "-")[:50],
-            "dept": str(new_user.get("dept", "")).strip()[:100],
+            "subsystem": next((x.strip() for x in str(new_user.get("subsystem", "")).split(",") if x.strip() and x.strip() != "ALL"), "-"),
+            "dept": fit(new_user.get("dept"), 100, "부서 · 직책"),
             "pwdHash": make_pwd_record(pwd),
             "lang": "en" if new_user.get("lang") == "en" else "ko",
             "registeredAt": now_str(),

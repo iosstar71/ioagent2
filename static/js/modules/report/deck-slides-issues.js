@@ -139,9 +139,9 @@ Object.assign(ExecDeck.SLIDES, {
         byJudge[j] = (byJudge[j] || 0) + 1;
         if (!Metrics.isDone(st)) { open++; openByJudge[j] = (openByJudge[j] || 0) + 1; if (j === "결함(심각)") severeOpen++; }
       });
-      const d = { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rate: Metrics.pct(allDefs.length - open, allDefs.length), byJudge, openByJudge };
+      const d = { total: allDefs.length, open, severeOpen, undecided: byJudge["미판정"] || 0, rateText: Metrics.pctText(allDefs.length - open, allDefs.length), byJudge, openByJudge };
       const openDefs = allDefs.filter(x => !Metrics.isDone((DefectList._getDefectStatus(x))));
-      const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rate}%`;
+      const baseDefTitle = `테스트 결함 현황 — 전체 ${d.total}건 · 미결 ${d.open}건 · 조치율 ${d.rateText}`;
       // 카드 없이 표만 (전체 · 미결 · 조치율은 제목에) — 첫 장도 다음 장과 같은 14줄
       const DEF_ROWS = 14, defPages = [];
       for (let i = 0; i < Math.max(1, openDefs.length); i += DEF_ROWS) defPages.push(openDefs.slice(i, i + DEF_ROWS));

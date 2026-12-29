@@ -62,7 +62,7 @@ ReqList.render = function () {
   });
   const st = Metrics.reqStats(f.base);
   const sum = document.getElementById("reqListSummary");
-  if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}%", { a: st.initial, b: st.added, r: st.rate });
+  if (sum) sum.textContent = I18N.tf("초기 {a} · 추가 {b} · 완료율 {r}", { a: st.initial, b: st.added, r: st.rateText });
 };
 ReqList.chipOf = r => [(Metrics.isReady(r) || r.status === "착수전" || !r.status) ? Metrics.ST.READY : r.status];
 
@@ -149,7 +149,7 @@ VocList.render = function () {
     });
   const st = Metrics.vocStats(f.base);
   const sum = document.getElementById("vocListSummary");
-  if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}%", { u: st.undecided, r: st.rate });
+  if (sum) sum.textContent = I18N.tf("판정 대기 {u} · 처리율 {r}", { u: st.undecided, r: st.rateText });
 };
 VocList.chipOf = r => [(Metrics.isReady(r) || r.status === "착수전" || !r.status) ? Metrics.ST.READY : r.status, Metrics.vocLate(r, projectConfig.reportDate) ? "지연" : ""];
 

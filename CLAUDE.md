@@ -63,6 +63,8 @@
 | 단계 가중치 (유형 설정이 기준 — WBS 에서 고치지 않음) | 계산 `modules/wbs/phase-map.js` (`phaseTypeWeights` · `phaseWeightGap` · `applyPhaseWeights`), 적용은 `WbsWeight.linkPhases` 하나 — WBS 를 만들거나 읽는 곳은 `fillPhaseKeys` 대신 이것을 부름 |
 | 목록의 칸을 고칠 때 딸린 값 (완료 → 완료일 …) | `ListKit.put` · 목록 객체의 `put(row, 칸, 값)` — 화면 · 붙여넣기 · 엑셀 올리기 공통. `set` 에는 번호 바꾸기 · 저장 · 그리기만. 같은 결과인지 `tools/tests/e2e/route_check.js` |
 | Task 가 끝난 날 · 내지 않은 산출물 | `Metrics.taskDoneDay` (실적 100% 만 완료) · `Metrics.delivWaiting` |
+| 글자로 온 숫자 읽기 (엑셀 · 붙여넣기 · 입력칸 — 읽을 수 없으면 `null`, 글자를 떼어 숫자를 만들지 않음 · 구조 검사) · 화면에 쓰는 비율 글자(전체 0건 = 「-」) | `common/num-util.js` (`NumUtil.parse` · `or`), 열 단위 `ExcelSync.readNum` · 비율 `Metrics.pctText` (`reqStats` … 의 `rateText`) |
+| Task 를 가리키는 연결 (선행 · 외부 의존 · 게시판 · 내 할 일 · 작성 중 주간보고) = `_uid`, 번호는 보이기용 | 번호 다시 맞추기 `Metrics.depRelink` · `WeeklyReportManager.followNumbers`, 「고친 것 아님」 판정 `ServerRules.LINKS` = 서버 `store.LINKS` |
 | 겹치지 않는 행 번호 (회의 · 공지 · 게시글 — 시각 끝자리 · 건수로 만들지 않음) · 받은 새 행의 번호가 겹칠 때 | `core/row-merge.js` (`RowMerge.newId` · `freshId`), Action Item 한 건 찾기 `MeetingManager.actionKey` · `_findAction` |
 | 프로젝트 내부 번호 · 임시 약칭 (겹치지 않게) | `ProjectContext.newId` (서버 `store.new_project_id`) · `ProjectCode.next` |
 | 폴더 파일에 쓰지 못한 수정 표시 (다음에 이어 씀 · 복원 지점) | `core/save-folder.js` (`SaveFolder._markLocal` · `_isLocal` · `_flushLocal`) |

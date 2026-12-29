@@ -221,7 +221,7 @@ var SimpleEnhancements = {
     req() {
       const s = Metrics.reqStats(reqMasterData);
       return {
-        title: "요구사항(REQ) 추진 현황", sum: `요구사항 총 ${s.total}건 (추가 ${s.added}건)  ·  완료 ${s.done}건  ·  완료율 ${s.rate}%`,
+        title: "요구사항(REQ) 추진 현황", sum: `요구사항 총 ${s.total}건 (추가 ${s.added}건)  ·  완료 ${s.done}건  ·  완료율 ${s.rateText}`,
         cols: [["ID", 1.3], ["서브시스템", 1.1], ["구분", 0.7], ["유형", 1.0], ["요구사항", 4.6, "l"], ["우선순위", 0.9], ["상태", 0.9]],
         rows: s.list.map(r => [r.id, r.system || "-", r.origin === "추가" ? "추가" : "초기", r.type || "-", r.name || "-", r.priority || "-", r.status || "진행전"])
       };
@@ -229,7 +229,7 @@ var SimpleEnhancements = {
     voc() {
       const s = Metrics.vocStats(vocData);
       return {
-        title: "VOC 접수 및 처리 현황", sum: `VOC 총 ${s.total}건  ·  처리 완료 ${s.done}건  ·  처리율 ${Metrics.pct(s.done, s.total)}%  ·  미조치 ${Metrics.vocOpen(vocData).length}건`,
+        title: "VOC 접수 및 처리 현황", sum: `VOC 총 ${s.total}건  ·  처리 완료 ${s.done}건  ·  처리율 ${Metrics.pctText(s.done, s.total)}  ·  미조치 ${Metrics.vocOpen(vocData).length}건`,
         cols: [["ID", 1.3], ["서브시스템", 1.1], ["판정", 1.0], ["VOC 제목", 4.6, "l"], ["요청자", 1.4], ["상태", 0.9]],
         rows: vocData.filter(v => v && !Metrics.isDel(v)).map(v => [v.id, v.system || "-", Metrics.judgeOf(v), v.title || "-", Who.name(v.requester) || "-", v.status || "진행전"])
       };
@@ -237,7 +237,7 @@ var SimpleEnhancements = {
     defects() {
       const s = Metrics.defectStats(defectData, DayUtil.rep());
       return {
-        title: "테스트 결함 현황 (판정 · 조치율)", sum: `전체 ${s.total}건  ·  미결 ${s.open}건  ·  결함(심각) 미결 ${s.severeOpen}건  ·  조치율 ${Metrics.pct(s.total - s.open, s.total)}%`,
+        title: "테스트 결함 현황 (판정 · 조치율)", sum: `전체 ${s.total}건  ·  미결 ${s.open}건  ·  결함(심각) 미결 ${s.severeOpen}건  ·  조치율 ${Metrics.pctText(s.total - s.open, s.total)}`,
         cols: [["ID", 1.0], ["서브시스템", 1.1], ["테스트 단계", 1.2], ["결함 제목", 3.9, "l"], ["요청자", 1.2], ["접수일", 1.1], ["판정", 1.1], ["처리상태", 0.9]],
         rows: s.list.map(d => [d.id, d.system || "-", d.testStage || "-", d.title || "-", Who.name(d.requester) || "-", d.regDate || "-", Metrics.defectJudgeOf(d), DefectList._getDefectStatus(d)])
       };

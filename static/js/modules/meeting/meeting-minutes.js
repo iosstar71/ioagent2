@@ -178,11 +178,7 @@ Object.assign(MeetingManager, {
                     <td class="u-tc u-bold u-c-info">${escapeHtml(Who.name(act.owner) || "-")}</td>
                     <td class="u-tc">${escapeHtml(act.dueDate || "-")}</td>
                     <td class="u-tc">
-                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(this.actionKey(act), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">
-                        <option value="진행" ${Metrics.isProg(act) ? "selected" : ""}>진행</option>
-                        <option value="완료" ${Metrics.isDone(act) ? "selected" : ""}>완료</option>
-                        <option value="삭제" ${Metrics.isDel(act) ? "selected" : ""}>삭제</option>
-                      </select>
+                      <select data-change="MeetingManager.updateActionItemField" data-change-args="${UiEvents.args(this.actionKey(act), "status", "$value")}" style="font-size:var(--fs-xs, 11px); padding:2px 4px; font-weight:bold; color:${Metrics.isDone(act) ? "var(--chart-good-text)" : "var(--primary)"};">${ActionList.statusOptions(act)}</select>
                     </td>
                     <td class="u-tc u-nowrap">
                       <button class="btn btn-xs" data-btn="neutral" data-click="MeetingManager.openEditActionItemModal" data-click-args="${UiEvents.args(this.actionKey(act))}">✏️ 수정</button>

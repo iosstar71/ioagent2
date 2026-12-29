@@ -683,7 +683,7 @@ body.wbs-sheet-open { overflow: hidden; }
 #wbsSheetTable .wse-c-level { left: var(--wse-l-level); }
 #wbsSheetTable .wse-c-name { left: var(--wse-l-name); border-right-color: var(--line-strong); }
 #wbsSheetTable .wse-c-system { left: var(--wse-l-system); }
-#wbsSheetTable :is(thead, tbody) tr :is(th, td).wse-skip { background: var(--chip); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+#wbsSheetTable :is(thead, tbody) tr :is(th, td).wse-skip { background: var(--chip); color: var(--text-sub); overflow: hidden; text-overflow: ellipsis; }
 #wbsSheetTable tbody td.wse-no { text-align: center; font-size: var(--fs-xs); font-weight: 400; color: var(--muted); background: var(--sub); cursor: pointer; user-select: none; }
 #wbsSheetTable tbody td.wse-no:hover { color: var(--primary); }
 #wbsSheetTable tbody tr.gp-row-sel td.wse-no { background: var(--primary); color: var(--on-primary); font-weight: 700; }

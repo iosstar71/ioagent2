@@ -217,7 +217,6 @@ const WBSEngine = {
     return parts.length > 0 ? parts.join("-") + "-" : "";
   },
 
-  lastIdMap: null, // 직전 재채번에서 바뀐 ID (이전 → 신규)
   _uidSeq: 0,
   makeUid() {
     if (typeof GridPaste !== "undefined" && GridPaste.makeUid) return GridPaste.makeUid();
@@ -370,14 +369,14 @@ const WBSEngine = {
     return Math.max(0, this.taskDays(t) * this.scoreOf(t));
   },
 
-  // 형제 묶음의 가중치. 자동 모드에서 L1 · L2 는 입력한 가중치인데, 묶음이 모두 0(빈 칸을 0 으로 올린 엑셀 ·
-  // 템플릿)이면 상위 진척이 늘 0 이 되므로 그 묶음만 계획 기간(일수) 비율로 셈 — 일부만 0 이면 0 은 "제외" 그대로
+  // 형제 묶음의 가중치. 묶음이 모두 0 이면 상위 진척이 늘 0%(다 끝나도 0%)가 되므로 그 묶음 안에서만 계획 기간(일수) 비율로 셈
+  //  (수동 모드는 같은 비율) — 일부만 0 이면 0 은 "제외" 그대로, 묶음 전체도 위 단계에서는 그대로 제외(_effRawW 0)
+  //  _added = 기준선 뒤에 더한 Task (Baseline.measure 의 사본) — 모두 0 이어도 세지 않음
   childWeights(children) {
     const ws = children.map(c => this.wOf(c));
-    if (this.weightMode() !== "MANUAL" && ws.length && ws.every(w => w === 0) && children.every(c => (parseInt(c.level, 10) || 1) <= 2)) {
-      return children.map(c => Math.max(1, c._effDays || this.taskDays(c)));
-    }
-    return ws;
+    if (ws.some(w => w > 0)) return ws;
+    const manual = this.weightMode() === "MANUAL";
+    return children.map(c => c._added ? 0 : manual ? 1 : Math.max(1, c._effDays || this.taskDays(c)));
   },
 
   // 단계(L1 · L2) 가중치 점검 — 자동 모드에서도 서브시스템 · 단계 몫은 L1 · L2 행의 가중치 칸(형제끼리 비율)으로 정해짐
@@ -474,9 +473,9 @@ const WBSEngine = {
             const ws = this.childWeights(children);
             const totalW = ws.reduce((a, b) => a + b, 0);
             if (isAuto && lvl >= 3) {
-              item._effRawW = Math.round(totalW * 100) / 100;
+              item._effRawW = Math.round(children.reduce((a, c) => a + this.wOf(c), 0) * 100) / 100;   // 모두 0(제외)이면 위에서도 0
             }
-            const wf = (idx) => totalW > 0 ? ws[idx] / totalW : (isAuto ? 0 : 1 / children.length);
+            const wf = (idx) => totalW > 0 ? ws[idx] / totalW : 0;
             const avg = of => this.roundProg(children.reduce((acc, c, idx) => acc + (parseFloat(of(c)) || 0) * wf(idx), 0));
             item.pProg = avg(c => c.pProg);
             item._dueProg = avg(c => c._dueProg ?? c.pProg);
@@ -504,7 +503,7 @@ const WBSEngine = {
         const kTot = kws.reduce((a, b) => a + b, 0);
         const pPct = parent._adjPct || 0;
         kids.forEach((c, idx) => {
-          c._adjPct = kTot > 0 ? pPct * (kws[idx] / kTot) : (isAuto ? 0 : pPct / kids.length);
+          c._adjPct = kTot > 0 ? pPct * (kws[idx] / kTot) : 0;
         });
       });
     }

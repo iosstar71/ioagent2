@@ -130,6 +130,21 @@ module.exports = async () => {
     if (d.tasks !== o.id || d.taskUids.join() !== o._uid || c.taskId || (r && (r.wbsId || !r.manual || r.detail !== "적은 글"))) return [d.tasks, d.taskUids, c.taskId, r];
     d.tasks = o.id; d.taskUids = ["gone"]; rebuildAll(); if (d.tasks) return ["dead key", d.tasks];
   });
+  await W("a Task's number moves: my to-do link, hidden alert, board post and a weekly draft stay with that Task", () => {
+    const t = sample(x => x.level === 4 && at(x) > 3), T = TodoCenter, was = t.id;
+    todosData.push({ id: "TD-LK", owner: T.me(), kind: "todo", title: "x", priority: "M", link: T._link("WBS", t.id), done: false });
+    todosData.push({ id: "TH-LK", owner: T.me(), kind: "hide", key: `WBS:${t._uid}`, until: "2099-01-01" });
+    communicationsData.push({ id: "ZL", taskId: t.id, taskUids: [t._uid], content: "x" });
+    const rep = { status: "DRAFT", currentWeekTasks: [{ id: "a", wbsId: t.id, wbsUid: t._uid, name: t.name, detail: "적은 글" }], nextWeekTasks: [] }, keep = WeeklyReportManager.currentWeekReport;
+    WeeklyReportManager.currentWeekReport = rep;
+    const head = wbsData.slice(0, at(t)).reverse().find(x => x.level === 3); wbsData.splice(wbsData.indexOf(head) + 1, 0, { _uid: "u_ins", id: "", level: 4, system: t.system, name: "끼운 줄", aProg: 0 }); rebuildAll();
+    const link = todosData.find(x => x.id === "TD-LK").link, post = communicationsData.find(x => x.id === "ZL"), row = WeeklyReportManager.taskFinder(rep.currentWeekTasks)({ wbsUid: t._uid, wbsId: t.id });
+    const got = [t.id !== was, T._linked(link) === t, T._linkHtml(link).includes(t.id), T.isHidden(`WBS:${t._uid}`), post.taskId === t.id, rep.currentWeekTasks[0].wbsId === t.id, !!row && row.detail === "적은 글"];
+    deleteWbsRow(at(t)); closeConfirmDialog(true); rebuildAll();
+    got.push(!T._linked(link), /is-gone/.test(T._linkHtml(link)), post.taskId === "");
+    WeeklyReportManager.currentWeekReport = keep;
+    if (got.includes(false)) return got;
+  });
   await W("a PL cannot move a Task to a subsystem that is not theirs (it disappeared on save)", async () => {
     const mine = asPl(), x = wbsData.find(t => t.system === mine && t.isLeaf), other = subsystemsMeta.find(m => m.name !== mine).name, n = wbsData.length;
     changeTaskSystem(at(x), other); addNewRow(); const r = [x.system === mine, wbsData.length === n]; await save();
@@ -684,6 +699,30 @@ module.exports = async () => {
       deleteProjectUser(i); const here = projectUsers.includes(pm) && !!ProjectContext.member(pm); ProjectManager.setUserAssignment(projectUsers.findIndex(u => u.empNo === "pmo_kim"), "role", "MEMBER"); const role = ProjectManager.userAssignment(projectUsers.find(u => u.empNo === "pmo_kim") || pm).role; AuthManager.currentUser = base; back(); if (!here || role !== "PM") return { here, role };
     });
     window.openConfirmDialog = oc;
+  }
+  {
+    GShell.go("tab-wbs"); await wait(300);
+    const lv = document.getElementById("wbsMaxLevelFilter"), all = cp(wbsData), cfg = cp(projectConfig), back = () => { wbsData = cp(all); projectConfig = cp(cfg); lv.value = "5"; rebuildAll(); };
+    await T("a Task added while the table is folded to level 2 is shown, and only that far", () => {
+      lv.value = "2"; renderWbsTable(); const i = wbsData.findIndex(t => t.level === 2), had = new Set(wbsData.map(t => t._uid)); addChildTask(i);
+      const t = wbsData.find(x => !had.has(x._uid)), r = { level: t && t.level, shown: !!t && WbsVirtual.has(t.id), fold: lv.value }; back(); if (r.level !== 3 || !r.shown || r.fold !== "3") return r;
+    });
+    await T("adding a template to a subsystem brings only the phases it does not have", () => {
+      const sys = wbsData.find(t => t.level === 2 && t.phaseKey).system, l2 = () => wbsData.filter(t => t.system === sys && t.level === 2), gone = l2()[0], i = wbsData.indexOf(gone);
+      WbsTemplate.open(sys); const full = document.getElementById("tplApplyBtn").disabled; WbsTemplate.close();
+      wbsData.splice(i, getSubtreeEndIndex(i) - i); rebuildAll(); WbsTemplate.open(sys); const p = WbsTemplate._plan(); WbsTemplate.close(); back();
+      const add = p.rows.filter(t => t.level === 2).map(t => t.phaseKey); if (!full || add.length !== 1 || add[0] !== gone.phaseKey) return { full, add, want: gone.phaseKey };
+    });
+    await T("a PM cannot erase the baselines when the PMO confirms them", () => {
+      const oc = window.openConfirmDialog; window.openConfirmDialog = (m, f) => f(); projectConfig.baselines = [{ no: 1, status: "confirmed", tasks: {} }]; projectConfig.baselinePmSolo = false;
+      const u = projectUsers.find(x => ProjectContext.member(x)), pr = u.projectRoles; u.projectRoles = Object.assign({}, pr, { [pid]: { role: PERMISSIONS.baselineConfirm[0], subsystem: "ALL" } });   // 확정할 PMO 가 있는 프로젝트
+      BaselineUI.clear(); const kept = Baseline.list(projectConfig).length, solo = BaselineUI.solo(); projectConfig.baselinePmSolo = true; BaselineUI.clear(); const left = Baseline.list(projectConfig).length;
+      window.openConfirmDialog = oc; u.projectRoles = pr; back(); if (solo || kept !== 1 || left !== 0) return { solo, kept, left };
+    });
+    await T("an Action Item not started yet is late once its due day has passed", () => {
+      const a = { status: "진행전", dueDate: "2000-01-01" }; if (!ActionList.late(a) || ActionList.STATUSES[0] !== "진행전") return ActionList.STATUSES;
+    });
+    await T("a rate with nothing to count is '-' and not 0%", () => { const r = [Metrics.reqStats([]).rateText, Metrics.vocStats([]).rateText, Metrics.pctText(0, 3)]; if (r.join() !== "-,-,0%") return r; });
   }
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];

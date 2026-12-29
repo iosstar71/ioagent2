@@ -197,7 +197,7 @@
   --bg: #FFFDF7; --card: #FFFFFF; --sub: #FAFAFA; --line: #2A2A2A; --line-strong: #121212;
   --text: #121212; --text-sub: #2B2B2B; --muted: #5C5C5C;
   --primary: #D61F6B; --primary-hover: #B0154F; --primary-tint: #FFE3EF; --on-primary: #FFFFFF;
-  --ok: #0E7A4E; --ok-bg: #E3F6EC; --warn: #B26B00; --warn-bg: #FFF3B0; --bad: #D62828; --bad-bg: #FFD3E4;
+  --ok: #0E7A4E; --ok-bg: #E3F6EC; --warn: #985A00; --warn-bg: #FFF3B0; --bad: #BB1E1E; --bad-bg: #FFD3E4;
   --chip: #FFF4C2; --focus: rgba(214, 31, 107, 0.34);
   --c1: #D61F6B; --c2: #2EC4F1; --c3: #E08A00; --c5: #9A9A9A;
   /* SimpleL 만의 이름 */
@@ -316,11 +316,11 @@ body[data-theme="pop"] { background: #FFFDF7; }
 /* [v0.9.24] 다크 테마 일반 버튼 · 서브탭 · 메일 톤 버튼 · 폴더 버튼 대비 보정 */
 [data-theme="dark"] .btn:not([data-btn]) { background: var(--bg-sub); border-color: var(--border-strong); color: var(--text); }
 [data-theme="dark"] .btn:not([data-btn]):hover { background: var(--border-strong); border-color: #4B5563; }
-[data-theme="dark"] .master-subtab-btn.active { background: #3B82F6; border-color: #60A5FA; color: #FFFFFF; }
+[data-theme="dark"] .master-subtab-btn.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 [data-theme="dark"] .save-folder-btn,
 [data-theme="dark"] #btnSaveFolder { background: var(--bg-sub); border-color: var(--border-strong); color: var(--text); }
 /* 어두운 화면에서는 알림 상자를 연한 회색 바탕 하나로 — 종류(일상 · 주의 · 오류)는 글자 색으로만 구분 */
-[data-theme="dark"] { --notice-bg: #E3E6EB; --notice-line: #AEB5C0; --notice-error-bg: var(--notice-bg); --notice-error-line: var(--notice-line); }
+[data-theme="dark"] { --notice-warn: #B43C0A; --notice-bg: #E3E6EB; --notice-line: #AEB5C0; --notice-error-bg: var(--notice-bg); --notice-error-line: var(--notice-line); }
 
 /* =============================================================================
    Light · Dark 색 (PM Hub Cost 와 같은 값) — 두 테마의 색 변수는 여기 한 곳

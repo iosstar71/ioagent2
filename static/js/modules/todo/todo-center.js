@@ -10,7 +10,7 @@
 // =============================================================================
 var TodoCenter = {
   PRI: { H: "높음", M: "보통", L: "낮음" },
-  LINKS: { WBS: "WBS", VOC: "VOC", REQ: "요구사항", MTG: "회의" },
+  LINKS: { WBS: "WBS", VOC: "VOC", REQ: "요구사항", MTG: "회의", DEP: "외부 의존", DLV: "산출물" },
   KEY_MINE: "IOSTAR_TODO_MINE_",
   filter: "open",
   _editing: null,
@@ -55,13 +55,13 @@ var TodoCenter = {
   autoGroups() {
     const c = CheckList.collect(null, this.mine());
     const g = [
-      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${x.t.pProg}% / 실적 ${x.t.aProg}%`, dueDate: x.t.pEnd, tag: `-${Math.round(x.gap)}%p` })) },
-      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${t.aProg}%`, dueDate: t.pEnd })) },
-      { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), dueDate: x.t.pStart, tag: "⛓" })) },
-      { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep._uid || v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, dueDate: v.need, tag: DepList.warnLabel(v.warn.code) })) },
-      { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, dueDate: v.dueDate })) },
-      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d.id}`, type: "DLV", id: d.id, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, dueDate: d.dueDate })) },
-      { key: "act", icon: "⚡", title: "미완료 Action Item", items: c.actions.map(a => ({ k: `ACT:${a._mtg}:${a.id || a.title}`, type: "MTG", id: a._mtg, title: a.title || "", sub: `${a.owner || ""} · ${a.system || ""}`, dueDate: a.dueDate })) }
+      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t._uid || x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${x.t.pProg}% / 실적 ${x.t.aProg}%`, dueDate: x.t.pEnd, tag: `-${Math.round(x.gap)}%p` })) },
+      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t._uid || t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${t.aProg}%`, dueDate: t.pEnd })) },
+      { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t._uid || x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), dueDate: x.t.pStart, tag: "⛓" })) },
+      { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, dueDate: v.need, tag: DepList.warnLabel(v.warn.code) })) },
+      { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v._uid || v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, dueDate: v.dueDate })) },
+      { key: "deliv", icon: "📑", title: "확인할 산출물", items: c.delivs.map(d => ({ k: `DLV:${d._uid || d.id}`, type: "DLV", id: d.id, title: d.name || "", sub: `${d.system || ""} · ${d.round || ""} · ${d.status || ""}`, dueDate: d.dueDate })) },
+      { key: "act", icon: "⚡", title: "미완료 Action Item", items: c.actions.map(a => ({ k: `ACT:${a._mtg}:${a._uid || a.id || a.title}`, type: "MTG", id: a._mtg, title: a.title || "", sub: `${a.owner || ""} · ${a.system || ""}`, dueDate: a.dueDate })) }
     ];
     let hidden = 0;
     g.forEach(x => { const before = x.items.length; x.items = x.items.filter(i => !this.isHidden(i.k)); hidden += before - x.items.length; });
@@ -88,16 +88,18 @@ var TodoCenter = {
     };
   },
 
+  // 연결 { type, id, uid }: 고유 키(uid)로 따라감 — 번호(id)는 WBS 에 줄을 끼우거나 ID 를 바꾸면 다른 항목이 됨
+  _rowsOf(type) { return { WBS: wbsData, VOC: vocData, REQ: reqMasterData, MTG: meetingsData, DEP: dependencyData, DLV: deliverablesData }[type] || []; },
   _link(type, id) {
-    if (!type || !id) return null;
-    const exists = {
-      WBS: () => (wbsData || []).some(t => String(t.id) === id),
-      VOC: () => (vocData || []).some(v => String(v.id) === id),
-      REQ: () => (reqMasterData || []).some(r => String(r.id) === id),
-      MTG: () => (meetingsData || []).some(m => String(m.id) === id),
-      DEP: () => !!DepList._find(id)
-    }[type];
-    return exists && exists() ? { type, id } : null;
+    const r = id && this._rowsOf(type).find(x => String(x.id) === id);
+    return r ? { type, id, uid: r._uid || "" } : null;
+  },
+  // 연결한 항목 (지워졌거나 볼 수 없으면 undefined)
+  _linked(link) { return this._rowsOf(link.type).find(x => (link.uid ? x._uid === link.uid : String(x.id) === link.id)); },
+  _linkHtml(link) {
+    const r = this._linked(link), label = `${escapeHtml(I18N.t(this.LINKS[link.type] || link.type))} ${escapeHtml(r ? r.id : link.id)}`;
+    return r ? `<button type="button" class="todo-link" data-click="TodoCenter.openLink" data-click-args="${UiEvents.args(link.type, r.id)}" title="연결된 항목 열기">${label}</button>`
+      : `<span class="todo-link is-gone" title="${escapeAttr(I18N.t("연결한 항목이 지워졌거나 볼 수 없는 서브시스템의 것입니다."))}">${label}</span>`;
   },
 
   // 할 일 내용은 여러 줄 (줄바꿈은 Shift+Enter)
@@ -154,7 +156,7 @@ var TodoCenter = {
     t.dueDate = v(`[data-todo-edit="dueDate"]`);
     t.priority = this.PRI[v(`[data-todo-edit="pri"]`)] ? v(`[data-todo-edit="pri"]`) : "M";
     const lt = v(`[data-todo-edit="linkType"]`), lid = v(`[data-todo-edit="linkId"]`);
-    const link = this._link(lt, lid);
+    const link = this._link(lt, lid) || (t.link && t.link.type === lt && t.link.id === lid ? t.link : null);   // 지금 볼 수 없는 항목의 연결도 손대지 않았으면 그대로
     if (lt && lid && !link) return showToast(`⚠️ [${this.LINKS[lt]}] ${lid} 을(를) 찾을 수 없습니다. ID 를 확인하세요.`);
     t.link = link;   // 종류나 ID 를 비우면 연결 없음
     this._editing = null;
@@ -167,7 +169,7 @@ var TodoCenter = {
     const item = this.autoGroups().groups.reduce((a, g) => a.concat(g.items), []).find(i => i.k === key);
     if (!item) return;
     if (this.todos().some(t => t.autoKey === key && !t.done)) return showToast("이미 내 할 일에 담겨 있습니다.");
-    const link = item.type === "DLV" ? null : this._link(item.type, String(item.id));
+    const link = this._link(item.type, String(item.id));
     todosData.push({
       id: this.newId("TD"), owner: this.me(), kind: "todo", title: item.title.slice(0, this.MAX_TITLE), dueDate: item.dueDate || "",
       priority: key.indexOf("WBS:") === 0 && /^-/.test(item.tag || "") ? "H" : "M", link, autoKey: key,
@@ -232,12 +234,12 @@ var TodoCenter = {
           <input type="date" data-todo-edit="dueDate" value="${escapeAttr(t.dueDate || "")}" aria-label="마감일">
           <select data-todo-edit="pri" aria-label="중요도">${priOpts(t.priority)}</select>
           <select data-todo-edit="linkType" aria-label="연결할 항목 종류" title="연결할 항목 (선택)"><option value="">연결 없음</option>${Object.keys(this.LINKS).map(k => `<option value="${k}" ${t.link && t.link.type === k ? "selected" : ""}>${this.LINKS[k]}</option>`).join("")}</select>
-          <input type="text" data-todo-edit="linkId" value="${escapeAttr(t.link ? t.link.id : "")}" placeholder="ID (예: 1.2.1.1, VOC-06)" aria-label="연결할 항목 ID">
+          <input type="text" data-todo-edit="linkId" value="${escapeAttr(t.link ? (this._linked(t.link) || t.link).id : "")}" placeholder="ID (예: 1.2.1.1, VOC-06)" aria-label="연결할 항목 ID">
           <button type="button" class="btn btn-xs" data-btn="save" data-click="TodoCenter.saveEdit" data-click-args="${A(t.id)}">저장</button>
           <button type="button" class="btn btn-xs" data-btn="cancel" data-click="TodoCenter.edit" data-click-args="${A(t.id)}">취소</button>
         </li>`;
       }
-      const link = t.link ? `<button type="button" class="todo-link" data-click="TodoCenter.openLink" data-click-args="${A(t.link.type, t.link.id)}" title="연결된 항목 열기">${escapeHtml(this.LINKS[t.link.type] || t.link.type)} ${escapeHtml(t.link.id)}</button>` : "";
+      const link = t.link ? this._linkHtml(t.link) : "";
       return `<li class="todo-item${t.done ? " done" : ""}">
         <input type="checkbox" class="todo-check" ${t.done ? "checked" : ""} data-change="TodoCenter.toggle" data-change-args="${A(t.id)}" aria-label="완료">
         <span class="todo-pri pri-${escapeAttr(t.priority || "M")}" title="중요도 ${escapeAttr(this.PRI[t.priority] || "보통")}"></span>

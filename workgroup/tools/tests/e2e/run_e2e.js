@@ -705,6 +705,8 @@ async function localMain() {
   if (await page.evaluate(() => typeof PageHead !== "undefined")) {
     await page.setViewportSize({ width: 1500, height: 950 });
     await page.evaluate(() => GShell.go("tab-wbs")); await page.waitForTimeout(400);
+    // W1 에서 마지막 단계를 하위까지 지워 둠 — 덧붙이기는 없는 단계만 더함
+    await page.evaluate(() => { const l2 = wbsData.filter(t => t.system === "W1" && t.level === 2), i = wbsData.indexOf(l2[l2.length - 1]); wbsData.splice(i, getSubtreeEndIndex(i) - i); rebuildAll(); });
     await page.click('#tab-wbs [data-click="WbsTemplate.open"]'); await page.waitForTimeout(400);
     const tplOpts = await page.evaluate(() => ({ opts: [...document.querySelectorAll("#tplSystemSelect option")].map(o => o.value), metas: subsystemsMeta.map(m => m.name || m.code), freeInput: !!document.getElementById("newSubSystemName") }));
     check("Template: only registered subsystems can be chosen (no free text)", JSON.stringify(tplOpts.opts) === JSON.stringify(tplOpts.metas) && !tplOpts.freeInput, JSON.stringify(tplOpts));
@@ -712,10 +714,10 @@ async function localMain() {
     const w1 = await page.evaluate(() => ({ n: wbsData.filter(t => t.system === "W1").length, l1: wbsData.filter(t => t.system === "W1" && t.level === 1).length, shown: !document.getElementById("tplExisting").hidden, rows: document.querySelectorAll("#tplPreviewBody tr").length }));
     await page.click("#tplApplyBtn"); await page.waitForTimeout(800);
     const w1b = await page.evaluate(() => ({ n: wbsData.filter(t => t.system === "W1").length, l1: wbsData.filter(t => t.system === "W1" && t.level === 1).length,
-      ok: wbsData.filter(t => t.system === "W1").slice(-4).every(t => (t.level === 2 || t.level === 3) && t.pStart >= projectConfig.projectStartDate && t.pEnd <= projectConfig.projectEndDate && !WBSEngine.isHoliday(t.pStart, projectConfig.holidays) && !WBSEngine.isHoliday(t.pEnd, projectConfig.holidays) && /^\d+(\.\d+){1,2}$/.test(t.id)) }));
-    check("Template append: existing WBS kept, phase tasks added under the same L1 (business-day dates, renumbered)", w1.shown && w1.rows >= 2 && w1b.l1 === 1 && w1b.n === w1.n + w1.rows && w1b.ok, JSON.stringify({ w1, w1b }));
-    // 이미 단계가 있는 서브시스템에 덧붙이면 단계가 두 벌 → 매핑 창이 열려 알려 줌 (맞는 상태면 열리지 않음)
-    const mapAsk = await page.evaluate(() => { const o = getComputedStyle(document.getElementById("wbsPhaseMapModal")).display !== "none", ok = WBSEngine.phaseMapState("W1", wbsData).ok; WbsPhaseMap.close(); return { o, ok }; });
+      ok: wbsData.filter(t => t.system === "W1").slice(-3).every(t => (t.level === 2 || t.level === 3) && t.pStart >= projectConfig.projectStartDate && t.pEnd <= projectConfig.projectEndDate && !WBSEngine.isHoliday(t.pStart, projectConfig.holidays) && !WBSEngine.isHoliday(t.pEnd, projectConfig.holidays) && /^\d+(\.\d+){1,2}$/.test(t.id)) }));
+    check("Template append: existing WBS kept, only the missing phase added under the same L1 (business-day dates, renumbered)", w1.shown && w1.rows === 3 && w1b.l1 === 1 && w1b.n === w1.n + w1.rows && w1b.ok, JSON.stringify({ w1, w1b }));
+    // 단계가 유형과 맞지 않으면 매핑 창이 열려 알려 줌 (맞는 상태면 열리지 않음)
+    const mapAsk = await page.evaluate(() => { const box = document.getElementById("wbsPhaseMapModal"), o = !!box && getComputedStyle(box).display !== "none", ok = WBSEngine.phaseMapState("W1", wbsData).ok; WbsPhaseMap.close(); return { o, ok }; });
     check("Template append: the phase mapping window opens exactly when the phases no longer match the type", mapAsk.o === !mapAsk.ok, JSON.stringify(mapAsk));
     await page.click('#tab-wbs [data-click="WbsTemplate.open"]'); await page.waitForTimeout(300);
     await page.selectOption("#tplSystemSelect", "PMO"); await page.waitForTimeout(200);

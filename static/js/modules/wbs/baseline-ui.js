@@ -11,6 +11,8 @@ var BaselineUI = {
     const eff = u => (ProjectContext.effective ? ProjectContext.effective(u) : u);
     return !projectUsers.some(u => u && PERMISSIONS.baselineConfirm.indexOf(AuthManager.normalizeRole(eff(u).role)) !== -1);
   },
+  // PMO 가 확정하는 프로젝트에서는 PM 혼자 이력을 지울 수 없음 (확정한 기준선을 없애고 새로 시작하면 확정 절차가 뜻이 없음)
+  canClear() { return this.canEdit() && this.solo() && Baseline.list(projectConfig).length > 0; },
   STATUS: { draft: "확정 대기", confirmed: "확정", rejected: "반려", withdrawn: "거둠" },
   statusText(b) { return I18N.t(this.STATUS[b.status || "confirmed"] || b.status); },
   // 확정 대기 변경안 한 줄 + 역할별 단추 (PMO: 확정 · 반려, PM: 거두기)
@@ -32,7 +34,7 @@ var BaselineUI = {
     box.innerHTML = `
       <div class="u-flex u-gap-10 u-ai-center u-wrap">
         <button class="btn btn-primary btn-sm" data-click="BaselineUI.confirm"${ed ? "" : " disabled"}>📐 ${this.confirmLabel(l)}</button>
-        ${l.length ? `<button class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear"${ed ? "" : " disabled"} title="기준선 이력을 모두 지우고 처음부터 다시 확정합니다">🗑️ 기준선 삭제</button>` : ""}
+        ${this.canClear() ? `<button class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear" title="기준선 이력을 모두 지우고 처음부터 다시 확정합니다">🗑️ 기준선 삭제</button>` : ""}
         <label class="u-bold u-fs-sm">비교 기준:</label>
         <select id="baselineCompareSel" data-change="BaselineUI.setCompare" data-change-args='["$value"]'${ed && l.length > 1 ? "" : " disabled"}>
           <option value="first"${projectConfig.baselineCompare !== "last" ? " selected" : ""}>최초 기준선</option>
@@ -103,7 +105,7 @@ var BaselineUI = {
   },
   withdraw() { if (this.canEdit()) this._decide("withdrawn"); },
   clear() {
-    if (!this.canEdit() || !Baseline.list(projectConfig).length) return;
+    if (!this.canClear()) return;
     openConfirmDialog(I18N.t("기준선 이력을 모두 지웁니다. Gantt · Summary · 보고서의 기준선 비교가 사라지고, 다시 [기준선 확정] 을 눌러 처음부터 시작합니다. 계속할까요?"), () => {
       Baseline.clear(wbsData, projectConfig);
       rebuildAll();
@@ -122,7 +124,7 @@ var BaselineUI = {
       <span class="gl-sum">${s.has ? this.sumHtml(s) : I18N.t("기준선 없음")}</span>
       ${this.draftHtml()}
       ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${escapeHtml(this.confirmLabel(l))}</button>` : ""}
-      ${ed && l.length ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 삭제")}</button>` : ""}`;
+      ${this.canClear() ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 삭제")}</button>` : ""}`;
     ButtonStandard.apply(box);
     I18N.translateTree(box);
   },

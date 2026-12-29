@@ -164,7 +164,7 @@ var WbsDetail = {
       <label class="neo-field"><span>${label}</span>
         <input type="${type}"${RowRules.fields("wbsData").indexOf(key) !== -1 ? ' class="wbs-act"' : ""} value="${escapeAttr(row[key] === undefined || row[key] === null ? "" : String(row[key]))}" ${extra} data-change="WbsDetail.set" data-change-args="${UiEvents.args(key, "$value")}"></label>`;
     const req = (reqMasterData || []).find(r => r.id && r.id === row.reqId);
-    const posts = (communicationsData || []).filter(c => c.taskId && String(c.taskId) === String(row.id));
+    const posts = (communicationsData || []).filter(c => c.taskId === row.id);
     const kids = (() => { const i = wbsData.indexOf(row); return leaf ? 0 : getSubtreeEndIndex(i) - i - 1; })();
     const pp = Math.max(0, Math.min(100, parseFloat(String(row.pProg)) || 0)), ap = Math.max(0, Math.min(100, parseFloat(String(row.aProg)) || 0));
     const due = row.pEnd && ap < 100 ? DayUtil.dueText(row.pEnd) : "";

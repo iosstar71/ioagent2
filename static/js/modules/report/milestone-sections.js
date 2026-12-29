@@ -22,7 +22,6 @@ MilestoneDeck.EXTRA = {
     els.push(K.T(x + 0.12, y + 0.06, w - 0.24, h - 0.12, K.linesP(text, 7.8, { color: K.CLR.MAN_FG }), { tight: true }));
   },
   _get(name) { const v = DataRegistry.get(name); return Array.isArray(v) ? v.filter(x => x && typeof x === "object") : []; },
-  _pct(n, d) { return d ? Math.round(n / d * 100) : 0; },
   _ref(K) { return K.c.refDate; },
 
   // ---- 목차 ----
@@ -198,10 +197,10 @@ MilestoneDeck.EXTRA = {
     const linked = r => c.wbs.filter(t => t.isLeaf && String(t.reqId || "") === String(r.id));
     const rows = c.subStats.map(s => {
       const L = s.reqs, withW = L.filter(r => linked(r).length), avg = L.length ? Math.round(L.reduce((a, r) => { const w = linked(r); return a + (w.length ? w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length : 0); }, 0) / L.length) : 0;
-      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, `${avg}%`, `${this._pct(s.reqsDone, L.length)}%`];
+      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, L.length ? `${avg}%` : "-", Metrics.pctText(s.reqsDone, L.length)];
     });
     const tot = c.reqs.length, tDone = c.reqs.filter(r => Metrics.isDone(r)).length;
-    this._slide(K, MilestoneDeck.label("rtm", K.typeId), `요구사항 ${tot}건 중 완료 ${tDone}건 (${this._pct(tDone, tot)}%) — WBS 연계로 이행 추적`, els => {
+    this._slide(K, MilestoneDeck.label("rtm", K.typeId), `요구사항 ${tot}건 중 완료 ${tDone}건 (${Metrics.pctText(tDone, tot)}) — WBS 연계로 이행 추적`, els => {
       K.secHead(els, 0.35, 1.12, 12.63, "서브시스템별 요구사항 이행", { badge: "요구사항 · WBS 자동" });
       this._tbl(K, els, 0.35, 1.40, 12.63, ["서브시스템", "요구사항", "완료", "진행", "대기 · 보류", "WBS 연계", "연계 Task 실적", done ? "이행률" : "완료율"], rows, [1.2, 1, 1, 1, 1, 1, 1.2, 1], { size: 7.6 }, 2.6);
       K.secHead(els, 0.35, 4.2, 12.63, "미완료 요구사항", { badge: "요구사항 자동" });
@@ -233,7 +232,7 @@ MilestoneDeck.EXTRA = {
     const rows = phases.map(ph => { const L = list.filter(d => d.phase === ph), late = L.filter(d => !isDone(d) && d.dueDate && d.dueDate < ref).length;
       return [ph, `${std.filter(d => d.phase === ph).length}종`, `${L.length}건`, `${L.filter(isDone).length}건`, `${L.filter(d => Metrics.DELIV_ING.indexOf(d.status) !== -1).length}건`, late ? `지연 ${late}건` : "정상"]; });
     const tot = list.length, dn = list.filter(isDone).length;
-    this._slide(K, "산출물 현황", `산출물 ${tot}건 중 완료 ${dn}건 (${this._pct(dn, tot)}%)`, els => {
+    this._slide(K, "산출물 현황", `산출물 ${tot}건 중 완료 ${dn}건 (${Metrics.pctText(dn, tot)})`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "단계별 산출물", { badge: "산출물 자동" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["단계", "표준", "등록", "완료", "작성 · 검토", "상태"], rows, [1.9, 0.7, 0.7, 0.7, 0.9, 0.9], { aligns: ["l"], size: 7.3 }, 5.5);
       K.secHead(els, 6.72, 1.12, 6.26, "미완료 산출물", { badge: "산출물 자동" });
@@ -274,8 +273,8 @@ MilestoneDeck.EXTRA = {
   test(K) {
     const ref = this._ref(K), all = K.c.vocs.concat(this._get("defectData").filter(d => !Metrics.isDel(d)));
     const d = Metrics.defectStats(all, ref), patches = this._get("patchData");
-    const bySys = K.c.order.map(sname => { const s = Metrics.defectStats(all.filter(x => x.system === sname), ref); return [sname, `${s.total}건`, `${s.closed}건`, `${s.open}건`, `${s.severeOpen}건`, `${s.rate}%`]; });
-    this._slide(K, "테스트 결과 (단위 · 통합 · 인수)", `결함 ${d.total}건 · 조치 ${d.closed}건 · 미결 ${d.open}건 (심각 ${d.severeOpen}건) · 조치율 ${d.rate}% · 패치 ${patches.length}건`, els => {
+    const bySys = K.c.order.map(sname => { const s = Metrics.defectStats(all.filter(x => x.system === sname), ref); return [sname, `${s.total}건`, `${s.closed}건`, `${s.open}건`, `${s.severeOpen}건`, s.rateText]; });
+    this._slide(K, "테스트 결과 (단위 · 통합 · 인수)", `결함 ${d.total}건 · 조치 ${d.closed}건 · 미결 ${d.open}건 (심각 ${d.severeOpen}건) · 조치율 ${d.rateText} · 패치 ${patches.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "서브시스템별 결함 조치", { badge: "결함 자동" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["서브시스템", "결함", "조치", "미결", "심각 미결", "조치율"], bySys, [1.2, 0.8, 0.8, 0.8, 0.9, 0.8], { size: 7.6 }, 3.0);
       K.secHead(els, 6.72, 1.12, 6.26, "판정별 집계", { badge: "결함 자동" });
@@ -353,8 +352,8 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "검수 요청 · 승인 사항", `요구사항 완료 ${rDone}/${req.length}건 · 산출물 완료 ${dn}/${list.length}건 — 최종 검수 요청`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "검수 대상 · 현황", { badge: "자동 + 작성" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["구분", "현황"], [
-        ["요구사항 이행", `${rDone} / ${req.length}건 (${this._pct(rDone, req.length)}%)`],
-        ["산출물 제출", `${dn} / ${list.length}건 (${this._pct(dn, list.length)}%)`],
+        ["요구사항 이행", `${rDone} / ${req.length}건 (${Metrics.pctText(rDone, req.length)})`],
+        ["산출물 제출", `${dn} / ${list.length}건 (${Metrics.pctText(dn, list.length)})`],
         ["공정 실적", `${K.c.totalAct}% (계획 ${K.c.totalPlan}%)`],
         ["검수 요청일", K.man("acc.date", "2027-12-20")],
         ["검수 방법", K.man("acc.how", "산출물 검토 + 인수 테스트 결과 확인")]], [1.6, 4.55], { aligns: ["ctr", "l"], size: 7.8, rh: 0.42 }, 3.0);

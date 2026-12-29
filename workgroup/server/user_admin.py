@@ -7,9 +7,9 @@
 
 계정(멤버 ID · 이름 · 암호)은 하나이고, 프로젝트마다 참여 정보(역할 · 담당 서브시스템 · 부서)를 따로 둡니다.
 """
-from .common import EMP_NO_RE, AuthError, dkey, now_str
+from .common import EMP_NO_RE, AuthError, dkey, fit, now_str
 from .logger import write_server_log
-from . import audit
+from . import audit, db
 from .permission import PERM, is_sys_admin, normalize_role
 from .settings import DB_LOCK, DEFAULT_PROJECT, WHOLE
 from .store import Store
@@ -99,7 +99,7 @@ def save_user(admin, req):
         for k, v in roles.items():
             if "noDownload" not in (src.get(k) or {}) and (old_roles.get(k) or {}).get("noDownload") and v["role"] != "PM":
                 v["noDownload"] = True
-        row.update({"name": name, "dept": str(req.get("dept") or "")[:100], "projectRoles": roles})
+        row.update({"name": name, "dept": fit(req.get("dept"), 100, "부서 · 직책"), "projectRoles": roles})
         if req.get("lang") in ("ko", "en"):
             row["lang"] = req["lang"]
         if want_admin:
@@ -182,7 +182,7 @@ def ensure_second_admin():
                 revs["admin2"] = {"rev": 1, "by": "system", "at": now_str()}
                 Store._write_dataset(cur, "projectUsers", users, revs, "system")
                 write_server_log("[INIT] Second system administrator account created (admin2)")
-            cur.execute("INSERT OR REPLACE INTO TB_META VALUES ('second_admin', '1')")
+            db.upsert(cur, "TB_META", {"META_KEY": "second_admin", "META_VALUE": "1"}, ["META_KEY"])
             conn.commit()
         finally:
             conn.close()

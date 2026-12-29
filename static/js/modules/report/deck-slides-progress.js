@@ -357,18 +357,18 @@ Object.assign(ExecDeck.SLIDES, {
         const row = rows.find(r => r[1] === sys) || [];
         const wp = num(row[6]), wa = num(row[7]), wr = Metrics.achv(wp, wa);
         const rq = reqs.filter(r => r.system === sys && !Metrics.isDel(r));
-        const rd = rq.filter(r => Metrics.isDone(r)).length, rr = Metrics.pct(rd, rq.length);
+        const rd = rq.filter(r => Metrics.isDone(r)).length, rr = Metrics.pctText(rd, rq.length);
         const vc = allVocs.filter(v => v.system === sys && !Metrics.isDel(v));
         const vs = Metrics.vocStats(vc);
         const df = allDefs.filter(d => d.system === sys);
         const dfDone = df.filter(d => Metrics.isDone((DefectList._getDefectStatus(d)))).length;
-        const dfOpen = df.length - dfDone, dfRate = Metrics.pct(dfDone, df.length);
+        const dfOpen = df.length - dfDone, dfRate = Metrics.pctText(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, WBSEngine.sysWeightText(sys),
           `${Math.round(wp)}%`, { text: `${Math.round(wa)}%`, bold: true }, { text: `${wr}%`, bold: rateLevel(wr) !== "ok", color: rateColor(wr) },
-          ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, `${rr}%`]),
-          `${vs.total}`, `${vs.done}`, `${vs.rate}%`,
-          `${df.length}`, { text: `${dfOpen}`, bold: dfOpen > 0, color: dfOpen > 0 ? CLR.RED : CLR.BODY }, `${dfRate}%`
+          ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, rr]),
+          `${vs.total}`, `${vs.done}`, vs.rateText,
+          `${df.length}`, { text: `${dfOpen}`, bold: dfOpen > 0, color: dfOpen > 0 ? CLR.RED : CLR.BODY }, dfRate
         ];
       });
       els.push(T(0.36, 0.86, W - 0.72, 0.24, [p("① 서브시스템별 종합 진척률 (WBS 공정 · 요구사항 REQ · VOC · 테스트 결함)", TYPO.SUB, { bold: true, color: CLR.INK })]));

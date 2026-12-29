@@ -1501,7 +1501,7 @@ async function main() {
       return out;
     });
     check("My Work: a to-do can have several lines (textarea, shown with line breaks)", v3m.tag === "TEXTAREA" && v3m.title === "첫 줄\n둘째 줄" && v3m.br, JSON.stringify(v3m));
-    check("My Work: a to-do's link can be changed and removed when editing", v3.a === '{"type":"VOC","id":"VOC-MES-01"}' && v3.b === null, JSON.stringify(v3));
+    check("My Work: a to-do's link can be changed and removed when editing", /^\{"type":"VOC","id":"VOC-MES-01","uid":"[^"]+"\}$/.test(v3.a) && v3.b === null, JSON.stringify(v3));
     const v4 = await sx.evaluate(async () => {
       GShell.go("tab-gantt"); await new Promise(r => setTimeout(r, 400));
       document.getElementById("ganttBlSlip").checked = true; renderGantt();

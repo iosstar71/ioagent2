@@ -70,10 +70,7 @@ var GridPaste = (function () {
       });
       return out;
     }
-    if (col.type === "num") {
-      const n = parseFloat(v.replace(/[^0-9.-]/g, ""));
-      return isNaN(n) ? 0 : n;
-    }
+    if (col.type === "num") { const n = ExcelSync.readNum(v); return n === "" ? 0 : n; }   // 읽을 수 없으면 undefined — 날짜와 같이 그 칸은 그대로
     if (col.type === "enum" && Array.isArray(col.options) && col.options.length) {
       if (!v) return col.defaultVal !== undefined ? col.defaultVal : "";
       const vNorm = (col.options.includes("진행전") && (Metrics.isReady(v) || v === "착수전")) ? "진행전" : v;

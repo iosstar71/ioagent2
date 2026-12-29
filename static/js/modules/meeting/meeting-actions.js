@@ -209,27 +209,23 @@ var ActionList = {
 
     // 1) Calculate KPIs
     const totalCount = allActions.filter(a => !Metrics.isDel(a)).length;
-    const progCount = allActions.filter(a => Metrics.isProg(a)).length;
+    const progCount = allActions.filter(a => Metrics.isProg(a)).length, readyCount = allActions.filter(a => Metrics.isReady(a)).length;
     const doneCount = allActions.filter(a => Metrics.isDone(a)).length;
-    const rate = Metrics.pct(doneCount, totalCount);
-    const delayedCount = allActions.filter(a => Metrics.isProg(a) && a.dueDate && a.dueDate < repDate).length;
+    const rate = Metrics.pctText(doneCount, totalCount);
+    const delayedCount = allActions.filter(a => this._open(a) && a.dueDate && a.dueDate < repDate).length;
 
     // 한 줄 요약 (KPI 카드 대신)
     const line = document.getElementById("aiSummaryLine");
     if (line) {
       const seg = (label, v, bad) => `<span class="ops-line-seg${bad ? " is-bad" : ""}"><span>${escapeHtml(I18N.t(label))}</span> <b>${v}</b></span>`;
-      line.innerHTML = [seg("전체", totalCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", `${rate}%`), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
+      line.innerHTML = [seg("전체", totalCount), seg("진행전", readyCount), seg("진행", progCount), seg("완료", doneCount), seg("조치 완료율", rate), seg("기한 지연", delayedCount, delayedCount > 0)].join('<span class="ops-line-dot">·</span>');
     }
 
     // 필터 줄 · 상태 버튼 (목록 정의 표 LISTS.action) — 삭제한 Action Item 은 목록에 없음
     const filtered = ListKit.apply("action", allActions.filter(a => !Metrics.isDel(a))).rows;
 
-    // Sort: 진행 first, then dueDate asc
-    filtered.sort((a, b) => {
-      if (Metrics.isProg(a) && Metrics.isDone(b)) return -1;
-      if (Metrics.isDone(a) && Metrics.isProg(b)) return 1;
-      return (a.dueDate || "9999").localeCompare(b.dueDate || "9999");
-    });
+    // 남은 것 먼저, 그 안에서 완료 예정일 순
+    filtered.sort((a, b) => (+Metrics.isDone(a) - +Metrics.isDone(b)) || (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
 
     const tbody = document.getElementById("actionTableBody");
     if (!tbody) return;
@@ -253,17 +249,19 @@ var ActionList = {
   },
 
   // ---- 목록 규칙 (공통 기능 ListKit — 열 · 칸 · 상세 패널은 목록 정의 표 LISTS.action) ----
-  STATUSES: ["진행", "완료", "삭제"],
+  STATUSES: ["진행전", "진행", "완료", "삭제"],
+  statusOptions(a) { return this.STATUSES.map(v => `<option value="${v}"${a.status === v ? " selected" : ""}>${v}</option>`).join(""); },
+  _open(a) { return !Metrics.isDone(a) && !Metrics.isDel(a); },   // 아직 남은 것 (진행전 · 진행) — 기한 지연은 둘 다
   rows() { return MeetingManager.getAllActionItems(); },
   sysOf(a) { return a.system || a.meetingSystem || "ALL"; },
   // 담당자 고르기: 값은 멤버 ID(저장 값), 보이는 글자는 이름
   ownerOpts() { return Array.from(new Set(MeetingManager.getAllActionItems().map(a => a.owner).filter(Boolean))).map(v => [v, Who.name(v)]).sort((a, b) => a[1].localeCompare(b[1])); },
-  chipOf(a) { return [a.status, Metrics.isProg(a) && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
+  chipOf(a) { return [a.status, this._open(a) && StatusChips._late(a.dueDate, false) ? "지연" : ""]; },
   // 등록 · 편집은 회의록에서만 — 목록 · 패널에서는 상태 (MeetingManager 가 권한 확인 · 저장)
   set(row, field, value) { MeetingManager.updateActionItemField(MeetingManager.actionKey(row), field, value); },
   _mtg(a) { return (MeetingManager._findAction(MeetingManager.actionKey(a)) || {}).m; },
   canEdit(a) { const sys = a.system || a.meetingSystem || "ALL"; return (Permission.canEditAllSubsystems() || sys === "ALL" || Permission.canWriteSubsystem(sys)) && Permission.canEditAction(this._mtg(a), a); },
-  late(a) { return Metrics.isProg(a) && a.dueDate && a.dueDate < this._ref; },
+  late(a) { return this._open(a) && a.dueDate && a.dueDate < this._ref; },
   cellNo(a) { return this._no ? this._no.get(MeetingManager.actionKey(a)) || "" : ""; },
   cellSys(a) { const sys = a.system || a.meetingSystem || "ALL"; return `<span class="badge ai-sys" data-sys-color="${escapeAttr(MeetingManager.getSubsystemColor(sys))}">${escapeHtml(sys)}</span>`; },
   cellMeeting(a) { return `<a href="#" class="ai-link" data-click="MeetingManager.openMinutesForMeeting" data-click-args="${UiEvents.args(String(a.meetingId))}">${escapeHtml(a.meetingTitle || "-")}</a>`; },
@@ -277,7 +275,7 @@ var ActionList = {
   },
   cellStatus(a) {
     return `<select class="ai-status"${this.canEdit(a) ? "" : " disabled"} data-state="${Metrics.isDone(a) ? "done" : "open"}" ${ListKit._change("action", a, { k: "status" })}>`
-      + this.STATUSES.map(v => `<option value="${v}"${a.status === v ? " selected" : ""}>${v}</option>`).join("") + `</select>`;
+      + this.statusOptions(a) + `</select>`;
   }
 };
 window.ActionList = ActionList;

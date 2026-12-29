@@ -310,7 +310,7 @@ const ReportExporter = {
     });
 
     const integratedRows = allSystems.map(sys => {
-      const rs = Metrics.reqStats(reqMasterData.filter(r => r.system === sys)), sysReqs = rs.list, reqDone = rs.done, reqRate = rs.rate;
+      const rs = Metrics.reqStats(reqMasterData.filter(r => r.system === sys)), sysReqs = rs.list, reqDone = rs.done, reqRate = rs.rateText;
 
       let totDeliv = 0, totDelivDone = 0;
       const roundCells = activeRounds.map(rnd => {
@@ -320,18 +320,18 @@ const ReportExporter = {
         totDelivDone += done;
         return `${done} / ${list.length}건`;
       });
-      const delivRate = Metrics.pct(totDelivDone, totDeliv);
+      const delivRate = Metrics.pctText(totDelivDone, totDeliv);
 
-      const vs = Metrics.vocStats(vocData.filter(v => v.system === sys)), sysVocs = vs.list, vocDone = vs.done, vocRate = vs.rate;
+      const vs = Metrics.vocStats(vocData.filter(v => v.system === sys)), sysVocs = vs.list, vocDone = vs.done, vocRate = vs.rateText;
 
       const domain = WBSEngine.getSubsystemDomain(sys);
       return [
         domain,
         sys,
-        `${reqDone} / ${sysReqs.length}건 (${reqRate}%)`,
+        `${reqDone} / ${sysReqs.length}건 (${reqRate})`,
         ...roundCells,
-        `${delivRate}%`,
-        `${vocDone} / ${sysVocs.length}건 (${vocRate}%)`
+        delivRate,
+        `${vocDone} / ${sysVocs.length}건 (${vocRate})`
       ];
     });
 
@@ -341,8 +341,8 @@ const ReportExporter = {
       const rev = items.filter(d => d.status === "검토요청").length;
       const ing = items.filter(d => d.status === "작성중").length;
       const rdy = items.filter(d => d.status === "작성전").length;
-      const rate = Metrics.pct(done, items.length);
-      return [rnd, items.length, done, rev, ing, rdy, `${rate}%`];
+      const rate = Metrics.pctText(done, items.length);
+      return [rnd, items.length, done, rev, ing, rdy, rate];
     });
 
     return {

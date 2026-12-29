@@ -130,6 +130,29 @@ var WeeklyReportManager = {
     return (weeklyReportsData || []).filter(r => r.weekNo === weekNo && r.scope === "SYS");
   },
 
+  // 보고서 줄의 Task: 고유 키(wbsUid)로 찾음 — 번호(wbsId)는 다른 사람이 WBS 에 줄을 끼우면 옆 Task 의 것이 됨. 고유 키 없는 줄만 번호로
+  taskFinder(rows) {
+    const byUid = new Map(), byId = new Map();
+    (rows || []).forEach(x => { if (x.wbsUid) byUid.set(x.wbsUid, x); else if (x.wbsId) byId.set(x.wbsId, x); });
+    return t => byUid.get(t.wbsUid) || byId.get(t.wbsId);
+  },
+  _keyOf(t) { return t.wbsUid || t.wbsId; },
+  // 작성 중인 보고서의 번호를 지금 WBS 번호로 (완료한 보고서는 그때의 기록이라 그대로)
+  followNumbers(rep) {
+    if (rep.status === "DONE") return;
+    const byUid = new Map(wbsData.filter(t => t._uid).map(t => [t._uid, t.id]));
+    (rep.currentWeekTasks || []).concat(rep.nextWeekTasks || []).forEach(t => { if (byUid.has(t.wbsUid)) t.wbsId = byUid.get(t.wbsUid); });
+  },
+  // WBS 가 바뀌어 열어 둔 보고서의 Task 연결을 맞춤 — 사람이 고친 것이 아니므로 비교 기준에도 같게 (안 그러면 손대지 않은 보고서가 「미저장」)
+  changeDraft(fn) {
+    if (!this.currentWeekReport) return;
+    fn(this.currentWeekReport);
+    if (!this._draftBase) return;
+    const base = JSON.parse(this._draftBase);
+    fn(base);
+    this._draftBase = this._canon(base);
+  },
+
   buildReport(weekObj, scope, value) {
     const weeks = this.getAllWeeks();
     const nextWeekObj = weeks[weekObj.weekNum] || {
@@ -138,11 +161,7 @@ var WeeklyReportManager = {
     };
     const systems = this.scopeSystems(scope, value);
     const subReports = scope === "SYS" ? [] : this._subsystemReportsOfWeek(weekObj.weekNum).filter(r => systems.includes(r.scopeValue));
-    const subDetail = new Map();
-    subReports.forEach(r => {
-      (r.currentWeekTasks || []).forEach(t => subDetail.set("C" + t.wbsId, t));
-      (r.nextWeekTasks || []).forEach(t => subDetail.set("N" + t.wbsId, t));
-    });
+    const subCur = this.taskFinder(subReports.flatMap(r => r.currentWeekTasks || [])), subNxt = this.taskFinder(subReports.flatMap(r => r.nextWeekTasks || []));
 
     const curTasks = [];
     const nxtTasks = [];
@@ -156,18 +175,18 @@ var WeeklyReportManager = {
             : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${parseFloat(t.aProg) || 0}%`
             : st === "지연" ? `${t.name} 지연 (계획 ${t.pProg}% · 실적 ${parseFloat(t.aProg) || 0}%)`
             : (Metrics.isProg(st) ? `${t.name} 진행 중 (현재 진척률 ${t.aProg}%)` : `${t.name} 착수 준비`);
-          const sub = subDetail.get("C" + t.id);
+          const sub = subCur({ wbsUid: t._uid, wbsId: t.id });
           curTasks.push({
-            id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
+            id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
             pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd,
             status: sub ? sub.status : st,
             detail: sub && sub.detail ? sub.detail : detail
           });
         }
         if (this.isNextWeekTask(t, nextWeekObj.startDate, nextWeekObj.endDate, weekObj.endDate)) {
-          const sub = subDetail.get("N" + t.id);
+          const sub = subNxt({ wbsUid: t._uid, wbsId: t.id });
           nxtTasks.push({
-            id: `NT-${sys}-${t.id}`, system: sys, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
+            id: `NT-${sys}-${t.id}`, system: sys, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "",
             pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획",
             detail: sub && sub.detail ? sub.detail : `차주 ${t.name} 추진 예정`
           });
@@ -222,6 +241,7 @@ var WeeklyReportManager = {
     this.currentWeekReport = saved
       ? Object.assign({ scope, scopeValue: value || "", status: "DONE" }, JSON.parse(JSON.stringify(saved)), { id })
       : this.buildReport(wObj, scope, value);
+    this.followNumbers(this.currentWeekReport);
     this._draftBase = this._canon(this.currentWeekReport);
     this.selectedWeek = wObj.weekNum;
     this.scope = scope;
@@ -461,7 +481,7 @@ var WeeklyReportManager = {
   },
   _excludedOf(kind) {
     const rep = this.currentWeekReport;
-    const key = kind === "cur" ? "excludedCurWbsIds" : "excludedNxtWbsIds";
+    const key = kind === "cur" ? "excludedCurTasks" : "excludedNxtTasks";
     if (!Array.isArray(rep[key])) rep[key] = [];
     return rep[key];
   },
@@ -474,15 +494,15 @@ var WeeklyReportManager = {
     list.splice(idx, 1);
     if (t.wbsId && !t.manual) {
       const ex = this._excludedOf(kind);
-      if (!ex.includes(t.wbsId)) ex.push(t.wbsId);
+      if (!ex.includes(this._keyOf(t))) ex.push(this._keyOf(t));
     }
     this.render();
     showToast(`➖ [${t.wbsId || "직접입력"}] ${t.name} 항목을 ${kind === "cur" ? "금주 실적" : "차주 계획"}에서 제외했습니다. (작성 완료 시 저장)`);
   },
   _candidateTasks(kind) {
     const systems = this.scopeSystems(this.scope, this.scopeValue);
-    const used = new Set(this._listOf(kind).map(t => t.wbsId).filter(Boolean));
-    return wbsData.filter(t => t.isLeaf && systems.includes(t.system) && !used.has(t.id));
+    const used = this.taskFinder(this._listOf(kind));
+    return wbsData.filter(t => t.isLeaf && systems.includes(t.system) && !used({ wbsUid: t._uid, wbsId: t.id }));
   },
   addWbsItem(kind) {
     if (!this._checkSize(400)) return;
@@ -493,12 +513,12 @@ var WeeklyReportManager = {
     const list = this._listOf(kind);
     if (kind === "cur") {
       const st = t.aProg >= 100 ? "완료" : (t.aProg > 0 ? "진행" : "계획");
-      list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
+      list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
     } else {
-      list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });
+      list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });
     }
     const ex = this._excludedOf(kind);
-    const i = ex.indexOf(t.id);
+    const i = ex.indexOf(t._uid || t.id);
     if (i >= 0) ex.splice(i, 1);
     this.render();
   },
@@ -586,48 +606,36 @@ var WeeklyReportManager = {
       if (saved) { saved.status = "DRAFT"; delete saved.snapshot; persistChanges(); }
     }
 
-    const existingCurDetails = new Map();
-    (this.currentWeekReport.currentWeekTasks || []).forEach(t => {
-      if (t.wbsId) existingCurDetails.set(t.wbsId, { detail: t.detail, status: t.status });
-    });
-    const existingNxtDetails = new Map();
-    (this.currentWeekReport.nextWeekTasks || []).forEach(t => {
-      if (t.wbsId) existingNxtDetails.set(t.wbsId, { detail: t.detail });
-    });
-
+    // 이미 적은 내용 · 상태는 그대로
+    const wasCur = this.taskFinder(this.currentWeekReport.currentWeekTasks), wasNxt = this.taskFinder(this.currentWeekReport.nextWeekTasks);
     freshReport.currentWeekTasks.forEach(t => {
-      if (existingCurDetails.has(t.wbsId)) {
-        const ex = existingCurDetails.get(t.wbsId);
-        if (ex.detail) t.detail = ex.detail;
-        if (ex.status) t.status = ex.status;
-      }
+      const was = wasCur(t);
+      if (was && was.detail) t.detail = was.detail;
+      if (was && was.status) t.status = was.status;
     });
-
     freshReport.nextWeekTasks.forEach(t => {
-      if (existingNxtDetails.has(t.wbsId)) {
-        const ex = existingNxtDetails.get(t.wbsId);
-        if (ex.detail) t.detail = ex.detail;
-      }
+      const was = wasNxt(t);
+      if (was && was.detail) t.detail = was.detail;
     });
 
     // 제외한 WBS 항목은 다시 넣지 않고, 직접 입력 항목은 그대로 유지
     const exCur = this._excludedOf("cur").slice();
     const exNxt = this._excludedOf("nxt").slice();
     // 작업자가 직접 추가한 WBS 과업(added)은 자동 편성 대상이 아니어도 유지하고 일정·진척만 최신화
-    const keepAdded = (list, freshList) => (list || []).filter(t => t.added && t.wbsId && !freshList.some(f => f.wbsId === t.wbsId)).map(t => {
-      const w = wbsData.find(x => x.id === t.wbsId);
+    const keepAdded = (list, freshList) => (list || []).filter(t => t.added && t.wbsId && !this.taskFinder(freshList)(t)).map(t => {
+      const w = wbsData.find(x => (t.wbsUid ? x._uid === t.wbsUid : x.id === t.wbsId));
       return w ? Object.assign({}, t, { name: w.name, level: w.level, owner: Who.name(w.owner) || "", pProg: w.pProg, aProg: w.aProg, pStart: w.pStart, pEnd: w.pEnd, aStart: w.aStart, aEnd: w.aEnd }) : t;
     });
-    const curFresh = freshReport.currentWeekTasks.filter(t => !exCur.includes(t.wbsId));
-    const nxtFresh = freshReport.nextWeekTasks.filter(t => !exNxt.includes(t.wbsId));
+    const curFresh = freshReport.currentWeekTasks.filter(t => !exCur.includes(this._keyOf(t)));
+    const nxtFresh = freshReport.nextWeekTasks.filter(t => !exNxt.includes(this._keyOf(t)));
     freshReport.currentWeekTasks = curFresh
       .concat(keepAdded(this.currentWeekReport.currentWeekTasks, curFresh))
       .concat((this.currentWeekReport.currentWeekTasks || []).filter(t => t.manual));
     freshReport.nextWeekTasks = nxtFresh
       .concat(keepAdded(this.currentWeekReport.nextWeekTasks, nxtFresh))
       .concat((this.currentWeekReport.nextWeekTasks || []).filter(t => t.manual));
-    freshReport.excludedCurWbsIds = exCur;
-    freshReport.excludedNxtWbsIds = exNxt;
+    freshReport.excludedCurTasks = exCur;
+    freshReport.excludedNxtTasks = exNxt;
     freshReport.currentWeekSummary = this.currentWeekReport.currentWeekSummary;
     freshReport.nextWeekSummary = this.currentWeekReport.nextWeekSummary;
     freshReport.issuesNotes = this.currentWeekReport.issuesNotes;

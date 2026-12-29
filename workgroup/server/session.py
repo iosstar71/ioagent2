@@ -34,8 +34,13 @@ class Sessions:
             "until": time.time() + SESSION_MAX_SEC,   # 쓰고 있어도 이 시각이 지나면 다시 로그인
         }
         with cls._lock:
+            cls._items = {t: x for t, x in cls._items.items() if not cls._expired(x)}   # 로그아웃 없이 닫은 창의 세션이 쌓이지 않게
             cls._items[token] = info
         return token, info
+
+    @staticmethod
+    def _expired(info):
+        return min(info["exp"], info["until"]) < time.time()
 
     @classmethod
     def get(cls, token):
@@ -43,7 +48,7 @@ class Sessions:
             info = cls._items.get(token or "")
             if not info:
                 return None
-            if info["exp"] < time.time() or info.get("until", float("inf")) < time.time():
+            if cls._expired(info):
                 cls._items.pop(token, None)
                 return None
             info["exp"] = time.time() + SESSION_TTL_SEC  # 사용 시 연장
@@ -72,6 +77,7 @@ class Sessions:
 
 class LoginThrottle:
     """멤버 ID별 연속 실패 5회 시 60초간 멤버 선택/암호 변경 차단 (무차별 대입 방지)"""
+    MAX_NAMES = 5000
     _fails = {}
     _lock = threading.Lock()
 
@@ -85,8 +91,9 @@ class LoginThrottle:
     @classmethod
     def fail(cls, emp):
         with cls._lock:
-            cnt, _ = cls._fails.get(emp.lower(), (0, 0))
-            cnt += 1
+            if len(cls._fails) >= cls.MAX_NAMES:   # 없는 ID 를 바꿔 가며 넣어도 끝없이 쌓이지 않게 — 잠긴 것만 남김
+                cls._fails = {k: v for k, v in cls._fails.items() if v[1] > time.time()}
+            cnt = cls._fails.get(emp.lower(), (0, 0))[0] + 1
             cls._fails[emp.lower()] = (0, time.time() + 60) if cnt >= 5 else (cnt, 0)
             return cnt >= 5   # 이번 실패로 잠김 (감사 로그에 남김)
 

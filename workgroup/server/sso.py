@@ -158,16 +158,34 @@ def verify_introspect(token, c):
     return data
 
 
-def verify_header(h, c):
-    """앞단 게이트웨이(플랫폼)가 확인을 마치고 사번을 머리에 넣어 주는 방식 — 믿는 주소에서 온 요청만"""
-    ip = str(h.client_address[0])
-    ok = False
-    for net in c["trusted_proxies"]:
+def from_trusted_proxy(ip, c=None):
+    """믿는 앞단(nginx · 게이트웨이 — app.ini sso_trusted_proxies)의 주소인가"""
+    for net in (c or config())["trusted_proxies"]:
         try:
-            ok = ok or ipaddress.ip_address(ip) in ipaddress.ip_network(net, strict=False)
+            if ipaddress.ip_address(ip) in ipaddress.ip_network(net, strict=False):
+                return True
         except ValueError:
             continue
-    if not ok:
+    return False
+
+
+def client_ip(h):
+    """접속한 PC 의 주소. 믿는 앞단을 거쳐 왔으면 앞단이 적어 준 주소(X-Forwarded-For 의 맨 뒤부터 앞단이 아닌 첫 주소)
+    — 그 밖에서 온 머리는 누구나 지어낼 수 있어 보지 않음"""
+    ip, c = str(h.client_address[0]), config()
+    for hop in reversed(str(h.headers.get("X-Forwarded-For") or "").split(",")):
+        if not from_trusted_proxy(ip, c):
+            break
+        try:
+            ip = str(ipaddress.ip_address(hop.strip()))
+        except ValueError:
+            break
+    return ip
+
+
+def verify_header(h, c):
+    """앞단 게이트웨이(플랫폼)가 확인을 마치고 사번을 머리에 넣어 주는 방식 — 믿는 주소에서 온 요청만"""
+    if not from_trusted_proxy(str(h.client_address[0]), c):
         raise AuthError("믿을 수 있는 앞단(게이트웨이)을 거치지 않은 요청입니다. sso_trusted_proxies 를 확인하세요.", 403, "SSO_UNTRUSTED")
     emp = str(h.headers.get(c["user_header"], "") or "").strip()
     if not emp:

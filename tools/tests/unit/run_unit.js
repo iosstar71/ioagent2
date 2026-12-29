@@ -11,7 +11,7 @@ const JS = p => fs.readFileSync(path.join(ROOT, "static/js", p), "utf8").replace
 function load(globals) {
   const ctx = Object.assign({ window: {}, console, projectConfig: {}, subsystemsMeta: [] }, globals || {});
   vm.createContext(ctx);
-  ["common/day-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
+  ["common/day-util.js", "common/num-util.js", "core/permissions.js", "modules/wbs/metrics.js", "modules/wbs/baseline.js", "modules/wbs/wbs-engine.js", "modules/wbs/wbs-presets.js", "modules/wbs/wbs-pred.js", "modules/wbs/wbs-number.js", "modules/wbs/phase-map.js", "core/migrate.js"].forEach(f => vm.runInContext(JS(f), ctx, { filename: f }));
   return ctx;
 }
 
@@ -280,6 +280,21 @@ function eq(name, got, want) {
     [true, true, true, true, true, true, true, false, false]);
 }
 
+// ---- 사람이 쓴 숫자 읽기 (NumUtil · WbsCols.level): 글자를 떼어 다른 숫자로 만들지 않음 ----
+{
+  const ctx = { window: {} }; vm.createContext(ctx);
+  vm.runInContext(JS("common/num-util.js") + ";this.N = NumUtil;" + /  level\(v\) \{[^\n]*/.exec(JS("modules/wbs/wbs-cols.js"))[0].replace(/^ *level/, "this.L = function") .replace(/,$/, ";"), ctx);
+  eq("NumUtil.parse: numbers, %, thousands, decimal comma", ["50", "50%", " 50.5 % ", "1,234.5", "0,5", "3점", "-2", ".5", 0, "1e2"].map(v => ctx.N.parse(v)), [50, 50, 50.5, 1234.5, 0.5, 3, -2, 0.5, 0, 100]);
+  eq("NumUtil.parse: blank → '', unreadable → null (the current value stays)", ["", null, "-", "30 / 40", "10-20", "1.2.3", "약 50", "미정", "1,23,4"].map(v => ctx.N.parse(v)), ["", "", "", null, null, null, null, null, null]);
+  eq("NumUtil.or: fallback for blank and unreadable, 0 stays 0", [ctx.N.or("", 7), ctx.N.or("10-20", 7), ctx.N.or("0", 7)], [7, 7, 0]);
+  eq("WbsCols.level: 3 · L3 · 레벨 3 · 3.0; not 1.5 or 10-20", ["3", "L3", "레벨 3", "3.0", 9, "1.5", "10-20", ""].map(v => ctx.L(v)), [3, 3, 3, 3, 5, 0, 0, 0]);
+  const EX = { console, window: {} }; vm.createContext(EX);
+  const src = JS("modules/dataio/excel-format.js"), at = src.indexOf("  _percentStyles(xml) {");
+  vm.runInContext("this.F = {" + src.slice(at, src.indexOf("\n  },", at) + 4) + ", _unescapeXml: s => s.replace(/&quot;/g, '\"') };", EX);
+  eq("xlsx percent formats: built-in 9 · 10 and custom ones; a % in quotes is only text",
+    [...EX.F._percentStyles('<numFmts><numFmt numFmtId="170" formatCode="0.0%"/><numFmt numFmtId="171" formatCode="0&quot;%&quot;"/></numFmts><cellStyleXfs><xf numFmtId="9"/></cellStyleXfs><cellXfs><xf numFmtId="0"/><xf numFmtId="9"/><xf numFmtId="170"/><xf numFmtId="171"/></cellXfs>')], ["1", "2"]);
+}
+
 // ---- 기록 시각: 한 형식 "YYYY-MM-DD HH:MM:SS"(프로젝트 시간대), 예전 ISO 도 같은 형식으로 읽어 비교 (DayUtil.norm) ----
 {
   const ctx = { window: {}, console, APP_CONFIG: { timezone: "+09:00" } }; vm.createContext(ctx);
@@ -478,7 +493,14 @@ function eq(name, got, want) {
     [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
   eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 63, null, 69, 50]);
   eq("reqProgress: nothing to count", [M.reqProgress([], [], "2027-03-01")].map(x => [x.total, x.unlinked, x.p]), [[0, 0, null]]);
-  eq("leafProgress: all weights 0 → equal shares; no Tasks → 0", [E.leafProgress([t("", 0, 100, 40), t("", 0, 0, 20)]), E.leafProgress([])], [{ p: 50, a: 30, w: 0, all: 2 }, { p: 0, a: 0, w: 0, all: 0 }]);
+  eq("leafProgress: no Tasks → 0", E.leafProgress([]), { p: 0, a: 0, all: 0 });
+  // 형제가 모두 점수 0 (제외): 그 묶음의 상위도 하위를 따라감 (모두 끝났는데 0% 로 보이던 것), 위 단계에서는 그대로 제외. 일부만 0 이면 0 은 제외
+  const z = (id, level, aProg, weightScore, days) => ({ id, level, system: "A", weight: 1, aProg, weightScore, pStart: "2027-01-01", pEnd: `2027-01-${String(days || 10).padStart(2, "0")}` });
+  const rz = (rows, cfg) => { const { WBSEngine: Q } = load({ projectConfig: cfg || {} }); Q.markLeafNodes(rows); Q.calculatePlanProgress(rows, "2027-02-01"); Q.rollup(rows); return rows; };
+  const zero = () => [z("1", 1), z("1.1", 2), z("1.1.1", 3), z("1.1.1.1", 4, 100, 0), z("1.1.1.2", 4, 100, 0), z("1.1.2", 3, 40, 1)];
+  eq("score 0 for all siblings: the parent follows its children (100%), and stays out of the level above", rz(zero()).slice(0, 3).map(x => x.aProg), [40, 40, 100]);
+  eq("score 0 for all siblings: by planned days; a single 0 still means left out", [rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)])[1].aProg, rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 1, 15)])[1].aProg], [25, 0]);
+  eq("score 0 for all siblings: average by Task (requirement · phase table) agrees with the WBS", load().WBSEngine.leafProgress(rz([z("1", 1), z("1.1", 2), z("1.1.1", 3, 100, 0, 5), z("1.1.2", 3, 0, 0, 15)]).slice(2)).a, 25);
   const { WBSEngine: P } = load({ subsystemsMeta: [{ name: "사업관리", type: "SDLC", sdlcCode: "SDLC_PMO" }, { name: "PMO", code: "PMO", sdlcCode: "X1" }, { name: "MES", code: "MES", sdlcCode: "SDLC_WATERFALL" }] });
   eq("isMgmtSystem: PMO type or PMO code — left out of progress by requirement", ["사업관리", "PMO", "MES"].map(s => P.isMgmtSystem(s)), [true, true, false]);
   const W0 = [{ level: 1, system: "PMO", weight: 0, pProg: 100, aProg: 100 }, { level: 1, system: "MES", weight: 20, pProg: 50, aProg: 40 }];
@@ -559,6 +581,13 @@ function eq(name, got, want) {
     eq("measure: splitting a Task after the baseline keeps the baseline plan and actual; the parts compare with the Task they came from",
       [m2.plan, m2.actual, d3[2].bEnd, d3[3].bEnd, d3[4].bEnd, sm.shifted, sm.added], [m1.plan, m1.actual, "2026-03-20", "2026-03-20", "2026-03-20", 1, 1]);
     d3.splice(3, 2); E3.calculatePlanProgress(d3, pc.reportDate); E3.rollup(d3);
+    // 확정 뒤 다른 Task(1.1.1, 자기 기준선 있음)를 1.2.1 아래로 옮김: 상위가 된 1.2.1 의 기준선도 남음 (통째로 빠지던 것)
+    const mv = () => { const r = [{ id: "1", level: 1 }, { id: "1.1", level: 2, weight: 100 }, { id: "1.1.1", level: 3, pStart: "2026-03-01", pEnd: "2026-03-10", aProg: 100 }, { id: "1.1.2", level: 3, pStart: "2026-03-01", pEnd: "2026-05-29", aProg: 0 }]; r.forEach(x => { x.system = "A"; }); return r; };
+    const cm = { progressBasis: "CALENDAR", reportDate: "2026-03-15" }, run = r => { E3.markLeafNodes(r); E3.calculatePlanProgress(r, cm.reportDate); E3.rollup(r); return r; };
+    const d5 = run(mv()); B3.confirm(d5, cm, "pm", "kick-off", "2026-03-01"); const b0 = B3.measure(d5, cm, cm.reportDate);
+    const moved = [d5[0], d5[1], Object.assign(d5[3], { id: "1.1.1" }), Object.assign(d5[2], { id: "1.1.1.1", level: 4 })]; run(moved);
+    const b1 = B3.measure(moved, cm, cm.reportDate); B3.annotate(moved, cm);
+    eq("measure: a Task moved under another keeps both baselines (plan unchanged, the parent's own baseline end kept)", [b1.plan, moved[2].bEnd, moved[1].bEnd, B3.summary(moved, cm).baseEnd], [b0.plan, "2026-05-29", "2026-05-29", "2026-05-29"]);
     // 번호가 밀린 자료(엑셀에 줄을 끼움): 고유 키가 있는 행은 자기 기준선, 새 행은 옆 Task 의 기준선을 받지 않음
     const nw = [{ id: "1.1", system: "A" }, { id: "1.2", system: "A", _uid: "a" }, { id: "1.3", system: "A" }];
     B3.carry([{ id: "1.1", system: "A", _uid: "a", bHist: { 1: ["x"] } }, { id: "1.3", system: "A", _uid: "c", bHist: { 1: ["z"] } }], nw);

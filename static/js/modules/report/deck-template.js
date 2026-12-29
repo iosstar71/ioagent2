@@ -119,7 +119,7 @@ var DeckTemplate = {
         목표일: d.dueDate || "-"
       }));
 
-    const pct = (a, b) => Metrics.pct(a, b);
+    const pct = (a, b) => Metrics.pctText(a, b);
     const integ = (c && c.integ) || {};
     return {
       프로젝트명: (c && c.projName) || (projectConfig.projectName) || "프로젝트",
@@ -135,14 +135,14 @@ var DeckTemplate = {
       지연건수: `${WeeklyExport.delayedCount(m)}건`,
       요구사항전체: `${reqs.length}건`,
       요구사항완료: `${reqDone}건`,
-      요구사항완료율: `${pct(reqDone, reqs.length)}%`,
+      요구사항완료율: pct(reqDone, reqs.length),
       VOC전체: `${vocs.length}건`,
       VOC미결: `${Metrics.vocOpen(vocs).length}건`,
-      VOC처리율: `${pct(vocDone, vocs.length)}%`,
+      VOC처리율: pct(vocDone, vocs.length),
       결함전체: `${defs.length}건`,
       결함미결: `${defs.length - defDone}건`,
       결함심각미결: `${defSev}건`,
-      결함조치율: `${pct(defDone, defs.length)}%`,
+      결함조치율: pct(defDone, defs.length),
       액션미결: `${actOpen}건`,
       액션지연: `${actDel}건`,
       금주실적요약: integ.currentWeekSummary || "금주 주요 실적 요약 없음",

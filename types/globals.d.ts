@@ -40,6 +40,7 @@ declare var DataRegistry: any;
 declare var RecordPanel: any;
 declare var LazyEdit: any;
 declare var VList: any;
+declare var GShell: any;
 declare var GridPaste: any;
 declare var ColResize: any;
 declare var DepList: any;

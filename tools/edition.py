@@ -31,6 +31,10 @@ def render(text: str, edition: str) -> str:
     return SA.sub(lambda m: m.group(1), text)
 
 
+def scripts(html: str) -> set:
+    return set(re.findall(r'<script src="(static/js/[^"?]+)', html))
+
+
 def copy_tree(src: Path, dst: Path):
     for p in src.rglob("*"):
         if "__pycache__" in p.parts or p.suffix == ".pyc":
@@ -65,12 +69,12 @@ def assemble_workgroup(dst: Path) -> Path:
             shutil.copy2(s, web / name)
     shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "grid_check.js", dst / "tools" / "tests" / "e2e" / "grid_check.js")   # 두 판의 E2E 가 함께 쓰는 시험
     shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "test_kit.js", dst / "tools" / "tests" / "e2e" / "test_kit.js")
-    # Standalone 에만 쓰는 파일은 빼고
-    for rel in ["static/js/modules/dataio/local-pkg.js"]:
-        f = web / rel
-        if f.exists():
-            f.unlink()
-    (web / "index.html").write_text(render((ROOT / "index.html").read_text(encoding="utf-8"), "workgroup"), encoding="utf-8")
+    shutil.copy2(ROOT / "tools" / "check_ui_debt.py", dst / "tools" / "check_ui_debt.py")
+    raw = (ROOT / "index.html").read_text(encoding="utf-8")
+    html = render(raw, "workgroup")
+    for rel in scripts(raw) - scripts(html):   # SimpleL 에서만 부르는 파일은 Workgroup 배포본에 넣지 않음
+        (web / rel).unlink(missing_ok=True)
+    (web / "index.html").write_text(html, encoding="utf-8")
     copy_tree(wg / "webapp", web)   # Workgroup 전용 화면 파일 · 덮어쓰기 · 생성 파일
     # 화면 설정 파일은 Workgroup 설정(conf/app.ini)으로 다시 만듦
     import subprocess

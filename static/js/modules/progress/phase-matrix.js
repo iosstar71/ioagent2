@@ -34,7 +34,7 @@ const PhaseMatrix = {
     const wRate = Metrics.achv(wP, wA);
 
     const mgmt = WBSEngine.isMgmtSystem(sys);   // 사업관리(PMO)는 요구사항이 없음 → "-" (합계에도 안 넣음)
-    const rs = Metrics.reqStats(mgmt ? [] : reqMasterData.filter(r => r.system === sys)), sReqs = rs.list, rPrg = rs.prog, rCmp = rs.done, rRate = rs.rate;
+    const rs = Metrics.reqStats(mgmt ? [] : reqMasterData.filter(r => r.system === sys)), sReqs = rs.list, rPrg = rs.prog, rCmp = rs.done, rRate = rs.rateText;
     sum.req += sReqs.length; sum.reqAdd += rs.added; sum.reqProg += rPrg; sum.reqDone += rCmp;
 
     // VOC와 테스트 결함 분리 집계
@@ -42,7 +42,7 @@ const PhaseMatrix = {
     const vs = Metrics.vocStats(sysVocs);
     const vOpen = vs.total - vs.done;
     const ds = Metrics.defectStats((defectData || []).filter(d => d && d.system === sys), projectConfig.reportDate);   // 기준일까지 접수된 것 (아래 결함 카드 · 보고서와 같음)
-    const dTot = ds.total, dDone = ds.closed, dOpen = ds.open, dSev = ds.severeOpen, dDefRate = ds.rate;
+    const dTot = ds.total, dDone = ds.closed, dOpen = ds.open, dSev = ds.severeOpen, dDefRate = ds.rateText;
     sum.voc += vs.total; sum.vocUnd += vs.undecided; sum.vocOpen += vOpen; sum.vocDone += vs.done;
     sum.def += dTot; sum.defOpen += dOpen; sum.defSev += dSev; sum.defDone += dDone;
 
@@ -62,17 +62,17 @@ const PhaseMatrix = {
       <td>${rs.added ? `<b>${rs.added}건</b>` : "0"}</td>
       <td>${rPrg}건</td>
       <td><strong>${rCmp}건</strong></td>
-      <td class="u-bold u-c-success">${rRate}%</td>`}
+      <td class="u-bold u-c-success">${rRate}</td>`}
       <td>${vs.total}건</td>
       <td class="${vs.undecided ? "u-c-warning u-bold" : ""}">${vs.undecided}건</td>
       <td>${vOpen}건</td>
       <td><strong>${vs.done}건</strong></td>
-      <td class="u-bold">${vs.rate}%</td>
+      <td class="u-bold">${vs.rateText}</td>
       <td>${dTot}건</td>
       <td class="${dOpen ? "u-c-danger u-bold" : ""}">${dOpen}건</td>
       <td class="${dSev ? "u-c-danger u-bold" : ""}">${dSev}건</td>
       <td><strong>${dDone}건</strong></td>
-      <td class="u-bold u-c-info">${dDefRate}%</td>
+      <td class="u-bold u-c-info">${dDefRate}</td>
     </tr>`;
   },
 
@@ -87,17 +87,17 @@ const PhaseMatrix = {
       <td><b>${sum.reqAdd}건</b></td>
       <td><b>${sum.reqProg}건</b></td>
       <td><b>${sum.reqDone}건</b></td>
-      <td class="u-c-success"><b>${Metrics.pct(sum.reqDone, sum.req)}%</b></td>
+      <td class="u-c-success"><b>${Metrics.pctText(sum.reqDone, sum.req)}</b></td>
       <td><b>${sum.voc}건</b></td>
       <td class="u-c-warning"><b>${sum.vocUnd}건</b></td>
       <td><b>${sum.vocOpen}건</b></td>
       <td><b>${sum.vocDone}건</b></td>
-      <td><b>${Metrics.pct(sum.vocDone, sum.voc)}%</b></td>
+      <td><b>${Metrics.pctText(sum.vocDone, sum.voc)}</b></td>
       <td><b>${sum.def}건</b></td>
       <td class="${sum.defOpen ? "u-c-danger" : ""}"><b>${sum.defOpen}건</b></td>
       <td class="${sum.defSev ? "u-c-danger" : ""}"><b>${sum.defSev}건</b></td>
       <td><b>${sum.defDone}건</b></td>
-      <td class="u-c-info"><b>${Metrics.pct(sum.defDone, sum.def)}%</b></td>
+      <td class="u-c-info"><b>${Metrics.pctText(sum.defDone, sum.def)}</b></td>
     </tr>`;
   },
 
@@ -286,10 +286,10 @@ var PhaseView = {
     const late = rows.reduce((a, r) => a + r.late, 0);
     t.innerHTML = `<thead><tr><th class="pm-w-phase">단계</th>${rounds.map(r => `<th>${escapeHtml(r)} (완료/전체)</th>`).join("")}<th>완료 / 전체</th><th>계획 제출일 지남</th><th>완료율</th></tr></thead>
       <tbody>${rows.length ? rows.map(r => `<tr><td class="u-tl"><b>${escapeHtml(r.phase || "미지정")}</b></td>${rounds.map(x => `<td>${r.byRound[x].done} / ${r.byRound[x].total}</td>`).join("")}
-        <td>${r.done} / ${r.total}</td><td>${r.late ? `<b class="u-c-danger">${r.late}</b>` : 0}</td><td class="u-bold ${this.rateCls(r.rate)}">${r.rate}%</td></tr>`).join("")
+        <td>${r.done} / ${r.total}</td><td>${r.late ? `<b class="u-c-danger">${r.late}</b>` : 0}</td><td class="u-bold ${r.total ? this.rateCls(r.rate) : ""}">${r.rateText}</td></tr>`).join("")
         : `<tr><td class="u-tc u-c-muted u-p-15" colspan="${rounds.length + 4}">${I18N.t("조회 조건에 해당하는 산출물이 없습니다.")}</td></tr>`}
         ${rows.length ? `<tr class="matrix-total-row"><td class="u-tl"><b>${I18N.t("합계")}</b></td>${rounds.map(x => `<td><b>${rows.reduce((a, r) => a + r.byRound[x].done, 0)} / ${rows.reduce((a, r) => a + r.byRound[x].total, 0)}</b></td>`).join("")}
-        <td><b>${tot.done} / ${tot.total}</b></td><td><b>${late}</b></td><td class="u-bold u-c-info">${tot.rate}%</td></tr>` : ""}</tbody>`;
+        <td><b>${tot.done} / ${tot.total}</b></td><td><b>${late}</b></td><td class="u-bold u-c-info">${tot.rateText}</td></tr>` : ""}</tbody>`;
     I18N.translateTree(t);
   },
   renderVoc(systems, whole) {

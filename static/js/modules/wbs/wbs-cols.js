@@ -39,6 +39,8 @@ var WbsCols = {
   label(k) { const c = this.col(k); return c ? c.label : k; },
   // 엑셀 열 (ExcelSync.sheetRows 모양)
   excelCols() { return this.COLS.filter(c => c.excel).map(c => Object.assign({ key: c.k, label: c.label, width: c.excel }, c.num ? { num: true } : {}, c.value ? { value: c.value } : {})); },
+  // 레벨 칸 글자(3 · L3 · 레벨 3) → 1~5, 읽을 수 없으면 0 (붙여넣기 · 엑셀 올리기 공통)
+  level(v) { const m = /^(?:L|Lv|Level|레벨)?\s*\.?\s*(\d+)(?:\.0+)?\s*(?:레벨|단계)?$/i.exec(String(v ?? "").trim()); return m ? Math.max(1, Math.min(5, +m[1])) : 0; },
   _auto() { return typeof projectConfig === "undefined" || WBSEngine.weightMode() !== "MANUAL"; },   // debt-ok: 파일을 읽을 때(install)는 프로젝트 자료가 아직 없음
   //  「가중치」만 적힌 열: 자동 보정이면 Task 가중치(점수) — 붙여넣기와 같음, 수동이면 가중치(%)
   excelAliases() { const o = {}; this.COLS.filter(c => c.excel).forEach(c => { o[c.k] = [c.label].concat(c.aliases || []).map(a => a.toLowerCase()); }); o[this._auto() ? "weightScore" : "weight"].push("가중치"); return o; },

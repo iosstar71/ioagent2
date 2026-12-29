@@ -221,7 +221,7 @@
 <template data-edition="workgroup">
       <span id="headerSystemTitleText" title="IOSTAR-PM Workgroup">IOSTAR-PM Workgroup</span>
 </template>
-      <span id="headerVersionBadge" class="brand-badge g-ver">v3.5.0</span>
+      <span id="headerVersionBadge" class="brand-badge g-ver"></span>
 <template data-edition="workgroup">
       <span id="headerProjectNameBadge" class="brand-badge" style="display:none;">프로젝트</span>
       <select id="headerProjectSelect" class="header-project-select" title="프로젝트 전환" data-change="ProjectManager.onSelect" data-change-args='["$value"]'></select>
@@ -3009,7 +3009,7 @@
       <div id="tplExisting" class="tpl-existing" hidden>
         <div class="tpl-existing-title">⚠️ 이 서브시스템에 이미 WBS Task <b id="tplExistingCount">0</b>개가 있습니다. 처리 방법을 고르세요.</div>
         <label class="tpl-radio"><input type="radio" name="tplMode" value="append" checked data-change="WbsTemplate.renderPreview">
-          <span><b>추가 (Append)</b> — 기존 Task는 그대로 두고, 기존 최상위(L1) Task 아래에 템플릿 단계 Task를 덧붙입니다.</span></label>
+          <span><b>추가 (Append)</b> — 기존 Task는 그대로 두고, 기존 최상위(L1) Task 아래에 아직 없는 단계만 덧붙입니다.</span></label>
         <label class="tpl-radio"><input type="radio" name="tplMode" value="replace" data-change="WbsTemplate.renderPreview">
           <span><b>교체 (Replace)</b> — 기존 Task를 모두 지우고 템플릿으로 새로 만듭니다. 입력한 실적·진척(%)도 함께 지워집니다.</span></label>
       </div>
@@ -3430,6 +3430,7 @@
   <script src="static/js/common/icons.js"></script>
   <script src="static/js/modules/master/master-subsystem.js"></script>
   <script src="static/js/common/day-util.js"></script>
+  <script src="static/js/common/num-util.js"></script>
   <script src="static/js/modules/master/project-config.js"></script>
   <script src="static/js/modules/master/users.js"></script>
   <script src="static/js/modules/master/holidays.js"></script>
@@ -3630,7 +3631,7 @@
         <input type="hidden" id="modalAiMeetingId">
         <div>
           <label class="u-c-sub u-bold u-fs-sm">Action Item 명칭 *</label>
-          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalAiTitle" placeholder="수행할 실행 과제 명칭">
+          <input class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" type="text" id="modalAiTitle" placeholder="수행할 Task 이름">
         </div>
         <div>
           <label class="u-c-sub u-bold u-fs-sm">세부 Task 내용 및 조치 기준</label>
@@ -3654,7 +3655,8 @@
           <div>
             <label class="u-c-sub u-bold u-fs-sm">이행 상태 *</label>
             <select class="u-w100 u-fs-sm u-r-4 u-mt-3 u-pad-5-8 u-bd-1-solid-line" id="modalAiStatus">
-              <option value="진행">진행</option>
+              <option value="진행전">진행전</option>
+              <option value="진행" selected>진행</option>
               <option value="완료">완료</option>
               <option value="삭제">삭제</option>
             </select>

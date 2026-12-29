@@ -180,16 +180,16 @@ var MailReport = {
     if (incReq || incVoc) {
       L.push("");
       L.push("2. 요구사항 · VOC · 테스트 결함 현황");
-      const reqRate = c.reqTot ? Math.round(((c.reqDoneTot + c.reqProgTot) / c.reqTot) * 100) : 0;
-      const vocRate = Metrics.pct(c.vocDoneTot, c.vocTot);
+      const reqRate = Metrics.pctText(c.reqDoneTot + c.reqProgTot, c.reqTot);
+      const vocRate = Metrics.pctText(c.vocDoneTot, c.vocTot);
       if (incReq) {
-        L.push(`■ 요구사항 진행 현황 : 전체 ${c.reqTot}건 (완료 ${c.reqDoneTot}건 / 진행 ${c.reqProgTot}건 / 대기·보류 ${Math.max(0, c.reqTot - c.reqDoneTot - c.reqProgTot)}건, 착수·완료율 ${reqRate}%)`);
+        L.push(`■ 요구사항 진행 현황 : 전체 ${c.reqTot}건 (완료 ${c.reqDoneTot}건 / 진행 ${c.reqProgTot}건 / 대기·보류 ${Math.max(0, c.reqTot - c.reqDoneTot - c.reqProgTot)}건, 착수·완료율 ${reqRate})`);
         c.subRows.forEach(s => {
           L.push(`    - ${s.code} : 전체 ${s.reqs.length}건 (완료 ${s.reqDone} / 진행 ${s.reqProg} / 대기·보류 ${s.reqWait})`);
         });
       }
       if (incVoc) {
-        L.push(`■ VOC 처리 현황 : 전체 ${c.vocTot}건 (완료·반영 ${c.vocDoneTot}건 / 진행 ${c.vocProgTot}건 / 대기·보류 ${Math.max(0, c.vocTot - c.vocDoneTot - c.vocProgTot)}건, 처리율 ${vocRate}%)`);
+        L.push(`■ VOC 처리 현황 : 전체 ${c.vocTot}건 (완료·반영 ${c.vocDoneTot}건 / 진행 ${c.vocProgTot}건 / 대기·보류 ${Math.max(0, c.vocTot - c.vocDoneTot - c.vocProgTot)}건, 처리율 ${vocRate})`);
         L.push(`■ 테스트 결함 현황 : 전체 ${c.defTot}건 (조치 완료 ${c.defDoneTot}건 / 미결 ${c.defOpenTot}건)`);
         c.subRows.forEach(s => {
           L.push(`    - ${s.code} : VOC ${s.vocs.length}건 (완료·반영 ${s.vocDone} / 미결 ${s.vocOpen.length}) · 결함 ${s.defs.length}건 (완료 ${s.defDone} / 미결 ${s.defOpen.length})`);

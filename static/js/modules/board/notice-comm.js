@@ -544,7 +544,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
   submitNewCommPost() {
     const content = (document.getElementById("commPostContentInput")?.value || "").trim();
     const channel = document.getElementById("commPostChannelSelect")?.value || "전체";
-    const taskId = (document.getElementById("commPostTaskIdInput")?.value || "").trim();
+    const typed = (document.getElementById("commPostTaskIdInput")?.value || "").trim().replace(/^#?(WBS-)?/i, ""), task = typed && wbsData.find(t => t.id === typed);
 
     if (!content) {
       showToast("게시판 내용을 입력해주세요.", "warning");
@@ -560,7 +560,8 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
       _uid: GridPaste.makeUid(), id: RowMerge.newId("COMM"),
       title: titleVal || (content.length > 25 ? content.slice(0, 25) + "..." : content),
       channel: channel,
-      taskId: taskId,
+      taskId: task ? task.id : "",
+      taskUids: task && task._uid ? [task._uid] : [],   // 번호가 밀려도 같은 Task 를 따라가게 (Metrics.depRelink)
       author: curUser.name || "팀원",
       authorEmpNo: curUser.empNo || "user",
       role: curUser.subsystem || curUser.role || "MEMBER",
@@ -570,6 +571,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
       replies: []
     };
 
+    if (typed && !task) showToast(I18N.tf("⚠️ [WBS] {id} 을(를) 찾을 수 없어 연결 없이 등록합니다.", { id: typed }), "warning");
     if (!Array.isArray(communicationsData)) communicationsData = [];
     communicationsData.unshift(newPost);
 

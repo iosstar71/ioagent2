@@ -212,6 +212,7 @@ body:not(.ui-neo) .neo-ph-desc { font-size: var(--fs-xs, 11px); }
 .todo-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-xs, 11px); color: var(--muted); }
 .todo-mine { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-sm, 12px); font-weight: 600; color: var(--text-sub); cursor: pointer; }
 .todo-auto-hint { font-size: var(--fs-xs, 11px); color: var(--muted); }
+.todo-link.is-gone { color: var(--muted); cursor: default; text-decoration: line-through; }
 .todo-linkbtn { border: 0; background: transparent; color: var(--primary); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
 .todo-auto-group { border-top: 1px solid var(--line); padding-top: 8px; }
 .todo-auto-title { display: flex; justify-content: space-between; font-size: var(--fs-sm, 12px); font-weight: 800; color: var(--text); margin-bottom: 4px; }
@@ -1011,7 +1012,6 @@ body.neo-detail-open #tab-wbs.active > .sub-header-bar, body.rec-panel-open .tab
 .wk-box.wk-plain { margin: 0; padding: 0; border: 0; }
 @media (max-width: 1100px) { .pane-grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .pane-grid-2 .wk-grid { grid-template-columns: 1fr; }
-@media (max-width: 1100px) { .pane-grid-2 { grid-template-columns: 1fr; } }
 .ss-domain-add { display: flex; gap: 6px; margin-bottom: 8px; max-width: 520px; }
 .ss-domain-add input { flex: 1; }
 .ss-domain-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -1372,7 +1372,7 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
 .patch-st-sel.patch-st-done { color: var(--green-700); }
 .patch-st-sel.patch-st-hold { color: var(--amber-700); }
 .patch-st-sel.patch-st-cancel { color: var(--red-700); }
-.patch-src-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: var(--fs-xs, 11px); background: var(--chip); color: var(--muted); white-space: nowrap; }
+.patch-src-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: var(--fs-xs, 11px); background: var(--chip); color: var(--text-sub); white-space: nowrap; }
 /* [v1.4.1] 상세 패널 아이콘 헤더('상세 · ...') 및 버튼 정렬 */
 th.rec-act-th { text-align: center; white-space: nowrap; min-width: 98px; }
 td.rec-act-td { text-align: center; white-space: nowrap; }

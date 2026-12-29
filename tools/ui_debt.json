@@ -1,5 +1,5 @@
 {
- "css_important": 0,
+ "css_important": 21,
  "html": {
   "modals": {
    "inline": 4,
@@ -71,7 +71,7 @@
   "js/simple": 0
  },
  "total": {
-  "css_important": 0,
+  "css_important": 21,
   "html_inline": 22,
   "html_inline_hex": 0,
   "js_hex": 15,

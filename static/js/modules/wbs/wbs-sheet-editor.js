@@ -151,11 +151,11 @@ var WbsSheetEditor = (function () {
       if (!col || key === "id" || (key === "system" && this._scope !== "ALL")) return false;
       let v = String(raw === undefined || raw === null ? "" : raw).trim();
       if (col.type === "level") {
-        const n = parseInt(v.replace(/[^0-9]/g, ""), 10);
-        if (isNaN(n)) return false;
-        v = Math.max(1, Math.min(5, n));
+        const n = WbsCols.level(v);
+        if (!n) return false;
+        v = n;
       } else if (col.type === "date") v = normDate(v);
-      else if (col.type === "weight" || col.type === "prog") v = (v === "-" || v === "자동") ? "" : v.replace(/%/g, "").trim();
+      else if (col.type === "weight" || col.type === "prog") { const n = v === "자동" ? "" : NumUtil.parse(v); v = n === null ? v : String(n); }   // 읽을 수 없는 글자는 그대로 두고 오류 칸으로 보임
       const old = r[key];
       if (String(old) === String(v)) return false;
       r[key] = v;
@@ -339,8 +339,7 @@ var WbsSheetEditor = (function () {
         }
 
         if (r._isLeaf && r.weightScore !== "") {
-          const w = parseFloat(r.weightScore);
-          if (isNaN(w) || w < 0) errs.weightScore = I18N.t("가중치는 0 이상의 숫자여야 합니다.");
+          if (NumUtil.or(r.weightScore, -1) < 0) errs.weightScore = I18N.t("가중치는 0 이상의 숫자여야 합니다.");
         }
 
         ["pStart", "pEnd", "aStart", "aEnd"].forEach(dk => {
@@ -354,8 +353,8 @@ var WbsSheetEditor = (function () {
         }
 
         if (r._isLeaf && r.aProg !== "") {
-          const p = parseFloat(r.aProg);
-          if (isNaN(p) || p < 0 || p > 100) errs.aProg = I18N.t("실적(%)은 0~100 사이의 숫자여야 합니다.");
+          const p = NumUtil.or(r.aProg, -1);
+          if (p < 0 || p > 100) errs.aProg = I18N.t("실적(%)은 0~100 사이의 숫자여야 합니다.");
         }
 
         if (r.pred) {
@@ -449,8 +448,8 @@ var WbsSheetEditor = (function () {
       ];
       this._rows.forEach(r => {
         const isLeaf = !!r._isLeaf;
-        const wNum = isLeaf && r.weightScore !== "" && !isNaN(parseFloat(r.weightScore)) ? parseFloat(r.weightScore) : "";
-        const pNum = isLeaf && r.aProg !== "" && !isNaN(parseFloat(r.aProg)) ? parseFloat(r.aProg) : "";
+        const wNum = isLeaf ? NumUtil.or(r.weightScore, "") : "";
+        const pNum = isLeaf ? NumUtil.or(r.aProg, "") : "";
         const day = k => (isLeaf ? normDate(r[k]) : "");
         const val = {
           id: san(r.id === r._tmp ? "" : r.id),   // 임시 번호는 쓰지 않음
@@ -499,7 +498,7 @@ var WbsSheetEditor = (function () {
         if (r._isLeaf) {
           // 최하위 Task 만 가중치 점수 · 일정 · 실적을 씀 (상위는 하위로 계산)
           //  읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둠 (빈 칸은 비움)
-          const num = (v, was, blank) => { const n = parseFloat(v); return !isNaN(n) ? n : v !== "" && !isNaN(parseFloat(was)) ? parseFloat(was) : blank; };
+          const num = (v, was, blank) => NumUtil.or(v, v !== "" ? NumUtil.or(was, blank) : blank);
           next.weightScore = Math.max(0, num(r.weightScore !== "" ? r.weightScore : prev.weightScore === undefined ? "" : prev.weightScore, prev.weightScore, 1));
           const keepStart = prev._uid && !prev.isLeaf && r.aProg === "";   // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함)
           ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && k === "aStart" && keepStart) ? prev[k] || "" : d; });
