@@ -379,6 +379,30 @@ module.exports = async () => {
     E.applyPaste(n, 0, [["Task", "산출물", "비고"], ["새 업무", "결과서", "참고 글"]]);
     if (E._rows[n].output !== "결과서") return E._rows[n].output;
   });
+  await W("the WBS form of the sheet editor, in any column order, uploads without changing weights or outputs (also a form saved before 0.9.72)", async () => {
+    const E = WbsSheetEditor, C = WbsSheetCols, sys = sample(() => true).system, was = C.load(), td = ExcelSync._triggerDownload, F = ["id", "level", "name", "weight", "weightScore", "reqId", "pStart", "pEnd", "aStart", "aEnd", "owner", "output", "pred"], bad = [];
+    try {
+      for (const head of ["", "비고\t산출물\tTask\t담당자\t종료일\t시작일\t실적(%)\tID"]) for (const old of [false, true]) {
+        E.open(sys); if (head) { C.open(); C.paste(head); C.save(); }
+        let blob; ExcelSync._triggerDownload = b => { blob = b; }; E.downloadExcel(); E.close();
+        const file = new File([blob], "form.xlsx"), sheets = await ExcelSync._parseUploadedFile(file);
+        if (old) { const raw = await ExcelSync._parseXlsxBuffer(await blob.arrayBuffer()), px = ExcelSync._parseXlsxBuffer; raw[0].rows[0] = raw[0].rows[0].map(c => (c === "가중치 점수" ? "가중치" : c)); ExcelSync._parseXlsxBuffer = async () => raw; try { sheets.splice(0, 9, ...await ExcelSync._parseUploadedFile(file)); } finally { ExcelSync._parseXlsxBuffer = px; } }
+        const now = new Map(wbsData.map(t => [t._uid, t])), rows = ExcelSync._readBuckets(sheets).bucket.wbs, val = (t, f) => (f === "owner" ? Who.name(t.owner) : String(t[f] ?? ""));
+        if (rows.length !== wbsData.filter(t => t.system === sys).length) bad.push([old, rows.length]);
+        rows.forEach(r => F.forEach(f => { const t = now.get(r._uid); if (!t || (!(!t.isLeaf && /^[pa](Start|End)$/.test(f)) && val(r, f) !== val(t, f))) bad.push([!!head, old, r.id, f, t && val(t, f), val(r, f)]); }));
+      }
+    } finally { ExcelSync._triggerDownload = td; C.store(was); }
+    if (bad.length) return bad.slice(0, 5);
+  });
+  await W("Excel upload: renaming a Task or a phase keeps its key, links and phase weight; a new phase gets the average weight", async () => {
+    const l2 = wbsData.find(t => t.level === 2 && parseFloat(t.weight) > 1), t = sample(x => x.system === l2.system && !x.id.startsWith(l2.id + ".")), sys = l2.system;
+    t._uid = "made-by-hand"; const sh = ExcelSync.sheetRows("wbs", wbsData.filter(x => x.system === sys)), head = (sh.rows || sh).map(r => (r.cells || r).slice()), h = head.find(r => r.includes("계획 시작")), nm = h.indexOf("Task"), id = h.indexOf("ID"), w = h.indexOf("가중치(%)"), lv = h.indexOf("레벨");
+    head.find(r => r[id] === t.id)[nm] = "이름 고침"; head.find(r => r[id] === l2.id)[nm] = "단계 이름 고침";
+    const add = head.find(r => r[id] === l2.id).slice(); add[id] = ""; add[nm] = "새 단계"; head.push(add);
+    const rows = SmartMergeCenter._extractRowsFromSheets([{ name: "1_WBS", rows: head.map(r => r.filter((c, i) => i !== w)) }], "wbs");
+    const a = rows.find(r => r.name === "이름 고침"), b = rows.find(r => r.name === "단계 이름 고침"), c = rows.find(r => r.name === "새 단계");
+    if (a._uid !== "made-by-hand" || b._uid !== l2._uid || b.weight !== l2.weight || !(c.weight > 1) || c._uid) return [a._uid, b._uid === l2._uid, b.weight, l2.weight, c.weight, c._uid];
+  });
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
   const put = async (dir, n, text) => { const w = await (await dir.getFileHandle(n, { create: true })).createWritable(); await w.write(text); await w.close(); };

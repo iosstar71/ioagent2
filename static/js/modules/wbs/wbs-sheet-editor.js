@@ -437,7 +437,7 @@ var WbsSheetEditor = (function () {
       computeLeafFlags(this._rows);
       const san = v => ExcelSync.sanitizeFormulaInjection(v);
       const sheetRows = [
-        { cells: COLS.map(c => c.label), styleId: 1, height: 25 }
+        { cells: COLS.map(c => (c.skip ? c.label : WbsCols.label(c.key))), styleId: 1, height: 25 }   // WBS 엑셀과 같은 이름 — [엑셀 업로드]로도 바르게 읽히게 (화면의 「가중치」 = 가중치 점수)
       ];
       this._rows.forEach(r => {
         const isLeaf = !!r._isLeaf;

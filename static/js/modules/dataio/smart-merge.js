@@ -379,6 +379,7 @@ const SmartMergeCenter = {
         }
       });
     });
+    read.finish();
     return results;
   },
 
@@ -738,6 +739,7 @@ const SmartMergeCenter = {
         }
       });
     });
+    read.finish();
     return results;
   }
 };

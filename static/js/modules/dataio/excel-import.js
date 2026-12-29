@@ -14,7 +14,10 @@ Object.assign(ExcelSync, {
 
     // 1) ZIP 시그니처 확인 (PK\x03\x04 -> 표준 .xlsx 파일)
     if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
-      return await this._parseXlsxBuffer(buffer);
+      const sheets = await this._parseXlsxBuffer(buffer);
+      // 0.9.71 까지 받은 WBS 입력양식의 「가중치」는 Task 의 점수 — 단계 가중치(%)로 읽지 않게
+      sheets.filter(s => /WBS_입력양식/.test(s.name || "") && s.rows[0]).forEach(s => { s.rows[0] = s.rows[0].map(c => (String(c || "").trim() === "가중치" ? WbsCols.label("weightScore") : c)); });
+      return sheets;
     }
 
     // 2) 텍스트 기반 파일 (HTML .xls, XML .xls, .csv, .tsv) - UTF-8 및 EUC-KR 자동 감지
@@ -68,18 +71,17 @@ Object.assign(ExcelSync, {
       const colMap = {}, labels = new Map((this.TAB_SCHEMAS[tabKey] || []).map(c => [c.key, c.label]));   // 내보낼 때 쓰는 이름은 늘 알아봄
       let matchCount = 0;
 
-      normCells.forEach((cellText, colIdx) => {
-        if (!cellText || ignored.has(cellText)) return;
-        for (const [fieldKey, aliasList] of Object.entries(aliases)) {
-          if (colMap[fieldKey] !== undefined) continue;
-          const matched = aliasList.concat(labels.get(fieldKey) || []).some(a => norm(a) === cellText);
-          if (matched) {
-            colMap[fieldKey] = colIdx;
-            matchCount++;
-            break;
-          }
-        }
+      // 이름이 정확히 같은 열 먼저, 그다음 다른 이름으로 (「비고」가 앞에 있어도 「산출물」 열을 밀어내지 않게)
+      const taken = new Set(), pass = hit => normCells.forEach((cellText, colIdx) => {
+        if (!cellText || ignored.has(cellText) || taken.has(colIdx)) return;
+        const fieldKey = Object.keys(aliases).find(k => colMap[k] === undefined && hit(k, cellText));
+        if (!fieldKey) return;
+        colMap[fieldKey] = colIdx;
+        taken.add(colIdx);
+        matchCount++;
       });
+      pass((k, t) => norm(labels.get(k)) === t);
+      pass((k, t) => aliases[k].some(a => norm(a) === t));
 
       if (matchCount >= 3 && matchCount > bestMatchCount) {
         bestMatchCount = matchCount;
@@ -127,7 +129,7 @@ Object.assign(ExcelSync, {
   // 한 줄 → 자료 행 (모든 엑셀 올리기가 같은 규칙). 파일에 없는 칸 — 지운 열, 엑셀에 내보내지 않는 연결 · 표시 — 은 지금 자료의 같은 행에서 이어 받음
   //  같은 행 = 서브시스템 이름 / ID (여러 서브시스템에 같은 ID 가 있으면 서브시스템까지, 번호가 밀릴 수 있는 WBS · 산출물은 이름까지 같아야 함)
   _rowReader(kind) {
-    const keys = new Set((this.TAB_SCHEMAS[kind] || []).map(c => c.key)), io = DataSets.io(kind), used = new Set(), byId = new Map();
+    const keys = new Set((this.TAB_SCHEMAS[kind] || []).map(c => c.key)), io = DataSets.io(kind), used = new Set(), byId = new Map(), shifted = new Set();
     const idOf = r => String((kind === "subsystems" ? r.name : r.id) || ""), named = kind === "wbs" || kind === "deliverables";
     const now = ["config", "users"].includes(kind) ? [] : (io && DataRegistry.get(io.data)) || [];
     now.filter(Boolean).forEach(r => { const k = idOf(r); if (k) byId.set(k, (byId.get(k) || []).concat(r)); });
@@ -139,22 +141,38 @@ Object.assign(ExcelSync, {
       const hit = list.length > 1 ? list.find(r => r.system === row.system) : list[0];
       if (hit || !named || !("name" in raw)) return hit;
       const moved = byName.get(nameOf(row));
-      return moved && !used.has(moved) ? moved : undefined;
+      if (!moved || used.has(moved)) return undefined;
+      shifted.add(row.system);
+      return moved;
     };
-    return (cells, colMap, index) => {
+    const unseen = (row, raw) => f => !(f in row) || (keys.has(f) && !(f in raw));
+    const take = (row, raw, was) => { used.add(was); Object.keys(was).filter(unseen(row, raw)).forEach(f => { row[f] = was[f]; }); };
+    const read = (cells, colMap, index) => {
       const raw = this._extractRowObject(kind, cells, colMap);
       Object.keys(raw || {}).filter(f => this.isDateCol(f) && this.readDate(raw[f]) === undefined).forEach(f => delete raw[f]);   // 읽을 수 없는 날짜 = 없는 칸 (지금 값)
       if (kind === "wbs") ["weight", "weightScore", "pProg", "aProg"].forEach(f => { const v = String((raw && raw[f]) ?? "").trim(); if (v && !/\d/.test(v) && v !== "-") delete raw[f]; });   // 읽을 수 없는 숫자도 같게
       const row = raw && this._normalizeRowData(kind, raw, index);
       if (!row) return null;
-      const unseen = f => !(f in row) || (keys.has(f) && !(f in raw));
-      if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
+      if (kind === "users") { Object.keys(row).filter(f => keys.has(f) && unseen(row, raw)(f)).forEach(f => delete row[f]); return row; }   // 있는 멤버의 값은 _mergeUsersList 가 이어 받음
       const was = same(row, raw);
-      if (!was) return row;
-      used.add(was);
-      Object.keys(was).filter(unseen).forEach(f => { row[f] = was[f]; });
+      if (named) read.rows.push({ row, raw, was });
+      if (was) take(row, raw, was);
       return row;
     };
+    read.rows = [];
+    // 다 읽은 뒤: 이름만 고친 줄 — 번호가 같고, 그 번호의 예전 이름이 파일 어디에도 없고, 그 서브시스템에 번호가 밀린 줄이 없을 때 같은 행으로 (고유 키 · 연결 · 단계 가중치를 이어 받음)
+    //  그래도 새 단계인데 파일에 단계 가중치 열이 없으면 형제 단계의 평균 (WBS 엑셀 편집에서 반영할 때와 같음)
+    read.finish = () => {
+      const fresh = read.rows.filter(x => !x.was);
+      fresh.forEach(x => {
+        x.was = shifted.has(x.row.system) ? null : (byId.get(idOf(x.row)) || []).find(r => !used.has(r) && r.system === x.row.system && (kind !== "wbs" || (parseInt(r.level, 10) || 1) === x.row.level));
+        if (x.was) take(x.row, x.raw, x.was);
+      });
+      if (kind !== "wbs") return;
+      const isNew = new Set(fresh.filter(x => !x.was && x.row.level <= 2 && !("weight" in x.raw)).map(x => x.row)), known = read.rows.map(x => x.row).filter(r => !isNew.has(r));
+      isNew.forEach(r => { r.weight = WbsWeight.phaseDefault(known, r); });
+    };
+    return read;
   },
 
   _normalizeRowData(tabKey, raw, index) {
@@ -321,6 +339,7 @@ Object.assign(ExcelSync, {
       });
       kinds.forEach(k => { if (!bucket[k].length && local[k].length) bucket[k] = local[k]; });
     });
+    Object.values(readers).forEach(r => r.finish());
     return { kinds, bucket };
   },
 
