@@ -27,7 +27,7 @@
 | `/api/auth/me` | POST (JSON) | `handler.api_me` | 지금 로그인한 사람 · 이 프로젝트에서의 권한 · 볼 수 있는 프로젝트 |
 | `/api/auth/password` | POST (JSON) | `handler.api_password` | 로그인한 뒤 내 암호 바꾸기 |
 | `/api/auth/register` | POST (JSON) | `handler.api_register` | 새 멤버 스스로 등록 (회사 공통 로그인을 켜면 쓰지 않음) |
-| `/api/auth/reset-password` | POST (JSON) | `handler.api_reset_password` | [v3.0.2] 멤버 선택 화면 암호 초기화 (테스트 버전: 별도 인증 없음) — app.ini [security] self_password_reset=0 이면 거부 |
+| `/api/auth/reset-password` | POST (JSON) | `handler.api_reset_password` | 멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부 |
 | `/api/auth/sso` | POST (JSON) | `handler.api_sso` | 회사 공통 로그인: 토큰 → 사번(sso.identify) → 이 프로그램의 멤버(권한은 프로그램 안에서 정한 그대로) |
 | `/api/chat/clear` | POST (JSON) | `handler.api_chat_clear` | 채팅 글 지우기 (PM 이상) |
 | `/api/chat/send` | POST (JSON) | `handler.api_chat_send` | 채팅 글 쓰기 |
@@ -41,18 +41,18 @@
 | `/api/files/purge` | POST (JSON) | `file_api.api_purge` | {id}      완전 삭제 (PM · 관리자) |
 | `/api/files/restore` | POST (JSON) | `file_api.api_restore` | {id}      되살리기 (PM · 관리자) |
 | `/api/files/summary` | POST (JSON) | `file_api.api_summary` | 대상별 파일 수 · 사용량 · 정책 |
-| `/api/locks/cancel` | POST (JSON) | `locks.api_cancel` | {scopes:[...]}            → 내 잠금 해제 (체크아웃 취소) |
+| `/api/locks/cancel` | POST (JSON) | `locks.api_cancel` | {scopes:[...]}            → 내 잠금 해제 (변경을 버린 체크인) |
 | `/api/locks/checkin` | POST (JSON) | `locks.api_checkin` | {scopes:[...], memo}      → 내 잠금 해제 (저장은 화면이 먼저 함) |
 | `/api/locks/checkout` | POST (JSON) | `locks.api_checkout` | {scopes:[...], memo}      → 잡은 것 · 남이 잡아 못 잡은 것 |
 | `/api/locks/force-release` | POST (JSON) | `locks.api_force` | {scopes:[...], reason}    → PM · 관리자, 사유 필수, 기록 |
 | `/api/locks/list` | POST (JSON) | `locks.api_list` | {}                        → {locks, log, mode, hours} |
 | `/api/projects/clear-tasks` | POST (JSON) | `project_reset.api_clear_tasks` | {ids: [프로젝트 ID, ...]} |
-| `/api/projects/copy-users` | POST (JSON) | `handler.api_projects_copy_users` | [v3.0.0] 다른 프로젝트의 사용자를 지금 프로젝트로 복사 (관리자) |
+| `/api/projects/copy-users` | POST (JSON) | `handler.api_projects_copy_users` | 다른 프로젝트의 사용자를 지금 프로젝트로 복사 (관리자) |
 | `/api/projects/create` | POST (JSON) | `handler.api_projects_create` | 프로젝트 만들기 (관리자만) |
 | `/api/projects/delete` | POST (JSON) | `handler.api_projects_delete` | 프로젝트 지우기 (관리자) |
 | `/api/projects/list` | POST (JSON) | `handler.api_projects_list` | 내가 볼 수 있는 프로젝트 목록 |
-| `/api/projects/members` | POST (JSON) | `handler.api_projects_members` | [v3.0.0] 다른 프로젝트의 사용자 목록 (복사할 사용자 고르기, 관리자) |
-| `/api/projects/public` | POST (JSON) | `handler.api_projects_public` | [v3.0.0] 멤버 선택 화면의 프로젝트 선택 목록 (이름만, 보관된 프로젝트 제외) |
+| `/api/projects/members` | POST (JSON) | `handler.api_projects_members` | 다른 프로젝트의 사용자 목록 (복사할 사용자 고르기, 관리자) |
+| `/api/projects/public` | POST (JSON) | `handler.api_projects_public` | 멤버 선택 화면의 프로젝트 선택 목록 (이름만, 보관된 프로젝트 제외) |
 | `/api/projects/update` | POST (JSON) | `handler.api_projects_update` | 프로젝트 이름 · 상태(사용 중지) 바꾸기 (그 프로젝트의 PM · 관리자) |
 | `/api/snapshots/delete` | POST (JSON) | `snapshots.api_delete` | 스냅샷(복원 지점) 지우기 |
 | `/api/snapshots/get` | POST (JSON) | `snapshots.api_get` | 스냅샷(복원 지점) 하나 읽기 |

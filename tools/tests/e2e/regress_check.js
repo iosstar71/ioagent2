@@ -111,6 +111,26 @@ module.exports = async () => {
   const actual = t => [t.aProg, t.aStart, t.aEnd].join(), sample = f => wbsData.find(t => t.isLeaf && t.level === 4 && f(t));
   const asPl = () => { const pl = projectUsers.find(x => (ProjectContext.member(x) || {}).role === "LEAD"); AuthManager.currentUser = AuthManager._buildSessionUser(pl); return ProjectContext.member(pl).subsystem; };
 
+  // 맨 위 조회 범위 (도메인 › 서브시스템) — 2026-12-29 사용자
+  await W("top view (domain › subsystems): screen filters list only what is picked, rows follow, a jump outside adds it", async () => {
+    const was = Scope.list(), all = getAllSubsystemNames(), d = WBSEngine.getSubsystemDomain(all[all.length - 1]);
+    const inD = all.filter(x => WBSEngine.getSubsystemDomain(x) === d);
+    try {
+      Scope.set(inD, true);
+      const lbl = ScopePick.label(), opts = [...document.getElementById("wbsSubsystemFilter").options].map(o => o.value).filter(v => v !== "ALL");
+      const leaves = [...new Set(wbsShownLeaves().map(t => t.system))], req = ListKit.apply("req", reqMasterData).rows.every(r => inD.includes(r.system));
+      const away = wbsData.find(t => t.isLeaf && !inD.includes(t.system));
+      GShell.showWbs(away.id);
+      const added = Scope.has(away.system);
+      if (lbl !== d || opts.join() !== inD.join() || leaves.some(x => !inD.includes(x)) || !req || !added) return { lbl, d, opts, leaves, req, added };
+    } finally { Scope.set(was, true); }
+  });
+  await W("a PL starts with their own subsystems in view and may view the others (allowed unless the project turns it off)", () => {
+    const sub = asPl(), l = Scope.list(), seen = Permission.seesAll();
+    projectConfig.viewAllSubsystems = false; const off = Permission.seesAll(); delete projectConfig.viewAllSubsystems;
+    if (l.join() !== SubsysList.parse(sub).join() || !seen || off) return { l, sub, seen, off };
+  });
+
   await W("a child added under a Task with actuals takes the actuals over", () => {
     const t = sample(x => x.aProg === 100 && x.aEnd), b = actual(t), top = wbsData.filter(x => x.level === 1).map(x => x.aProg).join(); addChildTask(at(t));
     const c = wbsData[at(t) + 1], now = wbsData.filter(x => x.level === 1).map(x => x.aProg).join();

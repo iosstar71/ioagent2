@@ -18,9 +18,9 @@ var DataIO = {
   // 그 화면의 서브시스템 조회 범위: 목록 정의의 필터 줄(ListKit) — 목록 정의가 없는 화면(WBS)은 io.scopeEl
   scope(kind) {
     const io = this.kind(kind), key = io && ListKit.byKind(kind);
-    if (key && ListKit.filters(key).some(f => f.type === "system")) return ListKit.fv(key, "system") || "ALL";
-    const el = io && io.scopeEl && document.getElementById(io.scopeEl);
-    return el && el.value ? el.value : "ALL";
+    if (key && ListKit.filters(key).some(f => f.type === "system")) { const v = ListKit.fv(key, "system") || "ALL"; return v === "ALL" && Scope.list().length === 1 ? Scope.first() : v; }
+    const el = io && io.scopeEl && document.getElementById(io.scopeEl), v = el && el.value ? el.value : "ALL";
+    return v === "ALL" && Scope.list().length === 1 ? Scope.first() : v;   // 맨 위 범위가 하나면 그것
   },
 
   download(kind) {

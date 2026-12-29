@@ -182,8 +182,8 @@ window.SubsysPicker = SubsysPicker;
 function updateAllSubsystemFilterDropdowns() {
   const list = getAllSubsystemNames();
   ListKit.refreshFilters();   // 목록 화면의 필터 줄 (목록 정의 filters)
-  // 전 화면 분야(Domain) 드롭다운 채우기
-  const domains = getProjectDomains();
+  // 전 화면 분야(Domain) 드롭다운 채우기 — 맨 위 조회 범위 안의 것만 (작업 대상 고르기 workDataDomainSelect 는 전체)
+  const domains = Scope.domains();
   const domainFilterIds = [
     "matrixDomainFilter", "ganttDomainFilter",
     "wbsDomainFilter", "workDataDomainSelect"
@@ -191,9 +191,9 @@ function updateAllSubsystemFilterDropdowns() {
   domainFilterIds.forEach(dId => {
     const dSel = document.getElementById(dId);
     if (!dSel) return;
-    const curD = dSel.value || "ALL";
-    dSel.innerHTML = `<option value="ALL">${escapeHtml(I18N.tf("전체 도메인 ({n}개)", { n: domains.length }))}</option>` +
-      domains.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""} data-i18n-skip>🗂️ ${escapeHtml(d)}</option>`).join("");
+    const curD = dSel.value || "ALL", ds = dId === "workDataDomainSelect" ? getProjectDomains() : domains;
+    dSel.innerHTML = `<option value="ALL">${escapeHtml(I18N.tf("전체 도메인 ({n}개)", { n: ds.length }))}</option>` +
+      ds.map(d => `<option value="${escapeHtml(d)}" ${d === curD ? "selected" : ""} data-i18n-skip>🗂️ ${escapeHtml(d)}</option>`).join("");
   });
 
   const filterConfigs = [
@@ -206,15 +206,10 @@ function updateAllSubsystemFilterDropdowns() {
   filterConfigs.forEach(cfg => {
     const sel = document.getElementById(cfg.id);
     if (!sel) return;
-    // 처음에는 내 담당 서브시스템으로 (담당이 전체이면 전체)
-    let curVal = sel.value || "ALL";
-    if (!sel.dataset.init) {
-      sel.dataset.init = "1";
-      const own = Permission.firstOwnSubsystem();
-      if (own && own !== "ALL") curVal = own;
-    }
+    // 처음 범위(내 담당)는 맨 위 조회 범위가 정함 — 화면 필터는 그 안에서 좁힘 (일괄 생성 대상은 전체)
+    const curVal = sel.value || "ALL";
     sel.innerHTML = `<option value="ALL">${cfg.allLabel}</option>`;
-    list.forEach(sys => {
+    (cfg.id === "bulkDelivTargetSystem" ? list : Scope.systems()).forEach(sys => {
       const opt = document.createElement("option");
       opt.value = sys;
       opt.textContent = sys;
@@ -236,7 +231,7 @@ function updateAllSubsystemFilterDropdowns() {
       opt.value = sys;
       opt.textContent = `${sys} (${WBSEngine.getSubsystemCode(sys)})`;
       opt.dataset.i18nSkip = "";
-      if (sys === curVal || (!curVal && i === 0)) opt.selected = true;
+      if (sys === curVal || (!curVal && sys === (Scope.first() || list[0]))) opt.selected = true;   // 처음엔 맨 위 범위의 첫 서브시스템
       sel.appendChild(opt);
     });
   });

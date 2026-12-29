@@ -215,8 +215,8 @@ body[data-density="compact"] table td {
 .login-input { width:100%; padding:8px 10px; font-size:var(--fs-base); border:1px solid var(--line); border-radius:6px; margin-bottom:4px; background:var(--card); color:var(--text); }
 .sync-toolbar { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding:5px 10px; margin-bottom:8px; border:1px dashed var(--line); border-radius:6px; background:rgba(59,130,246,0.04); font-size:var(--fs-xs); }
 .sync-toolbar-scope { color:var(--text-sub); margin-right:auto; font-weight:600; }
-.sync-toolbar-state.clean { color:var(--emerald-600); font-weight:600; }
-.sync-toolbar-state.dirty { color:var(--amber-600); font-weight:700; }
+.sync-toolbar-state.clean { color:var(--ok); font-weight:600; }
+.sync-toolbar-state.dirty { color:var(--warn); font-weight:700; }
 .storage-status-box[data-kind="error"] .storage-text { color:var(--red-200); }
 .storage-status-box[data-kind="warn"] .storage-text { color:var(--amber-200); }
 .master-subtab-bar { display:flex; gap:6px; flex-wrap:wrap; border-bottom:2px solid var(--line); }

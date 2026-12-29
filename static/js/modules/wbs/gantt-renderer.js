@@ -362,8 +362,7 @@ const GanttRenderer = {
     };
     const filtered = wbsData.filter(t => {
       if (win && !overlaps(t)) return false;
-      if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(t.system) !== dFilter) return false;
-      if (sysFilter !== "ALL" && t.system !== sysFilter) return false;
+      if (!Scope.match(t.system, dFilter, sysFilter)) return false;   // 맨 위 조회 범위 + 화면 필터
       if (keep && !keep.has(t)) return false;
       return (t.level || 1) <= maxLvl;
     });

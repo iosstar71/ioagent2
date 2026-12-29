@@ -172,13 +172,13 @@ var ListKit = {
   },
   _pairs(list) { return (list || []).map(v => Array.isArray(v) ? v : [v, v]); },
   _systems(key) {
-    const d = this.fv(key, "domain"), all = getAllSubsystemNames();
+    const d = this.fv(key, "domain"), all = Scope.systems();   // 맨 위 조회 범위 안에서만
     return !d || d === "ALL" || !this.filters(key).some(f => f.type === "domain") ? all : all.filter(x => WBSEngine.getSubsystemDomain(x) === d);
   },
   _options(key, f, rows) {
     const cur = this.fv(key, f.k), own = f.type === "domain" || f.type === "system" || !!f.own;   // 사람이 지은 이름(도메인 · 서브시스템 · 사람)은 영어 화면에서도 그대로
     let pairs;
-    if (f.type === "domain") pairs = [["ALL", I18N.t("전체 도메인")]].concat(getProjectDomains().map(x => [x, x]));
+    if (f.type === "domain") pairs = [["ALL", I18N.t("전체 도메인")]].concat(Scope.domains().map(x => [x, x]));
     else if (f.type === "system") pairs = [["ALL", I18N.t("전체 서브시스템 보기")]].concat(this._systems(key).map(x => [x, x]));
     else {
       const vals = this._pairs(this.opts(f)), cnt = {};
@@ -214,12 +214,7 @@ var ListKit = {
       if (f.type !== "domain" && f.type !== "system") return;
       const el = document.getElementById(f.el);
       if (!el) return;
-      let keep = el.value || "ALL";
-      if (f.own && !el.dataset.init) {   // 처음 한 번 (예전 서브시스템 필터와 같은 때)
-        el.dataset.init = "1";
-        const own = Permission.firstOwnSubsystem();
-        if (own && own !== "ALL") keep = own;
-      }
+      const keep = el.value || "ALL";   // 처음 범위(내 담당)는 맨 위 조회 범위가 정함
       el.innerHTML = this._options(key, f);
       el.value = [...el.options].some(o => o.value === keep) ? keep : "ALL";
     }));
@@ -231,6 +226,8 @@ var ListKit = {
       return t && t.offsetParent && pane && pane.contains(t) && this.arr(x).some(r => [this.rk(r, x), String(r.id)].includes(String(key)));
     });
     if (!k) return false;
+    const row = this.arr(k).find(r => [this.rk(r, k), String(r.id)].includes(String(key)));
+    if (row && "system" in row) Scope.include(row.system);   // 조회 범위 밖이면 더함 (알림)
     this._clear(k);
     if (StatusChips.def(k)) StatusChips._v[k] = "ALL";
     this.afterFilter(k);
@@ -269,6 +266,7 @@ var ListKit = {
   //  고르는 값의 건수(count)는 그 앞 조건까지 거른 행으로 다시 채우고, 상태 버튼 건수는 all 로
   apply(key, rows) {
     let cur = rows || [], base = null;
+    if (this.filters(key).some(f => f.type === "system")) cur = cur.filter(r => Scope.has(r.system));   // 맨 위 조회 범위
     this.filters(key).forEach(f => {
       if (f.count || (typeof f.opts === "string" && f.type !== "domain" && f.type !== "system")) {
         const el = document.getElementById(f.el);

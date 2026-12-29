@@ -669,7 +669,7 @@ class Store:
                            u.get("name") if k == "meetingsData" else "")
                     value, r = cls._memo(("own", pid, k) + who, (value, r), lambda: own_rows(k, value, r, user, pid))
                     if user:
-                        view = bool(cfg.get("viewAllSubsystems"))
+                        view = cfg.get("viewAllSubsystems") is not False
                         value, r = cls._memo(("scope", pid, k, view) + who, (value, r, deps), lambda: scope_view(k, value, r, user, cfg, deps))
                     if k in BODY_FIELDS and isinstance(value, list):
                         value = cls._with_bodies(cur, dkey(pid, k), value) if full else cls._memo(("lite", k), (value,), lambda: cls.lite_view(k, value))

@@ -96,6 +96,10 @@ function renderProjectTitles() {
   const bTitle = document.getElementById("pageBrowserTitle");
   // 머리글 제목은 제품 이름만 (버전은 옆 배지에 표시)
   if (hSys) hSys.textContent = SystemTitle.text();
+  // 좁은 화면에서 제품 이름이 숨으면 로고에 마우스를 올려 봄
+  const logo = document.querySelector(".g-brand .brand-logo");
+  if (logo) logo.title = SystemTitle.text() + " v" + APP_VERSION.version;
+  ScopePick.paint();   // 맨 위 조회 범위 (프로젝트 · 멤버마다)
   const hVer = document.getElementById("headerVersionBadge");
   if (hVer) hVer.textContent = (APP_VERSION.variant ? APP_VERSION.variant + " " : "") + "v" + APP_VERSION.version;
   // 버전은 머리말에서 빼고 사용자 메뉴에 표시

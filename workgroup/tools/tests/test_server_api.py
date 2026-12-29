@@ -346,6 +346,22 @@ class ServerApiTest(unittest.TestCase):
         s, r = self.call("/api/db/save", {"changes": {"historyData": {"parts": {"W1": []}, "base": {"W1": revs2["historyData"]["W1"]["rev"]}}}}, self.admin)
         self.assertIn("historyData[W1]", r.get("blocked") or [], r)
 
+    def test_11f_view_scope_default_all(self):
+        """담당 외 서브시스템 조회: 설정이 없으면(처음 값) 조회 멤버도 다른 서브시스템 상세 행을 받음 · 끄면 담당만 (2026-12-29 사용자)"""
+        cfg, revs = self.load(["projectConfig"])
+        c = {k: v for k, v in cfg["projectConfig"].items() if k != "viewAllSubsystems"}
+        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
+        self.assertEqual(s, 200, r)
+        try:
+            tok = self._user("pv_viewer2", "VIEWER", "W1")
+            data, _ = self.load(["wbsData"], tok)
+            self.assertTrue(any(t["system"] == "W2" and t["level"] > 1 and not t.get("_ref") for t in data["wbsData"]))
+        finally:
+            cfg, revs = self.load(["projectConfig"])
+            c = dict(cfg["projectConfig"], viewAllSubsystems=False)
+            s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
+            self.assertEqual(s, 200, r)
+
     def test_11e_view_scope_by_role(self):
         """보는 범위: 조회 · 멤버는 담당 서브시스템 + 공통(PMO · ALL)만, WBS 다른 서브시스템은 최상위 요약 · 선행만 _ref. PMO 는 전체"""
         tok = self._user("pv_viewer", "VIEWER", "W1")

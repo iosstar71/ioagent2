@@ -461,7 +461,9 @@
      "role": "LEAD",
      "subsystem": "A"
     },
-    "cfg": {},
+    "cfg": {
+     "viewAllSubsystems": false
+    },
     "deps": []
    },
    "want": [
@@ -698,6 +700,97 @@
   },
   {
    "fn": "scopeView",
+   "name": "default (no setting) shows all subsystems to PL",
+   "args": {
+    "key": "wbsData",
+    "rows": [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    "revs": {},
+    "user": {
+     "empNo": "l1",
+     "name": "이리더",
+     "role": "LEAD",
+     "subsystem": "A"
+    },
+    "cfg": {},
+    "deps": []
+   },
+   "want": [
+    [
+     {
+      "id": "1",
+      "level": 1,
+      "system": "A",
+      "name": "A공정",
+      "pred": "2.1"
+     },
+     {
+      "id": "1.1",
+      "level": 2,
+      "system": "A",
+      "name": "A설계"
+     },
+     {
+      "id": "2",
+      "level": 1,
+      "system": "B",
+      "name": "B공정"
+     },
+     {
+      "id": "2.1",
+      "level": 2,
+      "system": "B",
+      "name": "B설계",
+      "owner": "x"
+     },
+     {
+      "id": "2.2",
+      "level": 2,
+      "system": "B",
+      "name": "B시험",
+      "owner": "y",
+      "weight": 5
+     }
+    ],
+    {}
+   ]
+  },
+  {
+   "fn": "scopeView",
    "name": "a dependency I am in brings its tasks as summary rows",
    "args": {
     "key": "wbsData",
@@ -723,7 +816,9 @@
      "role": "LEAD",
      "subsystem": "A"
     },
-    "cfg": {},
+    "cfg": {
+     "viewAllSubsystems": false
+    },
     "deps": [
      {
       "system": "B",
@@ -1493,7 +1588,9 @@
      "role": "LEAD",
      "subsystem": "A"
     },
-    "cfg": {},
+    "cfg": {
+     "viewAllSubsystems": false
+    },
     "deps": []
    },
    "want": [

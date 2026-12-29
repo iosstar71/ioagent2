@@ -84,6 +84,7 @@
 | 투입 인력 (PM 이상 · 월별 계획/실적 MM) | 화면 `modules/staffing/staffing.js` (`StaffList`), 계산 `Metrics.staffPlan` · `staffSums`, PPT 장 `deck-slides-people.js` (`ExecDeck.SLIDES.staffing` — 고를 때만) |
 | 내 업무 (이번 주 내 Task · 주간보고 상태 · 확인 알림) | `modules/todo/my-work.js` (`MyWork`), 확인 알림 `check-list.js` · 내 할 일 `todo-center.js` |
 | 결함 목록 · 패치 목록 · 새 현황 화면 · 로컬 폴더/파일 기능 | `static/js/simple/` (`DefectList` `PatchList` `SimpleDashboardV2` `SimpleMode` — SimpleMode 는 로컬판에서만) |
+| **맨 위 조회 범위 「도메인 › 서브시스템」** (모든 화면 공통 — 화면 필터는 그 안에서만, 보고서는 따르지 않음) · Workgroup 체크아웃 · 체크인 창 · 맨 위 줄 넘침 | `common/scope-pick.js` (`Scope` — `list` · `has` · `match(서브시스템, 도메인, 서브시스템)` · `systems` · `domains` · `include`, 창 `ScopePick`), 넘침 `common/page-layout.js` (`HeaderFit` — 넘칠 때만 `.hs1` ~ `.hs7`) — 서브시스템으로 거르는 새 화면은 `Scope.match` 로 |
 | **표 편집 공통 모듈** (고르기 · 복사 · 우클릭 메뉴 · 단축키 · 칸 이동) — 새 표는 `GridSelect.register` 만, 마우스 · 키 · 메뉴 코드를 따로 만들지 않음 | `core/grid-select.js` (`GridSelect` — `MENU` · `able` · `act`), 목록의 행 넣기 · 삭제 · 채우기 · 실행 취소 `core/grid-paste-rows.js` (`GridPaste._begin/_end` · `RowDiff`, 행 기능 없는 표 `rowOps: false`), 붙여넣기 · NEW/EDIT/DUP `core/grid-paste.js` · `grid-paste-view.js`, 시험 `tools/tests/e2e/grid_check.js` |
 | WBS 엑셀 편집 창 (서브시스템 하나 · 레벨 · WBS 정리 → 반영) | 자료 `modules/wbs/wbs-sheet-editor.js` (`tidy` · `needsTidy` · `_commitApply`), 줄 묶음 계산 `wbs-sheet-rows.js` (`WbsSheetRows`), 사람마다 정한 열 순서 · 머리글 맞추기 `wbs-sheet-cols.js` (`WbsSheetCols` — 열을 자리 번호로 쓰지 말고 칸 이름으로), 화면 `wbs-sheet-view.js` |
 | 붙인 값과 지금 값이 다를 때 유지 · 덮어쓰기 고르기 (붙여넣기 · 올리기 공통) · 내려받는 열 순서 | 고르기 `modules/wbs/wbs-keep.js` (`WbsKeep.kinds` 규칙 · `settle` 맞추기 · `html` 창), 열 `ExcelSync.outCols` → `WbsSheetCols.outCols`, 미리 보기의 같은 줄 판정 `ExcelSync.sameLine` |
@@ -182,8 +183,8 @@
 ## 3. 테마 (3가지, 확정 — 2026-12 사용자: 관리 부담 · 사용량으로 6 → 3)
 | 화면 이름 | 저장 값 | 성격 |
 |---|---|---|
-| Light (기본) | `light` | **SimpleL 기준 색(예전 Urban Slate) — PM Hub Cost 의 Light 가 이것을 따름** (2026-12-29 사용자) · 선 두 단계 · 그라데이션 단추 |
-| Dark | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
+| Slate (기본, 예전 화면 이름 Light) | `light` | **SimpleL 기준 색(예전 Urban Slate) — PM Hub Cost 의 Light 가 이것을 따름** (2026-12-29 사용자) · 선 두 단계 · 그라데이션 단추 |
+| Obsidian (예전 화면 이름 Dark) | `dark` | PM Hub Cost 의 Dark 와 같은 색 (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
 | Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
 - Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). **Light 값은 SimpleL 이 기준**(Cost 가 따라옴 — 아직 안 맞춘 것은 HANDOFF 「사용자에게 알릴 것」), Dark 는 Cost(`prjcost/static/css/themes.css`)와 같은 값. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
 - 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)

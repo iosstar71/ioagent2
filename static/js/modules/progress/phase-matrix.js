@@ -225,11 +225,7 @@ function renderPhaseMatrix() {
   const selSubsys = (sFilterEl && sFilterEl.value) ? sFilterEl.value : "ALL";
 
   const allSystemsRaw = getAllSubsystemNames();
-  const allSystems = allSystemsRaw.filter(sys => {
-    if (selDomain !== "ALL" && WBSEngine.getSubsystemDomain(sys) !== selDomain) return false;
-    if (selSubsys !== "ALL" && sys !== selSubsys) return false;
-    return true;
-  });
+  const allSystems = allSystemsRaw.filter(sys => Scope.match(sys, selDomain, selSubsys));   // 맨 위 조회 범위 + 화면 필터
 
   // 서브시스템별 요구사항(REQ) · VOC · 테스트 결함 종합 진척 현황표
   const thead = document.querySelector("#integratedProgressTable thead");

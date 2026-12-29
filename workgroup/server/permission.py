@@ -416,7 +416,7 @@ REF_FIELDS = tuple(PERM["view"]["refFields"])
 def sees_all(user, cfg) -> bool:
     if not user:
         return True
-    return allows(user.get("role"), "seeAll") or owns_all(user.get("subsystem")) or bool((cfg or {}).get("viewAllSubsystems"))
+    return allows(user.get("role"), "seeAll") or owns_all(user.get("subsystem")) or (cfg or {}).get("viewAllSubsystems") is not False   # 처음 값 = 허용 (끄면 담당만)
 
 
 def _mine(user, sys) -> bool:

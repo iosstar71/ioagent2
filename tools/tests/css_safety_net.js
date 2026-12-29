@@ -127,7 +127,7 @@ async function openApp() {
     ["project","users","process","security","data","db"].forEach(n => S.push({ name: "config:" + n, run: () => { go("tab-config"); SubTabs.show("config", n); } }));
     ["minutes","actionitems"].forEach(n => S.push({ name: "meeting:" + n, run: () => { go("tab-meeting"); MeetingManager.switchSubTab(n); }, after: () => MeetingManager.switchSubTab("schedule") }));
     S.push({ name: "merge:backup", run: () => { go("tab-merge"); SubTabs.show("merge", "backup"); } });
-    ["gUiMenu","gUserMenu","gStatusMenu","gPkgMenu","gAdminMenu"].forEach(id => S.push({ name: "menu:" + id, run: () => { go("tab-home"); const m = document.getElementById(id); if (m) m.hidden = false; }, after: () => { const m = document.getElementById(id); if (m) m.hidden = true; } }));
+    ["gUserMenu","gStatusMenu","gPkgMenu","gAdminMenu"].forEach(id => S.push({ name: "menu:" + id, run: () => { go("tab-home"); const m = document.getElementById(id); if (m) m.hidden = false; }, after: () => { const m = document.getElementById(id); if (m) m.hidden = true; } }));
     // 대화상자: 빈 상태로 열어 틀 모양만 봄 (인라인 스타일을 클래스로 옮길 때 확인)
     document.querySelectorAll(".modal-overlay[id]").forEach(m => S.push({ name: "modal:" + m.id, run: () => { go("tab-home"); m.style.display = "flex"; }, after: () => { m.style.display = ""; } }));
     S.push({ name: "wbs:detail", run: () => { go("tab-wbs"); const i = wbsData.findIndex(t => t.isLeaf); if (i >= 0) WbsDetail.open(i); }, after: () => WbsDetail.close() });

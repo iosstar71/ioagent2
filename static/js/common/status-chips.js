@@ -21,13 +21,13 @@ var WbsStatusChips = {
     if (!box) return;
     const val = id => { const el = document.getElementById(id); return el ? el.value : "ALL"; };
     const dF = val("wbsDomainFilter"), sF = val("wbsSubsystemFilter"), cur = val("wbsStatusFilter") || "ALL";
-    const leaves = wbsData.filter(t => t.isLeaf && (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF));
+    const leaves = wbsData.filter(t => t.isLeaf && Scope.match(t.system, dF, sF));
     const cnt = { ALL: leaves.length };
     leaves.forEach(t => { const l = DayUtil.status(t).label; cnt[l] = (cnt[l] || 0) + 1; });
     const pw = WBSEngine.predWarnings(wbsData, DayUtil.rep());
-    cnt[WbsStatusView.PRED] = [...pw.keys()].filter(t => (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF)).length;
+    cnt[WbsStatusView.PRED] = [...pw.keys()].filter(t => Scope.match(t.system, dF, sF)).length;
     const dm = DepList.taskMarks();
-    cnt[WbsStatusView.DEP] = wbsData.filter(t => DepList.isRisk(dm.get(String(t.id))) && (dF === "ALL" || WBSEngine.getSubsystemDomain(t.system) === dF) && (sF === "ALL" || t.system === sF)).length;
+    cnt[WbsStatusView.DEP] = wbsData.filter(t => DepList.isRisk(dm.get(String(t.id))) && Scope.match(t.system, dF, sF)).length;
     box.innerHTML = this.LIST.map(([v, label, cls]) =>
       `<button type="button" class="filter-chip ${cls}${cur === v ? " active" : ""}" data-click="WbsStatusChips.set" data-click-args="${UiEvents.args(v)}" aria-pressed="${cur === v ? "true" : "false"}">${label} <b>${cnt[v] || 0}</b></button>`).join("");
     I18N.translateTree(box);

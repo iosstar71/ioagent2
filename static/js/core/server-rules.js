@@ -90,7 +90,7 @@ var ServerRules = {
   _allows(role, name) { return (PERMISSIONS.write[name] || PERMISSIONS[name] || []).indexOf(role) !== -1; },
   seesAll(user, cfg) {
     if (!user) return true;
-    return this._allows(user.role, "seeAll") || SubsysList.isAll(user.subsystem) || !!(cfg && cfg.viewAllSubsystems);
+    return this._allows(user.role, "seeAll") || SubsysList.isAll(user.subsystem) || !cfg || cfg.viewAllSubsystems !== false;   // 처음 값 = 허용 (끄면 담당만)
   },
   _mine(user, sys) { return this.COMMON_SYS.indexOf(String(sys == null ? "" : sys).trim()) !== -1 || SubsysList.has(user.subsystem, sys); },
   _ids(text) { return String(text == null ? "" : text).split(/[,;\s]+/).filter(Boolean).map(x => x.replace(/(.)(FS|SS|FF)([+-]\d+)?$/i, "$1")); },   // "1.2SS+3" → 1.2 (관계 종류 · 여유일은 뗌)

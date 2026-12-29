@@ -14,7 +14,7 @@
     /api/locks/list           {}                        → {locks, log, mode, hours}
     /api/locks/checkout       {scopes:[...], memo}      → 잡은 것 · 남이 잡아 못 잡은 것
     /api/locks/checkin        {scopes:[...], memo}      → 내 잠금 해제 (저장은 화면이 먼저 함)
-    /api/locks/cancel         {scopes:[...]}            → 내 잠금 해제 (체크아웃 취소)
+    /api/locks/cancel         {scopes:[...]}            → 내 잠금 해제 (변경을 버린 체크인)
     /api/locks/force-release  {scopes:[...], reason}    → PM · 관리자, 사유 필수, 기록
   저장(/api/db/save)이 막히면 423 {locked:[{key, part, scope, reason, empNo, name, since, lastAt}]}
 

@@ -136,9 +136,9 @@
 
 [data-theme="light"] .lvl-1 { background-color: #1E293B; }
 [data-theme="light"] .lvl-2 { background-color: var(--primary); }
-[data-theme="light"] .lvl-3 { background-color: #5C80A1; }
-[data-theme="light"] .lvl-4 { background-color: #7C8CA0; }
-[data-theme="light"] .lvl-5 { background-color: #A3AFBF; }
+[data-theme="light"] .lvl-3 { background-color: #4E7295; }   /* 흰 글자 대비 4.5:1 이상 (예전 #5C80A1 · #7C8CA0 · #A3AFBF 는 4.2 · 3.4 · 2.2) */
+[data-theme="light"] .lvl-4 { background-color: #5E6D82; }
+[data-theme="light"] .lvl-5 { background-color: #66768C; }
 [data-theme="dark"] .lvl-1 { background-color: #4F6475; }
 [data-theme="dark"] .lvl-2 { background-color: #5E7488; }
 [data-theme="dark"] .lvl-3 { background-color: #4E6A60; }

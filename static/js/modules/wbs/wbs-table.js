@@ -39,13 +39,13 @@ function renderWbsTable() {
   const depMarks = DepList.taskMarks();
   const view = WbsStatusView.rows(wbsData, stFilter, maxLvl, predWarn, depMarks);
   // 단계별 조회: 조회 범위 서브시스템들의 단계 목록 → 고른 단계에 해당하는 Task 와 그 상위 Task
-  const scopeSystems = (subsystemsMeta || []).map(m => m.name).filter(n => (sysFilter === "ALL" || n === sysFilter) && (dFilter === "ALL" || WBSEngine.getSubsystemDomain(n) === dFilter));
+  const scopeSystems = (subsystemsMeta || []).map(m => m.name).filter(n => Scope.match(n, dFilter, sysFilter));
   const phase = WbsPhase.fill(scopeSystems);
   const phaseSet = phase !== "ALL" ? WbsPhase.matchSet(wbsData, phase) : null;
   // 가중치 경고 (하위 합 ≠ 상위) — 자료에서 매번 계산하므로 고칠 때까지 계속 표시
   const wWarn = WbsWeight.warnMap(wbsData);
   // 오류 건수 (조회 범위): 가중치 · 휴일 · 날짜(역전 · 기간 이탈) — 알림 대신 단추 앞에 건수로
-  const inScopeSys = s => (sysFilter === "ALL" || s === sysFilter) && (dFilter === "ALL" || WBSEngine.getSubsystemDomain(s) === dFilter);
+  const inScopeSys = s => Scope.match(s, dFilter, sysFilter);
   WbsWeight.renderBadge(inScopeSys);
   const errRows = wbsData.filter(t => t.isLeaf && inScopeSys(String(t.system || "").trim()));
   const hol = errRows.filter(t => WBSEngine.isHoliday(t.pStart, projectConfig.holidays) || WBSEngine.isHoliday(t.pEnd, projectConfig.holidays)).length;
@@ -67,8 +67,7 @@ function renderWbsTable() {
   const items = [];
   wbsData.forEach((row, idx) => {
     // 서브시스템 필터 및 레벨 접기 필터 적용 (해당 레벨 이하는 표시 안 함)
-    if (dFilter !== "ALL" && WBSEngine.getSubsystemDomain(row.system) !== dFilter) return;
-    if (sysFilter !== "ALL" && row.system !== sysFilter) return;
+    if (!Scope.match(row.system, dFilter, sysFilter)) return;   // 맨 위 조회 범위 + 화면 필터
     if (phaseSet && !phaseSet.has(row)) return;
     // 상태 조회는 최하위 Task(Leaf) 기준 — 레벨 접기와 무관하게 해당 상태의 최하위 과업만 표시
     if (view) {
@@ -619,7 +618,7 @@ function deleteWbsRow(idx) {
 function addNewRow() {
   if (wbsUpperBlocked(2)) return;   // 단계(L2)를 더함
   const sf = wbsVal("wbsSubsystemFilter", "ALL"), df = wbsVal("wbsDomainFilter", "ALL");
-  const first = subsystemsMeta.find(m => (df === "ALL" || WBSEngine.getSubsystemDomain(m.name) === df) && Permission.canWriteSubsystem(m.name));   // 조회한 도메인 안에서
+  const first = subsystemsMeta.find(m => Scope.match(m.name, df) && Permission.canWriteSubsystem(m.name));   // 조회한 도메인 안에서
   const defaultSys = sf !== "ALL" ? sf : (first ? first.name : "PMO");
   if (wbsRowBlocked(null, defaultSys)) return;
   const validStart = WBSEngine.getNextWorkingDay(projectConfig.projectStartDate, projectConfig.holidays, projectConfig.projectEndDate);
@@ -653,7 +652,7 @@ function wbsShownLeaves() {
   const d = wbsVal("wbsDomainFilter", "ALL"), s = wbsVal("wbsSubsystemFilter", "ALL"), st = wbsVal("wbsStatusFilter", "ALL"), ph = wbsVal("wbsPhaseFilter", "ALL");
   const inPhase = ph === "ALL" ? null : WbsPhase.matchSet(wbsData, ph);
   const view = st === "ALL" ? null : WbsStatusView.rows(wbsData, st, 5, WBSEngine.predWarnings(wbsData, projectConfig.reportDate), DepList.taskMarks());
-  return wbsData.filter(t => t.isLeaf && (s === "ALL" || t.system === s) && (d === "ALL" || WBSEngine.getSubsystemDomain(t.system) === d) && (!inPhase || inPhase.has(t)) && (!view || view.match.has(t)));
+  return wbsData.filter(t => t.isLeaf && Scope.match(t.system, d, s) && (!inPhase || inPhase.has(t)) && (!view || view.match.has(t)));
 }
 
 // [요건 5 신규] WBS 계획일자 휴일 자동보정 기능

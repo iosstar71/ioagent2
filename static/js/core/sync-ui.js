@@ -54,7 +54,9 @@ var SyncUI = {
     });
     const all = count(null);
     const btn = document.getElementById("btnHeaderSaveAll");
-    if (btn) put(btn, all > 0 ? "btn btn-sm manual-save-dirty" : "btn btn-sm", all > 0 ? `💾 전체 저장 (${all})` : "💾 전체 저장");
+    const lbl = btn && btn.querySelector(".g-lbl");   // 글자만 바꿈 — 아이콘은 그대로, 맨 위 줄이 좁으면 글자를 숨김(HeaderFit)
+    if (lbl) put(lbl, "g-lbl", all > 0 ? I18N.tf("전체 저장 ({n})", { n: all }) : I18N.t("전체 저장"));
+    if (btn) { const cls = all > 0 ? "btn btn-sm manual-save-dirty" : "btn btn-sm"; if (btn.className !== cls) btn.className = cls; }
     const mode = document.getElementById("storageStatusText");
     if (mode && all > 0 && !SyncManager._busy) { const t = `미저장 ${all}건`; if (mode.textContent !== t) mode.textContent = t; }
     // 머리말 저장 상태는 점 하나 (변경 대기 = 주의 색), 글자는 마우스를 올리면 보임

@@ -1894,6 +1894,20 @@ async function main() {
     check("External dependencies: thresholds in project settings, Excel-style paste (subsystems · work category split), detail panel", dp.rule && dp.paste && dp.panel, JSON.stringify(dp));
     check("Achievement limits: one setting for the screen, weekly report and PPT; a finished report keeps its own limits; reversed limits refused",
       dp.rate.length === 7 && dp.rate.every(Boolean), JSON.stringify(dp.rate));
+    // 맨 위 줄이 넘치지 않는지 (넘치면 사용자 메뉴가 화면 밖으로 — 0.9.84 에 고침): 폭 × 글자 크기 × 언어 × 테마
+    {
+      const bad = [];
+      for (const th of ["light", "dark", "pop"]) for (const l of ["ko", "en"]) for (const sc of [1, 1.15, 1.3]) for (const w of [1280, 1366, 1440, 1920]) {
+        await sx.evaluate(([th, l, sc]) => { changeTheme(th); I18N.setLanguage(l, true); UiScale.apply(sc); }, [th, l, sc]);
+        await sx.setViewportSize({ width: w, height: 800 }); await sx.waitForTimeout(80);
+        const o = await sx.evaluate(() => { const h = document.querySelector(".g-header"), r = h.getBoundingClientRect(), u = document.querySelector(".g-user").getBoundingClientRect();
+          return { over: h.scrollWidth - h.clientWidth, user: u.right <= r.right + 1, proj: !!document.querySelector("#wfChip .wf-file").offsetWidth, scope: !!document.getElementById("gScopeBtn").offsetWidth }; });
+        if (o.over > 0 || !o.user || !o.proj || !o.scope) bad.push([th, l, sc, w, JSON.stringify(o)].join(" "));
+      }
+      await sx.evaluate(() => { changeTheme("light"); I18N.setLanguage("ko", true); UiScale.apply(1); }); await sx.setViewportSize({ width: 1500, height: 950 });
+      await sx.waitForTimeout(1500); await sx.evaluate(() => SyncManager.save(null, { notify: false }));   // 테마를 바꿀 때마다 도는 설정 저장이 끝난 뒤 다음 시험
+      check("Header fits 1280 · 1366 · 1440 · 1920 px × text size 1 · 1.15 · 1.3 × ko · en × 3 themes (project name · view picker · user menu always shown)", !bad.length, bad.slice(0, 4).join(" | "));
+    }
     // 고친 오류가 다시 생기지 않는지: 저장 중 입력 · 받은 파일 · 폴더의 손상 파일 · 프로젝트 번호 · 산출물 차수 … (자료를 저장하므로 샘플 시험의 맨 끝에서)
     const rg = await sx.evaluate(require("./regress_check.js"));
     Object.keys(rg).forEach(k => check("Regression: " + k, rg[k] === true, JSON.stringify(rg[k])));

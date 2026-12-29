@@ -227,8 +227,7 @@ var LISTS = /*LIST-JSON*/{
    {
     "k": "system",
     "type": "system",
-    "el": "reqSubsystemFilter",
-    "own": true
+    "el": "reqSubsystemFilter"
    },
    {
     "k": "origin",
@@ -503,8 +502,7 @@ var LISTS = /*LIST-JSON*/{
    {
     "k": "system",
     "type": "system",
-    "el": "vocSubsystemFilter",
-    "own": true
+    "el": "vocSubsystemFilter"
    },
    {
     "k": "judge",
@@ -793,8 +791,7 @@ var LISTS = /*LIST-JSON*/{
    {
     "k": "system",
     "type": "system",
-    "el": "defectSubsystemFilter",
-    "own": true
+    "el": "defectSubsystemFilter"
    },
    {
     "k": "testStage",
@@ -1577,8 +1574,7 @@ var LISTS = /*LIST-JSON*/{
    {
     "k": "system",
     "type": "system",
-    "el": "delivSubsystemFilter",
-    "own": true
+    "el": "delivSubsystemFilter"
    },
    {
     "k": "round",

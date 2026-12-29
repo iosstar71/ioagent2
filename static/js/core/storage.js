@@ -216,10 +216,8 @@ var MasterSyncEngine = {
   syncAllDropdowns() {
     ListKit.refreshFilters();   // 목록 화면의 필터 줄
     const allSubs = Array.isArray(subsystemsMeta) ? subsystemsMeta.map(s => s.name) : [];
+    // 화면 서브시스템 필터(WBS · Gantt · 단계별)는 updateAllSubsystemFilterDropdowns 한 곳 — 여기는 채널 고르기만
     const dropdownIds = [
-      "wbsSubsystemFilter",
-      "matrixSubsystemFilter",
-      "ganttSubsystemFilter",
       "chatChannelSelect",
       "newNoticeChannel",
       "editNoticeChannel",

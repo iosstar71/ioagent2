@@ -26,22 +26,26 @@ var WorkFile = {
     const st = await SaveFolder.state();
     const folder = SaveFolder.label();
     const proj = ProjectData.currentName();
+    // 모든 상태가 같은 꼴: 폴더 › 프로젝트 — 맨 위 줄이 좁으면 폴더 부분만 숨김 (HeaderFit)
+    const pj = `<span class="wf-sep">›</span><span class="wf-file" data-i18n-skip="text">${escapeHtml(ProjectCode.label({ id: ProjectContext.current, name: proj }))}</span>`;
+    const fd = t => `<span class="wf-folder">${escapeHtml(t)}</span>`;
     const parts = {
-      folder: ["wf-ok", "📁", `<span class="wf-folder">${escapeHtml(folder)}</span><span class="wf-sep">›</span><span class="wf-file">${escapeHtml(ProjectCode.label({ id: ProjectContext.current, name: proj }))}</span>`,
+      folder: ["wf-ok", "📁", `<span class="wf-folder" data-i18n-skip="text">${escapeHtml(folder)}</span>${pj}`,
         `${folder}/projects/${SaveFolder.fileName()}\n` + I18N.t("[저장]하면 이 파일에 씁니다 (눌러서 폴더 · 프로젝트 바꾸기)")],
-      reconnect: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("다시 연결 필요 · {f}", { f: folder }))}</span>`,
+      reconnect: ["wf-warn", "📁", fd(I18N.tf("다시 연결 필요 · {f}", { f: folder })) + pj,
         I18N.t("브라우저 보안 규칙상 다시 열 때 한 번 눌러 폴더 권한을 다시 허용해야 합니다")],
-      lost: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.tf("작업 폴더를 찾을 수 없음 · {f}", { f: folder }))}</span>`,
+      lost: ["wf-warn", "📁", fd(I18N.tf("작업 폴더를 찾을 수 없음 · {f}", { f: folder })) + pj,
         I18N.t("기억한 작업 폴더가 지워졌거나 옮겨졌습니다 — 눌러서 다른 폴더를 고르거나 전체 백업에서 다시 만듭니다")],
-      none: ["wf-warn", "📁", `<span class="wf-file">${escapeHtml(I18N.t("폴더 연결"))}</span>`,
+      none: ["wf-warn", "📁", fd(I18N.t("폴더 연결")) + pj,
         I18N.t("프로젝트 파일을 저장할 폴더를 고릅니다 — 고르기 전에는 이 브라우저에만 저장됩니다")],
-      browser: ["wf-off", "🌐", `<span class="wf-file">${escapeHtml(I18N.tf("브라우저 저장 · {p}", { p: ProjectCode.label({ id: ProjectContext.current, name: proj }) }))}</span>`,
+      browser: ["wf-off", "🌐", fd(I18N.t("브라우저 저장")) + pj,
         I18N.t("이 브라우저는 폴더 저장을 지원하지 않습니다 — 마스터 파일은 칩 메뉴에서 내려받습니다")]
     }[st];
     chip.className = `wf-chip ${parts[0]}`;
     chip.innerHTML = `${parts[1]} ${parts[2]}<span class="wf-car">▾</span>`;
     chip.title = parts[3];
     if (Icons.apply) Icons.apply(chip);
+    HeaderFit.apply();
     this.renderNotice(st);
   },
 

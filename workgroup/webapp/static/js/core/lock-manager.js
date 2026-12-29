@@ -23,7 +23,7 @@ var LockManager = {
   noCheckout(kind, sys) { return Permission.fieldOnly(this.KIND_KEY[kind], sys); },
   // PL 이 「멤버 입력도 잠금」으로 잡았나 (대규모 재편성 — 멤버 입력은 보류했다가 체크인 뒤 저장)
   strictByOther(sys) { const h = this.holder(sys); return !!h && !!h.strict && this.byOther(sys); },
-  ACTIONS: { CHECKOUT: "체크아웃", CHECKIN: "체크인", CANCEL: "체크아웃 취소", FORCE: "강제 해제", EXPIRE: "만료 해제", RESET: "초기화 · 복원으로 해제" },
+  ACTIONS: { CHECKOUT: "체크아웃", CHECKIN: "체크인", CANCEL: "체크인 (변경 버림)", FORCE: "강제 해제", EXPIRE: "만료 해제", RESET: "초기화 · 복원으로 해제" },
   locks: [],
   log: [],
   serverTime: "",
@@ -76,38 +76,25 @@ var LockManager = {
     return got.length === systems.length;
   },
 
-  // ---- 체크인 (저장 + 해제) ----
+  // ---- 체크인 (잠금 해제) — 저장하지 않은 변경이 있으면 저장하고 / 버리고 고름 (따로 「체크아웃 취소」 단추 없음) ----
   async checkin(systems) {
     systems = [].concat(systems || this.mySystems()).filter(s => this.mine(s));
-    if (!systems.length) return showToast("ℹ️ 체크인할 내 체크아웃이 없습니다.");
-    const memo = await this.askMemo(`✅ 체크인 — ${systems.join(", ")}`, "저장하고 잠금을 풉니다. 작업 메모(선택)는 체크아웃 현황 기록에 남습니다.", "체크인");
-    if (memo === null) return;
-    const only = this.partsFilter(systems);
-    if (SyncManager.dirtyCount(this.KEYS) && this.dirtySystems().some(s => systems.includes(s))) {
-      const r = await SyncManager.save(this.KEYS, { notify: false, onlyParts: only });
-      if (!r.ok && !r.nothing) return;
-    }
-    const res = await ServerBackend.request("/api/locks/checkin", { scopes: systems.map(s => this.scope(s)), memo });
-    this.update(res);
-    this.clearHold(systems);
-    showToast(`✅ ${systems.join(", ")} 체크인 완료 — 저장하고 잠금을 풀었습니다.`);
-  },
-
-  // ---- 체크아웃 취소 (변경 버림 + 해제) ----
-  async cancel(systems) {
-    systems = [].concat(systems).filter(s => this.mine(s));
-    if (!systems.length) return;
+    if (!systems.length) return showToast(I18N.t("ℹ️ 체크인할 내 체크아웃이 없습니다."));
     const dirty = this.dirtySystems().filter(s => systems.includes(s));
+    let how = "save";
     if (dirty.length) {
-      const c = await SyncUI.ask("↩️ 체크아웃 취소", `${dirty.join(", ")} 의 저장하지 않은 변경을 버리고 잠금을 풉니다. 계속할까요?`,
-        [{ id: "ok", label: "↩️ 변경 버리고 취소", cls: "btn-danger" }, { id: "cancel", label: "닫기", cls: "btn-secondary" }]);
-      if (c !== "ok") return;
-      this.revertParts(dirty);
+      how = await SyncUI.ask(I18N.tf("체크인 — {s}", { s: systems.join(", ") }), I18N.tf("{s} 에 저장하지 않은 변경이 있습니다.", { s: dirty.join(", ") }),
+        [{ id: "save", label: I18N.t("저장하고 체크인"), cls: "btn-primary" }, { id: "drop", label: I18N.t("버리고 체크인"), cls: "btn-danger" }, { id: "close", label: I18N.t("닫기"), cls: "btn-secondary" }]);
+      if (how !== "save" && how !== "drop") return;
+      if (how === "save") {
+        const r = await SyncManager.save(this.KEYS, { notify: false, onlyParts: this.partsFilter(systems) });
+        if (!r.ok && !r.nothing) return;
+      } else this.revertParts(dirty);
     }
-    const res = await ServerBackend.request("/api/locks/cancel", { scopes: systems.map(s => this.scope(s)) });
+    const res = await ServerBackend.request(how === "drop" ? "/api/locks/cancel" : "/api/locks/checkin", { scopes: systems.map(s => this.scope(s)), memo: "" });
     this.update(res);
     this.clearHold(systems);
-    showToast(`↩️ ${systems.join(", ")} 체크아웃을 취소했습니다.`);
+    showToast(I18N.tf(how === "drop" ? "✅ {s} 체크인 — 변경을 버리고 잠금을 풀었습니다." : "✅ {s} 체크인 완료 — 잠금을 풀었습니다.", { s: systems.join(", ") }));
   },
 
   // ---- 강제 해제 (PM · 관리자, 사유 필수) ----
@@ -435,8 +422,7 @@ var LockManager = {
       ${this.required() && can ? `<span class="lk-hint">체크아웃해야 저장할 수 있습니다.</span>` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
     if (this.mine(sys)) return `📝 <b data-i18n-skip>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
-      <button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([sys])}">✅ 체크인 (저장 · 잠금 해제)</button>
-      <button class="btn btn-sm" data-btn="warn" data-click="LockManager.cancel" data-click-args="${UiEvents.args([sys])}">↩️ 체크아웃 취소</button>`;
+      <button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([sys])}">✅ 체크인</button>`;
     return `⛔ <b data-i18n-skip>${escapeHtml(sys)}</b> ${escapeHtml(this.who(h))} 님이 편집 중 (${this.hm(h.since)}~ · 마지막 활동 ${this.hm(h.lastAt)}) — 읽기만 할 수 있습니다.
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>
       ${this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="LockManager.forceRelease" data-click-args="${UiEvents.args(sys)}">🔓 강제 해제</button>` : ""}`;
@@ -456,6 +442,7 @@ var LockManager = {
     });
     this.renderBadge();
     this.renderBoard();
+    ScopePick.paint();   // 맨 위 범위 단추의 내 체크아웃 수
   },
   renderBadge() {
     let el = document.getElementById("lkBadge");
@@ -498,7 +485,7 @@ var LockManager = {
       const h = this.holder(s);
       const can = Permission.canWriteSubsystem(s);
       const act = !h ? (can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(s)}">📝 체크아웃</button>` : "-")
-        : this.mine(s) ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([s])}">✅ 체크인</button> <button class="btn btn-sm" data-btn="warn" data-click="LockManager.cancel" data-click-args="${UiEvents.args([s])}">↩️ 취소</button>`
+        : this.mine(s) ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([s])}">✅ 체크인</button>`
         : (this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="LockManager.forceRelease" data-click-args="${UiEvents.args(s)}">🔓 강제 해제</button>` : "-");
       return `<tr><td><b data-i18n-skip>${escapeHtml(s)}</b></td>
         <td>${!h ? `<span class="status-badge-chip chip-ready">비어 있음</span>` : this.mine(s) ? `<span class="status-badge-chip chip-progress">내가 편집 중</span>` : `<span class="status-badge-chip chip-delayed">편집 중</span>`}</td>

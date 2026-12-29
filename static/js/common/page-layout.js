@@ -166,6 +166,30 @@ document.addEventListener("click", e => {
 // 화면 설정 메뉴: 테마 견본 · 글자 크기 (보통 100% / 크게 115% / 아주 크게 130%)
 //  글자 크기 토큰(--fs-scale) 방식 — 글자만 커지고 칸·여백은 유지, 작업자별 기억
 // -----------------------------------------------------------------------------
+// 맨 위 줄이 화면 폭을 넘지 않게: 넘칠 때만 덜 중요한 것부터 한 단계씩 줄임 (단계 = components.css 의 .hs1 ~ .hs7)
+// 화면 폭 · 글자 크기 · 언어 · 맨 위 줄 내용이 바뀔 때만 부름 — 탭 전환 경로에서는 부르지 않음
+var HeaderFit = {
+  STEPS: ["hs1", "hs2", "hs3", "hs4", "hs5", "hs6", "hs7"],
+  _q: 0,
+  apply() {
+    const h = document.querySelector("header.g-header");
+    if (!h || !h.offsetWidth) return;
+    h.classList.remove(...this.STEPS);
+    for (const c of this.STEPS) { if (h.scrollWidth <= h.clientWidth) break; h.classList.add(c); }
+  },
+  later() {
+    if (this._q) return;
+    this._q = requestAnimationFrame(() => { this._q = 0; this.apply(); });
+  },
+  init() {
+    const h = document.querySelector("header.g-header");
+    if (!h) return;
+    window.addEventListener("resize", () => this.later());
+    new MutationObserver(() => this.later()).observe(h, { childList: true, characterData: true, subtree: true });
+    this.apply();
+  }
+};
+
 var UiScale = {
   KEY: "IOSTAR_UI_SCALE_",
   STEPS: [1, 1.15, 1.3],
@@ -183,6 +207,7 @@ var UiScale = {
     else document.documentElement.style.setProperty("--fs-scale", String(v));
     document.documentElement.dataset.uiScale = String(v);
     this.sync();
+    HeaderFit.later();
     if (document.querySelector("#tab-gantt.active")) setTimeout(renderGantt, 60);
   },
   set(v) {
@@ -205,6 +230,7 @@ var UiScale = {
   }
 };
 UiScale.apply();
+HeaderFit.init();
 
 // =============================================================================
 // 고정 줄 위치: 위쪽에 고정된 머리글 · 메뉴 줄의 높이를 --sticky-top 으로 알려 줌

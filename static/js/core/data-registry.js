@@ -364,7 +364,7 @@ var Permission = {
   allows(list) { return (PERMISSIONS.write[list] || PERMISSIONS[list] || []).indexOf(this.role()) !== -1; },
   isManager() { return this.allows("master"); },
   // 프로젝트 전체를 보는가 (아니면 담당 서브시스템 + 공통 — 서버가 그만큼만 보냄)
-  seesAll() { return this.allows("seeAll") || SubsysList.isAll(this.ownSubsystem()) || !!(typeof projectConfig !== "undefined" && projectConfig && projectConfig.viewAllSubsystems); },
+  seesAll() { return this.allows("seeAll") || SubsysList.isAll(this.ownSubsystem()) || !projectConfig || projectConfig.viewAllSubsystems !== false; },   // 담당 외 조회: 처음 값 = 허용
   // 전체 서브시스템 데이터 수정 가능 여부 — 관리자 · PM, 담당이 ALL 인 PL · 멤버 (그 밖은 담당 서브시스템)
   canEditAllSubsystems() { return this.allows("subsystemAll") || (this.allows("subsystemOwn") && SubsysList.isAll(this.ownSubsystem())); },
   // WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · 가중치 변경 (일정은 하위에서 자동 계산)

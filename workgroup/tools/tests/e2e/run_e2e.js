@@ -456,19 +456,18 @@ async function localMain() {
   const side = await page.evaluate(() => { const s = document.querySelector(".g-nav-side"); return getComputedStyle(s).display !== "none" && s.querySelectorAll(".g-side-item").length >= 14; });
   await page.evaluate(() => LayoutManager.setLayout("top-nav", false));
   const themes = await page.$$eval("#themeSelector option", o => o.map(x => x.value).join(","));
-  check("Themes: 3 — Light (default) · Dark · Pop; left menu option", side && themes === "light,dark,pop", themes);
+  check("Themes: 3 — Slate (default) · Obsidian · Pop (stored light · dark · pop); left menu option", side && themes === "light,dark,pop", themes);
   // 보고서 테마 5가지 · 머리글 [🎨 화면] 메뉴(테마 견본 · 글자 크기) · WBS 담당자·산출물 접기
   const ui310 = await page.evaluate(async () => {
     const out = {};
     out.exportThemes = [...document.querySelectorAll("#cfgExportUnifiedTheme option")].map(o => o.value).join(",");
     out.oldMapped = [ExcelSync.normalizeExportTheme("Pastel Mint"), ExcelSync.normalizeExportTheme("Warm Brown"), ExcelSync.normalizeExportTheme("Official Blue")].join(",");
-    const btns = ["gUiBtn", "gAdminBtn"].map(id => document.getElementById(id).getBoundingClientRect().width);
-    out.btnWide = btns.every(w => w >= 30);   // [화면] · [관리]는 아이콘만 (1.2.5)
-    document.getElementById("gUiBtn").click(); await new Promise(r => setTimeout(r, 150));
-    out.swatches = document.querySelectorAll("#gUiMenu .g-swatch").length;
-    document.querySelector('#gUiMenu .g-swatch[data-theme-pick="dark"]').click(); await new Promise(r => setTimeout(r, 150));
+    out.btnWide = document.getElementById("gAdminBtn").getBoundingClientRect().width >= 30 && !document.getElementById("gUiBtn");   // [관리]는 아이콘, 화면 설정은 사용자 메뉴 안 (0.9.84)
+    GShell.toggleMenu("gUserMenu"); await new Promise(r => setTimeout(r, 150));
+    out.swatches = [...document.querySelectorAll("#gUserMenu .g-swatch")].map(b => b.textContent.trim()).join(",");
+    document.querySelector('#gUserMenu .g-swatch[data-theme-pick="dark"]').click(); await new Promise(r => setTimeout(r, 150));
     out.theme = document.body.dataset.theme;
-    document.querySelector('#gUiMenu .g-scale[data-scale="1.3"]').click(); await new Promise(r => setTimeout(r, 150));
+    document.querySelector('#gUserMenu .g-scale[data-scale="1.3"]').click(); await new Promise(r => setTimeout(r, 150));
     // 글자 크기 = 토큰(--fs-scale), 화면 확대(zoom) 아님 — 본문 글자 12px → 15.6px, 화면 폭은 그대로
     out.zoom = document.documentElement.style.getPropertyValue("--fs-scale") + "|" + document.documentElement.style.zoom + "|" + getComputedStyle(document.body).fontSize + "|" + (document.documentElement.scrollWidth <= window.innerWidth);
     UiScale.set(1); changeTheme("pop"); GShell.closeMenus();
@@ -483,8 +482,8 @@ async function localMain() {
     out.fold = { f1, w1, f2, ownerShown, foldCols, dow: document.querySelectorAll("#wbsTableBody .wbs-dow").length > 0 };
     return out;
   });
-  check("v3.1.0: 3 report colours Navy · Gray · Mint (old names mapped); labelled header buttons; UI menu with theme swatches and text size; WBS owner/deliverable columns fold to fit, weekdays shown",
-    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === 3 && ui310.theme === "dark" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
+  check("v3.1.0: 3 report colours Navy · Gray · Mint (old names mapped); [관리] icon button; theme swatches Slate · Obsidian · Pop and text size in the member menu; WBS owner/deliverable columns fold to fit, weekdays shown",
+    ui310.exportThemes === "Navy,Gray,Mint" && ui310.oldMapped === "Mint,Gray,Navy" && ui310.btnWide && ui310.swatches === "Slate,Obsidian,Pop" && ui310.theme === "dark" && ui310.zoom === "1.3||15.6px|true" && ui310.zoomBack === "12px" &&
     ui310.fold.f1 && ui310.fold.w1 && !ui310.fold.f2 && ui310.fold.ownerShown && ui310.fold.dow && ui310.fold.foldCols === "요구사항 ID,담당자,산출물", JSON.stringify(ui310));
   // 1차 정리: 표기 규칙 묶음 · Action Item 수정 패널 · 보고서 카드 · 양식 색상 3가지 · Navy 왼쪽 메뉴
   const ph1 = await page.evaluate(async () => {
@@ -904,7 +903,7 @@ async function localMain() {
     out.req = [document.querySelectorAll("#reqTableBody tr:not(.gp-new-row)").length, reqMasterData.filter(r => r.status === "완료").length, !!document.querySelector("#reqStatusChips .filter-chip.active")];
     StatusChips.set("req", "ALL");
     GShell.go("tab-voc"); StatusChips.set("voc", "진행");
-    out.voc = [document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, vocData.filter(r => r.status === "진행").length];
+    out.voc = [document.querySelectorAll("#vocTableBody tr:not(.gp-new-row)").length, vocData.filter(r => r.status === "진행" && Scope.has(r.system)).length, Scope.list().join()];
     StatusChips.set("voc", "ALL");
     GShell.go("tab-deliverables"); StatusChips.set("deliv", "보완완료");
     out.deliv = [document.querySelectorAll("#delivTableBody tr:not(.gp-new-row)").length, Number(document.querySelector("#delivStatusChips .filter-chip.active b").textContent)];
@@ -1126,6 +1125,19 @@ async function serverScenarios() {
     const csp = resp.headers()["content-security-policy"] || "";
     check("index.html served with CSP (script-src 'self')", /script-src 'self'(;|$)/.test(csp), csp);
     await login(a, "admin", SERVER_PWD);
+    // 맨 위 줄이 넘치지 않는지 (프로젝트 고르기 · 조회 범위 · 사용자 메뉴는 늘 보임): 폭 × 글자 크기 × 언어 × 테마
+    {
+      const bad = [];
+      for (const th of ["light", "dark", "pop"]) for (const l of ["ko", "en"]) for (const sc of [1, 1.3]) for (const w of [1280, 1366, 1920]) {
+        await a.evaluate(([th, l, sc]) => { changeTheme(th); I18N.setLanguage(l, true); UiScale.apply(sc); }, [th, l, sc]);
+        await a.setViewportSize({ width: w, height: 800 }); await a.waitForTimeout(80);
+        const o = await a.evaluate(() => { const h = document.querySelector(".g-header"), r = h.getBoundingClientRect(), u = document.querySelector(".g-user").getBoundingClientRect();
+          return { over: h.scrollWidth - h.clientWidth, user: u.right <= r.right + 1, proj: !!document.getElementById("headerProjectSelect").offsetWidth, scope: !!document.getElementById("gScopeBtn").offsetWidth }; });
+        if (o.over > 0 || !o.user || !o.proj || !o.scope) bad.push([th, l, sc, w, JSON.stringify(o)].join(" "));
+      }
+      await a.evaluate(() => { changeTheme("light"); I18N.setLanguage("ko", true); UiScale.apply(1); }); await a.setViewportSize({ width: 1500, height: 950 });
+      check("Workgroup header fits 1280 · 1366 · 1920 px × text size 1 · 1.3 × ko · en × 3 themes", !bad.length, bad.slice(0, 4).join(" | "));
+    }
     // 프로젝트 열기 진행 상자: 서버 응답이 늦으면 단계 · [취소] → 로그인 화면으로 돌아가고 저장은 막힘
     {
       const c = await newPage();
@@ -1408,6 +1420,12 @@ async function lockScenarios() {
     const bState = await B.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, ro: document.getElementById("tab-wbs").classList.contains("lk-readonly"), text: document.querySelector("#tab-wbs .lk-bar").textContent }));
     check("Workgroup: A checks out W1 (free → mine, header badge); B sees '편집 중' and the W1 screen is read-only",
       free === "free" && aState.st === "mine" && aState.badge.includes("W1") && bState.st === "other" && bState.ro && bState.text.includes("가작업"), JSON.stringify({ free, aState, bState }));
+    // 맨 위 조회 범위 창: 내 체크아웃 수(🔒), 남이 잡은 서브시스템은 「누가 편집 중」만 (단추 없음), 열 때 한 번 새로 받음
+    const pick = await B.evaluate(async () => { ScopePick.toggle(); await new Promise(r => setTimeout(r, 700));
+      const row = [...document.querySelectorAll("#gScopeMenu .gs-row")].find(r => r.textContent.includes("W1")); const o = { text: row ? row.textContent : "", btn: row ? row.querySelectorAll("button").length : -1 }; ScopePick.close(); return o; });
+    const aLock = await A.evaluate(() => document.querySelector("#gScopeBtn .gs-lock").textContent);
+    check("Workgroup: the view picker shows who edits W1 (no buttons for B) and A's header shows 🔒 1",
+      pick.text.includes("가작업") && pick.btn === 0 && aLock.includes("1"), JSON.stringify({ pick, aLock }));
     // 다른 사람이 잡고 있을 때 PM 이 기준선을 확정하면 그 서브시스템만 기준선 없이 저장됨 → 확정 자체를 막음
     const blk = await adm.evaluate(async () => {
       closePromptDialog(false); const o = window.openPromptDialog, t = window.showToast; let asked = false, msg = ""; window.openPromptDialog = () => { asked = true; }; window.showToast = m => { msg = m; };
@@ -1427,10 +1445,11 @@ async function lockScenarios() {
     await B.reload(); await B.waitForTimeout(1500); await waitApp(B);
     const kept = await B.evaluate(id => wbsData.find(t => t.id === id).name.endsWith("_B") && LockManager.holdCount() === 1, ids[0]);
     check("Workgroup: held change survives a page reload (shown again, still unsaved)", kept);
-    // A: 같은 행 + 다른 행 고치고 체크인 (메모)
+    // A: 같은 행 + 다른 행 고치고 체크인 → 저장하지 않은 변경이 있으면 [저장하고 체크인] · [버리고 체크인] · [닫기]
     await A.evaluate(ids => { wbsData.find(t => t.id === ids[0]).name += "_A"; wbsData.find(t => t.id === ids[1]).name += "_A2"; persistChanges(); LockManager.checkin(["W1"]); }, ids);
     await A.waitForTimeout(500);
-    await A.fill("#lkMemoInput", "설계 일정 조정"); await A.click("#lkMemoOk"); await A.waitForTimeout(1500);
+    const askBtns = await A.evaluate(() => [...document.querySelectorAll("#syncAskBtns button")].map(b => b.textContent));
+    await A.click("#syncAskBtns button:first-child"); await A.waitForTimeout(1500);
     const aDone = await A.evaluate(() => ({ mine: LockManager.mySystems().length, dirty: SyncManager.dirtyCount(["wbsData"]) }));
     // B: 체크아웃 → 3자 비교 → 내 것 → 저장
     await showW1(B);
@@ -1441,8 +1460,8 @@ async function lockScenarios() {
     const final = await adm.evaluate(async ids => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
       return { r0: w.find(t => t.id === ids[0]).name, r1: w.find(t => t.id === ids[1]).name }; }, ids);
     const bAfter = await B.evaluate(() => ({ hold: LockManager.holdCount() }));
-    check("Workgroup: after A checks in (memo), B checks out → 3-way compare (conflict row + A-only row) → B's choice saved, A's other change kept",
-      aDone.mine === 0 && aDone.dirty === 0 && cmp.shown === "flex" && cmp.rows.some(r => r.includes("둘 다 바뀜")) && cmp.rows.some(r => r.includes("다른 사람만 바뀜"))
+    check("Workgroup: after A checks in (asked save / discard / close → save), B checks out → 3-way compare (conflict row + A-only row) → B's choice saved, A's other change kept",
+      askBtns.join("|") === "저장하고 체크인|버리고 체크인|닫기" && aDone.mine === 0 && aDone.dirty === 0 && cmp.shown === "flex" && cmp.rows.some(r => r.includes("둘 다 바뀜")) && cmp.rows.some(r => r.includes("다른 사람만 바뀜"))
       && /_B$/.test(final.r0) && /_A2$/.test(final.r1) && bAfter.hold === 0, JSON.stringify({ aDone, cmp, final, bAfter }));
     // 멤버 실적: 자기 담당 Task(위 Task 의 담당자를 물려받음)의 실적 칸만 — 체크아웃 없이 행 단위 저장 (B 가 W1 을 잡고 있어도)
     await adm.evaluate(async () => {
@@ -1593,7 +1612,7 @@ async function lockScenarios() {
     await adm.fill("#lkMemoInput", "퇴근 후 남은 잠금"); await adm.click("#lkMemoOk"); await adm.waitForTimeout(1200);
     const board = await adm.evaluate(() => ({ rows: document.querySelectorAll("#lkBoardBody tr").length, log: [...document.querySelectorAll("#lkLogBody tr")].slice(0, 6).map(tr => tr.innerText.replace(/\s+/g, " ")) }));
     check("Workgroup: admin force-releases W1 with a reason; the check-out board lists subsystems and the log shows check-in memo and force release",
-      board.rows >= 3 && board.log.some(l => l.includes("강제 해제") && l.includes("퇴근")) && board.log.some(l => l.includes("체크인") && l.includes("설계 일정")), JSON.stringify(board));
+      board.rows >= 3 && board.log.some(l => l.includes("강제 해제") && l.includes("퇴근")) && board.log.some(l => l.includes("체크인")), JSON.stringify(board));
     // 주기 통신 없음 + 채팅 잠금
     let calls = 0; const onReq = r => { if (r.url().includes("/api/")) calls++; };
     A.on("request", onReq); await A.waitForTimeout(25000); A.off("request", onReq);

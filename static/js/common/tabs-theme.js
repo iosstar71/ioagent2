@@ -135,8 +135,8 @@ function switchTab(tabId) {
 //  id 는 저장 값 — 제품군 표준 light · dark · pop (Cost 와 같은 이름, Pop 은 SimpleL 계열만). lightHeader = 밝은 머리말 → 무채색 로고
 // =============================================================================
 var THEMES = [
-  { id: "light", name: "Light", note: "기본", lightHeader: true },
-  { id: "dark", name: "Dark", note: "어두운 화면" },
+  { id: "light", name: "Slate", note: "밝은 기본", lightHeader: true },
+  { id: "dark", name: "Obsidian", note: "어두운 화면" },
   { id: "pop", name: "Pop", note: "팝아트" }
 ];
 // 예전 버전에서 쓰던 값 → 지금 테마 (목록에 없는 모르는 값은 기본 테마)
@@ -162,7 +162,7 @@ var ThemePickers = {
   label(t) { return `${t.name} (${t.note})`; },
   render() {
     document.querySelectorAll("[data-theme-swatches]").forEach(box => {
-      box.innerHTML = THEMES.map(t => `<button type="button" class="g-swatch" data-theme-pick="${t.id}" data-click="UiScale.pickTheme" data-click-args='["${t.id}"]'><i></i>${t.name}</button>`).join("");
+      box.innerHTML = THEMES.map(t => `<button type="button" class="g-swatch" data-theme-pick="${t.id}" data-click="UiScale.pickTheme" data-click-args='["${t.id}"]' title="${t.note}"><i></i>${t.name}</button>`).join("");
     });
     document.querySelectorAll("select[data-theme-select]").forEach(sel => {
       const keep = sel.value;

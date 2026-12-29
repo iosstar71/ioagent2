@@ -346,7 +346,9 @@ var GShell = {
   //  조회 조건(도메인 · 서브시스템 · 단계 · 상태 · 레벨)에 가려진 Task 면 조건을 풀고
   showWbs(id) {
     const row = wbsData.find(t => t.id === id), lv = document.getElementById("wbsMaxLevelFilter");
-    if (!row || WbsVirtual.has(id)) return;
+    if (!row) return;
+    if (Scope.include(row.system)) renderWbsTable();   // 맨 위 조회 범위 밖이면 더함 (알림)
+    if (WbsVirtual.has(id)) return;
     if (+lv.value < row.level) { lv.value = String(row.level); renderWbsTable(); }   // 레벨 접기에만 가려졌으면 그 레벨까지만 폄
     if (WbsVirtual.has(id)) return;
     ["wbsDomainFilter", "wbsSubsystemFilter", "wbsPhaseFilter", "wbsStatusFilter"].forEach(f => { document.getElementById(f).value = "ALL"; });
