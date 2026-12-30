@@ -255,12 +255,13 @@ var GridPaste = (function () {
         const idxCnt = tb ? tb.querySelectorAll("tr[data-rec-idx]").length : 0;
         const vRows = tb && VList._lists[tb.id] && VList._lists[tb.id].on ? VList.rowsOf(tb) : null;   // 보이는 부분만 그리는 목록: 그려진 줄 수가 아니라 전체
         const startR = cfg.getVisibleItems ? cfg.getVisibleItems().length : (vRows ? vRows.length : (idxCnt || cfg.getList().length));
-        this.applyPaste(tbl.id, startR, 0, parseTsv(text));
+        if (cfg.paste) cfg.paste(parseTsv(text), { r: startR, c: 0 }); else this.applyPaste(tbl.id, startR, 0, parseTsv(text));
         return;
       }
-      const pos = inCell || !pg ? this._rowPos(tbl, el) : { r: pg.r0, c: pg.rows ? 0 : pg.c0 };
+      const at = GridSelect._pos(el), pos = !inCell && pg ? { r: pg.r0, c: pg.rows ? 0 : pg.c0 } : at ? { r: at.i, c: at.c } : this._rowPos(tbl, el);
       if (pos.r < 0) return;
       e.preventDefault();
+      if (cfg.paste) return cfg.paste(parseTsv(text), pos);   // 줄 · 칸을 스스로 맞추는 표 (투입 인력)
       this.applyPaste(tbl.id, pos.r, pos.c, parseTsv(text));
     },
 
@@ -332,7 +333,8 @@ var GridPaste = (function () {
     },
 
     // 붙여넣은 표에서 머리글 줄을 찾아 열을 맞춤 (첫 줄, 또는 제목 한 칸 뒤의 둘째 줄) → { colMap, lines }
-    _readPasted(matrix, cols) {
+    //  keepBlank: 빈 줄도 한 줄로 셈 (줄마다 뜻이 정해진 표 — 투입 인력의 빈 실적 줄을 빼면 아래 줄이 밀림)
+    _readPasted(matrix, cols, keepBlank) {
       let colMap = null, lines = matrix.slice();
       const hm0 = headerMap(lines[0] || [], cols);
       if (hm0) {
@@ -346,7 +348,7 @@ var GridPaste = (function () {
           lines = lines.slice(2);
         }
       }
-      lines = lines.filter(r => r.some(c => String(c || "").trim() !== ""));
+      if (!keepBlank) lines = lines.filter(r => r.some(c => String(c || "").trim() !== ""));
       return { colMap, lines };
     },
 
@@ -403,7 +405,7 @@ var GridPaste = (function () {
       const none = { rows: 0, cells: 0, added: 0, updated: 0, renumbered: 0, dupIds: [] };
       const cfg = this._configs[tableId];
       if (!cfg || !matrix || !matrix.length) return none;
-      const cols = cfg.cols, { colMap, lines } = this._readPasted(matrix, cols);
+      const cols = cfg.cols, { colMap, lines } = this._readPasted(matrix, cols, cfg.keepBlankLines);
       if (!lines.length) return none;
 
       const listBefore = ensureUids(cfg.getList());
@@ -436,11 +438,12 @@ var GridPaste = (function () {
 
       const undo = this._begin(tableId), bucket = this._dirtyBucket(tableId);
       const refused = [];
-      let cells = 0, added = 0, updated = 0, renumbered = 0;
+      let cells = 0, added = 0, updated = 0, renumbered = 0, no = 0;
       lines.forEach((line, i) => {
         const rawId = idPos >= 0 ? String(line[idPos] || "").trim() : "";
         let item = mode === "upsert" ? (rawId && byId.get(norm(rawId))) : mode === "append-renumber" ? null : domRows[startDomRow + i];
         const isNew = !item;
+        if (item && !this._canEdit(tableId, item)) { no++; return; }   // 표 · 채우기와 같은 행 규칙 (담당 밖 · 남이 등록한 행)
         const bad = isNew && cfg.rowKey ? cfg.newKeyError(rawId) : "";
         if (bad) { refused.push(bad); return; }
         if (isNew) {
@@ -451,6 +454,11 @@ var GridPaste = (function () {
 
         const renumber = mode === "append-renumber" && !!rawId && usedIds.has(rawId);
         const w = this._writeCells(cfg, item, line, colAt, renumber);
+        if (!this._canEdit(tableId, item)) {   // 고칠 수 없는 곳으로 옮기거나 그곳에 새로 넣은 줄은 되돌림
+          const list = cfg.getList(), was = undo.rows.find(r => r._uid === item._uid);
+          if (isNew) { list.splice(list.indexOf(item), 1); added--; } else Object.keys(item).forEach(k => { if (k in was) item[k] = was[k]; else delete item[k]; });
+          no++; return;
+        }
         cells += w.cells;
         if (renumber) { item.id = this._nextUniqueId(cfg, item, usedIds); renumbered++; }
         else remember(item);
@@ -472,6 +480,7 @@ var GridPaste = (function () {
       } else {
         showToast(`📋 ${lines.length}행 · ${cells}칸을 붙여 넣었습니다${added ? ` (신규 ${added}행 추가)` : ""}. Ctrl+Z로 되돌릴 수 있습니다.`);
       }
+      this._skipped(no);
       const notes = [...new Set(refused)].concat(cfg.notes ? cfg.notes() : []);
       if (notes.length) showToast(I18N.tf("⚠️ 붙여넣지 못한 것 {n}가지: {list}", { n: notes.length, list: notes.slice(0, 5).map(x => x.replace(/^⚠️ /, "")).join(" · ") }), "warning");
       return { rows: lines.length, cells, added, updated, renumbered, dupIds: dup.dupIds, refused: refused.length };

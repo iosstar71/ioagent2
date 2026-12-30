@@ -134,6 +134,7 @@ var StaffList = {
   get INFO_COLS() { return ListKit.cols("staff", "table"); },
 
   // 열 정의 한 곳 (달 · 연도 합계) — 머리글 두 줄 · 칸 · 합계 줄이 같은 배열에서 나옴
+  //  합계는 달 앞에 (2026-12-30 사용자 — 달이 많아도 옆으로 넘기지 않고 봄)
   //  여러 해에 걸치면 연도마다 [그 해 합계] 열, 지난 연도는 처음에 접어 합계 열만 (펼치면 달 칸)
   _open: {},
   yearOpen(y, ref) { return this._open[y] !== undefined ? this._open[y] : y >= ref.slice(0, 4); },
@@ -142,8 +143,8 @@ var StaffList = {
     const groups = Metrics.yearGroups(months), multi = groups.length > 1, cols = [];
     groups.forEach(g => {
       const open = all || !multi || this.yearOpen(g.y, ref);
-      if (open) g.months.forEach(k => cols.push({ m: k }));
       if (multi) cols.push({ y: g.y, months: g.months, folded: !open });
+      if (open) g.months.forEach(k => cols.push({ m: k }));
     });
     return { cols, groups: multi ? groups : [] };
   },
@@ -162,8 +163,8 @@ var StaffList = {
         + ` title="${escapeAttr(I18N.t(open ? "접기" : "펼치기"))}">${open ? "▾" : "▸"} ${escapeHtml(yLabel(g.y))}</button></th>`;
     };
     const head = `<thead><tr>${this.INFO_COLS.map(c => `<th class="stf-info"${rs}>${escapeHtml(I18N.t(c.label))}</th>`).join("")}`
-      + `<th${rs}>${escapeHtml(I18N.t("구분"))}</th>${two ? groups.map(yearHead).join("") : cols.map(colHead).join("")}`
-      + `<th class="col-total"${rs}>${escapeHtml(I18N.t("합계"))}</th><th${rs}></th></tr>`
+      + `<th${rs}>${escapeHtml(I18N.t("구분"))}</th><th class="col-total"${rs}>${escapeHtml(I18N.t("합계"))}</th>`
+      + `${two ? groups.map(yearHead).join("") : cols.map(colHead).join("")}<th${rs}></th></tr>`
       + (two ? `<tr>${cols.map(colHead).join("")}</tr>` : "") + `</thead>`;
     const info = r => this.INFO_COLS.map(c => {
       const a = `data-u="${escapeAttr(r._uid)}" data-f="${c.k}" data-change="StaffList.onInfo" data-change-args='["$this"]'`;
@@ -182,26 +183,27 @@ var StaffList = {
       if (f === "actual" && k <= ref && v !== undefined && Metrics.mm(v) < Metrics.mm((r.plan || {})[k])) cls.push("stf-short");
       if (Metrics.mm(v) > 1) cls.push("stf-over");
       return `<td class="${cls.join(" ")}"><input type="text" inputmode="decimal" class="stf-mm" value="${escapeAttr(this.fmt(v))}"`
-        + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="StaffList.onCell" data-change-args='["$this"]' data-keydown="StaffList.onKey" data-keydown-args='["$event"]'></td>`;
+        + ` data-u="${escapeAttr(r._uid)}" data-f="${f}" data-m="${k}" data-change="StaffList.onCell" data-change-args='["$this"]'></td>`;
     };
     const cells = (r, f) => cols.map(c => c.m ? cell(r, f, c.m) : `<td class="stf-ytotal">${this.fmt(this.sumOf(r, f, c.months))}</td>`).join("");
-    const total = (r, f) => this.fmt(this.sumOf(r, f));
+    const total = (r, f) => `<td class="col-total">${this.fmt(this.sumOf(r, f))}</td>`;
     const view = Permission.staffView(), lock = h => view === "full" ? h : RowLock.html("staffingData", h, false);   // 요약(경영진): 모두 잠금
-    const person = r => lock(`<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${cells(r, "plan")}`
-      + `<td class="col-total">${total(r, "plan")}</td><td rowspan="2" class="stf-del">${ButtonStandard.del("StaffList.remove", UiEvents.args(r._uid))}</td></tr>`
-      + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${cells(r, "actual")}<td class="col-total">${total(r, "actual")}</td></tr>`);
+    const person = r => lock(`<tr class="stf-plan-row">${info(r)}<td class="stf-kind">${escapeHtml(I18N.t("계획"))}</td>${total(r, "plan")}${cells(r, "plan")}`
+      + `<td rowspan="2" class="stf-del">${ButtonStandard.del("StaffList.remove", UiEvents.args(r._uid))}</td></tr>`
+      + `<tr class="stf-act-row"><td class="stf-kind">${escapeHtml(I18N.t("실적"))}</td>${total(r, "actual")}${cells(r, "actual")}</tr>`);
     const month = f => { const o = {}; months.forEach(k => { o[k] = (sums.byMonth[k] || {})[f] || 0; }); return o; };
     const sumRow = (f, label) => {
       const byM = month(f), upTo = f === "actual" ? ref : "";
-      return `<tr class="stf-sum-row${f === "actual" ? " stf-sum-act" : ""}">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td>`
+      return `<tr class="stf-sum-row${f === "actual" ? " stf-sum-act" : ""}">${f === "plan" ? `<td rowspan="2" colspan="${this.INFO_COLS.length}" class="stf-sum-label">${escapeHtml(I18N.t("월 합계"))}</td>` : ""}<td class="stf-kind">${escapeHtml(I18N.t(label))}</td><td class="col-total">${this.fmt(sums[f])}</td>`
         + cols.map(c => c.m ? `<td class="stf-m${this.monthCls(c.m, ref)}${f === "actual" && c.m > ref ? " stf-future" : ""}">${f === "actual" && c.m > ref ? "" : this.fmt(byM[c.m])}</td>`
           : `<td class="stf-ytotal">${this.fmt(Metrics.mmSum(byM, c.months, upTo))}</td>`).join("")
-        + `<td class="col-total">${this.fmt(sums[f])}</td>${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
+        + `${f === "plan" ? `<td rowspan="2"></td>` : ""}</tr>`;
     };
     document.getElementById("staffTable").innerHTML = head + `<tbody id="staffTableBody"></tbody>` + (rows.length ? `<tfoot>${sumRow("plan", "계획")}${sumRow("actual", "실적")}</tfoot>` : "");
     // 사람마다 두 줄(계획 · 실적) = 항목 하나 — 공통 목록 엔진(VList), 사람이 많으면 보이는 부분만
     VList.render("staffTableBody", rows, {
       key: r => r._uid, row: person, text: r => `${r.subsystem || ""} ${r.name || ""} ${r.empNo || ""} ${r.company || ""} ${r.role || ""}`,
+      after: () => { if (view === "full") GridPaste.appendNewRow("staffTable", this.INFO_COLS.length + cols.length + 3, "name", I18N.t("+ 이름을 치면 한 사람 추가 · 엑셀에서 복사한 인력 표를 여기에 Ctrl+V 로 바로 붙여넣기")); },
       empty: `<tr><td class="stf-empty" colspan="${this.INFO_COLS.length + cols.length + 3}">${escapeHtml(I18N.t("등록된 인력이 없습니다. [멤버에서 일괄 등록] 또는 [+ TBD 한 줄] 로 시작하세요."))}</td></tr>`
     });
   },
@@ -223,19 +225,10 @@ var StaffList = {
   onCell(el) {
     const r = this.find(el.dataset.u), f = el.dataset.f, k = el.dataset.m;
     if (!r || !k) return;
-    const raw = String(el.value || "").trim();
-    r[f] = r[f] || {}; r.manual = r.manual || {};
-    if (raw === "") {
-      delete r[f][k];
-      if (f === "plan") { delete r.manual[k]; this.recalc(r); }
-    } else {
-      const n = NumUtil.or(raw, -1);
-      if (n < 0) { showToast(I18N.t("⚠️ MM 은 0 이상의 숫자로 넣으세요 (예: 0.50)."), "warning"); el.value = this.fmt(r[f][k]); return; }
-      r[f][k] = Metrics.mm(n);
-      if (f === "plan") r.manual[k] = true;
-      if (f === "actual" && k > this.refMonth()) showToast(I18N.tf("⚠️ {m} 은 기준 월({ref}) 뒤입니다 — 기준일이 그 달이 될 때까지 합계에 넣지 않습니다.", { m: k, ref: this.refMonth() }), "warning");
-      if (n > 1) showToast(I18N.tf("⚠️ {name} · {m}: 한 달 1.00 MM 을 넘습니다 ({v}). 저장은 됩니다.", { name: r.name || "", m: k, v: this.fmt(n) }), "warning");
-    }
+    const what = this.putMm(r, f, k, el.value), v = this.fmt(r[f][k]);
+    if (what === "bad") { showToast(I18N.t("⚠️ MM 은 0 이상의 숫자로 넣으세요 (예: 0.50)."), "warning"); el.value = v; return; }
+    if (what === "future") showToast(I18N.tf("⚠️ {m} 은 기준 월({ref}) 뒤입니다 — 기준일이 그 달이 될 때까지 합계에 넣지 않습니다.", { m: k, ref: this.refMonth() }), "warning");
+    if (r[f][k] > 1) showToast(I18N.tf("⚠️ {name} · {m}: 한 달 1.00 MM 을 넘습니다 ({v}). 저장은 됩니다.", { name: r.name || "", m: k, v }), "warning");
     persistChanges();
     this._refresh();
   },
@@ -273,29 +266,6 @@ var StaffList = {
     const ks = new Set(Object.keys(r.actual || {}).concat(Object.keys(r.manual || {}).filter(k => r.manual[k])));
     return [...ks].filter(k => (a && k < a) || (b && k > b)).sort();
   },
-  // Enter = 아래 칸, 화살표 위 · 아래 = 위 · 아래 칸
-  onKey(e) {
-    const el = e.target;
-    if (!["Enter", "ArrowDown", "ArrowUp"].includes(e.key)) return;
-    // 같은 달 열의 칸 (사람이 많으면 글자 칸 — LazyEdit)
-    const list = [...document.querySelectorAll("#staffTable .stf-mm")].filter(x => LazyEdit.attr(x, "data-m") === el.dataset.m);
-    const i = list.indexOf(el);
-    let next = list[i + (e.key === "ArrowUp" ? -1 : 1)];
-    e.preventDefault();
-    el.blur();
-    if (next && next.classList.contains("lz-ed")) next = LazyEdit.open(next, false, true);
-    if (next) { next.focus(); next.select(); }
-  },
-  remove(uid) {
-    const r = this.find(uid);
-    if (!r) return;
-    openConfirmDialog(I18N.tf("[{name}] 의 투입 인력 행을 지울까요? (계획 · 실적 모두)", { name: this.nameOf(r) || this.TBD }), () => {
-      const i = this.rows().indexOf(r);
-      if (i >= 0) this.rows().splice(i, 1);
-      this.changed();
-    }, { ok: "삭제", kind: "danger" });
-  },
-
   // ---- 편의 기능 ----
   addTbd() { this.rows().push(this.newRow()); this.changed(); },
   openAddMembers() {
@@ -347,16 +317,16 @@ var StaffList = {
   sheet() {
     const months = this.months(), { cols, groups } = this.columns(months, this.refMonth(), true);
     const ic = ListKit.cols("staff", "excel"), info = ic.map(c => c.label).concat(["구분"]);   // 사람 정보 열 = 목록 정의 표
-    const head = info.concat(cols.map(c => c.m || I18N.tf("{y} 합계", { y: c.y }))).concat(["합계"]);
+    const head = info.concat(["합계"]).concat(cols.map(c => c.m || I18N.tf("{y} 합계", { y: c.y })));
     const rows = [];
-    if (groups.length) rows.push({ cells: info.map(() => "").concat(cols.map(c => c.m ? c.m.slice(0, 4) : c.y)).concat([""]), styleId: 1, height: 20 });
+    if (groups.length) rows.push({ cells: info.map(() => "").concat([""]).concat(cols.map(c => c.m ? c.m.slice(0, 4) : c.y)), styleId: 1, height: 20 });
     rows.push({ cells: head, styleId: 1, height: 22 });
     this.ordered().forEach(r => ["plan", "actual"].forEach(f => {
       const vals = cols.map(c => this.num(c.m ? (r[f] || {})[c.m] : this.sumOf(r, f, c.months)));   // 숫자 칸 (엑셀에서 더할 수 있게)
-      rows.push({ cells: ic.map(c => c.k === "empNo" ? (this.isTbd(r) ? this.TBD : r.empNo || "") : (r[c.k] || "")).concat([this.KIND[f]])
-        .concat(vals).concat([this.sumOf(r, f, months)]), styleId: 2, height: 20 });
+      rows.push({ cells: ic.map(c => c.k === "empNo" ? (this.isTbd(r) ? this.TBD : r.empNo || "") : (r[c.k] || "")).concat([this.KIND[f], this.sumOf(r, f, months)])
+        .concat(vals), styleId: 2, height: 20 });
     }));
-    return { name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7].concat(cols.map(c => c.m ? 8 : 10)).concat([9]), rows };
+    return { name: this.SHEET, colWidths: [12, 12, 12, 14, 10, 12, 12, 7, 9].concat(cols.map(c => c.m ? 8 : 10)), rows };
   },
   // 프로젝트 엑셀 백업의 투입 인력 시트 읽기 — 시트가 없는 예전 파일이면 null (있던 자료를 그대로 둠)
   fromBackup(sheets) {
@@ -370,13 +340,14 @@ var StaffList = {
   },
   // 파일 → 행 목록 (멤버 ID · 이름이 같은 두 줄 = 한 사람)
   //  파일에 없는 열 · 달 · 줄(계획 / 실적), 읽을 수 없는 날짜 · 숫자는 지금 값을 이어 받음. exact(백업 복원) = 파일 그대로, 지금 자료에서는 _uid 만
-  parse(sheets, exact) {
+  //  blankZero(표 붙여넣기) = 투입 기간 안의 빈 계획 칸은 0 (putMm 과 같은 규칙)
+  parse(sheets, exact, blankZero) {
     const sh = sheets.find(s => /투입\s*인력|staff/i.test(String(s.name || ""))) || sheets[0];
     const all = (sh && sh.rows) || [], str = v => String(v === undefined || v === null ? "" : v).trim();
     const hi = all.findIndex(c => (c || []).map(str).includes("구분"));
     if (hi < 0) throw new Error(I18N.t("머리줄([구분] 열)을 찾지 못했습니다."));
     const H = all[hi].map(str), kindCol = H.indexOf("구분");
-    const mcols = H.map((h, i) => [h, i]).filter(([h]) => /^\d{4}-\d{2}$/.test(h));
+    const mcols = H.map((h, i) => [this.monthOf(h), i]).filter(([k]) => k);
     const at = {};   // 칸 이름 → 열 자리 (없으면 없음)
     ListKit.cols("staff", "excel").forEach(d => { const i = [d.label].concat(d.aliases || []).map(n => H.indexOf(n)).find(x => x >= 0); if (i !== undefined) at[d.k] = i; });
     const out = [], byKey = new Map();
@@ -400,7 +371,12 @@ var StaffList = {
     });
     this._match(out);
     this._badMm = 0;
-    return out.map(x => this._merge(x.r, x.cells, x.old, exact));
+    return out.map(x => this._merge(x.r, x.cells, x.old, exact, blankZero));
+  },
+  // 머리글의 달 → YYYY-MM ("2027-01" · "27.01" · "2027년 1월"), 달이 아니면 ""
+  monthOf(h) {
+    const m = /^(\d{4}|\d{2})\s*(?:년|[-./])\s*(\d{1,2})\s*월?$/.exec(String(h || "").trim());
+    return m && +m[2] >= 1 && +m[2] <= 12 ? `${m[1].length === 2 ? "20" : ""}${m[1]}-${m[2].padStart(2, "0")}` : "";
   },
   // 같은 사람의 지금 행 (멤버 ID, 멤버가 아니면 이름) — 한 사람이 두 줄이면 서브시스템이 같은 줄 먼저, 한 행은 한 번만
   _match(out) {
@@ -412,7 +388,7 @@ var StaffList = {
     }));
   },
   // 파일의 한 사람 + 지금 행 → 새 행. 사람이 고친 계획 = 기간으로 계산한 값과 다르게 새로 적은 칸 (고치지 않은 칸은 지금 표시 그대로)
-  _merge(r, cells, old, exact) {
+  _merge(r, cells, old, exact, blankZero) {
     const base = exact ? null : old, g = this.range();
     Object.keys(base || {}).forEach(k => { if (r[k] === undefined) r[k] = base[k]; });   // 파일에 없는 칸 · 저장할 때 붙은 표시(최종 수정)도 이어 받음
     Object.keys(r).forEach(k => { if (r[k] === undefined) r[k] = ""; });
@@ -421,6 +397,7 @@ var StaffList = {
     r.plan = Object.assign({}, had); r.actual = Object.assign({}, base && base.actual); r.manual = Object.assign({}, base && base.manual);
     ["plan", "actual"].forEach(f => Object.keys(cells[f] || {}).forEach(k => {
       const v = cells[f][k], n = NumUtil.or(v, -1);
+      if (v === "" && blankZero && f === "plan" && calc[k]) { r.plan[k] = 0; r.manual[k] = true; return; }
       if (v === "") {   // 비운 칸 — 화면과 같이 계획은 기간으로 다시 계산
         delete r[f][k];
         if (f === "plan") { delete r.manual[k]; if (!exact && calc[k] && !(base && had[k] === undefined)) r.plan[k] = calc[k]; }

@@ -212,8 +212,8 @@ var ProjectManager = {
           <div class="pm-summary-item"><span>저장 위치</span><b>${escapeHtml(mode)}</b></div>
           <div class="pm-summary-actions">
             ${canCreate ? '<button class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" title="빈 프로젝트나 연습 · 시연용 샘플 프로젝트를 만듭니다">➕ 프로젝트 만들기</button>' : ""}
-            ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 변경</button>' : ""}
-            ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="SimpleMode.pickJsonFile" title="PC의 프로젝트 JSON 파일(.json)을 가져와 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
+            ${canManage && compact && SyncManager.backend().files ? '<button class="btn btn-sm" data-btn="neutral" data-click="WorkFile.connect" title="프로젝트 파일(원본)을 저장할 폴더를 고릅니다">📁 작업 폴더 변경</button>' : ""}
+            ${canManage && compact ? '<button class="btn btn-sm" data-btn="neutral" data-click="ProjectManager.pickFile" title="PC의 프로젝트 파일을 가져와 새 프로젝트로 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>' : ""}
             ${!canManage ? '<span class="pm-role-tag">프로젝트 추가·변경은 관리자 또는 PM만 할 수 있습니다.</span>' : ""}
           </div>
         </div>${rows}`;
@@ -224,6 +224,7 @@ var ProjectManager = {
   },
 
   close() {},
+  pickFile() { SyncManager.backend().pickProjectFile(); },   // [프로젝트 가져오기] — 파일을 받는 길은 저장소 약속
 
   // 신규(빈) / 샘플 프로젝트 통합 추가 마법사 (PM 전용)
   _wizMode: "blank",

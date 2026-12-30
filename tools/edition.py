@@ -67,7 +67,8 @@ def assemble_workgroup(dst: Path) -> Path:
             copy_tree(s, web / name)
         elif s.exists():
             shutil.copy2(s, web / name)
-    shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "grid_check.js", dst / "tools" / "tests" / "e2e" / "grid_check.js")   # 두 판의 E2E 가 함께 쓰는 시험
+    for name in ("grid_check.js", "staff_grid_check.js"):   # 두 판의 E2E 가 함께 쓰는 시험
+        shutil.copy2(ROOT / "tools" / "tests" / "e2e" / name, dst / "tools" / "tests" / "e2e" / name)
     shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "test_kit.js", dst / "tools" / "tests" / "e2e" / "test_kit.js")
     shutil.copy2(ROOT / "tools" / "check_ui_debt.py", dst / "tools" / "check_ui_debt.py")
     raw = (ROOT / "index.html").read_text(encoding="utf-8")

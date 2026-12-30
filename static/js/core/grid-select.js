@@ -4,7 +4,7 @@
 //  목록(GridPaste 에 등록한 모든 표)과 WBS 엑셀 편집 창이 같은 것을 씀. 표마다 다른 것은 「무엇을 바꾸나」뿐이라 register 로 받음:
 //   body 본문 tbody id · rows() 보이는 순서의 자료 행 · cols() 열 [{ key }] · colOf(td) 열 번호 · rowHead(td) 줄 번호 칸인가
 //   text(행, 순서, 열 번호) 복사할 글 (null = 뺌) · acts { 일: fn(sel, 값) } · can(일, sel) 지금 할 수 있나 · labels · keys { "Alt+ArrowUp": "up" }
-//   (선택) modal 창 id — 열려 있는 동안 이 표만 · single 한 칸도 선택으로 보임 · locked(행, 칸) · paint(sel) · esc() · undo() · canUndo()
+//   (선택) per 목록의 항목 하나가 몇 줄인가 (투입 인력 = 계획 · 실적 두 줄) · modal 창 id — 열려 있는 동안 이 표만 · single 한 칸도 선택으로 보임 · locked(행, 칸) · paint(sel) · esc() · undo() · canUndo()
 //  - 고른 자리는 화면 줄이 아니라 보이는 목록의 순서로 기억 (보이는 줄만 그리는 큰 목록에서도 스크롤해도 유지)
 //  - 새 표는 여기에 등록만 하고, 마우스 · 키 · 메뉴 코드를 따로 만들지 않음
 // =============================================================================
@@ -20,7 +20,7 @@ var GridSelect = {
   ],
 
   register(id, g) {
-    this._grids[id] = Object.assign({ id, acts: {}, labels: {}, keys: {}, rowHead: () => false }, g);
+    this._grids[id] = Object.assign({ id, per: 1, acts: {}, labels: {}, keys: {}, rowHead: () => false }, g);
     this._bind();
   },
   _body(g) { return document.getElementById(g.body) || (document.getElementById(g.id) || { tBodies: [] }).tBodies[0] || null; },
@@ -33,7 +33,7 @@ var GridSelect = {
 
   // ---- 자리: 화면 줄 ↔ 보이는 목록의 순서 ----
   _trs(g) { const b = this._body(g); return b ? [...b.children].filter(x => x.hasAttribute("data-vkey")) : []; },
-  _first(g) { const b = this._body(g), st = b && VList._lists[b.id]; return st && st.on ? Math.max(0, st.range[0]) : 0; },
+  _first(g) { const b = this._body(g), st = b && VList._lists[b.id]; return st && st.on ? Math.max(0, st.range[0]) * g.per : 0; },
   _tr(g, i) { return this._trs(g)[i - this._first(g)] || null; },
   _pos(target) {
     const g = this._gridOf(target), td = g && target.closest("td"), tr = td && td.closest("tr"), k = tr ? this._trs(g).indexOf(tr) : -1;
@@ -44,7 +44,7 @@ var GridSelect = {
   // 그 줄이 보이게 (화면 밖이라 그려지지 않았으면 그 자리로 스크롤해 그림)
   show(id, i) {
     const g = this._grids[id], b = this._body(g), st = b && VList._lists[b.id];
-    if (!this._tr(g, i) && st && st.on && g.rows()[i]) { st.box.scrollTop = Math.max(0, i * (st.h || 34) - st.box.clientHeight / 2); VList.draw(st, true); }
+    if (!this._tr(g, i) && st && st.on && g.rows()[i]) { st.box.scrollTop = Math.max(0, Math.floor(i / g.per) * (st.h || 34) - st.box.clientHeight / 2); VList.draw(st, true); }
     const tr = this._tr(g, i);
     if (tr) tr.scrollIntoView({ block: "nearest" });
     return tr;
@@ -139,11 +139,11 @@ var GridSelect = {
       const out = [];
       for (let c = all ? 0 : s.c0; c <= (all ? to : s.c1); c++) { const v = g.text(r, s.r0 + k, c); if (v !== null && v !== undefined) out.push(GridPaste._h.toTsvCell(v)); }
       return out;
-    });
+    }).filter(x => x.length);
     GridPaste._writeClipboard(lines.map(x => x.join("\t")).join("\n"));
     if (all) { this._clips[g.id] = { rows: JSON.parse(JSON.stringify(s.recs)) }; this.paint(g); }
     showToast(all && g.acts.paste ? I18N.tf("📋 {n}행을 복사했습니다. 넣을 자리에서 우클릭 → [복사한 행 넣기], 또는 엑셀에 붙여넣기(Ctrl+V).", { n: s.n })
-      : I18N.tf("📋 선택한 영역({r}행 × {c}열)을 복사했습니다. 엑셀이나 표에 Ctrl+V 로 붙여넣으세요.", { r: s.n, c: Math.max(0, ...lines.map(x => x.length)) }));
+      : I18N.tf("📋 선택한 영역({r}행 × {c}열)을 복사했습니다. 엑셀이나 표에 Ctrl+V 로 붙여넣으세요.", { r: lines.length, c: Math.max(0, ...lines.map(x => x.length)) }));
   },
   // 붙여넣기: 고른 칸이 여럿이고 값이 하나면 모두 그 값으로. 처리했으면 true
   pasteOne(id, matrix) {

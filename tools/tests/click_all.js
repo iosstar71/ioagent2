@@ -118,10 +118,12 @@ async function worker(app, part, parts) {
   const openModals = () => page.evaluate(() => [...document.querySelectorAll(".modal-overlay")].filter(m => getComputedStyle(m).display !== "none").map(m => m.id).join());
   const key = s => `${s[0]}|${s[1]}|${(s[2].match(/"[A-Za-z][\w-]*"/g) || []).join().slice(0, 60)}`;   // 행마다 같은 단추는 한 번만
 
+  // 연결된 함수가 없는 단추 (다른 판에만 있는 기능의 단추가 남은 것 — 눌러도 아무 일이 없음)
+  const dead = async () => { for (const n of await page.evaluate(() => ["click", "change", "input", "keydown"].flatMap(k => [...document.querySelectorAll(`[data-${k}]`)].map(e => e.dataset[k])).filter(n => n && !UiEvents.resolve(n)))) log("dead button", n); };
   const states = await sample();
   await hook();
   for (const st of states.filter((_, i) => i % parts === part)) {
-    cur = st.join(":"); await login(PWD); await hook(); await go(st); await badText("main, .tab-content.active");
+    cur = st.join(":"); await login(PWD); await hook(); await go(st); await dead(); await badText("main, .tab-content.active");
     const p0 = pressed;
     for (const sig of await collect(false)) {
       const k = cur + key(sig);

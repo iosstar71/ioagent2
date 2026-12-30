@@ -6,16 +6,20 @@
 // 고치기 앞 · 뒤 목록의 차이와 되돌리기 (행 = _uid) — 화면과 상관없는 계산 (시험 run_unit.js)
 var RowDiff = {
   _s: v => JSON.stringify(v),
+  _map: v => !!v && typeof v === "object" && !Array.isArray(v),
   // before: 고치기 전 행의 사본, after: 지금 행. 다른 것이 없으면 null
   make(before, after) {
     const old = new Map(before.map(r => [r._uid, r])), now = new Set(after.map(r => r._uid)), changed = {}, removed = [];
     const added = after.filter(r => !old.has(r._uid)).map(r => r._uid);
     before.forEach((r, i) => { if (!now.has(r._uid)) removed.push({ row: r, prev: i ? before[i - 1]._uid : null }); });
     after.forEach(r => {
-      const b = old.get(r._uid);
+      const b = old.get(r._uid), put = c => (changed[r._uid] = changed[r._uid] || []).push(c);
       if (!b) return;
       new Set(Object.keys(b).concat(Object.keys(r))).forEach(k => {
-        if (this._s(b[k]) !== this._s(r[k])) (changed[r._uid] = changed[r._uid] || []).push({ k, has: k in b, v: b[k] });
+        if (this._s(b[k]) === this._s(r[k])) return;
+        if (!this._map(b[k]) || !this._map(r[k])) return put({ k, has: k in b, v: b[k] });
+        // 칸이 묶음(투입 인력의 달마다 MM)이면 바뀐 것만 — 뒤에 따로 고친 달은 되돌리지 않게
+        new Set(Object.keys(b[k]).concat(Object.keys(r[k]))).forEach(s => { if (this._s(b[k][s]) !== this._s(r[k][s])) put({ k, s, has: s in b[k], v: b[k][s] }); });
       });
     });
     return added.length || removed.length || Object.keys(changed).length ? { added, removed, changed } : null;
@@ -23,7 +27,10 @@ var RowDiff = {
   // 되돌린 새 목록 (행 객체는 그대로 씀)
   revert(list, d) {
     const gone = new Set(d.added), out = list.filter(r => !gone.has(r._uid));
-    out.forEach(r => (d.changed[r._uid] || []).forEach(c => { if (c.has) r[c.k] = c.v; else delete r[c.k]; }));
+    out.forEach(r => (d.changed[r._uid] || []).forEach(c => {
+      const o = c.s === undefined ? r : (r[c.k] = r[c.k] || {}), k = c.s === undefined ? c.k : c.s;
+      if (c.has) o[k] = c.v; else delete o[k];
+    }));
     d.removed.forEach(x => {
       const at = x.prev === null ? 0 : out.findIndex(r => r._uid === x.prev) + 1;
       out.splice(x.prev !== null && at === 0 ? out.length : at, 0, x.row);
@@ -118,7 +125,10 @@ if (typeof GridPaste !== "undefined") Object.assign(GridPaste, {   // debt-ok: �
   },
   _dateCols(tableId, s) { return this._fillable(tableId, s.keys).filter(c => c.type === "date"); },
   shiftDays(tableId, s, n) {
-    this._eachCell(tableId, s.recs, this._dateCols(tableId, s), (r, c) => (/^\d{4}-\d{2}-\d{2}$/.test(r[c.key] || "") ? DayUtil.addDays(r[c.key], n) : undefined));
+    this._eachCell(tableId, s.recs, this._dateCols(tableId, s), (r, c) => {
+      const v = this._configs[tableId].getCell ? this._configs[tableId].getCell(r, c.key) : r[c.key];
+      return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? DayUtil.addDays(v, n) : undefined;
+    });
   },
 
   // ---- 행 ----
@@ -174,12 +184,13 @@ if (typeof GridPaste !== "undefined") Object.assign(GridPaste, {   // debt-ok: �
       paste: s => { const list = GridSelect.clip(tableId).rows; this._addRows(tableId, s.uids[s.n - 1], true, list.length, list); },
       del: s => this.removeRows(tableId, s.recs)
     });
-    return {
-      acts, cols: () => cfg.cols, rows: () => VList.rowsOf(body()) || [], colOf: td => td.cellIndex,
+    const own = cfg.grid || {};   // 줄의 모양이 다른 표(투입 인력)가 바꾸는 것
+    return Object.assign({
+      cols: () => cfg.cols, rows: () => VList.rowsOf(body()) || [], colOf: td => td.cellIndex,
       text: (r, i, c) => this._cellText(tableId, r, i, c),
-      can: (act, s) => !this._fieldOnly(tableId) && (act !== "days" || (!s.rows && this._dateCols(tableId, s).length > 0)) && (act !== "fill" && act !== "clear" || this._fillable(tableId, s.keys).length > 0),
+      can: (act, s) => !this._fieldOnly(tableId) && (!["fill", "clear", "days", "del"].includes(act) || s.recs.some(x => this._canEdit(tableId, x))) && (act !== "days" || (!s.rows && this._dateCols(tableId, s).length > 0)) && (act !== "fill" && act !== "clear" || this._fillable(tableId, s.keys).length > 0),
       canUndo: () => this.canUndo(tableId), undo: () => this.undo()
-    };
+    }, own, { acts: Object.assign(acts, own.acts) });
   },
   // 복사할 글: 화면에 보이는 그대로 (화면 밖 행도 같은 그리기 함수로). 단추 칸 · 접어 둔 상세 칸은 뺌
   _cellText(tableId, row, i, c) {
@@ -195,7 +206,9 @@ if (typeof GridPaste !== "undefined") Object.assign(GridPaste, {   // debt-ok: �
     const raw = col && !col.skip ? (cfg.getCell ? cfg.getCell(row, col.key) : row[col.key]) : null;
     return typeof raw === "string" && raw.includes("\n") ? raw : this._h.readCellText(td);   // 여러 줄 글은 표에 첫 줄만 보임
   },
+  lastCopy: "",   // 이 프로그램의 표에서 마지막으로 복사한 글 (붙일 때 어디서 온 것인지)
   _writeClipboard(text) {
+    this.lastCopy = text;
     const fallback = () => {
       const ta = document.createElement("textarea");
       ta.value = text;

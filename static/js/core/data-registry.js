@@ -407,6 +407,7 @@ var Permission = {
     if (RowRules.fieldOnly(key, role)) return this.fieldOnly(key, row && row.system);
     if ((def.scope === "subsystem" || def.scope === "risk") && !this.canWritePart(key, row ? String(row.system || "") : "", row)) return false;
     if (def.scope === "shared" && !this.allows("shared")) return false;
+    if (def.scope === "staffing" && !this.allows("staffing")) return false;
     if ((RowRules._has("createOwn", key, role) || RowRules._has("editOwn", key, role)) && row && row.id != null && !RowRules.mine(key, row, this.user()) && !this._isNewRow(key, row)) return false;
     return null;
   },

@@ -864,6 +864,8 @@ async function localMain() {
   const preSave = await page.evaluate(async () => { const r = await SyncManager.save(null, { notify: false, force: true }); const d = SyncManager.dirtyCount(); AuthManager.manualLock(); return { ok: r.ok, nothing: r.nothing, err: r.error || r.message || "", dirty: d }; });
   await page.waitForTimeout(300);
   // 표 편집 공통 모듈(GridSelect) — SimpleL E2E 와 같은 시험 (여기는 산출물까지)
+  const sg = await page.evaluate(require("./staff_grid_check.js"));
+  check("Staffing table: Excel copy / paste through the shared grid modules (same test as SimpleL)", Object.values(sg).every(v => v === true), JSON.stringify(sg));
   const gs = await page.evaluate(require("./grid_check.js"));
   check("Shared grid module: copy / insert / delete rows, fill down and multi-step undo work on every registered list (deliverables too)", !!gs.deliv && Object.values(gs).every(v => !/false|offered/.test(v)), JSON.stringify(gs));
   await login(page, "lead_lee"); await page.waitForTimeout(800);
@@ -1356,10 +1358,19 @@ async function serverScenarios() {
     });
     // [0.4.0] Standalone 판의 프로젝트 백업(JSON)을 새 프로젝트로 올림 (같은 자료 형식)
     const saJson = fs.readFileSync(path.join(ROOT, "tools", "tests", "fixtures", "standalone_project_backup.json"), "utf8");
+    //  [기본정보 > 프로젝트 가져오기] 단추를 실제로 눌러 파일을 고름 — 백업 화면에 다른 프로젝트가 골라져 있어도 새 프로젝트로. 작업 폴더 단추는 서버 판에 없음
+    const btns = await a.evaluate(async () => {
+      document.getElementById("ptUpTarget").value = ProjectContext.current;
+      GShell.go("tab-master"); MasterSubTabs.show("basic"); await new Promise(r => setTimeout(r, 400));
+      const all = [...document.querySelectorAll(".pm-summary-actions [data-click]")];
+      return { names: all.map(b => b.dataset.click), dead: [...document.querySelectorAll("[data-click]")].map(b => b.dataset.click).filter(n => !UiEvents.resolve(n)) };
+    });
+    const [picker] = await Promise.all([a.waitForEvent("filechooser", { timeout: 8000 }), a.click('#tab-master .pm-summary-actions [data-click="ProjectManager.pickFile"]')]);
+    await picker.setFiles({ name: "standalone_project_backup.json", mimeType: "application/json", buffer: Buffer.from(saJson) });
+    await a.waitForFunction(() => ProjectData.projects().some(x => /샘플 프로젝트/.test(x.name)), null, { timeout: 15000 }); await a.waitForTimeout(800);
+    check("Workgroup project settings: [Import project] opens the file picker; no work-folder button; every button on the page has its function",
+      btns.names.includes("ProjectManager.pickFile") && !btns.names.includes("WorkFile.connect") && !btns.dead.length, JSON.stringify(btns));
     const sa = await a.evaluate(async (txt) => {
-      document.getElementById("ptUpTarget").value = "__NEW__";
-      await ProjectTransfer.upload({ target: { files: [new File([txt], "standalone_project_backup.json")], value: "" } });
-      await new Promise(r => setTimeout(r, 600));
       const p = ProjectData.projects().find(x => /샘플 프로젝트/.test(x.name));
       const res = p ? await ServerBackend.request("/api/db/load", { keys: ["wbsData", "reqMasterData", "vocData", "projectConfig"], projectId: p.id }) : { data: {} };
       const ul = await ServerBackend.request("/api/admin/users/list", {});

@@ -189,7 +189,9 @@ var ProjectTransfer = {
   },
 
 
-  async pick() {
+  // asNew: [기본정보 > 프로젝트 가져오기] — 백업 화면에서 고른 대상과 상관없이 새 프로젝트로 추가
+  async pick(asNew) {
+    this._asNew = asNew === true;
     if (!ProjectData.canManage()) return showToast("🚫 관리자 · PM 만 할 수 있습니다.");
     document.getElementById("ptUpInput").click();
   },
@@ -197,7 +199,8 @@ var ProjectTransfer = {
     const file = e && e.target && e.target.files ? e.target.files[0] : null;
     if (e && e.target) e.target.value = "";
     if (!file || !ProjectData.canManage()) return;
-    let target = (document.getElementById("ptUpTarget") || {}).value || this.NEW;
+    const asNew = this._asNew; this._asNew = false;
+    let target = asNew ? this.NEW : (document.getElementById("ptUpTarget") || {}).value || this.NEW;
     if (!ProjectData.isAdmin()) target = ProjectContext.current;  // PM 은 지금 프로젝트 복원만
     let items;
     try { items = await this.parse(file); } catch (err) { return showToast("⚠️ 파일을 읽지 못했습니다: " + err.message); }

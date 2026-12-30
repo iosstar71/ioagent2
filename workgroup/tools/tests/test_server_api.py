@@ -94,7 +94,7 @@ class ServerApiTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate()
-        cls.proc.wait(timeout=5)
+        cls.proc.wait(timeout=20)
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     @classmethod
@@ -1491,7 +1491,7 @@ class LockApiTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate()
-        cls.proc.wait(timeout=5)
+        cls.proc.wait(timeout=20)
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def save_w1(self, token, suffix, bypass=False):
@@ -1688,7 +1688,7 @@ class TlsAndUpgradeTest(unittest.TestCase):
                     urllib.request.urlopen(f"http://127.0.0.1:{port}/api/db/ping", timeout=3)
             finally:
                 proc.terminate()
-                proc.wait(timeout=5)
+                proc.wait(timeout=20)
             conn = sqlite3.connect(str(tmp / "data" / "wbs_enterprise.db"))
             users = db_read(conn, "projectUsers")
             conn.close()
@@ -1860,7 +1860,7 @@ class SsoTest(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.proc.terminate()
-        cls.proc.wait(timeout=5)
+        cls.proc.wait(timeout=20)
         cls.idp.shutdown()
         shutil.rmtree(cls.tmp, ignore_errors=True)
 

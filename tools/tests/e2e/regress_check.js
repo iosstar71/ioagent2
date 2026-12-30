@@ -757,6 +757,14 @@ module.exports = async () => {
     GShell.go("tab-ops-v2"); D2._opsFilter.kind = "Action Item"; D2.renderOps(); document.querySelector("#v2DelayAllBody tr[data-v2-tab]").click(); const hit = await until(() => document.querySelector("#actionTableBody tr.g-flash")); D2._opsFilter.kind = "ALL";
     const r = [MeetingManager.activeSubTab, hit]; MeetingManager.switchSubTab("schedule"); if (r.join() !== "actionitems,true") return r;
   });
+  await T("pasting over rows of another subsystem skips them (same row rule as the cells); rows moved there go back", () => {
+    const keepR = cp(reqMasterData), role = Permission.role, own = Permission.ownSubsystem, sys = [...new Set(reqMasterData.map(x => x.system))]; GShell.go("tab-req");
+    const rows = GridPaste._visibleItems("reqTable", GridPaste._configs.reqTable, reqMasterData), mine = rows.findIndex(x => x.system === sys[0]), other = rows.findIndex(x => x.system === sys[1]), cols = GridPaste._configs.reqTable.cols, n = cols.findIndex(x => x.key === "name"), s = cols.findIndex(x => x.key === "system");
+    Permission.role = () => "LEAD"; Permission.ownSubsystem = () => sys[0];
+    const was = rows[other].name; GridPaste.applyPaste("reqTable", other, n, [["남의 행"]]); GridPaste.applyPaste("reqTable", mine, n, [["내 행"]]); GridPaste.applyPaste("reqTable", mine, s, [[sys[1]]]); GridPaste.applyPaste("reqTable", rows.length, s, [[sys[1], "새 행"]]);
+    const now = reqMasterData, a = [now.find(x => x._uid === rows[other]._uid).name === was, now.find(x => x._uid === rows[mine]._uid).name, now.find(x => x._uid === rows[mine]._uid).system === sys[0], now.slice(keepR.length).every(x => x.system === sys[0])];   // 새 행은 자기 서브시스템으로
+    Permission.role = role; Permission.ownSubsystem = own; reqMasterData = keepR; GridPaste._undos = []; ReqList.render(); if (a.join() !== "true,내 행,true,true") return a;
+  });
   // 투입 인력 (docs/check/06)
   {
     const S = StaffList, keepS = cp(staffingData), cfg = cp(projectConfig), back = () => { staffingData = cp(keepS); projectConfig = cp(cfg); }, ref = S.refMonth();

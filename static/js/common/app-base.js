@@ -152,9 +152,9 @@ function openPromptDialog(title, value, onOk, opts) {
   document.getElementById("promptDialogHint").textContent = opts.hint ? I18N.t(opts.hint) : I18N.tf("{key} {ok} · Esc 취소", { key: opts.multiline ? "Ctrl+Enter" : "Enter", ok: okText });
   const body = document.getElementById("promptDialogBody");
   m._checks = !!opts.checks;
-  // opts.checks: [{ v, t, checked }] — 여러 개 고르기 (확인하면 고른 값 배열, 하나 이상)
+  // opts.checks: [{ v, t, checked }] — 여러 개 고르기 (확인하면 고른 값 배열, 하나 이상) · opts.radio: 그 가운데 하나만
   if (opts.checks) {
-    body.innerHTML = `<div class="prompt-checks" id="promptDialogChecks">${opts.checks.map(c => `<label class="prompt-check"><input type="checkbox" value="${escapeAttr(c.v)}" ${c.checked ? "checked" : ""}> <span>${escapeHtml(c.t)}</span></label>`).join("")}</div>`;
+    body.innerHTML = `<div class="prompt-checks" id="promptDialogChecks">${opts.checks.map(c => `<label class="prompt-check"><input type="${opts.radio ? "radio" : "checkbox"}" name="promptPick" value="${escapeAttr(c.v)}" ${c.checked ? "checked" : ""}> <span>${escapeHtml(c.t)}</span></label>`).join("")}</div>`;
   } else body.innerHTML = opts.multiline ? `<textarea id="promptDialogField" class="prompt-field" rows="5"></textarea>` : `<input id="promptDialogField" class="prompt-field" type="${opts.password ? "password" : "text"}" autocomplete="off">`;
   const f = document.getElementById("promptDialogField") || body.querySelector("input");
   if (!opts.checks) f.value = value == null ? "" : String(value);

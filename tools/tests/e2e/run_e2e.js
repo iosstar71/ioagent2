@@ -425,8 +425,12 @@ async function main() {
       const f = await (await (await root.getDirectoryHandle("projects")).getFileHandle(SaveFolder.fileName())).getFile();
       o.head = (await f.slice(0, 200).text()).includes('"iostarHead"') && (await SaveFolder._peek(f)).pid === ProjectContext.current;
       // 메뉴 위치: 프로젝트 자료에 왼쪽 메뉴가 들어 있어도 이 브라우저의 설정(처음은 위쪽)을 따름
-      AppStore.setItem("WBS_LAYOUT_TYPE", "top-nav"); projectConfig.layoutType = "sidebar-left"; projectConfig.uiDensity = "compact";
-      LayoutManager.init(); o.layout = document.body.getAttribute("data-layout") === "top-nav";
+      //  예전 설치본이 이 브라우저에 저절로 적어 둔 왼쪽 메뉴도 따르지 않음 — 사람이 고른 것만 기억
+      const L = LayoutManager, pos = () => document.body.getAttribute("data-layout"), kept = AppStore.getItem(L.KEYS.layout);
+      AppStore.removeItem(L.KEYS.layout); AppStore.setItem("WBS_LAYOUT_TYPE", "sidebar-left"); projectConfig.layoutType = "sidebar-left"; projectConfig.uiDensity = "compact";
+      L.init(); o.layout = pos() === "top-nav" && !AppStore.getItem(L.KEYS.layout);
+      L.setLayout("sidebar-left", true); L.setLayout("top-nav", false); L.init(); o.layout = o.layout && pos() === "sidebar-left"; L.setLayout("top-nav", true);
+      if (!kept) AppStore.removeItem(L.KEYS.layout); AppStore.removeItem("WBS_LAYOUT_TYPE");
       delete projectConfig.layoutType; delete projectConfig.uiDensity;
       return o;
     }; return Promise.race([main(), new Promise(r => setTimeout(() => r(Object.assign(o, { timeout: true })), 60000))]); });
@@ -1169,7 +1173,7 @@ async function main() {
     check("2-year use: Gantt auto unit · quarter columns · year header row · range (whole · report date ±6 months · year); week picker grouped by year, report week first; staffing year groups with past years folded; PPT domain summary preset",
       /^WEEK\/[12]$/.test(yr.auto) && yr.quarter === "Q1,Q2,Q3,Q4" && /^ALL,NEAR,Y\d{4}(,Y\d{4})*\/true$/.test(yr.range) && yr.days
       && new RegExp(`^${yr.repYear}년,(\\d{4}년,)*기준일 이후/true/true/\\d+$`).test(yr.weeks)
-      && yr.staff === "2026:1,2027:2/Y2026f,2027-01,2027-02,Y2027" && yr.deck === "ok", JSON.stringify(yr));
+      && yr.staff === "2026:1,2027:2/Y2026f,Y2027,2027-01,2027-02" && yr.deck === "ok", JSON.stringify(yr));
     // 요건 반영: 서브메뉴 줄 통일 · 저장 방식 · 머리글 · Admin 프로젝트 · 자료 묶음 · 제출일 일괄 변경 · 테마 6종 · 달성률 "-"
     const rq = await wc.evaluate(async () => {
       const wait = ms => new Promise(r => setTimeout(r, ms)), o = {};
@@ -1398,6 +1402,8 @@ async function main() {
     check("WBS sheet editor: ID read-only; insert, undo, copy-insert, delete with children; tidy preview equals the applied result; only the chosen subsystem changes",
       Object.values(ws).every(v => v === true), JSON.stringify(ws));
     // 표 편집 공통 모듈(GridSelect): 등록된 모든 목록에서 행 복사 · 넣기 · 삭제 · 채우기 · 여러 단계 실행 취소
+    const sg = await sx.evaluate(require("./staff_grid_check.js"));
+    check("Staffing table: Excel copy / paste (rows, whole sheet, name table), fill, clear, delete, undo and keys through the shared grid modules; total before the months", Object.values(sg).every(v => v === true), JSON.stringify(sg));
     const gs = await sx.evaluate(require("./grid_check.js"));
     check("Shared grid module: copy / insert / delete rows, fill down and multi-step undo work on every registered list; members offer cells only",
       Object.values(gs).every(v => !/false|offered/.test(v)), JSON.stringify(gs));

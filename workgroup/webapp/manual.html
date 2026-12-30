@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PM Hub (IOSTAR-PM Workgroup) v0.9.89 — 사용자 매뉴얼</title>
+  <title>PM Hub (IOSTAR-PM Workgroup) v0.9.90 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -25,7 +25,7 @@
   </style>
 </head>
 <body>
-  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.9.89 · 멤버 · PL · PM · 관리자용 사용 안내</p></div>
+  <header><div><h1>PM Hub 사용자 매뉴얼</h1><p>IOSTAR-PM Workgroup v0.9.90 · 멤버 · PL · PM · 관리자용 사용 안내</p></div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 PDF로 내보내기</button></header>
   <nav><a href="#start">1. 시작하기</a><a href="#roles">2. 권한별 기능</a><a href="#save">3. 저장 · 새로고침 · 체크아웃</a><a href="#menus">4. 메뉴별 사용법</a><a href="#screen">5. 화면 설정</a><a href="#faq">6. 자주 묻는 것</a><a href="#release">릴리즈 노트</a></nav>
   <main>
@@ -69,6 +69,7 @@
 <ul><li><b>관리 &gt; 👥 투입 인력</b>: 한 사람 한 행(서브시스템 · 이름 · 소속 · 역할, 정해지지 않은 사람은 TBD), 투입일 · 철수일과 월별 계획 · 실적 MM(소수 둘째 자리, 1.00 초과는 경고만). 관리자 · PM · PMO 가 보고 고치며(경영진은 성명을 가린 요약), PL · 멤버에게는 메뉴도 자료도 보이지 않습니다.</li>
 <li>계획은 투입 기간 안 근무일 비율(주말 · 공휴일 제외)로 채워지며, <b>직접 고친 칸은 굵은 파란 글자로 남아 기간을 바꿔도 그대로</b>입니다. 칸을 비우면 계산 값으로 돌아갑니다.</li>
 <li>[멤버에서 일괄 등록] · [+ TBD 한 줄] · [기간으로 계획 채우기] · [실적 = 계획](빈 칸만, 기준일 월까지 또는 이번 달만) · 엑셀 다운로드 / 업로드(바뀌는 건수 확인 후 반영). Enter · ↑↓ 로 위아래 칸 이동.</li>
+<li><b>엑셀 복사 · 붙여넣기</b>: 엑셀에서 이름 · 달 머리글까지 복사해 표에 Ctrl+V 하면 이름으로 그 사람을 찾아 넣고 없는 사람은 추가합니다. 숫자만 복사했으면 누른 칸부터 넣습니다(여러 줄이면 계획 줄에만 넣을지 물어봄). 끌어서 고른 뒤 Ctrl+C · Ctrl+D(채우기) · Delete(비우기) · Ctrl+Z(되돌리기), 오른쪽 단추 메뉴도 다른 목록과 같습니다. 합계는 달 앞에 있습니다.</li>
 <li>주간보고 PPT 에는 [PPT 구성]에서 「투입 인력 현황」을 골랐을 때만 들어갑니다 (서브시스템별 · 사람마다 계획 / 실적 두 줄 · 달마다 MM, 투입 기간 · 소속 없이).</li></ul>
 <h3>프로젝트 설정 (PM 이상)</h3>
 <ul><li><b>프로젝트 기본정보</b>: 프로젝트 이름 · 기간 · 주 시작 요일, 도메인 · 서브시스템, 마일스톤, 표기 규칙(ID 접두사 · 주차 표시).</li>
