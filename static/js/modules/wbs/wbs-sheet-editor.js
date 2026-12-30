@@ -157,8 +157,10 @@ var WbsSheetEditor = (function () {
       } else if (col.type === "date") v = normDate(v);
       else if (col.type === "weight" || col.type === "prog") { const n = v === "자동" ? "" : NumUtil.parse(v); v = n === null ? v : String(n); }   // 읽을 수 없는 글자는 그대로 두고 오류 칸으로 보임
       const old = r[key];
+      if (key === "level" && String(old) === String(v)) delete r._lvGuess;   // 같은 레벨을 다시 고름 = 맞다고 확인
       if (String(old) === String(v)) return false;
       r[key] = v;
+      if (key === "level") delete r._lvGuess;
       this._markDirty(r, key, old, v);
       return true;
     },
@@ -191,7 +193,7 @@ var WbsSheetEditor = (function () {
     _marked(fn) {   // 여러 줄의 레벨을 바꾸고 수정 표시
       const before = new Map(this._rows.map(r => [r._uid, r.level]));
       const ok = fn();
-      if (ok) this._rows.forEach(r => this._markDirty(r, "level", before.get(r._uid), r.level));
+      if (ok) this._rows.forEach(r => { if (before.get(r._uid) !== r.level) delete r._lvGuess; this._markDirty(r, "level", before.get(r._uid), r.level); });
       return ok;
     },
     insertRows(uid, below, n) {
@@ -330,6 +332,8 @@ var WbsSheetEditor = (function () {
           }
         }
 
+        if (r._lvGuess && !errs.level) errs.level = this._guessText;
+
         if (r.system && validSys.length && !validSys.includes(r.system)) {
           errs.system = I18N.tf("등록되지 않은 서브시스템입니다: {s}", { s: r.system });
         }
@@ -399,8 +403,9 @@ var WbsSheetEditor = (function () {
           const same = hdrMap && v.id ? rows.find(r => r.id === v.id && r.system === sys && !moved.has(r)) : null;
           if (same) { target = same; moved.add(same); updated++; }
           else {
-            const m = "level" in v ? null : /(\d+(?:\.\d+)*)\s*$/.exec(v.id || "");
-            target = this._makeRow({ level: m ? m[1].split(".").length : (prev ? prev.level : 2), system: sys, isLeaf: true }, true);
+            const lv = WbsCols.level(v.level) || WbsCols.levelOfId(v.id);
+            target = this._makeRow({ level: lv || (prev ? prev.level : 2), system: sys, isLeaf: true }, true);
+            if (!lv) target._lvGuess = true;   // 레벨 · ID 가 없어 짐작함 → 상위 줄이 보통 Task 로 들어가 적힌 일자 · 가중치가 그대로 쓰일 수 있음 (확인할 칸)
             added++;
           }
           block.push(target);
@@ -411,6 +416,7 @@ var WbsSheetEditor = (function () {
           if ("name" in v) target._paste = Object.assign(target._paste || {}, WbsKeep.pick(v));
           else if (target._paste) Object.keys(v).forEach(key => delete target._paste[key]);
         }
+        if ("weightScore" in v) target._w = v.weightScore;   // 엑셀에 적힌 가중치 (반영하기 전에 어떻게 쓰이는지 알림)
         if (v.id) ids.set(v.id, target.id);
         if (v.pred) pasted.push(target);
       });
@@ -503,7 +509,8 @@ var WbsSheetEditor = (function () {
           const keepStart = prev._uid && !prev.isLeaf && r.aProg === "";   // 하위가 없어져 최하위가 된 줄: 실적을 이어 쓰면 실제 시작도 함께. 계획 일정은 적은 그대로 (빈칸 = 나중에 정함)
           ["pStart", "pEnd", "aStart", "aEnd"].forEach(k => { const d = DayUtil.parse(r[k]); next[k] = d === null || (d === "" && k === "aStart" && keepStart) ? prev[k] || "" : d; });
           next.aProg = Math.max(0, Math.min(100, num(r.aProg, prev.aProg, parseFloat(prev.aProg) || 0)));   // 빈 칸 = 적지 않음 → 지금 값
-        } else if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
+        }
+        if (r.level <= 2 && (next.weight === undefined || next.weight === "" || !(parseInt(prev.level, 10) <= 2))) {
           next._newPhase = true;   // 단계(L1 · L2) 가중치는 기존 값 그대로 — 새 단계이거나 L3 이하에서 올라온 행은 아래에서 형제 평균으로
         }
         WbsKeep.settle(next, prev, r._paste, r._isLeaf, choice);
@@ -557,7 +564,19 @@ var WbsSheetEditor = (function () {
       const bad = v.errorCells ? "\n\n" + I18N.tf("⚠️ 확인할 칸이 {n}칸 있습니다. 읽을 수 없는 날짜 · 숫자는 지금 값을 그대로 둡니다.", { n: v.errorCells }) : "";
       const now = new Map(wbsData.map(t => [t._uid, t])), lost = wbsActualLost(this._rows.map(r => ({ t: now.get(r._uid), level: r.level, system: r.system })));
       WbsKeep.begin(this._rows.filter(r => r._paste).map(r => ({ prev: now.get(r._uid), paste: r._paste, leaf: r._isLeaf })));
-      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply(WbsKeep.choice), { ok: "반영", extra: WbsKeep.html() });
+      openConfirmDialog(`${what}\n${where}${bad}${lost.length ? "\n\n" + wbsLostText(lost) : ""}`, () => this._commitApply(WbsKeep.choice), { ok: "반영", extra: this._warnHtml() + WbsKeep.html() });
+    },
+    get _guessText() { return I18N.t("레벨 · ID 가 없어 바로 위 줄과 같은 레벨로 넣었습니다. 상위 Task 라면 레벨을 고치세요 — 그대로 두면 적힌 일자 · 가중치를 보통 Task 의 값으로 씁니다."); },
+    // 반영하기 전에 알릴 것: 짐작한 레벨 · 붙인 가중치가 어떻게 쓰이나 · 이상해 보이는 Task 가중치
+    _warnHtml() {
+      const out = [], guess = this._rows.filter(r => r._lvGuess).length, w = this._rows.filter(r => r._w), up = w.filter(r => !r._isLeaf || r.level <= 2).length;
+      if (guess) out.push(I18N.tf("⚠️ 레벨을 알 수 없는 줄 {n}줄:", { n: guess }) + " " + this._guessText);
+      if (w.length) out.push(I18N.tf("붙인 「가중치」는 소요일수에 곱하는 Task 가중치(보통 1)입니다. 최하위 Task {n}줄에만 쓰고, 상위 {m}줄에 적힌 값은 쓰지 않습니다 (단계 가중치는 프로젝트 설정).", { n: w.length - up, m: up }));
+      const next = this._build(true, WbsKeep.choice);
+      WBSEngine.sortAndAutoNumber(next, { preview: true });
+      const mine = new Set(this._rows.map(r => r._uid)), odd = [...WBSEngine.scoreIssues(next)].filter(([t]) => mine.has(t._uid));
+      if (odd.length) out.push(I18N.tf("⚠️ 이상해 보이는 Task 가중치 {n}건 — 예: {name} {w} · {why}", { n: odd.length, name: odd[0][0].name, w: WBSEngine.scoreOf(odd[0][0]), why: WbsWeight.issueText(odd[0][1]) }));
+      return out.length ? `<div class="keep-box">${out.map(x => `<div class="keep-head" data-i18n-skip>${escapeHtml(x)}</div>`).join("")}</div>` : "";
     },
     _commitApply(choice) {
       // 상위 레벨(서브시스템 · 단계)을 못 바꾸는 역할이면 서버가 저장을 거절하므로 미리 막음 (서버와 같은 규칙)
@@ -575,6 +594,7 @@ var WbsSheetEditor = (function () {
       rebuildAll();                        // 번호 · 계산 · 번호를 쓰는 다른 자료(산출물 · 회의 …) 따라감 · 화면 — WBS 표에서 고칠 때와 같은 길
       this.close();
       showToast((scope === "ALL" ? I18N.tf("✅ WBS {n}행을 반영했습니다. [저장]을 눌러야 저장됩니다.", { n }) : I18N.tf("✅ [{s}] WBS {n}행을 반영했습니다. 다른 서브시스템은 그대로입니다. [저장]을 눌러야 저장됩니다.", { s: scope, n })) + WbsKeep.note());
+      WbsWeight.scoreNotice(scope !== "ALL" ? [scope] : null);
       WbsPhaseMap.check(scope !== "ALL" ? [scope] : null);
     },
 

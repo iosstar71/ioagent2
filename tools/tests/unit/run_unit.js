@@ -346,6 +346,19 @@ function eq(name, got, want) {
   eq("delivPhaseOptions: defaults first, type phases added once", [o.slice(0, 9).join() === E.DELIV_PHASES.join(), o.includes("과제개발"), o.filter(x => x === "요구사항정의단계").length], [true, true, 1]);
 }
 
+// ---- WBSEngine: Task 가중치 점검 (엑셀에서 비율 · 일수를 복사해 온 경우) ----
+{
+  const { WBSEngine: E } = load();
+  const kinds = (ws, days) => {
+    const d = [{ id: "S-1", system: "S", level: 1 }, { id: "S-1.1", system: "S", level: 2 }].concat(ws.map((w, i) => ({ id: `S-1.1.${i + 1}`, system: "S", level: 3, isLeaf: true, weightScore: w, _effDays: days ? days[i] : 7 })));
+    const m = E.scoreIssues(d); return d.slice(2).map(t => (m.get(t) || []).map(x => x.k + (x.n || "")).join(""));
+  };
+  eq("scoreIssues: ordinary weights are fine", [kinds([1, 1, 1.5, 2, 0]), kinds([1, 3, 5]), kinds(["", "", ""])].map(x => x.join("")), ["", "", ""]);
+  eq("scoreIssues: children adding up to 100 look like percentages", kinds([30, 50, 20]), ["share", "share", "share"]);
+  eq("scoreIssues: the same as the duration", kinds([3, 4, 5], [3, 4, 5]), ["days", "days", "days"]);
+  eq("scoreIssues: far bigger than the others", kinds([1, 1, 1, 30]), ["", "", "", "bigScore30"]);
+}
+
 // ---- WBSEngine: 하위 가중치로 상위 진척 합산 ----
 {
   const { WBSEngine: E } = load();
@@ -357,6 +370,9 @@ function eq(name, got, want) {
   E.rollup(data);
   eq("rollup: weighted by child weight", [data[0].pProg, data[0].aProg], [65, 44]);
   eq("rollup: parent dates from children", [data[0].pStart, data[0].pEnd, data[0].aEnd], ["2027-01-01", "2027-02-28", ""]);
+  // 상위 일자 = 날짜가 있는 하위만으로, 하나도 없으면 빈칸 (엑셀에 적혀 온 상위 날짜 · 예전 값을 남기지 않음)
+  const dates = kids => { const d = [{ id: "S-1", system: "S", level: 1, name: "L1", pStart: "2020-01-01", pEnd: "2020-12-31", aStart: "2020-01-01", aEnd: "2020-12-31" }].concat(kids.map((k, i) => ({ id: `S-1.${i + 1}`, system: "S", level: 2, pStart: k[0], pEnd: k[1], aStart: k[2] || "" }))); E.rollup(d); return [d[0].pStart, d[0].pEnd, d[0].aStart, d[0].aEnd].join("|"); };
+  eq("rollup: only children that have a date count; none = blank parent", [dates([["", ""], ["2027-03-02", "2027-03-05", "2027-03-03"]]), dates([["", ""], ["", ""]]), dates([["2027-03-02", ""], ["", "2027-03-09"]])], ["2027-03-02|2027-03-05|2027-03-03|", "|||", "2027-03-02|2027-03-09||"]);
   // 단계(L2) 가중치가 모두 0 (빈 칸을 0 으로 올린 자료) → 상위가 0% 로 굳지 않고 계획 기간(일수) 비율로 (31일 : 28일)
   data[1].weight = 0; data[2].weight = 0;
   E.rollup(data);
@@ -901,6 +917,7 @@ async function zipPackTests() {
     AuthManager: { currentUser: { empNo: "p1" } }, AppStore: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } } };
   vm.createContext(ctx);
   vm.runInContext(JS("modules/wbs/wbs-cols.js") + ";" + JS("modules/wbs/wbs-sheet-cols.js"), ctx);
+  eq("levelOfId: depth of the number", ["2.1.3", "S-1.2", "4", "", "가나"].map(x => ctx.WbsCols.levelOfId(x)), [3, 2, 1, 0, 0]);
   const C = ctx.WbsSheetCols, show = l => l.map(x => x.k || "(" + x.as + ")").join(" "), all = ctx.WbsCols.SHEET;
   const r = C.fromHeader([["2027 사업 WBS", "", ""], ["No", "Level", "작업명", "담당", "시작일", "종료일", "산출물", "비고", "", "진척률", ""]], C.base());
   eq("column order: header row of the user's form (below a title row) sets the order; unknown · second same-meaning columns are skipped, missing fields go last",

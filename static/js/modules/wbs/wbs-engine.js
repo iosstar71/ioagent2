@@ -422,6 +422,29 @@ const WBSEngine = {
     return out;
   },
 
+  // Task 가중치(점수) 점검 — 엑셀에서 다른 뜻의 「가중치」를 복사해 온 경우 (자동 모드, 번호 · 계산이 끝난 자료로)
+  //  점수는 소요일수에 곱하는 값(보통 1)이라, 비율(%)이나 일수를 넣으면 진척률이 틀어짐
+  //  돌려줌: Map(행 → [{ k, n }]) — share: 상위 하나 아래의 합이 100 (비율로 보임) · days: 소요일수와 같은 값 (두 번 곱해짐) · bigScore: 그 서브시스템 가운데값의 n 배
+  scoreIssues(data) {
+    const out = new Map(), rows = (data || []).filter(Boolean), leaf = t => t.isLeaf && (parseInt(t.level, 10) || 1) > 2;
+    if (this.weightMode() === "MANUAL") return out;
+    const add = (t, x) => { if (!out.has(t)) out.set(t, [x]); }, days = t => t._effDays || this.taskDays(t), bySys = new Map();
+    const desc = this.descendants(rows);
+    rows.forEach(p => {
+      const kids = (desc.get(String(p.id)) || []).filter(leaf), ws = kids.map(t => this.scoreOf(t));
+      if (kids.length < 2 || Math.max(...ws) < 5 || ws.filter(w => w === 1).length * 2 >= ws.length) return;
+      if (Math.abs(ws.reduce((a, b) => a + b, 0) - 100) <= 0.5) kids.forEach(t => add(t, { k: "share" }));
+    });
+    rows.filter(leaf).forEach(t => { const s = String(t.system || "").trim(); if (!bySys.has(s)) bySys.set(s, []); bySys.get(s).push(t); });
+    bySys.forEach(list => {
+      const odd = list.filter(t => this.scoreOf(t) > 1), same = odd.filter(t => this.scoreOf(t) === days(t));
+      if (same.length >= 3 && same.length >= odd.length * 0.8) same.forEach(t => add(t, { k: "days" }));
+      const pos = list.map(t => this.scoreOf(t)).filter(w => w > 0).sort((a, b) => a - b), med = pos[Math.floor((pos.length - 1) / 2)];
+      if (med > 0) list.forEach(t => { if (this.scoreOf(t) > med * 5) add(t, { k: "bigScore", n: Math.round(this.scoreOf(t) / med) }); });
+    });
+    return out;
+  },
+
   rollup(data) {
     const desc = this.descendants(data);
     const under = item => desc.get(String(item.id)) || [];
@@ -460,9 +483,10 @@ const WBSEngine = {
             const aStarts = children.map(c => c.aStart).filter(Boolean).sort();
             const aEnds = children.map(c => c.aEnd).filter(Boolean).sort();
 
-            if (pStarts.length > 0) item.pStart = pStarts[0];
-            if (pEnds.length > 0) item.pEnd = pEnds[pEnds.length - 1];
-            if (aStarts.length > 0) item.aStart = aStarts[0];
+            // 상위 일자 = 날짜가 있는 하위만으로. 하나도 없으면 상위도 빈칸 (엑셀에 적혀 온 값 · 예전 값을 남기지 않음)
+            item.pStart = pStarts[0] || "";
+            item.pEnd = pEnds[pEnds.length - 1] || "";
+            item.aStart = aStarts[0] || "";
             const allCompleted = children.every(c => c.aProg >= 100 && c.aEnd);
             if (allCompleted && aEnds.length > 0) item.aEnd = aEnds[aEnds.length - 1];
             else item.aEnd = "";

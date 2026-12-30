@@ -264,7 +264,6 @@ var UiH = {
     onDomainFilterChanged(domainId, subsysId);
     this._after([renderFn]);
   },
-  rebuildToast(msg) { rebuildAll(); showToast(msg); },
   meetingDiscard() {
     MeetingManager.discardDraft();
     MeetingManager.render();

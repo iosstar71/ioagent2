@@ -172,11 +172,11 @@ Object.assign(WBSEngine, {
     plan.forEach(x => { x.row.weight = x.want; });
     return plan.length;
   },
-  // 맞추기 전 · 뒤의 전체 진척률 (계획 · 실적) — 자료를 고치지 않고 사본으로 셈. plan = phaseWeightPlan 들을 이은 목록
+  // 맞추기 전 · 뒤의 전체 진척률 (계획 · 실적) — 자료를 고치지 않고 사본으로 셈. plan = [{ row, want, key }] (key 없으면 단계 가중치 weight, "weightScore" = Task 가중치)
   phasePlanTotals(data, plan) {
-    const want = new Map((plan || []).map(x => [x.row, x.want]));
+    const want = new Map((plan || []).map(x => [x.row, { [x.key || "weight"]: x.want }]));
     const run = apply => {
-      const copy = (data || []).filter(Boolean).map(t => Object.assign({}, t, apply && want.has(t) ? { weight: want.get(t) } : {}));
+      const copy = (data || []).filter(Boolean).map(t => Object.assign({}, t, apply && want.has(t) ? want.get(t) : {}));
       this.markLeafNodes(copy);
       this.calculatePlanProgress(copy, (this._cfg() || {}).reportDate || "");
       this.rollup(copy);

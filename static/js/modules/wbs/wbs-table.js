@@ -155,7 +155,7 @@ function wbsRowHtmlRaw(row, idx, ctx) {
         }
         if (isLeaf) {
           const sc = WBSEngine.scoreOf(row);
-          return `<input type="number" min="0" step="0.25" value="${sc.toFixed(2)}" class="wbs-in-w wbs-in-score" title="최하위 Task 가중치 (기본 1.00 · 0.25 단위 · 제외 0.00)" data-change="WbsWeight.setScore" data-change-args="${UiEvents.args(idx, "$value")}">`;
+          return `<input type="number" min="0" step="0.25" value="${sc.toFixed(2)}" class="wbs-in-w wbs-in-score${wWarn.has(row) ? " weight-warn" : ""}" title="${wWarn.has(row) ? escapeAttr(wWarn.get(row)) : "최하위 Task 가중치 (기본 1.00 · 0.25 단위 · 제외 0.00)"}" data-change="WbsWeight.setScore" data-change-args="${UiEvents.args(idx, "$value")}">`;
         }
         const sumW = typeof row._sumWeight === "number" ? row._sumWeight : 0;
         return `<span class="wbs-sum-w" title="하위 Task 가중치 합계">${sumW.toFixed(2)}</span>`;

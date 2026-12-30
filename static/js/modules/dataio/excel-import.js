@@ -228,7 +228,7 @@ Object.assign(ExcelSync, {
       const sys = String(raw.system || "").trim();
       if (!name && !sys) return null;
 
-      const level = WbsCols.level(raw.level) || 1, num = NumUtil.or.bind(NumUtil);
+      const level = WbsCols.level(raw.level) || WbsCols.levelOfId(raw.id) || 1, num = NumUtil.or.bind(NumUtil);
 
       return {
         id: String(raw.id || "").trim(),
@@ -422,6 +422,7 @@ Object.assign(ExcelSync, {
 • 반영 건수: ${kinds.filter(k => sub[k].length).map(k => `${DataSets.io(k).label} ${sub[k].length}건`).join(", ")}
 • 백업 JSON 생성: ${backupFilename}`
       );
+      WbsWeight.scoreNotice([targetSys]);
     } catch (err) {
       console.error("서브시스템 엑셀 업로드 오류:", err);
       showToast("서브시스템 엑셀 업로드 중 오류 발생: " + err.message);
@@ -511,6 +512,7 @@ Object.assign(ExcelSync, {
       if (!opts.silent) showToast(
         I18N.t("엑셀 파일로부터 성공적으로 데이터를 로드했습니다.") + "\n(" + kinds.filter(k => bucket[k].length).map(k => `${DataSets.io(k).label}: ${bucket[k].length}건`).join(", ") + ")"
       );
+      if (!opts.silent && !opts.noRebuild) WbsWeight.scoreNotice();
     } catch (err) {
       console.error("엑셀 통합 파일 로드 오류:", err);
       showToast("엑셀 파일 처리 중 오류가 발생했습니다: " + err.message);

@@ -55,6 +55,15 @@ const RULES = {
       if (!Number.isFinite(p) || !Number.isFinite(+a[i].pProg)) return `${a[i].id} not a number`;
     }
   },
+  "WBS: a parent's dates are the earliest and latest of its dated children, blank when none has a date"(r, ctx) {
+    const src = makeWbs(r, ctx), blank = r.int(3) === 0;
+    src.forEach(t => { if (blank) t.pStart = t.pEnd = ""; });
+    const a = calc(ctx, src);
+    for (let i = 0; i < a.length; i++) {
+      const kids = childrenOf(a, i).filter(t => t.isLeaf), s = kids.map(t => t.pStart).filter(Boolean).sort(), e = kids.map(t => t.pEnd).filter(Boolean).sort();
+      if (kids.length && (a[i].pStart !== (s[0] || "") || a[i].pEnd !== (e.pop() || ""))) return `${a[i].id} ${a[i].pStart}~${a[i].pEnd}`;
+    }
+  },
   "status: done is never delayed; past the end date and not done is always delayed; the end date itself is not late when the day before was on plan"(r, ctx) {
     const a = calc(ctx, makeWbs(r, ctx)), D = ctx.projectConfig.reportDate;
     for (const t of a.filter(x => x.isLeaf)) {

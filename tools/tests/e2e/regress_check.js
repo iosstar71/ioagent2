@@ -693,6 +693,27 @@ module.exports = async () => {
     [p[0].weight, p[1].weight] = a; WbsWeight.linkPhases([n]); rebuildAll();
     if (!flagged || !same || !opened || !closed || !preview || after === w || L2() !== w) return { flagged, same, opened, closed, preview, tot, was, now, w, after, end: L2() };
   });
+  await T("dates and weights pasted from Excel: parents follow their dated children, odd Task weights are reported and set to 1.00 only by the button", async () => {
+    const w0 = cp(wbsData), oc = window.openConfirmDialog, E = WbsSheetEditor, s = subsystemsMeta.find(m => wbsData.some(t => t.system === m.name && t.level === 2)).name, W = WbsWeight, of = n => wbsData.find(t => t.system === s && t.name === n);
+    let extra = "";
+    window.openConfirmDialog = (m, f, o) => { extra = (o && o.extra) || ""; f(); };
+    try {
+      E.open(s);
+      E.applyPaste(E._rows.length, 0, [["레벨", "Task", "가중치", "계획 시작", "계획 종료"], ["2", "ZZ단계", "20", "2027-01-01", "2027-12-31"], ["3", "ZZ묶음", "", "2027-01-01", "2027-12-31"], ["4", "ZZ1", "30", "2027-04-01", "2027-04-10"], ["4", "ZZ2", "70", "", ""],
+        ["3", "ZZ빈묶음", "", "2027-01-01", "2027-12-31"], ["4", "ZZ3", "", "", ""], ["", "ZZ짐작", "", "", ""], ["2", "ZZ홀로", "", "", ""]]);
+      E.tidy(); E.apply();
+      const d = n => of(n).pStart + "~" + of(n).pEnd, a = [d("ZZ단계"), d("ZZ묶음"), d("ZZ빈묶음")].join(), warned = extra.includes("짐작") || extra.includes("1줄"), odd = WBSEngine.scoreIssues(wbsData);
+      const lone = of("ZZ홀로").weight > 0, found = odd.has(of("ZZ1")) && odd.has(of("ZZ2")), badge = W.issueCount(x => x === s) >= 2;
+      W.recalc(); const kept = of("ZZ1").weightScore === 30;
+      W.tidy(); const box = document.getElementById("wbsWeightToolsModal"), noOk = !box.textContent.includes("이상한 값을 찾지 못했습니다") && !box.textContent.includes("모두 프로젝트 설정과 같습니다");
+      const plan = WBSEngine.phasePlanTotals(wbsData, W.scorePlan(W._scope()).plan).after; box.querySelector('[data-wwt="score"]').click();
+      const now = WBSEngine.projectTotals(), fixed = of("ZZ1").weightScore === 1 && !WBSEngine.scoreIssues(wbsData).size && plan.plan === now.plan && plan.actual === now.actual;
+      if (a !== "2027-04-01~2027-04-10,2027-04-01~2027-04-10,~" || !warned || !lone || !found || !badge || !kept || !noOk || !fixed) return { a, warned, lone, found, badge, kept, noOk, fixed, extra };
+    } finally {
+      window.openConfirmDialog = oc; document.getElementById("wbsWeightToolsModal")?.remove(); document.getElementById("wbsPhaseMapModal")?.remove();
+      wbsData = w0; DataRegistry.set("wbsData", w0); rebuildAll();
+    }
+  });
   await T("deleting a Task does not turn a weekly report nobody touched into an unsaved one", () => {
     const W = WeeklyReportManager, was = [W.currentWeekReport, W._draftBase, W.selectedWeek, W.scope, W.scopeValue];
     const wk = W.findWeekForDate(projectConfig.reportDate); W.currentWeekReport = W.buildReport(wk, "ALL", ""); W._draftBase = W._canon(W.currentWeekReport);

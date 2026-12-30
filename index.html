@@ -559,7 +559,7 @@
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-up" data-click="DataIO.pick" data-click-args='["wbs"]' title="같은 양식의 엑셀을 이 화면의 서브시스템 조회 범위에 반영합니다 (반영 전 확인 · 자동 백업)">📤 엑셀 업로드 (WBS)</button>
           <button class="btn btn-primary btn-sm" data-click="addNewRow">+ Task 추가</button>
-          <button class="btn btn-sm" data-btn="refresh" data-click="UiH.rebuildToast" data-click-args='["WBS 재정렬, 기간검증 및 롤업이 완료되었습니다."]'>📐 다시 계산</button>
+          <button class="btn btn-sm" data-btn="refresh" data-click="WbsWeight.recalc" title="번호 · 상위 일자(날짜가 있는 하위만으로) · 진척률 · 보정가중치를 다시 계산합니다">📐 다시 계산</button>
         </div>
       </div>
 

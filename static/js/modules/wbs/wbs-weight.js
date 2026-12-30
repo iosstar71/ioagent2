@@ -77,7 +77,7 @@ var WbsWeight = {
                     : `⚠️ 가중치 오류: [${g.sys}] L1 합 ${g.sum} ≠ ${this.ROOT_TOTAL}`;
       g.kids.forEach(j => m.set(data[j], msg));
     });
-    this.phaseIssues(data).forEach((list, t) => m.set(t, (m.has(t) ? m.get(t) + " · " : "") + this.issueText(list)));
+    [this.phaseIssues(data), WBSEngine.scoreIssues(data)].forEach(x => x.forEach((list, t) => m.set(t, (m.has(t) ? m.get(t) + " · " : "") + this.issueText(list))));
     return m;
   },
   // 단계(L1 · L2) 가중치 점검 (자동 모드 — 수동 모드는 위의 합 검사) → Map(행 → 목록)
@@ -90,6 +90,9 @@ var WbsWeight = {
       : x.k === "allZero" ? I18N.t("⚠️ 단계 가중치가 모두 0 — 계획 기간 비율로 나눕니다")
       : x.k === "big" ? I18N.tf("⚠️ 다른 단계보다 {n}배 큼", { n: x.n })
       : x.k === "type" ? I18N.tf("⚠️ 유형 설정의 단계 가중치({n})와 다름 — [⚖️ 가중치 맞추기]로 맞춤", { n: x.w })
+      : x.k === "share" ? I18N.t("⚠️ 합이 100 — 비율(%)로 보임 (Task 가중치는 소요일수에 곱하는 값)")
+      : x.k === "days" ? I18N.t("⚠️ 소요일수와 같음 — 일수가 두 번 곱해짐")
+      : x.k === "bigScore" ? I18N.tf("⚠️ 다른 Task 보다 {n}배 큼", { n: x.n })
       : I18N.tf("⚠️ 단계 {n}개 — 서브시스템 유형의 단계는 {m}개", { n: x.n, m: x.m })).join(" · ");
   },
   // 새 단계(L1 · L2) 행의 가중치: 같은 서브시스템 · 같은 레벨 형제의 평균 (없으면 1)
@@ -373,10 +376,32 @@ var WbsWeight = {
   renderBadge(inScope) {
     const el = document.getElementById("wbsWeightErrChip");
     if (!el) return;
-    let c = this.check(wbsData).groups.filter(g => !inScope || inScope(g.sys)).length;
-    this.phaseIssues(wbsData).forEach((l, t) => { if (!inScope || inScope(this._sys(t))) c++; });
+    const c = this.issueCount(inScope);
     el.style.display = c ? "inline-flex" : "none";
     el.textContent = `가중치 ${c}건`;
+  },
+  // 확인할 가중치 건수: 합이 다른 묶음(수동) · 단계 가중치 · Task 가중치
+  issueCount(inScope) {
+    const has = s => !inScope || inScope(s);
+    return this.check(wbsData).groups.filter(g => has(g.sys)).length + [...this.phaseIssues(wbsData).keys(), ...WBSEngine.scoreIssues(wbsData).keys()].filter(t => has(this._sys(t))).length;
+  },
+  // [📐 다시 계산]: 번호 · 상위 일자 · 진척률 · 보정가중치. 가중치 값 자체는 바꾸지 않고, 확인할 것이 있으면 알림
+  recalc() {
+    rebuildAll();
+    const sc = this._scope(), n = this.issueCount(s => sc.has(s));
+    if (n) return showToast(I18N.tf("📐 다시 계산했습니다. 확인할 가중치가 {n}건 있습니다 — [⚖️ 가중치 맞추기]에서 바뀔 값을 보고 맞추세요.", { n }), "warning");
+    showToast(I18N.t("📐 번호 · 상위 일자 · 진척률 · 보정가중치를 다시 계산했습니다."));
+  },
+  // 붙여넣기 · 엑셀 올리기 뒤: 이상해 보이는 Task 가중치가 있으면 알림
+  scoreNotice(systems) {
+    const n = [...WBSEngine.scoreIssues(wbsData).keys()].filter(t => !systems || systems.includes(this._sys(t))).length;
+    if (n) showToast(I18N.tf("⚠️ 이상해 보이는 Task 가중치가 {n}건 있습니다 — [⚖️ 가중치 맞추기]에서 확인하세요.", { n }), "warning");
+  },
+  // Task 가중치 점검에 걸린 줄 → 고칠 수 있는 것은 1.00 으로 바꿀 목록
+  scorePlan(sc) {
+    const plan = [], blocked = [];
+    WBSEngine.scoreIssues(wbsData).forEach((list, t) => { if (sc.has(t.system)) (Permission.canEditPlan(t) && MergeTable.holds(t.system) ? plan : blocked).push({ row: t, key: "weightScore", want: 1, now: WBSEngine.scoreOf(t), list }); });
+    return { plan, blocked };
   },
   // [⚖️ 가중치 맞추기] 창 (자동 보정 모드 — 수동 모드는 runFix): 위 = 단계 가중치를 설정에 맞추기(바뀔 값 → 누르면 바뀜), 아래 접힘 = 단계 연결 · Task 가중치 도구
   openTools(minDays) {
@@ -390,7 +415,7 @@ var WbsWeight = {
     modal.innerHTML = `
       <div class="wwt-dialog" role="dialog" aria-modal="true">
         <div class="wwt-head"><b class="wwt-title">${escapeHtml(I18N.tf("⚖️ 가중치 맞추기 ({s})", { s: sc.label }))}</b><button type="button" class="btn btn-sm btn-ico" data-btn="close" data-wwt="close" title="닫기" aria-label="닫기">✕</button></div>
-        <div class="wwt-body">${this._matchHtml(sc)}${this._mapHtml(sc)}${this._taskToolsHtml(sc, threshold)}</div>
+        <div class="wwt-body">${this._matchHtml(sc)}${this._scoreHtml(sc)}${this._mapHtml(sc)}${this._taskToolsHtml(sc, threshold)}</div>
       </div>`;
     document.body.appendChild(modal);
     ButtonStandard.apply(modal);
@@ -401,6 +426,7 @@ var WbsWeight = {
     const acts = {
       close,
       match: () => { const n = this.matchPhases(sc.systems); done(n ? "" : I18N.t("바꿀 단계 가중치가 없습니다.")); },
+      score: () => { const list = this.scorePlan(sc).plan; list.forEach(x => { x.row.weightScore = x.want; }); rebuildAll(); done(I18N.tf("⚖️ Task 가중치 {n}건을 1.00으로 바꿨습니다.", { n: list.length })); this.openTools(threshold); },
       fill: () => { const n = this.fillMissingScores(leaves); done(I18N.tf("⚖️ 빈 가중치 {n}건을 1.00으로 채웠습니다.", { n })); },
       reset: () => openConfirmDialog(I18N.tf("{scope} 최하위 Task {n}건의 가중치를 모두 1.00으로 바꿉니다. 직접 정한 가중치가 사라집니다.", { scope: sc.label, n: leaves.length }), () => {
         leaves.forEach(c => { c.weightScore = 1; });
@@ -436,21 +462,43 @@ var WbsWeight = {
     this.phaseIssues(wbsData).forEach((l, t) => { if (sc.has(t.system) && l.some(x => x.k !== "type")) other++; });
     const rows = plan.map(x => `<tr><td class="u-tc" data-i18n-skip>${esc(x.sys)}</td><td data-i18n-skip>${esc(x.row.name)}</td>
       <td class="u-tr wbs-num-cell">${esc(x.now === undefined || x.now === "" ? "-" : x.now)}</td><td class="u-tc">→</td><td class="u-tr wbs-num-cell"><b>${esc(x.want)}</b></td></tr>`).join("");
-    const tot = n ? WBSEngine.phasePlanTotals(wbsData, plan) : null;
-    const fmt = v => `${v.toFixed(1)}%`;
+    const loose = this._unlinked(sc).length;   // 유형의 단계와 연결되지 않은 줄은 비교할 값이 없음 → 「같다」고 하지 않음
+    const same = blocked.length ? "" : loose ? `<span class="wwt-warn">${esc(I18N.tf("⚠️ 단계가 유형과 연결되지 않은 서브시스템 {n}개는 단계 가중치를 확인하지 못했습니다. 아래 「단계 연결」에서 맞추세요.", { n: loose }))}</span>`
+      : `<span class="wwt-ok">${esc(I18N.t("✅ 단계 가중치가 모두 프로젝트 설정과 같습니다."))}</span>`;
     return `<div class="wwt-box">
-      <div class="wwt-lead">${n ? esc(I18N.tf("WBS 의 단계 가중치 {n}건이 프로젝트 설정과 다릅니다.", { n })) : `<span class="wwt-ok">${esc(I18N.t("✅ 단계 가중치가 모두 프로젝트 설정과 같습니다."))}</span>`}</div>
+      <div class="wwt-lead">${n ? esc(I18N.tf("WBS 의 단계 가중치 {n}건이 프로젝트 설정과 다릅니다.", { n })) : same}</div>
       ${n ? `<div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th>서브시스템</th><th>단계</th><th>지금 값</th><th></th><th>바뀔 값</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <div class="wwt-total">${esc(I18N.tf("전체 진척률 — 계획 {a} → {b} · 실적 {c} → {d}", { a: fmt(tot.before.plan), b: fmt(tot.after.plan), c: fmt(tot.before.actual), d: fmt(tot.after.actual) }))}</div>` : ""}
+      ${this._totalHtml(plan)}` : ""}
       ${blocked.length ? `<div class="wwt-note wwt-warn">${esc(I18N.tf("⛔ 담당 밖이거나 체크아웃하지 않은 서브시스템의 {n}건은 맞출 수 없습니다.", { n: blocked.length }))}</div>` : ""}
       ${other ? `<div class="wwt-note">${esc(I18N.tf("그 밖의 점검 {n}건(가중치 0 · 단계 수)은 WBS 표의 ⚠️ 표시에서 확인하세요.", { n: other }))}</div>` : ""}
       <div class="wwt-note">${esc(I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다. 바뀌지 않음: Task 이름 · 일정 · 실적 · Task 가중치"))}</div>
       <div class="wwt-foot">${n ? `<button type="button" class="btn btn-sm" data-btn="save" data-wwt="match">${esc(I18N.tf("{n}건 맞추기", { n }))}</button>` : ""}<button type="button" class="btn btn-sm" data-btn="cancel" data-wwt="close">닫기</button></div>
     </div>`;
   },
+  _unlinked(sc) { return sc.systems.filter(s => wbsData.some(t => t.system === s && t.level === 2) && !WBSEngine.phaseMapState(s, wbsData).ok); },
+  _totalHtml(plan) {
+    const tot = WBSEngine.phasePlanTotals(wbsData, plan), fmt = v => `${v.toFixed(1)}%`;
+    return `<div class="wwt-total">${escapeHtml(I18N.tf("전체 진척률 — 계획 {a} → {b} · 실적 {c} → {d}", { a: fmt(tot.before.plan), b: fmt(tot.after.plan), c: fmt(tot.before.actual), d: fmt(tot.after.actual) }))}</div>`;
+  },
+  // Task 가중치 점검: 엑셀에서 비율(%) · 일수 등이 잘못 들어온 줄 → 1.00 으로 (바뀔 진척률을 먼저 보임)
+  _scoreHtml(sc) {
+    const esc = escapeHtml, { plan, blocked } = this.scorePlan(sc), all = plan.concat(blocked), leaves = this._scopeLeaves(sc), n = plan.length;
+    const zero = leaves.filter(t => WBSEngine.scoreOf(t) === 0).length;
+    const rows = all.map(x => `<tr><td class="u-tc" data-i18n-skip>${esc(x.row.system)}</td><td data-i18n-skip>${esc(x.row.id)} ${esc(x.row.name)}</td>
+      <td class="u-tr wbs-num-cell">${x.now.toFixed(2)}</td><td>${esc(this.issueText(x.list))}</td></tr>`).join("");
+    return `<div class="wwt-box">
+      <div class="wwt-lead">${all.length ? esc(I18N.tf("이상해 보이는 Task 가중치가 {n}건 있습니다.", { n: all.length })) : `<span class="wwt-ok">${esc(I18N.tf("✅ 최하위 Task {n}건의 가중치에서 이상한 값을 찾지 못했습니다.", { n: leaves.length }))}</span>`}</div>
+      ${all.length ? `<div class="wwt-scroll"><table class="matrix-table wwt-table"><thead><tr><th>서브시스템</th><th>Task</th><th>지금 값</th><th>확인할 점</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+      ${n ? this._totalHtml(plan) : ""}
+      ${blocked.length ? `<div class="wwt-note wwt-warn">${esc(I18N.tf("⛔ 담당 밖이거나 체크아웃하지 않은 서브시스템의 {n}건은 맞출 수 없습니다.", { n: blocked.length }))}</div>` : ""}
+      ${zero ? `<div class="wwt-note">${esc(I18N.tf("가중치 0 인 Task {n}건은 진척률 계산에서 빠집니다.", { n: zero }))}</div>` : ""}
+      <div class="wwt-note">${esc(I18N.t("일부러 크게 정한 값이면 그대로 두세요. 하나씩 고치려면 WBS 표의 가중치 칸에서 고칩니다."))}</div>
+      ${n ? `<div class="wwt-foot"><button type="button" class="btn btn-sm" data-btn="save" data-wwt="score">${esc(I18N.tf("{n}건 모두 1.00으로", { n }))}</button></div>` : ""}
+    </div>`;
+  },
   // 접힘: 단계 연결 (맞지 않는 서브시스템이 있으면 펼쳐 둠)
   _mapHtml(sc) {
-    const bad = sc.systems.filter(s => wbsData.some(t => t.system === s && t.level === 2) && !WBSEngine.phaseMapState(s, wbsData).ok).length;
+    const bad = this._unlinked(sc).length;
     return `<details class="wwt-box"${bad ? " open" : ""}><summary><b>단계 연결 (L2 ↔ 유형의 표준 단계)</b> ${bad ? `<span class="wwt-bad">${escapeHtml(I18N.tf("맞지 않음 {n}", { n: bad }))}</span>` : `<span class="wwt-ok">${escapeHtml(I18N.t("문제 없음"))}</span>`}</summary>
       <div class="wwt-note">단계 가중치 · 단계 진척은 이 연결로 계산합니다. ⚠️ 표시는 연결이 맞지 않는 서브시스템 — 눌러서 고르세요.</div>
       <div class="wwt-actions">${WbsPhaseMap.summaryHtml(sc.systems)}</div></details>`;
