@@ -707,8 +707,8 @@ async function main() {
     check("WBS stage filter (top of the filters) shows only that stage's Tasks with their upper Tasks", ph.opts.startsWith("ALL,분석,설계") && ph.rows === "A 구축,설계,t3,t4,t5", JSON.stringify(ph));
     const jr = await wc.evaluate(() => {
       const st = (p, a, pEnd) => WBSEngine.getTaskStatus({ pProg: p, aProg: a, pEnd }, "2026-11-18").label;
-      const r = { gap3: st(50, 47, "2026-12-01"), gap5: st(50, 45, "2026-12-01"), overdue: st(100, 97, "2026-11-10") };
-      projectConfig.delayGap = 2; r.gap3b = st(50, 47, "2026-12-01"); delete projectConfig.delayGap;
+      const r = { gap3: st(50, 49.1, "2026-12-01"), gap5: st(50, 49, "2026-12-01"), overdue: st(100, 97, "2026-11-10") };
+      projectConfig.delayGap = 0.5; r.gap3b = st(50, 49.1, "2026-12-01"); delete projectConfig.delayGap;
       const W = (t) => WeeklyReportManager.isTaskInWeek(Object.assign({ isLeaf: true }, t), "2026-11-16", "2026-11-22");
       r.wk = [W({ pStart: "2026-11-20", pEnd: "2026-11-30" }), W({ pStart: "2026-10-01", pEnd: "2026-12-31", aStart: "2026-10-01" }), W({ pStart: "2026-12-01", pEnd: "2026-12-05" }), W({ pStart: "2026-10-01", pEnd: "2026-10-05", aEnd: "2026-10-05", aProg: 100 })].join();
       r.due = CheckList.DUE_DAYS; projectConfig.dueDays = 14; r.due2 = CheckList.DUE_DAYS; delete projectConfig.dueDays;
@@ -725,7 +725,7 @@ async function main() {
     });
     check("Weekly report: a long-overdue unfinished Task is listed this week as 지연 with days overdue",
       !!od && od.status === "지연" && /계획종료 2026-09-10/.test(od.detail) && /일 경과/.test(od.detail), JSON.stringify(od));
-    check("Status: delayed when actual trails plan by ≥ the set gap (default 5%p) or the plan end has passed; this-week list and due-days follow the settings",
+    check("Status: delayed when actual trails plan by ≥ the set gap (default 1%p) or the plan end has passed; this-week list and due-days follow the settings",
       jr.gap3 !== "지연" && jr.gap5 === "지연" && jr.overdue === "지연" && jr.gap3b === "지연" && jr.wk === "true,true,false,false" && jr.due === 7 && jr.due2 === 14, JSON.stringify(jr));
     // 메뉴 · 첫 화면 · 영어 화면 · VOC 구분 · 샘플 프로젝트
     console.log("\n[Menus, English UI, VOC type, sample project]");

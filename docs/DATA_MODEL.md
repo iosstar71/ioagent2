@@ -50,7 +50,7 @@
 | `weekNumbering` | 주차 표시 `{ basis: ANNUAL·PROJECT, multiYear: PREFIX·CONTINUE, format }` |
 | `progressBasis` | 계획 진척률 산정 `CALENDAR` · `BUSINESS` |
 | `progressMgmt` | 전체 진척률에 PMO(사업관리) 서브시스템을 넣을지 (기본 false = 제외, `WBSEngine.leftOut` · `sysShares`) |
-| `delayGap` · `dueDays` | 지연 판정 차이(%p) · 마감 임박 일수 |
+| `delayGap` · `dueDays` | 지연 판정 차이(%p, 없으면 1) · 마감 임박 일수(없으면 7) |
 | `holidays` | 공휴일 · 비작업일 목록 |
 | `domains` | 도메인 이름 목록 (최대 12 — `DOMAIN_MAX`) |
 | `maxDeliverableRounds` | 산출물 제출 차수 (1~4) |
@@ -155,7 +155,7 @@
 ## 4-1. 저장 모양 (두 판 같은 단위 — 파티션, 0.9.28)
 
 자료 묶음 정의의 `part`(서브시스템 · 행 ID · 사번)로 나눈 **파티션 하나가 저장 한 단위**. 저장은 바뀐 파티션만 씀 — 화면 · 파일 모양은 그대로.
-묶음 정의의 `copyDrop` 은 프로젝트를 복사해 만들 때 가져가지 않는 칸(기준선 · 이름 · 기간 · 약칭 …) — 화면과 서버가 같은 정의를 읽음. 계산용 칸 `_dueProg`(종료일 당일은 전날까지의 계획 — 지연 판정용)는 `volatile`: 열 때마다 다시 계산하고, 바뀌어도 고친 것으로 보지 않음.
+묶음 정의의 `copyDrop` 은 프로젝트를 복사해 만들 때 가져가지 않는 칸(기준선 · 이름 · 기간 · 약칭 …) — 화면과 서버가 같은 정의를 읽음. 계산으로 나오는 칸 `pProg` · `status` 는 `volatile`: 열 때마다 다시 계산하고, 바뀌어도 고친 것으로 보지 않음.
 
 | 판 | 저장 위치 | 모양 |
 |---|---|---|

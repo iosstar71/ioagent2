@@ -298,24 +298,23 @@ const WBSEngine = {
   // 계획 진척률 계산
   //  - basis "CALENDAR": 주말·공휴일 포함 달력 일수 기준 (기본)
   //  - basis "BUSINESS": 주말·공휴일 제외 영업일 기준 ([기준정보 > 휴일정보]에서 선택 후 [적용])
-  //  계획 종료일 당일의 계획은 100% 이지만, 그날 안에 끝내면 되므로 지연 판정에는 전날까지의 계획(_dueProg)을 씀 (시작도 안 했으면 당일에 지연)
+  //  계획 · 실적 모두 그날 마감 기준: 시작일도 하루로 셈 (월 ~ 금 5일이면 월요일 20% … 금요일 100%, 하루짜리는 그날 100%)
   calculatePlanProgress(data, reportDateStr, opts) {
     const cfg = this._cfg();
     const basis = (opts && opts.basis) || cfg.progressBasis || "CALENDAR";
     const holidaySet = new Set(((opts && opts.holidays) || cfg.holidays || []).map(h => h.date));
     data.forEach(task => {
       if (!task.isLeaf) return;
-      const p = this.planRaw(task, reportDateStr, basis, holidaySet), due = task.pEnd && task.pEnd === reportDateStr ? this.planRaw(task, this.addDays(reportDateStr, -1), basis, holidaySet) : p;
+      const p = this.planRaw(task, reportDateStr, basis, holidaySet);
       task.pProg = this.roundProg(p);
-      task._dueProg = this.roundProg(due);
-      this._raw.set(task, { pProg: p, _dueProg: due });
+      this._raw.set(task, { pProg: p });
     });
   },
-  // 반올림하기 전 진척률 (행 → { pProg, aProg, _dueProg }) — 위로 합칠 때는 이 값으로. 단계마다 반올림하면 막 시작한 긴 일정이 0% 로 깎임
+  // 반올림하기 전 진척률 (행 → { pProg, aProg }) — 위로 합칠 때는 이 값으로. 단계마다 반올림하면 막 시작한 긴 일정이 0% 로 깎임
   //  행에 적지 않아 저장 자료에 들어가지 않고, 행의 값이 그 뒤에 바뀌었으면 행의 값을 씀
   _raw: new WeakMap(),
   rawOf(t, k) {
-    const shown = k === "_dueProg" ? t._dueProg ?? t.pProg : t[k], v = (this._raw.get(t) || {})[k];
+    const shown = t[k], v = (this._raw.get(t) || {})[k];
     return v !== undefined && this.roundProg(v) === shown ? v : parseFloat(shown) || 0;
   },
   // 최하위 Task 하나의 그날 계획 진척률 (반올림 전)
@@ -324,9 +323,7 @@ const WBSEngine = {
     const start = DayUtil.day(task.pStart), end = DayUtil.day(task.pEnd), rep = DayUtil.day(dateStr);
     if (rep < start) return 0;
     if (rep >= end) return 100;
-    const business = basis === "BUSINESS", days = (x, y) => Math.round((y.getTime() - x.getTime()) / 86400000);   // 서머타임이 있는 곳도 하루 = 1
-    const total = business ? this.countBusinessDays(task.pStart, task.pEnd, holidaySet) : Math.max(1, days(start, end));
-    const elapsed = business ? this.countBusinessDays(task.pStart, dateStr, holidaySet) : Math.max(0, days(start, rep));
+    const total = this.dayCount(task.pStart, task.pEnd, basis, holidaySet), elapsed = this.dayCount(task.pStart, dateStr, basis, holidaySet);
     return total > 0 ? elapsed / total * 100 : 0;
   },
   // 진척률 반올림(소수 첫째 자리) — 하나라도 덜 끝났으면 99.96% 도 99.9 (100% = 완료 로 읽는 곳이 많아 반올림으로 완료가 되지 않게)
@@ -339,17 +336,15 @@ const WBSEngine = {
     return cfg.wbsWeightMode === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
   },
 
+  // 시작일 · 종료일을 모두 하루로 센 일수 — 소요일수와 계획 진척률이 같은 셈법을 씀
+  dayCount(from, to, basis, holidaySet) {
+    if (basis === "BUSINESS") return this.countBusinessDays(from, this.addDays(to, 1), holidaySet);
+    return Math.round((DayUtil.day(to).getTime() - DayUtil.day(from).getTime()) / 86400000) + 1;   // 서머타임이 있는 곳도 하루 = 1
+  },
   taskDays(task, basis, holidaySet) {
     if (!task || !task.pStart || !task.pEnd) return 1;
     const cfg = this._cfg();
-    const b = basis || cfg.progressBasis || "CALENDAR";
-    if (b === "BUSINESS") {
-      const hSet = holidaySet || new Set((cfg.holidays || []).map(h => h.date));
-      return Math.max(1, this.countBusinessDays(task.pStart, this.addDays(task.pEnd, 1), hSet));   // 종료일도 일하는 날 (달력 기준과 같음)
-    }
-    const s = DayUtil.day(task.pStart), e = DayUtil.day(task.pEnd);
-    if (isNaN(s.getTime()) || isNaN(e.getTime())) return 1;
-    return Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
+    return Math.max(1, this.dayCount(task.pStart, task.pEnd, basis || cfg.progressBasis || "CALENDAR", holidaySet || new Set((cfg.holidays || []).map(h => h.date))) || 1);
   },
 
   // 최하위 Task 숫자 가중치 점수 (미입력 시 기본 1, 0은 제외)
@@ -511,7 +506,7 @@ const WBSEngine = {
             }
             const wf = (idx) => totalW > 0 ? ws[idx] / totalW : 0;
             const raw = {};
-            ["pProg", "_dueProg", "aProg"].forEach(k => { raw[k] = children.reduce((acc, c, idx) => acc + this.rawOf(c, k) * wf(idx), 0); });
+            ["pProg", "aProg"].forEach(k => { raw[k] = children.reduce((acc, c, idx) => acc + this.rawOf(c, k) * wf(idx), 0); });
             Object.keys(raw).forEach(k => { item[k] = this.roundProg(raw[k]); });
             this._raw.set(item, raw);
           }
@@ -627,25 +622,24 @@ const WBSEngine = {
   },
 
   // 판정 기준값 ([기준정보 > 휴일 · 진척 기준 > 판정 기준])
-  DELAY_GAP_DEFAULT: 5,
+  DELAY_GAP_DEFAULT: 1,   // 눈에 보이는 차이(100 과 99)는 지연, 소수점 아래 차이는 지연 아님 (2026-12-30 사용자)
   DUE_DAYS_DEFAULT: 7,
   delayGap() { const v = parseFloat(this._cfg().delayGap); return isNaN(v) || v < 0 ? this.DELAY_GAP_DEFAULT : v; },
   dueDays() { const v = parseInt(this._cfg().dueDays, 10); return isNaN(v) || v < 1 ? this.DUE_DAYS_DEFAULT : v; },
 
   // 과업 상태 판정
+  //  우선순위: 계획 · 실적 퍼센트가 먼저, 날짜는 보조 (2026-12-30 사용자)
   //  - 완료  : 실적 100%
-  //  - 지연  : 계획 진척률보다 실적이 지연 기준(기본 5%p · 0 이면 조금이라도) 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료
-  //            (계획종료일 당일은 전날까지의 계획과 견줌 — _dueProg. 그날까지 시작도 안 했으면 지연)
-  //  - 진행: 실적이 있거나 실적시작일이 기준일 이전
-  //  - 대기: 그 외
+  //  - 지연  : 화면에 보이는 계획보다 실적이 지연 기준(기본 1%p · 0 이면 조금이라도) 이상 적음. 보조: 계획 종료일이 지났는데 100% 가 아님
+  //  - 진행  : 실적이 0 보다 큼. 보조: 계획 시작일이 됨
+  //  - 진행전: 그 외 (실제 시작일을 적었어도 실적이 0 이면 진행으로 보지 않음)
   getTaskStatus(task, reportDateStr) {
     const aProg = parseFloat(task.aProg) || 0;
-    const behind = Math.round(((parseFloat(task._dueProg ?? task.pProg) || 0) - aProg) * 10) / 10;   // 화면에 보이는 값의 차이 그대로 (45.3 − 40.3 = 5)
+    const behind = Math.round(((parseFloat(task.pProg) || 0) - aProg) * 10) / 10;   // 화면에 보이는 값의 차이 그대로 (45.3 − 40.3 = 5)
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
-    const started = aProg > 0 || !!(task.aStart && task.aStart <= reportDateStr);
-    const over = !!(task.pEnd && reportDateStr) && (task.pEnd < reportDateStr || (task.pEnd === reportDateStr && !started));
+    const over = !!(task.pEnd && reportDateStr && task.pEnd < reportDateStr);
     if ((behind > 0 && behind >= this.delayGap()) || over) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
-    if (started) return { code: "progress", label: "진행", cssClass: "tag-progress" };
+    if (Metrics.taskStarted(task) || (task.pStart && reportDateStr && task.pStart <= reportDateStr)) return { code: "progress", label: "진행", cssClass: "tag-progress" };
     return { code: "ready", label: "진행전", cssClass: "tag-ready" };
   },
 

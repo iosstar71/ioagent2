@@ -383,10 +383,10 @@ module.exports = async () => {
     gantt(); const a = [line(), slip()]; BaselineUI.pickGantt("last"); const b = [line(), slip()], kept = [t.bEnd, projectConfig.baselineCompare || "first"].join() === [first, "first"].join(); BaselineUI.pickGantt("first"); const c = [line(), slip()];
     t.aStart = t.pStart; t.aProg = 40; t.aEnd = ""; const act = document.getElementById("ganttActShow"), off = act.checked, aline = () => gRow(t).querySelector(".gantt-aline");
     projectConfig.reportDate = DayUtil.addDays(t.pStart, 3); gantt(); const none = !aline(); act.checked = true; gantt(); const ing = GanttRenderer.actualSpan(t, projectConfig.reportDate).join(), drawn = !!aline() && !aline().classList.contains("done");
-    t.aProg = 100; t.aEnd = DayUtil.addDays(t.pStart, 5); gantt(); const fin = GanttRenderer.actualSpan(t, projectConfig.reportDate).join(), end = aline().classList.contains("done"); t.aStart = ""; gantt(); const no = !aline();
+    t.aProg = 100; t.aEnd = DayUtil.addDays(t.pStart, 5); gantt(); const zero = GanttRenderer.actualSpan(Object.assign({}, t, { aProg: 0, aEnd: "" }), projectConfig.reportDate), fin = GanttRenderer.actualSpan(t, projectConfig.reportDate).join(), end = aline().classList.contains("done"); t.aStart = ""; gantt(); const no = !aline();
     const want = [t.pStart, DayUtil.addDays(t.pStart, 3), false].join(), wantF = [t.pStart, DayUtil.addDays(t.pStart, 5), true].join();
     act.checked = false; BaselineUI._pick = null; Object.keys(projectConfig).forEach(k => delete projectConfig[k]); Object.assign(projectConfig, cfgWas); gantt();
-    if (!a[1] || b[1] || a[0] === b[0] || c.join() !== a.join() || !kept || off || !none || ing !== want || !drawn || fin !== wantF || !end || !no) return { a, b, c, kept, off, none, ing, want, drawn, fin, wantF, end, no };
+    if (!a[1] || b[1] || a[0] === b[0] || c.join() !== a.join() || !kept || off || !none || ing !== want || !drawn || zero || fin !== wantF || !end || !no) return { a, b, c, kept, off, none, ing, want, drawn, fin, wantF, end, no };
   });
   await W("Gantt: every bar starts inside the month · quarter · week it belongs to", () => {
     const bad = []; ["QUARTER", "MONTH", "WEEK"].forEach(u => { gantt({ ganttScaleFilter: u }); const cs = gCols(); wbsData.filter(t => t.pStart && t.pEnd > t.pStart).forEach(t => { const x = px(gRow(t).querySelector(".gantt-pbar"), "left"), c = cs.find(k => t.pStart >= k.a && t.pStart <= k.b); if (x < c.x - 1 || x >= c.x + c.w) bad.push([u, t.id, t.pStart, x, c.x]); }); });

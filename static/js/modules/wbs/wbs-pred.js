@@ -41,7 +41,7 @@ Object.assign(WBSEngine, {
       const reasons = [];
       if (!done) {
         const pDone = (parseFloat(p.aProg) || 0) >= 100;
-        const pStarted = (parseFloat(p.aProg) || 0) > 0 || !!(p.aStart && (!reportDateStr || p.aStart <= reportDateStr));
+        const pStarted = Metrics.taskStarted(p);
         if (!pDone && this.getTaskStatus(p, reportDateStr).code === "delayed") reasons.push("delayed");
         if (!task.predOk) {
           const lagged = d => (d ? this.addDays(d, rel.lag) : "");
@@ -50,8 +50,7 @@ Object.assign(WBSEngine, {
             : p.pEnd && task.pStart && task.pStart <= lagged(p.pEnd);
           if (over) reasons.push("overlap");
         }
-        const tStarted = task.aStart && (!reportDateStr || task.aStart <= reportDateStr);
-        if (tStarted && (rel.type === "FS" ? !pDone : rel.type === "SS" ? !pStarted : false)) reasons.push("started");
+        if (Metrics.taskStarted(task) && (rel.type === "FS" ? !pDone : rel.type === "SS" ? !pStarted : false)) reasons.push("started");
       }
       return { id, type: rel.type, lag: rel.lag, task: p, reasons };
     });
@@ -94,7 +93,7 @@ Object.assign(WBSEngine, {
     const byId = this.idMap(data);
     const diff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 86400000);
     const done = t => (parseFloat(t.aProg) || 0) >= 100;
-    const started = t => (parseFloat(t.aProg) || 0) > 0 || !!(t.aStart && (!ref || t.aStart <= ref));
+    const started = t => Metrics.taskStarted(t);
     const rank = { delayed: 0, notStarted: 1, chain: 2, started: 3, soon: 4 };
     const rows = [];
     (data || []).forEach(t => {

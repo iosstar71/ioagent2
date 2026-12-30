@@ -63,6 +63,8 @@ var Metrics = {
   delivWaiting(d) { return this.DELIV_DONE.indexOf(d.status) === -1 && !d.doneDate; },
   // Task 가 끝난 날 — 완료는 실적 100% 하나로 판정 (100% 가 아니면 실제 종료일이 적혀 있어도 "", 100% 인데 종료일이 비면 계획 종료일)
   taskDoneDay(t) { return (parseFloat(t && t.aProg) || 0) >= 100 ? String(t.aEnd || t.pEnd || "").trim() : ""; },
+  // 실제로 시작했나 — 실적(%)으로만 판정 (2026-12-30 사용자: 실제 시작일을 적었어도 실적이 0 이면 시작한 것이 아님)
+  taskStarted(t) { return (parseFloat(t && t.aProg) || 0) > 0; },
   DELIV_ING: ["작성중", "검토요청"],
 
   // ---- VOC 판정 · 단계 · 심각도 (화면 · 엑셀 · 상세 패널이 이 목록을 읽어 씀) ----
@@ -134,7 +136,7 @@ var Metrics = {
       const ts = by.get(req.id);
       const state = this.REQ_DONE.indexOf(req.status) !== -1 ? "done" : this.isHold(req) ? "hold" : !ts.length ? "none"
         : ts.some(t => this.reqLateTask(t, refDate)) ? "late"
-        : ts.some(t => (parseFloat(t.aProg) || 0) > 0 || t.aStart) ? "prog" : "ready";
+        : ts.some(t => WBSEngine.getTaskStatus(t, refDate).code !== "ready") ? "prog" : "ready";
       return Object.assign({ req, state, n: ts.length }, part(ts));
     });
     rows.sort((x, y) => this.REQ_STATES.indexOf(x.state) - this.REQ_STATES.indexOf(y.state));

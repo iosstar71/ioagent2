@@ -109,7 +109,7 @@ var WeeklyReportManager = {
     const doneBefore = Boolean(aE && aE < wStart);
     const condA = Boolean(task.pStart && task.pEnd && task.pStart <= wEnd && task.pEnd >= wStart && !doneBefore);
     const condB = Boolean(!aE && (task.status === "지연" || this.isOverdue(task, wStart)));
-    const condC = Boolean(task.aStart && task.aStart <= wEnd && !aE);
+    const condC = Boolean(Metrics.taskStarted(task) && task.aStart && task.aStart <= wEnd && !aE);
     const condD = Boolean(aE && aE >= wStart && aE <= wEnd);
     return condA || condB || condC || condD;
   },

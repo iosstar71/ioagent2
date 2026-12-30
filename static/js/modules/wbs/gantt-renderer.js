@@ -222,7 +222,7 @@ const GanttRenderer = {
   },
   // 실제 일정 [시작, 끝, 끝났나] — 진행 중이면 기준일까지, 시작하지 않았으면 null (끝난 날은 Metrics.taskDoneDay: 실적 100% 만)
   actualSpan(task, rep) {
-    if (!this._isIso(task.aStart)) return null;
+    if (!this._isIso(task.aStart) || !Metrics.taskStarted(task)) return null;
     const done = Metrics.taskDoneDay(task), end = done || rep || task.aStart;
     return [task.aStart, end > task.aStart ? end : task.aStart, !!done];
   },

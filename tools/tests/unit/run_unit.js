@@ -27,7 +27,7 @@ function eq(name, got, want) {
   const tree = (days, p) => { const d = [row("1", 1, 100), row("1.1", 2, 45), row("1.1.1", 3, 0), row("1.1.1.1", 4, 0, "2027-01-01", "2027-12-31", p), row("1.1.2", 3, 0), row("1.1.2.1", 4, 0, "2027-01-01", "2027-12-31"), row("1.2", 2, 55, "2027-11-01", "2027-12-31")];
     E.markLeafNodes(d); E.calculatePlanProgress(d, E.addDays("2027-01-01", days)); E.rollup(d); return d; };
   eq("rounding: started is never 0%, not started is 0%, unfinished is never 100%", [0, 0.02, 0.3, 1.44, 99.97, 100].map(v => E.roundProg(v)), [0, 0.1, 0.3, 1.4, 99.9, 100]);
-  eq("rounding: a long schedule that just began shows in phase and subsystem alike", [[0, 2, 5, 12].map(n => { const d = tree(n); return [d[1].pProg, d[0].pProg].join("/"); }).join(" ")], ["0/0 0.5/0.2 1.4/0.6 3.3/1.5"]);
+  eq("rounding: a long schedule that just began shows in phase and subsystem alike", [[0, 2, 5, 12].map(n => { const d = tree(n); return [d[1].pProg, d[0].pProg].join("/"); }).join(" ")], ["0.3/0.1 0.8/0.4 1.6/0.7 3.6/1.6"]);
   const x = tree(12, 3); eq("rounding: upper rows add unrounded values (1.5% x 45% = 0.7%)", [x[1].aProg, x[0].aProg, Math.round(E.rawOf(x[0], "aProg") * 1000) / 1000], [1.5, 0.7, 0.675]);
   x[1].aProg = 40; eq("rounding: a value changed later wins over the remembered one", E.rawOf(x[1], "aProg"), 40);
 }
@@ -424,7 +424,13 @@ function eq(name, got, want) {
   const { WBSEngine: E } = load();
   const t = [{ isLeaf: true, pStart: "2027-01-01", pEnd: "2027-01-11" }, { isLeaf: true, pStart: "2027-02-01", pEnd: "2027-02-10" }, { isLeaf: true, pStart: "2026-12-01", pEnd: "2026-12-10" }, { isLeaf: true }];
   E.calculatePlanProgress(t, "2027-01-06", { basis: "CALENDAR", holidays: [] });
-  eq("calculatePlanProgress: mid / before / after / no dates", t.map(x => x.pProg), [50, 0, 100, 0]);
+  eq("calculatePlanProgress: mid / before / after / no dates", t.map(x => x.pProg), [54.5, 0, 100, 0]);   // 6일 ÷ 11일
+  const week = (a, b, days, basis, holidays) => days.map(d => { const x = [{ isLeaf: true, pStart: a, pEnd: b }]; E.calculatePlanProgress(x, d, { basis, holidays: holidays || [] }); return x[0].pProg; });
+  const mf = ["2027-01-03", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"];
+  eq("plan: the start day counts as a day — Monday to Friday is 20 · 40 · 60 · 80 · 100 (calendar and business days), one day is 100 on that day",
+    [week("2027-01-04", "2027-01-08", mf, "CALENDAR"), week("2027-01-04", "2027-01-08", mf, "BUSINESS"), week("2027-01-04", "2027-01-04", mf.slice(0, 2), "CALENDAR")], [[0, 20, 40, 60, 80, 100, 100], [0, 20, 40, 60, 80, 100, 100], [0, 100]]);
+  eq("plan on business days: weekends and holidays add nothing (Thu ~ Tue with Monday off = 3 days)",
+    week("2027-01-07", "2027-01-12", ["2027-01-07", "2027-01-08", "2027-01-09", "2027-01-11", "2027-01-12"], "BUSINESS", [{ date: "2027-01-11" }]), [33.3, 66.7, 66.7, 66.7, 100]);
 }
 
 // ---- WBSEngine: 선행 Task 경고 ----
@@ -467,7 +473,7 @@ function eq(name, got, want) {
       { id: "2", level: 1, system: "MES", pProg: 0, aProg: 0, _ref: true }, { id: "2.1", level: 2, system: "MES", pStart: "2026-12-01", pEnd: "2027-01-01", aProg: 100, _ref: true, _refLite: true }];
     mine.forEach(t => { t.pStart = "2027-01-01"; t.pEnd = "2027-01-21"; t.aProg = 0; });
     const tot = E2.projectTotals();
-    eq("projectTotals: other subsystems' plan recomputed at the report date from _refLite rows", [tot.plan, tot.actual], [66.7, 50]);
+    eq("projectTotals: other subsystems' plan recomputed at the report date from _refLite rows", [tot.plan, tot.actual], [68.3, 50]);
   }
   // 관계 종류 · 여유일 (T5): FS 기본 · SS · FF, "1.2SS+3" 표기, 「의도한 겹침」(predOk)은 겹침 경고만 끔
   {
@@ -543,8 +549,8 @@ function eq(name, got, want) {
   const leaves = [t("R1", 1, 100, 100, "2027-01-31"), t("R2", 3, 100, 50, "2027-02-10"), t("R2", 1, 100, 100, "2027-02-01"), t("R3", 1, 50, 50, "2027-03-31"), t("R4", 1, 0, 0, "2027-04-30"),
     t("R7", 1, 0, 0, "2027-01-01"), t("", 1, 0, 0, "2027-01-01"), t("X9", 1, 0, 0, ""), t("R8", 1, 0, 0, "2027-04-30", "2027-02-20")];
   const g = M.reqProgress(reqs, leaves, "2027-03-01");
-  eq("reqProgress: one state each, late first and 'no Task' last", g.rows.map(x => x.req.id + ":" + x.state), ["R2:late", "R3:prog", "R8:prog", "R4:ready", "R6:hold", "R1:done", "R5:none"]);
-  eq("reqProgress: late = the WBS delay (5%p behind counts before the due day, 4%p does not)", M.reqProgress(reqs, [t("R3", 1, 50, 45, "2027-03-31"), t("R5", 1, 50, 46, "2027-03-31")], "2027-03-01").rows.filter(x => ["R3", "R5"].includes(x.req.id)).map(x => x.req.id + ":" + x.state).sort(), ["R3:late", "R5:prog"]);
+  eq("reqProgress: one state each, late first and 'no Task' last", g.rows.map(x => x.req.id + ":" + x.state), ["R2:late", "R3:prog", "R4:ready", "R8:ready", "R6:hold", "R1:done", "R5:none"]);
+  eq("reqProgress: late = the WBS delay (1%p behind counts before the due day, 0.9%p does not)", M.reqProgress(reqs, [t("R3", 1, 50, 49, "2027-03-31"), t("R5", 1, 50, 49.1, "2027-03-31")], "2027-03-01").rows.filter(x => ["R3", "R5"].includes(x.req.id)).map(x => x.req.id + ":" + x.state).sort(), ["R3:late", "R5:prog"]);
   eq("reqProgress: states add up to the total; Tasks of deleted · unknown · empty requirements are unlinked",
     [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
   eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 62.5, null, 68.8, 50]);
@@ -975,14 +981,15 @@ async function zipPackTests() {
   const cfg = o => Object.assign({ reportDate: "2027-01-10", projectStartDate: "2027-01-01", projectEndDate: "2027-12-31", holidays: [] }, o);
   const calc = (rows, o) => { const c = load({ projectConfig: cfg(o), subsystemsMeta: [{ name: "A", code: "A" }] }), E = c.WBSEngine; E.markLeafNodes(rows); E.calculatePlanProgress(rows, c.projectConfig.reportDate); E.rollup(rows); return { c, E, rows }; };
   const st = (o, gap, rep) => { const r = calc([T("1", 1, o)], { delayGap: gap, reportDate: rep || "2027-01-10" }); return r.E.getTaskStatus(r.rows[0], r.c.projectConfig.reportDate).code; };
-  eq("due day: on plan until yesterday is not late today; late the next day; far behind is late even today",
-    [st({ aProg: 90 }), st({ aProg: 90 }, 5, "2027-01-11"), st({ aProg: 50 })], ["progress", "delayed", "delayed"]);
-  const one = { pStart: "2027-01-10" };
-  eq("due day: nothing done and not started is late today; started, or a start date entered, is not; before the day it is ready",
-    [st({}, 5), st(one), st(Object.assign({ aStart: "2027-01-10" }, one)), st(Object.assign({ aProg: 1 }, one)), st(one, 5, "2027-01-09"), st(one, 0)], ["delayed", "delayed", "progress", "progress", "ready", "delayed"]);
+  eq("due day: compared with that day's plan (100) — 99 is late, 99.1 is not until the next day; an entered actual end changes nothing",
+    [st({ aProg: 100 }), st({ aProg: 99 }), st({ aProg: 99.1 }), st({ aProg: 99.1 }, 1, "2027-01-11"), st({ aProg: 85, aEnd: "2027-01-10" }), st({ aProg: 99.1, aEnd: "2027-01-10" }, 1, "2027-01-11")], ["completed", "delayed", "progress", "delayed", "delayed", "delayed"]);
+  eq("a gap of 5 set in the project: 96 on the due day is in progress, 95 is late", [st({ aProg: 96 }, 5), st({ aProg: 95 }, 5)], ["progress", "delayed"]);
+  const long = { pStart: "2027-01-10", pEnd: "2027-12-31" };
+  eq("in progress = some actual, or the planned start day has come; an entered actual start with 0% done is not a start",
+    [st(long), st(long, 1, "2027-01-09"), st(Object.assign({ aProg: 1 }, long), 1, "2027-01-09"), st(Object.assign({ aStart: "2027-01-08" }, long), 1, "2027-01-09")], ["progress", "ready", "progress", "ready"]);
   eq("due day: the plan itself still shows 100%", calc([T("1", 1)]).rows[0].pProg, 100);
   eq("gap 0: behind by any amount is late, on plan and not started yet are not",
-    [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 44.4 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
+    [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 50 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
   const r300 = calc([T("1", 1)].concat(Array.from({ length: 300 }, (_, i) => T(`1.${i + 1}`, 2, { aProg: i ? 100 : 0 }))), {});
   eq("rounding: 299 of 300 done is 99.7%, not 100%", [r300.rows[0].aProg, r300.E.getTaskStatus(r300.rows[0], "2026-12-01").code], [99.7, "progress"]);
   const E = load({ projectConfig: cfg({ progressBasis: "BUSINESS" }) }).WBSEngine;
@@ -1036,14 +1043,14 @@ require("./invariants.js").run().forEach(x => eq("rule: " + x.name, x.bad, null)
   const J = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../docs/ops/계산정답표_확인용프로젝트.json"), "utf8")).data;
   const c = load({ projectConfig: J.projectConfig, subsystemsMeta: J.subsystemsMeta }), E = c.WBSEngine, rows = J.wbsData, D = J.projectConfig.reportDate, M = c.Metrics;
   c.wbsData = rows; E.markLeafNodes(rows); E.calculatePlanProgress(rows, D); E.rollup(rows);
-  const WANT = { "1": [56.1, 50, "지연"], "1.1": [100, 100, "완료"], "1.2": [60.2, 50, "지연"], "1.3": [0, 0, "진행전"],
-    "2": [56.9, 49.9, "지연"], "2.1": [100, 100, "완료"], "2.2": [73.9, 59.7, "지연"], "2.2.1": [83.1, 69.1, "지연"], "2.2.1.1": [100, 100, "완료"], "2.2.1.2": [78.1, 60, "지연"], "2.2.2": [34.5, 20, "지연"], "2.3": [0, 0, "진행전"],
-    "3": [51.1, 45.2, "지연"], "3.1": [100, 95.8, "지연"], "3.1.1": [100, 100, "완료"], "3.1.2": [100, 90, "지연"], "3.2": [42.3, 33, "지연"], "3.2.1": [56.3, 45, "지연"], "3.2.2": [12.5, 10, "진행"], "3.2.3": [100, 0, "지연"], "3.2.4": [34.5, 50, "진행"], "3.3": [0, 0, "진행전"] };
+  const WANT = { "1": [56.4, 50, "지연"], "1.1": [100, 100, "완료"], "1.2": [60.7, 50, "지연"], "1.3": [0, 0, "진행전"],
+    "2": [57.3, 49.9, "지연"], "2.1": [100, 100, "완료"], "2.2": [74.7, 59.7, "지연"], "2.2.1": [83.6, 69.1, "지연"], "2.2.1.1": [100, 100, "완료"], "2.2.1.2": [78.8, 60, "지연"], "2.2.2": [36.7, 20, "지연"], "2.3": [0, 0, "진행전"],
+    "3": [52, 45.2, "지연"], "3.1": [100, 95.8, "지연"], "3.1.1": [100, 100, "완료"], "3.1.2": [100, 90, "지연"], "3.2": [44, 33, "지연"], "3.2.1": [57.6, 45, "지연"], "3.2.2": [15.2, 10, "지연"], "3.2.3": [100, 0, "지연"], "3.2.4": [36.7, 50, "진행"], "3.3": [0, 0, "진행전"] };
   const at = id => rows.find(t => t.id === id);
   eq("answer sheet: plan, actual and status of every row", Object.fromEntries(Object.keys(WANT).map(id => { const t = at(id); return [id, [t.pProg, t.aProg, E.getTaskStatus(t, D).label]]; })), WANT);
   const wp = E.weightedProgress(rows.filter(t => t.level === 1));
   eq("answer sheet: total plan, actual, rate; subsystem rates; delayed Tasks", [wp.plan, wp.actual, M.achv(wp.plan, wp.actual), ...["MES", "QMS", "PMO"].map(n => { const p = E.sysProgress(n, rows); return M.achv(p.plan, p.actual); }),
-    rows.filter(t => t.isLeaf && E.getTaskStatus(t, D).code === "delayed").length], [54.6, 48, 87.9, 87.7, 88.5, 89.1, 6]);
+    rows.filter(t => t.isLeaf && E.getTaskStatus(t, D).code === "delayed").length], [55.2, 48, 87, 87.1, 86.9, 88.7, 7]);
 }
 
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {
