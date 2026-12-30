@@ -1221,6 +1221,9 @@ async function main() {
     await sx.goto(web.url); await sx.waitForTimeout(1500);
     const SPW = {};
     await pickWorker(sx, "admin", SPW);
+    // 프로젝트가 하나도 없는 새 PC — 업무 화면은 막혀 있으므로 안내 줄의 단추를 실제로 눌러 파일 창이 열려야 함
+    const firstPick = await Promise.all([sx.waitForEvent("filechooser", { timeout: 6000 }), sx.click('#emptyProjectBar [data-click="ProjectManager.pickFile"]', { timeout: 5000 })]).then(([f]) => f.element().evaluate(e => e.id)).catch(e => e.message.split("\n")[0]);
+    check("No project yet: [Import project] in the top bar opens the file picker (moving to a new PC)", firstPick === "simpleProjectJsonInput", firstPick);
     // 실제 화면대로: [프로젝트 만들기] 창 → 샘플 고르기 → 만들기 (단추 이름이 고른 것을 따라감)
     await sx.evaluate(() => ProjectManager.openCreateWizard()); await sx.waitForTimeout(200);
     const wz = [await sx.textContent("#pmWizSubmit")];

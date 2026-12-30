@@ -47,11 +47,12 @@ var ProjectManager = {
     bar.hidden = false;
     const canAdd = this.canCreate();
     bar.innerHTML =
-      `<span class="empty-proj-msg">📂 <b>새 작업 공간이 준비되었습니다.</b> 첫 프로젝트를 만들면 바로 작업을 시작할 수 있습니다. (프로젝트 생성 전까지 업무 화면은 읽기 전용입니다)</span>` +
+      `<span class="empty-proj-msg">📂 <b>새 작업 공간이 준비되었습니다.</b> 첫 프로젝트를 만들거나 프로젝트 파일을 가져오면 바로 작업을 시작할 수 있습니다. (그때까지 업무 화면은 읽기 전용입니다)</span>` +
       (canAdd
         ? `<div class="empty-proj-actions">` +
-          `<button type="button" class="btn btn-primary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 빈 프로젝트 만들기</button>` +
-          `<button type="button" class="btn btn-secondary btn-sm" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 만들기</button>` +
+          `<button type="button" class="btn btn-sm" data-btn="add" data-click="ProjectManager.openCreateWizard" data-click-args='["blank"]'>➕ 빈 프로젝트 만들기</button>` +
+          `<button type="button" class="btn btn-sm" data-btn="neutral" data-click="ProjectManager.pickFile" title="PC의 프로젝트 파일을 가져와 새 프로젝트로 추가하거나 덮어씁니다">📥 프로젝트 가져오기</button>` +
+          `<button type="button" class="btn btn-sm" data-btn="neutral" data-click="ProjectManager.openCreateWizard" data-click-args='["sample"]'>🧪 샘플 프로젝트 만들기</button>` +
           `</div>`
         : `<span class="empty-proj-muted">관리자에게 프로젝트 생성을 요청하세요.</span>`);
   },
@@ -362,7 +363,7 @@ var ProjectManager = {
     const raw = (ProjectContext.projects && ProjectContext.projects.length) ? ProjectContext.projects : ProjectContext.localList();
     const list = ProjectContext.visibleList ? ProjectContext.visibleList(raw) : raw;
     const html = !list.length
-      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 상단의 [➕ 프로젝트 만들기] 버튼으로 첫 프로젝트를 만들어 보세요.</td></tr>`
+      ? `<tr><td colspan="6" class="pm-empty-cell">아직 생성된 프로젝트가 없습니다. 맨 위 안내 줄의 단추로 첫 프로젝트를 만들거나 프로젝트 파일을 가져오세요.</td></tr>`
       : list.map(p => {
       const cur = p.id === ProjectContext.current;
       const manage = this.canManage(p);

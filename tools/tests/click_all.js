@@ -38,6 +38,7 @@ async function openApp(app) {
   }
   const srv = server ? spawn(PY, ["wbs_db_server.py", "--port", String(port), "--host", "127.0.0.1", "--silent"], { cwd, stdio: "ignore" })
     : spawn(PY, ["-m", "http.server", String(port), "--bind", "127.0.0.1", "-d", path.dirname(app)], { stdio: "ignore" });
+  process.on("exit", () => srv.kill());   // 도중에 실패해도 시험 서버를 남기지 않음
   const url = `http://127.0.0.1:${port}/${server ? "" : path.basename(app) + "/"}index.html`;
   await sleep(1500);
   const browser = await chromium.launch(), page = await (await browser.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true })).newPage();
@@ -45,8 +46,8 @@ async function openApp(app) {
   page.on("dialog", d => d.accept().catch(() => {}));
 
   const login = async pwd => {
-    // 앞 화면이 스스로 다시 여는 중이면 goto 가 끊김 — 한 번 더
-    await page.goto(url).catch(e => { if (!/interrupted by another navigation/.test(e.message)) throw e; return page.waitForLoadState("load"); });
+    // 앞 화면이 스스로 다시 여는 중(프로젝트 바꾸기 단추 등)이면 goto 가 끊기거나, 화면은 열렸는데 기다림만 끝나지 않음 — 한 번 더 열고, 그래도 안 되면 실패
+    await page.goto(url, { timeout: 10000 }).catch(e => { if (/interrupted by another navigation|ERR_ABORTED/.test(e.message)) return page.waitForLoadState("load"); if (e.name !== "TimeoutError") throw e; return page.goto(url); });
     await page.waitForTimeout(1200);
     if (await page.$eval("#inputSecurityEmpNo", e => !!e.offsetParent).catch(() => false)) {
       await page.fill("#inputSecurityEmpNo", "admin"); await page.fill("#inputSecurityPassword", pwd); await page.click("#btnLockSubmit"); await page.waitForTimeout(1200);

@@ -13,7 +13,7 @@
   "exchange": false
  },
  "schemaVersion": "IOSTAR_PROJECT_BACKUP_v1",
- "appVersion": "0.9.58",
+ "appVersion": "0.9.92",
  "projectId": "",
  "projectName": "계산 정답표 확인용",
  "exportedAt": "2026-12-27 14:23:50",
@@ -30,7 +30,9 @@
    "systemTitle": "IOSTAR-PM SimpleL v0.9.58",
    "projectName": "계산 정답표 확인용",
    "domains": [
-    "기본분야"
+    "생산",
+    "품질",
+    "관리"
    ],
    "channels": [
     "전체"
@@ -38,7 +40,7 @@
    "customSdlcTypes": [
     {
      "code": "SDLC_CHK3",
-     "name": "확인용 3단계",
+     "name": "확인용 3단계 (MES)",
      "desc": "계산 정답표 확인용",
      "phases": [
       {
@@ -64,6 +66,41 @@
        "key": "p3",
        "name": "테스트",
        "weight": 30,
+       "output": "결과서",
+       "keywords": [
+        "테스트"
+       ]
+      }
+     ]
+    },
+    {
+     "code": "SDLC_CHK3Q",
+     "name": "확인용 3단계 (QMS)",
+     "desc": "계산 정답표 확인용",
+     "phases": [
+      {
+       "key": "p1",
+       "name": "분석설계",
+       "weight": 30,
+       "output": "설계서",
+       "keywords": [
+        "분석",
+        "설계"
+       ]
+      },
+      {
+       "key": "p2",
+       "name": "구현",
+       "weight": 50,
+       "output": "프로그램",
+       "keywords": [
+        "구현"
+       ]
+      },
+      {
+       "key": "p3",
+       "name": "테스트",
+       "weight": 20,
        "output": "결과서",
        "keywords": [
         "테스트"
@@ -130,6 +167,7 @@
    ],
    "activeSdlcCodes": [
     "SDLC_CHK3",
+    "SDLC_CHK3Q",
     "SDLC_PMO"
    ],
    "activeReqPreset": "",
@@ -246,7 +284,7 @@
     "code": "QMS",
     "name": "QMS",
     "type": "SDLC",
-    "sdlcCode": "SDLC_CHK3",
+    "sdlcCode": "SDLC_CHK3Q",
     "weight": 40,
     "pm": "",
     "desc": ""
