@@ -6,6 +6,7 @@
 //  - upperLock: WBS 상위 레벨(1 ~ upperLevel) 행을 추가 · 삭제 · 이름 · 가중치 변경할 수 없는 역할 (일정은 하위에서 자동 계산)
 //  - rows: 행 단위 규칙 (화면 RowRules · 서버 permission.row_filter / apply_patch 가 같은 표를 읽음)
 //      fieldOnly: 그 역할은 이 자료의 fields 칸만 고침 — 행 추가 · 삭제 없이 바뀐 칸만 보냄(patch, 체크아웃 없이 행 단위 저장)
+//      setOnce: 비어 있을 때만 넣을 수 있는 칸 — fileKey 는 행과 첨부 파일을 잇는 열쇠라 바꾸면 먼저 올린 파일이 끊어짐 ([Workgroup] 멤버의 첨부)
 //      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
@@ -47,11 +48,12 @@ var PERMISSIONS = /*PERM-JSON*/{
     "fields": {
       "wbsData": ["aStart", "aEnd", "aProg"],
       "reqMasterData": ["status"],
-      "deliverablesData": ["status", "doneDate", "note"],
+      "deliverablesData": ["status", "doneDate", "note", "fileKey"],
       "dependencyData": ["status", "promiseDate", "doneDate", "checkedAt", "log"],
       "noticesData": ["viewCount"],
       "communicationsData": ["replies", "status", "viewCount"]
     },
+    "setOnce": {"deliverablesData": ["fileKey"], "meetingsData": ["fileKey"]},
     "ownTaskOnly": ["wbsData"],
     "deleteOwn": {"vocData": ["MEMBER"], "defectData": ["MEMBER"], "patchData": ["MEMBER"]},
     "createOwn": {"vocData": ["VIEWER"]},
@@ -92,6 +94,7 @@ var RowRules = {
   _has(rule, key, role) { return ((PERMISSIONS.rows[rule] || {})[key] || []).indexOf(role) !== -1; },
   fieldOnly(key, role) { return this._has("fieldOnly", key, role); },
   fields(key) { return PERMISSIONS.rows.fields[key] || []; },
+  setOnce(key) { return PERMISSIONS.rows.setOnce[key] || []; },
   rowKey(r) { return r && r.id != null ? String(r.id) : (r && r._uid ? String(r._uid) : ""); },
   // 성명 가림: 첫 낱말의 처음 · 끝 글자만 (김철수 → 김*수, 김수 → 김*) — 서버 permission.mask_name 과 같음
   maskName(n) {
@@ -134,7 +137,7 @@ var RowRules = {
   _diffKeys(a, b) { return [...new Set(Object.keys(a || {}).concat(Object.keys(b || {})))].filter(f => f[0] !== "_" && !this._same(a[f], b[f])); },
   // 남의 회의: 자기가 담당인 Action Item 만 (추가 · 삭제 · 담당 바꾸기 없이)
   _ownActionsOnly(cur, base, u) {
-    if (this._diffKeys(cur, base).some(f => f !== "actionItems" && f !== "updatedAt")) return false;
+    if (this._diffKeys(cur, base).some(f => f !== "actionItems" && f !== "updatedAt" && !(this.setOnce("meetingsData").includes(f) && !base[f]))) return false;
     const a = cur.actionItems || [], b = base.actionItems || [];
     if (a.length !== b.length) return false;
     return a.every((x, i) => this._same(x, b[i]) || (x.id === b[i].id && this.isMe(b[i].owner, u) && x.owner === b[i].owner));
@@ -165,7 +168,7 @@ var RowRules = {
       const c = C.get(uk(b));
       if (!c || (own && !this.ownsTask(b, baseRows, u, byId))) return;
       const set = {}, was = {};
-      f.forEach(k => { if (!this._same(c[k], b[k])) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
+      f.forEach(k => { if (!this._same(c[k], b[k]) && !(b[k] && this.setOnce(key).includes(k))) { set[k] = c[k] === undefined ? null : c[k]; was[k] = b[k] === undefined ? null : b[k]; } });
       if (Object.keys(set).length) out.push(Object.assign({ id: this.rowKey(b), set, was }, b._uid ? { uid: String(b._uid) } : {}, b.name !== undefined ? { nm: String(b.name || "") } : {}));
     });
     return out;

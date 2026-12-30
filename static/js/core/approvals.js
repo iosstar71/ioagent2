@@ -42,10 +42,10 @@ var Approvals = {
     const a = this.approvers(kind, cfg, roles);
     return a.length > 0 && a.indexOf(role) === -1;
   },
-  // 승인 · 반려를 할 수 있나 — 승인할 사람이 없을 때(승인 안 씀으로 바꿈 · PMO 를 뺌) 남은 대기 건은 PM 이 처리
+  // 승인 · 반려를 할 수 있나 — 승인할 사람이 없을 때(승인 안 씀으로 바꿈 · PMO 를 뺌) 남은 대기 건은 PM · 관리자가 처리
   canDecide(kind, cfg, roles, role) {
     const a = this.approvers(kind, cfg, roles);
-    return (a.length ? a : ["PM"]).indexOf(role) !== -1;
+    return (a.length ? a : ["PM", "SYS_ADMIN"]).indexOf(role) !== -1;
   },
   status(kind, item) { const k = APPROVALS.kinds[kind]; return (item && item[k.field]) || k.plain; },
   items(kind, value) {
@@ -64,7 +64,7 @@ var Approvals = {
   },
   _diffKeys(a, b) { return [...new Set(Object.keys(a || {}).concat(Object.keys(b || {})))].filter(f => JSON.stringify(a[f]) !== JSON.stringify(b[f])); },
   // 서버 역할의 승인 확인 — 자료를 고칠 수 있는 사람(PM)의 저장: 승인 없이 승인된 값이 되는 바꾸기를 막음. "" = 통과, 아니면 까닭
-  //  새 항목: 승인이 필요하면 대기로만 (필요 없는 사람은 그대로 — 파일 · 복원에 대기 건이 들어 있을 수 있음) / 상태 바꾸기: moves 에 있는 것만 / 승인이 필요하면 지우기 금지
+  //  새 항목: 승인이 필요하면 대기로만 (필요 없는 사람은 그대로 — 파일 · 복원에 대기 건이 들어 있을 수 있음) / 상태 바꾸기: moves 에 있는 것만 / 승인이 필요하면 지우기 · 결정이 끝난 항목 고치기 금지
   gate(kind, cfg, roles, role, incoming, stored) {
     const k = APPROVALS.kinds[kind], need = this.needs(kind, cfg, roles, role), decider = this.canDecide(kind, cfg, roles, role);
     const inc = this.items(kind, incoming), old = this.items(kind, stored), byKey = new Map(old.map(x => [String(x[k.match]), x]));
@@ -73,6 +73,7 @@ var Approvals = {
       const b = byKey.get(String(x[k.match])), s1 = this.status(kind, x);
       if (!b) { if (need && s1 !== k.wait) return "new"; continue; }
       if (this.status(kind, b) !== s1 && !this._move(kind, b, x, decider)) return "status";
+      if (need && this.status(kind, b) !== k.wait && this._diffKeys(b, x).length) return "edit";   // 승인된 뒤 날짜 · 사유 · 가중치만 바꾸면 승인받은 것과 달라짐
     }
     return "";
   },

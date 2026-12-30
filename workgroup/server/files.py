@@ -7,7 +7,8 @@
   - 저장 위치 : upload/<프로젝트>/<연월>/<임의 이름> — 웹 루트(webapp) 밖, 원래 파일 이름은 DB 에만 기록
   - 버전      : 같은 이름으로 다시 올리면 새 버전, 이전 버전은 최근 10개까지 보관 (넘으면 휴지통)
   - 삭제      : 휴지통으로 이동 → 30일 뒤 자동으로 완전 삭제 (그 전에는 PM · 관리자가 되살릴 수 있음)
-  - 권한      : 올리기 · 삭제 = 그 서브시스템을 저장할 수 있는 사람, 내려받기 = 프로젝트 참여자 전체
+  - 권한      : 올리기 · 삭제 = 그 서브시스템을 저장할 수 있는 사람 (멤버는 담당 서브시스템에 올리고, 지우기는 자기가 올린 파일만),
+                내려받기 = 프로젝트 참여자 전체
 """
 import datetime
 import hashlib
@@ -18,7 +19,7 @@ import time
 
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import VIEW_KEYS, _mine, can_write, row_visible, sees_all
+from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, row_visible, sees_all
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -105,8 +106,11 @@ class FileStore:
         manager = user["role"] in MANAGER_ROLES
         me = str(user["empNo"]).lower()
         if cfg["rule"] == "subsystem":
-            if not system or not can_write(user, cfg["dataset"], system, None):
+            member = bool(system) and field_only(user["role"], cfg["dataset"]) and owns(user.get("subsystem"), system)
+            if not member and (not system or not can_write(user, cfg["dataset"], system, None)):
                 raise AuthError(f"담당 서브시스템이 아니어서 첨부파일을 바꿀 수 없습니다. ({system or '서브시스템 없음'})", 403)
+            if member and file is not None and str(file.get("uploadedBy") or "").lower() != me:
+                raise AuthError("자기가 올린 첨부파일만 지울 수 있습니다. 다른 파일은 PL · PM 에게 요청하세요.", 403)
         elif cfg["rule"] == "author":
             author = str((row or {}).get("authorEmpNo") or "").lower()
             if row is not None and not manager and author and author != me:

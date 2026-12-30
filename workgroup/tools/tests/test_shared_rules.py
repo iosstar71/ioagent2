@@ -44,6 +44,8 @@ def run(fn, a):
         return approvals.mode(a["cfg"])
     if fn == "approvers":
         return approvals.approvers(a["kind"], a["cfg"], a["roles"])
+    if fn == "canDecide":
+        return approvals.can_decide(a["kind"], a["cfg"], a["roles"], a["role"])
     if fn == "approvalGate":
         return approvals.gate(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
     if fn == "approvalDecisionOnly":

@@ -134,7 +134,7 @@
 .attach-date { color: var(--muted); font-size: var(--fs-xs); }
 .attach-acts { white-space: nowrap; text-align: right; }
 .attach-old td { opacity: 0.65; }
-.attach-empty { text-align: center; color: var(--muted); padding: 22px 8px !important; }
+.attach-list .attach-empty { text-align: center; color: var(--muted); padding: 22px 8px; }
 [data-theme="dark"] .attach-readonly { color: var(--amber-300); }
 [data-theme="dark"] .wr-manual-tag { background: rgba(245,158,11,0.2); color: var(--amber-300); }
 

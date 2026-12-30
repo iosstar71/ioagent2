@@ -1164,6 +1164,8 @@ async function serverScenarios() {
       await a.selectOption("#cfgSignupApproval", "1"); await a.waitForTimeout(600);
       const reg = await a.evaluate(async () => (await ServerBackend.request("/api/auth/register", { user: { empNo: "e2e_join", name: "가입 시험", pwdHash: await AuthManager.hashPassword("Join2026x!") }, projectId: ProjectContext.current })));
       const refused = await a.evaluate(async () => (await ServerBackend.request("/api/auth/login", { empNo: "e2e_join", pwdHash: await AuthManager.hashPassword("Join2026x!"), loginProject: ProjectContext.current })).code);
+      const c = await newPage(); await c.goto(url); await c.waitForTimeout(800);   // 등록 화면의 안내가 설정을 따름
+      const regText = await c.evaluate(async () => { await AuthManager.showRegister(true); return document.getElementById("lockModalDesc").textContent; }); await c.context().close();
       await a.evaluate(() => SubTabs.show("config", "users")); await a.evaluate(() => AdminMemberList.load()); await a.waitForTimeout(500);
       const tag = await a.evaluate(() => [...document.querySelectorAll("#adminMemberTableBody tr")].some(tr => tr.textContent.includes("e2e_join") && tr.textContent.includes("가입 대기")));
       // 내 업무 「승인할 건」에도 가입 대기 멤버가 [가입 승인] 단추와 함께 보임 (승인 공통)
@@ -1173,7 +1175,7 @@ async function serverScenarios() {
         noTag: !document.querySelector('#adminMemberTableBody [data-click="MemberList.approve"]') }));
       await a.evaluate(() => { SubTabs.show("config", "security"); }); await a.selectOption("#cfgSignupApproval", "0"); await a.waitForTimeout(500);
       check("Sign-up approval (Admin > System settings, off by default): when on, a self sign-up waits (also in My work › To approve) and [Approve sign-up] lets the member in",
-        def === "0" && reg.ok && reg.user.pending && refused === "SIGNUP_PENDING" && tag && card && ok.login && ok.noTag, JSON.stringify({ def, reg: reg.ok && reg.user, refused, tag, card, ok }));
+        def === "0" && reg.ok && reg.user.pending && refused === "SIGNUP_PENDING" && tag && card && ok.login && ok.noTag && /승인/.test(regText), JSON.stringify({ regText, def, reg: reg.ok && reg.user, refused, tag, card, ok }));
     }
     // 실제 클릭으로 모든 탭 이동 + 표 입력 (CSP 위반 없이 동작)
     // G: 묶음 → 하위 메뉴를 실제로 눌러 모든 업무 화면 이동, ⚙ 관리 메뉴로 관리 화면 이동
@@ -1246,6 +1248,25 @@ async function serverScenarios() {
     const sb = await a.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length, leak: wbsData.some(t => t.name === "SERVER-P001-TASK") }));
     const bView = await b.evaluate(async () => { await ProjectManager.refreshList(); const r = await ServerBackend.request("/api/projects/list", {}); return { list: (ProjectContext.projects || []).map(p => p.id).join(","), api: (r.projects || []).map(p => p.id).join(","), sel: getComputedStyle(document.getElementById("headerProjectSelect")).display, inline: document.getElementById("headerProjectSelect").style.display, admin: ProjectManager.isAdmin(), role: AuthManager.getCurrentRole(), who: AuthManager.currentUser.empNo, base: AuthManager.currentUser.baseRole }; });
     check("Server v3: PM sees only the project they logged into (new project hidden, no project switch)", bView.list === "DEFAULT" && bView.sel === "none", JSON.stringify(bView));
+    // ERR-04: PM 은 자기가 PM 인 보관 프로젝트를 맨 위에서 골라 보고(읽기만) 들어온 프로젝트로 돌아옴
+    const setPm = on => a.evaluate(async ([pid, on]) => {
+      const u = (await ServerBackend.request("/api/admin/users/list", {})).users.find(x => x.empNo === "pmo_kim"), pr = Object.assign({}, u.projectRoles);
+      if (on) pr[pid] = { role: "PM", subsystem: "ALL" }; else delete pr[pid];
+      const s = await ServerBackend.request("/api/admin/users/save", { empNo: u.empNo, name: u.name, dept: u.dept, sysAdmin: false, projectRoles: pr });
+      const p = await ServerBackend.request("/api/projects/update", { id: pid, status: on ? "ARCHIVED" : "ACTIVE" });
+      await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
+      return s.ok && p.ok;
+    }, [newPid, on]);
+    const arcSet = await setPm(true);
+    const arcSel = await b.evaluate(async () => { await ProjectManager.refreshList(); ProjectManager.renderSelector(); const el = document.getElementById("headerProjectSelect"); return { shown: el.style.display !== "none", ids: [...el.options].map(o => o.value).sort().join() }; });
+    await switchProject(b, newPid);
+    const arcIn = await b.evaluate(async () => { const r = await ServerBackend.request("/api/db/save", { changes: { wbsData: { parts: { X: [] }, base: { X: 0 } } } });
+      return { pid: ProjectContext.current, wbs: wbsData.length, bar: document.getElementById("projectArchivedBar").style.display, refused: !r.ok, back: [...document.getElementById("headerProjectSelect").options].some(o => o.value === "DEFAULT") }; });
+    await switchProject(b, "DEFAULT");
+    const arcOut = await b.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length })), arcEnd = await setPm(false);
+    check("Workgroup: a PM picks an archived project of their own at the top, sees it read-only and comes back without signing in again",
+      arcSet && arcSel.shown && arcSel.ids === ["DEFAULT", newPid].sort().join() && arcIn.pid === newPid && arcIn.wbs === 1 && arcIn.bar === "block" && arcIn.refused && arcIn.back && arcOut.pid === "DEFAULT" && arcOut.wbs > 1 && arcEnd,
+      JSON.stringify({ arcSet, arcSel, arcIn, arcOut, arcEnd }));
     check("Server: create project (the subsystem list only when chosen) + switch + save stays in that project", subsOff && sp.subs > 0 && sp.pid === newPid && /^PRJ_/.test(newPid) && sp.wbs === 0 && sp.name === "서버 신규 프로젝트" && sp.opts === 2 && sb.pid === "DEFAULT" && sb.wbs === defW && !sb.leak, JSON.stringify([sp, sb]));
 
     // 첨부파일 (산출물 📎): 올리기 → 새 버전 → 유형 제한 → 내려받기 → 삭제(휴지통) → 되살리기
@@ -1517,6 +1538,22 @@ async function lockScenarios() {
       const r = await SyncManager.save(null, { notify: false });
       return { ui, ok: r.ok, id: mine.id, v, otherId: other.id, aStart: !!mine.aStart };
     });
+    // ERR-03: 멤버가 담당 서브시스템의 산출물에 첨부 (행과 잇는 열쇠까지 저장) — 지우기 단추는 자기가 올린 파일에만
+    await adm.evaluate(async () => {
+      deliverablesData.push({ id: 90001, _uid: "e2e_dv_m", system: "W1", round: "1차", name: "멤버 첨부 시험", status: "진행" });
+      persistChanges(); await SyncManager.save(["deliverablesData"], { notify: false, lockBypass: true });
+    });
+    await M.evaluate(async () => { await SyncManager.refresh(["deliverablesData"], { silent: true, skipConfirm: true }); GShell.go("tab-deliverables"); await AttachManager.open("deliverable", deliverablesData.findIndex(d => d._uid === "e2e_dv_m")); });
+    const pdfM = n => ({ name: n, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 " + n) });
+    await M.setInputFiles("#attachFileInput", pdfM("mem.pdf")); await M.waitForTimeout(1500);
+    const atM = await M.evaluate(() => ({ rows: document.querySelectorAll("#attachListBody .attach-name").length, del: document.querySelectorAll('#attachListBody [data-click="AttachManager.remove"]').length }));
+    await M.evaluate(() => AttachManager.close());
+    const atA = await adm.evaluate(async () => { await SyncManager.refresh(["deliverablesData"], { silent: true, skipConfirm: true }); await AttachManager.open("deliverable", deliverablesData.findIndex(d => d._uid === "e2e_dv_m")); return AttachManager.cur.files.map(f => f.name).join(); });
+    await adm.setInputFiles("#attachFileInput", pdfM("adm.pdf")); await adm.waitForTimeout(1200); await adm.evaluate(() => AttachManager.close());
+    const atM2 = await M.evaluate(async () => { await AttachManager.open("deliverable", deliverablesData.findIndex(d => d._uid === "e2e_dv_m"));
+      const r = [...document.querySelectorAll("#attachListBody tr")].map(tr => tr.querySelector(".attach-name").textContent + ":" + !!tr.querySelector('[data-click="AttachManager.remove"]')).sort().join(); AttachManager.close(); return r; });
+    check("Workgroup: a member attaches a file to a deliverable of their own subsystem (link saved, seen by others) and may delete only their own upload",
+      atM.rows === 1 && atM.del === 1 && atA === "mem.pdf" && atM2 === "adm.pdf:false,mem.pdf:true", JSON.stringify({ atM, atA, atM2 }));
     const memDb = await adm.evaluate(async m => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
       const a = w.find(t => t.id === m.id), o = w.find(t => t.id === m.otherId); return { a: a.aProg, by: a.aBy, aStart: !!a.aStart, pEnd: a.pEnd, o: o.aProg }; }, mem);
     check("Workgroup: member enters actuals only on own Tasks (owner inherited) without check-out — row saved with who/when, plan and others' Tasks unchanged",
@@ -1638,11 +1675,12 @@ async function lockScenarios() {
       && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
     await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);
+    const noLimit = await adm.evaluate(() => { const tr = [...document.querySelectorAll("#lkBoardBody tr")].find(r => r.cells[0].textContent.trim() === "W1"); return tr ? tr.cells[4].textContent : ""; });
     await adm.evaluate(() => { LockManager.forceRelease("W1"); }); await adm.waitForTimeout(400);
     await adm.fill("#lkMemoInput", "퇴근 후 남은 잠금"); await adm.click("#lkMemoOk"); await adm.waitForTimeout(1200);
     const board = await adm.evaluate(() => ({ rows: document.querySelectorAll("#lkBoardBody tr").length, log: [...document.querySelectorAll("#lkLogBody tr")].slice(0, 6).map(tr => tr.innerText.replace(/\s+/g, " ")) }));
     check("Workgroup: admin force-releases W1 with a reason; the check-out board lists subsystems and the log shows check-in memo and force release",
-      board.rows >= 3 && board.log.some(l => l.includes("강제 해제") && l.includes("퇴근")) && board.log.some(l => l.includes("체크인")), JSON.stringify(board));
+      noLimit === "제한 없음" && board.rows >= 3 && board.log.some(l => l.includes("강제 해제") && l.includes("퇴근")) && board.log.some(l => l.includes("체크인")), JSON.stringify({ noLimit, board }));
     // 주기 통신 없음 + 채팅 잠금
     let calls = 0; const onReq = r => { if (r.url().includes("/api/")) calls++; };
     A.on("request", onReq); await A.waitForTimeout(25000); A.off("request", onReq);

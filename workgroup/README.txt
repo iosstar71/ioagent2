@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.9.90 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v0.9.91 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -850,39 +850,30 @@ PM Hub — IOSTAR-PM Workgroup v0.9.90 (사내망 서버 판 · SQLite DB · 서
    - [조치 완료] 해당 누락 기호를 정상 HTML 주석 규격으로 완벽 교체하여 모든 화면 하단에서 불필요한 텍스트 노출을 100% 원천 차단
 
 ================================================================================
-■ [시스템 폴더 구성] (v3.6.0)
-- run_server.bat            : DB 서버 실행 (make_cert.bat: HTTPS 인증서 / run_tests.bat: 자동 테스트 / build_standalone.bat: 단일 파일 다시 만들기)
-- wbs_db_server.py          : 서버 실행 파일 (server/ 를 불러 기동, 포트 등은 conf/app.ini)
-- Standalone.html           : CSS/JS 전체 내장 단일 파일 실행본 (서버 없이 더블클릭)
+■ [시스템 폴더 구성]
+- run_server.bat            : 서버 실행 (make_cert.bat: HTTPS 인증서 / run_tests.bat: 자동 시험)
+- wbs_db_server.py          : 서버 실행 파일 (server/ 를 불러 시작, 포트 등은 conf/app.ini)
 - conf/                     : 설정
-  ├── app.ini               : 제품 이름 · 버전 · 기본 언어 · 포트 · DB · 인증서 · 첨부파일 정책
-  └── nginx.conf.sample     : 웹 서버(nginx)를 앞에 둘 때의 설정 예시 (HTTPS · 정적 파일 · 업로드 20MB)
+  ├── app.ini               : 제품 이름 · 버전 · 기본 언어 · 포트 · DB · 인증서 · 로그 · 체크아웃 · 첨부파일 정책 · 회사 공통 로그인
+  └── nginx.conf.sample     : 웹 서버(nginx)를 앞에 둘 때의 설정 예시
 - server/                   : 서버 프로그램 (Python 표준 라이브러리만 사용)
-  ├── settings.py           : 설정 · 경로 · 상수
-  ├── common.py / security.py / permission.py : 오류 형식 · 비밀번호 해시(PBKDF2) · 권한 규칙
-  ├── store.py              : 데이터 저장소 (SQLite, 프로젝트 · 충돌 감지)
-  ├── session.py / logger.py: 로그인 세션 · 서버 로그
-  ├── files.py / file_api.py: 첨부파일 저장소 · API (v3.6.0)
-  ├── user_admin.py         : 전체 사용자 통합 관리 API (v3.7.0)
-  ├── handler.py            : HTTP 요청 처리 · API 경로
-  └── main.py               : 서버 기동 (HTTP/HTTPS)
+  ├── main.py · handler.py  : 시작 · 중지 / HTTP 요청 처리 · API 경로
+  ├── settings.py · common.py : 설정 · 경로 · 자료 묶음 정의 / 오류 형식 · 시각
+  ├── store.py · db.py      : 자료 저장소 (프로젝트 · 충돌 감지) / DB 연결 한 곳
+  ├── permission.py · approvals.py · security.py : 권한 규칙 · 승인 규칙 · 암호 해시(PBKDF2)
+  ├── session.py · sso.py · sso_custom.py : 로그인 세션 · 회사 공통 로그인
+  ├── locks.py · history.py · snapshots.py : 체크아웃 · 변경 이력 · 복원 지점
+  ├── files.py · file_api.py : 첨부파일 저장소 · API
+  ├── user_admin.py · audit.py · logger.py : 전체 멤버 관리 · 감사 기록 · 서버 로그
+  └── backup.py · project_reset.py · admin_shared.py : 서버 백업 · 초기화 · 관리 프로그램과 함께 쓰는 이름
+- admin_console/            : 서버 관리 명령 (run_admin.bat — 시작 · 중지 · 설정 · 로그 · 계정)
 - webapp/                   : 화면 파일 (웹 루트 — 서버는 이 폴더만 내보냄)
-  ├── index.html            : 메인 화면 / manual.html: 매뉴얼 / architecture.html: 아키텍처 정의서
-  └── static/
-      ├── css/style.css     : 스타일
-      ├── fonts/ · img/     : Pretendard 글꼴(OFL) · 로고
-      └── js/
-          ├── config/       : app-config.js (conf/app.ini 에서 자동 생성)
-          ├── common/       : 화면 공통 (이벤트 연결 · 다국어 · 알림 · 탭/테마 · 배치 · 버튼 표준 · 차트 · 매뉴얼 · 법적 고지)
-          ├── core/         : 데이터 계층 (초기 데이터 · 시작 · 저장/동기화 · DB 연결 · 로그인/권한 · 프로젝트)
-          └── modules/      : 업무 화면 — master(기준정보) · wbs · progress(대시보드 · 단계별 진척) · deliverable(산출물 · 첨부)
-                              · requirement(요구사항 · VOC) · board(공지 · 소통 · 채팅) · meeting · weekly · report(보고서 · 경영 보고)
-                              · dataio(엑셀 · 내려받기/올리기) · home · todo · admin(전체 사용자)
-- data/                     : SQLite 프로젝트 DB (wbs_enterprise.db), 초기 데이터 initial_data.json  ※ 백업 대상
+  ├── index.html · manual.html : 메인 화면 / 매뉴얼
+  └── static/               : css/ · fonts/ · img/ · templates/ · js/ (config · common · core · modules · simple)
+- data/                     : 프로젝트 DB (wbs_enterprise.db) · 감사 기록 (audit_log.db), 초기 자료 initial_data.json  ※ 백업 대상
 - upload/                   : 첨부파일 (서버가 자동 생성)  ※ 백업 대상
-- logs/ · certs/            : 서버 로그 · HTTPS 인증서 (make_cert.bat 으로 생성, 배포·반출 금지)
-- tools/                    : 빌드 · 배포 · 인증서 도구, tools/tests/ 자동 테스트
-- legal/ · docs/            : 사용권 계약 · 개인정보 처리 안내 · 오픈소스 고지 / 개발 문서
-- Sample/                   : 샘플 엑셀 2종 (2027 제조 스마트공장 · 2027 차세대 ERP 구축, 레벨 4 WBS) — [백업·복원 > 새 프로젝트로 추가]로 올림
-- template/                 : WBS 마스터 템플릿 양식 CSV
+- logs/ · certs/            : 서버 로그 · HTTPS 인증서 (make_cert.bat 으로 생성, 배포 · 반출 금지)
+- tools/                    : 배포 · 인증서 도구, tools/tests/ 자동 시험
+- legal/ · docs/            : 사용권 계약 · 개인정보 처리 안내 · 오픈소스 고지 / 개발 문서 (자료 정의 DATA_MODEL.md · 이식 안내 porting/)
+- template/                 : WBS 양식 CSV
 ================================================================================

@@ -26,6 +26,7 @@ class WbsServer(ThreadingHTTPServer):
     daemon_threads = True
     request_queue_size = 128   # 파이썬 기본 5 — 여러 사람이 한꺼번에 들어오면 연결이 끊김 (대형 시험 P5)
     ssl_context = None
+    stop_reason = ""   # 받은 종료 신호 이름 (SIGTERM · SIGBREAK)
 
     def handle_error(self, request, client_address):
         """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 콘솔에 한 줄 · 로그 파일에 원인 전체"""
@@ -65,10 +66,6 @@ def make_tls_context(cert_file, key_file):
     return ctx
 
 
-class _Stop(Exception):
-    """종료 신호(SIGTERM · Ctrl+Break)를 받음 — 대기 루프를 빠져나와 기록을 남기고 끝냄"""
-
-
 def _fail(msg, code=2):
     """시작할 수 없음: 로그 파일과 창에 이유를 남기고 끝냄 (파이썬 오류 원문 대신)"""
     write_server_log(msg, level="ERROR")
@@ -106,8 +103,15 @@ def _watch_stop(server):
     threading.Thread(target=loop, name="stop-watch", daemon=True).start()
 
 
-def _on_signal(signum, frame):
-    raise _Stop(signal.Signals(signum).name)
+def _stop_on_signal(server):
+    """종료 신호 → 대기 루프를 멈춤. 신호 자리에서 예외를 던지면 요청을 받는 순간에는 표준 서버 코드가 삼켜 서버가 꺼지지 않으므로,
+    까닭을 적어 두고 다른 스레드가 shutdown() 을 부름 (대기 루프와 같은 스레드에서 부르면 서로 기다림)"""
+    def on_signal(signum, frame):
+        server.stop_reason = signal.Signals(signum).name
+        threading.Thread(target=server.shutdown, name="signal-stop", daemon=True).start()
+    for name in ("SIGTERM", "SIGBREAK"):   # SIGBREAK = Windows 창의 Ctrl+Break
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), on_signal)
 
 
 def _banner(scheme, port):
@@ -187,9 +191,7 @@ def main():
         write_server_log("[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server.")
     backup.start_auto()
     _watch_stop(server)
-    for name in ("SIGTERM", "SIGBREAK"):   # SIGBREAK = Windows 창의 Ctrl+Break
-        if hasattr(signal, name):
-            signal.signal(getattr(signal, name), _on_signal)
+    _stop_on_signal(server)
     _banner(scheme, args.port)
     _serve(server)
 
@@ -204,13 +206,14 @@ def _serve(server):
         except KeyboardInterrupt:
             write_server_log("[SHUTDOWN] Server stopped by user request (Ctrl+C).")
             break
-        except _Stop as e:
-            write_server_log(f"[SHUTDOWN] Server stopped by signal {e}.")
-            break
         except Exception as e:   # 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게) — 같은 오류가 이어지면 조금씩 쉼
+            if server.stop_reason:
+                break
             errors += 1
             write_server_log(f"[ERROR] Server loop error, resuming: {e.__class__.__name__}: {e}")
             time.sleep(min(30, errors))
+    if server.stop_reason:
+        write_server_log(f"[SHUTDOWN] Server stopped by signal {server.stop_reason}.")
     server.server_close()
     close_logs()
 

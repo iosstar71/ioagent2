@@ -416,10 +416,13 @@ async function updateProjectUserPassword(idx) {
   }
   u.pwdHash = await AuthManager.storedHash(await AuthManager.hashPassword(input.value));
   u.pwdTemp = !ProjectManager.isMe(u); // 관리자가 지정한 임시 암호 → 멤버가 첫 멤버 선택 때 변경 (본인 암호는 임시가 아님)
+  delete u.pwdReset;   // 앞서 누른 초기화 표시가 남으면 새 암호 대신 1234 가 됨
   u.pwdAt = AuthManager.pwdStamp();
   input.value = "";
   persistChanges();
-  if (await savePasswordNow(u)) showToast(I18N.tf("🔑 [{n}] 의 암호를 바꾸고 저장했습니다. 다음 로그인 때 새 암호로 바꾸게 됩니다.", { n: `${u.name}(${u.empNo})` }));
+  const n = `${u.name}(${u.empNo})`;
+  if (await savePasswordNow(u)) showToast(u.pwdTemp ? I18N.tf("🔑 [{n}] 의 임시 암호를 저장했습니다. 그 멤버는 다음에 들어올 때 자기 암호로 바꾸게 됩니다.", { n })
+    : I18N.tf("🔑 [{n}] 의 암호를 바꾸고 저장했습니다.", { n }));
 }
 
 // 암호 변경 · 초기화는 누르면 바로 저장 — 그 사람 한 줄만 (다른 미저장 변경은 그대로 둠)

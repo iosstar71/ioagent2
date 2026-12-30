@@ -138,8 +138,8 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         project = Store.get_project(self._project_id(req))
         if not project or not can_access_project(base, project):
             raise AuthError("이 프로젝트에 접근할 권한이 없습니다.", 403, "PROJECT_FORBIDDEN")
-        # 관리자가 아니면 멤버 선택한 프로젝트에서만 작업
-        if base.get("role") != "SYS_ADMIN" and base.get("loginProject") and project["id"] != base["loginProject"]:
+        # 관리자가 아니면 멤버 선택한 프로젝트에서만 작업 (자기가 PM 인 보관 프로젝트는 맨 위에서 골라 볼 수 있음 — 읽기 전용)
+        if base.get("role") != "SYS_ADMIN" and base.get("loginProject") and project["id"] != base["loginProject"] and project["status"] != "ARCHIVED":
             raise AuthError("멤버 선택한 프로젝트에서만 작업할 수 있습니다. 다른 프로젝트는 다시 멤버 선택하세요.", 403, "PROJECT_LOCKED")
         info = effective_user(base, project)
         info["projectStatus"] = project["status"]
@@ -259,7 +259,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         cfg, _ = Store.load(["projectConfig"], pid)
         self._send_json(200, {"ok": True, "version": VERSION,
                               "projectName": (cfg.get("projectConfig") or {}).get("projectName", ""),
-                              "subsystems": Store.get_subsystem_names(pid)})
+                              "subsystems": Store.get_subsystem_names(pid), "signupApproval": backup.signup_approval()})
 
     def api_login(self, req):
         """멤버 ID · 암호 로그인 → 세션 토큰 (회사 공통 로그인을 켜면 관리자 비상용만)"""
@@ -310,7 +310,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             info["lang"] = req["lang"]
         info["projectRoles"] = row.get("projectRoles") or {}
         info["loginProject"] = login_pid
-        write_server_log(f"[AUTH] Login{' (SSO)' if via_sso else ''}: {info['empNo']} ({info['role']})")
+        write_server_log(f"[AUTH] Login{' (SSO)' if via_sso else ''}: {info['empNo']} ({info['role']}, {audit.ip_of(self)})")
         eff = effective_user(info, Store.get_project(login_pid) if login_pid else None) if login_pid else self._effective_for(info, req)
         self._send_json(200, {"ok": True, "token": token, "user": public_user(eff), "loginProject": login_pid,
                               "projects": self._visible_projects(info)})
@@ -328,7 +328,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         copied, skipped = Store.copy_users(info, src, info["projectId"], req.get("empNos"))
         if copied:
             audit.by(self, info, "MEMBER", ", ".join(str(x) for x in copied)[:200], f"다른 프로젝트({src})에서 복사", info["projectId"])
-        write_server_log(f"[PROJECT] Users copied {src} -> {info['projectId']}: {len(copied)} by {info['empNo']}")
+        write_server_log(f"[PROJECT] Users copied {src} -> {info['projectId']}: {len(copied)} by {info['empNo']} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True, "copied": copied, "skipped": skipped})
 
     def api_projects_members(self, req):
@@ -338,9 +338,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self._send_json(200, {"ok": True, "members": Store.project_members(src)})
 
     def _visible_projects(self, base):
-        # 관리자가 아니면 멤버 선택한 프로젝트만 (프로젝트 바꾸기 불가)
+        # 관리자가 아니면 멤버 선택한 프로젝트와, 자기가 PM 인 보관 프로젝트(읽기 전용)만
         if base.get("role") != "SYS_ADMIN" and base.get("loginProject"):
-            return [p for p in Store.list_projects() if p["id"] == base["loginProject"] and can_access_project(base, p)]
+            return [p for p in Store.list_projects() if (p["id"] == base["loginProject"] or p["status"] == "ARCHIVED") and can_access_project(base, p)]
         return [p for p in Store.list_projects() if can_access_project(base, p)]
 
     def _effective_for(self, base, req):
@@ -387,7 +387,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise
         pending = bool(row.get("pending"))
         audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, "스스로 가입 (승인 대기)" if pending else "스스로 가입 (조회)")
-        write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']})" + (" - waiting for approval" if pending else ""))
+        write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']}, {audit.ip_of(self)})" + (" - waiting for approval" if pending else ""))
         self._send_json(200, {"ok": True, "user": Store.public_value("projectUsers", [row])[0]})
 
     def api_change_password(self, req):
@@ -406,7 +406,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         # 다른 PC 에 남은 로그인은 끊음 — 처음 들어와 암호를 바꾸는 이 창의 로그인(같은 멤버의 토큰)은 그대로
         mine = Sessions.get(self._token())
         Sessions.drop_user(emp, keep=self._token() if mine and str(mine.get("empNo", "")).lower() == emp.lower() else None)
-        write_server_log(f"[AUTH] Password changed (login screen): {emp}")
+        write_server_log(f"[AUTH] Password changed (login screen): {emp} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
     def api_reset_password(self, req):
@@ -544,7 +544,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         if not project_admin(info.get("baseRole")):
             raise AuthError("프로젝트는 관리자만 만들 수 있습니다.", 403)
         p = Store.create_project(info, req)
-        write_server_log(f"[PROJECT] Created {p['id']} by {info['empNo']}")
+        write_server_log(f"[PROJECT] Created {p['id']} by {info['empNo']} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True, "project": p})
 
     def _require_project_manager(self, pid):
@@ -570,10 +570,10 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     def api_system_title(self, req):
         """시스템 타이틀 (화면 왼쪽 위 · 브라우저 탭 이름) — 관리자만, 모든 프로젝트 공통"""
-        self._require_user(roles={"SYS_ADMIN"}, req=req)
+        info = self._require_user(roles={"SYS_ADMIN"}, req=req)
         title = " ".join(str(req.get("title") or "").split())[:40]
         backup._meta_set("system_title", {"title": title})
-        write_server_log(f"[ADMIN] System title set: {title or '(default)'}")
+        write_server_log(f"[ADMIN] System title set: {title or '(default)'} by {info['empNo']} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True, "title": title})
 
     def api_signup_approval(self, req):
@@ -582,7 +582,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         on = bool(req.get("on"))
         backup._meta_set("signup_approval", {"on": on})
         audit.by(self, info, "SETTING", "signup_approval", "가입 승인 켬" if on else "가입 승인 끔", "")
-        write_server_log(f"[ADMIN] Sign-up approval {'on' if on else 'off'} by {info['empNo']}")
+        write_server_log(f"[ADMIN] Sign-up approval {'on' if on else 'off'} by {info['empNo']} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True, "on": on})
 
     def api_projects_delete(self, req):
@@ -592,7 +592,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         locks.release_all(str(req.get("id") or ""), info["empNo"], "프로젝트 삭제")
         audit.by(self, info, "DELETE", str(req.get("id") or ""), "프로젝트 삭제", "")
         FileStore.drop_project(str(req.get("id") or ""))
-        write_server_log(f"[PROJECT] Deleted {req.get('id')}")
+        write_server_log(f"[PROJECT] Deleted {req.get('id')} by {info['empNo']} ({audit.ip_of(self)})")
         self._send_json(200, {"ok": True})
 
     ROUTES = {

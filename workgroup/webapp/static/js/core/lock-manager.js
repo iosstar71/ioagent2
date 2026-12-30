@@ -431,7 +431,7 @@ var LockManager = {
         <label class="lk-hint" title="${escapeAttr(I18N.t("대규모 재편성(Task 삭제 · 쪼개기 · 이동) 때 — 멤버가 넣는 실적 · 상태도 체크인할 때까지 보류됩니다"))}"><input type="checkbox" class="lk-strict"> ${escapeHtml(I18N.t("멤버 입력도 잠금"))}</label>` : `<span class="lk-hint">담당이 아니어서 읽기만 할 수 있습니다.</span>`}
       ${this.required() && can ? `<span class="lk-hint">체크아웃해야 저장할 수 있습니다.</span>` : ""}
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>`;
-    if (this.mine(sys)) return `📝 <b data-i18n-skip>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · 만료 ${this.hm(h.expiresAt)}, 활동하면 연장)
+    if (this.mine(sys)) return `📝 <b data-i18n-skip>${escapeHtml(sys)}</b> 내가 편집 중${h.strict ? ` · ${escapeHtml(I18N.t("멤버 입력도 잠금"))}` : ""} (${this.hm(h.since)}~ · ${h.expiresAt ? I18N.tf("만료 {t}, 활동하면 연장", { t: this.hm(h.expiresAt) }) : I18N.t("시간 제한 없음")})
       <button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([sys])}">✅ 체크인</button>`;
     return `⛔ <b data-i18n-skip>${escapeHtml(sys)}</b> ${escapeHtml(this.who(h))} 님이 편집 중 (${this.hm(h.since)}~ · 마지막 활동 ${this.hm(h.lastAt)}) — 읽기만 할 수 있습니다.
       <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.refresh">🔄 상태 확인</button>
@@ -501,7 +501,7 @@ var LockManager = {
         <td>${!h ? `<span class="status-badge-chip chip-ready">비어 있음</span>` : this.mine(s) ? `<span class="status-badge-chip chip-progress">내가 편집 중</span>` : `<span class="status-badge-chip chip-delayed">편집 중</span>`}</td>
         <td>${h ? escapeHtml(this.who(h)) + (h.memo ? `<div class="mt-desc">${escapeHtml(h.memo)}</div>` : "") : ""}</td>
         <td>${h ? `${escapeHtml(this.hm(h.since))} ~ / 활동 ${escapeHtml(this.hm(h.lastAt))}` : ""}</td>
-        <td>${h ? escapeHtml(String(h.expiresAt).slice(5, 16)) : ""}</td>
+        <td>${h ? escapeHtml(h.expiresAt ? String(h.expiresAt).slice(5, 16) : I18N.t("제한 없음")) : ""}</td>
         <td class="u-nowrap">${act}</td></tr>`;
     }).join("");
     const lb = document.getElementById("lkLogBody");

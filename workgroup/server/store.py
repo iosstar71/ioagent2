@@ -48,6 +48,8 @@ from .permission import (
 from .logger import write_server_log
 from .audit import diff_events as audit_diff
 
+SIGNUP_FIELDS = ("pending", "approvedBy", "approvedAt")   # 가입 대기 · 승인 기록 — 자료 저장으로는 바뀌지 않음
+
 
 # ---------------------------------------------------------------------------
 # 저장소
@@ -925,6 +927,11 @@ class Store:
                 pr[pid] = {"role": normalize_role(row.get("role")) if normalize_role(row.get("role")) != "SYS_ADMIN" else "MEMBER",
                            "subsystem": str(row.get("subsystem") or ""), "dept": str(row.get("dept") or "")}
         row["projectRoles"] = pr
+        # 가입 대기 · 승인 기록은 서버만 바꿈 ([가입 승인] api_approve) — 이름 · 소속만 고쳐 저장해도 승인된 것이 되지 않게
+        for f in SIGNUP_FIELDS:
+            row.pop(f, None)
+            if (stored or {}).get(f):
+                row[f] = stored[f]
         # 관리자가 새로 만들거나 관리자 계정을 낮출 때는 고른 역할 그대로 (예전: 저장본의 SYS_ADMIN 을 읽어 MEMBER 로 바뀜)
         row["role"] = "SYS_ADMIN" if want_admin else (normalize_role(row.get("role")) if is_admin and (stored is None or stored_admin) else normalize_role((stored or row).get("role")))
         if row["role"] == "SYS_ADMIN" and not want_admin:

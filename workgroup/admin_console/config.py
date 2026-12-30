@@ -40,7 +40,7 @@ LOG_LINES_DEFAULT = 300          # 서버 로그 화면에서 처음 보여 줄 
 SERVER_START_WAIT_SECONDS = 10   # 서버를 시작한 뒤 응답을 기다리는 시간
 
 # 프로젝트 안 역할: 서버 저장 값 → 화면 이름
-PROJECT_ROLE_LABELS = {"PM": "PM", "LEAD": "PL", "MEMBER": "멤버"}
+PROJECT_ROLE_LABELS = {"PM": "PM", "PMO": "PMO", "LEAD": "PL", "MEMBER": "멤버", "VIEWER": "조회"}
 
 # app.ini 에서 화면으로 고치면 안 되는 값 (배포 도구 · 판 정보)
 READ_ONLY_INI_KEYS = {

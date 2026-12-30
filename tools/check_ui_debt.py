@@ -57,7 +57,7 @@ def html_counts():
 
 
 def css_counts():
-    return {"important": sum(f.read_text(encoding="utf-8").count("!important") for f in (WEB / "static" / "css").glob("*.css"))}
+    return {"important": sum(re.sub(r"/\*.*?\*/", "", f.read_text(encoding="utf-8"), flags=re.S).count("!important") for f in (WEB / "static" / "css").glob("*.css"))}
 
 
 def css_colour_errors():

@@ -226,6 +226,11 @@ def row_fields(key):
     return ((PERM.get("rows") or {}).get("fields") or {}).get(key, [])
 
 
+def set_once(key):
+    """비어 있을 때만 넣을 수 있는 칸 (첨부 열쇠 fileKey)"""
+    return ((PERM.get("rows") or {}).get("setOnce") or {}).get(key, [])
+
+
 def _rkey(r):
     if not isinstance(r, dict):
         return ""
@@ -309,6 +314,9 @@ def row_filter(key, user, incoming, stored):
             r["actionItems"] = [dict(mine_ai[str(a.get("id"))], owner=a.get("owner")) if isinstance(a, dict)
                                 and is_me(a.get("owner"), user) and str(a.get("id")) in mine_ai else a
                                 for a in (b.get("actionItems") or [])]
+            for f in set_once(key):   # 남의 회의에 처음 첨부할 때의 열쇠
+                if x.get(f) and not b.get(f):
+                    r[f] = x[f]
         else:
             for f in row_fields(key):
                 if f in x:
@@ -339,7 +347,7 @@ def apply_patch(key, user, rows, items, stamp):
     """허용 칸만 고치는 역할의 바뀐 칸 목록 [{id, uid, nm, set, was}] 을 서버 행에 반영 → (새 행 목록, 충돌 [{id, fields}], 거부 [{id, why}])
     충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로
     거부 why: missing(지워짐 · 옮겨짐) · notleaf(하위 Task 가 생김) · owner(담당이 아님) · field(허용 칸이 아님)"""
-    fields = set(row_fields(key))
+    fields, once = set(row_fields(key)), set_once(key)
     own = key in ((PERM.get("rows") or {}).get("ownTaskOnly") or [])
     name = str(user.get("name") or "").strip()   # 최종 수정 · 실적 입력 표시 (사람이 읽는 이름)
     out = [dict(r) if isinstance(r, dict) else r for r in rows or []]
@@ -349,7 +357,7 @@ def apply_patch(key, user, rows, items, stamp):
             continue
         r = _find_row(out, it)
         st, was = it.get("set") or {}, it.get("was") or {}
-        why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields for f in st)
+        why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields or (r.get(f) and f in once) for f in st)
                else "notleaf" if key == "wbsData" and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
                else "owner" if own and not is_me(owner_of(r, out), user)
                else "")

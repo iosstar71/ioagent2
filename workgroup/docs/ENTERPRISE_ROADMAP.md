@@ -2,7 +2,7 @@
 
 > 이 문서는 배포 패키지에 함께 들어갑니다 (`docs/ENTERPRISE_ROADMAP.md`).
 > Workgroup 판을 만들면서 **일부러 미뤄 둔 것**, **꺼 두기만 한 것**, **Enterprise 로 갈 때 바꿀 자리**를 잊지 않도록 정리한 것입니다.
-> 기준 버전: IOSTAR-PM Workgroup 0.1.0 (IOSTAR-PM v4.1.0 에서 분기). 최종 확정 전까지 Workgroup 은 0.x 로 올립니다.
+> 처음 적은 때: IOSTAR-PM Workgroup 0.1.0 (IOSTAR-PM v4.1.0 에서 분기) — 그 뒤 바뀐 것은 `RELEASE_NOTES.md` 가 맞습니다. 정식 오픈 전까지 0.9.x 로 올립니다.
 
 ---
 

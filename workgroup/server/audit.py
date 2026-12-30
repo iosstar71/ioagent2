@@ -14,10 +14,11 @@ import datetime
 import threading
 import time
 
-from . import db, settings, sso
+from . import approvals, db, settings, sso
 from .common import AuthError, MANAGER_ROLES, now_dt, now_str
 from .logger import write_server_log
 
+APPROVAL_MODES = {"off": "승인 안 씀", "pmo": "고객 PMO 승인"}   # 화면 #cfgApprovalMode 와 같은 이름
 KINDS = {
     "DELETE": "자료 삭제",
     "RESET": "초기화",
@@ -139,6 +140,9 @@ def diff_events(key, before, after, pid):
         elif gone:
             out.append(("DELETE", f"{ROW_KEYS[key]} {len(gone)}건", ", ".join(gone[:30])))
     elif key == "projectConfig" and isinstance(after, dict):
+        was, now = approvals.mode(before) if isinstance(before, dict) else None, approvals.mode(after)
+        if was and was != now:
+            out.append(("SETTING", "승인 방식", f"{APPROVAL_MODES.get(was, was)} → {APPROVAL_MODES.get(now, now)}"))
         bl_b = (before or {}).get("baselines") if isinstance(before, dict) else None
         bl_a = after.get("baselines")
         if bl_b and not bl_a:

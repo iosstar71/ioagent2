@@ -27,7 +27,7 @@ def needs(kind, cfg, roles, role):
 
 
 def can_decide(kind, cfg, roles, role):
-    return role in (approvers(kind, cfg, roles) or ["PM"])
+    return role in (approvers(kind, cfg, roles) or ["PM", "SYS_ADMIN"])
 
 
 def status(kind, item):
@@ -79,6 +79,8 @@ def gate(kind, cfg, roles, role, incoming, stored):
             continue
         if status(kind, b) != s1 and not _move(kind, b, x, decider):
             return "status"
+        if need and status(kind, b) != k["wait"] and _diff_keys(b, x):   # 승인된 뒤 날짜 · 사유 · 가중치만 바꾸면 승인받은 것과 달라짐
+            return "edit"
     return ""
 
 

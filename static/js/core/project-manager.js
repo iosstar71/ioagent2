@@ -102,15 +102,15 @@ var ProjectManager = {
     const sel = document.getElementById("headerProjectSelect");
     if (!sel) return;
     const rawList = ProjectContext.projects.length ? ProjectContext.projects : [{ id: ProjectContext.current, name: projectConfig.projectName || ProjectContext.current, status: "ACTIVE" }];
-    const list = ProjectContext.visibleList(rawList).filter(p => p.status !== "ARCHIVED" || p.id === ProjectContext.current || Permission.allows("archivedView"));   // 보관 프로젝트는 권한 표 archivedView (관리자 · PM)
+    const list = ProjectContext.visibleList(rawList);   // 볼 수 있는 것만 받음 (저장소 약속 listProjects — 보관 프로젝트는 권한 표 archivedView)
     if (!list.length) {
       sel.innerHTML = `<option value="" selected>첫 프로젝트 생성 필요</option>`;
     } else {
       sel.innerHTML = list.map(p => `<option value="${escapeAttr(p.id)}" ${p.id === ProjectContext.current ? "selected" : ""}${p.status === "ARCHIVED" ? "" : " data-i18n-skip"}>${escapeHtml(ProjectCode.label(p))}${p.status === "ARCHIVED" ? " (사용 중지)" : ""}</option>`).join("");
     }
-    // 프로젝트 전환은 관리자만 — 그 밖의 작업자는 프로젝트 이름만 표시
+    // 프로젝트 전환은 관리자만 — 그 밖의 작업자는 프로젝트 이름만 표시 (자기가 PM 인 보관 프로젝트가 있으면 그것을 보고 돌아올 수 있게 고르기)
     const badge = document.getElementById("headerProjectNameBadge");
-    const admin = this.isAdmin();
+    const admin = this.isAdmin() || list.some(p => this.canVisit(p.id));
     sel.style.display = admin ? "" : "none";
     if (badge) {
       badge.style.display = admin ? "none" : "";
@@ -133,9 +133,14 @@ var ProjectManager = {
     this.switchTo(pid, back);
   },
 
+  // 관리자가 아닌 사람이 다시 멤버를 고르지 않고 오갈 수 있는 프로젝트: 보관 프로젝트 ↔ 들어온 프로젝트 (받은 목록에 있는 것만)
+  canVisit(pid) {
+    const to = ProjectContext.info(pid), cur = ProjectContext.info();
+    return !!to && pid !== ProjectContext.current && (to.status === "ARCHIVED" || (!!cur && cur.status === "ARCHIVED"));
+  },
   async switchTo(pid, onCancel) {
     if (!pid || pid === ProjectContext.current) return;
-    if (!this.isAdmin()) {
+    if (!this.isAdmin() && !this.canVisit(pid)) {
       showToast("ℹ️ 다른 프로젝트는 멤버 변경 후 멤버 선택 화면에서 프로젝트를 선택해 들어가세요.");
       if (onCancel) onCancel();
       return;

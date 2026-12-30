@@ -1304,7 +1304,7 @@ body.app-shell .tab-pane > .pane-body > .card:last-child > .gantt-wrapper { flex
 .stf-ch-plan { fill: var(--chart-plan); opacity: .45; }
 .stf-ch-act { fill: var(--chart-actual); }
 .stf-ch-ref { fill: var(--primary-tint); }
-.stf-ch-x { font-size: 9px; fill: var(--chart-label); }
+.stf-ch-x { font-size: var(--fs-2xs); fill: var(--chart-label); }
 .stf-ch-x.is-ref { font-weight: 700; fill: var(--primary); }
 .stf-wrap { overflow-x: auto; }
 .stf-table { border-collapse: collapse; width: max-content; min-width: 100%; }

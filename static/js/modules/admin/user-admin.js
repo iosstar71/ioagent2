@@ -84,7 +84,7 @@ var AdminMemberList = {
     if (u.sysAdmin) return `<span class="ua-chip ua-admin">모든 프로젝트 · 관리자</span>`;
     return Object.keys(u.projectRoles || {}).filter(pid => this.projects.some(p => p.id === pid)).map(pid => {
       const a = u.projectRoles[pid];
-      return `<span class="ua-chip" title="${escapeAttr(pid)}"><span data-i18n-skip>${escapeHtml(this.projectName(pid))}</span> · <b>${escapeHtml(this.roleLabel(a.role))}</b> · <span data-i18n-skip>${escapeHtml(a.subsystem || "ALL")}</span></span>`;
+      return `<span class="ua-chip" title="${escapeAttr(pid)}"><span data-i18n-skip>${escapeHtml(this.projectName(pid))}</span> · <b>${escapeHtml(this.roleLabel(a.role))}</b> · <span data-i18n-skip>${escapeHtml(SubsysList.label(a.subsystem) || I18N.t("담당 없음"))}</span></span>`;
     }).join("") || `<span class="ua-chip ua-none">참여 프로젝트 없음</span>`;
   },
   cellPwd(u) { return u.pwdDefault ? '<span class="status-tag tag-ready">초기(1234)</span>' : '<span class="status-tag tag-completed">변경함</span>'; },
@@ -143,7 +143,7 @@ var AdminMemberList = {
     const btn = document.querySelector(`#uaProjectRows tr[data-pid="${CSS.escape(pid)}"] .ua-sub`);
     const p = this.projects.find(x => x.id === pid);
     if (!btn) return;
-    SubsysPicker.open(btn.dataset.value, v => { btn.dataset.value = v; btn.textContent = SubsysList.isAll(v) ? "전체 서브시스템" : SubsysList.label(v); }, (p && p.subsystems) || []);
+    SubsysPicker.open(btn.dataset.value, v => { btn.dataset.value = v; btn.textContent = SubsysList.isAll(v) ? I18N.t("전체 서브시스템") : SubsysList.label(v) || I18N.t("담당 없음"); }, (p && p.subsystems) || []);
   },
   closeEdit() { document.getElementById("userAdminModal").style.display = "none"; this.editing = null; },
 
@@ -159,7 +159,7 @@ var AdminMemberList = {
       if (!tr.querySelector(".ua-join").checked) return;
       const pid = tr.dataset.pid;
       const old = prev && prev.projectRoles && prev.projectRoles[pid];
-      req.projectRoles[pid] = { role: tr.querySelector(".ua-role").value, subsystem: tr.querySelector(".ua-sub").dataset.value || "ALL", dept: old && old.dept !== undefined ? old.dept : req.dept };
+      req.projectRoles[pid] = { role: tr.querySelector(".ua-role").value, subsystem: tr.querySelector(".ua-sub").dataset.value, dept: old && old.dept !== undefined ? old.dept : req.dept };
     });
     const err = await this._save(req);
     if (err) return showToast("⚠️ " + err);

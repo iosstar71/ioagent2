@@ -78,7 +78,8 @@ def _log(cur, pid, scope, emp, name, action, by="", memo=""):
 
 def _row(r):
     return {"scope": r[1], "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5],
-            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S"), "memo": r[7] or "", "strict": bool(r[8]) if len(r) > 8 else False}
+            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S") if r[6] - time.time() < NEVER_SEC / 2 else "",   # 빈칸 = 제한 없음
+            "memo": r[7] or "", "strict": bool(r[8]) if len(r) > 8 else False}
 
 
 def _same(a, b):

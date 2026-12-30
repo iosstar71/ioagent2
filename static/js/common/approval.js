@@ -10,7 +10,7 @@ var Approval = {
     baseline: {
       label: "기준선 변경",
       text: b => I18N.tf("기준선 변경안 {no} — {by} · {date} · 사유: {r}", { no: b.no, by: b.by || "-", date: b.date || "-", r: b.reason || "-" }),
-      go: () => { GShell.go("tab-master"); MasterSubTabs.show("holiday"); SecFold.setOpen("ms:baseline", true); document.getElementById("baselineCard").scrollIntoView({ block: "start" }); }
+      go: () => { GShell.go("tab-gantt"); document.getElementById("ganttBaselineBar").scrollIntoView({ block: "center" }); }   // 프로젝트 설정은 PMO 가 열지 못함 — 승인 · 반려 단추는 Gantt 위쪽 줄에도
     }
   },
   // 지금 프로젝트 멤버의 역할 (승인할 역할의 멤버가 있는지 — 없으면 PM 이 바로 처리)

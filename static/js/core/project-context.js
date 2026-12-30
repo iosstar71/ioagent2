@@ -63,7 +63,7 @@ var ProjectContext = {
 
   async rememberProject(pid) {
     const id = String(pid || "").trim();
-    if (!id) return;
+    if (!id || (this.info(id) || {}).status === "ARCHIVED") return;   // 보관 프로젝트는 멤버 선택 화면에 없음 — 「마지막 프로젝트」로 두지 않음
     this.lastProjectId = id;
     try {
       AppStore.setItem(this.KEY, id);

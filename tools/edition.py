@@ -71,6 +71,8 @@ def assemble_workgroup(dst: Path) -> Path:
         shutil.copy2(ROOT / "tools" / "tests" / "e2e" / name, dst / "tools" / "tests" / "e2e" / name)
     shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "test_kit.js", dst / "tools" / "tests" / "e2e" / "test_kit.js")
     shutil.copy2(ROOT / "tools" / "check_ui_debt.py", dst / "tools" / "check_ui_debt.py")
+    (dst / "docs").mkdir(exist_ok=True)
+    shutil.copy2(ROOT / "docs" / "DATA_MODEL.md", dst / "docs" / "DATA_MODEL.md")   # 이식 안내(docs/porting)가 가리키는 자료 정의
     raw = (ROOT / "index.html").read_text(encoding="utf-8")
     html = render(raw, "workgroup")
     for rel in scripts(raw) - scripts(html):   # SimpleL 에서만 부르는 파일은 Workgroup 배포본에 넣지 않음

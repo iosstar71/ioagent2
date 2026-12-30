@@ -885,6 +885,27 @@ module.exports = async () => {
       projectConfig.baselines = bl; projectConfig.approvalMode = md; u.projectRoles = pr; back();
       if (fresh !== "off" || old.join() !== "pmo,off" || empty !== "" || (card.indexOf("mw-apr-row") !== -1) !== decides) return { fresh, old, empty, card: card.slice(0, 80), decides };
     });
+    await T("the approvals card opens the Gantt baseline bar, where the approver has the buttons (project settings are closed to the PMO)", async () => {
+      const bl = projectConfig.baselines, tab = document.querySelector(".tab-pane.active").id;
+      projectConfig.baselines = [{ no: 1, status: "draft", by: "pm", date: "2027-01-01", reason: "r", sysW: {} }];
+      Approval.UI.baseline.go(); await wait(300); const on = document.querySelector(".tab-pane.active").id, box = document.getElementById("ganttBaselineBar").textContent;
+      projectConfig.baselines = bl; back(); GShell.go(tab); if (on !== "tab-gantt" || !box.trim()) return { on, box: box.slice(0, 60) };
+    });
+    await T("Admin > all members: an empty subsystem stays empty (not turned into ALL) and reads as no subsystem", async () => {
+      const L = LocalBackend, emp = "rg_nosub", req = { empNo: emp, name: "담당없음", dept: "", sysAdmin: false, projectRoles: { [pid]: { role: "MEMBER", subsystem: "", dept: "" } } };
+      const made = await L.saveAdminUser(Object.assign({ isNew: true }, req)); AdminMemberList.users = (await L.adminUsers()).users; AdminMemberList.projects = AdminMemberList.projects.length ? AdminMemberList.projects : [{ id: pid, name: "p", subsystems: [] }];
+      AdminMemberList.openEdit(emp); const label = [...document.querySelectorAll("#uaProjectRows tr")].find(tr => tr.dataset.pid === pid).querySelector(".ua-sub").textContent;
+      await AdminMemberList.saveEdit(); const sub = (await L.adminUsers()).users.find(u => u.empNo === emp).projectRoles[pid].subsystem;
+      await L.deleteAdminUser(emp); if (!made.ok || label !== "담당 없음" || sub !== "") return { made: made.ok, label, sub };
+    });
+    await T("setting a password clears an earlier reset mark, and the message about a temporary password is only for other members", async () => {
+      const me = AuthManager.getCurrentUser(), ot = window.showToast, oe = document.getElementById, oi = ProjectManager.isAdmin, os = window.savePasswordNow, ou = projectUsers.slice(), said = [], ok = [];
+      const inp = { value: "" }; window.showToast = m => said.push(m); window.savePasswordNow = async () => true; ProjectManager.isAdmin = () => true; document.getElementById = function (id) { return id.startsWith("userNewPwd_") ? inp : oe.call(document, id); };
+      try {
+        for (const u of [{ empNo: me.empNo, name: "나", pwdReset: true }, { empNo: "zz_other", name: "남", pwdReset: true }]) { projectUsers.push(u); inp.value = "Newpass2027x!"; await updateProjectUserPassword(projectUsers.length - 1); ok.push(!!u.pwdHash && !u.pwdReset); }
+      } finally { window.showToast = ot; window.savePasswordNow = os; ProjectManager.isAdmin = oi; document.getElementById = oe; projectUsers.splice(0, projectUsers.length, ...ou); back(); }
+      if (ok.join() !== "true,true" || /임시/.test(said[0]) || !/임시/.test(said[1])) return { ok, said };
+    });
     await T("an Action Item not started yet is late once its due day has passed", () => {
       const a = { status: "진행전", dueDate: "2000-01-01" }; if (!ActionList.late(a) || ActionList.STATUSES[0] !== "진행전") return ActionList.STATUSES;
     });

@@ -114,7 +114,7 @@ def save_user(admin, req):
         return row["empNo"]
 
     _update(mutate, admin["empNo"])
-    write_server_log(f"[USER] Saved {emp} (sysAdmin={want_admin}, projects={','.join(roles) or '-'}) by {admin['empNo']}")
+    return f"Saved {emp} (sysAdmin={want_admin}, projects={','.join(roles) or '-'})"
 
 
 def delete_user(admin, emp):
@@ -132,7 +132,6 @@ def delete_user(admin, emp):
         return row["empNo"]
 
     _update(mutate, admin["empNo"])
-    write_server_log(f"[USER] Deleted {emp} by {admin['empNo']}")
 
 
 def ensure_sso_user(ident, auto_register):
@@ -200,7 +199,8 @@ def api_list(h, req):
 def api_save(h, req):
     admin = h._require_user(roles={"SYS_ADMIN"}, req=req)
     before = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
-    save_user(admin, req)
+    done = save_user(admin, req)
+    write_server_log(f"[USER] {done} by {admin['empNo']} ({audit.ip_of(h)})")
     if req.get("pwdReset"):
         Sessions.drop_user(str(req.get("empNo") or "").strip())   # 초기화한 사람의 다른 로그인은 끊음
     after = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
@@ -219,6 +219,7 @@ def api_save(h, req):
 def api_delete(h, req):
     admin = h._require_user(roles={"SYS_ADMIN"}, req=req)
     delete_user(admin, req.get("empNo"))
+    write_server_log(f"[USER] Deleted {req.get('empNo')} by {admin['empNo']} ({audit.ip_of(h)})")
     audit.by(h, admin, "MEMBER", str(req.get("empNo") or ""), "계정 삭제", "")
     h._send_json(200, dict(list_all(), ok=True))
 
@@ -244,8 +245,9 @@ def api_approve(h, req):
         u["approvedAt"] = now_str()
         return u["empNo"]
     _update(mutate, f"approve({info['empNo']})")
-    audit.by(h, info, "MEMBER", row["empNo"], "가입 승인", pid)
-    write_server_log(f"[AUTH] Sign-up approved: {row['empNo']} by {info['empNo']}")
+    for p in sorted(Store._clean_project_roles(row.get("projectRoles"))) or [""]:   # 승인한 사람이 열어 둔 프로젝트가 아니라 가입한 프로젝트의 기록으로
+        audit.by(h, info, "MEMBER", row["empNo"], "가입 승인", p)
+    write_server_log(f"[AUTH] Sign-up approved: {row['empNo']} by {info['empNo']} ({audit.ip_of(h)})")
     h._send_json(200, {"ok": True})
 
 

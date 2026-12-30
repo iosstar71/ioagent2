@@ -86,11 +86,15 @@ Object.assign(AuthManager, {
     showToast(`🔄 [${empNo}] 암호를 1234로 초기화했습니다. 1234로 멤버 선택한 뒤 새 암호로 바꾸세요.`);
   },
 
+  _registerDesc(approval) {
+    this._setText("lockModalDesc", approval ? "등록하면 가입 신청이 됩니다 — 관리자 · PM 이 승인한 뒤 들어올 수 있습니다. (기본 권한: 조회)"
+      : "등록 후 바로 멤버 선택할 수 있습니다. (기본 권한: 조회 — 역할은 PM 이 정함)");
+  },
   async showRegister(show) {
     this._showPane(show ? "registerFormPane" : "loginFormPane");
     if (!show) return;
     this._setText("lockModalTitle", "👤 신규 멤버 등록");
-    this._setText("lockModalDesc", "등록 후 바로 멤버 선택할 수 있습니다. (기본 권한: 조회 — 역할은 PM 이 정함)");
+    this._registerDesc(SyncManager.backend().signupApproval());
     this._err("regErrorMessage", "");
     // 멤버 선택 화면에서 고른 프로젝트의 사용자로 등록
     const pid = this.loginProject();
@@ -102,6 +106,7 @@ Object.assign(AuthManager, {
       let subs = (subsystemsMeta || []).map(s => s.name);
       const info = await ServerBackend.request("/api/auth/bootstrap", { projectId: pid }, "POST");
       if (info.ok && Array.isArray(info.subsystems)) subs = info.subsystems;
+      if (info.ok) this._registerDesc(info.signupApproval);   // 화면을 열어 둔 사이 설정이 바뀌었을 수 있음
       sel.innerHTML = subs.map(s => `<option value="${escapeHtml(s)}" data-i18n-skip>${escapeHtml(s)}</option>`).join("");
     }
     const lang = document.getElementById("regLang");

@@ -18,6 +18,7 @@ import socket
 import sqlite3
 import ssl
 import http.client
+import signal
 import subprocess
 import sys
 import tempfile
@@ -648,7 +649,12 @@ class ServerApiTest(unittest.TestCase):
             return self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, pm)[1]
         third = {"no": 3, "date": "2027-04-01", "by": "PM", "reason": "직접"}
         self.assertIn("projectConfig[*] (승인 필요)", pm_save(lambda c: c["baselines"].append(dict(third))).get("blocked") or [])
+        # PROC-02: 결정이 끝난 기준선의 날짜 · 사유는 승인 없이 못 바꿈
+        self.assertIn("projectConfig[*] (승인 필요)", pm_save(lambda c: c["baselines"][0].update(date="2027-02-02")).get("blocked") or [])
         self.assertEqual(pm_save(lambda c: c.update(approvalMode="off")).get("blocked"), [])
+        # PROC-01: 누가 승인 방식을 바꿨는지 기록에 남음
+        log = self.call("/api/audit/list", {"kind": "SETTING"}, self.admin)[1]["rows"]
+        self.assertTrue([r for r in log if r["target"] == "승인 방식" and r["detail"] == "고객 PMO 승인 → 승인 안 씀" and r["emp"] == "bl_pm"], log[:5])
         self.assertEqual(pm_save(lambda c: c["baselines"].append(dict(third))).get("blocked"), [])
         self.assertEqual([b.get("status", "confirmed") for b in self.load(["projectConfig"])[0]["projectConfig"]["baselines"]], ["confirmed", "confirmed", "confirmed"])
 
@@ -1030,7 +1036,7 @@ class ServerApiTest(unittest.TestCase):
         self.assertTrue(any(m["message"] == "only-in-project" for m in d["messages"]))
 
     # ---------------------------------------------------------------- 첨부파일
-    def upload(self, token, name, body, system="W1", owner="Ftest0001", length=None, kind="deliverable"):
+    def upload(self, token, name, body, system="W1", owner="Ftest0001", length=None, kind="deliverable", project=None):
         q = urllib.parse.urlencode({"ownerType": kind, "ownerId": owner, "system": system, "name": name})
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
@@ -1039,6 +1045,8 @@ class ServerApiTest(unittest.TestCase):
             conn.putheader("Content-Length", str(len(body) if length is None else length))
             if token:
                 conn.putheader("Authorization", "Bearer " + token)
+            if project:
+                conn.putheader("X-Project-Id", project)
             conn.endheaders()
             if length is None:
                 conn.send(body)
@@ -1108,6 +1116,31 @@ class ServerApiTest(unittest.TestCase):
         # 다른 프로젝트에서는 보이지 않음
         s, d = self.call("/api/files/list", {"ownerType": "deliverable", "ownerId": "Ftest0001"}, self.admin, project=self.pid)
         self.assertEqual((s, d["files"]), (200, []))
+
+    def test_50b_member_attachments(self):
+        """ERR-03: 멤버는 담당 서브시스템의 산출물에 첨부하고(행과 잇는 열쇠는 처음 한 번만) 자기가 올린 파일만 지움"""
+        mem, lee = self._user("at_mem", "MEMBER", "W1"), self.ready("lead_lee")
+        _, revs = self.load(["deliverablesData"])
+        rows = [{"id": 9001, "_uid": "ud1", "system": "W1", "round": "1차", "name": "멤버 첨부", "status": "진행"}]
+        s, d = self.call("/api/db/save", {"changes": {"deliverablesData": {"parts": {"W1": rows}, "base": {"W1": ((revs.get("deliverablesData") or {}).get("W1") or {}).get("rev", 0)}}}}, self.admin)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+
+        def link(key, was):
+            return self.call("/api/db/save", {"changes": {"deliverablesData": {"patch": {"W1": [{"id": "9001", "uid": "ud1", "set": {"fileKey": key}, "was": {"fileKey": was}}]}}}}, mem)[1]
+        self.assertEqual(link("Fmem0001", None).get("rowRefused"), [])
+        self.assertTrue(link("Fmem0002", "Fmem0001").get("rowRefused"))   # 이미 있는 열쇠를 바꾸면 먼저 올린 파일이 끊어짐
+        row = next(x for x in self.load(["deliverablesData"])[0]["deliverablesData"] if x.get("_uid") == "ud1")
+        self.assertEqual(row["fileKey"], "Fmem0001")
+        s, d = self.upload(mem, "내것.pdf", b"%PDF-1.4 m", owner="Fmem0001")
+        self.assertEqual(s, 200, d)
+        mine = d["file"]["id"]
+        other = self.upload(lee, "리더.pdf", b"%PDF-1.4 l", owner="Fmem0001")[1]["file"]["id"]
+        self.assertEqual(self.upload(mem, "a.pdf", b"%PDF-1.4 m", system="W2", owner="Fmem0009")[0], 403)   # 담당 밖
+        self.assertEqual(self.call("/api/files/delete", {"id": other}, mem)[0], 403)                       # 남이 올린 파일
+        self.assertEqual(self.call("/api/files/delete", {"id": mine}, mem)[0], 200)
+        self.assertEqual(self.call("/api/files/delete", {"id": other}, lee)[0], 200)
+        view = self._user("at_view", "VIEWER", "W1")
+        self.assertEqual(self.upload(view, "a.pdf", b"%PDF-1.4 m", owner="Fmem0001")[0], 403)
 
     def test_51_post_attachments_limit(self):
         """공지 · 게시물 · 회의록 첨부: 한 건에 5개까지, 같은 이름은 새 버전, 삭제는 올린 사람과 PM · 관리자"""
@@ -1266,10 +1299,10 @@ class ServerApiTest(unittest.TestCase):
         s, d = self.call("/api/admin/users/save", {"isNew": True, "empNo": emp, "name": emp, "dept": "", "sysAdmin": False, "projectRoles": roles}, self.admin)
         self.assertEqual(s, 200, d)
 
-    def _save_user(self, emp, token, **change):
-        data, revs = self.load(["projectUsers"], token)
+    def _save_user(self, emp, token, project=None, **change):
+        data, revs = self.load(["projectUsers"], token, project)
         row = next(u for u in data["projectUsers"] if u["empNo"] == emp)
-        return self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {emp: dict(row, **change)}, "base": {emp: revs["projectUsers"][emp]["rev"]}}}}, token)
+        return self.call("/api/db/save", {"changes": {"projectUsers": {"parts": {emp: dict(row, **change)}, "base": {emp: revs["projectUsers"][emp]["rev"]}}}}, token, project=project)
 
     def test_60_pm_cannot_take_over_admin_or_other_project_accounts(self):
         s, r = self.call("/api/projects/create", {"name": "옆 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
@@ -1361,6 +1394,22 @@ class ServerApiTest(unittest.TestCase):
                            ("/api/chat/clear", {}), ("/api/projects/update", {"id": pid, "name": "바꿈"})):
             self.assertEqual(self.call(path, body, pm, project=pid)[0], 403, path)
         self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, pm, project=pid)[0], 200)
+        # ERR-04: 다른 프로젝트로 들어온 PM 도 자기가 PM 인 보관 프로젝트를 목록에서 골라 볼 수 있음 (읽기만). 다른 사용 중 프로젝트는 그대로 멤버 선택으로
+        ids = {}
+        for name in ("지금 과제", "옆 과제 2"):
+            ids[name] = self.call("/api/projects/create", {"name": name, "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)[1]["project"]["id"]
+        now, side = ids["지금 과제"], ids["옆 과제 2"]
+        self._member("q_arc2", {pid: {"role": "PM", "subsystem": "ALL"}, now: {"role": "PM", "subsystem": "ALL"}, side: {"role": "PM", "subsystem": "ALL"}})
+        self._member("q_arc3", {pid: {"role": "MEMBER", "subsystem": "S"}, now: {"role": "PM", "subsystem": "ALL"}})
+        two, three = self.ready("q_arc2", now), self.ready("q_arc3", now)
+        self.assertEqual({p["id"] for p in self.call("/api/projects/list", {}, two, project=now)[1]["projects"]}, {now, pid})
+        self.assertEqual({p["id"] for p in self.call("/api/projects/list", {}, two, project=pid)[1]["projects"]}, {now, pid})   # 보관 프로젝트 안에서 돌아올 곳
+        self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, two, project=pid)[0], 200)
+        self.assertEqual(self.call("/api/db/save", {"changes": {"wbsData": {"parts": {"S": [row]}, "base": {"S": 0}}}}, two, project=pid)[0], 403)
+        self.assertEqual(self.upload(two, "a.pdf", b"%PDF-1.4", project=pid)[0], 403)
+        self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, two, project=side)[1].get("code"), "PROJECT_LOCKED")
+        self.assertEqual({p["id"] for p in self.call("/api/projects/list", {}, three, project=now)[1]["projects"]}, {now})      # 그 프로젝트에서 PM 이 아니면 안 보임
+        self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, three, project=pid)[0], 403)
 
     def test_65b_signup_approval_setting(self):
         """가입 승인 (Admin > 시스템 설정): 처음 값(끔)은 바로 들어옴, 켜면 관리자 · 그 프로젝트 PM 이 승인해야 들어옴"""
@@ -1388,6 +1437,15 @@ class ServerApiTest(unittest.TestCase):
             self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait"}, self.admin)[0], 200)  # 관리자는 어느 프로젝트 창에서도
             self.assertEqual(self.login("join_wait", "Join2026x!", pid)[0], 200)
             self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait"}, pm, project=pid)[0], 400)         # 이미 승인됨
+            rows = self.call("/api/audit/list", {"kind": "MEMBER"}, pm, project=pid)[1]["rows"]   # ERR-07: 기록은 가입한 프로젝트로 (관리자는 다른 프로젝트 창에서 승인)
+            self.assertTrue([r for r in rows if r["target"] == "join_wait" and r["detail"] == "가입 승인"], rows)
+            # ERR-05: 가입 대기 멤버의 이름만 고쳐 저장해도 대기가 풀리지 않고, 대기 · 승인 기록을 자료 저장으로 넣지 못함
+            reg("join_wait3", pid)
+            s, d = self._save_user("join_wait3", pm, pid, name="이름 고침", pending=False, approvedBy="q_join_pm")
+            self.assertEqual((s, d.get("blocked")), (200, []), d)
+            row = next(u for u in self.load(["projectUsers"], project=pid)[0]["projectUsers"] if u["empNo"] == "join_wait3")
+            self.assertEqual((row["name"], row.get("pending"), row.get("approvedBy")), ("이름 고침", True, None))
+            self.assertEqual(self.login("join_wait3", "Join2026x!", pid)[1].get("code"), "SIGNUP_PENDING")
             reg("join_wait2", pid)
             self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait2"}, pm, project="DEFAULT")[0], 403)  # 다른 프로젝트 창에서는 안 됨
             self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait2"}, pm, project=pid)[0], 200)        # 그 프로젝트 PM
@@ -1551,6 +1609,7 @@ class LockApiTest(unittest.TestCase):
         left = con.execute("SELECT EXPIRES FROM TB_LOCK WHERE SCOPE = 'SUB:W1'").fetchone()[0] - time.time()
         con.close()
         self.assertGreater(left, 50 * 365 * 86400)
+        self.assertEqual([l["expiresAt"] for l in d["locks"] if l["scope"] == "SUB:W1"], [""])   # 화면은 「제한 없음」 (100년 뒤 날짜를 보이지 않음)
         self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.a)
 
     def test_4_expiry(self):
@@ -2106,6 +2165,38 @@ class StartupTest(unittest.TestCase):
         finally:
             blocker.close()
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class StopSignalTest(unittest.TestCase):
+    """종료 신호가 요청을 받는 바로 그 순간에 와도 서버가 꺼짐 (신호 자리에서 던진 예외를 표준 서버 코드가 삼켜 꺼지지 않던 결함)"""
+
+    @unittest.skipIf(os.name == "nt", "SIGTERM")
+    def test_signal_while_a_request_is_being_accepted(self):
+        import threading
+        from server import main
+        logs, was_log, was_sig = [], main.write_server_log, signal.getsignal(signal.SIGTERM)
+
+        class Srv(main.WbsServer):
+            def verify_request(self, request, client_address):   # 표준 서버가 예외를 삼키는 자리
+                os.kill(os.getpid(), signal.SIGTERM)
+                return False
+        srv = Srv(("127.0.0.1", 0), main.WbsHttpHandler)
+        guard = threading.Timer(10, srv.shutdown)   # 고장 나면 여기서 끝나고 까닭이 비어 실패
+        try:
+            main.write_server_log = lambda msg, **kw: logs.append(msg)
+            main._stop_on_signal(srv)
+            guard.start()
+            socket.create_connection(srv.server_address, timeout=5).close()
+            t = time.time()
+            main._serve(srv)
+            self.assertLess(time.time() - t, 8)
+            self.assertIn("[SHUTDOWN] Server stopped by signal SIGTERM.", logs)
+        finally:
+            guard.cancel()
+            main.write_server_log = was_log
+            signal.signal(signal.SIGTERM, was_sig)
+            for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:   # 다른 시험은 자기 복사본의 모듈을 다시 읽음
+                sys.modules.pop(m, None)
 
 
 class ProgramFilesTest(unittest.TestCase):

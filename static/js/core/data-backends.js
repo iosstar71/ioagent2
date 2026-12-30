@@ -446,8 +446,8 @@ var LocalBackend = {
     await this._leave(Object.assign({}, row), Object.keys(row.projectRoles || {}).filter(p => !req.projectRoles[p]));
     const first = Object.values(req.projectRoles)[0];
     Object.assign(row, { name: req.name, dept: req.dept, projectRoles: req.projectRoles,
-      role: admin ? "SYS_ADMIN" : (first ? first.role : "MEMBER"), subsystem: admin ? "ALL" : (first ? first.subsystem : "ALL") });
-    if (req.pwdReset) { row.pwdHash = ""; row.pwdTemp = false; row.pwdAt = AuthManager.pwdStamp(); }
+      role: admin ? "SYS_ADMIN" : (first ? first.role : "MEMBER"), subsystem: admin ? "ALL" : (first ? first.subsystem : "") });
+    if (req.pwdReset) Object.assign(row, { pwdHash: "", pwdTemp: false, pwdReset: true, pwdAt: AuthManager.pwdStamp() });   // 표시(pwdReset)는 보낼 파일로 초기화를 전할 때 씀
     st.projectUsers = list;
     this._accountsWrite(st, row.empNo);
     return this.adminUsers();

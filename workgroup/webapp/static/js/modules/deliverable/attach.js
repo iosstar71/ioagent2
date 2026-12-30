@@ -4,7 +4,7 @@
 //  - DB 서버 방식에서만 사용 (파일은 서버의 upload 폴더에 저장, 로컬 저장소 방식 · Standalone 은 안내만)
 //  - 정책(서버 conf/app.ini [files]): 파일 1개 최대 20MB · 허용 확장자 · 같은 이름은 새 버전 ·
 //    삭제하면 휴지통 30일 보관 뒤 자동 완전 삭제 (그 전에는 PM · 관리자가 되살리기)
-//  - 권한: 올리기 · 삭제 = 그 서브시스템 담당자와 PM · 총괄리더, 내려받기 = 프로젝트 참여자 전체
+//  - 권한: 올리기 · 삭제 = 그 서브시스템 담당자와 PM · 총괄리더 (멤버는 자기가 올린 파일만 삭제), 내려받기 = 프로젝트 참여자 전체
 //          공지 · 게시물은 글쓴이와 PM · 관리자, 회의록은 프로젝트 참여자 (삭제는 올린 사람과 PM · 관리자)
 //  - 공지 · 게시물 · 회의록은 한 건에 파일 5개까지
 //  - 대상 행과 파일은 행의 fileKey(처음 첨부할 때 자동 부여)로 연결
@@ -199,7 +199,7 @@ var AttachManager = {
         ? `<button class="btn btn-sm btn-secondary" data-click="AttachManager.restore" data-click-args="${UiEvents.args(f.id)}">되살리기</button>
            <button class="btn btn-sm" data-btn="danger" data-click="AttachManager.purge" data-click-args="${UiEvents.args(f.id)}">완전 삭제</button>`
         : `<button class="btn btn-sm btn-primary" data-click="AttachManager.download" data-click-args="${UiEvents.args(f.id)}">다운로드</button>
-           ${writable && (c.type === "deliverable" || this.isManager() || this.isMine(f)) ? `${ButtonStandard.del("AttachManager.remove", UiEvents.args(f.id), { text: true })}` : ""}`;
+           ${writable && ((c.type === "deliverable" && !Permission.fieldOnly("deliverablesData")) || this.isManager() || this.isMine(f)) ? `${ButtonStandard.del("AttachManager.remove", UiEvents.args(f.id), { text: true })}` : ""}`;
       return `<tr class="${isLatest ? "" : "attach-old"}">
         <td class="attach-name" title="${escapeHtml(f.name)}" data-i18n-skip>${escapeHtml(f.name)}</td>
         <td>v${f.version}</td>

@@ -81,6 +81,7 @@ function eq(name, got, want) {
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
       case "approvalMode": return ctx.Approvals.mode(a.cfg);
       case "approvers": return ctx.Approvals.approvers(a.kind, a.cfg, a.roles);
+      case "canDecide": return ctx.Approvals.canDecide(a.kind, a.cfg, a.roles, a.role);
       case "approvalGate": return ctx.Approvals.gate(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
       case "approvalDecisionOnly": return ctx.Approvals.decisionOnly(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
       case "saveRow": {   // 역할 × 목록 × 동작: 저장 단계 ① 권한 ③ 행 규칙 (LocalBackend.save = store.save) → refused · kept(남의 행은 그대로) · saved
@@ -111,6 +112,8 @@ function eq(name, got, want) {
   cur[2].aProg = 30; cur[2].aStart = "2026-12-01"; cur[2].pEnd = "2027-02-01"; cur[4].aProg = 50;
   const items = R.patch("wbsData", me, cur, wbs);
   eq("patch: only actual fields of my own Task (plan change and others' Task dropped)", items, [{ id: "1.1.1", set: { aStart: "2026-12-01", aProg: 30 }, was: { aStart: null, aProg: 0 } }]);
+  const dv = [{ id: 1, system: "A", fileKey: "" }, { id: 2, system: "A", fileKey: "F1" }];
+  eq("patch: a member may set the attachment key of a deliverable once, never replace it", R.patch("deliverablesData", me, dv.map(d => Object.assign({}, d, { fileKey: "F9" })), dv).map(x => [x.id, x.set.fileKey]), [["1", "F9"]]);
   eq("applyPatch: sets only patched fields", R.applyPatch(wbs, items).map(r => [r.id, r.aProg || 0, r.pEnd || ""]).slice(2, 3), [["1.1.1", 30, "2027-01-01"]]);
   eq("field-only roles: MEMBER on WBS / req, not LEAD", [R.fieldOnly("wbsData", "MEMBER"), R.fieldOnly("reqMasterData", "MEMBER"), R.fieldOnly("wbsData", "LEAD"), R.fieldOnly("vocData", "MEMBER")], [true, true, false, false]);
   const v = [{ id: "V1", regBy: "m1", title: "a" }, { id: "V2", regBy: "x", title: "b" }];
