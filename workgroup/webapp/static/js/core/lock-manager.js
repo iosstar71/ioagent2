@@ -98,6 +98,7 @@ var LockManager = {
       } else this.revertParts(dirty);
     }
     const res = await ServerBackend.request(how === "drop" ? "/api/locks/cancel" : "/api/locks/checkin", { scopes: systems.map(s => this.scope(s)), memo: "" });
+    if (!res.ok) return showToast("❌ " + I18N.tf("체크인하지 못했습니다: {m}", { m: res.message || "" }), "error");
     this.update(res);
     this.clearHold(systems);
     showToast(I18N.tf(how === "drop" ? "✅ {s} 체크인 — 변경을 버리고 잠금을 풀었습니다." : "✅ {s} 체크인 완료 — 잠금을 풀었습니다.", { s: systems.join(", ") }));

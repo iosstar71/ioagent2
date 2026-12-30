@@ -61,6 +61,9 @@ var ProjectContext = {
     return this.orderList(filtered, opts && opts.lastId);
   },
 
+  // 지금 프로젝트가 보기 전용인가 (사용 중지 · 보관 — 관리자만 고침, 서버 permission.require_active 와 같은 규칙)
+  readOnly() { return (this.info() || {}).status === "ARCHIVED" && !ProjectManager.isSysAdmin(); },
+
   async rememberProject(pid) {
     const id = String(pid || "").trim();
     if (!id || (this.info(id) || {}).status === "ARCHIVED") return;   // 보관 프로젝트는 멤버 선택 화면에 없음 — 「마지막 프로젝트」로 두지 않음

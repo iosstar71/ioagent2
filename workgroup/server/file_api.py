@@ -15,6 +15,7 @@ import urllib.parse
 from . import audit
 from .common import AuthError
 from .files import FileStore, manager_only
+from .permission import require_active
 from .settings import FILE_MAX_BYTES
 
 
@@ -89,6 +90,7 @@ def api_list(h, req):
 
 def api_delete(h, req):
     user = h._require_user(req=req)
+    require_active(user)
     f = _file_of(h, user, req)
     FileStore.require_write(user, f["ownerType"], f["ownerId"], f["system"], file=f)
     FileStore.trash(user, f)
@@ -98,6 +100,7 @@ def api_delete(h, req):
 def api_restore(h, req):
     user = h._require_user(req=req)
     manager_only(user)
+    require_active(user)
     f = _file_of(h, user, req)
     FileStore.restore(user, f)
     h._send_json(200, {"ok": True})
@@ -106,6 +109,7 @@ def api_restore(h, req):
 def api_purge(h, req):
     user = h._require_user(req=req)
     manager_only(user)
+    require_active(user)
     f = _file_of(h, user, req)
     if not f["deletedAt"]:
         raise AuthError("휴지통에 있는 파일만 완전 삭제할 수 있습니다.", 400)

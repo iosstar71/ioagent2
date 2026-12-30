@@ -1263,7 +1263,16 @@ async function serverScenarios() {
     const arcIn = await b.evaluate(async () => { const r = await ServerBackend.request("/api/db/save", { changes: { wbsData: { parts: { X: [] }, base: { X: 0 } } } });
       return { pid: ProjectContext.current, wbs: wbsData.length, bar: document.getElementById("projectArchivedBar").style.display, refused: !r.ok, back: [...document.getElementById("headerProjectSelect").options].some(o => o.value === "DEFAULT") }; });
     await switchProject(b, "DEFAULT");
-    const arcOut = await b.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length })), arcEnd = await setPm(false);
+    const arcOut = await b.evaluate(() => ({ pid: ProjectContext.current, wbs: wbsData.length }));
+    // 0.9.92 재점검 NEW-03: 보관 프로젝트뿐인 PM — 로그인 전에는 이름이 안 보이고, 암호가 맞으면 목록에 더해져 한 번 더 눌러 들어옴
+    await a.evaluate(pid => ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: "arc_only", name: "보관만", dept: "", sysAdmin: false, projectRoles: { [pid]: { role: "PM", subsystem: "ALL" } } }), newPid);
+    const k = await newPage(), arcOpt = () => k.evaluate(pid => ({ has: !!document.querySelector(`#inputLoginProject option[value="${pid}"]`), sel: AuthManager.loginProject(), msg: document.getElementById("lockErrorMessage").textContent }), newPid);
+    await k.waitForSelector("#inputLoginProject option"); await k.waitForTimeout(300);
+    const arcK0 = await arcOpt(); await login(k, "arc_only", SERVER_PWD); const arcK1 = await arcOpt(); await login(k, "arc_only", SERVER_PWD, newPid); await k.waitForTimeout(500);
+    const arcK2 = await k.evaluate(() => ({ pid: ProjectContext.current, ro: ProjectContext.readOnly(), wbs: wbsData.length, bar: document.getElementById("projectArchivedBar").style.display, closed: document.getElementById("securityLockOverlay").style.display === "none" }));
+    await k.close(); await a.evaluate(() => ServerBackend.request("/api/admin/users/delete", { empNo: "arc_only" })); const arcEnd = await setPm(false);
+    check("Workgroup: a PM whose only project is archived is offered it after the password is accepted, and opens it read-only",
+      !arcK0.has && arcK1.has && arcK1.sel === newPid && arcK1.msg.includes("보기 전용") && arcK2.pid === newPid && arcK2.ro && arcK2.wbs === 1 && arcK2.bar === "block" && arcK2.closed, JSON.stringify({ arcK0, arcK1, arcK2 }));
     check("Workgroup: a PM picks an archived project of their own at the top, sees it read-only and comes back without signing in again",
       arcSet && arcSel.shown && arcSel.ids === ["DEFAULT", newPid].sort().join() && arcIn.pid === newPid && arcIn.wbs === 1 && arcIn.bar === "block" && arcIn.refused && arcIn.back && arcOut.pid === "DEFAULT" && arcOut.wbs > 1 && arcEnd,
       JSON.stringify({ arcSet, arcSel, arcIn, arcOut, arcEnd }));

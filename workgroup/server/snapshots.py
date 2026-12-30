@@ -10,6 +10,7 @@ import json
 import re
 
 from .common import AuthError
+from .permission import require_active
 from .logger import write_server_log
 from .settings import DATA_DIR
 from .store import Store
@@ -54,6 +55,7 @@ def _full_payload(payload, pid):
 def api_save(h, req):
     pid = str(req.get("projectId") or "")
     u = h._require_project_manager(pid)
+    require_active(u)
     meta = dict(req.get("meta") or {})
     sid = str(meta.get("id") or "")
     path = _file(pid, sid)
@@ -97,7 +99,7 @@ def api_get(h, req):
 def api_delete(h, req):
     """스냅샷(복원 지점) 지우기"""
     pid = str(req.get("projectId") or "")
-    h._require_project_manager(pid)
+    require_active(h._require_project_manager(pid))
     _file(pid, req.get("id")).unlink(missing_ok=True)
     h._send_json(200, {"ok": True})
 

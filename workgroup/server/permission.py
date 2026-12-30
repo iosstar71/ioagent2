@@ -3,7 +3,7 @@
 
 import re
 
-from .common import to_int
+from .common import AuthError, to_int
 from .settings import DATASETS, DEFAULT_PROJECT, WHOLE, dataset_keys, shared_json
 
 
@@ -56,6 +56,7 @@ def effective_user(base, project, row=None):
     pid = (project or {}).get("id", DEFAULT_PROJECT)
     out["projectId"] = pid
     out["baseRole"] = base.get("role")
+    out["projectStatus"] = (project or {}).get("status", "ACTIVE")
     if base.get("role") == "SYS_ADMIN":
         return out
     a = membership(row if row is not None else base, pid)
@@ -82,6 +83,12 @@ def can_access_project(base, project):
     if m is None:
         return False
     return project.get("status") != "ARCHIVED" or normalize_role(m.get("role")) in PERM["archivedView"]
+
+
+def require_active(user):
+    """보관(사용 중지)한 프로젝트를 바꾸는 요청은 관리자만 — 프로젝트를 바꾸는 API 는 모두 이것을 부름 (자료 저장은 store.save 앞)"""
+    if user.get("projectStatus") == "ARCHIVED" and user.get("baseRole") != "SYS_ADMIN":
+        raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
 
 
 def project_users_view(users, pid):

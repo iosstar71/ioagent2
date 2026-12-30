@@ -73,6 +73,9 @@ def assemble_workgroup(dst: Path) -> Path:
     shutil.copy2(ROOT / "tools" / "check_ui_debt.py", dst / "tools" / "check_ui_debt.py")
     (dst / "docs").mkdir(exist_ok=True)
     shutil.copy2(ROOT / "docs" / "DATA_MODEL.md", dst / "docs" / "DATA_MODEL.md")   # 이식 안내(docs/porting)가 가리키는 자료 정의
+    (dst / "docs" / "ops").mkdir(exist_ok=True)
+    for p in (ROOT / "docs" / "ops").glob("운영안내서*.docx"):   # 서버 운영 안내서 (계산 정답표는 개발 확인용이라 넣지 않음)
+        shutil.copy2(p, dst / "docs" / "ops" / p.name)
     raw = (ROOT / "index.html").read_text(encoding="utf-8")
     html = render(raw, "workgroup")
     for rel in scripts(raw) - scripts(html):   # SimpleL 에서만 부르는 파일은 Workgroup 배포본에 넣지 않음

@@ -370,7 +370,7 @@ var StaffList = {
       mcols.forEach(([k, i]) => { x.cells[f][k] = str(c[i]); });
     });
     this._match(out);
-    this._badMm = 0;
+    this._badMm = this._badDates = 0;
     return out.map(x => this._merge(x.r, x.cells, x.old, exact, blankZero));
   },
   // 머리글의 달 → YYYY-MM ("2027-01" · "27.01" · "2027년 1월"), 달이 아니면 ""
@@ -392,6 +392,10 @@ var StaffList = {
     const base = exact ? null : old, g = this.range();
     Object.keys(base || {}).forEach(k => { if (r[k] === undefined) r[k] = base[k]; });   // 파일에 없는 칸 · 저장할 때 붙은 표시(최종 수정)도 이어 받음
     Object.keys(r).forEach(k => { if (r[k] === undefined) r[k] = ""; });
+    if (!exact && r.inDate && r.outDate && r.inDate > r.outDate) {   // 앞뒤가 바뀐 날짜는 넣지 않음 (화면 · 칸 붙여넣기와 같음) — 새 사람은 빈칸
+      this._badDates++;
+      ["inDate", "outDate"].forEach(k => { r[k] = (base && base[k]) || ""; });
+    }
     const calc = Metrics.staffPlan({ inDate: r.inDate, outDate: r.outDate }, g.s, g.e, this.holidays());
     const had = (base && base.plan) || {};
     r.plan = Object.assign({}, had); r.actual = Object.assign({}, base && base.actual); r.manual = Object.assign({}, base && base.manual);
@@ -428,7 +432,8 @@ var StaffList = {
       rows.forEach(r => staffingData.push(r));
       this.changed();
       showToast(I18N.tf("📤 투입 인력 {n}명을 반영했습니다. [저장] 을 눌러 기록하세요.", { n: rows.length }));
-      if (this._badMm) showToast(I18N.tf("⚠️ 숫자로 읽을 수 없는 MM {n}칸은 지금 값을 그대로 두었습니다.", { n: this._badMm }), "warning");
+      this._warn = { bad: this._badMm, dates: this._badDates };
+      this._tellWarn();
     }, { ok: "반영" });
   }
 };

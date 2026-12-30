@@ -10,7 +10,7 @@
 from .common import EMP_NO_RE, AuthError, dkey, fit, now_str
 from .logger import write_server_log
 from . import audit, db
-from .permission import PERM, is_sys_admin, normalize_role
+from .permission import PERM, is_sys_admin, normalize_role, require_active
 from .settings import DB_LOCK, DEFAULT_PROJECT, WHOLE
 from .session import Sessions
 from .store import Store
@@ -227,6 +227,7 @@ def api_delete(h, req):
 def api_approve(h, req):
     """가입 승인 — 관리자, 또는 그 멤버가 가입한 프로젝트의 멤버 관리 역할(권한 표 write.users: PM). 반려는 지금처럼 멤버 빼기 · 계정 삭제"""
     info = h._require_user(req=req)
+    require_active(info)
     admin = is_sys_admin(info)
     if not admin and normalize_role(info.get("role")) not in PERM["write"]["users"]:
         raise AuthError("이 작업에 대한 권한이 없습니다.", 403)

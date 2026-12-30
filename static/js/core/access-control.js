@@ -436,7 +436,8 @@ var AuthManager = {
         if (Array.isArray(res.projects)) ProjectContext.projects = res.projects;
         result = { ok: true, user: res.user, mustChange: !!(res.user && res.user.mustChangePassword) };
       } else {
-        result = { ok: false, message: res.network ? `DB 서버에 연결할 수 없습니다 (${DbConnector.getApiBase()}). run_server.bat 실행 여부를 확인하세요.` : (res.message || "멤버 선택 실패") };
+        const kept = this._offerArchived ? this._offerArchived(res) : "";   // [Workgroup] 볼 수 있는 보관 프로젝트를 목록에 더함
+        result = kept ? { ok: false, message: kept, noCount: true } : { ok: false, message: res.network ? `DB 서버에 연결할 수 없습니다 (${DbConnector.getApiBase()}). run_server.bat 실행 여부를 확인하세요.` : (res.message || "멤버 선택 실패") };
       }
     }
 

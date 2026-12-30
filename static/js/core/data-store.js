@@ -276,8 +276,7 @@ var SyncManager = {
     // 열기를 취소해 자료를 받지 않은 상태 — 빈 화면을 저장하면 저장본을 지우게 됨
     if (this._notLoaded) { showToast(I18N.t("⚠️ 프로젝트를 열지 않은 상태라 저장할 수 없습니다. 다시 로그인해 프로젝트를 여세요."), "warning"); return { ok: false, notLoaded: true }; }
     // 보관된 프로젝트는 관리자 외에는 읽기 전용
-    const proj = ProjectContext.info();
-    if (proj && proj.status === "ARCHIVED" && !ProjectManager.isSysAdmin()) {
+    if (ProjectContext.readOnly()) {
       if (opts.notify || !this._archivedNotified) showToast("📦 사용 중지(보관)된 프로젝트는 읽기 전용입니다. 변경 내용은 저장되지 않습니다.");
       this._archivedNotified = true;
       return { ok: false, archived: true };

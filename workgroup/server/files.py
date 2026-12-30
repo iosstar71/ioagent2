@@ -19,7 +19,7 @@ import time
 
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, row_visible, sees_all
+from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, require_active, row_visible, sees_all
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -98,8 +98,7 @@ class FileStore:
     @classmethod
     def require_write(cls, user, owner_type, owner_id, fallback="", file=None):
         """올리기(file=None) · 삭제(file=지울 파일) 권한 확인 → 대상의 서브시스템"""
-        if user.get("projectStatus") == "ARCHIVED" and user.get("baseRole") != "SYS_ADMIN":
-            raise AuthError("사용 중지(보관)된 프로젝트에는 파일을 올리거나 지울 수 없습니다.", 403)
+        require_active(user)
         cfg = FILE_OWNER_TYPES[owner_type]
         row = cls.owner_row(user["projectId"], owner_type, owner_id)
         system = str((row or {}).get("system") or fallback or "")
@@ -111,6 +110,8 @@ class FileStore:
                 raise AuthError(f"담당 서브시스템이 아니어서 첨부파일을 바꿀 수 없습니다. ({system or '서브시스템 없음'})", 403)
             if member and file is not None and str(file.get("uploadedBy") or "").lower() != me:
                 raise AuthError("자기가 올린 첨부파일만 지울 수 있습니다. 다른 파일은 PL · PM 에게 요청하세요.", 403)
+        elif not can_write(user, cfg["dataset"], "", None):   # 그 자료를 쓸 수 없는 역할(조회)은 첨부도 못 함 — 아직 저장 전인 새 글도
+            raise AuthError("첨부파일을 올리거나 지울 권한이 없습니다. (조회 전용)", 403)
         elif cfg["rule"] == "author":
             author = str((row or {}).get("authorEmpNo") or "").lower()
             if row is not None and not manager and author and author != me:

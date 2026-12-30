@@ -58,6 +58,7 @@
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
   | 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `modules/wbs/wbs-engine.js` (`WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
   | 달성률 · 비율 · 건수 기준 · **상태 판정** | `modules/wbs/metrics.js` (`Metrics` — 달성률의 정상 · 주의 · 지연은 `rateLevel(값, rateRule)` 만, 상태는 `isDone` · `isDel` · `isProg` · `isHold` · `isReady`(행이나 값, 「대기」 = 진행전) — 화면 · 보고서에서 `=== "완료"` 같은 글자 비교 금지, 부채 검사 status), 시험 `tools/tests/unit/run_unit.js` |
+| [Workgroup] 보관(사용 중지) 프로젝트 보기 전용 | 서버 `permission.require_active` (프로젝트를 바꾸는 API 는 모두 부름 — 시험 `test_64` 가 전수 확인), 화면 `ProjectContext.readOnly` |
 | Task 가중치가 이상한지 (비율 · 일수를 복사해 온 경우) · [다시 계산] | 판정 `WBSEngine.scoreIssues`, 건수 · 맞추기 `WbsWeight.issueCount` · `scorePlan` · `recalc` |
 | WBS 번호 다시 매기기 (선행 · 연결 따라감) | `modules/wbs/wbs-number.js` (`WBSEngine.sortAndAutoNumber`) |
 | 고친 오류의 재현 시험 (**오류를 고치면 하나씩 더함**) · 무작위 자료로 규칙 확인 | 화면 · 저장 · 폴더 `tools/tests/e2e/regress_check.js`, 규칙 `tools/tests/unit/invariants.js` (`node … [씨앗] [횟수]`), 서버 모든 API 의 로그인 · 권한 `test_server_api.py` `test_67` |

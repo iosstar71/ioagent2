@@ -26,6 +26,16 @@ Object.assign(AuthManager, {
     if (c.loginUrl) portal.href = c.loginUrl;
     if (on) this._setText("lockModalDesc", "프로젝트를 고른 뒤 [회사 계정으로 시작]을 누르세요. 회사 로그인으로 누구인지 확인하고, 권한은 이 프로그램에 등록된 대로 적용됩니다.", true);
   },
+  // 멤버 ID · 암호는 맞는데 들어갈 프로젝트가 없을 때: 서버가 알려 준 「내가 볼 수 있는 보관 프로젝트」를 고르기 목록에 더함 → 안내 글 (없으면 "")
+  //  로그인 전 목록에는 보관 프로젝트 이름을 보이지 않으므로 본인 확인 뒤에만
+  _offerArchived(res) {
+    const list = res.archived || [], sel = document.getElementById("inputLoginProject");
+    if (!list.length || !sel) return "";
+    sel.querySelectorAll("optgroup").forEach(g => g.remove());
+    sel.insertAdjacentHTML("beforeend", `<optgroup label="${escapeAttr(I18N.t("보관 프로젝트 (보기 전용)"))}">${list.map(p => `<option value="${escapeAttr(p.id)}" data-i18n-skip>${escapeHtml(p.name)}</option>`).join("")}</optgroup>`);
+    sel.value = list[0].id;
+    return I18N.tf("보관 프로젝트 {n}개를 보기 전용으로 열 수 있습니다. 위 프로젝트를 확인하고 한 번 더 누르세요.", { n: list.length });
+  },
   showLocalLogin() {
     this._ssoLocal = true;
     this._applySso();
@@ -56,7 +66,7 @@ Object.assign(AuthManager, {
     const res = await ServerBackend.request("/api/auth/sso", { ssoToken: this._ssoToken(c), lang, loginProject: project });
     if (!res.ok) {
       const msg = res.network ? I18N.tf("DB 서버에 연결할 수 없습니다 ({url}).", { url: DbConnector.getApiBase() }) : (res.message || I18N.t("회사 로그인 실패"));
-      this._err("lockErrorMessage", "⚠️ " + msg);
+      this._err("lockErrorMessage", "⚠️ " + (this._offerArchived(res) || msg));
       return;
     }
     ServerBackend.setToken(res.token);

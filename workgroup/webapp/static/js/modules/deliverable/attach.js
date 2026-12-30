@@ -43,7 +43,7 @@ var AttachManager = {
       dataset: "meetingsData", name: "회의록",
       row: ref => (meetingsData || []).find(n => String(n.id) === String(ref)),
       title: r => `[회의] ${r.date || ""} · ${r.title || ""}`,
-      writable: () => true
+      writable: () => Permission.allows("shared")
     }
   },
 
@@ -164,7 +164,7 @@ var AttachManager = {
     if (!c) return;
     const p = this.rules();
     const def = this.TYPES[c.type];
-    const writable = !c.trash && def.writable(c.row);
+    const writable = !c.trash && !ProjectContext.readOnly() && def.writable(c.row);
     const mb = Math.round(p.maxBytes / 1024 / 1024);
     const max = c.trash ? 0 : this.maxCount(c.type);
     document.getElementById("attachTitle").textContent = c.trash ? "🗑 첨부파일 휴지통" : "📎 첨부파일";
@@ -175,6 +175,7 @@ var AttachManager = {
     document.getElementById("attachPolicy").textContent = c.trash ? ""
       : `${max ? `파일 ${max}개까지 · ` : ""}파일 1개 최대 ${mb}MB · 올릴 수 있는 유형: ${p.extensions.join(", ")} · 같은 이름으로 다시 올리면 새 버전(최근 ${p.keepVersions}개 보관) · 삭제하면 휴지통에 ${p.trashDays}일 보관`;
     document.getElementById("attachReadonly").style.display = (!c.trash && !writable) ? "" : "none";
+    document.getElementById("attachReadonly").textContent = I18N.t(ProjectContext.readOnly() ? "보관 프로젝트라 다운로드만 할 수 있습니다." : c.type === "deliverable" ? "담당 서브시스템이 아니어서 다운로드만 할 수 있습니다." : "올릴 권한이 없어 다운로드만 할 수 있습니다.");
     const trashBtn = document.getElementById("attachTrashBtn");
     trashBtn.style.display = (!c.trash && this.isManager()) ? "" : "none";
     trashBtn.textContent = `📂 휴지통${this.trashCount ? " (" + this.trashCount + ")" : ""}`;
@@ -195,8 +196,7 @@ var AttachManager = {
     }
     body.innerHTML = rows.map(f => {
       const isLatest = c.trash || latest[f.ownerId + "|" + f.name.toLowerCase()] === f;
-      const acts = c.trash
-        ? `<button class="btn btn-sm btn-secondary" data-click="AttachManager.restore" data-click-args="${UiEvents.args(f.id)}">되살리기</button>
+      const acts = c.trash ? ProjectContext.readOnly() ? "" : `<button class="btn btn-sm btn-secondary" data-click="AttachManager.restore" data-click-args="${UiEvents.args(f.id)}">되살리기</button>
            <button class="btn btn-sm" data-btn="danger" data-click="AttachManager.purge" data-click-args="${UiEvents.args(f.id)}">완전 삭제</button>`
         : `<button class="btn btn-sm btn-primary" data-click="AttachManager.download" data-click-args="${UiEvents.args(f.id)}">다운로드</button>
            ${writable && ((c.type === "deliverable" && !Permission.fieldOnly("deliverablesData")) || this.isManager() || this.isMine(f)) ? `${ButtonStandard.del("AttachManager.remove", UiEvents.args(f.id), { text: true })}` : ""}`;

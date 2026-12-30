@@ -1394,6 +1394,27 @@ class ServerApiTest(unittest.TestCase):
                            ("/api/chat/clear", {}), ("/api/projects/update", {"id": pid, "name": "바꿈"})):
             self.assertEqual(self.call(path, body, pm, project=pid)[0], 403, path)
         self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, pm, project=pid)[0], 200)
+        # 0.9.92 재점검 NEW-02: 보관 프로젝트를 바꾸는 API 는 모두 거절. 읽기 · 계정 자신의 일만 됨 — 새 API 를 만들면 둘 중 하나에 넣어야 통과
+        import re
+        src = "".join(f.read_text(encoding="utf-8") for f in (self.tmp / "server").glob("*.py"))
+        paths = set(re.findall(r'^\s+"(/api/[a-z/_-]+)":', src, re.M)) | set(re.findall(r'ROUTES = \{"(/api/[a-z/_-]+)"', src))
+        own = {p for p in paths if p.startswith("/api/auth/")} | {
+            "/api/db/ping", "/api/db/test", "/api/db/load", "/api/db/body", "/api/chat/messages", "/api/files/list", "/api/files/summary", "/api/snapshots/list", "/api/snapshots/get",
+            "/api/locks/list", "/api/projects/list", "/api/projects/public", "/api/audit/list", "/api/audit/download", "/api/audit/event", "/api/wbs/structure"}
+        body = {"id": pid, "projectId": pid, "ids": [pid], "meta": {"id": "snap1"}, "payload": {}, "scopes": ["SUB:S"], "reason": "x", "channel": "전체", "message": "x", "changes": {}, "empNo": "q_arc_pl"}
+        for p in sorted(paths - own):
+            s, d = self.call(p, body, pm, project=pid)
+            self.assertEqual(s, 403, (p, d))
+        for p in ("/api/files/restore", "/api/files/purge", "/api/snapshots/save", "/api/snapshots/delete", "/api/locks/checkout", "/api/locks/checkin", "/api/locks/cancel", "/api/locks/force-release"):
+            self.assertEqual(self.call(p, body, pm, project=pid)[1].get("code"), "PROJECT_ARCHIVED", p)
+        self.assertEqual(self.upload(pm, "a.txt", b"x", owner="Farc", kind="notice", project=pid)[0], 403)
+        # NEW-03: 보관 프로젝트뿐인 PM — 로그인 전 목록에는 없고, 암호가 맞은 뒤에만 자기가 볼 수 있는 것을 알려 줌 (PL · 틀린 암호에는 안 알려 줌)
+        self.assertNotIn(pid, [p["id"] for p in self.call("/api/projects/public")[1]["projects"]])
+        for where, status in (("", 400), ("DEFAULT", 403)):
+            s, d = self.login("q_arc", self.pwd["q_arc"], where)
+            self.assertEqual((s, [p["id"] for p in d["archived"]]), (status, [pid]), d)
+            self.assertEqual(self.login("q_arc_pl", self.pwd["q_arc_pl"], where)[1]["archived"], [])
+        self.assertNotIn("archived", self.login("q_arc", "wrong-password", "")[1])
         # ERR-04: 다른 프로젝트로 들어온 PM 도 자기가 PM 인 보관 프로젝트를 목록에서 골라 볼 수 있음 (읽기만). 다른 사용 중 프로젝트는 그대로 멤버 선택으로
         ids = {}
         for name in ("지금 과제", "옆 과제 2"):
@@ -1505,6 +1526,14 @@ class ServerApiTest(unittest.TestCase):
                 self.assertEqual(self.call(p, {})[0], 401, "no login: " + p)
             if re.match(r"/api/(admin|snapshots|audit/list|projects/(create|update|delete|clear-tasks|copy-users|members)|locks/force-release|chat/clear)", p):
                 self.assertEqual(self.call(p, {"id": "DEFAULT", "projectId": "DEFAULT", "ids": ["DEFAULT"], "empNo": "admin", "scopes": ["SUB:W1"], "reason": "x"}, view)[0], 403, "viewer: " + p)
+
+    def test_68_a_viewer_cannot_attach_anything(self):
+        """0.9.92 재점검 NEW-01: 조회 전용은 산출물 · 회의 · 공지 · 게시글 어디에도 파일을 못 올림 (아직 저장 전인 새 글 포함) — 멤버는 올림"""
+        view, mem = self._user("nv_view", "VIEWER", "W1"), self._user("nv_mem", "MEMBER", "W1")
+        for kind in ("deliverable", "meeting", "notice", "post"):
+            self.assertEqual(self.upload(view, "a.txt", b"x", owner="Fnew" + kind, kind=kind)[0], 403, kind)
+        for kind in ("meeting", "notice", "post"):
+            self.assertEqual(self.upload(mem, "a.txt", b"x", owner="Fnew" + kind, kind=kind)[0], 200, kind)
 
     def test_30_chat(self):
         s, _ = self.call("/api/chat/send", {"channel": "전체", "message": "hello"}, self.admin)

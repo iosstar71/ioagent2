@@ -28,7 +28,7 @@ from .settings import (
 )
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
 from .security import verify_pwd
-from .permission import allows, can_access_project, effective_user, field_only, is_sys_admin, membership, project_admin
+from .permission import allows, can_access_project, effective_user, field_only, is_sys_admin, membership, project_admin, require_active
 from . import audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_access_log, write_server_log
@@ -241,7 +241,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             handler(self, req)
         except AuthError as ae:
             self._send_json(ae.status, {"ok": False, "message": str(ae), "authRequired": ae.status == 401,
-                                        "code": ae.code, "mustChangePassword": ae.code == "MUST_CHANGE_PASSWORD"})
+                                        "code": ae.code, "mustChangePassword": ae.code == "MUST_CHANGE_PASSWORD", **ae.extra})
         except SecurityError as se:
             self._send_json(403, {"ok": False, "message": str(se)})
         except Exception as e:  # pragma: no cover - 예기치 못한 오류
@@ -293,14 +293,16 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         if is_sys_admin(row):
             login_pid = project["id"] if project else ""
         else:
+            # 로그인 화면 목록에 없는(이름을 미리 보이지 않는) 보관 프로젝트 — 본인 확인이 끝난 이 사람이 볼 수 있는 것만 함께 알려 줌
+            kept = {"archived": [{"id": p["id"], "name": p["name"]} for p in Store.list_projects() if p.get("status") == "ARCHIVED" and can_access_project(row, p)]}
             if not project:
                 LoginThrottle.ok(emp)
-                raise AuthError("멤버 선택할 프로젝트를 선택하세요.", 400, "PROJECT_REQUIRED")
+                raise AuthError("멤버 선택할 프로젝트를 선택하세요.", 400, "PROJECT_REQUIRED", kept)
             if not membership(row, project["id"]):
                 LoginThrottle.ok(emp)
                 if via_sso and not Store._clean_project_roles(row.get("projectRoles")):
                     raise AuthError("회사 계정은 확인했습니다. 아직 참여 중인 프로젝트가 없습니다 — PM · 관리자에게 프로젝트 멤버 등록을 요청하세요.", 403, "NOT_PROJECT_MEMBER")
-                raise AuthError("선택한 프로젝트의 사용자가 아닙니다. 프로젝트를 확인하세요.", 403, "NOT_PROJECT_MEMBER")
+                raise AuthError("선택한 프로젝트의 사용자가 아닙니다. 프로젝트를 확인하세요.", 403, "NOT_PROJECT_MEMBER", kept)
             if not can_access_project(row, project):
                 LoginThrottle.ok(emp)
                 raise AuthError("사용 중지(보관)된 프로젝트는 관리자 · PM 만 볼 수 있습니다.", 403, "PROJECT_ARCHIVED")
@@ -474,7 +476,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_db_save(self, req):
         """자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림"""
         info = self._require_user(req=req)
-        self._not_archived(info)
+        require_active(info)
         changes = req.get("changes") or {}
         pid = info["projectId"]
         result = Store.save(info, changes, bool(req.get("force")), pid,
@@ -499,17 +501,11 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 Sessions.drop_user(emp, keep=self._token())
         self._send_json(200, result)
 
-    @staticmethod
-    def _not_archived(info):
-        """보관한 프로젝트에 쓰는 요청은 관리자만 (자료 저장 · 채팅)"""
-        if info.get("projectStatus") == "ARCHIVED" and info.get("baseRole") != "SYS_ADMIN":
-            raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
-
     # ---- 채팅 API ----
     def api_chat_send(self, req):
         """채팅 글 쓰기"""
         info = self._require_user()
-        self._not_archived(info)
+        require_active(info)
         message = str(req.get("message", "")).strip()
         if not message:
             self._send_json(400, {"ok": False, "message": "채팅 메시지 내용을 입력해주세요."})
@@ -520,7 +516,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_chat_clear(self, req):
         """채팅 글 지우기 (PM 이상)"""
         info = self._require_user(roles=MANAGER_ROLES)
-        self._not_archived(info)
+        require_active(info)
         Store.chat_clear(info["projectId"])
         self._send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
 

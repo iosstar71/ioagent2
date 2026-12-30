@@ -25,7 +25,7 @@ import time
 from .common import AuthError, MANAGER_ROLES, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
-from .permission import can_write, owns_all
+from .permission import can_write, owns_all, require_active
 from .settings import DB_LOCK, app_features, load_app_config, BASE_DIR, dataset_keys
 
 # 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (WBS · 요구사항 · 산출물). VOC · 결함 · 패치 · 회의 · 멤버 실적은 체크아웃 없이
@@ -215,6 +215,7 @@ def api_list(h, req):
 
 def api_checkout(h, req):
     info = h._require_user(req=req)
+    require_active(info)
     if settings()["mode"] == "off":
         raise AuthError("체크아웃 기능이 꺼져 있습니다. (app.ini [lock] lock_mode)", 400)
     scopes = _scopes(req)
@@ -251,6 +252,7 @@ def api_checkout(h, req):
 
 def _release(h, req, action):
     info = h._require_user(req=req)
+    require_active(info)
     scopes = _scopes(req)
     pid = info["projectId"]
     memo = str(req.get("memo") or req.get("reason") or "")[:300]

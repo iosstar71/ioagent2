@@ -43,8 +43,9 @@ class SecurityError(Exception):
 class AuthError(Exception):
     """인증 필요 / 권한 없음"""
 
-    def __init__(self, message, status=401, code=""):
+    def __init__(self, message, status=401, code="", extra=None):
         super().__init__(message)
+        self.extra = extra or {}   # 답에 함께 보낼 값 (예: 로그인 때 고를 수 있는 보관 프로젝트)
         self.status = status
         self.code = code
 

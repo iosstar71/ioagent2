@@ -80,7 +80,7 @@ Object.assign(StaffList, {
   },
   _warn: {},
   WARN: {
-    bad: "숫자로 읽을 수 없는 MM {n}칸은 지금 값 그대로", dates: "투입일이 철수일보다 늦은 {n}명은 날짜 그대로", cut: "넣을 사람이 없는 {n}줄은 뺌",
+    bad: "숫자로 읽을 수 없는 MM {n}칸은 지금 값 그대로", dates: "투입일이 철수일보다 늦은 {n}명은 날짜를 넣지 않음", cut: "넣을 사람이 없는 {n}줄은 뺌",
     zero: "빈칸인 계획 {n}칸은 0 으로", over: "한 달 1.00 MM 을 넘는 {n}칸", future: "기준 월 뒤의 실적 {n}칸 (그 달이 될 때까지 합계에 넣지 않음)",
     outside: "투입 기간 밖에 값이 남은 사람 {n}명", name: "멤버 목록에 없어 이름만 적은 사람 {n}명", sys: "목록에 없는 서브시스템 {n}칸"
   },
@@ -146,7 +146,7 @@ Object.assign(StaffList, {
     const read = this.parse([{ name: this.SHEET, rows }], false, true), b = GridPaste._begin(this.GRID);
     let added = 0;
     read.forEach(x => { const old = this.find(x._uid); if (old) Object.assign(old, x); else { this.rows().push(x); added++; } });
-    if (this._badMm) this._warn.bad = this._badMm;
+    Object.assign(this._warn, { bad: this._badMm, dates: this._badDates });
     GridPaste._commit(b);
     showToast(I18N.tf("📋 {n}명의 자료를 이름으로 찾아 넣었습니다 (새로 추가 {a}명). Ctrl+Z 로 되돌릴 수 있습니다.", { n: read.length, a: added }));
   },

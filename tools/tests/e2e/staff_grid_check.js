@@ -53,6 +53,13 @@ module.exports = async () => {
   await T("one value on several chosen cells · deleting chosen rows removes the people · both can be undone", () => {
     pick(0, m1, 2, m1); GridSelect.pasteOne(id, [["0.25"]]); const f = [0, 1, 2].map(i => mm(i, m1)).join(); GridPaste.undo(); pick(0, m1, 3, m1, true); GridSelect.act(id, "del"); closeConfirmDialog(true); const n = keep.length - staffingData.length; GridPaste.undo(); if (f !== "0.25,0.25,0.25" || n !== 2 || facts(staffingData) !== facts(keep)) return { f, n };
   });
+  await T("a start day after the end day is not taken from a pasted table or a file, and it is told (new people get blank days)", () => {
+    const r = keep.find(x => x.inDate && x.outDate), n = S.nameOf(r), rows = [["이름", "멤버 ID", "투입일", "철수일"], [n, r.empNo, "2031-01-01", "2030-01-01"], ["거꾸로 새사람", "", "2031-01-01", "2030-01-01"]];
+    paste(td(1, m2), tsv(rows)); const p = S.find(r._uid), q = staffingData.find(x => x.name === "거꾸로 새사람"), told = said.some(x => x.includes("날짜를 넣지 않음"));
+    const kept = p.inDate === r.inDate && p.outDate === r.outDate && JSON.stringify(p.plan) === JSON.stringify(r.plan); back();
+    const f = S.parse([{ name: S.SHEET, rows: rows.map((c, i) => c.concat(i ? "계획" : "구분")) }]);
+    if (!kept || !told || !q || q.inDate || q.outDate || f[0].inDate !== r.inDate || S._badDates !== 2) return { kept, told, q, f: f[0] };
+  });
   await T("undo keeps a month typed after the paste", () => {
     const v = mm(0, m1); paste(td(0, m1), "0.11\t0.12"); const r = S.lines()[0].r; S.putMm(r, "plan", months[4], "0.77"); GridPaste.undo(); if (mm(0, m1) !== v || mm(0, months[4]) !== 0.77) return [mm(0, m1), mm(0, months[4])];
   });
