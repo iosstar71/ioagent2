@@ -14,15 +14,24 @@ Object.assign(MeetingManager, {
     if (m < 1) { m = 12; y--; }
     this.calendarYear = y;
     this.calendarMonth = m;
-    this.renderCalendar();
-    MeetingList.render();
+    this._monthMoved();
   },
 
 
   setMonth(m) {
     this.calendarMonth = parseInt(m, 10);
+    this._monthMoved();
+  },
+  // 달력의 달과 목록의 「회의 월」은 함께 움직임 — 「전체 월」로 보고 있으면 목록은 그대로
+  calYm() { return `${this.calendarYear}-${String(this.calendarMonth).padStart(2, "0")}`; },
+  _monthMoved() {
+    if (ListKit.fv("meeting", "date") !== "ALL") ListKit.pick("meeting", "date", this.calYm());
     this.renderCalendar();
     MeetingList.render();
+  },
+  _monthPicked() {
+    const ym = ListKit.fv("meeting", "date");
+    if (/^\d{4}-\d{2}$/.test(ym)) { this.calendarYear = Number(ym.slice(0, 4)); this.calendarMonth = Number(ym.slice(5)); }
   },
 
 
@@ -315,7 +324,7 @@ var MeetingList = {
   },
 
   // ---- 목록 규칙 · 표의 직접 그리는 칸 (목록 정의 표 LISTS.meeting — 등록 · 수정은 회의 창에서) ----
-  monthOpts() { return [...new Set((meetingsData || []).map(m => String(m.date || "").slice(0, 7)).filter(Boolean))].sort().map(ym => [ym, I18N.tf("{y}년 {m}월", { y: ym.slice(0, 4), m: parseInt(ym.slice(5), 10) })]); },
+  monthOpts() { return [...new Set((meetingsData || []).map(m => String(m.date || "").slice(0, 7)).concat(MeetingManager.calYm()).filter(Boolean))].sort().map(ym => [ym, I18N.tf("{y}년 {m}월", { y: ym.slice(0, 4), m: parseInt(ym.slice(5), 10) })]); },
   chipOf(m) { return [m.status || "예정"]; },
   cellNo(m) { return this._no ? this._no.get(String(m.id)) || "" : ""; },
   paintSys(st) { st.tbody.querySelectorAll(".mtg-sys[data-sys-color]").forEach(x => { x.style.background = x.getAttribute("data-sys-color"); }); },

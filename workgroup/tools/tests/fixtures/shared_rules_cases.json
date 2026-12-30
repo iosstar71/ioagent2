@@ -13749,6 +13749,1660 @@
     }
    },
    "want": ""
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "PM cannot change the dates or weight of a confirmed baseline",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 90
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    1
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "PM cannot erase them either",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A"
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A"
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    2
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "a renumbered Task keeps its baseline (found by _uid)",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.9",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.9",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     }
+    ],
+    1
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "a Task moved from another subsystem is found in the whole list",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "9.1",
+      "system": "A"
+     }
+    ],
+    "storedPart": [],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "9.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     }
+    ],
+    1
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "a replaced row (same number, old row gone) keeps the carried baseline",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "n",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "n",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    0
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "a new Task cannot bring its own approved baseline",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     },
+     {
+      "_uid": "n",
+      "id": "1.1.3",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     },
+     {
+      "_uid": "n",
+      "id": "1.1.3",
+      "system": "A"
+     }
+    ],
+    1
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "deleting a Task is allowed",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     }
+    ],
+    0
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "PM writes the dates of a waiting change",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ],
+       "2": [
+        "2027-01-01",
+        "2027-04-01",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ],
+       "2": [
+        "2027-01-01",
+        "2027-04-01",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    0
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "PL cannot write the dates of a waiting change",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "LEAD",
+    "manage": false,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ],
+       "2": [
+        "2027-01-01",
+        "2027-04-01",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    1
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "a new request number is not stored yet, so it passes",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ],
+       "3": [
+        "2027-01-01",
+        "2027-04-01",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ],
+       "3": [
+        "2027-01-01",
+        "2027-04-01",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    0
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "no approval in this project: nothing is held",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM",
+     "PMO"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    0
+   ]
+  },
+  {
+   "fn": "approvalMarks",
+   "name": "no PMO member: nothing is held",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselines": [
+      {
+       "no": 1,
+       "status": "confirmed"
+      },
+      {
+       "no": 2,
+       "status": "draft"
+      }
+     ]
+    },
+    "roles": [
+     "PM"
+    ],
+    "role": "PM",
+    "manage": true,
+    "incoming": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedPart": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    "storedAll": [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-01-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ]
+   },
+   "want": [
+    [
+     {
+      "_uid": "a",
+      "id": "1.1.1",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-01-01",
+        "2027-03-10",
+        1
+       ]
+      },
+      "bW": {
+       "1": 50
+      }
+     },
+     {
+      "_uid": "b",
+      "id": "1.1.2",
+      "system": "A",
+      "bHist": {
+       "1": [
+        "2027-02-01",
+        "2027-02-03",
+        null
+       ]
+      }
+     }
+    ],
+    0
+   ]
   }
  ]
 }

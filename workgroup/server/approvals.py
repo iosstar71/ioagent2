@@ -97,6 +97,47 @@ def decision_only(kind, cfg, roles, role, incoming, stored):
                for x, y in zip(a, b))
 
 
+def keep_marks(kind, cfg, roles, role, manage, incoming, stored_part, stored_all):
+    """승인이 필요한 사람의 저장: 이미 결정된 대상(기준선)이 행에 적어 둔 값은 저장본 그대로 둠 → (행 목록, 되돌린 행 수) — 화면 Approvals.keepMarks 와 같음"""
+    k = APPROVALS["kinds"][kind]
+    nos = [str(x.get(k["match"])) for x in items(kind, cfg) if not manage or status(kind, x) != k["wait"]]
+    if not isinstance(incoming, list) or not nos or not needs(kind, cfg, roles, role):
+        return incoming, 0
+
+    def rows_of(v):
+        return [r for r in v if isinstance(r, dict)] if isinstance(v, list) else []
+
+    here = {r.get("_uid") for r in rows_of(incoming) if r.get("_uid")}
+    by_uid = {r["_uid"]: r for r in rows_of(stored_all) if r.get("_uid")}
+    by_id = {str(r.get("id")): r for r in rows_of(stored_part) if r.get("_uid") not in here}
+    out, n = [], 0
+    for r in incoming:
+        if not isinstance(r, dict):
+            out.append(r)
+            continue
+        was = by_uid.get(r.get("_uid")) or by_id.get(str(r.get("id"))) or {}
+        fixed = r
+        for f in k["marks"]["fields"]:
+            now, old = (x.get(f) if isinstance(x.get(f), dict) else {} for x in (r, was))
+            bad = [no for no in nos if not _same(now.get(no), old.get(no))]
+            if not bad:
+                continue
+            v = {no: x for no, x in now.items() if no not in bad}
+            v.update({no: old[no] for no in bad if no in old})
+            fixed = dict(fixed)
+            if v:
+                fixed[f] = v
+            else:
+                fixed.pop(f, None)
+        n += fixed is not r
+        out.append(fixed)
+    return out, n
+
+
+def marks_of(key):
+    return [n for n, k in APPROVALS["kinds"].items() if (k.get("marks") or {}).get("key") == key]
+
+
 def kinds_of(key):
     return [n for n, k in APPROVALS["kinds"].items() if k["key"] == key]
 

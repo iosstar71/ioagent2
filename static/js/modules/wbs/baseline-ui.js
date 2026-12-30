@@ -110,20 +110,44 @@ var BaselineUI = {
     }, { ok: "기준선 삭제", kind: "danger" });
   },
   // Gantt 위쪽 줄: 기준선 요약 + 확정 · 지우기 버튼 (프로젝트 설정의 카드와 같은 동작)
-  ganttBar() {
+  ganttBar(rows) {
     const box = document.getElementById("ganttBaselineBar");
     if (!box) return;
-    const l = Baseline.list(projectConfig), ed = this.canEdit(), s = Baseline.summary(wbsData, projectConfig);
+    const view = rows ? { rows, cfg: this._ganttCfg() } : this.ganttView(wbsData), actOn = (document.getElementById("ganttActShow") || {}).checked;
+    const l = Baseline.list(projectConfig), ed = this.canEdit(), s = Baseline.summary(view.rows, view.cfg);
     box.innerHTML = `<span class="gl-key"><i class="gl-plan"></i>${I18N.t("계획 (실적 채움)")}</span>
-      <span class="gl-key"><i class="gl-base"></i>${I18N.t("기준선")}</span><span class="gl-key"><i class="gl-slip"></i>${I18N.t("기준선보다 밀린 기간")}</span>
+      ${actOn ? `<span class="gl-key"><i class="gl-act"></i>${I18N.t("실제 일정 (진행 중이면 기준일까지)")}</span>` : ""}<span class="gl-key"><i class="gl-base"></i>${I18N.t("기준선")}</span><span class="gl-key"><i class="gl-slip"></i>${I18N.t("기준선보다 밀린 기간")}</span>
       <span class="gl-key"><i class="gl-pred"></i>${I18N.t("선행 경고")}</span>
-      <span class="gl-sum">${s.has ? this.sumHtml(s) : I18N.t("기준선 없음")}</span>
+      ${this._ganttPickHtml(l)}<span class="gl-sum">${s.has ? this.sumHtml(s) : I18N.t("기준선 없음")}</span>
       ${this.draftHtml()}
       ${ed ? `<button type="button" class="btn btn-sm" data-btn="save" data-click="BaselineUI.confirm">📐 ${escapeHtml(this.confirmLabel(l))}</button>` : ""}
       ${this.canClear() ? `<button type="button" class="btn btn-sm" data-btn="danger" data-click="BaselineUI.clear">🗑️ ${I18N.t("기준선 삭제")}</button>` : ""}`;
     ButtonStandard.apply(box);
     I18N.translateTree(box);
   },
+  // Gantt 에서만 바꿔 보는 비교 기준선 — 저장하지 않음 (현황 · 보고서는 프로젝트 설정의 비교 기준). null = 프로젝트 설정대로
+  _pick: null,
+  _mode(cfg) { return cfg.baselineCompare === "last" ? "last" : "first"; },
+  _ganttCfg() {
+    const v = this._pick;
+    return v && v !== this._mode(projectConfig) && Baseline.list(projectConfig).length > 1 ? Object.assign({}, projectConfig, { baselineCompare: v }) : projectConfig;
+  },
+  ganttView(data) {
+    const cfg = this._ganttCfg();
+    if (cfg === projectConfig) return { cfg, rows: data };
+    const rows = (data || []).map(t => t && Object.assign({}, t));   // bStart · bEnd 만 다른 사본 — 원래 행은 프로젝트 설정의 기준선 그대로
+    Baseline.annotate(rows, cfg);
+    return { cfg, rows };
+  },
+  _ganttPickHtml(list) {
+    if (list.length < 2) return "";
+    const own = this._mode(projectConfig), cur = this._mode(this._ganttCfg());
+    const opt = (v, no, label) => `<option value="${v}"${v === cur ? " selected" : ""}>${escapeHtml(I18N.t(label))} (${no})${v === own ? " · " + escapeHtml(I18N.t("프로젝트 기준")) : ""}</option>`;
+    return `<label class="gl-key" title="${escapeAttr(I18N.t("이 화면에서만 바꿔 봅니다. 현황 · 보고서는 프로젝트 설정의 비교 기준을 씁니다."))}"><span>${escapeHtml(I18N.t("비교 기준"))}</span>
+      <select id="ganttBlPick" data-change="BaselineUI.pickGantt" data-change-args='["$value"]'>${opt("first", list[0].no, "최초 기준선")}${opt("last", list[list.length - 1].no, "직전 기준선")}</select></label>`;
+  },
+  pickGantt(v) { this._pick = v; renderGantt(); },
+
   setCompare(v) {
     projectConfig.baselineCompare = v === "last" ? "last" : "first";
     rebuildAll();

@@ -19,7 +19,7 @@ import time
 
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, require_active, row_visible, sees_all
+from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, require_active, row_filter, row_visible, sees_all
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -110,6 +110,11 @@ class FileStore:
                 raise AuthError(f"담당 서브시스템이 아니어서 첨부파일을 바꿀 수 없습니다. ({system or '서브시스템 없음'})", 403)
             if member and file is not None and str(file.get("uploadedBy") or "").lower() != me:
                 raise AuthError("자기가 올린 첨부파일만 지울 수 있습니다. 다른 파일은 PL · PM 에게 요청하세요.", 403)
+        elif cfg["rule"] == "row":   # 그 행을 고칠 수 있는 사람만 (화면 Permission.rowEditMode 와 같은 규칙) — 허용 칸만 고치는 멤버의 요구사항은 안 됨
+            if not system or not can_write(user, cfg["dataset"], system, row):
+                raise AuthError(f"담당 서브시스템이 아니어서 첨부파일을 바꿀 수 없습니다. ({system or '서브시스템 없음'})", 403)
+            if row is None or row_filter(cfg["dataset"], user, [dict(row, fileKey="")], [row])[1]:
+                raise AuthError("이 항목을 고칠 수 있는 사람만 첨부파일을 바꿀 수 있습니다.", 403)
         elif not can_write(user, cfg["dataset"], "", None):   # 그 자료를 쓸 수 없는 역할(조회)은 첨부도 못 함 — 아직 저장 전인 새 글도
             raise AuthError("첨부파일을 올리거나 지울 권한이 없습니다. (조회 전용)", 403)
         elif cfg["rule"] == "author":

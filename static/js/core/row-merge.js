@@ -59,6 +59,26 @@ var RowMerge = {
     new Set(Object.keys(b).concat(Object.keys(mine))).forEach(f => { if (this.same(mine[f], b[f])) return; if (mine[f] === undefined) delete out[f]; else out[f] = mine[f]; });
     return out;
   },
+  // 항목마다 ID 가 있는 목록 칸 (회의의 Action Item · 안건, 게시글의 댓글) — 통째로 비교하지 않고 항목마다 합침
+  _items(v) { return Array.isArray(v) && v.every(x => x && typeof x === "object" && (x._uid || x.id)); },
+  // 한 행 합치기 → { row, clashes: ["행ID:칸"] }
+  mergeRow(key, b, m, s) {
+    const r = Object.assign({}, m), clashes = [];
+    this.fields(key, [b, m, s]).forEach(f => {
+      if (this.same(m[f], b[f])) { if (!this.same(s[f], b[f])) { if (s[f] === undefined) delete r[f]; else r[f] = s[f]; } return; }
+      if (this.same(s[f], b[f]) || this.same(m[f], s[f])) return;
+      if (f === "updatedAt") { r[f] = String(m[f] || "") > String(s[f] || "") ? m[f] : s[f]; return; }   // 고친 시각 = 늦은 쪽
+      const lists = [b[f] || [], m[f] || [], s[f] || []];
+      const sub = lists.every(v => this._items(v)) ? this.merge("", ...lists) : null;
+      if (sub && !sub.clashes.length) r[f] = sub.rows; else clashes.push(m.id + ":" + f);
+    });
+    // 서버가 붙인 값(실적 기록 aBy · aAt 등)은 내가 바꾸지 않았으면 서버 것
+    ["aBy", "aAt", "regBy"].forEach(f => { if (this.same(m[f], b[f]) && s[f] !== undefined) r[f] = s[f]; });
+    return { row: r, clashes };
+  },
+  // 자동으로 합칠 수 있는 자료 — 서브시스템 묶음, 그리고 여럿이 함께 고치는 한 건짜리(회의 · 공지 · 게시글 = 최종 수정을 적는 자료).
+  //  주간보고는 뺌: 본문과 그 주 스냅샷이 한 벌이라 두 사람 것을 섞으면 숫자와 글이 어긋남
+  can(key) { const d = DataRegistry.DEFS[key] || {}; return d.part === "system" || (d.part === "id" && !!d.stamp); },
   merge(key, base, mine, server) {
     base = base || []; mine = mine || []; server = server || [];
     const B = this.index(base), S = this.index(server), M = this.index(mine);
@@ -71,13 +91,8 @@ var RowMerge = {
         return;
       }
       if (!s) { if (this.changed(key, m, b)) clashes.push(m.id); return; }   // 남이 지운 행: 내가 고쳤으면 충돌
-      const r = Object.assign({}, m);
-      this.fields(key, [b, m, s]).forEach(f => {
-        if (this.same(m[f], b[f])) { if (!this.same(s[f], b[f])) { if (s[f] === undefined) delete r[f]; else r[f] = s[f]; } }
-        else if (!this.same(s[f], b[f]) && !this.same(m[f], s[f])) clashes.push(m.id + ":" + f);
-      });
-      // 서버가 붙인 값(실적 기록 aBy · aAt 등)은 내가 바꾸지 않았으면 서버 것
-      ["aBy", "aAt", "regBy"].forEach(f => { if (this.same(m[f], b[f]) && s[f] !== undefined) r[f] = s[f]; });
+      const one = this.mergeRow(key, b, m, s), r = one.row;
+      clashes.push(...one.clashes);
       out.push(r);
     });
     server.forEach((s, i) => {

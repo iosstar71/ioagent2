@@ -83,6 +83,7 @@ function eq(name, got, want) {
       case "approvers": return ctx.Approvals.approvers(a.kind, a.cfg, a.roles);
       case "canDecide": return ctx.Approvals.canDecide(a.kind, a.cfg, a.roles, a.role);
       case "approvalGate": return ctx.Approvals.gate(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
+      case "approvalMarks": { const r = ctx.Approvals.keepMarks(a.kind, a.cfg, a.roles, a.role, a.manage, a.incoming, a.storedPart, a.storedAll); return [r.rows, r.n]; }
       case "approvalDecisionOnly": return ctx.Approvals.decisionOnly(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
       case "saveRow": {   // 역할 × 목록 × 동작: 저장 단계 ① 권한 ③ 행 규칙 (LocalBackend.save = store.save) → refused · kept(남의 행은 그대로) · saved
         ctx.U = a.user;
@@ -139,6 +140,18 @@ function eq(name, got, want) {
     const v = [{ _uid: "a", id: "V1", status: "진행", note: "" }], put = o => [Object.assign({}, v[0], o)];
     eq("merge: another person's status is kept in lists where people set it (only WBS calculates it); both changed it = clash",
       [RM.merge("vocData", v, put({ note: "메모" }), put({ status: "완료" })).rows[0].status, RM.merge("vocData", v, put({ status: "보류" }), put({ status: "완료" })).clashes.length, RM.merge("vocData", v, [], put({ status: "완료" })).clashes.length], ["완료", 1, 1]);
+    // 회의 한 건: 칸마다 · Action Item 마다 합치고, 같은 칸을 둘 다 고친 것만 충돌
+    const mt = { id: "M1", title: "회의", location: "A", updatedAt: "1", agendas: [{ id: "G1", discussion: "" }, { id: "G2", discussion: "" }], actionItems: [{ _uid: "a", id: "A1", status: "진행", owner: "kim" }] };
+    const mk = f => { const x = C(mt); f(x); return x; };
+    const mine = mk(x => { x.location = "B"; x.updatedAt = "3"; x.agendas[0].discussion = "내 논의"; x.actionItems.push({ _uid: "n1", id: "A2", status: "진행" }); });
+    const their = mk(x => { x.title = "주간회의"; x.updatedAt = "2"; x.agendas[1].discussion = "남의 논의"; x.actionItems[0].status = "완료"; x.actionItems.push({ _uid: "n2", id: "A2", status: "진행" }); });
+    const mg = RM.mergeRow("meetingsData", mt, mine, their);
+    eq("one meeting edited by two people is merged field by field, agenda by agenda, action item by action item",
+      [mg.clashes, mg.row.title, mg.row.location, mg.row.updatedAt, mg.row.agendas.map(g => g.discussion), mg.row.actionItems.map(a => a._uid + ":" + a.status).sort()],
+      [[], "주간회의", "B", "3", ["내 논의", "남의 논의"], ["a:완료", "n1:진행", "n2:진행"]]);
+    eq("the same field changed by both, or the same action item, still asks",
+      [RM.mergeRow("meetingsData", mt, mk(x => { x.title = "가"; }), mk(x => { x.title = "나"; })).clashes, RM.mergeRow("meetingsData", mt, mk(x => { x.actionItems[0].status = "보류"; }), mk(x => { x.actionItems[0].status = "완료"; })).clashes, RM.mergeRow("meetingsData", mt, mk(x => { x.actionItems = []; }), mk(x => { x.actionItems[0].status = "완료"; })).clashes],
+      [["M1:title"], ["M1:actionItems"], ["M1:actionItems"]]);
     eq("same value written in another key order is the same", [RM.same({ a: 1, b: { x: 1, y: 2 } }, { b: { y: 2, x: 1 }, a: 1 }), RM.same({ a: 1 }, { a: 2 }), RM.same([1, 2], [2, 1])], [true, false, false]);
   }
   const base = [{ _uid: "a", id: "1", level: 1, isLeaf: false, name: "P", aProg: 10 }, { _uid: "b", id: "1.1", level: 2, isLeaf: true, name: "T1", aProg: 0, pEnd: "2027-01-10" },

@@ -9,6 +9,7 @@
 //         field · plain        상태 칸 · 비었을 때의 뜻 (기준선: 없음 = 바로 확정한 것)
 //         wait · ok · no · off   승인 대기 · 승인 · 반려 · 요청 취소 의 값
 //         stamp                승인자가 함께 적는 칸 (누가 · 언제 · 사유)
+//         marks                대상 번호(match)마다 다른 자료의 행에 적어 둔 값 — fields 칸이 { 번호: 값 } (기준선: Task 마다 그때의 일정 · 가중치)
 //  start  새 프로젝트(빈 설정)의 승인 방식 — 프로젝트를 복사해 만들면 원본의 방식
 //  처음 값(새 프로젝트): approvalMode = start — 예전 프로젝트(approvalMode 없음)는 예전 「PM 단독 기준선 확정」 체크로 읽음 (mode)
 // =============================================================================
@@ -21,7 +22,8 @@ var APPROVALS = /*APPROVAL-JSON*/{
   "kinds": {
     "baseline": {"key": "projectConfig", "list": "baselines", "match": "no", "field": "status", "plain": "confirmed",
                  "wait": "draft", "ok": "confirmed", "no": "rejected", "off": "withdrawn",
-                 "stamp": ["decidedBy", "decidedAt", "decideReason"]}
+                 "stamp": ["decidedBy", "decidedAt", "decideReason"],
+                 "marks": {"key": "wbsData", "fields": ["bHist", "bW"]}}
   }
 }/*APPROVAL-JSON*/;
 
@@ -86,6 +88,35 @@ var Approvals = {
     return a.every((x, i) => JSON.stringify(x) === JSON.stringify(b[i])
       || (this._move(kind, b[i], x, true) && this.status(kind, x) !== k.off && this._diffKeys(x, b[i]).every(f => keep.indexOf(f) !== -1)));
   },
+  // 승인이 필요한 사람의 저장: 이미 결정된 대상(기준선)이 행에 적어 둔 값은 저장본 그대로 둠 → { rows, n: 되돌린 행 수 }
+  //  승인 대기 중인 것도 그 자료를 고칠 수 없는 사람(manage = false — PL)은 못 바꿈. 행을 지우는 것은 막지 않음
+  //  행 찾기 = _uid(다른 서브시스템으로 옮겨도), 없으면 사라진 행의 번호(엑셀로 갈아 끼운 행 — Baseline.carry 와 같음). 못 찾은 새 행에는 결정된 값을 넣을 수 없음
+  keepMarks(kind, cfg, roles, role, manage, incoming, storedPart, storedAll) {
+    const k = APPROVALS.kinds[kind], nos = this.items(kind, cfg).filter(x => !manage || this.status(kind, x) !== k.wait).map(x => String(x[k.match]));
+    if (!Array.isArray(incoming) || !nos.length || !this.needs(kind, cfg, roles, role)) return { rows: incoming, n: 0 };
+    const list = v => (Array.isArray(v) ? v : []).filter(r => r && typeof r === "object"), same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+    const here = new Set(list(incoming).map(r => r._uid).filter(Boolean)), byUid = new Map(list(storedAll).filter(r => r._uid).map(r => [r._uid, r]));
+    const byId = new Map(list(storedPart).filter(r => !here.has(r._uid)).map(r => [String(r.id), r]));
+    let n = 0;
+    const rows = incoming.map(r => {
+      if (!r || typeof r !== "object") return r;
+      const was = (r._uid && byUid.get(r._uid)) || byId.get(String(r.id)) || {};
+      let out = r;
+      k.marks.fields.forEach(f => {
+        const now = r[f] || {}, old = was[f] || {}, bad = nos.filter(no => !same(now[no], old[no]));
+        if (!bad.length) return;
+        const v = Object.assign({}, now);
+        bad.forEach(no => { if (old[no] === undefined) delete v[no]; else v[no] = old[no]; });
+        out = out === r ? Object.assign({}, r) : out;
+        if (Object.keys(v).length) out[f] = v; else delete out[f];
+      });
+      if (out !== r) n++;
+      return out;
+    });
+    return { rows, n };
+  },
+  // 이 자료(key)의 행에 값을 적어 두는 승인 대상들
+  marksOf(key) { return Object.keys(APPROVALS.kinds).filter(n => (APPROVALS.kinds[n].marks || {}).key === key); },
   // 이 자료(key)에 걸린 승인 대상들
   kindsOf(key) { return Object.keys(APPROVALS.kinds).filter(n => APPROVALS.kinds[n].key === key); },
   // 저장본에 이 대상 목록만 바꿔 넣은 값 (decisionOnly 로 받은 저장)

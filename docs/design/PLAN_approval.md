@@ -298,5 +298,6 @@ SimpleL 은 서버가 없어 요청과 결과가 **작업 파일로 오간다**.
 - **0.9.89 에 만든 것 (최소안)**: 정의 표 `core/approvals.js` (APPROVAL-JSON — 승인 방식 `modes` · 대상 `kinds` · 늘 바로 처리하는 역할 `direct` · 새 프로젝트 처음 값 `start: off`), 규칙 `Approvals` (`needs` · `canDecide` · `gate` · `decisionOnly`) = 서버 `server/approvals.py`, 공통 시험 사례(`shared_rules_cases.json` 의 `approval*`). 서버 역할 두 곳(SimpleL `LocalBackend.save` · Workgroup `store.save`)에 **승인 확인** 단계 (행 규칙 다음) — 예전 기준선만의 예외(`RowRules.baselineOnly` · `permission.baseline_only`)는 지움. 화면 `common/approval.js` (`Approval` — 내 업무 「승인할 건」 카드 · 프로젝트 설정 ⑥ 승인 방식)
 - 대상은 **기준선 변경** 하나 + [Workgroup] 가입 승인 대기는 「승인할 건」에 보이기만(승인은 0.9.88 의 [가입 승인]). 승인 방식은 「승인 안 씀」 · 「고객 PMO 승인」 둘 (PM 승인 · 둘 중 한 명 · 둘 다는 대상이 생길 때 `modes` 에 더함)
 - **승인 기록은 대상 항목 자신의 칸** (기준선 `status` · `decidedBy` · `decidedAt` · `decideReason`) — 3-2 의 따로 모으는 `approvalsData` 는 만들지 않음. 산출물 · 요구사항처럼 행이 바뀌는 대상(「바꾸기 승인」)을 더할 때 만듦
+- **Task 에 적힌 기준선 값도 승인 확인 (0.9.95)**: 정의 표 `kinds.baseline.marks`(wbsData 의 `bHist` · `bW`) — 승인된 차수의 값은 저장본으로 되돌려 넣고 건수를 알림(`Approvals.keepMarks` = `approvals.keep_marks`). 저장은 막지 않음, Task 삭제도 막지 않음
 - **승인 취소는 만들지 않음** (기준선 동작을 예전 그대로 두기 위해) — 기준선은 bHist 가 차수마다 남아 있어 가장 최근 확정을 「취소」로 바꾸면 앞 기준선이 다시 기준이 됨(Task 자료를 고치지 않음). 필요해지면 정의 표에 `undo` 를 더함
 - 산출물 완료 · 요구사항 범위 변경 승인은 **만들지 않음** — 프로젝트에서 필요해지면 정의 표 `kinds` 에 한 줄 + 화면 `Approval.UI` 에 한 줄

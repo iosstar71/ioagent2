@@ -965,6 +965,13 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 .gantt-bslip { position: absolute; top: 24px; height: 5px; border-radius: 2px; background: var(--bad); overflow: visible; }
 .gantt-bslip span { position: absolute; left: 100%; top: -5px; margin-left: 3px; font-size: var(--fs-2xs); font-weight: 800; color: var(--bad); white-space: nowrap; }
 .gantt-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 8px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font-size: var(--fs-sm); color: var(--text-sub); }
+/* 실제 일정 (「실제 일정 보기」) — 계획 막대 · 실제 선 · 기준선이 한 줄에서 겹치지 않게 계획 막대를 얇게 */
+.gantt-act .gantt-pbar, .gantt-act .gantt-pbar.summary { height: 10px; }
+.gantt-aline { position: absolute; top: 19px; height: 3px; background: var(--text); }
+.gantt-aline::before, .gantt-aline.done::after { content: ""; position: absolute; top: -2px; width: 2px; height: 7px; background: var(--text); }
+.gantt-aline::before { left: 0; }
+.gantt-aline.done::after { right: 0; }
+.gantt-legend .gl-act { height: 3px; background: var(--text); }
 .gantt-legend .gl-key { display: inline-flex; align-items: center; gap: 5px; }
 .gantt-legend .gl-key i { display: inline-block; width: 22px; border-radius: 2px; }
 .gantt-legend .gl-plan { height: 10px; background: var(--primary); }

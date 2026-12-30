@@ -200,11 +200,50 @@ const GanttRenderer = {
     return el;
   },
 
+  // 기준선: 계획 막대 아래 얇은 선 (기준선 확정 뒤에만 — modules/wbs/baseline.js)
+  //  기준선 일정은 연한 막대, 기준선 종료 뒤로 밀린 기간은 빨간 막대 + "+N일"
+  _baseBars(row, task, tl) {
+    if (!task.bStart || !task.bEnd) return;
+    const bl = document.createElement("div"), bx = this._x(tl, task.bStart), bEndX = this._xEnd(tl, task.bEnd), v = Baseline.varOf(task, projectConfig);
+    const tip = I18N.tf("기준선 {s} ~ {e}", { s: task.bStart, e: task.bEnd }) + (v ? ` (${v > 0 ? "+" : ""}${v}${I18N.t("일")})` : "");
+    bl.className = "gantt-bline";
+    bl.style.left = `${bx}px`;
+    bl.style.width = `${Math.max(4, bEndX - bx - 2)}px`;
+    bl.title = tip;
+    row.appendChild(bl);
+    if (!(v > 0 && task.pEnd)) return;
+    const sl = document.createElement("div");
+    sl.className = "gantt-bslip";
+    sl.style.left = `${bEndX - 2}px`;
+    sl.style.width = `${Math.max(3, this._xEnd(tl, task.pEnd) - bEndX)}px`;
+    sl.title = tip;
+    sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
+    row.appendChild(sl);
+  },
+  // 실제 일정 [시작, 끝, 끝났나] — 진행 중이면 기준일까지, 시작하지 않았으면 null (끝난 날은 Metrics.taskDoneDay: 실적 100% 만)
+  actualSpan(task, rep) {
+    if (!this._isIso(task.aStart)) return null;
+    const done = Metrics.taskDoneDay(task), end = done || rep || task.aStart;
+    return [task.aStart, end > task.aStart ? end : task.aStart, !!done];
+  },
+  // 실제 일정 선: 계획 막대와 기준선 사이 (「실제 일정 보기」를 켰을 때만)
+  _actualBar(row, task, tl) {
+    const span = this.actualSpan(task, projectConfig.reportDate);
+    if (!span) return;
+    const el = document.createElement("div"), x = this._x(tl, span[0]);
+    el.className = "gantt-aline" + (span[2] ? " done" : "");
+    el.style.left = `${x}px`;
+    el.style.width = `${Math.max(4, this._xEnd(tl, span[1]) - x - 2)}px`;
+    el.title = span[2] ? I18N.tf("실제 {s} ~ {e}", { s: span[0], e: span[1] }) + (task.aEnd ? "" : ` (${I18N.t("실제 종료일을 적지 않아 계획 종료일로 표시")})`)
+      : I18N.tf("실제 {s} ~ 진행 중 (기준일 {e} 까지)", { s: span[0], e: span[1] });
+    row.appendChild(el);
+  },
+
   V_THRESHOLD: 200,
   V_BUFFER: 20,
   // Task 한 줄: [왼쪽 목록 줄, 차트 줄] — 마우스를 올리면 두 줄을 함께 강조
   _taskRows(task, ctx) {
-    const { tl, predWarn, blShow, bySystem } = ctx;
+    const { tl, predWarn, blShow, actShow, bySystem } = ctx;
       const trow = this._treeRow(`
         <span class="lvl-badge lvl-${task.level}" data-gid="${escapeAttr(task.id)}">L${task.level}</span>
         <span class="u-fs-xs u-c-muted u-mr-4">[${escapeHtml(task.id)}]</span>
@@ -234,29 +273,9 @@ const GanttRenderer = {
           dot.title = "⛓ " + WbsStatusView.tip(predWarn.get(task));
           row.appendChild(dot);
         }
-        // 기준선: 계획 막대 아래 얇은 선 (기준선 확정 뒤에만 — modules/wbs/baseline.js)
-        //  기준선 일정은 연한 막대, 기준선 종료 뒤로 밀린 기간은 빨간 막대 + "+N일"
-        if (blShow && task.bStart && task.bEnd) {
-          const bl = document.createElement("div"), bx = this._x(tl, task.bStart);
-          const v = Baseline.varOf(task, projectConfig);
-          const tip = I18N.tf("기준선 {s} ~ {e}", { s: task.bStart, e: task.bEnd }) + (v ? ` (${v > 0 ? "+" : ""}${v}${I18N.t("일")})` : "");
-          bl.className = "gantt-bline";
-          bl.style.left = `${bx}px`;
-          const bEndX = this._xEnd(tl, task.bEnd);
-          bl.style.width = `${Math.max(4, bEndX - bx - 2)}px`;
-          bl.title = tip;
-          row.appendChild(bl);
-          if (v > 0 && task.pEnd) {
-            const sl = document.createElement("div");
-            sl.className = "gantt-bslip";
-            sl.style.left = `${bEndX - 2}px`;
-            sl.style.width = `${Math.max(3, this._xEnd(tl, task.pEnd) - bEndX)}px`;
-            sl.title = tip;
-            sl.innerHTML = `<span>+${v}${I18N.t("일")}</span>`;
-            row.appendChild(sl);
-          }
-        }
+        if (blShow) this._baseBars(row, task, tl);
       }
+      if (actShow) this._actualBar(row, task, tl);
       // 서브시스템 마일스톤은 해당 서브시스템 L1 행에 표시
       if (task.level === 1 && bySystem.has(task.system)) {
         bySystem.get(task.system).forEach(m => row.appendChild(this._milestoneMarker(tl, m, false)));
@@ -355,7 +374,7 @@ const GanttRenderer = {
     const slipOnly = hasBl && (document.getElementById("ganttBlSlip") || {}).checked;
     const slipped = slipOnly ? wbsData.filter(t => t.isLeaf && (Baseline.varOf(t, projectConfig) || 0) > 0) : [];
     const keep = slipOnly ? new Set(wbsData.filter(t => slipped.some(x => x === t || String(x.id).startsWith(t.id + ".")))) : null;
-    BaselineUI.ganttBar();
+    BaselineUI.ganttBar(wbsData);
     const overlaps = t => {   // 보기 범위와 겹치는 Task 만 (날짜가 없는 Task 는 그대로)
       const a = [t.pStart, t.aStart].filter(this._isIso).sort()[0], b = [t.pEnd || t.pStart, t.aEnd].filter(this._isIso).sort().pop();
       return !a || !b || (a <= win[1] && b >= win[0]);
@@ -406,6 +425,7 @@ const GanttRenderer = {
     const header = document.getElementById("ganttHeaderDays");
     const rows = document.getElementById("ganttRowsContainer");
     if (!tree || !header || !rows) return;
+    wbsData = BaselineUI.ganttView(wbsData).rows;   // 이 화면에서 고른 비교 기준선(최초 · 직전)으로
     const topWas = tree.parentElement ? tree.parentElement.scrollTop : 0;
     tree.innerHTML = "";
     header.innerHTML = "";
@@ -470,7 +490,9 @@ const GanttRenderer = {
 
     // 선행 Task 경고: 막대 왼쪽 끝에 주황 점 (연결선은 그리지 않음)
     const predWarn = WBSEngine.predWarnings(wbsData, projectConfig.reportDate);
-    const ctx = { tl, predWarn, blShow, bySystem };
+    const actEl = document.getElementById("ganttActShow"), actShow = !!(actEl && actEl.checked);
+    rows.classList.toggle("gantt-act", actShow);   // 계획 막대를 조금 얇게 해 실제 일정 선 자리를 냄
+    const ctx = { tl, predWarn, blShow, actShow, bySystem };
     // 줄이 많으면 보이는 줄만 그림 (WBS 표와 같은 방식) — 위 · 아래 빈 칸 높이로 스크롤 막대를 전체 줄 수에 맞춤
     const v = this._v = { list: filtered, ctx, tree, rows, wrap: tree.parentElement, range: [-1, -1], on: filtered.length > this.V_THRESHOLD && !!tree.parentElement };
     if (!v.on) {

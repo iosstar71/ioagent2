@@ -59,6 +59,7 @@ var ListKit = {
     if (!thead) return;
     const h = this.head(key);
     if (thead.dataset.colsSig !== h) { thead.innerHTML = h; thead.dataset.colsSig = h; ColResize.apply(table); }   // 새 머리글에 열 너비 조절 손잡이
+    if (this.cols(key, "table").some(c => c.k === "_attach")) AttachManager.refreshSummary();   // [Workgroup] 첨부파일 수 (처음 한 번)
   },
   // 상태 칸 색: tag true = 공통 상태 색(STATUS_TAG), 이름 = 그 목록의 함수(값 → 꾸밈 클래스)
   _tagCls(c, v) {
@@ -250,6 +251,14 @@ var ListKit = {
     if (StatusChips.def(k)) StatusChips._v[k] = "ALL";
     this.afterFilter(k);
     return true;
+  },
+  // 프로그램이 필터 값을 고름 (화면 요소의 고르는 값도 다시 채운 뒤) — 목록을 다시 그리는 것은 부른 쪽
+  pick(key, k, value) {
+    const f = this.filters(key).find(x => x.k === k), el = f && f.el && document.getElementById(f.el);
+    (this._f[key] = this._f[key] || {})[k] = value;
+    if (!el) return;
+    if (el.tagName === "SELECT") el.innerHTML = this._options(key, f);
+    el.value = value;
   },
   _clear(key) {
     delete this._f[key];

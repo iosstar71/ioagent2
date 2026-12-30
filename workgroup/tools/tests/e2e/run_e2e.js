@@ -1563,6 +1563,45 @@ async function lockScenarios() {
       const r = [...document.querySelectorAll("#attachListBody tr")].map(tr => tr.querySelector(".attach-name").textContent + ":" + !!tr.querySelector('[data-click="AttachManager.remove"]')).sort().join(); AttachManager.close(); return r; });
     check("Workgroup: a member attaches a file to a deliverable of their own subsystem (link saved, seen by others) and may delete only their own upload",
       atM.rows === 1 && atM.del === 1 && atA === "mem.pdf" && atM2 === "adm.pdf:false,mem.pdf:true", JSON.stringify({ atM, atA, atM2 }));
+    // 같은 회의를 두 사람이: 서로 다른 칸 · 안건 · Action Item 은 묻지 않고 합침, 같은 칸은 고르게 함
+    await adm.evaluate(async () => {
+      meetingsData.push({ id: "MTG-E2E-MG", _uid: "e2e_mg", system: "ALL", title: "합치기 시험", date: "2027-05-20", startTime: "10:00", endTime: "11:00", location: "A", host: "admin", status: "예정", notes: "", attendees: [{ name: "가" }],
+        agendas: [{ id: "AGD-01", order: 1, title: "안건1", discussion: "", decision: "" }, { id: "AGD-02", order: 2, title: "안건2", discussion: "", decision: "" }], actionItems: [{ _uid: "e2e_ai", id: "ACT-1", title: "할 일", status: "진행", owner: "admin" }] });
+      await SyncManager.save(["meetingsData"], { notify: false });
+    });
+    const pm2 = await newPage(); await pm2.goto(url); await pm2.waitForTimeout(1000); await login(pm2, "admin", PWD);
+    const mgEdit = async (pg, part) => pg.evaluate(async part => {
+      const m = meetingsData.find(x => x.id === "MTG-E2E-MG");
+      if (part === "open") return BodyLoad.meetings([m.id]);
+      if (part === "A") { m.location = "B"; m.agendas[0].discussion = "A 논의"; m.actionItems[0].status = "완료"; }
+      if (part === "B") { m.title = "합친 회의"; m.agendas[1].decision = "B 결정"; m.actionItems.push({ _uid: "e2e_ai2", id: "ACT-2", title: "둘째", status: "진행", owner: "admin" }); reqMasterData[0].detail = "e2e 저장 안 한 것"; }
+      if (part === "C") m.title = "A 제목";
+      if (part === "D") m.title = "B 제목";
+      persistChanges();
+      const r = await Promise.race([SyncManager.save(["meetingsData"], { notify: false }), new Promise(ok => setTimeout(() => ok({ ok: false, waiting: true }), 5000))]);
+      return { ok: !!r.ok, waiting: !!r.waiting, other: SyncManager.isDirty(["reqMasterData"]) };
+    }, part);
+    await mgEdit(adm, "open"); await mgEdit(pm2, "open");
+    const mgA = await mgEdit(adm, "A"), mgB = await mgEdit(pm2, "B");
+    const mgDb = await adm.evaluate(async () => { const m = (await ServerBackend.request("/api/db/body", { key: "meetingsData", ids: ["MTG-E2E-MG"] })).rows[0], h = (await ServerBackend.request("/api/db/load", { keys: ["meetingsData"] })).data.meetingsData.find(x => x.id === "MTG-E2E-MG");
+      return [h.title, h.location, m.agendas[0].discussion, m.agendas[1].decision, h.actionItems.map(a => a._uid + ":" + a.status).join()].join("|"); });
+    const mgC = await mgEdit(pm2, "C"), mgD = await mgEdit(adm, "D");
+    check("Workgroup: two people edit the same meeting — different fields, agendas and action items are merged without asking (other unsaved work is not saved along), the same field still asks",
+      mgA.ok && mgB.ok && mgB.other && mgDb === "합친 회의|B|A 논의|B 결정|e2e_ai:완료,e2e_ai2:진행" && mgC.ok && mgD.waiting, JSON.stringify({ mgA, mgB, mgDb, mgC, mgD }));
+    await dismissAsk(adm); await adm.waitForTimeout(700);   // 고르는 창을 닫고 이어감
+    await pm2.context().close();
+    // VOC · 결함 · 요구사항 첨부: 목록의 📎 → 올리기 → 다른 사람에게 보임, 요구사항은 허용 칸만 고치는 멤버가 못 올림
+    const vAt = async (pg, type, key, arr, uid) => pg.evaluate(async ([type, key, uid]) => { await SyncManager.refresh([key], { silent: true, skipConfirm: true }); const d = AttachManager.TYPES[type], r = DataRegistry.get(key).find(x => x._uid === uid); await AttachManager.open(type, ListKit.rk(r, d.list));
+      return { files: AttachManager.cur.files.map(f => f.name).join(), drop: document.getElementById("attachDrop").style.display !== "none" }; }, [type, key, uid]);
+    const atIds = await M.evaluate(async () => { await SyncManager.refresh(null, { silent: true, skipConfirm: true }); const v = vocData.find(x => x.system === "W1") || VocList.newRow({ system: "W1" }); if (!vocData.includes(v)) { v._uid = "e2e_vat"; v.title = "첨부 시험"; vocData.push(v); persistChanges(); await SyncManager.save(["vocData"], { notify: false }); }
+      GShell.go("tab-voc"); await new Promise(r => setTimeout(r, 300)); return { voc: vocData.find(x => x.system === "W1")._uid, req: (reqMasterData.find(x => x.system === "W1") || {})._uid, clip: document.querySelectorAll('#vocTable .attach-btn[data-atype="voc"]').length }; });
+    await vAt(M, "voc", "vocData", null, atIds.voc);
+    await M.setInputFiles("#attachFileInput", pdfM("shot.pdf")); await M.waitForTimeout(1500);
+    const badge = await M.evaluate(() => { AttachManager.close(); return document.querySelectorAll('#vocTable .attach-btn.has-files').length; });
+    const seen = await vAt(adm, "voc", "vocData", null, atIds.voc); await adm.evaluate(() => AttachManager.close());
+    const reqAt = atIds.req ? await vAt(M, "req", "reqMasterData", null, atIds.req) : { drop: false }; await M.evaluate(() => AttachManager.close());
+    check("Workgroup: a file is attached to a VOC from the list and seen by others; a member (status only) cannot attach to a requirement",
+      atIds.clip > 0 && badge === 1 && seen.files === "shot.pdf" && !reqAt.drop, JSON.stringify({ atIds, badge, seen, reqAt }));
     const memDb = await adm.evaluate(async m => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
       const a = w.find(t => t.id === m.id), o = w.find(t => t.id === m.otherId); return { a: a.aProg, by: a.aBy, aStart: !!a.aStart, pEnd: a.pEnd, o: o.aProg }; }, mem);
     check("Workgroup: member enters actuals only on own Tasks (owner inherited) without check-out — row saved with who/when, plan and others' Tasks unchanged",

@@ -200,6 +200,14 @@ var LISTS = /*LIST-JSON*/{
     "only": "table"
    },
    {
+    "k": "_attach",
+    "label": "첨부",
+    "cell": "ReqList.cellAttach",
+    "cls": "u-tc",
+    "only": "table",
+    "edition": "workgroup"
+   },
+   {
     "k": "_act",
     "label": "패치·삭제",
     "cell": "ReqList.cellActions",
@@ -454,6 +462,14 @@ var LISTS = /*LIST-JSON*/{
      "비고"
     ],
     "w": 36
+   },
+   {
+    "k": "_attach",
+    "label": "첨부",
+    "cell": "VocList.cellAttach",
+    "cls": "u-tc",
+    "only": "table",
+    "edition": "workgroup"
    },
    {
     "k": "_act",
@@ -754,6 +770,14 @@ var LISTS = /*LIST-JSON*/{
      "desc"
     ],
     "w": 38
+   },
+   {
+    "k": "_attach",
+    "label": "첨부",
+    "cell": "DefectList.cellAttach",
+    "cls": "u-tc",
+    "only": "table",
+    "edition": "workgroup"
    },
    {
     "k": "_act",

@@ -186,7 +186,7 @@ var LocalBackend = {
         };
         const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
         const viewUser = Edition.get("viewScope") ? this._viewUser() : null;
-        const kinds = Approvals.kindsOf(k), roles = kinds.length ? Approval.roles() : [];
+        const kinds = Approvals.kindsOf(k), marks = Approvals.marksOf(k), roles = kinds.length || marks.length ? Approval.roles() : [];
         Object.keys(ch.parts || {}).forEach(p => {
           let inc = ch.parts[p];
           const prev = sp.get(p);
@@ -211,6 +211,11 @@ var LocalBackend = {
           if (RowRules.check(k, role, user, inc, prev)) { refuse(p); return; }
           // ③-1 승인 확인: 승인이 필요한 사람이 승인 없이 승인된 값으로 바꾸지 못함 (승인자 본인은 바로 = 직접 처리)
           if (kinds.some(n => Approvals.gate(n, apCfg, roles, role, inc, prev))) { refuse(p, I18N.t("승인 필요")); return; }
+          marks.forEach(n => {   // 승인된 기준선이 Task 에 적어 둔 일정 · 가중치는 저장본 그대로
+            const r = Approvals.keepMarks(n, g.rd.get("projectConfig") || cfg, roles, role, Permission.canWritePart("projectConfig", Partition.WHOLE, null), inc, prev, g.rd.get(k));
+            if (r.n) refuse(p, I18N.tf("승인된 기준선 값 {n}건은 그대로 둠", { n: r.n }));
+            inc = r.rows;
+          });
           // ④ 충돌 ⑤ 표시
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);

@@ -737,7 +737,8 @@ class Store:
                     ok_parts, refused_in = {}, {}
                     kinds = approvals.kinds_of(key)   # 이 자료에 걸린 승인 대상 (core/approvals.js)
                     cfg_now = (cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}) if kinds or key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
-                    roles = approvals.member_roles(cls._read_view(cur, "projectUsers")[0], pid, normalize_role) if kinds else []
+                    marks = approvals.marks_of(key)
+                    roles = approvals.member_roles(cls._read_view(cur, "projectUsers")[0], pid, normalize_role) if kinds or marks else []
                     for p, incoming in parts.items():
                         if isinstance(incoming, list):
                             incoming = [x for x in incoming if not (isinstance(x, dict) and x.get("_ref"))]   # 보기용 요약 행은 저장하지 않음
@@ -786,6 +787,11 @@ class Store:
                         if any(approvals.gate(n, cfg_now, roles, user["role"], incoming, server_parts.get(p)) for n in kinds):
                             blocked.append(f"{key}[{p}] (승인 필요)")
                             continue
+                        for n in marks:   # 승인된 기준선이 Task 에 적어 둔 일정 · 가중치는 저장본 그대로
+                            incoming, kept = approvals.keep_marks(n, cfg_now, roles, user["role"], can_write(user, "projectConfig", "*", None),
+                                                                  incoming, server_parts.get(p), value)
+                            if kept:
+                                blocked.append(f"{key}[{p}] (승인된 기준선 값 {kept}건은 그대로 둠)")
                         if same_rows(incoming, server_parts.get(p)):   # 되돌리고 나니 바뀐 것이 없음 (순서만 다른 것도 같게)
                             continue
                         server_rev = (revs.get(p) or {}).get("rev", 0)

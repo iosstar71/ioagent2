@@ -46,6 +46,7 @@ var ReqList = {
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   cellTasks(r) { const n = ReqList._tasks(r).length; return n ? `<b>${n}</b>개` : `<b class="u-c-warning">${I18N.t("Task 없음")}</b>`; },
   cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${WBSEngine.leafProgress(t).a}%</b>` : "-"; },
+  cellAttach(r) { return AttachManager.listCell("req", r); },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
       + ButtonStandard.del("ListKit.remove", UiEvents.args("req", ListKit.rk(r))) + `</div>`;
@@ -132,6 +133,7 @@ var VocList = {
     if (Metrics.VOC_DONE.indexOf(v.status) !== -1 && !v.doneDate) v.doneDate = v.dueDate && v.dueDate < rep ? v.dueDate : rep;
   },
   afterPasteRow(item) { if (item && !item.stageManual) item.stage = WBSEngine.vocStageFor(item.system, item.regDate) || item.stage || ""; },
+  cellAttach(r) { return AttachManager.listCell("voc", r); },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromVoc" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`
       + ButtonStandard.del("ListKit.remove", UiEvents.args("voc", ListKit.rk(r))) + `</div>`;

@@ -238,6 +238,7 @@ var MeetingManager = {
   },
 
   onFilterChanged() {
+    this._monthPicked();
     this.renderCalendar();
     MeetingList.render();
     const sysFilter = (document.getElementById("meetingFilterSubsystem") && document.getElementById("meetingFilterSubsystem").value) || "ALL";

@@ -133,6 +133,9 @@ FILE_MAX_PER_POST = _cfg_int("max_files_per_post", 5, 1, 50)  # 공지 · 게시
 # 첨부 대상 → 권한을 따르는 데이터셋 / 한 건에 붙일 수 있는 파일 수(0 = 제한 없음) / 올리기 · 삭제 규칙
 #   subsystem: 그 서브시스템을 저장할 수 있는 사람   author: 글쓴이와 PM · 관리자   member: 프로젝트 참여자 (삭제는 올린 사람과 PM · 관리자)
 FILE_OWNER_TYPES = {
+    "req": {"dataset": "reqMasterData", "max": FILE_MAX_PER_POST, "rule": "row"},
+    "voc": {"dataset": "vocData", "max": FILE_MAX_PER_POST, "rule": "row"},
+    "defect": {"dataset": "defectData", "max": FILE_MAX_PER_POST, "rule": "row"},
     "deliverable": {"dataset": "deliverablesData", "max": 0, "rule": "subsystem"},
     "notice": {"dataset": "noticesData", "max": FILE_MAX_PER_POST, "rule": "author"},
     "post": {"dataset": "communicationsData", "max": FILE_MAX_PER_POST, "rule": "author"},

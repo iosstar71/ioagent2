@@ -68,7 +68,7 @@
 | `milestones` | 마일스톤 `{ scope: ALL·서브시스템, name, date, desc }` |
 | `channels` | 게시판 채널 |
 | `exportSettings` | 보고서 설정 (색 · 글꼴 · 주간보고 PPT 구성 `deck`) · 공식 종합보고서 `milestone` = `{ type, theme, byType: { kickoff · midterm · completion: { title, subtitle, sections } } }` (sections 없으면 기본 목차, `"toc"` = 목차 장) |
-| [Workgroup] 첨부 열쇠 `fileKey` (산출물 · 공지 · 게시글 · 회의 행) | 행과 첨부 파일(`TB_ATTACH.OWNER_ID`)을 잇는 값 — 처음 첨부할 때 한 번 넣고 바꾸지 않음. 고칠 권한이 좁은 역할(멤버의 산출물 · 남의 회의)도 비어 있을 때 한 번은 넣음 (권한 표 `rows.setOnce`) |
+| [Workgroup] 첨부 열쇠 `fileKey` (산출물 · 요구사항 · VOC · 결함 · 공지 · 게시글 · 회의 행) | 행과 첨부 파일(`TB_ATTACH.OWNER_ID`)을 잇는 값 — 처음 첨부할 때 한 번 넣고 바꾸지 않음. 고칠 권한이 좁은 역할(멤버의 산출물 · 남의 회의)도 비어 있을 때 한 번은 넣음 (권한 표 `rows.setOnce`) |
 | [Workgroup] 체크아웃 (서버 표 `TB_LOCK`) | 서브시스템 계획 자료(WBS · 요구사항 · 산출물) 잠금 — `STRICT` = 「멤버 입력도 잠금」(그동안 멤버의 실적 · 상태 patch 도 막음) |
 | 모든 자료 행 `_upd` · `_updBy` | 최종 수정 시각 · 사람 (저장할 때 화면이 붙이고 Workgroup 은 서버 값이 기준) — 비교 · 바뀜 판정에서는 뺌(`Partition.AUTO_KEYS`) |
 | [Workgroup] `_ref` (wbsData) | 보는 범위가 담당 서브시스템뿐인 사용자에게 서버가 덧붙이는 다른 서브시스템 요약 행(레벨 1 · 내 Task 의 선행 · 외부 의존 관련 Task, 필드 일부) — 그 밖의 다른 서브시스템 행은 숫자만 `_refLite`(id · 레벨 · 계획 일정 · 실적 · 가중치, 이름 없음 — 「프로젝트 전체 공정률」을 기준일로 다시 계산). 화면은 `WbsRef` 로 따로 들고 표 · 저장에 넣지 않음(WBS 번호 · 선행 · 외부 의존 계산용). 서버는 받은 `_ref` 행을 저장하지 않음 |

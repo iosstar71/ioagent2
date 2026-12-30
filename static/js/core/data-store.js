@@ -441,32 +441,34 @@ var SyncManager = {
   },
 
   // 다른 사람이 먼저 저장한 서브시스템: 서버 최신본에 내가 바꾼 행만 다시 얹어 저장 (RowMerge) → 합친 결과 · 못 합치면 null
-  //  행 하나가 한 단위인 자료(회의 · 공지 …)와 단위를 통째로 지운 경우는 기존 창으로
+  //  행 하나가 한 단위인 자료(회의 · 공지 · 게시글)는 칸마다 · 그 안의 항목(Action Item · 안건 · 댓글)마다. 단위를 통째로 지운 경우는 기존 창으로
   async _autoMerge(changes, conflicts, opts) {
     const keys = [...new Set(conflicts.map(c => c.key))];
-    if (keys.some(k => (DataRegistry.DEFS[k] || {}).part !== "system")) return null;
+    if (!keys.every(k => RowMerge.can(k))) return null;
     const res = await this.backend().load(keys);
     if (!res.ok) return null;
     if (Array.isArray(res.data.wbsData)) WbsRef.take(res.data);
+    if (!(await BodyLoad.forMerge(keys, res.data))) return null;   // 본문을 따로 받는 자료(회의)
     const plan = {};
     for (const c of conflicts) {
-      const mine = (changes[c.key] || {}).parts ? changes[c.key].parts[c.part] : undefined;
-      if (!Array.isArray(mine)) return null;
-      const base = (this.baselineVal[c.key] || new Map()).get(c.part) || [];
-      const m = RowMerge.merge(c.key, base, mine, Partition.split(c.key, res.data[c.key]).get(c.part) || []);
+      const mine = (changes[c.key] || {}).parts ? changes[c.key].parts[c.part] : undefined, now = Partition.split(c.key, res.data[c.key]).get(c.part);
+      const base = (this.baselineVal[c.key] || new Map()).get(c.part), rows = DataRegistry.DEFS[c.key].part === "system";
+      if (rows ? !Array.isArray(mine) : !(mine && base && now)) return null;   // 한쪽이 지웠거나 같은 ID 를 따로 만든 것은 고르게 함
+      const m = rows ? RowMerge.merge(c.key, base || [], mine, now || []) : RowMerge.mergeRow(c.key, base, mine, now);
       if (m.clashes.length) return null;
-      (plan[c.key] = plan[c.key] || {})[c.part] = m.rows;
+      (plan[c.key] = plan[c.key] || {})[c.part] = rows ? m.rows : m.row;
     }
     keys.forEach(k => {
       // 화면 = 합친 단위 + 내가 고치던 다른 단위(서버와 같은 버전) + 그 밖은 서버 최신, 기준본 = 서버 최신
       const oldCanon = this.baseline[k] || new Map(), cur = Partition.split(k, DataRegistry.get(k)), keep = Object.assign({}, plan[k]);
       cur.forEach((v, p) => { if (!(p in keep) && oldCanon.get(p) !== Partition.canon(k, v)) keep[p] = v; });
+      oldCanon.forEach((v, p) => { if (!(p in keep) && !cur.has(p)) keep[p] = null; });   // 내가 지운 단위 (다른 회의 …)는 지운 채로
       DataRegistry.set(k, res.data[k]);
       this.setBaseline([k], res.revs);
       DataRegistry.set(k, Partition.merge(k, DataRegistry.get(k), keep));
     });
     this.afterDataApplied(keys, true);
-    const r = await this.save(null, Object.assign({}, opts, { _merged: true, notify: false }));
+    const r = await this.save(Object.keys(changes), Object.assign({}, opts, { _merged: true, notify: false }));
     if (r && r.ok) showToast(I18N.tf("🔀 다른 사람이 먼저 저장한 {n}개 단위와 행 단위로 합쳐 저장했습니다.", { n: conflicts.length }));
     return r;
   },

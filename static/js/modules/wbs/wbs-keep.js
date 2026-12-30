@@ -45,7 +45,7 @@ var WbsKeep = {
     if (leaf && this.ACTUAL.some(k => k in paste && this.value(k, paste[k]) !== (k === "aProg" ? this._pct(prev[k]) : DayUtil.parse(prev[k]) || ""))) out.push("actual");
     if (leaf && prev.isLeaf && prev.level > 2 && "weightScore" in paste && this._score(paste.weightScore) !== WBSEngine.scoreOf(prev)) out.push("score");
     if (this.LINK.some(k => paste[k] === "" && this._text(prev[k]))) out.push("link");
-    if (leaf && prev.bHist && paste.name && paste.name !== this._text(prev.name) && Baseline.current(projectConfig) && BaselineUI.canEdit()) out.push("base");
+    if (leaf && prev.bHist && paste.name && paste.name !== this._text(prev.name) && Baseline.current(projectConfig) && BaselineUI.canEdit() && BaselineUI.solo()) out.push("base");
     return out;
   },
 

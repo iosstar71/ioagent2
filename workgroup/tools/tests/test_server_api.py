@@ -647,6 +647,23 @@ class ServerApiTest(unittest.TestCase):
             c = dict(cfg["projectConfig"], baselines=[dict(b) for b in cfg["projectConfig"]["baselines"]])
             change(c)
             return self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, pm)[1]
+        # Task 에 적힌 기준선 값(bHist · bW)도 승인 대상: 직접 저장해도 승인된 값 그대로, 같이 고친 다른 칸은 저장됨
+        def task_save(change):
+            data, revs = self.load(["wbsData"], self.admin)
+            part = data["wbsData"][0]["system"]
+            rows = [t for t in data["wbsData"] if t.get("system") == part]
+            t = [x for x in rows if x.get("isLeaf")][0]
+            change(t)
+            r = self.call("/api/db/save", {"changes": {"wbsData": {"parts": {part: rows}, "base": {part: revs["wbsData"][part]["rev"]}}}, "lockBypass": True}, self.admin)[1]
+            return r, [x for x in self.load(["wbsData"], self.admin)[0]["wbsData"] if x["id"] == t["id"]][0]
+        pm_save(lambda c: c.update(approvalMode="off"))
+        first = {"1": ["2027-01-04", "2027-01-08", 1]}
+        r, t = task_save(lambda t: t.update(bHist=first, bW={"1": 10}))
+        self.assertEqual((r.get("blocked"), t.get("bHist")), ([], first), r)      # 승인 안 씀이면 그대로 저장
+        pm_save(lambda c: c.update(approvalMode="pmo"))
+        r, t = task_save(lambda t: t.update(bHist={"1": ["2027-01-04", "2027-06-30", 1]}, bW={"1": 90}, note="비고 고침"))
+        self.assertEqual((t.get("bHist"), t.get("bW"), t.get("note")), (first, {"1": 10}, "비고 고침"), r)
+        self.assertTrue([b for b in r.get("blocked") or [] if "승인된 기준선 값 1건" in b], r)
         third = {"no": 3, "date": "2027-04-01", "by": "PM", "reason": "직접"}
         self.assertIn("projectConfig[*] (승인 필요)", pm_save(lambda c: c["baselines"].append(dict(third))).get("blocked") or [])
         # PROC-02: 결정이 끝난 기준선의 날짜 · 사유는 승인 없이 못 바꿈
@@ -1141,6 +1158,35 @@ class ServerApiTest(unittest.TestCase):
         self.assertEqual(self.call("/api/files/delete", {"id": other}, lee)[0], 200)
         view = self._user("at_view", "VIEWER", "W1")
         self.assertEqual(self.upload(view, "a.pdf", b"%PDF-1.4 m", owner="Fmem0001")[0], 403)
+
+    def test_50c_list_attachments(self):
+        """요구사항 · VOC · 결함 첨부: 그 행을 고칠 수 있는 사람만, 한 건에 5개까지, 삭제는 올린 사람과 PM · 관리자, 보는 범위 밖은 목록도 안 보임"""
+        mem, lee, park = self._user("lt_mem", "MEMBER", "W1"), self.ready("lead_lee"), self.ready("lead_park")
+        view = self._user("lt_view", "VIEWER", "W1")
+        _, revs = self.load(["vocData", "defectData", "reqMasterData"])
+        kinds = {"voc": "vocData", "defect": "defectData", "req": "reqMasterData"}
+        data = self.load(list(kinds.values()))[0]
+        for kind, key in kinds.items():
+            rows = [r for r in data.get(key) or [] if r.get("system") == "W1"] + [{"id": "LT-" + kind, "_uid": "lt_" + kind, "system": "W1", "title": "첨부", "name": "첨부", "fileKey": "Flt" + kind}]
+            s, d = self.call("/api/db/save", {"changes": {key: {"parts": {"W1": rows}, "base": {"W1": ((revs.get(key) or {}).get("W1") or {}).get("rev", 0)}}}}, self.admin)
+            self.assertEqual((s, d.get("blocked")), (200, []), d)
+            up = lambda who, name="a.pdf": self.upload(who, name, b"%PDF-1.4 x", kind=kind, owner="Flt" + kind)
+            self.assertEqual(up(mem)[0], 403 if kind == "req" else 200, kind)    # 멤버의 요구사항은 상태 칸만
+            self.assertEqual(up(view)[0], 403, kind)                                # 조회: 남이 등록한 것
+            self.assertEqual(up(park)[0], 403, kind)                                # 담당 밖 PL
+            s, d = up(lee, "lee.pdf")
+            self.assertEqual(s, 200, (kind, d))
+            self.assertEqual(self.call("/api/files/delete", {"id": d["file"]["id"]}, mem)[0], 403, kind)
+            self.assertEqual(self.call("/api/files/list", {"ownerType": kind, "ownerId": "Flt" + kind}, park)[0], 403, kind)
+            self.assertEqual(self.upload(lee, "x.pdf", b"%PDF", kind=kind, owner="Fnone")[0], 403, kind)   # 없는 행에는 붙일 수 없음
+            codes = [up(lee, f"n{i}.pdf")[0] for i in range(5)]
+            self.assertEqual(codes.count(400), 5 - (5 - (1 if kind == "req" else 2)), kind)
+        # 조회가 스스로 등록한 VOC 에는 붙일 수 있음
+        rows = [r for r in self.load(["vocData"])[0]["vocData"] if r.get("system") == "W1"]
+        rev = self.load(["vocData"])[1]["vocData"]["W1"]["rev"]
+        s, d = self.call("/api/db/save", {"changes": {"vocData": {"parts": {"W1": rows + [{"id": "LT-own", "_uid": "lt_own", "system": "W1", "title": "내 VOC", "fileKey": "Fltown"}]}, "base": {"W1": rev}}}}, view)
+        self.assertEqual((s, d.get("blocked")), (200, []), d)
+        self.assertEqual(self.upload(view, "own.pdf", b"%PDF-1.4 x", kind="voc", owner="Fltown")[0], 200)
 
     def test_51_post_attachments_limit(self):
         """공지 · 게시물 · 회의록 첨부: 한 건에 5개까지, 같은 이름은 새 버전, 삭제는 올린 사람과 PM · 관리자"""

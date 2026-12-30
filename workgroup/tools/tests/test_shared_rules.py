@@ -48,6 +48,8 @@ def run(fn, a):
         return approvals.can_decide(a["kind"], a["cfg"], a["roles"], a["role"])
     if fn == "approvalGate":
         return approvals.gate(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
+    if fn == "approvalMarks":
+        return list(approvals.keep_marks(a["kind"], a["cfg"], a["roles"], a["role"], a["manage"], a["incoming"], a["storedPart"], a["storedAll"]))
     if fn == "approvalDecisionOnly":
         return approvals.decision_only(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
     if fn == "isMe":

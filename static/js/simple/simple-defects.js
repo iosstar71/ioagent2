@@ -94,6 +94,7 @@ var DefectList = {
     item[field] = val;
     if (field === "status") item.doneDate = Metrics.isDone(val) ? (item.doneDate || DayUtil.rep()) : "";
   },
+  cellAttach(r) { return AttachManager.listCell("defect", r); },
   cellActions(v) {
     const dis = DefectList._canEdit(v.system) ? "" : " disabled";
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-df-act="patch" data-df-id="${escapeAttr(v.id)}" data-df-uid="${escapeAttr(v._uid || "")}" title="패치 목록으로 복사">🚀</button>`

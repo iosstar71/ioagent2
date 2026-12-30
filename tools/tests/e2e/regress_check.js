@@ -357,6 +357,18 @@ module.exports = async () => {
     const sh = ExcelSync.sheetRows("wbs", file); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows: (sh.rows || sh).map(r => (r.cells || r).slice()) }], silent: true });
     const bad = wbsData.filter(x => x.isLeaf && (x.name === "엑셀에서 끼운 줄" ? x.bHist : own.get(x._uid) !== JSON.stringify(x.bHist || 0))).map(x => [x.id, x.name, x._uid]); if (bad.length || wbsData.length !== file.length) return bad;
   });
+  await W("Gantt: the baseline picked on the screen changes only the Gantt; actual dates are drawn only when turned on, to the status date while in progress", () => {
+    const cfgWas = cp(projectConfig), rep = projectConfig.reportDate; Baseline.clear(wbsData, projectConfig); Baseline.confirm(wbsData, projectConfig, "a", "b", rep);
+    const t = sample(x => x.pStart && x.pEnd > x.pStart && x.bHist); t.pEnd = DayUtil.addDays(t.pEnd, 7); Baseline.confirm(wbsData, projectConfig, "a", "b", rep); rebuildAll();
+    const first = t.bEnd, line = () => (gRow(t).querySelector(".gantt-bline") || {}).title, slip = () => !!gRow(t).querySelector(".gantt-bslip");
+    gantt(); const a = [line(), slip()]; BaselineUI.pickGantt("last"); const b = [line(), slip()], kept = [t.bEnd, projectConfig.baselineCompare || "first"].join() === [first, "first"].join(); BaselineUI.pickGantt("first"); const c = [line(), slip()];
+    t.aStart = t.pStart; t.aProg = 40; t.aEnd = ""; const act = document.getElementById("ganttActShow"), off = act.checked, aline = () => gRow(t).querySelector(".gantt-aline");
+    projectConfig.reportDate = DayUtil.addDays(t.pStart, 3); gantt(); const none = !aline(); act.checked = true; gantt(); const ing = GanttRenderer.actualSpan(t, projectConfig.reportDate).join(), drawn = !!aline() && !aline().classList.contains("done");
+    t.aProg = 100; t.aEnd = DayUtil.addDays(t.pStart, 5); gantt(); const fin = GanttRenderer.actualSpan(t, projectConfig.reportDate).join(), end = aline().classList.contains("done"); t.aStart = ""; gantt(); const no = !aline();
+    const want = [t.pStart, DayUtil.addDays(t.pStart, 3), false].join(), wantF = [t.pStart, DayUtil.addDays(t.pStart, 5), true].join();
+    act.checked = false; BaselineUI._pick = null; Object.keys(projectConfig).forEach(k => delete projectConfig[k]); Object.assign(projectConfig, cfgWas); gantt();
+    if (!a[1] || b[1] || a[0] === b[0] || c.join() !== a.join() || !kept || off || !none || ing !== want || !drawn || fin !== wantF || !end || !no) return { a, b, c, kept, off, none, ing, want, drawn, fin, wantF, end, no };
+  });
   await W("Gantt: every bar starts inside the month · quarter · week it belongs to", () => {
     const bad = []; ["QUARTER", "MONTH", "WEEK"].forEach(u => { gantt({ ganttScaleFilter: u }); const cs = gCols(); wbsData.filter(t => t.pStart && t.pEnd > t.pStart).forEach(t => { const x = px(gRow(t).querySelector(".gantt-pbar"), "left"), c = cs.find(k => t.pStart >= k.a && t.pStart <= k.b); if (x < c.x - 1 || x >= c.x + c.w) bad.push([u, t.id, t.pStart, x, c.x]); }); });
     if (bad.length) return bad.slice(0, 4);
@@ -433,6 +445,11 @@ module.exports = async () => {
     const n = () => CheckList.collect().actions.length, k = n(), a = meetingsData.flatMap(m => m.actionItems || []).find(x => !Metrics.isDone(x)); a.status = "삭제"; if (n() !== k - 1) return [k, n()];
     const m = meetingsData.find(x => x.date === "2027-06-04"), w = () => MM.getWeeklyMeetings("2027-06-04", "2027-06-04"); m.agendas = [{ title: "안건", decision: "" }]; m.summary = "";
     const dec = WeeklyExport._meetings("2027-06-04", "2027-06-04").map(x => x.decisions).join(); m.status = "취소"; if (/합의/.test(dec) || w().includes(m)) return [dec, w().length];
+  });
+  await M("the month of the meeting list and the calendar move together; a list on all months stays", async () => {
+    MM.switchSubTab("schedule"); MM.calendarYear = 2027; MM.calendarMonth = 6; ListKit.pick("meeting", "date", "ALL"); MM.render(); const f = () => ListKit.fv("meeting", "date");
+    MM.changeMonth(1); const all = f(); ListKit.pick("meeting", "date", "2027-06"); MM.onFilterChanged(); const cal = MM.calYm(); MM.changeMonth(1); const next = f(); MM.setMonth(12); const dec = f(); ListKit.pick("meeting", "date", "ALL"); MM.render();
+    if ([all, cal, next, dec].join() !== "ALL,2027-06,2027-07,2027-12") return [all, cal, next, dec];
   });
   await M("an end time before the start time is refused; a new meeting has no made-up text; one day's meetings are in time order", async () => {
     const reg = async (t, s, e) => { MM.openNewMeetingModal("2027-06-16"); setV("modalMtgTitle", t); setV("modalMtgStartTime", s); setV("modalMtgEndTime", e); MM.saveMeetingModal(); await wait(200); return meetingsData.find(m => m.title === t); };
