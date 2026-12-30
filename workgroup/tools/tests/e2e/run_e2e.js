@@ -1072,12 +1072,15 @@ async function localMain() {
     await SmartMergeCenter.uploadMasterPackage({ target: { files: [new File([u], "sample.xlsx")], value: "" } }, "EXCEL");
     await new Promise(r => setTimeout(r, 800));
     return { name: projectConfig.projectName, wbs: wbsData.length, l4: wbsData.filter(t => t.level === 4).length, req: reqMasterData.length, voc: vocData.length, deliv: deliverablesData.length,
-      mtg: meetingsData.length, wr: weeklyReportsData.length, subs: subsystemsMeta.map(m => m.code + ":" + (m.type === "REQ" ? "REQ" : m.sdlcCode)).join(","),
+      mtg: meetingsData.length, wr: weeklyReportsData.length, subs: subsystemsMeta.filter(m => m.name !== "W1").map(m => m.code + ":" + (m.type === "REQ" ? "REQ" : m.sdlcCode)).join(","),
+      // 파일에 없는 W1 은 회의 · 주간보고가 남아 있어 목록에 그대로 (WBS 가 없어 전체 진척률의 몫은 0)
+      kept: subsystemsMeta.some(m => m.name === "W1"), keptUse: SubsysMeta.usage("W1"), keptWbs: wbsData.filter(t => t.system === "W1").length,
+      others: ((all, meta) => { subsystemsMeta = meta.filter(m => m.name !== "W1"); const one = JSON.stringify(WBSEngine.projectTotals()); subsystemsMeta = meta; return one === all; })(JSON.stringify(WBSEngine.projectTotals()), subsystemsMeta),
       sdlc: WBSEngine.getActiveSdlcList().map(s => s.code).join(","), req0: (ReqPhaseManager.getPhases()[0] || {}).name, lead: Who.name(WbsTemplate.leadOf("QMS")) };
   }, xb64);
   check("v3.9: 2027 manufacturing sample Excel (PMO 1 · waterfall 2 · improvement 1, 4-level WBS) uploads into the project (meetings · weekly reports are added to the ones already there)",
     up39.name.includes("2027") && up39.wbs === 126 && up39.l4 === 72 && up39.req === 19 && up39.voc === 8 && up39.deliv === 17 && up39.mtg >= 6 && up39.wr >= 10
-    && up39.subs === "PMO:SDLC_PMO,MES:SDLC_WATERFALL,QMS:SDLC_WATERFALL,OEE:REQ" && up39.sdlc === "SDLC_PMO,SDLC_WATERFALL" && up39.req0 === "설비통신 인터페이스설계" && up39.lead === "박품질 책임", JSON.stringify(up39));
+    && up39.kept && up39.keptWbs === 0 && (up39.keptUse.meetingsData || up39.keptUse.weeklyReportsData) && up39.others && up39.subs === "PMO:SDLC_PMO,MES:SDLC_WATERFALL,QMS:SDLC_WATERFALL,OEE:REQ" && up39.sdlc === "SDLC_PMO,SDLC_WATERFALL" && up39.req0 === "설비통신 인터페이스설계" && up39.lead === "박품질 책임", JSON.stringify(up39));
   // WBS 엑셀 편집 창: 서버판에서도 열려 고친 이름이 반영됨 (되돌려 둠)
   const wse = await page.evaluate(async () => {
     const t = wbsData.find(x => x.system === "MES" && x.isLeaf), old = t.name, uid = t._uid, n = wbsData.length;

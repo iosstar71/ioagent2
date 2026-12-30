@@ -80,6 +80,7 @@ if (typeof window.NoticeCommManager === "undefined") {
     switchSubTab() {},
     updateBadges() {},
     goToNotice() {},
-    cleanObsoleteChannelData() {}
+    cleanObsoleteChannelData() {},
+    renameChannel() {}
   };
 }
