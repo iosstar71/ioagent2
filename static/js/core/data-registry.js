@@ -243,8 +243,8 @@ class NameRefs {
   _each(fn) {
     Object.keys(DATASETS).forEach(k => {
       const fields = this.fieldsOf(k), v = DataRegistry.get(k);
-      if (!fields.length || !Array.isArray(v)) return;
-      v.forEach(row => fields.forEach(spec => {
+      if (!fields.length || !v || typeof v !== "object") return;
+      (Array.isArray(v) ? v : [v]).forEach(row => fields.forEach(spec => {
         if (!row || typeof row !== "object") return;
         const [path, cond] = spec.split("@");
         if (cond) { const [ck, cv] = cond.split("="); if (String(row[ck]) !== cv) return; }
@@ -255,11 +255,19 @@ class NameRefs {
     });
   }
   // 칸 값에 그 이름이 있는지 · 바꾼 값
-  _has(v, name) { return Array.isArray(v) ? v.includes(name) : String(v == null ? "" : v).split(",").map(x => x.trim()).includes(name); }
-  _swap(v, a, b) {
-    if (Array.isArray(v)) return v.map(x => (x === a ? b : x));
+  //  (예전 자료의 이름에는 쉼표 · 앞뒤 공백이 있을 수 있음 — 통째로 같은 값도 그 이름)
+  _has(v, name) {
+    const n = String(name == null ? "" : name).trim();
+    if (!n) return false;
+    if (Array.isArray(v)) return v.some(x => String(x == null ? "" : x).trim() === n);
     const s = String(v == null ? "" : v);
-    return s.indexOf(",") === -1 ? (s.trim() === a ? b : v) : s.split(",").map(x => (x.trim() === a ? b : x.trim())).join(",");
+    return s.trim() === n || s.split(",").some(x => x.trim() === n);
+  }
+  _swap(v, a, b) {
+    const from = String(a).trim(), at = x => String(x == null ? "" : x).trim() === from;
+    if (Array.isArray(v)) return v.map(x => (at(x) ? b : x));
+    const s = String(v == null ? "" : v);
+    return s.indexOf(",") === -1 || at(s) ? (at(s) ? b : v) : s.split(",").map(x => (at(x) ? b : x.trim())).join(",");
   }
   // 이름 바꾸기: 모든 자료의 그 칸을 새 이름으로 → 바꾼 칸 수
   rename(a, b) {
@@ -269,10 +277,44 @@ class NameRefs {
     return n;
   }
   // 그 이름을 쓰는 자료 건수 (묶음별, 같은 행은 한 번) — 지우기 전 확인
-  usage(name) {
+  usage(name, skip) {
     const out = {}, seen = new Set();
-    this._each((k, obj, f, row) => { if (this._has(obj[f], name) && !seen.has(row)) { seen.add(row); out[k] = (out[k] || 0) + 1; } });
+    this._each((k, obj, f, row) => {
+      const one = Array.isArray(DataRegistry.get(k)) ? row : obj;   // 목록이 아닌 묶음(프로젝트 설정)은 그 안의 항목 수
+      if (!(skip && skip(k, row)) && this._has(obj[f], name) && !seen.has(one)) { seen.add(one); out[k] = (out[k] || 0) + 1; }
+    });
     return out;
+  }
+  // 그 이름을 쓰는 자료를 지움: 행 안의 목록은 그 항목만, 여러 이름이 든 칸은 그 이름만 빼고 남는 이름이 없으면 행을 지움
+  //  unlinkOnly(묶음) 이면 행은 두고 이름만 뺌 (사람) · skip(묶음, 행) 은 그대로 둠 → 지운 행 { 묶음: [행] }
+  purge(name, { unlinkOnly, skip }) {
+    const gone = {}, without = v => (Array.isArray(v) ? v.filter(x => !this._has(x, name)) : this._has(String(v).trim(), name) && String(v).trim() === String(name).trim() ? ""
+      : String(v).split(",").map(x => x.trim()).filter(x => x !== String(name).trim()).join(","));
+    Object.keys(DATASETS).forEach(k => {
+      const fields = this.fieldsOf(k), v = DataRegistry.get(k);
+      if (!fields.length || !v || typeof v !== "object") return;
+      const keep = row => {
+        if (!row || typeof row !== "object" || skip(k, row)) return true;
+        let hit = false;
+        const own = [];
+        fields.forEach(spec => {
+          const [path, cond] = spec.split("@"), m = /^(\w+)\[\]\.(\w+)$/.exec(path);
+          if (cond) { const [ck, cv] = cond.split("="); if (String(row[ck]) !== cv) return; }
+          if (m) { if (Array.isArray(row[m[1]])) row[m[1]] = row[m[1]].filter(it => !(it && this._has(it[m[2]], name))); return; }
+          own.push(path);
+          if (this._has(row[path], name)) { hit = true; row[path] = without(row[path]); }
+        });
+        if (!hit || unlinkOnly(k)) return true;
+        const left = own.map(f => row[f]).find(x => (Array.isArray(x) ? x.length : String(x || "").trim()));   // 다른 서브시스템도 함께 맡은 행은 남김
+        if (!left) return false;
+        own.forEach(f => { if (!Array.isArray(row[f]) && !String(row[f] || "").trim()) row[f] = Array.isArray(left) ? left[0] : left; });
+        return true;
+      };
+      if (!Array.isArray(v)) { keep(v); return; }
+      const rest = v.filter(row => { const ok = keep(row); if (!ok) (gone[k] = gone[k] || []).push(row); return ok; });
+      if (gone[k]) DataRegistry.set(k, rest);
+    });
+    return gone;
   }
 }
 var SubsysData = new NameRefs(k => DataSets.sysFields(k));

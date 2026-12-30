@@ -335,13 +335,13 @@ module.exports = async () => {
     const ok = document.getElementById("confirmDialogOkBtn"), out = [];
     const see = () => { out.push(ok.textContent + ":" + ok.dataset.btn); closeConfirmDialog(false); };
     const dom = cp(projectConfig.domains), rounds = projectConfig.maxDeliverableRounds;
-    projectConfig.domains = ["가", "나"]; deleteDomain(0); const says = document.getElementById("confirmDialogMessage").textContent; see();
+    projectConfig.domains = ["가", "나"]; const doms = subsystemsMeta.map(m => m.domain); subsystemsMeta.forEach(m => { m.domain = "가"; }); document.getElementById("confirmDialogModal").style.display = "none"; deleteDomain(0); const held = document.getElementById("confirmDialogModal").style.display !== "flex" && projectConfig.domains.length === 2; deleteDomain(1); subsystemsMeta.forEach((m, i) => { m.domain = doms[i]; }); see();
     resetStandardDeliverablesMeta(); see();
     applyBulkUserLanguage(); see();
     projectConfig.domains = dom; projectConfig.maxDeliverableRounds = rounds;
     openPromptDialog("t", "", () => {}, { ok: "반려", multiline: true });
     const p = [document.getElementById("promptDialogOkBtn").textContent, document.getElementById("promptDialogHint").textContent]; closePromptDialog(false);
-    if (out.join() !== "삭제:danger,기본값으로:warn,적용:save" || !says.includes("[나]") || p[0] !== "반려" || !p[1].startsWith("Ctrl+Enter 반려")) return { out, says, p };
+    if (out.join() !== "삭제:danger,기본값으로:warn,적용:save" || !held || p[0] !== "반려" || !p[1].startsWith("Ctrl+Enter 반려")) return { out, held, p };
   });
   await W("standard buttons: one kind (data-btn) decides the colour in every theme, a locked row locks its delete button", async () => {
     const COL = Object.keys(ButtonStandard.COLORS), theme = document.body.getAttribute("data-theme"), bad = [];
@@ -1004,6 +1004,30 @@ module.exports = async () => {
     SaveFolder._clearAllSeen(); [SaveFolder.handle, SaveFolder._loaded] = was; SaveFolder._wsOf = null;
     await (await navigator.storage.getDirectory()).removeEntry("regress", { recursive: true });
   }
+  await T("a subsystem with data never leaves the list by accident (cells cleared, pasted over, list uploaded without it), odd names are found, and deleting it takes its data along", async () => {
+    const at = () => subsystemsMeta.findIndex(m => m.name === "MES"), listed = () => at() >= 0, n0 = wbsData.filter(t => t.system === "MES").length, bad = [], was = cp(subsystemsMeta[at()]), pos = at();
+    const set = v => { const m = subsystemsMeta[at()]; m.name = v; rebuildAll(); };
+    set(""); const now = subsystemsMeta[at()] || {}; if (at() !== pos || ["domain", "code", "sdlcCode", "weight", "pm"].some(k => now[k] !== was[k])) bad.push(["cleared", at(), pos, now]);
+    subsystemsMeta = subsystemsMeta.filter(m => m.name !== "MES"); rebuildAll(); if (!listed()) bad.push("list without it");
+    const r = GridPaste.applyPaste("subsystemsMetaTable", at(), 2, [["MESX"]]); if (!listed()) bad.push(["pasted over", r]);
+    const x = subsystemsMeta.findIndex(m => m.name === "MESX"); if (x >= 0) subsystemsMeta.splice(x, 1);
+    await updateSubsystemName(at(), "QMS"); await updateSubsystemName(at(), "가,나"); await updateSubsystemName(at(), " "); if (!listed() || wbsData.filter(t => t.system === "MES").length !== n0) bad.push("renamed to a used / comma / blank name");
+    if (!SubsysData._has("설비,자재", "설비,자재") || !SubsysData._has("MES ", "MES")) bad.push("odd names");
+    projectConfig.milestones = [{ id: "a", scope: "MES", name: "m", date: "2027-05-05" }, { id: "b", scope: "ALL", name: "n", date: "2027-05-05" }];
+    communicationsData.push({ id: 991, channel: "MES", title: "t", content: "c", author: "x", date: "2027-05-05", replies: [] });
+    const people = projectUsers.length, staff = staffingData.length, others = wbsData.filter(t => t.system !== "MES").length, posts = communicationsData.length;
+    const uids = new Set(wbsData.filter(t => t.system === "MES").map(t => t._uid)), other = wbsData.find(t => t.isLeaf && t.system === "QMS"), mes = wbsData.find(t => t.isLeaf && t.system === "MES"); other.pred = mes.id; other.predUids = [mes._uid];
+    await SubsysMeta.remove(at()); const m = document.getElementById("daConfirmMsg").textContent, asked = document.getElementById("daConfirmModal").style.display === "flex";
+    DataAdmin.closeAsk(true); if (!listed()) bad.push("deleted without the name typed");
+    await SubsysMeta.remove(at()); document.getElementById("daConfirmInput").value = "MES"; DataAdmin.closeAsk(true); await wait(200);
+    const left = SubsysMeta.usage("MES");
+    if (listed() || Object.keys(left).length || !asked || !/WBS \d/.test(m)) bad.push(["left", left, m]);
+    if (projectUsers.length !== people || staffingData.length !== staff || wbsData.length !== others || communicationsData.length !== posts || projectConfig.milestones.length !== 1) bad.push(["others", projectUsers.length, people, staffingData.length, staff, wbsData.length, others, communicationsData.length, posts]);
+    if (wbsData.some(t => (t.predUids || []).some(u => uids.has(u))) || (dependencyData || []).some(d => (d.taskUids || []).some(u => uids.has(u)))) bad.push("links left");
+    rebuildAll(); if (listed()) bad.push("came back");
+    DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, cp(keep[k])); }); rebuildAll();
+    if (bad.length) return bad;
+  });
   await T("weekly PPT: each subsystem's S-curve is its own (same as the screen), also one that has not started", () => {
     // 하나는 아직 시작 전(운영 안정화처럼 뒤에 있는 일정), 나머지는 저마다의 일정
     const late = [...new Set(wbsData.map(t => t.system))].pop(), rep = projectConfig.reportDate, from = WBSEngine.addDays(rep, 14);

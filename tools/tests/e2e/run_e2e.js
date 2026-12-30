@@ -1441,12 +1441,12 @@ async function main() {
       const same = kinds.every(k => after[k] === before[k]);
       const usersAfter = projectUsers.filter(u => !SubsysList.isAll(u.subsystem) && SubsysList.has(u.subsystem, nu)).length;
       const n0 = subsystemsMeta.length;
-      await deleteSubsystemMeta(1);
-      const blocked = subsystemsMeta.length === n0 && document.getElementById("confirmDialogModal").style.display !== "flex";
+      await SubsysMeta.remove(1);
+      const blocked = subsystemsMeta.length === n0 && document.getElementById("daConfirmModal").style.display === "flex" && document.getElementById("daConfirmOk").disabled; DataAdmin.closeAsk(false);
       await updateSubsystemName(1, old);
       return { kinds: kinds.length, gone, same, users, usersAfter, blocked, back: !Object.keys(SubsysData.usage(nu)).length };
     });
-    check("Renaming a subsystem renames it in every dataset (members' assignment, defects, meetings, weekly reports, dependencies ...); a subsystem with data cannot be deleted",
+    check("Renaming a subsystem renames it in every dataset (members' assignment, defects, meetings, weekly reports, dependencies ...); deleting one with data asks to delete the data together and to type its name",
       sr.kinds >= 3 && sr.gone && sr.same && sr.users > 0 && sr.usersAfter === sr.users && sr.blocked && sr.back, JSON.stringify(sr));
     await sx.reload(); await sx.waitForTimeout(1500);   // 위 편집은 저장하지 않았으므로 다시 열면 저장된 샘플 그대로
     if (await sx.evaluate(() => document.getElementById("securityLockOverlay").style.display !== "none").catch(() => false)) await pickWorker(sx, "admin", SPW, spid);

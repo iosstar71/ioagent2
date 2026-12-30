@@ -209,7 +209,7 @@ var Exchange = {
       // 서브시스템 목록은 받은 것으로 — 내 자료가 아직 쓰는 서브시스템은 남김 (빼면 그 자료가 화면에서 사라짐)
       if (Array.isArray(c.data.subsystemsMeta) && c.data.subsystemsMeta.length) {
         const got = new Set(c.data.subsystemsMeta.map(m => m.name));
-        subsystemsMeta = c.data.subsystemsMeta.concat((subsystemsMeta || []).filter(m => !got.has(m.name) && Object.keys(SubsysData.usage(m.name)).length));
+        subsystemsMeta = c.data.subsystemsMeta.concat((subsystemsMeta || []).filter(m => !got.has(m.name) && Object.keys(SubsysMeta.usage(m.name)).length));
       }
       WBSEngine.movePhaseLinks(was, wbsData.filter(kept), deliverablesData.filter(kept));   // 받지 않은 서브시스템의 연결 (받은 행은 보낸 쪽 유형과 이미 맞음)
       if (Array.isArray(c.data.standardDeliverablesMeta)) standardDeliverablesMeta = c.data.standardDeliverablesMeta;

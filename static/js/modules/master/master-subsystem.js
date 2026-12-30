@@ -88,11 +88,10 @@ function deleteDomain(idx) {
     return;
   }
   const delName = domains[idx];
-  openConfirmDialog(I18N.tf("[{d}] 도메인을 삭제할까요?\n이 도메인의 서브시스템은 [{n}] 도메인으로 옮겨집니다.", { d: delName, n: domains.find((x, i) => i !== idx) }), () => {
+  const used = subsystemsMeta.filter(s => s.domain === delName).map(s => s.name);
+  if (used.length) return showToast(I18N.tf("⚠️ [{d}] 도메인에 서브시스템이 있어 지울 수 없습니다 ({list}). 서브시스템을 다른 도메인으로 옮기거나 먼저 삭제하세요.", { d: delName, list: used.join(", ") }), "warning");
+  openConfirmDialog(I18N.tf("[{d}] 도메인을 삭제할까요?", { d: delName }), () => {
     projectConfig.domains.splice(idx, 1);
-    subsystemsMeta.forEach(s => {
-      if (s.domain === delName) s.domain = projectConfig.domains[0] || "공통";
-    });
     renderDomainChips();
     rebuildAll();
     showToast(`[${delName}] 도메인이 삭제되었습니다.`);
@@ -309,7 +308,7 @@ function renderSubsystemsMetaTable() {
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>
       <td class="u-tr"><b class="u-c-success">${Metrics.f1(aProg)}%</b></td>
-      <td>${ButtonStandard.del("deleteSubsystemMeta", UiEvents.args(idx))}</td>
+      <td>${ButtonStandard.del("SubsysMeta.remove", UiEvents.args(idx))}</td>
     </tr>`;
   }, after: () => { GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });
 }
@@ -344,37 +343,93 @@ function addNewSubsystemMeta() {
 
 async function updateSubsystemName(idx, newName) {
   const cleanNew = (newName || "").trim();
-  if (!cleanNew) return;
+  if (cleanNew === subsystemsMeta[idx].name) return;
+  const bad = SubsysMeta.nameError(cleanNew, subsystemsMeta[idx]);
+  if (bad) { showToast(bad, "warning"); renderSubsystemsMetaTable(); return; }
   // [Workgroup] 주간보고 · 회의 본문은 열 때만 받음 — 받지 않은 본문의 서브시스템 이름이 옛 이름으로 남지 않게 먼저 모두 받음
   if (!(await BodyLoad.all())) { showToast(I18N.t("주간보고 · 회의 본문을 받지 못해 이름을 바꾸지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요."), "error"); renderSubsystemsMetaTable(); return; }
-  const oldName = subsystemsMeta[idx].name;
+  const oldName = subsystemsMeta[idx].name, oldChannel = subsystemsMeta[idx].code || oldName;
   if (!subsystemsMeta[idx].code || subsystemsMeta[idx].code === oldName) {
     subsystemsMeta[idx].code = cleanNew;
   }
   subsystemsMeta[idx].name = cleanNew;
   // 이 이름을 쓰는 모든 자료(업무 자료 · 멤버 담당 · 투입 인력 · 회의 · 주간보고 · 외부 의존 …)를 함께 — 칸은 자료 묶음 정의(datasets.js sys)
   const n = SubsysData.rename(oldName, cleanNew);
+  if (subsystemsMeta[idx].code === cleanNew) NoticeCommManager.renameChannel(oldChannel, cleanNew);
   rebuildAll();
   if (n) showToast(I18N.tf("[{a}] → [{b}] 이름을 바꾸고, 이 이름을 쓰던 자료 {n}곳을 함께 바꿨습니다.", { a: oldName, b: cleanNew, n }));
 }
 
 
-// 자료가 남아 있으면 지우지 않음 — 지우면 그 자료가 어느 서브시스템에도 속하지 않게 되고(진척 몫 0),
-//  멤버 담당에서 빼면 담당이 비어 「전체」로 바뀜. 먼저 자료를 옮기거나 이름을 바꾸도록 안내
-async function deleteSubsystemMeta(idx) {
-  // [Workgroup] 받지 않은 주간보고 · 회의 본문에서 이 이름을 쓰고 있을 수 있음 — 모두 받은 뒤에 셈
-  if (!(await BodyLoad.all())) return showToast(I18N.t("주간보고 · 회의 본문을 받지 못해 삭제하지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요."), "error");
-  const name = subsystemsMeta[idx].name, use = SubsysData.usage(name), keys = Object.keys(use).filter(k => k !== "historyData");
-  if (keys.length) {
-    const list = keys.map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");
-    return showToast(I18N.tf("⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 자료를 다른 서브시스템으로 옮기거나 지운 뒤, 또는 이름 바꾸기를 쓰세요.", { s: name, list }), "warning");
-  }
-  openConfirmDialog(I18N.tf("[{s}] 서브시스템을 삭제할까요?", { s: name }), () => {
-    subsystemsMeta.splice(idx, 1);
+// 서브시스템 지키기 · 지우기 — 자료는 서브시스템 이름으로 연결됨 (DATA_MODEL.md 2장). 이름이 목록에서 사라지면 그 자료가 어디에도 속하지 않게 되므로
+//  ① 자료가 있으면 목록에서 빠지지 않음 (어느 길로 빠졌든 — 붙여넣기 · 칸 비우기 · 파일 올리기 · 실행 취소)  ② 지우려면 연결된 자료까지 함께 지움
+var SubsysMeta = {
+  PEOPLE: ["projectUsers", "staffingData"],   // 사람 자료는 지우지 않고 담당만 뺌
+  _last: { pid: null, metas: new Map() },     // 마지막으로 본 목록 (프로젝트마다)
+
+  // 이름으로 쓸 수 없는 까닭 ("" = 쓸 수 있음). self: 지금 이 이름을 쓰는 행
+  nameError(name, self) {
+    const n = String(name || "").trim();
+    if (!n) return I18N.t("⚠️ 서브시스템명을 비울 수 없습니다.");
+    if (n.includes(",") || n === "ALL") return I18N.tf("⚠️ [{s}] — 서브시스템명에는 쉼표(,)와 ALL 을 쓸 수 없습니다.", { s: n });
+    if (subsystemsMeta.some(m => m !== self && String(m.name || "").trim().toLowerCase() === n.toLowerCase())) return I18N.tf("⚠️ [{s}] 서브시스템이 이미 있습니다.", { s: n });
+    return "";
+  },
+  // 지난 기록 — 세지도 지우지도 않음 (변경 이력 · 작성 완료한 통합 주간보고)
+  _record(k, row) { return k === "historyData" || (k === "weeklyReportsData" && row.scope !== "SYS" && row.status === "DONE"); },
+  // 이 이름을 쓰는 자료 건수
+  usage(name) { return SubsysData.usage(name, this._record); },
+  _text(use) { return Object.keys(use).map(k => `${I18N.t(k === "projectConfig" ? "마일스톤" : DATASETS[k].label)} ${use[k]}`).join(" · "); },
+
+  // 자료가 있는데 목록에서 빠진 서브시스템을 원래 설정대로 되돌림 (rebuildAll 마다 · 파일을 읽은 뒤) → 되돌린 이름
+  guard() {
+    const pid = ProjectContext.current, had = this._last.pid === pid ? this._last.metas : new Map(), now = new Set(subsystemsMeta.map(m => String(m.name || "").trim()));
+    const back = [...had.keys()].filter(n => !now.has(n) && Object.keys(this.usage(n)).some(k => !this.PEOPLE.includes(k) && k !== "projectConfig"));   // 담당 · 마일스톤만 남은 것(프로젝트 초기화 뒤 등)은 되살리지 않음
+    if (back.length) {
+      const order = [...had.keys()];
+      subsystemsMeta = subsystemsMeta.filter(m => String(m.name || "").trim());
+      back.forEach(n => subsystemsMeta.splice(Math.min(order.indexOf(n), subsystemsMeta.length), 0, Object.assign({}, had.get(n))));   // 원래 자리에
+      showToast(I18N.tf("⚠️ [{s}] 를 쓰는 자료가 있어 서브시스템 목록에 그대로 두었습니다. 지우려면 [프로젝트 설정 › 서브시스템]의 삭제 단추를 쓰세요.", { s: back.join(", ") }), "warning");
+    }
+    this._last = { pid, metas: new Map(subsystemsMeta.filter(m => String(m.name || "").trim()).map(m => [String(m.name).trim(), Object.assign({}, m)])) };
+    return back;
+  },
+
+  async remove(idx) {
+    // [Workgroup] 받지 않은 주간보고 · 회의 본문에서 이 이름을 쓰고 있을 수 있음 — 모두 받은 뒤에 셈
+    if (!(await BodyLoad.all())) return showToast(I18N.t("주간보고 · 회의 본문을 받지 못해 삭제하지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요."), "error");
+    const meta = subsystemsMeta[idx], name = String(meta.name || "").trim(), use = this.usage(name);
+    if (!Object.keys(use).length) return openConfirmDialog(I18N.tf("[{s}] 서브시스템을 삭제할까요?", { s: name }), () => this._drop(meta), { ok: "삭제", kind: "danger" });
+    if (!Permission.canEditAllSubsystems()) return showToast(I18N.tf("⚠️ [{s}] 를 쓰는 자료가 있어 지울 수 없습니다 ({list}). 연결된 자료까지 지우는 것은 PM · 관리자가 합니다.", { s: name, list: this._text(use) }), "warning");
+    const part = people => this._text(Object.fromEntries(Object.entries(use).filter(([k]) => this.PEOPLE.includes(k) === people)));
+    const lines = [I18N.tf("[{s}] 를 쓰는 자료가 있습니다. 함께 지워야 서브시스템을 삭제할 수 있습니다.", { s: name }),
+      I18N.tf("· 함께 지우는 것: {list}", { list: part(false) || "-" }), I18N.tf("· 사람은 두고 담당만 빼는 것: {list}", { list: part(true) || "-" }),
+      I18N.t("· 그대로 두는 것: 작성 완료한 통합 주간보고 · 변경 이력 (지난 기록)"),
+      I18N.t("지우기 직전 상태를 복원 지점으로 남깁니다. 확인을 위해 아래에 서브시스템명을 그대로 입력하세요.")];
+    DataAdmin.ask(I18N.tf("🗑️ 서브시스템 삭제 — {s}", { s: name }), lines, name, () => this._removeAll(meta, name));
+  },
+  async _removeAll(meta, name) {
+    // [Workgroup] WBS · 요구사항 · 산출물은 체크아웃한 사람만 바꿈 — 다른 사람이 쓰는 중이면 지우지 않음
+    if (typeof LockManager === "object" && LockManager.active()) {
+      if (LockManager.byOther(name)) return showToast(I18N.tf("🔒 [{s}] 를 {w} 님이 체크아웃 중이라 지울 수 없습니다.", { s: name, w: LockManager.who(LockManager.holder(name)) }), "warning");
+      if (!LockManager.mine(name) && !(await LockManager.checkout([name], { reload: false, quiet: true, snapshot: false }))) return showToast(I18N.tf("⛔ [{s}] 를 체크아웃하지 못해 지우지 않았습니다.", { s: name }), "warning");
+    }
+    BackupHistoryManager.createBackupSnapshot(`서브시스템삭제직전(${name})`, "ALL", false);   // i18n-ok: 복원 지점 이름(자료)
+    const gone = SubsysData.purge(name, {
+      unlinkOnly: k => this.PEOPLE.includes(k),
+      skip: this._record
+    });
+    forgetWbsTasks(gone.wbsData || []);
+    this._drop(meta);
+    showToast(I18N.tf("🗑 [{s}] 서브시스템과 연결된 자료 {n}건을 삭제했습니다. [저장]을 눌러야 기록됩니다.", { s: name, n: Object.values(gone).reduce((a, r) => a + r.length, 0) }));
+  },
+  _drop(meta) {
+    this._last.metas.delete(String(meta.name || "").trim());
+    subsystemsMeta.splice(subsystemsMeta.indexOf(meta), 1);
     renderSubsystemsMetaTable();
     rebuildAll();
-  }, { ok: "삭제", kind: "danger" });
-}
+  }
+};
 
 // [요건 2 신규] 설정 탭 1-4: 단계별 표준산출물관리 렌더링 및 조작
 function renderStandardDeliverablesMetaTable() {
@@ -506,16 +561,17 @@ document.addEventListener("DOMContentLoaded", function registerSubsystemsPaste()
       { key: "desc", label: "개요", aliases: ["과업개요", "설명", "task개요"] }
     ],
     rowOps: false,   // 서브시스템 넣기 · 삭제는 화면의 단추로 (WBS · 산출물이 딸림)
+    rowKey: "name", newKeyError: v => SubsysMeta.nameError(v),   // 자료가 이름으로 연결됨 — 붙여넣기 · 칸 비우기로 이름을 바꾸지 않음
     getList: () => subsystemsMeta,
     restoreList: snap => { subsystemsMeta.length = 0; snap.forEach(x => subsystemsMeta.push(x)); },
-    newRow: () => {
+    newRow: preset => {
       const domains = getProjectDomains();
       const sdlcList = WBSEngine.getActiveSdlcList ? WBSEngine.getActiveSdlcList() : [];
       const n = subsystemsMeta.length + 1;
       const r = {
         domain: domains[0] || "공통",
         code: `SYS_${String(n).padStart(2, "0")}`,
-        name: "",
+        name: String((preset && preset.name) || "").trim(),
         type: "SDLC",
         sdlcCode: sdlcList[0] ? sdlcList[0].code : "SDLC_A",
         weight: 10,

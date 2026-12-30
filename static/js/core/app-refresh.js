@@ -72,6 +72,7 @@ function syncGlobalDate(newDate) {
 // 전체 재계산 + 전 화면 재렌더링 (변경 알림 포함)
 function rebuildAll() {
   Partition.touch();   // 다시 계산하며 행을 고침 → 비교 글을 새로
+  SubsysMeta.guard();   // 자료가 있는 서브시스템이 목록에서 빠졌으면 되돌림
   Who.toIds();   // 입력 · 붙여넣기 · 엑셀로 들어온 사람 이름 → 멤버 ID (이미 ID 면 그대로)
   WBSEngine.fillDelivPhases(deliverablesData);   // 산출물 단계 ↔ 표준 단계 (붙여넣기 · 엑셀 · 유형 바꾸기 뒤)
   const migrated = Migrate.project();   // 예전 자료 형식 변환 (core/migrate.js)

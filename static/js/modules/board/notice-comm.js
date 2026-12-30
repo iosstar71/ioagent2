@@ -168,14 +168,16 @@ var NoticeCommManager = {
     showToast(`소통 UI 뷰가 [${mode === "FEED" ? "💬 채널 피드형" : (mode === "KANBAN" ? "📋 칸반 보드형" : "⏱️ 데일리 스탠드업형")}]으로 전환되었습니다.`);
   },
 
-          cleanObsoleteChannelData() {
-    const validChannels = this.getChannels();
-    if (Array.isArray(communicationsData)) {
-      communicationsData = communicationsData.filter(c => c && (c.channel === "전체" || validChannels.includes(c.channel)));
-    }
-    if (Array.isArray(noticesData)) {
-      noticesData = noticesData.filter(n => !n.channel || n.channel === "전체" || validChannels.includes(n.channel));
-    }
+  // 없어진 채널의 글 · 공지는 「전체」 채널로 (채널이 없다고 글을 지우지 않음)
+  cleanObsoleteChannelData() {
+    const valid = this.getChannels();
+    [communicationsData, noticesData].forEach(list => (list || []).forEach(x => { if (x && x.channel && !valid.includes(x.channel)) x.channel = "전체"; }));
+  },
+  // 서브시스템 이름을 바꾸면 그 이름의 채널도 함께
+  renameChannel(a, b) {
+    if (!a || a === "전체" || a === b) return;
+    if (Array.isArray(projectConfig.channels)) projectConfig.channels = [...new Set(projectConfig.channels.map(c => (c === a ? b : c)))];
+    [communicationsData, noticesData].forEach(list => (list || []).forEach(x => { if (x && x.channel === a) x.channel = b; }));
   },
 
   setChannel(ch) {
@@ -323,9 +325,11 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
       showToast("기본 '전체' 채널은 삭제할 수 없습니다.", "warning");
       return;
     }
-    openConfirmDialog(`[# ${name}] 채널을 삭제하시겠습니까?`, () => {
+    const n = [communicationsData, noticesData].reduce((a, list) => a + (list || []).filter(x => x && x.channel === name).length, 0);
+    openConfirmDialog(n ? I18N.tf("[# {c}] 채널을 삭제할까요? 이 채널의 글 · 공지 {n}건은 「전체」 채널로 옮겨집니다.", { c: name, n }) : I18N.tf("[# {c}] 채널을 삭제할까요?", { c: name }), () => {
       if (!projectConfig.channels) projectConfig.channels = this.getChannels();
       projectConfig.channels = projectConfig.channels.filter(c => c !== name);
+      this.cleanObsoleteChannelData();
       if (this.activeChannel === name) this.activeChannel = "전체";
       if (typeof RealtimeChatManager !== "undefined" && RealtimeChatManager.activeChannel === name) RealtimeChatManager.activeChannel = "전체";
       this.renderChannelOptions();

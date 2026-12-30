@@ -282,6 +282,7 @@ Object.assign(ExcelSync, {
 
 
   _ensureWbsAndSubsystemsIntegrity() {
+    SubsysMeta.guard();   // 파일의 목록에 없지만 자료가 있는 서브시스템은 원래 설정대로
     // 1. WBS의 각 서브시스템이 최소 1개의 Level 1 루트 행을 갖도록 보장
     const distinctSystems = [...new Set(wbsData.map((d) => (d.system || "").trim()).filter(Boolean))];
     distinctSystems.forEach((sys) => {

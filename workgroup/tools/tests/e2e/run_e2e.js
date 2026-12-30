@@ -846,9 +846,9 @@ async function localMain() {
   });
   await page.reload(); await waitApp(page);
   const ren2 = await page.evaluate(async x => {
-    // 삭제는 주간보고 · 회의 본문을 모두 받은 뒤에 판단하고, 쓰는 자료가 있으면 묻지도 않음
+    // 삭제는 주간보고 · 회의 본문을 모두 받은 뒤에 판단하고, 쓰는 자료가 있으면 이름을 적는 확인 창이 뜸
     let asked = false; const ask = window.openConfirmDialog; window.openConfirmDialog = () => { asked = true; };
-    await deleteSubsystemMeta(x.i); window.openConfirmDialog = ask;
+    await SubsysMeta.remove(x.i); window.openConfirmDialog = ask; asked = asked || document.getElementById("daConfirmModal").style.display !== "flex"; DataAdmin.closeAsk(false);
     const bodies = !weeklyReportsData.concat(meetingsData).some(r => r._lite);
     await BodyLoad.all();
     const after = SubsysData.usage(x.old + "R"), left = Object.keys(SubsysData.usage(x.old)).filter(k => k !== "historyData");
@@ -859,6 +859,22 @@ async function localMain() {
   }, ren);
   check("Subsystem rename is saved on the server: after reload every dataset uses the new name and no rows stay under the old one",
     !ren.none && ren.ok && ren2.same && ren2.bodies && !ren2.asked && ren2.left.length === 0, JSON.stringify({ ren, ren2 }));
+
+  // 연결된 자료까지 지우고 저장 → 다시 열어도 남은 것이 없음 (체크아웃은 지울 때 저절로)
+  const wipe = await page.evaluate(async () => {
+    addNewSubsystemMeta(); const i = subsystemsMeta.length - 1, name = "임시시스템"; await updateSubsystemName(i, name);
+    const uid = GridPaste.makeUid(); wbsData.push({ id: "99", level: 1, system: name, name: "임시", _uid: uid, weight: 0, isLeaf: true, pStart: projectConfig.projectStartDate, pEnd: projectConfig.projectEndDate, pProg: 0, aProg: 0 });
+    reqMasterData.push(Object.assign({}, reqMasterData[0], { id: "REQ-TMP-01", _uid: GridPaste.makeUid(), system: name })); rebuildAll();
+    await LockManager.checkout([name], { reload: false, quiet: true, snapshot: false });
+    const a = await SyncManager.save(null, { notify: false }), use = SubsysMeta.usage(name);
+    await SubsysMeta.remove(subsystemsMeta.findIndex(m => m.name === name)); document.getElementById("daConfirmInput").value = name; DataAdmin.closeAsk(true); await new Promise(r => setTimeout(r, 600));
+    const b = await SyncManager.save(null, { notify: false });
+    return { use, a: a.ok !== false, b: b.ok !== false, listed: subsystemsMeta.some(m => m.name === name), name };
+  });
+  await page.reload(); await waitApp(page);
+  const wiped = await page.evaluate(async n => { await BodyLoad.all(); return { listed: subsystemsMeta.some(m => m.name === n), use: SubsysMeta.usage(n) }; }, wipe.name);
+  check("Deleting a subsystem together with its data is saved on the server: nothing of it is left after reload",
+    wipe.a && wipe.b && wipe.use.wbsData && wipe.use.reqMasterData && !wipe.listed && !wiped.listed && !Object.keys(wiped.use).length, JSON.stringify({ wipe, wiped }));
 
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
   // 다른 서브시스템의 Task 를 선행으로 둔 W1 Task 를 준비 (아래에서 W1 멤버가 저장해도 그대로인지)
