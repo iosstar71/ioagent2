@@ -2809,6 +2809,18 @@
             <span class="lk-hint">화면 왼쪽 위 · 멤버 선택 화면 · 브라우저 탭에 나오는 이름입니다. 비우면 프로그램 이름. 모든 프로젝트에 똑같이 적용됩니다.</span>
           </div>
         </div>
+<template data-edition="workgroup">
+        <div class="card sys-title-card pm-admin-card" id="signupCard">
+          <div class="card-title"><span>🙋 가입 승인</span></div>
+          <div class="sys-title-row">
+            <select id="cfgSignupApproval" data-change="SignupSetting.save" data-change-args='["$value"]'>
+              <option value="0">승인 없이 바로 가입 (조회 권한)</option>
+              <option value="1">관리자 · PM 이 승인해야 들어옴</option>
+            </select>
+            <span class="lk-hint">멤버 선택 화면의 [가입]으로 스스로 등록한 사람에게 적용됩니다. 승인은 [Admin &gt; 전체 멤버] 또는 그 프로젝트의 [멤버] 목록의 [✅ 가입 승인], 반려는 멤버 빼기 · 계정 삭제.</span>
+          </div>
+        </div>
+</template>
         <div class="card pm-admin-card">
           <div class="card-title">
             <span>2. 사내망 보안 인증 정책 · 자동 세션 잠금 및 관리자 암호 변경</span>

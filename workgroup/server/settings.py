@@ -13,7 +13,6 @@ import threading
 #   webapp/  화면 파일(웹 루트)        data/    DB
 #   upload/  첨부파일(웹 루트 밖)      logs/    서버 로그        certs/  HTTPS 인증서
 BASE_DIR = pathlib.Path(__file__).resolve().parent.parent
-CONF_DIR = BASE_DIR / "conf"
 WEB_DIR = BASE_DIR / "webapp"
 
 

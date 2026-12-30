@@ -57,6 +57,11 @@ def _meta_get(key, default):
         return dict(default)
 
 
+def signup_approval():
+    """스스로 가입한 멤버를 관리자 · PM 이 승인해야 들어오게 할지 — Admin > 시스템 설정 에서 정함 (서버 DB, 처음 값 끔 = 승인 없이 바로)"""
+    return bool(_meta_get("signup_approval", {"on": False}).get("on"))
+
+
 def _meta_set(key, value):
     with DB_LOCK:
         conn = Store.connect()

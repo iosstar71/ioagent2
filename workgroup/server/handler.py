@@ -195,7 +195,8 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 "sso": sso.client_config()}
         try:   # 시스템 타이틀 (Admin > 시스템 설정 에서 정함, 모든 멤버 공통)
             data["systemTitle"] = str(backup._meta_get("system_title", {"title": ""}).get("title") or "")[:40]
-        except Exception:
+            data["signupApproval"] = backup.signup_approval()
+        except Exception:   # debt-ok: DB 를 아직 못 여는 첫 실행에도 화면 설정은 보냄
             data["systemTitle"] = ""
         body = ("var APP_CONFIG = " + json.dumps(data, ensure_ascii=False) + ";\n").encode("utf-8")
         self.send_response(200)
@@ -284,6 +285,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     def _finish_login(self, row, req, emp, via_sso=False):
         # 멤버 선택할 프로젝트: 관리자는 선택하지 않아도 됨, 그 밖에는 참여 중인 프로젝트를 반드시 선택
+        if row.get("pending"):
+            LoginThrottle.ok(emp)
+            raise AuthError("가입 승인을 기다리고 있습니다. 관리자 · PM 이 승인하면 들어올 수 있습니다.", 403, "SIGNUP_PENDING")
         login_pid = str(req.get("loginProject") or "").strip()
         project = Store.get_project(login_pid) if login_pid else None
         if is_sys_admin(row):
@@ -297,6 +301,9 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 if via_sso and not Store._clean_project_roles(row.get("projectRoles")):
                     raise AuthError("회사 계정은 확인했습니다. 아직 참여 중인 프로젝트가 없습니다 — PM · 관리자에게 프로젝트 멤버 등록을 요청하세요.", 403, "NOT_PROJECT_MEMBER")
                 raise AuthError("선택한 프로젝트의 사용자가 아닙니다. 프로젝트를 확인하세요.", 403, "NOT_PROJECT_MEMBER")
+            if not can_access_project(row, project):
+                LoginThrottle.ok(emp)
+                raise AuthError("사용 중지(보관)된 프로젝트는 관리자 · PM 만 볼 수 있습니다.", 403, "PROJECT_ARCHIVED")
         LoginThrottle.ok(emp)
         token, info = Sessions.create(row, via_sso=via_sso)
         if req.get("lang") in ("ko", "en"):
@@ -373,13 +380,14 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         pid = str(req.get("projectId") or "").strip() or None
         emp = str((req.get("user") or {}).get("empNo", "")).strip()
         try:
-            row = Store.register_user(req.get("user") or {}, pid)
+            row = Store.register_user(req.get("user") or {}, pid, pending=backup.signup_approval())
         except AuthError as e:
             if e.status == 403:   # 비공개 프로젝트 가입 거부도 기록
                 audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, f"스스로 가입 거부: {e}")
             raise
-        audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, "스스로 가입 (조회)")
-        write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']})")
+        pending = bool(row.get("pending"))
+        audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, "스스로 가입 (승인 대기)" if pending else "스스로 가입 (조회)")
+        write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']})" + (" - waiting for approval" if pending else ""))
         self._send_json(200, {"ok": True, "user": Store.public_value("projectUsers", [row])[0]})
 
     def api_change_password(self, req):
@@ -416,14 +424,6 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         write_server_log(f"[AUTH] Password reset to default (login screen, no auth): {emp} ({audit.ip_of(self)})", level="WARN")
         self._send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
 
-    def api_password(self, req):
-        """로그인한 뒤 내 암호 바꾸기"""
-        info = self._require_user(allow_must_change=True)
-        self._local_password_only(info["empNo"])
-        self._change_password(info["empNo"], req)
-        Sessions.drop_user(info["empNo"], keep=self._token())   # 이 창은 그대로, 다른 PC 의 로그인은 끊음
-        self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
-
     def _change_password(self, emp, req):
         """암호 바꾸기 — 현재 암호가 틀린 때만 실패로 셈 (새 암호 규칙 · 같은 암호는 세지 않음: 5번이면 맞는 암호로도 못 들어가던 것)"""
         LoginThrottle.check(emp)
@@ -442,11 +442,6 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         conn = Store.connect()
         conn.close()
         self._send_json(200, {"ok": True, "message": f"SQLite DB 연결 확인 ({settings.DB_PATH.name})"})
-
-    def api_db_init(self, req):
-        """화면 자료를 처음 상태로 (관리자)"""
-        self._require_user(roles={"SYS_ADMIN"})
-        self._send_json(200, {"ok": True, "message": Store.init_schema()})
 
     def api_db_load(self, req):
         """자료 묶음 읽기 {keys, full} → {data, revs} (권한에 맞게 거른 것). 주간보고 · 회의는 full 이 아니면 머리만(_lite)"""
@@ -581,6 +576,15 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         write_server_log(f"[ADMIN] System title set: {title or '(default)'}")
         self._send_json(200, {"ok": True, "title": title})
 
+    def api_signup_approval(self, req):
+        """가입 승인 켜고 끄기 (Admin > 시스템 설정) — 관리자만, 모든 프로젝트 공통. 켜면 스스로 가입한 멤버는 관리자 · PM 이 승인해야 들어옴"""
+        info = self._require_user(roles={"SYS_ADMIN"}, req=req)
+        on = bool(req.get("on"))
+        backup._meta_set("signup_approval", {"on": on})
+        audit.by(self, info, "SETTING", "signup_approval", "가입 승인 켬" if on else "가입 승인 끔", "")
+        write_server_log(f"[ADMIN] Sign-up approval {'on' if on else 'off'} by {info['empNo']}")
+        self._send_json(200, {"ok": True, "on": on})
+
     def api_projects_delete(self, req):
         """프로젝트 지우기 (관리자)"""
         info = self._require_user(roles={"SYS_ADMIN"})
@@ -613,11 +617,10 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         "/api/auth/me": api_me,
         "/api/auth/register": api_register,
         "/api/admin/system-title": api_system_title,
-        "/api/auth/password": api_password,
+        "/api/admin/signup-approval": api_signup_approval,
         "/api/auth/change-password": api_change_password,
         "/api/auth/reset-password": api_reset_password,
         "/api/db/test": api_db_test,
-        "/api/db/init": api_db_init,
         "/api/db/load": api_db_load,
         "/api/db/body": api_db_body,
         "/api/wbs/structure": api_wbs_structure,

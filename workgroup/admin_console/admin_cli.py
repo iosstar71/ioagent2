@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """
 IOSTAR-PM Workgroup 서버 관리 — 명령줄(cmd) 판. 화면(app.py)과 같은 services/ 를 씀.
-파이썬 기본 기능만 쓰므로 따로 설치할 것이 없습니다 (화면 판만 streamlit 필요).
+파이썬 기본 기능만 쓰므로 따로 설치할 것이 없습니다.
 
 사용 예 (admin_console 폴더에서):
     python admin_cli.py status                       서버 켜짐/꺼짐 · 버전 · 주소
-    python admin_cli.py start | stop | restart       서버 시작 · 중지 · 다시 시작 (stop 은 이 도구로 시작한 서버만)
+    python admin_cli.py start | stop | restart       서버 시작 · 중지 · 다시 시작
     python admin_cli.py logs --lines 100 --problems  서버 로그 끝부분 (WARN · ERROR 줄만)
     python admin_cli.py logs --kind access --follow  요청 로그를 이어서 보기 (Ctrl+C 로 끝)
     python admin_cli.py logs --level ERROR --file server_20261229.log
@@ -188,7 +188,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("status", command_status, "서버 상태")
     add("start", command_start, "서버 시작 (로그는 logs 폴더)")
-    add("stop", command_stop, "서버 중지 (이 도구로 시작한 서버만)")
+    add("stop", command_stop, "서버 중지")
     add("restart", command_restart, "서버 다시 시작")
     logs = add("logs", command_logs, "서버 로그 끝부분")
     logs.add_argument("--lines", type=int, default=config.LOG_LINES_DEFAULT, help=f"보여 줄 줄 수 (기본 {config.LOG_LINES_DEFAULT})")

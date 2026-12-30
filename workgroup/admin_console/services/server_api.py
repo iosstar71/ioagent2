@@ -45,12 +45,11 @@ def browser_password_hash(plain_password: str) -> str:
 
 
 class ServerApi:
-    """로그인 한 번 → 받은 토큰으로 서버 기능을 부름. 화면에서는 st.session_state 에 하나만 두고 씀"""
+    """로그인 한 번 → 받은 토큰으로 서버 기능을 부름 (cmd 관리 명령 · 시험이 씀)"""
 
     def __init__(self, base_url: str = ""):
         self.base_url = base_url or server_base_url()
         self.token = ""
-        self.login_user = {}   # 로그인한 관리자 정보 (empNo · name …)
         # 서버의 자체 서명 인증서는 이름이 서버 IP 로 되어 있어 127.0.0.1 접속에서는 확인이 실패함.
         # 같은 PC 안(127.0.0.1)으로만 접속하므로 그때만 인증서 확인을 생략 (다른 PC 로는 접속하지 않음)
         ssl_context = ssl._create_unverified_context() if self.base_url.startswith("https://127.0.0.1") else None
@@ -59,10 +58,6 @@ class ServerApi:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl_context))
 
     # ── 기본 통신 ─────────────────────────────────────────────────
-    @property
-    def is_logged_in(self) -> bool:
-        return bool(self.token)
-
     def _send(self, path: str, body: dict = None, timeout: float = config.REQUEST_TIMEOUT_SECONDS):
         """요청 하나 보내기 → (HTTP 상태 번호, 받은 내용 bytes). body 가 None 이면 GET"""
         headers = {"Authorization": "Bearer " + self.token} if self.token else {}
@@ -101,13 +96,6 @@ class ServerApi:
             raise ServerApiError(result.get("message") or f"요청이 거절되었습니다 (HTTP {status}).", result.get("code") or "")
         return result
 
-    def call_raw(self, path: str) -> bytes:
-        """파일 내려받기 (GET). 내용(bytes)을 돌려줌"""
-        status, content = self._send(path, timeout=120)
-        if status != 200:
-            raise ServerApiError(f"내려받기가 거절되었습니다 (HTTP {status}).")
-        return content
-
     # ── 로그인 ────────────────────────────────────────────────────
     def login(self, emp_no: str, plain_password: str) -> dict:
         """관리자(SYS_ADMIN)만 들어오게 함. 성공하면 로그인한 사람 정보"""
@@ -120,7 +108,6 @@ class ServerApi:
         if user.get("mustChangePassword"):
             self.logout()
             raise ServerApiError("초기 암호(또는 임시 암호)를 쓰고 있습니다. 웹 화면에서 암호를 먼저 바꾼 뒤 들어오세요.")
-        self.login_user = user
         return user
 
     def logout(self):
@@ -130,19 +117,11 @@ class ServerApi:
             except ServerApiError:
                 pass
         self.token = ""
-        self.login_user = {}
 
     # ── 서버 기능: 계정 ───────────────────────────────────────────
     def list_users(self) -> dict:
         """{"users": [...], "projects": [...]}"""
         return self.call("/api/admin/users/list")
-
-    def save_user(self, user: dict, is_new: bool, reset_password: bool = False) -> dict:
-        """user = {empNo, name, dept, sysAdmin, projectRoles: {프로젝트ID: {"role": "PM"|"LEAD"|"MEMBER", "subsystem": ""}}}"""
-        return self.call("/api/admin/users/save", dict(user, isNew=is_new, pwdReset=reset_password))
-
-    def delete_user(self, emp_no: str) -> dict:
-        return self.call("/api/admin/users/delete", {"empNo": emp_no})
 
     # ── 서버 기능: 백업 ───────────────────────────────────────────
     def list_backups(self) -> dict:
@@ -155,22 +134,7 @@ class ServerApi:
     def restore_backup(self, backup_name: str) -> dict:
         return self.call("/api/admin/backup/restore", {"name": backup_name})
 
-    def delete_backup(self, backup_name: str) -> dict:
-        return self.call("/api/admin/backup/delete", {"name": backup_name})
-
-    def download_backup(self, backup_name: str) -> bytes:
-        return self.call_raw("/api/admin/backup/download?name=" + urllib.parse.quote(backup_name))
-
-    def save_auto_backup(self, enabled: bool, with_files: bool, every_hours: int, keep_count: int) -> dict:
-        return self.call("/api/admin/backup/settings",
-                         {"enabled": enabled, "withFiles": with_files, "hours": every_hours, "keep": keep_count})
-
     # ── 서버 기능: 감사 로그 ──────────────────────────────────────
     def audit_log(self, date_from: str = "", date_to: str = "", emp_no: str = "", kind: str = "") -> dict:
         """{"rows": [...], "kinds": {종류: 이름}, "keepDays": n, "max": n}"""
         return self.call("/api/audit/list", {"from": date_from, "to": date_to, "emp": emp_no, "kind": kind, "allProjects": True})
-
-
-    # ── 서버 기능: 프로젝트 ───────────────────────────────────────
-    def list_projects(self) -> list:
-        return self.call("/api/projects/list").get("projects", [])

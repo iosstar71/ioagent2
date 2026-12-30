@@ -91,6 +91,7 @@ var ScreenRender = {
     },
     "tab-config": () => {
       SystemTitle.fill();
+      SignupSetting.fill();
       StorageManager.updateUsageInfo();
       DbConnector.renderConfigForm();
       HomeScreenManager.syncConfigUi();

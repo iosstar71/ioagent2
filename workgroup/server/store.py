@@ -1236,7 +1236,7 @@ class Store:
 
     # ---- 사용자 등록 / 암호 ----
     @classmethod
-    def register_user(cls, new_user, pid=None):
+    def register_user(cls, new_user, pid=None, pending=False):
         emp = str(new_user.get("empNo", "")).strip()
         if not EMP_NO_RE.match(emp):
             raise AuthError("멤버 ID는 영문/숫자/_.- 2~30자로 입력하세요.", 400)
@@ -1263,6 +1263,8 @@ class Store:
         if project.get("restricted") and emp.lower() not in {str(m).lower() for m in project.get("members") or []}:
             raise AuthError("비공개 프로젝트에는 스스로 가입할 수 없습니다. 관리자 · PM 에게 등록을 요청하세요.", 403, "RESTRICTED")
         row["projectRoles"] = {project["id"]: {"role": "VIEWER", "subsystem": row["subsystem"], "dept": row["dept"]}}
+        if pending:
+            row["pending"] = True   # 가입 승인 대기 — 관리자 · PM 이 [가입 승인] 하기 전에는 들어오지 못함
         with DB_LOCK:
             conn = cls.connect()
             try:

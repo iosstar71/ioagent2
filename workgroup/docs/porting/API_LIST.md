@@ -13,7 +13,9 @@
 | `/api/admin/backup/list` | POST (JSON) | `backup.api_list` | | create {withFiles} | restore {name} | delete {name} | settings {enabled, hours, keep, withFiles} |
 | `/api/admin/backup/restore` | POST (JSON) | `backup.api_restore` | 시스템 백업으로 되돌리기 (관리자, 되돌리기 전 상태를 먼저 백업) |
 | `/api/admin/backup/settings` | POST (JSON) | `backup.api_settings` | 자동 백업 설정 읽기 · 바꾸기 (관리자) |
+| `/api/admin/signup-approval` | POST (JSON) | `handler.api_signup_approval` | 가입 승인 켜고 끄기 (Admin > 시스템 설정) — 관리자만, 모든 프로젝트 공통. 켜면 스스로 가입한 멤버는 관리자 · PM 이 승인해야 들어옴 |
 | `/api/admin/system-title` | POST (JSON) | `handler.api_system_title` | 시스템 타이틀 (화면 왼쪽 위 · 브라우저 탭 이름) — 관리자만, 모든 프로젝트 공통 |
+| `/api/admin/users/approve` | POST (JSON) | `user_admin.api_approve` | 가입 승인 — 관리자, 또는 그 멤버가 가입한 프로젝트의 멤버 관리 역할(권한 표 write.users: PM). 반려는 지금처럼 멤버 빼기 · 계정 삭제 |
 | `/api/admin/users/delete` | POST (JSON) | `user_admin.api_delete` | {empNo} |
 | `/api/admin/users/list` | POST (JSON) | `user_admin.api_list` | 전체 사용자 + 프로젝트(서브시스템 목록) — 암호 정보는 내보내지 않음 |
 | `/api/admin/users/save` | POST (JSON) | `user_admin.api_save` | {empNo, name, dept, lang, sysAdmin, projectRoles:{프로젝트:{role, subsystem, dept}}, pwdReset, isNew} |
@@ -25,14 +27,12 @@
 | `/api/auth/login` | POST (JSON) | `handler.api_login` | 멤버 ID · 암호 로그인 → 세션 토큰 (회사 공통 로그인을 켜면 관리자 비상용만) |
 | `/api/auth/logout` | POST (JSON) | `handler.api_logout` | 세션 토큰 버리기 |
 | `/api/auth/me` | POST (JSON) | `handler.api_me` | 지금 로그인한 사람 · 이 프로젝트에서의 권한 · 볼 수 있는 프로젝트 |
-| `/api/auth/password` | POST (JSON) | `handler.api_password` | 로그인한 뒤 내 암호 바꾸기 |
 | `/api/auth/register` | POST (JSON) | `handler.api_register` | 새 멤버 스스로 등록 (회사 공통 로그인을 켜면 쓰지 않음) |
 | `/api/auth/reset-password` | POST (JSON) | `handler.api_reset_password` | 멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부 |
 | `/api/auth/sso` | POST (JSON) | `handler.api_sso` | 회사 공통 로그인: 토큰 → 사번(sso.identify) → 이 프로그램의 멤버(권한은 프로그램 안에서 정한 그대로) |
 | `/api/chat/clear` | POST (JSON) | `handler.api_chat_clear` | 채팅 글 지우기 (PM 이상) |
 | `/api/chat/send` | POST (JSON) | `handler.api_chat_send` | 채팅 글 쓰기 |
 | `/api/db/body` | POST (JSON) | `handler.api_db_body` | 본문 읽기 {key, ids} → {rows} — 주간보고(그 주) · 회의(고른 회의)를 열 때 |
-| `/api/db/init` | POST (JSON) | `handler.api_db_init` | 화면 자료를 처음 상태로 (관리자) |
 | `/api/db/load` | POST (JSON) | `handler.api_db_load` | 자료 묶음 읽기 {keys, full} → {data, revs} (권한에 맞게 거른 것). 주간보고 · 회의는 full 이 아니면 머리만(_lite) |
 | `/api/db/save` | POST (JSON) | `handler.api_db_save` | 자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림 |
 | `/api/db/test` | POST (JSON) | `handler.api_db_test` | DB 연결 확인 |

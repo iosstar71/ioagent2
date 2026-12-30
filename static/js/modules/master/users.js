@@ -121,10 +121,23 @@ Object.assign(MemberList, {
       + `<button class="btn btn-sm" data-btn="warn" data-click="resetProjectUserPassword" data-click-args="${UiEvents.args(idx)}" title="암호를 초기값(1234)으로 초기화합니다.">🔄 암호 초기화</button></div>`;
   },
   cellDownload(u, idx) { return DownloadGuard.cell(idx, u); },
+  // 가입 대기 멤버의 [가입 승인] (Workgroup app.ini [security] signup_approval=1 일 때 생김) — 관리자 · 멤버 관리 역할(권한 표 write.users)
+  approveHtml(u) {
+    if (!u.pending || !Permission.allows("users")) return "";
+    return `<span class="status-tag tag-ready">가입 대기</span> <button class="btn btn-sm" data-btn="save" data-click="MemberList.approve" data-click-args="${UiEvents.args(u.empNo)}" title="이 멤버가 들어올 수 있게 합니다. 반려는 멤버 빼기 · 계정 삭제">✅ 가입 승인</button> `;
+  },
+  async approve(empNo) {
+    const res = await SyncManager.backend().approveSignup(empNo);
+    if (!res.ok) return showToast("⚠️ " + (res.error || "승인하지 못했습니다."), "error");
+    await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
+    if (AdminMemberList.allowed()) await AdminMemberList.load();
+    MemberList.render();
+    showToast(I18N.tf("✅ [{n}] 가입을 승인했습니다.", { n: empNo }));
+  },
   cellActions(u, idx) {
     const asg = ProjectManager.userAssignment(u);
     const off = this._admin(u) || (asg.admin && !ProjectManager.isAdmin());
-    return ButtonStandard.del("deleteProjectUser", UiEvents.args(idx), { off, title: off ? "기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다." : "이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)" });
+    return this.approveHtml(u) + ButtonStandard.del("deleteProjectUser", UiEvents.args(idx), { off, title: off ? "기본 관리자(admin)와 관리자 계정은 관리자만 삭제할 수 있습니다." : "이 프로젝트에서 빼기 (다른 프로젝트 참여는 유지)" });
   }
 });
 

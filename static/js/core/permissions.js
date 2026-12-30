@@ -28,6 +28,7 @@
 var PERMISSIONS = /*PERM-JSON*/{
   "roles": ["SYS_ADMIN", "PM", "PMO", "LEAD", "MEMBER", "VIEWER"],
   "seeAll": ["SYS_ADMIN", "PM", "PMO"],
+  "archivedView": ["SYS_ADMIN", "PM"],
   "write": {
     "master": ["SYS_ADMIN", "PM"],
     "pref": ["SYS_ADMIN", "PM"],

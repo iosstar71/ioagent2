@@ -73,12 +73,15 @@ def effective_user(base, project, row=None):
 
 
 def can_access_project(base, project):
-    """관리자는 모든 프로젝트, 그 밖의 사용자는 참여 중인 프로젝트만"""
+    """관리자는 모든 프로젝트, 그 밖의 사용자는 참여 중인 프로젝트만 — 보관(사용 중지)한 프로젝트는 권한 표 archivedView 역할(관리자 · PM)만"""
     if not project:
         return False
     if base.get("role") == "SYS_ADMIN":
         return True
-    return membership(base, project.get("id")) is not None
+    m = membership(base, project.get("id"))
+    if m is None:
+        return False
+    return project.get("status") != "ARCHIVED" or normalize_role(m.get("role")) in PERM["archivedView"]
 
 
 def project_users_view(users, pid):

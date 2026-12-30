@@ -30,15 +30,6 @@ def list_log_files(kind: str = "server") -> list:
     return [p for key, p in sorted(((k, p) for k, p in keyed if k and k[0] == kind), key=lambda x: x[0][1:], reverse=True)]
 
 
-def folder_summary() -> dict:
-    """로그 폴더의 파일 수 · 합계 크기(MB) · 보관 설정 (화면 머리 한 줄)"""
-    files = [p for p in log_folder().glob("*.log")] if log_folder().exists() else []
-    ini = read_ini_values(config.APP_INI_PATH)
-    return {"count": len(files), "mb": round(sum(p.stat().st_size for p in files) / 1024 / 1024, 1),
-            "keep_days": ini.get(("log", "log_keep_days"), "30"), "max_mb": ini.get(("log", "log_max_mb"), "100"),
-            "level": ini.get(("log", "log_level"), "INFO")}
-
-
 def line_level(line: str) -> str:
     return config.SHARED.line_level(line)
 
@@ -79,8 +70,3 @@ def read_last_lines(path: Path, line_count: int, contains: str = "", problems_on
         if len(picked) >= line_count:
             break
     return list(picked)
-
-
-def count_problem_lines(path: Path) -> int:
-    with path.open(encoding="utf-8", errors="replace") as file:
-        return sum(1 for line in file if is_problem(line))

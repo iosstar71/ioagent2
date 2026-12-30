@@ -25,7 +25,6 @@ from services.server_api import ServerApi, ServerApiError, browser_password_hash
 
 ADMIN_ID = "admin"
 TEST_PASSWORD = "Admin-Test-2026"
-VIEW_FILES = ["status_view", "settings_view", "log_view", "users_view", "backup_view", "audit_view"]
 
 
 class IniFileTest(unittest.TestCase):
@@ -97,27 +96,19 @@ class ServerTest(unittest.TestCase):
                     os.environ[key] = value
 
     def test_3_users(self):
-        projects = self.api.list_users()["projects"]
-        roles = {projects[0]["id"]: {"role": "LEAD"}} if projects else {}
-        self.api.save_user({"empNo": "console_test", "name": "시험", "dept": "QA", "sysAdmin": False, "projectRoles": roles}, is_new=True)
-        users = {u["empNo"]: u for u in self.api.list_users()["users"]}
-        self.assertIn("console_test", users)
-        self.api.save_user(dict(users["console_test"], name="시험2"), is_new=False, reset_password=True)
-        self.assertEqual({u["empNo"]: u for u in self.api.list_users()["users"]}["console_test"]["name"], "시험2")
-        self.api.delete_user("console_test")
-        self.assertNotIn("console_test", {u["empNo"] for u in self.api.list_users()["users"]})
+        users = {u["empNo"] for u in self.api.list_users()["users"]}
+        self.assertTrue({"admin", "admin2"} <= users, users)
 
     def test_4_backup(self):
         name = self.api.create_backup(with_files=False)["name"]
         self.assertIn(name, [b["name"] for b in self.api.list_backups()["backups"]])
-        self.assertGreater(len(self.api.download_backup(name)), 100)
-        self.api.save_auto_backup(enabled=False, with_files=False, every_hours=24, keep_count=7)
-        self.assertEqual(self.api.list_backups()["auto"]["keep"], 7)
-        self.api.delete_backup(name)
-        self.assertNotIn(name, [b["name"] for b in self.api.list_backups()["backups"]])
+        self.api.call("/api/admin/backup/delete", {"name": name})   # 정리 (내려받기 · 자동 백업 설정은 서버 API 시험이 봄)
 
     def test_5_audit(self):
-        self.assertTrue(self.api.audit_log()["rows"])
+        self.api.call("/api/admin/signup-approval", {"on": True})    # 감사에 남는 관리 동작 (Admin > 시스템 설정 · 가입 승인)
+        self.api.call("/api/admin/signup-approval", {"on": False})
+        rows = self.api.audit_log(kind="SETTING")["rows"]
+        self.assertEqual(len(rows), 2, rows)
 
     def test_6_log_file(self):
         files = log_files.list_log_files()
@@ -152,27 +143,6 @@ class ServerTest(unittest.TestCase):
         self.assertIn("admin2", run("users", "--password", TEST_PASSWORD))
         self.assertIn("백업했습니다", run("backup", "--create", "--password", TEST_PASSWORD))
         self.assertTrue(run("logs", "--lines", "5"))
-
-    def test_7_every_screen_draws_without_error(self):
-        try:
-            from streamlit.testing.v1 import AppTest
-        except ImportError:
-            self.skipTest("streamlit not installed (screen version only)")
-        for view in VIEW_FILES:
-            with self.subTest(view=view):
-                script = f"import sys; sys.path.insert(0, {str(CONSOLE_DIR)!r})\nfrom views import {view}\n{view}.render()\n"
-                app = AppTest.from_string(script, default_timeout=30)
-                app.session_state["server_api"] = self.api
-                app.run()
-                self.assertFalse(app.exception, f"{view}: {[e.value for e in app.exception]}")
-                self.assertFalse(app.error, f"{view}: {[e.value for e in app.error]}")
-        # 서버가 답하지 않으면 로그인 칸 대신 안내 + [서버 시작]
-        app = AppTest.from_string(f"import sys; sys.path.insert(0, {str(CONSOLE_DIR)!r})\nfrom views import users_view\nusers_view.render()\n", default_timeout=30)
-        app.session_state["server_api"] = ServerApi("http://127.0.0.1:9")
-        app.run()
-        self.assertFalse(app.exception)
-        self.assertTrue(app.warning and "서버" in app.warning[0].value)
-        self.assertIn("서버 시작", [b.label for b in app.button])
 
 
 if __name__ == "__main__":

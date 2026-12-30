@@ -136,7 +136,9 @@ Object.assign(AuthManager, {
 
     const res = await ServerBackend.request("/api/auth/register", { user: newUser, projectId: pid });
     if (!res.ok) return this._err("regErrorMessage", res.message || "등록 실패");
-    showToast(I18N.tf("✅ [{n}] 등록 완료 — 조회 권한({s})으로 들어갈 수 있습니다. 고칠 권한은 PM 에게 요청하세요.", { n: `${name}(${empNo})`, s: subsystem }));
+    showToast((res.user || {}).pending
+      ? I18N.tf("✅ [{n}] 가입 신청을 받았습니다 — 관리자 · PM 이 승인하면 들어올 수 있습니다.", { n: `${name}(${empNo})` })
+      : I18N.tf("✅ [{n}] 등록 완료 — 조회 권한({s})으로 들어갈 수 있습니다. 고칠 권한은 PM 에게 요청하세요.", { n: `${name}(${empNo})`, s: subsystem }));
     ["regEmpNo", "regName", "regDept", "regPwd", "regPwd2"].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
     const emp = document.getElementById("inputSecurityEmpNo");
     if (emp) emp.value = empNo;

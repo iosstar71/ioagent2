@@ -311,6 +311,9 @@ var LocalBackend = {
   // ---- 설정 약속 ----
   // 시스템 타이틀 (모든 프로젝트 공통): 브라우저 저장소 + 작업 폴더 설정 파일(모든 PC 같은 타이틀)
   systemTitle() { try { return AppStore.getItem(SystemTitle.KEY) || ""; } catch (e) { return ""; } },
+  // 가입 승인 설정 — SimpleL 은 스스로 가입이 없어 늘 끔 (설정 칸도 Workgroup 화면에만)
+  signupApproval() { return false; },
+  async setSignupApproval() { return { ok: false, error: "스스로 가입은 Workgroup 에만 있습니다." }; },
   async setSystemTitle(v) {
     try { if (v) AppStore.setItem(SystemTitle.KEY, v); else AppStore.removeItem(SystemTitle.KEY); } catch (e) { return { ok: false, error: e.message }; }
     if (typeof SaveFolder !== "undefined") SaveFolder.settingsChanged();   // [SimpleL] 작업 폴더
@@ -454,6 +457,16 @@ var LocalBackend = {
     this._accountsWrite(st, empNo);
     return this.adminUsers();
   },
+  // 가입 승인 (가입 대기 표시를 지움) — SimpleL 은 스스로 가입이 없어 대기 계정이 생기지 않지만 약속은 같게
+  async approveSignup(empNo) {
+    const { st, list } = this._accounts();
+    const u = list.find(x => String(x.empNo || "").toLowerCase() === String(empNo).toLowerCase());
+    if (!u || !u.pending) return { ok: false, error: "가입 승인을 기다리는 멤버가 아닙니다." };
+    delete u.pending;
+    Object.assign(u, { approvedBy: AuthManager.getCurrentUser().empNo, approvedAt: DayUtil.stamp() });
+    this._accountsWrite(st, empNo);
+    return { ok: true };
+  },
   // 다른 프로젝트의 이름 (프로젝트 설정의 projectName 만 고침)
   setStoredName(pid, name) { return this._patchConfig(pid, () => ({ projectName: name })); },
   // 프로젝트에서 빠진 멤버의 이름을 그 프로젝트 설정에 남김 (Who.left 와 같은 칸 — Workgroup user_admin.note_left)
@@ -551,6 +564,13 @@ var ServerBackend = {
   inBrowser: false, files: false, quietSave: false, shortLabel: "DB 서버",   // LocalBackend 와 같은 이름의 표시
   // 설정 약속 — 시스템 타이틀은 서버 한 곳 (로그인 화면에도 보이게 화면 설정 APP_CONFIG 로 받음)
   systemTitle() { return (APP_CONFIG.systemTitle) || ""; },
+  signupApproval() { return !!APP_CONFIG.signupApproval; },
+  async setSignupApproval(on) {
+    const res = await this.request("/api/admin/signup-approval", { on: !!on });
+    if (!res.ok) return { ok: false, error: res.message || "" };
+    APP_CONFIG.signupApproval = !!res.on;
+    return { ok: true };
+  },
   async setSystemTitle(v) {
     const res = await this.request("/api/admin/system-title", { title: v });
     if (!res.ok) return { ok: false, error: res.message || "" };
@@ -697,6 +717,10 @@ var ServerBackend = {
   async deleteAdminUser(empNo) {
     const res = await this.request("/api/admin/users/delete", { empNo });
     return res.ok ? Object.assign({}, res, { ok: true }) : { ok: false, error: res.message || "" };
+  },
+  async approveSignup(empNo) {
+    const res = await this.request("/api/admin/users/approve", { empNo });
+    return res.ok ? { ok: true } : { ok: false, error: res.message || "" };
   },
   // 프로젝트 약속 — Task 정보 초기화 (지우기 전 자료는 서버 data/backups, 첨부파일은 휴지통)
   async clearTasks(ids) {

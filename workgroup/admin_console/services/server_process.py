@@ -123,9 +123,18 @@ def start_server(api: ServerApi) -> str:
 def stop_server(api: ServerApi) -> str:
     process_id = _read_pid()
     if not _process_alive(process_id):
-        if api.ping():
-            return "이 관리 프로그램이 시작한 서버가 아니라 멈출 수 없습니다. 서버를 띄운 창(run_server.bat)에서 Ctrl+C 로 멈추세요."
-        return "서버가 이미 꺼져 있습니다."
+        if not api.ping():
+            return "서버가 이미 꺼져 있습니다."
+        # run_server.bat 등 다른 곳에서 띄운 서버도 같은 폴더의 신호 파일을 봄 — 프로세스 번호를 모르니 응답이 끊기기를 기다림
+        _ask_stop()
+        for _ in range(16):
+            time.sleep(0.5)
+            if not api.ping():
+                config.SERVER_STOP_FILE.unlink(missing_ok=True)
+                api.token = ""
+                return "서버를 멈췄습니다."
+        config.SERVER_STOP_FILE.unlink(missing_ok=True)
+        return "서버가 중지 요청에 답하지 않습니다. 서버를 띄운 창(run_server.bat)에서 Ctrl+C 로 멈추세요."
     forced = not _wait_end(process_id, _ask_stop)
     if forced:   # 신호 파일에 답하지 않으면 (멈춘 서버) 강제로 — 이때는 서버 로그에 종료 기록이 남지 않음
         if os.name == "nt":

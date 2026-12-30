@@ -102,7 +102,7 @@ var ProjectManager = {
     const sel = document.getElementById("headerProjectSelect");
     if (!sel) return;
     const rawList = ProjectContext.projects.length ? ProjectContext.projects : [{ id: ProjectContext.current, name: projectConfig.projectName || ProjectContext.current, status: "ACTIVE" }];
-    const list = ProjectContext.visibleList ? ProjectContext.visibleList(rawList) : rawList;
+    const list = ProjectContext.visibleList(rawList).filter(p => p.status !== "ARCHIVED" || p.id === ProjectContext.current || Permission.allows("archivedView"));   // 보관 프로젝트는 권한 표 archivedView (관리자 · PM)
     if (!list.length) {
       sel.innerHTML = `<option value="" selected>첫 프로젝트 생성 필요</option>`;
     } else {
@@ -364,7 +364,7 @@ var ProjectManager = {
       return `<tr class="${cur ? "pm-current" : ""}">
         <td title="${escapeAttr(I18N.tf("내부 번호 {id}", { id: p.id }))}"><code>${escapeHtml(ProjectCode.of(p) || "-")}</code></td>
         <td><b data-i18n-skip>${escapeHtml(p.name || p.id)}</b>${cur ? ' <span class="status-tag tag-progress">현재</span>' : ""}${p.id === ProjectContext.DEFAULT ? ' <span class="status-tag tag-ready" title="멤버 계정 · 화면 설정을 함께 보관하는 기본 자리라 삭제 · 사용 중지할 수 없습니다. 업무 자료는 [데이터 초기화]로 비울 수 있습니다.">기본 · 삭제 불가</span>' : ""}</td>
-        <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지(보관)</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
+        <td>${p.status === "ARCHIVED" ? '<span class="status-tag tag-ready" title="작업자 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 · PM 만 열 수 있고 관리자 외에는 읽기 전용입니다. [다시 사용]으로 되돌립니다.">사용 중지(보관)</span>' : '<span class="status-tag tag-completed">사용 중</span>'}</td>
         <td>${I18N.tf("멤버 {n}명", { n: this.memberCount(p) })}</td>
         <td class="u-fs-xs">${escapeHtml(p.createdAt || "-")}</td>
         <td><div class="u-flex u-gap-4 u-wrap">
@@ -460,7 +460,7 @@ var ProjectManager = {
     if (!p) return;
     const next = p.status === "ARCHIVED" ? "ACTIVE" : "ARCHIVED";
     openConfirmDialog(next === "ARCHIVED"
-      ? `[${p.name}] 프로젝트를 사용 중지(보관)하시겠습니까?\n사용 중지한 프로젝트는 멤버 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 외에는 읽기 전용이 됩니다. (자료는 그대로 남고 [다시 사용]으로 되돌릴 수 있습니다)`
+      ? `[${p.name}] 프로젝트를 사용 중지(보관)하시겠습니까?\n사용 중지한 프로젝트는 멤버 선택 화면의 프로젝트 목록에 나오지 않고, 관리자 · PM 만 열 수 있고 관리자 외에는 읽기 전용이 됩니다. (자료는 그대로 남고 [다시 사용]으로 되돌릴 수 있습니다)`
       : `[${p.name}] 프로젝트를 다시 사용 중으로 바꾸시겠습니까?`, () => this._update(pid, { status: next }), next === "ARCHIVED" ? { ok: "사용 중지", kind: "warn" } : { ok: "다시 사용" });
   },
 

@@ -223,7 +223,34 @@ def api_delete(h, req):
     h._send_json(200, dict(list_all(), ok=True))
 
 
+def api_approve(h, req):
+    """가입 승인 — 관리자, 또는 그 멤버가 가입한 프로젝트의 멤버 관리 역할(권한 표 write.users: PM). 반려는 지금처럼 멤버 빼기 · 계정 삭제"""
+    info = h._require_user(req=req)
+    admin = is_sys_admin(info)
+    if not admin and normalize_role(info.get("role")) not in PERM["write"]["users"]:
+        raise AuthError("이 작업에 대한 권한이 없습니다.", 403)
+    emp = str(req.get("empNo") or "").strip()
+    row = next((u for u in Store.get_users() if isinstance(u, dict) and str(u.get("empNo", "")).lower() == emp.lower()), None)
+    pid = info["projectId"]
+    if row and not admin and pid not in (row.get("projectRoles") or {}):
+        raise AuthError("이 프로젝트에 가입한 멤버만 그 프로젝트의 PM 이 승인할 수 있습니다.", 403)
+    if not row or not row.get("pending"):
+        raise AuthError("가입 승인을 기다리는 멤버가 아닙니다.", 400)
+
+    def mutate(users):
+        u = next(x for x in users if str(x.get("empNo", "")).lower() == emp.lower())
+        u.pop("pending", None)
+        u["approvedBy"] = info["empNo"]
+        u["approvedAt"] = now_str()
+        return u["empNo"]
+    _update(mutate, f"approve({info['empNo']})")
+    audit.by(h, info, "MEMBER", row["empNo"], "가입 승인", pid)
+    write_server_log(f"[AUTH] Sign-up approved: {row['empNo']} by {info['empNo']}")
+    h._send_json(200, {"ok": True})
+
+
 ROUTES = {
+    "/api/admin/users/approve": api_approve,
     "/api/admin/users/list": api_list,
     "/api/admin/users/save": api_save,
     "/api/admin/users/delete": api_delete,

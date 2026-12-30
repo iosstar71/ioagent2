@@ -130,6 +130,10 @@ class ServerApiTest(unittest.TestCase):
             s, d = cls.login(emp, new, project)
         return d["token"]
 
+    def app_config(self):
+        txt = urllib.request.urlopen(self.base + "/static/js/config/app-config.js").read().decode("utf-8")
+        return json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+
     def load(self, keys, token=None, project=None):
         s, d = self.call("/api/db/load", {"keys": keys}, token or self.admin, project=project)
         self.assertEqual(s, 200)
@@ -695,7 +699,7 @@ class ServerApiTest(unittest.TestCase):
             self.assertEqual(s, 400)
         self.assertEqual(self.login("qa_pw", cur)[0], 200)
         t2 = self.login("qa_pw", cur)[1]["token"]
-        s, _ = self.call("/api/auth/password", {"oldHash": h(cur), "newHash": h("Qa2026pw!")}, t1)
+        s, _ = self.call("/api/auth/change-password", {"empNo": "qa_pw", "oldHash": h(cur), "newHash": h("Qa2026pw!")}, t1)
         self.assertEqual(s, 200)
         self.pwd["qa_pw"] = "Qa2026pw!"
         self.assertEqual(self.call("/api/auth/me", {}, t1)[0], 200)    # 바꾼 창은 그대로
@@ -1323,17 +1327,58 @@ class ServerApiTest(unittest.TestCase):
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": dict(cfg["projectConfig"], weekStartDay="월")}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin, project=pid)
         self.assertEqual(s, 200, r)
 
-    def test_64_archived_project_is_read_only(self):
+    def test_64_archived_project_is_read_only_and_open_to_admin_and_pm_only(self):
         s, r = self.call("/api/projects/create", {"name": "끝난 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
         pid = r["project"]["id"]
         self._member("q_arc", {pid: {"role": "PM", "subsystem": "ALL"}})
+        self._member("q_arc_pl", {pid: {"role": "LEAD", "subsystem": "S"}})
         pm = self.ready("q_arc", pid)
+        pl = self.ready("q_arc_pl", pid)
         self.assertEqual(self.call("/api/projects/update", {"id": pid, "status": "ARCHIVED"}, self.admin)[0], 200)
+        # AUTH-07: 보관한 프로젝트는 관리자 · PM 만 (권한 표 archivedView) — PL 은 들어오지 못하고, 이미 들어온 창도 읽지 못함
+        s, d = self.login("q_arc_pl", self.pwd["q_arc_pl"], pid)
+        self.assertEqual((s, d.get("code")), (403, "PROJECT_ARCHIVED"), d)
+        self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, pl, project=pid)[0], 403)
+        self.assertEqual(self.login("q_arc", self.pwd["q_arc"], pid)[0], 200)
         row = {"_uid": "u1", "id": "1", "level": 1, "name": "t", "system": "S"}
         for path, body in (("/api/db/save", {"changes": {"wbsData": {"parts": {"S": [row]}, "base": {"S": 0}}}}), ("/api/chat/send", {"channel": "전체", "message": "x"}),
                            ("/api/chat/clear", {}), ("/api/projects/update", {"id": pid, "name": "바꿈"})):
             self.assertEqual(self.call(path, body, pm, project=pid)[0], 403, path)
         self.assertEqual(self.call("/api/db/load", {"keys": ["wbsData"]}, pm, project=pid)[0], 200)
+
+    def test_65b_signup_approval_setting(self):
+        """가입 승인 (Admin > 시스템 설정): 처음 값(끔)은 바로 들어옴, 켜면 관리자 · 그 프로젝트 PM 이 승인해야 들어옴"""
+        self.assertFalse(self.app_config().get("signupApproval"))
+        reg = lambda emp, pid="DEFAULT": self.call("/api/auth/register", {"user": {"empNo": emp, "name": emp, "pwdHash": h("Join2026x!")}, "projectId": pid})
+        s, d = reg("join_free")
+        self.assertEqual(s, 200, d)
+        self.assertFalse(d["user"].get("pending"))
+        self.assertEqual(self.login("join_free", "Join2026x!")[0], 200)
+        s, r = self.call("/api/projects/create", {"name": "가입 승인 과제", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        pid = r["project"]["id"]
+        self._member("q_join_pm", {pid: {"role": "PM", "subsystem": "ALL"}})
+        self._member("q_join_pl", {pid: {"role": "LEAD", "subsystem": "S"}})
+        pm, pl = self.ready("q_join_pm", pid), self.ready("q_join_pl", pid)
+        self.assertEqual(self.call("/api/admin/signup-approval", {"on": True}, pm, project=pid)[0], 403)   # PM 은 설정을 못 바꿈
+        self.assertEqual(self.call("/api/admin/signup-approval", {"on": True}, self.admin)[0], 200)
+        self.assertTrue(self.app_config().get("signupApproval"))
+        try:
+            s, d = reg("join_wait", pid)
+            self.assertEqual(s, 200, d)
+            self.assertTrue(d["user"]["pending"])
+            s, d = self.login("join_wait", "Join2026x!", pid)
+            self.assertEqual((s, d.get("code")), (403, "SIGNUP_PENDING"), d)
+            self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait"}, pl, project=pid)[0], 403)        # PL 은 승인 못함
+            self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait"}, self.admin)[0], 200)  # 관리자는 어느 프로젝트 창에서도
+            self.assertEqual(self.login("join_wait", "Join2026x!", pid)[0], 200)
+            self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait"}, pm, project=pid)[0], 400)         # 이미 승인됨
+            reg("join_wait2", pid)
+            self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait2"}, pm, project="DEFAULT")[0], 403)  # 다른 프로젝트 창에서는 안 됨
+            self.assertEqual(self.call("/api/admin/users/approve", {"empNo": "join_wait2"}, pm, project=pid)[0], 200)        # 그 프로젝트 PM
+            users = {u["empNo"]: u for u in self.load(["projectUsers"], project=pid)[0]["projectUsers"]}
+            self.assertEqual((users["join_wait2"].get("pending"), users["join_wait2"]["approvedBy"]), (None, "q_join_pm"))
+        finally:
+            self.call("/api/admin/signup-approval", {"on": False}, self.admin)
 
     def test_65_self_registration_uses_one_id_rule(self):
         for emp in ("홍길동", "x", "a:b", "a" * 31):
@@ -1377,7 +1422,7 @@ class ServerApiTest(unittest.TestCase):
         src = "".join(f.read_text(encoding="utf-8") for f in (self.tmp / "server").glob("*.py"))
         paths = sorted(set(re.findall(r'^\s+"(/api/[a-z/_-]+)":', src, re.M)) | set(re.findall(r'ROUTES = \{"(/api/[a-z/_-]+)"', src)))
         self.assertGreater(len(paths), 40)
-        public = {"/api/db/ping", "/api/db/test", "/api/db/init", "/api/auth/bootstrap", "/api/auth/login", "/api/auth/sso", "/api/auth/register", "/api/auth/logout",
+        public = {"/api/db/ping", "/api/db/test", "/api/auth/bootstrap", "/api/auth/login", "/api/auth/sso", "/api/auth/register", "/api/auth/logout",
                   "/api/auth/change-password", "/api/auth/reset-password", "/api/projects/public"}
         self._member("q_view", {"DEFAULT": {"role": "VIEWER", "subsystem": "W1"}})
         view = self.ready("q_view")

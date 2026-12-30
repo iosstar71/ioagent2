@@ -59,6 +59,17 @@ var SystemTitle = {
 };
 window.SystemTitle = SystemTitle;
 
+// 가입 승인 (Admin > 시스템 설정 — 칸은 Workgroup 화면에만): 켜면 스스로 가입한 멤버는 관리자 · PM 이 [가입 승인]을 눌러야 들어옴
+var SignupSetting = {
+  fill() { const el = document.getElementById("cfgSignupApproval"); if (el) el.value = SyncManager.backend().signupApproval() ? "1" : "0"; },
+  async save(v) {
+    const res = await SyncManager.backend().setSignupApproval(v === "1");
+    if (!res.ok) { this.fill(); return showToast("⚠️ " + (res.error || ""), "error"); }
+    showToast(v === "1" ? "✅ 가입 승인을 켰습니다 — 이제 스스로 가입한 멤버는 승인해야 들어옵니다." : "✅ 가입 승인을 껐습니다 — 스스로 가입하면 바로 조회 권한으로 들어옵니다.");
+  }
+};
+window.SignupSetting = SignupSetting;
+
 // 프로젝트 시간대 (프로젝트 설정 > 기본정보) — 해외 멤버도 같은 오늘 · 주차 · 지연 판정을 보도록. 비우면 app.ini timezone · 이 PC 시간
 var ProjectTimezone = {
   LIST: [["", "기본 (이 PC · 서버 설정)"], ["Asia/Seoul", "한국 (UTC+9)"], ["Asia/Tokyo", "일본 (UTC+9)"], ["Asia/Shanghai", "중국 (UTC+8)"],

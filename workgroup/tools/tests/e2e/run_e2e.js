@@ -1155,6 +1155,22 @@ async function serverScenarios() {
         /프로젝트를 여는 중/.test(box) && /서버에서/.test(box) && after.login && after.notLoaded && after.blocked && after.boxGone, box + " " + JSON.stringify(after));
       await c.context().close();
     }
+    // 가입 승인 (Admin > 시스템 설정): 켜면 스스로 가입한 멤버는 가입 대기 → [가입 승인] 뒤에 들어옴
+    {
+      await a.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "security"); }); await a.waitForTimeout(400);
+      const def = await a.evaluate(() => document.getElementById("cfgSignupApproval").value);
+      await a.selectOption("#cfgSignupApproval", "1"); await a.waitForTimeout(600);
+      const reg = await a.evaluate(async () => (await ServerBackend.request("/api/auth/register", { user: { empNo: "e2e_join", name: "가입 시험", pwdHash: await AuthManager.hashPassword("Join2026x!") }, projectId: ProjectContext.current })));
+      const refused = await a.evaluate(async () => (await ServerBackend.request("/api/auth/login", { empNo: "e2e_join", pwdHash: await AuthManager.hashPassword("Join2026x!"), loginProject: ProjectContext.current })).code);
+      await a.evaluate(() => SubTabs.show("config", "users")); await a.evaluate(() => AdminMemberList.load()); await a.waitForTimeout(500);
+      const tag = await a.evaluate(() => [...document.querySelectorAll("#adminMemberTableBody tr")].some(tr => tr.textContent.includes("e2e_join") && tr.textContent.includes("가입 대기")));
+      await a.click('#adminMemberTableBody [data-click="MemberList.approve"]'); await a.waitForTimeout(900);
+      const ok = await a.evaluate(async () => ({ login: (await ServerBackend.request("/api/auth/login", { empNo: "e2e_join", pwdHash: await AuthManager.hashPassword("Join2026x!"), loginProject: ProjectContext.current })).ok === true,
+        noTag: !document.querySelector('#adminMemberTableBody [data-click="MemberList.approve"]') }));
+      await a.evaluate(() => { SubTabs.show("config", "security"); }); await a.selectOption("#cfgSignupApproval", "0"); await a.waitForTimeout(500);
+      check("Sign-up approval (Admin > System settings, off by default): when on, a self sign-up waits and [Approve sign-up] lets the member in",
+        def === "0" && reg.ok && reg.user.pending && refused === "SIGNUP_PENDING" && tag && ok.login && ok.noTag, JSON.stringify({ def, reg: reg.ok && reg.user, refused, tag, ok }));
+    }
     // 실제 클릭으로 모든 탭 이동 + 표 입력 (CSP 위반 없이 동작)
     // G: 묶음 → 하위 메뉴를 실제로 눌러 모든 업무 화면 이동, ⚙ 관리 메뉴로 관리 화면 이동
     let visited = 0;

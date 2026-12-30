@@ -4,11 +4,11 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "서버 관리 프로그램 (Streamlit)",
+      "name": "cmd 관리 명령 (상태)",
       "type": "debugpy",
       "request": "launch",
-      "module": "streamlit",
-      "args": ["run", "app.py"],
+      "program": "${workspaceFolder}/admin_cli.py",
+      "args": ["status"],
       "cwd": "${workspaceFolder}",
       "justMyCode": true
     },

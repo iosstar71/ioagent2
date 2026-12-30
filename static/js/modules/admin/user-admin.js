@@ -90,7 +90,7 @@ var AdminMemberList = {
   cellPwd(u) { return u.pwdDefault ? '<span class="status-tag tag-ready">초기(1234)</span>' : '<span class="status-tag tag-completed">변경함</span>'; },
   cellActions(u) {
     const k = UiEvents.args(u.empNo);
-    return `<button class="btn btn-secondary btn-sm" data-btn="neutral" data-click="AdminMemberList.openEdit" data-click-args="${k}">✏️ 수정</button>
+    return MemberList.approveHtml(u) + `<button class="btn btn-secondary btn-sm" data-btn="neutral" data-click="AdminMemberList.openEdit" data-click-args="${k}">✏️ 수정</button>
           ${ButtonStandard.del("AdminMemberList.remove", k, { text: true })}`;
   },
 
