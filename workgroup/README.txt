@@ -1,6 +1,6 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.9.97 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
-   - 브랜드: IOSTAR-PM · 판: Standalone (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
+PM Hub — IOSTAR-PM Workgroup v0.9.98 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+   - 브랜드: IOSTAR-PM · 판: SimpleL (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
    - 공식 크레딧: Developed & Designed by Iostar
@@ -38,36 +38,27 @@ PM Hub — IOSTAR-PM Workgroup v0.9.97 (사내망 서버 판 · SQLite DB · 서
     → 멤버가 화면을 열면(또는 창으로 돌아오면) 서버 버전이 바뀐 것을 알아채고 "새 버전" 을 한 번 알림
   - 덮어쓰기 전 data/wbs_enterprise.db 를 복사해 두면 그대로 되돌릴 수 있음
   - 처음 상태로: 서버를 멈추고 data/wbs_enterprise.db 를 지우고 다시 실행 (admin / 1234 하나만 남음)
-    또는 관리자로 [Admin > 🗄️ 데이터 관리]에서 프로젝트별 초기화
+    또는 관리자로 [자료 관리 > 복원 지점 · 점검] 아래쪽에서 프로젝트별 초기화
   - 암호만 처음으로: 관리자 · PM 이 [프로젝트 설정 > 멤버 정보]에서 [🔄 초기화]
-
-■ [화면 사용 팁]
-  - 머리말 오른쪽 작은 점 = 저장 상태 (초록 저장됨 · 주황 미저장 · 빨강 오류, 마우스를 올리면 글자, 누르면 메뉴)
-    미저장 건수는 [💾 전체 저장 (n)] 버튼에 표시. 버전은 사용자 메뉴(오른쪽 위 이름)에 표시
-  - WBS: 행 끝 [▯] 버튼이나 행의 빈 곳을 누르면 오른쪽에 상세 패널 (Esc 로 닫기)
-  - My Work 맨 위 "오늘의 핵심" 한 줄에서 지연 Task · Dashboard 로 바로 이동
+  - 켜기 · 백업 · 되돌리기 · 자주 생기는 일의 자세한 순서: docs/ops/ 의 운영 안내서
 
 ■ [메뉴]
-  🙋 My Work      내 체크할 일(지연 · 마감 임박 · 미조치 VOC · 산출물 · Action Item) + 내 담당 Task + 내 할 일
-  📊 Dashboard    Summary(한 화면 요약) · Dashboard(그래프 · 통계) · Phase 진척
-  🗓️ 일정         WBS · Gantt (서브시스템 체크아웃 · 체크인)
-  🎯 요구 · VOC · 산출물   요구사항(REQ) · VOC · 이슈(구분: VOC / 버그 / 이슈) · 산출물
-  🤝 보고 · 소통   주간보고 · 회의 · 게시판 · 채팅
-  ⚙ 관리          프로젝트 설정 · 파일 Merge · Admin
-  - 로그인 후 첫 화면: 관리자 · PM · PL = Summary, 멤버 = My Work ([프로젝트 설정 > 화면·테마 > 역할별 첫 화면])
+  🙋 내 업무        이번 주 내 Task · 주간보고 상태 · 승인할 건 · 확인 알림 · 내 할 일
+  📊 현황           진척 현황 · 단계별 진척 · 지연·이슈
+  🗓️ 일정           WBS · 외부 의존 · 간트
+  📌 요구관리       요구사항 · VOC · 산출물
+  🐞 테스트·패치    결함 · 패치
+  📝 회의·보고      회의 · 보고서 · 게시판
+  ⚙️ 관리           프로젝트 설정 · 투입 인력 · 자료 관리 · Admin(관리자만)
+  - 사용법은 화면 안 도움말(사용자 매뉴얼)에
 
 ■ [화면 · 테마]
-  - 테마 3가지 (머리말 [화면] 또는 [프로젝트 설정]의 테마, 프로젝트마다 기억)
-    Light(기본) · Dark · Pop(팝아트) — Light · Dark 는 PM Hub Cost 와 같은 색
-    예전 테마(Urban Slate · Slate · Walnut · Navy · Classic 등)는 Light 로, Electric 은 Pop 으로, Obsidian · Graphite 는 Dark 로 열림
-  - 로고: 밝은 머리말 테마(Light)는 무채색 로고, 나머지는 색 로고 (탭 아이콘도 같이)
-  - 아이콘: 화면의 그림 문자는 모두 같은 모양의 선 아이콘으로 그림. 차트(S-curve · 불릿)도 테마 색을 따름
-  - 기본 테마: conf/app.ini [ui] default_theme (light — 예전 값 urban-slate · electric 도 받음)
+  - 테마 3가지: Slate(기본) · Obsidian(어두운 화면) · Pop. 처음 테마는 conf/app.ini [ui] default_theme
 
-■ [Standalone 판과의 관계]
-  - 같은 화면 · 같은 자료 형식. Standalone 의 프로젝트 백업(JSON)을 [Admin > 프로젝트]에서 올리면 새 프로젝트로,
-    Workgroup 의 프로젝트 백업(JSON)을 Standalone 에 올려도 같은 방식으로 들어감
-  - Workgroup 에만 있는 기능: 서버 DB 공유, 서브시스템 체크아웃 · 체크인, 채팅
+■ [SimpleL 판과의 관계]
+  - 화면 소스 한 벌 · 같은 자료 형식 · 같은 버전 번호. 배포할 때 판마다 쓰지 않는 화면과 파일은 뺌
+  - 프로젝트 백업(JSON)은 두 판이 서로 읽음 — [자료 관리 > 백업 · 복원]에서 올리면 새 프로젝트로 추가
+  - Workgroup 에만 있는 기능: 서버 DB 공유, 서브시스템 체크아웃 · 체크인, 산출물, 첨부파일, 게시판, 감사 로그
 
 ■ [Workgroup v0.5.0] — 화면 다듬기 · 설정 정리 · 작업 규칙
 1. 테마 5가지 확정: Slate(기본) · Walnut · Navy · Obsidian · Pop(팝아트). 예전 값은 가까운 테마로 자동 변환

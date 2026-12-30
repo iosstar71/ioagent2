@@ -23,10 +23,22 @@ server {
         gzip_types text/css application/javascript;
         add_header Cache-Control "no-cache";      # 버전을 올린 뒤 이전 화면이 남지 않도록 매번 확인
         add_header X-Content-Type-Options nosniff;
+        add_header Strict-Transport-Security "max-age=15552000" always;   # location 에 add_header 가 있으면 위의 것을 이어받지 않음
     }
     # 화면 설정은 서버가 conf/app.ini 로 만들어 보냄
     location = /static/js/config/app-config.js { proxy_pass http://127.0.0.1:8080; }
 
+    # 시스템 백업 올리기(관리자)는 첨부파일보다 훨씬 커서 크기 제한을 따로 (서버가 4GB 까지 확인), 오래 걸리는 만들기 · 복원도 기다림
+    location /api/admin/backup/ {
+        client_max_body_size 4g;
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_request_buffering off;
+        proxy_read_timeout 1800s;
+        proxy_send_timeout 1800s;
+    }
     # 그 밖(화면 · API · 첨부파일)은 IOSTAR-PM 서버로
     location / {
         proxy_pass http://127.0.0.1:8080;

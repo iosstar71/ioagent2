@@ -33,7 +33,7 @@ var I18N_EN = (function () {
     "담당 밖으로 옮긴 행": "row moved outside your subsystems",
     "⚠️ 서브시스템명을 비울 수 없습니다.": "⚠️ The subsystem name cannot be empty.",
     "· 그대로 두는 것: 작성 완료한 통합 주간보고 · 변경 이력 (지난 기록)": "· Kept: completed overall weekly reports and change history (past records)",
-    "지우기 직전 상태를 복원 지점으로 남깁니다. 확인을 위해 아래에 서브시스템명을 그대로 입력하세요.": "The state before deletion is kept as a restore point. To confirm, type the subsystem name below.",
+    "지우기 직전 상태를 복원 지점으로 남깁니다 (멤버의 담당은 되돌아오지 않음). 확인을 위해 아래에 서브시스템명을 그대로 입력하세요.": "The state before deletion is kept as a restore point (member assignments do not come back). To confirm, type the subsystem name below.",
     "주간보고 · 회의 본문을 받지 못해 삭제하지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요.": "Could not fetch weekly report · meeting bodies, so nothing was deleted. Check the server connection and try again.",
     "주간보고 · 회의 본문을 받지 못해 이름을 바꾸지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요.": "Could not fetch weekly report · meeting bodies, so the name was not changed. Check the server connection and try again.",
     "전체 저장": "Save all",

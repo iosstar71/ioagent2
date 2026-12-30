@@ -876,6 +876,19 @@ async function localMain() {
   check("Deleting a subsystem together with its data is saved on the server: nothing of it is left after reload",
     wipe.a && wipe.b && wipe.use.wbsData && wipe.use.reqMasterData && !wipe.listed && !wiped.listed && !Object.keys(wiped.use).length, JSON.stringify({ wipe, wiped }));
 
+  // 그 복원 지점(서버 보관)으로 되돌리고 저장 → 결함까지 돌아옴. 확인한 뒤 다시 지움
+  const back = await page.evaluate(async n => {
+    const pid = ProjectContext.current, wait = ms => new Promise(r => setTimeout(r, ms)), drop = async () => { await SubsysMeta.remove(subsystemsMeta.findIndex(m => m.name === n)); document.getElementById("daConfirmInput").value = n; DataAdmin.closeAsk(true); await wait(800); };
+    addNewSubsystemMeta(); await updateSubsystemName(subsystemsMeta.length - 1, n); ListKit.add("defect"); const d = defectData[0]; d.system = n; d.title = "복원 시험"; rebuildAll();
+    await drop(); const gone = !defectData.some(x => x.title === "복원 시험");
+    const list = await ServerBackend.request("/api/snapshots/list", { projectId: pid }), snap = list.snapshots.find(x => x.actionType.includes(`서브시스템삭제직전(${n})`));
+    await BackupHistoryManager.restoreServer(pid, snap.id); closeConfirmDialog(true); await wait(800);
+    const r = { gone, defect: defectData.some(x => x.title === "복원 시험" && x.system === n), listed: subsystemsMeta.some(m => m.name === n) };
+    await drop(); await LockManager.checkin([n]).catch(() => null); return Object.assign(r, { clean: !subsystemsMeta.some(m => m.name === n) });
+  }, wipe.name);
+  check("The restore point made before deleting a subsystem brings every kind of data back (defects included)", back.gone && back.defect && back.listed && back.clean, JSON.stringify(back));
+  await page.reload(); await waitApp(page);
+
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
   // 다른 서브시스템의 Task 를 선행으로 둔 W1 Task 를 준비 (아래에서 W1 멤버가 저장해도 그대로인지)
   const link = await page.evaluate(() => {

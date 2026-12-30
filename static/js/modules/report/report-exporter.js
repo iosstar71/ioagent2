@@ -49,19 +49,9 @@ const BackupHistoryManager = {
       projectId: pid,
       projectName: pname,
       exportedBy: AuthManager.getCurrentUser().empNo,
-      projectConfig: cp(src.projectConfig || {}),
-      subsystemsMeta: cp(src.subsystemsMeta),
-      standardDeliverablesMeta: cp(src.standardDeliverablesMeta),
-      projectUsers: opts.source ? [] : cp(projectUsers),
-      wbsData: cp(src.wbsData),
-      deliverablesData: cp(src.deliverablesData),
-      reqMasterData: cp(src.reqMasterData),
-      vocData: cp(src.vocData),
-      weeklyReportsData: cp(src.weeklyReportsData),
-      meetingsData: cp(src.meetingsData),
-      noticesData: cp(src.noticesData),
-      communicationsData: cp(src.communicationsData)
+      projectUsers: opts.source ? [] : cp(projectUsers)
     };
+    this._keys().forEach(k => { payload[k] = k === "projectConfig" ? cp(src[k] || {}) : cp(src[k]); });
 
     // [SimpleL] 작업 폴더를 쓰면 복원 지점은 폴더의 backups/ 에 (브라우저를 비워도 남음 — FolderBackup)
     if (typeof FolderBackup !== "undefined" && FolderBackup.on() && !this._serverMode()) {
@@ -153,6 +143,8 @@ const BackupHistoryManager = {
       this._restore(item);
     }, { ok: "복원", kind: "warn" });
   },
+  // 복원 지점에 담는 자료 = 프로젝트의 모든 자료 (datasets.js 의 base · task) — 변경 이력은 지난 기록이라 되돌리지 않음
+  _keys() { return ProjectData.BASE_KEYS.concat(ProjectData.TASK_KEYS).filter(k => k !== "historyData"); },
   _download(item) {
     const blob = new Blob([JSON.stringify(item.payload, null, 2)], { type: "application/json;charset=utf-8" });
     ExcelSync._triggerDownload(blob, item.filename);
@@ -169,15 +161,11 @@ const BackupHistoryManager = {
       showToast(`⚠️ [${item.projectName || item.projectId}] 프로젝트의 백업입니다. 그 프로젝트로 들어가서 복원하세요.`);
       return;
     }
-    const p = item.payload;
-    if (p.projectConfig) Object.assign(projectConfig, p.projectConfig);
-    ["weeklyReportsData", "meetingsData", "noticesData", "communicationsData"].forEach(k => { if (Array.isArray(p[k])) DataRegistry.set(k, JSON.parse(JSON.stringify(p[k]))); });
-    if (Array.isArray(p.subsystemsMeta)) subsystemsMeta = JSON.parse(JSON.stringify(p.subsystemsMeta));
-    if (Array.isArray(p.standardDeliverablesMeta)) standardDeliverablesMeta = JSON.parse(JSON.stringify(p.standardDeliverablesMeta));
-    if (Array.isArray(p.wbsData)) wbsData = JSON.parse(JSON.stringify(p.wbsData));
-    if (Array.isArray(p.deliverablesData)) deliverablesData = JSON.parse(JSON.stringify(p.deliverablesData));
-    if (Array.isArray(p.reqMasterData)) reqMasterData = JSON.parse(JSON.stringify(p.reqMasterData));
-    if (Array.isArray(p.vocData)) vocData = JSON.parse(JSON.stringify(p.vocData));
+    const all = ProjectData._pick(item.payload);
+    if (!all) return showToast(I18N.t("⚠️ 프로젝트 자료가 없는 파일입니다."), "warning");
+    const keepName = projectConfig.projectName;
+    DataRegistry.apply(all, this._keys());
+    projectConfig.projectName = keepName;
     rebuildAll();
     showToast(`[백업 시점 복원 완료] ${item.createdAt} (${item.filename}) 백업 상태로 복원되었습니다.`);
   },

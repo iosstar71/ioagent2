@@ -405,7 +405,7 @@ var SubsysMeta = {
     const lines = [I18N.tf("[{s}] 를 쓰는 자료가 있습니다. 함께 지워야 서브시스템을 삭제할 수 있습니다.", { s: name }),
       I18N.tf("· 함께 지우는 것: {list}", { list: part(false) || "-" }), I18N.tf("· 사람은 두고 담당만 빼는 것: {list}", { list: part(true) || "-" }),
       I18N.t("· 그대로 두는 것: 작성 완료한 통합 주간보고 · 변경 이력 (지난 기록)"),
-      I18N.t("지우기 직전 상태를 복원 지점으로 남깁니다. 확인을 위해 아래에 서브시스템명을 그대로 입력하세요.")];
+      I18N.t("지우기 직전 상태를 복원 지점으로 남깁니다 (멤버의 담당은 되돌아오지 않음). 확인을 위해 아래에 서브시스템명을 그대로 입력하세요.")];
     DataAdmin.ask(I18N.tf("🗑️ 서브시스템 삭제 — {s}", { s: name }), lines, name, () => this._removeAll(meta, name));
   },
   async _removeAll(meta, name) {

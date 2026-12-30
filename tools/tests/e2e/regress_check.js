@@ -1019,12 +1019,16 @@ module.exports = async () => {
     const uids = new Set(wbsData.filter(t => t.system === "MES").map(t => t._uid)), other = wbsData.find(t => t.isLeaf && t.system === "QMS"), mes = wbsData.find(t => t.isLeaf && t.system === "MES"); other.pred = mes.id; other.predUids = [mes._uid];
     await SubsysMeta.remove(at()); const m = document.getElementById("daConfirmMsg").textContent, asked = document.getElementById("daConfirmModal").style.display === "flex";
     DataAdmin.closeAsk(true); if (!listed()) bad.push("deleted without the name typed");
+    const all = () => JSON.stringify(ProjectData.TASK_KEYS.filter(k => k !== "historyData").map(k => [k, DataRegistry.get(k).length, DataRegistry.get(k).filter(r => JSON.stringify(r).includes('"MES"')).length])), full = all();
     await SubsysMeta.remove(at()); document.getElementById("daConfirmInput").value = "MES"; DataAdmin.closeAsk(true); await wait(200);
     const left = SubsysMeta.usage("MES");
     if (listed() || Object.keys(left).length || !asked || !/WBS \d/.test(m)) bad.push(["left", left, m]);
     if (projectUsers.length !== people || staffingData.length !== staff || wbsData.length !== others || communicationsData.length !== posts || projectConfig.milestones.length !== 1) bad.push(["others", projectUsers.length, people, staffingData.length, staff, wbsData.length, others, communicationsData.length, posts]);
     if (wbsData.some(t => (t.predUids || []).some(u => uids.has(u))) || (dependencyData || []).some(d => (d.taskUids || []).some(u => uids.has(u)))) bad.push("links left");
     rebuildAll(); if (listed()) bad.push("came back");
+    // 복원 지점에는 모든 자료가 담김 (결함 · 패치 · 외부 의존 · 리스크 · 투입 인력까지)
+    BackupHistoryManager._restore(BackupHistoryManager.snapshots.find(x => x.actionType.includes("서브시스템삭제직전"))); await wait(200);
+    if (!listed() || all() !== full) bad.push(["restore point", full, all()]);
     DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, cp(keep[k])); }); rebuildAll();
     if (bad.length) return bad;
   });
