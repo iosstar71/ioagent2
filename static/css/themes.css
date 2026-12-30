@@ -171,7 +171,7 @@
   --chart-plan: #121212; --chart-actual: #FF3D8B; --chart-today: #D62828;
   --chart-rate-fill: rgba(46,196,241,0.35); --chart-rate-line: #121212; --chart-rate-text: #0B7FA3;
 
-  --chart-good-text: #0E7A4E; --chart-warn-text: #B26B00; --chart-bad-text: #C1121F;
+  --chart-good-text: #0E7A4E; --chart-warn-text: var(--warn); --chart-bad-text: #C1121F;
   --lvl-1-bg: #FFF8D6; --lvl-1-border: #121212; --lvl-1-text: #121212;
   --lvl-2-bg: #FFF0F6; --lvl-2-border: #FF3D8B; --lvl-2-text: #121212;
   --lvl-3-bg: #EAF8FD; --lvl-3-border: #2EC4F1; --lvl-3-text: #121212;
