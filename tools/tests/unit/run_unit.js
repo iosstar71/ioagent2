@@ -21,6 +21,17 @@ function eq(name, got, want) {
   if (ok) pass++; else { fail++; console.log(`  [FAIL] ${name}\n         got  ${JSON.stringify(got)}\n         want ${JSON.stringify(want)}`); }
 }
 
+// ---- 진척률 반올림은 마지막에 한 번 — 단계마다 반올림하면 막 시작한 긴 일정이 0% 로 깎임 · 시작했으면 1% 부터 ----
+{
+  const { WBSEngine: E } = load(), row = (id, level, w, a, b, p) => ({ id, level, system: "S", weight: w, pStart: a || "", pEnd: b || "", aProg: p || 0 });
+  const tree = (days, p) => { const d = [row("1", 1, 100), row("1.1", 2, 45), row("1.1.1", 3, 0), row("1.1.1.1", 4, 0, "2027-01-01", "2027-12-31", p), row("1.1.2", 3, 0), row("1.1.2.1", 4, 0, "2027-01-01", "2027-12-31"), row("1.2", 2, 55, "2027-11-01", "2027-12-31")];
+    E.markLeafNodes(d); E.calculatePlanProgress(d, E.addDays("2027-01-01", days)); E.rollup(d); return d; };
+  eq("rounding: started is never 0%, not started is 0%, unfinished is never 100%", [0, 0.3, 0.5, 1.4, 99.6, 100].map(v => E.roundProg(v)), [0, 1, 1, 1, 99, 100]);
+  eq("rounding: a long schedule that just began shows in phase and subsystem alike", [[0, 2, 5, 12].map(n => { const d = tree(n); return [d[1].pProg, d[0].pProg].join("/"); }).join(" ")], ["0/0 1/1 1/1 3/1"]);
+  const x = tree(12, 3); eq("rounding: upper rows add unrounded values (1.5% x 45% = 0.7%)", [x[1].aProg, x[0].aProg, Math.round(E.rawOf(x[0], "aProg") * 1000) / 1000], [2, 1, 0.675]);
+  x[1].aProg = 40; eq("rounding: a value changed later wins over the remembered one", E.rawOf(x[1], "aProg"), 40);
+}
+
 // ---- 담당 서브시스템 목록 (SubsysList — 화면 · 서버 permission.py 와 같은 규칙) ----
 {
   const src = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");

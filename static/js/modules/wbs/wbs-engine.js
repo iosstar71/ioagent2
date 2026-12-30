@@ -305,12 +305,21 @@ const WBSEngine = {
     const holidaySet = new Set(((opts && opts.holidays) || cfg.holidays || []).map(h => h.date));
     data.forEach(task => {
       if (!task.isLeaf) return;
-      task.pProg = this.planAt(task, reportDateStr, basis, holidaySet);
-      task._dueProg = task.pEnd && task.pEnd === reportDateStr ? this.planAt(task, this.addDays(reportDateStr, -1), basis, holidaySet) : task.pProg;
+      const p = this.planRaw(task, reportDateStr, basis, holidaySet), due = task.pEnd && task.pEnd === reportDateStr ? this.planRaw(task, this.addDays(reportDateStr, -1), basis, holidaySet) : p;
+      task.pProg = this.roundProg(p);
+      task._dueProg = this.roundProg(due);
+      this._raw.set(task, { pProg: p, _dueProg: due });
     });
   },
-  // 최하위 Task 하나의 그날 계획 진척률
-  planAt(task, dateStr, basis, holidaySet) {
+  // 반올림하기 전 진척률 (행 → { pProg, aProg, _dueProg }) — 위로 합칠 때는 이 값으로. 단계마다 반올림하면 막 시작한 긴 일정이 0% 로 깎임
+  //  행에 적지 않아 저장 자료에 들어가지 않고, 행의 값이 그 뒤에 바뀌었으면 행의 값을 씀
+  _raw: new WeakMap(),
+  rawOf(t, k) {
+    const shown = k === "_dueProg" ? t._dueProg ?? t.pProg : t[k], v = (this._raw.get(t) || {})[k];
+    return v !== undefined && this.roundProg(v) === shown ? v : parseFloat(shown) || 0;
+  },
+  // 최하위 Task 하나의 그날 계획 진척률 (반올림 전)
+  planRaw(task, dateStr, basis, holidaySet) {
     if (!task.pStart || !task.pEnd) return 0;
     const start = DayUtil.day(task.pStart), end = DayUtil.day(task.pEnd), rep = DayUtil.day(dateStr);
     if (rep < start) return 0;
@@ -318,10 +327,11 @@ const WBSEngine = {
     const business = basis === "BUSINESS", days = (x, y) => Math.round((y.getTime() - x.getTime()) / 86400000);   // 서머타임이 있는 곳도 하루 = 1
     const total = business ? this.countBusinessDays(task.pStart, task.pEnd, holidaySet) : Math.max(1, days(start, end));
     const elapsed = business ? this.countBusinessDays(task.pStart, dateStr, holidaySet) : Math.max(0, days(start, rep));
-    return total > 0 ? this.roundProg(elapsed / total * 100) : 0;
+    return total > 0 ? elapsed / total * 100 : 0;
   },
   // 진척률 반올림 — 하나라도 덜 끝났으면 99.6% 도 99 (100% = 완료 로 읽는 곳이 많아 반올림으로 완료가 되지 않게)
-  roundProg(v) { return v > 99.9999 ? 100 : Math.min(99, Math.round(v)); },
+  //  반대로 조금이라도 시작했으면 0.3% 도 1 (단계는 1% 인데 서브시스템은 0% — 계획이 없는 것처럼 보이지 않게)
+  roundProg(v) { return v > 99.9999 ? 100 : v > 0.0001 ? Math.min(99, Math.max(1, Math.round(v))) : 0; },
 
   // ---- 가중치 산정 방식 (소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
   weightMode() {
@@ -500,10 +510,10 @@ const WBSEngine = {
               item._effRawW = Math.round(children.reduce((a, c) => a + this.wOf(c), 0) * 100) / 100;   // 모두 0(제외)이면 위에서도 0
             }
             const wf = (idx) => totalW > 0 ? ws[idx] / totalW : 0;
-            const avg = of => this.roundProg(children.reduce((acc, c, idx) => acc + (parseFloat(of(c)) || 0) * wf(idx), 0));
-            item.pProg = avg(c => c.pProg);
-            item._dueProg = avg(c => c._dueProg ?? c.pProg);
-            item.aProg = avg(c => c.aProg);
+            const raw = {};
+            ["pProg", "_dueProg", "aProg"].forEach(k => { raw[k] = children.reduce((acc, c, idx) => acc + this.rawOf(c, k) * wf(idx), 0); });
+            Object.keys(raw).forEach(k => { item[k] = this.roundProg(raw[k]); });
+            this._raw.set(item, raw);
           }
         }
       }
