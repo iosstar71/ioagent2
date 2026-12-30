@@ -131,12 +131,12 @@ var WeeklyView = {
     if (this.sys === "ALL") {
       plan = parseFloat(d.metrics.totalPlan) || 0;
       act = parseFloat(d.metrics.totalActual) || 0;
-      achv = parseFloat(d.metrics.achieveRate) || Metrics.achv(plan, act, 1);
+      achv = Metrics.savedRate(d.metrics.achieveRate, plan, act);
     } else {
       const r = rows.find(x => x[1] === this.sys) || [];
       plan = parseFloat(r[6]) || 0;
       act = parseFloat(r[7]) || 0;
-      achv = parseFloat(r[8]) || Metrics.achv(plan, act, 1);
+      achv = Metrics.savedRate(r[8], plan, act);
     }
     return { plan, act, achv };
   },
@@ -150,7 +150,7 @@ var WeeklyView = {
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     const wk = this._week(d.patches.filter(x => this._in(x.system)), "patchDate");
     return [
-      { t: I18N.t("공정 진척률 (실적)"), v: `${Metrics.f1(act)}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: Metrics.f1(plan), a: Metrics.f1(achv) }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
+      { t: I18N.t("공정 진척률 (실적)"), v: `${Metrics.f1(act)}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}", { p: Metrics.f1(plan), a: Metrics.rateText(achv) }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}", { n: req.prog, r: req.rateText }), cls: "kpi-b-primary" },
       { t: I18N.t("미결 현안"), v: `${delayed + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed, b: defOpen, c: vocOpen }), cls: delayed + defOpen ? "kpi-b-danger" : "kpi-b-success" },
       { t: I18N.t("금주 패치"), v: `${wk.cur.length}`, sub: I18N.tf("이후 계획 {n}건", { n: wk.next.length }), cls: "kpi-b-accent" }
@@ -193,7 +193,7 @@ var WeeklyView = {
   // ---- 공정 S-커브 ----
   _scurveSec(d) {
     const { plan, act, achv } = this._progNums(d);
-    const achvHtml = (plan > 0 && Metrics.rateLevel(achv, d.rateRule) !== "ok") ? `<span class="wr-brief-warn">${Metrics.f1(achv)}%</span>` : `${Metrics.f1(achv)}%`;
+    const achvHtml = (Metrics.rateLevel(achv, d.rateRule) !== "ok") ? `<span class="wr-brief-warn">${Metrics.rateText(achv)}</span>` : Metrics.rateText(achv);
     const brief = `${escapeHtml(I18N.tf("계획 {p}% · 실적 {a}% · 달성률 ", { p: Metrics.f1(plan), a: Metrics.f1(act) }))}${achvHtml}`;
     return this._secCard(
       "scurve",

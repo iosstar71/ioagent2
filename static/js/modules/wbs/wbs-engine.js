@@ -298,7 +298,7 @@ const WBSEngine = {
   // 계획 진척률 계산
   //  - basis "CALENDAR": 주말·공휴일 포함 달력 일수 기준 (기본)
   //  - basis "BUSINESS": 주말·공휴일 제외 영업일 기준 ([기준정보 > 휴일정보]에서 선택 후 [적용])
-  //  계획 종료일 당일의 계획은 100% 이지만, 그날 안에 끝내면 되므로 지연 판정에는 전날까지의 계획(_dueProg)을 씀
+  //  계획 종료일 당일의 계획은 100% 이지만, 그날 안에 끝내면 되므로 지연 판정에는 전날까지의 계획(_dueProg)을 씀 (시작도 안 했으면 당일에 지연)
   calculatePlanProgress(data, reportDateStr, opts) {
     const cfg = this._cfg();
     const basis = (opts && opts.basis) || cfg.progressBasis || "CALENDAR";
@@ -635,15 +635,17 @@ const WBSEngine = {
   // 과업 상태 판정
   //  - 완료  : 실적 100%
   //  - 지연  : 계획 진척률보다 실적이 지연 기준(기본 5%p · 0 이면 조금이라도) 이상 적거나, 계획종료일이 기준일보다 앞인데 미완료
-  //            (계획종료일 당일은 전날까지의 계획과 견줌 — _dueProg)
+  //            (계획종료일 당일은 전날까지의 계획과 견줌 — _dueProg. 그날까지 시작도 안 했으면 지연)
   //  - 진행: 실적이 있거나 실적시작일이 기준일 이전
   //  - 대기: 그 외
   getTaskStatus(task, reportDateStr) {
     const aProg = parseFloat(task.aProg) || 0;
     const behind = Math.round(((parseFloat(task._dueProg ?? task.pProg) || 0) - aProg) * 10) / 10;   // 화면에 보이는 값의 차이 그대로 (45.3 − 40.3 = 5)
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
-    if ((behind > 0 && behind >= this.delayGap()) || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
-    if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행", cssClass: "tag-progress" };
+    const started = aProg > 0 || !!(task.aStart && task.aStart <= reportDateStr);
+    const over = !!(task.pEnd && reportDateStr) && (task.pEnd < reportDateStr || (task.pEnd === reportDateStr && !started));
+    if ((behind > 0 && behind >= this.delayGap()) || over) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
+    if (started) return { code: "progress", label: "진행", cssClass: "tag-progress" };
     return { code: "ready", label: "진행전", cssClass: "tag-ready" };
   },
 

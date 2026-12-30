@@ -179,7 +179,7 @@ MilestoneDeck.EXTRA = {
     this._slide(K, "단계별 진척 · 기준선 대비 일정", `전체 계획 ${Metrics.f1(c.totalPlan)}% · 실적 ${Metrics.f1(c.totalAct)}% · 기준선보다 늦어진 Task ${shifted.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "서브시스템별 진척", { badge: "WBS 자동" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["서브시스템", "계획", "실적", "달성률", "지연 Task", "상태"],
-        c.subStats.map(s => [s.code, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, `${Metrics.f1(s.rate)}%`, `${s.delayed.length}건`, s.status]), [1.1, 0.8, 0.8, 0.8, 0.9, 0.8], { size: 7.6 }, 3.2);
+        c.subStats.map(s => [s.code, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, Metrics.rateText(s.rate), `${s.delayed.length}건`, s.status]), [1.1, 0.8, 0.8, 0.8, 0.9, 0.8], { size: 7.6 }, 3.2);
       const ph = c.wbs.filter(t => t.level === 2);
       K.secHead(els, 6.72, 1.12, 6.26, "단계(Phase)별 진척", { badge: "WBS 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["서브시스템", "단계", "기간", "계획", "실적"],

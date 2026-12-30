@@ -216,7 +216,8 @@ function eq(name, got, want) {
     [am({ aProg: 0 }), am({ aProg: 30 }), am({ aProg: 30, aAt: "2027-03-05 10:00" }), am({ aProg: 30, aAt: "2027-03-09 10:00" }), am({ pStart: "2027-03-11" }), am({ aProg: 100 })],
     [true, false, true, false, false, false]);
   eq("achv: actual / plan", M.achv(40, 30), 75);
-  eq("achv: plan 0 -> 100", M.achv(0, 0), 100);
+  eq("achv: plan 0 -> none, shown as a dash and not judged late", [M.achv(0, 0), M.achv(0, 5), M.rateText(M.achv(0, 5)), M.rateLevel(M.achv(0, 5)), M.rateText(87.9), M.rateText(0)], [null, null, "-", "ok", "87.9%", "0.0%"]);
+  eq("achv of a saved report: as saved, a dash when its plan was 0 (older reports hold 100)", [M.savedRate("100.0%", "0.0%", "0.0%"), M.savedRate("91.8%", "49.0%", "45.0%"), M.savedRate(undefined, 50, 45)], [null, 91.8, 90]);
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
   eq("achv: strings", M.achv("50", "45"), 90);
   eq("pct: total 0 -> 0", M.pct(3, 0), 0);
@@ -976,6 +977,9 @@ async function zipPackTests() {
   const st = (o, gap, rep) => { const r = calc([T("1", 1, o)], { delayGap: gap, reportDate: rep || "2027-01-10" }); return r.E.getTaskStatus(r.rows[0], r.c.projectConfig.reportDate).code; };
   eq("due day: on plan until yesterday is not late today; late the next day; far behind is late even today",
     [st({ aProg: 90 }), st({ aProg: 90 }, 5, "2027-01-11"), st({ aProg: 50 })], ["progress", "delayed", "delayed"]);
+  const one = { pStart: "2027-01-10" };
+  eq("due day: nothing done and not started is late today; started, or a start date entered, is not; before the day it is ready",
+    [st({}, 5), st(one), st(Object.assign({ aStart: "2027-01-10" }, one)), st(Object.assign({ aProg: 1 }, one)), st(one, 5, "2027-01-09"), st(one, 0)], ["delayed", "delayed", "progress", "progress", "ready", "delayed"]);
   eq("due day: the plan itself still shows 100%", calc([T("1", 1)]).rows[0].pProg, 100);
   eq("gap 0: behind by any amount is late, on plan and not started yet are not",
     [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 44.4 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
@@ -1025,6 +1029,21 @@ require("./invariants.js").run().forEach(x => eq("rule: " + x.name, x.bad, null)
     }
   });
   eq("i18n: every Korean I18N.t / I18N.tf string in code has an English entry (exact or templates)", miss.slice(0, 60), []);
+}
+
+// ---- 계산 정답표 (docs/ops — 사용자가 채워 돌려주고 규칙을 확인한 값, 기준일 2027-06-11): [계획, 실적, 상태]
+{
+  const J = JSON.parse(fs.readFileSync(path.join(__dirname, "../../../docs/ops/계산정답표_확인용프로젝트.json"), "utf8")).data;
+  const c = load({ projectConfig: J.projectConfig, subsystemsMeta: J.subsystemsMeta }), E = c.WBSEngine, rows = J.wbsData, D = J.projectConfig.reportDate, M = c.Metrics;
+  c.wbsData = rows; E.markLeafNodes(rows); E.calculatePlanProgress(rows, D); E.rollup(rows);
+  const WANT = { "1": [56.1, 50, "지연"], "1.1": [100, 100, "완료"], "1.2": [60.2, 50, "지연"], "1.3": [0, 0, "진행전"],
+    "2": [56.9, 49.9, "지연"], "2.1": [100, 100, "완료"], "2.2": [73.9, 59.7, "지연"], "2.2.1": [83.1, 69.1, "지연"], "2.2.1.1": [100, 100, "완료"], "2.2.1.2": [78.1, 60, "지연"], "2.2.2": [34.5, 20, "지연"], "2.3": [0, 0, "진행전"],
+    "3": [51.1, 45.2, "지연"], "3.1": [100, 95.8, "지연"], "3.1.1": [100, 100, "완료"], "3.1.2": [100, 90, "지연"], "3.2": [42.3, 33, "지연"], "3.2.1": [56.3, 45, "지연"], "3.2.2": [12.5, 10, "진행"], "3.2.3": [100, 0, "지연"], "3.2.4": [34.5, 50, "진행"], "3.3": [0, 0, "진행전"] };
+  const at = id => rows.find(t => t.id === id);
+  eq("answer sheet: plan, actual and status of every row", Object.fromEntries(Object.keys(WANT).map(id => { const t = at(id); return [id, [t.pProg, t.aProg, E.getTaskStatus(t, D).label]]; })), WANT);
+  const wp = E.weightedProgress(rows.filter(t => t.level === 1));
+  eq("answer sheet: total plan, actual, rate; subsystem rates; delayed Tasks", [wp.plan, wp.actual, M.achv(wp.plan, wp.actual), ...["MES", "QMS", "PMO"].map(n => { const p = E.sysProgress(n, rows); return M.achv(p.plan, p.actual); }),
+    rows.filter(t => t.isLeaf && E.getTaskStatus(t, D).code === "delayed").length], [54.6, 48, 87.9, 87.7, 88.5, 89.1, 6]);
 }
 
 pwdHashTests().catch(e => { fail++; console.log("  [FAIL] password hash tests threw", e); }).then(() => meetingTemplateTests()).catch(e => { fail++; console.log("  [FAIL] meeting template tests threw", e); }).then(() => zipPackTests()).catch(e => { fail++; console.log("  [FAIL] zip pack tests threw", e); }).then(() => {

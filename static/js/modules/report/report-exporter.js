@@ -259,7 +259,7 @@ const ReportExporter = {
     const wp = WBSEngine.weightedProgress(rootItems);   // 서브시스템별 진척률 × 서브시스템 가중치
     const totalPlan = wp.plan;
     const totalActual = wp.actual;
-    const achieveRate = Metrics.achv(totalPlan, totalActual, 1).toFixed(1);
+    const achieveRate = Metrics.achv(totalPlan, totalActual);
 
     const allSystems = [...new Set([...subsystemsMeta.map(m => m.name), ...wbsData.map(d => d.system)].filter(Boolean))];
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
@@ -274,7 +274,7 @@ const ReportExporter = {
       const delCnt = leafTasks.filter(t => WBSEngine.getTaskStatus(t, repDate).code === "delayed").length;
       const sdlcSpec = WBSEngine.getSubsystemSdlcSpec(sys);
       const typeLabel = meta.type === "REQ" ? "개선타입(REQ)" : (sdlcSpec ? sdlcSpec.name : "표준SDLC");
-      return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeightText(sys), leafTasks.length, `${Metrics.f1(pVal)}%`, `${Metrics.f1(aVal)}%`, `${Metrics.f1(rate)}%`, delCnt];
+      return [domain, sys, typeLabel, meta.pm || "-", WBSEngine.sysWeightText(sys), leafTasks.length, `${Metrics.f1(pVal)}%`, `${Metrics.f1(aVal)}%`, Metrics.rateText(rate), delCnt];
     });
 
     // 유형(SDLC · 개선과제)별로 서브시스템 묶음 — 화면의 단계별 진척표와 같은 묶음 · 같은 계산
@@ -287,11 +287,11 @@ const ReportExporter = {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
           const { p: pAvg, a: aAvg } = WBSEngine.leafProgress(phTasks);
           const r = Metrics.achv(pAvg, aAvg);
-          row.push(`${Metrics.f1(pAvg)}% / ${Metrics.f1(aAvg)}% (${Metrics.f1(r)}%)`);
+          row.push(`${Metrics.f1(pAvg)}% / ${Metrics.f1(aAvg)}% (${Metrics.rateText(r)})`);
         });
         const { plan: rp, actual: ra } = WBSEngine.sysProgress(sys);
         const rr = Metrics.achv(rp, ra);
-        row.push(`${Metrics.f1(rp)}% / ${Metrics.f1(ra)}% (${Metrics.f1(rr)}%)`);
+        row.push(`${Metrics.f1(rp)}% / ${Metrics.f1(ra)}% (${Metrics.rateText(rr)})`);
         return row;
       });
       return { spec, systems: groupSystems, rows };

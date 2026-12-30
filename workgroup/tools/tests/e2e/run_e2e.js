@@ -773,9 +773,9 @@ async function localMain() {
       barB: Math.round(document.querySelector("#tab-master .master-subtab-bar").getBoundingClientRect().bottom), navGap: parseFloat(getComputedStyle(document.querySelector(".g-nav")).marginTop) || 0 }));
     await page.evaluate(() => { const b = document.querySelector("#tab-master .pane-body"); if (b) b.scrollTop = 0; });
     check("Header, menu row, screen title and sub-tab bar all stay fixed while scrolling (fixed area under 240px)", stick.y > 100 && stick.hdr === 0 && Math.abs(stick.navT - stick.hdrB - stick.navGap) <= 1 && stick.bar > stick.nav && stick.barB <= 240, JSON.stringify(stick));   // 1.2.5: 화면 이름 줄도 함께 고정
-    // 계획 0 · 실적 0 은 지연이 아님 (달성률 100% 로 봄 — Metrics)
-    const zero = await page.evaluate(() => ({ rate: Metrics.achv(0, 0), late: Metrics.achv(50, 10) }));   // achv(계획, 실적)
-    check("Plan 0 / actual 0 is not shown as delayed (rate treated as on track)", zero.rate === 100 && zero.late < 90, JSON.stringify(zero));
+    // 계획 0 · 실적 0 은 지연이 아님 (달성률은 없음 「-」 — Metrics)
+    const zero = await page.evaluate(() => ({ rate: Metrics.achv(0, 0), text: Metrics.rateText(Metrics.achv(0, 0)), level: Metrics.rateLevel(Metrics.achv(0, 0)), late: Metrics.achv(50, 10) }));   // achv(계획, 실적)
+    check("Plan 0 / actual 0 is not shown as delayed (no rate, shown as a dash)", zero.rate === null && zero.text === "-" && zero.level === "ok" && zero.late < 90, JSON.stringify(zero));
     await page.evaluate(() => { GShell.go("tab-config"); SubTabs.show("config", "users"); }); await page.waitForTimeout(600);
     const ua1 = await page.evaluate(() => ({ rows: document.querySelectorAll("#adminMemberTableBody tr").length, all: AdminMemberList.users.length, admin2: AdminMemberList.users.some(u => u.empNo === "admin2" && u.sysAdmin),
       chip: (document.querySelector("#adminMemberTableBody .ua-chip:not(.ua-admin)") || {}).textContent || "", sum: document.getElementById("uaSummary").textContent }));

@@ -103,7 +103,7 @@ Object.assign(ExecDeck.SLIDES, {
           nDel += sDel;
           const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
           const iss = firstLine(rep.issuesNotes);
-          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(sp)}%`, `${Metrics.f1(sa)}%`, { text: `${Metrics.f1(sr)}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
+          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(sp)}%`, `${Metrics.f1(sa)}%`, { text: Metrics.rateText(sr), bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
             { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), color: sDel ? CLR.RED : CLR.MUTE, bold: sDel > 0 },
             { text: firstLine(rep.currentWeekSummary) || "-", color: rep.currentWeekSummary ? CLR.BODY : CLR.MUTE },
             { text: iss && iss !== "특이사항 없음" ? iss : "-", color: iss && iss !== "특이사항 없음" ? CLR.RED : CLR.MUTE }]);
@@ -192,7 +192,7 @@ const SysPage = {
     // 전체 기간 = 최상위(L1) 행 모두의 가장 이른 시작 ~ 가장 늦은 종료
     const l1 = wbsAll.filter(t => t && t.system === sys && t.level === 1), md = v => String(v || "").slice(5).replace(/-/g, ".");
     const totPeriod = l1.length ? `${md(l1.map(t => t.pStart).filter(Boolean).sort()[0])}~${md(l1.map(t => t.pEnd).filter(Boolean).sort().pop())}` : "-";
-    phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sr)}%`, bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
+    phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: Metrics.rateText(sr), bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
     // 단계 이름이 길어 줄이 늘면 글자를 한 단계씩 작게 (자르지 않음) — 로드맵 상자 높이 안에 들도록
     const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
     const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;

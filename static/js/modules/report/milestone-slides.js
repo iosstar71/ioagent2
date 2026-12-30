@@ -90,7 +90,7 @@ MilestoneDeck.BASE = {
       `${s.code}\n(${s.domain})`,
       `[직접 작성: ${s.code} 현행 업무·시스템 Pain Point 기재]`,
       s.desc ? `${s.desc}\n[직접 작성: 목표 개선 효과 보완]` : `[직접 작성: ${s.code} 목표 모델(To-Be) 기재]`,
-      `• 공정 실적 ${Metrics.f1(s.aProg)}% (계획 ${Metrics.f1(s.pProg)}%, 달성 ${Metrics.f1(s.rate)}%)\n• 요건 완료 ${s.reqsDone} / 진행 ${s.reqsProg} / 전체 ${s.reqs.length}건`,
+      `• 공정 실적 ${Metrics.f1(s.aProg)}% (계획 ${Metrics.f1(s.pProg)}%, 달성 ${Metrics.rateText(s.rate)})\n• 요건 완료 ${s.reqsDone} / 진행 ${s.reqsProg} / 전체 ${s.reqs.length}건`,
       `[직접 작성: ${s.code} 현장 협의 Gap · 의사결정 사항]`
     ], "개 서브시스템");
     drawTable(els, 0.35, 1.40, W - 0.70, 3.85, ["영역", "As-Is (현행 문제점)", "To-Be (목표 변화 모습)", stageCol, "협의 Gap / 검증 의견"],
@@ -112,12 +112,12 @@ MilestoneDeck.BASE = {
   dashboard(K) {
     const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, slides, cut } = K;
     const totalLv = Metrics.rateLevel(c.totalRate);
-    const km = `기준일(${c.refDate}) 전체 공정 실적 ${Metrics.f1(c.totalAct)}%(계획 ${Metrics.f1(c.totalPlan)}%, 달성률 ${Metrics.f1(c.totalRate)}%) · 지연 과업 ${c.allDelayed.length}건 · 미결 결함 ${c.allDefsOpen.length}건`;
+    const km = `기준일(${c.refDate}) 전체 공정 실적 ${Metrics.f1(c.totalAct)}%(계획 ${Metrics.f1(c.totalPlan)}%, 달성률 ${Metrics.rateText(c.totalRate)}) · 지연 과업 ${c.allDelayed.length}건 · 미결 결함 ${c.allDefsOpen.length}건`;
     const els = head16("3. 종합 현황 대시보드 (Executive Summary)", km);
     const kpis = [
       ["전체 계획 진척률", `${Metrics.f1(c.totalPlan)}%`, `기준일 ${c.refDate}`, CLR.INK],
       ["전체 실적 진척률", `${Metrics.f1(c.totalAct)}%`, `완료 ${c.doneTasks} / 진행 ${c.progTasks} / 총 ${c.totalTasks}`, CLR.BLUE],
-      ["계획 대비 달성률", `${Metrics.f1(c.totalRate)}%`, totalLv === "ok" ? `정상 기준(${Metrics.rateRule(projectConfig).ok}%↑) 충족` : "만회 대책 필요", totalLv === "ok" ? CLR.OK_FG : totalLv === "warn" ? CLR.ORG : CLR.RED],
+      ["계획 대비 달성률", Metrics.rateText(c.totalRate), c.totalRate === null ? "계획 전" : totalLv === "ok" ? `정상 기준(${Metrics.rateRule(projectConfig).ok}%↑) 충족` : "만회 대책 필요", totalLv === "ok" ? CLR.OK_FG : totalLv === "warn" ? CLR.ORG : CLR.RED],
       ["핵심 지연 과업", `${c.allDelayed.length}건`, c.allDelayed.length ? "집중 만회 관리 대상" : "지연 과업 없음", c.allDelayed.length ? CLR.RED : CLR.OK_FG],
       ["미결 테스트 결함", `${c.allDefsOpen.length}건`, `전체 VOC ${c.vocs.length}건 관리`, c.allDefsOpen.length ? CLR.ORG : CLR.OK_FG]
     ];
@@ -159,10 +159,10 @@ MilestoneDeck.BASE = {
     // Right: Subsystem Integrated Matrix
     secHead(els, 6.40, 2.16, 6.58, "서브시스템별 진척 · 요구사항 · VOC · 결함 통합 현황", { badge: "전체 자동 집계" });
     const matRows = cut(c.subStats, 6, s => [
-      `${s.code} (${s.domain})`, s.weight, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, `${Metrics.f1(s.rate)}%`, `${s.delayed.length}건`,
+      `${s.code} (${s.domain})`, s.weight, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, Metrics.rateText(s.rate), `${s.delayed.length}건`,
       `${s.reqsDone}/${s.reqs.length}${s.crCnt ? `+CR${s.crCnt}` : ""}`, `VOC${s.vocs.length}/결${s.defsOpen}`, s.status
     ], "개 서브시스템");
-    matRows.push(["합계 / 전체", "100%", `${Metrics.f1(c.totalPlan)}%`, `${Metrics.f1(c.totalAct)}%`, `${Metrics.f1(c.totalRate)}%`, `${c.allDelayed.length}건`,
+    matRows.push(["합계 / 전체", "100%", `${Metrics.f1(c.totalPlan)}%`, `${Metrics.f1(c.totalAct)}%`, Metrics.rateText(c.totalRate), `${c.allDelayed.length}건`,
       `${c.reqs.filter(r => Metrics.isDone(r)).length}/${c.reqs.length}`, `VOC${c.vocs.length}/결${c.allDefsOpen.length}`, { ok: "정상", warn: "주의", bad: "지연" }[totalLv]]);
     drawTable(els, 6.40, 2.44, 6.58, 3.32, ["서브시스템", "가중치", "계획", "실적", "달성률", "지연", "요건(완/전)", "VOC/결함", "상태"],
       matRows, [1.20, 0.55, 0.52, 0.52, 0.64, 0.52, 0.90, 1.05, 0.68], { size: 7.4, highlightCol: 8 });
@@ -170,8 +170,8 @@ MilestoneDeck.BASE = {
     secHead(els, 0.35, 5.88, W - 0.70, "PMO 종합 평가 및 경영진 핵심 보고 사항", { manual: true });
     els.push(R(0.35, 6.16, W - 0.70, 0.86, CLR.BG_SUB, { line: CLR.LINE_D, lineW: 0.7 }));
     els.push(T(0.47, 6.20, W - 0.94, 0.78, linesP(
-      `• [자동 요약] 기준일(${c.refDate}) 기준 전체 계획 ${Metrics.f1(c.totalPlan)}% 대비 실적 ${Metrics.f1(c.totalAct)}%(달성률 ${Metrics.f1(c.totalRate)}%), 지연 과업 ${c.allDelayed.length}건 관리 중.\n` +
-      `• [집중 관리] 지연/주의 서브시스템: ${c.subStats.filter(s => s.status !== "정상").map(s => `${s.code}(${Metrics.f1(s.rate)}%, 지연 ${s.delayed.length}건)`).join(" · ") || "없음(전 파트 정상)"}.\n` +
+      `• [자동 요약] 기준일(${c.refDate}) 기준 전체 계획 ${Metrics.f1(c.totalPlan)}% 대비 실적 ${Metrics.f1(c.totalAct)}%(달성률 ${Metrics.rateText(c.totalRate)}), 지연 과업 ${c.allDelayed.length}건 관리 중.\n` +
+      `• [집중 관리] 지연/주의 서브시스템: ${c.subStats.filter(s => s.status !== "정상").map(s => `${s.code}(${Metrics.rateText(s.rate)}, 지연 ${s.delayed.length}건)`).join(" · ") || "없음(전 파트 정상)"}.\n` +
       "• [직접 작성 필요] 경영진 핵심 보고 코멘트 및 의사결정 요청 요약 기재", 7.7, { color: CLR.BODY }), { tight: true }));
     slides.push({ name: "종합 대시보드", els });
   },
@@ -214,7 +214,7 @@ MilestoneDeck.BASE = {
       els.push(R(rx, ly, rw, laneH, CLR.WHITE, { line: CLR.LINE, lineW: 0.7 }));
       const stBg = s.status === "지연" ? CLR.RED_BG : s.status === "주의" ? CLR.ORG_BG : CLR.OK_BG;
       const stFg = s.status === "지연" ? CLR.RED : s.status === "주의" ? CLR.ORG : CLR.OK_FG;
-      badge(els, rx + 0.08, ly + 0.16, rw - 0.16, 0.26, `${s.status} · ${Metrics.f1(s.rate)}%`, stBg, stFg, 7.6);
+      badge(els, rx + 0.08, ly + 0.16, rw - 0.16, 0.26, `${s.status} · ${Metrics.rateText(s.rate)}`, stBg, stFg, 7.6);
       els.push(T(rx + 0.04, ly + 0.48, rw - 0.08, 0.38, [p(`실적 ${Metrics.f1(s.aProg)}% / 계획 ${Metrics.f1(s.pProg)}%`, 7.1, { color: CLR.SUB, align: "ctr" })], { anchor: "ctr", tight: true }));
     });
     const refX = gx + gw * xOf(c.refDate);
@@ -362,7 +362,7 @@ MilestoneDeck.BASE = {
   subsys(K) {
     const { c, W, CLR, R, T, p, linesP, secHead, head16, drawTable, axis, xOf, drawTrapLane, slides, T_INFO, moreRow, restText } = K;
     c.subStats.forEach((s, sIdx) => {
-      const km = `계획 ${Metrics.f1(s.pProg)}% 대비 실적 ${Metrics.f1(s.aProg)}%(달성률 ${Metrics.f1(s.rate)}%, ${s.status}) · 지연 ${s.delayed.length}건 · 요건 ${s.reqsDone}/${s.reqs.length}건 · 미결 결함 ${s.defsOpen}건`;
+      const km = `계획 ${Metrics.f1(s.pProg)}% 대비 실적 ${Metrics.f1(s.aProg)}%(달성률 ${Metrics.rateText(s.rate)}, ${s.status}) · 지연 ${s.delayed.length}건 · 요건 ${s.reqsDone}/${s.reqs.length}건 · 미결 결함 ${s.defsOpen}건`;
       const els = head16(`8-${sIdx + 1}. 서브시스템 상세 현황 — ${s.code} (${s.domain})`, km);
 
       // Top owner strip + 4 KPIs
@@ -371,7 +371,7 @@ MilestoneDeck.BASE = {
       els.push(T(0.45, 1.40, 5.25, 0.26, [p(`수행사 담당: ${s.pm}  |  도메인: ${s.domain} (가중치 ${s.weight})`, 7.9, { color: CLR.INK })], { anchor: "ctr", tight: true }));
       const sKpis = [
         ["계획 / 실적", `${Metrics.f1(s.pProg)}% / ${Metrics.f1(s.aProg)}%`, CLR.INK],
-        ["달성률 / 상태", `${Metrics.f1(s.rate)}% (${s.status})`, s.status === "지연" ? CLR.RED : s.status === "주의" ? CLR.ORG : CLR.OK_FG],
+        ["달성률 / 상태", `${Metrics.rateText(s.rate)} (${s.status})`, s.status === "지연" ? CLR.RED : s.status === "주의" ? CLR.ORG : CLR.OK_FG],
         ["지연 과업", `${s.delayed.length}건`, s.delayed.length ? CLR.RED : CLR.OK_FG],
         ["요건 / 결함", `완${s.reqsDone}·진${s.reqsProg} / 결${s.defsOpen}`, s.defsOpen ? CLR.RED : CLR.INK]
       ];

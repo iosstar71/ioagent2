@@ -97,10 +97,10 @@ Object.assign(ExecDeck, {
     showPh.forEach((ph, i) => {
       const ry = ly + 0.04 + i * rh;
       const pp = parseFloat(ph.pProg) || 0, pa = parseFloat(ph.aProg) || 0;
-      const ach = pp > 0 ? Metrics.achv(pp, pa) : 100;
+      const ach = Metrics.achv(pp, pa);
       const isDone = pa >= 100;
-      const isDel = ph.status === "지연" || (ph.pEnd < refDate && !isDone) || (pp > 0 && rateLevel(ach) === "bad");
-      const isWarn = !isDone && !isDel && pp > 0 && rateLevel(ach) === "warn";
+      const isDel = ph.status === "지연" || (ph.pEnd < refDate && !isDone) || rateLevel(ach) === "bad";
+      const isWarn = !isDone && !isDel && rateLevel(ach) === "warn";
       // 선명한 UI 스타일 막대 색
       const planBg = isDel ? "FEE2E2" : isWarn ? "FFEDD5" : isDone ? "DCFCE7" : "E0E7FF";
       const actFill = isDel ? "DC2626" : isWarn ? "F47725" : isDone ? "15803D" : (P.ganttMain || "2563EB");

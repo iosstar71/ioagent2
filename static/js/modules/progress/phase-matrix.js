@@ -57,7 +57,7 @@ const PhaseMatrix = {
       <td class="ai-c">${WBSEngine.sysWeightText(sys)}</td>
       <td>${Metrics.f1(wP)}%</td>
       <td><strong>${Metrics.f1(wA)}%</strong></td>
-      <td class="u-bold ${PhaseView.rateCls(wRate)}">${Metrics.f1(wRate)}%</td>
+      <td class="u-bold ${PhaseView.rateCls(wRate)}">${Metrics.rateText(wRate)}</td>
       ${mgmt ? `<td class="rate-na">-</td>`.repeat(5) : `<td>${sReqs.length}건</td>
       <td>${rs.added ? `<b>${rs.added}건</b>` : "0"}</td>
       <td>${rPrg}건</td>
@@ -82,7 +82,7 @@ const PhaseMatrix = {
       <td colspan="4"><strong>[선택 범위 합계 (${allSystems.length}개 서브시스템)]</strong>${WBSEngine.leftOut(allSystems).length ? ` <span class="u-fs-xs u-c-muted">진척률은 PMO 제외</span>` : ""}</td>
       <td>${Metrics.f1(avg.plan)}%</td>
       <td><strong>${Metrics.f1(avg.actual)}%</strong></td>
-      <td><b>${Metrics.f1(avg.rate)}%</b></td>
+      <td><b>${Metrics.rateText(avg.rate)}</b></td>
       <td><b>${sum.req}건</b></td>
       <td><b>${sum.reqAdd}건</b></td>
       <td><b>${sum.reqProg}건</b></td>
@@ -124,7 +124,7 @@ const PhaseMatrix = {
       const rate = Metrics.achv(pAvg, aAvg);
       // 칸 아래: 지연 Task 수 · 기준선 대비 밀린 일수 (누르면 그 단계 Task 를 WBS 에서)
       const iss = WBSEngine.phaseIssues(phTasks, projectConfig.reportDate, t => Baseline.varOf(t, projectConfig));
-      phTds += `<td>${Metrics.f1(pAvg)}%</td><td><strong>${Metrics.f1(aAvg)}%</strong></td><td class="pm-cell ${PhaseView.rateCls(rate)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${Metrics.f1(rate)}%${PhaseView.issueHtml(iss)}</td>`;
+      phTds += `<td>${Metrics.f1(pAvg)}%</td><td><strong>${Metrics.f1(aAvg)}%</strong></td><td class="pm-cell ${PhaseView.rateCls(rate)}" data-click="PhaseView.openWbs" data-click-args="${UiEvents.args(sys, ph.name)}" title="${escapeAttr(I18N.tf("{s} · {p} Task 를 WBS 에서 보기", { s: sys, p: ph.name }))}">${Metrics.rateText(rate)}${PhaseView.issueHtml(iss)}</td>`;
     });
 
     const { plan: rootP, actual: rootA, raw } = WBSEngine.sysProgress(sys);
@@ -145,7 +145,7 @@ const PhaseMatrix = {
         ${phTds}
         ${rootNA ? `<td class="col-total rate-na">-</td><td class="col-total rate-na">-</td><td class="col-total rate-na">-</td>` : `<td class="col-total">${Metrics.f1(rootP)}%</td>
         <td class="col-total"><strong>${Metrics.f1(rootA)}%</strong></td>
-        <td class="col-total ${PhaseView.rateCls(rootRate)}">${Metrics.f1(rootRate)}%</td>`}
+        <td class="col-total ${PhaseView.rateCls(rootRate)}">${Metrics.rateText(rootRate)}</td>`}
       </tr>
     `;
   },
@@ -159,7 +159,7 @@ const PhaseMatrix = {
       const totP = WBSEngine.roundProg(totalStats[ph.key].p / totW);
       const totA = WBSEngine.roundProg(totalStats[ph.key].a / totW);
       const totRate = Metrics.achv(totP, totA);
-      sumPhTds += `<td>${Metrics.f1(totP)}%</td><td><strong>${Metrics.f1(totA)}%</strong></td><td class="u-bold ${PhaseView.rateCls(totRate)}">${Metrics.f1(totRate)}%</td>`;
+      sumPhTds += `<td>${Metrics.f1(totP)}%</td><td><strong>${Metrics.f1(totA)}%</strong></td><td class="u-bold ${PhaseView.rateCls(totRate)}">${Metrics.rateText(totRate)}</td>`;
     });
     const allW = totalStats.all.w || 1;
     const allP = WBSEngine.roundProg(totalStats.all.p / allW);
@@ -172,7 +172,7 @@ const PhaseMatrix = {
         ${sumPhTds}
         <td class="col-total sdlc-sum">${Metrics.f1(allP)}%</td>
         <td class="col-total sdlc-sum"><strong>${Metrics.f1(allA)}%</strong></td>
-        <td class="col-total sdlc-sum u-c-primary u-bold">${Metrics.f1(allRate)}%</td>
+        <td class="col-total sdlc-sum u-c-primary u-bold">${Metrics.rateText(allRate)}</td>
       </tr>
     `;
   },
@@ -248,14 +248,14 @@ function renderPhaseMatrix() {
   PhaseView.renderVoc(allSystems, selDomain === "ALL" && selSubsys === "ALL");
   const vocTxt = sum.vocOpen ? ` · <span class="wr-brief-warn">미결 VOC ${sum.vocOpen}건</span>` : "";
   const defTxt = sum.defOpen ? ` · <span class="wr-brief-warn">미결 결함 ${sum.defOpen}건</span>` : "";
-  SecFold.setBrief("pmBrief_integrated", `${allSystems.length}개 서브시스템 · 실적 ${Metrics.f1(avg.actual)}% (달성 ${Metrics.f1(avg.rate)}%)${vocTxt}${defTxt}`);
+  SecFold.setBrief("pmBrief_integrated", `${allSystems.length}개 서브시스템 · 실적 ${Metrics.f1(avg.actual)}% (달성 ${Metrics.rateText(avg.rate)})${vocTxt}${defTxt}`);
   SecFold.setBrief("pmBrief_sdlc", `${groups.length}개 유형 · ${allSystems.length}개 서브시스템`);
   SecFold.applyGroup("pm");
 }
 
 // Phase 진척 [2] 칸 표시 · [3] 단계별 산출물 · [4] 단계별 VOC · 테스트 결함 (셈은 WBSEngine · Metrics · VocBoard)
 var PhaseView = {
-  rateCls(r) { return { ok: "rate-good", warn: "rate-warn", bad: "rate-bad" }[Metrics.rateLevel(r)]; },
+  rateCls(r) { return r === null ? "rate-na" : { ok: "rate-good", warn: "rate-warn", bad: "rate-bad" }[Metrics.rateLevel(r)]; },
   issueHtml(iss) {
     const parts = [];
     if (iss.delayed) parts.push(`<span class="pm-iss-del">${escapeHtml(I18N.tf("지연 {n}", { n: iss.delayed }))}</span>`);

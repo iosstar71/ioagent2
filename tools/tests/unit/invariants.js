@@ -64,13 +64,15 @@ const RULES = {
       if (kids.length && (a[i].pStart !== (s[0] || "") || a[i].pEnd !== (e.pop() || ""))) return `${a[i].id} ${a[i].pStart}~${a[i].pEnd}`;
     }
   },
-  "status: done is never delayed; past the end date and not done is always delayed; the end date itself is not late when the day before was on plan"(r, ctx) {
+  "status: done is never delayed; past the end date and not done is always delayed; the end date itself is not late when the day before was on plan, unless nothing was started"(r, ctx) {
     const a = calc(ctx, makeWbs(r, ctx)), D = ctx.projectConfig.reportDate;
     for (const t of a.filter(x => x.isLeaf)) {
       const s = ctx.WBSEngine.getTaskStatus(t, D).code, p = +t.aProg || 0;
       if (p >= 100 && s !== "completed") return `${t.id} 100 is ${s}`;
       if (p < 100 && t.pEnd && t.pEnd < D && s !== "delayed") return `${t.id} past end is ${s}`;
-      if (t.pEnd === D && p < 100 && p >= t._dueProg && s === "delayed") return `${t.id} due today is late`;
+      const begun = p > 0 || !!(t.aStart && t.aStart <= D);
+      if (t.pEnd === D && begun && p < 100 && p >= t._dueProg && s === "delayed") return `${t.id} due today is late`;
+      if (t.pEnd === D && !begun && s !== "delayed") return `${t.id} due today and not started is ${s}`;
     }
   },
   "merge: nobody's added row or single-sided edit disappears; one side unchanged = the other side as is"(r, ctx) {

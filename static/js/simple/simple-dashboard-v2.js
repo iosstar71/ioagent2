@@ -183,7 +183,7 @@ var SimpleDashboardV2 = {
           <div class="hero-kpi">
             <div class="hero-rate-box">
               <div class="hero-kpi-label">계획 대비 달성률 <span class="w-note">${left ? "(서브시스템 가중치 반영 · PMO 제외)" : "(서브시스템 가중치 반영)"}</span></div>
-              <div class="hero-rate">${Metrics.f1(achv)}%</div>
+              <div class="hero-rate">${Metrics.rateText(achv)}</div>
               <div class="hero-gap" data-level="${level}">${gapText}</div>
             </div>
             <div class="hero-pills">
@@ -244,7 +244,7 @@ var SimpleDashboardV2 = {
         <td>${Metrics.f1(swp.plan)}%</td>
         <td><b>${Metrics.f1(swp.actual)}%</b></td>
         <td class="${sGap < 0 && -sGap >= WBSEngine.delayGap() ? "u-c-danger u-bold" : (sGap >= 0 ? "u-c-success u-bold" : "")}">${sGap > 0 ? "+" : ""}${Metrics.f1(sGap)}%p</td>
-        <td><b>${Metrics.f1(sRate)}%</b></td>
+        <td><b>${Metrics.rateText(sRate)}</b></td>
         <td>${sDel ? `<b class="u-c-danger">${sDel}건</b>` : "0건"}</td>
       </tr>`;
     }).join("");

@@ -1067,6 +1067,20 @@ module.exports = async () => {
     const over = sl.els.filter(e => e.t === "rect" && e.x >= plot.x - 0.1 && e.x < plot.x + plot.w && e.w < 0.12 && e.w > 0.03 && e.h > plot.h + 0.01).length;
     if (!(parseFloat(real) > Metrics.RATE_AXIS) || !txt.includes(real) || !txt.includes(`${Metrics.RATE_AXIS}%`) || over || same !== 1 || !["계획", "실적", "달성률"].every(k => txt.includes(k))) return { real, over, same, txt: txt.slice(0, 60) };
   });
+  await T("a project whose plan is still 0 shows a dash for the achievement rate, not 100% - screens, weekly report, PPT, mail; a Task due today and not started is late", async () => {
+    const late = wbsData.find(t => t.isLeaf), D = projectConfig.reportDate; weeklyReportsData = [];
+    wbsData.filter(t => t.isLeaf).forEach(t => { t.pStart = DayUtil.addDays(D, 5); t.pEnd = DayUtil.addDays(D, 30); t.aStart = t.aEnd = ""; t.aProg = 0; }); rebuildAll();
+    const wrong = [], look = (where, txt) => { const hit = String(txt).match(/(달성률?|달성)[^\d\n-]{0,12}100(\.0)?%/); if (hit) wrong.push([where, hit[0]]); };
+    SimpleDashboardV2.renderProgress(); const hero = document.querySelector("#progressV2Root .hero-rate").textContent.trim();
+    look("screen", document.getElementById("progressV2Root").textContent);
+    const deck = ExecDeck.build(ExecDeck.week()).slides; deck.forEach(x => look("ppt " + x.name, x.els.filter(e => e.t === "text").map(e => TestKit.elText(e)).join(" ")));
+    if (deck.some(x => x.els.some(e => e.t === "rect" && e.fill === "FFEDD5" && e.w < 0.2 && /S-커브/.test(x.name)))) wrong.push(["ppt", "a rate bar for a week without a plan"]);
+    const m = ReportExporter._collectMetrics(), cell = m.subsystemRows.map(r => r[8]);
+    const mail = MailReport.generate({}); look("mail", mail.subject + " " + mail.body);
+    late.pStart = late.pEnd = D; rebuildAll();
+    const st = WBSEngine.getTaskStatus(late, D).label;
+    if (hero !== "-" || wrong.length || m.achieveRate !== null || cell.some(v => v !== "-") || st !== "지연") return { hero, wrong: wrong.slice(0, 6), rate: m.achieveRate, cell, st };
+  });
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   rebuildAll(); await save(); await wait(200);
   return out;

@@ -196,11 +196,11 @@ var SimpleEnhancements = {
       const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Metrics.f1(v)}%p`;
       return {
         title: "공정 S-커브 · 서브시스템별 종합 진척 요약",
-        sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%  ·  달성률 ${Metrics.f1(m.achieveRate)}%  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
+        sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%  ·  달성률 ${Metrics.rateText(m.achieveRate)}  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
         cols: [["서브시스템", 2.4], ["Task 수", 1.4], ["계획 진척", 1.6], ["실적 진척", 1.6], ["진척 편차", 1.6], ["달성률", 1.6], ["지연 Task", 1.4]],
         rows: m.subsystemRows.map(r => {
           const g = parseFloat(r[7]) - parseFloat(r[6]), rate = Metrics.achv(parseFloat(r[6]), parseFloat(r[7])), late = parseInt(r[9], 10) || 0;
-          return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: `${Metrics.f1(rate)}%`, rate }, { text: `${late}건`, bad: late > 0 }];
+          return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: Metrics.rateText(rate), rate }, { text: `${late}건`, bad: late > 0 }];
         })
       };
     },

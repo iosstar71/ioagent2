@@ -7,7 +7,7 @@ Object.assign(ExecDeck.SLIDES, {
     if (on("summary")) {
       mark("종합 진척 현황 (Executive Summary)");
       const totalP = num(c.m.totalPlan), totalA = num(c.m.totalActual);
-      const achv = parseFloat(c.m.achieveRate) || Metrics.achv(totalP, totalA);
+      const achv = Metrics.savedRate(c.m.achieveRate, totalP, totalA);
       const gap = Math.round((totalA - totalP) * 10) / 10;
       const delCnt = delayedCnt;
       const okSys = rows.filter(r => rateLevel(Metrics.achv(num(r[6]), num(r[7]))) === "ok" && (parseInt(r[9], 10) || 0) === 0).length;
@@ -17,11 +17,11 @@ Object.assign(ExecDeck.SLIDES, {
       const dDay = nextMs && nextMs.date ? Math.ceil((new Date(nextMs.date) - new Date(refDate)) / 86400000) : null;
       const bl = c.data.baseline;   // 기준선 대비 (주간보고 스냅샷 — 작성 완료 시점 값)
 
-      const els = headA4(`종합 진척 현황 — 달성률 ${Metrics.f1(achv)}% (${headSt.label}), 계획 ${Metrics.f1(totalP)}% · 실적 ${Metrics.f1(totalA)}%`);
+      const els = headA4(`종합 진척 현황 — 달성률 ${Metrics.rateText(achv)} (${headSt.label}), 계획 ${Metrics.f1(totalP)}% · 실적 ${Metrics.f1(totalA)}%`);
       const more = (list, n, total = list.length) => list.slice(0, n).join(" · ") + (total > n ? ` 외 ${total - n}` : "");
       const kpis = [
-        { title: "종합 공정 진척률", pill: headSt.label, pFg: headSt.fg, pBg: headSt.bg, valCol: CLR.INK, val: `${Metrics.f1(totalA)}%`, sub: `계획 ${Metrics.f1(totalP)}% 대비 ${gap >= 0 ? "+" : ""}${Metrics.f1(gap)}%p · 달성률 ${Metrics.f1(achv)}%` + (bl && bl.has && bl.plan !== null && bl.plan !== undefined ? ` · 기준선 계획 ${Metrics.f1(bl.plan)}% (SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)})` : ""), prog: Math.min(100, totalA), barCol: CLR.DIV_L },
-        { title: "서브시스템 상태", pill: warnSys ? `주의 ${warnSys}` : "정상", pFg: warnSys ? CLR.WARN : CLR.INK, pBg: warnSys ? CLR.ORG_BG : CLR.OK_BG, valCol: CLR.INK, val: `${okSys}/${rows.length || c.order.length} 정상`, sub: more(rows.map(r => `${r[1]}(${Metrics.f1(Metrics.achv(num(r[6]), num(r[7])))}%)`), 4) || "-", prog: rows.length ? Math.round((okSys / rows.length) * 100) : 100, barCol: "374151" },
+        { title: "종합 공정 진척률", pill: headSt.label, pFg: headSt.fg, pBg: headSt.bg, valCol: CLR.INK, val: `${Metrics.f1(totalA)}%`, sub: `계획 ${Metrics.f1(totalP)}% 대비 ${gap >= 0 ? "+" : ""}${Metrics.f1(gap)}%p · 달성률 ${Metrics.rateText(achv)}` + (bl && bl.has && bl.plan !== null && bl.plan !== undefined ? ` · 기준선 계획 ${Metrics.f1(bl.plan)}% (SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)})` : ""), prog: Math.min(100, totalA), barCol: CLR.DIV_L },
+        { title: "서브시스템 상태", pill: warnSys ? `주의 ${warnSys}` : "정상", pFg: warnSys ? CLR.WARN : CLR.INK, pBg: warnSys ? CLR.ORG_BG : CLR.OK_BG, valCol: CLR.INK, val: `${okSys}/${rows.length || c.order.length} 정상`, sub: more(rows.map(r => `${r[1]}(${Metrics.rateText(Metrics.achv(num(r[6]), num(r[7])))})`), 4) || "-", prog: rows.length ? Math.round((okSys / rows.length) * 100) : 100, barCol: "374151" },
         { title: "지연 Task 현황", pill: delCnt > 0 ? "관리 필요" : "지연 없음", pFg: delCnt > 0 ? CLR.RED : CLR.INK, pBg: delCnt > 0 ? CLR.RED_BG : CLR.OK_BG, valCol: delCnt > 0 ? CLR.RED : CLR.INK, val: `${delCnt}건`, sub: more(worst.map(d => `${d.system}(${Metrics.f1(gapOf(d))}%p)`), 3, delCnt) || "지연 과업 없음", prog: null },
         { title: "다음 주요 마일스톤", pill: dDay !== null ? (dDay <= 14 ? "임박" : "예정") : milestones.length ? "모두 지남" : "미등록", pFg: dDay !== null && dDay <= 14 ? CLR.WARN : CLR.SUB, pBg: CLR.BG_TH, valCol: CLR.INK, val: dDay !== null ? `D-${dDay}` : "-", sub: nextMs ? `${String(nextMs.date || "").slice(2).replace(/-/g, ".")} ${nextMs.name}` : "예정된 마일스톤 없음", prog: null }
       ];
@@ -83,7 +83,7 @@ Object.assign(ExecDeck.SLIDES, {
         els.push(T(x + cardW - 0.68, y + 0.11, 0.56, 0.22, [p(st.label, TYPO.CAP, { bold: true, color: st.fg, align: "ctr" })], { anchor: "ctr" }));
         els.push(T(x + 0.14, y + 0.37, cardW - 0.28, 0.20, [p(`${r[0] || "-"}  ·  담당 ${r[3] || "-"}`, TYPO.CAP, { color: CLR.MUTE })]));
         els.push(T(x + 0.14, y + 0.62, 1.2, 0.30, [p(`${Metrics.f1(sa)}%`, TYPO.TITLE - 1, { bold: true, color: CLR.INK })], { anchor: "ctr" }));
-        els.push(T(x + 1.25, y + 0.65, cardW - 1.38, 0.24, [p(`계획 ${Metrics.f1(sp)}% · 달성률 ${Metrics.f1(sr)}%`, TYPO.BODY, { color: rateColor(sr), align: "r", bold: rateLevel(sr) !== "ok" })], { anchor: "ctr" }));
+        els.push(T(x + 1.25, y + 0.65, cardW - 1.38, 0.24, [p(`계획 ${Metrics.f1(sp)}% · 달성률 ${Metrics.rateText(sr)}`, TYPO.BODY, { color: rateColor(sr), align: "r", bold: rateLevel(sr) !== "ok" })], { anchor: "ctr" }));
         els.push(R(x + 0.14, y + 0.98, cardW - 0.28, 0.07, "E5E7EB", { shape: "round", pill: true }));
         els.push(R(x + 0.14, y + 0.98, Math.max(0.08, (cardW - 0.28) * Math.min(100, sa) / 100), 0.07, st.label === "지연" ? CLR.RED : st.label === "주의" ? CLR.ORG : CLR.DIV_L, { shape: "round", pill: true }));
         if (cardH >= 1.5) {
@@ -127,7 +127,7 @@ Object.assign(ExecDeck.SLIDES, {
     const { CLR, num, rateLevel, rateColor, statusInfo, drawTable, rows } = K;
     drawTable(els, 0.36, 3.28, [["서브시스템", 1.75, "l"], ["담당", 1.05], ["계획", 0.65], ["실적", 0.65], ["달성률", 0.75], ["상태", 0.70], ["지연", 0.65]], rows.map(r => {
       const sr = Metrics.achv(num(r[6]), num(r[7])), sDel = parseInt(r[9], 10) || 0, st = statusInfo(sr, sDel);
-      return [{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(r[6])}%`, `${Metrics.f1(r[7])}%`, { text: `${Metrics.f1(sr)}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
+      return [{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(r[6])}%`, `${Metrics.f1(r[7])}%`, { text: Metrics.rateText(sr), bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
         { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), bold: sDel > 0, color: sDel ? CLR.RED : CLR.MUTE }];
     }), 0.28, { label: "■ 서브시스템별 진척 및 상태 요약" });
   },
@@ -139,8 +139,8 @@ Object.assign(ExecDeck.SLIDES, {
       mark("공정 S-커브 (종합 · 주별 달성률 · 서브시스템별)");
       const sc = this.scurve(c);
       const totalP = num(c.m.totalPlan), totalA = num(c.m.totalActual);
-      const achv = parseFloat(c.m.achieveRate) || Metrics.achv(totalP, totalA);
-      const els = headA4(`공정 S-커브 (종합 · 서브시스템별) — 누적 실적 ${Metrics.f1(sc.actNow)}% (달성률 ${Metrics.f1(achv)}%)`);
+      const achv = Metrics.savedRate(c.m.achieveRate, totalP, totalA);
+      const els = headA4(`공정 S-커브 (종합 · 서브시스템별) — 누적 실적 ${Metrics.f1(sc.actNow)}% (달성률 ${Metrics.rateText(achv)})`);
 
       els.push(R(0.36, 0.86, 7.36, 3.74, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
       els.push(T(0.50, 0.94, 2.35, 0.24, [p("■ 공정 S-커브", TYPO.SUB, { bold: true, color: CLR.INK })]));
@@ -199,7 +199,7 @@ Object.assign(ExecDeck.SLIDES, {
       els.push(T(sx + 0.14, 0.96, sw - 0.28, 0.26, [p("■ 금주 진척 요약", TYPO.SUB, { bold: true, color: CLR.INK })]));
       [
         ["계획 / 실적", `${Metrics.f1(totalP)}% / ${Metrics.f1(totalA)}%`, CLR.INK],
-        ["종합 달성률", `${Metrics.f1(achv)}%`, rateColor(achv)],
+        ["종합 달성률", Metrics.rateText(achv), rateColor(achv)],
         ["계획 대비 편차", `${totalA - totalP >= 0 ? "+" : ""}${Metrics.f1(totalA - totalP)}%p`, totalA >= totalP ? CLR.INK : CLR.RED],
         ["지연 Task", `${delayedCnt}건`, delayedCnt > 0 ? CLR.RED : CLR.INK],
         ["주간보고 작성", `${c.done.length} / ${c.order.length} 완료`, CLR.INK]
@@ -223,6 +223,7 @@ Object.assign(ExecDeck.SLIDES, {
         own.actual.forEach((v, i) => {
           if (v === null) return;
           const ar = i === sc.last ? sr : Metrics.achv(own.plan[i], v);
+          if (ar === null) return;   // 계획 전인 주는 막대가 없음
           const bw = Math.max(0.025, cgw / (n + 1) * 0.55), bh = Math.max(0.02, cgh * Math.min(1, ar / top));
           dst.push(R(cgx + cgw * i / n - bw / 2, cgy + cgh - bh, bw, bh, "FFEDD5"));
         });
@@ -238,7 +239,7 @@ Object.assign(ExecDeck.SLIDES, {
         dst.push(R(vx, vy, vw, vh, "FFFFFF", { shape: "round", line: CLR.LINE_D }));
         [["계획", sp, CLR.SUB], ["실적", sa, CLR.INK], ["달성률", sr, col]].forEach(([k, v, c1], i) => {
           dst.push(T(vx + 0.05, vy + 0.03 + i * 0.155, 0.44, 0.15, [p(k, TYPO.CAP, { color: CLR.SUB })], { anchor: "ctr", tight: true }));
-          dst.push(T(vx + 0.45, vy + 0.03 + i * 0.155, vw - 0.50, 0.15, [p(`${Metrics.f1(v)}%`, TYPO.CAP, { bold: true, color: c1, align: "r" })], { anchor: "ctr", tight: true }));
+          dst.push(T(vx + 0.45, vy + 0.03 + i * 0.155, vw - 0.50, 0.15, [p(Metrics.rateText(v), TYPO.CAP, { bold: true, color: c1, align: "r" })], { anchor: "ctr", tight: true }));
         });
       };
       els.push(T(0.36, 4.72, W - 0.72, 0.24, [p(miniTitle, TYPO.SUB, { bold: true, color: CLR.INK })]));
@@ -371,7 +372,7 @@ Object.assign(ExecDeck.SLIDES, {
         const dfOpen = df.length - dfDone, dfRate = Metrics.pctText(dfDone, df.length);
         return [
           domainOf(sys), { text: sys, bold: true, color: CLR.INK }, WBSEngine.sysWeightText(sys),
-          `${Metrics.f1(wp)}%`, { text: `${Metrics.f1(wa)}%`, bold: true }, { text: `${Metrics.f1(wr)}%`, bold: rateLevel(wr) !== "ok", color: rateColor(wr) },
+          `${Metrics.f1(wp)}%`, { text: `${Metrics.f1(wa)}%`, bold: true }, { text: Metrics.rateText(wr), bold: rateLevel(wr) !== "ok", color: rateColor(wr) },
           ...(WBSEngine.isMgmtSystem(sys) ? ["-", "-", "-"] : [`${rq.length}`, `${rd}`, rr]),
           `${vs.total}`, `${vs.done}`, vs.rateText,
           `${df.length}`, { text: `${dfOpen}`, bold: dfOpen > 0, color: dfOpen > 0 ? CLR.RED : CLR.BODY }, dfRate
@@ -395,8 +396,9 @@ Object.assign(ExecDeck.SLIDES, {
         return [["도메인", fixedW / 2, "l"], ["파트", fixedW / 2, "l"]].concat(g.phases.map(ph => [`${ph.name} (${ph.weight}%)`, cw])).concat([["합계", cw]]);
       };
       const sdlcRows = g => {
-        const parse = s2 => { const mm = String(s2).match(/([\d.]+)%\s*\/\s*([\d.]+)%\s*\(([\d.]+)%\)/); if (mm && +mm[1] <= 0 && +mm[2] <= 0) return { text: "-", color: CLR.SUB };   // 계획 전 (화면과 같게)
-          return mm ? { text: `${Metrics.f1(mm[1])}%/${Metrics.f1(mm[2])}% (${Metrics.f1(mm[3])}%)`, color: rateColor(+mm[3]) } : { text: String(s2) }; };
+        const parse = s2 => { const mm = String(s2).match(/([\d.]+)%\s*\/\s*([\d.]+)%\s*\((?:([\d.]+)%|-)\)/); if (mm && +mm[1] <= 0 && +mm[2] <= 0) return { text: "-", color: CLR.SUB };   // 계획 전 (화면과 같게)
+          const rt = mm ? Metrics.savedRate(mm[3], mm[1], mm[2]) : null;
+          return mm ? { text: `${Metrics.f1(mm[1])}%/${Metrics.f1(mm[2])}% (${Metrics.rateText(rt)})`, color: rateColor(rt) } : { text: String(s2) }; };
         return g.rows.map(r => [r[0], { text: r[1], bold: true }].concat(r.slice(2).map(parse)));
       };
       const SRH = ExecDeck.rowMin(TYPO.CAP) + 0.03, SHEAD = ExecDeck.rowMin(TYPO.TH) + ExecDeck.lineH(TYPO.TH);

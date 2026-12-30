@@ -1,6 +1,6 @@
 // =============================================================================
 // 지표 계산 (화면 · 보고서가 같은 기준으로 세도록 한 곳에) — 화면 코드에서 비율 · 건수 기준을 새로 만들지 않는다
-//  - 달성률 = 실적 / 계획 (계획 0 이면 100, 계획 · 실적 모두 0 이면 "아직 계획 전")
+//  - 달성률 = 실적 / 계획 (계획 0 이면 견줄 것이 없어 null — 글자로는 「-」)
 //  - 요구사항: 삭제 제외, 완료 = "완료"
 //  - VOC: 삭제 제외, 끝남 = "완료", 대기 = "대기" · "보류" · 빈 값
 //    판정(judge) · 단계(stage) · 심각도(severity) 목록과 단계 자동 지정 · 결함 집계도 여기
@@ -11,13 +11,17 @@
 var Metrics = {
   _round(v, digits) { const f = Math.pow(10, digits || 0); return Math.round(v * f) / f; },
 
-  // 달성률 (%): 계획이 0 이면 100
-  //  비율은 소수 첫째 자리까지 (화면 · 보고서 공통, 글자로는 f1)
+  // 달성률 (%): 계획이 0 이면 null (2026-12-30 사용자 — 100% 가 아니라 「-」, 판정은 정상)
+  //  비율은 소수 첫째 자리까지 (화면 · 보고서 공통, 글자로는 rateText)
   RATE_AXIS: 130,   // S-커브의 달성률 축 끝(%) — 넘으면 막대는 여기서 멈추고 숫자만 실제 값 (2026-12-30 사용자)
   achv(plan, actual, digits = 1) {
     const p = parseFloat(plan) || 0, a = parseFloat(actual) || 0;
-    return p > 0 ? this._round(a / p * 100, digits) : 100;
+    return p > 0 ? this._round(a / p * 100, digits) : null;
   },
+  // 저장한 보고서의 달성률: 적힌 값 그대로, 계획이 0 이면 null (예전 보고서에는 100 으로 적혀 있음)
+  savedRate(saved, plan, actual) { const v = this.achv(plan, actual); return v === null ? null : parseFloat(saved) || v; },
+  // 달성률을 보이는 글자 — 화면 · 보고서가 모두 이것만
+  rateText(rate) { return rate === null || rate === undefined ? "-" : `${this.f1(rate)}%`; },
   // 달성률 판정 기준(%) — 정상 ok 이상 · 주의 warn 이상 · 그 아래 지연. 화면 · 주간보고 · PPT · 종합보고서가 모두 이것만 읽음
   //  프로젝트 설정 projectConfig.rateRule, 작성 완료한 보고서는 그때의 기준(스냅샷 rateRule)
   RATE_RULE: { ok: 90, warn: 80 },
@@ -26,8 +30,9 @@ var Metrics = {
     return this.rateRuleOk(ok, warn) ? { ok, warn } : Object.assign({}, this.RATE_RULE);
   },
   rateRuleOk(ok, warn) { return ok <= 100 && warn >= 1 && warn < ok; },
-  // → "ok" · "warn" · "bad"
+  // → "ok" · "warn" · "bad" (계획 전 = null 은 "ok")
   rateLevel(rate, rule) {
+    if (rate === null) return "ok";
     const r = rule || this.rateRule(typeof projectConfig !== "undefined" ? projectConfig : null), v = parseFloat(rate) || 0;
     return v >= r.ok ? "ok" : v >= r.warn ? "warn" : "bad";
   },
