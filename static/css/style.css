@@ -323,10 +323,10 @@ header {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
-  background: var(--card);
+  background: var(--banner-bg);
   padding: 8px 14px;
   border-radius: 6px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--banner-line);
 }
 .sub-title { font-size: var(--fs-base); font-weight: bold; color: var(--text); }
 .current-date-badge {

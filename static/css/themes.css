@@ -27,7 +27,7 @@
   --violet-50: #F5F3FF; --violet-600: #7C3AED; --violet-700: #6D28D9; --violet-900: #4C1D95;
   --gold: #C9A227; --gold-strong: #E0A800;
   --brand-excel: #1D6F42; --brand-word: #2B579A;
-  --grid-dark-th: #282D36; --grid-dark-th-line: #3E4451; --grid-dark-line: #333945; --grid-dark-hover: #222731;
+
   /* 기본값 — 테마가 따로 정하면 아래 테마 블록의 값 */
   --notice-info: var(--blue-700); --notice-warn: #C2410C; --notice-error: var(--red-700); --notice-error-bg: var(--red-50);
   --notice-error-line: var(--red-200); --hero-bg-from: #1e3a8a;
@@ -49,7 +49,7 @@
 [data-theme="dark"] .btn-xs-child { background: rgba(59,130,246,0.18); color: #93c5fd; border-color: rgba(59,130,246,0.45); }
 [data-theme="dark"] .btn-xs-sibling { background: rgba(34,197,94,0.16); color: #86efac; border-color: rgba(34,197,94,0.4); }
 [data-theme="dark"] .current-date-badge { background: rgba(56,189,248,0.12); color: #bae6fd; border-color: rgba(56,189,248,0.35); }
-[data-theme="dark"] .matrix-total-row, [data-theme="dark"] .matrix-total-row td, [data-theme="dark"] td.col-total { background: #0f172a; color: var(--text); }
+[data-theme="dark"] .matrix-total-row, [data-theme="dark"] .matrix-total-row td, [data-theme="dark"] td.col-total { background: var(--chip); color: var(--text); }
 [data-theme="dark"] .step-card { background: var(--bg); color: var(--text); }
 [data-theme="dark"] .todo-filter.active { color: #0b1120; }
 [data-theme="dark"] .todo-due.near, [data-theme="dark"] .todo-due.today, [data-theme="dark"] .due-tag.near { background: rgba(245,158,11,0.18); color: #fcd34d; }
@@ -101,7 +101,7 @@
 [data-theme="light"] .card, [data-theme="light"] .kpi-card { background: var(--card); border-color: var(--line); }
 [data-theme="light"] .btn-primary, [data-theme="light"] .btn[data-btn="save"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
 [data-theme="light"] .g-header .global-report-date-box .day-of-week-tag { color: var(--text); background: var(--chip); }
-[data-theme="dark"] header.g-header { background: var(--card); color: var(--text); border-bottom: 1px solid var(--line); }
+[data-theme="dark"] header.g-header { background: var(--header-bg); color: var(--text); border-bottom: 1px solid var(--line); }
 [data-theme="dark"] .g-header .g-ver { background: var(--chip); color: var(--text-sub); }
 [data-theme="dark"] .header-project-select,
 [data-theme="dark"] .global-report-date-box input[type="date"],
@@ -110,7 +110,7 @@
 [data-theme="dark"] .g-search kbd { background: var(--chip); color: var(--text-sub); }
 [data-theme="dark"] .g-icon-btn { background: var(--bg-sub); color: var(--text); }
 [data-theme="dark"] .g-icon-btn:hover, [data-theme="dark"] .g-search:hover { background: var(--border-strong); }
-[data-theme="dark"] .g-nav { background: var(--card); border-bottom-color: var(--line); }
+[data-theme="dark"] .g-nav { background: var(--header-bg); border-bottom-color: var(--line); }
 [data-theme="dark"] .g-group { color: var(--muted); }
 [data-theme="dark"] .g-group:hover { background: var(--bg-sub); color: #F1F5F9; box-shadow: none; }
 [data-theme="dark"] .g-subs { background: transparent; gap: 4px; }
@@ -120,8 +120,8 @@
 [data-theme="dark"] .g-side-item { color: var(--text-sub); }
 [data-theme="dark"] .g-side-item:hover { background: var(--bg-sub); }
 [data-theme="dark"] .card, [data-theme="dark"] .kpi-card { background: var(--card); border-color: var(--line); color: var(--text); }
-[data-theme="dark"] th { background: #282D36; color: #F1F5F9; border-color: #3E4451; }   /* 표 머리는 칸보다 한 단계 밝게 */
-[data-theme="dark"] td { border-color: #242932; color: var(--text-sub); }
+[data-theme="dark"] th { background: var(--th-bg); color: var(--text); border-color: var(--line); }   /* 표 머리는 칸보다 한 단계 밝게 */
+[data-theme="dark"] td { border-color: var(--cell-line); color: var(--text-sub); }
 [data-theme="dark"] .g-menu { background: var(--card); border-color: var(--border-strong); color: var(--text); }
 [data-theme="dark"] .g-menu-item:hover { background: var(--bg-sub); }
 [data-theme="dark"] .btn-primary, [data-theme="dark"] .btn[data-btn="save"] { background: #4F6475; border-color: #657D91; color: #F8FAFC; }
@@ -168,6 +168,7 @@
   --c1: #D61F6B; --c2: #2EC4F1; --c3: #E08A00; --c5: #9A9A9A;
   /* SimpleL 만의 이름 */
   --primary-light: #FF6FA8; --accent: #2EC4F1; --header-bg: #121212;
+  --banner-bg: var(--card); --banner-line: var(--line); --cell-line: var(--line);
   --tint-info-text: #B0154F; --tint-ok-text: #0E6B44; --tint-warn-text: #7A5200;
   --chip-text: #121212; --track: #EDEDED;
   --chart-grid: #EDEDED; --chart-axis: #5C5C5C; --chart-label: #2B2B2B; --chart-sub: #9A9A9A;
@@ -295,6 +296,7 @@ body[data-theme="pop"] { background: #FFFDF7; }
   --input-border: #8092AB;
   --primary-light: #4A78A3; --accent: #335C81; --header-bg: #1E293B;
   --hero-bg-from: #1E293B;
+  --banner-bg: #FFFFFF; --banner-line: #E2E6EC; --cell-line: #E2E6EC;
   --tint-info-text: #335C81;
   --chip-text: #334155; --track: #E2E6EC; --th-bg: #F1F5F9;
   --btn-bg: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%); --btn-border: #94A3B8;
@@ -314,32 +316,33 @@ body[data-theme="pop"] { background: #FFFDF7; }
 }
 [data-theme="dark"] {
   /* 제품군 표준 이름 (PM Hub Cost 와 같은 이름 · 값 — 바탕 · 카드만 구분이 조금 더 크게: SimpleL 기준, Cost 가 따름 2026-12-30 사용자) */
-  --bg: #090B0F; --card: #171B24; --sub: #1F2530; --line: #2F3644; --line-strong: #475266;
-  --text: #F0F2F5; --text-sub: #BCC5D3; --muted: #8692A6;
-  --primary: #5899D6; --primary-hover: #70ACE3; --primary-tint: #1B2A3D; --on-primary: #0B121E;
-  --ok: #8FD3B3; --ok-bg: #1B2A24; --warn: #E3C35A; --warn-bg: #2C2618; --bad: #FCA5A5; --bad-bg: #2E1D1F;
-  --chip: #252C38; --focus: rgba(88, 153, 214, 0.42);
-  --c1: #5899D6; --c2: #4474A3; --c3: #D9AE3F; --c5: #64748B;
+  --bg: #161A21; --card: #222833; --sub: #2A313E; --line: #3A4353; --line-strong: #525E73;
+  --text: #F0F2F5; --text-sub: #BCC5D3; --muted: #9CA7B8;
+  --primary: #5FA0DC; --primary-hover: #77B2E8; --primary-tint: #21344D; --on-primary: #0B121E;
+  --ok: #8FD3B3; --ok-bg: #1F362E; --warn: #E3C35A; --warn-bg: #352D1B; --bad: #FCA5A5; --bad-bg: #3B2328;
+  --chip: #313948; --focus: rgba(95, 160, 220, 0.42);
+  --c1: #5FA0DC; --c2: #4474A3; --c3: #D9AE3F; --c5: #64748B;
   /* SimpleL 만의 이름 */
-  --input-border: #66738A;
-  --primary-light: #70ACE3; --accent: #5899D6; --header-bg: #171B24;
-  --hero-bg-from: #171B24;
+  --input-border: #728099;
+  --primary-light: #77B2E8; --accent: #5FA0DC; --header-bg: #0D1016;
+  --hero-bg-from: #0D1016;
+  --banner-bg: #213046; --banner-line: #38506F; --cell-line: #323B4B;
   --tint-info-text: #9CC3EA;
-  --chip-text: #BCC5D3; --track: #2F3644; --th-bg: #1F2530;
-  --btn-bg: linear-gradient(180deg, #272F3D 0%, #202632 100%); --btn-border: #475266;
+  --chip-text: #BCC5D3; --track: #3A4353; --th-bg: #2A313E;
+  --btn-bg: linear-gradient(180deg, #333C4C 0%, #2B3341 100%); --btn-border: #525E73;
   --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  --btn-primary-bg: linear-gradient(180deg, #64A5E0 0%, #4E8EC9 100%); --btn-primary-border: #4481BA;
+  --btn-primary-bg: linear-gradient(180deg, #69ACE6 0%, #5293CF 100%); --btn-primary-border: #4987C2;
   --btn-primary-shadow: 0 1px 3px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.22);
-  --chart-grid: #2F3644; --chart-axis: #8692A6; --chart-label: #BCC5D3; --chart-sub: #64748B;
-  --chart-plan: #8692A6; --chart-actual: #5899D6; --chart-today: #FCA5A5;
+  --chart-grid: #3A4353; --chart-axis: #9CA7B8; --chart-label: #BCC5D3; --chart-sub: #64748B;
+  --chart-plan: #9CA7B8; --chart-actual: #5FA0DC; --chart-today: #FCA5A5;
   --chart-rate-fill: rgba(217, 174, 63, 0.18); --chart-rate-line: #A88A3A; --chart-rate-text: #E3C35A;
 
   --chart-good-text: #8FD3B3; --chart-warn-text: #E3C35A; --chart-bad-text: #FCA5A5;
-  --lvl-1-bg: #1B2A3D; --lvl-1-border: #5899D6; --lvl-1-text: #F0F2F5;
-  --lvl-2-bg: #1A2230; --lvl-2-border: #4474A3; --lvl-2-text: #F0F2F5;
-  --lvl-3-bg: #1F2530; --lvl-3-border: #475266; --lvl-3-text: #E3E7ED;
-  --lvl-4-bg: #1A1F28; --lvl-4-border: #3A4252; --lvl-4-text: #BCC5D3;
-  --lvl-5-bg: #171B24; --lvl-5-border: #2F3644;
+  --lvl-1-bg: #21344C; --lvl-1-border: #5FA0DC; --lvl-1-text: #F0F2F5;
+  --lvl-2-bg: #262F3F; --lvl-2-border: #4E76A1; --lvl-2-text: #F0F2F5;
+  --lvl-3-bg: #242B37; --lvl-3-border: #525E73; --lvl-3-text: #E3E7ED;
+  --lvl-4-bg: #222833; --lvl-4-border: #3A4353; --lvl-4-text: #BCC5D3;
+  --lvl-5-bg: #222833; --lvl-5-border: #3A4353;
 }
 /* =============================================================================
    선택된 메뉴 — 색은 여기 한 곳에만 (tools/check_ui_debt.py 가 다른 곳의 배경 · 글자색 규칙을 막음)
@@ -389,7 +392,10 @@ body[data-theme="pop"] { background: #FFFDF7; }
 }
 
 /* 글자 대비 4.5:1 (tools/tests/contrast_check.js) — 테마마다 밝기가 반대인 곳 */
+[data-theme="dark"] :is(.btn[data-btn="refresh"], .wbs-id-link, .dep-chip-task:not(.is-missing)) { color: var(--tint-info-text); }   /* 단추 · 칩 바탕에서 주 색은 4.5 에 못 미침 */
+[data-theme="dark"] .sub-header-bar.page-head { box-shadow: inset 3px 0 0 var(--primary); }   /* 화면명 배너의 왼쪽 띠 */
+[data-theme="dark"] :is(.gantt-header, .gantt-tree-head) { background: var(--th-bg); }   /* 표 머리와 같은 단계 (맨 위 줄 색은 카드 안에서 검게 파여 보임) */
 [data-theme="dark"] .day-sat { color: var(--blue-300); }
 [data-theme="dark"] .day-sun { color: var(--red-300); }
 [data-theme="dark"] .gantt-tree .gantt-ms-title { color: var(--violet-50); }
-[data-theme="pop"] .btn[data-btn="refresh"], [data-theme="pop"] .wbs-id-link, [data-theme="pop"] .dep-chip-task { color: var(--primary-hover); }
+[data-theme="pop"] .btn[data-btn="refresh"], [data-theme="pop"] .wbs-id-link, [data-theme="pop"] .dep-chip-task:not(.is-missing) { color: var(--primary-hover); }

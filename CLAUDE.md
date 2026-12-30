@@ -190,9 +190,9 @@
 | 화면 이름 | 저장 값 | 성격 |
 |---|---|---|
 | Slate (기본, 예전 화면 이름 Light) | `light` | **SimpleL 기준 색(예전 Urban Slate) — PM Hub Cost 의 Light 가 이것을 따름** (2026-12-29 사용자) · 선 두 단계 · 그라데이션 단추 |
-| Obsidian (예전 화면 이름 Dark) | `dark` | PM Hub Cost 의 Dark 값이 기준 — 바탕 · 카드만 구분을 조금 크게(`--bg #090B0F` · `--card #171B24`, 2026-12-30 사용자 — Cost 가 따름) (명도 4단계 바탕 · 카드 · 보조 칸 · 칩) |
+| Obsidian (예전 화면 이름 Dark) | `dark` | **SimpleL 기준 색 — Cost 가 따름** (2026-12-30 사용자, 0.9.94) · 맨 위 줄 · 메뉴 `--header-bg` 가 가장 어둡고 바탕 → 카드 → 보조 칸 → 칩 순으로 밝아짐 · 화면명 배너만 푸른색(`--banner-bg` + 왼쪽 띠) |
 | Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
-- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). **Light 값은 SimpleL 이 기준**(Cost 가 따라옴 — 아직 안 맞춘 것은 HANDOFF 「사용자에게 알릴 것」), Dark 는 Cost(`prjcost/static/css/themes.css`)와 같은 값 — `--bg` · `--card` (+ 카드 값을 쓰는 `--header-bg` · `--hero-bg-from` · `--lvl-5-bg`)만 SimpleL 기준. 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
+- Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). **Light 값은 SimpleL 이 기준**(Cost 가 따라옴 — 아직 안 맞춘 것은 HANDOFF 「사용자에게 알릴 것」), Dark 도 0.9.94 부터 SimpleL 기준. 화면명 배너 `--banner-bg` · `--banner-line`, 표 칸 선 `--cell-line`. Dark 의 단추 · 칩 위 파란 글자는 `--primary` 가 아니라 `--tint-info-text` (4.5:1). 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
 - 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
 - 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
 - 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).

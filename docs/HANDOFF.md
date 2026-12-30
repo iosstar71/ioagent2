@@ -4,6 +4,7 @@
 고칠 때마다 이 파일의 "지금 상태"와 "다음 할 일"을 같이 고친다.
 
 ## 사용자에게 알릴 것 (새 대화를 시작하면 먼저 사용자에게 말한다 — 끝나면 지움)
+- **PM Hub Cost 의 Dark 색을 SimpleL 0.9.94 에 맞추기** (2026-12-30 사용자 승인 — Cost 는 Cost 세션에서 사용자가 고침): `--bg #161A21` `--card #222833` `--sub #2A313E` `--line #3A4353` `--line-strong #525E73` `--muted #9CA7B8` `--primary #5FA0DC` `--primary-hover #77B2E8` `--primary-tint #21344D` `--ok-bg #1F362E` `--warn-bg #352D1B` `--bad-bg #3B2328` `--chip #313948` `--c1 #5FA0DC` · 맨 위 줄 · 메뉴 `#0D1016` · 화면명 배너 `#213046`(선 `#38506F`, 왼쪽 띠 3px 주 색) · 표 칸 선 `#323B4B` · 입력칸 테두리 `#728099`. 글자 · 정상 · 주의 · 위험 색은 그대로
 - **PM Hub Cost 의 Light 색을 SimpleL 에 맞추기** (2026-12-29 사용자): 1.9.21 때 「SimpleL 색을 Cost 에 맞추고 이름만 Light」로 잘못 알아들어 SimpleL Light 를 Cost 값으로 바꿨었음. 사용자가 원한 것은 **SimpleL 색(예전 Urban Slate)이 기준이고 Cost 가 그것을 따르는 것**. 0.9.83 에서 SimpleL Light 를 되돌림(`themes.css` Light 블록). **Cost(`iosstar71/prjcost`)의 Light 는 아직 예전 값** — 사용자가 Cost 를 고칠 세션을 열 때 이 블록 값을 넘겨줄 것. **Dark 는 Cost 값이 기준으로 확정 (2026-12-30 사용자) — 바탕 · 카드 구분만 조금 크게: SimpleL `--bg #090B0F` · `--card #171B24` (`--header-bg` · `--hero-bg-from` · `--lvl-5-bg` 도 카드 값, 0.9.87). Cost 의 Dark 도 이 두 값으로 맞출 것** (prjcost 는 이 세션에서 고치지 않음)
 
 ## 지금 상태
@@ -149,7 +150,7 @@
 - Pop 의 `--ok` · `--warn` · `--bad` 는 Pop 의 성공 · 주의 · 위험 색(#0E7A4E · #B26B00 · #D62828) — Pop 은 Cost 에 없는 테마라 화면 그대로
 - **뜻 · 값이 달라 묶지 않은 것** (억지로 묶으면 화면이 바뀜 — 바꿀지는 사용자가 정할 일):
   - `--primary-light` ↔ `--primary-hover`: Light 에서 반대 (SimpleL #255D96 더 밝음, Cost #173E68 더 어두움)
-  - `--tint-info-text` ↔ `--primary`: Dark 에서 다름 (#9CC3EA · #5899D6)
+  - `--tint-info-text` ↔ `--primary`: Dark 에서 다름 (#9CC3EA · #5FA0DC)
   - `--chart-*`(계획 · 실적 · 오늘 등 역할) ↔ `--c1` … `--c5`(계열 순서): 역할이 다름
   - `--chart-band-bad` ↔ `--bad-bg`: Dark 에서 다름 (반투명 · 불투명)
   - `--input-border` · `--th-bg` · `--btn-*` · `--lvl-*` · `--header-bg` · `--accent`: 표준 목록에 없음 (Cost 는 `--inp-border` · `--btn-*` 를 따로 둠)
@@ -206,6 +207,7 @@
   - Dark: Cost 값 기준 확정, 바탕 `#090B0F` · 카드 `#171B24` 로 구분만 조금 크게 (대비 1.09 → 1.14, 글자 대비는 그대로 통과)
 - **0.9.90 = 사용자 시험 3건 (2026-12-30 사용자)**: [Workgroup] [프로젝트 가져오기] 연결(저장소 약속 `pickProjectFile`) · [작업 폴더 변경] 숨김 / 메뉴 위치 · 줄 간격은 사람이 고른 것만 기억(`LayoutManager.KEYS`) / 투입 인력 엑셀 붙여넣기(`staffing-grid.js`) · 합계를 달 앞에. 공통 표 모듈에 더한 것 — 항목 하나가 여러 줄인 표(`per`), 표가 스스로 맞추는 붙여넣기(`cfg.paste` · `cfg.grid`), 묶음 칸의 되돌리기(`RowDiff` 달마다), 붙여넣기의 행 권한
 - **0.9.94 = 바깥 재점검 v0.9.92 고침 (2026-12-30 사용자 「추천대로 진행해줘」)**: NEW-01 ~ 05. 보관 프로젝트를 바꾸는 API 는 모두 `permission.require_active` (전수 시험 `test_64` — 새 API 는 읽기 목록에 넣거나 이것을 불러야 통과), 화면은 `ProjectContext.readOnly`. 첨부 `files.require_write` 는 그 자료를 쓸 수 있는 역할만. 보관 프로젝트만 있는 PM 은 본인 확인 뒤 서버가 `archived` 로 알려 줌(`AuthManager._offerArchived`) — 로그인 전 목록에는 이름을 보이지 않음. 운영 안내서는 Workgroup zip 에, 계산 정답표는 배포하지 않음
+  - Obsidian 색(사용자 「메뉴와 배너가 같은 색, 자료 영역이 너무 어둡다」 → 바깥 의견 2-B안 + 조정): 값은 `themes.css` 맨 끝 Dark 블록. 메뉴 ↔ 배너 1.00 → 1.43, 배너 ↔ 카드 1.11, 칸 선은 L1 줄 위에서도 1.12. 받은 안에서 바꾼 것 = 배너를 조금 밝게(카드와 1.02 라 색조로만 구분) · 맨 위 줄과 메뉴는 한 색(그림자 없음) · 칸 선 · 합계 줄 `--chip`. 요구사항 · VOC … 목록만 쓰던 `--grid-dark-*` 는 없앰
   - 하지 않기로 한 것: UI-01(--muted 값) · UI-02(초점 표시는 이미 있음) · UI-03(색 변수 · 「협력사」 · 「과제」 용어 그대로) · RES-01 승인 방식 변경은 PM 권한 그대로. 뒤로 미룸: Task 의 기준선 날짜(`bHist`)를 서버 승인 확인에 넣기(고객 PMO 승인을 실제로 쓸 때) · 첨부 대상 확대
 - **0.9.93 = 상위 일자 · 가중치 점검 (2026-12-30 사용자 「하위 날짜가 모두 없으면 상위도 비우고, 하나라도 있으면 날짜 없는 건 빼고 계산」 · 「가중치가 이상하게 복사됐는데 맞다고 나옴」)**: `WBSEngine.rollup` 이 상위 계획 · 실제 시작을 날짜 있는 하위만으로(없으면 빈칸). Task 가중치 점검 `WBSEngine.scoreIssues`(합 100 · 소요일수와 같음 · 가운데값의 5배 넘음) → 표 · 배지 · [가중치 맞추기] `WbsWeight._scoreHtml` · 붙여넣기 전 `WbsSheetEditor._warnHtml` · 올린 뒤 `scoreNotice`. 값은 저절로 바꾸지 않음(미리 보고 단추로 1.00). 레벨 짐작 줄 `_lvGuess`, 레벨 없는 올리기는 `WbsCols.levelOfId`
 - **0.9.92 = 정답표 · 운영 안내서를 지금 버전으로 (2026-12-30 사용자 「정답표랑 운영안내서 지금 버전으로 고쳐줘」)**: `docs/ops/` 의 세 파일. 문제 자료의 날짜 · 실적 · 가중치는 0.9.58 것 그대로, 확인용 JSON 은 QMS 에 자기 유형(30 · 50 · 20)을 주어 단계 가중치 경고를 없앰. 운영 절차는 실제 Workgroup 배포본으로 다시 해 봄(Linux). 하다가 찾은 오류 — SimpleL 새 PC 에서 [프로젝트 가져오기]를 누를 수 없음 → 안내 줄 단추(`ProjectManager.syncEmptyProjectUi`)

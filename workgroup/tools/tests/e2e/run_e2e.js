@@ -1267,7 +1267,7 @@ async function serverScenarios() {
     // 0.9.92 재점검 NEW-03: 보관 프로젝트뿐인 PM — 로그인 전에는 이름이 안 보이고, 암호가 맞으면 목록에 더해져 한 번 더 눌러 들어옴
     await a.evaluate(pid => ServerBackend.request("/api/admin/users/save", { isNew: true, empNo: "arc_only", name: "보관만", dept: "", sysAdmin: false, projectRoles: { [pid]: { role: "PM", subsystem: "ALL" } } }), newPid);
     const k = await newPage(), arcOpt = () => k.evaluate(pid => ({ has: !!document.querySelector(`#inputLoginProject option[value="${pid}"]`), sel: AuthManager.loginProject(), msg: document.getElementById("lockErrorMessage").textContent }), newPid);
-    await k.waitForSelector("#inputLoginProject option"); await k.waitForTimeout(300);
+    await k.goto(url); await k.waitForSelector("#inputLoginProject option", { state: "attached" }); await k.waitForTimeout(300);
     const arcK0 = await arcOpt(); await login(k, "arc_only", SERVER_PWD); const arcK1 = await arcOpt(); await login(k, "arc_only", SERVER_PWD, newPid); await k.waitForTimeout(500);
     const arcK2 = await k.evaluate(() => ({ pid: ProjectContext.current, ro: ProjectContext.readOnly(), wbs: wbsData.length, bar: document.getElementById("projectArchivedBar").style.display, closed: document.getElementById("securityLockOverlay").style.display === "none" }));
     await k.close(); await a.evaluate(() => ServerBackend.request("/api/admin/users/delete", { empNo: "arc_only" })); const arcEnd = await setPm(false);

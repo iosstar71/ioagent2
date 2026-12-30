@@ -97,9 +97,9 @@
 /* 드롭다운은 고른 값이 다 보이는 폭으로 (칸 폭에 맞춰 잘리던 문제 — 값이 길면 칸이 넓어짐) */
 #reqTable td select, #vocTable td select, #defectTable td select, #patchTable td select, #depTable td select { width: auto; min-width: 100%; }
 /* Dark: 머리 · 칸 · 선을 세 단계 밝기로 — 칸 안 입력이 테두리 없이 그려져 표 전체가 한 색으로 보이던 문제 */
-[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) th { background: var(--grid-dark-th); color: var(--slate-100); border-color: var(--grid-dark-th-line); }
-[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) td { border-color: var(--grid-dark-line); }
-[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) tbody tr:hover td { background: var(--grid-dark-hover); }
+[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) th { background: var(--th-bg); color: var(--text); border-color: var(--line); }
+[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) td { border-color: var(--cell-line); }
+[data-theme="dark"] :is(#reqTable, #vocTable, #defectTable, #patchTable, #depTable) tbody tr:hover td { background: var(--sub); }
 /* 드롭다운 옵션 가독성 보장 (Dark 포함) */
 #reqTable td select option,
 #vocTable td select option,
