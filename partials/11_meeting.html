@@ -21,17 +21,13 @@
       <!-- 서브탭 1: 회의일정 (캘린더 & 일정 목록) -->
       <div id="meeting-panel-schedule" class="meeting-sub-panel u-block">
         <!-- 상단 필터 바 -->
-        <div class="card u-mb-12 u-pad-10-14">
-          <div class="u-flex u-jc-between u-ai-center u-wrap u-gap-10">
-            <div class="u-flex u-ai-center u-gap-12 u-wrap">
-              <span class="lf-slot" data-list-filters="meeting"></span>
-              <div class="filter-item"><span class="filter-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span></div>
-            </div>
-            <div class="u-flex u-ai-center u-gap-8">
-              <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
-              <span class="u-fs-xs u-c-muted">총 등록 회의:</span>
-              <span id="meetingTotalCountBadge" class="brand-badge u-bg-info u-c-on">0건</span>
-            </div>
+        <div class="filter-toolbar">
+          <span class="lf-slot" data-list-filters="meeting"></span>
+          <div class="filter-item"><span class="filter-chips" id="meetingStatusChips" role="group" aria-label="회의 상태 필터"></span></div>
+          <div class="filter-item u-ml-auto">
+            <button class="btn btn-xs" data-btn="excel-down" data-click="MeetingManager.exportScheduleListExcel" title="조회된 회의 일정 목록 엑셀 다운로드">📥 엑셀 다운로드 (회의일정)</button>
+            <span class="u-fs-xs u-c-muted">총 등록 회의:</span>
+            <span id="meetingTotalCountBadge" class="brand-badge u-bg-info u-c-on">0건</span>
           </div>
         </div>
 

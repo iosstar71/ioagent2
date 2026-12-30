@@ -281,8 +281,8 @@ var WbsWeight = {
 
   // ---- S-커브용: 최하위 Task 비중 · 날짜 시점의 계획 · 실적 ----
   // tops: Map(행 → 전체 안 비중) → Map(최하위 행 → 비중), 가중치 비율로 아래로 나눔 (모두 0 이면 같은 비율)
-  leafShares(tops) {
-    const data = wbsData, out = new Map();
+  leafShares(tops, rows) {
+    const data = rows || wbsData, out = new Map();
     const walk = (i, share) => {
       const kids = this.childIdx(data, i);
       if (!kids.length) { out.set(data[i], (out.get(data[i]) || 0) + share); return; }
@@ -293,9 +293,11 @@ var WbsWeight = {
     return out;
   },
   // 프로젝트 전체 S-커브 점: 날짜마다 계획 · 실적(기준일까지) — 대시보드 S-커브와 같은 계산 (보고서 장표용)
-  curve(dates, rep) {
-    const data = wbsData;
-    const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && t.level === 1)));
+  //  sys 를 주면 그 서브시스템만의 곡선 (전체 곡선을 줄이거나 늘려 그리지 않음 — 일정 모양이 서브시스템마다 다름)
+  curve(dates, rep, sys) {
+    const own = sys ? wbsData.filter(t => t && t.system === sys) : wbsData;
+    const data = own.length || !sys ? own : WbsRef.rows.filter(t => t && t.system === sys);   // 담당 밖 서브시스템은 서버가 보낸 요약 행으로
+    const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && (Number(t.level) || 1) === 1)), data);
     const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
     return ds.map((d, i) => ({ date: d, plan: Math.round(plan[i]), actual: d <= rep ? Math.round(act[i]) : null }));
   },

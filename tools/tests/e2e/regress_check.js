@@ -125,6 +125,25 @@ module.exports = async () => {
       if (lbl !== d || opts.join() !== inD.join() || leaves.some(x => !inD.includes(x)) || !req || !added) return { lbl, d, opts, leaves, req, added };
     } finally { Scope.set(was, true); }
   });
+  // 고르기 창: 단추를 눌러도 창이 닫히지 않음 (다시 그린 단추를 「메뉴 밖」으로 보던 오류), 0개는 적용할 수 없음, 접은 것 기억
+  await W("top view picker: opens unfolded with all ticked; clear / domain / fold keep it open; nothing picked cannot be applied", async () => {
+    const was = Scope.list(), all = getAllSubsystemNames(), d = WBSEngine.getSubsystemDomain(all[0]), inD = all.filter(x => WBSEngine.getSubsystemDomain(x) === d);
+    const m = document.getElementById("gScopeMenu"), q = x => m.querySelector(x), hit = x => { const e = [...m.querySelectorAll("[data-gs]")].find(b => b.dataset.gs === x); if (e) e.click(); return !!e && !m.hidden; };
+    const rows = () => m.querySelectorAll(".gs-row").length, out = [];
+    try {
+      Scope.set([], true); ScopePick._setFold([]); m.hidden = true; ScopePick.toggle();
+      out.push(["open", rows() === all.length && m.querySelectorAll(".gs-row input:checked").length === all.length]);
+      out.push(["clear", hit("pickNone") && !m.querySelector("input:checked") && q('[data-click="ScopePick.apply"]').disabled]);
+      out.push(["domain", hit("d:" + d) && ScopePick._draft.length === inD.length && !q('[data-click="ScopePick.apply"]').disabled]);
+      out.push(["one", hit("s:" + inD[0]) && ScopePick._draft.length === inD.length - 1]);
+      out.push(["fold", hit("foldAll") && rows() === 0]);
+      ScopePick.close(); ScopePick.toggle(); out.push(["fold kept", rows() === 0]);
+      ScopePick.search(all[0]); out.push(["search opens", rows() >= 1]); ScopePick.search("");
+      out.push(["all", hit("pickAll") && hit("foldAll") && rows() === all.length]);
+      q('[data-click="ScopePick.apply"]').click(); out.push(["applied", Scope.isAll() && m.hidden]);
+    } finally { ScopePick._setFold([]); ScopePick.close(); Scope.set(was, true); }
+    const bad = out.filter(x => !x[1]).map(x => x[0]); if (bad.length) return { bad };
+  });
   await W("the dashboard counts only the top view and says so; weekly unit and meeting subsystem start from it", async () => {
     const was = Scope.list(), one = getAllSubsystemNames()[1];
     try {
@@ -985,6 +1004,28 @@ module.exports = async () => {
     SaveFolder._clearAllSeen(); [SaveFolder.handle, SaveFolder._loaded] = was; SaveFolder._wsOf = null;
     await (await navigator.storage.getDirectory()).removeEntry("regress", { recursive: true });
   }
+  await T("weekly PPT: each subsystem's S-curve is its own (same as the screen), also one that has not started", () => {
+    // 하나는 아직 시작 전(운영 안정화처럼 뒤에 있는 일정), 나머지는 저마다의 일정
+    const late = [...new Set(wbsData.map(t => t.system))].pop(), rep = projectConfig.reportDate, from = WBSEngine.addDays(rep, 14);
+    wbsData.filter(t => t.system === late).forEach(t => { Object.assign(t, { pStart: from, pEnd: projectConfig.projectEndDate, aProg: 0, aStart: "", aEnd: "" }); });
+    weeklyReportsData = []; rebuildAll();   // 저장한 보고서에는 그때 값이 들어 있음 — 지금 자료끼리 견줌
+    const series = DashboardChart._series, cv = document.createElement("canvas"), c = ExecDeck.collect(ExecDeck.week()), sc = ExecDeck.scurve(c), bad = [];
+    cv.id = "regressCurve"; document.body.appendChild(cv);
+    const ends = WeeklyReportManager.getAllWeeks(), at = c.data.reportDate || rep;
+    try {
+      c.m.subsystemRows.filter(r => wbsData.some(t => t.system === r[1])).forEach(r => {
+        let ui = null; DashboardChart._series = function (o) { const v = series.call(this, o); ui = { v, ends: o.weeks.map(w => DayUtil.iso ? DayUtil.iso(w.end) : w.end.toLocaleDateString("sv")) }; return v; };
+        DashboardChart.renderSCurve("regressCurve", wbsData, at, WeekFmt.wsd(), r[1]);
+        const own = ExecDeck.sysCurve(sc, r[1], r[6], r[7], at);
+        sc.weeks.forEach((w, i) => {
+          const j = ui.ends.indexOf((ends.find(x => x.weekNum === w) || {}).endDate); if (j < 0) return;
+          if (Math.abs(own.plan[i] - ui.v.planCurve[j]) > 1 || (own.actual[i] === null) !== (ui.v.actualCurve[j] === null) || Math.abs(own.actual[i] - ui.v.actualCurve[j]) > 1) bad.push([r[1], w, own.plan[i], ui.v.planCurve[j], own.actual[i], ui.v.actualCurve[j]]);
+        });
+        if (r[1] === late && (Math.max(...own.plan) !== 100 || own.plan[sc.last] !== 0)) bad.push([late, "flat", own.plan[sc.last], Math.max(...own.plan)]);
+      });
+    } finally { DashboardChart._series = series; cv.remove(); }
+    if (bad.length) return { n: bad.length, first: bad.slice(0, 9), rep: sc.repIndex, last: sc.last };
+  });
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   rebuildAll(); await save(); await wait(200);
   return out;

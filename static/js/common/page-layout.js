@@ -112,6 +112,7 @@ var PageHead = {
       if (scope) { bar.title = "저장 범위: " + scope.textContent.replace(/^🗂️\s*/, ""); scope.classList.add("u-hidden"); }
       actions.appendChild(bar);
     }
+    if (typeof LockManager === "object") LockManager.injectBar(pane);   // [Workgroup] 체크아웃 표시 (브라우저에도 LockManager 함수가 있어 object 로 확인)
     I18N.translateTree(head);
   },
 

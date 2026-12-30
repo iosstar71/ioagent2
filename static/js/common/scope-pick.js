@@ -87,7 +87,8 @@ var ScopePick = {
     const m = document.getElementById("gScopeMenu");
     if (!m.hidden) return this.close();
     GShell.closeMenus();
-    this._draft = Scope.list();
+    const seen = this.shown(), sel = Scope.list().filter(x => seen.includes(x));
+    this._draft = sel.length ? sel : seen;   // 전체 = 모두 체크한 모양 (0개는 「하나 이상 고르세요」)
     this._q = "";
     m.hidden = false;
     this.render();
@@ -102,18 +103,34 @@ var ScopePick = {
     this._draft = this._on(sys) ? this._draft.filter(x => x !== sys) : this._draft.concat([sys]);
     this.render();
   },
-  // 도메인 줄: 그 도메인 전체를 고르거나 뺌
+  // 고를 수 있는 서브시스템 (담당만 보는 역할은 담당만)
+  shown() { return Permission.seesAll() ? getAllSubsystemNames() : Scope.mine(); },
+  // 도메인별 묶음 [이름, 서브시스템들] — 내 담당을 앞에
+  groups() {
+    const mine = Scope.mine(), by = new Map(getProjectDomains().map(d => [d, []]));
+    this.shown().forEach(x => { const d = WBSEngine.getSubsystemDomain(x); if (!by.has(d)) by.set(d, []); by.get(d).push(x); });
+    return [...by].filter(g => g[1].length).map(([d, subs]) => [d, subs.filter(x => mine.includes(x)).concat(subs.filter(x => !mine.includes(x)))]);
+  },
+  // 도메인 체크 칸: 그 도메인 전체를 고르거나 뺌
   pickDomain(d) {
-    const subs = getAllSubsystemNames().filter(x => WBSEngine.getSubsystemDomain(x) === d);
-    const on = subs.every(x => this._on(x));
+    const subs = (this.groups().find(g => g[0] === d) || [d, []])[1], on = subs.every(x => this._on(x));
     this._draft = on ? this._draft.filter(x => !subs.includes(x)) : [...new Set(this._draft.concat(subs))];
     this.render();
   },
-  pickAll() { this._draft = []; this.render(); },
+  pickAll() { this._draft = this.shown(); this.render(); },
+  pickNone() { this._draft = []; this.render(); },
   pickMine() { this._draft = Scope.mine(); this.render(); },
-  pickClear(sys) { this._draft = this._draft.filter(x => x !== sys); this.render(); },
+  // 접은 도메인 (멤버 · 프로젝트마다 기억 — 처음에는 모두 펼침)
+  _foldKey() { return Scope._key() + "::FOLD"; },
+  folded() {
+    try { const v = JSON.parse(AppStore.getItem(this._foldKey()) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }   // debt-ok: 화면 설정 읽기 — 깨졌으면 모두 펼침
+  },
+  _setFold(v) { AppStore.setItem(this._foldKey(), JSON.stringify(v)); this.render(); },
+  fold(d) { const f = this.folded(); this._setFold(f.includes(d) ? f.filter(x => x !== d) : f.concat([d])); },
+  // 하나라도 펼쳐져 있으면 모두 접고, 모두 접혀 있으면 모두 펼침
+  foldAll() { const doms = this.groups().map(g => g[0]), f = this.folded(); this._setFold(doms.every(d => f.includes(d)) ? [] : doms); },
   search(v) { this._q = String(v || "").trim().toLowerCase(); this.render(true); },
-  apply() { Scope.set(this._draft); this.close(); },
+  apply() { if (!this._draft.length) return; Scope.set(this._draft); this.close(); },
   _hit(x) {
     if (!this._q) return true;
     const m = (subsystemsMeta || []).find(s => s.name === x) || {};
@@ -122,62 +139,45 @@ var ScopePick = {
 
 };
 
-// 창 그리기 — 왼쪽 도메인, 오른쪽 선택 · 내 담당(수정) · 참조(조회만, 도메인별 접음)
+// 창 그리기 — 도메인마다 한 묶음 (체크 칸 = 도메인 전체, 화살표 = 접기 · 펼치기)
 Object.assign(ScopePick, {
   render(bodyOnly) {
     const m = document.getElementById("gScopeMenu");
     if (!m || m.hidden) return;
-    const all = getAllSubsystemNames(), mine = Scope.mine(), lk = this.locks();
-    const mineAll = mine.length === all.length, canSee = Permission.seesAll();
-    const body = `<div class="gs-doms">${this._domsHtml(all)}</div><div class="gs-main">${this._selHtml()}`
-      + (mineAll ? "" : this._groupHtml(I18N.t("내 담당 (수정)"), mine.filter(x => this._hit(x)), lk, true))
-      + (canSee || mineAll ? this._refHtml(all.filter(x => mineAll || !mine.includes(x)), lk, mineAll) : "")
-      + `</div>`;
-    if (bodyOnly && m.querySelector(".gs-body")) { m.querySelector(".gs-body").innerHTML = body; return this._done(m); }
-    const outAll = lk && this._draft.filter(x => Permission.canWriteSubsystem(x) && !lk.holder(x)).length;
-    m.innerHTML = `<div class="gs-head"><input type="text" class="gs-search" value="${escapeAttr(this._q)}" placeholder="${escapeAttr(I18N.t("서브시스템 · 코드 · 담당 PM 찾기"))}" data-input="ScopePick.search" data-input-args='["$value"]'>`
-      + `<button type="button" class="btn btn-xs" data-click="ScopePick.pickAll">${escapeHtml(I18N.t("전체"))}</button>`
-      + (mineAll ? "" : `<button type="button" class="btn btn-xs" data-click="ScopePick.pickMine">${escapeHtml(I18N.t("내 담당"))}</button>`) + `</div>`
-      + `<div class="gs-body">${body}</div>`
-      + `<div class="gs-foot">${outAll ? `<button type="button" class="btn btn-xs" data-btn="save" data-click="ScopePick.checkoutPicked">🔒 ${escapeHtml(I18N.tf("선택한 내 담당 모두 체크아웃 ({n})", { n: outAll }))}</button>` : ""}`
-      + `<span class="u-flex1"></span><button type="button" class="btn btn-xs" data-btn="cancel" data-click="ScopePick.close">${escapeHtml(I18N.t("닫기"))}</button>`
-      + `<button type="button" class="btn btn-xs" data-btn="primary" data-click="ScopePick.apply">${escapeHtml(I18N.t("적용"))}</button></div>`;
-    this._done(m);
+    const old = m.querySelector(".gs-body"), top = old ? old.scrollTop : 0, on = document.activeElement, at = on && m.contains(on) ? on.dataset.gs : "";
+    const t = x => escapeHtml(I18N.t(x)), btn = (fn, x) => `<button type="button" class="btn btn-xs" data-gs="${fn}" data-click="ScopePick.${fn}">${t(x)}</button>`;
+    const groups = this.groups(), mine = Scope.mine(), mineAll = mine.length === getAllSubsystemNames().length, lk = this.locks(), folded = this.folded();
+    const body = groups.map(([d, subs]) => this._groupHtml(d, subs, lk, mineAll ? null : mine, folded.includes(d) && !this._q)).join("")
+      || `<div class="u-c-muted u-p-15">${t("서브시스템이 없습니다.")}</div>`;
+    if (bodyOnly && old) old.innerHTML = body;
+    else {
+      const n = this._draft.length, total = this.shown().length, outAll = lk && n < total && this._draft.filter(x => Permission.canWriteSubsystem(x) && !lk.holder(x)).length;
+      m.innerHTML = `<div class="gs-head"><input type="text" class="gs-search" data-gs="q" value="${escapeAttr(this._q)}" placeholder="${escapeAttr(I18N.t("서브시스템 · 코드 · 담당 PM 찾기"))}" data-input="ScopePick.search" data-input-args='["$value"]'></div>`
+        + `<div class="gs-tools">${btn("pickAll", "전체 선택")}${btn("pickNone", "전체 해제")}${mineAll ? "" : btn("pickMine", "내 담당만")}<span class="u-flex1"></span>${btn("foldAll", groups.every(g => folded.includes(g[0])) ? "모두 펼치기" : "모두 접기")}</div>`
+        + `<div class="gs-body">${body}</div>`
+        + `<div class="gs-foot"><span class="gs-count${n ? "" : " none"}">${escapeHtml(!n ? I18N.t("하나 이상 고르세요") : n === total ? I18N.tf("전체 {n}개", { n }) : I18N.tf("선택 {n} / {t}개", { n, t: total }))}</span>`
+        + (outAll ? `<button type="button" class="btn btn-xs" data-btn="save" data-click="ScopePick.checkoutPicked">🔒 ${escapeHtml(I18N.tf("선택한 내 담당 모두 체크아웃 ({n})", { n: outAll }))}</button>` : "")
+        + `<span class="u-flex1"></span><button type="button" class="btn btn-xs" data-btn="cancel" data-click="ScopePick.close">${t("닫기")}</button>`
+        + `<button type="button" class="btn btn-primary btn-xs" data-click="ScopePick.apply"${n ? "" : " disabled"}>${t("적용")}</button></div>`;
+    }
+    m.querySelectorAll("[data-part]").forEach(c => { c.indeterminate = true; });   // 일부만 고른 도메인 (–)
+    m.querySelector(".gs-body").scrollTop = top;
+    const again = at && !bodyOnly && [...m.querySelectorAll("[data-gs]")].find(e => e.dataset.gs === at);   // 다시 그려도 자판 위치 그대로
+    if (again) again.focus();
+    if (Icons.apply) Icons.apply(m);
+    I18N.translateTree(m);
   },
-  _done(m) { if (Icons.apply) Icons.apply(m); I18N.translateTree(m); },
-  _domsHtml(all) {
-    const head = `<button type="button" class="gs-dom${this._draft.length ? "" : " on"}" data-click="ScopePick.pickAll">${escapeHtml(I18N.t("전체"))} <small>${all.length}</small></button>`;
-    return head + getProjectDomains().map(d => {
-      const subs = all.filter(x => WBSEngine.getSubsystemDomain(x) === d), n = subs.filter(x => this._on(x)).length;
-      if (!subs.length) return "";
-      return `<button type="button" class="gs-dom${n === subs.length ? " on" : n ? " part" : ""}" data-click="ScopePick.pickDomain" data-click-args="${UiEvents.args(d)}">`
-        + `<span data-i18n-skip="text">${escapeHtml(d)}</span> <small>${n ? n + "/" : ""}${subs.length}</small></button>`;
-    }).join("");
-  },
-  _selHtml() {
-    const chips = this._draft.map(x => `<span class="gs-chip"><span data-i18n-skip="text">${escapeHtml(x)}</span>`
-      + ButtonStandard.takeOff("ScopePick.pickClear", [x], I18N.t("빼기")) + `</span>`).join("");
-    return `<div class="gs-title">${escapeHtml(I18N.tf("선택 ({n})", { n: this._draft.length }))}</div>`
-      + `<div class="gs-chips">${chips || `<span class="u-c-muted">${escapeHtml(I18N.t("고르지 않으면 전체를 봅니다"))}</span>`}</div>`;
-  },
-  _groupHtml(title, names, lk, edit) {
-    if (!names.length) return "";
-    return `<div class="gs-title">${escapeHtml(title)}</div>` + names.map(x => this._rowHtml(x, lk, edit)).join("");
-  },
-  // 참조 · 전체: 도메인별로 접음 (찾을 때 · 고른 것이 있으면 펼침)
-  _refHtml(names, lk, mineAll) {
-    const list = names.filter(x => this._hit(x));
+  _groupHtml(d, subs, lk, mine, fold) {
+    const list = subs.filter(x => this._hit(x)), n = subs.filter(x => this._on(x)).length;
     if (!list.length) return "";
-    const groups = getProjectDomains().map(d => [d, list.filter(x => WBSEngine.getSubsystemDomain(x) === d)]).filter(g => g[1].length);
-    return `<div class="gs-title">${escapeHtml(I18N.t(mineAll ? "서브시스템 (도메인별)" : "참조 (조회만)"))}</div>` + groups.map(([d, subs]) => {
-      const open = this._q || subs.some(x => this._on(x));
-      return `<details class="gs-grp"${open ? " open" : ""}><summary><span data-i18n-skip="text">${escapeHtml(d)}</span> <small>${subs.length}</small></summary>`
-        + subs.map(x => this._rowHtml(x, lk, mineAll)).join("") + `</details>`;
-    }).join("");
+    return `<div class="gs-grp"><div class="gs-grp-head"><label><input type="checkbox" data-gs="${escapeAttr("d:" + d)}"${n === subs.length ? " checked" : n ? " data-part" : ""} data-change="ScopePick.pickDomain" data-change-args="${UiEvents.args(d)}">`
+      + `<span data-i18n-skip="text">${escapeHtml(d)}</span> <small>${n} / ${subs.length}</small></label>`
+      + `<button type="button" class="gs-fold" data-gs="${escapeAttr("f:" + d)}" data-click="ScopePick.fold" data-click-args="${UiEvents.args(d)}" aria-expanded="${!fold}" title="${escapeAttr(I18N.t(fold ? "펼치기" : "접기"))}">${fold ? "▾" : "▴"}</button></div>`
+      + (fold ? "" : `<div class="gs-rows">${list.map(x => this._rowHtml(x, lk, !mine || mine.includes(x), !!mine)).join("")}</div>`) + `</div>`;
   },
-  _rowHtml(x, lk, edit) {
-    return `<div class="gs-row"><label><input type="checkbox"${this._on(x) ? " checked" : ""} data-change="ScopePick.pick" data-change-args="${UiEvents.args(x)}">`
-      + ` <span data-i18n-skip="text">${escapeHtml(x)}</span></label>${lk ? this._lockHtml(x, lk, edit) : ""}</div>`;
+  _rowHtml(x, lk, edit, mark) {
+    return `<div class="gs-row"><label title="${escapeAttr(x)}"><input type="checkbox" data-gs="${escapeAttr("s:" + x)}"${this._on(x) ? " checked" : ""} data-change="ScopePick.pick" data-change-args="${UiEvents.args(x)}">`
+      + `<span data-i18n-skip="text">${escapeHtml(x)}</span>${edit && mark ? `<em class="gs-mine">${escapeHtml(I18N.t("내 담당"))}</em>` : ""}</label>${lk ? this._lockHtml(x, lk, edit) : ""}</div>`;
   },
   // 체크아웃 상태: 내 담당 = [체크아웃] / [체크인], 참조 = 편집 중인 사람만 (단추 없음)
   _lockHtml(x, lk, edit) {
@@ -193,7 +193,7 @@ Object.assign(ScopePick, {
     const lk = this.locks();
     if (!lk) return;
     await lk.checkout(sys);
-    if (lk.mine(sys)) { if (!this._on(sys) && this._draft.length) this._draft.push(sys); Scope.include(sys); }
+    if (lk.mine(sys)) { if (!this._on(sys)) this._draft.push(sys); Scope.include(sys); }
     this.paint(); this.render();
   },
   async checkoutPicked() {

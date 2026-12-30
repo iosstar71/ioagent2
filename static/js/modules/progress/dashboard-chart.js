@@ -88,6 +88,11 @@ const DashboardChart = {
     ctx.fillText("150%", pad.left + w + 6, pad.top + 4);
     ctx.fillText("100%", pad.left + w + 6, pad.top + h - (h * (100 / 150)) + 3);
     ctx.fillText("0%", pad.left + w + 6, pad.top + h + 3);
+    // 축 이름 — 맨 위가 왼쪽은 100%, 오른쪽은 150% 라서 이름이 없으면 계획이 150% 로 읽힘
+    ctx.fillText(I18N.t("달성률"), pad.left + w + 6, pad.top - 10);
+    ctx.fillStyle = C.axis;
+    ctx.textAlign = "right";
+    ctx.fillText(I18N.t("진척률"), pad.left - 6, pad.top - 10);
   },
 
   // 달성률 막대

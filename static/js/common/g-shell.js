@@ -62,7 +62,7 @@ var GShell = {
     const bar = document.querySelector(".tab-bar");
     if (bar) new MutationObserver(() => this.refresh()).observe(bar, { attributes: true, subtree: true, attributeFilter: ["style", "class"] });
     document.addEventListener("click", e => {
-      if (!e.target.closest(".g-menu-wrap")) this.closeMenus();
+      if (!e.composedPath().some(x => x.classList && x.classList.contains("g-menu-wrap"))) this.closeMenus();   // 누른 단추가 다시 그려져 문서에서 빠졌어도 메뉴 안을 누른 것으로
     });
     document.addEventListener("keydown", e => this.onKey(e));
     const a = document.querySelector(".tab-pane.active");

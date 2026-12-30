@@ -1473,12 +1473,22 @@ async function lockScenarios() {
     const showW1 = p => p.evaluate(() => { GShell.go("tab-wbs"); const f = document.getElementById("wbsSubsystemFilter"); f.value = "W1"; f.dispatchEvent(new Event("change", { bubbles: true })); LockManager.render(); });
     await showW1(A); await showW1(B);
     const free = await A.evaluate(() => document.querySelector("#tab-wbs .lk-bar").dataset.state);
-    await A.click('#tab-wbs .lk-bar [data-click="LockManager.checkout"]'); await A.waitForTimeout(1200);
+    // ▾ 메뉴의 「체크아웃 (멤버 입력도 잠금)」 → 실제로 잠김 (예전 체크 칸은 누르자마자 풀렸음)
+    await A.click("#tab-wbs .lk-bar .drop-menu-btn"); await A.click("#tab-wbs .lk-bar .drop-menu-item >> nth=0"); await A.waitForTimeout(1000);
+    const strictOn = await A.evaluate(() => { const h = LockManager.holder("W1"); return !!h && !!h.strict; });
+    await A.click("#tab-wbs .lk-bar .lk-main"); await A.waitForTimeout(1000);
+    check("Workgroup: check-out that also locks member entries really locks them, then checks in", strictOn && await A.evaluate(() => !LockManager.holder("W1")));
+    await A.click('#tab-wbs .lk-bar .lk-main'); await A.waitForTimeout(1200);
     const aState = await A.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, badge: document.getElementById("lkBadge").textContent }));
     await B.evaluate(() => LockManager.refresh(true)); await B.waitForTimeout(600);
     const bState = await B.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, ro: document.getElementById("tab-wbs").classList.contains("lk-readonly"), text: document.querySelector("#tab-wbs .lk-bar").textContent }));
     check("Workgroup: A checks out W1 (free → mine, header badge); B sees '편집 중' and the W1 screen is read-only",
       free === "free" && aState.st === "mine" && aState.badge.includes("W1") && bState.st === "other" && bState.ro && bState.text.includes("가작업"), JSON.stringify({ free, aState, bState }));
+    // 배너의 체크아웃 표시: 체크아웃이 없는 화면은 「체크아웃 없이 저장」, 다시 그리는 화면(패치 · 외부 의존)에도 남음, 배너 높이는 모두 같음
+    const marks = await A.evaluate(async () => { const o = {}; for (const t of ["tab-voc", "tab-dep", "tab-patch", "tab-meeting", "tab-wbs"]) { GShell.go(t); await new Promise(r => setTimeout(r, 150)); const p = document.getElementById(t), b = p.querySelectorAll(".page-head .lk-bar");
+      o[t] = [b.length, b[0] && b[0].dataset.state, p.querySelector(".page-head").offsetHeight].join(); } return o; });
+    check("Workgroup: every list banner shows the check-out mark (free screens say so) at one height",
+      ["tab-voc", "tab-dep", "tab-patch", "tab-meeting"].every(t => marks[t] === "1,none,48") && marks["tab-wbs"] === "1,mine,48", JSON.stringify(marks));
     // 맨 위 조회 범위 창: 내 체크아웃 수(🔒), 남이 잡은 서브시스템은 「누가 편집 중」만 (단추 없음), 열 때 한 번 새로 받음
     const pick = await B.evaluate(async () => { ScopePick.toggle(); await new Promise(r => setTimeout(r, 700));
       const row = [...document.querySelectorAll("#gScopeMenu .gs-row")].find(r => r.textContent.includes("W1")); const o = { text: row ? row.textContent : "", btn: row ? row.querySelectorAll("button").length : -1 }; ScopePick.close(); return o; });

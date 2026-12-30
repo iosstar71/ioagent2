@@ -615,7 +615,7 @@ header {
 }
 /* 상태 버튼은 늘 둘째 줄 (필터 = 첫 줄) — 창 너비에 따라 자리가 바뀌지 않게. 줄 바꿈 칸(::after)이 빈 줄 간격을 만들지 않도록 줄 간격은 칸 위아래 여백으로 */
 .filter-toolbar:has(> .filter-item > .filter-chips) { row-gap: 0; padding-block: 3px; }
-.filter-toolbar:has(> .filter-item > .filter-chips) > * { margin-block: 4px; }
+.filter-toolbar:has(> .filter-item > .filter-chips) > *, .filter-toolbar:has(> .filter-item > .filter-chips) > .lf-slot > * { margin-block: 4px; }   /* .lf-slot 은 상자가 없어(contents) 안의 칸에 */
 .filter-toolbar:has(> .filter-item > .filter-chips)::after { content: ""; flex-basis: 100%; order: 1; height: 0; }
 .filter-toolbar > .filter-item:has(> .filter-chips), .filter-toolbar > .filter-item:has(> .filter-chips) ~ * { order: 2; }
 .feed-channel-chip.active {

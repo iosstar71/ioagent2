@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>IOSTAR-PM SimpleL v0.9.95 — 사용자 매뉴얼</title>
+  <title>IOSTAR-PM SimpleL v0.9.96 — 사용자 매뉴얼</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUjKj0mLEMbJjEAAAAnNlEAAH8jKj0jHTAvSW+0VvwE/P4jKj0vxvtIM3IiKDwnLUHBU/4bZHhOpfhtRqytTPQbXG4G0tsP5PQjKjwmLUE3OGMvl8lYN4ZmOpiJd/cdSFsKydYhXXhzPKmKSc6EXNa0Zf8UnK8byfAQ1uskJDwoKEMlLUAkMDwoNUNDg8Z1Xs1hd9V1kf1qo/+UaPSHhP+mcv8bHigWc4IUgY4bn8INq7YTvtgiaYEt1f8h7P9RabJMnfBGv/9pbdN0ifmBRL+bSOGUWuMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACsk0ebAAAAgHRSTlP9//8A/wLZ/////5b//y8v//////////+hmP///////////////////xUT0RUT/////////////////////////////////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAALf39SIAAAF0SURBVHjahVPXksIwDJRlh/QeSkIIcMDRO1zv7f8/6ZzAMEkgwZ7xg3fllSUtUCpQavpTyK2pbyYQ8GPmA4GzRcCfcRAEalYuwAmlYlIB6LwIjxlzLtEoxDmjQcGE0mWCSspwokLlwm0q5gSLKQIixmcmqG2ffg9MkgKOB2ltVlcexORClJrOZr3bEib/pN4gNeU+ERFt7dNZfUUuk2U9LcLaR6mhtmBxmn9ZHJ461eSFx9cm3AGS/kDXSZoxUmxgjDBNk/Bdwv4gJHKIqTRrSvW2PmpKmkPYd7QcuNizbs4IGid8MAyivYvo5gkHCceRAHWXq/9aYTqHjmLHSeJis+Il5LsleyRL6CZTxda7ZfzNlme1Mt98rncPbZCi/bbX82SeQaYXw7fuoV0Y9GXZ8rxsPED1hR2Ljsj0MFukfLsxbjfJTwQpHJirI2eUD61xfeyFSZlxJgK3nlFsPSO2nkDH6mXzquPYvInHDfXMHhXVSKB/ASkXCeYmbS8AAAAASUVORK5CYII=">
   <style>
     * { box-sizing: border-box; }
@@ -37,7 +37,7 @@
   <header>
     <div>
       <h1>IOSTAR-PM SimpleL 사용자 매뉴얼</h1>
-      <p>IOSTAR-PM SimpleL v0.9.95 · 서버 없이 이 PC 에서 쓰는 프로젝트 관리</p>
+      <p>IOSTAR-PM SimpleL v0.9.96 · 서버 없이 이 PC 에서 쓰는 프로젝트 관리</p>
     </div>
     <button type="button" class="btn-print" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
   </header>
@@ -75,6 +75,7 @@
 </tbody></table>
 <h3>조회 범위 — 도메인 › 서브시스템</h3>
 <p>맨 위 줄의 범위 단추(처음에는 내 담당, PM · 관리자는 「전체」)에서 볼 도메인 · 서브시스템을 한 번 고르면 모든 화면이 그 범위로 보입니다. 화면마다의 필터는 그 안에서 더 좁힙니다. 주간보고 PPT · 메일 · 종합보고서는 범위와 상관없이 전체로 만듭니다.</p>
+<p>고르는 창은 도메인별로 펼쳐져 있습니다. [전체 선택] · [전체 해제] · [내 담당만] 으로 한꺼번에 고르고, 도메인 이름 앞의 칸을 누르면 그 도메인 전체를 고르거나 뺍니다(「–」 = 일부만 고름). [모두 접기] · 화살표로 접은 것은 다음에 열 때도 그대로입니다. 하나 이상 골라야 [적용] 할 수 있습니다.</p>
 <p><b>기준일</b>은 계획 진척률 · 지연 · 주차를 계산하는 날짜입니다. 오늘이 아닌 날로 바꾸면 그날 기준으로 계산합니다.</p>
 </section>
 
@@ -164,7 +165,7 @@
 </ul>
 <h3>🗓️ 일정 — WBS</h3>
 <ol>
-<li><b>처음 만들기</b>: [서브시스템별 템플릿 추가 · 복사] 로 표준 단계를 넣거나, [엑셀 편집 (WBS)] 창에 쓰던 엑셀을 붙여넣거나, [+ Task 추가] 로 한 줄씩 넣습니다.</li>
+<li><b>처음 만들기</b>: [템플릿 추가] 로 표준 단계를 넣거나 다른 WBS 를 복사하고, [엑셀 편집 (WBS)] 창에 쓰던 엑셀을 붙여넣거나, [+ Task 추가] 로 한 줄씩 넣습니다.</li>
 <li><b>일정 · 담당자 · 가중치 점수</b>는 맨 아래(최하위) Task 에만 넣습니다. 상위의 날짜와 진척률은 하위로 계산되고, 하위에 날짜가 하나도 없으면 상위도 빈칸입니다.</li>
 <li><b>실적</b>: 실제 시작 · 실적(%)을 넣고, 끝나면 100% 와 실제 종료를 넣습니다.</li>
 </ol>
@@ -276,6 +277,7 @@
 
 <section id="release"><h2>최근 바뀐 것</h2>
 <table><thead><tr><th>버전</th><th>내용</th></tr></thead><tbody>
+<tr><td>0.9.96</td><td>조회 범위 고르기 창을 도메인별로 펼쳐 보이고 전체 선택 · 해제를 더함, 필터와 상태 단추 사이 간격을 같게</td></tr>
 <tr><td>0.9.95</td><td>간트에서 실제 일정 보기 · 비교 기준 고르기, 회의 월과 달력이 함께 움직임, 매뉴얼을 지금 화면대로 다시 씀</td></tr>
 <tr><td>0.9.94</td><td>Obsidian 색 다시 맞춤, 투입일이 철수일보다 늦은 날짜는 넣지 않음</td></tr>
 <tr><td>0.9.93</td><td>하위에 날짜가 없으면 상위도 빈칸, 이상한 Task 가중치를 찾아 알림</td></tr>

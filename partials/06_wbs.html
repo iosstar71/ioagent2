@@ -5,12 +5,12 @@
     <div id="tab-wbs" class="tab-pane">
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10">
-          <span class="sub-title">📋 WBS</span><span class="page-head-desc">해야 할 일을 단계별로 나누고 일정 · 담당자 · 실적을 입력합니다.</span>
+          <span class="sub-title">📋 WBS</span><span class="page-head-desc">단계별 할 일 · 일정 · 실적 입력</span>
         </div>
         <div class="u-flex u-gap-6 u-ai-center u-wrap">
           <div class="current-date-badge">기준일: <b class="lbl-current-date">2026-11-04 (수)</b></div>
           <!-- [요구사항 5] 서브시스템별 템플릿 추가 버튼 WBS 탭으로 이동 -->
-          <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open">📋 서브시스템별 템플릿 추가 · 복사</button>
+          <button class="btn btn-primary btn-sm" data-click="WbsTemplate.open" title="서브시스템에 WBS 템플릿을 넣거나 다른 WBS 를 복사합니다">📋 템플릿 추가</button>
           
           <button class="btn btn-sm" data-btn="neutral" data-click="WbsSheetEditor.open" title="서브시스템 하나의 WBS 를 엑셀처럼 삽입 · 삭제 · 복사 · 붙여넣기로 고치고, 미리 정리해 본 뒤 반영합니다">📋 엑셀 편집 (WBS)</button>
           <button class="btn btn-sm" data-btn="excel-down" data-click="DataIO.download" data-click-args='["wbs"]' title="이 화면의 서브시스템 조회 범위 그대로 엑셀로 다운로드합니다">📥 엑셀 다운로드 (WBS)</button>

@@ -133,7 +133,7 @@ Object.assign(ExecDeck.SLIDES, {
   },
   scurve(K) {
     const { c } = K;
-    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, headA4, addSlide, mark, rows, delayedCnt } = K;
+    const { W, on, TYPO, CLR, T, R, p, num, rateLevel, rateColor, refDate, headA4, addSlide, mark, rows, delayedCnt } = K;
     // Slide 3: 공정 S-커브 (주별 달성률 이중축 포함)
     if (on("scurve")) {
       mark("공정 S-커브 (종합 · 주별 달성률 · 서브시스템별)");
@@ -162,6 +162,10 @@ Object.assign(ExecDeck.SLIDES, {
         if (v === 100) els.push(R(gx, yy, gw, 0.012, "FDBA74"));
         els.push(T(gx + gw + 0.05, yy - 0.10, 0.44, 0.20, [p(`${v}%`, TYPO.CAP, { bold: v === 100, color: CLR.WARN })], { anchor: "ctr" }));
       });
+
+      // 축 이름 — 맨 위가 왼쪽은 100%, 오른쪽은 150% 라서 이름이 없으면 계획이 150% 로 읽힘
+      els.push(T(0.42, gy - 0.28, 0.44, 0.18, [p("진척률", TYPO.CAP, { color: CLR.MUTE, align: "r" })], { anchor: "ctr" }));
+      els.push(T(gx + gw + 0.05, gy - 0.28, 0.50, 0.18, [p("달성률", TYPO.CAP, { color: CLR.WARN })], { anchor: "ctr" }));
 
       const n = Math.max(1, sc.labels.length - 1);
       const step = Math.max(1, Math.ceil(sc.labels.length / 10));
@@ -221,16 +225,15 @@ Object.assign(ExecDeck.SLIDES, {
         dst.push(T(mx + 2.3, my + 0.10, mw - 2.42, 0.24, [p(`${Math.round(sa)}%/${Math.round(sp)}% (${sr}%)`, TYPO.CAP, { bold: rateLevel(sr) !== "ok", color: rateColor(sr), align: "r" })], { anchor: "ctr" }));
         const cgx = mx + 0.14, cgy = my + 0.44, cgw = mw - 0.28, cgh = mh - 0.60;
         [0, 50, 100].forEach(v => dst.push(R(cgx, cgy + cgh - cgh * v / 100, cgw, 0.01, CLR.LINE)));
-        const ratio = sc.planNow > 0 ? (sp / sc.planNow) : 1, aRatio = sc.actNow > 0 ? (sa / sc.actNow) : 1;
-        sc.actual.forEach((v, i) => {
+        const own = this.sysCurve(sc, r[1], sp, sa, refDate);
+        own.actual.forEach((v, i) => {
           if (v === null) return;
-          const pv = Math.min(100, (sc.plan[i] || 0) * ratio), av = Math.min(100, v * aRatio);
-          const ar = pv > 0 ? Math.min(150, Math.round((av / pv) * 100)) : 100;
+          const ar = Math.min(150, i === sc.last ? sr : Metrics.achv(own.plan[i], v));
           const bw = Math.max(0.025, cgw / (n + 1) * 0.55), bh = Math.max(0.02, cgh * (ar / 150));
           dst.push(R(cgx + cgw * i / n - bw / 2, cgy + cgh - bh, bw, bh, "FFEDD5"));
         });
-        const pPts = sc.plan.map((v, i) => [i / n, 1 - Math.min(100, Math.round(v * ratio)) / 100]);
-        const aPts = sc.actual.map((v, i) => v === null ? null : [i / n, 1 - Math.min(100, Math.round(v * aRatio)) / 100]).filter(Boolean);
+        const pPts = own.plan.map((v, i) => [i / n, 1 - Math.min(100, v) / 100]);
+        const aPts = own.actual.map((v, i) => v === null ? null : [i / n, 1 - Math.min(100, v) / 100]).filter(Boolean);
         if (pPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: "9CA3AF", width: 1.3, pts: pPts });
         if (aPts.length > 1) dst.push({ t: "poly", x: cgx, y: cgy, w: cgw, h: cgh, color: rateLevel(sr) !== "ok" ? CLR.WARN : CLR.INK, width: 1.9, pts: aPts });
         if (sc.repIndex >= 0) dst.push(R(cgx + cgw * sc.repIndex / n, cgy, 0.015, cgh, CLR.REF));
