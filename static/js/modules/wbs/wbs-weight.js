@@ -111,7 +111,7 @@ var WbsWeight = {
     rebuildAll();
     showToast(I18N.tf("⚖️ [{id}] 단계 가중치 {w} · 보정가중치 {adj}%", { id: row.id, w: row.weight, adj: (row._adjPct || 0).toFixed(2) }));
   },
-  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 맞추기] 때 WBS 에 반영)"); },
+  phaseTip() { return I18N.t("단계 가중치는 [프로젝트 설정 › 서브시스템]의 유형에서 정합니다 (엑셀 업로드 · [⚖️ 가중치 맞추기] 때 WBS 에 반영)"); },
   // 단계(L2)가 생기거나 연결 · 유형이 바뀌는 모든 길(엑셀 올리기 · 붙여넣기 · 양식 · 이동 · 매핑 · 유형 바꾸기 · 가중치 맞추기)이 부르는 한 곳:
   //  표준 단계 연결 → 단계 가중치 = 유형 설정 값. 고칠 수 없는 서브시스템(담당 밖 · 체크아웃 안 함)은 그대로. 돌려줌: 가중치가 바뀐 단계 수
   linkPhases(systems, data) {
@@ -471,7 +471,7 @@ var WbsWeight = {
       ${this._totalHtml(plan)}` : ""}
       ${blocked.length ? `<div class="wwt-note wwt-warn">${esc(I18N.tf("⛔ 담당 밖이거나 체크아웃하지 않은 서브시스템의 {n}건은 맞출 수 없습니다.", { n: blocked.length }))}</div>` : ""}
       ${other ? `<div class="wwt-note">${esc(I18N.tf("그 밖의 점검 {n}건(가중치 0 · 단계 수)은 WBS 표의 ⚠️ 표시에서 확인하세요.", { n: other }))}</div>` : ""}
-      <div class="wwt-note">${esc(I18N.t("단계 가중치는 [프로젝트 설정 › Phase · 산출물]의 유형에서 정합니다. 바뀌지 않음: Task 이름 · 일정 · 실적 · Task 가중치"))}</div>
+      <div class="wwt-note">${esc(I18N.t("단계 가중치는 [프로젝트 설정 › 서브시스템]의 유형에서 정합니다. 바뀌지 않음: Task 이름 · 일정 · 실적 · Task 가중치"))}</div>
       <div class="wwt-foot">${n ? `<button type="button" class="btn btn-sm" data-btn="save" data-wwt="match">${esc(I18N.tf("{n}건 맞추기", { n }))}</button>` : ""}<button type="button" class="btn btn-sm" data-btn="cancel" data-wwt="close">닫기</button></div>
     </div>`;
   },

@@ -289,7 +289,7 @@ var LockManager = {
   },
   downloadMine(systems) {
     const out = { schemaVersion: `IOSTAR_WG_PENDING_v1`, exportCategory: "MERGE_TABLE", projectId: ProjectContext.current, projectName: ProjectData.currentName(),
-      exportedBy: Permission.user().empNo, exportedAt: new Date().toISOString(), targetScope: systems.length === 1 ? systems[0] : "ALL", note: "체크아웃 대기 중 내 변경 — 스마트 병합 [📤 파일 올리기]로 다시 반영할 수 있음" };
+      exportedBy: Permission.user().empNo, exportedAt: new Date().toISOString(), targetScope: systems.length === 1 ? systems[0] : "ALL", note: "체크아웃 대기 중 내 변경 — 자료 관리의 [📤 파일 업로드]로 다시 반영할 수 있음" };
     this.KEYS.forEach(k => { out[k] = (DataRegistry.get(k) || []).filter(r => systems.includes(String(r.system || ""))); });
     const name = ExcelSync.stdName("내변경백업", [systems.join("_")], "json");
     ExcelSync._triggerDownload(new Blob([JSON.stringify(out, null, 2)], { type: "application/json;charset=utf-8" }), name);

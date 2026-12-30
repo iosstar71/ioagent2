@@ -102,7 +102,7 @@ var BaselineUI = {
   withdraw() { if (this.canEdit()) this._decide("withdrawn"); },
   clear() {
     if (!this.canClear()) return;
-    openConfirmDialog(I18N.t("기준선 이력을 모두 지웁니다. Gantt · Summary · 보고서의 기준선 비교가 사라지고, 다시 [기준선 확정] 을 눌러 처음부터 시작합니다. 계속할까요?"), () => {
+    openConfirmDialog(I18N.t("기준선 이력을 모두 지웁니다. 간트 · 단계별 진척 · 보고서의 기준선 비교가 사라지고, 다시 [기준선 확정] 을 눌러 처음부터 시작합니다. 계속할까요?"), () => {
       Baseline.clear(wbsData, projectConfig);
       rebuildAll();
       this.render();

@@ -206,7 +206,7 @@ var PatchList = {
     pane.innerHTML = `
       <div class="sub-header-bar">
         <div class="u-flex u-ai-center u-gap-10 u-wrap">
-          <span class="sub-title">🚀 패치 목록 (Patch)</span><span class="page-head-desc">주차별 진행 패치 실적과 향후 패치 계획을 관리합니다. (요구사항·VOC·결함의 🚀 버튼으로 바로 복사 · 주간보고/대시보드 자동 반영)</span>
+          <span class="sub-title">🚀 패치 목록 (Patch)</span><span class="page-head-desc">주차별 진행 패치 실적과 향후 패치 계획을 관리합니다. (요구사항·VOC·결함의 🚀 버튼으로 바로 복사 · 주간보고 · 현황 자동 반영)</span>
           <div class="current-date-badge">기준일: <b class="lbl-current-date">${esc(refDateStr)}</b></div>
         </div>
         <div class="u-flex u-gap-8 u-ai-center u-wrap">
