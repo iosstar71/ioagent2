@@ -63,7 +63,7 @@ Oracle · PostgreSQL 코드, OIDC/JWKS, DRM 제품 연동, 화면 수정, 새 AP
 | SQLite | `org.xerial:sqlite-jdbc` | 3.55.0.0 | Apache 2.0 |
 | 시험 | `spring-boot-starter-test` (시험 때만) | Boot 가 정한 것 | — |
 
-- 위 조합(+ JWT 라이브러리 하나)으로 켜지고 원본 DB 를 읽는 것은 Linux 에서 견본으로 확인했다. 라이브러리 49개, 34MB.
+- 위 조합으로 켜지고 원본 DB 를 읽는 것은 Linux 에서 견본으로 확인했다. 견본에는 JWT 라이브러리가 하나 더 있었고(49개, 34MB) **실제로는 넣지 않는다** — HS256 은 자바 기본 기능으로(7-3).
 - Spring Boot 4 는 **Jackson 3** 을 쓴다. 패키지 이름이 `tools.jackson.*` 이다 (예전 `com.fasterxml.jackson.databind` 아님).
 - **넣지 않는 것**: JPA/Hibernate, Spring Security, Spring Session, Lombok, MyBatis, Actuator, DevTools. SQL 은 직접 쓰고, 로그인 · 권한은 원본 규칙을 옮긴다.
 - 라이브러리를 더해야 하면 이유와 라이선스를 `PORTING_NOTES.md` 에 적는다. GPL · AGPL · 유료는 쓰지 않는다. Oracle JDK 도 쓰지 않는다.
@@ -167,6 +167,9 @@ Spring Boot 의 기본 오류 화면과 기본 오류 JSON 을 쓰지 않는다.
 ### 6-1. DB
 - `data/wbs_enterprise.db` 와 `data/audit_log.db` 를 **변환 없이** 쓴다. 표와 열은 원본의 `CREATE TABLE` 을 그대로 옮긴다: 원본 자료 표(`TB_META` `TB_PROJECT` `TB_WBS_DATASET` `TB_WBS_PART` `TB_WBS_BODY` `TB_WBS_CHAT` `TB_LOCK` `TB_LOCK_LOG` `TB_ATTACH`), 감사 표(`TB_AUDIT_LOG`), 조회용 표(`_write_mirror` 가 쓰는 8개).
 - **0.9.98 이 만든 DB 만 받는다.** 더 예전 모양의 DB 를 바꾸는 코드(`_upgrade_*`)는 옮기지 않는다. 예전 DB 면 「파이썬판 0.9.98 로 한 번 켠 뒤 쓰세요」라고 알리고 켜지 않는다.
+  - 판별(읽기만 하고, 거절할 때 DB 를 바꾸지 않음): `TB_WBS_DATASET` 에 행이 있으면 ① `VER` 열 ② `TB_WBS_PART` · `TB_PROJECT` · `TB_META` 표 ③ `membership_v3` 와 `mirror_schema='2'` ④ 나눠 저장하는 묶음의 `JSON_TEXT` 에 **목록**이 남아 있지 않음(`null` 글자는 정상) ⑤ 64자리 암호 해시 없음
+  - 없어도 정상: `TB_LOCK` · `TB_LOCK_LOG` · `TB_ATTACH` · `TB_AUDIT_LOG` · `second_admin`(없으면 만듦), `TB_LOCK.STRICT` 열(없으면 더함 — 원본도 잠금을 처음 쓸 때 더함)
+  - 새 DB 만들기는 한 트랜잭션으로 — 중간에 꺼진 반쪽 DB 를 다음에 스스로 거절하지 않게. 백업 복원(4단계)도 덮어쓰기 **전에** 같은 판별
 - 새로 설치하면 원본처럼 표를 만들고 `data/initial_data.json` 이 있으면 그것으로 시작한다. 초기 관리자는 `admin` · `admin2`, 초기 암호는 `1234`, 처음 들어오면 변경 필수.
 - 파이썬 서버와 Java 서버를 **같은 DB 로 동시에 켜지 않는다.** 되돌릴 수 있게 전환 전에 `data` 폴더를 복사한다.
 - 연결마다 `journal_mode=WAL`, `synchronous=NORMAL`, 기다림 10초. **쓰기는 잠금 하나로 한 줄로 세우고** 읽기는 잠금 없이 읽기 트랜잭션으로 한다.
@@ -236,7 +239,7 @@ public interface FileGate {
 
 ### 8-1. 시작 옵션과 순서
 - 원본과 같은 옵션: `--port --host --db --log-dir --log-date --silent --no-console --cert --key --no-tls --allow-origin --pbkdf2-iterations`. 옵션 > `app.ini` > 기본값.
-- `app.ini` 가 유일한 설정이다. `application.properties` 에는 Spring 을 끄고 켜는 값만 두고 사용자가 고칠 값을 두지 않는다. `app.ini` 는 UTF-8(BOM 허용), 줄 처음의 `;` 만 설명, 값 안의 `% # ;` 는 글자 그대로.
+- `app.ini` 가 유일한 설정이다. `app-config.js` 는 파이썬 `json.dumps` 와 같은 띄어쓰기(`", "` · `": "`)로 만든다(시험이 글자로 확인). `application.properties` 에는 Spring 을 끄고 켜는 값만 두고 사용자가 고칠 값을 두지 않는다. `app.ini` 는 UTF-8(BOM 허용), 줄 처음의 `;` 만 설명, 값 안의 `% # ;` 는 글자 그대로.
 - 프로그램 폴더는 **실행한 폴더(작업 폴더)** 다. 시험이 폴더를 복사해 거기서 켜기 때문이다.
 - **포트를 가장 먼저 확인한다.** 이미 쓰는 포트면 DB · 백업 · 계정에 손대지 않고 원본과 같은 영어 안내와 종료 코드 2 로 끝낸다. Spring 이 다른 준비를 먼저 하지 않게 순서에 주의한다.
 - 인증서 두 파일(PEM)이 있으면 저절로 HTTPS(TLS 1.2 이상).
@@ -284,7 +287,7 @@ IOSTAR-PM-Workgroup/
 
 - Spring Boot 의 「한 파일로 합치기」(repackage)를 **쓰지 않는다.** 합치면 ③이 30MB 를 넘는다.
 - ②③에는 `conf/app.ini` · `data/` · `upload/` · `certs/` · `logs/` 를 **넣지 않는다.** 새 설정 키는 없어도 기본값으로 돌아야 하고, 릴리즈 노트에 알린다.
-- 켤 때 `lib/VERSION` 이 프로그램이 요구하는 것과 다르면 「라이브러리 업데이트를 먼저 설치하세요」라는 뜻의 영어 안내를 내고 켜지 않는다.
+- 켤 때 `lib/VERSION` `lib/VERSION`(한 줄 글자, 예 `lib-1`. 라이브러리가 바뀔 때만 올림)이 프로그램이 요구하는 것과 다르거나 없으면 「라이브러리 업데이트를 먼저 설치하세요」라는 뜻의 영어 안내를 내고 켜지 않는다.
 - 회사가 `java.exe` 반입을 막을 수 있으므로 `jre/` 없이도(②를 설치본으로) 돌아야 한다.
 
 ### 9-3. 내장 자바 추리기
@@ -302,7 +305,7 @@ v1.0 의 목록에는 `java.desktop` 이 없어 **Spring Boot 가 켜지지 않�
 
 | 단계 | 만들 것 | 합격 기준 |
 |---|---|---|
-| **1. 켜지는지** | 시작 · 중지, app.ini, 로그, 화면 파일, `app-config.js`, `/api/db/ping`, DB 열기, `run_server.bat`, 꾸러미 | Windows 에서 켜지고 첫 화면이 뜸. 같은 포트로 두 번 켜면 안내 후 끝남 |
+| **1. 켜지는지** | 시작 · 중지, app.ini, 로그, 화면 파일, `app-config.js`, `/api/db/ping`, `/api/projects/public`, `/api/auth/bootstrap`, DB 열기, `run_server.bat`, 꾸러미 | Windows 에서 켜지고 첫 화면이 뜸. 같은 포트로 두 번 켜면 안내 후 끝남 |
 | **2. 규칙** | `rule/*` · `store/RowStamp` | `shared_rules_cases.json` **430건 모두 통과** (JUnit) |
 | **3. 로그인 · 저장** | 세션 · 암호 · 프로젝트 · 멤버 · 읽기 · 저장 · 체크아웃 | 서버 시험 중 해당 묶음 통과, 파이썬이 만든 DB 로 로그인 · 읽기 · 저장 |
 | **4. 나머지** | 첨부 · 백업 · 복원 지점 · 감사 · 초기화 · 채팅 · SSO · 관리 명령 | 서버 시험 **82건 통과** (아래 7건 제외) + 화면 전체 시험 실패 0 |
