@@ -1021,6 +1021,12 @@ module.exports = async () => {
           const j = ui.ends.indexOf((ends.find(x => x.weekNum === w) || {}).endDate); if (j < 0) return;
           if (Math.abs(own.plan[i] - ui.v.planCurve[j]) > 1 || (own.actual[i] === null) !== (ui.v.actualCurve[j] === null) || Math.abs(own.actual[i] - ui.v.actualCurve[j]) > 1) bad.push([r[1], w, own.plan[i], ui.v.planCurve[j], own.actual[i], ui.v.actualCurve[j]]);
         });
+        // 달성률은 반올림 전 값으로 — 초반 주에 계획 1.4 · 실적 1.6 을 1 · 2 로 만들어 나누면 150% 로 뜀
+        const lv = WbsWeight.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WbsWeight.planSums(lv, ui.ends), A = WbsWeight.actualSums(lv, ui.ends, at);
+        ui.v.achieveRates.forEach((v, j) => { const want = Math.min(150, Metrics.achv(P[j], A[j])); if (v !== null && ui.ends[j] < at && Math.abs(v - want) > 3) bad.push([r[1], j, "rate", v, want]); });
+        // 마지막 Task 가 끝나기 전에 계획이 100% 가 되지 않음 (전체 곡선을 비율로 늘리면 앞 단계에서 이미 100% 를 찍음)
+        const lastEnd = wbsData.filter(t => t.system === r[1] && t.isLeaf).map(t => t.pEnd || "").sort().pop(), full = own.plan.findIndex(v => v >= 100), fe = (ends.find(x => x.weekNum === sc.weeks[full]) || {}).endDate;
+        if (full >= 0 && fe < lastEnd) bad.push([r[1], "100% too early", fe, lastEnd]);
         if (r[1] === late && (Math.max(...own.plan) !== 100 || own.plan[sc.last] !== 0)) bad.push([late, "flat", own.plan[sc.last], Math.max(...own.plan)]);
       });
     } finally { DashboardChart._series = series; cv.remove(); }

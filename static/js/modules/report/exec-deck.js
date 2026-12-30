@@ -215,18 +215,22 @@ var ExecDeck = {
     const last = repIndex >= 0 ? repIndex : plan.length - 1;
     known[last] = parseFloat(c.m.totalActual) || 0;
     const idx = Object.keys(known).map(Number).sort((a, b) => a - b);
+    // 저장한 보고서가 없는 주는 Task 의 실적 날짜로 되짚은 값 (화면 S-커브와 같은 계산), 앞뒤 저장본의 값 사이로 — 직선으로 이으면 초반 달성률이 크게 틀어짐
+    const back = WbsWeight.curve(this._weekEnds(plan.map(x => x.w)), c.data.reportDate || projectConfig.reportDate);
     const actual = plan.map((x, i) => {
       if (i > last) return null;
       if (known[i] !== undefined) return known[i];
       const prev = idx.filter(k => k < i).pop(), next = idx.find(k => k > i);
-      const pv = prev === undefined ? 0 : known[prev], pi = prev === undefined ? -1 : prev;
-      if (next === undefined) return pv;
-      return Math.round(pv + (known[next] - pv) * (i - pi) / (next - pi));
+      return Math.min(next === undefined ? 100 : known[next], Math.max(prev === undefined ? 0 : known[prev], back[i].actual || 0));
     });
     // 기준 주차의 계획은 보고서의 계획 값(기준일까지) — 실적과 같은 날로 견줌 (화면 S-커브와 같은 규칙)
     //  누적 값이라 앞은 그보다 크지 않고 뒤는 작지 않게 (예전에 저장한 주간보고에는 다른 계산의 곡선이 들어 있음)
     const plans = this._fitPlan(plan.map(x => x.p), repIndex, c.m.totalPlan);
-    return { labels, weeks: plan.map(x => x.w), last, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: plans[last] || 0, actNow: Math.round(known[last]) };
+    return { labels, weeks: plan.map(x => x.w), last, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: Math.round(plans[last] || 0), actNow: Math.round(known[last]) };
+  },
+  _weekEnds(nums) {
+    const ends = new Map(WeeklyReportManager.getAllWeeks().map(w => [w.weekNum, w.endDate]));
+    return nums.map(w => ends.get(w) || "");
   },
   _fitPlan(ps, repIndex, refPlan) {
     const at = Math.round(parseFloat(refPlan));
@@ -234,8 +238,7 @@ var ExecDeck = {
   },
   // 서브시스템 하나의 S-커브 — 그 서브시스템의 Task 로 계산(화면 S-커브와 같은 함수), 기준 주차는 그 보고서의 계획 · 실적 값
   sysCurve(sc, sys, plan, actual, refDate) {
-    const ends = new Map(WeeklyReportManager.getAllWeeks().map(w => [w.weekNum, w.endDate]));
-    const pts = WbsWeight.curve(sc.weeks.map(w => ends.get(w) || ""), refDate, sys), now = Math.round(actual);
+    const pts = WbsWeight.curve(this._weekEnds(sc.weeks), refDate, sys), now = Math.round(actual);
     return {
       plan: this._fitPlan(pts.map(v => v.plan), sc.repIndex, plan),
       actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : Math.min(now, v.actual))

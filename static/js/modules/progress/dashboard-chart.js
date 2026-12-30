@@ -49,12 +49,13 @@ const DashboardChart = {
     const pSums = WbsWeight.planSums(leaves, ends), aSums = WbsWeight.actualSums(leaves, ats, repIso);
     weeks.forEach((wk, idx) => {
       // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
-      const weekPlan = idx !== repIdx ? Math.round(pSums[idx]) : liveRef ? now.plan : Math.round(repPlan);
+      //  정수로 만든 뒤 나누지 않음 — 초반에는 계획 1.4 → 1, 실적 1.6 → 2 가 되어 달성률이 150% 로 뜀
+      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : Math.round(repPlan);
       planCurve.push(weekPlan);
 
       if (wk.start <= repDate) {
         const at = ats[idx];
-        const actVal = at === repIso ? currentActual : Math.min(currentActual, Math.round(aSums[idx]));
+        const actVal = at === repIso ? currentActual : Math.min(currentActual, aSums[idx]);
         actualCurve.push(actVal);
         const rate = Math.min(150, Metrics.achv(weekPlan, actVal, idx === repIdx ? 1 : 0));
         achieveRates.push(rate);

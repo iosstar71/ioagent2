@@ -299,7 +299,8 @@ var WbsWeight = {
     const data = own.length || !sys ? own : WbsRef.rows.filter(t => t && t.system === sys);   // 담당 밖 서브시스템은 서버가 보낸 요약 행으로
     const leaves = this.leafShares(WBSEngine.rootShares(data.filter(t => t && (Number(t.level) || 1) === 1)), data);
     const ds = dates || [], plan = this.planSums(leaves, ds), act = this.actualSums(leaves, ds.map(d => d <= rep ? d : null), rep);
-    return ds.map((d, i) => ({ date: d, plan: Math.round(plan[i]), actual: d <= rep ? Math.round(act[i]) : null }));
+    const r2 = v => Math.round(v * 100) / 100;   // 정수로 줄이지 않음 — 초반 주의 달성률(실적 ÷ 계획)이 크게 틀어짐
+    return ds.map((d, i) => ({ date: d, plan: r2(plan[i]), actual: d <= rep ? r2(act[i]) : null }));
   },
   // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — Task 날짜는 한 번만 숫자로 바꿈 (S-커브는 주차 × 최하위 Task,
   //  대형 2년 · 3천 줄에서 0.4초 걸리던 곳). isos 의 null 은 0
