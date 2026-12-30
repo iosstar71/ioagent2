@@ -211,7 +211,7 @@
   - 회의 목록의 「회의 월」 ↔ 달력의 달이 함께 움직임 (`_monthMoved` · `_monthPicked`, 「전체 월」이면 목록은 그대로)
   - Task 의 기준선 값(`bHist` · `bW`)도 서버 승인 확인 대상: 정의 표 `kinds.baseline.marks`, `Approvals.keepMarks` = `approvals.keep_marks` (두 서버 역할, 공통 사례 `approvalMarks`) — 저장을 막지 않고 승인된 값만 저장본으로 되돌려 넣음
   - [Workgroup] 첨부 = 요구사항 · VOC · 결함까지 (한 건 5개, **그 행을 고칠 수 있는 사람만** — 멤버는 요구사항에는 못 올림, 소통 · 리스크 · 외부 의존 · 패치는 넣지 않음: 사용자). 서버 `settings.FILE_OWNER_TYPES` 의 `rule: "row"`, 화면 `AttachManager.TYPES` · 목록 정의의 `_attach` 칸
-  - Gantt 비교 기준(최초 · 직전): `BaselineUI.ganttView` — 이 화면에서만, 저장하지 않음, 현황 · 보고서는 프로젝트 설정대로 (사용자). 실제 일정 선: 「실제 일정 보기」 **처음 값 끔** (사용자), `GanttRenderer.actualSpan` — 진행 중이면 기준일까지
+  - Gantt 비교 기준(최초 · 직전): `BaselineUI.ganttView` — 이 화면에서만, 저장하지 않음, 현황 · 보고서는 프로젝트 설정대로 (사용자). 실제 일정 선: 「실제 일정 보기」 **처음 값 끔** (사용자, 선 모양은 전후 캡처로 확정), `GanttRenderer.actualSpan` — 진행 중이면 기준일까지
 - **0.9.94 = 바깥 재점검 v0.9.92 고침 (2026-12-30 사용자 「추천대로 진행해줘」)**: NEW-01 ~ 05. 보관 프로젝트를 바꾸는 API 는 모두 `permission.require_active` (전수 시험 `test_64` — 새 API 는 읽기 목록에 넣거나 이것을 불러야 통과), 화면은 `ProjectContext.readOnly`. 첨부 `files.require_write` 는 그 자료를 쓸 수 있는 역할만. 보관 프로젝트만 있는 PM 은 본인 확인 뒤 서버가 `archived` 로 알려 줌(`AuthManager._offerArchived`) — 로그인 전 목록에는 이름을 보이지 않음. 운영 안내서는 Workgroup zip 에, 계산 정답표는 배포하지 않음
   - Obsidian 색(사용자 「메뉴와 배너가 같은 색, 자료 영역이 너무 어둡다」 → 바깥 의견 2-B안 + 조정): 값은 `themes.css` 맨 끝 Dark 블록. 메뉴 ↔ 배너 1.00 → 1.43, 배너 ↔ 카드 1.11, 칸 선은 L1 줄 위에서도 1.12. 받은 안에서 바꾼 것 = 배너를 조금 밝게(카드와 1.02 라 색조로만 구분) · 맨 위 줄과 메뉴는 한 색(그림자 없음) · 칸 선 · 합계 줄 `--chip`. 요구사항 · VOC … 목록만 쓰던 `--grid-dark-*` 는 없앰
   - 하지 않기로 한 것: UI-01(--muted 값) · UI-02(초점 표시는 이미 있음) · UI-03(색 변수 · 「협력사」 · 「과제」 용어 그대로) · RES-01 승인 방식 변경은 PM 권한 그대로. 뒤로 미룬 두 가지(Task 의 기준선 날짜 승인 확인 · 첨부 대상 확대)는 0.9.95 에 넣음
