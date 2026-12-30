@@ -361,7 +361,9 @@ async function updateSubsystemName(idx, newName) {
 
 // 자료가 남아 있으면 지우지 않음 — 지우면 그 자료가 어느 서브시스템에도 속하지 않게 되고(진척 몫 0),
 //  멤버 담당에서 빼면 담당이 비어 「전체」로 바뀜. 먼저 자료를 옮기거나 이름을 바꾸도록 안내
-function deleteSubsystemMeta(idx) {
+async function deleteSubsystemMeta(idx) {
+  // [Workgroup] 받지 않은 주간보고 · 회의 본문에서 이 이름을 쓰고 있을 수 있음 — 모두 받은 뒤에 셈
+  if (!(await BodyLoad.all())) return showToast(I18N.t("주간보고 · 회의 본문을 받지 못해 삭제하지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요."), "error");
   const name = subsystemsMeta[idx].name, use = SubsysData.usage(name), keys = Object.keys(use).filter(k => k !== "historyData");
   if (keys.length) {
     const list = keys.map(k => `${I18N.t(DATASETS[k].label)} ${use[k]}`).join(" · ");

@@ -838,21 +838,27 @@ async function localMain() {
   const ren = await page.evaluate(async () => {
     const i = subsystemsMeta.findIndex(m => SubsysData.usage(m.name).wbsData && !["W1", "W2"].includes(m.name));
     if (i < 0) return { none: true };
-    const old = subsystemsMeta[i].name, use = SubsysData.usage(old);
+    const old = subsystemsMeta[i].name; await BodyLoad.all();   // 본문의 이름까지 세므로 앞뒤 모두 본문을 받은 뒤에
+    const use = SubsysData.usage(old);
     await updateSubsystemName(i, old + "R");
     const r = await SyncManager.save(null, { notify: false, force: true });
     return { i, old, use, ok: r.ok !== false, err: r.error || r.message || "" };
   });
   await page.reload(); await waitApp(page);
   const ren2 = await page.evaluate(async x => {
+    // 삭제는 주간보고 · 회의 본문을 모두 받은 뒤에 판단하고, 쓰는 자료가 있으면 묻지도 않음
+    let asked = false; const ask = window.openConfirmDialog; window.openConfirmDialog = () => { asked = true; };
+    await deleteSubsystemMeta(x.i); window.openConfirmDialog = ask;
+    const bodies = !weeklyReportsData.concat(meetingsData).some(r => r._lite);
+    await BodyLoad.all();
     const after = SubsysData.usage(x.old + "R"), left = Object.keys(SubsysData.usage(x.old)).filter(k => k !== "historyData");
     const same = Object.keys(x.use).filter(k => k !== "historyData").every(k => after[k] === x.use[k]);
     await updateSubsystemName(x.i, x.old);
     await SyncManager.save(null, { notify: false, force: true });
-    return { left, same, after };
+    return { left, same, after, asked, bodies };
   }, ren);
   check("Subsystem rename is saved on the server: after reload every dataset uses the new name and no rows stay under the old one",
-    !ren.none && ren.ok && ren2.same && ren2.left.length === 0, JSON.stringify({ ren, ren2 }));
+    !ren.none && ren.ok && ren2.same && ren2.bodies && !ren2.asked && ren2.left.length === 0, JSON.stringify({ ren, ren2 }));
 
   // 8) 일반 사용자 권한: 다른 서브시스템 변경은 저장 시 원복
   // 다른 서브시스템의 Task 를 선행으로 둔 W1 Task 를 준비 (아래에서 W1 멤버가 저장해도 그대로인지)

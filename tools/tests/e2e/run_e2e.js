@@ -1441,7 +1441,7 @@ async function main() {
       const same = kinds.every(k => after[k] === before[k]);
       const usersAfter = projectUsers.filter(u => !SubsysList.isAll(u.subsystem) && SubsysList.has(u.subsystem, nu)).length;
       const n0 = subsystemsMeta.length;
-      deleteSubsystemMeta(1);
+      await deleteSubsystemMeta(1);
       const blocked = subsystemsMeta.length === n0 && document.getElementById("confirmDialogModal").style.display !== "flex";
       await updateSubsystemName(1, old);
       return { kinds: kinds.length, gone, same, users, usersAfter, blocked, back: !Object.keys(SubsysData.usage(nu)).length };

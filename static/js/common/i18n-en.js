@@ -31,6 +31,7 @@ var I18N_EN = (function () {
     "담당 없음": "No subsystem",
     "⛔ 고칠 수 있는 담당 서브시스템이 없어 새 행을 만들 수 없습니다.": "⛔ You have no subsystem you can edit, so a new row cannot be added.",
     "담당 밖으로 옮긴 행": "row moved outside your subsystems",
+    "주간보고 · 회의 본문을 받지 못해 삭제하지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요.": "Could not fetch weekly report · meeting bodies, so nothing was deleted. Check the server connection and try again.",
     "주간보고 · 회의 본문을 받지 못해 이름을 바꾸지 않았습니다. 서버 연결을 확인한 뒤 다시 하세요.": "Could not fetch weekly report · meeting bodies, so the name was not changed. Check the server connection and try again.",
     "전체 저장": "Save all",
     "주고받기 ▾": "Exchange ▾",
