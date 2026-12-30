@@ -163,7 +163,7 @@ var LocalBackend = {
   },
 
   // 저장 — SimpleL 의 「서버 역할」. Workgroup Python 서버(store.save)와 같은 단계 · 같은 순서 (CLAUDE.md 5-1):
-  //  파티션마다 ① 권한(+ 기준선 확정 역할은 확정 · 반려만) ② 상위 레벨 잠금 ③ 행 규칙 ④ 충돌 ⑤ 등록자 · 최종 수정 표시,
+  //  파티션마다 ① 권한(+ 자료를 고칠 수 없는 승인자는 승인 · 반려만) ② 상위 레벨 잠금 ③ 행 규칙 ③-1 승인 확인 ④ 충돌 ⑤ 등록자 · 최종 수정 표시,
   //  허용 칸만 고치는 역할은 바뀐 칸(patch)을 저장본에 얹음 → ⑥ 합치기 ⑦ 변경 이력 ⑧ 쓰기
   //  화면(SyncManager.diff)이 같은 규칙으로 미리 막지만, 최종 확인 · 기록은 여기서 (막힌 것은 blocked 로 돌려줌)
   async save(changes, force, who, opts = {}) {
@@ -186,6 +186,7 @@ var LocalBackend = {
         };
         const refuse = (p, why) => blocked.push(`${DataRegistry.DEFS[k].label}[${p}]${why ? " (" + why + ")" : ""}`);
         const viewUser = Edition.get("viewScope") ? this._viewUser() : null;
+        const kinds = Approvals.kindsOf(k), roles = kinds.length ? Approval.roles() : [];
         Object.keys(ch.parts || {}).forEach(p => {
           let inc = ch.parts[p];
           const prev = sp.get(p);
@@ -194,10 +195,12 @@ var LocalBackend = {
           if (viewUser && (DATASETS[k] || {}).part === "id" && prev && !Array.isArray(prev) && !ServerRules.rowVisible(k, prev, viewUser)
               && !ServerRules.seesAll(viewUser, cfg) && (DATASETS[k] || {}).view) { refuse(p); return; }
           const row = inc && !Array.isArray(inc) ? inc : (prev && !Array.isArray(prev) ? prev : null);
-          // ① 권한 — 기준선 확정 역할: 확정 대기 변경안의 결정만 받고 그 밖의 설정은 저장본 그대로
+          // ① 권한 — 자료를 고칠 수 없는 승인자(고객 PMO): 승인 · 반려 · 승인 취소만 받고 그 밖은 저장본 그대로 (승인 공통)
           if (trusted) { conflict(p); ok[p] = inc; return; }   // 계정 약속(setAccount): 암호 확인은 그쪽에서 끝남
+          const apCfg = k === "projectConfig" ? (prev || {}) : cfg;   // 승인 방식은 저장본 기준 (이번 저장에서 바꾼 방식은 다음부터)
           if (!Permission.canWritePart(k, p, row)) {
-            if (k === "projectConfig" && Permission.canConfirmBaseline() && RowRules.baselineOnly(inc, prev)) { conflict(p); ok[p] = Object.assign({}, prev, { baselines: inc.baselines }); }
+            const hit = kinds.find(n => Approvals.decisionOnly(n, apCfg, roles, role, inc, prev));
+            if (hit) { conflict(p); ok[p] = Approvals.withList(hit, prev, inc); }
             else { refuse(p); refusedIn[p] = inc; }
             return;
           }
@@ -206,6 +209,8 @@ var LocalBackend = {
               && ServerRules.upperChanged(inc, prev, Permission.upperLevel(), cfg.wbsWeightMode === "MANUAL")) { refuse(p, I18N.t("상위 레벨")); return; }
           // ③ 행 단위 규칙 (자기 등록만 지우기 · 남의 회의는 내 Action Item 만 …)
           if (RowRules.check(k, role, user, inc, prev)) { refuse(p); return; }
+          // ③-1 승인 확인: 승인이 필요한 사람이 승인 없이 승인된 값으로 바꾸지 못함 (승인자 본인은 바로 = 직접 처리)
+          if (kinds.some(n => Approvals.gate(n, apCfg, roles, role, inc, prev))) { refuse(p, I18N.t("승인 필요")); return; }
           // ④ 충돌 ⑤ 표시
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);

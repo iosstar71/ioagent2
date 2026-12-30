@@ -825,6 +825,10 @@ header.g-header > .g-brand { flex: 0 0 auto; }
 .mw-week-title { font-size: var(--fs-base); font-weight: 700; color: var(--text); margin-right: 6px; }
 .mw-week-item { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text); }
 .mw-week-go { margin-left: auto; }
+/* 승인할 건 (common/approval.js — 없으면 카드도 없음) */
+.mw-apr { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
+.mw-apr-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text); }
+.mw-apr-text { flex: 1; min-width: 0; }
 .mw-row { cursor: pointer; }
 .mw-row:hover td { background: var(--chip); }
 } /* end @layer layout (style.css) */

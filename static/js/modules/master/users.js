@@ -123,8 +123,13 @@ Object.assign(MemberList, {
   cellDownload(u, idx) { return DownloadGuard.cell(idx, u); },
   // 가입 대기 멤버의 [가입 승인] (Workgroup app.ini [security] signup_approval=1 일 때 생김) — 관리자 · 멤버 관리 역할(권한 표 write.users)
   approveHtml(u) {
+    const btn = this.approveBtn(u);
+    return btn ? `<span class="status-tag tag-ready">가입 대기</span> ${btn}` : "";
+  },
+  // 내 업무 「승인할 건」(Approval.todo)도 이 단추를 씀
+  approveBtn(u) {
     if (!u.pending || !Permission.allows("users")) return "";
-    return `<span class="status-tag tag-ready">가입 대기</span> <button class="btn btn-sm" data-btn="save" data-click="MemberList.approve" data-click-args="${UiEvents.args(u.empNo)}" title="이 멤버가 들어올 수 있게 합니다. 반려는 멤버 빼기 · 계정 삭제">✅ 가입 승인</button> `;
+    return `<button class="btn btn-sm" data-btn="save" data-click="MemberList.approve" data-click-args="${UiEvents.args(u.empNo)}" title="이 멤버가 들어올 수 있게 합니다. 반려는 멤버 빼기 · 계정 삭제">✅ 가입 승인</button> `;
   },
   async approve(empNo) {
     const res = await SyncManager.backend().approveSignup(empNo);
@@ -132,6 +137,8 @@ Object.assign(MemberList, {
     await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true });
     if (AdminMemberList.allowed()) await AdminMemberList.load();
     MemberList.render();
+    MyWork.render();
+    MenuBadges.refresh();
     showToast(I18N.tf("✅ [{n}] 가입을 승인했습니다.", { n: empNo }));
   },
   cellActions(u, idx) {

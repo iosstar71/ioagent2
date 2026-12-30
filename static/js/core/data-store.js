@@ -188,8 +188,8 @@ var SyncManager = {
           // 행 단위 규칙(자기 등록만 지우기 · 남의 회의는 내 Action Item 만 …) — 어기면 그 파티션은 원복
           if (RowRules.check(k, role, u, val, baseVals.get(p))) blocked.push(p);
           else parts[p] = val;
-        } else if (k === "projectConfig" && Permission.canConfirmBaseline() && RowRules.baselineOnly(val, baseVals.get(p))) {
-          parts[p] = val;   // PMO: 기준선 변경안 확정 · 반려만
+        } else if (Approvals.kindsOf(k).some(n => Approvals.decisionOnly(n, k === "projectConfig" ? baseVals.get(p) || {} : projectConfig, Approval.roles(), role, val, baseVals.get(p)))) {
+          parts[p] = val;   // 자료를 고칠 수 없는 승인자(고객 PMO): 승인 · 반려 · 승인 취소만 (서버 역할이 그 목록만 받음)
         } else if (Permission.fieldOnly(k, p) && val) {
           // 허용 칸만 고치는 역할(멤버 실적 · 상태): 바뀐 칸만 행 단위로 — 그 밖의 변경은 저장 뒤 서버 값으로 돌아감
           const items = RowRules.patch(k, u, val, baseVals.get(p));

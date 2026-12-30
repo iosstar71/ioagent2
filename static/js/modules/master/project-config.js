@@ -23,6 +23,7 @@ var ProjectDefaults = {
       timezone: "",      // 비우면 app.ini · 이 PC (ProjectTimezone)
       reportDate: DayUtil.today(),
       progressBasis: "CALENDAR",
+      approvalMode: APPROVALS.start,   // 승인 방식 (core/approvals.js) — 처음 값 승인 안 씀
       exportSettings: { xlsxTheme: "Navy Classic", xlsxFontSize: 10, docxTheme: "Official Navy", docxFontSize: 10, docxFont: "맑은 고딕" },
       idPrefixConfig: {},
       holidays: [],

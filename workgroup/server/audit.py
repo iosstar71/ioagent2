@@ -143,8 +143,8 @@ def diff_events(key, before, after, pid):
         bl_a = after.get("baselines")
         if bl_b and not bl_a:
             out.append(("BASELINE", "기준선 지우기", f"지운 기준선 {len(bl_b)}개"))
-        elif isinstance(bl_a, list):   # 차수마다 새로 생긴 것 · 상태(변경안 → 확정 · 반려)가 바뀐 것을 기록
-            state = {"draft": "변경안 등록", "confirmed": "확정", "rejected": "반려", "withdrawn": "거둠"}
+        elif isinstance(bl_a, list):   # 차수마다 새로 생긴 것 · 상태(승인 요청 → 승인 · 반려 · 요청 취소)가 바뀐 것을 기록
+            state = {"draft": "승인 요청", "confirmed": "확정", "rejected": "반려", "withdrawn": "요청 취소"}
             old = {str(x.get("no")): x for x in (bl_b or []) if isinstance(x, dict)}
             for x in (r for r in bl_a if isinstance(r, dict)):
                 was, now = old.get(str(x.get("no"))), x.get("status") or "confirmed"   # 상태가 없는 기준선 = 확정

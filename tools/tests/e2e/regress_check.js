@@ -862,11 +862,20 @@ module.exports = async () => {
       wbsData.splice(i, getSubtreeEndIndex(i) - i); rebuildAll(); WbsTemplate.open(sys); const p = WbsTemplate._plan(); WbsTemplate.close(); back();
       const add = p.rows.filter(t => t.level === 2).map(t => t.phaseKey); if (!full || add.length !== 1 || add[0] !== gone.phaseKey) return { full, add, want: gone.phaseKey };
     });
-    await T("a PM cannot erase the baselines when the PMO confirms them", () => {
-      const oc = window.openConfirmDialog; window.openConfirmDialog = (m, f) => f(); projectConfig.baselines = [{ no: 1, status: "confirmed", tasks: {} }]; projectConfig.baselinePmSolo = false;
-      const u = projectUsers.find(x => ProjectContext.member(x)), pr = u.projectRoles; u.projectRoles = Object.assign({}, pr, { [pid]: { role: PERMISSIONS.baselineConfirm[0], subsystem: "ALL" } });   // 확정할 PMO 가 있는 프로젝트
-      BaselineUI.clear(); const kept = Baseline.list(projectConfig).length, solo = BaselineUI.solo(); projectConfig.baselinePmSolo = true; BaselineUI.clear(); const left = Baseline.list(projectConfig).length;
+    await T("a PM cannot erase the baselines when the PMO approves them (approval common)", () => {
+      const oc = window.openConfirmDialog; window.openConfirmDialog = (m, f) => f(); projectConfig.baselines = [{ no: 1, status: "confirmed", tasks: {} }]; projectConfig.approvalMode = "pmo";
+      const u = projectUsers.find(x => ProjectContext.member(x)), pr = u.projectRoles; u.projectRoles = Object.assign({}, pr, { [pid]: { role: APPROVALS.modes.pmo.baseline, subsystem: "ALL" } });   // 승인할 PMO 가 있는 프로젝트
+      BaselineUI.clear(); const kept = Baseline.list(projectConfig).length, solo = BaselineUI.solo(); projectConfig.approvalMode = "off"; BaselineUI.clear(); const left = Baseline.list(projectConfig).length;
       window.openConfirmDialog = oc; u.projectRoles = pr; back(); if (solo || kept !== 1 || left !== 0) return { solo, kept, left };
+    });
+    await T("approval common: a new project starts with approval off; old projects keep the PM-alone choice; the approvals card appears only with something to approve", () => {
+      const fresh = Approvals.mode(ProjectDefaults.config()), old = [Approvals.mode({}), Approvals.mode({ baselinePmSolo: true })];
+      const bl = projectConfig.baselines, md = projectConfig.approvalMode, empty = Approval.cardHtml();
+      const u = projectUsers.find(x => ProjectContext.member(x)), pr = u.projectRoles; u.projectRoles = Object.assign({}, pr, { [pid]: { role: "PMO", subsystem: "ALL" } });
+      projectConfig.approvalMode = "pmo"; projectConfig.baselines = [{ no: 1, status: "draft", by: "pm", date: "2027-01-01", reason: "r" }];
+      const card = Approval.cardHtml(), decides = Approval.canDecide("baseline");   // 승인할 사람에게만 카드
+      projectConfig.baselines = bl; projectConfig.approvalMode = md; u.projectRoles = pr; back();
+      if (fresh !== "off" || old.join() !== "pmo,off" || empty !== "" || (card.indexOf("mw-apr-row") !== -1) !== decides) return { fresh, old, empty, card: card.slice(0, 80), decides };
     });
     await T("an Action Item not started yet is late once its due day has passed", () => {
       const a = { status: "진행전", dueDate: "2000-01-01" }; if (!ActionList.late(a) || ActionList.STATUSES[0] !== "진행전") return ActionList.STATUSES;

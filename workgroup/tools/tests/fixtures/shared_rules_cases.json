@@ -12332,6 +12332,1001 @@
     }
    },
    "want": "refused"
+  },
+  {
+   "fn": "approvalMode",
+   "name": "mode {}",
+   "args": {
+    "cfg": {}
+   },
+   "want": "pmo"
+  },
+  {
+   "fn": "approvalMode",
+   "name": "mode {\"baselinePmSolo\": true}",
+   "args": {
+    "cfg": {
+     "baselinePmSolo": true
+    }
+   },
+   "want": "off"
+  },
+  {
+   "fn": "approvalMode",
+   "name": "mode {\"approvalMode\": \"off\"}",
+   "args": {
+    "cfg": {
+     "approvalMode": "off"
+    }
+   },
+   "want": "off"
+  },
+  {
+   "fn": "approvalMode",
+   "name": "mode {\"approvalMode\": \"pmo\", \"baselinePmSolo\": true}",
+   "args": {
+    "cfg": {
+     "approvalMode": "pmo",
+     "baselinePmSolo": true
+    }
+   },
+   "want": "pmo"
+  },
+  {
+   "fn": "approvalMode",
+   "name": "mode {\"approvalMode\": \"bogus\"}",
+   "args": {
+    "cfg": {
+     "approvalMode": "bogus"
+    }
+   },
+   "want": "pmo"
+  },
+  {
+   "fn": "approvers",
+   "name": "PMO approves when a PMO member exists",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ]
+   },
+   "want": [
+    "PMO"
+   ]
+  },
+  {
+   "fn": "approvers",
+   "name": "no PMO member: nobody (confirmed directly)",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "LEAD",
+     "MEMBER"
+    ]
+   },
+   "want": []
+  },
+  {
+   "fn": "approvers",
+   "name": "approval off: nobody",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off"
+    },
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ]
+   },
+   "want": []
+  },
+  {
+   "fn": "approvalGate",
+   "name": "PM (PMO approves) adds a waiting change",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "PM (PMO approves) cannot add a confirmed baseline",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    }
+   },
+   "want": "new"
+  },
+  {
+   "fn": "approvalGate",
+   "name": "PM (PMO approves) cannot approve the waiting change",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": "status"
+  },
+  {
+   "fn": "approvalGate",
+   "name": "PM cancels the request",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "withdrawn"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "PM (PMO approves) cannot erase baselines",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": []
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    }
+   },
+   "want": "remove"
+  },
+  {
+   "fn": "approvalGate",
+   "name": "approval off: PM confirms directly",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off"
+    },
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": []
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "approval off: a waiting change (from a file) is kept",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off"
+    },
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": []
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "no PMO member: PM confirms directly",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "LEAD",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": []
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "other settings only: passes",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalGate",
+   "name": "admin asks for approval like the PM (as before)",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "SYS_ADMIN",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": []
+    }
+   },
+   "want": "new"
+  },
+  {
+   "fn": "approvalGate",
+   "name": "approval off later: PM decides a change left waiting",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off"
+    },
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PM",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": ""
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "PMO approves (other settings ignored)",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed",
+       "decidedBy": "P",
+       "decidedAt": "t"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       }
+      },
+      {
+       "no": 2,
+       "date": "2027-01-02",
+       "by": "PM",
+       "reason": "r2",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "PMO rejects with a reason",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "rejected",
+       "decidedBy": "P",
+       "decidedAt": "t",
+       "decideReason": "no"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": true
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "PMO may not change the reason",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "x",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "PMO may not cancel the request",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "withdrawn"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "decided change is not decided again",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "rejected"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "member may not decide",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "MEMBER",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "approval off: the PMO does not decide",
+   "args": {
+    "kind": "baseline",
+    "cfg": {
+     "approvalMode": "off"
+    },
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "confirmed"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalDecisionOnly",
+   "name": "nothing changed",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "PMO",
+     "MEMBER"
+    ],
+    "role": "PMO",
+    "incoming": {
+     "x": 1,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    },
+    "stored": {
+     "x": 0,
+     "baselines": [
+      {
+       "no": 1,
+       "date": "2027-01-01",
+       "by": "PM",
+       "reason": "r1",
+       "sysW": {
+        "A": 1
+       },
+       "status": "draft"
+      }
+     ]
+    }
+   },
+   "want": false
+  },
+  {
+   "fn": "approvalGate",
+   "name": "no PMO member: admin confirms directly too (as before)",
+   "args": {
+    "kind": "baseline",
+    "cfg": {},
+    "roles": [
+     "PM",
+     "MEMBER"
+    ],
+    "role": "SYS_ADMIN",
+    "incoming": {
+     "baselines": [
+      {
+       "no": 1
+      }
+     ]
+    },
+    "stored": {
+     "baselines": []
+    }
+   },
+   "want": ""
   }
  ]
 }

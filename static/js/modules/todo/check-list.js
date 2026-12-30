@@ -79,8 +79,8 @@ var CheckList = {
       "tab-defects": (Array.isArray(defectData)) ? defectData.filter(d => d && !Metrics.isDel(d) && !Metrics.isDone(d) && !Metrics.isDone(d)).length : 0,
       "tab-meeting": c.actions.length,
       "tab-dep": c.deps.length,
-      // 홈: 내가 등록한 할 일 중 기한 지남 + 오늘 마감
-      "tab-mywork": TodoCenter.urgent()
+      // 내 업무: 내가 등록한 할 일 중 기한 지남 + 오늘 마감 + 승인할 건
+      "tab-mywork": TodoCenter.urgent() + Approval.count()
     };
   },
 
@@ -105,7 +105,7 @@ var CheckList = {
 // 3. 메뉴 건수 배지
 // -----------------------------------------------------------------------------
 var MenuBadges = {
-  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-defects": "미결 테스트 결함", "tab-meeting": "미완료 Action Item", "tab-dep": "외부 의존 지연 · 주의 · 미확인", "tab-home": "내 할 일 (기한 지남·오늘 마감)" },
+  TIPS: { "tab-wbs": "지연 Task", "tab-voc": "미조치 VOC", "tab-defects": "미결 테스트 결함", "tab-meeting": "미완료 Action Item", "tab-dep": "외부 의존 지연 · 주의 · 미확인", "tab-mywork": "내 할 일 (기한 지남·오늘 마감) · 승인할 건" },
   _counts: {},
   _sig: "",
 

@@ -63,7 +63,7 @@ function eq(name, got, want) {
 {
   const ctx = { window: {}, console }; vm.createContext(ctx);
   const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
-  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["datasets.js", "permissions.js", "server-rules.js", "history.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
+  vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
     + ";" + /var Permission = \{[\s\S]*?\n\};/.exec(reg)[0] + ";this.P = Permission; this.DataRegistry = { DEFS: DATASETS }; this.AuthManager = { getCurrentUser: () => this.U, normalizeRole: r => r };"
     + "this.S = ServerRules; this.H = History; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
   const C = JSON.parse(fs.readFileSync(path.join(ROOT, "workgroup/tools/tests/fixtures/shared_rules_cases.json"), "utf8")).cases;
@@ -79,6 +79,10 @@ function eq(name, got, want) {
       case "owns": return ctx.L.has(a.own, a.sys);
       case "isMe": return !!ctx.RowRules.isMe(a.v, a.user);
       case "movedOut": return ctx.S.movedOut(a.refused, a.kept);
+      case "approvalMode": return ctx.Approvals.mode(a.cfg);
+      case "approvers": return ctx.Approvals.approvers(a.kind, a.cfg, a.roles);
+      case "approvalGate": return ctx.Approvals.gate(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
+      case "approvalDecisionOnly": return ctx.Approvals.decisionOnly(a.kind, a.cfg, a.roles, a.role, a.incoming, a.stored);
       case "saveRow": {   // 역할 × 목록 × 동작: 저장 단계 ① 권한 ③ 행 규칙 (LocalBackend.save = store.save) → refused · kept(남의 행은 그대로) · saved
         ctx.U = a.user;
         if (!ctx.P.canWritePart(a.key, a.part, a.row || (Array.isArray(a.incoming) ? a.incoming[0] : a.incoming) || (Array.isArray(a.stored) ? a.stored[0] : a.stored))) return "refused";
@@ -551,7 +555,7 @@ function eq(name, got, want) {
   eq("varOf: earlier is negative", B.varOf({ pEnd: "2026-03-08", bEnd: "2026-03-10" }, cfg), -2);
   const no2 = B.confirm(data, cfg, "pm", "re-plan", "2026-03-15");
   eq("re-baseline: compare first by default, last when set", [no2, B.summary(data, cfg).endVar, (cfg.baselineCompare = "last", B.annotate(data, cfg), B.summary(data, cfg).endVar)], [2, 5, 0]);
-  // 변경안(PMO 확정 대기): 확정 전에는 예전 기준선으로 비교, 반려되면 이력만 남음
+  // 변경안(승인 대기): 확정 전에는 예전 기준선으로 비교, 반려되면 이력만 남음
   cfg.baselineCompare = "last"; B.annotate(data, cfg);
   data[2].pEnd = "2026-03-30";
   const no3 = B.confirm(data, cfg, "pm", "draft", "2026-03-20", true);
@@ -560,11 +564,11 @@ function eq(name, got, want) {
   B.decide(cfg, 3, "confirmed", "pmo", "2026-03-21");
   eq("decide: confirmed → current last = 3, no draft", [B.current(cfg).no, B.draft(cfg), cfg.baselines[2].decidedBy], [3, null, "pmo"]);
   const ctxR = { window: {} }; vm.createContext(ctxR);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/permissions.js"), "utf8"), ctxR);
-  const R = ctxR.RowRules;
+  vm.runInContext(fs.readFileSync(path.join(ROOT, "static/js/core/approvals.js"), "utf8"), ctxR);
+  const A = ctxR.Approvals, roles = ["PM", "PMO"], only = (a, b) => A.decisionOnly("baseline", {}, roles, "PMO", a, b);
   const tamper = JSON.parse(JSON.stringify(cfg)); tamper.projectName = "x";
   const rewrite = JSON.parse(JSON.stringify(cfg)); rewrite.baselines[0].reason = "x";
-  eq("baselineOnly: PMO may only decide the pending draft (other settings are ignored — the server keeps its own)", [R.baselineOnly(cfg, before), R.baselineOnly(tamper, before), R.baselineOnly(rewrite, before), R.baselineOnly(before, before)], [true, true, false, false]);
+  eq("approval common (baseline): PMO may only decide the waiting change (other settings are ignored — the server keeps its own)", [only(cfg, before), only(tamper, before), only(rewrite, before), only(before, before)], [true, true, false, false]);
   // 기준선 대비 진척 (T1 · T2): 기준선의 일정 · 가중치로 잰 계획, 같은 가중치로 본 실적
   {
     const pc = { reportDate: "2026-03-11" };

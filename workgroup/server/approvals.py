@@ -1,0 +1,114 @@
+# -*- coding: utf-8 -*-
+"""승인 공통 — 화면과 같은 정의 표(static/js/core/approvals.js 의 APPROVAL-JSON)와 같은 규칙 (화면 Approvals)
+같은 결과인지는 공통 시험 사례(tools/tests/fixtures/shared_rules_cases.json)로 확인"""
+import json
+
+from .settings import shared_json
+
+APPROVALS = shared_json("approvals.js", "APPROVAL-JSON")
+ROLES = {"PM": ["PM"], "PMO": ["PMO"], "ANY": ["PM", "PMO"]}
+
+
+def mode(cfg):
+    """승인 방식 — 예전 자료는 「PM 단독 기준선 확정」(baselinePmSolo) 체크로 읽음"""
+    m = (cfg or {}).get("approvalMode")
+    return m if m in APPROVALS["modes"] else ("off" if (cfg or {}).get("baselinePmSolo") else "pmo")
+
+
+def approvers(kind, cfg, roles):
+    """승인할 역할 — 승인 없음 · 그 역할의 멤버가 프로젝트에 없으면 [] (바로 확정)"""
+    who = APPROVALS["modes"][mode(cfg)].get(kind)
+    return [r for r in ROLES[who] if r in (roles or [])] if who else []
+
+
+def needs(kind, cfg, roles, role):
+    a = approvers(kind, cfg, roles)
+    return bool(a) and role not in a
+
+
+def can_decide(kind, cfg, roles, role):
+    return role in (approvers(kind, cfg, roles) or ["PM"])
+
+
+def status(kind, item):
+    k = APPROVALS["kinds"][kind]
+    return (item or {}).get(k["field"]) or k["plain"]
+
+
+def items(kind, value):
+    k = APPROVALS["kinds"][kind]
+    v = (value or {}).get(k["list"]) if k.get("list") else value
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def waiting(kind, value):
+    k = APPROVALS["kinds"][kind]
+    return [x for x in items(kind, value) if x.get(k["field"]) == k["wait"]]
+
+
+def moves(kind, decider):
+    k = APPROVALS["kinds"][kind]
+    return [(k["wait"], k["off"])] + ([(k["wait"], k["ok"]), (k["wait"], k["no"])] if decider else [])
+
+
+def _move(kind, before, after, decider):
+    return (status(kind, before), status(kind, after)) in moves(kind, decider)
+
+
+def _same(a, b):
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def _diff_keys(a, b):
+    return [f for f in set(a) | set(b) if not _same(a.get(f), b.get(f))]
+
+
+def gate(kind, cfg, roles, role, incoming, stored):
+    """자료를 고칠 수 있는 사람(PM)의 저장: 승인 없이 승인된 값이 되는 바꾸기를 막음. "" = 통과"""
+    k = APPROVALS["kinds"][kind]
+    need, decider = needs(kind, cfg, roles, role), can_decide(kind, cfg, roles, role)
+    inc, old = items(kind, incoming), items(kind, stored)
+    by_key = {str(x.get(k["match"])): x for x in old}
+    if need and any(not any(str(y.get(k["match"])) == str(x.get(k["match"])) for y in inc) for x in old):
+        return "remove"
+    for x in inc:
+        b, s1 = by_key.get(str(x.get(k["match"]))), status(kind, x)
+        if b is None:
+            if need and s1 != k["wait"]:   # 필요 없는 사람은 그대로 (파일 · 복원에 대기 건이 들어 있을 수 있음)
+                return "new"
+            continue
+        if status(kind, b) != s1 and not _move(kind, b, x, decider):
+            return "status"
+    return ""
+
+
+def decision_only(kind, cfg, roles, role, incoming, stored):
+    """자료를 고칠 권한이 없는 승인자(PMO)의 저장: 승인 · 반려와 그 기록 칸만 바뀌었나"""
+    if not can_decide(kind, cfg, roles, role):
+        return False
+    k = APPROVALS["kinds"][kind]
+    a, b = items(kind, incoming), items(kind, stored)
+    if len(a) != len(b) or _same(a, b):
+        return False
+    keep = {k["field"], *k["stamp"]}
+    return all(_same(x, y) or (_move(kind, y, x, True) and status(kind, x) != k["off"] and all(f in keep for f in _diff_keys(x, y)))
+               for x, y in zip(a, b))
+
+
+def kinds_of(key):
+    return [n for n, k in APPROVALS["kinds"].items() if k["key"] == key]
+
+
+def with_list(kind, stored, incoming):
+    k = APPROVALS["kinds"][kind]
+    return dict(stored or {}, **{k["list"]: incoming.get(k["list"])}) if k.get("list") else incoming
+
+
+def member_roles(users, pid, normalize):
+    """프로젝트 멤버의 역할 목록 (승인할 역할이 프로젝트에 있는지)"""
+    out = []
+    for u in users or []:
+        a = ((u or {}).get("projectRoles") or {}).get(pid) if isinstance((u or {}).get("projectRoles"), dict) else None
+        if isinstance(a, dict):
+            out.append(normalize(a.get("role")))
+    return out

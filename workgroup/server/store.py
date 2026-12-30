@@ -8,7 +8,7 @@ import re
 import time
 import uuid
 
-from . import db, history
+from . import approvals, db, history
 from .settings import (
     BODY_FIELDS,
     DATASETS,
@@ -28,7 +28,6 @@ from .permission import (
     PERM,
     allows,
     apply_patch,
-    baseline_only,
     can_write,
     field_only,
     moved_out,
@@ -734,7 +733,9 @@ class Store:
                     parts = ch.get("parts") or {}
                     base = ch.get("base") or {}
                     ok_parts, refused_in = {}, {}
-                    cfg_now = (cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}) if key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
+                    kinds = approvals.kinds_of(key)   # 이 자료에 걸린 승인 대상 (core/approvals.js)
+                    cfg_now = (cls._read_view(cur, dkey(pid, "projectConfig"))[0] or {}) if kinds or key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
+                    roles = approvals.member_roles(cls._read_view(cur, "projectUsers")[0], pid, normalize_role) if kinds else []
                     for p, incoming in parts.items():
                         if isinstance(incoming, list):
                             incoming = [x for x in incoming if not (isinstance(x, dict) and x.get("_ref"))]   # 보기용 요약 행은 저장하지 않음
@@ -750,10 +751,11 @@ class Store:
                                              cfg_now.get("wbsWeightMode") == "MANUAL"):
                                 blocked.append(f"{key}[{p}] (상위 레벨)")
                                 continue
-                        # 고객 PMO: 기준선 변경안 확정 · 반려만 (그 밖의 프로젝트 설정은 서버 값 그대로)
-                        if key == "projectConfig" and allows(user["role"], "baselineConfirm") and not can_write(user, key, p, None) \
-                                and baseline_only(incoming, server_parts.get(p)):
-                            ok_parts[p] = dict(server_parts.get(p), baselines=incoming["baselines"])
+                        # 자료를 고칠 권한이 없는 승인자(고객 PMO): 승인 · 반려 · 승인 취소만 받고 그 밖은 서버 값 그대로 (승인 공통)
+                        hit = next((n for n in kinds if not can_write(user, key, p, None)
+                                    and approvals.decision_only(n, cfg_now, roles, user["role"], incoming, server_parts.get(p))), None)
+                        if hit:
+                            ok_parts[p] = approvals.with_list(hit, server_parts.get(p), incoming)
                             if int(base.get(p, 0) or 0) != int((revs.get(p) or {}).get("rev", 0)) and not force:
                                 info = revs.get(p) or {}
                                 conflicts.append({"key": key, "part": p, "by": info.get("by", ""), "at": info.get("at", "")})
@@ -778,6 +780,10 @@ class Store:
                         incoming, reverted = row_filter(key, user, incoming, server_parts.get(p))
                         if reverted:
                             blocked.append(f"{key}[{p}] (남의 항목 {reverted}건은 그대로 둠)")
+                        # 승인 확인: 승인이 필요한 사람이 승인 없이 승인된 값으로 바꾸지 못함 (승인자 본인은 바로 = 직접 처리)
+                        if any(approvals.gate(n, cfg_now, roles, user["role"], incoming, server_parts.get(p)) for n in kinds):
+                            blocked.append(f"{key}[{p}] (승인 필요)")
+                            continue
                         if same_rows(incoming, server_parts.get(p)):   # 되돌리고 나니 바뀐 것이 없음 (순서만 다른 것도 같게)
                             continue
                         server_rev = (revs.get(p) or {}).get("rev", 0)
@@ -1136,7 +1142,8 @@ class Store:
                 with_subs = bool(req.get("copySubsystems", True))   # 도메인 · 서브시스템 목록은 고를 때만 (화면 ProjectManager._template 과 같음)
                 drop = DATASETS["projectConfig"]["copyDrop"] + ([] if with_subs else DATASETS["projectConfig"]["copySubs"])
                 cfg = {k: v for k, v in src_cfg.items() if k not in drop}
-                cfg.update({"projectName": name, "projectStartDate": start, "projectEndDate": end, "reportDate": start})
+                cfg.update({"projectName": name, "projectStartDate": start, "projectEndDate": end, "reportDate": start,
+                            "approvalMode": approvals.mode(src_cfg) if src_cfg else approvals.APPROVALS["start"]})   # 화면 ProjectManager._template 과 같음
                 if req.get("code"):
                     cfg["fileCode"] = str(req["code"]).strip()[:20]
                 # 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템

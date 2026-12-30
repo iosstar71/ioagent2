@@ -367,21 +367,6 @@ def apply_patch(key, user, rows, items, stamp):
     return out, conflicts, refused
 
 
-BL_DECIDE = {"status", "decidedBy", "decidedAt", "decideReason"}
-
-
-def baseline_only(incoming, stored):
-    """기준선 확정 역할(PMO)의 프로젝트 설정 저장: 확정 대기 변경안의 결정(확정 · 반려)만 바뀌었는가 (화면 RowRules.baselineOnly)"""
-    if not isinstance(incoming, dict) or not isinstance(stored, dict):
-        return False
-    # 그 밖의 칸은 보지 않음 — 저장 때 서버 값을 그대로 두고 기준선 이력만 받음 (store.save)
-    a, b = incoming.get("baselines") or [], stored.get("baselines") or []
-    if len(a) != len(b) or a == b:
-        return False
-    return all(x == y or (isinstance(x, dict) and isinstance(y, dict) and y.get("status") == "draft" and x.get("status") in ("confirmed", "rejected")
-                          and all(f in BL_DECIDE for f in _diff_keys(x, y))) for x, y in zip(a, b))
-
-
 def can_write(user, key, part, row):
     """저장 권한 — 권한 표(PERM["write"]) 대로 (화면 Permission.canWritePart 와 같은 규칙)"""
     role = user["role"]

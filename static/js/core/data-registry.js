@@ -435,9 +435,6 @@ var Permission = {
     return ok;
   },
 
-  // 기준선 변경안 확정 · 반려 (고객 PMO) — 「PM 단독 기준선 확정」이면 PM 이 바로 확정하므로 변경안이 없음
-  canConfirmBaseline() { return this.allows("baselineConfirm"); },
-
   // 그 자료에서 행을 만들 · 옮길 수 있는 서브시스템 (맨 위 조회 범위 순서 먼저)
   writableSystems(key) {
     const all = getAllSubsystemNames(), first = Scope.systems().filter(s => all.includes(s));

@@ -1,8 +1,8 @@
 // =============================================================================
 // 기준선 (Baseline) — [기준선 확정] 순간의 계획 일정을 복사해 두고 지금 계획과 비교
 //  - 자료: projectConfig.baselines = [{ no, date, by, reason, status, decidedBy, decidedAt, decideReason }], projectConfig.baselineCompare = "first" | "last"
-//          status: 없음 · confirmed = 확정(비교에 씀), draft = PM 의 변경안(PMO 확정 대기), rejected = 반려, withdrawn = PM 이 거둠
-//          projectConfig.baselinePmSolo = true 면 PM 이 바로 확정 (고객 확정을 쓰지 않는 작은 프로젝트)
+//          status: 없음 · confirmed = 확정(비교에 씀), draft = PM 의 변경안(승인 대기), rejected = 반려, withdrawn = PM 의 요청 취소
+//          승인 방식(projectConfig.approvalMode — 승인 공통 core/approvals.js)이 「승인 안 씀」이면 PM 이 바로 확정
 //          wbsData 의 Leaf Task 에 bHist = { [no]: [계획 시작, 계획 종료, 가중치 점수] }, 가중치를 사람이 넣는 행(L1 · L2, 수동 모드는 모두)에 bW = { [no]: 가중치 }
 //          기준선 항목에 sysW = { 서브시스템: 가중치 } — 기준선 대비 진척은 확정 때의 일정 · 가중치로 잼 (T2 가중치 고정)
 //  - 계산값(저장되지만 다시 계산): bStart · bEnd (비교 기준선, 상위 Task 는 하위의 처음 · 끝)
@@ -23,7 +23,7 @@ var Baseline = {
   },
 
   // 확정(또는 변경안): 계획 시작 · 종료가 있는 Leaf 의 일정을 복사. 새 기준선 번호를 돌려줌
-  //  draft = true 면 PMO 확정 대기 — 확정 전에는 예전 기준선으로 계산
+  //  draft = true 면 승인 대기 — 승인 전에는 예전 기준선으로 계산
   confirm(data, cfg, by, reason, date, draft) {
     const l = this.all(cfg);
     const no = l.reduce((m, b) => Math.max(m, b.no || 0), 0) + 1;
@@ -84,7 +84,7 @@ var Baseline = {
     }
   },
 
-  // 변경안 결정: confirmed(PMO 확정) · rejected(반려) · withdrawn(PM 이 거둠) — 이력은 남김
+  // 변경안 결정: confirmed(승인) · rejected(반려) · withdrawn(PM 의 요청 취소) — 이력은 남김 (누가 할 수 있는지는 승인 공통 Approvals)
   decide(cfg, no, status, by, at, reason) {
     const b = this.all(cfg).find(x => x.no === no && x.status === "draft");
     if (!b) return false;

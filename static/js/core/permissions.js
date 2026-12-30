@@ -9,7 +9,7 @@
 //      ownTaskOnly: fieldOnly 중 자기 담당 Task(담당자가 비면 위 Task 의 담당자) 행만
 //      deleteOwn: 고치기 · 등록은 되고 지우기는 자기가 등록한 행만 / createOwn: 등록 + 자기가 등록한 행만 고치기 · 지우기
 //      editOwn: 등록은 되고, 남의 행(등록 · 주관 · 글쓴이가 아닌)은 fields 칸만 (회의는 자기 Action Item 만)
-//  - baselineConfirm: PM 의 기준선 변경안을 확정 · 반려하는 역할 (프로젝트 설정 「PM 단독 기준선 확정」이면 PM 이 바로 확정)
+//  - 기준선 변경 등 승인할 역할은 승인 정의 표(core/approvals.js — 프로젝트 설정 「승인 방식」)
 //  - projectDownload: 프로젝트 하나를 백업 파일(엑셀 · JSON)로 내려받는 역할 — 복원(올리기)은 관리자 역할(master)만
 //  - actualFields: WBS 실적 칸 (실적만 바뀐 행은 실적 기록 시각 — 서버 역할 stamp)
 //  - view: 보는 범위 — commonSystems 「공통」으로 보는 서브시스템 값(누구나 봄) · 다른 서브시스템 WBS 요약 칸(1레벨 · 연결 Task = refFields, 나머지 = refLite)
@@ -57,7 +57,6 @@ var PERMISSIONS = /*PERM-JSON*/{
     "createOwn": {"vocData": ["VIEWER"]},
     "editOwn": {"meetingsData": ["MEMBER"], "noticesData": ["PMO", "LEAD", "MEMBER"], "communicationsData": ["PMO", "LEAD", "MEMBER"]}
   },
-  "baselineConfirm": ["PMO"],
   "projectDownload": ["SYS_ADMIN", "PM", "PMO"],
   "upperLock": ["LEAD", "MEMBER"],
   "upperLevel": 2,
@@ -156,16 +155,6 @@ var RowRules = {
     }
     return "";
   },
-  // 기준선 확정 역할의 프로젝트 설정 저장: 확정 대기 변경안의 결정(확정 · 반려)만 바뀌었는가 — 서버 permission.baseline_only
-  BL_DECIDE: ["status", "decidedBy", "decidedAt", "decideReason"],
-  //  그 밖의 칸은 보지 않음 — 화면이 고쳐 둔 값(메뉴 위치 · SDLC 정리 등)이 섞여도 서버는 기준선 이력만 받고 나머지는 서버 값 그대로
-  baselineOnly(cur, base) {
-    if (!cur || !base) return false;
-    const a = cur.baselines || [], b = base.baselines || [];
-    if (a.length !== b.length || this._same(a, b)) return false;
-    return a.every((x, i) => this._same(x, b[i]) || (b[i].status === "draft" && ["confirmed", "rejected"].indexOf(x.status) !== -1
-      && this._diffKeys(x, b[i]).every(f => this.BL_DECIDE.indexOf(f) !== -1)));
-  },
   // 허용 칸만 고치는 역할: 바뀐 칸 목록 [{id, set, was}] (행 추가 · 삭제 · 다른 칸은 버림)
   patch(key, u, cur, base) {
     const f = this.fields(key), own = (PERMISSIONS.rows.ownTaskOnly || []).indexOf(key) !== -1;
@@ -217,14 +206,13 @@ var AccessRules = {
     set("cfgUpperLevel", el => { el.value = String(Permission.upperLevel()); });
     set("cfgLeadUpperEdit", el => { el.checked = !!cfg.leadUpperEdit; });
     set("cfgViewAllSubsystems", el => { el.checked = cfg.viewAllSubsystems !== false; });
-    set("cfgBaselinePmSolo", el => { el.checked = !!cfg.baselinePmSolo; });
+    Approval.fill();
   },
   apply() {
     const val = id => document.getElementById(id);
     projectConfig.upperLevel = parseInt(val("cfgUpperLevel").value, 10) || PERMISSIONS.upperLevel;
     projectConfig.leadUpperEdit = !!val("cfgLeadUpperEdit").checked;
     if (val("cfgViewAllSubsystems")) projectConfig.viewAllSubsystems = !!val("cfgViewAllSubsystems").checked;   // Workgroup 만 (SimpleL 은 파일에 전체가 있음)
-    projectConfig.baselinePmSolo = !!val("cfgBaselinePmSolo").checked;
     persistChanges();
     showToast(I18N.tf("🔐 권한 설정을 적용했습니다: 상위 레벨 {n} · PL 상위 편집 {a} · 담당 외 조회 {b} — [저장] 뒤 다른 멤버는 다시 열면 반영", {
       n: projectConfig.upperLevel, a: I18N.t(projectConfig.leadUpperEdit ? "허용" : "안 함"), b: I18N.t(projectConfig.viewAllSubsystems !== false ? "허용" : "안 함") }));

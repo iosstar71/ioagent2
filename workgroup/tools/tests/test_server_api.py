@@ -605,12 +605,15 @@ class ServerApiTest(unittest.TestCase):
             self.assertEqual(self.load(["staffingData"], tok)[0]["staffingData"], [])
 
     def test_14b_baseline_draft_confirm(self):
-        """기준선 변경안: PM 이 올리고 고객 PMO 가 확정 · 반려 — PMO 는 그 밖의 프로젝트 설정을 바꾸지 못함"""
-        cfg, revs = self.load(["projectConfig"])
-        c = dict(cfg["projectConfig"], baselines=[{"no": 1, "date": "2027-01-04", "by": "PM", "reason": "착수"},
-                                                  {"no": 2, "date": "2027-03-02", "by": "PM", "reason": "일정 조정", "status": "draft"}])
-        s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
-        self.assertEqual(s, 200, r)
+        """기준선 변경안: PM 이 올리고 고객 PMO 가 승인 · 반려 — PMO 는 그 밖의 프로젝트 설정을 바꾸지 못함 (승인 공통)"""
+        def admin_save(**kw):   # 승인 방식은 저장본 기준 — 확정한 기준선 1 은 「승인 안 씀」일 때 넣고 고객 PMO 승인으로 돌림
+            cfg, revs = self.load(["projectConfig"])
+            s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": dict(cfg["projectConfig"], **kw)}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, self.admin)
+            self.assertEqual((s, r.get("blocked")), (200, []), r)
+        admin_save(approvalMode="off")
+        admin_save(baselines=[{"no": 1, "date": "2027-01-04", "by": "PM", "reason": "착수"},
+                              {"no": 2, "date": "2027-03-02", "by": "PM", "reason": "일정 조정", "status": "draft"}])
+        admin_save(approvalMode="pmo")
         pmo = self._user("bl_pmo", "PMO", "ALL")
         cfg, revs = self.load(["projectConfig"], pmo)
         rev = revs["projectConfig"]["*"]["rev"]
@@ -635,6 +638,19 @@ class ServerApiTest(unittest.TestCase):
         again["baselines"][1]["status"] = "rejected"
         s, r = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": again}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, pmo)
         self.assertIn("projectConfig[*]", r.get("blocked") or [], r)
+        # 승인 공통 (서버 역할의 승인 확인): 승인할 PMO 가 있으면 PM 은 확정한 기준선을 바로 넣지 못함 · 승인 안 씀으로 바꾸면 바로 확정
+        pm = self._user("bl_pm", "PM", "ALL")
+
+        def pm_save(change):
+            cfg, revs = self.load(["projectConfig"], pm)
+            c = dict(cfg["projectConfig"], baselines=[dict(b) for b in cfg["projectConfig"]["baselines"]])
+            change(c)
+            return self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": c}, "base": {"*": revs["projectConfig"]["*"]["rev"]}}}}, pm)[1]
+        third = {"no": 3, "date": "2027-04-01", "by": "PM", "reason": "직접"}
+        self.assertIn("projectConfig[*] (승인 필요)", pm_save(lambda c: c["baselines"].append(dict(third))).get("blocked") or [])
+        self.assertEqual(pm_save(lambda c: c.update(approvalMode="off")).get("blocked"), [])
+        self.assertEqual(pm_save(lambda c: c["baselines"].append(dict(third))).get("blocked"), [])
+        self.assertEqual([b.get("status", "confirmed") for b in self.load(["projectConfig"])[0]["projectConfig"]["baselines"]], ["confirmed", "confirmed", "confirmed"])
 
     def test_12_conflict_and_force(self):
         data, revs = self.load(["vocData"])

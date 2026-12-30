@@ -389,7 +389,7 @@ var ProjectManager = {
       weekStartDay: projectConfig.weekStartDay, holidays: [], domains: [], idPrefixConfig: projectConfig.idPrefixConfig
     };
     DATASETS.projectConfig.copyDrop.concat(subs ? [] : DATASETS.projectConfig.copySubs).forEach(f => { delete cfg[f]; });   // Workgroup 서버(store.create_project)와 같은 정의
-    Object.assign(cfg, { projectName: name, projectStartDate: start, projectEndDate: end, reportDate: start });
+    Object.assign(cfg, { projectName: name, projectStartDate: start, projectEndDate: end, reportDate: start, approvalMode: copy ? Approvals.mode(cfg) : APPROVALS.start });
     // 소통 채널은 프로젝트별: 전체 + 이 프로젝트의 서브시스템
     cfg.channels = ["전체"].concat(subs ? (subsystemsMeta || []).map(m => m.code || m.name).filter(Boolean) : []);
     const data = {

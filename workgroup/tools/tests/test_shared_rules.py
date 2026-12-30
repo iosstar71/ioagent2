@@ -9,7 +9,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]   # 조립한 Workgroup 폴더 · 저장소의 workgroup/
 sys.path.insert(0, str(ROOT))
 
-from server import history, permission, store  # noqa: E402
+from server import approvals, history, permission, store  # noqa: E402
 
 CASES = json.loads((pathlib.Path(__file__).parent / "fixtures" / "shared_rules_cases.json").read_text(encoding="utf-8"))["cases"]
 
@@ -40,6 +40,14 @@ def run(fn, a):
         if not permission.can_write(a["user"], a["key"], a["part"], a.get("row") or first(inc) or first(st)):
             return "refused"
         return "kept" if permission.row_filter(a["key"], a["user"], inc, st)[1] else "saved"
+    if fn == "approvalMode":
+        return approvals.mode(a["cfg"])
+    if fn == "approvers":
+        return approvals.approvers(a["kind"], a["cfg"], a["roles"])
+    if fn == "approvalGate":
+        return approvals.gate(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
+    if fn == "approvalDecisionOnly":
+        return approvals.decision_only(a["kind"], a["cfg"], a["roles"], a["role"], a["incoming"], a["stored"])
     if fn == "isMe":
         return bool(permission.is_me(a["v"], a["user"]))
     raise KeyError(fn)

@@ -1164,12 +1164,14 @@ async function serverScenarios() {
       const refused = await a.evaluate(async () => (await ServerBackend.request("/api/auth/login", { empNo: "e2e_join", pwdHash: await AuthManager.hashPassword("Join2026x!"), loginProject: ProjectContext.current })).code);
       await a.evaluate(() => SubTabs.show("config", "users")); await a.evaluate(() => AdminMemberList.load()); await a.waitForTimeout(500);
       const tag = await a.evaluate(() => [...document.querySelectorAll("#adminMemberTableBody tr")].some(tr => tr.textContent.includes("e2e_join") && tr.textContent.includes("가입 대기")));
+      // 내 업무 「승인할 건」에도 가입 대기 멤버가 [가입 승인] 단추와 함께 보임 (승인 공통)
+      const card = await a.evaluate(async () => { await SyncManager.refresh(["projectUsers"], { silent: true, skipConfirm: true }); const h = Approval.cardHtml(); return h.includes("e2e_join") && h.includes("MemberList.approve"); });
       await a.click('#adminMemberTableBody [data-click="MemberList.approve"]'); await a.waitForTimeout(900);
       const ok = await a.evaluate(async () => ({ login: (await ServerBackend.request("/api/auth/login", { empNo: "e2e_join", pwdHash: await AuthManager.hashPassword("Join2026x!"), loginProject: ProjectContext.current })).ok === true,
         noTag: !document.querySelector('#adminMemberTableBody [data-click="MemberList.approve"]') }));
       await a.evaluate(() => { SubTabs.show("config", "security"); }); await a.selectOption("#cfgSignupApproval", "0"); await a.waitForTimeout(500);
-      check("Sign-up approval (Admin > System settings, off by default): when on, a self sign-up waits and [Approve sign-up] lets the member in",
-        def === "0" && reg.ok && reg.user.pending && refused === "SIGNUP_PENDING" && tag && ok.login && ok.noTag, JSON.stringify({ def, reg: reg.ok && reg.user, refused, tag, ok }));
+      check("Sign-up approval (Admin > System settings, off by default): when on, a self sign-up waits (also in My work › To approve) and [Approve sign-up] lets the member in",
+        def === "0" && reg.ok && reg.user.pending && refused === "SIGNUP_PENDING" && tag && card && ok.login && ok.noTag, JSON.stringify({ def, reg: reg.ok && reg.user, refused, tag, card, ok }));
     }
     // 실제 클릭으로 모든 탭 이동 + 표 입력 (CSP 위반 없이 동작)
     // G: 묶음 → 하위 메뉴를 실제로 눌러 모든 업무 화면 이동, ⚙ 관리 메뉴로 관리 화면 이동
@@ -1544,7 +1546,8 @@ async function lockScenarios() {
         actionItems: [{ id: "AI-E2E-1", title: "멤버 할 일", owner: "멤실적", status: "진행", system: "W1" }, { id: "AI-E2E-2", title: "남의 할 일", owner: "다른사람", status: "진행", system: "W1" }] });
       staffingData = [{ _uid: "stf-e1", empNo: "w1dev", name: "홍길동 선임", subsystem: "W1", plan: { "2027-01": 1 }, actual: {}, manual: {} },
         { _uid: "stf-e2", empNo: "w2dev", name: "김철수 책임", subsystem: "W2", plan: { "2027-01": 1 }, actual: {}, manual: {} }];
-      persistChanges(); await SyncManager.save(["meetingsData", "staffingData"], { notify: false, lockBypass: true });
+      projectConfig.approvalMode = "pmo";   // 승인 방식 「고객 PMO 승인」 (새 프로젝트의 처음 값은 승인 안 씀) — 저장본 기준이라 먼저 저장
+      persistChanges(); await SyncManager.save(["meetingsData", "staffingData", "projectConfig"], { notify: false, lockBypass: true });
       Baseline.confirm(wbsData, projectConfig, "관리자(admin)", "E2E 변경안", projectConfig.reportDate, true);
       persistChanges(); await SyncManager.save(["projectConfig", "wbsData"], { notify: false, lockBypass: true });
     });

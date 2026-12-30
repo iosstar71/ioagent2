@@ -38,7 +38,7 @@ var MyWork = {
     MyWorkHello.render();
     const box = document.getElementById("mwBody");
     if (box) {
-      box.innerHTML = this._weeklyLine() + (this.isPm() ? "" : this._missingLine() + this._taskTable());
+      box.innerHTML = Approval.cardHtml() + this._weeklyLine() + (this.isPm() ? "" : this._missingLine() + this._taskTable());
       ButtonStandard.apply(box);
       I18N.translateTree(box);
     }
