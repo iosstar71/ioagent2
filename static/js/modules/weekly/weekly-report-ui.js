@@ -318,11 +318,11 @@ Object.assign(WeeklyReportManager, {
     const idCell = `${wbsCell}${t.manual ? "" : `<span class="wr-lvl">${lvl}</span>`}`;
     tr.innerHTML = kind === "cur" ? `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
-      <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td><td><strong>${t.manual ? "-" : (t.aProg ?? 0) + "%"}</strong></td>
+      <td>${t.manual ? "-" : Metrics.f1(t.pProg) + "%"}</td><td><strong>${t.manual ? "-" : Metrics.f1(t.aProg) + "%"}</strong></td>
       <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>` : `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
-      <td>${t.manual ? "-" : (t.pProg ?? 0) + "%"}</td>
+      <td>${t.manual ? "-" : Metrics.f1(t.pProg) + "%"}</td>
       <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
       <td>${detail}</td><td class="u-tc">${remove}</td>`;
     if (t.manual) tr.classList.add("wr-manual-row");

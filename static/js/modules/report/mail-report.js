@@ -13,7 +13,7 @@ var MailReport = {
     const byDate = phases.filter(ph => ph.pStart && ph.pEnd && ph.pStart <= refDate && ph.pEnd >= refDate);
     if (byDate.length) return byDate.map(p => p.name).join(" · ");
     const byProg = phases.filter(ph => {
-      const a = Math.round(parseFloat(ph.aProg) || 0);
+      const a = parseFloat(ph.aProg) || 0;
       return a > 0 && a < 100;
     });
     if (byProg.length) return byProg.map(p => p.name).join(" · ");
@@ -82,8 +82,8 @@ var MailReport = {
 
       const doneInWeek = t => { const d = Metrics.taskDoneDay(t); return !!d && d >= recentStart && d <= wkEnd; };
       const curTasks = (rep && Array.isArray(rep.currentWeekTasks) && rep.currentWeekTasks.length)
-        ? rep.currentWeekTasks.map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`)
-        : leaves.filter(t => Metrics.isProg(t) || doneInWeek(t)).slice(0, 3).map(t => `${t.name}(${Math.round(parseFloat(t.aProg) || 0)}%)`);
+        ? rep.currentWeekTasks.map(t => `${t.name}(${Metrics.f1(t.aProg)}%)`)
+        : leaves.filter(t => Metrics.isProg(t) || doneInWeek(t)).slice(0, 3).map(t => `${t.name}(${Metrics.f1(t.aProg)}%)`);
       const nextTasks = (rep && Array.isArray(rep.nextWeekTasks) && rep.nextWeekTasks.length)
         ? rep.nextWeekTasks.map(t => t.name)
         : leaves.filter(t => !Metrics.isDone(t)).slice(0, 3).map(t => t.name);
@@ -146,13 +146,13 @@ var MailReport = {
   // [정형 ②] 통합 → 분야별 → 서브시스템별 진척률과 현재 단계, 이어서 리스크 · 이슈와 외부 의존 (현안을 넣을 때만)
   _progressLines(L, c, incIssues) {
     L.push("1. 공정 진척 현황 (계획 / 실적 / 달성률)");
-    L.push(`■ 통합 진척률 : 계획 ${c.totalPlan}% / 실적 ${c.totalAct}% / 달성률 ${c.totalRate}% - ${c.totalPhase}`);
+    L.push(`■ 통합 진척률 : 계획 ${Metrics.f1(c.totalPlan)}% / 실적 ${Metrics.f1(c.totalAct)}% / 달성률 ${Metrics.f1(c.totalRate)}% - ${c.totalPhase}`);
     const bl = c.baseline;   // 기준선 대비 (확정 기준선의 일정 · 가중치)
-    if (bl && bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${bl.plan}% / 실적 ${bl.actual}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
+    if (bl && bl.has && bl.plan !== null) L.push(`■ 기준선 대비 : 계획 ${Metrics.f1(bl.plan)}% / 실적 ${Metrics.f1(bl.actual)}% / SPI ${bl.spi === null ? "-" : bl.spi.toFixed(2)} (기준선 ${bl.no}, 종료 예정 ${bl.endVar > 0 ? "+" : ""}${bl.endVar}일)`);
     c.domainRows.forEach(d => {
-      L.push(`■ ${d.domain} 분야 진척률 : 계획 ${d.pProg}% / 실적 ${d.aProg}% / 달성률 ${d.rate}% - ${d.curPhase}`);
+      L.push(`■ ${d.domain} 분야 진척률 : 계획 ${Metrics.f1(d.pProg)}% / 실적 ${Metrics.f1(d.aProg)}% / 달성률 ${Metrics.f1(d.rate)}% - ${d.curPhase}`);
       d.subs.forEach(s => {
-        L.push(`    - ${s.code} : 계획 ${s.pProg}% / 실적 ${s.aProg}% / 달성률 ${s.rate}% - ${s.curPhase}`);
+        L.push(`    - ${s.code} : 계획 ${Metrics.f1(s.pProg)}% / 실적 ${Metrics.f1(s.aProg)}% / 달성률 ${Metrics.f1(s.rate)}% - ${s.curPhase}`);
       });
     });
 
@@ -243,7 +243,7 @@ var MailReport = {
     if (incIssues && (s.delayed.length || (s.issuesNotes && s.issuesNotes !== "특이사항 없음"))) {
       const delTxt = (s.issuesNotes && s.issuesNotes !== "특이사항 없음")
         ? s.issuesNotes
-        : s.delayed.slice(0, 2).map(t => `'${t.name}'(${Math.round(parseFloat(t.aProg) || 0)}%)`).join(", ");
+        : s.delayed.slice(0, 2).map(t => `'${t.name}'(${Metrics.f1(t.aProg)}%)`).join(", ");
       curSents.push(isCasual ? `지연·현안 사항으로 ${delTxt} 건이 있어 만회 조치를 병행하고 있습니다.` : `지연·현안 사항인 ${delTxt} 건에 대해 만회 조치를 병행 중임.`);
     }
 
@@ -313,7 +313,7 @@ var MailReport = {
     const c = this._collect(opts.weekNum);
     const isCasual = tone === "casual";
 
-    const subject = `[주간보고] ${c.projName} ${c.wkShort} 진행 현황 공유 (실적 ${c.totalAct}% / 달성률 ${c.totalRate}%)`;
+    const subject = `[주간보고] ${c.projName} ${c.wkShort} 진행 현황 공유 (실적 ${Metrics.f1(c.totalAct)}% / 달성률 ${Metrics.f1(c.totalRate)}%)`;
     const L = [], lines = s => String(s).split(/\r?\n/).map(x => x.trim()).filter(Boolean).join(" / ");   // 여러 줄로 쓴 글도 모두
 
     if (isCasual) {

@@ -120,7 +120,7 @@ var SimpleEnhancements = {
     const openDefs = Metrics.defectStats(defectData, today).list.filter(d => inScope(d.system) && !Metrics.defectDone(d));
 
     const lines = [];
-    if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${t.aProg ?? t.pProg ?? 0}%)`).join(" / "));
+    if (delayed.length) lines.push(`[WBS 지연 ${delayed.length}건] ` + delayed.slice(0, 3).map(t => `${t.system || ""} ${t.name}(${Metrics.f1(t.aProg ?? t.pProg ?? 0)}%)`).join(" / "));
     if (openReqs.length) lines.push(`[미완료 요구사항 ${openReqs.length}건${addedReqs ? `(추가 ${addedReqs})` : ""}] ` + openReqs.slice(0, 3).map(r => `${r.system || ""} ${r.name || r.id}(${r.status || "진행전"})`).join(" / "));
     if (openActs.length) lines.push(`[미결 Action ${openActs.length}건] ` + openActs.slice(0, 3).map(a => `${a.system} ${a.title}(${Who.name(a.owner)}, ~${a.dueDate || "미정"})`).join(" / "));
     if (openVocs.length) lines.push(`[미조치 VOC ${openVocs.length}건] ` + openVocs.slice(0, 2).map(v => `${v.system || ""} ${v.title}`).join(" / "));
@@ -193,14 +193,14 @@ var SimpleEnhancements = {
   // 화면마다의 장표: { title, sum(한 줄 요약), cols: [머리글, 폭 비율, 정렬], rows }
   SLIDE_TABLES: {   // i18n-ok: PPT 파일에 들어가는 글
     dashboard() {
-      const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Math.round(v * 10) / 10}%p`;
+      const m = ReportExporter._collectMetrics(), gap = v => `${v > 0 ? "+" : ""}${Metrics.f1(v)}%p`;
       return {
         title: "공정 S-커브 · 서브시스템별 종합 진척 요약",
-        sum: `계획 진척 ${m.totalPlan}%  ·  실적 진척 ${m.totalActual}%  ·  달성률 ${m.achieveRate}%  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
+        sum: `계획 진척 ${Metrics.f1(m.totalPlan)}%  ·  실적 진척 ${Metrics.f1(m.totalActual)}%  ·  달성률 ${Metrics.f1(m.achieveRate)}%  ·  지연 Task ${WeeklyExport.delayedCount(m)}건`,
         cols: [["서브시스템", 2.4], ["Task 수", 1.4], ["계획 진척", 1.6], ["실적 진척", 1.6], ["진척 편차", 1.6], ["달성률", 1.6], ["지연 Task", 1.4]],
         rows: m.subsystemRows.map(r => {
           const g = parseFloat(r[7]) - parseFloat(r[6]), rate = Metrics.achv(parseFloat(r[6]), parseFloat(r[7])), late = parseInt(r[9], 10) || 0;
-          return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: `${rate}%`, rate }, { text: `${late}건`, bad: late > 0 }];
+          return [{ text: r[1], bold: true }, `${r[5]}건`, r[6], r[7], gap(g), { text: `${Metrics.f1(rate)}%`, rate }, { text: `${late}건`, bad: late > 0 }];
         })
       };
     },
@@ -209,7 +209,7 @@ var SimpleEnhancements = {
       return {
         title: "WBS 일정 및 지연 Task 현황", sum: `전체 Task ${leaves}건  ·  지연 Task ${d.length}건`, empty: "지연 중인 Task 가 없습니다.",
         cols: [["서브시스템", 1.2], ["WBS ID", 1.1], ["Task 명", 4.6, "l"], ["담당자", 1.3], ["계획 종료", 1.2], ["계획 / 실적", 1.3]],
-        rows: d.map(t => [t.system || "-", t.id, t.name, t.owner || "-", t.pEnd || "-", { text: `${t.pProg}% / ${t.aProg}%`, bad: true }])
+        rows: d.map(t => [t.system || "-", t.id, t.name, t.owner || "-", t.pEnd || "-", { text: `${Metrics.f1(t.pProg)}% / ${Metrics.f1(t.aProg)}%`, bad: true }])
       };
     },
     gantt() {
@@ -217,7 +217,7 @@ var SimpleEnhancements = {
       return {
         title: "추진 로드맵 · 주요 단계 일정", sum: `주요 단계 ${list.length}건  ·  기준일 ${DayUtil.rep()}`,
         cols: [["서브시스템", 1.2], ["레벨", 0.7], ["단계", 4.2, "l"], ["계획 시작", 1.3], ["계획 종료", 1.3], ["계획", 0.9], ["실적", 0.9]],
-        rows: list.map(t => [t.system || "-", `L${t.level}`, { text: t.name || "-", bold: t.level === 1 }, t.pStart || "-", t.pEnd || "-", `${Math.round(parseFloat(t.pProg) || 0)}%`, `${Math.round(parseFloat(t.aProg) || 0)}%`])
+        rows: list.map(t => [t.system || "-", `L${t.level}`, { text: t.name || "-", bold: t.level === 1 }, t.pStart || "-", t.pEnd || "-", `${Metrics.f1(t.pProg)}%`, `${Metrics.f1(t.aProg)}%`])
       };
     },
     req() {

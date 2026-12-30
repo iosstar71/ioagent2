@@ -35,7 +35,7 @@ var ReqProgress = {
     const open = list.some(d => this.isOpen(d.sys)), tip = escapeAttr(I18N.t(open ? "모두 접기" : "모두 펼치기"));
     return `<button type="button" class="rp-toggle" data-click="ReqProgress.toggleAll" aria-expanded="${open}" aria-label="${tip}" title="${tip}"><span class="rp-chev">${open ? "▾" : "▸"}</span> <span>서브시스템</span></button>`;
   },
-  _pct(v) { return v === null ? "-" : `${v}%`; },
+  _pct(v) { return v === null ? "-" : `${Metrics.f1(v)}%`; },
   // 표 하나로 이어서: 서브시스템 줄(rp-sys) 아래 요구사항 줄(rp-req)이 같은 칸을 씀. 서브시스템 줄은 이 화면의 다른 표와 같은 모양, 요구사항 줄만 다르게 — 요구사항의 상태는 그 상태 칸에 점으로
   _cols(hold) { return ["done", "prog", "late", "ready"].concat(hold ? ["hold"] : []); },
   _sysRow(d, st) {

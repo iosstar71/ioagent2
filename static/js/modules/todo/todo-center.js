@@ -54,8 +54,8 @@ var TodoCenter = {
   autoGroups() {
     const c = CheckList.collect(null, this.mine());
     const g = [
-      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t._uid || x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${x.t.pProg}% / 실적 ${x.t.aProg}%`, dueDate: x.t.pEnd, tag: `-${Math.round(x.gap)}%p` })) },
-      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t._uid || t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${t.aProg}%`, dueDate: t.pEnd })) },
+      { key: "delay", icon: "🔴", title: "지연 Task", items: c.delayed.map(x => ({ k: `WBS:${x.t._uid || x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: `${x.t.system || ""} · 계획 ${Metrics.f1(x.t.pProg)}% / 실적 ${Metrics.f1(x.t.aProg)}%`, dueDate: x.t.pEnd, tag: `-${Metrics.f1(x.gap)}%p` })) },
+      { key: "soon", icon: "⏰", title: `${CheckList.DUE_DAYS}일 안 마감`, items: c.dueSoon.map(t => ({ k: `WBS:${t._uid || t.id}`, type: "WBS", id: t.id, title: `${t.id} ${t.name || ""}`, sub: `${t.system || ""} · 실적 ${Metrics.f1(t.aProg)}%`, dueDate: t.pEnd })) },
       { key: "pred", icon: "⛓", title: "선행 지연 영향", items: c.predHit.map(x => ({ k: `PRED:${x.t._uid || x.t.id}`, type: "WBS", id: x.t.id, title: `${x.t.id} ${x.t.name || ""}`, sub: WbsStatusView.tip(x.r).replace(/\n/g, " · "), dueDate: x.t.pStart, tag: "⛓" })) },
       { key: "dep", icon: "🔗", title: "외부 의존 주의", items: c.deps.map(v => ({ k: `DEP:${v.dep._uid || v.dep.id}`, type: "DEP", id: v.dep.id, title: `${v.dep.id} ${v.dep.title || ""}`, sub: `${v.dep.party || ""} · ${DepList.warnLabel(v.warn.code)} · ${DepList.why(v.warn)}`, dueDate: v.need, tag: DepList.warnLabel(v.warn.code) })) },
       { key: "voc", icon: "📣", title: "미조치 VOC", items: c.vocs.map(v => ({ k: `VOC:${v._uid || v.id}`, type: "VOC", id: v.id, title: `${v.id} ${v.title || ""}`, sub: `${v.system || ""} · ${v.priority || ""} · ${v.status || ""}`, dueDate: v.dueDate })) },

@@ -26,9 +26,9 @@ function eq(name, got, want) {
   const { WBSEngine: E } = load(), row = (id, level, w, a, b, p) => ({ id, level, system: "S", weight: w, pStart: a || "", pEnd: b || "", aProg: p || 0 });
   const tree = (days, p) => { const d = [row("1", 1, 100), row("1.1", 2, 45), row("1.1.1", 3, 0), row("1.1.1.1", 4, 0, "2027-01-01", "2027-12-31", p), row("1.1.2", 3, 0), row("1.1.2.1", 4, 0, "2027-01-01", "2027-12-31"), row("1.2", 2, 55, "2027-11-01", "2027-12-31")];
     E.markLeafNodes(d); E.calculatePlanProgress(d, E.addDays("2027-01-01", days)); E.rollup(d); return d; };
-  eq("rounding: started is never 0%, not started is 0%, unfinished is never 100%", [0, 0.3, 0.5, 1.4, 99.6, 100].map(v => E.roundProg(v)), [0, 1, 1, 1, 99, 100]);
-  eq("rounding: a long schedule that just began shows in phase and subsystem alike", [[0, 2, 5, 12].map(n => { const d = tree(n); return [d[1].pProg, d[0].pProg].join("/"); }).join(" ")], ["0/0 1/1 1/1 3/1"]);
-  const x = tree(12, 3); eq("rounding: upper rows add unrounded values (1.5% x 45% = 0.7%)", [x[1].aProg, x[0].aProg, Math.round(E.rawOf(x[0], "aProg") * 1000) / 1000], [2, 1, 0.675]);
+  eq("rounding: started is never 0%, not started is 0%, unfinished is never 100%", [0, 0.02, 0.3, 1.44, 99.97, 100].map(v => E.roundProg(v)), [0, 0.1, 0.3, 1.4, 99.9, 100]);
+  eq("rounding: a long schedule that just began shows in phase and subsystem alike", [[0, 2, 5, 12].map(n => { const d = tree(n); return [d[1].pProg, d[0].pProg].join("/"); }).join(" ")], ["0/0 0.5/0.2 1.4/0.6 3.3/1.5"]);
+  const x = tree(12, 3); eq("rounding: upper rows add unrounded values (1.5% x 45% = 0.7%)", [x[1].aProg, x[0].aProg, Math.round(E.rawOf(x[0], "aProg") * 1000) / 1000], [1.5, 0.7, 0.675]);
   x[1].aProg = 40; eq("rounding: a value changed later wins over the remembered one", E.rawOf(x[1], "aProg"), 40);
 }
 
@@ -220,10 +220,10 @@ function eq(name, got, want) {
   eq("achv: 1 decimal", M.achv(3, 1, 1), 33.3);
   eq("achv: strings", M.achv("50", "45"), 90);
   eq("pct: total 0 -> 0", M.pct(3, 0), 0);
-  eq("pct: rounding", M.pct(1, 3), 33);
+  eq("pct: one decimal, text always shows it (0.0% · 100.0%), nothing to count is -", [M.pct(1, 3), M.pctText(1, 3), M.pctText(0, 3), M.pctText(3, 3), M.pctText(0, 0), M.f1("45%")], [33.3, "33.3%", "0.0%", "100.0%", "-", "45.0"]);
   const reqs = [{ status: "완료" }, { status: "진행" }, { status: "삭제" }, { status: "대기" }];
   const r = M.reqStats(reqs);
-  eq("reqStats: deleted excluded", [r.total, r.done, r.prog, r.rate], [3, 1, 1, 33]);
+  eq("reqStats: deleted excluded", [r.total, r.done, r.prog, r.rate], [3, 1, 1, 33.3]);
   const vocs = [{ status: "완료" }, { status: "완료", judge: "개선 요청" }, { status: "보류" }, { status: "" }, { status: "진행", judge: "개선 요청" }, { status: "삭제" }];
   const v = M.vocStats(vocs);
   eq("vocStats: done = 완료, wait = 대기 · 보류 · 빈 값", [v.total, v.done, v.wait, v.prog, v.rate], [5, 2, 2, 1, 40]);
@@ -282,9 +282,9 @@ function eq(name, got, want) {
     { id: "B-1", system: "B", level: 1, weight: 1, pProg: 50, aProg: 50 }
   ];
   eq("sysWeight", [E.sysWeight("A"), E.sysWeight("B"), E.sysWeight("X")], [60, 40, 0]);
-  eq("weightedProgress = subsystem progress x subsystem weight", E.weightedProgress(roots), { plan: 80, actual: 50 });
+  eq("weightedProgress = subsystem progress x subsystem weight", E.weightedProgress(roots), { plan: 80, actual: 50, raw: { p: 80, a: 50 } });
   subs[0].weight = 0; subs[1].weight = 0;
-  eq("weightedProgress: all weights 0 -> equal share", E.weightedProgress(roots), { plan: 75, actual: 50 });
+  eq("weightedProgress: all weights 0 -> equal share", E.weightedProgress(roots), { plan: 75, actual: 50, raw: { p: 75, a: 50 } });
 }
 
 // ---- WBSEngine: 단계(L1 · L2) 가중치 점검 · 유형 단계 가중치로 다시 정하기 ----
@@ -400,7 +400,7 @@ function eq(name, got, want) {
   // 단계(L2) 가중치가 모두 0 (빈 칸을 0 으로 올린 자료) → 상위가 0% 로 굳지 않고 계획 기간(일수) 비율로 (31일 : 28일)
   data[1].weight = 0; data[2].weight = 0;
   E.rollup(data);
-  eq("rollup: all phase weights 0 -> by planned days, not 0%", [data[0].pProg, data[0].aProg, data[1]._adjPct > 0], [76, 62, true]);
+  eq("rollup: all phase weights 0 -> by planned days, not 0%", [data[0].pProg, data[0].aProg, data[1]._adjPct > 0], [76.3, 62, true]);
   data[1].weight = 0; data[2].weight = 70;
   E.rollup(data);
   eq("rollup: one phase weight 0 still means excluded", [data[0].pProg, data[0].aProg], [50, 20]);
@@ -528,7 +528,7 @@ function eq(name, got, want) {
   eq("stabilization type: VOC inside stabilization, then performance · data consistency, then close", [D.SDLC_STAB.phases.map(p => [p.key, p.name, p.weight]), D.SDLC_STAB.phases.slice(0, 2).map(p => ctx.Metrics.stageGuess(p))],
     [[["p1", "안정화", 45], ["p4", "성능·데이터 정합성 개선", 35], ["p3", "운영 확정", 20]], ["안정화", "안정화"]]);
   const W = [{ level: 1, system: "A", isLeaf: false, weight: 1, pProg: 60, aProg: 40 }, { level: 1, system: "A", isLeaf: false, weight: 1, pProg: 20, aProg: 0 }, { level: 3, system: "B", isLeaf: true, weight: 1, pProg: 30, aProg: 10 }];
-  eq("sysProgress: every top row of the subsystem counts; without one the Tasks do", [E.sysProgress("A", W), E.sysProgress("B", W), E.sysProgress("C", W)], [{ plan: 40, actual: 20 }, { plan: 30, actual: 10 }, { plan: 0, actual: 0 }]);
+  eq("sysProgress: every top row of the subsystem counts; without one the Tasks do", ["A", "B", "C"].map(s => { const v = E.sysProgress(s, W); return [v.plan, v.actual, v.raw.p, v.raw.a]; }), [[40, 20, 40, 20], [30, 10, 30, 10], [0, 0, 0, 0]]);
 }
 
 // ---- 요구사항별 진척 · 단계별 묶음 (모든 유형) ----
@@ -546,9 +546,9 @@ function eq(name, got, want) {
   eq("reqProgress: late = the WBS delay (5%p behind counts before the due day, 4%p does not)", M.reqProgress(reqs, [t("R3", 1, 50, 45, "2027-03-31"), t("R5", 1, 50, 46, "2027-03-31")], "2027-03-01").rows.filter(x => ["R3", "R5"].includes(x.req.id)).map(x => x.req.id + ":" + x.state).sort(), ["R3:late", "R5:prog"]);
   eq("reqProgress: states add up to the total; Tasks of deleted · unknown · empty requirements are unlinked",
     [g.total, M.REQ_STATES.reduce((a, k) => a + g[k], 0), g.none, g.unlinked], [7, 7, 1, 3]);
-  eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 63, null, 69, 50]);
+  eq("reqProgress: weighted average; no Task → null (not 0%)", [g.rows[0].p, g.rows[0].a, g.rows[6].p, g.p, g.a], [100, 62.5, null, 68.8, 50]);
   eq("reqProgress: nothing to count", [M.reqProgress([], [], "2027-03-01")].map(x => [x.total, x.unlinked, x.p]), [[0, 0, null]]);
-  eq("leafProgress: no Tasks → 0", E.leafProgress([]), { p: 0, a: 0, all: 0 });
+  eq("leafProgress: no Tasks → 0", E.leafProgress([]), { p: 0, a: 0, all: 0, raw: { p: 0, a: 0 } });
   // 형제가 모두 점수 0 (제외): 그 묶음의 상위도 하위를 따라감 (모두 끝났는데 0% 로 보이던 것), 위 단계에서는 그대로 제외. 일부만 0 이면 0 은 제외
   const z = (id, level, aProg, weightScore, days) => ({ id, level, system: "A", weight: 1, aProg, weightScore, pStart: "2027-01-01", pEnd: `2027-01-${String(days || 10).padStart(2, "0")}` });
   const rz = (rows, cfg) => { const { WBSEngine: Q } = load({ projectConfig: cfg || {} }); Q.markLeafNodes(rows); Q.calculatePlanProgress(rows, "2027-02-01"); Q.rollup(rows); return rows; };
@@ -978,9 +978,9 @@ async function zipPackTests() {
     [st({ aProg: 90 }), st({ aProg: 90 }, 5, "2027-01-11"), st({ aProg: 50 })], ["progress", "delayed", "delayed"]);
   eq("due day: the plan itself still shows 100%", calc([T("1", 1)]).rows[0].pProg, 100);
   eq("gap 0: behind by any amount is late, on plan and not started yet are not",
-    [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 44 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
+    [st({ aProg: 40 }, 0, "2027-01-05"), st({ aProg: 44.4 }, 0, "2027-01-05"), st({ pStart: "2027-02-01", pEnd: "2027-02-10" }, 0)], ["delayed", "progress", "ready"]);
   const r300 = calc([T("1", 1)].concat(Array.from({ length: 300 }, (_, i) => T(`1.${i + 1}`, 2, { aProg: i ? 100 : 0 }))), {});
-  eq("rounding: 299 of 300 done is 99%, not 100%", [r300.rows[0].aProg, r300.E.getTaskStatus(r300.rows[0], "2026-12-01").code], [99, "progress"]);
+  eq("rounding: 299 of 300 done is 99.7%, not 100%", [r300.rows[0].aProg, r300.E.getTaskStatus(r300.rows[0], "2026-12-01").code], [99.7, "progress"]);
   const E = load({ projectConfig: cfg({ progressBasis: "BUSINESS" }) }).WBSEngine;
   eq("business days: Mon-Fri is 5 days, one Friday is 1, a weekend counts as at least 1",
     [["2027-01-04", "2027-01-08"], ["2027-01-08", "2027-01-08"], ["2027-01-09", "2027-01-10"]].map(([a, b]) => E.taskDays({ pStart: a, pEnd: b })), [5, 1, 1]);

@@ -535,7 +535,7 @@ async function main() {
     const c3 = await W();
     check("[⚖️ 가중치 오류 보정] splits only the flagged groups by planned days (a1/a2 50/50, a11 10d / a12 20d → 16.7/33.3); no warnings left",
       c3.a1 === 50 && c3.a2 === 50 && c3.a11 === 16.7 && c3.a12 === 33.3 && c3.warn === 0 && !c3.chip, JSON.stringify(c3));
-    check("Project total = each subsystem's progress × subsystem weight (A 70 : B 30)", c3.tot === Math.round(c3.A * 0.7 + c3.B * 0.3), JSON.stringify(c3));
+    check("Project total = each subsystem's progress × subsystem weight (A 70 : B 30)", Math.abs(c3.tot - (c3.A * 0.7 + c3.B * 0.3)) <= 0.1, JSON.stringify(c3));
     await wc.evaluate(() => { WbsDetail.open(wbsData.findIndex(t => t.name === "a12")); WbsDetail.run("addChildTask"); }); await wc.waitForTimeout(400);
     const p1 = await wc.evaluate(() => ({ lv: WbsDetail.row().level, name: WbsDetail.row().name }));
     await wc.evaluate(() => { const r = WbsDetail.row(); WbsMove.setLevel(wbsData.indexOf(r), r.level - 1); }); await wc.waitForTimeout(400);
@@ -607,7 +607,7 @@ async function main() {
       SimpleDashboardV2.renderProgress(); await new Promise(r => setTimeout(r, 150));
       P.fillText = was;
       const q = s => document.querySelector("#tab-progress-v2 " + s).textContent;
-      return { rate: q(".hero-rate"), last: bars[bars.length - 1], gap: q(".hero-gap"), head: document.getElementById("tab-progress-v2").textContent + document.getElementById("tab-ops-v2").textContent };
+      return { rate: q(".hero-rate"), last: bars[0], gap: q(".hero-gap"), head: document.getElementById("tab-progress-v2").textContent + document.getElementById("tab-ops-v2").textContent };
     });
     check("Progress: the S-curve bar of the reference week shows the same rate as the banner; no 'on track' next to 'delayed', no comparison-only wording",
       hero.rate === hero.last && !/지연/.test(hero.gap) && !/비교용|🆕/.test(hero.head), JSON.stringify({ ...hero, head: 0 }));
@@ -1558,7 +1558,7 @@ async function main() {
     // 전체 진척률의 PMO: 기본 제외 → 설정에서 포함하면 화면 · 주간보고 · 종합보고서가 같은 숫자로 바뀜
     const pmo = await sx.evaluate(async () => {
       const tot = () => { renderPhaseMatrix(); return document.querySelector("#integratedProgressBody .matrix-total-row"); };
-      const nums = () => { const w = WBSEngine.weightedProgress(wbsData.filter(t => t.level === 1)), m = ReportExporter._collectMetrics(), k = MilestoneDeck.collect(), c = [...tot().children].slice(1, 3).map(x => parseInt(x.textContent, 10)); return [[w.plan, w.actual], [m.totalPlan, m.totalActual], [k.totalPlan, k.totalAct], c].map(x => x.join("/")); };
+      const nums = () => { const w = WBSEngine.weightedProgress(wbsData.filter(t => t.level === 1)), m = ReportExporter._collectMetrics(), k = MilestoneDeck.collect(), c = [...tot().children].slice(1, 3).map(x => parseFloat(x.textContent)); return [[w.plan, w.actual], [m.totalPlan, m.totalActual], [k.totalPlan, k.totalAct], c].map(x => x.join("/")); };
       const same = a => a.every(x => x === a[0]), set = async v => { document.getElementById("cfgProgressMgmt").value = v; ProgressBasisManager.apply(); await new Promise(r => setTimeout(r, 400)); };
       const root = wbsData.find(t => t.level === 1 && WBSEngine.isMgmtSystem(t.system)), o = {}; ProgressBasisManager.render();
       o.def = document.getElementById("cfgProgressMgmt").value; o.out = nums(); o.sameOut = same(o.out); o.note = /PMO 제외/.test(tot().textContent); o.adj = root._adjPct;

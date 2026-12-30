@@ -45,7 +45,7 @@ var ReqList = {
   fromExcel(r) { r.origin = /추가|added/i.test(String(r.origin || "")) ? "추가" : "초기"; return r; },
   _tasks(r) { return wbsData.filter(t => t.reqId === r.id && t.isLeaf); },
   cellTasks(r) { const n = ReqList._tasks(r).length; return n ? `<b>${n}</b>개` : `<b class="u-c-warning">${I18N.t("Task 없음")}</b>`; },
-  cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${WBSEngine.leafProgress(t).a}%</b>` : "-"; },
+  cellAvg(r) { const t = ReqList._tasks(r); return t.length ? `<b>${Metrics.f1(WBSEngine.leafProgress(t).a)}%</b>` : "-"; },
   cellAttach(r) { return AttachManager.listCell("req", r); },
   cellActions(r, idx) {
     return `<div class="lt-act-pair"><button type="button" class="btn btn-sm patch-copy-btn" data-click="PatchList.copyFromReq" data-click-args="${UiEvents.args(idx)}" title="패치 목록으로 복사">🚀</button>`

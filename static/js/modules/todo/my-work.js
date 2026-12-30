@@ -46,7 +46,7 @@ var MyWork = {
   },
 
   _taskTable() {
-    const rows = this.myTasks(), pct = v => `${Math.round(parseFloat(v) || 0)}%`;
+    const rows = this.myTasks(), pct = v => `${Metrics.f1(v)}%`;
     const { cur } = this.week(), rep = DayUtil.rep(), wkStart = cur ? cur.startDate : rep;
     const miss = t => Metrics.actualMissing(t, wkStart, rep);
     const nDel = rows.filter(x => x.when === "지연").length;

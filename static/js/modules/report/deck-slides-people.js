@@ -89,7 +89,7 @@ Object.assign(ExecDeck.SLIDES, {
       const firstLine = s => String(s || "").split(/\r?\n/).map(v => v.trim()).filter(Boolean)[0] || "";
       const domOrder = [];
       rows.forEach(r => { const d = r[0] || "공통"; if (domOrder.indexOf(d) === -1) domOrder.push(d); });
-      const cols = [["서브시스템", 1.30, "l"], ["담당", 0.80], ["계획", 0.55], ["실적", 0.55], ["달성률", 0.65], ["상태", 0.60], ["지연", 0.50], ["금주 요약", 0, "l"], ["주요 현안", 2.60, "l"]];
+      const cols = [["서브시스템", 1.30, "l"], ["담당", 0.80], ["계획", 0.65], ["실적", 0.65], ["달성률", 0.65], ["상태", 0.60], ["지연", 0.50], ["금주 요약", 0, "l"], ["주요 현안", 2.60, "l"]];
       cols[7][1] = W - 0.72 - cols.reduce((a, col) => a + col[1], 0);
       const tRows = [];
       let nDel = 0, nWarn = 0;
@@ -103,7 +103,7 @@ Object.assign(ExecDeck.SLIDES, {
           nDel += sDel;
           const rep = c.sysReps.find(x => x.scopeValue === r[1]) || {};
           const iss = firstLine(rep.issuesNotes);
-          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Math.round(sp)}%`, `${Math.round(sa)}%`, { text: `${sr}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
+          tRows.push([{ text: r[1], bold: true }, r[3] || "-", `${Metrics.f1(sp)}%`, `${Metrics.f1(sa)}%`, { text: `${Metrics.f1(sr)}%`, bold: rateLevel(sr) !== "ok", color: rateColor(sr) },
             { text: st.label, pill: true, pillBg: st.bg, color: st.fg }, { text: String(sDel), color: sDel ? CLR.RED : CLR.MUTE, bold: sDel > 0 },
             { text: firstLine(rep.currentWeekSummary) || "-", color: rep.currentWeekSummary ? CLR.BODY : CLR.MUTE },
             { text: iss && iss !== "특이사항 없음" ? iss : "-", color: iss && iss !== "특이사항 없음" ? CLR.RED : CLR.MUTE }]);
@@ -176,7 +176,7 @@ const SysPage = {
     const tx = 6.58, tw = W - tx - 0.36;
     const allSysPhases = wbsAll.filter(t => t && t.system === sys && t.level === 2);
     const activeSysPhases = allSysPhases.filter(ph => {
-      const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
+      const pp = parseFloat(ph.pProg) || 0, pa = parseFloat(ph.aProg) || 0;
       return Metrics.isProg(ph) || ph.status === "지연" || (pp > 0 && pa < 100) || (pa > 0 && pa < 100);
     });
     // 자리가 세 줄뿐이라 넘으면 많이 밀린 단계부터 셋 (순서는 WBS 순서 그대로), 나머지는 건수로
@@ -184,15 +184,15 @@ const SysPage = {
     const phAll = activeSysPhases.length ? activeSysPhases : allSysPhases.slice(-1), phTop = phAll.slice().sort((a, b) => lag(a) - lag(b)).slice(0, 3);
     const sysPhases = phAll.filter(ph => phTop.indexOf(ph) !== -1), phMore = phAll.length - sysPhases.length;
     const phRows = sysPhases.map(ph => {
-      const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
+      const pp = parseFloat(ph.pProg) || 0, pa = parseFloat(ph.aProg) || 0;
       const pr = pp > 0 ? Metrics.achv(pp, pa) : null;
       const period = `${String(ph.pStart || "").slice(5).replace(/-/g, ".")}~${String(ph.pEnd || "").slice(5).replace(/-/g, ".")}`;
-      return [{ text: ph.name, align: "l", bold: true }, period, `${pp}%`, `${pa}%`, pr === null ? "-" : { text: `${pr}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
+      return [{ text: ph.name, align: "l", bold: true }, period, `${Metrics.f1(pp)}%`, `${Metrics.f1(pa)}%`, pr === null ? "-" : { text: `${Metrics.f1(pr)}%`, bold: rateLevel(pr) !== "ok", color: rateColor(pr) }];
     });
     // 전체 기간 = 최상위(L1) 행 모두의 가장 이른 시작 ~ 가장 늦은 종료
     const l1 = wbsAll.filter(t => t && t.system === sys && t.level === 1), md = v => String(v || "").slice(5).replace(/-/g, ".");
     const totPeriod = l1.length ? `${md(l1.map(t => t.pStart).filter(Boolean).sort()[0])}~${md(l1.map(t => t.pEnd).filter(Boolean).sort().pop())}` : "-";
-    phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Math.round(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: `${sr}%`, bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
+    phRows.push([{ text: "합계", bold: true, fill: CLR.BG_TH }, { text: totPeriod, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sp)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sa)}%`, bold: true, fill: CLR.BG_TH }, { text: `${Metrics.f1(sr)}%`, bold: true, color: rateColor(sr), fill: CLR.BG_TH }]);
     // 단계 이름이 길어 줄이 늘면 글자를 한 단계씩 작게 (자르지 않음) — 로드맵 상자 높이 안에 들도록
     const phCols = [["진행·지연 단계", 1.25, "l"], ["기간", 1.00], ["계획", 0.52], ["실적", 0.52], ["달성률", 0.60]];
     const phSize = [7.0, 6.5, 6.0, 5.5].find(sz => drawTable([], tx, rmy, phCols, phRows, 0.19, { headSize: Math.min(TYPO.CAP, sz + 0.5), size: sz, maxY: 99 }) <= rmy + 1.02) || 5.5;
@@ -221,7 +221,7 @@ const SysPage = {
     const own = text => String(text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).map((s, i) => p(i ? s : `[담당자 요약] ${s}`, B, { bold: true, color: CLR.DIV_L }));
     const curLines = own(rep.currentWeekSummary)
       .concat([head(`[Task 진행] 금주 대상 ${curAll.length}건 — 완료 ${cnt(curAll, "완료")} · 진행 ${cnt(curAll, "진행")} · 지연 ${cnt(curAll, "지연")}`)])
-      .concat(curAll.map(t => { const d = ExecDeck.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${t.aProg ?? 0}%`})${d ? ` — ${d}` : ""}`); }))
+      .concat(curAll.map(t => { const d = ExecDeck.cleanDetail(t); return item(`${t.name} (${t.status || "-"}${t.manual ? "" : `, ${Metrics.f1(t.aProg ?? 0)}%`})${d ? ` — ${d}` : ""}`); }))
       .concat(vw.total ? [gap(), head(`[VOC 현황] 금주 신규 ${vw.newN}건 · 진행 ${vw.progN}건 · 잔여 ${vw.restN}건 · 완료 ${vw.doneN}건`)]
         .concat(vw.fresh.map(v => item(`[신규] ${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))
         .concat(vw.prog.map(v => item(`${vocTag(v)}${v.title} (${v.status}${v.action ? ` · ${v.action}` : ""})`, { color: vocColor(v) })))

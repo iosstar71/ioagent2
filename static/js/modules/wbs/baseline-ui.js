@@ -54,7 +54,7 @@ var BaselineUI = {
   // 화면은 조각마다 <span> — 한 줄로 이으면 영어 화면에서 앞 틀이 뒤 글까지 삼켜 섞여 나옴
   sumHtml(s) { return this._sumParts(s).map(x => `<span>${escapeHtml(x)}</span>`).join(" · "); },
   // 기준선 대비 진척 (T1): 기준선 일정 · 가중치로 잰 계획 · 실적 · SPI (실적 ÷ 계획)
-  progText(s) { return I18N.tf("기준선 계획 {p}% · 실적 {a}% (SPI {s})", { p: s.plan, a: s.actual, s: s.spi === null || s.spi === undefined ? "-" : s.spi.toFixed(2) }); },
+  progText(s) { return I18N.tf("기준선 계획 {p}% · 실적 {a}% (SPI {s})", { p: Metrics.f1(s.plan), a: Metrics.f1(s.actual), s: s.spi === null || s.spi === undefined ? "-" : s.spi.toFixed(2) }); },
   confirmLabel(l) { return I18N.t(this.solo() ? (l.length ? "기준선 다시 확정" : "기준선 확정") : "기준선 변경 승인 요청"); },
   // 다른 사람이 체크아웃한 서브시스템이 있으면 막음 — 그 서브시스템의 Task 만 기준선 없이 저장돼 기준선 계획 · 실적 % 가 틀리게 됨
   async confirm() {

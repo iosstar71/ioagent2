@@ -168,8 +168,8 @@ var SimpleDashboardV2 = {
     const pmName = (pmUser && pmUser.name) || "-";
     const rule = Metrics.rateRule(projectConfig), level = Metrics.rateLevel(achv, rule);
     const statusLabel = level === "ok" ? "🟢 정상 범위" : (level === "warn" ? "🟡 공정 주의 관찰" : "🔴 공정 지연 경보");
-    const gapText = gap > 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 높음)", { v: `+${Math.round(gap)}` })
-      : gap < 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 낮음)", { v: Math.round(gap) }) : I18N.t("공정 GAP: 0%p (계획과 같음)");
+    const gapText = gap > 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 높음)", { v: `+${Metrics.f1(gap)}` })
+      : gap < 0 ? I18N.tf("공정 GAP: {v}%p (계획보다 낮음)", { v: Metrics.f1(gap) }) : I18N.t("공정 GAP: 0.0%p (계획과 같음)");
     const ruleTip = esc(I18N.tf("판정 기준 — 계획 대비 달성률 {o}% 이상 정상 · {w}% 이상 주의 · 그 아래 지연", { o: rule.ok, w: rule.warn }));
 
     return `
@@ -183,12 +183,12 @@ var SimpleDashboardV2 = {
           <div class="hero-kpi">
             <div class="hero-rate-box">
               <div class="hero-kpi-label">계획 대비 달성률 <span class="w-note">${left ? "(서브시스템 가중치 반영 · PMO 제외)" : "(서브시스템 가중치 반영)"}</span></div>
-              <div class="hero-rate">${achv}%</div>
+              <div class="hero-rate">${Metrics.f1(achv)}%</div>
               <div class="hero-gap" data-level="${level}">${gapText}</div>
             </div>
             <div class="hero-pills">
-              <div class="hero-pill">목표 계획: <b>${Math.round(wp.plan)}%</b></div>
-              <div class="hero-pill">누적 실적: <b>${Math.round(wp.actual)}%</b></div>
+              <div class="hero-pill">목표 계획: <b>${Metrics.f1(wp.plan)}%</b></div>
+              <div class="hero-pill">누적 실적: <b>${Metrics.f1(wp.actual)}%</b></div>
             </div>
           </div>
         </div>
@@ -241,10 +241,10 @@ var SimpleDashboardV2 = {
         <td class="u-tl" data-i18n-skip><b>${esc(this._domOf(sys) || "-")}</b></td>
         <td class="u-tl"><b data-i18n-skip>${esc(sys)}</b></td>
         <td>${sLeaves.length}건 (완료 ${sDone})</td>
-        <td>${swp.plan}%</td>
-        <td><b>${swp.actual}%</b></td>
-        <td class="${sGap < 0 && -sGap >= WBSEngine.delayGap() ? "u-c-danger u-bold" : (sGap >= 0 ? "u-c-success u-bold" : "")}">${sGap > 0 ? "+" : ""}${sGap}%p</td>
-        <td><b>${sRate}%</b></td>
+        <td>${Metrics.f1(swp.plan)}%</td>
+        <td><b>${Metrics.f1(swp.actual)}%</b></td>
+        <td class="${sGap < 0 && -sGap >= WBSEngine.delayGap() ? "u-c-danger u-bold" : (sGap >= 0 ? "u-c-success u-bold" : "")}">${sGap > 0 ? "+" : ""}${Metrics.f1(sGap)}%p</td>
+        <td><b>${Metrics.f1(sRate)}%</b></td>
         <td>${sDel ? `<b class="u-c-danger">${sDel}건</b>` : "0건"}</td>
       </tr>`;
     }).join("");
@@ -254,8 +254,8 @@ var SimpleDashboardV2 = {
     const pmoOut = WBSEngine.leftOut(roots.map(t => t.system)).length > 0;
     const bl = Baseline.summary(wbsData, projectConfig);   // 기준선 대비 (고객 · PMO 보고 숫자) — 기준선을 확정한 뒤에만
     root.innerHTML = `
-      ${bl.has && bl.plan !== null ? `<div class="pv2-scope-note">📐 <span>${esc(BaselineUI.progText(bl))}</span> <span class="u-c-muted">${esc(I18N.tf("(현재 계획 기준 {p}%)", { p: bl.curPlan }))}</span></div>` : ""}
-      ${tot ? `<div class="pv2-scope-note"><span>${esc(I18N.tf("프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%", { p: tot.plan, a: tot.actual }))}</span> <span class="u-c-muted">${esc(I18N.t("(아래는 담당 서브시스템 기준)"))}</span></div>` : ""}
+      ${bl.has && bl.plan !== null ? `<div class="pv2-scope-note">📐 <span>${esc(BaselineUI.progText(bl))}</span> <span class="u-c-muted">${esc(I18N.tf("(현재 계획 기준 {p}%)", { p: Metrics.f1(bl.curPlan) }))}</span></div>` : ""}
+      ${tot ? `<div class="pv2-scope-note"><span>${esc(I18N.tf("프로젝트 전체 공정률: 계획 {p}% · 실적 {a}%", { p: Metrics.f1(tot.plan), a: Metrics.f1(tot.actual) }))}</span> <span class="u-c-muted">${esc(I18N.t("(아래는 담당 서브시스템 기준)"))}</span></div>` : ""}
       ${this._heroBannerHtml(wp, achv, gap, refDate, pmoOut)}
       ${this._filterBarHtml("prog", f, `<div class="filter-item u-ml-auto"><span class="list-summary">기준일 ${esc(refDate)} · 최하위 Task ${leaves.length}건 · 지연 ${delayed.length}건</span></div>`)}
 
@@ -308,8 +308,8 @@ var SimpleDashboardV2 = {
                     <td class="u-tl" data-i18n-skip>${esc(t.name || "-")}</td>
                     <td data-i18n-skip>${esc(Who.name(t.owner) || "-")}</td>
                     <td>${esc(t.pEnd || "-")}</td>
-                    <td><span class="ai-due is-late">${t.overdueDays > 0 ? `D+${t.overdueDays} 종료초과` : `진척 ${t.progGap}%p 지연`}</span></td>
-                    <td>${Math.round(parseFloat(t.pProg) || 0)}% / <b>${Math.round(parseFloat(t.aProg) || 0)}%</b></td>
+                    <td><span class="ai-due is-late">${t.overdueDays > 0 ? `D+${t.overdueDays} 종료초과` : `진척 ${Metrics.f1(t.progGap)}%p 지연`}</span></td>
+                    <td>${Metrics.f1(t.pProg)}% / <b>${Metrics.f1(t.aProg)}%</b></td>
                   </tr>`,
       empty: `<tr><td colspan="7" class="u-tc u-c-muted u-p-20">✅ 기준일 기준 지연된 WBS Task가 없습니다.</td></tr>` });
 
@@ -451,7 +451,7 @@ var SimpleDashboardV2 = {
   // 서브시스템별 요구사항 · VOC · 결함 · Action Item 요약 카드
   _opsSubsysHtml(d) {
     const esc = this._esc.bind(this), openSubsys = !!this._opsSecOpen.subsys;
-    const pct = (a, b) => b > 0 ? Math.round((a / b) * 100) : 0;
+    const pct = (a, b) => Metrics.f1(Metrics.pct(a, b));
     let subsysDelayTotal = 0;
     // 서브시스템 없이 등록한 것(회의 공통 Action Item …)은 「공통」 한 줄로 — 줄의 합 = 위의 통합 지연
     const all = getAllSubsystemNames(), rest = [d.reqs, d.vocs, d.defs, d.acts].some(l => l.some(x => !all.includes(x.system)));

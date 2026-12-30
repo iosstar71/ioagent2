@@ -96,7 +96,7 @@ Object.assign(ExecDeck, {
     const barX0 = gx + labelW, barW = Math.max(1.2, gw - labelW - pctW);
     showPh.forEach((ph, i) => {
       const ry = ly + 0.04 + i * rh;
-      const pp = Math.round(parseFloat(ph.pProg) || 0), pa = Math.round(parseFloat(ph.aProg) || 0);
+      const pp = parseFloat(ph.pProg) || 0, pa = parseFloat(ph.aProg) || 0;
       const ach = pp > 0 ? Metrics.achv(pp, pa) : 100;
       const isDone = pa >= 100;
       const isDel = ph.status === "지연" || (ph.pEnd < refDate && !isDone) || (pp > 0 && rateLevel(ach) === "bad");
@@ -119,7 +119,7 @@ Object.assign(ExecDeck, {
         els.push(R(x1, by, Math.max(0.06, bw * Math.min(100, pa) / 100), bh, actFill, { shape: "round" }));
       }
       els.push(T(barX0 + barW + 0.04, ry, pctW - 0.04, rh, [
-        p(`${pa}/${pp}%`, 6.8, { bold: isDel || isWarn, color: isDel ? CLR.RED : isWarn ? CLR.WARN : CLR.SUB, align: "r" })
+        p(`${pa}/${Metrics.f1(pp)}%`, 6.8, { bold: isDel || isWarn, color: isDel ? CLR.RED : isWarn ? CLR.WARN : CLR.SUB, align: "r" })
       ], { anchor: "ctr", tight: true }));
     });
   },

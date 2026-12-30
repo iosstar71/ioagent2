@@ -12,7 +12,9 @@ var Metrics = {
   _round(v, digits) { const f = Math.pow(10, digits || 0); return Math.round(v * f) / f; },
 
   // 달성률 (%): 계획이 0 이면 100
-  achv(plan, actual, digits) {
+  //  비율은 소수 첫째 자리까지 (화면 · 보고서 공통, 글자로는 f1)
+  RATE_AXIS: 130,   // S-커브의 달성률 축 끝(%) — 넘으면 막대는 여기서 멈추고 숫자만 실제 값 (2026-12-30 사용자)
+  achv(plan, actual, digits = 1) {
     const p = parseFloat(plan) || 0, a = parseFloat(actual) || 0;
     return p > 0 ? this._round(a / p * 100, digits) : 100;
   },
@@ -31,8 +33,10 @@ var Metrics = {
   },
   // 비율 (%): 전체가 0 이면 0
   //  화면 · 보고서에 쓸 글자는 pctText — 셀 것이 없으면(전체 0) 0% 가 아니라 「-」 (아무것도 못 한 것처럼 보이지 않게)
-  pctText(done, total, digits) { return total > 0 ? `${this.pct(done, total, digits)}%` : "-"; },
-  pct(done, total, digits) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
+  pctText(done, total) { return total > 0 ? `${this.f1(this.pct(done, total))}%` : "-"; },
+  // 진척률 · 달성률 · 완료율을 보이는 글자 — 늘 소수 첫째 자리 (45 → "45.0", "45%" 처럼 % 가 붙은 값도 받음)
+  f1(v) { return (parseFloat(v) || 0).toFixed(1); },
+  pct(done, total, digits = 1) { return total > 0 ? this._round(done / total * 100, digits) : 0; },
 
   // ---- 상태 판정 (한 곳): 행이나 상태 값을 받음. 화면 · 보고서는 "완료" 같은 글자를 직접 비교하지 않음 (부채 검사 status)
   //  공통 상태 값 진행전 · 진행 · 완료 · 보류 · 삭제 (docs/DATA_MODEL.md 3-0). 「대기」는 진행전의 예전 이름

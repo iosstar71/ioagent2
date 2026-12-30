@@ -93,7 +93,7 @@ var StaffList = {
       card("인원", `${s.people}`, tbd ? escapeHtml(I18N.tf("TBD {n}명", { n: tbd })) : "&nbsp;"),
       card("총 계획 MM", this.fmt(s.plan), escapeHtml(I18N.tf("실적 {v}", { v: this.fmt(s.actual) }))),
       card("기준 월까지 계획 · 실적", `${this.fmt(s.planToRef)} · ${this.fmt(s.actualToRef)}`, escapeHtml(I18N.tf("~ {m}", { m: ref }))),
-      card("집행률 (기준 월까지)", s.planToRef ? `${s.rate}%` : "-", escapeHtml(I18N.t("실적 ÷ 계획")), rateCls),
+      card("집행률 (기준 월까지)", s.planToRef ? `${Metrics.f1(s.rate)}%` : "-", escapeHtml(I18N.t("실적 ÷ 계획")), rateCls),
       card("이번 달 계획 · 실적", `${this.fmt(cur.plan)} · ${this.fmt(cur.actual)}`, escapeHtml(ref))
     ].join("");
   },

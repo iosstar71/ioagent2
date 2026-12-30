@@ -32,7 +32,7 @@ var DepStatus = {
     views.forEach(v => { if (v.dep.status === "취소") return; live++; if (Metrics.isDone(v.dep)) done++; });
     return {
       ref, wk, rules, views, open: DepList._sorted(views.filter(v => v.warn.code !== "none")),
-      stats: Metrics.depStats(views), donePct: live ? Math.round(done / live * 100) : 0,
+      stats: Metrics.depStats(views), donePct: Metrics.pct(done, live),
       buckets: Metrics.depBuckets(views, ref, wk.end), preds, predStats: ps
     };
   },
@@ -45,12 +45,12 @@ var DepStatus = {
   },
   // 보고 자료에는 한국어 그대로 넣고(스냅샷 · PPT), 화면에 보일 때 번역 (translateTree)
   predStateKo(p, ref) {
-    const st = WBSEngine.getTaskStatus(p, ref), a = Math.round(parseFloat(p.aProg) || 0);
-    return a > 0 ? `${st.label} ${a}%` : st.label;
+    const st = WBSEngine.getTaskStatus(p, ref), a = parseFloat(p.aProg) || 0;
+    return a > 0 ? `${st.label} ${Metrics.f1(a)}%` : st.label;
   },
   predState(p, ref) {
-    const st = WBSEngine.getTaskStatus(p, ref), a = Math.round(parseFloat(p.aProg) || 0);
-    return a > 0 ? `${I18N.t(st.label)} ${a}%` : I18N.t(st.label);
+    const st = WBSEngine.getTaskStatus(p, ref), a = parseFloat(p.aProg) || 0;
+    return a > 0 ? `${I18N.t(st.label)} ${Metrics.f1(a)}%` : I18N.t(st.label);
   },
   reasonLabel(code) { return I18N.t(WBSEngine.PRED_STATUS_REASON[code] || code); },
   warnTag(code, label) { return `<span class="status-tag ${DepList.WARN_CLS[code] || ""}">${this._esc(label)}</span>`; },

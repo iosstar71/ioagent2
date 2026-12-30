@@ -308,7 +308,7 @@ function renderSubsystemsMetaTable() {
       <td><input class="lw-85" type="text" value="${escapeHtml(sub.pm || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "pm", "$value", "persistChanges")}"></td>
       <td><input class="u-w100 u-fs-xs" type="text" value="${escapeHtml(sub.desc || "")}" data-change="UiH.set" data-change-args="${UiEvents.args("subsystemsMeta", idx, "desc", "$value", "persistChanges")}"></td>
       <td class="u-tc"><b>${taskCount}</b>개</td>
-      <td class="u-tr"><b class="u-c-success">${aProg}%</b></td>
+      <td class="u-tr"><b class="u-c-success">${Metrics.f1(aProg)}%</b></td>
       <td>${ButtonStandard.del("deleteSubsystemMeta", UiEvents.args(idx))}</td>
     </tr>`;
   }, after: () => { GridPaste.appendNewRow("subsystemsMetaTable", 11, "name", "+ 새 서브시스템명 입력 (Enter로 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 붙여넣기)"); } });

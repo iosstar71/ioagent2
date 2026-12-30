@@ -137,7 +137,7 @@ MilestoneDeck.EXTRA = {
       const sr = subs.map(sname => {
         const L = rows.filter(r => (r.subsystem || "-") === sname), s = Metrics.staffSums(L, ref);
         return kick ? [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan)]
-          : [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : `${s.planToRef ? Metrics.achv(s.planToRef, s.actualToRef) : 0}%`];
+          : [sname, `${s.people}명`, [...new Set(L.map(r => r.name))].join(", "), f2(s.plan), f2(s.planToRef), f2(s.actualToRef), done ? f2(s.actual) : `${Metrics.f1(s.planToRef ? Metrics.achv(s.planToRef, s.actualToRef) : 0)}%`];
       });
       this._tbl(K, els, 0.35, 2.83, 12.63, kick ? ["서브시스템", "인원", "투입 인력", "총 계획 MM"] : ["서브시스템", "인원", "투입 인력", "총 계획", "누계 계획", "누계 실적", done ? "최종 실적" : "실적/계획"],
         sr, kick ? [1.0, 0.7, 6.0, 1.2] : [1.0, 0.6, 4.6, 0.9, 0.9, 0.9, 0.9], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr", "ctr"], size: 7.4 }, 4.1);
@@ -176,14 +176,14 @@ MilestoneDeck.EXTRA = {
   progress(K) {
     const c = K.c, leaves = c.wbs.filter(t => t.isLeaf);
     const shifted = leaves.filter(t => t.bEnd && t.pEnd && t.pEnd > t.bEnd);
-    this._slide(K, "단계별 진척 · 기준선 대비 일정", `전체 계획 ${c.totalPlan}% · 실적 ${c.totalAct}% · 기준선보다 늦어진 Task ${shifted.length}건`, els => {
+    this._slide(K, "단계별 진척 · 기준선 대비 일정", `전체 계획 ${Metrics.f1(c.totalPlan)}% · 실적 ${Metrics.f1(c.totalAct)}% · 기준선보다 늦어진 Task ${shifted.length}건`, els => {
       K.secHead(els, 0.35, 1.12, 6.15, "서브시스템별 진척", { badge: "WBS 자동" });
       this._tbl(K, els, 0.35, 1.40, 6.15, ["서브시스템", "계획", "실적", "달성률", "지연 Task", "상태"],
-        c.subStats.map(s => [s.code, `${s.pProg}%`, `${s.aProg}%`, `${s.rate}%`, `${s.delayed.length}건`, s.status]), [1.1, 0.8, 0.8, 0.8, 0.9, 0.8], { size: 7.6 }, 3.2);
+        c.subStats.map(s => [s.code, `${Metrics.f1(s.pProg)}%`, `${Metrics.f1(s.aProg)}%`, `${Metrics.f1(s.rate)}%`, `${s.delayed.length}건`, s.status]), [1.1, 0.8, 0.8, 0.8, 0.9, 0.8], { size: 7.6 }, 3.2);
       const ph = c.wbs.filter(t => t.level === 2);
       K.secHead(els, 6.72, 1.12, 6.26, "단계(Phase)별 진척", { badge: "WBS 자동" });
       this._tbl(K, els, 6.72, 1.40, 6.26, ["서브시스템", "단계", "기간", "계획", "실적"],
-        ph.map(t => [t.system, t.name, `${String(t.pStart || "").slice(5)} ~ ${String(t.pEnd || "").slice(5)}`, `${Math.round(parseFloat(t.pProg) || 0)}%`, `${Math.round(parseFloat(t.aProg) || 0)}%`]),
+        ph.map(t => [t.system, t.name, `${String(t.pStart || "").slice(5)} ~ ${String(t.pEnd || "").slice(5)}`, `${Metrics.f1(t.pProg)}%`, `${Metrics.f1(t.aProg)}%`]),
         [0.9, 1.9, 1.3, 0.7, 0.7], { aligns: ["ctr", "l", "ctr", "ctr", "ctr"], size: 7.0, rh: 0.27 }, 5.5);
       K.secHead(els, 0.35, 4.85, 6.15, "기준선 대비 늦어진 Task", { badge: "기준선 자동" });
       this._tbl(K, els, 0.35, 5.13, 6.15, ["WBS ID", "Task", "기준선 종료", "현재 계획 종료"],
@@ -196,8 +196,8 @@ MilestoneDeck.EXTRA = {
     const c = K.c, done = K.typeId === "completion";
     const linked = r => c.wbs.filter(t => t.isLeaf && String(t.reqId || "") === String(r.id));
     const rows = c.subStats.map(s => {
-      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = L.length ? Math.round(L.reduce((a, r) => { const w = linked(r); return a + (w.length ? w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length : 0); }, 0) / L.length) : 0;
-      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, L.length ? `${avg}%` : "-", Metrics.pctText(s.reqsDone, L.length)];
+      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = L.length ? L.reduce((a, r) => { const w = linked(r); return a + (w.length ? w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length : 0); }, 0) / L.length : 0;
+      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, L.length ? `${Metrics.f1(avg)}%` : "-", Metrics.pctText(s.reqsDone, L.length)];
     });
     const tot = c.reqs.length, tDone = c.reqs.filter(r => Metrics.isDone(r)).length;
     this._slide(K, MilestoneDeck.label("rtm", K.typeId), `요구사항 ${tot}건 중 완료 ${tDone}건 (${Metrics.pctText(tDone, tot)}) — WBS 연계로 이행 추적`, els => {
@@ -206,7 +206,7 @@ MilestoneDeck.EXTRA = {
       K.secHead(els, 0.35, 4.2, 12.63, "미완료 요구사항", { badge: "요구사항 자동" });
       const open = c.reqs.filter(r => !Metrics.isDone(r));
       this._tbl(K, els, 0.35, 4.48, 12.63, ["ID", "서브시스템", "요구사항", "우선순위", "상태", "연계 Task 실적"],
-        K.cut(open, 8, r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Math.round(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
+        K.cut(open, 8, r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Metrics.f1(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
         [1.1, 1, 5.2, 0.9, 0.9, 1.3], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.3, rh: 0.27 }, 2.5);
     });
   },
@@ -356,7 +356,7 @@ MilestoneDeck.EXTRA = {
       this._tbl(K, els, 0.35, 1.40, 6.15, ["구분", "현황"], [
         ["요구사항 이행", `${rDone} / ${req.length}건 (${Metrics.pctText(rDone, req.length)})`],
         ["산출물 제출", `${dn} / ${list.length}건 (${Metrics.pctText(dn, list.length)})`],
-        ["공정 실적", `${K.c.totalAct}% (계획 ${K.c.totalPlan}%)`],
+        ["공정 실적", `${Metrics.f1(K.c.totalAct)}% (계획 ${Metrics.f1(K.c.totalPlan)}%)`],
         ["검수 요청일", K.man("acc.date", "2027-12-20")],
         ["검수 방법", K.man("acc.how", "산출물 검토 + 인수 테스트 결과 확인")]], [1.6, 4.55], { aligns: ["ctr", "l"], size: 7.8, rh: 0.42 }, 3.0);
       K.secHead(els, 6.72, 1.12, 6.26, "승인 요청 사항", { manual: true });

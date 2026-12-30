@@ -414,7 +414,7 @@ async function localMain() {
     leaves.forEach((x, i) => { x.aProg = orig[i]; }); rebuildAll();
     return { has: !!saved.snapshot, rev: saved.revision, before, after, live, rowActual: row && row[5], storedActual: (saved.currentWeekTasks.find(c => c.wbsId === t.id) || {}).aProg, doc: WeeklyExport.docNo(saved), size: W.reportSize(saved) < JSON.stringify(saved).length };
   });
-  check("v3.1.0: a completed weekly report keeps the data of when it was written (snapshot), revision and document number", snap.has && snap.rev >= 1 && snap.before === snap.after && snap.live !== snap.after && snap.rowActual === snap.storedActual + "%" && /_S-W1_v\d+$/.test(snap.doc) && snap.size, JSON.stringify(snap));
+  check("v3.1.0: a completed weekly report keeps the data of when it was written (snapshot), revision and document number", snap.has && snap.rev >= 1 && snap.before === snap.after && snap.live !== snap.after && snap.rowActual === `${Number(snap.storedActual).toFixed(1)}%` && /_S-W1_v\d+$/.test(snap.doc) && snap.size, JSON.stringify(snap));
 
   // 7) 공유 자료 JSON 왕복 (자료 관리 목록의 회의록 — 공지 · 게시판은 Workgroup 서버가 함께 쓰므로 파일 목록에 없음)
   await page.evaluate(() => activateTab("tab-merge")); await page.waitForTimeout(300);

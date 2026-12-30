@@ -40,8 +40,8 @@ var MilestoneDeck = {
       const meta = subs.find(s => (s.name || s.code) === sys) || {};
       const lv1 = wbs.find(t => t.system === sys && t.level === 1);
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
-      const { plan: pProg, actual: aProg } = WBSEngine.sysProgress(sys, wbs);
-      const rate = pProg > 0 ? Math.round((aProg / pProg) * 100) : (aProg > 0 ? 100 : 100);
+      const { plan: pProg, actual: aProg, raw } = WBSEngine.sysProgress(sys, wbs);
+      const rate = Metrics.achv(pProg, aProg);
       const delayed = leaves.filter(t => t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100));
       const sReqs = reqs.filter(r => r.system === sys);
       const sReqsDone = sReqs.filter(r => Metrics.isDone(r)).length;
@@ -56,15 +56,15 @@ var MilestoneDeck = {
       return {
         code: sys, domain: meta.domain || "-", weight: WBSEngine.sysWeightText(sys),
         pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "-", desc: meta.desc || "",
-        pProg, aProg, rate, delayed, reqs: sReqs, reqsDone: sReqsDone, reqsProg: sReqsProg, crCnt: sCR,
+        pProg, aProg, raw, rate, delayed, reqs: sReqs, reqsDone: sReqsDone, reqsProg: sReqsProg, crCnt: sCR,
         vocs: sVocs, vocsDone: sVocsDone, defs: sDefs, defsOpen: sDefsOpen, status
       };
     });
 
     const shares = WBSEngine.sysShares(order);   // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const totalPlan = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.pProg * shares[i], 0));
-    const totalAct = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.aProg * shares[i], 0));
-    const totalRate = totalPlan > 0 ? Math.round((totalAct / totalPlan) * 1000) / 10 : 100;
+    const totalPlan = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.raw.p * shares[i], 0));
+    const totalAct = WBSEngine.roundProg(subStats.reduce((s, x, i) => s + x.raw.a * shares[i], 0));
+    const totalRate = Metrics.achv(totalPlan, totalAct);
     const allDelayed = subStats.flatMap(s => s.delayed);
     const allDefsOpen = testDefs.filter(v => !Metrics.defectDone(v));
 

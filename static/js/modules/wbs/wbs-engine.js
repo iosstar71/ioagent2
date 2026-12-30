@@ -329,9 +329,9 @@ const WBSEngine = {
     const elapsed = business ? this.countBusinessDays(task.pStart, dateStr, holidaySet) : Math.max(0, days(start, rep));
     return total > 0 ? elapsed / total * 100 : 0;
   },
-  // 진척률 반올림 — 하나라도 덜 끝났으면 99.6% 도 99 (100% = 완료 로 읽는 곳이 많아 반올림으로 완료가 되지 않게)
-  //  반대로 조금이라도 시작했으면 0.3% 도 1 (단계는 1% 인데 서브시스템은 0% — 계획이 없는 것처럼 보이지 않게)
-  roundProg(v) { return v > 99.9999 ? 100 : v > 0.0001 ? Math.min(99, Math.max(1, Math.round(v))) : 0; },
+  // 진척률 반올림(소수 첫째 자리) — 하나라도 덜 끝났으면 99.96% 도 99.9 (100% = 완료 로 읽는 곳이 많아 반올림으로 완료가 되지 않게)
+  //  반대로 조금이라도 시작했으면 0.02% 도 0.1 (계획이 없는 것처럼 보이지 않게)
+  roundProg(v) { return v > 99.9999 ? 100 : v > 0.0001 ? Math.min(99.9, Math.max(0.1, Math.round(v * 10) / 10)) : 0; },
 
   // ---- 가중치 산정 방식 (소요일수 × 가중치 점수 + 서브시스템/단계 비중 → 보정가중치 0.00%) ----
   weightMode() {
@@ -592,16 +592,11 @@ const WBSEngine = {
       this.markLeafNodes(shadow);
       this.calculatePlanProgress(shadow, (typeof projectConfig !== "undefined" && projectConfig.reportDate) || "");
       this.rollup(shadow);
-      let p = 0, a = 0;
-      this.rootShares(shadow.filter(t => (Number(t.level) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
-      return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+      return this.weightedProgress(shadow.filter(t => (Number(t.level) || 1) === 1));
     }
     const own = mine.filter(t => t && (Number(t.level) || 1) === 1);
     const refs = refAll.filter(t => (parseInt(t.level, 10) || 1) === 1);
-    const shares = this.rootShares(own.concat(refs));
-    let p = 0, a = 0;
-    shares.forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
-    return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+    return this.weightedProgress(own.concat(refs));
   },
 
   rootShares(roots) {
@@ -617,17 +612,18 @@ const WBSEngine = {
     return out;
   },
 
+  // 최상위 행 여러 개의 진척률. raw = 반올림 전 값 — 이 결과를 다시 더하는 곳(그룹 소계 · 보고서 전체)은 raw 로 (반올림한 값을 더하면 화면마다 0.1 씩 갈림)
   weightedProgress(roots) {
     let p = 0, a = 0;
-    this.rootShares(roots).forEach((f, r) => { p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
-    return { plan: this.roundProg(p), actual: this.roundProg(a) };
+    this.rootShares(roots).forEach((f, r) => { p += this.rawOf(r, "pProg") * f; a += this.rawOf(r, "aProg") * f; });
+    return { plan: this.roundProg(p), actual: this.roundProg(a), raw: { p, a } };
   },
   // 서브시스템 하나의 진척률 — 최상위(L1) 행이 여러 개여도 모두 (화면 · 보고서가 모두 이것만, 첫 행만 읽지 않음). L1 이 없으면 최하위 Task 의 가중 평균
   sysProgress(sys, data) {
     const rows = (data || wbsData || []).filter(t => t && t.system === sys), roots = rows.filter(t => (Number(t.level) || 1) === 1);
     if (roots.length) return this.weightedProgress(roots);
     const v = this.leafProgress(rows.filter(t => t.isLeaf));
-    return { plan: v.p, actual: v.a };
+    return { plan: v.p, actual: v.a, raw: v.raw };
   },
 
   // 판정 기준값 ([기준정보 > 휴일 · 진척 기준 > 판정 기준])
@@ -644,7 +640,7 @@ const WBSEngine = {
   //  - 대기: 그 외
   getTaskStatus(task, reportDateStr) {
     const aProg = parseFloat(task.aProg) || 0;
-    const behind = (parseFloat(task._dueProg ?? task.pProg) || 0) - aProg;
+    const behind = Math.round(((parseFloat(task._dueProg ?? task.pProg) || 0) - aProg) * 10) / 10;   // 화면에 보이는 값의 차이 그대로 (45.3 − 40.3 = 5)
     if (aProg >= 100) return { code: "completed", label: "완료", cssClass: "tag-completed" };
     if ((behind > 0 && behind >= this.delayGap()) || (task.pEnd && reportDateStr && task.pEnd < reportDateStr)) return { code: "delayed", label: "지연", cssClass: "tag-delayed" };
     if (aProg > 0 || (task.aStart && task.aStart <= reportDateStr)) return { code: "progress", label: "진행", cssClass: "tag-progress" };

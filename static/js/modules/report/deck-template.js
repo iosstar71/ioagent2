@@ -94,7 +94,7 @@ var DeckTemplate = {
         도메인: (WBSEngine.getSubsystemDomain) ? WBSEngine.getSubsystemDomain(sys) : "-",
         계획: `${sp.toFixed(1)}%`,
         실적: `${sa.toFixed(1)}%`,
-        달성률: `${sRate}%`,
+        달성률: `${Metrics.f1(sRate)}%`,
         지연: `${sDel}건`
       };
     });
@@ -105,7 +105,7 @@ var DeckTemplate = {
       작업명: t.name || "-",
       담당자: Who.name(t.owner) || "-",
       종료일: t.pEnd || (wbsAll.find(x => x.id === t.id) || {}).pEnd || "-",
-      실적: `${Math.round(parseFloat(t.aProg) || 0)}%`
+      실적: `${Metrics.f1(t.aProg)}%`
     }));
 
     const defRows = defs
@@ -128,7 +128,7 @@ var DeckTemplate = {
       작성자: (c && c.author) || (AuthManager.getCurrentUser()?.name) || "PM",
       계획진척: `${pVal.toFixed(1)}%`,
       실적진척: `${aVal.toFixed(1)}%`,
-      달성률: `${m.achieveRate || (pVal > 0 ? Math.round((aVal / pVal) * 1000) / 10 : 100)}%`,
+      달성률: `${Metrics.f1(m.achieveRate || Metrics.achv(pVal, aVal))}%`,
       공정차이: `${gap >= 0 ? "+" : ""}${gap.toFixed(1)}%p`,
       전체작업수: `${leaves.length}건`,
       완료작업수: `${leaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length}건`,

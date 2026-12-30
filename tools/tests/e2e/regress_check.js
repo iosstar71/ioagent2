@@ -966,7 +966,7 @@ module.exports = async () => {
     await T("an Action Item not started yet is late once its due day has passed", () => {
       const a = { status: "진행전", dueDate: "2000-01-01" }; if (!ActionList.late(a) || ActionList.STATUSES[0] !== "진행전") return ActionList.STATUSES;
     });
-    await T("a rate with nothing to count is '-' and not 0%", () => { const r = [Metrics.reqStats([]).rateText, Metrics.vocStats([]).rateText, Metrics.pctText(0, 3)]; if (r.join() !== "-,-,0%") return r; });
+    await T("a rate with nothing to count is '-' and not 0.0%", () => { const r = [Metrics.reqStats([]).rateText, Metrics.vocStats([]).rateText, Metrics.pctText(0, 3)]; if (r.join() !== "-,-,0.0%") return r; });
   }
   // 작업 폴더 (브라우저 안 폴더로)
   const root = await (await navigator.storage.getDirectory()).getDirectoryHandle("regress", { create: true }), was = [SaveFolder.handle, SaveFolder._loaded];
@@ -1023,7 +1023,7 @@ module.exports = async () => {
         });
         // 달성률은 반올림 전 값으로 — 초반 주에 계획 1.4 · 실적 1.6 을 1 · 2 로 만들어 나누면 150% 로 뜀
         const lv = WbsWeight.leafShares(WBSEngine.rootShares(wbsData.filter(t => t.system === r[1] && t.level === 1))), P = WbsWeight.planSums(lv, ui.ends), A = WbsWeight.actualSums(lv, ui.ends, at);
-        ui.v.achieveRates.forEach((v, j) => { const want = Math.min(150, Metrics.achv(P[j], A[j])); if (v !== null && ui.ends[j] < at && Math.abs(v - want) > 3) bad.push([r[1], j, "rate", v, want]); });
+        ui.v.achieveRates.forEach((v, j) => { const want = Metrics.achv(P[j], A[j]); if (v !== null && ui.ends[j] < at && Math.abs(v - want) > 3) bad.push([r[1], j, "rate", v, want]); });
         // 마지막 Task 가 끝나기 전에 계획이 100% 가 되지 않음 (전체 곡선을 비율로 늘리면 앞 단계에서 이미 100% 를 찍음)
         const lastEnd = wbsData.filter(t => t.system === r[1] && t.isLeaf).map(t => t.pEnd || "").sort().pop(), full = own.plan.findIndex(v => v >= 100), fe = (ends.find(x => x.weekNum === sc.weeks[full]) || {}).endDate;
         if (full >= 0 && fe < lastEnd) bad.push([r[1], "100% too early", fe, lastEnd]);
@@ -1031,6 +1031,13 @@ module.exports = async () => {
       });
     } finally { DashboardChart._series = series; cv.remove(); }
     if (bad.length) return { n: bad.length, first: bad.slice(0, 9), rep: sc.repIndex, last: sc.last };
+  });
+  await T("weekly PPT S-curve: 100% of progress and of achievement at one height, achievement over the axis stops there but keeps its real number; subsystem charts carry plan, actual and rate of the reference date", () => {
+    wbsData.filter(t => t.isLeaf && t.pStart <= projectConfig.reportDate).forEach(t => { t.pStart = projectConfig.projectStartDate; t.pEnd = projectConfig.projectEndDate; t.aProg = 100; }); weeklyReportsData = []; rebuildAll();
+    const c = ExecDeck.collect(ExecDeck.week()), real = Metrics.f1(c.m.achieveRate), sl = ExecDeck.build(ExecDeck.week()).slides.find(x => x.name === "공정 S-커브");
+    const texts = sl.els.filter(e => e.t === "text"), txt = texts.map(e => TestKit.elText(e)), same = new Set(texts.filter(e => TestKit.elText(e) === "100%").map(e => e.y.toFixed(3))).size, plot = sl.els.find(e => e.t === "poly");
+    const over = sl.els.filter(e => e.t === "rect" && e.x >= plot.x - 0.1 && e.x < plot.x + plot.w && e.w < 0.12 && e.w > 0.03 && e.h > plot.h + 0.01).length;
+    if (!(parseFloat(real) > Metrics.RATE_AXIS) || !txt.includes(real) || !txt.includes(`${Metrics.RATE_AXIS}%`) || over || same !== 1 || !["계획", "실적", "달성률"].every(k => txt.includes(k))) return { real, over, same, txt: txt.slice(0, 60) };
   });
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   rebuildAll(); await save(); await wait(200);

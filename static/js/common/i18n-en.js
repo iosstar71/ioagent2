@@ -2844,7 +2844,7 @@ var I18N_EN = (function () {
     "🟢 완료 Task만": "🟢 Done only",
     "🟢 정상 범위": "🟢 On track",
     "🔴 공정 지연 경보": "🔴 Behind schedule",
-    "공정 GAP: 0%p (계획과 같음)": "Progress gap: 0%p (on plan)",
+    "공정 GAP: 0.0%p (계획과 같음)": "Progress gap: 0.0%p (on plan)",
     "🤝 ② 협업 데이터 (주간보고 · 회의록 · 공지사항 · 소통 피드)": "🤝 ② Collaboration Data (Weekly Reports · Minutes · Notices · Feed)",
     "🧭 작성 단위:": "🧭 Report unit:",
     "🧹 Task 정보 초기화": "🧹 Reset task data",

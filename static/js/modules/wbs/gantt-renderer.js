@@ -170,11 +170,11 @@ const GanttRenderer = {
     wrap.style.left = `${left}px`;
     wrap.style.width = `${width}px`;
     wrap.title = `[${task.system}] ${task.name} (${task.pStart} ~ ${task.pEnd || task.pStart})\n`
-      + I18N.tf("계획: {p}% | 실적: {a}% | 상태: {s}", { p, a, s: I18N.t(st.label) }) + (lack ? ` (${I18N.tf("계획보다 {n}%p 부족", { n: Math.round(p - a) })})` : "");
+      + I18N.tf("계획: {p}% | 실적: {a}% | 상태: {s}", { p: Metrics.f1(p), a: Metrics.f1(a), s: I18N.t(st.label) }) + (lack ? ` (${I18N.tf("계획보다 {n}%p 부족", { n: Metrics.f1(p - a) })})` : "");
     wrap.innerHTML = `<i class="gp-fill" style="width:${a}%"></i>` +
       (task.isLeaf && lack ? `<i class="gp-gap" style="left:${a}%; width:${p - a}%"></i>` : "") +
       (task.isLeaf && p > 0 && p < 100 ? `<i class="gp-mark" style="left:${p}%"></i>` : "") +
-      `<span class="gp-label">${a}%${task.isLeaf ? ` / 계획 ${p}%${lack ? ` (−${Math.round(p - a)}%p)` : ""}` : ""}</span>`;
+      `<span class="gp-label">${Metrics.f1(a)}%${task.isLeaf ? ` / 계획 ${Metrics.f1(p)}%${lack ? ` (−${Metrics.f1(p - a)}%p)` : ""}` : ""}</span>`;
     return wrap;
   },
 

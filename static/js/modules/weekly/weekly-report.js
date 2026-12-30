@@ -179,9 +179,9 @@ var WeeklyReportManager = {
           const st = t.aProg >= 100 ? "완료" : (late || t.status === "지연" ? "지연" : (t.aProg > 0 ? "진행" : "계획"));
           let detail = Metrics.isDone(st)
             ? `${t.name} 완료 (${t.output || "Task 완료"})`
-            : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${parseFloat(t.aProg) || 0}%`
-            : st === "지연" ? `${t.name} 지연 (계획 ${t.pProg}% · 실적 ${parseFloat(t.aProg) || 0}%)`
-            : (Metrics.isProg(st) ? `${t.name} 진행 중 (현재 진척률 ${t.aProg}%)` : `${t.name} 착수 준비`);
+            : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${Metrics.f1(t.aProg)}%`
+            : st === "지연" ? `${t.name} 지연 (계획 ${Metrics.f1(t.pProg)}% · 실적 ${Metrics.f1(t.aProg)}%)`
+            : (Metrics.isProg(st) ? `${t.name} 진행 중 (현재 진척률 ${Metrics.f1(t.aProg)}%)` : `${t.name} 착수 준비`);
           const sub = subCur({ wbsUid: t._uid, wbsId: t.id });
           curTasks.push({
             id: `CT-${sys}-${t.id}`, system: sys, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "",

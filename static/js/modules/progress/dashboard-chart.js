@@ -50,14 +50,14 @@ const DashboardChart = {
     weeks.forEach((wk, idx) => {
       // 기준일이 든 주는 계획도 기준일까지 — 실적은 기준일, 계획은 주말로 견주면 달성률이 배너보다 낮게 나옴
       //  정수로 만든 뒤 나누지 않음 — 초반에는 계획 1.4 → 1, 실적 1.6 → 2 가 되어 달성률이 150% 로 뜀
-      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : Math.round(repPlan);
+      const weekPlan = idx !== repIdx ? pSums[idx] : liveRef ? now.plan : WBSEngine.roundProg(repPlan);
       planCurve.push(weekPlan);
 
       if (wk.start <= repDate) {
         const at = ats[idx];
         const actVal = at === repIso ? currentActual : Math.min(currentActual, aSums[idx]);
         actualCurve.push(actVal);
-        const rate = Math.min(150, Metrics.achv(weekPlan, actVal, idx === repIdx ? 1 : 0));
+        const rate = Metrics.achv(weekPlan, actVal);
         achieveRates.push(rate);
       } else {
         actualCurve.push(null);
@@ -67,42 +67,48 @@ const DashboardChart = {
     return { achieveRates, repIdx, planCurve, actualCurve };
   },
 
-  // 가로 눈금선과 양쪽 축 글자
+  // 가로 눈금선과 비율 글자 — 진척률 · 달성률이 같은 눈금(0 ~ 130%)이라 축은 하나, 무엇인지는 범례(_drawLegend)에만
   _drawAxes(ctx, C, pad, h, w) {
-    // 1. 가로 그리드 라인 & 좌측 Y축 (누적 진척률 0~100%)
     ctx.strokeStyle = C.grid;
     ctx.fillStyle = C.axis;
     ctx.font = "10px sans-serif";
     ctx.textAlign = "right";
-    for (let i = 0; i <= 100; i += 25) {
-      const y = pad.top + h - (h * (i / 100));
+    [0, 25, 50, 75, 100, Metrics.RATE_AXIS].forEach(i => {
+      const y = pad.top + h - (h * (i / Metrics.RATE_AXIS));
       ctx.beginPath();
       ctx.moveTo(pad.left, y);
       ctx.lineTo(pad.left + w, y);
       ctx.stroke();
       ctx.fillText(`${i}%`, pad.left - 6, y + 3);
-    }
+    });
+  },
 
-    // 2. 우측 Y축 (계획 대비 달성률 0~150%)
-    ctx.fillStyle = C.rateText;
+  // 범례 → 끝나는 x
+  _drawLegend(ctx, C, pad) {
+    let x = pad.left;
+    ctx.font = "11px sans-serif";
     ctx.textAlign = "left";
-    ctx.fillText("150%", pad.left + w + 6, pad.top + 4);
-    ctx.fillText("100%", pad.left + w + 6, pad.top + h - (h * (100 / 150)) + 3);
-    ctx.fillText("0%", pad.left + w + 6, pad.top + h + 3);
-    // 축 이름 — 맨 위가 왼쪽은 100%, 오른쪽은 150% 라서 이름이 없으면 계획이 150% 로 읽힘
-    ctx.fillText(I18N.t("달성률"), pad.left + w + 6, pad.top - 10);
-    ctx.fillStyle = C.axis;
-    ctx.textAlign = "right";
-    ctx.fillText(I18N.t("진척률"), pad.left - 6, pad.top - 10);
+    [["계획", C.plan, 3], ["실적", C.actual, 4], ["달성률", C.rateFill, 10, C.rateLine]].forEach(([name, fill, th, line]) => {
+      const bw = line ? 10 : 18, text = I18N.t(name);
+      ctx.fillStyle = fill;
+      ctx.fillRect(x, 10 - th / 2, bw, th);
+      if (line) { ctx.strokeStyle = line; ctx.lineWidth = 0.8; ctx.strokeRect(x, 10 - th / 2, bw, th); }
+      ctx.fillStyle = C.axis;
+      ctx.fillText(text, x + bw + 5, 14);
+      x += bw + 5 + ctx.measureText(text).width + 16;
+    });
+    return x;
   },
 
   // 달성률 막대
   _drawRateBars({ achieveRates, pad, stepX, h, ctx, C, barWidth, repIdx, rateFontSize }) {
-    // 3. 달성률 막대 그래프
+    // 3. 달성률 막대 그래프 — 숫자는 겹치지 않는 간격으로만 (기준일 주는 늘 표시, 그 옆은 비움)
+    ctx.font = `bold ${rateFontSize}px sans-serif`;
+    const every = Math.max(1, Math.ceil((ctx.measureText("100.0%").width + 3) / stepX));
     achieveRates.forEach((rate, i) => {
       if (rate !== null) {
         const x = pad.left + i * stepX;
-        const barH = h * (Math.min(150, rate) / 150);
+        const barH = h * Math.min(1, rate / Metrics.RATE_AXIS);
         const y = pad.top + h - barH;
 
         ctx.fillStyle = C.rateFill;
@@ -110,16 +116,19 @@ const DashboardChart = {
         ctx.strokeStyle = C.rateLine;
         ctx.lineWidth = 0.8;
         ctx.strokeRect(x - barWidth / 2, y, barWidth, barH);
-
-        // 막대 상단 달성률 수치 표시 (폭이 좁으면 폰트를 줄이거나 짝수/마지막 주차에 선명하게 표시)
-        if (stepX >= 15 || i % 2 === 0 || i === repIdx) {
-          ctx.fillStyle = C.rateText;
-          ctx.font = `bold ${rateFontSize}px sans-serif`;
-          ctx.textAlign = "center";
-          ctx.fillText(`${rate}%`, x, Math.max(pad.top + 9, y - 3));
-        }
       }
     });
+    // 숫자: 기준일 주 → 축을 넘은 주(막대는 축 끝까지만) → 일정 간격 순으로, 겹치지 않는 자리에만
+    const used = [], put = i => {
+      if (achieveRates[i] === null || achieveRates[i] === undefined || used.some(u => Math.abs(u - i) < every)) return;
+      used.push(i);
+      ctx.fillStyle = C.rateText;
+      ctx.textAlign = "center";
+      ctx.fillText(`${Metrics.f1(achieveRates[i])}%`, pad.left + i * stepX, pad.top + h - h * Math.min(1, achieveRates[i] / Metrics.RATE_AXIS) - 3);
+    };
+    put(repIdx);
+    achieveRates.forEach((rate, i) => { if (rate > Metrics.RATE_AXIS) put(i); });
+    achieveRates.forEach((rate, i) => { if (i && i % every === 1 % every) put(i); });   // 첫 주는 왼쪽 축 글자와 겹쳐서 건너뜀
   },
 
   // 계획(회색) · 실적(굵은 선) 곡선
@@ -130,7 +139,7 @@ const DashboardChart = {
     ctx.strokeStyle = C.plan;
     planCurve.forEach((val, i) => {
       const x = pad.left + i * stepX;
-      const y = pad.top + h - (h * (val / 100));
+      const y = pad.top + h - (h * (val / Metrics.RATE_AXIS));
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
@@ -139,7 +148,7 @@ const DashboardChart = {
     // 계획 포인트 점 (전 기간 표시)
     planCurve.forEach((val, i) => {
       const x = pad.left + i * stepX;
-      const y = pad.top + h - (h * (val / 100));
+      const y = pad.top + h - (h * (val / Metrics.RATE_AXIS));
       ctx.fillStyle = C.sub;
       ctx.beginPath();
       ctx.arc(x, y, stepX < 18 ? 1.8 : 2.5, 0, Math.PI * 2);
@@ -154,7 +163,7 @@ const DashboardChart = {
     actualCurve.forEach((val, i) => {
       if (val !== null) {
         const x = pad.left + i * stepX;
-        const y = pad.top + h - (h * (val / 100));
+        const y = pad.top + h - (h * (val / Metrics.RATE_AXIS));
         if (firstActual) {
           ctx.moveTo(x, y);
           firstActual = false;
@@ -168,7 +177,7 @@ const DashboardChart = {
     actualCurve.forEach((val, i) => {
       if (val !== null) {
         const x = pad.left + i * stepX;
-        const y = pad.top + h - (h * (val / 100));
+        const y = pad.top + h - (h * (val / Metrics.RATE_AXIS));
         ctx.fillStyle = C.actual;
         ctx.beginPath();
         ctx.arc(x, y, stepX < 18 ? 2.5 : 3.5, 0, Math.PI * 2);
@@ -268,7 +277,7 @@ const DashboardChart = {
     const weeks = this._weeksOf(minDate, validStartDay, maxDate);
 
     const totalWeeks = weeks.length;
-    const pad = { top: 32, right: 48, bottom: totalWeeks > 35 ? 48 : 40, left: 42 };
+    const pad = { top: 44, right: 24, bottom: totalWeeks > 35 ? 48 : 40, left: 42 };
     const w = Math.max(120, canvas.width - pad.left - pad.right);
     const h = Math.max(90, canvas.height - pad.top - pad.bottom);
 
@@ -298,13 +307,13 @@ const DashboardChart = {
 
     this._drawWeekLabels({ ctx, C, xLabelFontSize, weeks, pad, stepX, h });
 
-    // 하단 전체 기간 요약 캡션
+    // 맨 윗줄: 왼쪽 범례, 오른쪽 전체 기간 (좁으면 기간은 뺌)
+    const legendEnd = this._drawLegend(ctx, C, pad);
     ctx.fillStyle = C.axis;
     ctx.font = "9.5px sans-serif";
     ctx.textAlign = "right";
-    const pStartStr = DayUtil.prjStart();
-    const pEndStr = DayUtil.prjEnd();
-    ctx.fillText(I18N.t(I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: pStartStr, b: pEndStr, n: totalWeeks })), pad.left + w, pad.top - 10);
+    const range = I18N.tf("전 기간 표시: {a} ~ {b} (총 {n}주)", { a: DayUtil.prjStart(), b: DayUtil.prjEnd(), n: totalWeeks });
+    if (legendEnd + ctx.measureText(range).width + 16 < pad.left + w) ctx.fillText(range, pad.left + w, 14);
 
     this._drawRepLine({ weeks, repDate, pad, stepX, ctx, C, h, reportDateStr });
   }

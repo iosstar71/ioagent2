@@ -11,8 +11,8 @@ Object.assign(ExecDeck.SLIDES, {
         const diff = gapOf(t);
         return [
           String(offset + idx + 1), { text: t.system || "-", bold: true, color: CLR.INK }, t.id || "-",
-          { text: t.name || "-", align: "l", bold: true }, Who.name(t.owner) || "-", `${t.pProg}% / ${t.aProg}%`,
-          { text: `${diff}%p`, bold: true, color: CLR.RED },
+          { text: t.name || "-", align: "l", bold: true }, Who.name(t.owner) || "-", `${Metrics.f1(t.pProg)}% / ${Metrics.f1(t.aProg)}%`,
+          { text: `${Metrics.f1(diff)}%p`, bold: true, color: CLR.RED },
           { text: diff <= -20 ? "집중관리" : "지연", pill: true, pillW: 0.72, pillBg: diff <= -20 ? CLR.RED_BG : CLR.ORG_BG, color: diff <= -20 ? CLR.RED : CLR.WARN }
         ];
       });

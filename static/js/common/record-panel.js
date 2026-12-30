@@ -18,7 +18,7 @@ var RecordPanel = {
       extra: r => {
         const tasks = (wbsData || []).filter(t => t.reqId && t.reqId === r.id && t.isLeaf);
         return `<div class="rec-section"><div class="rec-section-title">🔗 연결된 Task <b>${tasks.length}</b> · 평균 실적 <b>${tasks.length ? WBSEngine.leafProgress(tasks).a + "%" : "-"}</b></div>`
-          + (tasks.length ? `<ul class="rec-list">${tasks.slice(0, 12).map(t => `<li><code>${escapeHtml(t.id)}</code> ${escapeHtml(t.name || "")} <b>${parseFloat(t.aProg) || 0}%</b></li>`).join("")}</ul>` : `<div class="rec-empty">연결된 Task 가 없습니다.</div>`) + `</div>`;
+          + (tasks.length ? `<ul class="rec-list">${tasks.slice(0, 12).map(t => `<li><code>${escapeHtml(t.id)}</code> ${escapeHtml(t.name || "")} <b>${Metrics.f1(t.aProg)}%</b></li>`).join("")}</ul>` : `<div class="rec-empty">연결된 Task 가 없습니다.</div>`) + `</div>`;
       }
     },
     defect: {

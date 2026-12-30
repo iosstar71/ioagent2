@@ -226,19 +226,19 @@ var ExecDeck = {
     // 기준 주차의 계획은 보고서의 계획 값(기준일까지) — 실적과 같은 날로 견줌 (화면 S-커브와 같은 규칙)
     //  누적 값이라 앞은 그보다 크지 않고 뒤는 작지 않게 (예전에 저장한 주간보고에는 다른 계산의 곡선이 들어 있음)
     const plans = this._fitPlan(plan.map(x => x.p), repIndex, c.m.totalPlan);
-    return { labels, weeks: plan.map(x => x.w), last, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: Math.round(plans[last] || 0), actNow: Math.round(known[last]) };
+    return { labels, weeks: plan.map(x => x.w), last, plan: plans, actual, known: idx.filter(i => i <= last), repIndex, planNow: plans[last] || 0, actNow: known[last] };
   },
   _weekEnds(nums) {
     const ends = new Map(WeeklyReportManager.getAllWeeks().map(w => [w.weekNum, w.endDate]));
     return nums.map(w => ends.get(w) || "");
   },
   _fitPlan(ps, repIndex, refPlan) {
-    const at = Math.round(parseFloat(refPlan));
+    const at = parseFloat(refPlan);
     return ps.map((v, i) => repIndex < 0 || isNaN(at) ? v : i < repIndex ? Math.min(v, at) : i > repIndex ? Math.max(v, at) : at);
   },
   // 서브시스템 하나의 S-커브 — 그 서브시스템의 Task 로 계산(화면 S-커브와 같은 함수), 기준 주차는 그 보고서의 계획 · 실적 값
   sysCurve(sc, sys, plan, actual, refDate) {
-    const pts = WbsWeight.curve(this._weekEnds(sc.weeks), refDate, sys), now = Math.round(actual);
+    const pts = WbsWeight.curve(this._weekEnds(sc.weeks), refDate, sys), now = parseFloat(actual) || 0;
     return {
       plan: this._fitPlan(pts.map(v => v.plan), sc.repIndex, plan),
       actual: pts.map((v, i) => i > sc.last ? null : i === sc.last || v.actual === null ? now : Math.min(now, v.actual))

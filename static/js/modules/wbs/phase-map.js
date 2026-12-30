@@ -67,8 +67,8 @@ Object.assign(WBSEngine, {
   // 최하위 Task 묶음의 가중 평균 계획 · 실적 (가중치가 모두 0 이면 같은 몫) — 단계별 · 요구사항별 진척 공통
   leafProgress(tasks) {
     const ws = this.childWeights(tasks), all = ws.reduce((a, x) => a + x, 0);
-    const avg = k => all ? this.roundProg(tasks.reduce((s, t, i) => s + this.rawOf(t, k) * ws[i], 0) / all) : 0;
-    return { p: avg("pProg"), a: avg("aProg"), all };
+    const avg = k => all ? tasks.reduce((s, t, i) => s + this.rawOf(t, k) * ws[i], 0) / all : 0, raw = { p: avg("pProg"), a: avg("aProg") };
+    return { p: this.roundProg(raw.p), a: this.roundProg(raw.a), all, raw };
   },
   // 단계별 진척표의 묶음: 같은 유형(SDLC 유형 · 개선과제 유형)끼리 → [{ kind, spec, systems }], 개선과제형은 맨 뒤
   phaseGroups(systems) {
@@ -180,9 +180,7 @@ Object.assign(WBSEngine, {
       this.markLeafNodes(copy);
       this.calculatePlanProgress(copy, (this._cfg() || {}).reportDate || "");
       this.rollup(copy);
-      let p = 0, a = 0;
-      this.rootShares(copy.filter(t => (parseInt(t.level, 10) || 1) === 1)).forEach((s, t) => { p += (parseFloat(t.pProg) || 0) * s; a += (parseFloat(t.aProg) || 0) * s; });
-      return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+      return this.weightedProgress(copy.filter(t => (parseInt(t.level, 10) || 1) === 1));
     };
     return { before: run(false), after: run(true) };
   },

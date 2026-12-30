@@ -164,7 +164,7 @@ var WeeklyExport = {
     const m = d.metrics || {};
     const projName = d.projectName || projectConfig.projectName || "";
     const scopeLabel = W.scopeLabel(sc.scope, sc.value);
-    const pct = v => `${String(v === undefined || v === null ? 0 : v).replace(/%+$/, "")}%`;
+    const pct = v => `${Metrics.f1(v)}%`;
     const rate = (p, a) => Metrics.achv(p, a);
     const basis = d.live ? `현재 자료 기준 (${d.reportDate || "-"})` : `작성 완료 시점 자료 (${d.takenAt})`;
     const T = (title, headers, widths, rows, line, empty) => ({ title, headers, widths, rows, line, empty: empty || "해당 항목 없음" });
@@ -178,7 +178,7 @@ var WeeklyExport = {
         ["금주 기간", `${rep.startDate || ""} ~ ${rep.endDate || ""}`], ["차주 기간", `${rep.nextStartDate || ""} ~ ${rep.nextEndDate || ""}`],
         ["보고 범위", scopeLabel], ["공정 기준일", d.reportDate || ""],
         ["종합 계획", pct(m.totalPlan)], ["종합 실적", pct(m.totalActual)], ["계산 방식", `서브시스템별 진척률 × 서브시스템 가중치${(m.subsystemRows || []).some(r => r[4] === "제외") ? " (PMO 제외)" : ""}`],
-        ["달성률", `${m.achieveRate || rate(m.totalPlan, m.totalActual)}%`], ["지연 Task", `${this.delayedCount(m, sc.scope === "SYS" ? sc.value : "")}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
+        ["달성률", pct(m.achieveRate || rate(m.totalPlan, m.totalActual))], ["지연 Task", `${this.delayedCount(m, sc.scope === "SYS" ? sc.value : "")}건`]].concat(d.baseline && d.baseline.has ? [["기준선 대비", BaselineUI.sumText(d.baseline)]] : []),
       tables: [T("서브시스템별 공정 진척", ["도메인", "서브시스템", "SDLC 유형", "담당 PM", "가중치", "Task 수", "계획", "실적", "달성률", "지연"],
         [11, 13, 15, 12, 8, 8, 8, 8, 9, 8],
         subRows.map(r => [r[0], r[1], r[2], r[3], isNaN(r[4]) ? r[4] : `${r[4]}%`, String(r[5]), pct(r[6]), pct(r[7]), pct(r[8]), `${r[9]}건`]),

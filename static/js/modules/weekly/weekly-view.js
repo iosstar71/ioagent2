@@ -150,7 +150,7 @@ var WeeklyView = {
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     const wk = this._week(d.patches.filter(x => this._in(x.system)), "patchDate");
     return [
-      { t: I18N.t("공정 진척률 (실적)"), v: `${act}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: plan, a: achv }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
+      { t: I18N.t("공정 진척률 (실적)"), v: `${Metrics.f1(act)}%`, sub: I18N.tf("계획 {p}% · 달성률 {a}%", { p: Metrics.f1(plan), a: Metrics.f1(achv) }), cls: { ok: "kpi-b-success", warn: "kpi-b-warning", bad: "kpi-b-danger" }[Metrics.rateLevel(achv, d.rateRule)] },
       { t: I18N.t("요구사항 이행"), v: `${req.done} / ${req.total}`, sub: I18N.tf("진행 {n}건 · 완료율 {r}", { n: req.prog, r: req.rateText }), cls: "kpi-b-primary" },
       { t: I18N.t("미결 현안"), v: `${delayed + defOpen + vocOpen}`, sub: I18N.tf("지연 Task {a} · 미결 결함 {b} · 미조치 VOC {c}", { a: delayed, b: defOpen, c: vocOpen }), cls: delayed + defOpen ? "kpi-b-danger" : "kpi-b-success" },
       { t: I18N.t("금주 패치"), v: `${wk.cur.length}`, sub: I18N.tf("이후 계획 {n}건", { n: wk.next.length }), cls: "kpi-b-accent" }
@@ -193,8 +193,8 @@ var WeeklyView = {
   // ---- 공정 S-커브 ----
   _scurveSec(d) {
     const { plan, act, achv } = this._progNums(d);
-    const achvHtml = (plan > 0 && Metrics.rateLevel(achv, d.rateRule) !== "ok") ? `<span class="wr-brief-warn">${achv}%</span>` : `${achv}%`;
-    const brief = `${escapeHtml(I18N.tf("계획 {p}% · 실적 {a}% · 달성률 ", { p: plan, a: act }))}${achvHtml}`;
+    const achvHtml = (plan > 0 && Metrics.rateLevel(achv, d.rateRule) !== "ok") ? `<span class="wr-brief-warn">${Metrics.f1(achv)}%</span>` : `${Metrics.f1(achv)}%`;
+    const brief = `${escapeHtml(I18N.tf("계획 {p}% · 실적 {a}% · 달성률 ", { p: Metrics.f1(plan), a: Metrics.f1(act) }))}${achvHtml}`;
     return this._secCard(
       "scurve",
       `📈 ${escapeHtml(I18N.t("공정 S-커브 (계획 대비 실적)"))}`,
@@ -210,7 +210,7 @@ var WeeklyView = {
       <tbody>${rows.map(r => `<tr>${cols.map(c => { const v = c[1](r), own = !c[3] && !(typeof c[4] === "function" ? c[4](r) : c[4]);
         return `<td class="${c[2] || ""}"${own ? " data-i18n-skip" : ""}>${c[3] ? this._tag(v, typeof c[3] === "function" ? c[3](r) : "") : escapeHtml(v)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>`;
   },
-  _pct(v) { return `${Math.round(parseFloat(v) || 0)}%`; },
+  _pct(v) { return `${Metrics.f1(v)}%`; },
   // cls 를 주면 그 색 (상태 칸 정의의 4번째가 함수일 때 — 글자로 색을 짐작하지 않음)
   _tag(st, given) {
     const s = String(st || "-");
@@ -236,7 +236,7 @@ var WeeklyView = {
   _sysReps(d) { return d.sysReports.filter(r => this.sys === "ALL" || r.system === this.sys); },
   _sysProg(d, r) {
     const m = ((d.metrics && d.metrics.subsystemRows) || []).find(x => x[1] === r.system) || [];
-    return I18N.tf("계획 {p}% · 실적 {a}%", { p: m[6] === undefined ? "-" : parseFloat(m[6]) || 0, a: m[7] === undefined ? "-" : parseFloat(m[7]) || 0 });
+    return I18N.tf("계획 {p}% · 실적 {a}%", { p: m[6] === undefined ? "-" : Metrics.f1(m[6]), a: m[7] === undefined ? "-" : Metrics.f1(m[7]) });
   },
   _subsystems(d) {
     const reps = this._sysReps(d);
@@ -354,7 +354,7 @@ var WeeklyView = {
     const vocOpen = Metrics.vocOpen(d.vocs.filter(v => this._in(v.system))).length;
     return [
       [I18N.t("지연 Task"), [[I18N.t("서브시스템"), t => t.system, "u-tc"], [I18N.t("WBS ID"), t => t.id, "u-tc"], [I18N.t("Task"), t => t.name],
-        [I18N.t("담당"), t => Who.name(t.owner), "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${t.pProg}% / ${t.aProg}%`, "u-tc"]],
+        [I18N.t("담당"), t => Who.name(t.owner), "u-tc"], [I18N.t("계획 종료"), t => t.pEnd, "u-tc"], [I18N.t("계획 / 실적"), t => `${Metrics.f1(t.pProg)}% / ${Metrics.f1(t.aProg)}%`, "u-tc"]],
         delayed, true, delCnt ? `<b class="wr-brief-warn">${delCnt}건</b>` : "0건"],
       [I18N.t("요구사항"), [[I18N.t("ID"), r => r.id, "u-tc"], [I18N.t("서브시스템"), r => r.system, "u-tc"], [I18N.t("요구사항"), r => r.name],
         [I18N.t("유형"), r => r.type || "", "u-tc", false, true], [I18N.t("우선순위"), r => r.priority || "", "u-tc", false, true], [I18N.t("상태"), r => r.status, "u-tc", true]],
