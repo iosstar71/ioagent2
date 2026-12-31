@@ -322,7 +322,7 @@ var MeetingManager = {
       btn.classList.toggle("active", btn.dataset.subtab === tabName);
     });
     document.querySelectorAll(".meeting-sub-panel").forEach(panel => {
-      panel.style.display = (panel.id === `meeting-panel-${tabName}`) ? "block" : "none";
+      panel.hidden = panel.id !== `meeting-panel-${tabName}`;
     });
     this.render();
   },

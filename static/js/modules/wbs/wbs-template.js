@@ -274,7 +274,7 @@ var WbsTemplate = {
     const btn = document.getElementById("tplApplyBtn");
     const plan = this._plan();
     if (!plan) { body.innerHTML = ""; note.textContent = ""; btn.disabled = true; return; }
-    body.innerHTML = plan.rows.map(r => `<tr><td><span class="lvl-badge lvl-${r.level}">L${r.level}</span></td><td style="padding-left:${(r.level - 1) * 14 + 6}px;">${escapeHtml(r.name)}</td><td class="u-tr">${r.weight}</td><td>${r.pStart} ~ ${r.pEnd}</td><td>${escapeHtml(r.output)}</td></tr>`).join("");
+    VList.render(body, plan.rows, { all: true, row: r => `<tr><td><span class="lvl-badge lvl-${r.level}">L${r.level}</span></td><td style="padding-left:${(r.level - 1) * 14 + 6}px;">${escapeHtml(r.name)}</td><td class="u-tr">${r.weight}</td><td>${r.pStart} ~ ${r.pEnd}</td><td>${escapeHtml(r.output)}</td></tr>` });
     note.textContent = plan.mode === "low" ? I18N.tf("— 단계 {a}곳 아래에 하위 Task {n}개 추가 (이름이 맞지 않는 단계 {m}곳은 건너뜀)", { a: plan.low.groups.size, n: plan.rows.length, m: plan.low.missed.length })
       : plan.mode === "replace" ? `— 기존 ${plan.ex.length}개 삭제 후 ${plan.rows.length}개 생성`
       : plan.mode === "append" ? `— 기존 ${plan.ex.length}개 뒤에 ${plan.rows.length}개 추가` : `— ${plan.rows.length}개 생성`;

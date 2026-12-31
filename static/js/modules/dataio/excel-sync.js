@@ -104,12 +104,12 @@ const ExcelSync = {
   outCols(kind) { const s = this.TAB_SCHEMAS[kind] || []; return kind === "wbs" ? WbsSheetCols.outCols(s) : s; },
   // 시트 한 장의 행: 머리줄 + 자료 줄 — 숫자 칸(num)은 숫자로, 목록 칸은 목록이 정한 값(ListKit.excelValue) · 날짜 꼴(formatExportCell)
   //  모든 엑셀 내려받기(화면별 · 자료 내려받기 · 통합 파일 · 서브시스템 파일)가 이것 하나로 씀
-  sheetRows(kind, records, opts = {}) {
+  sheetRows(kind, records) {
     const schema = this.outCols(kind);
     const head = [{ cells: schema.map(c => c.label), styleId: 1, height: 24 }];
     return head.concat((records || []).map(r => ({
       cells: schema.map(c => this.cellOf(kind, c, r)),
-      styleId: opts.rootStyle && opts.rootStyle(r) ? 3 : 2, height: 20
+      styleId: 2, height: 20
     })));
   },
 

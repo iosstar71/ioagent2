@@ -114,7 +114,7 @@ var ProjectManager = {
     const admin = this.isAdmin() || list.some(p => this.canVisit(p.id));
     sel.style.display = admin ? "" : "none";
     if (badge) {
-      badge.style.display = admin ? "none" : "";
+      badge.hidden = admin;
       badge.textContent = !list.length
         ? "첫 프로젝트 생성 필요"
         : ((ProjectContext.info() || {}).name || projectConfig.projectName || ProjectContext.current);
@@ -123,7 +123,7 @@ var ProjectManager = {
     if (typeof WorkFile !== "undefined") WorkFile.render();
     const cur = ProjectContext.info();
     const arch = document.getElementById("projectArchivedBar");
-    if (arch) arch.style.display = cur && cur.status === "ARCHIVED" ? "block" : "none";
+    if (arch) arch.hidden = !(cur && cur.status === "ARCHIVED");
     this.syncEmptyProjectUi();
   },
 

@@ -795,7 +795,7 @@ async function main() {
       try { ExcelSync._triggerDownload(ExcelSync._buildXlsxBlob(SmartMergeCenter.buildPackageSheets())); } finally { ExcelSync._triggerDownload = td; }
       const raw = blob.size; blob = await ZipPack.compress(blob);   // 내려받을 때와 같은 압축 파일로 다시 올림
       const toasts = []; const st = window.showToast; window.showToast = m => { toasts.push(String(m)); };
-      try { await ExcelSync.importMasterWorkbook(new File([blob], "all.xlsx"), { silent: true }); } finally { window.showToast = st; }
+      try { await ExcelSync.importMasterWorkbook(new File([blob], "all.xlsx")); } finally { window.showToast = st; }
       const after = { wbs: wbsData.length, req: reqMasterData.length, voc: vocData.length, def: (DataRegistry.get("defectData") || []).length };
       DataRegistry.set("defectData", keepDef);
       return { before, after, conf: conf() === conf0, err: toasts.filter(t => /오류|찾지 못/.test(t)), raw, packed: blob.size };

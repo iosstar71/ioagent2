@@ -459,8 +459,6 @@ var Permission = {
     for (const v of base.values()) if ((Array.isArray(v) ? v : [v]).some(r => r && String(r.id) === id)) return false;
     return true;
   },
-  // 엑셀로 자료 묶음을 올려 바꾸기: PM · 관리자 · PL (멤버는 허용 칸만 · 조회는 못 고치므로 올리기 안 함)
-  canImport() { return this.allows("subsystemAll") || (this.allows("subsystemOwn") && !RowRules.fieldOnly("wbsData", this.role())); },
   // 회의: 통째로 고치기(등록 · 주관한 회의) / Action Item 하나(남의 회의라도 내가 담당이면 상태 · 결과)
   canEditMeeting(m) { return this.rowEditMode("meetingsData", m) === null; },
   canEditAction(m, a) {

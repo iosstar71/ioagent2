@@ -105,8 +105,7 @@ var WeekFmt = {
   },
   // 미리 보기: 시작일 · 해 바뀜 · 기준일 · 종료일
   preview() {
-    const body = document.getElementById("wkPreviewBody");
-    if (!body) return;
+    if (!document.getElementById("wkPreviewBody")) return;
     const c = this._form();
     const s = projectConfig.projectStartDate, e = projectConfig.projectEndDate, r = projectConfig.reportDate;
     const rows = [["프로젝트 시작일", s], ["기준일", r]];
@@ -116,7 +115,7 @@ var WeekFmt = {
       if (jan >= s && jan <= e) rows.push([`${y}년 첫 주`, jan]);
     }
     rows.push(["프로젝트 종료일", e]);
-    body.innerHTML = rows.filter(x => x[1]).map(([k, d]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(d)} (${WBSEngine.getDayOfWeekText(d)})</td><td><b class="week-chip">${escapeHtml(this.label(d, c))}</b></td></tr>`).join("");
+    VList.render("wkPreviewBody", rows.filter(x => x[1]), { all: true, row: ([k, d]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(d)} (${WBSEngine.getDayOfWeekText(d)})</td><td><b class="week-chip">${escapeHtml(this.label(d, c))}</b></td></tr>` });
     const note = document.getElementById("wkSpanNote");
     if (note) note.textContent = this.span(c) ? `이 프로젝트는 ${s.slice(0, 4)}~${e.slice(0, 4)}년, 2개 연도 이상입니다.` : "이 프로젝트는 한 해 안에 있습니다 (연도 표시 방식은 2개 연도 이상일 때만 적용).";
   },

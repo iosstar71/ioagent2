@@ -302,12 +302,9 @@
       const tbl = document.getElementById(tableId);
       const tbody = tbl && tbl.tBodies && tbl.tBodies[0];
       if (tbody && !tbody.querySelector("tr.gp-new-row")) {
-        const tr = document.createElement("tr");
-        tr.className = "gp-new-row";
         const ph = placeholder || "+ 새 항목 입력 (값을 치면 한 줄 추가 · 엑셀에서 복사한 영역을 여기에 Ctrl+V로 바로 붙여넣기)";
         const effSpan = (tbl && tbl.classList.contains("detail-collapsed") && colSpan > 1) ? (colSpan - 1) : colSpan;
-        tr.innerHTML = `<td colspan="${effSpan}" data-base-colspan="${colSpan}" class="gp-new-cell"><input type="text" class="gp-new-input" data-gp-new="1" data-gp-new-key="${newKey || "title"}" placeholder="${ph}"></td>`;
-        tbody.appendChild(tr);
+        tbody.insertAdjacentHTML("beforeend", `<tr class="gp-new-row"><td colspan="${effSpan}" data-base-colspan="${colSpan}" class="gp-new-cell"><input type="text" class="gp-new-input" data-gp-new="1" data-gp-new-key="${newKey || "title"}" placeholder="${ph}"></td></tr>`);
       }
       this.checkDuplicates(tableId);
     },

@@ -39,10 +39,10 @@ var BaselineUI = {
         ${s.has ? `<span class="bl-sum">${this.sumHtml(s)}</span>` : `<span class="u-c-muted u-fs-sm">${I18N.t("아직 기준선이 없습니다. 계획 일정이 정해지면 [기준선 확정] 을 누르세요.")}</span>`}
         ${this.draftHtml()}
       </div>
-      ${Baseline.all(projectConfig).length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>작성일</th><th>작성한 사람</th><th>사유</th><th>상태</th><th>승인 · 반려</th><th>비교</th></tr></thead><tbody>
-        ${Baseline.all(projectConfig).map(b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td data-i18n-skip>${escapeHtml(b.by || "")}</td><td data-i18n-skip>${escapeHtml(b.reason || "")}</td>
+      ${Baseline.all(projectConfig).length ? `<table class="m-table bl-hist"><thead><tr><th>No</th><th>작성일</th><th>작성한 사람</th><th>사유</th><th>상태</th><th>승인 · 반려</th><th>비교</th></tr></thead><tbody id="baselineHistBody"></tbody></table>` : ""}`;
+    VList.render("baselineHistBody", Baseline.all(projectConfig), { all: true, row: b => `<tr><td class="u-tc">${b.no}</td><td>${escapeHtml(b.date || "")}</td><td data-i18n-skip>${escapeHtml(b.by || "")}</td><td data-i18n-skip>${escapeHtml(b.reason || "")}</td>
           <td class="u-tc">${escapeHtml(this.statusText(b))}</td><td>${escapeHtml([b.decidedBy, b.decidedAt, b.decideReason].filter(Boolean).join(" · "))}</td>
-          <td class="u-tc">${cur && cur.no === b.no ? "✔" : ""}</td></tr>`).join("")}</tbody></table>` : ""}`;
+          <td class="u-tc">${cur && cur.no === b.no ? "✔" : ""}</td></tr>` });
     I18N.translateTree(box);
   },
   _sumParts(s) {

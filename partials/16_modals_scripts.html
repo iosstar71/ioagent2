@@ -181,7 +181,7 @@
       <label class="ua-check"><input type="checkbox" id="uaSysAdmin" data-change="AdminMemberList.syncEditRows"> <b>관리자</b> — 모든 프로젝트와 관리자(Admin)을 관리</label>
       <label class="ua-check" id="uaPwdResetRow"><input type="checkbox" id="uaPwdReset"> 암호를 초기값(1234)으로 되돌림 — 바꾸고 싶으면 멤버가 [🔑 암호 변경]에서 바꿈</label>
       <div class="ua-sub-title">프로젝트별 권한</div>
-      <div class="pm-hint" id="uaAdminNote" style="display:none;">관리자는 모든 프로젝트에 자동으로 들어가므로 프로젝트별 권한을 따로 주지 않습니다.</div>
+      <div class="pm-hint" id="uaAdminNote" hidden>관리자는 모든 프로젝트에 자동으로 들어가므로 프로젝트별 권한을 따로 주지 않습니다.</div>
       <div class="table-container u-maxh-300">
         <table class="m-table">
           <thead><tr><th class="lw-56">참여</th><th>프로젝트</th><th class="lw-170">역할</th><th class="lw-170">담당 서브시스템</th></tr></thead>
@@ -211,16 +211,16 @@
         <div><b>여기에 파일을 끌어다 놓거나</b> <button class="btn btn-primary btn-sm" data-click="AttachManager.pick">📤 파일 업로드</button></div>
         <div class="attach-policy" id="attachPolicy"></div>
         <div class="attach-status" id="attachStatus"></div>
-        <input type="file" id="attachFileInput" multiple style="display:none;" data-change="AttachManager.onPicked" data-change-args='["$this"]'>
+        <input type="file" id="attachFileInput" multiple hidden data-change="AttachManager.onPicked" data-change-args='["$this"]'>
       </div>
-      <div class="attach-readonly" id="attachReadonly" style="display:none;">담당 서브시스템이 아니어서 다운로드만 할 수 있습니다.</div>
+      <div class="attach-readonly" id="attachReadonly" hidden>담당 서브시스템이 아니어서 다운로드만 할 수 있습니다.</div>
       <div class="attach-list-wrap">
         <table class="attach-list">
           <thead><tr><th>파일 이름</th><th class="lw-52">버전</th><th class="lw-70">크기</th><th class="lw-150">올린 사람 · 일시</th><th class="lw-150"></th></tr></thead>
           <tbody id="attachListBody"></tbody>
         </table>
       </div>
-      <div class="u-mt-8 u-tr"><button class="btn btn-secondary btn-sm" id="attachOldBtn" data-click="AttachManager.toggleOld" style="display:none;"></button></div>
+      <div class="u-mt-8 u-tr"><button class="btn btn-secondary btn-sm" id="attachOldBtn" data-click="AttachManager.toggleOld" hidden></button></div>
 </template>
     </div>
   </div>
@@ -462,6 +462,8 @@
   <script src="static/js/modules/master/process-lib.js"></script>
   <script src="static/js/core/app-refresh.js"></script>
   <script src="static/js/modules/wbs/wbs-table.js"></script>
+  <script src="static/js/modules/wbs/wbs-virtual.js"></script>
+  <script src="static/js/modules/wbs/wbs-edit.js"></script>
   <script src="static/js/modules/wbs/wbs-move.js"></script>
   <script src="static/js/modules/wbs/wbs-phase-map.js"></script>
   <script src="static/js/modules/progress/req-progress.js"></script>
@@ -490,9 +492,11 @@
   <script src="static/js/core/row-merge.js"></script>
   <script src="static/js/core/project-context.js"></script>
   <script src="static/js/core/data-backends.js"></script>
+  <script src="static/js/core/server-backend.js"></script>
   <script src="static/js/core/history.js"></script>
   <script src="static/js/core/server-rules.js"></script>
   <script src="static/js/core/data-store.js"></script>
+  <script src="static/js/core/sync-baseline.js"></script>
   <script src="static/js/core/sync-ui.js"></script>
   <script src="static/js/core/body-load.js"></script>
   <script src="static/js/core/migrate.js"></script>
@@ -544,7 +548,7 @@
   <script src="static/js/common/ui-standards.js"></script>
 
 <!-- 주간보고 이전 이력 조회 및 복사 모달 -->
-  <div id="wrHistoryModal" class="modal-overlay u-ai-center u-jc-center u-bg-a65 u-z-9999" style="display:none;">
+  <div id="wrHistoryModal" class="modal-overlay u-ai-center u-jc-center u-bg-a65 u-z-9999">
     <div class="modal-content u-flex u-col u-r-10 u-mw-920 u-w-94p u-mh-88vh u-sh-0-20-40-a25">
       <div class="modal-header u-flex u-jc-between u-ai-center u-pad-12-18 wr-hist-head">
         <div class="u-flex u-ai-center u-gap-8">
@@ -575,7 +579,7 @@
   </div>
 
   <!-- 회의 일정 등록 및 수정 모달 -->
-  <div id="meetingScheduleModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">
+  <div id="meetingScheduleModal" class="modal-overlay u-ai-center u-jc-center">
     <div class="modal-content u-r-8 u-mw-580 u-w-92p u-bg-card-x u-bd-1-solid-line u-sh-0-25-50-12-a45 u-ov-hidden">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="meetingModalTitle">📅 회의 일정 등록</h3>
@@ -638,7 +642,7 @@
   </div>
 
   <!-- Action Item 등록 및 수정 모달 -->
-  <div id="actionItemEditModal" class="modal-overlay u-ai-center u-jc-center" style="display:none;">
+  <div id="actionItemEditModal" class="modal-overlay u-ai-center u-jc-center">
     <div class="modal-content u-mw-540 u-w-92p">
       <div class="modal-header">
         <h3 class="u-m0 u-c-info u-fs-lg" id="actionItemModalTitle">⚡ Action Item 등록</h3>

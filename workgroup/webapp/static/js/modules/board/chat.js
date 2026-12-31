@@ -86,7 +86,7 @@ var RealtimeChatManager = {
     this.pollTimer = setInterval(async () => {
       const pane = document.getElementById("tab-notices");
       const subpane = document.getElementById("subpane_CHAT");
-      if (pane && pane.classList.contains("active") && subpane && subpane.style.display !== "none") {
+      if (pane && pane.classList.contains("active") && subpane && !subpane.hidden) {
         if (this.isConnected) {
           await this.fetchMessages(false);
         }

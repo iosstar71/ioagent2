@@ -128,7 +128,7 @@ var AdminMemberList = {
   // 관리자는 모든 프로젝트에 들어가므로 프로젝트별 지정을 끔 / 참여하지 않는 프로젝트는 역할 선택을 끔
   syncEditRows() {
     const admin = document.getElementById("uaSysAdmin").checked;
-    document.getElementById("uaAdminNote").style.display = admin ? "" : "none";
+    document.getElementById("uaAdminNote").hidden = !admin;
     document.querySelectorAll("#uaProjectRows tr").forEach(tr => {
       const join = tr.querySelector(".ua-join");
       join.disabled = admin;

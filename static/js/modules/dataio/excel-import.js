@@ -351,86 +351,6 @@ Object.assign(ExcelSync, {
     return { kinds, bucket };
   },
 
-  async importSubsystemWorkbook(e, targetSysArg) {
-    const file = e && e.target && e.target.files ? e.target.files[0] : (e instanceof File ? e : null);
-    if (e && e.target) e.target.value = "";
-    if (!file) return;
-    if (!Permission.canImport()) return showToast(I18N.t("⛔ 엑셀 올리기는 PL · PM 만 할 수 있습니다 (멤버는 화면에서 실적 · 상태 칸만)."), "warning");
-
-    const selEl = document.getElementById("excelSubsysImportSelect");
-    const targetSys = targetSysArg || (selEl ? selEl.value : "");
-    if (!targetSys) {
-      showToast("반영할 대상 서브시스템을 먼저 선택해주세요.");
-      return;
-    }
-
-    try {
-      const sheets = await this._parseUploadedFile(file);
-      const { kinds, bucket } = this._readBuckets(sheets);
-
-      // 대상 서브시스템에 해당하는 데이터만 필터링 (만약 단일 서브시스템 시트여서 system이 비어있거나 동일하면 targetSys로 귀속)
-      const filterOrBindSys = (arr, isSubMeta = false) => {
-        if (!Array.isArray(arr) || arr.length === 0) return [];
-        if (isSubMeta) {
-          const exact = arr.filter(x => x.name === targetSys || x.code === targetSys);
-          return exact;
-        }
-        const distinctSys = [...new Set(arr.map(x => (x.system || "").trim()).filter(Boolean))];
-        if (distinctSys.length === 1 && distinctSys[0] === targetSys) {
-          return arr.map(x => Object.assign({}, x, { system: targetSys }));
-        }
-        const matched = arr.filter(x => (x.system || "").trim() === targetSys);
-        if (matched.length > 0) return matched;
-        // 만약 업로드된 파일에 다른 서브시스템이 없고 단일 작업표라면 targetSys로 강제 매핑
-        if (distinctSys.length <= 1) {
-          return arr.map(x => Object.assign({}, x, { system: targetSys }));
-        }
-        return [];
-      };
-
-      const sub = {};
-      kinds.forEach(k => { sub[k] = filterOrBindSys(bucket[k], k === "subsystems"); });
-      const totalCount = kinds.reduce((n, k) => n + sub[k].length, 0);
-      if (totalCount === 0) {
-        showToast(`업로드한 엑셀 파일에서 [${targetSys}] 서브시스템에 해당하는 데이터를 찾지 못했습니다.`);
-        return;
-      }
-
-      // [요건 4] 업로드 반영 직전 업데이트 날짜 및 시간으로 백업 JSON 생성!
-      let backupFilename = "";
-      backupFilename = BackupHistoryManager.createBackupSnapshot(`엑셀업로드(${targetSys})`, targetSys, true);
-
-      const subMeta = sub.subsystems || [], was = WBSEngine.phasesNow();
-      if (subMeta.length > 0) {
-        const idx = subsystemsMeta.findIndex(s => s.name === targetSys);
-        if (idx >= 0) subsystemsMeta[idx] = Object.assign({}, subsystemsMeta[idx], subMeta[0], { name: targetSys });
-        else subsystemsMeta.push(Object.assign({}, subMeta[0], { name: targetSys }));
-        WBSEngine.movePhaseLinks(was, wbsData.concat(sub.wbs), deliverablesData.concat(sub.deliverables));
-      }
-      const wbsBefore = wbsData;
-      // 그 서브시스템의 행만 바꿈 — 자료 종류마다 같은 규칙 (SmartMergeCenter._mergeWorkArrayData: 기준선 이어 받기 · 목록 정리 규칙)
-      kinds.filter(k => k !== "subsystems" && sub[k].length).forEach(k => SmartMergeCenter._mergeWorkArrayData(k, sub[k], targetSys));
-      this._fillActualDates(wbsBefore);
-
-      this._ensureWbsAndSubsystemsIntegrity();
-      WbsWeight.linkPhases([targetSys]);
-      rebuildAll();
-      WbsPhaseMap.check([targetSys]);   // L2 ↔ 표준 단계가 맞지 않으면 매핑 창
-      BackupHistoryManager.renderBackupHistoryTable();
-
-      showToast(
-        `[${targetSys} 엑셀 업로드 병합 완료]
-• 반영 건수: ${kinds.filter(k => sub[k].length).map(k => `${DataSets.io(k).label} ${sub[k].length}건`).join(", ")}
-• 백업 JSON 생성: ${backupFilename}`
-      );
-      WbsWeight.scoreNotice([targetSys]);
-    } catch (err) {
-      console.error("서브시스템 엑셀 업로드 오류:", err);
-      showToast("서브시스템 엑셀 업로드 중 오류 발생: " + err.message);
-    }
-  },
-
-
   // 올리기 전에는 있고 지금은 없는 Task (고유 키로)
   _wbsGone(before) {
     const left = new Set(wbsData.map(t => t._uid).filter(Boolean));
@@ -446,12 +366,8 @@ Object.assign(ExcelSync, {
     });
   },
 
-  // opts.sheets: 이미 읽은 시트 (그러면 기다림 없이 바로 처리) · opts.silent: 알림 · 자동 백업 없음 · opts.noRebuild: 화면 다시 그리지 않음
-  async importMasterWorkbook(e, opts = {}) {
-    const file = e && e.target && e.target.files ? e.target.files[0] : e instanceof File ? e : null;
-    if (e && e.target) e.target.value = "";
-    if (!file && !opts.sheets) return;
-    if (!opts.silent && !Permission.canImport()) return showToast(I18N.t("⛔ 엑셀 올리기는 PL · PM 만 할 수 있습니다 (멤버는 화면에서 실적 · 상태 칸만)."), "warning");
+  // 통합 엑셀(프로젝트 백업) → 자료. 알림 · 복원 지점은 부른 쪽이. opts.sheets: 이미 읽은 시트 (그러면 기다림 없이 바로 처리) · opts.noRebuild: 화면 다시 그리지 않음
+  async importMasterWorkbook(file, opts = {}) {
 
     try {
       const sheets = opts.sheets || await this._parseUploadedFile(file);
@@ -471,7 +387,7 @@ Object.assign(ExcelSync, {
         return out;
       };
 
-      // 묶음 · 시트 읽기는 서브시스템 파일과 같은 규칙 (_readBuckets) — 기준정보 · 멤버 시트는 따로, 협업 시트는 SmartMergeCenter._applyCollabSheets 가
+      // 묶음 · 시트 읽기는 _readBuckets — 기준정보 · 멤버 시트는 따로, 협업 시트는 SmartMergeCenter._applyCollabSheets 가
       const { kinds, bucket } = this._readBuckets(sheets, (sheet, sName) => {
         if (sName.includes("프로젝트기준정보")) { configRows.push(...sheetRowsOf(sheet, "config")); return true; }
         if (sName.includes("작업자") || sName.includes("사용자") || sName.includes("멤버")) { userRows.push(...sheetRowsOf(sheet, "users")); return true; }
@@ -485,9 +401,6 @@ Object.assign(ExcelSync, {
         return;
       }
 
-      if (!opts.silent) {
-        BackupHistoryManager.createBackupSnapshot("전체엑셀통합로드", "ALL", true);
-      }
       const was = WBSEngine.phasesNow();
       if (configRows.length) SmartMergeCenter.applyConfigRows(configRows, { noUi: !!opts.noRebuild });
       if (userRows.length) {
@@ -508,12 +421,7 @@ Object.assign(ExcelSync, {
 
       this._ensureWbsAndSubsystemsIntegrity();
       WbsWeight.linkPhases();
-      if (!opts.noRebuild) { rebuildAll(); if (!opts.silent) WbsPhaseMap.check(); }
-
-      if (!opts.silent) showToast(
-        I18N.t("엑셀 파일로부터 성공적으로 데이터를 로드했습니다.") + "\n(" + kinds.filter(k => bucket[k].length).map(k => `${DataSets.io(k).label}: ${bucket[k].length}건`).join(", ") + ")"
-      );
-      if (!opts.silent && !opts.noRebuild) WbsWeight.scoreNotice();
+      if (!opts.noRebuild) rebuildAll();
     } catch (err) {
       console.error("엑셀 통합 파일 로드 오류:", err);
       showToast("엑셀 파일 처리 중 오류가 발생했습니다: " + err.message);

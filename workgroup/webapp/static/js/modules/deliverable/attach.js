@@ -183,7 +183,7 @@ var AttachManager = {
     document.getElementById("attachDrop").style.display = writable ? "" : "none";
     document.getElementById("attachPolicy").textContent = c.trash ? ""
       : `${max ? `파일 ${max}개까지 · ` : ""}파일 1개 최대 ${mb}MB · 올릴 수 있는 유형: ${p.extensions.join(", ")} · 같은 이름으로 다시 올리면 새 버전(최근 ${p.keepVersions}개 보관) · 삭제하면 휴지통에 ${p.trashDays}일 보관`;
-    document.getElementById("attachReadonly").style.display = (!c.trash && !writable) ? "" : "none";
+    document.getElementById("attachReadonly").hidden = c.trash || writable;
     document.getElementById("attachReadonly").textContent = I18N.t(ProjectContext.readOnly() ? "보관 프로젝트라 다운로드만 할 수 있습니다." : c.row && def.bySystem && !this.canWrite(c.row.system) ? "담당 서브시스템이 아니어서 다운로드만 할 수 있습니다." : "올릴 권한이 없어 다운로드만 할 수 있습니다.");
     const trashBtn = document.getElementById("attachTrashBtn");
     trashBtn.style.display = (!c.trash && this.isManager()) ? "" : "none";
@@ -195,7 +195,7 @@ var AttachManager = {
     const olderCount = c.trash ? 0 : c.files.length - Object.keys(latest).length;
     const rows = c.trash || c.showOld ? c.files : c.files.filter(f => latest[f.ownerId + "|" + f.name.toLowerCase()] === f);
     const oldBtn = document.getElementById("attachOldBtn");
-    oldBtn.style.display = olderCount ? "" : "none";
+    oldBtn.hidden = !olderCount;
     oldBtn.textContent = c.showOld ? "최신 버전만 보기" : `이전 버전 ${olderCount}개 보기`;
 
     const body = document.getElementById("attachListBody");

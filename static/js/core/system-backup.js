@@ -37,8 +37,8 @@ var BackupPane = {
     await ProjectTransfer.render();
     const server = !SyncManager.backend().inBrowser;   // 서버 전체 백업 / 이 브라우저 자료 백업
     const sb = document.getElementById("bkServerBox"), lb = document.getElementById("bkLocalBox");
-    if (sb) sb.style.display = server ? "" : "none";
-    if (lb) lb.style.display = server ? "none" : "";
+    if (sb) sb.hidden = !server;
+    if (lb) lb.hidden = server;
     if (admin && server && typeof SystemBackup !== "undefined" && typeof SystemBackup.refresh === "function") await SystemBackup.refresh();
     I18N.translateTree(pane);
   },

@@ -39,7 +39,7 @@ Object.assign(AuthManager, {
   _err(id, msg) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.style.display = msg ? "block" : "none";
+    el.hidden = !msg;
     el.textContent = msg || "";
   },
 
@@ -64,7 +64,7 @@ Object.assign(AuthManager, {
       : (desc || "멤버 ID와 암호를 입력하여 멤버를 선택하세요.") + `<br><span class="u-fs-xs u-c-muted">* 초기 암호: <b>1234</b></span>`, true);
     const info = document.getElementById("lockServerInfo");
     if (info) {
-      info.style.display = "block";
+      info.hidden = false;
       const notice = ModeGuard.loginNotice ? `<div class="u-mt-4">${ModeGuard.loginNotice}</div>` : "";
       info.innerHTML = (server
         ? `🗄️ 서버 (${escapeHtml(DbConnector.getApiBase())}) — 멤버를 고른 뒤 [💾 저장]으로 저장합니다.`
@@ -153,7 +153,7 @@ Object.assign(AuthManager, {
   _showPane(name) {
     ["loginFormPane", "registerFormPane", "pwdChangeFormPane"].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = id === name ? "block" : "none";
+      if (el) el.hidden = id !== name;
     });
   },
 
@@ -237,7 +237,7 @@ var WorkerPick = {
     const box = this._box();
     if (box) {
       box.innerHTML = `<div class="pkg-info">📥 ${escapeHtml(I18N.tf("이 PC 에 [{p}] 프로젝트가 이미 있습니다. 멤버를 골라 들어간 뒤 [🤝 주고받기 > 📥 받은 파일 반영]으로 이 파일({f})을 현행화하세요.", { p: it.name, f: file.name }))}</div>`;
-      box.style.display = "block";
+      box.hidden = false;
     }
   },
   _box() { return document.getElementById("localPkgChoice"); },

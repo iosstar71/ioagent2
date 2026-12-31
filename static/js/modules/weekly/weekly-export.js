@@ -339,8 +339,8 @@ var WeeklyExport = {
     const font = pal.fontName, sz = pal.fontSize * 2;
     const C = pal.primary, H = pal.headerBg, HT = pal.headerTextColor, SUB = pal.subHeaderBg, B = pal.border;
     const run = (text, o = {}) => `<w:r><w:rPr>${o.b ? "<w:b/>" : ""}${o.color ? `<w:color w:val="${o.color}"/>` : ""}${o.sz ? `<w:sz w:val="${o.sz}"/>` : ""}</w:rPr>${String(text).split(/\r?\n/).map((l, i) => `${i ? "<w:br/>" : ""}<w:t xml:space="preserve">${esc(l)}</w:t>`).join("")}</w:r>`;
-    // 단락 속성은 OOXML 순서(pStyle → keepNext → shd → spacing → ind → jc)를 지켜야 Word 가 내용을 버리지 않음
-    const para = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ""}${o.keep ? "<w:keepNext/>" : ""}${o.shd ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shd}"/>` : ""}<w:spacing w:before="${o.before === undefined ? 40 : o.before}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.ind ? `<w:ind w:left="${o.ind}"/>` : ""}${o.jc ? `<w:jc w:val="${o.jc}"/>` : ""}</w:pPr>${inner}</w:p>`;
+    // 단락 속성은 OOXML 순서(pStyle → keepNext → spacing → jc)를 지켜야 Word 가 내용을 버리지 않음
+    const para = (inner, o = {}) => `<w:p><w:pPr>${o.style ? `<w:pStyle w:val="${o.style}"/>` : ""}${o.keep ? "<w:keepNext/>" : ""}<w:spacing w:before="${o.before === undefined ? 40 : o.before}" w:after="${o.after === undefined ? 60 : o.after}"/>${o.jc ? `<w:jc w:val="${o.jc}"/>` : ""}</w:pPr>${inner}</w:p>`;
     // A4 세로 + Word 여백 「좁게」(사방 1.27cm = 720 twip) — 본문 폭 TW = 11906 - 720 × 2
     const PAGE_W = 11906, PAGE_H = 16838, MARGIN = 720, TW = PAGE_W - MARGIN * 2;
     const table = t => {

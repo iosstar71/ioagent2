@@ -86,7 +86,7 @@ var ProjectData = {
       this.TASK_KEYS.filter(k => k !== "staffingData").forEach(k => DataRegistry.set(k, []));   // 투입 인력은 파일에 시트가 있을 때만 바꿈
       subsystemsMeta = [];
       SmartMergeCenter._applyCollabSheets(sheets, "ALL");
-      await ExcelSync.importMasterWorkbook(file, { silent: true });
+      await ExcelSync.importMasterWorkbook(file);
       const staff = StaffList.fromBackup(sheets);
       if (staff) DataRegistry.set("staffingData", staff);
       projectConfig.projectName = keepName;

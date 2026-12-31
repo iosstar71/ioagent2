@@ -9,6 +9,7 @@
 TypeScript 를 받을 수 없는 곳(인터넷 없음)에서는 건너뛰고 [SKIP] 을 알림. Console output is English (shared tool rule).
 """
 import importlib.util
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,22 @@ NPX = shutil.which("npx")
 
 def tsc(*args):
     return subprocess.run([NPX, "-y", "-p", "typescript@5.6.3", "tsc", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+
+
+JS_DIRS = ["static/js", "workgroup/webapp/static/js"]
+MEMBER = re.compile(r"error TS(?:2339|2551): Property '([^']+)' does not exist")
+
+
+def check_members():
+    """어디에도 만들어지지 않은 칸 · 함수를 부르는 줄 → 목록. 한 객체를 여러 파일로 나눈 곳은 검사기가 빠진 함수를 알리지 않으므로,
+    엄격한 방식으로 한 번 더 돌려 「이 객체에 없다」는 줄 가운데 소스 어디에도 그 이름을 만드는 곳이 없는 것만 남김"""
+    src = "\n".join(f.read_text(encoding="utf-8") for d in JS_DIRS for f in (ROOT / d).rglob("*.js"))
+    made = set(re.findall(r"(?:^|[{,(\s])(?:async |get |set |\*)?[\"']?([A-Za-z_$][\w$]*)[\"']?\s*(?::|\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)\s*\{)", src))
+    made |= set(re.findall(r"\.([A-Za-z_$][\w$]*)\s*(?:\+|-|\|\|)?=(?!=)", src)) | set(re.findall(r"[{,]\s*([A-Za-z_$][\w$]*)\s*(?=[,}])", src))
+    made |= {x for line in src.splitlines() if "defineProperty(" in line for x in re.findall(r'"(\w+)"', line)}
+    made |= set(re.findall(r"@property \{[^}]*\} \[?(\w+)", (ROOT / "types" / "types.js").read_text(encoding="utf-8")))
+    out = tsc("-p", "jsconfig.json", "--noImplicitAny", "--pretty", "false").stdout
+    return [x for x in out.splitlines() if (m := MEMBER.search(x)) and m.group(1) not in made]
 
 
 PY = {"server": ROOT / "workgroup", "admin_cli.py": ROOT / "workgroup" / "admin_console"}
@@ -54,5 +71,10 @@ if __name__ == "__main__":
     if r.returncode:
         print(r.stdout + r.stderr)
         print(f"[FAIL] types: {r.stdout.count('error TS')} error(s) - fix the code, or types/ when a field changed")
+        sys.exit(1)
+    left = check_members()
+    if left:
+        print("\n".join(left))
+        print(f"[FAIL] members: {len(left)} line(s) use a function or field that is made nowhere")
         sys.exit(1)
     print("[OK] types: 0 errors in the whole screen source (both editions)")

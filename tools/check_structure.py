@@ -127,7 +127,7 @@ def registry_errors():
 
 ROLE_RE = re.compile(r"(?:role|Role\(\)|\br|norm)\s*[!=]==\s*\"(?:SYS_ADMIN|PMO|PM|LEAD|MEMBER|VIEWER)\"")
 # 역할을 정하고 · 옮기고 · 부여하는 곳 (시스템 관리자 ↔ 프로젝트 역할) — 권한을 묻는 곳은 권한 표만
-ROLE_OK = {"access-control.js", "access-ui.js", "project-context.js", "project-transfer.js", "project-manager.js", "data-backends.js", "smart-merge.js", "users.js",
+ROLE_OK = {"access-control.js", "access-ui.js", "project-context.js", "project-transfer.js", "project-manager.js", "data-backends.js", "server-backend.js", "smart-merge.js", "users.js",
            "user-admin.js", "excel-import.js", "wbs-template.js", "simple-dashboard-v2.js", "milestone-sections.js"}
 
 

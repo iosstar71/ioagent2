@@ -185,7 +185,7 @@ var DepStatus = {
     if (brief) brief.textContent = I18N.tf("자동 수집 {n}건", { n: rows.length });
     const crit = document.getElementById("wrDepCriteria");
     if (crit) crit.textContent = I18N.tf("수집 기준: 보고 범위의 미완료 외부 의존 중 지연 · 주의, 필요일 {n}일 이내 + 선행 지연 · 미착수 Task (모두 보고서에 실림)", { n: R.reportDays });
-    box.innerHTML = rows.length ? rows.map(r => `<tr>
+    VList.render(box, rows, { all: true, row: r => `<tr>
         <td>${r.kind === "dep" ? "🔗" : "⛓"} ${this._esc(this.kindLabel(r.kind))}</td>
         <td class="u-tc" data-i18n-skip>${this._esc(r.system)}</td>
         <td class="u-tc"><b class="u-c-primary">${this._esc(r.id)}</b></td>
@@ -194,8 +194,8 @@ var DepStatus = {
         <td class="u-tc">${this._esc(r.date)}${r.left ? ` <b class="${r.warnCode === "late" ? "u-c-danger" : "u-c-warning"}">${this._esc(r.left)}</b>` : ""}</td>
         <td class="u-tc">${this.warnTag(r.warnCode, I18N.t(r.warn))}</td>
         <td class="u-fs-xs">${this._esc(r.action || "-")}</td>
-      </tr>`).join("")
-      : `<tr><td colspan="8" class="u-tc u-c-muted u-p-15">${this._esc(I18N.t("보고할 외부 의존 · 선행 현안이 없습니다."))}</td></tr>`;
+      </tr>`,
+      empty: `<tr><td colspan="8" class="u-tc u-c-muted u-p-15">${this._esc(I18N.t("보고할 외부 의존 · 선행 현안이 없습니다."))}</td></tr>` });
     I18N.translateTree(box.closest(".wr-sec-card") || box);
   }
 };

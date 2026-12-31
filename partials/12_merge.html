@@ -79,26 +79,13 @@
               <span class="mt-step">2 체크한 자료</span>
               <button type="button" class="btn btn-sm" data-btn="excel-down" data-click="MergeTable.download" data-click-args='["EXCEL"]'>📥 엑셀 다운로드</button>
               <button type="button" class="btn btn-sm" data-btn="json-down" data-click="MergeTable.download" data-click-args='["JSON"]'>📥 JSON 다운로드</button>
-              <input type="file" id="mtUpInput" style="display:none;" multiple accept=".xlsx,.xls,.csv,.json" data-change="MergeTable.upload" data-change-args='["$event"]'>
+              <input type="file" id="mtUpInput" hidden multiple accept=".xlsx,.xls,.csv,.json" data-change="MergeTable.upload" data-change-args='["$event"]'>
               <button type="button" class="btn btn-sm" data-btn="excel-up" data-click="MergeTable.pick" title="엑셀 · JSON 파일을 올리면 미리 보기에서 확인한 뒤 반영합니다">📤 파일 업로드</button>
             </div>
           </div>
         </div>
 
 </template>
-        <!-- 레거시 호환용 히든 요소 -->
-        <div style="display:none;">
-          <!-- 머리글 [📦 프로젝트 파일 ▾ > 가져오기] 가 쓰는 파일 입력 -->
-          <input type="file" id="masterPkgJsonInput" accept=".json" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "JSON"]'>
-          <input type="file" id="masterPkgExcelInput" accept=".xlsx,.csv" data-change="SmartMergeCenter.uploadMasterPackage" data-change-args='["$event", "EXCEL"]'>
-          <select id="masterPkgDomainSelect"></select>
-          <select id="masterPkgSubsysSelect"><option value="ALL" selected>ALL</option></select>
-          <select id="excelSubsysImportSelect"></select>
-<template data-edition="workgroup">
-          <span id="fileSyncDetailStatus"></span>
-          <button id="btnFileHandleSync"></button>
-</template>
-        </div>
       </div>
 <template data-edition="workgroup">
       <!-- [Workgroup] 🔐 체크아웃 현황 — 서브시스템별 편집 잠금 (DB 서버 방식, 자동 새로고침 없음) -->
@@ -149,7 +136,7 @@
               <p>백업 파일로 프로젝트를 되돌리거나(파일 내용으로 바꾸기), 새 프로젝트로 추가합니다. 일부 자료만 합칠 때는 [📋 자료 다운로드·업로드]를 씁니다. 같은 이름의 프로젝트가 있으면 <b>새 이름으로 추가</b> 또는 <b>그 프로젝트에 덮어쓰기</b>를 고릅니다. 바꾸기 전에 스냅샷을 자동으로 만듭니다.</p>
               <div class="proj-box-btns">
                 <select class="u-minw-250" id="ptUpTarget"></select>
-                <input type="file" id="ptUpInput" style="display:none;" accept=".xlsx,.xls,.json" data-change="ProjectTransfer.upload" data-change-args='["$event"]'>
+                <input type="file" id="ptUpInput" hidden accept=".xlsx,.xls,.json" data-change="ProjectTransfer.upload" data-change-args='["$event"]'>
                 <button class="btn btn-sm" data-btn="excel-up" data-click="ProjectTransfer.pick">📤 파일 업로드 (엑셀 / JSON)</button>
               </div>
             </div>
@@ -162,7 +149,7 @@
             <div class="proj-box-btns u-mb-10">
               <label class="bk-check"><input type="checkbox" id="bkWithFiles"> 첨부파일 포함</label>
               <button class="btn btn-sm" data-btn="save" data-click="SystemBackup.create">💾 지금 시스템 백업 만들기</button>
-              <input type="file" id="bkUploadInput" style="display:none;" accept=".zip" data-change="SystemBackup.upload" data-change-args='["$event"]'>
+              <input type="file" id="bkUploadInput" hidden accept=".zip" data-change="SystemBackup.upload" data-change-args='["$event"]'>
               <button class="btn btn-sm" data-btn="excel-up" data-click="UiH.clickEl" data-click-args='["bkUploadInput"]'>📤 백업 파일 업로드 (zip)</button>
               <span class="bk-hint" id="bkFolder"></span>
             </div>
@@ -174,10 +161,10 @@
               </table>
             </div>
           </div>
-          <div id="bkLocalBox" style="display:none;">
+          <div id="bkLocalBox" hidden>
             <div class="proj-box-btns">
               <button class="btn btn-sm" data-btn="json-down" data-click="SystemBackup.exportLocal">📥 시스템 전체 백업 (JSON)</button>
-              <input type="file" id="bkLocalInput" style="display:none;" accept=".json" data-change="SystemBackup.importLocal" data-change-args='["$event"]'>
+              <input type="file" id="bkLocalInput" hidden accept=".json" data-change="SystemBackup.importLocal" data-change-args='["$event"]'>
               <button class="btn btn-sm" data-btn="json-up" data-click="UiH.clickEl" data-click-args='["bkLocalInput"]'>📤 시스템 전체 복원 (JSON)</button>
               <span id="storageUsageText" class="bk-hint storage-usage-text"></span>
             </div>

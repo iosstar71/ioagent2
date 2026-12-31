@@ -143,7 +143,7 @@ var NoticeCommManager = {
       const pane = document.getElementById(`subpane_${t}`);
       if (btn) btn.classList.toggle("active", t === tabName);
       if (pane) {
-        pane.style.display = t === tabName ? "block" : "none";
+        pane.hidden = t !== tabName;
       }
     });
 

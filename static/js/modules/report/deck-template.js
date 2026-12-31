@@ -419,11 +419,12 @@ var DeckTemplate = {
         <div class="table-container u-mt-6">
           <table class="matrix-table">
             <thead><tr><th class="dt-key-col">치환 키 ({{키}})</th><th>설명</th></tr></thead>
-            <tbody>${this.KEYS.map(([k, d]) => `<tr><td class="u-tl"><code>{{${esc(k)}}}</code></td><td class="u-tl">${esc(d)}</td></tr>`).join("")}</tbody>
+            <tbody id="deckTemplateKeysBody"></tbody>
           </table>
         </div>
       </details>
     `;
+    VList.render("deckTemplateKeysBody", this.KEYS, { all: true, row: ([k, d]) => `<tr><td class="u-tl"><code>{{${esc(k)}}}</code></td><td class="u-tl">${esc(d)}</td></tr>` });
   }
 };
 window.DeckTemplate = DeckTemplate;

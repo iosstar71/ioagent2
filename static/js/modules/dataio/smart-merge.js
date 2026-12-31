@@ -36,7 +36,7 @@ const SmartMergeCenter = {
 
     // 분야 드롭다운 갱신
     const domains = getProjectDomains();
-    ["masterPkgDomainSelect", "workDataDomainSelect"].forEach(dId => {
+    ["workDataDomainSelect"].forEach(dId => {
       const dSel = document.getElementById(dId);
       if (!dSel) return;
       const curD = dSel.value || "ALL";
@@ -45,7 +45,7 @@ const SmartMergeCenter = {
     });
 
     // 대상 서브시스템 드롭다운 갱신 (PM/관리자는 ALL 포함, 일반 작업자는 다운로드를 위해 ALL 선택 가능하되 업로드 시에는 개별 서브시스템 강제)
-    ["masterPkgSubsysSelect", "workDataSubsysSelect"].forEach(sId => {
+    ["workDataSubsysSelect"].forEach(sId => {
       const sSel = document.getElementById(sId);
       if (!sSel) return;
       const prevVal = sSel.value;
@@ -405,75 +405,6 @@ const SmartMergeCenter = {
     ListKit.afterImport(itemType);   // 목록의 정리 규칙 (외부 의존: 서브시스템 · 관련 Task)
   },
 
-  // 4) 상단 마스터 통합 패키지 업로드 (JSON / EXCEL)
-  async uploadMasterPackage(e, format) {
-    const file = e && e.target && e.target.files ? e.target.files[0] : null;
-    if (e && e.target) e.target.value = "";
-    if (!file) return;
-
-    const sel = document.getElementById("masterPkgSubsysSelect");
-    const targetScope = sel ? sel.value : "ALL";
-    const isPrivileged = this.isAdminOrPm(); // 프로젝트 설정 반영 권한
-
-    if (targetScope === "ALL" && !isPrivileged) {
-      showToast("🚫 [권한 제한] 전체(ALL) 통합 업로드는 관리자(admin) 또는 프로젝트 관리자(PM)만 가능합니다. 개별 서브시스템을 선택해주세요.");
-      return;
-    }
-
-    try {
-      if (format === "JSON") {
-        const text = await file.text();
-        const data = JSON.parse(text);
-        const backupName = BackupHistoryManager.createBackupSnapshot(`통합JSON업로드(${targetScope})`, targetScope, true);
-
-        this._applyCollabPayload(data, targetScope);
-        if (targetScope === "ALL" && isPrivileged) {
-          const was = WBSEngine.phasesNow();
-          if (data.projectConfig) projectConfig = Object.assign({}, projectConfig, Baseline.keepConfig(projectConfig, data.projectConfig));
-          if (Array.isArray(data.standardDeliverablesMeta)) standardDeliverablesMeta = data.standardDeliverablesMeta;
-          if (Array.isArray(data.subsystemsMeta) && data.subsystemsMeta.length > 0) subsystemsMeta = data.subsystemsMeta;
-          WBSEngine.movePhaseLinks(was, wbsData, deliverablesData);
-          DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], "ALL"); });
-        } else {
-          DataSets.ioList("work").forEach(io => { if (Array.isArray(data[io.data])) this._mergeWorkArrayData(io.k, data[io.data], targetScope); });
-        }
-        normalizeAndDeduplicateSubsystems();
-      NoticeCommManager.cleanObsoleteChannelData();
-        ExcelSync._ensureWbsAndSubsystemsIntegrity();
-        WbsWeight.linkPhases(targetScope === "ALL" ? null : [targetScope]);
-        this.syncConfigInputs();
-        rebuildAll();
-        showToast(`[통합 JSON(${targetScope}) 병합 완료]\n• 백업 생성: ${backupName}`);
-      } else {
-        const collabApplied = this._applyCollabSheets(await ExcelSync._parseUploadedFile(file), targetScope);
-        if (collabApplied.length) showToast(`🤝 협업 데이터 반영: ${collabApplied.join(", ")}`);
-        if (targetScope === "ALL" && !isPrivileged) {
-          // 총괄리더: 기준정보를 제외한 업무 데이터만 서브시스템 단위로 병합
-          const sheets = await ExcelSync._parseUploadedFile(file);
-          DataSets.ioKeys("work").forEach(k => {
-            const rows = this._extractRowsFromSheets(sheets, k);
-            if (rows.length) this._mergeWorkArrayData(k, rows, "ALL");
-          });
-          WbsWeight.linkPhases();
-          rebuildAll();
-        } else if (targetScope === "ALL") {
-          await ExcelSync.importMasterWorkbook({ target: { files: [file], value: "" } });
-          normalizeAndDeduplicateSubsystems();
-      NoticeCommManager.cleanObsoleteChannelData();
-          rebuildAll();
-        } else {
-          await ExcelSync.importSubsystemWorkbook({ target: { files: [file], value: "" } }, targetScope);
-          normalizeAndDeduplicateSubsystems();
-      NoticeCommManager.cleanObsoleteChannelData();
-          rebuildAll();
-        }
-      }
-      this.refreshMergeUiPermissions();
-    } catch (err) {
-      showToast("통합 패키지 업로드 오류: " + err.message);
-    }
-  },
-
   syncConfigInputs() {
     const sEl = document.getElementById("cfgProjectStartDate");
     const eEl = document.getElementById("cfgProjectEndDate");
@@ -548,18 +479,6 @@ const SmartMergeCenter = {
     });
     DataRegistry.set(def.dataKey, list);
     return added + updated ? `${def.label}(추가 ${added} · 갱신 ${updated})` : "";
-  },
-
-  _applyCollabPayload(data, scope) {
-    const applied = [];
-    Object.keys(this.COLLAB_DEFS).forEach(k => {
-      const arr = data && data[this.COLLAB_DEFS[k].dataKey];
-      if (Array.isArray(arr)) {
-        const r = this._upsertCollab(k, arr, scope);
-        if (r) applied.push(r);
-      }
-    });
-    return applied;
   },
 
   // 보이는 칸 → 값 (undefined = 원본데이터의 값 그대로). 날짜 · 시각은 엑셀의 숫자를 되돌리고, 지운 칸은 비움 — 행을 알아보는 칸은 지워도 그대로

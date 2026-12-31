@@ -82,9 +82,6 @@
     color: var(--text-sub);
     flex-shrink: 0;
   }
-  .login-lang-slot[hidden] {
-    display: none;
-  }
   .login-lang-slot select {
     background: transparent;
     border: none;

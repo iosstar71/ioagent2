@@ -27,7 +27,7 @@
 </head>
 <body data-theme="light" data-layout="top-nav" data-density="standard">
   <!-- 멤버 선택 / 시스템 대문 / 권한 인증 오버레이 (안 2 · 미니멀 중앙 카드형) -->
-  <div id="securityLockOverlay" class="security-lock-overlay" style="display: none;">
+  <div id="securityLockOverlay" class="security-lock-overlay">
     <div class="security-lock-modal login-card">
       <div class="login-card-head">
         <div class="login-card-brand">
@@ -61,7 +61,7 @@
       <div class="login-card-title-row">
         <h2 id="lockModalTitle">작업 시작</h2>
         <p id="lockModalDesc"></p>
-        <div id="lockServerInfo" style="display:none;"></div>
+        <div id="lockServerInfo" hidden></div>
       </div>
 
       <!-- 멤버 선택 폼 -->
@@ -96,7 +96,7 @@
                  data-keydown="UiH.loginKeys" data-keydown-args='["$event"]'>
         </div>
 
-        <div class="u-fs-xs u-mt-2 u-c-bad" id="lockErrorMessage" style="display:none;"></div>
+        <div class="u-fs-xs u-mt-2 u-c-bad" id="lockErrorMessage" hidden></div>
 
 <template data-edition="workgroup">
         <div id="ssoLoginRow" class="sso-login" hidden>
@@ -116,12 +116,12 @@
         </div>
 
         <div class="local-start">
-          <input type="file" id="localStartInput" style="display:none;" accept=".json,.xlsx" data-change="WorkerPick.startFromPackage" data-change-args='["$event"]'>
+          <input type="file" id="localStartInput" hidden accept=".json,.xlsx" data-change="WorkerPick.startFromPackage" data-change-args='["$event"]'>
           <div class="login-util-row">
             <button type="button" class="login-util-btn" data-click="UiH.clickEl" data-click-args='["localStartInput"]'>📥 프로젝트 파일 가져오기</button>
             <a class="login-util-btn" href="#" data-click="AuthManager.showPwdChange" data-click-args='[true]'>🔑 암호 변경</a>
           </div>
-          <div id="localPkgChoice" class="pkg-choice" style="display:none;"></div>
+          <div id="localPkgChoice" class="pkg-choice" hidden></div>
         </div>
 <!--#/sa-->
 <template data-edition="workgroup">
@@ -137,7 +137,7 @@
       </div>
 
       <!-- 멤버 선택 화면 암호 변경 폼 -->
-      <div id="pwdChangeFormPane" style="display:none;">
+      <div id="pwdChangeFormPane" hidden>
         <div class="login-field">
           <label class="login-label" for="pcEmpNo">멤버 ID *</label>
           <input type="text" id="pcEmpNo" class="login-input" autocomplete="off">
@@ -154,7 +154,7 @@
           <label class="login-label" for="pcNewPwd2">새 암호 확인 *</label>
           <input type="password" id="pcNewPwd2" class="login-input" autocomplete="new-password" data-keydown="AuthManager.changePasswordFromLogin" data-keydown-key="Enter">
         </div>
-        <div class="u-fs-xs u-c-bad" id="pcErrorMessage" style="display:none;"></div>
+        <div class="u-fs-xs u-c-bad" id="pcErrorMessage" hidden></div>
         <div class="login-actions">
           <button class="btn u-flex1" data-btn="cancel" data-click="AuthManager.showPwdChange" data-click-args='[false]'>← 돌아가기</button>
           <button class="btn u-fx-1-5" data-btn="save" data-click="AuthManager.changePasswordFromLogin">🔑 암호 변경</button>
@@ -162,7 +162,7 @@
       </div>
 <template data-edition="workgroup">
       <!-- 신규 멤버 등록 폼 (등록 시 기본 권한: 조회) -->
-      <div class="u-tl" id="registerFormPane" style="display:none;">
+      <div class="u-tl" id="registerFormPane" hidden>
         <div class="login-hint" id="regProjectInfo"></div>
         <div class="login-row2 even">
           <div><label class="login-label">멤버 ID (멤버 선택 ID) *:</label>
@@ -187,7 +187,7 @@
           <div><label class="login-label">암호 확인 *:</label>
             <input type="password" id="regPwd2" class="login-input" autocomplete="new-password"></div>
         </div>
-        <div class="u-fs-xs u-c-bad" id="regErrorMessage" style="display:none;"></div>
+        <div class="u-fs-xs u-c-bad" id="regErrorMessage" hidden></div>
         <div class="u-flex u-gap-8 u-mt-12">
           <button class="btn btn-secondary u-flex1 u-p-10 u-jc-center" data-click="AuthManager.showRegister" data-click-args='[false]'>← 멤버 선택으로</button>
           <button class="btn u-p-10 u-jc-center u-fx-1-4" data-btn="add" data-click="AuthManager.register">✅ 등록하기</button>
@@ -222,7 +222,7 @@
 </template>
       <span id="headerVersionBadge" class="brand-badge g-ver"></span>
 <template data-edition="workgroup">
-      <span id="headerProjectNameBadge" class="brand-badge" style="display:none;">프로젝트</span>
+      <span id="headerProjectNameBadge" class="brand-badge" hidden>프로젝트</span>
       <select id="headerProjectSelect" class="header-project-select" title="프로젝트 전환" data-change="ProjectManager.onSelect" data-change-args='["$value"]'></select>
 </template>
 <!--#sa-->
@@ -324,7 +324,7 @@
 <!--#sa-->
   <div id="wfNotice" class="wf-notice" role="status" aria-live="polite" hidden></div>
 <!--#/sa-->
-  <div id="projectArchivedBar" class="project-archived-bar" style="display:none;">📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
+  <div id="projectArchivedBar" class="project-archived-bar" hidden>📦 보관된 프로젝트입니다. 관리자 외에는 읽기 전용이며 변경 내용은 저장되지 않습니다.</div>
   <div id="emptyProjectBar" class="empty-project-bar" role="status" hidden aria-live="polite"></div>
 
   <!-- [요구사항 1] 메인 메뉴: 명칭 간략화 및 8개 탭 순서 정리 -->

@@ -40,20 +40,20 @@
   | 공통 꾸밈 클래스(`u-flex` `u-bold` `u-gap-8` …) | `style.css` 맨 끝 블록 — 인라인 `style=""` 대신 씀. 없는 것은 같은 꼴로 더함 |
   | 다시 적용될 일 없는 CSS 선언 지우기 | `python tools/css_dedupe.py` (같은 선택자가 뒤에서 같은 속성을 다시 정하면 앞의 것을 지움 — 화면 그대로) |
   | 화면 그리기 표(탭을 열 때 · 자료가 바뀔 때) | `common/tabs-theme.js` (`ScreenRender.MAP`) — 자료가 바뀌면 보이는 화면만 다시 그림(`MasterSyncEngine.syncAll`) |
-  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의 + 예전 이름 별명 블록. 색 값(#hex)은 `themes.css` 의 색 이름 블록(`--slate-50` …)에만 — 다른 CSS 에 쓰면 화면 부채 검사 실패 |
+  | 테마 색 · 차트 색 토큰 | `themes.css` — Light · Dark 는 맨 끝 한 곳(`--chart-*` 포함), Pop 은 `[data-theme="pop"]` 블록. 표준 이름(`--bg --card --line --text --ok` …) 정의. 색 값(#hex)은 `themes.css` 의 색 이름 블록(`--slate-50` …)에만 — 다른 CSS 에 쓰면 화면 부채 검사 실패 |
   | 선 아이콘(이모지 → SVG) | `static/js/common/icons.js` (`Icons.MAP`) |
   | 메뉴 묶음 · 첫 화면 | `static/js/common/g-shell.js` (`GROUPS`), `modules/home/home.js` (`LANDING`) |
   | WBS 칸 이름 · 별칭 (한 곳 — 표 머리글 · 상세 패널 · 엑셀 · 엑셀식 편집) | `modules/wbs/wbs-cols.js` (`WbsCols` — 다른 곳에서 열을 정의하면 구조 검사 실패) |
-| WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml` · 60줄 넘으면 보이는 줄만 `WbsVirtual` · 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`), `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw` · 단위 `autoScale` · 보기 범위 `rangeOf` · 연도 머리줄 `bands`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
+| WBS 표 · 오른쪽 상세 패널 | `modules/wbs/wbs-table.js` (`WbsFold` 포함 · 줄 그리기 `wbsRowHtml`), 60줄 넘으면 보이는 줄만 `wbs-virtual.js` (`WbsVirtual`), 행 추가 · 삭제 · 담당자 · 실적 반영 `wbs-edit.js` (`WbsOwner` …), 큰 표의 글자 칸 → 입력칸 `WbsLazyEdit`, `modules/wbs/wbs-detail.js` (`WbsDetail`). Gantt `gantt-renderer.js` (`_taskRows` · 보이는 줄만 `_vdraw` · 단위 `autoScale` · 보기 범위 `rangeOf` · 연도 머리줄 `bands`) — 화면 요소의 줄을 세는 코드 · 시험은 `WbsVirtual.items`(보일 줄 목록)로 |
   | 상태 버튼(칩) | `common/status-chips.js` (`WbsStatusChips` · `StatusChips`) |
   | 날짜 도움 함수(기준일 · 남은 날) · 프로젝트 시간대 | `common/util/day-util.js` (`DayUtil` — 오늘 `today()`, 기록 시각 `stamp()`, 보이기 `show()`, 날짜 읽기 `parse(v)` — 빈칸 `""` · 읽을 수 없으면 `null`(지금 값을 둠), 다른 곳에서 날짜 글을 직접 풀지 않음; 시간대는 app.ini `timezone`), 서버 `workgroup/server/common.py` (`now_dt` · `now_str`) |
   | 확인 알림(예전 체크할 일) 집계 · 메뉴 건수 배지 | `modules/todo/check-list.js` (`CheckList.collect` · `MenuBadges`) |
   | 차트(S-curve · 불릿) | `modules/progress/dashboard-chart.js`, `common/charts.js` (`ChartTheme`) |
   | 영어 화면 | `common/i18n.js` + 사전 `i18n-en.js` (`exact` 에 한국어 원문 → 영어, 값이 든 문장은 `templates`) — 빠진 문구 검사 `node tools/check_i18n.js --list` (두 판 화면 + 서버 문구 `server_texts.py`, 0 이어야 통과, 자료 · 파일에 들어가는 글은 그 줄이나 묶음 첫 줄에 `i18n-ok: 이유`). **사람이 입력한 값을 그리는 자리에는 `data-i18n-skip`** (글자 입력칸은 `"text"`), 문장 속 이름은 `OwnText` 가 지킴 |
-  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager`) · `core/sync-ui.js` (`SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 현재 프로젝트는 `core/project-context.js` (`ProjectContext`), 저장소(Local · Server)는 `core/data-backends.js` |
+  | 저장 · 상태 표시 | `core/data-store.js` (`SyncManager` 저장 · 새로고침) · `core/sync-baseline.js` (기준본 · 바뀐 것 찾기 `diff`) · `core/sync-ui.js` (`SyncUI`) — 자료 묶음 정의(나눔 단위 · 본문 칸 · 이력 · 체크아웃 · 표시 · 보는 범위 · 초기화 대상)는 `core/datasets.js` (`DATASETS` DATA-JSON — **서버 `settings.py` 가 같은 JSON 을 읽음**, `DataSets.keys(표시)`), 파티션 · 권한은 `core/data-registry.js`, 현재 프로젝트는 `core/project-context.js` (`ProjectContext`), 저장소는 `core/data-backends.js` (`LocalBackend`) · `core/server-backend.js` (`ServerBackend`) |
   | 멤버 선택(로그인) 화면 · 멤버 목록 | `core/access-ui.js` (암호 · 권한 · 세션 규칙은 `core/access-control.js`) |
   | 주간보고 화면 그리기 | `modules/weekly/weekly-report-ui.js` (보고서 만들기 · 저장 · 범위 규칙은 `weekly-report.js`) |
-  | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 자료 칸 · 전역 이름을 바꾸면 여기도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
+  | 자료형(JSDoc) · 검사 | `types/types.js` · `types/globals.d.ts` · `jsconfig.json` — 모든 화면 파일을 검사. 자료 칸을 바꾸면 `types.js` 도 고치고 `python tools/check_types.py` 오류 0 (개발 때만, 배포본에 안 들어감) |
   | 화면 설정(app.ini) | `conf/app.ini` → `python tools/app_config.py` 가 `static/js/config/app-config.js` 생성 |
   | 예전 자료 변환 · 자료 정의 | `core/migrate.js` (`Migrate`), `docs/DATA_MODEL.md` |
   | **진척률 표준 계산 (한 곳)** · 전체 진척률의 서브시스템 몫 · PMO 제외 설정 | `common/calc/progress.js` (Task `taskProgress` · 서브시스템 `sysProgress` · 전체 `weightedProgress` · 묶음 `leafProgress` · 서브시스템 여럿 `mixProgress` · 날짜마다 `curve`, 몫 `WBSEngine.sysShares` · `leftOut` · `sysWeightText` — 화면 · 기준선 · 보고서 · 메일 모두 이것만), 설정 `projectConfig.progressMgmt` |
@@ -120,7 +120,7 @@
 | WBS 단계 매핑 (L2 ↔ 유형의 표준 단계, 이름은 자유) · 기본 유형 | 계산 `modules/wbs/phase-map.js` (`WBSEngine.fillPhaseKeys` · `phaseMapState` · `typesFitting`), 창 `wbs-phase-map.js` (`WbsPhaseMap`), 기본 유형 `wbs-presets.js` (`DEFAULT_SDLC_PRESETS` · `DEFAULT_REQ_PRESETS`) |
 | 영역별 점검표 (출시 전 · 기능마다 한 줄, 결과 · 출시 전에 고칠 목록) | `docs/check/NN_영역.md`, WBS 편집을 무작위로 섞는 시험 `tools/tests/e2e/wbs_fuzz.js` |
 | 지운 Task 의 연결 빼기 (선행 · 외부 의존 · 게시판 · 작성 중 주간보고) | `core/app-refresh.js` (`forgetWbsTasks` — Task 를 지우는 곳은 번호를 다시 매기기 전에 부름) |
-| WBS 를 고칠 수 있나 (담당 밖 서브시스템 · 상위 레벨 · 실적이 지워지는지 묻기) · 지금 조회한 Task | `modules/wbs/wbs-table.js` (`wbsRowBlocked` · `wbsUpperBlocked` · `wbsAskActualLost` · `wbsShownLeaves` · 잠긴 줄 `wbsLockRow`) |
+| WBS 를 고칠 수 있나 (담당 밖 서브시스템 · 상위 레벨 · 실적이 지워지는지 묻기) · 지금 조회한 Task | `modules/wbs/wbs-edit.js` (`wbsRowBlocked` · `wbsUpperBlocked` · `wbsAskActualLost` · `wbsShownLeaves`) · 잠긴 줄 `wbs-table.js` `wbsLockRow` |
 | WBS 줄 이동 (순서 · 레벨 · 다른 부모) · 선택된 줄 | `modules/wbs/wbs-move.js` (`WbsMove`, `changeTaskLevel` · `moveTaskOrder`), 선택 `WbsDetail.select` |
 | 사람 칸 (담당자 · 요청자 = 멤버 ID, 화면은 이름) | `core/data-registry.js` (`Who` · `MemberData`, 뺀 멤버의 이름 `Who.left` → `projectConfig.pastMembers`), 권한 글자 읽기 `AuthManager.parseRole`, 「나인가」 `RowRules.isMe` = 서버 `permission.is_me` |
 | [Workgroup] 주간보고 · 회의 본문은 열 때만 (로그인 때는 머리 `_lite`) | 서버 `workgroup/server/dataset_io.py` (`BODY_FIELDS` · `_split_rows` · `read_bodies`) · `store.body_rows` (표 `TB_WBS_BODY`, API `/api/db/body` · load `full`), 화면 `core/body-load.js` (`BodyLoad` — 받기는 읽기 약속 `SyncManager.backend().body(key, ids)`: Workgroup `/api/db/body` · SimpleL 메모리, 본문이 필요한 곳에서 `if (!BodyLoad.weekReady(n)) return BodyLoad.week(n).then(다시 부름)`, 받은 본문 이어 쓰기 `carry`) — 본문을 쓰는 새 화면을 만들면 이 문을 거칠 것 |
@@ -136,7 +136,7 @@
 | 저장 모양 (두 판 같은 단위 = 파티션) | Workgroup `server/dataset_io.py` `TB_WBS_PART` (`DatasetIo.read_dataset` 은 이어 붙여 묶음 하나, 쓰기 `write_parts` 바뀐 파티션만 · `write_dataset` 통째, 본문 `BODY_JSON`, 예전 모양 `schema.py` `_upgrade_parts`), SimpleL `LocalBackend` (`PS::<pid>::<묶음>::<파티션>` 항목, `_reader` · `_putKey`, 예전 한 덩어리는 읽기만 · 쓸 때 바꿈), `AppStore` (지금 프로젝트만 먼저 · `loadLazy` · `setMany`) — 다른 프로젝트를 읽는 곳은 `await AppStore.loadLazy()` 먼저. 정리 `docs/DATA_MODEL.md` 4-1 |
 | [Workgroup] 서버 읽기 속도 (동시 로그인) | `server/dataset_io.py` — 읽기 전용 경로는 전역 잠금 없이(`READ_NO_LOCK` + 읽기 transaction, WAL), 풀어 둔 자료 재사용 `read_view`(수정 시각 · 버전 · 길이가 같으면) · 보기 결과 기억 `memo`(저장하면 비움). 돌려준 값은 읽기만 할 것 |
 | 저장 단계 (서버 역할 — 두 판 같은 순서: 권한 → 상위 레벨 → 행 규칙 → 충돌 → 표시 → 허용 칸 → 합치기 → 이력 → 쓰기) | SimpleL JS 서버 `core/data-backends.js` `LocalBackend.save` (계정 한 줄은 `setAccount`), 규칙 `core/server-rules.js` (`ServerRules.stamp` · `upperChanged` · `clampProgress` — Python `row_stamp.self_stamp` · `permission.upper_changed` · `clamp_progress` 와 같은 결과), Workgroup `server/store.py` `SaveJob`(`check` → `write` → `write_history`). 화면 `SyncManager.save` 는 미리 막기(diff) + 보내기만 — 새 저장 규칙은 두 서버 역할에 |
-| 저장소 약속 (두 저장소 같은 이름 — 화면은 `SyncManager.backend().함수`) | 읽기 `load` · `body`, 저장 `save`, 로그인 `changePassword` · `storedHash` (SimpleL `verifyPassword` · `setAccount`), 프로젝트 `listProjects` · `createProject` · `updateProject` · `removeProject` · `projectMembers` · `copyMembers` · `loadProject` · `importProject` · `clearTasks`, 멤버 관리 `adminUsers` · `saveAdminUser` · `deleteAdminUser` · `allAccounts`, 프로젝트 파일 고르기 `pickProjectFile`, 표시 문구 `storageLabel` · `createNote`, 설정 `systemTitle` · `setSystemTitle`, 표시 `accountsInBrowser` · `keepsSnapshots` · `resetNote` — `core/data-backends.js` |
+| 저장소 약속 (두 저장소 같은 이름 — 화면은 `SyncManager.backend().함수`) | 읽기 `load` · `body`, 저장 `save`, 로그인 `changePassword` · `storedHash` (SimpleL `verifyPassword` · `setAccount`), 프로젝트 `listProjects` · `createProject` · `updateProject` · `removeProject` · `projectMembers` · `copyMembers` · `loadProject` · `importProject` · `clearTasks`, 멤버 관리 `adminUsers` · `saveAdminUser` · `deleteAdminUser` · `allAccounts`, 프로젝트 파일 고르기 `pickProjectFile`, 표시 문구 `storageLabel` · `createNote`, 설정 `systemTitle` · `setSystemTitle`, 표시 `accountsInBrowser` · `keepsSnapshots` · `resetNote` — `core/data-backends.js` · `core/server-backend.js` |
 | 읽기 약속 (load · body · 보는 범위) | `backend().load(keys)` · `body(key, ids)` — SimpleL `LocalBackend` · Workgroup `ServerBackend`. 보는 범위 거르기는 JS 서버 `ServerRules.scopeView` · `rowVisible` · `ownRows` = Python `scope_view` · `row_visible` · `own_rows` (켜고 끔 `editions.viewScope` — SimpleL 끔 · Workgroup 켬), 로그인 뒤 다시 받기 `SyncManager.needsLoad` |
 | 로그인 방식(아이디만 · 암호) · 판마다 다른 기본값 | 판별 기본값은 권한 표 `permissions.js` 의 `editions` (`Edition.get` — 로그인 방식 · 프로젝트 관리 역할 · 기본 프로젝트 숨김 · 보는 범위, 서버 `permission.EDITION` · `project_admin`), 로그인 `core/access-control.js` (`getAuthPolicy`, `idOnlyLogin`, `pwdVerified`) |
 - **여러 파일을 같은 식으로 고칠 때**는 파이썬 스크립트 한 번으로 고친다(파일마다 Edit 반복 금지). 고친 뒤 다시 읽어 확인하지 않는다.
@@ -176,25 +176,21 @@
 - **문구**: 숫자 · 이름이 들어가는 화면 문장은 `I18N.tf("가중치 {n}%", { n })` 로 만들고 `i18n-en.js` 의 `templates` 에 같은 틀의 영어를 넣는다. 여러 조각을 이을 때는 조각마다 `<span>`.
 - **안 쓰는 코드 찾기**: 큰 정리 뒤에는 아무 데서도 부르지 않는 함수 · 메서드가 없는지 확인한다.
 
-## 1-2. 화면을 고칠 때 함께 할 구조 정리 (사용자와 합의 — 그 화면을 고칠 일이 생기면 하나씩)
-**도구로 강제 (2026-12-23 사용자)**: `python tools/check_debt.py` — 파일별로 세고(「있으면 부른다」 typeof · 인라인 스타일 · 고정 색 · 예전 색 이름 · 파일마다 만든 esc · 조용한 catch · 상태 글자 비교), **이번에 고친 파일(git diff)은 각 항목이 줄어야 통과** (0 이면 그대로). 꼭 남길 줄은 `debt-ok: 이유` 표시. 커밋 전 · E2E 에서 함께 돌림, 영역별 현황 `--report` → `docs/DEBT_STATUS.md`
-한꺼번에 하지 않는다. 고치는 화면 · 모듈에 해당하는 것만 같은 커밋에서 정리하고, 화면 비교(`css_safety_net.js --save/--check`)로 확인한다.
-- **"있으면 부른다" 확인 줄이기**: `typeof X !== "undefined"` (약 400곳) — 반드시 있는 공통 모듈은 바로 부르고, 판 전용(Workgroup) 객체만 확인을 남긴다
-- **화면 문자열 조립 정리**: `innerHTML` 로 HTML 을 이어 붙이는 곳(약 230곳) — 같은 꼴이 반복되면 작은 그리기 함수로 묶고, 표의 머리글 칸 수 = 행 칸 수를 한 곳(열 정의 배열)에서 만든다
-- **CSS 부채**: 그 화면의 `!important` · 인라인 스타일(HTML · JS) · 고정 색을 공통 꾸밈 클래스 · 테마 변수로. 같은 내용이 여러 벌인 규칙(예: 회의 달력 3벌)은 한 벌로 합친다
-- **Workgroup 덮어쓰기 줄이기**: 그 화면의 덮어쓰기 메서드가 공통과 거의 같으면 공통 코드에 연결 줄(`typeof AttachManager …`)로 넣고 덮어쓰기를 지운다
-- **단위 시험 더하기**: 그 화면의 계산 · 판정 로직을 엔진(`Metrics` 등)으로 옮기며 `tools/tests/unit/run_unit.js` 에 항목을 더한다
-- **조용히 넘기는 오류 금지** (0.9.59 에 0, `check_debt.py` catch): 사용자가 시작한 일은 알림까지 — 그냥 던지면 `UiEvents._failed` 가 알림, 작업 폴더는 `SaveFolder._warnFile`. 배경 작업은 콘솔. 화면 설정값 읽기 · 쓰기는 그대로, 꼭 넘길 곳은 `debt-ok: 이유`
-- **자료형 검사 넓히기**: 그 파일에 `jsconfig.json` 검사를 켠다 (순서: 저장 `data-*` → 주간보고 → WBS 표). 고친 뒤 `python tools/check_types.py` 오류 0 (E2E 가 함께 돌림)
-- **긴 함수 · 큰 파일 금지** (0.9.63 에 0, `check_structure.py`): 이름 있는 함수 150줄 · 파일 800줄을 넘으면 실패 — 뜻 단위로 나눔(같은 객체에 메서드로, 파일은 `Object.assign`)
-- **전역 이름 줄이기**: 위 항목들을 하며 자연히 줄인다 (한꺼번에 바꾸지 않음)
-- **Workgroup 덮어쓰기(`overrides/`) → 서버 약속(어댑터)**: 0.9.34 에 끝남 (덮어쓰기 0개)
+## 1-2. 구조 품질 기준 (2026-12-31 사용자: 「급하지 않다고 남겨놓지 말아」)
+**발견한 것은 그 버전에서 끝낸다.** 남은 일을 「급하지 않으니 나중에」 · 「그 화면을 고칠 때 하나씩」으로 나누지 않음. 아래는 모두 0 이고, 도구가 다시 늘어나는 것을 막는다 (커밋 전 · E2E 에서 함께 돌림)
+- **부채 0** `python tools/check_debt.py`: 「있으면 부른다」 typeof(판 전용 객체만 확인을 남김) · 인라인 스타일 · 고정 색 · 예전 색 이름 · 파일마다 만든 esc · 조용한 catch · 상태 글자 비교. 꼭 남길 줄은 `debt-ok: 이유`. 영역별 현황 `--report` → `docs/DEBT_STATUS.md`
+- **조용히 넘기는 오류 금지**: 사용자가 시작한 일은 알림까지 — 그냥 던지면 `UiEvents._failed` 가 알림, 작업 폴더는 `SaveFolder._warnFile`. 배경 작업은 콘솔
+- **손으로 만든 표 행 0 · 옛 이름 0 · 이름 있는 함수 150줄 · 파일 800줄** `python tools/check_structure.py` — 넘기 전에 뜻 단위로 나눔(같은 객체에 메서드로, 파일은 `Object.assign`). 표는 작은 미리보기도 `VList.render`
+- **자료형 검사는 모든 화면 파일 + 서버** `python tools/check_types.py` (화면 tsc · 어디에도 없는 메서드 이름 · 서버 mypy). 화면 요소는 종류를 적음 `/** @type {HTMLInputElement} */ (…)`. 브라우저에 이미 있는 이름(`History` · `StorageManager` · `LockManager` …)을 우리 객체 이름으로 쓰지 않음
+- **서버 Python**: 모든 함수에 자료형 · 갈래 10 이하 · `except Exception` 은 이유(`debt-ok:`)가 있을 때만 · 받은 오류에서 다시 던지면 `raise … from` (구조 검사)
+- **숨기기는 `hidden` 속성 하나로**: 마크업은 `hidden`, 켜고 끄기는 `el.hidden = !on` (`style.display` 로 하지 않음 — 창(modal)만 예외). 규칙은 `components.css` 맨 끝 한 줄
+- 화면 모양을 건드리는 정리는 `css_safety_net.js --save/--check`, 보고서는 `deck_snapshot.js --save/--check` 로 그대로인지 확인. 계산 · 판정은 공통 파일로 옮기고 `run_unit.js` 에 항목을 더함
 
 ## 2. 화면 스타일 규칙 (UI 부채 줄이기)
 - 브라우저 `prompt()` · `confirm()` · `alert()` 를 쓰지 않는다 (`openPromptDialog` · `openConfirmDialog` · `showToast`).
 - **새 코드에 `!important` · 인라인 `style=""` · 고정 색(#hex)을 쓰지 않는다.** 색은 테마 변수만:
   **새 코드는 제품군 표준 이름** (PM Hub Cost 와 같음, 2026-12 사용자): `--bg --card --sub --line --line-strong --text --text-sub --muted --primary --primary-hover --primary-tint --on-primary --ok --ok-bg --warn --warn-bg --bad --bad-bg --chip --focus --c1 --c2 --c3 --c5` + SimpleL 만의 `--chart-* --lvl-* --tint-info-text --btn-*`.
-  예전 이름(`--bg-main --bg-card --border-color --text-main --text-muted --tint-* --chip-bg` …)은 `themes.css` 의 별명 — 쓰는 곳(약 760곳)은 그 화면을 고칠 때 표준 이름으로 바꿈 (한꺼번에 바꾸지 않음). `--success --warning --danger` 도 `--ok --warn --bad` 의 별명 (Cost 값, 2026-12 사용자).
+  예전 이름(`--bg-main --bg-card --border-color --success` …)은 없앴음 (쓰는 곳 0) — 다시 만들지 않음.
   - 예외: 이미 있는 `!important` 규칙을 덮어야 할 때만 (그 자리에 이유 주석).
 - **화면을 고치면 그 화면의 인라인 스타일 · `!important` · 고정 색을 함께 줄인다**(같은 모양의 CSS 클래스로 옮김).
 - `python tools/check_ui_debt.py` — 화면별 개수가 **늘면 실패**, 줄면 기준(`tools/ui_debt.json`)이 자동으로 낮아진다. 커밋 전에 실행. `--report` 로 화면별 현황.
@@ -210,7 +206,7 @@
 | Obsidian (예전 화면 이름 Dark) | `dark` | **SimpleL 기준 색 — Cost 가 따름** (2026-12-30 사용자, 0.9.94) · 맨 위 줄 · 메뉴 `--header-bg` 가 가장 어둡고 바탕 → 카드 → 보조 칸 → 칩 순으로 밝아짐 · 화면명 배너만 푸른색(`--banner-bg` + 왼쪽 띠) |
 | Pop | `pop` | 팝아트: 흰 바탕 · 노란 배너 · 원색 띠 · 굵은 먹선(배너 · 고른 메뉴 · 주 버튼에만) — SimpleL 계열만의 테마 (Cost 에는 없음) |
 - Light · Dark 의 색 변수는 `themes.css` 맨 끝 한 곳 — 표준 이름(`--bg` … `--c5`, Cost 와 같은 이름) + SimpleL 만의 것(`--input-border`, `--btn-*`, `--th-bg`, `--chart-*`, `--lvl-*`). **Light 값은 SimpleL 이 기준**(Cost 가 따라옴 — 아직 안 맞춘 것은 HANDOFF 「사용자에게 알릴 것」), Dark 도 0.9.94 부터 SimpleL 기준. 화면명 배너 `--banner-bg` · `--banner-line`, 표 칸 선 `--cell-line`. Dark 의 단추 · 칩 위 파란 글자는 `--primary` 가 아니라 `--tint-info-text` (4.5:1). 표준 이름은 `prjcost` v5-serverless `docs/PRISM_STANDARD.md` §7 · `docs/LINKED_APP_STANDARD.md`
-- 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의. 예전 이름을 새로 정의하지 않음 (별명 블록만)
+- 새 색 이름이 필요하면 **세 테마 모두**(Pop 포함)에 같은 이름으로 정의
 - 저장 값은 제품군 표준 `light · dark · pop` (2026-12 사용자, 1.9.22 — 예전 `urban-slate` · `electric`). 예전 값은 열 때 `THEME_ALIASES` 가 바꿔 읽음: urban-slate · brown · navy · classic · matte · green · nordic-sage · ocean · purple · 모르는 값 → light, electric → pop, graphite · obsidian → dark. Workgroup 서버 · app.ini 도 같은 규칙(`settings.theme_name`)
 - 새 화면 요소를 만들면 **3개 테마 모두**에서 확인(특히 Dark 의 밝은 상자, Pop 의 테두리).
 - **선택된 메뉴(1단 · 서브메뉴 · 옆 메뉴)의 배경 · 글자색은 `themes.css` 의 `/* @menu-standard */` 블록에만** (다른 파일에 쓰면 `check_ui_debt.py` 실패 — 레이어가 달라 패치 때마다 색이 뒤집히던 원인). 서브메뉴는 옅은 주색 바탕, 검은 바탕 금지

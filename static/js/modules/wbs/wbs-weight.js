@@ -310,7 +310,7 @@ var WbsWeight = {
     const el = document.getElementById("wbsWeightErrChip");
     if (!el) return;
     const c = this.issueCount(inScope);
-    el.style.display = c ? "inline-flex" : "none";
+    el.hidden = !c;
     el.textContent = `가중치 ${c}건`;
   },
   // 확인할 가중치 건수: 합이 다른 묶음(수동) · 단계 가중치 · Task 가중치

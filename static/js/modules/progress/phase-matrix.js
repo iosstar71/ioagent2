@@ -256,11 +256,12 @@ var PhaseView = {
     const tot = Metrics.delivStats(deliverablesData.filter(d => systems.includes(d.system)), rounds);
     const late = rows.reduce((a, r) => a + r.late, 0);
     t.innerHTML = `<thead><tr><th class="pm-w-phase">단계</th>${rounds.map(r => `<th>${escapeHtml(r)} (완료/전체)</th>`).join("")}<th>완료 / 전체</th><th>계획 제출일 지남</th><th>완료율</th></tr></thead>
-      <tbody>${rows.length ? rows.map(r => `<tr><td class="u-tl"><b${r.phase ? " data-i18n-skip" : ""}>${escapeHtml(r.phase || "미지정")}</b></td>${rounds.map(x => `<td>${r.byRound[x].done} / ${r.byRound[x].total}</td>`).join("")}
-        <td>${r.done} / ${r.total}</td><td>${r.late ? `<b class="u-c-danger">${r.late}</b>` : 0}</td><td class="u-bold ${r.total ? this.rateCls(r.rate) : ""}">${r.rateText}</td></tr>`).join("")
-        : `<tr><td class="u-tc u-c-muted u-p-15" colspan="${rounds.length + 4}">${I18N.t("조회 조건에 해당하는 산출물이 없습니다.")}</td></tr>`}
-        ${rows.length ? `<tr class="matrix-total-row"><td class="u-tl"><b>${I18N.t("합계")}</b></td>${rounds.map(x => `<td><b>${rows.reduce((a, r) => a + r.byRound[x].done, 0)} / ${rows.reduce((a, r) => a + r.byRound[x].total, 0)}</b></td>`).join("")}
-        <td><b>${tot.done} / ${tot.total}</b></td><td><b>${late}</b></td><td class="u-bold u-c-info">${tot.rateText}</td></tr>` : ""}</tbody>`;
+      <tbody id="phaseDelivBody"></tbody>`;
+    VList.render("phaseDelivBody", rows.concat(rows.length ? [null] : []), { all: true, row: r => (r ? `<tr><td class="u-tl"><b${r.phase ? " data-i18n-skip" : ""}>${escapeHtml(r.phase || "미지정")}</b></td>${rounds.map(x => `<td>${r.byRound[x].done} / ${r.byRound[x].total}</td>`).join("")}
+        <td>${r.done} / ${r.total}</td><td>${r.late ? `<b class="u-c-danger">${r.late}</b>` : 0}</td><td class="u-bold ${r.total ? this.rateCls(r.rate) : ""}">${r.rateText}</td></tr>`
+        : `<tr class="matrix-total-row"><td class="u-tl"><b>${I18N.t("합계")}</b></td>${rounds.map(x => `<td><b>${rows.reduce((a, r) => a + r.byRound[x].done, 0)} / ${rows.reduce((a, r) => a + r.byRound[x].total, 0)}</b></td>`).join("")}
+        <td><b>${tot.done} / ${tot.total}</b></td><td><b>${late}</b></td><td class="u-bold u-c-info">${tot.rateText}</td></tr>`),   // 맨 끝 null = 합계 줄
+      empty: `<tr><td class="u-tc u-c-muted u-p-15" colspan="${rounds.length + 4}">${I18N.t("조회 조건에 해당하는 산출물이 없습니다.")}</td></tr>` });
     I18N.translateTree(t);
   },
   renderVoc(systems, whole) {

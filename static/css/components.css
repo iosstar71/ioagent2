@@ -26,7 +26,6 @@
 .wbs-id-link:hover { background: rgba(100,116,139,0.12); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 /* WBS 오른쪽 상세 패널 */
 .detail-panel { position: fixed; top: 96px; right: 0; bottom: 0; width: 380px; z-index: 80; display: flex; flex-direction: column; background: var(--card); color: var(--text); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(15,23,42,0.14); }
-.detail-panel[hidden] { display: none; }
 body[data-layout="sidebar-left"] .detail-panel { top: 52px; }
 body.wbs-detail-open #tab-wbs.active { margin-right: 396px; }
 .detail-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
@@ -76,7 +75,6 @@ body.side-collapsed .g-side-item.active { border-left: 0; }
 .tpl-field { display: grid; gap: 4px; font-size: var(--fs-sm); font-weight: 700; color: var(--text-sub); }
 .tpl-field select { width: 100%; padding: 6px 8px; font-weight: 600; }
 .tpl-empty { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: var(--fs-sm); color: var(--text-sub); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.tpl-empty[hidden], .tpl-existing[hidden] { display: none; }
 .tpl-existing { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--amber-300); border-radius: 8px; background: rgba(245,158,11,0.08); }
 .tpl-existing-title { font-size: var(--fs-sm); font-weight: 700; color: var(--text); }
 .tpl-radio { display: flex; gap: 8px; align-items: flex-start; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-sub); cursor: pointer; }
@@ -101,7 +99,6 @@ body.side-collapsed .g-side-item.active { border-left: 0; }
 /* 내려받기 / 올리기 메뉴 */
 .drop-menu { position: relative; }
 .drop-menu-list { position: absolute; top: calc(100% + 4px); right: 0; z-index: 120; min-width: 230px; display: grid; gap: 2px; padding: 6px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 30px rgba(15,23,42,0.2); }
-.drop-menu-list[hidden] { display: none; }
 .drop-menu-list .btn.drop-menu-item { justify-content: flex-start; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); box-shadow: none; font-weight: 600; text-align: left; }
 .drop-menu-list .btn.drop-menu-item:hover:not(:disabled) { background: rgba(100,116,139,0.12); background: color-mix(in srgb, var(--primary) 10%, transparent); }
 .drop-menu-list .btn.drop-menu-item:disabled, .drop-menu-list .btn.drop-menu-item[aria-disabled="true"] { opacity: 0.5; }
@@ -391,7 +388,6 @@ html { scroll-padding-top: calc(var(--sticky-top, 97px) + var(--pane-sticky-h, 0
 .fb-file { font-family: monospace; word-break: break-all; }
 /* 작업 폴더 작업 중 상자 (FolderTask) — 로그인 화면 · 확인 창보다 위 */
 .ft-overlay { position: fixed; inset: 0; z-index: 100000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--text) 35%, transparent); }
-.ft-overlay[hidden] { display: none; }
 .ft-box { width: min(440px, 92vw); background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; box-shadow: 0 12px 32px color-mix(in srgb, var(--text) 25%, transparent); }
 .ft-title { font-size: var(--fs-base); font-weight: 700; margin-bottom: 8px; }
 .ft-step { font-size: var(--fs-sm); color: var(--text-sub); min-height: 1.4em; }
@@ -457,7 +453,6 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 /* [Workgroup] 체크아웃 · 체크인 */
 /* [Workgroup] 화면명 배너의 체크아웃 표시 — 색은 상태(편집 중 = 정상 색 · 남이 편집 중 = 위험 색) */
 .lk-bar { display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; padding: 0 5px 0 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--text-sub); font-size: var(--fs-sm); white-space: nowrap; }
-.lk-bar[hidden] { display: none; }
 .lk-bar > b, .lk-bar > .lk-text { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
 .lk-bar > b { max-width: 90px; color: var(--text); }
 .lk-bar[data-state="none"] { padding-right: 10px; color: var(--muted); }
@@ -506,7 +501,6 @@ body.report-edit .rv-bar { background: var(--warn-bg); }
 .wf-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 /* 조치가 필요할 때만 보이는 안내 한 줄 (머리줄 아래) */
 .wf-notice { display: flex; align-items: center; gap: 10px; padding: 7px 16px; border-bottom: 1px solid var(--line); background: var(--warn-bg); color: var(--text); font-size: var(--fs-sm); }
-.wf-notice[hidden] { display: none; }
 /* 프로젝트 기본정보: 약칭 + 프로젝트명 한 칸 (ProjectCode) */
 .pc-name-row { display: flex; gap: 8px; align-items: flex-end; }
 .pc-name-row .pc-code { flex: 0 0 140px; }
@@ -636,7 +630,6 @@ body.side-collapsed .g-side-title { font-size: 0; padding: 4px 0; }
 /* My Work 인사 헤더 (아주 옅은 점 무늬, 어두운 화면은 무늬 없음) */
 .mw-hello { display: flex; align-items: center; gap: 16px; padding: 16px 20px; margin: 0 0 14px; border: 1px solid var(--line); border-radius: 12px;
   background-color: var(--card); background-image: radial-gradient(rgba(100,116,139,0.22) 1px, transparent 1.2px); background-size: 14px 14px; }
-.mw-hello[hidden] { display: none; }
 .mw-hello-ico { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 10px; background: var(--primary-tint); color: var(--primary); font-size: 0; }
 .mw-hello-ico svg.iostar-ico { width: 20px; height: 20px; margin: 0; }
 .mw-hello-text h3 { margin: 0 0 3px; font-size: var(--fs-lg); color: var(--text); }
@@ -834,13 +827,11 @@ body.wbs-detail-open #tab-wbs.active > .sub-header-bar, body.rec-panel-open .tab
   .g-header #headerSystemTitleText { display: none; }
   .g-header .lk-badge { max-width: 64px; }
 }
-.pm-panel[hidden] { display: none; }
 /* Import · Export: 범위 옆 자료 묶음 고르기 */
 .mt-scope-sys { min-width: 240px; }
 .mt-presets { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-left: 10px; margin-left: 4px; border-left: 1px solid var(--line); }
 .mt-presets-label { font-size: var(--fs-xs); font-weight: 700; color: var(--text-sub); }
 .deliv-bulk { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 8px; font-size: var(--fs-sm); color: var(--text-sub); }
-.deliv-bulk[hidden] { display: none; }
 .deliv-bulk-title { color: var(--text); }
 .deliv-bulk label { display: inline-flex; align-items: center; gap: 5px; }
 /* SDLC 유형: 설명 줄은 위에 한 줄 전체, 유형 카드는 그 아래 2열 */
@@ -1131,7 +1122,6 @@ body.rec-panel-open #defectTable .lt-c-action { min-width: 220px; }
 .rp-dot.rp-hold { background: var(--muted); }
 .rp-dot.rp-none { background: var(--warn); }
 .form-err { color: var(--bad); min-height: 1em; }
-#phaseDelivCard[hidden] { display: none; }
 .rec-tgt { justify-content: flex-start; gap: 6px; }
 td.pm-cell { cursor: pointer; }
 td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
@@ -1411,9 +1401,6 @@ table:is(#wbsTable, .vl-on) .lz-ed.holiday-date-highlight { background: var(--wa
  * 공통 UI 보정 및 빈 프로젝트 보호 규칙
  * ============================================================================= */
 @layer state {
-  .empty-project-bar[hidden] {
-    display: none;
-  }
   .empty-proj-muted {
     color: var(--muted, var(--text-sub));
     font-size: var(--fs-xs);
@@ -1560,7 +1547,6 @@ table:is(#wbsTable, .vl-on) .lz-ed.holiday-date-highlight { background: var(--wa
 /* [Workgroup] 회사 공통 로그인: 멤버 ID · 암호 · 가입 대신 [회사 계정으로 시작] */
 #loginFormPane.sso-on .login-field:not(#loginProjectRow), #loginFormPane.sso-on .login-actions, #loginFormPane.sso-on #registerLinkRow { display: none; }
 .sso-login { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 12px; }
-.sso-login[hidden], .sso-login [hidden] { display: none; }
 .sso-login .btn { width: 100%; justify-content: center; }
 
 /* 외부 의존 (DepList): 관리대장 표 · 칩 · 상세 패널 · WBS 상세 패널 카드 */
@@ -1620,7 +1606,6 @@ table:is(#wbsTable, .vl-on) .lz-ed.holiday-date-highlight { background: var(--wa
 table.vl-on .vl-pad td { padding: 0; border: 0; background: transparent; }
 .vl-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; font-size: var(--fs-xs); color: var(--text-sub); }
 .vfind-bar { position: fixed; top: 64px; right: 24px; z-index: 1200; display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 8px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18); }
-.vfind-bar[hidden] { display: none; }
 .vfind-bar input { width: 260px; font-size: var(--fs-sm); }
 .vfind-count { min-width: 56px; font-size: var(--fs-xs); color: var(--text-sub); text-align: center; }
 .vfind-ico { color: var(--muted); }
@@ -2073,7 +2058,6 @@ tbody > tr.row-flash > td { animation: row-flash 0.9s ease-out; }
 .gs-btn:hover { border-color: var(--primary); }
 .gs-btn .gs-val { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .gs-btn .gs-lock { flex: none; padding: 0 6px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-size: var(--fs-xs); }
-.gs-menu[hidden] { display: none; }
 .gs-menu { left: 0; right: auto; width: 600px; max-width: calc(100vw - 24px); padding: 0; display: flex; flex-direction: column; }
 .gs-head, .gs-foot { display: flex; align-items: center; gap: 6px; padding: 8px 10px; }
 .gs-head { border-bottom: 1px solid var(--line); }
@@ -2097,3 +2081,14 @@ tbody > tr.row-flash > td { animation: row-flash 0.9s ease-out; }
 .gs-lk.other { color: var(--bad); }
 .gs-count { font-size: var(--fs-sm); font-weight: 700; }
 .gs-count.none { color: var(--bad); }
+
+/* 숨긴 요소(hidden 속성)는 어떤 모양 규칙이 있어도 숨김 — 화면마다 [hidden] 규칙을 따로 적지 않음. 층(@layer) 밖에 두어 모든 층을 이김 */
+:is([hidden], #u_) { display: none; }
+
+/* 회의록 편집 화면 — 머리 카드의 왼쪽 띠 · 서브시스템 배지는 서브시스템 색(--sys-color) */
+:is(.mtg-head-card, #u_) { margin-bottom: 14px; border-left: 4px solid var(--sys-color); }
+:is(.mtg-sys-badge, #u_) { background: var(--sys-color); color: var(--text); font-size: var(--fs-sm); }
+:is(.mtg-att-sel, #u_) { font-size: var(--fs-2xs); padding: 1px 3px; border: none; background: transparent; font-weight: bold; color: var(--chart-good-text); }
+:is(.mtg-att-sel.is-absent, #u_) { color: var(--chart-bad-text); }
+:is(.mtg-act-st, #u_) { font-size: var(--fs-xs); padding: 2px 4px; font-weight: bold; color: var(--primary); }
+:is(.mtg-act-st.is-done, #u_) { color: var(--chart-good-text); }

@@ -259,7 +259,8 @@ var MeetingTemplate = {
       </div>
       <div class="lk-hint">${escapeHtml(I18N.t("회사 회의록 양식(xlsx)의 값이 들어갈 칸에 아래 이름을 {{이름}} 으로 적어 올립니다. 올린 양식은 [💾 저장]하면 기록되고 팀에 함께 전달됩니다 (프로젝트 백업 파일에 함께 저장됩니다). 올리기 · 되돌리기는 PM · 관리자만."))}</div>
       <details class="mtpl-keys"><summary>${escapeHtml(I18N.tf("자리표시 목록 ({n}개)", { n: this.KEYS.length }))}</summary>
-        <table class="m-table"><tbody>${this.KEYS.map(([k, d]) => `<tr><td><code>${escapeHtml(k.split(" · ").map(x => `{{${x}}}`).join(" · "))}</code></td><td>${escapeHtml(d)}</td></tr>`).join("")}</tbody></table></details>`;
+        <table class="m-table"><tbody id="mtplKeysBody"></tbody></table></details>`;
+    VList.render("mtplKeysBody", this.KEYS, { all: true, row: ([k, d]) => `<tr><td><code>${escapeHtml(k.split(" · ").map(x => `{{${x}}}`).join(" · "))}</code></td><td>${escapeHtml(d)}</td></tr>` });
     I18N.translateTree(box);
   },
   downloadCurrent() {

@@ -600,7 +600,7 @@ var DeckSettings = {
       if (I18N.translateTree) I18N.translateTree(document.getElementById("deckSetCard"));
     }
     const cSec = document.getElementById("deckCustomSection");
-    if (cSec) cSec.style.display = o.design === "custom" ? "" : "none";
+    if (cSec) cSec.hidden = o.design !== "custom";
     if (rb) {
       rb.innerHTML = ExecDeck.ROADMAP_STYLES.map(r => `<button type="button" class="deck-preset${o.roadmapStyle === r.id ? " active" : ""}" data-click="DeckSettings.setRoadmapStyle" data-click-args="${UiEvents.args(r.id)}">
         <b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.note)}</small></button>`).join("");

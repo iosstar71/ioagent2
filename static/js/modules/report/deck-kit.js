@@ -182,7 +182,7 @@ Object.assign(ExecDeck, {
     if (n < body.length) (els.cont || (els.cont = [])).push({ x, cols, rows: rows.slice(n), rh, o, label: o.label });
     if (!n && body.length) return y;
     els.push(ExecDeck.table(x, y, widths, heads.concat(body.slice(0, n)), { pad: 0.04 }));
-    if (!o.noRule) els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
+    els.push(R(x, y, totalW, 0.02, CLR.DIV_L));
     return y + top + body.slice(0, n).reduce((a, r) => a + r.h, 0);
   },
 

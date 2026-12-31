@@ -1,35 +1,6 @@
 {
  "css_important": 0,
- "html": {
-  "modals": {
-   "inline": 4,
-   "inline_hex": 0
-  },
-  "shell": {
-   "inline": 8,
-   "inline_hex": 0
-  },
-  "tab-config": {
-   "inline": 1,
-   "inline_hex": 0
-  },
-  "tab-meeting": {
-   "inline": 2,
-   "inline_hex": 0
-  },
-  "tab-merge": {
-   "inline": 2,
-   "inline_hex": 0
-  },
-  "tab-wbs": {
-   "inline": 4,
-   "inline_hex": 0
-  },
-  "tab-weekly-report": {
-   "inline": 1,
-   "inline_hex": 0
-  }
- },
+ "html": {},
  "js_hex": {
   "js/common": 1,
   "js/core": 0,
@@ -59,7 +30,7 @@
   "js/modules/deliverable": 0,
   "js/modules/dependency": 0,
   "js/modules/master": 1,
-  "js/modules/meeting": 5,
+  "js/modules/meeting": 2,
   "js/modules/progress": 1,
   "js/modules/report": 5,
   "js/modules/requirement": 0,
@@ -72,9 +43,9 @@
  },
  "total": {
   "css_important": 0,
-  "html_inline": 22,
+  "html_inline": 0,
   "html_inline_hex": 0,
   "js_hex": 14,
-  "js_inline": 23
+  "js_inline": 20
  }
 }

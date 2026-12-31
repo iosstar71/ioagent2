@@ -304,7 +304,7 @@ module.exports = async () => {
   });
   await W("Excel upload: a Task raised to 100% gets its actual end date (same rule as the table), others stay", async () => {
     const t = sample(x => x.aProg > 0 && x.aProg < 100), p = t.aProg; t.aProg = 100; const sh = ExcelSync.sheetRows("wbs", wbsData), rows = (sh.rows || sh).map(r => (r.cells || r).slice()); t.aProg = p;
-    const b = wbsData.filter(x => x !== t && x.isLeaf).map(actual).join("|"); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows }], silent: true });
+    const b = wbsData.filter(x => x !== t && x.isLeaf).map(actual).join("|"); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows }] });
     const n = byUid(t._uid), a = wbsData.filter(x => x !== n && x.isLeaf).map(actual).join("|"); if (n.aProg !== 100 || !n.aEnd || a !== b) return [actual(n), a === b];
   });
   await W("a user who gets only their own subsystem keeps links to other subsystems", () => {
@@ -373,7 +373,7 @@ module.exports = async () => {
     const t = sample(x => x.bHist), i = at(t), own = new Map(wbsData.filter(x => x.isLeaf).map(x => [x._uid, JSON.stringify(x.bHist || 0)]));
     const file = cp(wbsData); file.splice(i, 0, Object.assign(cp(t), { name: "엑셀에서 끼운 줄", _uid: "x" }));
     const pre = t.id.slice(0, t.id.lastIndexOf(".") + 1); let n = 0; file.forEach(x => { if (x.level === t.level && x.id.startsWith(pre)) x.id = pre + (++n); });
-    const sh = ExcelSync.sheetRows("wbs", file); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows: (sh.rows || sh).map(r => (r.cells || r).slice()) }], silent: true });
+    const sh = ExcelSync.sheetRows("wbs", file); await ExcelSync.importMasterWorkbook(null, { sheets: [{ name: "1_WBS", rows: (sh.rows || sh).map(r => (r.cells || r).slice()) }] });
     const bad = wbsData.filter(x => x.isLeaf && (x.name === "엑셀에서 끼운 줄" ? x.bHist : own.get(x._uid) !== JSON.stringify(x.bHist || 0))).map(x => [x.id, x.name, x._uid]); if (bad.length || wbsData.length !== file.length) return bad;
   });
   await W("Gantt: the baseline picked on the screen changes only the Gantt; actual dates are drawn only when turned on, to the status date while in progress", () => {
@@ -1124,6 +1124,14 @@ module.exports = async () => {
     late.pStart = late.pEnd = D; rebuildAll();
     const st = WBSEngine.getTaskStatus(late, D).label;
     if (hero !== "-" || wrong.length || m.achieveRate !== null || cell.some(v => v !== "-") || st !== "지연") return { hero, wrong: wrong.slice(0, 6), rate: m.achieveRate, cell, st };
+  });
+  await T("a full browser storage: restore points are cut to the newest five instead of failing (quiet write answers false)", async () => {
+    const LS = Storage.prototype, real = LS.setItem, fb = AppStore._fallback, B = BackupHistoryManager, snaps = B.snapshots; let tries = 0;
+    B.snapshots = [1, 2, 3, 4, 5, 6, 7].map(i => Object.assign({}, snaps[0] || { filename: "x", data: {} }, { id: "Q" + i }));
+    LS.setItem = function (k, v) { if (String(k).includes(B.STORAGE_KEY) && ++tries === 1) throw new DOMException("full", "QuotaExceededError"); };
+    try { AppStore._fallback = true; B.createBackupSnapshot("시험", "ALL", false); } finally { LS.setItem = real; AppStore._fallback = fb; }
+    const n = B.snapshots.length; B.snapshots = snaps; AppStore.setItem(B.STORAGE_KEY, JSON.stringify(snaps));
+    if (tries !== 2 || n !== 5) return { tries, n };
   });
   DataRegistry.KEYS.forEach(k => { if (keep[k] !== null) DataRegistry.set(k, keep[k]); });
   rebuildAll(); await save(); await wait(200);

@@ -162,18 +162,6 @@ Object.assign(WeeklyReportManager, {
   },
 
 
-  // 작성 단위 선택: 종합 / 서브시스템별 (분야별 보고서 제외)
-  populateSubsystemDropdown() {
-    const sel = document.getElementById("wrSubsystemSelect");
-    if (!sel) return;
-    const opt = (v, label) => `<option value="${escapeHtml(v)}">${escapeHtml(label)}</option>`;
-    sel.innerHTML =
-      opt("ALL|", "📊 종합 (전체)") +
-      `<optgroup label="서브시스템별">${getAllSubsystemNames().map(s => `<option value="${escapeHtml(`SYS|${s}`)}" data-i18n-skip>🔧 ${escapeHtml(s)}</option>`).join("")}</optgroup>`;
-    sel.value = `${this.scope || "ALL"}|${this.scopeValue || ""}`;
-  },
-
-
   _listRow(weekLabel, weekNum, sc, r, isCur, mine) {
     const status = r ? ((r.status || "DONE") === "DONE" ? '<span class="status-tag tag-completed">작성완료</span>' : '<span class="status-tag tag-progress">작성중</span>') : '<span class="status-tag tag-ready">미작성</span>';
     const arg = UiEvents.args(weekNum, sc.scope, String(sc.value || ""));
@@ -280,10 +268,8 @@ Object.assign(WeeklyReportManager, {
 
   // 금주/차주 항목 행 (WBS 연동 항목 / 직접 입력 항목 — 1줄 요약 + 클릭 시 행 아래 상세 확장)
   _taskRow(kind, t) {
-    const tr = document.createElement("tr");
     const key = `${kind}:${t.id}`;
     const isExp = this._openDetailKey === key;
-    if (isExp) tr.classList.add("wr-row-expanded");
     const rawDetail = String(t.detail || "");
     const lines = rawDetail ? rawDetail.split(/\r?\n/) : [""];
     const isMulti = lines.length > 1;
@@ -316,7 +302,8 @@ Object.assign(WeeklyReportManager, {
     const done = t.manual ? "" : Metrics.taskDoneDay(t);
     const schedCell = t.manual ? sched : `<div class="wr-sched">${escapeHtml(t.pStart || "-")} ~ ${escapeHtml(t.pEnd || "-")}${kind === "cur" && done ? `<br><b>완료 ${escapeHtml(done)}</b>` : ""}</div>`;
     const idCell = `${wbsCell}${t.manual ? "" : `<span class="wr-lvl">${lvl}</span>`}`;
-    tr.innerHTML = kind === "cur" ? `
+    const cls = [isExp ? "wr-row-expanded" : "", t.manual ? "wr-manual-row" : ""].filter(Boolean).join(" ");
+    return `<tr${cls ? ` class="${cls}"` : ""}>${kind === "cur" ? `
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : Metrics.f1(t.pProg) + "%"}</td><td><strong>${t.manual ? "-" : Metrics.f1(t.aProg) + "%"}</strong></td>
       <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
@@ -324,21 +311,15 @@ Object.assign(WeeklyReportManager, {
       <td>${sysCell}</td><td>${idCell}</td><td class="u-tl">${nameCell}</td><td>${ownerCell}</td><td>${schedCell}</td>
       <td>${t.manual ? "-" : Metrics.f1(t.pProg) + "%"}</td>
       <td><select class="u-fs-xs wr-sel-st" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "status", "$value")}">${statusOpts}</select></td>
-      <td>${detail}</td><td class="u-tc">${remove}</td>`;
-    if (t.manual) tr.classList.add("wr-manual-row");
-    return tr;
+      <td>${detail}</td><td class="u-tc">${remove}</td>`}</tr>`;
   },
 
   _detailDrawerRow(kind, t) {
-    const tr = document.createElement("tr");
-    const key = `${kind}:${t.id}`;
-    tr.className = "wr-detail-drawer";
-    tr.setAttribute("data-detail-key", key);
     const colSpan = kind === "cur" ? 10 : 9;
     const label = kind === "cur" ? "상세 추진실적 및 조치내역" : "차주 중점 추진계획 및 준비사항";
     const rawDetail = String(t.detail || "");
     const titleTag = t.manual ? (t.name || "직접입력 항목") : `${t.wbsId} ${t.name || ""}`;
-    tr.innerHTML = `<td colspan="${colSpan}"><div class="wr-detail-drawer-box">
+    return `<tr class="wr-detail-drawer" data-detail-key="${escapeAttr(`${kind}:${t.id}`)}"><td colspan="${colSpan}"><div class="wr-detail-drawer-box">
       <div class="wr-detail-drawer-head">
         <span class="wr-detail-drawer-title">📝 ${escapeHtml(titleTag)} — ${label}</span>
         <div class="wr-detail-drawer-meta">
@@ -348,8 +329,7 @@ Object.assign(WeeklyReportManager, {
         </div>
       </div>
       <textarea class="wr-detail wr-detail-full" rows="4" maxlength="1000" placeholder="${label}을 여러 줄로 작성하세요." data-input="WeeklyReportManager.onDetailDrawerInput" data-input-args="${UiEvents.args(kind, t.id, "$value")}" data-change="WeeklyReportManager.updateItem" data-change-args="${UiEvents.args(kind, t.id, "detail", "$value")}" data-keydown="WeeklyReportManager.onDetailDrawerKey" data-keydown-args="${UiEvents.args(kind, t.id, "$event")}">${escapeHtml(rawDetail)}</textarea>
-    </div></td>`;
-    return tr;
+    </div></td></tr>`;
   },
 
   _renderTaskList(kind) {
@@ -358,18 +338,11 @@ Object.assign(WeeklyReportManager, {
     const isCur = kind === "cur";
     const tbody = document.getElementById(isCur ? "wrCurrentTasksBody" : "wrNextTasksBody");
     if (!tbody) return;
-    tbody.innerHTML = "";
     const tasks = isCur ? (rep.currentWeekTasks || []) : (rep.nextWeekTasks || []);
-    if (tasks.length === 0) {
-      tbody.innerHTML = isCur
+    const empty = isCur
         ? `<tr><td class="u-tc u-c-muted u-p-20" colspan="10">ℹ️ 금주 실적 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`
         : `<tr><td class="u-tc u-c-muted u-p-20" colspan="9">ℹ️ 차주 계획 항목이 없습니다. [➕ WBS Task 추가] 또는 [➕ 직접 입력 항목 추가]로 등록하세요.</td></tr>`;
-      return;
-    }
-    tasks.forEach(t => {
-      tbody.appendChild(this._taskRow(kind, t));
-      if (this._openDetailKey === `${kind}:${t.id}`) tbody.appendChild(this._detailDrawerRow(kind, t));
-    });
+    VList.render(tbody, tasks, { all: true, empty, row: t => this._taskRow(kind, t) + (this._openDetailKey === `${kind}:${t.id}` ? this._detailDrawerRow(kind, t) : "") });
   },
 
 

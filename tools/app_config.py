@@ -56,7 +56,7 @@ def package_name(cfg=None):
 def build(root=None):
     out = Path(root or ROOT) / "static" / "js" / "config" / "app-config.js"
     out.write_text("// [IOSTAR-PM Standalone] 화면 설정 (conf/app.ini 에서 자동 생성 - 직접 수정 금지)\n"
-                   "var APP_CONFIG = " + json.dumps(client_config(load(root)), ensure_ascii=False) + ";\n", encoding="utf-8")
+                   "/** @type {Record<string, any>} */\nvar APP_CONFIG = " + json.dumps(client_config(load(root)), ensure_ascii=False) + ";\n", encoding="utf-8")
     print(f"[OK] {out.relative_to(Path(root or ROOT))} built ({out.stat().st_size:,} bytes)")
 
 

@@ -65,7 +65,7 @@ var WeeklyReportManager = {
     if (baseW && this._listBase !== projectConfig.reportDate) { this.listWeek = baseW.weekNum; this._listBase = projectConfig.reportDate; }
     if (!this.listWeek) this.listWeek = this.selectedWeek;
     this.populateWeekDropdown();
-    this.populateSubsystemDropdown();
+   
     this.render();
   },
 
@@ -276,7 +276,7 @@ var WeeklyReportManager = {
         { id: "cancel", label: "계속 작성", cls: "btn-secondary" }
       ]
     ).then(async choice => {
-      if (choice === "cancel") { this.populateWeekDropdown(); this.populateSubsystemDropdown(); return; }
+      if (choice === "cancel") { this.populateWeekDropdown(); return; }
       if (choice === "save") {
         const ok = await this.completeReport(false);
         if (!ok) return;
@@ -295,7 +295,7 @@ var WeeklyReportManager = {
     const pane = document.getElementById("tab-weekly-report");
     if (pane && pane.classList.contains("active")) {
       this.populateWeekDropdown();
-      this.populateSubsystemDropdown();
+     
       this.render();
     }
   },
@@ -305,7 +305,7 @@ var WeeklyReportManager = {
     this.openReport(wNum, scope, value);
     this.listWeek = parseInt(wNum, 10);
     this.populateWeekDropdown();
-    this.populateSubsystemDropdown();
+   
     this.render();
   },
 

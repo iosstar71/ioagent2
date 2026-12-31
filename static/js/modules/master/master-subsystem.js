@@ -110,14 +110,13 @@ function onDomainFilterChanged(domainSelectId, subsysSelectId) {
     : allSystems.filter(sys => WBSEngine.getSubsystemDomain(sys) === selDomain);
 
   const prevSubVal = sSel.value;
-  const isAllOptNeeded = sSel.id !== "mergeTargetSubsystemSelect" && sSel.id !== "excelSubsysImportSelect";
 
-  sSel.innerHTML = isAllOptNeeded ? `<option value="ALL">전체 서브시스템 (${filteredSystems.length}개)</option>` : "";
+  sSel.innerHTML = `<option value="ALL">전체 서브시스템 (${filteredSystems.length}개)</option>`;
   filteredSystems.forEach(sys => {
     const opt = document.createElement("option");
     opt.value = sys;
     opt.dataset.i18nSkip = "";
-    opt.textContent = isAllOptNeeded ? sys : `${sys} (${WBSEngine.getSubsystemCode(sys)})`;
+    opt.textContent = sys;
     sSel.appendChild(opt);
   });
 
@@ -131,9 +130,7 @@ function onDomainFilterChanged(domainSelectId, subsysSelectId) {
   }
   if (filteredSystems.includes(prevSubVal) || (mine && prevSubVal === mine.value)) {
     sSel.value = prevSubVal;
-  } else if (!isAllOptNeeded && filteredSystems.length > 0) {
-    sSel.value = filteredSystems[0];
-  } else if (isAllOptNeeded) {
+  } else {
     sSel.value = "ALL";
   }
 }
@@ -215,23 +212,6 @@ function updateAllSubsystemFilterDropdowns() {
       opt.textContent = sys;
       opt.dataset.i18nSkip = "";
       if (sys === curVal) opt.selected = true;
-      sel.appendChild(opt);
-    });
-  });
-
-  // 단일 서브시스템 선택 전용 드롭다운 (JSON 스마트병합 대상, 서브시스템별 엑셀 다운/업로드)
-  const singleSysIds = ["mergeTargetSubsystemSelect", "excelSubsysImportSelect"];
-  singleSysIds.forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const curVal = sel.value;
-    sel.innerHTML = "";
-    list.forEach((sys, i) => {
-      const opt = document.createElement("option");
-      opt.value = sys;
-      opt.textContent = `${sys} (${WBSEngine.getSubsystemCode(sys)})`;
-      opt.dataset.i18nSkip = "";
-      if (sys === curVal || (!curVal && sys === (Scope.first() || list[0]))) opt.selected = true;   // 처음엔 맨 위 범위의 첫 서브시스템
       sel.appendChild(opt);
     });
   });

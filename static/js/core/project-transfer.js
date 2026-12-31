@@ -138,7 +138,7 @@ var ProjectTransfer = {
     const tmpl = ProjectManager._template("", "", "", false);
     const result = this.withProject("__IMPORT__", tmpl, [], () => {
       SmartMergeCenter._applyCollabSheets(sheets, "ALL");
-      ExcelSync.importMasterWorkbook(null, { sheets, silent: true, noRebuild: true });
+      ExcelSync.importMasterWorkbook(null, { sheets, noRebuild: true });
       DataRegistry.set("staffingData", StaffList.fromBackup(sheets) || []);
       const data = ProjectData.collect();
       const users = (projectUsers || []).filter(u => !ProjectContext.isAdminUser(u)).map(u => {
