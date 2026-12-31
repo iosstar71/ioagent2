@@ -1800,7 +1800,10 @@ async function lockScenarios() {
     check("Workgroup: no periodic server calls while idle (25 s); chat is locked like local storage mode; no heartbeat timer",
       calls === 0 && !chat.on && !chat.timer && !chat.hb && chat.text.includes("사용 안 함"), JSON.stringify({ calls, chat }));
     // 주별 실적 (두 판 공통 시험) — 새 샘플 프로젝트에서, 체크아웃 필수
-    await switchProject(adm, await adm.evaluate(() => TestKit.addSample()));
+    await adm.reload(); await waitApp(adm);   // 앞 시험이 남긴 저장하지 않은 변경은 버림 (남으면 전환할 때 묻는 창이 뜸)
+    const sampleId = await adm.evaluate(() => TestKit.addSample()), left = await adm.evaluate(() => SyncManager.dirtyCount());
+    if (left) throw new Error(`unsaved changes before switching: ${left}`);
+    await switchProject(adm, sampleId);
     const wk = await adm.evaluate(require("./week_check.js"));
     Object.keys(wk).forEach(k => check("Weekly actuals: " + k, wk[k] === true, JSON.stringify(wk[k])));
     check("Workgroup: no page errors", A.errors.length + B.errors.length + adm.errors.length === 0, A.errors.concat(B.errors, adm.errors).join(" | "));
