@@ -25,7 +25,7 @@ const ExcelSync = {
   stdName(kind, parts, ext, stamp) {
     const safe = v => String(v === undefined || v === null ? "" : v).replace(/[\\/:*?"<>|\[\]()~{}#%&+=,;'`!@$^]+/g, "_").replace(/\s+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
     const pid = ProjectContext.current;
-    const code = safe((projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ").slice(0, 20) || "PRJ";
+    const code = TextUtil.cut(safe((projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ"), 20) || "PRJ";
     const day = safe(stamp || String((projectConfig.reportDate) || DayUtil.today()).replace(/-/g, ""));
     const mid = (parts || []).map(safe).filter(x => x && x !== "ALL" ? true : x === "ALL").filter(Boolean);
     return [code, safe(kind)].concat(mid).concat(day ? [day] : []).join("_") + "." + (ext || "xlsx");
@@ -164,7 +164,7 @@ const ExcelSync = {
   _bad: {},   // 알림 글 → 읽지 못한 값들
   _readable(got, val, msg) {
     if (got !== null) return got;
-    (this._bad[msg] = this._bad[msg] || []).push(String(val).trim().slice(0, 20));
+    (this._bad[msg] = this._bad[msg] || []).push(TextUtil.cut(String(val).trim(), 20));
     clearTimeout(this._badTimer);
     this._badTimer = setTimeout(() => {
       const all = this._bad;

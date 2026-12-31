@@ -133,7 +133,7 @@ var PatchList = {
       sourceId: sourceId || "",
       sourceUid: sourceUid || ""
     }, { panel: false });
-    showToast(`🚀 패치 목록(${item.id})에 복사했습니다: ${content.slice(0, 42)}${content.length > 42 ? "…" : ""}`);
+    showToast(`🚀 패치 목록(${item.id})에 복사했습니다: ${TextUtil.cut(content, 42, "…")}`);
     return item;
   },
 

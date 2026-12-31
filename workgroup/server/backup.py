@@ -31,9 +31,10 @@ from typing import Any, TYPE_CHECKING
 from . import meta
 from .schema import SchemaStore
 from . import db, settings
-from .common import AuthError, from_ts, now_dt, now_str
+from .common import AuthError, from_ts, now_dt, now_str, to_int
 from .logger import write_server_log
 from . import audit, locks
+from .request_body import body_length
 from .settings import APP_CONFIG, DATA_DIR, DB_LOCK, UPLOAD_DIR
 
 if TYPE_CHECKING:
@@ -277,8 +278,8 @@ def api_settings(handler: WbsHttpHandler, req: dict) -> None:
         {
             "enabled": bool(req.get("enabled")),
             "withFiles": bool(req.get("withFiles")),
-            "hours": max(1, min(24 * 30, int(req.get("hours") or 24))),
-            "keep": max(1, min(365, int(req.get("keep") or 14))),
+            "hours": max(1, min(24 * 30, to_int(req.get("hours")) or 24)),
+            "keep": max(1, min(365, to_int(req.get("keep")) or 14)),
         }
     )
     meta.write("auto_backup", cfg)
@@ -308,8 +309,8 @@ def download(handler: WbsHttpHandler) -> None:
 
 def upload(handler: WbsHttpHandler) -> None:
     """PC 에 보관한 시스템 백업(zip)을 서버 백업 목록에 올림 (복원은 목록에서)"""
-    length = int(handler.headers.get("Content-Length", 0) or 0)
     try:
+        length = body_length(handler.headers)
         u = _admin(handler)
         if length <= 0 or length > MAX_UPLOAD:
             raise AuthError("백업 파일 크기가 올바르지 않습니다.", 413)

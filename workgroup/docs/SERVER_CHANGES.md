@@ -5,6 +5,27 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.10.3 (0.10.2 와 견줌)
+
+API 경로 · 맞는 요청의 답 · DB 표 · 권한 규칙은 그대로입니다. 요청 본문 확인을 새 파일 `server/request_body.py` 한 곳에 모았습니다.
+
+| 무엇 | 0.10.2 | 0.10.3 | 어디 |
+|---|---|---|---|
+| `Content-Length` 가 음수 | 연결이 끝날 때까지 크기 제한 없이 읽음 (로그인 전에도) | 400 `BAD_REQUEST` | `request_body.body_length` (JSON 요청 · 첨부 올리기 · 백업 올리기) |
+| `Content-Length` 가 숫자가 아님 | 답 없이 연결이 끊김 | 400 `BAD_REQUEST` | 〃 |
+| 본문이 JSON 묶음(object)이 아님 (`[]` · `123` · `null`) | 대부분의 API 가 500 | 400 「잘못된 JSON 요청 형식입니다.」 | `request_body.read_json` |
+| `changes` · `user` · `meta` · `payload`(묶음), `ids` · `scopes`(목록)의 모양이 틀림 | 500 | 400 `BAD_REQUEST` (칸 이름을 알림) | `request_body.SHAPES` |
+| 저장하는 자료의 모양: 서브시스템 파티션 = 행 목록, 행 파티션 = 행 하나, 통째 자료 = 그 자료의 모양, `patch` = 고칠 칸 목록 | 500 이거나 틀린 채로 저장 | 400 `BAD_REQUEST`, 아무것도 저장하지 않음 | `request_body.check_changes` |
+| 조회용 표에 들어가는 글자 칸(이름 · 날짜 …)에 목록 · 묶음이 옴 | 500 | 400 `BAD_REQUEST` | `mirror_writer._txt` |
+| 반쪽만 남은 이모지(짝 없는 surrogate)가 든 글 | 500 — 함께 보낸 저장이 모두 멈춤 | 「�」(U+FFFD) 로 바꿔 받음 | `request_body._mend` |
+| 숫자가 아닌 글: 상위 레벨 가중치 비교 · 조회용 표의 숫자 칸 · 조회수 · 백업 간격 · 보관 개수 · 저장의 `base` 버전 | 500 이 나는 값이 있음 | 0 (백업 설정은 기본값 24시간 · 14개) | `common.to_float` · `common.to_int` |
+| 조회용 표의 숫자 칸: `"1e5"` 처럼 적은 숫자 | 0 | 그 숫자 | `common.to_float` |
+| 64비트를 넘는 정수 | 500 | 정수 칸은 기본값, 글자 칸은 글로 저장 | `common.to_int` · `mirror_writer._txt` |
+| 프로젝트 설정의 기준선 칸(`baselines`)이 목록이 아닌 채 저장된 뒤 | 다음 저장부터 500 | 빈 목록으로 봄 | `audit._baseline_events` |
+| 크기 초과(413) · JSON 오류(400) 답의 칸 | `ok` · `message` | 다른 오류와 같이 `authRequired` · `code` 도 | `handler.send_auth_error` |
+
+JS 서버(`server-rules.js`)의 숫자 읽기도 같은 규칙으로 맞춤: 숫자 뒤에 글자가 붙은 값(`"12abc"`)은 0 (공통 시험 사례 3건 더함).
+
 ## 0.10.2 (0.10.1 과 견줌)
 
 API 경로 · 요청과 답의 칸 · DB 표 · 권한 규칙은 그대로입니다.

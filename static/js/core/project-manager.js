@@ -251,7 +251,7 @@ var ProjectManager = {
     if (modal) modal.style.display = "none";
   },
   _safeFileBase(v) {
-    return String(v || "").replace(/\.json$/i, "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
+    return TextUtil.cut(String(v || "").replace(/\.json$/i, "").replace(/[\\/:*?"<>|]+/g, "_").replace(/\s+/g, "_").replace(/^_+|_+$/g, ""), 60);
   },
   setWizardMode(mode) {
     this._wizMode = mode === "sample" ? "sample" : "blank";

@@ -60,7 +60,7 @@ const SmartMergeCenter = {
 
       list.forEach(sys => {
         const meta = subsystemsMeta.find(m => m.name === sys || m.code === sys);
-        const descShort = meta && meta.desc ? meta.desc.replace(/^\[[^\]]+\]\s*/, "").slice(0, 18) : "";
+        const descShort = meta && meta.desc ? TextUtil.cut(meta.desc.replace(/^\[[^\]]+\]\s*/, ""), 18) : "";
         const opt = document.createElement("option");
         opt.value = sys;
         opt.textContent = `🏢 ${sys}${descShort ? " (" + descShort + ")" : ""}`;

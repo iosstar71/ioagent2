@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """List the Korean messages the Workgroup server sends to the screen (used by tools/check_i18n.js).
 
-Only what a user can read: AuthError(...) texts and "error" / "message" / "note" values of responses.
+Only what a user can read: AuthError(...) and bad_request(...) texts and "error" / "message" / "note" values of responses.
 Holes of f-strings are printed as {}. Logs and audit rows are left out.
 """
 import ast
@@ -26,7 +26,7 @@ def text_of(n):
 
 def texts(tree):
     for n in ast.walk(tree):
-        if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", "")) == "AuthError":
+        if isinstance(n, ast.Call) and getattr(n.func, "attr", getattr(n.func, "id", "")) in ("AuthError", "bad_request"):
             for a in n.args:
                 yield from ((n.lineno, t) for t in text_of(a))
         elif isinstance(n, ast.Dict):

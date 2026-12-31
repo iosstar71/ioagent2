@@ -51,7 +51,7 @@ var SystemTitle = {
   },
   async save() {
     const el = document.getElementById("cfgSystemTitle");
-    const v = el ? el.value.trim().slice(0, 40) : "";
+    const v = el ? TextUtil.cut(el.value.trim(), 40) : "";
     const res = await SyncManager.backend().setSystemTitle(v);
     if (!res.ok) return showToast("❌ 시스템 타이틀 저장 실패: " + (res.error || ""));
     renderProjectTitles();
@@ -193,7 +193,7 @@ var ProjectCode = {
   // 보고서 파일 이름 앞머리: [약칭] 프로젝트명 — 받는 사람이 어느 프로젝트 것인지 바로 알게. 약칭이 없으면 프로젝트명만
   fileHead() {
     const clean = v => String(v || "").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim();
-    const name = clean(projectConfig && projectConfig.projectName).slice(0, 60), code = clean(this.cur()).slice(0, 20);
+    const name = TextUtil.cut(clean(projectConfig && projectConfig.projectName), 60), code = TextUtil.cut(clean(this.cur()), 20);
     return (code ? `[${code}] ${name}` : name).trim() || "PRJ";
   },
   // 새 프로젝트의 임시 약칭: 만든 날-시각 (예: 271215-143052) — 다른 PC 에서 같은 날 만든 것 · 지운 프로젝트의 것과 겹치지 않음.

@@ -101,7 +101,7 @@ var WeekFmt = {
     const inp = document.getElementById("wkFormatCustom");
     if (sel.value !== "__CUSTOM__") inp.value = sel.value;
     inp.hidden = sel.value !== "__CUSTOM__";
-    return { basis: val("wkBasis") || "ANNUAL", multiYear: val("wkMulti") || "PREFIX", format: (inp.value || '"W"w').slice(0, 40) };
+    return { basis: val("wkBasis") || "ANNUAL", multiYear: val("wkMulti") || "PREFIX", format: TextUtil.cut(inp.value || '"W"w', 40) };
   },
   // 미리 보기: 시작일 · 해 바뀜 · 기준일 · 종료일
   preview() {

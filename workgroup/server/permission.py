@@ -3,11 +3,10 @@
 
 from __future__ import annotations
 
-import math
 import re
 from typing import Any
 
-from .common import AuthError, to_int
+from .common import AuthError, to_float, to_int
 from .settings import DATASETS, DEFAULT_PROJECT, WHOLE, dataset_keys, shared_json
 
 
@@ -122,15 +121,6 @@ def moved_out(refused: dict, kept: dict | None) -> list:
     return sorted(p for p, rows in (kept or {}).items() if any(key_of(r) in gone for r in _as_list(rows)))
 
 
-def _finite(value: Any) -> float:
-    """숫자로 읽음 — 숫자가 아니거나 끝없는 값(nan · inf)은 0 (저장하면 화면이 그 자료를 읽지 못함)"""
-    try:
-        v = float(value or 0)
-    except (TypeError, ValueError, OverflowError):
-        return 0.0
-    return v if math.isfinite(v) else 0.0
-
-
 def clamp_progress(key: str, value: Any) -> Any:
     """진척률(계획·실적)은 0~100 만 저장 (화면 입력 검사와 별도로 서버에서도 보정)"""
     if key != "wbsData" or not isinstance(value, list):
@@ -140,11 +130,11 @@ def clamp_progress(key: str, value: Any) -> Any:
             continue
         for f in ("aProg", "pProg"):
             if f in t:
-                v = min(100.0, max(0.0, _finite(t[f])))
+                v = min(100.0, max(0.0, to_float(t[f])))
                 t[f] = int(v) if v.is_integer() else v
         # 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
         if "weight" in t and t["weight"] not in ("", None):
-            t["weight"] = max(0.0, _finite(t["weight"]))
+            t["weight"] = max(0.0, to_float(t["weight"]))
     return value
 
 
@@ -525,7 +515,7 @@ def upper_changed(rows_in: Any, rows_db: Any, level: int, check_weight: bool) ->
         for r in rows or []:
             if isinstance(r, dict) and not r.get("_ref") and 1 <= to_int(r.get("level")) <= level:
                 # WBS 번호로 맞춤 — _uid 는 화면이 붙이는 값이라 예전에 저장된 행(엑셀 · 초기 자료)에는 없을 수 있음
-                out[str(r.get("id"))] = (str(r.get("name") or ""), float(r.get("weight") or 0) if check_weight else 0)
+                out[str(r.get("id"))] = (str(r.get("name") or ""), to_float(r.get("weight")) if check_weight else 0)
         return out
     return pick(rows_in) != pick(rows_db)
 

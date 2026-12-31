@@ -160,7 +160,7 @@ var WeeklyView = {
     if ((rep.issuesNotes || "").trim()) parts.push(I18N.t("현안"));
     if (!parts.length) return escapeHtml(I18N.t("미작성"));
     const first = String(rep.currentWeekSummary || rep.nextWeekSummary || rep.issuesNotes || "").trim().split(/\r?\n/)[0] || "";
-    const shortT = first.length > 36 ? first.slice(0, 36) + "…" : first;
+    const shortT = TextUtil.cut(first, 36, "…");
     return `${escapeHtml(parts.join("·"))} (${parts.length}/3)${shortT ? ` · ${escapeHtml(shortT)}` : ""}`;
   },
   _narr(d) {
@@ -303,7 +303,7 @@ var WeeklyView = {
     let preview = "";
     if (firstList.length) {
       const t0 = String(firstList[0].title || "").trim();
-      const shortT = t0.length > 20 ? t0.slice(0, 20) + "…" : t0;
+      const shortT = TextUtil.cut(t0, 20, "…");
       const total = w.cur.length + w.next.length;
       if (shortT) preview = total > 1 ? ` · <span data-i18n-skip>${escapeHtml(shortT)}</span> ${escapeHtml(I18N.tf("외 {n}", { n: total - 1 }))}` : ` · <span data-i18n-skip>${escapeHtml(shortT)}</span>`;
     }

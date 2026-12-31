@@ -1,6 +1,6 @@
 """Definitions that nothing uses (always 0) - called by check_structure.py.
 
-  - CSS: a class or id in a rule that no screen, script or server text has; a variable nobody reads
+  - CSS: a class or id in a rule that no screen, script or server text has; a variable nobody reads or nobody defines
   - English dictionary (i18n-en.js): an entry whose words are not in any screen or script any more
   - old names of the screen style that no longer exists (neo)
 A class built from pieces ("lvl-" + n) counts as used when its first piece is in the source.
@@ -48,6 +48,11 @@ def css_errors(src):
         for var in sorted(set(re.findall(r"(--[\w-]+)\s*:", text))):
             if var not in FAMILY_VARS and not var.startswith(var_pieces or ("\0",)) and f"var({var}" not in everything and var not in src:
                 yield f"{p.name}: nobody reads {var}"
+    # the other way round: a colour that is read but defined nowhere (a misspelled or removed name shows its fallback, or nothing)
+    defined = set(re.findall(r"(--[\w-]+)\s*:", everything + src)) | set(re.findall(r"setProperty\(\s*[\"'`](--[\w-]+)[\"'`]", src))
+    for var in sorted(set(re.findall(r"var\((--[\w-]+)\s*[,)]", everything + src)) - defined):
+        if not var.startswith(var_pieces or ("\0",)):
+            yield f"nothing defines {var}"
 
 
 # patterns written with a choice of words inside, so the pieces above are not found as they stand

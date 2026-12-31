@@ -1392,6 +1392,75 @@
    ]
   },
   {
+   "fn": "upperChanged",
+   "name": "a weight that is not a number counts as 0",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": "abc"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 0
+     }
+    ],
+    "level": 2,
+    "checkWeight": true
+   },
+   "want": false
+  },
+  {
+   "fn": "upperChanged",
+   "name": "a weight that is not a number is a change of a real weight",
+   "args": {
+    "rowsIn": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": "12abc"
+     }
+    ],
+    "rowsDb": [
+     {
+      "id": "1",
+      "level": 1,
+      "name": "A",
+      "weight": 12
+     }
+    ],
+    "level": 2,
+    "checkWeight": true
+   },
+   "want": true
+  },
+  {
+   "fn": "clampProgress",
+   "name": "a number followed by letters is not a number",
+   "args": {
+    "key": "wbsData",
+    "value": [
+     {
+      "aProg": "12abc",
+      "weight": "3x"
+     }
+    ]
+   },
+   "want": [
+    {
+     "aProg": 0,
+     "weight": 0
+    }
+   ]
+  },
+  {
    "fn": "isMe",
    "name": "member ID (case ignored)",
    "args": {

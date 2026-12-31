@@ -23,7 +23,7 @@ var WeeklyExport = {
   fileCode() {
     const pid = ProjectContext.current;
     const c = (projectConfig && projectConfig.fileCode) || (pid && pid !== "DEFAULT" ? pid : "") || "PRJ";
-    return this.safe(c).slice(0, 20) || "PRJ";
+    return TextUtil.cut(this.safe(c), 20) || "PRJ";
   },
   scopeCode(scope, value) {
     if (scope === "SYS") return "S-" + this.safe(value);

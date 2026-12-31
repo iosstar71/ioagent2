@@ -244,7 +244,7 @@ Object.assign(ExcelSync, {
         // 진척률은 0~100 으로 보정 (엑셀에 범위를 벗어난 값이 있어도 그대로 들어가지 않음)
         pProg: Math.min(100, Math.max(0, num(raw.pProg, 0))),
         aProg: Math.min(100, Math.max(0, num(raw.aProg, 0))),
-        owner: String(raw.owner || "").split(/[,;/|]/)[0].trim().slice(0, 40),
+        owner: TextUtil.cut(String(raw.owner || "").split(/[,;/|]/)[0].trim(), 40),
         output: String(raw.output || "").trim(),
         ...(level === 2 && raw.phaseKey ? { phaseKey: raw.phaseKey } : {}),   // 표준 단계 이름 → key 는 WBSEngine.fillPhaseKeys
         pred: WBSEngine.preds({ pred: raw.pred }).map(p => WBSEngine.predText(p)).join(", "),

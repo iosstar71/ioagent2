@@ -205,7 +205,7 @@ var RecordPanel = {
     const lock = s.data ? Permission.rowEditMode(s.data, row) : null;   // 멤버: 상태 칸만 · 못 고치는 행: 모두 잠금
     const html = `
       <div class="detail-panel-head">
-        <div class="detail-panel-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(String(s.title(row) || "").slice(0, 40))}</b>
+        <div class="detail-panel-title"><code>${escapeHtml(s.noId || !row.id ? s.label : row.id)}</code> <b>${escapeHtml(TextUtil.cut(s.title(row) || "", 40))}</b>
           ${(row.status) ? `<span class="status-tag rec-status">${escapeHtml(row.status)}</span>` : ""}</div>
         <div class="detail-panel-nav"><button type="button" class="btn btn-xs btn-ico" data-btn="close" data-click="RecordPanel.close" title="닫기 (Esc)">✕</button></div>
       </div>

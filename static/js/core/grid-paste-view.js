@@ -294,7 +294,7 @@
       persistChanges();
       if (cfg.onDone) cfg.onDone();
       this.checkDuplicates(tbl.id);
-      showToast(`➕ 새 항목을 추가했습니다: ${val.slice(0, 36)}`);
+      showToast(`➕ 새 항목을 추가했습니다: ${TextUtil.cut(val, 36)}`);
     },
 
     // 테이블 맨 아래에 '+ 새 항목 입력 · 엑셀 붙여넣기(Ctrl+V)' 줄 추가 + 중복 ID 자동 점검

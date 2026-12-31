@@ -13,6 +13,7 @@ import hmac
 import hashlib
 import json
 import os
+import re
 import shutil
 import socket
 import sqlite3
@@ -1620,6 +1621,75 @@ class ServerApiTest(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as e:
                 urllib.request.urlopen(req, timeout=10)
             self.assertEqual(e.exception.code, 400, text)
+
+    def _raw(self, path, body, length=None, token=None):
+        """길이 · 본문을 그대로 보냄 → 답의 상태 (답 없이 끊기면 예외)"""
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        try:
+            c.putrequest("POST", path)
+            c.putheader("Content-Length", str(len(body)) if length is None else length)
+            if token:
+                c.putheader("Authorization", "Bearer " + token)
+            c.endheaders(body)
+            return c.getresponse().status
+        finally:
+            c.close()
+
+    def test_67e_body_length_must_be_a_number(self):
+        """음수 길이는 연결이 끝날 때까지 크기 제한 없이 읽었고, 숫자가 아니면 답 없이 끊겼음"""
+        for path in ("/api/auth/bootstrap", "/api/files/upload?ownerType=notice&ownerId=1&name=a.txt", "/api/admin/backup/upload"):
+            for length in ("-1", "-5", "abc", "1.5", "9" * 30):
+                self.assertEqual(self._raw(path, b"{}", length, self.admin), 400, (path, length))
+        self.assertEqual(self._raw("/api/auth/bootstrap", b"{}", "99999999999"), 413)
+
+    def test_67f_odd_values_never_break_an_api(self):
+        """모든 API: 묶음이 아닌 JSON 은 400, 어느 칸에 틀린 모양이 와도 서버 오류(500)가 없음"""
+        src = "".join(p.read_text(encoding="utf-8") for p in (self.tmp / "server").glob("*.py"))
+        routes = sorted(set(re.findall(r'"(/api/[\w/\-]+)"\s*:', src)))
+        fields = sorted(set(re.findall(r'req(?:\.get\(|\[)"(\w+)"', src)) - {"projectId"})
+        self.assertGreater(len(routes), 50)
+        self.assertGreater(len(fields), 40)
+        for path in routes:
+            for body in (b"[]", b"123", b"null", b'"x"'):
+                self.assertEqual(self._raw(path, body, None, self.admin), 400, (path, body))
+        # 로그인을 끊거나 자료를 통째로 바꾸는 API 는 빼고 (다른 시험의 자료를 지키려고 — 모양 확인은 같은 자리에서 함)
+        skip = ("logout", "restore", "delete", "clear", "reset", "register", "users/save", "projects/create", "projects/update", "system-title")
+        bad = []
+        for path in (p for p in routes if not any(x in p for x in skip)):
+            for value in ("abc", -1, 1e300, [1], [None], {"a": 1}, True, "\ud83d"):
+                for only in (fields if path == "/api/admin/backup/settings" else [None]):
+                    s, _ = self.call(path, {only: value} if only else {f: value for f in fields}, self.admin)
+                    if s >= 500:
+                        bad.append((path, only, value, s))
+        for field, path in (("user", "/api/auth/register"), ("ids", "/api/projects/clear-tasks"), ("changes", "/api/db/save"), ("scopes", "/api/locks/checkin")):
+            for value in ("abc", 1, True, [1] if field in ("user", "changes") else {"a": 1}):
+                self.assertEqual(self.call(path, {field: value}, self.admin)[0], 400, (path, value))
+        self.assertEqual(bad, [])
+
+    def test_67g_rows_of_a_wrong_shape_are_refused(self):
+        """저장하는 행: 모양이 틀리면 400 이고 저장본은 그대로 · 틀린 숫자는 0 · 잘린 이모지는 「�」 로 바꿔 저장"""
+        def save(key, parts, **more):
+            return self.call("/api/db/save", {"changes": {key: dict({"parts": parts, "base": {}}, **more)}, "force": True}, self.admin)
+        good = [{"_uid": "sh1", "id": "SHAPE-1", "system": "W1", "title": "ok", "status": "진행"}]
+        self.assertEqual(save("vocData", {"W1": good})[0], 200)
+        for rows in ([dict(good[0], title=["x"])], [dict(good[0], dueDate={"a": 1})], [None], ["x"], "x", 1, {"a": 1}):
+            self.assertEqual(save("vocData", {"W1": rows})[0], 400, rows)
+        self.assertEqual(save("noticesData", {"shape-n": "x"})[0], 400)
+        self.assertEqual(save("projectConfig", {"*": ["x"]})[0], 400)
+        for change in ({"patch": {"W1": 1}}, {"patch": {"W1": [1]}}, {"patch": {"W1": [{"id": "1", "was": "x"}]}}, {"patch": 1}, {"base": 1}):
+            self.assertEqual(self.call("/api/db/save", {"changes": {"wbsData": change}}, self.admin)[0], 400, change)
+        self.assertEqual([r["title"] for r in self.load(["vocData"])[0]["vocData"] if r["system"] == "W1"], ["ok"])
+        config = self.load(["projectConfig"])[0]["projectConfig"]   # 기준선 칸이 한 번 틀리게 저장되면 다음 저장까지 막혔음
+        for lines in (5, ["x"], [{"no": 1, "status": [1]}], config.get("baselines") or []):
+            self.assertEqual(save("projectConfig", {"*": dict(config, baselines=lines)})[0], 200, lines)
+        for count in ("1-", "\u00b2", "abc", 1e300):   # 조회수
+            row = {"id": "shape-n", "title": "공지", "viewCount": count}
+            self.assertEqual(save("noticesData", {"shape-n": row})[0], 200, count)
+        self.assertEqual(save("vocData", {"W1": [dict(good[0], title="회의 \ud83d", note="정상 \U0001F600")]})[0], 200)
+        row = next(r for r in self.load(["vocData"])[0]["vocData"] if r["id"] == "SHAPE-1")
+        self.assertEqual([row["title"], row["note"]], ["회의 \ufffd", "정상 \U0001F600"])
+        save("vocData", {"W1": []})
+        save("noticesData", {"shape-n": None})
 
     def test_68_a_viewer_cannot_attach_anything(self):
         """0.9.92 재점검 NEW-01: 조회 전용은 산출물 · 회의 · 공지 · 게시글 어디에도 파일을 못 올림 (아직 저장 전인 새 글 포함) — 멤버는 올림"""

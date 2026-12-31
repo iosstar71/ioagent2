@@ -7,17 +7,18 @@ from typing import Any, Iterable
 
 from . import db
 from .settings import DEFAULT_PROJECT
-from .common import dkey, now_str, to_int
+from .common import AuthError, dkey, now_str, to_float, to_int
 from .dataset_io import DatasetIo
 
 
 def _txt(row: dict, field: str) -> Any:
-    """빈 값(null)이 NOT NULL 칸 · 다음 저장을 막지 않게"""
-    return "" if row.get(field) is None else row.get(field)
-
-
-def _num(value: Any) -> float:
-    return float(value or 0) if str(value or "0").replace(".", "", 1).replace("-", "", 1).isdigit() else 0.0
+    """조회용 표의 글자 칸 — 빈 값(null)이 NOT NULL 칸 · 다음 저장을 막지 않게. 목록 · 묶음은 칸에 넣을 수 없으므로 400"""
+    value = row.get(field)
+    if isinstance(value, (list, dict)):
+        raise AuthError(f"저장할 자료의 모양이 올바르지 않습니다. ({field})", 400, "BAD_REQUEST")
+    if isinstance(value, int) and abs(value) >= 2 ** 63:   # DB 정수로 담을 수 없음
+        return str(value)
+    return "" if value is None else value
 
 
 def _task_line(pid: str, seq: int, task: dict) -> tuple:
@@ -28,14 +29,14 @@ def _task_line(pid: str, seq: int, task: dict) -> tuple:
         to_int(task.get("level")) or 1,
         _txt(task, "system"),
         _txt(task, "name"),
-        _num(task.get("weight")),
+        to_float(task.get("weight")),
         _txt(task, "reqId"),
         _txt(task, "pStart"),
         _txt(task, "pEnd"),
         _txt(task, "aStart"),
         _txt(task, "aEnd"),
-        _num(task.get("pProg")),
-        _num(task.get("aProg")),
+        to_float(task.get("pProg")),
+        to_float(task.get("aProg")),
         _txt(task, "output"),
         _txt(task, "status"),
     )
@@ -102,9 +103,9 @@ class MirrorWriter:
             "INSERT INTO TB_WBS_CONFIG VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 pid,
-                cfg.get("projectStartDate", ""),
-                cfg.get("projectEndDate", ""),
-                cfg.get("reportDate", ""),
+                _txt(cfg, "projectStartDate"),
+                _txt(cfg, "projectEndDate"),
+                _txt(cfg, "reportDate"),
                 to_int(cfg.get("weekStartDay"), 5),
                 theme,
                 json.dumps(cfg.get("holidays", []), ensure_ascii=False),
@@ -122,20 +123,20 @@ class MirrorWriter:
     def _write_subsystems(cls, cur: db.Cursor, pid: str) -> None:
         cur.execute("DELETE FROM TB_WBS_SUBSYSTEM WHERE PROJECT_ID = ?", (pid,))
         for i, s_ in enumerate(cls._rows(cur, pid, "subsystemsMeta")):
-            code = s_.get("code") or s_.get("name") or f"SYS_{i + 1}"
+            code = _txt(s_, "code") or _txt(s_, "name") or f"SYS_{i + 1}"
             db.upsert(
                 cur,
                 "TB_WBS_SUBSYSTEM",
                 {
                     "PROJECT_ID": pid,
                     "SUBSYSTEM_CODE": code,
-                    "SUBSYSTEM_NAME": s_.get("name") or code,
-                    "DOMAIN_NAME": s_.get("domain", ""),
-                    "PROJ_TYPE": s_.get("type", "SDLC"),
-                    "SDLC_CODE": s_.get("sdlcCode", ""),
-                    "WEIGHT": _num(s_.get("weight")),
-                    "PM_NAME": s_.get("pm", ""),
-                    "DESCRIPTION": s_.get("desc", ""),
+                    "SUBSYSTEM_NAME": _txt(s_, "name") or code,
+                    "DOMAIN_NAME": _txt(s_, "domain"),
+                    "PROJ_TYPE": _txt(s_, "type") or "SDLC",
+                    "SDLC_CODE": _txt(s_, "sdlcCode"),
+                    "WEIGHT": to_float(s_.get("weight")),
+                    "PM_NAME": _txt(s_, "pm"),
+                    "DESCRIPTION": _txt(s_, "desc"),
                     "SORT_ORDER": i,
                 },
                 ["PROJECT_ID", "SUBSYSTEM_CODE"],
@@ -165,14 +166,14 @@ class MirrorWriter:
                 (
                     pid,
                     str(n.get("id", "")),
-                    n.get("title", ""),
-                    n.get("content", ""),
-                    n.get("author", ""),
-                    n.get("authorEmpNo", ""),
-                    n.get("date", ""),
-                    n.get("priority", ""),
+                    _txt(n, "title"),
+                    _txt(n, "content"),
+                    _txt(n, "author"),
+                    _txt(n, "authorEmpNo"),
+                    _txt(n, "date"),
+                    _txt(n, "priority"),
                     1 if n.get("isPinned") else 0,
-                    int(_num(n.get("viewCount"))),
+                    to_int(n.get("viewCount")),
                 ),
             )
 
@@ -185,13 +186,13 @@ class MirrorWriter:
                 (
                     pid,
                     str(c.get("id", "")),
-                    c.get("channel", ""),
+                    _txt(c, "channel"),
                     str(c.get("taskId", "")),
-                    c.get("author", ""),
-                    c.get("authorEmpNo", ""),
-                    c.get("role", ""),
-                    c.get("content", ""),
-                    c.get("date", ""),
+                    _txt(c, "author"),
+                    _txt(c, "authorEmpNo"),
+                    _txt(c, "role"),
+                    _txt(c, "content"),
+                    _txt(c, "date"),
                     json.dumps(c.get("replies", []), ensure_ascii=False),
                 ),
             )

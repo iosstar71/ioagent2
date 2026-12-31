@@ -179,15 +179,16 @@ def _row_events(key: str, before: Any, after: Any) -> list:
 
 def _baseline_events(before: Any, after: Any) -> list:
     """기준선 — 차수마다 새로 생긴 것 · 상태(승인 요청 → 승인 · 반려 · 요청 취소)가 바뀐 것"""
+    before = before if isinstance(before, list) else []
     if before and not after:
         return [("BASELINE", "기준선 지우기", f"지운 기준선 {len(before)}개")]
     if not isinstance(after, list):
         return []
     out = []
     state = {"draft": "승인 요청", "confirmed": "확정", "rejected": "반려", "withdrawn": "요청 취소"}
-    old = {str(x.get("no")): x for x in (before or []) if isinstance(x, dict)}
+    old = {str(x.get("no")): x for x in before if isinstance(x, dict)}
     for x in (r for r in after if isinstance(r, dict)):
-        was, now = old.get(str(x.get("no"))), x.get("status") or "confirmed"   # 상태가 없는 기준선 = 확정
+        was, now = old.get(str(x.get("no"))), str(x.get("status") or "confirmed")   # 상태가 없는 기준선 = 확정
         if was is None or (was.get("status") or "confirmed") != now:
             out.append(("BASELINE", f"기준선 {x.get('no', '')} {state.get(now, now)}", str(x.get("reason") or "")))
     return out

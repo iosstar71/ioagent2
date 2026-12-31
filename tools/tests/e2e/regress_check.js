@@ -1125,6 +1125,13 @@ module.exports = async () => {
     const st = WBSEngine.getTaskStatus(late, D).label;
     if (hero !== "-" || wrong.length || m.achieveRate !== null || cell.some(v => v !== "-") || st !== "지연") return { hero, wrong: wrong.slice(0, 6), rate: m.achieveRate, cell, st };
   });
+  await T("a board post without a title: an emoji on the 25th letter is not cut in half (the server refused the whole save)", async () => {
+    const was = communicationsData.slice(), old = document.getElementById("commPostContentInput"), el = old || document.body.appendChild(Object.assign(document.createElement("textarea"), { id: "commPostContentInput" }));
+    const t = document.getElementById("commPostTitleInput"); if (t) t.value = "";
+    el.value = "가".repeat(24) + "😀 확인 부탁드립니다"; NoticeCommManager.submitNewCommPost();
+    const title = communicationsData[0].title; communicationsData = was; if (!old) el.remove(); NoticeCommManager.renderCommunications();
+    if (title !== "가".repeat(24) + "...") return { title };
+  });
   await T("a full browser storage: restore points are cut to the newest five instead of failing (quiet write answers false)", async () => {
     const LS = Storage.prototype, real = LS.setItem, fb = AppStore._fallback, B = BackupHistoryManager, snaps = B.snapshots; let tries = 0;
     B.snapshots = [1, 2, 3, 4, 5, 6, 7].map(i => Object.assign({}, snaps[0] || { filename: "x", data: {} }, { id: "Q" + i }));

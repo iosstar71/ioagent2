@@ -82,6 +82,8 @@ function eq(name, got, want) {
   eq("dates: file stamp is 14 digits", /^\d{14}$/.test(D.fileStamp()), true);
   eq("blank: 0 and false are entered values", [undefined, null, "", 0, "0", false, " "].map(v => T.isBlank(v)).join(), "true,true,true,false,false,false,false");
   eq("file size", [500, 2048, 3355443].map(T.fileSize).join(), "500B,2KB,3.2MB");
+  eq("cut: an emoji at the end goes out whole, a short text stays, the tail only when cut", [T.cut("가".repeat(24) + "😀 확인", 25, "..."), T.cut("가😀", 3), T.cut("가나다", 2, "…"), T.cut(null, 5), T.cut("가나", 5, "…")],
+    ["가".repeat(24) + "...", "가😀", "가…", "", "가나"].map((x, i) => i === 2 ? "가나…" : x));
   eq("escape: quotes and tags; an attribute keeps null as text", [vm.runInContext(`escapeHtml("<a href='x'>&\\"")`, ctx), vm.runInContext("escapeHtml(null)", ctx), vm.runInContext("escapeAttr(null)", ctx)],
     ["&lt;a href=&#039;x&#039;&gt;&amp;&quot;", "", "null"]);
 }

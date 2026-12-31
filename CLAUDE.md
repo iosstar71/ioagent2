@@ -84,7 +84,7 @@
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
 | 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js` (중간 시점 자료 + 1년 시나리오 `_act` · `_fut` · `_from`), 시점 자르기 `core/sample-timeline.js` (`SampleTimeline.at` — 착수 · 중간 · 완료), 담긴 경우 `tools/tests/sample_coverage.js` · 제조 샘플 JSON 파일(앱 밖, 1,000줄) `tools/make_mfg_sample.js` → `make_mfg_sample_app.js` |
-| [Workgroup] 서버 소스 자리 | 저장 · 읽기 `store.py` (`Store` · `SaveJob`), 자료 묶음 입출력 · 읽기 캐시 `dataset_io.py`, 멤버 `user_store.py`, 프로젝트 `project_store.py`, 저장할 때 붙이는 값 `row_stamp.py`, 표 만들기 · 예전 DB `schema.py`, 조회용 표 `mirror_writer.py`, 채팅 `chat_store.py`, 서버 전체 설정(TB_META) `meta.py`, app.ini 값은 `settings.config_on` · `config_int` · `config_float` 로만, 오류 답 `handler.send_auth_error` — 다른 파일의 `_` 이름을 부르면 구조 검사 실패, **서버를 고치면 `workgroup/docs/SERVER_CHANGES.md` 에 적고 `python tools/check_server_log.py --mark`** (안 적으면 구조 검사 실패) |
+| [Workgroup] 서버 소스 자리 | 저장 · 읽기 `store.py` (`Store` · `SaveJob`), 자료 묶음 입출력 · 읽기 캐시 `dataset_io.py`, 멤버 `user_store.py`, 프로젝트 `project_store.py`, 저장할 때 붙이는 값 `row_stamp.py`, 표 만들기 · 예전 DB `schema.py`, 조회용 표 `mirror_writer.py`, 채팅 `chat_store.py`, 서버 전체 설정(TB_META) `meta.py`, app.ini 값은 `settings.config_on` · `config_int` · `config_float` 로만, 오류 답 `handler.send_auth_error`, 요청 본문의 길이 · JSON · 모양 확인 `request_body.py`(API 마다 따로 확인하지 않음 — 새 묶음 · 목록 칸은 `SHAPES` 에), 숫자 읽기 `common.to_int` · `to_float` — 다른 파일의 `_` 이름을 부르면 구조 검사 실패, **서버를 고치면 `workgroup/docs/SERVER_CHANGES.md` 에 적고 `python tools/check_server_log.py --mark`** (안 적으면 구조 검사 실패) |
 | [Workgroup] 서버 로그 · 시작 · 중지 | 로그 `workgroup/server/logger.py` (`write_server_log(글, level=)` — 수준은 부르는 곳이 정함), 로그 이름 · 수준 · 줄 모양 · 중지 신호 파일 이름은 `server/admin_shared.py` 한 곳(관리 프로그램이 같은 파일을 읽음), 시작 순서 · 포트 · 중지 `server/main.py` (종료 신호 `_stop_on_signal` — 신호 자리에서 예외를 던지지 않음), 접속 로그 한 줄 `handler.py` `handle_one_request` |
 | [Workgroup] 서버 관리 프로그램 (cmd — 화면판 Streamlit 은 0.9.88 에 없앰) | `workgroup/admin_console/` — cmd `admin_cli.py`, 공통 `services/` (서버 API `ServerApi` · 시작/중지 · app.ini · 로그), 시험 `tests/test_admin_console.py` (조립 폴더에서) |
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
@@ -167,7 +167,7 @@
   | 날짜 사이 일수 · 근무일 수 · 날짜 더하기 · 읽기 | `common/util/day-util.js` (`diff` · `workDays` · `addDays` · `parse`) |
   | 글자로 온 숫자 읽기 | `common/util/num-util.js` |
   | 날짜 글자 만들기(`iso` · `ymd` · `ym`) · 달의 마지막 날 `monthEnd` · 주의 첫날 `weekStart` · 올해 `year` · 파일 이름 시각 `fileStamp` | `common/util/day-util.js` |
-  | 화면에 넣을 글자(`escapeHtml` · `escapeAttr`) · 빈 값 `TextUtil.isBlank`(0 과 구분할 때만) · 파일 크기 `TextUtil.fileSize` | `common/util/text-util.js` |
+  | 화면에 넣을 글자(`escapeHtml` · `escapeAttr`) · 글 앞부분만 자르기 `TextUtil.cut`(이모지를 반으로 자르지 않음) · 빈 값 `TextUtil.isBlank`(0 과 구분할 때만) · 파일 크기 `TextUtil.fileSize` | `common/util/text-util.js` |
   | 기간 → PPT 눈금 · 날짜의 자리 | `ExecDeck.timeScale` (`modules/report/exec-deck.js`) |
   - 화면 파일에서 날짜 글자를 직접 만들거나(`getMonth() + 1` …) `new Date()` 로 오늘을 정하면 구조 검사(UTIL) 실패
   - 기준일 · 달력일/영업일 · 서브시스템 · 차수 같은 조건은 **인자로** 넘긴다. 조건이 다르다고 함수를 새로 만들지 않는다

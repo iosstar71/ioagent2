@@ -240,7 +240,7 @@ var WbsDetail = {
         </div>
         <div class="detail-panel-sec">
           <div class="detail-panel-sec-title">💬 이 Task 소통 글 (${posts.length})</div>
-          ${posts.length ? posts.slice(0, 5).map(c => `<div class="panel-post"><b data-i18n-skip>${escapeHtml(c.author || "")}</b> <span class="muted-text">${escapeHtml(c.date || "")}</span><div data-i18n-skip>${escapeHtml((c.title || c.content || "").slice(0, 80))}</div></div>`).join("")
+          ${posts.length ? posts.slice(0, 5).map(c => `<div class="panel-post"><b data-i18n-skip>${escapeHtml(c.author || "")}</b> <span class="muted-text">${escapeHtml(c.date || "")}</span><div data-i18n-skip>${escapeHtml(TextUtil.cut(c.title || c.content || "", 80))}</div></div>`).join("")
             : '<div class="muted-text">등록된 글이 없습니다.</div>'}
         </div>
       </div>`;

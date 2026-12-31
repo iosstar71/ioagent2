@@ -54,7 +54,7 @@ Object.assign(NoticeCommManager, {
         ${ButtonStandard.del("NoticeCommManager.deleteCommPost", UiEvents.args(String(post.id)), { text: true })}
       ` : "";
 
-      const displayTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${post.content.slice(0, 30)}...` : (post.content.length > 30 ? post.content.slice(0, 30) + "..." : post.content));
+      const displayTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${TextUtil.cut(post.content, 30)}...` : TextUtil.cut(post.content, 30, "..."));
       card.innerHTML = `
         <div class="u-flex u-jc-between u-ai-center u-mb-8">
           <div class="u-flex u-ai-center u-gap-8">
@@ -118,7 +118,7 @@ Object.assign(NoticeCommManager, {
       colPosts.forEach(post => {
         const itemCard = document.createElement("div");
         itemCard.className = "kb-card";
-        const cardTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${post.content.slice(0, 25)}...` : (post.content.length > 25 ? post.content.slice(0, 25) + "..." : post.content));
+        const cardTitle = post.title || (post.taskId ? `[Task #${post.taskId}] ${TextUtil.cut(post.content, 25)}...` : TextUtil.cut(post.content, 25, "..."));
         itemCard.innerHTML = `
           <div class="u-mb-8 u-bdb-1-solid-page u-pb-6">
             <div class="u-flex u-jc-between u-ai-center u-mb-4">

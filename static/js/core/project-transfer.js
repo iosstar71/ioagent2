@@ -178,7 +178,7 @@ var ProjectTransfer = {
     if (!ok) { document.getElementById("dupProjectModal").style.display = "none"; this._dup = null; return d.resolve(null); }
     const act = (document.querySelector('input[name="dupAction"]:checked') || {}).value || "new";
     if (act === "new") {
-      const n = document.getElementById("dupNewName").value.trim().slice(0, 100);
+      const n = TextUtil.cut(document.getElementById("dupNewName").value.trim(), 100);
       if (!n) { document.getElementById("dupErr").textContent = "새 이름을 입력하세요."; return; }
       if (d.taken.some(t => this._norm(t) === this._norm(n))) { document.getElementById("dupErr").textContent = "그 이름의 프로젝트도 이미 있습니다. 다른 이름을 입력하세요."; return; }
       document.getElementById("dupProjectModal").style.display = "none"; this._dup = null;

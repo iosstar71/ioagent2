@@ -543,7 +543,7 @@ VList.render(tbody, channels.map((c, idx) => ({ c, idx })), { key: x => x.c, row
 
     const newPost = {
       _uid: GridPaste.makeUid(), id: RowMerge.newId("COMM"),
-      title: titleVal || (content.length > 25 ? content.slice(0, 25) + "..." : content),
+      title: titleVal || TextUtil.cut(content, 25, "..."),
       channel: channel,
       taskId: task ? task.id : "",
       taskUids: task && task._uid ? [task._uid] : [],   // 번호가 밀려도 같은 Task 를 따라가게 (Metrics.depRelink)

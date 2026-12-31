@@ -113,7 +113,7 @@ Object.assign(MilestoneDeck, {
     return { toc: on.has("toc"), chapters };
   },
   // 파일 이름: 쓸 수 없는 글자 · 이모지는 빼고 빈칸은 _
-  safeName(s) { return String(s || "report").replace(/[\\/:*?"<>|]+/g, " ").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").trim().replace(/\s+/g, "_").slice(0, 80) || "report"; },
+  safeName(s) { return TextUtil.cut(String(s || "report").replace(/[\\/:*?"<>|]+/g, " ").replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\uFE0F]/gu, "").trim().replace(/\s+/g, "_"), 80) || "report"; },
 
   save(typeId, patch) {
     HomeScreenManager.ensureConfig();

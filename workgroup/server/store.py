@@ -341,7 +341,7 @@ class SaveJob:
     def _note_conflict(self, key: str, part: str | None, base: dict, revs: dict) -> None:
         """내가 읽은 뒤 다른 사람이 먼저 저장했으면 적어 둠"""
         now = revs.get(part) or {}
-        if int(base.get(part, 0) or 0) != int(now.get("rev", 0)) and not self.force:
+        if to_int(base.get(part)) != int(now.get("rev", 0)) and not self.force:
             self.conflicts.append({"key": key, "part": part, "by": now.get("by", ""), "at": now.get("at", "")})
 
     def _check_patches(self, key: str, patches: dict, server_parts: dict, ok_parts: dict) -> None:

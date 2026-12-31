@@ -1144,7 +1144,7 @@ td.pm-cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
   align-items: center;
   justify-content: center;
   background: var(--card);
-  border: 1.5px dashed var(--border-strong, var(--slate-400));
+  border: 1.5px dashed var(--slate-400);
 }
 .deck-design[data-design="custom"].active .deck-thumb-custom {
   border-color: var(--primary);

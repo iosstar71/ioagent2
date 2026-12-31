@@ -106,7 +106,7 @@ Object.assign(WeeklyReportManager, {
     if ((rep.nextWeekSummary || "").trim()) sumParts.push("계획");
     if ((rep.issuesNotes || "").trim()) sumParts.push("현안");
     const firstSum = String(rep.currentWeekSummary || rep.nextWeekSummary || rep.issuesNotes || "").trim().split(/\r?\n/)[0] || "";
-    const shortSum = firstSum.length > 36 ? firstSum.slice(0, 36) + "…" : firstSum;
+    const shortSum = TextUtil.cut(firstSum, 36, "…");
     setB("summary", sumParts.length
       ? `${sumParts.join("·")} (${sumParts.length}/3)${shortSum ? ` · <span data-i18n-skip>${escapeHtml(shortSum)}</span>` : ""}`
       : "미작성");
@@ -132,7 +132,7 @@ Object.assign(WeeklyReportManager, {
     const fmtMtg = list => {
       if (!list || !list.length) return "0건";
       const t0 = String(list[0].title || "").trim();
-      const shortT = t0.length > 18 ? t0.slice(0, 18) + "…" : t0;
+      const shortT = TextUtil.cut(t0, 18, "…");
       return list.length === 1 ? `1건 · <span data-i18n-skip>${escapeHtml(shortT)}</span>` : `${list.length}건 · <span data-i18n-skip>${escapeHtml(shortT)}</span> ${I18N.tf("외 {n}", { n: list.length - 1 })}`;
     };
     if (s.curMtgs !== undefined) setB("curMeetings", fmtMtg(s.curMtgs));

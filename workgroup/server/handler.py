@@ -5,7 +5,6 @@ from __future__ import annotations
 import urllib.parse
 import gzip
 import json
-import math
 import pathlib
 import time
 import traceback
@@ -30,7 +29,6 @@ from .settings import (
     CSP_POLICY,
     DEFAULT_PROJECT,
     EXTRA_ALLOWED_ORIGINS,
-    MAX_BODY_BYTES,
     PROJECT_ID_CHARS,
     VERSION,
     config_on,
@@ -48,19 +46,11 @@ from .permission import (
     project_admin,
     require_active,
 )
-from . import audit, backup, file_api, locks, project_reset, snapshots, sso, user_admin
+from . import audit, backup, file_api, locks, project_reset, request_body, snapshots, sso, user_admin
 from .files import FileStore
 from .logger import write_access_log, write_server_log
 from .store import Store
 from .session import LoginThrottle, Sessions, public_user
-
-
-def _finite_number(text: str) -> float:
-    """요청 JSON 의 소수 — 끝없는 값(NaN · Infinity · 1e999)은 거절. 저장하면 표준 JSON 이 아니어서 화면이 그 자료를 읽지 못함"""
-    value = float(text)
-    if not math.isfinite(value):
-        raise ValueError(f"not a finite number: {text}")
-    return value
 
 
 # ---------------------------------------------------------------------------
@@ -304,27 +294,15 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         super().do_HEAD()
 
     def do_POST(self) -> None:
-        length = int(self.headers.get("Content-Length", 0) or 0)
-        if urllib.parse.urlparse(self.path).path == "/api/files/upload":
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/files/upload":
             file_api.upload(self)  # 파일 내용 그대로 받는 요청 (JSON 아님, 크기 제한은 첨부파일 정책)
             return
-        if urllib.parse.urlparse(self.path).path == "/api/admin/backup/upload":
+        if path == "/api/admin/backup/upload":
             backup.upload(self)  # 시스템 백업 zip 그대로 받는 요청
             return
-        if length > MAX_BODY_BYTES:
-            self.send_json(413, {"ok": False, "message": "요청 데이터 크기가 허용 한도(15MB)를 초과했습니다."})
-            return
         try:
-            req = json.loads(
-                self.rfile.read(length).decode("utf-8") if length else "{}",
-                parse_float=_finite_number,
-                parse_constant=_finite_number,
-            )
-        except (OSError, ValueError, RecursionError):  # 끊긴 전송 · JSON 이 아님 · 너무 깊은 JSON
-            self.send_json(400, {"ok": False, "message": "잘못된 JSON 요청 형식입니다."})
-            return
-        path = urllib.parse.urlparse(self.path).path
-        try:
+            req = request_body.read_json(self.headers, self.rfile)
             handler = self.ROUTES.get(path)
             if not handler:
                 self.send_json(404, {"ok": False, "message": "알 수 없는 API 경로입니다."})
@@ -634,6 +612,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         info = self.require_user(req=req)
         require_active(info)
         changes = req.get("changes") or {}
+        request_body.check_changes(changes)
         pid = info["projectId"]
         result = Store.save(info, changes, bool(req.get("force")), pid,
                             guard=lambda cur: locks.save_guard(cur, info, pid, changes, bool(req.get("lockBypass"))))

@@ -278,6 +278,7 @@ UTIL = [
     (re.compile(r"new Date\(\)\.(?:toISOString\(\)\.slice|toTimeString|getFullYear)"), "own idea of now - use DayUtil.today · clock · year · stamp"),
     (re.compile(r"while \([^)]*\.getDay\(\) !== "), "own week start - use DayUtil.weekStart"),
     (re.compile(r"([\w.\[\]]+) === (?:undefined|null) \|\| \1 === (?:undefined|null) \|\| \1 === \"\"|([\w.]+) != null && \2 !== \"\""), "own blank check - use TextUtil.isBlank"),
+    (re.compile(r"\.(?:slice|substring|substr)\(0, \w+\) ?(?:\+ ?|\}|: ?)[\"'`]?(?:…|\.\.\.)|(?:value|content|title|name|text|desc|note|memo)(?:\.trim\(\)|\s*\|\|\s*\"\"\))?\.(?:slice|substring|substr)\(0, \d"), "own cut of a text (an emoji at the end is cut in half) - use TextUtil.cut"),
     (re.compile(r"function (?:escapeHtml|escapeAttr|fmtSize|fileSize)\b"), "a second copy of a common/util function"),
 ]
 

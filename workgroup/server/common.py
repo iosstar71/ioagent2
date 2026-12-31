@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import math
 import re
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -35,9 +36,19 @@ def fit(value: Any, limit: int, label: str) -> str:
 def to_int(value: Any, default: int = 0) -> int:
     """화면 · 파일에서 온 값 → 정수 (숫자가 아니면 default — 한 행의 잘못된 값으로 저장 전체가 멈추지 않게)"""
     try:
-        return int(float(value))
+        number = int(float(value))
     except (TypeError, ValueError, OverflowError):
         return default
+    return number if abs(number) < 2 ** 63 else default   # DB 정수 칸에 들어가지 않는 값
+
+
+def to_float(value: Any) -> float:
+    """숫자로 읽음 — 숫자가 아니거나 끝없는 값(nan · inf)은 0 (저장하면 화면이 그 자료를 읽지 못함)"""
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return number if math.isfinite(number) else 0.0
 
 
 class SecurityError(Exception):

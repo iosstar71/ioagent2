@@ -40,7 +40,7 @@ var AttachManager = {
     post: {
       dataset: "communicationsData", name: "게시물",
       row: ref => (communicationsData || []).find(n => String(n.id) === String(ref)),
-      title: r => `[게시물] ${r.title || String(r.content || "").slice(0, 40)}`,
+      title: r => `[게시물] ${r.title || TextUtil.cut(r.content, 40)}`,
       writable: r => NoticeCommManager.hasCommPermission(r)
     },
     meeting: {

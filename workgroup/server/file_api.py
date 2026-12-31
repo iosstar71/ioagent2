@@ -19,6 +19,7 @@ from . import audit
 from .common import AuthError
 from .files import FileStore, manager_only
 from .permission import require_active
+from .request_body import body_length
 from .settings import FILE_MAX_BYTES
 
 if TYPE_CHECKING:
@@ -36,8 +37,8 @@ def upload(handler: WbsHttpHandler) -> None:
     """파일 올리기 — 본문을 디스크로 바로 흘려 저장 (메모리에 통째로 올리지 않음)"""
     q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
     arg = lambda k: (q.get(k) or [""])[0]  # noqa: E731
-    length = int(handler.headers.get("Content-Length", 0) or 0)
     try:
+        length = body_length(handler.headers)
         user = handler.require_user()
         FileStore.check_owner(arg("ownerType"), arg("ownerId"))
         if length > FILE_MAX_BYTES:

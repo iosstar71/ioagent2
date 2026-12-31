@@ -10,6 +10,8 @@
 var ServerRules = {
   get ACTUAL_FIELDS() { return PERMISSIONS.actualFields; },   // 권한 표 한 곳 (서버 row_stamp 와 같음)
   _list(v) { return Array.isArray(v) ? v : (v && typeof v === "object" ? [v] : []); },
+  // 숫자가 아니거나 끝없는 값은 0 (끝없는 값은 JSON 에 담기지 않음 — 저장하면 빈 값이 됨) = common.to_float
+  _finite(x) { const v = Number(x); return Number.isFinite(v) ? v : 0; },
   _same(a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); },
 
   // 저장 때 붙이는 값: 새 행의 등록자(regBy, 바꿀 수 없음) · WBS 실적을 바꾼 사람 · 시각(aBy · aAt) · 최종 수정(_upd · _updBy)
@@ -60,7 +62,7 @@ var ServerRules = {
       const out = {};
       this._list(rows).forEach(r => {
         const lv = parseInt(r && r.level, 10) || 0;
-        if (r && !r._ref && lv >= 1 && lv <= level) out[String(r.id)] = [String(r.name || ""), checkWeight ? (parseFloat(r.weight) || 0) : 0];
+        if (r && !r._ref && lv >= 1 && lv <= level) out[String(r.id)] = [String(r.name || ""), checkWeight ? this._finite(r.weight) : 0];
       });
       return out;
     };
@@ -79,15 +81,14 @@ var ServerRules = {
 
   clampProgress(key, value) {
     if (key !== "wbsData" || !Array.isArray(value)) return value;
-    const finite = x => { const v = parseFloat(x); return Number.isFinite(v) ? v : 0; };   // 끝없는 값은 JSON 에 담기지 않음 (저장하면 빈 값이 됨)
     value.forEach(t => {
       if (!t || typeof t !== "object") return;
       ["aProg", "pProg"].forEach(f => {
         if (!(f in t)) return;
-        t[f] = Math.min(100, Math.max(0, finite(t[f])));
+        t[f] = Math.min(100, Math.max(0, this._finite(t[f])));
       });
       // 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
-      if ("weight" in t && t.weight !== "" && t.weight !== null && t.weight !== undefined) t.weight = Math.max(0, finite(t.weight));
+      if ("weight" in t && t.weight !== "" && t.weight !== null && t.weight !== undefined) t.weight = Math.max(0, this._finite(t.weight));
     });
     return value;
   },
