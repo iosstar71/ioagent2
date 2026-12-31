@@ -117,7 +117,7 @@ var WbsTemplate = {
     tsel.disabled = !meta;
     const n = sys ? this.existing(sys).length : 0;
     document.getElementById("tplExisting").hidden = !n;
-    document.getElementById("tplExistingCount").textContent = n;
+    document.getElementById("tplExistingCount").textContent = String(n);
     this.onType();
     I18N.translateTree(document.getElementById("templateModal"));
   },

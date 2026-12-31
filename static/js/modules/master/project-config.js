@@ -32,6 +32,7 @@ var ProjectDefaults = {
   }
 };
 window.ProjectDefaults = ProjectDefaults;
+/** @type {Record<string, any>} */
 let projectConfig = ProjectDefaults.config();
 
 // 시스템 타이틀: 화면 왼쪽 위 · 멤버 선택 화면 · 브라우저 탭 이름 — 프로젝트와 무관하게 하나 (Admin > 시스템 설정, 비우면 프로그램 이름)

@@ -226,7 +226,7 @@ var AppBoot = {
     renderDomainChips();
     renderCustomSdlcCards();
     renderStandardDeliverablesMetaTable();
-    StorageManager.updateUsageInfo();
+    StoreAdmin.updateUsageInfo();
     MeetingManager.init();
     BackupHistoryManager.init();
     NoticeCommManager.init();

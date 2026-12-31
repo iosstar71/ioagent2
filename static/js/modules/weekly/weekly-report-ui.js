@@ -211,7 +211,7 @@ Object.assign(WeeklyReportManager, {
     if (!wObj) { body.innerHTML = ""; return; }
     let units = this._unitsOfWeek();
     // 일반 작업자: 담당 서브시스템을 맨 위에 표시
-    if (!Permission.canEditAllSubsystems()) units = units.sort((a, b) => (b.scope === "SYS" && SubsysList.has(own, b.value)) - (a.scope === "SYS" && SubsysList.has(own, a.value)));
+    if (!Permission.canEditAllSubsystems()) units = units.sort((a, b) => Number(b.scope === "SYS" && SubsysList.has(own, b.value)) - Number(a.scope === "SYS" && SubsysList.has(own, a.value)));
     const rows = units.map(sc => ({ sc, r: this._findSaved(wObj, sc.scope, sc.value) }));
     const done = rows.filter(x => x.r).length;
     if (summary) summary.textContent = `작성 ${done} / ${rows.length} 단위`;

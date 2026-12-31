@@ -414,6 +414,7 @@ var AuthManager = {
 
     // 작업할 프로젝트: 관리자 외에는 필수 (권한 인증 창에서는 지금 프로젝트)
     const project = this.loginProject();
+    /** @type {{ ok: boolean, user?: any, message?: string, noCount?: boolean, mustChange?: boolean }} */
     let result;
     if (idOnly) {
       const u = ProjectContext.findAny(empNo) || this.findUser(empNo);
@@ -617,8 +618,8 @@ var AuthManager = {
     if (this._innerActivate) return;
     this._innerActivate = activateTab;
     const self = this;
-    activateTab = function (tabId) { return self._guardedActivate(tabId); };
-    switchTab = function (tabId) {
+    /** @type {any} */ (window).activateTab = function (tabId) { return self._guardedActivate(tabId); };
+    /** @type {any} */ (window).switchTab = function (tabId) {
       if (self.TAB_POLICY[tabId]) {
         const pane = document.getElementById(tabId);
         if (pane && pane.classList.contains("active") && self.canAccessTab(self.getCurrentRole(), tabId)) return;

@@ -59,10 +59,10 @@ var BaselineUI = {
   // 다른 사람이 체크아웃한 서브시스템이 있으면 막음 — 그 서브시스템의 Task 만 기준선 없이 저장돼 기준선 계획 · 실적 % 가 틀리게 됨
   async confirm() {
     if (!this.canEdit()) return;
-    if (typeof LockManager === "object" && LockManager.active()) {   // debt-ok: Workgroup 에만 있는 체크아웃 (브라우저에도 LockManager 함수가 있어 object 로 확인)
-      await LockManager.refresh(true);
-      const held = [...new Set(wbsData.map(t => t.system))].filter(s => LockManager.byOther(s));
-      if (held.length) return showToast(I18N.tf("⛔ 다른 사람이 체크아웃 중인 서브시스템이 있어 기준선을 확정할 수 없습니다: {s} — 체크인한 뒤 다시 누르세요.", { s: held.map(x => `${x}(${LockManager.who(LockManager.holder(x))})`).join(", ") }), "warning");
+    if (typeof CheckoutLock === "object" && CheckoutLock.active()) {   // debt-ok: Workgroup 에만 있는 체크아웃
+      await CheckoutLock.refresh(true);
+      const held = [...new Set(wbsData.map(t => t.system))].filter(s => CheckoutLock.byOther(s));
+      if (held.length) return showToast(I18N.tf("⛔ 다른 사람이 체크아웃 중인 서브시스템이 있어 기준선을 확정할 수 없습니다: {s} — 체크인한 뒤 다시 누르세요.", { s: held.map(x => `${x}(${CheckoutLock.who(CheckoutLock.holder(x))})`).join(", ") }), "warning");
     }
     this._confirm();
   },

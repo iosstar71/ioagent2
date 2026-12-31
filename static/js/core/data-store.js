@@ -391,9 +391,9 @@ var SyncManager = {
     } finally {
       this._busy = false;
     }
-    if (res.locked && typeof LockManager === "object") {
+    if (res.locked && typeof CheckoutLock === "object") {
       this.setStatus("저장 안 됨 (체크아웃)", "warn");
-      return LockManager.onBlocked(changes, res.locked, opts);
+      return CheckoutLock.onBlocked(changes, res.locked, opts);
     }
     if (res.conflict) {
       // 먼저 행 단위로 자동 합치기 — 같은 행 · 같은 칸을 둘 다 바꾼 경우에만 고르게 함
@@ -418,7 +418,7 @@ var SyncManager = {
     else this.afterDataApplied(savedKeys, false, res.revs);
     const failed = await this._written(res.written, Object.keys(changes), changes);
     if (failed) return failed;
-    if (typeof LockManager === "object" && LockManager.active()) LockManager.afterSave();
+    if (typeof CheckoutLock === "object" && CheckoutLock.active()) CheckoutLock.afterSave();
     if (res.blocked && res.blocked.length) {
       showToast(`⛔ 서버 권한 검증: ${res.blocked.join(", ")} 변경은 저장되지 않았습니다.`);
     }
@@ -708,7 +708,7 @@ var SyncManager = {
       this.setBaseline(DataRegistry.KEYS, {});
       return res;
     }
-    if (typeof LockManager === "object" && LockManager.restoreHeld) LockManager.restoreHeld();   // [Workgroup] 체크아웃 중 보류한 변경 다시 올림
+    if (typeof CheckoutLock === "object" && CheckoutLock.restoreHeld) CheckoutLock.restoreHeld();   // [Workgroup] 체크아웃 중 보류한 변경 다시 올림
     return { ok: true };
   },
 

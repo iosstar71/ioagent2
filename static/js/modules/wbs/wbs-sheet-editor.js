@@ -149,6 +149,7 @@ var WbsSheetEditor = (function () {
     _put(r, key, raw) {
       const col = COLS.find(c => c.key === key);
       if (!col || key === "id" || (key === "system" && this._scope !== "ALL")) return false;
+      /** @type {any} */
       let v = String(raw === undefined || raw === null ? "" : raw).trim();
       if (col.type === "level") {
         const n = WbsCols.level(v);

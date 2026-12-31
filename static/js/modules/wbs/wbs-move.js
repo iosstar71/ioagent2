@@ -72,7 +72,7 @@ var WbsMove = {
     if (err) return showToast("⚠️ " + err, "warning");
     if (wbsRowBlocked(row) || wbsUpperBlocked(Math.min(row.level, parent.level + 1))) return;
     const next = wbsData.map(t => ({ t, level: t.level, system: t.system })), pi = wbsData.indexOf(parent);
-    if (getSubtreeEndIndex(pi) === pi + 1) next.splice(pi + 1, 0, { level: parent.level + 1, system: parent.system });   // 하위가 없던 부모가 상위 Task 가 됨
+    if (getSubtreeEndIndex(pi) === pi + 1) next.splice(pi + 1, 0, { t: undefined, level: parent.level + 1, system: parent.system });   // 하위가 없던 부모가 상위 Task 가 됨
     wbsAskActualLost(next, () => this._moveNow(row, parent, pos));
   },
   _moveNow(row, parent, pos) {

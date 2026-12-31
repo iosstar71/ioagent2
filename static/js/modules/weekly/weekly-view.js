@@ -381,7 +381,7 @@ var WeeklyView = {
     document.body.appendChild(host);
     try {
       DashboardChart.renderSCurve("wvScurveDoc", wbsData, refDate, WeekFmt.wsd(), scopeSys || "ALL");
-      const c = document.getElementById("wvScurveDoc");
+      const c = /** @type {HTMLCanvasElement} */ (document.getElementById("wvScurveDoc"));
       return { data: c.toDataURL("image/png"), w: c.width, h: c.height };
     } catch (e) { console.warn("[WeeklyView] S-curve image", e); return null; }
     finally { host.remove(); }
@@ -400,6 +400,7 @@ var WeeklyView = {
       // 날짜 범위는 Word 칸에서 날짜 중간이 꺾이지 않게 「시작일 / ~ 종료일」 두 줄로
       rows: rows.map(r => cols.map(c => { const v = c[1](r); return v === undefined || v === null ? "" : String(v).replace(/^(\d{4}-\d{2}-\d{2}) ~ (\d{4}-\d{2}-\d{2})$/, "$1\n~ $2"); })), empty });
     const narr = this._narrRep(d);
+    /** @type {any[]} */
     const sections = [
       { title: I18N.t("핵심 숫자"), info: this._kpiData(d).map(k => [k.t, `${k.v}  (${k.sub})`]) },
       { title: I18N.t("공정 S-커브 (계획 대비 실적)"), image: this._scurvePng(p.refDate, "ALL") },
@@ -434,7 +435,7 @@ var WeeklyView = {
     const model = { projName: p.name, weekLabel: p.weekLabel, scopeLabel: I18N.t("전체 서브시스템"), docNo: this._col.docNo, author: p.author,
       basis: I18N.tf("보고 기간 {a} ~ {b} · 기준일 {r}", { a: p.startDate, b: p.endDate, r: p.refDate }), sections };
     const name = this._col.fileName.replace(/\.html?$/i, "") + ".docx";
-    ExcelSync._triggerDownload(WeeklyExport.toDocxBlob(model, true), name);
+    ExcelSync._triggerDownload(WeeklyExport.toDocxBlob(model), name);
     showToast(I18N.tf("📄 [워드 다운로드] {f} — 주간보고 보기와 같은 내용입니다.", { f: name }));
   },
 

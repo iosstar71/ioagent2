@@ -245,7 +245,7 @@ var LocalBackend = {
           const before = g.rd.has(k) ? g.rd.get(k) : DataRegistry.get(k);
           // ⑥ 합치기 ⑦ 변경 이력 (VOC · 요구사항의 바뀌기 전 행)
           const merged = ServerRules.clampProgress(k, Partition.merge(k, before, ok));
-          if (History.KEYS.indexOf(k) !== -1) hist = hist.concat(History.changes(k, Array.isArray(before) ? before : [], Array.isArray(merged) ? merged : [], now, String(user.name || user.empNo || "")));
+          if (ChangeHistory.KEYS.indexOf(k) !== -1) hist = hist.concat(ChangeHistory.changes(k, Array.isArray(before) ? before : [], Array.isArray(merged) ? merged : [], now, String(user.name || user.empNo || "")));
           g.out[k] = { value: merged, parts: Object.keys(ok) };
           g.revs[k] = g.revs[k] || {};
           Object.keys(ok).forEach(p => {
@@ -641,7 +641,7 @@ var ServerBackend = {
   async load(keys) {
     const res = await this.request("/api/db/load", { keys: keys || null });
     if (!res.ok) return { ok: false, error: res.message || "DB 조회 실패", network: res.network, authRequired: res.authRequired };
-    if (res.locks && typeof LockManager === "object" && LockManager.update) LockManager.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
+    if (res.locks && typeof CheckoutLock === "object" && CheckoutLock.update) CheckoutLock.update(res.locks);   // [Workgroup] 체크아웃 현황을 함께 받음
     return { ok: true, data: res.data || {}, revs: res.revs || {} };
   },
   // 프로젝트 약속
@@ -756,7 +756,7 @@ var ServerBackend = {
 
   async save(changes, force, who, opts = {}) {
     const res = await this.request("/api/db/save", { changes, force: !!force, lockBypass: !!opts.lockBypass }, "POST", 20000);
-    if (res.locks && typeof LockManager === "object" && LockManager.update) LockManager.update(res.locks);
+    if (res.locks && typeof CheckoutLock === "object" && CheckoutLock.update) CheckoutLock.update(res.locks);
     // [Workgroup] 체크아웃 잠금으로 막힘 — 아무것도 저장되지 않음
     if (res.httpStatus === 423 || res.locked) return { ok: false, locked: res.locked || [] };
     if (res.httpStatus === 409 || res.conflict) return { ok: false, conflict: true, conflicts: res.conflicts || [] };

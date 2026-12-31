@@ -92,7 +92,7 @@ function eq(name, got, want) {
   const reg = fs.readFileSync(path.join(ROOT, "static/js/core/data-registry.js"), "utf8");
   vm.runInContext(/var SubsysList = \{[\s\S]*?\n\};/.exec(reg)[0] + ";" + ["../common/util/text-util.js", "datasets.js", "permissions.js", "server-rules.js", "history.js", "approvals.js"].map(f => fs.readFileSync(path.join(ROOT, "static/js/core", f), "utf8")).join(";\n")
     + ";" + /var Permission = \{[\s\S]*?\n\};/.exec(reg)[0] + ";this.P = Permission; this.DataRegistry = { DEFS: DATASETS }; this.AuthManager = { getCurrentUser: () => this.U, normalizeRole: r => r };"
-    + "this.S = ServerRules; this.H = History; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
+    + "this.S = ServerRules; this.H = ChangeHistory; this.L = SubsysList; this.Partition = { split: (k, rows) => new Map(rows.map(r => [String(r[DATASETS[k].part] == null ? \"\" : r[DATASETS[k].part]), true])) };", ctx);
   const C = JSON.parse(fs.readFileSync(path.join(ROOT, "workgroup/tools/tests/fixtures/shared_rules_cases.json"), "utf8")).cases;
   const run = (fn, a) => {
     switch (fn) {
@@ -199,26 +199,26 @@ function eq(name, got, want) {
   eq("merge: I edited a row others deleted → clash", RM.merge("wbsData", base, m3, s2).clashes, ["1.2"]);
 }
 
-// ---- 변경 이력 (History) — 주간보고 스냅샷은 목록 대신 시각만, 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 ----
+// ---- 변경 이력 (ChangeHistory) — 주간보고 스냅샷은 목록 대신 시각만, 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 ----
 {
   const ctx = load({});
-  vm.runInContext(JS("common/util/text-util.js") + JS("core/datasets.js") + ";" + JS("core/history.js") + ";this.History = History;", ctx, { filename: "history.js" });
-  const H = ctx.History;
+  vm.runInContext(JS("common/util/text-util.js") + JS("core/datasets.js") + ";" + JS("core/history.js") + ";this.ChangeHistory = ChangeHistory;", ctx, { filename: "history.js" });
+  const H = ctx.ChangeHistory;
   ctx.historyData = [];
   const T1 = "2027-03-01 10:00:00", T2 = "2027-03-08 10:00:00";
   const v1 = { _uid: "a", id: "VOC-1", system: "S", status: "진행", _upd: "x" }, v2 = { _uid: "b", id: "VOC-2", system: "S", status: "진행전" };
   // T1 저장: VOC-1 상태 완료, VOC-2 지움, VOC-3 새로
   const now1 = [Object.assign({}, v1, { status: "완료", _upd: "y" }), { _uid: "c", id: "VOC-3", system: "S", status: "진행전" }];
   const e1 = H.changes("vocData", [v1, v2], now1, T1, "pm");
-  eq("History.changes: changed · deleted rows keep the old value, new row marked absent before", e1.map(e => [e.u, e.until, e.row && e.row.status]).sort(), [["a", T1, "진행"], ["b", T1, "진행전"], ["c", T1, null]]);
-  eq("History.changes: a row saved without _uid and opened with _uid is the same row (matched by ID, auto fields ignored)",
+  eq("ChangeHistory.changes: changed · deleted rows keep the old value, new row marked absent before", e1.map(e => [e.u, e.until, e.row && e.row.status]).sort(), [["a", T1, "진행"], ["b", T1, "진행전"], ["c", T1, null]]);
+  eq("ChangeHistory.changes: a row saved without _uid and opened with _uid is the same row (matched by ID, auto fields ignored)",
     H.changes("vocData", [{ id: "VOC-9", system: "S", status: "진행" }], [{ _uid: "z", id: "VOC-9", system: "S", status: "진행" }], T1, "pm").length, 0);
-  eq("History.changes: stamp-only change (_upd) is not a change", H.changes("vocData", [v1], [Object.assign({}, v1, { _upd: "z" })], T1, "pm").length, 0);
+  eq("ChangeHistory.changes: stamp-only change (_upd) is not a change", H.changes("vocData", [v1], [Object.assign({}, v1, { _upd: "z" })], T1, "pm").length, 0);
   ctx.historyData = e1;
   const at = t => H.rowsAt("vocData", t, now1).map(r => r.id + ":" + r.status).sort();
-  eq("History.rowsAt: before the change = old rows (deleted one back, new one absent)", at("2027-02-01 00:00:00"), ["VOC-1:진행", "VOC-2:진행전"]);
-  eq("History.rowsAt: after the change = current rows", at(T2), ["VOC-1:완료", "VOC-3:진행전"]);
-  eq("History.after: next second", [H.after("2027-03-01 23:59:59"), H.after("x")], ["2027-03-02 00:00:00", "x~"]);
+  eq("ChangeHistory.rowsAt: before the change = old rows (deleted one back, new one absent)", at("2027-02-01 00:00:00"), ["VOC-1:진행", "VOC-2:진행전"]);
+  eq("ChangeHistory.rowsAt: after the change = current rows", at(T2), ["VOC-1:완료", "VOC-3:진행전"]);
+  eq("ChangeHistory.after: next second", [H.after("2027-03-01 23:59:59"), H.after("x")], ["2027-03-02 00:00:00", "x~"]);
 }
 
 // ---- Metrics ----

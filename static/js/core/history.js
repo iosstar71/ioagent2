@@ -1,12 +1,12 @@
 // =============================================================================
-// 변경 이력 (History) — VOC · 요구사항 · 결함 · 패치가 바뀔 때마다 「바뀌기 전 행」을 남김 (historyData)
+// 변경 이력 (ChangeHistory) — VOC · 요구사항 · 결함 · 패치가 바뀔 때마다 「바뀌기 전 행」을 남김 (historyData)
 //  - 주간보고 작성 완료 스냅샷에 목록을 통째로 넣지 않고 작성 완료 시각(takenAt)만 둠 →
 //    보고서를 볼 때 그 시각의 목록을 이력 + 지금 자료로 다시 만듦 (rowsAt). 크기는 주 수가 아니라 실제로 바뀐 횟수만큼
 //  - 이력 한 줄 { k: 자료 묶음, u: 행 열쇠(_uid), system, until: 이 시각 전까지 이 값, by, row: 그때의 행 | null(아직 없던 행) }
 //  - 기록하는 곳은 [저장] 한 곳: SimpleL 은 화면(SyncManager.save → capture), Workgroup 은 서버(server/history.py) — 고치는 경로가 많아도 빠지지 않게
 //  - 지금 행만 있고 이력이 없으면 지금 값이 그 시각의 값 (그 뒤로 바뀐 적이 없음)
 // =============================================================================
-var History = {
+var ChangeHistory = {
   KEYS: DataSets.keys("history"),
   list() { return typeof historyData !== "undefined" && Array.isArray(historyData) ? historyData : []; },
   keyOf(r) { return String((r && (r._uid || r.id)) || ""); },
@@ -64,4 +64,4 @@ var History = {
     return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6] + 1)).toISOString().slice(0, 19).replace("T", " ");   // 적힌 글자에 1초만 더함 (시간대와 무관)
   }
 };
-window.History = History;
+window.ChangeHistory = ChangeHistory;

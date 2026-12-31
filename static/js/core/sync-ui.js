@@ -67,7 +67,7 @@ var SyncUI = {
     }
     // [Workgroup] 메뉴 배지는 자료가 바뀔 때만 갱신 (예전 2초 주기 갱신 없앰)
     if (document.getElementById("gNav")) MenuBadges.refresh();
-    if (typeof LockManager === "object") LockManager.renderBadge();   // Workgroup 체크아웃 (브라우저에도 LockManager 함수가 있어 object 로 확인)
+    if (typeof CheckoutLock === "object") CheckoutLock.renderBadge();   // Workgroup 체크아웃
   },
 
   // 범용 선택 모달 → Promise<choiceId>

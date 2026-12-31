@@ -14,6 +14,7 @@ var ReportData = {
   // opts.strict: 그 주차가 없으면 null (PPT) — 아니면 마지막 주차 · 기준일로 채움
   week(weekNum, opts = {}) {
     const Wm = WeeklyReportManager, weeks = Wm.getAllWeeks() || [], wn = this.weekNum(weekNum), rep = DayUtil.rep();
+    /** @type {any} */
     let wObj = weeks.find(w => w.weekNum === wn);
     if (!wObj && opts.strict) return null;
     wObj = wObj || weeks[weeks.length - 1] || { weekNum: wn, startDate: rep, endDate: rep, fullLabel: I18N.tf("{n}주차", { n: wn }) };

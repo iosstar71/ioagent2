@@ -203,6 +203,7 @@ var SaveFolder = {
   // projects/ 의 프로젝트 파일 → [{ name, mtime, pid, pname, code, meta }] (최근 것 먼저). 받은 · 보낼 파일은 skipped 로
   async list(ws, t) {
     ws = ws || await this.ws();
+    /** @type {any[] & { skipped?: string[], unread?: string[] }} */
     const out = [];
     out.skipped = [];
     out.unread = [];   // JSON 이 깨졌거나 프로젝트 파일이 아닌 것

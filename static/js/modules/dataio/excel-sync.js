@@ -216,7 +216,9 @@ const ExcelSync = {
     return (crc ^ 0xffffffff) >>> 0;
   },
 
-  _triggerDownload(blob, filename) {
+  // opts.logged: 서버가 이미 허가 · 기록한 파일 (Workgroup 다운로드 제한 — download-guard.js 가 봄)
+  /** @param {Blob} blob @param {string} filename @param {{ logged?: boolean }} [opts] */
+  _triggerDownload(blob, filename, opts) {
     // 윈도우 파일명 금지문자 치환 및 다운로드 안정화
     const safeName = String(filename || "download").replace(/[\\/:*?"<>|\r\n\t]+/g, "_").replace(/\s+/g, " ").trim() || "download";
     // [Local] 자료 파일을 PC 에 받은 때를 기억 (백업 알림용)

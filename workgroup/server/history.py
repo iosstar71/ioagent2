@@ -19,7 +19,7 @@ def _key(row: Any) -> str:
     return str((row.get("_uid") or row.get("id") or "") if isinstance(row, dict) else "")
 
 
-AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
+AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 ChangeHistory.AUTO 와 같은 목록)
 
 
 def compare_text(row: dict) -> str:
@@ -28,7 +28,7 @@ def compare_text(row: dict) -> str:
 
 def changes(key: str, old_rows: Any, new_rows: Any, at: str, by: str) -> list:
     """이전 행 목록과 새 행 목록을 비교 → 바뀐 행 · 지운 행(바뀌기 전 값) · 새 행(row None) 이력 줄.
-    같은 행 = 고유 키(_uid), 한쪽에 없으면 ID (화면 History.changes 와 같은 규칙)"""
+    같은 행 = 고유 키(_uid), 한쪽에 없으면 ID (화면 ChangeHistory.changes 와 같은 규칙)"""
     out = []
     old_rows = [r for r in (old_rows or []) if isinstance(r, dict)]
     by_uid = {str(r["_uid"]): r for r in old_rows if r.get("_uid")}

@@ -11,7 +11,7 @@ Object.assign(ExecDeck.SLIDES, {
       //  달 열은 프로젝트 기간 전부 (18개월이 넘으면 기준 월 둘레 18개월), 글자를 줄여 가로로 모두 보임
       const { all: allM, mon } = StaffList.monthsAround(ref, 18);
       const X0 = 0.36, FIX = [["서브시스템", 0.85], ["이름", 1.05], ["역할", 0.75], ["구분", 0.45]], TOTW = 0.62;
-      const mw = (W - 0.72 - FIX.reduce((a, c) => a + c[1], 0) - TOTW) / Math.max(1, mon.length);
+      const mw = (W - 0.72 - FIX.reduce((a, c) => a + Number(c[1]), 0) - TOTW) / Math.max(1, mon.length);
       const FS = mon.length > 14 ? 5.5 : 6.5, TO = { pad: 0.02, tight: true };
       // 행 높이는 보는 프로그램(PowerPoint · 한컴 · LibreOffice)이 실제로 그리는 높이에 맞춤 — 작게 적으면 프로그램이 늘려 그려 표가 장 아래로 넘침
       const RH = Math.max(0.25, ExecDeck.rowMin(FS, TO) + 0.05), HH = 0.28;
@@ -90,7 +90,7 @@ Object.assign(ExecDeck.SLIDES, {
       const domOrder = [];
       rows.forEach(r => { const d = r[0] || "공통"; if (domOrder.indexOf(d) === -1) domOrder.push(d); });
       const cols = [["서브시스템", 1.30, "l"], ["담당", 0.80], ["계획", 0.65], ["실적", 0.65], ["달성률", 0.65], ["상태", 0.60], ["지연", 0.50], ["금주 요약", 0, "l"], ["주요 현안", 2.60, "l"]];
-      cols[7][1] = W - 0.72 - cols.reduce((a, col) => a + col[1], 0);
+      cols[7][1] = W - 0.72 - cols.reduce((a, col) => a + Number(col[1]), 0);
       const tRows = [];
       let nDel = 0, nWarn = 0;
       domOrder.forEach(d => {

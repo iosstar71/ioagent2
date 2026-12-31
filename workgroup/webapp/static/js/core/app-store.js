@@ -3,7 +3,7 @@
 // Standalone 판의 AppStore(IndexedDB)와 같은 이름 · 같은 쓰는 법을 localStorage 로 제공한다
 // (공통 화면 코드가 AppStore 를 그대로 쓸 수 있게).
 // =============================================================================
-var AppStore = {
+/** @type {any} */ (window).AppStore = {
   ready() { return Promise.resolve(); },
   getItem(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
   // 못 쓰면 false + 알림 (quiet: 부른 쪽이 줄여서 다시 씀)
@@ -24,4 +24,3 @@ var AppStore = {
   reload() { location.reload(); },
   usageBytes() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += (k.length + (localStorage.getItem(k) || "").length) * 2; } } catch (e) {} return n; }
 };
-window.AppStore = AppStore;

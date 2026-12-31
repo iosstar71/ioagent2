@@ -195,7 +195,9 @@ var MeetingTemplate = {
     let st = dec.decode(files["xl/styles.xml"]);
     const xfBlock = /<cellXfs\b[^>]*>([\s\S]*?)<\/cellXfs>/.exec(st), bdBlock = /<borders\b[^>]*>([\s\S]*?)<\/borders>/.exec(st);
     if (!xfBlock || !bdBlock) return bytes;
+    /** @type {string[]} */
     const xfs = xfBlock[1].match(/<xf\b[^>]*?(?:\/>|>[\s\S]*?<\/xf>)/g) || [];
+    /** @type {string[]} */
     const bds = bdBlock[1].match(/<border\b[^>]*?(?:\/>|>[\s\S]*?<\/border>)/g) || [];
     const bdOf = s => bds[+((/borderId="(\d+)"/.exec(xfs[s] || "") || [])[1] || 0)] || "";
     const strong = (b, side) => new RegExp(`<${side} style=.(?:medium|thick|double)`).test(b);

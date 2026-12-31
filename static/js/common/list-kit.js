@@ -9,11 +9,12 @@
 //  행 그리기는 공통 목록 엔진 VList (줄이 많으면 보이는 부분만)
 // =============================================================================
 var ListKit = {
+  /** @returns {any} */
   obj(key) { return window[LISTS[key].obj] || null; },
   // "Metrics.REQ_TYPES" 같은 이름 → 값 (점 없는 전역 함수 이름이면 불러서 — getActiveDeliverableRounds)
   ref(v) {
     if (typeof v !== "string") return v;
-    let cur = window;
+    let cur = /** @type {any} */ (window);
     for (const p of v.split(".")) { if (cur == null) return undefined; cur = cur[p]; }
     return typeof cur === "function" && v.indexOf(".") === -1 ? cur() : cur;
   },
@@ -401,6 +402,7 @@ var ListKit = {
     const id = String(raw.id || "").trim(), title = String(raw[d.title] || "").trim();
     if (!id && !title) return null;
     this.cols(key, "excel").forEach(c => {
+      /** @type {any} */
       let v = raw[c.k] == null ? "" : String(raw[c.k]).trim();
       if (c.type === "date") v = ExcelSync.normalizeDate(v);
       else if (c.type === "targets" || c.type === "systems") v = v ? v.split(/[,;/·]+/).map(x => x.trim()).filter(Boolean) : [];

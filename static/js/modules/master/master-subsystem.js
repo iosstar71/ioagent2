@@ -410,9 +410,9 @@ var SubsysMeta = {
   },
   async _removeAll(meta, name) {
     // [Workgroup] WBS · 요구사항 · 산출물은 체크아웃한 사람만 바꿈 — 다른 사람이 쓰는 중이면 지우지 않음
-    if (typeof LockManager === "object" && LockManager.active()) {
-      if (LockManager.byOther(name)) return showToast(I18N.tf("🔒 [{s}] 를 {w} 님이 체크아웃 중이라 지울 수 없습니다.", { s: name, w: LockManager.who(LockManager.holder(name)) }), "warning");
-      if (!LockManager.mine(name) && !(await LockManager.checkout([name], { reload: false, quiet: true, snapshot: false }))) return showToast(I18N.tf("⛔ [{s}] 를 체크아웃하지 못해 지우지 않았습니다.", { s: name }), "warning");
+    if (typeof CheckoutLock === "object" && CheckoutLock.active()) {
+      if (CheckoutLock.byOther(name)) return showToast(I18N.tf("🔒 [{s}] 를 {w} 님이 체크아웃 중이라 지울 수 없습니다.", { s: name, w: CheckoutLock.who(CheckoutLock.holder(name)) }), "warning");
+      if (!CheckoutLock.mine(name) && !(await CheckoutLock.checkout([name], { reload: false, quiet: true, snapshot: false }))) return showToast(I18N.tf("⛔ [{s}] 를 체크아웃하지 못해 지우지 않았습니다.", { s: name }), "warning");
     }
     BackupHistoryManager.createBackupSnapshot(`서브시스템삭제직전(${name})`, "ALL", false);   // i18n-ok: 복원 지점 이름(자료)
     const gone = SubsysData.purge(name, {

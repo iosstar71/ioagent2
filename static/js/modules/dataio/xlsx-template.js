@@ -97,6 +97,7 @@ var XlsxTemplate = (function () {
   }
 
   function tokenize(s) {
+    /** @type {any[]} */
     const out = [];
     let i = 0;
     while (i < s.length) {

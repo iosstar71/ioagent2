@@ -21,9 +21,9 @@ var MergeTable = {
 
   item(k) { return this.ITEMS.find(i => i.k === k); },
   // [Workgroup] 체크아웃 중이면 올리기를 막음 (SimpleL 은 체크아웃이 없어 담당 서브시스템 배정으로 대신)
-  _lockOn() { return typeof LockManager === "object" && LockManager.active(); },
+  _lockOn() { return typeof CheckoutLock === "object" && CheckoutLock.active(); },
   // 지금 이 서브시스템을 바꿀 수 있나 (체크아웃을 쓰는 판은 내가 체크아웃한 곳만)
-  holds(sys) { return !this._lockOn() || LockManager.mine(sys); },
+  holds(sys) { return !this._lockOn() || CheckoutLock.mine(sys); },
   // [SimpleL] 항목 표 없이 단위만 고름: "sys" = 고른 서브시스템의 작업 자료 전부 · "prj" = 프로젝트 전체 (모든 자료)
   _unit: "sys",
   _simple() { return !document.getElementById("mtBody"); },
@@ -54,8 +54,8 @@ var MergeTable = {
     const notMine = list.filter(x => !Permission.canWriteSubsystem(x));
     if (notMine.length) return { ok: false, why: `${notMine.join(", ")} 는 담당 서브시스템이 아님` };
     // [Workgroup] 다른 사람이 체크아웃한 서브시스템은 올릴 수 없음
-    const held = this.WORK.includes(k) && this._lockOn() ? list.find(x => LockManager.byOther(x)) : null;
-    if (held) return { ok: false, why: `${LockManager.who(LockManager.holder(held))} 님이 체크아웃(편집 중)` };
+    const held = this.WORK.includes(k) && this._lockOn() ? list.find(x => CheckoutLock.byOther(x)) : null;
+    if (held) return { ok: false, why: `${CheckoutLock.who(CheckoutLock.holder(held))} 님이 체크아웃(편집 중)` };
     return { ok: true };
   },
 
@@ -247,7 +247,7 @@ var MergeTable = {
     // [Workgroup] 전체 범위: 다른 사람이 체크아웃한 서브시스템 행은 빼고, 나머지는 서브시스템별로 바꿈
     let lockedOut = [];
     if (this.WORK.includes(k) && sc === "ALL" && this._lockOn()) {
-      lockedOut = [...new Set(apply.map(r => this._sysOf(r)))].filter(x => LockManager.byOther(x));
+      lockedOut = [...new Set(apply.map(r => this._sysOf(r)))].filter(x => CheckoutLock.byOther(x));
       if (lockedOut.length) {
         const before = apply.length;
         apply = apply.filter(r => !lockedOut.includes(this._sysOf(r)));
@@ -376,8 +376,8 @@ var MergeTable = {
       picks.filter(p => this.WORK.includes(p.k)).forEach(p => {
         if (p.scope !== "ALL") SubsysList.parse(p.scope).forEach(x => touched.add(x)); else p.rows.forEach(r => touched.add(this._sysOf(r)));
       });
-      const need = [...touched].filter(x => x && !LockManager.mine(x) && !LockManager.byOther(x));
-      if (need.length && !(await LockManager.checkout(need, { reload: false, quiet: true, snapshot: false }))) {
+      const need = [...touched].filter(x => x && !CheckoutLock.mine(x) && !CheckoutLock.byOther(x));
+      if (need.length && !(await CheckoutLock.checkout(need, { reload: false, quiet: true, snapshot: false }))) {
         return showToast("⛔ 체크아웃하지 못한 서브시스템이 있어 반영하지 않았습니다. [🔐 체크아웃 현황]을 확인하세요.");
       }
       if (need.length) showToast(`📝 ${need.join(", ")} 체크아웃했습니다. 반영 뒤 [💾 저장] 또는 [✅ 체크인]하세요.`);

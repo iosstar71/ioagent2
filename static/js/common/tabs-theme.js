@@ -72,7 +72,7 @@ var ScreenRender = {
       onDomainFilterChanged("mergeSourceDomainSelect", "mergeSourceSubsysSelect");
       onDomainFilterChanged("mergeTargetDomainSelect", "mergeTargetSubsysSelect");
       BackupHistoryManager.renderBackupHistoryTable();
-      if (StorageManager.updateUsageInfo) StorageManager.updateUsageInfo();
+      if (StoreAdmin.updateUsageInfo) StoreAdmin.updateUsageInfo();
     },
     "tab-master": () => {
       renderProjectTitles();
@@ -92,7 +92,7 @@ var ScreenRender = {
     "tab-config": () => {
       SystemTitle.fill();
       SignupSetting.fill();
-      StorageManager.updateUsageInfo();
+      StoreAdmin.updateUsageInfo();
       DbConnector.renderConfigForm();
       HomeScreenManager.syncConfigUi();
       NoticeCommManager.renderSettingsChannelTable();

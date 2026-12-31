@@ -2,7 +2,7 @@
 // =========================================================================
 // 저장소 관리자: 백업/복원, 샘플 복원, 초기화 (저장은 SyncManager 로 일원화)
 // =========================================================================
-var StorageManager = {
+var StoreAdmin = {
   // 기존 화면 버튼 호환: 즉시 저장
   saveAll(showAlert = false) {
     return SyncManager.save(null, { notify: showAlert, forceFile: true });

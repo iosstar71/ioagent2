@@ -66,6 +66,7 @@ var WbsSheetCols = {
   // 엑셀에서 복사한 머리글 → 목록. 위쪽 제목 줄이 섞여 있어도 가장 많이 맞는 줄을 씀. 두 칸도 못 찾으면 null
   fromHeader(matrix, now) {
     const cols = this.cols(now.filter(x => x.k));
+    /** @type {any} */
     let best = null;
     matrix.slice(0, 5).forEach(row => {
       const idx = this.match(row, cols), n = idx.filter(i => i >= 0).length;

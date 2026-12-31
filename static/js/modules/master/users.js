@@ -208,7 +208,7 @@ var SubTabs = {
     if (group === "master" && name === "audit" && typeof AuditLogPane !== "undefined") AuditLogPane.load();
     if (group === "merge" && name === "backup") BackupPane.render();
     if (group === "merge" && name === "points") { BackupPane.renderPoints(); DataAdmin.render(); }
-    if (group === "merge" && name === "locks" && typeof LockManager === "object") { LockManager.renderBoard(); LockManager.refresh(true); }
+    if (group === "merge" && name === "locks" && typeof CheckoutLock === "object") { CheckoutLock.renderBoard(); CheckoutLock.refresh(true); }
     if (group === "config" && name === "users") AdminMemberList.load();
     if (group === "config" && name === "process") ProcessLib.renderAdmin();
     if (group === "config" && name === "db" && typeof SystemBackup !== "undefined") SystemBackup.renderAdminPane();   // [Workgroup] 서버 자동 백업 · 첨부 휴지통

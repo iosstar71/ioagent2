@@ -120,7 +120,7 @@ var FolderBackup = {
       const keepName = projectConfig.projectName;
       DataRegistry.apply(data, Object.keys(data));
       projectConfig.projectName = keepName;
-      StorageManager._afterBulkReplace(I18N.tf("⏪ [{n}] 시점으로 복원했습니다.", { n: name }));
+      StoreAdmin._afterBulkReplace(I18N.tf("⏪ [{n}] 시점으로 복원했습니다.", { n: name }));
       setTimeout(() => BackupHistoryManager.renderBackupHistoryTable(), 1500);
     }, { ok: "복원", kind: "warn" });
   },

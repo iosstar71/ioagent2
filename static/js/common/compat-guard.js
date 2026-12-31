@@ -26,7 +26,7 @@
         if (s === "") {
           const chars = Array.from(String(this));
           const rep = typeof replacement === "function"
-            ? function (_, idx) { return replacement("", idx, String(this)); }
+            ? (_, idx) => replacement("", idx, String(this))
             : function () { return String(replacement); };
           let out = rep("", 0);
           for (let i = 0; i < chars.length; i++) out += chars[i] + rep("", i + 1);
@@ -75,7 +75,7 @@
 
   // 1-4. CSS.escape (구형 엔진 폴백)
   if (typeof window !== "undefined") {
-    if (!window.CSS) window.CSS = {};
+    if (!window.CSS) /** @type {any} */ (window).CSS = {};
     if (typeof window.CSS.escape !== "function") {
       window.CSS.escape = function (value) {
         const str = String(value);
@@ -113,7 +113,7 @@
     // 1-5. crypto.randomUUID (Chromium < 92 또는 file:// 비보안 컨텍스트 폴백)
     try {
       if (window.crypto && typeof window.crypto.randomUUID !== "function") {
-        window.crypto.randomUUID = function () {
+        /** @type {any} */ (window.crypto).randomUUID = function () {
           const b = new Uint8Array(16);
           if (typeof window.crypto.getRandomValues === "function") {
             window.crypto.getRandomValues(b);

@@ -343,6 +343,7 @@ const WBSEngine = {
     return out;
   },
 
+  /** @returns {Record<string, any>} */
   _cfg() { return (typeof projectConfig !== "undefined" && projectConfig) || {}; },
   _subs() { return (typeof subsystemsMeta !== "undefined" && subsystemsMeta) || []; },
   // 사업관리(PMO) 서브시스템인가 — 관리 업무라 요구사항이 없음 → 요구사항별 진척에서 뺌

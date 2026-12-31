@@ -274,11 +274,11 @@ var I18N = {
     if (this._wrapped) return;
     this._wrapped = true;
     const orig = showToast;
-    showToast = function (msg, kind) { return orig(I18N.t(msg, true), kind); };
+    /** @type {any} */ (window).showToast = function (msg, kind) { return orig(I18N.t(msg, true), kind); };
     window.showToast = showToast;
     window.alert = showToast;
     const origC = openConfirmDialog;
-    openConfirmDialog = function (msg, cb, opts) { return origC(I18N.t(msg, true), cb, opts); };
+    /** @type {any} */ (window).openConfirmDialog = function (msg, cb, opts) { return origC(I18N.t(msg, true), cb, opts); };
     window.openConfirmDialog = openConfirmDialog;
   }
 };

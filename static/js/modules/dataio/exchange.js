@@ -121,7 +121,7 @@ var Exchange = {
       const r = { add: 0, upd: 0, keep: 0, dels: [] }, block = [], seen = new Map();   // seen: 내 행 → 묶음에 들어간 행
       if (c.data[k] === undefined) { out[k] = Object.assign(r, { rows: mine }); return; }   // 파일에 없는 자료는 건드리지 않음
       if (k === "historyData") {   // 이력은 쌓기만 하는 기록 — 내 것에 없는 줄만 더함 (지울 것을 묻지 않음)
-        const more = History.missing(mine, c.data[k].filter(inPick));
+        const more = ChangeHistory.missing(mine, c.data[k].filter(inPick));
         out[k] = Object.assign(r, { add: more.length, rows: mine.concat(DataRegistry.clone(more)) });
         return;
       }
@@ -224,7 +224,7 @@ var Exchange = {
     if (c.down) (c.json.pwdResets || []).forEach(m => { const t = this.applyReset(m); if (t) notes.push(t); });
     const n = Object.keys(pl).reduce((a, k) => a + pl[k].add + pl[k].upd, 0), del = c.dels.size;
     this.close();
-    StorageManager._afterBulkReplace(I18N.tf("📥 받은 파일을 적용했습니다 — 추가 · 수정 {n}건, 삭제 {d}건", { n, d: del }) + (notes.length ? ` · ${notes.join(" · ")}` : ""));
+    StoreAdmin._afterBulkReplace(I18N.tf("📥 받은 파일을 적용했습니다 — 추가 · 수정 {n}건, 삭제 {d}건", { n, d: del }) + (notes.length ? ` · ${notes.join(" · ")}` : ""));
     SaveFolder.afterSave().catch(e => SaveFolder._warnFile("afterSave", e));
   },
 

@@ -134,7 +134,7 @@ var DataAdmin = {
         await RealtimeChatManager.clearProject(t);
       } else if (action === "factory") {
         if (!t.current) return;
-        StorageManager._factoryBlank();
+        StoreAdmin._factoryBlank();
       }
     } catch (err) {
       showToast("❌ 초기화 오류: " + err.message);

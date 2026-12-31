@@ -46,7 +46,7 @@ var BackupPane = {
   renderPoints() {
     this.syncTab();
     if (!this.isManager()) return;
-    if (SyncManager.backend().inBrowser) StorageManager.updateUsageInfo();
+    if (SyncManager.backend().inBrowser) StoreAdmin.updateUsageInfo();
     BackupHistoryManager.renderBackupHistoryTable();
     I18N.translateTree(document.getElementById("mergePointsPane"));
   }

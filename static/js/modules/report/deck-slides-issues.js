@@ -50,7 +50,7 @@ Object.assign(ExecDeck.SLIDES, {
             }
           });
           // 미결 결함은 심각한 것부터 4건 (전체 목록은 테스트 결함 현황 장)
-          const openDefs = Metrics.countOf(allDefs).openList.slice().sort((a, b) => (Metrics.defectJudgeOf(b) === "결함(심각)") - (Metrics.defectJudgeOf(a) === "결함(심각)"));
+          const openDefs = Metrics.countOf(allDefs).openList.slice().sort((a, b) => Number(Metrics.defectJudgeOf(b) === "결함(심각)") - Number(Metrics.defectJudgeOf(a) === "결함(심각)"));
           openDefs.slice(0, 4).forEach(d => {
             const j = Metrics.defectJudgeOf(d);
             const isSev = j === "결함(심각)";

@@ -63,8 +63,8 @@
       <div class="card-title"><span>🔀 그 사이 다른 사람이 바꾼 자료와 내 변경 비교</span></div>
       <div class="bk-hint u-mb-8" id="lkCmpSum"></div>
       <div class="u-flex u-gap-6 u-wrap u-mb-8">
-        <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.pickAll" data-click-args='["mine"]'>모두 내 것 선택</button>
-        <button class="btn btn-sm" data-btn="neutral" data-click="LockManager.pickAll" data-click-args='["theirs"]'>모두 다른 사람 것 선택</button>
+        <button class="btn btn-sm" data-btn="neutral" data-click="CheckoutLock.pickAll" data-click-args='["mine"]'>모두 내 것 선택</button>
+        <button class="btn btn-sm" data-btn="neutral" data-click="CheckoutLock.pickAll" data-click-args='["theirs"]'>모두 다른 사람 것 선택</button>
       </div>
       <div class="table-container u-mh-52vh">
         <table class="m-table">
@@ -73,9 +73,9 @@
         </table>
       </div>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10 u-wrap">
-        <button class="btn btn-sm" data-btn="danger" data-click="LockManager.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
-        <button class="btn btn-sm" data-btn="warn" data-click="LockManager.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
-        <button class="btn btn-sm btn-primary" id="lkCmpOk" data-click="LockManager.compareDone" data-click-args='["rows"]'>✅ 고른 대로 반영</button>
+        <button class="btn btn-sm" data-btn="danger" data-click="CheckoutLock.compareDone" data-click-args='["theirs"]'>내 작업 버리고 다른 사람 것 사용</button>
+        <button class="btn btn-sm" data-btn="warn" data-click="CheckoutLock.compareDone" data-click-args='["mine"]'>모두 내 것으로 덮어쓰기</button>
+        <button class="btn btn-sm btn-primary" id="lkCmpOk" data-click="CheckoutLock.compareDone" data-click-args='["rows"]'>✅ 고른 대로 반영</button>
       </div>
     </div>
   </div>
@@ -87,8 +87,8 @@
       <p class="u-fs-sm u-m-4-0-8" id="lkMemoText"></p>
       <textarea class="u-w100" id="lkMemoInput" rows="3" maxlength="300"></textarea>
       <div class="u-flex u-jc-end u-gap-6 u-mt-10">
-        <button class="btn btn-secondary btn-sm" data-click="LockManager.memoDone" data-click-args='[false]'>취소</button>
-        <button class="btn btn-sm" data-btn="save" id="lkMemoOk" data-click="LockManager.memoDone" data-click-args='[true]'></button>
+        <button class="btn btn-secondary btn-sm" data-click="CheckoutLock.memoDone" data-click-args='[false]'>취소</button>
+        <button class="btn btn-sm" data-btn="save" id="lkMemoOk" data-click="CheckoutLock.memoDone" data-click-args='[true]'></button>
       </div>
     </div>
   </div>

@@ -59,7 +59,7 @@ const GanttRenderer = {
         });
         cur.setMonth(cur.getMonth() + 3);
       }
-      const totalDays = Math.round((last - origin) / this.DAY_MS) + 1;
+      const totalDays = Math.round((Number(last) - Number(origin)) / this.DAY_MS) + 1;
       const totalWidth = cols.length * colW;
       starts.push(cur);
       return { cols, origin, pxPerDay: totalWidth / totalDays, totalWidth, starts, colW };
@@ -80,7 +80,7 @@ const GanttRenderer = {
         });
         cur.setMonth(cur.getMonth() + 1);
       }
-      const totalDays = Math.round((last - origin) / this.DAY_MS) + 1;
+      const totalDays = Math.round((Number(last) - Number(origin)) / this.DAY_MS) + 1;
       const totalWidth = cols.length * colW;
       pxPerDay = totalWidth / totalDays;
       starts.push(cur);
@@ -131,12 +131,12 @@ const GanttRenderer = {
   _x(tl, dateStr) {
     const d = DayUtil.day(dateStr), st = tl.starts;
     if (st && d >= st[0] && d < st[st.length - 1]) {
-      let i = Math.min(st.length - 2, Math.floor((d - st[0]) / this.DAY_MS / (tl.colW / tl.pxPerDay)));
+      let i = Math.min(st.length - 2, Math.floor((Number(d) - Number(st[0])) / this.DAY_MS / (tl.colW / tl.pxPerDay)));
       while (d < st[i]) i--;
       while (d >= st[i + 1]) i++;
-      return Math.round((i + (d - st[i]) / (st[i + 1] - st[i])) * tl.colW);
+      return Math.round((i + (Number(d) - Number(st[i])) / (Number(st[i + 1]) - Number(st[i]))) * tl.colW);
     }
-    return Math.round(((DayUtil.day(dateStr) - tl.origin) / this.DAY_MS) * tl.pxPerDay);
+    return Math.round(((Number(DayUtil.day(dateStr)) - Number(tl.origin)) / this.DAY_MS) * tl.pxPerDay);
   },
 
   // 그날이 끝나는 자리 (px) = 다음 날이 시작하는 자리

@@ -1,5 +1,5 @@
 {
- "_about": "JS · Python 규칙 두 벌의 공통 시험 사례 (CLAUDE.md 5-1 ⑦) — 화면 JS 서버(ServerRules · History · SubsysList)와 Workgroup 서버(store.self_stamp · permission.* · history.changes)가 같은 입력에 같은 결과. 읽는 곳: tools/tests/unit/run_unit.js · workgroup/tools/tests/test_shared_rules.py. 규칙을 고치면 여기에 사례를 더할 것",
+ "_about": "JS · Python 규칙 두 벌의 공통 시험 사례 (CLAUDE.md 5-1 ⑦) — 화면 JS 서버(ServerRules · ChangeHistory · SubsysList)와 Workgroup 서버(store.self_stamp · permission.* · history.changes)가 같은 입력에 같은 결과. 읽는 곳: tools/tests/unit/run_unit.js · workgroup/tools/tests/test_shared_rules.py. 규칙을 고치면 여기에 사례를 더할 것",
  "cases": [
   {
    "fn": "stamp",

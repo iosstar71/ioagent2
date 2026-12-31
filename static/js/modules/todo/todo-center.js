@@ -205,7 +205,7 @@ var TodoCenter = {
     if (!el) return;
     const n = this.me() ? this.urgent() : 0;
     el.hidden = !n;
-    el.textContent = n;
+    el.textContent = String(n);
     el.title = n ? `기한 지남·오늘 마감 ${n}건` : "";
   },
 

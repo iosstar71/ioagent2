@@ -1,5 +1,5 @@
 // =============================================================================
-// [Workgroup] 서브시스템 체크아웃 · 체크인 (LockManager) — DB 서버 방식
+// [Workgroup] 서브시스템 체크아웃 · 체크인 (CheckoutLock) — DB 서버 방식
 // -----------------------------------------------------------------------------
 //  체크아웃 = 편집 시작(잠금) · 체크인 = 저장하고 잠금 해제 · 체크아웃 취소 = 변경 버리고 해제 · 강제 해제 = PM · 관리자
 //  범위: 서브시스템의 WBS · 요구사항 · 산출물 (그 밖의 자료는 체크아웃 없이 저장 — 동시에 고치면 행 단위로 합침)
@@ -8,7 +8,7 @@
 //  다시 체크아웃할 때 그 사이 다른 사람이 바꿨으면 3자 비교(받았던 때 · 다른 사람 결과 · 내 것)로 합침
 //  서버 규칙: server/locks.py · 설정: conf/app.ini [lock] · Enterprise 확장: docs/ENTERPRISE_ROADMAP.md
 // =============================================================================
-var LockManager = {
+var CheckoutLock = {
   // 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (서버 locks.LOCK_KEYS 와 같음). VOC · 결함 · 패치 · 회의는 체크아웃 없이
   //  저장하고, 다른 사람이 먼저 저장했으면 행 단위로 합침 (SyncManager._autoMerge)
   KEYS: DataSets.keys("lock"),
@@ -456,7 +456,7 @@ var LockManager = {
       items: this.isManager() ? [item("forceRelease", T("🔓 강제 해제"), [sys])] : [] };
   },
   barHtml(sys, v) {
-    const e = escapeHtml, btn = (x, cls, hint) => `<button type="button" class="btn ${cls}"${cls.includes("lk-main") ? ` data-btn="save"` : ""} data-click="LockManager.${x.fn}"${x.args ? ` data-click-args="${UiEvents.args(...x.args)}"` : ""}${hint ? ` title="${escapeAttr(hint)}"` : ""}>${e(x.label)}</button>`;
+    const e = escapeHtml, btn = (x, cls, hint) => `<button type="button" class="btn ${cls}"${cls.includes("lk-main") ? ` data-btn="save"` : ""} data-click="CheckoutLock.${x.fn}"${x.args ? ` data-click-args="${UiEvents.args(...x.args)}"` : ""}${hint ? ` title="${escapeAttr(hint)}"` : ""}>${e(x.label)}</button>`;
     const items = v.items.concat({ fn: "refresh", label: I18N.t("🔄 상태 확인") }, { fn: "openBoard", label: I18N.t("🔐 체크아웃 현황") });
     return `<b${sys === "ALL" ? "" : " data-i18n-skip"}>${e(sys === "ALL" ? I18N.t("체크아웃") : sys)}</b><span class="lk-text" data-i18n-skip>${e(v.text)}</span>`
       + (v.main ? btn(v.main, "btn-xs lk-main") : "")
@@ -478,7 +478,7 @@ var LockManager = {
       el.id = "lkBadge";
       el.type = "button";
       el.className = "btn btn-sm lk-badge";
-      el.setAttribute("data-click", "LockManager.openBoard");
+      el.setAttribute("data-click", "CheckoutLock.openBoard");
       save.parentNode.insertBefore(el, save);
     }
     if (!this.active()) { el.style.display = "none"; return; }
@@ -509,9 +509,9 @@ var LockManager = {
     body.innerHTML = subs.map(s => {
       const h = this.holder(s);
       const can = Permission.canWriteSubsystem(s);
-      const act = !h ? (can ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkout" data-click-args="${UiEvents.args(s)}">📝 체크아웃</button>` : "-")
-        : this.mine(s) ? `<button class="btn btn-sm" data-btn="save" data-click="LockManager.checkin" data-click-args="${UiEvents.args([s])}">✅ 체크인</button>`
-        : (this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="LockManager.forceRelease" data-click-args="${UiEvents.args(s)}">🔓 강제 해제</button>` : "-");
+      const act = !h ? (can ? `<button class="btn btn-sm" data-btn="save" data-click="CheckoutLock.checkout" data-click-args="${UiEvents.args(s)}">📝 체크아웃</button>` : "-")
+        : this.mine(s) ? `<button class="btn btn-sm" data-btn="save" data-click="CheckoutLock.checkin" data-click-args="${UiEvents.args([s])}">✅ 체크인</button>`
+        : (this.isManager() ? `<button class="btn btn-sm" data-btn="danger" data-click="CheckoutLock.forceRelease" data-click-args="${UiEvents.args(s)}">🔓 강제 해제</button>` : "-");
       return `<tr><td><b data-i18n-skip>${escapeHtml(s)}</b></td>
         <td>${!h ? `<span class="status-badge-chip chip-ready">비어 있음</span>` : this.mine(s) ? `<span class="status-badge-chip chip-progress">내가 편집 중</span>` : `<span class="status-badge-chip chip-delayed">편집 중</span>`}</td>
         <td>${h ? escapeHtml(this.who(h)) + (h.memo ? `<div class="mt-desc">${escapeHtml(h.memo)}</div>` : "") : ""}</td>
@@ -525,4 +525,4 @@ var LockManager = {
     if (I18N.translateTree) I18N.translateTree(document.getElementById("mergeLocksPane"));
   }
 };
-window.LockManager = LockManager;
+window.CheckoutLock = CheckoutLock;

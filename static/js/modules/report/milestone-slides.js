@@ -261,7 +261,7 @@ MilestoneDeck.BASE = {
     });
 
     secHead(els, 6.72, 1.12, 6.26, "주요 현업 VOC · 결함 · 이슈 조치 현황", { badge: "VOC/결함 자동" });
-    const topVocs = c.vocs.slice().sort((a, b) => ((Metrics.isDone(a)) - (Metrics.isDone(b))) || ((Metrics.judgeOf(b) === "오류") - (Metrics.judgeOf(a) === "오류")));
+    const topVocs = c.vocs.slice().sort((a, b) => (Number(Metrics.isDone(a)) - Number(Metrics.isDone(b))) || (Number(Metrics.judgeOf(b) === "오류") - Number(Metrics.judgeOf(a) === "오류")));
     const vRows = topVocs.length ? cut(topVocs, 8, v => [
       v.id || "-", v.system || "-", Metrics.judgeOf(v) === "오류" ? `오류(${v.severity || "보통"})` : (Metrics.judgeOf(v)),
       String(v.title || ""), v.status || "-", String(v.dueDate || "-").slice(5), String(v.action || "-")

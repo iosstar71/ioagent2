@@ -157,7 +157,8 @@ var AppStore = {
     if (this._lazy.has(k)) console.warn("[AppStore] read before lazy load:", k);   // 다른 프로젝트를 읽기 전에 loadLazy() 를 기다릴 것
     return this._m.has(k) ? this._m.get(k) : null;
   },
-  setItem(k, v) {
+  // quiet: 부른 쪽이 줄여서 다시 씀 — 자리가 모자라면 알림 없이 false (Workgroup AppStore 와 같은 약속)
+  setItem(k, v, quiet = false) {
     k = String(k); v = String(v);
     this._m.set(k, v);
     this._lazy.delete(k);
@@ -166,6 +167,7 @@ var AppStore = {
         localStorage.setItem(this.PREFIX + k, v);
       } catch (e) {
         const isQuota = e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22 || e.code === 1014);
+        if (isQuota && quiet) return false;
         if (isQuota) {
           const now = Date.now();
           if (!this._lastQuotaWarn || now - this._lastQuotaWarn > 5000) {
@@ -177,9 +179,10 @@ var AppStore = {
         }
         throw e;
       }
-      return;
+      return true;
     }
     this._tx([k]);
+    return true;
   },
   removeItem(k) {
     k = String(k);

@@ -6,7 +6,7 @@
 //  - Task 정보 초기화: 기본정보 · 기준정보는 두고 WBS · 요구사항 · 산출물 · 주간보고 · VOC · 회의 · 공지 · 업무 소통(채팅 포함)만 지움
 //      지우기 전 자료는 복원 지점(브라우저)으로 남김
 //  - 프로젝트 전체 초기화: 프로젝트 이름 · 기간만 두고 기준정보까지 빈 상태로
-//  - 시스템 설정의 전체 백업 · 복원 · 초기화는 그대로 (StorageManager)
+//  - 시스템 설정의 전체 백업 · 복원 · 초기화는 그대로 (StoreAdmin)
 // =============================================================================
 var ProjectData = {
   SCHEMA: "IOSTAR_PROJECT_BACKUP_v1",
@@ -65,7 +65,7 @@ var ProjectData = {
       const keepName = projectConfig.projectName;
       DataRegistry.apply(data, Object.keys(data));
       projectConfig.projectName = keepName;
-      StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 [${file.name}] 백업으로 복원했습니다.`);
+      StoreAdmin._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 [${file.name}] 백업으로 복원했습니다.`);
     }, { ok: "복원", kind: "warn" });
   },
 
@@ -90,7 +90,7 @@ var ProjectData = {
       const staff = StaffList.fromBackup(sheets);
       if (staff) DataRegistry.set("staffingData", staff);
       projectConfig.projectName = keepName;
-      StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 엑셀 백업 [${file.name}] 으로 복원했습니다. (${this.countText(this.collect())})`);
+      StoreAdmin._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 엑셀 백업 [${file.name}] 으로 복원했습니다. (${this.countText(this.collect())})`);
     }, { ok: "복원", kind: "warn" });
   },
 
@@ -140,7 +140,7 @@ var ProjectData = {
       this.TASK_KEYS.forEach(k => DataRegistry.set(k, []));
       NoticeCommManager.activeChannel = "전체";
       if (typeof RealtimeChatManager !== "undefined") { RealtimeChatManager.messages = []; ServerBackend.request("/api/chat/clear", {}); }   // [Workgroup] 채팅
-      StorageManager._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 초기 상태로 되돌렸습니다. (이름 · 기간 · 멤버는 그대로)`);
+      StoreAdmin._afterBulkReplace(`✅ [${this.currentName()}] 프로젝트를 초기 상태로 되돌렸습니다. (이름 · 기간 · 멤버는 그대로)`);
   },
 
 };

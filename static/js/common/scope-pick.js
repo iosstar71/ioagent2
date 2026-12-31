@@ -3,7 +3,7 @@
 //  - 화면마다의 도메인 · 서브시스템 필터는 이 범위 안에서만 좁힘 (목록에 범위 밖 이름이 나오지 않음)
 //  - 보고서(PPT · 주간보고 · 메일)는 이 범위를 따르지 않음
 //  - 멤버 · 프로젝트마다 기억 (화면 설정 — 자료가 아님), 처음에는 내 담당
-//  - Workgroup: 창에서 내 담당을 체크아웃 · 체크인 (LockManager — 판 전용 객체라 있을 때만)
+//  - Workgroup: 창에서 내 담당을 체크아웃 · 체크인 (CheckoutLock — 판 전용 객체라 있을 때만)
 // =============================================================================
 var Scope = {
   KEY: "IOSTAR_SCOPE::",
@@ -72,7 +72,7 @@ var ScopePick = {
     if (inDom.every(x => sel.includes(x))) return doms[0];
     return doms[0] + " › " + (sel.length === 1 ? sel[0] : I18N.tf("{s} 외 {n}", { s: sel[0], n: sel.length - 1 }));
   },
-  locks() { return typeof LockManager === "object" && LockManager.active() ? LockManager : null; },   // Workgroup 체크아웃이 켜져 있을 때만 (브라우저에도 LockManager 함수가 있어 object 로 확인)
+  locks() { return typeof CheckoutLock === "object" && CheckoutLock.active() ? CheckoutLock : null; },   // Workgroup 체크아웃이 켜져 있을 때만
   paint() {
     const b = this.btn();
     if (!b) return;

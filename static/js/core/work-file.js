@@ -172,6 +172,6 @@ window.WorkFile = WorkFile;
 document.addEventListener("click", e => {
   const pop = document.getElementById("wfPop");
   if (!pop || pop.hidden) return;
-  if (pop.contains(e.target) || e.target.closest("#wfChip")) return;
+  if (pop.contains(/** @type {Node} */ (e.target)) || e.target.closest("#wfChip")) return;
   pop.hidden = true;
 });

@@ -865,7 +865,7 @@ async function localMain() {
     addNewSubsystemMeta(); const i = subsystemsMeta.length - 1, name = "임시시스템"; await updateSubsystemName(i, name);
     const uid = GridPaste.makeUid(); wbsData.push({ id: "99", level: 1, system: name, name: "임시", _uid: uid, weight: 0, isLeaf: true, pStart: projectConfig.projectStartDate, pEnd: projectConfig.projectEndDate, pProg: 0, aProg: 0 });
     reqMasterData.push(Object.assign({}, reqMasterData[0], { id: "REQ-TMP-01", _uid: GridPaste.makeUid(), system: name })); rebuildAll();
-    await LockManager.checkout([name], { reload: false, quiet: true, snapshot: false });
+    await CheckoutLock.checkout([name], { reload: false, quiet: true, snapshot: false });
     const a = await SyncManager.save(null, { notify: false }), use = SubsysMeta.usage(name);
     await SubsysMeta.remove(subsystemsMeta.findIndex(m => m.name === name)); document.getElementById("daConfirmInput").value = name; DataAdmin.closeAsk(true); await new Promise(r => setTimeout(r, 600));
     const b = await SyncManager.save(null, { notify: false });
@@ -884,7 +884,7 @@ async function localMain() {
     const list = await ServerBackend.request("/api/snapshots/list", { projectId: pid }), snap = list.snapshots.find(x => x.actionType.includes(`서브시스템삭제직전(${n})`));
     await BackupHistoryManager.restoreServer(pid, snap.id); closeConfirmDialog(true); await wait(800);
     const r = { gone, defect: defectData.some(x => x.title === "복원 시험" && x.system === n), listed: subsystemsMeta.some(m => m.name === n) };
-    await drop(); await LockManager.checkin([n]).catch(() => null); return Object.assign(r, { clean: !subsystemsMeta.some(m => m.name === n) });
+    await drop(); await CheckoutLock.checkin([n]).catch(() => null); return Object.assign(r, { clean: !subsystemsMeta.some(m => m.name === n) });
   }, wipe.name);
   check("The restore point made before deleting a subsystem brings every kind of data back (defects included)", back.gone && back.defect && back.listed && back.clean, JSON.stringify(back));
   await page.reload(); await waitApp(page);
@@ -1508,17 +1508,17 @@ async function lockScenarios() {
     });
     const A = await newPage(), B = await newPage();
     for (const [p, emp] of [[A, "wg_a"], [B, "wg_b"]]) { await p.goto(url); await p.waitForTimeout(1000); await login(p, emp, PWD); }
-    const showW1 = p => p.evaluate(() => { GShell.go("tab-wbs"); const f = document.getElementById("wbsSubsystemFilter"); f.value = "W1"; f.dispatchEvent(new Event("change", { bubbles: true })); LockManager.render(); });
+    const showW1 = p => p.evaluate(() => { GShell.go("tab-wbs"); const f = document.getElementById("wbsSubsystemFilter"); f.value = "W1"; f.dispatchEvent(new Event("change", { bubbles: true })); CheckoutLock.render(); });
     await showW1(A); await showW1(B);
     const free = await A.evaluate(() => document.querySelector("#tab-wbs .lk-bar").dataset.state);
     // ▾ 메뉴의 「체크아웃 (멤버 입력도 잠금)」 → 실제로 잠김 (예전 체크 칸은 누르자마자 풀렸음)
     await A.click("#tab-wbs .lk-bar .drop-menu-btn"); await A.click("#tab-wbs .lk-bar .drop-menu-item >> nth=0"); await A.waitForTimeout(1000);
-    const strictOn = await A.evaluate(() => { const h = LockManager.holder("W1"); return !!h && !!h.strict; });
+    const strictOn = await A.evaluate(() => { const h = CheckoutLock.holder("W1"); return !!h && !!h.strict; });
     await A.click("#tab-wbs .lk-bar .lk-main"); await A.waitForTimeout(1000);
-    check("Workgroup: check-out that also locks member entries really locks them, then checks in", strictOn && await A.evaluate(() => !LockManager.holder("W1")));
+    check("Workgroup: check-out that also locks member entries really locks them, then checks in", strictOn && await A.evaluate(() => !CheckoutLock.holder("W1")));
     await A.click('#tab-wbs .lk-bar .lk-main'); await A.waitForTimeout(1200);
     const aState = await A.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, badge: document.getElementById("lkBadge").textContent }));
-    await B.evaluate(() => LockManager.refresh(true)); await B.waitForTimeout(600);
+    await B.evaluate(() => CheckoutLock.refresh(true)); await B.waitForTimeout(600);
     const bState = await B.evaluate(() => ({ st: document.querySelector("#tab-wbs .lk-bar").dataset.state, ro: document.getElementById("tab-wbs").classList.contains("lk-readonly"), text: document.querySelector("#tab-wbs .lk-bar").textContent }));
     check("Workgroup: A checks out W1 (free → mine, header badge); B sees '편집 중' and the W1 screen is read-only",
       free === "free" && aState.st === "mine" && aState.badge.includes("W1") && bState.st === "other" && bState.ro && bState.text.includes("가작업"), JSON.stringify({ free, aState, bState }));
@@ -1545,28 +1545,28 @@ async function lockScenarios() {
     await B.waitForTimeout(1000);
     const askT = await B.$eval("#syncAskTitle", e => e.textContent).catch(() => "");
     await B.click('#syncAskBtns button:nth-child(1)'); await B.waitForTimeout(600);
-    const held = await B.evaluate(() => ({ n: LockManager.holdCount(), badge: document.getElementById("lkBadge").textContent, what: JSON.stringify(LockManager.readHold()).slice(0, 600) }));
+    const held = await B.evaluate(() => ({ n: CheckoutLock.holdCount(), badge: document.getElementById("lkBadge").textContent, what: JSON.stringify(CheckoutLock.readHold()).slice(0, 600) }));
     check("Workgroup: B's save is refused while A has W1 checked out (who · since shown) and B keeps the change on hold",
       askT.includes("체크아웃 중") && held.n === 1 && held.badge.includes("보류"), JSON.stringify({ askT, held }));
     // 새로고침해도 보류 유지
     await B.reload(); await B.waitForTimeout(1500); await waitApp(B);
-    const kept = await B.evaluate(id => wbsData.find(t => t.id === id).name.endsWith("_B") && LockManager.holdCount() === 1, ids[0]);
+    const kept = await B.evaluate(id => wbsData.find(t => t.id === id).name.endsWith("_B") && CheckoutLock.holdCount() === 1, ids[0]);
     check("Workgroup: held change survives a page reload (shown again, still unsaved)", kept);
     // A: 같은 행 + 다른 행 고치고 체크인 → 저장하지 않은 변경이 있으면 [저장하고 체크인] · [버리고 체크인] · [닫기]
-    await A.evaluate(ids => { wbsData.find(t => t.id === ids[0]).name += "_A"; wbsData.find(t => t.id === ids[1]).name += "_A2"; persistChanges(); LockManager.checkin(["W1"]); }, ids);
+    await A.evaluate(ids => { wbsData.find(t => t.id === ids[0]).name += "_A"; wbsData.find(t => t.id === ids[1]).name += "_A2"; persistChanges(); CheckoutLock.checkin(["W1"]); }, ids);
     await A.waitForTimeout(500);
     const askBtns = await A.evaluate(() => [...document.querySelectorAll("#syncAskBtns button")].map(b => b.textContent));
     await A.click("#syncAskBtns button:first-child"); await A.waitForTimeout(1500);
-    const aDone = await A.evaluate(() => ({ mine: LockManager.mySystems().length, dirty: SyncManager.dirtyCount(["wbsData"]) }));
+    const aDone = await A.evaluate(() => ({ mine: CheckoutLock.mySystems().length, dirty: SyncManager.dirtyCount(["wbsData"]) }));
     // B: 체크아웃 → 3자 비교 → 내 것 → 저장
     await showW1(B);
-    await B.evaluate(() => { window.__co = LockManager.checkout("W1"); }); await B.waitForTimeout(1500);
+    await B.evaluate(() => { window.__co = CheckoutLock.checkout("W1"); }); await B.waitForTimeout(1500);
     const cmp = await B.evaluate(() => ({ shown: getComputedStyle(document.getElementById("lkCompareModal")).display, rows: [...document.querySelectorAll("#lkCmpBody tr")].map(tr => tr.innerText.replace(/\s+/g, " ")) }));
-    await B.click('#lkCompareModal [data-click-args=\'["mine"]\'][data-click="LockManager.pickAll"]'); await B.click("#lkCmpOk"); await B.evaluate(() => window.__co); await B.waitForTimeout(500);
+    await B.click('#lkCompareModal [data-click-args=\'["mine"]\'][data-click="CheckoutLock.pickAll"]'); await B.click("#lkCmpOk"); await B.evaluate(() => window.__co); await B.waitForTimeout(500);
     await B.evaluate(() => SyncManager.save(["wbsData"])); await B.waitForTimeout(1200);
     const final = await adm.evaluate(async ids => { const r = await ServerBackend.request("/api/db/load", { keys: ["wbsData"] }); const w = r.data.wbsData;
       return { r0: w.find(t => t.id === ids[0]).name, r1: w.find(t => t.id === ids[1]).name }; }, ids);
-    const bAfter = await B.evaluate(() => ({ hold: LockManager.holdCount() }));
+    const bAfter = await B.evaluate(() => ({ hold: CheckoutLock.holdCount() }));
     check("Workgroup: after A checks in (asked save / discard / close → save), B checks out → 3-way compare (conflict row + A-only row) → B's choice saved, A's other change kept",
       askBtns.join("|") === "저장하고 체크인|버리고 체크인|닫기" && aDone.mine === 0 && aDone.dirty === 0 && cmp.shown === "flex" && cmp.rows.some(r => r.includes("둘 다 바뀜")) && cmp.rows.some(r => r.includes("다른 사람만 바뀜"))
       && /_B$/.test(final.r0) && /_A2$/.test(final.r1) && bAfter.hold === 0, JSON.stringify({ aDone, cmp, final, bAfter }));
@@ -1770,9 +1770,9 @@ async function lockScenarios() {
       stfLead.view === "" && !stfLead.menu && stfLead.mem === 0 && stfLead.srv === 0 && pmo.names.length === 2 && pmo.names.includes("홍길동 선임") && !pmo.ro && pmo.tools && pmo.saved
       && pmo.hasBtn && blDb.st === "confirmed" && /고객PMO/.test(blDb.by || ""), JSON.stringify({ stfLead, pmo, blDb }));
     // 강제 해제 (관리자) + 기록
-    await adm.evaluate(() => { LockManager.openBoard(); }); await adm.waitForTimeout(800);
+    await adm.evaluate(() => { CheckoutLock.openBoard(); }); await adm.waitForTimeout(800);
     const noLimit = await adm.evaluate(() => { const tr = [...document.querySelectorAll("#lkBoardBody tr")].find(r => r.cells[0].textContent.trim() === "W1"); return tr ? tr.cells[4].textContent : ""; });
-    await adm.evaluate(() => { LockManager.forceRelease("W1"); }); await adm.waitForTimeout(400);
+    await adm.evaluate(() => { CheckoutLock.forceRelease("W1"); }); await adm.waitForTimeout(400);
     await adm.fill("#lkMemoInput", "퇴근 후 남은 잠금"); await adm.click("#lkMemoOk"); await adm.waitForTimeout(1200);
     const board = await adm.evaluate(() => ({ rows: document.querySelectorAll("#lkBoardBody tr").length, log: [...document.querySelectorAll("#lkLogBody tr")].slice(0, 6).map(tr => tr.innerText.replace(/\s+/g, " ")) }));
     check("Workgroup: admin force-releases W1 with a reason; the check-out board lists subsystems and the log shows check-in memo and force release",

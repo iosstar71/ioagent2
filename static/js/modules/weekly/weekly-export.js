@@ -97,10 +97,10 @@ var WeeklyExport = {
   _listsAt(at) {
     const live = r => r && !Metrics.isDel(r);
     return {
-      reqs: History.rowsAt("reqMasterData", at, reqMasterData || []).filter(live).map(r => this._reqRow(r)),
-      vocs: History.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v)),
-      defects: History.rowsAt("defectData", at, defectData || []).filter(live),
-      patches: History.rowsAt("patchData", at, patchData || []).filter(live)
+      reqs: ChangeHistory.rowsAt("reqMasterData", at, reqMasterData || []).filter(live).map(r => this._reqRow(r)),
+      vocs: ChangeHistory.rowsAt("vocData", at, vocData || []).filter(live).map(v => this._vocRow(v)),
+      defects: ChangeHistory.rowsAt("defectData", at, defectData || []).filter(live),
+      patches: ChangeHistory.rowsAt("patchData", at, patchData || []).filter(live)
     };
   },
   takeSnapshot(rep) {
@@ -112,7 +112,7 @@ var WeeklyExport = {
       projectEndDate: projectConfig.projectEndDate || "",
       metrics: this._metrics(),
       rateRule: Metrics.rateRule(projectConfig),   // 달성률 판정 기준 — 나중에 설정을 바꿔도 이 보고서의 판정은 그대로
-      // 요구사항 · VOC · 결함 · 패치 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (History.rowsAt, data())
+      // 요구사항 · VOC · 결함 · 패치 목록은 넣지 않음 — 볼 때 takenAt 시각의 목록을 변경 이력으로 다시 만듦 (ChangeHistory.rowsAt, data())
       hist: 1,
       meetingsCur: this._meetings(rep.startDate, rep.endDate),
       meetingsNext: this._meetings(rep.nextStartDate, rep.nextEndDate),

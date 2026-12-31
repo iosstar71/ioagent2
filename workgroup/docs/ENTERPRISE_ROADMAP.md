@@ -62,7 +62,7 @@
 | `server/store.py` `Store.save(guard=)` | 저장 전에 잠금 검사, 막히면 아무것도 쓰지 않음 |
 | `server/handler.py` | 불러오기 · 저장 응답에 잠금 현황(`locks`)을 함께 실어 보냄 → 화면은 따로 조회하지 않아도 앎 |
 | `webapp/static/js/core/lock-manager.js` | 화면: 업무 화면 잠금 줄, 머리글 배지, 🔐 체크아웃 현황(스마트 병합 서브 탭), 보류, 3자 비교, 강제 해제 |
-| `webapp/static/js/core/data-store.js` | 423 처리 → `LockManager.onBlocked()`, 체크인할 서브시스템만 저장(`onlyParts`) |
+| `webapp/static/js/core/data-store.js` | 423 처리 → `CheckoutLock.onBlocked()`, 체크인할 서브시스템만 저장(`onlyParts`) |
 | `webapp/static/js/modules/dataio/merge-table.js` | 올리기 미리 보기: 남이 잡은 서브시스템 제외, 반영할 서브시스템 자동 체크아웃 |
 
 ### 3.3 Workgroup 에서 하지 않은 것 (Enterprise 후보)

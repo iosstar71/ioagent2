@@ -47,9 +47,10 @@ var WbsCols = {
   //  「가중치」만 적힌 열: 자동 보정이면 Task 가중치(점수) — 붙여넣기와 같음, 수동이면 가중치(%)
   excelAliases() { const o = {}; this.COLS.filter(c => c.excel).forEach(c => { o[c.k] = [c.label].concat(c.aliases || []).map(a => a.toLowerCase()); }); o[this._auto() ? "weightScore" : "weight"].push("가중치"); return o; },
   // 엑셀식 편집 열 (WbsSheetEditor 모양)
+  /** @returns {any[]} */
   sheetCols() {
     return this.SHEET.map(k => {
-      const c = this.col(k), s = c.sheet || {};
+      const c = this.col(k), s = /** @type {any} */ (c.sheet || {});
       return Object.assign({ key: k, label: s.label || c.label, width: s.w, excelW: s.xw, aliases: (s.aliases || []).concat(c.aliases || []).concat([c.label]) }, s.type ? { type: s.type } : {});
     });
   },
