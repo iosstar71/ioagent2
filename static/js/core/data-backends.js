@@ -220,7 +220,7 @@ var LocalBackend = {
           conflict(p);
           ok[p] = ServerRules.stamp(k, user, inc, prev, now);
           if (k === "projectUsers" && ok[p]) { ok[p] = Object.assign({}, ok[p]); delete ok[p]._new; }
-          // 관리자가 자기 관리자 권한을 해제하지 못함 (Python store._sanitize_user_row 와 같음)
+          // 관리자가 자기 관리자 권한을 해제하지 못함 (Python UserStore.sanitize_user_row 와 같음)
           if (k === "projectUsers" && String(p).toLowerCase() === String(user.empNo || "").toLowerCase() && prev && ProjectContext.isAdminUser(prev) && !(inc && ProjectContext.isAdminUser(inc))) { delete ok[p]; refuse(p, I18N.t("자기 관리자 권한은 스스로 해제할 수 없습니다")); }   // 저장한 멤버 ID 는 더 바꾸지 않음 (Python _sanitize_user_row)
         });
         // 담당 밖으로 옮긴 행이 있으면 빠지는 쪽도 저장하지 않음 (옮겨 간 쪽이 거절되어 행이 사라지지 않게 — Python store.save 와 같음)

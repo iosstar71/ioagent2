@@ -40,10 +40,7 @@ MAX_ROWS = 5000
 
 
 def keep_days():
-    try:
-        return max(1, min(3650, int(str(settings.APP_CONFIG.get("keep_days", "365")).strip())))
-    except ValueError:
-        return 365
+    return settings.config_int("keep_days", 365, 1, 3650)
 
 
 def _connect():
@@ -55,11 +52,11 @@ def _connect():
     return conn
 
 
-def ip_of(h):
-    return sso.client_ip(h)
+def ip_of(handler):
+    return sso.client_ip(handler)
 
 
-def write(kind, emp="", ip="", pid="", target="", detail=""):
+def write(kind: str, emp: str = "", ip="", pid: str = "", target: str = "", detail: str = "") -> None:
     """한 줄 기록. 기록이 실패해도 업무 요청은 막지 않음 (서버 로그에 남김)"""
     if kind not in KINDS:
         kind = "MEMBER" if kind == "USER" else kind
@@ -79,12 +76,12 @@ def write(kind, emp="", ip="", pid="", target="", detail=""):
         write_server_log(f"[AUDIT] write failed ({kind} {target}): {e}", level="ERROR")
 
 
-def by(h, info, kind, target="", detail="", pid=None):
+def by(handler, info, kind: str, target: str = "", detail: str = "", pid=None) -> None:
     """요청한 사람 · IP 로 기록"""
-    write(kind, (info or {}).get("empNo", ""), ip_of(h), pid if pid is not None else (info or {}).get("projectId", ""), target, detail)
+    write(kind, (info or {}).get("empNo", ""), ip_of(handler), pid if pid is not None else (info or {}).get("projectId", ""), target, detail)
 
 
-def query(pid=None, date_from="", date_to="", emp="", kind="", common=False):
+def query(pid=None, date_from="", date_to="", emp: str = "", kind: str = "", common=False) -> list:
     """pid 를 주면 그 프로젝트 기록만 — common(관리자)이면 프로젝트가 없는 기록(계정 · 서버 설정 · 로그인 실패)도 함께"""
     sql, args = "SELECT LOGGED_AT, EMP_NO, IP, PROJECT_ID, KIND, TARGET, DETAIL FROM TB_AUDIT_LOG WHERE 1=1", []
     if pid is not None:
@@ -117,15 +114,15 @@ def query(pid=None, date_from="", date_to="", emp="", kind="", common=False):
 ROW_KEYS = {k: d["audit"] for k, d in settings.DATASETS.items() if d.get("audit")}   # 자료 묶음 정의(datasets.js audit) 한 곳
 
 
-def _row_id(key, r):
-    if not isinstance(r, dict):
+def _row_id(key, row):
+    if not isinstance(row, dict):
         return ""
     if key == "deliverablesData":
-        return f"{r.get('id', '')}:{r.get('name', '')}"
-    return str(r.get("id", ""))
+        return f"{row.get('id', '')}:{row.get('name', '')}"
+    return str(row.get("id", ""))
 
 
-def diff_events(key, before, after, pid):
+def diff_events(key: str, before, after, pid: str):
     """저장 전후 비교 → [(kind, target, detail)]: 사라진 행, 기준선 확정, 멤버 · 권한 변경"""
     out = []
     if key in ROW_KEYS:
@@ -158,8 +155,8 @@ def diff_events(key, before, after, pid):
         bm = {str(u.get("empNo", "")).lower(): u for u in (before or []) if isinstance(u, dict)}
         am = {str(u.get("empNo", "")).lower(): u for u in (after or []) if isinstance(u, dict)}
 
-        def mem(u):
-            pr = (u or {}).get("projectRoles") or {}
+        def mem(user):
+            pr = (user or {}).get("projectRoles") or {}
             return pr.get(pid) if isinstance(pr, dict) else None
         for k in sorted(set(bm) | set(am)):
             o, n = mem(bm.get(k)), mem(am.get(k))
@@ -181,7 +178,7 @@ def diff_events(key, before, after, pid):
     return out
 
 
-def pwd_event(before, after):
+def pwd_event(before, after) -> str:
     """관리자 · PM 이 바꾼 암호 (초기화 · 임시 암호 지정) — 계정 하나에 한 건 (프로젝트마다 남기지 않음)"""
     if after is None or not before:
         return ""
@@ -198,17 +195,17 @@ def no_download(info):
     return bool(info and info.get("noDownload")) and info.get("role") not in MANAGER_ROLES
 
 
-def guard_download(h, info, kind_name, target=""):
+def guard_download(handler, info, kind_name, target: str = "") -> None:
     """서버가 내보내는 파일(백업 · 첨부) 앞에서: 제한된 멤버면 거부 + 기록"""
     if no_download(info):
-        by(h, info, "DOWNLOAD_BLOCKED", kind_name, target)
+        by(handler, info, "DOWNLOAD_BLOCKED", kind_name, target)
         raise AuthError("다운로드가 제한된 계정입니다 — PM 에게 요청하세요.", 403, "DOWNLOAD_BLOCKED")
-    by(h, info, "DOWNLOAD", kind_name, target)
+    by(handler, info, "DOWNLOAD", kind_name, target)
 
 
 # ---- API ----
-def api_list(h, req):
-    info = h._require_user(req=req)
+def api_list(handler, req: dict) -> None:
+    info = handler.require_user(req=req)
     if info["role"] not in MANAGER_ROLES:
         raise AuthError("감사 로그는 Admin · PM 만 볼 수 있습니다.", 403)
     admin = info.get("baseRole") == "SYS_ADMIN"
@@ -216,27 +213,27 @@ def api_list(h, req):
     kind = req.get("kind") or ""
     rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", kind, common=admin)
     out = {"ok": True, "rows": rows, "kinds": KINDS, "keepDays": keep_days(), "max": MAX_ROWS}
-    h._send_json(200, out)
+    handler.send_json(200, out)
 
 
 
 DOWNLOAD_NAMES = {"excel": "엑셀", "word": "워드", "ppt": "PPT", "json": "JSON 백업", "merge": "파일 Merge", "csv": "감사 로그 CSV", "file": "파일"}
 
 
-def api_download(h, req):
-    info = h._require_user(req=req)
+def api_download(handler, req):
+    info = handler.require_user(req=req)
     kind = str(req.get("kind") or "file")
-    guard_download(h, info, DOWNLOAD_NAMES.get(kind, "파일"), str(req.get("target") or "")[:300])
-    h._send_json(200, {"ok": True})
+    guard_download(handler, info, DOWNLOAD_NAMES.get(kind, "파일"), str(req.get("target") or "")[:300])
+    handler.send_json(200, {"ok": True})
 
 
-def api_event(h, req):
-    info = h._require_user(req=req)
+def api_event(handler, req):
+    info = handler.require_user(req=req)
     kind = str(req.get("kind") or "")
     if kind != "MERGE":
         raise AuthError("기록할 수 없는 종류입니다.", 400)
-    by(h, info, kind, str(req.get("target") or "")[:300], str(req.get("detail") or "")[:2000])
-    h._send_json(200, {"ok": True})
+    by(handler, info, kind, str(req.get("target") or "")[:300], str(req.get("detail") or "")[:2000])
+    handler.send_json(200, {"ok": True})
 
 
 ROUTES = {

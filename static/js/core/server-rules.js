@@ -1,7 +1,7 @@
 // =============================================================================
 // 서버 역할의 저장 규칙 (ServerRules) — SimpleL 의 JS 서버(LocalBackend.save)가 씀
 //  Workgroup Python 서버와 같은 규칙 · 같은 결과 (두 벌 — 시험 run_unit.js 「ServerRules」 · test_server_api.py):
-//   stamp         = server/store.py self_stamp     (등록자 · 최종 수정 · WBS 실적 바꾼 사람)
+//   stamp         = server/row_stamp.py self_stamp    (등록자 · 최종 수정 · WBS 실적 바꾼 사람)
 //   upperChanged  = server/permission.py upper_changed (상위 레벨 행의 추가 · 삭제 · 이름 · 수동 가중치)
 //   clampProgress = server/permission.py clamp_progress (진척률 0 ~ 100, 가중치 0 이상)
 //   읽기 — 보는 범위: seesAll · rowVisible · scopeView · ownRows = permission.py sees_all · row_visible · scope_view · own_rows
@@ -32,8 +32,8 @@ var ServerRules = {
     return incoming;
   },
 
-  AUTO: ["reqUid", "predUids", "taskUids", "sourceUid"],                                   // 프로그램이 채우는 연결 키 (서버 store.AUTO_LINK_KEYS)
-  LINKS: { wbsData: ["pred", "predUids"], dependencyData: ["tasks", "taskUids"], communicationsData: ["taskId", "taskUids"] },   // Task 를 번호로 적는 칸 · 그 고유 키 (서버 store.LINKS)
+  AUTO: ["reqUid", "predUids", "taskUids", "sourceUid"],                                   // 프로그램이 채우는 연결 키 (서버 row_stamp.AUTO_LINK_KEYS)
+  LINKS: { wbsData: ["pred", "predUids"], dependencyData: ["tasks", "taskUids"], communicationsData: ["taskId", "taskUids"] },   // Task 를 번호로 적는 칸 · 그 고유 키 (서버 row_stamp.LINKS)
   // 번호가 밀려 글자만 바뀐 연결은 같은 것: 두 쪽 모두 고유 키가 있으면 키 + 관계 종류 · 여유일로, 없으면 글자로 견줌
   _sameLink(a, b, link) {
     if (!link.length) return true;

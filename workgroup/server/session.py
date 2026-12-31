@@ -4,11 +4,11 @@ import secrets
 import threading
 import time
 
+from .user_store import UserStore
 from .settings import SESSION_MAX_SEC, SESSION_TTL_SEC
 from .common import AuthError
 from .security import must_change_password
 from .permission import normalize_role
-from .store import Store
 
 
 # ---------------------------------------------------------------------------
@@ -19,7 +19,7 @@ class Sessions:
     _lock = threading.Lock()
 
     @classmethod
-    def create(cls, user_row, via_sso=False):
+    def create(cls, user_row, via_sso=False) -> tuple:
         token = secrets.token_urlsafe(32)
         info = {
             "empNo": user_row["empNo"],
@@ -43,7 +43,7 @@ class Sessions:
         return min(info["exp"], info["until"]) < time.time()
 
     @classmethod
-    def get(cls, token):
+    def get(cls, token: str):
         with cls._lock:
             info = cls._items.get(token or "")
             if not info:
@@ -55,12 +55,12 @@ class Sessions:
             return info
 
     @classmethod
-    def refresh_user(cls, token):
+    def refresh_user(cls, token: str):
         """권한 변경이 즉시 반영되도록 매 요청 시 최신 사용자 정보로 갱신"""
         info = cls.get(token)
         if not info:
             return None
-        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == info["empNo"].lower()), None)
+        row = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == info["empNo"].lower()), None)
         if not row:
             cls.drop(token)
             return None
@@ -70,12 +70,12 @@ class Sessions:
         return info
 
     @classmethod
-    def drop(cls, token):
+    def drop(cls, token: str) -> None:
         with cls._lock:
             cls._items.pop(token or "", None)
 
     @classmethod
-    def drop_user(cls, emp, keep=None):
+    def drop_user(cls, emp: str, keep=None) -> None:
         """암호를 바꾸거나 초기화하면 그 사람의 다른 로그인을 모두 끊음 (keep: 지금 이 창의 토큰은 남김)"""
         key = str(emp or "").lower()
         with cls._lock:
@@ -89,14 +89,14 @@ class LoginThrottle:
     _lock = threading.Lock()
 
     @classmethod
-    def check(cls, emp):
+    def check(cls, emp: str) -> None:
         with cls._lock:
             cnt, until = cls._fails.get(emp.lower(), (0, 0))
             if until > time.time():
                 raise AuthError(f"멤버 선택 5회 실패로 {int(until - time.time())}초 후 다시 시도할 수 있습니다.", 429)
 
     @classmethod
-    def fail(cls, emp):
+    def fail(cls, emp: str) -> bool:
         with cls._lock:
             if len(cls._fails) >= cls.MAX_NAMES:   # 없는 ID 를 바꿔 가며 넣어도 끝없이 쌓이지 않게 — 잠긴 것만 남김
                 cls._fails = {k: v for k, v in cls._fails.items() if v[1] > time.time()}
@@ -105,7 +105,7 @@ class LoginThrottle:
             return cnt >= 5   # 이번 실패로 잠김 (감사 로그에 남김)
 
     @classmethod
-    def ok(cls, emp):
+    def ok(cls, emp: str) -> None:
         with cls._lock:
             cls._fails.pop(emp.lower(), None)
 

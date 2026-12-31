@@ -52,9 +52,9 @@ def _full_payload(payload, pid):
     return payload
 
 
-def api_save(h, req):
+def api_save(handler, req: dict) -> None:
     pid = str(req.get("projectId") or "")
-    u = h._require_project_manager(pid)
+    u = handler.require_project_manager(pid)
     require_active(u)
     meta = dict(req.get("meta") or {})
     sid = str(meta.get("id") or "")
@@ -65,43 +65,43 @@ def api_save(h, req):
         json.dump({"meta": meta, "payload": _full_payload(req.get("payload") or {}, pid)}, f, ensure_ascii=False)
     for m in _list(pid)[KEEP:]:
         _file(pid, m.get("id")).unlink(missing_ok=True)
-    h._send_json(200, {"ok": True})
+    handler.send_json(200, {"ok": True})
 
 
-def api_list(h, req):
+def api_list(handler, req: dict) -> None:
     """스냅샷(복원 지점) 목록"""
     if req.get("all"):
-        h._require_user(roles={"SYS_ADMIN"}, req=req)
+        handler.require_user(roles={"SYS_ADMIN"}, req=req)
         out = []
         if SNAP_DIR.exists():
             for d in SNAP_DIR.iterdir():
                 if d.is_dir() and ID_RE.match(d.name):
                     out += _list(d.name)
         out.sort(key=lambda m: str(m.get("createdAt", "")), reverse=True)
-        h._send_json(200, {"ok": True, "snapshots": out})
+        handler.send_json(200, {"ok": True, "snapshots": out})
         return
     pid = str(req.get("projectId") or "")
-    h._require_project_manager(pid)
-    h._send_json(200, {"ok": True, "snapshots": _list(pid)})
+    handler.require_project_manager(pid)
+    handler.send_json(200, {"ok": True, "snapshots": _list(pid)})
 
 
-def api_get(h, req):
+def api_get(handler, req):
     """스냅샷(복원 지점) 하나 읽기"""
     pid = str(req.get("projectId") or "")
-    h._require_project_manager(pid)
+    handler.require_project_manager(pid)
     path = _file(pid, req.get("id"))
     if not path.exists():
         raise AuthError("스냅샷을 찾을 수 없습니다.", 404)
     with open(path, encoding="utf-8") as f:
-        h._send_json(200, dict(json.load(f), ok=True))
+        handler.send_json(200, dict(json.load(f), ok=True))
 
 
-def api_delete(h, req):
+def api_delete(handler, req: dict) -> None:
     """스냅샷(복원 지점) 지우기"""
     pid = str(req.get("projectId") or "")
-    require_active(h._require_project_manager(pid))
+    require_active(handler.require_project_manager(pid))
     _file(pid, req.get("id")).unlink(missing_ok=True)
-    h._send_json(200, {"ok": True})
+    handler.send_json(200, {"ok": True})
 
 
 ROUTES = {

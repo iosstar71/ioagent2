@@ -10,14 +10,15 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 
+from .user_store import UserStore
+from .schema import SchemaStore
 from . import settings
-from .settings import APP_CONFIG, APP_NAME, BASE_DIR, DATA_DIR, EXTRA_ALLOWED_ORIGINS, FILE_MAX_BYTES, UPLOAD_DIR, WEB_DIR
+from .settings import APP_CONFIG, APP_NAME, BASE_DIR, config_on, DATA_DIR, EXTRA_ALLOWED_ORIGINS, FILE_MAX_BYTES, UPLOAD_DIR, WEB_DIR
 from . import common
 from .admin_shared import STOP_FILE_NAME
 from .logger import cleanup as cleanup_logs, close_all as close_logs, write_server_log
 from . import backup, user_admin
 from .files import FileStore
-from .store import Store
 from .handler import WbsHttpHandler
 
 
@@ -117,7 +118,7 @@ def _stop_on_signal(server):
 def _banner(scheme, port):
     """시작 안내: 창에는 표, 로그 파일에는 한 줄. 초기 암호(1234)는 아직 그 암호인 관리자 계정이 있을 때만 알림"""
     from .permission import is_sys_admin
-    default = [u.get("empNo") for u in Store.get_users() if is_sys_admin(u) and not u.get("pwdHash")]
+    default = [u.get("empNo") for u in UserStore.get_users() if is_sys_admin(u) and not u.get("pwdHash")]
     tls = "ON (TLS 1.2+)" if settings.TLS_ACTIVE else "OFF - use --cert/--key to enable HTTPS"
     write_server_log(f"[START] Listening on {scheme}://<server-ip>:{port} (TLS {'ON' if settings.TLS_ACTIVE else 'OFF'}, DB {settings.DB_PATH.name}, web {WEB_DIR})")
     if default:
@@ -136,7 +137,7 @@ def _banner(scheme, port):
     print("\n".join([line, f"[{APP_NAME}] Multi-user DB server started (login authentication required)"] + rows + [line]), flush=True)
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=f"{APP_NAME} Secure Multi-User DB Server")
     cfg = APP_CONFIG
     parser.add_argument("--port", type=int, default=int(cfg["port"]), help="HTTP Server Port (default: app.ini [server] port)")
@@ -183,11 +184,11 @@ def main():
             _fail(f"[ERROR] Cannot read the certificate or key ({cert.name} / {key.name}): {e}")
         settings.TLS_ACTIVE = True
         scheme = "https"
-    Store.init_schema()
+    SchemaStore.init_schema()
     FileStore.init_schema()
     user_admin.ensure_second_admin()
     # 멤버 선택 화면의 [암호 초기화](본인 확인 없이 1234 로)가 켜져 있으면 운영 서버에서는 위험하므로 알림
-    if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"):
+    if config_on("self_password_reset"):
         write_server_log("[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server.")
     backup.start_auto()
     _watch_stop(server)

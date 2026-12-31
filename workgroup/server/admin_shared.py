@@ -14,7 +14,7 @@ STOP_FILE_NAME = "server.stop"
 _LINE_RE = re.compile(r"^\[[^\]]*\] (DEBUG|INFO |WARN |ERROR)")
 
 
-def level_of(msg):
+def level_of(msg) -> str:
     """수준을 주지 않은 줄의 수준 (줄 머리말로) — 새 코드는 write_server_log(..., level=) 로 직접 줌"""
     m = str(msg or "").lstrip()
     if m.startswith(("[ERROR]", "[LOG ERROR]")):
@@ -26,7 +26,7 @@ def level_of(msg):
     return "INFO"
 
 
-def format_line(stamp, level, msg):
+def format_line(stamp, level, msg) -> str:
     """한 줄 — 내용 머리말이 수준과 같으면([ERROR] …) 한 번만 씀"""
     text = str(msg or "").rstrip()
     if text.startswith(f"[{level}] "):
@@ -45,7 +45,7 @@ def line_level(line):
     return level_of(body)
 
 
-def file_key(name):
+def file_key(name: str):
     """로그 파일 이름 → (종류, 날짜, 조각 번호) · 규칙에 맞지 않는 파일은 None"""
     m = FILE_RE.match(name or "")
     return (m.group(1), m.group(2), int(m.group(3) or 1)) if m else None

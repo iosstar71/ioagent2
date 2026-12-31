@@ -79,7 +79,7 @@
 ## 4. 확장하기 좋게 해 둔 자리 · 할 일
 
 ### 4.1 저장소 (SQLite → Oracle)
-- 지금 SQL 이 있는 곳: `server/store.py`(자료 · 사용자 · 프로젝트 · 미러 표), `server/locks.py`, `server/project_reset.py`, `server/backup.py`(SQLite 백업 API 사용), `server/snapshots.py`(파일).
+- 지금 SQL 이 있는 곳: `server/schema.py`(표 만들기) · `dataset_io.py` · `user_store.py` · `project_store.py` · `mirror_writer.py` · `chat_store.py`(자료 · 사용자 · 프로젝트 · 미러 표), `server/locks.py`, `server/project_reset.py`, `server/backup.py`(SQLite 백업 API 사용), `server/snapshots.py`(파일).
 - [ ] `server/repo/` 저장소 인터페이스로 묶기: `load / save(guard) / users / projects / locks / chat / meta`.
 - [ ] `sqlite_repo` (지금 코드 이동) + `oracle_repo` (python-oracledb, thin 모드 — 폐쇄망 설치 패키지 준비).
 - [ ] 시스템 백업 · 복원: Oracle 은 DB 덤프 대신 Data Pump 또는 자료 단위 JSON 백업으로.

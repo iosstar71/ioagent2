@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 설정 · 경로 · 상수 (conf/app.ini)"""
 import configparser
+import contextlib
 import pathlib
 import re
 import sys
 import threading
-
 
 
 # 폴더 구성
@@ -20,21 +20,19 @@ WEB_DIR = BASE_DIR / "webapp"
 THEME_OLD = {"urban-slate": "light", "electric": "pop"}
 
 
-def theme_name(v):
-    v = str(v or "").strip().lower()
-    v = THEME_OLD.get(v, v)
-    return v if v in ("light", "dark", "pop") else "light"
+def theme_name(value):
+    value = str(value or "").strip().lower()
+    value = THEME_OLD.get(value, value)
+    return value if value in ("light", "dark", "pop") else "light"
 
 
 _APP_CONFIG_CACHE = {}
 
 
-def load_app_config(base_dir):
+def load_app_config(base_dir) -> dict:
     """conf/app.ini 읽기 (tools/app_config.py 와 같은 규칙, 서버 단독 실행을 위해 내장).
     요청마다 불러도 됨 — 파일의 수정 시각 · 크기가 같으면 앞서 읽은 값을 복사해 돌려줌 (고치면 다음 요청부터 바로 반영)"""
     path = pathlib.Path(base_dir) / "conf" / "app.ini"
-    if not path.exists():
-        path = pathlib.Path(base_dir) / "app.ini"
     try:
         st = path.stat()
         sig = (str(path), st.st_mtime_ns, st.st_size)
@@ -68,23 +66,34 @@ def _read_app_config(base_dir):
     return cfg
 
 
-
 FEATURE_KEYS = ("chat", "server_heartbeat")
 
 
-def _on(v, default="0"):
-    return str(v if v is not None else default).strip().lower() in ("1", "true", "yes", "on")
+# app.ini 값 읽기는 이 두 함수만 — cfg 를 주지 않으면 서버를 켤 때 읽은 값(APP_CONFIG).
+#  켜 둔 채 고쳐도 바로 따라야 하는 설정은 cfg=load_app_config(BASE_DIR) 로 부름
+def config_on(key: str, default=False, cfg=None):
+    """켜고 끄는 값: 1 · true · yes · on = 켬, 0 · false · no · off = 끔, 비었거나 모르는 글자는 default"""
+    text = str((APP_CONFIG if cfg is None else cfg).get(key) or "").strip().lower()
+    return True if text in ("1", "true", "yes", "on") else False if text in ("0", "false", "no", "off") else default
 
 
-def app_features(c):
+def config_int(key: str, default, low: int, high: int, cfg=None):
+    """숫자 값: low ~ high 로 맞춤, 비었거나 숫자가 아니면 default"""
+    try:
+        return max(low, min(high, int(float(str((APP_CONFIG if cfg is None else cfg).get(key, default)).strip()))))
+    except (ValueError, OverflowError):
+        return default
+
+
+def app_features(cfg: dict) -> dict:
     """[Workgroup] 기능 켜고 끄기 + 잠금 설정 (화면 · 서버 공용)"""
-    mode = str(c.get("lock_mode", "required")).strip().lower()
+    mode = str(cfg.get("lock_mode", "required")).strip().lower()
     try:   # 0 = 자동으로 풀지 않음 (기본 — 체크아웃은 그 사람의 것, 사용자 2026-12)
-        hours = float(c.get("lock_hours", "0"))
+        hours = float(cfg.get("lock_hours", "0"))
         hours = 0.0 if hours <= 0 else max(0.05, min(72.0, hours))
     except ValueError:
         hours = 0.0
-    return {"features": {k: _on(c.get(k)) for k in FEATURE_KEYS},
+    return {"features": {k: config_on(k, cfg=cfg) for k in FEATURE_KEYS},
             "lock": {"mode": mode if mode in ("required", "advisory", "off") else "required", "hours": hours}}
 
 
@@ -107,13 +116,6 @@ MAX_BODY_BYTES = 15 * 1024 * 1024
 APP_CONFIG_URL = "/static/js/config/app-config.js"  # conf/app.ini 로 즉시 만들어 보내는 화면 설정
 
 
-def _cfg_int(key, default, low, high):
-    try:
-        return max(low, min(high, int(str(APP_CONFIG.get(key, default)).strip())))
-    except ValueError:
-        return default
-
-
 # ---------------------------------------------------------------------------
 # 첨부파일 정책 (conf/app.ini [files])
 #   - 파일 1개 최대 20MB, 프로젝트별 합계 한도, 허용 확장자만 올리기
@@ -121,15 +123,15 @@ def _cfg_int(key, default, low, high):
 #   - 같은 이름으로 다시 올리면 새 버전, 이전 버전은 정해진 개수까지 보관
 # ---------------------------------------------------------------------------
 UPLOAD_DIR = (BASE_DIR / (APP_CONFIG.get("upload_dir") or "upload")).resolve()
-FILE_MAX_BYTES = _cfg_int("max_file_mb", 20, 1, 200) * 1024 * 1024
-FILE_PROJECT_QUOTA_BYTES = _cfg_int("project_quota_mb", 5120, 10, 1024 * 1024) * 1024 * 1024
-FILE_TRASH_DAYS = _cfg_int("trash_days", 30, 0, 3650)
-FILE_KEEP_VERSIONS = _cfg_int("keep_versions", 10, 1, 100)
+FILE_MAX_BYTES = config_int("max_file_mb", 20, 1, 200) * 1024 * 1024
+FILE_PROJECT_QUOTA_BYTES = config_int("project_quota_mb", 5120, 10, 1024 * 1024) * 1024 * 1024
+FILE_TRASH_DAYS = config_int("trash_days", 30, 0, 3650)
+FILE_KEEP_VERSIONS = config_int("keep_versions", 10, 1, 100)
 FILE_DEFAULT_EXTENSIONS = ("pdf hwp hwpx doc docx xls xlsx ppt pptx txt csv md "
                            "png jpg jpeg gif bmp webp zip 7z")
 FILE_ALLOWED_EXTENSIONS = frozenset(
     e.strip().lstrip(".").lower() for e in re.split(r"[\s,]+", APP_CONFIG.get("allowed_extensions") or FILE_DEFAULT_EXTENSIONS) if e.strip())
-FILE_MAX_PER_POST = _cfg_int("max_files_per_post", 5, 1, 50)  # 공지 · 게시물 · 회의록 1건에 붙일 수 있는 파일 수
+FILE_MAX_PER_POST = config_int("max_files_per_post", 5, 1, 50)  # 공지 · 게시물 · 회의록 1건에 붙일 수 있는 파일 수
 # 첨부 대상 → 권한을 따르는 데이터셋 / 한 건에 붙일 수 있는 파일 수(0 = 제한 없음) / 올리기 · 삭제 규칙
 #   subsystem: 그 서브시스템을 저장할 수 있는 사람   author: 글쓴이와 PM · 관리자   member: 프로젝트 참여자 (삭제는 올린 사람과 PM · 관리자)
 FILE_OWNER_TYPES = {
@@ -158,22 +160,16 @@ TLS_ACTIVE = False
 EXTRA_ALLOWED_ORIGINS = set()
 # 세션: 마지막 요청 뒤 idle 분 동안 아무 요청이 없으면 만료, 로그인 뒤 max 시간이 지나면 만료 (app.ini [security])
 #  만료되면 화면은 다시 멤버를 고르게 하고, 저장하지 않은 변경은 화면에 남음 (AuthManager.onServerAuthExpired)
-def _int_cfg(key, default, lo, hi):
-    try:
-        return max(lo, min(hi, int(str(APP_CONFIG.get(key, default)).strip())))
-    except (TypeError, ValueError):
-        return default
-
-
-SESSION_TTL_SEC = _int_cfg("session_idle_minutes", 120, 5, 24 * 60) * 60
-SESSION_MAX_SEC = _int_cfg("session_max_hours", 12, 1, 72) * 60 * 60
+SESSION_TTL_SEC = config_int("session_idle_minutes", 120, 5, 24 * 60) * 60
+SESSION_MAX_SEC = config_int("session_max_hours", 12, 1, 72) * 60 * 60
 DB_LOCK = threading.RLock()
+READ_NO_LOCK = contextlib.nullcontext()   # 읽기 전용 경로 — 쓰기만 DB_LOCK 으로 한 줄로 세움
 
 # ---------------------------------------------------------------------------
 # 화면과 같이 쓰는 정의 — 화면 JS 파일의 /*표시*/ 사이 JSON 을 그대로 읽음 (두 언어에 따로 적지 않음)
 #   자료 묶음: static/js/core/datasets.js (DATA-JSON) · 권한 표: static/js/core/permissions.js (PERM-JSON)
 # ---------------------------------------------------------------------------
-def shared_json(name, tag):
+def shared_json(name: str, tag: str):
     import json
     for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
         f = base / "static" / "js" / "core" / name

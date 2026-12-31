@@ -10,7 +10,7 @@
    - "있으면 바꾸고 없으면 넣기"는 upsert(), 열 목록은 columns(), 여러 문장 실행은 run_script()
    - 자동 번호 열은 IDENTITY, 오류 종류는 Error
  서버 코드에 남아 있는 SQLite 꼴 SQL (다른 DB 로 옮길 때 함께 고칠 곳 — 모두 SELECT 의 끝부분):
-   - "LIMIT n" / "LIMIT -1 OFFSET n" (store.py · locks.py · audit.py · files.py) → Oracle · MS SQL 은 OFFSET … FETCH
+   - "LIMIT n" / "LIMIT -1 OFFSET n" (chat_store.py · locks.py · audit.py · files.py) → Oracle · MS SQL 은 OFFSET … FETCH
    - "COLLATE NOCASE" (files.py 첨부 목록 정렬) → UPPER(열)
    - 형 이름 TEXT · REAL · INTEGER (CREATE TABLE) → 그 DB 의 형
 """
@@ -42,24 +42,24 @@ def connect_audit():
     return _open(settings.DATA_DIR / "audit_log.db")
 
 
-def run_script(conn_or_cur, sql):
+def run_script(conn_or_cur, sql) -> None:
     """';' 로 이은 여러 문장 (CREATE TABLE 등)"""
     conn_or_cur.executescript(sql)
 
 
-def upsert(cur, table, row, keys):
+def upsert(cur, table: str, row, keys) -> None:
     """기본 키(keys)가 같은 줄이 있으면 바꾸고, 없으면 넣음. row = {열 이름: 값} (열 순서 그대로)
     다른 DB: Oracle · MS SQL 은 MERGE, PostgreSQL 은 INSERT … ON CONFLICT (keys) DO UPDATE, MySQL 은 REPLACE INTO"""
     cols = list(row.keys())
     cur.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", [row[c] for c in cols])
 
 
-def columns(cur, table):
+def columns(cur, table: str) -> list:
     """표의 열 이름 목록 (예전 DB 에 열을 더할 때) — 다른 DB 는 information_schema.columns 등"""
     return [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
 
 
-def snapshot_to_file(path):
+def snapshot_to_file(path) -> None:
     """업무 자료 DB 전체를 파일 하나로 (시스템 백업 zip 안의 db.sqlite).
     다른 DB: 그 DB 의 백업 도구를 쓰는 편이 맞음 — 이 함수와 restore_from_file 을 NotImplementedError 로 두면
     [Admin > 저장소 · DB · 백업]의 서버 전체 백업만 멈추고 나머지는 그대로 동작한다 (프로젝트 하나 백업(JSON)은 DB 와 무관)"""
@@ -72,7 +72,7 @@ def snapshot_to_file(path):
         src.close()
 
 
-def file_is_sound(path):
+def file_is_sound(path) -> bool:
     """백업 파일이 손상되지 않았는지"""
     src = sqlite3.connect(str(path))
     try:
@@ -81,7 +81,7 @@ def file_is_sound(path):
         src.close()
 
 
-def restore_from_file(path):
+def restore_from_file(path) -> None:
     """snapshot_to_file 로 만든 파일로 업무 자료 DB 전체를 되돌림"""
     src = sqlite3.connect(str(path))
     try:

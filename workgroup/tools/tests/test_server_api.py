@@ -1044,6 +1044,15 @@ class ServerApiTest(unittest.TestCase):
         s, _ = self.login("admin", self.pwd["admin"])
         self.assertEqual(s, 200)
         self.assertIn("\nself_password_reset=0", (ROOT / "conf" / "app.ini").read_text(encoding="utf-8"))
+        # 서버를 켜 둔 채 off 로 끄면 API 도 바로 거절 (전에는 off 를 켬으로 읽었고, 화면 단추만 바로 바뀌고 API 는 다시 켤 때까지 받음)
+        ini = self.tmp / "conf" / "app.ini"
+        was = ini.read_text(encoding="utf-8")
+        try:
+            ini.write_text(was.replace("self_password_reset=1", "self_password_reset=off"), encoding="utf-8")
+            s, d = self.call("/api/auth/reset-password", {"empNo": "pmo_kim"})
+            self.assertEqual((s, d.get("code"), d.get("mustChangePassword")), (403, "RESET_DISABLED", False))
+        finally:
+            ini.write_text(was, encoding="utf-8")
 
     def test_43_chat_per_project(self):
         self.call("/api/chat/send", {"channel": "전체", "message": "only-in-project"}, self.admin, project=self.pid)
@@ -1787,7 +1796,7 @@ class TlsAndUpgradeTest(unittest.TestCase):
                 cfg = importlib.import_module("server.settings")
                 cfg.DB_PATH = tmp / "data" / "wbs_enterprise.db"
                 cfg.LOG_SILENT_MODE = True
-                importlib.import_module("server.store").Store.init_schema()
+                importlib.import_module("server.schema").SchemaStore.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
                 users = db_read(conn, "projectUsers")
                 for u in users:
@@ -1845,15 +1854,16 @@ class BodyUpgradeTest(unittest.TestCase):
                 cfg = importlib.import_module("server.settings")
                 cfg.DB_PATH = tmp / "data" / "wbs_enterprise.db"
                 cfg.LOG_SILENT_MODE = True
-                Store = importlib.import_module("server.store").Store
-                Store.init_schema()
+                SchemaStore = importlib.import_module("server.schema").SchemaStore
+                DatasetIo = importlib.import_module("server.dataset_io").DatasetIo
+                SchemaStore.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
                 rows = [{"id": "WR-OLD", "weekNo": 1, "snapshot": {"reqs": [1]}, "currentWeekTasks": [{"id": "T"}]}, {"id": "WR-NOBODY", "weekNo": 2}]
                 conn.execute("INSERT OR REPLACE INTO TB_WBS_DATASET (DATA_KEY, JSON_TEXT, PART_REVS_JSON) VALUES ('weeklyReportsData', ?, '{}')", (json.dumps(rows),))
                 conn.commit()
                 conn.close()
-                Store.init_schema()
-                Store.init_schema()
+                SchemaStore.init_schema()
+                SchemaStore.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
                 heads = db_read(conn, "weeklyReportsData")
                 bodies = db_bodies(conn, "weeklyReportsData")
@@ -1883,8 +1893,9 @@ class BodyUpgradeTest(unittest.TestCase):
                 cfg = importlib.import_module("server.settings")
                 cfg.DB_PATH = tmp / "data" / "wbs_enterprise.db"
                 cfg.LOG_SILENT_MODE = True
-                Store = importlib.import_module("server.store").Store
-                Store.init_schema()
+                SchemaStore = importlib.import_module("server.schema").SchemaStore
+                DatasetIo = importlib.import_module("server.dataset_io").DatasetIo
+                SchemaStore.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
                 wbs = [{"id": "1", "system": "B", "name": "b1"}, {"id": "2", "system": "A", "name": "a1"}, {"id": "2.1", "system": "B", "name": "b2"}]
                 revs = {"A": {"rev": 3, "by": "x", "at": "t"}, "B": {"rev": 5, "by": "y", "at": "t"}, "GONE": {"rev": 2, "by": "z", "at": "t"}}
@@ -1894,12 +1905,12 @@ class BodyUpgradeTest(unittest.TestCase):
                 conn.execute("INSERT OR REPLACE INTO TB_WBS_BODY (DATA_KEY, ROW_ID, JSON_TEXT) VALUES ('meetingsData', 'M1', ?)", (json.dumps({"agendas": [{"t": 1}]}),))
                 conn.commit()
                 conn.close()
-                Store.init_schema()
+                SchemaStore.init_schema()
                 conn = sqlite3.connect(str(cfg.DB_PATH))
                 cur = conn.cursor()
-                value, r = Store._read_dataset(cur, "wbsData")
+                value, r = DatasetIo.read_dataset(cur, "wbsData")
                 parts = cur.execute("SELECT PART, JSON_TEXT IS NOT NULL FROM TB_WBS_PART WHERE DATA_KEY='wbsData' ORDER BY ORD").fetchall()
-                body = Store._read_bodies(cur, "meetingsData", ["M1"])
+                body = DatasetIo.read_bodies(cur, "meetingsData", ["M1"])
                 old_bodies = cur.execute("SELECT COUNT(*) FROM TB_WBS_BODY").fetchone()[0]
                 conn.close()
                 self.assertEqual([x["id"] for x in value], ["1", "2.1", "2"])   # 파티션(서브시스템)끼리 모임 — 서버 merge_parts 와 같은 순서
@@ -1916,7 +1927,7 @@ class BodyUpgradeTest(unittest.TestCase):
 
 
 def db_read(conn, key):
-    """DB 의 자료 묶음 하나 — 예전 한 덩어리(JSON_TEXT) 또는 파티션 줄(TB_WBS_PART)을 이어 붙임 (서버 Store._read_dataset 과 같은 모양)"""
+    """DB 의 자료 묶음 하나 — 예전 한 덩어리(JSON_TEXT) 또는 파티션 줄(TB_WBS_PART)을 이어 붙임 (서버 DatasetIo.read_dataset 과 같은 모양)"""
     row = conn.execute("SELECT JSON_TEXT FROM TB_WBS_DATASET WHERE DATA_KEY=?", (key,)).fetchone()
     if row and row[0] is not None:
         return json.loads(row[0])
@@ -2126,6 +2137,38 @@ class SessionMemoryTest(unittest.TestCase):
             sys.path.remove(str(ROOT))
             for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
                 sys.modules.pop(m, None)
+
+
+class ConfigTest(unittest.TestCase):
+    """app.ini 값 읽기: 끄는 글자(off)와 빈칸이 켬으로 읽히던 것 · 숫자가 아닌 값 · 켜 둔 채 고친 값"""
+
+    def test_switches_and_numbers(self):
+        sys.path.insert(0, str(ROOT))
+        tmp = Path(tempfile.mkdtemp(prefix="axpmys_cfg_"))
+        try:
+            from server import settings
+            on, num = settings.config_on, settings.config_int
+            for text, first, second in (("1", True, True), ("ON", True, True), ("yes", True, True), ("0", False, False), ("off", False, False), ("OFF", False, False),
+                                        ("no", False, False), ("", False, True), ("maybe", False, True), (None, False, True)):
+                cfg = {} if text is None else {"x": text}
+                self.assertEqual((on("x", False, cfg), on("x", True, cfg)), (first, second), text)
+            self.assertEqual([num("x", 20, 1, 200, {"x": v}) for v in ("30", "20.0", "999", "0", "", "abc", "inf")], [30, 20, 200, 1, 20, 20, 20])
+            self.assertEqual(settings.app_features({"chat": "off", "server_heartbeat": ""})["features"], {"chat": False, "server_heartbeat": False})
+            # 켜 둔 채 고치면 다음 읽기부터 바로 · 맨 위 폴더의 app.ini 는 보지 않음
+            (tmp / "conf").mkdir()
+            ini = tmp / "conf" / "app.ini"
+            ini.write_text("[security]\nself_password_reset=1\n", encoding="utf-8")
+            self.assertTrue(on("self_password_reset", cfg=settings.load_app_config(tmp)))
+            ini.write_text("[security]\nself_password_reset=off\n", encoding="utf-8")
+            self.assertFalse(on("self_password_reset", cfg=settings.load_app_config(tmp)))
+            ini.unlink()
+            (tmp / "app.ini").write_text("[server]\nport=9999\n", encoding="utf-8")
+            self.assertEqual(settings.load_app_config(tmp)["port"], "8080")
+        finally:
+            sys.path.remove(str(ROOT))
+            for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                sys.modules.pop(m, None)
+            shutil.rmtree(tmp, ignore_errors=True)
 
 
 class LoggerTest(unittest.TestCase):

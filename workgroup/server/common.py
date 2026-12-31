@@ -6,7 +6,7 @@ import re
 from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS, shared_json
 
 
-def dkey(pid, key):
+def dkey(pid: str, key: str):
     """데이터셋 저장 키: 기본 프로젝트·공통 데이터는 키 그대로, 그 밖은 '프로젝트ID::키'"""
     return key if (key in GLOBAL_KEYS or pid == DEFAULT_PROJECT) else f"{pid}::{key}"
 
@@ -20,18 +20,18 @@ USER_SELF_FIELDS = {"name", "dept", "lang"}
 EMP_NO_RE = re.compile(r"^[A-Za-z0-9_.\-]{2,30}$")
 
 
-def fit(v, limit, label):
+def fit(value, limit: int, label: str):
     """앞뒤 빈칸을 뺀 글. 길면 말없이 자르지 않고 알림 (잘린 값이 저장되면 넣은 사람이 모름)"""
-    text = str(v or "").strip()
+    text = str(value or "").strip()
     if len(text) > limit:
         raise AuthError(f"{label}은(는) {limit}자까지 넣을 수 있습니다. (지금 {len(text)}자)", 400)
     return text
 
 
-def to_int(v, default=0):
+def to_int(value, default=0):
     """화면 · 파일에서 온 값 → 정수 (숫자가 아니면 default — 한 행의 잘못된 값으로 저장 전체가 멈추지 않게)"""
     try:
-        return int(float(v))
+        return int(float(value))
     except (TypeError, ValueError, OverflowError):
         return default
 

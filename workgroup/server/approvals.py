@@ -9,7 +9,7 @@ APPROVALS = shared_json("approvals.js", "APPROVAL-JSON")
 ROLES = {"PM": ["PM"], "PMO": ["PMO"], "ANY": ["PM", "PMO"]}
 
 
-def mode(cfg):
+def mode(cfg: dict):
     """승인 방식 — 예전 자료는 「PM 단독 기준선 확정」(baselinePmSolo) 체크로 읽음"""
     m = (cfg or {}).get("approvalMode")
     return m if m in APPROVALS["modes"] else ("off" if (cfg or {}).get("baselinePmSolo") else "pmo")
@@ -30,18 +30,18 @@ def can_decide(kind, cfg, roles, role):
     return role in (approvers(kind, cfg, roles) or ["PM", "SYS_ADMIN"])
 
 
-def status(kind, item):
+def status(kind: str, item):
     k = APPROVALS["kinds"][kind]
     return (item or {}).get(k["field"]) or k["plain"]
 
 
-def items(kind, value):
+def items(kind: str, value):
     k = APPROVALS["kinds"][kind]
     v = (value or {}).get(k["list"]) if k.get("list") else value
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
-def waiting(kind, value):
+def waiting(kind: str, value) -> list:
     k = APPROVALS["kinds"][kind]
     return [x for x in items(kind, value) if x.get(k["field"]) == k["wait"]]
 
@@ -55,15 +55,15 @@ def _move(kind, before, after, decider):
     return (status(kind, before), status(kind, after)) in moves(kind, decider)
 
 
-def _same(a, b):
-    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+def same_json(left, right):
+    return json.dumps(left, sort_keys=True) == json.dumps(right, sort_keys=True)
 
 
-def _diff_keys(a, b):
-    return [f for f in set(a) | set(b) if not _same(a.get(f), b.get(f))]
+def changed_keys(left, right):
+    return [f for f in set(left) | set(right) if not same_json(left.get(f), right.get(f))]
 
 
-def gate(kind, cfg, roles, role, incoming, stored):
+def gate(kind: str, cfg: dict, roles, role: str, incoming, stored) -> str:
     """자료를 고칠 수 있는 사람(PM)의 저장: 승인 없이 승인된 값이 되는 바꾸기를 막음. "" = 통과"""
     k = APPROVALS["kinds"][kind]
     need, decider = needs(kind, cfg, roles, role), can_decide(kind, cfg, roles, role)
@@ -79,33 +79,33 @@ def gate(kind, cfg, roles, role, incoming, stored):
             continue
         if status(kind, b) != s1 and not _move(kind, b, x, decider):
             return "status"
-        if need and status(kind, b) != k["wait"] and _diff_keys(b, x):   # 승인된 뒤 날짜 · 사유 · 가중치만 바꾸면 승인받은 것과 달라짐
+        if need and status(kind, b) != k["wait"] and changed_keys(b, x):   # 승인된 뒤 날짜 · 사유 · 가중치만 바꾸면 승인받은 것과 달라짐
             return "edit"
     return ""
 
 
-def decision_only(kind, cfg, roles, role, incoming, stored):
+def decision_only(kind: str, cfg: dict, roles, role: str, incoming, stored) -> bool:
     """자료를 고칠 권한이 없는 승인자(PMO)의 저장: 승인 · 반려와 그 기록 칸만 바뀌었나"""
     if not can_decide(kind, cfg, roles, role):
         return False
     k = APPROVALS["kinds"][kind]
     a, b = items(kind, incoming), items(kind, stored)
-    if len(a) != len(b) or _same(a, b):
+    if len(a) != len(b) or same_json(a, b):
         return False
     keep = {k["field"], *k["stamp"]}
-    return all(_same(x, y) or (_move(kind, y, x, True) and status(kind, x) != k["off"] and all(f in keep for f in _diff_keys(x, y)))
+    return all(same_json(x, y) or (_move(kind, y, x, True) and status(kind, x) != k["off"] and all(f in keep for f in changed_keys(x, y)))
                for x, y in zip(a, b))
 
 
-def keep_marks(kind, cfg, roles, role, manage, incoming, stored_part, stored_all):
+def keep_marks(kind: str, cfg: dict, roles, role: str, manage, incoming, stored_part, stored_all) -> tuple:
     """승인이 필요한 사람의 저장: 이미 결정된 대상(기준선)이 행에 적어 둔 값은 저장본 그대로 둠 → (행 목록, 되돌린 행 수) — 화면 Approvals.keepMarks 와 같음"""
     k = APPROVALS["kinds"][kind]
     nos = [str(x.get(k["match"])) for x in items(kind, cfg) if not manage or status(kind, x) != k["wait"]]
     if not isinstance(incoming, list) or not nos or not needs(kind, cfg, roles, role):
         return incoming, 0
 
-    def rows_of(v):
-        return [r for r in v if isinstance(r, dict)] if isinstance(v, list) else []
+    def rows_of(value):
+        return [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
 
     here = {r.get("_uid") for r in rows_of(incoming) if r.get("_uid")}
     by_uid = {r["_uid"]: r for r in rows_of(stored_all) if r.get("_uid")}
@@ -119,7 +119,7 @@ def keep_marks(kind, cfg, roles, role, manage, incoming, stored_part, stored_all
         fixed = r
         for f in k["marks"]["fields"]:
             now, old = (x.get(f) if isinstance(x.get(f), dict) else {} for x in (r, was))
-            bad = [no for no in nos if not _same(now.get(no), old.get(no))]
+            bad = [no for no in nos if not same_json(now.get(no), old.get(no))]
             if not bad:
                 continue
             v = {no: x for no, x in now.items() if no not in bad}
@@ -134,20 +134,20 @@ def keep_marks(kind, cfg, roles, role, manage, incoming, stored_part, stored_all
     return out, n
 
 
-def marks_of(key):
+def marks_of(key: str) -> list:
     return [n for n, k in APPROVALS["kinds"].items() if (k.get("marks") or {}).get("key") == key]
 
 
-def kinds_of(key):
+def kinds_of(key: str) -> list:
     return [n for n, k in APPROVALS["kinds"].items() if k["key"] == key]
 
 
-def with_list(kind, stored, incoming):
+def with_list(kind: str, stored, incoming):
     k = APPROVALS["kinds"][kind]
     return dict(stored or {}, **{k["list"]: incoming.get(k["list"])}) if k.get("list") else incoming
 
 
-def member_roles(users, pid, normalize):
+def member_roles(users, pid: str, normalize):
     """프로젝트 멤버의 역할 목록 (승인할 역할이 프로젝트에 있는지)"""
     out = []
     for u in users or []:

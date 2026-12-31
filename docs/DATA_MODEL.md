@@ -162,7 +162,7 @@
 | Workgroup | SQLite `TB_WBS_PART` | `DATA_KEY`(`프로젝트::묶음`, 기본 프로젝트는 묶음 이름) · `PART` · `ORD`(파티션 순서) · `JSON_TEXT`(그 파티션의 행 목록, 주간보고 · 회의는 머리만) · `BODY_JSON`({행ID: 본문}) · `REV_JSON`(버전). 지운 파티션은 머리 없이 버전만 남김(다른 사람이 지운 것을 저장 충돌로 알아봄). `TB_WBS_DATASET` 은 묶음마다 머리줄(수정 시각 · 사람 · `VER` — 쓸 때마다 +1), 통째 자료(프로젝트 설정 · 서브시스템 목록 · 테마 …)는 예전처럼 그 `JSON_TEXT` 에 |
 | SimpleL | 브라우저 IndexedDB | `PS::<pid>` 표시 {v:2, keys, savedAt} · `PS::<pid>::<묶음>` 통째 자료 {w: 값} 또는 파티션 순서 {o: [...]} · `PS::<pid>::<묶음>::<파티션>` 그 파티션의 행 목록. 버전표는 예전처럼 `AX_PMYS_LOCAL_PART_REVS(::pid)`. 시작할 때는 지금 프로젝트 항목만 읽고 다른 프로젝트는 뒤에(`AppStore.loadLazy`) |
 
-- 예전 모양(묶음 · 프로젝트 한 덩어리)은 그대로 읽음 — Workgroup 은 시작할 때 파티션 줄로 바꿈(`Store._upgrade_parts`, 본문 표 `TB_WBS_BODY` 의 본문도 함께), SimpleL 은 그 프로젝트를 다음에 쓸 때 바꿈
+- 예전 모양(묶음 · 프로젝트 한 덩어리)은 그대로 읽음 — Workgroup 은 시작할 때 파티션 줄로 바꿈(`SchemaStore._upgrade_parts`, 본문 표 `TB_WBS_BODY` 의 본문도 함께), SimpleL 은 그 프로젝트를 다음에 쓸 때 바꿈
 - 외부 조회용 표(`TB_WBS_TASK` · `TB_WBS_REQ` · `TB_WBS_VOC` · `TB_WBS_DELIVERABLE`)도 저장한 서브시스템 줄만 다시 씀 — 순서 번호(`ROW_SEQ` · `SORT_ORDER` · `DELIV_ID`) = 파티션 순서 × 100000 + 그 안 순서
 
 ## 5. 서버 기록 (Workgroup)

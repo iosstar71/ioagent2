@@ -26,15 +26,9 @@ _disk = {"checked": 0.0, "warned": ""}   # 마지막으로 잰 시각 · 알린 
 
 
 def _cfg():
-    c = settings.APP_CONFIG
-    def num(k, d):
-        try:
-            return max(0, int(float(c.get(k, d))))
-        except (TypeError, ValueError):
-            return d
-    lvl = str(c.get("log_level", "INFO")).strip().upper()
-    return {"keep_days": num("log_keep_days", 30), "max_mb": num("log_max_mb", 100), "min_free_mb": num("log_min_free_mb", 1024),
-            "level": LEVELS.get(lvl, 20), "access": str(c.get("access_log", "1")).strip().lower() not in ("0", "false", "no")}
+    lvl = str(settings.APP_CONFIG.get("log_level", "INFO")).strip().upper()
+    return {"keep_days": settings.config_int("log_keep_days", 30, 0, 1024 * 1024), "max_mb": settings.config_int("log_max_mb", 100, 0, 1024 * 1024), "min_free_mb": settings.config_int("log_min_free_mb", 1024, 0, 1024 * 1024),
+            "level": LEVELS.get(lvl, 20), "access": settings.config_on("access_log", True)}
 
 
 def _name(kind, day, part):
@@ -109,7 +103,7 @@ def _write(kind, line, cfg):
     st["size"] += len(line.encode("utf-8"))
 
 
-def write_server_log(msg, detail="", level=None):
+def write_server_log(msg, detail: str = "", level=None) -> None:
     """서버 기록 한 줄 (detail: 파일에만 남기는 여러 줄 — 오류의 원인 전체, level: DEBUG · INFO · WARN · ERROR)"""
     cfg = _cfg()
     level = level if level in LEVELS else level_of(msg)
@@ -130,7 +124,7 @@ def write_server_log(msg, detail="", level=None):
         sys.stderr.flush()
 
 
-def write_access_log(msg):
+def write_access_log(msg) -> None:
     """요청 한 줄 (접속 로그 파일만 — 콘솔 · 서버 기록에 섞지 않음)"""
     cfg = _cfg()
     if not cfg["access"] or not settings.LOG_DIR:
@@ -142,7 +136,7 @@ def write_access_log(msg):
         sys.stderr.write(f"[LOG ERROR] {e}\n")
 
 
-def close_all():
+def close_all() -> None:
     with _lock:
         for st in _state.values():
             try:

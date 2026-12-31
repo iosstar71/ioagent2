@@ -15,5 +15,5 @@
 """
 
 
-def identify(token, headers, cfg):
+def identify(token: str, headers, cfg: dict):
     return None

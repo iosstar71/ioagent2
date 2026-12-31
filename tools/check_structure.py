@@ -20,10 +20,12 @@ Usage
   python tools/check_structure.py --report   print counts only
 Console output is English only (shared tool rule).
 """
+import ast
 import json, re, sys
 from collections import Counter
 from pathlib import Path
 
+import check_server_log  # noqa: E402
 import check_unused
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -284,9 +286,30 @@ def calc_errors():
     return out
 
 
+def server_errors():
+    """Python server: same size limits as the screens, and no calls into another file's private (_) names."""
+    out, trees = [], {}
+    for p in sorted((ROOT / "workgroup" / "server").glob("*.py")):
+        text = p.read_text(encoding="utf-8")
+        trees[p.name] = ast.parse(text)
+        if len(text.split("\n")) > LONG_FILE: out.append(f"server/{p.name} is over {LONG_FILE} lines (split it by meaning)")
+    for name, tree in trees.items():
+        own = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.ClassDef))} \
+            | {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
+        for n in ast.walk(tree):
+            if isinstance(n, ast.FunctionDef) and n.end_lineno - n.lineno + 1 > LONG_FN:
+                out.append(f"server/{name}:{n.lineno}: {n.name} is over {LONG_FN} lines (split it by meaning)")
+            if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and re.match(r"_[a-zA-Z]", n.attr) and n.attr not in own \
+                    and n.value.id not in ("self", "cls"):
+                out.append(f"server/{name}:{n.lineno}: {n.value.id}.{n.attr} is private to another file (give it a public name)")
+            if isinstance(n, ast.ImportFrom) and n.level:
+                out += [f"server/{name}:{n.lineno}: imports private {a.name}" for a in n.names if a.name.startswith("_")]
+    return out
+
+
 def main():
     cur = counts()
-    errs = registry_errors() + quality_errors() + button_errors() + calc_errors() + check_unused.errors()
+    errs = registry_errors() + quality_errors() + button_errors() + calc_errors() + server_errors() + check_server_log.errors() + check_unused.errors()
     if "--report" in sys.argv:
         print(json.dumps(cur, indent=1, ensure_ascii=False)); [print("  -", e) for e in errs]; return 0
     base = json.loads(BASE.read_text(encoding="utf-8")) if BASE.exists() else None

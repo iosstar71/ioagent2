@@ -7,11 +7,15 @@ import pathlib
 import time
 from http.server import SimpleHTTPRequestHandler
 
+from . import db, meta
+from .dataset_io import DatasetIo
+from .project_store import ProjectStore
+from .user_store import UserStore
+from .chat_store import ChatStore
 from . import settings
 from .settings import (
     APP_CONFIG_URL,
     WEB_DIR,
-    APP_CONFIG,
     app_features,
     APP_NAME,
     BASE_DIR,
@@ -24,6 +28,7 @@ from .settings import (
     MAX_BODY_BYTES,
     PROJECT_ID_CHARS,
     VERSION,
+    config_on,
     load_app_config,
 )
 from .common import AuthError, MANAGER_ROLES, SecurityError, now_str
@@ -61,7 +66,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def log_request(self, code="-", size="-"):
         self._acc["code"] = getattr(code, "value", code)
 
-    def send_header(self, keyword, value):
+    def send_header(self, keyword, value) -> None:
         if keyword.lower() == "content-length":
             self._acc["bytes"] = value
         super().send_header(keyword, value)
@@ -79,7 +84,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         host = (self.headers.get("Host") or "").lower()
         return urllib.parse.urlparse(origin).netloc.lower() == host
 
-    def end_headers(self):
+    def end_headers(self) -> None:
         origin = self.headers.get("Origin")
         if self._origin_allowed(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
@@ -98,7 +103,12 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
         super().end_headers()
 
-    def _send_json(self, status, payload):
+    def send_auth_error(self, error) -> None:
+        """인증 · 권한 오류의 답 — 파일 올리기 · 내려받기처럼 do_POST 를 거치지 않는 곳도 같은 모양"""
+        self.send_json(error.status, {"ok": False, "message": str(error), "authRequired": error.status == 401, "code": error.code,
+                                      "mustChangePassword": error.code == "MUST_CHANGE_PASSWORD", **error.extra})
+
+    def send_json(self, status, payload) -> None:
         """응답 보내기. 받는 쪽이 이미 연결을 끊었으면(브라우저 닫힘 · 시간 초과 · 보안 프로그램 차단) 한 줄만 기록하고 끝냄
         — 여기서 예외가 다시 나면 오류 처리 중 오류가 연쇄로 나서 로그가 넘치고 서버가 멈춘 것처럼 보임"""
         try:
@@ -128,14 +138,14 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         pid = str((req or {}).get("projectId") or self.headers.get("X-Project-Id") or DEFAULT_PROJECT).strip()
         return pid if pid and len(pid) <= 32 and set(pid) <= PROJECT_ID_CHARS else DEFAULT_PROJECT
 
-    def _require_user(self, roles=None, allow_must_change=False, req=None):
+    def require_user(self, roles=None, allow_must_change=False, req=None):
         """멤버 선택 사용자 + 요청한 프로젝트(X-Project-Id)의 역할을 적용한 사용자 정보"""
         base = Sessions.refresh_user(self._token())
         if not base:
             raise AuthError("멤버 선택이 필요합니다. (세션 만료 또는 미인증)", 401)
         if base.get("mustChange") and not allow_must_change:
             raise AuthError("초기 암호 또는 임시 암호를 사용 중입니다. 암호를 변경한 뒤 사용할 수 있습니다.", 403, "MUST_CHANGE_PASSWORD")
-        project = Store.get_project(self._project_id(req))
+        project = ProjectStore.get_project(self._project_id(req))
         if not project or not can_access_project(base, project):
             raise AuthError("이 프로젝트에 접근할 권한이 없습니다.", 403, "PROJECT_FORBIDDEN")
         # 관리자가 아니면 멤버 선택한 프로젝트에서만 작업 (자기가 PM 인 보관 프로젝트는 맨 위에서 골라 볼 수 있음 — 읽기 전용)
@@ -158,7 +168,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         path = parsed.path
         try:
             if path == "/api/db/ping":
-                self._send_json(200, {"ok": True, "version": VERSION, "message": f"{APP_NAME} DB Server Running", "authRequired": True})
+                self.send_json(200, {"ok": True, "version": VERSION, "message": f"{APP_NAME} DB Server Running", "authRequired": True})
                 return
             if path == "/api/files/download":
                 file_api.download(self)
@@ -167,12 +177,12 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
                 backup.download(self)
                 return
             if path == "/api/chat/messages":
-                info = self._require_user()
+                info = self.require_user()
                 channel = urllib.parse.parse_qs(parsed.query).get("channel", ["전체"])[0]
-                self._send_json(200, {"ok": True, "messages": Store.chat_list(channel, info["projectId"]), "channel": channel, "serverTime": now_str()})
+                self.send_json(200, {"ok": True, "messages": ChatStore.messages(channel, info["projectId"]), "channel": channel, "serverTime": now_str()})
                 return
         except AuthError as ae:
-            self._send_json(ae.status, {"ok": False, "message": str(ae), "authRequired": ae.status == 401, "code": ae.code})
+            self.send_auth_error(ae)
             return
         lower = path.lower()
         if any(lower.startswith(p) for p in BLOCKED_URL_PREFIXES) or pathlib.Path(lower).suffix in BLOCKED_URL_EXTENSIONS:
@@ -191,11 +201,11 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         data = {"productName": c["product_name"], "brand": c["product_name"], "displayName": c.get("display_name", ""), "edition": c["edition"], "editionName": c["edition_name"],
                 "version": c["version"], "defaultLang": c["default_lang"], "timezone": str(c.get("timezone", "")).strip(),
                 "defaultTheme": c["default_theme"],
-                "selfReset": str(c.get("self_password_reset", "0")).strip().lower() not in ("0", "false", "no"), **app_features(c),
+                "selfReset": config_on("self_password_reset", cfg=c), **app_features(c),
                 "sso": sso.client_config()}
         try:   # 시스템 타이틀 (Admin > 시스템 설정 에서 정함, 모든 멤버 공통)
-            data["systemTitle"] = str(backup._meta_get("system_title", {"title": ""}).get("title") or "")[:40]
-            data["signupApproval"] = backup.signup_approval()
+            data["systemTitle"] = meta.system_title()
+            data["signupApproval"] = meta.signup_approval()
         except Exception:   # debt-ok: DB 를 아직 못 여는 첫 실행에도 화면 설정은 보냄
             data["systemTitle"] = ""
         body = ("var APP_CONFIG = " + json.dumps(data, ensure_ascii=False) + ";\n").encode("utf-8")
@@ -225,48 +235,47 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             backup.upload(self)  # 시스템 백업 zip 그대로 받는 요청
             return
         if length > MAX_BODY_BYTES:
-            self._send_json(413, {"ok": False, "message": "요청 데이터 크기가 허용 한도(15MB)를 초과했습니다."})
+            self.send_json(413, {"ok": False, "message": "요청 데이터 크기가 허용 한도(15MB)를 초과했습니다."})
             return
         try:
             req = json.loads(self.rfile.read(length).decode("utf-8") if length else "{}")
         except Exception:
-            self._send_json(400, {"ok": False, "message": "잘못된 JSON 요청 형식입니다."})
+            self.send_json(400, {"ok": False, "message": "잘못된 JSON 요청 형식입니다."})
             return
         path = urllib.parse.urlparse(self.path).path
         try:
             handler = self.ROUTES.get(path)
             if not handler:
-                self._send_json(404, {"ok": False, "message": "알 수 없는 API 경로입니다."})
+                self.send_json(404, {"ok": False, "message": "알 수 없는 API 경로입니다."})
                 return
             handler(self, req)
         except AuthError as ae:
-            self._send_json(ae.status, {"ok": False, "message": str(ae), "authRequired": ae.status == 401,
-                                        "code": ae.code, "mustChangePassword": ae.code == "MUST_CHANGE_PASSWORD", **ae.extra})
+            self.send_auth_error(ae)
         except SecurityError as se:
-            self._send_json(403, {"ok": False, "message": str(se)})
+            self.send_json(403, {"ok": False, "message": str(se)})
         except Exception as e:  # pragma: no cover - 예기치 못한 오류
             import traceback
             write_server_log(f"[ERROR] {path}: {e.__class__.__name__}: {e}", detail=traceback.format_exc())
             # 내부 오류 문구 · 경로는 화면에 보내지 않음 (로그 파일에 원인 전체)
-            self._send_json(500, {"ok": False, "message": f"서버 처리 중 오류가 났습니다 ({now_str()}). 관리자에게 서버 로그를 확인해 달라고 하세요."})
+            self.send_json(500, {"ok": False, "message": f"서버 처리 중 오류가 났습니다 ({now_str()}). 관리자에게 서버 로그를 확인해 달라고 하세요."})
 
     # ---- 인증 API ----
     def api_bootstrap(self, req):
         """로그인 화면용 기본 정보 (버전 · 프로젝트 이름 · 서브시스템 목록, 로그인 필요 없음)"""
         pid = self._project_id(req)
-        if not Store.get_project(pid):
+        if not ProjectStore.get_project(pid):
             pid = DEFAULT_PROJECT
         cfg, _ = Store.load(["projectConfig"], pid)
-        self._send_json(200, {"ok": True, "version": VERSION,
+        self.send_json(200, {"ok": True, "version": VERSION,
                               "projectName": (cfg.get("projectConfig") or {}).get("projectName", ""),
-                              "subsystems": Store.get_subsystem_names(pid), "signupApproval": backup.signup_approval()})
+                              "subsystems": ProjectStore.get_subsystem_names(pid), "signupApproval": meta.signup_approval()})
 
     def api_login(self, req):
         """멤버 ID · 암호 로그인 → 세션 토큰 (회사 공통 로그인을 켜면 관리자 비상용만)"""
         emp = str(req.get("empNo", "")).strip()
         pwd_hash = str(req.get("pwdHash", ""))
         LoginThrottle.check(emp)
-        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == emp.lower()), None)
+        row = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == emp.lower()), None)
         if not row or not verify_pwd(row.get("pwdHash"), pwd_hash):
             if LoginThrottle.fail(emp):
                 audit.write("LOGIN_FAIL", emp, audit.ip_of(self), "", emp, "5회 연속 실패 — 60초 잠금")
@@ -289,18 +298,18 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             LoginThrottle.ok(emp)
             raise AuthError("가입 승인을 기다리고 있습니다. 관리자 · PM 이 승인하면 들어올 수 있습니다.", 403, "SIGNUP_PENDING")
         login_pid = str(req.get("loginProject") or "").strip()
-        project = Store.get_project(login_pid) if login_pid else None
+        project = ProjectStore.get_project(login_pid) if login_pid else None
         if is_sys_admin(row):
             login_pid = project["id"] if project else ""
         else:
             # 로그인 화면 목록에 없는(이름을 미리 보이지 않는) 보관 프로젝트 — 본인 확인이 끝난 이 사람이 볼 수 있는 것만 함께 알려 줌
-            kept = {"archived": [{"id": p["id"], "name": p["name"]} for p in Store.list_projects() if p.get("status") == "ARCHIVED" and can_access_project(row, p)]}
+            kept = {"archived": [{"id": p["id"], "name": p["name"]} for p in ProjectStore.list_projects() if p.get("status") == "ARCHIVED" and can_access_project(row, p)]}
             if not project:
                 LoginThrottle.ok(emp)
                 raise AuthError("멤버 선택할 프로젝트를 선택하세요.", 400, "PROJECT_REQUIRED", kept)
             if not membership(row, project["id"]):
                 LoginThrottle.ok(emp)
-                if via_sso and not Store._clean_project_roles(row.get("projectRoles")):
+                if via_sso and not UserStore.clean_project_roles(row.get("projectRoles")):
                     raise AuthError("회사 계정은 확인했습니다. 아직 참여 중인 프로젝트가 없습니다 — PM · 관리자에게 프로젝트 멤버 등록을 요청하세요.", 403, "NOT_PROJECT_MEMBER")
                 raise AuthError("선택한 프로젝트의 사용자가 아닙니다. 프로젝트를 확인하세요.", 403, "NOT_PROJECT_MEMBER", kept)
             if not can_access_project(row, project):
@@ -313,55 +322,55 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         info["projectRoles"] = row.get("projectRoles") or {}
         info["loginProject"] = login_pid
         write_server_log(f"[AUTH] Login{' (SSO)' if via_sso else ''}: {info['empNo']} ({info['role']}, {audit.ip_of(self)})")
-        eff = effective_user(info, Store.get_project(login_pid) if login_pid else None) if login_pid else self._effective_for(info, req)
-        self._send_json(200, {"ok": True, "token": token, "user": public_user(eff), "loginProject": login_pid,
+        eff = effective_user(info, ProjectStore.get_project(login_pid) if login_pid else None) if login_pid else self._effective_for(info, req)
+        self.send_json(200, {"ok": True, "token": token, "user": public_user(eff), "loginProject": login_pid,
                               "projects": self._visible_projects(info)})
 
     def api_projects_public(self, req):
         """멤버 선택 화면의 프로젝트 선택 목록 (이름만, 보관된 프로젝트 제외)"""
-        self._send_json(200, {"ok": True, "projects": [{"id": p["id"], "name": p["name"]} for p in Store.list_projects() if p.get("status") != "ARCHIVED"]})
+        self.send_json(200, {"ok": True, "projects": [{"id": p["id"], "name": p["name"]} for p in ProjectStore.list_projects() if p.get("status") != "ARCHIVED"]})
 
     def api_projects_copy_users(self, req):
         """다른 프로젝트의 사용자를 지금 프로젝트로 복사 (관리자)"""
-        info = self._require_user(roles={"SYS_ADMIN"}, req=req)
+        info = self.require_user(roles={"SYS_ADMIN"}, req=req)
         src = str(req.get("fromProject") or "")
-        if not Store.get_project(src):
+        if not ProjectStore.get_project(src):
             raise AuthError("복사할 프로젝트를 찾을 수 없습니다.", 404)
-        copied, skipped = Store.copy_users(info, src, info["projectId"], req.get("empNos"))
+        copied, skipped = UserStore.copy_users(info, src, info["projectId"], req.get("empNos"))
         if copied:
             audit.by(self, info, "MEMBER", ", ".join(str(x) for x in copied)[:200], f"다른 프로젝트({src})에서 복사", info["projectId"])
         write_server_log(f"[PROJECT] Users copied {src} -> {info['projectId']}: {len(copied)} by {info['empNo']} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True, "copied": copied, "skipped": skipped})
+        self.send_json(200, {"ok": True, "copied": copied, "skipped": skipped})
 
     def api_projects_members(self, req):
         """다른 프로젝트의 사용자 목록 (복사할 사용자 고르기, 관리자)"""
-        self._require_user(roles={"SYS_ADMIN"}, req=req)
+        self.require_user(roles={"SYS_ADMIN"}, req=req)
         src = str(req.get("fromProject") or "")
-        self._send_json(200, {"ok": True, "members": Store.project_members(src)})
+        self.send_json(200, {"ok": True, "members": UserStore.project_members(src)})
 
     def _visible_projects(self, base):
         # 관리자가 아니면 멤버 선택한 프로젝트와, 자기가 PM 인 보관 프로젝트(읽기 전용)만
         if base.get("role") != "SYS_ADMIN" and base.get("loginProject"):
-            return [p for p in Store.list_projects() if (p["id"] == base["loginProject"] or p["status"] == "ARCHIVED") and can_access_project(base, p)]
-        return [p for p in Store.list_projects() if can_access_project(base, p)]
+            return [p for p in ProjectStore.list_projects() if (p["id"] == base["loginProject"] or p["status"] == "ARCHIVED") and can_access_project(base, p)]
+        return [p for p in ProjectStore.list_projects() if can_access_project(base, p)]
 
     def _effective_for(self, base, req):
-        project = Store.get_project(self._project_id(req))
+        project = ProjectStore.get_project(self._project_id(req))
         if not project or not can_access_project(base, project):
-            project = Store.get_project(DEFAULT_PROJECT)
+            project = ProjectStore.get_project(DEFAULT_PROJECT)
         return effective_user(base, project)
 
     def api_logout(self, req):
         """세션 토큰 버리기"""
         Sessions.drop(self._token())
-        self._send_json(200, {"ok": True})
+        self.send_json(200, {"ok": True})
 
     def api_me(self, req):
         """지금 로그인한 사람 · 이 프로젝트에서의 권한 · 볼 수 있는 프로젝트"""
         base = Sessions.refresh_user(self._token())
         if not base:
             raise AuthError("멤버 선택이 필요합니다. (세션 만료 또는 미인증)", 401)
-        self._send_json(200, {"ok": True, "user": public_user(dict(self._effective_for(base, req), mustChange=base.get("mustChange"))),
+        self.send_json(200, {"ok": True, "user": public_user(dict(self._effective_for(base, req), mustChange=base.get("mustChange"))),
                               "projects": self._visible_projects(base)})
 
     def _no_local_accounts(self):
@@ -372,7 +381,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
 
     def _local_password_only(self, emp):
         """암호 바꾸기: 회사 공통 로그인을 켜면 이 프로그램의 암호로 들어올 수 있는 계정(관리자 비상용)만"""
-        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(emp).lower()), None)
+        row = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == str(emp).lower()), None)
         if not sso.local_login_allowed(row):
             raise AuthError("회사 공통 로그인을 사용합니다 — 암호 · 가입은 회사 계정에서 합니다.", 403, "SSO_ONLY")
 
@@ -382,7 +391,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         pid = str(req.get("projectId") or "").strip() or None
         emp = str((req.get("user") or {}).get("empNo", "")).strip()
         try:
-            row = Store.register_user(req.get("user") or {}, pid, pending=backup.signup_approval())
+            row = UserStore.register_user(req.get("user") or {}, pid, pending=meta.signup_approval())
         except AuthError as e:
             if e.status == 403:   # 비공개 프로젝트 가입 거부도 기록
                 audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, f"스스로 가입 거부: {e}")
@@ -390,7 +399,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         pending = bool(row.get("pending"))
         audit.write("MEMBER", emp, audit.ip_of(self), pid or "", emp, "스스로 가입 (승인 대기)" if pending else "스스로 가입 (조회)")
         write_server_log(f"[AUTH] New user registered: {row['empNo']} ({row['subsystem']}, {audit.ip_of(self)})" + (" - waiting for approval" if pending else ""))
-        self._send_json(200, {"ok": True, "user": Store.public_value("projectUsers", [row])[0]})
+        self.send_json(200, {"ok": True, "user": DatasetIo.public_value("projectUsers", [row])[0]})
 
     def api_change_password(self, req):
         """멤버 선택 화면 암호 변경 (토큰 없이 멤버 ID + 현재 암호 검증)"""
@@ -399,7 +408,7 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
             raise AuthError("멤버 ID를 입력하세요.", 400)
         # 현재 암호를 먼저 확인 — 회사 로그인을 켠 때 관리자 계정만 다른 답을 받아 드러나지 않게 (없는 ID 도 같은 답)
         LoginThrottle.check(emp)
-        row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == emp.lower()), None)
+        row = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == emp.lower()), None)
         if not row or not verify_pwd(row.get("pwdHash"), str(req.get("oldHash", ""))):
             LoginThrottle.fail(emp)
             raise AuthError("현재 암호가 일치하지 않습니다.", 403)
@@ -409,28 +418,28 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         mine = Sessions.get(self._token())
         Sessions.drop_user(emp, keep=self._token() if mine and str(mine.get("empNo", "")).lower() == emp.lower() else None)
         write_server_log(f"[AUTH] Password changed (login screen): {emp} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
+        self.send_json(200, {"ok": True, "message": "암호가 변경되었습니다."})
 
     def api_reset_password(self, req):
         """멤버 선택 화면 암호 초기화 (본인 확인 없음, 시험용) — app.ini [security] self_password_reset=1 일 때만, 관리자 계정은 항상 거부"""
         self._no_local_accounts()
-        if str(APP_CONFIG.get("self_password_reset", "0")).strip().lower() in ("0", "false", "no"):
+        if not config_on("self_password_reset", cfg=load_app_config(BASE_DIR)):
             raise AuthError("암호 초기화가 꺼져 있습니다. 관리자에게 요청하세요.", 403, "RESET_DISABLED")
         emp = str(req.get("empNo", "")).strip()
         if not emp:
             raise AuthError("멤버 ID를 입력하세요.", 400)
         LoginThrottle.check(emp)
-        Store.self_reset_password(emp)
+        UserStore.self_reset_password(emp)
         Sessions.drop_user(emp)
         audit.write("PASSWORD", emp, audit.ip_of(self), "", emp, "멤버 선택 화면에서 기본 암호(1234)로 초기화")
         write_server_log(f"[AUTH] Password reset to default (login screen, no auth): {emp} ({audit.ip_of(self)})", level="WARN")
-        self._send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
+        self.send_json(200, {"ok": True, "message": "암호를 1234로 초기화했습니다."})
 
     def _change_password(self, emp, req):
         """암호 바꾸기 — 현재 암호가 틀린 때만 실패로 셈 (새 암호 규칙 · 같은 암호는 세지 않음: 5번이면 맞는 암호로도 못 들어가던 것)"""
         LoginThrottle.check(emp)
         try:
-            Store.change_password(emp, str(req.get("oldHash", "")), str(req.get("newHash", "")))
+            UserStore.change_password(emp, str(req.get("oldHash", "")), str(req.get("newHash", "")))
         except AuthError as e:
             if e.status == 403:
                 LoginThrottle.fail(emp)
@@ -440,42 +449,42 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     # ---- 데이터 API ----
     def api_db_test(self, req):
         """DB 연결 확인"""
-        self._require_user()
-        conn = Store.connect()
+        self.require_user()
+        conn = db.connect()
         conn.close()
-        self._send_json(200, {"ok": True, "message": f"SQLite DB 연결 확인 ({settings.DB_PATH.name})"})
+        self.send_json(200, {"ok": True, "message": f"SQLite DB 연결 확인 ({settings.DB_PATH.name})"})
 
     def api_db_load(self, req):
         """자료 묶음 읽기 {keys, full} → {data, revs} (권한에 맞게 거른 것). 주간보고 · 회의는 full 이 아니면 머리만(_lite)"""
-        info = self._require_user(req=req)
+        info = self.require_user(req=req)
         keys = req.get("keys")
         data, revs = Store.load(keys if isinstance(keys, list) else None, info["projectId"], info, full=bool(req.get("full")))
         # [Workgroup] 불러올 때 잠금 현황을 함께 보냄 (주기 조회 없이 화면이 잠금 상태를 앎) + 내 잠금 연장
-        lk = locks._run(lambda cur: (locks.touch(cur, info, info["projectId"]), locks.listing(cur, info["projectId"], False))[1])
-        self._send_json(200, {"ok": True, "data": data, "revs": revs, "locks": lk})
+        lk = locks.run(lambda cur: (locks.touch(cur, info, info["projectId"]), locks.listing(cur, info["projectId"], False))[1])
+        self.send_json(200, {"ok": True, "data": data, "revs": revs, "locks": lk})
 
     def api_wbs_structure(self, req):
         """다른 서브시스템 WBS 구조 {system} → {rows} — 복사용: 이름 · 레벨 · 가중치 · 계획 기간 · 산출물만 (실적 · 담당자 · 선행 없음)
         보는 범위가 담당 서브시스템뿐인 PL 도 「단계가 같은 서브시스템의 하위 Task 복사」를 쓰게. WBS 를 저장할 수 있는 역할만"""
-        info = self._require_user(req=req)
+        info = self.require_user(req=req)
         if not (allows(info["role"], "subsystemAll") or (allows(info["role"], "subsystemOwn") and not field_only(info["role"], "wbsData"))):
             raise AuthError("WBS 를 저장할 수 있는 역할만 구조를 받을 수 있습니다.", 403)   # 멤버(실적 칸만)는 받지 않음
         sys_ = str(req.get("system") or "").strip()
         data, _ = Store.load(["wbsData"], info["projectId"])
         keep = ("level", "name", "weight", "pStart", "pEnd", "output")
         rows = [{k: t.get(k) for k in keep if k in t} for t in (data.get("wbsData") or []) if isinstance(t, dict) and str(t.get("system") or "").strip() == sys_]
-        self._send_json(200, {"ok": True, "rows": rows})
+        self.send_json(200, {"ok": True, "rows": rows})
 
     def api_db_body(self, req):
         """본문 읽기 {key, ids} → {rows} — 주간보고(그 주) · 회의(고른 회의)를 열 때"""
-        info = self._require_user(req=req)
+        info = self.require_user(req=req)
         ids = req.get("ids") if isinstance(req.get("ids"), list) else []
         rows = Store.body_rows(str(req.get("key") or ""), ids[:2000], info["projectId"], info)
-        self._send_json(200, {"ok": True, "rows": rows})
+        self.send_json(200, {"ok": True, "rows": rows})
 
     def api_db_save(self, req):
         """자료 묶음 저장 {payload, base revs} — 다른 사람이 먼저 고쳤으면 충돌로 알림"""
-        info = self._require_user(req=req)
+        info = self.require_user(req=req)
         require_active(info)
         changes = req.get("changes") or {}
         pid = info["projectId"]
@@ -484,13 +493,13 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         for kind, target, detail in result.pop("audit", []):
             audit.by(self, info, kind, target, detail, pid)
         if result.get("locked"):
-            lk = locks._run(lambda cur: locks.listing(cur, pid, False))
-            self._send_json(423, dict(result, locks=lk, message="다른 사람이 체크아웃했거나 체크아웃하지 않은 서브시스템이 있어 저장하지 않았습니다."))
+            lk = locks.run(lambda cur: locks.listing(cur, pid, False))
+            self.send_json(423, dict(result, locks=lk, message="다른 사람이 체크아웃했거나 체크아웃하지 않은 서브시스템이 있어 저장하지 않았습니다."))
             return
         if result.get("ok"):
-            result["locks"] = locks._run(lambda cur: (locks.touch(cur, info, pid), locks.listing(cur, pid, False))[1])
+            result["locks"] = locks.run(lambda cur: (locks.touch(cur, info, pid), locks.listing(cur, pid, False))[1])
         if result.get("conflict"):
-            self._send_json(409, result)
+            self.send_json(409, result)
             return
         if result.get("blocked"):
             write_server_log(f"[AUTH] Unauthorized save rejected: {info['empNo']} ({audit.ip_of(self)}) -> {result['blocked']}", level="WARN")
@@ -499,57 +508,57 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
         for emp, row in ((changes.get("projectUsers") or {}).get("parts") or {}).items():
             if isinstance(row, dict) and (row.get("pwdReset") or row.get("pwdHash")) and f"projectUsers[{emp}]" not in refused:
                 Sessions.drop_user(emp, keep=self._token())
-        self._send_json(200, result)
+        self.send_json(200, result)
 
     # ---- 채팅 API ----
     def api_chat_send(self, req):
         """채팅 글 쓰기"""
-        info = self._require_user()
+        info = self.require_user()
         require_active(info)
         message = str(req.get("message", "")).strip()
         if not message:
-            self._send_json(400, {"ok": False, "message": "채팅 메시지 내용을 입력해주세요."})
+            self.send_json(400, {"ok": False, "message": "채팅 메시지 내용을 입력해주세요."})
             return
-        msg = Store.chat_send(info, str(req.get("channel") or "전체"), message[:2000], info["projectId"])
-        self._send_json(200, {"ok": True, "message": msg})
+        msg = ChatStore.send(info, str(req.get("channel") or "전체"), message[:2000], info["projectId"])
+        self.send_json(200, {"ok": True, "message": msg})
 
     def api_chat_clear(self, req):
         """채팅 글 지우기 (PM 이상)"""
-        info = self._require_user(roles=MANAGER_ROLES)
+        info = self.require_user(roles=MANAGER_ROLES)
         require_active(info)
-        Store.chat_clear(info["projectId"])
-        self._send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
+        ChatStore.clear(info["projectId"])
+        self.send_json(200, {"ok": True, "message": "채팅 대화내역이 모두 삭제되었습니다."})
 
     # ---- 프로젝트 API ----
     def api_projects_list(self, req):
         """내가 볼 수 있는 프로젝트 목록"""
-        base = self._require_user()
+        base = self.require_user()
         projects = self._visible_projects(base)
-        codes = Store.project_codes([p["id"] for p in projects])
+        codes = ProjectStore.project_codes([p["id"] for p in projects])
         for p in projects:
             p["code"] = codes.get(p["id"], "")
         if base.get("baseRole") == "SYS_ADMIN":
-            users = Store.get_users()
+            users = UserStore.get_users()
             for p in projects:
                 p["memberCount"] = sum(1 for u in users if not is_sys_admin(u) and membership(u, p["id"]))
-        self._send_json(200, {"ok": True, "projects": projects, "current": base["projectId"]})
+        self.send_json(200, {"ok": True, "projects": projects, "current": base["projectId"]})
 
     def api_projects_create(self, req):
         """프로젝트 만들기 (관리자만)"""
-        info = self._require_user()
+        info = self.require_user()
         if not project_admin(info.get("baseRole")):
             raise AuthError("프로젝트는 관리자만 만들 수 있습니다.", 403)
-        p = Store.create_project(info, req)
+        p = ProjectStore.create_project(info, req)
         write_server_log(f"[PROJECT] Created {p['id']} by {info['empNo']} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True, "project": p})
+        self.send_json(200, {"ok": True, "project": p})
 
-    def _require_project_manager(self, pid):
+    def require_project_manager(self, pid: str):
         base = Sessions.refresh_user(self._token())
         if not base:
             raise AuthError("멤버 선택이 필요합니다. (세션 만료 또는 미인증)", 401)
         if base.get("mustChange"):
             raise AuthError("암호를 변경한 뒤 사용할 수 있습니다.", 403, "MUST_CHANGE_PASSWORD")
-        project = Store.get_project(pid)
+        project = ProjectStore.get_project(pid)
         if not project:
             raise AuthError("프로젝트를 찾을 수 없습니다.", 404)
         eff = effective_user(base, project)
@@ -560,36 +569,36 @@ class WbsHttpHandler(SimpleHTTPRequestHandler):
     def api_projects_update(self, req):
         """프로젝트 이름 · 상태(사용 중지) 바꾸기 (그 프로젝트의 PM · 관리자)"""
         pid = str(req.get("id") or "")
-        eff = self._require_project_manager(pid)
-        p = Store.update_project(pid, req, eff.get("baseRole") == "SYS_ADMIN")
-        self._send_json(200, {"ok": True, "project": p})
+        eff = self.require_project_manager(pid)
+        p = ProjectStore.update_project(pid, req, eff.get("baseRole") == "SYS_ADMIN")
+        self.send_json(200, {"ok": True, "project": p})
 
     def api_system_title(self, req):
         """시스템 타이틀 (화면 왼쪽 위 · 브라우저 탭 이름) — 관리자만, 모든 프로젝트 공통"""
-        info = self._require_user(roles={"SYS_ADMIN"}, req=req)
+        info = self.require_user(roles={"SYS_ADMIN"}, req=req)
         title = " ".join(str(req.get("title") or "").split())[:40]
-        backup._meta_set("system_title", {"title": title})
+        meta.write("system_title", {"title": title})
         write_server_log(f"[ADMIN] System title set: {title or '(default)'} by {info['empNo']} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True, "title": title})
+        self.send_json(200, {"ok": True, "title": title})
 
     def api_signup_approval(self, req):
         """가입 승인 켜고 끄기 (Admin > 시스템 설정) — 관리자만, 모든 프로젝트 공통. 켜면 스스로 가입한 멤버는 관리자 · PM 이 승인해야 들어옴"""
-        info = self._require_user(roles={"SYS_ADMIN"}, req=req)
+        info = self.require_user(roles={"SYS_ADMIN"}, req=req)
         on = bool(req.get("on"))
-        backup._meta_set("signup_approval", {"on": on})
+        meta.write("signup_approval", {"on": on})
         audit.by(self, info, "SETTING", "signup_approval", "가입 승인 켬" if on else "가입 승인 끔", "")
         write_server_log(f"[ADMIN] Sign-up approval {'on' if on else 'off'} by {info['empNo']} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True, "on": on})
+        self.send_json(200, {"ok": True, "on": on})
 
     def api_projects_delete(self, req):
         """프로젝트 지우기 (관리자)"""
-        info = self._require_user(roles={"SYS_ADMIN"})
-        Store.delete_project(str(req.get("id") or ""))
+        info = self.require_user(roles={"SYS_ADMIN"})
+        ProjectStore.delete_project(str(req.get("id") or ""))
         locks.release_all(str(req.get("id") or ""), info["empNo"], "프로젝트 삭제")
         audit.by(self, info, "DELETE", str(req.get("id") or ""), "프로젝트 삭제", "")
         FileStore.drop_project(str(req.get("id") or ""))
         write_server_log(f"[PROJECT] Deleted {req.get('id')} by {info['empNo']} ({audit.ip_of(self)})")
-        self._send_json(200, {"ok": True})
+        self.send_json(200, {"ok": True})
 
     ROUTES = {
         **file_api.ROUTES,

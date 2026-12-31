@@ -1,0 +1,48 @@
+# 서버 변경 기록 (Workgroup)
+
+Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 맞추도록** 남기는 기록입니다.
+`workgroup/server/` 의 소스가 바뀌면 여기에 한 줄 이상 적고 `python tools/check_server_log.py --mark` 를 돌립니다. 적지 않으면 구조 검사가 실패합니다.
+
+적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
+
+## 0.10.0 (0.9.98 과 견줌)
+
+### 동작이 바뀐 것
+
+| 무엇 | 0.9.98 | 0.10.0 | 어디 |
+|---|---|---|---|
+| 켜고 끄는 설정 읽기 (`self_password_reset` · `access_log` · `chat` · `server_heartbeat` · `sso_enabled` · `sso_auto_register`) | 설정마다 다름. `self_password_reset` · `access_log` 는 `0` · `false` · `no` 만 끔이라 `off` 와 빈칸이 켬으로 읽힘 | `1 true yes on` = 켬, `0 false no off` = 끔, 빈칸이나 모르는 글자 = 그 설정의 기본값 (`access_log` · `sso_auto_register` 는 켬, 나머지는 끔) | `settings.config_on` |
+| `self_password_reset` 을 켜 둔 채 고쳤을 때 | 화면 단추는 바로, API 는 서버를 다시 켜야 바뀜 | 둘 다 바로 | `handler.api_reset_password` |
+| 숫자 설정 읽기 | 곳마다 다름. 첨부 · 세션 · 감사 설정은 `20.0` 같은 소수 글자를 기본값으로 바꿈 | 소수점 아래를 버린 정수로 읽고 범위에 맞춤, 숫자가 아니면 기본값 | `settings.config_int` |
+| 맨 위 폴더의 `app.ini` | 찾기는 하지만 읽지 않음 | 찾지 않음 (`conf/app.ini` 하나) | `settings.load_app_config` |
+| 로그인 · 권한 오류의 답 | 파일 올리기 · 내려받기, 시스템 백업, GET 요청의 답에는 `mustChangePassword`(백업은 `code` 도)가 없음 | 모든 곳이 같은 모양 `{ok, message, authRequired, code, mustChangePassword, …}` | `handler.send_auth_error` |
+| TB_META 의 설정 글을 읽을 수 없을 때 | 말없이 기본값 | 기본값을 쓰고 서버 로그에 경고 | `meta.read` |
+
+API 경로 · 요청 칸 · DB 표 · 권한 · 저장 규칙은 바뀌지 않음.
+
+### 구조만 바뀐 것 (동작 바뀜 없음)
+
+`store.py` 를 책임별로 나눔. 옛 소스와 새 소스에 같은 저장 요청 1,200건을 넣어 답과 DB 내용이 같은 것을 확인함.
+
+| 0.9.98 | 0.10.0 | Java 설계서의 클래스 |
+|---|---|---|
+| `store.Store.save` · `load` · `body_rows` · `fill_lite` | `store.Store` (저장 한 건의 단계는 `store.SaveJob`: `check` → `write` → `write_history` → `result`) | `store/DataStore` |
+| `store.Store._read_dataset` · `_read_view` · `_write_dataset` · `_write_parts` · `_part_rows` · `_read_bodies` · `_with_bodies` · `_memo` · `lite_view` · `public_value` | `dataset_io.DatasetIo` (다른 파일이 부르는 것은 앞의 `_` 를 뗌) | `store/DatasetIo` |
+| `store.Store.list_projects` · `get_project` · `create_project` · `update_project` · `delete_project` · `project_codes` · `get_subsystem_names` | `project_store.ProjectStore` | `store/ProjectStore` |
+| `store.Store.get_users` · `project_members` · `copy_users` · `register_user` · `change_password` · `self_reset_password` · `_sanitize_user_row` · `_clean_project_roles` | `user_store.UserStore` | `store/UserStore` |
+| `store.Store._write_mirror` | `mirror_writer.MirrorWriter.write` | `store/MirrorWriter` |
+| `store.self_stamp` · `same_rows` · `_prev_row` · `_same_link` | `row_stamp` | `store/RowStamp` |
+| `store.Store.init_schema` · `_upgrade_*` · `_bootstrap_datasets` | `schema.SchemaStore` | (Java 는 새 표만 만듦) |
+| `store.Store.chat_list` · `chat_send` · `chat_clear` | `chat_store.ChatStore.messages` · `send` · `clear` | 4단계 채팅 |
+| `store.Store.connect` | `db.connect` | `db/Db` |
+| `backup._meta_get` · `_meta_set` · `signup_approval` | `meta.read` · `write` · `signup_approval` · `system_title` | — |
+| `handler._send_json` · `_require_user` · `_require_project_manager` | `send_json` · `require_user` · `require_project_manager` | `web/ApiController` |
+| `locks._same` · `_run` · `_schema` | `locks.same_emp` · `run` · `ensure_schema` | `lock/LockService` |
+| `approvals._same` · `_diff_keys` | `approvals.same_json` · `changed_keys` | `rule/ApprovalRules` |
+| `permission._diff_keys` · `_ids` · `_mine` | `permission.changed_fields` · `link_ids` · `own_system` | `rule/PermissionRules` |
+| `history._canon` | `history.compare_text` | `rule/HistoryRules` |
+| `settings._cfg_int` · `_int_cfg` · `_on`, `sso._on`, `logger` 의 `num` | `settings.config_int` · `config_on` | `config/AppConfig` |
+
+이름이 비슷해도 뜻이 다른 비교 함수는 합치지 않음: `same_json`(값이 글자까지 같은가) · `changed_keys`(모든 칸) · `changed_fields`(`_` 로 시작하는 칸은 빼고) · `same_emp`(대소문자 구분 없는 멤버 ID) · `same_rows`(순서만 다르면 같음).
+
+읽기 기억(`DatasetIo._VIEW_CACHE` · `_MEMO`)을 고칠 때 잠금을 겁니다. 결과는 같습니다.

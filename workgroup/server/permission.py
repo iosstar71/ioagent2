@@ -14,12 +14,12 @@ PERM = shared_json("permissions.js", "PERM-JSON")
 EDITION = PERM["editions"]["WORKGROUP"]   # 판별 기본값 — 이 서버는 Workgroup
 
 
-def project_admin(role) -> bool:
+def project_admin(role: str) -> bool:
     """프로젝트를 만들고 · 지우는 역할 (권한 표 editions.WORKGROUP.projectAdmin — 화면 ProjectManager.isAdmin 과 같은 값)"""
     return normalize_role(role) in EDITION["projectAdmin"]
 
 
-def allows(role, name) -> bool:
+def allows(role: str, name: str) -> bool:
     """권한 표에서 role 이 name 목록(write 의 범위 이름 또는 seeAll · upperLock)에 있는가"""
     return role in (PERM["write"].get(name) or PERM.get(name) or [])
 
@@ -39,14 +39,14 @@ def normalize_role(role) -> str:
     return "MEMBER"
 
 
-def membership(row_or_info, pid):
+def membership(row_or_info, pid: str):
     """프로젝트 참여 정보: 사용자 행의 projectRoles[프로젝트ID] = {role, subsystem, dept} (있으면 그 프로젝트 사용자)"""
     roles = (row_or_info or {}).get("projectRoles")
     a = roles.get(pid) if isinstance(roles, dict) else None
     return a if isinstance(a, dict) else None
 
 
-def is_sys_admin(row_or_info):
+def is_sys_admin(row_or_info) -> bool:
     return normalize_role((row_or_info or {}).get("baseRole") or (row_or_info or {}).get("role")) == "SYS_ADMIN"
 
 
@@ -73,7 +73,7 @@ def effective_user(base, project, row=None):
     return out
 
 
-def can_access_project(base, project):
+def can_access_project(base, project) -> bool:
     """관리자는 모든 프로젝트, 그 밖의 사용자는 참여 중인 프로젝트만 — 보관(사용 중지)한 프로젝트는 권한 표 archivedView 역할(관리자 · PM)만"""
     if not project:
         return False
@@ -85,13 +85,13 @@ def can_access_project(base, project):
     return project.get("status") != "ARCHIVED" or normalize_role(m.get("role")) in PERM["archivedView"]
 
 
-def require_active(user):
+def require_active(user: dict) -> None:
     """보관(사용 중지)한 프로젝트를 바꾸는 요청은 관리자만 — 프로젝트를 바꾸는 API 는 모두 이것을 부름 (자료 저장은 store.save 앞)"""
     if user.get("projectStatus") == "ARCHIVED" and user.get("baseRole") != "SYS_ADMIN":
         raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
 
 
-def project_users_view(users, pid):
+def project_users_view(users, pid: str):
     """프로젝트 화면에 보이는 사용자: 관리자 + 이 프로젝트 참여자 (다른 프로젝트 참여 정보는 숨김)"""
     out = []
     for u in users or []:
@@ -108,17 +108,17 @@ def project_users_view(users, pid):
 def moved_out(refused, kept):
     """담당 밖으로 옮긴 행: 거절한 파티션의 행이 받아 줄 파티션의 저장본에 있던 행이면 받아 줄 파티션도 저장하지 않음
     (옮겨 간 쪽은 거절, 빠진 쪽만 저장되어 행이 사라지던 것) — JS ServerRules.movedOut 과 같음"""
-    def key_of(r):
-        if not isinstance(r, dict):
+    def key_of(row):
+        if not isinstance(row, dict):
             return ""
-        if r.get("_uid"):
-            return str(r["_uid"])
-        return "#" + str(r["id"]) if r.get("id") not in (None, "") else ""
+        if row.get("_uid"):
+            return str(row["_uid"])
+        return "#" + str(row["id"]) if row.get("id") not in (None, "") else ""
     gone = {key_of(r) for rows in (refused or {}).values() for r in _as_list(rows)} - {""}
     return sorted(p for p, rows in (kept or {}).items() if any(key_of(r) in gone for r in _as_list(rows)))
 
 
-def clamp_progress(key, value):
+def clamp_progress(key: str, value):
     """진척률(계획·실적)은 0~100 만 저장 (화면 입력 검사와 별도로 서버에서도 보정)"""
     if key != "wbsData" or not isinstance(value, list):
         return value
@@ -152,7 +152,7 @@ def part_of(key, row):
     return "" if v is None else str(v)
 
 
-def split_parts(key, value):
+def split_parts(key: str, value):
     field = DATASETS[key]["part"]
     out = {}
     if not field or not isinstance(value, list):
@@ -167,7 +167,7 @@ def split_parts(key, value):
     return out
 
 
-def split_groups(key, value):
+def split_groups(key: str, value):
     """파티션별 행 목록 (처음 나온 순서) — 서버 저장 모양(TB_WBS_PART). 행 ID 로 나누는 자료도 목록으로 (같은 ID 가 둘이어도 잃지 않음)"""
     out = {}
     for row in value or []:
@@ -175,7 +175,7 @@ def split_groups(key, value):
     return out
 
 
-def merge_parts(key, base, changed):
+def merge_parts(key: str, base, changed):
     field = DATASETS[key]["part"]
     if not field:
         return changed[WHOLE] if WHOLE in changed else base
@@ -208,13 +208,13 @@ def merge_parts(key, base, changed):
     return out
 
 
-def owns(own, sys):
+def owns(own, sys) -> bool:
     """담당 서브시스템 값: "ALL" 또는 "A" · "A,B" (쉼표로 여러 개) — 화면 SubsysList 와 같은 규칙. 빈 값 = 담당 없음 (전체 아님)"""
     items = [x.strip() for x in str(own or "").split(",") if x.strip()]
     return "ALL" in items or str(sys or "").strip() in items
 
 
-def owns_all(own):
+def owns_all(own) -> bool:
     return "ALL" in [x.strip() for x in str(own or "").split(",")]
 
 
@@ -225,7 +225,7 @@ def _rule(role, rule, key):
     return role in ((PERM.get("rows") or {}).get(rule) or {}).get(key, [])
 
 
-def field_only(role, key):
+def field_only(role: str, key: str):
     return _rule(role, "fieldOnly", key)
 
 
@@ -238,15 +238,15 @@ def set_once(key):
     return ((PERM.get("rows") or {}).get("setOnce") or {}).get(key, [])
 
 
-def _rkey(r):
-    if not isinstance(r, dict):
+def _rkey(row):
+    if not isinstance(row, dict):
         return ""
-    return str(r["id"]) if r.get("id") is not None else str(r.get("_uid") or "")
+    return str(row["id"]) if row.get("id") is not None else str(row.get("_uid") or "")
 
 
-def is_me(v, user):
+def is_me(value, user):
     """사람 칸(담당자 · 요청자 · 주관)이 이 사용자인가 — 멤버 ID 로 저장 (예전 자료의 이름 글자도 받음). JS RowRules.isMe 와 같은 규칙"""
-    s = str(v or "").strip()
+    s = str(value or "").strip()
     if not s or not user:
         return False
     return s.lower() == str(user.get("empNo") or "").lower() or (bool(str(user.get("name") or "").strip()) and s == str(user.get("name")).strip())
@@ -275,12 +275,12 @@ def owner_of(row, rows):
     return ""
 
 
-def _as_list(v):
-    return v if isinstance(v, list) else ([v] if isinstance(v, dict) else [])
+def _as_list(value):
+    return value if isinstance(value, list) else ([value] if isinstance(value, dict) else [])
 
 
-def _diff_keys(a, b):
-    return [f for f in set(a) | set(b) if not f.startswith("_") and a.get(f) != b.get(f)]
+def changed_fields(left, right):
+    return [f for f in set(left) | set(right) if not f.startswith("_") and left.get(f) != right.get(f)]
 
 
 def _find_row(out, it):
@@ -297,7 +297,7 @@ def _find_row(out, it):
     return hit
 
 
-def row_filter(key, user, incoming, stored):
+def row_filter(key: str, user: dict, incoming, stored) -> tuple:
     """행 단위 규칙이 있는 역할(deleteOwn · createOwn · editOwn)의 저장: 남의 행은 서버 값을 그대로 두고 허용된 것만 받음
     → (받을 값, 되돌린 행 수). 화면이 열 때 채운 값(기본 판정 · 단계 등)이 남의 행에 섞여 와도 막지 않고 버림 — 화면이 미리 잠그므로 보통 0"""
     role = user["role"]
@@ -305,30 +305,30 @@ def row_filter(key, user, incoming, stored):
     if not (d or c or e):
         return incoming, 0
 
-    def one(x, b):
+    def one(new, old):
         """(받을 행, 되돌렸나)"""
-        if b is None or row_mine(key, b, user):
-            return x, False
-        if x is None:                       # 남의 행 지우기 → 그대로 둠
-            return b, True
+        if old is None or row_mine(key, old, user):
+            return new, False
+        if new is None:                       # 남의 행 지우기 → 그대로 둠
+            return old, True
         if d:                               # 고치기는 됨 (멤버의 VOC · 결함 · 패치)
-            return x, False
+            return new, False
         if c:                               # 조회: 남의 행은 못 고침
-            return b, bool(_diff_keys(x, b))
-        r = dict(b)                         # editOwn: 남의 글은 댓글 · 상태, 남의 회의는 내 Action Item 만
+            return old, bool(changed_fields(new, old))
+        r = dict(old)                         # editOwn: 남의 글은 댓글 · 상태, 남의 회의는 내 Action Item 만
         if key == "meetingsData":
-            mine_ai = {str(a.get("id")): a for a in (x.get("actionItems") or []) if isinstance(a, dict)}
+            mine_ai = {str(a.get("id")): a for a in (new.get("actionItems") or []) if isinstance(a, dict)}
             r["actionItems"] = [dict(mine_ai[str(a.get("id"))], owner=a.get("owner")) if isinstance(a, dict)
                                 and is_me(a.get("owner"), user) and str(a.get("id")) in mine_ai else a
-                                for a in (b.get("actionItems") or [])]
+                                for a in (old.get("actionItems") or [])]
             for f in set_once(key):   # 남의 회의에 처음 첨부할 때의 열쇠
-                if x.get(f) and not b.get(f):
-                    r[f] = x[f]
+                if new.get(f) and not old.get(f):
+                    r[f] = new[f]
         else:
             for f in row_fields(key):
-                if f in x:
-                    r[f] = x[f]
-        return r, bool(_diff_keys(x, r))
+                if f in new:
+                    r[f] = new[f]
+        return r, bool(changed_fields(new, r))
 
     if isinstance(incoming, list) or (incoming is None and isinstance(stored, list)):
         B = {_rkey(r): r for r in _as_list(stored)}
@@ -350,7 +350,7 @@ def row_filter(key, user, incoming, stored):
     return r, int(rv)
 
 
-def apply_patch(key, user, rows, items, stamp):
+def apply_patch(key: str, user: dict, rows, items, stamp) -> tuple:
     """허용 칸만 고치는 역할의 바뀐 칸 목록 [{id, uid, nm, set, was}] 을 서버 행에 반영 → (새 행 목록, 충돌 [{id, fields}], 거부 [{id, why}])
     충돌 = 그 칸을 다른 사람이 먼저 바꿈(was ≠ 서버 값) — 그 행은 서버 값 그대로
     거부 why: missing(지워짐 · 옮겨짐) · notleaf(하위 Task 가 생김) · owner(담당이 아님) · field(허용 칸이 아님)"""
@@ -382,7 +382,7 @@ def apply_patch(key, user, rows, items, stamp):
     return out, conflicts, refused
 
 
-def can_write(user, key, part, row):
+def can_write(user: dict, key: str, part, row):
     """저장 권한 — 권한 표(PERM["write"]) 대로 (화면 Permission.canWritePart 와 같은 규칙)"""
     role = user["role"]
     scope = DATASETS[key]["scope"]
@@ -429,34 +429,34 @@ REF_LITE = tuple(PERM["view"]["refLite"])
 REF_FIELDS = tuple(PERM["view"]["refFields"])
 
 
-def sees_all(user, cfg) -> bool:
+def sees_all(user: dict, cfg: dict) -> bool:
     if not user:
         return True
     return allows(user.get("role"), "seeAll") or owns_all(user.get("subsystem")) or (cfg or {}).get("viewAllSubsystems") is not False   # 처음 값 = 허용 (끄면 담당만)
 
 
-def _mine(user, sys) -> bool:
+def own_system(user: dict, sys) -> bool:
     return str(sys or "").strip() in COMMON_SYS or owns(user.get("subsystem"), sys)
 
 
-def _ids(text):
+def link_ids(text) -> list:
     return [re.sub(r"(.)(FS|SS|FF)([+-]\d+)?$", r"\1", x, flags=re.I) for x in re.split(r"[,;\s]+", str(text or "")) if x]   # "1.2SS+3" → 1.2
 
 
-def row_visible(key, r, user) -> bool:
-    if not isinstance(r, dict):
+def row_visible(key: str, row, user: dict) -> bool:
+    if not isinstance(row, dict):
         return True
     if key == "dependencyData":
-        return _mine(user, r.get("system")) or any(owns(user.get("subsystem"), s) for s in (r.get("systems") or []))
+        return own_system(user, row.get("system")) or any(owns(user.get("subsystem"), s) for s in (row.get("systems") or []))
     if key == "meetingsData":
-        return (_mine(user, r.get("system")) or is_me(r.get("host"), user)
-                or any(isinstance(a, dict) and is_me(a.get("owner"), user) for a in (r.get("actionItems") or [])))
+        return (own_system(user, row.get("system")) or is_me(row.get("host"), user)
+                or any(isinstance(a, dict) and is_me(a.get("owner"), user) for a in (row.get("actionItems") or [])))
     if key == "weeklyReportsData":
-        return r.get("scope") == "SYS" and owns(user.get("subsystem"), r.get("scopeValue", ""))
-    return _mine(user, r.get("system"))
+        return row.get("scope") == "SYS" and owns(user.get("subsystem"), row.get("scopeValue", ""))
+    return own_system(user, row.get("system"))
 
 
-def scope_view(key, rows, revs, user, cfg, deps=None):
+def scope_view(key: str, rows, revs, user: dict, cfg: dict, deps=None) -> tuple:
     """보는 범위로 거른 (rows, revs) — 걸러지지 않는 사용자 · 자료는 그대로
     화면 JS 서버(SimpleL)의 ServerRules.scopeView 와 같은 규칙. 켜고 끔은 권한 표 editions.viewScope"""
     if not EDITION.get("viewScope") or key not in VIEW_KEYS or not isinstance(rows, list) or sees_all(user, cfg):
@@ -468,11 +468,11 @@ def scope_view(key, rows, revs, user, cfg, deps=None):
         mine_ids = {str(r.get("id")) for r in kept if isinstance(r, dict)}
         want, want_u = set(), set()
 
-        def link(ids, uids):   # 고유 키로 — 번호는 다른 PL 이 줄을 끼우면 바뀜
+        def link(ids, uids) -> None:   # 고유 키로 — 번호는 다른 PL 이 줄을 끼우면 바뀜
             if isinstance(uids, list) and uids:
                 want_u.update(str(u) for u in uids)
             else:
-                want.update(_ids(ids))
+                want.update(link_ids(ids))
         for r in kept:
             if isinstance(r, dict):
                 link(r.get("pred"), r.get("predUids"))
@@ -503,17 +503,17 @@ def upper_changed(rows_in, rows_db, level, check_weight) -> bool:
     return pick(rows_in) != pick(rows_db)
 
 
-def mask_name(n):
+def mask_name(name):
     """성명 가림: 첫 낱말의 처음 · 끝 글자만 (화면 RowRules.maskName 과 같음)"""
-    s = str(n or "")
+    s = str(name or "")
     w, sep, rest = s.partition(" ")
     m = w if len(w) <= 1 else (w[0] + "*" if len(w) == 2 else w[0] + "*" * (len(w) - 2) + w[-1])
     return m + sep + rest
 
 
-def staff_open(r):
+def staff_open(row):
     """투입 인력에서 아직 사람이 정해지지 않은 자리 (화면 RowRules.staffOpen 과 같음)"""
-    return str(r.get("empNo") or "").strip().upper() in ("", "TBD") and re.match(r"\s*($|tbd|미정)", str(r.get("name") or ""), re.I) is not None
+    return str(row.get("empNo") or "").strip().upper() in ("", "TBD") and re.match(r"\s*($|tbd|미정)", str(row.get("name") or ""), re.I) is not None
 
 
 def staff_view(user):
@@ -525,7 +525,7 @@ def staff_view(user):
     return ""
 
 
-def own_rows(key, value, revs, user, pid=DEFAULT_PROJECT):
+def own_rows(key: str, value, revs, user: dict, pid: str = DEFAULT_PROJECT) -> tuple:
     """개인 데이터(todosData)는 본인 항목과 그 버전 정보만 돌려줌
     사용자 목록은 이 프로젝트의 사용자(관리자 + 참여자)만"""
     # 투입 인력: PM · PMO 전체(실명) · 경영진(조회 + 담당 전체) 요약(성명 가림) · 그 밖은 보지 않음

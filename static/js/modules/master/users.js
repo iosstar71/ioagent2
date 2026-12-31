@@ -393,7 +393,7 @@ function otherProjectsOf(u) {
   const known = Object.keys((ProjectContext.findAny(u.empNo) || u).projectRoles || {}).filter(p => p !== ProjectContext.current);
   return known.length ? known : Array.from({ length: Number(u.otherProjects) || 0 }, (_, i) => "#" + (i + 1));   // Workgroup: 서버가 건수만 보냄
 }
-// 암호는 계정 하나에 하나 — 관리자 계정과 다른 프로젝트에도 참여하는 멤버의 암호는 관리자만 바꿈 (서버 store._save 와 같은 규칙)
+// 암호는 계정 하나에 하나 — 관리자 계정과 다른 프로젝트에도 참여하는 멤버의 암호는 관리자만 바꿈 (서버 UserStore.sanitize_user_row 와 같은 규칙)
 function mayResetPassword(u) {
   if (ProjectManager.isAdmin()) return true;
   if (!ProjectContext.isAdminUser(u) && !otherProjectsOf(u).length) return true;

@@ -22,12 +22,13 @@ import time
 import urllib.parse
 import zipfile
 
+from . import meta
+from .schema import SchemaStore
 from . import db, settings
 from .common import AuthError, from_ts, now_dt, now_str
 from .logger import write_server_log
 from . import audit
 from .settings import APP_CONFIG, DATA_DIR, DB_LOCK, UPLOAD_DIR
-from .store import Store
 
 BACKUP_DIR = DATA_DIR / "backups"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,120}\.(zip|json)$")
@@ -45,38 +46,11 @@ def _path(name):
     return p
 
 
-def _meta_get(key, default):
-    conn = Store.connect()
-    try:
-        row = conn.execute("SELECT META_VALUE FROM TB_META WHERE META_KEY = ?", (key,)).fetchone()
-    finally:
-        conn.close()
-    try:
-        return dict(default, **json.loads(row[0])) if row else dict(default)
-    except Exception:
-        return dict(default)
-
-
-def signup_approval():
-    """스스로 가입한 멤버를 관리자 · PM 이 승인해야 들어오게 할지 — Admin > 시스템 설정 에서 정함 (서버 DB, 처음 값 끔 = 승인 없이 바로)"""
-    return bool(_meta_get("signup_approval", {"on": False}).get("on"))
-
-
-def _meta_set(key, value):
-    with DB_LOCK:
-        conn = Store.connect()
-        try:
-            db.upsert(conn.cursor(), "TB_META", {"META_KEY": key, "META_VALUE": json.dumps(value, ensure_ascii=False)}, ["META_KEY"])
-            conn.commit()
-        finally:
-            conn.close()
-
-
 def auto_settings():
-    return _meta_get("auto_backup", DEFAULT_AUTO)
+    return meta.read("auto_backup", DEFAULT_AUTO)
 
 
-def create(kind="manual", with_files=False, who="system"):
+def create(kind: str = "manual", with_files: bool = False, who: str = "system"):
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     stamp = now_dt().strftime("%Y%m%d_%H%M%S")
     name = f"system_{stamp}_{kind}.zip"
@@ -137,7 +111,7 @@ def prune(keep, kind="auto"):
         (BACKUP_DIR / b["name"]).unlink(missing_ok=True)
 
 
-def restore(name, who):
+def restore(name: str, who: str):
     path = _path(name)
     if path.suffix != ".zip" or not path.exists():
         raise AuthError("시스템 백업(zip) 파일을 찾을 수 없습니다.", 404)
@@ -168,7 +142,7 @@ def restore(name, who):
                         with zf.open(info) as s, open(target, "wb") as d:
                             shutil.copyfileobj(s, d)
                 shutil.rmtree(old, ignore_errors=True)
-    Store.init_schema()  # 이전 버전 백업이면 표 구조를 맞춤
+    SchemaStore.init_schema()  # 이전 버전 백업이면 표 구조를 맞춤
     _clear_locks(who)
     prune(KEEP_BEFORE_RESTORE, "before-restore")
     write_server_log(f"[BACKUP] restored {name} by {who} (before-restore backup: {before})")
@@ -178,11 +152,11 @@ def restore(name, who):
 def _clear_locks(who):
     """[Workgroup] 시스템 복원 뒤에는 그 시점의 체크아웃 잠금을 모두 해제"""
     with DB_LOCK:
-        conn = Store.connect()
+        conn = db.connect()
         try:
             cur = conn.cursor()
             from . import locks
-            locks._schema(cur)
+            locks.ensure_schema(cur)
             cur.execute("DELETE FROM TB_LOCK")
             conn.commit()
         finally:
@@ -206,85 +180,85 @@ def auto_loop():
                     if due:
                         create("auto", bool(cfg.get("withFiles")), "auto")
                         cfg["last"] = now_str()
-                        _meta_set("auto_backup", cfg)
+                        meta.write("auto_backup", cfg)
                         prune(cfg.get("keep", 14))
         except Exception as e:  # pragma: no cover
             write_server_log(f"[BACKUP] auto backup failed: {e}", level="ERROR")
         time.sleep(300)
 
 
-def start_auto():
+def start_auto() -> None:
     threading.Thread(target=auto_loop, name="auto-backup", daemon=True).start()
 
 
 # ---- API ----
-def _admin(h, req=None):
-    return h._require_user(roles={"SYS_ADMIN"}, req=req)
+def _admin(handler, req=None):
+    return handler.require_user(roles={"SYS_ADMIN"}, req=req)
 
 
-def api_list(h, req):
-    _admin(h, req)
-    h._send_json(200, {"ok": True, "backups": list_backups(), "auto": auto_settings(), "folder": str(BACKUP_DIR)})
+def api_list(handler, req: dict) -> None:
+    _admin(handler, req)
+    handler.send_json(200, {"ok": True, "backups": list_backups(), "auto": auto_settings(), "folder": str(BACKUP_DIR)})
 
 
-def api_create(h, req):
+def api_create(handler, req):
     """시스템 전체 백업 만들기 (관리자, 업무 DB + 첨부파일 → backups/*.zip)"""
-    u = _admin(h, req)
+    u = _admin(handler, req)
     name = create("manual", bool(req.get("withFiles")), u["empNo"])
-    h._send_json(200, {"ok": True, "name": name, "backups": list_backups()})
+    handler.send_json(200, {"ok": True, "name": name, "backups": list_backups()})
 
 
-def api_restore(h, req):
+def api_restore(handler, req: dict) -> None:
     """시스템 백업으로 되돌리기 (관리자, 되돌리기 전 상태를 먼저 백업)"""
-    u = _admin(h, req)
+    u = _admin(handler, req)
     before = restore(str(req.get("name") or ""), u["empNo"])
-    audit.by(h, u, "RESTORE", str(req.get("name") or ""), f"복원 전 자동 백업: {before}", "")
-    h._send_json(200, {"ok": True, "before": before, "backups": list_backups()})
+    audit.by(handler, u, "RESTORE", str(req.get("name") or ""), f"복원 전 자동 백업: {before}", "")
+    handler.send_json(200, {"ok": True, "before": before, "backups": list_backups()})
 
 
-def api_delete(h, req):
+def api_delete(handler, req: dict) -> None:
     """시스템 백업 지우기 (관리자)"""
-    _admin(h, req)
+    _admin(handler, req)
     _path(str(req.get("name") or "")).unlink(missing_ok=True)
-    h._send_json(200, {"ok": True, "backups": list_backups()})
+    handler.send_json(200, {"ok": True, "backups": list_backups()})
 
 
-def api_settings(h, req):
+def api_settings(handler, req):
     """자동 백업 설정 읽기 · 바꾸기 (관리자)"""
-    _admin(h, req)
+    _admin(handler, req)
     cfg = auto_settings()
     cfg.update({"enabled": bool(req.get("enabled")), "withFiles": bool(req.get("withFiles")),
                 "hours": max(1, min(24 * 30, int(req.get("hours") or 24))), "keep": max(1, min(365, int(req.get("keep") or 14)))})
-    _meta_set("auto_backup", cfg)
-    h._send_json(200, {"ok": True, "auto": cfg})
+    meta.write("auto_backup", cfg)
+    handler.send_json(200, {"ok": True, "auto": cfg})
 
 
-def download(h):
-    q = urllib.parse.parse_qs(urllib.parse.urlparse(h.path).query)
+def download(handler) -> None:
+    q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
     try:
-        u = _admin(h)
+        u = _admin(handler)
         path = _path((q.get("name") or [""])[0])
         if not path.exists():
             raise AuthError("백업 파일을 찾을 수 없습니다.", 404)
-        audit.guard_download(h, u, "시스템 백업", path.name)
+        audit.guard_download(handler, u, "시스템 백업", path.name)
     except AuthError as ae:
-        h._send_json(ae.status, {"ok": False, "message": str(ae), "authRequired": ae.status == 401})
+        handler.send_auth_error(ae)
         return
-    h.send_response(200)
-    h.send_header("Content-Type", "application/octet-stream")
-    h.send_header("Content-Length", str(path.stat().st_size))
-    h.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(path.name, safe=""))
-    h.send_header("Cache-Control", "no-store")
-    h.end_headers()
+    handler.send_response(200)
+    handler.send_header("Content-Type", "application/octet-stream")
+    handler.send_header("Content-Length", str(path.stat().st_size))
+    handler.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + urllib.parse.quote(path.name, safe=""))
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
     with open(path, "rb") as f:
-        shutil.copyfileobj(f, h.wfile, 1024 * 256)
+        shutil.copyfileobj(f, handler.wfile, 1024 * 256)
 
 
-def upload(h):
+def upload(handler) -> None:
     """PC 에 보관한 시스템 백업(zip)을 서버 백업 목록에 올림 (복원은 목록에서)"""
-    length = int(h.headers.get("Content-Length", 0) or 0)
+    length = int(handler.headers.get("Content-Length", 0) or 0)
     try:
-        u = _admin(h)
+        u = _admin(handler)
         if length <= 0 or length > MAX_UPLOAD:
             raise AuthError("백업 파일 크기가 올바르지 않습니다.", 413)
         BACKUP_DIR.mkdir(parents=True, exist_ok=True)
@@ -293,7 +267,7 @@ def upload(h):
         left = length
         with open(path, "wb") as out:
             while left > 0:
-                chunk = h.rfile.read(min(1024 * 256, left))
+                chunk = handler.rfile.read(min(1024 * 256, left))
                 if not chunk:
                     break
                 out.write(chunk)
@@ -302,10 +276,10 @@ def upload(h):
             path.unlink(missing_ok=True)
             raise AuthError("IOSTAR-PM 시스템 백업(zip) 파일이 아닙니다.", 400)
         write_server_log(f"[BACKUP] uploaded {name} by {u['empNo']}")
-        h._send_json(200, {"ok": True, "name": name, "backups": list_backups()})
+        handler.send_json(200, {"ok": True, "name": name, "backups": list_backups()})
     except AuthError as ae:
-        h.close_connection = True
-        h._send_json(ae.status, {"ok": False, "message": str(ae), "authRequired": ae.status == 401})
+        handler.close_connection = True
+        handler.send_auth_error(ae)
 
 
 ROUTES = {

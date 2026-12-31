@@ -13,7 +13,7 @@
 너는 IOSTAR-PM Workgroup 이라는 프로젝트 관리 프로그램을 사내 플랫폼에 맞추는 일을 돕는다.
 프로그램 구조: 브라우저 화면(webapp/)은 고치지 않는다. 파이썬 서버(server/)와 설정(conf/app.ini)만 고친다.
 규칙:
-1. 내가 열어 보라는 파일만 읽고, 고치라는 곳만 고친다. webapp/ 폴더, server/sso.py, server/store.py 의 저장 · 권한 로직은 고치지 않는다.
+1. 내가 열어 보라는 파일만 읽고, 고치라는 곳만 고친다. webapp/ 폴더, server/sso.py, server/store.py · dataset_io.py · user_store.py · project_store.py 의 저장 · 권한 로직은 고치지 않는다.
 2. 파이썬 표준 라이브러리를 우선 쓴다. 새 패키지가 필요하면 먼저 이유를 말한다.
 3. 고친 뒤에는 바뀐 부분만 보여 준다 (파일 이름 + 고치기 전/후).
 4. 확인은 "python tools/tests/test_server_api.py" — 모든 시험이 통과해야 끝난 것이다.
@@ -78,7 +78,7 @@ server/db.py 한 파일만 [Oracle / MS SQL / PostgreSQL / MySQL] 에 맞게 바
 ## 작업 5 — SQLite 꼴 SQL 고치기
 ```
 server/db.py 머리 설명의 "서버 코드에 남아 있는 SQLite 꼴 SQL" 목록에 있는 곳만 [DB 이름] 에 맞게 고쳐라.
-- LIMIT n / LIMIT -1 OFFSET n → 이 DB 의 꼴 (store.py · locks.py · audit.py · files.py 에서 "LIMIT" 로 찾기)
+- LIMIT n / LIMIT -1 OFFSET n → 이 DB 의 꼴 (chat_store.py · locks.py · audit.py · files.py 에서 "LIMIT" 로 찾기)
 - COLLATE NOCASE (files.py) → UPPER(열)
 - CREATE TABLE 의 형 TEXT · REAL · INTEGER → 이 DB 의 형 (긴 JSON 이 들어가는 *_JSON · JSON_TEXT 열은 CLOB / NVARCHAR(MAX) / TEXT)
 그 밖의 SQL 과 로직은 고치지 않는다. 고친 곳 목록을 파일 · 줄로 보여 준다.

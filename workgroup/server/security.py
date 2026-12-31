@@ -18,7 +18,7 @@ WEAK_PWD_HASHES = {hash_password(p) for p in ("1", "1234", "1111", "0000", "1234
                                               "qwer1234", "admin1234", "abcd1234", "qwerty", "1q2w3e4r", "a1234567", "test1234")}
 
 
-def weak_pwd(client_hash) -> bool:
+def weak_pwd(client_hash: str) -> bool:
     return str(client_hash or "").lower() in WEAK_PWD_HASHES
 
 
@@ -38,7 +38,7 @@ def make_pwd_record(client_hash: str, iterations: int = None) -> str:
     return f"{PWD_RECORD_PREFIX}{it}${salt.hex()}${dk.hex()}"
 
 
-def verify_pwd(stored, client_hash) -> bool:
+def verify_pwd(stored, client_hash: str) -> bool:
     """저장값(빈 값=초기 암호 / PBKDF2 레코드 / 예전 SHA-256)과 브라우저 1차 해시 비교 (상수 시간)"""
     ch = str(client_hash or "").lower()
     if not is_client_hash(ch):

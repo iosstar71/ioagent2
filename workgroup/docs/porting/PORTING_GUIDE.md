@@ -68,7 +68,7 @@
 - **진짜 자료는 `TB_WBS_PART`(파티션마다 한 줄 — 서브시스템 · 행 ID · 사번으로 나눈 단위, 주간보고 · 회의 본문은 `BODY_JSON` 칸) + `TB_WBS_DATASET`(묶음마다 머리줄 · 통째 자료)** (`DATA_KEY` = `프로젝트ID::묶음이름`, 기본 프로젝트는 묶음 이름만 — 자세한 모양 `docs/DATA_MODEL.md` 4-1)
 - `TB_WBS_TASK` · `TB_WBS_REQ` · `TB_WBS_VOC` · `TB_WBS_DELIVERABLE` · `TB_WBS_SUBSYSTEM` · `TB_WBS_CONFIG` · `TB_WBS_NOTICE` · `TB_WBS_COMMUNICATION` 은 **조회용 사본**(다른 시스템 · 보고서가 SQL 로 읽으라고 만든 것). 저장할 때마다 위 JSON 에서 다시 씀 — 없어도 프로그램은 동작
 - 그 밖: `TB_PROJECT`(프로젝트 목록) · `TB_META`(설정 값) · `TB_WBS_CHAT` · `TB_ATTACH`(첨부 목록, 파일은 `upload/` 폴더) · `TB_LOCK` · `TB_LOCK_LOG`(체크아웃) · `TB_AUDIT_LOG`
-- 표 정의는 각 파일의 `CREATE TABLE` (`server/store.py` · `files.py` · `locks.py` · `audit.py`) — 처음 켤 때 없으면 만듦
+- 표 정의는 각 파일의 `CREATE TABLE` (`server/schema.py` · `files.py` · `locks.py` · `audit.py`) — 처음 켤 때 없으면 만듦
 
 ### 3-2. 옮기는 방법 (DB 가 정해진 뒤)
 1. `server/db.py` 만 그 DB 에 맞게 바꿈 — 파일 머리 설명에 무엇을 바꾸는지 적혀 있음
@@ -93,4 +93,4 @@ SQLite 그대로 플랫폼 서버에 올려도 됩니다 (수십 명 규모까�
 - `AI_TASKS.md` 의 작업을 **한 번에 하나씩**. 각 작업은 열어 볼 파일 1~2개, 고칠 곳, 확인 시험이 적혀 있음
 - 이 안내서(1~3절)와 `API_LIST.md` 를 함께 주면 이해가 빠름
 - 사내 AI 가 고친 뒤 시험이 실패하면, 실패 문구를 그대로 다시 붙여 넣고 "이 시험이 통과하게 고쳐"라고 요청
-- 화면 파일(`webapp/`) · `server/sso.py` · 업무 로직(`store.py` 의 저장 · 권한)을 고치려 하면 멈추게 하세요 — 이 작업들에는 필요 없음
+- 화면 파일(`webapp/`) · `server/sso.py` · 업무 로직(`store.py` · `*_store.py` · `dataset_io.py` 의 저장 · 권한)을 고치려 하면 멈추게 하세요 — 이 작업들에는 필요 없음

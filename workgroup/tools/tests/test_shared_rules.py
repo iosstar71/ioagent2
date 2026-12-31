@@ -9,15 +9,15 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[2]   # 조립한 Workgroup 폴더 · 저장소의 workgroup/
 sys.path.insert(0, str(ROOT))
 
-from server import approvals, history, permission, store  # noqa: E402
+from server import approvals, history, permission, row_stamp  # noqa: E402
 
 CASES = json.loads((pathlib.Path(__file__).parent / "fixtures" / "shared_rules_cases.json").read_text(encoding="utf-8"))["cases"]
 
 
 def run(fn, a):
     if fn == "stamp":
-        store.now_str = lambda: a["now"]
-        return store.self_stamp(a["key"], a["user"], a["incoming"], a["stored"])
+        row_stamp.now_str = lambda: a["now"]
+        return row_stamp.self_stamp(a["key"], a["user"], a["incoming"], a["stored"])
     if fn == "upperChanged":
         return permission.upper_changed(a["rowsIn"], a["rowsDb"], a["level"], a["checkWeight"])
     if fn == "clampProgress":

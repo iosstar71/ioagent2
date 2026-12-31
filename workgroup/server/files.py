@@ -17,9 +17,10 @@ import secrets
 import shutil
 import time
 
+from . import db
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import VIEW_KEYS, _mine, can_write, field_only, owns, require_active, row_filter, row_visible, sees_all
+from .permission import VIEW_KEYS, own_system, can_write, field_only, owns, require_active, row_filter, row_visible, sees_all
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -57,15 +58,15 @@ class FileStore:
     _last_purge = 0.0
 
     @staticmethod
-    def policy():
+    def policy() -> dict:
         return {"maxBytes": FILE_MAX_BYTES, "quotaBytes": FILE_PROJECT_QUOTA_BYTES, "trashDays": FILE_TRASH_DAYS,
                 "keepVersions": FILE_KEEP_VERSIONS, "extensions": sorted(FILE_ALLOWED_EXTENSIONS),
                 "maxCount": {t: c["max"] for t, c in FILE_OWNER_TYPES.items()}}
 
     @classmethod
-    def init_schema(cls):
+    def init_schema(cls) -> None:
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
                 conn.execute("""CREATE TABLE IF NOT EXISTS TB_ATTACH (
                     FILE_ID TEXT PRIMARY KEY, PROJECT_ID TEXT NOT NULL, OWNER_TYPE TEXT NOT NULL, OWNER_ID TEXT NOT NULL,
@@ -78,14 +79,14 @@ class FileStore:
         cls.purge_expired(force=True)
 
     @staticmethod
-    def _row(r):
-        return {"id": r[0], "projectId": r[1], "ownerType": r[2], "ownerId": r[3], "system": r[4] or "", "name": r[5], "size": r[6],
-                "sha256": r[7], "version": r[8], "path": r[9], "uploadedBy": r[10], "uploadedName": r[11], "uploadedAt": r[12],
-                "deletedAt": r[13] or "", "deletedBy": r[14] or ""}
+    def _row(row):
+        return {"id": row[0], "projectId": row[1], "ownerType": row[2], "ownerId": row[3], "system": row[4] or "", "name": row[5], "size": row[6],
+                "sha256": row[7], "version": row[8], "path": row[9], "uploadedBy": row[10], "uploadedName": row[11], "uploadedAt": row[12],
+                "deletedAt": row[13] or "", "deletedBy": row[14] or ""}
 
     @staticmethod
-    def public(f):
-        return {k: v for k, v in f.items() if k not in ("path", "projectId")}
+    def public(item):
+        return {k: v for k, v in item.items() if k not in ("path", "projectId")}
 
     # ---- 권한 ----
     @staticmethod
@@ -96,7 +97,7 @@ class FileStore:
         return next((row for row in data.get(key) or [] if isinstance(row, dict) and str(row.get("fileKey") or "") == owner_id), None)
 
     @classmethod
-    def require_write(cls, user, owner_type, owner_id, fallback="", file=None):
+    def require_write(cls, user: dict, owner_type: str, owner_id: str, fallback="", file=None):
         """올리기(file=None) · 삭제(file=지울 파일) 권한 확인 → 대상의 서브시스템"""
         require_active(user)
         cfg = FILE_OWNER_TYPES[owner_type]
@@ -126,7 +127,7 @@ class FileStore:
         return system
 
     @classmethod
-    def visible(cls, user, owner_type, owner_id, files):
+    def visible(cls, user: dict, owner_type: str, owner_id: str, files):
         """보는 범위 밖(담당이 아닌 서브시스템) 대상의 첨부는 목록 · 내려받기 불가 — 자료와 같은 규칙(permission.row_visible)
         대상 행이 아직 없으면(저장 전 · 지운 행) 파일에 적힌 서브시스템으로 가림"""
         key = FILE_OWNER_TYPES[owner_type]["dataset"]
@@ -136,22 +137,22 @@ class FileStore:
         if sees_all(user, cfg):
             return files
         row = cls.owner_row(user["projectId"], owner_type, owner_id)
-        kept = files if row is not None and row_visible(key, row, user) else [] if row is not None else [f for f in files if _mine(user, f.get("system"))]
+        kept = files if row is not None and row_visible(key, row, user) else [] if row is not None else [f for f in files if own_system(user, f.get("system"))]
         if files and not kept:
             raise AuthError("보는 범위(담당 서브시스템) 밖의 첨부 파일입니다.", 403)
         return kept
 
     @staticmethod
-    def check_owner(owner_type, owner_id):
+    def check_owner(owner_type: str, owner_id: str) -> None:
         if owner_type not in FILE_OWNER_TYPES or not OWNER_ID_RE.match(str(owner_id or "")):
             raise AuthError("첨부 대상이 올바르지 않습니다.", 400)
 
     # ---- 조회 ----
     @classmethod
-    def get(cls, pid, file_id):
+    def get(cls, pid: str, file_id):
         if not FILE_ID_RE.match(str(file_id or "")):
             return None
-        conn = Store.connect()
+        conn = db.connect()
         try:
             r = conn.execute(f"SELECT {COLS} FROM TB_ATTACH WHERE FILE_ID = ? AND PROJECT_ID = ?", (file_id, pid)).fetchone()
         finally:
@@ -159,13 +160,13 @@ class FileStore:
         return cls._row(r) if r else None
 
     @classmethod
-    def list(cls, pid, owner_type=None, owner_id=None, trash=False):
+    def list(cls, pid: str, owner_type=None, owner_id=None, trash=False) -> list:
         sql = f"SELECT {COLS} FROM TB_ATTACH WHERE PROJECT_ID = ? AND DELETED_AT IS {'NOT NULL' if trash else 'NULL'}"
         args = [pid]
         if owner_type and owner_id:
             sql += " AND OWNER_TYPE = ? AND OWNER_ID = ?"
             args += [owner_type, owner_id]
-        conn = Store.connect()
+        conn = db.connect()
         try:
             rows = conn.execute(sql + " ORDER BY FILE_NAME COLLATE NOCASE, VERSION DESC", args).fetchall()
         finally:
@@ -173,8 +174,8 @@ class FileStore:
         return [cls._row(r) for r in rows]
 
     @classmethod
-    def summary(cls, pid):
-        conn = Store.connect()
+    def summary(cls, pid: str) -> dict:
+        conn = db.connect()
         try:
             counts = {}
             for t, o, n in conn.execute("SELECT OWNER_TYPE, OWNER_ID, COUNT(DISTINCT LOWER(FILE_NAME)) FROM TB_ATTACH "
@@ -188,7 +189,7 @@ class FileStore:
 
     # ---- 올리기 ----
     @classmethod
-    def save_stream(cls, user, owner_type, owner_id, system, name, stream, length):
+    def save_stream(cls, user: dict, owner_type: str, owner_id: str, system, name: str, stream, length):
         pid = user["projectId"]
         name, _ext = clean_file_name(name)
         if length <= 0:
@@ -229,7 +230,7 @@ class FileStore:
             raise
         now = now_str()
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
                 cur = conn.cursor()
                 key = (pid, owner_type, owner_id, name.lower())
@@ -253,7 +254,7 @@ class FileStore:
     @classmethod
     def _set_deleted(cls, pid, file_id, deleted_at, who):
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
                 conn.execute("UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE FILE_ID = ? AND PROJECT_ID = ?", (deleted_at, who, file_id, pid))
                 conn.commit()
@@ -261,35 +262,35 @@ class FileStore:
                 conn.close()
 
     @classmethod
-    def trash(cls, user, f):
-        cls._set_deleted(f["projectId"], f["id"], now_str(), user["empNo"])
-        write_server_log(f"[FILE] trash {f['projectId']} '{f['name']}' v{f['version']} by {user['empNo']}")
+    def trash(cls, user: dict, item) -> None:
+        cls._set_deleted(item["projectId"], item["id"], now_str(), user["empNo"])
+        write_server_log(f"[FILE] trash {item['projectId']} '{item['name']}' v{item['version']} by {user['empNo']}")
 
     @classmethod
-    def restore(cls, user, f):
-        cls._set_deleted(f["projectId"], f["id"], None, None)
-        write_server_log(f"[FILE] restore {f['projectId']} '{f['name']}' v{f['version']} by {user['empNo']}")
+    def restore(cls, user: dict, item) -> None:
+        cls._set_deleted(item["projectId"], item["id"], None, None)
+        write_server_log(f"[FILE] restore {item['projectId']} '{item['name']}' v{item['version']} by {user['empNo']}")
 
     @classmethod
-    def purge(cls, f, who="auto"):
-        (UPLOAD_DIR / f["path"]).unlink(missing_ok=True)
+    def purge(cls, item, who: str = "auto") -> None:
+        (UPLOAD_DIR / item["path"]).unlink(missing_ok=True)
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
-                conn.execute("DELETE FROM TB_ATTACH WHERE FILE_ID = ?", (f["id"],))
+                conn.execute("DELETE FROM TB_ATTACH WHERE FILE_ID = ?", (item["id"],))
                 conn.commit()
             finally:
                 conn.close()
-        write_server_log(f"[FILE] purge {f['projectId']} '{f['name']}' v{f['version']} by {who}")
+        write_server_log(f"[FILE] purge {item['projectId']} '{item['name']}' v{item['version']} by {who}")
 
     @classmethod
-    def purge_expired(cls, force=False):
+    def purge_expired(cls, force: bool = False):
         """휴지통 보존 기간이 지난 파일을 완전 삭제 (서버 시작 때 + 1시간에 한 번)"""
         if not force and time.time() - cls._last_purge < 3600:
             return 0
         cls._last_purge = time.time()
         limit = (now_dt() - datetime.timedelta(days=FILE_TRASH_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
-        conn = Store.connect()
+        conn = db.connect()
         try:
             rows = conn.execute(f"SELECT {COLS} FROM TB_ATTACH WHERE DELETED_AT IS NOT NULL AND DELETED_AT <= ?", (limit,)).fetchall()
         finally:
@@ -299,10 +300,10 @@ class FileStore:
         return len(rows)
 
     @classmethod
-    def trash_project(cls, pid, who):
+    def trash_project(cls, pid: str, who: str):
         """프로젝트 Task 정보 초기화: 그 프로젝트의 첨부파일을 모두 휴지통으로 (보존 기간 뒤 자동 삭제)"""
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
                 n = conn.execute("UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE PROJECT_ID = ? AND DELETED_AT IS NULL",
                                  (now_str(), f"{who} (Task 초기화)", pid)).rowcount
@@ -312,10 +313,10 @@ class FileStore:
         return n
 
     @classmethod
-    def drop_project(cls, pid):
+    def drop_project(cls, pid: str) -> None:
         """프로젝트를 지우면 그 프로젝트의 첨부파일도 모두 삭제"""
         with DB_LOCK:
-            conn = Store.connect()
+            conn = db.connect()
             try:
                 conn.execute("DELETE FROM TB_ATTACH WHERE PROJECT_ID = ?", (pid,))
                 conn.commit()
@@ -326,14 +327,14 @@ class FileStore:
             shutil.rmtree(target, ignore_errors=True)
 
     @staticmethod
-    def open_path(f):
-        path = (UPLOAD_DIR / f["path"]).resolve()
+    def open_path(item):
+        path = (UPLOAD_DIR / item["path"]).resolve()
         if UPLOAD_DIR not in path.parents or not path.is_file():
             raise AuthError("파일이 저장소에 없습니다. 관리자에게 문의하세요.", 404)
         return path
 
 
-def manager_only(user):
+def manager_only(user: dict) -> None:
     if user["role"] not in MANAGER_ROLES:
         raise AuthError("PM · 관리자만 할 수 있습니다.", 403)
 

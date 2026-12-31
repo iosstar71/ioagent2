@@ -48,7 +48,7 @@ def scope_of(key, part):
     return None
 
 
-def _schema(cur):
+def ensure_schema(cur) -> None:
     db.run_script(cur, f"""
         CREATE TABLE IF NOT EXISTS TB_LOCK (
           PROJECT_ID TEXT NOT NULL, SCOPE TEXT NOT NULL, EMP_NO TEXT NOT NULL, USER_NAME TEXT,
@@ -76,19 +76,19 @@ def _log(cur, pid, scope, emp, name, action, by="", memo=""):
                 (pid, scope, emp, name, action, now_str(), by, (memo or "")[:300]))
 
 
-def _row(r):
-    return {"scope": r[1], "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5],
-            "expiresAt": from_ts(r[6]).strftime("%Y-%m-%d %H:%M:%S") if r[6] - time.time() < NEVER_SEC / 2 else "",   # 빈칸 = 제한 없음
-            "memo": r[7] or "", "strict": bool(r[8]) if len(r) > 8 else False}
+def _row(row):
+    return {"scope": row[1], "empNo": row[2], "name": row[3], "since": row[4], "lastAt": row[5],
+            "expiresAt": from_ts(row[6]).strftime("%Y-%m-%d %H:%M:%S") if row[6] - time.time() < NEVER_SEC / 2 else "",   # 빈칸 = 제한 없음
+            "memo": row[7] or "", "strict": bool(row[8]) if len(row) > 8 else False}
 
 
-def _same(a, b):
-    return str(a or "").lower() == str(b or "").lower()
+def same_emp(left, right):
+    return str(left or "").lower() == str(right or "").lower()
 
 
-def active(cur, pid):
+def active(cur, pid: str):
     """만료된 잠금을 정리하고(기록 남김) 살아 있는 잠금 목록을 돌려줌"""
-    _schema(cur)
+    ensure_schema(cur)
     now = time.time()
     rows = cur.execute("SELECT PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall()
     out = {}
@@ -109,14 +109,14 @@ def _until():
     return time.time() + (hours * 3600 if hours > 0 else NEVER_SEC)
 
 
-def touch(cur, user, pid):
+def touch(cur, user: dict, pid: str) -> None:
     """이 사용자가 활동함 → 그 사람의 잠금 유효 시간 연장"""
-    _schema(cur)
+    ensure_schema(cur)
     cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND lower(EMP_NO) = lower(?) AND EXPIRES >= ?",
                 (now_str(), _until(), pid, user["empNo"], time.time()))
 
 
-def listing(cur, pid, with_log=True):
+def listing(cur, pid: str, with_log: bool = True):
     locks = [_row(r) for r in active(cur, pid).values()]
     data = {"locks": sorted(locks, key=lambda x: x["scope"]), "mode": settings()["mode"], "hours": settings()["hours"], "serverTime": now_str()}
     if with_log:
@@ -133,7 +133,7 @@ def can_take(user, scope):
     return False
 
 
-def save_guard(cur, user, pid, changes, bypass=False):
+def save_guard(cur, user: dict, pid: str, changes: dict, bypass: bool = False):
     """저장 전 확인 → 막힌 항목 목록 (빈 목록이면 저장 가능)"""
     cfg = settings()
     if cfg["mode"] == "off":
@@ -147,28 +147,27 @@ def save_guard(cur, user, pid, changes, bypass=False):
         # 허용 칸만 고치는 행(patch): 체크아웃이 필요 없지만, 다른 사람이 「멤버 입력도 잠금」으로 잡았으면 막음
         for part in ((ch or {}).get("patch") or {}).keys():
             r = locks.get(scope_of(key, part) or "")
-            if r and len(r) > 8 and r[8] and not _same(r[2], user["empNo"]):
+            if r and len(r) > 8 and r[8] and not same_emp(r[2], user["empNo"]):
                 blocked.append({"key": key, "part": part, "scope": r[1], "reason": "STRICT", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
         for part in ((ch or {}).get("parts") or {}).keys():
             scope = scope_of(key, part)
             if not scope or not can_write(user, key, part, None):
                 continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked)
             r = locks.get(scope)
-            if r and not _same(r[2], user["empNo"]):
+            if r and not same_emp(r[2], user["empNo"]):
                 blocked.append({"key": key, "part": part, "scope": scope, "reason": "LOCKED", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
             elif not r and scope != PROJECT and cfg["mode"] == "required" and not (bypass and user["role"] in MANAGER):
                 blocked.append({"key": key, "part": part, "scope": scope, "reason": "CHECKOUT_REQUIRED"})
     return blocked
 
 
-def release_all(pid, by, reason):
+def release_all(pid: str, by: str, reason: str) -> None:
     """프로젝트 초기화 · 복원 · 삭제 때 그 프로젝트 잠금을 모두 해제"""
     with DB_LOCK:
-        from .store import Store
-        conn = Store.connect()
+        conn = db.connect()
         try:
             cur = conn.cursor()
-            _schema(cur)
+            ensure_schema(cur)
             for r in cur.execute("SELECT SCOPE, EMP_NO, USER_NAME FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall():
                 _log(cur, pid, r[0], r[1], r[2], "RESET", by, reason)
             cur.execute("DELETE FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,))
@@ -188,10 +187,9 @@ def _scopes(req):
     return out
 
 
-def _run(fn):
-    from .store import Store
+def run(fn):
     with DB_LOCK:
-        conn = Store.connect()
+        conn = db.connect()
         try:
             cur = conn.cursor()
             result = fn(cur)
@@ -204,17 +202,17 @@ def _run(fn):
 # ---------------------------------------------------------------------------
 # API
 # ---------------------------------------------------------------------------
-def api_list(h, req):
-    info = h._require_user(req=req)
+def api_list(handler, req: dict) -> None:
+    info = handler.require_user(req=req)
 
     def go(cur):
         touch(cur, info, info["projectId"])
         return listing(cur, info["projectId"])
-    h._send_json(200, dict(ok=True, **_run(go)))
+    handler.send_json(200, dict(ok=True, **run(go)))
 
 
-def api_checkout(h, req):
-    info = h._require_user(req=req)
+def api_checkout(handler, req):
+    info = handler.require_user(req=req)
     require_active(info)
     if settings()["mode"] == "off":
         raise AuthError("체크아웃 기능이 꺼져 있습니다. (app.ini [lock] lock_mode)", 400)
@@ -232,7 +230,7 @@ def api_checkout(h, req):
                 denied.append(s)
                 continue
             r = locks.get(s)
-            if r and not _same(r[2], info["empNo"]):
+            if r and not same_emp(r[2], info["empNo"]):
                 taken.append(_row(r))
                 continue
             if r:
@@ -244,14 +242,14 @@ def api_checkout(h, req):
             got.append(s)
         touch(cur, info, pid)
         return dict(got=got, taken=taken, denied=denied, **listing(cur, pid, False))
-    res = _run(go)
+    res = run(go)
     if res["got"]:
         write_server_log(f"[LOCK] Checkout {pid} {res['got']} by {info['empNo']}")
-    h._send_json(200, dict(ok=not res["taken"] and not res["denied"], **res))
+    handler.send_json(200, dict(ok=not res["taken"] and not res["denied"], **res))
 
 
-def _release(h, req, action):
-    info = h._require_user(req=req)
+def _release(handler, req, action):
+    info = handler.require_user(req=req)
     require_active(info)
     scopes = _scopes(req)
     pid = info["projectId"]
@@ -268,31 +266,31 @@ def _release(h, req, action):
         done = []
         for s in scopes:
             r = locks.get(s)
-            if not r or (not force and not _same(r[2], info["empNo"])):
+            if not r or (not force and not same_emp(r[2], info["empNo"])):
                 continue
             cur.execute("DELETE FROM TB_LOCK WHERE PROJECT_ID = ? AND SCOPE = ?", (pid, s))
             _log(cur, pid, s, r[2], r[3], action, info["empNo"], memo)
             done.append(s)
         touch(cur, info, pid)
         return dict(released=done, **listing(cur, pid, False))
-    res = _run(go)
+    res = run(go)
     if res["released"]:
         write_server_log(f"[LOCK] {action} {pid} {res['released']} by {info['empNo']}{' reason=' + memo if force else ''}")
         if force:
-            audit.by(h, info, "LOCK", ", ".join(res["released"]), f"사유: {memo}")
-    h._send_json(200, dict(ok=True, **res))
+            audit.by(handler, info, "LOCK", ", ".join(res["released"]), f"사유: {memo}")
+    handler.send_json(200, dict(ok=True, **res))
 
 
-def api_checkin(h, req):
-    _release(h, req, "CHECKIN")
+def api_checkin(handler, req):
+    _release(handler, req, "CHECKIN")
 
 
-def api_cancel(h, req):
-    _release(h, req, "CANCEL")
+def api_cancel(handler, req):
+    _release(handler, req, "CANCEL")
 
 
-def api_force(h, req):
-    _release(h, req, "FORCE")
+def api_force(handler, req):
+    _release(handler, req, "FORCE")
 
 
 ROUTES = {

@@ -28,17 +28,19 @@ def theme_name(v):
     return v if v in ("light", "dark", "pop") else "light"
 
 
-def _on(v, default="0"):
-    return str(v if v is not None else default).strip().lower() in ("1", "true", "yes", "on")
+def _on(v):
+    """서버 settings.config_on 과 같은 뜻 (여기서 읽는 것은 처음 값이 모두 끔)"""
+    return str(v or "").strip().lower() in ("1", "true", "yes", "on")
 
 
 def features(c):
     """[Workgroup] 기능 켜고 끄기 + 잠금 설정 (화면 · 서버 공용)"""
     mode = str(c.get("lock_mode", "required")).strip().lower()
-    try:
-        hours = max(0.05, min(72.0, float(c.get("lock_hours", "4"))))
+    try:   # 0 = 자동으로 풀지 않음 (서버 settings.app_features 와 같은 규칙)
+        hours = float(c.get("lock_hours", "0"))
+        hours = 0.0 if hours <= 0 else max(0.05, min(72.0, hours))
     except ValueError:
-        hours = 4.0
+        hours = 0.0
     return {"features": {k: _on(c.get(k)) for k in FEATURE_KEYS},
             "lock": {"mode": mode if mode in ("required", "advisory", "off") else "required", "hours": hours}}
 

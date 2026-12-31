@@ -12,18 +12,18 @@ from .settings import dataset_keys
 KEYS = dataset_keys("history")   # 정의: static/js/core/datasets.js
 
 
-def _key(r):
-    return str((r.get("_uid") or r.get("id") or "") if isinstance(r, dict) else "")
+def _key(row):
+    return str((row.get("_uid") or row.get("id") or "") if isinstance(row, dict) else "")
 
 
 AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
 
 
-def _canon(r):
-    return json.dumps({k: v for k, v in r.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False) if isinstance(r, dict) else json.dumps(r)
+def compare_text(row):
+    return json.dumps({k: v for k, v in row.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False) if isinstance(row, dict) else json.dumps(row)
 
 
-def changes(key, old_rows, new_rows, at, by):
+def changes(key: str, old_rows, new_rows, at, by: str):
     """이전 행 목록과 새 행 목록을 비교 → 바뀐 행 · 지운 행(바뀌기 전 값) · 새 행(row None) 이력 줄.
     같은 행 = 고유 키(_uid), 한쪽에 없으면 ID (화면 History.changes 와 같은 규칙)"""
     out = []
@@ -39,7 +39,7 @@ def changes(key, old_rows, new_rows, at, by):
             out.append({"k": key, "u": _key(n), "system": str(n.get("system") or ""), "until": at, "by": by, "row": None})
             continue
         used.add(id(o))
-        if _canon(n) != _canon(o):
+        if compare_text(n) != compare_text(o):
             out.append({"k": key, "u": _key(n), "system": str(o.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(o)})
     for o in old_rows:
         if id(o) not in used:

@@ -7,30 +7,33 @@
 
 계정(멤버 ID · 이름 · 암호)은 하나이고, 프로젝트마다 참여 정보(역할 · 담당 서브시스템 · 부서)를 따로 둡니다.
 """
+from .dataset_io import DatasetIo
+from .mirror_writer import MirrorWriter
+from .project_store import ProjectStore
+from .user_store import UserStore
 from .common import EMP_NO_RE, AuthError, dkey, fit, now_str
 from .logger import write_server_log
 from . import audit, db
 from .permission import PERM, is_sys_admin, normalize_role, require_active
 from .settings import DB_LOCK, DEFAULT_PROJECT, WHOLE
 from .session import Sessions
-from .store import Store
 
 SECOND_ADMIN = {"empNo": "admin2", "name": "관리자2", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "시스템 총괄관리자",
                 "pwdHash": "", "lang": "ko", "projectRoles": {}}
 
 
-def _public(u):
-    out = {k: v for k, v in u.items() if k not in ("pwdHash", "pwdTemp")}
-    out["sysAdmin"] = is_sys_admin(u)
-    out["pwdDefault"] = not u.get("pwdHash")
-    out["projectRoles"] = Store._clean_project_roles(u.get("projectRoles"))
+def _public(user):
+    out = {k: v for k, v in user.items() if k not in ("pwdHash", "pwdTemp")}
+    out["sysAdmin"] = is_sys_admin(user)
+    out["pwdDefault"] = not user.get("pwdHash")
+    out["projectRoles"] = UserStore.clean_project_roles(user.get("projectRoles"))
     return out
 
 
 def list_all():
-    projects = [{"id": p["id"], "name": p["name"], "status": p["status"], "subsystems": Store.get_subsystem_names(p["id"])}
-                for p in Store.list_projects()]
-    return {"users": [_public(u) for u in Store.get_users() if isinstance(u, dict)], "projects": projects}
+    projects = [{"id": p["id"], "name": p["name"], "status": p["status"], "subsystems": ProjectStore.get_subsystem_names(p["id"])}
+                for p in ProjectStore.list_projects()]
+    return {"users": [_public(u) for u in UserStore.get_users() if isinstance(u, dict)], "projects": projects}
 
 
 def note_left(cur, emp, name, pids, who):
@@ -38,31 +41,31 @@ def note_left(cur, emp, name, pids, who):
     if not str(name or "").strip():
         return
     for pid in pids:
-        cfg, revs = Store._read_dataset(cur, dkey(pid, "projectConfig"))
+        cfg, revs = DatasetIo.read_dataset(cur, dkey(pid, "projectConfig"))
         if not isinstance(cfg, dict):
             continue
         cfg = dict(cfg, pastMembers=dict(cfg.get("pastMembers") or {}, **{emp: str(name).strip()}))
         revs = dict(revs or {})
         revs[WHOLE] = {"rev": int((revs.get(WHOLE) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
-        Store._write_dataset(cur, dkey(pid, "projectConfig"), cfg, revs, who)
+        DatasetIo.write_dataset(cur, dkey(pid, "projectConfig"), cfg, revs, who)
 
 
 def _update(mutator, who):
     """사용자 목록을 읽어 고친 뒤 저장 (고친 멤버 ID의 버전을 올려 다른 화면의 저장 충돌 감지와 맞춤)"""
     with DB_LOCK:
-        conn = Store.connect()
+        conn = db.connect()
         try:
             cur = conn.cursor()
-            users, revs = Store._read_dataset(cur, "projectUsers")
+            users, revs = DatasetIo.read_dataset(cur, "projectUsers")
             users = users or []
-            before = {str(u.get("empNo", "")): (u.get("name"), set(Store._clean_project_roles(u.get("projectRoles")))) for u in users if isinstance(u, dict)}
+            before = {str(u.get("empNo", "")): (u.get("name"), set(UserStore.clean_project_roles(u.get("projectRoles")))) for u in users if isinstance(u, dict)}
             part = mutator(users)
             row = next((u for u in users if u.get("empNo") == part), {})
             name, was = before.get(part, ("", set()))
-            note_left(cur, part, name, was - set(Store._clean_project_roles(row.get("projectRoles"))), who)
+            note_left(cur, part, name, was - set(UserStore.clean_project_roles(row.get("projectRoles"))), who)
             revs[part] = {"rev": int((revs.get(part) or {}).get("rev", 0)) + 1, "by": who, "at": now_str()}
-            Store._write_dataset(cur, "projectUsers", users, revs, who)
-            Store._write_mirror(cur, ["projectUsers"], DEFAULT_PROJECT)
+            DatasetIo.write_dataset(cur, "projectUsers", users, revs, who)
+            MirrorWriter.write(cur, ["projectUsers"], DEFAULT_PROJECT)
             conn.commit()
         finally:
             conn.close()
@@ -75,8 +78,8 @@ def save_user(admin, req):
     name = str(req.get("name") or "").strip()[:50]
     if not name:
         raise AuthError("이름을 입력하세요.", 400)
-    project_ids = {p["id"] for p in Store.list_projects()}
-    roles = {k: v for k, v in Store._clean_project_roles(req.get("projectRoles")).items() if k in project_ids}
+    project_ids = {p["id"] for p in ProjectStore.list_projects()}
+    roles = {k: v for k, v in UserStore.clean_project_roles(req.get("projectRoles")).items() if k in project_ids}
     for v in roles.values():
         if normalize_role(v["role"]) not in [r for r in PERM["roles"] if r != "SYS_ADMIN"]:
             v["role"] = "MEMBER"
@@ -140,7 +143,7 @@ def ensure_sso_user(ident, auto_register):
     if not EMP_NO_RE.match(emp):
         raise AuthError(f"회사 사번({emp})이 이 프로그램의 멤버 ID 규칙(영문 · 숫자 · _ . - 2~30자)에 맞지 않습니다.", 400, "SSO_BAD_EMP")
     key = emp.lower()
-    row = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == key), None)
+    row = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == key), None)
     name, dept = str(ident.get("name") or "").strip()[:50], str(ident.get("dept") or "").strip()[:100]
     if row is None and not auto_register:
         raise AuthError(f"이 프로그램에 등록되지 않은 사번입니다({emp}). 관리자에게 멤버 등록을 요청하세요.", 403, "SSO_NOT_REGISTERED")
@@ -163,24 +166,24 @@ def ensure_sso_user(ident, auto_register):
 
     _update(mutate, "SSO")
     write_server_log(f"[USER] {'Updated' if row else 'Registered'} from company login: {emp}")
-    return next(u for u in Store.get_users() if str(u.get("empNo", "")).lower() == key)
+    return next(u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == key)
 
 
-def ensure_second_admin():
+def ensure_second_admin() -> None:
     """관리자 계정을 하나 더 둠 (admin2 / 초기 암호 1234) — 없을 때 한 번만 만듦"""
     with DB_LOCK:
-        conn = Store.connect()
+        conn = db.connect()
         try:
             cur = conn.cursor()
             if cur.execute("SELECT 1 FROM TB_META WHERE META_KEY = 'second_admin'").fetchone():
                 return
-            users, revs = Store._read_dataset(cur, "projectUsers")
+            users, revs = DatasetIo.read_dataset(cur, "projectUsers")
             users = users or []
             if not any(str(u.get("empNo", "")).lower() == "admin2" for u in users):
                 at = next((i for i, u in enumerate(users) if str(u.get("empNo", "")).lower() == "admin"), -1) + 1
                 users.insert(at, dict(SECOND_ADMIN))
                 revs["admin2"] = {"rev": 1, "by": "system", "at": now_str()}
-                Store._write_dataset(cur, "projectUsers", users, revs, "system")
+                DatasetIo.write_dataset(cur, "projectUsers", users, revs, "system")
                 write_server_log("[INIT] Second system administrator account created (admin2)")
             db.upsert(cur, "TB_META", {"META_KEY": "second_admin", "META_VALUE": "1"}, ["META_KEY"])
             conn.commit()
@@ -189,50 +192,50 @@ def ensure_second_admin():
 
 
 # ---- API ----
-def api_list(h, req):
-    h._require_user(roles={"SYS_ADMIN"}, req=req)
+def api_list(handler, req: dict) -> None:
+    handler.require_user(roles={"SYS_ADMIN"}, req=req)
     out = list_all()
     out["ok"] = True
-    h._send_json(200, out)
+    handler.send_json(200, out)
 
 
-def api_save(h, req):
-    admin = h._require_user(roles={"SYS_ADMIN"}, req=req)
-    before = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
+def api_save(handler, req: dict) -> None:
+    admin = handler.require_user(roles={"SYS_ADMIN"}, req=req)
+    before = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
     done = save_user(admin, req)
-    write_server_log(f"[USER] {done} by {admin['empNo']} ({audit.ip_of(h)})")
+    write_server_log(f"[USER] {done} by {admin['empNo']} ({audit.ip_of(handler)})")
     if req.get("pwdReset"):
         Sessions.drop_user(str(req.get("empNo") or "").strip())   # 초기화한 사람의 다른 로그인은 끊음
-    after = next((u for u in Store.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
+    after = next((u for u in UserStore.get_users() if str(u.get("empNo", "")).lower() == str(req.get("empNo") or "").strip().lower()), None)
     for pid in sorted(set(((before or {}).get("projectRoles") or {})) | set(((after or {}).get("projectRoles") or {}))):
         for kind, target, detail in audit.diff_events("projectUsers", [before] if before else [], [after] if after else [], pid):
             if kind != "PASSWORD":   # 암호는 계정 하나에 한 건 — 아래
-                audit.by(h, admin, kind, target, detail, pid)
+                audit.by(handler, admin, kind, target, detail, pid)
     pwd = audit.pwd_event(before, after)
     if pwd:
-        audit.by(h, admin, "PASSWORD", str(req.get("empNo") or ""), pwd, "")
+        audit.by(handler, admin, "PASSWORD", str(req.get("empNo") or ""), pwd, "")
     if before is None or is_sys_admin(before) != bool(req.get("sysAdmin")):
-        audit.by(h, admin, "PERMISSION" if before else "MEMBER", str(req.get("empNo") or ""), ("새 계정" if before is None else "") + (" · 관리자" if req.get("sysAdmin") else ""), "")
-    h._send_json(200, dict(list_all(), ok=True))
+        audit.by(handler, admin, "PERMISSION" if before else "MEMBER", str(req.get("empNo") or ""), ("새 계정" if before is None else "") + (" · 관리자" if req.get("sysAdmin") else ""), "")
+    handler.send_json(200, dict(list_all(), ok=True))
 
 
-def api_delete(h, req):
-    admin = h._require_user(roles={"SYS_ADMIN"}, req=req)
+def api_delete(handler, req: dict) -> None:
+    admin = handler.require_user(roles={"SYS_ADMIN"}, req=req)
     delete_user(admin, req.get("empNo"))
-    write_server_log(f"[USER] Deleted {req.get('empNo')} by {admin['empNo']} ({audit.ip_of(h)})")
-    audit.by(h, admin, "MEMBER", str(req.get("empNo") or ""), "계정 삭제", "")
-    h._send_json(200, dict(list_all(), ok=True))
+    write_server_log(f"[USER] Deleted {req.get('empNo')} by {admin['empNo']} ({audit.ip_of(handler)})")
+    audit.by(handler, admin, "MEMBER", str(req.get("empNo") or ""), "계정 삭제", "")
+    handler.send_json(200, dict(list_all(), ok=True))
 
 
-def api_approve(h, req):
+def api_approve(handler, req: dict) -> None:
     """가입 승인 — 관리자, 또는 그 멤버가 가입한 프로젝트의 멤버 관리 역할(권한 표 write.users: PM). 반려는 지금처럼 멤버 빼기 · 계정 삭제"""
-    info = h._require_user(req=req)
+    info = handler.require_user(req=req)
     require_active(info)
     admin = is_sys_admin(info)
     if not admin and normalize_role(info.get("role")) not in PERM["write"]["users"]:
         raise AuthError("이 작업에 대한 권한이 없습니다.", 403)
     emp = str(req.get("empNo") or "").strip()
-    row = next((u for u in Store.get_users() if isinstance(u, dict) and str(u.get("empNo", "")).lower() == emp.lower()), None)
+    row = next((u for u in UserStore.get_users() if isinstance(u, dict) and str(u.get("empNo", "")).lower() == emp.lower()), None)
     pid = info["projectId"]
     if row and not admin and pid not in (row.get("projectRoles") or {}):
         raise AuthError("이 프로젝트에 가입한 멤버만 그 프로젝트의 PM 이 승인할 수 있습니다.", 403)
@@ -246,10 +249,10 @@ def api_approve(h, req):
         u["approvedAt"] = now_str()
         return u["empNo"]
     _update(mutate, f"approve({info['empNo']})")
-    for p in sorted(Store._clean_project_roles(row.get("projectRoles"))) or [""]:   # 승인한 사람이 열어 둔 프로젝트가 아니라 가입한 프로젝트의 기록으로
-        audit.by(h, info, "MEMBER", row["empNo"], "가입 승인", p)
-    write_server_log(f"[AUTH] Sign-up approved: {row['empNo']} by {info['empNo']} ({audit.ip_of(h)})")
-    h._send_json(200, {"ok": True})
+    for p in sorted(UserStore.clean_project_roles(row.get("projectRoles"))) or [""]:   # 승인한 사람이 열어 둔 프로젝트가 아니라 가입한 프로젝트의 기록으로
+        audit.by(handler, info, "MEMBER", row["empNo"], "가입 승인", p)
+    write_server_log(f"[AUTH] Sign-up approved: {row['empNo']} by {info['empNo']} ({audit.ip_of(handler)})")
+    handler.send_json(200, {"ok": True})
 
 
 ROUTES = {
