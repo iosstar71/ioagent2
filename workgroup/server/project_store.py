@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 프로젝트 목록 · 만들기 · 바꾸기 · 지우기"""
+from __future__ import annotations
+
 import json
 import time
 import uuid
+from typing import Iterable
 
 from . import approvals, db
 from .settings import DATASETS, DB_LOCK, DEFAULT_PROJECT, READ_NO_LOCK, WHOLE
@@ -15,7 +18,7 @@ from .mirror_writer import MirrorWriter
 class ProjectStore:
     # ---- 프로젝트 목록 / 생성 / 수정 / 삭제 ----
     @staticmethod
-    def project_row(row) -> dict:
+    def project_row(row: tuple) -> dict:
         return {"id": row[0], "name": row[1] or row[0], "status": row[2] or "ACTIVE", "restricted": bool(row[3]),
                 "members": json.loads(row[4] or "[]"), "createdAt": row[5] or "", "createdBy": row[6] or "", "sort": row[7] or 0}
 
@@ -32,11 +35,11 @@ class ProjectStore:
         return [cls.project_row(r) for r in rows]
 
     @classmethod
-    def get_project(cls, pid: str):
+    def get_project(cls, pid: str) -> dict | None:
         return next((p for p in cls.list_projects() if p["id"] == pid), None)
 
     @staticmethod
-    def new_project_id(used):
+    def new_project_id(used: Iterable[str]) -> str:
         """내부 번호: 다시 쓰지 않고 다른 PC · 서버에서 만든 것과도 겹치지 않음 (화면 ProjectContext.newId 와 같은 꼴).
         사람이 보고 바꾸는 번호는 약칭(projectConfig.fileCode) — 내부 번호는 저장 열쇠라 바꾸지 않음"""
         while True:
@@ -45,7 +48,7 @@ class ProjectStore:
                 return pid
 
     @classmethod
-    def project_codes(cls, pids):
+    def project_codes(cls, pids: list) -> dict:
         """{프로젝트: 약칭} — 프로젝트 목록 표시용"""
         with READ_NO_LOCK:
             conn = db.connect()
@@ -57,7 +60,7 @@ class ProjectStore:
                 conn.close()
 
     @classmethod
-    def create_project(cls, user: dict, req: dict):
+    def create_project(cls, user: dict, req: dict) -> dict:
         name = fit(req.get("name"), 100, "프로젝트 이름")
         if not name:
             raise AuthError("프로젝트 이름을 입력하세요.", 400)
@@ -72,7 +75,9 @@ class ProjectStore:
                 cur = conn.cursor()
                 ids = [r[0] for r in cur.execute("SELECT PROJECT_ID FROM TB_PROJECT").fetchall()]
                 pid = cls.new_project_id(ids)
-                src_cfg, src_subs, src_std = {}, [], None
+                src_cfg: dict = {}
+                src_subs: list = []
+                src_std = None
                 if copy_from and copy_from in ids:
                     src_cfg = DatasetIo.read_dataset(cur, dkey(copy_from, "projectConfig"))[0] or {}
                     src_subs = DatasetIo.read_dataset(cur, dkey(copy_from, "subsystemsMeta"))[0] or []
@@ -113,17 +118,17 @@ class ProjectStore:
                 conn.commit()
             finally:
                 conn.close()
-        return cls.get_project(pid)
+        return cls.get_project(pid) or {}
 
     @classmethod
-    def update_project(cls, pid: str, req: dict, is_admin):
+    def update_project(cls, pid: str, req: dict, is_admin: bool) -> dict:
         p = cls.get_project(pid)
         if not p:
             raise AuthError("프로젝트를 찾을 수 없습니다.", 404)
         name = fit(req.get("name"), 100, "프로젝트 이름") or p["name"]
         status = req.get("status") if req.get("status") in ("ACTIVE", "ARCHIVED") else p["status"]
         restricted = bool(req.get("restricted")) if "restricted" in req else p["restricted"]
-        members = req.get("members") if isinstance(req.get("members"), list) else p["members"]
+        members = req["members"] if isinstance(req.get("members"), list) else p["members"]
         members = [str(m)[:30] for m in members][:500]
         if pid == DEFAULT_PROJECT:
             restricted, status = False, "ACTIVE"  # 기본 프로젝트는 항상 공개·사용 중
@@ -146,7 +151,7 @@ class ProjectStore:
                 conn.commit()
             finally:
                 conn.close()
-        return cls.get_project(pid)
+        return cls.get_project(pid) or {}
 
     @classmethod
     def delete_project(cls, pid: str) -> None:

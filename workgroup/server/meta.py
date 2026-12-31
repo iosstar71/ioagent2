@@ -3,14 +3,17 @@
 
   다른 저장과 한 transaction 으로 묶이는 표시(membership_v3 · mirror_schema · second_admin)는 그 저장을 하는 곳에서 바로 씀
 """
+from __future__ import annotations
+
 import json
+from typing import Any
 
 from . import db
 from .logger import write_server_log
 from .settings import DB_LOCK
 
 
-def read(key: str, default):
+def read(key: str, default: Any) -> dict:
     """저장된 값을 default 위에 덮어 돌려줌 (없거나 읽을 수 없으면 default)"""
     conn = db.connect()
     try:
@@ -24,7 +27,7 @@ def read(key: str, default):
         return dict(default)
 
 
-def write(key: str, value) -> None:
+def write(key: str, value: Any) -> None:
     with DB_LOCK:
         conn = db.connect()
         try:
@@ -34,7 +37,7 @@ def write(key: str, value) -> None:
             conn.close()
 
 
-def system_title():
+def system_title() -> str:
     """시스템 타이틀 (Admin > 시스템 설정, 모든 멤버 공통)"""
     return str(read("system_title", {"title": ""}).get("title") or "")[:40]
 

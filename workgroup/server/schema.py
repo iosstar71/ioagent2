@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 표 만들기 · 처음 자료 · 예전 DB 맞추기 (서버가 켜질 때 한 번)"""
+from __future__ import annotations
+
 import json
 
 from . import db
@@ -73,7 +75,7 @@ class SchemaStore:
 
     # ---- 사용자 정보 프로젝트별: 지금 접근할 수 있던 프로젝트마다 참여 정보(역할·담당·부서)를 만들어 둠 (1회) ----
     @classmethod
-    def _upgrade_memberships(cls, conn):
+    def _upgrade_memberships(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         if cur.execute("SELECT 1 FROM TB_META WHERE META_KEY = 'membership_v3'").fetchone():
             return
@@ -102,7 +104,7 @@ class SchemaStore:
 
     # ---- 여러 프로젝트: 프로젝트 목록 · 외부 조회용 미러 테이블 (정의가 바뀌면 자료에서 다시 만듦) ----
     @classmethod
-    def _upgrade_multi_project(cls, conn):
+    def _upgrade_multi_project(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         db.run_script(cur, 
             """
@@ -170,7 +172,7 @@ class SchemaStore:
 
     # ---- 예전 SHA-256 암호 → PBKDF2 레코드로 일괄 전환 (같은 암호로 계속 멤버 선택 가능) ----
     @classmethod
-    def _upgrade_password_records(cls, conn):
+    def _upgrade_password_records(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         users, revs = DatasetIo.read_dataset(cur, "projectUsers")
         if not users:
@@ -187,7 +189,7 @@ class SchemaStore:
 
     # ---- 최초 기동: 초기 데이터 적재 ----
     @classmethod
-    def _bootstrap_datasets(cls, conn):
+    def _bootstrap_datasets(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         cur.execute("SELECT COUNT(*) FROM TB_WBS_DATASET")
         if cur.fetchone()[0] > 0:
@@ -196,7 +198,7 @@ class SchemaStore:
         if INITIAL_DATA_PATH.exists():
             try:
                 data = json.loads(INITIAL_DATA_PATH.read_text(encoding="utf-8"))
-            except Exception as ex:
+            except (OSError, ValueError) as ex:
                 write_server_log(f"[WARN] Failed to read initial_data.json: {ex}")
         users = data.get("projectUsers") or []
         if not any(str(u.get("empNo", "")).lower() == "admin" for u in users):
@@ -210,7 +212,7 @@ class SchemaStore:
 
     # ---- 예전 DB: 자료 묶음 안에 든 본문을 TB_WBS_BODY 로 (몇 번 돌아도 같음) ----
     @classmethod
-    def _upgrade_bodies(cls, conn):
+    def _upgrade_bodies(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         n = 0
         for (dk,) in cur.execute("SELECT DATA_KEY FROM TB_WBS_DATASET").fetchall():
@@ -227,7 +229,7 @@ class SchemaStore:
 
     # ---- 예전 DB: 한 덩어리로 저장된 나눠 저장하는 묶음 → 파티션 줄 (몇 번 돌아도 같음) ----
     @classmethod
-    def _upgrade_parts(cls, conn):
+    def _upgrade_parts(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         n = 0
         for (dk, who) in cur.execute("SELECT DATA_KEY, UPDATED_BY FROM TB_WBS_DATASET WHERE JSON_TEXT IS NOT NULL").fetchall():

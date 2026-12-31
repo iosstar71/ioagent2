@@ -9,12 +9,16 @@
 - 창 출력: 이 프로그램이 띄운 서버의 창 출력은 로그 폴더의 startup_console.log 에 (로그를 쓰기도 전에 멈춘 원인)
 - 상태: 서버에 /api/db/ping 을 물어 봄 (프로세스가 살아 있어도 응답이 없으면 "응답 없음")
 """
+from __future__ import annotations
+
 import os
 import signal
 import subprocess
 import sys
 import time
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
 
 import config
 from services import log_files
@@ -148,12 +152,12 @@ def stop_server(api: ServerApi) -> str:
     return "서버를 강제로 멈췄습니다 (중지 요청에 답하지 않음)." if forced else "서버를 멈췄습니다."
 
 
-def _ask_stop():
+def _ask_stop() -> None:
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     config.SERVER_STOP_FILE.write_text("stop")
 
 
-def _wait_end(process_id: int, start=None, seconds: float = 8) -> bool:
+def _wait_end(process_id: int, start: Callable | None = None, seconds: float = 8) -> bool:
     """프로세스가 끝날 때까지 기다림 → 끝났으면 True"""
     if start:
         start()
@@ -164,13 +168,13 @@ def _wait_end(process_id: int, start=None, seconds: float = 8) -> bool:
     return not _process_alive(process_id)
 
 
-def _console_file():
+def _console_file() -> Path:
     folder = log_files.log_folder()
     folder.mkdir(parents=True, exist_ok=True)
     return folder / config.STARTUP_CONSOLE_FILE
 
 
-def _last_console_line(path) -> str:
+def _last_console_line(path: Path) -> str:
     """창 출력의 마지막 줄 (파이썬 오류면 맨 끝의 오류 한 줄)"""
     try:
         lines = [x.strip() for x in path.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]

@@ -18,11 +18,15 @@ IOSTAR-PM Workgroup 서버 관리 — 명령줄(cmd) 판. 화면(app.py)과 같�
 
 새 명령을 더하려면: command_xxx(args) 함수를 만들고 build_parser() 에 한 줄 더함.
 """
+from __future__ import annotations
+
 import argparse
 import getpass
 import sys
 import time
 import unicodedata
+from pathlib import Path
+from typing import Callable
 
 import config
 from services import log_files, server_process
@@ -31,7 +35,7 @@ from services.server_api import ServerApi, ServerApiError
 
 
 # ── 공통 ─────────────────────────────────────────────────────────
-def print_table(rows: list, columns: list):
+def print_table(rows: list, columns: list) -> None:
     """rows: dict 목록, columns: [(제목, 키)] — 칸 너비를 맞춰 출력"""
     if not rows:
         print("(없음)")
@@ -53,7 +57,7 @@ def pad(text: str, width: int) -> str:
     return text + " " * max(0, width - text_width(text))
 
 
-def logged_in_api(args) -> ServerApi:
+def logged_in_api(args: argparse.Namespace) -> ServerApi:
     """관리자 로그인한 ServerApi. 암호는 --password 가 없으면 화면에 보이지 않게 물어봄"""
     api = ServerApi()
     password = args.password or getpass.getpass(f"{args.user} 암호: ")
@@ -62,7 +66,7 @@ def logged_in_api(args) -> ServerApi:
 
 
 # ── 서버 ─────────────────────────────────────────────────────────
-def command_status(args):
+def command_status(args: argparse.Namespace) -> None:
     api = ServerApi()
     status = server_process.get_status(api)
     print(f"상태     : {'켜짐' if status.is_responding else '꺼짐'}")
@@ -71,19 +75,19 @@ def command_status(args):
     print(f"시작한 곳: {'이 관리 도구 (프로세스 ' + str(status.process_id) + ')' if status.started_by_console else '다른 창 또는 꺼짐'}")
 
 
-def command_start(args):
+def command_start(args: argparse.Namespace) -> None:
     print(server_process.start_server(ServerApi()))
 
 
-def command_stop(args):
+def command_stop(args: argparse.Namespace) -> None:
     print(server_process.stop_server(ServerApi()))
 
 
-def command_restart(args):
+def command_restart(args: argparse.Namespace) -> None:
     print(server_process.restart_server(ServerApi()))
 
 
-def command_logs(args):
+def command_logs(args: argparse.Namespace) -> None:
     if args.file:
         path = log_files.log_folder() / args.file
         if not path.is_file():
@@ -102,7 +106,7 @@ def command_logs(args):
         follow(path, args.grep, level)
 
 
-def follow(path, keyword: str, level: str):
+def follow(path: Path, keyword: str, level: str) -> None:
     """파일 끝에 새로 붙는 줄을 이어서 보여 줌 (Ctrl+C 로 끝)"""
     keyword = keyword.strip().lower()
     try:
@@ -120,7 +124,7 @@ def follow(path, keyword: str, level: str):
         print()
 
 
-def command_settings(args):
+def command_settings(args: argparse.Namespace) -> None:
     if not args.changes:
         for section in read_ini(config.APP_INI_PATH):
             print(f"[{section.name}]")
@@ -141,7 +145,7 @@ def command_settings(args):
 
 
 # ── 자료 (관리자 로그인) ─────────────────────────────────────────
-def command_users(args):
+def command_users(args: argparse.Namespace) -> None:
     data = logged_in_api(args).list_users()
     rows = [dict(u, admin="예" if u.get("sysAdmin") else "", initial="예" if u.get("pwdDefault") else "",
                  projects=", ".join(f"{pid}({config.PROJECT_ROLE_LABELS.get(r.get('role'), r.get('role'))})"
@@ -150,7 +154,7 @@ def command_users(args):
     print_table(rows, [("멤버 ID", "empNo"), ("이름", "name"), ("소속", "dept"), ("관리자", "admin"), ("초기 암호", "initial"), ("프로젝트", "projects")])
 
 
-def command_backup(args):
+def command_backup(args: argparse.Namespace) -> None:
     api = logged_in_api(args)
     if args.create:
         print("백업했습니다: " + api.create_backup(args.with_files)["name"])
@@ -166,7 +170,7 @@ def command_backup(args):
     print_table(data.get("backups", []), [("파일", "name"), ("종류", "kind"), ("만든 때", "createdAt"), ("만든 사람", "createdBy"), ("크기", "size")])
 
 
-def command_audit(args):
+def command_audit(args: argparse.Namespace) -> None:
     result = logged_in_api(args).audit_log(args.date_from, args.date_to, args.emp, args.kind)
     print_table(result.get("rows", []), [("시각", "at"), ("멤버", "emp"), ("프로젝트", "project"), ("종류", "kindName"), ("대상", "target"), ("내용", "detail")])
 
@@ -178,7 +182,7 @@ def build_parser() -> argparse.ArgumentParser:
                                      formatter_class=argparse.RawDescriptionHelpFormatter, epilog="사용 예" + __doc__.split("사용 예", 1)[1].split("새 명령")[0])
     commands = parser.add_subparsers(dest="command", required=True, metavar="명령")
 
-    def add(name, function, help_text, needs_login=False):
+    def add(name: str, function: Callable, help_text: str, needs_login: bool = False) -> argparse.ArgumentParser:
         sub = commands.add_parser(name, help=help_text)
         sub.set_defaults(function=function)
         if needs_login:
@@ -213,14 +217,14 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main():
+def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")   # Windows cmd 에서 한글이 깨지지 않게
     args = build_parser().parse_args()
     try:
         args.function(args)
     except ServerApiError as error:
-        raise SystemExit("[오류] " + error.message)
+        raise SystemExit("[오류] " + error.message) from error
 
 
 if __name__ == "__main__":

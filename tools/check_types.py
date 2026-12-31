@@ -5,8 +5,10 @@
 
   python tools/check_types.py
 정의는 types/types.js (자료 칸 = docs/DATA_MODEL.md) · types/globals.d.ts (전역 이름). 칸 · 전역 이름을 바꾸면 여기도 함께 고친다.
+서버 · 관리 프로그램(Python)은 mypy 로 같은 검사 (개발 때만 — pip install mypy, 없으면 [SKIP]).
 TypeScript 를 받을 수 없는 곳(인터넷 없음)에서는 건너뛰고 [SKIP] 을 알림. Console output is English (shared tool rule).
 """
+import importlib.util
 import json
 import re
 import shutil
@@ -48,7 +50,30 @@ def check_names():
     return left
 
 
+PY = {"server": ROOT / "workgroup", "admin_cli.py": ROOT / "workgroup" / "admin_console"}
+
+
+def check_python():
+    """서버 · 관리 프로그램의 자료형 → 틀린 줄 목록 (mypy 가 없으면 None). Windows 에서 도는 프로그램이라 그 기준으로"""
+    if importlib.util.find_spec("mypy") is None:
+        return None
+    left = []
+    with tempfile.TemporaryDirectory() as tmp:
+        for what, folder in PY.items():
+            if (folder / what).exists():
+                r = subprocess.run([sys.executable, "-m", "mypy", what, "--platform", "win32", "--python-version", "3.10", "--disallow-untyped-defs",
+                                    "--no-error-summary", "--cache-dir", tmp], cwd=folder, capture_output=True, text=True, encoding="utf-8")
+                left += [x for x in (r.stdout + r.stderr).splitlines() if x.strip()]
+    return left
+
+
 if __name__ == "__main__":
+    wrong = check_python()
+    if wrong:
+        print("\n".join(wrong))
+        print(f"[FAIL] server types: {len(wrong)} line(s)")
+        sys.exit(1)
+    print("[SKIP] server types: mypy is not installed (pip install mypy)" if wrong is None else "[OK] server types: 0 errors")
     if not NPX or tsc("--version").returncode:
         print("[SKIP] types: TypeScript is not available here (needs Node and the npm registry)")
         sys.exit(0)

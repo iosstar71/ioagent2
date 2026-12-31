@@ -5,6 +5,7 @@
 """
 import importlib.util
 from pathlib import Path
+from types import ModuleType
 
 # ── 폴더 · 파일 위치 ─────────────────────────────────────────────
 # 이 파일은 <프로그램 폴더>/admin_console/config.py 에 있으므로, 한 단계 위가 서버 프로그램 폴더
@@ -16,9 +17,11 @@ SERVER_PID_FILE = DATA_DIR / "admin_console_server.pid"  # 이 프로그램이 �
 STARTUP_CONSOLE_FILE = "startup_console.log"             # 로그 폴더 안: 이 프로그램이 띄운 서버의 창 출력 (시작하자마자 멈췄을 때 원인)
 
 
-def _shared():
+def _shared() -> ModuleType:
     """서버와 같이 쓰는 이름 · 형식 (server/admin_shared.py — 로그 줄 모양 · 로그 파일 이름 · 중지 신호 파일). 서버 설정은 읽지 않음"""
     spec = importlib.util.spec_from_file_location("admin_shared", PROGRAM_DIR / "server" / "admin_shared.py")
+    if spec is None or spec.loader is None:
+        raise ImportError("server/admin_shared.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

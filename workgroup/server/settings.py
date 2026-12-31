@@ -1,11 +1,16 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 설정 · 경로 · 상수 (conf/app.ini)"""
+from __future__ import annotations
+
 import configparser
 import contextlib
+import io
 import pathlib
 import re
 import sys
 import threading
+from pathlib import Path
+from typing import Any
 
 
 # 폴더 구성
@@ -20,16 +25,16 @@ WEB_DIR = BASE_DIR / "webapp"
 THEME_OLD = {"urban-slate": "light", "electric": "pop"}
 
 
-def theme_name(value):
+def theme_name(value: Any) -> str:
     value = str(value or "").strip().lower()
     value = THEME_OLD.get(value, value)
     return value if value in ("light", "dark", "pop") else "light"
 
 
-_APP_CONFIG_CACHE = {}
+_APP_CONFIG_CACHE: dict = {}
 
 
-def load_app_config(base_dir) -> dict:
+def load_app_config(base_dir: Path) -> dict:
     """conf/app.ini 읽기 (tools/app_config.py 와 같은 규칙, 서버 단독 실행을 위해 내장).
     요청마다 불러도 됨 — 파일의 수정 시각 · 크기가 같으면 앞서 읽은 값을 복사해 돌려줌 (고치면 다음 요청부터 바로 반영)"""
     path = pathlib.Path(base_dir) / "conf" / "app.ini"
@@ -37,7 +42,7 @@ def load_app_config(base_dir) -> dict:
         st = path.stat()
         sig = (str(path), st.st_mtime_ns, st.st_size)
     except OSError:
-        sig = (str(path), None, None)
+        sig = (str(path), 0, 0)   # 파일 없음
     hit = _APP_CONFIG_CACHE.get(str(base_dir))
     if hit and hit[0] == sig:
         return dict(hit[1])
@@ -46,7 +51,7 @@ def load_app_config(base_dir) -> dict:
     return dict(cfg)
 
 
-def _read_app_config(base_dir):
+def _read_app_config(base_dir: Path) -> dict:
     cfg = {"product_name": "IOSTAR-PM", "edition": "WORKGROUP", "version": "1.2.0", "default_lang": "ko",
            "default_theme": "light",
            "host": "0.0.0.0", "port": "8080", "db_file": "wbs_enterprise.db", "log_dir": "logs",
@@ -71,13 +76,13 @@ FEATURE_KEYS = ("chat", "server_heartbeat")
 
 # app.ini 값 읽기는 이 두 함수만 — cfg 를 주지 않으면 서버를 켤 때 읽은 값(APP_CONFIG).
 #  켜 둔 채 고쳐도 바로 따라야 하는 설정은 cfg=load_app_config(BASE_DIR) 로 부름
-def config_on(key: str, default=False, cfg=None):
+def config_on(key: str, default: bool = False, cfg: dict | None = None) -> bool:
     """켜고 끄는 값: 1 · true · yes · on = 켬, 0 · false · no · off = 끔, 비었거나 모르는 글자는 default"""
     text = str((APP_CONFIG if cfg is None else cfg).get(key) or "").strip().lower()
     return True if text in ("1", "true", "yes", "on") else False if text in ("0", "false", "no", "off") else default
 
 
-def config_int(key: str, default, low: int, high: int, cfg=None):
+def config_int(key: str, default: int, low: int, high: int, cfg: dict | None = None) -> int:
     """숫자 값: low ~ high 로 맞춤, 비었거나 숫자가 아니면 default"""
     try:
         return max(low, min(high, int(float(str((APP_CONFIG if cfg is None else cfg).get(key, default)).strip()))))
@@ -102,12 +107,10 @@ VERSION = "ver" + APP_CONFIG["version"]
 APP_NAME = f"{APP_CONFIG['product_name']}{' ' + APP_CONFIG['edition_name'] if APP_CONFIG['edition_name'] else ''} {VERSION}"
 
 # Windows 콘솔 한글 출력 인코딩 안전 처리
-if hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+for _stream in (sys.stdout, sys.stderr):
+    if isinstance(_stream, io.TextIOWrapper):   # 창 없이 실행하면 None
+        with contextlib.suppress(OSError, ValueError):   # 이미 닫힌 출력
+            _stream.reconfigure(encoding="utf-8", errors="replace")
 
 DATA_DIR = (BASE_DIR / "data").resolve()
 DB_PATH = DATA_DIR / "wbs_enterprise.db"
@@ -134,7 +137,7 @@ FILE_ALLOWED_EXTENSIONS = frozenset(
 FILE_MAX_PER_POST = config_int("max_files_per_post", 5, 1, 50)  # 공지 · 게시물 · 회의록 1건에 붙일 수 있는 파일 수
 # 첨부 대상 → 권한을 따르는 데이터셋 / 한 건에 붙일 수 있는 파일 수(0 = 제한 없음) / 올리기 · 삭제 규칙
 #   subsystem: 그 서브시스템을 저장할 수 있는 사람   author: 글쓴이와 PM · 관리자   member: 프로젝트 참여자 (삭제는 올린 사람과 PM · 관리자)
-FILE_OWNER_TYPES = {
+FILE_OWNER_TYPES: dict[str, dict[str, Any]] = {
     "req": {"dataset": "reqMasterData", "max": FILE_MAX_PER_POST, "rule": "row"},
     "voc": {"dataset": "vocData", "max": FILE_MAX_PER_POST, "rule": "row"},
     "defect": {"dataset": "defectData", "max": FILE_MAX_PER_POST, "rule": "row"},
@@ -157,7 +160,7 @@ CSP_POLICY = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-i
               "frame-ancestors 'self'; worker-src 'self' blob:")
 CSP_PAGES = {"/", "/index.html"}
 TLS_ACTIVE = False
-EXTRA_ALLOWED_ORIGINS = set()
+EXTRA_ALLOWED_ORIGINS: set = set()
 # 세션: 마지막 요청 뒤 idle 분 동안 아무 요청이 없으면 만료, 로그인 뒤 max 시간이 지나면 만료 (app.ini [security])
 #  만료되면 화면은 다시 멤버를 고르게 하고, 저장하지 않은 변경은 화면에 남음 (AuthManager.onServerAuthExpired)
 SESSION_TTL_SEC = config_int("session_idle_minutes", 120, 5, 24 * 60) * 60
@@ -169,7 +172,7 @@ READ_NO_LOCK = contextlib.nullcontext()   # 읽기 전용 경로 — 쓰기만 D
 # 화면과 같이 쓰는 정의 — 화면 JS 파일의 /*표시*/ 사이 JSON 을 그대로 읽음 (두 언어에 따로 적지 않음)
 #   자료 묶음: static/js/core/datasets.js (DATA-JSON) · 권한 표: static/js/core/permissions.js (PERM-JSON)
 # ---------------------------------------------------------------------------
-def shared_json(name: str, tag: str):
+def shared_json(name: str, tag: str) -> Any:
     import json
     for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
         f = base / "static" / "js" / "core" / name
@@ -184,7 +187,7 @@ WHOLE = "*"
 DATASETS = shared_json("datasets.js", "DATA-JSON")
 
 
-def dataset_keys(flag):
+def dataset_keys(flag: str) -> tuple:
     """정의에 flag 표시가 붙은 자료 묶음 이름 (정의 순서) — 화면 DataSets.keys 와 같음"""
     return tuple(k for k, d in DATASETS.items() if d.get(flag))
 
@@ -202,4 +205,4 @@ MIRROR_SCHEMA_VERSION = "2"
 # 로그
 # ---------------------------------------------------------------------------
 LOG_SILENT_MODE = False
-LOG_DIR = None
+LOG_DIR: Any = None

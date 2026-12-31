@@ -5,6 +5,18 @@ Java 서버처럼 이 서버를 옮겨 만드는 쪽이 **바뀐 것만 골라 �
 
 적을 것: API 경로 · 요청과 답의 칸 · DB 표 · **권한과 저장 규칙 · 오류 코드 · app.ini 설정 뜻**. 구조만 바꾸었으면 「동작 바뀜 없음」이라고 적습니다.
 
+## 0.10.1 (0.10.0 과 견줌)
+
+**동작 바뀜 없음.** API 경로 · 요청과 답의 칸 · DB 표 · 권한 · 저장 규칙 · 오류 코드 · app.ini 설정은 그대로입니다. 옛 함수와 새 함수에 같은 무작위 값을 24만 번 넣은 답, 같은 저장 요청 1,600건의 답과 DB 내용이 모두 같은 것을 확인함.
+
+| 무엇 | 내용 |
+|---|---|
+| 자료형 표시 | 모든 함수의 인자 · 결과에 자료형을 적음 (`python tools/check_types.py` 가 mypy 로 확인) |
+| 조건이 많은 함수 12개를 뜻 단위로 나눔 | `audit.diff_events` → `_row_events` · `_config_events` · `_baseline_events` · `_user_events` · `_member_events` / `files.FileStore.require_write` → `_check_subsystem` · `_check_row` · `_check_shared` / `save_stream` → `_check_limits` · `_receive` · `_next_version` · `_trash_old_versions` / `mirror_writer.MirrorWriter.write` → 표마다 한 함수 / `permission.merge_parts` → `_merge_groups`, `row_filter` → `_filter_row` · `_own_parts`, `can_write` → `_write_subsystem` · `_write_weekly`, `scope_view` → `_linked_tasks` · `_task_refs` / `row_stamp.self_stamp` → `_stamp_row` / `store.SaveJob.check` → `_key_check` · `_check_part` · `_apply_row_rules` (확인 중인 값은 `KeyCheck`) / `user_admin.save_user` → `_requested_roles` · `_keep_no_download` · `_fill_user` / `user_store.UserStore.sanitize_user_row` → `_leave_project` · `_role_block` · `_merged_roles` · `_account_role` · `_set_password` · `_self_fields_only` |
+| 모든 오류를 받던 곳 | 9곳은 실제로 날 수 있는 오류만 받게 좁힘. 6곳(요청 하나 · 로그 · 자동 백업 · 서버 대기)은 서버가 멈추지 않게 그대로 두고 그 줄에 이유를 적음 |
+| 오류를 바꿔 던지는 곳 | 원래 오류를 함께 남김 (`raise … from`) |
+| `locks.keep_alive` | 잠금 연장 + 현황 읽기를 한 함수로 (`handler` 의 두 곳) |
+
 ## 0.10.0 (0.9.98 과 견줌)
 
 ### 동작이 바뀐 것

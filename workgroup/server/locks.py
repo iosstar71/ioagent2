@@ -20,13 +20,19 @@
 
   [Enterprise] 저장소를 바꿀 때는 이 파일의 SQL 만 옮기면 됨 (docs/ENTERPRISE_ROADMAP.md)
 """
+from __future__ import annotations
+
 import time
+from typing import Any, Callable, TYPE_CHECKING
 
 from .common import AuthError, MANAGER_ROLES, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
 from .permission import can_write, owns_all, require_active
 from .settings import DB_LOCK, app_features, load_app_config, BASE_DIR, dataset_keys
+
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
 
 # 체크아웃 = PL · PM 이 고치는 서브시스템 계획 자료 (WBS · 요구사항 · 산출물). VOC · 결함 · 패치 · 회의 · 멤버 실적은 체크아웃 없이
 #  행 단위로 저장하고, 부딪히면 화면이 행 단위로 합침 (SyncManager._autoMerge)
@@ -36,11 +42,11 @@ PROJECT = "PROJECT"
 MANAGER = MANAGER_ROLES
 
 
-def settings():
+def settings() -> dict:
     return app_features(load_app_config(BASE_DIR))["lock"]
 
 
-def scope_of(key, part):
+def scope_of(key: str, part: str) -> str | None:
     if key in LOCK_KEYS:
         return f"SUB:{part}"
     if key in PROJECT_KEYS:
@@ -48,7 +54,7 @@ def scope_of(key, part):
     return None
 
 
-def ensure_schema(cur) -> None:
+def ensure_schema(cur: db.Cursor) -> None:
     db.run_script(cur, f"""
         CREATE TABLE IF NOT EXISTS TB_LOCK (
           PROJECT_ID TEXT NOT NULL, SCOPE TEXT NOT NULL, EMP_NO TEXT NOT NULL, USER_NAME TEXT,
@@ -71,22 +77,22 @@ def ensure_schema(cur) -> None:
 _STRICT_OK = False
 
 
-def _log(cur, pid, scope, emp, name, action, by="", memo=""):
+def _log(cur: db.Cursor, pid: str, scope: str, emp: str, name: str, action: str, by: str = "", memo: str = "") -> None:
     cur.execute("INSERT INTO TB_LOCK_LOG (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACTION, AT, BY_EMP, MEMO) VALUES (?,?,?,?,?,?,?,?)",
                 (pid, scope, emp, name, action, now_str(), by, (memo or "")[:300]))
 
 
-def _row(row):
+def _row(row: tuple) -> dict:
     return {"scope": row[1], "empNo": row[2], "name": row[3], "since": row[4], "lastAt": row[5],
             "expiresAt": from_ts(row[6]).strftime("%Y-%m-%d %H:%M:%S") if row[6] - time.time() < NEVER_SEC / 2 else "",   # 빈칸 = 제한 없음
             "memo": row[7] or "", "strict": bool(row[8]) if len(row) > 8 else False}
 
 
-def same_emp(left, right):
+def same_emp(left: str | None, right: str | None) -> bool:
     return str(left or "").lower() == str(right or "").lower()
 
 
-def active(cur, pid: str):
+def active(cur: db.Cursor, pid: str) -> dict:
     """만료된 잠금을 정리하고(기록 남김) 살아 있는 잠금 목록을 돌려줌"""
     ensure_schema(cur)
     now = time.time()
@@ -104,19 +110,25 @@ def active(cur, pid: str):
 NEVER_SEC = 100 * 365 * 86400   # lock_hours = 0: 사실상 끝없음 (표의 EXPIRES 칸 모양은 그대로)
 
 
-def _until():
+def _until() -> float:
     hours = settings()["hours"]
     return time.time() + (hours * 3600 if hours > 0 else NEVER_SEC)
 
 
-def touch(cur, user: dict, pid: str) -> None:
+def touch(cur: db.Cursor, user: dict, pid: str) -> None:
     """이 사용자가 활동함 → 그 사람의 잠금 유효 시간 연장"""
     ensure_schema(cur)
     cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND lower(EMP_NO) = lower(?) AND EXPIRES >= ?",
                 (now_str(), _until(), pid, user["empNo"], time.time()))
 
 
-def listing(cur, pid: str, with_log: bool = True):
+def keep_alive(cur: db.Cursor, user: dict, pid: str) -> dict:
+    """내 잠금의 유효 시간을 늘리고 지금 현황을 돌려줌 (화면이 자료를 받을 때 · 저장할 때)"""
+    touch(cur, user, pid)
+    return listing(cur, pid, False)
+
+
+def listing(cur: db.Cursor, pid: str, with_log: bool = True) -> dict:
     locks = [_row(r) for r in active(cur, pid).values()]
     data = {"locks": sorted(locks, key=lambda x: x["scope"]), "mode": settings()["mode"], "hours": settings()["hours"], "serverTime": now_str()}
     if with_log:
@@ -125,7 +137,7 @@ def listing(cur, pid: str, with_log: bool = True):
     return data
 
 
-def can_take(user, scope):
+def can_take(user: dict, scope: str) -> bool:
     if scope == PROJECT:
         return user["role"] in MANAGER or (user["role"] == "LEAD" and owns_all(user.get("subsystem")))
     if scope.startswith("SUB:"):
@@ -133,7 +145,7 @@ def can_take(user, scope):
     return False
 
 
-def save_guard(cur, user: dict, pid: str, changes: dict, bypass: bool = False):
+def save_guard(cur: db.Cursor, user: dict, pid: str, changes: dict, bypass: bool = False) -> list:
     """저장 전 확인 → 막힌 항목 목록 (빈 목록이면 저장 가능)"""
     cfg = settings()
     if cfg["mode"] == "off":
@@ -176,7 +188,7 @@ def release_all(pid: str, by: str, reason: str) -> None:
             conn.close()
 
 
-def _scopes(req):
+def _scopes(req: dict) -> list:
     out = []
     for s in (req.get("scopes") or []):
         s = str(s or "").strip()[:80]
@@ -187,7 +199,7 @@ def _scopes(req):
     return out
 
 
-def run(fn):
+def run(fn: Callable) -> Any:
     with DB_LOCK:
         conn = db.connect()
         try:
@@ -202,16 +214,16 @@ def run(fn):
 # ---------------------------------------------------------------------------
 # API
 # ---------------------------------------------------------------------------
-def api_list(handler, req: dict) -> None:
+def api_list(handler: WbsHttpHandler, req: dict) -> None:
     info = handler.require_user(req=req)
 
-    def go(cur):
+    def go(cur: db.Cursor) -> dict:
         touch(cur, info, info["projectId"])
         return listing(cur, info["projectId"])
     handler.send_json(200, dict(ok=True, **run(go)))
 
 
-def api_checkout(handler, req):
+def api_checkout(handler: WbsHttpHandler, req: dict) -> None:
     info = handler.require_user(req=req)
     require_active(info)
     if settings()["mode"] == "off":
@@ -221,7 +233,7 @@ def api_checkout(handler, req):
     memo = str(req.get("memo") or "")[:300]
     strict = 1 if req.get("strict") else 0   # 멤버 입력(실적 · 상태 칸)도 잠금 — 대규모 재편성 때
 
-    def go(cur):
+    def go(cur: db.Cursor) -> dict:
         locks = active(cur, pid)
         got, taken, denied = [], [], []
         exp = _until()
@@ -248,7 +260,7 @@ def api_checkout(handler, req):
     handler.send_json(200, dict(ok=not res["taken"] and not res["denied"], **res))
 
 
-def _release(handler, req, action):
+def _release(handler: WbsHttpHandler, req: dict, action: str) -> None:
     info = handler.require_user(req=req)
     require_active(info)
     scopes = _scopes(req)
@@ -261,7 +273,7 @@ def _release(handler, req, action):
         if not memo.strip():
             raise AuthError("강제 해제 사유를 입력하세요.", 400)
 
-    def go(cur):
+    def go(cur: db.Cursor) -> dict:
         locks = active(cur, pid)
         done = []
         for s in scopes:
@@ -281,15 +293,15 @@ def _release(handler, req, action):
     handler.send_json(200, dict(ok=True, **res))
 
 
-def api_checkin(handler, req):
+def api_checkin(handler: WbsHttpHandler, req: dict) -> None:
     _release(handler, req, "CHECKIN")
 
 
-def api_cancel(handler, req):
+def api_cancel(handler: WbsHttpHandler, req: dict) -> None:
     _release(handler, req, "CANCEL")
 
 
-def api_force(handler, req):
+def api_force(handler: WbsHttpHandler, req: dict) -> None:
     _release(handler, req, "FORCE")
 
 

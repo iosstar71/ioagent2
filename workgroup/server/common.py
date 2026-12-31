@@ -1,12 +1,15 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 공통: 오류 형식 · 시각 · 역할 상수"""
+from __future__ import annotations
+
 import datetime
 import re
+from typing import Any
 
 from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS, shared_json
 
 
-def dkey(pid: str, key: str):
+def dkey(pid: str, key: str) -> str:
     """데이터셋 저장 키: 기본 프로젝트·공통 데이터는 키 그대로, 그 밖은 '프로젝트ID::키'"""
     return key if (key in GLOBAL_KEYS or pid == DEFAULT_PROJECT) else f"{pid}::{key}"
 
@@ -20,7 +23,7 @@ USER_SELF_FIELDS = {"name", "dept", "lang"}
 EMP_NO_RE = re.compile(r"^[A-Za-z0-9_.\-]{2,30}$")
 
 
-def fit(value, limit: int, label: str):
+def fit(value: Any, limit: int, label: str) -> str:
     """앞뒤 빈칸을 뺀 글. 길면 말없이 자르지 않고 알림 (잘린 값이 저장되면 넣은 사람이 모름)"""
     text = str(value or "").strip()
     if len(text) > limit:
@@ -28,7 +31,7 @@ def fit(value, limit: int, label: str):
     return text
 
 
-def to_int(value, default=0):
+def to_int(value: Any, default: int = 0) -> int:
     """화면 · 파일에서 온 값 → 정수 (숫자가 아니면 default — 한 행의 잘못된 값으로 저장 전체가 멈추지 않게)"""
     try:
         return int(float(value))
@@ -43,7 +46,7 @@ class SecurityError(Exception):
 class AuthError(Exception):
     """인증 필요 / 권한 없음"""
 
-    def __init__(self, message, status=401, code="", extra=None):
+    def __init__(self, message: str, status: int = 401, code: str = "", extra: dict | None = None) -> None:
         super().__init__(message)
         self.extra = extra or {}   # 답에 함께 보낼 값 (예: 로그인 때 고를 수 있는 보관 프로젝트)
         self.status = status
@@ -58,7 +61,7 @@ FIXED_ZONES = {"Asia/Seoul": 540, "Asia/Tokyo": 540, "Asia/Shanghai": 480, "Asia
                "Asia/Jakarta": 420, "Asia/Kolkata": 330, "Asia/Dubai": 240, "UTC": 0, "Etc/UTC": 0}
 
 
-def project_tz(name=None):
+def project_tz(name: str | None = None) -> datetime.tzinfo | None:
     """설정 값 → tzinfo (없거나 읽지 못하면 None = 서버 PC 시간)"""
     v = str(APP_CONFIG.get("timezone", "") if name is None else name).strip()
     if not v:
@@ -70,7 +73,7 @@ def project_tz(name=None):
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo(v)
-    except Exception:
+    except (ImportError, KeyError, ValueError, OSError):   # 시간대 자료가 없는 PC · 없는 이름
         if v in FIXED_ZONES:
             return datetime.timezone(datetime.timedelta(minutes=FIXED_ZONES[v]), v)
         global TZ_WARNING
@@ -82,15 +85,15 @@ TZ_WARNING = ""   # 시간대를 읽지 못했을 때의 알림 — 로그 폴�
 TZ = project_tz()
 
 
-def now_dt():
+def now_dt() -> datetime.datetime:
     """프로젝트 시간대의 지금 (시간대 표시 없는 datetime — 기록 · 파일 이름용)"""
     return datetime.datetime.now(TZ).replace(tzinfo=None) if TZ else datetime.datetime.now()
 
 
-def from_ts(ts):
+def from_ts(ts: float) -> datetime.datetime:
     """time.time() 값 → 프로젝트 시간대의 datetime"""
     return datetime.datetime.fromtimestamp(ts, TZ).replace(tzinfo=None) if TZ else datetime.datetime.fromtimestamp(ts)
 
 
-def now_str():
+def now_str() -> str:
     return now_dt().strftime("%Y-%m-%d %H:%M:%S")

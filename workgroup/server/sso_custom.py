@@ -13,7 +13,11 @@
      info = verify(token)
      return {"empNo": info.user_id, "name": info.user_name, "dept": info.dept_name} if info else None
 """
+from __future__ import annotations
+
+from typing import Any
 
 
-def identify(token: str, headers, cfg: dict):
+
+def identify(token: str, headers: Any, cfg: dict) -> dict | None:
     return None

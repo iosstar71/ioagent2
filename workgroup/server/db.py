@@ -14,17 +14,22 @@
    - "COLLATE NOCASE" (files.py 첨부 목록 정렬) → UPPER(열)
    - 형 이름 TEXT · REAL · INTEGER (CREATE TABLE) → 그 DB 의 형
 """
+from __future__ import annotations
+
 import sqlite3
+from pathlib import Path
 
 from . import settings
 
 KIND = "sqlite"
 Error = sqlite3.Error
+Connection = sqlite3.Connection   # 다른 파일의 자료형 표시도 이 이름만 씀
+Cursor = sqlite3.Cursor
 # 자동 번호 기본 키 열 — 예) Oracle: "NUMBER GENERATED ALWAYS AS IDENTITY PRIMARY KEY", PostgreSQL: "BIGSERIAL PRIMARY KEY"
 IDENTITY = "INTEGER PRIMARY KEY AUTOINCREMENT"
 
 
-def _open(path):
+def _open(path: Path | str) -> Connection:
     settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=10)
     conn.execute("PRAGMA journal_mode = WAL;")
@@ -32,34 +37,34 @@ def _open(path):
     return conn
 
 
-def connect():
+def connect() -> Connection:
     """업무 자료 DB (프로젝트 · 멤버 · WBS 등)"""
     return _open(settings.DB_PATH)
 
 
-def connect_audit():
+def connect_audit() -> Connection:
     """감사 로그 DB — SQLite 는 따로 파일(data/audit_log.db), 다른 DB 에서는 같은 DB 에 표만 두어도 됨"""
     return _open(settings.DATA_DIR / "audit_log.db")
 
 
-def run_script(conn_or_cur, sql) -> None:
+def run_script(conn_or_cur: Cursor | Connection, sql: str) -> None:
     """';' 로 이은 여러 문장 (CREATE TABLE 등)"""
     conn_or_cur.executescript(sql)
 
 
-def upsert(cur, table: str, row, keys) -> None:
+def upsert(cur: Cursor, table: str, row: dict, keys: list) -> None:
     """기본 키(keys)가 같은 줄이 있으면 바꾸고, 없으면 넣음. row = {열 이름: 값} (열 순서 그대로)
     다른 DB: Oracle · MS SQL 은 MERGE, PostgreSQL 은 INSERT … ON CONFLICT (keys) DO UPDATE, MySQL 은 REPLACE INTO"""
     cols = list(row.keys())
     cur.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", [row[c] for c in cols])
 
 
-def columns(cur, table: str) -> list:
+def columns(cur: Cursor, table: str) -> list:
     """표의 열 이름 목록 (예전 DB 에 열을 더할 때) — 다른 DB 는 information_schema.columns 등"""
     return [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
 
 
-def snapshot_to_file(path) -> None:
+def snapshot_to_file(path: Path | str) -> None:
     """업무 자료 DB 전체를 파일 하나로 (시스템 백업 zip 안의 db.sqlite).
     다른 DB: 그 DB 의 백업 도구를 쓰는 편이 맞음 — 이 함수와 restore_from_file 을 NotImplementedError 로 두면
     [Admin > 저장소 · DB · 백업]의 서버 전체 백업만 멈추고 나머지는 그대로 동작한다 (프로젝트 하나 백업(JSON)은 DB 와 무관)"""
@@ -72,7 +77,7 @@ def snapshot_to_file(path) -> None:
         src.close()
 
 
-def file_is_sound(path) -> bool:
+def file_is_sound(path: Path | str) -> bool:
     """백업 파일이 손상되지 않았는지"""
     src = sqlite3.connect(str(path))
     try:
@@ -81,7 +86,7 @@ def file_is_sound(path) -> bool:
         src.close()
 
 
-def restore_from_file(path) -> None:
+def restore_from_file(path: Path | str) -> None:
     """snapshot_to_file 로 만든 파일로 업무 자료 DB 전체를 되돌림"""
     src = sqlite3.connect(str(path))
     try:

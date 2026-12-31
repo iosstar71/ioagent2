@@ -9,8 +9,11 @@
   POST /api/files/restore  {id}      되살리기 (PM · 관리자)
   POST /api/files/purge    {id}      완전 삭제 (PM · 관리자)
 """
+from __future__ import annotations
+
 import shutil
 import urllib.parse
+from typing import TYPE_CHECKING
 
 from . import audit
 from .common import AuthError
@@ -18,15 +21,18 @@ from .files import FileStore, manager_only
 from .permission import require_active
 from .settings import FILE_MAX_BYTES
 
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
 
-def _file_of(handler, user, req):
+
+def _file_of(handler: WbsHttpHandler, user: dict, req: dict) -> dict:
     f = FileStore.get(user["projectId"], str(req.get("id") or ""))
     if not f:
         raise AuthError("파일을 찾을 수 없습니다.", 404)
     return f
 
 
-def upload(handler) -> None:
+def upload(handler: WbsHttpHandler) -> None:
     """파일 올리기 — 본문을 디스크로 바로 흘려 저장 (메모리에 통째로 올리지 않음)"""
     q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
     arg = lambda k: (q.get(k) or [""])[0]  # noqa: E731
@@ -45,7 +51,7 @@ def upload(handler) -> None:
         handler.send_auth_error(ae)
 
 
-def download(handler) -> None:
+def download(handler: WbsHttpHandler) -> None:
     q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
     try:
         user = handler.require_user()
@@ -68,7 +74,7 @@ def download(handler) -> None:
         shutil.copyfileobj(src, handler.wfile, 65536)
 
 
-def api_summary(handler, req):
+def api_summary(handler: WbsHttpHandler, req: dict) -> None:
     user = handler.require_user(req=req)
     FileStore.purge_expired()
     out = FileStore.summary(user["projectId"])
@@ -76,19 +82,19 @@ def api_summary(handler, req):
     handler.send_json(200, out)
 
 
-def api_list(handler, req: dict) -> None:
+def api_list(handler: WbsHttpHandler, req: dict) -> None:
     user = handler.require_user(req=req)
     if req.get("trash"):
         manager_only(user)
         files = FileStore.list(user["projectId"], trash=True)
     else:
-        FileStore.check_owner(req.get("ownerType"), req.get("ownerId"))
-        files = FileStore.visible(user, req.get("ownerType"), req.get("ownerId"),
-                                  FileStore.list(user["projectId"], req.get("ownerType"), req.get("ownerId")))
+        owner_type, owner_id = str(req.get("ownerType") or ""), str(req.get("ownerId") or "")
+        FileStore.check_owner(owner_type, owner_id)
+        files = FileStore.visible(user, owner_type, owner_id, FileStore.list(user["projectId"], owner_type, owner_id))
     handler.send_json(200, {"ok": True, "files": [FileStore.public(f) for f in files], "policy": FileStore.policy()})
 
 
-def api_delete(handler, req: dict) -> None:
+def api_delete(handler: WbsHttpHandler, req: dict) -> None:
     user = handler.require_user(req=req)
     require_active(user)
     f = _file_of(handler, user, req)
@@ -97,7 +103,7 @@ def api_delete(handler, req: dict) -> None:
     handler.send_json(200, {"ok": True})
 
 
-def api_restore(handler, req: dict) -> None:
+def api_restore(handler: WbsHttpHandler, req: dict) -> None:
     user = handler.require_user(req=req)
     manager_only(user)
     require_active(user)
@@ -106,7 +112,7 @@ def api_restore(handler, req: dict) -> None:
     handler.send_json(200, {"ok": True})
 
 
-def api_purge(handler, req):
+def api_purge(handler: WbsHttpHandler, req: dict) -> None:
     user = handler.require_user(req=req)
     manager_only(user)
     require_active(user)

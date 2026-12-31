@@ -9,6 +9,8 @@ DB 파일을 직접 열지 않고 서버 API 를 부르는 이유:
 새 기능을 더할 때: 서버의 경로(예: "/api/admin/users/list")를 찾아 아래 "서버 기능" 쪽에 함수 하나를 더하면 됩니다.
 파이썬 기본 기능(urllib)만 써서, 명령줄 도구(admin_cli.py)는 따로 설치할 것이 없습니다.
 """
+from __future__ import annotations
+
 import hashlib
 import json
 import ssl
@@ -23,7 +25,7 @@ from services.ini_file import read_ini_values
 class ServerApiError(Exception):
     """서버가 거절했거나(권한 · 입력 오류) 연결이 안 될 때. 화면에는 message 를 그대로 보여 줌"""
 
-    def __init__(self, message: str, code: str = ""):
+    def __init__(self, message: str, code: str = "") -> None:
         super().__init__(message)
         self.message = message
         self.code = code
@@ -47,7 +49,7 @@ def browser_password_hash(plain_password: str) -> str:
 class ServerApi:
     """로그인 한 번 → 받은 토큰으로 서버 기능을 부름 (cmd 관리 명령 · 시험이 씀)"""
 
-    def __init__(self, base_url: str = ""):
+    def __init__(self, base_url: str = "") -> None:
         self.base_url = base_url or server_base_url()
         self.token = ""
         # 서버의 자체 서명 인증서는 이름이 서버 IP 로 되어 있어 127.0.0.1 접속에서는 확인이 실패함.
@@ -58,7 +60,7 @@ class ServerApi:
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl_context))
 
     # ── 기본 통신 ─────────────────────────────────────────────────
-    def _send(self, path: str, body: dict = None, timeout: float = config.REQUEST_TIMEOUT_SECONDS):
+    def _send(self, path: str, body: dict | None = None, timeout: float = config.REQUEST_TIMEOUT_SECONDS) -> tuple:
         """요청 하나 보내기 → (HTTP 상태 번호, 받은 내용 bytes). body 가 None 이면 GET"""
         headers = {"Authorization": "Bearer " + self.token} if self.token else {}
         data = None
@@ -73,9 +75,9 @@ class ServerApi:
             return error.code, error.read()
         except (urllib.error.URLError, OSError) as error:
             reason = getattr(error, "reason", error)
-            raise ServerApiError(f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지, app.ini 의 포트가 맞는지 확인하세요. [{reason}]")
+            raise ServerApiError(f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지, app.ini 의 포트가 맞는지 확인하세요. [{reason}]") from error
 
-    def ping(self):
+    def ping(self) -> dict | None:
         """서버가 켜져 있으면 {"version": …}, 꺼져 있으면 None"""
         try:
             status, content = self._send("/api/db/ping", timeout=3)
@@ -83,13 +85,13 @@ class ServerApi:
         except (ServerApiError, ValueError):
             return None
 
-    def call(self, path: str, body: dict = None) -> dict:
+    def call(self, path: str, body: dict | None = None) -> dict:
         """서버 API 한 번 호출 (POST JSON). 실패하면 ServerApiError"""
         status, content = self._send(path, body or {})
         try:
             result = json.loads(content.decode("utf-8"))
-        except ValueError:
-            raise ServerApiError(f"서버 응답을 읽을 수 없습니다 (HTTP {status}).")
+        except ValueError as error:
+            raise ServerApiError(f"서버 응답을 읽을 수 없습니다 (HTTP {status}).") from error
         if status == 401 and path != "/api/auth/login":
             self.token = ""   # 세션이 끝났으면 다시 로그인하게
         if status >= 400 or result.get("ok") is False:
@@ -110,7 +112,7 @@ class ServerApi:
             raise ServerApiError("초기 암호(또는 임시 암호)를 쓰고 있습니다. 웹 화면에서 암호를 먼저 바꾼 뒤 들어오세요.")
         return user
 
-    def logout(self):
+    def logout(self) -> None:
         if self.token:
             try:
                 self.call("/api/auth/logout")

@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 멤버 선택 세션 · 멤버 선택 시도 제한"""
+from __future__ import annotations
+
 import secrets
 import threading
 import time
@@ -15,11 +17,11 @@ from .permission import normalize_role
 # 세션 (메모리 토큰)
 # ---------------------------------------------------------------------------
 class Sessions:
-    _items = {}
+    _items: dict = {}
     _lock = threading.Lock()
 
     @classmethod
-    def create(cls, user_row, via_sso=False) -> tuple:
+    def create(cls, user_row: dict, via_sso: bool = False) -> tuple:
         token = secrets.token_urlsafe(32)
         info = {
             "empNo": user_row["empNo"],
@@ -39,11 +41,11 @@ class Sessions:
         return token, info
 
     @staticmethod
-    def _expired(info):
+    def _expired(info: dict) -> bool:
         return min(info["exp"], info["until"]) < time.time()
 
     @classmethod
-    def get(cls, token: str):
+    def get(cls, token: str) -> dict | None:
         with cls._lock:
             info = cls._items.get(token or "")
             if not info:
@@ -55,7 +57,7 @@ class Sessions:
             return info
 
     @classmethod
-    def refresh_user(cls, token: str):
+    def refresh_user(cls, token: str) -> dict | None:
         """권한 변경이 즉시 반영되도록 매 요청 시 최신 사용자 정보로 갱신"""
         info = cls.get(token)
         if not info:
@@ -75,7 +77,7 @@ class Sessions:
             cls._items.pop(token or "", None)
 
     @classmethod
-    def drop_user(cls, emp: str, keep=None) -> None:
+    def drop_user(cls, emp: str, keep: str | None = None) -> None:
         """암호를 바꾸거나 초기화하면 그 사람의 다른 로그인을 모두 끊음 (keep: 지금 이 창의 토큰은 남김)"""
         key = str(emp or "").lower()
         with cls._lock:
@@ -85,7 +87,7 @@ class Sessions:
 class LoginThrottle:
     """멤버 ID별 연속 실패 5회 시 60초간 멤버 선택/암호 변경 차단 (무차별 대입 방지)"""
     MAX_NAMES = 5000
-    _fails = {}
+    _fails: dict = {}
     _lock = threading.Lock()
 
     @classmethod
@@ -110,7 +112,7 @@ class LoginThrottle:
             cls._fails.pop(emp.lower(), None)
 
 
-def public_user(info):
+def public_user(info: dict) -> dict:
     out = {k: info.get(k) for k in ("empNo", "name", "role", "subsystem", "dept", "lang", "projectId", "baseRole")}
     out["noDownload"] = bool(info.get("noDownload"))
     out["mustChangePassword"] = bool(info.get("mustChange"))

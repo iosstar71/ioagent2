@@ -9,7 +9,10 @@ Task 정보(WBS · 요구사항 · 산출물 · 주간보고 · VOC · 회의 ·
   - 그 Task 에 붙은 첨부파일은 휴지통으로 (보존 기간 동안 되살리기 가능)
   - 권한: 지금 접속한 프로젝트 1개 = 그 프로젝트의 PM · 관리자 / 여러 프로젝트 = 관리자
 """
+from __future__ import annotations
+
 import json
+from typing import TYPE_CHECKING
 
 from . import db
 from .dataset_io import DatasetIo
@@ -21,11 +24,14 @@ from .logger import write_server_log
 from . import audit
 from .settings import DATA_DIR, DB_LOCK, dataset_keys
 
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
+
 TASK_KEYS = dataset_keys("task")   # 정의: static/js/core/datasets.js
 BACKUP_DIR = DATA_DIR / "backups"
 
 
-def clear_tasks(pid, who):
+def clear_tasks(pid: str, who: str) -> dict:
     stamp = now_dt().strftime("%Y%m%d_%H%M%S")
     with DB_LOCK:
         conn = db.connect()
@@ -57,7 +63,7 @@ def clear_tasks(pid, who):
     return {"id": pid, "counts": counts, "backup": path.name, "filesTrashed": trashed}
 
 
-def api_clear_tasks(handler, req):
+def api_clear_tasks(handler: WbsHttpHandler, req: dict) -> None:
     handler.require_user(req=req)   # 누가 부르는지 먼저 — 프로젝트가 있는지 없는지도 로그인한 사람에게만
     ids = [str(x) for x in (req.get("ids") or []) if str(x)]
     if not ids:

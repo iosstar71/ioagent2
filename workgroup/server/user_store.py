@@ -1,6 +1,9 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 멤버 계정 (목록 · 프로젝트 역할 · 가입 · 암호)"""
+from __future__ import annotations
+
 import hmac
+from typing import Any
 
 from . import db
 from .settings import DB_LOCK, DEFAULT_PROJECT, PROJECT_ID_CHARS, READ_NO_LOCK
@@ -16,7 +19,7 @@ SIGNUP_FIELDS = ("pending", "approvedBy", "approvedAt")   # 가입 대기 · 승
 
 class UserStore:
     @classmethod
-    def get_users(cls):
+    def get_users(cls) -> list:
         with READ_NO_LOCK:   # 읽기만: 전역 잠금 없이 (WAL — 쓰는 중에도 읽기를 막지 않음)
             conn = db.connect()
             conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
@@ -29,10 +32,10 @@ class UserStore:
     @classmethod
     def project_members(cls, pid: str) -> list:
         users = cls.get_users()
-        return [{"empNo": u.get("empNo"), "name": u.get("name"), **membership(u, pid)} for u in users if not is_sys_admin(u) and membership(u, pid)]
+        return [{"empNo": u.get("empNo"), "name": u.get("name"), **(membership(u, pid) or {})} for u in users if not is_sys_admin(u) and membership(u, pid)]
 
     @classmethod
-    def copy_users(cls, user: dict, src: str, dst: str, emp_nos=None) -> tuple:
+    def copy_users(cls, user: dict, src: str, dst: str, emp_nos: list | None = None) -> tuple:
         """다른 프로젝트의 사용자(참여 정보: 역할·담당·부서)를 이 프로젝트로 복사. 이미 참여 중인 사용자는 건너뜀"""
         if src == dst:
             raise AuthError("같은 프로젝트에서는 복사할 수 없습니다.", 400)
@@ -63,8 +66,8 @@ class UserStore:
         return copied, skipped
 
     @staticmethod
-    def clean_project_roles(value):
-        out = {}
+    def clean_project_roles(value: Any) -> dict:
+        out: dict = {}
         if isinstance(value, dict):
             for k, v in value.items():
                 if isinstance(v, dict) and str(k) and set(str(k)) <= PROJECT_ID_CHARS:
@@ -76,8 +79,95 @@ class UserStore:
         return out
 
     @staticmethod
-    def sanitize_user_row(user: dict, part, incoming, stored, pid: str = DEFAULT_PROJECT):
-        """사용자 정보는 프로젝트별 (계정·암호는 하나):
+    def _leave_project(user: dict, part: str | None, stored: Any, pid: str, is_admin: bool) -> Any:
+        """이 프로젝트에서 빼기 → 남길 계정 (None = 계정 삭제, "BLOCK…" = 막음)"""
+        if user["role"] not in MANAGER_ROLES or str(part).lower() == "admin" or not stored:
+            return "BLOCK"
+        if str(part).lower() == str(user.get("empNo", "")).lower():
+            return "BLOCK:자기 자신은 뺄 수 없습니다"
+        if is_sys_admin(stored):
+            return None if is_admin else "BLOCK"
+        roles = UserStore.clean_project_roles(stored.get("projectRoles"))
+        roles.pop(pid, None)
+        return dict(stored, projectRoles=roles) if roles else None   # 마지막 프로젝트에서 빠지면 계정 삭제
+
+    @staticmethod
+    def _role_block(user: dict, row: dict, stored: Any, pid: str, own: bool, is_admin: bool) -> str:
+        """역할 · 참여 정보를 바꿀 수 없는 까닭 (바꿀 수 있으면 "")"""
+        stored_admin = is_sys_admin(stored)
+        if is_admin:
+            if own and stored_admin and normalize_role(row.get("role")) != "SYS_ADMIN":
+                return "BLOCK:자기 관리자 권한은 스스로 해제할 수 없습니다"   # 관리자가 없어지지 않게 (다른 관리자가 해제)
+            return ""
+        if stored_admin:
+            return "BLOCK:관리자 계정은 관리자만 고칩니다"
+        if stored and not membership(stored, pid):
+            return "BLOCK"  # 다른 프로젝트 사용자를 이 프로젝트에서 덮어쓰기 방지
+        if own and user["role"] in MANAGER_ROLES and isinstance(row.get("projectRoles"), dict):   # 자기 역할 바꾸기 · 자기 빼기 (PM 이 없는 프로젝트가 되지 않게)
+            mine = UserStore.clean_project_roles(row["projectRoles"]).get(pid) or {}
+            if mine.get("role") != normalize_role((membership(stored, pid) or {}).get("role")):
+                return "BLOCK:자기 역할은 스스로 바꿀 수 없습니다"
+        return ""
+
+    @staticmethod
+    def _merged_roles(row: dict, stored: Any, pid: str, manager: bool) -> dict:
+        """참여 정보: 다른 프로젝트 항목은 보존하고 이 프로젝트 항목만 반영"""
+        roles = dict(UserStore.clean_project_roles((stored or {}).get("projectRoles")))
+        sent = UserStore.clean_project_roles(row.get("projectRoles"))
+        if pid in sent:
+            roles[pid] = sent[pid]
+        elif stored and pid in roles and manager and isinstance(row.get("projectRoles"), dict):
+            roles.pop(pid)  # 이 프로젝트에서 빼기 (참여 정보를 지운 채 저장)
+        elif not stored or pid not in roles:
+            role = normalize_role(row.get("role"))
+            roles[pid] = {"role": role if role != "SYS_ADMIN" else "MEMBER",
+                          "subsystem": str(row.get("subsystem") or ""), "dept": str(row.get("dept") or "")}
+        return roles
+
+    @staticmethod
+    def _account_role(row: dict, stored: Any, want_admin: bool, is_admin: bool) -> str:
+        """계정의 역할 — 관리자가 새로 만들거나 관리자 계정을 낮출 때는 고른 역할 그대로 (저장본의 SYS_ADMIN 을 읽어 MEMBER 로 바뀌지 않게)"""
+        if want_admin:
+            return "SYS_ADMIN"
+        chosen = is_admin and (stored is None or is_sys_admin(stored))
+        role = normalize_role(row.get("role")) if chosen else normalize_role((stored or row).get("role"))
+        return "MEMBER" if role == "SYS_ADMIN" else role
+
+    @staticmethod
+    def _set_password(row: dict, stored: Any, pid: str, own: bool, manager: bool, is_admin: bool) -> str:
+        """암호 초기화 · 임시 암호 지정을 row 에 적음 → 막은 까닭 (괜찮으면 "")"""
+        reset = bool(row.pop("pwdReset", False)) and manager
+        new_pwd = str(row.pop("pwdHash", "") or "")
+        row.pop("pwdTemp", None)
+        given = is_client_hash(new_pwd)
+        others = [k for k in UserStore.clean_project_roles((stored or {}).get("projectRoles")) if k != pid]
+        if (reset or given) and manager and not is_admin and not own and others:
+            return "BLOCK:다른 프로젝트에도 참여하는 멤버라 암호는 관리자만 바꿉니다"
+        if given and weak_pwd(new_pwd) and not reset:
+            return "BLOCK:추측하기 쉬운 암호는 사용할 수 없습니다"
+        if reset:
+            row["pwdHash"] = ""  # 관리자/PM 암호 초기화 → 기본값(1234), 다음 멤버 선택 시 변경 필수
+            row["pwdTemp"] = False
+        elif manager and given:
+            row["pwdHash"] = make_pwd_record(new_pwd)  # 관리자가 지정한 임시 암호 (본인 암호면 임시가 아님)
+            row["pwdTemp"] = not own
+        else:
+            row["pwdHash"] = (stored or {}).get("pwdHash", "")
+            row["pwdTemp"] = bool((stored or {}).get("pwdTemp", False))
+        return ""
+
+    @staticmethod
+    def _self_fields_only(row: dict, stored: dict, pid: str) -> dict:
+        """멤버가 자기 정보를 고칠 때 — 허용한 칸만 받고 나머지는 저장본 그대로"""
+        safe = dict(stored, **{f: row[f] for f in USER_SELF_FIELDS if f in row})
+        # 부서는 프로젝트별 참여 정보에도 있음 — 화면은 그쪽을 읽으므로 함께 (예전: 계정 부서만 바뀌어 화면에 안 보임)
+        if "dept" in USER_SELF_FIELDS and "dept" in row and pid in (safe.get("projectRoles") or {}):
+            safe["projectRoles"] = dict(safe["projectRoles"], **{pid: dict(safe["projectRoles"][pid], dept=str(row.get("dept") or ""))})
+        return safe
+
+    @staticmethod
+    def sanitize_user_row(user: dict, part: str | None, incoming: Any, stored: Any, pid: str = DEFAULT_PROJECT) -> Any:
+        """사용자 정보는 프로젝트별 (계정·암호는 하나) → 저장할 계정 (None = 계정 삭제, "BLOCK:까닭" = 막음)
         - 이 프로젝트에서 바뀌는 것은 그 프로젝트의 참여 정보(projectRoles[pid] = 역할·담당·부서)와 이름·언어·암호 초기화뿐
         - 삭제 = 이 프로젝트에서 빼기 (다른 프로젝트 참여가 없으면 계정 삭제)
         - 다른 프로젝트에만 있는 멤버 ID는 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
@@ -85,93 +175,34 @@ class UserStore:
           (PM 이 남의 암호를 정해 관리자나 다른 프로젝트 PM 으로 들어가지 못하게)"""
         is_admin = user.get("baseRole", user["role"]) == "SYS_ADMIN"
         manager = user["role"] in MANAGER_ROLES
-        stored_admin = is_sys_admin(stored)
         if incoming is None:
-            if not manager or str(part).lower() == "admin" or not stored:
-                return "BLOCK"
-            if str(part).lower() == str(user.get("empNo", "")).lower():
-                return "BLOCK:자기 자신은 뺄 수 없습니다"
-            if stored_admin:
-                return None if is_admin else "BLOCK"
-            pr = UserStore.clean_project_roles(stored.get("projectRoles"))
-            pr.pop(pid, None)
-            if not pr:
-                return None  # 마지막 프로젝트에서 빠지면 계정 삭제
-            return dict(stored, projectRoles=pr)
-        row = dict(incoming)
-        row.pop("otherProjects", None)   # 보기용 건수 (project_users_view) — 저장하지 않음
+            return UserStore._leave_project(user, part, stored, pid, is_admin)
         own = str(part).lower() == str(user.get("empNo", "")).lower()
-        if stored_admin and not is_admin:
-            return "BLOCK:관리자 계정은 관리자만 고칩니다"
-        if stored and not stored_admin and not membership(stored, pid) and not is_admin:
-            return "BLOCK"  # 다른 프로젝트 사용자를 이 프로젝트에서 덮어쓰기 방지
-        if own and manager and not is_admin and isinstance(row.get("projectRoles"), dict):   # 자기 역할 바꾸기 · 자기 빼기 (PM 이 없는 프로젝트가 되지 않게)
-            mine = UserStore.clean_project_roles(row["projectRoles"]).get(pid) or {}
-            if mine.get("role") != normalize_role((membership(stored, pid) or {}).get("role")):
-                return "BLOCK:자기 역할은 스스로 바꿀 수 없습니다"
-        # 관리자 지정·해제는 관리자만
-        want_admin = normalize_role(row.get("role")) == "SYS_ADMIN"
-        if not is_admin:
-            want_admin = stored_admin
-        elif own and stored_admin and not want_admin:
-            return "BLOCK:자기 관리자 권한은 스스로 해제할 수 없습니다"   # 관리자가 없어지지 않게 (다른 관리자가 해제)
-        # 참여 정보: 다른 프로젝트 항목은 보존하고 이 프로젝트 항목만 반영
-        pr = dict(UserStore.clean_project_roles((stored or {}).get("projectRoles")))
-        new_pr = UserStore.clean_project_roles(row.get("projectRoles"))
-        row.pop("_new", None)
-        if not want_admin:
-            if pid in new_pr:
-                pr[pid] = new_pr[pid]
-            elif stored and pid in pr and manager and isinstance(row.get("projectRoles"), dict):
-                pr.pop(pid)  # 이 프로젝트에서 빼기 (참여 정보를 지운 채 저장)
-            elif not stored or pid not in pr:
-                pr[pid] = {"role": normalize_role(row.get("role")) if normalize_role(row.get("role")) != "SYS_ADMIN" else "MEMBER",
-                           "subsystem": str(row.get("subsystem") or ""), "dept": str(row.get("dept") or "")}
-        row["projectRoles"] = pr
+        row = {k: v for k, v in incoming.items() if k not in ("otherProjects", "_new")}   # 보기용 건수 · 새 행 표시는 저장하지 않음
+        blocked = UserStore._role_block(user, row, stored, pid, own, is_admin)
+        if blocked:
+            return blocked
+        want_admin = is_admin and normalize_role(row.get("role")) == "SYS_ADMIN"   # 관리자 지정 · 해제는 관리자만
+        row["projectRoles"] = UserStore.clean_project_roles((stored or {}).get("projectRoles")) if want_admin \
+            else UserStore._merged_roles(row, stored, pid, manager)
         # 가입 대기 · 승인 기록은 서버만 바꿈 ([가입 승인] api_approve) — 이름 · 소속만 고쳐 저장해도 승인된 것이 되지 않게
-        for f in SIGNUP_FIELDS:
-            row.pop(f, None)
-            if (stored or {}).get(f):
-                row[f] = stored[f]
-        # 관리자가 새로 만들거나 관리자 계정을 낮출 때는 고른 역할 그대로 (예전: 저장본의 SYS_ADMIN 을 읽어 MEMBER 로 바뀜)
-        row["role"] = "SYS_ADMIN" if want_admin else (normalize_role(row.get("role")) if is_admin and (stored is None or stored_admin) else normalize_role((stored or row).get("role")))
-        if row["role"] == "SYS_ADMIN" and not want_admin:
-            row["role"] = "MEMBER"
-        reset = bool(row.pop("pwdReset", False)) and manager
-        incoming_pwd = str(row.pop("pwdHash", "") or "")
-        row.pop("pwdTemp", None)
-        if (reset or is_client_hash(incoming_pwd)) and manager and not is_admin and not own \
-                and [k for k in UserStore.clean_project_roles((stored or {}).get("projectRoles")) if k != pid]:
-            return "BLOCK:다른 프로젝트에도 참여하는 멤버라 암호는 관리자만 바꿉니다"
-        if is_client_hash(incoming_pwd) and weak_pwd(incoming_pwd) and not reset:
-            return "BLOCK:추측하기 쉬운 암호는 사용할 수 없습니다"
-        if reset:
-            row["pwdHash"] = ""  # 관리자/PM 암호 초기화 → 기본값(1234), 다음 멤버 선택 시 변경 필수
-            row["pwdTemp"] = False
-        elif manager and is_client_hash(incoming_pwd):
-            row["pwdHash"] = make_pwd_record(incoming_pwd)  # 관리자가 지정한 임시 암호 (본인 암호면 임시가 아님)
-            row["pwdTemp"] = not own
-        else:
-            row["pwdHash"] = (stored or {}).get("pwdHash", "")
-            row["pwdTemp"] = bool((stored or {}).get("pwdTemp", False))
+        row = {k: v for k, v in row.items() if k not in SIGNUP_FIELDS}
+        row.update({f: stored[f] for f in SIGNUP_FIELDS if (stored or {}).get(f)})
+        row["role"] = UserStore._account_role(row, stored, want_admin, is_admin)
+        blocked = UserStore._set_password(row, stored, pid, own, manager, is_admin)
+        if blocked:
+            return blocked
         if not manager:
             if not stored:
                 return "BLOCK"
-            safe = dict(stored)
-            for f in USER_SELF_FIELDS:
-                if f in row:
-                    safe[f] = row[f]
-            # 부서는 프로젝트별 참여 정보에도 있음 — 화면은 그쪽을 읽으므로 함께 (예전: 계정 부서만 바뀌어 화면에 안 보임)
-            if "dept" in USER_SELF_FIELDS and "dept" in row and pid in (safe.get("projectRoles") or {}):
-                safe["projectRoles"] = dict(safe["projectRoles"], **{pid: dict(safe["projectRoles"][pid], dept=str(row.get("dept") or ""))})
-            row = safe
+            row = UserStore._self_fields_only(row, stored, pid)
         if str(part).lower() == "admin":
             row["role"] = "SYS_ADMIN"
         return row
 
     # ---- 사용자 등록 / 암호 ----
     @classmethod
-    def register_user(cls, new_user: dict, pid=None, pending: bool = False):
+    def register_user(cls, new_user: dict, pid: str | None = None, pending: bool = False) -> dict:
         emp = str(new_user.get("empNo", "")).strip()
         if not EMP_NO_RE.match(emp):
             raise AuthError("멤버 ID는 영문/숫자/_.- 2~30자로 입력하세요.", 400)
@@ -180,7 +211,7 @@ class UserStore:
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)
         if weak_pwd(pwd):
             raise AuthError("추측하기 쉬운 암호는 사용할 수 없습니다.", 400)
-        row = {
+        row: dict = {
             "empNo": emp,
             "name": fit(new_user.get("name"), 50, "이름") or emp,
             "role": "VIEWER",  # 자가 등록은 조회만 — 관리자 · PM 이 역할을 올려 줌

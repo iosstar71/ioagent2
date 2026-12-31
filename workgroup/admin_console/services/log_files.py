@@ -4,9 +4,12 @@
 (크기가 넘으면 _2 · _3, 보관 기간 · 크기 · 수준은 app.ini [log] — server/logger.py).
 파일 이름 · 줄의 수준을 읽는 규칙은 서버와 같은 것(server/admin_shared.py — config.SHARED)을 씀.
 """
+from __future__ import annotations
+
 import os
 from collections import deque
 from pathlib import Path
+from typing import Iterator
 
 import config
 from services.ini_file import read_ini_values
@@ -38,7 +41,7 @@ def is_problem(line: str, min_level: str = "WARN") -> bool:
     return LEVELS.get(line_level(line), 20) >= LEVELS.get(min_level, 30)
 
 
-def _lines_from_end(path: Path):
+def _lines_from_end(path: Path) -> Iterator[str]:
     """파일 끝에서부터 한 줄씩 (큰 파일도 끝부분만 읽음)"""
     with path.open("rb") as file:
         file.seek(0, os.SEEK_END)
@@ -60,7 +63,7 @@ def read_last_lines(path: Path, line_count: int, contains: str = "", problems_on
     """파일 끝에서 line_count 줄 (거른 뒤 기준, 오래된 줄이 위). problems_only = WARN 이상, min_level 로 수준을 직접 정함"""
     keyword = contains.strip().lower()
     level = min_level or ("WARN" if problems_only else "")
-    picked = deque()
+    picked: deque = deque()
     for line in _lines_from_end(path):
         if keyword and keyword not in line.lower():
             continue

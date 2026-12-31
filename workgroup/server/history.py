@@ -4,26 +4,29 @@
   이력 한 줄 {k: 자료 묶음, u: 행 열쇠(_uid), system, until: 이 시각 전까지 이 값, by, row: 그때의 행 | None(아직 없던 행)}
   주간보고 작성 완료 스냅샷은 목록 대신 시각만 두고, 보고서를 볼 때 화면이 이력 + 지금 자료로 그 시각의 목록을 다시 만듦
 """
+from __future__ import annotations
+
 import copy
 import json
+from typing import Any
 
 from .settings import dataset_keys
 
 KEYS = dataset_keys("history")   # 정의: static/js/core/datasets.js
 
 
-def _key(row):
+def _key(row: Any) -> str:
     return str((row.get("_uid") or row.get("id") or "") if isinstance(row, dict) else "")
 
 
 AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 History.AUTO 와 같은 목록)
 
 
-def compare_text(row):
+def compare_text(row: dict) -> str:
     return json.dumps({k: v for k, v in row.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False) if isinstance(row, dict) else json.dumps(row)
 
 
-def changes(key: str, old_rows, new_rows, at, by: str):
+def changes(key: str, old_rows: Any, new_rows: Any, at: str, by: str) -> list:
     """이전 행 목록과 새 행 목록을 비교 → 바뀐 행 · 지운 행(바뀌기 전 값) · 새 행(row None) 이력 줄.
     같은 행 = 고유 키(_uid), 한쪽에 없으면 ID (화면 History.changes 와 같은 규칙)"""
     out = []

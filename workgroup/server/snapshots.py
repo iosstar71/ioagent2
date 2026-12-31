@@ -6,8 +6,12 @@
 
   POST /api/snapshots/save {projectId, meta, payload} | list {projectId | all} | get {projectId, id} | delete {projectId, id}
 """
+from __future__ import annotations
+
 import json
 import re
+from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 from .common import AuthError
 from .permission import require_active
@@ -15,24 +19,27 @@ from .logger import write_server_log
 from .settings import DATA_DIR
 from .store import Store
 
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
+
 SNAP_DIR = DATA_DIR / "snapshots"
 ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,80}$")
 KEEP = 30
 
 
-def _dir(pid):
+def _dir(pid: str) -> Path:
     if not ID_RE.match(str(pid or "")):
         raise AuthError("프로젝트가 올바르지 않습니다.", 400)
     return SNAP_DIR / pid
 
 
-def _file(pid, sid):
+def _file(pid: str, sid: Any) -> Path:
     if not ID_RE.match(str(sid or "")):
         raise AuthError("스냅샷 ID 가 올바르지 않습니다.", 400)
     return _dir(pid) / f"{sid}.json"
 
 
-def _list(pid):
+def _list(pid: str) -> list:
     d = _dir(pid)
     out = []
     if d.exists():
@@ -40,19 +47,19 @@ def _list(pid):
             try:
                 with open(p, encoding="utf-8") as f:
                     out.append(json.load(f).get("meta") or {})
-            except Exception as ex:
+            except (OSError, ValueError, AttributeError) as ex:   # 못 읽음 · JSON 이 아님 · 모양이 다름
                 write_server_log(f"[WARN] Unreadable restore point {p.name}: {ex}")
     return sorted(out, key=lambda m: str(m.get("createdAt", "")), reverse=True)
 
 
-def _full_payload(payload, pid):
+def _full_payload(payload: Any, pid: str) -> Any:
     """복원 지점은 본문까지 (화면은 본문 없이 머리만 가진 주간보고 · 회의가 있음)"""
     data = payload.get("data") if isinstance(payload, dict) and isinstance(payload.get("data"), dict) else payload
     Store.fill_lite(data, pid)
     return payload
 
 
-def api_save(handler, req: dict) -> None:
+def api_save(handler: WbsHttpHandler, req: dict) -> None:
     pid = str(req.get("projectId") or "")
     u = handler.require_project_manager(pid)
     require_active(u)
@@ -68,7 +75,7 @@ def api_save(handler, req: dict) -> None:
     handler.send_json(200, {"ok": True})
 
 
-def api_list(handler, req: dict) -> None:
+def api_list(handler: WbsHttpHandler, req: dict) -> None:
     """스냅샷(복원 지점) 목록"""
     if req.get("all"):
         handler.require_user(roles={"SYS_ADMIN"}, req=req)
@@ -85,7 +92,7 @@ def api_list(handler, req: dict) -> None:
     handler.send_json(200, {"ok": True, "snapshots": _list(pid)})
 
 
-def api_get(handler, req):
+def api_get(handler: WbsHttpHandler, req: dict) -> None:
     """스냅샷(복원 지점) 하나 읽기"""
     pid = str(req.get("projectId") or "")
     handler.require_project_manager(pid)
@@ -96,7 +103,7 @@ def api_get(handler, req):
         handler.send_json(200, dict(json.load(f), ok=True))
 
 
-def api_delete(handler, req: dict) -> None:
+def api_delete(handler: WbsHttpHandler, req: dict) -> None:
     """스냅샷(복원 지점) 지우기"""
     pid = str(req.get("projectId") or "")
     require_active(handler.require_project_manager(pid))

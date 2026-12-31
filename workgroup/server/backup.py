@@ -12,6 +12,8 @@
   GET  /api/admin/backup/download?name=
   POST /api/admin/backup/upload?name=   본문 = zip 파일
 """
+from __future__ import annotations
+
 import datetime
 import json
 import re
@@ -21,6 +23,9 @@ import threading
 import time
 import urllib.parse
 import zipfile
+import zlib
+from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 from . import meta
 from .schema import SchemaStore
@@ -30,6 +35,9 @@ from .logger import write_server_log
 from . import audit
 from .settings import APP_CONFIG, DATA_DIR, DB_LOCK, UPLOAD_DIR
 
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
+
 BACKUP_DIR = DATA_DIR / "backups"
 NAME_RE = re.compile(r"^[A-Za-z0-9_.\-]{1,120}\.(zip|json)$")
 MAX_UPLOAD = 4 * 1024 * 1024 * 1024
@@ -37,7 +45,7 @@ DEFAULT_AUTO = {"enabled": False, "hours": 24, "keep": 14, "withFiles": False, "
 _auto_lock = threading.Lock()
 
 
-def _path(name):
+def _path(name: Any) -> Path:
     if not NAME_RE.match(str(name or "")):
         raise AuthError("백업 파일 이름이 올바르지 않습니다.", 400)
     p = (BACKUP_DIR / name).resolve()
@@ -46,11 +54,11 @@ def _path(name):
     return p
 
 
-def auto_settings():
+def auto_settings() -> dict:
     return meta.read("auto_backup", DEFAULT_AUTO)
 
 
-def create(kind: str = "manual", with_files: bool = False, who: str = "system"):
+def create(kind: str = "manual", with_files: bool = False, who: str = "system") -> str:
     BACKUP_DIR.mkdir(parents=True, exist_ok=True)
     stamp = now_dt().strftime("%Y%m%d_%H%M%S")
     name = f"system_{stamp}_{kind}.zip"
@@ -78,15 +86,15 @@ def create(kind: str = "manual", with_files: bool = False, who: str = "system"):
     return name
 
 
-def _manifest(path):
+def _manifest(path: Path) -> dict | None:
     try:
         with zipfile.ZipFile(path) as zf:
             return json.loads(zf.read("manifest.json").decode("utf-8"))
-    except Exception:
+    except (OSError, EOFError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):   # zip 이 아님 · 깨짐 · 암호 걸림 · 목록이 없음
         return None
 
 
-def list_backups():
+def list_backups() -> list:
     out = []
     if BACKUP_DIR.exists():
         for p in sorted(BACKUP_DIR.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True):
@@ -105,13 +113,13 @@ def list_backups():
 KEEP_BEFORE_RESTORE = 5   # 복원 직전에 저절로 만든 백업은 최근 이만큼만 (사람이 만든 수동 백업은 지우지 않음)
 
 
-def prune(keep, kind="auto"):
+def prune(keep: int, kind: str = "auto") -> None:
     made = [b for b in list_backups() if b["type"] == "system" and b["kind"] == kind]
     for b in made[max(1, int(keep)):]:
         (BACKUP_DIR / b["name"]).unlink(missing_ok=True)
 
 
-def restore(name: str, who: str):
+def restore(name: str, who: str) -> str:
     path = _path(name)
     if path.suffix != ".zip" or not path.exists():
         raise AuthError("시스템 백업(zip) 파일을 찾을 수 없습니다.", 404)
@@ -149,7 +157,7 @@ def restore(name: str, who: str):
     return before
 
 
-def _clear_locks(who):
+def _clear_locks(who: str) -> None:
     """[Workgroup] 시스템 복원 뒤에는 그 시점의 체크아웃 잠금을 모두 해제"""
     with DB_LOCK:
         conn = db.connect()
@@ -163,7 +171,7 @@ def _clear_locks(who):
             conn.close()
 
 
-def auto_loop():
+def auto_loop() -> None:
     """자동 백업 (선택): 켜져 있으면 간격이 지났을 때 만들고 최근 N개만 보관"""
     while True:
         try:
@@ -182,7 +190,7 @@ def auto_loop():
                         cfg["last"] = now_str()
                         meta.write("auto_backup", cfg)
                         prune(cfg.get("keep", 14))
-        except Exception as e:  # pragma: no cover
+        except Exception as e:  # pragma: no cover - debt-ok: 백업 한 번의 실패로 자동 백업이 멈추지 않게 (로그에 남김)
             write_server_log(f"[BACKUP] auto backup failed: {e}", level="ERROR")
         time.sleep(300)
 
@@ -192,23 +200,23 @@ def start_auto() -> None:
 
 
 # ---- API ----
-def _admin(handler, req=None):
+def _admin(handler: WbsHttpHandler, req: dict | None = None) -> dict:
     return handler.require_user(roles={"SYS_ADMIN"}, req=req)
 
 
-def api_list(handler, req: dict) -> None:
+def api_list(handler: WbsHttpHandler, req: dict) -> None:
     _admin(handler, req)
     handler.send_json(200, {"ok": True, "backups": list_backups(), "auto": auto_settings(), "folder": str(BACKUP_DIR)})
 
 
-def api_create(handler, req):
+def api_create(handler: WbsHttpHandler, req: dict) -> None:
     """시스템 전체 백업 만들기 (관리자, 업무 DB + 첨부파일 → backups/*.zip)"""
     u = _admin(handler, req)
     name = create("manual", bool(req.get("withFiles")), u["empNo"])
     handler.send_json(200, {"ok": True, "name": name, "backups": list_backups()})
 
 
-def api_restore(handler, req: dict) -> None:
+def api_restore(handler: WbsHttpHandler, req: dict) -> None:
     """시스템 백업으로 되돌리기 (관리자, 되돌리기 전 상태를 먼저 백업)"""
     u = _admin(handler, req)
     before = restore(str(req.get("name") or ""), u["empNo"])
@@ -216,14 +224,14 @@ def api_restore(handler, req: dict) -> None:
     handler.send_json(200, {"ok": True, "before": before, "backups": list_backups()})
 
 
-def api_delete(handler, req: dict) -> None:
+def api_delete(handler: WbsHttpHandler, req: dict) -> None:
     """시스템 백업 지우기 (관리자)"""
     _admin(handler, req)
     _path(str(req.get("name") or "")).unlink(missing_ok=True)
     handler.send_json(200, {"ok": True, "backups": list_backups()})
 
 
-def api_settings(handler, req):
+def api_settings(handler: WbsHttpHandler, req: dict) -> None:
     """자동 백업 설정 읽기 · 바꾸기 (관리자)"""
     _admin(handler, req)
     cfg = auto_settings()
@@ -233,7 +241,7 @@ def api_settings(handler, req):
     handler.send_json(200, {"ok": True, "auto": cfg})
 
 
-def download(handler) -> None:
+def download(handler: WbsHttpHandler) -> None:
     q = urllib.parse.parse_qs(urllib.parse.urlparse(handler.path).query)
     try:
         u = _admin(handler)
@@ -254,7 +262,7 @@ def download(handler) -> None:
         shutil.copyfileobj(f, handler.wfile, 1024 * 256)
 
 
-def upload(handler) -> None:
+def upload(handler: WbsHttpHandler) -> None:
     """PC 에 보관한 시스템 백업(zip)을 서버 백업 목록에 올림 (복원은 목록에서)"""
     length = int(handler.headers.get("Content-Length", 0) or 0)
     try:

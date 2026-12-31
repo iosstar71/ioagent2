@@ -7,6 +7,8 @@
    2) 그래도 안 맞으면 sso_mode=custom 으로 두고 server/sso_custom.py 의 identify() 하나만 고친다
  이 파일의 나머지(토큰 찾기 · 확인 · 사용자 찾기/자동 등록)는 고치지 않아도 되게 만들었다. 시험: tools/tests/test_server_api.py 의 SsoTest
 """
+from __future__ import annotations
+
 import base64
 import hashlib
 import hmac
@@ -15,10 +17,15 @@ import json
 import time
 import urllib.error
 import urllib.request
-from http.cookies import SimpleCookie
+from http.client import HTTPException
+from http.cookies import CookieError, SimpleCookie
+from typing import Any, TYPE_CHECKING
 
 from .common import AuthError
 from .settings import BASE_DIR, config_on, load_app_config
+
+if TYPE_CHECKING:
+    from .handler import WbsHttpHandler
 
 MODES = ("jwt", "introspect", "header", "custom")
 LOCAL_LOGIN = ("admin_only", "all", "off")
@@ -54,7 +61,7 @@ def client_config() -> dict:
             "tokenQuery": c["token_query"], "tokenStorage": c["token_storage"]}
 
 
-def local_login_allowed(row, cfg=None) -> bool:
+def local_login_allowed(row: dict | None, cfg: dict | None = None) -> bool:
     """멤버 ID · 암호 로그인을 받을지 (SSO 를 켜면 기본은 관리자 비상용만)"""
     cfg = cfg or config()
     if not cfg["enabled"] or cfg["local_login"] == "all":
@@ -67,7 +74,7 @@ def local_login_allowed(row, cfg=None) -> bool:
 # ---------------------------------------------------------------------------
 # 1) 토큰 찾기: 요청 본문 ssoToken → 설정한 머리 → 설정한 쿠키 → Authorization: Bearer
 # ---------------------------------------------------------------------------
-def extract_token(handler, req, cfg):
+def extract_token(handler: WbsHttpHandler, req: dict, cfg: dict) -> str:
     tok = str((req or {}).get("ssoToken") or "").strip()
     if tok:
         return tok
@@ -81,15 +88,15 @@ def extract_token(handler, req, cfg):
         jar = SimpleCookie()
         try:
             jar.load(handler.headers.get("Cookie", "") or "")
-        except Exception:
-            jar = {}
+        except CookieError:   # 읽을 수 없는 쿠키 = 없음
+            jar = SimpleCookie()
         if cfg["token_cookie"] in jar:
             return jar[cfg["token_cookie"]].value.strip()
     auth = str(handler.headers.get("Authorization", "") or "")
     return auth[7:].strip() if auth.lower().startswith("bearer ") else ""
 
 
-def _pick(data, path):
+def _pick(data: Any, path: str) -> Any:
     """'data.user.empNo' 처럼 점으로 안쪽 항목"""
     cur = data
     for k in [p for p in str(path or "").split(".") if p]:
@@ -99,7 +106,7 @@ def _pick(data, path):
     return cur
 
 
-def _identity(data, cfg):
+def _identity(data: Any, cfg: dict) -> dict:
     emp = _pick(data, cfg["field_emp"])
     if emp in (None, ""):
         raise AuthError(f"회사 로그인 정보에 사번 항목({cfg['field_emp']})이 없습니다. app.ini 의 sso_field_emp 를 확인하세요.", 401, "SSO_NO_EMP")
@@ -110,11 +117,11 @@ def _identity(data, cfg):
 # ---------------------------------------------------------------------------
 # 2) 확인 방법
 # ---------------------------------------------------------------------------
-def _b64(text):
+def _b64(text: str) -> bytes:
     return base64.urlsafe_b64decode(text + "=" * (-len(text) % 4))
 
 
-def verify_jwt(token, cfg):
+def verify_jwt(token: str, cfg: dict) -> dict:
     """HS256 서명 · 만료(exp) · 발급자(iss) 확인 — RS256 등 다른 방식이면 custom 으로"""
     if not cfg["jwt_secret"]:
         raise AuthError("app.ini 의 sso_jwt_secret 이 비어 있습니다.", 500, "SSO_CONFIG")
@@ -123,8 +130,8 @@ def verify_jwt(token, cfg):
         head = json.loads(_b64(head_b))
         body = json.loads(_b64(body_b))
         sig = _b64(sig_b)
-    except Exception:
-        raise AuthError("회사 로그인 토큰 형식이 올바르지 않습니다.", 401, "SSO_BAD_TOKEN")
+    except ValueError as e:   # 조각 수 · base64 · 글자 · JSON 이 틀린 토큰
+        raise AuthError("회사 로그인 토큰 형식이 올바르지 않습니다.", 401, "SSO_BAD_TOKEN") from e
     if str(head.get("alg", "")).upper() != "HS256":
         raise AuthError(f"지원하지 않는 토큰 서명 방식입니다 ({head.get('alg')}). sso_mode=custom 으로 맞추세요.", 401, "SSO_BAD_TOKEN")
     want = hmac.new(cfg["jwt_secret"].encode("utf-8"), f"{head_b}.{body_b}".encode("ascii"), hashlib.sha256).digest()
@@ -137,7 +144,7 @@ def verify_jwt(token, cfg):
     return body
 
 
-def verify_introspect(token, cfg):
+def verify_introspect(token: str, cfg: dict) -> dict:
     """플랫폼의 확인 주소에 토큰을 보내(Authorization: Bearer) 사용자 정보를 받음 — 200 + JSON 이면 통과"""
     if not cfg["introspect_url"]:
         raise AuthError("app.ini 의 sso_introspect_url 이 비어 있습니다.", 500, "SSO_CONFIG")
@@ -146,15 +153,15 @@ def verify_introspect(token, cfg):
         with urllib.request.urlopen(rq, timeout=cfg["introspect_timeout"]) as r:
             data = json.loads(r.read().decode("utf-8") or "{}")
     except urllib.error.HTTPError as e:
-        raise AuthError(f"회사 로그인 확인 실패 ({e.code}). 다시 로그인하세요.", 401, "SSO_REJECTED")
-    except Exception as e:
-        raise AuthError(f"회사 로그인 확인 주소에 연결할 수 없습니다 ({e.__class__.__name__}).", 502, "SSO_UNREACHABLE")
+        raise AuthError(f"회사 로그인 확인 실패 ({e.code}). 다시 로그인하세요.", 401, "SSO_REJECTED") from e
+    except (OSError, ValueError, HTTPException) as e:   # 연결 · 시간 초과 · 주소 · JSON 오류
+        raise AuthError(f"회사 로그인 확인 주소에 연결할 수 없습니다 ({e.__class__.__name__}).", 502, "SSO_UNREACHABLE") from e
     if isinstance(data, dict) and data.get("active") is False:   # OAuth 토큰 확인(RFC 7662) 응답
         raise AuthError("회사 로그인이 만료되었습니다. 다시 로그인하세요.", 401, "SSO_EXPIRED")
     return data
 
 
-def from_trusted_proxy(ip, cfg=None):
+def from_trusted_proxy(ip: str, cfg: dict | None = None) -> bool:
     """믿는 앞단(nginx · 게이트웨이 — app.ini sso_trusted_proxies)의 주소인가"""
     for net in (cfg or config())["trusted_proxies"]:
         try:
@@ -165,7 +172,7 @@ def from_trusted_proxy(ip, cfg=None):
     return False
 
 
-def client_ip(handler):
+def client_ip(handler: WbsHttpHandler) -> str:
     """접속한 PC 의 주소. 믿는 앞단을 거쳐 왔으면 앞단이 적어 준 주소(X-Forwarded-For 의 맨 뒤부터 앞단이 아닌 첫 주소)
     — 그 밖에서 온 머리는 누구나 지어낼 수 있어 보지 않음"""
     ip, c = str(handler.client_address[0]), config()
@@ -179,7 +186,7 @@ def client_ip(handler):
     return ip
 
 
-def verify_header(handler, cfg):
+def verify_header(handler: WbsHttpHandler, cfg: dict) -> tuple:
     """앞단 게이트웨이(플랫폼)가 확인을 마치고 사번을 머리에 넣어 주는 방식 — 믿는 주소에서 온 요청만"""
     if not from_trusted_proxy(str(handler.client_address[0]), cfg):
         raise AuthError("믿을 수 있는 앞단(게이트웨이)을 거치지 않은 요청입니다. sso_trusted_proxies 를 확인하세요.", 403, "SSO_UNTRUSTED")
@@ -195,7 +202,7 @@ def verify_header(handler, cfg):
     return data, cfg
 
 
-def identify(handler, req: dict):
+def identify(handler: WbsHttpHandler, req: dict) -> dict:
     """요청 → {empNo, name, dept}. 실패하면 AuthError"""
     c = config()
     if not c["enabled"]:

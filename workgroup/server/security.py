@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 암호 해시 (PBKDF2)"""
+from __future__ import annotations
+
 import hashlib
 import hmac
 import secrets
+from typing import Any
 
 from . import settings
 from .settings import PWD_RECORD_PREFIX, PWD_SALT
@@ -22,23 +25,23 @@ def weak_pwd(client_hash: str) -> bool:
     return str(client_hash or "").lower() in WEAK_PWD_HASHES
 
 
-def is_pwd_record(value) -> bool:
+def is_pwd_record(value: Any) -> bool:
     return isinstance(value, str) and value.startswith(PWD_RECORD_PREFIX)
 
 
-def is_client_hash(value) -> bool:
+def is_client_hash(value: Any) -> bool:
     v = str(value or "")
     return len(v) == 64 and all(c in "0123456789abcdef" for c in v.lower())
 
 
-def make_pwd_record(client_hash: str, iterations: int = None) -> str:
+def make_pwd_record(client_hash: str, iterations: int | None = None) -> str:
     it = int(iterations or settings.PBKDF2_ITERATIONS)
     salt = secrets.token_bytes(16)
     dk = hashlib.pbkdf2_hmac("sha256", str(client_hash).lower().encode("ascii"), salt, it)
     return f"{PWD_RECORD_PREFIX}{it}${salt.hex()}${dk.hex()}"
 
 
-def verify_pwd(stored, client_hash: str) -> bool:
+def verify_pwd(stored: Any, client_hash: str) -> bool:
     """저장값(빈 값=초기 암호 / PBKDF2 레코드 / 예전 SHA-256)과 브라우저 1차 해시 비교 (상수 시간)"""
     ch = str(client_hash or "").lower()
     if not is_client_hash(ch):
@@ -55,6 +58,6 @@ def verify_pwd(stored, client_hash: str) -> bool:
     return hmac.compare_digest(str(stored).lower(), ch)
 
 
-def must_change_password(row) -> bool:
+def must_change_password(row: dict | None) -> bool:
     """초기 암호(1234) 사용 중이거나 관리자가 지정한 임시 암호이면 첫 멤버 선택 시 변경 필수"""
     return not (row or {}).get("pwdHash") or bool((row or {}).get("pwdTemp"))

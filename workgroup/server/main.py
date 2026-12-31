@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """[IOSTAR-PM 서버] 서버 기동 (HTTP/HTTPS)"""
+from __future__ import annotations
+
 import argparse
 import errno
 import pathlib
@@ -9,6 +11,7 @@ import sys
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from typing import Any, NoReturn
 
 from .user_store import UserStore
 from .schema import SchemaStore
@@ -26,10 +29,10 @@ class WbsServer(ThreadingHTTPServer):
     """요청마다 스레드 처리. HTTPS 사용 시 TLS 연결 수립(handshake)도 요청 스레드에서 수행하여 느린 접속이 다른 접속을 막지 않도록 함"""
     daemon_threads = True
     request_queue_size = 128   # 파이썬 기본 5 — 여러 사람이 한꺼번에 들어오면 연결이 끊김 (대형 시험 P5)
-    ssl_context = None
+    ssl_context: ssl.SSLContext | None = None
     stop_reason = ""   # 받은 종료 신호 이름 (SIGTERM · SIGBREAK)
 
-    def handle_error(self, request, client_address):
+    def handle_error(self, request: Any, client_address: Any) -> None:
         """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 콘솔에 한 줄 · 로그 파일에 원인 전체"""
         import traceback
         etype, e = sys.exc_info()[:2]
@@ -40,7 +43,7 @@ class WbsServer(ThreadingHTTPServer):
         last = full.splitlines()[-1].strip()
         write_server_log(f"[ERROR] Request from {client_address[0]} failed: {last}", detail=full)   # 원인 전체는 로그 파일에만
 
-    def finish_request(self, request, client_address):
+    def finish_request(self, request: Any, client_address: Any) -> Any:
         if not self.ssl_context:
             return super().finish_request(request, client_address)
         try:
@@ -59,7 +62,7 @@ class WbsServer(ThreadingHTTPServer):
                 pass
 
 
-def make_tls_context(cert_file, key_file):
+def make_tls_context(cert_file: pathlib.Path, key_file: pathlib.Path) -> ssl.SSLContext:
     """HTTPS: TLS 1.2 이상, 인증서(PEM)와 개인키(PEM) 파일 사용"""
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -67,7 +70,7 @@ def make_tls_context(cert_file, key_file):
     return ctx
 
 
-def _fail(msg, code=2):
+def _fail(msg: str, code: int = 2) -> NoReturn:
     """시작할 수 없음: 로그 파일과 창에 이유를 남기고 끝냄 (파이썬 오류 원문 대신)"""
     write_server_log(msg, level="ERROR")
     if settings.LOG_SILENT_MODE:
@@ -76,7 +79,7 @@ def _fail(msg, code=2):
     raise SystemExit(code)
 
 
-def _bind(host, port):
+def _bind(host: str, port: int) -> WbsServer:
     """포트를 가장 먼저 잡음 — 이미 쓰는 포트면 DB 준비 · 계정 만들기 · 자동 백업을 하지 않고 끝냄"""
     try:
         return WbsServer((host, port), WbsHttpHandler)
@@ -88,12 +91,12 @@ def _bind(host, port):
         _fail(f"[ERROR] Cannot open {host}:{port}: {e}")
 
 
-def _watch_stop(server):
+def _watch_stop(server: WbsServer) -> None:
     """관리 프로그램이 data/server.stop 을 만들면 기록을 남기고 멈춤 (창 없이 띄운 서버도 깨끗하게 끄기 — 강제 종료는 기록이 남지 않음)"""
     flag = DATA_DIR / STOP_FILE_NAME
     flag.unlink(missing_ok=True)
 
-    def loop():
+    def loop() -> None:
         while True:
             time.sleep(1)
             if flag.exists():
@@ -104,10 +107,10 @@ def _watch_stop(server):
     threading.Thread(target=loop, name="stop-watch", daemon=True).start()
 
 
-def _stop_on_signal(server):
+def _stop_on_signal(server: WbsServer) -> None:
     """종료 신호 → 대기 루프를 멈춤. 신호 자리에서 예외를 던지면 요청을 받는 순간에는 표준 서버 코드가 삼켜 서버가 꺼지지 않으므로,
     까닭을 적어 두고 다른 스레드가 shutdown() 을 부름 (대기 루프와 같은 스레드에서 부르면 서로 기다림)"""
-    def on_signal(signum, frame):
+    def on_signal(signum: int, frame: Any) -> None:
         server.stop_reason = signal.Signals(signum).name
         threading.Thread(target=server.shutdown, name="signal-stop", daemon=True).start()
     for name in ("SIGTERM", "SIGBREAK"):   # SIGBREAK = Windows 창의 Ctrl+Break
@@ -115,7 +118,7 @@ def _stop_on_signal(server):
             signal.signal(getattr(signal, name), on_signal)
 
 
-def _banner(scheme, port):
+def _banner(scheme: str, port: int) -> None:
     """시작 안내: 창에는 표, 로그 파일에는 한 줄. 초기 암호(1234)는 아직 그 암호인 관리자 계정이 있을 때만 알림"""
     from .permission import is_sys_admin
     default = [u.get("empNo") for u in UserStore.get_users() if is_sys_admin(u) and not u.get("pwdHash")]
@@ -197,7 +200,7 @@ def main() -> None:
     _serve(server)
 
 
-def _serve(server):
+def _serve(server: WbsServer) -> None:
     """요청 대기. Ctrl+C · 종료 신호 · 관리 프로그램의 중지 요청이면 기록을 남기고 끝냄"""
     errors = 0
     while True:
@@ -207,7 +210,7 @@ def _serve(server):
         except KeyboardInterrupt:
             write_server_log("[SHUTDOWN] Server stopped by user request (Ctrl+C).")
             break
-        except Exception as e:   # 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게) — 같은 오류가 이어지면 조금씩 쉼
+        except Exception as e:   # debt-ok: 예기치 못한 오류로 대기 루프가 끝나면 다시 대기 (서버가 꺼지지 않게) — 같은 오류가 이어지면 조금씩 쉼
             if server.stop_reason:
                 break
             errors += 1

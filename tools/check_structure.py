@@ -298,13 +298,58 @@ def calc_errors():
     return out
 
 
+MAX_BRANCHES = 10
+
+
+def _own_nodes(fn):
+    """Nodes of a function without the functions written inside it."""
+    todo = list(ast.iter_child_nodes(fn))
+    while todo:
+        n = todo.pop()
+        yield n
+        if not isinstance(n, (ast.FunctionDef, ast.Lambda)):
+            todo += ast.iter_child_nodes(n)
+
+
+def _branches(fn):
+    """McCabe complexity (one path + one more for every branch); conditions inside an expression do not count."""
+    return 1 + sum(isinstance(n, (ast.If, ast.For, ast.While, ast.ExceptHandler)) or (isinstance(n, ast.Try) and bool(n.orelse)) for n in _own_nodes(fn)) \
+        + sum(_branches(n) for n in _own_nodes(fn) if isinstance(n, ast.FunctionDef))
+
+
+def python_quality(name, text, tree):
+    """Rules of the Python that ships: type hints everywhere, short decisions, no catch-all, the cause of an error is kept."""
+    out, lines = [], text.split("\n")
+    for n in ast.walk(tree):
+        if isinstance(n, ast.FunctionDef):
+            args = n.args.posonlyargs + n.args.args + n.args.kwonlyargs + [a for a in (n.args.vararg, n.args.kwarg) if a]
+            bare = [a.arg for a in args if a.annotation is None and a.arg not in ("self", "cls")]
+            if bare or n.returns is None:
+                out.append(f"{name}:{n.lineno}: {n.name} has no type hint for {', '.join(bare) or 'its result'}")
+            if _branches(n) > MAX_BRANCHES:
+                out.append(f"{name}:{n.lineno}: {n.name} takes {_branches(n)} branches, over {MAX_BRANCHES} (split it by meaning)")
+        if isinstance(n, ast.ExceptHandler):
+            wide = n.type is None or (isinstance(n.type, ast.Name) and n.type.id in ("Exception", "BaseException"))
+            again = any(isinstance(x, ast.Raise) and x.exc is None for x in ast.walk(n))
+            if wide and not again and "debt-ok:" not in lines[n.lineno - 1]:
+                out.append(f"{name}:{n.lineno}: catches every error (name the errors, or write debt-ok: reason)")
+            for x in ast.walk(n):
+                if isinstance(x, ast.Raise) and x.exc is not None and x.cause is None:
+                    out.append(f"{name}:{x.lineno}: raise ... from the caught error, so that its cause stays in the log")
+    return out
+
+
 def server_errors():
     """Python server: same size limits as the screens, and no calls into another file's private (_) names."""
     out, trees = [], {}
     for p in sorted((ROOT / "workgroup" / "server").glob("*.py")):
         text = p.read_text(encoding="utf-8")
         trees[p.name] = ast.parse(text)
+        out += python_quality(f"server/{p.name}", text, trees[p.name])
         if len(text.split("\n")) > LONG_FILE: out.append(f"server/{p.name} is over {LONG_FILE} lines (split it by meaning)")
+    for p in [q for q in sorted((ROOT / "workgroup" / "admin_console").rglob("*.py")) if q.parent.name != "tests"]:
+        text = p.read_text(encoding="utf-8")
+        out += python_quality(f"admin_console/{p.name}", text, ast.parse(text))
     for name, tree in trees.items():
         own = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.ClassDef))} \
             | {t.id for n in ast.walk(tree) if isinstance(n, ast.Assign) for t in n.targets if isinstance(t, ast.Name)}
