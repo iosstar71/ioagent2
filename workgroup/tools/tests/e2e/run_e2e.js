@@ -1776,6 +1776,23 @@ async function lockScenarios() {
     const board = await adm.evaluate(() => ({ rows: document.querySelectorAll("#lkBoardBody tr").length, log: [...document.querySelectorAll("#lkLogBody tr")].slice(0, 6).map(tr => tr.innerText.replace(/\s+/g, " ")) }));
     check("Workgroup: admin force-releases W1 with a reason; the check-out board lists subsystems and the log shows check-in memo and force release",
       noLimit === "제한 없음" && board.rows >= 3 && board.log.some(l => l.includes("강제 해제") && l.includes("퇴근")) && board.log.some(l => l.includes("체크인")), JSON.stringify({ noLimit, board }));
+    // 게시글 제목(본문 앞 25자)에 이모지가 걸려도 저장됨 — 예전에는 반쪽 이모지를 서버가 거절해 저장 전체가 멈춤
+    const post = await adm.evaluate(async () => {
+      GShell.go("tab-notices"); const say = "가".repeat(24) + "😀 확인 부탁드립니다";
+      document.getElementById("commPostTitleInput").value = ""; document.getElementById("commPostContentInput").value = say; NoticeCommManager.submitNewCommPost();
+      const id = communicationsData[0].id, r = await SyncManager.save(["communicationsData"], { notify: false }), d = await SyncManager.backend().load(["communicationsData"]);
+      const got = (d.data.communicationsData || []).find(p => p.id === id) || {};
+      return { ok: !!(r && r.ok), title: got.title === "가".repeat(24) + "...", text: got.content === say };
+    });
+    check("Workgroup: a board post whose title would end inside an emoji is saved, text unchanged", post.ok && post.title && post.text, JSON.stringify(post));
+    // 새 버전 알림: 서버와 화면이 같은 버전이면 뜨지 않음 (예전에는 "ver0.10.2" 와 "0.10.2" 를 달라고 봄)
+    const ver = await adm.evaluate(async () => {
+      const say = [], toast = window.showToast, ping = ServerBackend.ping; window.showToast = m => { say.push(m); };
+      const once = async () => { VersionWatch._shown = false; VersionWatch._last = 0; await VersionWatch.check(); return say.length; };
+      try { const same = await once(); ServerBackend.ping = async () => ({ version: "ver9.9.9" }); const other = await once(); return { same, other, text: say[0] || "" }; }
+      finally { window.showToast = toast; ServerBackend.ping = ping; }
+    });
+    check("Workgroup: no new-version notice while server and screen have the same version; another version is named once (v9.9.9)", ver.same === 0 && ver.other === 1 && ver.text.includes("(v9.9.9)"), JSON.stringify(ver));
     // 주기 통신 없음 + 채팅 잠금
     let calls = 0; const onReq = r => { if (r.url().includes("/api/")) calls++; };
     A.on("request", onReq); await A.waitForTimeout(25000); A.off("request", onReq);

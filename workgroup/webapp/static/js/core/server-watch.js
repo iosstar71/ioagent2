@@ -16,9 +16,10 @@ var VersionWatch = {
     this._last = Date.now();
     try {
       const j = await ServerBackend.ping(4000);
-      if (j && j.version && j.version !== APP_VERSION.version) {
+      const now = String((j && j.version) || "").replace(/^ver/, "");   // 서버의 답은 "ver0.10.3", 화면은 "0.10.3"
+      if (now && now !== APP_VERSION.version) {
         this._shown = true;
-        showToast(`🆕 서버가 새 버전(v${j.version})으로 바뀌었습니다. 저장한 뒤 화면을 새로고침(F5)하세요.`);
+        showToast(`🆕 서버가 새 버전(v${now})으로 바뀌었습니다. 저장한 뒤 화면을 새로고침(F5)하세요.`);
       }
     } catch (e) {}   // debt-ok: 버전 확인 실패 — 서버 끊김은 따로 표시
   }

@@ -1125,12 +1125,20 @@ module.exports = async () => {
     const st = WBSEngine.getTaskStatus(late, D).label;
     if (hero !== "-" || wrong.length || m.achieveRate !== null || cell.some(v => v !== "-") || st !== "지연") return { hero, wrong: wrong.slice(0, 6), rate: m.achieveRate, cell, st };
   });
-  await T("a board post without a title: an emoji on the 25th letter is not cut in half (the server refused the whole save)", async () => {
-    const was = communicationsData.slice(), old = document.getElementById("commPostContentInput"), el = old || document.body.appendChild(Object.assign(document.createElement("textarea"), { id: "commPostContentInput" }));
-    const t = document.getElementById("commPostTitleInput"); if (t) t.value = "";
-    el.value = "가".repeat(24) + "😀 확인 부탁드립니다"; NoticeCommManager.submitNewCommPost();
-    const title = communicationsData[0].title; communicationsData = was; if (!old) el.remove(); NoticeCommManager.renderCommunications();
-    if (title !== "가".repeat(24) + "...") return { title };
+  // 샘플을 서버판에 올린 뒤 일부 서브시스템만 저장되면 L1 가중치가 예전 값(서브시스템 비중)으로 남음 — 자동 가중치에서는 비율이라 오류가 아님
+  await T("automatic weights: an L1 weight that is not 100 is no error (no badge, no red cells, same progress); manual weights still check it and are converted only when every subsystem can be saved", async () => {
+    const cfg = cp(projectConfig), rows = cp(wbsData), holds = MergeTable.holds, l1 = () => wbsData.filter(t => t.level === 1), P = () => JSON.stringify(WBSEngine.projectTotals());
+    let r;
+    try {
+      projectConfig.wbsWeightMode = "AUTO_SCORE"; rebuildAll(); const was = P(), n0 = WbsWeight.issueCount();
+      l1().forEach((t, i) => { t.weight = 10 + i; }); rebuildAll();
+      const auto = [WbsWeight.issueCount() - n0, WbsWeight.warnMap(wbsData).has(l1()[0]), P() === was];
+      projectConfig.wbsWeightMode = "MANUAL"; delete projectConfig.weightModel; const manual = WbsWeight.check(wbsData).groups.length > 0;
+      MergeTable.holds = () => false; const held = WbsWeight.migrateIfNeeded() || projectConfig.weightModel;
+      MergeTable.holds = () => true; const done = WbsWeight.migrateIfNeeded() && l1()[0].weight;
+      r = { auto, manual, held: held || null, done };
+    } finally { MergeTable.holds = holds; projectConfig = cfg; wbsData = rows; rebuildAll(); }
+    if (JSON.stringify(r) !== JSON.stringify({ auto: [0, false, true], manual: true, held: null, done: 100 })) return r;
   });
   await T("a full browser storage: restore points are cut to the newest five instead of failing (quiet write answers false)", async () => {
     const LS = Storage.prototype, real = LS.setItem, fb = AppStore._fallback, B = BackupHistoryManager, snaps = B.snapshots; let tries = 0;

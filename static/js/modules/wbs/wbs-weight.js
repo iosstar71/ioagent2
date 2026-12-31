@@ -1,7 +1,7 @@
 // =============================================================================
 // WBS 가중치 (WbsWeight)
 // -----------------------------------------------------------------------------
-//  규칙
+//  규칙 (수동 가중치 — 자동 가중치의 L1 · L2 는 형제끼리의 비율이라 합을 보지 않음)
 //   - 서브시스템마다 100 기준: 그 서브시스템의 L1 가중치 합 = 100
 //   - 상위 Task 가중치 = 바로 아래 하위 Task 가중치의 합 (하위는 상위 점수를 나눠 가짐)
 //   - 소수점 1자리까지 (예: 33.3 / 33.3 / 33.4)
@@ -34,9 +34,11 @@ var WbsWeight = {
     return out;
   },
 
-  // 검사 묶음: 서브시스템별 L1 묶음(목표 100) + 하위가 있는 행마다 바로 아래 묶음(목표 = 그 행 가중치)
+  // 검사 묶음 (수동 가중치만): 서브시스템별 L1 묶음(목표 100) + 하위가 있는 행마다 바로 아래 묶음(목표 = 그 행 가중치)
+  //  자동 가중치의 L1 · L2 는 형제끼리의 비율이라 합이 얼마든 진척률이 같음 → 검사할 묶음 없음 (단계 점검은 phaseIssues)
   groups(data) {
     const out = [];
+    if (WBSEngine.weightMode() !== "MANUAL") return out;
     const roots = new Map();
     data.forEach((t, i) => {
       if ((t.level || 1) === 1) {
@@ -48,8 +50,7 @@ var WbsWeight = {
     roots.forEach((idxs, sys) => out.push({ parent: -1, sys, level: 1, kids: idxs, target: this.ROOT_TOTAL }));
     data.forEach((t, i) => {
       const kids = this.childIdx(data, i);
-      const isAutoW = WBSEngine.weightMode && WBSEngine.weightMode() !== "MANUAL";
-      if ((!isAutoW || (t.level || 1) === 1) && kids.length) out.push({ parent: i, sys: this._sys(t), level: (t.level || 1) + 1, kids, target: this.wOf(t) });
+      if (kids.length) out.push({ parent: i, sys: this._sys(t), level: (t.level || 1) + 1, kids, target: this.wOf(t) });
     });
     return out;
   },
@@ -295,10 +296,12 @@ var WbsWeight = {
   },
   migrateIfNeeded() {
     if (!projectConfig || projectConfig.weightModel === this.MODEL) return false;
-    if (!AuthManager.currentUser) return false;
+    if (!AuthManager.currentUser || WBSEngine.weightMode() !== "MANUAL") return false;   // 자동 가중치는 비율만 쓰므로 바꿀 것이 없음
     if (Permission.canEditAllSubsystems && !Permission.canEditAllSubsystems()) return false;
     const data = wbsData;
     const need = data.length > 0 && this.count(data) > 0;
+    // 하나라도 저장할 수 없는 서브시스템(체크아웃 안 함)이 있으면 다음에 — 표시만 저장되고 그 서브시스템은 예전 값으로 남지 않게
+    if (need && !this.check(data).groups.every(g => MergeTable.holds(g.sys))) return false;
     if (need) this.migrate(data);
     projectConfig.weightModel = this.MODEL;
     if (need) setTimeout(() => showToast("⚖️ WBS 가중치를 서브시스템 100 기준으로 바꿨습니다 (기존 비율 그대로라 진척률은 같음). 서브시스템 사이 비중은 [프로젝트 설정]의 서브시스템 가중치로 계산합니다."), 900);

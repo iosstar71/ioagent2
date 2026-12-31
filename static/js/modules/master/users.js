@@ -371,6 +371,7 @@ var WeightConfigManager = {
     const sel = document.getElementById("cfgWbsWeightMode");
     if (!sel) return;
     projectConfig.wbsWeightMode = sel.value === "MANUAL" ? "MANUAL" : "AUTO_SCORE";
+    WbsWeight.migrateIfNeeded();   // 수동으로 처음 바꾸면 지금 비율 그대로 합 100 기준으로
     rebuildAll();
     this.render();
     showToast(`⚖️ WBS 가중치 방식이 [${projectConfig.wbsWeightMode === "MANUAL" ? "기존 수동 가중치" : "소요일수 × 가중치 점수 자동 보정"}]으로 적용되어 진척률·S-커브를 재계산했습니다.`);
