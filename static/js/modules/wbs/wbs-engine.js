@@ -597,11 +597,11 @@ const WBSEngine = {
     return this.weightedProgress(own.concat(refs));
   },
 
-  rootShares(roots) {
+  rootShares(roots, weightOf) {
     const bySys = new Map();
     (roots || []).forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
     const keys = [...bySys.keys()];
-    const sw = this.sysShares(keys);
+    const sw = this.sysShares(keys, weightOf);
     const out = new Map();
     keys.forEach((k, i) => {
       const rs = bySys.get(k), rw = rs.map(r => this.wOf(r)), rt = rw.reduce((a, b) => a + b, 0);
@@ -611,9 +611,9 @@ const WBSEngine = {
   },
 
   // 최상위 행 여러 개의 진척률. raw = 반올림 전 값 — 이 결과를 다시 더하는 곳(그룹 소계 · 보고서 전체)은 raw 로 (반올림한 값을 더하면 화면마다 0.1 씩 갈림)
-  weightedProgress(roots) {
+  weightedProgress(roots, weightOf) {
     let p = 0, a = 0;
-    this.rootShares(roots).forEach((f, r) => { p += this.rawOf(r, "pProg") * f; a += this.rawOf(r, "aProg") * f; });
+    this.rootShares(roots, weightOf).forEach((f, r) => { p += this.rawOf(r, "pProg") * f; a += this.rawOf(r, "aProg") * f; });
     return { plan: this.roundProg(p), actual: this.roundProg(a), raw: { p, a } };
   },
   // 서브시스템 하나의 진척률 — 최상위(L1) 행이 여러 개여도 모두 (화면 · 보고서가 모두 이것만, 첫 행만 읽지 않음). L1 이 없으면 최하위 Task 의 가중 평균

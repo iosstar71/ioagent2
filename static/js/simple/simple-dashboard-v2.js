@@ -234,7 +234,7 @@ var SimpleDashboardV2 = {
     const sysRows = systems.map(sys => {
       const sLeaves = leaves.filter(t => t.system === sys);
       const swp = WBSEngine.sysProgress(sys, tasks);
-      const sRate = Metrics.achv(swp.plan, swp.actual, 1), sGap = swp.actual - swp.plan;
+      const sRate = Metrics.achv(swp.plan, swp.actual, 1), sGap = Math.round((swp.actual - swp.plan) * 10) / 10;
       const sDel = sLeaves.filter(t => this._isWbsDelayed(t, refDate)).length;
       const sDone = sLeaves.filter(t => (parseFloat(t.aProg) || 0) >= 100).length;
       return `<tr>

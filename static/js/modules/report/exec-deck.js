@@ -208,9 +208,10 @@ var ExecDeck = {
     const repIndex = plan.findIndex(x => x.w === c.wObj.weekNum);
     const known = {};
     (weeklyReportsData || []).forEach(r => {
-      if ((r.status || "DONE") !== "DONE" || !r.snapshot || !r.snapshot.metrics || r.weekNo > c.wObj.weekNum) return;
+      if ((r.status || "DONE") !== "DONE" || (r.scope || "ALL") !== "ALL" ||   // 서브시스템 보고서의 합계는 쓴 사람이 보는 범위만일 수 있음
+        !r.snapshot || !r.snapshot.metrics || r.weekNo > c.wObj.weekNum) return;
       const i = plan.findIndex(x => x.w === r.weekNo);
-      if (i >= 0 && (known[i] === undefined || r.scope === "ALL")) known[i] = parseFloat(r.snapshot.metrics.totalActual) || 0;
+      if (i >= 0) known[i] = parseFloat(r.snapshot.metrics.totalActual) || 0;
     });
     const last = repIndex >= 0 ? repIndex : plan.length - 1;
     known[last] = parseFloat(c.m.totalActual) || 0;

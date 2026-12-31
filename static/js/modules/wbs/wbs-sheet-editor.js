@@ -550,7 +550,7 @@ var WbsSheetEditor = (function () {
         r._calc = { pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, aProg: t.aProg };   // 상위 Task 칸에 보일 값
         return r;
       });
-      const top = list => { const l1 = list.filter(t => mine(t) && t.level === 1); return this._scope !== "ALL" && l1[0] ? { p: l1[0].pProg, a: l1[0].aProg } : null; };
+      const top = list => { if (this._scope === "ALL" || !list.some(mine)) return null; const v = WBSEngine.sysProgress(this._scope, list); return { p: v.plan, a: v.actual }; };
       this._settled.add(this._shape());
       this._tidy = { levels, renum, before: top(wbsData), after: top(next) };
       this._changed();

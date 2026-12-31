@@ -1060,6 +1060,32 @@ module.exports = async () => {
     } finally { DashboardChart._series = series; cv.remove(); }
     if (bad.length) return { n: bad.length, first: bad.slice(0, 9), rep: sc.repIndex, last: sc.last };
   });
+  await T("one progress figure everywhere: banner, phase table, weekly report, mail, final report, S-curve, baseline and WBS agree for every basis and weight mode", () => {
+    const bad = [], f = Metrics.f1, was = [projectConfig.progressBasis, projectConfig.wbsWeightMode];
+    weeklyReportsData = [];
+    wbsData.filter(t => t.isLeaf).forEach((t, i) => { if (i % 4 === 0) { t.weightScore = 3; t.weight = 5; } });
+    const day = [1, 2, 3, 4, 5, 6, 0].map(n => DayUtil.addDays(projectConfig.reportDate, n)).find(d => DayUtil.day(d).getDay() === 6);   // 토요일 — 달력일 · 영업일이 갈리는 날
+    projectConfig.reportDate = day;
+    ["CALENDAR", "BUSINESS"].forEach(basis => ["AUTO_SCORE", "MANUAL"].forEach(mode => {
+      projectConfig.progressBasis = basis; projectConfig.wbsWeightMode = mode; rebuildAll();
+      const roots = wbsData.filter(t => t.level === 1), W = WBSEngine.weightedProgress(roots), want = `${f(W.plan)}/${f(W.actual)}`, at = `${basis} ${mode}`;
+      const same = (where, p, a, w = want) => { if (`${f(p)}/${f(a)}` !== w) bad.push([at, where, `${f(p)}/${f(a)}`, w]); };
+      const c = ExecDeck.collect(ExecDeck.week()), ms = MilestoneDeck.collect(), mail = MailReport._collect(ExecDeck.week()), base = Baseline.measure(wbsData, { baselines: [] }, day).cur;
+      same("weekly report", c.m.totalPlan, c.m.totalActual); same("final report", ms.totalPlan, ms.totalAct); same("mail", mail.totalPlan, mail.totalAct); same("baseline", base.plan, base.actual);
+      const sc = WbsWeight.curve([day], day)[0]; if (Math.abs(sc.plan - W.raw.p) > 0.011 || Math.abs(sc.actual - W.raw.a) > 0.011) bad.push([at, "S-curve", sc, W.raw]);
+      SimpleDashboardV2.renderProgress(); const hero = document.getElementById("progressV2Root").textContent; if (!hero.includes(`${f(W.actual)}%`) || !hero.includes(`${f(W.plan)}%`)) bad.push([at, "banner", want]);
+      mail.domainRows.forEach(d => { const v = WBSEngine.weightedProgress(roots.filter(t => d.subs.some(s => s.code === t.system))); same("mail " + d.domain, d.pProg, d.aProg, `${f(v.plan)}/${f(v.actual)}`); });
+      const cell = new Map(ReportExporter._collectMetrics().sdlcGroups.flatMap(g => g.rows.map(r => [r[1], { r, ph: g.spec.phases }])));
+      wbsData.filter(t => t.level === 1).forEach(t => { const v = WBSEngine.sysProgress(t.system), w = `${f(v.plan)}/${f(v.actual)}`, row = c.m.subsystemRows.find(r => r[1] === t.system), s = ms.subStats.find(x => x.code === t.system);
+        same("weekly " + t.system, row[6], row[7], w); if (s) same("final " + t.system, s.pProg, s.aProg, w); });
+      // 단계 하나에 WBS 단계 줄이 하나면 표의 칸 = 그 줄
+      wbsData.filter(t => t.level === 2 && !t.isLeaf && WBSEngine.manualWOf(t) > 0).forEach(t => { const x = cell.get(t.system), i = x ? x.ph.findIndex(p => WBSEngine.phaseKey(p) === t.phaseKey) : -1;
+        if (i < 0 || wbsData.filter(o => o.level === 2 && o.system === t.system && o.phaseKey === t.phaseKey).length > 1) return;
+        const n = String(x.r[2 + i]).match(/[\d.]+/g); if (Math.abs(n[0] - t.pProg) > 0.11 || Math.abs(n[1] - t.aProg) > 0.11) bad.push([at, "phase " + t.system + " " + t.name, x.r[2 + i], t.pProg, t.aProg]); });
+    }));
+    [projectConfig.progressBasis, projectConfig.wbsWeightMode] = was;
+    if (bad.length) return { n: bad.length, first: bad.slice(0, 8) };
+  });
   await T("weekly PPT S-curve: 100% of progress and of achievement at one height, achievement over the axis stops there but keeps its real number; subsystem charts carry plan, actual and rate of the reference date", () => {
     wbsData.filter(t => t.isLeaf && t.pStart <= projectConfig.reportDate).forEach(t => { t.pStart = projectConfig.projectStartDate; t.pEnd = projectConfig.projectEndDate; t.aProg = 100; }); weeklyReportsData = []; rebuildAll();
     const c = ExecDeck.collect(ExecDeck.week()), real = Metrics.f1(c.m.achieveRate), sl = ExecDeck.build(ExecDeck.week()).slides.find(x => x.name === "공정 S-커브");

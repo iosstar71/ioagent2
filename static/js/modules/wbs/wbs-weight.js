@@ -157,8 +157,7 @@ var WbsWeight = {
   // 계획 기간(일수) 비율로 target 을 나눔 (소수점 1자리, 끝수는 가장 큰 행에)
   _days(t) {
     if (!t.pStart || !t.pEnd) return 0;
-    const d = (new Date(t.pEnd).getTime() - new Date(t.pStart).getTime()) / 86400000 + 1;
-    return isNaN(d) ? 0 : Math.max(0, d);
+    return WBSEngine.taskDays(t);   // 소요일수와 같은 셈법 (산정 기준 · 휴일)
   },
   _split(target, basis) {
     const n = basis.length;
@@ -305,7 +304,7 @@ var WbsWeight = {
   // 날짜마다 계획 · 실적 합 (최하위 Task 진척률 × 비중) — 같은 셈은 한 번만 (S-커브는 주차 × 최하위 Task,
   //  대형 2년 · 3천 줄에서 0.4초 걸리던 곳). isos 의 null 은 0
   //  계획: 배너 · WBS 와 같은 계산 (WBSEngine.planRaw — 시작일도 하루, 산정 기준 · 휴일 반영)
-  //  실적: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0, 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 고르게 올라간 것으로 봄
+  //  실적: 실적완료일 이후 = 지금 실적, 실적시작 전 = 0, 그 사이 = 실적시작일 ~ 실적완료일(없으면 기준일) 동안 고르게 올라간 것으로 봄 (일수는 계획과 같은 셈법)
   planSums(leaves, isos) {
     const { basis, holidays } = WBSEngine.planBasis(), byDates = new Map();   // 일정이 같은 Task 는 비중을 모아 한 번만 셈
     leaves.forEach((s, t) => {
@@ -317,36 +316,21 @@ var WbsWeight = {
     return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + WBSEngine.planRaw(g, iso, basis, holidays) * g.share, 0) : 0));
   },
   actualSums(leaves, isos, rep) {
-    const L = [];
+    const { basis, holidays } = WBSEngine.planBasis(), bySpan = new Map();
     leaves.forEach((s, t) => {
       const a = parseFloat(t.aProg) || 0;
       if (!a) return;
-      const endIso = t.aEnd && t.aEnd < rep ? t.aEnd : rep;
-      L.push([s, a, t.aStart || "", t.aEnd || "", t.aStart ? this._d(t.aStart) : 0, rep ? this._d(endIso) : 0]);
+      const as = t.aStart || "", end = t.aEnd && t.aEnd < rep ? t.aEnd : rep, k = `${as}|${end}`, g = bySpan.get(k);
+      if (g) g.sum += a * s; else bySpan.set(k, { pStart: as, pEnd: end, sum: a * s });
     });
-    return isos.map(iso => {
-      if (!iso) return 0;
-      const x = this._d(iso);
-      let sum = 0;
-      for (const [s, a, as, ae, s0, e0] of L) {
-        let v;
-        if (!rep || iso >= rep || (ae && ae <= iso)) v = a;
-        else if (!as || as > iso) v = 0;
-        else { const tot = (e0 - s0) / 86400000 + 1, el = (x - s0) / 86400000 + 1; v = tot > 0 ? Math.min(a, a * el / tot) : a; }
-        sum += v * s;
-      }
-      return sum;
-    });
+    const rows = [...bySpan.values()];
+    return isos.map(iso => (iso ? rows.reduce((sum, g) => sum + (!rep || iso >= g.pEnd ? g.sum : g.sum * WBSEngine.planRaw(g, iso, basis, holidays) / 100), 0) : 0));
   },
-  /** @returns {number} 그날 0시의 밀리초 (날짜끼리 빼서 일수를 셈) */
-  //  S-커브는 주차 × 최하위 Task 마다 부르므로(대형 10만 번 넘게) 날짜 글 → 값을 기억 (날짜 종류는 몇천 개)
-  _d(s) {
-    const k = String(s).slice(0, 10);
-    let v = this._dCache.get(k);
-    if (v === undefined) { v = new Date(k + "T00:00:00").getTime(); if (this._dCache.size > 20000) this._dCache.clear(); this._dCache.set(k, v); }
-    return v;
+  // 서브시스템 하나의 최하위 Task 비중 (그 서브시스템 안에서 합 1) — 단계별 진척이 WBS 와 같은 가중치 순서를 따르게
+  sysLeafShares(sys) {
+    const rows = wbsData.filter(t => t && t.system === sys);
+    return this.leafShares(WBSEngine.rootShares(rows.filter(t => (Number(t.level) || 1) === 1)), rows);
   },
-  _dCache: new Map(),
   // ---- 예전 자료 전환 (한 번) ----
   //  예전에는 가중치가 형제끼리의 비율이었고 L1 가중치 = 서브시스템 가중치였음
   //  → 서브시스템마다 L1 = 100 으로 두고 아래로 같은 비율로 나눔 (비율이 그대로라 진척률은 바뀌지 않음)

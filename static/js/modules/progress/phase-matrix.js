@@ -104,16 +104,16 @@ const PhaseMatrix = {
   // 단계별 진척표의 서브시스템 한 줄 — 단계 합계 · 전체 합계는 totalStats 에 더함
   _phaseRowHtml(sys, phases, totalStats, sysW) {
     const domain = WBSEngine.getSubsystemDomain(sys);
-    const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
+    const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf), part = WbsWeight.sysLeafShares(sys);
 
     let phTds = "";
     phases.forEach(ph => {
       const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
       let pAvg = 0, aAvg = 0;
       if (phTasks.length > 0) {
-        const v = WBSEngine.leafProgress(phTasks), eSum = v.all;
+        const v = WBSEngine.leafProgress(phTasks, part), eSum = phTasks.reduce((n, t) => n + (part.get(t) || 0), 0);
         pAvg = v.p; aAvg = v.a;
-        // 단계 합계는 서브시스템 가중치를 곱해 합침 (서브시스템 안은 100 기준 점수) — 아직 계획 전(계획 0 · 실적 0)인 칸은 합계에서 뺌
+        // 단계 합계는 서브시스템 가중치를 곱해 합침 (서브시스템 안에서는 그 단계의 몫) — 아직 계획 전(계획 0 · 실적 0)인 칸은 합계에서 뺌
         if (!(pAvg <= 0 && aAvg <= 0)) {
           totalStats[ph.key].p += v.raw.p * eSum * sysW;
           totalStats[ph.key].a += v.raw.a * eSum * sysW;

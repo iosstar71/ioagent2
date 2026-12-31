@@ -59,7 +59,7 @@ var WeeklyExport = {
     if (!m) return null;
     return {
       totalPlan: m.totalPlan, totalActual: m.totalActual, achieveRate: m.achieveRate,
-      subsystemRows: m.subsystemRows, integratedRows: m.integratedRows, delivStats: m.delivStats, activeRounds: m.activeRounds
+      subsystemRows: m.subsystemRows, sysRaw: m.sysRaw, integratedRows: m.integratedRows, delivStats: m.delivStats, activeRounds: m.activeRounds
     };
   },
   _actionsOfWeek(start, end) {

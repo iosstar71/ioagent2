@@ -42,7 +42,7 @@ var MilestoneDeck = {
       const leaves = wbs.filter(t => t.system === sys && t.isLeaf);
       const { plan: pProg, actual: aProg, raw } = WBSEngine.sysProgress(sys, wbs);
       const rate = Metrics.achv(pProg, aProg);
-      const delayed = leaves.filter(t => t.status === "지연" || (t.pEnd && t.pEnd < refDate && (parseFloat(t.aProg) || 0) < 100));
+      const delayed = leaves.filter(t => WBSEngine.getTaskStatus(t, refDate).code === "delayed");
       const sReqs = reqs.filter(r => r.system === sys);
       const sReqsDone = sReqs.filter(r => Metrics.isDone(r)).length;
       const sReqsProg = sReqs.filter(r => Metrics.isProg(r)).length;

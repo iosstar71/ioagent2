@@ -265,10 +265,12 @@ const ReportExporter = {
     const sdlcList = (WBSEngine.getActiveSdlcList) ? WBSEngine.getActiveSdlcList() : [];
     const activeRounds = getActiveDeliverableRounds();
 
+    const sysRaw = {};   // 서브시스템별 반올림 전 값 — 분야 합계처럼 다시 더하는 곳에서 씀
     const subsystemRows = allSystems.map(sys => {
       const meta = subsystemsMeta.find(m => m.name === sys) || { domain: "공통", type: "SDLC", weight: 10, pm: "-" };
       const domain = meta.domain || WBSEngine.getSubsystemDomain(sys);
-      const { plan: pVal, actual: aVal } = WBSEngine.sysProgress(sys);
+      const { plan: pVal, actual: aVal, raw } = WBSEngine.sysProgress(sys);
+      sysRaw[sys] = raw;
       const leafTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
       const rate = Metrics.achv(pVal, aVal);
       const delCnt = leafTasks.filter(t => WBSEngine.getTaskStatus(t, repDate).code === "delayed").length;
@@ -282,10 +284,10 @@ const ReportExporter = {
       const rows = groupSystems.map(sys => {
         const domain = WBSEngine.getSubsystemDomain(sys);
         const sysTasks = wbsData.filter(d => d.system === sys && d.isLeaf);
-        const row = [domain, sys];
+        const row = [domain, sys], part = WbsWeight.sysLeafShares(sys);
         spec.phases.forEach(ph => {
           const phTasks = sysTasks.filter(t => WBSEngine.matchTaskToPhase(t, ph, wbsData));
-          const { p: pAvg, a: aAvg } = WBSEngine.leafProgress(phTasks);
+          const { p: pAvg, a: aAvg } = WBSEngine.leafProgress(phTasks, part);
           const r = Metrics.achv(pAvg, aAvg);
           row.push(`${Metrics.f1(pAvg)}% / ${Metrics.f1(aAvg)}% (${Metrics.rateText(r)})`);
         });
@@ -346,6 +348,7 @@ const ReportExporter = {
       totalActual,
       achieveRate,
       subsystemRows,
+      sysRaw,
       integratedRows,
       delivStats
     };

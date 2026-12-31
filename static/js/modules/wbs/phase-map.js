@@ -65,8 +65,9 @@ Object.assign(WBSEngine, {
     return moved;
   },
   // 최하위 Task 묶음의 가중 평균 계획 · 실적 (가중치가 모두 0 이면 같은 몫) — 단계별 · 요구사항별 진척 공통
-  leafProgress(tasks) {
-    const ws = this.childWeights(tasks), all = ws.reduce((a, x) => a + x, 0);
+  //  shares(Task → 비중)를 주면 그것으로 (단계별 진척 — WBS 의 단계 줄과 같은 값)
+  leafProgress(tasks, shares) {
+    const own = shares ? tasks.map(t => shares.get(t) || 0) : [], ws = own.some(w => w > 0) ? own : this.childWeights(tasks), all = ws.reduce((a, x) => a + x, 0);
     const avg = k => all ? tasks.reduce((s, t, i) => s + this.rawOf(t, k) * ws[i], 0) / all : 0, raw = { p: avg("pProg"), a: avg("aProg") };
     return { p: this.roundProg(raw.p), a: this.roundProg(raw.a), all, raw };
   },

@@ -119,7 +119,7 @@ Object.assign(ExecDeck, {
         els.push(R(x1, by, Math.max(0.06, bw * Math.min(100, pa) / 100), bh, actFill, { shape: "round" }));
       }
       els.push(T(barX0 + barW + 0.04, ry, pctW - 0.04, rh, [
-        p(`${pa}/${Metrics.f1(pp)}%`, 6.8, { bold: isDel || isWarn, color: isDel ? CLR.RED : isWarn ? CLR.WARN : CLR.SUB, align: "r" })
+        p(`${Metrics.f1(pa)}/${Metrics.f1(pp)}%`, 6.8, { bold: isDel || isWarn, color: isDel ? CLR.RED : isWarn ? CLR.WARN : CLR.SUB, align: "r" })
       ], { anchor: "ctr", tight: true }));
     });
   },

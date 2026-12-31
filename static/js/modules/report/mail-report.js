@@ -91,7 +91,7 @@ var MailReport = {
 
       return {
         code: sys, domain: meta.domain || "공통", pm: meta.pm || (lv1 && Who.name(lv1.owner)) || "",
-        pProg, aProg, rate, curPhase, delayed,
+        pProg, aProg, raw: (d.metrics.sysRaw || {})[sys] || { p: pProg, a: aProg }, rate, curPhase, delayed,
         reqs: sReqs, reqDone, reqProg, reqWait,
         vocs: sVocs, vocDone, vocOpen,
         defs: sDefs, defDone, defOpen,
@@ -105,11 +105,11 @@ var MailReport = {
     });
 
     // 화면의 종합 진척률과 같은 몫 (PMO 제외 설정 포함)
-    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return WBSEngine.roundProg(list.reduce((a, s, i) => a + s[k] * sh[i], 0)); };
+    const avgOf = (list, k) => { const sh = WBSEngine.sysShares(list.map(s => s.code)); return WBSEngine.roundProg(list.reduce((a, s, i) => a + s.raw[k] * sh[i], 0)); };
     const domainNames = Array.from(new Set(subRows.map(s => s.domain)));
     const domainRows = domainNames.map(dom => {
       const list = subRows.filter(s => s.domain === dom);
-      const pProg = avgOf(list, "pProg"), aProg = avgOf(list, "aProg");
+      const pProg = avgOf(list, "p"), aProg = avgOf(list, "a");
       const rate = Metrics.achv(pProg, aProg);
       const phases = Array.from(new Set(list.map(s => s.curPhase).filter(Boolean))).join(", ");
       return { domain: dom, pProg, aProg, rate, curPhase: phases || "진행 중", subs: list };

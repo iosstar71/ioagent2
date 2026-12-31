@@ -103,17 +103,13 @@ var Baseline = {
   measure(data, cfg, rep, systems) {
     const b = this.current(cfg);
     const rows = (data || []).filter(t => t && (!systems || systems.indexOf(t.system) !== -1));
+    // 전체 = 현황 배너와 같은 함수 (서브시스템 가중치만 기준선 때 값)
     const totals = (list, sysW) => {
-      const roots = list.filter(t => (parseInt(t.level, 10) || 1) === 1), bySys = new Map();
-      roots.forEach(r => { const k = String(r.system || "").trim(); if (!bySys.has(k)) bySys.set(k, []); bySys.get(k).push(r); });
-      const keys = [...bySys.keys()];
-      const sw = WBSEngine.sysShares(keys, k => { const v = sysW && sysW[k] !== undefined && sysW[k] !== null ? parseFloat(sysW[k]) : WBSEngine.sysWeight(k); return isNaN(v) ? 0 : Math.max(0, v); });
-      let p = 0, a = 0;
-      keys.forEach((k, i) => {
-        const rs = bySys.get(k), rw = rs.map(r => WBSEngine.manualWOf(r)), rt = rw.reduce((x, y) => x + y, 0);
-        rs.forEach((r, j) => { const f = sw[i] * (rt > 0 ? rw[j] / rt : 1 / rs.length); p += (parseFloat(r.pProg) || 0) * f; a += (parseFloat(r.aProg) || 0) * f; });
+      const v = WBSEngine.weightedProgress(list.filter(t => (parseInt(t.level, 10) || 1) === 1), k => {
+        const w = sysW && sysW[k] !== undefined && sysW[k] !== null ? parseFloat(sysW[k]) : WBSEngine.sysWeight(k);
+        return isNaN(w) ? 0 : Math.max(0, w);
       });
-      return { plan: Math.round(p * 10) / 10, actual: Math.round(a * 10) / 10 };
+      return { plan: v.plan, actual: v.actual };
     };
     const cur = totals(rows, null);
     if (!b) return { has: false, cur };
@@ -129,12 +125,12 @@ var Baseline = {
     split.forEach((u, leaf) => { if (!parts.has(u)) parts.set(u, []); parts.get(u).push(leaf); });
     parts.forEach((list, u) => {
       const h = u.bHist[b.no], s = shadow[rows.indexOf(list[0])];
-      Object.assign(s, { pStart: h[0], pEnd: h[1], weight: 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(list).a });
+      Object.assign(s, { pStart: h[0], pEnd: h[1], weight: 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(list).raw.a });
     });
     // 다른 Task 를 받아 상위가 된 Task: 그 기준선 한 건을 하위에 더해 잼 (실적은 지금 하위들의 가중 평균)
     this.heads(rows, b.no, split).forEach(u => {
       const h = u.bHist[b.no], under = rows.filter(t => t.isLeaf && String(t.id).startsWith(`${u.id}.`));
-      shadow.push({ id: `${u.id}.0`, level: (parseInt(u.level, 10) || 1) + 1, system: u.system, pStart: h[0], pEnd: h[1], weight: u.bW && u.bW[b.no] !== undefined ? u.bW[b.no] : 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(under).a });
+      shadow.push({ id: `${u.id}.0`, level: (parseInt(u.level, 10) || 1) + 1, system: u.system, pStart: h[0], pEnd: h[1], weight: u.bW && u.bW[b.no] !== undefined ? u.bW[b.no] : 100, weightScore: h[2] === null || h[2] === undefined ? 1 : h[2], aProg: WBSEngine.leafProgress(under).raw.a });
     });
     WBSEngine.markLeafNodes(shadow);
     shadow.forEach(s => { if (s.isLeaf && !s.pStart) { s.weightScore = 0; s.weight = 0; s._added = true; } });   // 기준선 뒤에 더한 Task

@@ -254,14 +254,14 @@ MilestoneDeck.BASE = {
     c.subStats.slice(0, 5).forEach((s, i) => {
       const by = 4.30 + i * 0.52;
       const reqPct = Metrics.pct(s.reqsDone + s.reqsProg, s.reqs.length);
-      const vocPct = s.vocs.length ? Metrics.pct(s.vocsDone, s.vocs.length) : 100;
+      const vocPct = Metrics.pct(s.vocsDone, s.vocs.length);
       els.push(T(0.48, by, 0.78, 0.38, [p(s.code, 8.2, { bold: true, color: CLR.INK })], { anchor: "ctr", tight: true }));
       els.push(R(1.32, by + 0.04, 3.60, 0.13, CLR.BG_TH, { shape: "round" }));
       if (reqPct > 0) els.push(R(1.32, by + 0.04, Math.max(0.08, 3.60 * reqPct / 100), 0.13, CLR.INK, { shape: "round" }));
-      els.push(T(5.00, by, 1.40, 0.18, [p(`요건 착수 ${Metrics.f1(reqPct)}%`, 6.8, { color: CLR.INK })], { anchor: "ctr", tight: true }));
+      els.push(T(5.00, by, 1.40, 0.18, [p(`요건 착수 ${Metrics.pctText(s.reqsDone + s.reqsProg, s.reqs.length)}`, 6.8, { color: CLR.INK })], { anchor: "ctr", tight: true }));
       els.push(R(1.32, by + 0.22, 3.60, 0.13, CLR.BG_TH, { shape: "round" }));
       if (vocPct > 0) els.push(R(1.32, by + 0.22, Math.max(0.08, 3.60 * vocPct / 100), 0.13, CLR.DIV_R, { shape: "round" }));
-      els.push(T(5.00, by + 0.19, 1.40, 0.18, [p(`VOC 완료 ${Metrics.f1(vocPct)}%`, 6.8, { color: CLR.SUB })], { anchor: "ctr", tight: true }));
+      els.push(T(5.00, by + 0.19, 1.40, 0.18, [p(`VOC 완료 ${Metrics.pctText(s.vocsDone, s.vocs.length)}`, 6.8, { color: CLR.SUB })], { anchor: "ctr", tight: true }));
     });
 
     secHead(els, 6.72, 1.12, 6.26, "주요 현업 VOC · 결함 · 이슈 조치 현황", { badge: "VOC/결함 자동" });

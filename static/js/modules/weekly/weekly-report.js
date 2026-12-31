@@ -114,6 +114,8 @@ var WeeklyReportManager = {
     return condA || condB || condC || condD;
   },
 
+  // 보고서의 Task 상태 = WBS 와 같은 판정 (아직 시작할 때가 아니면 「계획」)
+  _taskStatus(t) { const s = WBSEngine.getTaskStatus(t, projectConfig.reportDate); return s.code === "ready" ? "계획" : s.label; },
   // 오래 밀린 Task: 계획종료일이 그 주 시작보다 앞인데 미완료
   isOverdue(task, wStart) {
     return Boolean(task && (parseFloat(task.aProg) || 0) < 100 && task.pEnd && wStart && task.pEnd < wStart);
@@ -176,7 +178,7 @@ var WeeklyReportManager = {
       wbsData.filter(t => t.system === sys && t.isLeaf).forEach(t => {
         if (this.isTaskInWeek(t, weekObj.startDate, weekObj.endDate)) {
           const late = this.isOverdue(t, weekObj.startDate);
-          const st = t.aProg >= 100 ? "완료" : (late || t.status === "지연" ? "지연" : (t.aProg > 0 ? "진행" : "계획"));
+          const st = late ? "지연" : this._taskStatus(t);
           let detail = Metrics.isDone(st)
             ? `${t.name} 완료 (${t.output || "Task 완료"})`
             : late ? `⚠️ ${t.name} 지연 — 계획종료 ${t.pEnd} (${this.overdueDays(t, weekObj.endDate)}일 경과), 현재 진척률 ${Metrics.f1(t.aProg)}%`
@@ -518,7 +520,7 @@ var WeeklyReportManager = {
     this.readInputsIntoCurrentReport();
     const list = this._listOf(kind);
     if (kind === "cur") {
-      const st = t.aProg >= 100 ? "완료" : (t.aProg > 0 ? "진행" : "계획");
+      const st = this._taskStatus(t);
       list.push({ id: `CT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, aProg: t.aProg, pStart: t.pStart, pEnd: t.pEnd, aStart: t.aStart, aEnd: t.aEnd, status: st, detail: "" });
     } else {
       list.push({ id: `NT-${t.system}-${t.id}`, added: true, system: t.system, wbsId: t.id, wbsUid: t._uid, level: t.level, name: t.name, owner: Who.name(t.owner) || "", pProg: t.pProg, pStart: t.pStart, pEnd: t.pEnd, status: "계획", detail: "" });

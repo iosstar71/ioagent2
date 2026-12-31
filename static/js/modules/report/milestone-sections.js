@@ -196,8 +196,8 @@ MilestoneDeck.EXTRA = {
     const c = K.c, done = K.typeId === "completion";
     const linked = r => c.wbs.filter(t => t.isLeaf && String(t.reqId || "") === String(r.id));
     const rows = c.subStats.map(s => {
-      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = L.length ? L.reduce((a, r) => { const w = linked(r); return a + (w.length ? w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length : 0); }, 0) / L.length : 0;
-      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, L.length ? `${Metrics.f1(avg)}%` : "-", Metrics.pctText(s.reqsDone, L.length)];
+      const L = s.reqs, withW = L.filter(r => linked(r).length), avg = Metrics.reqProgress(L, c.wbs.filter(t => t.isLeaf && t.system === s.code), c.refDate).a;   // 요구사항별 진척 화면과 같은 값
+      return [s.code, `${L.length}건`, `${s.reqsDone}건`, `${s.reqsProg}건`, `${L.length - s.reqsDone - s.reqsProg}건`, `${withW.length}건`, avg === null ? "-" : `${Metrics.f1(avg)}%`, Metrics.pctText(s.reqsDone, L.length)];
     });
     const tot = c.reqs.length, tDone = c.reqs.filter(r => Metrics.isDone(r)).length;
     this._slide(K, MilestoneDeck.label("rtm", K.typeId), `요구사항 ${tot}건 중 완료 ${tDone}건 (${Metrics.pctText(tDone, tot)}) — WBS 연계로 이행 추적`, els => {
@@ -206,7 +206,7 @@ MilestoneDeck.EXTRA = {
       K.secHead(els, 0.35, 4.2, 12.63, "미완료 요구사항", { badge: "요구사항 자동" });
       const open = c.reqs.filter(r => !Metrics.isDone(r));
       this._tbl(K, els, 0.35, 4.48, 12.63, ["ID", "서브시스템", "요구사항", "우선순위", "상태", "연계 Task 실적"],
-        K.cut(open, 8, r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Metrics.f1(w.reduce((x, t) => x + (parseFloat(t.aProg) || 0), 0) / w.length)}%` : "연계 없음"]; }),
+        K.cut(open, 8, r => { const w = linked(r); return [r.id, r.system, r.name, r.priority || "-", r.status || "-", w.length ? `${Metrics.f1(WBSEngine.leafProgress(w).a)}%` : "연계 없음"]; }),
         [1.1, 1, 5.2, 0.9, 0.9, 1.3], { aligns: ["ctr", "ctr", "l", "ctr", "ctr", "ctr"], size: 7.3, rh: 0.27 }, 2.5);
     });
   },

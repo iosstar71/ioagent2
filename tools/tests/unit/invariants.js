@@ -88,6 +88,31 @@ const RULES = {
       }
     } finally { [P.reportDate, P.progressBasis] = was; }
   },
+  "progress: the phase table and the baseline's current figures are the WBS figures, whatever the weight mode or basis"(r, ctx) {
+    const src = makeWbs(r, ctx), P = ctx.projectConfig, was = [P.progressBasis, P.wbsWeightMode];
+    src.forEach(t => { t.weightScore = r.pick([0, 0.5, 1, 1, 2]); });
+    try {
+      for (const basis of ["CALENDAR", "BUSINESS"]) for (const mode of ["AUTO_SCORE", "MANUAL"]) {
+        P.progressBasis = basis; P.wbsWeightMode = mode;
+        const a = calc(ctx, cp(src)), T = ctx.WBSEngine.weightedProgress(a.filter(t => t.level === 1)), cur = ctx.Baseline.measure(a, { baselines: [] }, P.reportDate).cur;
+        if (cur.plan !== T.plan || cur.actual !== T.actual) return `${basis} ${mode} baseline ${cur.plan}/${cur.actual}, banner ${T.plan}/${T.actual}`;
+        ctx.wbsData = a;
+        for (let i = 0; i < a.length; i++) {
+          if (a[i].level !== 2 || a[i].isLeaf) continue;
+          const v = ctx.WBSEngine.leafProgress(childrenOf(a, i).filter(t => t.isLeaf), ctx.WbsWeight.sysLeafShares(a[i].system)), at = `${basis} ${mode} ${a[i].id}`;
+          if (a[i].weight > 0 && ["p", "a"].some(k => Math.abs(v.raw[k] - ctx.WBSEngine.rawOf(a[i], k + "Prog")) > 0.02)) return `${at}: phase ${v.raw.p}/${v.raw.a}, WBS ${a[i].pProg}/${a[i].aProg}`;
+        }
+      }
+    } finally { [P.progressBasis, P.wbsWeightMode] = was; }
+  },
+  "S-curve: a finished Task's past actual moves only on working days when the plan counts working days"(r, ctx) {
+    const P = ctx.projectConfig, was = P.progressBasis, s = ctx.DayUtil.addDays("2027-01-04", 7 * r.int(20)), L = new Map([[{ aStart: s, aEnd: ctx.DayUtil.addDays(s, 18), aProg: 100 }, 1]]);
+    const at = d => ctx.WbsWeight.actualSums(L, [ctx.DayUtil.addDays(s, d)], "2027-12-31")[0];
+    try {
+      P.progressBasis = "BUSINESS"; if (at(4) !== at(6) || !(at(7) >= at(6)) || at(18) !== 100) return `${s}: Fri ${at(4)}, Sun ${at(6)}`;
+      P.progressBasis = "CALENDAR"; if (!(at(6) > at(4))) return `${s}: calendar Fri ${at(4)}, Sun ${at(6)}`;
+    } finally { P.progressBasis = was; }
+  },
   "merge: nobody's added row or single-sided edit disappears; one side unchanged = the other side as is"(r, ctx) {
     const M = ctx.RowMerge, base = Array.from({ length: 3 + r.int(8) }, (_, i) => ({ _uid: "u" + i, id: "V" + i, title: "t" + i, owner: "o" + i, note: "", status: "진행" }));
     const edit = (rows, who) => {
