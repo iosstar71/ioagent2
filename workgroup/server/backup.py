@@ -8,7 +8,8 @@
 복원: 복원 직전 상태를 먼저 자동 백업 → DB 를 백업본으로 덮어씀(SQLite backup API) → 첨부가 들어 있으면 첨부 폴더도 바꿈
 자동 백업(선택): 켜면 서버가 정해진 간격(시간)마다 만들고 최근 N개만 보관 — 설정은 DB(TB_META 'auto_backup')
 
-  POST /api/admin/backup/list | create {withFiles} | restore {name} | delete {name} | settings {enabled, hours, keep, withFiles}
+  POST /api/admin/backup/list | create {withFiles} | restore {name} | delete {name} | settings {enabled, hours, keep,
+    withFiles}
   GET  /api/admin/backup/download?name=
   POST /api/admin/backup/upload?name=   본문 = zip 파일
 """
@@ -32,7 +33,7 @@ from .schema import SchemaStore
 from . import db, settings
 from .common import AuthError, from_ts, now_dt, now_str
 from .logger import write_server_log
-from . import audit
+from . import audit, locks
 from .settings import APP_CONFIG, DATA_DIR, DB_LOCK, UPLOAD_DIR
 
 if TYPE_CHECKING:
@@ -80,8 +81,21 @@ def create(kind: str = "manual", with_files: bool = False, who: str = "system") 
                     if f.is_file() and not f.name.endswith(".part"):
                         zf.write(f, "upload/" + f.relative_to(UPLOAD_DIR).as_posix())
                         files += 1
-            zf.writestr("manifest.json", json.dumps({"app": "IOSTAR-PM", "version": APP_CONFIG.get("version"), "kind": kind, "createdAt": now_str(),
-                                                     "createdBy": who, "withFiles": bool(with_files), "files": files}, ensure_ascii=False))
+            zf.writestr(
+                "manifest.json",
+                json.dumps(
+                    {
+                        "app": "IOSTAR-PM",
+                        "version": APP_CONFIG.get("version"),
+                        "kind": kind,
+                        "createdAt": now_str(),
+                        "createdBy": who,
+                        "withFiles": bool(with_files),
+                        "files": files,
+                    },
+                    ensure_ascii=False,
+                ),
+            )
     write_server_log(f"[BACKUP] {name} created ({kind}, files={files}) by {who}")
     return name
 
@@ -90,7 +104,8 @@ def _manifest(path: Path) -> dict | None:
     try:
         with zipfile.ZipFile(path) as zf:
             return json.loads(zf.read("manifest.json").decode("utf-8"))
-    except (OSError, EOFError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):   # zip 이 아님 · 깨짐 · 암호 걸림 · 목록이 없음
+    # zip 이 아님 · 깨짐 · 암호 걸림 · 목록이 없음
+    except (OSError, EOFError, KeyError, ValueError, RuntimeError, zipfile.BadZipFile, zlib.error):
         return None
 
 
@@ -102,11 +117,33 @@ def list_backups() -> list:
                 continue
             if p.suffix == ".zip":
                 m = _manifest(p) or {}
-                out.append({"name": p.name, "type": "system", "kind": m.get("kind", "?"), "withFiles": bool(m.get("withFiles")), "files": m.get("files", 0),
-                            "createdAt": m.get("createdAt", ""), "createdBy": m.get("createdBy", ""), "size": p.stat().st_size, "valid": bool(m)})
+                out.append(
+                    {
+                        "name": p.name,
+                        "type": "system",
+                        "kind": m.get("kind", "?"),
+                        "withFiles": bool(m.get("withFiles")),
+                        "files": m.get("files", 0),
+                        "createdAt": m.get("createdAt", ""),
+                        "createdBy": m.get("createdBy", ""),
+                        "size": p.stat().st_size,
+                        "valid": bool(m),
+                    }
+                )
             else:  # 프로젝트 Task 초기화 전 자동 저장 (JSON, 내려받기만)
-                out.append({"name": p.name, "type": "project-tasks", "kind": "before-clear", "withFiles": False, "files": 0,
-                            "createdAt": from_ts(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"), "createdBy": "", "size": p.stat().st_size, "valid": True})
+                out.append(
+                    {
+                        "name": p.name,
+                        "type": "project-tasks",
+                        "kind": "before-clear",
+                        "withFiles": False,
+                        "files": 0,
+                        "createdAt": from_ts(p.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+                        "createdBy": "",
+                        "size": p.stat().st_size,
+                        "valid": True,
+                    }
+                )
     return out
 
 
@@ -163,7 +200,6 @@ def _clear_locks(who: str) -> None:
         conn = db.connect()
         try:
             cur = conn.cursor()
-            from . import locks
             locks.ensure_schema(cur)
             cur.execute("DELETE FROM TB_LOCK")
             conn.commit()
@@ -182,7 +218,9 @@ def auto_loop() -> None:
                     due = True
                     if last:
                         try:
-                            due = (now_dt() - datetime.datetime.strptime(last, "%Y-%m-%d %H:%M:%S")).total_seconds() >= float(cfg.get("hours", 24)) * 3600
+                            due = (
+                                now_dt() - datetime.datetime.strptime(last, "%Y-%m-%d %H:%M:%S")
+                            ).total_seconds() >= float(cfg.get("hours", 24)) * 3600
                         except ValueError:
                             due = True
                     if due:
@@ -235,8 +273,14 @@ def api_settings(handler: WbsHttpHandler, req: dict) -> None:
     """자동 백업 설정 읽기 · 바꾸기 (관리자)"""
     _admin(handler, req)
     cfg = auto_settings()
-    cfg.update({"enabled": bool(req.get("enabled")), "withFiles": bool(req.get("withFiles")),
-                "hours": max(1, min(24 * 30, int(req.get("hours") or 24))), "keep": max(1, min(365, int(req.get("keep") or 14)))})
+    cfg.update(
+        {
+            "enabled": bool(req.get("enabled")),
+            "withFiles": bool(req.get("withFiles")),
+            "hours": max(1, min(24 * 30, int(req.get("hours") or 24))),
+            "keep": max(1, min(365, int(req.get("keep") or 14))),
+        }
+    )
     meta.write("auto_backup", cfg)
     handler.send_json(200, {"ok": True, "auto": cfg})
 

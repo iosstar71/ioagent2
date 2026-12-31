@@ -1582,6 +1582,45 @@ class ServerApiTest(unittest.TestCase):
             if re.match(r"/api/(admin|snapshots|audit/list|projects/(create|update|delete|clear-tasks|copy-users|members)|locks/force-release|chat/clear)", p):
                 self.assertEqual(self.call(p, {"id": "DEFAULT", "projectId": "DEFAULT", "ids": ["DEFAULT"], "empNo": "admin", "scopes": ["SUB:W1"], "reason": "x"}, view)[0], 403, "viewer: " + p)
 
+    def test_67b_people_with_the_same_name_do_not_share_what_was_read(self):
+        """담당만 보기인 프로젝트: 이름 · 역할 · 서브시스템이 같은 두 사람 — 앞 사람의 읽기 결과(그 사람이 주관하는 회의)가 뒷사람에게 가지 않음"""
+        s, r = self.call("/api/projects/create", {"name": "같은 이름", "startDate": "2028-01-01", "endDate": "2028-06-30"}, self.admin)
+        pid = r["project"]["id"]
+        for emp in ("q_same1", "q_same2"):
+            s, d = self.call("/api/admin/users/save", {"empNo": emp, "name": "김같음", "isNew": True,
+                                                       "projectRoles": {pid: {"role": "MEMBER", "subsystem": "W1"}}}, self.admin)
+            self.assertEqual(s, 200, d)
+        one, two = self.ready("q_same1", pid), self.ready("q_same2", pid)
+        s, d = self.call("/api/db/load", {"keys": ["projectConfig"]}, self.admin, project=pid)
+        cfg = dict(d["data"]["projectConfig"], viewAllSubsystems=False)
+        base = {p: v["rev"] for p, v in d["revs"]["projectConfig"].items()}
+        meeting = {"id": "M-SAME", "title": "둘만의 회의", "system": "W2", "date": "2028-02-01", "host": "q_same1", "actionItems": []}
+        s, d = self.call("/api/db/save", {"changes": {"projectConfig": {"parts": {"*": cfg}, "base": base},
+                                                      "meetingsData": {"parts": {"M-SAME": meeting}, "base": {}}}}, self.admin, project=pid)
+        self.assertEqual((s, d.get("ok")), (200, True), d)
+        seen = [[m["id"] for m in self.call("/api/db/load", {"keys": ["meetingsData"]}, t, project=pid)[1]["data"]["meetingsData"]] for t in (one, two)]
+        self.assertEqual(seen, [["M-SAME"], []])
+
+    def test_67c_access_log_names_the_caller(self):
+        """접속 로그의 멤버: PM 만 쓰는 API(프로젝트 고치기 · 복원 지점) · 내 정보 · 권한이 없어 거절한 요청도"""
+        self._member("q_log", {"DEFAULT": {"role": "VIEWER", "subsystem": "W1"}})
+        token = self.ready("q_log")
+        for path, want in (("/api/projects/update", 403), ("/api/snapshots/get", 403), ("/api/auth/me", 200)):
+            self.assertEqual(self.call(path, {"id": "DEFAULT", "projectId": "DEFAULT"}, token)[0], want, path)
+        time.sleep(0.3)
+        log = "".join(p.read_text(encoding="utf-8") for p in (self.tmp / "logs").glob("access_*.log"))
+        for path in ("/api/projects/update", "/api/snapshots/get", "/api/auth/me"):
+            self.assertRegex(log, r'127\.0\.0\.1 q_log "POST ' + path)
+
+    def test_67d_endless_numbers_are_refused(self):
+        """NaN · Infinity · 1e999 는 표준 JSON 이 아니어서 저장하면 화면이 그 자료를 읽지 못함"""
+        for text in ("NaN", "Infinity", "-Infinity", "1e999"):
+            req = urllib.request.Request(self.base + "/api/db/save", data=('{"changes": {}, "x": ' + text + "}").encode(), method="POST",
+                                         headers={"Content-Type": "application/json", "Authorization": "Bearer " + self.admin})
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                urllib.request.urlopen(req, timeout=10)
+            self.assertEqual(e.exception.code, 400, text)
+
     def test_68_a_viewer_cannot_attach_anything(self):
         """0.9.92 재점검 NEW-01: 조회 전용은 산출물 · 회의 · 공지 · 게시글 어디에도 파일을 못 올림 (아직 저장 전인 새 글 포함) — 멤버는 올림"""
         view, mem = self._user("nv_view", "VIEWER", "W1"), self._user("nv_mem", "MEMBER", "W1")
@@ -1645,6 +1684,35 @@ class LockApiTest(unittest.TestCase):
         if bypass:
             body["lockBypass"] = True
         return self.call("/api/db/save", body, token)
+
+    def test_9_checkout_works_after_restoring_an_older_backup(self):
+        """서버를 켜 둔 채 잠금 표에 STRICT 열이 없던 때의 백업을 복원해도 체크아웃이 됨"""
+        import io
+        import sqlite3
+        import zipfile
+        s, d = self.call("/api/admin/backup/create", {"withFiles": False}, self.admin)
+        self.assertEqual(s, 200, d)
+        req = urllib.request.Request(self.base + "/api/admin/backup/download?name=" + d["name"], headers={"Authorization": "Bearer " + self.admin})
+        made = zipfile.ZipFile(io.BytesIO(urllib.request.urlopen(req, timeout=10).read()))
+        old = self.tmp / "old.sqlite"
+        old.write_bytes(made.read("db.sqlite"))
+        conn = sqlite3.connect(old)
+        conn.executescript("DROP TABLE TB_LOCK; CREATE TABLE TB_LOCK (PROJECT_ID TEXT NOT NULL, SCOPE TEXT NOT NULL, EMP_NO TEXT NOT NULL,"
+                           " USER_NAME TEXT, ACQUIRED_AT TEXT, LAST_AT TEXT, EXPIRES REAL, MEMO TEXT, PRIMARY KEY (PROJECT_ID, SCOPE));")
+        conn.close()
+        blob = io.BytesIO()
+        with zipfile.ZipFile(blob, "w") as zf:
+            zf.writestr("manifest.json", made.read("manifest.json"))
+            zf.writestr("db.sqlite", old.read_bytes())
+        req = urllib.request.Request(self.base + "/api/admin/backup/upload", data=blob.getvalue(), method="POST",
+                                     headers={"Authorization": "Bearer " + self.admin, "Content-Type": "application/octet-stream"})
+        name = json.loads(urllib.request.urlopen(req, timeout=10).read())["name"]
+        s, d = self.call("/api/admin/backup/restore", {"name": name}, self.admin)
+        self.assertEqual(s, 200, d)
+        type(self).admin, type(self).a, type(self).b = self.ready("admin"), self.ready("wg_a"), self.ready("wg_b")
+        s, d = self.call("/api/locks/checkout", {"scopes": ["SUB:W1"]}, self.a)
+        self.assertEqual((s, d.get("got")), (200, ["SUB:W1"]), d)
+        self.call("/api/locks/cancel", {"scopes": ["SUB:W1"]}, self.a)
 
     def test_1_checkout_blocks_others(self):
         s, d = self.call("/api/locks/checkout", {"scopes": ["SUB:W1"], "memo": "설계 일정"}, self.a)
@@ -2050,6 +2118,9 @@ class SsoTest(unittest.TestCase):
 
     def test_03_bad_signature_expired_wrong_issuer_and_missing_token_are_refused(self):
         self.assertEqual(self.sso(self.jwt("pmo_kim", secret="other"))[0], 401)
+        for odd in ("soon", float("nan"), float("inf"), [1]):   # 만료 시각이 숫자가 아님 → 서버 오류(500)가 아니라 틀린 토큰
+            s, d = self.sso(self.jwt("pmo_kim", exp=odd))
+            self.assertEqual((s, d.get("code")), (401, "SSO_BAD_TOKEN"), d)
         s, d = self.sso(self.jwt("pmo_kim", exp=time.time() - 5))
         self.assertEqual((s, d.get("code")), (401, "SSO_EXPIRED"))
         self.assertEqual(self.sso(self.jwt("pmo_kim", iss="elsewhere"))[0], 401)
@@ -2153,6 +2224,17 @@ class ConfigTest(unittest.TestCase):
                 cfg = {} if text is None else {"x": text}
                 self.assertEqual((on("x", False, cfg), on("x", True, cfg)), (first, second), text)
             self.assertEqual([num("x", 20, 1, 200, {"x": v}) for v in ("30", "20.0", "999", "0", "", "abc", "inf")], [30, 20, 200, 1, 20, 20, 20])
+            dec = settings.config_float
+            self.assertEqual([dec("x", 5.0, 0.5, 60.0, {"x": v}) for v in ("2.5", "0", "99", "", "abc", "nan", "inf", "1e999")], [2.5, 0.5, 60.0, 5.0, 5.0, 5.0, 5.0, 5.0])
+            hours = [settings.app_features({"lock_hours": v})["lock"]["hours"] for v in ("0", "24", "0.01", "100", "-3", "", "abc", "nan", "inf")]
+            self.assertEqual(hours, [0.0, 24.0, 0.05, 72.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+            # 회사 로그인을 쓰지 않아도 읽는 설정 — 틀린 값 하나로 로그인 전체가 막히지 않게
+            from server import sso
+            keep, sso.load_app_config = sso.load_app_config, lambda _: {"sso_introspect_timeout": "abc"}
+            try:
+                self.assertEqual(sso.config()["introspect_timeout"], 5.0)
+            finally:
+                sso.load_app_config = keep
             self.assertEqual(settings.app_features({"chat": "off", "server_heartbeat": ""})["features"], {"chat": False, "server_heartbeat": False})
             # 켜 둔 채 고치면 다음 읽기부터 바로 · 맨 위 폴더의 app.ini 는 보지 않음
             (tmp / "conf").mkdir()
@@ -2169,6 +2251,23 @@ class ConfigTest(unittest.TestCase):
             for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
                 sys.modules.pop(m, None)
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class ReadCacheTest(unittest.TestCase):
+    """읽기 결과 기억: 외부 의존이 바뀌면 그것으로 만든 WBS 보기도 지움 (WBS 를 저장할 때까지 메모리에 쌓이던 것)"""
+
+    def test_dependency_change_drops_wbs_views(self):
+        sys.path.insert(0, str(ROOT))
+        try:
+            from server.dataset_io import DatasetIo
+            DatasetIo.memo(("scope", "P1", "wbsData", False), ([1],), lambda: "wbs")
+            DatasetIo.memo(("scope", "P1", "vocData", False), ([2],), lambda: "voc")
+            DatasetIo._forget("P1::dependencyData")
+            self.assertEqual([out for _, out in DatasetIo._MEMO.values()], ["voc"])
+        finally:
+            sys.path.remove(str(ROOT))
+            for m in [m for m in sys.modules if m == "server" or m.startswith("server.")]:
+                sys.modules.pop(m, None)
 
 
 class LoggerTest(unittest.TestCase):
@@ -2329,6 +2428,24 @@ class ProgramFilesTest(unittest.TestCase):
         keys = [l.split("=", 1)[0].strip() for l in (ROOT / "conf" / "app.ini").read_text(encoding="utf-8").splitlines() if "=" in l and not l.lstrip().startswith(";")]
         for k in ("product_name", "edition_name", "version", "port"):
             self.assertLessEqual(keys.count(k), 1, f"app.ini has '{k}' more than once - run_server.bat reads keys without sections")
+
+
+    def test_package_leaves_out_tool_leftovers(self):
+        """배포 zip 에 개발 도구가 남긴 폴더(.mypy_cache · .ruff_cache · .vscode …)가 들어가지 않음"""
+        sys.path.insert(0, str(ROOT / "tools"))
+        made = [ROOT / ".some_cache" / "x.txt", ROOT / "server" / ".some_cache" / "x.txt"]
+        try:
+            import make_release
+            for p in made:
+                p.parent.mkdir(exist_ok=True)
+                p.write_text("x", encoding="utf-8")
+            names = [rel.as_posix() for _, rel in make_release.iter_files()]
+        finally:
+            sys.path.remove(str(ROOT / "tools"))
+            for p in made:
+                shutil.rmtree(p.parent, ignore_errors=True)
+        self.assertIn("server/handler.py", names)
+        self.assertEqual([n for n in names if n.startswith(".") or "/." in n or "__pycache__" in n], [])
 
 
 if __name__ == "__main__":

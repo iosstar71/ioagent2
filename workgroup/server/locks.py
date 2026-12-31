@@ -28,7 +28,7 @@ from typing import Any, Callable, TYPE_CHECKING
 from .common import AuthError, MANAGER_ROLES, from_ts, now_str
 from .logger import write_server_log
 from . import audit, db
-from .permission import can_write, owns_all, require_active
+from .permission import can_write, is_sys_admin, owns_all, require_active
 from .settings import DB_LOCK, app_features, load_app_config, BASE_DIR, dataset_keys
 
 if TYPE_CHECKING:
@@ -67,24 +67,23 @@ def ensure_schema(cur: db.Cursor) -> None:
         );
         """
     )
-    global _STRICT_OK
-    if not _STRICT_OK:   # 예전 DB: 「멤버 입력도 잠금」 열을 더함 (한 번만 확인)
-        if "STRICT" not in [c.upper() for c in db.columns(cur, "TB_LOCK")]:
-            cur.execute("ALTER TABLE TB_LOCK ADD COLUMN STRICT INTEGER DEFAULT 0")
-        _STRICT_OK = True
-
-
-_STRICT_OK = False
+    # 예전 DB: 「멤버 입력도 잠금」 열을 더함. 확인했다고 기억해 두지 않음 — 서버를 켜 둔 채 예전 백업을 복원하면 열이 없는 표로 바뀜
+    if "STRICT" not in [c.upper() for c in db.columns(cur, "TB_LOCK")]:
+        cur.execute("ALTER TABLE TB_LOCK ADD COLUMN STRICT INTEGER DEFAULT 0")
 
 
 def _log(cur: db.Cursor, pid: str, scope: str, emp: str, name: str, action: str, by: str = "", memo: str = "") -> None:
-    cur.execute("INSERT INTO TB_LOCK_LOG (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACTION, AT, BY_EMP, MEMO) VALUES (?,?,?,?,?,?,?,?)",
-                (pid, scope, emp, name, action, now_str(), by, (memo or "")[:300]))
+    cur.execute(
+        "INSERT INTO TB_LOCK_LOG (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACTION, AT, BY_EMP, MEMO) "
+        "VALUES (?,?,?,?,?,?,?,?)",
+        (pid, scope, emp, name, action, now_str(), by, (memo or "")[:300]),
+    )
 
 
 def _row(row: tuple) -> dict:
     return {"scope": row[1], "empNo": row[2], "name": row[3], "since": row[4], "lastAt": row[5],
-            "expiresAt": from_ts(row[6]).strftime("%Y-%m-%d %H:%M:%S") if row[6] - time.time() < NEVER_SEC / 2 else "",   # 빈칸 = 제한 없음
+            # 빈칸 = 제한 없음
+            "expiresAt": from_ts(row[6]).strftime("%Y-%m-%d %H:%M:%S") if row[6] - time.time() < NEVER_SEC / 2 else "",
             "memo": row[7] or "", "strict": bool(row[8]) if len(row) > 8 else False}
 
 
@@ -96,7 +95,11 @@ def active(cur: db.Cursor, pid: str) -> dict:
     """만료된 잠금을 정리하고(기록 남김) 살아 있는 잠금 목록을 돌려줌"""
     ensure_schema(cur)
     now = time.time()
-    rows = cur.execute("SELECT PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall()
+    rows = cur.execute(
+        "SELECT PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT FROM TB_LOCK WHERE "
+        "PROJECT_ID = ?",
+        (pid,),
+    ).fetchall()
     out = {}
     for r in rows:
         if r[6] < now:
@@ -118,8 +121,11 @@ def _until() -> float:
 def touch(cur: db.Cursor, user: dict, pid: str) -> None:
     """이 사용자가 활동함 → 그 사람의 잠금 유효 시간 연장"""
     ensure_schema(cur)
-    cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND lower(EMP_NO) = lower(?) AND EXPIRES >= ?",
-                (now_str(), _until(), pid, user["empNo"], time.time()))
+    cur.execute(
+        "UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ? WHERE PROJECT_ID = ? AND lower(EMP_NO) = lower(?) AND EXPIRES "
+        ">= ?",
+        (now_str(), _until(), pid, user["empNo"], time.time()),
+    )
 
 
 def keep_alive(cur: db.Cursor, user: dict, pid: str) -> dict:
@@ -130,10 +136,22 @@ def keep_alive(cur: db.Cursor, user: dict, pid: str) -> dict:
 
 def listing(cur: db.Cursor, pid: str, with_log: bool = True) -> dict:
     locks = [_row(r) for r in active(cur, pid).values()]
-    data = {"locks": sorted(locks, key=lambda x: x["scope"]), "mode": settings()["mode"], "hours": settings()["hours"], "serverTime": now_str()}
+    data = {
+        "locks": sorted(locks, key=lambda x: x["scope"]),
+        "mode": settings()["mode"],
+        "hours": settings()["hours"],
+        "serverTime": now_str(),
+    }
     if with_log:
-        logs = cur.execute("SELECT SCOPE, EMP_NO, USER_NAME, ACTION, AT, BY_EMP, MEMO FROM TB_LOCK_LOG WHERE PROJECT_ID = ? ORDER BY LOG_ID DESC LIMIT 40", (pid,)).fetchall()
-        data["log"] = [{"scope": l[0], "empNo": l[1], "name": l[2], "action": l[3], "at": l[4], "by": l[5], "memo": l[6] or ""} for l in logs]
+        logs = cur.execute(
+            "SELECT SCOPE, EMP_NO, USER_NAME, ACTION, AT, BY_EMP, MEMO FROM TB_LOCK_LOG WHERE PROJECT_ID = ? ORDER "
+            "BY LOG_ID DESC LIMIT 40",
+            (pid,),
+        ).fetchall()
+        data["log"] = [
+            {"scope": l[0], "empNo": l[1], "name": l[2], "action": l[3], "at": l[4], "by": l[5], "memo": l[6] or ""}
+            for l in logs
+        ]
     return data
 
 
@@ -150,7 +168,7 @@ def save_guard(cur: db.Cursor, user: dict, pid: str, changes: dict, bypass: bool
     cfg = settings()
     if cfg["mode"] == "off":
         return []
-    is_admin = user.get("baseRole", user["role"]) == "SYS_ADMIN"
+    is_admin = is_sys_admin(user)
     if bypass and is_admin:
         return []
     locks = active(cur, pid)
@@ -160,14 +178,36 @@ def save_guard(cur: db.Cursor, user: dict, pid: str, changes: dict, bypass: bool
         for part in ((ch or {}).get("patch") or {}).keys():
             r = locks.get(scope_of(key, part) or "")
             if r and len(r) > 8 and r[8] and not same_emp(r[2], user["empNo"]):
-                blocked.append({"key": key, "part": part, "scope": r[1], "reason": "STRICT", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
+                blocked.append(
+                    {
+                        "key": key,
+                        "part": part,
+                        "scope": r[1],
+                        "reason": "STRICT",
+                        "empNo": r[2],
+                        "name": r[3],
+                        "since": r[4],
+                        "lastAt": r[5],
+                    }
+                )
         for part in ((ch or {}).get("parts") or {}).keys():
             scope = scope_of(key, part)
             if not scope or not can_write(user, key, part, None):
                 continue  # 권한 없는 부분은 기존 권한 검사가 막음 (blocked)
             r = locks.get(scope)
             if r and not same_emp(r[2], user["empNo"]):
-                blocked.append({"key": key, "part": part, "scope": scope, "reason": "LOCKED", "empNo": r[2], "name": r[3], "since": r[4], "lastAt": r[5]})
+                blocked.append(
+                    {
+                        "key": key,
+                        "part": part,
+                        "scope": scope,
+                        "reason": "LOCKED",
+                        "empNo": r[2],
+                        "name": r[3],
+                        "since": r[4],
+                        "lastAt": r[5],
+                    }
+                )
             elif not r and scope != PROJECT and cfg["mode"] == "required" and not (bypass and user["role"] in MANAGER):
                 blocked.append({"key": key, "part": part, "scope": scope, "reason": "CHECKOUT_REQUIRED"})
     return blocked
@@ -180,7 +220,9 @@ def release_all(pid: str, by: str, reason: str) -> None:
         try:
             cur = conn.cursor()
             ensure_schema(cur)
-            for r in cur.execute("SELECT SCOPE, EMP_NO, USER_NAME FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)).fetchall():
+            for r in cur.execute(
+                "SELECT SCOPE, EMP_NO, USER_NAME FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,)
+            ).fetchall():
                 _log(cur, pid, r[0], r[1], r[2], "RESET", by, reason)
             cur.execute("DELETE FROM TB_LOCK WHERE PROJECT_ID = ?", (pid,))
             conn.commit()
@@ -246,10 +288,16 @@ def api_checkout(handler: WbsHttpHandler, req: dict) -> None:
                 taken.append(_row(r))
                 continue
             if r:
-                cur.execute("UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ?, STRICT = ? WHERE PROJECT_ID = ? AND SCOPE = ?", (now_str(), exp, strict, pid, s))
+                cur.execute(
+                    "UPDATE TB_LOCK SET LAST_AT = ?, EXPIRES = ?, STRICT = ? WHERE PROJECT_ID = ? AND SCOPE = ?",
+                    (now_str(), exp, strict, pid, s),
+                )
             else:
-                cur.execute("INSERT INTO TB_LOCK (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, STRICT) VALUES (?,?,?,?,?,?,?,?,?)",
-                            (pid, s, info["empNo"], info.get("name", ""), now_str(), now_str(), exp, memo, strict))
+                cur.execute(
+                    "INSERT INTO TB_LOCK (PROJECT_ID, SCOPE, EMP_NO, USER_NAME, ACQUIRED_AT, LAST_AT, EXPIRES, MEMO, "
+                    "STRICT) VALUES (?,?,?,?,?,?,?,?,?)",
+                    (pid, s, info["empNo"], info.get("name", ""), now_str(), now_str(), exp, memo, strict),
+                )
                 _log(cur, pid, s, info["empNo"], info.get("name", ""), "CHECKOUT", info["empNo"], memo)
             got.append(s)
         touch(cur, info, pid)
@@ -287,7 +335,9 @@ def _release(handler: WbsHttpHandler, req: dict, action: str) -> None:
         return dict(released=done, **listing(cur, pid, False))
     res = run(go)
     if res["released"]:
-        write_server_log(f"[LOCK] {action} {pid} {res['released']} by {info['empNo']}{' reason=' + memo if force else ''}")
+        write_server_log(
+            f"[LOCK] {action} {pid} {res['released']} by {info['empNo']}{' reason=' + memo if force else ''}"
+        )
         if force:
             audit.by(handler, info, "LOCK", ", ".join(res["released"]), f"사유: {memo}")
     handler.send_json(200, dict(ok=True, **res))

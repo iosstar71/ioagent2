@@ -40,7 +40,9 @@ class DatasetIo:
             revs = json.loads(row[1]) if row[1] else {}
             return value, revs
         value, revs = [], {}
-        for p, j, r in cur.execute("SELECT PART, JSON_TEXT, REV_JSON FROM TB_WBS_PART WHERE DATA_KEY = ? ORDER BY ORD, PART", (key,)).fetchall():
+        for p, j, r in cur.execute(
+            "SELECT PART, JSON_TEXT, REV_JSON FROM TB_WBS_PART WHERE DATA_KEY = ? ORDER BY ORD, PART", (key,)
+        ).fetchall():
             if r:
                 revs[p] = json.loads(r)
             if j is not None:
@@ -69,17 +71,24 @@ class DatasetIo:
             cls._MEMO[k] = (inputs, out)
         return out
 
+    # 다른 묶음의 보기 결과를 만들 때 함께 쓰는 묶음 (외부 의존이 바뀌면 WBS 의 보는 범위도 다시 만듦 — store.load 의 deps)
+    _ALSO = {"dependencyData": "wbsData"}
+
     @classmethod
     def _forget(cls, key: str) -> None:
         """그 자료 묶음으로 만든 기억만 지움 (다른 묶음의 보기 결과는 그대로 — 저장이 잦아도 읽기가 다시 계산하지 않게)"""
         base = str(key).split("::")[-1]
+        gone = {base, cls._ALSO.get(base, base)}
         with cls._CACHE_LOCK:
-            for k in [k for k in cls._MEMO if base in k[0]]:
+            for k in [k for k in cls._MEMO if gone.intersection(k[0])]:
                 cls._MEMO.pop(k, None)
 
     @classmethod
     def read_view(cls, cur: db.Cursor, key: str) -> tuple:
-        cur.execute("SELECT UPDATED_AT, VER, LENGTH(PART_REVS_JSON), LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,))
+        cur.execute(
+            "SELECT UPDATED_AT, VER, LENGTH(PART_REVS_JSON), LENGTH(JSON_TEXT) FROM TB_WBS_DATASET WHERE DATA_KEY = ?",
+            (key,),
+        )
         head = cur.fetchone()
         if not head:
             return None, {}
@@ -96,18 +105,31 @@ class DatasetIo:
         return value, revs
 
     @classmethod
-    def _touch(cls, cur: db.Cursor, key: str, who: str, json_text: str | None = None, revs_text: str | None = None) -> None:
+    def _touch(
+        cls, cur: db.Cursor, key: str, who: str, json_text: str | None = None, revs_text: str | None = None
+    ) -> None:
         """묶음 머리줄: 수정 시각 · 사람 · VER +1 (읽기 캐시가 바뀐 것을 알아봄)"""
         with cls._CACHE_LOCK:
             cls._VIEW_CACHE.pop(key, None)
         cls._forget(key)
         old = cur.execute("SELECT VER FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone()
-        db.upsert(cur, "TB_WBS_DATASET", {"DATA_KEY": key, "JSON_TEXT": json_text, "PART_REVS_JSON": revs_text,
-                                           "UPDATED_AT": now_str(), "UPDATED_BY": who, "VER": int((old and old[0]) or 0) + 1}, ["DATA_KEY"])
+        db.upsert(
+            cur,
+            "TB_WBS_DATASET",
+            {
+                "DATA_KEY": key,
+                "JSON_TEXT": json_text,
+                "PART_REVS_JSON": revs_text,
+                "UPDATED_AT": now_str(),
+                "UPDATED_BY": who,
+                "VER": int((old and old[0]) or 0) + 1,
+            },
+            ["DATA_KEY"],
+        )
 
     @classmethod
     def write_dataset(cls, cur: db.Cursor, key: str, value: Any, revs: dict | None, who: str) -> None:
-        """묶음 통째로 쓰기 (처음 자료 · 초기화 · 복원 · 예전 모양 바꾸기). 평소 저장은 바뀐 파티션만 (_write_parts)"""
+        """묶음 통째로 쓰기 (처음 자료 · 초기화 · 복원 · 예전 모양 바꾸기). 평소 저장은 바뀐 파티션만 (write_parts)"""
         if not cls.parted(key) or not isinstance(value, list):
             if cls.parted(key):   # 나눠 저장하는 묶음이 비어 있음(None)
                 cur.execute("DELETE FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,))
@@ -115,28 +137,50 @@ class DatasetIo:
             cls._touch(cur, key, who, json.dumps(value, ensure_ascii=False), json.dumps(revs, ensure_ascii=False))
             return
         base = str(key).split("::")[-1]
-        if base in BODY_FIELDS and cls._legacy(cur, key):   # 예전 모양: 머리만 있는 행에 본문 표(TB_WBS_BODY)의 본문을 다시 붙여 함께 옮김
-            value = [dict(r, **b) if isinstance(r, dict) and (b := cls.read_bodies(cur, key, [r.get("id")]).get(str(r.get("id", "")))) and not r.get("_lite") else r
-                     for r in value]
+        if base in BODY_FIELDS and cls._legacy(cur, key):  # 예전 모양: 머리만 있는 행에 본문 표(TB_WBS_BODY)의 본문을 다시 붙여 함께 옮김
+            value = [
+                dict(r, **b)
+                if isinstance(r, dict)
+                and (b := cls.read_bodies(cur, key, [r.get("id")]).get(str(r.get("id", ""))))
+                and not r.get("_lite")
+                else r
+                for r in value
+            ]
         kept = cls.read_bodies(cur, key) if base in BODY_FIELDS else {}
         cur.execute("DELETE FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,))
         groups = split_groups(base, value)
         for ordn, (p, rows) in enumerate(groups.items()):
             heads, bodies = cls._split_rows(base, rows, kept)
-            cur.execute("INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) VALUES (?, ?, ?, ?, ?, ?)",
-                        (key, p, ordn, json.dumps(heads, ensure_ascii=False), json.dumps(bodies, ensure_ascii=False) if bodies else None,
-                         json.dumps(revs[p], ensure_ascii=False) if revs and p in revs else None))
+            cur.execute(
+                "INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    key,
+                    p,
+                    ordn,
+                    json.dumps(heads, ensure_ascii=False),
+                    json.dumps(bodies, ensure_ascii=False) if bodies else None,
+                    json.dumps(revs[p], ensure_ascii=False) if revs and p in revs else None,
+                ),
+            )
         for p, r in (revs or {}).items():   # 지운 파티션의 버전 (다른 사람이 지운 것을 저장 충돌로 알아봄)
             if p not in groups:
-                cur.execute("INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) VALUES (?, ?, ?, NULL, NULL, ?)",
-                            (key, p, len(groups), json.dumps(r, ensure_ascii=False)))
+                cur.execute(
+                    "INSERT INTO TB_WBS_PART (DATA_KEY, PART, ORD, JSON_TEXT, BODY_JSON, REV_JSON) "
+                    "VALUES (?, ?, ?, NULL, NULL, ?)",
+                    (key, p, len(groups), json.dumps(r, ensure_ascii=False)),
+                )
         cur.execute("DELETE FROM TB_WBS_BODY WHERE DATA_KEY = ?", (key,))
         cls._touch(cur, key, who)
 
     @classmethod
     def write_parts(cls, cur: db.Cursor, key: str, changed: Any, revs: dict | None, who: str) -> Any:
         """바뀐 파티션만 쓰기 — changed = {파티션: 그 파티션의 행 목록 · 행 · None(지움)}. 나머지 파티션 줄은 그대로"""
-        if not cls.parted(key) or cls._legacy(cur, key) or not cur.execute("SELECT 1 FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone():
+        if (
+            not cls.parted(key)
+            or cls._legacy(cur, key)
+            or not cur.execute("SELECT 1 FROM TB_WBS_DATASET WHERE DATA_KEY = ?", (key,)).fetchone()
+        ):
             value, _ = cls.read_dataset(cur, key)
             return cls.write_dataset(cur, key, merge_parts(str(key).split("::")[-1], value, changed), revs, who)
         base = str(key).split("::")[-1]
@@ -144,26 +188,54 @@ class DatasetIo:
         top = cur.execute("SELECT COALESCE(MAX(ORD), -1) FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,)).fetchone()[0]
         for p, val in changed.items():
             rev = json.dumps(revs[p], ensure_ascii=False) if revs and p in revs else None
-            old = cur.execute("SELECT ORD, JSON_TEXT IS NOT NULL FROM TB_WBS_PART WHERE DATA_KEY = ? AND PART = ?", (key, p)).fetchone()
+            old = cur.execute(
+                "SELECT ORD, JSON_TEXT IS NOT NULL FROM TB_WBS_PART WHERE DATA_KEY = ? AND PART = ?", (key, p)
+            ).fetchone()
             rows = val if isinstance(val, list) else ([val] if isinstance(val, dict) else [])
             if not rows:
-                db.upsert(cur, "TB_WBS_PART", {"DATA_KEY": key, "PART": p, "ORD": old[0] if old else top + 1, "JSON_TEXT": None, "BODY_JSON": None, "REV_JSON": rev},
-                          ["DATA_KEY", "PART"])
+                db.upsert(
+                    cur,
+                    "TB_WBS_PART",
+                    {
+                        "DATA_KEY": key,
+                        "PART": p,
+                        "ORD": old[0] if old else top + 1,
+                        "JSON_TEXT": None,
+                        "BODY_JSON": None,
+                        "REV_JSON": rev,
+                    },
+                    ["DATA_KEY", "PART"],
+                )
                 continue
             if not (old and old[1]):   # 새 파티션(또는 지웠다 다시 생김) — 맨 뒤 (merge_parts 와 같은 순서)
                 top += 1
             heads, bodies = cls._split_rows(base, rows, kept)
-            db.upsert(cur, "TB_WBS_PART", {"DATA_KEY": key, "PART": p, "ORD": old[0] if (old and old[1]) else top,
-                                           "JSON_TEXT": json.dumps(heads, ensure_ascii=False),
-                                           "BODY_JSON": json.dumps(bodies, ensure_ascii=False) if bodies else None, "REV_JSON": rev}, ["DATA_KEY", "PART"])
+            db.upsert(
+                cur,
+                "TB_WBS_PART",
+                {
+                    "DATA_KEY": key,
+                    "PART": p,
+                    "ORD": old[0] if (old and old[1]) else top,
+                    "JSON_TEXT": json.dumps(heads, ensure_ascii=False),
+                    "BODY_JSON": json.dumps(bodies, ensure_ascii=False) if bodies else None,
+                    "REV_JSON": rev,
+                },
+                ["DATA_KEY", "PART"],
+            )
         cls._touch(cur, key, who)
 
     @classmethod
     def part_rows(cls, cur: db.Cursor, key: str, only: Iterable | None = None) -> list:
         """[(파티션 순서, 파티션, 행 목록)] — only 를 주면 그 파티션만 (지운 파티션은 빈 목록)"""
         if cls.parted(key) and not cls._legacy(cur, key):
-            got = {p: (o, json.loads(j) if j else []) for p, o, j in cur.execute("SELECT PART, ORD, JSON_TEXT FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,)).fetchall()
-                   if only is None or p in only}
+            got = {
+                p: (o, json.loads(j) if j else [])
+                for p, o, j in cur.execute(
+                    "SELECT PART, ORD, JSON_TEXT FROM TB_WBS_PART WHERE DATA_KEY = ?", (key,)
+                ).fetchall()
+                if only is None or p in only
+            }
             out = [(o, p, rows) for p, (o, rows) in got.items()]
             return sorted(out, key=lambda x: (x[0] if x[0] is not None else 0, x[1]))
         value, _ = cls.read_dataset(cur, key)
@@ -199,7 +271,9 @@ class DatasetIo:
                     h["_body"] = True
                     h["_bodyN"] = {f: len(v) for f, v in body.items() if isinstance(v, list)}
                     # 본문 내용 표식 — 화면이 이미 받은 본문이 지금과 같은지 (같으면 다시 받지 않음)
-                    h["_bodyV"] = hashlib.sha1(json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+                    h["_bodyV"] = hashlib.sha1(
+                        json.dumps(body, ensure_ascii=False, sort_keys=True).encode("utf-8")
+                    ).hexdigest()[:16]
                 else:
                     h.pop("_body", None)
                     h.pop("_bodyN", None)
@@ -220,8 +294,10 @@ class DatasetIo:
             rows = []
             for i in range(0, len(ids), 500):
                 chunk = ids[i:i + 500]
-                rows += cur.execute(f"SELECT {col}, {text} FROM {table} WHERE DATA_KEY = ? AND {col} IN ({','.join('?' * len(chunk))})",
-                                    [key] + chunk).fetchall()
+                rows += cur.execute(
+                    f"SELECT {col}, {text} FROM {table} WHERE DATA_KEY = ? AND {col} IN ({','.join('?' * len(chunk))})",
+                    [key] + chunk,
+                ).fetchall()
         out = {}
         for rid, t in rows:
             if not t:
@@ -258,5 +334,9 @@ class DatasetIo:
     def public_value(key: str, value: Any) -> Any:
         """응답에서 암호 해시 제거"""
         if key == "projectUsers" and isinstance(value, list):
-            return [{k: v for k, v in dict(u, pwdHash="").items() if k not in ("pwdReset",)} for u in value if isinstance(u, dict)]
+            return [
+                {k: v for k, v in dict(u, pwdHash="").items() if k not in ("pwdReset",)}
+                for u in value
+                if isinstance(u, dict)
+            ]
         return value

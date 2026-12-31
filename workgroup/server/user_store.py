@@ -32,7 +32,11 @@ class UserStore:
     @classmethod
     def project_members(cls, pid: str) -> list:
         users = cls.get_users()
-        return [{"empNo": u.get("empNo"), "name": u.get("name"), **(membership(u, pid) or {})} for u in users if not is_sys_admin(u) and membership(u, pid)]
+        return [
+            {"empNo": u.get("empNo"), "name": u.get("name"), **(membership(u, pid) or {})}
+            for u in users
+            if not is_sys_admin(u) and membership(u, pid)
+        ]
 
     @classmethod
     def copy_users(cls, user: dict, src: str, dst: str, emp_nos: list | None = None) -> tuple:
@@ -55,7 +59,11 @@ class UserStore:
                         skipped.append(emp)
                         continue
                     u.setdefault("projectRoles", {})[dst] = dict(cls.clean_project_roles({src: a})[src])
-                    revs[emp] = {"rev": int((revs.get(emp) or {}).get("rev", 0)) + 1, "by": f"copy({src}->{dst}) {user['empNo']}", "at": now_str()}
+                    revs[emp] = {
+                        "rev": int((revs.get(emp) or {}).get("rev", 0)) + 1,
+                        "by": f"copy({src}->{dst}) {user['empNo']}",
+                        "at": now_str(),
+                    }
                     copied.append(emp)
                 if copied:
                     DatasetIo.write_dataset(cur, "projectUsers", users, revs, user["empNo"])
@@ -72,8 +80,11 @@ class UserStore:
             for k, v in value.items():
                 if isinstance(v, dict) and str(k) and set(str(k)) <= PROJECT_ID_CHARS:
                     role = normalize_role(v.get("role"))
-                    out[str(k)] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(v.get("subsystem") or ""),
-                                   "dept": str(v.get("dept") or "")}
+                    out[str(k)] = {
+                        "role": "PM" if role == "SYS_ADMIN" else role,
+                        "subsystem": str(v.get("subsystem") or ""),
+                        "dept": str(v.get("dept") or ""),
+                    }
                     if v.get("noDownload") and out[str(k)]["role"] != "PM":
                         out[str(k)]["noDownload"] = True   # 다운로드 제한 (프로젝트별)
         return out
@@ -103,7 +114,8 @@ class UserStore:
             return "BLOCK:관리자 계정은 관리자만 고칩니다"
         if stored and not membership(stored, pid):
             return "BLOCK"  # 다른 프로젝트 사용자를 이 프로젝트에서 덮어쓰기 방지
-        if own and user["role"] in MANAGER_ROLES and isinstance(row.get("projectRoles"), dict):   # 자기 역할 바꾸기 · 자기 빼기 (PM 이 없는 프로젝트가 되지 않게)
+        # 자기 역할 바꾸기 · 자기 빼기 (PM 이 없는 프로젝트가 되지 않게)
+        if own and user["role"] in MANAGER_ROLES and isinstance(row.get("projectRoles"), dict):
             mine = UserStore.clean_project_roles(row["projectRoles"]).get(pid) or {}
             if mine.get("role") != normalize_role((membership(stored, pid) or {}).get("role")):
                 return "BLOCK:자기 역할은 스스로 바꿀 수 없습니다"
@@ -162,7 +174,9 @@ class UserStore:
         safe = dict(stored, **{f: row[f] for f in USER_SELF_FIELDS if f in row})
         # 부서는 프로젝트별 참여 정보에도 있음 — 화면은 그쪽을 읽으므로 함께 (예전: 계정 부서만 바뀌어 화면에 안 보임)
         if "dept" in USER_SELF_FIELDS and "dept" in row and pid in (safe.get("projectRoles") or {}):
-            safe["projectRoles"] = dict(safe["projectRoles"], **{pid: dict(safe["projectRoles"][pid], dept=str(row.get("dept") or ""))})
+            safe["projectRoles"] = dict(
+                safe["projectRoles"], **{pid: dict(safe["projectRoles"][pid], dept=str(row.get("dept") or ""))}
+            )
         return safe
 
     @staticmethod
@@ -173,7 +187,7 @@ class UserStore:
         - 다른 프로젝트에만 있는 멤버 ID는 관리자만 이 프로젝트에 추가 가능 (그 밖에는 [다른 프로젝트에서 복사] 사용)
         - 관리자 계정은 관리자만 고침 · 암호는 계정 하나를 여러 프로젝트가 함께 쓰므로, 다른 프로젝트에도 참여하는 멤버는 관리자만 바꿈
           (PM 이 남의 암호를 정해 관리자나 다른 프로젝트 PM 으로 들어가지 못하게)"""
-        is_admin = user.get("baseRole", user["role"]) == "SYS_ADMIN"
+        is_admin = is_sys_admin(user)
         manager = user["role"] in MANAGER_ROLES
         if incoming is None:
             return UserStore._leave_project(user, part, stored, pid, is_admin)
@@ -216,7 +230,10 @@ class UserStore:
             "name": fit(new_user.get("name"), 50, "이름") or emp,
             "role": "VIEWER",  # 자가 등록은 조회만 — 관리자 · PM 이 역할을 올려 줌
             # 스스로 고른 담당은 하나만 · 전체(ALL)는 안 됨 — 비우면 미지정("-": 공통 자료와 다른 서브시스템 요약만 봄)
-            "subsystem": next((x.strip() for x in str(new_user.get("subsystem", "")).split(",") if x.strip() and x.strip() != "ALL"), "-"),
+            "subsystem": next(
+                (x.strip() for x in str(new_user.get("subsystem", "")).split(",") if x.strip() and x.strip() != "ALL"),
+                "-",
+            ),
             "dept": fit(new_user.get("dept"), 100, "부서 · 직책"),
             "pwdHash": make_pwd_record(pwd),
             "lang": "en" if new_user.get("lang") == "en" else "ko",
@@ -240,7 +257,11 @@ class UserStore:
                 if any(str(u.get("empNo", "")).lower() == emp.lower() for u in users):
                     raise AuthError(f"이미 등록된 멤버 ID({emp})입니다.", 409)
                 users.append(row)
-                revs[emp] = {"rev": int((revs.get(emp) or {}).get("rev", 0)) + 1, "by": f"self-register({emp})", "at": now_str()}
+                revs[emp] = {
+                    "rev": int((revs.get(emp) or {}).get("rev", 0)) + 1,
+                    "by": f"self-register({emp})",
+                    "at": now_str(),
+                }
                 DatasetIo.write_dataset(cur, "projectUsers", users, revs, f"self-register({emp})")
                 MirrorWriter.write(cur, ["projectUsers"])
                 conn.commit()
@@ -253,7 +274,9 @@ class UserStore:
         new_hash = str(new_hash or "").lower()
         if not is_client_hash(new_hash):
             raise AuthError("암호 형식이 올바르지 않습니다.", 400)
-        if hmac.compare_digest(new_hash, DEFAULT_PWD_HASH) or hmac.compare_digest(new_hash, str(old_hash or "").lower()):
+        if hmac.compare_digest(new_hash, DEFAULT_PWD_HASH) or hmac.compare_digest(
+            new_hash, str(old_hash or "").lower()
+        ):
             raise AuthError("초기 암호나 현재 암호와 다른 새 암호를 입력하세요.", 400)
         if weak_pwd(new_hash):
             raise AuthError("추측하기 쉬운 암호는 사용할 수 없습니다.", 400)
@@ -271,7 +294,11 @@ class UserStore:
                 target["pwdTemp"] = False
                 target["pwdChangedAt"] = now_str()
                 key = target["empNo"]
-                revs[key] = {"rev": int((revs.get(key) or {}).get("rev", 0)) + 1, "by": f"password({emp})", "at": now_str()}
+                revs[key] = {
+                    "rev": int((revs.get(key) or {}).get("rev", 0)) + 1,
+                    "by": f"password({emp})",
+                    "at": now_str(),
+                }
                 DatasetIo.write_dataset(cur, "projectUsers", users, revs, emp)
                 conn.commit()
             finally:
@@ -294,7 +321,11 @@ class UserStore:
                 target["pwdTemp"] = False
                 target["pwdChangedAt"] = now_str()
                 key = target["empNo"]
-                revs[key] = {"rev": int((revs.get(key) or {}).get("rev", 0)) + 1, "by": f"password-reset({emp})", "at": now_str()}
+                revs[key] = {
+                    "rev": int((revs.get(key) or {}).get("rev", 0)) + 1,
+                    "by": f"password-reset({emp})",
+                    "at": now_str(),
+                }
                 DatasetIo.write_dataset(cur, "projectUsers", users, revs, emp)
                 conn.commit()
             finally:

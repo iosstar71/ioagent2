@@ -16,15 +16,31 @@ class ChatStore:
             conn.execute("BEGIN")   # 한 번에 본 모습 (여러 자료를 읽는 동안 저장이 끼어도 섞이지 않음) — 닫을 때 되돌림
             try:
                 cur = conn.cursor()
-                sql = "SELECT MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT FROM TB_WBS_CHAT"
+                sql = (
+                    "SELECT MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT "
+                    "FROM TB_WBS_CHAT"
+                )
                 if channel == "전체":
                     cur.execute(sql + " WHERE PROJECT_ID = ? ORDER BY CREATED_AT DESC LIMIT 300", (pid,))
                 else:
-                    cur.execute(sql + " WHERE PROJECT_ID = ? AND CHANNEL = ? ORDER BY CREATED_AT DESC LIMIT 300", (pid, channel))
+                    cur.execute(
+                        sql + " WHERE PROJECT_ID = ? AND CHANNEL = ? ORDER BY CREATED_AT DESC LIMIT 300", (pid, channel)
+                    )
                 rows = list(reversed(cur.fetchall()))
             finally:
                 conn.close()
-        return [{"id": r[0], "channel": r[1], "senderName": r[2], "senderEmpNo": r[3], "userRole": r[4], "message": r[5], "createdAt": r[6]} for r in rows]
+        return [
+            {
+                "id": r[0],
+                "channel": r[1],
+                "senderName": r[2],
+                "senderEmpNo": r[3],
+                "userRole": r[4],
+                "message": r[5],
+                "createdAt": r[6],
+            }
+            for r in rows
+        ]
 
     @classmethod
     def send(cls, user: dict, channel: str, message: str, pid: str = DEFAULT_PROJECT) -> dict:
@@ -33,8 +49,12 @@ class ChatStore:
         with DB_LOCK:
             conn = db.connect()
             try:
-                conn.execute("INSERT INTO TB_WBS_CHAT (MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, CREATED_AT, PROJECT_ID) "
-                             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (msg_id, channel, user["name"], user["empNo"], user["role"], message, created, pid))
+                conn.execute(
+                    "INSERT INTO TB_WBS_CHAT (MSG_ID, CHANNEL, SENDER_NAME, SENDER_EMP_NO, USER_ROLE, MESSAGE, "
+                    "CREATED_AT, PROJECT_ID) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (msg_id, channel, user["name"], user["empNo"], user["role"], message, created, pid),
+                )
                 conn.commit()
             finally:
                 conn.close()

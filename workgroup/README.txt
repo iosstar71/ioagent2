@@ -1,5 +1,5 @@
 ================================================================================
-PM Hub — IOSTAR-PM Workgroup v0.10.1 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
+PM Hub — IOSTAR-PM Workgroup v0.10.2 (사내망 서버 판 · SQLite DB · 서브시스템 체크아웃)
    - 브랜드: IOSTAR-PM · 판: SimpleL (DB · 서버 없음) / Workgroup (서버 DB, 이 판) / Enterprise (전사)
    - 사내 표시 이름: PM Hub · 브랜치: iostar-pm-standalone (SimpleL 과 한 코드 · 같은 버전 번호, 변경 내역은 RELEASE_NOTES.md)
    - 화면 언어: 한국어 / English (멤버마다 기억)
@@ -581,7 +581,7 @@ PM Hub — IOSTAR-PM Workgroup v0.10.1 (사내망 서버 판 · SQLite DB · 서
    - 서버: HEAD 요청도 GET 과 같은 파일 차단·보안 헤더 적용
    - 머리글 버전 표시를 app.ini 버전으로 자동 표시
    - 자동 테스트 보강: app.ini 반영, 첫 화면 한국어, 공용 파일 확인, 자동저장 대기 시간 안정화
-5. G 버전 분기: 이 버전에서 G 버전 개발 브랜치를 만들었습니다. (B2 화면 개편안: docs/UI_Proposal_B2_G_v1.0.html)
+5. G 버전 분기: 이 버전에서 G 버전 개발 브랜치를 만들었습니다.
 
 ■ [ver1.0.10 개선 내역] — 보안 강화 · 여러 프로젝트 · Windows 패키지
 1. 비밀번호 보안
@@ -645,9 +645,9 @@ PM Hub — IOSTAR-PM Workgroup v0.10.1 (사내망 서버 판 · SQLite DB · 서
    - 일정 막대 3개(계단식 공정) + 기준일 점선 + 마일스톤 마름모로 자체 제작한 기하 도형, 외부 이미지·폰트·상표 미사용
 3. 명령 창(콘솔) 출력 영어화: run_server.bat / run_tests.bat / build_standalone.bat 와 서버 시작·로그 문구,
    빌드 도구, 자동 테스트 결과 문구를 언어 설정과 관계없이 영어로 표시
-4. UI 개편 제안서: docs/UI_Redesign_Proposal_v1.0.9.html (구현 방안 · 보안 · 라이선스 · 기능 대체안)
-5. UI 절충안 · 글로벌판 계획: docs/UI_Compromise_Proposal_G_v1.0.html
-   + 개선안 B2: docs/UI_Proposal_B2_G_v1.0.html (위쪽 메뉴 스크롤 없는 2단 메뉴, 왼쪽 메뉴는 선택 설정, 기본 언어 한국어, v1.2.0 공용 배치 파일 계획)
+4. UI 개편 제안서 작성 (구현 방안 · 보안 · 라이선스 · 기능 대체안)
+5. UI 절충안 · 글로벌판 계획 작성
+   + 개선안 B2 (위쪽 메뉴 스크롤 없는 2단 메뉴, 왼쪽 메뉴는 선택 설정, 기본 언어 한국어, v1.2.0 공용 배치 파일 계획)
    (원본 + 개편안 A 절충 B안, 기본 테마 3종 Navy/Teal/Graphite 미리보기, G v1.0 별도 패키징·판매 준비 항목)
 
 ■ [ver1.0.8 개선 내역]

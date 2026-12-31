@@ -25,9 +25,15 @@ def first_line(fn, path):
     doc = (inspect.getdoc(fn) or "").split("\n")[0].strip()
     if doc:
         return doc
-    for line in (inspect.getdoc(sys.modules[fn.__module__]) or "").split("\n"):   # 모듈 머리 설명의 "POST /api/... 설명" 줄
+    lines = (inspect.getdoc(sys.modules[fn.__module__]) or "").split("\n")
+    for i, line in enumerate(lines):   # 모듈 머리 설명의 "POST /api/... 설명" 줄 (더 들여 쓴 다음 줄은 이어진 설명)
         if path in line:
-            return line.split(path, 1)[1].strip(" :—-")
+            depth, text = len(line) - len(line.lstrip()), [line.split(path, 1)[1].strip(" :—-")]
+            for more in lines[i + 1:]:
+                if not more.strip() or len(more) - len(more.lstrip()) <= depth:
+                    break
+                text.append(more.strip())
+            return " ".join(text)
     return ""
 
 

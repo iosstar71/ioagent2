@@ -30,7 +30,9 @@ def list_log_files(kind: str = "server") -> list:
     if not folder.exists():
         return []
     keyed = [(config.SHARED.file_key(p.name), p) for p in folder.glob(f"{kind}_*.log")]
-    return [p for key, p in sorted(((k, p) for k, p in keyed if k and k[0] == kind), key=lambda x: x[0][1:], reverse=True)]
+    return [
+        p for key, p in sorted(((k, p) for k, p in keyed if k and k[0] == kind), key=lambda x: x[0][1:], reverse=True)
+    ]
 
 
 def line_level(line: str) -> str:
@@ -59,7 +61,9 @@ def _lines_from_end(path: Path) -> Iterator[str]:
             yield rest.decode("utf-8", errors="replace").rstrip("\r")
 
 
-def read_last_lines(path: Path, line_count: int, contains: str = "", problems_only: bool = False, min_level: str = "") -> list:
+def read_last_lines(
+    path: Path, line_count: int, contains: str = "", problems_only: bool = False, min_level: str = ""
+) -> list:
     """파일 끝에서 line_count 줄 (거른 뒤 기준, 오래된 줄이 위). problems_only = WARN 이상, min_level 로 수준을 직접 정함"""
     keyword = contains.strip().lower()
     level = min_level or ("WARN" if problems_only else "")

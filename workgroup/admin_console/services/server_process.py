@@ -40,8 +40,8 @@ def _process_mark(process_id: int) -> str:
     """그 프로세스가 시작한 때 (같은 번호를 나중에 받은 다른 프로그램과 가르는 표시). 없는 프로세스 · 알 수 없으면 ''"""
     try:
         if os.name == "nt":
-            import ctypes
-            from ctypes import wintypes
+            import ctypes  # Windows 에만 있는 기능이라 그 자리에서만 부름
+            from ctypes import wintypes  # 위와 같음
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.OpenProcess.restype = wintypes.HANDLE
             handle = kernel.OpenProcess(0x1000, False, process_id)   # PROCESS_QUERY_LIMITED_INFORMATION
@@ -51,7 +51,12 @@ def _process_mark(process_id: int) -> str:
             ok = kernel.GetProcessTimes(wintypes.HANDLE(handle), *[ctypes.byref(t) for t in times])
             kernel.CloseHandle(wintypes.HANDLE(handle))
             return f"{times[0].dwHighDateTime}.{times[0].dwLowDateTime}" if ok else ""
-        out = subprocess.run(["ps", "-o", "lstart=", "-p", str(process_id)], capture_output=True, text=True, env={**os.environ, "LC_ALL": "C"})
+        out = subprocess.run(
+            ["ps", "-o", "lstart=", "-p", str(process_id)],
+            capture_output=True,
+            text=True,
+            env={**os.environ, "LC_ALL": "C"},
+        )
         return "_".join(out.stdout.split())
     except OSError:
         return ""
@@ -108,9 +113,13 @@ def start_server(api: ServerApi) -> str:
         if os.name == "nt":
             # 관리 화면을 닫아도 서버가 함께 꺼지지 않게 + 검은 창을 띄우지 않음
             flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.DETACHED_PROCESS | subprocess.CREATE_NO_WINDOW
-            process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, creationflags=flags, stdout=out, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(
+                command, cwd=config.PROGRAM_DIR, creationflags=flags, stdout=out, stderr=subprocess.STDOUT
+            )
         else:
-            process = subprocess.Popen(command, cwd=config.PROGRAM_DIR, start_new_session=True, stdout=out, stderr=subprocess.STDOUT)
+            process = subprocess.Popen(
+                command, cwd=config.PROGRAM_DIR, start_new_session=True, stdout=out, stderr=subprocess.STDOUT
+            )
     _started[process.pid] = process
     config.SERVER_PID_FILE.write_text(f"{process.pid} {_process_mark(process.pid)}")
     for _ in range(config.SERVER_START_WAIT_SECONDS * 2):

@@ -151,7 +151,17 @@ def command_users(args: argparse.Namespace) -> None:
                  projects=", ".join(f"{pid}({config.PROJECT_ROLE_LABELS.get(r.get('role'), r.get('role'))})"
                                     for pid, r in (u.get("projectRoles") or {}).items()))
             for u in data.get("users", [])]
-    print_table(rows, [("멤버 ID", "empNo"), ("이름", "name"), ("소속", "dept"), ("관리자", "admin"), ("초기 암호", "initial"), ("프로젝트", "projects")])
+    print_table(
+        rows,
+        [
+            ("멤버 ID", "empNo"),
+            ("이름", "name"),
+            ("소속", "dept"),
+            ("관리자", "admin"),
+            ("초기 암호", "initial"),
+            ("프로젝트", "projects"),
+        ],
+    )
 
 
 def command_backup(args: argparse.Namespace) -> None:
@@ -167,19 +177,34 @@ def command_backup(args: argparse.Namespace) -> None:
         return
     data = api.list_backups()
     print(f"백업 폴더: {data.get('folder', '')}")
-    print_table(data.get("backups", []), [("파일", "name"), ("종류", "kind"), ("만든 때", "createdAt"), ("만든 사람", "createdBy"), ("크기", "size")])
+    print_table(
+        data.get("backups", []),
+        [("파일", "name"), ("종류", "kind"), ("만든 때", "createdAt"), ("만든 사람", "createdBy"), ("크기", "size")],
+    )
 
 
 def command_audit(args: argparse.Namespace) -> None:
     result = logged_in_api(args).audit_log(args.date_from, args.date_to, args.emp, args.kind)
-    print_table(result.get("rows", []), [("시각", "at"), ("멤버", "emp"), ("프로젝트", "project"), ("종류", "kindName"), ("대상", "target"), ("내용", "detail")])
-
+    print_table(
+        result.get("rows", []),
+        [
+            ("시각", "at"),
+            ("멤버", "emp"),
+            ("프로젝트", "project"),
+            ("종류", "kindName"),
+            ("대상", "target"),
+            ("내용", "detail"),
+        ],
+    )
 
 
 # ── 명령 정의 ───────────────────────────────────────────────────
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description=config.PROGRAM_TITLE + " (명령줄)",
-                                     formatter_class=argparse.RawDescriptionHelpFormatter, epilog="사용 예" + __doc__.split("사용 예", 1)[1].split("새 명령")[0])
+    parser = argparse.ArgumentParser(
+        description=config.PROGRAM_TITLE + " (명령줄)",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="사용 예" + __doc__.split("사용 예", 1)[1].split("새 명령")[0],
+    )
     commands = parser.add_subparsers(dest="command", required=True, metavar="명령")
 
     def add(name: str, function: Callable, help_text: str, needs_login: bool = False) -> argparse.ArgumentParser:
@@ -195,8 +220,12 @@ def build_parser() -> argparse.ArgumentParser:
     add("stop", command_stop, "서버 중지")
     add("restart", command_restart, "서버 다시 시작")
     logs = add("logs", command_logs, "서버 로그 끝부분")
-    logs.add_argument("--lines", type=int, default=config.LOG_LINES_DEFAULT, help=f"보여 줄 줄 수 (기본 {config.LOG_LINES_DEFAULT})")
-    logs.add_argument("--kind", choices=["server", "access"], default="server", help="server 서버 기록 (기본) · access 요청 한 줄씩")
+    logs.add_argument(
+        "--lines", type=int, default=config.LOG_LINES_DEFAULT, help=f"보여 줄 줄 수 (기본 {config.LOG_LINES_DEFAULT})"
+    )
+    logs.add_argument(
+        "--kind", choices=["server", "access"], default="server", help="server 서버 기록 (기본) · access 요청 한 줄씩"
+    )
     logs.add_argument("--file", default="", metavar="파일", help="로그 폴더 안의 파일 이름 (비우면 가장 최근 파일)")
     logs.add_argument("--grep", default="", help="이 글자가 있는 줄만")
     logs.add_argument("--level", choices=list(log_files.LEVELS), default="", help="이 수준 이상만 (예: WARN · ERROR)")

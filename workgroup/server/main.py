@@ -10,19 +10,31 @@ import ssl
 import sys
 import threading
 import time
+import traceback
 from http.server import ThreadingHTTPServer
 from typing import Any, NoReturn
 
 from .user_store import UserStore
 from .schema import SchemaStore
 from . import settings
-from .settings import APP_CONFIG, APP_NAME, BASE_DIR, config_on, DATA_DIR, EXTRA_ALLOWED_ORIGINS, FILE_MAX_BYTES, UPLOAD_DIR, WEB_DIR
+from .settings import (
+    APP_CONFIG,
+    APP_NAME,
+    BASE_DIR,
+    config_on,
+    DATA_DIR,
+    EXTRA_ALLOWED_ORIGINS,
+    FILE_MAX_BYTES,
+    UPLOAD_DIR,
+    WEB_DIR,
+)
 from . import common
 from .admin_shared import STOP_FILE_NAME
 from .logger import cleanup as cleanup_logs, close_all as close_logs, write_server_log
 from . import backup, user_admin
 from .files import FileStore
 from .handler import WbsHttpHandler
+from .permission import is_sys_admin
 
 
 class WbsServer(ThreadingHTTPServer):
@@ -34,7 +46,6 @@ class WbsServer(ThreadingHTTPServer):
 
     def handle_error(self, request: Any, client_address: Any) -> None:
         """요청 하나에서 난 오류로 서버가 멈추지 않게: 연결 끊김은 한 줄, 그 밖의 오류는 콘솔에 한 줄 · 로그 파일에 원인 전체"""
-        import traceback
         etype, e = sys.exc_info()[:2]
         if etype and issubclass(etype, (BrokenPipeError, ConnectionAbortedError, ConnectionResetError, TimeoutError)):
             write_server_log(f"[NET] Connection closed by client {client_address[0]} ({etype.__name__})")
@@ -85,9 +96,15 @@ def _bind(host: str, port: int) -> WbsServer:
         return WbsServer((host, port), WbsHttpHandler)
     except OSError as e:
         if e.errno in (errno.EADDRINUSE, 10048):
-            _fail(f"[ERROR] Port {port} is already in use - another server (or program) is running on it. Stop it, or change [server] port in conf/app.ini.")
+            _fail(
+                f"[ERROR] Port {port} is already in use - another server (or program) is running on it. Stop it, or "
+                "change [server] port in conf/app.ini."
+            )
         if e.errno in (errno.EACCES, 10013):
-            _fail(f"[ERROR] No permission to open port {port} on {host} - use a port above 1024 or ask the PC administrator.")
+            _fail(
+                f"[ERROR] No permission to open port {port} on {host} - use a port above 1024 or ask the PC "
+                "administrator."
+            )
         _fail(f"[ERROR] Cannot open {host}:{port}: {e}")
 
 
@@ -120,12 +137,17 @@ def _stop_on_signal(server: WbsServer) -> None:
 
 def _banner(scheme: str, port: int) -> None:
     """시작 안내: 창에는 표, 로그 파일에는 한 줄. 초기 암호(1234)는 아직 그 암호인 관리자 계정이 있을 때만 알림"""
-    from .permission import is_sys_admin
     default = [u.get("empNo") for u in UserStore.get_users() if is_sys_admin(u) and not u.get("pwdHash")]
     tls = "ON (TLS 1.2+)" if settings.TLS_ACTIVE else "OFF - use --cert/--key to enable HTTPS"
-    write_server_log(f"[START] Listening on {scheme}://<server-ip>:{port} (TLS {'ON' if settings.TLS_ACTIVE else 'OFF'}, DB {settings.DB_PATH.name}, web {WEB_DIR})")
+    write_server_log(
+        f"[START] Listening on {scheme}://<server-ip>:{port} (TLS {'ON' if settings.TLS_ACTIVE else 'OFF'}, DB "
+        f"{settings.DB_PATH.name}, web {WEB_DIR})"
+    )
     if default:
-        write_server_log(f"[SECURITY WARNING] Administrator account(s) still on the initial password 1234: {', '.join(default)} - change it after the first login.")
+        write_server_log(
+            f"[SECURITY WARNING] Administrator account(s) still on the initial password 1234: {', '.join(default)} - "
+            "change it after the first login."
+        )
     if settings.LOG_SILENT_MODE:
         return
     rows = [f"  * Browser URL        : {scheme}://127.0.0.1:{port}  (LAN: {scheme}://<server-ip>:{port})",
@@ -137,29 +159,50 @@ def _banner(scheme: str, port: int) -> None:
     if default:
         rows.append(f"  * Initial password   : {', '.join(default)} / 1234  (change it after the first login)")
     line = "=" * 76
-    print("\n".join([line, f"[{APP_NAME}] Multi-user DB server started (login authentication required)"] + rows + [line]), flush=True)
+    print(
+        "\n".join([line, f"[{APP_NAME}] Multi-user DB server started (login authentication required)"] + rows + [line]),
+        flush=True,
+    )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=f"{APP_NAME} Secure Multi-User DB Server")
     cfg = APP_CONFIG
-    parser.add_argument("--port", type=int, default=int(cfg["port"]), help="HTTP Server Port (default: app.ini [server] port)")
+    parser.add_argument(
+        "--port", type=int, default=int(cfg["port"]), help="HTTP Server Port (default: app.ini [server] port)"
+    )
     parser.add_argument("--host", type=str, default=cfg["host"], help="Bind address (default: app.ini)")
-    parser.add_argument("--db", type=str, default=cfg["db_file"], help="SQLite DB file name inside ./data (default: app.ini)")
-    parser.add_argument("--log-dir", type=str, default=cfg["log_dir"], help="Directory for daily log files (default: app.ini)")
-    parser.add_argument("--log-date", action="store_true", help="Kept for old shortcuts: log files are always written (logs/server_YYYYMMDD.log, access_YYYYMMDD.log)")
+    parser.add_argument(
+        "--db", type=str, default=cfg["db_file"], help="SQLite DB file name inside ./data (default: app.ini)"
+    )
+    parser.add_argument(
+        "--log-dir", type=str, default=cfg["log_dir"], help="Directory for daily log files (default: app.ini)"
+    )
+    parser.add_argument(
+        "--log-date",
+        action="store_true",
+        help="Kept for old shortcuts: log files are always written (logs/server_YYYYMMDD.log, access_YYYYMMDD.log)",
+    )
     parser.add_argument("--silent", action="store_true", help="Suppress console log (file only)")
     parser.add_argument("--no-console", action="store_true", help="Alias for --silent")
-    parser.add_argument("--cert", type=str, default="", help="HTTPS certificate file (PEM). Default: app.ini cert_file if it exists")
-    parser.add_argument("--key", type=str, default="", help="HTTPS private key file (PEM). Default: app.ini key_file if it exists")
+    parser.add_argument(
+        "--cert", type=str, default="", help="HTTPS certificate file (PEM). Default: app.ini cert_file if it exists"
+    )
+    parser.add_argument(
+        "--key", type=str, default="", help="HTTPS private key file (PEM). Default: app.ini key_file if it exists"
+    )
     parser.add_argument("--no-tls", action="store_true", help="Start with HTTP even if certificate files exist")
-    parser.add_argument("--allow-origin", action="append", default=[], help="Extra origin allowed to call the API (repeatable)")
+    parser.add_argument(
+        "--allow-origin", action="append", default=[], help="Extra origin allowed to call the API (repeatable)"
+    )
     parser.add_argument("--pbkdf2-iterations", type=int, default=settings.PBKDF2_ITERATIONS, help=argparse.SUPPRESS)
     args = parser.parse_args()
     settings.PBKDF2_ITERATIONS = max(1000, int(args.pbkdf2_iterations))
     EXTRA_ALLOWED_ORIGINS.update(o.rstrip("/") for o in args.allow_origin if o)
     settings.LOG_SILENT_MODE = args.silent or args.no_console
-    settings.LOG_DIR = BASE_DIR / args.log_dir if not pathlib.Path(args.log_dir).is_absolute() else pathlib.Path(args.log_dir)
+    settings.LOG_DIR = (
+        BASE_DIR / args.log_dir if not pathlib.Path(args.log_dir).is_absolute() else pathlib.Path(args.log_dir)
+    )
 
     db_name = pathlib.Path(args.db).name
     if not db_name.lower().endswith((".db", ".sqlite", ".sqlite3")):
@@ -167,13 +210,25 @@ def main() -> None:
     settings.DB_PATH = DATA_DIR / db_name
 
     removed = cleanup_logs()
-    write_server_log(f"[START] {APP_NAME} server starting on {args.host}:{args.port} (log dir {settings.LOG_DIR}{f', removed {removed} old log file(s)' if removed else ''})")
-    if common.TZ_WARNING:
-        write_server_log(common.TZ_WARNING, level="WARN")
+    write_server_log(
+        f"[START] {APP_NAME} server starting on {args.host}:{args.port} (log dir "
+        f"{settings.LOG_DIR}{f', removed {removed} old log file(s)' if removed else ''})"
+    )
+    if common.tz_unknown():
+        write_server_log(
+            f"[WARN] app.ini timezone '{common.tz_name()}' unknown on this PC (install tzdata or use +09:00 form) - "
+            "using server PC time",
+            level="WARN",
+        )
     server = _bind(args.host, args.port)
     scheme = "http"
     resolve = lambda v: pathlib.Path(v) if pathlib.Path(v).is_absolute() else BASE_DIR / v  # noqa: E731
-    if not (args.cert or args.key) and not args.no_tls and resolve(cfg["cert_file"]).exists() and resolve(cfg["key_file"]).exists():
+    if (
+        not (args.cert or args.key)
+        and not args.no_tls
+        and resolve(cfg["cert_file"]).exists()
+        and resolve(cfg["key_file"]).exists()
+    ):
         args.cert, args.key = cfg["cert_file"], cfg["key_file"]  # 인증서가 있으면 자동 HTTPS
     if (args.cert or args.key) and not args.no_tls:
         cert, key = resolve(args.cert), resolve(args.key)
@@ -192,7 +247,10 @@ def main() -> None:
     user_admin.ensure_second_admin()
     # 멤버 선택 화면의 [암호 초기화](본인 확인 없이 1234 로)가 켜져 있으면 운영 서버에서는 위험하므로 알림
     if config_on("self_password_reset"):
-        write_server_log("[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 on the login screen. Set it to 0 on a production server.")
+        write_server_log(
+            "[SECURITY WARNING] conf/app.ini [security] self_password_reset=1 - anyone can reset a password to 1234 "
+            "on the login screen. Set it to 0 on a production server."
+        )
     backup.start_auto()
     _watch_stop(server)
     _stop_on_signal(server)

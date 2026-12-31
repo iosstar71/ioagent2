@@ -31,7 +31,12 @@ def write(key: str, value: Any) -> None:
     with DB_LOCK:
         conn = db.connect()
         try:
-            db.upsert(conn.cursor(), "TB_META", {"META_KEY": key, "META_VALUE": json.dumps(value, ensure_ascii=False)}, ["META_KEY"])
+            db.upsert(
+                conn.cursor(),
+                "TB_META",
+                {"META_KEY": key, "META_VALUE": json.dumps(value, ensure_ascii=False)},
+                ["META_KEY"],
+            )
             conn.commit()
         finally:
             conn.close()

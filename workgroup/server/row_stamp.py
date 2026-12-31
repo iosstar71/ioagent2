@@ -38,7 +38,12 @@ def _prev_row(rows: Any, stored: Any) -> Callable:
 
 
 AUTO_LINK_KEYS = {"reqUid", "predUids", "taskUids", "sourceUid"}   # 프로그램이 채우는 연결 키 (화면 ServerRules.AUTO)
-LINKS = {"wbsData": ("pred", "predUids"), "dependencyData": ("tasks", "taskUids"), "communicationsData": ("taskId", "taskUids")}   # Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
+# Task 를 번호로 적는 칸 · 그 고유 키 (화면 ServerRules.LINKS)
+LINKS = {
+    "wbsData": ("pred", "predUids"),
+    "dependencyData": ("tasks", "taskUids"),
+    "communicationsData": ("taskId", "taskUids"),
+}
 
 
 def _same_link(left: Any, right: Any, link: tuple | None) -> bool:
@@ -70,7 +75,11 @@ def _stamp_row(key: str, user: dict, row: dict, prev: Any, skip: set, link: tupl
     if key == "wbsData" and prev is not None and any(row.get(f) != prev.get(f) for f in ACTUAL_FIELDS):
         row["aBy"], row["aAt"] = name, now_str()
     # 최종 수정한 사람 · 시각 — 누가 고치든 (화면의 값보다 서버 값이 우선)
-    if key in STAMP_KEYS and (prev is None or any(row.get(f) != prev.get(f) for f in set(row) | set(prev) if not str(f).startswith("_") and f not in skip) or not _same_link(row, prev, link)):
+    if key in STAMP_KEYS and (
+        prev is None
+        or any(row.get(f) != prev.get(f) for f in set(row) | set(prev) if not str(f).startswith("_") and f not in skip)
+        or not _same_link(row, prev, link)
+    ):
         row["_upd"], row["_updBy"] = now_str(), name or user["empNo"]
         return
     for f in ("_upd", "_updBy") if prev is not None else ():
@@ -88,7 +97,13 @@ def self_stamp(key: str, user: dict, incoming: Any, stored: Any) -> Any:
     rows = incoming if isinstance(incoming, list) else [incoming]
     prev_of = _prev_row(rows, stored if isinstance(stored, list) else [stored] if isinstance(stored, dict) else [])
     link = LINKS.get(key)
-    skip = set(DATASETS[key].get("volatile") or []) | AUTO_LINK_KEYS | ({"id"} if key == "wbsData" else set()) | ({link[0]} if link else set())   # 계산 값 · 연결 키 · 다시 매긴 WBS 번호는 고친 것이 아님
+    # 계산 값 · 연결 키 · 다시 매긴 WBS 번호는 고친 것이 아님
+    skip = (
+        set(DATASETS[key].get("volatile") or [])
+        | AUTO_LINK_KEYS
+        | ({"id"} if key == "wbsData" else set())
+        | ({link[0]} if link else set())
+    )
     for row in rows:
         if isinstance(row, dict):
             _stamp_row(key, user, row, prev_of(row), skip, link)

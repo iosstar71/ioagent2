@@ -79,15 +79,15 @@ var ServerRules = {
 
   clampProgress(key, value) {
     if (key !== "wbsData" || !Array.isArray(value)) return value;
+    const finite = x => { const v = parseFloat(x); return Number.isFinite(v) ? v : 0; };   // 끝없는 값은 JSON 에 담기지 않음 (저장하면 빈 값이 됨)
     value.forEach(t => {
       if (!t || typeof t !== "object") return;
       ["aProg", "pProg"].forEach(f => {
         if (!(f in t)) return;
-        const v = parseFloat(t[f]) || 0;
-        t[f] = Math.min(100, Math.max(0, v));
+        t[f] = Math.min(100, Math.max(0, finite(t[f])));
       });
       // 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
-      if ("weight" in t && t.weight !== "" && t.weight !== null && t.weight !== undefined) t.weight = Math.max(0, parseFloat(t.weight) || 0);
+      if ("weight" in t && t.weight !== "" && t.weight !== null && t.weight !== undefined) t.weight = Math.max(0, finite(t.weight));
     });
     return value;
   },

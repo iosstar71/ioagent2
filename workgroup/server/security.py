@@ -17,8 +17,28 @@ def hash_password(plain: str) -> str:
 
 DEFAULT_PWD_HASH = hash_password("1234")
 # 서버는 암호 원문을 받지 않음 — 길이 · 조합은 화면이 막고, 서버는 자주 쓰는 약한 암호만 막음 (API 를 직접 부르는 경우)
-WEAK_PWD_HASHES = {hash_password(p) for p in ("1", "1234", "1111", "0000", "12345678", "123456789", "11111111", "00000000", "password", "password1",
-                                              "qwer1234", "admin1234", "abcd1234", "qwerty", "1q2w3e4r", "a1234567", "test1234")}
+WEAK_PWD_HASHES = {
+    hash_password(p)
+    for p in (
+        "1",
+        "1234",
+        "1111",
+        "0000",
+        "12345678",
+        "123456789",
+        "11111111",
+        "00000000",
+        "password",
+        "password1",
+        "qwer1234",
+        "admin1234",
+        "abcd1234",
+        "qwerty",
+        "1q2w3e4r",
+        "a1234567",
+        "test1234",
+    )
+}
 
 
 def weak_pwd(client_hash: str) -> bool:

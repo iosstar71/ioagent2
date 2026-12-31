@@ -18,6 +18,7 @@ import time
 from typing import Any, TYPE_CHECKING
 
 from . import approvals, db, settings, sso
+from .permission import is_sys_admin
 from .common import AuthError, MANAGER_ROLES, now_dt, now_str
 from .logger import write_server_log
 
@@ -70,11 +71,25 @@ def write(kind: str, emp: str = "", ip: str = "", pid: str = "", target: str = "
         with _LOCK:
             conn = _connect()
             try:
-                conn.execute("INSERT INTO TB_AUDIT_LOG (LOGGED_AT, EMP_NO, IP, PROJECT_ID, KIND, TARGET, DETAIL) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                             (now_str(), str(emp or "")[:60], str(ip or "")[:60], str(pid or "")[:40], kind, str(target or "")[:300], str(detail or "")[:2000]))
+                conn.execute(
+                    "INSERT INTO TB_AUDIT_LOG (LOGGED_AT, EMP_NO, IP, PROJECT_ID, KIND, TARGET, DETAIL) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        now_str(),
+                        str(emp or "")[:60],
+                        str(ip or "")[:60],
+                        str(pid or "")[:40],
+                        kind,
+                        str(target or "")[:300],
+                        str(detail or "")[:2000],
+                    ),
+                )
                 if time.time() - _last_purge[0] > 3600:
                     _last_purge[0] = time.time()
-                    conn.execute("DELETE FROM TB_AUDIT_LOG WHERE LOGGED_AT < ?", ((now_dt() - datetime.timedelta(days=keep_days())).strftime("%Y-%m-%d %H:%M:%S"),))
+                    conn.execute(
+                        "DELETE FROM TB_AUDIT_LOG WHERE LOGGED_AT < ?",
+                        ((now_dt() - datetime.timedelta(days=keep_days())).strftime("%Y-%m-%d %H:%M:%S"),),
+                    )
                 conn.commit()
             finally:
                 conn.close()
@@ -82,12 +97,23 @@ def write(kind: str, emp: str = "", ip: str = "", pid: str = "", target: str = "
         write_server_log(f"[AUDIT] write failed ({kind} {target}): {e}", level="ERROR")
 
 
-def by(handler: WbsHttpHandler, info: dict, kind: str, target: str = "", detail: str = "", pid: str | None = None) -> None:
+def by(
+    handler: WbsHttpHandler, info: dict, kind: str, target: str = "", detail: str = "", pid: str | None = None
+) -> None:
     """요청한 사람 · IP 로 기록"""
-    write(kind, (info or {}).get("empNo", ""), ip_of(handler), pid if pid is not None else (info or {}).get("projectId", ""), target, detail)
+    write(
+        kind,
+        (info or {}).get("empNo", ""),
+        ip_of(handler),
+        pid if pid is not None else (info or {}).get("projectId", ""),
+        target,
+        detail,
+    )
 
 
-def query(pid: str | None = None, date_from: str = "", date_to: str = "", emp: str = "", kind: str = "", common: bool = False) -> list:
+def query(
+    pid: str | None = None, date_from: str = "", date_to: str = "", emp: str = "", kind: str = "", common: bool = False
+) -> list:
     """pid 를 주면 그 프로젝트 기록만 — common(관리자)이면 프로젝트가 없는 기록(계정 · 서버 설정 · 로그인 실패)도 함께"""
     args: list = []
     sql = "SELECT LOGGED_AT, EMP_NO, IP, PROJECT_ID, KIND, TARGET, DETAIL FROM TB_AUDIT_LOG WHERE 1=1"
@@ -114,7 +140,19 @@ def query(pid: str | None = None, date_from: str = "", date_to: str = "", emp: s
             rows = conn.execute(sql, args).fetchall()
         finally:
             conn.close()
-    return [{"at": r[0], "emp": r[1], "ip": r[2], "project": r[3], "kind": r[4], "kindName": KINDS.get(r[4], r[4]), "target": r[5], "detail": r[6]} for r in rows]
+    return [
+        {
+            "at": r[0],
+            "emp": r[1],
+            "ip": r[2],
+            "project": r[3],
+            "kind": r[4],
+            "kindName": KINDS.get(r[4], r[4]),
+            "target": r[5],
+            "detail": r[6],
+        }
+        for r in rows
+    ]
 
 
 # ---- 자료 저장 때 서버가 비교해서 찾는 일 (Store.save 가 부름) ----
@@ -159,7 +197,11 @@ def _config_events(before: Any, after: dict) -> list:
     """승인 방식 · 기준선"""
     before = before if isinstance(before, dict) else None
     was, now = approvals.mode(before) if before is not None else None, approvals.mode(after)
-    out = [("SETTING", "승인 방식", f"{APPROVAL_MODES.get(was, was)} → {APPROVAL_MODES.get(now, now)}")] if was and was != now else []
+    out = (
+        [("SETTING", "승인 방식", f"{APPROVAL_MODES.get(was, was)} → {APPROVAL_MODES.get(now, now)}")]
+        if was and was != now
+        else []
+    )
     return out + _baseline_events((before or {}).get("baselines"), after.get("baselines"))
 
 
@@ -236,7 +278,7 @@ def api_list(handler: WbsHttpHandler, req: dict) -> None:
     info = handler.require_user(req=req)
     if info["role"] not in MANAGER_ROLES:
         raise AuthError("감사 로그는 Admin · PM 만 볼 수 있습니다.", 403)
-    admin = info.get("baseRole") == "SYS_ADMIN"
+    admin = is_sys_admin(info)
     pid = None if (admin and req.get("allProjects")) else info["projectId"]
     kind = req.get("kind") or ""
     rows = query(pid, req.get("from") or "", req.get("to") or "", req.get("emp") or "", kind, common=admin)
@@ -245,7 +287,15 @@ def api_list(handler: WbsHttpHandler, req: dict) -> None:
 
 
 
-DOWNLOAD_NAMES = {"excel": "엑셀", "word": "워드", "ppt": "PPT", "json": "JSON 백업", "merge": "파일 Merge", "csv": "감사 로그 CSV", "file": "파일"}
+DOWNLOAD_NAMES = {
+    "excel": "엑셀",
+    "word": "워드",
+    "ppt": "PPT",
+    "json": "JSON 백업",
+    "merge": "파일 Merge",
+    "csv": "감사 로그 CSV",
+    "file": "파일",
+}
 
 
 def api_download(handler: WbsHttpHandler, req: dict) -> None:

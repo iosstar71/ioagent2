@@ -86,7 +86,9 @@ def write_ini_values(path: Path, changes: dict) -> list:
                 lines[index] = f"{key}={new_value}"
                 changed.append((section, key))
     # 파일에 없던 키: 뒤쪽 구역부터 넣어야 앞쪽 줄 번호가 밀리지 않음
-    for (section_name, key), value in sorted(remaining.items(), key=lambda item: -section_last_line.get(item[0][0], len(lines))):
+    for (section_name, key), value in sorted(
+        remaining.items(), key=lambda item: -section_last_line.get(item[0][0], len(lines))
+    ):
         insert_at = section_last_line.get(section_name)
         if insert_at is None:
             lines += ["", f"[{section_name}]", f"{key}={value}"]

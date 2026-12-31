@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import re
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from .settings import APP_CONFIG, DEFAULT_PROJECT, GLOBAL_KEYS, shared_json
 
@@ -56,14 +57,33 @@ class AuthError(Exception):
 # 프로젝트 시간대 (app.ini [app] timezone) — 서버 PC 가 어느 나라에 있든 기록 시각은 이 시간대 하나로.
 #  "Asia/Seoul" 같은 이름 또는 "+09:00" 같은 UTC 차이. 비우면 서버 PC 의 시간.
 #  Windows 의 파이썬에는 시간대 자료(tzdata)가 없을 수 있어, 서머타임 없는 흔한 시간대는 UTC 차이로 바꿔 씀
-FIXED_ZONES = {"Asia/Seoul": 540, "Asia/Tokyo": 540, "Asia/Shanghai": 480, "Asia/Hong_Kong": 480, "Asia/Taipei": 480,
-               "Asia/Singapore": 480, "Asia/Manila": 480, "Asia/Kuala_Lumpur": 480, "Asia/Ho_Chi_Minh": 420, "Asia/Bangkok": 420,
-               "Asia/Jakarta": 420, "Asia/Kolkata": 330, "Asia/Dubai": 240, "UTC": 0, "Etc/UTC": 0}
+FIXED_ZONES = {
+    "Asia/Seoul": 540,
+    "Asia/Tokyo": 540,
+    "Asia/Shanghai": 480,
+    "Asia/Hong_Kong": 480,
+    "Asia/Taipei": 480,
+    "Asia/Singapore": 480,
+    "Asia/Manila": 480,
+    "Asia/Kuala_Lumpur": 480,
+    "Asia/Ho_Chi_Minh": 420,
+    "Asia/Bangkok": 420,
+    "Asia/Jakarta": 420,
+    "Asia/Kolkata": 330,
+    "Asia/Dubai": 240,
+    "UTC": 0,
+    "Etc/UTC": 0,
+}
+
+
+def tz_name() -> str:
+    """app.ini 에 적은 시간대 (비었으면 서버 PC 시간)"""
+    return str(APP_CONFIG.get("timezone", "")).strip()
 
 
 def project_tz(name: str | None = None) -> datetime.tzinfo | None:
     """설정 값 → tzinfo (없거나 읽지 못하면 None = 서버 PC 시간)"""
-    v = str(APP_CONFIG.get("timezone", "") if name is None else name).strip()
+    v = tz_name() if name is None else name.strip()
     if not v:
         return None
     m = re.fullmatch(r"(?:UTC|GMT)?([+-])(\d{1,2}):?(\d{2})?", v)
@@ -71,18 +91,19 @@ def project_tz(name: str | None = None) -> datetime.tzinfo | None:
         mins = int(m.group(2)) * 60 + int(m.group(3) or 0)
         return datetime.timezone(datetime.timedelta(minutes=mins if m.group(1) == "+" else -mins), v)
     try:
-        from zoneinfo import ZoneInfo
         return ZoneInfo(v)
-    except (ImportError, KeyError, ValueError, OSError):   # 시간대 자료가 없는 PC · 없는 이름
+    except (KeyError, ValueError, OSError):   # 시간대 자료가 없는 PC · 없는 이름
         if v in FIXED_ZONES:
             return datetime.timezone(datetime.timedelta(minutes=FIXED_ZONES[v]), v)
-        global TZ_WARNING
-        TZ_WARNING = f"[WARN] app.ini timezone '{v}' unknown on this PC (install tzdata or use +09:00 form) - using server PC time"
         return None
 
 
-TZ_WARNING = ""   # 시간대를 읽지 못했을 때의 알림 — 로그 폴더가 정해진 뒤 서버가 기록 (main.py)
 TZ = project_tz()
+
+
+def tz_unknown() -> bool:
+    """적어 둔 시간대를 이 PC 에서 읽지 못했나 — 로그 폴더가 정해진 뒤 서버가 알림을 남김 (main.py)"""
+    return TZ is None and bool(tz_name())
 
 
 def now_dt() -> datetime.datetime:

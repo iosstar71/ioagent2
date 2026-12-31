@@ -30,8 +30,13 @@ _disk: dict = {"checked": 0.0, "warned": ""}   # 마지막으로 잰 시각 · �
 
 def _cfg() -> dict:
     lvl = str(settings.APP_CONFIG.get("log_level", "INFO")).strip().upper()
-    return {"keep_days": settings.config_int("log_keep_days", 30, 0, 1024 * 1024), "max_mb": settings.config_int("log_max_mb", 100, 0, 1024 * 1024), "min_free_mb": settings.config_int("log_min_free_mb", 1024, 0, 1024 * 1024),
-            "level": LEVELS.get(lvl, 20), "access": settings.config_on("access_log", True)}
+    return {
+        "keep_days": settings.config_int("log_keep_days", 30, 0, 1024 * 1024),
+        "max_mb": settings.config_int("log_max_mb", 100, 0, 1024 * 1024),
+        "min_free_mb": settings.config_int("log_min_free_mb", 1024, 0, 1024 * 1024),
+        "level": LEVELS.get(lvl, 20),
+        "access": settings.config_on("access_log", True),
+    }
 
 
 def _name(kind: str, day: str, part: int) -> str:

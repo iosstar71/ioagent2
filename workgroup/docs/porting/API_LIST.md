@@ -19,7 +19,7 @@
 | `/api/admin/users/delete` | POST (JSON) | `user_admin.api_delete` | {empNo} |
 | `/api/admin/users/list` | POST (JSON) | `user_admin.api_list` | 전체 사용자 + 프로젝트(서브시스템 목록) — 암호 정보는 내보내지 않음 |
 | `/api/admin/users/save` | POST (JSON) | `user_admin.api_save` | {empNo, name, dept, lang, sysAdmin, projectRoles:{프로젝트:{role, subsystem, dept}}, pwdReset, isNew} |
-| `/api/audit/download` | POST (JSON) | `audit.api_download` | {kind, target}         → 화면에서 만드는 파일(엑셀 · 워드 · PPT · JSON · CSV) 내려받기 허가 + 기록 |
+| `/api/audit/download` | POST (JSON) | `audit.api_download` | {kind, target}         → 화면에서 만드는 파일(엑셀 · 워드 · PPT · JSON · CSV) 내려받기 허가 + 기록 다운로드가 제한된 멤버는 403 DOWNLOAD_BLOCKED |
 | `/api/audit/event` | POST (JSON) | `audit.api_event` | {kind: MERGE, target, detail} → 화면에서만 알 수 있는 일(파일 Merge 반영) 기록 |
 | `/api/audit/list` | POST (JSON) | `audit.api_list` | {from, to, emp, kind}  → 기록 (Admin · 그 프로젝트 PM) |
 | `/api/auth/bootstrap` | POST (JSON) | `handler.api_bootstrap` | 로그인 화면용 기본 정보 (버전 · 프로젝트 이름 · 서브시스템 목록, 로그인 필요 없음) |

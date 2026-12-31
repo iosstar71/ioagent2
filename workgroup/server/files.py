@@ -24,7 +24,17 @@ from typing import Any
 from . import db
 from .common import MANAGER_ROLES, AuthError, now_dt, now_str
 from .logger import write_server_log
-from .permission import VIEW_KEYS, own_system, can_write, field_only, owns, require_active, row_filter, row_visible, sees_all
+from .permission import (
+    VIEW_KEYS,
+    own_system,
+    can_write,
+    field_only,
+    owns,
+    require_active,
+    row_filter,
+    row_visible,
+    sees_all,
+)
 from .settings import (
     DB_LOCK,
     FILE_ALLOWED_EXTENSIONS,
@@ -41,7 +51,10 @@ OWNER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 FILE_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 # 실행 파일 · 스크립트의 시작 바이트 (확장자를 바꿔 올려도 거부)
 BLOCKED_SIGNATURES = (b"MZ", b"\x7fELF", b"#!", b"\xca\xfe\xba\xbe", b"\xcf\xfa\xed\xfe")
-COLS = "FILE_ID, PROJECT_ID, OWNER_TYPE, OWNER_ID, SUBSYSTEM, FILE_NAME, FILE_SIZE, SHA256, VERSION, STORED_PATH, UPLOADED_BY, UPLOADED_NAME, UPLOADED_AT, DELETED_AT, DELETED_BY"
+COLS = (
+    "FILE_ID, PROJECT_ID, OWNER_TYPE, OWNER_ID, SUBSYSTEM, FILE_NAME, FILE_SIZE, SHA256, VERSION, STORED_PATH, "
+    "UPLOADED_BY, UPLOADED_NAME, UPLOADED_AT, DELETED_AT, DELETED_BY"
+)
 
 
 def is_uploader(user: dict, file: dict) -> bool:
@@ -58,7 +71,11 @@ def clean_file_name(name: Any) -> tuple:
         raise AuthError("파일 이름이 너무 깁니다. (150자 이하)", 400)
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in FILE_ALLOWED_EXTENSIONS:
-        raise AuthError(f"올릴 수 없는 파일 유형입니다: .{ext or '(확장자 없음)'}  (허용: {', '.join(sorted(FILE_ALLOWED_EXTENSIONS))})", 415, "FILE_TYPE")
+        raise AuthError(
+            f"올릴 수 없는 파일 유형입니다: .{ext or '(확장자 없음)'}  (허용: {', '.join(sorted(FILE_ALLOWED_EXTENSIONS))})",
+            415,
+            "FILE_TYPE",
+        )
     return name, ext
 
 
@@ -77,10 +94,14 @@ class FileStore:
             conn = db.connect()
             try:
                 conn.execute("""CREATE TABLE IF NOT EXISTS TB_ATTACH (
-                    FILE_ID TEXT PRIMARY KEY, PROJECT_ID TEXT NOT NULL, OWNER_TYPE TEXT NOT NULL, OWNER_ID TEXT NOT NULL,
-                    SUBSYSTEM TEXT, FILE_NAME TEXT NOT NULL, FILE_SIZE INTEGER NOT NULL, SHA256 TEXT, VERSION INTEGER NOT NULL,
-                    STORED_PATH TEXT NOT NULL, UPLOADED_BY TEXT, UPLOADED_NAME TEXT, UPLOADED_AT TEXT, DELETED_AT TEXT, DELETED_BY TEXT)""")
-                conn.execute("CREATE INDEX IF NOT EXISTS IX_ATTACH_OWNER ON TB_ATTACH (PROJECT_ID, OWNER_TYPE, OWNER_ID)")
+                    FILE_ID TEXT PRIMARY KEY, PROJECT_ID TEXT NOT NULL, OWNER_TYPE TEXT NOT NULL,
+                    OWNER_ID TEXT NOT NULL, SUBSYSTEM TEXT,
+                    FILE_NAME TEXT NOT NULL, FILE_SIZE INTEGER NOT NULL, SHA256 TEXT, VERSION INTEGER NOT NULL,
+                    STORED_PATH TEXT NOT NULL, UPLOADED_BY TEXT, UPLOADED_NAME TEXT, UPLOADED_AT TEXT,
+                    DELETED_AT TEXT, DELETED_BY TEXT)""")
+                conn.execute(
+                    "CREATE INDEX IF NOT EXISTS IX_ATTACH_OWNER ON TB_ATTACH (PROJECT_ID, OWNER_TYPE, OWNER_ID)"
+                )
                 conn.commit()
             finally:
                 conn.close()
@@ -88,9 +109,23 @@ class FileStore:
 
     @staticmethod
     def _row(row: tuple) -> dict:
-        return {"id": row[0], "projectId": row[1], "ownerType": row[2], "ownerId": row[3], "system": row[4] or "", "name": row[5], "size": row[6],
-                "sha256": row[7], "version": row[8], "path": row[9], "uploadedBy": row[10], "uploadedName": row[11], "uploadedAt": row[12],
-                "deletedAt": row[13] or "", "deletedBy": row[14] or ""}
+        return {
+            "id": row[0],
+            "projectId": row[1],
+            "ownerType": row[2],
+            "ownerId": row[3],
+            "system": row[4] or "",
+            "name": row[5],
+            "size": row[6],
+            "sha256": row[7],
+            "version": row[8],
+            "path": row[9],
+            "uploadedBy": row[10],
+            "uploadedName": row[11],
+            "uploadedAt": row[12],
+            "deletedAt": row[13] or "",
+            "deletedBy": row[14] or "",
+        }
 
     @staticmethod
     def public(item: dict) -> dict:
@@ -102,7 +137,10 @@ class FileStore:
         """첨부 대상 행(서버에 저장된 것) — 아직 저장 전인 새 행이면 None"""
         key = FILE_OWNER_TYPES[owner_type]["dataset"]
         data, _ = Store.load([key], pid)
-        return next((row for row in data.get(key) or [] if isinstance(row, dict) and str(row.get("fileKey") or "") == owner_id), None)
+        return next(
+            (row for row in data.get(key) or [] if isinstance(row, dict) and str(row.get("fileKey") or "") == owner_id),
+            None,
+        )
 
     @staticmethod
     def _check_subsystem(user: dict, dataset: str, system: str, file: dict | None) -> None:
@@ -131,7 +169,9 @@ class FileStore:
             raise AuthError("글쓴이와 PM · 관리자만 첨부파일을 바꿀 수 있습니다.", 403)
 
     @classmethod
-    def require_write(cls, user: dict, owner_type: str, owner_id: str, fallback: str = "", file: dict | None = None) -> str:
+    def require_write(
+        cls, user: dict, owner_type: str, owner_id: str, fallback: str = "", file: dict | None = None
+    ) -> str:
         """올리기(file=None) · 삭제(file=지울 파일) 권한 확인 → 대상의 서브시스템"""
         require_active(user)
         cfg = FILE_OWNER_TYPES[owner_type]
@@ -159,7 +199,13 @@ class FileStore:
         if sees_all(user, cfg):
             return files
         row = cls.owner_row(user["projectId"], owner_type, owner_id)
-        kept = files if row is not None and row_visible(key, row, user) else [] if row is not None else [f for f in files if own_system(user, f.get("system"))]
+        kept = (
+            files
+            if row is not None and row_visible(key, row, user)
+            else []
+            if row is not None
+            else [f for f in files if own_system(user, f.get("system"))]
+        )
         if files and not kept:
             raise AuthError("보는 범위(담당 서브시스템) 밖의 첨부 파일입니다.", 403)
         return kept
@@ -176,7 +222,9 @@ class FileStore:
             return None
         conn = db.connect()
         try:
-            r = conn.execute(f"SELECT {COLS} FROM TB_ATTACH WHERE FILE_ID = ? AND PROJECT_ID = ?", (file_id, pid)).fetchone()
+            r = conn.execute(
+                f"SELECT {COLS} FROM TB_ATTACH WHERE FILE_ID = ? AND PROJECT_ID = ?", (file_id, pid)
+            ).fetchone()
         finally:
             conn.close()
         return cls._row(r) if r else None
@@ -200,11 +248,18 @@ class FileStore:
         conn = db.connect()
         try:
             counts: dict = {}
-            for t, o, n in conn.execute("SELECT OWNER_TYPE, OWNER_ID, COUNT(DISTINCT LOWER(FILE_NAME)) FROM TB_ATTACH "
-                                        "WHERE PROJECT_ID = ? AND DELETED_AT IS NULL GROUP BY OWNER_TYPE, OWNER_ID", (pid,)):
+            for t, o, n in conn.execute(
+                "SELECT OWNER_TYPE, OWNER_ID, COUNT(DISTINCT LOWER(FILE_NAME)) FROM TB_ATTACH "
+                "WHERE PROJECT_ID = ? AND DELETED_AT IS NULL GROUP BY OWNER_TYPE, OWNER_ID",
+                (pid,),
+            ):
                 counts.setdefault(t, {})[o] = n
-            used = conn.execute("SELECT COALESCE(SUM(FILE_SIZE), 0) FROM TB_ATTACH WHERE PROJECT_ID = ?", (pid,)).fetchone()[0]
-            trash = conn.execute("SELECT COUNT(*) FROM TB_ATTACH WHERE PROJECT_ID = ? AND DELETED_AT IS NOT NULL", (pid,)).fetchone()[0]
+            used = conn.execute(
+                "SELECT COALESCE(SUM(FILE_SIZE), 0) FROM TB_ATTACH WHERE PROJECT_ID = ?", (pid,)
+            ).fetchone()[0]
+            trash = conn.execute(
+                "SELECT COUNT(*) FROM TB_ATTACH WHERE PROJECT_ID = ? AND DELETED_AT IS NOT NULL", (pid,)
+            ).fetchone()[0]
         finally:
             conn.close()
         return {"counts": counts, "usedBytes": used, "trashCount": trash}
@@ -223,7 +278,11 @@ class FileStore:
             if name.lower() not in names and len(names) >= limit:
                 raise AuthError(f"파일은 한 건에 {limit}개까지 붙일 수 있습니다. 필요 없는 파일을 지운 뒤 올리세요.", 400, "FILE_COUNT")
         if cls.summary(pid)["usedBytes"] + length > FILE_PROJECT_QUOTA_BYTES:
-            raise AuthError(f"프로젝트 첨부파일 저장 한도({FILE_PROJECT_QUOTA_BYTES // 1024 // 1024}MB)를 넘습니다. 휴지통을 비우거나 필요 없는 파일을 지우세요.", 413, "FILE_QUOTA")
+            raise AuthError(
+                f"프로젝트 첨부파일 저장 한도({FILE_PROJECT_QUOTA_BYTES // 1024 // 1024}MB)를 넘습니다. 휴지통을 비우거나 필요 없는 파일을 지우세요.",
+                413,
+                "FILE_QUOTA",
+            )
 
     @staticmethod
     def _receive(stream: Any, length: int, dst: Path) -> str:
@@ -251,19 +310,32 @@ class FileStore:
 
     @staticmethod
     def _next_version(cur: db.Cursor, key: tuple) -> int:
-        return cur.execute("SELECT COALESCE(MAX(VERSION), 0) FROM TB_ATTACH WHERE PROJECT_ID = ? AND OWNER_TYPE = ? AND OWNER_ID = ? "
-                           "AND LOWER(FILE_NAME) = ?", key).fetchone()[0] + 1
+        return (
+            cur.execute(
+                "SELECT COALESCE(MAX(VERSION), 0) FROM TB_ATTACH WHERE PROJECT_ID = ? AND OWNER_TYPE = ? AND "
+                "OWNER_ID = ? "
+                "AND LOWER(FILE_NAME) = ?",
+                key,
+            ).fetchone()[0]
+            + 1
+        )
 
     @staticmethod
     def _trash_old_versions(cur: db.Cursor, key: tuple, now: str) -> None:
         """이전 버전은 최근 N개까지만 보관 — 넘는 것은 휴지통으로"""
-        old = cur.execute("SELECT FILE_ID FROM TB_ATTACH WHERE PROJECT_ID = ? AND OWNER_TYPE = ? AND OWNER_ID = ? AND LOWER(FILE_NAME) = ? "
-                          "AND DELETED_AT IS NULL ORDER BY VERSION DESC LIMIT -1 OFFSET ?", key + (FILE_KEEP_VERSIONS,)).fetchall()
+        old = cur.execute(
+            "SELECT FILE_ID FROM TB_ATTACH WHERE PROJECT_ID = ? AND OWNER_TYPE = ? AND OWNER_ID = ? AND "
+            "LOWER(FILE_NAME) = ? "
+            "AND DELETED_AT IS NULL ORDER BY VERSION DESC LIMIT -1 OFFSET ?",
+            key + (FILE_KEEP_VERSIONS,),
+        ).fetchall()
         for (fid,) in old:
             cur.execute("UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE FILE_ID = ?", (now, "(버전 정리)", fid))
 
     @classmethod
-    def save_stream(cls, user: dict, owner_type: str, owner_id: str, system: str, name: str, stream: Any, length: int) -> dict:
+    def save_stream(
+        cls, user: dict, owner_type: str, owner_id: str, system: str, name: str, stream: Any, length: int
+    ) -> dict:
         pid = user["projectId"]
         name, _ext = clean_file_name(name)
         cls._check_limits(pid, owner_type, owner_id, name, length)
@@ -293,7 +365,10 @@ class FileStore:
         with DB_LOCK:
             conn = db.connect()
             try:
-                conn.execute("UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE FILE_ID = ? AND PROJECT_ID = ?", (deleted_at, who, file_id, pid))
+                conn.execute(
+                    "UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE FILE_ID = ? AND PROJECT_ID = ?",
+                    (deleted_at, who, file_id, pid),
+                )
                 conn.commit()
             finally:
                 conn.close()
@@ -329,7 +404,9 @@ class FileStore:
         limit = (now_dt() - datetime.timedelta(days=FILE_TRASH_DAYS)).strftime("%Y-%m-%d %H:%M:%S")
         conn = db.connect()
         try:
-            rows = conn.execute(f"SELECT {COLS} FROM TB_ATTACH WHERE DELETED_AT IS NOT NULL AND DELETED_AT <= ?", (limit,)).fetchall()
+            rows = conn.execute(
+                f"SELECT {COLS} FROM TB_ATTACH WHERE DELETED_AT IS NOT NULL AND DELETED_AT <= ?", (limit,)
+            ).fetchall()
         finally:
             conn.close()
         for r in rows:
@@ -342,8 +419,10 @@ class FileStore:
         with DB_LOCK:
             conn = db.connect()
             try:
-                n = conn.execute("UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE PROJECT_ID = ? AND DELETED_AT IS NULL",
-                                 (now_str(), f"{who} (Task 초기화)", pid)).rowcount
+                n = conn.execute(
+                    "UPDATE TB_ATTACH SET DELETED_AT = ?, DELETED_BY = ? WHERE PROJECT_ID = ? AND DELETED_AT IS NULL",
+                    (now_str(), f"{who} (Task 초기화)", pid),
+                ).rowcount
                 conn.commit()
             finally:
                 conn.close()

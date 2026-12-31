@@ -5,6 +5,8 @@ from __future__ import annotations
 import configparser
 import contextlib
 import io
+import json
+import math
 import pathlib
 import re
 import sys
@@ -74,7 +76,7 @@ def _read_app_config(base_dir: Path) -> dict:
 FEATURE_KEYS = ("chat", "server_heartbeat")
 
 
-# app.ini 값 읽기는 이 두 함수만 — cfg 를 주지 않으면 서버를 켤 때 읽은 값(APP_CONFIG).
+# app.ini 값 읽기는 이 세 함수만 — cfg 를 주지 않으면 서버를 켤 때 읽은 값(APP_CONFIG).
 #  켜 둔 채 고쳐도 바로 따라야 하는 설정은 cfg=load_app_config(BASE_DIR) 로 부름
 def config_on(key: str, default: bool = False, cfg: dict | None = None) -> bool:
     """켜고 끄는 값: 1 · true · yes · on = 켬, 0 · false · no · off = 끔, 비었거나 모르는 글자는 default"""
@@ -90,21 +92,29 @@ def config_int(key: str, default: int, low: int, high: int, cfg: dict | None = N
         return default
 
 
+def config_float(key: str, default: float, low: float, high: float, cfg: dict | None = None) -> float:
+    """소수 값: low ~ high 로 맞춤, 비었거나 숫자가 아니면(nan · inf 포함) default"""
+    try:
+        value = float(str((APP_CONFIG if cfg is None else cfg).get(key, default)).strip())
+    except ValueError:
+        return default
+    return max(low, min(high, value)) if math.isfinite(value) else default
+
+
 def app_features(cfg: dict) -> dict:
     """[Workgroup] 기능 켜고 끄기 + 잠금 설정 (화면 · 서버 공용)"""
     mode = str(cfg.get("lock_mode", "required")).strip().lower()
-    try:   # 0 = 자동으로 풀지 않음 (기본 — 체크아웃은 그 사람의 것, 사용자 2026-12)
-        hours = float(cfg.get("lock_hours", "0"))
-        hours = 0.0 if hours <= 0 else max(0.05, min(72.0, hours))
-    except ValueError:
-        hours = 0.0
+    hours = config_float("lock_hours", 0.0, 0.0, 72.0, cfg)   # 0 = 자동으로 풀지 않음 (기본 — 체크아웃은 그 사람의 것, 사용자 2026-12)
+    hours = max(0.05, hours) if hours else 0.0
     return {"features": {k: config_on(k, cfg=cfg) for k in FEATURE_KEYS},
             "lock": {"mode": mode if mode in ("required", "advisory", "off") else "required", "hours": hours}}
 
 
 APP_CONFIG = load_app_config(BASE_DIR)
 VERSION = "ver" + APP_CONFIG["version"]
-APP_NAME = f"{APP_CONFIG['product_name']}{' ' + APP_CONFIG['edition_name'] if APP_CONFIG['edition_name'] else ''} {VERSION}"
+APP_NAME = (
+    f"{APP_CONFIG['product_name']}{' ' + APP_CONFIG['edition_name'] if APP_CONFIG['edition_name'] else ''} {VERSION}"
+)
 
 # Windows 콘솔 한글 출력 인코딩 안전 처리
 for _stream in (sys.stdout, sys.stderr):
@@ -133,7 +143,10 @@ FILE_KEEP_VERSIONS = config_int("keep_versions", 10, 1, 100)
 FILE_DEFAULT_EXTENSIONS = ("pdf hwp hwpx doc docx xls xlsx ppt pptx txt csv md "
                            "png jpg jpeg gif bmp webp zip 7z")
 FILE_ALLOWED_EXTENSIONS = frozenset(
-    e.strip().lstrip(".").lower() for e in re.split(r"[\s,]+", APP_CONFIG.get("allowed_extensions") or FILE_DEFAULT_EXTENSIONS) if e.strip())
+    e.strip().lstrip(".").lower()
+    for e in re.split(r"[\s,]+", APP_CONFIG.get("allowed_extensions") or FILE_DEFAULT_EXTENSIONS)
+    if e.strip()
+)
 FILE_MAX_PER_POST = config_int("max_files_per_post", 5, 1, 50)  # 공지 · 게시물 · 회의록 1건에 붙일 수 있는 파일 수
 # 첨부 대상 → 권한을 따르는 데이터셋 / 한 건에 붙일 수 있는 파일 수(0 = 제한 없음) / 올리기 · 삭제 규칙
 #   subsystem: 그 서브시스템을 저장할 수 있는 사람   author: 글쓴이와 PM · 관리자   member: 프로젝트 참여자 (삭제는 올린 사람과 PM · 관리자)
@@ -147,9 +160,25 @@ FILE_OWNER_TYPES: dict[str, dict[str, Any]] = {
     "meeting": {"dataset": "meetingsData", "max": FILE_MAX_PER_POST, "rule": "member"},
 }
 BLOCKED_URL_PREFIXES = ("/server", "/data", "/logs", "/tools", "/certs", "/python", "/.")
-BLOCKED_URL_EXTENSIONS = {".py", ".db", ".sqlite", ".sqlite3", ".accdb", ".mdb", ".sql", ".bat", ".sh", ".env", ".log", ".pem", ".key", ".crt", ".pfx"}
+BLOCKED_URL_EXTENSIONS = {
+    ".py",
+    ".db",
+    ".sqlite",
+    ".sqlite3",
+    ".accdb",
+    ".mdb",
+    ".sql",
+    ".bat",
+    ".sh",
+    ".env",
+    ".log",
+    ".pem",
+    ".key",
+    ".crt",
+    ".pfx",
+}
 
-PWD_SALT = "WBS_OFFLINE_SECURITY_SALT_2026"  # js/access-control.js 와 동일 (브라우저 1차 해시용)
+PWD_SALT = "WBS_OFFLINE_SECURITY_SALT_2026"  # 화면 static/js/core/access-control.js 의 SALT 와 동일 (브라우저 1차 해시용)
 # 서버 저장 암호: 브라우저가 보낸 1차 해시(SHA-256)를 사용자별 솔트 + PBKDF2-SHA256 으로 다시 해시하여 저장
 #   저장 형식: pbkdf2_sha256$<반복 횟수>$<솔트 hex>$<해시 hex>
 PBKDF2_ITERATIONS = 600_000
@@ -173,7 +202,6 @@ READ_NO_LOCK = contextlib.nullcontext()   # 읽기 전용 경로 — 쓰기만 D
 #   자료 묶음: static/js/core/datasets.js (DATA-JSON) · 권한 표: static/js/core/permissions.js (PERM-JSON)
 # ---------------------------------------------------------------------------
 def shared_json(name: str, tag: str) -> Any:
-    import json
     for base in (WEB_DIR, BASE_DIR.parent):   # 조립한 폴더(webapp/) · 개발 폴더(저장소 맨 위)
         f = base / "static" / "js" / "core" / name
         if f.exists():

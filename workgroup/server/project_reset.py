@@ -20,8 +20,9 @@ from .mirror_writer import MirrorWriter
 from .project_store import ProjectStore
 from .common import AuthError, dkey, now_dt, now_str
 from .files import FileStore
+from .permission import is_sys_admin
 from .logger import write_server_log
-from . import audit
+from . import audit, locks
 from .settings import DATA_DIR, DB_LOCK, dataset_keys
 
 if TYPE_CHECKING:
@@ -49,15 +50,25 @@ def clear_tasks(pid: str, who: str) -> dict:
                 DatasetIo.write_dataset(cur, dkey(pid, key), [], new_revs, who)
             BACKUP_DIR.mkdir(parents=True, exist_ok=True)
             path = BACKUP_DIR / f"{pid}_{stamp}_before-clear.json"
-            path.write_text(json.dumps({"schemaVersion": "IOSTAR_PROJECT_TASKS_v1", "projectId": pid, "createdAt": now_str(),
-                                        "createdBy": who, "data": before}, ensure_ascii=False), encoding="utf-8")
+            path.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": "IOSTAR_PROJECT_TASKS_v1",
+                        "projectId": pid,
+                        "createdAt": now_str(),
+                        "createdBy": who,
+                        "data": before,
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
             cur.execute("DELETE FROM TB_WBS_CHAT WHERE PROJECT_ID = ?", (pid,))
             MirrorWriter.write(cur, TASK_KEYS, pid)
             conn.commit()
         finally:
             conn.close()
     trashed = FileStore.trash_project(pid, who)
-    from . import locks
     locks.release_all(pid, who, "Task 초기화")
     write_server_log(f"[PROJECT] Task data cleared {pid} by {who} ({counts}) backup={path.name} files->trash={trashed}")
     return {"id": pid, "counts": counts, "backup": path.name, "filesTrashed": trashed}
@@ -76,7 +87,7 @@ def api_clear_tasks(handler: WbsHttpHandler, req: dict) -> None:
         user = handler.require_project_manager(ids[0])
     else:
         user = handler.require_user(roles={"SYS_ADMIN"}, req=req)
-    if user.get("baseRole", user["role"]) != "SYS_ADMIN":
+    if not is_sys_admin(user):
         p = ProjectStore.get_project(ids[0])
         if p and p["status"] == "ARCHIVED":
             raise AuthError("사용 중지(보관)된 프로젝트는 관리자만 초기화할 수 있습니다.", 403)

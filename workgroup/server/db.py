@@ -56,7 +56,10 @@ def upsert(cur: Cursor, table: str, row: dict, keys: list) -> None:
     """기본 키(keys)가 같은 줄이 있으면 바꾸고, 없으면 넣음. row = {열 이름: 값} (열 순서 그대로)
     다른 DB: Oracle · MS SQL 은 MERGE, PostgreSQL 은 INSERT … ON CONFLICT (keys) DO UPDATE, MySQL 은 REPLACE INTO"""
     cols = list(row.keys())
-    cur.execute(f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})", [row[c] for c in cols])
+    cur.execute(
+        f"INSERT OR REPLACE INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)})",
+        [row[c] for c in cols],
+    )
 
 
 def columns(cur: Cursor, table: str) -> list:

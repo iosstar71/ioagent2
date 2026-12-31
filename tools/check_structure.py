@@ -297,6 +297,7 @@ def calc_errors():
 
 
 MAX_BRANCHES = 10
+MAX_LINE = 120       # Python that ships
 
 
 def _own_nodes(fn):
@@ -315,9 +316,32 @@ def _branches(fn):
         + sum(_branches(n) for n in _own_nodes(fn) if isinstance(n, ast.FunctionDef))
 
 
+def _is_role_test(n):
+    """row.get("role") == "SYS_ADMIN" — the question belongs to permission.is_sys_admin (old role names, baseRole)."""
+    sides = [n.left] + n.comparators if isinstance(n, ast.Compare) else []
+    return any(isinstance(s, ast.Constant) and s.value == "SYS_ADMIN" for s in sides) \
+        and any(isinstance(s, ast.Call) and isinstance(s.func, ast.Attribute) and s.func.attr == "get" for s in sides)
+
+
+def python_style(name, tree, lines):
+    """Readable source: line length, one place for the admin question, imports on top, no module state changed from inside a function."""
+    out = [f"{name}:{i}: {len(l)} characters, over {MAX_LINE} (wrap it)" for i, l in enumerate(lines, 1) if len(l) > MAX_LINE]
+    for n in ast.walk(tree):
+        if _is_role_test(n):
+            out.append(f"{name}:{n.lineno}: ask permission.is_sys_admin instead of comparing the role")
+        if isinstance(n, ast.Global):
+            out.append(f"{name}:{n.lineno}: global {', '.join(n.names)} (return the value, or keep it in an object)")
+        if isinstance(n, ast.FunctionDef):
+            out += [f"{name}:{x.lineno}: import inside {n.name} (move it to the top, or write the reason on that line)"
+                    for x in ast.walk(n) if isinstance(x, (ast.Import, ast.ImportFrom)) and "#" not in lines[x.lineno - 1]]
+            out += [f"{name}:{n.lineno}: {n.name}({a.arg}) is a one-letter parameter (give it a name)" for a in n.args.args if len(a.arg) == 1]
+    return out
+
+
 def python_quality(name, text, tree):
     """Rules of the Python that ships: type hints everywhere, short decisions, no catch-all, the cause of an error is kept."""
-    out, lines = [], text.split("\n")
+    lines = text.split("\n")
+    out = python_style(name, tree, lines)
     for n in ast.walk(tree):
         if isinstance(n, ast.FunctionDef):
             args = n.args.posonlyargs + n.args.args + n.args.kwonlyargs + [a for a in (n.args.vararg, n.args.kwarg) if a]

@@ -34,6 +34,9 @@ from .mirror_writer import MirrorWriter
 from .user_store import UserStore
 from .audit import diff_events as audit_diff
 
+# 「본인 것인가」로 거르는 자료 — 읽기 결과를 기억할 때 사람(멤버 ID)마다 따로 (load 의 who)
+OWN_KEYS = ("todosData", "staffingData", "meetingsData")
+
 
 class Store:
     @classmethod
@@ -50,7 +53,9 @@ class Store:
                 value, r = DatasetIo.read_view(cur, dkey(pid, key))
                 value, _ = own_rows(key, value, r, user, pid)
                 if user:
-                    value, _ = scope_view(key, value, {}, user, DatasetIo.read_view(cur, dkey(pid, "projectConfig"))[0] or {})
+                    value, _ = scope_view(
+                        key, value, {}, user, DatasetIo.read_view(cur, dkey(pid, "projectConfig"))[0] or {}
+                    )
                 rows = [x for x in (value or []) if isinstance(x, dict) and str(x.get("id", "")) in want]
                 return DatasetIo.with_bodies(cur, dkey(pid, key), rows)
             finally:
@@ -72,13 +77,17 @@ class Store:
                         continue
                     ids = [str(x.get("id")) for x in rows if isinstance(x, dict) and x.get("_lite")]
                     full = DatasetIo.with_bodies(cur, dkey(pid, base), rows, ids)
-                    data[base] = [{k: v for k, v in x.items() if k != "_lite"} if isinstance(x, dict) else x for x in full]
+                    data[base] = [
+                        {k: v for k, v in x.items() if k != "_lite"} if isinstance(x, dict) else x for x in full
+                    ]
             finally:
                 conn.close()
         return data
 
     @classmethod
-    def load(cls, keys: Iterable[str] | None = None, pid: str = DEFAULT_PROJECT, user: dict | None = None, full: bool = False) -> tuple:
+    def load(
+        cls, keys: Iterable[str] | None = None, pid: str = DEFAULT_PROJECT, user: dict | None = None, full: bool = False
+    ) -> tuple:
         """full=True: 본문까지 (프로젝트 내보내기 · 서버 안 쓰임). 아니면 본문 자료는 머리만(_lite)"""
         keys = [k for k in (keys or DATASETS.keys()) if k in DATASETS]
         data, revs = {}, {}
@@ -88,19 +97,38 @@ class Store:
             try:
                 cur = conn.cursor()
                 cfg = DatasetIo.read_view(cur, dkey(pid, "projectConfig"))[0] or {}
-                deps = DatasetIo.read_view(cur, dkey(pid, "dependencyData"))[0] if "wbsData" in keys and user and not sees_all(user, cfg) else None
+                deps = (
+                    DatasetIo.read_view(cur, dkey(pid, "dependencyData"))[0]
+                    if "wbsData" in keys and user and not sees_all(user, cfg)
+                    else None
+                )
                 u = user or {}
                 for k in keys:
                     value, r = DatasetIo.read_view(cur, dkey(pid, k))
                     # 같은 자료 · 같은 보기 조건이면 앞 사람이 만든 결과를 그대로 (대형: 동시 로그인 때 사람마다 다시 거르지 않게)
-                    who = (u.get("role"), u.get("subsystem"), u.get("empNo") if k in ("todosData", "staffingData") else "",
-                           u.get("name") if k == "meetingsData" else "")
-                    value, r = DatasetIo.memo(("own", pid, k) + who, (value, r), partial(own_rows, k, value, r, user, pid))
+                    #  본인 것인지 보는 자료는 멤버 ID 까지 — 회의는 예전 자료의 이름 글자도 보므로 이름도 (이름만으로는 같은 이름의 다른 사람과 섞임)
+                    who = (
+                        u.get("role"),
+                        u.get("subsystem"),
+                        u.get("empNo") if k in OWN_KEYS else "",
+                        u.get("name") if k == "meetingsData" else "",
+                    )
+                    value, r = DatasetIo.memo(
+                        ("own", pid, k) + who, (value, r), partial(own_rows, k, value, r, user, pid)
+                    )
                     if user:
                         view = cfg.get("viewAllSubsystems") is not False
-                        value, r = DatasetIo.memo(("scope", pid, k, view) + who, (value, r, deps), partial(scope_view, k, value, r, user, cfg, deps))
+                        value, r = DatasetIo.memo(
+                            ("scope", pid, k, view) + who,
+                            (value, r, deps),
+                            partial(scope_view, k, value, r, user, cfg, deps),
+                        )
                     if k in BODY_FIELDS and isinstance(value, list):
-                        value = DatasetIo.with_bodies(cur, dkey(pid, k), value) if full else DatasetIo.memo(("lite", k), (value,), partial(DatasetIo.lite_view, k, value))
+                        value = (
+                            DatasetIo.with_bodies(cur, dkey(pid, k), value)
+                            if full
+                            else DatasetIo.memo(("lite", k), (value,), partial(DatasetIo.lite_view, k, value))
+                        )
                     if value is not None:
                         data[k] = DatasetIo.memo(("pub", k), (value,), partial(DatasetIo.public_value, k, value))
                     revs[k] = r
@@ -109,7 +137,9 @@ class Store:
         return data, revs
 
     @classmethod
-    def save(cls, user: dict, changes: dict, force: bool = False, pid: str = DEFAULT_PROJECT, guard: Callable | None = None) -> dict:
+    def save(
+        cls, user: dict, changes: dict, force: bool = False, pid: str = DEFAULT_PROJECT, guard: Callable | None = None
+    ) -> dict:
         """changes = {key: {"parts": {part: rows|row|None}, "base": {part: rev}}}
         guard(cur) → 막힌 항목 목록 ([Workgroup] 체크아웃 잠금 — server/locks.py). 하나라도 있으면 아무것도 저장하지 않음"""
         with DB_LOCK:
@@ -130,7 +160,9 @@ class Store:
                 for key, ok_parts in job.accepted.items():
                     job.write(key, ok_parts)
                 job.write_history()
-                MirrorWriter.write(cur, job.accepted.keys(), pid, {key: set(parts) for key, parts in job.accepted.items()})
+                MirrorWriter.write(
+                    cur, job.accepted.keys(), pid, {key: set(parts) for key, parts in job.accepted.items()}
+                )
                 conn.commit()
                 return job.result()
             finally:
@@ -182,10 +214,25 @@ class SaveJob:
         self.current[key] = (value, revs)
         kinds = approvals.kinds_of(key)   # 이 자료에 걸린 승인 대상 (core/approvals.js)
         marks = approvals.marks_of(key)
-        cfg = (self._view("projectConfig")[0] or {}) if kinds or key in ("wbsData", "meetingsData", "weeklyReportsData") else {}
-        roles = approvals.member_roles(self._view("projectUsers")[0], self.pid, normalize_role) if kinds or marks else []
-        return KeyCheck(key=key, value=value, revs=revs, base=change.get("base") or {}, kinds=kinds, marks=marks, cfg=cfg, roles=roles,
-                        stored=split_parts(key, value) if value is not None else {})
+        cfg = (
+            (self._view("projectConfig")[0] or {})
+            if kinds or key in ("wbsData", "meetingsData", "weeklyReportsData")
+            else {}
+        )
+        roles = (
+            approvals.member_roles(self._view("projectUsers")[0], self.pid, normalize_role) if kinds or marks else []
+        )
+        return KeyCheck(
+            key=key,
+            value=value,
+            revs=revs,
+            base=change.get("base") or {},
+            kinds=kinds,
+            marks=marks,
+            cfg=cfg,
+            roles=roles,
+            stored=split_parts(key, value) if value is not None else {},
+        )
 
     def check(self, key: str, change: dict) -> None:
         kc = self._key_check(key, change)
@@ -237,9 +284,17 @@ class SaveJob:
         if any(approvals.gate(kind, kc.cfg, kc.roles, role, incoming, stored) for kind in kc.kinds):
             self.blocked.append(f"{key}[{part}] (승인 필요)")
             return False, None
-        for kind in kc.marks:   # 승인된 기준선이 Task 에 적어 둔 일정 · 가중치는 저장본 그대로
-            incoming, kept = approvals.keep_marks(kind, kc.cfg, kc.roles, role, can_write(self.user, "projectConfig", "*", None),
-                                                  incoming, stored, kc.value)
+        for kind in kc.marks:  # 승인된 기준선이 Task 에 적어 둔 일정 · 가중치는 저장본 그대로
+            incoming, kept = approvals.keep_marks(
+                kind,
+                kc.cfg,
+                kc.roles,
+                role,
+                can_write(self.user, "projectConfig", "*", None),
+                incoming,
+                stored,
+                kc.value,
+            )
             if kept:
                 self.blocked.append(f"{key}[{part}] (승인된 기준선 값 {kept}건은 그대로 둠)")
         return True, incoming
@@ -253,9 +308,18 @@ class SaveJob:
             self.blocked.append(f"{key}[{part}]")
             return True
         # WBS 상위 레벨(1 ~ N) 행의 추가 · 삭제 · 이름 · (수동) 가중치는 PM 만 — 일정은 하위에서 계산되어 보지 않음
-        if key == "wbsData" and allows(user["role"], "upperLock") and not (user["role"] == "LEAD" and cfg.get("leadUpperEdit")):
+        if (
+            key == "wbsData"
+            and allows(user["role"], "upperLock")
+            and not (user["role"] == "LEAD" and cfg.get("leadUpperEdit"))
+        ):
             upper = to_int(cfg.get("upperLevel")) or PERM["upperLevel"]
-            if upper_changed(incoming if isinstance(incoming, list) else [], stored or [], upper, cfg.get("wbsWeightMode") == "MANUAL"):
+            if upper_changed(
+                incoming if isinstance(incoming, list) else [],
+                stored or [],
+                upper,
+                cfg.get("wbsWeightMode") == "MANUAL",
+            ):
                 self.blocked.append(f"{key}[{part}] (상위 레벨)")
                 return True
         return False
@@ -310,9 +374,14 @@ class SaveJob:
                 ok_parts[part] = clamp_progress(key, [dict(row) if isinstance(row, dict) else row for row in rows])
         merged = merge_parts(key, value, ok_parts)
         self.events += audit_diff(key, value, merged, pid)
-        if key in history.KEYS:   # 변경 이력: 바뀌기 전 행 (주간보고 스냅샷은 이것으로 그 시각의 목록을 다시 만듦)
-            self.history_rows += history.changes(key, value if isinstance(value, list) else [], merged if isinstance(merged, list) else [],
-                                                 now_str(), user.get("name") or user["empNo"])
+        if key in history.KEYS:  # 변경 이력: 바뀌기 전 행 (주간보고 스냅샷은 이것으로 그 시각의 목록을 다시 만듦)
+            self.history_rows += history.changes(
+                key,
+                value if isinstance(value, list) else [],
+                merged if isinstance(merged, list) else [],
+                now_str(),
+                user.get("name") or user["empNo"],
+            )
         for part in ok_parts:
             revs[part] = self._next_rev(revs, part)
         if DatasetIo.parted(key):   # 바뀐 파티션 줄만 씀 (나머지 서브시스템 · 행은 그대로)
@@ -326,7 +395,9 @@ class SaveJob:
         deps = self._view("dependencyData")[0] if key == "wbsData" else None
         self.out_data[key], self.out_revs[key] = scope_view(key, data, out_revs, user, cfg, deps)
         if key == "projectConfig" and isinstance(merged, dict) and merged.get("projectName"):
-            cur.execute("UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"]), pid))
+            cur.execute(
+                "UPDATE TB_PROJECT SET PROJECT_NAME = ? WHERE PROJECT_ID = ?", (str(merged["projectName"]), pid)
+            )
 
     def write_history(self) -> None:
         """변경 이력 — 이력이 붙은 서브시스템만 씀"""
@@ -338,7 +409,9 @@ class SaveJob:
         for part in touched:
             revs[part] = self._next_rev(revs, part)
         parts = split_parts("historyData", rows)
-        DatasetIo.write_parts(self.cur, dkey(self.pid, "historyData"), {part: parts.get(part) for part in touched}, revs, self.who)
+        DatasetIo.write_parts(
+            self.cur, dkey(self.pid, "historyData"), {part: parts.get(part) for part in touched}, revs, self.who
+        )
         rows, revs = self._view("historyData")
         self.out_data["historyData"], self.out_revs["historyData"] = scope_view(
             "historyData", rows, revs, self.user, self._view("projectConfig")[0] or {})

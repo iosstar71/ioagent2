@@ -66,9 +66,17 @@ class Sessions:
         if not row:
             cls.drop(token)
             return None
-        info.update({"name": row.get("name") or info["name"], "role": normalize_role(row.get("role")), "dept": row.get("dept", ""),
-                     "subsystem": row.get("subsystem") or "", "lang": row.get("lang", info.get("lang", "ko")),
-                     "mustChange": False if info.get("sso") else must_change_password(row), "projectRoles": row.get("projectRoles") or {}})
+        info.update(
+            {
+                "name": row.get("name") or info["name"],
+                "role": normalize_role(row.get("role")),
+                "dept": row.get("dept", ""),
+                "subsystem": row.get("subsystem") or "",
+                "lang": row.get("lang", info.get("lang", "ko")),
+                "mustChange": False if info.get("sso") else must_change_password(row),
+                "projectRoles": row.get("projectRoles") or {},
+            }
+        )
         return info
 
     @classmethod

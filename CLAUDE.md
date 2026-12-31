@@ -84,7 +84,7 @@
 | ID 규칙(접두사 · 다음 번호) | `modules/master/project-config.js` (`IdRules.KINDS`) |
 | 선행 Task 경고 · 상태 버튼 묶음 머리 | 계산 `WBSEngine.predCheck` · `predWarnings`, 표 `wbs-table.js` (`WbsStatusView`), 패널 `WbsDetail._predHtml` |
 | 샘플 프로젝트(시험 기준 자료) | 만들기 `tools/build_sample.js` → `core/sample-snapshot.js` (중간 시점 자료 + 1년 시나리오 `_act` · `_fut` · `_from`), 시점 자르기 `core/sample-timeline.js` (`SampleTimeline.at` — 착수 · 중간 · 완료), 담긴 경우 `tools/tests/sample_coverage.js` · 제조 샘플 JSON 파일(앱 밖, 1,000줄) `tools/make_mfg_sample.js` → `make_mfg_sample_app.js` |
-| [Workgroup] 서버 소스 자리 | 저장 · 읽기 `store.py` (`Store` · `SaveJob`), 자료 묶음 입출력 · 읽기 캐시 `dataset_io.py`, 멤버 `user_store.py`, 프로젝트 `project_store.py`, 저장할 때 붙이는 값 `row_stamp.py`, 표 만들기 · 예전 DB `schema.py`, 조회용 표 `mirror_writer.py`, 채팅 `chat_store.py`, 서버 전체 설정(TB_META) `meta.py`, app.ini 값은 `settings.config_on` · `config_int` 로만, 오류 답 `handler.send_auth_error` — 다른 파일의 `_` 이름을 부르면 구조 검사 실패, **서버를 고치면 `workgroup/docs/SERVER_CHANGES.md` 에 적고 `python tools/check_server_log.py --mark`** (안 적으면 구조 검사 실패) |
+| [Workgroup] 서버 소스 자리 | 저장 · 읽기 `store.py` (`Store` · `SaveJob`), 자료 묶음 입출력 · 읽기 캐시 `dataset_io.py`, 멤버 `user_store.py`, 프로젝트 `project_store.py`, 저장할 때 붙이는 값 `row_stamp.py`, 표 만들기 · 예전 DB `schema.py`, 조회용 표 `mirror_writer.py`, 채팅 `chat_store.py`, 서버 전체 설정(TB_META) `meta.py`, app.ini 값은 `settings.config_on` · `config_int` · `config_float` 로만, 오류 답 `handler.send_auth_error` — 다른 파일의 `_` 이름을 부르면 구조 검사 실패, **서버를 고치면 `workgroup/docs/SERVER_CHANGES.md` 에 적고 `python tools/check_server_log.py --mark`** (안 적으면 구조 검사 실패) |
 | [Workgroup] 서버 로그 · 시작 · 중지 | 로그 `workgroup/server/logger.py` (`write_server_log(글, level=)` — 수준은 부르는 곳이 정함), 로그 이름 · 수준 · 줄 모양 · 중지 신호 파일 이름은 `server/admin_shared.py` 한 곳(관리 프로그램이 같은 파일을 읽음), 시작 순서 · 포트 · 중지 `server/main.py` (종료 신호 `_stop_on_signal` — 신호 자리에서 예외를 던지지 않음), 접속 로그 한 줄 `handler.py` `handle_one_request` |
 | [Workgroup] 서버 관리 프로그램 (cmd — 화면판 Streamlit 은 0.9.88 에 없앰) | `workgroup/admin_console/` — cmd `admin_cli.py`, 공통 `services/` (서버 API `ServerApi` · 시작/중지 · app.ini · 로그), 시험 `tests/test_admin_console.py` (조립 폴더에서) |
 | [Workgroup] 다운로드 제한 · 감사 로그 | 서버 `workgroup/server/audit.py`, 화면 `workgroup/webapp/static/js/core/download-guard.js` |
@@ -182,7 +182,7 @@
 - **조용히 넘기는 오류 금지**: 사용자가 시작한 일은 알림까지 — 그냥 던지면 `UiEvents._failed` 가 알림, 작업 폴더는 `SaveFolder._warnFile`. 배경 작업은 콘솔
 - **손으로 만든 표 행 0 · 옛 이름 0 · 이름 있는 함수 150줄 · 파일 800줄** `python tools/check_structure.py` — 넘기 전에 뜻 단위로 나눔(같은 객체에 메서드로, 파일은 `Object.assign`). 표는 작은 미리보기도 `VList.render`
 - **자료형 검사는 모든 화면 파일 + 서버** `python tools/check_types.py` (화면 tsc · 어디에도 없는 메서드 이름 · 서버 mypy). 화면 요소는 종류를 적음 `/** @type {HTMLInputElement} */ (…)`. 브라우저에 이미 있는 이름(`History` · `StorageManager` · `LockManager` …)을 우리 객체 이름으로 쓰지 않음
-- **서버 Python**: 모든 함수에 자료형 · 갈래 10 이하 · `except Exception` 은 이유(`debt-ok:`)가 있을 때만 · 받은 오류에서 다시 던지면 `raise … from` (구조 검사)
+- **서버 Python**: 모든 함수에 자료형 · 갈래 10 이하 · `except Exception` 은 이유(`debt-ok:`)가 있을 때만 · 받은 오류에서 다시 던지면 `raise … from` · 한 줄 120자 · 관리자인지는 `is_sys_admin` · 전역 변수를 함수에서 바꾸지 않음 · 함수 안 import 는 그 줄에 이유 · 한 글자 매개변수 금지 (구조 검사). 설정 숫자는 `config_int` · `config_float` 로만. 읽기 결과를 기억할 때(`DatasetIo.memo`) 사람마다 다른 결과면 멤버 ID 를 열쇠에 넣음
 - **숨기기는 `hidden` 속성 하나로**: 마크업은 `hidden`, 켜고 끄기는 `el.hidden = !on` (`style.display` 로 하지 않음 — 창(modal)만 예외). 규칙은 `components.css` 맨 끝 한 줄
 - 화면 모양을 건드리는 정리는 `css_safety_net.js --save/--check`, 보고서는 `deck_snapshot.js --save/--check` 로 그대로인지 확인. 계산 · 판정은 공통 파일로 옮기고 `run_unit.js` 에 항목을 더함
 
@@ -254,5 +254,5 @@ Task · 멤버 · PL · 다운로드/업로드 · 마스터 파일 · 내 작업
 - **E2E 는 실패 0 이 기준** (2026-11 사용자): 화면을 바꾸면 그 시험도 같은 커밋에서 고친다 (문구 → 시험 고침, 지운 기능 → 시험 지움, 실제 오류 → 코드 고침). "전과 같은 실패"로 넘기지 않는다
 - Standalone: `node tools/tests/e2e/run_e2e.js` (배포 zip 을 만들어 `/pprjmgmt` 에서 시험) · `python tools/make_release.py <폴더>` (pprjmgmt 폴더판). **작업 후 이 zip 을 만들어 사용자에게 보낸다** (`--root` 판은 요청할 때만)
 - Workgroup: `python tools/edition.py assemble workgroup <폴더>` 다음 그 폴더에서 `node tools/tests/e2e/run_e2e.js`(실제 서버, ~4분) · `python tools/tests/test_server_api.py`(10초) · `python tools/make_release.py <출력 폴더>`
-  (조립한 폴더에서 화면 부채 기준을 바꾸면 `tools/ui_debt.json` 을 `workgroup/tools/` 로 다시 복사)
+  (화면 부채 기준 `tools/ui_debt.json` 은 맨 위 한 벌 — 조립할 때 함께 복사됨, `workgroup/` 에 따로 두지 않음)
 - 호환 시험 자료: `tools/tests/fixtures/` (상대 판에서 만든 프로젝트 백업 JSON)

@@ -28,17 +28,17 @@ import build_legal  # noqa: E402
 CFG = app_config.load()
 VERSION = CFG["version"]
 PKG = app_config.package_name(CFG)
-EXCLUDE_DIRS = {".git", "logs", "__pycache__", ".claude", "node_modules", "certs", "python", "upload", "backups", "snapshots"}
-EXCLUDE_FILES = {".gitattributes", ".gitignore"}
+EXCLUDE_DIRS = {"logs", "__pycache__", "node_modules", "certs", "python", "upload", "backups", "snapshots"}
 EXCLUDE_SUFFIX = {".pyc", ".db", ".db-wal", ".db-shm", ".zip", ".nupkg"}
 
 
 def iter_files():
     for p in sorted(ROOT.rglob("*")):
         rel = p.relative_to(ROOT)
-        if any(part in EXCLUDE_DIRS for part in rel.parts):
+        # 점(.)으로 시작하는 것은 모두 개발용 (.git · .vscode · .mypy_cache · .ruff_cache …) — 이름을 하나씩 적으면 새 도구가 생길 때마다 샘
+        if any(part in EXCLUDE_DIRS or part.startswith(".") for part in rel.parts):
             continue
-        if p.is_dir() or p.name in EXCLUDE_FILES or p.suffix in EXCLUDE_SUFFIX:
+        if p.is_dir() or p.suffix in EXCLUDE_SUFFIX:
             continue
         yield p, rel
 

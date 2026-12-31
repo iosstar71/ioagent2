@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any
 
@@ -60,7 +61,7 @@ def effective_user(base: dict, project: dict | None, row: dict | None = None) ->
     out["projectId"] = pid
     out["baseRole"] = base.get("role")
     out["projectStatus"] = (project or {}).get("status", "ACTIVE")
-    if base.get("role") == "SYS_ADMIN":
+    if is_sys_admin(base):
         return out
     a = membership(row if row is not None else base, pid)
     if a:
@@ -80,7 +81,7 @@ def can_access_project(base: dict, project: dict | None) -> bool:
     """관리자는 모든 프로젝트, 그 밖의 사용자는 참여 중인 프로젝트만 — 보관(사용 중지)한 프로젝트는 권한 표 archivedView 역할(관리자 · PM)만"""
     if not project:
         return False
-    if base.get("role") == "SYS_ADMIN":
+    if is_sys_admin(base):
         return True
     m = membership(base, str(project.get("id") or ""))
     if m is None:
@@ -90,7 +91,7 @@ def can_access_project(base: dict, project: dict | None) -> bool:
 
 def require_active(user: dict) -> None:
     """보관(사용 중지)한 프로젝트를 바꾸는 요청은 관리자만 — 프로젝트를 바꾸는 API 는 모두 이것을 부름 (자료 저장은 store.save 앞)"""
-    if user.get("projectStatus") == "ARCHIVED" and user.get("baseRole") != "SYS_ADMIN":
+    if user.get("projectStatus") == "ARCHIVED" and not is_sys_admin(user):
         raise AuthError("보관된 프로젝트는 읽기 전용입니다.", 403, "PROJECT_ARCHIVED")
 
 
@@ -121,6 +122,15 @@ def moved_out(refused: dict, kept: dict | None) -> list:
     return sorted(p for p, rows in (kept or {}).items() if any(key_of(r) in gone for r in _as_list(rows)))
 
 
+def _finite(value: Any) -> float:
+    """숫자로 읽음 — 숫자가 아니거나 끝없는 값(nan · inf)은 0 (저장하면 화면이 그 자료를 읽지 못함)"""
+    try:
+        v = float(value or 0)
+    except (TypeError, ValueError, OverflowError):
+        return 0.0
+    return v if math.isfinite(v) else 0.0
+
+
 def clamp_progress(key: str, value: Any) -> Any:
     """진척률(계획·실적)은 0~100 만 저장 (화면 입력 검사와 별도로 서버에서도 보정)"""
     if key != "wbsData" or not isinstance(value, list):
@@ -130,17 +140,11 @@ def clamp_progress(key: str, value: Any) -> Any:
             continue
         for f in ("aProg", "pProg"):
             if f in t:
-                try:
-                    v = float(t[f] or 0)
-                except (TypeError, ValueError):
-                    v = 0.0
-                t[f] = int(v) if float(v).is_integer() and 0 <= v <= 100 else min(100.0, max(0.0, v))
+                v = min(100.0, max(0.0, _finite(t[f])))
+                t[f] = int(v) if v.is_integer() else v
         # 빈 가중치는 빈 칸 그대로 (계산은 빈 칸 = 1 — 0 으로 바꾸면 저장한 뒤 그 행이 계산에서 빠짐)
         if "weight" in t and t["weight"] not in ("", None):
-            try:
-                t["weight"] = max(0.0, float(t["weight"] or 0))
-            except (TypeError, ValueError):
-                t["weight"] = 0.0
+            t["weight"] = max(0.0, _finite(t["weight"]))
     return value
 
 
@@ -247,15 +251,20 @@ def is_me(value: Any, user: dict) -> bool:
     s = str(value or "").strip()
     if not s or not user:
         return False
-    return s.lower() == str(user.get("empNo") or "").lower() or (bool(str(user.get("name") or "").strip()) and s == str(user.get("name")).strip())
+    return s.lower() == str(user.get("empNo") or "").lower() or (
+        bool(str(user.get("name") or "").strip()) and s == str(user.get("name")).strip()
+    )
 
 
 def row_mine(key: str, row: dict, user: dict) -> bool:
     if not isinstance(row, dict) or not user:
         return False
     me = str(user.get("empNo") or "").lower()
-    return ((row.get("regBy") and str(row["regBy"]).lower() == me) or (row.get("authorEmpNo") and str(row["authorEmpNo"]).lower() == me)
-            or (key == "meetingsData" and is_me(row.get("host"), user)))
+    return (
+        (row.get("regBy") and str(row["regBy"]).lower() == me)
+        or (row.get("authorEmpNo") and str(row["authorEmpNo"]).lower() == me)
+        or (key == "meetingsData" and is_me(row.get("host"), user))
+    )
 
 
 def owner_of(row: dict, rows: Any) -> str:
@@ -352,10 +361,18 @@ def apply_patch(key: str, user: dict, rows: Any, items: Any, stamp: str) -> tupl
             continue
         r = _find_row(out, it)
         st, was = it.get("set") or {}, it.get("was") or {}
-        why = ("missing" if r is None else "field" if not isinstance(st, dict) or any(f not in fields or (r.get(f) and f in once) for f in st)
-               else "notleaf" if key == "wbsData" and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
-               else "owner" if own and not is_me(owner_of(r, out), user)
-               else "")
+        why = (
+            "missing"
+            if r is None
+            else "field"
+            if not isinstance(st, dict) or any(f not in fields or (r.get(f) and f in once) for f in st)
+            else "notleaf"
+            if key == "wbsData"
+            and any(isinstance(x, dict) and str(x.get("id") or "").startswith(_rkey(r) + ".") for x in out)
+            else "owner"
+            if own and not is_me(owner_of(r, out), user)
+            else ""
+        )
         if r is None or why:
             refused.append({"id": str(it.get("id") or ""), "why": why})
             continue
@@ -421,7 +438,12 @@ REF_FIELDS = tuple(PERM["view"]["refFields"])
 def sees_all(user: dict | None, cfg: dict) -> bool:
     if not user:
         return True
-    return allows(user.get("role"), "seeAll") or owns_all(user.get("subsystem")) or (cfg or {}).get("viewAllSubsystems") is not False   # 처음 값 = 허용 (끄면 담당만)
+    # 처음 값 = 허용 (끄면 담당만)
+    return (
+        allows(user.get("role"), "seeAll")
+        or owns_all(user.get("subsystem"))
+        or (cfg or {}).get("viewAllSubsystems") is not False
+    )
 
 
 def own_system(user: dict, sys: Any) -> bool:
@@ -429,14 +451,19 @@ def own_system(user: dict, sys: Any) -> bool:
 
 
 def link_ids(text: Any) -> list:
-    return [re.sub(r"(.)(FS|SS|FF)([+-]\d+)?$", r"\1", x, flags=re.I) for x in re.split(r"[,;\s]+", str(text or "")) if x]   # "1.2SS+3" → 1.2
+    # "1.2SS+3" → 1.2
+    return [
+        re.sub(r"(.)(FS|SS|FF)([+-]\d+)?$", r"\1", x, flags=re.I) for x in re.split(r"[,;\s]+", str(text or "")) if x
+    ]
 
 
 def row_visible(key: str, row: Any, user: dict) -> bool:
     if not isinstance(row, dict):
         return True
     if key == "dependencyData":
-        return own_system(user, row.get("system")) or any(owns(user.get("subsystem"), s) for s in (row.get("systems") or []))
+        return own_system(user, row.get("system")) or any(
+            owns(user.get("subsystem"), s) for s in (row.get("systems") or [])
+        )
     if key == "meetingsData":
         return (own_system(user, row.get("system")) or is_me(row.get("host"), user)
                 or any(isinstance(a, dict) and is_me(a.get("owner"), user) for a in (row.get("actionItems") or [])))
@@ -448,7 +475,11 @@ def row_visible(key: str, row: Any, user: dict) -> bool:
 def _linked_tasks(kept: list, user: dict, deps: list | None) -> tuple:
     """보이는 Task 의 선행 · 보이는 외부 의존이 가리키는 Task → (번호, 고유 키). 고유 키가 먼저 — 번호는 다른 PL 이 줄을 끼우면 바뀜"""
     links = [(r.get("pred"), r.get("predUids")) for r in kept if isinstance(r, dict)]
-    links += [(d.get("tasks"), d.get("taskUids")) for d in deps or [] if isinstance(d, dict) and row_visible("dependencyData", d, user)]
+    links += [
+        (d.get("tasks"), d.get("taskUids"))
+        for d in deps or []
+        if isinstance(d, dict) and row_visible("dependencyData", d, user)
+    ]
     ids: set = set()
     uids: set = set()
     for text, keys in links:
@@ -509,7 +540,10 @@ def mask_name(name: Any) -> str:
 
 def staff_open(row: dict) -> bool:
     """투입 인력에서 아직 사람이 정해지지 않은 자리 (화면 RowRules.staffOpen 과 같음)"""
-    return str(row.get("empNo") or "").strip().upper() in ("", "TBD") and re.match(r"\s*($|tbd|미정)", str(row.get("name") or ""), re.I) is not None
+    return (
+        str(row.get("empNo") or "").strip().upper() in ("", "TBD")
+        and re.match(r"\s*($|tbd|미정)", str(row.get("name") or ""), re.I) is not None
+    )
 
 
 def staff_view(user: dict) -> str:
@@ -530,7 +564,11 @@ def own_rows(key: str, value: Any, revs: dict | None, user: dict | None, pid: st
         if view == "full":
             return value, revs
         if view == "masked":
-            return [r if staff_open(r) else dict(r, name=mask_name(r.get("name")), empNo="***") for r in value or [] if isinstance(r, dict)], revs
+            return [
+                r if staff_open(r) else dict(r, name=mask_name(r.get("name")), empNo="***")
+                for r in value or []
+                if isinstance(r, dict)
+            ], revs
         return [], {}
     if key == "projectUsers" and value is not None:
         rows = project_users_view(value, pid)

@@ -66,7 +66,9 @@ class ServerTest(unittest.TestCase):
         print(message)
         assert time.time() - begin < 4, "a stopped server must be noticed at once (no finished process left behind)"
         assert message == "서버를 멈췄습니다.", "the server stops itself on the stop file (forced kill leaves no log line)"
-        assert "[SHUTDOWN] Stop requested by the admin console." in log_files.list_log_files()[0].read_text(encoding="utf-8")
+        assert "[SHUTDOWN] Stop requested by the admin console." in log_files.list_log_files()[0].read_text(
+            encoding="utf-8"
+        )
 
     def test_1_status(self):
         status = server_process.get_status(self.api)
@@ -85,7 +87,9 @@ class ServerTest(unittest.TestCase):
     def test_2b_ignores_pc_proxy_setting(self):
         import os
         saved = {k: os.environ.get(k) for k in ("HTTP_PROXY", "http_proxy", "NO_PROXY", "no_proxy")}
-        os.environ.update({"HTTP_PROXY": "http://127.0.0.1:9", "http_proxy": "http://127.0.0.1:9", "NO_PROXY": "", "no_proxy": ""})
+        os.environ.update(
+            {"HTTP_PROXY": "http://127.0.0.1:9", "http_proxy": "http://127.0.0.1:9", "NO_PROXY": "", "no_proxy": ""}
+        )
         try:
             self.assertTrue(ServerApi().ping(), "requests to this PC must not go through the PC proxy")
         finally:
@@ -122,11 +126,19 @@ class ServerTest(unittest.TestCase):
         finally:
             stray.unlink()
         sample = log_files.log_folder() / "access_20000101_3.log"
-        sample.write_text("".join(f"[2000-01-01 00:00:{i:02d}] {'WARN ' if i % 3 == 0 else 'INFO '} line {i}\n" for i in range(30)), encoding="utf-8")
+        sample.write_text(
+            "".join(f"[2000-01-01 00:00:{i:02d}] {'WARN ' if i % 3 == 0 else 'INFO '} line {i}\n" for i in range(30)),
+            encoding="utf-8",
+        )
         try:
-            self.assertEqual(log_files.read_last_lines(sample, 2), ["[2000-01-01 00:00:28] INFO  line 28", "[2000-01-01 00:00:29] INFO  line 29"])
+            self.assertEqual(
+                log_files.read_last_lines(sample, 2),
+                ["[2000-01-01 00:00:28] INFO  line 28", "[2000-01-01 00:00:29] INFO  line 29"],
+            )
             self.assertEqual(len(log_files.read_last_lines(sample, 100, min_level="WARN")), 10)
-            self.assertEqual(log_files.read_last_lines(sample, 1, problems_only=True), ["[2000-01-01 00:00:27] WARN  line 27"])
+            self.assertEqual(
+                log_files.read_last_lines(sample, 1, problems_only=True), ["[2000-01-01 00:00:27] WARN  line 27"]
+            )
         finally:
             sample.unlink()
         import admin_cli

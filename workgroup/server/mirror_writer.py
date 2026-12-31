@@ -20,25 +20,62 @@ def _num(value: Any) -> float:
     return float(value or 0) if str(value or "0").replace(".", "", 1).replace("-", "", 1).isdigit() else 0.0
 
 
-def _task_line(pid: str, seq: int, t: dict) -> tuple:
-    return (pid, seq, _txt(t, "id"), to_int(t.get("level")) or 1, _txt(t, "system"), _txt(t, "name"),
-            _num(t.get("weight")), _txt(t, "reqId"), _txt(t, "pStart"), _txt(t, "pEnd"),
-            _txt(t, "aStart"), _txt(t, "aEnd"), _num(t.get("pProg")), _num(t.get("aProg")), _txt(t, "output"), _txt(t, "status"))
+def _task_line(pid: str, seq: int, task: dict) -> tuple:
+    return (
+        pid,
+        seq,
+        _txt(task, "id"),
+        to_int(task.get("level")) or 1,
+        _txt(task, "system"),
+        _txt(task, "name"),
+        _num(task.get("weight")),
+        _txt(task, "reqId"),
+        _txt(task, "pStart"),
+        _txt(task, "pEnd"),
+        _txt(task, "aStart"),
+        _txt(task, "aEnd"),
+        _num(task.get("pProg")),
+        _num(task.get("aProg")),
+        _txt(task, "output"),
+        _txt(task, "status"),
+    )
 
 
-def _deliverable_line(pid: str, seq: int, d: dict) -> tuple:
-    return (pid, seq, _txt(d, "round"), _txt(d, "system"), _txt(d, "phase"), _txt(d, "name"), _txt(d, "dueDate"),
-            _txt(d, "doneDate"), _txt(d, "status"), _txt(d, "owner"), _txt(d, "note"))
+def _deliverable_line(pid: str, seq: int, deliverable: dict) -> tuple:
+    return (
+        pid,
+        seq,
+        _txt(deliverable, "round"),
+        _txt(deliverable, "system"),
+        _txt(deliverable, "phase"),
+        _txt(deliverable, "name"),
+        _txt(deliverable, "dueDate"),
+        _txt(deliverable, "doneDate"),
+        _txt(deliverable, "status"),
+        _txt(deliverable, "owner"),
+        _txt(deliverable, "note"),
+    )
 
 
-def _req_line(pid: str, seq: int, r: dict) -> tuple:
-    return (pid, _txt(r, "id"), _txt(r, "system"), _txt(r, "name"), _txt(r, "type"), _txt(r, "priority"),
-            _txt(r, "accept"), _txt(r, "status"), seq)
+def _req_line(pid: str, seq: int, req: dict) -> tuple:
+    return (pid, _txt(req, "id"), _txt(req, "system"), _txt(req, "name"), _txt(req, "type"), _txt(req, "priority"),
+            _txt(req, "accept"), _txt(req, "status"), seq)
 
 
-def _voc_line(pid: str, seq: int, v: dict) -> tuple:
-    return (pid, _txt(v, "id"), _txt(v, "system"), _txt(v, "priority"), _txt(v, "title"), _txt(v, "requester"),
-            _txt(v, "regDate"), _txt(v, "dueDate"), _txt(v, "status"), _txt(v, "action"), seq)
+def _voc_line(pid: str, seq: int, voc: dict) -> tuple:
+    return (
+        pid,
+        _txt(voc, "id"),
+        _txt(voc, "system"),
+        _txt(voc, "priority"),
+        _txt(voc, "title"),
+        _txt(voc, "requester"),
+        _txt(voc, "regDate"),
+        _txt(voc, "dueDate"),
+        _txt(voc, "status"),
+        _txt(voc, "action"),
+        seq,
+    )
 
 
 # 서브시스템으로 나눈 자료 → (표, 한 줄의 값)
@@ -63,10 +100,22 @@ class MirrorWriter:
         cur.execute("DELETE FROM TB_WBS_CONFIG WHERE PROJECT_ID = ?", (pid,))
         cur.execute(
             "INSERT INTO TB_WBS_CONFIG VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (pid, cfg.get("projectStartDate", ""), cfg.get("projectEndDate", ""), cfg.get("reportDate", ""),
-             to_int(cfg.get("weekStartDay"), 5), theme, json.dumps(cfg.get("holidays", []), ensure_ascii=False),
-             json.dumps(cls._rows(cur, pid, "standardDeliverablesMeta"), ensure_ascii=False), json.dumps(cfg, ensure_ascii=False),
-             json.dumps(DatasetIo.public_value("projectUsers", DatasetIo.read_dataset(cur, "projectUsers")[0] or []), ensure_ascii=False), now_str()),
+            (
+                pid,
+                cfg.get("projectStartDate", ""),
+                cfg.get("projectEndDate", ""),
+                cfg.get("reportDate", ""),
+                to_int(cfg.get("weekStartDay"), 5),
+                theme,
+                json.dumps(cfg.get("holidays", []), ensure_ascii=False),
+                json.dumps(cls._rows(cur, pid, "standardDeliverablesMeta"), ensure_ascii=False),
+                json.dumps(cfg, ensure_ascii=False),
+                json.dumps(
+                    DatasetIo.public_value("projectUsers", DatasetIo.read_dataset(cur, "projectUsers")[0] or []),
+                    ensure_ascii=False,
+                ),
+                now_str(),
+            ),
         )
 
     @classmethod
@@ -74,10 +123,23 @@ class MirrorWriter:
         cur.execute("DELETE FROM TB_WBS_SUBSYSTEM WHERE PROJECT_ID = ?", (pid,))
         for i, s_ in enumerate(cls._rows(cur, pid, "subsystemsMeta")):
             code = s_.get("code") or s_.get("name") or f"SYS_{i + 1}"
-            db.upsert(cur, "TB_WBS_SUBSYSTEM", {"PROJECT_ID": pid, "SUBSYSTEM_CODE": code, "SUBSYSTEM_NAME": s_.get("name") or code,
-                                                "DOMAIN_NAME": s_.get("domain", ""), "PROJ_TYPE": s_.get("type", "SDLC"), "SDLC_CODE": s_.get("sdlcCode", ""),
-                                                "WEIGHT": _num(s_.get("weight")), "PM_NAME": s_.get("pm", ""), "DESCRIPTION": s_.get("desc", ""), "SORT_ORDER": i},
-                      ["PROJECT_ID", "SUBSYSTEM_CODE"])
+            db.upsert(
+                cur,
+                "TB_WBS_SUBSYSTEM",
+                {
+                    "PROJECT_ID": pid,
+                    "SUBSYSTEM_CODE": code,
+                    "SUBSYSTEM_NAME": s_.get("name") or code,
+                    "DOMAIN_NAME": s_.get("domain", ""),
+                    "PROJ_TYPE": s_.get("type", "SDLC"),
+                    "SDLC_CODE": s_.get("sdlcCode", ""),
+                    "WEIGHT": _num(s_.get("weight")),
+                    "PM_NAME": s_.get("pm", ""),
+                    "DESCRIPTION": s_.get("desc", ""),
+                    "SORT_ORDER": i,
+                },
+                ["PROJECT_ID", "SUBSYSTEM_CODE"],
+            )
 
     @staticmethod
     def _write_by_system(cur: db.Cursor, pid: str, key: str, only: Iterable | None) -> None:
@@ -98,17 +160,41 @@ class MirrorWriter:
     def _write_notices(cls, cur: db.Cursor, pid: str) -> None:
         cur.execute("DELETE FROM TB_WBS_NOTICE WHERE PROJECT_ID = ?", (pid,))
         for n in cls._rows(cur, pid, "noticesData"):
-            cur.execute("INSERT INTO TB_WBS_NOTICE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (pid, str(n.get("id", "")), n.get("title", ""), n.get("content", ""), n.get("author", ""), n.get("authorEmpNo", ""),
-                         n.get("date", ""), n.get("priority", ""), 1 if n.get("isPinned") else 0, int(_num(n.get("viewCount")))))
+            cur.execute(
+                "INSERT INTO TB_WBS_NOTICE VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    pid,
+                    str(n.get("id", "")),
+                    n.get("title", ""),
+                    n.get("content", ""),
+                    n.get("author", ""),
+                    n.get("authorEmpNo", ""),
+                    n.get("date", ""),
+                    n.get("priority", ""),
+                    1 if n.get("isPinned") else 0,
+                    int(_num(n.get("viewCount"))),
+                ),
+            )
 
     @classmethod
     def _write_communications(cls, cur: db.Cursor, pid: str) -> None:
         cur.execute("DELETE FROM TB_WBS_COMMUNICATION WHERE PROJECT_ID = ?", (pid,))
         for c in cls._rows(cur, pid, "communicationsData"):
-            cur.execute("INSERT INTO TB_WBS_COMMUNICATION VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                        (pid, str(c.get("id", "")), c.get("channel", ""), str(c.get("taskId", "")), c.get("author", ""), c.get("authorEmpNo", ""),
-                         c.get("role", ""), c.get("content", ""), c.get("date", ""), json.dumps(c.get("replies", []), ensure_ascii=False)))
+            cur.execute(
+                "INSERT INTO TB_WBS_COMMUNICATION VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    pid,
+                    str(c.get("id", "")),
+                    c.get("channel", ""),
+                    str(c.get("taskId", "")),
+                    c.get("author", ""),
+                    c.get("authorEmpNo", ""),
+                    c.get("role", ""),
+                    c.get("content", ""),
+                    c.get("date", ""),
+                    json.dumps(c.get("replies", []), ensure_ascii=False),
+                ),
+            )
 
     @classmethod
     def write(cls, cur: db.Cursor, keys: Iterable[str], pid: str = DEFAULT_PROJECT, parts: dict | None = None) -> None:

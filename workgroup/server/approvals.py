@@ -96,11 +96,16 @@ def decision_only(kind: str, cfg: dict, roles: list, role: str, incoming: Any, s
     if len(a) != len(b) or same_json(a, b):
         return False
     keep = {k["field"], *k["stamp"]}
-    return all(same_json(x, y) or (_move(kind, y, x, True) and status(kind, x) != k["off"] and all(f in keep for f in changed_keys(x, y)))
-               for x, y in zip(a, b))
+    return all(
+        same_json(x, y)
+        or (_move(kind, y, x, True) and status(kind, x) != k["off"] and all(f in keep for f in changed_keys(x, y)))
+        for x, y in zip(a, b)
+    )
 
 
-def keep_marks(kind: str, cfg: dict, roles: list, role: str, manage: bool, incoming: Any, stored_part: Any, stored_all: Any) -> tuple:
+def keep_marks(
+    kind: str, cfg: dict, roles: list, role: str, manage: bool, incoming: Any, stored_part: Any, stored_all: Any
+) -> tuple:
     """승인이 필요한 사람의 저장: 이미 결정된 대상(기준선)이 행에 적어 둔 값은 저장본 그대로 둠 → (행 목록, 되돌린 행 수) — 화면 Approvals.keepMarks 와 같음"""
     k = APPROVALS["kinds"][kind]
     nos = [str(x.get(k["match"])) for x in items(kind, cfg) if not manage or status(kind, x) != k["wait"]]

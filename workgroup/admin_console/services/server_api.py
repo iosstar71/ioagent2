@@ -57,7 +57,9 @@ class ServerApi:
         ssl_context = ssl._create_unverified_context() if self.base_url.startswith("https://127.0.0.1") else None
         # 회사 PC 의 프록시 설정(인터넷 옵션)을 따르면 127.0.0.1 요청까지 프록시로 가서 연결이 실패할 수 있음
         # → 이 PC 의 서버에만 접속하므로 프록시를 쓰지 않음
-        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl_context))
+        self.opener = urllib.request.build_opener(
+            urllib.request.ProxyHandler({}), urllib.request.HTTPSHandler(context=ssl_context)
+        )
 
     # ── 기본 통신 ─────────────────────────────────────────────────
     def _send(self, path: str, body: dict | None = None, timeout: float = config.REQUEST_TIMEOUT_SECONDS) -> tuple:
@@ -67,15 +69,19 @@ class ServerApi:
         if body is not None:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body).encode("utf-8")
-        request = urllib.request.Request(self.base_url + path, data=data, headers=headers, method="POST" if body is not None else "GET")
+        request = urllib.request.Request(
+            self.base_url + path, data=data, headers=headers, method="POST" if body is not None else "GET"
+        )
         try:
             with self.opener.open(request, timeout=timeout) as response:
                 return response.status, response.read()
-        except urllib.error.HTTPError as error:   # 4xx · 5xx 도 서버가 보낸 설명(JSON)을 읽음
+        except urllib.error.HTTPError as error:  # 4xx · 5xx 도 서버가 보낸 설명(JSON)을 읽음
             return error.code, error.read()
         except (urllib.error.URLError, OSError) as error:
             reason = getattr(error, "reason", error)
-            raise ServerApiError(f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지, app.ini 의 포트가 맞는지 확인하세요. [{reason}]") from error
+            raise ServerApiError(
+                f"서버에 연결할 수 없습니다 ({self.base_url}). 서버가 켜져 있는지, app.ini 의 포트가 맞는지 확인하세요. [{reason}]"
+            ) from error
 
     def ping(self) -> dict | None:
         """서버가 켜져 있으면 {"version": …}, 꺼져 있으면 None"""
@@ -101,7 +107,9 @@ class ServerApi:
     # ── 로그인 ────────────────────────────────────────────────────
     def login(self, emp_no: str, plain_password: str) -> dict:
         """관리자(SYS_ADMIN)만 들어오게 함. 성공하면 로그인한 사람 정보"""
-        result = self.call("/api/auth/login", {"empNo": emp_no.strip(), "pwdHash": browser_password_hash(plain_password)})
+        result = self.call(
+            "/api/auth/login", {"empNo": emp_no.strip(), "pwdHash": browser_password_hash(plain_password)}
+        )
         user = result.get("user") or {}
         self.token = result.get("token", "")
         if "SYS_ADMIN" not in (user.get("baseRole"), user.get("role")):
@@ -139,4 +147,6 @@ class ServerApi:
     # ── 서버 기능: 감사 로그 ──────────────────────────────────────
     def audit_log(self, date_from: str = "", date_to: str = "", emp_no: str = "", kind: str = "") -> dict:
         """{"rows": [...], "kinds": {종류: 이름}, "keepDays": n, "max": n}"""
-        return self.call("/api/audit/list", {"from": date_from, "to": date_to, "emp": emp_no, "kind": kind, "allProjects": True})
+        return self.call(
+            "/api/audit/list", {"from": date_from, "to": date_to, "emp": emp_no, "kind": kind, "allProjects": True}
+        )

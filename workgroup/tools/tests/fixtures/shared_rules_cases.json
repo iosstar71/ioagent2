@@ -1363,6 +1363,35 @@
    ]
   },
   {
+   "fn": "clampProgress",
+   "name": "text that is not a finite number becomes 0",
+   "args": {
+    "key": "wbsData",
+    "value": [
+     {
+      "aProg": "Infinity",
+      "pProg": "abc",
+      "weight": "Infinity"
+     },
+     {
+      "aProg": "NaN",
+      "weight": "abc"
+     }
+    ]
+   },
+   "want": [
+    {
+     "aProg": 0,
+     "pProg": 0,
+     "weight": 0
+    },
+    {
+     "aProg": 0,
+     "weight": 0
+    }
+   ]
+  },
+  {
    "fn": "isMe",
    "name": "member ID (case ignored)",
    "args": {

@@ -80,8 +80,13 @@ class SchemaStore:
         if cur.execute("SELECT 1 FROM TB_META WHERE META_KEY = 'membership_v3'").fetchone():
             return
         users, revs = DatasetIo.read_dataset(cur, "projectUsers")
-        projects = [ProjectStore.project_row(r) for r in cur.execute(
-            "SELECT PROJECT_ID, PROJECT_NAME, STATUS, RESTRICTED, MEMBERS_JSON, CREATED_AT, CREATED_BY, SORT_ORDER FROM TB_PROJECT").fetchall()]
+        projects = [
+            ProjectStore.project_row(r)
+            for r in cur.execute(
+                "SELECT PROJECT_ID, PROJECT_NAME, STATUS, RESTRICTED, MEMBERS_JSON, CREATED_AT, CREATED_BY, "
+                "SORT_ORDER FROM TB_PROJECT"
+            ).fetchall()
+        ]
         changed = False
         for u in users or []:
             if not isinstance(u, dict) or is_sys_admin(u):
@@ -92,8 +97,11 @@ class SchemaStore:
                 old_access = not p["restricted"] or emp in {str(m).lower() for m in p["members"]}
                 if old_access and p["id"] not in pr:
                     role = normalize_role(u.get("role"))
-                    pr[p["id"]] = {"role": "PM" if role == "SYS_ADMIN" else role, "subsystem": str(u.get("subsystem") or ""),
-                                   "dept": str(u.get("dept") or "")}
+                    pr[p["id"]] = {
+                        "role": "PM" if role == "SYS_ADMIN" else role,
+                        "subsystem": str(u.get("subsystem") or ""),
+                        "dept": str(u.get("dept") or ""),
+                    }
             if pr != u.get("projectRoles"):
                 u["projectRoles"] = pr
                 changed = True
@@ -123,10 +131,19 @@ class SchemaStore:
         row = cur.execute("SELECT META_VALUE FROM TB_META WHERE META_KEY = 'mirror_schema'").fetchone()
         if not row or row[0] != MIRROR_SCHEMA_VERSION:
             # 조회용 미러 테이블은 데이터셋에서 다시 만들 수 있으므로 새 구조로 재생성
-            for t in ("TB_WBS_CONFIG", "TB_WBS_SUBSYSTEM", "TB_WBS_TASK", "TB_WBS_DELIVERABLE", "TB_WBS_REQ", "TB_WBS_VOC",
-                      "TB_WBS_NOTICE", "TB_WBS_COMMUNICATION"):
+            for t in (
+                "TB_WBS_CONFIG",
+                "TB_WBS_SUBSYSTEM",
+                "TB_WBS_TASK",
+                "TB_WBS_DELIVERABLE",
+                "TB_WBS_REQ",
+                "TB_WBS_VOC",
+                "TB_WBS_NOTICE",
+                "TB_WBS_COMMUNICATION",
+            ):
                 cur.execute(f"DROP TABLE IF EXISTS {t}")
-            db.run_script(cur, 
+            db.run_script(
+                cur,
                 """
                 CREATE TABLE TB_WBS_CONFIG (
                   PROJECT_ID TEXT PRIMARY KEY, PROJECT_START_DATE TEXT, PROJECT_END_DATE TEXT, REPORT_DATE TEXT,
@@ -139,13 +156,14 @@ class SchemaStore:
                   PRIMARY KEY (PROJECT_ID, SUBSYSTEM_CODE)
                 );
                 CREATE TABLE TB_WBS_TASK (
-                  PROJECT_ID TEXT, ROW_SEQ INTEGER, WBS_ID TEXT, LVL INTEGER, SUBSYSTEM_NAME TEXT, TASK_NAME TEXT, WEIGHT REAL,
-                  REQ_ID TEXT, PLAN_START TEXT, PLAN_END TEXT, ACT_START TEXT, ACT_END TEXT, PLAN_PROG REAL, ACT_PROG REAL,
-                  OUTPUT_NOTE TEXT, STATUS TEXT, PRIMARY KEY (PROJECT_ID, ROW_SEQ)
+                  PROJECT_ID TEXT, ROW_SEQ INTEGER, WBS_ID TEXT, LVL INTEGER, SUBSYSTEM_NAME TEXT, TASK_NAME TEXT,
+                  WEIGHT REAL, REQ_ID TEXT, PLAN_START TEXT, PLAN_END TEXT, ACT_START TEXT, ACT_END TEXT,
+                  PLAN_PROG REAL, ACT_PROG REAL, OUTPUT_NOTE TEXT, STATUS TEXT, PRIMARY KEY (PROJECT_ID, ROW_SEQ)
                 );
                 CREATE TABLE TB_WBS_DELIVERABLE (
-                  PROJECT_ID TEXT, DELIV_ID INTEGER, SUBMIT_ROUND TEXT, SUBSYSTEM_NAME TEXT, PHASE_NAME TEXT, DELIV_NAME TEXT,
-                  PLAN_DATE TEXT, ACT_DATE TEXT, STATUS TEXT, MANAGER_NAME TEXT, REMARKS TEXT, PRIMARY KEY (PROJECT_ID, DELIV_ID)
+                  PROJECT_ID TEXT, DELIV_ID INTEGER, SUBMIT_ROUND TEXT, SUBSYSTEM_NAME TEXT, PHASE_NAME TEXT,
+                  DELIV_NAME TEXT, PLAN_DATE TEXT, ACT_DATE TEXT, STATUS TEXT, MANAGER_NAME TEXT, REMARKS TEXT,
+                  PRIMARY KEY (PROJECT_ID, DELIV_ID)
                 );
                 CREATE TABLE TB_WBS_REQ (
                   PROJECT_ID TEXT, REQ_ID TEXT, SUBSYSTEM_NAME TEXT, REQ_NAME TEXT, REQ_TYPE TEXT,
@@ -163,7 +181,7 @@ class SchemaStore:
                   PROJECT_ID TEXT, COMM_ID TEXT, CHANNEL TEXT, TASK_ID TEXT, AUTHOR TEXT, AUTHOR_EMP_NO TEXT,
                   USER_ROLE TEXT, CONTENT TEXT, POST_DATE TEXT, REPLIES_JSON TEXT
                 );
-                """
+                """,
             )
             for (pid,) in cur.execute("SELECT PROJECT_ID FROM TB_PROJECT").fetchall():
                 MirrorWriter.write(cur, DATASETS.keys(), pid)
@@ -179,7 +197,12 @@ class SchemaStore:
             return
         n = 0
         for u in users:
-            if isinstance(u, dict) and u.get("pwdHash") and not is_pwd_record(u["pwdHash"]) and is_client_hash(u["pwdHash"]):
+            if (
+                isinstance(u, dict)
+                and u.get("pwdHash")
+                and not is_pwd_record(u["pwdHash"])
+                and is_client_hash(u["pwdHash"])
+            ):
                 u["pwdHash"] = make_pwd_record(u["pwdHash"])
                 n += 1
         if n:
@@ -202,11 +225,28 @@ class SchemaStore:
                 write_server_log(f"[WARN] Failed to read initial_data.json: {ex}")
         users = data.get("projectUsers") or []
         if not any(str(u.get("empNo", "")).lower() == "admin" for u in users):
-            users.insert(0, {"empNo": "admin", "name": "관리자", "role": "SYS_ADMIN", "subsystem": "ALL", "dept": "", "pwdHash": "", "lang": "ko"})
+            users.insert(
+                0,
+                {
+                    "empNo": "admin",
+                    "name": "관리자",
+                    "role": "SYS_ADMIN",
+                    "subsystem": "ALL",
+                    "dept": "",
+                    "pwdHash": "",
+                    "lang": "ko",
+                },
+            )
         data["projectUsers"] = users
         for key in DATASETS:
             if key in data:
-                DatasetIo.write_dataset(cur, key, data[key], {p: {"rev": 1, "by": "bootstrap", "at": now_str()} for p in split_parts(key, data[key])}, "bootstrap")
+                DatasetIo.write_dataset(
+                    cur,
+                    key,
+                    data[key],
+                    {p: {"rev": 1, "by": "bootstrap", "at": now_str()} for p in split_parts(key, data[key])},
+                    "bootstrap",
+                )
         conn.commit()
         write_server_log("[INIT] Datasets initialized (initial_data.json)")
 
@@ -220,7 +260,9 @@ class SchemaStore:
             if base not in BODY_FIELDS:
                 continue
             value, revs = DatasetIo.read_dataset(cur, dk)
-            if isinstance(value, list) and any(isinstance(r, dict) and any(f in r for f in BODY_FIELDS[base]) for r in value):
+            if isinstance(value, list) and any(
+                isinstance(r, dict) and any(f in r for f in BODY_FIELDS[base]) for r in value
+            ):
                 DatasetIo.write_dataset(cur, dk, value, revs, "upgrade-body")
                 n += 1
         conn.commit()
@@ -232,7 +274,9 @@ class SchemaStore:
     def _upgrade_parts(cls, conn: db.Connection) -> None:
         cur = conn.cursor()
         n = 0
-        for (dk, who) in cur.execute("SELECT DATA_KEY, UPDATED_BY FROM TB_WBS_DATASET WHERE JSON_TEXT IS NOT NULL").fetchall():
+        for dk, who in cur.execute(
+            "SELECT DATA_KEY, UPDATED_BY FROM TB_WBS_DATASET WHERE JSON_TEXT IS NOT NULL"
+        ).fetchall():
             if not DatasetIo.parted(dk):
                 continue
             value, revs = DatasetIo.read_dataset(cur, dk)

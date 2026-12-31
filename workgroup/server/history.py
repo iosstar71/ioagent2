@@ -19,11 +19,16 @@ def _key(row: Any) -> str:
     return str((row.get("_uid") or row.get("id") or "") if isinstance(row, dict) else "")
 
 
-AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")   # 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 ChangeHistory.AUTO 와 같은 목록)
+# 프로그램이 붙이는 칸 — 비교에서 뺌 (화면 ChangeHistory.AUTO 와 같은 목록)
+AUTO = ("_uid", "reqUid", "predUids", "sourceUid", "_upd", "_updBy")
 
 
 def compare_text(row: dict) -> str:
-    return json.dumps({k: v for k, v in row.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False) if isinstance(row, dict) else json.dumps(row)
+    return (
+        json.dumps({k: v for k, v in row.items() if k not in AUTO}, sort_keys=True, ensure_ascii=False)
+        if isinstance(row, dict)
+        else json.dumps(row)
+    )
 
 
 def changes(key: str, old_rows: Any, new_rows: Any, at: str, by: str) -> list:
@@ -37,14 +42,36 @@ def changes(key: str, old_rows: Any, new_rows: Any, at: str, by: str) -> list:
     for n in (new_rows or []):
         if not isinstance(n, dict):
             continue
-        o = (n.get("_uid") and by_uid.get(str(n["_uid"]))) or (n.get("id") not in (None, "") and by_id.get(str(n["id"])))
+        o = (n.get("_uid") and by_uid.get(str(n["_uid"]))) or (
+            n.get("id") not in (None, "") and by_id.get(str(n["id"]))
+        )
         if not o:
-            out.append({"k": key, "u": _key(n), "system": str(n.get("system") or ""), "until": at, "by": by, "row": None})
+            out.append(
+                {"k": key, "u": _key(n), "system": str(n.get("system") or ""), "until": at, "by": by, "row": None}
+            )
             continue
         used.add(id(o))
         if compare_text(n) != compare_text(o):
-            out.append({"k": key, "u": _key(n), "system": str(o.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(o)})
+            out.append(
+                {
+                    "k": key,
+                    "u": _key(n),
+                    "system": str(o.get("system") or ""),
+                    "until": at,
+                    "by": by,
+                    "row": copy.deepcopy(o),
+                }
+            )
     for o in old_rows:
         if id(o) not in used:
-            out.append({"k": key, "u": _key(o), "system": str(o.get("system") or ""), "until": at, "by": by, "row": copy.deepcopy(o)})
+            out.append(
+                {
+                    "k": key,
+                    "u": _key(o),
+                    "system": str(o.get("system") or ""),
+                    "until": at,
+                    "by": by,
+                    "row": copy.deepcopy(o),
+                }
+            )
     return out

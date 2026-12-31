@@ -37,7 +37,7 @@ def scripts(html: str) -> set:
 
 def copy_tree(src: Path, dst: Path):
     for p in src.rglob("*"):
-        if "__pycache__" in p.parts or p.suffix == ".pyc":
+        if p.suffix == ".pyc" or any(x == "__pycache__" or x.startswith(".") for x in p.relative_to(src).parts):   # 개발 도구가 남긴 것
             continue
         t = dst / p.relative_to(src)
         if p.is_dir():
@@ -53,7 +53,7 @@ def assemble_workgroup(dst: Path) -> Path:
         shutil.rmtree(dst)
     dst.mkdir(parents=True)
     for p in wg.iterdir():
-        if p.name in ("webapp", "_wgwebapp", "__pycache__"):
+        if p.name in ("webapp", "_wgwebapp", "__pycache__") or (p.is_dir() and p.name.startswith(".")):
             continue
         if p.is_dir():
             copy_tree(p, dst / p.name)
@@ -70,7 +70,8 @@ def assemble_workgroup(dst: Path) -> Path:
     for name in ("grid_check.js", "staff_grid_check.js"):   # 두 판의 E2E 가 함께 쓰는 시험
         shutil.copy2(ROOT / "tools" / "tests" / "e2e" / name, dst / "tools" / "tests" / "e2e" / name)
     shutil.copy2(ROOT / "tools" / "tests" / "e2e" / "test_kit.js", dst / "tools" / "tests" / "e2e" / "test_kit.js")
-    shutil.copy2(ROOT / "tools" / "check_ui_debt.py", dst / "tools" / "check_ui_debt.py")
+    for name in ("check_ui_debt.py", "ui_debt.json"):   # 화면은 한 벌이라 기준도 한 벌 (판마다 두면 한쪽이 예전 값으로 남음)
+        shutil.copy2(ROOT / "tools" / name, dst / "tools" / name)
     (dst / "docs").mkdir(exist_ok=True)
     shutil.copy2(ROOT / "docs" / "DATA_MODEL.md", dst / "docs" / "DATA_MODEL.md")   # 이식 안내(docs/porting)가 가리키는 자료 정의
     (dst / "docs" / "ops").mkdir(exist_ok=True)
